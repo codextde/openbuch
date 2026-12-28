@@ -11,7 +11,7 @@ import {
 import { type SQL, sql } from "drizzle-orm";
 import type { Db } from "./index.ts";
 import { sealedTables } from "./sealed-tables.ts";
-import expected from "./trigger-inventory.json";
+import { openbuchSollbestand as expected } from "./openbuch-sollbestand.ts";
 
 type Connection = Pick<Db, "execute">;
 type Reader = { transaction<T>(read: (tx: Connection) => Promise<T>, config?: { isolationLevel: "repeatable read"; accessMode: "read only" }): Promise<T> };

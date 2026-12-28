@@ -24,8 +24,15 @@ describe.skipIf(!testDatabaseUrl)("Sollbestand der Sperrtrigger (Postgres, #764)
   });
 
   it("hält den eingecheckten Sollbestand mit der frisch migrierten Testdatenbank aktuell", async () => {
-    const expected = JSON.parse(readFileSync(new URL("./trigger-inventory.json", import.meta.url), "utf8"));
-    expect(await inventory.readTriggerInventory(drizzle(sql))).toEqual(expected);
+    const { LISTEN, kennung, openbuchSollbestand } = await import("./openbuch-sollbestand.ts");
+    const sortiert = (bestand: object) =>
+      Object.fromEntries(
+        Object.entries(bestand).map(([name, wert]) => {
+          const liste = LISTEN.find((l) => l === name);
+          return [name, liste ? [...wert].sort((a, b) => (kennung(liste, a) < kennung(liste, b) ? -1 : 1)) : wert];
+        }),
+      );
+    expect(sortiert(await inventory.readTriggerInventory(drizzle(sql)))).toEqual(sortiert(openbuchSollbestand));
   });
 
   it.each([
