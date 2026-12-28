@@ -61,6 +61,7 @@ const UNVERAENDERT = [
   "apps/web/package.json",
   "apps/web/.output",
   "apps/web/drizzle",
+  "apps/web/drizzle-openbuch",
   "packages/dokumente/templates",
   "packages/dokumente/fonts",
 ];

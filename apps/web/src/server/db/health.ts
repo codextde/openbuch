@@ -1,5 +1,6 @@
 import postgres from "postgres";
 import journal from "../../../drizzle/meta/_journal.json";
+import { openbuchMigriert } from "./openbuch-migrationen.ts";
 
 const latestMigration = journal.entries.at(-1)!.when;
 
@@ -11,7 +12,7 @@ export async function readHealth(client: postgres.Sql, signal: AbortSignal): Pro
     const [row] = await client<{ ready: boolean }[]>`select exists (
       select 1 from drizzle.__drizzle_migrations where created_at >= ${latestMigration}
     ) as ready`.signal(signal);
-    return row?.ready ? "pass" : "migrations";
+    return row?.ready && (await openbuchMigriert(client, signal)) ? "pass" : "migrations";
   } catch (error) {
     const missingJournal = error instanceof postgres.PostgresError && (error.code === "42P01" || error.code === "3F000");
     return missingJournal ? "migrations" : "database";

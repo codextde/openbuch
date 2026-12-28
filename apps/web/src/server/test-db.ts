@@ -95,6 +95,8 @@ export async function migrateTestDb(url: string): Promise<void> {
     const { drizzle } = await import("drizzle-orm/postgres-js");
     const { migrate } = await import("drizzle-orm/postgres-js/migrator");
     await migrate(drizzle(sql), { migrationsFolder: fileURLToPath(new URL("../../drizzle", import.meta.url)) });
+    const { openbuchMigrieren } = await import("./db/openbuch-migrationen.ts");
+    await openbuchMigrieren(sql, fileURLToPath(new URL("../../drizzle-openbuch", import.meta.url)));
   } finally {
     await sql.end();
   }

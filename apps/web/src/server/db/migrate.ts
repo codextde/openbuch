@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { fileURLToPath } from "node:url";
 import { recordAppVersion } from "./app-version.ts";
 import { MIGRATION_LOCK } from "./app-lock.ts";
+import { openbuchMigrieren } from "./openbuch-migrationen.ts";
 import { readHealth } from "./health.ts";
 import { checkApplicationConnection, grantApplicationAccess, readDatabaseAccess } from "./roles.ts";
 import { routeConsoleThroughLogger } from "../log.ts";
@@ -31,6 +32,7 @@ async function anwenden(appUrl: string) {
     await migrate(drizzle(client), {
       migrationsFolder: fileURLToPath(new URL("../../../drizzle", import.meta.url)),
     });
+    await openbuchMigrieren(client, fileURLToPath(new URL("../../../drizzle-openbuch", import.meta.url)));
     if (app) await grantApplicationAccess(client, app);
     await recordAppVersion(client);
     await client`select pg_advisory_unlock(${MIGRATION_LOCK})`;

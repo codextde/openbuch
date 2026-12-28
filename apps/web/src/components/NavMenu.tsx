@@ -1,3 +1,4 @@
+import { Herkunft, QUELLCODE } from "../openbuch/Herkunft.tsx";
 import { currentYear } from "@haben/core";
 import { Link, useRouteContext, useRouterState } from "@tanstack/react-router";
 import type { KeyboardEvent, ReactNode } from "react";
@@ -145,7 +146,7 @@ function NavAccountActions({ onSignOut }: { onSignOut: () => void }) {
         Dokumentation
       </NewTabLink>
       {/* AGPL § 13: Nutzer im Netz bekommen den Quellcode */}
-      <a href="https://github.com/Speicherstadt/haben" className="nav-link nav-foot-link">
+      <a href={QUELLCODE} className="nav-link nav-foot-link">
         <Icon name="code" />
         Quellcode (AGPL)
       </a>
@@ -158,6 +159,7 @@ function NavAccountActions({ onSignOut }: { onSignOut: () => void }) {
       <a className="nav-version" href={releaseNotesUrl(__HABEN_VERSION__)} title="Versionshinweise auf GitHub">
         Haben {__HABEN_VERSION__}
       </a>
+      <Herkunft />
     </>
   );
 }

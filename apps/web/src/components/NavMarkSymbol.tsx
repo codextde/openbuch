@@ -1,4 +1,5 @@
 import type { NavMark } from "../lib/navigation.ts";
+import { Zeichen } from "../openbuch/Zeichen.tsx";
 
 /**
  * Das Zeichen links neben „Haben“, fest quadratisch (styles.css): das Logo auf weißer Fläche (Logos sind für Papier gemacht), das „H“ in eigener Farbe
@@ -12,7 +13,7 @@ export function NavMarkSymbol({ mark }: { mark: NavMark }) {
       style={mark ? { background: mark.background, color: mark.ink } : undefined}
       aria-hidden="true"
     >
-      H
+      <Zeichen />
     </span>
   );
 }

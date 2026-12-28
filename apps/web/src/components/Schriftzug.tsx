@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { marke, produktname } from "../lib/produktname.ts";
 import { NavMarkSymbol } from "./NavMarkSymbol.tsx";
 import type { NavMark } from "../lib/navigation.ts";
+import { Zeichen } from "../openbuch/Zeichen.tsx";
 
 export function eigeneNavMarke() {
   const { produktname, symbol, dunkel } = marke();
@@ -39,7 +40,9 @@ export function Zugangsmarke({ children }: { children: string }) {
   if (!(produktname || hell || dunkel || symbol))
     return (
       <>
-        <span className="brand-mark">H</span>
+        <span className="brand-mark">
+          <Zeichen />
+        </span>
         {children}
       </>
     );

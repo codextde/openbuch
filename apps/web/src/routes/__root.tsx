@@ -7,6 +7,7 @@ import { NAV_SCRIPT } from "../lib/nav-rail.ts";
 import pdfViewerStyles from "@speicherstadt/pdf/viewer.css?url";
 import firmaStile from "../styles/firma-wechseln.css?url";
 import markenStile from "../styles/marke.css?url";
+import openbuchStile from "../styles/openbuch.css?url";
 import styles from "../styles.css?url";
 
 export const Route = createRootRoute({
@@ -16,8 +17,8 @@ export const Route = createRootRoute({
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        // Navigation von Wald hell; im Browser setzt syncThemeColor die Farbe der gewählten Navigation
-        { name: "theme-color", content: "#16211C" },
+        // Navigation von Ozean hell; im Browser setzt syncThemeColor die Farbe der gewählten Navigation
+        { name: "theme-color", content: "#131C2B" },
         // Eine Instanz gehört nicht in Suchmaschinen (zusammen mit X-Robots-Tag, security-headers.ts)
         { name: "robots", content: "noindex" },
         { title: tabTitel() },
@@ -32,6 +33,7 @@ export const Route = createRootRoute({
         // Nach styles.css, damit das Suchfeld der Firmen vor `.field input` gilt; das CSS des Betreibers bleibt das letzte
         { rel: "stylesheet", href: firmaStile },
         { rel: "stylesheet", href: markenStile },
+        { rel: "stylesheet", href: openbuchStile },
         ...(css ? [{ rel: "stylesheet", href: css }] : []),
       ],
     };
