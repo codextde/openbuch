@@ -23,11 +23,11 @@ function rechne(eingabe: SvEingabe, jahr = 2026) {
 
 describe("sozialversicherung, Jahressperre", () => {
   it("rechnet nur Jahre mit hinterlegten Werten, nie mit denen des Vorjahres", () => {
-    expect(SOZIALVERSICHERUNG_JAHRE).toEqual([2025, 2026]);
-    expect(sozialversicherung(2027, MINIJOB)).toEqual({
+    expect(SOZIALVERSICHERUNG_JAHRE).toEqual([2025, 2026, 2027]);
+    expect(sozialversicherung(2028, MINIJOB)).toEqual({
       ok: false,
       grund: "nicht-hinterlegt",
-      meldung: "Die Sozialversicherungswerte 2027 sind noch nicht hinterlegt.",
+      meldung: "Die Sozialversicherungswerte 2028 sind noch nicht hinterlegt.",
     });
     expect(sozialversicherung(2024, MINIJOB)).toMatchObject({ ok: false, grund: "nicht-hinterlegt" });
   });
@@ -35,7 +35,7 @@ describe("sozialversicherung, Jahressperre", () => {
   it("verlangt die Werte des laufenden Jahres, die des Folgejahres erst ab 1. Januar", () => {
     expect(fehlendeSozialversicherungJahre(new Date("2026-11-30T12:00:00Z"))).toEqual([]);
     expect(fehlendeSozialversicherungJahre(new Date("2026-12-31T12:00:00Z"))).toEqual([]);
-    expect(fehlendeSozialversicherungJahre(new Date("2027-01-02T12:00:00Z"))).toEqual([2027]);
+    expect(fehlendeSozialversicherungJahre(new Date("2028-01-02T12:00:00Z"))).toEqual([2028]);
   });
 
   // Liest das echte Datum: Ab 1. Januar schlägt er fehl, bis die Werte des Jahres hinterlegt sind (Skill jahreswerte,
@@ -87,6 +87,18 @@ describe("Minijob (gewerblich)", () => {
       arbeitnehmer: 21_71,
       arbeitgeber: 187_95,
     });
+  });
+
+  it("2027: 633 € mit 17,5 % Krankenversicherung und 0,12 % Insolvenzgeldumlage", () => {
+    // Sätze und Grenze: Minijob-Zentrale, https://magazin.minijob-zentrale.de/minijob-2027-alle-aenderungen/
+    // KV 17,5 % = 110,78 €, RV 15 % = 94,95 €, AN 3,6 % = 22,79 €, U1 5,06 €, U2 1,39 €, U3 0,76 €, Pauschsteuer 12,66 €
+    const r = rechne({ ...MINIJOB, entgelt: 633_00 }, 2027);
+    expect(r.kv).toEqual({ an: 0, ag: 110_78 });
+    expect(r.rv).toEqual({ an: 22_79, ag: 94_95 });
+    expect(r.umlagen).toEqual({ u1: 5_06, u2: 1_39, insolvenzgeld: 76 });
+    expect(r.pauschsteuer).toBe(12_66);
+    expect(sozialversicherung(2027, { ...MINIJOB, entgelt: 633_01 })).toMatchObject({ ok: false, grund: "ungueltig" });
+    expect(sozialversicherung(2026, { ...MINIJOB, entgelt: 633_00 })).toMatchObject({ ok: false, grund: "ungueltig" });
   });
 
   it("rundet über 175 € den vollen RV-Beitrag und den Anteil des Beschäftigten, der Arbeitgeber trägt die Differenz", () => {

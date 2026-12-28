@@ -14,13 +14,32 @@ export type { PapAusgabe, PapEingabe } from "./pap.ts";
  * ändert sich jedes Jahr (Grundfreibetrag, Tarif, Beitragsbemessungsgrenzen), und eine Lohnabrechnung mit
  * falschen Werten haftet beim Arbeitgeber (§ 42d EStG).
  */
-const PAP_JAHRE: Readonly<Record<number, PapJahr>> = { 2025: PAP_2025, 2026: PAP_2026 };
+const PAP_JAHRE: Readonly<Record<number, PapJahr>> = {
+  2025: PAP_2025,
+  2026: PAP_2026,
+  // Kein Rückgriff auf das Vorjahr, sondern Anordnung des BMF: Ab Januar 2027 gilt der PAP 2026, bis der PAP 2027 mit
+  // seinem Anwendungsbeginn bekannt gemacht ist; danach ist der Abzug zu ändern (§ 41c Abs. 1 Satz 1 Nr. 2 EStG).
+  // BMF-Schreiben vom 4.12.2026 „Berechnung und Ermittlung der Lohnsteuer ab Januar 2027“
+  2027: PAP_2026,
+};
+
+/** Text für die Abrechnung, solange ein Jahr mit einem Übergangs-PAP rechnet; sonst null */
+export const lohnsteuerVorlaeufig = (jahr: number): string | null => {
+  const pap = PAP_JAHRE[jahr];
+  return pap && pap.jahr !== jahr ? `Lohnsteuer nach dem Programmablaufplan ${pap.jahr} (BMF-Schreiben vom 4.12.2026)` : null;
+};
 
 /** Jahre, für die ein PAP hinterlegt ist */
 export const LOHNSTEUER_JAHRE: readonly number[] = Object.keys(PAP_JAHRE).map(Number);
 
-/** Herkunft des hinterlegten PAP (Datei, Version, Stand, SHA-256 des XML); scripts/jahreswerte vergleicht damit */
-export const lohnsteuerPapQuelle = (jahr: number): PapJahr["quelle"] | null => PAP_JAHRE[jahr]?.quelle ?? null;
+/**
+ * Herkunft des hinterlegten PAP (Datei, Version, Stand, SHA-256 des XML); scripts/jahreswerte vergleicht damit. Ein Jahr
+ * mit Übergangs-PAP hat keinen eigenen: Der Workflow soll melden, sobald er erscheint.
+ */
+export const lohnsteuerPapQuelle = (jahr: number): PapJahr["quelle"] | null => {
+  const pap = PAP_JAHRE[jahr];
+  return pap?.jahr === jahr ? pap.quelle : null;
+};
 
 /**
  * Eingaben, die Haben noch nicht rechnet. Der PAP kennt sie; sie brauchen aber weitere Angaben (voraussichtlicher

@@ -57,6 +57,12 @@ export interface GesellschafterGeschaeftsfuehrer extends Gemeinsam {
 /** Der Altbestand kann zur Prüfung eingehen, wird aber nicht mehr berechnet. */
 export type SvEingabe = (Gemeinsam & { personengruppe: "beschaeftigt" }) | Minijob | GesellschafterGeschaeftsfuehrer;
 
+/** Womit eine Abrechnung gerechnet ist: Fassung der Jahreswerte und die Texte ihrer vorläufigen Werte */
+export interface WerteStand {
+  version: string;
+  vorlaeufig: string[];
+}
+
 /** Beiträge eines Monats; Summen ohne die Unfallversicherung (Berufsgenossenschaft, jährlich nach Umlage) */
 export interface SvBeitraege {
   personengruppe: SvEingabe["personengruppe"];
@@ -73,6 +79,8 @@ export interface SvBeitraege {
   umlagen: { u1: Cents; u2: Cents; insolvenzgeld: Cents };
   /** Pauschale Lohnsteuer im Minijob, trägt hier der Arbeitgeber */
   pauschsteuer: Cents;
+  /** Fassung der Rechengrößen und was daran vorläufig ist; setzt `lohnabrechnung`, fehlt für Jahre, die feststanden */
+  werte?: WerteStand;
   /** Abzug vom Lohn: Summe der Anteile des Beschäftigten */
   arbeitnehmer: Cents;
   /** Aufwand des Arbeitgebers über den Lohn hinaus: seine Anteile, Umlagen und Pauschsteuer */

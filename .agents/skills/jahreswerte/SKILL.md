@@ -13,6 +13,8 @@ Befunde `pap-<Jahr>`, `pap-<Jahr>-geaendert`, im Dezember `pap-<Jahr>-fehlt`. Is
 
 Warnt der Lauf „PAP <Jahr>: in Haben hinterlegt, aber … nicht gefunden“, hat der BMF-Steuerrechner vermutlich die Adresse geändert (zuletzt `javax` → `jakarta`, 15.12.2026): die Adresse im Browser prüfen und `papUrl` in `scripts/jahreswerte/lohnsteuer.ts` nachziehen; den hinterlegten PAP nicht löschen.
 
+Ordnet das BMF für den Jahresbeginn den PAP des Vorjahres an (2027: Schreiben vom 4.12.2026), steht dieser unter dem neuen Jahr in `PAP_JAHRE`. `lohnsteuerVorlaeufig` nennt das an jeder Abrechnung, `lohnsteuerPapQuelle` gibt dafür nichts zurück, damit der Befund `pap-<Jahr>` weiter kommt. Mit dem eigenen PAP bekommen die Jahreswerte eine neue `version` in `werte.ts`.
+
 1. Das PAP-XML vom [BMF-Steuerrechner](https://www.bmf-steuerrechner.de/) laden (`/jakarta.faces.resource/daten/xmls/Lohnsteuer<Jahr>.xml.xhtml`) und unverändert als `Lohnsteuer<Jahr>.xml` neben `pap.ts` legen.
 2. Mit dem XML des Vorjahres vergleichen (`diff`). Ändern sich nur Zahlen, reicht `pap-<Jahr>.ts` nach dem Muster von `pap-2026.ts` mit Version, Stand und SHA-256 der Datei. Ändert sich der Ablauf einer Methode, die `pap.ts` überträgt (MPARA, MRE4JL, MRE4ABZ, MBERECH, MZTABFB, MLSTJAHR, UPEVP, MVSPKVPV, MVSPHB, UPMLST, MST5_6, UP5_6, UPTAB, MSOLZ, UPANTEIL), bekommt das neue Jahr eine eigene Übertragung; die alte bleibt für Korrekturen früherer Jahre.
 3. Das Jahr in `PAP_JAHRE` in `index.ts` eintragen, in `pap-xml.test.ts` jeden Wert mit dem XML abgleichen.
@@ -23,7 +25,7 @@ Warnt der Lauf „PAP <Jahr>: in Haben hinterlegt, aber … nicht gefunden“, h
 Befunde `sv-<Jahr>`, im Dezember `sv-<Jahr>-fehlt`. Die Veröffentlichung der jährlichen Verordnung ist der Anlass zur Prüfung. Haben braucht hier nur Werte für gewerbliche Minijobs.
 
 1. Geringfügigkeitsgrenze, Rentenbeitragssatz und Mindestbemessung, Pauschalbeiträge zur Kranken- und Rentenversicherung, Pauschsteuer, U1, U2 und Insolvenzgeldumlage für das Jahr belegen. Gesetze bei gesetze-im-internet.de, Bekanntmachungen im Bundesanzeiger und die Abgabentabelle der Minijob-Zentrale heranziehen.
-2. Sobald alle Werte vorliegen, in `packages/core/src/sozialversicherung/werte.ts` nach dem Muster von `SV_2026` mit Quelle je Wert eintragen und in `SV_JAHRE` in `index.ts` aufnehmen. `werte.test.ts` prüft die Quellen und den Rentenbeitragssatz gegen den PAP desselben Jahres.
+2. Sobald alle Werte vorliegen, in `packages/core/src/sozialversicherung/werte.ts` nach dem Muster von `SV_2026` mit Quelle je Wert eintragen und in `SV_JAHRE` in `index.ts` aufnehmen. Was noch nicht amtlich feststeht, gehört in `vorlaeufig`; ändert sich später ein Wert, bekommt das Jahr eine neue `version`. `werte.test.ts` prüft die Quellen und den Rentenbeitragssatz gegen den PAP desselben Jahres.
 3. Beispielrechnungen der Minijob-Zentrale als Tests mit Quelle und Link am Erwartungswert aufnehmen. Bei geänderten Regeln den bisherigen Rechenweg für frühere Jahre erhalten.
 
 ## ERiC heben

@@ -1,4 +1,4 @@
-import { formatEuro, type Bestandteil, type LegalInfo, type SvBeitraege } from "@haben/core";
+import { formatEuro, type Bestandteil, type LegalInfo, type SvBeitraege, vorlaeufigText } from "@haben/core";
 import { formatDate, formatIban } from "./format.ts";
 import { legalLine, renderBlattPdf } from "./pdf.ts";
 import type { Letterhead } from "./types.ts";
@@ -202,6 +202,7 @@ export function lohnabrechnungPdfData(d: LohnabrechnungDocument) {
     auszahlung: row("Auszahlungsbetrag", formatEuro(b.auszahlung)),
     ueberweisung: n.iban ? `Überwiesen auf IBAN ${formatIban(n.iban)}` : null,
     arbeitgeber: arbeitgeberZeilen(d),
+    vorlaeufig: vorlaeufigText(b.sv.werte),
     hinweis: "Abzüge ohne einmalige Bezüge: Haben rechnet nur laufendes Entgelt. Das Kirchensteuermerkmal darfst du schwärzen (§ 2 Abs. 2 EntgBV).",
     footer: [[a.name, a.strasse, `${a.plz} ${a.ort}`], [], []],
     legal: legalLine(d.legalInfo),

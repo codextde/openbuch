@@ -153,4 +153,7 @@
 }
 
 #v(2mm)
+#if d.at("vorlaeufig", default: none) != none {
+  block(stroke: (left: 1.2pt + accent), inset: (left: 2.5mm, y: 0.6mm), text(size: 8.5pt, d.vorlaeufig))
+}
 #text(size: 8pt, fill: muted, d.hinweis)

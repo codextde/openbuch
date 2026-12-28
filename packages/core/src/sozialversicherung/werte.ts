@@ -22,7 +22,18 @@ export interface SvJahreswerte {
   minijobU2: BasisPoints;
 }
 
-export type SvJahr = { jahr: number; werte: SvJahreswerte; quellen: Record<keyof SvJahreswerte, string> };
+export interface SvJahr {
+  jahr: number;
+  werte: SvJahreswerte;
+  quellen: Record<keyof SvJahreswerte, string>;
+  /**
+   * Fassung der Werte; steht in jeder Abrechnung (`sv.werte`). Wird ein Wert nachträglich ein anderer, bekommt das Jahr
+   * eine neue Fassung, und die Monate mit der alten sind neu zu rechnen. Jahre ohne Fassung standen immer fest.
+   */
+  version?: string;
+  /** Werte, die noch nicht endgültig sind, mit dem Text für die Abrechnung */
+  vorlaeufig?: Partial<Record<keyof SvJahreswerte, string>>;
+}
 
 const GII = "https://www.gesetze-im-internet.de";
 const MINIJOB_ZENTRALE_2025 = "Minijob-Zentrale, Abgabentabelle für gewerbliche Minijobs 2025 (https://magazin.minijob-zentrale.de/minijob-abgaben-2025/)";
@@ -82,5 +93,42 @@ export const SV_2026: SvJahr = {
     minijobPauschsteuer: `§ 40a Abs. 2 EStG: „Pauschsteuersatz in Höhe von insgesamt 2 Prozent“ (${GII}/estg/__40a.html)`,
     minijobU1: `${MINIJOB_ZENTRALE_2026}: Umlage 1 (U1) 0,8 %; Satz der Knappschaft-Bahn-See, nicht im Gesetz`,
     minijobU2: `${MINIJOB_ZENTRALE_2026}: Umlage 2 (U2) 0,22 %; Satz der Knappschaft-Bahn-See, nicht im Gesetz`,
+  },
+};
+
+const MINIJOB_ZENTRALE_2027 = "Minijob-Zentrale, „Minijob 2027: Alle Änderungen“ (https://magazin.minijob-zentrale.de/minijob-2027-alle-aenderungen/)";
+
+/**
+ * Werte 2027, Stand 29.12.2026. U1 und U2 der Minijob-Zentrale sind für 2027 nur bei Haufe als unverändert genannt, die
+ * Minijob-Zentrale selbst datiert sie auf 2026; sie bleiben vorläufig, bis sie dort für 2027 stehen.
+ */
+export const SV_2027: SvJahr = {
+  jahr: 2027,
+  version: "2027-1",
+  werte: {
+    rv: 1860,
+    insolvenzgeld: 12,
+    geringfuegigkeitsgrenze: 633_00,
+    minijobKv: 1750,
+    minijobRvAg: 1500,
+    minijobRvMindestbemessung: 175_00,
+    minijobPauschsteuer: 200,
+    minijobU1: 80,
+    minijobU2: 22,
+  },
+  quellen: {
+    rv: "BMAS vom 21.12.2026, „Das ändert sich im neuen Jahr“: Beitragssatz der allgemeinen Rentenversicherung weiter 18,6 % (https://www.bmas.de/DE/Service/Presse/Pressemitteilungen/2026/das-aendert-sich-im-neuen-jahr.html)",
+    insolvenzgeld: `§ 360 SGB III in der Fassung des BGBl. 2026 I Nr. 411: 0,12 % im Jahr 2027, ab 2028 wieder 0,15 % (${GII}/sgb_3/__360.html); ${MINIJOB_ZENTRALE_2027}`,
+    geringfuegigkeitsgrenze: `§ 8 Abs. 1a SGB IV (${GII}/sgb_4/__8.html): Mindestlohn 14,60 € × 130 / 3 = 632,67 €, auf volle Euro aufgerundet 633 €; ${MINIJOB_ZENTRALE_2027}`,
+    minijobKv: `§ 249b Satz 1 SGB V in der Fassung des BGBl. 2026 I Nr. 228: 17,5 % (${GII}/sgb_5/__249b.html); ${MINIJOB_ZENTRALE_2027}`,
+    minijobRvAg: `§ 168 Abs. 1 Nr. 1b und § 172 Abs. 3 SGB VI (${GII}/sgb_6/__168.html, ${GII}/sgb_6/__172.html), unverändert 15 %`,
+    minijobRvMindestbemessung: `§ 163 Abs. 8 SGB VI (${GII}/sgb_6/__163.html), unverändert 175 €`,
+    minijobPauschsteuer: `§ 40a Abs. 2 EStG (${GII}/estg/__40a.html): 2 %. Die geplanten 5 % stehen in einem Gesetzentwurf, der am 29.12.2026 nicht beschlossen ist (${MINIJOB_ZENTRALE_2027})`,
+    minijobU1: "Haufe, Jahreswechsel 2026/2027, „Umlagen für Ausgleichsverfahren (U1 und U2)“: Minijob-Zentrale unverändert 0,8 %",
+    minijobU2: "Haufe, Jahreswechsel 2026/2027, „Umlagen für Ausgleichsverfahren (U1 und U2)“: Minijob-Zentrale unverändert 0,22 %",
+  },
+  vorlaeufig: {
+    minijobU1: "Umlage U1 der Minijob-Zentrale",
+    minijobU2: "Umlage U2 der Minijob-Zentrale",
   },
 };

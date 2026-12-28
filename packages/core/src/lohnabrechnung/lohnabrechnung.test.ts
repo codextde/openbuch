@@ -201,3 +201,25 @@ it("verweist für Stufe C auch mit abweichendem Monatsentgelt auf die externe Ab
     });
   }
 });
+
+describe("Jahreswerte 2027", () => {
+  it("rechnet den Geschäftsführer wie 2026 und weist auf die vorläufige Lohnsteuer hin", () => {
+    const neu = rechne(eingabe(GGF, { jahr: 2027, monat: 1 }));
+    expect([neu.lohnsteuer, neu.kirchensteuer, neu.netto]).toEqual([1289_33, 116_03, 6000_00 - 1289_33 - 116_03]);
+    expect(neu.sv.werte).toEqual({ version: "2027-1", vorlaeufig: [expect.stringContaining("Programmablaufplan 2026")] });
+    expect(neu.hinweise).toEqual([expect.stringContaining("Vorläufig gerechnet")]);
+  });
+
+  it("nennt beim Minijob nur die Umlagen, U1 nur mit Teilnahme", () => {
+    const mitU1 = rechne(eingabe({ ...MINIJOB, monatsgehalt: 633_00 }, { jahr: 2027, monat: 1 }));
+    expect(mitU1.sv.werte?.vorlaeufig).toEqual(["Umlage U1 der Minijob-Zentrale", "Umlage U2 der Minijob-Zentrale"]);
+    const ohneU1 = rechne(eingabe({ ...MINIJOB, umlagen: { u1: null, u2: 0 } }, { jahr: 2027, monat: 1 }));
+    expect(ohneU1.sv.werte?.vorlaeufig).toEqual(["Umlage U2 der Minijob-Zentrale"]);
+  });
+
+  it("lässt Abrechnungen früherer Jahre unverändert", () => {
+    const alt = rechne(eingabe(GGF));
+    expect(alt.sv).not.toHaveProperty("werte");
+    expect(alt.hinweise).toEqual([]);
+  });
+});

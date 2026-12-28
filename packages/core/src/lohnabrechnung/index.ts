@@ -2,6 +2,7 @@ import { lohnkirchensteuer, lohnsteuer, type LohnsteuerEingabe } from "../lohnst
 import type { Cents } from "../money.ts";
 import { type SvEingabe, sozialversicherung } from "../sozialversicherung/index.ts";
 import type { Bestandteil, LohnabrechnungEingabe, LohnabrechnungErgebnis, LohnStammdaten } from "./typen.ts";
+import { vorlaeufigText, werteStand } from "./werte-stand.ts";
 
 export { BESCHAEFTIGUNGSARTEN, KONFESSIONEN } from "./typen.ts";
 export type {
@@ -14,6 +15,7 @@ export type {
   LohnKrankenversicherung,
   LohnStammdaten,
 } from "./typen.ts";
+export { vorlaeufigText } from "./werte-stand.ts";
 export { lohnkonto, lohnkontoCsv, type Lohnkonto, type LohnkontoMitarbeiter, type LohnkontoZeile } from "./lohnkonto.ts";
 
 /*
@@ -166,6 +168,8 @@ export function lohnabrechnung(e: LohnabrechnungEingabe): LohnabrechnungErgebnis
   const pauschal = s.art === "minijob";
   const netto = entgelt - st.lohnsteuer - st.soli - st.kirchensteuer - beitraege.arbeitnehmer;
   const zuschuss = s.kv.art === "privat" ? s.kv.arbeitgeberzuschuss : 0;
+  const werte = werteStand(e.jahr, beitraege, !pauschal);
+  const vorlaeufig = vorlaeufigText(werte ?? undefined);
   return {
     ok: true,
     stufe: pauschal ? "B" : "A",
@@ -175,11 +179,11 @@ export function lohnabrechnung(e: LohnabrechnungEingabe): LohnabrechnungErgebnis
     svBrutto: s.art === "ggf" ? 0 : entgelt,
     pauschalBrutto: pauschal ? entgelt : 0,
     ...st,
-    sv: beitraege,
+    sv: werte ? { ...beitraege, werte } : beitraege,
     netto,
     auszahlung: netto + zuschuss,
     steuertage: 30,
     svTage: s.art === "ggf" ? 0 : 30,
-    hinweise: [],
+    hinweise: vorlaeufig ? [vorlaeufig] : [],
   };
 }
