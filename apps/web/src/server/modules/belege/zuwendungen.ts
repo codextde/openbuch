@@ -17,6 +17,7 @@ import { isUniqueViolation } from "../../errors.ts";
 import { today } from "../../today.ts";
 import { formatMonthLabel } from "../../../lib/month-picker.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
+import { copyHospitality } from "./bewirtung.ts";
 import { DocumentError } from "./document-error.ts";
 
 /*
@@ -185,8 +186,9 @@ export async function zuwendungEntfernen(actor: string, id: string): Promise<voi
   });
 }
 
-/** Beim Neu erfassen eines stornierten Belegs */
-export async function copyZuwendungen(tx: Tx, vonId: string, nachId: string): Promise<void> {
+/** Beim Neu erfassen eines stornierten Belegs: Bewirtung und Empfänger von Geschenken und Leistungen */
+export async function copyBelegangaben(tx: Tx, vonId: string, nachId: string, positionen: Parameters<typeof copyHospitality>[3]): Promise<void> {
+  await copyHospitality(tx, vonId, nachId, positionen);
   await tx.execute(sql`
     insert into openbuch_zuwendungen (document_id, art, empfaenger, betrag, angelegt_at)
     select ${nachId}, art, empfaenger, betrag, angelegt_at from openbuch_zuwendungen where document_id = ${vonId}`);
