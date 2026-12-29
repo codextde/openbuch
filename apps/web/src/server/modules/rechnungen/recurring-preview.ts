@@ -32,6 +32,7 @@ export const recurringPreviewSchema = documentPreviewSchema
     exemptionReason: true,
     taxDetails: true,
     priceMode: true,
+    extras: true,
   })
   .extend(recurringInputSchema.pick({ paymentTermDays: true, paymentMethod: true, recurrence: true, nextDate: true, servicePeriod: true }).shape);
 

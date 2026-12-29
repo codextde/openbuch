@@ -29,7 +29,7 @@ import { serviceEntriesOfInvoice } from "../modules/leistungen/index.ts";
 import { rechargesOfInvoice } from "../modules/weiterberechnung/index.ts";
 import { rechnungenAuswahl } from "../../lib/rechnungsliste.ts";
 import { siehtPruefhinweise, siehtRechnung } from "../../lib/rollen.ts";
-import { editorContext, kontaktFuerRolle } from "../modules/stammdaten/index.ts";
+import { editorContext, firmenPreisart, kontaktFuerRolle } from "../modules/stammdaten/index.ts";
 import { authMiddleware, readMiddleware, verkaufMiddleware, verkaufLesenMiddleware } from "../middleware.ts";
 import {
   cancelInvoice,
@@ -45,12 +45,14 @@ import {
   invoiceSummary,
   lastFinalizedByCircle,
   listInvoices,
+  mitGemerktenQrCodes,
   newDraftDefaults,
   numbering,
   contactNumbering,
   abschlagLinks,
   abzugVeraltet,
   openAbschlaege,
+  rechnungsangaben,
   rechnungsliste,
   invoiceSettlementReversalSchema,
   invoiceSettlementSchema,
@@ -171,7 +173,10 @@ async function invoiceEditorContext(role: string, status: "draft" | "final") {
 
 export const getNewInvoice = createServerFn({ method: "GET" })
   .middleware([verkaufMiddleware])
-  .handler(async ({ context }) => ({ draft: await newDraftDefaults(today()), kontext: await invoiceEditorContext(context.user.role, "draft") }));
+  .handler(async ({ context }) => ({
+    draft: { ...(await newDraftDefaults(today())), priceMode: await firmenPreisart() },
+    kontext: await invoiceEditorContext(context.user.role, "draft"),
+  }));
 
 /** Bezüge für den Rechnungsaustausch im Editor und am festgeschriebenen Beleg. */
 async function replacementReferences({ invoice, correctedBy }: NonNullable<Awaited<ReturnType<typeof getInvoice>>>) {
@@ -216,6 +221,7 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
       version,
       invoice: withoutFiles(result.invoice),
       ...(await replacementReferences(result)),
+      extras: await rechnungsangaben(db, data),
       assistant: await assistantName(result.invoice),
       issues,
       abzugVeraltet: await abzugVeraltet(result.invoice, result.lines),
@@ -305,7 +311,9 @@ export const saveInvoiceDraft = createServerFn({ method: "POST" })
     const { basis, gezeigt, id } = data;
     // Wohin der Kunde zahlt, legt allein der Inhaber fest (#607): ohne die Angabe bleibt, was am Entwurf steht
     const draft = context.user.role === "vertrieb" ? { ...data.draft, factoring: undefined } : data.draft;
-    const saved = id ? await updateDraft(context.user.id, id, draft, basis, undefined, gezeigt) : await createDraft(context.user.id, draft, {}, { gezeigt });
+    const saved = await mitGemerktenQrCodes(context.user.id, id, draft, () =>
+      id ? updateDraft(context.user.id, id, draft, basis, undefined, gezeigt) : createDraft(context.user.id, draft, {}, { gezeigt }),
+    );
     return { id: saved.id, version: saved.version };
   });
 

@@ -8,6 +8,8 @@ import { hatOffeneRechnungen, uebersichtGesendet } from "../modules/rechnungen/i
 import {
   contactCount,
   contactSchema,
+  kontaktVorgabenSchema,
+  speichereKontaktVorgaben,
   contactUsage,
   createContact,
   deleteContact,
@@ -88,11 +90,14 @@ export const saveContact = createServerFn({ method: "POST" })
       contact: contactSchema,
       /** „Nummer vergeben“ (#1439): Rollen, für die Haben beim Speichern die nächste freie Nummer nimmt */
       personenkonten: z.array(personenkontoRolle).max(2).default([]),
+      belegvorgaben: kontaktVorgabenSchema.optional(),
     }),
   )
-  .handler(async ({ data: { id, contact, personenkonten }, context }) => {
+  .handler(async ({ data: { id, contact, personenkonten, belegvorgaben }, context }) => {
     const actor = context.user.id;
     const saved = id ? await updateContact(actor, id, contact, undefined, personenkonten) : await createContact(actor, contact, undefined, personenkonten);
+    // Danach: Die Zahlungsbedingung hält nur, wenn Zahlungsziel und Skonto am Kontakt schon ihre sind
+    if (belegvorgaben) await speichereKontaktVorgaben(actor, saved.id, belegvorgaben);
     return { id: saved.id };
   });
 

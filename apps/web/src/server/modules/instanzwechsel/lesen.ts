@@ -58,6 +58,9 @@ const aufbauSchema = z.object({
   // Eigene Angaben von OpenBuch; Dateien aus Haben haben keine
   kontaktangaben: zeilen.default([]),
   personenangaben: zeilen.default([]),
+  preisart: z.unknown().optional(),
+  zahlungsbedingungen: zeilen.default([]),
+  kontaktvorgaben: zeilen.default([]),
   textBlocks: zeilen,
   ownAccounts: zeilen,
   mail: objekt.nullable(),

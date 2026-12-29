@@ -16,7 +16,7 @@ Für Pauschalen, Wartungsverträge oder Hosting legst du eine Vorlage an. Haben 
 Der Editor ist aufgebaut wie der für Rechnungen.
 
 1. Unter **Rechnungen › Wiederkehrend › Neue Vorlage** eine Vorlage anlegen.
-2. Oben **Name der Vorlage** und Kunde eintragen, dann die Termine, darunter die Positionen mit Summen. Artikel wählst du aus dem [Katalog](rechnungen-artikel.md#artikelkatalog).
+2. Oben **Name der Vorlage** und Kunde eintragen, dann die Termine, darunter die Positionen mit Summen. Artikel wählst du aus dem [Katalog](rechnungen-artikel.md#artikelkatalog). Ändert sich ihr Preis, [gleichst du die Vorlagen an](rechnungen-positionen-einfuegen.md#geänderte-artikel-in-vorlagen).
 3. Zahlung, Steuer, Referenznummern, E-Rechnung, was am Termin passiert sowie Laufzeit und Kündigung stehen eingeklappt darunter.
 
 ## Termine und Zeitraum
@@ -51,6 +51,7 @@ Ohne Häkchen bei **Vorlage aktiv** entstehen keine Rechnungen.
 | Feld | Bedeutung |
 |---|---|
 | Kunde, [Ansprechpartner](kontakte-ansprechpartner.md#ansprechpartner), Kopftext, Positionen, Netto oder Brutto, Fußtext, Zahlungsziel, E-Rechnung, Umsatzsteuer, Aufbewahrungshinweis, § 35a EStG | wie im Rechnungseditor |
+| [Zahlungsbedingung](zahlungsbedingungen.md), [Titel](belegtitel.md), [QR-Codes](zahlungsbedingungen.md#ohne-qr-code) | wie im Rechnungseditor. Ohne eigene Angabe gilt bei jedem Termin, was am Kunden steht. |
 | Zahlungsart | Überweisung oder SEPA-Lastschrift ([Lastschrift](rechnungen-lastschrift.md#lastschrift)) |
 | Referenznummern | [Nummern](rechnungen-angaben.md#referenznummern), die jede Rechnung der Vorlage trägt |
 | Laufzeit und Kündigung | optional. Haben erinnert an den letzten Kündigungstag ([Vertragsfristen](fristen.md#vertragsfristen)). |

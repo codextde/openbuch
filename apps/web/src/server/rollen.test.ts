@@ -94,6 +94,7 @@ const VERTRIEB = [
   "leistungen.ts:getBillingPreview",
   "leistungen.ts:getContactServiceSummary",
   "leistungen.ts:getServiceEntries",
+  "openbuch-vorgaenge.ts:getOffeneVorgaenge",
   "quotes.ts:copyQuoteFn",
   "quotes.ts:reviseQuoteFn",
   "quotes.ts:decideQuote",

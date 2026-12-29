@@ -128,6 +128,7 @@ import { Route as ApiAngebotsanhangIdRouteImport } from './routes/api/angebotsan
 import { Route as ApiAngebotsannahmeIdRouteImport } from './routes/api/angebotsannahme/$id'
 import { Route as ApiAnlagenDateiRouteImport } from './routes/api/anlagen/$datei'
 import { Route as ApiArchivIdRouteImport } from './routes/api/archiv/$id'
+import { Route as ApiArtikelCsvRouteImport } from './routes/api/artikel/csv'
 import { Route as ApiArtikelbildSha256RouteImport } from './routes/api/artikelbild/$sha256'
 import { Route as ApiAuftragsbestaetigungIdRouteImport } from './routes/api/auftragsbestaetigung/$id'
 import { Route as ApiAuswertungenJahrRouteImport } from './routes/api/auswertungen/$jahr'
@@ -856,6 +857,11 @@ const ApiAnlagenDateiRoute = ApiAnlagenDateiRouteImport.update({
 const ApiArchivIdRoute = ApiArchivIdRouteImport.update({
   id: '/api/archiv/$id',
   path: '/api/archiv/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiArtikelCsvRoute = ApiArtikelCsvRouteImport.update({
+  id: '/api/artikel/csv',
+  path: '/api/artikel/csv',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiArtikelbildSha256Route = ApiArtikelbildSha256RouteImport.update({
@@ -1590,6 +1596,7 @@ export interface FileRoutesByFullPath {
   '/api/angebotsannahme/$id': typeof ApiAngebotsannahmeIdRoute
   '/api/anlagen/$datei': typeof ApiAnlagenDateiRoute
   '/api/archiv/$id': typeof ApiArchivIdRoute
+  '/api/artikel/csv': typeof ApiArtikelCsvRoute
   '/api/artikelbild/$sha256': typeof ApiArtikelbildSha256Route
   '/api/auftragsbestaetigung/$id': typeof ApiAuftragsbestaetigungIdRoute
   '/api/auswertungen/$jahr': typeof ApiAuswertungenJahrRoute
@@ -1829,6 +1836,7 @@ export interface FileRoutesByTo {
   '/api/angebotsannahme/$id': typeof ApiAngebotsannahmeIdRoute
   '/api/anlagen/$datei': typeof ApiAnlagenDateiRoute
   '/api/archiv/$id': typeof ApiArchivIdRoute
+  '/api/artikel/csv': typeof ApiArtikelCsvRoute
   '/api/artikelbild/$sha256': typeof ApiArtikelbildSha256Route
   '/api/auftragsbestaetigung/$id': typeof ApiAuftragsbestaetigungIdRoute
   '/api/auswertungen/$jahr': typeof ApiAuswertungenJahrRoute
@@ -2070,6 +2078,7 @@ export interface FileRoutesById {
   '/api/angebotsannahme/$id': typeof ApiAngebotsannahmeIdRoute
   '/api/anlagen/$datei': typeof ApiAnlagenDateiRoute
   '/api/archiv/$id': typeof ApiArchivIdRoute
+  '/api/artikel/csv': typeof ApiArtikelCsvRoute
   '/api/artikelbild/$sha256': typeof ApiArtikelbildSha256Route
   '/api/auftragsbestaetigung/$id': typeof ApiAuftragsbestaetigungIdRoute
   '/api/auswertungen/$jahr': typeof ApiAuswertungenJahrRoute
@@ -2311,6 +2320,7 @@ export interface FileRouteTypes {
     | '/api/angebotsannahme/$id'
     | '/api/anlagen/$datei'
     | '/api/archiv/$id'
+    | '/api/artikel/csv'
     | '/api/artikelbild/$sha256'
     | '/api/auftragsbestaetigung/$id'
     | '/api/auswertungen/$jahr'
@@ -2550,6 +2560,7 @@ export interface FileRouteTypes {
     | '/api/angebotsannahme/$id'
     | '/api/anlagen/$datei'
     | '/api/archiv/$id'
+    | '/api/artikel/csv'
     | '/api/artikelbild/$sha256'
     | '/api/auftragsbestaetigung/$id'
     | '/api/auswertungen/$jahr'
@@ -2790,6 +2801,7 @@ export interface FileRouteTypes {
     | '/api/angebotsannahme/$id'
     | '/api/anlagen/$datei'
     | '/api/archiv/$id'
+    | '/api/artikel/csv'
     | '/api/artikelbild/$sha256'
     | '/api/auftragsbestaetigung/$id'
     | '/api/auswertungen/$jahr'
@@ -2961,6 +2973,7 @@ export interface RootRouteChildren {
   ApiAngebotsannahmeIdRoute: typeof ApiAngebotsannahmeIdRoute
   ApiAnlagenDateiRoute: typeof ApiAnlagenDateiRoute
   ApiArchivIdRoute: typeof ApiArchivIdRoute
+  ApiArtikelCsvRoute: typeof ApiArtikelCsvRoute
   ApiArtikelbildSha256Route: typeof ApiArtikelbildSha256Route
   ApiAuftragsbestaetigungIdRoute: typeof ApiAuftragsbestaetigungIdRoute
   ApiAuswertungenJahrRoute: typeof ApiAuswertungenJahrRoute
@@ -3889,6 +3902,13 @@ declare module '@tanstack/react-router' {
       path: '/api/archiv/$id'
       fullPath: '/api/archiv/$id'
       preLoaderRoute: typeof ApiArchivIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/artikel/csv': {
+      id: '/api/artikel/csv'
+      path: '/api/artikel/csv'
+      fullPath: '/api/artikel/csv'
+      preLoaderRoute: typeof ApiArtikelCsvRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/artikelbild/$sha256': {
@@ -5011,6 +5031,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAngebotsannahmeIdRoute: ApiAngebotsannahmeIdRoute,
   ApiAnlagenDateiRoute: ApiAnlagenDateiRoute,
   ApiArchivIdRoute: ApiArchivIdRoute,
+  ApiArtikelCsvRoute: ApiArtikelCsvRoute,
   ApiArtikelbildSha256Route: ApiArtikelbildSha256Route,
   ApiAuftragsbestaetigungIdRoute: ApiAuftragsbestaetigungIdRoute,
   ApiAuswertungenJahrRoute: ApiAuswertungenJahrRoute,

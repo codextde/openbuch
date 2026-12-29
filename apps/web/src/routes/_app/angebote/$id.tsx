@@ -1,5 +1,5 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
-import { arbeitskostenFelder, discountFromColumns, type UnitLabel } from "@haben/core";
+import { arbeitskostenFelder, discountFromColumns, type UnitLabel, exactField } from "@haben/core";
 import { createFileRoute } from "@tanstack/react-router";
 import { InvoiceAttachments } from "../../../components/InvoiceAttachments.tsx";
 import { InvoiceEditor } from "../../../components/InvoiceEditor.tsx";
@@ -35,6 +35,7 @@ function QuotePage() {
           contactPersonId: quote.contactPersonId,
           bankverbindungId: quote.bankverbindungId,
           letterheadProfileId: quote.letterheadProfileId,
+          extras: data.extras,
           issueDate: quote.issueDate,
           validUntil: quote.validUntil,
           serviceFrom: quote.serviceFrom,
@@ -66,6 +67,9 @@ function QuotePage() {
             quantity: line.quantity,
             unit: line.unit as UnitLabel,
             unitPrice: line.unitPrice,
+            ...exactField(line),
+            articleId: line.articleId,
+            articleState: line.articleState,
             taxRate: line.taxRate as 1900 | 700 | 0,
             discount: discountFromColumns(line.discountPercent, line.discountAmount),
             kind: line.kind,

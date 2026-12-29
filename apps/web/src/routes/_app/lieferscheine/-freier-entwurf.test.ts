@@ -5,6 +5,7 @@ import { FreeDraft } from "./-freier-entwurf.tsx";
 
 // Der Entwurf ist geladen. Ohne Eingabe laufen weder Dialoge noch Server-Funktionen.
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => ({}), useRouter: () => ({}), useBlocker: () => ({ status: "idle" }), Link: () => null }));
+vi.mock("../../../openbuch/positionen/ArtikelAnPosition.tsx", () => ({ useArtikelAnPosition: () => ({ aktionen: () => [], dialoge: null }) }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => () => {} }));
 vi.mock("../../../server/functions/delivery-notes.ts", () => ({
   saveFreeDeliveryNote: vi.fn(),
@@ -39,6 +40,7 @@ const data = {
   confirmation: null,
   invoice: null,
   recipient: null,
+  intro: "",
   lines: [],
   overDeliveries: [],
   billedOn: null,
@@ -53,9 +55,9 @@ it("zeigt im Kundenfeld des bestehenden Entwurfs auch den archivierten Kunden (R
   expect(html).not.toContain("der Kunde sitzt in");
   expect(html).toContain('value="Bodenseewerft Bregenz GmbH"');
   expect(html).not.toContain("Bodenseewerft Bregenz GmbH bearbeiten");
-  // Fußtext wie in der Rechnung (#3119): leer hinter dem leisen Knopf, einen Kopftext gibt es nicht
+  // Kopf- und Fußtext wie in der Rechnung (#3119): leer hinter dem leisen Knopf
+  expect(html).toContain("Kopftext hinzufügen");
   expect(html).toContain("Fußtext hinzufügen");
-  expect(html).not.toContain("Kopftext");
   expect(html).not.toContain("Hinweis auf dem Lieferschein");
 });
 

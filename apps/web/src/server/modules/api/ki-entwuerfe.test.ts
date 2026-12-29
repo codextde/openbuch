@@ -446,7 +446,7 @@ describe.skipIf(!testDatabaseUrl)("KI-Assistent: Rechnungs- und Angebotsentwürf
     const faelle: [Record<string, unknown>, RegExp][] = [
       [rechnung({ kundeId: actor }), /kundeId/],
       [rechnung({ kundeId: "7b0f8a52-1f0e-4c57-9f6f-0a3f6f1b2c3d" }), /^Kunde nicht gefunden\. Such ihn mit „kontakte“/],
-      [rechnung({ positionen: [{ ...position, einzelpreis: 9.999 }] }), /zwei Nachkommastellen/],
+      [rechnung({ positionen: [{ ...position, einzelpreis: 9.99999 }] }), /vier Nachkommastellen/],
       [rechnung({ positionen: [{ ...position, menge: 0 }] }), /Menge größer als 0/],
       [rechnung({ leistungBis: "2026-11-30" }), /^leistungBis: Leistungszeitraum endet vor seinem Beginn/],
       // Kein Feld für Bankverbindung, Rabatt oder Zahlungsart: still verworfen fehlte es im Entwurf

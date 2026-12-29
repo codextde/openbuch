@@ -1129,4 +1129,31 @@ describe.skipIf(!testDatabaseUrl)("Rechnung aus Lieferscheinen (Postgres)", () =
       `Zur Auftragsbestätigung ${confirmation.number} gibt es schon einen Rechnungsentwurf`,
     );
   });
+
+  it("rechnet freie Lieferscheine mit dem genauen Preis des Artikels ab", async () => {
+    await sql`insert into articles (number, description, unit, unit_price, unit_price_exact, tax_rate) values ('KL-1', 'Klicks', 'Stk.', 2, 185, 1900)`;
+    const ls = await frei({ lines: [{ description: "Klicks", itemNumber: "KL-1", quantity: 10_000_000, unit: "Stk." }] });
+    const draft = await abrechnen(ls.id);
+    expect(draft.net).toBe(18_500);
+    expect((await r.getInvoice(draft.id))!.lines[0]).toMatchObject({ unitPrice: 2, unitPriceExact: 185 });
+  });
+
+  it("nimmt die vereinbarte Zahlungsbedingung mit; verschiedene rechnet man getrennt ab", async () => {
+    const bedingung = (paymentTermDays: number) => ({
+      ...{ id: null, name: `${paymentTermDays} Tage`, paymentTermDays, skonto: [{ days: 10, percent: 200 }], textDe: "Zahlbar nach Abnahme.", textEn: "" },
+    });
+    const mit = async (paymentTermDays: number | null, tag: string) => {
+      const input = confirmations.directConfirmationSchema.parse({ contactId, issueDate: "2026-10-01", lines: [SG] });
+      const paymentTerm = paymentTermDays === null ? null : bedingung(paymentTermDays);
+      const { confirmation } = await confirmations.createOrderConfirmation(actor, input, heute, { id: crypto.randomUUID(), paymentTerm });
+      return (await geliefert(confirmation.id, tag, [{ position: 1, quantity: 5_000 }])).id;
+    };
+    const [a, b, andere, ohne] = [await mit(60, "2026-10-05"), await mit(60, "2026-10-06"), await mit(45, "2026-10-07"), await mit(null, "2026-10-08")];
+    await expect(abrechnen(a, andere)).rejects.toThrow("unterscheiden sich (Zahlungsbedingung)");
+    await expect(abrechnen(a, ohne)).rejects.toThrow("unterscheiden sich (Zahlungsbedingung)");
+    await expect(abrechnen(a, (await frei()).id)).rejects.toThrow("eine andere Zahlungsbedingung");
+    const draft = await abrechnen(a, b);
+    expect(draft).toMatchObject({ paymentTermDays: 60, skonto: [{ days: 10, percent: 200 }] });
+    expect((await r.rechnungsangaben(db, draft.id)).paymentTerm).toMatchObject({ name: "60 Tage", textDe: "Zahlbar nach Abnahme." });
+  });
 });

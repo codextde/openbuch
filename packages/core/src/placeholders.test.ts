@@ -49,8 +49,8 @@ describe("Mengen der Felder", () => {
     for (const katalog of Object.values(MAIL_PLACEHOLDERS)) expect(katalog).not.toHaveProperty("anrede");
   });
 
-  it("Mails: Angebot ohne {art}, Mahnung mit {stufe} und {frist}", () => {
-    expect(Object.keys(MAIL_PLACEHOLDERS.angebot)).not.toContain("art");
+  it("Mails: Angebot mit {art} für seinen Titel, Mahnung mit {stufe} und {frist}", () => {
+    expect(Object.keys(MAIL_PLACEHOLDERS.angebot)).toContain("art");
     expect(Object.keys(MAIL_PLACEHOLDERS.mahnung)).toEqual(expect.arrayContaining(["stufe", "frist", "betrag"]));
   });
 

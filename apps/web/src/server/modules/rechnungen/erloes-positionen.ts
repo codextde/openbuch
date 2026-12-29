@@ -13,6 +13,7 @@ import {
 } from "@haben/core";
 import { asc, eq, inArray } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
+import { rechnungspositionen } from "../../db/openbuch/positionen.ts";
 import { prepareCostCenterCodes, type CostCenterAssignment } from "../kostenstellen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { invoiceDocumentTotals } from "./invoice-taxes.ts";
@@ -88,7 +89,7 @@ export const belegrabatt = (beleg: Invoice, lines: readonly InvoiceLine[]) =>
 /** `neu`: Positionen eines Belegs, der noch nicht gespeichert ist (Buchungsvorschau, #3743) */
 export async function belegpositionen(q: Db | Tx, beleg: Invoice, taxes: InvoiceTotals["taxes"], neu?: InvoiceLine[]): Promise<Belegpositionen> {
   const t = schema.invoiceLines;
-  const lines = neu ?? (await q.select().from(t).where(eq(t.invoiceId, beleg.id)).orderBy(asc(t.position)));
+  const lines = neu ?? (await q.select(rechnungspositionen).from(t).where(eq(t.invoiceId, beleg.id)).orderBy(asc(t.position)));
   const waehrung =
     beleg.currency !== "EUR" && beleg.exchangeRate ? { kurs: beleg.exchangeRate, original: (await invoiceDocumentTotals(beleg.id, q)).taxes } : undefined;
   return { positionen: await mitErloesziel(q, lines, belegrabatt(beleg, lines)), lines, taxes, waehrung };

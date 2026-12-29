@@ -1,4 +1,4 @@
-import { billableAmount, formatDecimal, formatDuration } from "@haben/core";
+import { billableAmount, formatDecimal, formatDuration, unitPriceText } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
@@ -83,7 +83,7 @@ function ArticleAndRate({
               {...control}
               key="artikel"
               name="rate"
-              value={formatDecimal(customer?.ohneUmsatzsteuer ? article.unitPriceCents : article.rateCents)}
+              value={unitPriceText(customer?.ohneUmsatzsteuer ? article.listPrice : article.rate)}
               disabled
               readOnly
             />

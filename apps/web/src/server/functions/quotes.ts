@@ -1,3 +1,4 @@
+import { BELEG_POSITIONEN_MAX } from "../../lib/belegpositionsgrenze.ts";
 import { calcLines, recurringCalculation } from "../modules/rechnungen/index.ts";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
@@ -5,9 +6,10 @@ import { z } from "zod";
 import { deliverSoon } from "../modules/ablage/index.ts";
 import { listImportedQuotes } from "../modules/archiv/index.ts";
 import { assistantName } from "../modules/mcp/index.ts";
-import { editorContext, kontaktFuerRolle } from "../modules/stammdaten/index.ts";
+import { editorContext, firmenPreisart, kontaktFuerRolle } from "../modules/stammdaten/index.ts";
 import {
   abschlagFromPlan,
+  angebotsangaben,
   listDeliveryNotes,
   mailsForQuote,
   scheduledMailOf,
@@ -18,6 +20,7 @@ import {
   confirmationInvoiceOfQuote,
   quoteWithVersion,
 } from "../modules/rechnungen/index.ts";
+import { db } from "../db/index.ts";
 import { authMiddleware, verkaufMiddleware } from "../middleware.ts";
 import {
   copyQuote,
@@ -66,7 +69,10 @@ export const getQuoteTextHits = createServerFn({ method: "GET" })
 
 export const getNewQuote = createServerFn({ method: "GET" })
   .middleware([verkaufMiddleware])
-  .handler(async ({ context }) => ({ draft: await newQuoteDefaults(today()), kontext: await editorContext("angebot", "draft", context.user.role) }));
+  .handler(async ({ context }) => ({
+    draft: { ...(await newQuoteDefaults(today())), priceMode: await firmenPreisart() },
+    kontext: await editorContext("angebot", "draft", context.user.role),
+  }));
 
 export const getQuoteDetail = createServerFn({ method: "GET" })
   .middleware([verkaufMiddleware])
@@ -95,6 +101,7 @@ export const getQuoteDetail = createServerFn({ method: "GET" })
       // Rechnungen zu einer Auftragsbestätigung des Angebots: dann rechnet das Angebot nicht mehr selbst ab (#2828)
       confirmationInvoice: draft || vertrieb ? null : await confirmationInvoiceOfQuote(data),
       attachments: attachments.map(({ id, filename, size }) => ({ id, filename, size })),
+      extras: { ...(await angebotsangaben(db, data)), noGiroCode: false, noPaymentLink: false },
       kontext: await editorContext("angebot", quote.status, context.user.role),
     };
   });
@@ -128,7 +135,7 @@ export const finalizeQuoteDraft = createServerFn({ method: "POST" })
   });
 
 /** Gewählte optionale und alternative Positionen (Positionsnummern); null = Auswahl unverändert */
-const choicesSchema = z.array(z.number().int().min(1).max(200)).max(200).nullable().default(null);
+const choicesSchema = z.array(z.number().int().min(1).max(BELEG_POSITIONEN_MAX)).max(BELEG_POSITIONEN_MAX).nullable().default(null);
 
 export const decideQuote = createServerFn({ method: "POST" })
   .middleware([verkaufMiddleware])

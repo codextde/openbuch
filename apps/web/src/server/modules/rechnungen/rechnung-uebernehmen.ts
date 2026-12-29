@@ -4,6 +4,7 @@ import { eq, getTableColumns, SQL, type Table } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { lockOpenDocumentsOfFile } from "../../db/document-file-lock.ts";
 import { schema, type Tx } from "../../db/index.ts";
+import { invoiceLineExtras, storeLineExtras } from "../../db/openbuch/positionen.ts";
 import type { Company, Contact } from "../stammdaten/index.ts";
 import { textebeneNachUpload } from "../textebene/index.ts";
 import type { openBooks } from "../buchhaltung/index.ts";
@@ -181,7 +182,12 @@ export async function createTakenOverInvoice(tx: Tx, p: TakenOverInvoice, number
   const pdfSha256 = await storeGeneratedPdf(tx, p.pdf);
   const [draft] = await tx.insert(schema.invoices).values(entwurfsWerte(p)).returning();
   const id = draft!.id;
-  await tx.insert(schema.invoiceLines).values(p.lines.map((l) => ({ ...l, invoiceId: id })));
+  const l = schema.invoiceLines;
+  const stored = await tx
+    .insert(l)
+    .values(p.lines.map((line) => ({ ...line, invoiceId: id })))
+    .returning({ id: l.id, position: l.position });
+  await storeLineExtras(tx, invoiceLineExtras, stored, p.lines);
   await storeInvoiceTaxes(tx, id, p.totals.taxes);
   const { werte, erloese } = await festschreibung(tx, p, draft!, pdfSha256);
   // Wie beim eigenen Festschreiben (invoice-finalize.ts): Mindern Storno oder Korrektur eine schon bezahlte Rechnung, hält

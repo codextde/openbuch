@@ -162,6 +162,32 @@ export async function tryFastReset(workerUrl: string, vorlage: VorlageStand): Pr
   }
 }
 
+/**
+ * Nimmt in ein TRUNCATE ohne CASCADE die Tabellen aus drizzle-openbuch auf, die per Fremdschlüssel an den genannten hängen:
+ * Die Tests von Haben kennen sie nicht, und PostgreSQL lehnte es sonst ab, auch wenn sie leer sind
+ */
+export function mitOpenbuchTabellen(raw: string, vorlage: Pick<VorlageStand, "fkChildren">): string {
+  if (/\bcascade\s*;?\s*$/i.test(raw)) return raw;
+  return raw.replace(
+    /^(\s*truncate\s+(?:table\s+)?)([\s\S]+?)(?=\s+(?:restart|continue)\s+identity|\s+restrict|\s*;?\s*$)/i,
+    (_treffer, kopf: string, liste: string) => {
+      const tables = new Set(
+        liste.split(",").map((name) =>
+          name
+            .trim()
+            .replace(/^public\./i, "")
+            .replaceAll('"', ""),
+        ),
+      );
+      // forEach besucht auch, was dabei dazukommt: So folgen Tabellen, die an einer der neuen hängen
+      tables.forEach((table) => {
+        for (const child of vorlage.fkChildren[table] ?? []) if (child.startsWith("openbuch_")) tables.add(child);
+      });
+      return kopf + [...tables].map((name) => `"${name}"`).join(", ");
+    },
+  );
+}
+
 /** Zerlegt `truncate [table] t1, t2 [restart|continue identity] [cascade|restrict]` in die vollständige Zielliste für DELETE */
 export function parseFastLeeren(raw: string, vorlage: VorlageStand): { tables: string[]; restartIdentity: boolean } | null {
   const m = /^\s*truncate\s+(?:table\s+)?([\s\S]+?)(?:\s+(restart|continue)\s+identity)?(?:\s+(cascade|restrict))?\s*;?\s*$/i.exec(raw);

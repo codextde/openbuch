@@ -1,6 +1,7 @@
 import { positionNumbers } from "@haben/core";
 import { asc, eq } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
+import { rechnungspositionen } from "../../db/openbuch/positionen.ts";
 import { ohneSphaere, SPHAERE_ANLEGEN } from "../kostenstellen/index.ts";
 import type { Company } from "../stammdaten/index.ts";
 import type { Invoice, InvoiceLine } from "./invoices.ts";
@@ -26,7 +27,7 @@ export async function sphaerenIssues(q: Db | Tx, company: Company, invoice: Invo
   if (invoice.kind === "korrektur" && invoice.correctsId) {
     const [original] = await q.select().from(schema.invoices).where(eq(schema.invoices.id, invoice.correctsId));
     const zeilen = await q
-      .select()
+      .select(rechnungspositionen)
       .from(schema.invoiceLines)
       .where(eq(schema.invoiceLines.invoiceId, invoice.correctsId))
       .orderBy(asc(schema.invoiceLines.position));

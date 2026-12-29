@@ -1,18 +1,22 @@
 import {
   type BasisPoints,
   type Cents,
-  convertPrice,
+  convertUnitPrice,
   type Discount,
   discountFromColumns,
+  type ExactPrice,
   fixedRate,
   kontaktSteuerVorgabe,
   type KontaktSteuer,
   type PriceMode,
+  storedUnitPrice,
   type TaxTreatment,
+  type UnitPrice,
   UNITS,
 } from "@haben/core";
 import { asc, eq, sql } from "drizzle-orm";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { artikelzusatz } from "../../db/openbuch/artikel.ts";
 import { loadUnitCodes } from "../stammdaten/index.ts";
 import { ServiceEntryError } from "./fehler.ts";
 
@@ -31,11 +35,17 @@ export const contactPriceMode = (contact: KontaktSteuer | null, kleinunternehmer
 
 export const articlePreisart = (article: { priceIncludesTax: boolean }): PriceMode => (article.priceIncludesTax ? "brutto" : "netto");
 
-type PricedArticle = { unitPrice: Cents; taxRate: BasisPoints; priceIncludesTax: boolean };
+type PricedArticle = { unitPrice: Cents; unitPriceExact: ExactPrice | null; taxRate: BasisPoints; priceIncludesTax: boolean };
 
 /** Preis eines Artikels je Stunde; ein Bruttopreis wird für Belege mit Umsatzsteuer mit seinem Steuersatz netto gerechnet */
-export const articleHourPrice = (article: PricedArticle, mode: ArticlePriceMode): Cents =>
-  convertPrice(article.unitPrice, article.taxRate, articlePreisart(article), mode ?? articlePreisart(article));
+export const articleHourPrice = (article: PricedArticle, mode: ArticlePriceMode) =>
+  convertUnitPrice(article, article.taxRate, articlePreisart(article), mode ?? articlePreisart(article));
+
+/** Stundensatz eines Eintrags mit diesem Artikel */
+export function articleRate(article: PricedArticle, mode: ArticlePriceMode) {
+  const { unitPrice, unitPriceExact } = articleHourPrice(article, mode);
+  return { hourlyRateCents: unitPrice, hourlyRateExact: unitPriceExact };
+}
 
 /** Wirft, wenn der Artikel nicht neu an einen Zeiteintrag darf */
 export async function assertHourArticle(tx: Tx, articleId: string): Promise<void> {
@@ -67,17 +77,17 @@ export async function assertStillHourly(q: typeof db | Tx, articles: readonly { 
 export function hourDiscount(article: PricedArticle, percent: BasisPoints | null, amount: Cents | null, mode: ArticlePriceMode): Discount | null {
   const discount = discountFromColumns(percent, amount);
   if (discount?.kind !== "betrag") return discount;
-  return { kind: "betrag", value: articleHourPrice({ ...article, unitPrice: discount.value }, mode) };
+  return { kind: "betrag", value: articleHourPrice({ ...article, unitPrice: discount.value, unitPriceExact: null }, mode).unitPrice };
 }
 
 export interface HourArticle {
   id: string;
   number: string;
   description: string;
-  /** Netto je Stunde; ohne Umsatzsteuer (Kunde oder Firma) gilt unitPriceCents */
-  rateCents: Cents;
+  /** Netto je Stunde; ohne Umsatzsteuer (Kunde oder Firma) gilt listPrice */
+  rate: UnitPrice;
   /** Preis, wie er am Artikel steht */
-  unitPriceCents: Cents;
+  listPrice: UnitPrice;
   /** Für neue Einträge nicht mehr wählbar */
   archived: boolean;
 }
@@ -94,6 +104,7 @@ export async function listHourArticles(): Promise<HourArticle[]> {
       description: a.description,
       unit: a.unit,
       unitPrice: a.unitPrice,
+      unitPriceExact: artikelzusatz.unitPriceExact,
       taxRate: a.taxRate,
       priceIncludesTax: a.priceIncludesTax,
       archivedAt: a.archivedAt,
@@ -108,8 +119,8 @@ export async function listHourArticles(): Promise<HourArticle[]> {
       id: row.id,
       number: row.number,
       description: row.description,
-      rateCents: articleHourPrice(row, "netto"),
-      unitPriceCents: row.unitPrice,
+      rate: articleHourPrice(row, "netto"),
+      listPrice: storedUnitPrice(row),
       archived: row.archivedAt !== null || codes[row.unit] !== HOUR_CODE,
     }));
 }
