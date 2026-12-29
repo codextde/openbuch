@@ -52,7 +52,7 @@ Andere Wege: [Docker Compose und Podman](docs/installation.md), [Synology](docs/
 | [Buchhaltung](docs/buchhaltung.md) | Doppelte Buchführung, Journal, Kontenblätter, Saldenliste, eigene Konten, [Anlagen und Abschreibung](docs/anlagen.md), [Kasse](docs/kasse.md), [Fahrtenbuch](docs/fahrtenbuch.md) |
 | [Abschluss](docs/jahreserklaerung.md) | Anlage EÜR, [GmbH und UG](docs/gmbh.md) mit Bilanz, GuV, E-Bilanz, Körperschaft- und Gewerbesteuer |
 | [Auswertungen](docs/auswertungen.md) | EÜR, [BWA](docs/bwa.md), offene Posten, [Liquidität](docs/liquiditaet.md), Umsatz und Zahlungsdauer je Kunde |
-| [Lohn](docs/lohn.md) | Minijob und Gesellschafter-Geschäftsführer: Abrechnung, Lohnsteuer-Anmeldung, Lohnkonto |
+| [Lohn](docs/lohn.md) | Minijob und Gesellschafter-Geschäftsführer: Abrechnung, Lohnsteuer-Anmeldung, Lohnkonto; [Lohn vom Lohnbüro](docs/lohnbuero.md) buchen, von Hand oder aus der DATEV-Datei |
 | [Steuerberatung](docs/steuerberatung.md) | Eigener Zugang nur zum Lesen, [DATEV-Buchungsstapel](docs/exporte.md), Export für die Betriebsprüfung |
 | [Umzug](docs/umzug.md) | Aus [Lexware Office](docs/lexoffice.md), [sevDesk](docs/sevdesk.md), [FastBill](docs/fastbill.md), [MOCO](docs/moco.md), [BuchhaltungsButler](docs/buchhaltungsbutler.md), [Accountable](docs/accountable.md) und [per CSV](docs/csv-import.md), mit Abgleich der alten Jahre |
 | [Schnittstellen](docs/api.md) | REST-API, [Webhooks](docs/webhooks.md), [KI-Assistenten über MCP](docs/ki-assistenten.md) |
@@ -62,11 +62,11 @@ Andere Wege: [Docker Compose und Podman](docs/installation.md), [Synology](docs/
 
 Daran bauen wir gerade; es ist noch nicht in OpenBuch enthalten:
 
-- Lohnabrechnung für Angestellte mit Sozialversicherung, und Buchen einer Abrechnung vom Lohnbüro
+- Lohnabrechnung für Angestellte mit Sozialversicherung
 - Kundenportal: Angebote online ansehen und annehmen
 - Rechte je Person statt drei fester Rollen
 - Bankabgleich mit Suche und Auswahl mehrerer Umsätze, Überweisungen direkt aus OpenBuch
-- Mehr Vorgaben im Rechnungseditor, mehr Angaben am Kontakt, mehr Prüfungen und Kategorien bei Belegen
+- Mehr Vorgaben im Rechnungseditor, mehr Angaben am Kontakt, mehr Prüfungen bei Belegen
 - Weitere Berichte und Exporte für die Steuerberatung
 
 ## Was nicht geht, und warum
