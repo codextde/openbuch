@@ -9,7 +9,7 @@ const ordner = () => mkdtempSync(join(tmpdir(), "betreiber-"));
 const request = (pfad: string) => new Request(new URL(pfad, "https://buchhaltung.example"));
 const svg = '<svg xmlns="http://www.w3.org/2000/svg"><title>Nord</title></svg>';
 
-it("ohne Verzeichnis oder mit leerer ConfigMap bleibt das Manifest von Haben erhalten", async () => {
+it("ohne Verzeichnis oder mit leerer ConfigMap bleibt das Manifest von OpenBuch erhalten", async () => {
   for (const pfad of [undefined, "", ordner()]) {
     const { marke, dateien } = ladeBetreiberVerzeichnis(pfad);
     expect(JSON.stringify(marke)).toBe("{}");
@@ -18,8 +18,8 @@ it("ohne Verzeichnis oder mit leerer ConfigMap bleibt das Manifest von Haben erh
     expect(antwort.headers.get("cache-control")).toBe("no-cache");
     expect(antwort.headers.get("content-type")).toBe("application/manifest+json");
     expect(await antwort.json()).toMatchObject({
-      name: "Haben – Buchhaltung",
-      short_name: "Haben",
+      name: "OpenBuch – Büro und Buchhaltung",
+      short_name: "OpenBuch",
       start_url: "/",
       display: "standalone",
       icons: [{ src: "/icon-192.png" }, { src: "/icon-512.png" }, { src: "/icon-maskable-512.png", purpose: "maskable" }, { src: "/favicon.svg" }],
@@ -293,7 +293,7 @@ it("nimmt theme_color und background_color aus [appearance] ins Manifest, nur mi
   expect(await manifest(stand.marke).json()).toMatchObject({ theme_color: "#0a0a0c", background_color: "#f4f5f2" });
 
   writeFileSync(join(pfad, "betreiber.toml"), '[appearance]\ntheme_color = "#0a0a0c"');
-  expect(await manifest(ladeBetreiberVerzeichnis(pfad).marke).json()).toMatchObject({ theme_color: "#0a0a0c", background_color: "#F4F5F2" });
+  expect(await manifest(ladeBetreiberVerzeichnis(pfad).marke).json()).toMatchObject({ theme_color: "#0a0a0c", background_color: "#F3F5F8" });
 
   writeFileSync(join(pfad, "betreiber.toml"), '[appearance]\ntheme_color = "schwarz"');
   expect(() => ladeBetreiberVerzeichnis(pfad)).toThrow(/betreiber.toml.*theme_color.*Hex-Farbe/);
@@ -310,5 +310,5 @@ it("nimmt theme_color und background_color aus [appearance] ins Manifest, nur mi
   const nurHintergrund = ordner();
   writeFileSync(join(nurHintergrund, "betreiber.css"), ":root{--accent:#0b6e99}");
   writeFileSync(join(nurHintergrund, "betreiber.toml"), '[appearance]\nbackground_color = "#f4f5f2"');
-  expect(await manifest(ladeBetreiberVerzeichnis(nurHintergrund).marke).json()).toMatchObject({ theme_color: "#16211C", background_color: "#f4f5f2" });
+  expect(await manifest(ladeBetreiberVerzeichnis(nurHintergrund).marke).json()).toMatchObject({ theme_color: "#131C2B", background_color: "#f4f5f2" });
 });
