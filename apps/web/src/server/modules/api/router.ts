@@ -7,6 +7,7 @@ import { withLogComponent } from "../../log-kontext.ts";
 import { today } from "../../today.ts";
 import { authenticateMcp, hasScope, rateLimited, recordMcpCall, tokenActor, type McpAccess } from "../mcp/index.ts";
 import { fail, toResponse, type ApiRequest, type ApiResult } from "./http.ts";
+import { einmalig, fingerabdruck, SCHLUESSEL_KOPF } from "./openbuch/wiederholung.ts";
 import { openApiDocument } from "./openapi.ts";
 import { API_ROUTES, routeScopes, type ApiRoute, type Multipart } from "./routes.ts";
 
@@ -132,7 +133,10 @@ async function authorized(route: ApiRoute, access: McpAccess, params: Record<str
       tokenId: access.tokenId,
       scopes: access.scopes,
     });
-  return hinweis ? runReadOnly(run) : run();
+  if (hinweis) return runReadOnly(run);
+  const schluessel = request.headers.get(SCHLUESSEL_KOPF);
+  if (route.method !== "POST" || schluessel === null) return run();
+  return einmalig({ tokenId: access.tokenId, schluessel, anfrage: await fingerabdruck(route.method, url.pathname, body.body) }, run);
 }
 
 async function dispatch(request: Request): Promise<ApiResult> {

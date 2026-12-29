@@ -1,6 +1,7 @@
 import { formatEuro, MAX_AUTOMATIC_RETURN_FEE, RECHTSFORMEN } from "@haben/core";
 import { abschnitt, angabenAbsaetze, fehlendeAngaben, type VerfahrensdokuAbschnitt } from "@speicherstadt/gobd-kern/verfahrensdoku";
 import { ROLLEN_LABEL, isRolle } from "../../../lib/rollen.ts";
+import { ALLE_QUELLEN } from "../../../lib/token-quelle.ts";
 import { KASSE_FELD } from "../../../lib/verfahrensdoku-felder.ts";
 import type { ProcedureDetails } from "./angaben.ts";
 import { AUTO_ZUORDNUNG_ACTOR } from "../bank/index.ts";
@@ -206,15 +207,18 @@ const rolle = (r: string | null) => (r && isRolle(r) ? ROLLEN_LABEL[r] : "ohne R
  * und für unbezahlte Entwürfe nur mit dem Schalter dafür; wo dessen Freigabe protokolliert ist, steht dabei. Die Rechte zum
  * Mahnen (#3562) und zum Festschreiben von Lieferscheinen (#3646) gelten ebenso nur für die Quelle.
  */
+/** Recht ohne Bindung an eine Quelle (ALLE_QUELLEN) oder nur für die gewählte */
+const quellenText = (quelle: string) => (quelle === ALLE_QUELLEN ? "jeder Herkunft" : `der Quelle „${quelle}“`);
+
 const tokenRechte = (t: InstanzStand["tokens"][number]) =>
   t.scopes
     .map((scope) =>
       scope === "rechnungen:festschreiben" && t.finalizeSource
-        ? `${scope} (nur Entwürfe der Quelle „${t.finalizeSource}“, ${t.finalizeUnpaid ? "auch unbezahlte, Freigabe im Änderungsprotokoll als „unbezahlt-freigegeben“" : "nur „Bereits bezahlt“"})`
-        : scope === "rechnungen:mahnen" && t.finalizeSource
-          ? `${scope} (nur Rechnungen der Quelle „${t.finalizeSource}“)`
+        ? `${scope} (nur Entwürfe ${quellenText(t.finalizeSource)}, ${t.finalizeUnpaid ? "auch unbezahlte, Freigabe im Änderungsprotokoll als „unbezahlt-freigegeben“" : "nur „Bereits bezahlt“"})`
+        : (scope === "rechnungen:mahnen" || scope === "rechnungen:stornieren") && t.finalizeSource
+          ? `${scope} (nur Rechnungen ${quellenText(t.finalizeSource)})`
           : scope === "lieferscheine:festschreiben" && t.finalizeSource
-            ? `${scope} (nur Lieferscheine der Quelle „${t.finalizeSource}“, die zu einer Rechnung gehören, ohne Buchung)`
+            ? `${scope} (nur Lieferscheine ${quellenText(t.finalizeSource)}, ohne Buchung)`
             : scope,
     )
     .join(", ");

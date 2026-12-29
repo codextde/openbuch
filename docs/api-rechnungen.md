@@ -11,6 +11,15 @@ Adresse, Fehler und Grenzen: [Grundlagen](api-grundlagen.md). Rechte: [Einrichte
 
 Anlegen, Felder je Position, Ändern und Löschen: [Beispiele](api-beispiele.md#beispiele). Dazu [Gesamtrabatt, Abschlags- und Schlussrechnung und Anhänge](api-abschlaege.md).
 
+## Weitere Felder
+
+- **Rabatt je Position:** `discount` an einer Zeile, in derselben Form wie der [Gesamtrabatt](api-abschlaege.md#gesamtrabatt).
+- **Ansprechpartner:** `contactPersonId` nennt eine Person aus `GET /kontakte/{id}/ansprechpartner`; sie muss zum Kunden gehören. `null` nimmt sie weg.
+- **Markenprofil:** `letterheadProfileId` aus `GET /markenprofile` bestimmt Logo und Farben, `null` nimmt die Firmendaten ([Marken](beleggestaltung-marken.md)).
+- **Neue Einheiten:** `createUnits: true` legt Einheiten, die OpenBuch noch nicht kennt, dabei an ([Stammdaten](api-stammdaten.md)); braucht `stammdaten:schreiben`.
+
+Die ersten drei gibt es auch an Angeboten.
+
 ## Bereits bezahlte Rechnungen
 
 Für `POST /rechnungen`, `PATCH /rechnungen/{id}` und [`POST /auftragsbestaetigungen/{id}/rechnung`](api-angebote.md#rechnung-zur-auftragsbestätigung) setzt du `paymentMethod` auf `bereits_bezahlt` und gibst `paidVia` (Zahlungsdienstleister oder `bar`) und `paidOn` (Datum als `JJJJ-MM-TT`) an. Das Zahlungsdatum darf vor dem Rechnungsdatum liegen. Bei `PATCH` bleiben ausgelassene Zahlungsangaben erhalten. Mit `paymentMethod: "ueberweisung"` entfernst du den Vermerk. Ohne Angabe gilt bei neuen Entwürfen Überweisung.

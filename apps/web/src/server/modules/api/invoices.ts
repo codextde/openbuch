@@ -1,4 +1,4 @@
-import { arbeitskostenFelder, discountFromColumns, invoiceDueDate, mitFestemSatz, naechsteRate, zahlungsVorgabe } from "@haben/core";
+import { arbeitskostenFelder, discountFromColumns, invoiceDueDate, mitFestemSatz, zahlungsVorgabe } from "@haben/core";
 import type { z } from "zod";
 import { ohneEuKunde } from "../../../lib/eu-kunde.ts";
 import { referenzWerte } from "../../../lib/referenzen.ts";
@@ -21,7 +21,6 @@ import {
   withDraftVersion,
   type Invoice,
   type InvoiceLine,
-  type RatenStand,
   type Zahlungszeile,
 } from "../rechnungen/index.ts";
 import { getContact, listMandates, loadCompany } from "../stammdaten/index.ts";
@@ -29,31 +28,24 @@ import { repeatWhenDraftChanged } from "./draft-changed.ts";
 import { fail, issuesOnlyAt, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import { deductsWithoutSchluss, missingDeducts, replacedWithReference, returnedDeduction, withFieldIssues, withLowerCaseIds } from "./invoice-variant.ts";
 import { kundenSteuer } from "./kontakt-steuer.ts";
-import { contactDefaults, vorgabenNachKundenwechsel } from "./kontakt-vorgaben.ts";
+import { contactDefaults, gewaehlt, vorgabenNachKundenwechsel } from "./kontakt-vorgaben.ts";
+import { mitNeuenEinheiten } from "./openbuch/einheiten.ts";
+import { ordneBelege } from "./openbuch/listen.ts";
+import { ratenOut } from "./openbuch/raten.ts";
 import { repeatWhenCancelled } from "./reference-answer.ts";
 import { deliveryAddressOf, draftCreateSchema, draftPatchSchema, invoiceQuerySchema, type invoiceSchema, type invoiceSummarySchema } from "./schemas.ts";
 
 /*
- * Rechnungen über die REST-API: alle lesen, Entwürfe anlegen, ändern und löschen. Festschreiben und Versenden nur für
- * Entwürfe einer externen Quelle mit eigenem Recht (invoice-finalize.ts, #1918); Buchen, Stornieren und Korrigieren bleiben
- * wegen GoBD ein Klick in Haben, auf den `url` in jeder Antwort zeigt.
+ * Rechnungen über die REST-API: alle lesen, Entwürfe anlegen, ändern und löschen. Festschreiben und Versenden
+ * (invoice-finalize.ts, #1918), Storno und Korrektur (openbuch/rechnungen.ts) nur mit eigenem Recht und nur für die Quelle
+ * des Tokens.
  */
 
 type Summary = z.output<typeof invoiceSummarySchema>;
 type ListRow = Awaited<ReturnType<typeof listInvoices>>[number];
 
 export const INVOICE_NOT_FOUND = "Rechnung nicht gefunden.";
-export const LOCKED = "Die Rechnung ist festgeschrieben und kann über die API nicht geändert oder gelöscht werden. Korrekturen gehen in Haben per Storno.";
-
-function installmentsOut({ agreedOn, faelligLautRechnung, stand }: RatenStand): Summary["installments"] {
-  const next = naechsteRate(stand);
-  return {
-    agreedOn,
-    invoiceDueDate: faelligLautRechnung,
-    count: stand.length,
-    next: next ? { number: next.nr, dueDate: next.dueDate, open: next.open } : null,
-  };
-}
+export const LOCKED = "Die Rechnung ist festgeschrieben und kann über die API nicht geändert oder gelöscht werden. Korrekturen gehen per Storno.";
 
 function summaryOut(row: ListRow, baseUrl: string): Summary {
   return {
@@ -67,7 +59,7 @@ function summaryOut(row: ListRow, baseUrl: string): Summary {
     customer: row.customer,
     issueDate: row.issueDate,
     dueDate: row.dueDate,
-    installments: row.raten && installmentsOut(row.raten),
+    installments: row.raten && ratenOut(row.raten),
     net: row.net,
     gross: row.gross,
     paid: row.paid,
@@ -84,6 +76,8 @@ function summaryOut(row: ListRow, baseUrl: string): Summary {
 function invoiceOut(row: ListRow, invoice: Invoice, lines: InvoiceLine[], payments: Zahlungszeile[], baseUrl: string): z.output<typeof invoiceSchema> {
   return {
     ...summaryOut(row, baseUrl),
+    contactPersonId: invoice.contactPersonId,
+    letterheadProfileId: invoice.letterheadProfileId,
     correctsId: invoice.correctsId,
     replacesInvoiceId: invoice.replacesInvoiceId,
     quoteId: invoice.quoteId,
@@ -130,6 +124,8 @@ function invoiceOut(row: ListRow, invoice: Invoice, lines: InvoiceLine[], paymen
         hidePrice,
         deductionOf,
         kaution,
+        discountPercent,
+        discountAmount,
         ...kosten
       }) => ({
         position,
@@ -141,6 +137,7 @@ function invoiceOut(row: ListRow, invoice: Invoice, lines: InvoiceLine[], paymen
         unitPrice,
         taxRate,
         net,
+        discount: discountFromColumns(discountPercent, discountAmount),
         ...arbeitskostenFelder(kosten),
         heading,
         textAfter: textAfter ?? "",
@@ -247,22 +244,24 @@ async function lastschriftProblem(input: z.output<typeof draftSchema>): Promise<
 export async function listInvoicesHandler(request: ApiRequest): Promise<ApiResult> {
   const query = validate(invoiceQuerySchema, request.query);
   if ("failure" in query) return query.failure;
-  const { status, kind, externalSource, externalId, limit, offset } = query.data;
+  const { status, kind, externalSource, externalId, overdue, limit, offset } = query.data;
   // Zod nimmt die UUID auch in Großbuchstaben an, Postgres liefert sie klein
   const contactId = query.data.contactId?.toLowerCase();
   const recurringId = query.data.recurringId?.toLowerCase();
   // Eine Referenz tragen nach einem Storno mehrere Rechnungen (#1315); gesucht ist die jüngste, unabhängig von den übrigen Filtern
   const latest = externalId ? await latestInvoiceIds(externalId) : null;
   const zusammengefasst = new Set(recurringId ? await invoiceIdsMergedFrom(recurringId) : []);
-  const rows = (await listInvoices(request.today)).filter(
+  const gefunden = (await listInvoices(request.today)).filter(
     (row) =>
       (!status || row.status === status) &&
       (!kind || row.kind === kind) &&
       (!contactId || row.contactId === contactId) &&
       (!externalSource || row.externalSource === externalSource) &&
       (!latest || latest.has(row.id)) &&
+      (!overdue || (row.listStatus === "ueberfaellig") === (overdue === "true")) &&
       (!recurringId || row.recurringId === recurringId || zusammengefasst.has(row.id)),
   );
+  const rows = await ordneBelege("rechnung", gefunden, query.data, (row) => ({ ...row, date: row.issueDate, name: row.customer }));
   return ok({ data: rows.slice(offset, offset + limit).map((row) => summaryOut(row, request.baseUrl)), total: rows.length, limit, offset });
 }
 
@@ -275,7 +274,7 @@ export async function getInvoiceHandler(request: ApiRequest): Promise<ApiResult>
  * Referenz idempotent: gibt es sie schon, kommt diese Rechnung unverändert mit 200 zurück statt eines Duplikats; ist sie
  * storniert, entsteht eine neue.
  */
-export const createInvoiceHandler = repeatWhenCancelled(createInvoice);
+export const createInvoiceHandler = mitNeuenEinheiten(repeatWhenCancelled(createInvoice));
 
 async function createInvoice(request: ApiRequest): Promise<ApiResult | null> {
   const shape = validate(draftCreateSchema, request.body);
@@ -325,7 +324,7 @@ async function createInvoice(request: ApiRequest): Promise<ApiResult | null> {
 }
 
 /** Ändert nur die genannten Felder eines Entwurfs; lines ersetzt alle Positionen */
-export const updateInvoiceHandler = repeatWhenDraftChanged(updateInvoice);
+export const updateInvoiceHandler = mitNeuenEinheiten(repeatWhenDraftChanged(updateInvoice));
 
 async function updateInvoice(request: ApiRequest): Promise<ApiResult | null> {
   const shape = validate(draftPatchSchema, request.body);
@@ -350,11 +349,10 @@ async function updateInvoice(request: ApiRequest): Promise<ApiResult | null> {
   };
   // Wird aus der Schlussrechnung etwas anderes, entfallen ihre Abzüge
   if (!("deducts" in body) && merged.variant !== "schluss") merged.deducts = [];
-  // Ein Ansprechpartner gehört zu genau einem Kunden (#424): Wechselt der Kunde, entfällt die Person, die jemand in Haben gewählt hat;
-  // die API selbst setzt keine
+  // Ein Ansprechpartner gehört zu genau einem Kunden (#424): Wechselt der Kunde, entfällt die gewählte Person
   // Ebenso die Bankverbindung (#1887): Ohne Angabe gilt dann die Vorgabe des neuen Kunden (bankverbindungFuerEntwurf)
   // und das Markenprofil (#245, markenprofilFuerEntwurf)
-  if (neuerKunde) Object.assign(merged, { contactPersonId: null, bankverbindungId: undefined, letterheadProfileId: undefined });
+  if (neuerKunde) Object.assign(merged, { contactPersonId: null, bankverbindungId: undefined, letterheadProfileId: undefined, ...gewaehlt(body) });
   // Das Mandat gehört zu einem Kunden: Wechselt er, gilt ohne Angabe wieder dessen einziges gültiges Mandat
   if (neuerKunde && !("sepaMandateId" in body)) merged.sepaMandateId = null;
   // Ebenso die Antwort zum Privatkunden im EU-Ausland (#3656)

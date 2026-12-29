@@ -7,7 +7,7 @@ description: >-
 
 # Kontakte und Mandate
 
-Adresse, Fehler und Grenzen: [Grundlagen](api-grundlagen.md). Rechte: [Einrichten](api.md#einrichten). `HABEN`, `TOKEN` sowie Ändern und Löschen: [Beispiele](api-beispiele.md#beispiele).
+Adresse, Fehler und Grenzen: [Grundlagen](api-grundlagen.md). Rechte: [Einrichten](api.md#einrichten). `HABEN`, `TOKEN` sowie Ändern und Löschen: [Beispiele](api-beispiele.md#beispiele). Ansprechpartner, Notizen und Archivieren: [Stammdaten](api-stammdaten.md#ansprechpartner).
 
 ## Lastschriftmandate
 

@@ -29,6 +29,7 @@ import { createQuoteHandler, deleteQuoteHandler, getQuoteHandler, listQuotesHand
 import { quoteQuerySchema } from "./quotes-schemas.ts";
 import { QUOTE_INVOICE_ROUTES } from "./quote-invoice.ts";
 import { RECURRING_INVOICE_ROUTES } from "./recurring-invoices.ts";
+import { OPENBUCH_ROUTES } from "./openbuch/routen.ts";
 import { OVERVIEW_ROUTES } from "./uebersicht.ts";
 import { DOCUMENT_MEDIA_TYPES, documentQuerySchema } from "./belege-schemas.ts";
 import { contactQuerySchema } from "./contacts-schemas.ts";
@@ -70,6 +71,8 @@ export interface ApiRoute {
     | "Leistungen"
     | "Bank"
     | "Übersicht"
+    | "Dokumente"
+    | "Stammdaten"
     | "Webhooks";
   query?: z.ZodObject;
   /** Name in requestSchemas */
@@ -387,4 +390,5 @@ export const API_ROUTES: ApiRoute[] = [
   ...BANK_TRANSACTION_ROUTES,
   ...OVERVIEW_ROUTES,
   ...WEBHOOK_ROUTES,
+  ...OPENBUCH_ROUTES,
 ];

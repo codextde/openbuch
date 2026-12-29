@@ -38,8 +38,8 @@ export interface NeuesTokenEingabe {
 
 /**
  * Neues Token: Name, Gültigkeit und nach Bereichen geordnete Rechte (#3585). Die Rechte der Quelle (Festschreiben, Mahnen)
- * gelten nur für eine Quelle, aus der schon Rechnungen kommen (#1918, #3562); ohne solche Rechnungen lassen sie sich nicht
- * wählen. Unbezahlte Entwürfe schreibt das Token nur mit dem Haken dafür fest (#3558).
+ * gelten für eine Quelle, aus der schon Rechnungen kommen (#1918, #3562), oder ausdrücklich für alle Belege. Unbezahlte
+ * Entwürfe schreibt das Token nur mit dem Haken dafür fest (#3558).
  */
 export function TokenAnlegen({ quellen, busy, onCreate }: { quellen: string[]; busy: boolean; onCreate: (eingabe: NeuesTokenEingabe) => Promise<boolean> }) {
   const [name, setName] = useState("");
@@ -304,20 +304,18 @@ function ErweiterteRechteAbschnitt({
       <EinklappAbschnitt id="mcp-erweiterte-rechte" titel="Weitere Rechte" kurz={erweiterteKurzstatus(selected)} offen={offen} onOffen={onOffen}>
         <div className="token-erweitert-liste">
           {ERWEITERTE_RECHTE.map((recht, index) => {
-            const istQuelle = istQuellenScope(recht.scope);
-            const gesperrt = busy || (istQuelle && quellen.length === 0);
             const aktiv = selected.has(recht.scope);
             const hintId = `${basisId}-${recht.scope}`;
             const ueberschrift = recht.gruppe !== ERWEITERTE_RECHTE[index - 1]?.gruppe ? recht.gruppe : undefined;
             return (
               <Fragment key={recht.scope}>
                 {ueberschrift && <h4 className="token-rechte-kopf">{ueberschrift}</h4>}
-                <div className="checkbox-hinted" data-gesperrt={gesperrt && !busy ? "" : undefined}>
+                <div className="checkbox-hinted">
                   <label className="checkbox">
                     <input
                       type="checkbox"
                       checked={aktiv}
-                      disabled={gesperrt}
+                      disabled={busy}
                       aria-describedby={hintId}
                       onChange={(e) => onToggle(recht.scope, e.currentTarget.checked)}
                     />
@@ -327,7 +325,6 @@ function ErweiterteRechteAbschnitt({
                   </label>
                   <span className="field-hint" id={hintId}>
                     {recht.hint}
-                    {istQuelle && quellen.length === 0 && " Erst wählbar, wenn ein Dienst Entwürfe mit externer Referenz angelegt hat."}
                   </span>
                   {recht.scope === ersteGewaehlteQuelle && (
                     <DienstQuelle

@@ -2,6 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { formatDate, formatDateTime } from "../lib/format.ts";
+import { ALLE_QUELLEN } from "../lib/token-quelle.ts";
 import { useAction } from "../lib/use-action.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
@@ -156,7 +157,7 @@ function McpIntro() {
         mit dem Recht <span className="mono">rechnungen:festschreiben</span> schreibt bereits bezahlte Entwürfe der Quelle, die du beim Anlegen wählst, fest
         (samt Buchung) und versendet sie auf Wunsch per E-Mail, unbezahlte nur mit dem Haken dafür; eines mit <span className="mono">rechnungen:mahnen</span>{" "}
         mahnt überfällige Rechnungen dieser Quelle, ohne zu buchen; eines mit <span className="mono">lieferscheine:festschreiben</span> schreibt Lieferscheine
-        dieser Quelle fest, die zu einer Rechnung gehören; eines mit <span className="mono">belege:buchen</span> bucht Belege ohne Klick in Haben.{" "}
+        dieser Quelle fest; eines mit <span className="mono">belege:buchen</span> bucht Belege ohne Klick in Haben.{" "}
         <NewTabLink href={API_DOCS}>Anleitung zur API</NewTabLink>
       </p>
       <div className="banner banner-info" style={{ maxWidth: 760 }}>
@@ -235,7 +236,7 @@ type Token = Data["tokens"][number];
 /** Wofür die Quelle eines Tokens gilt, nach seinen Rechten (QUELLEN_SCOPES) */
 function quellenBelege(scopes: readonly string[]) {
   const lieferscheine = scopes.includes("lieferscheine:festschreiben");
-  const rechnungen = scopes.includes("rechnungen:festschreiben") || scopes.includes("rechnungen:mahnen");
+  const rechnungen = ["rechnungen:festschreiben", "rechnungen:mahnen", "rechnungen:stornieren"].some((recht) => scopes.includes(recht));
   return lieferscheine ? (rechnungen ? "Rechnungen und Lieferscheine" : "Lieferscheine") : "Rechnungen";
 }
 
@@ -274,7 +275,13 @@ function TokenZeile({ token, busy, onTakeOver, onRevoke }: { token: Token; busy:
         <span className="small muted">Rechte: {rechteZeile(token.scopes)}</span>
         {token.finalizeSource && (
           <span className="small muted">
-            Nur für {quellenBelege(token.scopes)} der Quelle <span className="mono">{token.finalizeSource}</span>
+            {token.finalizeSource === ALLE_QUELLEN ? (
+              `Für alle ${quellenBelege(token.scopes)}`
+            ) : (
+              <>
+                Nur für {quellenBelege(token.scopes)} der Quelle <span className="mono">{token.finalizeSource}</span>
+              </>
+            )}
             {token.scopes.includes("rechnungen:festschreiben") && festschreibenZusatz(token.scopes, token.finalizeUnpaid)}
           </span>
         )}

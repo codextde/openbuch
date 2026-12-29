@@ -10,6 +10,7 @@ import {
   kontaktangaben,
   listContacts,
   OHNE_ANGABEN,
+  setContactArchived,
   updateContact,
   type Contact,
   type ContactReference,
@@ -18,6 +19,7 @@ import {
 import { tagsOfContacts } from "../tags/index.ts";
 import { repeatWhenDraftChanged } from "./draft-changed.ts";
 import { fail, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
+import { ordne } from "./openbuch/listen.ts";
 import { CONTACT_DEFAULTS, contactCreateSchema, contactPatchSchema, contactQuerySchema, type contactSchema } from "./contacts-schemas.ts";
 
 /*
@@ -120,12 +122,13 @@ export async function listContactsHandler(request: ApiRequest): Promise<ApiResul
   if ("failure" in query) return query.failure;
   const { q, archived, role, externalSource, externalId, limit, offset } = query.data;
   const needle = q?.toLocaleLowerCase("de");
-  const all = (await listContacts(archived === "true", role)).filter(
+  const gefunden = (await listContacts(archived === "true", role)).filter(
     (contact) =>
       (!needle || matches(contact, needle)) &&
       (!externalSource || contact.externalSource === externalSource) &&
       (!externalId || contact.externalId === externalId),
   );
+  const all = ordne(gefunden, query.data, ({ id, name, kundennummer, updatedAt }) => ({ id, name, number: kundennummer, updatedAt }));
   const shown = all.slice(offset, offset + limit);
   const tags = await tagsOfContacts(shown.map((c) => c.id));
   const angaben = await alleKontaktangaben();
@@ -173,10 +176,18 @@ async function update(request: ApiRequest): Promise<ApiResult | null> {
   const owner = reference ? await findContactByReference(reference) : null;
   if (owner && owner.id !== found.contact.id) return fail("conflict", `Diese Referenz trägt schon der Kontakt „${owner.name}“.`, { existingId: owner.id });
   const { id, version } = found.contact;
-  const saved = await updateContact(request.actor, id, input.data, reference, [], version).catch(async (error: unknown) => {
-    // Inzwischen geändert oder gelöscht: von vorn am neuen Stand, sonst kämen die alten Werte der übrigen Felder zurück (#3989)
-    if ((await getContact(id))?.contact.version !== version) return null;
-    throw error;
-  });
-  return saved && ok(await contactWithTags(saved, request.baseUrl));
+  const { archived, ...felder } = shape.data;
+  const nurArchiv = archived !== undefined && Object.keys(felder).length === 0;
+  const saved = nurArchiv
+    ? found.contact
+    : await updateContact(request.actor, id, input.data, reference, [], version).catch(async (error: unknown) => {
+        // Inzwischen geändert oder gelöscht: von vorn am neuen Stand, sonst kämen die alten Werte der übrigen Felder zurück (#3989)
+        if ((await getContact(id))?.contact.version !== version) return null;
+        throw error;
+      });
+  if (!saved) return null;
+  if (archived === undefined || archived === (found.contact.archivedAt !== null)) return ok(await contactWithTags(saved, request.baseUrl));
+  await setContactArchived(request.actor, id, archived);
+  const danach = await getContact(id);
+  return danach ? ok(await contactWithTags(danach.contact, request.baseUrl)) : notFound("Kontakt nicht gefunden.");
 }

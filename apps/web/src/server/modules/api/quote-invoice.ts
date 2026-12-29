@@ -80,7 +80,7 @@ async function createInvoiceFromQuote(request: ApiRequest): Promise<ApiResult | 
   if (existing) return respondToReference(existing.id, request);
   if (!(await getQuote(request.params.id!))) return notFound("Angebot nicht gefunden.");
   try {
-    const extraLines = lines?.map((line) => ({ ...line, discount: null }));
+    const extraLines = lines?.map((line) => ({ ...line, discount: line.discount ?? null }));
     const invoice = await quoteToInvoice(request.actor, request.params.id!, request.today, null, {
       choices: choices ?? null,
       extraLines,

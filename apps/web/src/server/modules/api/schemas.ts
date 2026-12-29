@@ -11,6 +11,8 @@ import {
 import type { DeliveryAddress } from "@haben/dokumente";
 import { z } from "zod";
 import { customFieldsSchema, mitCustomFields } from "./custom-fields-schema.ts";
+import { createUnits } from "./openbuch/einheiten.ts";
+import { belegFilter } from "./openbuch/listen.ts";
 import { discountInputSchema, discountOut } from "./rabatt-schema.ts";
 import { referenzAusgabe, referenzEingabe } from "./referenzen-schemas.ts";
 import { paymentsSchema } from "./zahlungen-schema.ts";
@@ -84,7 +86,7 @@ export const page = <T extends z.ZodType>(item: T) =>
 // ── Rechnungen ────────────────────────────────────────────────────────────────
 
 const draftFields = draftSchema.shape;
-// Positionsrabatte und Kostenstellen bleiben der Oberfläche vorbehalten; den Gesamtrabatt nimmt der Entwurf
+// Kostenstellen bleiben der Oberfläche vorbehalten
 // Eine Kaution (#1664) nehmen nur Rechnungsentwürfe an (invoiceDraftLineInputSchema)
 // Den Bezug zur Auftragsbestätigung setzt nur POST /auftragsbestaetigungen/{id}/rechnung (#2828), den zum Lieferschein nur die Oberfläche (#3546)
 const lineFields = draftFields.lines.element.omit({
@@ -111,6 +113,7 @@ export const lineInputSchema = z
     unitPrice: lineFields.unitPrice.check(z.describe("Einzelpreis in Cent, netto oder brutto je nach priceMode")),
     taxRate: lineFields.taxRate.check(z.describe("Steuersatz in Basispunkten: 1900 = 19 %, 700 = 7 %, 0")),
     detail: lineFields.detail.describe("Mehrzeiliger Text unter der Bezeichnung (BT-154)"),
+    discount: discountInputSchema.nullable().optional().describe("Rabatt auf diese Position, höchstens so hoch wie sie; null oder fehlt = keiner"),
     itemNumber: lineFields.itemNumber.describe(
       "Artikelnummer des Verkäufers (BT-155); leer = keine. Hat der Katalogartikel mit dieser Nummer Pflichtfelder (requiredFields), braucht die Position ihre Werte zum Festschreiben",
     ),
@@ -149,6 +152,10 @@ const invoiceDraftLineInputSchema = lineInputSchema
  */
 const draftApiFields = {
   contactId: draftFields.contactId.describe("Kontakt aus /kontakte; null = noch ohne Kunde"),
+  contactPersonId: draftFields.contactPersonId.removeDefault().describe("Ansprechpartner des Kunden aus /kontakte/{id}/ansprechpartner; null = keiner"),
+  letterheadProfileId: draftFields.letterheadProfileId
+    .unwrap()
+    .describe("Markenprofil aus /markenprofile, Vorgabe das des Kunden, sonst das Standardprofil; null = Standardprofil"),
   issueDate: draftFields.issueDate.describe("Rechnungsdatum JJJJ-MM-TT, Vorgabe heute"),
   serviceFrom: draftFields.serviceFrom,
   serviceTo: draftFields.serviceTo,
@@ -219,6 +226,7 @@ export const draftCreateSchema = z
       ),
     lines: draftApiFields.lines,
     ...optional(referenceFields),
+    createUnits,
   })
   .strict()
   .refine((d) => (d.externalSource === undefined) === (d.externalId === undefined), {
@@ -228,7 +236,10 @@ export const draftCreateSchema = z
   .register(requestSchemas, { id: "InvoiceDraftCreate" });
 
 /** Änderung eines Entwurfs: nur die genannten Felder; lines ersetzt alle Positionen. Die Referenz bleibt. */
-export const draftPatchSchema = z.object(optional(draftApiFields)).strict().register(requestSchemas, { id: "InvoiceDraftPatch" });
+export const draftPatchSchema = z
+  .object({ ...optional(draftApiFields), createUnits })
+  .strict()
+  .register(requestSchemas, { id: "InvoiceDraftPatch" });
 
 /** Position eines Belegs, auch für Angebote und Vorlagen */
 export const lineSchema = z.object({
@@ -240,7 +251,8 @@ export const lineSchema = z.object({
   unit: z.string(),
   unitPrice: inCents(z.number().int()).describe("Cent, wie eingegeben (netto oder brutto)"),
   taxRate: inBasisPoints(z.number().int()).describe("Basispunkte"),
-  net: inCents(z.number().int()).describe("Zeilennetto in Cent"),
+  net: inCents(z.number().int()).describe("Zeilennetto in Cent, nach dem Rabatt der Position"),
+  discount: discountOut.describe("Rabatt auf diese Position; null = keiner"),
   arbeitskosten: z.boolean().describe("Arbeits-, Maschinen- und Fahrtkosten (§ 35a EStG)"),
   arbeitsanteil: z.nullable(arbeitsanteilSchema).describe(ARBEITSANTEIL),
   heading: z.string().describe("Überschrift über der Position im PDF; leer = keine"),
@@ -317,6 +329,8 @@ export const invoiceListSchema = page(invoiceSummarySchema).register(responseSch
 export const invoiceSchema = z
   .object({
     ...invoiceSummaryShape,
+    contactPersonId: z.uuid().nullable().describe("Gewählter Ansprechpartner"),
+    letterheadProfileId: z.uuid().nullable().describe("Markenprofil des Entwurfs; nach dem Festschreiben null, der Briefkopf steht dann fest"),
     correctsId: z.uuid().nullable().describe("Storno und Korrektur: die ursprüngliche Rechnung"),
     replacesInvoiceId: z.uuid().nullable().describe("Rechnungsaustausch: die ersetzte Rechnung"),
     quoteId: z.uuid().nullable().describe("Angebot aus /angebote, aus dem die Rechnung entstand; null = keins"),
@@ -377,6 +391,8 @@ export const invoiceQuerySchema = z
       .optional()
       .describe("Mit externalSource: die Rechnung zu dieser Bestellung, nach einem Storno die jüngste"),
     recurringId: z.uuid().optional().describe("Nur Rechnungen aus dieser Vorlage, auch mit anderen zusammengefasste"),
+    ...belegFilter,
+    overdue: z.enum(["true", "false"]).optional().describe("true: nur überfällige, false: ohne sie"),
     ...pageQuery,
   })
   .strict();

@@ -1,5 +1,5 @@
 import { ohneEuKunde } from "../../../lib/eu-kunde.ts";
-import { arbeitskostenFelder, mitFestemSatz } from "@haben/core";
+import { arbeitskostenFelder, discountFromColumns, mitFestemSatz } from "@haben/core";
 import type { z } from "zod";
 import { kontaktReferenzen, referenzWerte } from "../../../lib/referenzen.ts";
 import {
@@ -22,13 +22,15 @@ import { repeatWhenDraftChanged } from "./draft-changed.ts";
 import { fail, issuesOnlyAt, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import { contactProblem } from "./invoices.ts";
 import { kundenSteuer } from "./kontakt-steuer.ts";
-import { vorgabenNachKundenwechsel } from "./kontakt-vorgaben.ts";
+import { vorgabenNachKundenwechsel, gewaehlt } from "./kontakt-vorgaben.ts";
+import { mitNeuenEinheiten } from "./openbuch/einheiten.ts";
+import { ordneBelege } from "./openbuch/listen.ts";
 import { deliveryAddressOf } from "./schemas.ts";
 import { quoteDraftCreateSchema, quoteDraftPatchSchema, quoteQuerySchema, type quoteSchema, type quoteSummarySchema } from "./quotes-schemas.ts";
 
 /*
- * Angebote über die REST-API (#297): alle lesen, Entwürfe anlegen, ändern und löschen. Festschreiben, Versenden, die
- * Antwort des Kunden und die Rechnung aus dem Angebot bleiben ein Klick in Haben, auf den `url` in jeder Antwort zeigt.
+ * Angebote über die REST-API (#297): alle lesen, Entwürfe anlegen, ändern und löschen. Festschreiben und die Antwort des
+ * Kunden haben ein eigenes Recht (openbuch/angebote.ts); versendet wird in Haben, auf das `url` in jeder Antwort zeigt.
  */
 
 type ListRow = Awaited<ReturnType<typeof listQuotes>>[number];
@@ -63,6 +65,9 @@ function quoteOut(row: ListRow, { quote, lines, choices }: Detail, confirmed: Ma
     externalSource: quote.externalSource,
     externalId: quote.externalId,
     kundenart: quote.buyer?.kundenart ?? null,
+    contactPersonId: quote.contactPersonId,
+    letterheadProfileId: quote.letterheadProfileId,
+    discount: discountFromColumns(quote.discountPercent, quote.discountAmount),
     serviceFrom: quote.serviceFrom,
     serviceTo: quote.serviceTo,
     intro: quote.intro,
@@ -97,6 +102,8 @@ function quoteOut(row: ListRow, { quote, lines, choices }: Detail, confirmed: Ma
         textAfter,
         subtotalAfter,
         hidePrice,
+        discountPercent,
+        discountAmount,
         ...kosten
       }) => ({
         position,
@@ -108,6 +115,7 @@ function quoteOut(row: ListRow, { quote, lines, choices }: Detail, confirmed: Ma
         unitPrice,
         taxRate,
         net,
+        discount: discountFromColumns(discountPercent, discountAmount),
         kind,
         recurring: recurring ?? false,
         ...arbeitskostenFelder(kosten),
@@ -125,7 +133,8 @@ function quoteOut(row: ListRow, { quote, lines, choices }: Detail, confirmed: Ma
   };
 }
 
-async function respondWith(id: string, request: ApiRequest, status = 200, headers: Record<string, string> = {}): Promise<ApiResult> {
+/** Das Angebot, wie GET /angebote/{id} es liefert */
+export async function respondWith(id: string, request: ApiRequest, status = 200, headers: Record<string, string> = {}): Promise<ApiResult> {
   const [detail, [row]] = await Promise.all([getQuote(id), listQuotes(request.today, id)]);
   if (!detail || !row) return notFound(QUOTE_NOT_FOUND);
   return ok(quoteOut(row, detail, await confirmedQuantities(id), request.baseUrl), status, headers);
@@ -134,12 +143,11 @@ async function respondWith(id: string, request: ApiRequest, status = 200, header
 export async function listQuotesHandler(request: ApiRequest): Promise<ApiResult> {
   const query = validate(quoteQuerySchema, request.query);
   if ("failure" in query) return query.failure;
-  const { status, number, limit, offset } = query.data;
+  const { status, limit, offset } = query.data;
   // Zod nimmt die UUID auch in Großbuchstaben an, Postgres liefert sie klein; Pfad-IDs schreibt der Router ebenso klein
   const contactId = query.data.contactId?.toLowerCase();
-  const rows = (await listQuotes(request.today)).filter(
-    (row) => (!status || row.status === status) && (!contactId || row.contactId === contactId) && (!number || row.number === number),
-  );
+  const gefunden = (await listQuotes(request.today)).filter((row) => (!status || row.status === status) && (!contactId || row.contactId === contactId));
+  const rows = await ordneBelege("angebot", gefunden, query.data, (row) => ({ ...row, date: row.issueDate, dueDate: row.validUntil, name: row.customer }));
   return ok({ data: rows.slice(offset, offset + limit).map((row) => summaryOut(row, request.baseUrl)), total: rows.length, limit, offset });
 }
 
@@ -152,7 +160,9 @@ export async function getQuoteHandler(request: ApiRequest): Promise<ApiResult> {
  * Standard-Textbausteine, Steuer des Kunden oder aus den Firmendaten, Sprache, Bestellung und Vertrag des Kunden; die Standardanhänge hängt createQuoteDraft an.
  * Eine optionale externe Referenz macht Wiederholungen nach einem Verbindungsabbruch sicher.
  */
-export async function createQuoteHandler(request: ApiRequest): Promise<ApiResult> {
+export const createQuoteHandler = mitNeuenEinheiten(createQuote);
+
+async function createQuote(request: ApiRequest): Promise<ApiResult> {
   const shape = validate(quoteDraftCreateSchema, request.body);
   if ("failure" in shape) return shape.failure;
   const { externalSource, externalId } = shape.data;
@@ -193,9 +203,10 @@ const UI_ONLY_FIELDS = ["discount", "paymentPlan"];
  * Positionen weniger ergeben, kann der Client das nicht beheben: ein Konflikt mit dem gespeicherten Stand (409), keine
  * ungültige Eingabe (400).
  */
-function validatePatched(merged: Record<string, unknown>) {
+function validatePatched(merged: Record<string, unknown>, genannt: Record<string, unknown>) {
   const input = validate(quoteDraftSchema, merged);
-  if (!("failure" in input)) return input;
+  // Nennt der Aufruf den Rabatt selbst, ist er eine falsche Eingabe wie jede andere
+  if (!("failure" in input) || "discount" in genannt) return input;
   const uiOnly = issuesOnlyAt(input.failure, UI_ONLY_FIELDS);
   if (!uiOnly) return input;
   const reasons = uiOnly.map((issue) => issue.message).join("; ");
@@ -207,7 +218,7 @@ function validatePatched(merged: Record<string, unknown>) {
 }
 
 /** Ändert nur die genannten Felder eines Entwurfs; lines ersetzt alle Positionen, Gesamtrabatt und Zahlungsplan bleiben */
-export const updateQuoteHandler = repeatWhenDraftChanged(updateQuote);
+export const updateQuoteHandler = mitNeuenEinheiten(repeatWhenDraftChanged(updateQuote));
 
 async function updateQuote(request: ApiRequest): Promise<ApiResult | null> {
   const shape = validate(quoteDraftPatchSchema, request.body);
@@ -225,10 +236,10 @@ async function updateQuote(request: ApiRequest): Promise<ApiResult | null> {
   // Ein Ansprechpartner gehört zu genau einem Kunden (#424): Wechselt der Kunde, entfällt die Person, die jemand in Haben gewählt hat
   // Ebenso die Bankverbindung (#1887): Ohne Angabe gilt dann die Vorgabe des neuen Kunden (bankverbindungFuerEntwurf)
   // und das Markenprofil (#245, markenprofilFuerEntwurf)
-  if (neuerKunde) Object.assign(merged, { contactPersonId: null, bankverbindungId: undefined, letterheadProfileId: undefined });
+  if (neuerKunde) Object.assign(merged, { contactPersonId: null, bankverbindungId: undefined, letterheadProfileId: undefined, ...gewaehlt(body) });
   // Die Antwort zum Privatkunden im EU-Ausland gilt dem bisherigen Kunden (#3656), wie bei Rechnungen
   if (neuerKunde && !("taxDetails" in body)) merged.taxDetails = ohneEuKunde(quote.taxDetails);
-  const input = validatePatched(merged);
+  const input = validatePatched(merged, body);
   if ("failure" in input) return input.failure;
   const problem = await contactProblem(input.data.contactId);
   if (problem) return problem;

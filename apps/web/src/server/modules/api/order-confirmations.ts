@@ -13,6 +13,7 @@ import {
   orderConfirmationInputSchema,
 } from "../rechnungen/index.ts";
 import { notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
+import { ALLE, belegFilter, brauchtOrdnung, ordneBelege } from "./openbuch/listen.ts";
 import type { ApiRoute } from "./routes.ts";
 import { CENTS, isoDate, page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
 
@@ -94,6 +95,7 @@ const querySchema = z
   .strictObject({
     externalSource: externalSource.optional().describe("Quellsystem; nur zusammen mit externalId"),
     externalId: externalId.optional().describe("Bestellnummer; nur zusammen mit externalSource"),
+    ...belegFilter,
     ...pageQuery,
   })
   .refine((query) => (query.externalSource === undefined) === (query.externalId === undefined), {
@@ -124,8 +126,14 @@ async function create(request: ApiRequest): Promise<ApiResult> {
 async function list(request: ApiRequest): Promise<ApiResult> {
   const parsed = validate(querySchema, request.query);
   if ("failure" in parsed) return parsed.failure;
-  const { externalSource, externalId, ...query } = parsed.data;
-  const result = await listOrderConfirmations({ ...query, ...(externalSource && externalId ? { reference: { externalSource, externalId } } : {}) });
+  const { externalSource, externalId, limit, offset, ...ordnung } = parsed.data;
+  const reference = externalSource && externalId ? { reference: { externalSource, externalId } } : {};
+  if (brauchtOrdnung(ordnung)) {
+    const { data } = await listOrderConfirmations({ limit: ALLE, offset: 0, ...reference });
+    const rows = await ordneBelege("auftragsbestaetigung", data, ordnung, (row) => ({ ...row, date: row.issueDate, name: row.customer }));
+    return ok({ data: rows.slice(offset, offset + limit).map((row) => responseBody(row, request.baseUrl)), total: rows.length, limit, offset });
+  }
+  const result = await listOrderConfirmations({ limit, offset, ...reference });
   return ok({ ...result, data: result.data.map((row) => responseBody(row, request.baseUrl)) });
 }
 

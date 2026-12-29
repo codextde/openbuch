@@ -63,7 +63,7 @@ const NOT_FOUND = "Vorlage nicht gefunden.";
 const RECURRING_STATUS = ["aktiv", "pausiert", "beendet"] as const;
 type RecurringStatus = (typeof RECURRING_STATUS)[number];
 
-const recurringLineSchema = lineSchema.omit({ position: true, net: true });
+const recurringLineSchema = lineSchema.omit({ position: true, net: true, discount: true });
 
 const recurringInvoiceSchema = z
   .object({

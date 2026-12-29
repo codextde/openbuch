@@ -1,7 +1,18 @@
 import { arbeitskostenFelder } from "@haben/core";
 import { z } from "zod";
-import { articleInputSchema, articlePatchSchema, createArticle, getArticle, listArticles, patchArticle, type Article } from "../stammdaten/index.ts";
+import {
+  articleInputSchema,
+  articlePatchSchema,
+  createArticle,
+  getArticle,
+  listArticles,
+  patchArticle,
+  setArticleArchived,
+  type Article,
+} from "../stammdaten/index.ts";
 import { notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
+import { createUnits, mitNeuenEinheiten } from "./openbuch/einheiten.ts";
+import { ordne, stammdatenFilter } from "./openbuch/listen.ts";
 import { page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
 
 // Ohne Pflicht-Zeilenumbrüche nach UAX #14 (BK, CR, LF, NL), an denen Typst im PDF umbricht
@@ -16,10 +27,12 @@ const requiredFields = articleInputSchema.shape.requiredFields
   );
 const articleCreateSchema = articleInputSchema
   .extend({ description: articleDescription, descriptionEn: articleDescriptionEn.default(""), requiredFields: requiredFields.default([]) })
+  .extend({ createUnits })
   .strict()
   .register(requestSchemas, { id: "ArticleCreate" });
 const articleUpdateSchema = articlePatchSchema
   .extend({ description: articleDescription.optional(), descriptionEn: articleDescriptionEn.optional(), requiredFields: requiredFields.optional() })
+  .extend({ archived: z.boolean().optional().describe("true archiviert den Artikel, false holt ihn zurück; Belege mit ihm bleiben"), createUnits })
   .register(requestSchemas, { id: "ArticlePatch" });
 
 const articleSchema = articleInputSchema
@@ -38,6 +51,7 @@ export const articleQuerySchema = z
   .object({
     q: z.string().trim().max(200).optional().describe("Sucht in Artikelnummer und Bezeichnung, unabhängig von Großschreibung und Akzenten"),
     archived: z.enum(["true", "false"]).default("false").describe("true: auch archivierte Artikel"),
+    ...stammdatenFilter,
     ...pageQuery,
   })
   .strict();
@@ -67,7 +81,8 @@ export async function listArticlesHandler(request: ApiRequest): Promise<ApiResul
   const query = validate(articleQuerySchema, request.query);
   if ("failure" in query) return query.failure;
   const { q, archived, limit, offset } = query.data;
-  const articles = await listArticles({ q, archived: archived === "true" });
+  const gefunden = await listArticles({ q, archived: archived === "true" });
+  const articles = ordne(gefunden, query.data, (a) => ({ id: a.id, number: a.number, name: a.description, gross: a.unitPrice, updatedAt: a.updatedAt }));
   return ok({ data: articles.slice(offset, offset + limit).map(articleOut), total: articles.length, limit, offset });
 }
 
@@ -76,16 +91,27 @@ export async function getArticleHandler(request: ApiRequest): Promise<ApiResult>
   return article ? ok(articleOut(article)) : notFound("Artikel nicht gefunden.");
 }
 
-export async function createArticleHandler(request: ApiRequest): Promise<ApiResult> {
+export const createArticleHandler = mitNeuenEinheiten(create);
+
+async function create(request: ApiRequest): Promise<ApiResult> {
   const input = validate(articleCreateSchema, request.body);
   if ("failure" in input) return input.failure;
   const article = await createArticle(request.actor, input.data);
   return ok(articleOut(article), 201, { Location: `/api/v1/artikel/${article.id}` });
 }
 
-export async function updateArticleHandler(request: ApiRequest): Promise<ApiResult> {
+export const updateArticleHandler = mitNeuenEinheiten(update);
+
+async function update(request: ApiRequest): Promise<ApiResult> {
   const input = validate(articleUpdateSchema, request.body);
   if ("failure" in input) return input.failure;
-  const article = await patchArticle(request.actor, request.params.id!, input.data);
+  const { archived, ...felder } = input.data;
+  const id = request.params.id!;
+  const bisher = await getArticle(id);
+  if (!bisher) return notFound("Artikel nicht gefunden.");
+  const geaendert = Object.keys(felder).length > 0 ? await patchArticle(request.actor, id, felder) : bisher;
+  const wechselt = archived !== undefined && archived !== (bisher.archivedAt !== null);
+  if (wechselt) await setArticleArchived(request.actor, id, archived);
+  const article = wechselt ? await getArticle(id) : geaendert;
   return article ? ok(articleOut(article)) : notFound("Artikel nicht gefunden.");
 }

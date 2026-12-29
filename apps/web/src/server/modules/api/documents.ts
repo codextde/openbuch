@@ -28,12 +28,14 @@ import { CostCenterCodeError } from "../kostenstellen/index.ts";
 import { loadCompany, type Company } from "../stammdaten/index.ts";
 import { fail, fileProblemFailure, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import { db } from "../../db/index.ts";
+import { faelligkeiten } from "./openbuch/aenderungen.ts";
+import { brauchtOrdnung, ordneBelege } from "./openbuch/listen.ts";
 import { documentQuerySchema, documentUploadSchema, type documentSchema, type documentSummarySchema } from "./belege-schemas.ts";
 
 /*
  * Belege über die REST-API (#104): eigene Werkzeuge, Dokumentenarchive und Skripte liefern Eingangsbelege, die wie beim
  * Upload unter Belege als „Zu prüfen“ landen; dazu lesen sie den Stand. Ändern und Buchen mit eigenen Rechten stehen in
- * belege-bearbeiten.ts (#439); Löschen und Stornieren bleiben in Haben, auf die Seite zeigt `url` in jeder Antwort.
+ * belege-bearbeiten.ts (#439); Löschen und Stornieren mit eigenem Recht (openbuch/belege.ts), auf die Seite zeigt `url` in jeder Antwort.
  */
 
 // „Kein Beleg“ (#2353) und der Hinweis „angekündigter Abschlag“ (#3398) geben die API nicht aus; ein einzelner Beleg
@@ -193,7 +195,7 @@ export async function documentBody(id: string, request: ApiRequest): Promise<z.o
   return loaded ? documentOut(loaded, request) : null;
 }
 
-async function respondWith(id: string, request: ApiRequest, status = 200, headers: Record<string, string> = {}): Promise<ApiResult> {
+export async function respondWith(id: string, request: ApiRequest, status = 200, headers: Record<string, string> = {}): Promise<ApiResult> {
   const body = await documentBody(id, request);
   return body ? ok(body, status, headers) : notFound(DOCUMENT_NOT_FOUND);
 }
@@ -201,7 +203,19 @@ async function respondWith(id: string, request: ApiRequest, status = 200, header
 export async function listDocumentsHandler(request: ApiRequest): Promise<ApiResult> {
   const query = validate(documentQuerySchema, request.query);
   if ("failure" in query) return query.failure;
-  const { limit, offset, ...filter } = query.data;
+  const { limit, offset, number, dateFrom, dateTo, updatedSince, sort, ...filter } = query.data;
+  const ordnung = { number, dateFrom, dateTo, updatedSince, sort };
+  if (brauchtOrdnung(ordnung)) {
+    const [gefunden, faellig] = await Promise.all([listDocuments(filter), faelligkeiten()]);
+    const alle = await ordneBelege("beleg", gefunden, ordnung, (row) => ({
+      ...row,
+      dueDate: faellig.get(row.id)?.dueDate,
+      number: row.invoiceNumber,
+      date: row.documentDate,
+      name: row.supplierName,
+    }));
+    return ok({ data: alle.slice(offset, offset + limit).map((row) => summaryOut(row, request.baseUrl)), total: alle.length, limit, offset });
+  }
   const [rows, total] = await Promise.all([listDocuments(filter, { limit, offset }), countDocuments(filter)]);
   return ok({ data: rows.map((row) => summaryOut(row, request.baseUrl)), total, limit, offset });
 }

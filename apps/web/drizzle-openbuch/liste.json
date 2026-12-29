@@ -21,5 +21,6 @@
   "lohn-extern_0002_lohnbuchungen",
   "lohn-extern_0003_zuwendungen",
   "belege_0001_belege",
-  "belege_0002_dauereinnahmen"
+  "belege_0002_dauereinnahmen",
+  "api_0001_wiederholungen"
 ]

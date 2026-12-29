@@ -21,6 +21,8 @@ import {
 import { createSchema, type deliveryNoteSchema, freieZeilen, patchSchema, querySchema, zeilenZurBestaetigung } from "./delivery-notes-schemas.ts";
 import { repeatWhenDraftChanged } from "./draft-changed.ts";
 import { fail, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
+import { lieferscheinZeilen } from "./openbuch/lieferschein-zeilen.ts";
+import { ALLE, brauchtOrdnung, ordneBelege } from "./openbuch/listen.ts";
 import type { ApiRoute } from "./routes.ts";
 import { deliveryAddressOf } from "./schemas.ts";
 
@@ -87,7 +89,8 @@ async function respondWith(id: string, request: ApiRequest, status = 200, header
   return note ? ok(note, status, headers) : notFound(NOT_FOUND);
 }
 
-const created = (id: string, request: ApiRequest, status: 200 | 201) => respondWith(id, request, status, { Location: `/api/v1${path}/${id}` });
+/** Antwort auf einen neuen Entwurf, Location führt zu ihm */
+export const created = (id: string, request: ApiRequest, status: 200 | 201) => respondWith(id, request, status, { Location: `/api/v1${path}/${id}` });
 
 /** Fachliche Ablehnung mit dem Feld im Body, sonst weiter an den Router */
 function rejected(error: unknown): ApiResult | null {
@@ -98,7 +101,7 @@ function rejected(error: unknown): ApiResult | null {
 }
 
 /** Wirft das Modul fachlich ab, Antwort mit Feld; sonst weiter an den Router */
-async function abfangen<T>(run: () => Promise<T>): Promise<T | ApiResult> {
+export async function abfangen<T>(run: () => Promise<T>): Promise<T | ApiResult> {
   try {
     return await run();
   } catch (error) {
@@ -287,14 +290,15 @@ async function remove(request: ApiRequest): Promise<ApiResult> {
 async function list(request: ApiRequest): Promise<ApiResult> {
   const parsed = validate(querySchema, request.query);
   if ("failure" in parsed) return parsed.failure;
-  const { orderConfirmationId, status, externalSource, externalId, limit, offset } = parsed.data;
-  const result = await listDeliveryNoteIds({
-    confirmationId: orderConfirmationId,
-    status,
-    ...(externalSource && externalId ? { reference: { externalSource, externalId } } : {}),
-    limit,
-    offset,
-  });
+  const { orderConfirmationId, status, externalSource, externalId, limit, offset, ...ordnung } = parsed.data;
+  const auswahl = { confirmationId: orderConfirmationId, status, ...(externalSource && externalId ? { reference: { externalSource, externalId } } : {}) };
+  if (brauchtOrdnung(ordnung)) {
+    const { ids } = await listDeliveryNoteIds({ ...auswahl, limit: ALLE, offset: 0 });
+    const rows = await ordneBelege("lieferschein", await lieferscheinZeilen(ids), ordnung, (row) => ({ ...row, date: row.issueDate, name: row.customer }));
+    const seite = await getDeliveryNotes(rows.slice(offset, offset + limit).map((row) => row.id));
+    return ok({ data: seite.map((n) => body(n, request.baseUrl)), total: rows.length, limit, offset });
+  }
+  const result = await listDeliveryNoteIds({ ...auswahl, limit, offset });
   // Eine Seite mit festen Abfragen, nicht je Lieferschein einzeln
   const notes = await getDeliveryNotes(result.ids);
   return ok({ data: notes.map((n) => body(n, request.baseUrl)), total: result.total, limit, offset });
@@ -330,7 +334,7 @@ export const DELIVERY_NOTE_ROUTES: ApiRoute[] = [
     scope: scopes.write,
     summary: "Lieferscheinentwurf anlegen",
     description:
-      "Entwurf zu einer festgeschriebenen Auftragsbestätigung (orderConfirmationId), zu einer festgeschriebenen Rechnung (invoiceId) oder ohne beide an contactId oder recipient mit eigenen Positionen. Festgeschrieben wird in Haben, zur Rechnung auch über POST /lieferscheine/{id}/festschreiben. Als geliefert zählen nur festgeschriebene Lieferscheine, die weder storniert noch ersetzt sind. " +
+      "Entwurf zu einer festgeschriebenen Auftragsbestätigung (orderConfirmationId), zu einer festgeschriebenen Rechnung (invoiceId) oder ohne beide an contactId oder recipient mit eigenen Positionen. Festgeschrieben wird in Haben oder über POST /lieferscheine/{id}/festschreiben. Als geliefert zählen nur festgeschriebene Lieferscheine, die weder storniert noch ersetzt sind. " +
       "Mehr als offen ist erlaubt: Die Antwort nennt es unter warnings. Dieselbe externe Referenz liefert den vorhandenen Lieferschein, auch festgeschrieben.",
     requestBody: "DeliveryNoteCreate",
     responses: {

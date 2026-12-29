@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ANSCHRIFT_ARTEN } from "../../../lib/empfaenger.ts";
 import { land } from "../../../lib/land.ts";
 import { contactReferenceSchema, contactSchema as contactInputSchema } from "../stammdaten/index.ts";
+import { stammdatenFilter } from "./openbuch/listen.ts";
 import { page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
 
 /* Schemas der REST-API für Kontakte: Anlegen, Ändern, Liste und Detail. Gemeinsame Bausteine kommen aus schemas.ts. */
@@ -46,6 +47,7 @@ export const contactPatchSchema = z
     ...contactApiInputSchema.partial().shape,
     externalSource: contactReferenceFields.externalSource.nullable().optional(),
     externalId: contactReferenceFields.externalId.nullable().optional(),
+    archived: z.boolean().optional().describe("true archiviert den Kontakt, false holt ihn zurück; seine Belege bleiben"),
   })
   .strict()
   .refine(referencePair.check, referencePair.message)
@@ -175,6 +177,7 @@ export const contactQuerySchema = z
       .describe("Nur Kunden (kunde) oder nur Lieferanten (lieferant); wer beides ist, steht in beiden. Fehlt = alle"),
     externalSource: z.string().trim().min(1).max(40).optional().describe("Nur Kontakte aus dieser Quelle"),
     externalId: z.string().trim().min(1).max(100).optional().describe("Mit externalSource: der Kontakt zu dieser Kennung"),
+    ...stammdatenFilter,
     ...pageQuery,
   })
   .strict();

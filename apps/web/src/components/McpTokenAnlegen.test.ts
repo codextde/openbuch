@@ -131,13 +131,16 @@ describe("McpTokenAnlegen: Rechte nach Bereichen (#3585)", () => {
   test("wer dem Hinweis folgt, entzieht das Lesen ganz, mit jeder Auswahl in der Matrix und jeder Kombination der Haken", () => {
     const einschliessend = ERWEITERTE_RECHTE.filter((recht) => recht.liest);
     expect(einschliessend.map((recht) => recht.scope).sort()).toEqual([
+      "angebote:festschreiben",
       "belege:bearbeiten",
       "belege:buchen",
       "belege:dateien",
+      "belege:stornieren",
       "haben:bankabruf",
       "lieferscheine:festschreiben",
       "rechnungen:festschreiben",
       "rechnungen:mahnen",
+      "rechnungen:stornieren",
     ]);
     for (const bereich of [MCP_BEREICH, ...REST_BEREICHE]) {
       const lesen = bereich.stufen[1]!.value as TokenScope;
@@ -205,23 +208,9 @@ describe("McpTokenAnlegen: Rechte nach Bereichen (#3585)", () => {
     expect(html.match(/<div class="field-hint" id="[^"]+" aria-live="polite"><\/div>/g)).toHaveLength([MCP_BEREICH, ...REST_BEREICHE].length);
   });
 
-  test("sperrt rechnungen:festschreiben ohne externe Quellen und gibt es mit Quellen frei", () => {
+  test("bietet die Rechte der Quelle auch ohne externe Quellen an, dann für alle Belege", () => {
     const ohneQuellen = renderToStaticMarkup(createElement(TokenAnlegen, { quellen: [], busy: false, onCreate: async () => true }));
-    expect(ohneQuellen).toMatch(
-      /<div class="checkbox-hinted" data-gesperrt=""><label class="checkbox"><input type="checkbox" disabled=""[^>]*\/><span>Entwürfe festschreiben/,
-    );
-    expect(ohneQuellen).toContain("Erst wählbar, wenn ein Dienst Entwürfe mit externer Referenz angelegt hat.");
-
-    const mitQuellen = renderToStaticMarkup(createElement(TokenAnlegen, { quellen: ["testshop"], busy: false, onCreate: async () => true }));
-    expect(mitQuellen).toMatch(/<div class="checkbox-hinted"><label class="checkbox"><input type="checkbox"[^>]*\/><span>Entwürfe festschreiben/);
-    expect(mitQuellen).not.toMatch(/<input type="checkbox" disabled=""[^>]*\/><span>Entwürfe festschreiben/);
-    expect(mitQuellen).not.toContain("Erst wählbar, wenn ein Dienst Entwürfe mit externer Referenz angelegt hat.");
-  });
-
-  test("sperrt rechnungen:mahnen wie das Festschreiben ohne externe Quellen (#3562)", () => {
-    const ohneQuellen = renderToStaticMarkup(createElement(TokenAnlegen, { quellen: [], busy: false, onCreate: async () => true }));
-    expect(ohneQuellen).toMatch(/<input type="checkbox" disabled=""[^>]*\/><span>Rechnungen mahnen/);
-    const mitQuellen = renderToStaticMarkup(createElement(TokenAnlegen, { quellen: ["testshop"], busy: false, onCreate: async () => true }));
-    expect(mitQuellen).not.toMatch(/<input type="checkbox" disabled=""[^>]*\/><span>Rechnungen mahnen/);
+    expect(ohneQuellen).toMatch(/<input type="checkbox" aria-describedby="[^"]*rechnungen:festschreiben"[^>]*\/><span>Entwürfe festschreiben/);
+    expect(ohneQuellen).not.toContain("data-gesperrt");
   });
 });
