@@ -8,6 +8,7 @@ import { refreshOwnAccountNames } from "../eigene-konten/index.ts";
 import { totalCost } from "./asset-nachtrag.ts";
 import { kontenrahmenMitGeldkontoNamen } from "./geldkonto-namen.ts";
 import { kontenMitGeldkonten } from "./journal.ts";
+import { anlageGilt } from "./anlagen-gueltig.ts";
 
 function normalizeForMatch(value: string): string {
   return value
@@ -218,7 +219,7 @@ function assetsPart(query: string, limit: number) {
       db
         .select(fields)
         .from(a)
-        .where(or(unaccentIlike(a.name, pattern), unaccentIlike(a.account, pattern), unaccentIlike(a.note, pattern)))
+        .where(and(or(unaccentIlike(a.name, pattern), unaccentIlike(a.account, pattern), unaccentIlike(a.note, pattern)), anlageGilt))
         .orderBy(asc(a.name))
         .limit(limit + 1),
     (rows): { hits: AssetHit[]; more: boolean } => firstHits(rows, limit),

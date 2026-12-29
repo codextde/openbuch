@@ -6,7 +6,7 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { isUniqueViolation } from "../../errors.ts";
 import { documentBankAllocations, lockAllocatedTransactions, lockCash, reverseAllocationIn, reverseDocumentCashEntry } from "../bank/index.ts";
 import { loadOwnAccountNumbers } from "../eigene-konten/index.ts";
-import { openBooks, periodReported, post } from "../buchhaltung/index.ts";
+import { anlagenDesBelegsStorniert, openBooks, periodReported, post } from "../buchhaltung/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { anteileGegenBetriebe, betriebeDerPositionen } from "./beleg-betriebe.ts";
 import { belegZeilen } from "./belegbuchung.ts";
@@ -45,12 +45,16 @@ import { copyBelegangaben } from "./zuwendungen.ts";
 export type DocumentCancellation = typeof schema.documentCancellations.$inferSelect;
 
 /** Was gegen einen Storno spricht; leere Liste = stornierbar. Bank- und Kassenstand prüft cancelDocument selbst. */
-export function cancellationIssues(doc: Pick<Document, "lockedAt" | "lexofficeVoucherId">, positionen: readonly Belegposition[]): string[] {
+export function cancellationIssues(
+  doc: Pick<Document, "lockedAt" | "lexofficeVoucherId">,
+  positionen: readonly Belegposition[],
+  anlagenStorniert = false,
+): string[] {
   if (!doc.lockedAt) return ["Der Beleg ist noch nicht gebucht; einen Entwurf änderst oder löschst du einfach."];
   if (doc.lexofficeVoucherId) return ["Aus einem Umzug übernommene Belege sind im bisherigen Programm gebucht und lassen sich hier nicht stornieren."];
   // Die Anlage aus dem Beleg bleibt im Verzeichnis und würde weiter abgeschrieben; ihr Abgang gehört ins Anlagenverzeichnis
-  if (belegKategorie(positionen) === "anlage")
-    return ["Belege zu Anlagegütern lassen sich nicht stornieren. Scheidet das Anlagegut aus, erfasse den Abgang im Anlagenverzeichnis."];
+  if (belegKategorie(positionen) === "anlage" && !anlagenStorniert)
+    return ["Aus dem Beleg ist ein Anlagegut entstanden. Storniere erst die Anlage, dann den Beleg; scheidet sie nur aus, erfasse dort den Abgang."];
   return [];
 }
 
@@ -183,7 +187,7 @@ export async function cancelDocument(actor: string, id: string, input: Cancellat
     const [doc] = await tx.select().from(schema.documents).where(eq(schema.documents.id, id)).for("update");
     if (!doc) throw new DocumentError("Beleg nicht gefunden.");
     const positionen = await loadPositionen(id, tx);
-    const issues = cancellationIssues(doc, positionen);
+    const issues = cancellationIssues(doc, positionen, await anlagenDesBelegsStorniert(tx, id));
     if (issues.length > 0) throw new DocumentError(issues[0]!);
     const [already] = await tx
       .select({ id: schema.documentCancellations.id })

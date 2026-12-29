@@ -9,6 +9,7 @@ import { withAdditions } from "./asset-nachtrag.ts";
 import { scheduleOf } from "./asset-plan.ts";
 import { iabHerabsetzungen } from "./iab.ts";
 import { vehicleBookedYears, vehicleUseForYear } from "./leased-vehicles.ts";
+import { anlageGilt } from "./anlagen-gueltig.ts";
 
 /*
  * Das Anlagenverzeichnis für die BWA (#1635): je Anlage und Jahr der Plan, ob gebucht ist, Privatnutzung und Entnahme.
@@ -17,7 +18,10 @@ import { vehicleBookedYears, vehicleUseForYear } from "./leased-vehicles.ts";
  */
 
 export async function anlagenFuerBwa(jahre: readonly number[], q: Db | Tx = db): Promise<BwaAnlagenJahr[]> {
-  const assets = await withAdditions(q, await q.select().from(schema.assets).orderBy(asc(schema.assets.acquisitionDate), asc(schema.assets.name)));
+  const assets = await withAdditions(
+    q,
+    await q.select().from(schema.assets).where(anlageGilt).orderBy(asc(schema.assets.acquisitionDate), asc(schema.assets.name)),
+  );
   if (assets.length === 0) return [];
   const ids = assets.map((a) => a.id);
   const gebucht = await bookedYears(ids, q);

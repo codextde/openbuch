@@ -78,7 +78,7 @@ import {
   saveExtractionLimits,
   setExtractionPaused,
 } from "../modules/stammdaten/index.ts";
-import { documentPageAssets, buchungenZu } from "../modules/buchhaltung/index.ts";
+import { anlagenDesBelegsStorniert, documentPageAssets, buchungenZu } from "../modules/buchhaltung/index.ts";
 import { db } from "../db/index.ts";
 import { UserError } from "../errors.ts";
 import { today } from "../today.ts";
@@ -164,7 +164,8 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       // Bestätigter Umfang einschließlich ganzer Aufteilungen; der Storno prüft ihn erneut in seiner Transaktion.
       cancellationAllocations: result.document.lockedAt && !cancellation && result.document.payment === "bank" ? await documentBankAllocations(data) : [],
       // Was gegen einen Storno spricht; Bankzuordnungen werden nach ausdrücklicher Bestätigung mit aufgehoben.
-      cancellationIssues: result.document.lockedAt && !cancellation ? cancellationIssues(result.document, result.positionen) : [],
+      cancellationIssues:
+        result.document.lockedAt && !cancellation ? cancellationIssues(result.document, result.positionen, await anlagenDesBelegsStorniert(db, data)) : [],
       // Datum, das ein Storno heute bekäme: im noch offenen Zeitraum der Belegbuchung oder heute
       cancellationDate: result.document.lockedAt && !cancellation ? await plannedCancellationDate(data, today()) : null,
       today: today(),

@@ -14,11 +14,12 @@ import {
   wirtschaftsjahr,
   wirtschaftsjahrNummer,
 } from "@haben/core";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { loadCostCenterCodes, type CostCenterCodes } from "../kostenstellen/index.ts";
 import { withAdditions } from "./asset-nachtrag.ts";
+import { type MonatlichGebucht, monatlichGebucht } from "./afa-monatlich.ts";
 import { afaPlanFehlerListe } from "./asset-plan.ts";
 import { afaSperren } from "./asset-sperre.ts";
 import { kleinunternehmerByYear, kleinunternehmerInYear } from "./asset-kleinunternehmer.ts";
@@ -29,6 +30,7 @@ import { stapelOpeningCovering } from "./eroeffnung.ts";
 import { iabHerabsetzungen } from "./iab.ts";
 import { bookVehicleYear, vehiclesTodo } from "./leased-vehicles-buchen.ts";
 import { openBooks, post } from "./ledger.ts";
+import { afaGilt, anlageGilt } from "./anlagen-gueltig.ts";
 
 /*
  * Buchen der Abschreibungen eines Jahres (assets.ts hält Anlagen und Plan): AfA, Abgang, Eröffnung übernommener
@@ -81,7 +83,7 @@ async function todoOfYear(
  * (voll abgeschrieben, weiter privat genutzt) gibt es nichts zu eröffnen: Eine Buchung ohne Zeilen lehnt die
  * Festschreibung ab. Als gebucht gilt die Anlage dann über ihre erste AfA-Zeile.
  */
-async function bookOpening(tx: Tx, books: Books, asset: Asset): Promise<void> {
+export async function bookOpening(tx: Tx, books: Books, asset: Asset): Promise<void> {
   if (!asset.openingDate || asset.openingEntryId || !asset.openingBookValue) return;
   const kr = books.kontenrahmen;
   // Steht die Anlage schon in der Eröffnung aus dem DATEV-Stapel, verweist sie darauf statt noch einmal zu buchen
@@ -101,21 +103,31 @@ async function bookOpening(tx: Tx, books: Books, asset: Asset): Promise<void> {
   await tx.update(schema.assets).set({ openingEntryId }).where(eq(schema.assets.id, asset.id));
 }
 
-function abschreibungsZeilen(books: Books, asset: Asset, row: ScheduleYear, year: number, minderung: number, kostenstellen: CostCenterCodes): PostingLine[] {
+function abschreibungsZeilen(
+  books: Books,
+  asset: Asset,
+  row: ScheduleYear,
+  year: number,
+  minderung: number,
+  kostenstellen: CostCenterCodes,
+  vorab = 0,
+): PostingLine[] {
   const special = row.specialDepreciation ?? 0;
   const kr = books.kontenrahmen;
   const disposalInYear = asset.disposalDate && wirtschaftsjahrNummer(asset.disposalDate, books.wirtschaftsjahrBeginn) === year;
   const lines: PostingLine[] = [];
   const abschreiben = (account: string, betrag: number) => {
-    lines.push({ account, debit: betrag, credit: 0, taxCode: null, ...kostenstellen });
-    lines.push({ account: asset.account, debit: 0, credit: betrag, taxCode: null });
+    // Weniger als monatlich schon gebucht, etwa nach einem Abgang mitten im Jahr: die Differenz zurück
+    const [soll, haben] = betrag > 0 ? [betrag, 0] : [0, -betrag];
+    lines.push({ account, debit: soll, credit: haben, taxCode: null, ...kostenstellen });
+    lines.push({ account: asset.account, debit: haben, credit: soll, taxCode: null });
   };
   if (minderung > 0) {
     const konto = ASSET_ACCOUNTS[kr][asset.kind === "kfz" ? "iabHerabsetzungKfz" : "iabHerabsetzung"];
     abschreiben(konto, minderung);
   }
-  if (row.depreciation !== 0) {
-    abschreiben(depreciationAccount(asset.kind, asset.method, kr), row.depreciation);
+  if (row.depreciation !== vorab) {
+    abschreiben(depreciationAccount(asset.kind, asset.method, kr), row.depreciation - vorab);
   }
   if (special > 0) {
     // DATEV-Dokument 1000182: eigene Konten für § 7g Abs. 5, getrennt nach Kfz.
@@ -131,13 +143,21 @@ function abschreibungsZeilen(books: Books, asset: Asset, row: ScheduleYear, year
 }
 
 /** AfA und Abgang eines Jahres als eine Buchung; null, wenn beides 0 ist */
-async function bookDepreciationRow(tx: Tx, books: Books, asset: Asset, row: ScheduleYear, year: number, minderung: number): Promise<string | null> {
+async function bookDepreciationRow(
+  tx: Tx,
+  books: Books,
+  asset: Asset,
+  row: ScheduleYear,
+  year: number,
+  minderung: number,
+  vorab: number,
+): Promise<string | null> {
   const special = row.specialDepreciation ?? 0;
-  if (row.depreciation === 0 && row.disposal === 0 && special === 0 && minderung === 0) return null;
+  if (row.depreciation === vorab && row.disposal === 0 && special === 0 && minderung === 0) return null;
   const wj = wirtschaftsjahr(year, { beginnMonat: books.wirtschaftsjahrBeginn })!;
   const disposalInYear = asset.disposalDate && asset.disposalDate >= wj.von && asset.disposalDate <= wj.bis;
   const kostenstellen = await loadCostCenterCodes(tx, asset, { allowArchived: true });
-  const lines = abschreibungsZeilen(books, asset, row, year, minderung, kostenstellen);
+  const lines = abschreibungsZeilen(books, asset, row, year, minderung, kostenstellen, vorab);
   return post(tx, books, {
     date: disposalInYear ? asset.disposalDate! : wj.bis,
     description: `AfA ${year} · ${asset.name}${row.disposal ? " (Abgang)" : ""}`,
@@ -177,10 +197,10 @@ async function bookWithdrawal(tx: Tx, books: Books, asset: Asset, withdrawal: No
 }
 
 /** Eine Anlage im Jahr: Eröffnung, AfA und Abgang, Privatnutzung, Entnahme, dann die Zeile in asset_depreciations */
-async function bookAssetYear(tx: Tx, books: Books, asset: Asset, plan: YearPlan, year: number): Promise<void> {
+async function bookAssetYear(tx: Tx, books: Books, asset: Asset, plan: YearPlan, year: number, monate: MonatlichGebucht | undefined): Promise<void> {
   const row: ScheduleYear = plan.row ?? { year, opening: 0, addition: 0, depreciation: 0, disposal: 0, closing: 0 };
   await bookOpening(tx, books, asset);
-  let entryId = await bookDepreciationRow(tx, books, asset, row, year, plan.minderung);
+  let entryId = await bookDepreciationRow(tx, books, asset, row, year, plan.minderung, monate?.betrag ?? 0);
   if (plan.privateUse) {
     const useId = await bookPrivateUse(tx, books, asset, plan.privateUse, year);
     entryId ??= useId;
@@ -189,6 +209,8 @@ async function bookAssetYear(tx: Tx, books: Books, asset: Asset, plan: YearPlan,
     const withdrawalId = await bookWithdrawal(tx, books, asset, plan.withdrawal, row.disposal);
     entryId ??= withdrawalId;
   }
+  // Ist mit den Monaten schon alles gebucht, belegt die letzte Monatsbuchung das Jahr
+  entryId ??= monate?.buchungId ?? null;
   await tx.insert(schema.assetDepreciations).values({
     assetId: asset.id,
     year,
@@ -213,7 +235,7 @@ export async function bookDepreciation(actor: string, year: number, today: strin
 
 /**
  * Wie bookDepreciation, in einer laufenden Transaktion mit Audit-Akteur (#3545: zusammen mit dem Jahresabschluss).
- * `summe` ist die gebuchte AfA samt Sonder-AfA, `restbuchwert` der ausgebuchte der Abgänge, beide gezählt wie in afaBuchenStand. Sperrt erst Anlagen und Kostenstellen, dann
+ * `summe` ist die gebuchte AfA samt Sonder-AfA, ohne die Monate (afa-monatlich.ts), `restbuchwert` der ausgebuchte der Abgänge, beide gezählt wie in afaBuchenStand. Sperrt erst Anlagen und Kostenstellen, dann
  * mit der ersten Buchung die Audit-Kette; wer die Kette selbst sperrt, tut das deshalb danach.
  */
 export async function bookDepreciationInTx(
@@ -226,7 +248,7 @@ export async function bookDepreciationInTx(
     const ab = afaBuchbarAb(year, beginnMonat);
     throw new AssetUserError(`Die AfA für ${year} lässt sich ab dem 1. ${MONTHS[Number(ab.slice(5, 7)) - 1]} ${kalenderjahr(ab)} buchen.`);
   }
-  const gesperrt = await tx.select().from(schema.assets).orderBy(asc(schema.assets.acquisitionDate), asc(schema.assets.id)).for("update");
+  const gesperrt = await tx.select().from(schema.assets).where(anlageGilt).orderBy(asc(schema.assets.acquisitionDate), asc(schema.assets.id)).for("update");
   const assets = await withAdditions(tx, gesperrt);
   const books = await openBooks(tx);
   const rows = assets.length
@@ -234,9 +256,12 @@ export async function bookDepreciationInTx(
         .select()
         .from(schema.assetDepreciations)
         .where(
-          inArray(
-            schema.assetDepreciations.assetId,
-            assets.map((a) => a.id),
+          and(
+            inArray(
+              schema.assetDepreciations.assetId,
+              assets.map((a) => a.id),
+            ),
+            afaGilt,
           ),
         )
     : [];
@@ -271,9 +296,13 @@ export async function bookDepreciationInTx(
     const k = schema.costCenters;
     await tx.select({ id: k.id }).from(k).where(inArray(k.id, ids)).orderBy(asc(k.id)).for("share");
   }
-  for (const { asset, plan } of todo) await bookAssetYear(tx, books, asset, plan, year);
+  const monate = await monatlichGebucht(tx, year, beginnMonat);
+  for (const { asset, plan } of todo) await bookAssetYear(tx, books, asset, plan, year, monate.get(asset.id));
   for (const { vehicle, use } of vehicles.todo) await bookVehicleYear(tx, books, vehicle, use, year);
-  const summe = todo.reduce((s, { plan }) => s + (plan.row?.depreciation ?? 0) + (plan.row?.specialDepreciation ?? 0), 0);
+  const summe = todo.reduce(
+    (s, { asset, plan }) => s + (plan.row?.depreciation ?? 0) + (plan.row?.specialDepreciation ?? 0) - (monate.get(asset.id)?.betrag ?? 0),
+    0,
+  );
   const restbuchwert = todo.reduce((s, { plan }) => s + (plan.row?.disposal ?? 0), 0);
   return { booked: todo.length, vehicles: vehicles.todo.length, summe, restbuchwert };
 }
@@ -283,7 +312,7 @@ export async function bookIabKorrektur(tx: Tx, asset: Asset, vorher: number, nac
   const jahre = await tx
     .select({ year: schema.assetDepreciations.year })
     .from(schema.assetDepreciations)
-    .where(eq(schema.assetDepreciations.assetId, asset.id))
+    .where(and(eq(schema.assetDepreciations.assetId, asset.id), afaGilt))
     .orderBy(asc(schema.assetDepreciations.year));
   if (jahre.length === 0 || vorher === nachher) return;
   const books = await openBooks(tx);

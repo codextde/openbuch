@@ -45,7 +45,7 @@ Im Abschnitt **Anlage** kannst du eingerichtete Kostenstellen für KOST1 und KOS
 
 </div>
 
-Außerdem: [Degressive AfA und Elektrofahrzeuge](anlagen-degressiv.md), [Investitionsabzugsbetrag und Sonder-AfA](anlagen-iab.md), [Gemietete und geleaste Fahrzeuge](anlagen-leasing.md), [Fahrräder und E-Bikes](anlagen-fahrrad.md).
+Außerdem: [Anlage berichtigen, stornieren und drucken](anlagen-berichtigen.md), [Degressive AfA und Elektrofahrzeuge](anlagen-degressiv.md), [Investitionsabzugsbetrag und Sonder-AfA](anlagen-iab.md), [Gemietete und geleaste Fahrzeuge](anlagen-leasing.md), [Fahrräder und E-Bikes](anlagen-fahrrad.md).
 
 ## In der EÜR
 
@@ -69,7 +69,7 @@ Im [Jahresexport](exporte-jahresarchiv.md#jahresexport) liegt das Anlagenverzeic
 - **Nur bewegliche Wirtschaftsgüter**, keine Gebäude und keine immateriellen Wirtschaftsgüter außer Software.
 - **Methoden:** lineare und degressive AfA, die Staffel für Elektrofahrzeuge, GWG und Sammelposten. Leistungs-AfA und Absetzungen für außergewöhnliche Abnutzung sind nicht verfügbar.
 - **Degressive AfA** nur für Anschaffungen ab 2020 in den [genannten Zeiträumen](anlagen-degressiv.md#degressive-afa); ältere degressive Anlagen übernimmst du linear mit Restbuchwert.
-- **Gebuchte AfA** lässt sich nicht stornieren.
+- **Stornieren** geht nicht in abgeschlossenen Jahren und nicht bei Anlagen mit nachträglichen Anschaffungskosten ([Anlage berichtigen](anlagen-berichtigen.md)).
 - **Entnahme:** Haben versteuert sie immer mit 19 % ([Grenzen der Entnahme](anlagen-abgang.md#grenzen-der-entnahme)).
 - **Private Nutzung:** Die Grenzen stehen beim [Firmenwagen](anlagen-firmenwagen.md#grenzen-der-privatnutzung).
 - **Kontenzuordnung** vor dem Echtbetrieb mit dem Steuerberater abgleichen.

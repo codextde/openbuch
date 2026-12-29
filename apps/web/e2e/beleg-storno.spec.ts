@@ -252,7 +252,7 @@ test("gebuchtes Anlagegut verspricht keinen Storno zum Aufteilen", async ({ brow
   });
   await documents.bookDocument("e2e-storno", id);
   await page.goto(`/belege/${id}`);
-  await expect(page.getByText("Belege zu Anlagegütern lassen sich nicht stornieren.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Storniere erst die Anlage, dann den Beleg", { exact: false })).toBeVisible();
   await expect(page.getByText(/lässt sich stornieren/)).toHaveCount(0);
 });
 

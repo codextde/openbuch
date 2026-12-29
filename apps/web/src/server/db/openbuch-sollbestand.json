@@ -3,11 +3,116 @@
     "ohne": ["public.employees employees_stufe_c", "public.payslip_cancellations payslip_cancellations_stufe_c", "public.payslips payslips_stufe_c"],
     "dazu": [
       {
+        "table": "public.asset_depreciations",
+        "name": "openbuch_afa_einmal",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_afa_einmal BEFORE INSERT ON public.asset_depreciations FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_afa_einmal()",
+        "function": "public.haben_openbuch_afa_einmal()"
+      },
+      {
+        "table": "public.assets",
+        "name": "openbuch_anlage_fest",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anlage_fest BEFORE DELETE OR UPDATE ON public.assets FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_anlage_fest()",
+        "function": "public.haben_openbuch_anlage_fest()"
+      },
+      {
+        "table": "public.assets",
+        "name": "openbuch_anlage_je_beleg",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anlage_je_beleg BEFORE INSERT OR UPDATE OF document_id, document_asset_number ON public.assets FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_anlage_je_beleg()",
+        "function": "public.haben_openbuch_anlage_je_beleg()"
+      },
+      {
         "table": "public.bank_neutralizations",
         "name": "openbuch_ruecknahme_bleibt",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_ruecknahme_bleibt BEFORE INSERT ON public.bank_neutralizations FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ruecknahme_bleibt()",
         "function": "public.haben_openbuch_ruecknahme_bleibt()"
+      },
+      {
+        "table": "public.openbuch_afa_einstellung",
+        "name": "openbuch_afa_einstellung_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_afa_einstellung_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_afa_einstellung FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_afa_einstellung",
+        "name": "openbuch_afa_einstellung_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_afa_einstellung_no_truncate BEFORE TRUNCATE ON public.openbuch_afa_einstellung FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_anlagen_afa_storno",
+        "name": "openbuch_anlagen_afa_storno_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anlagen_afa_storno_append_only BEFORE DELETE OR UPDATE ON public.openbuch_anlagen_afa_storno FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_anlagen_afa_storno",
+        "name": "openbuch_anlagen_afa_storno_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anlagen_afa_storno_audit AFTER INSERT ON public.openbuch_anlagen_afa_storno FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_anlagen_afa_storno",
+        "name": "openbuch_anlagen_afa_storno_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anlagen_afa_storno_no_truncate BEFORE TRUNCATE ON public.openbuch_anlagen_afa_storno FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_anlagen_afa_storno",
+        "name": "openbuch_anlagen_afa_storno_reihenfolge",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anlagen_afa_storno_reihenfolge BEFORE INSERT ON public.openbuch_anlagen_afa_storno FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_afa_storno()",
+        "function": "public.haben_openbuch_afa_storno()"
+      },
+      {
+        "table": "public.openbuch_anlagen_angaben",
+        "name": "openbuch_anlagen_angaben_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anlagen_angaben_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_anlagen_angaben FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_anlagen_angaben",
+        "name": "openbuch_anlagen_angaben_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anlagen_angaben_no_truncate BEFORE TRUNCATE ON public.openbuch_anlagen_angaben FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_anlagen_storno",
+        "name": "openbuch_anlagen_storno_afa",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anlagen_storno_afa BEFORE INSERT ON public.openbuch_anlagen_storno FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_anlage_storno()",
+        "function": "public.haben_openbuch_anlage_storno()"
+      },
+      {
+        "table": "public.openbuch_anlagen_storno",
+        "name": "openbuch_anlagen_storno_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anlagen_storno_append_only BEFORE DELETE OR UPDATE ON public.openbuch_anlagen_storno FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_anlagen_storno",
+        "name": "openbuch_anlagen_storno_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anlagen_storno_audit AFTER INSERT ON public.openbuch_anlagen_storno FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_anlagen_storno",
+        "name": "openbuch_anlagen_storno_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anlagen_storno_no_truncate BEFORE TRUNCATE ON public.openbuch_anlagen_storno FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
       },
       {
         "table": "public.openbuch_bank_regeln",
@@ -698,15 +803,21 @@
     ]
   },
   "functions": {
-    "ohne": ["public.haben_audited_append_only_tables()", "public.haben_check_payslip()", "public.haben_lohn_stufe_c_bestand()"],
+    "ohne": [
+      "public.haben_audited_append_only_tables()",
+      "public.haben_check_payslip()",
+      "public.haben_lohn_stufe_c_bestand()",
+      "public.haben_reject_booked_addition()",
+      "public.haben_reject_booked_asset()"
+    ],
     "dazu": [
       {
         "name": "public.haben_audited_append_only_tables()",
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "99d3dbe0229b9d1d7edc7e470d66fc87f81a09fea9dad6873fab9dd3bf4ed57d",
-        "definitionHash": "115f76a677d374f203fee2cb34a0022c2914aa1cc0ba50bfe9354e4727c2d8fa"
+        "sourceHash": "7438a9d1c57213f06f711caacb756742bee7e8bd96553423d00bf50878332210",
+        "definitionHash": "5ead98df55220a0ad93f588b2411cb161df509e36dcc0b76c125aedcc8f8d2b6"
       },
       {
         "name": "public.haben_check_payslip()",
@@ -715,6 +826,46 @@
         "securityDefiner": false,
         "sourceHash": "8639955ac1f13e04880d7c5b8d7524150f77a6b6340597708b92e51341c90d8d",
         "definitionHash": "c7f95118ebeb8b573d1c4543c11ed87c47a15455d22a5446b485cdb5cc5e3a0a"
+      },
+      {
+        "name": "public.haben_openbuch_afa_einmal()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "79093f5cd0e583facf626e59e159086e1d2e798d2e764ef52584427a510b9977",
+        "definitionHash": "6a19dfda4a4aa4e467d8bbd9168dd4382cc2a3b7f9fda7a6369066444906470d"
+      },
+      {
+        "name": "public.haben_openbuch_afa_storno()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "2db458d789978d5366579c6e681ac4f1a71e644b35ff653f79f2e18eac880ee1",
+        "definitionHash": "c72b9519bf17aea9ff5571a1ce3516807061baeda983532e16580668c20b17f7"
+      },
+      {
+        "name": "public.haben_openbuch_anlage_fest()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "4d0be64348cfbc7891384f4936b4e28739025b6beb3bf7de0375c6a32d1982eb",
+        "definitionHash": "e4e7c8c20455e2dc366ba8d8d09e83565b368cb09641e97b9f12e5ad3f32cc91"
+      },
+      {
+        "name": "public.haben_openbuch_anlage_je_beleg()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "fa9d8a2e5a6a35d1c49267f7ef28d3ea2d7af781af63f18367cf1276b11f806f",
+        "definitionHash": "68e74b2ad1c4578972445e8af6a150a6a8d37ef84798dbd9401c3b07fb4b03dc"
+      },
+      {
+        "name": "public.haben_openbuch_anlage_storno()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "53e716fa5b7c2267da371dde74c2d1c3dca1d0e1fc32b7dd124c672297dc19d0",
+        "definitionHash": "91d1cf08f008e4ed47a7d67994cc4522ea72567b085064bd5a4dd6ccfcd7edc9"
       },
       {
         "name": "public.haben_openbuch_datev_kontakt(kontakt uuid, konto_rolle text)",
@@ -763,6 +914,22 @@
         "securityDefiner": false,
         "sourceHash": "ae403a2da0e9f0fc906853c282e38eee206f0b0d725c7e5f4d733f8defd099d9",
         "definitionHash": "0b4ec37f03996433b267750e6dbdbfafaf9d0c1c5c4c295a62d1474fc0adac20"
+      },
+      {
+        "name": "public.haben_reject_booked_addition()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "fd4b831f84da9023250f3f1d6b43ae1b4aa5e7c0f4d1ae339be91f0c6a3f8832",
+        "definitionHash": "a99333635d26f1e8ec8e1b60322a779072497a1552c6d81720b54b80b9fed4da"
+      },
+      {
+        "name": "public.haben_reject_booked_asset()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "3186b4657fdcf05be215694b9719362106328a9abbc0c0f256aa39d16feaf7f5",
+        "definitionHash": "7364a5e9f06f2d7104b3cf5bd9086ba6252c5709852cf7b7ac6ee27fc049d1c0"
       }
     ]
   },

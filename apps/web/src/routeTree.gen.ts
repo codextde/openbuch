@@ -122,6 +122,7 @@ import { Route as ApiAltbelegIdRouteImport } from './routes/api/altbeleg/$id'
 import { Route as ApiAngebotIdRouteImport } from './routes/api/angebot/$id'
 import { Route as ApiAngebotsanhangIdRouteImport } from './routes/api/angebotsanhang/$id'
 import { Route as ApiAngebotsannahmeIdRouteImport } from './routes/api/angebotsannahme/$id'
+import { Route as ApiAnlagenDateiRouteImport } from './routes/api/anlagen/$datei'
 import { Route as ApiArchivIdRouteImport } from './routes/api/archiv/$id'
 import { Route as ApiArtikelbildSha256RouteImport } from './routes/api/artikelbild/$sha256'
 import { Route as ApiAuftragsbestaetigungIdRouteImport } from './routes/api/auftragsbestaetigung/$id'
@@ -816,6 +817,11 @@ const ApiAngebotsanhangIdRoute = ApiAngebotsanhangIdRouteImport.update({
 const ApiAngebotsannahmeIdRoute = ApiAngebotsannahmeIdRouteImport.update({
   id: '/api/angebotsannahme/$id',
   path: '/api/angebotsannahme/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAnlagenDateiRoute = ApiAnlagenDateiRouteImport.update({
+  id: '/api/anlagen/$datei',
+  path: '/api/anlagen/$datei',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiArchivIdRoute = ApiArchivIdRouteImport.update({
@@ -1524,6 +1530,7 @@ export interface FileRoutesByFullPath {
   '/api/angebot/$id': typeof ApiAngebotIdRoute
   '/api/angebotsanhang/$id': typeof ApiAngebotsanhangIdRoute
   '/api/angebotsannahme/$id': typeof ApiAngebotsannahmeIdRoute
+  '/api/anlagen/$datei': typeof ApiAnlagenDateiRoute
   '/api/archiv/$id': typeof ApiArchivIdRoute
   '/api/artikelbild/$sha256': typeof ApiArtikelbildSha256Route
   '/api/auftragsbestaetigung/$id': typeof ApiAuftragsbestaetigungIdRoute
@@ -1753,6 +1760,7 @@ export interface FileRoutesByTo {
   '/api/angebot/$id': typeof ApiAngebotIdRoute
   '/api/angebotsanhang/$id': typeof ApiAngebotsanhangIdRoute
   '/api/angebotsannahme/$id': typeof ApiAngebotsannahmeIdRoute
+  '/api/anlagen/$datei': typeof ApiAnlagenDateiRoute
   '/api/archiv/$id': typeof ApiArchivIdRoute
   '/api/artikelbild/$sha256': typeof ApiArtikelbildSha256Route
   '/api/auftragsbestaetigung/$id': typeof ApiAuftragsbestaetigungIdRoute
@@ -1984,6 +1992,7 @@ export interface FileRoutesById {
   '/api/angebot/$id': typeof ApiAngebotIdRoute
   '/api/angebotsanhang/$id': typeof ApiAngebotsanhangIdRoute
   '/api/angebotsannahme/$id': typeof ApiAngebotsannahmeIdRoute
+  '/api/anlagen/$datei': typeof ApiAnlagenDateiRoute
   '/api/archiv/$id': typeof ApiArchivIdRoute
   '/api/artikelbild/$sha256': typeof ApiArtikelbildSha256Route
   '/api/auftragsbestaetigung/$id': typeof ApiAuftragsbestaetigungIdRoute
@@ -2215,6 +2224,7 @@ export interface FileRouteTypes {
     | '/api/angebot/$id'
     | '/api/angebotsanhang/$id'
     | '/api/angebotsannahme/$id'
+    | '/api/anlagen/$datei'
     | '/api/archiv/$id'
     | '/api/artikelbild/$sha256'
     | '/api/auftragsbestaetigung/$id'
@@ -2444,6 +2454,7 @@ export interface FileRouteTypes {
     | '/api/angebot/$id'
     | '/api/angebotsanhang/$id'
     | '/api/angebotsannahme/$id'
+    | '/api/anlagen/$datei'
     | '/api/archiv/$id'
     | '/api/artikelbild/$sha256'
     | '/api/auftragsbestaetigung/$id'
@@ -2674,6 +2685,7 @@ export interface FileRouteTypes {
     | '/api/angebot/$id'
     | '/api/angebotsanhang/$id'
     | '/api/angebotsannahme/$id'
+    | '/api/anlagen/$datei'
     | '/api/archiv/$id'
     | '/api/artikelbild/$sha256'
     | '/api/auftragsbestaetigung/$id'
@@ -2839,6 +2851,7 @@ export interface RootRouteChildren {
   ApiAngebotIdRoute: typeof ApiAngebotIdRoute
   ApiAngebotsanhangIdRoute: typeof ApiAngebotsanhangIdRoute
   ApiAngebotsannahmeIdRoute: typeof ApiAngebotsannahmeIdRoute
+  ApiAnlagenDateiRoute: typeof ApiAnlagenDateiRoute
   ApiArchivIdRoute: typeof ApiArchivIdRoute
   ApiArtikelbildSha256Route: typeof ApiArtikelbildSha256Route
   ApiAuftragsbestaetigungIdRoute: typeof ApiAuftragsbestaetigungIdRoute
@@ -3722,6 +3735,13 @@ declare module '@tanstack/react-router' {
       path: '/api/angebotsannahme/$id'
       fullPath: '/api/angebotsannahme/$id'
       preLoaderRoute: typeof ApiAngebotsannahmeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/anlagen/$datei': {
+      id: '/api/anlagen/$datei'
+      path: '/api/anlagen/$datei'
+      fullPath: '/api/anlagen/$datei'
+      preLoaderRoute: typeof ApiAnlagenDateiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/archiv/$id': {
@@ -4804,6 +4824,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAngebotIdRoute: ApiAngebotIdRoute,
   ApiAngebotsanhangIdRoute: ApiAngebotsanhangIdRoute,
   ApiAngebotsannahmeIdRoute: ApiAngebotsannahmeIdRoute,
+  ApiAnlagenDateiRoute: ApiAnlagenDateiRoute,
   ApiArchivIdRoute: ApiArchivIdRoute,
   ApiArtikelbildSha256Route: ApiArtikelbildSha256Route,
   ApiAuftragsbestaetigungIdRoute: ApiAuftragsbestaetigungIdRoute,

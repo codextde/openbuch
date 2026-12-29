@@ -167,6 +167,8 @@ export function belegMenuItems(
       label: anlagen.length > 1 ? `Zur Anlage „${name}“` : "Zur Anlage",
       onSelect: () => zurAnlage(id),
     })),
+    // Die Anlage ist storniert, der Beleg steht noch auf dem Anlagekonto: Dort steht „Neu erfassen“
+    ...data.fehlendeAnlagen.map(({ id, name }) => ({ key: `fehlt-${id}`, label: `Anlage „${name}“ neu erfassen`, onSelect: () => zurAnlage(id) })),
     ...(rechnung ? [{ key: "rechnung", label: `Zur ${belegartWorte(data.rechnungDocumentType).wort}`, onSelect: () => zurRechnung(rechnung) }] : []),
     // Gebuchter Beleg, dessen Aufwand noch nicht ganz aufgeteilt ist (#1519)
     ...(headState.inhaber &&

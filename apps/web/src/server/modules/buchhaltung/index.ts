@@ -21,6 +21,11 @@ export {
   type Asset,
   updateAsset,
 } from "./assets.ts";
+export { afaMonatlichAb, afaMonatlichStellen, runDueMonatsAfa } from "./afa-monatlich.ts";
+export { anlagenAngabenSchema, anlagenAngabenSpeichern } from "./anlagen-angaben.ts";
+export { anlageKartePdf, anlagenEtikettenPdf, anlagenverzeichnisDatei } from "./anlagen-druck.ts";
+export { anlageGilt } from "./anlagen-gueltig.ts";
+export { afaJahrZuruecknehmen, anlagenDesBelegsStorniert, anlageNeuErfassen, anlageStornieren, stornierteAnlagen } from "./anlagen-storno.ts";
 export { documentInputVat } from "./asset-entnahme.ts";
 export { kleinunternehmerInYear } from "./asset-kleinunternehmer.ts";
 export { validTripLogPosting } from "./trip-log-postings.ts";

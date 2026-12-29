@@ -34,7 +34,7 @@ Kosten, die erst nach dem Kauf anfallen und zum selben Gerät gehören, erhöhen
 Buche die spätere Rechnung mit der Kategorie **Anlagegut** und wähle unter **Kosten gehören zu** die vorhandene Anlage statt **Neues Anlagegut**. Bei mehreren Anlagegütern auf der Rechnung geht das für jedes einzeln.
 
 > [!WARNING]
-> Prüfe die Wahl vor dem Buchen: Der Beleg lässt sich nicht stornieren, die Kosten bleiben an der Anlage.
+> Prüfe die Wahl vor dem Buchen: Der Beleg lässt sich danach nicht stornieren, die Kosten bleiben an der Anlage.
 
 ### Was ist es?
 

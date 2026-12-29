@@ -3,6 +3,7 @@ import { kleinunternehmerStand, runDueFileCheck, runDuePruefwertMail } from "./m
 import { runDueArchiveDeliveries } from "./modules/ablage/index.ts";
 import { erklaerteAbweichungsZeilen } from "./modules/jahreserklaerung/index.ts";
 import { automatischZuordnen, runDueBankSyncs, runDueFintsSyncs, runDueVividSyncs, runExistingDuplicateCheck } from "./modules/bank/index.ts";
+import { runDueMonatsAfa } from "./modules/buchhaltung/index.ts";
 import { elsterClient, elsterMode } from "./modules/elster/index.ts";
 import { env } from "./env.ts";
 import { withLogComponent } from "./log-kontext.ts";
@@ -315,7 +316,7 @@ const JOBS: ScheduledJob[] = [
       return warnAll(result.fehler);
     },
   },
-  ...openbuchJobs({ runDueOnlineZahlungen }),
+  ...openbuchJobs({ runDueOnlineZahlungen, runDueMonatsAfa: () => runDueMonatsAfa(today()) }),
 ];
 
 /** Ein Lauf auf einmal */

@@ -1,7 +1,7 @@
 import { and, asc, eq, exists, isNull, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
-import { validTripLogPosting } from "../buchhaltung/index.ts";
+import { anlageGilt, validTripLogPosting } from "../buchhaltung/index.ts";
 import { TripLogError } from "./error.ts";
 import { assertTripLogMethod, lockReference } from "./private-use-method.ts";
 import { type VehicleInput, vehicleInputSchema } from "./trip-schema.ts";
@@ -68,7 +68,7 @@ export async function vehicleReferences() {
     db
       .select({ id: assets.id, name: assets.name })
       .from(assets)
-      .where(and(eq(assets.kind, "kfz"), or(isNull(assets.disposalDate), linked)))
+      .where(and(eq(assets.kind, "kfz"), or(isNull(assets.disposalDate), linked), anlageGilt))
       .orderBy(asc(assets.name)),
     db.select({ id: leasedVehicles.id, name: leasedVehicles.name }).from(leasedVehicles).orderBy(asc(leasedVehicles.name)),
   ]);

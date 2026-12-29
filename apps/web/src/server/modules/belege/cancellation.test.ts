@@ -345,7 +345,7 @@ describe.skipIf(!testDatabaseUrl)("Beleg stornieren (Postgres)", () => {
     const draft = await documents.uploadDocument(actor, { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 9, 9, fileSeq % 256]), filename: "e.jpg" });
     await expect(cancellation.cancelDocument(actor, draft.id, {}, "2026-10-05")).rejects.toThrow(/noch nicht gebucht/);
     const asset = await bookedDocument({ category: "anlage", net: 50_000, tax: 9_500 });
-    await expect(cancellation.cancelDocument(actor, asset.id, {}, "2026-10-05")).rejects.toThrow(/Anlagegütern/);
+    await expect(cancellation.cancelDocument(actor, asset.id, {}, "2026-10-05")).rejects.toThrow(/Storniere erst die Anlage/);
     // Auch an der App vorbei nimmt die Datenbank keinen Storno eines ungebuchten Belegs
     const [entry] = await sql`select id from journal_entries limit 1`;
     await expect(

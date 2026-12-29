@@ -20,5 +20,6 @@
   "lohn-extern_0001_zahlungsarten",
   "lohn-extern_0002_lohnbuchungen",
   "lohn-extern_0003_zuwendungen",
-  "konten_0001_kontenrahmen_wechsel"
+  "konten_0001_kontenrahmen_wechsel",
+  "konten_0002_anlagen_storno"
 ]

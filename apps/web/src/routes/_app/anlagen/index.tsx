@@ -12,8 +12,10 @@ import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 import { JahrAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
 import { ERSTES_JAHR, LETZTES_JAHR, jahrSchritt, jahrText, laufendesJahr, stichtagText } from "../../../lib/jahre.ts";
 import styles from "../../../styles/auswertungen.css?url";
-import { MoreActionsMenu } from "../../../components/MoreActionsMenu.tsx";
+import { type ActionMenuItem, MoreActionsMenu } from "../../../components/MoreActionsMenu.tsx";
 
+import { useAfaMonatlich } from "../../../components/anlagen/AfaMonatlich.tsx";
+import { AnlagenHinweise, StornierteAnlagen } from "../../../components/anlagen/StornierteAnlagen.tsx";
 import { GeleasteFahrzeuge } from "./-fahrzeuge.tsx";
 import { IabAnlagen } from "./-iab.tsx";
 import { offenGrund, privatnutzungText } from "./-liste.ts";
@@ -42,6 +44,7 @@ function AssetsPage() {
   // Dieselbe Rückfrage wie am Fehler der Anlage EÜR (#2884); der Name sagt, was gebucht wird (DESIGN.md › Rückfragen)
   const afa = useAfaBuchen(data.afa, { person });
   const buchenTitel = afa.titel;
+  const monatlich = useAfaMonatlich(data.afaMonatlich);
   const euer = gewinnermittlungImJahr({ rechtsform, bilanzAbJahr, bilanzEinstieg }, year) === "euer";
   const handelsplan = nutztHandelsplan(rechtsform);
 
@@ -52,6 +55,19 @@ function AssetsPage() {
   const years = [...new Set([heute, year, ...assets.flatMap((a) => a.schedule.map((r) => r.year)).filter((y) => y <= heute + 1)])].sort((a, b) => b - a);
   const shown = sichtbareAnlagen(assets, year);
   const total = (pick: (a: (typeof assets)[number]) => number) => shown.reduce((s, a) => s + pick(a), 0);
+
+  const menu: ActionMenuItem[] = [
+    { key: "pdf", label: "Verzeichnis als PDF", href: `/api/anlagen/verzeichnis.pdf?jahr=${year}`, disabled: shown.length === 0 },
+    { key: "liste", label: "Verzeichnis als CSV", href: `/api/anlagen/verzeichnis.csv?jahr=${year}`, disabled: shown.length === 0 },
+    {
+      key: "etiketten",
+      label: "Etiketten mit QR-Code",
+      href: `/api/anlagen/etiketten.pdf?jahr=${year}`,
+      disabled: shown.every((a) => a.disposalDate !== null),
+    },
+    { key: "monatlich", label: "AfA monatlich buchen", trenner: true, checked: data.afaMonatlich, disabled: monatlich.busy, onSelect: monatlich.umschalten },
+    { key: "csv", label: "CSV importieren", trenner: true, href: "/csv-import?art=anlagen" },
+  ];
 
   return (
     <>
@@ -77,7 +93,7 @@ function AssetsPage() {
               {buchenTitel}
             </button>
           )}
-          <MoreActionsMenu label="Aktionen für Anlagen" items={[{ key: "csv", label: "CSV importieren", href: "/csv-import?art=anlagen" }]} />
+          <MoreActionsMenu label="Aktionen für Anlagen" items={menu} />
         </div>
       </div>
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
@@ -85,17 +101,20 @@ function AssetsPage() {
       </p>
 
       {afa.rueckfrage}
+      {monatlich.rueckfrage}
       {!data.canBook && offen > 0 && (
         <div className="banner banner-info" role="status">
           <Icon name="info" />
           <span>
             „{buchenTitel}“ geht ab dem 1. Dezember.
             {euer && " In der EÜR ist das schon enthalten."}
+            {data.afaMonatlich && " Die Monate bucht OpenBuch schon vorher."}
           </span>
         </div>
       )}
       <SammelpostenHinweis mischungen={data.sammelpostenMischung} />
-      <NoticeBanner notice={afa.notice} />
+      <NoticeBanner notice={monatlich.notice ?? afa.notice} />
+      <AnlagenHinweise anlagen={shown} stornierte={data.stornierte} />
 
       <IabAnlagen daten={data.iab} anlagen={assets} jahr={year} kapitalgesellschaft={handelsplan} wj={wirtschaftsjahr} />
 
@@ -163,6 +182,7 @@ function AssetsPage() {
       </section>
 
       {(person || vehicles.length > 0) && <GeleasteFahrzeuge fahrzeuge={vehicles} jahr={year} />}
+      <StornierteAnlagen stornierte={data.stornierte} />
     </>
   );
 }

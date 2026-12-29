@@ -11,11 +11,12 @@ export interface ScheduledJob {
 }
 
 interface Module {
+  runDueMonatsAfa: () => Promise<{ gebucht: number }>;
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
 }
 
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
-export const openbuchJobs = ({ runDueOnlineZahlungen }: Module): ScheduledJob[] => [
+export const openbuchJobs = ({ runDueOnlineZahlungen, runDueMonatsAfa }: Module): ScheduledJob[] => [
   {
     // Die Umsätze der Zahlungsdienstleister sind da schon abgerufen (psp_sync), bezahlte Rechnungen werden gleich gebucht
     task: "online_payments",
@@ -25,6 +26,16 @@ export const openbuchJobs = ({ runDueOnlineZahlungen }: Module): ScheduledJob[] 
       if (bezahlt > 0 || gebucht > 0) console.log(`Online-Zahlungen: ${bezahlt} eingegangen, ${gebucht} gebucht`);
       for (const meldung of fehler) console.warn(meldung);
       return fehler.length === 0;
+    },
+  },
+  {
+    // Nur eingeschaltet, sonst sofort fertig; am Monatsletzten bucht der erste Lauf des Tages
+    task: "asset_depreciation",
+    label: "Monatliche AfA",
+    run: async () => {
+      const { gebucht } = await runDueMonatsAfa();
+      if (gebucht > 0) console.log(`Monatliche AfA: ${gebucht} Buchungen`);
+      return true;
     },
   },
 ];

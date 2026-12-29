@@ -442,6 +442,7 @@ export const nav: Nav = [
           ["anlagen-abgang", "Abgang"],
           ["anlagen-firmenwagen", "Firmenwagen"],
           ["anlagen-leasing", "Leasing und Miete"],
+          ["anlagen-berichtigen", "Berichtigen und drucken"],
           ["anlagen-fahrrad", "Fahrrad privat"],
         ],
       },

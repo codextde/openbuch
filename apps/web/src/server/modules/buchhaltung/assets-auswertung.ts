@@ -18,10 +18,12 @@ import { afaSperren } from "./asset-sperre.ts";
 import { iabHerabsetzungen } from "./iab.ts";
 import { type AfaBuchenStand, afaPlanFehlerText, offeneAfaText } from "../../../lib/offene-afa.ts";
 import { listLeasedVehicles, pendingLeasedVehicles, vehicleWithdrawalsForEuer } from "./leased-vehicles.ts";
+import { monatlichGebucht } from "./afa-monatlich.ts";
+import { anlageGilt } from "./anlagen-gueltig.ts";
 
 /** Abschreibungen eines Jahres für die EÜR, aus dem Plan (gebucht oder nicht); mit `assetIds` nur die dieser Anlagen (EÜR je Betrieb, #484) */
 export async function depreciationForEuer(year: number, q: Db | Tx = db, assetIds?: ReadonlySet<string>): Promise<EuerDepreciation> {
-  const assets = (await withAdditions(q, await q.select().from(schema.assets))).filter((asset) => !assetIds || assetIds.has(asset.id));
+  const assets = (await withAdditions(q, await q.select().from(schema.assets).where(anlageGilt))).filter((asset) => !assetIds || assetIds.has(asset.id));
   const company = await loadCompany(q);
   const tax = !nutztHandelsplan(company.rechtsform);
   const beginnMonat = company.wirtschaftsjahrBeginn;
@@ -55,7 +57,7 @@ export async function depreciationForEuer(year: number, q: Db | Tx = db, assetId
  * Mit `assetIds` nur die dieser Anlagen und ohne gemietete und geleaste Fahrzeuge (EÜR je Betrieb, #484: sie gehören zum Rückfall-Betrieb).
  */
 export async function withdrawalsForEuer(year: number, q: Db | Tx = db, assetIds?: ReadonlySet<string>): Promise<EuerWithdrawals> {
-  const assets = (await q.select().from(schema.assets)).filter((asset) => !assetIds || assetIds.has(asset.id));
+  const assets = (await q.select().from(schema.assets).where(anlageGilt)).filter((asset) => !assetIds || assetIds.has(asset.id));
   // Gemietete und geleaste Fahrzeuge (#3085) zählen wie ein Firmenwagen im Anlagenverzeichnis
   const fahrzeuge = assetIds ? { privateKfz: 0, ustEntnahmen: 0 } : await vehicleWithdrawalsForEuer(year, q);
   const result: EuerWithdrawals = { privateKfz: fahrzeuge.privateKfz, anlagenabgang: 0, ustEntnahmen: fahrzeuge.ustEntnahmen };
@@ -73,7 +75,7 @@ export async function withdrawalsForEuer(year: number, q: Db | Tx = db, assetIds
 
 /** Privatnutzung für die Voranmeldung (Kz 81), je Fahrzeug oder Fahrrad; liest das Jahr einmal, danach je Monat */
 export async function privateUseByMonth(year: number, q: Db | Tx = db) {
-  const assets = await q.select().from(schema.assets);
+  const assets = await q.select().from(schema.assets).where(anlageGilt);
   const kleinunternehmer = await kleinunternehmerInYear(year, q);
   const uses = assets.map((asset) => ({ asset, use: privateUseForYear(asset, year, kleinunternehmer) }));
   return (month: number) =>
@@ -152,11 +154,12 @@ export async function afaBuchenStand(
   const company = await loadCompany(q);
   const { beginnMonat } = wirtschaftsjahrEinstellung(company);
   const sperren = afaSperren(q, company);
+  const monate = await monatlichGebucht(q, year, beginnMonat);
   const planFehlt = anlagen.some((a) => a.afaPlanFehler && !a.bookedYears.includes(year));
   return {
     jahr: year,
     anlagen: offen.length,
-    summe: offen.reduce((s, a) => s + (a.year?.depreciation ?? 0) + (a.year?.specialDepreciation ?? 0), 0),
+    summe: offen.reduce((s, a) => s + (a.year?.depreciation ?? 0) + (a.year?.specialDepreciation ?? 0) - (monate.get(a.id)?.betrag ?? 0), 0),
     restbuchwert: offen.reduce((s, a) => s + (a.year?.disposal ?? 0), 0),
     fahrzeuge: offeneFahrzeuge,
     buchbar:
@@ -233,7 +236,7 @@ export async function afaNichtMehrBuchbar(year: number, q: Db | Tx = db): Promis
 
 /** Betroffene Anlagen mit Handelsplan, Steuerplan und der Abweichung im Wirtschaftsjahr. */
 export async function iabAnlagenUeberleitungen(year: number, q: Db | Tx = db) {
-  const assets = await withAdditions(q, await q.select().from(schema.assets));
+  const assets = await withAdditions(q, await q.select().from(schema.assets).where(anlageGilt));
   const beginnMonat = (await loadCompany(q)).wirtschaftsjahrBeginn;
   const minderungen = await iabHerabsetzungen(
     assets.map(({ id }) => id),

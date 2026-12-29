@@ -288,6 +288,7 @@ export * from "./bank-regeln.ts";
 export * from "./fremdbeleg.ts";
 export * from "./openbuch/kontakte.ts";
 export * from "./openbuch/euer-vortrag.ts";
+export * from "./openbuch/inventarnummer.ts";
 export * from "./openbuch/kontenplan-angaben.ts";
 export * from "./openbuch/kontenrahmen-vorschlag.ts";
 export * from "./zuwendungen.ts";
