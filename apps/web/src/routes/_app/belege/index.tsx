@@ -216,6 +216,7 @@ function DocumentsPage() {
             inVorlageCount={anzahl.inVorlage}
             abgelegtCount={anzahl.abgelegt}
             rechargeCount={anzahl.weiterberechnungOffen}
+            archiviertCount={anzahl.archiviert}
             filter={status}
           />
         </FilterLeiste>

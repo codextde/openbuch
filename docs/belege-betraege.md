@@ -25,8 +25,11 @@ Unter **Positionen** steht je Position, was auf dem Beleg steht: **Kategorie**, 
 - **Ganz privat:** Im Einzelunternehmen und in der GbR wählst du die Kategorie **Privatentnahme**.
     - Sind alle Positionen privat, bucht Haben den ganzen Beleg brutto als Entnahme ohne Vorsteuer. Bei § 13b schuldest du die Umsatzsteuer trotzdem ([§ 13b Abs. 5 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13b.html)).
     - Zum Privatkauf aus dem EU-Ausland siehe [Erwerb](belege-erwerb.md).
-- **Gutschriften** gibst du mit Minus ein. Plus- und Minus-Positionen zum selben Steuersatz lassen sich speichern, aber außer bei einer [Abrechnung über einen Zeitraum](belege-abrechnung.md) nicht buchen.
-    - Kürze statt einer Minus-Position die Position, zu der der Abzug gehört. Einen Rabatt auf die ganze Rechnung verteilst du anteilig auf die Positionen.
+- **Gutschriften** gibst du mit Minus ein.
+- **Abzug auf einer Rechnung:** Eine Position mit Minus darf neben Positionen mit Plus stehen, auch zum selben Steuersatz und mit einer anderen Kategorie, etwa 120,00 € Software und −20,00 € Gutschrift für Büromaterial. Gebucht wird je Position mit ihrer Steuer.
+    - Neben einer Privatentnahme und bei Anlagegütern geht das nicht. Kürze dort die Position, zu der der Abzug gehört.
+    - Einen Rabatt auf die ganze Rechnung verteilst du anteilig auf die Positionen.
+- **Nur Umsatzsteuer:** Berechnet ein Lieferant nur die Umsatzsteuer zu einer früheren Rechnung nach, trägst du ihren Betrag ein und wählst im Menü **⋯** der Position **Nur Umsatzsteuer, kein Netto**. OpenBuch bucht dann allein die Vorsteuer. Der Beleg muss auf die frühere Rechnung verweisen ([§ 31 Abs. 5 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__31.html)).
 - **Abrechnung über einen Zeitraum:** Eine Nebenkosten- oder Abschlagsabrechnung trägt als Betrag nur die Differenz aus Aufwand und geleisteten Vorauszahlungen: ein Guthaben mit Minus, eine Nachzahlung mit Plus.
     - Die Positionen sind die Kosten des Zeitraums. Die Vorauszahlungen buchst du bei der Zahlung.
     - Wie Haben die Differenz auf die Steuersätze teilt, steht unter [Abrechnung über einen Zeitraum](belege-abrechnung.md).

@@ -1,5 +1,6 @@
 import { entnahmeUmsatz, isKapitalgesellschaft, kalenderjahr, type AssetWithdrawal, type Rechtsform } from "@haben/core";
 import { and, eq, sql } from "drizzle-orm";
+import { imBestand } from "./openbuch/anlagen-bestand.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { kleinunternehmerHistory, lastDayOfMonth } from "../stammdaten/index.ts";
 
@@ -40,7 +41,7 @@ export const sameWithdrawal = (a: AssetWithdrawal | null, b: AssetWithdrawal | n
  * einmal, danach je Monat
  */
 export async function assetWithdrawalsByMonth(year: number, q: Db | Tx = db) {
-  const assets = await q.select().from(schema.assets);
+  const assets = await q.select().from(schema.assets).where(imBestand);
   const history = await kleinunternehmerHistory(q);
   const kleinunternehmer = (m: number) => history(lastDayOfMonth(year, m));
   const withdrawals = assets.flatMap((asset) => {

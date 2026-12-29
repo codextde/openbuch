@@ -26,7 +26,7 @@ Haben liest diese Formate:
 - Lieferant und seine USt-IdNr., Rechnungsnummer, Rechnungsdatum, Leistungszeitraum, Fälligkeit und Währung,
 - Bestellnummer (BT-13) und Lieferscheinnummer (BT-16), wenn die Rechnung sie nennt; sie stehen unten in den **Belegdaten**, nur zum Lesen,
 - die Beträge je Steuersatz und der Gesamtbetrag als Gesamt laut Beleg; Gutschriften mit Minus,
-- die Rechnungszeilen als Positionen mit Beschreibung, solange sie je Steuersatz zum Netto passen und nicht Plus und Minus mischen;
+- die Rechnungszeilen als Positionen mit Beschreibung, solange sie je Steuersatz zum Netto passen;
     - sonst bleibt es bei einer Position je Steuersatz, und ein Hinweis am Beleg nennt den Grund (etwa einen Gesamtrabatt auf keiner Zeile),
 - ein [eigener Satz](belege-betraege.md#eigener-steuersatz) bis 25 % mit seinem Betrag; ein Hinweis sagt, was dann gilt,
 - Fremdwährung als Originalbeträge, umgerechnet mit dem Umsatzsteuer-Umrechnungskurs des Monats ([Fremdwährung](belege-fremdwaehrung.md)).

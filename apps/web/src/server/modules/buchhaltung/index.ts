@@ -21,6 +21,8 @@ export {
   type Asset,
   updateAsset,
 } from "./assets.ts";
+export { imBestand } from "./openbuch/anlagen-bestand.ts";
+export { anlagenStornieren, anlagenStornoIssues } from "./openbuch/anlagen-storno.ts";
 export { documentInputVat } from "./asset-entnahme.ts";
 export { kleinunternehmerInYear } from "./asset-kleinunternehmer.ts";
 export { validTripLogPosting } from "./trip-log-postings.ts";

@@ -6,7 +6,7 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { isUniqueViolation } from "../../errors.ts";
 import { documentBankAllocations, lockAllocatedTransactions, lockCash, reverseAllocationIn, reverseDocumentCashEntry } from "../bank/index.ts";
 import { loadOwnAccountNumbers } from "../eigene-konten/index.ts";
-import { openBooks, periodReported, post } from "../buchhaltung/index.ts";
+import { anlagenStornieren, openBooks, periodReported, post } from "../buchhaltung/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { anteileGegenBetriebe, betriebeDerPositionen } from "./beleg-betriebe.ts";
 import { belegZeilen } from "./belegbuchung.ts";
@@ -18,7 +18,6 @@ export { vatPeriodsOf } from "../buchhaltung/index.ts";
 import { DocumentError } from "./document-error.ts";
 import type { Document } from "./documents.ts";
 import {
-  belegKategorie,
   hatGespeichertePositionen,
   loadPositionen,
   ohnePlatz,
@@ -44,13 +43,10 @@ import { objectionDate, objectionReason, selfBillingNumber } from "./self-billin
 
 export type DocumentCancellation = typeof schema.documentCancellations.$inferSelect;
 
-/** Was gegen einen Storno spricht; leere Liste = stornierbar. Bank- und Kassenstand prüft cancelDocument selbst. */
-export function cancellationIssues(doc: Pick<Document, "lockedAt" | "lexofficeVoucherId">, positionen: readonly Belegposition[]): string[] {
+/** Was gegen einen Storno spricht; leere Liste = stornierbar. Anlagen (anlagenStornoIssues), Bank- und Kassenstand prüft cancelDocument selbst. */
+export function cancellationIssues(doc: Pick<Document, "lockedAt" | "lexofficeVoucherId">): string[] {
   if (!doc.lockedAt) return ["Der Beleg ist noch nicht gebucht; einen Entwurf änderst oder löschst du einfach."];
   if (doc.lexofficeVoucherId) return ["Aus einem Umzug übernommene Belege sind im bisherigen Programm gebucht und lassen sich hier nicht stornieren."];
-  // Die Anlage aus dem Beleg bleibt im Verzeichnis und würde weiter abgeschrieben; ihr Abgang gehört ins Anlagenverzeichnis
-  if (belegKategorie(positionen) === "anlage")
-    return ["Belege zu Anlagegütern lassen sich nicht stornieren. Scheidet das Anlagegut aus, erfasse den Abgang im Anlagenverzeichnis."];
   return [];
 }
 
@@ -187,7 +183,7 @@ export async function cancelDocumentIn(tx: Tx, id: string, input: CancellationIn
   const [doc] = await tx.select().from(schema.documents).where(eq(schema.documents.id, id)).for("update");
   if (!doc) throw new DocumentError("Beleg nicht gefunden.");
   const positionen = await loadPositionen(id, tx);
-  const issues = cancellationIssues(doc, positionen);
+  const issues = cancellationIssues(doc);
   if (issues.length > 0) throw new DocumentError(issues[0]!);
   const [already] = await tx
     .select({ id: schema.documentCancellations.id })
@@ -247,6 +243,7 @@ export async function cancelDocumentIn(tx: Tx, id: string, input: CancellationIn
     // Soll und Haben getauscht, Steuerschlüssel wie gebucht
     lines: zeilen.map((l) => ({ ...l, debit: l.credit, credit: l.debit })),
   });
+  await anlagenStornieren(tx, books, id, date);
   // Getrennt gebuchte Zahlung (bar oder privat, #2147) mit zurück; die Gegenzeile im Kassenbuch hängt dann an ihr
   const zahlungStorno = await belegZahlungStornieren(tx, books, id, date);
   if (doc.payment === "kasse") {

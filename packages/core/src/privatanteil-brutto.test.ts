@@ -129,7 +129,9 @@ describe("Privatanteil vom Brutto (Regel der Steuerberatung, #1975)", () => {
     const satz = [{ taxRate: 1900, net: 1_500, tax: 285 }];
     const allocated = allocateSplitTax(lines, satz);
     expect(allocated.map((l) => l.tax)).toEqual([380, -190, 95]);
-    expect(splitIssues(allocated, satz)).toEqual(["Aufteilung 19 %: Zeilen mit Plus und Minus gemischt; eine Gutschrift hat nur negative Zeilen"]);
+    expect(splitIssues(allocated, satz)).toEqual([
+      "Aufteilung 19 %: Zeilen mit Plus und Minus gemischt; neben einer Privatentnahme geht das nicht, kürze stattdessen die Position",
+    ]);
   });
 
   describe("über den Prozentsatz (Kontierung mit Privatanteil, Firmendaten, Dauerbelege)", () => {

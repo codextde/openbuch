@@ -19,7 +19,7 @@ type Auftrag = Parameters<typeof sammelaktion>[0]["data"]["auftrag"];
 type Ergebnis = Awaited<ReturnType<typeof sammelaktion>>;
 
 const anzahl = (n: number) => (n === 1 ? "1 Beleg" : `${n} Belege`);
-const ERLEDIGT = { loeschen: "gelöscht", ablegen: "abgelegt", kategorie: "zugeordnet" } as const;
+const ERLEDIGT = { loeschen: "gelöscht", ablegen: "abgelegt", kategorie: "zugeordnet", archivieren: "archiviert", zurueckholen: "zurückgeholt" } as const;
 
 /** „2 Belege gelöscht. Nicht geändert: Telekom (Der Beleg ist gebucht …)“ */
 export function ergebnisText(aktion: keyof typeof ERLEDIGT, { erledigt, offen }: Ergebnis): string {
@@ -54,6 +54,7 @@ export function Sammelleiste({
   const [dialog, setDialog] = useState<"loeschen" | "ablegen" | "kategorie" | "zusammen" | null>(null);
   const gewaehlt = belege.filter((b) => marked.has(b.id));
   const offene = gewaehlt.filter((b) => belegZustand(b) === "neu");
+  const gebucht = gewaehlt.filter((b) => b.status === "gebucht");
 
   const starte = (auftrag: Auftrag) =>
     void run(async () => {
@@ -102,9 +103,21 @@ export function Sammelleiste({
             Ablegen
           </button>
         )}
-        <button type="button" className="btn btn-sm btn-danger" disabled={busy} onClick={() => setDialog("loeschen")}>
-          Löschen
-        </button>
+        {gebucht.some((b) => !b.archiviert) && (
+          <button type="button" className="btn btn-sm" disabled={busy} onClick={() => starte({ aktion: "archivieren" })}>
+            Archivieren
+          </button>
+        )}
+        {gebucht.some((b) => b.archiviert) && (
+          <button type="button" className="btn btn-sm" disabled={busy} onClick={() => starte({ aktion: "zurueckholen" })}>
+            Aus dem Archiv holen
+          </button>
+        )}
+        {gebucht.length < gewaehlt.length && (
+          <button type="button" className="btn btn-sm btn-danger" disabled={busy} onClick={() => setDialog("loeschen")}>
+            Löschen
+          </button>
+        )}
       </div>
       <NoticeBanner notice={notice} />
       <ConfirmDialog

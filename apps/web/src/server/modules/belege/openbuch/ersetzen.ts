@@ -11,7 +11,8 @@ import { allocateIn, documentBankAllocations } from "../../bank/index.ts";
 import { ablegenDocument } from "../ablegen.ts";
 import { bookDocumentIn } from "../beleg-buchen.ts";
 import { istERechnung } from "../auslesung-merker.ts";
-import { cancelDocumentIn, cancellationIssues } from "../cancellation.ts";
+import { cancelDocumentIn } from "../cancellation.ts";
+import { stornoHindernisse } from "./storno.ts";
 import { DocumentError } from "../document-error.ts";
 import { type Document, uploadDocument } from "../documents.ts";
 import { duplicateDocument } from "../duplizieren.ts";
@@ -83,7 +84,7 @@ export async function ersatzAngaben(altId: string, neuId: string) {
     /** Beträge und Datum stammen aus der neuen Datei. Bei einem PDF ohne Rechnungsdaten sind es noch die des alten Belegs */
     gelesen: istERechnung(neu),
     zuordnungen: alt.lockedAt && alt.payment === "bank" ? await documentBankAllocations(altId) : [],
-    probleme: alt.lockedAt ? cancellationIssues(alt, await loadPositionen(altId)) : [],
+    probleme: alt.lockedAt ? await stornoHindernisse(alt, today()) : [],
   };
 }
 export type ErsatzAngaben = Awaited<ReturnType<typeof ersatzAngaben>>;

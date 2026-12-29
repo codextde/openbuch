@@ -206,7 +206,7 @@ Erweitert der Einbau das Gerät oder verbessert er es wesentlich, können es Her
 
 Beispiel: Ein Automat für 3.000,00 € vom Juli 2025 läuft fünf Jahre, die AfA 2025 beträgt 300,00 €. Im November 2026 kommen 600,00 € dazu. Auf die restlichen 54 Monate verteilen sich 2.700,00 € + 600,00 € = 3.300,00 €, für 2026 also 733,33 €.
 
-Prüfe die Wahl vor dem Buchen: Der Beleg lässt sich nicht stornieren, die Kosten bleiben an der Anlage. Haben lehnt die Buchung ab, wenn
+Stornieren lässt sich der Beleg, solange für sein Jahr noch keine AfA gebucht ist ([Beleg mit Anlagegut](belege-stornieren.md#beleg-mit-anlagegut)). Haben lehnt die Buchung ab, wenn
 
 - die AfA des Jahres schon gebucht ist (buche solche Rechnungen vorher),
 - der Buchungstag vor der Anschaffung oder vor dem ersten Tag in Haben liegt; vor diesem gehören die Kosten in den Restbuchwert der Übernahme,
@@ -489,6 +489,6 @@ Ein eigenes Programm liest das Anlagenverzeichnis über die [REST-API](api.md#an
 - Privatnutzung nur für Fahrzeuge, auch gemietete oder geleaste, und für Fahrräder und E-Bikes im Anlagenverzeichnis, beim Fahrrad nur nach der 1-%-Regelung; für Anhänger, Boote und andere Transportmittel rechnet Haben keine. Ein gemietetes oder geleastes Fahrrad gehört nicht unter [Gemietete und geleaste Fahrzeuge](#gemietete-und-geleaste-fahrzeuge): Dort rechnet Haben eine Entnahme wie beim Firmenwagen, die es beim [Fahrrad](#private-nutzung-von-fahrrädern-und-e-bikes) nicht gibt.
 - Wechselst du im Monat das Fahrzeug, rechnet Haben den Monat für beide voll; anzusetzen ist nur der Listenpreis des Fahrzeugs, das du in dem Monat an mehr Tagen genutzt hast (BMF-Schreiben vom 18.11.2009, Rz. 9). Ist das Fahrzeug, das in dem Monat nicht zählt, gemietet oder geleast: Endet es, lass es im Monat davor enden; beginnt es, trag als **In Haben ab** den Ersten des folgenden Monats ein. Liegt der Monat davor in einem gebuchten Jahr oder sind beide Fahrzeuge eigene, klärst du den Monat mit der Steuerberatung.
 - Den [Batterieabschlag](#batterieabschlag) rechnet Haben nur für Fahrzeuge im Anlagenverzeichnis. Für Miete und Leasing gelten dieselben Voraussetzungen, wobei statt der Anschaffung der Vertragsbeginn zählt (BMF-Schreiben vom 05.11.2021, Rdnr. 7, 11 und 21). Klär die Entnahme dann mit deiner Steuerberatung. `anlagen/anlagenverzeichnis.csv` im Jahresexport nennt ihn nicht, nur die geminderte Entnahme.
-- Gebuchte AfA lässt sich nicht stornieren.
+- Gebuchte AfA lässt sich nicht einzeln stornieren, nur zusammen mit dem [Beleg der Anschaffung](belege-stornieren.md#beleg-mit-anlagegut).
 - Eine Entnahme versteuert Haben immer mit 19 % und mit einem Wert für Umsatzsteuer und EÜR. Gilt für den Gegenstand der ermäßigte Satz ([§ 12 Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__12.html)) oder war nur ein später eingebauter Bestandteil mit Vorsteuer belastet (dann zählt nur dessen Restwert, UStAE 10.6 Abs. 2), klärst du die Werte mit der Steuerberatung.
 - Kontenzuordnung vor dem Echtbetrieb mit dem Steuerberater abgleichen.

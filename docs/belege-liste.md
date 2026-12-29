@@ -35,6 +35,7 @@ Hat derselbe Lieferant die Rechnungsnummer noch auf einem anderen, nicht stornie
 | **In Vorlage** | in einen Dauerbeleg übernommen |
 | **Abgelegt** | kein Buchungsbeleg, als Gutschrift oder als Ausgangsrechnung übernommen |
 | **Gebucht** | gebuchte, dazu die auf den Umrechnungskurs wartenden |
+| **Archiviert** | erledigte Belege, die du aus **Gebucht** genommen hast (nur solange es welche gibt) |
 | **Abzurechnen** | [an Kunden weiterberechnet](belege-weiterberechnen.md), aber noch nicht abgerechnet (nur solange es welche gibt) |
 
 Ohne Wahl öffnet die Liste mit **Zu prüfen**, solange dort Belege warten, sonst mit **Alle**; kommst du mit einer Suche, zeigt sie **Alle**.
@@ -54,7 +55,10 @@ Markierst du Belege über das Kästchen am Zeilenanfang, erscheint über der Lis
 | **Kategorie setzen** | offene Belege mit Betrag, die nicht auf mehrere Kategorien verteilt sind |
 | **Zusammenlegen** | offene Belege, siehe [Belege zusammenlegen](belege-dateien.md#belege-zusammenlegen) |
 | **Ablegen** | offene Belege, die kein Buchungsbeleg sind |
+| **Archivieren** | gebuchte Belege, die ganz bezahlt oder storniert sind; sie stehen dann unter **Archiviert** und **Alle**, nicht mehr unter **Gebucht** |
 | **Löschen** | ungebuchte Belege |
+
+Archivieren ändert nur die Ansicht: Buchung, Auswertungen und Aufbewahrung bleiben. Mit **Aus dem Archiv holen** steht der Beleg wieder unter **Gebucht**, ebenso wenn du seine Zahlung aufhebst.
 
 Was nicht geht, bleibt unverändert; die Meldung nennt den Beleg und den Grund.
 

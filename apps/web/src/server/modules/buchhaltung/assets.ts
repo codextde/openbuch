@@ -16,7 +16,7 @@ import {
   iabAbgangZuFrueh,
   nutztHandelsplan,
 } from "@haben/core";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { z } from "zod";
 import { loadCompany, type Company } from "../stammdaten/index.ts";
 import { kleinunternehmerInYear, kleinunternehmerLastUseMonth, type KleinunternehmerInMonth } from "./asset-kleinunternehmer.ts";
@@ -26,6 +26,7 @@ import { iabHerabsetzungen } from "./iab.ts";
 import { withActor } from "../../db/actor.ts";
 // Für Aufrufer, die das Buchen hier suchen (Tests); gebucht wird in assets-buchen.ts
 export { bookDepreciation } from "./assets-buchen.ts";
+import { imBestand } from "./openbuch/anlagen-bestand.ts";
 import { elektroIssues, methodValues, switchToLinearProblem } from "./asset-methoden.ts";
 import { wertgrenzenDerAnlage } from "./asset-wertgrenzen.ts";
 import { assetOpeningIssue } from "./asset-opening.ts";
@@ -135,7 +136,11 @@ export async function bookedYears(ids: string[], q: Db | Tx = db): Promise<Map<s
 /** Anlagenverzeichnis zum Jahr: Plan des Jahres und ob die AfA schon gebucht ist */
 export async function listAssets(year: number, q: Db | Tx = db, ansatz: "standard" | "steuerlich" = "standard") {
   // Zuletzt die ID: feste Reihenfolge bei gleichem Datum und Namen, sonst springen Seiten der REST-API (#3467)
-  const rows = await q.select().from(schema.assets).orderBy(asc(schema.assets.acquisitionDate), asc(schema.assets.name), asc(schema.assets.id));
+  const rows = await q
+    .select()
+    .from(schema.assets)
+    .where(imBestand)
+    .orderBy(asc(schema.assets.acquisitionDate), asc(schema.assets.name), asc(schema.assets.id));
   const assets = await withAdditions(q, rows);
   const booked = await bookedYears(
     assets.map((a) => a.id),
@@ -185,6 +190,13 @@ export async function getAsset(id: string) {
   const beginnMonat = company.wirtschaftsjahrBeginn;
   return {
     asset,
+    // Aus einem stornierten Beleg: steht noch da, weil Buchungen auf sie verweisen, zählt aber nicht mehr
+    storniert: !(
+      await db
+        .select({ id: schema.assets.id })
+        .from(schema.assets)
+        .where(and(eq(schema.assets.id, id), imBestand))
+    ).length,
     schedule: scheduleOf(asset, wirtschaftsjahrZu(germanDay(), { beginnMonat }).jahr, {
       beginnMonat,
       tax: !nutztHandelsplan(company.rechtsform),
@@ -245,7 +257,14 @@ export async function insertAsset(tx: Tx, input: AssetInput): Promise<Asset> {
  */
 export async function updateAsset(actor: string, id: string, input: z.infer<typeof assetUpdateSchema>): Promise<Asset> {
   return withActor(actor, async (tx) => {
-    const [asset] = await withAdditions(tx, await tx.select().from(schema.assets).where(eq(schema.assets.id, id)).for("update"));
+    const [asset] = await withAdditions(
+      tx,
+      await tx
+        .select()
+        .from(schema.assets)
+        .where(and(eq(schema.assets.id, id), imBestand))
+        .for("update"),
+    );
     if (!asset) throw new AssetUserError("Anlage nicht gefunden.");
     const company = await loadCompany(tx);
     const years = (await bookedYears([id], tx)).get(id) ?? [];

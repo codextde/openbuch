@@ -35,6 +35,7 @@ export function DocumentCancellation({ data }: { data: Detail }) {
       allocations={data.cancellationAllocations}
       weiterberechnung={rechargesOnCancellation(data.weiterberechnung?.recharges ?? [])}
       selfBilling={data.selfBillingNumber !== null}
+      anlagen={data.anlagen}
     />
   );
 }
@@ -123,6 +124,7 @@ function CancelForm({
   allocations,
   weiterberechnung,
   selfBilling,
+  anlagen,
 }: {
   doc: Detail["document"];
   issues: string[];
@@ -132,6 +134,7 @@ function CancelForm({
   /** Was mit den Weiterberechnungen des Belegs geschieht (#1519) */
   weiterberechnung: string | null;
   selfBilling: boolean;
+  anlagen: Detail["anlagen"];
 }) {
   const router = useRouter();
   const cancel = useServerFn(cancelDocumentFn);
@@ -190,6 +193,12 @@ function CancelForm({
             : cancellationNotice(date, today)}
         </p>
         {weiterberechnung && <p>{weiterberechnung}</p>}
+        {anlagen.length > 0 && (
+          <p>
+            {anlagen.map((anlage) => `„${anlage.name}“`).join(", ")} {anlagen.length === 1 ? "zählt" : "zählen"} danach nicht mehr im Anlagenverzeichnis. Schon
+            gebuchte Abschreibungen nimmt OpenBuch mit zurück. Mit „Neu erfassen“ sind die Angaben zur Anlage wieder da.
+          </p>
+        )}
         {selfBilling && (
           <>
             <p>Gib dem Lieferanten Bescheid: Haben schickt ihm nichts.</p>

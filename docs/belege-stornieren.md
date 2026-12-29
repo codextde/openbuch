@@ -33,18 +33,29 @@ Hat dir der Lieferant eine korrigierte Rechnung geschickt, geht beides in einem 
     - Liegt die Zahlung nach dem Datum der Gegenbuchung, tragen ihre Gegenbuchungen den Tag der Zahlung.
     - Gespeicherte Voranmeldungen überschreibt Haben nicht: Prüfe, ob eine [berichtigte Anmeldung](umsatzsteuer.md#berichtigte-anmeldung) nötig ist.
 
+## Beleg mit Anlagegut
+
+War die Anschaffung falsch erfasst, etwa mit einem Tippfehler im Betrag, stornierst du den Beleg wie jeden anderen.
+
+- **Anlage:** Sie zählt nicht mehr im [Anlagenverzeichnis](anlagen.md) und in keiner Auswertung. Über das Journal erreichst du ihre Seite weiter.
+- **Abschreibung:** Schon gebuchte AfA und Privatnutzung bucht OpenBuch an ihrem Tag zurück.
+- **Neu erfassen** bringt Bezeichnung, Art, Abschreibung und Nutzungsdauer mit.
+- **Nachträgliche Anschaffungskosten** gehen zurück, solange für ihr Jahr noch keine AfA gebucht ist.
+
+**Es geht nicht mehr,** wenn ein Jahr mit der Anlage abgeschlossen oder erklärt ist, oder wenn der Storno in der Bilanz einer GmbH, UG oder eines bilanzierenden Betriebs ins nächste Jahr fiele. Scheidet das Gerät aus, erfasst du dann seinen [Abgang](anlagen.md#abgang); eine falsche Anschaffung berichtigst du mit der Steuerberatung.
+
 ## Nicht stornieren lassen sich
 
 | Fall | Was stattdessen |
 | --- | --- |
 | Separate Ausbuchung ohne zugehörige Bankzuordnung bleibt offen | Erst die Ausbuchung im [Bankabgleich](bank.md) aufheben, dann stornieren. |
 | Der Beleg ist [verrechnet](belege-verrechnen.md) | Erst die Verrechnung am Beleg aufheben, dann stornieren. |
-| Anlagegut | Stattdessen den Abgang im [Anlagenverzeichnis](anlagen.md) erfassen, wenn das Gerät ausscheidet. |
+| Die Anlage aus dem Beleg hat einen Abgang, nachträgliche Kosten aus einem anderen Beleg, einen Investitionsabzugsbetrag oder einen gebuchten Privatanteil nach dem Fahrtenbuch | Erst das zurücknehmen; der Hinweis am Beleg nennt es. |
+| Jahr der Anlage abgeschlossen oder erklärt | Siehe [Beleg mit Anlagegut](#beleg-mit-anlagegut). |
 | Beim Umzug als offener Posten übernommen | Im bisherigen Programm korrigieren. |
 | Jahr des Stornos oder der Zahlung abgeschlossen (GmbH, UG) | Mit einer Buchung im offenen Jahr korrigieren. |
 | Kontenrahmen seit dem Buchen gewechselt | Die Kontonummern bedeuten im neuen Rahmen etwas anderes. |
 
-- **Anlagegut:** Die Anlage bliebe im Verzeichnis und würde weiter abgeschrieben, bei mehreren jede. [Nachträgliche Anschaffungskosten](anlagen.md#nachträgliche-anschaffungskosten) lassen sich nicht zurücknehmen.
 - **Umzug:** Gemeint sind Posten aus Lexware Office, sevDesk, FastBill, BuchhaltungsButler, Accountable oder über den [JSON-Eingang](belegimport.md). Sie sind im bisherigen Programm gebucht, mit Vorsteuerabzug auch angemeldet.
 - **Abgeschlossenes Jahr:** Dorthin bucht Haben nichts mehr. Korrigiere etwa mit einer Direktbuchung auf die betroffene Kategorie.
 

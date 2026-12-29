@@ -75,6 +75,7 @@ export const sammelaktion = createServerFn({ method: "POST" })
         z.object({ aktion: z.literal("loeschen") }),
         z.object({ aktion: z.literal("ablegen"), grund: z.string().trim().max(200) }),
         z.object({ aktion: z.literal("kategorie"), category: z.enum(BELEGKATEGORIEN) }),
+        z.object({ aktion: z.enum(["archivieren", "zurueckholen"]) }),
       ]),
     }),
   )
