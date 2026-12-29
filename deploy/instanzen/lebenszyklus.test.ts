@@ -208,7 +208,7 @@ describe("Vollexport und Löschen", () => {
         parallel: 1,
         loeschen: 0,
         geaendert: false,
-        app: "tristanteu/haben:10.0.0",
+        app: "ghcr.io/codextde/openbuch:10.0.0",
       });
     },
   );

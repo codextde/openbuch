@@ -36,12 +36,13 @@ wiederkommen.
 
 ## Wo der Kodex gilt
 
-Überall, wo an Haben gearbeitet oder darüber gesprochen wird: im Repository `Speicherstadt/haben` auf GitHub (Issues, Pull
-Requests, Reviews, Diskussionen, Commits), im Project „Roadmap Haben“, auf dem Discord-Server und überall, wo jemand öffentlich für Haben spricht.
+Überall, wo an OpenBuch gearbeitet oder darüber gesprochen wird: im Repository `codextde/openbuch` auf GitHub (Issues, Pull
+Requests, Reviews, Diskussionen, Commits) und überall, wo jemand öffentlich für OpenBuch spricht.
 
 ## Melden
 
-Verstöße bitte per E-Mail an **info@teufel-it.de** melden, nicht in einem öffentlichen Issue. Jede Meldung wird
+Verstöße bitte privat an die Maintainer melden, über die Kontaktangaben unter [github.com/codextde](https://github.com/codextde),
+nicht in einem öffentlichen Issue. Jede Meldung wird
 zeitnah und fair geprüft. Wer meldet, wird geschützt: Name und Inhalt der Meldung bleiben vertraulich.
 
 Sicherheitslücken gehören nicht hierher, sondern in eine private Meldung nach [SECURITY.md](SECURITY.md).

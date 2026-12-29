@@ -15,13 +15,13 @@ Lies zuerst [Voraussetzungen](installation.md#voraussetzungen), [Image](installa
 Die Downloadbefehle laden alle Vorlagen aus dem letzten veröffentlichten Release. Die Standardkonfiguration verwendet den Image-Tag `latest`. Für eine feste Version `x.y.z` setzt du für die Vorlagen `TAG=vx.y.z`, bevor du `RAW` bildest. In `compose.override.yml` setzt du die Image-Tags von `app`, `db`, `backup` und `restore` ebenfalls auf `x.y.z`.
 
 > [!TIP]
-> `.env` und `compose.override.yml` erzeugt auch der [Compose-Generator](compose-generator.md) im Browser.
+> Dieselben Dateien, ausgefüllt und mit angelegter Datenbankrolle, legt der [Schnellstart](schnellstart.md) an.
 
 ```sh
 mkdir haben && cd haben
-RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/Speicherstadt/haben/releases/latest)
+RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/codextde/openbuch/releases/latest)
 TAG=${RELEASE##*/}
-RAW=https://raw.githubusercontent.com/Speicherstadt/haben/$TAG/deploy
+RAW=https://raw.githubusercontent.com/codextde/openbuch/$TAG/deploy
 curl -fLO "$RAW/compose.yml"
 curl -fLo .env "$RAW/compose.env.example"
 chmod 600 .env   # enthält Passwörter und Schlüssel, nur für dich lesbar
@@ -65,5 +65,5 @@ Lade das Beispiel mit dem Release-Tag deiner `compose.yml` und übernimm nur die
 
 ```sh
 TAG=vx.y.z
-curl -fLO "https://raw.githubusercontent.com/Speicherstadt/haben/$TAG/deploy/compose.override.example.yml"
+curl -fLO "https://raw.githubusercontent.com/codextde/openbuch/$TAG/deploy/compose.override.example.yml"
 ```

@@ -18,7 +18,7 @@ Ebenso hängen die Verpflegungspauschalen im Ausland am jährlichen BMF-Schreibe
 
 Was davon neu erscheint, beobachtet der Workflow **Jahreswerte prüfen** (`.github/workflows/jahreswerte.yml`, montags, am 1. Dezember und auf Knopfdruck). Je Befund öffnet er ein Issue mit dem Label `jahreswerte` und einer Kennung im Titel, etwa `[jahreswerte:pap-2027]`; ein zweites zur selben Kennung gibt es nicht, ein geänderter Befund kommt als Kommentar.
 
-Eine Quelle, die nicht antwortet oder sich nicht lesen lässt, ist nur eine Warnung; eine Norm, die nicht antwortet, merkt sich der Lauf im Artefakt `jahreswerte-stand` für den nächsten. Die Schritte zum Nachziehen stehen im Skill [`jahreswerte`](https://github.com/Speicherstadt/haben/blob/main/.agents/skills/jahreswerte/SKILL.md).
+Eine Quelle, die nicht antwortet oder sich nicht lesen lässt, ist nur eine Warnung; eine Norm, die nicht antwortet, merkt sich der Lauf im Artefakt `jahreswerte-stand` für den nächsten. Die Schritte zum Nachziehen stehen im Skill [`jahreswerte`](https://github.com/codextde/openbuch/blob/main/.agents/skills/jahreswerte/SKILL.md).
 
 | Kennung | Befund |
 | --- | --- |

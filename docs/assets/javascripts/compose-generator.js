@@ -11,7 +11,6 @@
 /**
  * @typedef {object} Config
  * @property {string} domain
- * @property {"dockerhub" | "ghcr"} registry
  * @property {string} imageTag
  * @property {"caddy" | "proxy-docker" | "proxy-host"} proxyMode
  * @property {string} proxyNetwork
@@ -247,10 +246,9 @@ const overrideServices = (cfg) => {
   /** @param {string} service @param {string[]} lines */
   const add = (service, ...lines) => services.set(service, [...(services.get(service) ?? []), ...lines]);
 
-  if (cfg.registry !== "dockerhub" || cfg.imageTag !== "latest") {
-    const prefix = cfg.registry === "ghcr" ? "ghcr.io/speicherstadt" : "tristanteu";
-    const images = { db: "haben-db", app: "haben", backup: "haben-backup", restore: "haben-backup" };
-    for (const [service, image] of Object.entries(images)) add(service, `image: ${prefix}/${image}:${yamlScalar(cfg.imageTag)}`);
+  if (cfg.imageTag !== "latest") {
+    const images = { db: "openbuch-db", app: "openbuch", backup: "openbuch-backup", restore: "openbuch-backup" };
+    for (const [service, image] of Object.entries(images)) add(service, `image: ghcr.io/codextde/${image}:${yamlScalar(cfg.imageTag)}`);
   }
   if (cfg.proxyMode !== "caddy") add("caddy", "profiles: [eigener-proxy]");
   if (cfg.proxyMode === "proxy-docker") add("app", "networks:", "  default:", "  proxy:", "    aliases: [haben-app]");
@@ -281,7 +279,7 @@ export const overrideFile = (cfg) => {
 export const startCommands = (withOverride) =>
   [
     "mkdir haben && cd haben",
-    "curl -O https://raw.githubusercontent.com/Speicherstadt/haben/main/deploy/compose.yml",
+    "curl -O https://raw.githubusercontent.com/codextde/openbuch/main/deploy/compose.yml",
     withOverride ? "# .env und compose.override.yml aus dem Generator hier ablegen" : "# .env aus dem Generator hier ablegen",
     "chmod 600 .env",
     "docker compose up -d --wait db",

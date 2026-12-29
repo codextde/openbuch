@@ -12,6 +12,7 @@ export const nav: Nav = [
   {
     label: "Installation",
     items: [
+      ["schnellstart", "Schnellstart"],
       {
         label: "Installation",
         collapsed: true,

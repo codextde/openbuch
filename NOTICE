@@ -12,3 +12,12 @@ Modified versions of Haben, and works based on it, must preserve the author
 attribution "Haben by Tristan Teufel" together with a link to
 https://github.com/Speicherstadt/haben in the Appropriate Legal Notices they
 display, at least wherever the original shows its author and source code link.
+
+OpenBuch
+--------
+
+This is OpenBuch, a modified version of Haben: https://github.com/codextde/openbuch
+Additions and changes made for OpenBuch: Copyright (C) 2026 Codext GmbH, under the same
+license and the additional terms above. OpenBuch is based on Haben by Tristan Teufel,
+https://github.com/Speicherstadt/haben. Changed since December 2026; the history of the
+repository lists every change with its date.

@@ -8,7 +8,7 @@ description: >-
 # Synology
 
 Haben läuft auf einer Synology im Container Manager als Projekt aus einer einzigen Datei,
-`deploy/synology/compose.yml` aus dem [letzten Release](https://github.com/Speicherstadt/haben/releases/latest). Du änderst darin
+`deploy/synology/compose.yml` aus dem [letzten Release](https://github.com/codextde/openbuch/releases/latest). Du änderst darin
 eine Zeile, die Adresse. Die Schlüssel erzeugt das Projekt beim ersten Start selbst, HTTPS übernimmt der Reverse Proxy von
 DSM. Für die Grundeinrichtung brauchst du keine Kommandozeile.
 
@@ -42,7 +42,7 @@ Haben bekommt so eine eigene Subdomain, etwa `https://haben.deinname.synology.me
    ihn bei der Installation an).
 2. **Container Manager › Projekt › Erstellen:** Projektname `haben`, Pfad `/docker/haben`, Quelle „docker-compose.yml
    erstellen“.
-3. Im [letzten Release](https://github.com/Speicherstadt/haben/releases/latest) auf den Tag klicken und
+3. Im [letzten Release](https://github.com/codextde/openbuch/releases/latest) auf den Tag klicken und
    `deploy/synology/compose.yml` öffnen. Über **Raw** den Inhalt kopieren und in das Feld einfügen.
    Für einen festen Stand ersetze `latest` in den Haben-Images durch die Versionsnummer des Tags ohne `v`.
    In der Zeile `BETTER_AUTH_URL` deine Adresse eintragen, mit `https://`, etwa
@@ -143,5 +143,5 @@ Einen älteren Stand wählst du wie unter [Wiederherstellen](installation-wieder
 ## Updates
 
 Erst ein Backup von Hand wie oben, dann im **Container Manager › Projekt › haben** das Projekt stoppen, unter **Image** die
-Images `tristanteu/haben`, `tristanteu/haben-db` und `tristanteu/haben-backup` aktualisieren und das Projekt wieder
+Images `ghcr.io/codextde/openbuch`, `ghcr.io/codextde/openbuch-db` und `ghcr.io/codextde/openbuch-backup` aktualisieren und das Projekt wieder
 starten. Migrationen laufen beim Start der App, siehe [Updates](installation-updates.md#updates).

@@ -22,7 +22,7 @@ und Microsoft Edge Add-ons.
   ELSTER, sonst keine.
 
 Für Mein ELSTER gilt die Datenschutzerklärung der Finanzverwaltung, für Haben die deiner Instanz. Fragen zur
-Erweiterung beantworten wir in den [Issues auf GitHub](https://github.com/Speicherstadt/haben/issues).
+Erweiterung beantworten wir in den [Issues auf GitHub](https://github.com/codextde/openbuch/issues).
 
 ## In English
 
