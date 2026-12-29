@@ -156,6 +156,10 @@ Im Bankabgleich lassen sich Umsätze ohne Rechnung oder Beleg einer dieser Arten
 | Lohn/Gehalt an Mitarbeiter | 1740 Verbindlichkeiten aus Lohn und Gehalt | 3720 | Verbindlichkeit an Bank | Bank an Verbindlichkeit (Rückzahlung) |
 | Lohnsteuer-Anmeldung (Zahlung oder Erstattung) | 1741 Verbindlichkeiten aus Lohn- und Kirchensteuer | 3730 | Verbindlichkeit an Bank | Bank an Verbindlichkeit (Erstattung) |
 | SV-Beiträge an Krankenkasse oder Minijob-Zentrale | 1742 Verbindlichkeiten im Rahmen der sozialen Sicherheit | 3740 | Verbindlichkeit an Bank | Bank an Verbindlichkeit (Erstattung) |
+| Vermögensbildung für Mitarbeiter | 1750 Verbindlichkeiten aus Vermögensbildung | 3770 | Verbindlichkeit an Bank | Bank an Verbindlichkeit |
+| Einbehalte vom Lohn an Dritte | 1748 Verbindlichkeiten für Einbehaltungen von Arbeitnehmern | 3725 | Verbindlichkeit an Bank | Bank an Verbindlichkeit |
+| Vorschuss an Mitarbeiter | 1530 Forderungen gegen Personal aus Lohn- und Gehaltsabrechnung | 1340 | Forderung an Bank | Bank an Forderung, höchstens der offene Vorschuss |
+| Erstattung der Krankenkasse (U1, U2) | 1520 Forderungen gegenüber Krankenkassen aus Aufwendungsausgleichsgesetz | 1369 | – | Bank an Forderung |
 
 Auf einem Konto mit dem Zweck **privat** bucht die Umsatzsteuer gegen die Privatentnahme bzw. die Einlage statt gegen die Bank ([Bank](bank.md#voranmeldung-zahllast-und-erstattung)).
 
@@ -263,3 +267,19 @@ Achtung bei 3730: Im SKR04 ist das die Lohnsteuer, im SKR03 „Erhaltene Skonti�
 Für Minijobs nennt der DATEV-Kontenrahmen 2026 eigene Konten (4195, 4194, 4144 bzw. 6035, 6036, 6171), nicht die allgemeinen Aushilfslöhne (4190 bzw. 6030); die E-Bilanz fragt Löhne für Minijobs getrennt ab. Beiträge zur Berufsgenossenschaft (4138 bzw. 6120) bucht die Lohnabrechnung nicht; sie kommen jährlich mit dem Bescheid.
 
 In der EÜR eines Einzelunternehmens zählt nicht diese Buchung, sondern die Zahlung: Lohn, Lohnsteuer und Beiträge sind am Tag der Zuordnung im Bankabgleich „Ausgaben für eigenes Personal“ (Anlage EÜR, Kennzahl E6001801).
+
+### Lohnbuchung aus einem Lohnbüro
+
+Eine [Lohnbuchung](lohnbuero.md) steht am letzten Tag des Abrechnungsmonats, Beschreibung `Lohn <Monat> · Lohnbüro`, je Konto und Kostenstelle eine Zeile. Beispiel im SKR04: Gehalt 4.080 €, darin ein Firmenwagen mit 580 € brutto:
+
+| Konto | Soll | Haben |
+| --- | --- | --- |
+| 6020 Gehälter | 4.080,00 | |
+| 6110 Gesetzliche soziale Aufwendungen | 864,00 | |
+| 3730 Verbindlichkeiten aus Lohn- und Kirchensteuer | | 612,00 |
+| 3740 Verbindlichkeiten im Rahmen der sozialen Sicherheit | | 1.718,00 |
+| 4947 Verrechnete sonstige Sachbezüge aus Fahrzeug-Gestellung 19 % USt | | 487,39 |
+| 3806 Umsatzsteuer 19 % | | 92,61 |
+| 3720 Verbindlichkeiten aus Lohn und Gehalt | | 2.034,00 |
+
+Das Storno ist die Gegenbuchung am selben Tag, eine Korrektur Storno und neue Buchung in einem Schritt.

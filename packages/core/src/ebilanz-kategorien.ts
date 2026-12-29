@@ -74,6 +74,7 @@ export const KATEGORIEN: Record<Exclude<Aufwandskategorie, "hardware">, string> 
   versicherung: `${OC}.insurance`,
   beitraege: `${OC}.insurance`,
   // Soziale Abgaben bzw. Altersversorgung der Arbeitnehmer (§ 275 Abs. 2 Nr. 6b HGB)
+  loehneDirekt: "is.netIncome.regular.operatingTC.staff.salaries.misc",
   berufsgenossenschaft: "is.netIncome.regular.operatingTC.staff.social.socExp.other",
   versorgungskassen: "is.netIncome.regular.operatingTC.staff.social.pensions.other",
   sonstiges: `${OC}.miscellaneous`,

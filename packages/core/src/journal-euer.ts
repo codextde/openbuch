@@ -12,7 +12,7 @@ import type { JournalZeile } from "./journal-kennzahlen.ts";
 import { heutigesKonto } from "./kontenaenderungen.ts";
 import { kontoart } from "./ledger.ts";
 import { isSachentnahmeKonto } from "./manual.ts";
-import { LOHN_KONTEN } from "./lohn-buchung.ts";
+import { lohnbueroEuer } from "./lohnbuero/arten.ts";
 import { roundHalfAwayFromZero, type Cents } from "./money.ts";
 import { type OwnAccountParent, resolveOwnAccount } from "./elternkonto.ts";
 import { pauschaleArtDesKontos } from "./pauschalen.ts";
@@ -188,9 +188,10 @@ function kontoZuordnung(
   if (account === darlehen.zinsenAnlagevermoegen) return "schuldzinsenAnlage";
   if (account === darlehen.gebuehren) return herkunft === "darlehenAnlagevermoegen" ? "schuldzinsenAnlage" : "schuldzinsen";
   if (account === darlehen.zinsenKurzfristig || account === darlehen.zinsenLangfristig) return "schuldzinsen";
-  // Personal: Aufwand der Lohnabrechnung und, bei der Zahlung, die Verbindlichkeiten daraus
-  const lohn = LOHN_KONTEN[kontenrahmen];
-  if (Object.values(lohn).includes(account as never)) return "personal";
+  // Personal: Aufwand der Lohnabrechnung und der Lohnbuchung und, bei der Zahlung, die Verbindlichkeiten daraus. Sachbezüge
+  // und Erstattungen der Krankenkasse sind Einnahmen
+  const lohn = lohnbueroEuer(kontenrahmen, account);
+  if (lohn) return lohn === "personal" ? "personal" : lohn === "steuerpflichtig" ? "einnahmenSteuerpflichtig" : steuerfrei;
   // Aufwand je Kategorie; Anlagegut und Einfuhrumsatzsteuer oben bzw. ohne Wirkung
   for (const [kategorie, konten] of Object.entries(EXPENSE_CATEGORIES) as [ExpenseCategory, (typeof EXPENSE_CATEGORIES)[ExpenseCategory]][]) {
     if (!hatEigenschaft(kategorie, "aufwand")) continue;

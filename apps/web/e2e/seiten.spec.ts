@@ -67,6 +67,8 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["lohnsteuerbescheinigung", `/lohn/bescheinigung/${YEAR}`],
     ["lohn", "/lohn"],
     ["mitarbeiter-neu", "/lohn/mitarbeiter/neu"],
+    ["lohnbuchungen", "/lohn/buchungen"],
+    ["lohnbuchung-neu", "/lohn/buchungen/neu"],
     ["lohnsteuer-anmeldung", `/lohn/anmeldung/${YEAR}`],
     ["mitarbeiter", details.mitarbeiter],
     ["sv-meldeportal", "/sv-meldeportal"],
@@ -183,6 +185,7 @@ test("Unbekannter Datensatz oder kaputte Adresse: 404 mit deutscher Seite im Lay
     "/archiv/beleg",
     "/archiv/auftrag",
     "/lohn/mitarbeiter",
+    "/lohn/buchungen",
     "/seiten",
   ];
   const weitere = [

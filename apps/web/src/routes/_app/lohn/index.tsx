@@ -10,6 +10,7 @@ import { formatDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { abrechnenFn, getLohn } from "../../../server/functions/lohn.ts";
 import { getLohnTransfer } from "../../../server/functions/sepa.ts";
+import { LohnbueroHinweis } from "../../../components/lohnbuero/LohnbueroHinweis.tsx";
 import { LohnZahlungen } from "../../../components/lohn/LohnZahlungen.tsx";
 import styles from "../../../styles/auswertungen.css?url";
 import { Field } from "../../../components/Field.tsx";
@@ -243,6 +244,7 @@ function LohnPage() {
         </div>
         <MonatWahl data={data} />
       </div>
+      <LohnbueroHinweis />
       <div className="stack" style={{ gap: 24 }}>
         <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
           Haben rechnet Lohnsteuer, Solidaritätszuschlag, Kirchensteuer und Sozialversicherung, hält die Abrechnung fest, bucht sie und gibt Entgeltabrechnung

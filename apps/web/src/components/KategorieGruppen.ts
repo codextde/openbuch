@@ -14,7 +14,7 @@ export const KATEGORIE_GRUPPEN: { label: string; kategorien: readonly ExpenseCat
   { label: "Werbung und Bewirtung", kategorien: ["werbung", "bewirtung", "geschenke", "geschenkeNichtAbziehbar"] },
   { label: "Beratung und Weiterbildung", kategorien: ["beratung", "buchfuehrung", "fortbildung", "literatur"] },
   { label: "Versicherungen und Beiträge", kategorien: ["versicherung", "beitraege"] },
-  { label: "Personal", kategorien: ["berufsgenossenschaft", "versorgungskassen"] },
+  { label: "Personal", kategorien: ["loehneDirekt", "berufsgenossenschaft", "versorgungskassen"] },
   { label: "Waren und Fremdleistungen", kategorien: ["wareneinkauf", "bezugsnebenkosten", "zoelle", "fremdleistung", "verpackung", "ausgangsfrachten"] },
   { label: "Sonstiges", kategorien: ["geldverkehr", "entsorgung", "sonstiges"] },
   { label: "Anlagegut und Zoll", kategorien: ["anlage", "einfuhrumsatzsteuer"] },

@@ -85,6 +85,7 @@ async function gedeckt(k: Kontext, posten: readonly LiquiditaetsPosten[]): Promi
       case "lohn":
       case "lohnsteuer":
       case "sozialversicherung":
+      case "lohnbuchung":
         return [{ kostenart: "personal", betrag: -wirkung(p) }];
       default:
         return [];

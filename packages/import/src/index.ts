@@ -50,3 +50,4 @@ export * from "./buchhaltungsbutler/index.ts";
 export * from "./wiso/index.ts";
 export * from "./papierkram-export/index.ts";
 export * from "./ebay-api/index.ts";
+export * from "./lohnbuero/index.ts";

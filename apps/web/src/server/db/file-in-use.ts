@@ -56,6 +56,7 @@ export const FILE_REFERENCES: readonly FileReference[] = [
   { table: "dunnings", column: "pdf_sha256", nameColumn: "date", label: "PDF einer Mahnung", inlineColumn: "pdf" },
   { table: "installment_plans", column: "pdf_sha256", nameColumn: "agreed_on", label: "PDF einer Ratenzahlung" },
   { table: "payslips", column: "sha256", nameColumn: "zahltag", label: "PDF einer Lohnabrechnung", inlineColumn: "pdf" },
+  { table: "openbuch_lohnbuchung_dateien", column: "sha256", nameColumn: "filename", label: "Unterlage zu einer Lohnbuchung" },
 ];
 
 /**

@@ -2,3 +2,40 @@
 .openbuch-herkunft { margin: 4px 12px 0; font-size: 12px; line-height: 1.5; color: var(--nav-ink); }
 .openbuch-herkunft a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .openbuch-herkunft a:hover { color: var(--nav-ink-strong, #fff); }
+/* Lohnbuchung (components/lohnbuero): eine Zeile je Summe; die Feldnamen stehen nur an der ersten Zeile, wie Spaltenköpfe */
+.lohndatei { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.lohndatei > p { flex: 1 1 280px; }
+.lohnblock > p { margin: -8px 0 0; }
+.lohnzeilen { display: flex; flex-direction: column; gap: 8px; }
+.lohnzeile { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 140px var(--control-h); gap: 8px; align-items: start; }
+.lohnzeile.mit-kost { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 140px var(--control-h); }
+.lohnzeile .field { margin: 0; }
+.lohnzeile .lohnzeile-betrag input { text-align: right; }
+.lohnzeile:first-child > .btn-icon { margin-top: calc(1.5em + 4px); }
+.lohnzeile:not(:first-child) > .field > .field-label, .lohnzeile:not(:first-child) .lohnzeile-kost .field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lohnzeile-kost { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lohnzeile-ust { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; max-width: 480px; }
+.lohnzeile-ust > p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; }
+.lohnblock-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.lohnblock-summe { margin: 0 calc(var(--control-h) + 8px) 0 auto; font-size: 14px; }
+.lohnbuchung-ende { display: flex; flex-direction: column; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--line); }
+.lohnbuchung-ende > p { margin: 0; }
+.lohnbuchung-ende + .form-footer { border-top: 0; padding-top: 0; }
+.lohnposten-liste, .lohn-unterlagen { list-style: none; margin: 0; padding: 0; }
+.lohnposten { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.lohnposten:first-child { border-top: 0; }
+.lohnposten > p { margin: 0; }
+.lohnposten-kopf { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.lohn-offen { grid-template-columns: minmax(0, 1fr); }
+.lohn-offen > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.lohn-offen dt { color: var(--ink); font-size: 14px; }
+.lohn-zeile-info { display: block; font-weight: 400; }
+.lohn-unterlagen { display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .lohnzeilen { gap: 16px; }
+  .lohnzeile, .lohnzeile.mit-kost { grid-template-columns: minmax(0, 1fr) 120px var(--control-h); }
+  .lohnzeile > .lohnzeile-art, .lohnzeile > .lohnzeile-kost { grid-column: 1 / -1; }
+  .lohnzeile > .lohnzeile-kost:empty { display: none; }
+  .lohnbuchung-ende { padding-inline: var(--card-pad); }
+  .lohnposten { grid-template-columns: minmax(0, 1fr); }
+}

@@ -4,6 +4,7 @@ import { erloesZiele } from "./ebilanz-erloese.ts";
 import { bankSachkonten } from "./bank-sachkonto.ts";
 import { postenForSaldo, type Posten } from "./hgb.ts";
 import { LOHN_KONTEN } from "./lohn-buchung.ts";
+import { LOHNBUERO_ART_KEYS, LOHNBUERO_ARTEN } from "./lohnbuero/arten.ts";
 import type { Cents } from "./money.ts";
 import { mitFrueherenKonten } from "./kontenaenderungen.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, type Kontenrahmen } from "./posting.ts";
@@ -265,6 +266,8 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
     ...anlagenKonten(kontenrahmen),
     ...Object.entries(ERTRAGSTEUERN[kontenrahmen]),
     ...Object.entries(KAPITAL[kontenrahmen]),
+    // Lohnbuchung aus dem Lohnbüro; die Konten der Lohnabrechnung stehen danach und gelten vor
+    ...LOHNBUERO_ART_KEYS.map((art): [string, EbilanzZiel] => [LOHNBUERO_ARTEN[art][kontenrahmen], LOHNBUERO_ARTEN[art].ebilanz]),
     ...lohnKonten(kontenrahmen),
     ...ustVerrechnungPositionen(kontenrahmen),
     ...steuerzahlungKonten(kontenrahmen),

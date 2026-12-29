@@ -179,8 +179,9 @@ Körperschaft- und Gewerbesteuer neben der Umsatzsteuer, über ELSTER.
 **👥 Lohn**
 
 Abrechnung mit Lohnsteuer-Anmeldung, im Einzelunternehmen wie in der GmbH, dort auch für den
-Gesellschafter-Geschäftsführer.
+Gesellschafter-Geschäftsführer; Lohn vom Lohnbüro buchst du als Summe.
 [Lohn](lohn.md)
+[Lohnbuchungen](lohnbuero.md)
 </div>
 <div markdown>
 **💼 Gesellschafter**

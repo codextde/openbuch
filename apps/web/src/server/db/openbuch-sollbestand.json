@@ -1,6 +1,121 @@
 {
-  "triggers": { "ohne": [], "dazu": [] },
-  "functions": { "ohne": [], "dazu": [] },
+  "triggers": {
+    "ohne": [],
+    "dazu": [
+      {
+        "table": "public.openbuch_lohnbuchung_dateien",
+        "name": "openbuch_lohnbuchung_dateien_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_dateien_append_only BEFORE DELETE OR UPDATE ON public.openbuch_lohnbuchung_dateien FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_dateien",
+        "name": "openbuch_lohnbuchung_dateien_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_dateien_audit AFTER INSERT ON public.openbuch_lohnbuchung_dateien FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_dateien",
+        "name": "openbuch_lohnbuchung_dateien_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_dateien_no_truncate BEFORE TRUNCATE ON public.openbuch_lohnbuchung_dateien FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_stornos",
+        "name": "openbuch_lohnbuchung_stornos_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_stornos_append_only BEFORE DELETE OR UPDATE ON public.openbuch_lohnbuchung_stornos FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_stornos",
+        "name": "openbuch_lohnbuchung_stornos_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_stornos_audit AFTER INSERT ON public.openbuch_lohnbuchung_stornos FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_stornos",
+        "name": "openbuch_lohnbuchung_stornos_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_stornos_no_truncate BEFORE TRUNCATE ON public.openbuch_lohnbuchung_stornos FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_zeilen",
+        "name": "openbuch_lohnbuchung_zeilen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_zeilen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_lohnbuchung_zeilen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_zeilen",
+        "name": "openbuch_lohnbuchung_zeilen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_zeilen_audit AFTER INSERT ON public.openbuch_lohnbuchung_zeilen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_zeilen",
+        "name": "openbuch_lohnbuchung_zeilen_geschlossen",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_zeilen_geschlossen BEFORE INSERT ON public.openbuch_lohnbuchung_zeilen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_lohnbuchung_zeile_geschlossen()",
+        "function": "public.haben_openbuch_lohnbuchung_zeile_geschlossen()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_zeilen",
+        "name": "openbuch_lohnbuchung_zeilen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_zeilen_no_truncate BEFORE TRUNCATE ON public.openbuch_lohnbuchung_zeilen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchungen",
+        "name": "openbuch_lohnbuchungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_lohnbuchungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchungen",
+        "name": "openbuch_lohnbuchungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchungen_audit AFTER INSERT ON public.openbuch_lohnbuchungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchungen",
+        "name": "openbuch_lohnbuchungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchungen_no_truncate BEFORE TRUNCATE ON public.openbuch_lohnbuchungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      }
+    ]
+  },
+  "functions": {
+    "ohne": ["public.haben_audited_append_only_tables()"],
+    "dazu": [
+      {
+        "name": "public.haben_audited_append_only_tables()",
+        "config": [],
+        "language": "sql",
+        "securityDefiner": false,
+        "sourceHash": "a3ee1f1663d5fb6c49dda7adb3c4303eff288ff255ba6be767509b679773a7bb",
+        "definitionHash": "9671e8fa8a4ce5cffb48c69cb22bda9c8d2fc0008b71c8c49aa0ecf307cc9cce"
+      },
+      {
+        "name": "public.haben_openbuch_lohnbuchung_zeile_geschlossen()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "4b98e4fb79824af5740a7e7f5ef16b9427b25f93975956ca55979998e5d7442a",
+        "definitionHash": "f6c17243ef2c3de30115c405488dc4a728305415a2384d6361844ae495fd7260"
+      }
+    ]
+  },
   "defaults": { "ohne": [], "dazu": [] },
   "sealedTables": { "ohne": [], "dazu": [] }
 }

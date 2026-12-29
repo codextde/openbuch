@@ -57,6 +57,7 @@ export const EUER_CATEGORY_FIELDS: Record<Exclude<Aufwandskategorie, "geschenkeN
   versicherung: "beitraegeVersicherungen",
   beitraege: "beitraegeVersicherungen",
   // Zeile 30: Gehälter, Löhne und Versicherungsbeiträge für Arbeitnehmer (Anleitung zur Anlage EÜR 2025)
+  loehneDirekt: "personal",
   berufsgenossenschaft: "personal",
   versorgungskassen: "personal",
   sonstiges: "uebrige",
