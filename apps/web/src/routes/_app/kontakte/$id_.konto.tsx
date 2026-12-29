@@ -109,7 +109,7 @@ function KontoPage() {
         <FreierZeitraum zeitraum={wahl.zeitraum} hoechstensJahre={HOECHSTENS_JAHRE} folgtAdresse onChange={(z) => neu({ zeitraum: "frei", ...z })} />
       )}
       {(kontakt.isCustomer && kontakt.isSupplier) || suche.seite ? <SeitenWahl id={kontakt.id} seite={seite} suche={suche} /> : null}
-      <div className="kpi-grid">
+      <div className="kpi-grid konto-kacheln">
         <div className="card">
           <div className="kpi-label">Saldo zu Beginn</div>
           <div className="kpi-value">{formatEuro(konto.anfang)}</div>

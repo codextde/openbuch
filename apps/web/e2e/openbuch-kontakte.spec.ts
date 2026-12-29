@@ -106,7 +106,7 @@ test("Sammelaktion: Tag für zwei Kontakte, gelöscht wird nur, was keine Belege
   await page.getByRole("menuitem", { name: "Löschen" }).click();
   await bestaetigen(page, "Löschen");
   await expect(page.getByText("0 Kontakte gelöscht.")).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "Jonas Weber" })).toContainText("Belege an die Laufkundschaft");
+  await expect(page.getByText(/Jonas Weber · Belege an die Laufkundschaft/)).toBeVisible();
 
   await aktion.click();
   const [datei] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Als CSV speichern" }).click()]);

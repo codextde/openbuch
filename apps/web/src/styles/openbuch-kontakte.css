@@ -1,6 +1,8 @@
 /* Kontakte in OpenBuch: Auswahl in der Liste, Zusammenführen, Kundenkonto */
 .kontakt-auswahl { gap: 12px; }
 .kontakt-auswahl-leiste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+/* Umgebrochen am Handy bleibt die Aktion rechts: Ihr Menü klappt nach links auf */
+.kontakt-auswahl-leiste > .actions { margin-left: auto; }
 .kontakt-ausgelassen { display: grid; gap: 4px; }
 label.table-row.contact-cols { cursor: pointer; }
 label.table-row.contact-cols:hover { background: var(--ground); }
@@ -22,6 +24,9 @@ label.table-row.contact-cols:hover { background: var(--ground); }
   .dubletten-zeile, .vergleich-zeile { gap: 4px; }
 }
 .konto-seiten { margin-bottom: 16px; }
+@media (max-width: 720px) {
+  .konto-kacheln > .kpi-wide { order: 1; }
+}
 .konto-summen { gap: 4px 12px; font-size: 16px; }
 .csv-vorlage { margin: 0; }
 .csv-aenderungen { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }

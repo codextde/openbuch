@@ -65,6 +65,7 @@ describe.skipIf(!testDatabaseUrl)("Eigene Rechnung aus dem Beleg übernehmen (Po
     const [rechnung] = await sql`insert into invoices (kind, status, number, contact_id, issue_date, due_date, currency, net, tax, gross)
       values ('rechnung', 'draft', 'RE-2026-0815', ${kunde}, '2026-09-15', '2026-09-29', 'EUR', 10000, 1900, 11900) returning id`;
     await sql`insert into invoice_lines (invoice_id, position, description, quantity, unit, unit_price, tax_rate, net) values (${rechnung!.id}, 1, 'Druck', 1000, 'Stk', 10000, 1900, 10000)`;
+    await sql`insert into invoice_taxes (invoice_id, rate, base, tax) values (${rechnung!.id}, 1900, 10000, 1900)`;
     await sql`update invoices set status = 'final', locked_at = now() where id = ${rechnung!.id}`;
     expect(await uebernahme.einliefernGutschrift(actor, id, "rechnung")).toEqual({ schonUebernommen: true, invoiceId: rechnung!.id });
     expect((await sql`select abgelegt_grund from documents where id = ${id}`)[0]).toEqual({ abgelegt_grund: "ausgangsrechnung" });
