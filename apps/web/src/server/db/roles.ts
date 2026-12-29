@@ -157,6 +157,7 @@ export async function grantApplicationAccess(owner: postgres.Sql, app: Identity)
     // Für den Healthcheck reicht der Zeitstempel, ohne Zugriff auf die übrigen Spalten oder Schreibrechte.
     await tx`grant usage on schema drizzle to ${tx(app.loginRole)}`;
     await tx`grant select (created_at) on drizzle.__drizzle_migrations to ${tx(app.loginRole)}`;
+    await tx`grant select (name) on drizzle.__openbuch_migrations to ${tx(app.loginRole)}`;
     // Ein externer, nicht privilegierter Eigentümer darf nur seine Funktionen freigeben, nicht z.B. pgcrypto ändern.
     // Triggerfunktionen feuern ohne EXECUTE; geprüft wird es nur bei CREATE TRIGGER (CreateTriggerFiringOn, nicht in
     // ExecCallTriggerFunc). Mit dem Recht hinge die App sie an eigene Tabellen, und haben_audit oder haben_seal liefen

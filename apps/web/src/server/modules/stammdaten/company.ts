@@ -34,7 +34,7 @@ import { firmenkennungen } from "./firmenkennungen.ts";
 
 /**
  * Anteil in Prozent mit höchstens zwei Nachkommastellen (#2623): Haben nimmt zwei Stellen an und rundet nicht selbst — die
- * Zusage aus docs/einrichtung.md gilt auch für die API. 81,639 wird abgelehnt, nicht zu 81,64.
+ * Zusage aus docs/einrichtung-vorgaben.md gilt auch für die API. 81,639 wird abgelehnt, nicht zu 81,64.
  */
 const prozentZweiStellen = z
   .number()
