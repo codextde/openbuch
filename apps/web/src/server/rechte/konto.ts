@@ -1,5 +1,5 @@
 import { type Bereich, type Rechte, reicht, type Stufe, wirksameRechte } from "../../openbuch/rechte/bereiche.ts";
-import type { Rolle, Zugriff } from "../../lib/rollen.ts";
+import { darf, type Rolle, type Zugriff } from "../../lib/rollen.ts";
 import { UserError } from "../errors.ts";
 import { freigeben, RECHT_FEHLT } from "../../openbuch/rechte/freigabe.ts";
 import { bereichDerFunktion, bereichDerRoute, type FunktionsAngaben } from "./zuordnung.ts";
@@ -47,6 +47,15 @@ export function verlangeRecht(user: Konto, bereich: Bereich, stufe: Stufe = "bea
 export const darfHochladen = (user: Konto): boolean =>
   (user.konto ?? user.role) === "inhaber" || Object.values(wirksameRechte(user.konto ?? user.role, user.rechte ?? {})).includes("bearbeiten");
 
-/** Rolle, mit der ein Handler einen zweiten Bereich zeigt: „inhaber“ nur, wenn das Konto auch dort bearbeiten (oder mit `stufe` lesen) darf */
-export const ansichtIn = (user: Konto, bereich: Bereich, stufe?: Stufe): Rolle =>
-  hatRecht(user, bereich, stufe) ? "inhaber" : user.role === "inhaber" ? "mitarbeiter" : user.role;
+/**
+ * Rolle, mit der ein Handler einen zweiten Bereich zeigt: „inhaber“ nur, wenn das Konto auch dort bearbeiten (oder mit `stufe`
+ * lesen) darf. `role` hilft hier nicht: Sie ist die Ansicht des ersten Bereichs.
+ */
+export function ansichtIn(user: Konto, bereich: Bereich, stufe?: Stufe): Rolle {
+  if (hatRecht(user, bereich, stufe)) return "inhaber";
+  const konto = user.konto ?? user.role;
+  return konto === "mitarbeiter" && hatRecht(user, bereich, "lesen") ? "steuerberatung" : konto;
+}
+
+/** Ob das Konto den Bereich sehen darf: mit dem Recht darauf oder als Steuerberatung mit ihrem Lesezugang */
+export const siehtBereich = (user: Konto, bereich: Bereich): boolean => darf(ansichtIn(user, bereich, "lesen"), "lesen");

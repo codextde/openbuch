@@ -40,7 +40,7 @@ import { today } from "../today.ts";
 import { kuendigungAbhakenSchema } from "../../lib/vertragslaufzeit-eingabe.ts";
 import { categoryOptions } from "./category-options.ts";
 import { detailId } from "./schemas.ts";
-import { hatRecht } from "../rechte/konto.ts";
+import { siehtBereich } from "../rechte/konto.ts";
 
 async function formContext() {
   const [company, suppliers, kostenstellen, { accounts: ownAccounts }] = await Promise.all([
@@ -63,7 +63,7 @@ export const getDauerbelegList = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => ({
     items: await listDauerbelege(),
-    einnahmen: hatRecht(context.user, "verkauf", "lesen") ? await listDauereinnahmen() : [],
+    einnahmen: siehtBereich(context.user, "verkauf") ? await listDauereinnahmen() : [],
     categories: categoryOptions((await loadCompany()).kontenrahmen, kategorienMit("dauerbeleg")),
     ownAccounts: (await ownAccountsOverview()).accounts,
     today: today(),

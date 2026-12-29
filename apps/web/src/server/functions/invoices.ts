@@ -31,7 +31,7 @@ import { rechnungenAuswahl } from "../../lib/rechnungsliste.ts";
 import { siehtPruefhinweise, siehtRechnung } from "../../lib/rollen.ts";
 import { editorContext, firmenPreisart, kontaktFuerRolle } from "../modules/stammdaten/index.ts";
 import { authMiddleware, readMiddleware, verkaufMiddleware, verkaufLesenMiddleware } from "../middleware.ts";
-import { ansichtIn, hatRecht } from "../rechte/konto.ts";
+import { ansichtIn, siehtBereich } from "../rechte/konto.ts";
 import {
   cancelInvoice,
   copyInvoice,
@@ -274,10 +274,7 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
         result.invoice.status === "final" && (await zahlungVonHandMoeglich(ansichtIn(context.user, "bank"), { kind: "invoice", invoiceId: data })),
       /** Leistungen, aus denen die Rechnung entstanden ist (Nachweis); die Steuerberatung sieht sie nicht, wie die Seite Leistungen */
       serviceEntries: context.user.role !== "steuerberatung" ? await serviceEntriesOfInvoice(data) : [],
-      recharges:
-        context.user.role !== "vertrieb" && (context.user.role !== "inhaber" || hatRecht(context.user, "belege", "lesen"))
-          ? await rechargesOfInvoice(data)
-          : [], // „vertrieb“ sieht keine Belege (#1519)
+      recharges: siehtBereich(context.user, "belege") ? await rechargesOfInvoice(data) : [], // „vertrieb“ sieht keine Belege (#1519)
       ...(await abschlagLinks(data)),
       kontext: await invoiceEditorContext(context.user.role, result.invoice.status),
       confirmationFrame: await confirmationFrame(data),

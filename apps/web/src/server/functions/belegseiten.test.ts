@@ -44,6 +44,7 @@ it("gibt Dateien aus dem Archiv nur mit dem Recht „Buchhaltung“ weiter, nich
   });
   for (const [rechte, rolle] of [
     [{ belege: "bearbeiten" }, "mitarbeiter"],
+    [{ belege: "lesen" }, "mitarbeiter"],
     [{ belege: "lesen", buchhaltung: "lesen" }, "inhaber"],
   ] as const) {
     await getBelegSeiten(mit(rechte));
@@ -63,15 +64,30 @@ it("sucht ohne Archivquelle in der Belegablage", async () => {
   expect(belegSuche).toHaveBeenLastCalledWith("nutzer-2597", id, "Summe", undefined);
 });
 
+it("weitere Dateien eines Belegs folgen dem Recht auf den Beleg", async () => {
+  const id = "25970000-0000-4000-8000-000000000005";
+  for (const [rechte, rolle] of [
+    [{ belege: "lesen" }, "inhaber"],
+    [{ buchhaltung: "bearbeiten" }, "mitarbeiter"],
+  ] as const) {
+    const aufruf = {
+      data: { id, archiv: "belegdatei" as const, text: "Summe" },
+      context: { user: { id: "u", role: "inhaber" as const, konto: "mitarbeiter" as const, rechte } },
+    };
+    await sucheImBeleg(aufruf);
+    expect(belegSuche).toHaveBeenLastCalledWith("u", id, "Summe", { quelle: "belegdatei", rolle });
+  }
+});
+
 it("verlangt ohne Archivquelle das Recht „Belege“, mit „Buchhaltung“ allein öffnet sich nur das Archiv", async () => {
   vi.mocked(belegSuche).mockClear();
-  const mit = (rechte: object) => ({
+  const mit = (rechte: object, konto: "mitarbeiter" | "steuerberatung" = "mitarbeiter") => ({
     data: { id: "25970000-0000-4000-8000-000000000004", text: "Summe" },
-    context: { user: { id: "u", role: "inhaber" as const, konto: "mitarbeiter" as const, rechte } },
+    context: { user: { id: "u", role: konto === "mitarbeiter" ? ("inhaber" as const) : konto, konto, rechte } },
   });
   await expect((async () => sucheImBeleg(mit({ buchhaltung: "bearbeiten" })))()).rejects.toThrow(RECHT_FEHLT);
   expect(belegSuche).not.toHaveBeenCalled();
   await sucheImBeleg(mit({ belege: "lesen" }));
-  await sucheImBeleg({ ...mit({}), context: { user: { id: "u", role: "steuerberatung" as const, konto: "steuerberatung" as const, rechte: {} } } });
+  await sucheImBeleg(mit({}, "steuerberatung"));
   expect(belegSuche).toHaveBeenCalledTimes(2);
 });
