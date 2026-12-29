@@ -106,7 +106,7 @@ export async function uebernommeneVormerkungenLoeschen(
  */
 export async function listVormerkungen(accountIds: readonly string[], filter: TransactionFilter | "vorschlag", suche: UmsatzSuche) {
   const nurGebuchte = typeof suche !== "string" && (suche.dublette || suche.ohneAuszug);
-  if (accountIds.length === 0 || filter === "zugeordnet" || filter === "vorschlag" || nurGebuchte) return [];
+  if (accountIds.length === 0 || (filter !== "offen" && filter !== "alle") || nurGebuchte) return [];
   const letzterAbruf = db
     .select({ zeit: sql`max(${schema.bankImports.createdAt})` })
     .from(schema.bankImports)

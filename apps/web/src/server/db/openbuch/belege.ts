@@ -39,9 +39,6 @@ export interface Vorsteueranteile {
 
 export const belegAngaben = pgTable("openbuch_beleg_angaben", {
   documentId: uuid("document_id").primaryKey(),
-  skontoSatz: smallint("skonto_satz").$type<BasisPoints>(),
-  /** Letzter Tag, an dem das Skonto noch gilt */
-  skontoBis: date("skonto_bis", { mode: "string" }),
   archiviertAt: zeit("archiviert_at"),
   /** Anteile vor „Ohne Vorsteuer buchen“ */
   vorsteuerVorher: jsonb("vorsteuer_vorher").$type<Vorsteueranteile>(),

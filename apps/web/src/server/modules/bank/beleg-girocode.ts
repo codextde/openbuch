@@ -1,6 +1,8 @@
 import { type KontaktBankverbindung, sepaText, skontoOffer, type Cents } from "@haben/core";
 import { girocodeSvg } from "@haben/dokumente";
-import { transferCandidates, ueberweisung } from "./sepa-transfers.ts";
+import { ueberweisung } from "./sepa-transfers.ts";
+import { transferCandidates } from "./ueberweisbar.ts";
+import { zahlungsangabenZu } from "./zahlungsangaben.ts";
 
 /** Ein GiroCode zur Wahl: über den offenen Betrag oder, solange eine Skontofrist läuft, abzüglich Skonto */
 export interface GirocodeVariante {
@@ -42,7 +44,10 @@ export async function belegGirocode(documentId: string, datum: string): Promise<
   const [c] = await transferCandidates([documentId]);
   if (!c) return null;
   const name = sepaText(c.empfaenger, NAME_LENGTH);
-  const { open, warning, problemImKontakt, problemAmKonto, bankverbindungen } = c;
+  // Selbst am Beleg eingetragen: Die Herkunft nennt sonst die E-Rechnung
+  const eigene = c.iban !== null && (await zahlungsangabenZu([documentId])).get(documentId)?.iban === c.iban;
+  const warning = eigene && c.warning ? "IBAN am Beleg eingetragen" : c.warning;
+  const { open, problemImKontakt, problemAmKonto, bankverbindungen } = c;
   const base = { open, name, iban: c.iban, warning, problemImKontakt, problemAmKonto, bankverbindungen };
   if (c.problem || !c.iban) return { ...base, problem: c.problem ?? "IBAN fehlt", varianten: [] };
   const iban = c.iban;

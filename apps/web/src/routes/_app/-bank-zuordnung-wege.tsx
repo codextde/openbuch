@@ -1,3 +1,4 @@
+import { buchungsSchluessel } from "@haben/core";
 import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { IconName } from "../../components/Icon.tsx";
 import { ManuelleBankDublette } from "../../components/ManuelleBankDublette.tsx";
@@ -69,6 +70,13 @@ function restWeg(z: Zuordnung): string | null {
   return rest ? "Rest ausbuchen" : null;
 }
 
+/** Der gezeigte Vorschlag, wie ihn „Vorschlag ablehnen“ sich merkt; einen Geldtransit über die Referenz gibt es nur mit seiner Gegenbuchung */
+function abzulehnen({ wahl, detail }: Zuordnung): { art: "posten" | "buchung"; ziel: string } | null {
+  if (wahl.mode === "best" && wahl.best) return { art: "posten", ziel: wahl.best.item.id };
+  if ((wahl.mode === "direct" || !wahl.best) && detail.direct && !detail.direct.counterpart) return { art: "buchung", ziel: buchungsSchluessel(detail.direct) };
+  return null;
+}
+
 /**
  * Menü am Hauptknopf und das Formular des gewählten Wegs. `vorschlag`: Ein Vorschlag mit eigenem Knopf steht allein da, bis
  * jemand anders zuordnet.
@@ -95,6 +103,7 @@ export function useWege(z: Zuordnung, vorschlag: boolean, fokusNach: (ziel: Foku
     zu();
     wahl.setMode(wahl.best ? "best" : "other");
   };
+  const abgelehnt = abzulehnen(z);
   const punkte = [
     ...punkt("vorschlag", "suggestion", "Zurück zum Vorschlag", zumVorschlag, wahl.best ? wahl.mode !== "best" : vorschlag && !nurVorschlag),
     ...punkt("anders", "receipt", "Rechnung oder Beleg wählen", modus("other"), wahl.mode !== "other" || nurVorschlag),
@@ -105,6 +114,13 @@ export function useWege(z: Zuordnung, vorschlag: boolean, fokusNach: (ziel: Foku
       z.setSplitKorrekturen([]);
       wahl.setMode("split");
     }),
+    ...punkt(
+      "ablehnen",
+      "close",
+      "Vorschlag ablehnen",
+      () => abgelehnt && void run(() => aufrufe.lehneVorschlagAbFn({ data: { transactionId: tx.id, ...abgelehnt } })),
+      abgelehnt !== null,
+    ),
     ...punkt("rest", "minus", restName ?? "", () => wechsle("rest"), !nurVorschlag && restName !== null),
     ...punkt("verrechnen", "repeat", "Mit Gegenumsatz verrechnen", () => wechsle("verrechnen"), z.detail.neutralization.candidates.length > 0),
     ...punkt("dublette", "duplicate", "Als Dublette markieren", () => wechsle("dublette"), tx.open === tx.amount),

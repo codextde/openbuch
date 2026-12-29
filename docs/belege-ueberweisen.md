@@ -63,17 +63,10 @@ Der Grund steht in der Zeile, der Haken ist gesperrt.
 
 ## Skonto
 
-Nennt die E-Rechnung ein Skonto in ihren Zahlungsbedingungen (XRechnung, Regel BR-DE-18), übernimmt Haben es. Bei einer Rechnung auf Papier oder als PDF trägst du es am Beleg ein:
-
-1. Vor dem Buchen unter **Fällig am** auf **Skonto eintragen** klicken. Am gebuchten, noch offenen Beleg steht derselbe Eintrag im Menü **⋯**.
-2. Satz in Prozent und **Zahlbar bis** eintragen. **7 Tage**, **10 Tage** und **14 Tage** rechnen das Datum ab dem Belegdatum aus.
-
-Was du einträgst, geht der Angabe der E-Rechnung vor. Es ändert keine Buchung und lässt sich jederzeit ändern oder entfernen; [Neu erfassen](belege-stornieren.md) nimmt es mit.
-
-In der Liste der **Überweisungen** steht dann unter dem Lieferanten ein Haken **2,00 % Skonto bis … abziehen**.
+Skonto bietet Haben nur an, wenn die E-Rechnung es in ihren Zahlungsbedingungen angibt (XRechnung, Regel BR-DE-18). Dann steht in der Liste der **Überweisungen** unter dem Lieferanten ein Haken **2,00 % Skonto bis … abziehen**.
 
 - **Stufen:** Bei mehreren gilt die höchste, deren Frist am Ausführungsdatum noch läuft; die Frist zählt ab dem Rechnungsdatum.
-- **Kein Haken** ohne Skonto, bei schon teilweise bezahlten Belegen und dort, wo der Bankabgleich kein erhaltenes Skonto buchen kann (§ 13b, Privatanteil, Anlagegut).
+- **Kein Haken** ohne Skontoangabe, bei schon teilweise bezahlten Belegen und dort, wo der Bankabgleich kein erhaltenes Skonto buchen kann (§ 13b, Privatanteil, Anlagegut).
 - **Nach der Abbuchung** buchst du den Rest im Bankabgleich mit **Rest … als erhaltenes Skonto** aus ([Rest ausbuchen](bank-skonto.md#rest-ausbuchen-skonto-und-forderungsausfall)).
 
 Hat der Marktplatz einen Teil des Preises übernommen, etwa mit einem Gutschein, ist das kein Skonto. Dafür gibt es [**Rest … als Nachlass eines Dritten**](bank-skonto.md#nachlass-eines-dritten).

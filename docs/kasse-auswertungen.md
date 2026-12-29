@@ -39,9 +39,9 @@ description: >-
 
 ## Grenzen
 
-- Bareinnahmen auf Rechnungen nur auf Ausgangsrechnungen in Euro, nicht auf Stornorechnungen und nicht in Fremdwährung.
+- Bareinnahmen auf Rechnungen nur auf Ausgangsrechnungen in Euro, nicht in Fremdwährung.
 
-    Erstattest du einem Kunden nach einem Storno Geld, geht das über die Bank (Zuordnung zur Stornorechnung im [Bankabgleich](bank.md)). Bareinnahmen ohne Rechnung nur in Euro und nur positiv; eine Barauszahlung an Kunden erfasst Haben nicht.
-- Eine Kassendifferenz kann Haben nicht als eigene Art buchen, und manuelle Buchungen auf das Kassenkonto sind gesperrt.
+    Bareinnahmen ohne Rechnung nur in Euro und nur positiv; Geld an Kunden zurück geht nur zu einer [Stornorechnung oder Korrektur](kasse-laden.md#geld-an-kunden-zurück).
+- Manuelle Buchungen auf das Kassenkonto sind gesperrt.
 - Keine Registrierkasse und keine Kassensicherungsverordnung (TSE); Haben ist kein Kassensystem für den Ladenverkauf.
-- Eine Kasse je Unternehmen.
+- Ein Kassenbuch je Unternehmen; Z-Bons mehrerer Registrierkassen laufen darin zusammen.

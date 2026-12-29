@@ -5,7 +5,7 @@ import { UserError } from "../errors.ts";
 import { authMiddleware } from "../middleware.ts";
 import { kleinunternehmerStand } from "../modules/auswertungen/index.ts";
 import { privatOffen, privatZahlen, privatZahlungSchema } from "../modules/bank/index.ts";
-import { belegdateiAlsPdf, DocumentError, eigenbelegErfassen, eigenbelegSchema, getDauereinnahme, MAX_DOCUMENT_SIZE } from "../modules/belege/index.ts";
+import { belegdateiAlsPdf, DocumentError, eigenbelegErfassen, getDauereinnahme, MAX_DOCUMENT_SIZE, ohneRechnungSchema } from "../modules/belege/index.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { einnahmeErfassen, einnahmeSchema, minderbareEinnahmen, UmsatzgrenzeError } from "../modules/rechnungen/index.ts";
 import { listCustomerChoicesWithCountry, listGbrPartners, loadCompany } from "../modules/stammdaten/index.ts";
@@ -31,7 +31,7 @@ export const getEigenbelegVorgaben = createServerFn({ method: "GET" })
 
 export const eigenbelegErfassenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(eigenbelegSchema)
+  .validator(ohneRechnungSchema)
   .handler(({ data, context }) => eigenbelegErfassen(context.user.id, context.user.name, data));
 
 export const getEinnahmeVorgaben = createServerFn({ method: "GET" })

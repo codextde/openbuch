@@ -184,7 +184,7 @@ export { amtlichPruefen, eRechnungAmBeleg, eRechnungAnhang, eRechnungXmlDatei, t
 export { anforderungen, anforderungEntwurf, anforderungSchema, korrekturAnfordern, pruefbericht } from "./openbuch/korrektur-anfordern.ts";
 export { ersatzAngaben, type ErsatzAngaben, ersetzeBeleg, korrekturdatei, moeglicherVorgaenger, type Ersatz, type Vorgaenger } from "./openbuch/ersetzen.ts";
 export { belegZusatz } from "./openbuch/detail.ts";
-export { eigenbelegErfassen, type EigenbelegInput, eigenbelegSchema, type EigenbelegErgebnis } from "./openbuch/eigenbeleg.ts";
+export { eigenbelegErfassen, type EigenbelegInput, type EigenbelegErgebnis, ohneRechnungSchema } from "./openbuch/eigenbeleg.ts";
 export { ohneVorsteuer } from "./openbuch/vorsteuer.ts";
 export { weitereDateiAlsBeleg } from "./openbuch/datei-als-beleg.ts";
 export { belegdateiAlsPdf } from "./openbuch/dateien.ts";
@@ -205,4 +205,8 @@ export {
 } from "./openbuch/dauereinnahmen.ts";
 export { buchtGleich, setzeGleichBuchen } from "./openbuch/gleich-buchen.ts";
 export { stornoHindernisse } from "./openbuch/storno.ts";
-export { type SkontoAmBeleg, skontoAmBeleg, skontoSpeichern } from "./openbuch/skonto.ts";
+export { eigenbelegSchema, eigenbelegZumUmsatz, ladeBelegZumUmsatz, offeneBelegeZumUmsatz } from "./umsatz-beleg.ts";
+export { abbuchungenZumFremdbeleg, bucheFremdbelegMitUmsatz, fremdbelegBuchenSchema, fremdbelegSchema } from "./fremdbeleg.ts";
+export { belegText } from "./beleg-text.ts";
+export { merkeUmsatz, umsatzZurReferenz } from "./umsatz-referenz.ts";
+export { bucheKassenausgabe, kassenausgabeSchema } from "./kassenausgabe.ts";

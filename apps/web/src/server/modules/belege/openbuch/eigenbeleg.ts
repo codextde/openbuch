@@ -29,7 +29,7 @@ const ladenSchema = z.object({
   centJeKwh: z.string().trim().max(20),
 });
 
-export const eigenbelegSchema = z.object({
+export const ohneRechnungSchema = z.object({
   datum: z.iso.date(),
   empfaenger: text("Der Empfänger", 200),
   wofuer: text("Der Zweck", 300),
@@ -44,7 +44,7 @@ export const eigenbelegSchema = z.object({
   laden: ladenSchema.nullable().default(null),
   buchen: z.boolean(),
 });
-export type EigenbelegInput = z.input<typeof eigenbelegSchema>;
+export type EigenbelegInput = z.input<typeof ohneRechnungSchema>;
 
 export interface EigenbelegErgebnis {
   id: string;
@@ -57,7 +57,7 @@ const zahlweg = (payment: "bank" | "privat" | "kasse", rechtsform: Rechtsform) =
   payment === "bank" ? "Über das Geschäftskonto" : payment === "kasse" ? "Bar aus der Kasse" : ownerLabels(rechtsform).documentPaid;
 
 /** Menge, Preis und Betrag aus den Feldern neu gerechnet: Der Betrag aus dem Browser zählt nicht */
-function betragVon(input: z.output<typeof eigenbelegSchema>): { betrag: Cents; angaben: { name: string; wert: string }[] } {
+function betragVon(input: z.output<typeof ohneRechnungSchema>): { betrag: Cents; angaben: { name: string; wert: string }[] } {
   if (!input.laden) return { betrag: input.betrag, angaben: [] };
   const { fahrzeug, von, bis } = input.laden;
   if (von > bis) throw new DocumentError("Der Zeitraum endet vor seinem Beginn.");
@@ -79,7 +79,7 @@ function betragVon(input: z.output<typeof eigenbelegSchema>): { betrag: Cents; a
 const euro = (cents: Cents) => `${(cents / 100).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
 export async function eigenbelegErfassen(actor: string, wer: string, raw: EigenbelegInput): Promise<EigenbelegErgebnis> {
-  const input = eigenbelegSchema.parse(raw);
+  const input = ohneRechnungSchema.parse(raw);
   if (input.datum > today()) throw new DocumentError("Das Datum liegt in der Zukunft.");
   const firma = await loadCompany();
   const { betrag, angaben } = betragVon(input);

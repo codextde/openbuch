@@ -3,9 +3,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../../test-db.ts";
 import type { DocumentInput } from "../beleg-schema.ts";
 
-/* Skonto von Hand am Beleg: angeboten beim Überweisen, gebucht wird nichts, die Neuerfassung nimmt es mit */
+/* Storno und Neuerfassung eines Belegs mit Angaben und Zahlungen aus „Zahlung am Beleg“ */
 
-describe.skipIf(!testDatabaseUrl)("Skonto am Beleg (Postgres)", () => {
+describe.skipIf(!testDatabaseUrl)("Neuerfassung nach einem Storno (Postgres)", () => {
   let sql: postgres.Sql;
   let belege: typeof import("../index.ts");
   let bank: typeof import("../../bank/index.ts");
@@ -38,34 +38,24 @@ describe.skipIf(!testDatabaseUrl)("Skonto am Beleg (Postgres)", () => {
     if (buchen) await belege.bookDocument(actor, id);
     return id;
   }
-  const stand = async (id: string) => belege.skontoAmBeleg((await belege.getDocument(id))!.document);
   const angebot = async (id: string) => (await bank.transferCandidates([id]))[0]!.skontoTerms;
 
-  it("am Entwurf und am gebuchten Beleg: Überweisungsliste und Neuerfassung kennen es, gebucht wird nichts", async () => {
-    const id = await beleg({}, false);
-    await belege.skontoSpeichern(actor, id, { satz: 200, bis: "2026-09-20" });
-    await belege.bookDocument(actor, id);
+  it("nimmt Skonto, IBAN und Abbuchung mit", async () => {
+    const id = await beleg();
+    const angaben = { iban: "DE75512108001245126199", skonto: { percent: 200, days: 10, base: null } };
+    await bank.setzeZahlungsangaben(actor, { documentId: id, abbuchung: false, ...angaben });
     expect(await angebot(id)).toEqual([{ percent: 200, days: 10 }]);
-    const buchungen = await sql`select count(*)::int as n from journal_entries`;
-    await belege.skontoSpeichern(actor, id, { satz: 250, bis: "2026-09-24" });
-    expect(await angebot(id)).toEqual([{ percent: 250, days: 14 }]);
-    expect(await sql`select count(*)::int as n from journal_entries`).toEqual(buchungen);
-
     await belege.cancelDocument(actor, id, {}, "2026-09-12");
     const neu = await belege.reenterDocument(actor, id);
-    expect((await stand(neu)).angabe).toEqual({ satz: 250, bis: "2026-09-24" });
-    await belege.skontoSpeichern(actor, neu, null);
-    expect(await stand(neu)).toEqual({ angabe: null, eRechnung: [], hindernis: null });
+    expect((await bank.zahlungswegAmBeleg(neu, "2026-09-12"))?.angaben).toMatchObject(angaben);
+    await belege.bookDocument(actor, neu);
+    expect(await angebot(neu)).toEqual([{ percent: 200, days: 10 }]);
   });
 
-  it("lehnt ab, was sich später nicht buchen ließe", async () => {
-    const id = await beleg({}, false);
-    await expect(belege.skontoSpeichern(actor, id, { satz: 200, bis: "2026-09-09" })).rejects.toThrow("vor dem Belegdatum");
-    const bauleistung = await beleg({ reverseCharge: "drittland" } as Partial<DocumentInput>, false);
-    await expect(belege.skontoSpeichern(actor, bauleistung, { satz: 200, bis: "2026-09-20" })).rejects.toThrow("§ 13b");
-    expect((await stand(bauleistung)).hindernis).toContain("§ 13b");
-    const gutschrift = await beleg({ positions: [{ category: "software", taxRate: 1900, net: -5_000, description: "" }] } as Partial<DocumentInput>, false);
-    await expect(belege.skontoSpeichern(actor, gutschrift, { satz: 200, bis: "2026-09-20" })).rejects.toThrow("Gutschrift");
-    expect(await sql`select 1 from openbuch_beleg_angaben`).toHaveLength(0);
+  it("nennt eine spätere Zahlung bar oder privat als Hindernis, statt erst beim Stornieren zu scheitern", async () => {
+    const id = await beleg();
+    await bank.erfasseBelegzahlung(actor, { documentId: id, weg: "privat", date: "2026-09-15", amount: 119_00, offen: 119_00 }, "2026-09-20");
+    const { document } = (await belege.getDocument(id))!;
+    expect(await belege.stornoHindernisse(document, "2026-09-20")).toEqual([expect.stringContaining("Storniere erst die Zahlung")]);
   });
 });

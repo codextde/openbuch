@@ -59,8 +59,10 @@ const PAGES = [
   "/bank/verbinden/stripe",
   "/bank/verbindungen",
   "/bank/auszuege",
+  "/bank/regeln",
   "/kasse",
   "/kasse/zaehlen",
+  "/kasse/tageseinnahme",
   "/darlehen",
   "/umsatzsteuer",
   // Quartal, das nicht zum eingestellten Zeitraum passt: mit Hinweis und gesperrtem Senden

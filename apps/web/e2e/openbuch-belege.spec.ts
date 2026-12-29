@@ -72,24 +72,13 @@ test("Zweite Datei anhängen, Seiten ordnen, drehen und weglassen; das Original 
   await weg(page);
 });
 
-test("Skonto von Hand eintragen, daraus einen Dauerbeleg ohne Dokument anlegen", async ({ page }) => {
-  await ablegen(page, "skonto-e2e.pdf", "application/pdf", Buffer.from(textPdf(["Papierhaus Nord"])));
+test("Aus einem Beleg einen Dauerbeleg ohne Dokument anlegen", async ({ page }) => {
+  await ablegen(page, "papierhaus-e2e.pdf", "application/pdf", Buffer.from(textPdf(["Papierhaus Nord"])));
   await page.getByLabel("Lieferant", { exact: true }).fill("Papierhaus Nord GmbH");
   await page.getByLabel("Belegdatum").fill(currentDay());
   await waehleKategorie(page.getByLabel("Kategorie"), "buero");
   await bruttoFeld(page).fill("119,00");
   await mitServerAufrufen(page, () => page.locator(".page-head").getByRole("button", { name: "Speichern", exact: true }).click());
-
-  await page.getByRole("button", { name: "Skonto eintragen", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Skonto" });
-  await dialog.getByRole("button", { name: "Speichern", exact: true }).click();
-  await expect(dialog.getByText("Trag den Satz ein, etwa 2.")).toBeVisible();
-  await dialog.getByLabel("Skonto in %").fill("2");
-  await expect(dialog.getByText(/Das sind 2,38\s€\./)).toBeVisible();
-  await dialog.getByRole("button", { name: "14 Tage", exact: true }).click();
-  await dialog.getByRole("button", { name: "Speichern", exact: true }).click();
-  await expect(dialog).toBeHidden();
-  await expect(page.getByText(/2 % Skonto bis \d\d\.\d\d\.\d{4}, 2,38\s€/)).toBeVisible();
 
   const beleg = new URL(page.url()).pathname;
   await belegMenue(page, "Dauerbeleg daraus anlegen");

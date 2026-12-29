@@ -21,3 +21,37 @@
   .count-cols > :nth-child(even) { grid-row: 2; }
   .count-cols .nur-handy { display: block; }
 }
+
+/* Am Handy braucht „Bestand heute“ mit seinen zwei Knöpfen die ganze Breite (styles.css: Kennzahlen zu zweit) */
+@media (max-width: 720px) {
+  .grid-3 > .kasse-heute { grid-column: 1 / -1; }
+  .grid-3 > .kasse-heute ~ .card { grid-column: auto; }
+}
+
+/* Suche und Filter über dem Kassenbuch (routes/_app/-kasse-filterleiste.tsx) */
+.kasse-filter { display: grid; grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(140px, 1fr)) auto; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
+.kasse-filter > p { grid-column: 1 / -1; margin: 0; }
+.kasse-storniert, .kasse-storniert > .num, .kasse-storniert > .num * { color: var(--muted); }
+.kasse-grenze { display: block; margin: 0; color: var(--danger-ink); }
+.kasse-hinweis { align-items: center; justify-content: space-between; gap: 12px; }
+.kasse-hinweis > .btn { flex: none; }
+.kasse-karten .facts { margin: 0; }
+.kasse-karten-zeile { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.kasse-karten-zeile > dt, .kasse-karten-zeile > dd { margin: 0; }
+
+/* Ausgabe ohne Beleg: je Kategorie eine Zeile (routes/_app/-kasse-arten-formulare.tsx) */
+.kasse-ausgabe { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.6fr) auto; gap: 12px; align-items: start; }
+.kasse-ausgabe > .btn-icon, .tag-karte > .btn-icon { margin-top: 24px; }
+
+/* Tageseinnahme (routes/_app/kasse_.tageseinnahme.tsx) */
+.tag-ohne { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.tag-karte { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+@media (max-width: 1100px) {
+  .kasse-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kasse-filter > :first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .kasse-ausgabe { grid-template-columns: minmax(0, 1fr) auto; }
+  .kasse-ausgabe > :nth-child(-n + 2), .kasse-ausgabe > .form-row { grid-column: 1 / -1; }
+  .kasse-hinweis { flex-wrap: wrap; }
+}

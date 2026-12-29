@@ -1,0 +1,77 @@
+/* Auswahl offener Posten am Bankumsatz (routes/_app/-bank-posten-wahl.tsx) */
+.posten-wahl { display: flex; flex-direction: column; gap: 8px; }
+.posten-suche { position: relative; }
+.posten-suche > svg { position: absolute; z-index: 1; left: 12px; top: calc((var(--control-h) - 16px) / 2); color: var(--muted); pointer-events: none; }
+.posten-suche > input { width: 100%; padding-left: 36px; }
+/* Am Rand steht immer eine angeschnittene Zeile: So sieht man, dass die Liste weitergeht */
+.posten-liste { max-height: 348px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--control-radius); }
+.posten-liste[aria-busy="true"] { opacity: 0.6; transition: opacity var(--fade) 0.3s; }
+.posten-liste > fieldset { display: block; min-width: 0; }
+.posten-liste .posten-gruppe { position: sticky; top: 0; z-index: 1; box-sizing: border-box; width: 100%; margin: 0; padding: 4px 12px; background: var(--ground); color: var(--muted); font-size: 12px; font-weight: 500; }
+.posten-liste > fieldset + fieldset > .posten-gruppe { border-top: 1px solid var(--line); }
+.posten-zeile + .posten-zeile { border-top: 1px solid var(--line-soft); }
+.posten-zeile > label { display: flex; gap: 12px; padding: 8px 12px; cursor: pointer; font-size: 14px; line-height: 20px; }
+.posten-zeile > label:hover { background: var(--hover); }
+.posten-zeile[data-gewaehlt], .posten-zeile[data-gewaehlt] > label:hover { background: var(--accent-tint); }
+.posten-zeile .row-check { flex: none; margin: 0; }
+.posten-zeile > label:has(> input:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+.posten-zeile > label > input:focus-visible { outline: none; }
+.posten-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.posten-kopf, .posten-neben { display: flex; justify-content: space-between; gap: 12px; }
+.posten-kopf { font-weight: 500; }
+.posten-name { min-width: 0; overflow-wrap: anywhere; }
+.posten-neben { font-size: 13px; line-height: 18px; color: var(--muted); }
+.posten-neben > :first-child:not(:last-child) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.posten-kopf > .amount, .posten-neben > .amount { flex: none; }
+.posten-gruende { font-size: 13px; line-height: 18px; color: var(--accent-ink); }
+.posten-teil { display: flex; flex-direction: column; gap: 4px; padding: 0 12px 12px 40px; }
+.posten-teil .checkbox { min-height: 28px; }
+@media (pointer: coarse) { .posten-teil .checkbox { min-height: 44px; } }
+.posten-leer { margin: 0; padding: 12px; }
+.posten-zeile + .posten-leer, fieldset + .posten-leer { border-top: 1px solid var(--line-soft); }
+.posten-stand { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; font-size: 13px; color: var(--muted); }
+.posten-stand > span { display: flex; flex-direction: column; line-height: 20px; }
+.posten-stand strong { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.posten-stand strong[data-art="passt"] { color: var(--accent-ink); }
+.posten-stand strong[data-art="zuViel"] { color: var(--danger-ink); }
+.posten-stand > .btn { flex: none; }
+@media (max-width: 1100px) { .posten-liste { max-height: 420px; } }
+
+/* Leiste bei markierten Umsätzen (routes/_app/-bank-auswahl-leiste.tsx) */
+.tx-auswahl { flex: 1; display: flex; gap: 8px; min-width: 0; white-space: nowrap; }
+.tx-auswahl > .amount { font-weight: 600; }
+.sammel-vorschau { width: 100%; border-collapse: collapse; font-size: 14px; }
+.sammel-vorschau :is(th, td) { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: baseline; font-weight: 400; }
+.sammel-vorschau td:last-child { padding-right: 0; text-align: right; white-space: nowrap; }
+
+/* Beleg zu einer Abbuchung (routes/_app/-bank-beleg-dazu.tsx) */
+.beleg-dazu { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.beleg-dazu-offen { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
+.beleg-dazu-offen > span { min-width: 0; overflow-wrap: anywhere; }
+.beleg-dazu-offen > .btn { flex: none; }
+.beleg-dazu-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Eigene Regeln (routes/_app/bank_.regeln.tsx) */
+.regel-liste { list-style: none; margin: 0; padding: 0; }
+.regel-zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
+.regel-zeile + .regel-zeile { border-top: 1px solid var(--line-soft); }
+.regel-zeile:last-child { padding-bottom: 0; }
+.regel-zeile > .btn { flex: none; }
+.regel-zeile[data-pausiert] .regel-text { color: var(--muted); }
+.regel-text { min-width: 0; display: flex; flex-direction: column; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.regel-treffer { display: flex; flex-direction: column; gap: 4px; }
+.regel-treffer-zeile { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 20px; }
+.regel-treffer-zeile > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Unter den Filtern: was ausgeblendet ist, führt zu seiner Liste */
+.tx-ausgeblendet { display: flex; justify-content: space-between; gap: 12px; padding-top: 8px; color: var(--muted); text-decoration: none; }
+.tx-ausgeblendet:hover { color: var(--text); text-decoration: underline; }
+
+/* Auszahlung eines Kartenanbieters (routes/_app/-bank-karten.tsx) */
+.karten-auszahlung { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.karten-auszahlung > h3 { margin: 0; font-size: 14px; }
+.karten-auszahlung > p { margin: 0; }
+.karten-liste { align-self: stretch; max-height: 240px; overflow-y: auto; }
+.karten-liste .checkbox { display: flex; }
+.karten-liste .checkbox > .num { margin-left: auto; }
+.karten-oeffnen { align-self: flex-start; }

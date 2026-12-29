@@ -34,14 +34,10 @@ CREATE TRIGGER openbuch_beleg_anforderungen_no_truncate BEFORE TRUNCATE ON openb
 -- Angaben am Beleg, die auch nach dem Buchen änderbar bleiben und nichts am Buchungssatz ändern
 CREATE TABLE openbuch_beleg_angaben (
   document_id uuid PRIMARY KEY REFERENCES documents (id) ON DELETE CASCADE,
-  skonto_satz smallint,
-  skonto_bis date,
   archiviert_at timestamptz,
   -- Vorsteueranteile vor „Ohne Vorsteuer buchen“, für den Weg zurück
   vorsteuer_vorher jsonb,
-  geaendert_at timestamptz NOT NULL DEFAULT now(),
-  CHECK (skonto_satz IS NULL OR skonto_satz BETWEEN 1 AND 9999),
-  CHECK ((skonto_satz IS NULL) = (skonto_bis IS NULL))
+  geaendert_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TRIGGER openbuch_beleg_angaben_audit AFTER INSERT OR UPDATE OR DELETE ON openbuch_beleg_angaben
   FOR EACH ROW EXECUTE FUNCTION haben_audit();

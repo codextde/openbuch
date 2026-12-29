@@ -9,11 +9,11 @@ import type { DocumentFormState } from "./-beleg-zustand.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 import { Leistung } from "./-beleg-weitere-angaben.tsx";
 import { Bezahlung } from "./-beleg-bezahlung.tsx";
+import { FremdUmsaetze } from "./-beleg-fremd-umsaetze.tsx";
 import { lieferantHinweis } from "./-beleg-lieferant.tsx";
 import { BelegUmsaetze } from "./-beleg-umsaetze.tsx";
 import type { UmsatzAmBeleg } from "./-beleg-umsatz.ts";
 import { BelegUmsatzsteuer } from "../../../components/BelegUmsatzsteuer.tsx";
-import { skontoHinweis } from "../../../openbuch/belege/SkontoAmBeleg.tsx";
 
 /**
  * Erste Karte des Belegformulars (#1975): Lieferant und Rechnungsnummer, Belegdatum und Leistung, Fälligkeit und Bezahlung,
@@ -66,12 +66,12 @@ export function Belegdaten({ f, data, onZuordnen }: { f: DocumentFormState; data
             </>
           }
           className="bd-faellig"
-          hint={skontoHinweis(data, fieldsDisabled)}
         >
           {(control) => <DatumFeld {...control} data-fund="dueDate" value={f.dueDate} onChange={touch(f.setDueDate)} disabled={fieldsDisabled} />}
         </Field>
         <Bezahlung f={f} data={data} />
         <BelegUmsaetze f={f} data={data} onZuordnen={onZuordnen} />
+        {f.foreign && <FremdUmsaetze f={f} onZuordnen={onZuordnen} />}
         <BelegUmsatzsteuer
           value={f.reverseCharge}
           onChange={f.chooseReverseCharge}

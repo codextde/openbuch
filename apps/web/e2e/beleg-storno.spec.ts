@@ -101,10 +101,10 @@ test.afterAll(async () => {
 test("Beleg speichern, dann „Buchen“: der Dialog bleibt nach dem Neuladen offen", async ({ browser }) => {
   const id = await receipt(browser, "Review Flake GmbH", "R-1", currentDay(), false);
   await gehe(page, `/belege/${id}`);
-  // Nur der Beleg selbst: Die Suche nach Bankumsätzen (#3876) nennt außer der ID auch die Eingaben
+  // Nur der Beleg selbst: Die Suche nach Bankumsätzen (#3876) nennt außer der ID auch die Eingaben, der Buchungstext der Kanzlei documentId
   const ladeBeleg = (url: URL) => {
     const anfrage = decodeURIComponent(url.search);
-    return url.pathname.startsWith("/_serverFn/") && anfrage.includes(id) && !anfrage.includes("supplierName");
+    return url.pathname.startsWith("/_serverFn/") && anfrage.includes(id) && !/supplierName|documentId/.test(anfrage);
   };
   await page.route(ladeBeleg, async (route) => {
     if (route.request().method() !== "GET") return route.fallback();

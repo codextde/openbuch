@@ -5,6 +5,7 @@ import { formatDate } from "../../../lib/format.ts";
 import { withActor } from "../../db/actor.ts";
 import { bankNeutralizedSql, bankOpenAmountSql, bankPrivateMarkedSql } from "../../db/bank-open.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { importGilt } from "../../db/openbuch/bankabgleich.ts";
 import { sha256Of } from "../../storage.ts";
 import { today } from "../../today.ts";
 import { gebundeneKonten, storeKonten } from "./abruf-bindung.ts";
@@ -87,7 +88,7 @@ async function kontoFuerEintrag(tx: Tx, accountId: string) {
     .select({ tag: sql<string | null>`greatest(max(${schema.bankImports.periodTo}), max(${schema.bankTransactions.bookingDate}))::text` })
     .from(schema.bankImports)
     .leftJoin(schema.bankTransactions, eq(schema.bankTransactions.importId, schema.bankImports.id))
-    .where(and(eq(schema.bankImports.bankAccountId, konto.id), ne(schema.bankImports.format, FORMAT_VON_HAND)));
+    .where(and(eq(schema.bankImports.bankAccountId, konto.id), ne(schema.bankImports.format, FORMAT_VON_HAND), importGilt));
   return { konto, letzterImportierter: importiert?.tag ?? null };
 }
 

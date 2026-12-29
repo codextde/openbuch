@@ -15,6 +15,9 @@ Ein Dokumentenarchiv, ein Scanner mit eigenem Skript oder ein Werkzeug, das Rech
 - **Auslesen:** Eine E-Rechnung liest Haben sofort, die Antwort enthält dann schon Lieferant, Nummer, Datum und Beträge. Andere PDFs und Fotos liest die [KI-Auslesung](belege-ki.md) im Hintergrund, wenn sie eingerichtet ist, der Reihe nach ([Warteschlange](belege-ki.md#warteschlange-und-grenzen)); bis dahin steht `extractionStatus` auf `wartet` und dann auf `laeuft`.
 - **Nichts wird gebucht.** Der Beleg steht unter Belege als „Zu prüfen“ (`status: "neu"`), eine [Vorlagegrundlage](belege-vertraege.md) (abgelegt oder in Vorlage) ist nicht buchbar. Kategorie, Zahlungsweg und Buchen folgen in Haben oder mit eigenen Rechten [über die API](api-buchen.md).
 - **Anzeigename:** Kennt die Quelle einen besseren Namen als den der hochgeladenen Datei, gibt sie ihn im Feld `dateiname` mit.
+- **Abbuchung dazu:** Kennt die Quelle die Zahlung, nennt sie sie in `bankTransactionReference`: mit der ID aus `GET /bankumsaetze`, der Referenz der Bank oder der End-to-End-ID.
+
+    OpenBuch schlägt den Umsatz am Beleg vor, „Buchen und zuordnen“ erledigt dann beides. Passt keine oder mehr als eine Abbuchung, antwortet die API mit `422` und legt nichts ab.
 - **Vorbelegen** lassen sich beim Hochladen eine Notiz (`note`) und die [Kostenstelle](#kostenstelle-beim-hochladen). Lieferant, Nummer, Datum und Beträge nimmt `POST /belege` bewusst nicht an: Sie kommen aus der E-Rechnung oder der Auslesung, die sie sonst überschriebe. Danach ändert sie [`PATCH /belege/{id}`](api-buchen.md), nach einem Upload mit Kostenstelle [nicht alle](#kostenstelle-beim-hochladen).
 
 Hochladen, mit einer Referenz auf das Dokument im Archiv:

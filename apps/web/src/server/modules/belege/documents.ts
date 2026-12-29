@@ -3,6 +3,7 @@ import { abziehbarerAnteil, ACCOUNTS, periodRange, type VatPeriod, type OwnInvoi
 import { readEInvoice } from "@haben/dokumente";
 import { and, desc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import { deliverSoon } from "../ablage/index.ts";
+import { uebernimmAbbuchung } from "../bank/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import type { BelegBuchenOptionen } from "./beleg-gesellschafter.ts";
 import { isReadOnly, withActor } from "../../db/actor.ts";
@@ -164,6 +165,7 @@ async function applyFields(
         updatedAt: new Date(),
       })
       .where(eq(schema.documents.id, id));
+    await uebernimmAbbuchung(tx, actor, id);
   });
   await withActor(actor, (tx) => lieferantVerknuepfen(tx, id));
 }

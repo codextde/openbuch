@@ -11,6 +11,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { anteileGegenBetriebe, betriebeDerPositionen } from "./beleg-betriebe.ts";
 import { belegZeilen } from "./belegbuchung.ts";
 import { copyHospitality } from "./bewirtung.ts";
+import { pruefeOhneSpaetereZahlung } from "./spaetere-zahlung.ts";
 import { belegZahlungStornieren } from "./belegzahlung.ts";
 import { freigabeStornieren, PARKKONTEN } from "../umsatzsteuer/index.ts";
 
@@ -27,7 +28,7 @@ import {
   type Belegposition,
 } from "./positionen.ts";
 import { cancellationInputSchema, type CancellationInput } from "./cancellation-input.ts";
-import { neuerfassungErgaenzen } from "./openbuch/skonto.ts";
+import { neuerfassungErgaenzen } from "./openbuch/neuerfassung.ts";
 import { objectionDate, objectionReason, selfBillingNumber } from "./self-billing-lookup.ts";
 
 /*
@@ -203,8 +204,8 @@ export async function cancelDocumentIn(tx: Tx, id: string, input: CancellationIn
       : await cancellationDate(tx, { entryDate: original.date, documentDate: doc.documentDate, payment: doc.payment }, todayDate),
   );
   await reverseConfirmedAllocations(tx, doc, allocationIds, date);
+  if (doc.payment === "bank") await pruefeOhneSpaetereZahlung(tx, id);
   if (doc.payment === "bank") await pruefeOhneAusgleich(tx, id);
-
   const books = await openBooks(tx);
   // Gleiche Kontonummern bedeuten in einem anderen Kontenrahmen etwas anderes
   if (original.kontenrahmen !== books.kontenrahmen) {
@@ -245,7 +246,7 @@ export async function cancelDocumentIn(tx: Tx, id: string, input: CancellationIn
   });
   await anlagenStornieren(tx, books, id, date);
   // Getrennt gebuchte Zahlung (bar oder privat, #2147) mit zurück; die Gegenzeile im Kassenbuch hängt dann an ihr
-  const zahlungStorno = await belegZahlungStornieren(tx, books, id, date);
+  const zahlungStorno = doc.payment === "bank" ? null : await belegZahlungStornieren(tx, books, id, date);
   if (doc.payment === "kasse") {
     await reverseDocumentCashEntry(tx, {
       documentId: id,
