@@ -42,10 +42,10 @@ export function fundstelleFeld(kurz: SQL | undefined, muster: string | null, fun
  * Spalte in der Vergleichsform der Feldsuche: ohne Akzent, ohne alles außer Buchstaben und Ziffern („E.ON“ wird „eon“), wie
  * `suchform` in `lib/volltext.ts`. Passt zum Ausdrucksindex in `schema.ts` (#3360).
  */
-export const suchformSpalte = (spalte: AnyColumn) => sql`haben_unaccent(regexp_replace(${spalte}, '[^[:alnum:]]+', '', 'g'))`;
+export const suchformSpalte = (spalte: SQLWrapper) => sql`haben_unaccent(regexp_replace(${spalte}, '[^[:alnum:]]+', '', 'g'))`;
 
 /** Feldsuche in der Vergleichsform: `muster` ist `likePattern` der Vergleichsform der Eingabe */
-export const suchformIlike = (spalte: AnyColumn, muster: string) => sql`${suchformSpalte(spalte)} ilike ${muster}`;
+export const suchformIlike = (spalte: SQLWrapper, muster: string) => sql`${suchformSpalte(spalte)} ilike ${muster}`;
 
 /**
  * LIKE-Muster der Feldsuche in der Vergleichsform (#3360, #3447); null bei Datum, Betrag und einer Eingabe ohne

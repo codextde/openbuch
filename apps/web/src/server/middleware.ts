@@ -9,6 +9,7 @@ import { withLogComponent } from "./log-kontext.ts";
 import { NICHT_ANGEMELDET } from "../lib/anmeldestatus.ts";
 import { RECHT_FEHLT } from "../openbuch/rechte/freigabe.ts";
 import { fuerFunktion } from "./rechte/konto.ts";
+import { mitSicht, sichtVon } from "./rechte/sicht.ts";
 import { sessionUser, type Zugriff } from "./rollen.ts";
 import { ssoSitzungAbgelaufen } from "./sso-policy.ts";
 
@@ -58,7 +59,7 @@ function withAccess(zugriff: Zugriff) {
         // Vor dem Handler stoppen, auch wenn er nur eine Mail verschickt oder eine Datei speichert.
         const gesperrt = nurLeseHinweis() !== null;
         if (gesperrt && method !== "GET") throw new ReadOnlyError();
-        const run = () => next({ context: { user } });
+        const run = () => mitSicht(sichtVon(user), () => next({ context: { user } }));
         return await (!user.nurLesen && !gesperrt ? run() : runReadOnly(run));
       } catch (error) {
         throw toClientError(error);

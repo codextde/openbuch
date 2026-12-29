@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { runReadOnly } from "../../db/actor.ts";
 import { bankAccountArchivedSql } from "../../db/bank-open.ts";
 import { db, schema } from "../../db/index.ts";
+import { type Sicht, VOLLE_SICHT } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
 import { chainHead, datevBackup } from "../auswertungen/index.ts";
 import { refreshOwnAccountNames } from "../eigene-konten/index.ts";
@@ -48,15 +49,18 @@ import { kalenderjahr } from "@haben/core";
 
 const encoder = new TextEncoder();
 
-/** Das ZIP-Archiv eines Kalenderjahrs als Byte-Stücke. `problems` bekommt die Zeilen, die im Archiv in FEHLER.txt stehen */
-export function exportYear(year: number, now = new Date(), problems: string[] = []): AsyncGenerator<Uint8Array> {
-  return zipArchive(withIndex(withProcedure(yearFiles(year, now, problems), now), year), now);
+/**
+ * Das ZIP-Archiv eines Kalenderjahrs als Byte-Stücke. `problems` bekommt die Zeilen, die im Archiv in FEHLER.txt stehen. `sicht`
+ * ist die der Person, die es herunterlädt; Backup und Vollexport nehmen alles.
+ */
+export function exportYear(year: number, now = new Date(), problems: string[] = [], sicht: Sicht = VOLLE_SICHT): AsyncGenerator<Uint8Array> {
+  return zipArchive(withIndex(withProcedure(yearFiles(year, now, problems, sicht), now, sicht), year), now);
 }
 
 /** Hängt die Verfahrensdokumentation in der Fassung beim Erstellen des Archivs an (#860, GoBD Rz. 154), wie unter Einstellungen › Prüfung und Betrieb */
-async function* withProcedure(files: AsyncIterable<ArchiveFile>, now: Date): AsyncGenerator<ArchiveFile> {
+async function* withProcedure(files: AsyncIterable<ArchiveFile>, now: Date, sicht: Sicht = VOLLE_SICHT): AsyncGenerator<ArchiveFile> {
   yield* files;
-  yield { path: "verfahrensdokumentation.md", content: encoder.encode(await procedureMarkdown(now)), compress: true };
+  yield { path: "verfahrensdokumentation.md", content: encoder.encode(await procedureMarkdown(now, sicht("inhaber"))), compress: true };
 }
 
 /** Hängt die index.xml (Beschreibungsstandard der Finanzverwaltung, #546) hinter die Dateien des Jahres */
@@ -105,13 +109,13 @@ export async function exportYears(now = new Date()): Promise<number[]> {
   return [...years].sort((a, b) => b - a);
 }
 
-async function* yearFiles(year: number, now: Date, problems: string[]): AsyncGenerator<ArchiveFile> {
+async function* yearFiles(year: number, now: Date, problems: string[], sicht: Sicht = VOLLE_SICHT): AsyncGenerator<ArchiveFile> {
   // Beginn des Exports nach der Uhr der Datenbank: Importe danach zählen für den Altbestand nicht (export-legacy-bank.ts)
   const [start] = await db.execute<{ at: string }>(sql`select clock_timestamp() as at`);
   const [company] = await db.select().from(schema.company).where(eq(schema.company.id, 1));
   await refreshOwnAccountNames();
 
-  yield { path: "LIESMICH.txt", content: encoder.encode(readme(year, now, company)), compress: true };
+  yield { path: "LIESMICH.txt", content: encoder.encode(readme(year, now, company, sicht)), compress: true };
   yield* externalImportArchive(year);
 
   const invoiceNumbers = yield* invoiceFiles(year, problems);
@@ -119,7 +123,7 @@ async function* yearFiles(year: number, now: Date, problems: string[]): AsyncGen
   yield* orderConfirmationFiles(year, problems);
   yield* deliveryNoteFiles(year, problems);
   const documentPaths = yield* documentFiles(year, company, problems, invoiceNumbers);
-  yield* bookingFiles(year, company?.rechtsform === "gbr", problems, today(now));
+  yield* bookingFiles(year, company?.rechtsform === "gbr", problems, today(now), sicht);
   yield* tripLogFiles(year, problems, today(now));
   const tripLogPostings = await tripLogPostingsFile(year);
   if (tripLogPostings) yield tripLogPostings;
@@ -145,10 +149,10 @@ async function* yearFiles(year: number, now: Date, problems: string[]): AsyncGen
   yield* sevdeskEmailFiles(year);
 
   // Stammdaten ------------------------------------------------------------
-  yield* masterDataFiles(year, company, accounts);
+  yield* masterDataFiles(year, company, accounts, sicht);
 
   // Änderungsprotokoll, seitenweise gelesen ----------------------------------
-  yield { path: "protokoll/audit.csv", content: auditCsv(year), compress: true };
+  yield { path: "protokoll/audit.csv", content: auditCsv(year, sicht), compress: true };
   yield { path: "protokoll/pruefwert.txt", content: encoder.encode(await pruefwertText(year, now)), compress: true };
   yield { path: "protokoll/versionen.csv", content: csv(VERSIONEN_HEADER, await versionenFuerArchiv(year)), compress: true };
 

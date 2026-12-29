@@ -1,5 +1,6 @@
 import pkg from "../../../../package.json" with { type: "json" };
 import type { schema } from "../../db/index.ts";
+import { type Sicht, VOLLE_SICHT } from "../../rechte/sicht.ts";
 
 // LIESMICH.txt des Jahresarchivs und die Haben-Version, die es nennt
 
@@ -32,7 +33,18 @@ fahrtenbuch/privatanteil.csv
                          Nur wenn vorhanden: gebuchte Privatanteile laut Fahrtenbuch
                          mit Kilometern, Kosten und Beträgen, auch Stornos.`;
 
-export function readme(year: number, now: Date, company: typeof schema.company.$inferSelect | undefined): string {
+/** Was fehlt, weil die Person es in OpenBuch auch nicht sieht; ohne diesen Satz sähen die Lücken im Protokoll nach einer Änderung aus */
+export function ausgelassen(sicht: Sicht): string {
+  const fehlt = [
+    ...(sicht("lohn") ? [] : ["die Einträge zum Lohn und die Namen in Lohnbuchungen"]),
+    ...(sicht("inhaber") ? [] : ["die Einträge zu Zugängen und Zugangsdaten und die Steuer-ID des Inhabers"]),
+  ];
+  return fehlt.length > 0
+    ? `Ein Zugang ohne alle Rechte hat diese Dateien erstellt. Deshalb fehlen ${fehlt.join(" und ")}. In audit.csv hat die Ketten-Nr. dort Lücken. Ein Inhaber bekommt alles.`
+    : "";
+}
+
+export function readme(year: number, now: Date, company: typeof schema.company.$inferSelect | undefined, sicht: Sicht = VOLLE_SICHT): string {
   const created = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeStyle: "medium", timeZone: "Europe/Berlin" }).format(now);
   return `Haben – Jahresarchiv ${year}
 ${"=".repeat(21 + String(year).length)}
@@ -41,7 +53,7 @@ Firma:          ${company?.name || "–"}${company?.steuernummer ? `, Steuernumm
 Zeitraum:       01.01.${year} bis 31.12.${year}
 Erstellt:       ${created} (${now.toISOString()})
 Haben-Version:  ${HABEN_VERSION}
-
+${ausgelassen(sicht) && `\n${ausgelassen(sicht)}\n`}
 Dieses Archiv enthält alle Rechnungen, Belege, Buchungen, Bankumsätze und
 Umsatzsteuer-Voranmeldungen des Jahres ${year}, wie sie in Haben gespeichert sind.
 Zugeordnet wird nach Datum: Rechnungen nach Rechnungsdatum, Belege nach Belegdatum

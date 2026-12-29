@@ -1,6 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Rechte } from "../../../openbuch/rechte/bereiche.ts";
+import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 
 /*
@@ -27,6 +28,8 @@ describe.skipIf(!testDatabaseUrl)("Rechte je Person (Postgres)", () => {
   let setupCode: string;
   type Konto = { id: string; cookie: string; signedInAt: Date };
   let erika: Konto;
+  /** Ob der Handler der letzten Function das Recht „Lohn“ in seiner Sicht hatte */
+  let siehtLohn: boolean | undefined;
 
   const password = "ein-sehr-langes-passwort";
   const mail = (name: string) => `${name.toLowerCase()}@example.de`;
@@ -62,13 +65,16 @@ describe.skipIf(!testDatabaseUrl)("Rechte je Person (Postgres)", () => {
     request.status = 200;
     const [datei, name] = id.split(":");
     const server = (middleware[art] as unknown as { options: { server: (opts: unknown) => Promise<unknown> } }).options.server;
-    const next = async ({ context }: { context: { user: import("../../rollen.ts").SessionUser } }) => ({
-      ansicht: context.user.role,
-      schreibt: await withActor(context.user.id, (tx) => tx.execute("select 1")).then(
-        () => true,
-        () => false,
-      ),
-    });
+    const next = async ({ context }: { context: { user: import("../../rollen.ts").SessionUser } }) => {
+      siehtLohn = sichtDerAnfrage()("lohn");
+      return {
+        ansicht: context.user.role,
+        schreibt: await withActor(context.user.id, (tx) => tx.execute("select 1")).then(
+          () => true,
+          () => false,
+        ),
+      };
+    };
     return server({ next, method, serverFnMeta: { id: "x", name, filename: `src/server/functions/${datei}.ts` } }).catch(() => request.status);
   }
   const route = async ({ cookie }: Konto, pfad: string, method = "GET") => {
@@ -111,6 +117,18 @@ describe.skipIf(!testDatabaseUrl)("Rechte je Person (Postgres)", () => {
       403,
       "inhaber",
     ]);
+  });
+
+  it("jede Function läuft mit der Sicht der Person: Lohn nur mit dem Recht", async () => {
+    const buch = await einladen("Tom", { buchhaltung: "bearbeiten" });
+    const lohn = await einladen("Lena", { buchhaltung: "lesen", lohn: "lesen" });
+    const kanzlei = await einladen("Kanzlei", {}, "steuerberatung");
+    const gesehen = [];
+    for (const konto of [buch, lohn, kanzlei, erika]) {
+      await ruft(konto, "journal:getJournal", "GET", "readMiddleware");
+      gesehen.push(siehtLohn);
+    }
+    expect(gesehen).toEqual([false, true, false, true]);
   });
 
   it("Steuerberatung und „vertrieb“ ohne einzelne Rechte behalten ihren bisherigen Zugriff", async () => {
@@ -205,6 +223,34 @@ describe.skipIf(!testDatabaseUrl)("Rechte je Person (Postgres)", () => {
     await zugang.aendereRechte(erika, { userId: petra.id, role: "mitarbeiter", rechte: { belege: "bearbeiten" } });
     await expect(zugang.unlockAccount(petra.id, tom.id)).rejects.toThrow(/nur ein aktiver Inhaber/);
     await expect(signUp("Offen", { "x-haben-einladung": token })).rejects.toThrow(/Einladung ist ungültig/);
+  });
+
+  it("ein alter Link für das Passwort gilt nach jeder Änderung der Rechte nicht mehr", async () => {
+    const { redeemPasswordLink } = await import("../../passwort-link.ts");
+    const petra = await einladen("Petra", { zugaenge: "bearbeiten", belege: "bearbeiten" });
+    const tom = await einladen("Tom", { belege: "lesen" }, "mitarbeiter", petra);
+    const link = await zugang.createPasswordLink(petra.id, tom.id);
+    await zugang.aendereRechte(erika, { userId: tom.id, role: "mitarbeiter", rechte: { belege: "lesen", lohn: "bearbeiten" } });
+    expect(await redeemPasswordLink(link.token, "winter-kiesel-boot-tasse")).toBe(false);
+    expect(await zugang.openPasswordLinks()).toEqual([]);
+  });
+
+  it("wer Zugänge verwaltet und irgendein Recht verliert, lässt mit alten Einladungen und Links niemanden mehr herein", async () => {
+    const { redeemPasswordLink } = await import("../../passwort-link.ts");
+    const petra = await einladen("Petra", { zugaenge: "bearbeiten", belege: "bearbeiten", lohn: "bearbeiten" });
+    const lena = await einladen("Lena", { lohn: "lesen" });
+    const einladung = await zugang.createInvitation(petra.id, { label: "Offen", role: "mitarbeiter", rechte: { lohn: "bearbeiten" } });
+    const link = await zugang.createPasswordLink(petra.id, lena.id);
+    // Ein Recht dazu lässt beides gelten
+    await zugang.aendereRechte(erika, {
+      userId: petra.id,
+      role: "mitarbeiter",
+      rechte: { zugaenge: "bearbeiten", belege: "bearbeiten", lohn: "bearbeiten", bank: "lesen" },
+    });
+    expect(await zugang.openPasswordLinks()).toHaveLength(1);
+    await zugang.aendereRechte(erika, { userId: petra.id, role: "mitarbeiter", rechte: { zugaenge: "bearbeiten", belege: "bearbeiten", bank: "lesen" } });
+    await expect(signUp("Offen", { "x-haben-einladung": einladung.token })).rejects.toThrow(/Einladung ist ungültig/);
+    expect(await redeemPasswordLink(link.token, "winter-kiesel-boot-tasse")).toBe(false);
   });
 
   it("ein entfernter Zugang nimmt seine Rechte mit, im Protokoll bleiben sie", async () => {

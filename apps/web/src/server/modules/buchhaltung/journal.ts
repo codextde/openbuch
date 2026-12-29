@@ -20,6 +20,7 @@ import {
 import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "../../db/index.ts";
+import { buchungstext } from "../../rechte/sicht.ts";
 import { ownAccountName, ownAccountNames, refreshOwnAccountNames } from "../eigene-konten/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { loadGeldkontoNamen } from "./geldkonto-namen.ts";
@@ -270,7 +271,7 @@ export async function loadJournal(year: number, month: number) {
     return {
       id: entry.id,
       date: entry.date,
-      description: entry.description,
+      description: buchungstext(entry.description),
       sourceType: entry.sourceType,
       sourceId: entry.sourceId,
       // Beleg oder Rechnung einer Verrechnung, Umsatz einer Bankzuordnung, Archivbeleg einer übernommenen Buchung

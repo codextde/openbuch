@@ -2,7 +2,7 @@ import { Link, useRouteContext } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
-import { holeDatei } from "../../lib/download.ts";
+import { AUSTAUSCH_HEADER, holeDatei } from "../../lib/download.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { uploadExchangeFilesFn } from "../../server/functions/austausch-dateien.ts";
 import { useIstKanzlei, useRecht } from "../rechte/use-recht.tsx";
@@ -15,8 +15,8 @@ export function useKannAblegen(): boolean {
 }
 
 /**
- * Knopf neben einem Export: legt genau die Datei, die der Download liefert, in den Austausch mit der Steuerberatung. Fehlt,
- * wo `useKannAblegen` nein sagt.
+ * Knopf neben einem Export: legt die Datei, die der Download liefert, in den Austausch mit der Steuerberatung, ohne Namen zum
+ * Lohn und ohne Angaben zu Zugängen (AUSTAUSCH_HEADER). Fehlt, wo `useKannAblegen` nein sagt.
  */
 export function InAustauschLegen({
   url,
@@ -43,7 +43,7 @@ export function InAustauschLegen({
 
   const ablegen = () =>
     void run(async () => {
-      const datei = await holeDatei(url, filename, undefined, headers);
+      const datei = await holeDatei(url, filename, undefined, { ...headers, [AUSTAUSCH_HEADER]: "1" });
       const form = new FormData();
       form.append("files", new File([datei.blob], datei.filename));
       const [ergebnis] = await hochladen({ data: form });
