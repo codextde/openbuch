@@ -163,7 +163,8 @@ function fehlerWerfen(response: ClientResponse, konto?: BankAccount): void {
   );
 }
 
-function antwort<T>(client: FinTSClient, response: ClientResponse, wert: () => T): FintsAntwort<T> {
+/** Antwort der Bank auf einen Auftrag; wirft, wenn der Austausch selbst scheitert */
+export function antwort<T>(client: FinTSClient, response: ClientResponse, wert: () => T): FintsAntwort<T> {
   fehlerWerfen(response);
   if (response.requiresTan) {
     const entkoppelt = (client.config.selectedTanMethod?.isDecoupled ?? false) && response.bankAnswers.some((a) => FREIGABE_IN_DER_APP.has(a.code));
@@ -199,7 +200,7 @@ export type FintsAuszug = Auszug & { format?: UmsatzFormat };
  * Tag als Mitternacht UTC: lib-fints schreibt ihn in HKKAZ und HKCAZ mit toISOString (dataElements/Dat.js). Als lokale
  * Mitternacht stand bei einem Server in deutscher Zeit der Vortag im Auftrag.
  */
-function datum(tag: string): Date {
+export function datum(tag: string): Date {
   const [jahr, monat, t] = tag.split("-").map(Number);
   return new Date(Date.UTC(jahr!, monat! - 1, t));
 }
@@ -240,7 +241,7 @@ export function fintsTanVerfahren(info: BankingInformation): FintsVerfahren[] {
     }));
 }
 
-/** Konten in Euro mit IBAN, für die die Bank Umsätze herausgibt; Kreditkarten und Depots ohne IBAN fallen heraus */
+/** Konten in Euro mit IBAN, für die die Bank Umsätze herausgibt; Karten ohne IBAN nennt fintsKarten (karte.ts), Depots fallen heraus */
 export function fintsKonten(client: FinTSClient): { abrufbar: BankAccount[]; fremdwaehrung: string[]; ohneIban: number } {
   const alle = client.config.bankingInformation.upd?.bankAccounts ?? [];
   const mitIban = alle.filter((k) => k.iban && client.canGetAccountStatements(k));

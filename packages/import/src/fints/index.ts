@@ -1,3 +1,6 @@
+export { fintsAuszuegeMoeglich, fintsKontoauszuege, type FintsKontoauszug } from "./e-auszug.ts";
+export { fintsKarten, fintsKartenumsaetze, type FintsKartenumsaetze, kartenauszug, kartenkennung, letzteVier } from "./karte.ts";
+export { fintsKontostand, type Kontostand } from "./kontostand.ts";
 export { fintsStatement } from "./map.ts";
 export {
   fintsBankMeldung,
@@ -16,3 +19,4 @@ export {
   type FintsZugang,
 } from "./sitzung.ts";
 export type { BankAccount as FintsKonto, BankingInformation as FintsBankdaten, FinTSClient as FintsClient } from "lib-fints";
+export * from "./zahlung/index.ts";
