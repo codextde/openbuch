@@ -1,3 +1,5 @@
+import type { EntwicklungAnsicht } from "./geschaeftsentwicklung.ts";
+
 /*
  * Karten der Übersicht unter „Zu erledigen“ (#4067). Jeder Inhaber ordnet sie für sich und blendet aus, was er nicht
  * braucht. „Zu erledigen“ steht bewusst nicht in der Liste: Es bleibt immer oben, damit keine Frist verschwindet.
@@ -5,7 +7,10 @@
 
 /** Reihenfolge ab Werk; `breit` nimmt die ganze Zeile, die übrigen stehen zu zweit nebeneinander */
 export const KARTEN = [
+  { id: "geschaeftsentwicklung", name: "Geschäftsentwicklung", breit: true, ohneInhalt: "Erscheint, sobald es Zahlen gibt." },
   { id: "kennzahlen", name: "Kennzahlen", breit: true, ohneInhalt: "Erscheint, sobald es Zahlen gibt." },
+  { id: "konten", name: "Konten", breit: false, ohneInhalt: "Erscheint mit dem ersten Konto oder Eintrag im Kassenbuch." },
+  { id: "arbeit", name: "Offene Arbeit", breit: false, ohneInhalt: "Erscheint, sobald etwas offen ist." },
   { id: "voranmeldungen", name: "Letzte Voranmeldungen", breit: false, ohneInhalt: "Erscheint, sobald du Voranmeldungen abgeben musst." },
   { id: "rechnungen", name: "Letzte Rechnungen", breit: false, ohneInhalt: "" },
 ] as const;
@@ -14,17 +19,21 @@ export type KarteId = (typeof KARTEN)[number]["id"];
 export interface Karte {
   id: KarteId;
   sichtbar: boolean;
+  /** Geschäftsentwicklung: welche Beträge zählen (lib/geschaeftsentwicklung.ts); ohne Angabe wie die BWA */
+  ansicht?: EntwicklungAnsicht;
 }
 
 export const KARTEN_AB_WERK: readonly Karte[] = KARTEN.map(({ id }) => ({ id, sichtbar: true }));
 
-const istKarte = (karte: { id: string; sichtbar: boolean }): karte is Karte => KARTEN.some(({ id }) => id === karte.id);
+const istKarte = (karte: GespeicherteKarte): karte is Karte => KARTEN.some(({ id }) => id === karte.id);
+
+type GespeicherteKarte = Omit<Karte, "id"> & { id: string };
 
 /**
  * Die gespeicherte Wahl, `null` ohne Anpassung. Eine Karte, die erst ein Update gebracht hat, fehlt darin: Sie kommt
  * sichtbar hinter die, die ab Werk vor ihr steht. Karten, die es nicht mehr gibt, fallen weg.
  */
-export function kartenLesen(gespeichert: readonly { id: string; sichtbar: boolean }[] | null): readonly Karte[] {
+export function kartenLesen(gespeichert: readonly GespeicherteKarte[] | null): readonly Karte[] {
   return KARTEN.reduce<readonly Karte[]>(
     (karten, { id }, index) => {
       if (karten.some((karte) => karte.id === id)) return karten;

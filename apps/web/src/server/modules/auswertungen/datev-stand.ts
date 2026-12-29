@@ -74,16 +74,10 @@ async function letzteBuchung(tx: Tx, ids: string[]): Promise<string | null> {
  * zählen nicht als Änderung.
  */
 export async function datevExportStand(year: number, zeitraum?: string): Promise<DatevStand | null> {
-  const { from: von, to } = await ledgerRangeDerFirma(year, zeitraum);
-  const bis = addDays(to, -1);
+  const { von, bis } = await tageVon(year, zeitraum);
   const letzter = await letzterExport(von, bis);
   if (!letzter) return null;
-  const exportiert = await exportierteZeitraeume(von, bis);
-  const fehlt = (b: { date: string; seq: number }) => {
-    const enthalten = exportiert.filter((e) => e.von <= b.date && b.date <= e.bis).map((e) => e.seq);
-    return enthalten.length > 0 && b.seq > Math.max(...enthalten);
-  };
-  const spaeter = (await gebuchtNach(Math.min(...exportiert.map((e) => e.seq)), von, bis)).filter(fehlt);
+  const spaeter = await nachgebucht(von, bis);
   const stornos = spaeter.filter((b) => b.storno).length;
   return {
     am: letzter.am,
@@ -95,6 +89,28 @@ export async function datevExportStand(year: number, zeitraum?: string): Promise
     stornos,
     buchungen: await mitBetrag(spaeter.slice(0, DATEV_STAND_HOECHSTENS)),
   };
+}
+
+async function tageVon(year: number, zeitraum?: string) {
+  const { from: von, to } = await ledgerRangeDerFirma(year, zeitraum);
+  return { von, bis: addDays(to, -1) };
+}
+
+/** Buchungen, die nach dem letzten Export ihres Tages dazukamen, die neuesten zuerst */
+async function nachgebucht(von: string, bis: string) {
+  const exportiert = await exportierteZeitraeume(von, bis);
+  if (exportiert.length === 0) return [];
+  const fehlt = (b: { date: string; seq: number }) => {
+    const enthalten = exportiert.filter((e) => e.von <= b.date && b.date <= e.bis).map((e) => e.seq);
+    return enthalten.length > 0 && b.seq > Math.max(...enthalten);
+  };
+  return (await gebuchtNach(Math.min(...exportiert.map((e) => e.seq)), von, bis)).filter(fehlt);
+}
+
+/** IDs und Tage der Nachbuchungen eines Zeitraums, für den Stapel nur mit ihnen */
+export async function datevNachbuchungen(year: number, zeitraum?: string): Promise<{ id: string; date: string }[]> {
+  const { von, bis } = await tageVon(year, zeitraum);
+  return (await nachgebucht(von, bis)).map(({ id, date }) => ({ id, date }));
 }
 
 /** Der Eintrag, mit dem eine Buchung ins Änderungsprotokoll kam; sein `seq` ist ihre Stelle in der Reihenfolge der Commits */

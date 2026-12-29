@@ -19,7 +19,7 @@ export interface PlanQuellePosten {
 }
 
 export interface PlanQuelle {
-  herkunft: Exclude<PlanHerkunft, "vorjahr" | "hand">;
+  herkunft: Exclude<PlanHerkunft, "vorjahr" | "position" | "hand">;
   /** Dauerbeleg, Vorlage, Anlage oder Darlehen, wie in `PlanIst.quelle` */
   id: string;
   bezeichnung: string;

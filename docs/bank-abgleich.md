@@ -51,8 +51,6 @@ An jeder offenen Abbuchung steht **Beleg hochladen**, am Handy auch **Foto aufne
 
 Gibt es keinen Beleg, etwa am Parkautomaten, legt **Kein Beleg …** einen Eigenbeleg als PDF an: Empfänger, wofür, warum es keinen gibt. Er wird gebucht und zugeordnet, immer ohne Vorsteuer (GoBD, Rz. 61).
 
-Auf der **Übersicht** nimmt **Beleg hinzufügen** Dateien und Fotos an. Nach einer einzelnen Datei öffnet sich gleich der Beleg.
-
 ## Beleg in Fremdwährung
 
 Bucht die Bank eine Rechnung in US-Dollar in Euro ab, steht am Beleg der Umsatz, der innerhalb von zehn Tagen und drei Prozent dazu passt. **Buchen und zuordnen** rechnet den Beleg mit dem [Umsatzsteuer-Umrechnungskurs](belege-fremdwaehrung.md) um (§ 16 Abs. 6 UStG) und bucht den Unterschied zur Bank als Kursdifferenz. Den Kurs der Bank übernimmst du nur, wenn dir das Finanzamt den Tageskurs gestattet hat. Fehlt der Kurs des Monats noch, buchst du den Beleg ohne Umsatz und ordnest ihn später zu.

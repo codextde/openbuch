@@ -55,12 +55,12 @@ function netGroups(payments: EuerPayment[]): Netted[] {
 }
 
 /**
- * Zeile einer direkt gebuchten Einnahme (Netto): nicht steuerbare und nach § 4 UStG steuerfreie Einnahmen in der Zeile der
+ * Zeile einer direkt gebuchten Einnahme (Netto): nicht steuerbare, nach § 4 UStG steuerfreie und nach § 12 Abs. 3 UStG mit 0 % besteuerte Einnahmen in der Zeile der
  * steuerfreien Einnahmen des Monats (16, als Kleinunternehmer 12) wie im Journal (journal-euer.ts), Erlöse mit 0 % als
  * Kleinunternehmer, sonst umsatzsteuerpflichtig
  */
 const direktEinnahmeZeile = (kategorie: DirektKategorie, steuersatz: number, steuerfrei: EuerLineKey): EuerLineKey =>
-  istNichtSteuerbareDirekteinnahme(kategorie) || kategorie === "steuerfrei"
+  istNichtSteuerbareDirekteinnahme(kategorie) || kategorie === "steuerfrei" || kategorie === "nullsatz"
     ? steuerfrei
     : steuersatz === 0
       ? "einnahmenKleinunternehmer"

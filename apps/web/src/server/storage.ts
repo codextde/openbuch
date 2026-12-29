@@ -50,6 +50,12 @@ export async function storeFile(bytes: Uint8Array, tx?: Tx): Promise<string> {
 }
 
 export const loadFile = (sha256: string) => storage().speicher.laden(sha256);
+
+/** Größe laut Speicher, ohne die Datei zu lesen; verschlüsselt mit dem kleinen Aufschlag dafür. null, wenn sie fehlt */
+export async function fileSize(sha256: string): Promise<number | null> {
+  const { speicher } = storage();
+  return (await speicher.nachsehen(speicher.name(sha256)))?.groesse ?? null;
+}
 export const removeFile = (sha256: string) => storage().speicher.entfernen(sha256);
 export const checkFiles = (...args: Parameters<AuflistbarerDateispeicher["pruefenAlle"]>) => storage().speicher.pruefenAlle(...args);
 /** Was im Verzeichnis liegt, für die Prüfung beim Start: unverschlüsselt und unter welchen Schlüsseln */

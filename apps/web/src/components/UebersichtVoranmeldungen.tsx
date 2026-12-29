@@ -1,6 +1,7 @@
 import { formatEuro, periodKey, periodLabel } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { formatDate } from "../lib/format.ts";
+import type { getLaufendeVoranmeldung } from "../server/functions/uebersicht.ts";
 import type { UebersichtDaten } from "./UebersichtKennzahlen.tsx";
 
 /** Das Zertifikat ist keine Kennzahl; es gehört zum Senden der Voranmeldungen, Ablauf und Fehlen meldet „Zu erledigen“ */
@@ -13,11 +14,26 @@ function ZertifikatZeile({ certificate }: { certificate: UebersichtDaten["certif
   );
 }
 
-/** Die zuletzt gesendeten Voranmeldungen auf der Übersicht */
-export function LetzteVoranmeldungen({ data, elsterHinweise }: { data: UebersichtDaten; elsterHinweise: boolean }) {
+type Laufend = Awaited<ReturnType<typeof getLaufendeVoranmeldung>>;
+
+/** Die zuletzt gesendeten Voranmeldungen auf der Übersicht, davor der laufende Zeitraum mit dem Betrag bis heute */
+export function LetzteVoranmeldungen({ data, elsterHinweise, laufend }: { data: UebersichtDaten; elsterHinweise: boolean; laufend: Laufend }) {
   return (
     <section className="card" aria-labelledby="recent-heading">
       <h2 id="recent-heading">Letzte Voranmeldungen</h2>
+      {laufend && (
+        <div className="history-row">
+          <div className="karten-zeile">
+            <Link to="/umsatzsteuer/$zeitraum" params={{ zeitraum: periodKey(laufend.period) }}>
+              {periodLabel(laufend.period)}
+            </Link>
+            <span className="small muted">läuft noch · fällig {formatDate(laufend.faellig)}</span>
+          </div>
+          <span className="voranmeldung-bisher">
+            <span className="small muted">bisher</span> <span className="amount">{formatEuro(laufend.kz83)}</span>
+          </span>
+        </div>
+      )}
       {data.recent.length === 0 ? (
         <p className="muted">Noch keine Voranmeldung über Haben gesendet.</p>
       ) : (

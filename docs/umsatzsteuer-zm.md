@@ -7,7 +7,7 @@ description: >-
 
 # Zusammenfassende Meldung
 
-Leistungen an Unternehmer im EU-Ausland mit Reverse Charge (Kz 21) und innergemeinschaftliche Lieferungen (Kz 41) meldest du zusätzlich dem Bundeszentralamt für Steuern (BZSt), je USt-IdNr. des Kunden und Umsatzart die Summe eines Kalendervierteljahres.
+Leistungen an Unternehmer im EU-Ausland mit Reverse Charge (Kz 21) und innergemeinschaftliche Lieferungen (Kz 41) meldest du zusätzlich dem Bundeszentralamt für Steuern (BZSt), je USt-IdNr. des Kunden und Umsatzart die Summe eines Kalendervierteljahres, bei mehr als 50.000 € Lieferungen im Quartal [je Monat](umsatzsteuer-zm-monatlich.md).
 
 Frist ist der 25. Tag nach Quartalsende (§ 18a Abs. 1, 2 und 7 UStG). Eine Dauerfristverlängerung gilt dafür nicht. Kleinunternehmer melden nichts (§ 18a Abs. 4 UStG). Kunden in Monaco zählen dabei wie Kunden in Frankreich ([Sondergebiete](umsatzsteuer-sondergebiete.md#monaco)).
 
@@ -25,7 +25,7 @@ Bist du das ganze Jahr von der Voranmeldung befreit, kannst du statt der Quartal
 
 Du wählst es beim [Voranmeldungszeitraum](umsatzsteuer-zeitraum.md#voranmeldungszeitraum) unter **Zusammenfassende Meldung**. Liegen Vorjahr oder Jahr laut Buchungen über einer der beiden Grenzen, warnt Haben beim Speichern und auf der Seite der Meldung; Umsätze von vor Haben und neue Fahrzeuge kennt es nicht.
 
-Es gibt dann eine Frist und eine Meldung im Jahr, mit den Jahressummen je USt-IdNr. und Umsatzart. Wo diese Seite vom Quartal spricht, gilt das Kalenderjahr.
+Es gibt dann eine Frist und eine Meldung im Jahr, mit den Jahressummen je USt-IdNr. und Umsatzart. Wo diese Seite vom Quartal spricht, gilt bei jährlicher Meldung das Kalenderjahr, bei [monatlicher](umsatzsteuer-zm-monatlich.md) der Monat.
 
 Ist für das Jahr schon ein Quartal gemeldet, geht der Wechsel erst ab dem nächsten Jahr, ebenso zurück nach einer Jahresmeldung. Solange eine Meldung gesendet wird oder unklar ist, ob sie angekommen ist, lehnt Haben den Wechsel ab.
 
@@ -54,10 +54,11 @@ Haben fasst alles je USt-IdNr. des Kunden und Umsatzart zusammen und meldet voll
 | Voranmeldungen des Quartals noch nicht alle gesendet | Hinweis; der Abgleich mit Kz 21 folgt danach. Bei Befreiung entfällt er |
 | Summe weicht von Kz 21 bzw. Kz 41 der gesendeten Voranmeldungen ab | Warnung. Bis zu einem Euro je Zeile und Voranmeldung ist Rundung; mehr heißt: Voranmeldung oder Meldung braucht eine Berichtigung. Die Meldung für das Kalenderjahr vergleicht Haben mit der gesendeten Umsatzsteuererklärung |
 | [Jährliche Meldung](#jährlich-bei-befreiung) über einer ihrer Grenzen | Warnung; klär mit dem Bundeszentralamt für Steuern, ob du je Quartal melden musst |
-| Quartal, obwohl jährlich gemeldet wird, oder umgekehrt | Senden und Vermerken gesperrt, mit Link zum richtigen Zeitraum |
+| Quartal, obwohl jährlich oder monatlich gemeldet wird, oder umgekehrt | Senden und Vermerken gesperrt, mit Link zum richtigen Zeitraum |
 | Kalenderjahr läuft noch | Hinweis; Senden geht, spätere Umsätze brauchen aber eine Berichtigung |
-| Mehr als 50.000 € Lieferungen im Quartal (nicht bei jährlicher Meldung) | Senden gesperrt: Die Meldung ist dann monatlich abzugeben (§ 18a Abs. 1 Satz 2 UStG), das kann Haben nicht; gib sie im BZStOnline-Portal ab |
-| Lieferungen im Quartal | Hinweis, bei jährlicher Meldung nur der Gelangensnachweis: Lagen sie in einem der vier vorangegangenen Quartale über 50.000 €, ist ebenfalls monatlich zu melden; für jede Lieferung gehört der Gelangensnachweis (§ 17a UStDV) zu den Unterlagen |
+| Lieferungen im ersten oder zweiten Monat des Quartals oder in einem der vier Quartale davor über 50.000 €, die Meldung steht aber auf Quartal | Senden gesperrt, mit Knopf zum [monatlichen Melden](umsatzsteuer-zm-monatlich.md) |
+| Lieferungen erst im dritten Monat über 50.000 €, oder monatlich gemeldet, obwohl die Grenze lange nicht erreicht ist | Hinweis mit Knopf zum Umstellen |
+| Lieferungen im Quartal | Hinweis: Für jede Lieferung gehört der Gelangensnachweis (§ 17a UStDV) zu den Unterlagen |
 
 ## Senden
 
@@ -79,18 +80,18 @@ Der Bereich steht offen, solange die Vorprüfung das Senden sperrt oder die eige
 
 Die Meldezeilen tippst du nicht ab: Als gemeldet gelten die Zeilen, die Haben zeigt, und mit **Abgabe vermerken** bestätigst du, dass sie dem Protokoll entsprechen. Weichen sie ab, korrigiere erst Rechnungen oder Kontakte.
 
-Je Quartal gibt es einen Vermerk, auch bei drei Monatsmeldungen; er lässt sich nicht ändern oder zurücknehmen und steht mit dem Protokoll im **Verlauf**. Danach ist die Frist erledigt, und Haben vergleicht wie nach einer Übermittlung ([Berichtigung](#berichtigung)).
+Je Zeitraum gibt es einen Vermerk, für ein Quartal auch dann nur einen, wenn du drei Monatsmeldungen abgegeben hast; er lässt sich nicht ändern oder zurücknehmen und steht mit dem Protokoll im **Verlauf**. Danach ist die Frist erledigt, und Haben vergleicht wie nach einer Übermittlung ([Berichtigung](#berichtigung)).
 
 ## Berichtigung
 
 Nach der Echtübermittlung oder dem Vermerk vergleicht Haben die Zeilen aus den Rechnungen mit dem Stand beim BZSt. Ändert sich eine Zeile, etwa weil eine Rechnung mit Datum im Quartal erst später festgeschrieben wird, zeigt der Bereich **Übermittelt** (nach einem Vermerk **Abgegeben**) die Zeilen, die eine Berichtigung senden würde: nur die geänderten, eine entfallene mit 0 €.
 
-Die Berichtigung geht innerhalb eines Monats, nachdem du den Fehler erkannt hast (§ 18a Abs. 10 UStG). Haben berichtigt nur das Quartal: Hast du monatlich gemeldet und vermerkt, berichtige die Monatsmeldung dort, wo du sie abgegeben hast.
+Die Berichtigung geht innerhalb eines Monats, nachdem du den Fehler erkannt hast (§ 18a Abs. 10 UStG). Haben berichtigt den Zeitraum, der gemeldet ist: Hast du drei Monatsmeldungen in einem Vermerk für das Quartal, berichtige die Monatsmeldung dort, wo du sie abgegeben hast.
 
 Ein Storno oder eine Gutschrift in einem späteren Quartal ist keine Berichtigung: Sie mindert das Quartal, in dem sie ausgestellt ist.
 
 ## Grenzen
 
 - Keine Dreiecksgeschäfte (Umsatzart D, § 25b UStG): Die Rechnungen von Haben kennen sie nicht.
-- Keine Monatsmeldung (§ 18a Abs. 1 Satz 2 und Abs. 3 UStG). Die vier vorangegangenen Quartale prüft Haben nicht.
+- Sonstige Leistungen jeden Monat statt je Quartal zu melden (§ 18a Abs. 3 UStG) geht nicht.
 - Eine außerhalb von Haben abgegebene Berichtigung lässt sich nicht [vermerken](#außerhalb-von-haben-abgegeben).

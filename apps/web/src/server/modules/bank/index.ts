@@ -163,6 +163,7 @@ export {
   addDocumentCashEntry,
   addImportedCashEntries,
   cashBalance,
+  kassenstand,
   cashBook,
   cashBookCsv,
   cashBookFile,

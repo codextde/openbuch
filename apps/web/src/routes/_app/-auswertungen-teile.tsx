@@ -100,7 +100,20 @@ export const M = { top: 12, right: 8, bottom: 28, left: 72 };
 export const GAP = 2;
 
 /** `jahr`: das Jahr als Text („2025/26“); `einnahmen` und `ausgaben` je Kalendermonat, `monate` gibt die Reihenfolge vor */
-export function MonthlyChart({ jahr, monate, einnahmen, ausgaben }: { jahr: string; monate: Monat[]; einnahmen: number[]; ausgaben: number[] }) {
+export function MonthlyChart({
+  jahr,
+  monate,
+  einnahmen,
+  ausgaben,
+  art = "netto",
+}: {
+  jahr: string;
+  monate: Monat[];
+  einnahmen: number[];
+  ausgaben: number[];
+  /** Was die Beträge zählt, für die Beschreibung des Diagramms */
+  art?: string;
+}) {
   const [active, setActive] = useState<number | null>(null);
   const [chartRef, W] = useChartWidth();
   const values = [...einnahmen, ...ausgaben];
@@ -119,7 +132,7 @@ export function MonthlyChart({ jahr, monate, einnahmen, ausgaben }: { jahr: stri
 
   return (
     <div className="chart" ref={chartRef} onPointerLeave={() => setActive(null)}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`Säulendiagramm: Einnahmen und Ausgaben je Monat ${jahr}, netto in Euro`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`Säulendiagramm: Einnahmen und Ausgaben je Monat ${jahr}, ${art} in Euro`}>
         <g aria-hidden="true">
           {ticks.map((t) => (
             <g key={t}>
@@ -159,7 +172,11 @@ export function MonthlyChart({ jahr, monate, einnahmen, ausgaben }: { jahr: stri
           );
         })}
       </svg>
-      {empty && <p className="chart-empty small muted">Keine Zahlungen in {jahr}.</p>}
+      {empty && (
+        <p className="chart-empty small muted">
+          {art === "netto" ? "Keine Zahlungen" : "Noch keine Beträge"} in {jahr}.
+        </p>
+      )}
       {active !== null && (
         <div
           className="chart-tooltip"

@@ -32,6 +32,7 @@ import {
   frequencyOverview,
   kleinunternehmerAmMonatsende,
   kz39For,
+  ladeZmWechsel,
   loadFrequencies,
   meinElsterUstvaWerte,
   periodProblem,
@@ -102,7 +103,7 @@ export const getVatPeriod = createServerFn({ method: "GET" })
     return {
       period,
       /** Meldezeitraum der Zusammenfassenden Meldung dazu: Quartal oder Kalenderjahr */
-      zmZeitraum: zmZeitraumDesMonats(settings, last),
+      zmZeitraum: zmZeitraumDesMonats(settings, last, await ladeZmWechsel()),
       // Mit Dauerfristverlängerung einen Monat später (§ 46 UStDV)
       dueDate: dueDate(period, company.bundesland, dauerfrist.active),
       /** Dauerfristverlängerung und Sondervorauszahlung des Jahres */
