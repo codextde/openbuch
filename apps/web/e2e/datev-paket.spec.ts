@@ -19,10 +19,13 @@ async function lade(knopf: Locator): Promise<{ download: Download; bytes: Uint8A
 test("lädt Stapel und Belegbilder mit denselben Kennungen, das Konto der Kanzlei steht nur im Stapel", async ({ page }) => {
   await gehe(page, "/einstellungen?bereich=export");
   const anpassen = page.getByRole("region", { name: "Stapel an die Kanzlei anpassen" });
-  await anpassen.getByRole("combobox", { name: "Konto in OpenBuch" }).fill("8400");
-  await anpassen.getByLabel("Konto bei der Steuerberatung").fill("8411");
+  await anpassen.getByRole("combobox", { name: "Konto in OpenBuch" }).fill("1200");
+  await anpassen.getByLabel("Konto bei der Steuerberatung").fill("8400");
   await anpassen.getByRole("button", { name: "Zuordnen" }).click();
-  await expect(anpassen.getByRole("cell", { name: "8411" })).toBeVisible();
+  await expect(anpassen.getByText(/^8400 ist in DATEV ein Automatikkonto/)).toBeVisible();
+  await anpassen.getByLabel("Konto bei der Steuerberatung").fill("1290");
+  await anpassen.getByRole("button", { name: "Zuordnen" }).click();
+  await expect(anpassen.getByRole("cell", { name: "1290" })).toBeVisible();
 
   const karte = page.getByRole("form", { name: "DATEV-Export" });
   await karte.getByLabel("Beraternummer").fill("29098");
@@ -39,12 +42,12 @@ test("lädt Stapel und Belegbilder mit denselben Kennungen, das Konto der Kanzle
   const stapel = await lade(karte.getByRole("link", { name: "Buchungsstapel herunterladen" }));
   const text = new TextDecoder("windows-1252").decode(stapel.bytes);
   for (const guid of guids) expect(text).toContain(`"BEDI ""${guid}"""`);
-  expect(text).toContain(";8411;");
-  expect(text).not.toContain(";8400;");
+  expect(text).toContain(";1290;");
+  expect(text).not.toContain(";1200;");
   await expect(karte.getByText(/^Buchungsstapel zuletzt exportiert am/)).toBeVisible();
 
-  await anpassen.getByRole("button", { name: "Zuordnung für 8400 entfernen" }).click();
-  await expect(anpassen.getByRole("cell", { name: "8411" })).toHaveCount(0);
+  await anpassen.getByRole("button", { name: "Zuordnung für 1200 entfernen" }).click();
+  await expect(anpassen.getByRole("cell", { name: "1290" })).toHaveCount(0);
 });
 
 test("stellt Belege ohne Stapel für eine Kanzlei zusammen, die selbst bucht", async ({ page }) => {

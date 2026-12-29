@@ -14,7 +14,6 @@ import { DatevKarten } from "../../components/datev/DatevKarten.tsx";
 import { KontoabrufKarten } from "../../components/FintsCard.tsx";
 import { ExchangeRatesCard } from "../../components/ExchangeRatesCard.tsx";
 import { ExportCard } from "../../components/ExportCard.tsx";
-import { ExporteHinweis } from "../../components/ExportKarten.tsx";
 import { SettingsExportCard } from "../../components/SettingsExportCard.tsx";
 import { SettingsImportCard } from "../../components/SettingsImportCard.tsx";
 import { InboxCard } from "../../components/InboxCard.tsx";
@@ -372,7 +371,6 @@ function SettingsPage() {
             <>
               <SettingsImportCard neueInstanz={neueInstanz} />
               <ExportCard years={archivJahre} />
-              <ExporteHinweis />
               <SettingsExportCard />
               <DatevKarten years={datevJahre} archivJahre={archivJahre} numbers={datev} anpassung={datevAnpassung} />
               <ArchiveTargetCard data={ablage} />

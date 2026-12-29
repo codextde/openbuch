@@ -3,7 +3,7 @@ import { ledgerRange } from "../buchhaltung/index.ts";
 import { type Company, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 import { DatevExportError } from "./datev-fehler.ts";
 import { datevJournal } from "./datev-journal.ts";
-import { ladeDatevKonten, ladeDatevOptionen } from "./datev-optionen.ts";
+import { datevKontenangaben, ladeDatevOptionen } from "./datev-optionen.ts";
 import { datevNachbuchungen } from "./datev-stand.ts";
 import { datevZusaetze } from "./datev-zusatzangaben.ts";
 
@@ -43,8 +43,7 @@ export async function grundlage(company: Company, year: number, now: Date, zeitr
       description: `Haben ${stamm}${wahl.nachbuchungen ? " Nachbuchung" : ""}`,
       kontenrahmen,
       createdAt: now,
-      kontenlaenge: optionen.kontenlaenge,
-      konten: new Map((await ladeDatevKonten(kontenrahmen)).map((k) => [k.konto, k.ziel])),
+      ...(await datevKontenangaben(kontenrahmen)),
     },
   };
 }

@@ -143,7 +143,8 @@ function Kontenzuordnung({ anpassung: { kontenrahmen, konten, zuordnungen: anfan
     <form ref={pruefung.form} noValidate className="stack" style={{ gap: 12, borderTop: "1px solid var(--line)", paddingTop: 16 }} onSubmit={onSubmit}>
       <h3 style={{ margin: 0 }}>Konten der Kanzlei</h3>
       <p className="small muted" style={{ margin: 0 }}>
-        Führt die Kanzlei ein Konto unter einer anderen Nummer, etwa dein Bankkonto, steht im Stapel ihre Nummer.
+        Führt die Kanzlei ein Konto unter einer anderen Nummer, etwa dein Bankkonto, steht im Stapel ihre Nummer. Erlös- und Steuerkonten und andere, an denen
+        DATEV die Steuer erkennt, behalten ihre.
       </p>
       {zuordnungen.length > 0 && (
         <ScrollTable className="report-table">

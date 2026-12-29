@@ -29,5 +29,7 @@ Unter **Stapel an die Kanzlei anpassen** stellst du ein, was die Kanzlei anders 
 - **Stellen der Sachkonten:** 4 bis 8. Haben füllt die Konten rechts mit Nullen auf (`4920` wird bei sechs Stellen `492000`), Personenkonten haben eine Stelle mehr ([DATEV-Format, Kopfsatz](https://developer.datev.de/de/file-formats/details/datev-format/format-description/header), Feld 14).
 - **Leistungsdatum:** füllt die Spalten **Leistungsdatum** und **Datum Zuord. Steuerperiode**. Die Kanzlei muss es in ihrem Rechnungswesen freigeschaltet haben. Für Buchungen mit Leistung im zweiten Halbjahr 2020 bleibt es leer.
 - **USt-IdNr.:** steht bei innergemeinschaftlichen Lieferungen und Leistungen nach § 13b an Kunden in der EU in der Spalte **EU-Land u. UStID**, damit die Kanzlei die Zusammenfassende Meldung abgleichen kann.
-- **Konten der Kanzlei:** Führt sie ein Konto unter einer anderen Nummer, etwa dein Bankkonto, trägst du ihre Nummer ein. Das geht für jedes Konto, auch nach der ersten Buchung.
+- **Konten der Kanzlei:** Führt sie ein Konto unter einer anderen Nummer, etwa dein Bankkonto, trägst du ihre Nummer ein. Das geht auch nach der ersten Buchung.
+
+    Erlös-, Wareneingangs- und Steuerkonten, an deren Nummer DATEV die Steuer oder die Zeile der Umsatzsteuer-Voranmeldung erkennt, behalten ihre Nummer, sonst fehlte die Steuer in DATEV oder stünde doppelt. Rechnet DATEV auf einem eigenen Konto der Kanzlei Steuer, trag es hier ebenso wenig ein: Haben kennt nur die Konten des Standardkontenrahmens.
 - **Buchungstext für die Kanzlei:** am Beleg unter den Positionen, höchstens 60 Zeichen. Er ersetzt im Stapel den Text aus Nummer und Lieferant, auch bei einem gebuchten Beleg.

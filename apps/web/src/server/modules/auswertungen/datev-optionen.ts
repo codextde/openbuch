@@ -1,4 +1,4 @@
-import { KONTENLAENGE_HOECHSTENS, KONTENLAENGE_STANDARD } from "@haben/import";
+import { type DatevKontenangaben, datevZuordnungProblem, KONTENLAENGE_HOECHSTENS, KONTENLAENGE_STANDARD } from "@haben/import";
 import type { Kontenrahmen } from "@haben/core";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -41,6 +41,16 @@ export const ladeDatevKonten = (kontenrahmen: Kontenrahmen, q: Db | Tx = db): Pr
     .where(eq(datevKonten.kontenrahmen, kontenrahmen))
     .orderBy(asc(datevKonten.konto));
 
+/** Für die Datei. Eine Zuordnung, die in DATEV die Steuer verändern würde, hält den Export an */
+export async function datevKontenangaben(kontenrahmen: Kontenrahmen): Promise<DatevKontenangaben> {
+  const [{ kontenlaenge }, zuordnungen] = await Promise.all([ladeDatevOptionen(), ladeDatevKonten(kontenrahmen)]);
+  for (const { konto, ziel } of zuordnungen) {
+    const problem = datevZuordnungProblem(kontenrahmen, konto, ziel);
+    if (problem) throw new DatevExportError(`${problem} Entferne die Zuordnung ${konto} zu ${ziel} unter „Stapel an die Kanzlei anpassen“.`);
+  }
+  return { kontenlaenge, konten: new Map(zuordnungen.map((z) => [z.konto, z.ziel])) };
+}
+
 /** Für die Einstellungen: Optionen, Zuordnungen und die Namen der Konten im Kontenrahmen der Firma */
 export async function datevAnpassung() {
   const { kontenrahmen } = await loadCompany();
@@ -82,6 +92,8 @@ export async function speichereDatevKonto(actor: string, eingabe: z.input<typeof
       await tx.delete(datevKonten).where(stelle);
       return;
     }
+    const problem = datevZuordnungProblem(kontenrahmen, konto, ziel);
+    if (problem) throw new DatevExportError(problem, { felder: ["ziel"] });
     const { kontenlaenge } = await ladeDatevOptionen(tx);
     if (zuLang([{ konto, ziel }], kontenlaenge))
       throw new DatevExportError(`Die Sachkonten haben im Export ${kontenlaenge} Stellen; ${ziel} ist länger. Ändere zuerst die Länge der Sachkonten.`, {

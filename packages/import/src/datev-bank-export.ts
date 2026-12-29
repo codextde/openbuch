@@ -40,6 +40,7 @@ const text = (wert: string, laenge: number) =>
 
 const tag = (datum: string | null) => datum?.split("-").reverse().join(".") ?? "";
 
+/** Feld 7: zwei Nachkommastellen, „durch Punkt oder Komma getrennt“, Vorzeichen nur bei Minus nötig; DATEV nennt als Beispiel -20.00 */
 const umsatz = (cents: Cents) => `${cents < 0 ? "-" : ""}${Math.floor(Math.abs(cents) / 100)}.${String(Math.abs(cents) % 100).padStart(2, "0")}`;
 
 /** Text auf Felder zu 27 Zeichen, an Wortgrenzen; passt er so nicht, ohne Rücksicht darauf, damit möglichst viel ankommt */

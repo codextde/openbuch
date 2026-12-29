@@ -126,6 +126,17 @@ describe.skipIf(!testDatabaseUrl)("DATEV-Stapel mit Belegpaket und Optionen (Pos
     expect(spalten(ohne.bytes).zeilen.every((z) => z.link === "")).toBe(true);
   });
 
+  it("nimmt die Größe des Rechnungs-PDFs aus dem Speicher, ohne es zu lesen", async () => {
+    const { fileSize, loadFile } = await import("../../storage.ts");
+    const [r] = await sql<{ sha: string }[]>`select pdf_sha256 as sha from invoices where id = ${beleg.rechnung}`;
+    const groesse = (await loadFile(r!.sha)).byteLength;
+    expect(await fileSize(r!.sha)).toBe(groesse);
+    expect(await fileSize("0".repeat(64))).toBeNull();
+    const { paketBelege } = await import("./datev-belegpaket-quellen.ts");
+    const belege = await paketBelege({ year: 2026, zeitraum: "m3", modus: "vorschlag" });
+    expect(belege.find((b) => b.id === beleg.rechnung)!.dateien[0]).toMatchObject({ endung: "pdf", bytes: groesse });
+  });
+
   it("gibt ohne Stapel auch offene Belege mit Rechnungsdaten und Kontovorschlag mit", async () => {
     const { plan, filename, dateien, xml } = await zip({ year: 2026, zeitraum: "m3", modus: "vorschlag" });
     expect(filename).toBe("Belege-mit-Vorschlag_2026-03.zip");
@@ -153,7 +164,8 @@ describe.skipIf(!testDatabaseUrl)("DATEV-Stapel mit Belegpaket und Optionen (Pos
 
   it("passt Kontenlänge, Kontonummern, Leistungsdatum, USt-IdNr. und Buchungstext nur im Stapel an", async () => {
     await datev.speichereDatevOptionen(actor, { kontenlaenge: 6, leistungsdatum: true, ustId: true, paketMb: 100 });
-    await datev.speichereDatevKonto(actor, { kontenrahmen: "SKR03", konto: "1600", ziel: "33000" });
+    await datev.speichereDatevKonto(actor, { kontenrahmen: "SKR03", konto: "1600", ziel: "16050" });
+    await expect(datev.speichereDatevKonto(actor, { kontenrahmen: "SKR03", konto: "8400", ziel: "8500" })).rejects.toThrow("Automatikkonto");
     await datev.speichereKanzleiBuchungstext(actor, beleg.jpeg, "  Handy   März ");
     const { bytes } = await datev.datevExport(2026, jetzt, undefined, "q1");
     const { kopf, zeilen } = spalten(bytes);
@@ -163,14 +175,14 @@ describe.skipIf(!testDatabaseUrl)("DATEV-Stapel mit Belegpaket und Optionen (Pos
     expect(rechnung.periode).toMatch(/^\d{8}$/);
     const handy = zeilen.filter((z) => z.text === "Handy März");
     expect(handy.length).toBeGreaterThan(0);
-    expect(handy.flatMap((z) => [z.konto, z.gegenkonto])).toEqual(expect.arrayContaining(["492000", "330000"]));
+    expect(handy.flatMap((z) => [z.konto, z.gegenkonto])).toEqual(expect.arrayContaining(["492000", "160500"]));
     // Das Journal bleibt vierstellig
     expect((await sql`select distinct length(account) as n from journal_lines`).map((r) => r.n)).toEqual([4]);
 
-    await expect(datev.speichereDatevOptionen(actor, { kontenlaenge: 4, leistungsdatum: false, ustId: false, paketMb: 100 })).rejects.toThrow("33000");
+    await expect(datev.speichereDatevOptionen(actor, { kontenlaenge: 4, leistungsdatum: false, ustId: false, paketMb: 100 })).rejects.toThrow("16050");
     await datev.speichereDatevKonto(actor, { kontenrahmen: "SKR03", konto: "1600", ziel: "" });
     await datev.speichereDatevOptionen(actor, { kontenlaenge: 4, leistungsdatum: false, ustId: false, paketMb: 100 });
-    await expect(datev.speichereDatevKonto(actor, { kontenrahmen: "SKR03", konto: "1600", ziel: "33000" })).rejects.toThrow("4 Stellen");
+    await expect(datev.speichereDatevKonto(actor, { kontenrahmen: "SKR03", konto: "1600", ziel: "16050" })).rejects.toThrow("4 Stellen");
     await datev.speichereKanzleiBuchungstext(actor, beleg.jpeg, "");
     expect(await datev.kanzleiBuchungstext(beleg.jpeg)).toBe("");
     const wiederStandard = await datev.datevExport(2026, jetzt, undefined, "q1");

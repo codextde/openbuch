@@ -3,7 +3,7 @@ import { db, schema } from "../../db/index.ts";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
 import { inVorlageSql } from "../../db/vorlagegrundlage.ts";
 import { generatedPdf } from "../../erzeugtes-pdf.ts";
-import { loadFile } from "../../storage.ts";
+import { fileSize, loadFile } from "../../storage.ts";
 import { type BelegbildQuelle, belegbildQuellenImZeitraum, DATEV_BILDTYPEN } from "../auswertungen/index.ts";
 import { ledgerRangeDerFirma } from "../buchhaltung/index.ts";
 import { EXTENSIONS } from "./export-paths.ts";
@@ -35,6 +35,19 @@ const datei = (mimeType: string, sha256: string, bytes: number): PaketBelegDatei
   laden: async () => new Uint8Array(await loadFile(sha256)),
 });
 
+const GLEICHZEITIG = 20;
+
+/** Größen abgelegter PDFs, sie stehen in keiner Tabelle. Eine fehlende oder nicht lesbare Datei zählt 0 und fällt beim Packen auf */
+async function dateigroessen(hashes: readonly string[]): Promise<Map<string, number>> {
+  const groessen = new Map<string, number>();
+  const offen = hashes.values();
+  const abarbeiten = async () => {
+    for (const sha256 of offen) groessen.set(sha256, (await fileSize(sha256).catch(() => null)) ?? 0);
+  };
+  await Promise.all(Array.from({ length: GLEICHZEITIG }, abarbeiten));
+  return groessen;
+}
+
 async function rechnungen(ids: string[]): Promise<Omit<PaketBeleg, "art">[]> {
   if (ids.length === 0) return [];
   const { invoices } = schema;
@@ -51,40 +64,31 @@ async function rechnungen(ids: string[]): Promise<Omit<PaketBeleg, "art">[]> {
     })
     .from(invoices)
     .where(inArray(invoices.id, ids));
-  return Promise.all(
-    zeilen.map(async (r) => {
-      const pdfLaden = async () => {
-        const [zeile] = await db.select({ pdf: invoices.pdf, sha256: invoices.pdfSha256 }).from(invoices).where(eq(invoices.id, r.id));
-        const pdf = zeile && (await generatedPdf(zeile.pdf, zeile.sha256));
-        if (!pdf) throw new Error("PDF fehlt");
-        return new Uint8Array(pdf);
-      };
-      const xmlLaden = async () => {
-        const [zeile] = await db.select({ xml: invoices.xml }).from(invoices).where(eq(invoices.id, r.id));
-        return new TextEncoder().encode(zeile?.xml ?? "");
-      };
-      // Die Größe eines abgelegten PDFs steht nirgends; eine nicht lesbare Datei zählt 0 und fällt beim Packen auf
-      const pdfBytes =
-        r.pdfBytes ??
-        (r.sha256
-          ? await loadFile(r.sha256).then(
-              (b) => b.byteLength,
-              () => 0,
-            )
-          : null);
-      return {
-        id: r.id,
-        datum: r.datum,
-        nummer: r.nummer ?? "",
-        name: r.buyer?.name ?? "",
-        dateien: [
-          ...(pdfBytes === null ? [] : [{ endung: "pdf", bytes: Number(pdfBytes), laden: pdfLaden }]),
-          // Im ZUGFeRD-PDF steckt das XML schon
-          ...(r.xmlBytes && r.format !== "zugferd" ? [{ endung: "xml", bytes: Number(r.xmlBytes), laden: xmlLaden }] : []),
-        ],
-      };
-    }),
-  );
+  const abgelegt = await dateigroessen(zeilen.flatMap((r) => (r.pdfBytes === null && r.sha256 ? [r.sha256] : [])));
+  return zeilen.map((r) => {
+    const pdfLaden = async () => {
+      const [zeile] = await db.select({ pdf: invoices.pdf, sha256: invoices.pdfSha256 }).from(invoices).where(eq(invoices.id, r.id));
+      const pdf = zeile && (await generatedPdf(zeile.pdf, zeile.sha256));
+      if (!pdf) throw new Error("PDF fehlt");
+      return new Uint8Array(pdf);
+    };
+    const xmlLaden = async () => {
+      const [zeile] = await db.select({ xml: invoices.xml }).from(invoices).where(eq(invoices.id, r.id));
+      return new TextEncoder().encode(zeile?.xml ?? "");
+    };
+    const pdfBytes = r.pdfBytes ?? (r.sha256 ? abgelegt.get(r.sha256)! : null);
+    return {
+      id: r.id,
+      datum: r.datum,
+      nummer: r.nummer ?? "",
+      name: r.buyer?.name ?? "",
+      dateien: [
+        ...(pdfBytes === null ? [] : [{ endung: "pdf", bytes: Number(pdfBytes), laden: pdfLaden }]),
+        // Im ZUGFeRD-PDF steckt das XML schon
+        ...(r.xmlBytes && r.format !== "zugferd" ? [{ endung: "xml", bytes: Number(r.xmlBytes), laden: xmlLaden }] : []),
+      ],
+    };
+  });
 }
 
 const belegTag = sql<string>`coalesce(${schema.documents.documentDate}, (${schema.documents.uploadedAt} at time zone 'Europe/Berlin')::date)::text`;

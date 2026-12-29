@@ -53,12 +53,20 @@ describe("Zusatzangaben im Buchungsstapel", () => {
   });
 
   it("schreibt längere Konten mit Nullen am Ende, Personenkonten eine Stelle länger, und die Nummern der Kanzlei", () => {
-    const { bytes } = buildDatevBuchungsstapel({ ...header, kontenlaenge: 6, konten: new Map([["8400", "8401"]]) }, [rechnung]);
-    const [kopf, , erste, zweite] = zeilen(bytes);
+    const zahlung: DatevExportEntry = {
+      ...{ date: "2026-03-31", description: "Zahlung RE-1", voucher: "RE-1", locked: true },
+      lines: [
+        { account: "1200", debit: 11900, credit: 0 },
+        { account: "10001", debit: 0, credit: 11900 },
+      ],
+    };
+    const { bytes } = buildDatevBuchungsstapel({ ...header, kontenlaenge: 6, konten: new Map([["1200", "1210"]]) }, [rechnung, zahlung]);
+    const [kopf, , erste, zweite, dritte] = zeilen(bytes);
     expect(kopf![13]).toBe("6");
     expect(feld(erste!, "Konto")).toBe("1000100");
-    expect(feld(erste!, "Gegenkonto (ohne BU-Schlüssel)")).toBe("840100");
+    expect(feld(erste!, "Gegenkonto (ohne BU-Schlüssel)")).toBe("840000");
     expect(feld(zweite!, "Gegenkonto (ohne BU-Schlüssel)")).toBe("177600");
+    expect(feld(dritte!, "Konto")).toBe("121000");
   });
 
   it("bleibt ohne Angaben wie bisher", () => {

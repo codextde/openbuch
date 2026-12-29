@@ -16,7 +16,7 @@ import { type DatevBelegsatz, type DatevBelegsatzZeile, datevKonto, type DatevKo
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { datevDebitor, datevKreditor } from "../../db/openbuch/kontakte.ts";
-import { ladeDatevKonten, ladeDatevOptionen } from "../auswertungen/index.ts";
+import { datevKontenangaben } from "../auswertungen/index.ts";
 import { type Belegposition, positionenJeBeleg } from "../belege/index.ts";
 import { loadOwnAccountNumbers } from "../eigene-konten/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -38,9 +38,8 @@ interface Vorgaben {
 export async function belegsatzVorgaben(year: number): Promise<Vorgaben> {
   const firma = await loadCompany();
   const { kontenrahmen } = firma;
-  const [optionen, konten, eigene, kostenstellen] = await Promise.all([
-    ladeDatevOptionen(),
-    ladeDatevKonten(kontenrahmen),
+  const [konten, eigene, kostenstellen] = await Promise.all([
+    datevKontenangaben(kontenrahmen),
     loadOwnAccountNumbers(),
     db.select({ id: schema.costCenters.id, code: schema.costCenters.code }).from(schema.costCenters),
   ]);
@@ -48,7 +47,7 @@ export async function belegsatzVorgaben(year: number): Promise<Vorgaben> {
     kontenrahmen,
     eigene,
     kostenstellen: new Map(kostenstellen.map((k) => [k.id, k.code])),
-    konten: { kontenlaenge: optionen.kontenlaenge, konten: new Map(konten.map((k) => [k.konto, k.ziel])) },
+    konten,
     personenkonten: personenkontenIm(firma.datevPersonenkontenAb, year),
   };
 }
