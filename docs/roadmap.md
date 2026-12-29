@@ -28,7 +28,7 @@ Kapitel der Doku und in den [Releases](https://github.com/codextde/openbuch/rele
 
 ## Offen beim Lohn
 
-Der Dienstwagen als Sachbezug für den Gesellschafter-Geschäftsführer ([#2293](https://github.com/Speicherstadt/haben/issues/2293)) und die Werte für 2027, für die Lohnsteuer ([#2327](https://github.com/Speicherstadt/haben/issues/2327)) und die Minijob-Abgaben ([#2328](https://github.com/Speicherstadt/haben/issues/2328)).
+Der Dienstwagen als Sachbezug für den Gesellschafter-Geschäftsführer ([#2293](https://github.com/Speicherstadt/haben/issues/2293)), Abfindungen, Teilmonate und die Märzklausel bei Einmalzahlungen. Von den Werten für 2027 sind einige noch [vorläufig](lohn-jahreswerte.md#vorläufige-werte-2027).
 
 ## Bewusst nicht
 
@@ -64,7 +64,6 @@ Der Dienstwagen als Sachbezug für den Gesellschafter-Geschäftsführer ([#2293]
 | Bankkonto vor dem Anlegen benennen, IBAN auf Rechnungen aus dem Zweck | Benennen vor dem Anlegen würde den Ablauf mit Enable Banking unterbrechen, und der Zweck eines Kontos setzt nicht die IBAN auf Rechnungen ([#105](https://github.com/Speicherstadt/haben/issues/105)). |
 | Fremdwährungsrechnung mit deutscher Umsatzsteuer bei Ist-Versteuerung | Gesperrt statt nachgebildet: Sonst änderte sich die Steuer einer festgeschriebenen Rechnung mit dem Kurs bei der Zahlung ([#109](https://github.com/Speicherstadt/haben/issues/109)) |
 | Eigene Anbindung einzelner Dokumentenarchive (etwa Paperless-ngx oder Belegt), Beleg nur als Link | Haben bleibt lose gekoppelt und offen für jedes Archiv: Alle schicken Belege über dieselbe [API](api-belege.md#belege), keines bekommt Sonderlogik in Haben; festgeschriebene Rechnungen und auf Wunsch Eingangsdokumente gibt Haben ebenso allgemein an eine Adresse weiter ([Dokumentenarchiv](dokumentenarchiv.md)). Das Original gehört nach Haben (§ 147 AO); ein Link auf ein fremdes Archiv sichert weder Unveränderbarkeit noch Aufbewahrung ([#631](https://github.com/Speicherstadt/haben/issues/631)) |
-| Sozialversicherungspflichtig Beschäftigte selbst abrechnen | Ein Lohnbüro oder ein systemgeprüftes Programm übernimmt die Abrechnung ([#1205](https://github.com/Speicherstadt/haben/issues/1205), [#2833](https://github.com/Speicherstadt/haben/issues/2833)). Das Buchen externer Abrechnungen ist [geplant](https://github.com/Speicherstadt/haben/issues/2159). |
 | Andere Datenbank oder Aufteilung in Dienste | Unveränderbarkeit nach GoBD hängt an Triggern in PostgreSQL; ohne sie hinge sie nur an Berechtigungen und App-Code ([#63](https://github.com/Speicherstadt/haben/issues/63)) |
 | Eigener `dev`-Branch | Trunk-based auf `main`, Release Candidates als Tags mit `:next` ([#92](https://github.com/Speicherstadt/haben/issues/92)) |
 | Paket `packages/contracts` | Server-Funktionen mit Zod und die Schnittstellen der Module (`index.ts`) decken die Verträge ab ([#81](https://github.com/Speicherstadt/haben/issues/81)) |
@@ -73,7 +72,7 @@ Der Dienstwagen als Sachbezug für den Gesellschafter-Geschäftsführer ([#2293]
 
 | Thema | Warum nicht | Was Haben stattdessen tut |
 | --- | --- | --- |
-| Meldungen an die Sozialversicherung, Beitragsnachweise, Erstattungsanträge | Nur aus systemgeprüften Programmen (§ 95b SGB IV, Prüfung durch die ITSG) | [Ausfüllliste](lohn-sv.md#sv-meldeportal) für Minijobs zum Eintragen im SV-Meldeportal der ITSG |
+| Meldungen an die Sozialversicherung, Beitragsnachweise, Erstattungsanträge | Nur aus systemgeprüften Programmen (§ 95b SGB IV, Prüfung durch die ITSG) | [Ausfüllliste](lohn-sv.md#sv-meldeportal) zum Eintragen im SV-Meldeportal der ITSG |
 | Datenübermittlung zur Betriebsprüfung der Rentenversicherung (euBP) | Nur aus systemgeprüften Programmen (§ 28p Abs. 6a SGB IV mit § 95b SGB IV) | Lohnbüro oder systemgeprüftes Entgeltprogramm; die Buchungen über den DATEV-Export |
 | Eigenes Geschäftskonto | Banklizenz | Abruf bestehender Konten über Enable Banking, FinTS oder Vivid |
 | DATEV-Online-Schnittstellen | Kostenpflichtige Partnerschaft mit DATEV | DATEV-Export (Buchungsstapel) |

@@ -41,14 +41,15 @@ test("Abgang erklärt die Wahl am Datum und an der Art des Abgangs", async ({ pa
   await expect(art).toHaveAccessibleDescription(/Restbuchwert in die Ausgaben/);
 });
 
-test("Lohn bietet keine interne Abrechnung für sozialversicherungspflichtig Beschäftigte an", async ({ page }) => {
+test("Sozialversicherung nennt die Einschränkung an der Beschäftigungsart", async ({ page }) => {
   await gehe(page, "/lohn/mitarbeiter/neu");
   const art = page.getByLabel("Art der Beschäftigung");
-  await expect(art.getByRole("option", { name: /Sozialversicherungspflichtig/ })).toHaveCount(0);
+  const platz = page.getByRole("group", { name: "Beschäftigung", exact: true }).locator(":scope > .field-hint[aria-live]");
+  await leerOhneAbstand(platz);
+  await hinweisErscheint(platz, () => art.selectOption("beschaeftigt").then(() => undefined), /Abrechnungen mit Sozialversicherung/, [art]);
   await art.selectOption("minijob");
-  await expect(page.getByLabel("Personengruppe")).toBeVisible();
-  await expect(page.getByLabel("Betriebsnummer der Krankenkasse")).toHaveCount(0);
-  await expect(page.getByLabel("Arbeitgeber nimmt am U1-Verfahren teil")).toBeVisible();
+  await expect(platz).toBeEmpty();
+  await expect(art).not.toHaveAttribute("aria-describedby");
 });
 
 test("Ohne eigene Fußzeile erfährt man am Kästchen, was auf dem Blatt steht", async ({ page }) => {

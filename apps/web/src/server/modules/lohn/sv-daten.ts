@@ -1,7 +1,10 @@
-import type { SvAbrechnung, SvPerson } from "@haben/core";
-import { and, asc, eq, isNotNull, isNull, ne } from "drizzle-orm";
+import { currentMonth, type SvAbrechnung, type SvPerson } from "@haben/core";
+import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import type { LohnVermerk } from "../../db/schema.ts";
+import { vermerkImMonat } from "./berechnung.ts";
 import { payslipMitarbeiter } from "./employees.ts";
+import { type EmployeeRow, ladeLohndaten } from "./lohndaten.ts";
 
 /*
  * Was die Ausfüllliste für das SV-Meldeportal (Modul sv-meldungen) aus dem Lohn braucht, nur lesend: Mitarbeiter mit
@@ -11,7 +14,11 @@ import { payslipMitarbeiter } from "./employees.ts";
 
 export interface SvMitarbeiter {
   id: string;
+  /** Stand des laufenden Monats */
   person: SvPerson;
+  imMonat: (jahr: number, monat: number) => SvPerson;
+  /** Warum der Monat keinen Lohn in Haben hat: extern abgerechnet oder ruhend; null mit Lohn */
+  ohneLohn: (jahr: number, monat: number) => LohnVermerk["grund"] | null;
 }
 
 export interface SvLohnDaten {
@@ -24,7 +31,7 @@ export interface SvLohnDaten {
 
 export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
   const [employees, payslips, runs] = await Promise.all([
-    q.select().from(schema.employees).where(ne(schema.employees.art, "beschaeftigt")).orderBy(asc(schema.employees.personalnummer)),
+    q.select().from(schema.employees).orderBy(asc(schema.employees.personalnummer)),
     q
       // Ohne PDF: nur die Spalten, die die Liste braucht
       .select({
@@ -41,8 +48,24 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
       .orderBy(asc(schema.payslips.year), asc(schema.payslips.month)),
     q.select({ zahltag: schema.payrollRuns.zahltag, year: schema.payrollRuns.year, month: schema.payrollRuns.month }).from(schema.payrollRuns),
   ]);
+  const daten = await ladeLohndaten(
+    q,
+    employees.map((e) => e.id),
+  );
+  const { year, month } = currentMonth();
+  const person =
+    (e: EmployeeRow) =>
+    (jahr: number, monat: number): SvPerson => {
+      const angaben = daten.angaben(e.id);
+      return { ...payslipMitarbeiter(daten.imMonat(e, jahr, monat)), ...(angaben ? { angaben } : {}) };
+    };
   return {
-    mitarbeiter: employees.map((e) => ({ id: e.id, person: payslipMitarbeiter(e) })),
+    mitarbeiter: employees.map((e) => ({
+      id: e.id,
+      person: person(e)(year, month),
+      imMonat: person(e),
+      ohneLohn: (jahr, monat) => vermerkImMonat(e, jahr, monat)?.grund ?? null,
+    })),
     abrechnungen: payslips.map((p) => ({
       employeeId: p.employeeId,
       jahr: p.year,

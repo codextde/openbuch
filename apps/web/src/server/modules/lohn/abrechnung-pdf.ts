@@ -65,6 +65,8 @@ export async function abrechnungDokument(p: Payslip, options: { entwurf: boolean
       faktor: lohn.faktor,
       kinderfreibetraege: lohn.kinderfreibetraege,
       konfession: lohn.konfession ? `${lohn.konfession} (${KONFESSIONEN[lohn.konfession]})` : null,
+      freibetrag: lohn.freibetrag ?? 0,
+      hinzurechnung: lohn.hinzurechnung ?? 0,
     },
     sv:
       lohn.art === "ggf"
@@ -74,6 +76,7 @@ export async function abrechnungDokument(p: Payslip, options: { entwurf: boolean
             beitragsgruppen: m.beitragsgruppen,
             einzugsstelle: einzugsstelle(m),
             pflegeKennziffer: pflegeKennziffer(m),
+            uebergangsbereich: p.sv.bemessung.arbeitnehmer !== null,
           },
     bestandteile: p.bestandteile,
     betraege: {
@@ -90,6 +93,7 @@ export async function abrechnungDokument(p: Payslip, options: { entwurf: boolean
       auszahlung: p.auszahlung,
     },
     entwurf: options.entwurf,
+    gegenpruefen: p.gegenpruefen && !p.gegengeprueft,
   };
 }
 
