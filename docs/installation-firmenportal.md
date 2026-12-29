@@ -7,7 +7,7 @@ description: >-
 
 # Firmenportal
 
-Mit [SSO](installation-sso.md) braucht der Wechsel zwischen den Firmen keine [Liste in jeder Instanz](installation-instanzen-von-hand.md#firma-wechseln): Das Firmenportal (Image `tristanteu/haben-firmenportal`) läuft unter einer eigenen Adresse. Wer sich dort anmeldet, sieht die Firmen, in deren Inhaber-Gruppe er beim Anmeldedienst ist, und wechselt mit einem Klick dorthin; die Instanz meldet beim selben Anmeldedienst meist ohne Rückfrage an.
+Mit [SSO](installation-sso.md) braucht der Wechsel zwischen den Firmen keine [Liste in jeder Instanz](installation-instanzen-von-hand.md#firma-wechseln): Das Firmenportal (Image `ghcr.io/codextde/openbuch-firmenportal`) läuft unter einer eigenen Adresse. Wer sich dort anmeldet, sieht die Firmen, in deren Inhaber-Gruppe er beim Anmeldedienst ist, und wechselt mit einem Klick dorthin; die Instanz meldet beim selben Anmeldedienst meist ohne Rückfrage an.
 
 In Haben steht dann in der Navigation die Zeile **Zum Firmenportal**. Nennt `HABEN_FIRMEN` andere Firmen, die die Person sehen darf, ist sie stattdessen der letzte Eintrag im [Dropdown](installation-instanzen-von-hand.md#firma-wechseln). Ob jemand eine Firma sieht, entscheiden die Gruppen beim Anmeldedienst, ohne Neustart der Instanzen.
 

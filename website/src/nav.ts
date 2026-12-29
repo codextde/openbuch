@@ -12,6 +12,7 @@ export const nav: Nav = [
   {
     label: "Installation",
     items: [
+      ["schnellstart", "Schnellstart"],
       {
         label: "Installation",
         collapsed: true,
@@ -260,6 +261,9 @@ export const nav: Nav = [
           ["kontakte-notizen", "Notizen und Unterlagen"],
           ["kontakte-ust-idnr", "USt-IdNr. bestätigen"],
           ["kontakte-rechnungen", "Rechnungen am Kontakt"],
+          ["kontakte-konto", "Zahlen und Konto"],
+          ["kontakte-einmalkunde", "Kunden ohne Kontakt"],
+          ["kontakte-aufraeumen", "Kontakte aufräumen"],
           ["adressbuch", "Adressbuch am Handy"],
         ],
       },

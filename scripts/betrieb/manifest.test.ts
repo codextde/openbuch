@@ -101,7 +101,7 @@ test("SSO, Firmenportal und KI-Auslesung haben bedingte Pflichtfelder", () => {
 });
 
 test("der Release-Workflow lädt das Betriebs-Manifest zum Tag hoch", () => {
-  const datei = readFileSync(new URL("../../.github/workflows/release.yml", import.meta.url), "utf8");
+  const datei = readFileSync(new URL("../../.github/workflows-haben/release.yml", import.meta.url), "utf8");
   const workflow = Bun.YAML.parse(datei) as { jobs: { sollbestand: { steps: { run?: string }[] } } };
   const upload = workflow.jobs.sollbestand.steps
     .flatMap(({ run }) => run?.split("\n") ?? [])

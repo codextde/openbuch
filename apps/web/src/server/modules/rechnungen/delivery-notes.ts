@@ -8,6 +8,7 @@ import { deliveryAddressSchema, loadLetterhead, standardTexte, withCustomLayout 
 import { lockDeliveryNotes } from "./delivery-note-billed.ts";
 import { activeDeliveryNote, changeableNote } from "./delivery-note-changes.ts";
 import { vorhandenZurReferenz } from "./delivery-note-reference.ts";
+import { kontaktIdZumBeleg } from "./beleg-zuordnen.ts";
 import { DeliveryNoteError, DeliveryNoteLockedError } from "./delivery-note-error.ts";
 import { date, type FreeDeliveryNoteDraftInput, freeDeliveryNoteDraftSchema, freeDraftContent, freeLines } from "./delivery-notes-free.ts";
 import { deliveryVersions } from "./predecessors.ts";
@@ -366,7 +367,7 @@ export async function finalizeDeliveryNote(
       numberYear,
       numberCounter,
       issueDate: draft.issueDate,
-      contactId: confirmation ? confirmation.contactId : draft.contactId,
+      contactId: confirmation ? await kontaktIdZumBeleg(confirmation, tx) : draft.contactId,
       orderConfirmationId: confirmation?.id ?? null,
       invoiceId: draft.invoiceId,
       replacesId: draft.replacesId,

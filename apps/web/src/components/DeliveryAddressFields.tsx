@@ -1,6 +1,7 @@
 import { landName, plzProblem } from "@haben/core";
 import { land } from "../lib/land.ts";
 import { useId } from "react";
+import { fuerLieferung } from "../lib/empfaenger.ts";
 import { lieferVorgabe } from "../lib/invoice.ts";
 import type { DraftInput } from "../server/modules/rechnungen/index.ts";
 import type { Lieferanschrift } from "../server/modules/stammdaten/index.ts";
@@ -22,6 +23,7 @@ export interface AnschriftWerte {
   plz: string;
   ort: string;
   land: string;
+  gln?: string;
 }
 
 export type DeliveryArt = "kunde" | "gespeichert" | "abweichend";
@@ -40,6 +42,7 @@ export function anschriftWerte(address: Partial<AnschriftWerte> | null | undefin
     plz: address?.plz ?? "",
     ort: address?.ort ?? "",
     land: address?.land ?? land.inland,
+    ...(address?.gln ? { gln: address.gln } : {}),
   };
 }
 
@@ -80,13 +83,13 @@ export function deliveryAddressInput(value: DeliveryValues): DeliveryAddress | n
 }
 
 /** Fehler der Felder einer Anschrift; Ort und PLZ verlangt die XRechnung (BR-DE-10, BR-DE-11) */
-export function anschriftFehler(value: AnschriftWerte) {
+export function anschriftFehler(value: AnschriftWerte, art = "Lieferanschrift") {
   const fehlt = (text: string, satz: string) => (text.trim() ? null : satz);
   return {
-    deliveryName: fehlt(value.name, "Trag ein, an wen geliefert wird."),
-    deliveryStrasse: fehlt(value.strasse, "Trag Straße und Hausnummer der Lieferanschrift ein."),
-    deliveryPlz: fehlt(value.plz, "Trag die PLZ der Lieferanschrift ein.") ?? plzProblem(value.land, value.plz),
-    deliveryOrt: fehlt(value.ort, "Trag den Ort der Lieferanschrift ein."),
+    deliveryName: fehlt(value.name, art === "Lieferanschrift" ? "Trag ein, an wen geliefert wird." : "Trag den Empfänger ein."),
+    deliveryStrasse: fehlt(value.strasse, `Trag Straße und Hausnummer der ${art} ein.`),
+    deliveryPlz: fehlt(value.plz, `Trag die PLZ der ${art} ein.`) ?? plzProblem(value.land, value.plz),
+    deliveryOrt: fehlt(value.ort, `Trag den Ort der ${art} ein.`),
   };
 }
 
@@ -119,12 +122,15 @@ export function AnschriftFelder({
   onChange,
   error,
   landDescribedBy,
+  hint = "Firma oder Name am Lieferort, etwa „Musterbau GmbH, Lager Süd“",
   autoFocus = false,
 }: {
   value: AnschriftWerte;
   onChange: (patch: Partial<AnschriftWerte>) => void;
   error: (key: FehlerSchluessel) => string | undefined;
   landDescribedBy?: string | undefined;
+  /** Unter „Empfänger“ */
+  hint?: string | undefined;
   /** In der Karte am Kontakt: Öffnen setzt den Fokus in „Empfänger“ */
   autoFocus?: boolean;
 }) {
@@ -135,12 +141,7 @@ export function AnschriftFelder({
   });
   return (
     <>
-      <Field
-        label="Empfänger"
-        hint="Firma oder Name am Lieferort, etwa „Musterbau GmbH, Lager Süd“"
-        error={error("deliveryName")}
-        style={{ gridColumn: "1 / -1" }}
-      >
+      <Field label="Empfänger" hint={hint} error={error("deliveryName")} style={{ gridColumn: "1 / -1" }}>
         {(control) => <input {...control} {...text("name")} name="deliveryAddress" maxLength={200} autoFocus={autoFocus} />}
       </Field>
       <Field label="Adresszusatz (optional)" hint="Abteilung, c/o, Tor, Gebäude" style={{ gridColumn: "1 / -1" }}>
@@ -168,7 +169,7 @@ export function DeliveryAddressFields({
   value,
   onChange,
   customerLand,
-  saved,
+  saved: anschriften,
   error,
   disabled = false,
 }: {
@@ -182,7 +183,9 @@ export function DeliveryAddressFields({
   disabled?: boolean;
 }) {
   const hintId = useId();
-  const set = (patch: Partial<DeliveryValues>) => onChange({ ...value, ...patch });
+  const saved = anschriften.filter(fuerLieferung);
+  // Die GLN gehört zur gewählten Anschrift, nicht zu einer geänderten
+  const set = (patch: Partial<DeliveryValues>) => onChange({ ...value, ...("art" in patch ? {} : { gln: undefined }), ...patch });
   const anderesLand = value.art !== "kunde" && customerLand !== undefined && value.land !== customerLand;
   const gewaehlt = gespeicherteIndex(value, saved);
   const arten: { value: DeliveryArt; label: string }[] = [

@@ -1,3 +1,4 @@
+import type { Personenname } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
@@ -7,6 +8,7 @@ import { deleteContactPersonFn, saveContactPerson, setContactPersonActiveFn } fr
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { Field } from "./Field.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
+import { PersonennameFelder, personAusEingaben } from "./kontakte/PersonennameFelder.tsx";
 import { Trait } from "./Status.tsx";
 
 /**
@@ -20,6 +22,7 @@ import { Trait } from "./Status.tsx";
 export type ContactPersonRow = {
   id: string;
   name: string;
+  person: Personenname | null;
   email: string;
   telefon: string;
   funktion: string;
@@ -39,6 +42,7 @@ function personAusFormular(formular: HTMLFormElement) {
   const text = (name: string) => String(form.get(name) ?? "");
   return {
     name: text("name"),
+    person: personAusEingaben(form),
     anrede: text("anrede"),
     email: text("email"),
     telefon: text("telefon"),
@@ -241,7 +245,14 @@ function PersonFormular({
   const standardHinweis = useId();
   return (
     <form noValidate className="stack" onSubmit={nachPruefung(onSubmit)} aria-label={person === null ? "Neuer Ansprechpartner" : "Ansprechpartner ändern"}>
-      <Field label="Name">{(control) => <input {...control} name="name" required maxLength={100} defaultValue={person?.name} autoFocus />}</Field>
+      <PersonennameFelder
+        name={person?.name ?? ""}
+        person={person?.person}
+        autoFocus
+        einzelfeld={(name) => (
+          <Field label="Name">{(control) => <input {...control} name="name" required maxLength={100} defaultValue={name} autoFocus />}</Field>
+        )}
+      />
       <Field label="Anrede" hint="Für {anrede} in Rechnung und Angebot, etwa „Sehr geehrte Frau Muster“. Leer steht dort „Guten Tag“.">
         {(control) => <input {...control} name="anrede" maxLength={100} defaultValue={person?.anrede} />}
       </Field>

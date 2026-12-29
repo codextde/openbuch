@@ -8,6 +8,7 @@ import { tagsOfContacts } from "../tags/index.ts";
 import { auswahl, FELDER } from "./felder.ts";
 import { SETTINGS_EXPORT_FORMAT, SETTINGS_EXPORT_VERSION } from "./format.ts";
 import { fileRef, withChecksum } from "./integritaet.ts";
+import { kontaktangabenLesen } from "./kontaktangaben.ts";
 import { settingsZip } from "./zip.ts";
 
 /*
@@ -110,6 +111,7 @@ export async function exportSettings(now = new Date()) {
         contacts: contacts.map((contact) => ({ ...contact, tags: (tagsJeKontakt.get(contact.id) ?? []).map((tag) => tag.name) })),
         contactPersons,
         contactNotes,
+        ...(await kontaktangabenLesen(tx)),
         textBlocks,
         ownAccounts,
         mail: mail ?? null,

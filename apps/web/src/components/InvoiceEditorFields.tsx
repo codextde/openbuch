@@ -5,9 +5,11 @@ import { BankverbindungField, standardIbanFuer } from "./BankverbindungField.tsx
 import { ContactCombobox } from "./ContactCombobox.tsx";
 import { ContactPersonField } from "./ContactPersonField.tsx";
 import { DatumFeld } from "./DatumFeld.tsx";
+import { anschriftWerte, anschriftZeile } from "./DeliveryAddressFields.tsx";
 import { Field } from "./Field.tsx";
 import { KLEINBETRAG_ANSCHRIFT_HINT, kleinbetragOhneAnschrift } from "./InvoiceEditorHinweise.tsx";
 import { InvoiceFactoringFields } from "./InvoiceFactoringFields.tsx";
+import { EmpfaengerFelder } from "./kontakte/EmpfaengerFelder.tsx";
 import { OutgoingTaxFields } from "./OutgoingTaxFields.tsx";
 import { OHNE_RECHNUNGSDATUM, PaymentMethodFields, PaymentTermField } from "./PaymentMethodFields.tsx";
 import { Select } from "./Select.tsx";
@@ -45,6 +47,7 @@ export function InvoiceCustomerFields({ editor, territoryDescription }: { editor
     variant,
     vorgabeHinweis,
   } = editor;
+  const { empfaenger, setEmpfaenger, stammkontakt } = editor;
   // Folge der Auswahl von Kunde und Betrag (#3639): steht leer bereit und wird angesagt, sobald er gilt
   const kleinbetrag = editable && kleinbetragOhneAnschrift({ kind, variant, format, currency: currencyCode, gross: previewGross, taxTreatment, contact });
   return (
@@ -66,9 +69,20 @@ export function InvoiceCustomerFields({ editor, territoryDescription }: { editor
             disabled={!editable}
             onChoose={chooseContact}
             onCreate={setNewContactName}
+            {...(kind === "rechnung" || kind === "angebot" ? { onEinmalig: editor.chooseEinmalkunde } : {})}
           />
         )}
       </Field>
+      <EmpfaengerFelder
+        empfaenger={empfaenger}
+        onChange={touch(setEmpfaenger)}
+        einmalkunde={contact?.systemkontakt === "laufkundschaft"}
+        anschriften={stammkontakt?.lieferanschriften ?? []}
+        kontaktZeile={stammkontakt ? anschriftZeile(anschriftWerte(stammkontakt)) : ""}
+        error={error}
+        disabled={!editable}
+        onAlsKontakt={() => setNewContactName(empfaenger?.name ?? "")}
+      />
       <ContactPersonField persons={contactPersons} contactId={contactId} value={contactPersonId} disabled={!editable} onChange={touch(setContactPersonId)} />
       {kind === "rechnung" && (variant || quoteId) && (
         <Field

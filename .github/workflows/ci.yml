@@ -212,7 +212,7 @@ jobs:
           if [ "$dauer" -gt 210 ]; then echo "::warning::Vitest-Teil ${{ matrix.teil }}/4 brauchte ${dauer} s, Budget 240 s"; fi
 
   # Die Prüfsumme der Sperren (#1683) muss auf jeder Unterversion von PostgreSQL 19 dieselbe sein wie in den Release Notes.
-  # test-teil prüft sie auf der neuesten (postgres:19, wie das Image tristanteu/haben-db), dieser Job auf der ältesten.
+  # test-teil prüft sie auf der neuesten (postgres:19, wie das Image ghcr.io/codextde/openbuch-db), dieser Job auf der ältesten.
   sollbestand-postgres:
     needs: changes
     if: ${{ !cancelled() && !github.event.pull_request.draft && needs.changes.outputs.code != 'false' }}
@@ -672,6 +672,9 @@ jobs:
           test "$(docker inspect -f '{{.State.Health.Status}}' haben-firmenportal-ci)" = healthy
           docker rm -f haben-firmenportal-ci
           ! docker run --rm -e PORTAL_URL=http://portal.haben.test haben-firmenportal:ci
+      # Datenbank und Backup aus diesem Stand: Bis zum ersten Release gibt es sie nicht zum Laden
+      - name: Images für Datenbank und Backup bauen
+        run: for i in db backup; do docker build -t "ghcr.io/codextde/openbuch-$i:latest" -f "deploy/$i/Containerfile" "deploy/$i"; done
       - name: Ausgelieferte Compose-Konfiguration mit App-Rolle und Legacy-Zugang prüfen
         run: bash deploy/tests/rollen-start.sh
         env:
@@ -696,9 +699,9 @@ jobs:
           # package.json; neu lädt mit pull --policy missing nur, was fehlt, und nimmt so diese Images. latest zeigt
           # auf ein anderes Image: up -d von Hand muss trotzdem die eingetragene Version starten
           version="$(jq -r .version package.json)"
-          docker tag haben:ci "tristanteu/haben:$version"
-          for i in db backup; do docker pull -q "tristanteu/haben-$i:latest"; docker tag "tristanteu/haben-$i:latest" "tristanteu/haben-$i:$version"; done
-          docker tag haben-firmenportal:ci tristanteu/haben:latest
+          docker tag haben:ci "ghcr.io/codextde/openbuch:$version"
+          for i in db backup; do docker tag "ghcr.io/codextde/openbuch-$i:latest" "ghcr.io/codextde/openbuch-$i:$version"; done
+          docker tag haben-firmenportal:ci ghcr.io/codextde/openbuch:latest
           # Auf manchen Runnern lauscht `outbound-proxy` auf 127.0.0.2:443, dann scheitert 0.0.0.0:443 des gemeinsamen
           # Caddy. Nur in diesem Test bindet er 443 an 127.0.0.1: eigene Override-Datei über COMPOSE_FILE in proxy/.env
           # (compose.override.yml schreibt `neu` jedes Mal neu); das Werkzeug legt seine Dateien daneben an wie sonst
@@ -710,7 +713,7 @@ jobs:
           bun deploy/instanzen/haben-instanzen.ts neu firma1 firma1.haben.test --version "$version"
           bilder="$(cd "$HABEN_INSTANZEN/firma1" && docker compose --profile '*' config --images)"
           test -z "$(echo "$bilder" | grep -E ':latest$|^caddy:2$')"
-          echo "$bilder" | grep -qx "tristanteu/haben:$version"
+          echo "$bilder" | grep -qx "ghcr.io/codextde/openbuch:$version"
           (cd "$HABEN_INSTANZEN/firma1" && docker compose up -d)
           test "$(docker inspect -f '{{.Image}}' "$(cd "$HABEN_INSTANZEN/firma1" && docker compose ps -q app)")" = "$(docker image inspect -f '{{.Id}}' haben:ci)"
           # Die zweite Instanz baut den gemeinsamen Caddy nicht neu auf (#1013): derselbe Container, und er antwortet für
@@ -759,7 +762,7 @@ jobs:
           rc=0; (cd "$HABEN_INSTANZEN/firma1" && docker compose exec -T app haben kennzeichen > /dev/null) || rc=$?; test "$rc" = 3
           # portal richtet das Firmenportal hinter dem gemeinsamen Caddy ein; die Instanzen hier haben kein SSO, die
           # Liste bleibt leer. Ein zweiter Aufruf ändert nichts und startet nichts neu
-          docker tag haben-firmenportal:ci tristanteu/haben-firmenportal:latest
+          docker tag haben-firmenportal:ci ghcr.io/codextde/openbuch-firmenportal:latest
           printf geheim | bun deploy/instanzen/haben-instanzen.ts portal portal.haben.test \
             --oidc-issuer https://auth.haben.test --oidc-client-id firmenportal --oidc-client-secret-stdin
           test "$(cd "$HABEN_INSTANZEN/firmenportal" && docker compose ps firmenportal --format '{{.Health}}')" = healthy
@@ -786,6 +789,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Datenbank und einmalige App-Rolle vorbereiten
         run: |
+          docker build -t ghcr.io/codextde/openbuch-db:latest -f deploy/db/Containerfile deploy/db
           docker compose up -d --wait db
           printf 'ci_app\nci_app\n' | docker compose exec -T db createuser -U haben --login --no-superuser --no-createdb --no-createrole --pwprompt haben_app
       # Wie unter Linux üblich: erst `docker compose up` mit der Vorgabe-ID 1000, dann nach docs/entwicklung-umgebung.md
@@ -837,8 +841,8 @@ jobs:
         working-directory: ${{ github.workspace }}
       - name: Images bauen
         run: |
-          docker build -t tristanteu/haben-backup:latest -f backup/Containerfile backup
-          docker build -t tristanteu/haben-db:latest -f db/Containerfile db
+          docker build -t ghcr.io/codextde/openbuch-backup:latest -f backup/Containerfile backup
+          docker build -t ghcr.io/codextde/openbuch-db:latest -f db/Containerfile db
       # Mit der compose.yml der Nutzer: Backup, Daten ändern, Wiederherstellen, alter Stand ist zurück
       - name: Backup und Wiederherstellen
         run: |
@@ -925,10 +929,10 @@ jobs:
         working-directory: ${{ github.workspace }}
       - name: Images bauen
         run: |
-          docker build -t tristanteu/haben-backup:latest -f backup/Containerfile backup
-          docker build -t tristanteu/haben-db:latest -f db/Containerfile db
+          docker build -t ghcr.io/codextde/openbuch-backup:latest -f backup/Containerfile backup
+          docker build -t ghcr.io/codextde/openbuch-db:latest -f db/Containerfile db
       - name: Rechte beim Upgrade
-        run: bash tests/db-upgrade.sh tristanteu/haben-db:latest
+        run: bash tests/db-upgrade.sh ghcr.io/codextde/openbuch-db:latest
       - name: Upgrade von PostgreSQL 16
         run: |
           set -x
@@ -998,8 +1002,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Images bauen
         run: |
-          docker build -t tristanteu/haben-backup:latest -f ../backup/Containerfile ../backup
-          docker build -t tristanteu/haben-db:latest -f ../db/Containerfile ../db
+          docker build -t ghcr.io/codextde/openbuch-backup:latest -f ../backup/Containerfile ../backup
+          docker build -t ghcr.io/codextde/openbuch-db:latest -f ../db/Containerfile ../db
       - name: Starten, sichern, wiederherstellen
         run: |
           set -x

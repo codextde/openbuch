@@ -10,9 +10,9 @@ description: >-
 `deploy/instanzen/haben-instanzen.ts` verwaltet die Instanzen auf deinem Server. Es läuft mit [Bun](https://bun.com) direkt aus einem Checkout des Repositorys, ohne `bun install`, und braucht Docker mit Compose 2.23 oder neuer (oder [Podman](#mit-podman-quadlets)):
 
 ```sh
-RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/Speicherstadt/haben/releases/latest)
+RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/codextde/openbuch/releases/latest)
 TAG=${RELEASE##*/}
-git clone --depth 1 --branch "$TAG" https://github.com/Speicherstadt/haben.git ~/haben-werkzeug
+git clone --depth 1 --branch "$TAG" https://github.com/codextde/openbuch.git ~/haben-werkzeug
 cd ~/haben-werkzeug
 bun deploy/instanzen/haben-instanzen.ts neu firma1 firma1.example.de
 bun deploy/instanzen/haben-instanzen.ts neu firma2 firma2.example.de

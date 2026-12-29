@@ -62,4 +62,14 @@ describe.skipIf(!testDatabaseUrl)("SEPA-Datei und gleichzeitige Änderungen (Pos
     const ergebnis = await sperren.gleichzeitig(sperren.protokoll, datei, aendern);
     expect(ergebnis).toEqual([expect.stringContaining("ging schon eine Überweisung")]);
   });
+
+  it("sperrt nach dem Zusammenführen den bleibenden Kontakt, von dem die IBAN kommt", async () => {
+    const { lieferant, datei } = await vorbereiten();
+    const bleibt = await stammdaten.createContact(actor, { ...contactInput(RECHNUNG_IBAN), name: "Netzwerk Hosting AG" });
+    await stammdaten.kontakteZusammenfuehren(actor, { ziel: bleibt.id, quelle: lieferant.id });
+    const gesehen = await stand(bleibt.id);
+    const aendern = () => stammdaten.setKontaktBankverbindungen(actor, { ...gesehen, bankverbindungen: [{ iban: KONTAKT_IBAN, bevorzugt: true }] });
+    const ergebnis = await sperren.gleichzeitig(sperren.protokoll, datei, aendern);
+    expect(ergebnis).toEqual([expect.stringContaining("ging schon eine Überweisung")]);
+  });
 });

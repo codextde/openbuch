@@ -35,6 +35,7 @@ import {
 import { bookDocumentIn } from "./beleg-buchen.ts";
 import { updateDocumentIn } from "./beleg-speichern.ts";
 import { loadPositionen } from "./positionen.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Gutschrift nach § 14 Abs. 2 Satz 5 UStG (#1208): Der Leistungsempfänger schreibt die Rechnung des Leistenden. Festgeschrieben
@@ -324,13 +325,13 @@ export async function createSelfBilling(actor: string, id: string, raw: z.input<
 export async function lastSupplierTaxData(): Promise<Record<string, { taxNumber: string; smallBusiness: boolean }>> {
   const { selfBillings, documents } = schema;
   const rows = await db
-    .selectDistinctOn([documents.supplierContactId], {
-      contactId: documents.supplierContactId,
+    .selectDistinctOn([heutigerKontakt(documents.id, documents.supplierContactId)], {
+      contactId: heutigerKontakt(documents.id, documents.supplierContactId),
       taxNumber: sql<string>`coalesce(${selfBillings.document} #>> '{seller,steuernummer}', '')`,
       smallBusiness: sql<boolean>`coalesce(${selfBillings.document} ->> 'taxTreatment', '') = 'kleinunternehmer'`,
     })
     .from(selfBillings)
     .innerJoin(documents, eq(documents.id, selfBillings.documentId))
-    .orderBy(documents.supplierContactId, desc(selfBillings.createdAt));
+    .orderBy(heutigerKontakt(documents.id, documents.supplierContactId), desc(selfBillings.createdAt));
   return Object.fromEntries(rows.map(({ contactId, ...data }) => [contactId!, data]));
 }

@@ -9,7 +9,7 @@ name: haben-dev
 services:
   db:
     # Dasselbe Image wie im Betrieb (deploy/db)
-    image: tristanteu/haben-db:latest
+    image: ghcr.io/codextde/openbuch-db:latest
     environment:
       POSTGRES_USER: haben
       POSTGRES_DB: haben

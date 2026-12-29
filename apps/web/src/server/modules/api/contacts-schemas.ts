@@ -1,5 +1,6 @@
 import { E_INVOICE_EXEMPTIONS, KUNDENART_KEYS, TAX_TREATMENT_KEYS, inCents, section4ProvisionSchema } from "@haben/core";
 import { z } from "zod";
+import { ANSCHRIFT_ARTEN } from "../../../lib/empfaenger.ts";
 import { land } from "../../../lib/land.ts";
 import { contactReferenceSchema, contactSchema as contactInputSchema } from "../stammdaten/index.ts";
 import { page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
@@ -137,10 +138,20 @@ export const contactSchema = z
           plz: z.string(),
           ort: z.string(),
           land: z.string(),
-          vorgabe: z.boolean().describe("Vorgabe für neue Rechnungen und Angebote im Editor; höchstens eine"),
+          vorgabe: z.boolean().describe("Vorgabe für neue Rechnungen und Angebote im Editor; höchstens eine je Verwendung"),
+          bezeichnung: z.string().describe("Eigener Name der Anschrift, etwa Lager Süd; leer: keiner"),
+          art: z.enum(ANSCHRIFT_ARTEN).describe("Wofür sie gilt: lieferung, rechnung oder beides"),
+          email: z.string().describe("Rechnungen an diese Anschrift gehen hierhin statt an die Adressen des Kontakts; leer: an diese"),
+          gln: z.string().describe("GLN dieser Anschrift; leer: keine"),
         }),
       )
-      .describe("Gespeicherte Lieferanschriften (#913); der Beleg speichert eine Kopie in deliveryAddress"),
+      .describe("Weitere Anschriften (#913); der Beleg speichert eine Kopie in deliveryAddress oder empfaenger"),
+    person: z
+      .object({ anrede: z.string(), titel: z.string(), vorname: z.string(), nachname: z.string() })
+      .nullable()
+      .describe("Name in Teilen bei einer Privatperson; null: Firma oder Name in einem Feld"),
+    steuernummer: z.string().describe("Steuernummer des Kontakts, frei; leer: keine"),
+    gln: z.string().describe("GLN des Kontakts, in der E-Rechnung die Käuferkennung (BT-46, Schema 0088); leer: keine"),
     tags: z.array(z.string()).describe("Namen der Tags, alphabetisch (#2377); ändern mit tags im PATCH, die Liste ersetzt die bisherige"),
     externalSource: z.string().nullable().describe("Quelle des Kontakts in einem anderen System (#3500); null: keine Referenz"),
     externalId: z.string().nullable().describe("Kennung des Kontakts in der Quelle"),

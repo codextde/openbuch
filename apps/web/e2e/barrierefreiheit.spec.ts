@@ -40,6 +40,7 @@ const PAGES = [
   "/leistungen",
   "/kontakte",
   "/kontakte/neu",
+  "/kontakte/zusammenfuehren",
   "/belege",
   "/dauerbelege",
   "/dauerbelege/neu",
@@ -402,6 +403,9 @@ for (const theme of THEMES) {
     const id = (await link.getAttribute("href"))!.split("/").at(-1);
     await open(page, `/kontakte/${id}`);
     expect(await axe(page), "Kontakt").toEqual([]);
+    await open(page, `/kontakte/${id}/konto`);
+    await expect(page.getByRole("heading", { level: 1, name: "Kundenkonto" })).toBeVisible();
+    expect(await axe(page), "Kundenkonto").toEqual([]);
     await open(page, `/kontakte/${id}/offene-rechnungen`);
     await expect(page.getByRole("region", { name: "Per E-Mail" })).toBeVisible();
     expect(await axe(page), "Offene Rechnungen").toEqual([]);

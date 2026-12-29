@@ -51,7 +51,7 @@ Rechnungs- und Angebotsentwürfe und Vorlagen nehmen die [Referenznummern](rechn
 
 Die externe Referenz (unten) bleibt davon getrennt; soll die Bestellnummer der Plattform auf der Rechnung stehen, schick sie zusätzlich als `buyerOrderReference` oder `sellerOrderReference`.
 
-Weitere Felder an Rechnungs- und Angebotsentwürfen, beschrieben in der OpenAPI: `deliveryAddress` ([Lieferanschrift](rechnungen-angaben.md#lieferanschrift); die gespeicherten [Lieferanschriften](kontakte-ansprechpartner.md#lieferanschriften) am Kontakt nimmt ein Entwurf aus der API nicht von selbst), `propertyRetention` ([Aufbewahrungshinweis](rechnungen-steuerhinweise.md#aufbewahrungshinweis-bei-grundstücksleistungen)) und `attachmentsInEInvoice` ([Anhänge in der E-Rechnung](rechnungen-versenden.md#anhänge-in-der-e-rechnung)). Für alle gilt: `PATCH` ohne das Feld behält den Wert.
+Weitere Felder an Rechnungs- und Angebotsentwürfen, beschrieben in der OpenAPI: `deliveryAddress` ([Lieferanschrift](rechnungen-angaben.md#lieferanschrift); die gespeicherten [Lieferanschriften](kontakte-ansprechpartner.md#weitere-anschriften) am Kontakt nimmt ein Entwurf aus der API nicht von selbst), `propertyRetention` ([Aufbewahrungshinweis](rechnungen-steuerhinweise.md#aufbewahrungshinweis-bei-grundstücksleistungen)) und `attachmentsInEInvoice` ([Anhänge in der E-Rechnung](rechnungen-versenden.md#anhänge-in-der-e-rechnung)). Für alle gilt: `PATCH` ohne das Feld behält den Wert.
 
 Angebote nehmen außerdem [laufende Positionen](angebote-positionen.md#laufende-leistungen) an: `recurring: true` an der Position, dazu `recurrence` (ISO 8601, etwa `P1M`) und freiwillig `minTermMonths` und `noticePeriod`. `net` und `gross` enthalten sie nicht.
 

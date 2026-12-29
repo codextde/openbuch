@@ -6,6 +6,7 @@ import { schema, type Tx } from "../../db/index.ts";
 import { prepareCostCenterCodes } from "../kostenstellen/index.ts";
 import { melden } from "../webhooks/index.ts";
 import { lockInvoice } from "./advance-vat.ts";
+import { kontaktIdZumBeleg } from "./beleg-zuordnen.ts";
 import { remainingLines } from "./correction-remainder.ts";
 import { originalProblem, reductionProblem } from "./correction-checks.ts";
 import type { CorrectionSelection, LineInput } from "./draft-schema.ts";
@@ -126,7 +127,8 @@ export async function cancelInvoice(actor: string, id: string, today: string): P
     // Entwurf in derselben Transaktion ist wichtiger.
     const circle = await circleFor(tx, "rechnung", today);
     const jeKunde = await countsPerCustomer(tx, "rechnung");
-    for (const contactId of new Set([invoice, ...corrections].map((beleg) => beleg.contactId!))) {
+    const kunden = await Promise.all([invoice, ...corrections].map((beleg) => kontaktIdZumBeleg(beleg, tx)));
+    for (const contactId of new Set(kunden.map((id) => id!))) {
       await lockNumbering(tx, "rechnung", circle, circleContact(jeKunde, contactId));
     }
     await assertNichtAusgebucht(tx, [id, ...corrections.map((c) => c.id)], invoice.documentType);

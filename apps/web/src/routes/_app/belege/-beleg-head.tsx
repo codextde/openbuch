@@ -13,7 +13,7 @@ import { useKuerzelText } from "../../../lib/tastatur.ts";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
 import { freeCost } from "../../../lib/weiterberechnung.ts";
 import { BUCHEN_KUERZEL } from "../../../lib/tastenkuerzel.ts";
-import type { BelegFormApi } from "./-beleg-aktionen.tsx";
+import { type BelegFormApi, uebernehmenText } from "./-beleg-aktionen.tsx";
 import type { Detail } from "./-beleg-vorschau.tsx";
 
 /** Was der Kopf vom Formular wissen muss; das Formular meldet es, weil es sich nach dem Speichern neu aufbaut */
@@ -188,12 +188,12 @@ export function belegMenuItems(
     alsVorlageAnlegenMoeglich(doc, { angekuendigterAbschlag: data.angekuendigterAbschlag, keinBeleg: data.keinBeleg }, data.vorlagen)
       ? [{ key: "vorlage", label: "Als Vorlage anlegen", disabled: gesperrt, onSelect: () => zurVorlage(doc.id) }]
       : []),
-    // Erhaltene Gutschrift (#2584): Der Kunde hat sie ausgestellt; die Datei wird als Ausgangsrechnung übernommen
-    ...(headState.inhaber && data.gutschrift && original && !doc.abgelegtAm && !data.inVorlage && doc.mimeType === "application/pdf"
+    // Erhaltene Gutschrift (#2584): Der Kunde hat sie ausgestellt; sie und die eigene Rechnung gehen zu den Rechnungen
+    ...(headState.inhaber && (data.gutschrift || data.eigeneRechnung) && original && !doc.abgelegtAm && !data.inVorlage && doc.mimeType === "application/pdf"
       ? [
           {
             key: "gutschrift",
-            label: "Als Gutschrift übernehmen",
+            label: uebernehmenText(data),
             disabled: gesperrt,
             ...(gesperrt ? { hinweis: "Der Beleg wird gerade ausgelesen oder gespeichert." } : {}),
             onSelect: () => headState.api.current?.gutschrift(),

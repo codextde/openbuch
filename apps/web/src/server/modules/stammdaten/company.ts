@@ -30,6 +30,7 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { joinWithAnd, COMPANY_FIELD_LABEL, type CompanyField } from "../../../lib/company-fields.ts";
 import { belegtexteSchema, satzSchema } from "./belegtexte.ts";
+import { firmenkennungen } from "./firmenkennungen.ts";
 
 /**
  * Anteil in Prozent mit höchstens zwei Nachkommastellen (#2623): Haben nimmt zwei Stellen an und rundet nicht selbst — die
@@ -64,8 +65,7 @@ export const companySchema = z
     email: z.union([z.literal(""), z.string().trim().pipe(z.email("Keine gültige E-Mail-Adresse").max(320))]),
     steuernummer: z.string().trim().max(20),
     ustId: z.union([z.literal(""), z.string().trim().regex(land.eigeneUstId.muster, land.eigeneUstId.meldung)]),
-    /** WEEE-Reg.-Nr. (§ 6 ElektroG); leer = keine, fehlt = unverändert */
-    weeeNummer: z.string().trim().max(40).optional(),
+    ...firmenkennungen,
     finanzamt: z.string().trim().max(200),
     bundesland: z.enum(Object.keys(BUNDESLAENDER) as [keyof typeof BUNDESLAENDER, ...(keyof typeof BUNDESLAENDER)[]]).nullable(),
     versteuerung: z.enum(["ist", "soll"]),

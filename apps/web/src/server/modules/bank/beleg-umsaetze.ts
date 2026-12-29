@@ -20,6 +20,7 @@ import { geldtransitVorschlag } from "./geldtransit-vorschlag.ts";
 import { openItems } from "./offene-posten.ts";
 import { offeneMitBetrag } from "./transaction-list.ts";
 import { vorschlagsverteilung } from "./vorschlaege-verteilen.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /** Was gerade im Formular steht, auch ungespeichert; `gross` ist der gezahlte Betrag in Euro */
 export interface BelegEingaben {
@@ -114,7 +115,7 @@ export async function umsaetzeZumGespeichertenBeleg(id: string): Promise<BelegUm
   const [doc] = await db
     .select({
       supplierName: d.supplierName,
-      supplierContactId: d.supplierContactId,
+      supplierContactId: heutigerKontakt(d.id, d.supplierContactId),
       invoiceNumber: d.invoiceNumber,
       documentDate: d.documentDate,
       dueDate: d.dueDate,

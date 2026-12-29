@@ -1,7 +1,7 @@
 import { arbeitsanteilColumns, addDays, discountColumns, QUOTE_VALID_DAYS, type PriceMode, type TaxTreatment, type UnitLabel } from "@haben/core";
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
-import { contactPersonProblem, contactRoleProblem, loadCompany, standardTexte } from "../stammdaten/index.ts";
+import { contactPersonProblem, contactRoleProblem, loadCompany, standardTexte, heutigeKontaktId } from "../stammdaten/index.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { lineLayout } from "./draft-line.ts";
@@ -13,6 +13,7 @@ import { lockFilesFirst, removeFiles, unusedFiles } from "./attachment-store.ts"
 import { attachStoredToQuote, quoteAttachmentFiles } from "./quote-attachments.ts";
 import { listQuoteDefaultAttachments } from "./quote-default-attachments.ts";
 import { referenceColumns } from "./order-references.ts";
+import { empfaengerAendern, empfaengerErben, empfaengerSpeichern } from "./beleg-empfaenger.ts";
 import { deliveryAddressColumn } from "./delivery-address.ts";
 import { outgoingTaxColumns } from "./tax-details.ts";
 import { quoteCalculation } from "./quote-calculation.ts";
@@ -83,15 +84,16 @@ function draftValues(input: QuoteDraftInput, bankverbindungId: string | null, le
 }
 
 /**
- * Legt den Entwurf an; parsed ist schon durch quoteDraftSchema gelaufen, die Bilder der Positionen sind gesperrt (lockFilesFirst).
+ * Legt den Entwurf an; eingabe ist schon durch quoteDraftSchema gelaufen, die Bilder der Positionen sind gesperrt (lockFilesFirst).
  * `revision` nur für die nächste Fassung (quotes.ts)
  */
 export async function insertQuoteDraft(
   tx: Tx,
-  parsed: z.output<typeof quoteDraftSchema>,
+  eingabe: z.output<typeof quoteDraftSchema>,
   reference?: ExternalReference,
   revision?: { replacesQuoteId: string; revision: number },
 ): Promise<Quote> {
+  const parsed = { ...eingabe, contactId: await heutigeKontaktId(eingabe.contactId, tx) };
   const personProblem = await contactPersonProblem(tx, parsed.contactId, parsed.contactPersonId);
   if (personProblem) throw new QuoteError(personProblem);
   const bankverbindungId = await bankverbindungFuerEntwurf(tx, parsed.bankverbindungId, parsed.contactId, null, (m) => new QuoteError(m));
@@ -100,6 +102,7 @@ export async function insertQuoteDraft(
     .insert(schema.quotes)
     .values({ ...draftValues(parsed, bankverbindungId, letterheadProfileId), ...reference, ...revision })
     .returning();
+  await empfaengerSpeichern(tx, { quoteId: quote!.id }, await empfaengerErben(tx, parsed.empfaenger, quote!.contactId));
   const lines = await withKnownImages(tx, parsed.lines);
   if (lines.length > 0) await tx.insert(schema.quoteLines).values(lineRows(quote!.id, { ...parsed, lines }));
   return quote!;
@@ -154,6 +157,7 @@ export async function updateQuoteDraft(actor: string, id: string, input: QuoteDr
       .set(draftValues(parsed, bankverbindungId, letterheadProfileId))
       .where(eq(schema.quotes.id, id))
       .returning();
+    await empfaengerAendern(tx, { quoteId: id }, parsed.empfaenger, parsed.contactId !== draft.contactId);
     const kept = new Set(lineImageHashes(lines));
     const dropped = lineImageHashes(before).filter((sha256) => !kept.has(sha256));
     return { ...updated!, version: (await draftVersion(tx, "angebot", id))!, unused: await unusedFiles(tx, dropped) };

@@ -11,6 +11,7 @@ import { type LineState, linesInLanguage, toLineState, updateEditorLine } from "
 import { useArbeitskostenSchalter } from "./ArbeitskostenField.tsx";
 import type { ArticlePrefill } from "./ArticleForm.tsx";
 import { deliveryValues } from "./DeliveryAddressFields.tsx";
+import { useEmpfaenger } from "./kontakte/use-einmalkunde.ts";
 import { toPlanRows } from "./PaymentPlanFields.tsx";
 import { toSkontoRows } from "./SkontoFields.tsx";
 import type { ContactOption, InvoiceEditorProps } from "./invoice-editor-types.ts";
@@ -291,6 +292,7 @@ function useKopfFelder(initial: InvoiceEditorProps["initial"], contacts: Contact
     setReferences,
     delivery,
     setDelivery,
+    ...useEmpfaenger(initial.empfaenger),
     note,
     setNote,
     propertyRetention,

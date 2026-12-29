@@ -10,7 +10,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const SKRIPT = resolve(import.meta.dirname, "../../../deploy/eric-x86_64/einrichten.sh");
-const IMAGE = "tristanteu/haben:9.9.9";
+const IMAGE = "ghcr.io/codextde/openbuch:9.9.9";
 
 /**
  * docker-Ersatz: ein Tag als Datei, export liefert ein Wurzelverzeichnis mit Bun und worker.ts. Mit $FAKE_STATE/abbruch
