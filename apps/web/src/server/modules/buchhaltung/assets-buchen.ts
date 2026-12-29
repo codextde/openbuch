@@ -28,9 +28,10 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { afaPlanFehlerText } from "../../../lib/offene-afa.ts";
 import { stapelOpeningCovering } from "./eroeffnung.ts";
 import { iabHerabsetzungen } from "./iab.ts";
+import { imBestand } from "./openbuch/anlagen-bestand.ts";
 import { bookVehicleYear, vehiclesTodo } from "./leased-vehicles-buchen.ts";
 import { openBooks, post } from "./ledger.ts";
-import { afaGilt, anlageGilt } from "./anlagen-gueltig.ts";
+import { afaGilt } from "./anlagen-gueltig.ts";
 
 /*
  * Buchen der Abschreibungen eines Jahres (assets.ts hält Anlagen und Plan): AfA, Abgang, Eröffnung übernommener
@@ -248,7 +249,7 @@ export async function bookDepreciationInTx(
     const ab = afaBuchbarAb(year, beginnMonat);
     throw new AssetUserError(`Die AfA für ${year} lässt sich ab dem 1. ${MONTHS[Number(ab.slice(5, 7)) - 1]} ${kalenderjahr(ab)} buchen.`);
   }
-  const gesperrt = await tx.select().from(schema.assets).where(anlageGilt).orderBy(asc(schema.assets.acquisitionDate), asc(schema.assets.id)).for("update");
+  const gesperrt = await tx.select().from(schema.assets).where(imBestand).orderBy(asc(schema.assets.acquisitionDate), asc(schema.assets.id)).for("update");
   const assets = await withAdditions(tx, gesperrt);
   const books = await openBooks(tx);
   const rows = assets.length

@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { type AuflistbarerDateispeicher, dateispeicher, type Speichereintrag, sha256Of, type Verschluesselung } from "@speicherstadt/gobd-kern/dateispeicher";
 import { lockFileCleanup } from "./db/file-in-use.ts";
 import type { Tx } from "./db/index.ts";
@@ -50,6 +51,9 @@ export async function storeFile(bytes: Uint8Array, tx?: Tx): Promise<string> {
 }
 
 export const loadFile = (sha256: string) => storage().speicher.laden(sha256);
+
+/** Wo die Datei liegt, für einen eigenen Prozess, der sie selbst liest; null mit Verschlüsselung, denn den Schlüssel bekommt er nicht */
+export const klartextPfad = (sha256: string): string | null => (storage().verschluesselung ? null : resolve(storage().speicher.pfad(sha256)));
 
 /** Größe laut Speicher, ohne die Datei zu lesen; verschlüsselt mit dem kleinen Aufschlag dafür. null, wenn sie fehlt */
 export async function fileSize(sha256: string): Promise<number | null> {

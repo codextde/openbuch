@@ -9,7 +9,7 @@ const eigene = fileURLToPath(new URL("../../../drizzle-openbuch", import.meta.ur
 const haben = fileURLToPath(new URL("../../../drizzle", import.meta.url));
 
 describe("Geänderte Funktionen aus Haben", () => {
-  const definiert = (sql: string) => [...sql.matchAll(/create or replace function "?(?:public"?\.)?"?(haben_\w+)/gi)].map((t) => t[1]!);
+  const definiert = (sql: string) => [...sql.matchAll(/create (?:or replace )?function "?(?:public"?\.)?"?(haben_\w+)/gi)].map((t) => t[1]!);
   const dateien = readdirSync(eigene, { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".sql"));
   const lies = (name: string) => readFileSync(`${eigene}/${name}`, "utf8");
   const migrationen = readdirSync(haben).filter((name) => name.endsWith(".sql"));

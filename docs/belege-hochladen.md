@@ -18,11 +18,13 @@ description: >-
 | E-Mail | Anhänge aus einem eigenen Postfach, siehe [Belege per E-Mail](belege-email.md). |
 | REST-API | Eigene Werkzeuge, Dokumentenarchive und Skripte, siehe [Belege aus der REST-API](#belege-aus-der-rest-api). |
 
+Gehören mehrere Dateien zu einem Beleg oder liegen mehrere Rechnungen in einer Datei, hilft [Dateien und Seiten](belege-dateien.md). Hast du keine Datei, weil es keine Rechnung gibt, erfasst du eine [Ausgabe ohne Rechnung](belege-ohne-rechnung.md).
+
 Teilst du über das Teilen-Menü genau eine Datei, öffnet Haben danach gleich den Beleg, sonst die Liste.
 
 ## Formate und doppelte Dateien
 
-Erlaubt sind PDF, JPEG, PNG, WebP, HEIC und E-Rechnungs-XML bis 20 MB je Datei. HEIC-Fotos werden abgelegt, aber weder in der Vorschau angezeigt noch von der KI gelesen.
+Erlaubt sind PDF, JPEG, PNG, WebP, HEIC und E-Rechnungs-XML bis 20 MB je Datei. HEIC-Fotos vom iPhone zeigt der Beleg an, wenn dein Browser oder der Server das Format lesen kann; die KI liest sie nicht.
 
 - **Meldung je Datei:** „abgelegt“, „liegt schon in Haben, nicht doppelt abgelegt“ oder der Grund der Ablehnung.
 - **Nie doppelt:** Dieselbe Datei legt Haben nie zweimal ab, auf welchem Weg sie auch kommt; du landest beim vorhandenen Beleg.

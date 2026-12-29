@@ -66,7 +66,6 @@ describe.skipIf(!testDatabaseUrl)("Beleg stornieren (Postgres)", () => {
     tax?: number;
     privateShare?: number;
     reverseCharge?: "eu" | "drittland" | null;
-    category?: "software" | "anlage";
   }) {
     fileSeq++;
     const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, fileSeq % 256, Math.floor(fileSeq / 256), 37]);
@@ -80,13 +79,13 @@ describe.skipIf(!testDatabaseUrl)("Beleg stornieren (Postgres)", () => {
         invoiceNumber: `R-${fileSeq}`,
         documentDate: options.date ?? "2026-09-15",
         dueDate: null,
-        category: options.category ?? "software",
+        category: "software",
         payment: options.payment ?? "bank",
         paidAt: options.paidAt ?? null,
         note: "",
         privateShare: options.privateShare ?? 0,
         reverseCharge: options.reverseCharge ?? null,
-        asset: options.category === "anlage" ? { name: "Notebook", kind: "edv", method: "digital", usefulLifeMonths: null } : null,
+        asset: null,
         amounts: [{ taxRate: 1900, net: options.net ?? 11_900, tax: options.tax ?? 2_261 }],
       }),
     );
@@ -95,7 +94,7 @@ describe.skipIf(!testDatabaseUrl)("Beleg stornieren (Postgres)", () => {
   }
 
   it("nennt bei übernommenen Belegen keine fälschlich fest vorgegebene Herkunft", () => {
-    expect(cancellation.cancellationIssues({ lockedAt: new Date(), lexofficeVoucherId: crypto.randomUUID() }, [])).toEqual([
+    expect(cancellation.cancellationIssues({ lockedAt: new Date(), lexofficeVoucherId: crypto.randomUUID() })).toEqual([
       "Aus einem Umzug übernommene Belege sind im bisherigen Programm gebucht und lassen sich hier nicht stornieren.",
     ]);
   });
@@ -339,20 +338,18 @@ describe.skipIf(!testDatabaseUrl)("Beleg stornieren (Postgres)", () => {
     expect(euer.ausgaben.find((l) => l.key === "ausgabe:software")?.amount ?? 0).toBe(0);
   });
 
-  it("lehnt ab: ungebucht, Anlagegut, abgeschlossenes Jahr", async () => {
+  it("lehnt ab: ungebucht, abgeschlossenes Jahr", async () => {
     await reset("SKR03", "soll");
     fileSeq++;
     const draft = await documents.uploadDocument(actor, { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 9, 9, fileSeq % 256]), filename: "e.jpg" });
     await expect(cancellation.cancelDocument(actor, draft.id, {}, "2026-10-05")).rejects.toThrow(/noch nicht gebucht/);
-    const asset = await bookedDocument({ category: "anlage", net: 50_000, tax: 9_500 });
-    await expect(cancellation.cancelDocument(actor, asset.id, {}, "2026-10-05")).rejects.toThrow(/Storniere erst die Anlage/);
+    const { id } = await bookedDocument({});
     // Auch an der App vorbei nimmt die Datenbank keinen Storno eines ungebuchten Belegs
     const [entry] = await sql`select id from journal_entries limit 1`;
     await expect(
       sql`insert into document_cancellations (document_id, date, journal_entry_id) values (${draft.id}, '2026-10-05', ${entry!.id})`,
     ).rejects.toThrow(/nicht gebucht/);
 
-    const { id } = await bookedDocument({});
     await sql`insert into year_closings (year) values (2026)`;
     await expect(cancellation.cancelDocument(actor, id, {}, "2026-10-05")).rejects.toThrow(/2026 ist abgeschlossen/);
     expect(await sql`select count(*)::int as n from document_cancellations`).toEqual([{ n: 0 }]);

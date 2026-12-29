@@ -28,6 +28,11 @@ vi.mock("../../../lib/use-action.ts", () => ({
 vi.mock("./-beendet-formular.tsx", () => ({ BeendetFormular: () => null }));
 vi.mock("./-dauerbeleg-kopf.tsx", () => ({ useDauerbelegKopf: () => ({ kopf: null, leiste: null }) }));
 vi.mock("./-historie.tsx", () => ({ HistorieAngaben: () => null }));
+vi.mock("../../../server/functions/openbuch-dauerbelege.ts", () => ({
+  createDauerbelegOhneUpload: vi.fn(),
+  createVorlagenEigenbeleg: vi.fn(),
+  saveGleichBuchen: vi.fn(),
+}));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({

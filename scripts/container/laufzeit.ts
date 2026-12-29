@@ -49,6 +49,7 @@ export const SKRIPTE = [
   "packages/dokumente/src/render-worker.ts",
   "apps/web/src/server/modules/belege/pdf-worker.ts",
   "apps/web/src/server/modules/belege/girocode-worker.ts",
+  "apps/web/src/server/modules/belege/openbuch/seiten-worker.ts",
   "apps/web/src/server/modules/stammdaten/briefpapier-pdf-worker.ts",
 ];
 

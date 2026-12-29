@@ -5,7 +5,7 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { afaEinstellung } from "../../db/openbuch/anlagen.ts";
 import { loadCostCenterCodes } from "../kostenstellen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { anlageGilt } from "./anlagen-gueltig.ts";
+import { imBestand } from "./openbuch/anlagen-bestand.ts";
 import { geltendeAnlageBuchungen } from "./anlagen-storno.ts";
 import { withAdditions } from "./asset-nachtrag.ts";
 import { scheduleOf } from "./asset-plan.ts";
@@ -53,7 +53,7 @@ export async function monatlichGebucht(q: Db | Tx, year: number, beginnMonat: nu
         eq(e.sourceType, "asset"),
         gte(e.date, von),
         lte(e.date, bis),
-        anlageGilt,
+        imBestand,
         // Eröffnung einer übernommenen Anlage auf demselben Konto
         sql`${e.id} is distinct from ${a.openingEntryId}`,
         sql`not exists (select 1 from asset_depreciations d where d.asset_id = ${a.id} and d.year = ${year}
@@ -118,7 +118,7 @@ async function offeneMonate(q: Db | Tx, today: string) {
   const enden = monatsenden([ab, vorjahr.von].sort().at(-1)!, today);
   if (enden.length === 0) return [];
   const a = schema.assets;
-  const assets = await withAdditions(q, await q.select().from(a).where(anlageGilt).orderBy(asc(a.acquisitionDate), asc(a.id)));
+  const assets = await withAdditions(q, await q.select().from(a).where(imBestand).orderBy(asc(a.acquisitionDate), asc(a.id)));
   const tax = !nutztHandelsplan(company.rechtsform);
   const ids = assets.map((x) => x.id);
   const minderungen = tax && ids.length > 0 ? await iabHerabsetzungen(ids, q) : new Map<string, number>();
@@ -155,7 +155,7 @@ export async function runDueMonatsAfa(today: string): Promise<{ gebucht: number 
   if ((await offeneMonate(db, today)).length === 0) return { gebucht: 0 };
   return withActor("system:afa", async (tx) => {
     const a = schema.assets;
-    await tx.select({ id: a.id }).from(a).where(anlageGilt).orderBy(asc(a.acquisitionDate), asc(a.id)).for("update");
+    await tx.select({ id: a.id }).from(a).where(imBestand).orderBy(asc(a.acquisitionDate), asc(a.id)).for("update");
     const books = await openBooks(tx);
     const kr = books.kontenrahmen;
     const offen = await offeneMonate(tx, today);

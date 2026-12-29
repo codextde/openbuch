@@ -20,8 +20,17 @@ export function RecurringInvoiceStatus({ active, lastError }: { active: boolean;
 const DAUERBELEG_MERKMAL = { aktiv: null, pausiert: "pausiert", beendet: "beendet" } as const;
 
 /** Zustand eines Dauerbelegs, in seiner Liste und in der Schnellsuche: pausiert oder beendet als Merkmal, ein Fehler dringend */
-export function RecurringDocumentStatus({ status, lastError }: { status: keyof typeof DAUERBELEG_MERKMAL; lastError: string | null }) {
-  const merkmal = DAUERBELEG_MERKMAL[status];
+export function RecurringDocumentStatus({
+  status,
+  lastError,
+  entwurf = false,
+}: {
+  status: keyof typeof DAUERBELEG_MERKMAL;
+  lastError: string | null;
+  /** Pausiert, weil das Dokument noch fehlt */
+  entwurf?: boolean;
+}) {
+  const merkmal = entwurf && status === "pausiert" ? "Entwurf" : DAUERBELEG_MERKMAL[status];
   return (
     <span className="status-gruppe">
       {merkmal && <Trait>{merkmal}</Trait>}
@@ -34,7 +43,17 @@ export function RecurringDocumentStatus({ status, lastError }: { status: keyof t
  * Zustand eines Dauerbelegs im Seitenkopf neben dem Titel (DESIGN.md, Seitenkopf): Aktiv mit dem nächsten Termin, Pausiert
  * und Beendet ruhig. Die Liste zeigt dagegen nur Abweichungen als Merkmal (RecurringDocumentStatus)
  */
-export function DauerbelegStatus({ status, nextDate, lastError }: { status: keyof typeof DAUERBELEG_MERKMAL; nextDate: string; lastError: string | null }) {
+export function DauerbelegStatus({
+  status,
+  nextDate,
+  lastError,
+  entwurf = false,
+}: {
+  status: keyof typeof DAUERBELEG_MERKMAL;
+  nextDate: string;
+  lastError: string | null;
+  entwurf?: boolean;
+}) {
   return (
     <span className="status-gruppe">
       {status === "aktiv" ? (
@@ -42,7 +61,7 @@ export function DauerbelegStatus({ status, nextDate, lastError }: { status: keyo
           Aktiv
         </Status>
       ) : (
-        <Status>{status === "pausiert" ? "Pausiert" : "Beendet"}</Status>
+        <Status>{status === "beendet" ? "Beendet" : entwurf ? "Entwurf" : "Pausiert"}</Status>
       )}
       {lastError && FEHLER}
     </span>

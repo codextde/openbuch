@@ -26,6 +26,7 @@ import { iabHerabsetzungen } from "./iab.ts";
 import { withActor } from "../../db/actor.ts";
 // Für Aufrufer, die das Buchen hier suchen (Tests); gebucht wird in assets-buchen.ts
 export { bookDepreciation } from "./assets-buchen.ts";
+import { imBestand, nichtEinzelnStorniert } from "./openbuch/anlagen-bestand.ts";
 import { elektroIssues, methodValues, switchToLinearProblem } from "./asset-methoden.ts";
 import { wertgrenzenDerAnlage } from "./asset-wertgrenzen.ts";
 import { assetOpeningIssue } from "./asset-opening.ts";
@@ -36,7 +37,7 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import type { AssetInput, assetUpdateSchema } from "./asset-schema.ts";
 import { applyDisposal, privateUseAcquisitionDate, updatedCostCenters, validateUpdatedAsset } from "./asset-aenderung.ts";
 import { monatsAfaZuruecknehmen } from "./afa-monatlich.ts";
-import { afaGilt, anlageGilt, versiegelteAnlagen } from "./anlagen-gueltig.ts";
+import { afaGilt, versiegelteAnlagen } from "./anlagen-gueltig.ts";
 import { angabenDerAnlagen, anlagenAngabenFuer, antriebDerAnlage } from "./anlagen-angaben.ts";
 import { stornoDerAnlage } from "./anlagen-storno.ts";
 export { assetInputSchema, assetUpdateSchema, type AssetInput } from "./asset-schema.ts";
@@ -142,7 +143,7 @@ export async function listAssets(year: number, q: Db | Tx = db, ansatz: "standar
   const rows = await q
     .select()
     .from(schema.assets)
-    .where(anlageGilt)
+    .where(imBestand)
     .orderBy(asc(schema.assets.acquisitionDate), asc(schema.assets.name), asc(schema.assets.id));
   const assets = await withAdditions(q, rows);
   const booked = await bookedYears(
@@ -199,6 +200,13 @@ export async function getAsset(id: string) {
   const beginnMonat = company.wirtschaftsjahrBeginn;
   return {
     asset,
+    // Für sich oder mit ihrem Beleg storniert: steht noch da, weil Buchungen auf sie verweisen, zählt aber nicht mehr
+    storniert: !(
+      await db
+        .select({ id: schema.assets.id })
+        .from(schema.assets)
+        .where(and(eq(schema.assets.id, id), imBestand))
+    ).length,
     schedule: scheduleOf(asset, wirtschaftsjahrZu(germanDay(), { beginnMonat }).jahr, {
       beginnMonat,
       tax: !nutztHandelsplan(company.rechtsform),
@@ -224,7 +232,7 @@ export async function assetsOfDocument(documentId: string): Promise<{ id: string
   const neue = await db
     .select({ id: a.id, name: a.name, nummer: a.documentAssetNumber })
     .from(a)
-    .where(and(eq(a.documentId, documentId), anlageGilt));
+    .where(and(eq(a.documentId, documentId), nichtEinzelnStorniert));
   const ergaenzte = await db
     .select({ id: a.id, name: a.name, nummer: n.documentAssetNumber })
     .from(n)
@@ -267,85 +275,94 @@ export async function insertAsset(tx: Tx, input: AssetInput): Promise<Asset> {
  * Wechsel zur linearen, beide nur in ein Jahr, für das noch keine AfA gebucht ist.
  */
 export async function updateAsset(actor: string, id: string, input: z.infer<typeof assetUpdateSchema>): Promise<Asset> {
-  return withActor(actor, async (tx) => {
-    const [asset] = await withAdditions(tx, await tx.select().from(schema.assets).where(eq(schema.assets.id, id)).for("update"));
-    if (!asset) throw new AssetUserError("Anlage nicht gefunden.");
-    if (await stornoDerAnlage(id)) throw new AssetUserError("Die Anlage ist storniert und lässt sich nicht mehr ändern.");
-    const company = await loadCompany(tx);
-    const years = (await bookedYears([id], tx)).get(id) ?? [];
-    const booked = asset.openingEntryId !== null || (await versiegelteAnlagen([id], tx)).has(id);
-    const lastBooked = years.length ? Math.max(...years) : null;
+  return withActor(actor, (tx) => updateAssetIn(tx, id, input));
+}
 
-    const next: Asset = {
-      ...asset,
-      ...(await updatedCostCenters(tx, asset, input, booked)),
-      name: input.name,
-      note: input.note ?? asset.note,
-    };
-    applyDisposal(next, input, lastBooked, company.wirtschaftsjahrBeginn);
-    const withdrawal = withdrawalProblem(next, company.rechtsform);
-    if (withdrawal) throw new AssetUserError(withdrawal);
+/** Wie updateAsset, in einer laufenden Transaktion */
+export async function updateAssetIn(tx: Tx, id: string, input: z.infer<typeof assetUpdateSchema>): Promise<Asset> {
+  const [asset] = await withAdditions(
+    tx,
+    await tx
+      .select()
+      .from(schema.assets)
+      .where(and(eq(schema.assets.id, id), imBestand))
+      .for("update"),
+  );
+  if (!asset) throw new AssetUserError("Anlage nicht gefunden.");
+  const company = await loadCompany(tx);
+  const years = (await bookedYears([id], tx)).get(id) ?? [];
+  const booked = asset.openingEntryId !== null || (await versiegelteAnlagen([id], tx)).has(id);
+  const lastBooked = years.length ? Math.max(...years) : null;
 
-    if (!booked) {
-      // Grundlagen: bei Belegen, auch über nachträgliche Kosten, stehen Art, Methode, Datum und Kosten durch die Belegbuchung fest
-      const fromDocument = asset.documentId !== null || asset.additions.length > 0;
-      if (input.usefulLifeMonths !== undefined) next.usefulLifeMonths = input.usefulLifeMonths;
-      if (!fromDocument) {
-        for (const key of ["kind", "method", "acquisitionDate", "cost", "openingDate", "openingBookValue"] as const) {
-          if (input[key] !== undefined) (next as Record<string, unknown>)[key] = input[key];
-        }
-        next.account = assetAccount(next.kind, next.method, company.kontenrahmen);
-      } else if (input.method !== undefined && input.method !== asset.method) {
-        const same = assetAccount(asset.kind, input.method, company.kontenrahmen) === asset.account;
-        if (!same) throw new AssetUserError("GWG und Sammelposten werden schon bei der Belegbuchung festgelegt.");
-        next.method = input.method;
-      }
-      for (const key of ["degressiveRate", "linearFromYear", "memoValue"] as const) {
+  const next: Asset = {
+    ...asset,
+    ...(await updatedCostCenters(tx, asset, input, booked)),
+    name: input.name,
+    note: input.note ?? asset.note,
+  };
+  applyDisposal(next, input, lastBooked, company.wirtschaftsjahrBeginn);
+  const withdrawal = withdrawalProblem(next, company.rechtsform);
+  if (withdrawal) throw new AssetUserError(withdrawal);
+
+  if (!booked) {
+    // Grundlagen: bei Belegen, auch über nachträgliche Kosten, stehen Art, Methode, Datum und Kosten durch die Belegbuchung fest
+    const fromDocument = asset.documentId !== null || asset.additions.length > 0;
+    if (input.usefulLifeMonths !== undefined) next.usefulLifeMonths = input.usefulLifeMonths;
+    if (!fromDocument) {
+      for (const key of ["kind", "method", "acquisitionDate", "cost", "openingDate", "openingBookValue"] as const) {
         if (input[key] !== undefined) (next as Record<string, unknown>)[key] = input[key];
       }
-      Object.assign(next, methodValues(next.method, next));
-      if (input.privateUse !== undefined || next.kind !== asset.kind) {
-        const value = input.privateUse === undefined ? asset.privateUse : input.privateUse;
-        next.privateUse = privateUseValue(next.kind, value, company);
-      }
-      if (next.privateUse) await assertNoTripLogPosting(tx, { assetId: id }, "die 1-%-Regel gilt");
-    } else {
-      if (input.privateUse !== undefined && !samePrivateUse(input.privateUse, asset.privateUse)) {
-        throw new AssetUserError("Für die Anlage ist schon gebucht; die Privatnutzung lässt sich nicht mehr ändern.");
-      }
-      if (input.linearFromYear !== undefined && input.linearFromYear !== asset.linearFromYear) {
-        const problem = switchToLinearProblem(asset, input.linearFromYear, lastBooked);
-        if (problem) throw new AssetUserError(problem);
-        next.linearFromYear = input.linearFromYear;
-      }
+      next.account = assetAccount(next.kind, next.method, company.kontenrahmen);
+    } else if (input.method !== undefined && input.method !== asset.method) {
+      const same = assetAccount(asset.kind, input.method, company.kontenrahmen) === asset.account;
+      if (!same) throw new AssetUserError("GWG und Sammelposten werden schon bei der Belegbuchung festgelegt.");
+      next.method = input.method;
     }
+    for (const key of ["degressiveRate", "linearFromYear", "memoValue"] as const) {
+      if (input[key] !== undefined) (next as Record<string, unknown>)[key] = input[key];
+    }
+    Object.assign(next, methodValues(next.method, next));
+    if (input.privateUse !== undefined || next.kind !== asset.kind) {
+      const value = input.privateUse === undefined ? asset.privateUse : input.privateUse;
+      next.privateUse = privateUseValue(next.kind, value, company);
+    }
+    if (next.privateUse) await assertNoTripLogPosting(tx, { assetId: id }, "die 1-%-Regel gilt");
+  } else {
+    if (input.privateUse !== undefined && !samePrivateUse(input.privateUse, asset.privateUse)) {
+      throw new AssetUserError("Für die Anlage ist schon gebucht; die Privatnutzung lässt sich nicht mehr ändern.");
+    }
+    if (input.linearFromYear !== undefined && input.linearFromYear !== asset.linearFromYear) {
+      const problem = switchToLinearProblem(asset, input.linearFromYear, lastBooked);
+      if (problem) throw new AssetUserError(problem);
+      next.linearFromYear = input.linearFromYear;
+    }
+  }
 
-    if (input.specialDepreciation !== undefined) {
-      const amounts = [...input.specialDepreciation].sort((a, b) => a.year - b.year);
-      const locked = (entries: typeof amounts) => entries.filter(({ year }) => lastBooked !== null && year <= lastBooked);
-      if (JSON.stringify(locked(amounts)) !== JSON.stringify(locked(asset.specialDepreciation))) {
-        throw new AssetUserError("Sonder-AfA für bereits gebuchte Jahre lässt sich nicht mehr ändern.");
-      }
-      next.specialDepreciation = amounts;
+  if (input.specialDepreciation !== undefined) {
+    const amounts = [...input.specialDepreciation].sort((a, b) => a.year - b.year);
+    const locked = (entries: typeof amounts) => entries.filter(({ year }) => lastBooked !== null && year <= lastBooked);
+    if (JSON.stringify(locked(amounts)) !== JSON.stringify(locked(asset.specialDepreciation))) {
+      throw new AssetUserError("Sonder-AfA für bereits gebuchte Jahre lässt sich nicht mehr ändern.");
     }
-    const iab = (await iabHerabsetzungen([id], tx)).get(id);
-    if (iab !== undefined && iabAbgangZuFrueh(next.acquisitionDate, next.disposalDate, company.wirtschaftsjahrBeginn)) {
-      throw new AssetUserError("Nimm vor einem Abgang innerhalb der Nutzungsfrist zuerst die IAB-Zuordnung zurück.");
-    }
-    if (iab !== undefined && (next.cost !== asset.cost || next.acquisitionDate !== asset.acquisitionDate || next.openingDate !== asset.openingDate)) {
-      throw new AssetUserError("Anschaffungskosten, Anschaffungsdatum und Eröffnungswert sind durch die IAB-Zuordnung gebunden.");
-    }
-    await validateUpdatedAsset(tx, asset, next, company, booked, iab);
-    if (!booked && (["account", "method", "kind", "kost1Id", "kost2Id"] as const).some((feld) => next[feld] !== asset[feld]))
-      await monatsAfaZuruecknehmen(tx, asset);
-    const { id: _id, createdAt: _createdAt, additions, ...values } = next;
-    const [updated] = await tx
-      .update(schema.assets)
-      .set({ ...values, updatedAt: new Date() })
-      .where(eq(schema.assets.id, id))
-      .returning();
-    return { ...updated!, additions };
-  });
+    next.specialDepreciation = amounts;
+  }
+  const iab = (await iabHerabsetzungen([id], tx)).get(id);
+  if (iab !== undefined && iabAbgangZuFrueh(next.acquisitionDate, next.disposalDate, company.wirtschaftsjahrBeginn)) {
+    throw new AssetUserError("Nimm vor einem Abgang innerhalb der Nutzungsfrist zuerst die IAB-Zuordnung zurück.");
+  }
+  if (iab !== undefined && (next.cost !== asset.cost || next.acquisitionDate !== asset.acquisitionDate || next.openingDate !== asset.openingDate)) {
+    throw new AssetUserError("Anschaffungskosten, Anschaffungsdatum und Eröffnungswert sind durch die IAB-Zuordnung gebunden.");
+  }
+  await validateUpdatedAsset(tx, asset, next, company, booked, iab);
+  if (!booked && (["account", "method", "kind", "kost1Id", "kost2Id"] as const).some((feld) => next[feld] !== asset[feld]))
+    await monatsAfaZuruecknehmen(tx, asset);
+  const { id: _id, createdAt: _createdAt, additions, ...values } = next;
+  const [updated] = await tx
+    .update(schema.assets)
+    .set({ ...values, updatedAt: new Date() })
+    .where(eq(schema.assets.id, id))
+    .returning();
+  return { ...updated!, additions };
 }
 
 /** Kleinunternehmer zahlen keine Umsatzsteuer auf die Privatnutzung */

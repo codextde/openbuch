@@ -1,5 +1,6 @@
 import { ACCOUNTS, buchungsbetrag, type Kontenrahmen, PAUSCHALE_LABEL, type PauschaleArt, parseDateSearch, parseEuroSearchRange } from "@haben/core";
 import { type SQL, and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { imBestand } from "./openbuch/anlagen-bestand.ts";
 import { amountIn, inEinerVon, likePattern, numberRank, unaccentIlike } from "../../../lib/search.ts";
 import { db, schema } from "../../db/index.ts";
 import { firstHits, partsFor, runSearchParts, searchPart } from "../../db/search-parts.ts";
@@ -8,7 +9,6 @@ import { refreshOwnAccountNames } from "../eigene-konten/index.ts";
 import { totalCost } from "./asset-nachtrag.ts";
 import { kontenrahmenMitGeldkontoNamen } from "./geldkonto-namen.ts";
 import { kontenMitGeldkonten } from "./journal.ts";
-import { anlageGilt } from "./anlagen-gueltig.ts";
 
 function normalizeForMatch(value: string): string {
   return value
@@ -219,7 +219,7 @@ function assetsPart(query: string, limit: number) {
       db
         .select(fields)
         .from(a)
-        .where(and(or(unaccentIlike(a.name, pattern), unaccentIlike(a.account, pattern), unaccentIlike(a.note, pattern)), anlageGilt))
+        .where(and(or(unaccentIlike(a.name, pattern), unaccentIlike(a.account, pattern), unaccentIlike(a.note, pattern)), imBestand))
         .orderBy(asc(a.name))
         .limit(limit + 1),
     (rows): { hits: AssetHit[]; more: boolean } => firstHits(rows, limit),

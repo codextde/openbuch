@@ -77,11 +77,14 @@ describe("Rechnungszeilen als Positionen (#1975)", () => {
     expect(warnings).toEqual(["Rechnungszeilen nicht als Positionen übernommen: bei 7 % keine Zeile, Rechnung 7,00\u00a0€"]);
   });
 
-  it("lässt alle Zeilen liegen, wenn ein Satz Plus- und Minuszeilen hat", () => {
+  it("übernimmt eine Minuszeile neben Pluszeilen desselben Satzes", () => {
     const warnings: string[] = [];
     const positionen = positionenAusRechnungszeilen([zeile("Server A", 5000), zeile("Gutschrift", -1000)], [{ taxRate: 1900, net: 4000 }], warnings);
-    expect(positionen).toBeUndefined();
-    expect(warnings).toEqual(["Rechnungszeilen nicht als Positionen übernommen: 19 % hat Plus- und Minuszeilen"]);
+    expect(positionen?.map((p) => [p.description, p.net])).toEqual([
+      ["Server A", 5000],
+      ["Gutschrift", -1000],
+    ]);
+    expect(warnings).toEqual([]);
   });
 
   it("lässt eine Zeile ohne Betrag weg, die anderen bleiben", () => {

@@ -101,10 +101,10 @@ test.afterAll(async () => {
 test("Beleg speichern, dann „Buchen“: der Dialog bleibt nach dem Neuladen offen", async ({ browser }) => {
   const id = await receipt(browser, "Review Flake GmbH", "R-1", currentDay(), false);
   await gehe(page, `/belege/${id}`);
-  // Nur der Beleg selbst: Die Suche nach Bankumsätzen (#3876) nennt außer der ID auch die Eingaben
+  // Nur der Beleg selbst: Die Suche nach Bankumsätzen (#3876) nennt außer der ID auch die Eingaben, der Buchungstext der Kanzlei documentId
   const ladeBeleg = (url: URL) => {
     const anfrage = decodeURIComponent(url.search);
-    return url.pathname.startsWith("/_serverFn/") && anfrage.includes(id) && !anfrage.includes("supplierName");
+    return url.pathname.startsWith("/_serverFn/") && anfrage.includes(id) && !/supplierName|documentId/.test(anfrage);
   };
   await page.route(ladeBeleg, async (route) => {
     if (route.request().method() !== "GET") return route.fallback();
@@ -230,8 +230,7 @@ test("gebuchter Beleg: alle gesperrten Felder sehen gleich aus, der Status steht
   await page.setViewportSize({ width: 1440, height: 900 });
 });
 
-test("gebuchtes Anlagegut verspricht keinen Storno zum Aufteilen", async ({ browser }) => {
-  // Anlagegüter lassen sich weder stornieren noch aufteilen (docs/belege-stornieren.md, „Nicht stornieren lassen sich“)
+test("Storno eines Belegs mit Anlagegut nennt die Anlage und nimmt sie aus dem Verzeichnis", async ({ browser }) => {
   const documents = await import("../src/server/modules/belege/index.ts");
   const image = await browser.newPage({ viewport: { width: 620, height: 400 } });
   await image.setContent(`<body style="font: 16px sans-serif; padding: 32px"><h2>Rechenwerk Hardware</h2><p>Notebook 1.000,00 €</p></body>`);
@@ -252,8 +251,14 @@ test("gebuchtes Anlagegut verspricht keinen Storno zum Aufteilen", async ({ brow
   });
   await documents.bookDocument("e2e-storno", id);
   await page.goto(`/belege/${id}`);
-  await expect(page.getByText("Storniere erst die Anlage, dann den Beleg", { exact: false })).toBeVisible();
-  await expect(page.getByText(/lässt sich stornieren/)).toHaveCount(0);
+  await warteAufSeite(page);
+  await page.getByRole("button", { name: "Beleg stornieren" }).click();
+  const dialog = page.getByRole("dialog", { name: "Beleg stornieren?" });
+  await expect(dialog.getByText("„Notebook“ zählt danach nicht mehr im Anlagenverzeichnis.", { exact: false })).toBeVisible();
+  await dialog.getByRole("button", { name: "Stornieren", exact: true }).click();
+  await expect(page.getByText("Storniert mit einer", { exact: false })).toBeVisible();
+  await page.goto("/anlagen");
+  await expect(page.getByRole("link", { name: "Notebook" })).toHaveCount(0);
 });
 
 test("Beleg duplizieren: neue Datei mit den Feldern des Originals und Datum heute, dieselbe Datei kein zweites Mal (#1295)", async ({ browser }) => {

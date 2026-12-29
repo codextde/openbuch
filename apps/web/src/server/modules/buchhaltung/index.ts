@@ -24,8 +24,10 @@ export {
 export { afaMonatlichAb, afaMonatlichStellen, runDueMonatsAfa } from "./afa-monatlich.ts";
 export { anlagenAngabenSchema, anlagenAngabenSpeichern } from "./anlagen-angaben.ts";
 export { anlageKartePdf, anlagenEtikettenPdf, anlagenverzeichnisDatei } from "./anlagen-druck.ts";
-export { anlageGilt } from "./anlagen-gueltig.ts";
-export { afaJahrZuruecknehmen, anlagenDesBelegsStorniert, anlageNeuErfassen, anlageStornieren, stornierteAnlagen } from "./anlagen-storno.ts";
+export { afaJahrZuruecknehmen, anlageNeuErfassen, anlageStornieren, stornierteAnlagen } from "./anlagen-storno.ts";
+export { imBestand } from "./openbuch/anlagen-bestand.ts";
+export { anlagenangabenUebernehmen } from "./openbuch/anlagen-nachfolge.ts";
+export { anlagenStornieren, anlagenStornoIssues } from "./openbuch/anlagen-storno.ts";
 export { documentInputVat } from "./asset-entnahme.ts";
 export { kleinunternehmerInYear } from "./asset-kleinunternehmer.ts";
 export { validTripLogPosting } from "./trip-log-postings.ts";
@@ -145,3 +147,4 @@ export {
   iabZuordnungen,
   iabZuordnungZuruecknehmen,
 } from "./iab.ts";
+export { buchungDateien, buchungDateienAnhaengen, buchungDateienAnhaengenIn, buchungDateiLaden } from "./openbuch/buchung-dateien.ts";

@@ -15,6 +15,7 @@ import { documentFiles } from "./export-documents.ts";
 import { invoiceFiles, invoicesOfYear } from "./export-invoices.ts";
 import { HABEN_VERSION } from "./export-readme.ts";
 import { type ArchiveFile, zipArchive } from "./export-zip.ts";
+import { dateienDerBuchungen } from "./openbuch/weitere-dateien.ts";
 
 /*
  * Export für die Betriebsprüfung (SB-126, SB-127): Datenträgerüberlassung nach § 147 Abs. 6 Satz 1 Nr. 3 AO für ein Jahr, ein Quartal, einen Monat oder freie
@@ -168,6 +169,7 @@ function liesmich(z: Zeitraum, firma: string, { dateien, protokoll }: PruefungOp
     `rechnungen/rechnungen.csv      festgeschriebene Ausgangsrechnungen, dazu positionen.csv`,
     `belege/belege.csv              Eingangsbelege`,
     ...(dateien ? [`rechnungen/, belege/           PDF, XML und Originaldateien; die Spalten „Datei“ nennen sie`] : []),
+    ...(dateien ? [`buchungen/                     nur wenn vorhanden: Dateien an Buchungen von Hand`] : []),
     ...(extra.anlagen ? [`anlagen/anlagenverzeichnis.csv Anlagenverzeichnis des Jahres`] : []),
     ...(extra.kasse ? [`kasse/kassenbuch.csv           Kassenbuch`] : []),
     ...(protokoll ? [`protokoll/audit.csv            Änderungsprotokoll des Zeitraums`] : []),
@@ -206,6 +208,7 @@ async function* dateienDerPruefung(z: Zeitraum, optionen: PruefungOptionen): Asy
   const nummern = yield* invoiceFiles(z, probleme, optionen.dateien);
   yield await positionen(z);
   yield* documentFiles(z, company, probleme, nummern, optionen.dateien);
+  if (optionen.dateien) yield* dateienDerBuchungen(z, probleme);
   if (anlagen) yield await assetsFile(wj.jahr);
   if (kasse) yield { path: "kasse/kassenbuch.csv", content: encoder.encode((await cashBookFiles(z, today())).csv), compress: true };
   if (optionen.protokoll) yield { path: "protokoll/audit.csv", content: auditCsv(z), compress: true };

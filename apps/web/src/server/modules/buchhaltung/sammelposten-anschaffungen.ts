@@ -5,7 +5,7 @@ import { loadCompany, wirtschaftsjahrDerFirma } from "../stammdaten/index.ts";
 import { firstYearNet, withAdditions } from "./asset-nachtrag.ts";
 import type { Asset } from "./assets.ts";
 import { iabHerabsetzungen } from "./iab.ts";
-import { anlageGilt } from "./anlagen-gueltig.ts";
+import { imBestand } from "./openbuch/anlagen-bestand.ts";
 
 /**
  * Anlagen, die im Wirtschaftsjahr angeschafft und in Haben geführt sind und nach ihrem Wert in einen Sammelposten passen,
@@ -20,7 +20,7 @@ export async function sammelpostenAnschaffungen(year: number, q: Db | Tx = db): 
   const rows = await q
     .select()
     .from(a)
-    .where(and(between(a.acquisitionDate, von, bis), anlageGilt))
+    .where(and(between(a.acquisitionDate, von, bis), imBestand))
     .orderBy(asc(a.acquisitionDate), asc(a.name), asc(a.id));
   const imJahr = (await withAdditions(q, rows)).filter(
     (asset) => (!asset.openingDate || asset.openingDate <= bis) && !(asset.disposalDate && asset.disposalDate <= bis),

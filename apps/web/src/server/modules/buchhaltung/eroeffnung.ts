@@ -2,7 +2,7 @@ import { ACCOUNTS, type Cents, type KontoSaldo, type Kontenrahmen } from "@haben
 import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, min, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
-import { anlageGilt } from "./anlagen-gueltig.ts";
+import { imBestand } from "./openbuch/anlagen-bestand.ts";
 
 /*
  * Eröffnungen im Journal (Herkunft „eroeffnung“): von Hand erfasst oder aus der Schlussbilanz des DATEV-Stapels
@@ -97,7 +97,7 @@ export async function openingDependents(q: Q, entryId: string): Promise<{ uebern
          and not exists (select 1 from journal_entries j where j.source_type = 'invoice' and j.source_id = i.id))
       + (select count(*)::int from documents d where d.lexoffice_voucher_id is not null
          and not exists (select 1 from journal_entries j where j.source_type = 'document' and j.source_id = d.id)) as uebernahmen,
-      (select count(*)::int from assets where opening_entry_id = ${entryId} and ${anlageGilt}) as anlagen`);
+      (select count(*)::int from assets where opening_entry_id = ${entryId} and ${imBestand}) as anlagen`);
   return { uebernahmen: row?.uebernahmen ?? 0, anlagen: row?.anlagen ?? 0 };
 }
 
@@ -118,7 +118,7 @@ export async function takeoverBalances(q: Q, from: string, to: string): Promise<
   const assets = q
     .select({ id: schema.assets.openingEntryId })
     .from(schema.assets)
-    .where(and(isNotNull(schema.assets.openingEntryId), anlageGilt));
+    .where(and(isNotNull(schema.assets.openingEntryId), imBestand));
   const takeover = and(
     gte(e.date, from),
     or(

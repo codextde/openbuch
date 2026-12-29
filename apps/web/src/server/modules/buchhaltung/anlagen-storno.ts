@@ -9,6 +9,7 @@ import { type AssetRow, AssetUserError } from "./assets.ts";
 import { postReversalOf } from "./gegenbuchung.ts";
 import { iabHerabsetzungen } from "./iab.ts";
 import { openBooks } from "./ledger.ts";
+import { imBestand, nachtragGilt } from "./openbuch/anlagen-bestand.ts";
 import { assertNoTripLogPosting } from "./trip-log-postings.ts";
 
 /*
@@ -39,8 +40,11 @@ export async function geltendeAnlageBuchungen(tx: Tx, assetId: string, zeitraum?
 async function geltendeAnlage(tx: Tx, id: string): Promise<AssetRow> {
   const [asset] = await tx.select().from(schema.assets).where(eq(schema.assets.id, id)).for("update");
   if (!asset) throw new AssetUserError("Anlage nicht gefunden.");
-  const [schon] = await tx.select({ id: anlagenStorno.id }).from(anlagenStorno).where(eq(anlagenStorno.assetId, id));
-  if (schon) throw new AssetUserError("Die Anlage ist schon storniert.");
+  const [gilt] = await tx
+    .select({ id: schema.assets.id })
+    .from(schema.assets)
+    .where(and(eq(schema.assets.id, id), imBestand));
+  if (!gilt) throw new AssetUserError("Die Anlage ist schon storniert.");
   return asset;
 }
 
@@ -83,7 +87,11 @@ export async function anlageStornieren(actor: string, { id, reason, neu }: { id:
   return withActor(actor, async (tx) => {
     const asset = await geltendeAnlage(tx, id);
     const n = schema.assetAdditions;
-    const [nachtrag] = await tx.select({ id: n.id }).from(n).where(eq(n.assetId, id)).limit(1);
+    const [nachtrag] = await tx
+      .select({ id: n.id })
+      .from(n)
+      .where(and(eq(n.assetId, id), nachtragGilt))
+      .limit(1);
     if (nachtrag) {
       throw new AssetUserError("Die Anlage hat nachträgliche Anschaffungskosten aus einem weiteren Beleg und lässt sich deshalb nicht stornieren.");
     }
@@ -159,12 +167,4 @@ export async function stornierteAnlagen(documentId?: string) {
     .where(documentId ? eq(a.documentId, documentId) : undefined)
     .orderBy(desc(anlagenStorno.createdAt), asc(a.id));
   return rows.map(({ belegGilt, ...r }) => ({ ...r, fehlt: belegGilt && r.neueId === null }));
-}
-
-/** Ob keine geltende Anlage mehr am Beleg hängt: Dann lässt er sich stornieren wie jeder andere */
-export async function anlagenDesBelegsStorniert(q: Tx | typeof db, documentId: string): Promise<boolean> {
-  const [row] = await q.execute<{ offen: boolean }>(sql`
-    select exists (select 1 from assets a where a.document_id = ${documentId} and not exists (select 1 from openbuch_anlagen_storno s where s.asset_id = a.id))
-        or exists (select 1 from asset_additions n where n.document_id = ${documentId}) as offen`);
-  return row?.offen === false;
 }

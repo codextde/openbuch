@@ -25,6 +25,8 @@ export type BelegHeadState = {
   duplizieren: ReturnType<typeof useBelegDuplizieren>;
   /** Öffnet das Formular „An Kunden weiterberechnen“ (#1519); null ohne den Bereich „Rechnungen schreiben“ */
   weiterberechnen: (() => void) | null;
+  /** Punkte von OpenBuch im Menü, vor „Beleg duplizieren“ */
+  weitere?: ActionMenuItem[];
 };
 
 /**
@@ -182,6 +184,7 @@ export function belegMenuItems(
       label: "Original herunterladen",
       href: `/api/beleg/${doc.id}?download`,
     },
+    ...(headState.weitere ?? []),
     ...(headState.inhaber && !laeuft(doc)
       ? [{ key: "duplizieren", label: "Beleg duplizieren", disabled: headState.duplizieren.busy, onSelect: headState.duplizieren.waehlen }]
       : []),

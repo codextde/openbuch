@@ -191,5 +191,6 @@ export async function copyBelegangaben(tx: Tx, vonId: string, nachId: string, po
   await copyHospitality(tx, vonId, nachId, positionen);
   await tx.execute(sql`
     insert into openbuch_zuwendungen (document_id, art, empfaenger, betrag, angelegt_at)
-    select ${nachId}, art, empfaenger, betrag, angelegt_at from openbuch_zuwendungen where document_id = ${vonId}`);
+    select ${nachId}, art, empfaenger, betrag, angelegt_at from openbuch_zuwendungen where document_id = ${vonId}
+    on conflict do nothing`);
 }

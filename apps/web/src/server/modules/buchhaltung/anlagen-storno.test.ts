@@ -136,7 +136,7 @@ describe.skipIf(!testDatabaseUrl)("Anlagen stornieren und monatliche AfA (Postgr
     expect((await salden(neueId!))["4830"]).toBe(71_429);
     expect(await euerAfa(2025)).toBe(71_429);
 
-    await expect(buchhaltung.updateAsset(actor, anlageId, { name: "Neu" })).rejects.toThrow("storniert");
+    await expect(buchhaltung.updateAsset(actor, anlageId, { name: "Neu" })).rejects.toThrow("nicht gefunden");
     await expect(buchhaltung.anlageStornieren(actor, { id: anlageId, reason, neu: false })).rejects.toThrow("schon storniert");
     await expect(buchhaltung.anlageNeuErfassen(actor, anlageId)).rejects.toThrow("schon neu erfasst");
     await expect(sql`update assets set name = 'x' where id = ${anlageId}`).rejects.toThrow("storniert");
@@ -145,15 +145,22 @@ describe.skipIf(!testDatabaseUrl)("Anlagen stornieren und monatliche AfA (Postgr
     ).rejects.toThrow("gibt es die Anlage 1 schon");
   });
 
-  it("gibt den Beleg nach dem Storno der Anlage zum Storno frei", async () => {
+  it("storniert den Beleg nach der Anlage und nimmt eine neu erfasste mit", async () => {
     const { belegId, anlageId } = await belegMitAnlage();
-    const stornieren = () => cancellation.cancelDocument(actor, belegId, { reason: "Doppelt", allocationIds: [] }, "2025-04-01");
-    await expect(stornieren()).rejects.toThrow("Storniere erst die Anlage");
-    await buchhaltung.anlageStornieren(actor, { id: anlageId, reason, neu: false });
-    expect(await buchhaltung.stornierteAnlagen(belegId)).toMatchObject([{ id: anlageId, fehlt: true, reason }]);
-    await stornieren();
-    expect(await buchhaltung.stornierteAnlagen()).toMatchObject([{ id: anlageId, fehlt: false }]);
-    await expect(buchhaltung.anlageNeuErfassen(actor, anlageId)).rejects.toThrow("Der Beleg ist storniert");
+    const { neueId } = await buchhaltung.anlageStornieren(actor, { id: anlageId, reason, neu: true });
+    await buchhaltung.anlageStornieren(actor, { id: neueId!, reason, neu: false });
+    expect(await buchhaltung.stornierteAnlagen(belegId)).toMatchObject([
+      { id: neueId, fehlt: true, reason },
+      { id: anlageId, fehlt: false },
+    ]);
+    const dritte = await buchhaltung.anlageNeuErfassen(actor, neueId!);
+    await buchhaltung.anlagenAngabenSpeichern(actor, { id: dritte, inventarnummer: "INV-7", seriennummer: "", standort: "Lager", person: "", antrieb: null });
+    await buchhaltung.bookDepreciation(actor, 2025, "2025-12-31");
+    await cancellation.cancelDocument(actor, belegId, { reason: "Doppelt", allocationIds: [] }, "2025-04-01");
+    expect((await salden(dritte))["4830"] ?? 0).toBe(0);
+    expect(await buchhaltung.getAsset(dritte)).toMatchObject({ storniert: true, storno: null });
+    expect(await buchhaltung.stornierteAnlagen()).toMatchObject([{ fehlt: false }, { fehlt: false }]);
+    await expect(buchhaltung.anlageStornieren(actor, { id: dritte, reason, neu: false })).rejects.toThrow("schon storniert");
   });
 
   it("bucht monatlich, einmal je Monat, und am Jahresende nur den Rest", async () => {

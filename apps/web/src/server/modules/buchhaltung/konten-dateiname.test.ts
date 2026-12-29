@@ -61,6 +61,12 @@ describe.skipIf(!testDatabaseUrl)("Dateinamen von Saldenliste und Kontenblatt (P
     expect(dateiname(await abruf("?zeitraum=q1"))).toBe("Saldenliste-2025-Q4-Muster-GmbH.csv");
   });
 
+  it("nennt auch bei einer Saldenliste von Tag bis Tag den Zeitraum", async () => {
+    const antwort = await abruf("?von=2026-01-01&bis=2026-01-31");
+    expect(antwort.status).toBe(200);
+    expect(dateiname(antwort)).toMatch(/^Saldenliste-2026-01.*\.csv$/);
+  });
+
   it.each([
     ["Header und Anführungszeichen", 'Evil"\r\nBcc: angreifer@example.com\r\n\r\n; filename="x.exe', "-Evil-Bcc-angreifer@example.com-;-filename=-x.exe"],
     ["Pfad", "../../etc/passwd", "-..-..-etc-passwd"],
@@ -83,7 +89,7 @@ describe.skipIf(!testDatabaseUrl)("Dateinamen von Saldenliste und Kontenblatt (P
     "konto=1200&von=2026-01-01%0d%0a&bis=2026-01-31",
     "konto=1200&von=2025-12-31&bis=2026-01-31",
     "konto=1200&von=2026-12-31&bis=2027-01-31",
-    "von=2026-01-01&bis=2026-01-31",
+    "von=2025-12-31&bis=2026-01-31",
     "zeitraum=q1%0d%0aSet-Cookie:%20a=1",
   ])("eine Adresse mit %s gibt es nicht: 404 ohne Dateinamen", async (abfrage) => {
     const antwort = await abruf(`?${abfrage}`);

@@ -70,7 +70,7 @@ function AnlageStornieren({ asset, run, onClose }: { asset: { id: string; name: 
         OpenBuch bucht alles zurück, was für die Anlage gebucht ist, jeweils an seinem Tag. Beim neuen Erfassen stehen die alten Angaben schon da, und du kannst
         etwa Nutzungsdauer und Abschreibung ändern.
       </p>
-      {asset.documentId && <p>Der Beleg bleibt gebucht. War er selbst falsch, wähl „Nur stornieren“ und storniere danach den Beleg.</p>}
+      {asset.documentId && <p>Der Beleg bleibt gebucht. War er selbst falsch, brich hier ab und storniere den Beleg; die Anlage geht dann mit.</p>}
       <p>Hast du für eines der Jahre schon eine Steuererklärung abgegeben, brauchst du sie danach berichtigt.</p>
     </StornoDialog>
   );

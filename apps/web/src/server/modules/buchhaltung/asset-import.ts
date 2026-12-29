@@ -11,6 +11,7 @@ import {
 } from "@haben/import";
 import { type Cents, openingDateIssue, wirtschaftsjahrZu } from "@haben/core";
 import { gte, max } from "drizzle-orm";
+import { imBestand } from "./openbuch/anlagen-bestand.ts";
 import type { z } from "zod";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import { formatDate } from "../../../lib/format.ts";
@@ -18,7 +19,6 @@ import { type Company, loadCompany, wirtschaftsjahrDerFirma, wirtschaftsjahrEins
 import { elektroIssues } from "./asset-methoden.ts";
 import { wertgrenzenPruefer } from "./asset-wertgrenzen.ts";
 import { type AssetInput, assetInputSchema, insertAsset } from "./assets.ts";
-import { anlageGilt } from "./anlagen-gueltig.ts";
 
 /*
  * CSV-Import von Anlagen (docs/csv-import-anlagen.md): Übernahme mit Restbuchwert zum Vortag wie „Anlage übernehmen“. Der
@@ -80,7 +80,7 @@ export async function planAssetCandidates(
   const stock = await q
     .select({ name: schema.assets.name, acquisitionDate: schema.assets.acquisitionDate, cost: schema.assets.cost, note: schema.assets.note })
     .from(schema.assets)
-    .where(anlageGilt);
+    .where(imBestand);
   return planRows(candidates, stockKeys(stock));
 }
 

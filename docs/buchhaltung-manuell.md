@@ -21,6 +21,8 @@ Auf der Seite **Buchungen** steht der Knopf **Buchung erfassen**. Damit buchst d
 
 Ins Kontofeld tippst du die Nummer oder einen Teil der Bezeichnung, etwa „kapital“. Das Datum darf nicht in der Zukunft liegen.
 
+**Dateien:** Unter dem Formular hängst du Dateien an, etwa einen Vertrag oder eine Berechnung (PDF oder Foto, bis 20 je Buchung). Weitere kommen unter **Buchungen** dazu: Zeile aufklappen, **Datei anhängen**. Entfernen lässt sich keine, denn die Buchung ist festgeschrieben.
+
 ## Beispiele in GmbH und UG
 
 | Vorgang | SKR03 | SKR04 |

@@ -1,7 +1,7 @@
 import { and, asc, eq, exists, isNull, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
-import { anlageGilt, validTripLogPosting } from "../buchhaltung/index.ts";
+import { imBestand, validTripLogPosting } from "../buchhaltung/index.ts";
 import { TripLogError } from "./error.ts";
 import { assertTripLogMethod, lockReference } from "./private-use-method.ts";
 import { type VehicleInput, vehicleInputSchema } from "./trip-schema.ts";
@@ -61,14 +61,17 @@ export async function listVehicles() {
 }
 export type VehicleListEntry = Awaited<ReturnType<typeof listVehicles>>[number];
 
-/** Fahrzeuge aus Anlagenverzeichnis und Leasing zur Auswahl; abgegangene nur, wenn das Fahrtenbuch schon auf sie verweist */
+/**
+ * Fahrzeuge aus Anlagenverzeichnis und Leasing zur Auswahl; abgegangene nur, wenn das Fahrtenbuch schon auf sie verweist, aus
+ * einem stornierten Beleg nie
+ */
 export async function vehicleReferences() {
   const linked = exists(db.select({ one: sql`1` }).from(vehicles).where(eq(vehicles.assetId, assets.id)));
   const [assetRows, leased] = await Promise.all([
     db
       .select({ id: assets.id, name: assets.name })
       .from(assets)
-      .where(and(eq(assets.kind, "kfz"), or(isNull(assets.disposalDate), linked), anlageGilt))
+      .where(and(eq(assets.kind, "kfz"), imBestand, or(isNull(assets.disposalDate), linked)))
       .orderBy(asc(assets.name)),
     db.select({ id: leasedVehicles.id, name: leasedVehicles.name }).from(leasedVehicles).orderBy(asc(leasedVehicles.name)),
   ]);
@@ -81,7 +84,7 @@ async function checkReference(tx: Tx, { assetId, leasedVehicleId }: VehicleInput
     ? await tx
         .select({ id: assets.id })
         .from(assets)
-        .where(and(eq(assets.id, assetId), eq(assets.kind, "kfz")))
+        .where(and(eq(assets.id, assetId), eq(assets.kind, "kfz"), imBestand))
         .for("key share")
     : [];
   if (assetId && !asset) throw new TripLogError("Anlage nicht gefunden.");

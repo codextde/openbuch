@@ -40,7 +40,8 @@ export const Route = createFileRoute("/_app/anlagen/$id")({
 });
 
 function AssetPage() {
-  const { asset, bookedYears, booked, storno, angaben, antriebFest, privateUseDate, documentInputVat, kleinunternehmer, costCenters } = Route.useLoaderData();
+  const { asset, storniert, bookedYears, booked, storno, angaben, antriebFest, privateUseDate, documentInputVat, kleinunternehmer, costCenters } =
+    Route.useLoaderData();
   const { rechtsform, wirtschaftsjahrBeginn } = Route.useRouteContext();
   const wjahr = (date: string) => wirtschaftsjahrNummer(date, wirtschaftsjahrBeginn);
   const router = useRouter();
@@ -71,17 +72,20 @@ function AssetPage() {
           <h1>{asset.name}</h1>
         </div>
         <div className="actions">
-          {!booked && !withDocument && !storno && <DeleteAsset asset={asset} busy={busy} run={run} />}
-          <AnlageMenu asset={asset} lastBooked={lastBooked} storniert={storno !== null} stornierbar={booked || fromDocument} busy={busy} run={run} />
+          {!booked && !withDocument && !storniert && <DeleteAsset asset={asset} busy={busy} run={run} />}
+          <AnlageMenu asset={asset} lastBooked={lastBooked} storniert={storniert} stornierbar={booked || fromDocument} busy={busy} run={run} />
         </div>
       </div>
       <NoticeBanner notice={notice} />
       {storno && <StornierteAnlage id={asset.id} storno={storno} busy={busy} run={run} />}
+      {storniert && !storno && (
+        <div className="banner banner-info">Der Beleg zu dieser Anlage ist storniert. Sie zählt in keiner Auswertung mehr und steht nur noch hier.</div>
+      )}
 
-      <div className="grid-main">
+      <div className={storniert ? "stack" : "grid-main"}>
         <div className="stack">
           <DepreciationPlan />
-          {!storno && (
+          {!storniert && (
             <AnlageAngaben
               key={JSON.stringify(angaben)}
               id={asset.id}
@@ -93,7 +97,7 @@ function AssetPage() {
             />
           )}
         </div>
-        {!storno && (
+        {!storniert && (
           <section className="card stack" aria-labelledby="edit-heading">
             <h2 id="edit-heading">Angaben</h2>
             {(booked || withDocument) && (

@@ -19,6 +19,6 @@ Diese Posten fehlen in der [Liquiditätsvorschau](liquiditaet.md) oder stehen do
 
 ## Was ungenau sein kann
 
-- **Skonto** kennt Haben nur aus der E-Rechnung (BT-20); bei einem Beleg aus PDF oder Foto bleibt die Fälligkeit.
+- **Skonto** kennt Haben aus der E-Rechnung (BT-20) oder vom [Beleg](belege-ueberweisen.md#skonto), wenn du es dort eingetragen hast; sonst bleibt die Fälligkeit.
 - **Nicht zugeordnete Zahlungen:** Eine Steuerzahlung, die noch nicht im Bankabgleich zugeordnet ist, lässt ihren Termin überfällig erscheinen, ebenso Löhne, Lohnsteuer und Beiträge, solange ihre Zahlung nicht im Saldo des Kontos steht.
 - **Sollversteuerung:** Die Steuer einer Anforderung steht im Zeitraum der Leistung, nicht im Monat des Zahlungseingangs, in dem sie schon entsteht (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 4 UStG); die Summe stimmt, nur der Monat kann abweichen.

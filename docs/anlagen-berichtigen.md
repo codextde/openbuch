@@ -20,7 +20,9 @@ Kosten, Nutzungsdauer und Methode bleiben auch dann fest. Sind sie falsch, storn
 **⋯ › Anlage stornieren** nimmt alles zurück, was für die Anlage gebucht ist, und nimmt sie aus dem Verzeichnis und allen Auswertungen. Du hast zwei Wege:
 
 - **Stornieren und neu erfassen** legt sie gleich noch einmal mit den alten Angaben an, am selben Beleg. Berichtige Nutzungsdauer oder Abschreibung und buche danach die AfA neu.
-- **Nur stornieren**, wenn schon der Beleg falsch war. Danach lässt sich auch der [Beleg stornieren](belege-stornieren.md).
+- **Nur stornieren** nimmt sie ohne Ersatz heraus.
+
+War schon der Beleg falsch, storniere gleich den [Beleg](belege-stornieren.md#beleg-mit-anlagegut): Die Anlage geht mit.
 
 Solange ein gebuchter Beleg ohne Anlage dasteht, erinnern die Seite **Anlagen** und das Menü des Belegs daran. Stornierte Anlagen findest du unten auf der Seite **Anlagen**.
 

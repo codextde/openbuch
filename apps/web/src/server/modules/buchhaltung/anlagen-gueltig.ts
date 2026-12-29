@@ -2,12 +2,9 @@ import { inArray, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 
 /*
- * Was im Anlagenverzeichnis gilt: Stornierte Anlagen und zurückgenommene AfA bleiben in der Datenbank stehen, zählen aber
- * nirgends mehr. Die Tabellen stehen im Text, weil Drizzle bei einem Select aus nur einer Tabelle ihre Namen weglässt.
+ * Zurückgenommene AfA bleibt in der Datenbank stehen, zählt aber nirgends mehr; für ganze Anlagen siehe
+ * openbuch/anlagen-bestand.ts. Die Tabellen stehen im Text, weil Drizzle bei einem Select aus nur einer Tabelle ihre Namen weglässt.
  */
-
-/** Bedingung für Abfragen aus `assets`: nicht storniert */
-export const anlageGilt = sql`not exists (select 1 from openbuch_anlagen_storno gs where gs.asset_id = "assets"."id")`;
 
 /** Bedingung für Abfragen aus `asset_depreciations`: nicht zurückgenommen */
 export const afaGilt = sql`not exists (select 1 from openbuch_anlagen_afa_storno gs where gs.depreciation_id = "asset_depreciations"."id")`;

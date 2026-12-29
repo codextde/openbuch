@@ -163,7 +163,7 @@ describe("splitIssues", () => {
     expect(splitIssues(allocateSplitTax(lines, amounts), amounts)).toEqual([]);
   });
 
-  it("verlangt zwei Zeilen, Netto in jeder Zeile, kein Anlagegut neben anderen Kategorien und keine gemischten Vorzeichen", () => {
+  it("verlangt zwei Zeilen, Netto in jeder Zeile, kein Anlagegut neben anderen Kategorien", () => {
     const amounts = [{ taxRate: 1900, net: 10_000, tax: 1_900 }];
     expect(splitIssues(allocateSplitTax([{ category: "software", taxRate: 1900, net: 10_000 }], amounts), amounts)).toEqual([
       "Eine Aufteilung braucht mindestens zwei Zeilen; für eine Kategorie wähle sie direkt",
@@ -177,16 +177,32 @@ describe("splitIssues", () => {
       "Anlagegüter lassen sich nicht neben anderen Kategorien buchen; erfasse sie als eigenen Beleg",
       "Jede Zeile der Aufteilung braucht einen Nettobetrag",
     ]);
+  });
+
+  it("ein Abzug auf einer anderen Kategorie im selben Satz passt, wenn Netto und Steuer stimmen", () => {
+    const amounts = [{ taxRate: 1900, net: 10_000, tax: 1_900 }];
     const mixed: DocumentSplitLine[] = [
       { category: "software", taxRate: 1900, net: 12_000 },
       { category: "buero", taxRate: 1900, net: -2_000 },
     ];
-    expect(splitIssues(allocateSplitTax(mixed, amounts), amounts)).toEqual([
-      "Aufteilung 19 %: Zeilen mit Plus und Minus gemischt; eine Gutschrift hat nur negative Zeilen",
+    expect(splitIssues(allocateSplitTax(mixed, amounts), amounts)).toEqual([]);
+    expect(splitIssues(allocateSplitTax(mixed, amounts), [{ taxRate: 1900, net: 9_000, tax: 1_710 }])).toEqual([
+      "Aufteilung 19 %: Zeilen zusammen 100,00\u00a0€ netto, Beleg 90,00\u00a0€",
     ]);
   });
 
-  it("Plus und Minus auch in einem Satz, den der Beleg nicht hat (Zeilen heben sich auf)", () => {
+  it("ein Abzug neben einem Anlagegut gehört in dessen Betrag", () => {
+    const amounts = [{ taxRate: 1900, net: 10_000, tax: 1_900 }];
+    const anlagen: DocumentSplitLine[] = [
+      { category: "anlage", taxRate: 1900, net: 12_000 },
+      { category: "anlage", taxRate: 1900, net: -2_000 },
+    ];
+    expect(splitIssues(allocateSplitTax(anlagen, amounts), amounts)).toEqual([
+      "Aufteilung 19 %: Zeilen mit Plus und Minus gemischt; zieh den Abzug vom Betrag des Anlageguts ab",
+    ]);
+  });
+
+  it("Plus und Minus nicht in einem Satz, den der Beleg nicht hat (Zeilen heben sich auf)", () => {
     // +50 € und −50 € zu 7 % ergeben das Netto 0 des fehlenden Satzes; sonst wanderte Aufwand ohne Beleg zwischen Kategorien
     const lines = allocateSplitTax(
       [
@@ -196,7 +212,9 @@ describe("splitIssues", () => {
       ],
       issueAmounts,
     );
-    expect(splitIssues(lines, issueAmounts)).toEqual(["Aufteilung 7 %: Zeilen mit Plus und Minus gemischt; eine Gutschrift hat nur negative Zeilen"]);
+    expect(splitIssues(lines, issueAmounts)).toEqual([
+      "Aufteilung 7 %: Zeilen mit Plus und Minus gemischt; zusammen ergeben sie 0 €, dafür nennt der Beleg keinen Betrag",
+    ]);
   });
 });
 
@@ -434,7 +452,7 @@ describe("Gemischte Vorzeichen (#1976)", () => {
     expect(allocateSplitTax(lines, [{ taxRate: 1900, net: 5_000, tax: 950 }]).map((line) => line.tax)).toEqual([1_900, -950]);
   });
 
-  it("mit Entnahme trägt jede Zeile die Steuer ihres eigenen Nettos (#3608); gebucht wird der Satz weiter nicht", () => {
+  it("mit Entnahme trägt jede Zeile die Steuer ihres eigenen Nettos (#3608); gebucht wird der Satz nicht", () => {
     const amounts = [{ taxRate: 1900, net: 10_000, tax: 1_900 }];
     const lines: DocumentSplitLine[] = [
       { category: "buero", taxRate: 1900, net: -20_000 },
@@ -442,7 +460,9 @@ describe("Gemischte Vorzeichen (#1976)", () => {
     ];
     const allocated = allocateSplitTax(lines, amounts);
     expect(allocated.map((line) => line.tax)).toEqual([-3_800, 5_700]);
-    expect(splitIssues(allocated, amounts)).toEqual(["Aufteilung 19 %: Zeilen mit Plus und Minus gemischt; eine Gutschrift hat nur negative Zeilen"]);
+    expect(splitIssues(allocated, amounts)).toEqual([
+      "Aufteilung 19 %: Zeilen mit Plus und Minus gemischt; neben einer Privatentnahme geht das nicht, kürze stattdessen die Position",
+    ]);
   });
 
   it.each([entnahmeKategorie, "software"] as const)("hebt sich das Netto des Satzes auf, behält jede Zeile ihre Steuer (%s, #3608)", (category) => {
@@ -453,7 +473,9 @@ describe("Gemischte Vorzeichen (#1976)", () => {
     ];
     const allocated = allocateSplitTax(lines, amounts);
     expect(allocated.map((line) => line.tax)).toEqual([-3_800, 3_800]);
-    expect(splitIssues(allocated, amounts)).toEqual(["Aufteilung 19 %: Zeilen mit Plus und Minus gemischt; eine Gutschrift hat nur negative Zeilen"]);
+    expect(splitIssues(allocated, amounts)).toEqual([
+      "Aufteilung 19 %: Zeilen mit Plus und Minus gemischt; zusammen ergeben sie 0 €, dafür nennt der Beleg keinen Betrag",
+    ]);
   });
 
   it("lässt der abgespaltenen Entnahme ihre Steuer, auch wenn sie über der Steuer des Satzes liegt (#3608)", () => {

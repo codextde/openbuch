@@ -17,6 +17,11 @@ vi.mock("../../../server/functions/contacts.ts", () => ({ getContactDetail: vi.f
 vi.mock("../../../server/functions/company.ts", () => ({ getKontaktVorgaben: vi.fn() }));
 vi.mock("../../../server/functions/bankverbindungen.ts", () => ({ getBankverbindungAuswahl: vi.fn() }));
 vi.mock("../../../server/functions/markenprofile.ts", () => ({ getMarkenprofilAuswahl: vi.fn() }));
+vi.mock("../../../server/functions/openbuch-dauerbelege.ts", () => ({
+  createDauerbelegOhneUpload: vi.fn(),
+  createVorlagenEigenbeleg: vi.fn(),
+  saveGleichBuchen: vi.fn(),
+}));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => async () => ({ id: "vorlage-1" }) }));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({ options, useLoaderData: () => state.data, useRouteContext: () => ({ rechtsform: "gmbh" }) }),

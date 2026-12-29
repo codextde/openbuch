@@ -9,13 +9,14 @@ import {
   wirtschaftsjahrNummer,
 } from "@haben/core";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { imBestand, nachtragGilt } from "./openbuch/anlagen-bestand.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import type { Company } from "../stammdaten/index.ts";
 import { scheduleInput } from "./asset-plan.ts";
 import { belegNetto, nettoNachMinderung } from "./asset-wertgrenzen.ts";
 import { type Asset, type AssetRow, assetsOfDocument } from "./assets.ts";
 import { iabHerabsetzungen } from "./iab.ts";
-import { afaGilt, anlageGilt } from "./anlagen-gueltig.ts";
+import { afaGilt } from "./anlagen-gueltig.ts";
 import { stornierteAnlagen } from "./anlagen-storno.ts";
 
 /*
@@ -31,9 +32,12 @@ export async function withAdditions(q: Db | Tx, rows: readonly AssetRow[]): Prom
         .select()
         .from(n)
         .where(
-          inArray(
-            n.assetId,
-            rows.map((a) => a.id),
+          and(
+            inArray(
+              n.assetId,
+              rows.map((a) => a.id),
+            ),
+            nachtragGilt,
           ),
         )
         .orderBy(asc(n.date), asc(n.createdAt), asc(n.documentAssetNumber))
@@ -51,7 +55,9 @@ export async function withAdditions(q: Db | Tx, rows: readonly AssetRow[]): Prom
  * einer Tabelle lässt Drizzle ihre Namen weg, und "id" meinte in der Unterabfrage die falsche.
  */
 export const totalCost =
-  sql<Cents>`"assets"."cost" + coalesce((select sum(n.amount) from asset_additions n where n.asset_id = "assets"."id"), 0)::bigint`.mapWith(Number);
+  sql<Cents>`"assets"."cost" + coalesce((select sum(n.amount) from asset_additions n where n.asset_id = "assets"."id" and not exists (select 1 from document_cancellations c where c.document_id = n.document_id)), 0)::bigint`.mapWith(
+    Number,
+  );
 
 /** Anlagen im Bestand für die Auswahl am Beleg, die jüngste zuerst */
 async function assetsForAdditions() {
@@ -59,7 +65,7 @@ async function assetsForAdditions() {
   return db
     .select({ id: a.id, name: a.name, acquisitionDate: a.acquisitionDate, cost: totalCost })
     .from(a)
-    .where(and(isNull(a.disposalDate), anlageGilt))
+    .where(and(isNull(a.disposalDate), imBestand))
     .orderBy(desc(a.acquisitionDate), asc(a.name), asc(a.id));
 }
 
@@ -78,7 +84,7 @@ export async function assetsForDocument(q: Db | Tx, ids: readonly string[], { lo
   const abfrage = q
     .select()
     .from(a)
-    .where(inArray(a.id, [...ids]))
+    .where(and(inArray(a.id, [...ids]), imBestand))
     .orderBy(asc(a.acquisitionDate), asc(a.id));
   return new Map((await withAdditions(q, lock ? await abfrage.for("update") : await abfrage)).map((asset) => [asset.id, asset]));
 }
