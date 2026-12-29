@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { euroAxis } from "../lib/chart.ts";
 import { HERKUNFT_TEXT } from "../lib/plan-posten.ts";
+import { BETRAG_ZELLE } from "../lib/privatmodus.ts";
 import { PlanBestandteile, type PlanSteuer } from "./PlanBestandteile.tsx";
 import type { PlanWerteZiel } from "./PlanWerteDialog.tsx";
 import { ScrollBox } from "./ScrollTable.tsx";
@@ -104,7 +105,7 @@ export function PlanTabelle(props: PlanTabelleProps) {
                   </th>
                   <td className="num">{formatEuro(z.jahr)}</td>
                   {z.monate.map((betrag, i) => (
-                    <td className="num plan-monat" key={monate[i]}>
+                    <td className="num plan-monat" key={monate[i]} {...BETRAG_ZELLE}>
                       {ganzeEuro(betrag)}
                     </td>
                   ))}

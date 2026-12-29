@@ -2,6 +2,7 @@ import { type BwaForm, bwaAnteilText, bwaZeitraumText, FORM01_ZEILEN, FORM43_ZEI
 import { Link } from "@tanstack/react-router";
 import { ansichtenFuer, BWA_ANSICHT_NAME, type BwaAnsicht, bwaZeitraumSuche } from "../lib/bwa-ansichten.ts";
 import { euroAxis } from "../lib/chart.ts";
+import { BETRAG_ZELLE } from "../lib/privatmodus.ts";
 import type { BwaAnsichtSpalte, BwaAnsichtZeile } from "../server/modules/auswertungen/index.ts";
 import { ScrollBox } from "./ScrollTable.tsx";
 
@@ -75,7 +76,7 @@ export function BwaAnsichtTabelle({
               {z.werte.map((wert, i) => {
                 const spalte = spalten[i]!;
                 return (
-                  <td className="num" key={`${i}/${spalte.titel}`}>
+                  <td className="num" key={`${i}/${spalte.titel}`} {...(spalte.art === "prozent" ? {} : BETRAG_ZELLE)}>
                     {wert === null ? (
                       "–"
                     ) : spalte.art === "prozent" ? (

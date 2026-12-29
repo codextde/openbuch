@@ -9,11 +9,42 @@ const HERVORHEBUNG = "privat";
 /** Läuft vor dem ersten Zeichnen (__root.tsx): Bis die Beträge gefunden sind, bleibt der Inhalt unsichtbar */
 export const PRIVAT_SCRIPT = `(function(){try{if(localStorage.getItem(${JSON.stringify(PRIVAT_KEY)})==="1"&&window.CSS&&CSS.highlights)document.documentElement.dataset.privat="sucht"}catch(e){}})();`;
 
-/** „1.234,56 €“, „-12 €“, „3 T€“ und Beträge ohne Zeichen mit zwei Nachkommastellen wie in Tabellen; kein Datum und kein Prozentsatz */
-const BETRAG = /(?<![\d.,])[-+−–]?\d{1,3}(?:\.\d{3})*(?:,\d{2})(?![\d.,]|\s?%)|(?<![\d.,])[-+−–]?\d[\d.]*(?:,\d+)?(?=\s?(?:€|T€|EUR\b|Mio))/g;
+/**
+ * „1.234,56 €“, „-12 €“, „3 T€“ und Beträge ohne Zeichen mit zwei Nachkommastellen wie in Tabellen, auch vor Punkt oder Komma des Satzes;
+ * kein Datum und kein Prozentsatz
+ */
+const BETRAG = /(?<![\d.,])[-+−–]?(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}(?!\d|[.,]\d|\s?%)|(?<![\d.,])[-+−–]?\d[\d.]*(?:,\d+)?(?=\s?(?:€|T€|EUR\b|Mio))/g;
+/** Ganze Euro ohne Zeichen sehen aus wie jede Zahl; Zellen mit solchen Beträgen tragen `data-betrag` */
+const ZAHL = /[-+−–]?\d[\d.]*(?:,\d+)?/g;
+export const BETRAG_ZELLE = { "data-betrag": "" } as const;
 
-/** Anfang und Ende jedes Betrags in einem Text */
-export const betraegeIn = (text: string): [number, number][] => [...text.matchAll(BETRAG)].map((t) => [t.index, t.index + t[0].length]);
+/** Anfang und Ende jedes Betrags in einem Text; in einer Zelle mit `data-betrag` jede Zahl */
+export const betraegeIn = (text: string, zelle = false): [number, number][] =>
+  [...text.matchAll(zelle ? ZAHL : BETRAG)].map((t) => [t.index, t.index + t[0].length]);
+
+/** Der nächste Textknoten ohne Element dazwischen: React teilt „{betrag} €“ in zwei, vom Server mit einem Kommentar dazwischen */
+function nachbar(knoten: Node, seite: "nextSibling" | "previousSibling"): Text | null {
+  const n = knoten[seite];
+  return n instanceof Text ? n : n instanceof Comment ? nachbar(n, seite) : null;
+}
+
+const reiheAb = (knoten: Text): Text[] => {
+  const naechster = nachbar(knoten, "nextSibling");
+  return [knoten, ...(naechster ? reiheAb(naechster) : [])];
+};
+
+/** Stellen eines Betrags in den Textknoten, über die er sich verteilt */
+function stellenIn(reihe: Text[], [von, bis]: [number, number]): Range[] {
+  return reihe.flatMap((teil, i) => {
+    const ab = reihe.slice(0, i).reduce((s, t) => s + t.length, 0);
+    const [anfang, ende] = [Math.max(von - ab, 0), Math.min(bis - ab, teil.length)];
+    if (anfang >= ende) return [];
+    const stelle = new Range();
+    stelle.setStart(teil, anfang);
+    stelle.setEnd(teil, ende);
+    return [stelle];
+  });
+}
 
 export const privatMoeglich = (): boolean => typeof CSS !== "undefined" && "highlights" in CSS;
 export const liesPrivat = (): boolean => document.documentElement.dataset.privat !== undefined;
@@ -42,13 +73,10 @@ function verdecke(): void {
   while (texte.nextNode()) {
     const knoten = texte.currentNode as Text;
     const eltern = knoten.parentElement;
-    if (!eltern || eltern.closest("script, style, textarea, .visually-hidden")) continue;
-    for (const [von, bis] of betraegeIn(knoten.data)) {
-      const stelle = new Range();
-      stelle.setStart(knoten, von);
-      stelle.setEnd(knoten, bis);
-      stellen.push(stelle);
-    }
+    if (!eltern || nachbar(knoten, "previousSibling") || eltern.closest("script, style, textarea, .visually-hidden")) continue;
+    const reihe = reiheAb(knoten);
+    const text = reihe.map((t) => t.data).join("");
+    for (const betrag of betraegeIn(text, eltern.closest("[data-betrag]") !== null)) stellen.push(...stellenIn(reihe, betrag));
   }
   CSS.highlights.set(HERVORHEBUNG, new Highlight(...stellen));
   document.documentElement.dataset.privat = "an";

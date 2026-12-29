@@ -50,6 +50,29 @@ test("Beträge ausblenden: Schalter und Tastenkürzel, bleibt nach dem Neuladen,
   await expect.poll(async () => (await verdeckt()).length).toBeGreaterThan(3);
   expect((await verdeckt()).every((text) => /^[-+−–]?[\d.]+(,\d+)?$/.test(text))).toBe(true);
 
+  // Diagramm: keine Werte an der Achse, der Tooltip ist verdeckt, sobald er steht
+  const diagramm = page.getByRole("region", { name: "Geschäftsentwicklung" }).locator(".chart");
+  await expect(diagramm.locator(".tick").first()).toHaveCSS("fill", "rgba(0, 0, 0, 0)");
+  await diagramm.locator(".month").nth(2).hover();
+  const betraege = diagramm.locator(".chart-tooltip strong");
+  await expect(betraege).toHaveCount(2);
+  const sichtbar = (selektor: string) =>
+    page.evaluate((s) => {
+      const stellen = [...(CSS.highlights.get("privat") ?? [])] as Range[];
+      return [...document.querySelectorAll(s)]
+        .filter((e) => {
+          const verdeckt = stellen.filter((r) => e.contains(r.startContainer)).map((r) => r.toString());
+          return /\d/.test(verdeckt.reduce((rest, teil) => rest.replace(teil, ""), e.textContent ?? ""));
+        })
+        .map((e) => e.textContent);
+    }, selektor);
+  await expect.poll(() => sichtbar(".chart-tooltip strong")).toEqual([]);
+
+  // Zwölf Monate stehen in ganzen Euro ohne Zeichen
+  await gehe(page, `/auswertungen/bwa/ansichten?ansicht=jahr&jahr=${YEAR}`);
+  await expect(page.getByRole("cell", { name: /^[\d.]{3,}$/ }).first()).toBeVisible();
+  await expect.poll(() => sichtbar(".plan-tabelle td")).toEqual([]);
+
   await gehe(page, "/auswertungen");
   await expect(page.locator("html")).toHaveAttribute("data-privat", "an");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
