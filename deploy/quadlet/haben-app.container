@@ -5,8 +5,8 @@ After=haben-db.service
 
 [Container]
 ContainerName=haben-app
-# Fertiges Image von Docker Hub (amd64 und arm64); selbst gebaut: Image=localhost/haben:latest
-Image=docker.io/tristanteu/haben:latest
+# Fertiges Image von GHCR (amd64 und arm64); selbst gebaut: Image=localhost/haben:latest
+Image=ghcr.io/codextde/openbuch:latest
 # `podman auto-update` zieht neue Images und startet den Dienst neu
 AutoUpdate=registry
 Network=haben.network

@@ -81,7 +81,7 @@ Nur diese Funktion wird aus der Liste auf `main` und den angemeldeten Namen sort
 Die **Migrationsprüfung der CI** kannst du lokal auf dem zusammengeführten Stand gegen den aktuellen Zielbranch wiederholen. Verwende wie beim Abgleich nur vertrauten Code und eine separate Testinstanz mit dem Recht `CREATEDB`. Der Befehl liest auch neue Dateien im Arbeitsverzeichnis. Er verändert den Checkout nicht.
 
 ```sh
-git fetch --no-tags https://github.com/Speicherstadt/haben.git refs/heads/main &&
+git fetch --no-tags https://github.com/codextde/openbuch.git refs/heads/main &&
   TEST_DATABASE_URL=postgres://haben:haben@localhost:5432/haben_test bun run db:check-migrations FETCH_HEAD
 ```
 

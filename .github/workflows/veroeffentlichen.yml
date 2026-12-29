@@ -1,0 +1,198 @@
+name: OpenBuch veröffentlichen
+
+# Ein Tag vX.Y.Z oder vX.Y.Z-rc.N baut die Images von OpenBuch für amd64 und arm64 nach ghcr.io/codextde, richtet damit
+# auf beiden eine echte Installation ein (deploy/tests/einrichten.sh) und gibt sie erst danach unter :x.y.z, :x.y und
+# :latest frei, ein Release Candidate nur unter :next. Zum Schluss entsteht das GitHub-Release, das einrichten.sh und
+# openbuch.sh update als neueste Version finden. Braucht nur GITHUB_TOKEN (docs/entwicklung-veroeffentlichen.md).
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veroeffentlichen-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  BUN_CONFIG_HTTP_IDLE_TIMEOUT: 30
+  PRAEFIX: ghcr.io/codextde
+
+jobs:
+  pruefen:
+    if: github.repository == 'codextde/openbuch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Der Tag passt zu package.json und liegt auf main
+        id: version
+        run: |
+          set -euo pipefail
+          version="$(jq -r .version package.json)"
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "::error::Tag $GITHUB_REF_NAME, aber package.json nennt $version"; exit 1; }
+          git merge-base --is-ancestor HEAD origin/main || { echo "::error::$GITHUB_REF_NAME liegt nicht auf main"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun --bun vitest run scripts/openbuch deploy scripts/deploy-vorlagen scripts/compose-generator
+
+  images:
+    needs: pruefen
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+        image: [openbuch, openbuch-db, openbuch-backup, openbuch-firmenportal]
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+          - { image: openbuch, datei: Containerfile, kontext: . }
+          - { image: openbuch-db, datei: deploy/db/Containerfile, kontext: deploy/db }
+          - { image: openbuch-backup, datei: deploy/backup/Containerfile, kontext: deploy/backup }
+          - { image: openbuch-firmenportal, datei: apps/firmenportal/Containerfile, kontext: . }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Die Registrierungsnummer für FinTS ist optional: Fehlt das Secret, entsteht ein Image ohne Nummer (Containerfile)
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.kontext }}
+          file: ${{ matrix.datei }}
+          push: true
+          provenance: false
+          tags: ${{ env.PRAEFIX }}/${{ matrix.image }}:${{ needs.pruefen.outputs.version }}-${{ matrix.arch }}
+          build-args: HABEN_COMMIT=${{ github.sha }}
+          secrets: |
+            fints_produkt_id=${{ secrets.FINTS_PRODUKT_ID }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/codextde/openbuch
+            org.opencontainers.image.version=${{ needs.pruefen.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=AGPL-3.0-only
+
+  # Einrichten, aktualisieren, ein Update scheitern lassen, zurück und auf einen neuen Rechner, mit genau diesen Images
+  probe:
+    needs: [pruefen, images]
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Installation mit einem Befehl
+        env:
+          TAG: ${{ needs.pruefen.outputs.version }}-${{ matrix.arch }}
+        run: |
+          for i in openbuch openbuch-db openbuch-backup; do docker pull -q "$PRAEFIX/$i:$TAG"; done
+          bash deploy/tests/einrichten.sh "$PRAEFIX" "$TAG"
+
+  # Dateien am Release: Sollbestand der Sperren mit den eigenen Migrationen („Kette prüfen“ zeigt dieselbe Prüfsumme),
+  # Beschreibung der API und die Browser-Erweiterung. In einem eigenen Job, damit bun install keine Schreibrechte sieht
+  dateien:
+    needs: pruefen
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.pruefen.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: |
+          set -euo pipefail
+          ziel="$RUNNER_TEMP/dateien"
+          mkdir "$ziel"
+          bun scripts/openbuch/sollbestand.ts "$ziel/openbuch-sollbestand-$VERSION.json"
+          bun apps/web/src/server/modules/api/openapi-datei.ts "$ziel/openbuch-openapi-$VERSION.json"
+          bun scripts/elster-helfer/paket.ts "v$VERSION" "$ziel"
+          cp deploy/manifest.json "$ziel/"
+          summe="$(bun scripts/sollbestand/pruefsumme.ts "$ziel/openbuch-sollbestand-$VERSION.json")"
+          test "${#summe}" = 64
+          echo "Prüfsumme der Sperren (wie unter „Kette prüfen“): \`$summe\`" > "$RUNNER_TEMP/hinweis.md"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release
+          path: |
+            ${{ runner.temp }}/dateien/
+            ${{ runner.temp }}/hinweis.md
+          if-no-files-found: error
+
+  # Der einzige Job mit Schreibrecht auf das Repository: kein Checkout, kein bun install
+  freigeben:
+    needs: [pruefen, probe, dateien]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      packages: write
+    env:
+      VERSION: ${{ needs.pruefen.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release
+          path: release
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Ein Image je Version für beide Architekturen
+        run: |
+          set -euo pipefail
+          case "$VERSION" in *-*) tags="$VERSION next" ;; *) tags="$VERSION ${VERSION%.*} latest" ;; esac
+          for i in openbuch openbuch-db openbuch-backup openbuch-firmenportal; do
+            ziele=(); for t in $tags; do ziele+=(-t "$PRAEFIX/$i:$t"); done
+            docker buildx imagetools create "${ziele[@]}" "$PRAEFIX/$i:$VERSION-amd64" "$PRAEFIX/$i:$VERSION-arm64"
+          done
+      # Ein zweiter Lauf ergänzt nur, was fehlt
+      - name: GitHub-Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          vorab=(); case "$VERSION" in *-*) vorab=(--prerelease) ;; esac
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${vorab[@]}" \
+            --title "OpenBuch $VERSION" --notes-file release/hinweis.md
+          gh release upload "$GITHUB_REF_NAME" release/dateien/* --clobber

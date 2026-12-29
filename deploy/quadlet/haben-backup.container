@@ -6,7 +6,7 @@ After=haben-db.service
 [Container]
 ContainerName=haben-backup
 # Image aus deploy/backup (amd64 und arm64); läuft einmal je Start von haben-backup.timer
-Image=docker.io/tristanteu/haben-backup:latest
+Image=ghcr.io/codextde/openbuch-backup:latest
 Exec=backup.sh
 Network=haben.network
 Environment=PGHOST=haben-db

@@ -52,7 +52,7 @@ Das ist deutlich langsamer, rund 25 Sekunden je Aufruf statt einer. Für gelegen
 
     ```sh
     VERSION=x.y.z   # Version deines App-Images
-    curl -O https://raw.githubusercontent.com/Speicherstadt/haben/v$VERSION/deploy/eric-x86_64/einrichten.sh
+    curl -O https://raw.githubusercontent.com/codextde/openbuch/v$VERSION/deploy/eric-x86_64/einrichten.sh
     sudo QEMU=/pfad/zu/qemu-x86_64 sh einrichten.sh $VERSION /opt/haben-x86_64
     ```
 

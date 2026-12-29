@@ -14,9 +14,9 @@ Warum Quadlets auf einem eigenen Server: [Welcher Weg passt?](installation.md#we
 ## Dateien ablegen
 
 ```sh
-RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/Speicherstadt/haben/releases/latest)
+RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/codextde/openbuch/releases/latest)
 TAG=${RELEASE##*/}
-RAW=https://raw.githubusercontent.com/Speicherstadt/haben/$TAG/deploy
+RAW=https://raw.githubusercontent.com/codextde/openbuch/$TAG/deploy
 mkdir -p ~/.config/containers/systemd ~/.config/systemd/user ~/.config/haben
 for f in haben.network haben-db.volume haben-belege.volume haben-eric-log.volume haben-eric.volume haben-caddy.volume \
          haben-backups.volume haben-db.container haben-app.container haben-caddy.container haben-backup.container; do

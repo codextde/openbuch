@@ -158,7 +158,7 @@ Den Aufbau im Detail beschreibt [Architektur](architektur.md).
 - **Code beim Start:** `loader`, `beforeLoad`, `validateSearch`, `loaderDeps` und `head` jeder Seite lädt der Browser schon beim ersten Aufruf, auch an der Anmeldung. Sie importieren deshalb nichts aus `.tsx`-Dateien; gemeinsame Konstanten und Loader stehen in einer `.ts`-Datei ohne Komponenten.
 
     Ein `type` auf oberster Ebene einer Routendatei mit `typeof` auf eine Funktion hält diese samt ihren Importen fest, auch wenn sie in derselben Datei steht: Funktion und Typ gehören dann in eine eigene Datei. Die CI misst das Ergebnis (`scripts/startcode/`).
-- **Oberfläche:** Gestaltung, Knopfarten, Seitenkopf, Rückfragen, Vorschau der Belegeditoren und Barrierefreiheit stehen in [`DESIGN.md`](https://github.com/Speicherstadt/haben/blob/main/DESIGN.md).
+- **Oberfläche:** Gestaltung, Knopfarten, Seitenkopf, Rückfragen, Vorschau der Belegeditoren und Barrierefreiheit stehen in [`DESIGN.md`](https://github.com/codextde/openbuch/blob/main/DESIGN.md).
 - **Daten der Belegvorlagen:** Jedes Feld, das eine Vorlage bekommt, steht mit Beschreibung im Feldvertrag (`packages/dokumente/src/layout-schema.ts`). Danach schreibt `bun scripts/feldvertrag/schreiben.ts` den Skill `belegvorlage` und die Feldtabellen in [Felder](belegvorlagen-felder.md#felder) neu.
 
     Felder kommen nur dazu: Wegfallen, umbenennen oder den Typ wechseln darf keines einer veröffentlichten Version, sonst brechen eigene Layouts. Steigt `LAYOUT_SCHEMA_VERSION`, friert `bun scripts/feldvertrag/einfrieren.ts` den neuen Stand einmal als `layout-schema.v<n>.json` ein; eine vorhandene Datei überschreibt es nie.

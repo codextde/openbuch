@@ -20,7 +20,6 @@ const text = (path: string) => readFileSync(join(root, path), "utf8");
 
 const standard: Config = {
   domain: "haben.example.de",
-  registry: "dockerhub",
   imageTag: "latest",
   proxyMode: "caddy",
   proxyNetwork: "proxy",
@@ -172,17 +171,17 @@ describe("compose.override.yml", () => {
   });
 
   test("nennt nur Dienste aus deploy/compose.yml", () => {
-    const override = overrideFile({ ...standard, registry: "ghcr", imageTag: "1.2.3", proxyMode: "proxy-docker", arm64: true, aiMode: "ollama" });
+    const override = overrideFile({ ...standard, imageTag: "1.2.3", proxyMode: "proxy-docker", arm64: true, aiMode: "ollama" });
     const genannt = [...override.matchAll(/^ {2}([a-z]+):$/gm)].map((m) => m[1]);
     expect(genannt.filter((d) => d !== "proxy")).toEqual(expect.arrayContaining(["db", "app", "backup", "restore", "caddy"]));
     for (const dienst of genannt.filter((d) => d !== "proxy")) expect(dienste).toContain(dienst);
   });
 
   test("Image und Tag für alle Dienste von Haben", () => {
-    const override = overrideFile({ ...standard, registry: "ghcr", imageTag: "next" });
-    expect(override).toContain("    image: ghcr.io/speicherstadt/haben-db:next");
-    expect(override).toContain("    image: ghcr.io/speicherstadt/haben:next");
-    expect(override.match(/image: ghcr\.io\/speicherstadt\/haben-backup:next/g)).toHaveLength(2);
+    const override = overrideFile({ ...standard, imageTag: "next" });
+    expect(override).toContain("    image: ghcr.io/codextde/openbuch-db:next");
+    expect(override).toContain("    image: ghcr.io/codextde/openbuch:next");
+    expect(override.match(/image: ghcr\.io\/codextde\/openbuch-backup:next/g)).toHaveLength(2);
     expect(override).not.toContain("caddy:");
   });
 
@@ -220,11 +219,11 @@ test("Generator und manuelle Anleitung haben dieselben Startschritte nach dem Do
     .split("\n")
     .filter((line) => line && !line.startsWith("#"))
     .map((line) =>
-      line === "curl -O https://raw.githubusercontent.com/Speicherstadt/haben/main/deploy/compose.yml"
+      line === "curl -O https://raw.githubusercontent.com/codextde/openbuch/main/deploy/compose.yml"
         ? [
-            "RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/Speicherstadt/haben/releases/latest)",
+            "RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/codextde/openbuch/releases/latest)",
             `TAG=\${RELEASE##*/}`,
-            "RAW=https://raw.githubusercontent.com/Speicherstadt/haben/$TAG/deploy",
+            "RAW=https://raw.githubusercontent.com/codextde/openbuch/$TAG/deploy",
             'curl -fLO "$RAW/compose.yml"',
           ].join("\n")
         : line,
