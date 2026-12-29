@@ -4,6 +4,7 @@ import { hasDeliveryNoteLines, invoicesNaming, invoicesOfNotes, lockDeliveryNote
 import { cancellationsAndReplacements } from "./delivery-notes-list.ts";
 import { rebilledProblems } from "./delivery-note-rebilled.ts";
 import { InvoiceError } from "./invoice-error.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /* Bezug der Rechnungspositionen auf Lieferscheine prüfen (#3546), beim Speichern und beim Festschreiben */
 
@@ -29,7 +30,10 @@ export async function deliveryNoteProblems(q: Db | Tx, invoice: Checked, lines: 
   }
   const n = schema.deliveryNotes;
   const [notes, billed, { cancelled, replacedBy }] = await Promise.all([
-    q.select({ id: n.id, number: n.number, contactId: n.contactId }).from(n).where(inArray(n.id, ids)),
+    q
+      .select({ id: n.id, number: n.number, contactId: heutigerKontakt(n.id, n.contactId) })
+      .from(n)
+      .where(inArray(n.id, ids)),
     invoicesOfNotes(q, ids, invoice.id),
     cancellationsAndReplacements(ids, q),
   ]);

@@ -85,7 +85,7 @@ describe("Board aus BOARD_NUMMER", () => {
 
   it.each(["board.yml", "uebernehmen.yml"])("bekommen in %s alle Schritte mit PROJECT_TOKEN", async (datei) => {
     const { readFileSync } = await import("node:fs");
-    const text = readFileSync(new URL(`../../.github/workflows/${datei}`, import.meta.url), "utf8");
+    const text = readFileSync(new URL(`../../.github/workflows-haben/${datei}`, import.meta.url), "utf8");
     const token = text.match(/PROJECT_TOKEN: \$\{\{ secrets\.PROJECT_TOKEN \}\}/g) ?? [];
     const board = text.match(/PROJECT_TOKEN: \$\{\{ secrets\.PROJECT_TOKEN \}\}\n +BOARD_NUMMER: \$\{\{ vars\.BOARD_NUMMER \}\}/g) ?? [];
     expect(token.length).toBeGreaterThan(0);

@@ -25,6 +25,13 @@ export function useRecht(bereich: Bereich, stufe: Stufe = "bearbeiten"): boolean
   return konto === "inhaber" || reicht(wirksameRechte(konto, rechte), bereich, stufe);
 }
 
+/** Einträge eines Menüs ohne die Links auf Seiten, die das Konto nicht öffnen darf */
+export function useErlaubteLinks<T extends { href?: string | undefined }>(eintraege: readonly T[]): T[] {
+  const { konto, rechte } = useContext(RechteContext);
+  const offen = ({ href }: T) => !href || !/^\/(?!api\/)/.test(href) || seitenAnsicht({ role: konto, rechte }, href.replace(/[?#].*$/, "")) !== null;
+  return eintraege.filter(offen);
+}
+
 /** Link, den nur sieht, wer die Seite dahinter öffnen darf, etwa „Neues Angebot“ */
 export const RechtLink = ((props: ComponentProps<typeof Link>) => {
   const { konto, rechte } = useContext(RechteContext);

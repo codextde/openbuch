@@ -40,6 +40,10 @@ import { getUstIdBestaetigungen } from "../../../server/functions/ustid-bestaeti
 import { getOpenRecharges } from "../../../server/functions/weiterberechnung.ts";
 import chartStyles from "../../../styles/auswertungen.css?url";
 import styles from "../../../styles/kontakte.css?url";
+import { KontaktHinweise } from "../../../components/kontakte/KontaktHinweise.tsx";
+import { holeKontaktHinweise } from "../../../server/functions/kontakte-liste.ts";
+import { KontaktZahlen } from "../../../components/kontakte/KontaktZahlen.tsx";
+import { holeKontaktKennzahlen } from "../../../server/functions/kontaktkonto.ts";
 
 export const Route = createFileRoute("/_app/kontakte/$id")({
   validateSearch: z.object({
@@ -50,23 +54,41 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
   }),
   loaderDeps: ({ search }) => ({ jahr: search.jahr }),
   loader: async ({ params, deps }) => {
-    const [detail, mandates, personen, notizen, unterlagen, history, ustid, kreise, service, bankverbindungen, rabatte, vorgaben, markenprofile, recharges] =
-      await Promise.all([
-        getContactDetail({ data: params.id }),
-        getMandates({ data: params.id }),
-        getContactPersons({ data: params.id }),
-        getContactNotes({ data: params.id }),
-        getContactFiles({ data: params.id }),
-        getContactHistory({ data: { id: params.id, year: deps.jahr } }),
-        getUstIdBestaetigungen({ data: params.id }),
-        getCustomerNumbering({ data: { contactId: params.id } }),
-        getContactServiceSummary({ data: params.id }),
-        getBankverbindungAuswahl(),
-        getArticleDiscounts({ data: params.id }),
-        getKontaktVorgaben(),
-        getMarkenprofilAuswahl(),
-        getOpenRecharges({ data: params.id }),
-      ]);
+    const [
+      detail,
+      mandates,
+      personen,
+      notizen,
+      unterlagen,
+      history,
+      ustid,
+      kreise,
+      service,
+      bankverbindungen,
+      rabatte,
+      vorgaben,
+      markenprofile,
+      recharges,
+      hinweise,
+      kennzahlen,
+    ] = await Promise.all([
+      getContactDetail({ data: params.id }),
+      getMandates({ data: params.id }),
+      getContactPersons({ data: params.id }),
+      getContactNotes({ data: params.id }),
+      getContactFiles({ data: params.id }),
+      getContactHistory({ data: { id: params.id, year: deps.jahr } }),
+      getUstIdBestaetigungen({ data: params.id }),
+      getCustomerNumbering({ data: { contactId: params.id } }),
+      getContactServiceSummary({ data: params.id }),
+      getBankverbindungAuswahl(),
+      getArticleDiscounts({ data: params.id }),
+      getKontaktVorgaben(),
+      getMarkenprofilAuswahl(),
+      getOpenRecharges({ data: params.id }),
+      holeKontaktHinweise({ data: params.id }),
+      holeKontaktKennzahlen({ data: params.id }),
+    ]);
     return {
       ...detail,
       ...mandates,
@@ -82,6 +104,8 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       ...vorgaben,
       markenprofile,
       recharges,
+      hinweise,
+      kennzahlen,
     };
   },
   head: ({ loaderData }) => ({
@@ -96,7 +120,8 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
 });
 
 function ContactPage() {
-  const { contact, notes, tags, allTags, history, bankverbindungen, markenprofile, kleinunternehmer, firmenZahlungsziel } = Route.useLoaderData();
+  const { contact, notes, tags, allTags, history, bankverbindungen, markenprofile, kleinunternehmer, firmenZahlungsziel, hinweise, kennzahlen } =
+    Route.useLoaderData();
   const { bestaetigen } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const { busy, notice, setNotice, run } = useAction();
@@ -117,6 +142,8 @@ function ContactPage() {
     <>
       <ContactHead busy={busy} run={run} setNotice={setNotice} />
       <NoticeBanner notice={notice} />
+      <KontaktHinweise id={contact.id} {...hinweise} />
+      <KontaktZahlen zahlen={kennzahlen} />
       <div className="grid-main">
         <ContactForm
           key={`${contact.id}-${formStand}`}
@@ -172,9 +199,14 @@ function ContactHead({ busy, run, setNotice }: Pick<ReturnType<typeof useAction>
             Weiterberechnungen · {formatEuro(rechargeAmounts(recharges))} offen
           </button>
         )}
-        {(offeneRechnungen || uebersichtVerschickt) && (
+        {(offeneRechnungen || uebersichtVerschickt) && !contact.systemkontakt && (
           <Link to="/kontakte/$id/offene-rechnungen" params={{ id: contact.id }} className="btn">
             {offeneRechnungen ? "Offene Rechnungen senden" : "Gesendete Übersichten"}
+          </Link>
+        )}
+        {(contact.isCustomer || contact.isSupplier) && (
+          <Link to="/kontakte/$id/konto" params={{ id: contact.id }} className="btn">
+            {contact.isCustomer ? "Kundenkonto" : "Lieferantenkonto"}
           </Link>
         )}
         {schreiben && (

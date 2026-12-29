@@ -13,15 +13,15 @@ import { abbrechen, type Kontext } from "./kontext.ts";
 export const CADDY_IMAGE = "caddy:2.11.9";
 
 /** Die Images je Dienst ohne Registry und Tag, wie in deploy/compose.yml; der Caddy nimmt CADDY_IMAGE */
-const IMAGES: Record<string, string> = { app: "haben", db: "haben-db", backup: "haben-backup", restore: "haben-backup" };
+const IMAGES: Record<string, string> = { app: "openbuch", db: "openbuch-db", backup: "openbuch-backup", restore: "openbuch-backup" };
 
 /**
- * Registry und Namensraum aus einer Zeile `image:` mit einem Image von Haben, etwa „ghcr.io/speicherstadt/“ aus dem
- * Compose-Generator (docs/assets/javascripts/compose-generator.js); undefined bei jeder anderen Zeile
+ * Registry und Namensraum aus einer Zeile `image:` mit einem Image von OpenBuch, etwa ein eigener Spiegel; undefined bei
+ * jeder anderen Zeile, auch bei Images von Haben: Beim nächsten Update kommt statt ihrer OpenBuch
  */
-const praefixVon = (zeile: string) => /^\s*image:\s*["']?(\S*\/)haben(-db|-backup)?(:[^\s"'#]*)?["']?\s*(#.*)?$/.exec(zeile)?.[1];
+const praefixVon = (zeile: string) => /^\s*image:\s*["']?(\S*\/)openbuch(-db|-backup)?(:[^\s"'#]*)?["']?\s*(#.*)?$/.exec(zeile)?.[1];
 
-/** x.y.z oder ein Release Candidate x.y.z-rc.N, wie die Tags vX.Y.Z der Releases (docs/entwicklung.md, Release Candidates) */
+/** x.y.z oder ein Release Candidate x.y.z-rc.N, wie die Tags vX.Y.Z der Releases (docs/entwicklung-veroeffentlichen.md, Release Candidates) */
 const FORMAT = /^v?(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?$/;
 
 /** Die Version ohne führendes v; bricht ab, wenn sie keine Release-Version ist */
@@ -45,7 +45,7 @@ export function vergleichen(a: string, b: string): number {
   return x.map((n, i) => n - (y[i] ?? 0)).find((d) => d !== 0) ?? 0;
 }
 
-export const RELEASE_URL = "https://api.github.com/repos/Speicherstadt/haben/releases/latest";
+export const RELEASE_URL = "https://api.github.com/repos/codextde/openbuch/releases/latest";
 
 /**
  * Das neueste Release: steht der Checkout auf einem Release-Tag, dieser Tag (compose.yml und Werkzeug passen dann zu
@@ -91,12 +91,12 @@ function dienste(zeilen: string[]): { bloecke: Map<string, Block>; ende: number;
 /**
  * Setzt `image:` der Dienste app, db, backup, restore auf `version` und caddy auf CADDY_IMAGE; alle anderen Zeilen
  * bleiben, wie sie sind. Fehlt ein Dienst oder `services:`, kommt er dazu, eine leere Datei wird eine neue. Die
- * Registry einer Zeile bleibt; neue Zeilen nehmen die der vorhandenen, ohne solche Docker Hub (tristanteu/).
+ * Registry einer Zeile bleibt; neue Zeilen nehmen die der vorhandenen, ohne solche ghcr.io/codextde/.
  */
 export function imagesSetzen(text: string, version: string): string {
   const zeilen = text === "" ? [] : text.replace(/\n$/, "").split("\n");
   if (!dienste(zeilen)) zeilen.push("services:");
-  const standard = zeilen.map(praefixVon).find((p) => p !== undefined) ?? "tristanteu/";
+  const standard = zeilen.map(praefixVon).find((p) => p !== undefined) ?? "ghcr.io/codextde/";
   const ziele: [string, (praefix: string) => string][] = [
     ...Object.entries(IMAGES).map(([d, i]): [string, (praefix: string) => string] => [d, (praefix) => `${praefix}${i}:${version}`]),
     ["caddy", () => CADDY_IMAGE],
@@ -132,21 +132,21 @@ export function tagVon(image: string): string {
   return stelle > name.lastIndexOf("/") ? name.slice(stelle + 1) : "";
 }
 
-/** Ein Image von Haben aus jeder Registry, etwa tristanteu/haben-db oder ghcr.io/speicherstadt/haben */
-const istHaben = (image: string) => /(^|\/)haben(-db|-backup)?(:|$)/.test(image);
+/** Ein Image von OpenBuch oder noch von Haben aus jeder Registry, etwa ghcr.io/codextde/openbuch-db */
+const istHaben = (image: string) => /(^|\/)(?:haben|openbuch)(-db|-backup)?(:|$)/.test(image);
 
 /**
  * Images von Haben und Caddy ohne feste Version: latest, ohne Tag oder nur mit Hauptversion wie caddy:2. Eigene
- * Dienste daneben, etwa Ollama (docs/installation-anbindungen.md), legt das Werkzeug nicht fest und prüft sie nicht.
+ * Dienste daneben, etwa Ollama (docs/installation-ki.md), legt das Werkzeug nicht fest und prüft sie nicht.
  */
 export function nichtFest(liste: string[]): string[] {
   const eigene = liste.filter((image) => istHaben(image) || /(^|\/)caddy(:|$)/.test(image));
   return eigene.filter((image) => !/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(tagVon(image)));
 }
 
-/** Die eingetragene Version der App (Tag von …/haben), undefined, wenn sie fehlt */
+/** Die eingetragene Version der App (Tag von …/openbuch), undefined, wenn sie fehlt */
 export function eingetrageneVersion(liste: string[]): string | undefined {
-  const app = liste.find((image) => /(^|\/)haben(:|$)/.test(image));
+  const app = liste.find((image) => /(^|\/)(?:haben|openbuch)(:|$)/.test(image));
   return app === undefined ? undefined : tagVon(app) || "latest";
 }
 

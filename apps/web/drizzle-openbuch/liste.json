@@ -1,5 +1,9 @@
 [
   "0001_openbuch",
+  "kontakte_0001_kontaktangaben",
+  "kontakte_0002_lieferanten",
+  "kontakte_0003_vorgang",
+  "kontakte_0004_datev_kontakt",
   "rechte_0001_rechte",
   "rechte_0002_steuerberatung",
   "rechte_0003_zu_klaeren",

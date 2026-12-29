@@ -4,16 +4,17 @@ import { getLatestVersion } from "../server/functions/integrity.ts";
 import type { AppVersionEntry } from "../server/modules/betrieb/index.ts";
 import { VersionsHistory } from "./VersionsHistory.tsx";
 import { NewTabLink } from "./NewTabLink.tsx";
+import { UpdateBefehl } from "../openbuch/UpdateBefehl.tsx";
 
 const DOCS = "https://haben.app/";
 
 /** Anleitungen zum Aktualisieren je Installationsart, jeweils aus dem Abschnitt „Updates“ der Seite */
 const UPDATE_GUIDES = [
-  { label: "Docker Compose und Podman Quadlets", hint: "Backup, dann Images ziehen und neu starten", href: "installation-backup.html#updates" },
+  { label: "Docker Compose und Podman Quadlets", hint: "Backup, dann Images ziehen und neu starten", href: "installation-updates.html#updates" },
   {
     label: "Mehrere Instanzen mit dem Werkzeug",
     hint: "Der Befehl update sichert und aktualisiert alle der Reihe nach",
-    href: "installation.html#mit-dem-werkzeug",
+    href: "installation-instanzen-werkzeug.html#mit-dem-werkzeug",
   },
   { label: "Coolify", hint: "Dienst neu deployen", href: "coolify.html#updates" },
   { label: "Synology", hint: "Images im Container Manager aktualisieren", href: "synology.html#updates" },
@@ -56,6 +57,7 @@ export function LatestVersionCard({ versions }: { versions: AppVersionEntry[] })
       <details>
         <summary style={{ cursor: "pointer", fontWeight: 500 }}>So aktualisierst du</summary>
         <ul className="small" style={{ margin: "10px 0 0", paddingLeft: 20 }}>
+          <UpdateBefehl />
           {UPDATE_GUIDES.map((guide) => (
             <li key={guide.href}>
               <NewTabLink href={DOCS + guide.href}>{guide.label}</NewTabLink>

@@ -2,6 +2,7 @@ import type { VatTerritory } from "@haben/core";
 import { eq, isNotNull, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { type Contact, type ContactRole, listContacts } from "./contacts.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /** Ein Kontakt zur Auswahl in einem Formular (ContactCombobox): mit der Nummer der Rolle, Kunden- oder Lieferantennummer */
 export interface ContactChoice {
@@ -28,29 +29,29 @@ const isoUtc = (column: unknown) => sql<string>`to_char(max(${column}) at time z
  * Wann jeder Kontakt zuletzt in der Rolle verwendet wurde, für „Zuletzt verwendet“ in der Kontaktauswahl: als Kunde das
  * Anlegen der neuesten Rechnung oder des neuesten Angebots, als Lieferant die letzte Änderung eines Belegs, denn den
  * Lieferanten setzt meist erst die Prüfung nach dem Hochladen. Liest die Tabellen von rechnungen und belege; lesen darf
- * jedes Modul (docs/architektur.md, Module im Server).
+ * jedes Modul (docs/architektur-module.md, Module im Server).
  */
 export async function contactsLastUsed(role: ContactRole): Promise<Map<string, string>> {
   const queries =
     role === "kunde"
       ? [
           db
-            .select({ id: schema.invoices.contactId, lastUsed: isoUtc(schema.invoices.createdAt) })
+            .select({ id: heutigerKontakt(schema.invoices.id, schema.invoices.contactId), lastUsed: isoUtc(schema.invoices.createdAt) })
             .from(schema.invoices)
             .where(isNotNull(schema.invoices.contactId))
-            .groupBy(schema.invoices.contactId),
+            .groupBy(heutigerKontakt(schema.invoices.id, schema.invoices.contactId)),
           db
-            .select({ id: schema.quotes.contactId, lastUsed: isoUtc(schema.quotes.createdAt) })
+            .select({ id: heutigerKontakt(schema.quotes.id, schema.quotes.contactId), lastUsed: isoUtc(schema.quotes.createdAt) })
             .from(schema.quotes)
             .where(isNotNull(schema.quotes.contactId))
-            .groupBy(schema.quotes.contactId),
+            .groupBy(heutigerKontakt(schema.quotes.id, schema.quotes.contactId)),
         ]
       : [
           db
-            .select({ id: schema.documents.supplierContactId, lastUsed: isoUtc(schema.documents.updatedAt) })
+            .select({ id: heutigerKontakt(schema.documents.id, schema.documents.supplierContactId), lastUsed: isoUtc(schema.documents.updatedAt) })
             .from(schema.documents)
             .where(isNotNull(schema.documents.supplierContactId))
-            .groupBy(schema.documents.supplierContactId),
+            .groupBy(heutigerKontakt(schema.documents.id, schema.documents.supplierContactId)),
         ];
   const lastUsed = new Map<string, string>();
   for (const { id, lastUsed: when } of (await Promise.all(queries)).flat()) {

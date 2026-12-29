@@ -12,6 +12,7 @@ import { invoicesOfConfirmation } from "./confirmation-invoice.ts";
 import { invoicedByPosition } from "./confirmation-invoiced.ts";
 import type { ExternalReference } from "./external-reference.ts";
 import { generatedPdf } from "../../erzeugtes-pdf.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Lieferscheine lesen (#2479, #2433): einzeln mit Mengen, als Listen und als PDF, dazu der Lieferstand je Position einer
@@ -155,7 +156,7 @@ export async function getDeliveryNotes(ids: string[]) {
         id: finals.id,
         number: finals.number,
         issueDate: finals.issueDate,
-        contactId: finals.contactId,
+        contactId: heutigerKontakt(finals.id, finals.contactId),
         orderConfirmationId: finals.orderConfirmationId,
         invoiceId: finals.invoiceId,
         replacesId: finals.replacesId,

@@ -75,6 +75,7 @@ const VERTRIEB = [
   "invoices.ts:removeInvoiceDraft",
   "invoices.ts:renderDocumentPreview",
   "invoices.ts:saveInvoiceDraft",
+  "kontakte.ts:holeLaufkundschaft",
   "leistungen.ts:billEntries",
   "leistungen.ts:billManyEntries",
   "leistungen.ts:getBillingPreview",
@@ -105,7 +106,16 @@ const VERKAUF_ROUTEN = [
 ];
 
 /** Ohne Anmeldung: Zustand für Anmelde- und Einrichtungsseite, Prüfung eines Einladungslinks oder Links für ein neues Passwort, ob es die OAuth-Zustimmung gibt. Alle lesen nur. */
-const OEFFENTLICH = ["oauth.ts:getOAuthAvailable", "setup.ts:getAuthState", "zugang.ts:checkInvitation", "zugang.ts:checkPasswordLink"];
+const OEFFENTLICH = [
+  "konto-oeffentlich.ts:canResetPassword",
+  "konto-oeffentlich.ts:checkKontoLink",
+  "konto-oeffentlich.ts:redeemKontoLink",
+  "konto-oeffentlich.ts:requestPasswordFn",
+  "oauth.ts:getOAuthAvailable",
+  "setup.ts:getAuthState",
+  "zugang.ts:checkInvitation",
+  "zugang.ts:checkPasswordLink",
+];
 
 /**
  * API-Routen mit Sitzung, die auch die Steuerberatung abrufen darf (nur GET, Dateien und Exporte). Ihr Handler steht in
@@ -224,6 +234,7 @@ describe("Rechte der Rollen", () => {
       "/umsatzsteuer",
       "/lohn",
       "/darlehen",
+      "/darlehen/0b8f6a52-6d3e-4d43-9a43-3b0c5d1e2f10",
       "/konten/abc",
       "/seiten/0b8f6a52-6d3e-4d43-9a43-3b0c5d1e2f10",
     ]) {
@@ -278,7 +289,7 @@ describe("Server Functions", () => {
   });
 
   it("jede schreibende Server Function (POST) ist nur für den Inhaber oder steht in der Liste von „vertrieb“", () => {
-    const post = fns.filter((fn) => fn.method !== "GET");
+    const post = fns.filter((fn) => fn.method !== "GET" && !OEFFENTLICH.includes(fn.id));
     expect(post.length).toBeGreaterThan(100);
     for (const fn of post) expect(fn.middleware, fn.id).toEqual([VERTRIEB.includes(fn.id) ? "verkaufMiddleware" : "authMiddleware"]);
   });
@@ -298,7 +309,12 @@ describe("Server Functions", () => {
     const lesend = fns.filter((fn) => fn.middleware.includes("readMiddleware"));
     expect(lesend.map((fn) => fn.id).sort()).toEqual([...STEUERBERATUNG_LIEST].sort());
     for (const fn of lesend) expect(fn.method, fn.id).toBe("GET");
-    for (const id of OEFFENTLICH) expect(fns.find((fn) => fn.id === id)?.method, id).toBe("GET");
+    // Schreibend ohne Anmeldung: nur, was einen Link per E-Mail anfordert oder einlöst
+    const ohneAnmeldung = fns.filter((fn) => OEFFENTLICH.includes(fn.id));
+    expect(ohneAnmeldung.filter((fn) => fn.method !== "GET").map((fn) => fn.id)).toEqual([
+      "konto-oeffentlich.ts:requestPasswordFn",
+      "konto-oeffentlich.ts:redeemKontoLink",
+    ]);
   });
 });
 

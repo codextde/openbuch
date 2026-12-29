@@ -15,6 +15,7 @@ import { belegVersion } from "./beleg-version.ts";
 import { DocumentError } from "./document-error.ts";
 import type { Document } from "./documents.ts";
 import { ohneKeinBelegHinweis } from "./kein-beleg.ts";
+import { lieferantVonHand } from "./lieferant-verknuepfen.ts";
 import { resolveRate } from "./kurs.ts";
 import { ohneVerworfeneSaetze } from "./laut-beleg.ts";
 import { type Belegposition, belegKategorie, loadPositionen, type NeuePosition, schreibePositionen } from "./positionen.ts";
@@ -140,6 +141,7 @@ export async function updateDocumentIn(tx: Tx, id: string, input: DocumentInput,
       updatedAt,
     })
     .where(eq(schema.documents.id, id));
+  await lieferantVonHand(tx, previous, parsed.supplierContactId);
   // Beträge zuletzt: Ihr Audit-Eintrag sperrt die Hash-Kette, Zeilen und Beleg prüfen davor ihre eigenen Konten
   // (Fremdschlüssel). Sonst wartete das Speichern mit der Kette auf ein Konto, das gerade jemand umbenennt (Deadlock).
   await tx.delete(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, id));

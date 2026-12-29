@@ -100,7 +100,7 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
    * „Als Gutschrift übernehmen“ (#2584): Die Datei geht als wartende Ausgangsrechnung nach Rechnungen, das Formular öffnet
    * dort mit den Angaben aus dem Beleg. War dieselbe Datei schon übernommen, springt die Seite zur vorhandenen Rechnung.
    */
-  const gutschrift = useGutschriftUebernehmen(doc.id, run);
+  const gutschrift = useGutschriftUebernehmen(doc.id, data.gutschrift ? "gutschrift" : "rechnung", run);
 
   // Strg+Enter (Mac: ⌘+Enter) wie ein Klick auf „Buchen“, auch aus einem Eingabefeld; gebucht wird
   // erst im Dialog, nicht mit einem zweiten Strg+Enter, das den Hinweis überginge
@@ -147,11 +147,15 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
   };
 }
 
-/** Ablauf zu „Als Gutschrift übernehmen“ (#2584); eigener Hook, damit useBelegAktionen nicht weiter wächst */
+/** Knopf im Hinweis und Menüpunkt */
+export const uebernehmenText = (data: Detail) => (data.gutschrift ? "Als Gutschrift übernehmen" : "Zu den Rechnungen übernehmen");
+
+/** Ablauf zu „Als Gutschrift übernehmen“ (#2584) und zur eigenen Rechnung; eigener Hook, damit useBelegAktionen nicht weiter wächst */
 function useGutschriftUebernehmen(
   id: string,
+  art: "gutschrift" | "rechnung",
   run: (work: () => Promise<unknown>) => Promise<boolean>,
-): { offen: boolean; oeffnen: () => void; schliessen: () => void; now: () => void } {
+): { art: "gutschrift" | "rechnung"; offen: boolean; oeffnen: () => void; schliessen: () => void; now: () => void } {
   const router = useRouter();
   const navigate = useNavigate();
   const einliefern = useServerFn(alsGutschriftUebernehmenFn);
@@ -159,7 +163,7 @@ function useGutschriftUebernehmen(
   const now = () => {
     setOffen(false);
     void run(async () => {
-      const result = await einliefern({ data: { id } });
+      const result = await einliefern({ data: { id, art } });
       if ("schonUebernommen" in result) {
         await router.invalidate({ sync: true });
         if (result.invoiceId) await navigate({ to: "/rechnungen/$id", params: { id: result.invoiceId } });
@@ -169,7 +173,7 @@ function useGutschriftUebernehmen(
       await navigate({ to: "/rechnungen", search: { uebernehmen: result.postfach } });
     });
   };
-  return { offen, oeffnen: () => setOffen(true), schliessen: () => setOffen(false), now };
+  return { art, offen, oeffnen: () => setOffen(true), schliessen: () => setOffen(false), now };
 }
 
 /**
@@ -182,7 +186,7 @@ export type BelegFormApi = {
   reextract: () => void;
   ablegen: () => void;
   ablegenZuruecknehmen: () => void;
-  /** Erhaltene Gutschrift als Ausgangsrechnung übernehmen (#2584) */
+  /** Erhaltene Gutschrift (#2584) oder eigene Rechnung als Ausgangsrechnung übernehmen */
   gutschrift: () => void;
   /** Ein angeklicktes Wort der Vorschau in das Feld; false, wenn es dort nicht hineinpasst (#2289) */
   einfuegen: (ziel: WortZiel, wort: string) => boolean;

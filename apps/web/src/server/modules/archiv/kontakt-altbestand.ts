@@ -23,7 +23,7 @@ export async function legacyVouchersForContact(contactId: string) {
     select v.id, v.source, case when v.source = 'import' then v.raw->>'sourceName' end as source_name,
       ${effectiveType("v")} as type, ${effectiveDirection("v")} as direction, v.number, v.date::text as date, ${effectiveAmount("v", "net")} as net, ${effectiveAmount("v", "gross")} as gross
     from lexoffice_vouchers v
-    where v.contact_id = ${contactId}
+    where haben_openbuch_kontakt(v.id, v.contact_id) = ${contactId}
       and not exists (select 1 from invoices i where i.lexoffice_voucher_id = v.id)
       and not exists (select 1 from documents d where d.lexoffice_voucher_id = v.id)`);
   return [...rows].map((r) => ({

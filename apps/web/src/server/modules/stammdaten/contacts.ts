@@ -26,6 +26,7 @@ import { contactSearchFilter } from "./contact-search.ts";
 import { assertPlz, assertUstId, ContactError } from "./contact-feldpruefung.ts";
 import { takeCustomerNumber } from "./customer-numbers.ts";
 import { assertBankfelder, bankfelder, geaenderteBankfelder } from "./kontakt-bankverbindungen.ts";
+import { kontaktangaben, kontaktangabenSpeichern, mitAnzeigename } from "./kontaktangaben.ts";
 import { customerNumberLocked } from "./kundennummer-sperre.ts";
 import { personenkontenVergeben } from "./personenkonten-vergabe.ts";
 import { assertLedgerAccountsFree } from "./reserved-ledger-accounts.ts";
@@ -139,14 +140,15 @@ export async function getContact(id: string) {
     .from(schema.contactVersions)
     .where(eq(schema.contactVersions.contactId, id))
     .orderBy(desc(schema.contactVersions.version));
-  return { contact, versions };
+  return { contact: { ...contact, ...(await kontaktangaben(id)) }, versions };
 }
 
 /** Eine Vorschrift nach § 4 hat am Kontakt nur „steuerfrei“, wie die Auswahl am Entwurf (kontaktSteuerVorgabe) */
 const mitVorschrift = (treatment: TaxTreatment | null) => treatment === "steuerfrei";
 
 /** Bereinigt die Eingabe; `iban` und Bankverbindungen setzt der Aufrufer (kontakt-bankverbindungen.ts) */
-function clean({ tags: _tags, iban: _iban, bankverbindungen: _bank, ...input }: ContactInput, bisher: KommunikationEintrag[] = []) {
+function clean({ tags: _tags, iban: _iban, bankverbindungen: _bank, ...eingabe }: ContactInput, bisher: KommunikationEintrag[] = []) {
+  const { person: _person, steuernummer: _steuernummer, gln: _gln, ...input } = mitAnzeigename(eingabe);
   const isCustomer = input.isCustomer ?? true;
   const isSupplier = input.isSupplier ?? false;
   if (!isCustomer && !isSupplier) throw new ContactError("Ein Kontakt ist Kunde oder Lieferant oder beides.");
@@ -242,6 +244,7 @@ export async function insertContact(
       .returning(),
   );
   if (input.tags?.length) await writeContactTags(tx, created!.id, input.tags);
+  await kontaktangabenSpeichern(tx, created!.id, input);
   return created!;
 }
 
@@ -281,8 +284,9 @@ export async function updateContact(
   reference?: ContactReference | null,
   personenkonten: readonly PersonenkontoRolle[] = [],
   basis?: number,
+  inTx?: Tx,
 ): Promise<Contact> {
-  return withActor(actor, async (tx) => {
+  const schreiben = async (tx: Tx) => {
     const { contacts } = schema;
     const [current] = await tx
       .select({
@@ -341,13 +345,18 @@ export async function updateContact(
     });
     if (!updated) throw new ContactError("Kontakt nicht gefunden.");
     if (input.tags !== undefined) await writeContactTags(tx, id, input.tags);
+    await kontaktangabenSpeichern(tx, id, input);
     await melden(tx, "kontakt.geaendert", id);
     return updated;
-  });
+  };
+  // Der CSV-Import ändert alle Kontakte einer Datei in seiner Transaktion
+  return inTx ? schreiben(inTx) : withActor(actor, schreiben);
 }
 
 export async function setContactArchived(actor: string, id: string, archived: boolean) {
   await withActor(actor, async (tx) => {
+    if (!archived && (await kontaktangaben(id, tx)).zusammengefuehrtIn)
+      throw new ContactError("Der Kontakt ist in einem anderen aufgegangen und lässt sich nicht wiederherstellen.");
     const updated = await tx
       .update(schema.contacts)
       .set({ archivedAt: archived ? new Date() : null })

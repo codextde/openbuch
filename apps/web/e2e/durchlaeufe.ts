@@ -187,6 +187,8 @@ export const DURCHLAEUFE = {
   "rechnungen-mahnung": 134,
   // IBAN aus der E-Rechnung, Überweisungen und Sammelrechnung aus belege-steuern-bank getrennt, damit beide unter 240 s bleiben (e2e/dauern.ts)
   "belege-steuern-ueberweisungen": 135,
+  // Kontakte in OpenBuch: Einmalkunde, weitere Anschriften, Sammelaktionen, Zusammenführen, Kundenkonto und Import
+  "openbuch-kontakte": 111,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -274,6 +276,7 @@ export const MIT_DATEN_DATEIEN = [
   "bestaetigung.spec.ts",
   "bwa.spec.ts",
   "csp.spec.ts",
+  "darlehen-unterlagen.spec.ts",
   "dateiauswahl.spec.ts",
   "datumsfelder.spec.ts",
   "einstellungen-export.spec.ts",

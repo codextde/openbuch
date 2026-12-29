@@ -3,6 +3,7 @@ import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { berlinHour } from "../mail/index.ts";
 import { bestaetigeNummer, type EvatrVerbindung, evatrMoeglich, letzteBestaetigungen } from "../stammdaten/index.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * USt-IdNrn. der EU-Kunden im Hintergrund neu bestätigen (#1489). Eine Bestätigung erst nach dem Umsatz genügt nicht der
@@ -35,7 +36,7 @@ async function nummernDerRechnungen(heute: string): Promise<Map<string, Kunde>> 
   const rows = await db
     .select({ contactId: c.id, kontakt: c.name, kontaktUstId: c.ustId, buyer: i.buyer })
     .from(i)
-    .innerJoin(c, eq(c.id, i.contactId))
+    .innerJoin(c, eq(c.id, heutigerKontakt(i.id, i.contactId)))
     .where(
       and(
         inArray(i.taxTreatment, ["reverse_charge", "ig_lieferung"]),

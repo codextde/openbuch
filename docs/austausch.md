@@ -32,7 +32,7 @@ Die Dateien liegen auf deinem Server neben den Belegen, sind im [Backup](install
 
 ## Zu klären
 
-Umsätze, von denen niemand weiß, wofür sie waren, buchst du im [Bankabgleich](bank.md#zu-klären) als **Zu klären**. Unter **Austausch** stehen sie in einer Liste mit Notiz und offenen Fragen; **Neu zuordnen** hebt die Buchung auf und öffnet den Umsatz. Vor der Voranmeldung, der Jahreserklärung und dem Jahresabschluss erinnert OpenBuch daran.
+Umsätze, von denen niemand weiß, wofür sie waren, buchst du im [Bankabgleich](bank-direkt-buchen.md#zu-klären) als **Zu klären**. Unter **Austausch** stehen sie in einer Liste mit Notiz und offenen Fragen; **Neu zuordnen** hebt die Buchung auf und öffnet den Umsatz. Vor der Voranmeldung, der Jahreserklärung und dem Jahresabschluss erinnert OpenBuch daran.
 
 Ein Beleg, zu dem noch etwas offen ist, bleibt dagegen ungebucht: Frage stellen, Antwort abwarten, dann buchen.
 
@@ -42,7 +42,7 @@ Ist der [E-Mail-Versand](einrichtung-email.md) eingerichtet, bekommt die andere 
 
 ## Meine Steuerberatung
 
-Unter **Einstellungen › Meine Steuerberatung** trägst du ein, wie ihr zusammenarbeitet, und die Kontaktdaten der Kanzlei. Darunter stehen ihre Zugänge und die Berater- und Mandantennummer für den [DATEV-Export](exporte.md#datev-export-für-die-steuerberatung).
+Unter **Einstellungen › Meine Steuerberatung** trägst du ein, wie ihr zusammenarbeitet, und die Kontaktdaten der Kanzlei. Darunter stehen ihre Zugänge und die Berater- und Mandantennummer für den [DATEV-Export](exporte-datev.md).
 
 Hast du noch keine, führt der Link in das amtliche Steuerberaterverzeichnis der Bundessteuerberaterkammer.
 

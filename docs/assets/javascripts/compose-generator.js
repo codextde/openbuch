@@ -11,7 +11,6 @@
 /**
  * @typedef {object} Config
  * @property {string} domain
- * @property {"dockerhub" | "ghcr"} registry
  * @property {string} imageTag
  * @property {"caddy" | "proxy-docker" | "proxy-host"} proxyMode
  * @property {string} proxyNetwork
@@ -53,7 +52,7 @@ export const randomHex = (byteCount) => Array.from(randomBytes(byteCount), (b) =
 /** Wie `openssl rand -base64`. @param {number} byteCount */
 export const randomBase64 = (byteCount) => btoa(String.fromCharCode(...randomBytes(byteCount)));
 
-/** Passwörter und Schlüssel in derselben Stärke wie in docs/installation.md (`-hex 24`, `-base64 32`). */
+/** Passwörter und Schlüssel in derselben Stärke wie in docs/installation-docker.md (`-hex 24`, `-base64 32`). */
 export const newSecrets = () => ({
   dbPassword: randomHex(24),
   appDbPassword: randomHex(24),
@@ -233,7 +232,7 @@ export const envFile = (cfg) => {
   const roh = new Set(["MIGRATION_DATABASE_URL"]);
   const kopf = [
     "# Erzeugt mit dem Compose-Generator (https://haben.app/compose-generator.html).",
-    "# Was jede Variable bedeutet: https://haben.app/installation.html#docker-compose",
+    "# Was jede Variable bedeutet: https://haben.app/installation-docker.html#docker-compose",
   ];
   const bloecke = envBlocks(cfg).map(({ titel, variablen }) =>
     [`# ${titel}`, ...variablen.map(([name, value]) => `${name}=${roh.has(name) ? value : envValue(value)}`)].join("\n"),
@@ -248,10 +247,9 @@ const overrideServices = (cfg) => {
   /** @param {string} service @param {string[]} lines */
   const add = (service, ...lines) => services.set(service, [...(services.get(service) ?? []), ...lines]);
 
-  if (cfg.registry !== "dockerhub" || cfg.imageTag !== "latest") {
-    const prefix = cfg.registry === "ghcr" ? "ghcr.io/speicherstadt" : "tristanteu";
-    const images = { db: "haben-db", app: "haben", backup: "haben-backup", restore: "haben-backup" };
-    for (const [service, image] of Object.entries(images)) add(service, `image: ${prefix}/${image}:${yamlScalar(cfg.imageTag)}`);
+  if (cfg.imageTag !== "latest") {
+    const images = { db: "openbuch-db", app: "openbuch", backup: "openbuch-backup", restore: "openbuch-backup" };
+    for (const [service, image] of Object.entries(images)) add(service, `image: ghcr.io/codextde/${image}:${yamlScalar(cfg.imageTag)}`);
   }
   if (cfg.proxyMode !== "caddy") add("caddy", "profiles: [eigener-proxy]");
   if (cfg.proxyMode === "proxy-docker") add("app", "networks:", "  default:", "  proxy:", "    aliases: [haben-app]");
@@ -278,11 +276,11 @@ export const overrideFile = (cfg) => {
   return `${lines.join("\n")}\n`;
 };
 
-/** Startschritte wie in docs/installation.md, aber Download wie die Generator-Vorlagen von main. @param {boolean} withOverride */
+/** Startschritte wie in docs/installation-docker.md, aber Download wie die Generator-Vorlagen von main. @param {boolean} withOverride */
 export const startCommands = (withOverride) =>
   [
     "mkdir haben && cd haben",
-    "curl -O https://raw.githubusercontent.com/Speicherstadt/haben/main/deploy/compose.yml",
+    "curl -O https://raw.githubusercontent.com/codextde/openbuch/main/deploy/compose.yml",
     withOverride ? "# .env und compose.override.yml aus dem Generator hier ablegen" : "# .env aus dem Generator hier ablegen",
     "chmod 600 .env",
     "docker compose up -d --wait db",

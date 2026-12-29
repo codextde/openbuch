@@ -3,6 +3,7 @@ import { mitFestemSatz } from "@haben/core";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
 import { InvoiceEditor } from "../../../components/InvoiceEditor.tsx";
+import { abschlagPasst } from "../../../lib/empfaenger.ts";
 import { customerDraft } from "../../../lib/invoice.ts";
 import { kostenstellenDesProfils } from "../../../lib/marken-kostenstellen.ts";
 import { texteImProfil } from "../../../lib/standard-texte.ts";
@@ -49,8 +50,9 @@ function NewInvoicePage() {
           groupedNumbering: abschlag.groupedNumbering,
           variant: "schluss" as const,
           quoteId: abschlag.quoteId,
+          empfaenger: abschlag.empfaenger,
           deducts: kontext.abschlaege
-            .filter((a) => a.contactId === withContact.contactId && (!abschlag.quoteId || a.quoteId === abschlag.quoteId))
+            .filter((a) => abschlagPasst(a, { ...abschlag, contactId: withContact.contactId }) && (!abschlag.quoteId || a.quoteId === abschlag.quoteId))
             .map((a) => a.id),
         }
       : (withContact ?? draft);

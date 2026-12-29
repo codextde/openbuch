@@ -310,7 +310,7 @@ async function createInvoice(request: ApiRequest): Promise<ApiResult | null> {
   const existing = reference && (await activeInvoiceByReference(reference));
   if (existing) return respondToReference(existing.id, request);
   // Erst nach der Referenz: Eine Wiederholung nennt Abschläge, die ihre Schlussrechnung inzwischen abzieht
-  const missing = input.data.variant === "schluss" && !("deducts" in fields) ? await missingDeducts(input.data.contactId) : null;
+  const missing = input.data.variant === "schluss" && !("deducts" in fields) ? await missingDeducts(input.data) : null;
   const problemBeforeWrite =
     missing ?? (await replacedWithReference(input.data.replacesInvoiceId)) ?? (await returnedDeduction(input.data)) ?? (await lastschriftProblem(input.data));
   if (problemBeforeWrite) return problemBeforeWrite;
@@ -373,7 +373,7 @@ async function updateInvoice(request: ApiRequest): Promise<ApiResult | null> {
   const problem =
     deductsWithoutSchluss(input.data) ??
     (await contactProblem(contactId)) ??
-    (undecided && !("deducts" in body) ? await missingDeducts(contactId) : null) ??
+    (undecided && !("deducts" in body) ? await missingDeducts(input.data, invoice.id) : null) ??
     (body.replacesInvoiceId ? await replacedWithReference(input.data.replacesInvoiceId) : null) ??
     (await returnedDeduction(input.data, lines)) ??
     (await lastschriftProblem(input.data));

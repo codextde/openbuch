@@ -17,7 +17,7 @@ Auf der Anmeldeseite **Passwort verwenden** und **Passwort vergessen?** wählen 
 
 - Die Seite sagt nie, ob es zu einer Adresse einen Zugang gibt.
 - Passkeys und Authenticator-App bleiben. Hast du eine Authenticator-App, brauchst du ihren Code weiterhin.
-- Meldest du dich [nur mit Passkey](einrichtung.md#konto-anlegen) an, bekommst du statt des Links eine Erklärung: Sonst genügte dein Postfach für den Zugang. Ein Inhaber lässt das Passwort wieder zu; für einen Inhaber geht das [auf dem Server](installation-probleme.md#kein-passkey-geht-mehr).
+- Meldest du dich [nur mit Passkey](einrichtung-konto.md#konto-anlegen) an, bekommst du statt des Links eine Erklärung: Sonst genügte dein Postfach für den Zugang. Ein Inhaber lässt das Passwort wieder zu; für einen Inhaber geht das [auf dem Server](installation-probleme.md#kein-passkey-geht-mehr).
 - Ohne E-Mail-Versand fehlt der Link auf der Anmeldeseite. Dann hilft ein Inhaber mit einem [Link für ein neues Passwort](steuerberatung.md#neues-passwort).
 
 ## Anmeldeadresse ändern
@@ -40,7 +40,7 @@ Inhaber können unter **Einstellungen › Sicherheit** zusätzlich bei [Have I B
 
 ## Diesem Browser vertrauen
 
-Meldest du dich mit Passwort und [Authenticator-App](einrichtung.md#anmeldung-mit-authenticator-app) an, kannst du dem Browser 30 oder 90 Tage vertrauen. So lange genügt dort das Passwort. Ein neues Passwort, eine neue Anmeldeadresse, eine geänderte Authenticator-App und eine Sperre beenden das sofort.
+Meldest du dich mit Passwort und [Authenticator-App](einrichtung-konto.md#anmeldung-mit-authenticator-app) an, kannst du dem Browser 30 oder 90 Tage vertrauen. So lange genügt dort das Passwort. Ein neues Passwort, eine neue Anmeldeadresse, eine geänderte Authenticator-App und eine Sperre beenden das sofort.
 
 ## Offene Sitzungen
 

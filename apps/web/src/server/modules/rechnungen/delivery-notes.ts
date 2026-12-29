@@ -8,6 +8,7 @@ import { deliveryAddressSchema, loadLetterhead, standardTexte, withCustomLayout 
 import { lockDeliveryNotes } from "./delivery-note-billed.ts";
 import { activeDeliveryNote, changeableNote } from "./delivery-note-changes.ts";
 import { vorhandenZurReferenz } from "./delivery-note-reference.ts";
+import { kontaktIdZumBeleg } from "./beleg-zuordnen.ts";
 import { DeliveryNoteError, DeliveryNoteLockedError } from "./delivery-note-error.ts";
 import { date, type FreeDeliveryNoteDraftInput, freeDeliveryNoteDraftSchema, freeDraftContent, freeLines } from "./delivery-notes-free.ts";
 import { deliveryVersions } from "./predecessors.ts";
@@ -277,7 +278,7 @@ export async function draftContent(q: Db | Tx, draft: Draft) {
   // Die Lieferscheinnummer der Bestätigung nennt der Lieferschein nicht noch einmal
   const { despatchAdvice: _despatchAdvice, ...references } = doc.references ?? {};
   // ponytail: Eine Überschrift an einer ausgelassenen Position entfällt mit ihr, und gegliederte Nummern (2.1) rechnet der
-  // Lieferschein aus seinen Positionen; bei Teillieferungen weichen sie dann ab (docs/angebote.md, Lieferscheine)
+  // Lieferschein aus seinen Positionen; bei Teillieferungen weichen sie dann ab (docs/lieferscheine.md, Lieferscheine)
   const lines = order.filter((line) => (quantities.get(line.position) ?? 0) > 0).map((line) => ({ ...line, quantity: quantities.get(line.position)! }));
   const base = {
     number: confirmation.number,
@@ -366,7 +367,7 @@ export async function finalizeDeliveryNote(
       numberYear,
       numberCounter,
       issueDate: draft.issueDate,
-      contactId: confirmation ? confirmation.contactId : draft.contactId,
+      contactId: confirmation ? await kontaktIdZumBeleg(confirmation, tx) : draft.contactId,
       orderConfirmationId: confirmation?.id ?? null,
       invoiceId: draft.invoiceId,
       replacesId: draft.replacesId,

@@ -209,6 +209,34 @@ describe.skipIf(!testDatabaseUrl)("DATEV-Export mit Personenkonten (Postgres, #3
     expect(await sql`select count(*)::int as n from datev_personenkonten`).toEqual([{ n: 0 }]);
   });
 
+  it("lässt nach dem Zusammenführen exportierte Nummern am alten Kontakt und bucht sonst auf den bleibenden", async () => {
+    await reset("SKR03", "soll");
+    await datev.saveDatevNumbers(actor, { beraterNr: "29098", mandantNr: "55003", personenkontenAb: 2026 }, new Date(2026, 0, 1));
+    const { kontakteZusammenfuehren, zusammenfuehrenVorschau } = await import("../stammdaten/index.ts");
+    const [bleibt, exportiert, frisch] = [
+      await contacts.createContact(actor, contactInput("Nordwerk GmbH", { debitorNr: 10001 })),
+      await contacts.createContact(actor, contactInput("Nordwerk", { debitorNr: 10002 })),
+      await contacts.createContact(actor, contactInput("Nordwerk Süd", { debitorNr: 10003 })),
+    ];
+    const konten = async () => {
+      const stapel = parseDatevBuchungsstapel((await datev.datevExport(2026, new Date(2026, 9, 4), inhaber)).bytes);
+      return [...new Set(stapel.bookings.flatMap((b) => [b.account, b.contraAccount]).filter((konto) => konto.startsWith("100")))].sort();
+    };
+    const alt = await invoice(exportiert.id, 100_00);
+    expect(await konten()).toEqual(["10002"]);
+    const vorschau = await zusammenfuehrenVorschau(bleibt.id, exportiert.id);
+    expect(vorschau.b.personenkonten).toEqual(["DATEV-Debitor 10002"]);
+    expect(vorschau.unterschiede.map((u) => u.feld)).not.toContain("debitor");
+    await kontakteZusammenfuehren(actor, { ziel: bleibt.id, quelle: exportiert.id });
+    // Das Storno der alten Rechnung steht auf demselben Konto wie sie, eine neue Rechnung auf dem des bleibenden
+    await invoices.cancelInvoice(actor, alt.id, "2026-05-12");
+    expect(await konten()).toEqual(["10002"]);
+    await invoice(exportiert.id, 50_00);
+    await invoice(frisch.id, 70_00);
+    await kontakteZusammenfuehren(actor, { ziel: bleibt.id, quelle: frisch.id });
+    expect(await konten()).toEqual(["10001", "10002"]);
+  }, 30_000);
+
   it("speichert den Schalter „aus Kunden- und Lieferantennummer“ und lässt ihn ohne Angabe stehen (#4174)", async () => {
     await reset("SKR04", "soll");
     const nummern = { beraterNr: "29098", mandantNr: "55003" };
@@ -365,7 +393,7 @@ describe.skipIf(!testDatabaseUrl)("DATEV-Export mit Personenkonten (Postgres, #3
   }, 30_000);
 
   it("lässt nach Storno und Neuerfassung eines gebuchten Belegs ohne Lieferanten den Export zu, wie die Doku es verspricht", async () => {
-    // docs/auswertungen.md, Personenkonten: „Für einen gebuchten Beleg ohne Lieferanten hilft nur Storno und neu erfassen“
+    // docs/exporte-personenkonten.md, Personenkonten: „Für einen gebuchten Beleg ohne Lieferanten hilft nur Storno und neu erfassen“
     await reset("SKR03", "soll");
     await datev.saveDatevNumbers(actor, { beraterNr: "29098", mandantNr: "55003", personenkontenAb: 2026 }, new Date(2026, 0, 1));
     const lieferant = await contacts.createContact(actor, contactInput("Papierwerk Süd AG", { isCustomer: false, isSupplier: true, kreditorNr: 70001 }));
@@ -383,7 +411,7 @@ describe.skipIf(!testDatabaseUrl)("DATEV-Export mit Personenkonten (Postgres, #3
     expect(saldo("70001")).toBe(-119_00);
   });
 
-  it("Storno im Folgejahr (Zeitraum schon gemeldet): Storno und Neuerfassung geben beide Jahre frei, wie docs/auswertungen.md es beschreibt", async () => {
+  it("Storno im Folgejahr (Zeitraum schon gemeldet): Storno und Neuerfassung geben beide Jahre frei, wie docs/exporte-personenkonten.md es beschreibt", async () => {
     await reset("SKR03", "soll");
     await sql`delete from vat_returns`;
     await datev.saveDatevNumbers(actor, { beraterNr: "29098", mandantNr: "55003", personenkontenAb: 2026 }, new Date(2026, 0, 1));

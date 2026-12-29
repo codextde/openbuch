@@ -4,6 +4,7 @@ import { formatDate } from "../../../lib/format.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { bestaetigeNummer, type EvatrVerbindung, evatrMoeglich, letzteBestaetigungen, type UstIdBestaetigung } from "../stammdaten/index.ts";
 import type { ZmIssue } from "./zm.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Bestätigung der gemeldeten USt-IdNrn. beim BZSt in der Vorprüfung der Zusammenfassenden Meldung (#1385). Die Vorprüfung
@@ -57,7 +58,10 @@ export async function bestaetigeZmNummern(
   const quellen = meldung.quellen.filter((quelle) => melden.has(quelle.ustId));
   const ids = [...new Set(quellen.map((quelle) => quelle.invoiceId))];
   const rechnungen = ids.length
-    ? await q.select({ id: schema.invoices.id, contactId: schema.invoices.contactId }).from(schema.invoices).where(inArray(schema.invoices.id, ids))
+    ? await q
+        .select({ id: schema.invoices.id, contactId: heutigerKontakt(schema.invoices.id, schema.invoices.contactId) })
+        .from(schema.invoices)
+        .where(inArray(schema.invoices.id, ids))
     : [];
   const kontaktVon = new Map(rechnungen.map((r) => [r.id, r.contactId]));
   const nummern = [...new Set(quellen.map((quelle) => quelle.ustId))].filter(evatrPruefbar);

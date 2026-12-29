@@ -11,11 +11,13 @@ const encoder = new TextEncoder();
 /** Felder, die nie ins Archiv dürfen (das Audit-Log früher Versionen enthielt sie noch) */
 const SECRET_KEYS = new Set(["ciphertext", "pin_ciphertext", "calendar_token_hash", "backup_codes_ciphertext", "used_totp_hashes"]);
 
+const UNTERLAGE = ["label", "filename", "sha256", "size"] as const;
+
 /**
- * Die Steuerberatung lädt das Archiv herunter und sieht Notizen (#2378) und Unterlagen (#4066) am Kontakt nicht; was darin steht, bleibt im Audit-Log.
- * Auch Prüfsumme und Größe der Datei fehlen.
+ * Die Steuerberatung lädt das Archiv herunter und sieht Notizen am Kontakt (#2378) und Unterlagen an Kontakt (#4066) und
+ * Darlehen (#325) nicht; was darin steht, bleibt im Audit-Log. Auch Prüfsumme und Größe der Datei fehlen.
  */
-const OWNER_ONLY: Record<string, readonly string[]> = { contact_notes: ["text"], contact_files: ["label", "filename", "sha256", "size"] };
+const OWNER_ONLY: Record<string, readonly string[]> = { contact_notes: ["text"], contact_files: UNTERLAGE, loan_files: UNTERLAGE };
 
 /** Wert einer Zeile ohne Geheimnisse; `vollstaendig` für den Inhaber, sonst auch ohne, was nur er sehen darf */
 export function withoutSecrets(table: string, value: unknown, vollstaendig = false): unknown {

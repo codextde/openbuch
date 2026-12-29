@@ -7,7 +7,7 @@ description: >-
 
 # Änderungsprotokoll und Anmeldungen
 
-OpenBuch schreibt jede Änderung an den wichtigen Daten mit, unveränderlich und mit Prüfsumme verkettet ([wie das geschützt ist](buchhaltung.md#manipulationserkennung-hash-kette-und-siegel)). Ansehen können es Inhaber unter **Einstellungen › Prüfung und Betrieb › Protokoll ansehen**. Andere Zugänge sehen die Seite nicht, weil auch Lohn und persönliche Angaben darin stehen.
+OpenBuch schreibt jede Änderung an den wichtigen Daten mit, unveränderlich und mit Prüfsumme verkettet ([wie das geschützt ist](buchhaltung-siegel.md)). Ansehen können es Inhaber unter **Einstellungen › Prüfung und Betrieb › Protokoll ansehen**. Andere Zugänge sehen die Seite nicht, weil auch Lohn und persönliche Angaben darin stehen.
 
 ## Änderungen
 

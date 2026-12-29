@@ -132,9 +132,8 @@ test("Abweichende IBAN der E-Rechnung: Warnung am Beleg, gesperrt unter Überwei
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
   await warteAufSeite(page);
-  // Der Abgleich läuft, sobald der Kontakt am Beleg hängt
-  await expect(page.getByRole("region", { name: "Bankverbindung prüfen" })).toHaveCount(0);
-  await lieferantWaehlen(page, "Netzwerk Hosting GmbH");
+  // Der Abgleich läuft, sobald der Kontakt am Beleg hängt; das Auslesen verknüpft ihn über den Namen selbst (BE-051)
+  await expect(page.getByLabel("Lieferant", { exact: true })).toHaveAccessibleDescription(/^Automatisch erkannt \(Name/);
   // Die E-Rechnung bringt zwei Zeilen mit, also je Zeile eine Kategorie (#1975); eine Kategorie am ganzen Beleg
   // gibt es dann nicht mehr
   await waehleKategorie(page.getByRole("combobox", { name: "Kategorie Position 1", exact: true }), "software");

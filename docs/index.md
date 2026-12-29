@@ -21,7 +21,7 @@ hide:
 <p class="showcase-claim">Rechnungen, Belege und Steuern auf deinem eigenen Server, von der E-Rechnung bis
 zur Voranmeldung an ELSTER. Ohne Abo, für alle, die lieber arbeiten als buchen.</p>
 
-[Installieren](installation.md){ .md-button .md-button--primary } [Ohne eigenen Server](https://haben.cloud/){ .md-button }
+[Installieren](schnellstart.md){ .md-button .md-button--primary } [Ohne eigenen Server](gehostet.md){ .md-button }
 
 <p class="showcase-hinweis" markdown><strong>Beta:</strong> vor jedem Update ein Backup. [Alle Funktionen im Detail](ueberblick.md)</p>
 
@@ -80,7 +80,7 @@ Du prüfst, wählst die Kategorie und buchst.
 
 ## Enter, und die Zahlung ist zugeordnet
 
-Die Umsätze kommen über Enable Banking (PSD2) oder FinTS von selbst oder als Datei von DKB, ING, N26,
+Die Umsätze kommen über Enable Banking (PSD2), FinTS oder Vivid von selbst oder als Datei von DKB, ING, N26,
 PayPal, Stripe und vielen anderen.
 Zu jedem Umsatz schlägt Haben die passende Rechnung oder den Beleg vor und sagt, warum: Betrag,
 Rechnungsnummer, IBAN, Name.
@@ -186,7 +186,7 @@ Gesellschafter-Geschäftsführer.
 **💼 Gesellschafter**
 
 Verrechnungskonto und Gewinnausschüttung mit Kapitalertragsteuer.
-[Gewinnausschüttung](gmbh-abschluss.md#gewinnausschüttung-gmbh-und-ug)
+[Gewinnausschüttung](gmbh-abschluss-ausschuettung.md#gewinnausschüttung-gmbh-und-ug)
 </div>
 </div>
 
@@ -199,7 +199,7 @@ Verrechnungskonto und Gewinnausschüttung mit Kapitalertragsteuer.
 Haben lässt sich auf dem Handy und am Desktop als App installieren. Den Beleg fotografierst oder
 teilst du direkt hinein, die Übersicht hast du unterwegs dabei.
 
-[Als App installieren](einrichtung.md#als-app-installieren)
+[Als App installieren](einrichtung-oberflaeche.md#als-app-installieren)
 </div>
 <div class="showcase-phone" markdown>
 ![Übersicht am Handy: die nächsten Aufgaben, offene Forderungen, Umsatz, Zahllast und Kontostand](screenshot-mobil.png#only-light){ width="390" height="844" loading="lazy" }
@@ -240,15 +240,15 @@ Voranmeldung, Zusammenfassende Meldung und Jahreserklärungen über ELSTER.
 **🧮 Zahlen zum Nachrechnen**
 
 Unter jeder Kennzahl die Belege dahinter, das Journal
-[gegen Belege, Anmeldungen und Kontoauszüge geprüft](buchhaltung.md#abgleich-im-journal), vor dem Umzug
-[deine alten Jahre zum Vergleich](umzug.md#schritt-5-abgleich-je-jahr).
+[gegen Belege, Anmeldungen und Kontoauszüge geprüft](buchhaltung-abgleich.md), vor dem Umzug
+[deine alten Jahre zum Vergleich](umzug-abgleich.md#schritt-5-abgleich-je-jahr).
 </div>
 <div markdown>
 **🤝 Mit deiner Steuerberatung**
 
 [Eigener Zugang](steuerberatung.md) zum Lesen oder [mit Rechten zum Buchen](rechte.md),
 [Fragen direkt am Beleg](austausch.md) oder
-[DATEV-Export](exporte.md#datev-export-für-die-steuerberatung) in SKR03 oder SKR04.
+[DATEV-Export](exporte-datev.md#datev-export-für-die-steuerberatung) in SKR03 oder SKR04.
 </div>
 </div>
 
@@ -286,10 +286,10 @@ Wer nicht selbst installieren will, gibt Claude Code oder einem anderen Agenten 
 und die [Installationsanleitung](installation.md).
 </div>
 <div markdown>
-**☁️ Oder gehostet**
+**⌨️ Oder mit einem Befehl**
 
-[Haben Cloud](https://haben.cloud/): deine Instanz auf Servern in Deutschland, mit
-Updates, Backups und Hersteller-ID für ELSTER. [Ohne eigenen Server](gehostet.md)
+Auf einem Linux-Server oder Mac mit Docker: fragt nur nach der Domain, geht auch nur im eigenen
+Netz oder auf einem Rechner. [Schnellstart](schnellstart.md)
 </div>
 </div>
 
@@ -300,6 +300,6 @@ Updates, Backups und Hersteller-ID für ELSTER. [Ohne eigenen Server](gehostet.m
 <p class="showcase-claim">Gemacht für Freiberufler, Selbstständige, Kleinunternehmer und kleine GmbHs
 und UGs.</p>
 
-[Installieren](installation.md){ .md-button .md-button--primary } [Mitwirken](mitwirken.md){ .md-button } [Quellcode auf GitHub](https://github.com/Speicherstadt/haben){ .md-button }
+[Installieren](schnellstart.md){ .md-button .md-button--primary } [Mitwirken](mitwirken.md){ .md-button } [Quellcode auf GitHub](https://github.com/codextde/openbuch){ .md-button }
 
 </div>

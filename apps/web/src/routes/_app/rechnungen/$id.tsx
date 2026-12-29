@@ -115,6 +115,7 @@ function draftInitial(data: Detail, invoice: Detail["invoice"]): InvoiceEditorPr
     attachmentsInEInvoice: invoice.attachmentsInEInvoice,
     ...referenzWerte(invoice),
     deliveryAddress: invoice.deliveryAddress,
+    empfaenger: data.empfaenger,
     taxTreatment: invoice.taxTreatment,
     taxDetails: invoice.taxDetails,
     exemptionReason: invoice.exemptionReason,

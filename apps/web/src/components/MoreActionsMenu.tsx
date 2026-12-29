@@ -1,6 +1,7 @@
 import { type CSSProperties, type KeyboardEvent, type PointerEventHandler, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "./Icon.tsx";
 import { NewTabLink } from "./NewTabLink.tsx";
+import { useErlaubteLinks } from "../openbuch/rechte/use-recht.tsx";
 
 export type ActionMenuItem = {
   key: string;
@@ -112,7 +113,7 @@ export function MoreActionsMenu({
   label,
   text,
   icon = "more",
-  items,
+  items: alle,
   triggerRef,
   griff,
   primary = false,
@@ -140,6 +141,7 @@ export function MoreActionsMenu({
    */
   schwebend?: boolean;
 }) {
+  const items = useErlaubteLinks(alle);
   const [open, setOpen] = useState(false);
   const [initialFocus, setInitialFocus] = useState<"first" | "last">("first");
   const container = useRef<HTMLDivElement>(null);
@@ -183,6 +185,7 @@ export function MoreActionsMenu({
     }
   };
 
+  if (items.length === 0) return null;
   return (
     <div ref={container} className="more-actions-menu">
       <button
