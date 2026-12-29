@@ -75,8 +75,8 @@ export function lohnbueroProbleme(zeilen: readonly LohnbueroZeile[], firma: Lohn
   const probleme = zeilen.flatMap((z, i) => zeilenProbleme(z, i, firma));
   const { differenz } = lohnbueroSummen(zeilen);
   if (differenz !== 0) {
-    const seite = differenz > 0 ? "Im Haben" : "Im Soll";
-    probleme.push({ text: `${seite} fehlen ${formatEuro(Math.abs(differenz))}. Buchen geht erst, wenn beide Seiten gleich sind.` });
+    const seite = differenz > 0 ? "Zu zahlen und einbehalten" : "Kosten";
+    probleme.push({ text: `Unter „${seite}“ fehlen ${formatEuro(Math.abs(differenz))}. Buchen geht erst, wenn beide Seiten gleich sind.` });
   }
   return probleme;
 }

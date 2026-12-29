@@ -51,7 +51,7 @@ describe("Zeilen der Lohnbuchung im Formular", () => {
     expect(fehler.buchung).toBeNull();
     const ungleich = formFehler([zeile(1, "gehaelter", "10,00"), zeile(2, "netto", "9,00")], EINZEL);
     expect(ungleich.felder).toEqual({});
-    expect(ungleich.buchung).toMatch(/Im Haben fehlen 1,00/);
+    expect(ungleich.buchung).toMatch(/Unter „Zu zahlen und einbehalten“ fehlen 1,00/);
     expect(formFehler([zeile(1, "gehaelter", "10,00"), zeile(2, "netto", "10,00")], EINZEL)).toEqual({ felder: {}, buchung: null });
     expect(formFehler(startZeilen(), EINZEL).buchung).toBe("Trage mindestens eine Zeile mit Betrag ein.");
   });

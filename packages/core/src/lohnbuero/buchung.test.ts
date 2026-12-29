@@ -26,7 +26,7 @@ describe("Lohnbuchung aus dem Lohnbüro", () => {
     expect(lohnbueroProbleme(beleg, gmbh)).toEqual([]);
     const ohneNetto = lohnbueroProbleme(beleg.slice(0, -1), gmbh);
     expect(ohneNetto).toHaveLength(1);
-    expect(ohneNetto[0]!.text).toMatch(/^Im Haben fehlen 2\.034,00/);
+    expect(ohneNetto[0]!.text).toMatch(/^Unter „Zu zahlen und einbehalten“ fehlen 2\.034,00/);
   });
 
   it.each(["SKR03", "SKR04"] as const)("bucht den Firmenwagen mit 19 % aus dem Bruttowert (%s)", (kr) => {

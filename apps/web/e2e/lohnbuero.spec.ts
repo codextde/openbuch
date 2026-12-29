@@ -53,7 +53,7 @@ test("bucht die Summen des Lohnbüros und sagt, was fehlt", async () => {
   await betraege(["4.080,00", "864,00", "2.034,00", "612,00", "1.718,00"]);
   await zeile(5).getByLabel("Text").fill("AOK Bayern");
   await page.getByRole("button", { name: "Buchen", exact: true }).click();
-  await expect(page.getByText(/Im Haben fehlen 580,00/)).toBeFocused();
+  await expect(page.getByText(/Unter „Zu zahlen und einbehalten“ fehlen 580,00/)).toBeFocused();
 
   await page.getByRole("region", { name: "Zu zahlen und einbehalten" }).getByRole("button", { name: "Zeile hinzufügen" }).click();
   await pickOption(zeile(6).getByRole("combobox", { name: "Art" }), "Firmenwagen");

@@ -9,20 +9,23 @@ import { lohnbueroPosten } from "./summen.ts";
  * nicht, deshalb schlägt Haben die Spalten vor und der Mensch bestätigt sie.
  */
 
+/** Die Kontoseite für sich: In „Haben EUR“ setzte der Build den Namen des Programms ein (apps/web/openbuch/marke.ts) */
+const HABEN = "Haben";
+
 export const LOHNBUERO_CSV_FELDER = [
   {
     key: "konto",
     label: "Konto",
     aliases: ["Konto", "Kto", "Kontonummer", "Konto-Nr.", "Konto Nr", "KtoNr", "Sachkonto", "FiBu-Konto", "Sollkonto", "Konto Soll"],
   },
-  { key: "gegenkonto", label: "Gegenkonto", aliases: ["Gegenkonto", "Gegenkonto (ohne BU-Schlüssel)", "Habenkonto", "Konto Haben", "GKto"] },
+  { key: "gegenkonto", label: "Gegenkonto", aliases: ["Gegenkonto", "Gegenkonto (ohne BU-Schlüssel)", "Habenkonto", `Konto ${HABEN}`, "GKto"] },
   {
     key: "bezeichnung",
     label: "Bezeichnung",
     aliases: ["Bezeichnung", "Kontobezeichnung", "Kontoname", "Text", "Buchungstext", "Lohnart", "Beschreibung", "Position", "Name"],
   },
   { key: "soll", label: "Soll", aliases: ["Soll", "Sollbetrag", "Betrag Soll", "Soll EUR", "Soll in EUR", "Soll €", "S"] },
-  { key: "haben", label: "Haben", aliases: ["Haben", "Habenbetrag", "Betrag Haben", "Haben EUR", "Haben in EUR", "Haben €", "H"] },
+  { key: "haben", label: "Haben", aliases: [HABEN, "Habenbetrag", `Betrag ${HABEN}`, `${HABEN} EUR`, `${HABEN} in EUR`, `${HABEN} €`, "H"] },
   { key: "betrag", label: "Betrag", aliases: ["Betrag", "Umsatz", "Umsatz (ohne Soll/Haben-Kz)", "Wert", "Summe", "Betrag EUR", "Betrag in EUR", "Betrag €"] },
   { key: "seite", label: "Soll oder Haben (S/H)", aliases: ["S/H", "SH", "Soll/Haben", "Soll/Haben-Kennzeichen", "Kennzeichen", "Seite"] },
   { key: "kost1", label: "Kostenstelle 1", aliases: ["KOST1", "Kostenstelle", "Kostenstelle 1", "KOST1 - Kostenstelle"] },

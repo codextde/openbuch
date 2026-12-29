@@ -143,7 +143,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnbuchung aus dem Lohnbüro (Postgres)", ()
     await firma("gmbh", "SKR04");
     const ohneNetto = november();
     ohneNetto.zeilen = ohneNetto.zeilen.slice(0, -1);
-    await expect(buchen(ohneNetto)).rejects.toThrow(/Im Haben fehlen 2\.034,00/);
+    await expect(buchen(ohneNetto)).rejects.toThrow(/Unter „Zu zahlen und einbehalten“ fehlen 2\.034,00/);
     await expect(buchen(november({ zahltag: "2027-02-01" }))).rejects.toThrow(/Zahltag liegt im November 2026/);
     await expect(
       buchen(
@@ -325,7 +325,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnbuchung aus dem Lohnbüro (Postgres)", ()
       expect.objectContaining({ id: "lohnbuero-lst-2026-11", datum: "2026-12-10", titel: "Lohnsteuer November 2026 zahlen", status: "offen" }),
     ]);
     const { vorschau } = await liquiditaet.liquiditaetsvorschau("2026-12-01", "13w");
-    const lohn = vorschau.zeitraeume.flatMap((z) => z.posten).filter((p) => ["lohn", "lohnsteuer", "sozialversicherung"].includes(p.quelle.art));
+    const lohn = vorschau.zeitraeume.flatMap((z) => z.posten).filter((p) => p.quelle.art === "lohnbuchung");
     expect(lohn).toContainEqual(expect.objectContaining({ datum: "2026-12-10", betrag: 612_00, text: "Lohnsteuer November 2026" }));
     expect(lohn).toContainEqual(expect.objectContaining({ datum: "2026-12-31", betrag: 2034_00, text: "Löhne Dezember 2026", sicherheit: "geschaetzt" }));
     expect(lohn).toContainEqual(expect.objectContaining({ datum: "2026-12-28", betrag: 718_00, text: "Sozialversicherung Dezember 2026 an Barmer" }));
