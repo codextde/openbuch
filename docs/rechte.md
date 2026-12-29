@@ -29,8 +29,8 @@ Je Bereich wählst du **Kein Zugriff**, **Ansehen** oder **Bearbeiten**. Was sic
 
 | Bereich | Bearbeiten heißt |
 | --- | --- |
-| Angebote und Rechnungen | Angebote, Rechnungsentwürfe, Lieferscheine und Zeiteinträge |
-| Rechnungen abschließen | Rechnungen festschreiben, versenden, stornieren und mahnen |
+| Angebote und Rechnungen | Angebote, Rechnungsentwürfe, Lieferscheine, Zeiteinträge und [Kundenlinks](kundenportal.md) dazu |
+| Rechnungen abschließen | Rechnungen festschreiben, versenden, stornieren und mahnen, Kundenlinks für Rechnungen anlegen |
 | Kontakte und Artikel | Kunden, Lieferanten, Artikel und Textbausteine |
 | Belege erfassen | Belege hochladen, ausfüllen und als Entwurf ablegen |
 | Belege buchen | Belege buchen, stornieren und verrechnen, Dauerbelege |
@@ -49,7 +49,7 @@ Je Bereich wählst du **Kein Zugriff**, **Ansehen** oder **Bearbeiten**. Was sic
 
 Seiten ohne Recht stehen nicht im Menü und öffnen sich nicht; die Schnellsuche findet nur, was der Zugang sehen darf. Entscheidend ist der Server: Er prüft jede Anfrage.
 
-**Nur für Inhaber** bleiben Bankkonten und Bankverbindungen, das ELSTER-Zertifikat, der Mailversand, Schnittstellen und Tokens, Import, Backup und Betrieb, Ausschüttungen und andere Inhaber.
+**Nur für Inhaber** bleiben Bankkonten und Bankverbindungen, die Anbieter für [Online-Zahlungen](kundenportal-bezahlen.md), das ELSTER-Zertifikat, der Mailversand, Schnittstellen und Tokens, Import, Backup und Betrieb, Ausschüttungen und andere Inhaber.
 
 ## Steuerberatung
 
