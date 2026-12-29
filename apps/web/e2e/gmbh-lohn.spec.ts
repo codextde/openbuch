@@ -485,7 +485,7 @@ test("SV-Meldeportal: Minijob abrechnen, Beitragsnachweis und Anmeldung abtippen
   await expect(anmeldung.getByRole("row", { name: /Meldegrund/ })).toContainText("10");
   await expect(anmeldung.getByRole("row", { name: /Versicherungsnummer/ })).toContainText("12030901A123");
   await expect(anmeldung.getByRole("row", { name: /^Beitragsgruppe/ })).toContainText("6100");
-  await expect(anmeldung.getByRole("row", { name: /Staatsangehörigkeit/ })).toContainText("kennt Haben nicht");
+  await expect(anmeldung.getByRole("row", { name: /Staatsangehörigkeit/ })).toContainText("Schlüssel im Portal wählen");
 
   // Abgabe vermerken, mit Protokoll aus dem Portal
   const vermerk = nachweis.getByRole("form", { name: /^Abgabe vermerken/ });

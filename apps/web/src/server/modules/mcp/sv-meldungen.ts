@@ -13,7 +13,7 @@ import { link, type McpTool, tool } from "./werkzeug.ts";
 type Liste = Awaited<ReturnType<typeof ausfuellliste>>;
 type Eintrag = Liste["beitragsnachweise"][number] | Liste["meldungen"][number];
 
-const NUR_MANCHE_BRANCHEN = "Nur in bestimmten Branchen nötig (§ 28a Abs. 4 SGB IV); ob das zutrifft, kennt Haben nicht, daher ohne Frist.";
+const NUR_MANCHE_BRANCHEN = "Nur in bestimmten Branchen nötig (§ 28a Abs. 4 SGB IV). Der Wirtschaftszweig fehlt unter Einstellungen › Lohn, daher ohne Frist.";
 
 /** Wie das Zeichen an der Karte der Seite */
 const abgabeStand = ({ abgegeben, geaendert }: Eintrag["stand"]) => (geaendert ? "geaendert_seit_abgabe" : abgegeben ? "abgegeben" : "offen");

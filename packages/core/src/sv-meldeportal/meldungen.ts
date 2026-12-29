@@ -10,8 +10,8 @@ import { type Abschnitt, datumText, type Feld, type SvAbrechnung, type SvPerson 
  * (Benutzerhandbuch SV-Meldeportal, Stand 01.12.2025, Kap. 4.1): Anmeldung mit Meldegrund 10, Abmeldung 30,
  * Jahresmeldung 50 und Sofortmeldung 20. Inhalt nach § 28a Abs. 3 und 4 SGB IV
  * (https://www.gesetze-im-internet.de/sgb_4/__28a.html) und § 5 DEÜV (https://www.gesetze-im-internet.de/de_v/__5.html).
- * Was Haben nicht kennt (Staatsangehörigkeit, Statuskennzeichen, Geburtsort), steht als leeres Feld mit Hinweis da;
- * Haben rät nichts. Den Gesellschafter-Geschäftsführer ohne SV-Pflicht meldet Haben nicht: Er ist nicht beschäftigt im
+ * Was Haben nicht kennt (Statuskennzeichen) oder was in den Stammdaten fehlt (etwa die Staatsangehörigkeit), steht als
+ * leeres Feld mit Hinweis da; Haben rät nichts. Den Gesellschafter-Geschäftsführer ohne SV-Pflicht meldet Haben nicht: Er ist nicht beschäftigt im
  * Sinne von § 7 Abs. 1 SGB IV.
  */
 
