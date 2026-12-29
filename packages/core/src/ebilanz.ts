@@ -235,8 +235,6 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
       ...Object.values(a.ust),
       a.ustRc,
       ...Object.values(a.ustIge),
-      ...Object.values(a.ustOss),
-      a.ossZahlung,
       // Zwischenkonto einer Gutschrift „erstattet bereits Bezahltes“: sonstige Vermögensgegenstände aus Umsatzsteuer,
       // mit Haben-Saldo (die Berichtigung ist noch nicht gezogen) Verbindlichkeiten aus Umsatzsteuer. Die
       // Auffangposition des Kontenbereichs (aktiva.B bzw. passiva.C) nennt es nur „nicht zuordenbar“.
@@ -246,6 +244,8 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
       // Entstandene Einfuhrumsatzsteuer: Vorsteuer wie die übrigen
       EXPENSE_CATEGORIES.einfuhrumsatzsteuer[kontenrahmen],
     ].map((k): [string, EbilanzZiel] => [k, UMSATZSTEUER]),
+    // One-Stop-Shop: auch im Soll Verbindlichkeit (hgb.ts), so mindert die Zahlung an das BZSt die Steuer der Länder
+    ...[...Object.values(a.ustOss), a.ossZahlung].map((k): [string, EbilanzZiel] => [k, [UMSATZSTEUER[1]]]),
     // Umsatzsteuer nicht fällig (Ist-Versteuerung): im DATEV-Kontenrahmen unter den Rückstellungen
     ...Object.values(a.ustNichtFaellig).map((k): [string, EbilanzZiel] => [k, [VAT_RECEIVABLE, "bs.eqLiab.accruals.tax.other"]]),
     [a.gesellschafter, GESELLSCHAFTER],
