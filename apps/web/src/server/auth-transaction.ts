@@ -52,6 +52,8 @@ export interface TwoFactorRequest {
   tx: Tx;
   userId?: string;
   wasEnabled?: boolean;
+  /** Zweiter Schritt einer Anmeldung, nicht die Verwaltung aus einer offenen Sitzung */
+  anmeldung?: boolean;
   totpHash?: string;
   usedTotpHashes?: { hash: string; at: number }[];
 }

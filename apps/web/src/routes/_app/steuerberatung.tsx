@@ -13,6 +13,7 @@ import { useAction } from "../../lib/use-action.ts";
 import { EmpfehlungCard } from "../../openbuch/austausch/EmpfehlungCard.tsx";
 import { OffeneFragen } from "../../openbuch/austausch/OffeneFragen.tsx";
 import { hatEinzelrechte } from "../../openbuch/rechte/navigation.ts";
+import { MeinZugangKarte } from "../../openbuch/zugang/MeinZugangKarte.tsx";
 import { getAustauschStand, getKanzlei } from "../../server/functions/austausch.ts";
 import { getSteuerberatungStart } from "../../server/functions/zugang.ts";
 import { Field } from "../../components/Field.tsx";
@@ -56,6 +57,7 @@ function SteuerberatungPage() {
       <EmpfehlungCard kanzlei={kanzlei} />
       {!oidc.only && (
         <>
+          <MeinZugangKarte />
           <PasskeysCard />
           <TwoFactorCard />
         </>

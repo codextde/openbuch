@@ -39,12 +39,8 @@ import { WebhooksCard } from "../../components/WebhooksCard.tsx";
 import { ExtractionCard } from "../../components/ExtractionCard.tsx";
 import { ExtractionKeyForm } from "../../components/ExtractionKeyForm.tsx";
 import { ExtractionLimitsCard } from "../../components/ExtractionLimitsCard.tsx";
-import { PasskeysCard } from "../../components/PasskeysCard.tsx";
 import { TageskursCard } from "../../components/TageskursCard.tsx";
-import { TwoFactorCard } from "../../components/TwoFactorCard.tsx";
-import { PasswordCard } from "../../components/PasswordCard.tsx";
 import { SsoZugaengeCard } from "../../components/SsoZugaengeCard.tsx";
-import { ZugaengeCard } from "../../components/ZugaengeCard.tsx";
 import { getBackupStatus } from "../../server/functions/backup.ts";
 import { getEnableBankingSettings } from "../../server/functions/bank.ts";
 import { ABRUF_ANBIETER, ABRUF_ERGEBNISSE } from "../../lib/abrufprotokoll.ts";
@@ -79,6 +75,7 @@ import { CertificateForm, EricCard } from "./-einstellungen-elster.tsx";
 import { ElsterMeldungenCard } from "../../components/ElsterMeldungenCard.tsx";
 import { VerbindungenBereich } from "./-verbindungen-bereich.tsx";
 import { ladeVerbindungen, verbindungenStyles, type VerbindungenSuche } from "./-verbindungen-daten.ts";
+import { SicherheitBereich } from "../../openbuch/zugang/SicherheitBereich.tsx";
 import { SteuerberatungBereich } from "../../openbuch/austausch/SteuerberatungBereich.tsx";
 import { bereicheFuer, ladeFuerMitarbeiter, zumErlaubtenBereich } from "../../openbuch/rechte/einstellungen.ts";
 import { loadGestaltung } from "./-einstellungen-gestaltung.ts";
@@ -335,14 +332,7 @@ function SettingsPage() {
             </>
           )}
           {bereich === "zugaenge" && zugaenge.mode === "sso" && <SsoZugaengeCard data={zugaenge} providerName={oidc.name} />}
-          {bereich === "sicherheit" && zugaenge.mode === "lokal" && (
-            <>
-              <PasskeysCard />
-              <TwoFactorCard />
-              <PasswordCard />
-              <ZugaengeCard data={zugaenge} />
-            </>
-          )}
+          {bereich === "sicherheit" && zugaenge.mode === "lokal" && <SicherheitBereich zugaenge={zugaenge} />}
           {bereich === "steuerberatung" && <SteuerberatungBereich kanzlei={kanzlei} datev={datev} zugaenge={zugaenge} />}
           {bereich === "ki" && (
             <>

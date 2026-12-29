@@ -160,6 +160,8 @@ HABEN_MAIL_IMAP_PASSWORD=<Passwort>
 
 Betreibst du Haben für andere, kannst du den [Versand an den Inhaber](einrichtung-email.md#versand-über-den-betreiber) einrichten. Setze in `.env` oder `haben.env` die Absenderadresse `HABEN_SYSTEM_MAIL_FROM` und `HABEN_SYSTEM_SMTP_URL` oder den Pfad `HABEN_SYSTEM_SMTP_URL_FILE` im Container. Die Datei enthält nur die URL, etwa `smtp://name%40example.org:passwort@smtp.example.org:587`. Sonderzeichen in Benutzername und Passwort URL-kodieren. `smtp://` verlangt STARTTLS (Standardport 587), `smtps://` direktes TLS (465).
 
+Solange kein eigener E-Mail-Versand eingerichtet ist, gehen auch die [E-Mails rund um den Zugang](zugang.md) über den Systemversand: Einladungen, Links für ein neues Passwort und Sicherheitshinweise. Fehlt beides, bekommst du die Links weiter unter **Einstellungen → Sicherheit** zum Kopieren.
+
 Binde die Datei bei Compose als [Secret](#secrets-als-dateien) ein. Bei Podman aktiviere die Zeile für `haben-system-smtp` in `haben-app.container` und setze `HABEN_SYSTEM_SMTP_URL_FILE=/run/secrets/system-smtp`.
 
 ### Secrets als Dateien

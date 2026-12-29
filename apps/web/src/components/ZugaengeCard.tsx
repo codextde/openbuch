@@ -7,6 +7,7 @@ import { ersteRechte, type Grenze, vergebbareRollen, zugangLabel } from "../open
 import { type Rechte, rechteLesen } from "../openbuch/rechte/bereiche.ts";
 import { RechteDialog } from "../openbuch/rechte/RechteDialog.tsx";
 import { RechteFelder } from "../openbuch/rechte/RechteFelder.tsx";
+import { EinladungPerMail, EinladungsText, VersandErgebnis } from "../openbuch/zugang/EinladungPerMail.tsx";
 import { Select } from "./Select.tsx";
 import { useAction } from "../lib/use-action.ts";
 import { NoticeBanner } from "./NoticeBanner.tsx";
@@ -132,13 +133,14 @@ const InhaberFolgen = () => (
   </p>
 );
 
-type NeuerLink = { label: string; role: EinladbareRolle; rechte: Rechte; url: string; expiresAt: Date };
+type NeuerLink = { label: string; role: EinladbareRolle; rechte: Rechte; url: string; expiresAt: Date; gesendetAn: string | null; fehler: string | null };
 
 /** Der eben erzeugte Einladungslink mit seiner Rolle; Haben zeigt ihn nur jetzt */
 function ErzeugterLink({ link, gueltigStunden }: { link: NeuerLink; gueltigStunden: number }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="stack" style={{ gap: 8 }}>
+      <VersandErgebnis {...link} />
       <Field
         label={
           <>
@@ -154,7 +156,8 @@ function ErzeugterLink({ link, gueltigStunden }: { link: NeuerLink; gueltigStund
         </button>
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        Schick den Link auf einem sicheren Weg. Er gilt einmal und {gueltigStunden} Stunden; wer ihn hat, legt damit den Zugang
+        {link.gesendetAn ? "Der Link gilt" : "Schick den Link auf einem sicheren Weg. Er gilt"} einmal und {gueltigStunden} Stunden; wer ihn hat, legt damit den
+        Zugang
         {link.role === "inhaber" && " mit allen Rechten"} an.
       </p>
     </div>
@@ -166,24 +169,40 @@ function Einladungen({ data, grenze, busy, run }: { data: Data; grenze: Grenze; 
   const router = useRouter();
   const create = useServerFn(createInvitationFn);
   const revoke = useServerFn(revokeInvitationFn);
+  const { user } = app.useRouteContext();
   const [created, setCreated] = useState<NeuerLink | null>(null);
   const rollen = vergebbareRollen(grenze);
   const vorgabe = rollen.includes("steuerberatung") ? "steuerberatung" : "mitarbeiter";
   const [role, setRole] = useState<EinladbareRolle>(vorgabe);
   const [wahl, setWahl] = useState({ rechte: ersteRechte(vorgabe, grenze), einzeln: false });
+  const [email, setEmail] = useState("");
+  /** Offene Einladung, die das Formular mit neuem Link ersetzt */
+  const [ersetzt, setErsetzt] = useState<{ id: string; label: string } | null>(null);
   const waehleRolle = (rolle: EinladbareRolle) => {
     setRole(rolle);
     setWahl({ rechte: ersteRechte(rolle, grenze), einzeln: false });
+  };
+  const beginne = (einladung: Data["invitations"][number] | null) => {
+    setErsetzt(einladung);
+    setCreated(null);
+    waehleRolle(einladung?.role ?? vorgabe);
+    const gespeichert = einladung && data.rechte.einladungen[einladung.id];
+    setEmail(gespeichert?.email ?? "");
+    if (gespeichert) setWahl({ rechte: rechteLesen(einladung.role, gespeichert.rechte), einzeln: false });
   };
 
   function onInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const label = String(new FormData(form).get("label") ?? "").trim();
+    const values = new FormData(form);
+    const label = String(values.get("label") ?? "").trim();
+    const nachricht = String(values.get("nachricht") ?? "");
     void run(async () => {
-      const { url, expiresAt } = await create({ data: { label, role, rechte: wahl.rechte } });
-      setCreated({ label, role, rechte: wahl.rechte, url, expiresAt: new Date(expiresAt) });
+      const { expiresAt, ...link } = await create({ data: { label, role, rechte: wahl.rechte, email: email.trim(), nachricht, ersetzt: ersetzt?.id } });
+      setCreated({ label, role, rechte: wahl.rechte, ...link, expiresAt: new Date(expiresAt) });
       form.reset();
+      setEmail("");
+      setErsetzt(null);
       // Die nächste Einladung bekommt alle Rechte nur mit neuer Wahl
       waehleRolle(vorgabe);
       await router.invalidate();
@@ -205,25 +224,46 @@ function Einladungen({ data, grenze, busy, run }: { data: Data; grenze: Grenze; 
               {INVITATION_STATUS.offen.text}
             </Status>
             <span className="small muted" style={{ display: "block" }}>
+              {data.rechte.einladungen[invitation.id]?.versandtAt && `gesendet an ${data.rechte.einladungen[invitation.id]?.email}, `}
               gültig bis {formatDateTime(invitation.expiresAt)}
             </span>
           </span>
-          <button
-            type="button"
-            className="btn"
-            disabled={busy}
-            onClick={() =>
-              void run(async () => {
-                await revoke({ data: invitation.id });
-                await router.invalidate();
-              }, "Einladung zurückgezogen.")
-            }
-          >
-            Zurückziehen
-          </button>
+          <div className="actions">
+            <button
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={() => beginne(invitation)}
+              aria-label={`Einladung „${invitation.label}“ ändern oder neu senden`}
+            >
+              Ändern
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await revoke({ data: invitation.id });
+                  if (ersetzt?.id === invitation.id) beginne(null);
+                  await router.invalidate();
+                }, "Einladung zurückgezogen.")
+              }
+            >
+              Zurückziehen
+            </button>
+          </div>
         </div>
       ))}
-      <form noValidate className="form-grid" onSubmit={nachPruefung(onInvite)} aria-label="Neue Einladung">
+      <form noValidate className="form-grid" key={ersetzt?.id} onSubmit={nachPruefung(onInvite)} aria-label="Neue Einladung">
+        {ersetzt && (
+          <p className="small" style={{ margin: 0, gridColumn: "1 / -1" }}>
+            Du änderst die Einladung „{ersetzt.label}“. Dabei entsteht ein neuer Link, der alte gilt nicht mehr.{" "}
+            <button type="button" className="link-button" onClick={() => beginne(null)}>
+              Abbrechen
+            </button>
+          </p>
+        )}
         <Field label="Rolle" hint={ROLLEN_HINWEIS[role]} announceHint>
           {(control) => (
             <Select
@@ -235,12 +275,23 @@ function Einladungen({ data, grenze, busy, run }: { data: Data; grenze: Grenze; 
           )}
         </Field>
         <Field label="Bezeichnung">
-          {(control) => <input {...control} name="label" required maxLength={80} placeholder={role === "steuerberatung" ? "Kanzlei Muster" : "Erika Muster"} />}
+          {(control) => (
+            <input
+              {...control}
+              name="label"
+              required
+              maxLength={80}
+              defaultValue={ersetzt?.label}
+              placeholder={role === "steuerberatung" ? "Kanzlei Muster" : "Erika Muster"}
+            />
+          )}
         </Field>
+        {data.post && <EinladungPerMail email={email} onEmail={setEmail} />}
         <RechteFelder role={role} {...wahl} grenze={grenze} onChange={(rechte, einzeln) => setWahl({ rechte, einzeln })} />
+        {data.post && email.trim() !== "" && <EinladungsText role={role} name={user.name} />}
         <div className="actions" style={{ alignSelf: "end" }}>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            Einladungslink erzeugen
+            {email.trim() ? "Einladung senden" : "Einladungslink erzeugen"}
           </button>
         </div>
       </form>

@@ -59,7 +59,7 @@ Eigenen Betreff und Text je Marke wählst du in der Karte **E-Mail-Vorlagen** un
 
 ## Versand über den Betreiber
 
-Ohne eigenen Zugang in der Instanz oder in den Einstellungen kann dein Betreiber den Versand an dich übernehmen. Hat er den [Systemversand](installation-konfiguration.md#systemversand) eingerichtet, gehen Prüfwert, [Fristerinnerungen](fristen.md#erinnerungen-per-e-mail) und Test-Mail an die Adresse des lokalen Inhabers, bei mehreren an dieselbe wie oben. Haben erinnert sieben Tage und einen Tag vor der Frist. Die Einstellungen zeigen die Adresse und **Test-Mail senden**. Bei SSO kann es mehrere Inhaber geben und Adressänderungen beim Anbieter kommen in Haben nicht zuverlässig an. Dafür brauchst du einen eigenen Mailzugang.
+Ohne eigenen Zugang in der Instanz oder in den Einstellungen kann dein Betreiber den Versand an dich übernehmen. Hat er den [Systemversand](installation-konfiguration.md#systemversand) eingerichtet, gehen Einladungen, [Links für ein neues Passwort und Sicherheitshinweise](zugang.md), Prüfwert, [Fristerinnerungen](fristen.md#erinnerungen-per-e-mail) und Test-Mail an die Adresse des lokalen Inhabers, bei mehreren an dieselbe wie oben. Haben erinnert sieben Tage und einen Tag vor der Frist. Die Einstellungen zeigen die Adresse und **Test-Mail senden**. Bei SSO kann es mehrere Inhaber geben und Adressänderungen beim Anbieter kommen in Haben nicht zuverlässig an. Dafür brauchst du einen eigenen Mailzugang.
 
 Sobald du deinen eigenen Zugang speicherst, gelten für alle Mails nur noch dieser Zugang und deine Einstellungen, auch bei einem Versandfehler. Entfernst du ihn, greift wieder der Systemversand. Mails an Kunden brauchen immer deinen eigenen Zugang.
 

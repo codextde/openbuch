@@ -53,7 +53,7 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
         mitNavigation ? hasEmployees() : Promise.resolve(false),
         mitNavigation ? loadEinrichtung() : Promise.resolve(null),
       ])
-    : [null, [], false, null];
+    : [null, [], false, null, false];
   const logo = company?.navLogo ? await logoInfo() : null;
   return {
     oidc: oidcPublicConfig(),

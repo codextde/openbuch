@@ -11,6 +11,24 @@ export interface ScheduledJob {
   run: () => Promise<boolean>;
 }
 
+/** Jobs von OpenBuch im Minutentakt; sie laufen neben den stündlichen */
+export const openbuchMinutenjobs = ({
+  sicherheitshinweise,
+}: {
+  sicherheitshinweise: () => Promise<{ gesendet: number; fehler: string[] }>;
+}): ScheduledJob[] => [
+  {
+    task: "security_mails",
+    label: "Sicherheitshinweise",
+    run: async () => {
+      const { gesendet, fehler } = await sicherheitshinweise();
+      if (gesendet > 0) console.log(`Sicherheitshinweise: ${gesendet} gesendet`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
+];
+
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
 export const openbuchJobs = ({ versendeAusstehende }: { versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }> }): ScheduledJob[] => [
   {

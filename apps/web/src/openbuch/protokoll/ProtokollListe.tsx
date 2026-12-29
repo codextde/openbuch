@@ -89,7 +89,7 @@ function Vergleich({ zeile, onClose }: { zeile: Zeile | null; onClose: () => voi
   return (
     <FormDialog open title={`${zeile.was} ${AKTIONEN[aktion]}`} onClose={onClose}>
       <form method="dialog" noValidate>
-        <p className="small muted" style={{ margin: 0 }}>
+        <p className="small muted" style={{ marginBottom: 0 }}>
           {[zeile.bezeichnung, zeile.person, formatDateTime(zeile.am), `Nr. ${zeile.nr}`].filter(Boolean).join(" · ")}
         </p>
         <table className="report-table stack-table protokoll-vergleich">

@@ -20,3 +20,7 @@ export const PASSWORT_LINK_UNGUELTIG =
 /** Grund, wenn die Sitzung nicht per Passkey eröffnet ist: in der Karte Passkeys und als Meldung des Servers */
 export const NUR_PASSKEY_ERST_ANMELDEN =
   "Du bist mit Passwort angemeldet. Melde dich einmal mit einem Passkey an, dann kannst du die Anmeldung mit Passwort abschalten.";
+
+/** Neues Passwort abgelehnt (server/passwort-pruefung.ts) */
+export const PASSWORT_BEKANNT = "Dieses Passwort steht in Listen bekannter Passwörter. Nimm eines, das du nirgends sonst benutzt.";
+export const PASSWORT_ERRATBAR = "Dieses Passwort ist leicht zu erraten: Es besteht fast nur aus einer Reihe, einer Wiederholung oder deinem Namen.";

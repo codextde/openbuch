@@ -19,3 +19,11 @@
 .openbuch-herkunft { margin: 4px 12px 0; font-size: 12px; line-height: 1.5; color: var(--nav-ink); }
 .openbuch-herkunft a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .openbuch-herkunft a:hover { color: var(--nav-ink-strong, #fff); }
+/* Passwortfeld mit Knopf zum Zeigen der Eingabe (openbuch/zugang/PasswortEingabe.tsx) */
+.passwort-eingabe { position: relative; display: block; }
+.passwort-eingabe > input { width: 100%; padding-right: calc(var(--control-h) + 4px); }
+.passwort-eingabe > .btn { position: absolute; inset: 4px 4px 4px auto; width: auto; height: auto; min-height: 0; aspect-ratio: 1; border-radius: 6px; color: var(--muted); }
+/* Änderungsprotokoll (openbuch/protokoll): Zeitpunkt in einer Zeile, lange Werte brechen um */
+.protokoll-tabelle td:first-child { white-space: nowrap; }
+.protokoll-tabelle td, .protokoll-vergleich td { overflow-wrap: anywhere; vertical-align: top; }
+.protokoll-vergleich th[scope="row"] { font-weight: 500; text-align: left; vertical-align: top; }

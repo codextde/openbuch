@@ -46,6 +46,7 @@ export const nav: Nav = [
       ["einrichtung-email", "E-Mail-Versand"],
       ["beleggestaltung", "Beleggestaltung"],
       ["steuerberatung", "Zugang für die Steuerberatung"],
+      ["zugang", "Dein Zugang"],
       ["rechte", "Rechte je Person"],
       ["austausch", "Austausch mit der Steuerberatung"],
       ["aenderungsprotokoll", "Änderungsprotokoll und Anmeldungen"],

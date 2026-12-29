@@ -196,6 +196,7 @@ function Aktionen({
     freigeben: () => act(account.id, "entsperren", `${account.name} wieder freigegeben.`),
     entfernen: onRemove,
   });
+  items.unshift({ key: "anmeldungen", label: "Anmeldungen ansehen", href: `/einstellungen/protokoll?ansicht=anmeldungen&person=${account.id}` });
   if (onRechte && account.role !== "inhaber") items.unshift({ key: "rechte", label: "Rechte ändern", disabled: busy, onSelect: onRechte });
   return <MoreActionsMenu label={`Aktionen für ${account.name}`} ghost triggerRef={menuKnopf} items={items} />;
 }

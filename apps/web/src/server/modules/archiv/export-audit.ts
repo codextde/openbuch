@@ -9,7 +9,7 @@ import { berlinStart } from "./jahr.ts";
 const encoder = new TextEncoder();
 
 /** Felder, die nie ins Archiv dürfen (das Audit-Log früher Versionen enthielt sie noch) */
-const SECRET_KEYS = new Set(["ciphertext", "pin_ciphertext", "calendar_token_hash"]);
+const SECRET_KEYS = new Set(["ciphertext", "pin_ciphertext", "calendar_token_hash", "backup_codes_ciphertext", "used_totp_hashes"]);
 
 /**
  * Die Steuerberatung lädt das Archiv herunter und sieht Notizen (#2378) und Unterlagen (#4066) am Kontakt nicht; was darin steht, bleibt im Audit-Log.

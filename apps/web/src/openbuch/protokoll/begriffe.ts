@@ -150,10 +150,16 @@ export const PROTOKOLL_BEREICHE = {
       user_logins: "Anmeldung",
       password_changes: "Passwortwechsel",
       password_reset_links: "Link für ein neues Passwort",
+      openbuch_konto_links: "Link per E-Mail",
+      openbuch_zweitadressen: "Zweite E-Mail-Adresse",
+      openbuch_vertraute_browser: "Browser ohne zweiten Schritt",
+      two_factor: "Authenticator-App",
+      passkey: "Passkey",
       token_events: "API-Token",
       sso_roles: "Rolle aus dem SSO",
       openbuch_rueckfragen: "Rückfrage",
       openbuch_rueckfrage_nachrichten: "Nachricht zur Rückfrage",
+      openbuch_austausch_dateien: "Datei im Austausch",
       mail_log: "E-Mail",
     },
   },
@@ -238,6 +244,25 @@ const FELDER: Readonly<Record<string, string>> = {
   subject: "Betreff",
   ip_speichern: "IP-Adressen speichern",
   version: "Fassung",
+  accepted_at: "Eingelöst",
+  accepted_email: "Eingelöst mit",
+  expires_at: "Gültig bis",
+  revoked_at: "Zurückgezogen",
+  rechte: "Rechte",
+  versandt_at: "Verschickt",
+  art: "Art",
+  geraet: "Gerät",
+  erstellt_at: "Angelegt",
+  ablauf_at: "Gültig bis",
+  eingeloest_at: "Eingelöst",
+  bestaetigt_at: "Bestätigt",
+  hochgeladen_at: "Hochgeladen",
+  geoeffnet_at: "Geöffnet",
+  ordner: "Ordner",
+  notiz: "Notiz",
+  seite: "Seite",
+  size: "Größe in Byte",
+  passwort_online: "Passwörter online prüfen",
 };
 
 export const feldName = (feld: string): string => FELDER[feld] ?? feld.replaceAll("_", " ");
@@ -248,7 +273,7 @@ export type Aktion = keyof typeof AKTIONEN;
 type Werte = Readonly<Record<string, unknown>>;
 
 /** Felder, die in jeder Zeile stehen und nichts sagen */
-const UNWICHTIG = new Set(["id", "updated_at", "token_hash"]);
+const UNWICHTIG = new Set(["id", "updated_at", "token_hash", "credential_id", "public_key", "counter", "aaguid"]);
 /** Centbeträge in den Tabellen */
 const CENT = /^(amount|net|gross|tax|unit_price|paid_amount|price|total|balance)$/;
 const DATUM = /^\d{4}-\d{2}-\d{2}$/;
@@ -292,11 +317,11 @@ export function feldaenderungen(alt: Werte | null, neu: Werte | null): Feldaende
 const BEZEICHNUNGEN = [
   "number",
   "supplier_name",
-  "name",
   "label",
+  "filename",
+  "name",
   "description",
   "counterparty_name",
-  "filename",
   "subject",
   "email",
   "grund",

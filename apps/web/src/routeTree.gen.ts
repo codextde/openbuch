@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
+import { Route as PasswortVergessenRouteImport } from './routes/passwort-vergessen'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as DotwellKnownCarddavRouteImport } from './routes/[.]well-known/carddav'
 import { Route as DotwellKnownOauthAuthorizationServerRouteImport } from './routes/[.]well-known/oauth-authorization-server'
@@ -49,6 +50,7 @@ import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiMetricsRouteImport } from './routes/api/metrics'
 import { Route as ApiRechnungenZipRouteImport } from './routes/api/rechnungen-zip'
 import { Route as EinladungTokenRouteImport } from './routes/einladung.$token'
+import { Route as KontoLinkTokenRouteImport } from './routes/konto-link.$token'
 import { Route as OauthAutorisierenRouteImport } from './routes/oauth/autorisieren'
 import { Route as PasswortNeuTokenRouteImport } from './routes/passwort-neu.$token'
 import { Route as SsoErneuernRouteImport } from './routes/sso/erneuern'
@@ -207,6 +209,11 @@ const LoginRoute = LoginRouteImport.update({
 const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
   id: '/manifest.webmanifest',
   path: '/manifest.webmanifest',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PasswortVergessenRoute = PasswortVergessenRouteImport.update({
+  id: '/passwort-vergessen',
+  path: '/passwort-vergessen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SetupRoute = SetupRouteImport.update({
@@ -394,6 +401,11 @@ const ApiRechnungenZipRoute = ApiRechnungenZipRouteImport.update({
 const EinladungTokenRoute = EinladungTokenRouteImport.update({
   id: '/einladung/$token',
   path: '/einladung/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KontoLinkTokenRoute = KontoLinkTokenRouteImport.update({
+  id: '/konto-link/$token',
+  path: '/konto-link/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OauthAutorisierenRoute = OauthAutorisierenRouteImport.update({
@@ -1165,6 +1177,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
+  '/passwort-vergessen': typeof PasswortVergessenRoute
   '/setup': typeof SetupRoute
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
@@ -1201,6 +1214,7 @@ export interface FileRoutesByFullPath {
   '/api/metrics': typeof ApiMetricsRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/einladung/$token': typeof EinladungTokenRoute
+  '/konto-link/$token': typeof KontoLinkTokenRoute
   '/oauth/autorisieren': typeof OauthAutorisierenRoute
   '/passwort-neu/$token': typeof PasswortNeuTokenRoute
   '/sso/erneuern': typeof SsoErneuernRoute
@@ -1350,6 +1364,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
+  '/passwort-vergessen': typeof PasswortVergessenRoute
   '/setup': typeof SetupRoute
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
@@ -1386,6 +1401,7 @@ export interface FileRoutesByTo {
   '/api/metrics': typeof ApiMetricsRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/einladung/$token': typeof EinladungTokenRoute
+  '/konto-link/$token': typeof KontoLinkTokenRoute
   '/oauth/autorisieren': typeof OauthAutorisierenRoute
   '/passwort-neu/$token': typeof PasswortNeuTokenRoute
   '/sso/erneuern': typeof SsoErneuernRoute
@@ -1538,6 +1554,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
+  '/passwort-vergessen': typeof PasswortVergessenRoute
   '/setup': typeof SetupRoute
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
@@ -1574,6 +1591,7 @@ export interface FileRoutesById {
   '/api/metrics': typeof ApiMetricsRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/einladung/$token': typeof EinladungTokenRoute
+  '/konto-link/$token': typeof KontoLinkTokenRoute
   '/oauth/autorisieren': typeof OauthAutorisierenRoute
   '/passwort-neu/$token': typeof PasswortNeuTokenRoute
   '/sso/erneuern': typeof SsoErneuernRoute
@@ -1727,6 +1745,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/manifest.webmanifest'
+    | '/passwort-vergessen'
     | '/setup'
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
@@ -1763,6 +1782,7 @@ export interface FileRouteTypes {
     | '/api/metrics'
     | '/api/rechnungen-zip'
     | '/einladung/$token'
+    | '/konto-link/$token'
     | '/oauth/autorisieren'
     | '/passwort-neu/$token'
     | '/sso/erneuern'
@@ -1912,6 +1932,7 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/manifest.webmanifest'
+    | '/passwort-vergessen'
     | '/setup'
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
@@ -1948,6 +1969,7 @@ export interface FileRouteTypes {
     | '/api/metrics'
     | '/api/rechnungen-zip'
     | '/einladung/$token'
+    | '/konto-link/$token'
     | '/oauth/autorisieren'
     | '/passwort-neu/$token'
     | '/sso/erneuern'
@@ -2099,6 +2121,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/login'
     | '/manifest.webmanifest'
+    | '/passwort-vergessen'
     | '/setup'
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
@@ -2135,6 +2158,7 @@ export interface FileRouteTypes {
     | '/api/metrics'
     | '/api/rechnungen-zip'
     | '/einladung/$token'
+    | '/konto-link/$token'
     | '/oauth/autorisieren'
     | '/passwort-neu/$token'
     | '/sso/erneuern'
@@ -2287,6 +2311,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
+  PasswortVergessenRoute: typeof PasswortVergessenRoute
   SetupRoute: typeof SetupRoute
   DotwellKnownCarddavRoute: typeof DotwellKnownCarddavRoute
   DotwellKnownOauthAuthorizationServerRoute: typeof DotwellKnownOauthAuthorizationServerRoute
@@ -2304,6 +2329,7 @@ export interface RootRouteChildren {
   ApiMetricsRoute: typeof ApiMetricsRoute
   ApiRechnungenZipRoute: typeof ApiRechnungenZipRoute
   EinladungTokenRoute: typeof EinladungTokenRoute
+  KontoLinkTokenRoute: typeof KontoLinkTokenRoute
   OauthAutorisierenRoute: typeof OauthAutorisierenRoute
   PasswortNeuTokenRoute: typeof PasswortNeuTokenRoute
   SsoErneuernRoute: typeof SsoErneuernRoute
@@ -2399,6 +2425,13 @@ declare module '@tanstack/react-router' {
       path: '/manifest.webmanifest'
       fullPath: '/manifest.webmanifest'
       preLoaderRoute: typeof ManifestDotwebmanifestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/passwort-vergessen': {
+      id: '/passwort-vergessen'
+      path: '/passwort-vergessen'
+      fullPath: '/passwort-vergessen'
+      preLoaderRoute: typeof PasswortVergessenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/setup': {
@@ -2658,6 +2691,13 @@ declare module '@tanstack/react-router' {
       path: '/einladung/$token'
       fullPath: '/einladung/$token'
       preLoaderRoute: typeof EinladungTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/konto-link/$token': {
+      id: '/konto-link/$token'
+      path: '/konto-link/$token'
+      fullPath: '/konto-link/$token'
+      preLoaderRoute: typeof KontoLinkTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/oauth/autorisieren': {
@@ -3891,6 +3931,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
+  PasswortVergessenRoute: PasswortVergessenRoute,
   SetupRoute: SetupRoute,
   DotwellKnownCarddavRoute: DotwellKnownCarddavRoute,
   DotwellKnownOauthAuthorizationServerRoute:
@@ -3910,6 +3951,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMetricsRoute: ApiMetricsRoute,
   ApiRechnungenZipRoute: ApiRechnungenZipRoute,
   EinladungTokenRoute: EinladungTokenRoute,
+  KontoLinkTokenRoute: KontoLinkTokenRoute,
   OauthAutorisierenRoute: OauthAutorisierenRoute,
   PasswortNeuTokenRoute: PasswortNeuTokenRoute,
   SsoErneuernRoute: SsoErneuernRoute,

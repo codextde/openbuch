@@ -68,15 +68,29 @@ Die optionale [Authenticator-App](einrichtung.md#anmeldung-mit-authenticator-app
 
 Beim Passwortwechsel speichert Haben den neuen Hash, widerruft alle Sitzungen des Kontos und legt in derselben Transaktion ein Ereignis in `password_changes` ab. Die Tabelle hält Konto-ID und Zeitpunkt fest und lässt nur neue Einträge zu. Der Audit-Trigger übernimmt das Ereignis mit dem Akteur ins Änderungsprotokoll.
 
+Jedes neue Passwort prüft `server/passwort-pruefung.ts` (Hook `before` für `/sign-up/email` und `/change-password`, sonst beim Einlösen des Links): Reihen, eigener Name, eine mitgelieferte Liste häufiger Passwörter als gekürzte Hashes (`haeufige-passwoerter.json`, geschrieben von `scripts/passwoerter/schreiben.ts`) und auf Wunsch der Abruf bei Have I Been Pwned mit den ersten fünf Zeichen des SHA-1.
+
 Ein neues Passwort für die Steuerberatung und `vertrieb` setzt ein Link `/passwort-neu/<token>` eines Inhabers ([Neues Passwort](steuerberatung.md#neues-passwort)), gebaut wie die Einladung: 32 zufällige Bytes, gespeichert nur der SHA-256 in `password_reset_links`, 72 Stunden, je Konto höchstens ein offener Link (partieller eindeutiger Index), ein Trigger lässt eine Zeile nur einmal einlösen oder zurückziehen.
 
-Das Zurücksetzen von Better Auth (`/request-password-reset`, `/reset-password`) nimmt Haben dafür nicht: Es ist für den Versand per E-Mail gebaut und öffnete ein „Passwort vergessen“ für jedes Konto. Eingelöst wird über `POST /api/auth/password-link` (`server/passwort-link.ts`), ohne Sitzung und nur im Standardmodus:
+Das Zurücksetzen von Better Auth (`/request-password-reset`, `/reset-password`) nimmt Haben dafür nicht: Es ist für den Versand per E-Mail gebaut und kennt weder „Nur mit Passkey anmelden“ noch das Änderungsprotokoll. Eingelöst wird über `POST /api/auth/password-link` (`server/passwort-link.ts`), ohne Sitzung und nur im Standardmodus:
 
 1. Haben schlägt das Token nach und hasht das Passwort erst danach wie Better Auth.
 2. Eine Transaktion sperrt die Zeile des Kontos und prüft den Link erneut (offen, nicht abgelaufen, kein Inhaber, nicht gesperrt).
 3. Sie löst ihn ein, setzt den Hash, leert `password_login_disabled_at`, löscht alle Sitzungen und schreibt `password_changes`; Akteur ist das Konto selbst.
 
 Passkeys und Authenticator bleiben. Erzeugen und Zurückziehen sperren dieselbe Zeile, deshalb laufen alle drei nacheinander. Wird der Inhaber gesperrt oder entfernt, der den Link erzeugt hat, sperrt das nur die Zeile des Links, nicht die des Kontos; das Einlösen prüft den Link deshalb beim Schreiben noch einmal.
+
+### Links an die eigene E-Mail-Adresse
+
+[Passwort vergessen](zugang.md#passwort-vergessen), neue Anmeldeadresse und zweite Adresse laufen über `openbuch_konto_links` (`server/konto-link.ts`, Modul `konto`), gebaut wie die Einladung: 32 zufällige Bytes, gespeichert nur der SHA-256, einmal einlösbar, bei gesperrter Zeile des Kontos.
+
+- **Passwort vergessen:** `requestPasswordFn` antwortet sofort und immer gleich; Nachschlagen und Senden laufen danach, damit auch die Dauer nichts verrät. Höchstens zehn Anfragen je Stunde und Client-Adresse und drei E-Mails je Zugang. Eingelöst wird wie der Link eines Inhabers über `/api/auth/password-link`, auch für Inhaber, aber nie für ein Konto mit „Nur mit Passkey anmelden“.
+- **Neue Anmeldeadresse:** Die Seite `/konto-link/<token>` ändert erst auf Knopfdruck etwas, weil E-Mail-Programme Links vorab öffnen. Der Link an die bisherige Adresse gilt sieben Tage und überlebt weitere Änderungen; beim Einlösen verfallen alle späteren Links des Kontos.
+- **Sicherheitshinweise:** Das Modul `konto` wertet jede Minute neue Einträge in `audit_log` aus und stellt die E-Mails in `openbuch_sicherheitsmails` ein. So fehlt kein Weg, der etwas ändert, und eine Störung des Mailservers holt der nächste Lauf nach. Passkeys stehen dafür seit OpenBuch ebenfalls im Audit-Log.
+
+### Vertrauter Browser
+
+`trustDevice` von Better Auth bleibt gesperrt. Bittet die Anmeldung beim zweiten Schritt mit `x-openbuch-vertrauen: 30` oder `90` darum, legt `server/vertrauter-browser.ts` ein Geheimnis in `openbuch_vertraute_browser` (Hash) und in einen `HttpOnly`-Cookie ab, den auch die Liste unter „Mein Zugang“ liest. Der Sitzungs-Hook setzt bei `/sign-in/email` mit gültigem Cookie `twoFactorVerified`, der `after`-Hook lässt das Plugin danach nicht mehr fragen. Passwortwechsel, neue Adresse, geänderter zweiter Faktor, Sperren und „Überall abmelden“ löschen die Einträge.
 
 Der Pfad zweigt in `handleAuthRequest` vor dem Handler von Better Auth ab, dessen Begrenzung der Anfragen greift dort also nicht. Das reicht, weil
 

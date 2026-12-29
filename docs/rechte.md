@@ -43,7 +43,7 @@ Je Bereich wählst du **Kein Zugriff**, **Ansehen** oder **Bearbeiten**. Was sic
 | An das Finanzamt senden | Meldungen mit dem Zertifikat der Firma über ELSTER senden |
 | Lohn | Mitarbeiter, Abrechnungen und Meldungen |
 | Exporte | DATEV-Export und Jahresarchiv herunterladen |
-| Austausch mit der Steuerberatung | [Rückfragen](austausch.md) stellen und beantworten |
+| Austausch mit der Steuerberatung | [Rückfragen](austausch.md) stellen und beantworten, [Dateien](austausch.md#dateien) austauschen |
 | Einstellungen | Firma, Gestaltung, Texte und Nummern |
 | Zugänge verwalten | Mitarbeiter und Steuerberatung einladen, Rechte ändern, sperren |
 

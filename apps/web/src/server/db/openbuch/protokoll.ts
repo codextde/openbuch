@@ -22,4 +22,6 @@ export const openbuchAnmeldungen = pgTable("openbuch_anmeldungen", {
 export const openbuchSicherheit = pgTable("openbuch_sicherheit", {
   id: integer("id").primaryKey().default(1),
   ipSpeichern: boolean("ip_speichern").notNull().default(false),
+  /** Neue Passwörter auch bei Have I Been Pwned nachschlagen */
+  passwortOnline: boolean("passwort_online").notNull().default(false),
 });

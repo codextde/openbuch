@@ -8,7 +8,7 @@ description: >-
 
 # Zugang für die Steuerberatung
 
-Deine Steuerberatung kann mit einem eigenen Zugang direkt in Haben nachsehen, statt auf den nächsten Export zu warten. Ohne weitere Rechte kann der Zugang nur lesen: Er sieht Auswertungen, Journal, Kontenblätter, Belege und Rechnungen und lädt Dateien, den DATEV-Export und das Jahresarchiv herunter. Buchen, Festschreiben, Ändern, Löschen und Senden an ELSTER bleiben bei dir; der Server lehnt alles Schreibende der Steuerberatung ab, auch eine von Hand gestellte Anfrage. Soll sie mitarbeiten, gibst du ihr [Rechte für einzelne Bereiche](rechte.md#steuerberatung). [Fragen](austausch.md) stellt und beantwortet jeder Zugang der Steuerberatung.
+Deine Steuerberatung kann mit einem eigenen Zugang direkt in Haben nachsehen, statt auf den nächsten Export zu warten. Ohne weitere Rechte kann der Zugang nur lesen: Er sieht Auswertungen, Journal, Kontenblätter, Belege und Rechnungen und lädt Dateien, den DATEV-Export und das Jahresarchiv herunter. Buchen, Festschreiben, Ändern, Löschen und Senden an ELSTER bleiben bei dir; der Server lehnt alles Schreibende der Steuerberatung ab, auch eine von Hand gestellte Anfrage. Soll sie mitarbeiten, gibst du ihr [Rechte für einzelne Bereiche](rechte.md#steuerberatung). [Fragen](austausch.md) stellt und beantwortet jeder Zugang der Steuerberatung, und jeder tauscht dort [Dateien](austausch.md#dateien) mit dir.
 
 ## Rollen
 
@@ -62,10 +62,10 @@ An wen Fristerinnerungen gehen, stellst du unter [E-Mail](einrichtung-email.md) 
 Einladungen gibt es im Standardmodus. Im SSO-Modus entsteht der Zugang ohne Einladung, siehe [Im SSO-Modus](#im-sso-modus).
 
 1. Unter **Einstellungen › Sicherheit › Zugänge** die Rolle und bei Mitarbeitern und Steuerberatung die [Rechte](rechte.md) wählen, eine Bezeichnung eintragen, etwa den Namen der Person oder der Kanzlei, und **Einladungslink erzeugen**. Das geht nur in den ersten fünf Minuten nach deiner Anmeldung; danach meldest du dich ab und wieder an.
-2. Den Link kopieren und der eingeladenen Person auf einem sicheren Weg schicken. Haben zeigt ihn nur dieses eine Mal; gespeichert ist nur ein Hash.
+2. Den Link kopieren und der eingeladenen Person auf einem sicheren Weg schicken. Haben zeigt ihn nur dieses eine Mal; gespeichert ist nur ein Hash. Ist ein [E-Mail-Versand](einrichtung-email.md) eingerichtet, trägst du stattdessen ihre E-Mail-Adresse ein, passt die Nachricht an und klickst auf **Einladung senden**.
 3. Die eingeladene Person öffnet den Link, trägt Name, E-Mail und ein Passwort mit mindestens 12 Zeichen ein und legt den Zugang an. Danach kann sie einen Passkey hinzufügen und meldet sich künftig damit an. Ist im Browser noch jemand angemeldet, etwa du beim Ausprobieren des Links, bietet die Seite erst **Abmelden** an.
 
-Ein Link gilt **einmal** und **72 Stunden**. Ist er abgelaufen oder verloren, erzeugst du einen neuen; einen offenen Link ziehst du mit **Zurückziehen** zurück. Wer den Link hat, kann damit den Zugang anlegen, bei **Inhaber** also einen mit allen Rechten. Ohne Einladung legt niemand ein Konto an: Der Einrichtungscode gilt nur für das erste Konto, und Haben lehnt jede Registrierung ohne gültige Einladung ab.
+Ein Link gilt **einmal** und **72 Stunden**. Ist er abgelaufen oder verloren, erzeugst du einen neuen; einen offenen Link ziehst du mit **Zurückziehen** zurück. Mit **Ändern** an der offenen Einladung korrigierst du Bezeichnung, Rolle, Rechte oder Adresse und sendest sie neu; dabei entsteht ein neuer Link, und der alte gilt nicht mehr. Wer den Link hat, kann damit den Zugang anlegen, bei **Inhaber** also einen mit allen Rechten. Ohne Einladung legt niemand ein Konto an: Der Einrichtungscode gilt nur für das erste Konto, und Haben lehnt jede Registrierung ohne gültige Einladung ab.
 
 ## Was sich geändert hat
 
@@ -94,13 +94,13 @@ Sperrst oder entfernst du einen Inhaber, gilt zusätzlich:
 
 ## Neues Passwort
 
-Hat die eingeladene Person ihr Passwort vergessen, behält sie ihren Zugang samt Protokoll: Du schickst ihr einen Link, mit dem sie ein neues Passwort setzt. Das geht nur im Standardmodus und nur für die Steuerberatung und für Angebote und Rechnungen, solange der Zugang nicht gesperrt ist. Das Passwort eines Inhabers setzt der Betreiber mit `local-owner.ts` neu ([Kein Passkey geht mehr](installation-probleme.md#kein-passkey-geht-mehr)): Sonst könnte sich ein Inhaber unter dem Namen des anderen anmelden.
+Hat die eingeladene Person ihr Passwort vergessen, behält sie ihren Zugang samt Protokoll: Du schickst ihr einen Link, mit dem sie ein neues Passwort setzt. Das geht nur im Standardmodus und nur für die Steuerberatung und für Angebote und Rechnungen, solange der Zugang nicht gesperrt ist. Das Passwort eines Inhabers setzt er selbst per E-Mail ([Passwort vergessen](zugang.md#passwort-vergessen)) oder der Betreiber mit `local-owner.ts` neu ([Kein Passkey geht mehr](installation-probleme.md#kein-passkey-geht-mehr)): Sonst könnte sich ein Inhaber unter dem Namen des anderen anmelden.
 
 1. Unter **Einstellungen › Sicherheit › Zugänge** im Menü **⋯** des Zugangs **Link für neues Passwort** wählen, wie beim Einladen in den ersten fünf Minuten nach deiner Anmeldung.
 2. Den Link kopieren und auf einem sicheren Weg schicken. Haben zeigt ihn nur dieses eine Mal; gespeichert ist nur ein Hash.
 3. Die eingeladene Person öffnet den Link, setzt ein Passwort mit mindestens 12 Zeichen und meldet sich danach damit an.
 
-Der Link gilt **einmal** und **72 Stunden**. Ein neuer Link macht den vorigen ungültig, **Zurückziehen** den offenen. Mit dem neuen Passwort endet jede Sitzung des Zugangs, und die Anmeldung mit Passwort geht wieder, auch wenn vorher **nur Passkey** galt; Passkeys und Authenticator bleiben. **Sperren** zieht einen offenen Link zurück; nach dem Freigeben brauchst du einen neuen. Haben verschickt keine E-Mail, und auf der Anmeldeseite gibt es kein „Passwort vergessen“.
+Der Link gilt **einmal** und **72 Stunden**. Ein neuer Link macht den vorigen ungültig, **Zurückziehen** den offenen. Mit dem neuen Passwort endet jede Sitzung des Zugangs, und die Anmeldung mit Passwort geht wieder, auch wenn vorher **nur Passkey** galt; Passkeys und Authenticator bleiben. **Sperren** zieht einen offenen Link zurück; nach dem Freigeben brauchst du einen neuen. Mit eingerichtetem E-Mail-Versand geht es ohne dich: [Passwort vergessen](zugang.md#passwort-vergessen).
 
 ## Protokoll
 

@@ -4,6 +4,7 @@ export const ANMELDEART: Readonly<Record<string, string>> = {
   passwort: "Passwort",
   authenticator: "Passwort und Authenticator",
   wiederherstellungscode: "Passwort und Wiederherstellungscode",
+  "vertrauter-browser": "Passwort in vertrautem Browser",
   einrichtung: "Neues Konto",
   sso: "SSO",
 };

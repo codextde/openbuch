@@ -124,6 +124,8 @@ const PAGES = [
   "/austausch",
   // Link für ein neues Passwort, hier ungültig; das Formular prüft passwort.spec.ts (#2300)
   "/passwort-neu/ungueltig",
+  "/passwort-vergessen",
+  "/konto-link/ungueltig",
   "/sso/erneuern?v=123e4567-e89b-42d3-a456-426614174000",
 ];
 

@@ -311,6 +311,11 @@
   "einrichtung:saveBereicheSetting": "inhaber",
   "elster-klaerung:klaereElsterUebermittlung": "steuern+elster lohn+elster",
   "entwuerfe-freigeben:getFreigabe": "festschreiben:bearbeiten",
+  "eigenes-konto:dropEmailFn": "konto",
+  "eigenes-konto:endSessionFn": "konto",
+  "eigenes-konto:getMeinKonto": "konto",
+  "eigenes-konto:requestEmailFn": "konto",
+  "eigenes-konto:signOutEverywhereFn": "konto",
   "entwuerfe-freigeben:checkFreigabe": "festschreiben",
   "entwuerfe-freigeben:runFreigabe": "festschreiben",
   "entwuerfe-freigeben:resendFreigabe": "festschreiben",
@@ -449,6 +454,10 @@
   "kostenstellen:renameCostCenterFn": "einstellungen buchhaltung",
   "kostenstellen:archiveCostCenterFn": "einstellungen buchhaltung",
   "kostenstellen:getBetriebe": "alle-rechte",
+  "konto-oeffentlich:canResetPassword": "oeffentlich",
+  "konto-oeffentlich:checkKontoLink": "oeffentlich",
+  "konto-oeffentlich:redeemKontoLink": "oeffentlich",
+  "konto-oeffentlich:requestPasswordFn": "oeffentlich",
   "kostenstellen:saveBetriebe": "inhaber",
   "kostenstellen:createBetriebFn": "einstellungen",
   "kostenstellen:updateBetriebFn": "einstellungen",
@@ -711,5 +720,6 @@
   "zugang:getSteuerberatungStart": "inhaber",
   "protokoll:getProtokoll": "inhaber",
   "protokoll:getAnmeldungen": "inhaber",
-  "protokoll:setIpSpeichernFn": "inhaber"
+  "protokoll:setIpSpeichernFn": "inhaber",
+  "zugang:setPasswortOnlineFn": "inhaber"
 }

@@ -10,6 +10,7 @@ import { AnmeldungenListe } from "../../openbuch/protokoll/AnmeldungenListe.tsx"
 import { PROTOKOLL_BEREICH_LISTE, PROTOKOLL_BEREICHE } from "../../openbuch/protokoll/begriffe.ts";
 import { ProtokollListe } from "../../openbuch/protokoll/ProtokollListe.tsx";
 import { getAnmeldungen, getProtokoll } from "../../server/functions/protokoll.ts";
+import styles from "../../styles/auswertungen.css?url";
 
 /** Änderungsprotokoll und Anmeldungen; jeder Filter steht in der Adresse */
 export const Route = createFileRoute("/_app/einstellungen_/protokoll")({
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/_app/einstellungen_/protokoll")({
     if (ansicht === "anmeldungen") return { ansicht, ...(await getAnmeldungen({ data: { person: person === "system" ? undefined : person, von, bis } })) };
     return { ansicht: "aenderungen" as const, ...(await getProtokoll({ data: { person, von, bis, ...rest } })) };
   },
-  head: () => ({ meta: [{ title: tabTitel("Änderungsprotokoll") }] }),
+  head: () => ({ meta: [{ title: tabTitel("Änderungsprotokoll") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: ProtokollSeite,
 });
 
