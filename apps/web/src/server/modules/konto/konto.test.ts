@@ -58,7 +58,7 @@ describe.skipIf(!testDatabaseUrl)("Eigenes Konto (Postgres)", () => {
   beforeEach(async () => {
     await leeren(sql)`truncate openbuch_konto_links, openbuch_zweitadressen, openbuch_vertraute_browser, openbuch_sicherheitsmails, openbuch_anmeldungen,
       openbuch_einladungen, invitations, user_logins, password_changes, mail_settings, mail_log, bankverbindungen, "user" cascade`;
-    await sql`insert into "user" (id, name, email, role) values ('max', 'Max', ${max.email}, 'inhaber'), ('buero', 'Büro', 'buero@example.de', 'mitarbeiter'),
+    await sql`insert into "user" (id, name, email, role) values ('max', 'Max Kolberg', ${max.email}, 'inhaber'), ('buero', 'Büro', 'buero@example.de', 'mitarbeiter'),
       ('weg', 'Gesperrt', 'weg@example.de', 'mitarbeiter')`;
     await sql`update "user" set locked_at = now() where id = 'weg'`;
     const hash = await hashPassword(ALT);
@@ -93,8 +93,8 @@ describe.skipIf(!testDatabaseUrl)("Eigenes Konto (Postgres)", () => {
     expect(zeile!.sekunden).toBe(1800);
     expect(zeile!.token_hash).not.toBe(link);
 
-    // Ein leicht zu erratendes Passwort verbraucht den Link nicht
-    expect((await setzePasswort(link, "123456789012")).status).toBe(400);
+    // Ein leicht zu erratendes Passwort verbraucht den Link nicht, auch keins aus dem eigenen Namen
+    for (const schwach of ["123456789012", "kolberg-2026!"]) expect((await setzePasswort(link, schwach)).status, schwach).toBe(400);
     expect(await sitzungen()).toBe(1);
     expect((await setzePasswort(link)).status).toBe(200);
     expect(await sitzungen()).toBe(0);

@@ -118,12 +118,14 @@ function LetzteAnmeldungen({ anmeldungen }: { anmeldungen: Data["anmeldungen"] }
   return (
     <Accordion inKarte>
       <EinklappAbschnitt id="letzte-anmeldungen" titel="Letzte Anmeldungen" kurz={formatDateTime(letzte.am)} offen={offen} onOffen={setOffen}>
-        {anmeldungen.map((anmeldung) => (
-          <div key={anmeldung.id} className="history-row small">
-            <span>{formatDateTime(anmeldung.am)}</span>
-            <span className="muted">{[ANMELDEART[anmeldung.art] ?? anmeldung.art, anmeldung.geraet].filter(Boolean).join(", ")}</span>
-          </div>
-        ))}
+        <div>
+          {anmeldungen.map((anmeldung) => (
+            <div key={anmeldung.id} className="history-row small">
+              <span>{formatDateTime(anmeldung.am)}</span>
+              <span className="muted">{[ANMELDEART[anmeldung.art] ?? anmeldung.art, anmeldung.geraet].filter(Boolean).join(", ")}</span>
+            </div>
+          ))}
+        </div>
       </EinklappAbschnitt>
     </Accordion>
   );

@@ -41,7 +41,7 @@ const usable = (token: string) =>
 export async function openPasswordLink(token: string, q: Db | Tx = db) {
   if (!token) return null;
   const [row] = await q
-    .select({ id: schema.passwordResetLinks.id, userId: schema.user.id, email: schema.user.email, expiresAt: schema.passwordResetLinks.expiresAt })
+    .select({ id: schema.passwordResetLinks.id, userId: schema.user.id, name: schema.user.name, email: schema.user.email, expiresAt: schema.passwordResetLinks.expiresAt })
     .from(schema.passwordResetLinks)
     .innerJoin(schema.user, eq(schema.user.id, schema.passwordResetLinks.userId))
     .where(usable(token));
@@ -59,7 +59,7 @@ export async function redeemPasswordLink(token: string, password: string): Promi
   // Erst den Link prüfen, dann hashen: Ein falsches Token kostet so keine Rechenzeit für scrypt
   const link = await openPasswordLink(token);
   if (!link) return false;
-  await verlangeNeuesPasswort(password, [link.email]);
+  await verlangeNeuesPasswort(password, [link.name, link.email]);
   const hash = await hashPassword(password);
   return withActor(link.userId, async (tx) => {
     await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, link.userId)).for("update");

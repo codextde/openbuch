@@ -15,7 +15,7 @@ export const PASSWORT_LINK_PFAD = "/api/auth/password-link";
  * Einlösen, deshalb steht der zuerst. Für die Seite und die Antwort des Servers.
  */
 export const PASSWORT_LINK_UNGUELTIG =
-  "Hast du mit diesem Link schon ein Passwort gesetzt? Dann melde dich damit an. Sonst ist er abgelaufen oder zurückgezogen; bitte einen Inhaber um einen neuen.";
+  "Hast du mit diesem Link schon ein Passwort gesetzt? Dann melde dich damit an. Sonst gilt er nicht mehr: Einen neuen bekommst du über „Passwort vergessen?“ auf der Anmeldeseite oder von einem Inhaber.";
 
 /** Grund, wenn die Sitzung nicht per Passkey eröffnet ist: in der Karte Passkeys und als Meldung des Servers */
 export const NUR_PASSKEY_ERST_ANMELDEN =

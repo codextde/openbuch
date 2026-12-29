@@ -46,6 +46,7 @@ export async function offenerKontoLink(token: string, q: Db | Tx = db) {
       email: links.email,
       erstelltAt: links.erstelltAt,
       expiresAt: links.ablaufAt,
+      name: schema.user.name,
       anmeldeadresse: schema.user.email,
       nurPasskey: schema.user.passwordLoginDisabledAt,
     })
@@ -93,7 +94,7 @@ export async function ueberallAbmelden(tx: Tx, userId: string): Promise<void> {
 export async function passwortMitKontoLink(token: string, password: string): Promise<boolean> {
   const vorab = await offenerKontoLink(token);
   if (vorab?.art !== "passwort" || vorab.nurPasskey) return false;
-  await verlangeNeuesPasswort(password, [vorab.anmeldeadresse]);
+  await verlangeNeuesPasswort(password, [vorab.name, vorab.anmeldeadresse]);
   const hash = await hashPassword(password);
   return (
     (await loeseEin(token, ["passwort"], async (tx, link) => {
