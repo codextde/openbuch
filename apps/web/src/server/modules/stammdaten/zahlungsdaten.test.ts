@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 const firma = { bank: "DKB", iban: "DE02120300000000202051", bic: "BYLADEM1001", kontoinhaber: "", glaeubigerId: "", zahlungslink: "" };
-vi.mock("../modules/stammdaten/index.ts", () => ({ loadCompany: async () => firma }));
+vi.mock("./company.ts", () => ({ loadCompany: async () => firma }));
 const { zahlungsdatenNurVomInhaber } = await import("./zahlungsdaten.ts");
 
 const mitarbeiter = { konto: "mitarbeiter", rechte: { einstellungen: "bearbeiten" } } as const;

@@ -26,11 +26,11 @@ import {
   setTageskurs,
   taxNumberIssue,
   storeExchangeRates,
+  zahlungsdatenNurVomInhaber,
 } from "../modules/stammdaten/index.ts";
 import { authMiddleware } from "../middleware.ts";
 import { saveCompany as saveCompanySettings, settingsLocks } from "../modules/auswertungen/index.ts";
 import { customerNumbering, saveCustomerNumbering, savePlanTemplates, saveTaxpayer, taxpayerSchema } from "../modules/stammdaten/index.ts";
-import { zahlungsdatenNurVomInhaber } from "../rechte/zahlungsdaten.ts";
 import { today } from "../today.ts";
 
 export const getCompany = createServerFn({ method: "GET" })

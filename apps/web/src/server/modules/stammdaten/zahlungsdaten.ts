@@ -1,7 +1,6 @@
-import type { CompanyInput } from "../modules/stammdaten/index.ts";
-import { loadCompany } from "../modules/stammdaten/index.ts";
-import { UserError } from "../errors.ts";
-import type { KontoRechte } from "./konto.ts";
+import { UserError } from "../../errors.ts";
+import type { KontoRechte } from "../../rechte/konto.ts";
+import { type CompanyInput, loadCompany } from "./company.ts";
 
 /** Wohin Kunden zahlen: Wer hier etwas ändert, leitet das Geld jeder neuen Rechnung um */
 const ZAHLUNGSDATEN = ["bank", "iban", "bic", "kontoinhaber", "glaeubigerId", "zahlungslink"] as const;
