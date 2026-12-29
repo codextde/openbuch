@@ -23,11 +23,13 @@ const TITEL: Record<ZuwendungArt, string> = { geschenk: "Wer hat das Geschenk be
 export function BelegEmpfaenger({
   documentId,
   kategorien,
+  gebucht,
   readOnly,
 }: {
   documentId: string;
   /** Kategorien der Positionen, wie sie im Formular stehen */
   kategorien: readonly string[];
+  gebucht: boolean;
   readOnly: boolean;
 }) {
   const laden = useServerFn(getZuwendungen);
@@ -61,6 +63,7 @@ export function BelegEmpfaenger({
         daten={daten}
         zeilen={zeilen}
         geschenkBis={kategorien.includes("geschenke")}
+        gebucht={gebucht}
         readOnly={readOnly}
         neuLaden={holen}
       />
@@ -75,10 +78,11 @@ function Karte(props: {
   zeilen: Zeile[];
   /** Dieser Beleg steht in „Geschenke bis 50 €“ */
   geschenkBis: boolean;
+  gebucht: boolean;
   readOnly: boolean;
   neuLaden: () => Promise<void>;
 }) {
-  const { art, documentId, daten, zeilen, geschenkBis, readOnly, neuLaden } = props;
+  const { art, documentId, daten, zeilen, geschenkBis, gebucht, readOnly, neuLaden } = props;
   const { zeitraum, grenze } = daten.arten[art];
   const { notice, busy, run } = useAction();
   const entfernen = useServerFn(removeZuwendung);
@@ -114,7 +118,7 @@ function Karte(props: {
                   </button>
                 )}
               </div>
-              <Summe zeile={zeile} zeitraum={zeitraum} geschenkBis={geschenkBis} />
+              <Summe zeile={zeile} zeitraum={zeitraum} geschenkBis={geschenkBis} gebucht={gebucht} />
             </li>
           ))}
         </ul>
@@ -126,7 +130,7 @@ function Karte(props: {
 }
 
 /** Was die Person im Zeitraum zusammen bekommen hat; über der Freigrenze, was daraus folgt */
-function Summe({ zeile, zeitraum, geschenkBis }: { zeile: Zeile; zeitraum: string; geschenkBis: boolean }) {
+function Summe({ zeile, zeitraum, geschenkBis, gebucht }: { zeile: Zeile; zeitraum: string; geschenkBis: boolean; gebucht: boolean }) {
   const { zusammen, grenze, weitere, art } = zeile;
   const summe = `${formatEuro(zusammen)} in ${zeitraum}`;
   if (zusammen <= grenze) return weitere.length > 0 && <p className="small muted">Zusammen {summe}</p>;
@@ -140,14 +144,15 @@ function Summe({ zeile, zeitraum, geschenkBis }: { zeile: Zeile; zeitraum: strin
         </span>
       </p>
     );
-  const falsch = geschenkBis || weitere.some((beleg) => beleg.abgezogen);
-  if (!falsch) return <p className="small muted">Zusammen {summe}, nicht abziehbar</p>;
+  if (!geschenkBis && !weitere.some((beleg) => beleg.abgezogen)) return <p className="small muted">Zusammen {summe}, nicht abziehbar</p>;
+  const kategorie = `„${EXPENSE_CATEGORIES.geschenkeNichtAbziehbar.label}“`;
   return (
     <p className="small empfaenger-warnung">
       <Icon name="alert" size={16} />
       <span>
-        Zusammen {summe}, mehr als {formatEuro(grenze)}. Dann ist kein Geschenk an diese Person abziehbar (§ 4 Abs. 5 Satz 1 Nr. 1 EStG): Nimm auf jedem Beleg „
-        {EXPENSE_CATEGORIES.geschenkeNichtAbziehbar.label}“. Einen gebuchten Beleg stornierst du dafür und erfasst ihn neu.
+        Zusammen {summe}, mehr als {formatEuro(grenze)}. Dann ist kein Geschenk an diese Person abziehbar (§ 4 Abs. 5 Satz 1 Nr. 1 EStG).{" "}
+        {weitere.length > 0 ? `Nimm auf allen Belegen dafür die Kategorie ${kategorie}.` : `Nimm die Kategorie ${kategorie}.`}
+        {(gebucht || weitere.length > 0) && " Einen gebuchten Beleg stornierst du dazu und erfasst ihn neu."}
         <Weitere zeile={zeile} />
       </span>
     </p>

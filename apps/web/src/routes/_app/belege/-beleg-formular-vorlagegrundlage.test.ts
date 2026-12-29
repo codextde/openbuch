@@ -33,6 +33,7 @@ vi.mock("../../../components/GbrPartnerSelect.tsx", () => ({ GbrPartnerSelect: (
 vi.mock("../../../components/Icon.tsx", () => ({ Icon: () => null }));
 vi.mock("../../../components/NoticeBanner.tsx", () => ({ NoticeBanner: () => null }));
 vi.mock("../../../components/Ledger.tsx", () => ({ BuchungLinks: () => null }));
+vi.mock("../../../components/zuwendungen/BelegEmpfaenger.tsx", () => ({ BelegEmpfaenger: () => null }));
 vi.mock("../../../components/UstIdVorFestschreiben.tsx", () => ({ UstIdVorBuchen: () => null }));
 
 /** Formularzustand, wie ihn `useDocumentForm` liefert, soweit das Formular ihn beim Anzeigen liest */

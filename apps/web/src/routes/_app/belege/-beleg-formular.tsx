@@ -100,6 +100,7 @@ export function DocumentForm({
       <BelegEmpfaenger
         documentId={data.document.id}
         kategorien={f.positionen.map((p) => p.category)}
+        gebucht={f.locked}
         readOnly={!inhaber || data.zustand === "abgelegt" || data.cancellation !== null}
       />
       {/* Seltenes eingeklappt in einer Karte unter den Positionen, wie in Rechnung und Angebot (#355) */}

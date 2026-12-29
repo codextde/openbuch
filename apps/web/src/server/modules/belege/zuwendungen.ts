@@ -188,6 +188,6 @@ export async function zuwendungEntfernen(actor: string, id: string): Promise<voi
 /** Beim Neu erfassen eines stornierten Belegs */
 export async function copyZuwendungen(tx: Tx, vonId: string, nachId: string): Promise<void> {
   await tx.execute(sql`
-    insert into openbuch_zuwendungen (document_id, art, empfaenger, betrag)
-    select ${nachId}, art, empfaenger, betrag from openbuch_zuwendungen where document_id = ${vonId}`);
+    insert into openbuch_zuwendungen (document_id, art, empfaenger, betrag, angelegt_at)
+    select ${nachId}, art, empfaenger, betrag, angelegt_at from openbuch_zuwendungen where document_id = ${vonId}`);
 }
