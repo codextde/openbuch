@@ -41,7 +41,7 @@ Weihnachtsgeld, Urlaubsgeld, Prämie, Tantieme oder Abfindung trägst du als [Be
 - **Nach dem Austritt** geht im selben Jahr nur noch Einmaliges.
 - Eine **Abfindung** für den Verlust des Arbeitsplatzes ist beitragsfrei. Die Fünftelregelung gibt es seit 2025 nur noch in der Steuererklärung.
 
-Dafür müssen alle Monate seit Januar oder dem Eintritt festgeschrieben sein. Begann die Beschäftigung im laufenden Jahr, trägst du den Lohn früherer Arbeitgeber aus der Lohnsteuerbescheinigung ein, ohne früheren Arbeitgeber 0.
+Dafür müssen alle Monate seit Januar oder dem Eintritt festgeschrieben sein; für Monate aus einem anderen Programm trägst du die [Werte seit Jahresbeginn](lohn-umstieg.md#werte-seit-jahresbeginn) ein. Begann die Beschäftigung im laufenden Jahr, trägst du den Lohn früherer Arbeitgeber aus der Lohnsteuerbescheinigung ein, ohne früheren Arbeitgeber 0.
 
 Nicht rechnet OpenBuch eine Einmalzahlung, die
 
