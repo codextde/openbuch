@@ -15,10 +15,10 @@ import { STEUER_KONTEN } from "./steuerzahlung.ts";
 
 const KONTENRAHMEN: Kontenrahmen[] = ["SKR03", "SKR04"];
 /**
- * Konten ohne Zeile der EÜR im DATEV-Kontenrahmen 2026: SKR03 4127 „Geschäftsführergehälter“, 8600 „Sonstige Erlöse
+ * Konten ohne Zeile der EÜR im DATEV-Kontenrahmen 2026: SKR03 4957 „Abschluss- und Prüfungskosten“, 8600 „Sonstige Erlöse
  * betrieblich und regelmäßig“; SKR04 6827 „Abschluss- und Prüfungskosten“, 4830 „Sonstige betriebliche Erträge“
  */
-const OHNE = { SKR03: { aufwand: "4127", ertrag: "8600" }, SKR04: { aufwand: "6827", ertrag: "4830" } } as const;
+const OHNE = { SKR03: { aufwand: "4957", ertrag: "8600" }, SKR04: { aufwand: "6827", ertrag: "4830" } } as const;
 
 const zeile = (account: string, debit: number, credit: number): JournalZeile => ({ account, debit, credit, taxCode: null });
 /** „soll an haben“ wie ein DATEV-Buchungssatz */

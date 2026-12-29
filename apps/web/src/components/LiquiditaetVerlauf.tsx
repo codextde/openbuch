@@ -71,6 +71,8 @@ function quelleZiel({ art, id }: LiquiditaetsPosten["quelle"]) {
       return id ? linkOptions({ to: "/lohn/anmeldung/$zeitraum", params: { zeitraum: id } }) : linkOptions({ to: "/lohn/anmeldung" });
     case "sozialversicherung":
       return linkOptions({ to: "/sv-meldeportal", search: monat });
+    case "lohnbuchung":
+      return linkOptions({ to: "/lohn/buchungen" });
     case "abschlag":
       return linkOptions({ to: "/angebote/$id", params: { id } });
     case "nachzahlung": {

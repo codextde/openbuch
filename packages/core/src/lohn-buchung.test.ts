@@ -7,7 +7,7 @@ import { LOHNARTEN, type LohnartKey, lohnposten } from "./lohnarten.ts";
 import { LOHN_KONTEN, lohnBuchung, lohnStornoBuchung, type LohnBuchungsAbrechnung } from "./lohn-buchung.ts";
 import { ledgerManagedAccounts, manualPostingIssues } from "./manual.ts";
 import { PAUSCHALE_KONTEN } from "./pauschalen.ts";
-import { ACCOUNTS, EXPENSE_CATEGORIES, type Kontenrahmen, type PostingLine } from "./posting.ts";
+import { ACCOUNTS, EXPENSE_CATEGORIES, EXPENSE_CATEGORY_KEYS, type Kontenrahmen, type PostingLine } from "./posting.ts";
 import { carriesForward } from "./vortrag.ts";
 
 /*
@@ -187,7 +187,9 @@ describe("Lohnkonten im Kontenrahmen", () => {
     const flat = (value: unknown): string[] => (typeof value === "string" ? [value] : Object.values(value as object).flatMap(flat));
     return new Set([
       ...flat(ACCOUNTS[kr]),
-      ...Object.values(EXPENSE_CATEGORIES).map((c) => c[kr]),
+      // loehneDirekt bucht Lohnzahlungen ohne Lohnbuchung und nimmt dafür das Gehaltskonto selbst, reiseMitarbeiter Belege zu
+      // denselben Reisekosten, die sonst die Abrechnung als Auslagen ersetzt
+      ...EXPENSE_CATEGORY_KEYS.filter((k) => k !== "loehneDirekt" && k !== "reiseMitarbeiter").map((k) => EXPENSE_CATEGORIES[k][kr]),
       ...flat(ASSET_ACCOUNTS[kr]),
       ...Object.values(PAUSCHALE_KONTEN).map((p) => p[kr].konto),
     ]);

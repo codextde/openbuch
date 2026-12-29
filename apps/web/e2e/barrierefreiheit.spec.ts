@@ -57,8 +57,10 @@ const PAGES = [
   "/bank/verbinden/stripe",
   "/bank/verbindungen",
   "/bank/auszuege",
+  "/bank/regeln",
   "/kasse",
   "/kasse/zaehlen",
+  "/kasse/tageseinnahme",
   "/darlehen",
   "/umsatzsteuer",
   // Quartal, das nicht zum eingestellten Zeitraum passt: mit Hinweis und gesperrtem Senden
@@ -92,6 +94,8 @@ const PAGES = [
   "/lohn/krankenkassen",
   "/lohn/krankenkassen/neu",
   "/lohn/lohnarten",
+  "/lohn/buchungen",
+  "/lohn/buchungen/neu",
   "/sv-meldeportal",
   // Lohnsteuer-Anmeldung für das Kalenderjahr: passt meist nicht zum Anmeldungszeitraum, mit Hinweis
   `/lohn/anmeldung/${YEAR}`,

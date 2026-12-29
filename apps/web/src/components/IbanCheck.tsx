@@ -21,7 +21,11 @@ type Props = {
   inhaber: boolean;
   /** Entschieden wird erst am gebuchten Beleg; ein offener lässt sich noch löschen */
   booked: boolean;
+  /** Die IBAN hat jemand selbst am Beleg eingetragen, sie kommt nicht aus einer E-Rechnung */
+  vonHand?: boolean;
 };
+
+const ausQuelle = (vonHand?: boolean) => (vonHand ? "am Beleg" : "der E-Rechnung");
 
 /**
  * IBAN der E-Rechnung (BT-84) gegen die Bankverbindungen des Kontakts am Beleg (#410, #915): bekannt, abweichend oder neu.
@@ -41,7 +45,7 @@ export function IbanCheck(props: Props) {
   return (
     <>
       <NoticeBanner notice={notice} />
-      {check.art === "gleich" && <Bekannt check={check} lieferant={lieferant} />}
+      {check.art === "gleich" && <Bekannt check={check} lieferant={lieferant} vonHand={props.vonHand} />}
       {check.art === "abweichend" && <Abweichend {...props} check={check} onSpeichern={speichern} />}
       {check.art === "ungeprueft" && <Neu {...props} check={check} onSpeichern={speichern} />}
       {dialog && lieferant && check.art !== "gleich" && (
@@ -68,14 +72,22 @@ export function IbanCheck(props: Props) {
 }
 
 /** Bekannt: Auskunft ohne Prüfhinweis, welche Bankverbindung des Kontakts die E-Rechnung nennt; mit einer Entscheidung dagegen, wohin der Beleg geht */
-function Bekannt({ check: { rechnungsIban, dagegen }, lieferant }: { check: Extract<IbanAbgleich, { art: "gleich" }>; lieferant: LieferantBank | null }) {
+function Bekannt({
+  check: { rechnungsIban, dagegen },
+  lieferant,
+  vonHand,
+}: {
+  check: Extract<IbanAbgleich, { art: "gleich" }>;
+  lieferant: LieferantBank | null;
+  vonHand?: boolean;
+}) {
   const imKontakt = (iban: string) => lieferant?.bankverbindungen.find((b) => compactIban(b.iban) === iban) ?? { iban, bezeichnung: "" };
   return (
     <>
       {/* Bezeichnung und IBAN unter dem Wort: Daneben ist am Handy kein Platz */}
       <p style={{ margin: 0 }}>
         <Status tone="ok" detail={<BankverbindungText bankverbindung={imKontakt(rechnungsIban)} />}>
-          IBAN der E-Rechnung im Kontakt bekannt
+          IBAN {ausQuelle(vonHand)} im Kontakt bekannt
         </Status>
       </p>
       {dagegen && (
@@ -99,7 +111,7 @@ type FallProps<A extends IbanAbgleich["art"]> = Props & {
   onSpeichern: (() => void) | null;
 };
 
-function Abweichend({ documentId, check, lieferant, inhaber, booked, onSpeichern }: FallProps<"abweichend">) {
+function Abweichend({ documentId, check, lieferant, inhaber, booked, vonHand, onSpeichern }: FallProps<"abweichend">) {
   const { kontaktIban, rechnungsIban, entscheidung } = check;
   const { busy, notice, entscheiden } = useEntscheiden(documentId);
   const bekannt = lieferant?.bankverbindungen.filter((b) => b.aktiv) ?? [];
@@ -107,12 +119,13 @@ function Abweichend({ documentId, check, lieferant, inhaber, booked, onSpeichern
   return (
     <Hinweis entschieden={entscheidung !== null} icon="alert" titel="Bankverbindung prüfen">
       <p style={{ margin: 0 }}>
-        Die E-Rechnung nennt {deaktiviert ? "eine IBAN, die im Kontakt des Lieferanten deaktiviert ist" : "eine andere IBAN als der Kontakt des Lieferanten"}.
-        Eine ausgetauschte Bankverbindung ist ein bekanntes Muster für Betrug: Prüfe sie über einen bekannten Weg beim Lieferanten, nicht über Telefonnummer
-        oder E-Mail aus dieser Rechnung.
+        {vonHand ? "Am Beleg steht" : "Die E-Rechnung nennt"}{" "}
+        {deaktiviert ? "eine IBAN, die im Kontakt des Lieferanten deaktiviert ist" : "eine andere IBAN als der Kontakt des Lieferanten"}. Eine ausgetauschte
+        Bankverbindung ist ein bekanntes Muster für Betrug: Prüfe sie über einen bekannten Weg beim Lieferanten, nicht über Telefonnummer oder E-Mail aus dieser
+        Rechnung.
       </p>
       <dl className="facts facts-iban">
-        <dt>In der E-Rechnung</dt>
+        <dt>{vonHand ? "Am Beleg" : "In der E-Rechnung"}</dt>
         <dd className="mono" translate="no">
           {gruppierteIban(rechnungsIban)}
         </dd>
@@ -129,7 +142,7 @@ function Abweichend({ documentId, check, lieferant, inhaber, booked, onSpeichern
         ))}
       </dl>
       {entscheidung ? (
-        <Entschieden entscheidung={entscheidung} />
+        <Entschieden entscheidung={entscheidung} vonHand={vonHand} />
       ) : (
         <p style={{ margin: 0 }}>
           Bis du entscheidest, welche gilt, lässt sich der Beleg unter Überweisungen nicht auswählen.{booked ? "" : " Entscheiden kannst du nach dem Buchen."}
@@ -154,7 +167,7 @@ function Abweichend({ documentId, check, lieferant, inhaber, booked, onSpeichern
                   disabled={busy || entscheidung?.wahl === "e-rechnung"}
                   onClick={() => void entscheiden({ wahl: "e-rechnung", kontaktIban, rechnungsIban })}
                 >
-                  IBAN der E-Rechnung nur für diesen Beleg
+                  IBAN {ausQuelle(vonHand)} nur für diesen Beleg
                 </button>
               )}
             </>
@@ -179,7 +192,7 @@ const ohneIban = (lieferant: LieferantBank | null, rechnungsIban: string) => {
 };
 
 /** Kontakt ohne IBAN: Bis sie bestätigt ist oder im Kontakt steht, ist der Beleg unter Überweisungen gesperrt */
-function Neu({ documentId, check, lieferant, inhaber, booked, onSpeichern }: FallProps<"ungeprueft">) {
+function Neu({ documentId, check, lieferant, inhaber, booked, vonHand, onSpeichern }: FallProps<"ungeprueft">) {
   const { rechnungsIban, entscheidung } = check;
   const { busy, notice, entscheiden } = useEntscheiden(documentId);
   // Eine deaktivierte gibt nur „Im Kontakt speichern“ wieder frei
@@ -188,10 +201,10 @@ function Neu({ documentId, check, lieferant, inhaber, booked, onSpeichern }: Fal
     <Hinweis
       entschieden={entscheidung !== null}
       icon={entscheidung ? "info" : "alert"}
-      titel={entscheidung ? "IBAN aus der E-Rechnung bestätigt" : "IBAN aus der E-Rechnung, noch nicht bestätigt"}
+      titel={vonHand ? "IBAN am Beleg eingetragen" : entscheidung ? "IBAN aus der E-Rechnung bestätigt" : "IBAN aus der E-Rechnung, noch nicht bestätigt"}
     >
       <p style={{ margin: 0 }}>
-        IBAN in der E-Rechnung:{" "}
+        IBAN {vonHand ? "am Beleg" : "in der E-Rechnung"}:{" "}
         <span className="mono" translate="no">
           {gruppierteIban(rechnungsIban)}
         </span>
@@ -199,7 +212,7 @@ function Neu({ documentId, check, lieferant, inhaber, booked, onSpeichern }: Fal
       </p>
       {entscheidung ? (
         <p style={{ margin: 0 }} role="status">
-          Bestätigt von {entscheidung.von} am {formatDateTime(entscheidung.am)}. Überweisungen gehen an diese IBAN.
+          {vonHand ? "Eingetragen" : "Bestätigt"} von {entscheidung.von} am {formatDateTime(entscheidung.am)}. Überweisungen gehen an diese IBAN.
         </p>
       ) : (
         <p style={{ margin: 0 }}>
@@ -233,10 +246,10 @@ function SpeichernKnopf({ busy, onClick }: { busy: boolean; onClick: (() => void
 }
 
 /** Welche IBAN bei einer Abweichung gilt, von wem entschieden */
-function Entschieden({ entscheidung: { wahl, kontaktIban, von, am } }: { entscheidung: IbanEntscheidung }) {
+function Entschieden({ entscheidung: { wahl, kontaktIban, von, am }, vonHand }: { entscheidung: IbanEntscheidung; vonHand?: boolean }) {
   return (
     <p style={{ margin: 0 }} role="status">
-      {wahl === "e-rechnung" && "Es gilt die IBAN der E-Rechnung, nur für diesen Beleg."}
+      {wahl === "e-rechnung" && `Es gilt die IBAN ${ausQuelle(vonHand)}, nur für diesen Beleg.`}
       {wahl === "kontakt" && "Es gilt die bevorzugte IBAN des Kontakts."}
       {wahl === "bankverbindung" && <>Es gilt für diesen Beleg die IBAN {gruppierteIban(kontaktIban ?? "")} des Kontakts.</>} Entschieden von {von} am{" "}
       {formatDateTime(am)}.

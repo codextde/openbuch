@@ -47,12 +47,17 @@ type Zahlungszeile = {
   beleg: string;
   datum: string;
   betrag: string;
-  quelle: "bank" | "kasse" | "ausbuchung" | "verrechnung";
+  quelle: "bank" | "kasse" | "privat" | "ausbuchung" | "verrechnung";
   kind: string | null;
   hebt_auf: string | null;
 };
 
-const TEXT = { bank: ["Zahlung", "Payment"], kasse: ["Barzahlung", "Cash payment"], verrechnung: ["Verrechnung", "Offset"] } as const;
+const TEXT = {
+  bank: ["Zahlung", "Payment"],
+  kasse: ["Barzahlung", "Cash payment"],
+  privat: ["Privat bezahlt", "Paid privately"],
+  verrechnung: ["Verrechnung", "Offset"],
+} as const;
 const AUSBUCHUNG_EN: Record<WriteOffKind, string> = {
   skonto: "Cash discount",
   forderungsausfall: "Written off",
@@ -60,7 +65,7 @@ const AUSBUCHUNG_EN: Record<WriteOffKind, string> = {
   nachlassDritter: "Discount by a third party",
   kursdifferenz: "Exchange difference",
 };
-const ART = { bank: "zahlung", kasse: "zahlung", verrechnung: "verrechnung", ausbuchung: "ausbuchung" } as const;
+const ART = { bank: "zahlung", kasse: "zahlung", privat: "zahlung", verrechnung: "verrechnung", ausbuchung: "ausbuchung" } as const;
 
 /** Was Rechnungen bzw. Belege ausgleicht, am Tag, an dem es wirkt; das Vorzeichen ist das des Bankkontos */
 async function zahlungen(spalte: "invoice_id" | "document_id", ids: string[], q: Db | Tx): Promise<Zahlungszeile[]> {
@@ -68,12 +73,12 @@ async function zahlungen(spalte: "invoice_id" | "document_id", ids: string[], q:
   const col = sql.raw(spalte);
   const alle = sql`= any(${sql.param(ids)}::uuid[])`;
   const verrechnungen = sql.raw(spalte === "invoice_id" ? "invoice_settlements" : "document_settlements");
-  // Bar bezahlte Belege sind mit dem Buchen bezahlt (sofortBezahlt); nur Rechnungen nehmen Geld über die Kasse ein
+  // Bar bezahlte Belege sind mit dem Buchen bezahlt (sofortBezahlt), später bar oder privat bezahlte stehen in openbuch_belegzahlungen
   const kasse =
     spalte === "invoice_id"
       ? sql`union all select id, invoice_id as beleg, date::text as datum, amount as betrag, 'kasse' as quelle, null as kind, reverses_id as hebt_auf
           from cash_entries where invoice_id ${alle}`
-      : sql``;
+      : sql`union all select id, document_id, date::text, amount, weg, null, reverses_id from openbuch_belegzahlungen where document_id ${alle}`;
   const rows = await q.execute<Zahlungszeile>(sql`
     select a.id, a.${col} as beleg, coalesce(a.date, b.booking_date)::text as datum, a.amount as betrag, 'bank' as quelle, null as kind, a.reverses_id as hebt_auf
       from allocations a join bank_transactions b on b.id = a.transaction_id where a.${col} ${alle}

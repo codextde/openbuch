@@ -31,7 +31,13 @@ const wege = (stand: Stand, vorschlag = false) => {
 
 describe("Wege am Hauptknopf", () => {
   it("bieten alles außer dem, was gerade gilt", () => {
-    expect(wege({ mode: "best", best: {} }).punkte).toEqual(["Rechnung oder Beleg wählen", "Direkt buchen", "Aufteilen", "Als Dublette markieren"]);
+    expect(wege({ mode: "best", best: { item: { id: "r" } } }).punkte).toEqual([
+      "Rechnung oder Beleg wählen",
+      "Direkt buchen",
+      "Aufteilen",
+      "Vorschlag ablehnen",
+      "Als Dublette markieren",
+    ]);
     expect(wege({ mode: "direct", best: {} }).punkte).toEqual(["Zurück zum Vorschlag", "Rechnung oder Beleg wählen", "Aufteilen", "Als Dublette markieren"]);
     expect(wege({ mode: "other" }).punkte).toEqual(["Direkt buchen", "Aufteilen", "Als Dublette markieren"]);
   });

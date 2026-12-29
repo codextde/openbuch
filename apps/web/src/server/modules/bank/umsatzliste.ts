@@ -46,6 +46,7 @@ const DRINGLICHKEIT = {
   teilweise: 2,
   zugeordnet: 1,
   privat: -1,
+  ausgeblendet: -1,
   verrechnet: 0,
   bestaetigteDublette: 0,
 } as const;

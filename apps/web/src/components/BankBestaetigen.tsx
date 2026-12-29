@@ -18,26 +18,32 @@ import { NoticeBanner } from "./NoticeBanner.tsx";
  * nichts (server/modules/bank/bestaetigen.ts). Haben bucht dabei nie von selbst: Gebucht wird erst mit dem Klick oder Enter.
  */
 
-export type MitVorschlag = { id: string; bestaetigung: { text: string } | null };
+export type MitVorschlag = { id: string; bestaetigung: { text: string } | null; open: number; hint: string };
 
-/** Markierung der Umsätze mit Vorschlag; Umsätze, die nicht mehr in der Liste stehen, fallen heraus */
-export function useBestaetigen(umsaetze: readonly MitVorschlag[]) {
+/** Lässt sich markieren: offen und weder als privat gekennzeichnet noch mit ungeklärtem Dublettenverdacht */
+const waehlbarerUmsatz = (u: MitVorschlag) => Boolean(u.bestaetigung) || (u.open !== 0 && u.hint !== "privat" && u.hint !== "dublette");
+
+/** Markierung der offenen Umsätze; Umsätze, die nicht mehr in der Liste stehen, fallen heraus */
+export function useBestaetigen<U extends MitVorschlag>(umsaetze: readonly U[]) {
   const router = useRouter();
   const confirmFn = useServerFn(confirmProposalsFn);
   const action = useAction();
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
+  /** Umsätze mit Vorschlag: nur sie lassen sich bestätigen */
   const markierbar = umsaetze.filter((u) => u.bestaetigung).map((u) => u.id);
   const markierbarKey = markierbar.join(",");
+  const waehlbar = umsaetze.filter(waehlbarerUmsatz).map((u) => u.id);
+  const waehlbarKey = waehlbar.join(",");
   const gebucht = useRef<(Gebucht & { rollen: boolean }) | null>(null);
 
   // Nach dem Buchen oder bei anderem Filter zeigt die Liste andere Umsätze: nichts Unsichtbares bleibt markiert
-  // biome-ignore lint/correctness/useExhaustiveDependencies: markierbarKey steht für die Liste der markierbaren Umsätze
+  // biome-ignore lint/correctness/useExhaustiveDependencies: waehlbarKey steht für die Liste der wählbaren Umsätze
   useEffect(() => {
     setMarked((prev) => {
-      const behalten = markierbar.filter((id) => prev.has(id));
+      const behalten = waehlbar.filter((id) => prev.has(id));
       return behalten.length === prev.size ? prev : new Set(behalten);
     });
-  }, [markierbarKey]);
+  }, [waehlbarKey]);
 
   // Nach dem Bestätigen einer Zeile (#1631), sobald neue Liste und Meldung da sind, in welcher Reihenfolge auch immer
   // biome-ignore lint/correctness/useExhaustiveDependencies: markierbarKey steht für die Liste der markierbaren Umsätze
@@ -55,7 +61,7 @@ export function useBestaetigen(umsaetze: readonly MitVorschlag[]) {
   const toggle = (id: string) => {
     const { markiert, voll } = umschalten(marked, id);
     setMarked(markiert);
-    if (voll) action.setNotice({ tone: "info", text: `Höchstens ${BESTAETIGEN_HOECHSTENS} Umsätze lassen sich auf einmal bestätigen.` });
+    if (voll) action.setNotice({ tone: "info", text: `Höchstens ${BESTAETIGEN_HOECHSTENS} Umsätze lassen sich auf einmal markieren.` });
   };
 
   const confirm = (ids: readonly string[], zeile?: Gebucht & { rollen: boolean }) =>
@@ -80,10 +86,14 @@ export function useBestaetigen(umsaetze: readonly MitVorschlag[]) {
 
   return {
     markierbar,
+    waehlbar,
     marked,
+    /** Die markierten Umsätze in der Reihenfolge der Liste */
+    auswahl: umsaetze.filter((u) => marked.has(u.id)),
+    action,
     toggle,
     /** Höchstens so viele, wie der Server auf einmal bucht: sonst scheitert der Klick erst beim Bestätigen */
-    setAlle: (an: boolean) => setMarked(new Set(an ? ersteMarkierbare(markierbar) : [])),
+    setAlle: (an: boolean) => setMarked(new Set(an ? ersteMarkierbare(waehlbar) : [])),
     confirm,
     bestaetige,
     busy: action.busy,
@@ -91,14 +101,14 @@ export function useBestaetigen(umsaetze: readonly MitVorschlag[]) {
   };
 }
 
-type Bestaetigen = ReturnType<typeof useBestaetigen>;
+export type Bestaetigen<U extends MitVorschlag = MitVorschlag> = ReturnType<typeof useBestaetigen<U>>;
 
 /**
- * Kopf der Liste: vorn „alle markieren“, dahinter die Spalten. Ist etwas markiert, stehen statt der Spalten die Zahl und
- * „bestätigen“ da, in derselben Höhe, damit die Liste nicht springt.
+ * Kopf der Liste: vorn „alle markieren“, dahinter die Spalten. Ist etwas markiert, steht statt der Spalten die Leiste mit
+ * Zahl, Summe und Aktionen da, in derselben Höhe, damit die Liste nicht springt.
  */
-export function ListenKopf({ b, children }: { b: Bestaetigen; children: ReactNode }) {
-  const grenze = Math.min(b.markierbar.length, BESTAETIGEN_HOECHSTENS);
+export function ListenKopf({ b, leiste, children }: { b: Bestaetigen; leiste: ReactNode; children: ReactNode }) {
+  const grenze = Math.min(b.waehlbar.length, BESTAETIGEN_HOECHSTENS);
   const n = b.marked.size;
   return (
     <>
@@ -108,7 +118,7 @@ export function ListenKopf({ b, children }: { b: Bestaetigen; children: ReactNod
             <input
               type="checkbox"
               className="row-check"
-              aria-label={markierenText(b.markierbar.length)}
+              aria-label={markierenText(b.waehlbar.length)}
               checked={n === grenze}
               ref={(el) => {
                 if (el) el.indeterminate = n > 0 && n < grenze;
@@ -118,16 +128,7 @@ export function ListenKopf({ b, children }: { b: Bestaetigen; children: ReactNod
             />
           </span>
         )}
-        {n === 0 ? (
-          children
-        ) : (
-          <div className="tx-confirm-bar">
-            <span className="small">{n === 1 ? "1 Vorschlag markiert" : `${n} Vorschläge markiert`}</span>
-            <button type="button" className="btn btn-primary btn-sm" disabled={b.busy} onClick={() => void b.confirm([...b.marked])}>
-              {`${n} bestätigen`}
-            </button>
-          </div>
-        )}
+        {n === 0 ? children : leiste}
       </div>
       <NoticeBanner notice={b.notice} />
     </>
@@ -157,9 +158,9 @@ export function UmsatzStatus({ tx }: { tx: StatusUmsatz }) {
   );
 }
 
-/** Markierfeld einer Zeile; Umsätze ohne Vorschlag lassen sich nicht markieren */
+/** Markierfeld einer Zeile; zugeordnete Umsätze lassen sich nicht markieren */
 export function ZeilenMarkierung({ id, b, label }: { id: string; b: Bestaetigen; label: string }) {
-  if (!b.markierbar.includes(id)) return null;
+  if (!b.waehlbar.includes(id)) return null;
   return (
     <span className="tx-check">
       <input
@@ -215,19 +216,19 @@ export function useEnterBestaetigt(b: Bestaetigen, gewaehlt: string | undefined)
   );
 }
 
-/** Leertaste markiert den Umsatz mit Fokus zum gemeinsamen Bestätigen */
-export function useLeertasteMarkiert(b: Bestaetigen) {
-  const { markierbar, toggle } = b;
+/** Leertaste markiert den Umsatz mit Fokus für die Aktionen der Leiste */
+export function useLeertasteMarkiert(b: Pick<Bestaetigen, "waehlbar" | "toggle">) {
+  const { waehlbar, toggle } = b;
   useTastenkuerzel(
     BANK_MARKIEREN_GRUPPE,
     {
       markieren: (event) => {
         const target = event.target as HTMLElement;
         const id = target.id?.startsWith("tx-") ? target.id.slice(3) : "";
-        if (!markierbar.includes(id)) return false;
+        if (!waehlbar.includes(id)) return false;
         toggle(id);
       },
     },
-    { aktiv: markierbar.length > 0 },
+    { aktiv: waehlbar.length > 0 },
   );
 }

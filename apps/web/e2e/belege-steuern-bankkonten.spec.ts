@@ -289,8 +289,8 @@ test("Direkt buchen auf ein eigenes Aufwandskonto: die Auswahl nennt Nummer und 
   const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     const { kontenrahmen } = (await sql<{ kontenrahmen: string }[]>`select kontenrahmen from company`)[0]!;
-    // 4950 ist im SKR03 das Systemkonto für Rechts- und Beratungskosten; 4985 ist frei
-    const nummer = kontenrahmen === "SKR03" ? "4985" : "6985";
+    // 4950 ist im SKR03 das Systemkonto für Rechts- und Beratungskosten; 4986 ist frei
+    const nummer = kontenrahmen === "SKR03" ? "4986" : "6985";
     // Das Anlegen eigener Konten ist in belege-steuern-vorsteuer.spec.ts im Browser geprüft; hier zählt der Bankdialog
     await sql`delete from own_accounts where account = ${nummer}`;
     await sql`insert into own_accounts (kontenrahmen, account, name, parent_category, created_by)

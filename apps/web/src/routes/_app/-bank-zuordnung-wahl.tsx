@@ -1,65 +1,10 @@
-import { formatEuro } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { Field } from "../../components/Field.tsx";
 import { GbrPartnerSelect } from "../../components/GbrPartnerSelect.tsx";
 import { AUFLADUNG_OPTION } from "../../components/KategorieFelder.tsx";
 import { ueberzahlungOption } from "../../components/UeberzahlungFelder.tsx";
-import {
-  DARLEHEN_OPTION,
-  DIRECT_HINT,
-  type Data,
-  type Detail,
-  type DirectChoice,
-  KATEGORIE_OPTION,
-  STEUER_OPTION,
-  UST_VORANMELDUNG_HINT,
-  itemLabel,
-} from "./-bank-daten.ts";
+import { DARLEHEN_OPTION, DIRECT_HINT, type Data, type DirectChoice, KATEGORIE_OPTION, STEUER_OPTION, UST_VORANMELDUNG_HINT } from "./-bank-daten.ts";
 import type { Zuordnung } from "./-bank-zuordnung-zustand.ts";
-
-type Candidate = Detail["candidates"][number];
-
-/** Auswahl einer anderen Rechnung, eines Belegs oder einer Voranmeldung für die Zuordnung */
-export function KandidatWahl({
-  candidates,
-  value,
-  error,
-  onChange,
-}: {
-  candidates: Candidate[];
-  value: string;
-  error: string | undefined;
-  onChange: (value: string, candidate: Candidate | undefined) => void;
-}) {
-  return (
-    <Field
-      label="Rechnung, Beleg oder Voranmeldung"
-      hideLabel
-      hint={candidates.length === 0 && "Keine offenen Rechnungen, gebuchten Belege oder Voranmeldungen in dieser Richtung."}
-      error={error}
-    >
-      {(control) => (
-        <select
-          {...control}
-          value={value}
-          onChange={(e) =>
-            onChange(
-              e.target.value,
-              candidates.find((x) => `${x.type}:${x.id}` === e.target.value),
-            )
-          }
-        >
-          <option value="">Rechnung oder Beleg wählen</option>
-          {candidates.map((c) => (
-            <option key={`${c.type}:${c.id}`} value={`${c.type}:${c.id}`}>
-              {itemLabel(c)} · {c.partyName} · offen {formatEuro(Math.abs(c.open))}
-            </option>
-          ))}
-        </select>
-      )}
-    </Field>
-  );
-}
 
 /** Buchungsart für die Direktbuchung eines Umsatzes ohne Rechnung */
 export function BuchungsartWahl({

@@ -4,7 +4,7 @@ import type { PreflightIssue } from "../server/modules/umsatzsteuer/index.ts";
 /* Hinweise der Vorprüfung (#4061): wohin sie führen, für Voranmeldung, Monatsansicht und KI-Werkzeuge gleich */
 
 export type VorpruefungZiel =
-  | { to: "/bank"; search: { konto: string; bewegung?: "zugang" | "abgang"; von?: string; bis?: string } }
+  | { to: "/bank"; search: { konto: string; bewegung?: "zugang" | "abgang"; filter?: "ausgeblendet"; von?: string; bis?: string } }
   | { to: "/belege"; search: { status: "gebucht" } | { status: "unvollstaendig"; von: string; bis: string } }
   | { to: "/rechnungen"; search: { status: "entwurf"; von: string; bis: string } }
   | { to: "/konten/$konto"; params: { konto: string }; search: { von: string; bis: string } }
@@ -26,6 +26,7 @@ export function vorpruefungZiel(issue: PreflightIssue, period: VatPeriod): Vorpr
   const zeitraum = { von: start, bis: addDays(end, -1) };
   switch (issue.link) {
     case "/bank":
+      if (issue.ausgeblendet) return { to: "/bank", search: { konto: "alle", filter: "ausgeblendet", ...zeitraum } };
       // Ein Konto, dessen Umsätze zu früh aufhören, führt zu ihm; offene Umsätze zählen über alle Konten
       return { to: "/bank", search: { konto: issue.konto ?? "alle", ...(issue.bewegung ? { bewegung: issue.bewegung, ...zeitraum } : {}) } };
     case "/belege":

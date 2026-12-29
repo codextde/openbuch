@@ -123,6 +123,7 @@ Hintergrund: [Entscheidung zum Kontenrahmen je Jahr](adr/kontenrahmen-ausgaben.m
 | Verrechnungskonten der Zahlungsdienstleister (PayPal, Stripe, eBay …) und [Kreditkarten](bank-kreditkarte.md) | 1361–1369 | 1461–1469 |
 | Kreditkartenabrechnung, wenn eine [Karte](bank-kreditkarte.md) sie nutzt | 1730 | 3610 |
 | Nebenkosten des Geldverkehrs | 4970 | 6855 |
+| Investitionszuschüsse und Investitionszulagen ([Förderung einer Anschaffung](bank-kategorie.md#förderung-einer-anschaffung)) | 2743, 2744 | 4975, 4980 |
 | Versicherungsentschädigungen und Schadenersatzleistungen ([nicht steuerbare Einnahme](bank-kategorie.md)) | 2742 | 4970 |
 | [Sonstige betriebliche Erträge](bank-kategorie.md), auch Karten-Cashback, [Spende und Zuschuss](bank-kategorie.md#spende-und-zuschuss) | 8603 | 4830 |
 | Gewährte Skonti | 8730 | 4730 |

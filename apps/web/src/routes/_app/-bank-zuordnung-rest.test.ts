@@ -44,7 +44,15 @@ const optionen = {
 const transaction = { id: "t", bookingDate: "2026-10-05", amount: 10_000, open: 9_000 };
 
 function hook(angaben: object, umsatz: object, angebot: Optionen) {
-  const detail = { transaction: umsatz, reassignment: [], suggestions: [], candidates: [], direct: null, ...angaben } as unknown as Detail;
+  const detail = {
+    transaction: umsatz,
+    reassignment: [],
+    suggestions: [],
+    candidates: [],
+    posten: { treffer: [], gesamt: 0 },
+    direct: null,
+    ...angaben,
+  } as unknown as Detail;
   return () => {
     zustand.index = 0;
     return useZuordnung(detail, angebot, undefined, null, false);

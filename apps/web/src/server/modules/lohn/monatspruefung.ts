@@ -12,6 +12,7 @@ import {
 import { db } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { laufendesEntgelt } from "./jahresstand.ts";
+import { externerLauf } from "./externer-lauf.ts";
 import { fehlendeAngaben, payslipMitarbeiter } from "./employees.ts";
 import type { Employee } from "./lohndaten.ts";
 import { ladeLohndaten } from "./lohndaten.ts";
@@ -163,6 +164,7 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
   });
   const punkte = (await Promise.all(jePerson)).flat();
   const firma: Pruefpunkt[] = [
+    ...(await externerLauf(year, month)),
     ...(company.bundesland
       ? []
       : [

@@ -51,9 +51,11 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["fahrtenbuch", "/fahrtenbuch"],
     ["kasse", "/kasse"],
     ["kasse-zaehlen", "/kasse/zaehlen"],
+    ["kasse-tageseinnahme", "/kasse/tageseinnahme"],
     ["darlehen", "/darlehen"],
     ["bank", "/bank"],
     ["bank-auszuege", "/bank/auszuege"],
+    ["bank-regeln", "/bank/regeln"],
     ["bank-verbinden", "/bank/verbinden/stripe"],
     ["bank-verbindungen-weiterleitung", "/bank/verbindungen"],
     ["anlagen", "/anlagen"],
@@ -70,6 +72,8 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["krankenkassen", "/lohn/krankenkassen"],
     ["krankenkasse-neu", "/lohn/krankenkassen/neu"],
     ["lohnarten", "/lohn/lohnarten"],
+    ["lohnbuchungen", "/lohn/buchungen"],
+    ["lohnbuchung-neu", "/lohn/buchungen/neu"],
     ["lohnsteuer-anmeldung", `/lohn/anmeldung/${YEAR}`],
     ["mitarbeiter", details.mitarbeiter],
     ["sv-meldeportal", "/sv-meldeportal"],
@@ -200,6 +204,7 @@ test("Unbekannter Datensatz oder kaputte Adresse: 404 mit deutscher Seite im Lay
     "/archiv/beleg",
     "/archiv/auftrag",
     "/lohn/mitarbeiter",
+    "/lohn/buchungen",
     "/seiten",
   ];
   const weitere = [

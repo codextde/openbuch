@@ -16,7 +16,6 @@ import {
   cashIncomeInputSchema,
   createCashIncome,
   latestCashCount,
-  reverseCashEntry,
 } from "../modules/bank/index.ts";
 import { countDocuments, listDocuments } from "../modules/belege/index.ts";
 import { kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
@@ -26,6 +25,7 @@ import { MAX_DOCUMENT_SIZE } from "../grenzen.ts";
 import { authMiddleware } from "../middleware.ts";
 import { type FormDatei, formDateien } from "../teil-upload.ts";
 import { today } from "../today.ts";
+import { kasseDaten } from "./kasse-daten.ts";
 import { zeitraumSchema } from "./schemas.ts";
 
 export const getCashBook = createServerFn({ method: "GET" })
@@ -50,6 +50,7 @@ export const getCashBook = createServerFn({ method: "GET" })
       kleinunternehmer: await kleinunternehmerStand(),
       /** Spende und Zuschuss bietet das Formular nur mit Sphären an (#3769) */
       mitSphaeren: sphaerenAktiv(await loadCompany()),
+      ...(await kasseDaten(book.letzteNummer)),
     };
   });
 
@@ -105,14 +106,6 @@ export const createCashIncomeFn = createServerFn({ method: "POST" })
   .validator(cashIncomeInputSchema)
   .handler(async ({ data, context }) => {
     const row = await createCashIncome(context.user.id, data, today());
-    return { number: row.number };
-  });
-
-export const reverseCashEntryFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(z.uuid())
-  .handler(async ({ data, context }) => {
-    const row = await reverseCashEntry(context.user.id, data, today());
     return { number: row.number };
   });
 

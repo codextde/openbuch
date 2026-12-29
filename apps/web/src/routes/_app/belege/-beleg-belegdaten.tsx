@@ -9,6 +9,7 @@ import type { DocumentFormState } from "./-beleg-zustand.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 import { Leistung } from "./-beleg-weitere-angaben.tsx";
 import { Bezahlung } from "./-beleg-bezahlung.tsx";
+import { FremdUmsaetze } from "./-beleg-fremd-umsaetze.tsx";
 import { lieferantHinweis } from "./-beleg-lieferant.tsx";
 import { BelegUmsaetze } from "./-beleg-umsaetze.tsx";
 import type { UmsatzAmBeleg } from "./-beleg-umsatz.ts";
@@ -70,6 +71,7 @@ export function Belegdaten({ f, data, onZuordnen }: { f: DocumentFormState; data
         </Field>
         <Bezahlung f={f} data={data} />
         <BelegUmsaetze f={f} data={data} onZuordnen={onZuordnen} />
+        {f.foreign && <FremdUmsaetze f={f} onZuordnen={onZuordnen} />}
         <BelegUmsatzsteuer
           value={f.reverseCharge}
           onChange={f.chooseReverseCharge}

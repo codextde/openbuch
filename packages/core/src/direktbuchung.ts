@@ -1,8 +1,9 @@
 import { isEinzelunternehmen } from "./rechtsform.ts";
 import type { Cents } from "./money.ts";
-import { LOHN_KONTEN } from "./lohn-buchung.ts";
+import { LOHNBUERO_KONTEN, type LohnbueroArt } from "./lohnbuero/arten.ts";
 import { isKapitalgesellschaft, ownerLabels, type Rechtsform } from "./rechtsform.ts";
 import { ownerAccount } from "./inhaberkonto.ts";
+import { istKassenArt, KASSEN_ARTEN, type KassenArt } from "./kasse-erweitert.ts";
 import { ACCOUNTS, type Kontenrahmen } from "./kontenplan.ts";
 import { side, type PostingLine } from "./posting.ts";
 
@@ -43,19 +44,41 @@ export const DIRECT_BOOKINGS = {
   lohn: "Lohn/Gehalt an Mitarbeiter",
   lohnsteuer: "Lohnsteuer-Anmeldung (Zahlung oder Erstattung)",
   sozialversicherung: "SV-Beiträge an Krankenkasse oder Minijob-Zentrale",
+  // Weitere Posten der Lohnbuchung aus dem Lohnbüro (lohnbuero/arten.ts)
+  vermoegensbildung: "Vermögensbildung für Mitarbeiter (Bausparkasse, Fonds)",
+  lohnEinbehalt: "Einbehalte vom Lohn an Dritte (etwa Pfändung)",
+  lohnVorschuss: "Vorschuss an Mitarbeiter (Auszahlung oder Rückzahlung)",
+  aagErstattung: "Erstattung der Krankenkasse (U1, U2)",
 } as const;
 
 /** Buchungen ohne Beleg, die eine Verbindlichkeit aus der Lohnabrechnung bezahlen; in der EÜR Ausgaben für Personal */
-export const LOHN_ZAHLUNGEN = ["lohn", "lohnsteuer", "sozialversicherung"] as const satisfies readonly (keyof typeof DIRECT_BOOKINGS)[];
+export const LOHN_ZAHLUNGEN = [
+  "lohn",
+  "lohnsteuer",
+  "sozialversicherung",
+  "vermoegensbildung",
+  "lohnEinbehalt",
+  "lohnVorschuss",
+  "aagErstattung",
+] as const satisfies readonly (keyof typeof DIRECT_BOOKINGS)[];
 
 export type LohnZahlung = (typeof LOHN_ZAHLUNGEN)[number];
 
 export const isLohnZahlung = (kind: string): kind is LohnZahlung => (LOHN_ZAHLUNGEN as readonly string[]).includes(kind);
 
-/** Verbindlichkeit, die eine Lohnzahlung tilgt */
+const LOHN_ZAHLUNG_ART = {
+  lohn: "netto",
+  lohnsteuer: "lohnsteuer",
+  sozialversicherung: "sozialversicherung",
+  vermoegensbildung: "vermoegensbildung",
+  lohnEinbehalt: "einbehalt",
+  lohnVorschuss: "vorschuss",
+  aagErstattung: "aagForderung",
+} as const satisfies Record<LohnZahlung, LohnbueroArt>;
+
+/** Verbindlichkeit oder Forderung, die eine Lohnzahlung tilgt */
 export function lohnZahlungKonto(kind: LohnZahlung, kontenrahmen: Kontenrahmen): string {
-  const k = LOHN_KONTEN[kontenrahmen];
-  return kind === "lohn" ? k.verbLohn : kind === "lohnsteuer" ? k.verbLohnsteuer : k.verbSv;
+  return LOHNBUERO_KONTEN[kontenrahmen][LOHN_ZAHLUNG_ART[kind]];
 }
 
 export type DirectBooking = keyof typeof DIRECT_BOOKINGS;
@@ -89,6 +112,10 @@ export const DIRECT_BOOKING_TEXT = {
   lohn: "Lohn/Gehalt",
   lohnsteuer: "Lohnsteuer",
   sozialversicherung: "SV-Beiträge",
+  vermoegensbildung: "Vermögensbildung",
+  lohnEinbehalt: "Einbehalt vom Lohn",
+  lohnVorschuss: "Lohnvorschuss",
+  aagErstattung: "Erstattung der Krankenkasse",
 } as const satisfies Record<DirectBooking, string>;
 
 /** Buchungstext „Gegenseite · Buchungsart“; „privat“ ist in GmbH und UG das Gesellschafter-Verrechnungskonto */
@@ -177,11 +204,16 @@ export function cashBookingLabel(kind: CashBooking, rechtsform: Rechtsform): str
   return kind === "einlage" ? owner.cashIn : kind === "entnahme" ? owner.cashOut : CASH_BOOKINGS[kind].label;
 }
 
-/** Art einer Zeile im Kassenbuch: bar bezahlter Beleg, Bareinnahme auf eine oder ohne Rechnung oder eine Kassenbuchung ohne Beleg */
-export function cashEntryLabel(kind: CashBooking | "beleg" | "rechnung" | "einnahme" | "import", rechtsform: Rechtsform): string {
+/** Art einer Zeile im Kassenbuch: bar bezahlter Beleg, Bareinnahme auf eine oder ohne Rechnung oder eine Kassenbuchung ohne Beleg; `erstattung`: Geld zurück an den Kunden */
+export function cashEntryLabel(
+  kind: CashBooking | KassenArt | "beleg" | "rechnung" | "einnahme" | "import",
+  rechtsform: Rechtsform,
+  erstattung = false,
+): string {
+  if (istKassenArt(kind)) return KASSEN_ARTEN[kind];
   if (kind === "import") return "Übernommene Kassenbewegung";
   if (kind === "beleg") return "Beleg";
-  if (kind === "rechnung") return "Bareinnahme Rechnung";
+  if (kind === "rechnung") return erstattung ? "Barerstattung Rechnung" : "Bareinnahme Rechnung";
   return kind === "einnahme" ? "Bareinnahme" : cashBookingLabel(kind, rechtsform);
 }
 

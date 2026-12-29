@@ -84,6 +84,8 @@ export const DURCHLAEUFE = {
   ek: 63,
   // Umsätze von Hand (#1867): eintragen, Fundstelle nachtragen, stornieren
   "bank-von-hand": 64,
+  // OpenBuch: Posten suchen, gemeinsam buchen, Regeln, Beleg zur Abbuchung und Kasse
+  bankabgleich: 171,
   // Rückfrage beim Verlassen von Editor und Kontaktformular (#2550), Abschnitt von rechnungen
   "rechnungen-verlassen": 65,
   // Ort zur deutschen PLZ vorschlagen (#2393): das Kontaktformular, ohne Aufruf nach außen
@@ -193,6 +195,8 @@ export const DURCHLAEUFE = {
   "openbuch-kontakte": 111,
   // Angestellte vom Einstellen bis zur gebuchten Entgeltabrechnung für Januar 2027: eigene Firma ohne weitere Mitarbeiter
   "lohn-angestellte": 139,
+  // Lohn aus der Abrechnung eines Lohnbüros: buchen, zahlen, korrigieren; der Lohn verschöbe die Zahlen der übrigen Durchläufe
+  lohnbuero: 148,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

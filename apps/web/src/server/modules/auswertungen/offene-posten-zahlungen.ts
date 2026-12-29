@@ -8,7 +8,7 @@ export interface PostenZahlung {
   datum: string;
   /** Betrag, um den der Posten kleiner wurde */
   betrag: number;
-  art: "bank" | "bar" | "verrechnung" | WriteOffKind;
+  art: "bank" | "bar" | "privat" | "verrechnung" | WriteOffKind;
   text: string;
 }
 
@@ -18,7 +18,7 @@ type Zeile = { ziel: string; id: string; datum: string; betrag: string; art: Pos
 
 /**
  * Was die Posten bis zum Stand verringert hat (ohne Stand alles), dieselben Quellen wie paidByTarget (rechnungen/zahlungsstand.ts): Zuordnungen,
- * Bareinnahmen, Verrechnungen, Skonto und Ausbuchungen. Aufgehobene Zeilen fallen samt Gegenzeile weg, sobald beide zählen.
+ * Bareinnahmen, später bar oder privat bezahlte Belege, Verrechnungen, Skonto und Ausbuchungen. Aufgehobene Zeilen fallen samt Gegenzeile weg, sobald beide zählen.
  */
 async function zeilenJeZiel(spalte: "invoice_id" | "document_id", ids: string[], bis: string | undefined): Promise<Map<string, PostenZahlung[]>> {
   if (ids.length === 0) return new Map();
@@ -29,7 +29,8 @@ async function zeilenJeZiel(spalte: "invoice_id" | "document_id", ids: string[],
   const bar =
     spalte === "invoice_id"
       ? sql`union all select invoice_id, id, date::text, amount, 'bar', text, reverses_id from cash_entries where invoice_id ${alle} and date <= ${stand}`
-      : sql``;
+      : sql`union all select document_id, id, date::text, amount, case weg when 'kasse' then 'bar' else 'privat' end, '', reverses_id
+          from openbuch_belegzahlungen where document_id ${alle} and date <= ${stand}`;
   const zeilen = [
     ...(await db.execute<Zeile>(sql`
       select a.${col} as ziel, a.id, coalesce(a.date, b.booking_date)::text as datum, a.amount as betrag, 'bank' as art, b.counterparty_name as text, a.reverses_id

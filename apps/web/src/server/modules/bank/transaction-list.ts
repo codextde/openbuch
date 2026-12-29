@@ -4,6 +4,7 @@ import { ganzOffen, gebuehrReferenzen, zahlungsReferenz } from "@haben/core";
 import { and, asc, gte, inArray, isNull, lte, or, type SQL, sql } from "drizzle-orm";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import {
+  bankAusgeblendetSql,
   bankDuplicateConfirmedSql,
   bankDuplicatePendingSql,
   bankDuplicateProposalEligibleSql,
@@ -14,9 +15,10 @@ import {
 import { STANDARD_SORTIERUNG, umsatzReihenfolge, type UmsatzSortierung } from "./umsatzliste.ts";
 import { bankTransactionMatch, type UmsatzSpalten } from "./search.ts";
 import { automatischZugeordnetSql } from "./auto-zuordnung-kennzeichen.ts";
+import { ausblendgrundSql } from "./ausgeblendet-lesen.ts";
 import { nichtPrivat, privat } from "./privat-kennzeichnung.ts";
 
-export type TransactionFilter = "offen" | "zugeordnet" | "alle";
+export type TransactionFilter = "offen" | "zugeordnet" | "automatisch" | "ausgeblendet" | "alle";
 
 /** Suchtext der Liste, auf der Bankseite mit Zeitraum nach Buchungsdatum (#2330), beide Tage eingeschlossen */
 export type UmsatzSuche = string | UmsatzSucheFelder;
@@ -36,6 +38,13 @@ export const UMSATZ_LISTENLIMIT = 500;
 
 /** Offen: nicht ganz zugeordnet und nicht als privat gekennzeichnet */
 const offen = () => [sql`${openAmountSql} <> 0`, nichtPrivat()];
+
+/** Trägt eine nicht aufgehobene Zuordnung der Automatik (auto-zuordnung-kennzeichen.ts) */
+const automatischSql = () => sql<boolean>`exists (
+    select 1 from ${schema.allocations} a
+     where a.transaction_id = ${schema.bankTransactions}.id and a.reverses_id is null
+       and not exists (select 1 from ${schema.allocations} r where r.reverses_id = a.id)
+       and ${automatischZugeordnetSql(sql`a.id`)})`;
 
 /**
  * Zahl der offenen Umsätze eines Kontos, Zeile für Zeile wie `listTransactions` mit „offen“. `openCount` aus
@@ -62,6 +71,8 @@ export function umsatzFilter(filter: TransactionFilter, suche: UmsatzSuche): SQL
   const conditions: SQL[] = [];
   if (filter === "offen") conditions.push(...offen());
   if (filter === "zugeordnet") conditions.push(sql`${openAmountSql} = 0`);
+  if (filter === "automatisch") conditions.push(automatischSql());
+  if (filter === "ausgeblendet") conditions.push(bankAusgeblendetSql);
   if (dublette) conditions.push(bankDuplicatePendingSql);
   if (ohneAuszug) conditions.push(bankOhneAuszugSql);
   return [...conditions, ...feldFilter(suche, schema.bankTransactions)];
@@ -108,6 +119,8 @@ export async function listenGrenze(
 const spalten = () => ({
   /** Auf einem privaten Konto als „kein Betriebsvorgang" gekennzeichnet und ganz offen (#1088) */
   privat: privat().mapWith(Boolean),
+  /** Grund, aus dem der Umsatz nicht als offen zählt; null bei jedem anderen */
+  ausgeblendet: ausblendgrundSql,
   duplicatePending: bankDuplicatePendingSql.mapWith(Boolean),
   duplicateConfirmed: bankDuplicateConfirmedSql.mapWith(Boolean),
   id: schema.bankTransactions.id,
@@ -125,12 +138,8 @@ const spalten = () => ({
   neutralized: bankNeutralizedSql.mapWith(Boolean),
   // Kennzeichen „von Hand“ in der Liste (#1867)
   vonHand: sql<boolean>`exists (select 1 from ${schema.bankManualEntries} m where m.transaction_id = ${schema.bankTransactions}.id)`.mapWith(Boolean),
-  /** Trägt eine nicht aufgehobene Zuordnung der Automatik (auto-zuordnung-kennzeichen.ts): „automatisch“ unter dem Status */
-  automatisch: sql<boolean>`exists (
-    select 1 from ${schema.allocations} a
-     where a.transaction_id = ${schema.bankTransactions}.id and a.reverses_id is null
-       and not exists (select 1 from ${schema.allocations} r where r.reverses_id = a.id)
-       and ${automatischZugeordnetSql(sql`a.id`)})`.mapWith(Boolean),
+  /** „automatisch“ unter dem Status */
+  automatisch: automatischSql().mapWith(Boolean),
 });
 
 /** Höchstens 500 Umsätze, sortiert vor der Grenze (umsatzliste.ts); ohne Sortierung der neueste oben */

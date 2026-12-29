@@ -1,5 +1,5 @@
 import { kontoart } from "./ledger.ts";
-import { LOHN_KONTEN } from "./lohn-buchung.ts";
+import { lohnbueroBestandskonten } from "./lohnbuero/arten.ts";
 import { istOffenerPostenKonto } from "./personenkonten.ts";
 import { ACCOUNTS, type Kontenrahmen } from "./posting.ts";
 import { istDatevSteuerkonto, ustVerrechnungskonten } from "./ust-verrechnung.ts";
@@ -20,6 +20,5 @@ export function datevFormelKonto(kontenrahmen: Kontenrahmen, account: string): b
   // euer-formel.ts (#930, #2181), alle übrigen Steuerkonten des DATEV-Kontenrahmens zählen hier
   if (account === a.vorsteuerNochNichtAbziehbar || account === a.ustRcNochNichtEntstanden) return false;
   if (istDatevSteuerkonto(kontenrahmen, account)) return true;
-  const lohn = LOHN_KONTEN[kontenrahmen];
-  return [...ustVerrechnungskonten(kontenrahmen), lohn.verbLohn, lohn.verbLohnsteuer, lohn.verbSv, lohn.vorschuss, lohn.einbehalt].includes(account as never);
+  return [...ustVerrechnungskonten(kontenrahmen), ...lohnbueroBestandskonten(kontenrahmen)].includes(account);
 }
