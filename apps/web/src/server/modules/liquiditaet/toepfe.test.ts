@@ -90,7 +90,7 @@ describe.skipIf(!testDatabaseUrl)("Töpfe (Postgres)", () => {
     await expect(toepfe.topfBewegen(ACTOR, { topfId: id, betrag: -60_001, notiz: "" }, HEUTE)).rejects.toThrow("So viel ist nicht im Topf");
     await toepfe.topfBewegen(ACTOR, { topfId: id, betrag: -20_000, notiz: "Flug" }, HEUTE);
     const bericht = await toepfe.topfBericht(HEUTE);
-    expect(bericht).toMatchObject({ inToepfen: 40_000, frei: bericht.bestand - 40_000 });
+    expect(bericht).toMatchObject({ inToepfen: 40_000, frei: bericht.bestand! - 40_000 });
     expect(await toepfe.freiesGeld(HEUTE)).toMatchObject({ inToepfen: 40_000 });
 
     await expect(toepfe.topfUeberweisung(id)).rejects.toThrow("eigenes Konto mit IBAN");

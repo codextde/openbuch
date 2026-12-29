@@ -12,3 +12,4 @@ export {
   type BankCsvFile,
 } from "./lesen.ts";
 export { bankMappingProblem, parseMappedStatement, type MappedRow, type MappedStatement } from "./parse.ts";
+export { bankFehlerdatei } from "./fehlerdatei.ts";

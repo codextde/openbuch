@@ -485,6 +485,7 @@ export const nav: Nav = [
           ["bank-kreditkarte", "Kreditkarte"],
           ["bank-privatkonto", "Privates Konto"],
           ["bank-konto-entfernen", "Ausschließen und stilllegen"],
+          ["bank-wechsel", "Bank wechseln, Einzahlen"],
           ["bank-toepfe", "Töpfe"],
         ],
       },

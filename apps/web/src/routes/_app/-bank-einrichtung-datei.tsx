@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useId, useState } from "react";
 import { type AbrufAusnahme, type ImportMessage, ImportMeldungen } from "../../components/BankImportMeldungen.tsx";
+import { CsvVorlagen } from "../../components/bankkonto/CsvVorlagen.tsx";
 import { DateiAnleitung } from "../../components/DateiAnleitung.tsx";
 import { Field } from "../../components/Field.tsx";
 import { UploadButton } from "../../components/UploadButton.tsx";
@@ -307,6 +308,7 @@ export function DateiSchritt({
             {busy ? "Importiere …" : "Dateien wählen und importieren"}
           </UploadButton>
           <span className="small muted">Mehrere Dateien auf einmal gehen.</span>
+          <CsvVorlagen />
         </div>
       </div>
       {fehler && (

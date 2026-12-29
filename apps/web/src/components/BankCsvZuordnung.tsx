@@ -18,6 +18,7 @@ import { useAction } from "../lib/use-action.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { importBankCsv } from "../server/functions/bank-csv.ts";
 import { DublettenHinweis, KENNZEICHEN_ID, VorzeichenFeld } from "./BankCsvVorzeichen.tsx";
+import { FehlerdateiKnopf } from "./bankkonto/FehlerdateiKnopf.tsx";
 import { Field } from "./Field.tsx";
 import { FormDialog } from "./FormDialog.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
@@ -209,6 +210,7 @@ export function BankCsvZuordnung({
         )}
         {!csv && <p className="small muted">Datei wird gelesen …</p>}
         {result && <Vorschau result={result} ok={ok} />}
+        {result && start && csv && !("error" in csv) && <FehlerdateiKnopf csv={csv} headerRow={start.headerRow} rows={result.rows} name={file.name} />}
         {start?.saved && <p className="small muted">Zuordnung vom letzten Import in dieses Konto.</p>}
         {geaendert?.dubletten && <DublettenHinweis vorzeichen={geaendert.vorzeichen} />}
         {start && records && (

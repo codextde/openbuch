@@ -1,6 +1,6 @@
 import { formatEuro } from "@haben/core";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useLayoutEffect, useRef } from "react";
+import { type CSSProperties, useLayoutEffect, useRef } from "react";
 import { amazonMenuePunkt } from "../../components/AmazonAbruf.tsx";
 import { Icon, type IconName } from "../../components/Icon.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "../../components/MoreActionsMenu.tsx";
@@ -35,8 +35,20 @@ function useGewaehlt(data: Props["data"]): string | null {
   return hatKarte && konto ? konto : data.allAccounts ? "alle" : data.accountId;
 }
 
+/** Farbton aus der ID: Zwei Konten sind auf einen Blick zu unterscheiden, ohne Logo der Bank */
+function Kontozeichen({ id, name }: { id: string; name: string }) {
+  const [erstes = "", zweites = ""] = name.split(/[\s·./-]+/).filter((wort) => /^\p{L}/u.test(wort));
+  const buchstaben = (zweites ? `${erstes[0]}${zweites[0]}` : erstes.slice(0, 2)).toUpperCase();
+  return (
+    <span className="konto-zeichen" aria-hidden="true" style={{ "--ton": (Number.parseInt(id.slice(0, 4), 16) * 47) % 360 } as CSSProperties}>
+      {buchstaben || "#"}
+    </span>
+  );
+}
+
 function Kachel({
   konto,
+  zeichen = false,
   filter,
   aktiv,
   name,
@@ -49,6 +61,8 @@ function Kachel({
   leise,
 }: {
   konto: string;
+  /** Anfangsbuchstaben vor dem Namen */
+  zeichen?: boolean;
   filter: Filter;
   aktiv: boolean;
   name: string;
@@ -65,6 +79,7 @@ function Kachel({
   return (
     <Link to="/bank" search={{ konto, filter }} aria-current={aktiv ? "page" : undefined} className="konto-kachel">
       <span className="konto-kachel-zeile">
+        {zeichen && <Kontozeichen id={konto} name={name} />}
         <span className="ellipsis">{name}</span>
         {testdaten && <Trait>Testdaten</Trait>}
         {status ? (
@@ -133,6 +148,7 @@ export function KontenKacheln({ data, filter }: Props) {
         <Kachel
           key={k.id}
           konto={k.id}
+          zeichen
           filter={filter}
           aktiv={k.id === gewaehlt}
           name={k.name}
@@ -216,6 +232,9 @@ export function kartenAktionen(
     zuToepfen,
     importe,
     beginn,
+    einzahlen,
+    mitIban,
+    gesamtstand,
     zuStore,
     hatVerbindungen,
     amazon,
@@ -235,6 +254,11 @@ export function kartenAktionen(
     importe?: (id: string) => void;
     /** Tag, ab dem das Konto mit OpenBuch gebucht wird */
     beginn?: (id: string) => void;
+    /** IBAN kopieren und GiroCode zum Einzahlen, nur an Konten mit IBAN */
+    einzahlen?: (id: string) => void;
+    mitIban?: ReadonlySet<string>;
+    /** Welche Konten in der Summe zählen */
+    gesamtstand?: () => void;
     /** Zur Verbindung von App Store, Google Play, Etsy oder Amazon (#2900, #3138) */
     zuStore: (verbindungId: string) => void;
     hatVerbindungen: boolean;
@@ -253,6 +277,7 @@ export function kartenAktionen(
       ...(dateiAlle ? [{ key: "datei", label: "Datei importieren …", onSelect: dateiAlle }] : []),
       { ...alle, trenner: hatVerbindungen || dateiAlle !== null },
       ...regeln,
+      ...(gesamtstand ? [{ key: "gesamtstand", label: "Gesamtstand …", onSelect: gesamtstand }] : []),
     ];
   // Ein Store, Etsy und Amazon rufen selbst ab: am Konto kein Abruf, die Verbindung steht in den Einstellungen
   const z = abrufZugang(karte.zugang);
@@ -275,6 +300,7 @@ export function kartenAktionen(
     ...(importe && !karte.ohneDatei ? [{ key: "importe", label: "Importierte Dateien …", onSelect: () => importe(karte.id) }] : []),
     ...(beginn ? [{ key: "beginn", label: "Beginn der Buchhaltung …", onSelect: () => beginn(karte.id) }] : []),
     ...regeln,
+    ...(einzahlen && mitIban?.has(karte.id) ? [{ key: "einzahlen", label: "IBAN und Einzahlen …", onSelect: () => einzahlen(karte.id) }] : []),
     { key: "name", label: "Name und Zweck …", onSelect: () => nameUndZweck(karte.id) },
     ...(z
       ? [

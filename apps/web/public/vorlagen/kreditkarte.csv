@@ -1,0 +1,3 @@
+﻿Buchungstag;Wertstellung;Name;Verwendungszweck;Betrag;Währung;Referenz
+07.01.2026;08.01.2026;Beispiel Bahn;Fahrkarte Berlin–Hamburg;-59,90;EUR;KK-0001
+30.01.2026;30.01.2026;Kartenausgleich;Ausgleich der Kreditkartenabrechnung vom Bankkonto;59,90;EUR;KK-0002

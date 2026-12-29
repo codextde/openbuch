@@ -292,4 +292,5 @@ export * from "./openbuch/inventarnummer.ts";
 export * from "./openbuch/kontenplan-angaben.ts";
 export * from "./openbuch/kontenrahmen-vorschlag.ts";
 export * from "./openbuch/toepfe.ts";
+export * from "./openbuch/zahlungspartner.ts";
 export * from "./zuwendungen.ts";

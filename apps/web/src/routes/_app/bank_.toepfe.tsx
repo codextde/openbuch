@@ -147,20 +147,26 @@ function ToepfePage() {
   );
 }
 
-function Summe({ bestand, inToepfen, frei }: { bestand: number; inToepfen: number; frei: number }) {
+function Summe({ bestand, inToepfen, frei }: { bestand: number | null; inToepfen: number; frei: number | null }) {
   return (
     <dl className="card topf-summe" aria-label="Frei verfügbar">
-      <div>
-        <dt className="small muted">Auf den Geschäftskonten</dt>
-        <dd>{formatEuro(bestand)}</dd>
-      </div>
+      {bestand !== null && (
+        <div>
+          <dt className="small muted">Auf den Geschäftskonten</dt>
+          <dd>{formatEuro(bestand)}</dd>
+        </div>
+      )}
       <div>
         <dt className="small muted">In Töpfen</dt>
         <dd>{formatEuro(inToepfen)}</dd>
       </div>
       <div>
         <dt className="small muted">Frei verfügbar</dt>
-        <dd className={frei < 0 ? "betrag-negativ" : undefined}>{formatEuro(frei)}</dd>
+        {frei === null ? (
+          <dd className="topf-unbekannt">Kontostand unbekannt. Trag ihn unter Bank › ⋯ › Name und Zweck ein.</dd>
+        ) : (
+          <dd className={frei < 0 ? "betrag-negativ" : undefined}>{formatEuro(frei)}</dd>
+        )}
       </div>
     </dl>
   );

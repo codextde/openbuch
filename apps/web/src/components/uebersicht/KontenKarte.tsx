@@ -39,7 +39,9 @@ export function KontenKarte({
   const { busy, notice, setNotice, run } = useAction();
   const [offen, setOffen] = useState<Ergebnis["verbindungen"]>([]);
   const konten = bank.toSorted((a, b) => rang(a) - rang(b));
-  const staende = [...konten.map((k) => k.balance), kasse].filter((stand) => stand !== null);
+  // Ohne ein gewähltes Konto keine Summe, auch nicht für die Kasse allein
+  const gezaehlt = konten.filter((k) => k.inSumme);
+  const staende = gezaehlt.length > 0 ? [...gezaehlt.map((k) => k.balance), kasse].filter((stand) => stand !== null) : [];
 
   const abrufen = () =>
     run(async () => {
@@ -99,7 +101,15 @@ export function KontenKarte({
         )}
         {staende.length > 1 && (
           <div className="history-row karten-summe">
-            <span>Zusammen</span>
+            <span>
+              Zusammen
+              {gezaehlt.length < konten.length && (
+                <span className="small muted">
+                  {" "}
+                  · {gezaehlt.length} von {konten.length} Konten
+                </span>
+              )}
+            </span>
             <span className="amount">{formatEuro(staende.reduce((s, stand) => s + stand, 0))}</span>
           </div>
         )}
@@ -109,7 +119,7 @@ export function KontenKarte({
               <Link to="/bank/toepfe">Frei verfügbar</Link>
               <span className="small muted">auf den Geschäftskonten, ohne {formatEuro(frei.inToepfen)} in Töpfen</span>
             </div>
-            <span className={frei.frei < 0 ? "amount betrag-negativ" : "amount"}>{formatEuro(frei.frei)}</span>
+            <span className={frei.frei !== null && frei.frei < 0 ? "amount betrag-negativ" : "amount"}>{frei.frei === null ? "–" : formatEuro(frei.frei)}</span>
           </div>
         )}
       </div>

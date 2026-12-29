@@ -24,7 +24,7 @@ export function TopfKarte({
   const { id, name, stand, ziel, verlauf } = topf;
   return (
     <section className="card topf" aria-labelledby={`topf-${id}`}>
-      <div className="karten-kopf">
+      <div className="topf-kopf">
         <h2 id={`topf-${id}`}>{name}</h2>
         <MoreActionsMenu label={`Aktionen für ${name}`} items={menu} />
       </div>

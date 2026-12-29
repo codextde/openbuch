@@ -451,6 +451,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_iban_meldungen",
+        "name": "openbuch_iban_meldungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_iban_meldungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_iban_meldungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_iban_meldungen",
+        "name": "openbuch_iban_meldungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_iban_meldungen_no_truncate BEFORE TRUNCATE ON public.openbuch_iban_meldungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_import_funde",
         "name": "openbuch_import_funde_append_only",
         "enabled": "O",
@@ -556,6 +570,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_konten_ohne_summe",
+        "name": "openbuch_konten_ohne_summe_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_konten_ohne_summe_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_konten_ohne_summe FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_konten_ohne_summe",
+        "name": "openbuch_konten_ohne_summe_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_konten_ohne_summe_no_truncate BEFORE TRUNCATE ON public.openbuch_konten_ohne_summe FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_kontenrahmen_konten",
         "name": "openbuch_kontenrahmen_konten_audit",
         "enabled": "O",
@@ -567,6 +595,20 @@
         "name": "openbuch_kontenrahmen_konten_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_kontenrahmen_konten_no_truncate BEFORE TRUNCATE ON public.openbuch_kontenrahmen_konten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_konto_ibans",
+        "name": "openbuch_konto_ibans_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_konto_ibans_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_konto_ibans FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_konto_ibans",
+        "name": "openbuch_konto_ibans_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_konto_ibans_no_truncate BEFORE TRUNCATE ON public.openbuch_konto_ibans FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -1045,8 +1087,8 @@
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
-        "sourceHash": "fa9d8a2e5a6a35d1c49267f7ef28d3ea2d7af781af63f18367cf1276b11f806f",
-        "definitionHash": "68e74b2ad1c4578972445e8af6a150a6a8d37ef84798dbd9401c3b07fb4b03dc"
+        "sourceHash": "a682e22d1cb28d2f222ff190a5dd5147287ccc53d4f5ce9b30d7e5cbe5751414",
+        "definitionHash": "f8c72eca63881bc472fb97fcc980f113bc3ea06dc5e305d6afa17b4741552e3c"
       },
       {
         "name": "public.haben_openbuch_anlage_storno()",

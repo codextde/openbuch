@@ -69,7 +69,7 @@ async function staende(liste: readonly Stand[], q: Tx | typeof db = db) {
 }
 
 /** Kurz für die Übersicht: Summe der Töpfe und was auf den Geschäftskonten frei bleibt; null ohne Töpfe */
-export async function freiesGeld(heute: string): Promise<{ inToepfen: Cents; bestand: Cents; frei: Cents } | null> {
+export async function freiesGeld(heute: string): Promise<{ inToepfen: Cents; bestand: Cents | null; frei: Cents | null } | null> {
   const liste = await ladeToepfe();
   if (liste.length === 0) return null;
   const { stand } = await staende(liste);
@@ -78,9 +78,11 @@ export async function freiesGeld(heute: string): Promise<{ inToepfen: Cents; bes
 
 function rechneFrei({ konten }: Awaited<ReturnType<typeof kontostaende>>, stand: ReadonlyMap<string, Cents>) {
   // Steuer- und Rücklagekonten sind schon beiseitegelegt; eine Kreditkarte steht mit ihrer Schuld darin
-  const bestand = konten.filter((k) => k.zweck !== "steuer" && k.zweck !== "ruecklage").reduce((s, k) => s + (k.stand ?? 0), 0);
+  const staende = konten.filter((k) => k.zweck !== "steuer" && k.zweck !== "ruecklage").flatMap((k) => k.stand ?? []);
   const inToepfen = [...stand.values()].reduce((s, b) => s + b, 0);
-  return { inToepfen, bestand, frei: bestand - inToepfen };
+  // Nennt kein Konto seinen Stand, wäre „frei“ nur der Inhalt der Töpfe mit Minus
+  const bestand = staende.length === 0 ? null : staende.reduce((s, b) => s + b, 0);
+  return { inToepfen, bestand, frei: bestand === null ? null : bestand - inToepfen };
 }
 
 /** Alles für die Seite „Töpfe“, je Topf seine letzten Zugänge und Bewegungen */

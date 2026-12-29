@@ -320,6 +320,7 @@ export const MIT_DATEN_DATEIEN = [
   "mehrere-inhaber.spec.ts",
   "nav-einfahrbar.spec.ts",
   "anlagen-storno.spec.ts",
+  "bankwechsel.spec.ts",
   "toepfe.spec.ts",
   "konten-listen.spec.ts",
   "offene-posten.spec.ts",

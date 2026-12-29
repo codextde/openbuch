@@ -176,6 +176,7 @@ export function VerbindungenBereich({ data, search }: { data: VerbindungenDaten;
 /** Die Aktionen im Zeilenmenü, vor denen die Seite erst prüft oder die sie gleich speichert */
 function useKontoAktionen(data: VerbindungenDaten, setDialog: (dialog: KontoDialog) => void, setHinweis: (notice: Notice) => void) {
   const router = useRouter();
+  const navigate = useNavigate();
   const speichern = useServerFn(setDefaultBankAccount);
   // Was dagegen spricht, steht auf der Seite, statt einen Dialog zu öffnen, der nichts tun kann
   const nachPruefung = (art: "ausschliessen" | "stilllegen", id: string, blocker: string | null | undefined) => {
@@ -192,6 +193,7 @@ function useKontoAktionen(data: VerbindungenDaten, setDialog: (dialog: KontoDial
   return {
     ausschliessen: (id: string) => nachPruefung("ausschliessen", id, data.excludeBlockedBy[id]),
     stilllegen: (id: string) => nachPruefung("stilllegen", id, data.closeStates[id]?.blocker),
+    wechseln: (id: string) => (data.accounts.find((a) => a.id === id)?.iban ? () => void navigate({ to: "/bank/wechsel", search: { konto: id } }) : null),
     // Erst ab zwei Konten gibt es etwas zu wählen; stillgelegte stehen auch auf der Bankseite
     standard: data.accounts.length + data.closedAccounts.length > 1 ? standard : null,
   };

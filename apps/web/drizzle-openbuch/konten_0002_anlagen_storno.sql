@@ -83,7 +83,7 @@ BEGIN
        AND coalesce(a.document_asset_number, 1) = coalesce(NEW.document_asset_number, 1)
        AND NOT EXISTS (SELECT 1 FROM openbuch_anlagen_storno s WHERE s.asset_id = a.id)
   ) THEN
-    RAISE EXCEPTION 'Zum Beleg % gibt es die Anlage % schon (assets_document_asset_number_key)', NEW.document_id, coalesce(NEW.document_asset_number, 1) USING ERRCODE = 'unique_violation';
+    RAISE EXCEPTION 'Zum Beleg % gibt es die Anlage % schon', NEW.document_id, coalesce(NEW.document_asset_number, 1) USING ERRCODE = 'unique_violation';
   END IF;
   RETURN NEW;
 END;
