@@ -29,8 +29,24 @@ export const openbuchMinutenjobs = ({
   },
 ];
 
+interface Module {
+  versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }>;
+  runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
+}
+
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
-export const openbuchJobs = ({ versendeAusstehende }: { versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }> }): ScheduledJob[] => [
+export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen }: Module): ScheduledJob[] => [
+  {
+    // Die Umsätze der Zahlungsdienstleister sind da schon abgerufen (psp_sync), bezahlte Rechnungen werden gleich gebucht
+    task: "online_payments",
+    label: "Online-Zahlungen",
+    run: async () => {
+      const { bezahlt, gebucht, fehler } = await runDueOnlineZahlungen();
+      if (bezahlt > 0 || gebucht > 0) console.log(`Online-Zahlungen: ${bezahlt} eingegangen, ${gebucht} gebucht`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
   {
     task: "exchange_mails",
     label: "E-Mails zum Austausch",

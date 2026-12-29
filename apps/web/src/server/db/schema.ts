@@ -1280,7 +1280,7 @@ export const inboxOutgoing = pgTable("inbox_outgoing", {
 export const mailLog = pgTable("mail_log", {
   id: uuid("id").primaryKey().defaultRandom(),
   kind: text("kind", {
-    enum: ["test", "fristen", "rechnung", "mahnung", "angebot", "nachfassen", "pruefwert", "uebersicht", "ratenzahlung", "zugang", "austausch"],
+    enum: ["test", "fristen", "rechnung", "mahnung", "angebot", "nachfassen", "pruefwert", "uebersicht", "ratenzahlung", "zugang", "austausch", "kundenportal"],
   }).notNull(),
   /** Versandweg dieses Versuchs; ältere Zeilen sind SMTP */
   transport: text("transport", { enum: ["smtp", "graph"] })

@@ -29,7 +29,9 @@ function MailLog({ mails }: Pick<Detail, "mails">) {
         </span>
         <AttachmentNames names={m.attachments} />
       </div>
-      <OutcomeStatus ok={m.ok}>{m.ok ? (m.kind === "nachfassen" ? "Nachgefasst" : "Gesendet") : "Fehlgeschlagen"}</OutcomeStatus>
+      <OutcomeStatus ok={m.ok}>
+        {m.ok ? (m.kind === "nachfassen" ? "Nachgefasst" : m.kind === "kundenportal" ? "Automatisch gesendet" : "Gesendet") : "Fehlgeschlagen"}
+      </OutcomeStatus>
     </div>
   ));
 }

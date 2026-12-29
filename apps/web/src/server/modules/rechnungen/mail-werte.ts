@@ -30,8 +30,11 @@ function skontoTerms(invoice: typeof schema.invoices.$inferSelect) {
   return invoice.kind === "rechnung" ? skontoFristen(invoice.skonto, invoice.issueDate, invoice.gross) : [];
 }
 
-/** Werte aus dem Beleg. Firma, Marke und Absender ergänzt mailChoices für alle Vorlagen. */
-type MailValues<G extends keyof typeof MAIL_PLACEHOLDERS> = Record<Exclude<keyof (typeof MAIL_PLACEHOLDERS)[G], "firma" | "marke" | "absender">, string>;
+/** Werte aus dem Beleg. Firma, Marke und Absender ergänzt mailChoices für alle Vorlagen, {kundenlink} setzt erst der Versand ein. */
+type MailValues<G extends keyof typeof MAIL_PLACEHOLDERS> = Record<
+  Exclude<keyof (typeof MAIL_PLACEHOLDERS)[G], "firma" | "marke" | "absender" | "kundenlink">,
+  string
+>;
 
 /** `gross` in der Währung der Rechnung (documentGross), `linkVorlage` ist der Zahlungslink aus den Firmendaten (#1912) */
 export function invoiceValues(

@@ -18,7 +18,6 @@ export {
   saveDatevNumbers,
 } from "./datev-export.ts";
 export { DATEV_STAND_HOECHSTENS, datevExportStand, type DatevStand } from "./datev-stand.ts";
-export type { DatevWahl } from "./datev-grundlage.ts";
 export { type DatevOffenes, datevOffenes } from "./datev-offen.ts";
 export {
   datevAnpassung,
@@ -142,7 +141,6 @@ export {
 } from "./plan-speicher.ts";
 export { planJahre, planSeite, type PlanSeite, type PlanSeiteWahl } from "./plan-seite.ts";
 export { planAktivieren, type PlanEintrag, planKopieren, planUmbenennen } from "./plan-verwaltung.ts";
-export type { PlanKonto } from "./plan-konten.ts";
 export { planDatei } from "./plan-datei.ts";
 export { gezahltJeKostenart, planVorschlagen, type PlanVorschlag } from "./plan-vorbelegung.ts";
 export { vertraegeLaden } from "./plan-vertraege.ts";

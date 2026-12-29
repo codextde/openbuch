@@ -98,6 +98,12 @@ const PAGES = [
   "/einstellungen/umzug",
   "/einstellungen/protokoll",
   "/einstellungen/protokoll?ansicht=anmeldungen",
+  "/einstellungen/kundenportal",
+  "/einstellungen/online-zahlung",
+  // Frage nach der Postleitzahl, für jedes Token dieselbe; den Beleg dahinter prüft kundenportal.spec.ts
+  `/k/p${"x".repeat(43)}`,
+  "/k/zurueck",
+  "/unterschrieben",
   // Altbelege aus der Web-Sicherung im Grundbestand, mit den Filtern Richtung und „Ohne Datei“
   "/archiv?ansicht=belege",
   "/archiv?ansicht=auftraege",
