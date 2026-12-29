@@ -81,6 +81,7 @@ const VERTRIEB = [
   "invoices.ts:removeInvoiceDraft",
   "invoices.ts:renderDocumentPreview",
   "invoices.ts:saveInvoiceDraft",
+  "kontakte.ts:holeLaufkundschaft",
   "leistungen.ts:billEntries",
   "leistungen.ts:billManyEntries",
   "leistungen.ts:getBillingPreview",
