@@ -83,6 +83,8 @@ bun run build && bun scripts/container/aot.ts --vorab apps/web/e2e/aot-vorab.ts
 E2E_SERVER_COMMAND="bun --aot-program-file .output/haben-server.aot" bun run e2e --project=<projekt>
 ```
 
+Die Specs erwarten die Texte, wie sie im Quelltext stehen, also „Haben“ statt „OpenBuch“. Der Entwicklungsserver aus `playwright.config.ts` lässt den Namen stehen (`OPENBUCH_MARKE=aus`); für den gebauten Server baust du mit `bun run --cwd apps/web e2e:build`. Eigene Texte von OpenBuch heißen in beiden Fällen gleich.
+
 Liest der Server eine Datei neben sich, muss sie in `assets` in `aot.ts` stehen, sonst fehlt sie nur in diesem Programm.
 
 ## Laufzeiten der Tests
