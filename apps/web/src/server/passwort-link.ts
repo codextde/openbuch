@@ -41,7 +41,13 @@ const usable = (token: string) =>
 export async function openPasswordLink(token: string, q: Db | Tx = db) {
   if (!token) return null;
   const [row] = await q
-    .select({ id: schema.passwordResetLinks.id, userId: schema.user.id, name: schema.user.name, email: schema.user.email, expiresAt: schema.passwordResetLinks.expiresAt })
+    .select({
+      id: schema.passwordResetLinks.id,
+      userId: schema.user.id,
+      name: schema.user.name,
+      email: schema.user.email,
+      expiresAt: schema.passwordResetLinks.expiresAt,
+    })
     .from(schema.passwordResetLinks)
     .innerJoin(schema.user, eq(schema.user.id, schema.passwordResetLinks.userId))
     .where(usable(token));
