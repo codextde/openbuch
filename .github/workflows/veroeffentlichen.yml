@@ -27,7 +27,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -39,7 +39,7 @@ jobs:
           test "$GITHUB_REF_NAME" = "v$version" || { echo "::error::Tag $GITHUB_REF_NAME, aber package.json nennt $version"; exit 1; }
           git merge-base --is-ancestor HEAD origin/main || { echo "::error::$GITHUB_REF_NAME liegt nicht auf main"; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
@@ -66,7 +66,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -106,7 +106,7 @@ jobs:
       contents: read
       packages: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -121,8 +121,44 @@ jobs:
           for i in openbuch openbuch-db openbuch-backup; do docker pull -q "$PRAEFIX/$i:$TAG"; done
           bash deploy/tests/einrichten.sh "$PRAEFIX" "$TAG"
 
+  # Dateien am Release: Sollbestand der Sperren mit den eigenen Migrationen („Kette prüfen“ zeigt dieselbe Prüfsumme),
+  # Beschreibung der API und die Browser-Erweiterung. In einem eigenen Job, damit bun install keine Schreibrechte sieht
+  dateien:
+    needs: pruefen
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.pruefen.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: |
+          set -euo pipefail
+          ziel="$RUNNER_TEMP/dateien"
+          mkdir "$ziel"
+          bun scripts/openbuch/sollbestand.ts "$ziel/openbuch-sollbestand-$VERSION.json"
+          bun apps/web/src/server/modules/api/openapi-datei.ts "$ziel/openbuch-openapi-$VERSION.json"
+          bun scripts/elster-helfer/paket.ts "v$VERSION" "$ziel"
+          cp deploy/manifest.json "$ziel/"
+          summe="$(bun scripts/sollbestand/pruefsumme.ts "$ziel/openbuch-sollbestand-$VERSION.json")"
+          test "${#summe}" = 64
+          echo "Prüfsumme der Sperren (wie unter „Kette prüfen“): \`$summe\`" > "$RUNNER_TEMP/hinweis.md"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release
+          path: |
+            ${{ runner.temp }}/dateien/
+            ${{ runner.temp }}/hinweis.md
+          if-no-files-found: error
+
+  # Der einzige Job mit Schreibrecht auf das Repository: kein Checkout, kein bun install
   freigeben:
-    needs: [pruefen, probe]
+    needs: [pruefen, probe, dateien]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -130,11 +166,11 @@ jobs:
       packages: write
     env:
       VERSION: ${{ needs.pruefen.outputs.version }}
-      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          persist-credentials: false
+          name: release
+          path: release
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -149,21 +185,14 @@ jobs:
             ziele=(); for t in $tags; do ziele+=(-t "$PRAEFIX/$i:$t"); done
             docker buildx imagetools create "${ziele[@]}" "$PRAEFIX/$i:$VERSION-amd64" "$PRAEFIX/$i:$VERSION-arm64"
           done
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-      - run: bun install --frozen-lockfile --ignore-scripts
-      # Sollbestand der Sperren mit den eigenen Migrationen: „Kette prüfen“ zeigt dieselbe Prüfsumme. Ein zweiter Lauf
-      # ergänzt nur, was fehlt
+      # Ein zweiter Lauf ergänzt nur, was fehlt
       - name: GitHub-Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          sollbestand="$RUNNER_TEMP/openbuch-sollbestand-$VERSION.json" openapi="$RUNNER_TEMP/openbuch-openapi-$VERSION.json"
-          bun scripts/openbuch/sollbestand.ts "$sollbestand"
-          bun apps/web/src/server/modules/api/openapi-datei.ts "$openapi"
-          summe="$(bun scripts/sollbestand/pruefsumme.ts "$sollbestand")"
-          test "${#summe}" = 64
           vorab=(); case "$VERSION" in *-*) vorab=(--prerelease) ;; esac
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${vorab[@]}" \
-            --title "OpenBuch $VERSION" --notes "Prüfsumme der Sperren (wie unter „Kette prüfen“): \`$summe\`"
-          gh release upload "$GITHUB_REF_NAME" "$sollbestand" "$openapi" deploy/manifest.json --clobber
+            --title "OpenBuch $VERSION" --notes-file release/hinweis.md
+          gh release upload "$GITHUB_REF_NAME" release/dateien/* --clobber
