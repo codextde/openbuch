@@ -31,6 +31,15 @@ vi.mock("../../../components/DauerbelegForm.tsx", () => {
 vi.mock("../../../lib/use-action.ts", () => ({
   useAction: () => ({ busy: false, notice: null, run: async () => true, setNotice: () => {} }),
 }));
+vi.mock("../../../openbuch/belege/DauerbelegZusatz.tsx", async (original) => ({
+  ...(await original<typeof import("../../../openbuch/belege/DauerbelegZusatz.tsx")>()),
+  useNeuerDauerbeleg: () => ({ dokument: "datei", setDokument: () => {}, gleichBuchen: false, setGleichBuchen: () => {} }),
+}));
+vi.mock("../../../server/functions/openbuch-dauerbelege.ts", () => ({
+  createDauerbelegOhneUpload: vi.fn(),
+  createVorlagenEigenbeleg: vi.fn(),
+  saveGleichBuchen: vi.fn(),
+}));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({

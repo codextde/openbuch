@@ -2,6 +2,7 @@ import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { withActor } from "../../db/actor.ts";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
+import { dauereinnahmen } from "../../db/openbuch/belege.ts";
 import { ContactError } from "./contact-feldpruefung.ts";
 
 /*
@@ -21,6 +22,7 @@ export const CONTACT_REFERENCES: { label: string; columns: PgColumn[] }[] = [
   { label: "Unterlagen", columns: [schema.contactFiles.contactId] },
   { label: "Belege", columns: [schema.documents.supplierContactId] },
   { label: "Dauerbelege", columns: [schema.recurringDocuments.supplierContactId] },
+  { label: "wiederkehrende Einnahmen", columns: [dauereinnahmen.kontaktId] },
   { label: "Zeiteinträge", columns: [schema.serviceEntries.contactId] },
   { label: "Weiterberechnungen", columns: [schema.documentRecharges.contactId] },
   { label: "Rabatte an Artikeln", columns: [schema.articleDiscounts.contactId] },

@@ -1,4 +1,16 @@
-import { amountError, type BasisPoints, ertragElternDerRechnung, formatEuro, netOf, parseEuro, TAX_TREATMENTS } from "@haben/core";
+import {
+  amountError,
+  type BasisPoints,
+  ertragElternDerRechnung,
+  formatEuro,
+  formatHundredths,
+  netOf,
+  parseEuro,
+  RECURRENCE_KEYS,
+  type Recurrence,
+  recurrenceLabel,
+  TAX_TREATMENTS,
+} from "@haben/core";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
@@ -17,6 +29,7 @@ import { useHeute } from "../../lib/heute.ts";
 import type { UmsatzgrenzeBestaetigung } from "../../lib/kleinunternehmer.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
+import { saveDauereinnahme } from "../../server/functions/openbuch-dauerbelege.ts";
 import { einnahmeErfassenFn, type getEinnahmeVorgaben } from "../../server/functions/openbuch-ohne-datei.ts";
 
 type Vorgaben = Awaited<ReturnType<typeof getEinnahmeVorgaben>>;
@@ -41,18 +54,23 @@ function betraegeVon(behandlung: Behandlung, eingaben: Record<number, string>): 
 
 function useEinnahme(vorgaben: Vorgaben) {
   const heute = useHeute();
+  const { dauer } = vorgaben;
   const [art, setArt] = useState<Art>("einnahme");
+  const [wiederholen, setWiederholen] = useState<Recurrence | "">(dauer?.recurrence ?? "");
+  const [ende, setEnde] = useState(dauer?.endDate ?? "");
   const [bezugId, setBezugId] = useState("");
   const [kunden, setKunden] = useState(vorgaben.kunden);
-  const [kontaktId, setKontaktId] = useState("");
-  const [datum, setDatum] = useState(heute);
+  const [kontaktId, setKontaktId] = useState(dauer?.kontaktId ?? "");
+  const [datum, setDatum] = useState(dauer?.nextDate ?? heute);
   const [leistung, setLeistung] = useState("");
   const [nummer, setNummer] = useState("");
-  const [wofuer, setWofuer] = useState("");
-  const [gewaehlt, setGewaehlt] = useState<Behandlung>(vorgaben.kleinunternehmer ? "kleinunternehmer" : "regulaer");
-  const [vorschrift, setVorschrift] = useState("");
-  const [eingaben, setEingaben] = useState<Record<number, string>>({});
-  const [konto, setKonto] = useState("");
+  const [wofuer, setWofuer] = useState(dauer?.angaben.wofuer ?? "");
+  const [gewaehlt, setGewaehlt] = useState<Behandlung>(vorgaben.kleinunternehmer ? "kleinunternehmer" : (dauer?.angaben.behandlung ?? "regulaer"));
+  const [vorschrift, setVorschrift] = useState(dauer?.angaben.vorschrift ?? "");
+  const [eingaben, setEingaben] = useState<Record<number, string>>(() =>
+    Object.fromEntries((dauer?.angaben.betraege ?? []).map((b) => [b.satz, formatHundredths(b.brutto)])),
+  );
+  const [konto, setKonto] = useState(dauer?.angaben.ownAccountId ?? "");
   const [datei, setDatei] = useState<File | null>(null);
   const minderbar = vorgaben.minderbar.filter((r) => waehlbar(r.taxTreatment));
   const bezug = art === "minderung" ? minderbar.find((r) => r.id === bezugId) : undefined;
@@ -62,11 +80,13 @@ function useEinnahme(vorgaben: Vorgaben) {
   const steuerfrei = behandlung === "steuerfrei" || behandlung === "steuerfrei_vorsteuer";
   const eltern = art === "einnahme" && betraege?.length === 1 ? ertragElternDerRechnung(behandlung, betraege[0]!.satz) : null;
   const ownAccountId = eltern ? passendesKonto(vorgaben.erloeskonten, eltern, konto) : "";
+  const intervall = art === "einnahme" ? wiederholen : "";
   const pruefung = useSubmitCheck(
     {
       wofuer: text(wofuer).length < 3 ? "Trag ein, wofür das Geld ist." : null,
       betrag: betraege ? null : amountError("mindestens einen Betrag", 119_00),
       vorschrift: steuerfrei && !bezug && !text(vorschrift) ? "Trag die Vorschrift ein, etwa „§ 4 Nr. 11 UStG“." : null,
+      ende: intervall && ende && ende < datum ? "Das Ende liegt vor dem ersten Termin." : null,
     },
     { feldregeln: true },
   );
@@ -83,25 +103,41 @@ function useEinnahme(vorgaben: Vorgaben) {
     betraege: betraege ?? [],
     ownAccountId: ownAccountId || null,
   });
-  const geaendert = [wofuer, nummer, ...Object.values(eingaben)].some(text);
+  const dauerAngaben = (recurrence: Recurrence) => ({ ...angaben(), recurrence, nextDate: datum, endDate: ende || null });
+  const stand = JSON.stringify([wofuer, nummer, kontaktId, eingaben, wiederholen, ende]);
+  const [anfang] = useState(stand);
+  const geaendert = stand !== anfang;
   const felder = { art, setArt, setBezugId, kunden, setKunden, kontaktId, setKontaktId, datum, setDatum, leistung, setLeistung, nummer, setNummer };
+  const wieder = { dauer, intervall, setWiederholen, ende, setEnde, dauerAngaben };
   const weitere = { wofuer, setWofuer, setGewaehlt, vorschrift, setVorschrift, eingaben, setEingaben, setKonto, datei, setDatei };
-  return { ...felder, ...weitere, minderbar, bezug, behandlung, betraege, steuerfrei, eltern, ownAccountId, pruefung, angaben, geaendert };
+  return { ...felder, ...weitere, ...wieder, minderbar, bezug, behandlung, betraege, steuerfrei, eltern, ownAccountId, pruefung, angaben, geaendert };
 }
 
 type Zustand = ReturnType<typeof useEinnahme>;
+
+function knopf(z: Zustand): string {
+  if (z.dauer) return "Speichern";
+  if (z.intervall) return "Wiederkehrend anlegen";
+  return z.art === "einnahme" ? "Einnahme buchen" : "Minderung buchen";
+}
 
 /** Einnahme oder Minderung ohne eigene Rechnung: ein offener Posten wie eine übernommene Rechnung, notfalls mit Eigenbeleg */
 export function EinnahmeForm({ vorgaben }: { vorgaben: Vorgaben }) {
   const z = useEinnahme(vorgaben);
   const navigate = useNavigate();
   const erfassen = useServerFn(einnahmeErfassenFn);
+  const dauerSpeichern = useServerFn(saveDauereinnahme);
   const { busy, notice, run } = useAction();
-  const [neuerKunde, setNeuerKunde] = useState<string | null>(null);
   const [warnung, setWarnung] = useState<UmsatzgrenzeBestaetigung | null>(null);
 
   const speichern = (bestaetigt?: UmsatzgrenzeBestaetigung) =>
     void run(async () => {
+      if (z.intervall) {
+        const { grund } = await dauerSpeichern({ data: { id: z.dauer?.id ?? null, angaben: z.dauerAngaben(z.intervall) } });
+        // Neu ist sie schon gespeichert, ein zweiter Versuch legte sie doppelt an: Der Grund steht in der Liste an ihr
+        if (grund && z.dauer) throw new Error(grund);
+        return navigate({ to: "/dauerbelege", ignoreBlocker: true });
+      }
       const form = new FormData();
       form.set("angaben", JSON.stringify({ ...z.angaben(), ...(bestaetigt ? { bestaetigt } : {}) }));
       if (z.datei) form.set("file", z.datei);
@@ -123,49 +159,28 @@ export function EinnahmeForm({ vorgaben }: { vorgaben: Vorgaben }) {
           if (z.pruefung.check()) speichern();
         }}
       >
-        <Optionsfelder<Art>
-          label="Was möchtest du erfassen?"
-          options={[
-            { value: "einnahme", label: "Einnahme" },
-            { value: "minderung", label: "Einnahmenminderung" },
-          ]}
-          value={z.art}
-          onChange={z.setArt}
-        />
+        {!z.dauer && (
+          <Optionsfelder<Art>
+            label="Was möchtest du erfassen?"
+            options={[
+              { value: "einnahme", label: "Einnahme" },
+              { value: "minderung", label: "Einnahmenminderung" },
+            ]}
+            value={z.art}
+            onChange={z.setArt}
+          />
+        )}
         <p className="small muted" style={{ margin: 0 }}>
           {z.art === "einnahme"
             ? "Für Verkäufe ohne Rechnung aus OpenBuch, etwa Tageseinnahmen oder die Abrechnung einer Plattform. Zuschüsse und Erstattungen buchst du direkt am Umsatz in der Bank."
             : "Für Geld, das du zurückgibst oder nicht bekommst, etwa ein Bonus oder eine Kulanzzahlung. Eine Rechnung aus OpenBuch korrigierst du an der Rechnung selbst."}
         </p>
         {z.art === "minderung" && <BezugFeld z={z} />}
-        {!z.bezug && (
-          <Field label="Kunde" hint="Leer: Die Einnahme steht beim Sammelkontakt, etwa für Barverkäufe.">
-            {(control) => (
-              <ContactCombobox
-                {...control}
-                rolle="kunde"
-                contacts={z.kunden}
-                contactId={z.kontaktId}
-                placeholder="Diverse Kunden"
-                onChoose={z.setKontaktId}
-                onCreate={setNeuerKunde}
-                onContactSaved={(saved) => z.setKunden((liste) => replaceContactChoice(liste, saved, "kunde"))}
-              />
-            )}
-          </Field>
-        )}
-        <Field label="Wofür" error={z.pruefung.error("wofuer")}>
+        {!z.bezug && <KundeFeld z={z} />}
+        <Field label="Wofür" error={z.pruefung.error("wofuer")} hint={z.intervall ? "„Miete {zeitraum}“ wird je Termin zu „Miete Januar 2027“." : undefined}>
           {(control) => <input {...control} value={z.wofuer} maxLength={300} onChange={(e) => z.setWofuer(e.target.value)} />}
         </Field>
-        <div className="form-row cols-3">
-          <Field label="Datum">{(control) => <DatumFeld {...control} value={z.datum} onChange={z.setDatum} required />}</Field>
-          <Field label="Leistung am" hint="Nur wenn sie an einem anderen Tag war">
-            {(control) => <DatumFeld {...control} value={z.leistung} onChange={z.setLeistung} />}
-          </Field>
-          <Field label="Nummer" hint="Leer: OpenBuch vergibt eine">
-            {(control) => <input {...control} value={z.nummer} maxLength={40} onChange={(e) => z.setNummer(e.target.value)} />}
-          </Field>
-        </div>
+        <TerminFelder z={z} />
         <SteuerFelder z={z} kleinunternehmer={vorgaben.kleinunternehmer} />
         {z.eltern && (
           <EigenesKontoWahl
@@ -178,32 +193,24 @@ export function EinnahmeForm({ vorgaben }: { vorgaben: Vorgaben }) {
             hint={null}
           />
         )}
-        <Field label="Beleg (optional)" hint="PDF oder Foto bis 20 MB. Ohne Datei schreibt OpenBuch einen Eigenbeleg.">
-          {(control) => (
-            <FilePicker
-              {...control}
-              accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"
-              onChange={(event) => z.setDatei(event.target.files?.[0] ?? null)}
-            />
-          )}
-        </Field>
+        {!z.intervall && (
+          <Field label="Beleg (optional)" hint="PDF oder Foto bis 20 MB. Ohne Datei schreibt OpenBuch einen Eigenbeleg.">
+            {(control) => (
+              <FilePicker
+                {...control}
+                accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"
+                onChange={(event) => z.setDatei(event.target.files?.[0] ?? null)}
+              />
+            )}
+          </Field>
+        )}
         <NoticeBanner notice={notice} />
         <div className="actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? "Bucht …" : z.art === "einnahme" ? "Einnahme buchen" : "Minderung buchen"}
+            {busy ? "Speichert …" : knopf(z)}
           </button>
         </div>
       </form>
-      <NewContactDialog
-        rolle="kunde"
-        name={neuerKunde}
-        onSaved={(saved) => {
-          z.setKunden((liste) => [...liste.filter((k) => k.id !== saved.id), savedAsChoice(saved)]);
-          z.setKontaktId(saved.id);
-        }}
-        onPickExisting={z.setKontaktId}
-        onClose={() => setNeuerKunde(null)}
-      />
       {warnung && (
         <UmsatzgrenzeDialog
           warnung={warnung}
@@ -218,6 +225,91 @@ export function EinnahmeForm({ vorgaben }: { vorgaben: Vorgaben }) {
         </UmsatzgrenzeDialog>
       )}
     </section>
+  );
+}
+
+function KundeFeld({ z }: { z: Zustand }) {
+  const [neuerKunde, setNeuerKunde] = useState<string | null>(null);
+  return (
+    <>
+      <Field label="Kunde" hint="Leer: Die Einnahme steht beim Sammelkontakt, etwa für Barverkäufe.">
+        {(control) => (
+          <ContactCombobox
+            {...control}
+            rolle="kunde"
+            contacts={z.kunden}
+            contactId={z.kontaktId}
+            placeholder="Diverse Kunden"
+            onChoose={z.setKontaktId}
+            onCreate={setNeuerKunde}
+            onContactSaved={(saved) => z.setKunden((liste) => replaceContactChoice(liste, saved, "kunde"))}
+          />
+        )}
+      </Field>
+      <NewContactDialog
+        rolle="kunde"
+        name={neuerKunde}
+        onSaved={(saved) => {
+          z.setKunden((liste) => [...liste.filter((k) => k.id !== saved.id), savedAsChoice(saved)]);
+          z.setKontaktId(saved.id);
+        }}
+        onPickExisting={z.setKontaktId}
+        onClose={() => setNeuerKunde(null)}
+      />
+    </>
+  );
+}
+
+/** Datum und Leistung einer einzelnen Einnahme; mit Intervall der nächste Termin und das Ende */
+function TerminFelder({ z }: { z: Zustand }) {
+  return (
+    <>
+      <div className="form-row cols-3">
+        <Field label={z.dauer ? "Nächster Termin" : z.intervall ? "Erster Termin" : "Datum"}>
+          {(control) => <DatumFeld {...control} value={z.datum} onChange={z.setDatum} required />}
+        </Field>
+        {!z.intervall && (
+          <>
+            <Field label="Leistung am" hint="Nur wenn sie an einem anderen Tag war">
+              {(control) => <DatumFeld {...control} value={z.leistung} onChange={z.setLeistung} />}
+            </Field>
+            <Field label="Nummer" hint="Leer: OpenBuch vergibt eine">
+              {(control) => <input {...control} value={z.nummer} maxLength={40} onChange={(e) => z.setNummer(e.target.value)} />}
+            </Field>
+          </>
+        )}
+        {z.art === "einnahme" && z.intervall && <WiederholenFeld z={z} />}
+        {z.intervall && (
+          <Field label="Endet nach dem (optional)" error={z.pruefung.error("ende")}>
+            {(control) => <DatumFeld {...control} value={z.ende} onChange={z.setEnde} />}
+          </Field>
+        )}
+      </div>
+      {z.art === "einnahme" && !z.intervall && <WiederholenFeld z={z} />}
+      {z.intervall && (
+        <p className="small muted" style={{ margin: 0 }}>
+          Zu jedem Termin bucht OpenBuch eine Einnahme mit Eigenbeleg, etwa für eine Miete mit Vertrag. Musst du deinem Kunden eine Rechnung schreiben, nimm
+          eine wiederkehrende Rechnung.
+        </p>
+      )}
+    </>
+  );
+}
+
+function WiederholenFeld({ z }: { z: Zustand }) {
+  return (
+    <Field label="Wiederholen">
+      {(control) => (
+        <select {...control} value={z.intervall} onChange={(e) => z.setWiederholen(e.target.value as Recurrence | "")}>
+          {!z.dauer && <option value="">Nein, einmalig</option>}
+          {RECURRENCE_KEYS.map((r) => (
+            <option key={r} value={r}>
+              {recurrenceLabel(r)}
+            </option>
+          ))}
+        </select>
+      )}
+    </Field>
   );
 }
 

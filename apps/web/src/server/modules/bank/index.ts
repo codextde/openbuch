@@ -273,5 +273,6 @@ export { gezahlteSteuern, letzteVorauszahlungen } from "./gezahlte-steuern.ts";
 export { kontoStandAm } from "./kontostand.ts";
 export { insertAllocation } from "./settlement-store.ts";
 export { privatOffen, privatZahlen, privatZahlungSchema, PRIVATES_KONTO } from "./openbuch/privat-zahlung.ts";
+export { andereAbbuchung } from "./openbuch/dauerbeleg-abweichung.ts";
 export { type SkontoAngabe, skontoAngaben, skontoStufen } from "./openbuch/skonto-angaben.ts";
 export { hatEntnahmezeile, skontoMoeglich } from "./skonto-moeglich.ts";

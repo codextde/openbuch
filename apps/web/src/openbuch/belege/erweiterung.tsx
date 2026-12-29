@@ -21,10 +21,15 @@ export function useBelegErweiterung(
   const [skontoOffen, setSkontoOffen] = useState(false);
   // Vor dem Buchen steht der Knopf unter der Fälligkeit im Formular, danach ist das Formular gesperrt
   const skontoImMenue = seite.inhaber && doc.lockedAt && doc.payment === "bank" && !data.cancellation && !data.ausgeglichen && !openbuch.skonto.hindernis;
+  // Aus dem Beleg wird eine Vorlage; er selbst bleibt, wie er ist
+  const alsDauerbeleg = seite.inhaber && doc.gross > 0 && doc.documentDate && !doc.recurringDocumentId && !doc.abgelegtAm && !data.cancellation;
   return {
     menue: [
       ...(openbuch.eRechnung ? [{ key: "xml", label: "E-Rechnung (XML) herunterladen", href: `/api/e-rechnung/${doc.id}` }] : []),
       ...(skontoImMenue ? [{ key: "skonto", label: openbuch.skonto.angabe ? "Skonto ändern" : "Skonto eintragen", onSelect: () => setSkontoOffen(true) }] : []),
+      ...(alsDauerbeleg
+        ? [{ key: "dauerbeleg", label: "Dauerbeleg daraus anlegen", onSelect: () => void navigate({ to: "/dauerbelege/neu", search: { beleg: doc.id } }) }]
+        : []),
       ...dateien.menue,
       ...korrektur.menue,
     ],

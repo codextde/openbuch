@@ -2,9 +2,8 @@
  * Dauerbelege (Roadmap Platz 8): Vorlagen für wiederkehrende Ausgaben wie Miete, Versicherung, Leasing oder Abos. Vorbild
  * ist der Dauerbeleg in Lexware Office (help.lexware.de, „Regelmäßige Buchungen: So legst du Dauerbelege an“): einmal mit
  * Vertragsdokument, Vertragspartner, Kategorie, Intervall und Start erfassen, Änderungen gelten für künftige Belege,
- * deaktivieren hält ihn an. Anders als dort bucht Haben nichts selbst: Jeder Termin wird ein Beleg „Zu prüfen“
- * (dauerbelege-lauf.ts). Der Vertragsbeginn (`startDate`) ist ein eigenes, optionales Feld für den Vertragszeitraum und
- * steuert den Lauf nicht (#3274): Termine kommen allein aus `nextDate`, `recurrence` und `endDate`.
+ * deaktivieren hält ihn an. Jeder Termin wird ein Beleg „Zu prüfen“, auf Wunsch gleich gebucht (dauerbelege-lauf.ts). Der
+ * Vertragsbeginn (`startDate`) steuert den Lauf nicht (#3274): Termine kommen allein aus `nextDate`, `recurrence` und `endDate`.
  */
 import { neueDateiSeit } from "./dauerbeleg-datei.ts";
 import { mapSevRecurringVoucher, type SevDauerbeleg, type SevVoucher, type SevVoucherPos } from "@haben/import";
@@ -38,6 +37,7 @@ import { contactRoleProblem } from "../stammdaten/index.ts";
 import { pruefeBelegKostenstellen } from "./beleg-kostenstellen.ts";
 import { documentFileProblem } from "./belegdatei.ts";
 import { pruefeVorlagenKonten } from "./dauerbeleg-konten.ts";
+import { pruefeEigenbelegSteuer } from "./openbuch/dauerbeleg-steuer.ts";
 
 export type Dauerbeleg = typeof schema.recurringDocuments.$inferSelect;
 
@@ -197,16 +197,17 @@ export async function dauerbelegName(id: string): Promise<string | null> {
   return row?.name ?? null;
 }
 
-export async function createDauerbeleg(actor: string, input: DauerbelegInput, file: DauerbelegFile): Promise<Dauerbeleg> {
+/** Ohne Datei ein Entwurf: angehalten, bis ein Dokument da ist */
+export async function createDauerbeleg(actor: string, input: DauerbelegInput, file: DauerbelegFile | null): Promise<Dauerbeleg> {
   const row = values(input);
   const vorlage = await withActor(actor, async (tx) => {
     await checkSupplier(tx, row.supplierContactId);
     await pruefeVorlagenKonten(tx, row.amounts, []);
     await pruefeBelegKostenstellen(tx, row.amounts, []);
-    const contract = await storeContract(tx, file);
+    const contract = file ? { ...(await storeContract(tx, file)), fileAt: new Date() } : { status: "pausiert" as const };
     const [created] = await tx
       .insert(schema.recurringDocuments)
-      .values({ ...row, ...contract, fileAt: new Date(), startDate: row.startDate === undefined ? row.nextDate : row.startDate })
+      .values({ ...row, ...contract, startDate: row.startDate === undefined ? row.nextDate : row.startDate })
       .returning();
     return created!;
   });
@@ -251,6 +252,7 @@ export async function updateDauerbeleg(actor: string, id: string, input: Dauerbe
     await pruefeVorlagenKonten(tx, row.amounts, previous.amounts);
     await pruefeBelegKostenstellen(tx, row.amounts, previous.amounts);
     await checkUnitChange(tx, id, previous.recurrence, row.recurrence);
+    if (!file) pruefeEigenbelegSteuer(previous.filename, row);
     const contract = file ? await storeContract(tx, file) : {};
     // Ohne Ankertag in der Eingabe behält ein unveränderter Monatstermin den gespeicherten Ankertag, sonst würde aus dem
     // Monatsletzten nach einer Änderung am 28.02. der 28. Mit Feld gilt die Eingabe (#3390). Nur bei Monaten: Wochenläufe

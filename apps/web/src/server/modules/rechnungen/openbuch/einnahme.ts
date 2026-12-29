@@ -1,4 +1,4 @@
-import { addDays, type Cents, inCents, netOf, TAX_RATES, TAX_TREATMENTS, type BasisPoints } from "@haben/core";
+import { addDays, type Cents, inCents, kalenderjahr, netOf, TAX_RATES, TAX_TREATMENTS, type BasisPoints } from "@haben/core";
 import { blattPdf, type IncomingInvoice } from "@haben/dokumente";
 import { and, desc, eq, isNotNull, like, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -76,7 +76,7 @@ const euro = (cents: Cents) => `${(cents / 100).toLocaleString("de-DE", { minimu
 
 /** Nächste freie Nummer wie „EIN-2026-0007“; vergeben zwei gleichzeitig dieselbe, lehnt die Datenbank die zweite ab */
 async function naechsteNummer(e: Einnahme): Promise<string> {
-  const anfang = `${KENNUNG[e.art]}-${e.datum.slice(0, 4)}-`;
+  const anfang = `${KENNUNG[e.art]}-${kalenderjahr(e.datum)}-`;
   const { number } = schema.invoices;
   const [letzte] = await db
     .select({ number })
@@ -146,6 +146,8 @@ export async function einnahmeErfassen(
   raw: EinnahmeInput,
   file: Uint8Array | null,
   umsatzStand: UmsatzStand,
+  /** Läuft in der Transaktion der Buchung, etwa um den Termin einer wiederkehrenden Einnahme abzuhaken */
+  danach?: (tx: Tx, invoiceId: string) => Promise<void>,
 ): Promise<{ id: string; nummer: string }> {
   const e = einnahmeSchema.parse(raw);
   if (e.datum > today()) throw new InvoiceError("Das Datum liegt in der Zukunft.");
@@ -175,7 +177,7 @@ export async function einnahmeErfassen(
     pdf,
     umsatzStand,
     null,
-    undefined,
+    danach,
     async (tx, { beleg }) => {
       const lines = beleg.lines.map((l) => ({ ...l, description: e.wofuer, ownAccountId: e.ownAccountId }));
       await pruefeErloeskonten(tx, { taxTreatment: e.behandlung, lines } as unknown as Parameters<typeof pruefeErloeskonten>[1], lines as never, null);

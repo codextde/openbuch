@@ -176,11 +176,6 @@ function InvoicesPage() {
                 Ausgangsrechnung hochladen
               </button>
             )}
-            {inhaber && (
-              <Link to="/rechnungen/einnahme" className="btn">
-                Einnahme ohne Rechnung
-              </Link>
-            )}
             {inhaber && schreiben && (
               <Link to="/rechnungen/gutschrift" className="btn">
                 Gutschrift an Lieferanten
@@ -196,6 +191,11 @@ function InvoicesPage() {
       </div>
       {/* Wiederkehrend und Mahnwesen sind Arbeit des Inhabers */}
       {inhaber && <InvoiceTabs />}
+      {inhaber && (
+        <p className="small muted" style={{ margin: 0 }}>
+          Ohne Rechnung verkauft? <Link to="/rechnungen/einnahme">Einnahme erfassen</Link>
+        </p>
+      )}
       {inhaber && <AusgangsrechnungEingang importing={importing} onClose={() => setImporting(false)} eingehend={uebernehmen} />}
       <NoticeBanner notice={notice} />
       {inhaber && <FreigabeHinweis weg={geladen.freigabe} />}

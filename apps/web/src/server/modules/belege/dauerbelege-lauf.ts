@@ -2,7 +2,8 @@
  * Lauf der Dauerbelege: legt zu jedem fälligen Termin einen Beleg „Zu prüfen“ an, nach dem Muster der wiederkehrenden
  * Rechnungen (rechnungen/recurring.ts, docs/architektur.md › Hintergrundarbeit). Je Termin eine Transaktion: Vorlage
  * sperren, Beleg anlegen, nächsten Termin weiterrücken. Je Vorlage und Periode entsteht höchstens ein Beleg (eindeutiger
- * Index documents_recurring_period), auch nach einem Neustart oder bei zwei gleichzeitigen Läufen.
+ * Index documents_recurring_period), auch nach einem Neustart oder bei zwei gleichzeitigen Läufen. Auf Wunsch bucht er ihn gleich
+ * (openbuch/gleich-buchen.ts).
  */
 import { datumDeutsch, dauerbelegFaellig, dauerbelegPeriode, dauerbelegPositionen, dauerbelegSummen, dauerbelegText, folgeTermin } from "@haben/core";
 import { and, eq, lte } from "drizzle-orm";
@@ -15,6 +16,7 @@ import { betraegeJeSatz } from "./belegbetraege.ts";
 import { mitEigenenKonten } from "./dauerbeleg-konten.ts";
 import { DauerbelegError, type Dauerbeleg } from "./dauerbelege.ts";
 import { bucheUndOrdneZuIn } from "./beleg-zuordnen.ts";
+import { gleichBuchen } from "./openbuch/gleich-buchen.ts";
 import { schreibePositionen, sperreKostenstellen } from "./positionen.ts";
 
 /** Wer die Belege eines Laufs im Audit-Log angelegt hat */
@@ -48,8 +50,8 @@ function noteFor(vorlage: Dauerbeleg, termin: string): string {
   return lines.filter(Boolean).join("\n");
 }
 
-/** Legt den Beleg zum Termin an; false, wenn es für die Periode schon einen gibt */
-async function insertBeleg(tx: Tx, vorlage: Dauerbeleg, termin: string): Promise<boolean> {
+/** Legt den Beleg zum Termin an und liefert seine ID; null, wenn es für die Periode schon einen gibt */
+async function insertBeleg(tx: Tx, vorlage: Dauerbeleg, termin: string): Promise<string | null> {
   const totals = dauerbelegSummen(vorlage.amounts);
   const positionen = await mitEigenenKonten(tx, dauerbelegPositionen(vorlage));
   await sperreKostenstellen(tx, positionen);
@@ -71,7 +73,7 @@ async function insertBeleg(tx: Tx, vorlage: Dauerbeleg, termin: string): Promise
     })
     .onConflictDoNothing({ target: [schema.documents.recurringDocumentId, schema.documents.recurringPeriod] })
     .returning({ id: schema.documents.id });
-  if (!created) return false;
+  if (!created) return null;
   const rows = vorlage.amounts.filter((a) => a.net !== 0 || a.tax !== 0);
   // `document_amounts` trägt die Summe je Satz (eindeutiger Index); die Positionen teilen sie auf (#1975). Mit Fläche
   // steht je Position eine Entnahme daneben, beide mit demselben Satz (#3080)
@@ -83,7 +85,7 @@ async function insertBeleg(tx: Tx, vorlage: Dauerbeleg, termin: string): Promise
     created.id,
     positionen.map((p) => ({ ...p, description: dauerbelegText(p.description, termin), originalNet: null })),
   );
-  return true;
+  return created.id;
 }
 
 /**
@@ -99,14 +101,15 @@ async function runTermin(id: string, heute: string): Promise<{ created: boolean 
       await tx.update(schema.recurringDocuments).set({ status: "beendet", lastRunAt: new Date() }).where(eq(schema.recurringDocuments.id, id));
       return null;
     }
-    const created = await insertBeleg(tx, vorlage, termin);
+    const beleg = await insertBeleg(tx, vorlage, termin);
+    const liegen = beleg && (await gleichBuchen(tx, vorlage, beleg, termin));
     const nextDate = folgeTermin(termin, vorlage);
     const ended = vorlage.endDate !== null && nextDate > vorlage.endDate;
     await tx
       .update(schema.recurringDocuments)
-      .set({ nextDate, status: ended ? "beendet" : "aktiv", lastRunAt: new Date(), lastError: null })
+      .set({ nextDate, status: ended ? "beendet" : "aktiv", lastRunAt: new Date(), lastError: liegen })
       .where(eq(schema.recurringDocuments.id, id));
-    return { created };
+    return { created: beleg !== null };
   });
 }
 

@@ -304,6 +304,7 @@ export const MIT_DATEN_DATEIEN = [
   "markenprofile.spec.ts",
   "mehrere-inhaber.spec.ts",
   "nav-einfahrbar.spec.ts",
+  "openbuch-belege.spec.ts",
   "planung.spec.ts",
   "platzhalter.spec.ts",
   "rechtsform.spec.ts",

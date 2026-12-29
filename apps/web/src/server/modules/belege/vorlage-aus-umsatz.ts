@@ -70,7 +70,7 @@ async function letzteBuchung(transactionIds: string[]) {
   return zuordnung ?? null;
 }
 
-async function belegMitPositionen(id: string) {
+export async function belegMitPositionen(id: string) {
   const d = schema.documents;
   const [beleg] = await db
     .select({

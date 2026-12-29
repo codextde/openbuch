@@ -1,4 +1,4 @@
-import type { BasisPoints } from "@haben/core";
+import { type BasisPoints, type Cents, RECURRENCE_KEYS } from "@haben/core";
 import type { Befund } from "@haben/dokumente";
 import { boolean, date, integer, jsonb, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
@@ -69,4 +69,44 @@ export const buchungDateien = pgTable("openbuch_buchung_dateien", {
   mimeType: text("mime_type").notNull(),
   size: integer("size").notNull(),
   hinzugefuegtAt: zeit("hinzugefuegt_at").notNull().defaultNow(),
+});
+
+/** Zusatz an den Dauerbelegen von Haben (`recurringDocuments` in schema.ts) */
+export const dauerbelegZusatz = pgTable("recurring_documents", {
+  id: uuid("id").primaryKey(),
+  gleichBuchen: boolean("openbuch_gleich_buchen").notNull().default(false),
+});
+
+/** Was jeder Termin einer Dauereinnahme trägt; Datum und Nummer kommen erst mit dem Termin */
+export interface DauereinnahmeAngaben {
+  wofuer: string;
+  behandlung: "regulaer" | "steuerfrei" | "steuerfrei_vorsteuer" | "nicht_steuerbar" | "kleinunternehmer";
+  vorschrift: string;
+  betraege: { satz: BasisPoints; brutto: Cents }[];
+  ownAccountId: string | null;
+}
+
+export const dauereinnahmen = pgTable("openbuch_dauereinnahmen", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** Leer: Sammelkontakt */
+  kontaktId: uuid("kontakt_id"),
+  angaben: jsonb("angaben").$type<DauereinnahmeAngaben>().notNull(),
+  recurrence: text("recurrence", { enum: RECURRENCE_KEYS }).notNull(),
+  anchorDay: smallint("anchor_day").notNull(),
+  nextDate: date("next_date", { mode: "string" }).notNull(),
+  endDate: date("end_date", { mode: "string" }),
+  status: text("status", { enum: ["aktiv", "pausiert", "beendet"] })
+    .notNull()
+    .default("aktiv"),
+  lastError: text("last_error"),
+  erstelltAt: zeit("erstellt_at").notNull().defaultNow(),
+  geaendertAt: zeit("geaendert_at").notNull().defaultNow(),
+});
+
+export const dauereinnahmeTermine = pgTable("openbuch_dauereinnahme_termine", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  dauereinnahmeId: uuid("dauereinnahme_id").notNull(),
+  periode: date("periode", { mode: "string" }).notNull(),
+  invoiceId: uuid("invoice_id").notNull(),
+  erstelltAt: zeit("erstellt_at").notNull().defaultNow(),
 });

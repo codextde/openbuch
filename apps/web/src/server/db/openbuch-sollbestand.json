@@ -87,6 +87,34 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_dauereinnahme_termine",
+        "name": "openbuch_dauereinnahme_termine_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_dauereinnahme_termine_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_dauereinnahme_termine FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_dauereinnahme_termine",
+        "name": "openbuch_dauereinnahme_termine_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_dauereinnahme_termine_no_truncate BEFORE TRUNCATE ON public.openbuch_dauereinnahme_termine FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_dauereinnahmen",
+        "name": "openbuch_dauereinnahmen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_dauereinnahmen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_dauereinnahmen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_dauereinnahmen",
+        "name": "openbuch_dauereinnahmen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_dauereinnahmen_no_truncate BEFORE TRUNCATE ON public.openbuch_dauereinnahmen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_e_rechnung_pruefungen",
         "name": "openbuch_e_rechnung_pruefungen_audit",
         "enabled": "O",

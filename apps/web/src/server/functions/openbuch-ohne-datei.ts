@@ -5,7 +5,7 @@ import { UserError } from "../errors.ts";
 import { authMiddleware } from "../middleware.ts";
 import { kleinunternehmerStand } from "../modules/auswertungen/index.ts";
 import { privatOffen, privatZahlen, privatZahlungSchema } from "../modules/bank/index.ts";
-import { belegdateiAlsPdf, DocumentError, eigenbelegErfassen, eigenbelegSchema, MAX_DOCUMENT_SIZE } from "../modules/belege/index.ts";
+import { belegdateiAlsPdf, DocumentError, eigenbelegErfassen, eigenbelegSchema, getDauereinnahme, MAX_DOCUMENT_SIZE } from "../modules/belege/index.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { einnahmeErfassen, einnahmeSchema, minderbareEinnahmen, UmsatzgrenzeError } from "../modules/rechnungen/index.ts";
 import { listCustomerChoicesWithCountry, listGbrPartners, loadCompany } from "../modules/stammdaten/index.ts";
@@ -36,18 +36,22 @@ export const eigenbelegErfassenFn = createServerFn({ method: "POST" })
 
 export const getEinnahmeVorgaben = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async () => {
-    const [company, kunden, konten, minderbar] = await Promise.all([
+  .validator(z.object({ dauer: z.uuid().nullable() }))
+  .handler(async ({ data }) => {
+    const [company, kunden, konten, minderbar, dauer] = await Promise.all([
       loadCompany(),
       listCustomerChoicesWithCountry(),
       ownAccountsOverview(),
       minderbareEinnahmen(),
+      data.dauer ? getDauereinnahme(data.dauer) : null,
     ]);
     return {
       kleinunternehmer: company.kleinunternehmer,
       kunden,
       erloeskonten: konten.accounts.filter((konto) => istErtragEltern(konto.parentCategory)),
       minderbar,
+      /** Die wiederkehrende Einnahme, die geändert wird */
+      dauer,
     };
   });
 
