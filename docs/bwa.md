@@ -57,4 +57,4 @@ Zeilen, die in allen Spalten 0 sind, fehlen, Summen und Ergebnisse ausgenommen; 
 
 </div>
 
-Außerdem: [Abschreibungen in der BWA](bwa-abschreibungen.md).
+Außerdem: [Jahresübersicht, Rückschau, Plan und Ist](bwa-ansichten.md), [Abschreibungen in der BWA](bwa-abschreibungen.md).

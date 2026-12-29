@@ -22,6 +22,10 @@ export { datevSachkontenSalden, datevSalden, hasOpeningBalances, type DatevSalde
 export { datevSteuerHinweise } from "./datev-steuer.ts";
 export { buildDatevBuchungsstapel, DATEV_AUTOMATIC_ACCOUNTS, splitEntry, type DatevExportEntry } from "./datev-export.ts";
 export { datevSteuerstapel } from "./datev-export-steuer.ts";
+export { KONTENLAENGE_HOECHSTENS, KONTENLAENGE_STANDARD, datevKonto, type DatevKontenangaben, type DatevZusatz } from "./datev-zusatz.ts";
+export { datevZuordnungProblem } from "./datev-zuordnung.ts";
+export * from "./datev-belege.ts";
+export { datevKontoumsaetze } from "./datev-bank-export.ts";
 export { aufSammelkreditor, type PersonenkontoBezug, personenkontenEinsetzen } from "./datev-personenkonten.ts";
 export type { DatevHeader, DatevBooking, DatevStack, DatevYearSums } from "./datev.ts";
 export { isDatevStammdaten, parseDatevStammdaten, type DatevGpRow, type DatevStammdatenResult } from "./datev-stammdaten.ts";

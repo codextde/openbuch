@@ -30,7 +30,7 @@ import {
   gesendeteAbweichungen,
   quartalVon,
   ZM_POSTEN,
-  zmAbweichungen,
+  zmAbweichungenImQuartal,
   zmAbweichungenImJahr,
   type PreflightIssue,
   type ZmAbweichung,
@@ -227,7 +227,7 @@ export async function vatAbgleich(period: VatPeriod): Promise<Abgleich> {
   const { from, to } = yearRange(period.year);
   const abgleich = vatRows(period, await journalBuchungen(from, to), await versteuerungForYear(period.year));
   // Ist die ZM des Quartals schon gesendet, prüft die Vorprüfung sie gegen das Quartal aus dem Journal
-  abgleich.zeilen.push(...(await zmAbweichungen(quartalVon(period))).map(zmZeile));
+  abgleich.zeilen.push(...(await zmAbweichungenImQuartal(quartalVon(period))).map(zmZeile));
   return ohneUebernommene(period.year, abgleich, await uebernommeneBefunde(db));
 }
 

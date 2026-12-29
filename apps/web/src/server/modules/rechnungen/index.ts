@@ -69,6 +69,7 @@ export {
   schonGemahnt,
 } from "./dunning.ts";
 export { dunningHoldsFor } from "./dunning-hold.ts";
+export { importedDunnings } from "./mahnung-altbestand.ts";
 export { type GemahnteRate, ratenplaeneFor, type RatenStand } from "./ratenzahlung.ts";
 export {
   ratenHindernis,

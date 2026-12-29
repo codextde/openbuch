@@ -15,7 +15,13 @@ vi.mock("../../server/functions/vat.ts", () => ({}));
 vi.mock("../../server/functions/zahlungserinnerung.ts", () => ({}));
 vi.mock("../../server/functions/liquiditaet.ts", () => ({}));
 vi.mock("../../server/functions/quotes.ts", () => ({}));
-vi.mock("../../server/functions/uebersicht.ts", () => ({}));
+vi.mock("../../server/functions/uebersicht.ts", () => ({
+  aktualisiereKonten: () => undefined,
+  getGeschaeftsentwicklung: () => undefined,
+  saveEntwicklungAnsichtFn: () => undefined,
+  saveOverviewCardsFn: () => undefined,
+}));
+vi.mock("../../server/functions/documents-upload.ts", () => ({ uploadDocuments: () => undefined }));
 vi.mock("../../server/functions/finanzamt.ts", () => ({ markPostfachDocument: () => undefined }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({
@@ -66,6 +72,7 @@ function fixture() {
     vertragsfristen: [] as { titel: string; datum: string; detail: string; link: string }[],
     /** Offene Belege für die Aufgabe „N Belege zu prüfen“ (getOverview) */
     belegeOffen: 0,
+    laufend: null,
     angebote: [],
     dauerbelegPreise: null,
     invoices: {
@@ -77,6 +84,16 @@ function fixture() {
       bank: [],
       payables: { total: 0, count: 0, overdueCount: 0, nextDue: null },
       revenuePreviousMonth: 0,
+      kasse: null,
+      abrufbar: false,
+      arbeit: {
+        rechnungsentwuerfe: 0,
+        angebotsentwuerfe: 0,
+        angebote: { anzahl: 0, summe: 0 },
+        faellig: { anzahl: 0, summe: 0 },
+        ueberfaellig: { anzahl: 0, summe: 0, seit: null },
+        zuZahlen: { anzahl: 0, summe: 0, naechste: null },
+      },
       failedMails: [],
     },
     backup: { failed: [], overdue: false, state: "ok" },
@@ -461,7 +478,7 @@ describe("Übersicht: Aufbau", () => {
     (state.data.invoices as { bank: unknown[] }).bank = [{ ...konto, name: "Rücklage", purpose: "steuer", balance: 50000 }];
     const html = render();
     expect(html).not.toContain("Offene Forderungen");
-    expect(html).not.toContain("0,00");
+    expect(html).not.toContain(">0,00");
   });
 
   it("Eine Kreditkarte steht nicht als Kontostand-Kachel, das Rücklagekonto danach schon (#2615)", () => {
@@ -469,6 +486,10 @@ describe("Übersicht: Aufbau", () => {
       { ...konto, name: "Firmenkarte", purpose: "kreditkarte", balance: -12345 },
       { ...konto, id: "k2", name: "Sparbuch", purpose: "ruecklage", balance: 50000 },
     ];
+    // Die Karte „Konten“ zeigt beide mit ihrem Stand, die Kachel gibt es nur ohne sie
+    expect(render()).toMatch(/Sparbuch.*500,00.*Firmenkarte.*-123,45/);
+    expect(render()).not.toContain("Kontostand Sparbuch");
+    state.data.karten = KARTEN_AB_WERK.map((karte) => ({ ...karte, sichtbar: karte.id !== "konten" }));
     const html = render();
     expect(html).toContain("Kontostand Sparbuch");
     expect(html).not.toContain("Firmenkarte");

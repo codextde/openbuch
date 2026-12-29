@@ -1,4 +1,4 @@
-import { kalenderjahrZeitraum, wirtschaftsjahrZu } from "@haben/core";
+import { addDays, kalenderjahrZeitraum, wirtschaftsjahrZu } from "@haben/core";
 import { sql } from "drizzle-orm";
 
 /*
@@ -14,8 +14,15 @@ import { sql } from "drizzle-orm";
  */
 export const stapelJahr = (wjBeginn: string, beginnMonat: number) => wirtschaftsjahrZu(wjBeginn, { beginnMonat }).jahr;
 
+/** Ein Archivjahr oder, beim Export für die Betriebsprüfung (zeitraum-pruefung.ts), ein freier Zeitraum */
+export type Abschnitt = number | { von: string; bis: string };
+const grenzen = (a: Abschnitt) => (typeof a === "number" ? kalenderjahrZeitraum(a) : a);
+
 /** Grenzen eines Archivjahrs: erster und letzter Tag für Datumsspalten */
-export const yearStart = (year: number) => kalenderjahrZeitraum(year).von;
-export const yearEnd = (year: number) => kalenderjahrZeitraum(year).bis;
+export const yearStart = (year: Abschnitt) => grenzen(year).von;
+export const yearEnd = (year: Abschnitt) => grenzen(year).bis;
 /** Beginn eines Jahres in deutscher Zeit, für Zeitstempel-Spalten */
-export const berlinStart = (year: number) => sql`(${`${yearStart(year)} 00:00:00`}::timestamp at time zone 'Europe/Berlin')`;
+export const berlinStart = (year: number) => tagesbeginn(yearStart(year));
+/** Ende eines Abschnitts in deutscher Zeit, selbst nicht mehr darin */
+export const berlinEnde = (abschnitt: Abschnitt) => tagesbeginn(addDays(yearEnd(abschnitt), 1));
+export const tagesbeginn = (tag: string) => sql`(${`${tag} 00:00:00`}::timestamp at time zone 'Europe/Berlin')`;

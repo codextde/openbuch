@@ -40,7 +40,7 @@ import { loadOwnAccountParents, refreshOwnAccountNames } from "../eigene-konten/
  */
 
 /** Saldo eines Kontos im Zeitraum, mit der Nummer, wie gebucht; aus Buchungen des Anlagenverzeichnisses je Anlage */
-interface KontoSaldo extends Form01Saldo {
+export interface KontoSaldo extends Form01Saldo {
   konto: string;
   anlage?: { id: string; name: string };
   /** Aus dem Plan statt aus einer Buchung */
@@ -48,7 +48,7 @@ interface KontoSaldo extends Form01Saldo {
 }
 
 /** Konten der regelmäßigen AfA (AfA, Kfz, GWG, Sammelposten) je Kontenrahmen; SKR04 4855 etwa ist dort ein Restbuchwert */
-function regelmaessigeAfa(): SQL {
+export function regelmaessigeAfa(): SQL {
   const e = schema.journalEntries;
   const l = schema.journalLines;
   const konten = (kr: Kontenrahmen) => {
@@ -160,7 +160,7 @@ export interface BwaForm01Konto {
 type SaldoMitAnlage = KontoSaldo & Partial<Pick<AnlagenSaldo, "verteilung">>;
 
 /** Salden und Beträge aus dem Anlagenverzeichnis im Zeitraum */
-async function saldenMitAnlagen(zeitraum: Zeitraum, q: Db | Tx): Promise<SaldoMitAnlage[]> {
+export async function saldenMitAnlagen(zeitraum: Zeitraum, q: Db | Tx): Promise<SaldoMitAnlage[]> {
   const einstellung = wirtschaftsjahrEinstellung(await loadCompany(q));
   const anlagen = await anlagenSalden(await anlagenFuerBwa(jahreVon(zeitraum, einstellung), q), q);
   return [...(await salden(zeitraum, q)), ...anlagen.filter((s) => imZeitraum(zeitraum, s.datum))];

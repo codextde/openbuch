@@ -248,6 +248,7 @@ describe.skipIf(!testDatabaseUrl)("Jahresarchiv (Postgres)", () => {
     expect(names).toEqual(
       [
         "LIESMICH.txt",
+        "gdpdu-01-03-2019.dtd",
         "index.xml",
         "auftragsbestaetigungen/AB-2026-001.pdf",
         "auftragsbestaetigungen/auftragsbestaetigungen.csv",

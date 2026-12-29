@@ -12,7 +12,9 @@ import { angemeldet, anmelden, inhaberEinladen, zugangAnlegen, zugangEntfernen }
 test.use(ANONYMOUS);
 
 const ZWEITE = { name: "Karla Karten", email: "karla.karten@example.com", password: "karla-passwort-e2e" };
-const AB_WERK = ["Zu erledigen", "Kennzahlen", "Letzte Voranmeldungen", "Letzte Rechnungen"];
+const AB_WERK = ["Zu erledigen", "Geschäftsentwicklung", "Kennzahlen", "Konten", "Offene Arbeit", "Letzte Voranmeldungen", "Letzte Rechnungen"];
+const OHNE_KENNZAHLEN = AB_WERK.filter((name) => name !== "Kennzahlen");
+const GEORDNET = [...OHNE_KENNZAHLEN.slice(0, -2), "Letzte Rechnungen", "Letzte Voranmeldungen", "Kennzahlen"];
 
 /** Was auf der Übersicht untereinander steht; die Kennzahlen haben keine Überschrift */
 const karten = (page: Page) => page.locator("main :is(h2, .grid-4)").evaluateAll((alle) => alle.map((e) => (e.matches("h2") ? e.textContent : "Kennzahlen")));
@@ -39,22 +41,26 @@ test("Karten ordnen und ausblenden: gilt nur für diesen Zugang, auch nach dem A
     await page.getByRole("button", { name: "Anpassen" }).focus();
     await page.keyboard.press("Enter");
     expect(await axeVerstoesse(page), "Fenster am Desktop").toEqual([]);
+    await expect(fenster(page).getByRole("checkbox", { name: "Geschäftsentwicklung" })).toBeFocused();
     const haken = fenster(page).getByRole("checkbox", { name: "Kennzahlen" });
-    await expect(haken).toBeFocused();
+    await haken.focus();
     await page.keyboard.press("Space");
     await expect(haken).not.toBeChecked();
     await page.keyboard.press("Tab");
-    await page.keyboard.press("Enter");
-    await expect(fenster(page).getByRole("button", { name: "Kennzahlen nach unten" })).toBeFocused();
-    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    // Der Fokus wandert mit der Karte, vier Schritte bis ans Ende
+    for (const stelle of [3, 4, 5, 6]) {
+      await expect(fenster(page).getByRole("button", { name: "Kennzahlen nach unten" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(fenster(page).getByText(`Kennzahlen: jetzt an Stelle ${stelle} von 6`)).toBeAttached();
+    }
     // Am Rand fehlt der Pfeil nach unten, der Fokus geht an den anderen
     await expect(fenster(page).getByRole("button", { name: "Kennzahlen nach oben" })).toBeFocused();
-    await expect(fenster(page).getByText("Kennzahlen: jetzt an Stelle 3 von 3")).toBeAttached();
     await fenster(page).getByRole("button", { name: "Speichern" }).focus();
     await page.keyboard.press("Enter");
     await expect(fenster(page)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Anpassen" })).toBeFocused();
-    await expect.poll(() => karten(page)).toEqual(["Zu erledigen", "Letzte Voranmeldungen", "Letzte Rechnungen"]);
+    await expect.poll(() => karten(page)).toEqual(OHNE_KENNZAHLEN);
   });
 
   await test.step("am Handy: Kennzahlen zurück, Rechnungen nach oben", async () => {
@@ -65,7 +71,7 @@ test("Karten ordnen und ausblenden: gilt nur für diesen Zugang, auch nach dem A
     await fenster(page).getByRole("checkbox", { name: "Kennzahlen" }).check();
     await fenster(page).getByRole("button", { name: "Letzte Rechnungen nach oben" }).click();
     await speichern(page);
-    await expect.poll(() => karten(page)).toEqual(["Zu erledigen", "Letzte Rechnungen", "Letzte Voranmeldungen", "Kennzahlen"]);
+    await expect.poll(() => karten(page)).toEqual(GEORDNET);
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
@@ -74,7 +80,7 @@ test("Karten ordnen und ausblenden: gilt nur für diesen Zugang, auch nach dem A
     await page.waitForURL(/\/login/);
     await anmelden(page, ZWEITE);
     await angemeldet(page);
-    await expect.poll(() => karten(page)).toEqual(["Zu erledigen", "Letzte Rechnungen", "Letzte Voranmeldungen", "Kennzahlen"]);
+    await expect.poll(() => karten(page)).toEqual(GEORDNET);
     await gehe(owner, "/");
     expect(await karten(owner)).toEqual(AB_WERK);
   });

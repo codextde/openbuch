@@ -27,12 +27,9 @@ async function betraegeJeBeleg(belege: readonly Beleg[]): Promise<Map<string, Be
 /** Wie in der Liste der Lieferant, vor dem Auslesen der Dateiname, hier ohne Endung */
 const nameVon = ({ supplierName, filename }: Beleg) => supplierName || filename.replace(/\.[^.]+$/, "");
 
-/** Die Belege, die die Liste mit dieser Auswahl zeigt, als ZIP mit den Originaldateien (#4059); Filter und Reihenfolge aus `belegtreffer` */
-export async function belegeZip(auswahl: BelegAuswahl, now: Date, grenze?: number): Promise<ListenZip> {
-  const { name: firma, kontenrahmen } = await loadCompany();
-  const belege = await belegtreffer(auswahl, kontenrahmen);
+export async function belegeAlsEintraege(belege: readonly Beleg[]): Promise<ListenEintrag[]> {
   const summen = await betraegeJeBeleg(belege);
-  const eintraege = belege.map((beleg) => ({
+  return belege.map((beleg) => ({
     nummer: beleg.invoiceNumber,
     datum: beleg.documentDate,
     name: nameVon(beleg),
@@ -41,5 +38,11 @@ export async function belegeZip(auswahl: BelegAuswahl, now: Date, grenze?: numbe
     gross: summen.get(beleg.id)?.gross,
     dateien: async () => [{ endung: EXTENSIONS[beleg.mimeType] ?? "bin", inhalt: new Uint8Array(await loadFile(beleg.sha256)) }],
   }));
+}
+
+/** Die Belege, die die Liste mit dieser Auswahl zeigt, als ZIP mit den Originaldateien (#4059); Filter und Reihenfolge aus `belegtreffer` */
+export async function belegeZip(auswahl: BelegAuswahl, now: Date, grenze?: number): Promise<ListenZip> {
+  const { name: firma, kontenrahmen } = await loadCompany();
+  const eintraege = await belegeAlsEintraege(await belegtreffer(auswahl, kontenrahmen));
   return listeAlsZip(eintraege, { art: "Belege", firma, now, grenze });
 }

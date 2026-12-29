@@ -55,7 +55,7 @@ Das Säulendiagramm zeigt je Monat die Einnahmen und Ausgaben netto nach Zahlung
 
 </div>
 
-Außerdem: [Gesamtumsatz nach § 19 UStG](auswertungen-gesamtumsatz.md), [Jahreswechsel](auswertungen-jahreswechsel.md), [Korrektur und Skonto](auswertungen-korrektur.md), [Übernommenes Journal](auswertungen-uebernahme.md).
+Außerdem: [EÜR und GuV mit Vorjahr](auswertungen-gewinn.md), [Offene-Posten-Liste](auswertungen-posten-liste.md), [Gesamtumsatz nach § 19 UStG](auswertungen-gesamtumsatz.md), [Jahreswechsel](auswertungen-jahreswechsel.md), [Korrektur und Skonto](auswertungen-korrektur.md), [Übernommenes Journal](auswertungen-uebernahme.md).
 
 ## Weitere Auswertungen auf der Seite
 

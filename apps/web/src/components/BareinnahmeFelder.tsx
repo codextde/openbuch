@@ -1,10 +1,11 @@
 import { bareinnahmeText, istSphaerenEinnahme, SPHAEREN_EINNAHMEN, type BareinnahmeAngabe } from "@haben/core";
 import { Field } from "./Field.tsx";
 
-/** Steuer einer Bareinnahme ohne Rechnung (#276); Kleinunternehmer ohne Umsatzsteuer, sonst 19 % oder 7 % */
+/** Steuer einer Bareinnahme ohne Rechnung (#276); Kleinunternehmer ohne Umsatzsteuer, sonst 19 %, 7 % oder 0 % für Photovoltaik */
 const OPTIONEN: { angabe: BareinnahmeAngabe; kleinunternehmer: boolean | null }[] = [
   { angabe: { behandlung: "regulaer", steuersatz: 1900 }, kleinunternehmer: false },
   { angabe: { behandlung: "regulaer", steuersatz: 700 }, kleinunternehmer: false },
+  { angabe: { behandlung: "regulaer", steuersatz: 0 }, kleinunternehmer: false },
   { angabe: { behandlung: "kleinunternehmer", steuersatz: 0 }, kleinunternehmer: true },
   { angabe: { behandlung: "steuerfrei", steuersatz: 0 }, kleinunternehmer: null },
   { angabe: { behandlung: "spendeErhalten", steuersatz: 0 }, kleinunternehmer: null },

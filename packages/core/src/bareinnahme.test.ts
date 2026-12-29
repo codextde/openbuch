@@ -43,6 +43,17 @@ describe("Bareinnahme ohne Rechnung (#276)", () => {
     expect(bareinnahmePosting({ behandlung: "steuerfrei", steuersatz: 0 }, 50_00, "SKR04", kostenstellen)[1]).toMatchObject(kostenstellen);
   });
 
+  it("bucht Photovoltaik zu 0 % (§ 12 Abs. 3 UStG) auf das eigene Erlöskonto, ohne Steuerzeile (ST-065)", () => {
+    for (const [kr, konto] of [
+      ["SKR03", "8290"],
+      ["SKR04", "4290"],
+    ] as const)
+      expect(bareinnahmePosting({ behandlung: "regulaer", steuersatz: 0 }, 300_00, kr).slice(1)).toEqual([
+        { account: konto, debit: 0, credit: 300_00, taxCode: "USt0" },
+      ]);
+    expect(bareinnahmeText({ behandlung: "regulaer", steuersatz: 0 })).toBe("0 % (Photovoltaik, § 12 Abs. 3 UStG)");
+  });
+
   it("Netto, Steuer und Summen wie bei einer Rechnung", () => {
     expect(bareinnahmeAnteil({ behandlung: "regulaer", steuersatz: 1900 }, 119_00)).toEqual({ base: 100_00, tax: 19_00 });
     expect(bareinnahmeAnteil({ behandlung: "steuerfrei", steuersatz: 0 }, 80_00)).toEqual({ base: 80_00, tax: 0 });
@@ -58,8 +69,9 @@ describe("Bareinnahme ohne Rechnung (#276)", () => {
     expect(bareinnahmeFehler({ behandlung: "regulaer", steuersatz: 1900 }, false)).toBeNull();
     expect(bareinnahmeFehler({ behandlung: "regulaer", steuersatz: 700 }, false)).toBeNull();
     expect(bareinnahmeFehler({ behandlung: "steuerfrei", steuersatz: 0 }, false)).toBeNull();
-    expect(bareinnahmeFehler({ behandlung: "regulaer", steuersatz: 0 }, false)).toMatch(/19 % oder 7 %/);
-    expect(bareinnahmeFehler({ behandlung: "regulaer", steuersatz: 1600 }, false)).toMatch(/19 % oder 7 %/);
+    expect(bareinnahmeFehler({ behandlung: "regulaer", steuersatz: 0 }, false)).toBeNull();
+    expect(bareinnahmeFehler({ behandlung: "regulaer", steuersatz: 0 }, true)).toMatch(/§ 19 UStG/);
+    expect(bareinnahmeFehler({ behandlung: "regulaer", steuersatz: 1600 }, false)).toMatch(/19 %, 7 % oder 0 %/);
     expect(bareinnahmeFehler({ behandlung: "kleinunternehmer", steuersatz: 0 }, false)).toMatch(/nicht Kleinunternehmer/);
     expect(bareinnahmeFehler({ behandlung: "steuerfrei", steuersatz: 700 }, false)).toMatch(/ohne Steuer/);
 

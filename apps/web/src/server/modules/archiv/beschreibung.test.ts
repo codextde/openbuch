@@ -126,6 +126,7 @@ describe("spaltenTyp", () => {
   it("kennt Beträge und Daten nur dort, wo das Archiv sie so schreibt; alles andere ist Text", () => {
     expect(spaltenTyp("rechnungen/rechnungen.csv", "Netto")).toEqual({ art: "zahl", nachkommastellen: 2 });
     expect(spaltenTyp("rechnungen/rechnungen.csv", "Datum")).toEqual({ art: "datum" });
+    expect(spaltenTyp("rechnungen/positionen.csv", "Menge")).toEqual({ art: "zahl", nachkommastellen: 3 });
     expect(spaltenTyp("buchungen/journal.csv", "Soll")).toEqual({ art: "zahl", nachkommastellen: 2 });
     expect(spaltenTyp("bank/DE12120300001234567890/umsaetze.csv", "Betrag")).toEqual({ art: "zahl", nachkommastellen: 2 });
     // Nummern behalten führende Nullen, Zeitstempel sind keine Daten, unbekannte Dateien bleiben Text
@@ -156,7 +157,7 @@ describe("indexXml", () => {
       ],
     });
 
-  it("beginnt mit der XML-Deklaration und verweist auf die DTD, die dem Archiv nicht beiliegt", () => {
+  it("beginnt mit der XML-Deklaration und verweist auf die DTD, die im Archiv daneben liegt", () => {
     const text = xml();
     expect(text.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n')).toBe(true);
     expect(text).toContain(`<!DOCTYPE DataSet SYSTEM "${DTD_DATEI}">`);
@@ -260,7 +261,7 @@ describe("Befunde des Reviews (#546)", () => {
       for (let i = 0; i < bytes.length; i += 4) yield bytes.slice(i, i + 4);
     }
     const out = await sammle([{ path: "protokoll/audit.csv", content: stuecke(), compress: true }]);
-    expect([...decode(out[1]!).matchAll(/<VariableColumn>/g)]).toHaveLength(2);
+    expect([...decode(out[2]!).matchAll(/<VariableColumn>/g)]).toHaveLength(2);
   });
 });
 
@@ -272,9 +273,9 @@ describe("mitIndexXml", () => {
       datei("stammdaten/bankkonten.csv", ["Name", "IBAN", "ID"]),
     ];
     const out = await sammle(files);
-    expect(out.map((f) => f.path)).toEqual([...files.map((f) => f.path), "index.xml"]);
+    expect(out.map((f) => f.path)).toEqual([...files.map((f) => f.path), DTD_DATEI, "index.xml"]);
     expect(out.slice(0, 3)).toEqual(files);
-    const xml = decode(out[3]!);
+    const xml = decode(out[4]!);
     expect(xml).toContain("<URL>rechnungen/rechnungen.csv</URL>");
     expect(xml).toContain("<URL>stammdaten/bankkonten.csv</URL>");
     expect(xml).not.toContain("foto.jpg");
@@ -287,10 +288,10 @@ describe("mitIndexXml", () => {
       for (let i = 0; i < bytes.length; i += 3) yield bytes.slice(i, i + 3);
     }
     const out = await sammle([{ path: "protokoll/audit.csv", content: stuecke(), compress: true }]);
-    expect(out.map((f) => f.path)).toEqual(["protokoll/audit.csv", "index.xml"]);
+    expect(out.map((f) => f.path)).toEqual(["protokoll/audit.csv", DTD_DATEI, "index.xml"]);
     expect(out[0]!.content).toEqual(bytes);
-    expect(decode(out[1]!)).toContain("<Name>Zeitpunkt</Name>");
-    expect(decode(out[1]!)).toContain("<Name>Hash</Name>");
+    expect(decode(out[2]!)).toContain("<Name>Zeitpunkt</Name>");
+    expect(decode(out[2]!)).toContain("<Name>Hash</Name>");
   });
 
   it("legt für ein Archiv ohne CSV eine index.xml ohne Tabellen an", async () => {

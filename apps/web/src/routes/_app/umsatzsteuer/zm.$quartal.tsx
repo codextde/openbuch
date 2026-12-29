@@ -1,5 +1,5 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
-import { formatEuro, isZmJahr, parseZmKey, periodKey, periodLabel, type VatPeriod, ZM_ART_LABEL, zmEuro } from "@haben/core";
+import { formatEuro, istZmMonat, isZmJahr, parseZmKey, periodKey, periodLabel, type VatPeriod, ZM_ART_LABEL, zmEuro } from "@haben/core";
 import { Link, createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ElsterSubmit } from "../../../components/ElsterSubmit.tsx";
@@ -14,6 +14,7 @@ import { useAction } from "../../../lib/use-action.ts";
 import { getZm, submitZmMeldung } from "../../../server/functions/zm.ts";
 import { ZmVermerkAbschnitt } from "../../../components/umsatzsteuer/ZmAbgabeVermerken.tsx";
 import { ZmBestaetigung } from "../../../components/umsatzsteuer/ZmBestaetigung.tsx";
+import { ZmRhythmus, ZmWechselKnopf } from "../../../components/umsatzsteuer/ZmRhythmus.tsx";
 import { ZeitraumAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
 import { ERSTES_JAHR, LETZTES_JAHR } from "../../../lib/jahre.ts";
 import { useElsterAuftrag } from "../../../lib/use-elster-auftrag.ts";
@@ -33,16 +34,22 @@ type Zeile = Data["zeilen"][number];
 
 /**
  * Pfeil zum Meldezeitraum daneben, etwa „Vorquartal 4. Quartal 2025“ oder „Vorjahr 2025“; null jenseits der gültigen Jahre.
- * Von einem Quartal, das nicht einzeln gemeldet wird, führt er zu dessen eigenem „Kalenderjahr 2025“.
+ * Von einem Zeitraum, der nicht einzeln gemeldet wird, führt er zu dessen eigenem, etwa „Kalenderjahr 2025“.
  */
 function nachbarPfeil(gezeigt: VatPeriod, ziel: VatPeriod, richtung: "Vor" | "Folge") {
   if (ziel.year < ERSTES_JAHR || ziel.year > LETZTES_JAHR) return null;
-  const label = !isZmJahr(ziel) ? `${richtung}quartal ${periodLabel(ziel)}` : ziel.year === gezeigt.year ? periodLabel(ziel) : `${richtung}jahr ${ziel.year}`;
+  const label = istZmMonat(ziel)
+    ? `${richtung}monat ${periodLabel(ziel)}`
+    : !isZmJahr(ziel)
+      ? `${richtung}quartal ${periodLabel(ziel)}`
+      : ziel.year === gezeigt.year
+        ? periodLabel(ziel)
+        : `${richtung}jahr ${ziel.year}`;
   return { label, link: { to: "/umsatzsteuer/zm/$quartal" as const, params: { quartal: periodKey(ziel) } } };
 }
 
 /**
- * Quartal oder, bei jährlicher Meldung, Kalenderjahr im Seitenkopf; die Pfeile blättern um einen Meldezeitraum, die Seite entsteht
+ * Monat, Quartal oder, bei jährlicher Meldung, Kalenderjahr im Seitenkopf; die Pfeile blättern um einen Meldezeitraum, die Seite entsteht
  * beim Wechsel neu, Auswahl und Pfeil behalten den Fokus
  */
 function ZeitraumImKopf({ data, zeitraeume }: { data: Data; zeitraeume: VatPeriod[] }) {
@@ -65,13 +72,14 @@ function ZeitraumImKopf({ data, zeitraeume }: { data: Data; zeitraeume: VatPerio
   );
 }
 
-/** Zusammenfassende Meldung eines Quartals oder Kalenderjahres (§ 18a UStG): Zeilen aus den Rechnungen, Vorprüfung, Übermittlung und Verlauf */
+/** Zusammenfassende Meldung eines Monats, Quartals oder Kalenderjahres (§ 18a UStG): Zeilen aus den Rechnungen, Vorprüfung, Übermittlung und Verlauf */
 function ZmPage() {
   const data = Route.useLoaderData();
   const key = periodKey(data.period);
   const options = data.zeitraeume.some((z) => periodKey(z) === key) ? data.zeitraeume : [...data.zeitraeume, data.period];
 
   const jahr = isZmJahr(data.period);
+  const zeitraumWort = jahr ? "Kalenderjahr" : istZmMonat(data.period) ? "Monat" : "Quartal";
   const falscherZeitraum = data.issues.some((issue) => issue.zeitraum);
 
   return (
@@ -108,6 +116,7 @@ function ZmPage() {
                 </Link>
               </>
             )}
+            {issue.wechsel && <ZmWechselKnopf wechsel={issue.wechsel} period={data.period} />}
           </span>
         </div>
       ))}
@@ -123,7 +132,7 @@ function ZmPage() {
             {data.kz41 !== null && data.kz41 !== 0 && ` ${jahr ? "Lieferungen" : "Kz 41"}: ${formatEuro(data.kz41)}.`}
           </p>
           {data.zeilen.length === 0 ? (
-            <p style={{ margin: 0 }}>Keine Umsätze im {jahr ? "Kalenderjahr" : "Quartal"}; ohne Umsätze ist keine Meldung abzugeben.</p>
+            <p style={{ margin: 0 }}>Keine Umsätze im {zeitraumWort}; ohne Umsätze ist keine Meldung abzugeben.</p>
           ) : (
             <ZeilenTable zeilen={data.zeilen} caption={`Meldezeilen ${periodLabel(data.period)}`} />
           )}
@@ -219,7 +228,7 @@ function ZmSenden({ data }: { data: Data }) {
           <p className="small" style={{ margin: 0 }}>
             {nichtsZuSenden
               ? "Die Meldung ist beim BZSt und stimmt mit den Rechnungen überein. Ändert sich etwas, sendest du hier eine Berichtigung."
-              : `Seit der Abgabe haben sich Zeilen geändert. Berichtige die Meldung innerhalb eines Monats (§ 18a Abs. 10 UStG); gesendet werden nur diese Zeilen, eine entfallene mit 0 €.${data.vermerk && !isZmJahr(data.period) ? " Hast du monatlich gemeldet, berichtige die Monatsmeldung dort, wo du sie abgegeben hast: Haben berichtigt nur das Quartal." : ""}`}
+              : `Seit der Abgabe haben sich Zeilen geändert. Berichtige die Meldung innerhalb eines Monats (§ 18a Abs. 10 UStG); gesendet werden nur diese Zeilen, eine entfallene mit 0 €.${data.vermerk && !isZmJahr(data.period) && !istZmMonat(data.period) ? " Hast du monatlich gemeldet, berichtige die Monatsmeldung dort, wo du sie abgegeben hast: Haben berichtigt nur das Quartal." : ""}`}
           </p>
           {!nichtsZuSenden && <ZeilenTable zeilen={naechste.zeilen} caption="Zeilen der Berichtigung" />}
         </section>
@@ -246,6 +255,9 @@ function ZmSenden({ data }: { data: Data }) {
       )}
       {!falscherZeitraum && !data.sent && !data.unklar && data.zeilen.length > 0 && (
         <ZmVermerkAbschnitt period={data.period} zeilen={data.zeilen} gesperrt={fehler || !data.herstellerIdConfigured} />
+      )}
+      {(data.monatlichAb || data.quellen.some((q) => q.art !== "S")) && (
+        <ZmRhythmus key={periodKey(data.period)} period={data.period} monatlichAb={data.monatlichAb} jaehrlich={data.jaehrlich} />
       )}
       {(data.submissions.length > 0 || data.vermerk) && (
         <section className="card" aria-labelledby="zm-verlauf-heading">
