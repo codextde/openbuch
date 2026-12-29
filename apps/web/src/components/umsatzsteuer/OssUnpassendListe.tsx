@@ -42,9 +42,9 @@ export function OssUnpassendListe({ eintraege }: { eintraege: readonly Eintrag[]
               </span>
               <span className="small">{e.problem}.</span>
               {e.uebernahme.length > 0 && (
-                <span className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {e.uebernahme.map((ziel) => (
-                    <button key={ziel} type="button" className="btn secondary" disabled={busy} onClick={() => void uebernehmen(e, ziel)}>
+                    <button key={ziel} type="button" className="btn" disabled={busy} onClick={() => void uebernehmen(e, ziel)}>
                       {KNOPF[ziel]}
                       {e.land && ` (${landName(e.land)})`}
                     </button>

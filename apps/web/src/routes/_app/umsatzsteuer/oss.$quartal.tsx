@@ -7,6 +7,7 @@ import { OssStatus } from "../../../components/umsatzsteuer/OssStatus.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { getOssMeldung } from "../../../server/functions/oss.ts";
+import styles from "../../../styles/auswertungen.css?url";
 
 export const Route = createFileRoute("/_app/umsatzsteuer/oss/$quartal")({
   loader: async ({ params }) => {
@@ -15,7 +16,10 @@ export const Route = createFileRoute("/_app/umsatzsteuer/oss/$quartal")({
     if (!meldung) throw notFound();
     return { heute, meldung };
   },
-  head: ({ loaderData }) => ({ meta: [{ title: tabTitel(`One-Stop-Shop ${loaderData ? ossQuartalText(loaderData.meldung) : ""}`) }] }),
+  head: ({ loaderData }) => ({
+    meta: [{ title: tabTitel(`One-Stop-Shop ${loaderData ? ossQuartalText(loaderData.meldung) : ""}`) }],
+    links: [{ rel: "stylesheet", href: styles }],
+  }),
   component: OssQuartalPage,
 });
 
@@ -44,10 +48,10 @@ function OssQuartalPage() {
           <h1>{ossQuartalText(meldung)}</h1>
         </div>
         <div className="actions">
-          <a className="btn secondary" href={`/api/oss/${key}/pdf`} download>
+          <a className="btn" href={`/api/oss/${key}/pdf`} download>
             PDF
           </a>
-          <a className="btn secondary" href={`/api/oss/${key}/csv`} download>
+          <a className="btn" href={`/api/oss/${key}/csv`} download>
             CSV
           </a>
         </div>
@@ -186,7 +190,7 @@ function Belege({ meldung: { belege, meldung, bis } }: { meldung: Meldung }) {
   if (belege.length === 0) return null;
   return (
     <section className="card" aria-labelledby="oss-belege">
-      <h2 id="oss-belege">Rechnungen dahinter</h2>
+      <h2 id="oss-belege">Belege dahinter</h2>
       {meldung && (
         <p className="small muted" style={{ margin: 0 }}>
           Heutiger Stand; was sich nach der Abgabe geändert hat, steht als Berichtigung in der nächsten Erklärung nach dem{" "}

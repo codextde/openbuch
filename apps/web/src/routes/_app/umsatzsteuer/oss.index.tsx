@@ -9,10 +9,11 @@ import { formatDate } from "../../../lib/format.ts";
 import { OSS_BZST, ossGeltung } from "../../../lib/oss-seite.ts";
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { getOss } from "../../../server/functions/oss.ts";
+import styles from "../../../styles/auswertungen.css?url";
 
 export const Route = createFileRoute("/_app/umsatzsteuer/oss/")({
   loader: () => getOss(),
-  head: () => ({ meta: [{ title: tabTitel("One-Stop-Shop") }] }),
+  head: () => ({ meta: [{ title: tabTitel("One-Stop-Shop") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: OssPage,
 });
 

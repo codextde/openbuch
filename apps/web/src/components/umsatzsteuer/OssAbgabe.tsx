@@ -82,7 +82,7 @@ function Abgeben({ meldung, heute }: { meldung: OssMeldungAnsicht; heute: string
             {(control) => <DatumFeld {...control} value={am} max={heute} onChange={setAm} required />}
           </Field>
           <div className="actions">
-            <button type="submit" className="btn" disabled={busy}>
+            <button type="submit" className="btn btn-primary" disabled={busy}>
               Abgabe vermerken
             </button>
           </div>
@@ -124,7 +124,7 @@ function Abgegeben({ meldung, am }: { meldung: OssMeldungAnsicht; am: string }) 
         Die Zeilen oben sind festgehalten, wie du sie erklärt hast.
       </p>
       <div className="actions">
-        <button type="button" className="btn secondary" disabled={busy} onClick={() => setFragen(true)}>
+        <button type="button" className="btn" disabled={busy} onClick={() => setFragen(true)}>
           Vermerk zurücknehmen
         </button>
       </div>

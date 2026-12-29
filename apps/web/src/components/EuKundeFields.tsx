@@ -127,10 +127,10 @@ export function EuKundeFields({
         </Field>
       )}
       {vorschlag.length > 0 && (
-        <div className="row" style={{ gridColumn: "1 / -1", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <div style={{ display: "flex", gridColumn: "1 / -1", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <span className="small">Umsatzsteuer aus {landName(land)} ausweisen:</span>
           {vorschlag.map(([ziel, name]) => (
-            <button key={ziel} type="button" className="btn secondary" onClick={() => onZielland?.(ziel)}>
+            <button key={ziel} type="button" className="btn" onClick={() => onZielland?.(ziel)}>
               {name}
             </button>
           ))}

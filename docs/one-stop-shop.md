@@ -60,7 +60,7 @@ Jedes Quartal mit Teilnahme hat eine Seite, auch ohne Umsätze: Dann gibst du ei
 
 Erklärung und Zahlung müssen am letzten Tag des Folgemonats da sein, auch am Wochenende ([§ 18j Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__18j.html)). Die Frist steht unter [Fristen](fristen.md).
 
-**PDF** und **CSV** sind die lesbare Fassung mit den Rechnungen dahinter.
+**PDF** und **CSV** sind die lesbare Fassung mit den Belegen dahinter.
 
 ### Berichtigungen
 

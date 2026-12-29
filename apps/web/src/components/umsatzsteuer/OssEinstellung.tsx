@@ -73,12 +73,12 @@ export function OssEinstellung({
       {wechsel.length > 0 && (
         <ul className="stack" style={{ listStyle: "none", margin: 0, padding: 0, gap: 6 }}>
           {wechsel.map((w, i) => (
-            <li key={w.ab} className="row" style={{ gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+            <li key={w.ab} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
               <span>
                 Ab {formatDate(w.ab)}: {VERFAHREN(w)}
               </span>
               {i === wechsel.length - 1 && (
-                <button type="button" className="btn secondary" disabled={busy} onClick={() => zurueck(w.ab)}>
+                <button type="button" className="btn" disabled={busy} onClick={() => zurueck(w.ab)}>
                   Entfernen
                 </button>
               )}
@@ -97,7 +97,7 @@ export function OssEinstellung({
         Festgeschriebene Rechnungen bleiben, wie sie sind.
       </p>
       <div className="actions">
-        <button type="submit" className="btn" disabled={busy || gesperrt}>
+        <button type="submit" className="btn btn-primary" disabled={busy || gesperrt}>
           Speichern
         </button>
       </div>

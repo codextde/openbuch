@@ -121,7 +121,7 @@ export async function ossMeldung(quartal: OssQuartal, heute: string, q: Db | Tx 
     if (entwuerfe > 0) {
       hinweise.push({
         tone: "info",
-        text: `${anzahl(entwuerfe, "Rechnung mit Steuer des Ziellands ist", "Rechnungen mit Steuer des Ziellands sind")} noch ein Entwurf und fehlen hier.`,
+        text: `${anzahl(entwuerfe, "Rechnung mit Steuer des Ziellands ist noch ein Entwurf und fehlt hier", "Rechnungen mit Steuer des Ziellands sind noch Entwürfe und fehlen hier")}.`,
         link: "/rechnungen",
       });
     }
