@@ -1,0 +1,161 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { authMiddleware } from "../middleware.ts";
+import { listSepaTransfers } from "../modules/bank/index.ts";
+import { listContactChoices } from "../modules/stammdaten/index.ts";
+import {
+  ausfuehrungVermerken,
+  auswahlSchema,
+  belegzahlungSchema,
+  belegzahlungSpeichern,
+  entsperren,
+  ERZEUGT_LIMIT,
+  erzeugteUeberweisungen,
+  erzeugtFilterSchema,
+  freieUeberweisungSchema,
+  freieUeberweisungSpeichern,
+  kontaktZahlungsziele,
+  listSperren,
+  listVorlagen,
+  sammelbuchungSetzen,
+  sperren,
+  sperrenCsvSchema,
+  sperrenEinlesen,
+  sperreSchema,
+  ueberweisungsdateiErzeugen,
+  umbuchungSchema,
+  umbuchungSpeichern,
+  vorbereiteteLoeschen,
+  vorbereiteteZahlungen,
+  vorlageLoeschen,
+  vorlageSchema,
+  vorlageSpeichern,
+  zahlungskontenListe,
+  zahlungszielPruefen,
+} from "../modules/zahlungen/index.ts";
+import { today } from "../today.ts";
+
+/** Seite „Überweisungen“: was zu überweisen ist, aus allen Quellen */
+export const getVorbereitet = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async () => {
+    const [zeilen, accounts, transfers] = await Promise.all([vorbereiteteZahlungen(), zahlungskontenListe(), listSepaTransfers(5)]);
+    return { zeilen, accounts, transfers, today: today() };
+  });
+
+export const erzeugeUeberweisungenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(auswahlSchema)
+  .handler(({ data, context }) => ueberweisungsdateiErzeugen(context.user.id, data));
+
+export const getErzeugt = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(erzeugtFilterSchema)
+  .handler(async ({ data }) => ({ posten: await erzeugteUeberweisungen(data), limit: ERZEUGT_LIMIT, accounts: await zahlungskontenListe(), today: today() }));
+
+export const vermerkeAusfuehrungFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ endToEndId: z.string().min(1).max(35), nichtAusgefuehrt: z.boolean() }))
+  .handler(async ({ data, context }) => {
+    await ausfuehrungVermerken(context.user.id, data);
+    return { ok: true };
+  });
+
+/** Was das Formular der freien Überweisung zur Auswahl braucht */
+export const getZahlungsformular = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async () => {
+    const [lieferanten, kunden, vorlagen] = await Promise.all([listContactChoices("lieferant"), listContactChoices("kunde"), listVorlagen()]);
+    const bekannt = new Set(lieferanten.map((k) => k.id));
+    return { kontakte: [...lieferanten, ...kunden.filter((k) => !bekannt.has(k.id))], vorlagen };
+  });
+
+export const getKontaktZahlungsziele = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(z.object({ contactId: z.uuid() }))
+  .handler(({ data }) => kontaktZahlungsziele(data.contactId));
+
+export const pruefeZahlungszielFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ iban: z.string().max(60), contactId: z.uuid().nullable() }))
+  .handler(({ data }) => zahlungszielPruefen(data));
+
+export const speichereFreieUeberweisungFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(freieUeberweisungSchema)
+  .handler(async ({ data, context }) => ({ id: await freieUeberweisungSpeichern(context.user.id, data) }));
+
+export const speichereUmbuchungFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(umbuchungSchema)
+  .handler(async ({ data, context }) => ({ id: await umbuchungSpeichern(context.user.id, data) }));
+
+export const speichereBelegzahlungFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(belegzahlungSchema)
+  .handler(async ({ data, context }) => {
+    await belegzahlungSpeichern(context.user.id, data);
+    return { ok: true };
+  });
+
+export const loescheVorbereiteteFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ ids: z.array(z.uuid()).min(1).max(500) }))
+  .handler(async ({ data, context }) => {
+    await vorbereiteteLoeschen(context.user.id, data.ids);
+    return { ok: true };
+  });
+
+export const getVorlagen = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async () => ({ vorlagen: await listVorlagen(), today: today() }));
+
+export const speichereVorlageFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(vorlageSchema)
+  .handler(async ({ data, context }) => {
+    await vorlageSpeichern(context.user.id, data);
+    return { ok: true };
+  });
+
+export const loescheVorlageFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid() }))
+  .handler(async ({ data, context }) => {
+    await vorlageLoeschen(context.user.id, data.id);
+    return { ok: true };
+  });
+
+/** Einstellungen zum Bezahlen: Sammelbuchung je Konto und Sperrliste */
+export const getZahlungseinstellungen = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async () => ({ konten: await zahlungskontenListe(), sperren: await listSperren() }));
+
+export const setzeSammelbuchungFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid(), sammelbuchung: z.boolean() }))
+  .handler(async ({ data, context }) => {
+    await sammelbuchungSetzen(context.user.id, data);
+    return { ok: true };
+  });
+
+export const sperreIbanFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(sperreSchema)
+  .handler(async ({ data, context }) => {
+    await sperren(context.user.id, data);
+    return { ok: true };
+  });
+
+export const entsperreIbanFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid() }))
+  .handler(async ({ data, context }) => {
+    await entsperren(context.user.id, data.id);
+    return { ok: true };
+  });
+
+export const leseSperrenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(sperrenCsvSchema)
+  .handler(({ data, context }) => sperrenEinlesen(context.user.id, data.text));

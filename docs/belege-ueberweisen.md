@@ -11,7 +11,7 @@ Offene Belege bezahlst du mit einer SEPA-Datei oder einzeln per GiroCode.
 
 ## Überweisen (SEPA-Datei)
 
-Unter **Überweisungen** (Menü **Ausgaben**) stellst du offene Belege zu einer SEPA-Datei zusammen, die du im Online-Banking hochlädst.
+Unter **Überweisungen** (Menü **Ausgaben**) stellst du offene Belege zu einer SEPA-Datei zusammen, die du im Online-Banking hochlädst. Freie Überweisungen, Umbuchungen, Teilbeträge, mehrere Termine und Vorlagen beschreibt [Überweisungen](ueberweisungen.md).
 
 > [!NOTE]
 > Haben bucht dabei nichts: Bezahlt ist ein Beleg erst, wenn der [Bankabgleich](bank.md#überweisungen-aus-haben) die Abbuchung zuordnet.
@@ -42,20 +42,22 @@ In der Liste stehen alle gebuchten, nicht stornierten Belege mit Bezahlung über
 
 - Für jede Überweisung steht am Beleg „Überweisung erzeugt am …“ mit Betrag, Ausführungsdatum und Referenz, in der Liste der Überweisungen zusätzlich die letzte.
 - Die Datei lässt sich nicht ändern oder löschen; sie steht im [Änderungsprotokoll](buchhaltung.md#manipulationserkennung-hash-kette-und-siegel).
-- Ob die Bank die Datei angenommen hat, weiß Haben nicht. Eine zweite Datei für denselben Beleg ist möglich; Haben warnt davor nur mit dem Vermerk.
+- Ob die Bank die Datei angenommen hat, weiß Haben nicht. Eine zweite Datei für denselben Betrag erzeugt es erst nach einer Rückfrage. Wurde die erste nie hochgeladen, vermerkst du das unter [Erzeugt](ueberweisungen.md#was-die-bank-ausgeführt-hat).
 
 <a id="die-datei"></a>
 
 ??? info "Format der Datei"
 
-    pain.001.001.09 nach Anlage 3 des DFÜ-Abkommens der Deutschen Kreditwirtschaft, mit einer Überweisung je Beleg, die die Bank einzeln abbucht. Umlaute schreibt Haben aus (ä → ae), Namen kürzt es auf 70 Zeichen, den Verwendungszweck auf 140.
+    pain.001.001.09 nach Anlage 3 des DFÜ-Abkommens der Deutschen Kreditwirtschaft, mit einer Überweisung je Beleg, die die Bank einzeln abbucht, wenn du [für das Konto](ueberweisungen.md#einzeln-oder-als-summe-gebucht) nichts anderes wählst. Umlaute schreibt Haben aus (ä → ae), Namen kürzt es auf 70 Zeichen, den Verwendungszweck auf 140.
 
 ## Wann Haben nicht überweisen kann
 
 Nicht überweisen kann Haben einen Beleg:
 
 - ohne IBAN oder mit ungültiger IBAN: Trag sie im [Kontakt](kontakte.md) des Lieferanten ein und wähl ihn am Beleg,
-- mit einer IBAN außerhalb des Europäischen Wirtschaftsraums (EU, Island, Liechtenstein, Norwegen): Solche Zahlungen gibst du direkt im Online-Banking ein,
+- mit einer IBAN außerhalb des SEPA-Raums: Solche Zahlungen gibst du direkt im Online-Banking ein,
+- mit einer IBAN aus der Schweiz, dem Vereinigten Königreich oder einem anderen [SEPA-Land außerhalb des EWR](ueberweisungen.md#länder), solange BIC oder deine Anschrift fehlt,
+- wenn die IBAN auf deiner [Sperrliste](ueberweisungen.md#schutz-vor-falschen-empfängern) steht,
 - ohne Lieferant oder in Fremdwährung,
 - solange über eine [abweichende IBAN in der E-Rechnung](belege-iban.md#abweichende-iban-in-der-e-rechnung) nicht entschieden ist.
 

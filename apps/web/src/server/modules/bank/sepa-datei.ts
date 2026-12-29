@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
-import { pain001, type SepaTransaction } from "@haben/core";
+import { pain001, type SepaAddress, type SepaTransaction } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { zahlungskonten } from "../../db/openbuch/zahlungen.ts";
 import { today } from "../../today.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
@@ -20,6 +21,11 @@ const berlinTime = new Intl.DateTimeFormat("sv-SE", {
   second: "2-digit",
 });
 
+/** Anschrift des Auftraggebers für Zahlungen in SEPA-Länder außerhalb des EWR; ohne Ort keine */
+export function firmenanschrift(company: { strasse: string; plz: string; ort: string }): SepaAddress | undefined {
+  return company.ort.trim() ? { strasse: company.strasse, plz: company.plz, ort: company.ort, land: "DE" } : undefined;
+}
+
 /** Konto, von dem eine SEPA-Datei abgeht, und der Name des Auftraggebers; prüft zugleich das Ausführungsdatum */
 export async function auftraggeber(bankAccountId: string, executionDate: string, now: Date) {
   if (executionDate < today(now)) throw new BankError("Das Ausführungsdatum liegt in der Vergangenheit.");
@@ -33,7 +39,13 @@ export async function auftraggeber(bankAccountId: string, executionDate: string,
   if (name === "") throw new BankError("Der Firmenname fehlt in den Einstellungen; er steht als Auftraggeber in der Datei.");
   // BIC nur, wenn sie in den Firmendaten zu genau diesem Konto steht; sonst NOTPROVIDED
   const bic = company.iban.replace(/\s+/g, "").toUpperCase() === account.iban ? company.bic : undefined;
-  return { bankAccountId: account.id, executionDate, debtor: { name, iban: account.iban, bic } };
+  const [einstellung] = await db.select().from(zahlungskonten).where(eq(zahlungskonten.id, account.id));
+  return {
+    bankAccountId: account.id,
+    executionDate,
+    debtor: { name, iban: account.iban, bic, address: firmenanschrift(company) },
+    sammelbuchung: einstellung?.sammelbuchung ?? false,
+  };
 }
 
 /**
@@ -56,6 +68,7 @@ export async function schreibeUeberweisungsdatei(
     executionDate: auftrag.executionDate,
     debtor: auftrag.debtor,
     transactions,
+    batchBooking: auftrag.sammelbuchung,
   });
   if (!result.ok) throw new BankError(result.problems.join("; "));
 

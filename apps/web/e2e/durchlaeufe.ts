@@ -187,6 +187,8 @@ export const DURCHLAEUFE = {
   "rechnungen-mahnung": 134,
   // IBAN aus der E-Rechnung, Überweisungen und Sammelrechnung aus belege-steuern-bank getrennt, damit beide unter 240 s bleiben (e2e/dauern.ts)
   "belege-steuern-ueberweisungen": 135,
+  // OpenBuch: Überweisungen vorbereiten, erzeugen, als Vorlage speichern
+  ueberweisungen: 151,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

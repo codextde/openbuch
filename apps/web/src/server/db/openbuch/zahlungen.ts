@@ -1,0 +1,91 @@
+import type { Cents } from "@haben/core";
+import { bigint, boolean, date, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+/* Tabellen zum Bezahlen (drizzle-openbuch/zahlungen_*.sql) */
+
+const cents = (name: string) => bigint(name, { mode: "number" }).$type<Cents>();
+const zeitpunkt = (name: string) => timestamp(name, { withTimezone: true }).notNull().defaultNow();
+
+export const UEBERWEISUNG_ARTEN = ["frei", "eigen", "beleg", "lohn", "steuer"] as const;
+export type UeberweisungArt = (typeof UEBERWEISUNG_ARTEN)[number];
+
+export const ueberweisungen = pgTable("openbuch_ueberweisungen", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  art: text("art", { enum: ["frei", "eigen", "beleg"] }).notNull(),
+  status: text("status", { enum: ["vorbereitet", "erzeugt"] })
+    .notNull()
+    .default("vorbereitet"),
+  empfaenger: text("empfaenger").notNull().default(""),
+  iban: text("iban").notNull().default(""),
+  bic: text("bic").notNull().default(""),
+  betrag: cents("betrag").notNull(),
+  zweck: text("zweck").notNull().default(""),
+  faellig: date("faellig"),
+  notiz: text("notiz").notNull().default(""),
+  contactId: uuid("contact_id"),
+  documentId: uuid("document_id"),
+  vonKontoId: uuid("von_konto_id"),
+  nachKontoId: uuid("nach_konto_id"),
+  createdBy: text("created_by").notNull(),
+  createdAt: zeitpunkt("created_at"),
+  updatedAt: zeitpunkt("updated_at"),
+});
+
+/** Jede einzelne Überweisung einer Datei in sepa_transfers, nur anhängen */
+export const ueberweisungPosten = pgTable("openbuch_ueberweisung_posten", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  transferId: uuid("transfer_id").notNull(),
+  endToEndId: text("end_to_end_id").notNull(),
+  art: text("art", { enum: UEBERWEISUNG_ARTEN }).notNull(),
+  ausfuehrung: date("ausfuehrung").notNull(),
+  betrag: cents("betrag").notNull(),
+  empfaenger: text("empfaenger").notNull(),
+  iban: text("iban").notNull(),
+  bic: text("bic").notNull().default(""),
+  zweck: text("zweck").notNull().default(""),
+  notiz: text("notiz").notNull().default(""),
+  ueberweisungId: uuid("ueberweisung_id"),
+  documentId: uuid("document_id"),
+  payslipId: uuid("payslip_id"),
+  nachKontoId: uuid("nach_konto_id"),
+  steuer: text("steuer"),
+  createdAt: zeitpunkt("created_at"),
+});
+
+export const ueberweisungVermerke = pgTable("openbuch_ueberweisung_vermerke", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  endToEndId: text("end_to_end_id").notNull(),
+  nichtAusgefuehrt: boolean("nicht_ausgefuehrt").notNull(),
+  createdBy: text("created_by").notNull(),
+  createdAt: zeitpunkt("created_at"),
+});
+
+export const ueberweisungsvorlagen = pgTable("openbuch_ueberweisungsvorlagen", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  empfaenger: text("empfaenger").notNull(),
+  iban: text("iban").notNull(),
+  bic: text("bic").notNull().default(""),
+  betrag: cents("betrag"),
+  zweck: text("zweck").notNull().default(""),
+  contactId: uuid("contact_id"),
+  createdBy: text("created_by").notNull(),
+  createdAt: zeitpunkt("created_at"),
+  updatedAt: zeitpunkt("updated_at"),
+});
+
+export const ibanSperren = pgTable("openbuch_iban_sperren", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  iban: text("iban").notNull(),
+  grund: text("grund").notNull().default(""),
+  quelle: text("quelle", { enum: ["eigen", "csv"] }).notNull(),
+  createdBy: text("created_by").notNull(),
+  createdAt: zeitpunkt("created_at"),
+});
+
+/** Einstellungen zum Bezahlen je Bankkonto; `id` ist das Bankkonto */
+export const zahlungskonten = pgTable("openbuch_zahlungskonten", {
+  id: uuid("id").primaryKey(),
+  sammelbuchung: boolean("sammelbuchung").notNull().default(false),
+  updatedAt: zeitpunkt("updated_at"),
+});

@@ -136,6 +136,12 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `sepa_transfers` | Erzeugte SEPA-Dateien (pain.001) mit Auftraggeberkonto, Ausführungsdatum, Anzahl, Summe und XML | nur anhängen, Audit mit SHA-256 statt XML |
 | `sepa_transfer_items` | Je Beleg eine Überweisung der Datei: EndToEndId (eindeutig), Betrag, Skonto, Empfänger, IBAN, Verwendungszweck | nur anhängen, Audit |
 | `sepa_payslip_items` | Je Lohnabrechnung eine Überweisung einer Datei in `sepa_transfers`: EndToEndId (eindeutig), Betrag, Empfänger, IBAN, Verwendungszweck | nur anhängen, Audit |
+| `openbuch_ueberweisungen` | Vorbereitete Überweisungen ohne Beleg, zwischen eigenen Konten und eigene Beträge zu einem Beleg | Audit, erzeugt unveränderlich |
+| `openbuch_ueberweisung_posten` | Jede einzelne Überweisung einer Datei in `sepa_transfers`, gleich aus welcher Quelle, mit eigenem Ausführungsdatum | nur anhängen, Audit |
+| `openbuch_ueberweisung_vermerke` | „Nicht ausgeführt“ zu einer Überweisung und die Rücknahme; der letzte Vermerk gilt | nur anhängen, Audit |
+| `openbuch_ueberweisungsvorlagen` | Vorlagen für Überweisungen | Audit |
+| `openbuch_iban_sperren` | IBANs, an die OpenBuch nichts überweist | Audit |
+| `openbuch_zahlungskonten` | Einstellungen zum Bezahlen je Bankkonto | Audit |
 | `sepa_direct_debits` | Erzeugte Lastschriftdateien mit Gläubigerkonto, Anzahl, Summe und XML | nur anhängen, Audit mit SHA-256 statt XML |
 | `sepa_direct_debit_items` | Je Rechnung eine Lastschrift der Datei: Mandat, Sammler, EndToEndId (eindeutig), Verfahren, Sequenz (FRST, RCUR), Einzugstag, Betrag, Konto, Verwendungszweck | nur anhängen, Audit |
 | `document_iban_decisions` | Entscheidung je Beleg, welche IBAN gilt, wenn die E-Rechnung (BT-84) eine andere nennt als der Kontakt oder die Person eine andere seiner Bankverbindungen wählt: Kontakt- und Rechnungs-IBAN beim Entscheiden, Wahl, Person | nur anhängen, Audit |

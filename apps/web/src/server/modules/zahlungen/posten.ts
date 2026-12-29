@@ -1,0 +1,135 @@
+import type { Cents } from "@haben/core";
+import { type SQL, sql } from "drizzle-orm";
+import { db, type Db, type Tx } from "../../db/index.ts";
+import type { UeberweisungArt } from "../../db/openbuch/zahlungen.ts";
+
+/*
+ * Die einzelnen Überweisungen aller Dateien: seit OpenBuch in openbuch_ueberweisung_posten, davor nur je Beleg und je
+ * Lohnabrechnung. Ob eine ausgeführt ist, sagt der Kontoauszug: Ihre Referenz (EndToEndId) steht dort als Referenz oder im
+ * Verwendungszweck. Mehr meldet eine hochgeladene Datei nicht.
+ */
+
+export type PostenStand = "erzeugt" | "gefunden" | "nicht_ausgefuehrt";
+
+export interface UeberweisungPosten {
+  endToEndId: string;
+  transferId: string;
+  messageId: string;
+  art: UeberweisungArt;
+  erzeugtAm: Date;
+  ausfuehrung: string;
+  betrag: Cents;
+  empfaenger: string;
+  iban: string;
+  bic: string;
+  zweck: string;
+  notiz: string;
+  documentId: string | null;
+  payslipId: string | null;
+  steuer: string | null;
+  nachKontoId: string | null;
+  kontoId: string;
+  kontoName: string;
+  stand: PostenStand;
+  /** Buchungstag der Abbuchung, wenn sie im Kontoauszug steht */
+  gebuchtAm: string | null;
+  /** Der Umsatz, der sie zeigt */
+  transactionId: string | null;
+  /** Der Umsatz ist im Bankabgleich zugeordnet; dann zählt die Zahlung schon beim Beleg */
+  zugeordnet: boolean;
+}
+
+const alle = sql`(
+  select end_to_end_id, transfer_id, art, ausfuehrung, betrag, empfaenger, iban, bic, zweck, notiz, document_id, payslip_id, steuer, nach_konto_id
+    from openbuch_ueberweisung_posten
+  union all
+  select i.end_to_end_id, i.transfer_id, 'beleg', t.execution_date, i.amount, i.creditor_name, i.creditor_iban, '', i.remittance, '', i.document_id, null, null, null
+    from sepa_transfer_items i join sepa_transfers t on t.id = i.transfer_id
+   where not exists (select 1 from openbuch_ueberweisung_posten p where p.end_to_end_id = i.end_to_end_id)
+  union all
+  select i.end_to_end_id, i.transfer_id, 'lohn', t.execution_date, i.amount, i.creditor_name, i.creditor_iban, '', i.remittance, '', null, i.payslip_id, null, null
+    from sepa_payslip_items i join sepa_transfers t on t.id = i.transfer_id
+   where not exists (select 1 from openbuch_ueberweisung_posten p where p.end_to_end_id = i.end_to_end_id))`;
+
+type Zeile = Record<string, string | null> & { erzeugt_am: string };
+
+/** Überweisungen nach `bedingung` (Spalten von `u` und `t`), neueste zuerst */
+export async function ueberweisungPosten(bedingung: SQL, { limit = 1000, q = db }: { limit?: number; q?: Db | Tx } = {}): Promise<UeberweisungPosten[]> {
+  const zeilen = await q.execute<Zeile>(sql`
+    select u.*, t.message_id, t.created_at as erzeugt_am, t.bank_account_id, a.name as konto_name,
+           b.id as transaction_id, b.booking_date as gebucht_am,
+           (exists (select 1 from allocations z where z.transaction_id = b.id and z.reverses_id is null
+              and not exists (select 1 from allocations r where r.reverses_id = z.id)))::text as zugeordnet,
+           (select v.nicht_ausgefuehrt from openbuch_ueberweisung_vermerke v
+             where v.end_to_end_id = u.end_to_end_id order by v.created_at desc limit 1)::text as nicht_ausgefuehrt
+      from ${alle} u
+      join sepa_transfers t on t.id = u.transfer_id
+      join bank_accounts a on a.id = t.bank_account_id
+      left join lateral (
+        select x.id, x.booking_date from bank_transactions x
+         where x.bank_account_id = t.bank_account_id and x.booking_date >= t.created_at::date - 1 and x.amount < 0
+           and (x.end_to_end_id = u.end_to_end_id or position(u.end_to_end_id in x.purpose) > 0)
+         order by x.booking_date limit 1) b on true
+     where ${bedingung}
+     order by t.created_at desc, u.ausfuehrung, u.empfaenger
+     limit ${limit}`);
+  return zeilen.map((z) => ({
+    endToEndId: z.end_to_end_id!,
+    transferId: z.transfer_id!,
+    messageId: z.message_id!,
+    art: z.art as UeberweisungArt,
+    erzeugtAm: new Date(z.erzeugt_am),
+    ausfuehrung: z.ausfuehrung!,
+    betrag: Number(z.betrag),
+    empfaenger: z.empfaenger!,
+    iban: z.iban!,
+    bic: z.bic!,
+    zweck: z.zweck!,
+    notiz: z.notiz!,
+    documentId: z.document_id!,
+    payslipId: z.payslip_id!,
+    steuer: z.steuer!,
+    nachKontoId: z.nach_konto_id!,
+    kontoId: z.bank_account_id!,
+    kontoName: z.konto_name!,
+    stand: z.transaction_id ? "gefunden" : z.nicht_ausgefuehrt === "true" ? "nicht_ausgefuehrt" : "erzeugt",
+    gebuchtAm: z.gebucht_am!,
+    transactionId: z.transaction_id!,
+    zugeordnet: z.zugeordnet === "true",
+  }));
+}
+
+/** Überweisungen je Beleg, neueste zuerst */
+export async function ueberweisungenJeBeleg(ids: readonly string[], q: Db | Tx = db): Promise<Map<string, UeberweisungPosten[]>> {
+  const jeBeleg = new Map<string, UeberweisungPosten[]>();
+  if (ids.length === 0) return jeBeleg;
+  for (const p of await ueberweisungPosten(sql`u.document_id in ${[...ids]}`, { q })) {
+    jeBeleg.set(p.documentId!, [...(jeBeleg.get(p.documentId!) ?? []), p]);
+  }
+  return jeBeleg;
+}
+
+/** Überweisungen zu Lohnabrechnungen, die noch gelten, also ohne die nie ausgeführten */
+export async function ueberwieseneLoehne(payslipIds: readonly string[], q: Db | Tx = db): Promise<Set<string>> {
+  if (payslipIds.length === 0) return new Set();
+  const posten = await ueberweisungPosten(sql`u.payslip_id in ${[...payslipIds]}`, { q });
+  return new Set(posten.flatMap((p) => (p.payslipId && p.stand !== "nicht_ausgefuehrt" ? [p.payslipId] : [])));
+}
+
+/** Was schon auf dem Weg ist: erzeugt, nicht als „nicht ausgeführt“ vermerkt und im Bankabgleich noch nicht zugeordnet */
+export const unterwegs = (posten: readonly UeberweisungPosten[]): Cents =>
+  posten.filter((p) => p.stand !== "nicht_ausgefuehrt" && !p.zugeordnet).reduce((summe, p) => summe + p.betrag, 0);
+
+/** Stand eines Belegs, zu dem es Überweisungen gibt: bezahlt, unterwegs und was noch fehlt; sonst null */
+export async function belegZahlstand(documentId: string, gesamt: Cents, offen: Cents) {
+  const posten = (await ueberweisungenJeBeleg([documentId])).get(documentId) ?? [];
+  if (posten.length === 0 || offen <= 0) return null;
+  const aufDemWeg = Math.min(unterwegs(posten), offen);
+  return {
+    gesamt,
+    bezahlt: gesamt - offen,
+    unterwegs: aufDemWeg,
+    rest: offen - aufDemWeg,
+    nichtAusgefuehrt: posten.filter((p) => p.stand === "nicht_ausgefuehrt").length,
+  };
+}

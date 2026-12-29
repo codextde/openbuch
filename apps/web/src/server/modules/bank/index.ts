@@ -138,9 +138,22 @@ export {
   manuelleDublettenOriginale,
   markiereManuelleDublette,
 } from "./duplicate-review.ts";
-export { createLohnTransfer, lohnTransferSchema, lohnZahlungen, type LohnZahlung } from "./lohn-transfers.ts";
 export {
+  createLohnTransfer,
+  type GeplanteLohnzahlung,
+  lohnpositionenSpeichern,
+  lohnTransferSchema,
+  lohnzahlungenPlanen,
+  lohnZahlungen,
+  type LohnZahlung,
+} from "./lohn-transfers.ts";
+export { auftraggeber, newId, schreibeUeberweisungsdatei } from "./sepa-datei.ts";
+export {
+  assertZieleGelten,
+  belegpositionenSpeichern,
+  belegzahlungenPlanen,
   createSepaTransfer,
+  type GeplanteBelegzahlung,
   documentSepaTransfers,
   listSepaTransfers,
   sepaTransferFile,
