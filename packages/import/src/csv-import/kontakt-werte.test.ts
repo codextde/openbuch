@@ -99,6 +99,21 @@ describe("Ansprechpartner", () => {
     expect(zeilen[0]!.value).toMatchObject({ ort: "Kiel" });
   });
 
+  it("gibt E-Mail und Telefon einer weiteren Zeile der Person und nennt, was sonst wegfällt", () => {
+    const [firma] = lies(
+      "Kundennummer;Firma;Ort;E-Mail;Telefon;Notiz;Vorname (Ansprechpartner);Nachname (Ansprechpartner)",
+      "1;A GmbH;Kiel;info@a.example;040 1;;Anna;Berg",
+      "1;A GmbH;Kiel;kern@a.example;040 2;Mag Tee;Bodo;Kern",
+      "1;A GmbH;Bonn;INFO@a.example;040 3;;Anna;Berg",
+    );
+    expect(firma!.personen).toMatchObject([
+      { person: { nachname: "Berg" }, email: "", telefon: "040 3" },
+      { person: { nachname: "Kern" }, email: "kern@a.example", telefon: "040 2" },
+    ]);
+    expect(firma!.hint).toBe("Zeile 3 bringt nur die Person, nicht übernommen: Notiz; Zeile 4 bringt nur die Person, nicht übernommen: Ort; 2 Ansprechpartner");
+    expect(firma!.zusatz.kommunikation.map((weg) => weg.wert)).toEqual(["info@a.example", "040 1"]);
+  });
+
   it("bleibt eine Dublette, wenn dieselbe Nummer eine andere Firma nennt", () => {
     expect(lies(KOPF, "1;A GmbH;;Anna;Berg;", "1;Z GmbH;;Bodo;Kern;")).toHaveLength(2);
   });

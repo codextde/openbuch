@@ -1,4 +1,4 @@
-import { jeSchluessel, normalizeUstId } from "@haben/core";
+import { jeSchluessel, normalizeUstId, skontoProblem } from "@haben/core";
 import type { PlannedRow } from "@haben/import";
 import { eq } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
@@ -14,13 +14,14 @@ import { alleKontaktangaben, OHNE_ANGABEN, personenangabenVon } from "./kontakta
 /*
  * Kontaktimport, der vorhandene Kontakte aktualisiert (docs/csv-import.md). Zugeordnet wird über Kunden- und Lieferantennummer
  * und Personenkonto, sonst über die USt-IdNr., sonst über den genau gleichen Namen; eine gleiche E-Mail-Adresse reicht nicht.
- * Führen die Merkmale zu verschiedenen Kontakten, ist die Zeile ein Fehler, damit nichts am falschen Kontakt landet.
+ * Führen die Merkmale zu verschiedenen Kontakten oder heißt nur eine andere Firma genauso, ist die Zeile ein Fehler, damit
+ * nichts am falschen Kontakt landet.
  */
 
 export type KontaktImportZeile =
   | PlannedRow<ImportKontakt>
   | { line: number; title: string; status: "geaendert"; value: KontaktAenderung; message: string | null; aenderungen: FeldAenderung[] }
-  | { line: number; title: string; status: "unveraendert"; value: null; message: null };
+  | { line: number; title: string; status: "unveraendert"; value: null; message: string | null };
 
 /** Alle Kontakte mit dem, was die Datei ändern kann, ohne Laufkundschaft und zusammengeführte */
 async function bestand(q: Db | Tx): Promise<VorhandenerKontakt[]> {
@@ -64,6 +65,12 @@ const klein = (wert: string | number | null | undefined) =>
     .trim()
     .toLowerCase();
 
+/** Das Skonto des Kontakts gilt weiter; ein kürzeres Zahlungsziel lehnt erst das Speichern ab, und mit ihm die ganze Datei */
+function zahlungszielProblem({ contact }: VorhandenerKontakt, { eingabe }: ImportKontakt): string | null {
+  const problem = contact.skonto && eingabe.paymentTermDays != null ? skontoProblem(contact.skonto, eingabe.paymentTermDays) : null;
+  return problem && `Zahlungsziel: ${problem}`;
+}
+
 /** Sucht den Kontakt einer Zeile; `fehler`, wenn es mehrere sein könnten */
 function zuordnung(alle: readonly VorhandenerKontakt[]) {
   const nach = (wert: (k: VorhandenerKontakt["contact"]) => string) => jeSchluessel(alle, (k) => wert(k.contact));
@@ -72,12 +79,18 @@ function zuordnung(alle: readonly VorhandenerKontakt[]) {
   const namen = nach((c) => klein(c.name));
   return ({ value: { eingabe } }: GepruefteZeile & { value: ImportKontakt }): { kontakt: VorhandenerKontakt | null; fehler: string | null } => {
     const ueberNummer = nummern.flatMap(({ key, je }) => (klein(eingabe[key]) ? (je.get(klein(eingabe[key])) ?? []) : []));
-    const [stufe = []] = [ueberNummer, eingabe.ustId ? (ustIds.get(normalizeUstId(eingabe.ustId)) ?? []) : [], namen.get(klein(eingabe.name)) ?? []].filter(
-      (treffer) => treffer.length > 0,
-    );
-    const verschiedene = [...new Set(stufe)];
+    const ustId = normalizeUstId(eingabe.ustId);
+    const ueberUstId = ustId ? (ustIds.get(ustId) ?? []) : [];
+    const [stufe] = [ueberNummer, ueberUstId].filter((treffer) => treffer.length > 0);
+    const verschiedene = [...new Set(stufe ?? namen.get(klein(eingabe.name)) ?? [])];
     if (verschiedene.length > 1) return { kontakt: null, fehler: `Passt zu mehreren Kontakten: ${verschiedene.map((k) => k.contact.name).join(", ")}` };
     const kontakt = verschiedene[0] ?? null;
+    if (!stufe && kontakt && ustId && kontakt.contact.ustId && normalizeUstId(kontakt.contact.ustId) !== ustId) {
+      return {
+        kontakt: null,
+        fehler: `Am Kontakt „${kontakt.contact.name}“ steht eine andere USt-IdNr. (${kontakt.contact.ustId}); lege eine zweite Firma mit diesem Namen von Hand an`,
+      };
+    }
     // Woran ein Kontakt zu erkennen ist, ändert keine Datei: Die Zeile meint dann wohl einen anderen
     const anders =
       kontakt && nummern.find(({ key }) => klein(kontakt.contact[key]) && klein(eingabe[key]) && klein(kontakt.contact[key]) !== klein(eingabe[key]));
@@ -100,21 +113,23 @@ export async function planContactUpdateImport(q: Db | Tx, zeilen: readonly Gepru
       continue;
     }
     const doppelt = kontakt ? zeileJe.get(kontakt.contact.id) : undefined;
-    if (!kontakt || doppelt !== undefined) {
-      geplant.push({ line, title, status: "fehler", value: null, message: fehler ?? `Derselbe Kontakt wie in Zeile ${doppelt}` });
+    const problem = kontakt ? zahlungszielProblem(kontakt, value) : null;
+    if (!kontakt || doppelt !== undefined || problem) {
+      geplant.push({ line, title, status: "fehler", value: null, message: fehler ?? problem ?? `Derselbe Kontakt wie in Zeile ${doppelt}` });
       continue;
     }
     zeileJe.set(kontakt.contact.id, line);
     const aenderung = kontaktAenderung(kontakt, { ...zeile, value });
+    const message = [kontakt.contact.archivedAt && "Der Kontakt ist archiviert", ...aenderung.hinweise, zeile.hint].filter(Boolean).join("; ") || null;
     geplant.push(
       aenderung.aenderungen.length === 0
-        ? { line, title, status: "unveraendert", value: null, message: null }
+        ? { line, title, status: "unveraendert", value: null, message }
         : {
             line,
             title,
             status: "geaendert",
             value: aenderung,
-            message: kontakt.contact.archivedAt ? "Der Kontakt ist archiviert" : null,
+            message,
             aenderungen: aenderung.aenderungen,
           },
     );
@@ -127,7 +142,7 @@ export async function applyContactUpdateImport(tx: Tx, actor: string, rows: read
   const geaendert = rows.filter((row) => row.status === "geaendert");
   for (const { line, title, value } of geaendert) {
     // Scheitert ein Kontakt, ändert sich keiner; die Meldung nennt, welcher es war
-    await updateContact(actor, value.id, value.eingabe, undefined, [], undefined, tx).catch((error: unknown) => {
+    await updateContact(actor, value.id, value.eingabe, undefined, [], value.version, tx).catch((error: unknown) => {
       throw error instanceof ContactError ? new ContactError(`Zeile ${line}, ${title}: ${error.message}`) : error;
     });
     for (const person of value.neuePersonen) await insertContactPerson(tx, actor, value.id, personEingabe(person));

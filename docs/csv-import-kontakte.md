@@ -46,7 +46,7 @@ Diese Spalten liest OpenBuch zusätzlich, auch unter den Namen aus anderen Progr
 | Notiz | Notiz | Notiz am Kontakt |
 | Ansprechpartner | Ansprechpartner: Anrede, Titel, Vorname, Nachname, Funktion, Telefon, E-Mail | Person an der Firma |
 
-**Mehrere Ansprechpartner:** Gib jeder Person eine eigene Zeile mit derselben Kunden- oder Lieferantennummer oder derselben Firma. OpenBuch fasst die Zeilen zu einem Kontakt zusammen; die Vorschau nennt die Personen.
+**Mehrere Ansprechpartner:** Gib jeder Person eine eigene Zeile mit derselben Kunden- oder Lieferantennummer oder derselben Firma. OpenBuch fasst die Zeilen zu einem Kontakt zusammen; die Vorschau nennt die Personen. E-Mail und Telefon ab der zweiten Zeile gehören der Person dieser Zeile. Was dort sonst vom Kontakt abweicht, etwa eine Notiz, übernimmt der Import nicht und sagt es in der Vorschau.
 
 **E-Mail ohne Zweck:** Alle Adressen aus der Datei bekommen den Zweck **Allgemein**, und an ihn gehen Rechnungen und Angebote. Soll nur eine Adresse Belege bekommen, setz ihr nach dem Import am Kontakt den Zweck **Rechnungen**.
 
@@ -54,8 +54,9 @@ Diese Spalten liest OpenBuch zusätzlich, auch unter den Namen aus anderen Progr
 
 Mit **Vorhandene Kontakte: Vorhandene aktualisieren** ändert der Import auch, was es schon gibt. Die Vorschau zeigt je Zeile, was vorher am Kontakt stand und was danach.
 
-- **Gefunden** wird ein Kontakt an Kunden-, Lieferanten-, Debitoren- oder Kreditorennummer, dann an der USt-IdNr., zuletzt am genau gleichen Namen. Passen mehrere, ist die Zeile ein Fehler.
+- **Gefunden** wird ein Kontakt an Kunden-, Lieferanten-, Debitoren- oder Kreditorennummer, dann an der USt-IdNr., zuletzt am genau gleichen Namen. Passen mehrere, ist die Zeile ein Fehler, ebenso, wenn nur der Name passt und die USt-IdNr. eine andere ist.
 - **Leere Zellen ändern nichts.** Eine gefüllte ersetzt den alten Wert.
 - **Nummern bleiben:** Kundennummer, Lieferantennummer und Personenkonten eines vorhandenen Kontakts ändert der Import nie.
-- **Dazu statt ersetzt:** Rollen, Tags, weitere Anschriften und Ansprechpartner kommen nur hinzu. Eine andere IBAN wird eine weitere Bankverbindung; bevorzugt bleibt die bisherige.
+- **Dazu statt ersetzt:** Rollen, Tags, weitere Anschriften und Ansprechpartner kommen nur hinzu. Eine andere IBAN wird eine weitere Bankverbindung; bevorzugt bleibt die bisherige. Eine deaktivierte IBAN bleibt deaktiviert, mit Hinweis in der Vorschau.
+- **Zahlungsziel:** Ist es kürzer als die Skontofrist am Kontakt, ist die Zeile ein Fehler.
 - **Zweimal dieselbe Datei** ändert beim zweiten Mal nichts.

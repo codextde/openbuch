@@ -120,6 +120,67 @@ describe.skipIf(!testDatabaseUrl)("CSV-Import: Kontakte ganz und Einheiten (Post
     ]);
   });
 
+  it("lässt eine deaktivierte IBAN deaktiviert und sagt es in der Vorschau", async () => {
+    await csv.runCsvImport(actor, bytes("Kundennummer;Firma;IBAN", `1;Nordwerk GmbH;${IBAN.a}`), options("kontakte"));
+    const { id, version } = await kontakt("Nordwerk GmbH");
+    const konten = [
+      { iban: IBAN.a, bevorzugt: true },
+      { iban: IBAN.b, bevorzugt: false, aktiv: false },
+    ];
+    await s.setKontaktBankverbindungen(actor, { id, version, bankverbindungen: konten });
+    const datei = (ort: string) => bytes("Kundennummer;Firma;IBAN;Ort", `1;Nordwerk GmbH;${IBAN.b};${ort}`);
+    const hinweis = "IBAN DE02 1203 0000 0000 2020 51 ist am Kontakt deaktiviert und bleibt es";
+    const vorschau = async (ort: string) => (await csv.previewCsvImport(datei(ort), options("kontakte", AKTUALISIEREN))).rows.map((r) => [r.status, r.message]);
+    expect(await vorschau("")).toEqual([["unveraendert", hinweis]]);
+    expect(await vorschau("Kiel")).toEqual([["geaendert", hinweis]]);
+    await csv.runCsvImport(actor, datei("Kiel"), options("kontakte", AKTUALISIEREN));
+    const danach = await kontakt("Nordwerk GmbH");
+    expect(danach.ort).toBe("Kiel");
+    expect(danach.bankverbindungen.map((b) => [b.iban, b.aktiv])).toEqual([
+      [IBAN.a, true],
+      [IBAN.b, false],
+    ]);
+  });
+
+  it("überschreibt keine andere Firma mit demselben Namen", async () => {
+    await csv.runCsvImport(actor, bytes("Kundennummer;Firma;USt-IdNr.;Ort", "1;Nordwerk GmbH;DE129273398;Kiel"), options("kontakte"));
+    const plan = (zeile: string) => csv.previewCsvImport(bytes("Firma;USt-IdNr.;Ort", zeile), options("kontakte", AKTUALISIEREN));
+    expect((await plan("Nordwerk GmbH;DE136695976;Bonn")).rows.map((r) => [r.status, r.message])).toEqual([
+      ["fehler", "Am Kontakt „Nordwerk GmbH“ steht eine andere USt-IdNr. (DE129273398); lege eine zweite Firma mit diesem Namen von Hand an"],
+    ]);
+    // Ohne USt-IdNr. in der Datei oder mit derselben bleibt es der Kontakt
+    expect((await plan("Nordwerk GmbH;;Bonn")).counts).toMatchObject({ geaendert: 1, fehler: 0 });
+    expect((await plan("Nordwerk GmbH;DE 129 273 398;Bonn")).counts).toMatchObject({ geaendert: 1, fehler: 0 });
+  });
+
+  it("prüft das Skonto des Kontakts schon in der Vorschau; die übrigen Zeilen kommen an", async () => {
+    await csv.runCsvImport(actor, bytes("Kundennummer;Firma;Zahlungsziel in Tagen", "1;Nordwerk GmbH;30", "2;Papier Kern;30"), options("kontakte"));
+    await sql`update contacts set skonto = '[{"percent": 200, "days": 20}]'::jsonb where name = 'Nordwerk GmbH'`;
+    const datei = bytes("Kundennummer;Firma;Zahlungsziel in Tagen", "1;Nordwerk GmbH;10", "2;Papier Kern;10");
+    const { rows } = await csv.previewCsvImport(datei, options("kontakte", AKTUALISIEREN));
+    expect(rows.map((r) => [r.status, r.message])).toEqual([
+      ["fehler", expect.stringMatching(/^Zahlungsziel: .*Skonto/)],
+      ["geaendert", null],
+    ]);
+    expect(await csv.runCsvImport(actor, datei, options("kontakte", AKTUALISIEREN))).toEqual({ created: 0, updated: 1, duplicates: 0, failed: 1 });
+    expect([(await kontakt("Nordwerk GmbH")).paymentTermDays, (await kontakt("Papier Kern")).paymentTermDays]).toEqual([30, 10]);
+  });
+
+  it("überschreibt nicht, was jemand während des Einlesens am Kontakt speichert", async () => {
+    await csv.runCsvImport(actor, bytes("Kundennummer;Firma;Ort", "1;Nordwerk GmbH;Hamburg"), options("kontakte"));
+    const { id } = await kontakt("Nordwerk GmbH");
+    const { applyContactUpdateImport, planContactUpdateImport } = await import("../stammdaten/kontakt-import-aktualisieren.ts");
+    const { gepruefteKontakte } = await import("../stammdaten/kontakt-import.ts");
+    const { CONTACT_FIELDS, readCsvTable, suggestMapping } = await import("@haben/import");
+    const { db } = await import("../../db/index.ts");
+    const gelesen = readCsvTable(bytes("Kundennummer;Firma;Ort", "1;Nordwerk GmbH;Kiel"), { encoding: "auto", delimiter: "auto" });
+    if (!gelesen.ok) throw new Error(gelesen.error);
+    const geplant = await planContactUpdateImport(db, gepruefteKontakte(gelesen.table, suggestMapping(gelesen.table.header, CONTACT_FIELDS)));
+    await s.updateContact(actor, id, { ...(await kontakt("Nordwerk GmbH")), strasse: "Neuer Weg 5" } as never);
+    await expect(db.transaction((tx) => applyContactUpdateImport(tx, actor, geplant))).rejects.toThrow();
+    expect(await kontakt("Nordwerk GmbH")).toMatchObject({ ort: "Hamburg", strasse: "Neuer Weg 5" });
+  });
+
   it("macht aus einer Person zu einer Firma einen Ansprechpartner statt eines neuen Namens", async () => {
     await csv.runCsvImport(actor, bytes("Kundennummer;Firma", "1;Nordwerk GmbH"), options("kontakte"));
     await csv.runCsvImport(actor, bytes("Kundennummer;Vorname;Nachname", "1;Anna;Berg"), options("kontakte", AKTUALISIEREN));

@@ -201,8 +201,8 @@ export interface KontaktZeile extends RowCandidate<ContactRow> {
   /** Die Person dieser Zeile und ob sie sonst keinen Namen nennt: Dann gehört sie zu einem Kontakt mit derselben Nummer */
   person: ImportPerson | null;
   ohneNamen: boolean;
-  /** Felder mit einem Wert in der Zeile; nur sie ändern beim Aktualisieren etwas */
-  gefuellt: ReadonlySet<string>;
+  /** Felder mit einem Wert in der Zeile, wie er dasteht; nur sie ändern beim Aktualisieren etwas */
+  gefuellt: ReadonlyMap<string, string>;
 }
 
 function kontaktZeile(row: CsvTable["rows"][number], mapping: ColumnMapping, width: number, supplierFile: boolean): KontaktZeile {
@@ -265,7 +265,7 @@ function kontaktZeile(row: CsvTable["rows"][number], mapping: ColumnMapping, wid
     personen: wer && !ohneNamen ? [wer] : [],
     person: wer,
     ohneNamen,
-    gefuellt: new Set(CONTACT_FIELDS.map((f) => f.key).filter((key) => read.raw(key) !== "")),
+    gefuellt: new Map(CONTACT_FIELDS.flatMap(({ key }) => (read.raw(key) === "" ? [] : [[key, read.raw(key)] as const]))),
   };
 }
 
@@ -280,7 +280,8 @@ const zeilenSchluessel = ({ keys }: KontaktZeile) => {
 
 /**
  * Eine Zeile je Kontakt. Eine weitere Zeile mit derselben Nummer (ohne Nummer demselben Namen) und einem Ansprechpartner
- * bringt dem Kontakt nur diese Person; ihr Name darf dann fehlen.
+ * bringt dem Kontakt nur diese Person samt ihrer E-Mail-Adresse und Telefonnummer; ihr Name darf dann fehlen. Was die Zeile
+ * sonst Neues nennt, steht im Hinweis.
  */
 export function contactCandidates(table: CsvTable, mapping: ColumnMapping): KontaktZeile[] {
   const supplierFile = mapping.lieferantennummer != null && mapping.kundennummer == null;
@@ -294,7 +295,7 @@ export function contactCandidates(table: CsvTable, mapping: ColumnMapping): Kont
     const gleicherName = zeile.ohneNamen || zeile.title.toLowerCase() === erste?.title.toLowerCase();
     if (erste && person && gleicherName && zeile.errors.length === 0) {
       if (erste.errors.length > 0) kontakte.push({ ...zeile, title: erste.title, value: null, errors: [`Gehört zu Zeile ${erste.line}, die fehlerhaft ist`] });
-      else weiterePerson(erste, person, row.line);
+      else weiterePerson(erste, zeile, person);
     } else {
       kontakte.push(zeile);
       if (schluessel !== undefined && !erste) jeSchluessel.set(schluessel, zeile);
@@ -305,12 +306,41 @@ export function contactCandidates(table: CsvTable, mapping: ColumnMapping): Kont
 
 const personenSchluessel = ({ person }: ImportPerson) => anzeigename(person).toLowerCase();
 
-function weiterePerson(kontakt: KontaktZeile, person: ImportPerson, line: number) {
-  kontakt.lines.push(line);
-  if (kontakt.personen.some((p) => personenSchluessel(p) === personenSchluessel(person))) return;
-  kontakt.personen.push(person);
-  const ohneZahl = (kontakt.hint ?? "").split("; ").filter((h) => h && !/^\d+ Ansprechpartner$/.test(h));
-  kontakt.hint = [...ohneZahl, `${kontakt.personen.length} Ansprechpartner`].join("; ");
+const PERSONENFELDER = ["telefon", "email", "funktion"] as const;
+const WEGE = /^(telefon|email|mobil$|fax$|webseite$)/;
+/** Name der Firma und Angaben zur Person: Sie gehen in einer weiteren Zeile nicht verloren */
+const EIGENE = /^(firma|anrede|titel|vorname|nachname|ap[A-Z].*)$/;
+const gleicherWert = (a: string, b = "") => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Kontaktwege der Zeile, die der Kontakt noch nicht hat, gehören der Person, soweit ihr E-Mail und Telefon fehlen */
+function mitKontaktwegen(person: ImportPerson, wege: KontaktZeile["zusatz"]["kommunikation"]): ImportPerson {
+  const erster = (art: string) => wege.find((weg) => weg.art === art && weg.zweck !== "fax")?.wert ?? "";
+  return { ...person, email: person.email || erster("email"), telefon: person.telefon || erster("telefon") };
+}
+
+function weiterePerson(kontakt: KontaktZeile, zeile: KontaktZeile, genannt: ImportPerson) {
+  kontakt.lines.push(zeile.line);
+  const neueWege = zeile.zusatz.kommunikation.filter((weg) => !kontakt.zusatz.kommunikation.some((k) => k.art === weg.art && gleicherWert(k.wert, weg.wert)));
+  const person = mitKontaktwegen(genannt, neueWege);
+  const index = kontakt.personen.findIndex((p) => personenSchluessel(p) === personenSchluessel(person));
+  const bisher = kontakt.personen[index];
+  // Steht die Person schon da, ergänzt die Zeile, was ihr fehlt
+  const danach = bisher ? { ...bisher, ...Object.fromEntries(PERSONENFELDER.map((feld) => [feld, bisher[feld] || person[feld]])) } : person;
+  if (bisher) kontakt.personen[index] = danach;
+  else kontakt.personen.push(danach);
+  const verloren = [
+    ...neueWege.filter((weg) => !gleicherWert(weg.wert, danach.email) && !gleicherWert(weg.wert, danach.telefon)).map((weg) => weg.wert),
+    ...PERSONENFELDER.filter((feld) => person[feld] && !gleicherWert(person[feld], danach[feld]) && !neueWege.some((weg) => weg.wert === person[feld])).map(
+      (feld) => person[feld],
+    ),
+    ...CONTACT_FIELDS.filter(({ key }) => {
+      const wert = zeile.gefuellt.get(key);
+      return wert !== undefined && !EIGENE.test(key) && !WEGE.test(key) && !gleicherWert(wert, kontakt.gefuellt.get(key));
+    }).map(({ label }) => label),
+  ];
+  const bisherige = (kontakt.hint ?? "").split("; ").filter((h) => h && !/^\d+ Ansprechpartner$/.test(h));
+  const hinweise = verloren.length > 0 ? [...bisherige, `Zeile ${zeile.line} bringt nur die Person, nicht übernommen: ${verloren.join(", ")}`] : bisherige;
+  kontakt.hint = [...hinweise, `${kontakt.personen.length} Ansprechpartner`].join("; ");
 }
 
 const EMAIL_KEY = "E-Mail";

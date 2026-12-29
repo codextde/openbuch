@@ -35,11 +35,15 @@ export interface FeldAenderung {
 
 export interface KontaktAenderung {
   id: string;
+  /** Stand des Kontakts beim Planen; hat ihn seither jemand gespeichert, scheitert das Übernehmen */
+  version: number;
   eingabe: ContactInput;
   neuePersonen: ImportPerson[];
   geaendertePersonen: { id: string; person: ImportPerson }[];
   notiz: string;
   aenderungen: FeldAenderung[];
+  /** Was die Datei nennt und der Import trotzdem lässt */
+  hinweise: string[];
 }
 
 type Zeile = GepruefteZeile & { value: ImportKontakt };
@@ -91,11 +95,18 @@ function wegAenderungen(vorher: KommunikationEintrag[], nachher: KommunikationEi
   return [...new Set([...vorher, ...nachher].map(wegName))].map((feld) => ({ feld, vorher: text(vorher, feld), nachher: text(nachher, feld) }));
 }
 
-/** Eine andere IBAN als die hinterlegte kommt als weitere dazu: Wohin überwiesen wird, ändert keine Datei */
+/**
+ * Eine andere IBAN als die hinterlegte kommt als weitere dazu: Wohin überwiesen wird, ändert keine Datei. Eine deaktivierte
+ * bleibt es, weil jemand sie bewusst abgeschaltet hat, etwa nach einem Betrugsversuch.
+ */
 function neueBankverbindungen({ contact }: VorhandenerKontakt, { zusatz }: Zeile) {
   const bisher = [...kontaktBankverbindungen(contact)];
-  if (!zusatz.bankverbindung) return { bisher, danach: bisher };
-  return { bisher, danach: mitBankverbindung(bisher, { ...zusatz.bankverbindung, bevorzugt: false }) };
+  const neu = zusatz.bankverbindung;
+  if (!neu) return { bisher, danach: bisher, hinweise: [] };
+  if (bisher.some((b) => b.iban === neu.iban && !b.aktiv)) {
+    return { bisher, danach: bisher, hinweise: [`IBAN ${gruppierteIban(neu.iban)} ist am Kontakt deaktiviert und bleibt es`] };
+  }
+  return { bisher, danach: mitBankverbindung(bisher, { ...neu, bevorzugt: false }), hinweise: [] };
 }
 
 const bankText = (liste: ReturnType<typeof kontaktBankverbindungen>) =>
@@ -207,10 +218,12 @@ export function kontaktAenderung(vorhanden: VorhandenerKontakt, zeile: Zeile): K
   ];
   return {
     id: contact.id,
+    version: contact.version,
     eingabe,
     neuePersonen: personen.neu,
     geaendertePersonen: personen.geaendert,
     notiz: neueNotiz,
     aenderungen: alle.filter((a) => a.vorher !== a.nachher),
+    hinweise: bank.hinweise,
   };
 }
