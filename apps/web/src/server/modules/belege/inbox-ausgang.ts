@@ -17,11 +17,11 @@ import { dateiname, documentFileProblem } from "./belegdatei.ts";
 export type OutgoingRow = typeof schema.inboxOutgoing.$inferSelect;
 
 /**
- * Belegart, die schon vor dem Übernehmen feststeht (#3744): Aus einem Beleg kommen nur Gutschriften (#2584), sonst nennen sie
- * die Angaben der REST-API. Ein PDF ohne solche Angaben liest erst das Formular; bis dahin heißt es Rechnung.
+ * Belegart, die schon vor dem Übernehmen feststeht (#3744): Aus einem Beleg kommen Gutschriften (#2584) und eigene Rechnungen,
+ * sonst nennen sie die Angaben der REST-API. Ein PDF ohne solche Angaben liest erst das Formular; bis dahin heißt es Rechnung.
  */
 export const documentTypeOf = (row: Pick<OutgoingRow, "herkunft" | "angaben">): InvoiceDocumentType | null =>
-  row.herkunft === "beleg" || row.angaben?.art === "gutschrift" ? "gutschrift" : null;
+  (row.herkunft === "beleg" && row.angaben?.art !== "rechnung") || row.angaben?.art === "gutschrift" ? "gutschrift" : null;
 
 type Quelle = Pick<typeof schema.inboxOutgoing.$inferInsert, "herkunft" | "sender" | "subject" | "receivedAt" | "angaben">;
 

@@ -6,6 +6,7 @@ import { db, schema } from "../../db/index.ts";
 import { dauerbelegReiheZu } from "../bank/index.ts";
 import { ownAccountsOverview } from "../eigene-konten/index.ts";
 import { loadPositionen } from "./positionen.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * „Als Dauerbeleg anlegen“ an einer regelmäßigen Abbuchung (#4063): füllt das Dauerbeleg-Formular aus der Reihe und ihrem letzten
@@ -78,7 +79,7 @@ async function belegMitPositionen(id: string) {
       documentDate: d.documentDate,
       supplierName: d.supplierName,
       supplierUstId: d.supplierUstId,
-      supplierContactId: d.supplierContactId,
+      supplierContactId: heutigerKontakt(d.id, d.supplierContactId),
       currency: d.currency,
       privateShare: d.privateShare,
     })

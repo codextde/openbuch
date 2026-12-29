@@ -171,7 +171,7 @@ describe("E2E-Teile", () => {
 
   it("screenshots.yml nennt einen Teil, der den Grundbestand selbst anlegt und zz-doku-screenshots.spec.ts enthält", () => {
     // Ein unbekannter Teil bricht ab, bevor ein Test läuft. Der Teil steht im Befehl und im Kommentar darüber
-    const screenshots = readFileSync(new URL("../../../../.github/workflows/screenshots.yml", import.meta.url), "utf8");
+    const screenshots = readFileSync(new URL("../../../../.github/workflows-haben/screenshots.yml", import.meta.url), "utf8");
     const teileIn = (text: string) => [...text.matchAll(/\bE2E_TEIL=["']?([a-z0-9-]+)/g)].map(([, teil]) => teil);
     // Die Server wählt nur der Befehl: Ohne die Kommentarzeilen muss ein Teil übrig bleiben, sonst hielte der Kommentar
     // allein den Test grün. Ohne E2E_TEIL starten alle Durchläufe („too many clients already“, #1968)

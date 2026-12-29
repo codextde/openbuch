@@ -1,5 +1,9 @@
 [
   "0001_openbuch",
+  "kontakte_0001_kontaktangaben",
+  "kontakte_0002_lieferanten",
+  "kontakte_0003_vorgang",
+  "kontakte_0004_datev_kontakt",
   "bankabgleich_0001_vorschlaege_regeln",
   "bankabgleich_0002_import_zuruecknehmen",
   "bankabgleich_0003_umsatz_ausblenden",

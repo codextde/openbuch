@@ -42,6 +42,7 @@ Lädst du eine Rechnung hoch, die du selbst ausgestellt hast, etwa das PDF aus e
 
 - **Vergleich:** Haben vergleicht E-Rechnung, Text im PDF und KI-Auslesung mit deinen [Firmendaten](einrichtung-firmendaten.md#firmendaten) (USt-IdNr., Steuernummer, IBAN, Name und PLZ) und mit deinen festgeschriebenen Rechnungen.
 - **Hinweis:** Spricht genug dafür, steht am Beleg „Das ist eine eigene Ausgangsrechnung, keine Ausgabe“ oder „vermutlich …“ mit den Gründen, und Haben schlägt keine Kategorie vor. Gebucht oder gelöscht wird nichts.
+- **Übernehmen:** **Zu den Rechnungen übernehmen** bringt die Datei ohne zweiten Upload nach **Rechnungen › Zu übernehmen**, mit Empfänger, Nummer, Datum und Beträgen vorausgefüllt. Steht dort schon eine Rechnung mit derselben Nummer und demselben Betrag, legt OpenBuch nur den Beleg ab.
 
 Laufende Rechnungen aus einem anderen Programm übernimmst du unter [Rechnungen aus einem Fremdsystem](rechnungen-fremdsystem.md#rechnungen-aus-einem-fremdsystem). Ein offener Beleg mit derselben Datei ist danach **Abgelegt** und verweist auf die Rechnung.
 

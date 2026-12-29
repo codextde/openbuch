@@ -55,6 +55,9 @@ const aufbauSchema = z.object({
   contactPersons: zeilen,
   // Ab Version 46 (#2378); ältere Dateien haben keine
   contactNotes: zeilen.default([]),
+  // Eigene Angaben von OpenBuch; Dateien aus Haben haben keine
+  kontaktangaben: zeilen.default([]),
+  personenangaben: zeilen.default([]),
   textBlocks: zeilen,
   ownAccounts: zeilen,
   mail: objekt.nullable(),

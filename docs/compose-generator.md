@@ -31,19 +31,10 @@ Die generierten Startbefehle laden `compose.yml` aus dem Entwicklungsbranch `mai
 
       <div class="cg-grid-2">
         <div class="cg-field">
-          <label for="cg-registry">Registry</label>
-          <select id="cg-registry" class="cg-select">
-            <option value="dockerhub" selected>Docker Hub (tristanteu)</option>
-            <option value="ghcr">GitHub (ghcr.io/speicherstadt)</option>
-          </select>
-        </div>
-
-        <div class="cg-field">
           <label for="cg-image-tag">Version (Image-Tag)</label>
           <select id="cg-image-tag" class="cg-select">
             <option value="latest" selected>latest</option>
             <option value="next">next (Release Candidate)</option>
-            <option value="edge">edge (Entwicklungsstand)</option>
             <option value="custom">Feste Version (z. B. 1.2.3)</option>
           </select>
         </div>

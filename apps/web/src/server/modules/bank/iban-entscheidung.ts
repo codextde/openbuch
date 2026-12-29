@@ -15,6 +15,7 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { addKontaktBankverbindung, type GesehenerKontakt, neueBankverbindungSchema, type NeueBankverbindungInput } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
 import { type DocumentPayee, documentPayees, ibanDecisions, ibanQuellen } from "./document-payees.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /**
  * Abweichende IBAN der E-Rechnung am Beleg (#410): der Abgleich mit dem Kontakt (ibanAbgleich in @haben/core) und die
@@ -45,7 +46,7 @@ export async function lieferantBank(documentId: string): Promise<LieferantBank |
   const [kontakt] = await db
     .select({ id: c.id, version: c.version, name: c.name, iban: c.iban, bankverbindungen: c.bankverbindungen })
     .from(schema.documents)
-    .innerJoin(c, eq(c.id, schema.documents.supplierContactId))
+    .innerJoin(c, eq(c.id, heutigerKontakt(schema.documents.id, schema.documents.supplierContactId)))
     .where(eq(schema.documents.id, documentId));
   return kontakt ? { id: kontakt.id, version: kontakt.version, name: kontakt.name, bankverbindungen: kontaktBankverbindungen(kontakt) } : null;
 }
@@ -74,7 +75,7 @@ export type IbanDecisionInput = z.input<typeof ibanDecisionSchema>;
 /** Sperrt den Beleg gegen Änderungen am Kontakt des Lieferanten, während sich jemand entscheidet */
 async function lockDocument(tx: Tx, documentId: string) {
   const [doc] = await tx
-    .select({ lockedAt: schema.documents.lockedAt, contactId: schema.documents.supplierContactId })
+    .select({ lockedAt: schema.documents.lockedAt, contactId: heutigerKontakt(schema.documents.id, schema.documents.supplierContactId) })
     .from(schema.documents)
     .where(eq(schema.documents.id, documentId))
     .for("share");

@@ -22,7 +22,7 @@ Die Adresse behält Suche, Rolle, Tags und Archivwahl. Kontakte findest du auch 
 3. Trage bei Kunden Straße, PLZ und Ort ein. Ohne vollständige Anschrift lässt sich nur eine [Kleinbetragsrechnung](rechnungen-festschreiben.md#kleinbetragsrechnung) festschreiben.
 4. Speichere den Kontakt.
 
-Was die übrigen Felder bewirken, steht unter [Alle Felder](kontakte-felder.md).
+Was die übrigen Felder bewirken, steht unter [Alle Felder](kontakte-felder.md). Für einen Kunden, den du nur einmal bedienst, geht es auch [ohne eigenen Kontakt](kontakte-einmalkunde.md).
 
 ## Die Liste sortieren
 
@@ -38,7 +38,7 @@ Die Liste steht nach Name; ein Klick auf einen Spaltenkopf sortiert nach ihm, ei
 
 - :material-book-open-variant:{ .lg .middle } **[Ansprechpartner und Anschriften](kontakte-ansprechpartner.md)**
 
-    Personen und Lieferanschriften
+    Personen, Rechnungs- und Lieferanschriften
 
 - :material-bank-outline:{ .lg .middle } **[Bankdaten und Mandate](kontakte-bankdaten.md)**
 
@@ -55,6 +55,14 @@ Die Liste steht nach Name; ein Klick auf einen Spaltenkopf sortiert nach ihm, ei
 - :material-receipt-text-outline:{ .lg .middle } **[Rechnungen am Kontakt](kontakte-rechnungen.md)**
 
     Umsatz, Belege, Guthaben
+
+- :material-chart-box-outline:{ .lg .middle } **[Zahlen und Konto](kontakte-konto.md)**
+
+    Offenes, Kundenkonto, Saldenbestätigung
+
+- :material-domain:{ .lg .middle } **[Kontakte aufräumen](kontakte-aufraeumen.md)**
+
+    Viele auf einmal, Export, Dubletten
 
 </div>
 

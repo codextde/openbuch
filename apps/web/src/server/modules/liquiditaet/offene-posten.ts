@@ -5,6 +5,7 @@ import { openPositions, type OpenPosition } from "../auswertungen/index.ts";
 import { abbuchungstage, transferCandidates } from "../bank/index.ts";
 import type { Kontext } from "./kontext.ts";
 import { erwartung, ladeZahlungsverhalten } from "./zahlungsverhalten.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Offene Posten wie unter Auswertungen › Offene Posten (`openPositions`): Forderungen aus festgeschriebenen Rechnungen
@@ -37,7 +38,7 @@ export async function steuerJeRechnung(ids: string[]): Promise<Map<string, { tax
 async function kontaktJeRechnung(ids: string[]): Promise<Map<string, { id: string; lastschrift: boolean }>> {
   if (ids.length === 0) return new Map();
   const rows = await db
-    .select({ id: schema.invoices.id, contactId: schema.invoices.contactId, art: schema.invoices.paymentMethod })
+    .select({ id: schema.invoices.id, contactId: heutigerKontakt(schema.invoices.id, schema.invoices.contactId), art: schema.invoices.paymentMethod })
     .from(schema.invoices)
     .where(inArray(schema.invoices.id, ids));
   return new Map(rows.flatMap((r) => (r.contactId ? [[r.id, { id: r.contactId, lastschrift: r.art === "lastschrift" }] as const] : [])));

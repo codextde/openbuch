@@ -276,3 +276,4 @@ export * from "./textzeilen.ts";
 export * from "./posten-suche.ts";
 export * from "./bank-regeln.ts";
 export * from "./fremdbeleg.ts";
+export * from "./openbuch/kontakte.ts";

@@ -35,7 +35,7 @@ Die Überschrift im Editor nennt die voraussichtliche Nummer; vergeben wird sie 
 
 ### Kunde
 
-Suche nach Name, Kundennummer oder Ort. Fehlt er, legst du ihn unten in der Liste mit **Neuen Kunden anlegen** an, ohne den Entwurf zu verlassen.
+Suche nach Name, Kundennummer oder Ort. Fehlt er, legst du ihn unten in der Liste mit **Neuen Kunden anlegen** an, ohne den Entwurf zu verlassen, oder schreibst [nur für diesen Beleg](kontakte-einmalkunde.md) an jemanden ohne Kontakt. Hat der Kunde eine weitere [Rechnungsanschrift](kontakte-ansprechpartner.md#weitere-anschriften), wählst du sie direkt darunter.
 
 Format, Zahlungsziel und Skonto kommen vom Kontakt, soweit dort eingetragen; hat er eine Leitweg-ID und kein Standardformat, stellt Haben auf XRechnung 3.0 (CII) um. Mit mehreren [Markenprofilen](beleggestaltung-marken.md#markenprofile) steht darunter **Markenprofil**, vorbelegt mit dem Profil des Kunden.
 

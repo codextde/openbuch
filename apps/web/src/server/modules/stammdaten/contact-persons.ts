@@ -1,8 +1,11 @@
+import type { Personenname } from "@haben/core";
+import type { Ansprechpartner } from "@haben/dokumente";
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
+import { mitAnzeigename, personennameSchema, personenangabenSpeichern, personenangabenVon } from "./kontaktangaben.ts";
 
 /**
  * Ansprechpartner am Kontakt (#424). Eine Person ist änderbar; beim Festschreiben steht ihr Stand als `ansprechpartner` im
@@ -31,6 +34,8 @@ export const contactPersonInputSchema = z.object({
   anrede: z.string().trim().max(100).default(""),
   /** Standard für neue Belege (#3880); löst den bisherigen des Kontakts ab */
   isDefault: z.boolean().default(false),
+  /** Anrede, Titel, Vor- und Nachname; daraus entsteht name. null = Name in einem Feld, fehlt = unverändert */
+  person: z.optional(z.nullable(personennameSchema)),
 });
 
 export type ContactPersonInput = z.input<typeof contactPersonInputSchema>;
@@ -46,6 +51,7 @@ export interface ContactPerson {
   anrede: string;
   isDefault: boolean;
   deactivatedAt: Date | null;
+  person: Personenname | null;
 }
 
 const columns = {
@@ -63,16 +69,23 @@ const columns = {
 
 /** Alle Personen eines Kontakts, die aktiven zuerst, dann nach Name */
 export async function listContactPersons(contactId: string): Promise<ContactPerson[]> {
-  return db
-    .select(columns)
-    .from(schema.contactPersons)
-    .where(eq(schema.contactPersons.contactId, contactId))
-    .orderBy(sql`${schema.contactPersons.deactivatedAt} is not null`, asc(schema.contactPersons.name), asc(schema.contactPersons.createdAt));
+  return mitNamensteilen(
+    await db
+      .select(columns)
+      .from(schema.contactPersons)
+      .where(eq(schema.contactPersons.contactId, contactId))
+      .orderBy(sql`${schema.contactPersons.deactivatedAt} is not null`, asc(schema.contactPersons.name), asc(schema.contactPersons.createdAt)),
+  );
+}
+
+async function mitNamensteilen(persons: Omit<ContactPerson, "person">[]): Promise<ContactPerson[]> {
+  const teile = await personenangabenVon(persons.map((person) => person.id));
+  return persons.map((person) => ({ ...person, person: teile.get(person.id) ?? null }));
 }
 
 /** Alle Personen aller Kontakte samt Telefon, E-Mail und Funktion, für das Adressbuch per CardDAV (#3554) */
 export async function listAllContactPersons(): Promise<ContactPerson[]> {
-  return db.select(columns).from(schema.contactPersons).orderBy(asc(schema.contactPersons.name), asc(schema.contactPersons.createdAt));
+  return mitNamensteilen(await db.select(columns).from(schema.contactPersons).orderBy(asc(schema.contactPersons.name), asc(schema.contactPersons.createdAt)));
 }
 
 export async function createContactPerson(actor: string, contactId: string, input: ContactPersonInput): Promise<string> {
@@ -96,7 +109,7 @@ async function bisherigenStandardLoesen(tx: Tx, contactId: string, neu?: string)
 
 /** createContactPerson in der Transaktion des Aufrufers */
 export async function insertContactPerson(tx: Tx, actor: string, contactId: string, input: ContactPersonInput): Promise<string> {
-  const data = contactPersonInputSchema.parse(input);
+  const { person, ...data } = mitAnzeigename(contactPersonInputSchema.parse(input));
   // Wartet auf ein laufendes Löschen des Kontakts (#3830) und sieht danach, dass es ihn nicht mehr gibt. Für den Standard gleich
   // so stark wie in kontaktFuerStandardSperren, das erspart eine zweite Sperre
   const staerke = data.isDefault ? "no key update" : "key share";
@@ -107,11 +120,12 @@ export async function insertContactPerson(tx: Tx, actor: string, contactId: stri
     .insert(schema.contactPersons)
     .values({ ...data, contactId, createdBy: actor })
     .returning({ id: schema.contactPersons.id });
+  await personenangabenSpeichern(tx, created!.id, person, data.name);
   return created!.id;
 }
 
 export async function updateContactPerson(actor: string, id: string, input: ContactPersonInput): Promise<void> {
-  const data = contactPersonInputSchema.parse(input);
+  const { person: teile, ...data } = mitAnzeigename(contactPersonInputSchema.parse(input));
   const { contactPersons } = schema;
   await withActor(actor, async (tx) => {
     // Feste Sperrfolge: Kontakt, Person, dann das erste Schreiben. Es hält das Änderungsprotokoll bis zum Ende; wer danach noch
@@ -130,6 +144,7 @@ export async function updateContactPerson(actor: string, id: string, input: Cont
     if (data.isDefault && person.deactivatedAt) throw new ContactPersonError(`${person.name} ist deaktiviert und kann nicht der Standard sein.`);
     if (data.isDefault) await bisherigenStandardLoesen(tx, person.contactId, id);
     await tx.update(contactPersons).set(data).where(eq(contactPersons.id, id));
+    await personenangabenSpeichern(tx, id, teile, data.name);
   });
 }
 
@@ -197,15 +212,14 @@ export async function contactPersonProblem(
 }
 
 /** Stand der Person für den Käufer des Belegs (Snapshot beim Festschreiben); leere Angaben fehlen */
-export async function ansprechpartnerSnapshot(
-  executor: Pick<Tx, "select">,
-  personId: string | null,
-): Promise<{ name: string; email?: string; telefon?: string; funktion?: string; abteilung?: string; anrede?: string } | undefined> {
+export async function ansprechpartnerSnapshot(executor: Pick<Tx, "select">, personId: string | null): Promise<Ansprechpartner | undefined> {
   if (personId === null) return undefined;
   const [person] = await executor.select(columns).from(schema.contactPersons).where(eq(schema.contactPersons.id, personId));
   if (!person) return undefined;
+  const teile = (await personenangabenVon([personId], executor)).get(personId);
   return {
     name: person.name,
+    ...(teile ? { person: teile } : {}),
     ...(person.email ? { email: person.email } : {}),
     ...(person.telefon ? { telefon: person.telefon } : {}),
     ...(person.funktion ? { funktion: person.funktion } : {}),
@@ -216,7 +230,7 @@ export async function ansprechpartnerSnapshot(
 
 /** Alle Personen aller Kontakte für die Auswahl im Editor von Rechnung, Angebot und Vorlage; die Oberfläche filtert nach Kunde und Zustand */
 export async function contactPersonOptions(): Promise<
-  { id: string; contactId: string; name: string; anrede: string; isDefault: boolean; deactivated: boolean }[]
+  { id: string; contactId: string; name: string; anrede: string; person: Personenname | null; isDefault: boolean; deactivated: boolean }[]
 > {
   const rows = await db
     .select({
@@ -229,5 +243,6 @@ export async function contactPersonOptions(): Promise<
     })
     .from(schema.contactPersons)
     .orderBy(asc(schema.contactPersons.name), asc(schema.contactPersons.createdAt));
-  return rows.map(({ deactivatedAt, ...person }) => ({ ...person, deactivated: deactivatedAt !== null }));
+  const teile = await personenangabenVon(rows.map((row) => row.id));
+  return rows.map(({ deactivatedAt, ...person }) => ({ ...person, person: teile.get(person.id) ?? null, deactivated: deactivatedAt !== null }));
 }

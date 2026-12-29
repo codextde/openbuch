@@ -9,6 +9,7 @@ import { belegSkonto } from "./beleg-skonto.ts";
 import { documentPayees, ibanDecisions, payeeIbans } from "./document-payees.ts";
 import { directDebitReferences } from "./lastschrift-abgleich.ts";
 import { nurSaetzeDerRechnung } from "./rest-nach-korrekturen.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /* Offene Rechnungen und Belege für den Abgleich der Bankumsätze (transaction-detail.ts) */
 
@@ -61,7 +62,7 @@ async function finalInvoiceRows(q: Db | Tx) {
       zielIban: sql<string | null>`case when ${schema.invoices.factoring} is null then ${schema.invoices.seller} ->> 'iban' end`,
     })
     .from(schema.invoices)
-    .leftJoin(schema.contacts, eq(schema.contacts.id, schema.invoices.contactId))
+    .leftJoin(schema.contacts, eq(schema.contacts.id, heutigerKontakt(schema.invoices.id, schema.invoices.contactId)))
     .where(and(eq(schema.invoices.status, "final"), inArray(schema.invoices.kind, ["rechnung", "korrektur"])))
     .orderBy(asc(schema.invoices.number));
   const stornos = await q
@@ -78,7 +79,7 @@ async function finalInvoiceRows(q: Db | Tx) {
       sellerOrderReference: schema.invoices.sellerOrderReference,
     })
     .from(schema.invoices)
-    .leftJoin(schema.contacts, eq(schema.contacts.id, schema.invoices.contactId))
+    .leftJoin(schema.contacts, eq(schema.contacts.id, heutigerKontakt(schema.invoices.id, schema.invoices.contactId)))
     .where(and(eq(schema.invoices.kind, "storno"), eq(schema.invoices.status, "final")))
     .orderBy(asc(schema.invoices.number));
   return { invoices, stornos };

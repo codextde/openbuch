@@ -32,6 +32,7 @@ function frueher({ form, company, rechtsform, skonto, fees, privatanteile }: Ein
     ustId: text("ustId").toUpperCase().replace(/\s/g, ""),
     // Nach der Teilung dazugekommen: WEEE-Reg.-Nr.
     weeeNummer: text("weeeNummer"),
+    gln: text("gln"),
     finanzamt: text("finanzamt"),
     bundesland: (text("bundesland") || null) as Bundesland | null,
     versteuerung: text("versteuerung") === "soll" ? "soll" : "ist",
@@ -96,6 +97,7 @@ const felder = {
   steuernummer: "60/145/12345",
   ustId: "de 123 456 789",
   weeeNummer: "DE 12345678",
+  gln: "4012345000009",
   iban: "de89 3704 0044 0532 0130 00",
   bic: "coba de ff",
   "dunning-baseRate": "2,27",

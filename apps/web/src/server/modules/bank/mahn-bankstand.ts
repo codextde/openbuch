@@ -7,6 +7,7 @@ import { eingangZurRechnungOffen } from "./eingang-zur-rechnung.ts";
 import { openItems } from "./offene-posten.ts";
 import { nichtPrivat } from "./privat-kennzeichnung.ts";
 import { FORMAT_VON_HAND } from "./von-hand.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Was der Bankabgleich vor einer vorbereiteten Zahlungserinnerung sagt (#4064): wie aktuell das Konto ist und ob dort ein Eingang
@@ -97,7 +98,7 @@ async function heutigeNamen(ids: readonly string[]): Promise<Map<string, string>
   const rows = await db
     .select({ id: i.id, name: c.name })
     .from(i)
-    .innerJoin(c, eq(c.id, i.contactId))
+    .innerJoin(c, eq(c.id, heutigerKontakt(i.id, i.contactId)))
     .where(inArray(i.id, [...ids]));
   return new Map(rows.map(({ id, name }) => [id, name]));
 }

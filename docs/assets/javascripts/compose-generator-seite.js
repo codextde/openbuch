@@ -20,7 +20,6 @@ const checked = (root, id) => Boolean(input(root, id)?.checked);
 /** @param {HTMLElement} root @returns {Config} */
 const readConfig = (root) => ({
   domain: normalizeDomain(value(root, "cg-domain")) || "haben.example.de",
-  registry: /** @type {Config["registry"]} */ (value(root, "cg-registry") || "dockerhub"),
   imageTag: value(root, "cg-image-tag") === "custom" ? value(root, "cg-image-tag-custom") || "latest" : value(root, "cg-image-tag") || "latest",
   proxyMode: /** @type {Config["proxyMode"]} */ (root.querySelector('input[name="cg-proxy-mode"]:checked')?.getAttribute("value") ?? "caddy"),
   proxyNetwork: value(root, "cg-proxy-network") || "proxy",

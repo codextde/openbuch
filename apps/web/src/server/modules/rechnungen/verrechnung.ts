@@ -9,6 +9,7 @@ import { today } from "../../today.ts";
 import { openBooks, post, reverseLinesIn } from "../buchhaltung/index.ts";
 import { listInvoices } from "./invoices.ts";
 import { withAdvanceVatChange } from "./advance-vat.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Verrechnung einer Ausgangsrechnung mit ihrer Kundenkorrektur ohne Zahlung (#877, zweite Stufe aus #274).
@@ -68,7 +69,7 @@ async function rechnung(tx: Tx, id: string, sperren = false) {
       gross: schema.invoices.gross,
       currency: schema.invoices.currency,
       correctsId: schema.invoices.correctsId,
-      contactId: schema.invoices.contactId,
+      contactId: heutigerKontakt(schema.invoices.id, schema.invoices.contactId),
       documentType: schema.invoices.documentType,
     })
     .from(schema.invoices)

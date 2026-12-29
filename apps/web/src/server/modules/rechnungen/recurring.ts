@@ -20,7 +20,7 @@ import { savedReferences } from "./order-references.ts";
 import { referenzenFuerNeuenKunden } from "./kontakt-referenzen.ts";
 import { pflichtfeldIssues } from "./pflichtfeld-pruefung.ts";
 import { recurringInputSchema, type recurringPatchSchema, type RecurringInput } from "./recurring-schema.ts";
-import { contactPersonProblem, contactRoleProblem, markenprofilProblem } from "../stammdaten/index.ts";
+import { contactPersonProblem, contactRoleProblem, laufkundschaftId, markenprofilProblem, heutigeKontaktId } from "../stammdaten/index.ts";
 import { effectivePriceMode } from "./draft-schema.ts";
 import { removeFiles, unusedFiles } from "./attachment-store.ts";
 import { recurringAttachmentFiles } from "./recurring-attachments.ts";
@@ -113,6 +113,8 @@ export async function invoiceIdsMergedFrom(recurringId: string): Promise<string[
 async function checkCustomer(tx: Tx, contactId: string) {
   const problem = await contactRoleProblem(tx, contactId, "kunde");
   if (problem) throw new RecurringError(problem);
+  // Der Empfänger eines Einmalkunden steht nur am einzelnen Beleg, eine Vorlage hat keinen
+  if (contactId === (await laufkundschaftId(tx))) throw new RecurringError("Eine Vorlage braucht einen Kunden mit eigenem Kontakt, nicht die Laufkundschaft.");
 }
 
 /** Ein gewähltes Markenprofil muss es geben (#245) */
@@ -136,7 +138,7 @@ async function checkPflichtfelder(tx: Tx, { active, mode, lines, groupedNumberin
 
 export async function createRecurring(actor: string, input: RecurringInput): Promise<RecurringInvoice> {
   return withActor(actor, async (tx) => {
-    const row = values(input);
+    const row = values({ ...input, contactId: await heutigeKontaktId(input.contactId, tx) });
     await checkCustomer(tx, row.contactId);
     await checkProfil(tx, row.letterheadProfileId);
     await checkAnsprechpartner(tx, row.contactId, row.contactPersonId);

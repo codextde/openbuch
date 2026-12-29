@@ -1,6 +1,8 @@
 /** Verweist auf die Versionshinweise (Release Notes) eines veröffentlichten Stands auf GitHub. */
 export function releaseNotesUrl(version: string): string {
-  return `https://github.com/codextde/openbuch/releases/tag/v${encodeURIComponent(version)}`;
+  // Stände vor 1.0.0 sind Versionen von Haben, aus dem OpenBuch hervorgegangen ist
+  const repo = version.startsWith("0.") ? "Speicherstadt/haben" : "codextde/openbuch";
+  return `https://github.com/${repo}/releases/tag/v${encodeURIComponent(version)}`;
 }
 
 /** Zerlegt `X.Y.Z` oder `X.Y.Z-rc.N` (mit oder ohne führendes „v“); alles andere ist keine Version. */

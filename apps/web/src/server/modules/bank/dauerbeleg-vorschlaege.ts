@@ -1,6 +1,7 @@
 import { bekannteIbans, documentOpen, suggestMatches, type MatchTransaction, type OpenItem, type Suggestion } from "@haben/core";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Vorschläge aus Dauerbelegen für den Bankabgleich, nur lesend. Die Belege legt belege/dauerbelege-lauf.ts an und bucht
@@ -30,7 +31,7 @@ export async function pendingDauerbelegItems() {
     })
     .from(schema.documents)
     .innerJoin(schema.recurringDocuments, eq(schema.recurringDocuments.id, schema.documents.recurringDocumentId))
-    .leftJoin(schema.contacts, eq(schema.contacts.id, schema.documents.supplierContactId))
+    .leftJoin(schema.contacts, eq(schema.contacts.id, heutigerKontakt(schema.documents.id, schema.documents.supplierContactId)))
     .where(and(eq(schema.documents.status, "neu"), eq(schema.documents.payment, "bank")));
   return rows
     .filter((r) => r.gross !== 0 && r.documentDate)

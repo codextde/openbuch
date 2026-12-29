@@ -10,6 +10,7 @@ import { loadFile } from "../../storage.ts";
 import { decimalToCentsGerundet } from "./betrag-lesen.ts";
 import { createDauerbeleg, type Dauerbeleg, DauerbelegError, type DauerbelegFile, type DauerbelegInput } from "./dauerbelege.ts";
 import { satzAusText } from "./steuersatz-lesen.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * „Als Vorlage anlegen“ (#3298): Ein Beleg mit dem Hinweis „angekündigter Abschlag“ oder „Laut KI kein Beleg“ (etwa ein
@@ -54,7 +55,7 @@ async function belegZeile(id: string) {
       abgelegtAm: schema.documents.abgelegtAm,
       supplierName: schema.documents.supplierName,
       supplierUstId: schema.documents.supplierUstId,
-      supplierContactId: schema.documents.supplierContactId,
+      supplierContactId: heutigerKontakt(schema.documents.id, schema.documents.supplierContactId),
       payment: schema.documents.payment,
       currency: schema.documents.currency,
       net: schema.documents.net,
