@@ -5,5 +5,8 @@
   "kontakte_0003_vorgang",
   "kontakte_0004_datev_kontakt",
   "lohn-kern_0001_stammdaten",
-  "lohn-kern_0002_einstellungen_audit"
+  "lohn-kern_0002_einstellungen_audit",
+  "berichte_0001_datev",
+  "berichte_0002_zm_monatlich",
+  "berichte_0003_planungen"
 ]

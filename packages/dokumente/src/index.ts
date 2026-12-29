@@ -75,6 +75,7 @@ export { buildSteuerbescheinigungPdf, steuerbescheinigungPdfData, type Steuerbes
 export { buildLohnabrechnungPdf, lohnabrechnungPdfData, type LohnabrechnungDocument } from "./lohnabrechnung.ts";
 export { buildLohnkontoPdf, lohnkontoPdfData, type LohnkontoDocument } from "./lohnkonto.ts";
 export { arbeitszimmerAufstellungPdfData, buildArbeitszimmerAufstellungPdf } from "./arbeitszimmer-aufstellung.ts";
+export { berichtPdfData, buildBerichtPdf } from "./bericht.ts";
 export { buildBwaPdf, bwaPdfData } from "./bwa.ts";
 export { buildCashVoucherPdf, type CashVoucher } from "./cash-voucher.ts";
 export { buildCashCountPdf, type CashCountReport } from "./cash-count.ts";

@@ -1,4 +1,4 @@
-import { isZmJahr, periodLabel, type VatPeriod, type ZmZeile, zmEuro } from "@haben/core";
+import { istZmMonat, isZmJahr, periodLabel, type VatPeriod, type ZmZeile, zmEuro } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type FormEvent } from "react";
@@ -17,8 +17,8 @@ import { DatumFeld } from "../DatumFeld.tsx";
 type Angaben = { period: VatPeriod; zeilen: readonly ZmZeile[] };
 
 /**
- * Zugeklappt „Schon anders abgegeben?“ wie auf der Voranmeldung; offen, wenn Haben nicht senden kann (Vorprüfung sperrt,
- * etwa bei mehr als 50.000 € Lieferungen, oder keine eigene Hersteller-ID), denn dann ist der Vermerk der nächste Schritt
+ * Zugeklappt „Schon anders abgegeben?“ wie auf der Voranmeldung; offen, wenn Haben nicht senden kann (Vorprüfung sperrt
+ * oder keine eigene Hersteller-ID), denn dann ist der Vermerk der nächste Schritt
  */
 export function ZmVermerkAbschnitt({ gesperrt, ...angaben }: Angaben & { gesperrt: boolean }) {
   const [offen, setOffen] = useState(gesperrt);
@@ -50,8 +50,8 @@ function ZmAbgabeVermerken({ period, zeilen }: Angaben) {
     kennung: kennung.trim() === "" ? "Trag das Transferticket oder die Vorgangsnummer aus dem Protokoll ein." : null,
     file: file ? null : "Wähle das Übermittlungsprotokoll.",
   });
-  // Statt einer Jahresmeldung gibt es keine Monatsmeldungen
-  const jahr = isZmJahr(period);
+  // Nur statt der Meldung für ein Quartal können mehrere Monatsmeldungen abgegeben sein
+  const quartal = !isZmJahr(period) && !istZmMonat(period);
   const summe = zeilen.reduce((s, z) => s + zmEuro(z.betrag), 0);
 
   const onSubmit = (event: FormEvent) => {
@@ -83,7 +83,7 @@ function ZmAbgabeVermerken({ period, zeilen }: Angaben) {
         dann erledigt, und spätere Änderungen gehen als Berichtigung. Vergleiche vorher die Meldezeilen mit dem Protokoll; weichen sie ab, korrigiere erst
         Rechnungen oder Kontakte.
       </p>
-      <Field label="Tag der Abgabe" hint={jahr ? undefined : "Bei Monatsmeldungen der Tag der letzten."} error={error("filedOn")}>
+      <Field label="Tag der Abgabe" hint={quartal ? "Bei Monatsmeldungen der Tag der letzten." : undefined} error={error("filedOn")}>
         {(control) => <DatumFeld {...control} value={filedOn} max={today} onChange={(wert) => setFiledOn(wert)} required />}
       </Field>
       <Field label="Transferticket oder Vorgangsnummer" error={error("kennung")}>
@@ -99,7 +99,11 @@ function ZmAbgabeVermerken({ period, zeilen }: Angaben) {
           />
         )}
       </Field>
-      <Field label="Übermittlungsprotokoll (PDF)" hint={jahr ? undefined : "Bei Monatsmeldungen die Protokolle der Monate in einer PDF."} error={error("file")}>
+      <Field
+        label="Übermittlungsprotokoll (PDF)"
+        hint={quartal ? "Bei Monatsmeldungen die Protokolle der Monate in einer PDF." : undefined}
+        error={error("file")}
+      >
         {(control) => <FilePicker {...control} accept="application/pdf,.pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} required />}
       </Field>
       <div className="actions">

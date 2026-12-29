@@ -9,6 +9,8 @@ description: >-
 
 Unter **Einstellungen › Export › DATEV-Export** wählst du ein Jahr, ein Quartal oder einen Monat und für diesen Download die **Umsatzsteuer im Buchungsstapel**.
 
+Dazu gibt es [Belegbilder, einen Stapel nur mit Nachbuchungen und Anpassungen an die Kanzlei](exporte-datev-belegbilder.md).
+
 ## Umsatzsteuer im Buchungsstapel
 
 - **Getrennte Zeilen** (Vorgabe) passen, wenn du die Voranmeldung aus Haben sendest. Die Steuer steht wie im Journal auf eigenen Konten. Der Schlüssel 40 schaltet die Steuerautomatik der Erlöskonten ab.
