@@ -1,7 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
+import { testClient } from "../src/server/test-db-client.ts";
 import { axeVerstoesse, dkb, durchlaufSeite, einrichten } from "./einrichtung.ts";
 import { currentDay } from "./daten.ts";
 import { direktBuchen, umsatzWaehlen } from "./bank-panel.ts";
+import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { HANDY } from "./kopfzeile.ts";
 import { pickOption } from "./pick-option.ts";
 import { gehe, mitServerAufrufen } from "./warten.ts";
@@ -138,6 +140,22 @@ test("übernimmt einen DATEV-Buchungsstapel und korrigiert die Buchung", async (
   await expect(page.getByText("Ersetzt eine")).toBeVisible();
   await page.getByRole("link", { name: "stornierte Buchung" }).click();
   await expect(page.getByText("Storniert: Lohnsteuer berichtigt")).toBeVisible();
+});
+
+test("fragt vor dem Storno nach, wenn die Umsatzsteuer des Monats schon gemeldet ist", async () => {
+  const sql = testClient(databaseUrlFuer("lohnbuero"), { max: 1 });
+  await sql`insert into vat_returns (year, month, status, sent_at) values (${vormonat.getUTCFullYear()}, ${vormonat.getUTCMonth() + 1}, 'sent', now())`;
+  await sql.end();
+  await gehe(page, "/lohn/buchungen");
+  await page.getByRole("link", { name: titel(vormonat) }).click();
+  await page.getByRole("button", { name: "Stornieren" }).click();
+  const dialog = page.getByRole("dialog", { name: /stornieren\?/ });
+  await dialog.getByLabel("Grund").fill("Abrechnung zurückgezogen");
+  await dialog.getByRole("button", { name: "Stornieren" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("ist schon gemeldet");
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await dialog.getByRole("button", { name: "Trotzdem stornieren" }).click();
+  await expect(page.getByText("Storniert: Abrechnung zurückgezogen")).toBeVisible();
 });
 
 test("Kategorien mit Erklärung: finden, übernehmen, als Liste laden", async () => {
