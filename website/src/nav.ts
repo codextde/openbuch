@@ -12,6 +12,7 @@ export const nav: Nav = [
   {
     label: "Installation",
     items: [
+      ["schnellstart", "Schnellstart"],
       ["installation", "Anleitung"],
       ["compose-generator", "Compose-Generator"],
       {

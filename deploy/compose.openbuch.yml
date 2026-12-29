@@ -1,0 +1,19 @@
+# Liegt nach deploy/einrichten.sh neben compose.yml und ergänzt es (COMPOSE_FILE in .env): feste Version statt latest,
+# damit ein Update zurück kann, und das Backup in einem sichtbaren Ordner statt in einem Volume.
+# Eigene Abweichungen gehören in compose.override.yml, die ein Update nie anfasst.
+services:
+  db:
+    image: ${OPENBUCH_REGISTRY:-ghcr.io/codextde}/openbuch-db:${OPENBUCH_VERSION:?OPENBUCH_VERSION fehlt in .env}
+
+  app:
+    image: ${OPENBUCH_REGISTRY:-ghcr.io/codextde}/openbuch:${OPENBUCH_VERSION}
+
+  backup:
+    image: ${OPENBUCH_REGISTRY:-ghcr.io/codextde}/openbuch-backup:${OPENBUCH_VERSION}
+    volumes:
+      - ./sicherung:/backups
+
+  restore:
+    image: ${OPENBUCH_REGISTRY:-ghcr.io/codextde}/openbuch-backup:${OPENBUCH_VERSION}
+    volumes:
+      - ./sicherung:/backups

@@ -10,6 +10,7 @@ import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { getAuthState } from "../server/functions/setup.ts";
 import { Field } from "../components/Field.tsx";
 import { NewTabLink } from "../components/NewTabLink.tsx";
+import { useEinrichtungslink } from "../openbuch/einrichtungslink.ts";
 
 // Die Anleitung nennt, wo der Einrichtungscode steht (Log des Servers)
 const CODE_DOCS = "https://haben.app/einrichtung.html#konto-anlegen";
@@ -32,6 +33,7 @@ function SetupPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [setupCode, setSetupCode] = useState("");
+  const codeAusLink = useEinrichtungslink(setSetupCode);
   const [konto, setKonto] = useState(LEERES_KONTO);
   const {
     form,
@@ -114,9 +116,13 @@ function SetupPage() {
           label="Einrichtungscode"
           error={fieldError("setupCode")}
           hint={
-            <>
-              Den Code hat, wer Haben installiert hat. Er steht beim Start im Log des Servers. <NewTabLink href={CODE_DOCS}>So findest du ihn</NewTabLink>.
-            </>
+            codeAusLink ? (
+              "Aus dem Link übernommen."
+            ) : (
+              <>
+                Den Code hat, wer Haben installiert hat. Er steht beim Start im Log des Servers. <NewTabLink href={CODE_DOCS}>So findest du ihn</NewTabLink>.
+              </>
+            )
           }
         >
           {(control) => (

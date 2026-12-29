@@ -1,0 +1,94 @@
+# „Nur in meinem Netz“ (deploy/einrichten.sh): HTTPS ohne Domain. Passkeys brauchen HTTPS mit einem Zertifikat, dem der
+# Browser vertraut, und einen Namen statt einer IP-Adresse. Deshalb bekommt das Netz eine eigene Zertifizierungsstelle,
+# deren Zertifikat jedes Gerät einmal installiert (docs/schnellstart.md). Sie darf nur für diesen einen Namen ausstellen
+# (nameConstraints, RFC 5280, 4.2.1.10): Käme ihr Schlüssel abhanden, ließe sich damit keine andere Seite fälschen.
+services:
+  zertifikat:
+    image: ${OPENBUCH_REGISTRY:-ghcr.io/codextde}/openbuch-backup:${OPENBUCH_VERSION:?OPENBUCH_VERSION fehlt in .env}
+    restart: "no"
+    network_mode: none
+    environment:
+      NAME: ${DOMAIN}
+    volumes:
+      - caddy:/data
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -euo pipefail
+        umask 077
+        mkdir -p /data/openbuch
+        cd /data/openbuch
+        if [ "$$(cat name 2> /dev/null)" = "$$NAME" ] && [ -s stelle.crt ] && [ -s stelle.key ]; then exit 0; fi
+        rm -rf neu && mkdir neu
+        openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -sha256 -days 3650 \
+          -subj "/O=OpenBuch/CN=OpenBuch $$NAME" \
+          -addext "basicConstraints=critical,CA:TRUE,pathlen:1" \
+          -addext "keyUsage=critical,keyCertSign,cRLSign" \
+          -addext "nameConstraints=critical,permitted;DNS:$$NAME" \
+          -keyout neu/stelle.key -out neu/stelle.crt 2> /dev/null
+        rm -f name
+        mv neu/stelle.key neu/stelle.crt .
+        # Ein altes Zwischenzertifikat gehört zur alten Stelle
+        rm -rf neu /data/caddy/pki/authorities/openbuch /data/caddy/certificates/openbuch
+        printf '%s' "$$NAME" > name
+
+  caddy:
+    depends_on:
+      zertifikat:
+        condition: service_completed_successfully
+
+configs:
+  caddyfile:
+    content: |
+      {
+        # Kein 0-RTT über HTTP/3, wie in compose.yml
+        servers {
+          0rtt off
+        }
+        auto_https disable_redirects
+        skip_install_trust
+        pki {
+          ca openbuch {
+            name "OpenBuch"
+            root {
+              cert /data/openbuch/stelle.crt
+              key /data/openbuch/stelle.key
+            }
+          }
+        }
+      }
+
+      # Das Zertifikat der Stelle zum Installieren, ohne HTTPS, weil ihm vorher noch kein Gerät vertraut. Der Pfad führt
+      # immer auf dieselbe Datei, der Schlüssel daneben ist nicht erreichbar.
+      :80 {
+        handle /zertifikat.crt {
+          root * /data/openbuch
+          rewrite * /stelle.crt
+          header Content-Type application/x-x509-ca-cert
+          file_server
+        }
+        handle {
+          redir https://${DOMAIN}{uri} 308
+        }
+      }
+
+      ${DOMAIN} {
+        tls {
+          issuer internal {
+            ca openbuch
+          }
+        }
+        encode zstd gzip
+        # Ohne Strict-Transport-Security: Nach einem Wechsel der Stelle käme man sonst nicht mehr an die Seite
+        header {
+          X-Content-Type-Options nosniff
+          Referrer-Policy same-origin
+          X-Frame-Options SAMEORIGIN
+          X-Robots-Tag "noindex, nofollow"
+        }
+        request_body {
+          max_size 50MB
+        }
+        reverse_proxy app:3000
+      }

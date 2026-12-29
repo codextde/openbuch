@@ -4,6 +4,7 @@ import { getLatestVersion } from "../server/functions/integrity.ts";
 import type { AppVersionEntry } from "../server/modules/betrieb/index.ts";
 import { VersionsHistory } from "./VersionsHistory.tsx";
 import { NewTabLink } from "./NewTabLink.tsx";
+import { UpdateBefehl } from "../openbuch/UpdateBefehl.tsx";
 
 const DOCS = "https://haben.app/";
 
@@ -56,6 +57,7 @@ export function LatestVersionCard({ versions }: { versions: AppVersionEntry[] })
       <details>
         <summary style={{ cursor: "pointer", fontWeight: 500 }}>So aktualisierst du</summary>
         <ul className="small" style={{ margin: "10px 0 0", paddingLeft: 20 }}>
+          <UpdateBefehl />
           {UPDATE_GUIDES.map((guide) => (
             <li key={guide.href}>
               <NewTabLink href={DOCS + guide.href}>{guide.label}</NewTabLink>
