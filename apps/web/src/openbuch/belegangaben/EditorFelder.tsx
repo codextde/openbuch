@@ -35,18 +35,20 @@ export function ZahlungscodesFelder({ editor }: { editor: InvoiceEditorModel }) 
   const setze = touch(setAngaben);
   return (
     <FieldGroup label="Bezahlen per QR-Code" hint="Vorgabe ist die letzte Wahl für diesen Kunden." style={{ gridColumn: "1 / -1" }}>
-      {girocode && (
-        <label className="checkbox">
-          <input type="checkbox" checked={!angaben.noGiroCode} onChange={(e) => setze({ ...angaben, noGiroCode: !e.target.checked })} />
-          GiroCode für die Banking-App
-        </label>
-      )}
-      {link && (
-        <label className="checkbox">
-          <input type="checkbox" checked={!angaben.noPaymentLink} onChange={(e) => setze({ ...angaben, noPaymentLink: !e.target.checked })} />
-          Zahlungslink aus den Firmendaten
-        </label>
-      )}
+      <div className="stack" style={{ gap: 0 }}>
+        {girocode && (
+          <label className="checkbox">
+            <input type="checkbox" checked={!angaben.noGiroCode} onChange={(e) => setze({ ...angaben, noGiroCode: !e.target.checked })} />
+            GiroCode für die Banking-App
+          </label>
+        )}
+        {link && (
+          <label className="checkbox">
+            <input type="checkbox" checked={!angaben.noPaymentLink} onChange={(e) => setze({ ...angaben, noPaymentLink: !e.target.checked })} />
+            Zahlungslink aus den Firmendaten
+          </label>
+        )}
+      </div>
     </FieldGroup>
   );
 }

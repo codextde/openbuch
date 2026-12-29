@@ -148,7 +148,7 @@ async function eingabeNachDemSpeichern(bereich: "rechnungen" | "angebote") {
   await beschreibung.fill("Beim zweiten Speichern getippt");
   await expect(page.getByText("Entwurf gespeichert.")).toBeVisible();
   await expect(beschreibung).toHaveValue("Beim zweiten Speichern getippt");
-  await page.unroute(abfrage);
+  await page.unrouteAll({ behavior: "wait" });
 
   // Nicht festschreiben: die Nummern der übrigen Tests bleiben, wie sie sind
   await editorMenue(page, "Entwurf löschen");

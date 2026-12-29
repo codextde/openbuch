@@ -13,6 +13,7 @@ import {
   setzeStandardbedingung,
   speichereZahlungsbedingung,
 } from "../modules/stammdaten/index.ts";
+import { detailId } from "./schemas.ts";
 
 /** Alle Bedingungen samt archivierten mit der Zahl ihrer Kunden, dazu die Vorgabe für netto oder brutto */
 export const getZahlungsbedingungen = createServerFn({ method: "GET" })
@@ -34,7 +35,7 @@ export const getZahlungsbedingungen = createServerFn({ method: "GET" })
 /** Womit neue Belege an einen Kunden beginnen, für das Kontaktformular; null = neuer Kontakt */
 export const getKontaktBelegvorgaben = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .validator(z.uuid().nullable())
+  .validator((id: string | null) => (id === null ? null : detailId(id)))
   .handler(async ({ data }) => {
     const { kunden, ...firma } = await belegvorgaben();
     return { ...firma, kunde: (data && kunden[data]) || null };

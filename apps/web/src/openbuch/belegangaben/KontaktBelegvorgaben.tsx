@@ -78,16 +78,18 @@ export function KontaktBelegvorgaben({
         )}
       </Field>
       <FieldGroup label="Bezahlen per QR-Code" hint="Auf neuen Rechnungen an diesen Kunden.">
-        <label className="checkbox">
-          <input type="checkbox" checked={!wahl.noGiroCode} onChange={(e) => setze({ noGiroCode: !e.target.checked })} />
-          GiroCode für die Banking-App
-        </label>
-        {daten.zahlungslink && (
+        <div className="stack" style={{ gap: 0 }}>
           <label className="checkbox">
-            <input type="checkbox" checked={!wahl.noPaymentLink} onChange={(e) => setze({ noPaymentLink: !e.target.checked })} />
-            Zahlungslink aus den Firmendaten
+            <input type="checkbox" checked={!wahl.noGiroCode} onChange={(e) => setze({ noGiroCode: !e.target.checked })} />
+            GiroCode für die Banking-App
           </label>
-        )}
+          {daten.zahlungslink && (
+            <label className="checkbox">
+              <input type="checkbox" checked={!wahl.noPaymentLink} onChange={(e) => setze({ noPaymentLink: !e.target.checked })} />
+              Zahlungslink aus den Firmendaten
+            </label>
+          )}
+        </div>
       </FieldGroup>
     </>
   );
