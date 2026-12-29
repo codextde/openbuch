@@ -318,6 +318,27 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_dunning_withdrawals",
+        "name": "openbuch_dunning_withdrawals_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_dunning_withdrawals_append_only BEFORE DELETE OR UPDATE ON public.openbuch_dunning_withdrawals FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_dunning_withdrawals",
+        "name": "openbuch_dunning_withdrawals_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_dunning_withdrawals_audit AFTER INSERT ON public.openbuch_dunning_withdrawals FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_dunning_withdrawals",
+        "name": "openbuch_dunning_withdrawals_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_dunning_withdrawals_no_truncate BEFORE TRUNCATE ON public.openbuch_dunning_withdrawals FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_e_rechnung_pruefungen",
         "name": "openbuch_e_rechnung_pruefungen_audit",
         "enabled": "O",
@@ -957,8 +978,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "db11969bd14b6de3ef00c6ee9f419d843f8f296689015e18d2af9ad421a73b3a",
-        "definitionHash": "0d9bd83325303a5d5c022de3ed6369c071ae85b316108cc0cbcf2e8dab69850e"
+        "sourceHash": "f112f04fb081249be73622a6cfbff31a03379297476d8531549d9f797c678c67",
+        "definitionHash": "70d86b3e5fbe10eedff23d01c9ecb20e004d7bebe4bd8740faa93ea21715c775"
       },
       {
         "name": "public.haben_check_payslip()",

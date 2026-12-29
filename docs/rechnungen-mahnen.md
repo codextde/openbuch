@@ -1,7 +1,7 @@
 ---
 title: "Mahnen: Erinnerung, Mahnung und Verzugszinsen"
 description: >-
-  Überfällige Rechnungen mahnen: drei Stufen, Mahngebühr, Verzugszinsen und Verzugspauschale, Erinnerungen vorbereiten lassen und Kunden ausnehmen.
+  Überfällige Rechnungen mahnen: drei Stufen, Mahngebühr, Verzugszinsen und Verzugspauschale, Mahnlauf nach Plan, Mahnungen zurücknehmen und Kunden ausnehmen.
 ---
 
 # Mahnen
@@ -68,7 +68,7 @@ Die Karte **Forderung** zeigt den Gesamtbetrag. Oben rechts im Kopf, am Handy in
 - **Vorschau** zeigt das Blatt der Mahnung, während du änderst ([wie bei der Rechnung](rechnungen-entwurf.md#vorschau)).
 - **Entwurf als PDF herunterladen** im Menü **⋯** lädt sie mit dem Vermerk „ENTWURF“ herunter, ohne zu speichern ([Entwurf als PDF](rechnungen-entwurf.md#entwurf-als-pdf)).
 > [!WARNING]
-> Eine erstellte Mahnung ist wie ein verschicktes Schreiben unveränderlich; eine falsche ersetzt du durch eine neue.
+> Eine erstellte Mahnung ist wie ein verschicktes Schreiben unveränderlich; eine falsche [nimmst du zurück](#mahnung-zurücknehmen) und erstellst sie neu.
 
 - **… erstellen** (am Handy **Erstellen**) fragt nach, speichert dann die Mahnung mit PDF und öffnet es: im Briefbogen der Rechnung mit Rechnungsnummer und -datum, Fälligkeit, offenem Betrag, Gebühren und Zinsen, Gesamtbetrag und Zahlungsaufforderung mit IBAN.
 
@@ -88,41 +88,86 @@ Zahlt der Kunde mehr als die Rechnung, ordnest du im Bankabgleich die Rechnung u
 
 Zur Zuordnung in der EÜR siehe [Einnahmen ohne gesonderte Umsatzsteuer](auswertungen-euer.md#einnahmen-ohne-gesonderte-umsatzsteuer). Hat der Kunde nur zu viel überwiesen und bekommt es zurück, ist der Rest eine [Überzahlung](bank-ueberzahlung.md#überzahlung-eines-kunden).
 
-## Zahlungserinnerungen vorbereiten lassen
+## Mahnung zurücknehmen
 
-Bei Kunden, die eine Rechnung gern übersehen, legt Haben dir die Zahlungserinnerung fertig zur Freigabe vor. Ohne deinen Klick geht nichts hinaus.
+War eine Mahnung ein Irrtum, etwa weil die Zahlung schon da war, nimmst du sie auf der Seite der Rechnung mit **Zurücknehmen** und einem Grund zurück.
 
-1. Schalte beim Kunden unter [Weitere Angaben](kontakte-felder.md#weitere-angaben) **Zahlungserinnerungen vorbereiten** ein. Ab Werk ist das aus.
-2. Ist eine seiner Rechnungen 7 Tage überfällig, steht sie unter **Rechnungen › Mahnwesen › Zahlungserinnerungen freigeben**, mit Empfänger und offenem Betrag. **Zu erledigen** auf der Übersicht nennt die Zahl. Die Tage änderst du unter **Einstellungen › Firma › Mahnwesen**.
-3. Wähle ab, was nicht hinausgehen soll, und sende den Rest gesammelt.
+- Das Schreiben bleibt mit PDF, Datum und Grund stehen. Löschen lässt es sich nicht.
+- Es zählt für keine Stufe mehr: Die nächste Mahnung beginnt dort, wo die Rechnung ohne es stünde. Gebühr und Pauschale daraus verlangt OpenBuch nicht mehr.
+- Es geht nicht mehr per E-Mail hinaus, und sein [Kundenlink](kundenportal.md) öffnet nicht mehr.
+- **Kunden informieren** öffnet eine E-Mail nach der Vorlage „Mahnung zurückgenommen“. Dein Grund steht nicht darin, er ist nur intern.
 
-Gesendet wird die erste Stufe mit den Texten und der E-Mail-Vorlage der Zahlungserinnerung, ohne Gebühr, Verzugspauschale und Zinsen, mit der Zahlungsfrist aus den Einstellungen.
+Zurücknehmen lässt sich nicht rückgängig machen.
 
-Sie geht an die Adresse, an die Haben die Rechnung zuletzt geschickt hat.
+## Mahnlauf
 
-An der Rechnung steht sie wie jede andere, mit dem Zusatz „von Haben vorbereitet“. Alle weiteren Stufen erstellst du selbst.
+Mit einem Mahnplan stellt OpenBuch dir jeden Tag zusammen, welche Mahnung ansteht, über alle drei Stufen. Ab Werk ist keine Stufe eingeschaltet.
 
-Haben hält eine Erinnerung an und nennt den Grund, wenn
+### Mahnplan einstellen
 
-- im Bankabgleich ein Eingang wartet, der zur Rechnung passen kann, oder irgendeiner vom Kunden, auch über einen anderen Betrag oder erst vorgemerkt,
-- das Konto auf der Rechnung nicht im Bankabgleich ist oder dort Umsätze fehlen:
+Unter **Einstellungen › Rechnungen › Mahnlauf** legst du je Stufe fest:
+
+| Feld | Bedeutung |
+|---|---|
+| Im Mahnlauf | **nicht im Mahnlauf**, **zur Freigabe vorbereiten** oder **automatisch senden** |
+| Tage nach Fälligkeit | bei der Zahlungserinnerung, 1 bis 60; leer gelten die Tage aus **Firma › Mahnwesen** (7) |
+| Tage nach letzter Frist | bei den Mahnungen: Abstand zum Ablauf der Frist, die das vorige Schreiben nennt; leer 7 |
+| Neue Frist in Tagen | leer gilt die Zahlungsfrist aus **Firma › Mahnwesen** (10) |
+| Gebühr | leer gilt die Gebühr der Stufe aus **Firma › Mahnwesen** |
+| Verzugszinsen, Pauschale von 40 € | nur bei den Mahnungen; die Pauschale nur gegenüber Unternehmen |
+
+Mit 7, 7 und 7 Tagen und je 10 Tagen Frist kommt die Zahlungserinnerung eine Woche nach der Fälligkeit, die 1. Mahnung 17 Tage danach und die Letzte Mahnung weitere 17 Tage später. Nach ihr endet der Lauf.
+
+**Was der Lauf verlangt**, richtet sich nach dem Verzug:
+
+- Die Zahlungserinnerung ist immer kostenlos. Kosten der Mahnung, die den Kunden erst in Verzug setzt, muss er nicht ersetzen (§ 280 Abs. 2, § 286 BGB).
+- Eine Mahngebühr ist Schadensersatz: Setz nur an, was dich das Schreiben wirklich kostet, etwa Papier und Porto, nicht deine Arbeitszeit.
+- Zinsen, Pauschale und Gebühr kommen erst dazu, wenn der Kunde im Verzug ist. Mit **Verzug beginnt: nach dem Gesetz** ist ein Unternehmen das 30 Tage nach Fälligkeit und Zugang der Rechnung, spätestens mit Ablauf der Frist der Zahlungserinnerung. Bei Privatkunden und Kunden ohne Kundenart zählt nur diese Frist, denn die 30 Tage gelten für Verbraucher nur, wenn die Rechnung darauf hinweist (§ 286 Abs. 3 BGB).
+- **Ab Fälligkeit** wählst du nur, wenn das Zahlungsziel mit dem Kunden vereinbart ist. Dann zählen die Zinsen ab dem Tag nach der Fälligkeit, wie beim Mahnen von Hand.
+- Unternehmen zahlen 9, Verbraucher 5 Prozentpunkte über dem Basiszinssatz (§ 288 BGB). Die Gebühr wird auf die Pauschale angerechnet.
+
+### Freigeben
+
+Was ansteht, steht unter **Rechnungen › Mahnwesen › Mahnlauf** mit Empfänger, Stufe, Kosten und Summe. **Zu erledigen** auf der Übersicht nennt die Zahl. Wähle ab, was nicht hinausgehen soll, und sende den Rest gesammelt.
+
+- Gesendet wird mit den Texten und der E-Mail-Vorlage der Stufe an die Adresse, an die OpenBuch die Rechnung zuletzt geschickt hat.
+- Sind bei einem Kunden mehrere Rechnungen dran, bekommt er eine E-Mail mit allen Schreiben im Anhang, höchstens zehn. Ihr Text ist die Vorlage „Mehrere Mahnungen in einer E-Mail“.
+- An der Rechnung steht die Mahnung wie jede andere, mit dem Zusatz „von OpenBuch vorbereitet“.
+
+### Automatisch senden
+
+Eine Stufe auf **automatisch senden** geht ohne Rückfrage hinaus, werktags zwischen 8 und 18 Uhr. Es gelten dieselben Bremsen wie bei der Freigabe. Im Änderungsprotokoll steht „system:mahnlauf“.
+
+Scheitert der Versand, versucht OpenBuch es am nächsten Werktag noch einmal. Wurde er unterbrochen, sendet es nicht von selbst erneut: Die E-Mail kann schon angekommen sein.
+
+Schalt eine Stufe erst auf automatisch, wenn deine Umsätze verlässlich täglich kommen. Bei Mahnungen mit Kosten ist die Freigabe der bessere Weg.
+
+### Eigener Plan für einen Kunden
+
+Beim Kunden unter [Weitere Angaben](kontakte-felder.md#weitere-angaben) steht **Mahnplan ändern**: wie in den Einstellungen, ein eigener Plan oder **nicht im Mahnlauf**. Von Hand mahnen kannst du ihn immer.
+
+### Wann OpenBuch anhält
+
+Unter **Angehalten** steht mit Grund, was nicht hinausgeht:
+
+- Im Bankabgleich wartet ein Eingang, der zur Rechnung passen kann, oder irgendeiner vom Kunden, auch über einen anderen Betrag oder erst vorgemerkt.
+- Das Konto auf der Rechnung ist nicht im Bankabgleich, oder dort fehlen Umsätze:
     - Vom Rechnungsdatum bis vor höchstens drei Tagen müssen sie ohne Lücke da sein.
     - Umsätze von Hand und gefilterte Exporte zählen nicht.
-    - Nennt eine Datei weder Zeitraum noch Saldo, etwa von N26, C24 oder der Commerzbank, zählen ihr erster und letzter Umsatz. Ob zwischen zwei solchen Dateien eine fehlt, erkennt Haben nicht.
-- Haben die Rechnung nicht per E-Mail gesendet hat,
-- die Rechnung vom Mahnen [ausgenommen](#vom-mahnen-ausnehmen), abgetreten, als bereits bezahlt ausgestellt oder in fremder Währung ist oder per Lastschrift eingezogen wird.
+    - Nennt eine Datei weder Zeitraum noch Saldo, etwa von N26, C24 oder der Commerzbank, zählen ihr erster und letzter Umsatz. Ob zwischen zwei solchen Dateien eine fehlt, erkennt OpenBuch nicht.
+- OpenBuch hat die Rechnung nicht per E-Mail gesendet, oder bei einer höheren Stufe das vorige Schreiben nicht.
+- Die Rechnung ist vom Mahnen [ausgenommen](#vom-mahnen-ausnehmen), abgetreten, als bereits bezahlt ausgestellt oder in fremder Währung oder wird per Lastschrift eingezogen.
+- Der Plan verlangt Zinsen, und in den Firmendaten fehlt der Basiszinssatz.
 
-Beim Senden prüft Haben jede Rechnung noch einmal.
+Beim Senden prüft OpenBuch jede Rechnung noch einmal. Ist inzwischen eine Zahlung da oder haben sich Betrag, Stufe oder Empfänger geändert, geht diese Mahnung nicht hinaus.
 
-Ist inzwischen eine Zahlung da oder haben sich Betrag oder Empfänger geändert, geht diese Erinnerung nicht hinaus.
+Scheitert der Versand, steht sie mit dem Grund unter **Nicht gesendet**, und beim nächsten Versuch geht dieselbe hinaus. Wurde er unterbrochen, wählst du sie selbst aus, nachdem du im Postfach nachgesehen hast. Ist der letzte Tag ihrer Frist erreicht, steht sie unter **Angehalten**, und du mahnst von Hand.
 
-Haben bereitet je Rechnung höchstens eine vor, und keine, wenn es schon eine Mahnung gibt, auch eine aus der bisherigen Buchhaltung.
+## Zahlungserinnerungen vorbereiten lassen
 
-Scheitert der Versand, steht sie mit dem Grund unter **Nicht gesendet**, und beim nächsten Versuch geht dieselbe hinaus.
+Willst du ohne Mahnplan nur Kunden erinnern, die eine Rechnung gern übersehen, schalte bei ihnen unter [Weitere Angaben](kontakte-felder.md#weitere-angaben) **Zahlungserinnerungen vorbereiten** ein. Ab Werk ist das aus.
 
-Wurde der Versand unterbrochen, weiß Haben nicht, ob die E-Mail ankam: Diese wählst du selbst aus, nachdem du im Postfach nachgesehen hast.
-
-Ist der letzte Tag der Frist erreicht, steht sie unter **Angehalten**, und du mahnst von Hand.
+Ist eine Rechnung dieses Kunden 7 Tage überfällig, steht die Zahlungserinnerung im [Mahnlauf](#freigeben) zur Freigabe, kostenlos und mit denselben Bremsen. Die Tage änderst du unter **Einstellungen › Firma › Mahnwesen**. Hat der Kunde einen eigenen Mahnplan, gilt der Schalter nicht.
 
 ## Vom Mahnen ausnehmen
 

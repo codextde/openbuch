@@ -61,6 +61,8 @@ export interface Message {
   absender?: MarkenAbsender;
   invoiceId?: string;
   dunningId?: string;
+  /** Gehen mehrere Mahnungen in einer E-Mail hinaus, die übrigen: Das Protokoll nennt den Versand bei jeder */
+  weitereMahnungen?: { invoiceId: string; dunningId: string }[];
   quoteId?: string;
   contactId?: string;
 }
@@ -152,7 +154,7 @@ async function firmenname(): Promise<string> {
 async function protokollieren(actor: string, message: Message, transport: Sender["transport"], { error, sentFolder, sentFolderError }: Versand) {
   await withActor(actor, async (tx) => {
     if (error === null && message.kind === "rechnung" && message.invoiceId) await melden(tx, "rechnung.versendet", message.invoiceId);
-    await tx.insert(schema.mailLog).values({
+    const zeile = {
       kind: message.kind,
       transport,
       recipient: message.to,
@@ -169,7 +171,8 @@ async function protokollieren(actor: string, message: Message, transport: Sender
       quoteId: message.quoteId ?? null,
       contactId: message.contactId ?? null,
       attachments: (message.attachments ?? []).map((a) => a.filename),
-    });
+    };
+    await tx.insert(schema.mailLog).values([zeile, ...(message.weitereMahnungen ?? []).map((mahnung) => ({ ...zeile, ...mahnung }))]);
   });
 }
 

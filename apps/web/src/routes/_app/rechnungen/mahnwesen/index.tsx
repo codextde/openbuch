@@ -78,7 +78,11 @@ function DunningPage() {
         {mahnwesen && (
           <>
             {" "}
-            Für Kunden, bei denen das eingeschaltet ist, bereitet Haben <Link to="/rechnungen/mahnwesen/freigeben">Zahlungserinnerungen zur Freigabe</Link> vor.
+            Welche Stufe OpenBuch von selbst vorbereitet, sagt der{" "}
+            <Link to="/einstellungen" search={{ bereich: "rechnungen" }} hash="mahnlauf">
+              Mahnplan
+            </Link>
+            ; was ansteht, zeigt der <Link to="/rechnungen/mahnwesen/freigeben">Mahnlauf</Link>.
           </>
         )}
       </p>

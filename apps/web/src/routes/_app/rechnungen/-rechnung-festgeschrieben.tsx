@@ -29,7 +29,7 @@ import { Ratenzahlung } from "./-rechnung-raten.tsx";
 
 const route = getRouteApi("/_app/rechnungen/$id");
 
-type Versandart = "rechnung" | "mahnung" | "ratenzahlung";
+type Versandart = "rechnung" | "mahnung" | "ratenzahlung" | "ruecknahme";
 
 export function FinalInvoice({ data }: { data: Detail }) {
   const { invoice, correctedBy } = data;
@@ -41,7 +41,7 @@ export function FinalInvoice({ data }: { data: Detail }) {
   const router = useRouter();
   const { busy, notice, run } = useAction();
   const ausbuchen = useAusbuchen();
-  /** Was gerade per E-Mail versendet wird: die Rechnung, eine Mahnung oder die Vereinbarung über Raten */
+  /** Was gerade per E-Mail versendet wird: die Rechnung, eine Mahnung oder ihre Rücknahme, die Vereinbarung über Raten */
   const [mailing, setMailing] = useState<{ kind: Versandart; id: string } | null>(null);
   const [mailNotice, setMailNotice] = useState<Notice>(null);
   const startMail = (kind: Versandart, id: string) => {
@@ -104,8 +104,8 @@ export function FinalInvoice({ data }: { data: Detail }) {
             inhaber={inhaber}
             mahnwesen={mahnwesen}
             primaer={schritt === "mahnen"}
-            mailingId={mailing?.kind === "mahnung" ? mailing.id : undefined}
-            onMail={(id) => startMail("mahnung", id)}
+            mailing={mailing?.kind === "mahnung" || mailing?.kind === "ruecknahme" ? { ...mailing, kind: mailing.kind } : undefined}
+            onMail={startMail}
             onMailDone={mailDone}
           />
 
@@ -138,6 +138,8 @@ export function FinalInvoice({ data }: { data: Detail }) {
   );
 }
 
+const MAIL_TITEL: Partial<Record<Detail["mails"][number]["kind"], string>> = { mahnung: "Mahnung", ruecknahme: "Rücknahme der Mahnung" };
+
 /** Versand der Rechnung per E-Mail und das Protokoll dazu; „Rechnung senden“ ist die Hauptaktion, solange das der nächste Schritt ist */
 function MailKarte({
   data,
@@ -164,7 +166,7 @@ function MailKarte({
   return (
     <section className="card" aria-labelledby="mail-heading">
       <h2 id="mail-heading">Per E-Mail</h2>
-      <MailVerlauf mails={data.mails} titel={(m) => (m.kind === "rechnung" ? titleOf(data) : m.kind === "mahnung" ? "Mahnung" : "Ratenzahlung")} />
+      <MailVerlauf mails={data.mails} titel={(m) => (m.kind === "rechnung" ? titleOf(data) : (MAIL_TITEL[m.kind] ?? "Ratenzahlung"))} />
       <NoticeBanner notice={notice} />
       {scheduledMail && !formOffen && (
         <ScheduledMailEntry

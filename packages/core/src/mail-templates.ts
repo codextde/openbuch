@@ -10,13 +10,16 @@ import { z } from "zod";
 import { BELEG_PLATZHALTER } from "./beleg-platzhalter.ts";
 import { type Belegart, belegartWorte } from "./belegart.ts";
 import { KUNDENLINK } from "./kundenlink.ts";
+import { MAHNLAUF_ARTEN, MAHNLAUF_PLATZHALTER, MAHNLAUF_VORLAGEN } from "./openbuch/mahn-vorlagen.ts";
 import type { PlaceholderCatalog } from "./placeholders.ts";
+
+export { invoiceTemplateKind } from "./openbuch/vorlagenart.ts";
 
 export type MailLanguage = "de" | "en";
 
 export const MAIL_LANGUAGES: Record<MailLanguage, string> = { de: "Deutsch", en: "Englisch" };
 
-type Gruppe = "rechnung" | "angebot" | "nachfassen" | "mahnung" | "uebersicht" | "ratenzahlung";
+type Gruppe = "rechnung" | "angebot" | "nachfassen" | "mahnung" | "sammelmahnung" | "ruecknahme" | "uebersicht" | "ratenzahlung";
 
 /** Arten mit eigener Vorlage. general: die allgemeine Vorlage, auf die die Art zurückfällt */
 export const MAIL_TEMPLATE_KINDS = {
@@ -33,6 +36,7 @@ export const MAIL_TEMPLATE_KINDS = {
   "mahnung-1": { label: "Zahlungserinnerung", group: "mahnung", general: "mahnung", languages: ["de"] },
   "mahnung-2": { label: "1. Mahnung", group: "mahnung", general: "mahnung", languages: ["de"] },
   "mahnung-3": { label: "Letzte Mahnung", group: "mahnung", general: "mahnung", languages: ["de"] },
+  ...MAHNLAUF_ARTEN,
   uebersicht: { label: "Übersicht offener Rechnungen", group: "uebersicht", general: null, languages: ["de", "en"] },
   ratenzahlung: { label: "Ratenzahlung", group: "ratenzahlung", general: null, languages: ["de", "en"] },
 } as const satisfies Record<string, { label: string; group: Gruppe; general: string | null; languages: readonly MailLanguage[] }>;
@@ -99,6 +103,7 @@ export const MAIL_PLACEHOLDERS = {
     stufe: { label: "Mahnstufe", group: "Mahnung", description: "Zahlungserinnerung, 1. Mahnung oder Letzte Mahnung" },
     frist: { label: "Neue Zahlungsfrist", group: "Mahnung" },
   },
+  ...MAHNLAUF_PLATZHALTER,
   uebersicht: {
     datum: { label: "Stand der Übersicht", group: "Übersicht" },
     betrag: { label: "Offener Gesamtbetrag", group: "Übersicht", description: "je Währung einer" },
@@ -231,6 +236,7 @@ Kind regards
     },
   },
   mahnung: { de: mahnungVorlage("rechnung") },
+  ...MAHNLAUF_VORLAGEN,
   uebersicht: {
     de: {
       subject: "Übersicht offener Rechnungen von {firma}",
@@ -390,10 +396,4 @@ export function mailTemplateFallback(
   if (source) return { text: text(templates, source)!, source: { kind: source } };
   const fallback = DEFAULT_MAIL_TEMPLATES[entry.group][language] ?? DEFAULT_MAIL_TEMPLATES[entry.group].de!;
   return { text: fallback[field], source: "standard" };
-}
-
-/** Art der Vorlage für eine Rechnung */
-export function invoiceTemplateKind(invoice: { kind: "rechnung" | "storno" | "korrektur"; variant?: "abschlag" | "schluss" | null }): MailTemplateKind {
-  if (invoice.kind !== "rechnung") return invoice.kind;
-  return invoice.variant ?? "rechnung";
 }

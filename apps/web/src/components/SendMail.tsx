@@ -126,7 +126,7 @@ function useMailFormState(kind: MailKind, id: string) {
 function versandDaten(kind: MailKind, id: string, state: ReturnType<typeof useMailFormState>, attachmentIds: string[], seen: SeenMail) {
   const { to, subject, body, copyToMe, ansprechpartnerCopy, draft } = state;
   const mail = { to, subject, body, copyToMe, ansprechpartnerCopy };
-  if (kind === "mahnung" || kind === "ratenzahlung") return { kind, id, mail };
+  if (kind === "mahnung" || kind === "ratenzahlung" || kind === "ruecknahme") return { kind, id, mail };
   if (kind === "uebersicht") return { kind, id, mail: { ...mail, attachmentIds, stand: draft && "stand" in draft ? draft.stand : "" } };
   return { kind, id, mail: { ...mail, attachmentIds }, seen };
 }
@@ -201,6 +201,7 @@ export function useMailSubmit(kind: MailKind, id: string, state: ReturnType<type
 /** Name des Formulars für Screenreader */
 function formName(kind: MailKind, art?: Belegart): string {
   if (kind === "nachfassen") return "Zum Angebot nachfassen";
+  if (kind === "ruecknahme") return "Kunden über die Rücknahme informieren";
   return `${{ rechnung: belegartWorte(art).wort, mahnung: "Mahnung", angebot: "Angebot", uebersicht: "Offene Rechnungen", ratenzahlung: "Ratenzahlung" }[kind]} per E-Mail senden`;
 }
 

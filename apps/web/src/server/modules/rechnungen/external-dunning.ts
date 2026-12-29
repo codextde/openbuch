@@ -105,7 +105,7 @@ async function mailProblem(invoice: { buyer: unknown; contactId: string | null }
   return null;
 }
 
-async function schonGesendet(dunningId: string): Promise<boolean> {
+export async function schonGesendet(dunningId: string): Promise<boolean> {
   const [sent] = await db
     .select({ id: schema.mailLog.id })
     .from(schema.mailLog)
@@ -121,7 +121,7 @@ interface VersandWege {
   hindernis?: () => Promise<string | null>;
 }
 
-async function sendUnlessSent(actor: string, dunningId: string, today: string, { to, hindernis }: VersandWege): Promise<Versand> {
+export async function sendUnlessSent(actor: string, dunningId: string, today: string, { to, hindernis }: VersandWege): Promise<Versand> {
   if (await schonGesendet(dunningId)) return { status: "schon_gesendet" };
   const draft = await dunningMailDraft(dunningId);
   const mail = { to: to ?? draft.to, subject: draft.subject, body: draft.body, copyToMe: false, ansprechpartnerCopy: false };

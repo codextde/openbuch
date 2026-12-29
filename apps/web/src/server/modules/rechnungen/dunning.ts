@@ -29,11 +29,12 @@ import { formatDate } from "../../../lib/format.ts";
 import { zahlungslinkAus } from "./beleg-platzhalter.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { dunningWithdrawals } from "../../db/openbuch/mahnen.ts";
 import { type DocumentPreview, renderPreview, withDesign } from "./document-preview.ts";
 import { withCurrentBuyer, withCurrentSeller } from "./invoice-document.ts";
 import { assertNotHeld, dunningHoldsFor } from "./dunning-hold.ts";
 import { listInvoices } from "./invoices.ts";
-import { earlierLevelReason, geltendeMahnungen, letzteStufe, nextLevel } from "./mahnstufe.ts";
+import { earlierLevelReason, geltendeMahnungen, letzteStufe, nextLevel, stufenStand } from "./mahnstufe.ts";
 import { importedDunnings } from "./mahnung-altbestand.ts";
 import { mahnTexte } from "./mahnung-texte.ts";
 import { faelligeForderung, type Forderung, mitRaten, planAus } from "./ratenzahlung.ts";
@@ -47,7 +48,7 @@ const FACTORING_DUNNING_PROBLEM = "Für abgetretene Forderungen erstellt Haben k
 /** Summe oder Kunde sind nicht mehr die bestätigten, etwa nach einer Teilzahlung; das Formular fragt dann mit den neuen erneut nach */
 export class DunningChangedError extends DunningError {}
 
-export type Dunning = Omit<typeof schema.dunnings.$inferSelect, "pdf">;
+export type Dunning = Omit<typeof schema.dunnings.$inferSelect, "pdf"> & { withdrawnAt: Date | null; withdrawnReason: string | null };
 
 const dunningColumns = {
   id: schema.dunnings.id,
@@ -73,8 +74,9 @@ const dunningColumns = {
 export async function dunningsFor(invoiceIds: string[], q: Db | Tx = db): Promise<Dunning[]> {
   if (invoiceIds.length === 0) return [];
   return q
-    .select(dunningColumns)
+    .select({ ...dunningColumns, withdrawnAt: dunningWithdrawals.createdAt, withdrawnReason: dunningWithdrawals.reason })
     .from(schema.dunnings)
+    .leftJoin(dunningWithdrawals, eq(dunningWithdrawals.id, schema.dunnings.id))
     .where(inArray(schema.dunnings.invoiceId, invoiceIds))
     .orderBy(desc(schema.dunnings.date), desc(schema.dunnings.createdAt));
 }
@@ -97,7 +99,7 @@ export async function overdueInvoices(today: string) {
       lastDunning: last ?? null,
       // Angezeigt, solange Haben selbst noch nicht gemahnt hat; die Stufe zählt immer
       importedDunning: last ? null : (before ?? null),
-      nextLevel: nextLevel(hoechste, before),
+      ...stufenStand(hoechste, before),
       waiting: Boolean(last ? last.dueDate >= today : before?.dueDate && before.dueDate >= today),
       /** Vom Mahnen ausgenommen: bleibt offen und überfällig, lässt sich bis dahin aber nicht mahnen (#4051) */
       hold: holds.get(invoice.id) ?? null,
@@ -220,7 +222,7 @@ export const dunningInputSchema = z.object({
   closing: z.string().trim().max(2000),
 });
 
-export type DunningInput = z.infer<typeof dunningInputSchema>;
+export type DunningInput = z.infer<typeof dunningInputSchema> & { verzugSeit?: string };
 
 /**
  * Stand des Formulars für die Vorschau: Beim Tippen ist manches noch unfertig (Frist leer oder vorbei, Einleitung leer);
@@ -300,7 +302,7 @@ async function dunningDocument(
     payments: await invoicePaymentList(invoice.id, q),
     amounts: dunningAmounts({
       open: forderung.betrag,
-      dueDate: forderung.seit,
+      dueDate: input.verzugSeit ?? forderung.seit,
       ...(forderung.raten ? { raten: forderung.raten } : {}),
       date: today,
       fee: input.fee,
@@ -369,7 +371,7 @@ export async function insertDunning(
       prepared,
     })
     .returning(dunningColumns);
-  return created!;
+  return { ...created!, withdrawnAt: null, withdrawnReason: null };
 }
 
 /** Erstellt die Mahnung mit PDF zum heutigen Stand; weichen Summe oder Kundenname von `confirmed` ab, speichert sie nichts */

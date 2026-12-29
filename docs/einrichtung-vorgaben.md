@@ -19,6 +19,8 @@ Unter **Einstellungen › Firma**, Abschnitt **Mahnwesen**.
 | Zahlungserinnerung vorbereiten | Tage nach Fälligkeit, 1 bis 60, Vorgabe 7; nur für Kunden, bei denen du [Zahlungserinnerungen vorbereiten](rechnungen-mahnen.md#zahlungserinnerungen-vorbereiten-lassen) eingeschaltet hast |
 | Gebühr je Stufe | Vorschlag für Zahlungserinnerung, 1. Mahnung und letzte Mahnung, z. B. 0 €, 5 €, 10 €; höchstens 1.000 € |
 
+Welche Stufe OpenBuch von selbst vorbereitet oder sendet, stellst du unter **Einstellungen › Rechnungen › Mahnlauf** ein ([Mahnlauf](rechnungen-mahnen.md#mahnlauf)).
+
 Mehr unter [Rechnungen › Mahnwesen](rechnungen-mahnen.md#mahnen).
 
 ## Privatanteile

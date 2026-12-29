@@ -125,6 +125,8 @@ Betreff und Text stellst du unter **Einstellungen › E-Mail** in der Karte **E-
 | Angebot nachfassen | [Nachfassen](angebote-versenden.md#nachfassen) vor dem Ablauf | Standardtext |
 | Mahnung (allgemein) | alle Mahnstufen ohne eigene Vorlage | Standardtext |
 | Zahlungserinnerung, 1. Mahnung, Letzte Mahnung | diese Stufe | Vorlage Mahnung, sonst Standardtext |
+| Mehrere Mahnungen in einer E-Mail | mehrere Schreiben aus dem [Mahnlauf](rechnungen-mahnen.md#freigeben) an denselben Kunden | Standardtext |
+| Mahnung zurückgenommen | [Kunden informieren](rechnungen-mahnen.md#mahnung-zurücknehmen) nach dem Zurücknehmen | Standardtext |
 | Übersicht offener Rechnungen | [Offene Rechnungen senden](rechnungen-raten.md#offene-rechnungen-senden) am Kunden | Standardtext |
 | Ratenzahlung | Vereinbarung über Raten | Standardtext |
 

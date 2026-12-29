@@ -2,7 +2,7 @@ import { formatHundredths } from "@haben/core";
 import { kleinunternehmerStand, runDueFileCheck, runDuePruefwertMail } from "./modules/auswertungen/index.ts";
 import { runDueArchiveDeliveries } from "./modules/ablage/index.ts";
 import { erklaerteAbweichungsZeilen } from "./modules/jahreserklaerung/index.ts";
-import { automatischZuordnen, runDueBankSyncs, runDueFintsSyncs, runDueVividSyncs, runExistingDuplicateCheck } from "./modules/bank/index.ts";
+import { automatischZuordnen, mahnBankstand, runDueBankSyncs, runDueFintsSyncs, runDueVividSyncs, runExistingDuplicateCheck } from "./modules/bank/index.ts";
 import { elsterClient, elsterMode } from "./modules/elster/index.ts";
 import { env } from "./env.ts";
 import { withLogComponent } from "./log-kontext.ts";
@@ -19,6 +19,7 @@ import {
   applyPublishedRatesToDrafts,
   bezahltMelden,
   runDueBaseRate,
+  runDueMahnlauf,
   runDueRecurring,
   runDueScheduledMails,
   zahlungMelden,
@@ -316,7 +317,7 @@ const JOBS: ScheduledJob[] = [
       return warnAll(result.fehler);
     },
   },
-  ...openbuchJobs({ runDueOnlineZahlungen }),
+  ...openbuchJobs({ runDueOnlineZahlungen, mahnlauf: () => runDueMahnlauf(mahnBankstand) }),
 ];
 
 /** Ein Lauf auf einmal */

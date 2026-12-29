@@ -11,10 +11,10 @@ type Mahnfall = { id: string; dueDate: string; raten: RatenStand | null };
 /**
  * Mahnungen, die für die nächste Stufe zählen. Bei einer Ratenzahlung (#4065) ist jede verpasste Rate eine neue Forderung:
  * Es zählt nur, was nach dem Termin der ersten fehlenden Rate (`dueDate`) kam. Die nächste verpasste beginnt so wieder mit
- * der Zahlungserinnerung.
+ * der Zahlungserinnerung. Eine zurückgenommene zählt nie.
  */
-export function geltendeMahnungen<T extends { date: string }>(invoice: Omit<Mahnfall, "id">, mahnungen: readonly T[]): T[] {
-  return mahnungen.filter((m) => !invoice.raten || m.date > invoice.dueDate);
+export function geltendeMahnungen<T extends { date: string; withdrawnAt?: Date | null }>(invoice: Omit<Mahnfall, "id">, mahnungen: readonly T[]): T[] {
+  return mahnungen.filter((m) => !m.withdrawnAt && (!invoice.raten || m.date > invoice.dueDate));
 }
 
 /**
@@ -22,7 +22,7 @@ export function geltendeMahnungen<T extends { date: string }>(invoice: Omit<Mahn
  * (dunningsFor). Die letzte gibt Frist und Anzeige vor, die höchste die nächste Stufe: Zählen nach dem Aufheben einer
  * Ratenzahlung die früheren wieder mit, kann die letzte eine Zahlungserinnerung nach einer Mahnung sein.
  */
-export function letzteStufe<T extends { invoiceId: string; date: string } & Stufe>(
+export function letzteStufe<T extends { invoiceId: string; date: string; withdrawnAt?: Date | null } & Stufe>(
   invoice: Mahnfall,
   mahnungen: readonly T[],
   imported: ReadonlyMap<string, ImportedDunning>,
@@ -42,6 +42,10 @@ export function letzteStufe<T extends { invoiceId: string; date: string } & Stuf
 const previousLevel = (hoechste: Stufe | undefined, imported: ImportedDunning | undefined): number => Math.max(hoechste?.level ?? 0, imported?.level ?? 0);
 export const nextLevel = (hoechste: Stufe | undefined, imported?: ImportedDunning): DunningLevel =>
   Math.min(previousLevel(hoechste, imported) + 1, 3) as DunningLevel;
+export const stufenStand = (hoechste: Stufe | undefined, imported?: ImportedDunning) => ({
+  nextLevel: nextLevel(hoechste, imported),
+  highestLevel: previousLevel(hoechste, imported),
+});
 
 /**
  * Warum eine Stufe vor der nächsten nicht mehr geht; null, solange noch nicht gemahnt ist. Derselbe Satz am gesperrten

@@ -218,15 +218,16 @@ export function belegeAufgaben(offen: number): Todo[] {
   ];
 }
 
-/** Vorbereitete Zahlungserinnerungen (#4064): Sie gehen erst nach der Freigabe hinaus */
-export function erinnerungsAufgaben({ bereit, nichtGesendet }: { bereit: number; nichtGesendet: number }): Todo[] {
+/** Vorbereitete Mahnungen (#4064): Sie gehen erst nach der Freigabe hinaus; `mahnungen`: Es sind nicht nur Zahlungserinnerungen */
+export function erinnerungsAufgaben({ bereit, nichtGesendet, mahnungen = false }: { bereit: number; nichtGesendet: number; mahnungen?: boolean }): Todo[] {
+  const wort = mahnungen ? "Mahnung" : "Zahlungserinnerung";
   const anzahl = bereit || nichtGesendet;
   if (anzahl === 0) return [];
   const gescheitert = `${nichtGesendet} nicht gesendet, der Versand ist gescheitert`;
   return [
     {
       id: "zahlungserinnerungen",
-      title: `${anzahl} ${anzahl === 1 ? "Zahlungserinnerung" : "Zahlungserinnerungen"} ${bereit > 0 ? "freigeben" : "nicht gesendet"}`,
+      title: `${anzahl} ${anzahl === 1 ? wort : `${wort}en`} ${bereit > 0 ? "freigeben" : "nicht gesendet"}`,
       detail: bereit > 0 ? (nichtGesendet > 0 ? gescheitert : "Vorbereitet, noch nicht gesendet") : "Der Versand ist gescheitert",
       action: "Ansehen",
       tone: nichtGesendet > 0 ? "warn" : "info",

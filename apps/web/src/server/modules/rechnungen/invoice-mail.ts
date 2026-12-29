@@ -9,7 +9,7 @@ import {
   type MailTemplateKind,
 } from "@haben/core";
 import { invoiceFilename, legalLines, texts, type Language } from "@haben/dokumente";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { Company } from "../stammdaten/index.ts";
 import { db, schema } from "../../db/index.ts";
@@ -27,6 +27,7 @@ import { quoteReminderProblemOf } from "./quote-reminder.ts";
 import { replacedByNumber } from "./quote-revision.ts";
 import { gemahnteFaelligkeit } from "./ratenzahlung.ts";
 import { type MailDocument, type SeenMail, sendByHand } from "./scheduled-mail.ts";
+import { dunningWithdrawals } from "../../db/openbuch/mahnen.ts";
 import { angebotsspalten, rechnungsspalten } from "../../db/openbuch/belegangaben.ts";
 import { quoteFilename } from "./quotes.ts";
 import { ansprechpartnerEmailOf, empfaengerMitQuelle } from "./mail-empfaenger.ts";
@@ -42,6 +43,7 @@ import { today as serverToday } from "../../today.ts";
  */
 
 // Dieselbe Ersetzung wie in Einleitung und Hinweis der Belege (#1334)
+export { mailsForInvoice, mailsForQuote } from "./openbuch/mail-verlauf.ts";
 export { fillTemplate };
 
 /**
@@ -205,8 +207,12 @@ export async function sendInvoiceMailWithTemplate(actor: string, invoiceId: stri
   return sendInvoiceMail(actor, invoiceId, { to, subject, body, attachmentIds: anhaenge ? (await listDraftAttachments(invoiceId)).map((a) => a.id) : [] });
 }
 
-async function loadDunning(id: string) {
-  const [dunning] = await db.select().from(schema.dunnings).where(eq(schema.dunnings.id, id));
+export async function loadDunning(id: string) {
+  const [dunning] = await db
+    .select({ ...getTableColumns(schema.dunnings), withdrawnAt: dunningWithdrawals.createdAt })
+    .from(schema.dunnings)
+    .leftJoin(dunningWithdrawals, eq(dunningWithdrawals.id, schema.dunnings.id))
+    .where(eq(schema.dunnings.id, id));
   if (!dunning) throw new MailError("Mahnung nicht gefunden.");
   const invoice = await loadInvoice(dunning.invoiceId);
   // Die Mahnung ist ein neuer Brief: `{kunde}` nennt denselben Namen wie ihr PDF
@@ -246,6 +252,7 @@ export async function dunningMailDraft(dunningId: string, senderName = "") {
 export async function sendDunningMail(actor: string, dunningId: string, input: OutgoingMail, today = serverToday()) {
   const mail = outgoingMailSchema.parse(input);
   const { dunning, invoice } = await loadDunning(dunningId);
+  if (dunning.withdrawnAt) throw new MailError("Die Mahnung ist zurückgenommen und geht nicht mehr hinaus.");
   // Eine frühere Mahnung erneut zu senden, mahnt auch
   await assertNotHeld(invoice, today);
   const { settings, company, marke, signatur } = await belegVersand(invoice);
@@ -265,30 +272,6 @@ export async function sendDunningMail(actor: string, dunningId: string, input: O
       dunningId,
     }),
   );
-}
-
-/** Versand zu einer Rechnung samt ihrer Mahnungen und Ratenzahlungen, neueste zuerst */
-export async function mailsForInvoice(invoiceId: string) {
-  return db
-    .select({
-      id: schema.mailLog.id,
-      kind: schema.mailLog.kind,
-      recipient: schema.mailLog.recipient,
-      subject: schema.mailLog.subject,
-      ok: schema.mailLog.ok,
-      error: schema.mailLog.error,
-      sentFolder: schema.mailLog.sentFolder,
-      sentFolderError: schema.mailLog.sentFolderError,
-      attachments: schema.mailLog.attachments,
-      dunningId: schema.mailLog.dunningId,
-      /** Zahlungserinnerung, die Haben vorbereitet hat (#4064) */
-      vorbereitet: sql<boolean>`coalesce(${schema.dunnings.prepared}, false)`,
-      createdAt: schema.mailLog.createdAt,
-    })
-    .from(schema.mailLog)
-    .leftJoin(schema.dunnings, eq(schema.dunnings.id, schema.mailLog.dunningId))
-    .where(and(eq(schema.mailLog.invoiceId, invoiceId), inArray(schema.mailLog.kind, ["rechnung", "mahnung", "ratenzahlung"])))
-    .orderBy(desc(schema.mailLog.createdAt));
 }
 
 /** Erfolgreich per E-Mail versandte Rechnungen, für die Liste */
@@ -367,24 +350,6 @@ export async function deliverQuoteMail(actor: string, quoteId: string, input: In
       quoteId,
     }),
   );
-}
-
-/** Versand eines Angebots, neueste zuerst */
-export async function mailsForQuote(quoteId: string) {
-  return db
-    .select({
-      id: schema.mailLog.id,
-      kind: schema.mailLog.kind,
-      recipient: schema.mailLog.recipient,
-      subject: schema.mailLog.subject,
-      ok: schema.mailLog.ok,
-      error: schema.mailLog.error,
-      attachments: schema.mailLog.attachments,
-      createdAt: schema.mailLog.createdAt,
-    })
-    .from(schema.mailLog)
-    .where(eq(schema.mailLog.quoteId, quoteId))
-    .orderBy(desc(schema.mailLog.createdAt));
 }
 
 /** Erfolgreich per E-Mail versandte Angebote, für die Liste; auch beim Nachfassen geht das PDF mit */

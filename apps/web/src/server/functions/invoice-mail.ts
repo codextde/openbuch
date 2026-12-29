@@ -10,6 +10,7 @@ import {
   planMail,
   quoteMailDraft,
   ratenzahlungMailDraft,
+  ruecknahmeMailDraft,
   scheduleDraft,
   sendDunningMail,
   sendInvoiceMail,
@@ -17,13 +18,14 @@ import {
   sendQuoteMail,
   sendQuoteReminderMail,
   sendRatenzahlungMail,
+  sendRuecknahmeMail,
   uebersichtMailSchema,
 } from "../modules/rechnungen/index.ts";
 import { UserError } from "../errors.ts";
 import { verkaufMiddleware } from "../middleware.ts";
 
-/** Bei der Übersicht offener Rechnungen (#4060) ist `id` der Kontakt, sonst der Beleg */
-const target = z.object({ kind: z.enum(["rechnung", "mahnung", "angebot", "nachfassen", "uebersicht", "ratenzahlung"]), id: z.uuid() });
+/** Bei der Übersicht offener Rechnungen (#4060) ist `id` der Kontakt, bei der Rücknahme die zurückgenommene Mahnung, sonst der Beleg */
+const target = z.object({ kind: z.enum(["rechnung", "mahnung", "angebot", "nachfassen", "uebersicht", "ratenzahlung", "ruecknahme"]), id: z.uuid() });
 
 /** Der geplante Versand, wie ihn die Seite zeigte (#4062) */
 const seen = z.object({ id: z.uuid(), unresolved: z.boolean() }).nullable().default(null);
@@ -36,6 +38,7 @@ const outgoing = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("nachfassen"), id: z.uuid(), mail: invoiceMailSchema }),
   z.object({ kind: z.literal("uebersicht"), id: z.uuid(), mail: uebersichtMailSchema }),
   z.object({ kind: z.literal("ratenzahlung"), id: z.uuid(), mail: outgoingMailSchema }),
+  z.object({ kind: z.literal("ruecknahme"), id: z.uuid(), mail: outgoingMailSchema }),
 ]);
 
 /** Planen lassen sich Rechnung und Angebot, weder Mahnung noch Nachfassen (#4062) */
@@ -57,6 +60,7 @@ export const getMailDraft = createServerFn({ method: "GET" })
     if (data.kind === "mahnung") return dunningMailDraft(data.id, name);
     if (data.kind === "uebersicht") return offeneRechnungenMailDraft(data.id, name);
     if (data.kind === "ratenzahlung") return ratenzahlungMailDraft(data.id, name);
+    if (data.kind === "ruecknahme") return ruecknahmeMailDraft(data.id, name);
     return quoteMailDraft(data.id, name, data.kind);
   });
 
@@ -69,6 +73,7 @@ export const sendDocumentMail = createServerFn({ method: "POST" })
     if (data.kind === "mahnung") return sendDunningMail(context.user.id, data.id, data.mail);
     if (data.kind === "uebersicht") return sendOffeneRechnungenMail(context.user.id, data.id, data.mail);
     if (data.kind === "ratenzahlung") return sendRatenzahlungMail(context.user.id, data.id, data.mail);
+    if (data.kind === "ruecknahme") return sendRuecknahmeMail(context.user.id, data.id, data.mail);
     if (data.kind === "nachfassen") return sendQuoteReminderMail(context.user.id, data.id, data.mail);
     return sendQuoteMail(context.user.id, data.id, data.mail, data.seen);
   });

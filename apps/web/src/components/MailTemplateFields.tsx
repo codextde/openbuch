@@ -21,6 +21,8 @@ const PLACEHOLDERS = {
   angebot: placeholderGroups(MAIL_PLACEHOLDERS.angebot),
   nachfassen: placeholderGroups(MAIL_PLACEHOLDERS.nachfassen),
   mahnung: placeholderGroups(MAIL_PLACEHOLDERS.mahnung),
+  sammelmahnung: placeholderGroups(MAIL_PLACEHOLDERS.sammelmahnung),
+  ruecknahme: placeholderGroups(MAIL_PLACEHOLDERS.ruecknahme),
   uebersicht: placeholderGroups(MAIL_PLACEHOLDERS.uebersicht),
   ratenzahlung: placeholderGroups(MAIL_PLACEHOLDERS.ratenzahlung),
 };

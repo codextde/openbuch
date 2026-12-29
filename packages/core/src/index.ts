@@ -291,4 +291,6 @@ export * from "./posten-suche.ts";
 export * from "./bank-regeln.ts";
 export * from "./fremdbeleg.ts";
 export * from "./openbuch/kontakte.ts";
+export * from "./openbuch/mahnplan.ts";
+export * from "./openbuch/mahn-vorlagen.ts";
 export * from "./zuwendungen.ts";

@@ -123,5 +123,5 @@ export const SETTINGS_EXPORT_FORMAT = "haben-einstellungen";
 // 65: Herkunft aus dem Umzug aus sevDesk am Textbaustein (sevdeskId, #3775). Bei älteren Dateien bleibt die Kennung leer
 // (herkunftTextbaustein in stammdaten/uebernahme.ts).
 // Ohne neue Nummer, weil Haben die Nummern vergibt: gln der Firma und die Abschnitte kontaktangaben, personenangaben, preisart,
-// zahlungsbedingungen und kontaktvorgaben von OpenBuch. Eine Datei aus Haben hat sie nicht; die Felder sind optional (lesen.ts, companySchema in stammdaten/company.ts).
+// zahlungsbedingungen, kontaktvorgaben, mahnplan und kundenmahnplaene von OpenBuch. Eine Datei aus Haben hat sie nicht; die Felder sind optional (lesen.ts, companySchema in stammdaten/company.ts).
 export const SETTINGS_EXPORT_VERSION = 65;
