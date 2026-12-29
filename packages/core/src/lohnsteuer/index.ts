@@ -55,12 +55,6 @@ export interface NichtUnterstuetzteEingabe {
   VBEZ?: Cents;
   /** 1, wenn der Altersentlastungsbetrag zu berücksichtigen ist (64. Lebensjahr vollendet) */
   ALTER1?: 0 | 1;
-  /** Freibetrag aus den ELStAM für den Lohnzahlungszeitraum in Cent */
-  LZZFREIB?: Cents;
-  /** Hinzurechnungsbetrag aus den ELStAM für den Lohnzahlungszeitraum in Cent */
-  LZZHINZU?: Cents;
-  /** Faktor im Faktorverfahren (Steuerklasse IV) in Tausendsteln; 1000 heißt ohne Faktor */
-  f?: number;
 }
 
 const NICHT_UNTERSTUETZT: Record<keyof NichtUnterstuetzteEingabe, string> = {
@@ -68,9 +62,6 @@ const NICHT_UNTERSTUETZT: Record<keyof NichtUnterstuetzteEingabe, string> = {
   MBV: "Vermögensbeteiligungen",
   VBEZ: "Versorgungsbezüge",
   ALTER1: "Altersentlastungsbetrag",
-  LZZFREIB: "Freibetrag aus den ELStAM",
-  LZZHINZU: "Hinzurechnungsbetrag aus den ELStAM",
-  f: "Faktorverfahren",
 };
 
 /** Eingabe wie im PAP; fehlende Merker gelten wie dort als 0 */
@@ -96,17 +87,19 @@ function pruefe(e: PapEingabe): string | null {
     [ganzNichtNegativ(e.KVZ), "KVZ muss ein ganzer, nicht negativer Satz in Basispunkten sein"],
     [ganzNichtNegativ(e.PKPV) && ganzNichtNegativ(e.PKPVAGZ), "PKPV und PKPVAGZ müssen ganze, nicht negative Beträge in Cent sein"],
     [ganzNichtNegativ(e.R), "R muss 0 (keine Religionsgemeinschaft) oder eine positive Zahl sein"],
+    [ganzNichtNegativ(e.LZZFREIB) && ganzNichtNegativ(e.LZZHINZU), "LZZFREIB und LZZHINZU müssen ganze, nicht negative Beträge in Cent sein"],
+    [ganzNichtNegativ(e.f) && e.f > 0 && e.f <= 1000, "f muss ein Faktor über 0 bis 1000 Tausendstel sein"],
+    [e.f === 1000 || e.STKL === 4, "Einen Faktor gibt es nur in Steuerklasse IV (§ 39f EStG)"],
   ];
   return pruefungen.find(([gilt]) => !gilt)?.[1] ?? null;
 }
 
 /** Wertebereich der nicht unterstützten Eingaben: Ein falscher Wert ist ungültig, nicht „nicht unterstützt“ */
 function pruefeNichtUnterstuetzte(e: NichtUnterstuetzteEingabe): string | null {
-  const cent = [e.SONSTB, e.MBV, e.VBEZ, e.LZZFREIB, e.LZZHINZU].every((n) => n === undefined || ganzNichtNegativ(n));
+  const cent = [e.SONSTB, e.MBV, e.VBEZ].every((n) => n === undefined || ganzNichtNegativ(n));
   const pruefungen: [boolean, string][] = [
-    [cent, "SONSTB, MBV, VBEZ, LZZFREIB und LZZHINZU müssen ganze, nicht negative Beträge in Cent sein"],
+    [cent, "SONSTB, MBV und VBEZ müssen ganze, nicht negative Beträge in Cent sein"],
     [e.ALTER1 === undefined || imBereich(e.ALTER1, 1), "ALTER1 muss 0 oder 1 sein"],
-    [e.f === undefined || (ganzNichtNegativ(e.f) && e.f > 0), "f muss ein positiver Faktor in Tausendsteln sein"],
   ];
   return pruefungen.find(([gilt]) => !gilt)?.[1] ?? null;
 }
@@ -114,7 +107,7 @@ function pruefeNichtUnterstuetzte(e: NichtUnterstuetzteEingabe): string | null {
 function nichtUnterstuetzt(e: NichtUnterstuetzteEingabe): string | null {
   const gesetzt = (Object.keys(NICHT_UNTERSTUETZT) as (keyof NichtUnterstuetzteEingabe)[]).filter((name) => {
     const wert = e[name];
-    return wert !== undefined && (name === "f" ? wert !== 1000 : wert !== 0);
+    return wert !== undefined && wert !== 0;
   });
   return gesetzt.length === 0 ? null : gesetzt.map((name) => `${NICHT_UNTERSTUETZT[name]} (${name})`).join(", ");
 }
@@ -142,6 +135,9 @@ export function lohnsteuer(jahr: number, eingabe: LohnsteuerEingabe): Lohnsteuer
     PVZ: eingabe.PVZ ?? 0,
     PVA: eingabe.PVA ?? 0,
     R: eingabe.R ?? 0,
+    LZZFREIB: eingabe.LZZFREIB ?? 0,
+    LZZHINZU: eingabe.LZZHINZU ?? 0,
+    f: eingabe.f ?? 1000,
   };
   const ungueltig = pruefe(e) ?? pruefeNichtUnterstuetzte(eingabe);
   if (ungueltig) return fehler("ungueltig", `${ungueltig}.`);

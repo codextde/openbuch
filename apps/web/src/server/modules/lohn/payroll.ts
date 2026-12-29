@@ -1,13 +1,15 @@
 import { isDeepStrictEqual } from "node:util";
-import { type Bundesland, lohnabrechnung, type LohnabrechnungErgebnis, monatsgrenzen, monatsname, inCents } from "@haben/core";
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { type Bundesland, lohnabrechnung, type LohnabrechnungErgebnis, monatsgrenzen, monatsname, inCents, type Ueberschreitung } from "@haben/core";
+import { and, asc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
-import type { PayslipMitarbeiter } from "../../db/schema.ts";
+import type { LohnVermerk, PayslipMitarbeiter } from "../../db/schema.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { abrechnungPdf } from "./abrechnung-pdf.ts";
 import { bucheAbrechnung, bucheStorno, gebuchteAbrechnungen } from "./buchung.ts";
+import { imMonat } from "./lohndaten.ts";
+import { ueberschreitung } from "./ueberschreitung.ts";
 import { type Employee, fehlendeAngaben, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } from "./employees.ts";
 import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
 
@@ -20,12 +22,6 @@ import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
 
 export type Payslip = typeof schema.payslips.$inferSelect;
 
-/** Für Auswertungen zählen frühere Abrechnungen der Stufe C erst ab der Festschreibung. */
-export function ohneAlteEntwuerfe() {
-  const p = schema.payslips;
-  return or(isNotNull(p.lockedAt), ne(p.stufe, "C"));
-}
-
 const monthSchema = z.object({ year: z.number().int().min(2000).max(2100), month: z.number().int().min(1).max(12) });
 
 export const abrechnenSchema = monthSchema.extend({ zahltag: z.iso.date("Zahltag im Format JJJJ-MM-TT") });
@@ -33,8 +29,10 @@ export const entwurfSchema = z.object({
   id: z.uuid(),
   /** Entgelt dieses Monats in Cent; ohne Angabe das Monatsgehalt aus den Stammdaten */
   entgelt: inCents(z.number().int().min(1, "Entgelt fehlt").max(10_000_000_00)).nullable().default(null),
+  /** Minijob über der Geringfügigkeitsgrenze: der unvorhersehbare Grund (§ 8 Abs. 1b SGB IV) */
+  grund: z.string().trim().max(200).default(""),
 });
-export const festschreibenSchema = z.object({ id: z.uuid() });
+export const festschreibenSchema = z.object({ id: z.uuid(), gegengeprueft: z.boolean().default(false) });
 export const stornoSchema = z.object({ id: z.uuid(), grund: z.string().trim().max(500).default("") });
 
 /** Bundesland der Betriebsstätte: Kirchensteuersatz und Pflegeversicherung in Sachsen */
@@ -59,11 +57,12 @@ export function berechne(
   month: number,
   land: Bundesland,
   entgelt?: number,
+  ueberschreitung?: Ueberschreitung,
 ): LohnabrechnungErgebnis & { mitarbeiter: PayslipMitarbeiter } {
   const mitarbeiter = payslipMitarbeiter(e);
   const fehler = stammdatenFehler(mitarbeiter);
   if (fehler) return { ok: false, grund: "ungueltig", meldung: fehler, mitarbeiter };
-  const r = lohnabrechnung({ jahr: year, monat: month, stammdaten: mitarbeiter.lohn, bundesland: land, ...(entgelt ? { entgelt } : {}) });
+  const r = lohnabrechnung({ jahr: year, monat: month, stammdaten: mitarbeiter.lohn, bundesland: land, ...(entgelt ? { entgelt } : {}), ueberschreitung });
   return r.ok ? { ...r, hinweise: [...hinweiseZuStammdaten(mitarbeiter), ...r.hinweise], mitarbeiter } : { ...r, mitarbeiter };
 }
 
@@ -88,23 +87,31 @@ function werte(r: Extract<ReturnType<typeof berechne>, { ok: true }>) {
     steuertage: r.steuertage,
     svTage: r.svTage,
     stufe: r.stufe,
-    gegenpruefen: false,
+    gegenpruefen: r.gegenpruefen,
     hinweise: r.hinweise,
   };
 }
 
-/** Mitarbeiter, die im Monat beschäftigt sind */
-async function beschaeftigteImMonat(year: number, month: number, q: Db | Tx, forUpdate = false): Promise<Employee[]> {
+/** Mitarbeiter, die im Monat beschäftigt sind, mit den Lohndaten dieses Monats */
+export async function beschaeftigteImMonat(year: number, month: number, q: Db | Tx, forUpdate = false): Promise<Employee[]> {
   const { erster, letzter } = monatsgrenzen(year, month);
   const query = q
     .select()
     .from(schema.employees)
     .where(and(lte(schema.employees.eintritt, letzter), or(isNull(schema.employees.austritt), gte(schema.employees.austritt, erster))))
     .orderBy(asc(schema.employees.personalnummer));
-  return forUpdate ? query.for("update") : query;
+  return imMonat(q, await (forUpdate ? query.for("update") : query), year, month);
 }
 
-async function payslipsImMonat(year: number, month: number, q: Db | Tx) {
+export const ENTWURF_MIT_VERMERK = "Für diesen Monat steht „kein Lohn in OpenBuch“ in den Stammdaten. Den Entwurf löschen oder den Vermerk ändern.";
+
+/** Vermerk „kein Lohn in Haben“, der den Monat betrifft: extern abgerechnet oder ruhend */
+export function vermerkImMonat(e: Pick<Employee, "lohnVermerke">, year: number, month: number): LohnVermerk | null {
+  const monat = `${year}-${String(month).padStart(2, "0")}`;
+  return e.lohnVermerke.find((v) => v.von <= monat && (v.bis === null || monat <= v.bis)) ?? null;
+}
+
+export async function payslipsImMonat(year: number, month: number, q: Db | Tx) {
   const rows = await q
     .select({ p: schema.payslips, storno: schema.payslipCancellations })
     .from(schema.payslips)
@@ -118,7 +125,7 @@ export type PayslipMitStorno = Awaited<ReturnType<typeof payslipsImMonat>>[numbe
 
 /** Die nicht stornierte Abrechnung des Mitarbeiters im Monat und die zuletzt stornierte ohne neue Abrechnung */
 function stand(payslips: PayslipMitStorno[]) {
-  const aktiv = payslips.find((p) => !p.storno && (p.stufe !== "C" || p.lockedAt)) ?? null;
+  const aktiv = payslips.find((p) => !p.storno) ?? null;
   const ersetzt = new Set(payslips.map((p) => p.replacesId).filter(Boolean));
   const offenStorniert = payslips.filter((p) => p.storno && !ersetzt.has(p.id)).at(-1) ?? null;
   return { aktiv, offenStorniert };
@@ -142,10 +149,15 @@ export async function monatsuebersicht(year: number, month: number) {
   const ids = new Set([...employees.map((e) => e.id), ...payslips.map((p) => p.employeeId)]);
   const alle =
     ids.size > employees.length
-      ? await db
-          .select()
-          .from(schema.employees)
-          .where(inArray(schema.employees.id, [...ids]))
+      ? await imMonat(
+          db,
+          await db
+            .select()
+            .from(schema.employees)
+            .where(inArray(schema.employees.id, [...ids])),
+          year,
+          month,
+        )
       : employees;
   const gebucht = await gebuchteAbrechnungen(payslips.map((p) => p.id));
   const zeilen = alle
@@ -153,17 +165,19 @@ export async function monatsuebersicht(year: number, month: number) {
     .map((e) => {
       const eigene = payslips.filter((p) => p.employeeId === e.id);
       const { aktiv } = stand(eigene);
-      const vorschau = aktiv || e.art === "beschaeftigt" ? null : company.bundesland ? berechne(e, year, month, company.bundesland) : null;
+      const vermerk = vermerkImMonat(e, year, month);
+      const vorschau = aktiv || vermerk ? null : company.bundesland ? berechne(e, year, month, company.bundesland) : null;
       return {
         employee: { id: e.id, personalnummer: e.personalnummer, name: `${e.vorname} ${e.nachname}`, art: e.art },
-        hatAktiveAbrechnung: Boolean(aktiv),
         payslips: eigene.map((p) => ({
           ...p,
           pdf: undefined,
-          fehlend: p.stufe === "C" ? [] : fehlendeAngaben(p.mitarbeiter),
-          veraltet: p.stufe !== "C" && !p.lockedAt && veraltet(p, e),
+          fehlend: fehlendeAngaben(p.mitarbeiter),
+          veraltet: !p.lockedAt && veraltet(p, e),
+          ueberholt: p.lockedAt !== null && !p.storno && company.bundesland !== null && ueberholt(p, e, company.bundesland),
           gebucht: gebucht.has(p.id),
         })),
+        vermerk: vermerk?.grund ?? null,
         vorschau:
           vorschau &&
           (vorschau.ok
@@ -175,7 +189,7 @@ export async function monatsuebersicht(year: number, month: number) {
 }
 
 /** Stammdaten seit dem Entwurf geändert: der Entwurf ist neu zu rechnen, bevor er festgeschrieben wird */
-function veraltet(p: Payslip, e: Employee): boolean {
+export function veraltet(p: Pick<Payslip, "mitarbeiter">, e: Employee): boolean {
   // jsonb ordnet die Schlüssel neu; verglichen wird der Inhalt
   return !isDeepStrictEqual(p.mitarbeiter, payslipMitarbeiter(e));
 }
@@ -186,6 +200,16 @@ function veraltet(p: Payslip, e: Employee): boolean {
  */
 function wieGerechnet(p: Payslip, r: Extract<ReturnType<typeof berechne>, { ok: true }>): boolean {
   return Object.entries(werte(r)).every(([k, v]) => isDeepStrictEqual(p[k as keyof Payslip], v));
+}
+
+/**
+ * Die festgeschriebene Abrechnung ergäbe heute andere Beträge: Die Lohndaten des Monats sind rückwirkend geändert, oder ein
+ * vorläufiger Jahreswert ist endgültig. Ein für den Monat eingetragenes anderes Entgelt bleibt.
+ */
+function ueberholt(p: Payslip, e: Employee, land: Bundesland): boolean {
+  const eigenes = p.brutto === p.mitarbeiter.lohn.monatsgehalt ? undefined : p.brutto;
+  const r = berechne(e, p.year, p.month, land, eigenes, p.sv.ueberschreitung);
+  return r.ok && (r.auszahlung !== p.auszahlung || r.lohnsteuer !== p.lohnsteuer || r.sv.arbeitgeber !== p.svArbeitgeber);
 }
 
 /** Lohnlauf des Monats; legt ihn an oder setzt einen geänderten Zahltag */
@@ -204,43 +228,29 @@ async function lohnlauf(tx: Tx, year: number, month: number, zahltag: string): P
 }
 
 /**
- * Rechnet den Monat für die Stufen A und B ohne aktive Abrechnung und legt Entwürfe an. Wer sich nicht rechnen lässt,
- * steht mit dem Grund in `fehler`; für ihn entsteht nichts.
+ * Rechnet den Monat für alle Beschäftigten ohne aktive Abrechnung und legt Entwürfe an. Wer laut Vermerk ruht oder extern
+ * abgerechnet wird, bekommt keinen; wer sich nicht rechnen lässt, steht mit dem Grund in `fehler`.
  */
 export async function abrechnen(actor: string, input: z.input<typeof abrechnenSchema>) {
   const { year, month, zahltag } = abrechnenSchema.parse(input);
   return withActor(actor, async (tx) => {
     // Zuerst die Zeilen sperren, dann schreiben (Reihenfolge der Sperren, docs/architektur.md)
-    const alle = await beschaeftigteImMonat(year, month, tx, true);
-    const employees = alle.filter((e) => e.art !== "beschaeftigt");
-    if (alle.length && !employees.length)
-      throw new LohnError("Keine intern abzurechnenden Mitarbeiter im Monat. Sozialversicherungspflichtig Beschäftigte bitte extern abrechnen.");
+    const employees = await beschaeftigteImMonat(year, month, tx, true);
     const land = await bundesland(tx);
     const payslips = await payslipsImMonat(year, month, tx);
     const runId = await lohnlauf(tx, year, month, zahltag);
-    // Ein geänderter Zahltag gilt auch für die bearbeitbaren Entwürfe des Monats
+    // Ein geänderter Zahltag gilt auch für die Entwürfe des Monats; festgeschriebene behalten ihren
     await tx
       .update(schema.payslips)
       .set({ zahltag, updatedAt: new Date() })
       .where(
-        and(
-          eq(schema.payslips.year, year),
-          eq(schema.payslips.month, month),
-          isNull(schema.payslips.lockedAt),
-          ne(schema.payslips.stufe, "C"),
-          // Nach einem früheren Wechsel zu C bleibt auch der alte Minijob-Entwurf beim damaligen Zahltag.
-          inArray(
-            schema.payslips.employeeId,
-            employees.map((e) => e.id),
-          ),
-          sql`${schema.payslips.zahltag} <> ${zahltag}`,
-        ),
+        and(eq(schema.payslips.year, year), eq(schema.payslips.month, month), isNull(schema.payslips.lockedAt), sql`${schema.payslips.zahltag} <> ${zahltag}`),
       );
     const fehler: { name: string; meldung: string }[] = [];
     let angelegt = 0;
     for (const e of employees) {
       const { aktiv, offenStorniert } = stand(payslips.filter((p) => p.employeeId === e.id));
-      if (aktiv) continue;
+      if (aktiv || vermerkImMonat(e, year, month)) continue;
       const r = berechne(e, year, month, land);
       if (!r.ok) {
         fehler.push({ name: `${e.vorname} ${e.nachname}`, meldung: r.meldung });
@@ -257,18 +267,22 @@ export async function abrechnen(actor: string, input: z.input<typeof abrechnenSc
 async function entwurfZumAendern(tx: Tx, id: string): Promise<{ p: Payslip; e: Employee }> {
   const [p] = await tx.select().from(schema.payslips).where(eq(schema.payslips.id, id)).for("update");
   if (!p) throw new LohnError("Die Abrechnung gibt es nicht.");
-  if (p.stufe === "C") throw new LohnError("Abrechnungen der Stufe C sind nur noch lesbar.");
   if (p.lockedAt) throw new LohnError("Die Abrechnung ist festgeschrieben; korrigieren geht nur mit Storno.");
-  const [e] = await tx.select().from(schema.employees).where(eq(schema.employees.id, p.employeeId)).for("update");
-  return { p, e: e! };
+  return { p, e: await mitarbeiterDesMonats(tx, p) };
+}
+
+/** Mitarbeiter einer Abrechnung, gesperrt, mit den Lohndaten ihres Monats */
+async function mitarbeiterDesMonats(tx: Tx, p: Payslip): Promise<Employee> {
+  const rows = await tx.select().from(schema.employees).where(eq(schema.employees.id, p.employeeId)).for("update");
+  return (await imMonat(tx, rows, p.year, p.month))[0]!;
 }
 
 /** Rechnet einen Entwurf mit den aktuellen Stammdaten neu, auf Wunsch mit einem anderen Entgelt für diesen Monat */
 export async function entwurfNeuBerechnen(actor: string, input: z.input<typeof entwurfSchema>): Promise<void> {
-  const { id, entgelt } = entwurfSchema.parse(input);
+  const { id, entgelt, grund } = entwurfSchema.parse(input);
   await withActor(actor, async (tx) => {
     const { p, e } = await entwurfZumAendern(tx, id);
-    const r = berechne(e, p.year, p.month, await bundesland(tx), entgelt ?? undefined);
+    const r = berechne(e, p.year, p.month, await bundesland(tx), entgelt ?? undefined, await ueberschreitung(tx, e.id, p.year, p.month, grund));
     if (!r.ok) throw new LohnError(r.meldung);
     await tx
       .update(schema.payslips)
@@ -286,24 +300,30 @@ export async function entwurfLoeschen(actor: string, id: string): Promise<void> 
 
 /**
  * Schreibt einen Entwurf fest: mit PDF, danach gesperrt und versiegelt (Trigger aus 0127), und bucht ihn. Abgelehnt, wenn
- * Angaben für die Entgeltbescheinigung fehlen, die Stammdaten seit dem Entwurf geändert sind oder sich die Abrechnung nicht buchen lässt.
+ * Angaben für die Entgeltbescheinigung fehlen, die Stammdaten seit dem Entwurf geändert sind, Stufe C nicht als
+ * gegengeprüft bestätigt ist oder sich die Abrechnung nicht buchen lässt.
  */
 export async function festschreiben(actor: string, input: z.input<typeof festschreibenSchema>, heute: string): Promise<void> {
-  const { id } = festschreibenSchema.parse(input);
+  const { id, gegengeprueft } = festschreibenSchema.parse(input);
   await withActor(actor, async (tx) => {
     const { p, e } = await entwurfZumAendern(tx, id);
+    if (vermerkImMonat(e, p.year, p.month)) throw new LohnError(ENTWURF_MIT_VERMERK);
     if (veraltet(p, e)) throw new LohnError("Die Stammdaten haben sich seit dem Entwurf geändert. Den Entwurf neu berechnen und prüfen.");
-    const r = berechne(e, p.year, p.month, await bundesland(tx), p.brutto);
+    const ueber = await ueberschreitung(tx, e.id, p.year, p.month, p.sv.ueberschreitung?.grund);
+    const r = berechne(e, p.year, p.month, await bundesland(tx), p.brutto, ueber);
     if (!r.ok) throw new LohnError(r.meldung);
     if (!wieGerechnet(p, r)) {
       throw new LohnError("Mit den aktuellen Firmendaten (etwa dem Bundesland) ergibt sich ein anderes Ergebnis. Den Entwurf neu berechnen und prüfen.");
     }
     const fehlt = fehlendeAngaben(p.mitarbeiter);
     if (fehlt.length > 0) throw new LohnError(`Für die Entgeltbescheinigung fehlt: ${fehlt.join(", ")}.`);
-    const pdf = await abrechnungPdf(p, { entwurf: false, heute, q: tx });
+    if (p.gegenpruefen && !gegengeprueft) {
+      throw new LohnError("Abrechnungen mit Sozialversicherung erst festschreiben, wenn sie gegen ein Lohnprogramm oder die Steuerberatung gegengeprüft sind.");
+    }
+    const pdf = await abrechnungPdf({ ...p, gegengeprueft }, { entwurf: false, heute, q: tx });
     await tx
       .update(schema.payslips)
-      .set({ sha256: await storeGeneratedPdf(tx, pdf), lockedAt: new Date(), updatedAt: new Date() })
+      .set({ sha256: await storeGeneratedPdf(tx, pdf), gegengeprueft, lockedAt: new Date(), updatedAt: new Date() })
       .where(eq(schema.payslips.id, id));
     await bucheAbrechnung(tx, p);
   });
@@ -322,15 +342,14 @@ export async function stornieren(
   return withActor(actor, async (tx) => {
     const [p] = await tx.select().from(schema.payslips).where(eq(schema.payslips.id, id)).for("update");
     if (!p) throw new LohnError("Die Abrechnung gibt es nicht.");
-    if (p.stufe === "C") throw new LohnError("Abrechnungen der Stufe C sind nur noch lesbar.");
     if (!p.lockedAt) throw new LohnError("Ein Entwurf wird nicht storniert, sondern gelöscht oder neu berechnet.");
-    const [e] = await tx.select().from(schema.employees).where(eq(schema.employees.id, p.employeeId)).for("update");
+    const e = await mitarbeiterDesMonats(tx, p);
     const [schon] = await tx.select().from(schema.payslipCancellations).where(eq(schema.payslipCancellations.payslipId, id));
     if (schon) throw new LohnError("Die Abrechnung ist schon storniert.");
     const land = await bundesland(tx);
     await tx.insert(schema.payslipCancellations).values({ payslipId: id, date: heute, reason: grund });
     await bucheStorno(tx, p, heute);
-    const r = berechne(e!, p.year, p.month, land);
+    const r = berechne(e, p.year, p.month, land);
     if (!r.ok) return { entwurf: null, meldung: r.meldung };
     const [neu] = await tx
       .insert(schema.payslips)

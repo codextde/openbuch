@@ -210,7 +210,7 @@ function SvMeldeportalPage() {
       <div className="stack" style={{ gap: 24 }}>
         <div className="banner banner-danger" role="note">
           <p style={{ margin: 0 }}>
-            <strong>Haben übermittelt nicht an die Sozialversicherung.</strong> Beitragsnachweise und Meldungen für Minijobs gibst du selbst im{" "}
+            <strong>Haben übermittelt nicht an die Sozialversicherung.</strong> Beitragsnachweise und Meldungen gibst du selbst im{" "}
             <NewTabLink href="https://info.sv-meldeportal.de/">SV-Meldeportal</NewTabLink> ab. Das Portal kennt keinen Import und verbietet automatisches
             Befüllen; deshalb steht hier jedes Feld zum Abtippen, in der Reihenfolge des Formulars. Danach vermerkst du die Abgabe mit Datum und hängst das
             Protokoll an.
@@ -233,7 +233,7 @@ function SvMeldeportalPage() {
           </h2>
           {data.beitragsnachweise.length === 0 ? (
             <p className="muted" style={{ margin: 0 }}>
-              Für diesen Monat gibt es keinen Beitragsnachweis für Minijobs.
+              In diesem Monat ist niemand mit Sozialversicherung beschäftigt; es gibt keinen Beitragsnachweis.
             </p>
           ) : (
             data.beitragsnachweise.map((b) => <NachweisKarte key={b.gegenstand} b={b} heute={data.heute} />)

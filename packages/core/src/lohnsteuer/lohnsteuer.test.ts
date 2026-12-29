@@ -50,9 +50,6 @@ describe("lohnsteuer, nicht unterstützte Fälle", () => {
     ["MBV", { MBV: 1 }, "Vermögensbeteiligungen (MBV)"],
     ["VBEZ", { VBEZ: 500_00 }, "Versorgungsbezüge (VBEZ)"],
     ["ALTER1", { ALTER1: 1 }, "Altersentlastungsbetrag (ALTER1)"],
-    ["LZZFREIB", { LZZFREIB: 100_00 }, "Freibetrag aus den ELStAM (LZZFREIB)"],
-    ["LZZHINZU", { LZZHINZU: 100_00 }, "Hinzurechnungsbetrag aus den ELStAM (LZZHINZU)"],
-    ["f", { STKL: 4, f: 950 }, "Faktorverfahren (f)"],
   ] as const)("lehnt %s ab, statt zu rechnen", (_, zusatz, text) => {
     expect(lohnsteuer(2026, { ...MONAT, ...zusatz })).toEqual({
       ok: false,
@@ -90,7 +87,8 @@ describe("lohnsteuer, ungültige Eingaben", () => {
     ["negative sonstige Bezüge", { SONSTB: -1 }],
     ["Cent-Bruchteile bei Versorgungsbezügen", { VBEZ: 0.5 }],
     ["ALTER1 = 2", { ALTER1: 2 }],
-    ["negativer Faktor", { f: -1000 }],
+    ["negativer Faktor", { STKL: 4, f: -1000 }],
+    ["Faktor außerhalb der Steuerklasse IV", { STKL: 1, f: 950 }],
     ["Freibetrag NaN", { LZZFREIB: Number.NaN }],
     ["negativer Lohn neben sonstigen Bezügen", { RE4: -1, SONSTB: 1 }],
   ])("meldet %s als ungültig, nicht als nicht unterstützt", (_, zusatz) => {

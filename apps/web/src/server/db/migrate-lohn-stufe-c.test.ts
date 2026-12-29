@@ -1,10 +1,12 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../test-db.ts";
-import { migrieren, migrationsDb } from "./test-migrationen.ts";
+import { migrationsDb } from "./test-migrationen.ts";
+import { update, vorUpdate } from "./test-openbuch.ts";
 
-// #2833: Der aktuelle Rechenkern kann Stufe C nicht mehr erzeugen. Deshalb vor dem Update die damaligen
-// Monatswerte einspielen, über die echten Trigger festschreiben und über das Journal buchen.
+// Haben hat Stufe C mit 0507 gesperrt (#2833), OpenBuch gibt sie mit einer eigenen Migration wieder frei. Vor dem Update
+// die damaligen Monatswerte einspielen, über die echten Trigger festschreiben und über das Journal buchen: Der Bestand
+// übersteht beide Migrationen, und die alten Entwürfe sind danach gewöhnliche Entwürfe.
 describe.skipIf(!testDatabaseUrl)("Migration: Lohn Stufe C im Bestand (Postgres)", () => {
   let sql: postgres.Sql;
   let lohn: typeof import("../modules/lohn/index.ts");
@@ -36,7 +38,7 @@ describe.skipIf(!testDatabaseUrl)("Migration: Lohn Stufe C im Bestand (Postgres)
   beforeAll(async () => {
     await (await setupTestDb()).end();
     sql = await migrationsDb();
-    await migrieren(sql, "0507_lohn_stufe_c_bestand", { vorgriff: true });
+    await vorUpdate(sql, "0507_lohn_stufe_c_bestand");
     lohn = await import("../modules/lohn/index.ts");
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, kontenrahmen, versteuerung, rechtsform)
        values (1, 'Nordlicht', 'Testweg 3', '28217', 'Bremen', 'test@example.com', '60/145/12345', 'HB', 'SKR04', 'soll', 'gmbh')`;
@@ -54,7 +56,7 @@ describe.skipIf(!testDatabaseUrl)("Migration: Lohn Stufe C im Bestand (Postgres)
     await sql`insert into sv_portal_filings (gegenstand, art, titel, datum, werte, protokoll_sha256, protokoll_dateiname, protokoll_mime_type, protokoll_groesse)
       values ('beitragsnachweis:2026-10:12345678', 'beitragsnachweis', 'Oktober · Testkasse', '2026-10-22', '[]', ${hash}, 'Abgabe.pdf', 'application/pdf', ${pdf.length})`;
     vorher = await stand();
-    await migrieren(sql);
+    await update(sql);
     sv = await import("../modules/sv-meldungen/index.ts");
     abschlussModul = await import("../modules/jahresabschluss/index.ts");
   }, 180_000);
@@ -166,135 +168,70 @@ describe.skipIf(!testDatabaseUrl)("Migration: Lohn Stufe C im Bestand (Postgres)
     expect((await lohn.monatsuebersicht(2026, 11)).zeilen[0]?.payslips[0]).toMatchObject({ id: entwurf, stufe: "C", lockedAt: null });
     expect((await lohn.lstaOverview({ year: 2026, zeitraum: 10 }, heute)).kennzahlen?.kz42.lfdJahr).toBe(53066);
     const november = await lohn.lstaOverview({ year: 2026, zeitraum: 11 }, heute);
-    expect(november.issues.some((i) => i.text.includes("Entwurf"))).toBe(false);
-    expect(await sv.ausfuellliste(2026, 10, heute)).toMatchObject({ meldungen: [], beitragsnachweise: [], ohneSv: [] });
+    expect(november.issues.some((i) => i.text.includes("Entwurf"))).toBe(true);
     const abschluss = await abschlussModul.jahresabschluss(2026, "2027-01-10");
-    expect(abschluss.issues?.filter((i) => i.tone === "fehler" && i.text.includes("Max Beispiel: Lohn"))).toEqual([]);
+    expect(abschluss.issues?.filter((i) => i.tone === "fehler" && i.text.includes("Max Beispiel: Lohn"))).toHaveLength(1);
   });
 
-  it("wertet die Festschreibung aus, ohne den Entwurf anzumahnen oder das Gehalt fortzuschreiben", async () => {
+  it("wertet die Festschreibung aus und nennt den alten Entwurf wie jeden anderen", async () => {
     const bescheinigungen = await lohn.lstbUebersicht(2026, "2027-01-10");
     expect(bescheinigungen.mitarbeiter.find((m) => m.id === employeeId)?.ergebnis).toMatchObject({
       status: "offen",
-      meldung: expect.stringContaining("Für November, Dezember fehlt eine festgeschriebene Abrechnung"),
+      meldung: expect.stringContaining("Für November gibt es einen Entwurf"),
     });
     const vorschau = await lohn.lohnVorschau(heute, "2027-01-31");
-    expect(vorschau.anteile.filter((a) => a.monat >= 10)).toMatchObject([
-      { jahr: 2026, monat: 10, herkunft: "gebucht", betrag: 261934, einzugsstelle: { name: "Testkasse", betriebsnummer: "12345678" } },
+    const einzugsstelle = { name: "Testkasse", betriebsnummer: "12345678" };
+    expect(vorschau.anteile.filter((a) => a.monat >= 10).sort((a, b) => a.monat - b.monat)).toMatchObject([
+      { jahr: 2026, monat: 10, herkunft: "gebucht", betrag: 261934, einzugsstelle },
+      { jahr: 2026, monat: 11, herkunft: "entwurf", betrag: 261934, einzugsstelle },
+      { jahr: 2026, monat: 12, herkunft: "gerechnet", einzugsstelle },
     ]);
   });
 
-  it("zeigt alte Abgaben und Protokolle unabhängig von der Ausfüllliste", async () => {
-    const liste = await sv.ausfuellliste(2026, 10, heute);
-    expect(liste.fruehereVermerke).toMatchObject([{ titel: "Oktober · Testkasse", protokollDateiname: "Abgabe.pdf" }]);
-    expect((await sv.loadProtokoll(liste.fruehereVermerke[0]!.id))?.bytes).toEqual(pdf);
+  it("zeigt die alte Abgabe mit ihrem Protokoll wieder am Beitragsnachweis der Kasse", async () => {
+    const [nachweis] = (await sv.ausfuellliste(2026, 10, heute)).beitragsnachweise;
+    expect(nachweis).toMatchObject({ gegenstand: "beitragsnachweis:2026-10:12345678", stand: { abgegeben: true } });
+    const [vermerk] = nachweis!.stand.vermerke;
+    expect(vermerk).toMatchObject({ protokollDateiname: "Abgabe.pdf" });
+    expect((await sv.loadProtokoll(vermerk!.id))?.bytes).toEqual(pdf);
   });
 
-  it("schreibt beim Wechsel zum Minijob das frühere Gehalt aus C auch ohne berechenbaren Folgemonat nicht fort", async () => {
-    await sql`update company set bundesland = null where id = 1`;
-    try {
-      const vorschau = await lohn.lohnVorschau("2026-02-01", "2026-02-28");
-      expect(vorschau.anteile.filter((a) => a.monat === 2 && a.herkunft === "fortgeschrieben")).toEqual([]);
-      expect(vorschau.luecken).toContainEqual(expect.objectContaining({ monat: 2, grund: "unbekannt" }));
-    } finally {
-      await sql`update company set bundesland = 'HB' where id = 1`;
-    }
-  });
-
-  it("erzeugt nach Wechsel zum Minijob keine Meldungen und keinen Nachweis für den früheren C-Monat", async () => {
+  it("nennt nach dem Wechsel zum Minijob für den früheren C-Monat die Krankenkasse, nicht die Minijob-Zentrale", async () => {
     const januar = await sv.ausfuellliste(2026, 1, heute);
-    expect(januar.beitragsnachweise).toEqual([]);
-    expect(januar.meldungen.map((m) => m.art)).toEqual([]);
+    expect(januar.beitragsnachweise).toMatchObject([{ einzugsstelle: { art: "krankenkasse" }, personen: ["Jan Test"], summe: 178760 }]);
     const fristen = (await sv.svFristen(heute, heute)).map((f) => f.id);
     expect(fristen).not.toContain("svbn-2026-01-98000006");
     expect(fristen).toContain("svbn-2026-02-98000006");
   });
 
-  it("behandelt einen früheren C-Entwurf nach Wechsel zum Minijob nicht als aktive Abrechnung", async () => {
-    const monat = await lohn.monatsuebersicht(2026, 2);
-    expect(monat.zeilen.find((z) => z.employee.id === zumMinijob)?.vorschau).toMatchObject({ ok: true, brutto: 52000 });
-  });
-
-  it("erhält nach beiden Wechselrichtungen die alten Entwürfe und rechnet den Minijob genau einmal ab", async () => {
+  it("führt den alten Entwurf nach dem Wechsel zum Minijob als veraltet, löscht ihn und rechnet den Minijob ab", async () => {
+    const zeile = async () => (await lohn.monatsuebersicht(2026, 2)).zeilen.find((z) => z.employee.id === zumMinijob)!;
+    expect((await zeile()).payslips).toMatchObject([{ stufe: "C", lockedAt: null, veraltet: true }]);
     const februar = { year: 2026, month: 2, zahltag: "2026-02-27" };
-    expect(await lohn.abrechnen("test", februar)).toEqual({ angelegt: 1, fehler: [] });
+    // Je Person und Monat gibt es eine Abrechnung, der alte Entwurf steht ihr im Weg
     expect(await lohn.abrechnen("test", februar)).toEqual({ angelegt: 0, fehler: [] });
-    expect(await sql`select employee_id, zahltag::text, stufe from payslips where month=2 order by zahltag, stufe`).toEqual([
-      { employee_id: zuC, zahltag: "2026-02-26", stufe: "B" },
-      { employee_id: zumMinijob, zahltag: "2026-02-26", stufe: "C" },
-      { employee_id: zumMinijob, zahltag: "2026-02-27", stufe: "B" },
-    ]);
-    await expect(sql`update payslips set employee_id=${zumMinijob} where employee_id=${zuC} and month=2`).rejects.toThrow(/schon eine Abrechnung/);
-    await expect(sql`update payslips set employee_id=${employeeId}, month=10 where employee_id=${zuC} and month=2`).rejects.toThrow(/schon eine Abrechnung/);
+    await lohn.entwurfLoeschen("test", (await zeile()).payslips[0]!.id);
+    expect(await lohn.abrechnen("test", februar)).toEqual({ angelegt: 1, fehler: [] });
+    expect((await zeile()).payslips).toMatchObject([{ stufe: "B", lockedAt: null, brutto: 52000 }]);
   });
 
-  it("nennt die festgeschriebene C-Abrechnung in einer späteren Minijob-Abmeldung nicht als fehlend", async () => {
-    const person = (await lohn.getEmployee(zumMinijob))!;
-    await lohn.saveEmployee("test", zumMinijob, {
-      ...person,
-      strasse: "Lindenweg 1",
-      plz: "28195",
-      ort: "Bremen",
-      steuerId: "86095742719",
-      personengruppe: "109",
-      beitragsgruppen: "6100",
-      svNummer: "12120480m131",
-    });
-    await lohn.abrechnen("test", { year: 2026, month: 2, zahltag: "2026-02-27" });
-    const [entwurf] = await sql`select id from payslips where employee_id=${zumMinijob} and month=2 and stufe='B'`;
-    await lohn.entwurfNeuBerechnen("test", { id: entwurf!.id });
-    await lohn.festschreiben("test", { id: entwurf!.id }, heute);
-    const liste = await sv.ausfuellliste(2026, 2, heute);
-    const abmeldung = liste.meldungen.find((m) => m.employeeId === zumMinijob && m.art === "abmeldung")!;
-    expect(abmeldung.hinweise.join(" ")).not.toContain("Ohne festgeschriebene Abrechnung");
-    expect(abmeldung.hinweise.join(" ")).toContain("Andere Beschäftigungsart in 01/2026");
-    const felder = abmeldung.abschnitte.flatMap((a) => a.felder);
-    for (const name of ["Beschäftigungszeit von", "Beitragspflichtiges Bruttoarbeitsentgelt in Euro"]) {
-      expect(felder.find((f) => f.name === name)).toMatchObject({ wert: "", fehlt: true });
-    }
-    expect(felder.find((f) => f.name === "Beschäftigungszeit bis")?.wert).toBe("28.02.2026");
-  });
-
-  it("weist neue C-Daten, Umwidmen und Festschreiben auch mit früherer Bestätigung ab", async () => {
-    await expect(sql`insert into employees (personalnummer,vorname,nachname,geburtsdatum,art,monatsgehalt,eintritt)
-      values (8,'Eva','Muster','1980-01-01','beschaeftigt',400000,'2026-10-01')`).rejects.toThrow(/Stufe C/);
-    await expect(sql`update employees set art='minijob' where id=${employeeId}`).rejects.toThrow(/Stufe C/);
-    await expect(lohn.abrechnen("test", { year: 2026, month: 12, zahltag: "2026-12-28" })).rejects.toThrow(/extern/);
-    await expect(abrechnung(12)).rejects.toThrow(/Stufe C/);
-    await expect(sql`update payslips set gegengeprueft=true, locked_at=now(), pdf=${pdf}, sha256=${"b".repeat(64)} where id=${entwurf}`).rejects.toThrow(
-      /Stufe C/,
-    );
-    await expect(sql`update payslips set stufe='B' where id=${entwurf}`).rejects.toThrow(/Stufe C/);
-    await expect(sql`delete from payslips where id=${entwurf}`).rejects.toThrow(/Stufe C/);
-    await expect(sql`insert into payslip_cancellations (payslip_id, date) values (${fest}, ${heute})`).rejects.toThrow(/Stufe C/);
-    await expect(lohn.entwurfNeuBerechnen("test", { id: entwurf })).rejects.toThrow(/nur noch lesbar/);
-    await expect(lohn.entwurfLoeschen("test", entwurf)).rejects.toThrow(/nur noch lesbar/);
-    await expect(lohn.festschreiben("test", { id: entwurf }, heute)).rejects.toThrow(/nur noch lesbar/);
-    await expect(lohn.stornieren("test", { id: fest }, heute)).rejects.toThrow(/nur noch lesbar/);
-  });
-
-  it("lehnt das Umwidmen der C-Stammdaten schon im Server ab, erlaubt aber den Vermerk zur externen Abrechnung", async () => {
+  it("rechnet einen alten Entwurf neu, schreibt ihn fest und bucht ihn", async () => {
     const person = (await lohn.getEmployee(employeeId))!;
-    await expect(lohn.saveEmployee("test", employeeId, { ...person, art: "minijob", monatsgehalt: 52000 })).rejects.toThrow(lohn.LohnError);
-    const vermerke = [{ von: "2026-11", bis: null, grund: "extern" as const }];
-    await lohn.saveLohnVermerke("test", employeeId, vermerke);
-    expect(await lohn.getEmployee(employeeId)).toMatchObject({ art: "beschaeftigt", monatsgehalt: 400000, lohnVermerke: vermerke });
+    await lohn.saveEmployee("test", employeeId, { ...person, strasse: "Lindenweg 1", plz: "28195", ort: "Bremen", steuerId: "86095742719", u2Satz: 44 });
+    await lohn.entwurfNeuBerechnen("test", { id: entwurf });
+    await expect(lohn.festschreiben("test", { id: entwurf }, heute)).rejects.toThrow(/gegen/i);
+    await lohn.festschreiben("test", { id: entwurf, gegengeprueft: true }, heute);
+    const [november] = (await lohn.monatsuebersicht(2026, 11)).zeilen.find((z) => z.employee.id === employeeId)!.payslips;
+    expect(november).toMatchObject({ id: entwurf, stufe: "C", gebucht: true, brutto: 400000 });
+    // 7,3 % Kranken-, 1,8 % Pflege-, 9,3 % Renten- und 1,3 % Arbeitslosenversicherung
+    expect(november!.svArbeitnehmer).toBe(78800);
   });
 
-  it("rechnet den Minijob im selben Monat ab, ohne den Zahltag des alten Entwurfs zu ändern", async () => {
-    await lohn.saveEmployee("test", null, {
-      vorname: "Mia",
-      nachname: "Aushilfe",
-      geburtsdatum: "1990-01-01",
-      eintritt: "2026-11-01",
-      steuerklasse: 1,
-      art: "minijob",
-      monatsgehalt: 52000,
-    });
-    expect(await lohn.abrechnen("test", { year: 2026, month: 11, zahltag: "2026-11-30" })).toEqual({ angelegt: 1, fehler: [] });
-    expect(await sql`select zahltag::text,stufe from payslips where month=11 order by stufe`).toEqual([
-      { zahltag: "2026-11-30", stufe: "B" },
-      { zahltag: "2026-11-26", stufe: "C" },
-    ]);
+  it("storniert eine vor der Sperre festgeschriebene Abrechnung und legt einen neuen Entwurf an", async () => {
+    await lohn.stornieren("test", { id: fest, grund: "Gehalt berichtigt" }, heute);
+    const { payslips } = (await lohn.monatsuebersicht(2026, 10)).zeilen.find((z) => z.employee.id === employeeId)!;
+    expect(payslips.find((p) => p.id === fest)?.storno).toMatchObject({ reason: "Gehalt berichtigt" });
+    expect(payslips.filter((p) => !p.storno)).toMatchObject([{ stufe: "C", lockedAt: null, brutto: 400000 }]);
+    expect(await sql`select * from haben_integrity_problems(100)`).toEqual([]);
   });
 });

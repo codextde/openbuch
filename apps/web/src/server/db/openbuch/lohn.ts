@@ -1,0 +1,108 @@
+import type { Cents } from "@haben/core";
+import { date, jsonb, pgTable, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { employees } from "../schema.ts";
+
+/* Eigene Tabellen zum Lohn (drizzle-openbuch/lohn-kern_*.sql) */
+
+/** Lohndaten, die es in `employees` nicht gibt; Beträge je Monat, wo nichts anderes steht */
+export interface LohnZusatz {
+  /** Freiwilliges Mitglied der gesetzlichen Krankenversicherung, der Arbeitgeber führt den Beitrag ab */
+  kvFreiwillig: boolean;
+  /** Tatsächliche Beiträge zur privaten Kranken- und Pflegeversicherung, Grenze des Zuschusses */
+  pkvBeitragKv: Cents;
+  pkvBeitragPv: Cents;
+  /** Freibetrag und Hinzurechnungsbetrag aus den ELStAM */
+  freibetrag: Cents;
+  hinzurechnung: Cents;
+  /** Vertragliche Sonderzahlungen im Jahr */
+  sonderzahlungen: Cents;
+  /** false: Übergangsbereich nicht anwenden, etwa wegen einer weiteren Beschäftigung */
+  uebergangsbereich: boolean;
+  /** Vereinbarte Arbeitszeit je Wochentag, Montag bis Sonntag, in Hundertstelstunden; leer ohne Angabe */
+  arbeitszeit: number[];
+  arbeitetFeiertags: boolean;
+  /** Urlaubstage im Jahr in Zehnteln */
+  urlaubstage: number | null;
+  /** Warum Personengruppe oder Beitragsgruppen von den abgeleiteten abweichen */
+  schluesselNotiz: string;
+}
+
+/** Spalten von `employees`, die ab einem Monat gelten und deshalb in den Fassungen stehen */
+export const LOHN_SPALTEN = [
+  "art",
+  "monatsgehalt",
+  "steuerklasse",
+  "faktor",
+  "kinderfreibetraege",
+  "konfession",
+  "krankenversicherung",
+  "krankenkasse",
+  "krankenkasseBetriebsnummer",
+  "zusatzbeitrag",
+  "pkvBasisbeitrag",
+  "pkvZuschuss",
+  "kinderlosenzuschlag",
+  "kinderUnter25",
+  "u1Satz",
+  "u2Satz",
+  "rvBefreit",
+  "pauschsteuer",
+  "personengruppe",
+  "beitragsgruppen",
+  "taetigkeitsschluessel",
+  "statusfeststellung",
+] as const satisfies readonly (keyof typeof employees.$inferSelect)[];
+
+export type LohnWerte = Pick<typeof employees.$inferSelect, (typeof LOHN_SPALTEN)[number]> & LohnZusatz;
+
+export interface Kind {
+  vorname: string;
+  geburtsdatum: string;
+  /** Tag, an dem der Nachweis vorlag; null: noch nicht nachgewiesen */
+  nachweisAm: string | null;
+  /** Nachweis aus dem digitalen Verfahren (DaBPV) */
+  digital: boolean;
+}
+
+export interface PersonAngaben {
+  geschlecht: "" | "w" | "m" | "d" | "x";
+  titel: string;
+  namenszusatz: string;
+  geburtsname: string;
+  geburtsort: string;
+  geburtsland: string;
+  staatsangehoerigkeit: string;
+  familienstand: "" | "ledig" | "verheiratet" | "geschieden" | "verwitwet";
+  /** Elterneigenschaft nachgewiesen, auch für erwachsene Kinder: kein Zuschlag für Kinderlose */
+  elternteil: boolean;
+  /** null: noch nicht erfasst, dann gelten Zahl und Haken in `employees` */
+  kinder: Kind[] | null;
+  auszahlung: "ueberweisung" | "bar";
+  austrittsgrund: string;
+  /** Frühere Beschäftigung derselben Person */
+  vorherigeBeschaeftigungId: string | null;
+}
+
+/** `id` ist die des Mitarbeiters */
+export const mitarbeiterAngaben = pgTable("openbuch_mitarbeiter", {
+  id: uuid("id")
+    .primaryKey()
+    .references(() => employees.id, { onDelete: "cascade" }),
+  angaben: jsonb("angaben").$type<PersonAngaben>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const mitarbeiterVersionen = pgTable(
+  "openbuch_mitarbeiter_versionen",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    employeeId: uuid("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "cascade" }),
+    gueltigAb: date("gueltig_ab", { mode: "string" }).notNull(),
+    werte: jsonb("werte").$type<LohnWerte>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.employeeId, t.gueltigAb)],
+);

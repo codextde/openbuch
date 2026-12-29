@@ -25,10 +25,9 @@ import {
  * Die Seitenangaben beziehen sich auf den PAP 2026. Die Namen der Felder sind die des PAP. Der PAP rechnet
  * mit veränderlichen Feldern einer Java-Klasse; hier gibt jede Methode ihre Ergebnisse zurück.
  *
- * Übertragen ist nur der laufende Arbeitslohn ohne Versorgungsbezüge, Altersentlastungsbetrag, Freibetrag,
- * Hinzurechnungsbetrag und Faktorverfahren. Mit diesen Eingaben sind im PAP FVB, FVBZ, ALTE, JLFREIB und JLHINZU
- * null und f = 1; `lohnsteuer` in `index.ts` lehnt die übrigen Fälle ab, bevor sie hier ankommen. Sonstige
- * Bezüge (MSONST) fehlen ganz: Ohne SONSTB und MBV ändert MSONST an LSTLZZ, SOLZLZZ und BK nichts.
+ * Übertragen ist nur der laufende Arbeitslohn ohne Versorgungsbezüge und Altersentlastungsbetrag. Mit diesen Eingaben
+ * sind im PAP FVB, FVBZ und ALTE null; `lohnsteuer` in `index.ts` lehnt die übrigen Fälle ab, bevor sie hier ankommen.
+ * Sonstige Bezüge (MSONST) fehlen ganz: Ohne SONSTB und MBV ändert MSONST an LSTLZZ, SOLZLZZ und BK nichts.
  */
 
 /** Werte eines Jahres, die im PAP als Zahlen in den Methoden stehen */
@@ -120,6 +119,12 @@ export interface PapEingabe {
   PVA: 0 | 1 | 2 | 3 | 4;
   /** Religionsgemeinschaft; größer 0 heißt kirchensteuerpflichtig */
   R: number;
+  /** Freibetrag aus den ELStAM für den Lohnzahlungszeitraum in Cent */
+  LZZFREIB: Cents;
+  /** Hinzurechnungsbetrag aus den ELStAM für den Lohnzahlungszeitraum in Cent */
+  LZZHINZU: Cents;
+  /** Faktor im Faktorverfahren (Steuerklasse IV) in Tausendsteln; 1000 heißt ohne (im PAP af = 0) */
+  f: number;
 }
 
 /** Ausgaben des PAP in Cent */
@@ -150,13 +155,13 @@ function mpara(e: PapEingabe, p: PapJahr): { KVSATZAN: Dezimal; PVSATZAN: Dezima
   return { KVSATZAN, PVSATZAN };
 }
 
-/** MRE4JL (PAP Seite 15): Arbeitslohn auf ein Jahr hochgerechnet, in Euro mit zwei Nachkommastellen */
-function mre4jl(e: PapEingabe): Dezimal {
-  const RE4 = ganzzahl(e.RE4);
-  if (e.LZZ === 1) return geteilt(RE4, ZAHL100, 2, "ab");
-  if (e.LZZ === 2) return geteilt(mal(RE4, ZAHL12), ZAHL100, 2, "ab");
-  if (e.LZZ === 3) return geteilt(mal(RE4, ZAHL360), ZAHL700, 2, "ab");
-  return geteilt(mal(RE4, ZAHL360), ZAHL100, 2, "ab");
+/** MRE4JL (PAP Seite 15): Arbeitslohn, Freibetrag oder Hinzurechnungsbetrag des Zeitraums auf ein Jahr hochgerechnet, in Euro mit zwei Nachkommastellen */
+function mre4jl(cent: Cents, LZZ: PapEingabe["LZZ"]): Dezimal {
+  const betrag = ganzzahl(cent);
+  if (LZZ === 1) return geteilt(betrag, ZAHL100, 2, "ab");
+  if (LZZ === 2) return geteilt(mal(betrag, ZAHL12), ZAHL100, 2, "ab");
+  if (LZZ === 3) return geteilt(mal(betrag, ZAHL360), ZAHL700, 2, "ab");
+  return geteilt(mal(betrag, ZAHL360), ZAHL100, 2, "ab");
 }
 
 /** UPANTEIL (PAP Seite 32): Anteil eines Jahresbetrags in Cent für den Lohnzahlungszeitraum */
@@ -327,14 +332,17 @@ function msolz(e: PapEingabe, JBMG: Dezimal, KZTAB: 1 | 2, p: PapJahr): { SOLZLZ
  * Solidaritätszuschlag und Kirchensteuer mit den Freibeträgen für Kinder (§ 51a Abs. 2a EStG).
  */
 export function papLaufenderArbeitslohn(e: PapEingabe, p: PapJahr): PapAusgabe {
-  const ZRE4J = mre4jl(e);
-  const ZRE4 = groesster(runden(ZRE4J, 2, "ab"), NULL);
+  const ZRE4J = mre4jl(e.RE4, e.LZZ);
+  const JLFREIB = mre4jl(e.LZZFREIB, e.LZZ);
+  const JLHINZU = mre4jl(e.LZZHINZU, e.LZZ);
+  const ZRE4 = groesster(runden(plus(minus(ZRE4J, JLFREIB), JLHINZU), 2, "ab"), NULL);
   const { ZTABFB, KZTAB, KFB } = mztabfb(e, ZRE4, p);
   const VSP = p.jahr === 2025 ? upevp2025(e, ZRE4J, p) : upevp2026(e, ZRE4J, p);
 
-  const LSTJAHR = runden(mlstjahr(e, ZRE4, ZTABFB, KZTAB, VSP, p), 0, "ab");
+  const jahressteuer = (freibetraege: Dezimal) => runden(mal(mlstjahr(e, ZRE4, freibetraege, KZTAB, VSP, p), ganzzahl(e.f, 3)), 0, "ab");
+  const LSTJAHR = jahressteuer(ZTABFB);
   const LSTLZZ = upanteil(mal(LSTJAHR, ZAHL100), e.LZZ);
-  const JBMG = e.ZKF > 0 ? runden(mlstjahr(e, ZRE4, plus(ZTABFB, KFB), KZTAB, VSP, p), 0, "ab") : LSTJAHR;
+  const JBMG = e.ZKF > 0 ? jahressteuer(plus(ZTABFB, KFB)) : LSTJAHR;
   const { SOLZLZZ, BK } = msolz(e, JBMG, KZTAB, p);
   return { LSTLZZ: alsGanzzahl(LSTLZZ), SOLZLZZ: alsGanzzahl(SOLZLZZ), BK: alsGanzzahl(BK) };
 }

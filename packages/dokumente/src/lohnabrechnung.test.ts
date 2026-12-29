@@ -46,11 +46,22 @@ function dokument(stammdaten: LohnStammdaten, mehr: Partial<LohnabrechnungDocume
     steuertage: r.steuertage,
     svTage: r.svTage,
     beschaeftigung: "Gesellschafter-Geschäftsführer ohne SV-Pflicht",
-    steuer: { steuerklasse: 1, faktor: 1000, kinderfreibetraege: stammdaten.kinderfreibetraege, konfession: stammdaten.konfession ? "evangelisch" : null },
-    sv: stammdaten.art === "ggf" ? null : { personengruppe: "109", beitragsgruppen: "6500", einzugsstelle: "Minijob-Zentrale", pflegeKennziffer: "–" },
+    steuer: {
+      steuerklasse: 1,
+      faktor: 1000,
+      kinderfreibetraege: stammdaten.kinderfreibetraege,
+      konfession: stammdaten.konfession ? "evangelisch" : null,
+      freibetrag: 0,
+      hinzurechnung: 0,
+    },
+    sv:
+      stammdaten.art === "ggf"
+        ? null
+        : { personengruppe: "109", beitragsgruppen: "6500", einzugsstelle: "Minijob-Zentrale", pflegeKennziffer: "–", uebergangsbereich: false },
     bestandteile: r.bestandteile,
     betraege: { ...r, zuschuss: 0 },
     entwurf: false,
+    gegenpruefen: false,
     ...mehr,
   };
 }
@@ -85,6 +96,8 @@ describe("Entgeltabrechnung als PDF (§ 108 GewO, EntgBV)", () => {
       { label: "Kirchensteuermerkmal", value: "evangelisch" },
       { label: "Freibetrag, Hinzurechnungsbetrag", value: "keine" },
     ]);
+    const d = dokument(GGF);
+    expect(lohnabrechnungPdfData({ ...d, steuer: { ...d.steuer, freibetrag: 120_00 } }).steuer.at(-1)?.value).toMatch(/^120,00\s€, 0,00\s€ im Monat$/);
   });
 
   it("Bezüge mit Art und Wirkung auf die Bruttoentgelte, Abzüge, Netto und Auszahlung (§ 1 Abs. 2 EntgBV)", () => {
@@ -106,8 +119,9 @@ describe("Entgeltabrechnung als PDF (§ 108 GewO, EntgBV)", () => {
     expect(data.arbeitgeber).toContainEqual({ label: "Pauschsteuer (§ 40a Abs. 2 EStG)", value: "12,06 €" });
   });
 
-  it("kennzeichnet Entwürfe", () => {
+  it("kennzeichnet Entwürfe, in Stufe C zum Gegenprüfen", () => {
     expect(lohnabrechnungPdfData(dokument(GGF, { entwurf: true })).entwurf).toBe("Entwurf – nicht festgeschrieben");
+    expect(lohnabrechnungPdfData(dokument(GGF, { entwurf: true, gegenpruefen: true })).entwurf).toMatch(/gegenprüfen/);
   });
 
   it("erzeugt ein PDF/A-3b, auch als Entwurf", () => {

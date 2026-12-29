@@ -172,7 +172,8 @@ test("Lohn: Gesellschafter-Geschäftsführer anlegen, im laufenden Monat abrechn
   await form.getByLabel("Steuer-ID").fill("86095742719");
   await form.getByLabel("Kirchensteuermerkmal").selectOption("ev");
   await form.getByLabel("Zusatzbeitrag der Kasse in Prozent").fill("2,90");
-  await form.getByLabel(/Zuschlag für Kinderlose/).check();
+  // Ohne Kinder: mit Zuschlag für Kinderlose
+  await expect(form.getByRole("checkbox", { name: /Hat Kinder/ })).not.toBeChecked();
   await form.getByRole("button", { name: "Mitarbeiter anlegen" }).click();
   await page.waitForURL(/\/lohn$/);
 
@@ -354,7 +355,8 @@ test("Lohnsteuerbescheinigung: Austritt im Vormonat, Werte, Entwurf und Ausdruck
   await form.getByLabel("Steuer-ID").fill("47291830467");
   await form.getByLabel("Kirchensteuermerkmal").selectOption("ev");
   await form.getByLabel("Zusatzbeitrag der Kasse in Prozent").fill("2,90");
-  await form.getByLabel(/Zuschlag für Kinderlose/).check();
+  // Ohne Kinder: mit Zuschlag für Kinderlose
+  await expect(form.getByRole("checkbox", { name: /Hat Kinder/ })).not.toBeChecked();
   await form.getByRole("button", { name: "Mitarbeiter anlegen" }).click();
   await page.waitForURL(/\/lohn$/);
 

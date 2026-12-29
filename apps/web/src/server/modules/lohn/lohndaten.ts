@@ -1,0 +1,227 @@
+import { isDeepStrictEqual } from "node:util";
+import { germanDay, inCents, pflegemerkmale, type Pflegemerkmale } from "@haben/core";
+import { and, asc, eq, inArray } from "drizzle-orm";
+import { z } from "zod";
+import type { Db, Tx } from "../../db/index.ts";
+import type { schema } from "../../db/index.ts";
+import { LOHN_SPALTEN, type LohnWerte, type LohnZusatz, mitarbeiterAngaben, mitarbeiterVersionen, type PersonAngaben } from "../../db/openbuch/lohn.ts";
+
+/*
+ * Lohndaten mit Beginn: Gehalt, Steuer- und Versicherungsmerkmale gelten ab einem Monat (`openbuch_mitarbeiter_versionen`),
+ * damit ein alter Monat mit seinen Daten gerechnet wird und eine Änderung sich im Voraus eintragen lässt. Die Zeile in
+ * `employees` zeigt den Stand des laufenden Monats; ohne Fassungen gilt sie für alle Monate.
+ */
+
+export type EmployeeRow = typeof schema.employees.$inferSelect;
+/** Mitarbeiter mit den Lohndaten eines Monats */
+export type Employee = EmployeeRow & LohnZusatz;
+
+const cents = (label: string) =>
+  inCents(
+    z
+      .number({ error: `${label} fehlt` })
+      .int(`${label} in Cent`)
+      .min(0, `${label} darf nicht negativ sein`)
+      .max(10_000_000_00),
+  );
+const text = (laenge: number) => z.string().trim().max(laenge).default("");
+const isoDate = z.iso.date("Datum im Format JJJJ-MM-TT");
+
+/** Felder von `LohnZusatz` mit Vorgabe: ohne Angabe rechnet die Abrechnung wie vor diesen Feldern */
+export const lohnZusatzFelder = {
+  kvFreiwillig: z.boolean().default(false),
+  pkvBeitragKv: cents("Beitrag zur privaten Krankenversicherung").default(0),
+  pkvBeitragPv: cents("Beitrag zur privaten Pflegeversicherung").default(0),
+  freibetrag: cents("Freibetrag").default(0),
+  hinzurechnung: cents("Hinzurechnungsbetrag").default(0),
+  sonderzahlungen: cents("Sonderzahlungen").default(0),
+  uebergangsbereich: z.boolean().default(true),
+  arbeitszeit: z
+    .array(z.number().int().min(0).max(2400))
+    .refine((tage) => tage.length === 0 || tage.length === 7, "Die Arbeitszeit braucht sieben Wochentage")
+    .default([]),
+  arbeitetFeiertags: z.boolean().default(false),
+  urlaubstage: z.number().int().min(0).max(3650).nullable().default(null),
+  schluesselNotiz: text(300),
+};
+const zusatzSchema = z.object(lohnZusatzFelder) satisfies z.ZodType<LohnZusatz, unknown>;
+const OHNE_ZUSATZ: LohnZusatz = zusatzSchema.parse({});
+
+export const personAngabenSchema = z.object({
+  geschlecht: z.enum(["", "w", "m", "d", "x"]).default(""),
+  titel: text(20),
+  namenszusatz: text(60),
+  geburtsname: text(100),
+  geburtsort: text(100),
+  geburtsland: text(60),
+  staatsangehoerigkeit: text(60),
+  familienstand: z.enum(["", "ledig", "verheiratet", "geschieden", "verwitwet"]).default(""),
+  elternteil: z.boolean().default(false),
+  kinder: z
+    .array(
+      z.object({
+        vorname: text(100),
+        geburtsdatum: isoDate,
+        nachweisAm: isoDate.nullable().default(null),
+        digital: z.boolean().default(false),
+      }),
+    )
+    .max(20)
+    .nullable()
+    .default(null),
+  auszahlung: z.enum(["ueberweisung", "bar"]).default("ueberweisung"),
+  austrittsgrund: text(200),
+  vorherigeBeschaeftigungId: z.uuid().nullable().default(null),
+}) satisfies z.ZodType<PersonAngaben, unknown>;
+
+/** Lohndaten einer Zeile, die noch keine Fassung hat */
+const ausZeile = (e: EmployeeRow): LohnWerte => werteVon({ ...OHNE_ZUSATZ, ...e });
+
+/** Nur die Felder, die in einer Fassung stehen */
+export function werteVon(e: LohnWerte): LohnWerte {
+  const felder = [...LOHN_SPALTEN, ...Object.keys(OHNE_ZUSATZ)] as (keyof LohnWerte)[];
+  return Object.fromEntries(felder.map((k) => [k, e[k]])) as unknown as LohnWerte;
+}
+
+const monatsanfang = (jahr: number, monat: number) => `${jahr}-${String(monat).padStart(2, "0")}-01`;
+const laufenderMonat = () => `${germanDay(new Date()).slice(0, 7)}-01`;
+
+/** Fassung, die am Tag gilt; vor der ersten die erste */
+const fassungAm = <T extends { gueltigAb: string }>(fassungen: readonly T[], tag: string): T | undefined =>
+  fassungen.findLast((v) => v.gueltigAb <= tag) ?? fassungen[0];
+
+/** Pflegemerkmale eines Monats aus den Geburtsdaten der Kinder; leer, solange sie nicht erfasst sind */
+export function pflegeImMonat(
+  e: { geburtsdatum: string; eintritt: string },
+  person: PersonAngaben | null,
+  jahr: number,
+  monat: number,
+): Partial<Pflegemerkmale> {
+  if (!person?.kinder) return {};
+  return pflegemerkmale({ geburtsdatum: e.geburtsdatum, eintritt: e.eintritt, elternteil: person.elternteil, kinder: person.kinder }, jahr, monat);
+}
+
+export interface Lohndaten {
+  /** Mitarbeiter, wie er im Monat gilt: Fassung des Monats, Pflegemerkmale aus den Geburtsdaten der Kinder */
+  imMonat: (e: EmployeeRow, jahr: number, monat: number) => Employee;
+  angaben: (id: string) => PersonAngaben | null;
+  fassungen: (id: string) => { id: string; gueltigAb: string; werte: LohnWerte }[];
+}
+
+/** Fassungen und Angaben zur Person der genannten Mitarbeiter, einmal gelesen für beliebig viele Monate */
+export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise<Lohndaten> {
+  const [versionen, personen] =
+    ids.length === 0
+      ? [[], []]
+      : [
+          await q
+            .select()
+            .from(mitarbeiterVersionen)
+            .where(inArray(mitarbeiterVersionen.employeeId, [...ids]))
+            .orderBy(asc(mitarbeiterVersionen.gueltigAb)),
+          await q
+            .select()
+            .from(mitarbeiterAngaben)
+            .where(inArray(mitarbeiterAngaben.id, [...ids])),
+        ];
+  const fassungen = new Map<string, typeof versionen>();
+  for (const v of versionen) fassungen.set(v.employeeId, [...(fassungen.get(v.employeeId) ?? []), v]);
+  const angaben = new Map(personen.map((p) => [p.id, p.angaben]));
+  return {
+    angaben: (id) => angaben.get(id) ?? null,
+    fassungen: (id) => fassungen.get(id) ?? [],
+    imMonat(e, jahr, monat) {
+      const werte = { ...OHNE_ZUSATZ, ...fassungAm(fassungen.get(e.id) ?? [], monatsanfang(jahr, monat))?.werte };
+      return { ...e, ...werte, ...pflegeImMonat(e, angaben.get(e.id) ?? null, jahr, monat) };
+    },
+  };
+}
+
+/** Lohndaten des Monats zu Zeilen aus `employees` */
+export async function imMonat(q: Db | Tx, rows: EmployeeRow[], year: number, month: number): Promise<Employee[]> {
+  const daten = await ladeLohndaten(
+    q,
+    rows.map((e) => e.id),
+  );
+  return rows.map((e) => daten.imMonat(e, year, month));
+}
+
+/** Mitarbeiter mit dem Stand des laufenden Monats, für Listen und das Formular */
+export async function imLaufendenMonat(q: Db | Tx, rows: EmployeeRow[]): Promise<Employee[]> {
+  const [jahr, monat] = laufenderMonat().split("-").map(Number) as [number, number];
+  return imMonat(q, rows, jahr, monat);
+}
+
+/**
+ * Schreibt geänderte Lohndaten ab einem Monat; ohne `ab` berichtigt es die Fassung, die heute gilt. Geändert ist, was vom
+ * Stand des laufenden Monats abweicht, denn den zeigt das Formular. Es gilt auch in späteren Fassungen, solange sie den
+ * bisherigen Wert hatten: Wer rückwirkend das Gehalt ändert, will nicht, dass eine schon eingetragene neue Krankenkasse
+ * das alte Gehalt zurückbringt. Gibt die Lohndaten des laufenden Monats zurück.
+ */
+export async function speichereLohndaten(tx: Tx, vorher: EmployeeRow, neu: Partial<LohnWerte>, ab: string | null): Promise<LohnWerte> {
+  const gespeichert = await tx
+    .select()
+    .from(mitarbeiterVersionen)
+    .where(eq(mitarbeiterVersionen.employeeId, vorher.id))
+    .orderBy(asc(mitarbeiterVersionen.gueltigAb))
+    .for("update");
+  const heute = laufenderMonat();
+  if (gespeichert.length === 0) {
+    const [erste] = await tx
+      .insert(mitarbeiterVersionen)
+      .values({ employeeId: vorher.id, gueltigAb: `${vorher.eintritt.slice(0, 7)}-01`, werte: ausZeile(vorher) })
+      .returning();
+    gespeichert.push(erste!);
+  }
+  const angezeigt = fassungAm(gespeichert, heute)!;
+  const geaendert = (Object.keys(neu) as (keyof LohnWerte)[]).filter((k) => !isDeepStrictEqual(neu[k], angezeigt.werte[k]));
+  if (geaendert.length === 0) return angezeigt.werte;
+
+  // Vor der ersten Fassung gilt die erste; eine Änderung davor berichtigt sie
+  const beginn = ab === null ? angezeigt.gueltigAb : ab < gespeichert[0]!.gueltigAb ? gespeichert[0]!.gueltigAb : ab;
+  const bisher = fassungAm(gespeichert, beginn)!;
+  const mit = (werte: LohnWerte, felder: Iterable<keyof LohnWerte>): LohnWerte => ({ ...werte, ...Object.fromEntries([...felder].map((k) => [k, neu[k]])) });
+  const offen = new Set(geaendert);
+  const fassungen = gespeichert.map((v) => {
+    if (v.gueltigAb < beginn) return v;
+    if (v.gueltigAb === beginn) return { ...v, werte: mit(v.werte, geaendert) };
+    for (const k of offen) if (!isDeepStrictEqual(v.werte[k], bisher.werte[k])) offen.delete(k);
+    return { ...v, werte: mit(v.werte, offen) };
+  });
+  for (const v of fassungen) {
+    if (gespeichert.includes(v)) continue;
+    await tx.update(mitarbeiterVersionen).set({ werte: v.werte, updatedAt: new Date() }).where(eq(mitarbeiterVersionen.id, v.id));
+  }
+  if (bisher.gueltigAb !== beginn) {
+    const [angelegt] = await tx
+      .insert(mitarbeiterVersionen)
+      .values({ employeeId: vorher.id, gueltigAb: beginn, werte: mit(bisher.werte, geaendert) })
+      .returning();
+    fassungen.push(angelegt!);
+    fassungen.sort((a, b) => a.gueltigAb.localeCompare(b.gueltigAb));
+  }
+  return fassungAm(fassungen, heute)!.werte;
+}
+
+export async function speichereAngaben(tx: Tx, id: string, angaben: PersonAngaben): Promise<void> {
+  await tx
+    .insert(mitarbeiterAngaben)
+    .values({ id, angaben })
+    .onConflictDoUpdate({ target: mitarbeiterAngaben.id, set: { angaben, updatedAt: new Date() } });
+}
+
+/** Löscht eine Fassung und gibt die Lohndaten des laufenden Monats zurück; null, wenn es die erste ist, denn sie gilt seit dem Eintritt */
+export async function loescheFassung(tx: Tx, employeeId: string, fassungId: string): Promise<LohnWerte | null> {
+  const fassungen = await tx
+    .select()
+    .from(mitarbeiterVersionen)
+    .where(eq(mitarbeiterVersionen.employeeId, employeeId))
+    .orderBy(asc(mitarbeiterVersionen.gueltigAb))
+    .for("update");
+  if (fassungen.findIndex((v) => v.id === fassungId) < 1) return null;
+  await tx.delete(mitarbeiterVersionen).where(and(eq(mitarbeiterVersionen.id, fassungId), eq(mitarbeiterVersionen.employeeId, employeeId)));
+  return fassungAm(
+    fassungen.filter((v) => v.id !== fassungId),
+    laufenderMonat(),
+  )!.werte;
+}

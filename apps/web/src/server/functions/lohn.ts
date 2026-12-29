@@ -4,21 +4,29 @@ import { authMiddleware } from "../middleware.ts";
 import {
   abrechnen,
   abrechnenSchema,
+  beendeBeschaeftigung,
+  beendenSchema,
   employeeSchema,
   entwurfLoeschen,
   entwurfNeuBerechnen,
   entwurfSchema,
+  fassungLoeschenSchema,
   festschreiben,
   festschreibenSchema,
-  getEmployee,
   listEmployees,
+  loescheLohndaten,
+  loescheMitarbeiter,
   lohnVermerkeSchema,
+  mitarbeiterSeite,
   monatsuebersicht,
   nachbuchen,
   saveEmployee,
   saveLohnVermerke,
+  saveOptionenSchema,
   stornieren,
   stornoSchema,
+  wiedereinstellen,
+  wiedereinstellenSchema,
 } from "../modules/lohn/index.ts";
 import { today } from "../today.ts";
 import { detailId } from "./schemas.ts";
@@ -50,14 +58,44 @@ export const getMitarbeiter = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(detailId)
   .handler(async ({ data }) => {
-    const e = await getEmployee(data);
+    const e = await mitarbeiterSeite(data);
     return e ? { ...e, createdAt: undefined, updatedAt: undefined } : null;
   });
 
 export const saveMitarbeiterFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ id: z.uuid().nullable(), data: employeeSchema }))
-  .handler(async ({ data, context }) => ({ id: await saveEmployee(context.user.id, data.id, data.data) }));
+  .validator(z.object({ id: z.uuid().nullable(), data: employeeSchema, ...saveOptionenSchema.shape }))
+  .handler(async ({ data, context }) => ({ id: await saveEmployee(context.user.id, data.id, data.data, data) }));
+
+export const beendeBeschaeftigungFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(beendenSchema)
+  .handler(async ({ data, context }) => {
+    await beendeBeschaeftigung(context.user.id, data);
+    return { ok: true };
+  });
+
+export const wiedereinstellenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(wiedereinstellenSchema)
+  .handler(async ({ data, context }) => ({ id: await wiedereinstellen(context.user.id, data) }));
+
+export const loescheMitarbeiterFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.uuid())
+  .handler(async ({ data, context }) => {
+    await loescheMitarbeiter(context.user.id, data);
+    return { ok: true };
+  });
+
+/** Nimmt eine Änderung der Lohndaten ab einem Monat zurück */
+export const loescheLohndatenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(fassungLoeschenSchema)
+  .handler(async ({ data, context }) => {
+    await loescheLohndaten(context.user.id, data);
+    return { ok: true };
+  });
 
 /** Zeiträume „kein Lohn in Haben“ eines Mitarbeiters (#2100) */
 export const saveLohnVermerkeFn = createServerFn({ method: "POST" })

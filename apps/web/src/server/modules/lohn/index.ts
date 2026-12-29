@@ -15,14 +15,25 @@ export {
   lohnVermerkeSchema,
   saveEmployee,
   saveLohnVermerke,
+  saveOptionenSchema,
   type Employee,
   type EmployeeInput,
 } from "./employees.ts";
+export {
+  beendeBeschaeftigung,
+  beendenSchema,
+  fassungLoeschenSchema,
+  loescheLohndaten,
+  loescheMitarbeiter,
+  mitarbeiterSeite,
+  wiedereinstellen,
+  wiedereinstellenSchema,
+} from "./beschaeftigung.ts";
+export { ladeLohndaten, type EmployeeRow, type Lohndaten } from "./lohndaten.ts";
 export { lohnAuszahlungen, spaetereLohnAuszahlungen, type LohnAuszahlung } from "./auszahlungen.ts";
 export { searchEmployees, type EmployeeHit } from "./search.ts";
 export {
   abrechnen,
-  ohneAlteEntwuerfe,
   berechne,
   abrechnenSchema,
   entwurfLoeschen,
@@ -33,6 +44,7 @@ export {
   monatsuebersicht,
   stornieren,
   stornoSchema,
+  vermerkImMonat,
 } from "./payroll.ts";
 export { abrechnungDatei, lohnkontoDatei, lohnkontoDesJahres } from "./lohnkonto.ts";
 export { gebuchteAbrechnungen, lohnverbindlichkeitSaldo, nachbuchen, offeneLohnverbindlichkeit, sperreLohnzahlung } from "./buchung.ts";

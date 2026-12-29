@@ -45,10 +45,6 @@ describe("sozialversicherung, Jahressperre", () => {
   });
 });
 
-it("berechnet keine Beiträge für sozialversicherungspflichtig Beschäftigte mehr", () => {
-  expect(sozialversicherung(2026, { personengruppe: "beschaeftigt", entgelt: 4000_00 })).toMatchObject({ ok: false, grund: "nicht-unterstuetzt" });
-});
-
 describe("Minijob (gewerblich)", () => {
   it("2025: 556 € ergeben 194,99 € im Beitragsnachweis (#3240)", () => {
     // DATEV-Gegenprobe https://github.com/Speicherstadt/haben/issues/3240 und Abgabentabelle der Minijob-Zentrale

@@ -21,8 +21,10 @@ Was Haben beim Lohn kann und wie du es bedienst, steht unter [Lohn](lohn.md). Di
 ## Vorgehen
 
 - **Nur sichere Fälle rechnen.** Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet es nicht still falsch; der Lohn wird dann außerhalb von Haben abgerechnet. Eine manuelle Buchung auf die Lohnkonten lehnt Haben ab ([Lohn](lohn.md#buchung)).
-- **Interne Abrechnung** für Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht und gewerbliche Minijobs. Sozialversicherungspflichtig Beschäftigte rechnet ein Lohnbüro oder ein systemgeprüftes Programm ab ([#2833](https://github.com/Speicherstadt/haben/issues/2833)).
-- **Sozialversicherung für Minijobs als Ausfüllliste**, keine eigene ITSG-Zertifizierung.
+- **Interne Abrechnung** für Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht, gewerbliche Minijobs und sozialversicherungspflichtig Beschäftigte mit festem Monatsgehalt. Das Original hat die letzte Gruppe am 16. Dezember 2026 gesperrt ([#2833](https://github.com/Speicherstadt/haben/issues/2833)); OpenBuch rechnet sie wieder, als **Entwurf zum Gegenprüfen**, bis je Fall eine echte Abrechnung gegen ein systemgeprüftes Programm verglichen ist.
+- **Eigene Daten in eigenen Tabellen:** Was es in Habens Tabellen nicht gibt (Kinder, Fassungen der Lohndaten), steht in `openbuch_…` ([Datenmodell](architektur-datenmodell.md)). `payslips` bekommt keine neue Spalte, sie ist versiegelt; neue Ergebnisse stehen in ihren JSON-Spalten.
+- **Geprüft gegen amtliche Fälle:** 162 der 221 Prüffälle des BMF für 2026 stimmen auf den Cent, die übrigen brauchen sonstige Bezüge oder Versorgungsbezüge und werden abgelehnt (`lohnsteuer/pap-221.test.ts`).
+- **Sozialversicherung als Ausfüllliste**, keine eigene ITSG-Zertifizierung.
 - **Jahreswerte von Tests erzwungen:** Ohne Werte für ein Jahr sperrt Haben die Abrechnung, statt mit Vorjahreswerten zu rechnen ([Jahreswerte](entwicklung.md#jahreswerte)).
 - **ELStAM** von Hand aus dem ELSTER-Portal eintragen.
 
@@ -33,8 +35,8 @@ Die Kommentare im Code verweisen auf diese Schritte:
 | Schritt | Was | Wo |
 | --- | --- | --- |
 | PR 1 | Lohnsteuer nach PAP mit Kirchensteuer | `packages/core/src/lohnsteuer/` |
-| PR 2 | Abgaben für Minijobs je Monat | `packages/core/src/sozialversicherung/` |
-| PR 3 | Mitarbeiter und Lohnabrechnung | Modul `lohn`, [Lohn](lohn.md) |
+| PR 2 | Beiträge und Abgaben je Monat, Übergangsbereich, Merkmale der Pflegeversicherung | `packages/core/src/sozialversicherung/` |
+| PR 3 | Mitarbeiter und Lohnabrechnung, Fassungen der Lohndaten (`lohndaten.ts`) | Modul `lohn`, [Lohn](lohn.md) |
 | PR 4 | Buchung der Abrechnung, EÜR nach Zahlung | `packages/core/src/lohn-buchung.ts`, [Buchung](lohn.md#buchung) |
 | PR 5 | Lohnsteuer-Anmeldung über ERiC | `packages/elster/src/lsta.ts`, [Lohnsteuer-Anmeldung](lohn.md#lohnsteuer-anmeldung) |
 | PR 6 | Ausfüllliste für SV-Meldeportal und Minijob-Zentrale | Modul `sv-meldungen`, [SV-Meldeportal](lohn.md#sv-meldeportal) |

@@ -20,6 +20,8 @@ export interface SvPerson {
   beitragsgruppen: string;
   taetigkeitsschluessel: string;
   lohn: LohnStammdaten;
+  /** Angaben, die eine Meldung ohne Versicherungsnummer braucht (§ 5 Abs. 7 DEÜV) */
+  angaben?: { geschlecht: string; geburtsname: string; geburtsort: string; geburtsland: string; staatsangehoerigkeit: string };
 }
 
 /** Eine festgeschriebene, nicht stornierte Abrechnung mit dem Stand der Stammdaten, mit dem sie gerechnet ist */

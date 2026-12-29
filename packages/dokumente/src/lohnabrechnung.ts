@@ -37,7 +37,7 @@ export interface LohnabrechnungDocument extends Letterhead {
   steuertage: number;
   svTage: number;
   beschaeftigung: string;
-  steuer: { steuerklasse: number; faktor: number; kinderfreibetraege: number; konfession: string | null };
+  steuer: { steuerklasse: number; faktor: number; kinderfreibetraege: number; konfession: string | null; freibetrag: number; hinzurechnung: number };
   /** Null ohne Sozialversicherung (Gesellschafter-Geschäftsführer) */
   sv: null | {
     personengruppe: string;
@@ -45,6 +45,7 @@ export interface LohnabrechnungDocument extends Letterhead {
     einzugsstelle: string;
     /** § 1 Abs. 1 Nr. 9 EntgBV */
     pflegeKennziffer: string;
+    uebergangsbereich: boolean;
   };
   bestandteile: Bestandteil[];
   betraege: {
@@ -62,6 +63,8 @@ export interface LohnabrechnungDocument extends Letterhead {
   };
   /** Noch nicht festgeschrieben: Kennzeichnung als Entwurf */
   entwurf: boolean;
+  /** Stufe C: als Entwurf gegenzuprüfen, bis ein echter Fall gegengerechnet ist */
+  gegenpruefen: boolean;
 }
 
 const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
@@ -86,7 +89,7 @@ function steuerZeilen(d: LohnabrechnungDocument) {
     row("Steuerklasse", `${STEUERKLASSEN[s.steuerklasse]}${s.faktor !== 1000 ? `, Faktor ${tausendstel(s.faktor, 3)}` : ""}`),
     row("Kinderfreibeträge", tausendstel(s.kinderfreibetraege, 1)),
     row("Kirchensteuermerkmal", s.konfession ?? "keine Kirchensteuerpflicht"),
-    row("Freibetrag, Hinzurechnungsbetrag", "keine"),
+    row("Freibetrag, Hinzurechnungsbetrag", s.freibetrag || s.hinzurechnung ? `${formatEuro(s.freibetrag)}, ${formatEuro(s.hinzurechnung)} im Monat` : "keine"),
   ];
 }
 
@@ -98,6 +101,7 @@ function svZeilen(d: LohnabrechnungDocument) {
     row("Beitragsgruppenschlüssel", d.sv.beitragsgruppen || "–"),
     row("Einzugsstelle", d.sv.einzugsstelle || "–"),
     row("Pflegeversicherung, Kennziffer", d.sv.pflegeKennziffer),
+    ...(d.sv.uebergangsbereich ? [row("Übergangsbereich", "Beschäftigung im Übergangsbereich nach § 20 Abs. 2 SGB IV")] : []),
   ];
 }
 
@@ -166,7 +170,7 @@ export function lohnabrechnungPdfData(d: LohnabrechnungDocument) {
     title: `Entgeltabrechnung ${zeitraum}`,
     // § 1 Abs. 4 EntgBV
     kennzeichnung: "Bescheinigung nach § 108 Absatz 3 Satz 1 der Gewerbeordnung",
-    entwurf: d.entwurf ? "Entwurf – nicht festgeschrieben" : null,
+    entwurf: d.entwurf ? (d.gegenpruefen ? "Entwurf – gegen ein Lohnprogramm oder die Steuerberatung gegenprüfen" : "Entwurf – nicht festgeschrieben") : null,
     senderLine: [a.name, a.strasse, `${a.plz} ${a.ort}`].join(" · "),
     recipient: [name, n.strasse, `${n.plz} ${n.ort}`].filter((s) => s.trim()),
     meta: [

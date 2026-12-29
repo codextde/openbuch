@@ -10,8 +10,8 @@ import { type Abschnitt, datumText, type Feld, type SvAbrechnung, type SvPerson 
  * (Benutzerhandbuch SV-Meldeportal, Stand 01.12.2025, Kap. 4.1): Anmeldung mit Meldegrund 10, Abmeldung 30,
  * Jahresmeldung 50 und Sofortmeldung 20. Inhalt nach § 28a Abs. 3 und 4 SGB IV
  * (https://www.gesetze-im-internet.de/sgb_4/__28a.html) und § 5 DEÜV (https://www.gesetze-im-internet.de/de_v/__5.html).
- * Die Staatsangehörigkeit bleibt bei der Anmeldung leer. Fehlt die Versicherungsnummer, nennt ein Hinweis
- * weitere nötige Angaben wie den Geburtsort. Den Gesellschafter-Geschäftsführer ohne SV-Pflicht meldet Haben nicht: Er ist nicht beschäftigt im
+ * Was Haben nicht kennt (Staatsangehörigkeit, Statuskennzeichen, Geburtsort), steht als leeres Feld mit Hinweis da;
+ * Haben rät nichts. Den Gesellschafter-Geschäftsführer ohne SV-Pflicht meldet Haben nicht: Er ist nicht beschäftigt im
  * Sinne von § 7 Abs. 1 SGB IV.
  */
 
@@ -45,8 +45,10 @@ export interface DeuevMeldung {
 
 export interface MeldungenEingabe {
   employeeId: string;
-  /** Aktuelle Stammdaten: Meldungen gelten nach den Verhältnissen ihres Zeitpunkts (§ 5 Abs. 1 DEÜV) */
+  /** Aktuelle Stammdaten */
   person: SvPerson;
+  /** Stammdaten eines Monats: Meldungen gelten nach den Verhältnissen ihres Zeitpunkts (§ 5 Abs. 1 DEÜV) */
+  personImMonat?: (jahr: number, monat: number) => SvPerson;
   /** Festgeschriebene, nicht stornierte Abrechnungen dieser Person */
   abrechnungen: SvAbrechnung[];
   /** Zahltage aller Lohnläufe: die Abrechnung, mit der eine Meldung spätestens fällig ist */
@@ -62,11 +64,13 @@ const pflicht = (name: string, wert: string, hinweis = "fehlt in den Stammdaten"
 /** Volle Euro: Cent über 49 aufrunden, unter 50 abrunden (§ 5 Abs. 4 DEÜV) */
 export const vollerEuro = (cents: Cents): string => String(Math.floor((cents + 50) / 100));
 
-function personAbschnitt(p: SvPerson): Abschnitt {
+function personAbschnitt(p: SvPerson, nummerErsetzt = false): Abschnitt {
   return {
     titel: "Versicherte Person",
     felder: [
-      pflicht("Versicherungsnummer", p.svNummer),
+      nummerErsetzt
+        ? feld("Versicherungsnummer", "", { hinweis: "leer lassen, die Rentenversicherung vergibt sie" })
+        : pflicht("Versicherungsnummer", p.svNummer),
       pflicht("Familienname", p.nachname),
       pflicht("Vorname", p.vorname),
       pflicht("Geburtsdatum", p.geburtsdatum ? datumText(p.geburtsdatum) : ""),
@@ -85,49 +89,101 @@ function empfaengerAbschnitt(p: SvPerson): Abschnitt {
   };
 }
 
+/** Geschlecht, wie es im Portal zur Auswahl steht */
+const GESCHLECHT: Record<string, string> = { w: "weiblich", m: "männlich", d: "divers", x: "unbestimmt" };
+
+/** Ohne Versicherungsnummer vergibt sie die Rentenversicherung aus diesen Angaben (§ 5 Abs. 7 DEÜV) */
+function ohneNummerAbschnitt(p: SvPerson): Abschnitt[] {
+  if (p.svNummer) return [];
+  const a = p.angaben;
+  return [
+    {
+      titel: "Statt der Versicherungsnummer",
+      felder: [
+        pflicht("Geschlecht", GESCHLECHT[a?.geschlecht ?? ""] ?? ""),
+        feld("Geburtsname", a?.geburtsname ?? "", { hinweis: "nur, wenn er vom Familiennamen abweicht" }),
+        pflicht("Geburtsort", a?.geburtsort ?? ""),
+        pflicht("Geburtsland", a?.geburtsland ?? ""),
+        pflicht("Staatsangehörigkeit", a?.staatsangehoerigkeit ?? ""),
+      ],
+    },
+  ];
+}
+
+/**
+ * Person mit den Merkmalen am Tag des Anlasses. Zeigt eine Abrechnung dieses Monats eine andere Beschäftigungsart als die
+ * Stammdaten, gilt die Abrechnung: Für einen damals schon anders abgerechneten Monat entsteht keine Meldung an die neue Stelle.
+ */
+function personAm(e: MeldungenEingabe, tag: string): SvPerson {
+  const { year, month } = monthOfDate(tag);
+  const stand = e.personImMonat?.(year, month) ?? e.person;
+  const abgerechnet = e.abrechnungen.find((a) => a.jahr === year && a.monat === month)?.person;
+  const p = abgerechnet && abgerechnet.lohn.art !== stand.lohn.art ? abgerechnet : stand;
+  const { eintritt, austritt } = e.person.lohn;
+  return {
+    ...e.person,
+    krankenkasse: p.krankenkasse,
+    krankenkasseBetriebsnummer: p.krankenkasseBetriebsnummer,
+    personengruppe: p.personengruppe,
+    beitragsgruppen: p.beitragsgruppen,
+    taetigkeitsschluessel: p.taetigkeitsschluessel,
+    lohn: { ...p.lohn, eintritt, austritt },
+  };
+}
+
+/** Merkmale, deren Wechsel den Meldezeitraum teilt (§ 12 Abs. 1 DEÜV) */
+const merkmale = (p: SvPerson) => [p.lohn.art, einzugsstelle(p)?.betriebsnummer, p.personengruppe, p.beitragsgruppen].join("|");
+
 /** Monate von `von` bis `bis` (JJJJ-MM-TT), je als [jahr, monat] */
 function monate(von: string, bis: string): [number, number][] {
   return monthsBetween(monthOfDate(von), monthOfDate(bis)).map(({ year, month }): [number, number] => [year, month]);
 }
 
-/** RV-pflichtiges Entgelt des Meldezeitraums (§ 28a Abs. 3 Satz 2 Nr. 2 b SGB IV). */
-function entgeltAbschnitt(e: MeldungenEingabe, von: string, bis: string) {
-  const fehlend: string[] = [];
-  const andereArt: string[] = [];
-  const minijobs: SvAbrechnung[] = [];
-  for (const [jahr, monat] of monate(von, bis)) {
-    const abrechnung = e.abrechnungen.find((a) => a.jahr === jahr && a.monat === monat);
-    const name = `${String(monat).padStart(2, "0")}/${jahr}`;
-    if (!abrechnung) fehlend.push(name);
-    else if (abrechnung.person.lohn.art !== "minijob") andereArt.push(name);
-    else minijobs.push(abrechnung);
-  }
-  const wechsel = andereArt.length > 0;
+/**
+ * Entgelt des Meldezeitraums: das in der Rentenversicherung beitragspflichtige Arbeitsentgelt (§ 28a Abs. 3 Satz 2
+ * Nr. 2 b SGB IV), im Übergangsbereich die reduzierte beitragspflichtige Einnahme mit Kennzeichen und zusätzlich das
+ * Entgelt ohne Übergangsbereich als Entgelt für die Rentenberechnung (Nr. 2 c; § 5 Abs. 10 DEÜV; DRV, summa summarum,
+ * Lexikon „Übergangsbereich“). Kennzeichen 1: in allen Monaten im Übergangsbereich, 2: nur in einzelnen.
+ */
+function entgeltAbschnitt(e: MeldungenEingabe, p: SvPerson, von: string, bis: string): { von: string | null; abschnitt: Abschnitt; hinweise: string[] } {
+  const zeitraum = monate(von, bis);
+  const imZeitraum = zeitraum.map(([j, m]) => e.abrechnungen.find((a) => a.jahr === j && a.monat === m));
+  const fehlend = zeitraum.filter((_, i) => !imZeitraum[i]).map(([j, m]) => `${String(m).padStart(2, "0")}/${j}`);
+  const vorhanden = imZeitraum.filter((a): a is SvAbrechnung => a !== undefined);
+  const anders = vorhanden.filter((a) => merkmale(a.person) !== merkmale(p)).map((a) => `${String(a.monat).padStart(2, "0")}/${a.jahr}`);
+  const wechsel = anders.length > 0;
   const hinweise: string[] = [];
   if (fehlend.length > 0)
     hinweise.push(`Ohne festgeschriebene Abrechnung: ${fehlend.join(", ")}.${wechsel ? "" : " Das Entgelt steht erst da, wenn alle Monate abgerechnet sind."}`);
-  if (wechsel) hinweise.push(`Andere Beschäftigungsart in ${andereArt.join(", ")}. Kläre Meldezeitraum und Entgelt mit der Minijob-Zentrale.`);
+  if (wechsel)
+    hinweise.push(
+      `Andere Beschäftigungsart, Krankenkasse oder Beitragsgruppe in ${anders.join(", ")}. Der Wechsel teilt den Meldezeitraum: Abmeldung und Anmeldung mit Meldegrund 31 und 11 (Krankenkasse) oder 32 und 12 (Beitragsgruppe). Diese Meldungen erstellt Haben noch nicht; Beginn und Entgelt bleiben deshalb offen.`,
+    );
   // Minijob mit Mindestbemessung (§ 163 Abs. 8 SGB VI): ob 175 € oder das tatsächliche Entgelt zu melden ist, entscheidet Haben nicht
-  const mindestbemessung = minijobs.some((a) => a.sv.bemessung.rvAv > a.svBrutto);
-  if (mindestbemessung) {
+  const mindestbemessung = vorhanden.filter((a) => a.person.lohn.art === "minijob" && a.sv.bemessung.rvAv > a.svBrutto);
+  if (mindestbemessung.length > 0) {
     hinweise.push(
       "Im Minijob lag das Entgelt unter der Mindestbeitragsbemessungsgrundlage der Rentenversicherung (§ 163 Abs. 8 SGB VI). Welches Entgelt dann zu melden ist, entscheidet Haben nicht; bei der Minijob-Zentrale klären.",
     );
   }
-  const offen = wechsel || fehlend.length > 0 || mindestbemessung;
-  const beitragspflichtig = minijobs.reduce((s, a) => s + a.sv.bemessung.rvAv, 0);
+  const offen = wechsel || fehlend.length > 0 || mindestbemessung.length > 0;
+  const uebergang = vorhanden.filter((a) => a.sv.bemessung.arbeitnehmer !== null).length;
+  const kennzeichen = uebergang === 0 ? "0" : uebergang === zeitraum.length ? "1" : "2";
+  const beitragspflichtig = vorhanden.reduce((s, a) => s + a.sv.bemessung.rvAv, 0);
+  const rentenberechnung = vorhanden.reduce((s, a) => s + (a.sv.bemessung.arbeitnehmer !== null ? a.svBrutto : a.sv.bemessung.rvAv), 0);
   const betrag = (cents: Cents) =>
     offen ? feld("", "", { fehlt: true, hinweis: "siehe Hinweise" }) : feld("", vollerEuro(cents), { hinweis: "volle Euro (§ 5 Abs. 4 DEÜV)" });
   const felder: Feld[] = [
     { ...betrag(beitragspflichtig), name: "Beitragspflichtiges Bruttoarbeitsentgelt in Euro" },
-    feld("Kennzeichen Übergangsbereich", offen ? "" : "0", { hinweis: "0 kein Übergangsbereich" }),
+    feld("Kennzeichen Übergangsbereich", offen ? "" : kennzeichen, { hinweis: "0 kein, 1 in allen Monaten, 2 in einzelnen Monaten im Übergangsbereich" }),
+    ...(kennzeichen !== "0" ? [{ ...betrag(rentenberechnung), name: "Entgelt Rentenberechnung in Euro" }] : []),
   ];
   return { von: wechsel ? null : von, abschnitt: { titel: "Entgelt", felder }, hinweise };
 }
 
 /** Angaben zur Steuer im Minijob bei Entgeltmeldungen (§ 28a Abs. 3 Satz 2 Nr. 2 f SGB IV) */
-function steuerAbschnitt(e: MeldungenEingabe): Abschnitt[] {
-  if (e.person.lohn.art !== "minijob") return [];
+function steuerAbschnitt(e: MeldungenEingabe, p: SvPerson): Abschnitt[] {
+  if (p.lohn.art !== "minijob") return [];
   return [
     {
       titel: "Angaben zur Steuer",
@@ -151,7 +207,17 @@ function meldesachverhalt(art: MeldungArt, p: SvPerson, von: string | null, bis:
     feld("Mehrfachbeschäftigung", "nein", { hinweis: "Haben rechnet keine Mehrfachbeschäftigung" }),
   ];
   if (art === "anmeldung") {
-    felder.push(feld("Staatsangehörigkeit", "", { hinweis: "kennt Haben nicht; Schlüssel im Portal wählen (§ 28a Abs. 3 Satz 2 Nr. 1 f SGB IV)" }));
+    felder.push(
+      feld("Staatsangehörigkeit", p.angaben?.staatsangehoerigkeit ?? "", { hinweis: "Schlüssel im Portal wählen (§ 28a Abs. 3 Satz 2 Nr. 1 f SGB IV)" }),
+    );
+    if (p.lohn.art === "beschaeftigt") {
+      felder.push(
+        feld("Statuskennzeichen", "", {
+          hinweis:
+            "nur bei Ehegatte, Lebenspartner oder Abkömmling des Arbeitgebers (1) oder geschäftsführendem GmbH-Gesellschafter (2), § 28a Abs. 3 Satz 2 Nr. 1 d und e SGB IV; kennt Haben nicht",
+        }),
+      );
+    }
     if (p.lohn.art === "minijob") {
       felder.push(
         feld("Befreiung von der Rentenversicherungspflicht", p.lohn.minijob.rvBefreit ? "ja" : "nein", {
@@ -177,12 +243,14 @@ const ohneVersicherungsnummer = (p: SvPerson) =>
   p.svNummer
     ? []
     : [
-        `Ohne Versicherungsnummer braucht die Meldung Geburtsname, Geburtsort, Geburtsland, Geschlecht und Staatsangehörigkeit (§ 5 Abs. 7 DEÜV); die kennt Haben nicht. Besser vorher die Versicherungsnummer im Portal abfragen (Kap. 4.3 des Benutzerhandbuchs).`,
+        "Ohne Versicherungsnummer braucht die Meldung Geburtsname, Geburtsort, Geburtsland, Geschlecht und Staatsangehörigkeit (§ 5 Abs. 7 DEÜV). Besser vorher die Versicherungsnummer im Portal abfragen (Kap. 4.3 des Benutzerhandbuchs).",
       ];
 
 export function anmeldung(e: MeldungenEingabe): DeuevMeldung {
-  const p = e.person;
-  const beginn = p.lohn.eintritt;
+  const beginn = e.person.lohn.eintritt;
+  const p = personAm(e, beginn);
+  const stattNummer = ohneNummerAbschnitt(p);
+  const nummerErsetzt = stattNummer.length > 0 && stattNummer.every((a) => a.felder.every((f) => !f.fehlt));
   return fertig(
     {
       gegenstand: meldungGegenstand("anmeldung", e.employeeId, beginn),
@@ -192,7 +260,7 @@ export function anmeldung(e: MeldungenEingabe): DeuevMeldung {
       formular: FORMULAR.anmeldung,
       anlass: beginn,
       frist: anmeldungFrist(beginn, e.zahltage),
-      abschnitte: [empfaengerAbschnitt(p), personAbschnitt(p), meldesachverhalt("anmeldung", p, beginn, null)],
+      abschnitte: [empfaengerAbschnitt(p), personAbschnitt(p, nummerErsetzt), ...stattNummer, meldesachverhalt("anmeldung", p, beginn, null)],
     },
     [...ohneVersicherungsnummer(p), ...schluesselHinweise(p)],
   );
@@ -226,12 +294,12 @@ export function sofortmeldung(e: MeldungenEingabe): DeuevMeldung {
 }
 
 export function abmeldung(e: MeldungenEingabe): DeuevMeldung | null {
-  const p = e.person;
-  const ende = p.lohn.austritt;
+  const ende = e.person.lohn.austritt;
   if (!ende) return null;
+  const p = personAm(e, ende);
   // Meldezeiträume enden mit dem Kalenderjahr (§ 5 Abs. 3 DEÜV); davor steht die Jahresmeldung
   const von = spaeter(p.lohn.eintritt, `${ende.slice(0, 4)}-01-01`);
-  const entgelt = entgeltAbschnitt(e, von, ende);
+  const entgelt = entgeltAbschnitt(e, p, von, ende);
   return fertig(
     {
       gegenstand: meldungGegenstand("abmeldung", e.employeeId, ende),
@@ -241,7 +309,13 @@ export function abmeldung(e: MeldungenEingabe): DeuevMeldung | null {
       formular: FORMULAR.abmeldung,
       anlass: ende,
       frist: abmeldungFrist(ende, e.zahltage),
-      abschnitte: [empfaengerAbschnitt(p), personAbschnitt(p), meldesachverhalt("abmeldung", p, entgelt.von, ende), entgelt.abschnitt, ...steuerAbschnitt(e)],
+      abschnitte: [
+        empfaengerAbschnitt(p),
+        personAbschnitt(p),
+        meldesachverhalt("abmeldung", p, entgelt.von, ende),
+        entgelt.abschnitt,
+        ...steuerAbschnitt(e, p),
+      ],
     },
     [
       ...entgelt.hinweise,
@@ -254,10 +328,10 @@ export function abmeldung(e: MeldungenEingabe): DeuevMeldung | null {
 }
 
 export function jahresmeldung(e: MeldungenEingabe, jahr: number): DeuevMeldung {
-  const p = e.person;
-  const von = spaeter(p.lohn.eintritt, `${jahr}-01-01`);
   const bis = `${jahr}-12-31`;
-  const entgelt = entgeltAbschnitt(e, von, bis);
+  const p = personAm(e, bis);
+  const von = spaeter(p.lohn.eintritt, `${jahr}-01-01`);
+  const entgelt = entgeltAbschnitt(e, p, von, bis);
   return fertig(
     {
       gegenstand: meldungGegenstand("jahresmeldung", e.employeeId, String(jahr)),
@@ -272,7 +346,7 @@ export function jahresmeldung(e: MeldungenEingabe, jahr: number): DeuevMeldung {
         personAbschnitt(p),
         meldesachverhalt("jahresmeldung", p, entgelt.von, bis),
         entgelt.abschnitt,
-        ...steuerAbschnitt(e),
+        ...steuerAbschnitt(e, p),
       ],
     },
     [...entgelt.hinweise, ...schluesselHinweise(p)],
@@ -286,16 +360,12 @@ export function jahresmeldung(e: MeldungenEingabe, jahr: number): DeuevMeldung {
  */
 export function meldungen(e: MeldungenEingabe, bisJahr: number): DeuevMeldung[] {
   const { lohn } = e.person;
-  if (lohn.art !== "minijob") return [];
+  if (lohn.art === "ggf") return [];
   const liste = [anmeldung(e), sofortmeldung(e)];
   const ab = abmeldung(e);
   const erstes = Number(lohn.eintritt.slice(0, 4));
   const jahre = Array.from({ length: bisJahr - erstes + 1 }, (_, i) => erstes + i);
   const abgemeldet = jahre.findIndex((jahr) => lohn.austritt !== null && lohn.austritt <= `${jahr}-12-31`);
   const gemeldet = abgemeldet === -1 ? jahre : jahre.slice(0, abgemeldet);
-  // Ein späterer Wechsel zum Minijob macht einen bereits anders abgerechneten Monat nicht meldepflichtig für die Minijob-Zentrale.
-  return [...liste, ...gemeldet.map((jahr) => jahresmeldung(e, jahr)), ...(ab ? [ab] : [])].filter((m) => {
-    const { year, month } = monthOfDate(m.anlass);
-    return !e.abrechnungen.some((a) => a.jahr === year && a.monat === month && a.person.lohn.art !== "minijob");
-  });
+  return [...liste, ...gemeldet.map((jahr) => jahresmeldung(e, jahr)), ...(ab ? [ab] : [])].filter((m) => personAm(e, m.anlass).lohn.art !== "ggf");
 }

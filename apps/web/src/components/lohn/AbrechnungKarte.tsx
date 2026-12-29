@@ -27,7 +27,7 @@ const STUFE = { A: "Stufe A", B: "Stufe B", C: "Stufe C" } as const;
 function status(p: Abrechnung): StatusLook & { detail: string | null } {
   if (p.storno) return { text: "Storniert", tone: "danger", detail: `am ${formatDate(p.storno.date)}` };
   if (p.lockedAt) return { text: "Festgeschrieben", tone: "ok", detail: p.gebucht ? "und gebucht" : null };
-  if (p.stufe === "C") return { text: "Entwurf", draft: true, detail: "nur lesbar" };
+  if (p.gegenpruefen) return { text: "Entwurf", tone: "warn", emphasis: "notice", draft: true, detail: "gegenprüfen" };
   return { text: "Entwurf", draft: true, detail: null };
 }
 
@@ -39,6 +39,7 @@ function Betraege({ p }: { p: Abrechnung }) {
     ["Kirchensteuer", -p.kirchensteuer],
     ["Sozialversicherung (Anteil Beschäftigte)", -p.svArbeitnehmer],
     ["Netto", p.netto],
+    ...(p.auszahlung === p.netto ? [] : [["Zuschuss zur privaten Kranken- und Pflegeversicherung", p.auszahlung - p.netto] satisfies [string, number]]),
     ["Auszahlung", p.auszahlung],
     ["Arbeitgeber zusätzlich (Anteile, Umlagen, Pauschsteuer)", p.svArbeitgeber],
   ];
@@ -74,9 +75,11 @@ function EntwurfAktionen({ p, name, aktion }: { p: Abrechnung; name: string; akt
   const fest = useServerFn(festschreibenFn);
   const { busy, setNotice, run } = aktion;
   const [entgelt, setEntgelt] = useState("");
+  const [grund, setGrund] = useState(p.sv.ueberschreitung?.grund ?? "");
+  const [geprueft, setGeprueft] = useState(false);
   const [bestaetigen, setBestaetigen] = useState(false);
   const [loeschenFragen, setLoeschenFragen] = useState(false);
-  const sperre = p.fehlend.length > 0 || p.veraltet;
+  const sperre = p.fehlend.length > 0 || p.veraltet || (p.gegenpruefen && !geprueft);
   return (
     <div className="stack" style={{ gap: 10 }}>
       <form
@@ -92,7 +95,7 @@ function EntwurfAktionen({ p, name, aktion }: { p: Abrechnung; name: string; akt
             return;
           }
           void run(async () => {
-            await neu({ data: { id: p.id, entgelt: betrag } });
+            await neu({ data: { id: p.id, entgelt: betrag, grund } });
             setEntgelt("");
             await router.invalidate();
           }, "Entwurf neu berechnet.");
@@ -103,6 +106,11 @@ function EntwurfAktionen({ p, name, aktion }: { p: Abrechnung; name: string; akt
             <input {...control} inputMode="decimal" value={entgelt} onChange={(e) => setEntgelt(e.target.value)} placeholder={formatEuro(p.brutto)} />
           )}
         </Field>
+        {p.mitarbeiter.lohn.art === "minijob" && (
+          <Field label="Grund für mehr als die Minijob-Grenze" describedBy={`entgelt-hinweis-${p.id}`}>
+            {(control) => <input {...control} value={grund} onChange={(e) => setGrund(e.target.value)} maxLength={200} />}
+          </Field>
+        )}
         <button type="submit" className="btn btn-sm" disabled={busy}>
           Neu berechnen
         </button>
@@ -113,7 +121,15 @@ function EntwurfAktionen({ p, name, aktion }: { p: Abrechnung; name: string; akt
       {/* Unter der Zeile statt am Feld: Feld und Knöpfe stehen unten bündig (DESIGN.md, Felder) */}
       <p id={`entgelt-hinweis-${p.id}`} className="field-hint" style={{ margin: 0 }}>
         Leer lassen für das Monatsgehalt
+        {p.mitarbeiter.lohn.art === "minijob" &&
+          ". Über die Minijob-Grenze geht es nur unvorhergesehen, etwa als Krankheitsvertretung, höchstens zweimal in zwölf Monaten"}
       </p>
+      {p.gegenpruefen && (
+        <label className="checkbox">
+          <input type="checkbox" checked={geprueft} onChange={(e) => setGeprueft(e.target.checked)} />
+          Gegen ein Lohnprogramm oder die Steuerberatung gegengeprüft
+        </label>
+      )}
       <div className="actions">
         <button type="button" className="btn btn-primary" disabled={busy || sperre} onClick={() => setBestaetigen(true)}>
           Festschreiben
@@ -126,7 +142,7 @@ function EntwurfAktionen({ p, name, aktion }: { p: Abrechnung; name: string; akt
         confirmLabel="Festschreiben"
         onConfirm={() =>
           void run(async () => {
-            await fest({ data: { id: p.id } });
+            await fest({ data: { id: p.id, gegengeprueft: geprueft } });
             await router.invalidate();
           }, "Abrechnung festgeschrieben.")
         }
@@ -231,12 +247,11 @@ export function AbrechnungKarte({ p, nummer, name }: { p: Abrechnung; nummer: nu
         </Status>
       </div>
       <Betraege p={p} />
-      {p.stufe !== "C" &&
-        p.hinweise.map((h) => (
-          <div key={h} className="banner banner-info" role="note">
-            {h}
-          </div>
-        ))}
+      {p.hinweise.map((h) => (
+        <div key={h} className="banner banner-info" role="note">
+          {h}
+        </div>
+      ))}
       {!p.lockedAt && p.fehlend.length > 0 && (
         <div className="banner banner-danger" role="note">
           Für die Entgeltbescheinigung fehlt: {p.fehlend.join(", ")}. Ergänze die Stammdaten und rechne den Entwurf neu.
@@ -247,13 +262,19 @@ export function AbrechnungKarte({ p, nummer, name }: { p: Abrechnung; nummer: nu
           Die Stammdaten haben sich seit dem Entwurf geändert. Rechne den Entwurf neu, bevor du ihn festschreibst.
         </div>
       )}
+      {p.ueberholt && (
+        <div className="banner" role="note">
+          Mit den heutigen Stammdaten käme für diesen Monat etwas anderes heraus. Soll die Änderung hier gelten, storniere die Abrechnung; der neue Entwurf ist
+          dann richtig gerechnet.
+        </div>
+      )}
       {p.storno?.reason && <p className="small muted">Grund des Stornos: {p.storno.reason}</p>}
       <div className="actions">
         <NewTabLink href={`/api/lohn/abrechnung/${p.id}`}>{p.lockedAt ? "Entgeltabrechnung (PDF)" : "Entwurf ansehen (PDF)"}</NewTabLink>
       </div>
-      {p.stufe !== "C" && !p.lockedAt && <EntwurfAktionen p={p} name={name} aktion={aktion} />}
+      {!p.lockedAt && <EntwurfAktionen p={p} name={name} aktion={aktion} />}
       {p.lockedAt && !p.storno && !p.gebucht && <Nachbuchen p={p} aktion={aktion} />}
-      {p.stufe !== "C" && p.lockedAt && !p.storno && <Storno p={p} name={name} aktion={aktion} />}
+      {p.lockedAt && !p.storno && <Storno p={p} name={name} aktion={aktion} />}
       <NoticeBanner notice={aktion.notice} />
     </section>
   );

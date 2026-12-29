@@ -52,7 +52,7 @@ export const SV_MELDUNGEN_TOOLS: McpTool[] = [
     name: "sv_meldungen",
     title: "SV-Meldungen",
     description:
-      "Beitragsnachweise und Meldungen zur Sozialversicherung für Minijobs eines Monats oder Jahres wie die Seite Personal › SV-Meldeportal, nach Monat geordnet, " +
+      "Beitragsnachweise und Meldungen zur Sozialversicherung eines Monats oder Jahres wie die Seite Personal › SV-Meldeportal, nach Monat geordnet, " +
       "mit Frist und status: offen, abgegeben oder geaendert_seit_abgabe. Haben übermittelt nichts an die Sozialversicherung; abgegeben heißt, dass der Nutzer die " +
       "Abgabe im SV-Meldeportal in Haben vermerkt hat, offen, dass dieser Vermerk fehlt. Überfällig ist nur, was ueberfaellig nennt. Der titel einer Meldung nennt den Mitarbeiter und " +
       "Beginn oder Ende der Beschäftigung. Beträge und die Werte für das Formular stehen nur auf der Seite unter dem Link, ebenso frühere Abgaben für " +

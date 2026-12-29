@@ -88,6 +88,7 @@ export interface LohnBuchungsAbrechnung {
   /** Pauschsteuer im Minijob, in `svArbeitgeber` enthalten */
   pauschsteuer: Cents;
   netto: Cents;
+  /** Netto und Zuschuss des Arbeitgebers zur privaten Kranken- und Pflegeversicherung */
   auszahlung: Cents;
 }
 
@@ -107,8 +108,9 @@ function nichtBuchbar(a: LohnBuchungsAbrechnung, rechtsform: Rechtsform): string
   if (a.art === "ggf" && !isKapitalgesellschaft(rechtsform)) {
     return "Einen Gesellschafter-Geschäftsführer gibt es nur in GmbH und UG; im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme.";
   }
-  // Ein Zuschuss zur privaten Kranken- und Pflegeversicherung gehört auf ein eigenes Konto; rechnen kann Haben ihn noch nicht
-  if (a.auszahlung !== a.netto) return "Eine Auszahlung über das Netto hinaus (Zuschuss zur Krankenversicherung) ist in der Buchung nicht unterstützt.";
+  // Der Zuschuss nach § 257 SGB V und § 61 SGB XI ist gesetzlicher Sozialaufwand und geht mit dem Netto an den Beschäftigten
+  if (a.auszahlung < a.netto || (a.auszahlung > a.netto && a.art !== "beschaeftigt"))
+    return "Eine Auszahlung über das Netto hinaus gibt es nur mit Zuschuss zur privaten Krankenversicherung Beschäftigter.";
   return null;
 }
 
@@ -124,7 +126,7 @@ export function lohnBuchung(a: LohnBuchungsAbrechnung, kontenrahmen: Kontenrahme
   const aufwand = a.art === "ggf" ? k.ggf : minijob ? k.minijob : k.gehaelter;
   const lines = [
     soll(aufwand, a.brutto),
-    soll(minijob ? k.minijobSozial : k.sozial, a.svArbeitgeber - a.pauschsteuer),
+    soll(minijob ? k.minijobSozial : k.sozial, a.svArbeitgeber - a.pauschsteuer + a.auszahlung - a.netto),
     soll(k.minijobPauschsteuer, a.pauschsteuer),
     haben(k.verbLohn, a.auszahlung),
     haben(k.verbLohnsteuer, a.lohnsteuer + a.soli + a.kirchensteuer),

@@ -31,11 +31,30 @@ const GGF: EmployeeInput = {
   iban: "DE89 3704 0044 0532 0130 00",
 };
 
-const MINIJOB: EmployeeInput = {
+const ANGESTELLT: EmployeeInput = {
   ...GGF,
-  svNummer: "12120480m123",
+  vorname: "Max",
+  nachname: "Beispiel",
+  steuerId: "47291830467",
+  konfession: null,
+  art: "beschaeftigt",
+  monatsgehalt: 4000_00,
+  zusatzbeitrag: 310,
+  krankenkasse: "Techniker Krankenkasse",
+  krankenkasseBetriebsnummer: "15027365",
   kinderlosenzuschlag: false,
+  kinderUnter25: 4,
+  u1Satz: 160,
+  u2Satz: 44,
+  personengruppe: "101",
+  beitragsgruppen: "1111",
+  taetigkeitsschluessel: "431143111",
+  svNummer: "12120480m123",
   statusfeststellung: "",
+};
+
+const MINIJOB: EmployeeInput = {
+  ...ANGESTELLT,
   vorname: "Mia",
   nachname: "Aushilfe",
   steuerId: "57549285017",
@@ -97,38 +116,8 @@ describe.skipIf(!testDatabaseUrl)("Lohnbuchung (Postgres)", () => {
     await lohn.abrechnen(actor, { year: jahr, month: 10, zahltag: `${jahr}-10-28` });
     const [p] = await sql<{ id: string }[]>`select id from payslips where employee_id = ${id} and locked_at is null`;
     if (!p) throw new Error(`Keine Abrechnung für Oktober ${jahr}`);
-    await lohn.festschreiben(actor, { id: p.id }, `${jahr}-10-27`);
+    await lohn.festschreiben(actor, { id: p.id, gegengeprueft: input.art === "beschaeftigt" }, `${jahr}-10-27`);
     return { employeeId: id, payslipId: p.id };
-  }
-
-  /** Früher gebuchtes Gehalt mit Lohnsteuer im Einzelunternehmen. Neue interne Abrechnungen sind dort nur Minijobs. */
-  async function gehaltsbuchungAusBestand() {
-    const { lohnBuchung } = await import("@haben/core");
-    const { withActor } = await import("../../db/actor.ts");
-    const { openBooks, post } = await import("../buchhaltung/index.ts");
-    const payslipId = crypto.randomUUID();
-    await withActor(actor, async (tx) => {
-      const books = await openBooks(tx);
-      const r = lohnBuchung(
-        {
-          art: "beschaeftigt",
-          brutto: 4000_00,
-          lohnsteuer: 539_83,
-          soli: 0,
-          kirchensteuer: 0,
-          svArbeitnehmer: 820_00,
-          svArbeitgeber: 937_60,
-          pauschsteuer: 0,
-          netto: 2640_17,
-          auszahlung: 2640_17,
-        },
-        books.kontenrahmen,
-        books.rechtsform,
-      );
-      if (!r.ok) throw new Error(r.meldung);
-      await post(tx, books, { date: "2026-10-31", description: "Lohn Oktober 2026 · Max Beispiel", sourceType: "lohn", sourceId: payslipId, lines: r.lines });
-    });
-    return { payslipId };
   }
 
   async function buchungen(payslipId: string) {
@@ -179,9 +168,9 @@ describe.skipIf(!testDatabaseUrl)("Lohnbuchung (Postgres)", () => {
     expect(await sql`select art, befund from haben_integrity_problems(100)`).toEqual([]);
   });
 
-  it("GmbH, SKR03, Ist: Altbestand mit Arbeitgeberanteilen; Lohnkonten sind für manuelle Buchungen gesperrt", async () => {
+  it("GmbH, SKR03, Ist: Beschäftigter mit Arbeitgeberanteilen; Lohnkonten sind für manuelle Buchungen gesperrt", async () => {
     await firma("gmbh", "SKR03", "ist");
-    const { payslipId } = await gehaltsbuchungAusBestand();
+    const { payslipId } = await festgeschrieben(ANGESTELLT);
     expect((await buchungen(payslipId))[0]!.lines).toEqual([
       ["4120", 4000_00, 0, null],
       ["4130", 937_60, 0, null],
@@ -319,9 +308,9 @@ describe.skipIf(!testDatabaseUrl)("Lohnbuchung (Postgres)", () => {
     expect((await reports.euerForYear(2026)).ausgaben.find((l) => l.key === "personal")).toBeUndefined();
   });
 
-  it("Einzelunternehmen, SKR04, Soll: Altbestand; Lohnsteuer im Folgemonat, Aufheben einer Zuordnung mindert die EÜR wieder", async () => {
+  it("Einzelunternehmen, SKR04, Soll: Beschäftigter; Lohnsteuer im Folgemonat, Aufheben einer Zuordnung mindert die EÜR wieder", async () => {
     await firma("einzelunternehmen", "SKR04", "soll");
-    const { payslipId } = await gehaltsbuchungAusBestand();
+    const { payslipId } = await festgeschrieben(ANGESTELLT);
     expect((await buchungen(payslipId))[0]!.lines).toEqual([
       ["6020", 4000_00, 0, null],
       ["6110", 937_60, 0, null],
@@ -354,7 +343,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnbuchung (Postgres)", () => {
 
   it("Einzelunternehmen, SKR03, Soll: Lohnsteuer für Dezember im Januar bezahlt, Hinweis auf § 11 Abs. 2 Satz 2 EStG in beiden Jahren", async () => {
     await firma("einzelunternehmen", "SKR03", "soll");
-    await gehaltsbuchungAusBestand();
+    await festgeschrieben(ANGESTELLT);
     await bank.importStatement(actor, dkbCsv([["08.01.27", "Finanzamt Bremen", "LSt 12/2026", "-539,83"]]), null);
     const [t] = await sql`select id from bank_transactions`;
     await bank.allocate(actor, { kind: "lohnsteuer", transactionId: t!.id, amount: -539_83 });

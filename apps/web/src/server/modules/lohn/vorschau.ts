@@ -15,8 +15,9 @@ import { db, schema } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { gebuchteAbrechnungen, lohnverbindlichkeitSaldo } from "./buchung.ts";
 import { turnusDesJahres } from "./anmeldung-turnus.ts";
-import { hasEmployees, payslipMitarbeiter } from "./employees.ts";
-import { berechne, ohneAlteEntwuerfe } from "./payroll.ts";
+import { type Employee, hasEmployees, payslipMitarbeiter } from "./employees.ts";
+import { ladeLohndaten } from "./lohndaten.ts";
+import { berechne, vermerkImMonat } from "./payroll.ts";
 
 /*
  * Lohn für die Liquiditätsvorschau (#1381): neutrale Daten ohne Namen, die `lohnPosten` und `lohnAbgabenPosten` in
@@ -97,19 +98,17 @@ function abrechnungenOhneStorno() {
     })
     .from(p)
     .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
-    .where(and(isNull(schema.payslipCancellations.id), ohneAlteEntwuerfe()));
+    .where(isNull(schema.payslipCancellations.id));
 }
 
 type Abrechnung = Awaited<ReturnType<typeof abrechnungenOhneStorno>>[number];
-type Mitarbeiter = typeof schema.employees.$inferSelect;
 
 /**
  * Ein ganzer Monat ohne Abrechnung: aus den Stammdaten gerechnet, sonst die letzte Abrechnung mit dem regulären
  * Monatsgehalt fortgeschrieben (eine mit anderem Entgelt, etwa einer Einmalzahlung, nicht), sonst eine Lücke
  */
-function ohneAbrechnung(e: Mitarbeiter, jahr: number, monat: number, abrechnungen: Abrechnung[], land: Bundesland | null): LohnAnteil | LohnLuecke {
+function ohneAbrechnung(e: Employee, jahr: number, monat: number, abrechnungen: Abrechnung[], land: Bundesland | null): LohnAnteil | LohnLuecke {
   const stelle = einzugsstelle(payslipMitarbeiter(e));
-  if (e.art === "beschaeftigt") return { jahr, monat, grund: "unbekannt", einzugsstelle: stelle };
   const r = land ? berechne(e, jahr, monat, land) : null;
   if (r?.ok) {
     const lohnsteuer = r.lohnsteuer + r.soli + r.kirchensteuer;
@@ -124,9 +123,7 @@ function ohneAbrechnung(e: Mitarbeiter, jahr: number, monat: number, abrechnunge
     };
   }
   const letzte = abrechnungen
-    .filter(
-      (a) => a.employeeId === e.id && a.mitarbeiter.lohn.art !== "beschaeftigt" && a.brutto === a.monatsgehalt && nummer(a.jahr, a.monat) < nummer(jahr, monat),
-    )
+    .filter((a) => a.employeeId === e.id && a.brutto === a.monatsgehalt && nummer(a.jahr, a.monat) < nummer(jahr, monat))
     .sort((a, b) => nummer(b.jahr, b.monat) - nummer(a.jahr, a.monat))[0];
   if (!letzte) return { jahr, monat, grund: "unbekannt", einzugsstelle: stelle };
   const { auszahlung: betrag, lohnsteuer, sozialversicherung } = letzte;
@@ -150,6 +147,10 @@ export async function lohnVorschau(heute: string, bis: string): Promise<LohnVors
     db.select().from(schema.employees),
   ]);
   const gebucht = await gebuchteAbrechnungen(abrechnungen.filter((a) => a.festgeschrieben).map((a) => a.id));
+  const lohndaten = await ladeLohndaten(
+    db,
+    employees.map((e) => e.id),
+  );
 
   const anteile: LohnAnteil[] = abrechnungen.map((a) => ({
     jahr: a.jahr,
@@ -159,17 +160,17 @@ export async function lohnVorschau(heute: string, bis: string): Promise<LohnVors
     zahltag: a.zahltag,
     lohnsteuer: a.lohnsteuer,
     sozialversicherung: a.sozialversicherung,
-    // Bereits gebuchte Beiträge bleiben der damaligen Krankenkasse zugeordnet.
-    einzugsstelle:
-      a.mitarbeiter.lohn.art === "beschaeftigt"
-        ? { art: "krankenkasse", name: a.mitarbeiter.krankenkasse, betriebsnummer: a.mitarbeiter.krankenkasseBetriebsnummer }
-        : einzugsstelle(a.mitarbeiter),
+    einzugsstelle: einzugsstelle(a.mitarbeiter),
   }));
   const luecken: LohnLuecke[] = [];
   for (const { jahr, monat } of monate(heute, bis)) {
     const { erster, letzter } = monatsgrenzen(jahr, monat);
-    for (const e of employees) {
+    for (const zeile of employees) {
+      const e = lohndaten.imMonat(zeile, jahr, monat);
       if (e.eintritt > letzter || (e.austritt !== null && e.austritt < erster)) continue;
+      // Ruhend fällt kein Lohn an; extern abgerechnet kennt Haben ihn nicht
+      const vermerk = vermerkImMonat(e, jahr, monat);
+      if (vermerk?.grund === "ruhend") continue;
       if (abrechnungen.some((a) => a.employeeId === e.id && a.jahr === jahr && a.monat === monat)) continue;
       if (e.eintritt > erster || (e.austritt !== null && e.austritt < letzter)) {
         luecken.push({ jahr, monat, grund: "teilmonat", einzugsstelle: einzugsstelle(payslipMitarbeiter(e)) });

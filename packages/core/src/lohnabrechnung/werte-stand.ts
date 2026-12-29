@@ -1,20 +1,41 @@
 import { lohnsteuerVorlaeufig } from "../lohnsteuer/index.ts";
-import { type SvBeitraege, type SvJahreswerte, sozialversicherungJahr, type WerteStand } from "../sozialversicherung/index.ts";
+import {
+  type SvBeitraege,
+  svBeschaeftigtJahr,
+  type SvBeschaeftigtWerte,
+  type SvJahreswerte,
+  sozialversicherungJahr,
+  type WerteStand,
+} from "../sozialversicherung/index.ts";
+import type { Cents } from "../money.ts";
 
-/** Rechnet diese Abrechnung mit dem Jahreswert? Minijob und versicherungspflichtige Beschäftigung haben eigene Sätze. */
-function verwendet(wert: keyof SvJahreswerte, sv: SvBeitraege): boolean {
-  if (sv.personengruppe === "ggf") return false;
-  if (wert === "minijobU1") return sv.umlagen.u1 > 0;
-  return wert.startsWith("minijob") === (sv.personengruppe === "minijob");
+/** Steckt der vorläufige Wert in dieser Abrechnung? Genannt wird nur, was am Ergebnis etwas ändern kann. */
+function imMinijob(wert: keyof SvJahreswerte, sv: SvBeitraege): boolean {
+  return wert === "minijobU1" ? sv.umlagen.u1 > 0 : wert.startsWith("minijob");
+}
+
+function beiBeschaeftigten(wert: keyof SvBeschaeftigtWerte, sv: SvBeitraege, e: { entgelt: Cents; kinderlos: boolean }): boolean {
+  if (wert === "faktorF") return sv.bemessung.arbeitnehmer !== null;
+  if (wert === "pvZuschlagKinderlos") return e.kinderlos && sv.pv.an > 0;
+  // Ohne die Pflegereform läge die Grenze der Pflegeversicherung 2027 bei 6.075 €; darunter ändert sich nichts
+  if (wert === "bbgPv") return e.entgelt > 6075_00 && (sv.pv.an > 0 || (sv.zuschuss?.pv ?? 0) > 0);
+  return true;
 }
 
 /** Fassung der Jahreswerte und die vorläufigen darunter; null für Jahre, deren Werte immer feststanden */
-export function werteStand(jahr: number, sv: SvBeitraege, mitLohnsteuer: boolean): WerteStand | null {
+export function werteStand(jahr: number, sv: SvBeitraege, e: { entgelt: Cents; kinderlos: boolean }): WerteStand | null {
   const stand = sozialversicherungJahr(jahr);
   if (!stand?.version) return null;
-  const lohnsteuer = mitLohnsteuer ? lohnsteuerVorlaeufig(jahr) : null;
-  const beitraege = (Object.entries(stand.vorlaeufig ?? {}) as [keyof SvJahreswerte, string][]).filter(([wert]) => verwendet(wert, sv)).map(([, text]) => text);
-  return { version: stand.version, vorlaeufig: [...(lohnsteuer ? [lohnsteuer] : []), ...beitraege] };
+  const lohnsteuer = sv.personengruppe === "minijob" ? null : lohnsteuerVorlaeufig(jahr);
+  const minijob = Object.entries(stand.vorlaeufig ?? {}) as [keyof SvJahreswerte, string][];
+  const beschaeftigt = Object.entries(svBeschaeftigtJahr(jahr)?.vorlaeufig ?? {}) as [keyof SvBeschaeftigtWerte, string][];
+  const beitraege =
+    sv.personengruppe === "minijob"
+      ? minijob.filter(([wert]) => imMinijob(wert, sv))
+      : sv.personengruppe === "beschaeftigt"
+        ? beschaeftigt.filter(([wert]) => beiBeschaeftigten(wert, sv, e))
+        : [];
+  return { version: stand.version, vorlaeufig: [...(lohnsteuer ? [lohnsteuer] : []), ...beitraege.map(([, text]) => text)] };
 }
 
 /** Hinweis für Oberfläche und Entgeltabrechnung */

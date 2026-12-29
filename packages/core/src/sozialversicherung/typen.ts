@@ -1,4 +1,4 @@
-import type { Cents } from "../money.ts";
+import type { BasisPoints, Cents } from "../money.ts";
 
 /** Beitragsanteile von Beschäftigtem (`an`) und Arbeitgeber (`ag`) in Cent */
 export interface Anteile {
@@ -7,6 +7,26 @@ export interface Anteile {
 }
 
 export const KEINE: Anteile = { an: 0, ag: 0 };
+
+/** Merkmale für den Beitrag zur Pflegeversicherung */
+export interface Pflegemerkmale {
+  /** Beitragszuschlag für Kinderlose: ohne Elterneigenschaft und mindestens 23 Jahre alt (§ 55 Abs. 3 SGB XI) */
+  kinderlosenzuschlag: boolean;
+  /** Zahl der Kinder unter 25; ab dem zweiten mindert jedes den Anteil des Beschäftigten, höchstens vier Abschläge */
+  kinderUnter25: number;
+}
+
+/**
+ * Krankenversicherung des Beschäftigten: gesetzlich (Pflicht oder freiwillig, der Beitrag ist gleich) mit dem Zusatzbeitrag
+ * der Kasse, oder privat mit den tatsächlichen Monatsbeiträgen für den Zuschuss des Arbeitgebers
+ */
+export type Krankenversicherung = { art: "gesetzlich"; zusatzbeitrag: BasisPoints } | { art: "privat"; beitragKv: Cents; beitragPv: Cents };
+
+/** Umlagesätze der Krankenkasse; `u1` ist null, wenn der Arbeitgeber nicht am U1-Verfahren teilnimmt (mehr als 30 Beschäftigte) */
+export interface UmlageSaetze {
+  u1: BasisPoints | null;
+  u2: BasisPoints;
+}
 
 /**
  * Fälle, die Haben nicht rechnet. Sie brauchen Angaben über diesen Monat hinaus (andere Arbeitgeber,
@@ -32,9 +52,36 @@ interface Gemeinsam extends NichtUnterstuetzteMerkmale {
   entgelt: Cents;
 }
 
+/** Sozialversicherungspflichtig beschäftigt; zwischen Geringfügigkeitsgrenze und 2.000 € im Übergangsbereich (Midijob) */
+export interface Beschaeftigt extends Gemeinsam {
+  personengruppe: "beschaeftigt";
+  kv: Krankenversicherung;
+  pflege: Pflegemerkmale;
+  /** Beschäftigungsort in Sachsen: anderer Anteil an der Pflegeversicherung (§ 58 Abs. 3 SGB XI) */
+  sachsen: boolean;
+  umlagen: UmlageSaetze;
+  /**
+   * Regelmäßiges Monatsentgelt der Beschäftigung mit den vertraglichen Sonderzahlungen; ohne Angabe das Entgelt des
+   * Monats. Ob der Übergangsbereich gilt, hängt am regelmäßigen Entgelt („Arbeitsentgelte …, die regelmäßig 2 000 Euro im
+   * Monat nicht übersteigen“, § 20 Abs. 2 SGB IV)
+   */
+  regelmaessigesEntgelt?: Cents;
+  /** false: Übergangsbereich nicht anwenden, etwa wenn das Entgelt mehrerer Beschäftigungen zusammen darüber liegt */
+  uebergangsbereich?: boolean;
+}
+
+/** Unvorhersehbares Überschreiten der Geringfügigkeitsgrenze in einem Monat (§ 8 Abs. 1b SGB IV) */
+export interface Ueberschreitung {
+  /** Etwa „Vertretung wegen Krankheit“ */
+  grund: string;
+  /** Andere Monate mit Überschreitung in den elf Monaten davor */
+  bisher: number;
+}
+
 /** Geringfügig entlohnte Beschäftigung im gewerblichen Bereich (Personengruppe 109) */
 export interface Minijob extends Gemeinsam {
   personengruppe: "minijob";
+  ueberschreitung?: Ueberschreitung;
   /** Gesetzlich krankenversichert (auch familienversichert): Pauschalbeitrag zur KV */
   gesetzlichKrankenversichert: boolean;
   /** Von der Rentenversicherungspflicht befreit (§ 6 Abs. 1b SGB VI): kein Anteil des Beschäftigten */
@@ -54,8 +101,7 @@ export interface GesellschafterGeschaeftsfuehrer extends Gemeinsam {
   personengruppe: "ggf";
 }
 
-/** Der Altbestand kann zur Prüfung eingehen, wird aber nicht mehr berechnet. */
-export type SvEingabe = (Gemeinsam & { personengruppe: "beschaeftigt" }) | Minijob | GesellschafterGeschaeftsfuehrer;
+export type SvEingabe = Beschaeftigt | Minijob | GesellschafterGeschaeftsfuehrer;
 
 /** Womit eine Abrechnung gerechnet ist: Fassung der Jahreswerte und die Texte ihrer vorläufigen Werte */
 export interface WerteStand {
@@ -70,7 +116,10 @@ export interface SvBeitraege {
   bemessung: { kvPv: Cents; rvAv: Cents; arbeitnehmer: Cents | null };
   /** KV zum allgemeinen Satz; im Minijob die Pauschale */
   kv: Anteile;
-  /** Kassenindividueller Zusatzbeitrag im Altbestand */
+  /**
+   * Kassenindividueller Zusatzbeitrag, getrennt gerechnet und gerundet wie im Beitragsnachweis; so auch das
+   * Beispiel 7 im TK-Beratungsblatt zum Übergangsbereich (03/2026)
+   */
   kvZusatz: Anteile;
   pv: Anteile;
   rv: Anteile;
@@ -79,6 +128,10 @@ export interface SvBeitraege {
   umlagen: { u1: Cents; u2: Cents; insolvenzgeld: Cents };
   /** Pauschale Lohnsteuer im Minijob, trägt hier der Arbeitgeber */
   pauschsteuer: Cents;
+  /** Zuschuss des Arbeitgebers zur privaten Kranken- und Pflegeversicherung; zahlt er mit dem Netto aus, nicht an eine Kasse */
+  zuschuss?: { kv: Cents; pv: Cents };
+  /** Minijob über der Grenze: Grund und Zahl der Monate, wie sie beim Rechnen galten */
+  ueberschreitung?: Ueberschreitung;
   /** Fassung der Rechengrößen und was daran vorläufig ist; setzt `lohnabrechnung`, fehlt für Jahre, die feststanden */
   werte?: WerteStand;
   /** Abzug vom Lohn: Summe der Anteile des Beschäftigten */

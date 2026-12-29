@@ -1,10 +1,10 @@
 import { lohnkirchensteuer, lohnsteuer, type LohnsteuerEingabe } from "../lohnsteuer/index.ts";
-import type { Cents } from "../money.ts";
-import { type SvEingabe, sozialversicherung } from "../sozialversicherung/index.ts";
-import type { Bestandteil, LohnabrechnungEingabe, LohnabrechnungErgebnis, LohnStammdaten } from "./typen.ts";
+import { type Cents, formatEuro } from "../money.ts";
+import { type SvBeitraege, type SvEingabe, sozialversicherung, sozialversicherungJahr } from "../sozialversicherung/index.ts";
+import { type Bestandteil, type LohnabrechnungEingabe, type LohnabrechnungErgebnis, type LohnStammdaten, regelmaessigesEntgelt } from "./typen.ts";
 import { vorlaeufigText, werteStand } from "./werte-stand.ts";
 
-export { BESCHAEFTIGUNGSARTEN, KONFESSIONEN } from "./typen.ts";
+export { BESCHAEFTIGUNGSARTEN, KONFESSIONEN, regelmaessigesEntgelt } from "./typen.ts";
 export type {
   Beschaeftigungsart,
   Bestandteil,
@@ -86,11 +86,12 @@ function pruefeBetraege(s: LohnStammdaten, entgelt: Cents): string | null {
 const pva = (kinderUnter25: number) => Math.min(Math.max(kinderUnter25 - 1, 0), 4) as 0 | 1 | 2 | 3 | 4;
 
 /** Eingabe des PAP für einen Monat: ohne SV-Pflicht ohne Renten- und Arbeitslosenversicherung (KRV, ALV) */
-function lohnsteuerEingabe(e: LohnabrechnungEingabe, entgelt: Cents): LohnsteuerEingabe {
+function lohnsteuerEingabe(e: LohnabrechnungEingabe, entgelt: Cents, zuschuss: Cents): LohnsteuerEingabe {
   const s = e.stammdaten;
+  const ohneSv = s.art === "ggf" ? 1 : 0;
   const kv =
     s.kv.art === "privat"
-      ? { PKV: 1 as const, PKPV: s.kv.basisbeitrag, PKPVAGZ: s.kv.arbeitgeberzuschuss }
+      ? { PKV: 1 as const, PKPV: s.kv.basisbeitrag, PKPVAGZ: zuschuss }
       : {
           PKV: 0 as const,
           KVZ: s.kv.zusatzbeitrag,
@@ -103,10 +104,12 @@ function lohnsteuerEingabe(e: LohnabrechnungEingabe, entgelt: Cents): Lohnsteuer
     RE4: entgelt,
     STKL: s.steuerklasse,
     ZKF: s.kinderfreibetraege,
-    KRV: 1,
-    ALV: 1,
+    KRV: ohneSv,
+    ALV: ohneSv,
     R: s.konfession ? 1 : 0,
     ...(s.faktor !== 1000 ? { f: s.faktor } : {}),
+    LZZFREIB: s.freibetrag ?? 0,
+    LZZHINZU: s.hinzurechnung ?? 0,
     ...kv,
   };
 }
@@ -114,6 +117,21 @@ function lohnsteuerEingabe(e: LohnabrechnungEingabe, entgelt: Cents): Lohnsteuer
 function svEingabe(e: LohnabrechnungEingabe, entgelt: Cents): SvEingabe {
   const s = e.stammdaten;
   if (s.art === "ggf") return { personengruppe: "ggf", entgelt };
+  if (s.art === "beschaeftigt") {
+    return {
+      personengruppe: "beschaeftigt",
+      entgelt,
+      regelmaessigesEntgelt: regelmaessigesEntgelt(s),
+      ...(s.uebergangsbereich === false ? { uebergangsbereich: false } : {}),
+      kv:
+        s.kv.art === "gesetzlich"
+          ? { art: "gesetzlich", zusatzbeitrag: s.kv.zusatzbeitrag }
+          : { art: "privat", beitragKv: s.kv.beitragKv ?? 0, beitragPv: s.kv.beitragPv ?? 0 },
+      pflege: s.pflege,
+      sachsen: e.bundesland === "SN",
+      umlagen: s.umlagen,
+    };
+  }
   return {
     personengruppe: "minijob",
     entgelt,
@@ -121,13 +139,16 @@ function svEingabe(e: LohnabrechnungEingabe, entgelt: Cents): SvEingabe {
     rvBefreit: s.minijob.rvBefreit,
     pauschsteuer: s.minijob.pauschsteuer,
     u1: s.umlagen.u1 !== null,
+    ...(e.ueberschreitung ? { ueberschreitung: e.ueberschreitung } : {}),
   };
 }
+
+const BEZEICHNUNG = { ggf: "Geschäftsführergehalt", minijob: "Lohn Minijob", beschaeftigt: "Gehalt" } as const;
 
 function bestandteil(s: LohnStammdaten, entgelt: Cents): Bestandteil {
   const pauschal = s.art === "minijob";
   return {
-    bezeichnung: pauschal ? "Lohn Minijob" : "Geschäftsführergehalt",
+    bezeichnung: BEZEICHNUNG[s.art],
     betrag: entgelt,
     laufend: true,
     steuerpflichtig: !pauschal,
@@ -138,12 +159,43 @@ function bestandteil(s: LohnStammdaten, entgelt: Cents): Bestandteil {
 }
 
 /** Steuern auf den Arbeitslohn; im Minijob mit Pauschsteuer keine (die trägt der Arbeitgeber, `sv.pauschsteuer`) */
-function steuern(e: LohnabrechnungEingabe, entgelt: Cents): Fehler | { lohnsteuer: Cents; soli: Cents; kirchensteuer: Cents } {
+function steuern(e: LohnabrechnungEingabe, entgelt: Cents, zuschuss: Cents): Fehler | { lohnsteuer: Cents; soli: Cents; kirchensteuer: Cents } {
   if (e.stammdaten.art === "minijob") return { lohnsteuer: 0, soli: 0, kirchensteuer: 0 };
-  const lst = lohnsteuer(e.jahr, lohnsteuerEingabe(e, entgelt));
+  const lst = lohnsteuer(e.jahr, lohnsteuerEingabe(e, entgelt, zuschuss));
   if (!lst.ok) return lst;
   const kirchensteuer = e.stammdaten.konfession ? lohnkirchensteuer(lst.BK, e.bundesland) : 0;
   return { lohnsteuer: lst.LSTLZZ, soli: lst.SOLZLZZ, kirchensteuer };
+}
+
+const STUFE = { ggf: "A", minijob: "B", beschaeftigt: "C" } as const;
+
+const GEGENPRUEFEN =
+  "Gegenprüfen: Abrechnungen mit Sozialversicherung sind noch nicht gegen ein systemgeprüftes Lohnprogramm gerechnet. Vergleiche die Beträge, bevor du festschreibst.";
+
+/** Hinweise aus der Rechnung selbst: Gegenprüfen, vorläufige Werte, Minijob über der Grenze */
+function hinweise(s: LohnStammdaten, sv: SvBeitraege): string[] {
+  const vorlaeufig = vorlaeufigText(sv.werte);
+  const { ueberschreitung } = sv;
+  return [
+    ...(s.art === "beschaeftigt" ? [GEGENPRUEFEN] : []),
+    ...(vorlaeufig ? [vorlaeufig] : []),
+    ...(ueberschreitung
+      ? [
+          `Unvorhersehbar über der Geringfügigkeitsgrenze (${ueberschreitung.grund}), ${ueberschreitung.bisher + 1}. von höchstens zwei Monaten im Zeitjahr (§ 8 Abs. 1b SGB IV).`,
+        ]
+      : []),
+  ];
+}
+
+/**
+ * Ein Minijob ist es nur, wenn auch das regelmäßige Entgelt mit den vertraglichen Sonderzahlungen die Grenze nicht
+ * übersteigt (§ 8 Abs. 1 Nr. 1 SGB IV); ein einzelner niedriger Monat ändert daran nichts.
+ */
+function regelmaessigUeberMinijob(jahr: number, s: LohnStammdaten): string | null {
+  const grenze = sozialversicherungJahr(jahr)?.werte.geringfuegigkeitsgrenze;
+  const entgelt = regelmaessigesEntgelt(s);
+  if (s.art !== "minijob" || grenze === undefined || entgelt <= grenze) return null;
+  return `Regelmäßig sind es${s.sonderzahlungen ? " mit den Sonderzahlungen" : ""} ${formatEuro(entgelt)} im Monat, ein Minijob endet bei ${formatEuro(grenze)}. Ändere die Beschäftigungsart in „Sozialversicherungspflichtig beschäftigt“.`;
 }
 
 /**
@@ -152,7 +204,6 @@ function steuern(e: LohnabrechnungEingabe, entgelt: Cents): Fehler | { lohnsteue
  */
 export function lohnabrechnung(e: LohnabrechnungEingabe): LohnabrechnungErgebnis {
   const s = e.stammdaten;
-  if (s.art === "beschaeftigt") return fehler("nicht-unterstuetzt", "Bitte sozialversicherungspflichtig Beschäftigte extern abrechnen.");
   const entgelt = e.entgelt ?? s.monatsgehalt;
   const zeitraum = pruefeZeitraum(e);
   if (zeitraum) return zeitraum;
@@ -162,28 +213,31 @@ export function lohnabrechnung(e: LohnabrechnungEingabe): LohnabrechnungErgebnis
   if (offen) return fehler("nicht-unterstuetzt", offen);
   const sv = sozialversicherung(e.jahr, svEingabe(e, entgelt));
   if (!sv.ok) return sv;
-  const st = steuern(e, entgelt);
-  if ("ok" in st) return st;
+  const keinMinijob = regelmaessigUeberMinijob(e.jahr, s);
+  if (keinMinijob) return fehler("ungueltig", keinMinijob);
   const { ok: _, ...beitraege } = sv;
+  const zuschuss = beitraege.zuschuss ? beitraege.zuschuss.kv + beitraege.zuschuss.pv : s.kv.art === "privat" ? s.kv.arbeitgeberzuschuss : 0;
+  const st = steuern(e, entgelt, zuschuss);
+  if ("ok" in st) return st;
   const pauschal = s.art === "minijob";
   const netto = entgelt - st.lohnsteuer - st.soli - st.kirchensteuer - beitraege.arbeitnehmer;
-  const zuschuss = s.kv.art === "privat" ? s.kv.arbeitgeberzuschuss : 0;
-  const werte = werteStand(e.jahr, beitraege, !pauschal);
-  const vorlaeufig = vorlaeufigText(werte ?? undefined);
+  const werte = werteStand(e.jahr, beitraege, { entgelt, kinderlos: s.pflege.kinderlosenzuschlag });
+  const mitStand: SvBeitraege = werte ? { ...beitraege, werte } : beitraege;
   return {
     ok: true,
-    stufe: pauschal ? "B" : "A",
+    stufe: STUFE[s.art],
+    gegenpruefen: s.art === "beschaeftigt",
     bestandteile: [bestandteil(s, entgelt)],
     brutto: entgelt,
     steuerBrutto: pauschal ? 0 : entgelt,
     svBrutto: s.art === "ggf" ? 0 : entgelt,
     pauschalBrutto: pauschal ? entgelt : 0,
     ...st,
-    sv: werte ? { ...beitraege, werte } : beitraege,
+    sv: mitStand,
     netto,
     auszahlung: netto + zuschuss,
     steuertage: 30,
     svTage: s.art === "ggf" ? 0 : 30,
-    hinweise: vorlaeufig ? [vorlaeufig] : [],
+    hinweise: hinweise(s, mitStand),
   };
 }

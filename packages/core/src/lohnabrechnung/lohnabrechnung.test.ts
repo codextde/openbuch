@@ -33,16 +33,6 @@ const MINIJOB: LohnStammdaten = {
   minijob: { rvBefreit: false, pauschsteuer: true },
 };
 
-const ANGESTELLT: LohnStammdaten = {
-  ...GGF,
-  art: "beschaeftigt",
-  monatsgehalt: 4000_00,
-  konfession: null,
-  kv: { art: "gesetzlich", zusatzbeitrag: 310 },
-  pflege: { kinderlosenzuschlag: false, kinderUnter25: 4 },
-  umlagen: { u1: 160, u2: 44 },
-};
-
 const eingabe = (stammdaten: LohnStammdaten, mehr: Partial<LohnabrechnungEingabe> = {}): LohnabrechnungEingabe => ({
   jahr: 2026,
   monat: 10,
@@ -160,7 +150,7 @@ describe("Fehlerwerte statt Rechnung", () => {
     ["Eintritt nach dem Monat", { ...GGF, eintritt: "2026-11-01" }, "ungueltig"],
     ["Austritt vor dem Monat", { ...GGF, austritt: "2026-09-30" }, "ungueltig"],
     ["Steuerklasse VI", { ...GGF, steuerklasse: 6 as const }, "nicht-unterstuetzt"],
-    ["Faktorverfahren", { ...GGF, steuerklasse: 4 as const, faktor: 950 }, "nicht-unterstuetzt"],
+    ["Faktor ohne Steuerklasse IV", { ...GGF, faktor: 950 }, "ungueltig"],
     [
       "Zuschuss zur PKV des Geschäftsführers",
       { ...GGF, kv: { art: "privat" as const, basisbeitrag: 600_00, arbeitgeberzuschuss: 300_00 } },
@@ -190,16 +180,6 @@ describe("monatsgrenzen", () => {
     expect(monatsgrenzen(2028, 2)).toEqual({ erster: "2028-02-01", letzter: "2028-02-29" });
     expect(monatsgrenzen(2026, 12)).toEqual({ erster: "2026-12-01", letzter: "2026-12-31" });
   });
-});
-
-it("verweist für Stufe C auch mit abweichendem Monatsentgelt auf die externe Abrechnung", () => {
-  for (const entgelt of [520_00, 1200_00, 4000_00]) {
-    expect(lohnabrechnung(eingabe(ANGESTELLT, { entgelt }))).toMatchObject({
-      ok: false,
-      grund: "nicht-unterstuetzt",
-      meldung: expect.stringContaining("extern"),
-    });
-  }
 });
 
 describe("Jahreswerte 2027", () => {
