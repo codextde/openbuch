@@ -389,7 +389,12 @@ test("Kasse: Bareinnahme ohne Rechnung als Tagessumme mit Steuer und Notiz, Stor
   // Regelbesteuert: 19 %, 7 % oder steuerfrei; die Kleinunternehmer-Option fehlt
   const steuer = form.getByLabel("Umsatzsteuer");
   await expect(steuer).toHaveValue("regulaer:1900");
-  await expect(steuer.getByRole("option")).toHaveText(["Regulär 19 %", "Regulär 7 %", "steuerfrei (§ 4 Nr. 8 bis 29 UStG)"]);
+  await expect(steuer.getByRole("option")).toHaveText([
+    "Regulär 19 %",
+    "Regulär 7 %",
+    "Regulär 0 % (Photovoltaik, § 12 Abs. 3 UStG)",
+    "steuerfrei (§ 4 Nr. 8 bis 29 UStG)",
+  ]);
   // Die Notiz ist Pflicht: Ohne Rechnung ist sie der Nachweis
   await expect(form.getByLabel("Notiz")).toHaveAttribute("required", "");
   // Das Formular der Bareinnahme prüft axe am Desktop und am Handy (WCAG 2.2 AA wie barrierefreiheit.spec.ts)

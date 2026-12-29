@@ -2,6 +2,7 @@ import { geldkonto, type Cents, type Kontenrahmen } from "@haben/core";
 import { and, asc, desc, eq, gte, isNotNull, isNull, lte, notInArray, sql } from "drizzle-orm";
 import { bankOpenAmountSql } from "../../db/bank-open.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { importGilt } from "../../db/openbuch/bankabgleich.ts";
 
 /*
  * Bank gegen Kontoauszug (#1116): je Bankkonto der Endsaldo des letzten Kontoauszugs gegen das Journal. Ein Bankkonto
@@ -31,19 +32,19 @@ export async function bankZeilen(q: Db | Tx = db): Promise<BankZeile[]> {
     .selectDistinct({ id: ba.id, name: ba.name, ledgerIndex: ba.ledgerIndex, bankLedgerIndex: ba.bankLedgerIndex, cardClearingAccount: ba.cardClearingAccount })
     .from(ba)
     .innerJoin(bi, eq(bi.bankAccountId, ba.id))
-    .where(and(isNull(ba.excludedAt), notInArray(ba.purpose, ["privat", "zahlungsdienstleister"]), isNotNull(bi.closingBalance)));
+    .where(and(isNull(ba.excludedAt), notInArray(ba.purpose, ["privat", "zahlungsdienstleister"]), isNotNull(bi.closingBalance), importGilt));
   const result: BankZeile[] = [];
   for (const account of accounts) {
     const [erster] = await q
       .select({ periodFrom: bi.periodFrom, openingBalance: bi.openingBalance })
       .from(bi)
-      .where(and(eq(bi.bankAccountId, account.id), isNotNull(bi.periodFrom), isNotNull(bi.openingBalance)))
+      .where(and(eq(bi.bankAccountId, account.id), isNotNull(bi.periodFrom), isNotNull(bi.openingBalance), importGilt))
       .orderBy(asc(bi.periodFrom), asc(bi.createdAt))
       .limit(1);
     const [letzter] = await q
       .select({ id: bi.id, periodTo: bi.periodTo, closingBalance: bi.closingBalance })
       .from(bi)
-      .where(and(eq(bi.bankAccountId, account.id), isNotNull(bi.periodTo), isNotNull(bi.closingBalance)))
+      .where(and(eq(bi.bankAccountId, account.id), isNotNull(bi.periodTo), isNotNull(bi.closingBalance), importGilt))
       .orderBy(desc(bi.periodTo), desc(bi.createdAt))
       .limit(1);
     if (erster?.openingBalance == null || !erster.periodFrom || letzter?.closingBalance == null || !letzter.periodTo) continue;

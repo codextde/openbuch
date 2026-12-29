@@ -84,6 +84,8 @@ export const DURCHLAEUFE = {
   ek: 63,
   // Umsätze von Hand (#1867): eintragen, Fundstelle nachtragen, stornieren
   "bank-von-hand": 64,
+  // OpenBuch: Posten suchen, gemeinsam buchen, Regeln, Beleg zur Abbuchung und Kasse
+  bankabgleich: 171,
   // Rückfrage beim Verlassen von Editor und Kontaktformular (#2550), Abschnitt von rechnungen
   "rechnungen-verlassen": 65,
   // Ort zur deutschen PLZ vorschlagen (#2393): das Kontaktformular, ohne Aufruf nach außen

@@ -22,9 +22,11 @@ import { buildCashBookPdf, companyFilename } from "@haben/dokumente";
 import { asc, between, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "../../db/index.ts";
+import { belegzahlungen } from "../../db/openbuch/belegzahlung.ts";
 import { openingCash } from "../buchhaltung/index.ts";
 import { invoiceTotalsById, mixNachVerrechnungen } from "../rechnungen/index.ts";
 import { cashEntryFiles } from "./cash-files.ts";
+import { tageseinnahmeZuZeilen } from "./tageseinnahme-lesen.ts";
 import { gbrPartnerDerBuchung, loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 
 /*
@@ -44,6 +46,7 @@ export async function cashBook(periode: number | Zeitraum) {
   const reversed = new Set(rows.flatMap((r) => (r.reversesId ? [r.reversesId] : [])));
   const inPeriod = rows.filter((r) => r.date >= zeitraum.von && r.date <= zeitraum.bis);
   const files = await cashEntryFiles(inPeriod.map((r) => r.id));
+  const tage = await tageseinnahmeZuZeilen(inPeriod.map((r) => r.id));
   let balance = opening;
   const entries = inPeriod.map(({ createdAt, ...r }) => {
     balance += r.amount;
@@ -53,6 +56,7 @@ export async function cashBook(periode: number | Zeitraum) {
       recordedOn: germanDay(createdAt),
       balance,
       takesFiles: takesCashFiles(entry),
+      tageseinnahmeId: tage.get(r.id)?.id ?? null,
       files: files.filter((file) => file.cashEntryId === r.id).map(({ id, filename }) => ({ id, filename })),
     };
   });
@@ -60,7 +64,8 @@ export async function cashBook(periode: number | Zeitraum) {
   const { rechtsform, kontenrahmen: companyKontenrahmen } = company;
   const kontenrahmen = (await kontenrahmenOfYear(zeitraum.von, wirtschaftsjahrEinstellung(company))) ?? companyKontenrahmen;
   const current = rows.reduce((s, r) => s + r.amount, 0) + openingUntil("9999-12-31");
-  return { zeitraum, rechtsform, kontenrahmen, opening, closing: balance, current, entries };
+  const letzteNummer = rows.reduce<number | null>((max, r) => Math.max(max ?? 0, r.number), null);
+  return { zeitraum, rechtsform, kontenrahmen, opening, closing: balance, current, entries, letzteNummer };
 }
 
 /**
@@ -89,7 +94,9 @@ async function cashRows() {
       amount: schema.cashEntries.amount,
       kind: schema.cashEntries.kind,
       text: schema.cashEntries.text,
-      documentId: schema.cashEntries.documentId,
+      documentId: sql<string | null>`coalesce(${schema.cashEntries.documentId}, ${belegzahlungen.documentId})`,
+      /** Später bar bezahlt: Die Zeile ist die Zahlung, nicht der ganze Beleg */
+      belegzahlungId: belegzahlungen.id,
       sourceDocumentId: schema.documents.id,
       documentNumber: schema.documents.invoiceNumber,
       invoiceId: schema.cashEntries.invoiceId,
@@ -104,7 +111,8 @@ async function cashRows() {
     })
     .from(schema.cashEntries)
     .leftJoin(original, eq(original.id, schema.cashEntries.reversesId))
-    .leftJoin(schema.documents, eq(schema.documents.id, sql`coalesce(${schema.cashEntries.documentId}, ${original.documentId})`))
+    .leftJoin(belegzahlungen, eq(belegzahlungen.cashEntryId, schema.cashEntries.id))
+    .leftJoin(schema.documents, eq(schema.documents.id, sql`coalesce(${schema.cashEntries.documentId}, ${original.documentId}, ${belegzahlungen.documentId})`))
     .leftJoin(schema.invoices, eq(schema.invoices.id, schema.cashEntries.invoiceId))
     .leftJoin(schema.journalEntries, eq(schema.journalEntries.id, schema.cashEntries.journalEntryId))
     .leftJoin(schema.gbrPartners, eq(schema.gbrPartners.id, gbrPartnerDerBuchung()))
@@ -122,7 +130,7 @@ async function reportEntries(book: CashBook): Promise<CashBookReportEntry[]> {
     number: e.number,
     date: e.date,
     recordedOn: e.recordedOn,
-    label: cashEntryLabel(e.kind, book.rechtsform),
+    label: cashEntryLabel(e.kind, book.rechtsform, e.amount < 0 && !e.reversesId),
     text: e.text,
     reference: e.invoiceNumber ?? e.documentNumber ?? "",
     amount: e.amount,
@@ -196,6 +204,8 @@ async function includedTaxes(entries: readonly CashBookEntry[]): Promise<(e: Cas
       }
       const total = e.invoiceId ? totals.get(e.invoiceId) : undefined;
       if (total) return recordedTaxShares(total, e.amount, shares.get(e.id), mixes.get(e.invoiceId!));
+      // Die Zahlung eines Belegs auf Rechnung bucht keine Vorsteuer; die steht im Monat des Belegs
+      if (e.belegzahlungId) return [];
       // Der Beleg verlässt die Kasse, seine Gegenzeile kommt zurück
       const sign = e.reversesId ? 1 : -1;
       return documentTaxes.filter((t) => t.documentId === e.sourceDocumentId && !t.reverseCharge).map((t) => ({ rate: t.rate, tax: sign * t.tax }));

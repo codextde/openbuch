@@ -11,6 +11,7 @@ import { ustvaOpenItems } from "../umsatzsteuer/index.ts";
 import { directDebitMatch } from "./lastschrift-abgleich.ts";
 import { postenJeAufruf } from "./posten-je-aufruf.ts";
 import { sammelrechnungVorschlag } from "./sammelrechnung.ts";
+import { ausblendStand } from "./ausgeblendet-lesen.ts";
 import { privatStand } from "./privat-kennzeichnung.ts";
 import { learnedDirectSuggestions } from "./learned-suggestions.ts";
 import { geldtransitVorschlag } from "./geldtransit-vorschlag.ts";
@@ -19,6 +20,7 @@ import { freieGegenbuchungen } from "./transfers.ts";
 import { duplicateReviewsForTransaction } from "./duplicate-review.ts";
 import { transactionAllocations } from "./transaction-allocations.ts";
 import { reassignmentSources } from "./allocation-reassignment.ts";
+import { ohneAbgelehnteBuchungen } from "./vorschlag-ablehnen.ts";
 import { zahlerIban } from "./zahler-iban.ts";
 
 export async function transactionDetail(id: string, jeAufruf = postenJeAufruf()) {
@@ -62,9 +64,11 @@ export async function transactionDetail(id: string, jeAufruf = postenJeAufruf())
   let direct = transit?.direct ?? null;
   // Ohne Vorschlag wählt die Person die Gegenbuchung auf einem anderen eigenen Konto selbst, etwa bei „Anderer Zahlungsdienstleister“ (#2094)
   const freieGegenbuchung = automatic && !counterpart && tx.open === tx.amount ? await freieGegenbuchungen(tx.id) : [];
-  if (automatic && !direct && tx.open === tx.amount) direct = regelVorschlag(tx, account, await regelStand());
+  const ohneAbgelehnte = await ohneAbgelehnteBuchungen([tx]);
+  if (!counterpart) direct = ohneAbgelehnte(tx, direct);
+  if (automatic && !direct && tx.open === tx.amount) direct = ohneAbgelehnte(tx, regelVorschlag(tx, account, await regelStand()));
   // Sonst aus früheren Buchungen derselben Gegenpartei (Gebühren, Privat …), schwächer als die Regeln der Kontozwecke
-  if (automatic && !direct && account && tx.open === tx.amount) direct = (await learnedDirectSuggestions([tx])).get(tx.id) ?? null;
+  if (automatic && !direct && account && tx.open === tx.amount) direct = ohneAbgelehnte(tx, (await learnedDirectSuggestions([tx])).get(tx.id), true);
   // Was auf diesem Konto nicht buchbar ist, wird auch nicht vorgeschlagen, etwa gelernte Gebühren auf dem Privatkonto (#873)
   if (direct && !aufKontoAngeboten(direct.kind, account?.purpose ?? null)) direct = null;
   // Für die Aufteilung auch Posten in Gegenrichtung, etwa der Gebührenbeleg in einer Auszahlung
@@ -80,6 +84,7 @@ export async function transactionDetail(id: string, jeAufruf = postenJeAufruf())
   const ohneBelege = counterpart?.ueberReferenz === true;
   return {
     ...stand,
+    ausgeblendet: await ausblendStand(tx.id),
     lastschrift: ohneBelege ? null : lastschrift,
     duplicateReviews,
     transaction: tx,

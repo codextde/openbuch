@@ -9,13 +9,14 @@ import type { Kontokarte } from "../../lib/kontenkarten.ts";
 import { abrufZugang } from "../../lib/kontenkarten-store.ts";
 import type { KontoAbruf } from "./-bank-abruf.tsx";
 import type { Data } from "./-bank-daten.ts";
+import type { UMSATZ_FILTER } from "./-bank-suche.ts";
 
 /*
  * Konten der Bankseite (#1951) als Kacheln in einer Zeile, bei vielen seitlich rollbar: oben leise Name und Zeitpunkt der
  * letzten Aktualisierung oder ein Status, darunter groß der Saldo und die Zahl offener Umsätze. Aktionen des gewählten Kontos stehen im Seitenkopf (`KontoAktionen`).
  */
 
-type Filter = "offen" | "zugeordnet" | "alle" | "vorschlag";
+type Filter = (typeof UMSATZ_FILTER)[number];
 type Props = { data: Pick<Data, "karten" | "accountId" | "allAccounts">; filter: Filter };
 
 const anzahl = (n: number, eins: string, mehr: string) => `${n} ${n === 1 ? eins : mehr}`;
@@ -211,6 +212,9 @@ export function kartenAktionen(
     vonHand,
     zuAuszuegen,
     zuVerbindungen,
+    zuRegeln,
+    importe,
+    beginn,
     zuStore,
     hatVerbindungen,
     amazon,
@@ -224,6 +228,11 @@ export function kartenAktionen(
     /** Zu den Kontoauszügen als Datei (#2546) */
     zuAuszuegen: (id: string) => void;
     zuVerbindungen: () => void;
+    zuRegeln?: () => void;
+    /** Importierte Dateien eines Kontos ansehen und zurücknehmen */
+    importe?: (id: string) => void;
+    /** Tag, ab dem das Konto mit OpenBuch gebucht wird */
+    beginn?: (id: string) => void;
     /** Zur Verbindung von App Store, Google Play, Etsy oder Amazon (#2900, #3138) */
     zuStore: (verbindungId: string) => void;
     hatVerbindungen: boolean;
@@ -231,12 +240,14 @@ export function kartenAktionen(
     amazon: { konten: Set<string>; starten: (wo: "abschnitt" | "seite") => void; laeuft: boolean } | null;
   },
 ): ActionMenuItem[] {
+  const regeln: ActionMenuItem[] = zuRegeln ? [{ key: "regeln", label: "Regeln für Umsätze", onSelect: zuRegeln }] : [];
   const alle: ActionMenuItem = { key: "verbindungen", label: "Alle Verbindungen", trenner: true, onSelect: zuVerbindungen };
   if (karte === "alle")
     return [
       ...(hatVerbindungen ? [{ key: "abrufen", label: "Alle abrufen", disabled: abruf.alleGesperrt, onSelect: () => void abruf.alleAbrufen() }] : []),
       ...(dateiAlle ? [{ key: "datei", label: "Datei importieren …", onSelect: dateiAlle }] : []),
       { ...alle, trenner: hatVerbindungen || dateiAlle !== null },
+      ...regeln,
     ];
   // Ein Store, Etsy und Amazon rufen selbst ab: am Konto kein Abruf, die Verbindung steht in den Einstellungen
   const z = abrufZugang(karte.zugang);
@@ -256,6 +267,9 @@ export function kartenAktionen(
     ...(zuerst ? [zuerst] : []),
     ...(vonHand.konten.has(karte.id) ? [{ key: "von-hand", label: "Umsatz eintragen …", onSelect: () => vonHand.eintragen(karte.id) }] : []),
     { key: "auszuege", label: "Kontoauszüge", onSelect: () => zuAuszuegen(karte.id) },
+    ...(importe && !karte.ohneDatei ? [{ key: "importe", label: "Importierte Dateien …", onSelect: () => importe(karte.id) }] : []),
+    ...(beginn ? [{ key: "beginn", label: "Beginn der Buchhaltung …", onSelect: () => beginn(karte.id) }] : []),
+    ...regeln,
     { key: "name", label: "Name und Zweck …", onSelect: () => nameUndZweck(karte.id) },
     ...(z
       ? [

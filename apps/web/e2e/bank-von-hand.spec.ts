@@ -301,7 +301,7 @@ async function restNachAufhebung(page: Page, kontoId: string, dienstleisterId: s
   const zeile = page.locator(".tx-row", { hasText: "Kontogebühr Oktober" });
   await umsatzWaehlen(zeile);
   const panel = page.getByRole("complementary", { name: "Zuordnung" });
-  await panel.getByLabel("Rechnung, Beleg oder Voranmeldung").selectOption(`document:${beleg}`);
+  await panel.locator(`[data-posten="${beleg}"]`).check();
   await wegWaehlen(panel, "Rest ausbuchen");
   const ausbuchen = panel.getByRole("button", { name: /^Rest 15,00\s€ als erhaltenes Skonto$/ });
   await expect(ausbuchen).toBeVisible();

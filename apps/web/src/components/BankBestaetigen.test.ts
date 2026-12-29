@@ -37,7 +37,7 @@ vi.stubGlobal("window", {
 
 const { useLeertasteMarkiert } = await import("./BankBestaetigen.tsx");
 type Bestaetigen = Parameters<typeof useLeertasteMarkiert>[0];
-const mit = (markierbar: string[], toggle = vi.fn()) => ({ markierbar, toggle }) as unknown as Bestaetigen;
+const mit = (waehlbar: string[], toggle = vi.fn()) => ({ waehlbar, toggle }) as unknown as Bestaetigen;
 const texte = () => angemeldeteKuerzel.lesen().flatMap((abschnitt) => abschnitt.kuerzel.map((k) => k.text));
 
 function leertaste(id: string) {
@@ -62,7 +62,7 @@ afterEach(() => {
 });
 
 describe("Leertaste im Bankabgleich (#2453)", () => {
-  it("markiert den Umsatz mit Fokus, wenn er einen bestätigbaren Vorschlag hat, sonst scrollt die Leertaste wie üblich", () => {
+  it("markiert den Umsatz mit Fokus, wenn er offen ist, sonst scrollt die Leertaste wie üblich", () => {
     const toggle = vi.fn();
     useLeertasteMarkiert(mit(["a7"], toggle));
     expect(texte()).toHaveLength(1);
@@ -72,7 +72,7 @@ describe("Leertaste im Bankabgleich (#2453)", () => {
     expect(toggle).toHaveBeenCalledTimes(1);
   });
 
-  it("steht nicht in der Übersicht, wenn kein Umsatz der Liste einen bestätigbaren Vorschlag hat", () => {
+  it("steht nicht in der Übersicht, wenn kein Umsatz der Liste offen ist", () => {
     useLeertasteMarkiert(mit([]));
     expect(texte()).toEqual([]);
   });

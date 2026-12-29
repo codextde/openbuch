@@ -55,6 +55,15 @@ export const documentUploadSchema = z
       .optional()
       .describe("Quelle des Belegs, z. B. archiv, scanner oder mail; nur zusammen mit externalId"),
     externalId: documentReferenceSchema.shape.externalId.optional().describe("Kennung des Dokuments in der Quelle; mit externalSource eindeutig"),
+    bankTransactionReference: z
+      .string()
+      .trim()
+      .min(1)
+      .max(140)
+      .optional()
+      .describe(
+        "Abbuchung, zu der der Beleg gehört: ID aus GET /bankumsaetze, Referenz der Bank oder End-to-End-ID. OpenBuch schlägt sie am Beleg vor; gebucht wird nichts",
+      ),
   })
   .strict()
   .refine((d) => d.datei !== undefined || d.file !== undefined, { message: "Die Datei fehlt: bitte im Feld datei (oder file) mitschicken.", path: ["datei"] })

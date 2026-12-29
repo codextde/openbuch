@@ -17,7 +17,7 @@ Zähle die Kasse regelmäßig, am besten nach dem letzten Eintrag des Tages:
 
 - **Unveränderbar:** Eine gespeicherte Zählung lässt sich nicht ändern oder löschen, auch nicht in der Datenbank. Hast du dich verzählt, zähle noch einmal; beide Zählungen bleiben stehen.
 - **Zeitpunkt:** Es gilt immer der Moment des Speicherns, eine Zählung von gestern lässt sich nicht nachtragen.
-- **Differenz:** Haben bucht sie nicht. Kläre mit der Steuerberatung, wie sie gebucht wird. Buche sie nicht als Einlage oder Entnahme, das verdeckt den Fehlbetrag oder Überschuss.
+- **Differenz:** Von selbst bucht OpenBuch sie nicht. Findest du die Ursache nicht, buchst du sie mit [**Differenz buchen**](kasse-laden.md#differenz-buchen), nicht als Einlage oder Entnahme: Das verdeckt den Fehlbetrag oder Überschuss.
 - **Zählprotokoll:** Unter dem Kassenbuch stehen die Zählungen des gewählten Zeitraums, jede mit ihrem Protokoll als **PDF**. Alle Protokolle eines Jahres liegen als `kasse/zaehlprotokolle.pdf` im [Jahresarchiv](exporte-jahresarchiv.md#jahresexport).
 
 Wer die Kasse führt, wie oft du zählst und was bei einer Differenz geschieht, gehört in die [Verfahrensdokumentation](verfahrensdokumentation.md#angaben-zum-betrieb), Feld „Kasse“.

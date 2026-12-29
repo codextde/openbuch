@@ -1,0 +1,5 @@
+/* Zahlungsangaben am Beleg (routes/_app/belege/-beleg-zahlungsangaben.tsx): je Angabe eine Zeile, der Knopf darunter */
+.zahlungsangaben { display: grid; gap: 4px; justify-items: start; }
+
+/* Unter dem GiroCode: kopieren und teilen */
+.girocode-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -1,12 +1,13 @@
-import { bareinnahmeText, cashEntryLabel, formatEuro } from "@haben/core";
-import { getRouteApi, useRouter } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
+import { bareinnahmeText, bargeldGrenzeHinweis, formatEuro } from "@haben/core";
+import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
-import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
-import { errorMessage, formatDate } from "../../lib/format.ts";
+import { formatDate } from "../../lib/format.ts";
 import type { Notice } from "../../lib/use-action.ts";
-import { type getCashBook, reverseCashEntryFn } from "../../server/functions/cash.ts";
+import type { getCashBook } from "../../server/functions/cash.ts";
 import { BelegDialog, KassenzeileDateien, KassenzeileMenue } from "./-kasse-beleg.tsx";
+import { artDerZeile, gefilterteZeilen, OHNE_FILTER } from "./-kasse-filter.ts";
+import { Filterleiste } from "./-kasse-filterleiste.tsx";
+import { AendernDialog, StornoDialog, zeileAenderbar, zeileStornierbar } from "./-kasse-storno.tsx";
 import { KassenzeileText } from "./-kasse-zeile.tsx";
 
 type Data = Awaited<ReturnType<typeof getCashBook>>;
@@ -14,45 +15,20 @@ type Zeile = Data["entries"][number];
 
 const appRoute = getRouteApi("/_app");
 
-/** Die Zeilen des gewählten Zeitraums mit Storno, Belegen und Eigenbeleg */
+/** Die Zeilen des gewählten Zeitraums mit Suche, Storno, Belegen und Eigenbeleg */
 export function KassenListe({ data, onNotice }: { data: Data; onNotice: (n: Notice) => void }) {
-  const router = useRouter();
-  const reverse = useServerFn(reverseCashEntryFn);
-  const [confirming, setConfirming] = useState<Zeile | null>(null);
+  const [filter, setFilter] = useState(OHNE_FILTER);
+  const [storno, setStorno] = useState<Zeile | null>(null);
+  const [aendern, setAendern] = useState<Zeile | null>(null);
   const [anhaengen, setAnhaengen] = useState<Zeile | null>(null);
-
-  async function reverseNow(id: string) {
-    try {
-      const result = await reverse({ data: id });
-      await router.invalidate();
-      onNotice({ tone: "ok", text: `Storniert mit Nr. ${result.number}.` });
-    } catch (error) {
-      onNotice({ tone: "danger", text: errorMessage(error) });
-    }
-  }
+  const zeilen = gefilterteZeilen(data.entries, filter, data.rechtsform);
 
   return (
     <section className="card" aria-label="Kassenbuch">
-      <ConfirmDialog
-        open={confirming !== null}
-        title="Eintrag in der Kasse stornieren?"
-        facts={
-          confirming
-            ? [
-                { label: "Nummer", value: String(confirming.number) },
-                { label: "Text", value: confirming.text },
-                { label: "Betrag", value: `${confirming.amount > 0 ? "+" : ""}${formatEuro(confirming.amount)}`, strong: true },
-              ]
-            : undefined
-        }
-        confirmLabel="Stornieren"
-        danger
-        onConfirm={() => confirming && void reverseNow(confirming.id)}
-        onClose={() => setConfirming(null)}
-      >
-        <p>Haben schreibt eine Gegenzeile mit neuer Nummer und heutigem Datum und bucht gegen.</p>
-      </ConfirmDialog>
+      {storno && <StornoDialog zeile={storno} data={data} onClose={() => setStorno(null)} onNotice={onNotice} />}
+      {aendern && <AendernDialog zeile={aendern} data={data} onClose={() => setAendern(null)} onNotice={onNotice} />}
       {anhaengen && <BelegDialog zeile={anhaengen} onClose={() => setAnhaengen(null)} onNotice={onNotice} />}
+      {data.entries.length > 0 && <Filterleiste zeilen={data.entries} gezeigt={zeilen} filter={filter} rechtsform={data.rechtsform} onChange={setFilter} />}
       {data.entries.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
           Keine Einträge im gewählten Zeitraum; Bareinnahmen und Barausgaben trägst du oben im Formular „Eintragen“ ein.
@@ -67,8 +43,15 @@ export function KassenListe({ data, onNotice }: { data: Data; onNotice: (n: Noti
             <div className="num">Bestand</div>
             <div />
           </div>
-          {data.entries.map((e) => (
-            <KassenZeile key={e.id} zeile={e} rechtsform={data.rechtsform} onStornieren={() => setConfirming(e)} onAnhaengen={() => setAnhaengen(e)} />
+          {zeilen.map((e) => (
+            <KassenZeile
+              key={e.id}
+              zeile={e}
+              rechtsform={data.rechtsform}
+              onStornieren={() => setStorno(e)}
+              onAendern={() => setAendern(e)}
+              onAnhaengen={() => setAnhaengen(e)}
+            />
           ))}
         </div>
       )}
@@ -80,17 +63,20 @@ function KassenZeile({
   zeile: e,
   rechtsform,
   onStornieren,
+  onAendern,
   onAnhaengen,
 }: {
   zeile: Zeile;
   rechtsform: Data["rechtsform"];
   onStornieren: () => void;
+  onAendern: () => void;
   onAnhaengen: () => void;
 }) {
-  const stornierbar = e.kind !== "beleg" && e.kind !== "import" && !e.reversesId && !e.reversed;
+  const stornierbar = zeileStornierbar(e);
+  const aenderbar = zeileAenderbar(e);
   const rolle = appRoute.useRouteContext().user.role;
   return (
-    <div className="table-row cash-cols">
+    <div className={`table-row cash-cols${e.reversed || e.reversesId ? " kasse-storniert" : ""}`}>
       <div className="mono small muted">{e.number}</div>
       <div className="small muted">
         <span className="cash-nr">Nr. {e.number} · </span>
@@ -99,13 +85,14 @@ function KassenZeile({
       <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
         <KassenzeileText zeile={e} rolle={rolle} />
         <span className="small muted" style={{ display: "block" }}>
-          {cashEntryLabel(e.kind, rechtsform)}
+          {artDerZeile(e, rechtsform)}
           {e.partnerName && ` · ${e.partnerNumber} ${e.partnerName}`}
           {e.invoiceNumber && ` ${e.invoiceNumber}`}
           {e.taxTreatment && e.taxRate !== null && ` · ${bareinnahmeText({ behandlung: e.taxTreatment, steuersatz: e.taxRate })}`}
           {e.recordedOn !== e.date && ` · erfasst am ${formatDate(e.recordedOn)}`}
           {e.reversed && " · storniert"}
         </span>
+        <BargeldGrenze zeile={e} />
         <KassenzeileDateien files={e.files} />
       </div>
       <div className="num" style={{ fontWeight: 600, color: e.amount < 0 ? "var(--ink)" : "var(--accent-ink)" }}>
@@ -119,10 +106,17 @@ function KassenZeile({
             Stornieren
           </button>
         )}
-        {e.takesFiles && <KassenzeileMenue zeile={e} onAnhaengen={onAnhaengen} />}
+        {(e.takesFiles || aenderbar) && <KassenzeileMenue zeile={e} onAnhaengen={e.takesFiles ? onAnhaengen : null} onAendern={aenderbar ? onAendern : null} />}
         {/* Platz des Menüs, damit die Knöpfe untereinander stehen */}
-        {stornierbar && !e.takesFiles && <span className="btn-icon" aria-hidden="true" />}
+        {stornierbar && !e.takesFiles && !aenderbar && <span className="btn-icon" aria-hidden="true" />}
       </div>
     </div>
   );
+}
+
+/** Nur an einer einzelnen Zahlung; eine Tagessumme sagt nichts über die Höhe der Zahlungen darin */
+function BargeldGrenze({ zeile }: { zeile: Zeile }) {
+  const einzeln = (zeile.kind === "beleg" || zeile.kind === "rechnung") && !zeile.reversesId && !zeile.reversed;
+  const hinweis = einzeln ? bargeldGrenzeHinweis(zeile.amount, zeile.date) : null;
+  return hinweis && <span className="small kasse-grenze">{hinweis}</span>;
 }
