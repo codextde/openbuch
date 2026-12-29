@@ -9,7 +9,7 @@ import { gehe } from "./warten.ts";
 
 test.use({ storageState: SESSION });
 
-test("Konto: Einzahlen per GiroCode, neue IBAN, Zahlungspartner, Wechsel zurücknehmen, Gesamtstand", async ({ page }) => {
+test("Konto: Einzahlen per GiroCode, neue IBAN, Zahlungspartner, Wechsel zurücknehmen", async ({ page }) => {
   await gehe(page, "/bank");
   await page.getByRole("navigation", { name: "Konten" }).getByRole("link").filter({ hasNotText: "Alle Konten" }).first().click();
   await page.getByRole("button", { name: /^Aktionen für (?!alle)/ }).click();
@@ -24,10 +24,10 @@ test("Konto: Einzahlen per GiroCode, neue IBAN, Zahlungspartner, Wechsel zurück
   await dialog.getByRole("link", { name: "Bank wechseln" }).click();
 
   await expect(page.getByRole("heading", { name: "Neue IBAN eintragen" })).toBeVisible();
-  await page.getByLabel("Neue IBAN").fill("DE00");
+  await page.getByLabel("Neue IBAN", { exact: true }).fill("DE00");
   await page.getByRole("button", { name: "IBAN ändern" }).click();
-  await expect(page.getByLabel("Neue IBAN")).toHaveAccessibleDescription(/Prüfziffer/);
-  await page.getByLabel("Neue IBAN").fill("DE75 5121 0800 1245 1261 99");
+  await expect(page.getByLabel("Neue IBAN", { exact: true })).toHaveAccessibleDescription(/Prüfziffer/);
+  await page.getByLabel("Neue IBAN", { exact: true }).fill("DE75 5121 0800 1245 1261 99");
   await page.getByRole("button", { name: "IBAN ändern" }).click();
   await expect(page.getByRole("heading", { name: "Neue IBAN gilt" })).toBeVisible();
 
@@ -44,13 +44,7 @@ test("Konto: Einzahlen per GiroCode, neue IBAN, Zahlungspartner, Wechsel zurück
 });
 
 test("Datei importieren: Vorlage laden, fehlerhafte Zeile mit Grund als CSV zurück", async ({ page }) => {
-  await gehe(page, "/bank?konto=alle");
-  await page.getByRole("button", { name: "Aktionen für alle Konten" }).click();
-  await page.getByRole("menuitem", { name: "Gesamtstand" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("checkbox").first()).toBeChecked();
-  await dialog.getByRole("button", { name: "Abbrechen" }).click();
-
   await gehe(page, "/bank?konto=alle&neu=1");
   const [vorlage] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("link", { name: "Bankkonto" }).click()]);
   const text = readFileSync(await vorlage.path(), "utf8").replace("05.01.2026;05.01.2026", "31.02.2026;05.01.2026");

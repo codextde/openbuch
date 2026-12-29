@@ -16,7 +16,7 @@ import { today } from "../today.ts";
 
 export const getBankwechsel = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .validator(z.uuid())
+  .validator(z.uuid().nullable())
   .handler(({ data }) => bankwechselStand(data, today()));
 
 export const bankWechselnFn = createServerFn({ method: "POST" })

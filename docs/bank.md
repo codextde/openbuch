@@ -53,7 +53,7 @@ Unter **Bank** holst du Kontoumsätze und ordnest jeden einer Rechnung, einem Be
 
 - :material-account-cash-outline: **[Zahlungsdienstleister](bank-zahlungsdienstleister.md)**
 
-    PayPal, Stripe, Shopify Payments, eBay, Etsy, Amazon, SumUp, Google Play und App Store.
+    PayPal, Stripe, Shopify Payments, eBay, Etsy, Amazon, Mollie, SumUp, GoCardless, Google Play und App Store.
 
 - :material-file-certificate-outline: **[Steuerzahlungen](bank-steuern-darlehen.md)**
 
@@ -93,5 +93,5 @@ Statt der Bank steht dort ein eigenes [Sachkonto](bank-konto-einstellungen.md#sa
 - **Nur Euro:** Bankkonten, Zahlungsdienstleister und Kursdifferenzen nur in Euro; Zeilen in anderen Währungen übernimmt Haben nicht und meldet sie.
     - Ausnahmen sind der App Store ([Google Play und App Store](bank-app-stores.md)) und Amazon.co.uk, .pl und .se.
     - Haben rechnet sie mit dem Umsatzsteuer-Umrechnungskurs in Euro um ([Amazon.co.uk, .pl und .se](bank-amazon.md#amazoncouk-pl-und-se)).
-- **SumUp und andere Zahlungsdienstleister** lassen sich anlegen, aber noch nicht importieren.
+- **Andere Zahlungsdienstleister**, etwa Klarna, lassen sich anlegen, aber nicht abrufen.
 - **Sachkonto:** Umbuchen kann Haben es nicht, wenn das Konto schon gebucht hat.

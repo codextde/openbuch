@@ -61,6 +61,7 @@ const PAGES = [
   "/bank/auszuege",
   "/bank/regeln",
   "/bank/toepfe",
+  "/bank/wechsel",
   "/kasse",
   "/kasse/zaehlen",
   "/kasse/tageseinnahme",

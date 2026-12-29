@@ -8,6 +8,7 @@ import { saveTopfFn } from "../../server/functions/toepfe.ts";
 import type { TopfBericht } from "../../server/modules/liquiditaet/index.ts";
 import { DatumFeld } from "../DatumFeld.tsx";
 import { Field } from "../Field.tsx";
+import { EinklappAbschnitt } from "../firma/EinklappAbschnitt.tsx";
 import { FormDialog } from "../FormDialog.tsx";
 import { MultiCombobox } from "../MultiCombobox.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
@@ -36,7 +37,9 @@ export function TopfDialog({
   const titel = f.id ? "Topf ändern" : "Neuer Topf";
   const zahlkonten = daten.konten.filter((k) => k.zweck === "geschaeft" || k.zweck === "zahlungsdienstleister");
   const ruecklagekonten = daten.konten.filter((k) => k.mitIban && k.zweck !== "kreditkarte" && k.zweck !== "zahlungsdienstleister");
-  const eingeschraenkt = vorgabe.konten.length + vorgabe.kontakte.length + vorgabe.arten.length > 0 || vorgabe.ziel !== "" || vorgabe.kontoId !== "";
+  const [weiteres, setWeiteres] = useState(
+    vorgabe.konten.length + vorgabe.kontakte.length + vorgabe.arten.length > 0 || vorgabe.ziel !== "" || vorgabe.kontoId !== "",
+  );
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,9 +98,13 @@ export function TopfDialog({
             {(control) => <DatumFeld {...control} value={f.ab} onChange={(ab) => setze({ ab })} />}
           </Field>
         )}
-        <details className="weitere-angaben" open={eingeschraenkt || undefined}>
-          <summary>Nur bestimmte Eingänge, Ziel und Konto</summary>
-          <div className="stack" style={{ marginTop: 12 }}>
+        <EinklappAbschnitt
+          id="topf-weiteres"
+          titel="Nur bestimmte Eingänge, Ziel und Konto"
+          offen={weiteres || error("ziel") !== undefined}
+          onOffen={setWeiteres}
+        >
+          <div className="stack">
             {mehrere(
               "arten",
               "Art der Einnahme",
@@ -130,7 +137,7 @@ export function TopfDialog({
               )}
             </Field>
           </div>
-        </details>
+        </EinklappAbschnitt>
         {f.id && <p className="small muted">Eine neue Regel gilt für Eingänge ab heute; was schon im Topf ist, bleibt.</p>}
         <NoticeBanner notice={notice} />
         <div className="actions">

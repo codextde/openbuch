@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { formatDate } from "../../lib/format.ts";
 import type { getAssets } from "../../server/functions/assets.ts";
+import { EinklappAbschnitt } from "../firma/EinklappAbschnitt.tsx";
 import { Icon } from "../Icon.tsx";
 
 type Daten = Awaited<ReturnType<typeof getAssets>>;
@@ -46,11 +48,11 @@ export function AnlagenHinweise({ anlagen, stornierte }: { anlagen: Daten["asset
 }
 
 export function StornierteAnlagen({ stornierte }: { stornierte: Stornierte }) {
+  const [offen, setOffen] = useState(false);
   if (stornierte.length === 0) return null;
   return (
-    <details className="card">
-      <summary>Stornierte Anlagen ({stornierte.length})</summary>
-      <ul className="stack" style={{ margin: "12px 0 0", paddingLeft: 20, gap: 6 }}>
+    <EinklappAbschnitt id="stornierte-anlagen" ebene={2} titel="Stornierte Anlagen" kurz={`${stornierte.length}`} offen={offen} onOffen={setOffen}>
+      <ul className="stack" style={{ margin: 0, paddingLeft: 20, gap: 8 }}>
         {stornierte.map((a) => (
           <li key={a.id} className="small">
             <Link to="/anlagen/$id" params={{ id: a.id }}>
@@ -60,6 +62,6 @@ export function StornierteAnlagen({ stornierte }: { stornierte: Stornierte }) {
           </li>
         ))}
       </ul>
-    </details>
+    </EinklappAbschnitt>
   );
 }

@@ -36,9 +36,7 @@ import { AmazonAbrufStatus, useAmazonAbruf } from "../../components/AmazonAbruf.
 import { amazonSpEingerichtetFn } from "../../server/functions/amazon.ts";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { neuParam } from "../../lib/use-neu-aus-adresse.ts";
-import bankStyles from "../../styles/bank.css?url";
-import abgleichStyles from "../../styles/bank-abgleich.css?url";
-import kontoStyles from "../../styles/bankkonto.css?url";
+import { BANK_STYLES } from "./-bank-styles.ts";
 import { KontoHinweis, useKontoAbruf, verbindungsZiel } from "./-bank-abruf.tsx";
 import { KontenKacheln, KontoAktionen, kartenAktionen } from "./-bank-kartenleiste.tsx";
 import { useKontoDialoge } from "./-bank-konto-dialoge.tsx";
@@ -118,7 +116,7 @@ export const Route = createFileRoute("/_app/bank")({
     if (overview.adresseAlle) throw redirect({ to: "/bank", search: { ...(location.search as z.infer<typeof searchSchema>), konto: "alle" }, replace: true });
     return { ...overview, amazonAbruf };
   },
-  head: () => ({ meta: [{ title: tabTitel("Bank") }], links: [bankStyles, abgleichStyles, kontoStyles].map((href) => ({ rel: "stylesheet", href })) }),
+  head: () => ({ meta: [{ title: tabTitel("Bank") }], links: BANK_STYLES }),
   component: BankPage,
 });
 

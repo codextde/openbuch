@@ -4,6 +4,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { WechselFormular } from "../../components/bankkonto/WechselFormular.tsx";
 import { WechselPartner } from "../../components/bankkonto/WechselPartner.tsx";
+import { EinklappAbschnitt } from "../../components/firma/EinklappAbschnitt.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { formatDate, groupedIban } from "../../lib/format.ts";
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/_app/bank_/wechsel")({
   validateSearch: z.object({ konto: z.uuid().optional().catch(undefined) }),
   loaderDeps: ({ search }) => ({ konto: search.konto }),
   loader: async ({ deps }) => {
-    const stand = deps.konto ? await getBankwechsel({ data: deps.konto }) : null;
+    const stand = await getBankwechsel({ data: deps.konto ?? null });
     if (!stand) throw notFound();
     return stand;
   },
@@ -32,7 +33,11 @@ type Stand = NonNullable<Awaited<ReturnType<typeof getBankwechsel>>>;
 function BankwechselPage() {
   const stand = Route.useLoaderData();
   const router = useRouter();
-  const neuLaden = () => router.invalidate({ sync: true });
+  const [nochmal, setNochmal] = useState(false);
+  const neuLaden = () => {
+    setNochmal(false);
+    return router.invalidate({ sync: true });
+  };
   const { konto, frueher, partner } = stand;
   const [letzter] = frueher;
   const formular = <WechselFormular konto={konto} aufRechnungen={stand.aufRechnungen} heute={stand.heute} onDone={neuLaden} />;
@@ -58,10 +63,9 @@ function BankwechselPage() {
         {letzter ? (
           <>
             <Frueher stand={stand} onDone={neuLaden} />
-            <details key={konto.iban}>
-              <summary>Noch einmal wechseln</summary>
+            <EinklappAbschnitt id="wechsel-nochmal" titel="Noch einmal wechseln" offen={nochmal} onOffen={setNochmal}>
               {formular}
-            </details>
+            </EinklappAbschnitt>
           </>
         ) : (
           <>

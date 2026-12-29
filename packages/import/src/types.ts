@@ -41,6 +41,10 @@ export type StatementFormat =
   | "shopify-payments-csv"
   | "ebay-csv"
   | "ebay-api"
+  /** Abruf des Guthabens bzw. der Auszahlungen über die API (openbuch/), kein Dateiimport */
+  | "mollie-api"
+  | "sumup-api"
+  | "gocardless-api"
   /** Abrechnung (Settlement Report) eines Amazon-Marktplatzes, Tab-getrennt (Seller Central › Berichte › Zahlungen) */
   | "amazon-settlement"
   | "etsy-csv"
@@ -62,6 +66,9 @@ export const PSP_FORMATS: StatementFormat[] = [
   "shopify-payments-csv",
   "ebay-csv",
   "ebay-api",
+  "mollie-api",
+  "sumup-api",
+  "gocardless-api",
   "amazon-settlement",
   "etsy-csv",
   "etsy-ledger",
@@ -84,6 +91,9 @@ export const PSP_FORMAT_PROVIDER: Partial<Record<StatementFormat, PaymentProvide
   "stripe-api": "stripe",
   "shopify-payments-csv": "shopify",
   "ebay-csv": "ebay",
+  "mollie-api": "mollie",
+  "sumup-api": "sumup",
+  "gocardless-api": "gocardless",
   "etsy-csv": "etsy",
   "etsy-ledger": "etsy",
   "googleplay-earnings": "googleplay",

@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { bankOpenAmountSql } from "../../db/bank-open.ts";
 import { db, schema } from "../../db/index.ts";
 import { belegUmsatz } from "../../db/openbuch/bankabgleich.ts";
+import { offeneGebuehren } from "./openbuch/gebuehrenbeleg.ts";
 import type { BelegEingaben, umsaetzeZumBeleg } from "./beleg-umsaetze.ts";
 
 /* Der Umsatz, zu dem ein Beleg hochgeladen ist, steht am Beleg vor allen anderen Vorschlägen */
@@ -44,7 +45,10 @@ const tageNach = (von: string, bis: string) => Math.round((Date.parse(`${bis}T00
 export async function mitHochgeladenem(eingaben: Pick<BelegEingaben, "id" | "gross" | "documentDate">, umsaetze: Umsaetze): Promise<MitHochgeladenem> {
   const umsatz = await umsatzZumHochgeladenen(eingaben.id);
   if (!umsatz) return { ...umsaetze, andererBetrag: null };
-  if (umsatz.amount !== documentOpen(eingaben.gross, 0)) return { ...umsaetze, andererBetrag: umsatz };
-  const erster = { umsatz, tage: tageNach(eingaben.documentDate, umsatz.bookingDate), gruende: ["für diesen Umsatz hochgeladen"], nurBetrag: false };
+  const gebuehren = await offeneGebuehren(umsatz.id);
+  const alle = gebuehren?.summe === documentOpen(eingaben.gross, 0) ? { ...umsatz, amount: gebuehren.summe } : null;
+  if (!alle && umsatz.amount !== documentOpen(eingaben.gross, 0)) return { ...umsaetze, andererBetrag: umsatz };
+  const grund = alle ? `alle offenen Gebühren aus ${gebuehren!.monat}` : "für diesen Umsatz hochgeladen";
+  const erster = { umsatz: alle ?? umsatz, tage: tageNach(eingaben.documentDate, umsatz.bookingDate), gruende: [grund], nurBetrag: false };
   return { ...umsaetze, treffer: [erster, ...umsaetze.treffer.filter((t) => t.umsatz.id !== umsatz.id)], andererBetrag: null };
 }

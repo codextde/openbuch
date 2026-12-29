@@ -111,6 +111,10 @@ export function importWeg(format: string): string {
     "stripe-api": "Stripe",
     "paypal-api": "PayPal",
     "etsy-ledger": "Etsy",
+    "mollie-api": "Mollie",
+    "sumup-api": "SumUp",
+    "gocardless-api": "GoCardless",
+    qonto: "Qonto",
     "store-payout": "Auszahlung",
     hand: "Von Hand",
   };

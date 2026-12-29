@@ -1,6 +1,6 @@
 import { addDays, compactIban, ibanMitteilung, isValidBic, isValidIban, type Zahlungspartner, zahlungspartner } from "@haben/core";
 import { blattPdf, companyFilename, girocodeSvg } from "@haben/dokumente";
-import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { formatDate, groupedIban } from "../../../lib/format.ts";
 import { withActor } from "../../db/actor.ts";
@@ -118,10 +118,16 @@ async function kontakteZu(partner: readonly Zahlungspartner[]) {
   };
 }
 
-/** Alles für die Seite „Bank wechseln“ eines Kontos */
-export async function bankwechselStand(id: string, heute: string) {
-  const [konto] = await db.select({ id: b.id, name: b.name, iban: b.iban, closedOn: b.closedOn, excludedAt: b.excludedAt }).from(b).where(eq(b.id, id));
-  if (!konto?.iban || konto.closedOn || konto.excludedAt) return null;
+/** Alles für die Seite „Bank wechseln“; ohne Angabe das älteste Konto mit IBAN, das in Gebrauch ist */
+export async function bankwechselStand(gewaehlt: string | null, heute: string) {
+  const [konto] = await db
+    .select({ id: b.id, name: b.name, iban: b.iban })
+    .from(b)
+    .where(and(ne(b.iban, ""), isNull(b.closedOn), isNull(b.excludedAt), gewaehlt ? eq(b.id, gewaehlt) : undefined))
+    .orderBy(b.createdAt)
+    .limit(1);
+  if (!konto?.iban) return null;
+  const { id } = konto;
   const [company, frueher, erledigt, partner, weitere] = await Promise.all([
     loadCompany(),
     db.select({ iban: kontoIbans.iban, bis: kontoIbans.bis }).from(kontoIbans).where(eq(kontoIbans.bankAccountId, id)).orderBy(desc(kontoIbans.bis)),

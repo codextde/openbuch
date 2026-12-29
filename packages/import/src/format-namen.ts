@@ -31,6 +31,9 @@ export const FORMAT_NAMEN: Record<StatementFormat, string> = {
   "shopify-payments-csv": "Shopify",
   "ebay-csv": "eBay",
   "ebay-api": "eBay (Abruf)",
+  "mollie-api": "Mollie (Abruf)",
+  "sumup-api": "SumUp (Abruf)",
+  "gocardless-api": "GoCardless (Abruf)",
   "amazon-settlement": "Amazon",
   "etsy-csv": "Etsy",
   // Bewusst ein anderer Name als beim CSV-Import: Wer von der CSV auf den Abruf wechselt, wechselt die Quelle

@@ -1,4 +1,13 @@
-import { anlagenPosten, type Cents, depreciationAccount, monatsendeVon, nutztHandelsplan, wirtschaftsjahr, wirtschaftsjahrNummer } from "@haben/core";
+import {
+  anlagenPosten,
+  type Cents,
+  depreciationAccount,
+  kalenderjahr,
+  monatsendeVon,
+  nutztHandelsplan,
+  wirtschaftsjahr,
+  wirtschaftsjahrNummer,
+} from "@haben/core";
 import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
@@ -100,9 +109,8 @@ function aufgelaufen(asset: Asset, jahr: number, afa: Cents, beginnMonat: number
 
 /** Monatsletzte von `von` bis heute */
 function monatsenden(von: string, heute: string): string[] {
-  const enden: string[] = [];
-  for (let tag = monatsendeVon(von); tag <= heute; tag = monatsendeVon(folgetag(tag))) enden.push(tag);
-  return enden;
+  const ende = monatsendeVon(von);
+  return ende > heute ? [] : [ende, ...monatsenden(folgetag(ende), heute)];
 }
 
 const folgetag = (tag: string) => new Date(Date.parse(`${tag}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
@@ -168,7 +176,7 @@ export async function runDueMonatsAfa(today: string): Promise<{ gebucht: number 
       const [soll, haben] = betrag > 0 ? [hoehe, 0] : [0, hoehe];
       await post(tx, books, {
         date: tag,
-        description: `AfA ${mehrere ? "bis " : ""}${tag.slice(5, 7)}/${tag.slice(0, 4)} · ${asset.name}`,
+        description: `AfA ${mehrere ? "bis " : ""}${tag.slice(5, 7)}/${kalenderjahr(tag)} · ${asset.name}`,
         sourceType: "asset",
         sourceId: asset.id,
         lines: [

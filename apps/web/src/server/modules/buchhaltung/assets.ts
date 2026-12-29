@@ -26,7 +26,8 @@ import { iabHerabsetzungen } from "./iab.ts";
 import { withActor } from "../../db/actor.ts";
 // Für Aufrufer, die das Buchen hier suchen (Tests); gebucht wird in assets-buchen.ts
 export { bookDepreciation } from "./assets-buchen.ts";
-import { imBestand, nichtEinzelnStorniert } from "./openbuch/anlagen-bestand.ts";
+export { assetsOfDocument } from "./openbuch/anlagen-des-belegs.ts";
+import { imBestand } from "./openbuch/anlagen-bestand.ts";
 import { elektroIssues, methodValues, switchToLinearProblem } from "./asset-methoden.ts";
 import { wertgrenzenDerAnlage } from "./asset-wertgrenzen.ts";
 import { assetOpeningIssue } from "./asset-opening.ts";
@@ -223,22 +224,6 @@ export async function getAsset(id: string) {
     documentInputVat: asset.documentId ? await documentInputVat(asset.documentId, asset.documentAssetNumber) : null,
     kleinunternehmer: asset.privateUse ? await kleinunternehmerLastUseMonth(asset.disposalDate) : false,
   };
-}
-
-/** Die Anlagen, die beim Buchen aus dem Beleg entstanden sind (#1469) oder höhere Kosten bekamen (#3938), in der Reihenfolge ihrer Nummern am Beleg; leer ohne */
-export async function assetsOfDocument(documentId: string): Promise<{ id: string; name: string }[]> {
-  const a = schema.assets;
-  const n = schema.assetAdditions;
-  const neue = await db
-    .select({ id: a.id, name: a.name, nummer: a.documentAssetNumber })
-    .from(a)
-    .where(and(eq(a.documentId, documentId), nichtEinzelnStorniert));
-  const ergaenzte = await db
-    .select({ id: a.id, name: a.name, nummer: n.documentAssetNumber })
-    .from(n)
-    .innerJoin(a, eq(a.id, n.assetId))
-    .where(eq(n.documentId, documentId));
-  return [...neue, ...ergaenzte].sort((x, y) => (x.nummer ?? 1) - (y.nummer ?? 1)).map(({ id, name }) => ({ id, name }));
 }
 
 /** Übernimmt eine Anlage mit Restbuchwert zum Vortag des ersten Tages in Haben. */

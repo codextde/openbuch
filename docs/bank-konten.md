@@ -19,7 +19,7 @@ Ein Link auf ein Konto oder auf **Alle Konten** geht vor; ein Link auf einen Ums
 
 **Seitenkopf:** Rechts steht zum gewählten Konto, woher der Stand kommt („FinTS · heute 06:00“), daneben **Jetzt abrufen** oder **Datei importieren** und unter **⋯** alles Weitere.
 
-Wo Haben keine Datei annimmt, steht dort bei Google Play und App Store **Abruf einrichten** bzw. **Verbindung bearbeiten**, bei SumUp **Umsatz eintragen …**.
+Wo Haben keine Datei annimmt, steht dort bei Google Play und App Store **Abruf einrichten** bzw. **Verbindung bearbeiten**, bei Mollie, SumUp und GoCardless **Umsatz eintragen …**.
 
 ## Probleme und Status
 
