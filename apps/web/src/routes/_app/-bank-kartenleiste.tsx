@@ -40,9 +40,12 @@ function Kontozeichen({ id, name }: { id: string; name: string }) {
   const [erstes = "", zweites = ""] = name.split(/[\s·./-]+/).filter((wort) => /^\p{L}/u.test(wort));
   const buchstaben = (zweites ? `${erstes[0]}${zweites[0]}` : erstes.slice(0, 2)).toUpperCase();
   return (
-    <span className="konto-zeichen" aria-hidden="true" style={{ "--ton": (Number.parseInt(id.slice(-4), 16) * 47) % 360 } as CSSProperties}>
-      {buchstaben || "#"}
-    </span>
+    <span
+      className="konto-zeichen"
+      aria-hidden="true"
+      data-zeichen={buchstaben || "#"}
+      style={{ "--ton": (Number.parseInt(id.slice(-4), 16) * 47) % 360 } as CSSProperties}
+    />
   );
 }
 

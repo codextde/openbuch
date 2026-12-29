@@ -133,6 +133,7 @@ const OEFFENTLICH = [
  * `lesend` (lese-route.ts): Für die Steuerberatung laufen er und sein Body im Nur-Lesen-Rahmen.
  */
 const STEUERBERATUNG_LAEDT = [
+  "anlagen/$datei.ts",
   "auswertungen/$jahr.ts",
   "auswertungen/bwa.$format.ts",
   "auswertungen/bwa-ansicht.$format.ts",
@@ -144,6 +145,7 @@ const STEUERBERATUNG_LAEDT = [
   "beleg/$id.ts",
   "belegdatei/$id.ts",
   "belege-zip.ts",
+  "bank/wechsel-brief.ts",
   "buchungen/$format.ts",
   "kontenplan/$format.ts",
   "belegseite/$id.$nr.ts",

@@ -198,6 +198,7 @@ describe("Struktur der Module", () => {
         "datei-pruefen.ts",
         "hot-reload.ts",
         "env-gruppen.ts",
+        "env-openbuch.ts",
         "env.ts",
         "errors.ts",
         "erzeugtes-pdf.ts",
@@ -247,6 +248,7 @@ describe("Struktur der Module", () => {
         "test-zahlungsanbieter.ts",
         "today.ts",
         "two-factor-request.ts",
+        "xlsx.ts",
         "zugang-name.ts",
       ].sort(),
     );

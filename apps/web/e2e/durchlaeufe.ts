@@ -428,7 +428,7 @@ export const ETSY_PORT = PORT + 33;
 export const STRIPE_PORT = PORT + 41;
 
 /** Nachgebaute Schnittstellen von Qonto und SumUp in konto-apps.spec.ts (QONTO_API_URL, SUMUP_API_URL); sonst fragt sie niemand */
-export const KONTO_APPS_PORT = PORT + 114;
+export const KONTO_APPS_PORT = PORT + 160;
 
 /** Nachgebaute Zahlungsdienstleister für „Online bezahlen“ in kundenportal.spec.ts (STRIPE_API_URL) */
 export const ONLINE_ZAHLUNG_PORT = PORT + 112;

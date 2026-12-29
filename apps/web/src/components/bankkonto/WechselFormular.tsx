@@ -46,7 +46,17 @@ export function WechselFormular({
     <form ref={form} noValidate onSubmit={onSubmit} className="stack" aria-label={`Neue IBAN für ${konto.name}`}>
       <div className="form-grid">
         <Field label="Neue IBAN" error={error("iban")}>
-          {(control) => <input {...control} className="mono" autoComplete="off" value={iban} onChange={(e) => setIban(e.target.value)} />}
+          {(control) => (
+            <input
+              {...control}
+              className="mono"
+              autoComplete="off"
+              spellCheck={false}
+              autoCapitalize="off"
+              value={iban}
+              onChange={(e) => setIban(e.target.value)}
+            />
+          )}
         </Field>
         <Field label="Gilt ab" error={error("ab")}>
           {(control) => <DatumFeld {...control} max={heute} value={ab} onChange={setAb} />}
@@ -64,7 +74,17 @@ export function WechselFormular({
             {(control) => <input {...control} maxLength={100} value={bank} onChange={(e) => setBank(e.target.value)} />}
           </Field>
           <Field label="BIC" error={error("bic")}>
-            {(control) => <input {...control} className="mono" maxLength={11} value={bic} onChange={(e) => setBic(e.target.value)} />}
+            {(control) => (
+              <input
+                {...control}
+                className="mono"
+                spellCheck={false}
+                autoCapitalize="off"
+                maxLength={11}
+                value={bic}
+                onChange={(e) => setBic(e.target.value)}
+              />
+            )}
           </Field>
         </div>
       )}

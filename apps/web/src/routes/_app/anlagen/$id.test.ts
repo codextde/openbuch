@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ data: {} as Record<string, unknown>, beginn: 1 }));
 vi.mock("../../../server/functions/assets.ts", () => ({ updateAssetFn: null, deleteAssetFn: null, getAssetDetail: null }));
+vi.mock("../../../server/functions/anlagen.ts", () => ({ saveAssetDetailsFn: null, cancelAssetFn: null, reenterAssetFn: null, takeBackDepreciationFn: null }));
 vi.mock("../../../server/functions/kostenstellen.ts", () => ({ getCostCenters: null }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({
@@ -51,6 +52,8 @@ describe("Seite einer Anlage", () => {
       asset: vertippt,
       schedule: [],
       bookedYears: [],
+      booked: false,
+      angaben: { inventarnummer: null, seriennummer: "", standort: "", person: "", antrieb: null, vorschlag: "A-0001" },
       privateUseDate: null,
       documentInputVat: null,
       kleinunternehmer: false,

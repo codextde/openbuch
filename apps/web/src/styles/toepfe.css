@@ -18,7 +18,7 @@
 .topf-summe dd { margin: 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .topf-summe .topf-unbekannt { font-size: 14px; font-weight: 400; }
 .topf-ueberweisung { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
-.topf-ueberweisung .girocode { width: 180px; padding: 12px; background: #fff; border-radius: 8px; }
+.topf-ueberweisung .girocode { width: 180px; padding: 12px; background: #fff; border-radius: var(--control-radius); }
 .topf-ueberweisung dl { margin: 0; }
 .topf-ueberweisung dt { color: var(--muted); }
 .topf-ueberweisung dd { margin: 0 0 8px; }
