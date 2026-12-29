@@ -137,3 +137,5 @@ export {
 export { planJahre, planSeite, type PlanSeite } from "./plan-seite.ts";
 export { gezahltJeKostenart, planVorschlagen, type PlanVorschlag } from "./plan-vorbelegung.ts";
 export { vertraegeLaden } from "./plan-vertraege.ts";
+export { type OffenePosten, offenePosten, offenePostenDatei, type OffenerPosten } from "./offene-posten-liste.ts";
+export type { PostenZahlung } from "./offene-posten-zahlungen.ts";

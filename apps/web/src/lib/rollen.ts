@@ -43,6 +43,7 @@ const STEUERBERATUNG_SEITEN = [
   /^\/auswertungen\/bwa$/,
   /^\/auswertungen\/kunden$/,
   /^\/auswertungen\/liquiditaet(\/rueckblick)?$/,
+  /^\/auswertungen\/offene-posten$/,
   /^\/auswertungen\/vertraege$/,
   /^\/auswertungen\/vorpruefung$/,
   /^\/auswertungen\/planung$/,

@@ -8,7 +8,7 @@ description: >-
 
 # Auswertungen
 
-Die Seite „Auswertungen“ zeigt die Einnahmen-Überschuss-Rechnung (EÜR) eines Jahres, Einnahmen und Ausgaben je Monat und die offenen Posten. Daneben stehen die [BWA](bwa.md), die [Kostenstellenauswertung](buchhaltung.md#kostenstellen), bei einer steuerbegünstigten GmbH oder UG Ertrag und Aufwand je [Sphäre](buchhaltung.md#sphären), bei mehreren [Betrieben](buchhaltung.md#mehrere-betriebe) eines Einzelunternehmens das Ergebnis je Betrieb und gesamt und, mit dem Schalter **Umsatzsteuer**, Umsatzsteuer, Vorsteuer und Zahllast je Betrieb und für das Jahr die Zahlungen ans Finanzamt je Betrieb, die [Kunden](#kunden), die [Liquiditätsvorschau](liquiditaet.md), die [Planung](bwa.md#planung), die [Verträge](#verträge) und die [Vorprüfung](umsatzsteuer.md#vorprüfung) eines Monats. Als Anlage EÜR an das Finanzamt geht die EÜR unter [Jahreserklärungen](jahreserklaerung.md); DATEV-Export und Jahresarchiv stehen unter [Exporte](exporte.md).
+Die Seite „Auswertungen“ zeigt die Einnahmen-Überschuss-Rechnung (EÜR) eines Jahres, Einnahmen und Ausgaben je Monat und die offenen Posten. Daneben stehen die [BWA](bwa.md), die [Kostenstellenauswertung](buchhaltung.md#kostenstellen), bei einer steuerbegünstigten GmbH oder UG Ertrag und Aufwand je [Sphäre](buchhaltung.md#sphären), bei mehreren [Betrieben](buchhaltung.md#mehrere-betriebe) eines Einzelunternehmens das Ergebnis je Betrieb und gesamt und, mit dem Schalter **Umsatzsteuer**, Umsatzsteuer, Vorsteuer und Zahllast je Betrieb und für das Jahr die Zahlungen ans Finanzamt je Betrieb, die [Kunden](#kunden), die [Offene-Posten-Liste](#offene-posten-liste), die [Liquiditätsvorschau](liquiditaet.md), die [Planung](bwa.md#planung), die [Verträge](#verträge) und die [Vorprüfung](umsatzsteuer.md#vorprüfung) eines Monats. Als Anlage EÜR an das Finanzamt geht die EÜR unter [Jahreserklärungen](jahreserklaerung.md); DATEV-Export und Jahresarchiv stehen unter [Exporte](exporte.md).
 
 Eine GmbH oder UG bilanziert (§ 238 HGB, § 8 Abs. 1 KStG) und macht keine EÜR. Bei ihr zeigt die Seite Einnahmen und Ausgaben je Monat nach Zahlung, Überschuss bzw. Fehlbetrag (inkl. Abschreibungen) und die offenen Posten, aber keine EÜR-Tabelle; den Gewinn zeigt der [Jahresabschluss](gmbh-abschluss.md#jahresabschluss-gmbh-und-ug).
 
@@ -196,6 +196,18 @@ Auf den letzten Tag des Jahres (etwa **31.12.2026**, bei Beginn des Wirtschaftsj
 Anzahlungsketten bilanzierender Unternehmen, deren Schlussrechnung erst nach dem Stichtag ausgestellt wird, stehen mit dem noch nicht abgerechneten Rest als Forderung im Stand (§ 252 Abs. 1 Nr. 4 HGB). Bei bilanzierenden Unternehmen gehört eine offene Forderung aus einem Vorjahr in Inventar und Bilanz (§ 240 Abs. 2, § 242 HGB); in der EÜR wirkt ein offener Posten nicht auf den Gewinn (§ 4 Abs. 3, § 11 EStG).
 
 Beide Summen stehen auch als Kacheln in der **Übersicht**; ein Klick führt zur Tabelle hier. Daneben zeigt die Übersicht den **Umsatz** des Vormonats netto: den Saldo der Konten des GuV-Postens „Umsatzerlöse“ ([§ 277 Abs. 1 HGB](https://www.gesetze-im-internet.de/hgb/__277.html)) nach Buchungsdatum, auch unbezahlt, gemindert um Stornos, Gutschriften und Skonti. Zinsen, Mahngebühren, Kursgewinne, Privatnutzung und Sachentnahmen fehlen dort, anders als in den Einnahmen der EÜR.
+
+### Offene-Posten-Liste
+
+**Offene Posten** im Kopf der Auswertungen öffnet die Liste je Kunde oder je Lieferant mit denselben Summen wie die Tabellen oben. Je Rechnung oder Beleg stehen Datum, Fälligkeit, Betrag, gezahltes Geld mit dem Tag der letzten Zahlung, offener Betrag und die höchste Mahnstufe; darüber der offene Betrag nach Alter (noch nicht fällig, 1 bis 30, 31 bis 60 und über 60 Tage überfällig).
+
+- **Stand am:** Ein früheres Datum, etwa der 31.12., zeigt die Posten, wie sie an dem Tag waren. Zahlungen, Belege, Rechnungen und Mahnungen danach zählen nicht.
+- **Zahlungen einblenden:** jede Zahlung, Verrechnung und Ausbuchung als eigene Zeile. „Gezahlt“ enthält nur Geld von Bank und Kasse; Skonto, Ausbuchungen und Verrechnungen mindern den offenen Betrag zusätzlich. Bei einer Ratenzahlung stehen die Zahlungen an der ersten offenen Rate.
+- **Suche, Filter, Sortierung:** nach Name, Nummer des Belegs oder des Kunden, nach Fälligkeit und Betrag.
+- **CSV** und **PDF** enthalten, was die Seite gerade zeigt.
+- **Mahnen** öffnet die Mahnung zur überfälligen Rechnung, **Übersicht** die [Übersicht offener Rechnungen](rechnungen-zahlung.md#offene-rechnungen-senden) des Kunden.
+
+Voranmeldungen, angeforderte Anzahlungen und Erstattungen aus Anzahlungen stehen nicht in der Liste, sondern weiter unter **Auswertungen**.
 
 ## Kunden
 

@@ -75,6 +75,7 @@ const PAGES = [
   "/auswertungen/vertraege",
   `/auswertungen/vorpruefung?monat=${YEAR}-01`,
   `/auswertungen/kunden?jahr=${YEAR}`,
+  "/auswertungen/offene-posten?zahlungen=ja",
   "/auswertungen/bwa?zeitraum=jahr&leer=1",
   "/buchungen",
   "/buchungen/neu",

@@ -1,0 +1,44 @@
+/* Auswertungen › Offene Posten: Alter der Posten und Tabelle je Geschäftspartner */
+.posten-alter { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 24px; margin: 0; }
+.posten-alter > div { min-width: 0; }
+.posten-alter dt { font-size: 13px; color: var(--muted); }
+.posten-alter dd { margin: 0; }
+.posten-alter dt + dd { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.posten-alter [data-spaet] dt + dd { color: var(--warn-ink); }
+
+.posten-tabelle { min-width: 860px; }
+.posten-tabelle .sort-head { font-size: inherit; }
+.posten-tabelle .posten-gruppe > * { background: var(--ground); font-weight: 600; vertical-align: middle; }
+.posten-schalter { display: flex; align-items: center; gap: 8px; min-height: 24px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.posten-schalter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--small-radius); }
+.posten-schalter svg { flex: none; }
+.posten-tabelle .posten-nummer { padding-left: 32px; }
+.posten-tabelle .posten-zahlung > * { border-top: 0; padding-top: 0; }
+.posten-tabelle .posten-zahlung th { padding-left: 48px; font-weight: 400; }
+.posten-tabelle .posten-aktion { text-align: right; font-size: 13px; font-weight: 400; }
+
+/* Am Handy zwei Spalten: links Name oder Nummer, Fälligkeit und Stand, rechts der offene Betrag und die Aktion */
+@media (max-width: 720px) {
+  .posten-alter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .posten-tabelle, .posten-tabelle tbody { display: block; width: 100%; min-width: 0; }
+  .posten-tabelle thead { display: none; }
+  .posten-tabelle tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .posten-tabelle th, .posten-tabelle td { display: block; padding: 0 !important; border: 0 !important; text-align: left; }
+  .posten-tabelle td:empty { display: none; }
+  .posten-tabelle .posten-gruppe { background: var(--ground); padding-inline: 8px; border-radius: var(--small-radius); }
+  .posten-tabelle .posten-gruppe > :nth-child(1) { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+  .posten-tabelle .posten-gruppe > :nth-child(2), .posten-tabelle .posten-gruppe > :nth-child(3) { display: none; }
+  .posten-tabelle .posten-gruppe > :nth-child(4) { grid-column: 2; grid-row: 1; text-align: right; }
+  .posten-tabelle .posten-gruppe > :nth-child(5) { grid-column: 1 / -1; grid-row: 3; padding-left: 24px !important; }
+  .posten-tabelle .posten-gruppe > :nth-child(6) { grid-column: 2; grid-row: 2; }
+  .posten-tabelle tr:not(.posten-gruppe, .posten-zahlung) { padding-inline: 32px 8px; }
+  .posten-tabelle tr:not(.posten-gruppe, .posten-zahlung) > :nth-child(1) { grid-column: 1; grid-row: 1; }
+  .posten-tabelle tr:not(.posten-gruppe, .posten-zahlung) > :nth-child(2), .posten-tabelle tr:not(.posten-gruppe, .posten-zahlung) > :nth-child(4), .posten-tabelle tr:not(.posten-gruppe, .posten-zahlung) > :nth-child(5) { display: none; }
+  .posten-tabelle tr:not(.posten-gruppe, .posten-zahlung) > :nth-child(3) { grid-column: 1; grid-row: 2; font-size: 13px; color: var(--muted); }
+  .posten-tabelle tr:not(.posten-gruppe, .posten-zahlung) > :nth-child(3)::before { content: "fällig "; }
+  .posten-tabelle tr:not(.posten-gruppe, .posten-zahlung) > :nth-child(6) { grid-column: 2; grid-row: 1; text-align: right; font-weight: 600; }
+  .posten-tabelle tr:not(.posten-gruppe, .posten-zahlung) > :nth-child(7) { grid-column: 1; grid-row: 3; }
+  .posten-tabelle tr:not(.posten-gruppe, .posten-zahlung) > :nth-child(8) { grid-column: 2; grid-row: 2; }
+  .posten-tabelle .posten-zahlung { grid-template-columns: minmax(0, 1fr) auto auto; padding: 0 8px 8px 32px; border-top: 0; }
+  .posten-tabelle .posten-zahlung > * { grid-row: 1; }
+}

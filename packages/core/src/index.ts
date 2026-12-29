@@ -68,6 +68,7 @@ export * from "./bwa-plan-ansicht.ts";
 export * from "./bwa-nachweis.ts";
 export * from "./bwa-export.ts";
 export * from "./kostenstellen-export.ts";
+export * from "./bericht.ts";
 export * from "./wirtschaftsjahr.ts";
 export * from "./anlagedatum.ts";
 export * from "./vollstaendigkeit.ts";
