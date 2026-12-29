@@ -167,7 +167,7 @@ async function listAssetsHandler(request: ApiRequest): Promise<ApiResult> {
 
 async function getAssetHandler(request: ApiRequest): Promise<ApiResult> {
   const found = await getAsset(request.params.id!);
-  if (!found) return notFound("Anlage nicht gefunden.");
+  if (!found || found.storniert) return notFound("Anlage nicht gefunden.");
   const { asset, schedule } = found;
   return ok({
     ...assetOut(asset, asset.additions, await costCenterCodes(), request.baseUrl),

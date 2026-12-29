@@ -18,7 +18,7 @@ export const validTripLogPosting = (): SQL | undefined =>
 type Reference = { assetId: string } | { leasedVehicleId: string };
 
 /** Jahre, für die zur Anlage oder zum Leasingfahrzeug ein Privatanteil nach dem Fahrtenbuch gebucht ist */
-async function tripLogYears(q: Db | Tx, reference: Reference): Promise<number[]> {
+export async function tripLogYears(q: Db | Tx, reference: Reference): Promise<number[]> {
   const linked = "assetId" in reference ? eq(vehicles.assetId, reference.assetId) : eq(vehicles.leasedVehicleId, reference.leasedVehicleId);
   const rows = await q
     .selectDistinct({ year: postings.year })

@@ -20,6 +20,8 @@
   "lohn-extern_0001_zahlungsarten",
   "lohn-extern_0002_lohnbuchungen",
   "lohn-extern_0003_zuwendungen",
+  "belege_0001_belege",
+  "belege_0002_dauereinnahmen",
   "oss_0001_one_stop_shop",
   "oss_0002_zahlung_ohne_rechnung"
 ]

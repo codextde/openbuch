@@ -8,6 +8,7 @@ import { bookedYears, privateUseForYear } from "./assets.ts";
 import { withAdditions } from "./asset-nachtrag.ts";
 import { scheduleOf } from "./asset-plan.ts";
 import { iabHerabsetzungen } from "./iab.ts";
+import { imBestand } from "./openbuch/anlagen-bestand.ts";
 import { vehicleBookedYears, vehicleUseForYear } from "./leased-vehicles.ts";
 
 /*
@@ -17,7 +18,10 @@ import { vehicleBookedYears, vehicleUseForYear } from "./leased-vehicles.ts";
  */
 
 export async function anlagenFuerBwa(jahre: readonly number[], q: Db | Tx = db): Promise<BwaAnlagenJahr[]> {
-  const assets = await withAdditions(q, await q.select().from(schema.assets).orderBy(asc(schema.assets.acquisitionDate), asc(schema.assets.name)));
+  const assets = await withAdditions(
+    q,
+    await q.select().from(schema.assets).where(imBestand).orderBy(asc(schema.assets.acquisitionDate), asc(schema.assets.name)),
+  );
   if (assets.length === 0) return [];
   const ids = assets.map((a) => a.id);
   const gebucht = await bookedYears(ids, q);

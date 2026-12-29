@@ -13,6 +13,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("../../../server/functions/journal.ts", () => ({ reverseManualEntryFn: () => undefined }));
+vi.mock("../../../openbuch/buchungen/BuchungDateien.tsx", () => ({ BuchungDateien: () => null }));
 import { JournalTabelle } from "./-journal-tabelle.tsx";
 
 const buchung = (sourceType: string) =>

@@ -339,3 +339,4 @@ export { foreignDeliveryCheck, type ForeignDeliveryKind } from "./fremdrechnung-
 export { nummernformateUebernehmen, standardanhaengeUebernehmen } from "./uebernahme.ts";
 
 export { legacyAdvanceOpening } from "./advance-transition-opening.ts";
+export { einnahmeErfassen, type EinnahmeInput, einnahmeSchema, minderbareEinnahmen } from "./openbuch/einnahme.ts";

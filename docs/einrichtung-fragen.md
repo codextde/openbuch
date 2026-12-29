@@ -47,7 +47,7 @@ Im Einrichtungsassistenten blendet „Nein“ die Menüpunkte der Frage aus, „
     | Artikel | die Rabatte auf Artikel am Kontakt |
     | Zeiteinträge | der Knopf „Zeiteinträge“ am Kontakt |
     | Textbausteine | der Link in den Firmendaten |
-    | Dauerbelege | „Als Vorlage anlegen“ im Menü `⋯` am Beleg |
+    | Dauerbelege | „Als Vorlage anlegen“ und „Dauerbeleg daraus anlegen“ im Menü `⋯` am Beleg |
     | Kasse | „Barzahlung in der Kasse erfassen“ an der Rechnung |
 
 - **Rechnungen schreiben:** Die Knöpfe zum Schreiben, Abrechnen und Kopieren entfallen. Wiederkehrende Rechnungen, Storno, Korrektur, Ersatzrechnung und das Hochladen von Ausgangsrechnungen bleiben verfügbar.

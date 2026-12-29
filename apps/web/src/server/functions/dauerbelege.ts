@@ -8,8 +8,10 @@ import {
   beendetAendern,
   bookAndAllocateDauerbeleg,
   bookAndAllocateSchema,
+  buchtGleich,
   createDauerbeleg,
   createDauerbelegAusBeleg,
+  dauerbelegAusBeleg,
   DAUERBELEG_AKTIONEN,
   dauerbelegKuendigungAbhaken,
   dauerbelegKuendigungOeffnen,
@@ -17,15 +19,18 @@ import {
   deleteDauerbeleg,
   getDauerbeleg,
   listDauerbelege,
+  listDauereinnahmen,
   MAX_DOCUMENT_SIZE,
   offeneOriginaleZurSha,
   runDueDauerbelege,
+  runDueDauereinnahmen,
   setDauerbelegStatus,
   shaAusBeleg,
   updateDauerbeleg,
   vorlageAusBeleg,
   vorlageAusUmsatz,
 } from "../modules/belege/index.ts";
+import { kleinunternehmerStand } from "../modules/auswertungen/index.ts";
 import { dauerbelegNichtVorschlagen } from "../modules/bank/index.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
@@ -57,6 +62,7 @@ export const getDauerbelegList = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => ({
     items: await listDauerbelege(),
+    einnahmen: await listDauereinnahmen(),
     categories: categoryOptions((await loadCompany()).kontenrahmen, kategorienMit("dauerbeleg")),
     ownAccounts: (await ownAccountsOverview()).accounts,
     today: today(),
@@ -70,11 +76,13 @@ export const getDauerbelegList = createServerFn({ method: "GET" })
 export const getDauerbelegForm = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(z.object({ beleg: z.string().nullable().optional(), umsatz: z.string().nullable().optional() }).optional())
-  .handler(async ({ data }) => ({
-    ...(await formContext()),
-    vorlage: data?.beleg ? await vorlageAusBeleg(data.beleg, today()) : null,
-    ausUmsatz: z.uuid().safeParse(data?.umsatz).success ? await vorlageAusUmsatz(data!.umsatz!, today()) : null,
-  }));
+  .handler(async ({ data }) => {
+    const vorlage = data?.beleg ? await vorlageAusBeleg(data.beleg, today()) : null;
+    // Jeder andere Beleg füllt das Formular ebenso vor, bleibt aber selbst, wie er ist (BE-143)
+    const ausBeleg = !vorlage && z.uuid().safeParse(data?.beleg).success ? await dauerbelegAusBeleg(data!.beleg!, today()) : null;
+    const ausUmsatz = z.uuid().safeParse(data?.umsatz).success ? await vorlageAusUmsatz(data!.umsatz!, today()) : null;
+    return { ...(await formContext()), vorlage, ausBeleg, ausUmsatz };
+  });
 
 /** „Nicht mehr vorschlagen“ an einer regelmäßigen Abbuchung (#4063): gilt für die Gegenpartei des Umsatzes */
 export const dismissDauerbelegVorschlag = createServerFn({ method: "POST" })
@@ -91,7 +99,7 @@ export const getDauerbelegDetail = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const result = await getDauerbeleg(data);
     if (!result) throw notFound();
-    return { ...result, ...(await formContext()) };
+    return { ...result, gleichBuchen: await buchtGleich(data), ...(await formContext()) };
   });
 
 /**
@@ -207,7 +215,10 @@ export const removeDauerbeleg = createServerFn({ method: "POST" })
 /** Fällige Termine sofort anlegen, statt auf den stündlichen Lauf zu warten */
 export const runDauerbelegeNow = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .handler(() => runDueDauerbelege(today()));
+  .handler(async () => {
+    const [belege, einnahmen] = [await runDueDauerbelege(today()), await runDueDauereinnahmen(today(), kleinunternehmerStand)];
+    return { created: belege.created + einnahmen.created, errors: [...belege.errors, ...einnahmen.errors] };
+  });
 
 /** Bankabgleich: Beleg aus einem Dauerbeleg buchen und dem Umsatz zuordnen */
 export const bookAndAllocateDauerbelegFn = createServerFn({ method: "POST" })

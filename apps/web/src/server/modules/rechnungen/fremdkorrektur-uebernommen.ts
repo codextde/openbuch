@@ -125,7 +125,7 @@ export async function leseKorrektur(file: { bytes: Uint8Array; filename: string;
 export async function bereiteKorrekturVor(
   tx: Tx,
   input: z.output<typeof foreignCorrectionSchema>,
-  read: Awaited<ReturnType<typeof leseKorrektur>>,
+  read: { invoice: IncomingInvoice; xml: string | null },
   pdf: Uint8Array,
   sperren: boolean,
 ) {
@@ -180,11 +180,21 @@ export async function adoptForeignCorrectionFile(
   file: { bytes: Uint8Array; filename: string; mimeType: string },
   danach?: NachDemBuchen,
 ): Promise<{ id: string }> {
+  return adoptForeignCorrection(actor, raw, file.bytes, await leseKorrektur(file), danach);
+}
+
+/** Wie adoptForeignCorrectionFile, mit schon gelesenen Angaben; ohne E-Rechnung ist `read.xml` null (openbuch/einnahme.ts) */
+export async function adoptForeignCorrection(
+  actor: string,
+  raw: ForeignCorrectionInput,
+  pdf: Uint8Array,
+  read: { invoice: IncomingInvoice; xml: string | null },
+  danach?: NachDemBuchen,
+): Promise<{ id: string }> {
   const input = foreignCorrectionSchema.parse(raw);
-  const read = await leseKorrektur(file);
   try {
-    return await postForeignInvoice(actor, file.bytes, async (tx) => {
-      const { beleg, corrects, description } = await bereiteKorrekturVor(tx, input, read, file.bytes, true);
+    return await postForeignInvoice(actor, pdf, async (tx) => {
+      const { beleg, corrects, description } = await bereiteKorrekturVor(tx, input, read, pdf, true);
       // Nach der Sperre der Rechnung, vor dem ersten Schreiben: Nummernkreis, dann Hash-Kette (#2569)
       const numbering = await raiseCounterForForeignNumber(tx, input.number, input.issueDate);
       const korrektur = await createTakenOverInvoice(tx, beleg);

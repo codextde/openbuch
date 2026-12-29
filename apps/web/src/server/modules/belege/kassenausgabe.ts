@@ -1,11 +1,13 @@
 import { DIREKT_AUSGABE_KATEGORIEN, type ExpenseCategory, formatEuro, inCents } from "@haben/core";
 import { buildEigenbelegPdf } from "@haben/dokumente";
 import { z } from "zod";
+import { withActor } from "../../db/actor.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { deleteDocument } from "./ablegen.ts";
 import type { DocumentInput } from "./beleg-schema.ts";
 import { DocumentError } from "./document-error.ts";
 import { bookDocument, uploadDocument } from "./documents.ts";
+import { merkeEigenbeleg } from "./openbuch/eigenbeleg-steuer.ts";
 
 /*
  * Ausgabe bar aus der Kasse, zu der es keinen Beleg gibt, auch auf mehrere Kategorien verteilt. OpenBuch schreibt dazu
@@ -74,6 +76,7 @@ export async function bucheKassenausgabe(
       description: z.wofuer,
     })),
   };
+  await withActor(user.id, (tx) => merkeEigenbeleg(tx, bytes));
   const { id } = await uploadDocument(user.id, { bytes, filename: `Eigenbeleg-Kasse-${date}.pdf` }, { fields });
   try {
     await bookDocument(user.id, id);

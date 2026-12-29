@@ -24,6 +24,8 @@ import { ConfirmDialog, INPUT_SELECTOR, isDialogOpen } from "../../../components
 import { VerlassenNachfragen } from "../../../components/VerlassenNachfragen.tsx";
 import { BELEG_WECHSEL_GRUPPE } from "../../../lib/tastenkuerzel.ts";
 import { useTastenkuerzel } from "../../../lib/use-tastenkuerzel.ts";
+import { BelegBlatt } from "../../../openbuch/belege/BelegBlatt.tsx";
+import { useBelegErweiterung } from "../../../openbuch/belege/erweiterung.tsx";
 import type { BelegFormApi } from "./-beleg-aktionen.tsx";
 import { DocumentForm } from "./-beleg-formular.tsx";
 import { BelegActionBar, BelegHead, type BelegHeadState } from "./-beleg-head.tsx";
@@ -93,7 +95,8 @@ function DocumentPage() {
   const api = useRef<BelegFormApi>(null);
   // Die Steuersätze des Formulars, für die Feldwahl der Vorschau (#2289)
   const [saetze, setSaetze] = useState<number[]>([]);
-  const headState: BelegHeadState = { inhaber, dirty, busy, api, duplizieren, weiterberechnen: weiterberechnen.oeffnen };
+  const erweiterung = useBelegErweiterung(data, { inhaber, dirty });
+  const headState: BelegHeadState = { inhaber, dirty, busy, api, duplizieren, weiterberechnen: weiterberechnen.oeffnen, weitere: erweiterung.menue };
 
   return (
     <>
@@ -103,6 +106,7 @@ function DocumentPage() {
       {duplizieren.hinweise}
       <WechselRueckfrage id={pendingId} wechseln={leaveTo} abbrechen={() => setPendingId(null)} />
       <BelegMeldungen data={data} inhaber={inhaber} geprueft={Boolean(geprueft)} />
+      {erweiterung.hinweise}
       {/* Fundstellen der gespeicherten Werte im PDF (#2028); nach dem Speichern oder Auslesen neu gesucht */}
       <FundstellenAnbieter
         key={doc.id}
@@ -116,7 +120,11 @@ function DocumentPage() {
           file
           label="Beleg"
           caption={doc.filename}
-          sheet={editierbar ? <BelegWortVorschau key={doc.id} beleg={doc} saetze={saetze} api={api} /> : <BelegVorschau beleg={doc} />}
+          sheet={
+            <BelegBlatt data={data}>
+              {editierbar ? <BelegWortVorschau key={doc.id} beleg={doc} saetze={saetze} api={api} /> : <BelegVorschau beleg={doc} />}
+            </BelegBlatt>
+          }
         >
           <FundFormular className="stack">
             {/* Offener Beleg über die Bank: GiroCode zum Überweisen, oben, damit er auf dem Handy ohne Scrollen erreichbar ist (#1967) */}
@@ -140,6 +148,7 @@ function DocumentPage() {
               onSaetzeChange={setSaetze}
               soWirdGebucht={soWirdGebucht}
             />
+            {erweiterung.karten}
             <BelegZahlungen
               documentId={data.document.id}
               payments={data.payments}

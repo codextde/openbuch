@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../test-db.ts";
 import { siegelFormate } from "./test-siegel-formate.ts";
 import { kopiereMigrationen } from "./test-migrationen-kopie.ts";
+import { openbuchMigrieren } from "./openbuch-migrationen.ts";
 
 const MIGRATIONS = fileURLToPath(new URL("../../../drizzle", import.meta.url));
 
@@ -142,6 +143,7 @@ describe.skipIf(!testDatabaseUrl)("Firmendaten-Bestätigung bei einer bestehende
       expect(await sql`select to_jsonb(l)-'kost1'-'kost2'-'euer_gruppierung' as value from journal_lines l order by id`).toEqual(before.lines);
       expect(await sql`select distinct kost1, kost2, euer_gruppierung from journal_lines`).toEqual([{ kost1: null, kost2: null, euer_gruppierung: null }]);
 
+      await openbuchMigrieren(sql, fileURLToPath(new URL("../../../drizzle-openbuch", import.meta.url)));
       const company = await import("../modules/stammdaten/company.ts");
       const verlauf = await import("../modules/stammdaten/kleinunternehmer-verlauf.ts");
       const guard = await import("../modules/auswertungen/settings-guard.ts");

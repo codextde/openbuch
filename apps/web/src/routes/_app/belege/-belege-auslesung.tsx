@@ -26,14 +26,14 @@ type Row = {
 /** Dateien, die die KI liest; E-Rechnungs-XML liest Haben selbst, HEIC nimmt kein Dienst an */
 const lesbar = (row: Row) => row.status === "neu" && !row.abgelegtAm && !row.inVorlage && row.mimeType !== "application/xml" && row.mimeType !== "image/heic";
 
-/** Markierung der Belege, die sich neu auslesen lassen; was nicht mehr in der Liste steht, fällt heraus */
+/** Markierung der Belege für die Sammelaktionen und das neue Auslesen; was nicht mehr in der Liste steht, fällt heraus */
 export function useAuslesung(rows: readonly Row[]) {
   const router = useRouter();
   const reextract = useServerFn(reextractDocuments);
   const pause = useServerFn(pauseExtraction);
   const action = useAction();
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
-  const markierbar = rows.filter(lesbar).map((r) => r.id);
+  const markierbar = rows.map((r) => r.id);
   const markierbarKey = markierbar.join(",");
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: markierbarKey steht für die Liste der markierbaren Belege
@@ -75,7 +75,9 @@ export function useAuslesung(rows: readonly Row[]) {
     });
 
   const failedIds = rows.filter((r) => lesbar(r) && r.extractionStatus === "fehler").map((r) => r.id);
-  return { markierbar, marked, toggle, neuAuslesen, anhalten, failedIds, busy: action.busy, notice: action.notice };
+  const lesbarMarkiert = rows.filter((r) => lesbar(r) && marked.has(r.id)).map((r) => r.id);
+  const markieren = (ids: readonly string[]) => setMarked(new Set(ids));
+  return { markierbar, marked, toggle, markieren, lesbarMarkiert, neuAuslesen, anhalten, failedIds, busy: action.busy, notice: action.notice };
 }
 
 export type Auslesung = ReturnType<typeof useAuslesung>;
@@ -93,12 +95,12 @@ function stand(queue: QueueOverview): string {
 }
 
 /**
- * Leiste über der Liste; ohne Wartende, nicht Ausgelesene und Markierte steht sie nicht da. Ein ausstehender Versuch (#3627)
+ * Leiste über der Liste; ohne Wartende und nicht Ausgelesene steht sie nicht da. Ein ausstehender Versuch (#3627)
  * zählt zur Warteschlange: Anhalten hält auch ihn an.
  */
 export function AuslesungLeiste({ queue, a }: { queue: QueueOverview; a: Auslesung }) {
   const warteschlange = queue.waiting + queue.running + queue.retrying > 0 || queue.paused;
-  if (!warteschlange && queue.failed === 0 && a.marked.size === 0) return <NoticeBanner notice={a.notice} />;
+  if (!warteschlange && queue.failed === 0) return <NoticeBanner notice={a.notice} />;
   const text = stand(queue);
   return (
     <section className="card auslesung-leiste" aria-label="KI-Auslesung">
@@ -107,16 +109,6 @@ export function AuslesungLeiste({ queue, a }: { queue: QueueOverview; a: Auslesu
         {text ? ` · ${text}` : ""}
       </p>
       <div className="actions">
-        {a.marked.size > 0 && (
-          <>
-            <span className="small muted" style={{ alignSelf: "center" }}>
-              {a.marked.size} ausgewählt
-            </span>
-            <button type="button" className="btn btn-sm" disabled={a.busy} onClick={() => void a.neuAuslesen(a.markierbar.filter((id) => a.marked.has(id)))}>
-              Neu auslesen
-            </button>
-          </>
-        )}
         {a.failedIds.length > 0 && (
           <button type="button" className="btn btn-sm" disabled={a.busy} onClick={() => void a.neuAuslesen(a.failedIds)}>
             Nicht ausgelesene erneut auslesen
@@ -133,7 +125,7 @@ export function AuslesungLeiste({ queue, a }: { queue: QueueOverview; a: Auslesu
   );
 }
 
-/** Markierfeld einer Zeile; gebuchte Belege und Dateien, die die KI nicht liest, haben keins */
+/** Markierfeld einer Zeile */
 export function BelegMarkierung({ id, a, label }: { id: string; a: Auslesung; label: string }) {
   if (!a.markierbar.includes(id)) return <span className="doc-check" />;
   return (

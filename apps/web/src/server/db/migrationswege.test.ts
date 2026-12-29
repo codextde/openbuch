@@ -1,17 +1,21 @@
 import { fileURLToPath } from "node:url";
+import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { frischeDatenbank } from "./frische-datenbank.ts";
 import { nachweis, pruefeProtokoll, pruefeStand } from "./migrationswege.ts";
-import soll from "./trigger-inventory.json";
+import { readTriggerInventory } from "./trigger-inventory.ts";
 import { setupTestDb, testDatabaseUrl } from "../test-db.ts";
 
 const MIGRATIONEN = fileURLToPath(new URL("../../../drizzle", import.meta.url));
 
 describe.skipIf(!testDatabaseUrl)("Stand nach einer Migration (Postgres)", () => {
   let sql: postgres.Sql;
+  // Den Inhalt prüft trigger-inventory.test.ts, mit den Tabellen von OpenBuch
+  let soll: Awaited<ReturnType<typeof readTriggerInventory>>;
   beforeAll(async () => {
     sql = await setupTestDb();
+    soll = await readTriggerInventory(drizzle(sql));
   }, 30_000);
   afterAll(async () => {
     await sql?.end();

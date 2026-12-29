@@ -11,6 +11,7 @@ import {
 } from "@haben/import";
 import { type Cents, openingDateIssue, wirtschaftsjahrZu } from "@haben/core";
 import { gte, max } from "drizzle-orm";
+import { imBestand } from "./openbuch/anlagen-bestand.ts";
 import type { z } from "zod";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import { formatDate } from "../../../lib/format.ts";
@@ -78,7 +79,8 @@ export async function planAssetCandidates(
   for (const row of rows) candidates.push(await planCandidate(company, grenzen, row));
   const stock = await q
     .select({ name: schema.assets.name, acquisitionDate: schema.assets.acquisitionDate, cost: schema.assets.cost, note: schema.assets.note })
-    .from(schema.assets);
+    .from(schema.assets)
+    .where(imBestand);
   return planRows(candidates, stockKeys(stock));
 }
 

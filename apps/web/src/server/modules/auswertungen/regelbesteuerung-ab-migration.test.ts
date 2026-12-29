@@ -9,6 +9,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import * as schema from "../../db/schema.ts";
 import { kopiereMigrationen } from "../../db/test-migrationen-kopie.ts";
+import { openbuchMigrieren } from "../../db/openbuch-migrationen.ts";
 
 const migrationsFolder = fileURLToPath(new URL("../../../../drizzle", import.meta.url));
 
@@ -53,6 +54,7 @@ describe.skipIf(!testDatabaseUrl)("Regelbesteuerung ab aus dem bisherigen Protok
     const vorher = await sql`select seq, row_hash from audit_log order by seq`;
     await migrate(db, { migrationsFolder });
     await migrate(db, { migrationsFolder });
+    await openbuchMigrieren(sql, fileURLToPath(new URL("../../../../drizzle-openbuch", import.meta.url)));
     expect(await sql`select seq, row_hash from audit_log where seq <= ${vorher.at(-1)!.seq} order by seq`).toEqual(vorher);
     expect(await sql`select * from haben_integrity_problems()`).toEqual([]);
     return db;
