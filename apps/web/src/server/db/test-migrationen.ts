@@ -8,6 +8,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { testDatabaseUrl } from "../test-db.ts";
+import { openbuchMigrieren } from "./openbuch-migrationen.ts";
 import * as schema from "./schema.ts";
 
 const MIGRATIONS = fileURLToPath(new URL("../../../drizzle", import.meta.url));
@@ -75,7 +76,11 @@ async function vorgriff(sql: postgres.Sql) {
 export async function migrieren(sql: postgres.Sql, bisVor?: string, optionen: { vorgriff?: boolean } = {}) {
   for (const { tabelle, spalte } of vorgegriffen.get(sql) ?? []) await sql.unsafe(`alter table "${tabelle}" drop column "${spalte}"`);
   vorgegriffen.delete(sql);
-  if (!bisVor) return migrate(drizzle(sql), { migrationsFolder: MIGRATIONS });
+  if (!bisVor) {
+    await migrate(drizzle(sql), { migrationsFolder: MIGRATIONS });
+    await openbuchMigrieren(sql, fileURLToPath(new URL("../../../drizzle-openbuch", import.meta.url)));
+    return;
+  }
   const folder = mkdtempSync(join(tmpdir(), "haben-migrationen-"));
   try {
     vorbereiten(folder, bisVor);
