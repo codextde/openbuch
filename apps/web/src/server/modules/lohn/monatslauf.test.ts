@@ -145,7 +145,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnlauf eines Monats (Postgres)", () => {
     const folgen = await sv.monatsfolgen(2027, 1, heute);
     const finde = (text: string) => folgen.find((f) => f.text.includes(text));
     expect(finde("Löhne überweisen")).toMatchObject({ bis: "2027-01-29", betrag: summen!.aus, erledigt: null });
-    expect(finde("Lohnsteuer-Anmeldung Januar 2027")).toMatchObject({
+    expect(finde("Lohnsteuer Januar 2027")).toMatchObject({
       bis: "2027-02-10",
       betrag: summen!.steuer,
       erledigt: false,

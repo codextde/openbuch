@@ -53,7 +53,7 @@ export async function monatsfolgen(jahr: number, monat: number, heute: string): 
     const o = await lstaOverview(lstaZeitraumAm(zahltag, turnus), heute);
     anmeldungen.set(o.key, {
       id: `lsta-${o.key}`,
-      text: `Lohnsteuer-Anmeldung ${o.label} senden und zahlen`,
+      text: `Lohnsteuer ${o.label} anmelden und zahlen`,
       bis: o.frist,
       betrag: o.kennzahlen?.kz83 ?? null,
       erledigt: o.sent && !o.abweichend,

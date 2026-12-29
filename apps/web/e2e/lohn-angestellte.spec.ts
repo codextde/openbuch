@@ -113,7 +113,7 @@ test("Januar 2027: abrechnen, prüfen, festschreiben und buchen, PDF und was dan
   await expect(ansteht.getByRole("row", { name: /Löhne überweisen/ })).toContainText("2.322,75");
   await expect(ansteht.getByRole("row", { name: /Beitragsnachweis Beispielkasse abgeben/ })).toContainText("24.01.2027");
   await expect(ansteht.getByRole("row", { name: /Sofortmeldung/ })).toContainText("01.01.2027");
-  await expect(ansteht.getByRole("row", { name: /Lohnsteuer-Anmeldung/ })).toContainText("405,50");
+  await expect(ansteht.getByRole("row", { name: /Lohnsteuer Januar 2027 anmelden/ })).toContainText("405,50");
   await ohneAxeVerstoesse(page, [LOHN, "/einstellungen?bereich=lohn"]);
 
   await go("/buchungen?jahr=2027&monat=1");
@@ -139,7 +139,7 @@ test("Erhöhung ab April: gilt erst ab dann, der festgeschriebene Januar bleibt"
   const verlauf = page.getByRole("region", { name: "Verlauf der Lohndaten" });
   await expect(verlauf.getByRole("listitem").filter({ hasText: "April 2027" })).toContainText("3.700,00");
   await expect(page.getByLabel("Monatsgehalt brutto in Euro")).toHaveValue("3.500,00");
-  await ohneAxeVerstoesse(page, [adresse]);
+  await ohneAxeVerstoesse(page, [adresse], { unten: true });
 
   await go("/lohn?jahr=2027&monat=3");
   await expect(page.getByText(/voraussichtlich 3\.500,00\s€ brutto/)).toBeVisible();
