@@ -65,6 +65,7 @@ import { Route as AppAuftragsbestaetigungenIndexRouteImport } from './routes/_ap
 import { Route as AppAuftragsbestaetigungenIdRouteImport } from './routes/_app/auftragsbestaetigungen/$id'
 import { Route as AppAuftragsbestaetigungenNeuRouteImport } from './routes/_app/auftragsbestaetigungen/neu'
 import { Route as AppAuswertungenBwaRouteImport } from './routes/_app/auswertungen_.bwa'
+import { Route as AppAuswertungenGewinnRouteImport } from './routes/_app/auswertungen_.gewinn'
 import { Route as AppAuswertungenKundenRouteImport } from './routes/_app/auswertungen_.kunden'
 import { Route as AppAuswertungenLiquiditaetRouteImport } from './routes/_app/auswertungen_.liquiditaet'
 import { Route as AppAuswertungenOffenePostenRouteImport } from './routes/_app/auswertungen_.offene-posten'
@@ -158,6 +159,7 @@ import { Route as AppAnlagenFahrzeugeIdRouteImport } from './routes/_app/anlagen
 import { Route as AppAnlagenFahrzeugeNeuRouteImport } from './routes/_app/anlagen/fahrzeuge/neu'
 import { Route as AppArchivAuftragIdRouteImport } from './routes/_app/archiv/auftrag.$id'
 import { Route as AppArchivBelegIdRouteImport } from './routes/_app/archiv/beleg.$id'
+import { Route as AppAuswertungenBwaAnsichtenRouteImport } from './routes/_app/auswertungen_.bwa_.ansichten'
 import { Route as AppAuswertungenLiquiditaetRueckblickRouteImport } from './routes/_app/auswertungen_.liquiditaet_.rueckblick'
 import { Route as AppBankVerbindenAnbieterRouteImport } from './routes/_app/bank_.verbinden.$anbieter'
 import { Route as AppKontakteIdOffeneRechnungenRouteImport } from './routes/_app/kontakte/$id_.offene-rechnungen'
@@ -177,7 +179,9 @@ import { Route as AppUmsatzsteuerZmQuartalRouteImport } from './routes/_app/umsa
 import { Route as ApiArchivAuftragsdateiIdRouteImport } from './routes/api/archiv/auftragsdatei.$id'
 import { Route as ApiArchivMahnungsdateiIdRouteImport } from './routes/api/archiv/mahnungsdatei.$id'
 import { Route as ApiArchivVoranmeldungsdateiIdRouteImport } from './routes/api/archiv/voranmeldungsdatei.$id'
+import { Route as ApiAuswertungenBwaAnsichtFormatRouteImport } from './routes/api/auswertungen/bwa-ansicht.$format'
 import { Route as ApiAuswertungenBwaFormatRouteImport } from './routes/api/auswertungen/bwa.$format'
+import { Route as ApiAuswertungenGewinnFormatRouteImport } from './routes/api/auswertungen/gewinn.$format'
 import { Route as ApiAuswertungenKostenstellenFormatRouteImport } from './routes/api/auswertungen/kostenstellen.$format'
 import { Route as ApiAuswertungenKundenFormatRouteImport } from './routes/api/auswertungen/kunden.$format'
 import { Route as ApiAuswertungenOffenePostenFormatRouteImport } from './routes/api/auswertungen/offene-posten.$format'
@@ -478,6 +482,11 @@ const AppAuftragsbestaetigungenNeuRoute =
 const AppAuswertungenBwaRoute = AppAuswertungenBwaRouteImport.update({
   id: '/auswertungen_/bwa',
   path: '/auswertungen/bwa',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAuswertungenGewinnRoute = AppAuswertungenGewinnRouteImport.update({
+  id: '/auswertungen_/gewinn',
+  path: '/auswertungen/gewinn',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAuswertungenKundenRoute = AppAuswertungenKundenRouteImport.update({
@@ -956,6 +965,12 @@ const AppArchivBelegIdRoute = AppArchivBelegIdRouteImport.update({
   path: '/archiv/beleg/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAuswertungenBwaAnsichtenRoute =
+  AppAuswertungenBwaAnsichtenRouteImport.update({
+    id: '/auswertungen_/bwa_/ansichten',
+    path: '/auswertungen/bwa/ansichten',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppAuswertungenLiquiditaetRueckblickRoute =
   AppAuswertungenLiquiditaetRueckblickRouteImport.update({
     id: '/auswertungen_/liquiditaet_/rueckblick',
@@ -1066,10 +1081,22 @@ const ApiArchivVoranmeldungsdateiIdRoute =
     path: '/api/archiv/voranmeldungsdatei/$id',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiAuswertungenBwaAnsichtFormatRoute =
+  ApiAuswertungenBwaAnsichtFormatRouteImport.update({
+    id: '/api/auswertungen/bwa-ansicht/$format',
+    path: '/api/auswertungen/bwa-ansicht/$format',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiAuswertungenBwaFormatRoute =
   ApiAuswertungenBwaFormatRouteImport.update({
     id: '/api/auswertungen/bwa/$format',
     path: '/api/auswertungen/bwa/$format',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiAuswertungenGewinnFormatRoute =
+  ApiAuswertungenGewinnFormatRouteImport.update({
+    id: '/api/auswertungen/gewinn/$format',
+    path: '/api/auswertungen/gewinn/$format',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiAuswertungenKostenstellenFormatRoute =
@@ -1212,6 +1239,7 @@ export interface FileRoutesByFullPath {
   '/auftragsbestaetigungen/$id': typeof AppAuftragsbestaetigungenIdRoute
   '/auftragsbestaetigungen/neu': typeof AppAuftragsbestaetigungenNeuRoute
   '/auswertungen/bwa': typeof AppAuswertungenBwaRoute
+  '/auswertungen/gewinn': typeof AppAuswertungenGewinnRoute
   '/auswertungen/kunden': typeof AppAuswertungenKundenRoute
   '/auswertungen/liquiditaet': typeof AppAuswertungenLiquiditaetRoute
   '/auswertungen/offene-posten': typeof AppAuswertungenOffenePostenRoute
@@ -1311,6 +1339,7 @@ export interface FileRoutesByFullPath {
   '/anlagen/fahrzeuge/neu': typeof AppAnlagenFahrzeugeNeuRoute
   '/archiv/auftrag/$id': typeof AppArchivAuftragIdRoute
   '/archiv/beleg/$id': typeof AppArchivBelegIdRoute
+  '/auswertungen/bwa/ansichten': typeof AppAuswertungenBwaAnsichtenRoute
   '/auswertungen/liquiditaet/rueckblick': typeof AppAuswertungenLiquiditaetRueckblickRoute
   '/bank/verbinden/$anbieter': typeof AppBankVerbindenAnbieterRoute
   '/kontakte/$id/offene-rechnungen': typeof AppKontakteIdOffeneRechnungenRoute
@@ -1327,7 +1356,9 @@ export interface FileRoutesByFullPath {
   '/api/archiv/auftragsdatei/$id': typeof ApiArchivAuftragsdateiIdRoute
   '/api/archiv/mahnungsdatei/$id': typeof ApiArchivMahnungsdateiIdRoute
   '/api/archiv/voranmeldungsdatei/$id': typeof ApiArchivVoranmeldungsdateiIdRoute
+  '/api/auswertungen/bwa-ansicht/$format': typeof ApiAuswertungenBwaAnsichtFormatRoute
   '/api/auswertungen/bwa/$format': typeof ApiAuswertungenBwaFormatRoute
+  '/api/auswertungen/gewinn/$format': typeof ApiAuswertungenGewinnFormatRoute
   '/api/auswertungen/kostenstellen/$format': typeof ApiAuswertungenKostenstellenFormatRoute
   '/api/auswertungen/kunden/$format': typeof ApiAuswertungenKundenFormatRoute
   '/api/auswertungen/offene-posten/$format': typeof ApiAuswertungenOffenePostenFormatRoute
@@ -1398,6 +1429,7 @@ export interface FileRoutesByTo {
   '/auftragsbestaetigungen/$id': typeof AppAuftragsbestaetigungenIdRoute
   '/auftragsbestaetigungen/neu': typeof AppAuftragsbestaetigungenNeuRoute
   '/auswertungen/bwa': typeof AppAuswertungenBwaRoute
+  '/auswertungen/gewinn': typeof AppAuswertungenGewinnRoute
   '/auswertungen/kunden': typeof AppAuswertungenKundenRoute
   '/auswertungen/liquiditaet': typeof AppAuswertungenLiquiditaetRoute
   '/auswertungen/offene-posten': typeof AppAuswertungenOffenePostenRoute
@@ -1497,6 +1529,7 @@ export interface FileRoutesByTo {
   '/anlagen/fahrzeuge/neu': typeof AppAnlagenFahrzeugeNeuRoute
   '/archiv/auftrag/$id': typeof AppArchivAuftragIdRoute
   '/archiv/beleg/$id': typeof AppArchivBelegIdRoute
+  '/auswertungen/bwa/ansichten': typeof AppAuswertungenBwaAnsichtenRoute
   '/auswertungen/liquiditaet/rueckblick': typeof AppAuswertungenLiquiditaetRueckblickRoute
   '/bank/verbinden/$anbieter': typeof AppBankVerbindenAnbieterRoute
   '/kontakte/$id/offene-rechnungen': typeof AppKontakteIdOffeneRechnungenRoute
@@ -1513,7 +1546,9 @@ export interface FileRoutesByTo {
   '/api/archiv/auftragsdatei/$id': typeof ApiArchivAuftragsdateiIdRoute
   '/api/archiv/mahnungsdatei/$id': typeof ApiArchivMahnungsdateiIdRoute
   '/api/archiv/voranmeldungsdatei/$id': typeof ApiArchivVoranmeldungsdateiIdRoute
+  '/api/auswertungen/bwa-ansicht/$format': typeof ApiAuswertungenBwaAnsichtFormatRoute
   '/api/auswertungen/bwa/$format': typeof ApiAuswertungenBwaFormatRoute
+  '/api/auswertungen/gewinn/$format': typeof ApiAuswertungenGewinnFormatRoute
   '/api/auswertungen/kostenstellen/$format': typeof ApiAuswertungenKostenstellenFormatRoute
   '/api/auswertungen/kunden/$format': typeof ApiAuswertungenKundenFormatRoute
   '/api/auswertungen/offene-posten/$format': typeof ApiAuswertungenOffenePostenFormatRoute
@@ -1586,6 +1621,7 @@ export interface FileRoutesById {
   '/_app/auftragsbestaetigungen/$id': typeof AppAuftragsbestaetigungenIdRoute
   '/_app/auftragsbestaetigungen/neu': typeof AppAuftragsbestaetigungenNeuRoute
   '/_app/auswertungen_/bwa': typeof AppAuswertungenBwaRoute
+  '/_app/auswertungen_/gewinn': typeof AppAuswertungenGewinnRoute
   '/_app/auswertungen_/kunden': typeof AppAuswertungenKundenRoute
   '/_app/auswertungen_/liquiditaet': typeof AppAuswertungenLiquiditaetRoute
   '/_app/auswertungen_/offene-posten': typeof AppAuswertungenOffenePostenRoute
@@ -1685,6 +1721,7 @@ export interface FileRoutesById {
   '/_app/anlagen/fahrzeuge/neu': typeof AppAnlagenFahrzeugeNeuRoute
   '/_app/archiv/auftrag/$id': typeof AppArchivAuftragIdRoute
   '/_app/archiv/beleg/$id': typeof AppArchivBelegIdRoute
+  '/_app/auswertungen_/bwa_/ansichten': typeof AppAuswertungenBwaAnsichtenRoute
   '/_app/auswertungen_/liquiditaet_/rueckblick': typeof AppAuswertungenLiquiditaetRueckblickRoute
   '/_app/bank_/verbinden/$anbieter': typeof AppBankVerbindenAnbieterRoute
   '/_app/kontakte/$id_/offene-rechnungen': typeof AppKontakteIdOffeneRechnungenRoute
@@ -1701,7 +1738,9 @@ export interface FileRoutesById {
   '/api/archiv/auftragsdatei/$id': typeof ApiArchivAuftragsdateiIdRoute
   '/api/archiv/mahnungsdatei/$id': typeof ApiArchivMahnungsdateiIdRoute
   '/api/archiv/voranmeldungsdatei/$id': typeof ApiArchivVoranmeldungsdateiIdRoute
+  '/api/auswertungen/bwa-ansicht/$format': typeof ApiAuswertungenBwaAnsichtFormatRoute
   '/api/auswertungen/bwa/$format': typeof ApiAuswertungenBwaFormatRoute
+  '/api/auswertungen/gewinn/$format': typeof ApiAuswertungenGewinnFormatRoute
   '/api/auswertungen/kostenstellen/$format': typeof ApiAuswertungenKostenstellenFormatRoute
   '/api/auswertungen/kunden/$format': typeof ApiAuswertungenKundenFormatRoute
   '/api/auswertungen/offene-posten/$format': typeof ApiAuswertungenOffenePostenFormatRoute
@@ -1774,6 +1813,7 @@ export interface FileRouteTypes {
     | '/auftragsbestaetigungen/$id'
     | '/auftragsbestaetigungen/neu'
     | '/auswertungen/bwa'
+    | '/auswertungen/gewinn'
     | '/auswertungen/kunden'
     | '/auswertungen/liquiditaet'
     | '/auswertungen/offene-posten'
@@ -1873,6 +1913,7 @@ export interface FileRouteTypes {
     | '/anlagen/fahrzeuge/neu'
     | '/archiv/auftrag/$id'
     | '/archiv/beleg/$id'
+    | '/auswertungen/bwa/ansichten'
     | '/auswertungen/liquiditaet/rueckblick'
     | '/bank/verbinden/$anbieter'
     | '/kontakte/$id/offene-rechnungen'
@@ -1889,7 +1930,9 @@ export interface FileRouteTypes {
     | '/api/archiv/auftragsdatei/$id'
     | '/api/archiv/mahnungsdatei/$id'
     | '/api/archiv/voranmeldungsdatei/$id'
+    | '/api/auswertungen/bwa-ansicht/$format'
     | '/api/auswertungen/bwa/$format'
+    | '/api/auswertungen/gewinn/$format'
     | '/api/auswertungen/kostenstellen/$format'
     | '/api/auswertungen/kunden/$format'
     | '/api/auswertungen/offene-posten/$format'
@@ -1960,6 +2003,7 @@ export interface FileRouteTypes {
     | '/auftragsbestaetigungen/$id'
     | '/auftragsbestaetigungen/neu'
     | '/auswertungen/bwa'
+    | '/auswertungen/gewinn'
     | '/auswertungen/kunden'
     | '/auswertungen/liquiditaet'
     | '/auswertungen/offene-posten'
@@ -2059,6 +2103,7 @@ export interface FileRouteTypes {
     | '/anlagen/fahrzeuge/neu'
     | '/archiv/auftrag/$id'
     | '/archiv/beleg/$id'
+    | '/auswertungen/bwa/ansichten'
     | '/auswertungen/liquiditaet/rueckblick'
     | '/bank/verbinden/$anbieter'
     | '/kontakte/$id/offene-rechnungen'
@@ -2075,7 +2120,9 @@ export interface FileRouteTypes {
     | '/api/archiv/auftragsdatei/$id'
     | '/api/archiv/mahnungsdatei/$id'
     | '/api/archiv/voranmeldungsdatei/$id'
+    | '/api/auswertungen/bwa-ansicht/$format'
     | '/api/auswertungen/bwa/$format'
+    | '/api/auswertungen/gewinn/$format'
     | '/api/auswertungen/kostenstellen/$format'
     | '/api/auswertungen/kunden/$format'
     | '/api/auswertungen/offene-posten/$format'
@@ -2147,6 +2194,7 @@ export interface FileRouteTypes {
     | '/_app/auftragsbestaetigungen/$id'
     | '/_app/auftragsbestaetigungen/neu'
     | '/_app/auswertungen_/bwa'
+    | '/_app/auswertungen_/gewinn'
     | '/_app/auswertungen_/kunden'
     | '/_app/auswertungen_/liquiditaet'
     | '/_app/auswertungen_/offene-posten'
@@ -2246,6 +2294,7 @@ export interface FileRouteTypes {
     | '/_app/anlagen/fahrzeuge/neu'
     | '/_app/archiv/auftrag/$id'
     | '/_app/archiv/beleg/$id'
+    | '/_app/auswertungen_/bwa_/ansichten'
     | '/_app/auswertungen_/liquiditaet_/rueckblick'
     | '/_app/bank_/verbinden/$anbieter'
     | '/_app/kontakte/$id_/offene-rechnungen'
@@ -2262,7 +2311,9 @@ export interface FileRouteTypes {
     | '/api/archiv/auftragsdatei/$id'
     | '/api/archiv/mahnungsdatei/$id'
     | '/api/archiv/voranmeldungsdatei/$id'
+    | '/api/auswertungen/bwa-ansicht/$format'
     | '/api/auswertungen/bwa/$format'
+    | '/api/auswertungen/gewinn/$format'
     | '/api/auswertungen/kostenstellen/$format'
     | '/api/auswertungen/kunden/$format'
     | '/api/auswertungen/offene-posten/$format'
@@ -2361,7 +2412,9 @@ export interface RootRouteChildren {
   ApiArchivAuftragsdateiIdRoute: typeof ApiArchivAuftragsdateiIdRoute
   ApiArchivMahnungsdateiIdRoute: typeof ApiArchivMahnungsdateiIdRoute
   ApiArchivVoranmeldungsdateiIdRoute: typeof ApiArchivVoranmeldungsdateiIdRoute
+  ApiAuswertungenBwaAnsichtFormatRoute: typeof ApiAuswertungenBwaAnsichtFormatRoute
   ApiAuswertungenBwaFormatRoute: typeof ApiAuswertungenBwaFormatRoute
+  ApiAuswertungenGewinnFormatRoute: typeof ApiAuswertungenGewinnFormatRoute
   ApiAuswertungenKostenstellenFormatRoute: typeof ApiAuswertungenKostenstellenFormatRoute
   ApiAuswertungenKundenFormatRoute: typeof ApiAuswertungenKundenFormatRoute
   ApiAuswertungenOffenePostenFormatRoute: typeof ApiAuswertungenOffenePostenFormatRoute
@@ -2772,6 +2825,13 @@ declare module '@tanstack/react-router' {
       path: '/auswertungen/bwa'
       fullPath: '/auswertungen/bwa'
       preLoaderRoute: typeof AppAuswertungenBwaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/auswertungen_/gewinn': {
+      id: '/_app/auswertungen_/gewinn'
+      path: '/auswertungen/gewinn'
+      fullPath: '/auswertungen/gewinn'
+      preLoaderRoute: typeof AppAuswertungenGewinnRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/auswertungen_/kunden': {
@@ -3425,6 +3485,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppArchivBelegIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/auswertungen_/bwa_/ansichten': {
+      id: '/_app/auswertungen_/bwa_/ansichten'
+      path: '/auswertungen/bwa/ansichten'
+      fullPath: '/auswertungen/bwa/ansichten'
+      preLoaderRoute: typeof AppAuswertungenBwaAnsichtenRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/auswertungen_/liquiditaet_/rueckblick': {
       id: '/_app/auswertungen_/liquiditaet_/rueckblick'
       path: '/auswertungen/liquiditaet/rueckblick'
@@ -3558,11 +3625,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiArchivVoranmeldungsdateiIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auswertungen/bwa-ansicht/$format': {
+      id: '/api/auswertungen/bwa-ansicht/$format'
+      path: '/api/auswertungen/bwa-ansicht/$format'
+      fullPath: '/api/auswertungen/bwa-ansicht/$format'
+      preLoaderRoute: typeof ApiAuswertungenBwaAnsichtFormatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auswertungen/bwa/$format': {
       id: '/api/auswertungen/bwa/$format'
       path: '/api/auswertungen/bwa/$format'
       fullPath: '/api/auswertungen/bwa/$format'
       preLoaderRoute: typeof ApiAuswertungenBwaFormatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auswertungen/gewinn/$format': {
+      id: '/api/auswertungen/gewinn/$format'
+      path: '/api/auswertungen/gewinn/$format'
+      fullPath: '/api/auswertungen/gewinn/$format'
+      preLoaderRoute: typeof ApiAuswertungenGewinnFormatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auswertungen/kostenstellen/$format': {
@@ -3708,6 +3789,7 @@ interface AppRouteChildren {
   AppAuftragsbestaetigungenIdRoute: typeof AppAuftragsbestaetigungenIdRoute
   AppAuftragsbestaetigungenNeuRoute: typeof AppAuftragsbestaetigungenNeuRoute
   AppAuswertungenBwaRoute: typeof AppAuswertungenBwaRoute
+  AppAuswertungenGewinnRoute: typeof AppAuswertungenGewinnRoute
   AppAuswertungenKundenRoute: typeof AppAuswertungenKundenRoute
   AppAuswertungenLiquiditaetRoute: typeof AppAuswertungenLiquiditaetRoute
   AppAuswertungenOffenePostenRoute: typeof AppAuswertungenOffenePostenRoute
@@ -3756,6 +3838,7 @@ interface AppRouteChildren {
   AppAnlagenFahrzeugeNeuRoute: typeof AppAnlagenFahrzeugeNeuRoute
   AppArchivAuftragIdRoute: typeof AppArchivAuftragIdRoute
   AppArchivBelegIdRoute: typeof AppArchivBelegIdRoute
+  AppAuswertungenBwaAnsichtenRoute: typeof AppAuswertungenBwaAnsichtenRoute
   AppAuswertungenLiquiditaetRueckblickRoute: typeof AppAuswertungenLiquiditaetRueckblickRoute
   AppBankVerbindenAnbieterRoute: typeof AppBankVerbindenAnbieterRoute
   AppKontakteIdOffeneRechnungenRoute: typeof AppKontakteIdOffeneRechnungenRoute
@@ -3802,6 +3885,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAuftragsbestaetigungenIdRoute: AppAuftragsbestaetigungenIdRoute,
   AppAuftragsbestaetigungenNeuRoute: AppAuftragsbestaetigungenNeuRoute,
   AppAuswertungenBwaRoute: AppAuswertungenBwaRoute,
+  AppAuswertungenGewinnRoute: AppAuswertungenGewinnRoute,
   AppAuswertungenKundenRoute: AppAuswertungenKundenRoute,
   AppAuswertungenLiquiditaetRoute: AppAuswertungenLiquiditaetRoute,
   AppAuswertungenOffenePostenRoute: AppAuswertungenOffenePostenRoute,
@@ -3851,6 +3935,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAnlagenFahrzeugeNeuRoute: AppAnlagenFahrzeugeNeuRoute,
   AppArchivAuftragIdRoute: AppArchivAuftragIdRoute,
   AppArchivBelegIdRoute: AppArchivBelegIdRoute,
+  AppAuswertungenBwaAnsichtenRoute: AppAuswertungenBwaAnsichtenRoute,
   AppAuswertungenLiquiditaetRueckblickRoute:
     AppAuswertungenLiquiditaetRueckblickRoute,
   AppBankVerbindenAnbieterRoute: AppBankVerbindenAnbieterRoute,
@@ -3966,7 +4051,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiArchivAuftragsdateiIdRoute: ApiArchivAuftragsdateiIdRoute,
   ApiArchivMahnungsdateiIdRoute: ApiArchivMahnungsdateiIdRoute,
   ApiArchivVoranmeldungsdateiIdRoute: ApiArchivVoranmeldungsdateiIdRoute,
+  ApiAuswertungenBwaAnsichtFormatRoute: ApiAuswertungenBwaAnsichtFormatRoute,
   ApiAuswertungenBwaFormatRoute: ApiAuswertungenBwaFormatRoute,
+  ApiAuswertungenGewinnFormatRoute: ApiAuswertungenGewinnFormatRoute,
   ApiAuswertungenKostenstellenFormatRoute:
     ApiAuswertungenKostenstellenFormatRoute,
   ApiAuswertungenKundenFormatRoute: ApiAuswertungenKundenFormatRoute,

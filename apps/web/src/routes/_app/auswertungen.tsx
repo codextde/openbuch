@@ -115,11 +115,26 @@ function ReportsPage() {
 }
 
 /** Die anderen Ansichten der Auswertungen als verbundene Gruppe, nicht gleichrangig neben der Zeitraumgruppe (#2276) */
-function AnsichtenLinks({ year, sphaeren, betriebe, planung }: { year: number; sphaeren: boolean; betriebe: boolean; planung: boolean }) {
+function AnsichtenLinks({
+  year,
+  bilanz,
+  sphaeren,
+  betriebe,
+  planung,
+}: {
+  year: number;
+  bilanz: boolean;
+  sphaeren: boolean;
+  betriebe: boolean;
+  planung: boolean;
+}) {
   return (
     <div className="segmented ansichten" role="group" aria-label="Weitere Auswertungen">
       <Link className="btn" to="/auswertungen/bwa" search={{ jahr: year }}>
         BWA
+      </Link>
+      <Link className="btn" to="/auswertungen/gewinn" search={{ jahr: year }}>
+        {bilanz ? "GuV" : "EÜR"}
       </Link>
       <Link className="btn" to="/auswertungen" search={{ jahr: year, kostenstellen: "ja" }}>
         Kostenstellen
@@ -200,7 +215,7 @@ function BerichtSeite({ bericht }: { bericht: Awaited<ReturnType<typeof getRepor
             <JahrAuswahl jahr={year} jahre={yearOptions} wj={wirtschaftsjahr} onWahl={(y) => void navigate({ to: "/auswertungen", search: jahrLink(y) })} />
           </Zeitraumwahl>
           {stichtagMoeglich && <StandSchalter year={year} stichtag={stichtag} ende={stichtagText(year, wirtschaftsjahr)} />}
-          <AnsichtenLinks year={year} sphaeren={Boolean(bericht.sphaeren)} betriebe={Boolean(bericht.betriebe)} planung={bericht.planung} />
+          <AnsichtenLinks year={year} bilanz={bilanz} sphaeren={Boolean(bericht.sphaeren)} betriebe={Boolean(bericht.betriebe)} planung={bericht.planung} />
           {!bilanz && (
             <a className="btn btn-primary" href={`/api/auswertungen/${year}`} download>
               EÜR als CSV

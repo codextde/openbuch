@@ -17,6 +17,7 @@ const routesApi = fileURLToPath(new URL("../routes/api", import.meta.url));
 const STEUERBERATUNG_LIEST = [
   "vorpruefung.ts:getMonatsVorpruefung",
   "bwa.ts:getBwa",
+  "bwa.ts:getBwaAnsicht",
   "bwa.ts:getBwaKonten",
   "bwa.ts:getBwaWarum",
   "bwa.ts:getBwaZeile",
@@ -37,6 +38,7 @@ const STEUERBERATUNG_LIEST = [
   "belegseiten.ts:getBelegSeitentext",
   "belegseiten.ts:sucheImBeleg",
   "eigene-konten.ts:getOwnAccounts",
+  "gewinn.ts:getGewinnrechnung",
   "invoices.ts:getInvoiceSettlements",
   "journal.ts:getJournal",
   "kostenstellen.ts:getCostCenters",
@@ -118,6 +120,8 @@ const OEFFENTLICH = ["oauth.ts:getOAuthAvailable", "setup.ts:getAuthState", "zug
 const STEUERBERATUNG_LAEDT = [
   "auswertungen/$jahr.ts",
   "auswertungen/bwa.$format.ts",
+  "auswertungen/bwa-ansicht.$format.ts",
+  "auswertungen/gewinn.$format.ts",
   "auswertungen/kostenstellen.$format.ts",
   "auswertungen/kunden.$format.ts",
   "auswertungen/offene-posten.$format.ts",
@@ -207,6 +211,8 @@ describe("Rechte der Rollen", () => {
       "/seiten/betreiber-1",
       "/auswertungen",
       "/auswertungen/bwa",
+      "/auswertungen/bwa/ansichten",
+      "/auswertungen/gewinn",
       "/auswertungen/liquiditaet",
       "/auswertungen/liquiditaet/rueckblick",
       "/auswertungen/offene-posten",

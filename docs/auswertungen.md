@@ -8,7 +8,7 @@ description: >-
 
 # Auswertungen
 
-Die Seite „Auswertungen“ zeigt die Einnahmen-Überschuss-Rechnung (EÜR) eines Jahres, Einnahmen und Ausgaben je Monat und die offenen Posten. Daneben stehen die [BWA](bwa.md), die [Kostenstellenauswertung](buchhaltung.md#kostenstellen), bei einer steuerbegünstigten GmbH oder UG Ertrag und Aufwand je [Sphäre](buchhaltung.md#sphären), bei mehreren [Betrieben](buchhaltung.md#mehrere-betriebe) eines Einzelunternehmens das Ergebnis je Betrieb und gesamt und, mit dem Schalter **Umsatzsteuer**, Umsatzsteuer, Vorsteuer und Zahllast je Betrieb und für das Jahr die Zahlungen ans Finanzamt je Betrieb, die [Kunden](#kunden), die [Offene-Posten-Liste](#offene-posten-liste), die [Liquiditätsvorschau](liquiditaet.md), die [Planung](bwa.md#planung), die [Verträge](#verträge) und die [Vorprüfung](umsatzsteuer.md#vorprüfung) eines Monats. Als Anlage EÜR an das Finanzamt geht die EÜR unter [Jahreserklärungen](jahreserklaerung.md); DATEV-Export und Jahresarchiv stehen unter [Exporte](exporte.md).
+Die Seite „Auswertungen“ zeigt die Einnahmen-Überschuss-Rechnung (EÜR) eines Jahres, Einnahmen und Ausgaben je Monat und die offenen Posten. Daneben stehen die [BWA](bwa.md), [EÜR bzw. GuV mit Vorjahr](#eür-und-guv-mit-vorjahr), die [Kostenstellenauswertung](buchhaltung.md#kostenstellen), bei einer steuerbegünstigten GmbH oder UG Ertrag und Aufwand je [Sphäre](buchhaltung.md#sphären), bei mehreren [Betrieben](buchhaltung.md#mehrere-betriebe) eines Einzelunternehmens das Ergebnis je Betrieb und gesamt und, mit dem Schalter **Umsatzsteuer**, Umsatzsteuer, Vorsteuer und Zahllast je Betrieb und für das Jahr die Zahlungen ans Finanzamt je Betrieb, die [Kunden](#kunden), die [Offene-Posten-Liste](#offene-posten-liste), die [Liquiditätsvorschau](liquiditaet.md), die [Planung](bwa.md#planung), die [Verträge](#verträge) und die [Vorprüfung](umsatzsteuer.md#vorprüfung) eines Monats. Als Anlage EÜR an das Finanzamt geht die EÜR unter [Jahreserklärungen](jahreserklaerung.md); DATEV-Export und Jahresarchiv stehen unter [Exporte](exporte.md).
 
 Eine GmbH oder UG bilanziert (§ 238 HGB, § 8 Abs. 1 KStG) und macht keine EÜR. Bei ihr zeigt die Seite Einnahmen und Ausgaben je Monat nach Zahlung, Überschuss bzw. Fehlbetrag (inkl. Abschreibungen) und die offenen Posten, aber keine EÜR-Tabelle; den Gewinn zeigt der [Jahresabschluss](gmbh-abschluss.md#jahresabschluss-gmbh-und-ug).
 
@@ -273,6 +273,16 @@ Ein Beispiel: Drei Wartungsverträge zu 89 € im Monat und ein Hosting zu 240 �
 - **Kündigung:** Steht an der Vorlage eine [Laufzeit](fristen.md#vertragsfristen), nennt die Spalte **Ende** den letzten Kündigungstag und das Vertragsende.
 - **Regelmäßige Abbuchungen ohne Dauerbeleg:** Erkennt Haben auf dem Konto eine [regelmäßige Abbuchung](bank.md#regelmäßige-abbuchung-dauerbeleg-vorschlagen), steht sie unter den Zahlen zum Anlegen bereit. Mitgerechnet wird sie erst als Dauerbeleg. Die Steuerberatung sieht diese Vorschläge nicht.
 - **Markenprofil:** Ab zwei [Markenprofilen](beleggestaltung.md#markenprofile) filterst du die Einnahmen danach. Ohne eigenes Profil gilt das des Kunden, sonst das Standardprofil. Die drei Zahlen oben gelten immer für die ganze Firma.
+
+## EÜR und GuV mit Vorjahr
+
+**EÜR** im Kopf der Auswertungen, in Bilanzjahren **GuV**, zeigt dieselbe Rechnung für ein Jahr, ein Quartal oder einen Monat, daneben denselben Zeitraum des Vorjahres mit Abweichung in Euro und Prozent. Galt im Vorjahr eine andere Gewinnermittlung, steht es nicht daneben.
+
+- Die EÜR hat die Zeilen der Anlage EÜR und über ein ganzes Jahr dieselben Beträge wie die Tabelle auf der Seite „Auswertungen“.
+- Die GuV ist nach § 275 Abs. 5 HGB gegliedert wie im [Jahresabschluss](gmbh-abschluss.md#jahresabschluss-gmbh-und-ug). [Abschreibungen](bwa.md#abschreibungen) stehen schon vor dem Buchen anteilig darin, im Jahresabschluss erst danach.
+- Ein Klick auf eine Zeile zeigt, was darin steht: bei der EÜR die Zahlungen mit Link zur Rechnung, zum Beleg oder zur Buchung, bei der GuV die Konten mit Link zum Kontenblatt.
+
+**CSV** und **PDF** im Kopf laden die ganze Rechnung herunter, unter der geöffneten Zeile nur diese mit ihren Buchungen. Über ein ganzes Jahr gibt es zusätzlich **Zeilen der Anlage EÜR als PDF** mit der Kennung jedes Feldes der elektronischen Erklärung, etwa zum Abgleich mit der Steuerberatung. Das ist nicht die abgegebene Erklärung.
 
 ## EÜR als CSV
 

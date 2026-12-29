@@ -271,6 +271,8 @@ export const MIT_DATEN_DATEIEN = [
   "belegvorschau.spec.ts",
   "bestaetigung.spec.ts",
   "bwa.spec.ts",
+  "bwa-ansichten.spec.ts",
+  "gewinnrechnung.spec.ts",
   "csp.spec.ts",
   "dateiauswahl.spec.ts",
   "datev-paket.spec.ts",

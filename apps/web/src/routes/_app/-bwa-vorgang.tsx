@@ -1,8 +1,12 @@
+import { bwaZeitraumText, formatEuro, type Zeitraum } from "@haben/core";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { VorgangLink, vorgangZumBeleg } from "../../components/Ledger.tsx";
+import { ScrollTable } from "../../components/ScrollTable.tsx";
+import { formatDate } from "../../lib/format.ts";
 import { JOURNAL_SOURCE } from "../../lib/journal-herkunft.ts";
 import { siehtSeite } from "../../lib/rollen.ts";
-import type { BwaVorgang } from "../../server/modules/auswertungen/index.ts";
+import type { BwaGruppe, BwaVorgang } from "../../server/modules/auswertungen/index.ts";
 
 /**
  * Wohin ein Vorgang der BWA führt: zur Rechnung oder zum Beleg (vorgangZumBeleg, wie Journal und Bankabgleich, #2270), ein
@@ -48,5 +52,66 @@ export function BwaVorgangLink({ v, rolle }: { v: BwaVorgang; rolle: string }) {
     >
       {`${herkunft} · Konto\u00a0${v.konto}`}
     </Link>
+  );
+}
+
+/** Die Monate einer Anlage im Drilldown (#1635), „Feb–Dez 2025“: am Handy umbrechen nur vor dem Jahr, nicht am Strich */
+const monateText = (monate: Zeitraum) => bwaZeitraumText(monate, true).replace("–", "–\u2060");
+
+/** Die Vorgänge einer geöffneten Zeile, je Zeile der EÜR eine Tabelle; auch für die EÜR mit Vorjahr */
+export function ZeileDetails({
+  titel,
+  jahr,
+  gruppen,
+  rolle,
+  children,
+}: {
+  titel: string;
+  jahr: number;
+  gruppen: BwaGruppe[];
+  rolle: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="card bwa-details" id="details" aria-labelledby="details-titel">
+      <h2 id="details-titel">{titel}</h2>
+      {children}
+      {gruppen.length === 0 && <p className="muted">Keine Beträge im Zeitraum.</p>}
+      {gruppen.map((g) => (
+        <ScrollTable key={g.euerZeile} className="report-table">
+          <caption>
+            {g.konto && (
+              <>
+                <Link to="/konten/$konto" params={{ konto: g.konto }} search={{ jahr }} title="Kontenblatt, nach Buchungsdatum">
+                  {g.konto}
+                </Link>{" "}
+                ·{" "}
+              </>
+            )}
+            {g.label}: <span className="amount">{formatEuro(g.betrag)}</span>
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Datum</th>
+              <th scope="col">Vorgang</th>
+              <th scope="col" className="num">
+                Betrag
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {g.vorgaenge.map((v, i) => (
+              <tr key={`${v.sourceId}-${i}`}>
+                <td>{v.monate ? monateText(v.monate) : formatDate(v.datum)}</td>
+                <td>
+                  <BwaVorgangLink v={v} rolle={rolle} />
+                </td>
+                <td className="num">{formatEuro(v.betrag)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </ScrollTable>
+      ))}
+    </section>
   );
 }
