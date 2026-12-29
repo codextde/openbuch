@@ -94,6 +94,8 @@ Trag den Link unter **Einstellungen › Firma › Rechnungen und Angebote** ein,
 
 Die E-Rechnung nennt den Link nicht. Festgeschriebene Rechnungen behalten ihr PDF, wenn du den Link änderst. Ob bezahlt wurde, erfährt Haben nicht über den Link: Ordne die Zahlung wie jede andere im [Bankabgleich](bank.md) zu.
 
+Mit [Online bezahlen](kundenportal.md#online-bezahlen) im Kundenportal zahlt der Kunde stattdessen über dein Konto bei Stripe, Mollie oder PayPal, und OpenBuch kennt Rechnung, Betrag und Ergebnis.
+
 ## Bereits bezahlt
 
 Wähle im Rechnungseditor unter **Zahlungsart** **Bereits bezahlt**. Trag unter **Bezahlt über** den Namen des Zahlungsdienstleisters (etwa eBay oder PayPal) oder `bar` ein und unter **Bezahlt am** das Zahlungsdatum. Es darf vor dem Rechnungsdatum liegen.

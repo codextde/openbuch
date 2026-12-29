@@ -23,6 +23,7 @@ import {
   PAYPAL_PORT,
   EBAY_PORT,
   MIT_DATEN,
+  ONLINE_ZAHLUNG_PORT,
   type Projekt,
   portFuer,
   projekteAusAufruf,
@@ -170,6 +171,7 @@ function webServer(durchlauf?: Durchlauf) {
       // Stripe (#1280) nur im Durchlauf „stripe-abruf“ gegen die nachgebaute API; sonst die echte, die ohne gespeicherten
       // Schlüssel nie gefragt wird
       ...(durchlauf === "stripe-abruf" ? { STRIPE_API_URL: `http://127.0.0.1:${STRIPE_PORT}` } : {}),
+      ...(durchlauf === "kundenportal" ? { STRIPE_API_URL: `http://127.0.0.1:${ONLINE_ZAHLUNG_PORT}` } : {}),
       ...(durchlauf === "vivid-abruf" ? { VIVID_API_URL: `http://127.0.0.1:${VIVID_PORT}` } : {}),
       // Firma wechseln (#504) nur im Durchlauf „firmen“: diese Instanz und zwei andere
       HABEN_FIRMEN: durchlauf === "firmen" ? habenFirmen(serverURL) : "",

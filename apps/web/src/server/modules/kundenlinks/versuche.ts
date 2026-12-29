@@ -1,4 +1,6 @@
+import { rateLimitKey } from "@speicherstadt/auth-security/ip";
 import { eq, lt, sql } from "drizzle-orm";
+import { clientIp } from "../../client-ip.ts";
 import { db } from "../../db/index.ts";
 import { portalAttempts } from "../../db/openbuch/kundenportal.ts";
 import { portalHmac } from "./geheim.ts";
@@ -14,6 +16,9 @@ export interface Grenze {
   max: number;
   minuten: number;
 }
+
+/** Adresse des Anfragenden für die Zähler, bei IPv6 das Netz /64 */
+export const anfrageIp = (request: Request) => rateLimitKey(clientIp(request) ?? "") ?? "unbekannt";
 
 const schluessel = (grenze: Grenze, wert: string) => portalHmac(`versuche:${grenze.zweck}`, wert);
 

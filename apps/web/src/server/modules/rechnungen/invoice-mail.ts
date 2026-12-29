@@ -1,10 +1,19 @@
-import { invoiceTemplateKind, joinEmails, MAX_EMAIL_RECIPIENTS, splitEmails, legalInfo, type DunningLevel, type MailTemplateKind } from "@haben/core";
+import {
+  invoiceTemplateKind,
+  joinEmails,
+  KUNDENLINK_PLATZHALTER,
+  MAX_EMAIL_RECIPIENTS,
+  splitEmails,
+  legalInfo,
+  type DunningLevel,
+  type MailTemplateKind,
+} from "@haben/core";
 import { invoiceFilename, legalLines, texts, type Language } from "@haben/dokumente";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Company } from "../stammdaten/index.ts";
 import { db, schema } from "../../db/index.ts";
-import { mitKundenlink, vorschlagMitKundenlink } from "../kundenlinks/index.ts";
+import { mitKundenlink, onlineVorgesehen, vorschlagMitKundenlink } from "../kundenlinks/index.ts";
 import { MAX_INVOICE_ATTACHMENTS } from "./attachment-limit.ts";
 import { dunningFilename } from "./dunning.ts";
 import { attachmentsForMail, listDraftAttachments, listInvoiceAttachments } from "./attachments.ts";
@@ -125,10 +134,14 @@ export async function invoiceMailDraft(invoiceId: string, senderName = "") {
   const invoice = await loadInvoice(invoiceId);
   const versand = await belegVersand(invoice);
   const { settings } = versand;
-  const values = invoiceValues(invoice, await documentGross(invoice), versand.company.zahlungslink);
+  const online = await onlineVorgesehen(invoice);
+  const values = {
+    ...invoiceValues(invoice, await documentGross(invoice), versand.company.zahlungslink),
+    ...(online ? { zahlungslink: KUNDENLINK_PLATZHALTER } : {}),
+  };
   const templates = await vorschlagMitKundenlink(
     mailChoices(versand, invoiceTemplateKind(invoice), invoice.language, values, senderName),
-    "rechnung",
+    online ? "bezahlen" : "rechnung",
     invoice.language,
   );
   const empfaenger = await empfaengerMitQuelle(invoice);
@@ -203,9 +216,16 @@ export async function dunningMailDraft(dunningId: string, senderName = "") {
   const { dunning, invoice } = await loadDunning(dunningId);
   const versand = await belegVersand(invoice);
   const { company, settings } = versand;
-  const values = dunningValues(dunning, invoice, versand.company.zahlungslink, await gemahnteFaelligkeit(dunning, invoice));
+  const online = await onlineVorgesehen(invoice);
+  const werte = dunningValues(dunning, invoice, versand.company.zahlungslink, await gemahnteFaelligkeit(dunning, invoice));
+  // Der feste Zahlungslink kennt die Mahngebühr, der Kundenlink nur die Rechnung
+  const values = online && !werte.zahlungslink ? { ...werte, zahlungslink: KUNDENLINK_PLATZHALTER } : werte;
   const kind: MailTemplateKind = `mahnung-${dunning.level as DunningLevel}`;
-  const templates = await vorschlagMitKundenlink(mailChoices(versand, kind, "de", values, senderName, invoice.documentType), "mahnung", "de");
+  const templates = await vorschlagMitKundenlink(
+    mailChoices(versand, kind, "de", values, senderName, invoice.documentType),
+    online ? "bezahlen" : "rechnung",
+    "de",
+  );
   const empfaenger = await empfaengerMitQuelle(invoice, "mahnung");
   return {
     to: empfaenger.to,

@@ -20,20 +20,27 @@ const MUSTER = KUNDENLINK_PLATZHALTER;
 const ohneImBetreff = (subject: string) => subject.replaceAll(MUSTER, "").trim();
 
 const SATZ = {
-  de: { angebot: "Hier können Sie das Angebot online ansehen und beantworten:", rechnung: "Hier können Sie den Beleg online ansehen:" },
-  en: { angebot: "View the quote online and reply to it here:", rechnung: "View the document online here:" },
+  de: {
+    angebot: "Hier können Sie das Angebot online ansehen und beantworten:",
+    rechnung: "Hier können Sie den Beleg online ansehen:",
+    bezahlen: "Hier können Sie die Rechnung online ansehen und bezahlen:",
+  },
+  en: { angebot: "View the quote online and reply to it here:", rechnung: "View the document online here:", bezahlen: "View and pay the invoice online here:" },
 } as const;
 
-/** Vorschlag fürs Formular: Mit „Link in jede E-Mail“ steht der Platzhalter vor der Grußformel, wenn die Vorlage ihn nicht nennt */
+/**
+ * Vorschlag fürs Formular: Mit „Link in jede E-Mail“ steht der Platzhalter vor der Grußformel, wenn die Vorlage ihn nicht nennt.
+ * `bezahlen` für Belege, deren Rechnung der Kunde über den Link bezahlen kann
+ */
 export async function vorschlagMitKundenlink<T extends { subject: string; body: string }>(
   vorlagen: T[],
-  kind: LinkBeleg["kind"],
+  satzArt: keyof (typeof SATZ)["de"],
   language: "de" | "en",
 ): Promise<T[]> {
   const settings = await loadPortalSettings();
   if (!settings.active) return vorlagen.map((v) => ({ ...v, body: ohneKundenlink(v.body) }));
   if (!settings.linkInMails) return vorlagen;
-  const satz = `${SATZ[language][kind === "angebot" ? "angebot" : "rechnung"]}\n${MUSTER}`;
+  const satz = `${SATZ[language][satzArt]}\n${MUSTER}`;
   return vorlagen.map((v) => (v.body.includes(MUSTER) ? v : { ...v, body: vorGruss(v.body, satz) }));
 }
 

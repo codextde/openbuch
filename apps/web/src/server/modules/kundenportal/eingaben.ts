@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ZAHLUNGSANBIETER } from "../../db/openbuch/online-zahlung.ts";
 
 /* Was die öffentliche Seite schickt, geprüft an der Grenze. Eine Meldung ist der Name des Felds, die Seite hat den Text dazu. */
 
@@ -40,6 +41,9 @@ export const vorOrtSchema = annahmeSchema.extend({
   ort: z.string().trim().min(2, "ort").max(120, "ort"),
   unterschrift: unterschriftSchema,
 });
+
+/** Beginn einer Online-Zahlung mit dem Betrag, den die Seite gezeigt hat */
+export const zahlungSchema = z.object({ provider: z.enum(ZAHLUNGSANBIETER), betrag: z.number().int().positive() });
 
 export const ablehnungSchema = z.object({ grund: z.string().trim().max(1000).default("") });
 

@@ -14,7 +14,7 @@ export interface LinkBeleg {
 
 type Anschrift = { name?: string; plz?: string; email?: string } | null | undefined;
 
-interface BelegFakten {
+export interface BelegFakten {
   number: string;
   buyer: Anschrift;
   contactId: string | null;

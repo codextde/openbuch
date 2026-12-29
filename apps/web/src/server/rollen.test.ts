@@ -149,11 +149,13 @@ const OHNE_SITZUNG = [
   "auth/$.ts",
   "carddav/$.ts",
   "eingang/ebay-kontoloeschung.ts",
+  "eingang/zahlung.$provider.ts",
   "fristen/kalender.ts",
   "health.ts",
   // Kundenportal: Zugang nur über das Cookie des Links (kundenportal/zugang.ts), nie über die Sitzung
   "k/$token.ablehnen.ts",
   "k/$token.annehmen.ts",
+  "k/$token.bezahlen.ts",
   "k/$token.code.ts",
   "k/$token.datei.$key.ts",
   "k/$token.oeffnen.ts",

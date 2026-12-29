@@ -3,6 +3,7 @@ import { and, gte, inArray } from "drizzle-orm";
 import { formatDate } from "../../../lib/format.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
+import { laufendeOnlineZahlungen } from "../kundenlinks/index.ts";
 
 /*
  * Vom Mahnen ausgenommen (#4051): Bis einschließlich des Datums entsteht keine Mahnung und keine geht per E-Mail hinaus,
@@ -13,6 +14,8 @@ export interface DunningHold {
   until: string;
   /** Intern, steht auf keinem Schreiben und geht nicht über die API hinaus */
   reason: string;
+  /** Wegen einer laufenden Online-Zahlung; endet von selbst und lässt sich nicht aufheben */
+  zahlung?: true;
 }
 
 /** Die heute noch geltenden Ausnahmen je Rechnung; eine abgelaufene bleibt stehen, zählt aber nicht mehr */
@@ -23,7 +26,8 @@ export async function dunningHoldsFor(invoiceIds: string[], today: string, q: Db
     .select({ invoiceId: table.invoiceId, until: table.holdUntil, reason: table.reason })
     .from(table)
     .where(and(inArray(table.invoiceId, invoiceIds), gte(table.holdUntil, today)));
-  return new Map(rows.map(({ invoiceId, ...hold }) => [invoiceId, hold]));
+  const zahlungen = [...(await laufendeOnlineZahlungen(invoiceIds, today, q))].map(([id, hold]) => [id, { ...hold, zahlung: true as const }] as const);
+  return new Map<string, DunningHold>([...zahlungen, ...rows.map(({ invoiceId, ...hold }) => [invoiceId, hold] as const)]);
 }
 
 export const dunningHoldMessage = (documentType: InvoiceDocumentType | null, until: string): string =>

@@ -4,6 +4,7 @@ import { env } from "../../env.ts";
 import { UserError } from "../../errors.ts";
 import { type DocumentLink, GRENZE_ANTWORT, GRENZE_BERECHNEN, loadPortalSettings, portalOrigin, versuchZaehlen } from "../kundenlinks/index.ts";
 import { schreibsperre } from "../../nur-lesen.ts";
+import { ZahlungVeraltetError } from "../online-zahlung/index.ts";
 import { VeraltetError } from "./antwort.ts";
 import { freigabe } from "./zugang.ts";
 
@@ -69,7 +70,7 @@ export async function portalAnfrage<S extends z.ZodType>(
   try {
     return Response.json(await arbeit({ link: zugang.link, daten: eingabe.daten }));
   } catch (error) {
-    if (error instanceof VeraltetError) return antwort(409, "veraltet");
+    if (error instanceof VeraltetError || error instanceof ZahlungVeraltetError) return antwort(409, "veraltet");
     if (error instanceof UserError) return antwort(400, "abgelehnt");
     throw error;
   }

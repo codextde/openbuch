@@ -402,6 +402,9 @@ export const ETSY_PORT = PORT + 33;
 /** Nachgebaute Stripe-API in stripe-abruf.spec.ts (STRIPE_API_URL) */
 export const STRIPE_PORT = PORT + 41;
 
+/** Nachgebaute Zahlungsdienstleister für „Online bezahlen“ in kundenportal.spec.ts (STRIPE_API_URL) */
+export const ONLINE_ZAHLUNG_PORT = PORT + 112;
+
 /**
  * Nachgebauter Dienst des BZSt für die Bestätigung von USt-IdNrn. in belege-steuern-erklaerungen.spec.ts (EVATR_API_URL, #1385); jeder
  * Server zeigt dorthin, damit kein Test das echte BZSt fragt

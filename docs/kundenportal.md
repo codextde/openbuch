@@ -1,13 +1,13 @@
 ---
-title: "Kundenportal: Angebote online annehmen und unterschreiben"
+title: "Kundenportal: Angebote online annehmen, Rechnungen online bezahlen"
 description: >-
-  Kunden öffnen Angebote, Rechnungen und Lieferscheine über einen geheimen Link, nehmen Angebote online an oder
-  unterschreiben vor Ort; Schutz, Widerrufsrecht und eigene Adresse.
+  Kunden öffnen Angebote, Rechnungen und Lieferscheine über einen geheimen Link, nehmen Angebote online an, unterschreiben
+  vor Ort oder bezahlen über Stripe, Mollie oder PayPal; Schutz, Widerrufsrecht und eigene Adresse.
 ---
 
 # Kundenportal
 
-Mit dem Kundenportal öffnet ein Kunde einen Beleg über einen Link, ohne Konto und Passwort. Er sieht den Beleg am Handy oder am Rechner, lädt PDF, E-Rechnung und Anhänge herunter und nimmt Angebote an oder lehnt sie ab. Ab Werk ist es aus. Du schaltest es unter **Einstellungen › Rechnungen › Kundenportal einrichten** ein.
+Mit dem Kundenportal öffnet ein Kunde einen Beleg über einen Link, ohne Konto und Passwort. Er sieht den Beleg am Handy oder am Rechner, lädt PDF, E-Rechnung und Anhänge herunter, nimmt Angebote an oder lehnt sie ab und [bezahlt Rechnungen online](#online-bezahlen). Ab Werk ist es aus. Du schaltest es unter **Einstellungen › Rechnungen › Kundenportal einrichten** ein.
 
 ## Links
 
@@ -53,9 +53,33 @@ Auf der Seite eines online angenommenen Angebots steht für Privatkunden **Vertr
 
 Damit das geht, solange ein Widerruf möglich ist, gilt der Link nach der Annahme mindestens 12 Monate und 14 Tage, auch wenn du das Kundenportal ausschaltest.
 
+## Online bezahlen
+
+Auf der Seite einer offenen Rechnung steht **Online bezahlen**, sobald ein Zahlungsdienstleister verbunden ist. Der Kunde zahlt auf der Seite des Anbieters, das Geld geht direkt auf dein Konto dort. Du richtest es unter **Einstellungen › Rechnungen › Online bezahlen einrichten** ein:
+
+| Anbieter | Zugang | Webhook |
+| --- | --- | --- |
+| Stripe | Eingeschränkter Schlüssel (`rk_live_…`): Schreiben auf Checkout Sessions, Lesen auf Payment Intents, Charges, Balance, Konto und Payment Method Configurations | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired` |
+| Mollie | Live-Schlüssel des Website-Profils (`live_…`) | nichts einzurichten |
+| PayPal | Client-ID und Secret einer Live-App, mit **Transaction Search** für den Abruf der Umsätze | `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED` |
+
+Welche Zahlungsarten der Kunde sieht, stellst du beim Anbieter ein. Schlüssel aus dem Testmodus nimmt OpenBuch nicht an.
+
+Der **Webhook** ist freiwillig: Mit ihm erfährt OpenBuch sofort von einer Zahlung, ohne ihn, wenn der Kunde zurückkommt, sonst stündlich. Seine Adresse steht in den Einstellungen, etwa `https://kunden.example.de/api/eingang/zahlung/stripe`. Trag danach bei Stripe das Signaturgeheimnis (`whsec_…`) und bei PayPal die Webhook-ID ein. Eine Meldung ist nur ein Anstoß, den Stand holt OpenBuch immer selbst beim Anbieter.
+
+**Welche Rechnungen:** alle in Euro ab 0,50 €, die per Überweisung zu zahlen und noch offen sind. Stornierte, abgetretene, bereits bezahlte Rechnungen und solche mit [Lastschrift](rechnungen-zahlung.md#lastschrift) nicht. Die Vorgabe gilt für jede Rechnung; an der Karte **Online bezahlen** der Rechnung schaltest du sie einzeln aus oder ein.
+
+**Wie viel:** was offen ist. Bis zum Ende der Frist zieht OpenBuch das [Skonto](rechnungen-zahlung.md#skonto) ab, bei [Ratenzahlung](rechnungen-zahlung.md#ratenzahlung) zahlt der Kunde fällige Raten, sonst die nächste. Der Link einer Mahnung führt zur Rechnung; Mahngebühr und Zinsen sind darin nicht enthalten. Die Gebühr des Anbieters trägst du, OpenBuch schlägt sie nicht auf (§ 270a BGB).
+
+**Link und QR-Code:** In [E-Mails](#links) mit `{kundenlink}` steht der Weg zum Bezahlen, auch `{zahlungslink}` führt dann dorthin. Mit **QR-Code zum Bezahlen auf neue Rechnungen drucken** steht er neben dem GiroCode, an der Stelle des [Zahlungslinks](rechnungen-zahlung.md#zahlungslink). Dafür braucht das Kundenportal eine Adresse mit `https://` und der Kunde eine Postleitzahl oder E-Mail-Adresse.
+
+**Danach:** Der Kunde sieht sofort, dass bezahlt ist. Gebucht wird, wenn der Umsatz über den [Abruf von Stripe oder PayPal](bank-zahlungsdienstleister.md#verbindungen-über-die-api) da ist; dafür verbindest du dasselbe Konto auch bei den Konten. OpenBuch ordnet die Zahlung der Rechnung zu, bucht Skonto aus, und die Gebühr kommt als eigener Umsatz. Umsätze von Mollie ruft OpenBuch nicht ab: Dort ordnest du die Auszahlung auf dem Bankkonto zu.
+
+Eine SEPA-Lastschrift beim Anbieter braucht einige Tage. So lange steht die Zahlung an der Rechnung auf **In Bearbeitung**, und die Rechnung lässt sich nicht mahnen, höchstens 14 Tage lang. Scheitert die Lastschrift, ist die Rechnung wieder offen, und der Kunde kann neu bezahlen. Erstattest du eine Zahlung, machst du das beim Anbieter; die Erstattung kommt als Umsatz.
+
 ## Impressum und Datenschutz
 
-Die Seite nennt Firma, Anschrift, Kontakt, Register und USt-IdNr. aus deinen Firmendaten. Trag dazu die Adressen deines Impressums und deiner Datenschutzhinweise ein und nenn dort das Kundenportal: Es verarbeitet Name, E-Mail-Adresse, IP-Adresse und Unterschrift, um den Vertrag nachzuweisen.
+Die Seite nennt Firma, Anschrift, Kontakt, Register und USt-IdNr. aus deinen Firmendaten. Trag dazu die Adressen deines Impressums und deiner Datenschutzhinweise ein und nenn dort das Kundenportal: Es verarbeitet Name, E-Mail-Adresse, IP-Adresse und Unterschrift, um den Vertrag nachzuweisen. Bezahlt der Kunde online, nenn auch den Zahlungsdienstleister; OpenBuch gibt ihm Rechnungsnummer und Betrag weiter.
 
 ## Eigene Adresse
 
@@ -63,7 +87,7 @@ Das Kundenportal muss für deine Kunden erreichbar sein, der Rest von OpenBuch n
 
 ```
 kunden.example.de {
-	@portal path /k/* /api/k/* /assets/* /favicon.svg /apple-touch-icon.png
+	@portal path /k/* /api/k/* /api/eingang/zahlung/* /assets/* /favicon.svg /apple-touch-icon.png
 	handle @portal {
 		reverse_proxy app:3000
 	}

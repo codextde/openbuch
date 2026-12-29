@@ -3,6 +3,7 @@ import { buildQuoteDraftPdf, buildTimesheetDraftPdf, renderInvoiceDraftPdf, type
 import { db } from "../../db/index.ts";
 import { directDebitFor } from "./lastschrift.ts";
 import { UserError } from "../../errors.ts";
+import { zahllinkImEntwurf } from "../kundenlinks/index.ts";
 import { ansprechpartnerSnapshot, type Company, loadCompany, loadLetterhead, loadUnitCodes, withCustomLayout } from "../stammdaten/index.ts";
 import { invoiceDocumentTotals, invoiceTotalsById } from "./invoice-taxes.ts";
 import { deductedRefs } from "./advance-deductions.ts";
@@ -64,7 +65,10 @@ export async function invoiceDraftPdf(id: string, optionen: { ibanGekuerzt?: boo
     ),
     await belegSaetze(db, company, invoice),
   );
-  return withCustomLayout("rechnung", await loadLetterhead(db, invoice.letterheadProfileId), (letterhead) => renderInvoiceDraftPdf({ ...doc, ...letterhead }));
+  const zahllink = await zahllinkImEntwurf({ ...invoice, gross: doc.totals.gross });
+  return withCustomLayout("rechnung", await loadLetterhead(db, invoice.letterheadProfileId), (letterhead) =>
+    renderInvoiceDraftPdf({ ...doc, ...zahllink, ...letterhead }),
+  );
 }
 
 /**

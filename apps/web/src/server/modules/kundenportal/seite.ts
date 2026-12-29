@@ -1,14 +1,17 @@
+import type { z } from "zod";
 import { choiceProblem, inkOnAccent, legalInfo } from "@haben/core";
 import { legalLines, texts } from "@haben/dokumente";
-import type { PortalAnbieter, PortalAuftrag, PortalSeite } from "../../../lib/kundenportal.ts";
+import type { PortalAnbieter, PortalAuftrag, PortalBeleg, PortalSeite, PortalZahlung } from "../../../lib/kundenportal.ts";
 import { db } from "../../db/index.ts";
 import { generatedPdf } from "../../erzeugtes-pdf.ts";
 import { belegOf, challengeOf, type DocumentLink, loadPortalSettings, type PortalSettings } from "../kundenlinks/index.ts";
+import { beginneZahlung, portalZahlung } from "../online-zahlung/index.ts";
 import { getQuote } from "../rechnungen/index.ts";
 import { loadCompany, loadDesign, loadLogo } from "../stammdaten/index.ts";
 import { antworten, auftrag, geltendeAntwort, portalAngebot, verbraucherVertrag } from "./angebot.ts";
 import { VeraltetError } from "./antwort.ts";
 import { type Datei, type GeladenerBeleg, ladeBeleg } from "./beleg.ts";
+import type { zahlungSchema } from "./eingaben.ts";
 import { geltendeRechtstexte, rechtstext, rechtstextDatei } from "./rechtstexte.ts";
 import { freigabe } from "./zugang.ts";
 
@@ -38,6 +41,14 @@ async function anbieter({ seller, ansicht }: GeladenerBeleg, settings: PortalSet
   };
 }
 
+/** Online bezahlt, aber noch nicht gebucht: Für den Kunden ist die Rechnung erledigt */
+const BEZAHLT = { status: "bezahlt", offen: null, skonto: [] } as const satisfies Partial<PortalBeleg>;
+
+function nachZahlung(zahlung: PortalZahlung | null): Partial<PortalBeleg> {
+  if (zahlung?.art === "in_bearbeitung") return { status: "unterwegs" };
+  return zahlung?.art === "bezahlt" && zahlung.ganz ? BEZAHLT : {};
+}
+
 /** Die Seite zum Token. Ohne Cookie für jedes Token dieselbe Antwort, nur die Form des Tokens zählt */
 export async function portalSeite(headers: Headers, token: string): Promise<PortalSeite> {
   const zugang = await freigabe(headers, token);
@@ -47,19 +58,28 @@ export async function portalSeite(headers: Headers, token: string): Promise<Port
   if (zugang.art === "zu" || !beleg) {
     return { art: "zu", frage: challengeOf(token) ?? "plz", impressum: settings.imprintUrl, datenschutz: settings.privacyUrl };
   }
+  const zahlung = beleg.rechnungId ? await portalZahlung(beleg.rechnungId) : null;
   const data = beleg.ansicht.art === "angebot" ? await getQuote(belegOf(zugang.link).id) : null;
   const angebot = data && (await portalAngebot(data));
   const widerrufen = angebot?.widerrufen.some((w) => w.umfang === "") ?? false;
   return {
     art: "offen",
     ansicht: {
-      beleg: widerrufen ? { ...beleg.ansicht, status: "widerrufen" } : beleg.ansicht,
+      beleg: { ...beleg.ansicht, ...(widerrufen ? { status: "widerrufen" as const } : {}), ...nachZahlung(zahlung) },
       anbieter: await anbieter(beleg, settings),
       dateien: beleg.dateien.map(({ laden: _, ...datei }) => datei),
       angebot,
+      zahlung,
       gueltigBis: zugang.link.expiresAt,
     },
   };
+}
+
+/** Beginnt die Online-Zahlung und nennt die Seite des Anbieters */
+export async function portalBezahlen(link: DocumentLink, { provider, betrag }: z.output<typeof zahlungSchema>): Promise<{ url: string }> {
+  const beleg = await ladeBeleg(belegOf(link));
+  if (!beleg?.rechnungId) throw new VeraltetError("Dieser Beleg lässt sich nicht bezahlen.");
+  return { url: await beginneZahlung({ linkId: link.id, invoiceId: beleg.rechnungId, provider, betrag }) };
 }
 
 /** Der Auftrag nach einer Auswahl, für die laufende Summe auf der Seite */

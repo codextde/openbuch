@@ -6,11 +6,14 @@ export function KundenportalLinkCard() {
     <section className="card" aria-labelledby="kundenportal-heading">
       <h2 id="kundenportal-heading">Kundenportal</h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Kunden sehen Belege über einen Link und nehmen Angebote online an.
+        Kunden sehen Belege über einen Link, nehmen Angebote online an und bezahlen Rechnungen.
       </p>
       <div className="actions">
         <Link className="btn" to="/einstellungen/kundenportal">
           Kundenportal einrichten
+        </Link>
+        <Link className="btn" to="/einstellungen/online-zahlung">
+          Online bezahlen einrichten
         </Link>
       </div>
     </section>

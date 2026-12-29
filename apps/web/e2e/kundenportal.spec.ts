@@ -1,17 +1,51 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { axeVerstoesse, bestaetigen, CUSTOMERS, durchlaufSeite, einrichten, kontaktAnlegen, kundeWaehlen, ohneAxeVerstoesse } from "./einrichtung.ts";
+import { FalscheAnbieter, STRIPE_KEY } from "../src/server/test-zahlungsanbieter.ts";
+import { ONLINE_ZAHLUNG_PORT } from "./durchlaeufe.ts";
+import {
+  axeVerstoesse,
+  bestaetigen,
+  CUSTOMERS,
+  durchlaufSeite,
+  einrichten,
+  kontaktAnlegen,
+  kundeWaehlen,
+  ohneAxeVerstoesse,
+  rechnungFestschreiben,
+} from "./einrichtung.ts";
 import { bezeichnungFeld } from "./positionen.ts";
 import { gehe, warteAufHydrierung, warteAufSeite } from "./warten.ts";
 
 /*
  * Kundenportal in eigener Firma (Durchlauf „kundenportal“): einschalten, Angebot mit Kundenlink, der Kunde öffnet es ohne Konto in
- * einem eigenen Browser mit der Postleitzahl und nimmt es an, ein zweites unterschreibt er vor Ort, am Ende ist der Link zurückgezogen.
- * Grenzen, Verbraucherrechte und E-Mails prüfen die Tests neben dem Modul (modules/kundenportal).
+ * einem eigenen Browser mit der Postleitzahl und nimmt es an, ein zweites unterschreibt er vor Ort, der erste Link ist danach
+ * zurückgezogen. Danach bezahlt er eine Rechnung online; nur dieser Server fragt das nachgebaute Stripe (STRIPE_API_URL).
+ * Grenzen, Verbraucherrechte, E-Mails und Buchung prüfen die Tests neben den Modulen (kundenportal, online-zahlung).
  */
 
-const KUNDE = CUSTOMERS[0]!;
+test.describe.configure({ mode: "serial" });
 
-async function angebotFestschreiben(page: Page, bezeichnung: string): Promise<string> {
+const KUNDE = CUSTOMERS[0]!;
+const BEZAHLEN = /^1\.190,00\s€ bezahlen$/;
+
+let page: Page;
+let pageErrors: string[] = [];
+const anbieter = new FalscheAnbieter();
+
+test.beforeAll(async ({ browser }) => {
+  await anbieter.start(ONLINE_ZAHLUNG_PORT);
+  ({ page, pageErrors } = await durchlaufSeite(browser));
+});
+
+test.afterAll(async () => {
+  await page?.context().close();
+  await anbieter.stop();
+});
+
+test.afterEach(() => {
+  expect(pageErrors).toEqual([]);
+});
+
+async function angebotFestschreiben(bezeichnung: string): Promise<string> {
   await gehe(page, "/angebote/neu");
   await kundeWaehlen(page);
   await bezeichnungFeld(page, 1).fill(bezeichnung);
@@ -28,13 +62,20 @@ async function angebotFestschreiben(page: Page, bezeichnung: string): Promise<st
 /** Browser des Kunden: ohne Sitzung des Inhabers */
 async function kundenseite(browser: Browser, url: string): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "de-DE" });
-  const page = await context.newPage();
-  await page.goto(url);
-  await warteAufHydrierung(page);
-  return page;
+  const seite = await context.newPage();
+  await seite.goto(url);
+  await warteAufHydrierung(seite);
+  return seite;
 }
 
-async function unterschreiben(page: Page): Promise<void> {
+async function linkKopieren(): Promise<string> {
+  await page.getByRole("button", { name: "Link kopieren" }).click();
+  const link = await page.getByLabel("Neuer Link").inputValue();
+  expect(link).toMatch(/\/k\/p[\w-]{43}$/);
+  return link;
+}
+
+async function unterschreiben(): Promise<void> {
   const feld = page.locator(".unterschrift-feld svg");
   await feld.scrollIntoViewIfNeeded();
   const { x, y } = (await feld.boundingBox())!;
@@ -47,7 +88,6 @@ async function unterschreiben(page: Page): Promise<void> {
 
 test("Kunde öffnet ein Angebot über den Link, nimmt es an und unterschreibt ein zweites vor Ort", async ({ browser }) => {
   test.setTimeout(240_000);
-  const { page, pageErrors } = await durchlaufSeite(browser);
   await einrichten(page);
   await kontaktAnlegen(page, KUNDE);
 
@@ -61,10 +101,8 @@ test("Kunde öffnet ein Angebot über den Link, nimmt es an und unterschreibt ei
   await belehrung.getByRole("button", { name: "Text speichern" }).click();
   await expect(belehrung.getByText("Widerrufsbelehrung gespeichert.")).toBeVisible();
 
-  const angebotUrl = await angebotFestschreiben(page, "Workshop");
-  await page.getByRole("button", { name: "Link kopieren" }).click();
-  const link = await page.getByLabel("Neuer Link").inputValue();
-  expect(link).toMatch(/\/k\/p[\w-]{43}$/);
+  const angebotUrl = await angebotFestschreiben("Workshop");
+  const link = await linkKopieren();
 
   const kunde = await kundenseite(browser, link);
   await kunde.getByLabel("Postleitzahl").fill("99999");
@@ -98,7 +136,7 @@ test("Kunde öffnet ein Angebot über den Link, nimmt es an und unterschreibt ei
   await expect(kunde.getByRole("heading", { name: "Link nicht mehr gültig" })).toBeVisible();
   await kunde.context().close();
 
-  const zweites = await angebotFestschreiben(page, "Wartung");
+  const zweites = await angebotFestschreiben("Wartung");
   const vorOrt = `/unterschreiben/${zweites.split("/").at(-1)}`;
   await ohneAxeVerstoesse(page, [new URL(zweites).pathname, vorOrt]);
   await gehe(page, vorOrt);
@@ -106,10 +144,49 @@ test("Kunde öffnet ein Angebot über den Link, nimmt es an und unterschreibt ei
   await page.getByLabel("Ihr Vor- und Nachname").fill("Nora Nord");
   await page.getByRole("button", { name: "Angebot verbindlich annehmen" }).click();
   await expect(page.getByText("Unterschreiben Sie im Feld.")).toBeVisible();
-  await unterschreiben(page);
+  await unterschreiben();
   await page.getByRole("button", { name: "Angebot verbindlich annehmen" }).click();
   await page.waitForURL(/angebote\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("region", { name: "Vor Ort unterschrieben" })).toContainText("Nora Nord, Hamburg");
-  expect(pageErrors).toEqual([]);
-  await page.context().close();
+});
+
+test("Kunde bezahlt eine Rechnung über den Link bei Stripe und sieht sie danach als bezahlt", async ({ browser }) => {
+  test.setTimeout(180_000);
+  await gehe(page, "/einstellungen/online-zahlung");
+  const stripe = page.getByRole("region", { name: "Stripe" });
+  await stripe.getByRole("button", { name: "Stripe verbinden" }).click();
+  await stripe.getByLabel("API-Schlüssel").fill(STRIPE_KEY.replace("live", "test"));
+  await stripe.getByRole("button", { name: "Prüfen und verbinden" }).click();
+  await expect(stripe.getByText(/Das ist ein Schlüssel des Testmodus/)).toBeVisible();
+  await stripe.getByLabel("API-Schlüssel").fill(STRIPE_KEY);
+  await stripe.getByRole("button", { name: "Prüfen und verbinden" }).click();
+  await expect(stripe.getByText("Musterfirma · acct_1E2eBeispiel")).toBeVisible();
+  await expect(stripe.getByText("Karte, SEPA-Lastschrift, Klarna")).toBeVisible();
+
+  const heute = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  await rechnungFestschreiben(page, { customer: `${KUNDE.name} · ${KUNDE.city}`, date: heute, lines: [["Workshop", "1", "1000"]], gross: "1.190,00" });
+  const rechnung = new URL(page.url()).pathname;
+  await expect(page.getByRole("region", { name: "Online bezahlen" }).getByRole("checkbox")).toBeChecked();
+  const kunde = await kundenseite(browser, await linkKopieren());
+  await kunde.getByLabel("Postleitzahl").fill(KUNDE.zip);
+  await kunde.getByRole("button", { name: "Öffnen" }).click();
+  await expect(kunde.getByRole("button", { name: BEZAHLEN })).toBeVisible();
+  expect(await axeVerstoesse(kunde)).toEqual([]);
+  expect(await kunde.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+
+  // Erst abgebrochen, dann bezahlt: Beide Male führt der Weg zurück zur Rechnung, ohne dass Stripe den Link kennt
+  await kunde.getByRole("button", { name: BEZAHLEN }).click();
+  await expect(kunde.getByRole("heading", { name: /^Rechnung / })).toBeVisible();
+  await kunde.getByRole("link", { name: "Abbrechen" }).click();
+  await kunde.getByRole("button", { name: BEZAHLEN }).click();
+  await kunde.getByRole("link", { name: "Bezahlen", exact: true }).click();
+  await expect(kunde.getByText(/1\.190,00\s€ .*eingegangen/)).toBeVisible();
+  await expect(kunde.getByRole("button", { name: /bezahlen/ })).toHaveCount(0);
+  expect(anbieter.zahlungen.size).toBe(1);
+  expect(anbieter.letzte().zurueck).not.toMatch(/\/k\/p/);
+  await kunde.context().close();
+
+  await gehe(page, rechnung);
+  await expect(page.getByRole("region", { name: "Online bezahlen" })).toContainText("1.190,00");
+  await ohneAxeVerstoesse(page, [rechnung, "/einstellungen/online-zahlung"]);
 });

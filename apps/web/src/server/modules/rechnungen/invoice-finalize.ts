@@ -236,7 +236,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   const totals = recalculated?.totals ?? (await invoiceTotalsById([id], tx)).get(id)!;
   const { positionen, waehrung } = await kostenstellenFuerBuchung(tx, invoice, lines, totals, replacement, corrects, recalculated);
   await pruefeRueckfragen(tx, { invoice, buyer, corrects, company, totals, umsatzStand }, bestaetigt);
-  const { doc, rendered, nachweis } = await renderFinal(tx, invoice, lines, recalculated, totals, {
+  const { doc, rendered, nachweis, zahllinkSpeichern } = await renderFinal(tx, invoice, lines, recalculated, totals, {
     seller,
     buyer,
     number,
@@ -255,6 +255,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   await pruefeEuSchwelle(tx, invoice, buyer, totals.net, company, bestaetigt?.euSchwelle);
   // Vor dem Statuswechsel: danach sperrt die Datenbank die Anhänge (invoice_attachments_locked)
   await attachTimesheet(tx, id, nachweis);
+  await zahllinkSpeichern(tx);
   const [finalized] = await withAdvanceVatChange(
     tx,
     id,

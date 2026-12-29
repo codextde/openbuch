@@ -1,4 +1,4 @@
-import { DUNNING_LEVELS, type DunningLevel, skontoFristen } from "@haben/core";
+import { DUNNING_LEVELS, type DunningLevel, skontoZahlfristen } from "@haben/core";
 import { invoiceFilename, invoiceKindTitle, type Buyer, type Language, type Seller, texts } from "@haben/dokumente";
 import { eq, sql } from "drizzle-orm";
 import type { PortalBeleg, PortalDatei, PortalStatus } from "../../../lib/kundenportal.ts";
@@ -6,13 +6,12 @@ import { db, schema } from "../../db/index.ts";
 import { generatedPdf } from "../../erzeugtes-pdf.ts";
 import { today } from "../../today.ts";
 import type { LinkBeleg } from "../kundenlinks/index.ts";
+import { rechnungsstand, type Rechnungsstand } from "../online-zahlung/index.ts";
 import {
   deliveryNoteFile,
   documentGross,
   getQuote,
   listDraftAttachments,
-  listInvoices,
-  listInvoicesOfContact,
   listQuoteAttachments,
   loadDunningPdf,
   loadInvoiceAttachment,
@@ -22,6 +21,7 @@ import {
   orderCalculation,
   quoteStatus,
 } from "../rechnungen/index.ts";
+import { loadCompany } from "../stammdaten/index.ts";
 
 /* Der Beleg hinter einem Link: was die Seite zeigt und welche Dateien dazugehören. Interne Angaben gehen nicht mit. */
 
@@ -39,6 +39,8 @@ export interface GeladenerBeleg {
   seller: Seller | null;
   buyer: Buyer | null;
   contactId: string | null;
+  /** Rechnung hinter dem Beleg, die der Kunde bezahlen kann */
+  rechnungId?: string;
   dateien: Quelle[];
 }
 
@@ -96,18 +98,6 @@ async function angebot(id: string): Promise<GeladenerBeleg | null> {
   };
 }
 
-/** Was der Kunde zur Rechnung noch schuldet: ihr offener Betrag, gemindert um offene Korrekturen, wie beim Mahnen (dunning.ts, owed) */
-export async function rechnungsstand(id: string, contactId: string | null) {
-  const heute = today();
-  const liste = contactId ? await listInvoicesOfContact(heute, contactId) : await listInvoices(heute, id);
-  const rechnung = liste.find((i) => i.id === id);
-  if (!rechnung) return null;
-  const korrekturen = liste.filter((c) => c.kind === "korrektur" && c.correctsId === id).reduce((summe, c) => summe + c.open, 0);
-  return { ...rechnung, offen: rechnung.kind === "rechnung" ? Math.max(rechnung.open + korrekturen, 0) : 0 };
-}
-
-export type Rechnungsstand = NonNullable<Awaited<ReturnType<typeof rechnungsstand>>>;
-
 const RECHNUNG_STATUS: Partial<Record<Rechnungsstand["listStatus"], PortalStatus>> = {
   offen: "offen",
   teilbezahlt: "teilbezahlt",
@@ -120,7 +110,12 @@ async function rechnung(id: string): Promise<GeladenerBeleg | null> {
   const [row] = await db.select().from(schema.invoices).where(eq(schema.invoices.id, id));
   if (row?.status !== "final" || !row.number) return null;
   const number = row.number;
-  const [stand, anhaenge, betrag] = await Promise.all([rechnungsstand(id, row.contactId), listDraftAttachments(id), documentGross(row)]);
+  const [stand, anhaenge, betrag, { bundesland }] = await Promise.all([
+    rechnungsstand(id, row.contactId),
+    listDraftAttachments(id),
+    documentGross(row),
+    loadCompany(),
+  ]);
   const t = texts(row.language);
   const zahlbar = row.kind === "rechnung" && row.paymentMethod === "ueberweisung" && !row.factoring;
   const offen = stand && stand.offen > 0 && row.currency === "EUR" ? stand.offen : null;
@@ -141,8 +136,8 @@ async function rechnung(id: string): Promise<GeladenerBeleg | null> {
       // Skonto nur, solange noch nichts bezahlt ist und eine Frist läuft
       skonto:
         zahlbar && offen !== null && offen === row.gross
-          ? skontoFristen(row.skonto, row.issueDate, row.gross)
-              .filter((s) => s.until >= heute)
+          ? skontoZahlfristen(row.skonto, row.issueDate, row.gross, bundesland)
+              .filter((s) => s.paidBy >= heute)
               .map((s) => ({ bis: s.until, satz: s.percent, abzug: s.amount, betrag: s.payable }))
           : [],
       kunde: row.buyer?.name ?? "",
@@ -150,6 +145,7 @@ async function rechnung(id: string): Promise<GeladenerBeleg | null> {
     seller: row.seller,
     buyer: row.buyer,
     contactId: row.contactId,
+    rechnungId: id,
     dateien: [
       pdfQuelle(`${titel} ${number}`, async () => {
         const pdf = await generatedPdf(row.pdf, row.pdfSha256);

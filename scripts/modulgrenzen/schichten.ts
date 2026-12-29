@@ -47,6 +47,7 @@ export const SCHICHTEN = [
   "amazon",
   "etsy",
   "zahlungsdienstleister",
+  "online-zahlung",
   "kundenportal",
   "mcp",
   "api",

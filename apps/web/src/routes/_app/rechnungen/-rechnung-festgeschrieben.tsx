@@ -15,6 +15,7 @@ import { cancelFinalInvoice, correctFinalInvoice } from "../../../server/functio
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { KorrekturAktionen } from "../../../components/KorrekturAktionen.tsx";
 import { KundenlinkCard } from "../../../components/KundenlinkCard.tsx";
+import { RechnungOnlineZahlungCard } from "../../../components/online-zahlung/RechnungOnlineZahlungCard.tsx";
 import { PdfVorschau } from "../../../components/PdfVorschau.tsx";
 import { Ausbuchungen, Payments, useAusbuchen } from "./-rechnung-zahlungen.tsx";
 import { beimKunden, type Detail, naechsterSchritt, titleOf, versendet } from "./-rechnung-daten.ts";
@@ -85,6 +86,7 @@ export function FinalInvoice({ data }: { data: Detail }) {
           />
 
           {inhaber && <KundenlinkCard kind="rechnung" id={invoice.id} />}
+          {inhaber && invoice.kind === "rechnung" && <RechnungOnlineZahlungCard id={invoice.id} />}
 
           <Ratenzahlung
             data={data}

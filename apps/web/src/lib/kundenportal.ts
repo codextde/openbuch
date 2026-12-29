@@ -10,6 +10,8 @@ export type PortalStatus =
   | "offen"
   | "teilbezahlt"
   | "ueberfaellig"
+  /** Eine Online-Zahlung läuft noch */
+  | "unterwegs"
   | "bezahlt"
   | "storniert"
   | "ersetzt"
@@ -115,11 +117,27 @@ export interface PortalAngebot {
   widerrufen: { am: Date; umfang: string }[];
 }
 
+/** Online bezahlen, was auf der Rechnung offen ist */
+export type PortalZahlung =
+  | {
+      art: "moeglich";
+      betrag: Cents;
+      skonto: { abzug: Cents; bis: string } | null;
+      raten: { von: number; nummern: number[] } | null;
+      /** Der letzte Versuch ist gescheitert */
+      gescheitert: boolean;
+      anbieter: { provider: string; name: string; methods: string[] }[];
+    }
+  | { art: "in_bearbeitung"; betrag: Cents; am: Date | null }
+  /** Eingegangen, aber noch nicht gebucht; `ganz`: danach ist nichts mehr offen */
+  | { art: "bezahlt"; betrag: Cents; am: Date | null; ganz: boolean };
+
 export interface PortalAnsicht {
   beleg: PortalBeleg;
   anbieter: PortalAnbieter;
   dateien: PortalDatei[];
   angebot: PortalAngebot | null;
+  zahlung: PortalZahlung | null;
   gueltigBis: Date;
 }
 

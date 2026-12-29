@@ -1,12 +1,11 @@
 import { randomInt } from "node:crypto";
-import { rateLimitKey } from "@speicherstadt/auth-security/ip";
 import { eq, sql } from "drizzle-orm";
-import { clientIp } from "../../client-ip.ts";
 import { withActor } from "../../db/actor.ts";
 import { db } from "../../db/index.ts";
 import { portalCodes } from "../../db/openbuch/kundenportal.ts";
 import {
   alteVersucheLoeschen,
+  anfrageIp,
   belegFakten,
   belegOf,
   challengeOf,
@@ -52,9 +51,6 @@ export type OeffnenErgebnis =
   | { art: "abgelaufen" }
   | { art: "falsch" }
   | { art: "zu_viele"; gesperrt: boolean };
-
-/** Adresse des Anfragenden für die Zähler, bei IPv6 das Netz /64 */
-export const anfrageIp = (request: Request) => rateLimitKey(clientIp(request) ?? "") ?? "unbekannt";
 
 async function mindestens<T>(work: Promise<T>): Promise<T> {
   const [result] = await Promise.all([work, new Promise((fertig) => setTimeout(fertig, MINDESTDAUER_MS))]);

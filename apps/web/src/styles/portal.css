@@ -53,3 +53,6 @@
 .portal-fuss h2 { margin: 0 0 8px; font-size: 16px; }
 .portal-fuss address { font-style: normal; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .portal-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+
+.portal-anbieter { display: flex; flex-direction: column; gap: 8px; }
+.portal-anbieter + .portal-anbieter { padding-top: 16px; border-top: 1px solid var(--line-soft); }

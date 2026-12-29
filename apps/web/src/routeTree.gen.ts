@@ -48,6 +48,7 @@ import { Route as ApiMetricsRouteImport } from './routes/api/metrics'
 import { Route as ApiRechnungenZipRouteImport } from './routes/api/rechnungen-zip'
 import { Route as EinladungTokenRouteImport } from './routes/einladung.$token'
 import { Route as KTokenRouteImport } from './routes/k.$token'
+import { Route as KZurueckRouteImport } from './routes/k.zurueck'
 import { Route as OauthAutorisierenRouteImport } from './routes/oauth/autorisieren'
 import { Route as PasswortNeuTokenRouteImport } from './routes/passwort-neu.$token'
 import { Route as SsoErneuernRouteImport } from './routes/sso/erneuern'
@@ -83,6 +84,7 @@ import { Route as AppDauerbelegeIdRouteImport } from './routes/_app/dauerbelege/
 import { Route as AppDauerbelegeNeuRouteImport } from './routes/_app/dauerbelege/neu'
 import { Route as AppEinstellungenGewinnermittlungRouteImport } from './routes/_app/einstellungen_.gewinnermittlung'
 import { Route as AppEinstellungenKundenportalRouteImport } from './routes/_app/einstellungen_.kundenportal'
+import { Route as AppEinstellungenOnlineZahlungRouteImport } from './routes/_app/einstellungen_.online-zahlung'
 import { Route as AppEinstellungenUmzugRouteImport } from './routes/_app/einstellungen_.umzug'
 import { Route as AppEinstellungenVerfahrensdokumentationRouteImport } from './routes/_app/einstellungen_.verfahrensdokumentation'
 import { Route as AppJahreserklaerungIndexRouteImport } from './routes/_app/jahreserklaerung/index'
@@ -185,12 +187,14 @@ import { Route as ApiAuswertungenKostenstellenFormatRouteImport } from './routes
 import { Route as ApiAuswertungenKundenFormatRouteImport } from './routes/api/auswertungen/kunden.$format'
 import { Route as ApiBelegseiteIdNrRouteImport } from './routes/api/belegseite/$id.$nr'
 import { Route as ApiDokumentArtIdRouteImport } from './routes/api/dokument/$art.$id'
+import { Route as ApiEingangZahlungProviderRouteImport } from './routes/api/eingang/zahlung.$provider'
 import { Route as ApiEntwurfAngebotIdRouteImport } from './routes/api/entwurf/angebot.$id'
 import { Route as ApiEntwurfRechnungIdRouteImport } from './routes/api/entwurf/rechnung.$id'
 import { Route as ApiEntwurfStundennachweisIdRouteImport } from './routes/api/entwurf/stundennachweis.$id'
 import { Route as ApiJahreserklaerungArbeitszimmerJahrRouteImport } from './routes/api/jahreserklaerung/arbeitszimmer.$jahr'
 import { Route as ApiKTokenAblehnenRouteImport } from './routes/api/k/$token.ablehnen'
 import { Route as ApiKTokenAnnehmenRouteImport } from './routes/api/k/$token.annehmen'
+import { Route as ApiKTokenBezahlenRouteImport } from './routes/api/k/$token.bezahlen'
 import { Route as ApiKTokenCodeRouteImport } from './routes/api/k/$token.code'
 import { Route as ApiKTokenOeffnenRouteImport } from './routes/api/k/$token.oeffnen'
 import { Route as ApiKTokenSummeRouteImport } from './routes/api/k/$token.summe'
@@ -400,6 +404,11 @@ const KTokenRoute = KTokenRouteImport.update({
   path: '/k/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KZurueckRoute = KZurueckRouteImport.update({
+  id: '/k/zurueck',
+  path: '/k/zurueck',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OauthAutorisierenRoute = OauthAutorisierenRouteImport.update({
   id: '/oauth/autorisieren',
   path: '/oauth/autorisieren',
@@ -582,6 +591,12 @@ const AppEinstellungenKundenportalRoute =
   AppEinstellungenKundenportalRouteImport.update({
     id: '/einstellungen_/kundenportal',
     path: '/einstellungen/kundenportal',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppEinstellungenOnlineZahlungRoute =
+  AppEinstellungenOnlineZahlungRouteImport.update({
+    id: '/einstellungen_/online-zahlung',
+    path: '/einstellungen/online-zahlung',
     getParentRoute: () => AppRoute,
   } as any)
 const AppEinstellungenUmzugRoute = AppEinstellungenUmzugRouteImport.update({
@@ -1118,6 +1133,12 @@ const ApiDokumentArtIdRoute = ApiDokumentArtIdRouteImport.update({
   path: '/api/dokument/$art/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiEingangZahlungProviderRoute =
+  ApiEingangZahlungProviderRouteImport.update({
+    id: '/api/eingang/zahlung/$provider',
+    path: '/api/eingang/zahlung/$provider',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiEntwurfAngebotIdRoute = ApiEntwurfAngebotIdRouteImport.update({
   id: '/api/entwurf/angebot/$id',
   path: '/api/entwurf/angebot/$id',
@@ -1148,6 +1169,11 @@ const ApiKTokenAblehnenRoute = ApiKTokenAblehnenRouteImport.update({
 const ApiKTokenAnnehmenRoute = ApiKTokenAnnehmenRouteImport.update({
   id: '/api/k/$token/annehmen',
   path: '/api/k/$token/annehmen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiKTokenBezahlenRoute = ApiKTokenBezahlenRouteImport.update({
+  id: '/api/k/$token/bezahlen',
+  path: '/api/k/$token/bezahlen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiKTokenCodeRoute = ApiKTokenCodeRouteImport.update({
@@ -1254,6 +1280,7 @@ export interface FileRoutesByFullPath {
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/k/$token': typeof KTokenRoute
+  '/k/zurueck': typeof KZurueckRoute
   '/oauth/autorisieren': typeof OauthAutorisierenRoute
   '/passwort-neu/$token': typeof PasswortNeuTokenRoute
   '/sso/erneuern': typeof SsoErneuernRoute
@@ -1280,6 +1307,7 @@ export interface FileRoutesByFullPath {
   '/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
   '/einstellungen/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/einstellungen/kundenportal': typeof AppEinstellungenKundenportalRoute
+  '/einstellungen/online-zahlung': typeof AppEinstellungenOnlineZahlungRoute
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
@@ -1388,12 +1416,14 @@ export interface FileRoutesByFullPath {
   '/api/auswertungen/kunden/$format': typeof ApiAuswertungenKundenFormatRoute
   '/api/belegseite/$id/$nr': typeof ApiBelegseiteIdNrRoute
   '/api/dokument/$art/$id': typeof ApiDokumentArtIdRoute
+  '/api/eingang/zahlung/$provider': typeof ApiEingangZahlungProviderRoute
   '/api/entwurf/angebot/$id': typeof ApiEntwurfAngebotIdRoute
   '/api/entwurf/rechnung/$id': typeof ApiEntwurfRechnungIdRoute
   '/api/entwurf/stundennachweis/$id': typeof ApiEntwurfStundennachweisIdRoute
   '/api/jahreserklaerung/arbeitszimmer/$jahr': typeof ApiJahreserklaerungArbeitszimmerJahrRoute
   '/api/k/$token/ablehnen': typeof ApiKTokenAblehnenRoute
   '/api/k/$token/annehmen': typeof ApiKTokenAnnehmenRoute
+  '/api/k/$token/bezahlen': typeof ApiKTokenBezahlenRoute
   '/api/k/$token/code': typeof ApiKTokenCodeRoute
   '/api/k/$token/oeffnen': typeof ApiKTokenOeffnenRoute
   '/api/k/$token/summe': typeof ApiKTokenSummeRoute
@@ -1448,6 +1478,7 @@ export interface FileRoutesByTo {
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/k/$token': typeof KTokenRoute
+  '/k/zurueck': typeof KZurueckRoute
   '/oauth/autorisieren': typeof OauthAutorisierenRoute
   '/passwort-neu/$token': typeof PasswortNeuTokenRoute
   '/sso/erneuern': typeof SsoErneuernRoute
@@ -1475,6 +1506,7 @@ export interface FileRoutesByTo {
   '/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
   '/einstellungen/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/einstellungen/kundenportal': typeof AppEinstellungenKundenportalRoute
+  '/einstellungen/online-zahlung': typeof AppEinstellungenOnlineZahlungRoute
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
@@ -1583,12 +1615,14 @@ export interface FileRoutesByTo {
   '/api/auswertungen/kunden/$format': typeof ApiAuswertungenKundenFormatRoute
   '/api/belegseite/$id/$nr': typeof ApiBelegseiteIdNrRoute
   '/api/dokument/$art/$id': typeof ApiDokumentArtIdRoute
+  '/api/eingang/zahlung/$provider': typeof ApiEingangZahlungProviderRoute
   '/api/entwurf/angebot/$id': typeof ApiEntwurfAngebotIdRoute
   '/api/entwurf/rechnung/$id': typeof ApiEntwurfRechnungIdRoute
   '/api/entwurf/stundennachweis/$id': typeof ApiEntwurfStundennachweisIdRoute
   '/api/jahreserklaerung/arbeitszimmer/$jahr': typeof ApiJahreserklaerungArbeitszimmerJahrRoute
   '/api/k/$token/ablehnen': typeof ApiKTokenAblehnenRoute
   '/api/k/$token/annehmen': typeof ApiKTokenAnnehmenRoute
+  '/api/k/$token/bezahlen': typeof ApiKTokenBezahlenRoute
   '/api/k/$token/code': typeof ApiKTokenCodeRoute
   '/api/k/$token/oeffnen': typeof ApiKTokenOeffnenRoute
   '/api/k/$token/summe': typeof ApiKTokenSummeRoute
@@ -1645,6 +1679,7 @@ export interface FileRoutesById {
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/k/$token': typeof KTokenRoute
+  '/k/zurueck': typeof KZurueckRoute
   '/oauth/autorisieren': typeof OauthAutorisierenRoute
   '/passwort-neu/$token': typeof PasswortNeuTokenRoute
   '/sso/erneuern': typeof SsoErneuernRoute
@@ -1672,6 +1707,7 @@ export interface FileRoutesById {
   '/_app/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
   '/_app/einstellungen_/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/_app/einstellungen_/kundenportal': typeof AppEinstellungenKundenportalRoute
+  '/_app/einstellungen_/online-zahlung': typeof AppEinstellungenOnlineZahlungRoute
   '/_app/einstellungen_/umzug': typeof AppEinstellungenUmzugRoute
   '/_app/einstellungen_/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/_app/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
@@ -1780,12 +1816,14 @@ export interface FileRoutesById {
   '/api/auswertungen/kunden/$format': typeof ApiAuswertungenKundenFormatRoute
   '/api/belegseite/$id/$nr': typeof ApiBelegseiteIdNrRoute
   '/api/dokument/$art/$id': typeof ApiDokumentArtIdRoute
+  '/api/eingang/zahlung/$provider': typeof ApiEingangZahlungProviderRoute
   '/api/entwurf/angebot/$id': typeof ApiEntwurfAngebotIdRoute
   '/api/entwurf/rechnung/$id': typeof ApiEntwurfRechnungIdRoute
   '/api/entwurf/stundennachweis/$id': typeof ApiEntwurfStundennachweisIdRoute
   '/api/jahreserklaerung/arbeitszimmer/$jahr': typeof ApiJahreserklaerungArbeitszimmerJahrRoute
   '/api/k/$token/ablehnen': typeof ApiKTokenAblehnenRoute
   '/api/k/$token/annehmen': typeof ApiKTokenAnnehmenRoute
+  '/api/k/$token/bezahlen': typeof ApiKTokenBezahlenRoute
   '/api/k/$token/code': typeof ApiKTokenCodeRoute
   '/api/k/$token/oeffnen': typeof ApiKTokenOeffnenRoute
   '/api/k/$token/summe': typeof ApiKTokenSummeRoute
@@ -1843,6 +1881,7 @@ export interface FileRouteTypes {
     | '/api/rechnungen-zip'
     | '/einladung/$token'
     | '/k/$token'
+    | '/k/zurueck'
     | '/oauth/autorisieren'
     | '/passwort-neu/$token'
     | '/sso/erneuern'
@@ -1869,6 +1908,7 @@ export interface FileRouteTypes {
     | '/dauerbelege/neu'
     | '/einstellungen/gewinnermittlung'
     | '/einstellungen/kundenportal'
+    | '/einstellungen/online-zahlung'
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
     | '/jahreserklaerung/$jahr'
@@ -1977,12 +2017,14 @@ export interface FileRouteTypes {
     | '/api/auswertungen/kunden/$format'
     | '/api/belegseite/$id/$nr'
     | '/api/dokument/$art/$id'
+    | '/api/eingang/zahlung/$provider'
     | '/api/entwurf/angebot/$id'
     | '/api/entwurf/rechnung/$id'
     | '/api/entwurf/stundennachweis/$id'
     | '/api/jahreserklaerung/arbeitszimmer/$jahr'
     | '/api/k/$token/ablehnen'
     | '/api/k/$token/annehmen'
+    | '/api/k/$token/bezahlen'
     | '/api/k/$token/code'
     | '/api/k/$token/oeffnen'
     | '/api/k/$token/summe'
@@ -2037,6 +2079,7 @@ export interface FileRouteTypes {
     | '/api/rechnungen-zip'
     | '/einladung/$token'
     | '/k/$token'
+    | '/k/zurueck'
     | '/oauth/autorisieren'
     | '/passwort-neu/$token'
     | '/sso/erneuern'
@@ -2064,6 +2107,7 @@ export interface FileRouteTypes {
     | '/dauerbelege/neu'
     | '/einstellungen/gewinnermittlung'
     | '/einstellungen/kundenportal'
+    | '/einstellungen/online-zahlung'
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
     | '/jahreserklaerung/$jahr'
@@ -2172,12 +2216,14 @@ export interface FileRouteTypes {
     | '/api/auswertungen/kunden/$format'
     | '/api/belegseite/$id/$nr'
     | '/api/dokument/$art/$id'
+    | '/api/eingang/zahlung/$provider'
     | '/api/entwurf/angebot/$id'
     | '/api/entwurf/rechnung/$id'
     | '/api/entwurf/stundennachweis/$id'
     | '/api/jahreserklaerung/arbeitszimmer/$jahr'
     | '/api/k/$token/ablehnen'
     | '/api/k/$token/annehmen'
+    | '/api/k/$token/bezahlen'
     | '/api/k/$token/code'
     | '/api/k/$token/oeffnen'
     | '/api/k/$token/summe'
@@ -2233,6 +2279,7 @@ export interface FileRouteTypes {
     | '/api/rechnungen-zip'
     | '/einladung/$token'
     | '/k/$token'
+    | '/k/zurueck'
     | '/oauth/autorisieren'
     | '/passwort-neu/$token'
     | '/sso/erneuern'
@@ -2260,6 +2307,7 @@ export interface FileRouteTypes {
     | '/_app/dauerbelege/neu'
     | '/_app/einstellungen_/gewinnermittlung'
     | '/_app/einstellungen_/kundenportal'
+    | '/_app/einstellungen_/online-zahlung'
     | '/_app/einstellungen_/umzug'
     | '/_app/einstellungen_/verfahrensdokumentation'
     | '/_app/jahreserklaerung/$jahr'
@@ -2368,12 +2416,14 @@ export interface FileRouteTypes {
     | '/api/auswertungen/kunden/$format'
     | '/api/belegseite/$id/$nr'
     | '/api/dokument/$art/$id'
+    | '/api/eingang/zahlung/$provider'
     | '/api/entwurf/angebot/$id'
     | '/api/entwurf/rechnung/$id'
     | '/api/entwurf/stundennachweis/$id'
     | '/api/jahreserklaerung/arbeitszimmer/$jahr'
     | '/api/k/$token/ablehnen'
     | '/api/k/$token/annehmen'
+    | '/api/k/$token/bezahlen'
     | '/api/k/$token/code'
     | '/api/k/$token/oeffnen'
     | '/api/k/$token/summe'
@@ -2412,6 +2462,7 @@ export interface RootRouteChildren {
   ApiRechnungenZipRoute: typeof ApiRechnungenZipRoute
   EinladungTokenRoute: typeof EinladungTokenRoute
   KTokenRoute: typeof KTokenRoute
+  KZurueckRoute: typeof KZurueckRoute
   OauthAutorisierenRoute: typeof OauthAutorisierenRoute
   PasswortNeuTokenRoute: typeof PasswortNeuTokenRoute
   SsoErneuernRoute: typeof SsoErneuernRoute
@@ -2476,12 +2527,14 @@ export interface RootRouteChildren {
   ApiAuswertungenKundenFormatRoute: typeof ApiAuswertungenKundenFormatRoute
   ApiBelegseiteIdNrRoute: typeof ApiBelegseiteIdNrRoute
   ApiDokumentArtIdRoute: typeof ApiDokumentArtIdRoute
+  ApiEingangZahlungProviderRoute: typeof ApiEingangZahlungProviderRoute
   ApiEntwurfAngebotIdRoute: typeof ApiEntwurfAngebotIdRoute
   ApiEntwurfRechnungIdRoute: typeof ApiEntwurfRechnungIdRoute
   ApiEntwurfStundennachweisIdRoute: typeof ApiEntwurfStundennachweisIdRoute
   ApiJahreserklaerungArbeitszimmerJahrRoute: typeof ApiJahreserklaerungArbeitszimmerJahrRoute
   ApiKTokenAblehnenRoute: typeof ApiKTokenAblehnenRoute
   ApiKTokenAnnehmenRoute: typeof ApiKTokenAnnehmenRoute
+  ApiKTokenBezahlenRoute: typeof ApiKTokenBezahlenRoute
   ApiKTokenCodeRoute: typeof ApiKTokenCodeRoute
   ApiKTokenOeffnenRoute: typeof ApiKTokenOeffnenRoute
   ApiKTokenSummeRoute: typeof ApiKTokenSummeRoute
@@ -2771,6 +2824,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/k/zurueck': {
+      id: '/k/zurueck'
+      path: '/k/zurueck'
+      fullPath: '/k/zurueck'
+      preLoaderRoute: typeof KZurueckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/oauth/autorisieren': {
       id: '/oauth/autorisieren'
       path: '/oauth/autorisieren'
@@ -3014,6 +3074,13 @@ declare module '@tanstack/react-router' {
       path: '/einstellungen/kundenportal'
       fullPath: '/einstellungen/kundenportal'
       preLoaderRoute: typeof AppEinstellungenKundenportalRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/einstellungen_/online-zahlung': {
+      id: '/_app/einstellungen_/online-zahlung'
+      path: '/einstellungen/online-zahlung'
+      fullPath: '/einstellungen/online-zahlung'
+      preLoaderRoute: typeof AppEinstellungenOnlineZahlungRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/einstellungen_/umzug': {
@@ -3730,6 +3797,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDokumentArtIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/eingang/zahlung/$provider': {
+      id: '/api/eingang/zahlung/$provider'
+      path: '/api/eingang/zahlung/$provider'
+      fullPath: '/api/eingang/zahlung/$provider'
+      preLoaderRoute: typeof ApiEingangZahlungProviderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/entwurf/angebot/$id': {
       id: '/api/entwurf/angebot/$id'
       path: '/api/entwurf/angebot/$id'
@@ -3770,6 +3844,13 @@ declare module '@tanstack/react-router' {
       path: '/api/k/$token/annehmen'
       fullPath: '/api/k/$token/annehmen'
       preLoaderRoute: typeof ApiKTokenAnnehmenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/k/$token/bezahlen': {
+      id: '/api/k/$token/bezahlen'
+      path: '/api/k/$token/bezahlen'
+      fullPath: '/api/k/$token/bezahlen'
+      preLoaderRoute: typeof ApiKTokenBezahlenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/k/$token/code': {
@@ -3900,6 +3981,7 @@ interface AppRouteChildren {
   AppDauerbelegeNeuRoute: typeof AppDauerbelegeNeuRoute
   AppEinstellungenGewinnermittlungRoute: typeof AppEinstellungenGewinnermittlungRoute
   AppEinstellungenKundenportalRoute: typeof AppEinstellungenKundenportalRoute
+  AppEinstellungenOnlineZahlungRoute: typeof AppEinstellungenOnlineZahlungRoute
   AppEinstellungenUmzugRoute: typeof AppEinstellungenUmzugRoute
   AppEinstellungenVerfahrensdokumentationRoute: typeof AppEinstellungenVerfahrensdokumentationRoute
   AppJahreserklaerungJahrRoute: typeof AppJahreserklaerungJahrRoute
@@ -3994,6 +4076,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDauerbelegeNeuRoute: AppDauerbelegeNeuRoute,
   AppEinstellungenGewinnermittlungRoute: AppEinstellungenGewinnermittlungRoute,
   AppEinstellungenKundenportalRoute: AppEinstellungenKundenportalRoute,
+  AppEinstellungenOnlineZahlungRoute: AppEinstellungenOnlineZahlungRoute,
   AppEinstellungenUmzugRoute: AppEinstellungenUmzugRoute,
   AppEinstellungenVerfahrensdokumentationRoute:
     AppEinstellungenVerfahrensdokumentationRoute,
@@ -4089,6 +4172,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRechnungenZipRoute: ApiRechnungenZipRoute,
   EinladungTokenRoute: EinladungTokenRoute,
   KTokenRoute: KTokenRoute,
+  KZurueckRoute: KZurueckRoute,
   OauthAutorisierenRoute: OauthAutorisierenRoute,
   PasswortNeuTokenRoute: PasswortNeuTokenRoute,
   SsoErneuernRoute: SsoErneuernRoute,
@@ -4154,6 +4238,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuswertungenKundenFormatRoute: ApiAuswertungenKundenFormatRoute,
   ApiBelegseiteIdNrRoute: ApiBelegseiteIdNrRoute,
   ApiDokumentArtIdRoute: ApiDokumentArtIdRoute,
+  ApiEingangZahlungProviderRoute: ApiEingangZahlungProviderRoute,
   ApiEntwurfAngebotIdRoute: ApiEntwurfAngebotIdRoute,
   ApiEntwurfRechnungIdRoute: ApiEntwurfRechnungIdRoute,
   ApiEntwurfStundennachweisIdRoute: ApiEntwurfStundennachweisIdRoute,
@@ -4161,6 +4246,7 @@ const rootRouteChildren: RootRouteChildren = {
     ApiJahreserklaerungArbeitszimmerJahrRoute,
   ApiKTokenAblehnenRoute: ApiKTokenAblehnenRoute,
   ApiKTokenAnnehmenRoute: ApiKTokenAnnehmenRoute,
+  ApiKTokenBezahlenRoute: ApiKTokenBezahlenRoute,
   ApiKTokenCodeRoute: ApiKTokenCodeRoute,
   ApiKTokenOeffnenRoute: ApiKTokenOeffnenRoute,
   ApiKTokenSummeRoute: ApiKTokenSummeRoute,

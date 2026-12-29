@@ -3,7 +3,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { documentLinkEvents, documentLinks, type LinkKind } from "../../db/openbuch/kundenportal.ts";
 import { today } from "../../today.ts";
-import { belegFuerLink, codeAdressen, linkBis, type LinkBeleg, LINK_SPALTE, linkSpalte, widerrufBis } from "./beleg.ts";
+import { type BelegFakten, belegFuerLink, codeAdressen, linkBis, type LinkBeleg, LINK_SPALTE, linkSpalte, widerrufBis } from "./beleg.ts";
 import { loadPortalSettings, PortalError, portalOrigin } from "./einstellungen.ts";
 import { type Challenge, newToken, plzNormal, tokenHash } from "./geheim.ts";
 import { versucheLoeschen } from "./versuche.ts";
@@ -30,7 +30,8 @@ export async function insertLink(tx: Tx, actor: string, beleg: LinkBeleg, wie: {
   const settings = await loadPortalSettings(tx);
   if (!settings.active) throw new PortalError("Das Kundenportal ist aus. Schalte es unter Einstellungen › Kundenportal ein.");
   const fakten = await belegFuerLink(beleg, tx);
-  const challenge = await challengeFuer(fakten, wie.recipient ?? "", tx);
+  const challenge = await frageFuer(fakten, wie.recipient ?? "", tx);
+  if (!challenge) throw new PortalError("Für den Link fehlt am Kunden eine Postleitzahl oder eine E-Mail-Adresse. Eine von beiden schützt den Beleg.");
   const token = newToken(challenge);
   const [link] = await tx
     .insert(documentLinks)
@@ -48,11 +49,38 @@ export async function insertLink(tx: Tx, actor: string, beleg: LinkBeleg, wie: {
   return { ...link!, url: `${portalOrigin(settings)}/k/${token}` };
 }
 
+/** So lange gilt ein gedruckter Link mindestens: Ein neuer Ausdruck ist nach dem Festschreiben nicht möglich */
+const GEDRUCKT_TAGE = 365;
+
+export interface GedruckterLink {
+  url: string;
+  /** Erst nach dem Setzen des Blatts und dem Ziehen der Nummer: Die Sperre des Audit-Logs kommt beim Festschreiben zuletzt */
+  speichern: (tx: Tx) => Promise<void>;
+}
+
+/**
+ * Link für den QR-Code auf einer Rechnung, die gerade festgeschrieben wird und deshalb noch als Entwurf in der Datenbank steht.
+ * null, wenn dem Kunden fehlt, was ihn schützt; das Blatt hat dann keinen Code.
+ */
+export async function gedruckterLink(tx: Tx, invoiceId: string, fakten: BelegFakten): Promise<GedruckterLink | null> {
+  const settings = await loadPortalSettings(tx);
+  const challenge = await frageFuer(fakten, "", tx);
+  if (!challenge) return null;
+  const token = newToken(challenge);
+  const expiresAt = endeDesTages(linkBis(today(), Math.max(settings.validDays, GEDRUCKT_TAGE), fakten.noetigBis));
+  const createdBy = sql`current_setting('haben.actor')`;
+  return {
+    url: `${portalOrigin(settings)}/k/${token}`,
+    speichern: async (q) => {
+      await q.insert(documentLinks).values({ kind: "rechnung", invoiceId, tokenHash: tokenHash(token), challenge, origin: "beleg", expiresAt, createdBy });
+    },
+  };
+}
+
 /** Postleitzahl vom Beleg; ohne sie ein Code an die Adresse des Kunden oder die, an die der Link geht; ohne alle kein Link */
-async function challengeFuer(fakten: Awaited<ReturnType<typeof belegFuerLink>>, empfaenger: string, tx: Tx): Promise<Challenge> {
+async function frageFuer(fakten: BelegFakten, empfaenger: string, tx: Tx): Promise<Challenge | null> {
   if (plzNormal(fakten.buyer?.plz ?? "").length >= 4) return "plz";
-  if (empfaenger || (await codeAdressen(fakten, tx)).length > 0) return "code";
-  throw new PortalError("Für den Link fehlt am Kunden eine Postleitzahl oder eine E-Mail-Adresse. Eine von beiden schützt den Beleg.");
+  return empfaenger || (await codeAdressen(fakten, tx)).length > 0 ? "code" : null;
 }
 
 export const createLink = (actor: string, beleg: LinkBeleg): Promise<NeuerLink> =>

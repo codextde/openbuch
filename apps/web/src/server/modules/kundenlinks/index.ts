@@ -3,6 +3,18 @@
  * annimmt, liegt in kundenportal.
  */
 export { belegFakten, codeAdressen, type LinkBeleg, linkBis, WIDERRUF_TAGE } from "./beleg.ts";
+export {
+  laufendeOnlineZahlungen,
+  loadPaymentSettings,
+  onlineErlaubt,
+  onlineVorgesehen,
+  onlineZahlungEingerichtet,
+  paymentSettingsSchema,
+  savePaymentSettings,
+  setOnlineErlaubt,
+  zahllinkFuerBlatt,
+  zahllinkImEntwurf,
+} from "./bezahlen.ts";
 export { loadPortalSettings, PortalError, portalOrigin, type PortalSettings, portalSettingsSchema, savePortalSettings } from "./einstellungen.ts";
 export { type Challenge, challengeOf, gleich, plzNormal, portalHmac, tokenHash } from "./geheim.ts";
 export * from "./grenzen.ts";
@@ -22,4 +34,4 @@ export {
   withdrawLink,
 } from "./links.ts";
 export { mitKundenlink, vorschlagMitKundenlink } from "./mail-link.ts";
-export { alteVersucheLoeschen, type Grenze, versuchErstatten, versucheLoeschen, versuchZaehlen } from "./versuche.ts";
+export { alteVersucheLoeschen, anfrageIp, type Grenze, versuchErstatten, versucheLoeschen, versuchZaehlen } from "./versuche.ts";

@@ -218,6 +218,7 @@ Was an Enable Banking geht: beim Verbinden die gewählte Bank und die Rückleitu
 | PayPal | `api-m.paypal.com`, Sandbox: `api-m.sandbox.paypal.com` |
 | Amazon | `api.amazon.com`, `sellingpartnerapi-eu.amazon.com`, `*.s3.eu-west-1.amazonaws.com`, `*.s3-eu-west-1.amazonaws.com` |
 | Stripe | `api.stripe.com` |
+| Mollie | `api.mollie.com`, nur für [Online bezahlen](kundenportal.md#online-bezahlen) |
 
 <a id="ebay-kontolöschungen-empfangen"></a>Für [eBay-Kontolöschungen](bank-ebay-kontoloeschungen.md) braucht es zusätzlich einen öffentlichen Empfang, siehe [Eingehende eBay-Webhooks](#eingehende-ebay-webhooks).
 

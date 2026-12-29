@@ -8,11 +8,13 @@ import { AblehnenForm } from "./AblehnenForm.tsx";
 import { AnnahmeForm } from "./AnnahmeForm.tsx";
 import { PortalFuss } from "./PortalFuss.tsx";
 import { WiderrufForm } from "./WiderrufForm.tsx";
+import { ZahlungKarte } from "./ZahlungKarte.tsx";
 
 const TON: Partial<Record<NonNullable<PortalAnsicht["beleg"]["status"]>, StatusTone>> = {
   offen: "info",
   teilbezahlt: "info",
   ueberfaellig: "danger",
+  unterwegs: "info",
   bezahlt: "ok",
   angenommen: "ok",
 };
@@ -229,6 +231,7 @@ export function PortalBelegSeite({ ansicht, token }: { ansicht: PortalAnsicht; t
         <Vorschau src={portalPfad(token, "datei/pdf")} titel={`${beleg.titel} ${beleg.nummer}`} />
         <div className="stack">
           <Betraege {...teil} />
+          <ZahlungKarte {...teil} />
           <Dateien {...teil} />
           <Angebot {...teil} />
         </div>
