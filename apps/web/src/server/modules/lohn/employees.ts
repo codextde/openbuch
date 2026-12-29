@@ -12,6 +12,7 @@ import {
   type LohnStammdaten,
   inBasisPoints,
   inCents,
+  monatslohn,
 } from "@haben/core";
 import { isValidIban, isValidIdnr } from "@haben/elster";
 import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
@@ -162,9 +163,18 @@ export const saveOptionenSchema = z.object({
   angaben: personAngabenSchema.nullable().default(null),
 });
 
+/** Beim Stundenlohn folgt der übliche Monatslohn aus der vereinbarten Arbeitszeit; nach ihm richten sich Minijob, Midijob und Schätzung */
+function mitUeblichemMonat<T extends Pick<Employee, "stundenlohn" | "arbeitszeit" | "monatsgehalt" | "art">>(data: T): T {
+  if (data.stundenlohn === null) return data;
+  if (data.art === "ggf") throw new LohnError("Einen Stundenlohn gibt es für Gesellschafter-Geschäftsführer nicht.");
+  const wochenstunden = data.arbeitszeit.reduce((s, n) => s + n, 0);
+  if (wochenstunden === 0) throw new LohnError("Zum Stundenlohn fehlt die vereinbarte Arbeitszeit je Wochentag.");
+  return { ...data, monatsgehalt: monatslohn(data.stundenlohn, wochenstunden) };
+}
+
 /** Legt einen Mitarbeiter an (id null) oder ändert ihn; gibt die id zurück */
 export async function saveEmployee(actor: string, id: string | null, input: EmployeeInput, optionen: z.input<typeof saveOptionenSchema> = {}): Promise<string> {
-  const eingabe = employeeSchema.parse(input);
+  const eingabe = mitUeblichemMonat(employeeSchema.parse(input));
   const { gueltigAb, angaben } = saveOptionenSchema.parse(optionen);
   const { year, month } = currentMonth();
   const beginn = gueltigAb ? `${gueltigAb}-01` : `${eingabe.eintritt.slice(0, 7)}-01`;
@@ -298,6 +308,7 @@ export function lohnStammdaten(e: Employee): LohnStammdaten {
     pflege: { kinderlosenzuschlag: e.kinderlosenzuschlag, kinderUnter25: e.kinderUnter25 },
     umlagen: { u1: e.u1Satz, u2: e.u2Satz },
     minijob: { rvBefreit: e.rvBefreit, pauschsteuer: e.pauschsteuer },
+    ...(e.stundenlohn === null ? {} : { stundenlohn: e.stundenlohn }),
     ...(e.freibetrag ? { freibetrag: e.freibetrag } : {}),
     ...(e.hinzurechnung ? { hinzurechnung: e.hinzurechnung } : {}),
     ...(e.sonderzahlungen ? { sonderzahlungen: e.sonderzahlungen } : {}),

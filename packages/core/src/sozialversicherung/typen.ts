@@ -43,8 +43,6 @@ export interface NichtUnterstuetzteMerkmale {
   auszubildend?: boolean;
   /** Minijob im Privathaushalt: andere Pauschalen, Haushaltsscheckverfahren */
   privathaushalt?: boolean;
-  /** Sozialversicherungstage im Monat; ein Teilmonat mindert die BBG anteilig. 30 ist der volle Monat */
-  svTage?: number;
 }
 
 /** Einmalig gezahltes Arbeitsentgelt, etwa Weihnachtsgeld, mit dem Stand des Jahres beim selben Arbeitgeber (§ 23a SGB IV) */
@@ -56,6 +54,8 @@ export interface Einmalzahlung {
   bisher: { kv: Cents; pv: Cents; rvAv: Cents };
   /** Von Januar bis März gezahlt, und der Beschäftigte war im Vorjahr schon hier: Die Märzklausel ist zu prüfen (Abs. 4) */
   maerz: boolean;
+  /** Vorjahr, dem eine Zahlung nach der Märzklausel zufällt: Stand und Merkmale seines letzten Monats */
+  vorjahr?: { svTage: number; beitragspflichtig: { kv: Cents; pv: Cents; rvAv: Cents }; zusatzbeitrag: BasisPoints; pflege: Pflegemerkmale };
   /** Von den vereinbarten Sonderzahlungen gedeckt; damit darf ein Minijob in diesem Monat über der Grenze liegen */
   vereinbart: boolean;
 }
@@ -63,6 +63,8 @@ export interface Einmalzahlung {
 interface Gemeinsam extends NichtUnterstuetzteMerkmale {
   /** Laufendes Arbeitsentgelt des Monats in Cent */
   entgelt: Cents;
+  /** Sozialversicherungstage im Monat; ein Teilmonat mindert die Grenzen anteilig. 30 oder ohne Angabe ist der volle Monat, 0 der Monat nach dem Austritt */
+  svTage?: number;
   einmalzahlung?: Einmalzahlung;
 }
 
@@ -132,7 +134,7 @@ export interface SvBeitraege {
    * Was davon auf eine Einmalzahlung entfällt: der beitragspflichtige Teil und die Anteile des Beschäftigten, die die
    * Entgeltbescheinigung getrennt nennt (§ 1 Abs. 2 Nr. 3 EntgBV)
    */
-  einmalig?: { kvPv: Cents; rvAv: Cents; kv: Cents; pv: Cents; rv: Cents; av: Cents };
+  einmalig?: { kvPv: Cents; rvAv: Cents; kv: Cents; pv: Cents; rv: Cents; av: Cents /** Jahr, dem sie nach der Märzklausel zufällt */; vorjahr?: number };
   /** KV zum allgemeinen Satz; im Minijob die Pauschale */
   kv: Anteile;
   /**

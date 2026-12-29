@@ -23,7 +23,7 @@ Angestellte mit festem Monatsgehalt sind [Stufe C](lohn.md#was-haben-abrechnet).
 
 - **[Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen)** mit den anteiligen Jahresgrenzen; im Übergangsbereich nach der Formel für das ganze Entgelt des Monats.
 
-Was Haben nicht rechnet, etwa Teilmonate, steht unter [Lohn](lohn.md#was-haben-abrechnet).
+Was Haben nicht rechnet, steht unter [Lohn](lohn.md#was-haben-abrechnet).
 
 ## Gegenprüfen
 

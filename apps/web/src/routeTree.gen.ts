@@ -104,6 +104,7 @@ import { Route as AppKontenKontoRouteImport } from './routes/_app/konten/$konto'
 import { Route as AppLieferscheineIndexRouteImport } from './routes/_app/lieferscheine/index'
 import { Route as AppLieferscheineIdRouteImport } from './routes/_app/lieferscheine/$id'
 import { Route as AppLohnIndexRouteImport } from './routes/_app/lohn/index'
+import { Route as AppLohnLohnartenRouteImport } from './routes/_app/lohn/lohnarten'
 import { Route as AppRechnungenIndexRouteImport } from './routes/_app/rechnungen/index'
 import { Route as AppRechnungenIdRouteImport } from './routes/_app/rechnungen/$id'
 import { Route as AppRechnungenFreigebenRouteImport } from './routes/_app/rechnungen/freigeben'
@@ -715,6 +716,11 @@ const AppLieferscheineIdRoute = AppLieferscheineIdRouteImport.update({
 const AppLohnIndexRoute = AppLohnIndexRouteImport.update({
   id: '/lohn/',
   path: '/lohn/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLohnLohnartenRoute = AppLohnLohnartenRouteImport.update({
+  id: '/lohn/lohnarten',
+  path: '/lohn/lohnarten',
   getParentRoute: () => AppRoute,
 } as any)
 const AppRechnungenIndexRoute = AppRechnungenIndexRouteImport.update({
@@ -1444,6 +1450,7 @@ export interface FileRoutesByFullPath {
   '/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/konten/$konto': typeof AppKontenKontoRoute
   '/lieferscheine/$id': typeof AppLieferscheineIdRoute
+  '/lohn/lohnarten': typeof AppLohnLohnartenRoute
   '/rechnungen/$id': typeof AppRechnungenIdRoute
   '/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
@@ -1662,6 +1669,7 @@ export interface FileRoutesByTo {
   '/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/konten/$konto': typeof AppKontenKontoRoute
   '/lieferscheine/$id': typeof AppLieferscheineIdRoute
+  '/lohn/lohnarten': typeof AppLohnLohnartenRoute
   '/rechnungen/$id': typeof AppRechnungenIdRoute
   '/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
@@ -1882,6 +1890,7 @@ export interface FileRoutesById {
   '/_app/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/_app/konten/$konto': typeof AppKontenKontoRoute
   '/_app/lieferscheine/$id': typeof AppLieferscheineIdRoute
+  '/_app/lohn/lohnarten': typeof AppLohnLohnartenRoute
   '/_app/rechnungen/$id': typeof AppRechnungenIdRoute
   '/_app/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
   '/_app/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
@@ -2102,6 +2111,7 @@ export interface FileRouteTypes {
     | '/kontakte/zusammenfuehren'
     | '/konten/$konto'
     | '/lieferscheine/$id'
+    | '/lohn/lohnarten'
     | '/rechnungen/$id'
     | '/rechnungen/freigeben'
     | '/rechnungen/gutschrift'
@@ -2320,6 +2330,7 @@ export interface FileRouteTypes {
     | '/kontakte/zusammenfuehren'
     | '/konten/$konto'
     | '/lieferscheine/$id'
+    | '/lohn/lohnarten'
     | '/rechnungen/$id'
     | '/rechnungen/freigeben'
     | '/rechnungen/gutschrift'
@@ -2539,6 +2550,7 @@ export interface FileRouteTypes {
     | '/_app/kontakte/zusammenfuehren'
     | '/_app/konten/$konto'
     | '/_app/lieferscheine/$id'
+    | '/_app/lohn/lohnarten'
     | '/_app/rechnungen/$id'
     | '/_app/rechnungen/freigeben'
     | '/_app/rechnungen/gutschrift'
@@ -3462,6 +3474,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLohnIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/lohn/lohnarten': {
+      id: '/_app/lohn/lohnarten'
+      path: '/lohn/lohnarten'
+      fullPath: '/lohn/lohnarten'
+      preLoaderRoute: typeof AppLohnLohnartenRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/rechnungen/': {
       id: '/_app/rechnungen/'
       path: '/rechnungen'
@@ -4374,6 +4393,7 @@ interface AppRouteChildren {
   AppKontakteZusammenfuehrenRoute: typeof AppKontakteZusammenfuehrenRoute
   AppKontenKontoRoute: typeof AppKontenKontoRoute
   AppLieferscheineIdRoute: typeof AppLieferscheineIdRoute
+  AppLohnLohnartenRoute: typeof AppLohnLohnartenRoute
   AppRechnungenIdRoute: typeof AppRechnungenIdRoute
   AppRechnungenFreigebenRoute: typeof AppRechnungenFreigebenRoute
   AppRechnungenGutschriftRoute: typeof AppRechnungenGutschriftRoute
@@ -4479,6 +4499,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppKontakteZusammenfuehrenRoute: AppKontakteZusammenfuehrenRoute,
   AppKontenKontoRoute: AppKontenKontoRoute,
   AppLieferscheineIdRoute: AppLieferscheineIdRoute,
+  AppLohnLohnartenRoute: AppLohnLohnartenRoute,
   AppRechnungenIdRoute: AppRechnungenIdRoute,
   AppRechnungenFreigebenRoute: AppRechnungenFreigebenRoute,
   AppRechnungenGutschriftRoute: AppRechnungenGutschriftRoute,

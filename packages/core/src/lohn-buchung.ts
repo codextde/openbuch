@@ -1,4 +1,5 @@
-import type { Beschaeftigungsart } from "./lohnabrechnung/index.ts";
+import { type Beschaeftigungsart, type Bestandteil, nachDemNetto, pauschaleSteuern } from "./lohnabrechnung/index.ts";
+import { VERRECHNUNG } from "./lohnarten.ts";
 import type { Cents } from "./money.ts";
 import type { Kontenrahmen, PostingLine } from "./posting.ts";
 import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
@@ -19,6 +20,12 @@ import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
  *   Kirchensteuer“, 1742 / 3740 „Verbindlichkeiten im Rahmen der sozialen Sicherheit“. Achtung: SKR03 3730 ist
  *   „Erhaltene Skonti“ (ACCOUNTS.skontiErhalten), nur SKR04 3730 ist die Lohnsteuer.
  *
+ * Bezüge daneben: 4110 / 6010 „Löhne“ beim Stundenlohn, 4129 / 6029 „Tantiemen Arbeitnehmer“, 4145 / 6060 und 4140 / 6130
+ * „Freiwillige soziale Aufwendungen“ lohnsteuerpflichtig und -frei, 4198 / 6039 „Pauschale Steuer für Arbeitnehmer“, 4660 / 6650
+ * „Reisekosten Arbeitnehmer“ für Auslagen, 1530 / 1340 „Forderungen gegen Personal aus Lohn- und Gehaltsabrechnung“ für
+ * Vorschüsse, 1748 / 3725 „Verbindlichkeiten für Einbehaltungen von Arbeitnehmern“. Ein Sachbezug wird nicht gebucht: Seine
+ * Kosten stehen schon mit dem Beleg im Aufwand. Ein Abschlag ist gezahlter Lohn und mindert wie die Überweisung 1740 / 3720.
+ *
  * Die einheitliche Pauschsteuer im Minijob zieht die Deutsche Rentenversicherung Knappschaft-Bahn-See mit den Beiträgen ein
  * (§ 40a Abs. 6 Satz 1 EStG, https://www.gesetze-im-internet.de/estg/__40a.html); sie steht deshalb mit den Beiträgen auf
  * dem Konto der sozialen Sicherheit, nicht bei der Lohnsteuer.
@@ -32,6 +39,14 @@ export const LOHN_KONTEN = {
     minijobPauschsteuer: "4194",
     sozial: "4130",
     minijobSozial: "4144",
+    loehne: "4110",
+    tantieme: "4129",
+    freiwilligPflichtig: "4145",
+    freiwilligFrei: "4140",
+    pauschsteuer: "4198",
+    auslagen: "4660",
+    vorschuss: "1530",
+    einbehalt: "1748",
     verbLohn: "1740",
     verbLohnsteuer: "1741",
     verbSv: "1742",
@@ -43,6 +58,14 @@ export const LOHN_KONTEN = {
     minijobPauschsteuer: "6036",
     sozial: "6110",
     minijobSozial: "6171",
+    loehne: "6010",
+    tantieme: "6029",
+    freiwilligPflichtig: "6060",
+    freiwilligFrei: "6130",
+    pauschsteuer: "6039",
+    auslagen: "6650",
+    vorschuss: "1340",
+    einbehalt: "3725",
     verbLohn: "3720",
     verbLohnsteuer: "3730",
     verbSv: "3740",
@@ -57,6 +80,14 @@ export const LOHN_KONTO_NAMEN: Record<Kontenrahmen, Record<string, string>> = {
     "4144": "Soziale Abgaben für Minijobber",
     "4194": "Pauschale Steuer für Minijobber",
     "4195": "Löhne für Minijobs",
+    "4110": "Löhne",
+    "4129": "Tantiemen Arbeitnehmer",
+    "4140": "Freiwillige soziale Aufwendungen, lohnsteuerfrei",
+    "4145": "Freiwillige soziale Aufwendungen, lohnsteuerpflichtig",
+    "4198": "Pauschale Steuer für Arbeitnehmer",
+    "4660": "Reisekosten Arbeitnehmer",
+    "1530": "Forderungen gegen Personal aus Lohn- und Gehaltsabrechnung",
+    "1748": "Verbindlichkeiten für Einbehaltungen von Arbeitnehmern",
     "1740": "Verbindlichkeiten aus Lohn und Gehalt",
     "1741": "Verbindlichkeiten aus Lohn- und Kirchensteuer",
     "1742": "Verbindlichkeiten im Rahmen der sozialen Sicherheit",
@@ -68,6 +99,14 @@ export const LOHN_KONTO_NAMEN: Record<Kontenrahmen, Record<string, string>> = {
     "6171": "Soziale Abgaben für Minijobber",
     "6036": "Pauschale Steuer für Minijobber",
     "6035": "Löhne für Minijobs",
+    "6010": "Löhne",
+    "6029": "Tantiemen Arbeitnehmer",
+    "6130": "Freiwillige soziale Aufwendungen, lohnsteuerfrei",
+    "6060": "Freiwillige soziale Aufwendungen, lohnsteuerpflichtig",
+    "6039": "Pauschale Steuer für Arbeitnehmer",
+    "6650": "Reisekosten Arbeitnehmer",
+    "1340": "Forderungen gegen Personal aus Lohn- und Gehaltsabrechnung",
+    "3725": "Verbindlichkeiten für Einbehaltungen von Arbeitnehmern",
     "3720": "Verbindlichkeiten aus Lohn und Gehalt",
     "3730": "Verbindlichkeiten aus Lohn- und Kirchensteuer",
     "3740": "Verbindlichkeiten im Rahmen der sozialen Sicherheit",
@@ -77,6 +116,8 @@ export const LOHN_KONTO_NAMEN: Record<Kontenrahmen, Record<string, string>> = {
 /** Was die Buchung von einer Abrechnung braucht (Spalten von `payslips`) */
 export interface LohnBuchungsAbrechnung {
   art: Beschaeftigungsart;
+  /** Bezüge und Abzüge; ohne Angabe ein Gehalt in Höhe des Bruttos */
+  bestandteile?: readonly Bestandteil[];
   brutto: Cents;
   lohnsteuer: Cents;
   soli: Cents;
@@ -109,30 +150,61 @@ function nichtBuchbar(a: LohnBuchungsAbrechnung, rechtsform: Rechtsform): string
     return "Einen Gesellschafter-Geschäftsführer gibt es nur in GmbH und UG; im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme.";
   }
   // Der Zuschuss nach § 257 SGB V und § 61 SGB XI ist gesetzlicher Sozialaufwand und geht mit dem Netto an den Beschäftigten
-  if (a.auszahlung < a.netto || (a.auszahlung > a.netto && a.art !== "beschaeftigt"))
+  const { zuschuss } = nachDemNetto({ ...a, bestandteile: a.bestandteile ?? [] });
+  if (zuschuss < 0 || (zuschuss > 0 && a.art !== "beschaeftigt"))
     return "Eine Auszahlung über das Netto hinaus gibt es nur mit Zuschuss zur privaten Krankenversicherung Beschäftigter.";
   return null;
 }
 
+type LohnKonto = keyof (typeof LOHN_KONTEN)["SKR03"];
+
+/** Aufwandskonto eines Bezugs neben dem Konto der Beschäftigungsart */
+function aufwandskonto(b: Bestandteil, a: LohnBuchungsAbrechnung, stundenlohn: boolean): LohnKonto {
+  if (a.art === "ggf") return "ggf";
+  if (a.art === "minijob") return "minijob";
+  if (b.pauschal) return "freiwilligPflichtig";
+  if (!b.steuerpflichtig) return "freiwilligFrei";
+  if (b.lohnart === "tantieme") return "tantieme";
+  return stundenlohn ? "loehne" : "gehaelter";
+}
+
+/** Gegenkonto eines Postens nach dem Netto */
+function nettokonto({ lohnart, betrag }: Bestandteil): LohnKonto {
+  if (lohnart === "abschlag") return "verbLohn";
+  if (lohnart === "vorschuss" || lohnart === VERRECHNUNG.vorschuss || lohnart === VERRECHNUNG.ueberzahlung) return "vorschuss";
+  return betrag > 0 ? "auslagen" : "einbehalt";
+}
+
 /**
  * Buchungssatz einer Abrechnung: Aufwand an Verbindlichkeiten, ohne Steuerschlüssel (Lohn ist keine Leistung im Sinne des
- * UStG). Zeilen mit 0 € entfallen.
+ * UStG). Zeilen mit 0 € entfallen, Beträge auf demselben Konto und derselben Seite stehen in einer Zeile.
  */
 export function lohnBuchung(a: LohnBuchungsAbrechnung, kontenrahmen: Kontenrahmen, rechtsform: Rechtsform): LohnBuchungErgebnis {
   const fehler = nichtBuchbar(a, rechtsform);
   if (fehler) return { ok: false, meldung: fehler };
   const k = LOHN_KONTEN[kontenrahmen];
+  const bestandteile = a.bestandteile ?? [];
+  const { posten, zuschuss } = nachDemNetto({ ...a, bestandteile });
+  const geld = bestandteile.filter((b) => b.gesamtbrutto && b.wirkung === undefined);
+  const stundenlohn = geld.some((b) => b.lohnart === "stunden");
+  const { p25, p30 } = pauschaleSteuern(bestandteile);
+  const pauschal = p25.lohnsteuer + p25.soli + p25.kirchensteuer + p30.lohnsteuer + p30.soli + p30.kirchensteuer;
   const minijob = a.art === "minijob";
-  const aufwand = a.art === "ggf" ? k.ggf : minijob ? k.minijob : k.gehaelter;
-  const lines = [
-    soll(aufwand, a.brutto),
-    soll(minijob ? k.minijobSozial : k.sozial, a.svArbeitgeber - a.pauschsteuer + a.auszahlung - a.netto),
-    soll(k.minijobPauschsteuer, a.pauschsteuer),
-    haben(k.verbLohn, a.auszahlung),
-    haben(k.verbLohnsteuer, a.lohnsteuer + a.soli + a.kirchensteuer),
-    haben(k.verbSv, a.svArbeitnehmer + a.svArbeitgeber),
+  const bewegungen: [LohnKonto, Cents][] = [
+    ...(bestandteile.length > 0
+      ? geld.map((b): [LohnKonto, Cents] => [aufwandskonto(b, a, stundenlohn), b.betrag])
+      : [[a.art === "ggf" ? "ggf" : minijob ? "minijob" : "gehaelter", a.brutto] satisfies [LohnKonto, Cents]]),
+    [minijob ? "minijobSozial" : "sozial", a.svArbeitgeber - a.pauschsteuer + zuschuss],
+    ["minijobPauschsteuer", a.pauschsteuer],
+    ["pauschsteuer", pauschal],
+    ...posten.map((b): [LohnKonto, Cents] => [nettokonto(b), b.betrag]),
+    ["verbLohn", -a.auszahlung],
+    ["verbLohnsteuer", -(a.lohnsteuer + a.soli + a.kirchensteuer + pauschal)],
+    ["verbSv", -(a.svArbeitnehmer + a.svArbeitgeber)],
   ];
-  return { ok: true, lines: lines.filter((l) => l.debit !== 0 || l.credit !== 0) };
+  const summen = new Map<LohnKonto, Cents>();
+  for (const [konto, wert] of bewegungen) summen.set(konto, (summen.get(konto) ?? 0) + wert);
+  return { ok: true, lines: [...summen].filter(([, wert]) => wert !== 0).map(([konto, wert]) => (wert > 0 ? soll(k[konto], wert) : haben(k[konto], -wert))) };
 }
 
 /** Gegenbuchung beim Storno einer Abrechnung: dieselben Zeilen, Soll und Haben getauscht */

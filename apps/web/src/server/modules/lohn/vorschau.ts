@@ -17,7 +17,7 @@ import { gebuchteAbrechnungen, lohnverbindlichkeitSaldo } from "./buchung.ts";
 import { turnusDesJahres } from "./anmeldung-turnus.ts";
 import { type Employee, hasEmployees, payslipMitarbeiter } from "./employees.ts";
 import { ladeLohndaten } from "./lohndaten.ts";
-import { berechne, vermerkImMonat } from "./berechnung.ts";
+import { berechneMonat, vermerkImMonat } from "./berechnung.ts";
 
 /*
  * Lohn für die Liquiditätsvorschau (#1381): neutrale Daten ohne Namen, die `lohnPosten` und `lohnAbgabenPosten` in
@@ -93,6 +93,7 @@ function abrechnungenOhneStorno() {
       sozialversicherung: sql<number>`${p.svArbeitnehmer} + ${p.svArbeitgeber}`.mapWith(Number),
       mitarbeiter: p.mitarbeiter,
       brutto: p.brutto,
+      posten: sql<number>`jsonb_array_length(${p.bestandteile})`.mapWith(Number),
       monatsgehalt: sql<number>`(${p.mitarbeiter} -> 'lohn' ->> 'monatsgehalt')::bigint`.mapWith(Number),
       festgeschrieben: sql<boolean>`${p.lockedAt} is not null`,
     })
@@ -103,13 +104,23 @@ function abrechnungenOhneStorno() {
 
 type Abrechnung = Awaited<ReturnType<typeof abrechnungenOhneStorno>>[number];
 
+/** Eine Einmalzahlung oder ein Posten nach dem Netto macht den Monat zur Ausnahme; nur Gehalt lässt sich fortschreiben */
+const nurGehalt = (a: Abrechnung) => a.posten === 1 && a.brutto === a.monatsgehalt;
+
 /**
  * Ein ganzer Monat ohne Abrechnung: aus den Stammdaten gerechnet, sonst die letzte Abrechnung mit dem regulären
  * Monatsgehalt fortgeschrieben (eine mit anderem Entgelt, etwa einer Einmalzahlung, nicht), sonst eine Lücke
  */
-function ohneAbrechnung(e: Employee, jahr: number, monat: number, abrechnungen: Abrechnung[], land: Bundesland | null): LohnAnteil | LohnLuecke {
+async function ohneAbrechnung(
+  e: Employee,
+  jahr: number,
+  monat: number,
+  abrechnungen: Abrechnung[],
+  land: Bundesland | null,
+  teilmonat: boolean,
+): Promise<LohnAnteil | LohnLuecke> {
   const stelle = einzugsstelle(payslipMitarbeiter(e));
-  const r = land ? berechne(e, jahr, monat, land) : null;
+  const r = land ? await berechneMonat(db, e, jahr, monat, land) : null;
   if (r?.ok) {
     const lohnsteuer = r.lohnsteuer + r.soli + r.kirchensteuer;
     return {
@@ -122,8 +133,9 @@ function ohneAbrechnung(e: Employee, jahr: number, monat: number, abrechnungen: 
       einzugsstelle: stelle,
     };
   }
+  if (teilmonat) return { jahr, monat, grund: "teilmonat", einzugsstelle: stelle };
   const letzte = abrechnungen
-    .filter((a) => a.employeeId === e.id && a.brutto === a.monatsgehalt && nummer(a.jahr, a.monat) < nummer(jahr, monat))
+    .filter((a) => a.employeeId === e.id && nurGehalt(a) && nummer(a.jahr, a.monat) < nummer(jahr, monat))
     .sort((a, b) => nummer(b.jahr, b.monat) - nummer(a.jahr, a.monat))[0];
   if (!letzte) return { jahr, monat, grund: "unbekannt", einzugsstelle: stelle };
   const { auszahlung: betrag, lohnsteuer, sozialversicherung } = letzte;
@@ -172,11 +184,8 @@ export async function lohnVorschau(heute: string, bis: string): Promise<LohnVors
       const vermerk = vermerkImMonat(e, jahr, monat);
       if (vermerk?.grund === "ruhend") continue;
       if (abrechnungen.some((a) => a.employeeId === e.id && a.jahr === jahr && a.monat === monat)) continue;
-      if (e.eintritt > erster || (e.austritt !== null && e.austritt < letzter)) {
-        luecken.push({ jahr, monat, grund: "teilmonat", einzugsstelle: einzugsstelle(payslipMitarbeiter(e)) });
-        continue;
-      }
-      const ergebnis = ohneAbrechnung(e, jahr, monat, abrechnungen, company.bundesland);
+      const teilmonat = e.eintritt > erster || (e.austritt !== null && e.austritt < letzter);
+      const ergebnis = await ohneAbrechnung(e, jahr, monat, abrechnungen, company.bundesland, teilmonat);
       if ("grund" in ergebnis) luecken.push(ergebnis);
       else anteile.push(ergebnis);
     }

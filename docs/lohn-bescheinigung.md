@@ -20,6 +20,7 @@ Nach dem Abschluss des Lohnkontos, am Ende des Jahres oder mit dem Austritt, üb
 | 1 | Bescheinigungszeitraum | Eintritt bzw. 1. Januar bis Austritt bzw. 31. Dezember |
 | 3 | Bruttoarbeitslohn | steuerpflichtiger Arbeitslohn mit Einmalzahlungen |
 | 4 bis 6 | Lohnsteuer, Soli, Kirchensteuer des Arbeitnehmers | einbehaltene Beträge |
+| 19 | Entschädigungen und Arbeitslohn für mehrere Jahre | Abfindungen und Jubiläumszuwendungen, in Zeile 3 enthalten |
 | 22a, 23a | Arbeitgeber- und Arbeitnehmeranteil zur Rentenversicherung | Anteile aus den Abrechnungen |
 | 25 bis 27 | Arbeitnehmerbeiträge zur Kranken- (mit Zusatzbeitrag), Pflege- und Arbeitslosenversicherung | Anteile aus den Abrechnungen |
 | 28 (2025) | Private Basiskranken- und Pflege-Pflichtversicherung des Geschäftsführers | Summe der Monatsbeträge aus dem Lohnsteuerabzug. Für Monate mit höherer [Mindestvorsorgepauschale](https://ao.bundesfinanzministerium.de/lsth/2025/B-Anhaenge/Anhang-23/I/inhalt.html) zählt diese. |
@@ -46,7 +47,6 @@ Die Identifikation läuft über die Steuer-ID; die eTIN gibt es seit 2023 nicht 
 
 - Monate ohne Arbeitslohn (Großbuchstabe U),
 - ein Wechsel zwischen Minijob mit Pauschsteuer und Lohnsteuer nach den ELStAM im selben Jahr,
-- Eintritt oder Austritt im Lauf eines Monats,
 - [Angestellte](lohn-angestellte.md), die privat oder freiwillig gesetzlich versichert sind, weil für sie andere Regeln in den Zeilen 24 bis 26 gelten,
 - ein Freibetrag oder Hinzurechnungsbetrag aus den ELStAM,
 - Lohn, der als sonstiger Bezug eines anderen Jahres gilt, wie [bei der Anmeldung](lohn-steueranmeldung.md#nicht-unterstützt).

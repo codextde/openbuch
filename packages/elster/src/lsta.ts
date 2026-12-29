@@ -74,6 +74,11 @@ function pruefen(input: Omit<LStAInput, "produktVersion" | "test">): void {
     throw new ElsterEingabeError(`Die Lohnsteuer-Anmeldung sendet Haben für ${LSTA_JAHRE_TEXT}, nicht für ${year}.`);
   }
   const k = input.kennzahlen;
+  if (k.kz41 || k.kz44) {
+    throw new ElsterEingabeError(
+      "Pauschale Lohnsteuer (Kz 41 und 44) überträgt OpenBuch noch nicht. Trag die Anmeldung mit den Beträgen dieser Seite im ELSTER-Portal ein.",
+    );
+  }
   const kirche = summeJahresteile(k.kirche.kz61) + summeJahresteile(k.kirche.kz62) + summeJahresteile(k.kirche.kz63);
   // Summenregeln LStA_Kz48_Summenplausi und LStA_Kz83_Summenplausi
   if (k.kz48 !== summeJahresteile(k.kz42) || k.kz83 !== k.kz48 + summeJahresteile(k.kz49) + kirche) {

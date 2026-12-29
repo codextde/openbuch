@@ -10,11 +10,12 @@ import {
   type Konfession,
   parseEuro,
   parsePercent,
+  monatslohn,
 } from "@haben/core";
 import { boundsError } from "../lib/date-input.ts";
 import type { FieldErrors } from "../lib/use-submit-check.ts";
 import type { LohnZusatz, PersonAngaben } from "../server/db/openbuch/lohn.ts";
-import { LEERE_ANGABEN, NEUER_ZUSATZ, type ZusatzFeld, type ZusatzTexte, zusatzLesen, zusatzTexte } from "./lohn/mitarbeiter-zusatz.ts";
+import { LEERE_ANGABEN, NEUER_ZUSATZ, type ZusatzFeld, type ZusatzTexte, zusatzLesen, zusatzTexte, wochenstunden } from "./lohn/mitarbeiter-zusatz.ts";
 
 /*
  * Stammdaten eines Mitarbeiters für die Lohnabrechnung und ihre Prüfung vor dem Speichern (#1277). Beträge in Euro, Sätze in
@@ -271,5 +272,11 @@ export function auswerten(w: MitarbeiterWerte, t: Texte): { werte: MitarbeiterWe
   const werte = Object.fromEntries(Object.entries(zahlen).map(([key, g]) => [key, g.wert])) as Pick<MitarbeiterWerte, keyof typeof zahlen>;
   const zahlenFehler = Object.fromEntries(Object.entries(zahlen).map(([key, g]) => [key, g.fehler])) as FieldErrors<keyof typeof zahlen>;
   const zusatz = zusatzLesen(w, t, beitragLesen);
+  const { stundenlohn, arbeitszeit } = zusatz.werte;
+  // Beim Stundenlohn ist das Monatsgehalt der Lohn eines üblichen Monats, kein eigenes Feld
+  if (stundenlohn !== null) {
+    werte.monatsgehalt = monatslohn(stundenlohn, wochenstunden(arbeitszeit)) || w.monatsgehalt;
+    zahlenFehler.monatsgehalt = null;
+  }
   return { werte: { ...w, ...zusatz.werte, ...werte }, fehler: { ...angabenPruefen(w, werte.kinderUnter25), ...zahlenFehler, ...zusatz.fehler } };
 }

@@ -9,6 +9,9 @@ import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
 import { bilanziert, type Gewinnermittlungsart } from "./gewinnermittlung.ts";
 import { carriesForward } from "./vortrag.ts";
 
+/** Konten der Lohnabrechnung, die es auch ohne sie gibt: Reisekosten, Vorschüsse, Einbehalte und freiwillige Leistungen */
+const LOHN_AUCH_VON_HAND = new Set(["auslagen", "vorschuss", "einbehalt", "freiwilligFrei", "freiwilligPflichtig", "pauschsteuer"]);
+
 /**
  * Manuelle Buchungen (Umbuchungen): Soll an Haben auf frei gewählten Konten, ohne Steuer. Gedacht für die Bücher einer
  * GmbH oder UG, etwa Gesellschafterdarlehen, Stammkapital oder eine falsche Kontierung umbuchen.
@@ -129,7 +132,9 @@ export function ledgerManagedAccounts(kontenrahmen: Kontenrahmen): Map<string, s
       assets.restbuchwert,
       assets.restbuchwertGewinn,
     ].map((account): [string, string] => [account, "Anlagen"]),
-    ...Object.values(LOHN_KONTEN[kontenrahmen]).map((account): [string, string] => [account, "Lohn"]),
+    ...Object.entries(LOHN_KONTEN[kontenrahmen])
+      .filter(([key]) => !LOHN_AUCH_VON_HAND.has(key))
+      .map(([, account]): [string, string] => [account, "Lohn"]),
   ];
   const konten = new Map(entries);
   // Ein früheres Konto führt dasselbe Nebenbuch wie sein heutiges, etwa die Kleinunternehmererlöse bis 2024

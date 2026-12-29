@@ -70,7 +70,8 @@ Haben meldet diese Fälle als Fehler, statt falsch anzumelden:
 
 - Lohn des Vorjahres mit Zahltag später als drei Wochen nach Jahresende und Lohn des Folgejahres, der im Voraus gezahlt ist: Beides ist ein sonstiger Bezug (R 39b.2 Abs. 2 Satz 2 Nr. 8 LStR), Lohn anderer Jahre ebenso.
 - Alt-katholische Kirchensteuer in Bremen, Mecklenburg-Vorpommern, Sachsen, Sachsen-Anhalt und Thüringen: Dort sieht die Anmeldung Kz 63 nicht vor.
-- Pauschale Lohnsteuer (Kz 41, 44), pauschale Kirchensteuer (Kz 47), der Förderbetrag zur betrieblichen Altersversorgung (Kz 45, 90) und die Kürzung für Handelsschiffe (Kz 33): Solche Bezüge rechnet Haben nicht ab.
+- Pauschale Lohnsteuer (Kz 41 und 44, etwa aus einer Betriebsveranstaltung oder einem Geschenk nach § 37b EStG): Die Ausfüllliste nennt die Beträge, das Senden über ELSTER lehnt OpenBuch noch ab. Gib die Anmeldung in Mein ELSTER ab.
+- Pauschale Kirchensteuer im vereinfachten Verfahren (Kz 47), der Förderbetrag zur betrieblichen Altersversorgung (Kz 45, 90) und die Kürzung für Handelsschiffe (Kz 33): Solche Bezüge rechnet Haben nicht ab.
 - Echt senden vor Ablauf des Zeitraums.
 
 Die Steuernummer ist die aus den Firmendaten; eine eigene Steuernummer der Betriebsstätte trägst du unter [Einstellungen › Lohn](lohn-betrieb.md) ein.

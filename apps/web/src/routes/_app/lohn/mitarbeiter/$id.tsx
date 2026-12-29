@@ -1,15 +1,16 @@
 import { tabTitel } from "../../../../lib/tab-titel.ts";
 import { Link, createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { currentYear, isKapitalgesellschaft } from "@haben/core";
+import { currentMonth, currentYear, formatEuro, isKapitalgesellschaft } from "@haben/core";
 import { useState } from "react";
 import { aenderungen } from "../../../../components/lohn/lohnwerte-text.ts";
 import { GiltAb, LohndatenVerlauf, MitarbeiterAktionen, vorgeschlageneGeltung } from "../../../../components/lohn/MitarbeiterVerlauf.tsx";
+import { Bezuege } from "../../../../components/lohn/Bezuege.tsx";
 import { LohnVermerke } from "../../../../components/LohnVermerke.tsx";
 import { beschaeftigungsartenFor, MitarbeiterForm } from "../../../../components/MitarbeiterForm.tsx";
 import { NoticeBanner } from "../../../../components/NoticeBanner.tsx";
 import { formatDate } from "../../../../lib/format.ts";
-import { formatMonthLabel } from "../../../../lib/month-picker.ts";
+import { formatMonthLabel, formatMonthValue } from "../../../../lib/month-picker.ts";
 import { useAction } from "../../../../lib/use-action.ts";
 import { getKassenAuswahl } from "../../../../server/functions/krankenkassen.ts";
 import { getMitarbeiter, saveMitarbeiterFn } from "../../../../server/functions/lohn.ts";
@@ -85,6 +86,20 @@ function MitarbeiterPage() {
           }}
         />
         <NoticeBanner notice={notice} />
+        <section className="card stack" aria-label="Bezüge und Abzüge">
+          {m.vorschuss > 0 && (
+            <p className="small muted" style={{ margin: 0 }}>
+              Offener Vorschuss: {formatEuro(m.vorschuss)}. Er wird mit dem nächsten Lohn verrechnet.
+            </p>
+          )}
+          <Bezuege
+            person={{ ...m, name: `${m.vorname} ${m.nachname}` }}
+            arten={m.arten}
+            bezuege={[...m.bezuege].reverse()}
+            monat={formatMonthValue(currentMonth().year, currentMonth().month)}
+            mitMonat
+          />
+        </section>
         <LohndatenVerlauf m={m} aktion={aktion} neuLaden={neuLaden} />
         <LohnVermerke id={m.id} vermerke={m.lohnVermerke} />
       </div>

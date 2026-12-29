@@ -1,0 +1,123 @@
+import {
+  istLohnartKey,
+  LOHNARTEN,
+  type Lohnart,
+  type LohnartBasis,
+  type LohnartGruppe,
+  type LohnartKey,
+  lohnposten,
+  type Lohnposten,
+  stundensatz,
+  zaehltIm,
+} from "@haben/core";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { type Db, db, schema, type Tx } from "../../db/index.ts";
+import { lohnangaben, lohnarten } from "../../db/openbuch/lohnbezuege.ts";
+import { LohnError } from "./employees.ts";
+import type { Employee } from "./lohndaten.ts";
+
+/* Bezüge und Abzüge eines Monats: Lohnarten, eigene dazu, und die Eingaben je Person (docs/lohn-bezuege.md) */
+
+export type Lohnangabe = typeof lohnangaben.$inferSelect;
+
+export interface LohnartEintrag extends Lohnart {
+  key: string;
+  eigen: boolean;
+  archiviert: boolean;
+  grundlage: string;
+}
+
+const GRUPPE: Record<LohnartBasis, LohnartGruppe> = {
+  laufend: "laufend",
+  frei: "laufend",
+  einmalig: "einmalig",
+  sachbezug: "sachbezug",
+  pauschal25: "sachbezug",
+  pauschal30: "sachbezug",
+  zahlung: "netto",
+  abzug: "netto",
+};
+
+const eigeneLohnart = (z: typeof lohnarten.$inferSelect): LohnartEintrag => ({
+  key: z.id,
+  name: z.name,
+  gruppe: GRUPPE[z.basis],
+  basis: z.basis,
+  ...(z.stundenProzent ? { stunden: { prozent: z.stundenProzent } } : {}),
+  ...(z.basis === "abzug" ? { abzug: true } : {}),
+  eigen: true,
+  archiviert: z.archiviert,
+  grundlage: z.grundlage,
+});
+
+/** Feste Lohnarten und eigene, auch archivierte */
+export async function ladeLohnarten(q: Db | Tx = db): Promise<LohnartEintrag[]> {
+  const feste = (Object.entries(LOHNARTEN) as [LohnartKey, Lohnart][]).map(([key, art]) => ({ ...art, key, eigen: false, archiviert: false, grundlage: "" }));
+  return [...feste, ...(await q.select().from(lohnarten).orderBy(asc(lohnarten.name))).map(eigeneLohnart)];
+}
+
+const istUuid = (key: string) => /^[0-9a-f-]{36}$/.test(key);
+
+/** Eine Lohnart nach Schlüssel oder id */
+export async function findeLohnart(q: Db | Tx, key: string): Promise<Lohnart | null> {
+  if (istLohnartKey(key)) return LOHNARTEN[key];
+  if (!istUuid(key)) return null;
+  const [zeile] = await q.select().from(lohnarten).where(eq(lohnarten.id, key));
+  return zeile ? eigeneLohnart(zeile) : null;
+}
+
+export const monatText = (jahr: number, monat: number) => `${jahr}-${String(monat).padStart(2, "0")}`;
+
+/** Ob die Eingabe im Monat (JJJJ-MM) zählt */
+export const gilt = (a: Pick<Lohnangabe, "von" | "bis" | "intervall">, monat: string) =>
+  zaehltIm({ von: a.von.slice(0, 7), bis: a.bis?.slice(0, 7) ?? null, intervall: a.intervall }, monat);
+
+export const angabenVon = (q: Db | Tx, employeeIds: readonly string[]): Promise<Lohnangabe[]> =>
+  employeeIds.length === 0
+    ? Promise.resolve([])
+    : q
+        .select()
+        .from(lohnangaben)
+        .where(inArray(lohnangaben.employeeId, [...employeeIds]))
+        .orderBy(asc(lohnangaben.von), asc(lohnangaben.createdAt));
+
+/** Satz je Stunde: der vereinbarte oder das Gehalt durch die Arbeitszeit; null ohne Arbeitszeit */
+export const stundensatzVon = (e: Pick<Employee, "stundenlohn" | "monatsgehalt" | "arbeitszeit">) =>
+  e.stundenlohn ??
+  stundensatz(
+    e.monatsgehalt,
+    e.arbeitszeit.reduce((s, h) => s + h, 0),
+  );
+
+export async function postenVon(q: Db | Tx, e: Employee, a: Pick<Lohnangabe, "lohnart" | "bezeichnung" | "betrag" | "menge" | "satz">): Promise<Lohnposten> {
+  const art = await findeLohnart(q, a.lohnart);
+  if (!art) throw new LohnError("Diese Lohnart gibt es nicht mehr.");
+  if (a.lohnart === "stunden" && e.stundenlohn === null) {
+    throw new LohnError("Die Lohnart „Stundenlohn“ gibt es nur bei Beschäftigten, für die in den Stammdaten ein Stundenlohn steht.");
+  }
+  const r = lohnposten(a.lohnart, art, a, stundensatzVon(e));
+  if (!r.ok) throw new LohnError(r.meldung);
+  return r.posten;
+}
+
+/** Posten des Monats aus den Eingaben */
+export async function postenImMonat(q: Db | Tx, e: Employee, jahr: number, monat: number): Promise<Lohnposten[]> {
+  const angaben = (await angabenVon(q, [e.id])).filter((a) => gilt(a, monatText(jahr, monat)));
+  const posten: Lohnposten[] = [];
+  for (const a of angaben) posten.push(await postenVon(q, e, a));
+  return posten;
+}
+
+/** Offener Vorschuss aus den festgeschriebenen Abrechnungen vor dem Monat */
+export async function offenerVorschuss(q: Db | Tx, employeeId: string, jahr: number, monat: number): Promise<number> {
+  const p = schema.payslips;
+  const [zeile] = await q
+    .select({ offen: sql<number>`coalesce(sum((b ->> 'betrag')::bigint), 0)`.mapWith(Number) })
+    .from(p)
+    .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
+    .innerJoin(sql`lateral jsonb_array_elements(${p.bestandteile}) b`, sql`b ->> 'lohnart' in ('vorschuss', 'rueckzahlung', 'verrechnung', 'ueberzahlung')`)
+    .where(
+      and(eq(p.employeeId, employeeId), isNotNull(p.lockedAt), isNull(schema.payslipCancellations.id), sql`${p.year} * 12 + ${p.month} < ${jahr * 12 + monat}`),
+    );
+  return Math.max(zeile?.offen ?? 0, 0);
+}

@@ -122,6 +122,9 @@ function ohneNummerAbschnitt(p: SvPerson): Abschnitt[] {
   ];
 }
 
+/** Was nach der Märzklausel zum Vorjahr gehört und mit Grund 54 gemeldet wird */
+const vorjahrTeil = (a: SvAbrechnung) => (a.sv.einmalig?.vorjahr ? a.sv.einmalig.rvAv : 0);
+
 /**
  * Entgelt des Meldezeitraums: das in der Rentenversicherung beitragspflichtige Arbeitsentgelt (§ 28a Abs. 3 Satz 2
  * Nr. 2 b SGB IV), im Übergangsbereich die reduzierte beitragspflichtige Einnahme mit Kennzeichen und zusätzlich das
@@ -154,8 +157,8 @@ function entgeltAbschnitt(e: MeldungenEingabe, p: SvPerson, von: string, bis: st
   const offen = widerspruch || fehlend.length > 0 || mindestbemessung.length > 0;
   const uebergang = vorhanden.filter((a) => a.sv.bemessung.arbeitnehmer !== null).length;
   const kennzeichen = uebergang === 0 ? "0" : uebergang === zeitraum.length ? "1" : "2";
-  const beitragspflichtig = vorhanden.reduce((s, a) => s + a.sv.bemessung.rvAv, 0);
-  const rentenberechnung = vorhanden.reduce((s, a) => s + (a.sv.bemessung.arbeitnehmer !== null ? a.svBrutto : a.sv.bemessung.rvAv), 0);
+  const beitragspflichtig = vorhanden.reduce((s, a) => s + a.sv.bemessung.rvAv - vorjahrTeil(a), 0);
+  const rentenberechnung = vorhanden.reduce((s, a) => s + (a.sv.bemessung.arbeitnehmer !== null ? a.svBrutto : a.sv.bemessung.rvAv - vorjahrTeil(a)), 0);
   const betrag = (cents: Cents) =>
     offen ? feld("", "", { fehlt: true, hinweis: "siehe Hinweise" }) : feld("", vollerEuro(cents), { hinweis: "volle Euro (§ 5 Abs. 4 DEÜV)" });
   const felder: Feld[] = [

@@ -1,12 +1,22 @@
-import { type Bestandteil, type Cents, formatEuro, formatHundredths, mindestlohn, mindestlohnImMonat, monatsgrenzen, monatsname } from "@haben/core";
+import {
+  abrechnungszeitraum,
+  type Bestandteil,
+  type Cents,
+  formatEuro,
+  formatHundredths,
+  mindestlohn,
+  mindestlohnImMonat,
+  monatsgrenzen,
+  monatsname,
+} from "@haben/core";
 import { db } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { laufendesEntgelt } from "./einmalzahlung.ts";
+import { laufendesEntgelt } from "./jahresstand.ts";
 import { fehlendeAngaben, payslipMitarbeiter } from "./employees.ts";
 import type { Employee } from "./lohndaten.ts";
 import { ladeLohndaten } from "./lohndaten.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
-import { berechne, vermerkImMonat } from "./berechnung.ts";
+import { berechneMonat, vermerkImMonat } from "./berechnung.ts";
 import { beschaeftigteImMonat, ENTWURF_MIT_VERMERK, payslipsImMonat, veraltet } from "./payroll.ts";
 
 /*
@@ -81,8 +91,10 @@ function personPunkte(
   const { year, month, jetzt, vormonat } = d;
   const fehlend = fehlendeAngaben(payslipMitarbeiter(e));
   const zweiMonate = monatsgrenzen(month <= 2 ? year - 1 : year, month <= 2 ? month + 10 : month - 2).letzter;
-  const mindest = jetzt && mindestlohnPunkt(e, laufendesEntgelt(jetzt), year);
-  const vergleichbar = !mitEinmalzahlung(jetzt) && !mitEinmalzahlung(vormonat);
+  // Ein Teilmonat und der Stundenlohn sagen im einzelnen Monat nichts über Mindestlohn und Sprünge
+  const teilmonat = abrechnungszeitraum(year, month, e.eintritt, e.austritt)?.teilmonat !== false;
+  const mindest = jetzt && mindestlohnPunkt(e, teilmonat || e.stundenlohn !== null ? e.monatsgehalt : laufendesEntgelt(jetzt), year);
+  const vergleichbar = !teilmonat && e.stundenlohn === null && !mitEinmalzahlung(jetzt) && !mitEinmalzahlung(vormonat);
   const sprung = jetzt && vergleichbar && sprungPunkt(jetzt, vormonat, month === 1 ? monatsname(year - 1, 12) : monatsname(year, month - 1));
   const pkv = pkvPunkt(e);
   const ohneStunden = e.art !== "ggf" && e.arbeitszeit.length === 0;
@@ -131,9 +143,9 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
     db,
     offen.map((e) => e.id),
   );
-  const punkte = offen.flatMap((e): Pruefpunkt[] => {
+  const jePerson = offen.map(async (e): Promise<Pruefpunkt[]> => {
     const entwurf = abrechnung(payslips, e.id);
-    const vorschau = entwurf || !company.bundesland ? null : berechne(e, year, month, company.bundesland);
+    const vorschau = entwurf || !company.bundesland ? null : await berechneMonat(db, e, year, month, company.bundesland);
     const alt = entwurf !== null && veraltet(entwurf, e);
     const jetzt = alt ? null : (entwurf ?? (vorschau?.ok ? vorschau : null));
     return personPunkte(e, {
@@ -149,6 +161,7 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
           : null,
     }).map((p) => ({ ...p, ...wer(e) }));
   });
+  const punkte = (await Promise.all(jePerson)).flat();
   const firma: Pruefpunkt[] = [
     ...(company.bundesland
       ? []

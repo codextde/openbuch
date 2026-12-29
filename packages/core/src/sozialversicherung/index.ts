@@ -45,8 +45,8 @@ const ganzNichtNegativ = (n: number) => Number.isSafeInteger(n) && n >= 0;
 const einmalzahlungGueltig = (z: Einmalzahlung) =>
   ganzNichtNegativ(z.betrag) &&
   z.betrag > 0 &&
-  ganzNichtNegativ(z.svTage) &&
-  z.svTage >= 30 &&
+  Number.isInteger(z.svTage) &&
+  z.svTage >= 1 &&
   z.svTage <= 360 &&
   Object.values(z.bisher).every(ganzNichtNegativ);
 
@@ -55,7 +55,7 @@ function pruefe(e: SvEingabe): string | null {
   const pruefungen: [boolean, string][] = [
     [ganzNichtNegativ(e.entgelt), "Das Entgelt muss ein ganzer, nicht negativer Betrag in Cent sein"],
     [e.einmalzahlung === undefined || einmalzahlungGueltig(e.einmalzahlung), "Die Einmalzahlung braucht einen positiven Betrag und den Stand des Jahres"],
-    [e.svTage === undefined || (Number.isInteger(e.svTage) && e.svTage >= 1 && e.svTage <= 30), "Die SV-Tage müssen eine ganze Zahl von 1 bis 30 sein"],
+    [e.svTage === undefined || (Number.isInteger(e.svTage) && e.svTage >= 0 && e.svTage <= 30), "Die SV-Tage müssen eine ganze Zahl von 0 bis 30 sein"],
   ];
   if (e.personengruppe === "beschaeftigt") {
     const { kv, pflege, umlagen, regelmaessigesEntgelt } = e;
@@ -85,17 +85,11 @@ const NICHT_UNTERSTUETZT: Record<keyof NichtUnterstuetzteMerkmale, string> = {
   kurzfristig: "kurzfristige Beschäftigung",
   auszubildend: "Auszubildende",
   privathaushalt: "Minijob im Privathaushalt",
-  svTage: "Teilmonat",
 };
 
-/** Gesetzte Merkmale, die Haben nicht rechnet; 0, false und 30 SV-Tage zählen nicht */
+/** Gesetzte Merkmale, die Haben nicht rechnet; false zählt nicht */
 function nichtUnterstuetzt(e: SvEingabe): string[] {
-  const gesetzt = (Object.keys(NICHT_UNTERSTUETZT) as (keyof NichtUnterstuetzteMerkmale)[]).filter((name) => {
-    const wert = e[name];
-    if (name === "svTage") return wert !== undefined && wert !== 30;
-    return wert !== undefined && wert !== false && wert !== 0;
-  });
-  return gesetzt.map((name) => NICHT_UNTERSTUETZT[name]);
+  return (Object.keys(NICHT_UNTERSTUETZT) as (keyof NichtUnterstuetzteMerkmale)[]).filter((name) => e[name]).map((name) => NICHT_UNTERSTUETZT[name]);
 }
 
 /**
@@ -149,8 +143,10 @@ export function sozialversicherung(jahr: number, eingabe: SvEingabe): SvErgebnis
     const mehr = svBeschaeftigtJahr(jahr);
     if (!mehr) return fehler("nicht-hinterlegt", `Für ${jahr} sind nur Werte für Minijobs hinterlegt, nicht für versicherungspflichtig Beschäftigte.`);
     const w = { ...sv.werte, ...mehr.werte };
-    const grund = nichtRechenbar(eingabe, w);
-    return grund ? fehler("nicht-unterstuetzt", grund) : { ok: true, ...beschaeftigt(eingabe, w) };
+    const [davor, davorMehr] = [SV_JAHRE[jahr - 1], svBeschaeftigtJahr(jahr - 1)];
+    const vorjahr = davor && davorMehr ? { jahr: jahr - 1, werte: { ...davor.werte, ...davorMehr.werte } } : null;
+    const grund = nichtRechenbar(eingabe, w, vorjahr !== null);
+    return grund ? fehler("nicht-unterstuetzt", grund) : { ok: true, ...beschaeftigt(eingabe, w, vorjahr) };
   }
   if (eingabe.personengruppe === "ggf") return { ok: true, ...ohneSv() };
   const ueber = zurGrenze(eingabe) > sv.werte.geringfuegigkeitsgrenze ? eingabe.ueberschreitung : undefined;

@@ -1,3 +1,4 @@
+import type { Lohnposten, PostenWirkung } from "../lohnarten.ts";
 import type { BasisPoints, Cents } from "../money.ts";
 import type { SvBeitraege, Ueberschreitung } from "../sozialversicherung/index.ts";
 import type { Bundesland } from "../steuernummer.ts";
@@ -53,8 +54,10 @@ export type LohnKrankenversicherung =
 /** Was die Abrechnung aus den Stammdaten eines Mitarbeiters braucht */
 export interface LohnStammdaten {
   art: Beschaeftigungsart;
-  /** Vereinbartes Monatsgehalt in Cent: das regelmäßige Entgelt der Beschäftigung */
+  /** Vereinbartes Monatsgehalt in Cent: das regelmäßige Entgelt der Beschäftigung, beim Stundenlohn der Lohn eines üblichen Monats */
   monatsgehalt: Cents;
+  /** Lohn je Stunde; dann zählen im Monat die eingetragenen Stunden statt des Monatsgehalts */
+  stundenlohn?: Cents;
   /** Beginn und Ende der Beschäftigung, JJJJ-MM-TT */
   eintritt: string;
   austritt: string | null;
@@ -96,24 +99,28 @@ export interface LohnabrechnungEingabe {
   entgelt?: Cents;
   /** Minijob über der Geringfügigkeitsgrenze: der unvorhersehbare Grund (§ 8 Abs. 1b SGB IV) */
   ueberschreitung?: Ueberschreitung;
-  einmalzahlung?: EinmalzahlungEingabe;
+  /** Bezüge und Abzüge neben dem Grundlohn, aus `lohnposten` */
+  posten?: readonly Lohnposten[];
+  /** Stand des Jahres vor dem Monat; nötig für Einmalzahlungen */
+  jahresstand?: Jahresstand;
+  /** Vorjahr der Beschäftigung, für Einmalzahlungen von Januar bis März (§ 23a Abs. 4 SGB IV) */
+  vorjahr?: Vorjahresstand;
+  /** Arbeitslohn früherer Arbeitgeber dieses Jahres nach der Lohnsteuerbescheinigung (§ 39b Abs. 3 Satz 2 EStG) */
+  vorarbeitgeber?: Cents;
+  /** Offener Vorschuss vor dem Monat */
+  vorschussOffen?: Cents;
+  /** Wie der Betrieb das Gehalt eines Teilmonats berechnet, mit der Arbeitszeit je Wochentag ab Montag; ohne Angabe Kalendertage */
+  teilmonat?: { methode: TeilmonatMethode; arbeitszeit: readonly number[] };
   /** Für Altersentlastungsbetrag und Regelaltersgrenze, JJJJ-MM-TT; ohne Angabe gilt beides als nicht erreicht */
   geburtsdatum?: string;
 }
 
-/** Einmalig gezahltes Entgelt neben dem laufenden: Weihnachts- und Urlaubsgeld, Prämie, Tantieme */
-export interface EinmalzahlungEingabe {
-  bezeichnung: string;
-  betrag: Cents;
-  /** Arbeitslohn früherer Arbeitgeber dieses Jahres nach der Lohnsteuerbescheinigung (§ 39b Abs. 3 Satz 2 EStG) */
-  vorarbeitgeber?: Cents;
-  jahr: Jahresstand;
-}
+export type TeilmonatMethode = "kalendertage" | "dreissigstel" | "arbeitstage";
 
 /** Stand des Kalenderjahres vor dem Monat, aus dessen festgeschriebenen Abrechnungen */
 export interface Jahresstand {
-  /** Zahl der abgerechneten Monate */
-  monate: number;
+  /** Sozialversicherungstage der abgerechneten Monate, je Monat höchstens 30 */
+  svTage: number;
   /** Steuerpflichtiger Arbeitslohn mit sonstigen Bezügen */
   arbeitslohn: Cents;
   /** Summen der monatlichen Beträge aus den ELStAM */
@@ -123,6 +130,14 @@ export interface Jahresstand {
   beitragspflichtig: { kv: Cents; pv: Cents; rvAv: Cents };
   /** Summe der Einmalzahlungen */
   einmalig: Cents;
+}
+
+/** Beitragspflichtiges Entgelt des Vorjahres mit den Merkmalen seines letzten Monats */
+export interface Vorjahresstand {
+  svTage: number;
+  beitragspflichtig: Jahresstand["beitragspflichtig"];
+  zusatzbeitrag: BasisPoints;
+  pflege: LohnStammdaten["pflege"];
 }
 
 /**
@@ -142,6 +157,15 @@ export interface Bestandteil {
   steuern?: Steuern;
   /** Angabe zur Einmalzahlung, mit der die Steuer gerechnet ist */
   vorarbeitgeber?: Cents;
+  /** Lohnart (lohnarten.ts); fehlt in Abrechnungen aus der Zeit davor und beim Grundlohn */
+  lohnart?: string;
+  /** Hundertstelstunden und Satz je Stunde */
+  menge?: number;
+  satz?: Cents;
+  /** Ohne Angabe Geld im Brutto; Sachbezüge stehen im Brutto und nicht in der Auszahlung, `netto` ändert nur die Auszahlung */
+  wirkung?: Exclude<PostenWirkung, "geld">;
+  /** Pauschale Steuer, die der Betrieb trägt (§ 40 Abs. 2, § 37b EStG); nicht in den Steuern der Abrechnung */
+  pauschal?: Steuern & { satz: BasisPoints };
 }
 
 export interface Steuern {

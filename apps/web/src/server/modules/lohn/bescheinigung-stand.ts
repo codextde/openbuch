@@ -29,6 +29,9 @@ async function abrechnungenDesJahres(year: number, q: Db | Tx) {
       soli: p.soli,
       kirchensteuer: p.kirchensteuer,
       sv: p.sv,
+      svTage: p.svTage,
+      steuertage: p.steuertage,
+      bestandteile: p.bestandteile,
       locked: sql<boolean>`${p.lockedAt} is not null`,
     })
     .from(p)
@@ -95,6 +98,8 @@ export async function lstbMitarbeiter(year: number, heute: string, q: Db | Tx = 
             stammdaten: a.mitarbeiter.lohn,
             steuerBrutto: a.steuerBrutto,
             svBrutto: a.svBrutto,
+            mehrjaehrig: a.bestandteile.filter((b) => b.lohnart === "abfindung" || b.lohnart === "jubilaeum").reduce((s, b) => s + b.betrag, 0),
+            nachAustritt: a.steuertage === 0,
             lohnsteuer: a.lohnsteuer,
             soli: a.soli,
             kirchensteuer: a.kirchensteuer,

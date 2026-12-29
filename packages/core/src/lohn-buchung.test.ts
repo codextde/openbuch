@@ -3,6 +3,7 @@ import { ASSET_ACCOUNTS } from "./afa.ts";
 import { ebilanzPosition } from "./ebilanz.ts";
 import { postenForSaldo, postenOf } from "./hgb.ts";
 import { lohnabrechnung, type LohnStammdaten } from "./lohnabrechnung/index.ts";
+import { LOHNARTEN, type LohnartKey, lohnposten } from "./lohnarten.ts";
 import { LOHN_KONTEN, lohnBuchung, lohnStornoBuchung, type LohnBuchungsAbrechnung } from "./lohn-buchung.ts";
 import { ledgerManagedAccounts, manualPostingIssues } from "./manual.ts";
 import { PAUSCHALE_KONTEN } from "./pauschalen.ts";
@@ -229,10 +230,48 @@ describe("Lohnkonten im Kontenrahmen", () => {
   });
 });
 
+describe("Bezüge und Abzüge", () => {
+  const posten = (key: LohnartKey, betrag: number, menge: number | null = null, satz: number | null = null) => {
+    const p = lohnposten(key, LOHNARTEN[key], { betrag, menge, satz }, null);
+    if (!p.ok) throw new Error(p.meldung);
+    return p.posten;
+  };
+  const jahresstand = { svTage: 270, arbeitslohn: 0, freibetrag: 0, hinzurechnung: 0, beitragspflichtig: { kv: 0, pv: 0, rvAv: 0 }, einmalig: 0 };
+  function buche(extra: Partial<Parameters<typeof lohnabrechnung>[0]>, stammdaten = ANGESTELLT) {
+    const r = lohnabrechnung({ jahr: 2026, monat: 10, bundesland: "HB", stammdaten, jahresstand, ...extra });
+    if (!r.ok) throw new Error(r.meldung);
+    const b = lohnBuchung({ ...r, art: stammdaten.art, svArbeitnehmer: r.sv.arbeitnehmer, svArbeitgeber: r.sv.arbeitgeber, pauschsteuer: 0 }, "SKR04", "gmbh");
+    if (!b.ok) throw new Error(b.meldung);
+    const [s, h] = [b.lines.reduce((x, l) => x + l.debit, 0), b.lines.reduce((x, l) => x + l.credit, 0)];
+    expect(s).toBe(h);
+    return { r, konto: new Map(b.lines.map((l) => [l.account, l.debit - l.credit])) };
+  }
+
+  it("bucht Geld auf den Aufwand, Sachbezüge nicht noch einmal, Pauschalsteuer an das Finanzamt", () => {
+    const { r, konto } = buche({ posten: [posten("tantieme", 1000_00), posten("sachgeschenk", 100_00), posten("erholungsbeihilfe", 100_00)] });
+    expect([konto.get("6020"), konto.get("6029"), konto.get("6060"), konto.get("6039")]).toEqual([4000_00, 1000_00, 100_00, 31_65 + 26_37]);
+    expect(konto.get("3730")).toBe(-(r.lohnsteuer + r.soli + r.kirchensteuer + 58_02));
+    expect(konto.get("3720")).toBe(-r.auszahlung);
+  });
+
+  it("führt Vorschüsse als Forderung, Abzüge als Einbehalt und einen Abschlag als gezahlten Lohn", () => {
+    const { r, konto } = buche({ posten: [posten("vorschuss", 500_00), posten("nettoabzug", 30_00), posten("abschlag", 200_00), posten("auslagen", 45_00)] });
+    expect([konto.get("1340"), konto.get("3725"), konto.get("6650")]).toEqual([500_00, -30_00, 45_00]);
+    expect(konto.get("3720")).toBe(-(r.auszahlung + 200_00));
+    expect(buche({ vorschussOffen: 500_00 }).konto.get("1340")).toBe(-500_00);
+  });
+
+  it("bucht Stundenlohn als Löhne", () => {
+    const { konto } = buche({ posten: [posten("stunden", 0, 160_00, 20_00)] }, { ...ANGESTELLT, stundenlohn: 20_00 });
+    expect([konto.get("6010"), konto.get("6020")]).toEqual([3200_00, undefined]);
+  });
+});
+
 describe("Nebenbuch Lohn (manuelle Buchungen)", () => {
   it.each(["SKR03", "SKR04"] as const)("%s: alle Lohnkonten führt das Nebenbuch Lohn", (kr) => {
     const managed = ledgerManagedAccounts(kr);
-    for (const konto of Object.values(LOHN_KONTEN[kr])) expect(managed.get(konto), konto).toBe("Lohn");
+    const frei = new Set(["freiwilligPflichtig", "freiwilligFrei", "pauschsteuer", "auslagen", "vorschuss", "einbehalt"]);
+    for (const konto of Object.entries(LOHN_KONTEN[kr]).flatMap(([key, k]) => (frei.has(key) ? [] : [k]))) expect(managed.get(konto), konto).toBe("Lohn");
   });
 
   it("SKR03: manuelle Umbuchung auf 4120 abgelehnt", () => {

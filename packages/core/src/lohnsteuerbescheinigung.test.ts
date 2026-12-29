@@ -202,9 +202,19 @@ describe("lohnsteuerbescheinigung", () => {
     });
   });
 
-  it("nicht unterstützt statt falsch: Teilmonat, Minijob gemischt, Entgelt über der BBG der KV, Abrechnung außerhalb", () => {
+  it("bescheinigt den Zeitraum bis zum Austritt mitten im Monat und nennt Abfindungen in Zeile 19", () => {
     const mitte = { ...GGF, austritt: "2026-06-15" };
-    expect(lohnsteuerbescheinigung(eingabe(mitte, { abrechnungen: monate(1, 5).map((m) => abrechnung(mitte, m)) })).status).toBe("nicht-unterstuetzt");
+    const abrechnungen = monate(1, 6).map((m) => ({ ...abrechnung(mitte, m), ...(m === 6 ? { mehrjaehrig: 5000_00 } : {}) }));
+    expect(lohnsteuerbescheinigung(eingabe(mitte, { abrechnungen }))).toMatchObject({
+      status: "bereit",
+      werte: { von: "2026-01-01", bis: "2026-06-15", mehrjaehrig: 5000_00 },
+    });
+    // Eine Prämie nach dem Austritt gehört dazu
+    const spaeter = { ...abrechnung(mitte, 6), monat: 8, nachAustritt: true, steuerBrutto: 100_00 };
+    expect(lohnsteuerbescheinigung(eingabe(mitte, { abrechnungen: [...abrechnungen, spaeter] }))).toMatchObject({ werte: { bis: "2026-06-15" } });
+  });
+
+  it("nicht unterstützt statt falsch: Minijob gemischt, Entgelt über der BBG der KV, Abrechnung außerhalb", () => {
     const gemischt = [...monate(1, 6).map((m) => abrechnung(MINIJOB, m)), ...monate(7, 12).map((m) => abrechnung(GGF, m))];
     expect(lohnsteuerbescheinigung(eingabe(GGF, { abrechnungen: gemischt })).status).toBe("nicht-unterstuetzt");
     const hoch = { ...ANGESTELLT, monatsgehalt: 6000_00 };

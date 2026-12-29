@@ -20,7 +20,10 @@ import { beginnDerBuecher } from "../buchhaltung/index.ts";
 async function lohnsteuerFuer(year: number, month: number | null, q: Db | Tx): Promise<number> {
   const p = schema.payslips;
   const [row] = await q
-    .select({ summe: sql<string>`coalesce(sum(${p.lohnsteuer}), 0)` })
+    .select({
+      summe: sql<string>`coalesce(sum(${p.lohnsteuer} + (
+        select coalesce(sum((b -> 'pauschal' ->> 'lohnsteuer')::bigint), 0) from jsonb_array_elements(${p.bestandteile}) b)), 0)`,
+    })
     .from(p)
     .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
     .where(and(isNotNull(p.lockedAt), isNull(schema.payslipCancellations.id), eq(p.year, year), month === null ? undefined : eq(p.month, month)));

@@ -39,6 +39,7 @@ export const lohnbetriebSchema = z.object({
   lohnsteuernummer: z.string().trim().max(20).default(""),
   ansprechpartner: z.string().trim().max(100).default(""),
   telefon: z.string().trim().max(40).default(""),
+  teilmonat: z.enum(["kalendertage", "dreissigstel", "arbeitstage"]).default("kalendertage"),
   erinnerungstag: z.number().int().min(1, "Tag von 1 bis 28").max(28, "Tag von 1 bis 28").nullable().default(null),
 }) satisfies z.ZodType<Lohnbetrieb, unknown>;
 

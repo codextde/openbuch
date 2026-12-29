@@ -1,3 +1,4 @@
+import { TEILMONAT_METHODEN } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useEffect, useState } from "react";
 import { type FieldErrors, useSubmitCheck } from "../../lib/use-submit-check.ts";
@@ -102,6 +103,16 @@ function Formular({ initial, branchen }: { initial: Lohnbetrieb; branchen: Recor
             error={pruefung.error("erinnerungstag")}
           >
             {(control) => <input {...control} value={tag} onChange={(e) => setTag(e.target.value)} inputMode="numeric" autoComplete="off" />}
+          </Field>
+          <Field label="Teilmonat" hint="So kürzt OpenBuch das Gehalt bei Eintritt oder Austritt im Monat. Maßgeblich ist, was im Vertrag oder Tarif steht">
+            {(control) => (
+              <Select
+                {...control}
+                value={w.teilmonat}
+                onChange={(teilmonat) => setW({ ...w, teilmonat: teilmonat as Lohnbetrieb["teilmonat"] })}
+                options={Object.entries(TEILMONAT_METHODEN).map(([value, label]) => ({ value, label }))}
+              />
+            )}
           </Field>
         </div>
       </div>

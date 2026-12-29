@@ -234,6 +234,48 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_lohn_vortraege",
+        "name": "openbuch_lohn_vortraege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_vortraege_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_lohn_vortraege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohn_vortraege",
+        "name": "openbuch_lohn_vortraege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_vortraege_no_truncate BEFORE TRUNCATE ON public.openbuch_lohn_vortraege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_lohnangaben",
+        "name": "openbuch_lohnangaben_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnangaben_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_lohnangaben FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohnangaben",
+        "name": "openbuch_lohnangaben_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnangaben_no_truncate BEFORE TRUNCATE ON public.openbuch_lohnangaben FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_lohnarten",
+        "name": "openbuch_lohnarten_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnarten_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_lohnarten FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohnarten",
+        "name": "openbuch_lohnarten_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnarten_no_truncate BEFORE TRUNCATE ON public.openbuch_lohnarten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_mitarbeiter",
         "name": "openbuch_mitarbeiter_audit",
         "enabled": "O",

@@ -91,6 +91,7 @@ const PAGES = [
   "/lohn/mitarbeiter/neu",
   "/lohn/krankenkassen",
   "/lohn/krankenkassen/neu",
+  "/lohn/lohnarten",
   "/sv-meldeportal",
   // Lohnsteuer-Anmeldung für das Kalenderjahr: passt meist nicht zum Anmeldungszeitraum, mit Hinweis
   `/lohn/anmeldung/${YEAR}`,

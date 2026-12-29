@@ -143,6 +143,7 @@
     stroke: (x, y) => (top: if y == 0 { 0.6pt + accent } else { none }, bottom: 0.4pt + rule),
     inset: (x: 1.2mm, y: 1.8mm),
     semibold(d.netto.label), semibold(d.netto.value),
+    ..d.at("nachNetto", default: ()).map(z => (z.label, z.value)).flatten(),
     ..if d.zuschuss != none { (d.zuschuss.label, d.zuschuss.value) } else { () },
     semibold(d.auszahlung.label), semibold(d.auszahlung.value),
   )

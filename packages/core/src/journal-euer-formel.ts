@@ -21,5 +21,5 @@ export function datevFormelKonto(kontenrahmen: Kontenrahmen, account: string): b
   if (account === a.vorsteuerNochNichtAbziehbar || account === a.ustRcNochNichtEntstanden) return false;
   if (istDatevSteuerkonto(kontenrahmen, account)) return true;
   const lohn = LOHN_KONTEN[kontenrahmen];
-  return [...ustVerrechnungskonten(kontenrahmen), lohn.verbLohn, lohn.verbLohnsteuer, lohn.verbSv].includes(account as never);
+  return [...ustVerrechnungskonten(kontenrahmen), lohn.verbLohn, lohn.verbLohnsteuer, lohn.verbSv, lohn.vorschuss, lohn.einbehalt].includes(account as never);
 }

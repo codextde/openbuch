@@ -168,6 +168,9 @@ function Werte({ werte: w, name }: { werte: LstbWerte; name: string }) {
     ["4. Lohnsteuer", formatEuro(w.lohnsteuer)],
     ["5. Solidaritätszuschlag", formatEuro(w.soli)],
     ["6. Kirchensteuer des Arbeitnehmers", formatEuro(w.kirchensteuer)],
+    ...(w.mehrjaehrig
+      ? [["19. Entschädigungen und Arbeitslohn für mehrere Jahre, in 3. enthalten", formatEuro(w.mehrjaehrig)] satisfies [string, string]]
+      : []),
     ["22. a) Arbeitgeberanteil Rentenversicherung", formatEuro(w.rvArbeitgeber)],
     ["23. a) Arbeitnehmeranteil Rentenversicherung", formatEuro(w.rvArbeitnehmer)],
     ["25. Krankenversicherung (Arbeitnehmer)", formatEuro(w.kvArbeitnehmer)],

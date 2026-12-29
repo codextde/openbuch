@@ -5,7 +5,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type FormEvent } from "react";
 import { z } from "zod/mini";
 import { Accordion } from "../../../components/Accordion.tsx";
+import { formatMonthValue } from "../../../lib/month-picker.ts";
 import { AbrechnungKarte } from "../../../components/lohn/AbrechnungKarte.tsx";
+import { Bezuege } from "../../../components/lohn/Bezuege.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
@@ -124,7 +126,7 @@ function Abrechnen({ data }: { data: Data }) {
   );
 }
 
-function MitarbeiterMonat({ zeile }: { zeile: Zeile }) {
+function MitarbeiterMonat({ zeile, arten, monat }: { zeile: Zeile; arten: Data["arten"]; monat: string }) {
   const headingId = useId();
   const { employee, payslips, vorschau, vermerk } = zeile;
   return (
@@ -157,6 +159,15 @@ function MitarbeiterMonat({ zeile }: { zeile: Zeile }) {
           Noch nicht abgerechnet; voraussichtlich {formatEuro(vorschau.brutto)} brutto, {formatEuro(vorschau.netto)} netto.
         </p>
       )}
+      {!vermerk && (
+        <Bezuege
+          person={{ ...employee, eintritt: zeile.eintritt, stundenlohn: zeile.stundenlohn, stundensatz: zeile.stundensatz }}
+          arten={arten}
+          bezuege={zeile.bezuege}
+          monat={monat}
+          gesperrt={payslips.some((p) => p.lockedAt && !p.storno)}
+        />
+      )}
       {payslips.map((p, i) => <AbrechnungKarte key={p.id} p={p} nummer={i + 1} name={employee.name} />).reverse()}
     </section>
   );
@@ -188,7 +199,7 @@ function MitarbeiterTabelle({ employees, jahr }: { employees: Data["employees"];
             </th>
             <td data-label="Beschäftigung">{BESCHAEFTIGUNGSARTEN[e.art]}</td>
             <td className="num" data-label="Monatsgehalt">
-              {formatEuro(e.monatsgehalt)}
+              {e.stundenlohn === null ? formatEuro(e.monatsgehalt) : `${formatEuro(e.stundenlohn)} je Stunde`}
             </td>
             <td data-label="Zeitraum">{e.austritt ? `${formatDate(e.eintritt)} – ${formatDate(e.austritt)}` : `seit ${formatDate(e.eintritt)}`}</td>
             <td data-label={`Lohnkonto ${jahr}`}>
@@ -226,6 +237,9 @@ function MitarbeiterListe({ data }: { data: Data }) {
           </Link>
           <Link to="/lohn/krankenkassen" className="btn">
             Krankenkassen
+          </Link>
+          <Link to="/lohn/lohnarten" className="btn">
+            Lohnarten
           </Link>
           <Link to="/lohn/mitarbeiter/neu" className="btn">
             Mitarbeiter anlegen
@@ -281,7 +295,7 @@ function LohnPage() {
         <MonatPruefen key={`pruefen-${data.monat.year}-${data.monat.month}`} data={data} />
         <WasAnsteht data={data} />
         {data.monat.zeilen.map((z) => (
-          <MitarbeiterMonat key={z.employee.id} zeile={z} />
+          <MitarbeiterMonat key={z.employee.id} zeile={z} arten={data.arten} monat={formatMonthValue(data.monat.year, data.monat.month)} />
         ))}
         <LohnZahlungen key={`${data.monat.year}-${data.monat.month}`} name={data.monat.name} data={data.zahlungen} />
         <MitarbeiterListe data={data} />

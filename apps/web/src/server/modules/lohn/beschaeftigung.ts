@@ -1,3 +1,4 @@
+import { angabenVon, ladeLohnarten, offenerVorschuss, stundensatzVon } from "./bezuege.ts";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -32,6 +33,10 @@ export async function mitarbeiterSeite(id: string) {
     fassungen: daten.fassungen(id).map(({ id: fassung, gueltigAb, werte }) => ({ id: fassung, gueltigAb, werte })),
     letzteAbrechnung: letzte && `${letzte.year}-${String(letzte.month).padStart(2, "0")}`,
     loeschbar: await loeschbar(db, id),
+    bezuege: await angabenVon(db, [id]),
+    arten: await ladeLohnarten(db),
+    stundensatz: stundensatzVon(e),
+    vorschuss: await offenerVorschuss(db, id, 9999, 12),
   };
 }
 

@@ -8,6 +8,7 @@ import {
   lstaZeitraumAm,
   toElsterSteuernummer,
   type LstaAbrechnung,
+  pauschaleSteuern,
   type LstaKennzahlen,
   type LstaTurnus,
   type LstaZeitraum,
@@ -57,6 +58,7 @@ async function abrechnungenImBereich(start: string, end: string, q: Db | Tx) {
       soli: p.soli,
       kirchensteuer: p.kirchensteuer,
       pauschsteuer: p.pauschsteuer,
+      bestandteile: p.bestandteile,
     })
     .from(p)
     .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
@@ -64,15 +66,21 @@ async function abrechnungenImBereich(start: string, end: string, q: Db | Tx) {
     .orderBy(asc(p.zahltag), asc(p.year), asc(p.month));
 }
 
-const alsLsta = (a: Awaited<ReturnType<typeof abrechnungenImBereich>>[number]): LstaAbrechnung => ({
-  mitarbeiter: a.employeeId,
-  jahr: a.year,
-  zahltag: a.zahltag,
-  lohnsteuer: a.lohnsteuer,
-  soli: a.soli,
-  kirchensteuer: a.kirchensteuer,
-  konfession: a.mitarbeiter.lohn.konfession,
-});
+/** Mit den pauschalen Steuern des Betriebs: Lohnsteuer in Kz 41 und 44, Soli und Kirchensteuer bei den übrigen */
+function alsLsta(a: Awaited<ReturnType<typeof abrechnungenImBereich>>[number]): LstaAbrechnung {
+  const { p25, p30 } = pauschaleSteuern(a.bestandteile);
+  return {
+    mitarbeiter: a.employeeId,
+    jahr: a.year,
+    zahltag: a.zahltag,
+    lohnsteuer: a.lohnsteuer,
+    soli: a.soli + p25.soli + p30.soli,
+    kirchensteuer: a.kirchensteuer + p25.kirchensteuer + p30.kirchensteuer,
+    konfession: a.mitarbeiter.lohn.konfession,
+    ...(p25.lohnsteuer > 0 ? { kz41: p25.lohnsteuer } : {}),
+    ...(p30.lohnsteuer > 0 ? { kz44: p30.lohnsteuer } : {}),
+  };
+}
 
 const jahrUnterstuetzt = (jahr: number) => (LSTA_JAHRE as readonly number[]).includes(jahr);
 

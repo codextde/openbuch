@@ -155,11 +155,14 @@ test("Bonus im Februar: als Einmalzahlung neben dem Gehalt gerechnet", async () 
   await monat.getByLabel("Zahltag").fill("2027-02-26");
   await monat.getByRole("button", { name: "Monat abrechnen" }).click();
   const abrechnung = page.getByRole("region", { name: "Lena Sommer", exact: true }).getByRole("region", { name: /^1\. Abrechnung Stufe C/ });
-  const form = abrechnung.getByRole("form", { name: "Entwurf neu berechnen" });
-  await form.getByLabel("Einmalzahlung", { exact: true }).fill("Bonus");
-  await form.getByLabel("Betrag der Einmalzahlung").fill("1.000,00");
-  await form.getByRole("button", { name: "Neu berechnen" }).click();
-  await expect(abrechnung.getByRole("row", { name: /Davon einmalig: Bonus/ })).toContainText("1.000,00");
+  await page.getByRole("button", { name: "Bezug oder Abzug hinzufügen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Bezug oder Abzug" });
+  await dialog.getByLabel("Lohnart", { exact: true }).click();
+  await page.getByRole("option", { name: "Prämie, Bonus" }).click();
+  await dialog.getByLabel("Betrag in Euro").fill("1.000,00");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(abrechnung.getByRole("row", { name: /Prämie, Bonus/ })).toContainText("1.000,00");
   await expect(abrechnung.getByRole("row", { name: /^Brutto/ })).toContainText("4.500,00");
   // Rentenversicherung 9,3 %, Kranken 8,75 %, Pflege 2,7 %, Arbeitslosen 1,3 % aus 1.000 €
   await expect(abrechnung.getByRole("row", { name: /^Sozialversicherung/ })).toContainText("-992,25");

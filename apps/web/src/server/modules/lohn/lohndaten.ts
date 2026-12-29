@@ -41,6 +41,7 @@ export const lohnZusatzFelder = {
   hinzurechnung: cents("Hinzurechnungsbetrag").default(0),
   sonderzahlungen: cents("Sonderzahlungen").default(0),
   uebergangsbereich: z.boolean().default(true),
+  stundenlohn: cents("Stundenlohn").min(1, "Der Stundenlohn fehlt").nullable().default(null),
   arbeitszeit: z
     .array(z.number().int().min(0).max(2400))
     .refine((tage) => tage.length === 0 || tage.length === 7, "Die Arbeitszeit braucht sieben Wochentage")

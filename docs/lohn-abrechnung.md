@@ -13,31 +13,41 @@ Schon vor dem Abrechnen steht an jeder Person, was voraussichtlich brutto und ne
 2. Den **Zahltag** eintragen.
 3. **Monat abrechnen** klicken.
 
-Für jeden Mitarbeiter, der im ganzen Monat beschäftigt ist, keine Abrechnung und keinen [Vermerk](lohn-mitarbeiter.md#kein-lohn-in-haben) hat, entsteht ein Entwurf. Ein geänderter Zahltag gilt auch für die Entwürfe des Monats, festgeschriebene Abrechnungen behalten ihren.
+Für jeden Mitarbeiter, der im Monat beschäftigt ist, keine Abrechnung und keinen [Vermerk](lohn-mitarbeiter.md#kein-lohn-in-haben) hat, entsteht ein Entwurf. Ein geänderter Zahltag gilt auch für die Entwürfe des Monats, festgeschriebene Abrechnungen behalten ihren.
 
 Wer sich nicht rechnen lässt, bekommt keinen Entwurf; der Grund steht an seinem Namen:
 
 | Grund | Bedeutung |
 | --- | --- |
 | nicht hinterlegt | Für das Jahr fehlen Programmablaufplan oder Werte der Sozialversicherung |
-| nicht unterstützt | Ein Fall, den Haben [nicht unterstützt](lohn.md#was-haben-abrechnet), etwa ein Teilmonat |
+| nicht unterstützt | Ein Fall, den Haben [nicht unterstützt](lohn.md#was-haben-abrechnet), etwa Steuerklasse VI |
 | ungültig | Eine Angabe passt nicht, etwa ein Minijob über der Verdienstgrenze des jeweiligen Jahres oder ein Monat außerhalb der Beschäftigung |
 
-Im Entwurf kannst du für diesen Monat ein anderes Entgelt eintragen und **Neu berechnen**. Über die Minijob-Grenze geht es nur mit einem unvorhergesehenen Grund, etwa einer Krankheitsvertretung, bis zum Doppelten der Grenze und höchstens zweimal in zwölf Monaten (§ 8 Abs. 1b SGB IV).
+Im Entwurf kannst du für diesen Monat ein anderes Entgelt eintragen und **Neu berechnen**. Was dazukommt, etwa Überstunden, Weihnachtsgeld oder ein Vorschuss, steht unter [Bezüge und Abzüge](lohn-bezuege.md). Über die Minijob-Grenze geht es nur mit einem unvorhergesehenen Grund, etwa einer Krankheitsvertretung, bis zum Doppelten der Grenze und höchstens zweimal in zwölf Monaten (§ 8 Abs. 1b SGB IV).
+
+## Teilmonat
+
+Beginnt oder endet die Beschäftigung im Monat, kürzt OpenBuch das Gehalt anteilig: nach Kalendertagen, nach Dreißigsteln oder nach Arbeitstagen, je nach der Einstellung [Teilmonat](lohn-betrieb.md). Steht im Vertrag etwas anderes, trägst du das Entgelt im Entwurf ein. Die Lohnsteuer rechnet nach Tagen (R 39b.5 Abs. 2 LStR), die Beiträge bis zur anteiligen Beitragsbemessungsgrenze.
+
+Nicht gerechnet wird ein Teilmonat mit Hinzurechnungsbetrag und im Übergangsbereich einer mit Einmalzahlung.
 
 ## Einmalzahlungen
 
-Weihnachtsgeld, Urlaubsgeld, Prämie oder Tantieme trägst du im Entwurf unter **Einmalzahlung** mit Namen und Betrag ein, nicht im Entgelt. Haben rechnet sie nach eigenen Regeln:
+Weihnachtsgeld, Urlaubsgeld, Prämie, Tantieme oder Abfindung trägst du als [Bezug](lohn-bezuege.md) ein, nicht im Entgelt. OpenBuch rechnet sie nach eigenen Regeln:
 
 - **Lohnsteuer** als sonstiger Bezug aus dem voraussichtlichen Jahresarbeitslohn (§ 39b Abs. 3 EStG).
 - **Beiträge** bis zu den anteiligen Jahresgrenzen (§ 23a SGB IV), ohne die Umlagen U1 und U2.
+- **Märzklausel:** Geht eine Zahlung von Januar bis März über die anteilige Grenze, gehört sie mit Grenzen und Sätzen des Vorjahres zum Dezember (§ 23a Abs. 4 SGB IV). Dafür müssen die Abrechnungen des ganzen Vorjahres da sein.
+- **Nach dem Austritt** geht im selben Jahr nur noch Einmaliges.
+- Eine **Abfindung** für den Verlust des Arbeitsplatzes ist beitragsfrei. Die Fünftelregelung gibt es seit 2025 nur noch in der Steuererklärung.
 
 Dafür müssen alle Monate seit Januar oder dem Eintritt festgeschrieben sein. Begann die Beschäftigung im laufenden Jahr, trägst du den Lohn früherer Arbeitgeber aus der Lohnsteuerbescheinigung ein, ohne früheren Arbeitgeber 0.
 
-Nicht rechnet Haben eine Einmalzahlung, die
+Nicht rechnet OpenBuch eine Einmalzahlung, die
 
-- von Januar bis März gezahlt wird und über die anteilige Grenze geht. Sie gehört ins Vorjahr (Märzklausel, § 23a Abs. 4 SGB IV), und der Beitragsnachweis für Dezember ist zu ändern;
-- auf einen Wechsel der Beschäftigungsart oder einen Wiedereintritt im selben Jahr folgt;
+- im Jahr nach dem Austritt gezahlt wird,
+- im Übergangsbereich unter die Märzklausel fällt,
+- auf einen Wechsel der Beschäftigungsart oder einen Wiedereintritt im selben Jahr folgt,
 - eine privat versicherte Person bekommt, deren Entgelt unter der Beitragsbemessungsgrenze der Krankenversicherung liegt.
 
 ## Prüfen und festschreiben
@@ -77,7 +87,7 @@ Eine festgeschriebene Abrechnung korrigierst du mit **Stornieren**. Haben
 
 - hält das Storno mit Tag und Grund in einer eigenen, versiegelten Zeile fest und lässt die Abrechnung selbst unverändert,
 - bucht gegen,
-- legt einen neuen Entwurf für denselben Monat an, wenn sich der Lohn mit den Stammdaten des Monats berechnen lässt. Eine Einmalzahlung übernimmt er. Der neue Entwurf verweist auf die stornierte Abrechnung; gebucht wird er erst, wenn du ihn festschreibst.
+- legt einen neuen Entwurf für denselben Monat an, wenn sich der Lohn mit den Stammdaten des Monats berechnen lässt. Bezüge und Abzüge übernimmt er. Der neue Entwurf verweist auf die stornierte Abrechnung; gebucht wird er erst, wenn du ihn festschreibst.
 
 ## Entgeltabrechnung
 

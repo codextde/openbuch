@@ -1,7 +1,7 @@
 import { einzugsstelle, type GeschaetzteAbrechnung } from "@haben/core";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { berechne, vermerkImMonat } from "./berechnung.ts";
+import { berechneMonat, vermerkImMonat } from "./berechnung.ts";
 import { payslipMitarbeiter } from "./employees.ts";
 import type { Employee } from "./lohndaten.ts";
 import { beschaeftigteImMonat, type PayslipMitStorno, payslipsImMonat } from "./payroll.ts";
@@ -20,7 +20,11 @@ function letzte(e: Employee, frueher: PayslipMitStorno[]): PayslipMitStorno | un
   const stelle = einzugsstelle(payslipMitarbeiter(e))?.betriebsnummer;
   return frueher.find(
     (p) =>
-      p.employeeId === e.id && p.lockedAt && !p.storno && p.bestandteile.every((b) => b.laufend) && einzugsstelle(p.mitarbeiter)?.betriebsnummer === stelle,
+      p.employeeId === e.id &&
+      p.lockedAt &&
+      !p.storno &&
+      p.bestandteile.every((b) => b.laufend && b.wirkung !== "netto") &&
+      einzugsstelle(p.mitarbeiter)?.betriebsnummer === stelle,
   );
 }
 
@@ -37,12 +41,14 @@ export async function beitragsschaetzung(jahr: number, monat: number, q: Db | Tx
     sv: p.sv,
     grundlage,
   });
-  const ausMonat = offen.map((e) => {
-    const entwurf = aktiv(e);
-    if (entwurf) return { e, abrechnung: quelle(entwurf, "entwurf") };
-    const r = bundesland ? berechne(e, jahr, monat, bundesland) : null;
-    return { e, abrechnung: r?.ok ? quelle(r, "lohndaten") : null };
-  });
+  const ausMonat = await Promise.all(
+    offen.map(async (e) => {
+      const entwurf = aktiv(e);
+      if (entwurf) return { e, abrechnung: quelle(entwurf, "entwurf") };
+      const r = bundesland ? await berechneMonat(q, e, jahr, monat, bundesland) : null;
+      return { e, abrechnung: r?.ok ? quelle(r, "lohndaten") : null };
+    }),
+  );
   const frueher = ausMonat.some((x) => !x.abrechnung) ? await vormonate(jahr, monat, q) : [];
   return ausMonat.map(({ e, abrechnung }) => {
     const p = abrechnung ? undefined : letzte(e, frueher);

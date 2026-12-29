@@ -1,10 +1,11 @@
-import { BESCHAEFTIGUNGSARTEN, germanDay, KONFESSIONEN, type Beschaeftigungsart, type Konfession } from "@haben/core";
+import { BESCHAEFTIGUNGSARTEN, formatEuro, formatHundredths, germanDay, KONFESSIONEN, monatslohn, type Beschaeftigungsart, type Konfession } from "@haben/core";
 import { type ReactNode, useId } from "react";
 import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
 import { ibanAnzeige, IbanInput } from "./IbanInput.tsx";
 import { Arbeitszeit, Entgelt, Freibetraege, FreiwilligVersichert, Kinder, PrivateBeitraege, Schluessel } from "./lohn/MitarbeiterZusatz.tsx";
 import { KasseWahl } from "./lohn/KasseWahl.tsx";
+import { wochenstunden } from "./lohn/mitarbeiter-zusatz.ts";
 import type { MitarbeiterFeld, MitarbeiterWerte, Texte } from "./mitarbeiter-pruefung.ts";
 import type { getKassenAuswahl } from "../server/functions/krankenkassen.ts";
 
@@ -88,6 +89,14 @@ export function Person({ w, set, feld, error }: AbschnittProps) {
   );
 }
 
+/** Was der Stundenlohn bei der vereinbarten Arbeitszeit im Monat ergibt */
+function ueblicherMonat({ gelesen }: AbschnittProps): string {
+  const stunden = wochenstunden(gelesen.arbeitszeit);
+  return gelesen.stundenlohn && stunden > 0
+    ? `Üblich sind ${formatEuro(monatslohn(gelesen.stundenlohn, stunden))} im Monat (${formatHundredths(stunden)} Stunden in der Woche × 13/3)`
+    : "Mit der Arbeitszeit unten folgt daraus der übliche Monatslohn";
+}
+
 export function Beschaeftigung({ arten, ...props }: AbschnittProps & { arten: readonly Beschaeftigungsart[] }) {
   const { w, set, text, error } = props;
   const hinweisId = useId();
@@ -106,9 +115,15 @@ export function Beschaeftigung({ arten, ...props }: AbschnittProps & { arten: re
             </select>
           )}
         </Field>
-        <Field label="Monatsgehalt brutto in Euro" error={error("monatsgehalt")}>
-          {(control) => <input {...control} {...text("monatsgehalt")} inputMode="decimal" placeholder="0,00" required />}
-        </Field>
+        {w.stundenlohn === null ? (
+          <Field label="Monatsgehalt brutto in Euro" error={error("monatsgehalt")}>
+            {(control) => <input {...control} {...text("monatsgehalt")} inputMode="decimal" placeholder="0,00" required />}
+          </Field>
+        ) : (
+          <Field label="Stundenlohn brutto in Euro" hint={ueblicherMonat(props)} error={error("stundenlohn")}>
+            {(control) => <input {...control} {...text("stundenlohn")} inputMode="decimal" placeholder="0,00" required />}
+          </Field>
+        )}
         <Field label="Eintritt" error={error("eintritt")}>
           {(control) => <DatumFeld {...control} value={w.eintritt} onChange={(wert) => set("eintritt", wert)} required />}
         </Field>
@@ -120,6 +135,12 @@ export function Beschaeftigung({ arten, ...props }: AbschnittProps & { arten: re
         {mitSozialversicherung &&
           "Abrechnungen mit Sozialversicherung sind ein Entwurf zum Gegenprüfen, bis ein echter Fall gegen ein Lohnprogramm gerechnet ist."}
       </div>
+      {w.art !== "ggf" && (
+        <label className="checkbox">
+          <input type="checkbox" checked={w.stundenlohn !== null} onChange={(e) => set("stundenlohn", e.target.checked ? 0 : null)} />
+          Lohn nach Stunden: Die Stunden trägst du jeden Monat ein
+        </label>
+      )}
       <Entgelt {...props} />
       <Arbeitszeit {...props} />
       {w.art === "ggf" && (

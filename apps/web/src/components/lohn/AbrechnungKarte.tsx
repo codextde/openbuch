@@ -1,4 +1,4 @@
-import { amountError, formatDecimal, formatEuro, parseEuro } from "@haben/core";
+import { amountError, formatDecimal, formatEuro, parseEuro, nachDemNetto, pauschaleSteuern } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -31,28 +31,39 @@ function status(p: Abrechnung): StatusLook & { detail: string | null } {
   return { text: "Entwurf", draft: true, detail: null };
 }
 
-const einmalzahlung = (p: Abrechnung) => p.bestandteile.find((b) => !b.laufend);
-const laufend = (p: Abrechnung) => p.bestandteile.filter((b) => b.laufend).reduce((s, b) => s + b.betrag, 0);
-
-function Betraege({ p }: { p: Abrechnung }) {
-  const einmal = einmalzahlung(p);
+/** Zeilen der Abrechnung: bei mehreren Bezügen einzeln, dann Abzüge, Netto und was danach kommt */
+export function betragZeilen(
+  p: Pick<Abrechnung, "bestandteile" | "brutto" | "lohnsteuer" | "soli" | "kirchensteuer" | "svArbeitnehmer" | "svArbeitgeber" | "netto" | "auszahlung">,
+) {
+  const bezuege = p.bestandteile.filter((b) => b.wirkung !== "netto");
+  const { sachbezug, posten, zuschuss } = nachDemNetto(p);
+  const { p25, p30 } = pauschaleSteuern(p.bestandteile);
+  const pauschal = [p25, p30].reduce((s, x) => s + x.lohnsteuer + x.soli + x.kirchensteuer, 0);
   const zeilen: [string, number][] = [
+    ...(bezuege.length > 1
+      ? bezuege.map((b): [string, number] => [b.gesamtbrutto ? b.bezeichnung : `${b.bezeichnung} (steuerfrei, zur Information)`, b.betrag])
+      : []),
     ["Brutto", p.brutto],
-    ...(einmal ? [[`Davon einmalig: ${einmal.bezeichnung}`, einmal.betrag] satisfies [string, number]] : []),
     ["Lohnsteuer", -p.lohnsteuer],
     ["Solidaritätszuschlag", -p.soli],
     ["Kirchensteuer", -p.kirchensteuer],
     ["Sozialversicherung (Anteil Beschäftigte)", -p.svArbeitnehmer],
     ["Netto", p.netto],
-    ...(p.auszahlung === p.netto ? [] : [["Zuschuss zur privaten Kranken- und Pflegeversicherung", p.auszahlung - p.netto] satisfies [string, number]]),
+    ...(sachbezug > 0 ? [["Sachbezüge, nicht ausgezahlt", -sachbezug] satisfies [string, number]] : []),
+    ...posten.map((b): [string, number] => [b.bezeichnung, b.betrag]),
+    ...(zuschuss > 0 ? [["Zuschuss zur privaten Kranken- und Pflegeversicherung", zuschuss] satisfies [string, number]] : []),
     ["Auszahlung", p.auszahlung],
-    ["Arbeitgeber zusätzlich (Anteile, Umlagen, Pauschsteuer)", p.svArbeitgeber],
+    ["Arbeitgeber zusätzlich (Anteile, Umlagen, Pauschsteuer)", p.svArbeitgeber + pauschal],
   ];
+  return zeilen;
+}
+
+function Betraege({ p }: { p: Abrechnung }) {
   return (
     <ScrollTable className="report-table" aria-label="Beträge">
       <tbody>
-        {zeilen.map(([label, betrag]) => (
-          <tr key={label} style={label === "Auszahlung" ? { fontWeight: 600 } : undefined}>
+        {betragZeilen(p).map(([label, betrag], i) => (
+          <tr key={`${i}-${label}`} style={label === "Auszahlung" || label === "Brutto" ? { fontWeight: 600 } : undefined}>
             <th scope="row">{label}</th>
             <td className="num">{formatEuro(betrag)}</td>
           </tr>
@@ -79,14 +90,8 @@ function EntwurfAktionen({ p, name, aktion }: { p: Abrechnung; name: string; akt
   const loeschen = useServerFn(entwurfLoeschenFn);
   const fest = useServerFn(festschreibenFn);
   const { busy, setNotice, run } = aktion;
-  const { eintritt, monatsgehalt } = p.mitarbeiter.lohn;
-  const bisher = einmalzahlung(p);
-  const [entgelt, setEntgelt] = useState(laufend(p) === monatsgehalt ? "" : formatDecimal(laufend(p)));
-  const [einmalName, setEinmalName] = useState(bisher?.bezeichnung ?? "");
-  const [einmalBetrag, setEinmalBetrag] = useState(bisher ? formatDecimal(bisher.betrag) : "");
-  const [vorarbeitgeber, setVorarbeitgeber] = useState(bisher?.vorarbeitgeber === undefined ? "" : formatDecimal(bisher.vorarbeitgeber));
-  // Nach einem Eintritt im laufenden Jahr hängt die Steuer auf die Einmalzahlung am Lohn davor (§ 39b Abs. 3 EStG)
-  const eintrittImJahr = p.mitarbeiter.lohn.art !== "minijob" && eintritt >= `${p.year}-02-01`;
+  const { monatsgehalt, stundenlohn } = p.mitarbeiter.lohn;
+  const [entgelt, setEntgelt] = useState(p.eigenesEntgelt === null ? "" : formatDecimal(p.eigenesEntgelt));
   const [grund, setGrund] = useState(p.sv.ueberschreitung?.grund ?? "");
   const [geprueft, setGeprueft] = useState(false);
   const [bestaetigen, setBestaetigen] = useState(false);
@@ -106,59 +111,22 @@ function EntwurfAktionen({ p, name, aktion }: { p: Abrechnung; name: string; akt
             setNotice({ tone: "danger", text: amountError("das Entgelt") });
             return;
           }
-          const einmal = einmalBetrag.trim() ? parseEuro(einmalBetrag) : null;
-          if ((einmalBetrag.trim() || einmalName.trim()) && !einmal) {
-            setNotice({ tone: "danger", text: amountError("die Einmalzahlung") });
-            return;
-          }
-          const vorher = vorarbeitgeber.trim() ? parseEuro(vorarbeitgeber) : null;
-          if (vorarbeitgeber.trim() && vorher === null) {
-            setNotice({ tone: "danger", text: amountError("den Lohn früherer Arbeitgeber") });
-            return;
-          }
           void run(async () => {
-            await neu({
-              data: {
-                id: p.id,
-                entgelt: betrag,
-                grund,
-                einmalzahlung: einmal ? { bezeichnung: einmalName, betrag: einmal, vorarbeitgeber: eintrittImJahr ? vorher : null } : null,
-              },
-            });
+            await neu({ data: { id: p.id, entgelt: betrag, grund } });
             await router.invalidate();
           }, "Entwurf neu berechnet.");
         })}
       >
-        <Field label="Entgelt dieses Monats" describedBy={`entgelt-hinweis-${p.id}`}>
-          {(control) => (
-            <input {...control} inputMode="decimal" value={entgelt} onChange={(e) => setEntgelt(e.target.value)} placeholder={formatEuro(monatsgehalt)} />
-          )}
-        </Field>
+        {stundenlohn === undefined && p.steuertage > 0 && (
+          <Field label="Entgelt dieses Monats" describedBy={`entgelt-hinweis-${p.id}`}>
+            {(control) => (
+              <input {...control} inputMode="decimal" value={entgelt} onChange={(e) => setEntgelt(e.target.value)} placeholder={formatEuro(monatsgehalt)} />
+            )}
+          </Field>
+        )}
         {p.mitarbeiter.lohn.art === "minijob" && (
           <Field label="Grund für mehr als die Minijob-Grenze" describedBy={`entgelt-hinweis-${p.id}`}>
             {(control) => <input {...control} value={grund} onChange={(e) => setGrund(e.target.value)} maxLength={200} />}
-          </Field>
-        )}
-        <Field label="Einmalzahlung" describedBy={`einmal-hinweis-${p.id}`}>
-          {(control) => (
-            <input
-              {...control}
-              value={einmalName}
-              onChange={(e) => setEinmalName(e.target.value)}
-              maxLength={100}
-              placeholder="Weihnachtsgeld"
-              autoComplete="off"
-            />
-          )}
-        </Field>
-        <Field label="Betrag der Einmalzahlung" describedBy={`einmal-hinweis-${p.id}`}>
-          {(control) => <input {...control} inputMode="decimal" value={einmalBetrag} onChange={(e) => setEinmalBetrag(e.target.value)} placeholder="0,00" />}
-        </Field>
-        {eintrittImJahr && (
-          <Field label={`Lohn früherer Arbeitgeber ${p.year}`} describedBy={`einmal-hinweis-${p.id}`}>
-            {(control) => (
-              <input {...control} inputMode="decimal" value={vorarbeitgeber} onChange={(e) => setVorarbeitgeber(e.target.value)} placeholder="0,00" />
-            )}
           </Field>
         )}
         <button type="submit" className="btn btn-sm" disabled={busy}>
@@ -170,13 +138,9 @@ function EntwurfAktionen({ p, name, aktion }: { p: Abrechnung; name: string; akt
       </form>
       {/* Unter der Zeile statt am Feld: Feld und Knöpfe stehen unten bündig (DESIGN.md, Felder) */}
       <p id={`entgelt-hinweis-${p.id}`} className="field-hint" style={{ margin: 0 }}>
-        Leer lassen für das Monatsgehalt
+        {stundenlohn === undefined && "Leer lassen für das Monatsgehalt, im Teilmonat für den anteiligen Betrag. "}
         {p.mitarbeiter.lohn.art === "minijob" &&
-          ". Über die Minijob-Grenze geht es nur unvorhergesehen, etwa als Krankheitsvertretung, höchstens zweimal in zwölf Monaten"}
-      </p>
-      <p id={`einmal-hinweis-${p.id}`} className="field-hint" style={{ margin: 0 }}>
-        Weihnachtsgeld, Urlaubsgeld oder eine Prämie gehören in die Einmalzahlung, nicht ins Entgelt: Steuer und Beiträge rechnen sich dafür anders
-        {eintrittImJahr && ". Den Lohn früherer Arbeitgeber nennt die Lohnsteuerbescheinigung; ohne trag 0 ein"}
+          "Über die Minijob-Grenze geht es nur unvorhergesehen, etwa als Krankheitsvertretung, höchstens zweimal in zwölf Monaten."}
       </p>
       {p.gegenpruefen && (
         <label className="checkbox">
@@ -313,10 +277,10 @@ export function AbrechnungKarte({ p, nummer, name }: { p: Abrechnung; nummer: nu
           Für die Entgeltbescheinigung fehlt: {p.fehlend.join(", ")}. Ergänze die Stammdaten und rechne den Entwurf neu.
         </div>
       )}
-      {!p.lockedAt && laufend(p) > p.mitarbeiter.lohn.monatsgehalt && (
+      {!p.lockedAt && (p.eigenesEntgelt ?? 0) > p.mitarbeiter.lohn.monatsgehalt && (
         <div className="banner" role="note">
-          Das Entgelt dieses Monats liegt über dem Monatsgehalt und ist als laufender Lohn versteuert. Ist darin eine Einmalzahlung enthalten, trag sie getrennt
-          ein.
+          Das Entgelt dieses Monats liegt über dem Monatsgehalt und ist als laufender Lohn versteuert. Weihnachtsgeld, Prämien und Überstunden trägst du unter
+          „Bezüge und Abzüge“ ein.
         </div>
       )}
       {p.veraltet && (

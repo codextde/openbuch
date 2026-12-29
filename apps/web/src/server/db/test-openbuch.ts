@@ -1,5 +1,9 @@
 import { fileURLToPath } from "node:url";
+import { getTableConfig } from "drizzle-orm/pg-core";
 import type postgres from "postgres";
+import * as krankenkassen from "./openbuch/krankenkassen.ts";
+import { openbuchEinstellungen } from "./openbuch/lohn.ts";
+import { lohnangaben, lohnarten, lohnVortraege } from "./openbuch/lohnbezuege.ts";
 import { openbuchMigrieren } from "./openbuch-migrationen.ts";
 import { migrieren } from "./test-migrationen.ts";
 
@@ -8,15 +12,18 @@ import { migrieren } from "./test-migrationen.ts";
  * Lohn. Vor dem Update stehen sie leer da, danach legen die eigenen Migrationen sie an.
  */
 
+const LEER = [krankenkassen.krankenkassen, krankenkassen.krankenkassenSaetze, lohnarten, lohnangaben, lohnVortraege, openbuchEinstellungen].map(getTableConfig);
+
 export async function vorUpdate(sql: postgres.Sql, bisVor: string) {
   await migrieren(sql, bisVor, { vorgriff: true });
   await sql`create table openbuch_mitarbeiter (id uuid primary key, angaben jsonb, updated_at timestamptz default now())`;
   await sql`create table openbuch_mitarbeiter_versionen (id uuid primary key default gen_random_uuid(), employee_id uuid, gueltig_ab date, werte jsonb,
     created_at timestamptz default now(), updated_at timestamptz default now())`;
+  for (const t of LEER) await sql.unsafe(`create table ${t.name} (${t.columns.map((c) => `${c.name} ${c.getSQLType()}`).join(", ")})`);
 }
 
 export async function update(sql: postgres.Sql) {
-  await sql`drop table openbuch_mitarbeiter, openbuch_mitarbeiter_versionen`;
+  await sql.unsafe(`drop table openbuch_mitarbeiter, openbuch_mitarbeiter_versionen, ${LEER.map((t) => t.name).join(", ")}`);
   await migrieren(sql);
   await openbuchMigrieren(sql, fileURLToPath(new URL("../../../drizzle-openbuch", import.meta.url)));
 }

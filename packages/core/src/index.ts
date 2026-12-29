@@ -175,6 +175,7 @@ export * from "./sozialversicherung/index.ts";
 export * from "./lohnabrechnung/index.ts";
 export * from "./lohn-buchung.ts";
 export * from "./krankenkassen.ts";
+export * from "./lohnarten.ts";
 export * from "./mindestlohn.ts";
 export * from "./sv-meldeportal/index.ts";
 export * from "./lohnsteuer-anmeldung.ts";

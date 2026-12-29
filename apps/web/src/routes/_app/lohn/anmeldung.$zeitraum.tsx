@@ -148,6 +148,8 @@ function KennzahlenTable({ kennzahlen: k, caption }: { kennzahlen: LstaKennzahle
   };
   const zeilen: Zeile[] = [
     { kz: "42", bezeichnung: "Summe der einzubehaltenden Lohnsteuer", teile: k.kz42, wert: formatEuro(summeJahresteile(k.kz42)) },
+    ...(k.kz41 ? [{ kz: "41", bezeichnung: "Summe der pauschalen Lohnsteuer ohne § 37b EStG", teile: null, wert: formatEuro(k.kz41) }] : []),
+    ...(k.kz44 ? [{ kz: "44", bezeichnung: "Summe der pauschalen Lohnsteuer nach § 37b EStG", teile: null, wert: formatEuro(k.kz44) }] : []),
     { kz: "48", bezeichnung: "Verbleiben", teile: null, wert: formatEuro(k.kz48) },
     { kz: "49", bezeichnung: "Solidaritätszuschlag", teile: k.kz49, wert: formatEuro(summeJahresteile(k.kz49)) },
     ...kirche("61", "Evangelische Kirchensteuer"),
