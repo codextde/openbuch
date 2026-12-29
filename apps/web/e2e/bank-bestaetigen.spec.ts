@@ -187,22 +187,22 @@ test("Vorschläge markieren (Klick, Leertaste) und gemeinsam bestätigen", async
   const zeile = (zweck: string) => page.locator(".tx-wrap").filter({ hasText: zweck });
   const markierfeld = (zweck: string) => zeile(zweck).getByRole("checkbox");
 
-  // Vorschlag mit Markierfeld nur dort, wo er ohne Rückfrage buchbar ist
+  // Markieren lässt sich jeder offene Umsatz, bestätigen nur einer mit Vorschlag
   await expect(zeile("Reparatur drei")).toContainText("Vorschlag: Erlöse 19 %");
   await expect(zeile("Reparatur vier")).toContainText("Vorschlag: Erlöse 19 %");
   await expect(zeile("Etwas anderes")).not.toContainText("Vorschlag:");
-  await expect(markierfeld("Etwas anderes")).toHaveCount(0);
+  await expect(markierfeld("Etwas anderes")).toHaveCount(1);
   await expect(page.getByRole("button", { name: /bestätigen$/ })).toHaveCount(0);
 
   // Ein Umsatz mit Klick, der andere mit der Leertaste auf der Zeile
   await markierfeld("Reparatur drei").check();
-  // Ein Teil markiert: „alle markieren“ steht dazwischen, mit allen ist es an
+  // Ein Teil markiert: „alle markieren“ steht dazwischen, bis auch der Umsatz ohne Vorschlag markiert ist
   const alle = page.locator(".tx-kopf").getByRole("checkbox");
   await expect(alle).toBeChecked({ indeterminate: true });
   await zeile("Reparatur vier").getByRole("link").focus();
   await page.keyboard.press("Space");
   await expect(markierfeld("Reparatur vier")).toBeChecked();
-  await expect(alle).toBeChecked();
+  await expect(alle).toBeChecked({ indeterminate: true });
   await expect(page.getByRole("button", { name: "2 bestätigen" })).toBeEnabled();
 
   // Gebucht wird erst mit dem Klick auf „bestätigen“
@@ -260,7 +260,7 @@ test("Vorschläge markieren (Klick, Leertaste) und gemeinsam bestätigen", async
     const automatik = dialog.getByRole("checkbox", { name: "Eindeutige Zahlungseingänge und Rücklastschriften automatisch zuordnen" });
     await expect(automatik).not.toBeChecked();
     // Am Bankkonto bucht derselbe Haken auch eindeutige Rücklastschriften (#3603)
-    await expect(automatik).toHaveAccessibleDescription(/Lastschrift aus Haben eindeutig zurück.*Rechnung ist danach wieder offen/);
+    await expect(automatik).toHaveAccessibleDescription(/Lastschrift aus OpenBuch eindeutig zurück.*Rechnung ist danach wieder offen/);
     await automatik.check();
     await dialog.getByRole("button", { name: "Speichern" }).click();
     await expect(dialog).toBeHidden();

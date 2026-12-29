@@ -25,6 +25,7 @@ import { lockImportObservations, recordImportObservations } from "./import-obser
 import { schema, type Tx } from "../../db/index.ts";
 import { echterImport } from "../../db/bank-open.ts";
 import { sha256Of } from "../../storage.ts";
+import { ohneZurueckgenommene } from "./import-zuruecknehmen.ts";
 import { quellenHinweis } from "./quellen.ts";
 import { normalizeIban } from "./accounts.ts";
 import { dateiVorAbruf, stichtagAmKonto, type AbrufAusgelassen, type DateiStichtagModus } from "./datei-stichtag.ts";
@@ -130,7 +131,7 @@ export async function storeStatement(
     };
   }
   const continuity = await statementContinuity(tx, account.id, statement);
-  const transactions = withDedupHashes(statement.transactions);
+  const transactions = await ohneZurueckgenommene(tx, account.id, withDedupHashes(statement.transactions));
   const known = await knownHashes(
     tx,
     account.id,

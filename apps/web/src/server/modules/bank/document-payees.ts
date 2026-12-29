@@ -2,6 +2,7 @@ import { aktiveBankverbindungen, compactIban, geltendeIban, type IbanEntscheidun
 import { eq, inArray, sql } from "drizzle-orm";
 import { zugangName } from "../../zugang-name.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { skontoText, zahlungsangabenZu } from "./zahlungsangaben.ts";
 
 /** Woher Haben das Konto eines Lieferanten kennt */
 export interface DocumentPayee {
@@ -42,6 +43,7 @@ export async function documentPayees(ids: string[], q: Db | Tx = db): Promise<Ma
     .from(schema.documents)
     .leftJoin(schema.contacts, eq(schema.contacts.id, schema.documents.supplierContactId))
     .where(inArray(schema.documents.id, ids));
+  const angaben = await zahlungsangabenZu(ids, q);
   const items = await q
     .select({ documentId: schema.sepaTransferItems.documentId, endToEndId: schema.sepaTransferItems.endToEndId, iban: schema.sepaTransferItems.creditorIban })
     .from(schema.sepaTransferItems)
@@ -54,8 +56,9 @@ export async function documentPayees(ids: string[], q: Db | Tx = db): Promise<Ma
         {
           bankverbindungen: aktiveBankverbindungen({ iban: r.contactIban, bankverbindungen: r.bankverbindungen }),
           deaktivierteIbans: (r.bankverbindungen ?? []).filter((b) => !b.aktiv).map((b) => b.iban),
-          einvoiceIban: blankToNull(r.einvoiceIban),
-          paymentTerms: r.paymentTerms,
+          // Am Beleg eingetragen geht vor der E-Rechnung; gegen den Kontakt geprüft wird beides gleich
+          einvoiceIban: angaben.get(r.id)?.iban || blankToNull(r.einvoiceIban),
+          paymentTerms: skontoText(angaben.get(r.id)) ?? r.paymentTerms,
           references: own.map((i) => i.endToEndId),
           transferIbans: [...new Set(own.map((i) => i.iban))],
         },
@@ -93,6 +96,11 @@ export async function ibanDecisions(ids: string[], q: Db | Tx = db): Promise<Map
     .where(inArray(schema.documentIbanDecisions.documentId, ids));
   const map = new Map<string, IbanEntscheidung[]>();
   for (const { documentId, decidedBy, name, ...e } of rows) map.set(documentId, [...(map.get(documentId) ?? []), { ...e, von: name ?? decidedBy }]);
+  // Wer die IBAN selbst am Beleg einträgt, hat sie bestätigt; kennt der Kontakt eine andere, ist weiter zu entscheiden
+  for (const [documentId, { iban, stand, von }] of await zahlungsangabenZu(ids, q)) {
+    if (iban && !map.get(documentId)?.some((e) => e.rechnungsIban === iban))
+      map.set(documentId, [...(map.get(documentId) ?? []), { kontaktIban: null, rechnungsIban: iban, wahl: "e-rechnung", am: stand, von }]);
+  }
   return map;
 }
 

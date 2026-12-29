@@ -2,6 +2,7 @@ import { tabTitel } from "../../lib/tab-titel.ts";
 import { formatEuro, periodKey, periodLabel } from "@haben/core";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { daysUntil, formatDate, formatDateTime, formatLongDate } from "../../lib/format.ts";
+import { BelegHinzufuegen } from "../../components/BelegHinzufuegen.tsx";
 import { EricHinweis } from "../../components/EricHinweis.tsx";
 import { EuSchwelleHinweise } from "../../components/EuSchwelleHinweise.tsx";
 import { KleinunternehmerHinweise } from "../../components/KleinunternehmerHinweise.tsx";
@@ -30,10 +31,12 @@ import { getBackupStatus } from "../../server/functions/backup.ts";
 import { getDauerbelegPreise } from "../../server/functions/bank-dauerbelege.ts";
 import { getInvoiceSummary } from "../../server/functions/invoices.ts";
 import { getMindestbestandWarnung } from "../../server/functions/liquiditaet.ts";
+import { getZahlungshinweise } from "../../server/functions/beleg-zahlung.ts";
 import { getExpiringQuotes } from "../../server/functions/quotes.ts";
 import { getOverviewCards } from "../../server/functions/uebersicht.ts";
 import { getOverview } from "../../server/functions/vat.ts";
 import { getErinnerungenAnzahl } from "../../server/functions/zahlungserinnerung.ts";
+import { Zahlungshinweise } from "../../components/Zahlungshinweise.tsx";
 import { einrichtungsAufgaben } from "../../lib/einrichtung.ts";
 import { offeneAfaText } from "../../lib/offene-afa.ts";
 import { ermutigung, gruss } from "../../lib/begruessung.ts";
@@ -42,7 +45,7 @@ import styles from "../../styles/uebersicht.css?url";
 
 export const Route = createFileRoute("/_app/")({
   loader: async () => {
-    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen] = await Promise.all([
+    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, zahlungshinweise] = await Promise.all([
       getOverview(),
       getInvoiceSummary(),
       getBackupStatus(),
@@ -51,8 +54,9 @@ export const Route = createFileRoute("/_app/")({
       getDauerbelegPreise(),
       getOverviewCards(),
       getErinnerungenAnzahl(),
+      getZahlungshinweise(),
     ]);
-    return { ...vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen };
+    return { ...vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, zahlungshinweise };
   },
   head: () => ({ meta: [{ title: tabTitel("Übersicht") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: OverviewPage,
@@ -300,6 +304,10 @@ function OverviewPage() {
       {data.euSchwelle && <EuSchwelleHinweise {...data.euSchwelle} zeitraum={data.laufenderZeitraum} />}
 
       <UebersichtAufgaben geordnet={geordnet} zeitraum={key} />
+
+      <Zahlungshinweise hinweise={data.zahlungshinweise} />
+
+      <BelegHinzufuegen />
 
       <UebersichtKarten karten={data.karten} inhalt={inhalt} />
     </>

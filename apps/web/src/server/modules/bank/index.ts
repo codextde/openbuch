@@ -88,7 +88,7 @@ export { learnedDirectSuggestions } from "./learned-suggestions.ts";
 export { allocateTransfer, allocateTransferIn, freieGegenbuchungen, transferSchema, type FreieGegenbuchung } from "./transfers.ts";
 export { allocate, allocateExchangeDifferenceIn, allocateIn, allocateSplit, allocationSchema, splitSchema } from "./allocation.ts";
 export { gemeldeteVoranmeldungen, lockAllocatedTransactions, reverseAllocation, reverseAllocationIn, reverseAllocationSchema } from "./allocation-reversal.ts";
-export { allocateWithRest, restSchema } from "./allocation-rest.ts";
+export { allocateWithRest, allocateWithRestIn, restSchema } from "./allocation-rest.ts";
 export { bookWriteOff, listWriteOffs, reverseWriteOff, writeOff, writeOffSchema } from "./write-offs.ts";
 export { ausbuchbarerRest } from "./ausbuchbarer-rest.ts";
 export { allocateFeesToDocument, feesSchema } from "./sammelzuordnung.ts";
@@ -145,7 +145,6 @@ export {
   listSepaTransfers,
   sepaTransferFile,
   sepaTransferSchema,
-  transferCandidates,
   type SepaTransferInput,
   type TransferCandidate,
 } from "./sepa-transfers.ts";

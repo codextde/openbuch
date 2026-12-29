@@ -1,4 +1,4 @@
-import { DIRECT_BOOKINGS, formatEuro, NOTIZ_MAX_ZEICHEN } from "@haben/core";
+import { DIRECT_BOOKINGS, NOTIZ_MAX_ZEICHEN } from "@haben/core";
 import { getRouteApi } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
@@ -9,7 +9,7 @@ import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { kategorisiereUmsaetzeFn } from "../../server/functions/bank-abgleich.ts";
 import { type Data, zuordnungsOptionen } from "./-bank-daten.ts";
 import { type BankKostenwahl, BankKostenstellenWahl } from "./-bank-kostenstellen.tsx";
-import { sammelRichtung, sammelSumme, sammelVorschau, umsaetzeText, type VorschauZeile } from "./-bank-sammel.ts";
+import { mitMinus, sammelRichtung, sammelSumme, sammelVorschau, umsaetzeText, type VorschauZeile } from "./-bank-sammel.ts";
 import { type Auswahl, useSammelaktion } from "./-bank-sammel-aktion.ts";
 
 const bankRoute = getRouteApi("/_app/bank");
@@ -21,7 +21,7 @@ export function SammelKategorieDialog({ b, data, onClose }: { b: Auswahl; data: 
     return (
       <FormDialog open title="Auf eine Kategorie buchen" onClose={onClose}>
         <form onSubmit={(event) => event.preventDefault()} noValidate>
-          <p style={{ margin: 0 }}>
+          <p style={{ marginBottom: 0 }}>
             Markiert sind Eingänge und Ausgänge. Eine Kategorie gilt nur für eines von beiden. Mit den Filtern „Zugänge“ und „Abgänge“ über der Liste siehst du
             nur eine Richtung.
           </p>
@@ -120,7 +120,7 @@ function Vorschau({ zeilen }: { zeilen: readonly VorschauZeile[] }) {
                 {z.kontoName && ` · ${z.kontoName}`}
               </th>
               <td className="muted">{z.steuer === "ohne" ? "" : z.steuer}</td>
-              <td className="amount">{formatEuro(z.betrag)}</td>
+              <td className="amount">{mitMinus(z.betrag)}</td>
             </tr>
           ))}
         </tbody>

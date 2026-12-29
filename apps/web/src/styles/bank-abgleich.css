@@ -7,7 +7,7 @@
 .posten-liste { max-height: 348px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--control-radius); }
 .posten-liste[aria-busy="true"] { opacity: 0.6; transition: opacity var(--fade) 0.3s; }
 .posten-liste > fieldset { display: block; min-width: 0; }
-.posten-gruppe { position: sticky; top: 0; z-index: 1; box-sizing: border-box; width: 100%; padding: 4px 12px; background: var(--ground); color: var(--muted); font-size: 12px; font-weight: 500; }
+.posten-liste .posten-gruppe { position: sticky; top: 0; z-index: 1; box-sizing: border-box; width: 100%; margin: 0; padding: 4px 12px; background: var(--ground); color: var(--muted); font-size: 12px; font-weight: 500; }
 .posten-liste > fieldset + fieldset > .posten-gruppe { border-top: 1px solid var(--line); }
 .posten-zeile + .posten-zeile { border-top: 1px solid var(--line-soft); }
 .posten-zeile > label { display: flex; gap: 12px; padding: 8px 12px; cursor: pointer; font-size: 14px; line-height: 20px; }
@@ -43,3 +43,30 @@
 .sammel-vorschau { width: 100%; border-collapse: collapse; font-size: 14px; }
 .sammel-vorschau :is(th, td) { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: baseline; font-weight: 400; }
 .sammel-vorschau td:last-child { padding-right: 0; text-align: right; white-space: nowrap; }
+
+/* Beleg zu einer Abbuchung (routes/_app/-bank-beleg-dazu.tsx) */
+.beleg-dazu { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.beleg-dazu-offen { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
+.beleg-dazu-offen > span { min-width: 0; overflow-wrap: anywhere; }
+.beleg-dazu-offen > .btn { flex: none; }
+.beleg-dazu-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Eigene Regeln (routes/_app/bank_.regeln.tsx) */
+.regel-liste { list-style: none; margin: 0; padding: 0; }
+.regel-zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
+.regel-zeile + .regel-zeile { border-top: 1px solid var(--line-soft); }
+.regel-zeile:last-child { padding-bottom: 0; }
+.regel-zeile > .btn { flex: none; }
+.regel-zeile[data-pausiert] .regel-text { color: var(--muted); }
+.regel-text { min-width: 0; display: flex; flex-direction: column; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.regel-treffer { display: flex; flex-direction: column; gap: 4px; }
+.regel-treffer-zeile { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 20px; }
+.regel-treffer-zeile > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Unter den Filtern: was ausgeblendet ist, führt zu seiner Liste */
+.tx-ausgeblendet { display: flex; justify-content: space-between; gap: 12px; padding-top: 8px; color: var(--muted); text-decoration: none; }
+.tx-ausgeblendet:hover { color: var(--text); text-decoration: underline; }
+
+/* Zahlungsangaben am Beleg: je Angabe eine Zeile, der Knopf darunter */
+.zahlungsangaben { display: grid; gap: 4px; justify-items: start; }
+.girocode-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }

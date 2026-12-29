@@ -54,13 +54,16 @@ type Vergleich = (rest: Cents) => void;
  * aufgehoben, wird die Ausbuchung mit aufgehoben.
  */
 export async function allocateWithRest(actor: string, input: RestInput): Promise<void> {
-  await withActor(actor, async (tx) => {
-    const company = await openBooks(tx);
-    const bank = await lockTransaction(tx, input.transactionId);
-    if (bank.open === 0) throw new BankError("Der Umsatz ist schon ganz zugeordnet.");
-    assertAngezeigterRest(bank.open, input.offen);
-    await bookWithRest(tx, company, bank, input, (rest) => assertAngezeigterRest(rest, input.restBetrag, "Auszubuchen wären"));
-  });
+  await withActor(actor, (tx) => allocateWithRestIn(tx, input));
+}
+
+/** Wie allocateWithRest, in einer laufenden Transaktion */
+export async function allocateWithRestIn(tx: Tx, input: RestInput): Promise<void> {
+  const company = await openBooks(tx);
+  const bank = await lockTransaction(tx, input.transactionId);
+  if (bank.open === 0) throw new BankError("Der Umsatz ist schon ganz zugeordnet.");
+  assertAngezeigterRest(bank.open, input.offen);
+  await bookWithRest(tx, company, bank, input, (rest) => assertAngezeigterRest(rest, input.restBetrag, "Auszubuchen wären"));
 }
 
 /** Ordnet zu und bucht den Rest aus */

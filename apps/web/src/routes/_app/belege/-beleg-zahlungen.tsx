@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { KeineZahlung, ZahlungZeilen } from "../../../components/Zahlungen.tsx";
+import { SpaetereZahlungen, ZahlungErfassen } from "./-beleg-zahlung-erfassen.tsx";
+import { ZahlungsangabenZeile } from "./-beleg-zahlungsangaben.tsx";
 import type { Detail } from "./-beleg-vorschau.tsx";
 
 /**
@@ -13,24 +15,32 @@ export function BelegZahlungen({
   ausgeglichen,
   rolle,
   zahlungVonHand,
+  data,
 }: {
   documentId: string;
   payments: Detail["payments"];
   ausgeglichen: boolean;
   rolle: string;
   zahlungVonHand: boolean;
+  data: Detail;
 }) {
   if (!payments) return null;
+  const weg = data.zahlungsweg;
   return (
     <section className="card" aria-labelledby="beleg-zahlungen-heading">
       <h2 id="beleg-zahlungen-heading">Zahlungen</h2>
-      {payments.length === 0 && <KeineZahlung rolle={rolle} ausgeglichen={ausgeglichen} />}
+      {payments.length === 0 && !weg?.spaeter.length && <KeineZahlung rolle={rolle} ausgeglichen={ausgeglichen} />}
       <ZahlungZeilen zahlungen={payments} rolle={rolle} />
-      {zahlungVonHand && (
+      {weg && <SpaetereZahlungen spaeter={weg.spaeter} rolle={rolle} />}
+      {weg && !ausgeglichen && <ZahlungsangabenZeile documentId={documentId} weg={weg} inhaber={rolle === "inhaber"} />}
+      {(zahlungVonHand || (weg?.erfassen && rolle === "inhaber")) && (
         <div className="actions">
-          <Link className="btn" to="/bank" search={{ beleg: documentId }}>
-            Zahlung von Hand eintragen
-          </Link>
+          {weg?.erfassen && rolle === "inhaber" && <ZahlungErfassen data={data} erfassen={weg.erfassen} />}
+          {zahlungVonHand && (
+            <Link className="btn" to="/bank" search={{ beleg: documentId }}>
+              Zahlung von Hand eintragen
+            </Link>
+          )}
         </div>
       )}
     </section>

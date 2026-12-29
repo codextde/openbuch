@@ -2,6 +2,7 @@ import {
   ACCOUNT_NAMES,
   ACCOUNTS,
   type Kontenrahmen,
+  formatEuro,
   type KategorieAngabe,
   kategorieFehler,
   kategorieVorschlag,
@@ -71,3 +72,6 @@ export function sammelMeldung({ erledigt, fehler }: Sammelergebnis, getan: strin
   const kopf = erledigt === 0 ? `Kein Umsatz ${getan}.` : `${umsaetzeText(erledigt)} ${getan}, ${fehler.length} nicht.`;
   return { tone: erledigt === 0 ? "danger" : "info", text: [kopf, ...fehler.map((f) => `${f.umsatz}: ${f.grund}`)].join("\n"), fokus: true };
 }
+
+/** Betrag mit echtem Minuszeichen, wie in der Umsatzliste */
+export const mitMinus = (cent: number) => `${cent < 0 ? "−" : ""}${formatEuro(Math.abs(cent))}`;

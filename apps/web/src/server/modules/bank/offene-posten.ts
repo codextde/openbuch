@@ -5,6 +5,7 @@ import { documentNotCancelled } from "../../db/document-cancelled.ts";
 import { invoicePayments, invoiceTotalsById, paidByTarget, paperCancellationIds } from "../rechnungen/index.ts";
 import { listBankverbindungen, loadCompany } from "../stammdaten/index.ts";
 import { today } from "../../today.ts";
+import { belegSkonto } from "./beleg-skonto.ts";
 import { documentPayees, ibanDecisions, payeeIbans } from "./document-payees.ts";
 import { directDebitReferences } from "./lastschrift-abgleich.ts";
 import { nurSaetzeDerRechnung } from "./rest-nach-korrekturen.ts";
@@ -155,6 +156,11 @@ async function offeneBelege(q: Db | Tx): Promise<OpenItem[]> {
   // Konto des Lieferanten und Referenzen der SEPA-Überweisungen aus Haben: Die Abbuchung findet so ihren Beleg
   const ids = documents.map((d) => d.id);
   const [payees, decisions] = await Promise.all([documentPayees(ids, q), ibanDecisions(ids, q)]);
+  const skonto = await belegSkonto(
+    documents.filter((d) => !documentPaid.has(d.id)),
+    payees,
+    q,
+  );
   const items: OpenItem[] = [];
   for (const doc of documents) {
     const open = documentOpen(doc.gross, documentPaid.get(doc.id) ?? 0);
@@ -170,6 +176,7 @@ async function offeneBelege(q: Db | Tx): Promise<OpenItem[]> {
       partyIbans: payeeIbans(payees.get(doc.id), decisions.get(doc.id) ?? []),
       references: payees.get(doc.id)?.references ?? [],
       currency: doc.currency,
+      ...skonto.get(doc.id),
     });
   }
   return items;

@@ -147,6 +147,9 @@ function fehler(wahl: Wahl, candidates: Detail["candidates"], buchungstag: strin
 
 type RestBuchung = Parameters<Aufrufe["restFn"]>[0]["data"];
 
+const restZiel = ({ type, id }: Detail["candidates"][number]): RestBuchung["target"] =>
+  type === "invoice" ? { kind: "invoice", invoiceId: id } : { kind: "document", documentId: id };
+
 /** Zahlung zuordnen und den Rest ausbuchen, mit dem offenen Betrag des Umsatzes und dem Rest, wie sie dastehen */
 function mitRest(tx: Detail["transaction"], { restFn }: Aufrufe, angaben: Omit<RestBuchung, "transactionId" | "offen">) {
   return () => restFn({ data: { transactionId: tx.id, offen: tx.open, ...angaben } });
@@ -209,8 +212,7 @@ function useRestBuchungen(
     if (!target) return;
     const refs = kind === "kursdifferenz" && splitFx ? quellen.auswahl() : { reassignsId };
     if (!refs) return;
-    const t = target.type === "invoice" ? { kind: "invoice" as const, invoiceId: target.id } : { kind: "document" as const, documentId: target.id };
-    return run(mitRest(tx, aufrufe, { target: t, rest: kind, restBetrag: open - tx.open, ...refs, partnerNumber }));
+    return run(mitRest(tx, aufrufe, { target: restZiel(target), rest: kind, restBetrag: open - tx.open, ...refs, partnerNumber }));
   }
   /** Posten voll zuordnen, den Rest als Gebühr bzw. als Überzahlung des Kunden (#2333); als Aufteilung, aufgehoben wird beides */
   function bookRestAs(kind: "gebuehren" | "ueberzahlung") {
@@ -266,7 +268,10 @@ export type Gebuehr = Data["transactions"][number] | null;
 
 /** Was der beste Treffer außer der Rechnung selbst bucht, wenn die Zahlung den ganzen Umsatz ausmacht: Korrekturen und Skonto */
 function abzugDesTreffers({ best, mode, signedAmount }: ReturnType<typeof useWahl>, tx: Detail["transaction"], normaleZuordnung: boolean) {
-  if (mode !== "best" || best?.item.type !== "invoice" || signedAmount !== tx.open) return { korrekturTreffer: undefined, skontoRest: 0 };
+  const ohne = { korrekturTreffer: undefined, skontoRest: 0 };
+  if (mode !== "best" || !best || signedAmount !== tx.open) return ohne;
+  if (best.item.type === "document") return { ...ohne, skontoRest: best.skonto ?? 0 };
+  if (best.item.type !== "invoice") return ohne;
   const korrektur = passendeKorrektur(best.item, tx);
   // „Rechnung minus Korrektur“ über den ganzen Umsatz (#1398): Zuordnen bucht die Aufteilung mit den Korrekturen
   const korrekturTreffer = normaleZuordnung ? korrektur : undefined;
@@ -329,8 +334,8 @@ export function useZuordnung(detail: Detail, optionen: Optionen, nextOpenId: str
     if (signedAmount === null) return;
     if (korrekturTreffer && best) return ausfuehren.runAndAdvance(korrekturBuchung(tx, best.item, korrekturTreffer, aufrufe, reassignsId, partnerNumber), true);
     if (skontoRest !== 0 && best) {
-      const target = { kind: "invoice" as const, invoiceId: best.item.id };
-      return ausfuehren.runAndAdvance(mitRest(tx, aufrufe, { target, rest: "skonto", restBetrag: skontoRest, reassignsId, partnerNumber }), true);
+      const rest = best.item.type === "invoice" ? "skonto" : "skontoErhalten";
+      return ausfuehren.runAndAdvance(mitRest(tx, aufrufe, { target: restZiel(best.item), rest, restBetrag: skontoRest, reassignsId, partnerNumber }), true);
     }
     const paar = gebuehrWahl.mitbuchen && rest.target ? gebuehrPaar(rest.target.type, rest.target.id, signedAmount, gebuehrWahl.beleg) : null;
     if (paar) return ausfuehren.runAndAdvance(() => aufrufe.paymentFeeFn({ data: { transactionId: tx.id, ...paar } }), true);

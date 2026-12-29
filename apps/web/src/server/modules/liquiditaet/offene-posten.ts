@@ -2,7 +2,7 @@ import { addDays, gespeicherterAnteil, naechsterWerktag, postenAus, roundHalfAwa
 import { inArray } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { openPositions, type OpenPosition } from "../auswertungen/index.ts";
-import { transferCandidates } from "../bank/index.ts";
+import { abbuchungstage, transferCandidates } from "../bank/index.ts";
 import type { Kontext } from "./kontext.ts";
 import { erwartung, ladeZahlungsverhalten } from "./zahlungsverhalten.ts";
 
@@ -160,7 +160,10 @@ export async function offenePostenPosten(
   k: Kontext,
   { ueberfaellige, skonto = false }: { ueberfaellige: boolean; skonto?: boolean },
 ): Promise<LiquiditaetsPosten[]> {
-  const { receivables, advanceRequests, advanceRefunds, payables, vat } = await openPositions(k.heute);
+  const { receivables, advanceRequests, advanceRefunds, payables: faellige, vat } = await openPositions(k.heute);
+  // Kündigt der Lieferant die Abbuchung an, geht das Geld an diesem Tag ab
+  const abbuchung = await abbuchungstage(faellige.map((p) => p.id));
+  const payables = faellige.map((p) => ({ ...p, dueDate: abbuchung.get(p.id) ?? p.dueDate }));
   const voranmeldungen = vat.flatMap((v) =>
     // Zahllast positiv, Erstattung negativ
     postenAus(-v.open, {

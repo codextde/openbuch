@@ -97,7 +97,7 @@ async function belegMitPositionen(id: string) {
 }
 
 /** Der Lieferant unter den Kontakten: der des letzten Belegs, sonst der einzige, bei dem die IBAN der Abbuchung bekannt ist */
-async function lieferantenKontakt(contactId: string | null, iban: string | null) {
+export async function lieferantenKontakt(contactId: string | null, iban: string | null) {
   const c = schema.contacts;
   const lieferanten = (bedingung: SQL) =>
     db

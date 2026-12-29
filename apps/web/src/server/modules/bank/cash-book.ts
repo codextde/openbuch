@@ -22,6 +22,7 @@ import { buildCashBookPdf, companyFilename } from "@haben/dokumente";
 import { asc, between, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "../../db/index.ts";
+import { belegzahlungen } from "../../db/openbuch/belegzahlung.ts";
 import { openingCash } from "../buchhaltung/index.ts";
 import { invoiceTotalsById, mixNachVerrechnungen } from "../rechnungen/index.ts";
 import { cashEntryFiles } from "./cash-files.ts";
@@ -89,7 +90,9 @@ async function cashRows() {
       amount: schema.cashEntries.amount,
       kind: schema.cashEntries.kind,
       text: schema.cashEntries.text,
-      documentId: schema.cashEntries.documentId,
+      documentId: sql<string | null>`coalesce(${schema.cashEntries.documentId}, ${belegzahlungen.documentId})`,
+      /** Später bar bezahlt: Die Zeile ist die Zahlung, nicht der ganze Beleg */
+      belegzahlungId: belegzahlungen.id,
       sourceDocumentId: schema.documents.id,
       documentNumber: schema.documents.invoiceNumber,
       invoiceId: schema.cashEntries.invoiceId,
@@ -104,7 +107,8 @@ async function cashRows() {
     })
     .from(schema.cashEntries)
     .leftJoin(original, eq(original.id, schema.cashEntries.reversesId))
-    .leftJoin(schema.documents, eq(schema.documents.id, sql`coalesce(${schema.cashEntries.documentId}, ${original.documentId})`))
+    .leftJoin(belegzahlungen, eq(belegzahlungen.cashEntryId, schema.cashEntries.id))
+    .leftJoin(schema.documents, eq(schema.documents.id, sql`coalesce(${schema.cashEntries.documentId}, ${original.documentId}, ${belegzahlungen.documentId})`))
     .leftJoin(schema.invoices, eq(schema.invoices.id, schema.cashEntries.invoiceId))
     .leftJoin(schema.journalEntries, eq(schema.journalEntries.id, schema.cashEntries.journalEntryId))
     .leftJoin(schema.gbrPartners, eq(schema.gbrPartners.id, gbrPartnerDerBuchung()))
@@ -196,6 +200,8 @@ async function includedTaxes(entries: readonly CashBookEntry[]): Promise<(e: Cas
       }
       const total = e.invoiceId ? totals.get(e.invoiceId) : undefined;
       if (total) return recordedTaxShares(total, e.amount, shares.get(e.id), mixes.get(e.invoiceId!));
+      // Die Zahlung eines Belegs auf Rechnung bucht keine Vorsteuer; die steht im Monat des Belegs
+      if (e.belegzahlungId) return [];
       // Der Beleg verlässt die Kasse, seine Gegenzeile kommt zurück
       const sign = e.reversesId ? 1 : -1;
       return documentTaxes.filter((t) => t.documentId === e.sourceDocumentId && !t.reverseCharge).map((t) => ({ rate: t.rate, tax: sign * t.tax }));

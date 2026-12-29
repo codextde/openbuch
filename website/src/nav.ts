@@ -132,6 +132,7 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["belege-bezahlen", "Bezahlung festlegen"],
+          ["belege-zahlung", "Zahlung am Beleg"],
           ["belege-ueberweisen", "Überweisen"],
           ["belege-iban", "Abweichende IBAN"],
           ["belege-verrechnen", "Verrechnen"],
@@ -189,6 +190,7 @@ export const nav: Nav = [
           ["bank-von-hand", "Umsätze von Hand"],
         ],
       },
+      ["bank-abgleich", "Zuordnen und Regeln"],
       ["bank-steuern-darlehen", "Steuerzahlungen und Darlehen"],
     ],
   },

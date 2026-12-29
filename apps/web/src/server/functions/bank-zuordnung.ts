@@ -8,15 +8,19 @@ import {
   kategorienMitKonto,
   sphaerenAktiv,
 } from "@haben/core";
+import { db } from "../db/index.ts";
 import {
   auszugZumUmsatz,
+  ausZurueckgenommenem,
   dauerbelegReiheZu,
   klaerungView,
   mitPostenauswahl,
   neutralizationView,
+  regelAngebot,
   type transactionDetail,
   vonHand,
 } from "../modules/bank/index.ts";
+import { offeneBelegeZumUmsatz } from "../modules/belege/index.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { loadCompany } from "../modules/stammdaten/index.ts";
 import { storePayoutView } from "../modules/stores/index.ts";
@@ -50,6 +54,12 @@ export async function umsatzZuordnung(detail: Awaited<ReturnType<typeof transact
           auszug: await auszugZumUmsatz(detail.transaction.id),
           /** Regelmäßige Abbuchung, zu der es noch keinen Dauerbeleg gibt (#4063) */
           abbuchungsreihe: await dauerbelegReiheZu(detail.transaction.id, today()),
+          /** Zu diesem Umsatz hochgeladen und noch nicht gebucht */
+          offeneBelege: detail.transaction.open === 0 ? [] : await offeneBelegeZumUmsatz(detail.transaction.id),
+          /** Aus einem zurückgenommenen Import oder dessen Gegenzeile: Die Verrechnung bleibt */
+          zurueckgenommen: await ausZurueckgenommenem(db, detail.transaction.id),
+          /** Mehrmals gleich gebucht und noch ohne eigene Regel */
+          regelAngebot: await regelAngebot(detail),
         }
       : null,
     // Auf einem privaten Konto entfallen Angebote (#873), bei einem Zahlungsdienstleister bleiben die Gebühren (#2864)

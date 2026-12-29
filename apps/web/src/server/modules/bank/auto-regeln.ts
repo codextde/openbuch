@@ -1,0 +1,70 @@
+// Umsätze nach eigenen Regeln ohne Klick buchen, wenn „Automatisch buchen“ an der Regel eingeschaltet ist (eigene-regeln.ts)
+
+import { and, isNull } from "drizzle-orm";
+import { db, schema } from "../../db/index.ts";
+import { periodReported } from "../buchhaltung/index.ts";
+import { ownAccounts } from "./accounts.ts";
+import { type AutoLauf, type Meldung, zeitraumGemeldet } from "./auto-meldungen.ts";
+import { unter, zugeordnet } from "./auto-umsaetze.ts";
+import { AUTO_ZUORDNUNG_ACTOR } from "./auto-zuordnung-kennzeichen.ts";
+import { bestaetigeVorschlaege, type NurWenn } from "./bestaetigen.ts";
+import { eigeneRegeln } from "./eigene-regeln.ts";
+import { externeHerkunft } from "./externe-herkunft.ts";
+import { openItems } from "./offene-posten.ts";
+import { listTransactions, UMSATZ_LISTENLIMIT } from "./transaction-list.ts";
+import { mitHinweisen } from "./umsatzauswahl.ts";
+
+/**
+ * Offene Umsätze, die eine Regel mit „Automatisch buchen“ trifft: ohne ausgeschlossene und stillgelegte Konten, ohne
+ * Umsätze aus der REST-API und ohne solche, die schon einmal zugeordnet waren. Wer eine Zuordnung aufhebt, hat entschieden.
+ */
+async function treffer(kontoIds: readonly string[]) {
+  const [regel, konten] = await Promise.all([eigeneRegeln(), ownAccounts()]);
+  const zweck = new Map(konten.map((k) => [k.id, k]));
+  const gefunden: Awaited<ReturnType<typeof listTransactions>> = [];
+  // let: Blättern durch alle offenen Umsätze, je Abfrage höchstens eine Seite
+  for (let offset = 0; ; offset += UMSATZ_LISTENLIMIT) {
+    const seite = await listTransactions(kontoIds, "offen", "", undefined, offset);
+    gefunden.push(...seite.filter((u) => u.open === u.amount && regel(u, zweck.get(u.bankAccountId))?.regel?.automatisch));
+    if (seite.length < UMSATZ_LISTENLIMIT) break;
+  }
+  if (gefunden.length === 0) return { umsaetze: [], konten };
+  const ids = gefunden.map((u) => u.id);
+  const [beruehrt, extern] = await Promise.all([
+    db.selectDistinct({ id: schema.allocations.transactionId }).from(schema.allocations).where(unter(schema.allocations.transactionId, ids)),
+    externeHerkunft(ids),
+  ]);
+  const schonZugeordnet = new Set(beruehrt.map((z) => z.id));
+  return { umsaetze: gefunden.filter((u) => !schonZugeordnet.has(u.id) && !extern.has(u.id)), konten };
+}
+
+const nurNachRegel: NurWenn = (zeile) => zeile !== undefined && "automatischNachRegel" in zeile && zeile.automatischNachRegel;
+
+/** Jeder Umsatz in seiner eigenen Transaktion, über „Bestätigen“ mit neu berechnetem Vorschlag; Rechnung und Beleg gehen vor */
+export async function nachRegelnBuchen(): Promise<AutoLauf> {
+  const a = schema.bankAccounts;
+  const aktiv = await db
+    .select({ id: a.id })
+    .from(a)
+    .where(and(isNull(a.excludedAt), isNull(a.closedOn)));
+  if (aktiv.length === 0) return { gebucht: 0, meldungen: [] };
+  const { umsaetze, konten } = await treffer(aktiv.map((k) => k.id));
+  if (umsaetze.length === 0) return { gebucht: 0, meldungen: [] };
+  const mitVorschlag = await mitHinweisen(umsaetze, await openItems(), konten, konten);
+  const meldungen: Meldung[] = [];
+  const gebucht: number[] = [];
+  // Der älteste zuerst, wie beim Buchen von Hand
+  for (const umsatz of mitVorschlag.filter((zeile) => nurNachRegel(zeile, [])).toReversed()) {
+    if (await periodReported(db, umsatz.bookingDate)) {
+      meldungen.push(zeitraumGemeldet(umsatz));
+      continue;
+    }
+    try {
+      gebucht.push(await bestaetigeVorschlaege(AUTO_ZUORDNUNG_ACTOR, [umsatz.id], { nur: nurNachRegel }));
+    } catch (error) {
+      if (await zugeordnet([umsatz.id])) continue;
+      meldungen.push({ umsatzId: umsatz.id, text: `Automatische Zuordnung nach Regel: ${error instanceof Error ? error.message : "Unbekannter Fehler"}` });
+    }
+  }
+  return { gebucht: gebucht.reduce((summe, n) => summe + n, 0), meldungen };
+}

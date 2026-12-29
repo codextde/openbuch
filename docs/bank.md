@@ -368,7 +368,7 @@ Mehrere bestätigst du in einem Schritt:
 
 Ist ein Teil des Umsatzes schon zugeordnet, bucht das Bestätigen nur den Rest; die Zeile nennt ihn („noch 40,00 € offen“).
 
-Umsätze ohne bestätigbaren Vorschlag haben weder Markierfeld noch Haken. Was an ihnen noch offen ist, buchst du in der Detailansicht ([Zuordnen](#zuordnen)); dort wählst du Beleg oder Kategorie selbst.
+Umsätze ohne bestätigbaren Vorschlag haben keinen Haken. Markieren kannst du sie trotzdem und dann [gemeinsam auf eine Kategorie buchen](bank-abgleich.md#markierte-umsätze-gemeinsam-buchen); einzeln buchst du sie in der Detailansicht ([Zuordnen](#zuordnen)).
 
 Bestätigen lässt sich ein Vorschlag nur, wenn er ohne Rückfrage buchbar ist:
 

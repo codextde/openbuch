@@ -1,1 +1,7 @@
-["0001_openbuch"]
+[
+  "0001_openbuch",
+  "bankabgleich_0001_vorschlaege_regeln",
+  "bankabgleich_0002_import_zuruecknehmen",
+  "bankabgleich_0003_umsatz_ausblenden",
+  "bankabgleich_0004_belegzahlung"
+]

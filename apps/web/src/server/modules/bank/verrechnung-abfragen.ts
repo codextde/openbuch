@@ -80,7 +80,8 @@ export async function settlementCandidates(documentId: string, q: Db | Tx = db) 
     select d.id, d.document_date, d.supplier_name, d.gross,
            d.gross + coalesce((select sum(a.amount) from allocations a where a.document_id = d.id), 0)
                    + coalesce((select sum(w.amount) from write_offs w where w.document_id = d.id), 0)
-                   + coalesce((select sum(s.amount) from document_settlements s where s.document_id = d.id), 0) as rest
+                   + coalesce((select sum(s.amount) from document_settlements s where s.document_id = d.id), 0)
+                   + coalesce((select sum(z.amount) from openbuch_belegzahlungen z where z.document_id = d.id), 0) as rest
       from documents d
      where d.id <> ${documentId}
        and d.status = 'gebucht'
@@ -101,7 +102,8 @@ export async function openAmount(documentId: string, q: Db | Tx = db): Promise<n
     select d.gross
            + coalesce((select sum(a.amount) from allocations a where a.document_id = d.id), 0)
            + coalesce((select sum(w.amount) from write_offs w where w.document_id = d.id), 0)
-           + coalesce((select sum(s.amount) from document_settlements s where s.document_id = d.id), 0) as rest
+           + coalesce((select sum(s.amount) from document_settlements s where s.document_id = d.id), 0)
+           + coalesce((select sum(z.amount) from openbuch_belegzahlungen z where z.document_id = d.id), 0) as rest
       from documents d where d.id = ${documentId}`);
   return Number([...rows][0]?.rest ?? 0);
 }

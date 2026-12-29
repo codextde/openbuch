@@ -86,6 +86,10 @@ const detail = (d: object) =>
     vonHand: null,
     privat: false,
     privatKonto: false,
+    ausgeblendet: null,
+    offeneBelege: [],
+    zurueckgenommen: null,
+    regelAngebot: null,
     ...d,
   }) as unknown as Detail;
 const optionen = {

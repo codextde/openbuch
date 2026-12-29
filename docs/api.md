@@ -738,6 +738,7 @@ Ein Dokumentenarchiv, ein Scanner mit eigenem Skript oder ein Werkzeug, das Rech
 - **Nichts wird gebucht.** Der Beleg steht unter Belege als „Zu prüfen“ (`status: "neu"`), eine [Vorlagegrundlage](belege-vertraege.md) (abgelegt oder in Vorlage) ist nicht buchbar. Kategorie, Zahlungsweg und Buchen folgen in Haben oder mit eigenen Rechten [über die API](api-buchen.md).
 - **Anzeigename:** Kennt die Quelle einen besseren Namen als den der hochgeladenen Datei, gibt sie ihn im Feld `dateiname` mit.
 - **Vorbelegen** lassen sich beim Hochladen eine Notiz (`note`) und die [Kostenstelle](#kostenstelle-beim-hochladen). Lieferant, Nummer, Datum und Beträge nimmt `POST /belege` bewusst nicht an: Sie kommen aus der E-Rechnung oder der Auslesung, die sie sonst überschriebe. Danach ändert sie [`PATCH /belege/{id}`](api-buchen.md), nach einem Upload mit Kostenstelle [nicht alle](#kostenstelle-beim-hochladen).
+- **Abbuchung dazu:** Kennt die Quelle die Zahlung, nennt sie sie in `bankTransactionReference`: mit der ID aus `GET /bankumsaetze`, der Referenz der Bank oder der End-to-End-ID. OpenBuch schlägt den Umsatz am Beleg vor, „Buchen und zuordnen“ erledigt dann beides. Passt keine oder mehr als eine Abbuchung, antwortet die API mit `422` und legt nichts ab.
 
 Hochladen, mit einer Referenz auf das Dokument im Archiv:
 

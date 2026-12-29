@@ -144,6 +144,7 @@ function DocumentPage() {
               ausgeglichen={data.ausgeglichen}
               rolle={rolle}
               zahlungVonHand={data.zahlungVonHand}
+              data={data}
             />
             <DocumentArchive ablage={data.ablage} />
             <BelegVerrechnung documentId={doc.id} supplier={doc.supplierName} readOnly={!inhaber} />
@@ -201,6 +202,7 @@ function BelegMeldungen({ data, inhaber, geprueft }: { data: Detail; inhaber: bo
         lieferant={data.lieferantBank}
         inhaber={inhaber}
         booked={doc.lockedAt !== null}
+        vonHand={Boolean(data.zahlungsweg?.angaben.iban)}
       />
       {/* key: Beim Wechsel zu einem anderen Beleg gilt der Hinweis als mitgeladen, die Seite springt nicht */}
       <KiIbanHinweis key={doc.id} abweichung={data.kiIbanAbweichung} />

@@ -56,6 +56,7 @@ const PAGES = [
   "/bank/verbinden/stripe",
   "/bank/verbindungen",
   "/bank/auszuege",
+  "/bank/regeln",
   "/kasse",
   "/kasse/zaehlen",
   "/darlehen",

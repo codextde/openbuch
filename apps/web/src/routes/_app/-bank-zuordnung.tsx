@@ -24,6 +24,9 @@ import { ZuordnungAufheben } from "../../components/ZuordnungAufheben.tsx";
 import { type Detail, korrekturText, zuAufhebendeZuordnung } from "./-bank-daten.ts";
 import { Aufteilen } from "./-bank-aufteilen.tsx";
 import { BuchungsartWahl, Gesellschafter } from "./-bank-zuordnung-wahl.tsx";
+import { useAusblenden } from "./-bank-ausblenden.tsx";
+import { BelegDazu } from "./-bank-beleg-dazu.tsx";
+import { RegelAngebot } from "./-bank-regel-angebot.tsx";
 import { PostenAuswahl } from "./-bank-posten-wahl.tsx";
 import { istStorno, useVonHandAktionen } from "./-bank-von-hand.tsx";
 import { buchungstag, ReassignmentField } from "./-bank-wiederzuordnung.tsx";
@@ -61,6 +64,7 @@ export function AllocationPanel({
   );
   const fokusNach = useFokusImPanel();
   const vonHand = useVonHandAktionen(z, fokusNach);
+  const ausblenden = useAusblenden(z);
   const ueberReferenz = detail.direct?.counterpart?.ueberReferenz === true;
   // Ein Vorschlag mit eigenem Knopf steht allein da; die übrigen Wege stehen an dessen Pfeil
   const vorschlag = Boolean(detail.lastschrift || detail.dauerbelege.some((d) => !d.selfAssessed) || ueberReferenz);
@@ -88,6 +92,7 @@ export function AllocationPanel({
   const belegPlatz = tx.open !== 0 && mode === "other" && !(wege.nurVorschlag && ueberReferenz);
   const punkte = [
     ...wege.punkte,
+    ...ausblenden.punkte,
     ...(naechster ? [{ key: "naechster", icon: "chevron-right" as const, label: "Nächsten offenen", trenner: true, onSelect: naechster }] : []),
     ...vonHand.punkte,
   ];
@@ -96,6 +101,7 @@ export function AllocationPanel({
       <UmsatzKopf tx={tx} konto={kontoName} vonHand={detail.vonHand} auszug={detail.auszug} />
       <div className="tx-handeln">
         {duplicateNotice}
+        {ausblenden.bereich}
         <Stand z={z} />
         {zuordnen && mode === "split" && (
           <>
@@ -111,6 +117,7 @@ export function AllocationPanel({
               <>
                 <Auswahl z={z} />
                 <Knoepfe z={z} punkte={punkte} />
+                {mode !== "best" && <BelegDazu z={z} />}
               </>
             )}
           </>
@@ -174,8 +181,9 @@ function Stand({ z }: { z: Zuordnung }) {
       <VerrechnungAnzeige
         daten={detail.neutralization}
         busy={busy}
-        onReverse={istStorno(detail) ? undefined : (id) => void run(() => aufrufe.reverseNeutralizationFn({ data: id }))}
+        onReverse={istStorno(detail) || detail.zurueckgenommen ? undefined : (id) => void run(() => aufrufe.reverseNeutralizationFn({ data: id }))}
       />
+      <RegelAngebot detail={detail} />
       <DauerbelegPreisHinweis preise={detail.dauerbelegPreise} />
       <KlaerungHinweis klaerung={detail.klaerung} />
       <NoticeBanner notice={z.notice} />

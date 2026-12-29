@@ -5,6 +5,7 @@ import { BankverbindungText } from "../../../components/BankverbindungFelder.tsx
 import { BankverbindungWaehlen } from "../../../components/BankverbindungWaehlen.tsx";
 import { EinklappAbschnitt } from "../../../components/firma/EinklappAbschnitt.tsx";
 import { formatDate } from "../../../lib/format.ts";
+import { GirocodeKnoepfe } from "./-girocode-knoepfe.tsx";
 import type { Detail } from "./-beleg-vorschau.tsx";
 
 type Girocode = NonNullable<Detail["girocode"]>;
@@ -73,6 +74,7 @@ export function BelegGirocode({
             <dt>Verwendungszweck</dt>
             <dd style={{ overflowWrap: "anywhere" }}>{variante.remittance}</dd>
           </dl>
+          <GirocodeKnoepfe iban={code.iban ?? ""} betrag={variante.amount} svg={variante.svg} />
           {hinweis}
           {andere}
           <p className="small muted" style={{ margin: 0 }}>

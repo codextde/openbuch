@@ -14,7 +14,7 @@ import {
   transferBetweenAccounts,
   unmarkBankTransactionPrivate,
 } from "../../server/functions/bank.ts";
-import { ordneMehrereZuFn } from "../../server/functions/bank-abgleich.ts";
+import { lehneVorschlagAbFn, ordneMehrereZuFn } from "../../server/functions/bank-abgleich.ts";
 import { uploadAllocationFile } from "../../server/functions/bank-beleg.ts";
 import { allocatePaymentAndFee } from "../../server/functions/bank-gebuehr.ts";
 import { decideBankDuplicate, markiereBankDublette, sucheDublettenOriginale } from "../../server/functions/bank-dubletten.ts";
@@ -32,6 +32,7 @@ export function useZuordnungsAufrufe() {
     unmarkPrivatFn: useServerFn(unmarkBankTransactionPrivate),
     splitFn: useServerFn(splitTransaction),
     ordneMehrereZuFn: useServerFn(ordneMehrereZuFn),
+    lehneVorschlagAbFn: useServerFn(lehneVorschlagAbFn),
     restFn: useServerFn(allocateTransactionWithRest),
     paymentFeeFn: useServerFn(allocatePaymentAndFee),
     feesFn: useServerFn(allocateProviderFees),
