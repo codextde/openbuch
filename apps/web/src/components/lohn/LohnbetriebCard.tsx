@@ -1,4 +1,4 @@
-import { amountError, formatDecimal, parseEuro, TEILMONAT_METHODEN } from "@haben/core";
+import { amountError, formatDecimal, isValidIban, parseEuro, TEILMONAT_METHODEN } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useEffect, useState } from "react";
 import { type FieldErrors, useSubmitCheck } from "../../lib/use-submit-check.ts";
@@ -15,13 +15,14 @@ export function lohnbetriebFehler(
   w: Lohnbetrieb,
   tag: string,
   hoechstbetrag = "",
-): FieldErrors<"betriebsnummer" | "erinnerungstag" | "uvBetriebsnummer" | "uvUnternehmensnummer" | "uvHoechstbetrag"> {
+): FieldErrors<"betriebsnummer" | "erinnerungstag" | "uvBetriebsnummer" | "uvUnternehmensnummer" | "uvHoechstbetrag" | "finanzamtIban"> {
   const zahl = Number(tag);
   return {
     betriebsnummer: /^(\d{8})?$/.test(w.betriebsnummer.trim()) ? null : "Trag die Betriebsnummer mit 8 Ziffern ein, oder lass das Feld leer.",
     uvBetriebsnummer: /^(\d{8})?$/.test(w.uvBetriebsnummer.trim()) ? null : "Trag die 8 Ziffern der Berufsgenossenschaft ein, oder lass das Feld leer.",
     uvUnternehmensnummer: /^(\d{15})?$/.test(w.uvUnternehmensnummer.trim()) ? null : "Trag die 15 Ziffern ein, oder lass das Feld leer.",
     uvHoechstbetrag: hoechstbetrag.trim() === "" || parseEuro(hoechstbetrag) ? null : amountError("das Höchstentgelt"),
+    finanzamtIban: w.finanzamtIban.trim() === "" || isValidIban(w.finanzamtIban) ? null : "Prüfe die IBAN, oder lass das Feld leer.",
     erinnerungstag:
       tag.trim() === "" || (/^\d{1,2}$/.test(tag.trim()) && zahl >= 1 && zahl <= 28) ? null : "Trag einen Tag von 1 bis 28 ein, oder lass das Feld leer.",
   };
@@ -46,7 +47,15 @@ function Formular({ initial, branchen }: { initial: Lohnbetrieb; branchen: Recor
   const [hoechst, setHoechst] = useState(initial.uvHoechstbetrag === null ? "" : formatDecimal(initial.uvHoechstbetrag));
   const pruefung = useSubmitCheck(lohnbetriebFehler(w, tag, hoechst));
   const text = (
-    key: "betriebsnummer" | "lohnsteuernummer" | "ansprechpartner" | "telefon" | "uvBetriebsnummer" | "uvUnternehmensnummer" | "uvTarifstelle",
+    key:
+      | "betriebsnummer"
+      | "lohnsteuernummer"
+      | "ansprechpartner"
+      | "telefon"
+      | "uvBetriebsnummer"
+      | "uvUnternehmensnummer"
+      | "uvTarifstelle"
+      | "finanzamtIban",
   ) => ({
     value: w[key],
     onChange: (e: { target: { value: string } }) => setW({ ...w, [key]: e.target.value }),
@@ -152,6 +161,17 @@ function Formular({ initial, branchen }: { initial: Lohnbetrieb; branchen: Recor
             {(control) => <input {...control} value={hoechst} onChange={(e) => setHoechst(e.target.value)} inputMode="decimal" autoComplete="off" />}
           </Field>
         </div>
+      </fieldset>
+      <fieldset className="form-section lohn-uv">
+        <legend>Lohnsteuer zahlen</legend>
+        <p className="small muted">Für den Betrag aus der Lohnsteuer-Anmeldung, fällig am 10. nach dem Anmeldungszeitraum.</p>
+        <Field label="IBAN des Finanzamts" hint="Steht auf Bescheiden und auf der Seite deines Finanzamts" error={pruefung.error("finanzamtIban")}>
+          {(control) => <input {...control} {...text("finanzamtIban")} className="mono" autoComplete="off" />}
+        </Field>
+        <label className="checkbox">
+          <input type="checkbox" checked={w.finanzamtLastschrift} onChange={(e) => setW({ ...w, finanzamtLastschrift: e.target.checked })} />
+          Das Finanzamt bucht die Lohnsteuer per Lastschrift ab
+        </label>
       </fieldset>
       <NoticeBanner notice={notice} />
       <div className="actions form-footer">

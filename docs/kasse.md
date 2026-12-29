@@ -21,6 +21,7 @@ Tageseinnahmen vom Z-Bon mit Kartenzahlungen und Trinkgeld, Ausgaben ohne Beleg,
 | Entnahme | 1800 Privatentnahmen an 1000 Kasse (2100 an 1600) | Geld aus der Kasse für private Zwecke |
 | Abhebung von der Bank | 1000 Kasse an 1360 Geldtransit (1600 an 1460) | Geld vom Geschäftskonto in die Kasse |
 | Einzahlung auf die Bank | 1360 Geldtransit an 1000 Kasse (1460 an 1600) | Geld aus der Kasse auf das Geschäftskonto |
+| Lohn bar ausgezahlt | 1740 Verbindlichkeiten aus Lohn und Gehalt an 1000 Kasse (3720 an 1600) | Lohn aus der Kasse, eingetragen unter [Personal › Lohn](lohn-buchung.md#lohn-bar-auszahlen) |
 
 In einer GmbH oder UG heißen Einlage und Entnahme „Vom Gesellschafter“ und „An den Gesellschafter“ und buchen gegen das Gesellschafter-Verrechnungskonto (SKR03 0730, SKR04 3510), siehe [Rechtsform](einrichtung-rechtsform.md#rechtsform-einzelunternehmen-ek-gbr-gmbh-oder-ug).
 

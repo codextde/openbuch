@@ -114,6 +114,15 @@ test("Januar 2027: abrechnen, prüfen, festschreiben und buchen, PDF und was dan
   await expect(ansteht.getByRole("row", { name: /Beitragsnachweis Beispielkasse abgeben/ })).toContainText("24.01.2027");
   await expect(ansteht.getByRole("row", { name: /Sofortmeldung/ })).toContainText("01.01.2027");
   await expect(ansteht.getByRole("row", { name: /Lohnsteuer Januar 2027 anmelden/ })).toContainText("405,50");
+
+  // Beiträge und Lohnsteuer zum Überweisen: Die IBAN des Finanzamts fehlt noch
+  const abgaben = page.getByRole("form", { name: "Beiträge und Lohnsteuer zahlen" });
+  const steuer = abgaben.locator(".table-row").filter({ hasText: "Lohnsteuer Januar 2027" });
+  await expect(steuer).toContainText("405,50");
+  await expect(steuer).toContainText("IBAN fehlt");
+  await expect(abgaben.locator(".table-row").filter({ hasText: "Beispielkasse" })).toContainText("27.01.2027");
+  const zahlungsliste = await page.request.get((await abgaben.getByRole("link", { name: /^PDF/ }).getAttribute("href"))!);
+  expect(zahlungsliste.headers()["content-disposition"]).toContain("Zahlungsliste-2027-01");
   await ohneAxeVerstoesse(page, [LOHN, "/einstellungen?bereich=lohn"]);
 
   await go("/buchungen?jahr=2027&monat=1");

@@ -5,6 +5,7 @@ import { db, schema } from "../../db/index.ts";
 import { lohnAuszahlungen, lohnverbindlichkeitSaldo, spaetereLohnAuszahlungen, type LohnAuszahlung } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
+import { type LohnBarzahlung, lohnBarzahlungen } from "./lohn-barzahlung.ts";
 import { auftraggeber, newId, schreibeUeberweisungsdatei } from "./sepa-transfers.ts";
 
 /*
@@ -18,11 +19,14 @@ export interface LohnZahlung extends LohnAuszahlung {
   warning: string | null;
   /** Früher erzeugte Dateien für diese Person und diesen Monat, auch zu einer seither stornierten Abrechnung */
   ueberweisungen: { transferId: string; createdAt: Date; executionDate: string; amount: Cents }[];
+  /** Ausgezahlt aus der Kasse; null, solange das nicht oder nicht mehr gilt */
+  bar: LohnBarzahlung | null;
 }
 
-function ibanProblem(iban: string): string | null {
-  if (iban === "") return "IBAN fehlt: beim Mitarbeiter eintragen";
-  if (!isValidIban(iban)) return `IBAN ${iban} ist ungültig: beim Mitarbeiter berichtigen`;
+/** Warum sich an die IBAN nichts überweisen lässt; `wo` sagt, wo sie steht */
+export function ibanProblem(iban: string, wo = "beim Mitarbeiter"): string | null {
+  if (iban === "") return `IBAN fehlt: ${wo} eintragen`;
+  if (!isValidIban(iban)) return `IBAN ${iban} ist ungültig: ${wo} berichtigen`;
   return isEwrIban(iban) ? null : `IBAN ${iban} liegt außerhalb des EWR: bitte direkt im Online-Banking überweisen`;
 }
 
@@ -62,13 +66,15 @@ async function nurNochOffen(year: number, month: number, gebucht: Cents): Promis
  */
 export async function lohnZahlungen(year: number, month: number): Promise<{ abrechnungen: LohnZahlung[]; nurNochOffen: Cents | null }> {
   const [auszahlungen, frueher] = await Promise.all([lohnAuszahlungen(year, month), fruehereUeberweisungen(year, month)]);
+  const bar = await lohnBarzahlungen(auszahlungen.map((a) => a.payslipId));
   const abrechnungen = auszahlungen.map((a) => ({
     ...a,
     problem: ibanProblem(a.iban),
     warning: a.ibanGeaendert ? "IBAN seit der Abrechnung geändert: prüfe, ob sie von der Person stammt" : null,
     ueberweisungen: frueher(a.employeeId),
+    bar: bar.get(a.payslipId) ?? null,
   }));
-  const gebucht = abrechnungen.filter((a) => a.gebucht).reduce((sum, a) => sum + a.amount, 0);
+  const gebucht = abrechnungen.filter((a) => a.gebucht && !a.bar).reduce((sum, a) => sum + a.amount, 0);
   return { abrechnungen, nurNochOffen: await nurNochOffen(year, month, gebucht) };
 }
 
@@ -95,6 +101,7 @@ export async function createLohnTransfer(actor: string, input: LohnTransferInput
   const offen = new Map<string, LohnAuszahlung>();
   for (const { year, month } of monate.values()) for (const a of await lohnAuszahlungen(year, month)) offen.set(a.payslipId, a);
 
+  const bar = await lohnBarzahlungen(input.payslipIds);
   const problems: string[] = [];
   const planned = input.payslipIds.flatMap((payslipId) => {
     const a = offen.get(payslipId);
@@ -102,7 +109,7 @@ export async function createLohnTransfer(actor: string, input: LohnTransferInput
       problems.push("Eine gewählte Abrechnung ist nicht mehr auszuzahlen.");
       return [];
     }
-    const problem = ibanProblem(a.iban);
+    const problem = bar.has(payslipId) ? "schon bar ausgezahlt" : ibanProblem(a.iban);
     if (problem) {
       problems.push(`${a.name}: ${problem}`);
       return [];

@@ -22,7 +22,7 @@ export {
 export { meldungGegenstand, vollerEuro, type DeuevMeldung, type MeldungArt, type MeldungenEingabe } from "./abschnitte.ts";
 export { BETRIEBSDATEN_GEGENSTAND, betriebsdatenAbschnitte, type Betriebsdaten } from "./betriebsdaten.ts";
 export { abmeldung, anmeldung, jahresmeldung, meldungen, sofortmeldung } from "./meldungen.ts";
-export { abmeldungFrist, anmeldungFrist, beitragstermine, istBankarbeitstag, jahresmeldungFrist, type Beitragstermine } from "./termine.ts";
+export { abmeldungFrist, anmeldungFrist, bankarbeitstagVor, beitragstermine, istBankarbeitstag, jahresmeldungFrist, type Beitragstermine } from "./termine.ts";
 export { endeErsterVollerMonat, vollerKalendermonat } from "./unterbrechungen.ts";
 export type { UvAngaben } from "./uv.ts";
 export { weitereMeldungen } from "./weitere.ts";

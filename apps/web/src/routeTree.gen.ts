@@ -226,6 +226,7 @@ import { Route as ApiKTokenSummeRouteImport } from './routes/api/k/$token.summe'
 import { Route as ApiKTokenWiderrufenRouteImport } from './routes/api/k/$token.widerrufen'
 import { Route as ApiKontaktkontoIdFormatRouteImport } from './routes/api/kontaktkonto/$id.$format'
 import { Route as ApiLohnAbrechnungIdRouteImport } from './routes/api/lohn/abrechnung.$id'
+import { Route as ApiLohnQuittungIdRouteImport } from './routes/api/lohn/quittung.$id'
 import { Route as ApiLohnbuchungIdDateiRouteImport } from './routes/api/lohnbuchung/$id.$datei'
 import { Route as ApiRechnungIdDateiRouteImport } from './routes/api/rechnung/$id.$datei'
 import { Route as ApiSteuerbescheinigungIdNrRouteImport } from './routes/api/steuerbescheinigung/$id.$nr'
@@ -234,6 +235,7 @@ import { Route as ApiVorschaubildArtIdRouteImport } from './routes/api/vorschaub
 import { Route as ApiKTokenDateiKeyRouteImport } from './routes/api/k/$token.datei.$key'
 import { Route as ApiLohnBescheinigungIdJahrRouteImport } from './routes/api/lohn/bescheinigung.$id.$jahr'
 import { Route as ApiLohnLohnkontoIdJahrFormatRouteImport } from './routes/api/lohn/lohnkonto.$id.$jahr.$format'
+import { Route as ApiLohnZahlungslisteJahrMonatFormatRouteImport } from './routes/api/lohn/zahlungsliste.$jahr.$monat.$format'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -1366,6 +1368,11 @@ const ApiLohnAbrechnungIdRoute = ApiLohnAbrechnungIdRouteImport.update({
   path: '/api/lohn/abrechnung/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLohnQuittungIdRoute = ApiLohnQuittungIdRouteImport.update({
+  id: '/api/lohn/quittung/$id',
+  path: '/api/lohn/quittung/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLohnbuchungIdDateiRoute = ApiLohnbuchungIdDateiRouteImport.update({
   id: '/api/lohnbuchung/$id/$datei',
   path: '/api/lohnbuchung/$id/$datei',
@@ -1408,6 +1415,12 @@ const ApiLohnLohnkontoIdJahrFormatRoute =
   ApiLohnLohnkontoIdJahrFormatRouteImport.update({
     id: '/api/lohn/lohnkonto/$id/$jahr/$format',
     path: '/api/lohn/lohnkonto/$id/$jahr/$format',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiLohnZahlungslisteJahrMonatFormatRoute =
+  ApiLohnZahlungslisteJahrMonatFormatRouteImport.update({
+    id: '/api/lohn/zahlungsliste/$jahr/$monat/$format',
+    path: '/api/lohn/zahlungsliste/$jahr/$monat/$format',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -1623,6 +1636,7 @@ export interface FileRoutesByFullPath {
   '/api/k/$token/widerrufen': typeof ApiKTokenWiderrufenRoute
   '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
+  '/api/lohn/quittung/$id': typeof ApiLohnQuittungIdRoute
   '/api/lohnbuchung/$id/$datei': typeof ApiLohnbuchungIdDateiRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
   '/api/steuerbescheinigung/$id/$nr': typeof ApiSteuerbescheinigungIdNrRoute
@@ -1636,6 +1650,7 @@ export interface FileRoutesByFullPath {
   '/api/k/$token/datei/$key': typeof ApiKTokenDateiKeyRoute
   '/api/lohn/bescheinigung/$id/$jahr': typeof ApiLohnBescheinigungIdJahrRoute
   '/api/lohn/lohnkonto/$id/$jahr/$format': typeof ApiLohnLohnkontoIdJahrFormatRoute
+  '/api/lohn/zahlungsliste/$jahr/$monat/$format': typeof ApiLohnZahlungslisteJahrMonatFormatRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -1849,6 +1864,7 @@ export interface FileRoutesByTo {
   '/api/k/$token/widerrufen': typeof ApiKTokenWiderrufenRoute
   '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
+  '/api/lohn/quittung/$id': typeof ApiLohnQuittungIdRoute
   '/api/lohnbuchung/$id/$datei': typeof ApiLohnbuchungIdDateiRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
   '/api/steuerbescheinigung/$id/$nr': typeof ApiSteuerbescheinigungIdNrRoute
@@ -1862,6 +1878,7 @@ export interface FileRoutesByTo {
   '/api/k/$token/datei/$key': typeof ApiKTokenDateiKeyRoute
   '/api/lohn/bescheinigung/$id/$jahr': typeof ApiLohnBescheinigungIdJahrRoute
   '/api/lohn/lohnkonto/$id/$jahr/$format': typeof ApiLohnLohnkontoIdJahrFormatRoute
+  '/api/lohn/zahlungsliste/$jahr/$monat/$format': typeof ApiLohnZahlungslisteJahrMonatFormatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -2077,6 +2094,7 @@ export interface FileRoutesById {
   '/api/k/$token/widerrufen': typeof ApiKTokenWiderrufenRoute
   '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
+  '/api/lohn/quittung/$id': typeof ApiLohnQuittungIdRoute
   '/api/lohnbuchung/$id/$datei': typeof ApiLohnbuchungIdDateiRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
   '/api/steuerbescheinigung/$id/$nr': typeof ApiSteuerbescheinigungIdNrRoute
@@ -2090,6 +2108,7 @@ export interface FileRoutesById {
   '/api/k/$token/datei/$key': typeof ApiKTokenDateiKeyRoute
   '/api/lohn/bescheinigung/$id/$jahr': typeof ApiLohnBescheinigungIdJahrRoute
   '/api/lohn/lohnkonto/$id/$jahr/$format': typeof ApiLohnLohnkontoIdJahrFormatRoute
+  '/api/lohn/zahlungsliste/$jahr/$monat/$format': typeof ApiLohnZahlungslisteJahrMonatFormatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -2305,6 +2324,7 @@ export interface FileRouteTypes {
     | '/api/k/$token/widerrufen'
     | '/api/kontaktkonto/$id/$format'
     | '/api/lohn/abrechnung/$id'
+    | '/api/lohn/quittung/$id'
     | '/api/lohnbuchung/$id/$datei'
     | '/api/rechnung/$id/$datei'
     | '/api/steuerbescheinigung/$id/$nr'
@@ -2318,6 +2338,7 @@ export interface FileRouteTypes {
     | '/api/k/$token/datei/$key'
     | '/api/lohn/bescheinigung/$id/$jahr'
     | '/api/lohn/lohnkonto/$id/$jahr/$format'
+    | '/api/lohn/zahlungsliste/$jahr/$monat/$format'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -2531,6 +2552,7 @@ export interface FileRouteTypes {
     | '/api/k/$token/widerrufen'
     | '/api/kontaktkonto/$id/$format'
     | '/api/lohn/abrechnung/$id'
+    | '/api/lohn/quittung/$id'
     | '/api/lohnbuchung/$id/$datei'
     | '/api/rechnung/$id/$datei'
     | '/api/steuerbescheinigung/$id/$nr'
@@ -2544,6 +2566,7 @@ export interface FileRouteTypes {
     | '/api/k/$token/datei/$key'
     | '/api/lohn/bescheinigung/$id/$jahr'
     | '/api/lohn/lohnkonto/$id/$jahr/$format'
+    | '/api/lohn/zahlungsliste/$jahr/$monat/$format'
   id:
     | '__root__'
     | '/_app'
@@ -2758,6 +2781,7 @@ export interface FileRouteTypes {
     | '/api/k/$token/widerrufen'
     | '/api/kontaktkonto/$id/$format'
     | '/api/lohn/abrechnung/$id'
+    | '/api/lohn/quittung/$id'
     | '/api/lohnbuchung/$id/$datei'
     | '/api/rechnung/$id/$datei'
     | '/api/steuerbescheinigung/$id/$nr'
@@ -2771,6 +2795,7 @@ export interface FileRouteTypes {
     | '/api/k/$token/datei/$key'
     | '/api/lohn/bescheinigung/$id/$jahr'
     | '/api/lohn/lohnkonto/$id/$jahr/$format'
+    | '/api/lohn/zahlungsliste/$jahr/$monat/$format'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -2883,6 +2908,7 @@ export interface RootRouteChildren {
   ApiKTokenWiderrufenRoute: typeof ApiKTokenWiderrufenRoute
   ApiKontaktkontoIdFormatRoute: typeof ApiKontaktkontoIdFormatRoute
   ApiLohnAbrechnungIdRoute: typeof ApiLohnAbrechnungIdRoute
+  ApiLohnQuittungIdRoute: typeof ApiLohnQuittungIdRoute
   ApiLohnbuchungIdDateiRoute: typeof ApiLohnbuchungIdDateiRoute
   ApiRechnungIdDateiRoute: typeof ApiRechnungIdDateiRoute
   ApiSteuerbescheinigungIdNrRoute: typeof ApiSteuerbescheinigungIdNrRoute
@@ -2891,6 +2917,7 @@ export interface RootRouteChildren {
   ApiKTokenDateiKeyRoute: typeof ApiKTokenDateiKeyRoute
   ApiLohnBescheinigungIdJahrRoute: typeof ApiLohnBescheinigungIdJahrRoute
   ApiLohnLohnkontoIdJahrFormatRoute: typeof ApiLohnLohnkontoIdJahrFormatRoute
+  ApiLohnZahlungslisteJahrMonatFormatRoute: typeof ApiLohnZahlungslisteJahrMonatFormatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -4414,6 +4441,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLohnAbrechnungIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/lohn/quittung/$id': {
+      id: '/api/lohn/quittung/$id'
+      path: '/api/lohn/quittung/$id'
+      fullPath: '/api/lohn/quittung/$id'
+      preLoaderRoute: typeof ApiLohnQuittungIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/lohnbuchung/$id/$datei': {
       id: '/api/lohnbuchung/$id/$datei'
       path: '/api/lohnbuchung/$id/$datei'
@@ -4468,6 +4502,13 @@ declare module '@tanstack/react-router' {
       path: '/api/lohn/lohnkonto/$id/$jahr/$format'
       fullPath: '/api/lohn/lohnkonto/$id/$jahr/$format'
       preLoaderRoute: typeof ApiLohnLohnkontoIdJahrFormatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/lohn/zahlungsliste/$jahr/$monat/$format': {
+      id: '/api/lohn/zahlungsliste/$jahr/$monat/$format'
+      path: '/api/lohn/zahlungsliste/$jahr/$monat/$format'
+      fullPath: '/api/lohn/zahlungsliste/$jahr/$monat/$format'
+      preLoaderRoute: typeof ApiLohnZahlungslisteJahrMonatFormatRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -4827,6 +4868,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiKTokenWiderrufenRoute: ApiKTokenWiderrufenRoute,
   ApiKontaktkontoIdFormatRoute: ApiKontaktkontoIdFormatRoute,
   ApiLohnAbrechnungIdRoute: ApiLohnAbrechnungIdRoute,
+  ApiLohnQuittungIdRoute: ApiLohnQuittungIdRoute,
   ApiLohnbuchungIdDateiRoute: ApiLohnbuchungIdDateiRoute,
   ApiRechnungIdDateiRoute: ApiRechnungIdDateiRoute,
   ApiSteuerbescheinigungIdNrRoute: ApiSteuerbescheinigungIdNrRoute,
@@ -4835,6 +4877,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiKTokenDateiKeyRoute: ApiKTokenDateiKeyRoute,
   ApiLohnBescheinigungIdJahrRoute: ApiLohnBescheinigungIdJahrRoute,
   ApiLohnLohnkontoIdJahrFormatRoute: ApiLohnLohnkontoIdJahrFormatRoute,
+  ApiLohnZahlungslisteJahrMonatFormatRoute:
+    ApiLohnZahlungslisteJahrMonatFormatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -39,7 +39,7 @@ const ganzerTag = (z: Kassenzeile) => z.tageseinnahmeId !== null;
 /** Beleg und Übernahme storniert man woanders, eine Gegenzeile gar nicht */
 export const zeileStornierbar = (z: Kassenzeile) => (z.kind !== "beleg" || z.belegzahlungId !== null) && z.kind !== "import" && !z.reversesId && !z.reversed;
 
-export const zeileAenderbar = (z: Kassenzeile) => zeileStornierbar(z) && !ganzerTag(z) && !["beleg", "rechnung", "trinkgeld"].includes(z.kind);
+export const zeileAenderbar = (z: Kassenzeile) => zeileStornierbar(z) && !ganzerTag(z) && !["beleg", "rechnung", "trinkgeld", "lohn"].includes(z.kind);
 
 /** Der Tag der Gegenzeile: heute oder, solange er nicht gemeldet ist, der Tag der falschen Zeile */
 function StornoTag({

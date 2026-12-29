@@ -1395,7 +1395,7 @@ export const cashEntries = pgTable(
     /** Eingang positiv, Ausgang negativ */
     amount: bigint("amount", { mode: "number" }).$type<Cents>().notNull(),
     kind: text("kind", {
-      enum: ["beleg", "einlage", "entnahme", "abhebung", "einzahlung", "rechnung", "einnahme", "import", "eroeffnung", "karte", "trinkgeld"],
+      enum: ["beleg", "einlage", "entnahme", "abhebung", "einzahlung", "rechnung", "einnahme", "import", "eroeffnung", "karte", "trinkgeld", "lohn"],
     }).notNull(),
     text: text("text").notNull(),
     documentId: uuid("document_id").references(() => documents.id),

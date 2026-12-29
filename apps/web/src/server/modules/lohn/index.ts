@@ -69,6 +69,7 @@ export {
   type Lohnbetrieb,
   loadLohnbetrieb,
   lohnbetriebSchema,
+  lohnsteuerFirma,
   saveLohnbetrieb,
   SOFORTMELDUNG_BRANCHEN,
   sofortmeldungPflicht,

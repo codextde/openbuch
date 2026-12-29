@@ -39,10 +39,35 @@ Sobald eine Abrechnung festgeschrieben ist, erzeugst du unter **Personal › Loh
 
 Überwiesen wird die Auszahlung an die IBAN aus den Stammdaten, mit dem Verwendungszweck „Lohn“ samt Monat.
 
-Haben bucht dabei nichts; die Abbuchung ordnest du wie oben im Bankabgleich zu. Die Datei liegt auch unter [Überweisungen](belege-ueberweisen.md#überweisen-sepa-datei) bei den erzeugten Dateien. Zahlungen ans Finanzamt und an Krankenkassen oder die Minijob-Zentrale stehen nicht darin.
+Haben bucht dabei nichts; die Abbuchung ordnest du wie oben im Bankabgleich zu. Die Datei liegt auch unter [Überweisungen](belege-ueberweisen.md#überweisen-sepa-datei) bei den erzeugten Dateien.
 
 Gegen doppeltes Zahlen steht an der Person **Überweisung erzeugt am …**, auch wenn die damalige Abrechnung inzwischen storniert ist; **Alle ohne Datei auswählen** lässt sie aus. Gesperrt wird sie nicht: Ob die Bank die Datei ausgeführt hat, weiß Haben nicht.
 
 Ist für den Monat auf dem Konto der Lohnverbindlichkeiten weniger offen, als seine Abrechnungen ergeben, etwa weil du ohne Datei bezahlt hast, steht das über der Liste.
 
 Haben rechnet dabei die ältesten Monate als zuerst bezahlt. Was von früheren Monaten noch offen ist, zählt deshalb mit und kann den Hinweis verdecken.
+
+## Beiträge und Lohnsteuer zahlen
+
+Darunter stehen die Beträge an Krankenkassen, Minijob-Zentrale und Finanzamt zu den Abrechnungen des Monats, nach Fälligkeit. Ankreuzen und **SEPA-Datei erzeugen** wie bei den Löhnen.
+
+| | Betrag | Fällig | Verwendungszweck |
+|---|---|---|---|
+| Beiträge | laut [Beitragsnachweis](lohn-sv.md#sv-meldeportal): der als abgegeben vermerkte, sonst der aus der Liste | drittletzter Bankarbeitstag des Monats (§ 23 Abs. 1 SGB IV) | deine Betriebsnummer und der Monat |
+| Lohnsteuer | laut [Lohnsteuer-Anmeldung](lohn-steueranmeldung.md) | am 10. nach dem Anmeldungszeitraum | deine Steuernummer und der Zeitraum |
+
+- **Bankverbindung:** bei der Kasse unter **Personal › [Krankenkassen](lohn-krankenkassen.md)**, auch für die Minijob-Zentrale; beim Finanzamt unter **Einstellungen › Lohn**.
+- **Lastschrift:** Wer abbucht, steht mit „Lastschrift“ da und kommt in keine Datei. Bei einer Kasse gilt das ab dem Tag des Mandats.
+- **Ausführungsdatum:** Vorgeschlagen ist der Bankarbeitstag vor der Fälligkeit, denn die Beiträge müssen am Fälligkeitstag angekommen sein.
+- **Nicht doppelt zahlen:** Stand ein Betrag schon in einer Datei, sagt das die Zeile. Ist er seitdem gestiegen, etwa weil die Beiträge erst geschätzt waren, überweist die nächste Datei nur den Rest.
+- **Guthaben** steht zur Information da; die Kasse verrechnet oder erstattet es.
+
+**Zahlungsliste:** Unten an der Karte gibt es alle Zahlungen des Monats als PDF oder CSV, mit Bankverbindung und dem Stand jeder Zahlung.
+
+## Lohn bar auszahlen
+
+Unter ⋯ an der Person trägst du mit **Bar auszahlen** ein, dass du den Lohn aus der Kasse gezahlt hast. Dafür muss die Abrechnung gebucht sein und das Geld in der [Kasse](kasse.md) liegen.
+
+- OpenBuch schreibt die Ausgabe ins Kassenbuch und bucht die Lohnverbindlichkeit an Kasse.
+- An der Person steht danach **Quittung**: ein PDF, das die Person unterschreibt. Hebe es bei den Lohnunterlagen auf.
+- In eine SEPA-Datei kommt dieser Lohn nicht mehr. Hast du dich vertan, stornierst du die Zeile im Kassenbuch; danach ist der Lohn wieder offen.

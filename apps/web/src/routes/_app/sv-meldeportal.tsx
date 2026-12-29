@@ -171,7 +171,7 @@ function BetriebsdatenKarte({ data }: { data: Data }) {
         Nur nach einer Änderung, etwa einem Umzug oder neuen Ansprechpartner: Die Bundesagentur für Arbeit muss sie mit der nächsten Abrechnung erfahren,
         spätestens nach sechs Wochen (§ 18i Abs. 4 SGB IV). Im Portal: {b.formular}.
       </p>
-      <Formular abschnitte={b.abschnitte} />
+      <Formular abschnitte={b.abschnitte} titel="h3" />
       <Vermerk gegenstand={b.gegenstand} titel={b.titel} stand={b.stand} heute={data.heute} />
     </section>
   );

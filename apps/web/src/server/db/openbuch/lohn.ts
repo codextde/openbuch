@@ -128,6 +128,9 @@ export interface Lohnbetrieb {
   uvTarifstelle: string;
   /** Höchstes Entgelt je Person und Jahr nach der Satzung der Berufsgenossenschaft */
   uvHoechstbetrag: Cents | null;
+  /** Konto des Finanzamts für die Lohnsteuer; mit Lastschrift bucht es selbst ab */
+  finanzamtIban: string;
+  finanzamtLastschrift: boolean;
 }
 
 /** Tabelle aus 0001_openbuch.sql, je Bereich eine Zeile; `id` nur für das Audit-Log */

@@ -8,8 +8,11 @@ import { formatDate, formatDateTime } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { createLohnTransferFn, type getLohnTransfer } from "../../server/functions/sepa.ts";
 import { Icon } from "../Icon.tsx";
+import { MoreActionsMenu } from "../MoreActionsMenu.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { groupedIban, KontoUndDatum, ladeUeberweisung } from "../SepaDatei.tsx";
+import { BarVermerk, LohnBarDialog } from "./LohnBar.tsx";
+import { Zahlungsauswahl } from "./Zahlungsauswahl.tsx";
 
 /*
  * Zahlungen vorbereiten (#2889): SEPA-Datei aus den festgeschriebenen Abrechnungen des Monats. Nichts ist vorausgewählt;
@@ -21,7 +24,10 @@ type Zahlung = Data["abrechnungen"][number];
 
 const schonVorbereitet = (z: Zahlung) => z.ueberweisungen.length > 0;
 
-function Zeile(props: { zahlung: Zahlung; selected: boolean; onSelect: (on: boolean) => void }) {
+/** Lässt sich in eine Datei aufnehmen */
+const ueberweisbar = (z: Zahlung) => z.problem === null && z.bar === null;
+
+function Zeile(props: { zahlung: Zahlung; waehlbar: boolean; selected: boolean; onSelect: (on: boolean) => void; onBar: () => void }) {
   const { zahlung: z } = props;
   const letzte = z.ueberweisungen[0];
   const vermerk = useId();
@@ -33,8 +39,8 @@ function Zeile(props: { zahlung: Zahlung; selected: boolean; onSelect: (on: bool
         <input
           type="checkbox"
           className="row-check"
-          checked={props.selected && z.problem === null}
-          disabled={z.problem !== null}
+          checked={props.selected && props.waehlbar}
+          disabled={!props.waehlbar}
           onChange={(e) => props.onSelect(e.target.checked)}
           aria-label={`${z.name} überweisen`}
           aria-describedby={hinweise || undefined}
@@ -43,6 +49,7 @@ function Zeile(props: { zahlung: Zahlung; selected: boolean; onSelect: (on: bool
       <div className="small muted">{formatDate(z.zahltag)}</div>
       <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
         <span className="ellipsis">{z.name}</span>
+        {z.bar && <BarVermerk payslipId={z.payslipId} name={z.name} bar={z.bar} />}
         {letzte && (
           <>
             <span id={vermerk} className="small" style={{ color: "var(--warn-ink)" }}>
@@ -60,48 +67,39 @@ function Zeile(props: { zahlung: Zahlung; selected: boolean; onSelect: (on: bool
           </>
         )}
       </div>
-      <div className="small" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-        {z.problem ? (
-          <span style={{ color: "var(--danger-ink)" }}>
-            {z.problem}
-            {!isValidIban(z.iban) && (
-              <>
-                {" "}
-                <Link to="/lohn/mitarbeiter/$id" params={{ id: z.employeeId }} style={{ whiteSpace: "nowrap" }} aria-label={`Zum Mitarbeiter ${z.name}`}>
-                  Zum Mitarbeiter
-                </Link>
-              </>
-            )}
-          </span>
-        ) : (
-          <span className="mono">{groupedIban(z.iban)}</span>
-        )}
-        {z.warning && (
-          <span id={warnung} style={{ display: "block", color: "var(--warn-ink)" }} role="note">
-            {z.warning}
-          </span>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minWidth: 0 }}>
+        <div className="small" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+          {z.bar ? null : z.problem ? (
+            <span style={{ color: "var(--danger-ink)" }}>
+              {z.problem}
+              {!isValidIban(z.iban) && (
+                <>
+                  {" "}
+                  <Link to="/lohn/mitarbeiter/$id" params={{ id: z.employeeId }} style={{ whiteSpace: "nowrap" }} aria-label={`Zum Mitarbeiter ${z.name}`}>
+                    Zum Mitarbeiter
+                  </Link>
+                </>
+              )}
+            </span>
+          ) : (
+            <span className="mono">{groupedIban(z.iban)}</span>
+          )}
+          {z.warning && !z.bar && (
+            <span id={warnung} style={{ display: "block", color: "var(--warn-ink)" }} role="note">
+              {z.warning}
+            </span>
+          )}
+        </div>
+        {!z.bar && z.gebucht && (
+          <MoreActionsMenu
+            ghost
+            schwebend
+            label={`Aktionen für ${z.name}`}
+            items={[{ key: "bar", label: "Bar auszahlen …", icon: "cash", onSelect: props.onBar }]}
+          />
         )}
       </div>
       <div className="num">{formatEuro(z.amount)}</div>
-    </div>
-  );
-}
-
-function Auswahlzeile(props: { payable: Zahlung[]; chosen: number; total: number; busy: boolean; onSelectAll: (ids: string[]) => void }) {
-  const neue = props.payable.filter((z) => !schonVorbereitet(z));
-  return (
-    <div className="actions" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-      <div className="actions" style={{ alignItems: "center" }}>
-        <button type="button" className="btn" onClick={() => props.onSelectAll(neue.map((z) => z.payslipId))} disabled={neue.length === 0}>
-          {neue.length < props.payable.length ? "Alle ohne Datei auswählen" : "Alle auswählen"}
-        </button>
-        <span className="small muted" aria-live="polite">
-          {props.chosen} ausgewählt · {formatEuro(props.total)}
-        </span>
-      </div>
-      <button type="submit" className="btn btn-primary" disabled={props.busy || props.chosen === 0}>
-        SEPA-Datei erzeugen
-      </button>
     </div>
   );
 }
@@ -111,13 +109,14 @@ export function LohnZahlungen({ name, data }: { name: string; data: Data }) {
   const create = useServerFn(createLohnTransferFn);
   const { busy, notice, setNotice, run } = useAction();
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bar, setBar] = useState<Zahlung | null>(null);
   const zahltag = data.abrechnungen[0]?.zahltag;
   // Nur die Eingabe im State: Die Karte steht schon, bevor etwas festgeschrieben ist, die Vorgabe kommt erst mit den Daten
   const [datum, setDatum] = useState<string | null>(null);
   const executionDate = datum ?? (zahltag && zahltag > data.today ? zahltag : data.today);
   if (data.abrechnungen.length === 0) return null;
 
-  const payable = data.abrechnungen.filter((z) => z.problem === null);
+  const payable = data.abrechnungen.filter(ueberweisbar);
   const chosen = payable.filter((z) => selected.has(z.payslipId));
   const total = chosen.reduce((sum, z) => sum + z.amount, 0);
   const toggle = (id: string, on: boolean) => {
@@ -144,46 +143,64 @@ export function LohnZahlungen({ name, data }: { name: string; data: Data }) {
     setNotice(meldungMitFokus(`${filename} erzeugt: ${chosen.length} Überweisung${chosen.length === 1 ? "" : "en"} über ${formatEuro(total)}.`, knopf));
   }
 
+  const mitKonto = data.accounts.length > 0;
   return (
-    <form noValidate className="card" onSubmit={nachPruefung(onSubmit)} aria-labelledby="zahlungen-heading">
-      <h2 id="zahlungen-heading" style={{ margin: 0 }}>
-        Zahlungen vorbereiten
-      </h2>
-      <p className="small muted" style={{ margin: 0 }}>
-        SEPA-Datei für {name} erzeugen und im Online-Banking hochladen; erst dort geht das Geld raus. Die Abbuchung ordnest du im{" "}
-        <Link to="/bank">Bankabgleich</Link> als „Lohn/Gehalt an Mitarbeiter“ zu.
-      </p>
-      {data.accounts.length === 0 ? (
-        <p className="muted" style={{ margin: 0 }}>
-          Für eine Überweisung braucht Haben das Konto, von dem sie abgeht. Lege es unter <Link to="/bank">Bank</Link> an.
+    <>
+      <form noValidate className="card" onSubmit={nachPruefung(onSubmit)} aria-labelledby="zahlungen-heading">
+        <h2 id="zahlungen-heading" style={{ margin: 0 }}>
+          Zahlungen vorbereiten
+        </h2>
+        <p className="small muted" style={{ margin: 0 }}>
+          SEPA-Datei für {name} erzeugen und im Online-Banking hochladen; erst dort geht das Geld raus. Die Abbuchung ordnest du im{" "}
+          <Link to="/bank">Bankabgleich</Link> als „Lohn/Gehalt an Mitarbeiter“ zu.
         </p>
-      ) : (
-        <>
-          {data.nurNochOffen !== null && (
-            <div className="banner" role="note">
-              <Icon name="alert" />
-              <span>
-                Für {name} sind laut Buchhaltung nur noch {formatEuro(data.nurNochOffen)} Lohn offen. Prüfe vor dem Überweisen, was schon bezahlt ist.
-              </span>
-            </div>
-          )}
-          <KontoUndDatum accounts={data.accounts} today={data.today} executionDate={executionDate} onExecutionDate={setDatum} />
-          <div className="table">
-            <div className="table-row head transfer-cols">
-              <div />
-              <div>Zahltag</div>
-              <div>Name</div>
-              <div>Konto</div>
-              <div className="num">Betrag</div>
-            </div>
-            {data.abrechnungen.map((z) => (
-              <Zeile key={z.payslipId} zahlung={z} selected={selected.has(z.payslipId)} onSelect={(on) => toggle(z.payslipId, on)} />
-            ))}
+        {data.nurNochOffen !== null && (
+          <div className="banner" role="note">
+            <Icon name="alert" />
+            <span>
+              Für {name} sind laut Buchhaltung nur noch {formatEuro(data.nurNochOffen)} Lohn offen. Prüfe vor dem Überweisen, was schon bezahlt ist.
+            </span>
           </div>
-          <Auswahlzeile payable={payable} chosen={chosen.length} total={total} busy={busy} onSelectAll={(ids) => setSelected(new Set(ids))} />
-        </>
-      )}
-      <NoticeBanner notice={notice} />
-    </form>
+        )}
+        {mitKonto ? (
+          <KontoUndDatum accounts={data.accounts} today={data.today} executionDate={executionDate} onExecutionDate={setDatum} />
+        ) : (
+          <p className="muted" style={{ margin: 0 }}>
+            Für eine Überweisung braucht Haben das Konto, von dem sie abgeht. Lege es unter <Link to="/bank">Bank</Link> an.
+          </p>
+        )}
+        <div className="table">
+          <div className="table-row head transfer-cols">
+            <div />
+            <div>Zahltag</div>
+            <div>Name</div>
+            <div>Konto</div>
+            <div className="num">Betrag</div>
+          </div>
+          {data.abrechnungen.map((z) => (
+            <Zeile
+              key={z.payslipId}
+              zahlung={z}
+              waehlbar={mitKonto && ueberweisbar(z)}
+              selected={selected.has(z.payslipId)}
+              onSelect={(on) => toggle(z.payslipId, on)}
+              onBar={() => setBar(z)}
+            />
+          ))}
+        </div>
+        {mitKonto && (
+          <Zahlungsauswahl
+            waehlbar={payable.length}
+            neue={payable.filter((z) => !schonVorbereitet(z)).map((z) => z.payslipId)}
+            chosen={chosen.length}
+            total={total}
+            busy={busy}
+            onSelectAll={(ids) => setSelected(new Set(ids))}
+          />
+        )}
+        <NoticeBanner notice={notice} />
+      </form>
+      {bar && <LohnBarDialog zahlung={bar} inDatei={schonVorbereitet(bar)} today={data.today} onClose={() => setBar(null)} onNotice={setNotice} />}
+    </>
   );
 }

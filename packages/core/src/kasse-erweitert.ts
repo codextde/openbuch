@@ -1,5 +1,6 @@
 import type { BareinnahmeAngabe } from "./bareinnahme.ts";
 import { ACCOUNTS, type Kontenrahmen } from "./kontenplan.ts";
+import { LOHN_KONTEN } from "./lohn-buchung.ts";
 import type { Cents } from "./money.ts";
 import { side, type PostingLine } from "./posting.ts";
 
@@ -13,6 +14,7 @@ export const KASSEN_ARTEN = {
   eroeffnung: "Anfangsbestand",
   karte: "Kartenzahlungen",
   trinkgeld: "Trinkgeld für Angestellte",
+  lohn: "Lohn bar ausgezahlt",
 } as const;
 
 export type KassenArt = keyof typeof KASSEN_ARTEN;
@@ -26,10 +28,11 @@ export const istKassenArt = (kind: string): kind is KassenArt => Object.hasOwn(K
  * - Kartenzahlungen: gegen Geldtransit, bis der Anbieter auszahlt.
  * - Trinkgeld für Angestellte: gegen das Konto für durchlaufende Posten. Es gehört ihnen und ist weder Einnahme noch
  *   Entgelt (§ 3 Nr. 51 EStG, Abschnitt 10.1 Abs. 5 Satz 3 UStAE); Trinkgeld an den Unternehmer ist dagegen Umsatz.
+ * - Lohn: gegen die Verbindlichkeit aus der gebuchten Abrechnung, wie bei der Überweisung im Bankabgleich.
  */
 export function kassenArtPosting(kind: KassenArt, amount: Cents, kontenrahmen: Kontenrahmen): PostingLine[] {
   const { kasse, saldenvortrag, geldtransit, verrechnung } = ACCOUNTS[kontenrahmen];
-  const gegen = { eroeffnung: saldenvortrag, karte: geldtransit, trinkgeld: verrechnung }[kind];
+  const gegen = { eroeffnung: saldenvortrag, karte: geldtransit, trinkgeld: verrechnung, lohn: LOHN_KONTEN[kontenrahmen].verbLohn }[kind];
   return [side(kasse, amount, true, null), side(gegen, amount, false, null)];
 }
 

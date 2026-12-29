@@ -12,9 +12,11 @@ import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { abrechnenFn, getLohn } from "../../../server/functions/lohn.ts";
+import { getLohnAbgaben } from "../../../server/functions/lohn-zahlungen.ts";
 import { getLohnTransfer } from "../../../server/functions/sepa.ts";
 import { Jahreswechsel, MonatPruefen, WasAnsteht } from "../../../components/lohn/Monatslauf.tsx";
 import { LohnbueroHinweis } from "../../../components/lohnbuero/LohnbueroHinweis.tsx";
+import { AbgabenZahlungen } from "../../../components/lohn/AbgabenZahlungen.tsx";
 import { LohnZahlungen } from "../../../components/lohn/LohnZahlungen.tsx";
 import styles from "../../../styles/auswertungen.css?url";
 import { Field } from "../../../components/Field.tsx";
@@ -39,14 +41,17 @@ export const Route = createFileRoute("/_app/lohn/")({
   loaderDeps: ({ search }) => ({ jahr: search.jahr ?? currentYear(), monat: search.monat ?? currentMonth().month }),
   loader: async ({ deps }) => {
     const data = { year: deps.jahr, month: deps.monat };
-    const [lohn, zahlungen] = await Promise.all([getLohn({ data }), getLohnTransfer({ data })]);
-    return { ...lohn, zahlungen };
+    const [lohn, zahlungen, abgaben] = await Promise.all([getLohn({ data }), getLohnTransfer({ data }), getLohnAbgaben({ data })]);
+    return { ...lohn, zahlungen, abgaben };
   },
   head: () => ({ meta: [{ title: tabTitel("Lohn") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: LohnPage,
 });
 
-type Data = Awaited<ReturnType<typeof getLohn>> & { zahlungen: Awaited<ReturnType<typeof getLohnTransfer>> };
+type Data = Awaited<ReturnType<typeof getLohn>> & {
+  zahlungen: Awaited<ReturnType<typeof getLohnTransfer>>;
+  abgaben: Awaited<ReturnType<typeof getLohnAbgaben>>;
+};
 type Zeile = Data["monat"]["zeilen"][number];
 
 /** Monat im Seitenkopf: Monat und Jahr zur Auswahl, die Pfeile blättern nach Monaten, auch über den Jahreswechsel */
@@ -300,6 +305,13 @@ function LohnPage() {
           <MitarbeiterMonat key={z.employee.id} zeile={z} arten={data.arten} monat={formatMonthValue(data.monat.year, data.monat.month)} />
         ))}
         <LohnZahlungen key={`${data.monat.year}-${data.monat.month}`} name={data.monat.name} data={data.zahlungen} />
+        <AbgabenZahlungen
+          key={`abgaben-${data.monat.year}-${data.monat.month}`}
+          monat={data.monat}
+          abgaben={data.abgaben}
+          accounts={data.zahlungen.accounts}
+          today={data.zahlungen.today}
+        />
         <MitarbeiterListe data={data} />
       </div>
     </>
