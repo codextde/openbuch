@@ -30,7 +30,7 @@ Den Store-Eintrag hält der Browser selbst aktuell. Hefte die Erweiterung über 
 
 ### Ohne Store
 
-Jedes [Release von Haben](https://github.com/Speicherstadt/haben/releases/latest) enthält die Erweiterung als ZIP, mit derselben Version wie Haben: `haben-fuer-mein-elster-chrome-<Version>.zip` für Chromium-Browser, `haben-fuer-mein-elster-firefox-<Version>.zip` für Firefox. Die Stores prüfen jede Version, bevor sie erscheint; brauchst du sie vorher, lädst du sie in Chromium-Browsern selbst:
+Jedes [Release von Haben](https://github.com/codextde/openbuch/releases/latest) enthält die Erweiterung als ZIP, mit derselben Version wie Haben: `haben-fuer-mein-elster-chrome-<Version>.zip` für Chromium-Browser, `haben-fuer-mein-elster-firefox-<Version>.zip` für Firefox. Die Stores prüfen jede Version, bevor sie erscheint; brauchst du sie vorher, lädst du sie in Chromium-Browsern selbst:
 
 1. Beim Release deiner Haben-Version unter **Assets** `haben-fuer-mein-elster-chrome-<Version>.zip` herunterladen und in einen eigenen Ordner entpacken, etwa `haben-fuer-mein-elster`.
 2. Im Browser `chrome://extensions` öffnen (Brave: `brave://extensions`, Edge: `edge://extensions`), den **Entwicklermodus** einschalten.

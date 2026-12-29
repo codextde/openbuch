@@ -8,7 +8,7 @@ description: >-
 
 ## Backup und Wiederherstellen
 
-Ein Update lässt sich nicht einfach zurücknehmen: Migrationen ändern die Datenbank und laufen nicht rückwärts. Zurück geht es nur mit dem alten Image **und** dem Backup von vor dem Update. Das Backup läuft im Container `tristanteu/haben-backup`:
+Ein Update lässt sich nicht einfach zurücknehmen: Migrationen ändern die Datenbank und laufen nicht rückwärts. Zurück geht es nur mit dem alten Image **und** dem Backup von vor dem Update. Das Backup läuft im Container `ghcr.io/codextde/openbuch-backup`:
 
 | | Compose | Quadlets |
 | --- | --- | --- |
@@ -364,7 +364,7 @@ podman run --rm -it --network haben --env-file ~/.config/haben/backup.env -e PGH
   --secret haben-db-password,type=env,target=PGPASSWORD \
   --secret haben-restic-password,type=env,target=RESTIC_PASSWORD \
   -v haben-belege:/belege -v haben-backups:/backups \
-  docker.io/tristanteu/haben-backup:latest restore.sh latest   # ohne latest: Stände anzeigen
+  ghcr.io/codextde/openbuch-backup:latest restore.sh latest   # ohne latest: Stände anzeigen
 systemctl --user start haben-app
 ```
 
@@ -400,8 +400,10 @@ Die App auf dem alten System bleibt gestoppt, sonst arbeiten zwei Instanzen nebe
 
 ### Update zurücknehmen
 
+Mit dem [Schnellstart](schnellstart.md#aktualisieren) eingerichtet: `./openbuch.sh zurueck`. Von Hand:
+
 1. Vor dem Update ein Backup machen (`docker compose exec backup backup.sh` bzw. `systemctl --user start haben-backup`), wie unter [Updates](#updates).
-2. Geht nach dem Update etwas schief: die vorherige Version fest eintragen, in `compose.override.yml` beim Dienst `app` und, mit [Secrets als Dateien](installation-konfiguration.md#secrets-als-dateien), auch beim Dienst `migrate` etwa `image: tristanteu/haben:x.y.z` (der [Compose-Generator](compose-generator.md) setzt den Tag für alle Dienste, die er erzeugt), im Quadlet `Image=docker.io/tristanteu/haben:x.y.z`. Bei einer Instanz aus dem [Werkzeug](installation-instanzen.md#mit-dem-werkzeug) stehen die Zeilen `image:` für `app`, `db`, `backup` und `restore` dort, sobald `neu` oder `update` sie eingetragen hat; du änderst bei allen vier die Version. `update --version` nimmt keine ältere Version, weil die Datenbank dann schon migriert ist.
+2. Geht nach dem Update etwas schief: die vorherige Version fest eintragen, in `compose.override.yml` beim Dienst `app` und, mit [Secrets als Dateien](installation-konfiguration.md#secrets-als-dateien), auch beim Dienst `migrate` etwa `image: ghcr.io/codextde/openbuch:x.y.z` (der [Compose-Generator](compose-generator.md) setzt den Tag für alle Dienste, die er erzeugt), im Quadlet `Image=ghcr.io/codextde/openbuch:x.y.z`. Bei einer Instanz aus dem [Werkzeug](installation-instanzen.md#mit-dem-werkzeug) stehen die Zeilen `image:` für `app`, `db`, `backup` und `restore` dort, sobald `neu` oder `update` sie eingetragen hat; du änderst bei allen vier die Version. `update --version` nimmt keine ältere Version, weil die Datenbank dann schon migriert ist.
 3. Den Stand von vor dem Update einspielen, wie oben unter [Wiederherstellen](#wiederherstellen). Die Snapshot-ID zeigt `restore.sh` ohne Argument; `latest` passt nur, wenn seit dem Update kein Backup mehr lief.
 4. Die App starten (`docker compose up -d` bzw. `systemctl --user daemon-reload && systemctl --user start haben-app`).
 5. Backups, die seit dem Update entstanden sind, passen nicht mehr zur eingespielten Datenbank. Gib ihnen einen anderen Tag, siehe [Wenn der Vergleich abweicht](#wenn-der-vergleich-abweicht). Hast du auch das Backup-Image auf eine ältere Version gesetzt, fehlt seinen Ständen womöglich der Prüfwert. Nach dem nächsten Update meldet der Test-Restore sie als „Ohne Prüfwert“, wenn ältere Stände einen haben. Auch sie bekommen dann einen anderen Tag.
@@ -411,6 +413,8 @@ Nur das alte Image ohne das alte Backup reicht nicht: Die alte Version startet d
 ## Updates
 
 **Dauerbelege aus Versionen vor 0.17.0:** Ist an einer Vorlage noch ein Privatanteil in Prozent gespeichert, starte Haben einmal mit Version 0.17.0 oder 0.18.0 (Version fest eintragen wie unter [Update zurücknehmen](#update-zurücknehmen)). Beim Start stellt diese Version den Privatanteil auf eine Entnahmezeile um. Danach kannst du auf die aktuelle Version aktualisieren. Das gilt auch beim Einspielen eines Backups aus der Zeit vor 0.17.0.
+
+Mit dem [Schnellstart](schnellstart.md#aktualisieren) eingerichtet: `./openbuch.sh update` macht alles auf dieser Seite selbst, auch den Weg zurück.
 
 Welche Version die neueste ist, zeigt **Einstellungen › Prüfung und Betrieb › Version**. Vor jedem Update ein Backup machen; nur damit lässt sich das Update zurücknehmen, siehe [Update zurücknehmen](#update-zurücknehmen). Die Migrationen laufen beim Start der App; schlägt eine fehl, startet sie nicht, und der Grund steht im Log. Mit [Secrets als Dateien](installation-konfiguration.md#secrets-als-dateien) migriert vorher der Dienst `migrate`, der Grund steht dann in `docker compose logs migrate`. Mit Compose:
 
@@ -424,7 +428,7 @@ Mit den Quadlets:
 ```sh
 systemctl --user start haben-backup    # Stand vor dem Update sichern
 podman auto-update                     # neue Images ziehen, haben-app und haben-db neu starten
-podman pull docker.io/tristanteu/haben-backup:latest
+podman pull ghcr.io/codextde/openbuch-backup:latest
 ```
 
 `podman auto-update` erfasst nur laufende Container. Das Backup läuft bloß kurz, sein Image holst du deshalb mit `podman pull`.
@@ -439,7 +443,7 @@ Für die Jahresarchive im Backup braucht eine ältere Installation einmal [ein w
 
 ### PostgreSQL-Update
 
-Die Datenbank läuft im Image `tristanteu/haben-db` (aus `deploy/db`): das offizielle `postgres:19` plus die Programme der älteren Versionen ab 16.
+Die Datenbank läuft im Image `ghcr.io/codextde/openbuch-db` (aus `deploy/db`): das offizielle `postgres:19` plus die Programme der älteren Versionen ab 16.
 
 Findet der Container beim Start im Volume noch einen Datenbestand einer älteren Version, hebt er ihn mit `pg_upgrade` an und startet danach normal. Ein Update auf ein neues Postgres ist damit ein normales Update wie oben, mit Backup vorher. Das Upgrade dauert bei einer Buchhaltung meist unter einer Minute; im Log steht es so:
 
@@ -457,7 +461,7 @@ podman exec haben-db rm -rf /var/lib/postgresql/data/16     # Quadlets
 
 Schlägt das Upgrade fehl, bricht der Container mit der Meldung von `pg_upgrade` ab und lässt alles, wie es war: Mit dem bisherigen Image (`image: postgres:16` beim Dienst `db` in `compose.override.yml`, `Image=docker.io/library/postgres:16` im Quadlet) startet die alte Datenbank wieder.
 
-Steht in deiner `compose.yml` bzw. `haben-db.container` noch `postgres:16` (Installationen bis Haben 0.2), ändert ein Update der Images daran nichts: Setz das Image des Dienstes `db` auf `tristanteu/haben-db:latest` oder hol die Datei einmal neu, mit Backup vorher.
+Steht in deiner `compose.yml` bzw. `haben-db.container` noch `postgres:16` (Installationen bis Haben 0.2), ändert ein Update der Images daran nichts: Setz das Image des Dienstes `db` auf `ghcr.io/codextde/openbuch-db:latest` oder hol die Datei einmal neu, mit Backup vorher.
 
 ### Update auf das Journal
 
@@ -467,7 +471,7 @@ Belege mit § 13b oder innergemeinschaftlichem Erwerb und Zahlungen auf Ausgangs
 
 Stimmt alles, ändert sich nichts. **Bei einer Abweichung startet Haben nicht**; im Log stehen Jahr, Zeitraum und Befund mit beiden Beträgen, die Daten bleiben unverändert. Dann gibt es zwei Wege:
 
-- **Auf der bisherigen Version bleiben**, bis das Jahr erklärt ist: das Image auf die letzte Version vor dem Update festsetzen (`tristanteu/haben:x.y.z`, mit Secrets als Dateien auch beim Dienst `migrate`; die Version nennt die Release-Notiz). Eine Berichtigung eines solchen Jahres geht nur mit dieser Version.
+- **Auf der bisherigen Version bleiben**, bis das Jahr erklärt ist: das Image auf die letzte Version vor dem Update festsetzen (`ghcr.io/codextde/openbuch:x.y.z`, mit Secrets als Dateien auch beim Dienst `migrate`; die Version nennt die Release-Notiz). Eine Berichtigung eines solchen Jahres geht nur mit dieser Version.
 - **Die Abweichung übernehmen:** `HABEN_ABWEICHUNG_UEBERNEHMEN=2026` setzen (mehrere Jahre mit Komma) und neu starten. Gesendete Meldungen bleiben, wie sie sind; alles Offene rechnet aus dem Journal, und eine [berichtigte Voranmeldung](umsatzsteuer.md#berichtigte-anmeldung) in diesem Jahr beginnt mit den gesendeten Werten. Die Befunde stehen im Änderungsprotokoll.
 
 > [!WARNING]

@@ -94,7 +94,7 @@ networks:
 #       POSTGRES_PASSWORD_FILE: /run/secrets/db-password
 #   migrate:
 #     # Dasselbe Image wie app; ein fester Tag oder ein eigener Build gehört an beide
-#     image: tristanteu/haben:latest
+#     image: ghcr.io/codextde/openbuch:latest
 #     command: migrate
 #     restart: "no"
 #     depends_on:

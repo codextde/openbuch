@@ -2,17 +2,17 @@
 <!-- Tägliches Backup von Haben für Unraid (docs/unraid.md): Datenbank und Belege mit restic. -->
 <Container version="2">
   <Name>haben-backup</Name>
-  <Repository>tristanteu/haben-backup:latest</Repository>
-  <Registry>https://hub.docker.com/r/tristanteu/haben-backup</Registry>
+  <Repository>ghcr.io/codextde/openbuch-backup:latest</Repository>
+  <Registry>https://github.com/codextde/openbuch/pkgs/container/openbuch-backup</Registry>
   <Network>haben</Network>
   <Shell>bash</Shell>
   <Privileged>false</Privileged>
-  <Support>https://github.com/Speicherstadt/haben/issues</Support>
+  <Support>https://github.com/codextde/openbuch/issues</Support>
   <Project>https://haben.app/</Project>
   <Overview>Tägliches Backup von Haben: Datenbank und Belege, verschlüsselt mit restic, mit Test-Restore. Ersetzt nicht das Plugin Appdata Backup und umgekehrt.[br][br]Daily encrypted backup (restic) of Haben's database and receipts, with restore checks.</Overview>
   <Category>Backup: Productivity:</Category>
-  <TemplateURL>https://raw.githubusercontent.com/Speicherstadt/haben/main/deploy/unraid/haben-backup.xml</TemplateURL>
-  <Icon>https://raw.githubusercontent.com/Speicherstadt/haben/main/apps/web/public/icon-512.png</Icon>
+  <TemplateURL>https://raw.githubusercontent.com/codextde/openbuch/main/deploy/unraid/haben-backup.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/codextde/openbuch/main/apps/web/public/icon-512.png</Icon>
   <ExtraParams>--restart unless-stopped -v haben-backup-export:/run/haben-export:ro</ExtraParams>
   <Requires>haben-db und haben: https://haben.app/unraid.html</Requires>
   <Config Name="Datenbank-Passwort" Target="PGPASSWORD" Default="" Mode="" Description="Dasselbe Passwort wie in haben-db" Type="Variable" Display="always" Required="true" Mask="true"/>

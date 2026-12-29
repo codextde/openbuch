@@ -11,7 +11,7 @@
 
 # Gemeinsam für das tägliche Backup und das Wiederherstellen (Image aus deploy/backup)
 x-backup: &backup
-  image: tristanteu/haben-backup:latest
+  image: ghcr.io/codextde/openbuch-backup:latest
   depends_on:
     db:
       condition: service_healthy
@@ -35,7 +35,7 @@ x-backup: &backup
 services:
   db:
     # postgres mit automatischem Upgrade älterer Bestände beim Start (deploy/db)
-    image: tristanteu/haben-db:latest
+    image: ghcr.io/codextde/openbuch-db:latest
     environment:
       - POSTGRES_USER=haben
       - POSTGRES_DB=haben
@@ -49,7 +49,7 @@ services:
       start_period: 10m
 
   app:
-    image: tristanteu/haben:latest
+    image: ghcr.io/codextde/openbuch:latest
     depends_on:
       db:
         condition: service_healthy

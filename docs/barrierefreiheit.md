@@ -10,7 +10,7 @@ description: >-
 Haben lässt sich vollständig mit der Tastatur bedienen und erfüllt nach den automatischen Prüfungen die Kriterien der WCAG 2.2 auf Stufe AA. Jede Änderung wird in der CI mit [axe-core](https://github.com/dequelabs/axe-core) und eigenen Tastaturtests geprüft ([Wie das geprüft wird](#wie-das-geprüft-wird)).
 
 > [!NOTE]
-> Automatische Prüfungen finden etwa ein Drittel bis die Hälfte aller Barrieren. Mit Screenreadern (NVDA, VoiceOver, Orca) ist Haben noch nicht systematisch getestet. Wenn dir etwas auffällt, freuen wir uns über ein [Issue](https://github.com/Speicherstadt/haben/issues).
+> Automatische Prüfungen finden etwa ein Drittel bis die Hälfte aller Barrieren. Mit Screenreadern (NVDA, VoiceOver, Orca) ist Haben noch nicht systematisch getestet. Wenn dir etwas auffällt, freuen wir uns über ein [Issue](https://github.com/codextde/openbuch/issues).
 
 ## Mit der Tastatur bedienen
 
@@ -95,7 +95,7 @@ Die CI prüft:
 
 Wie die Tests laufen, steht unter [Entwicklung](entwicklung.md#ende-zu-ende-tests-mit-playwright).
 
-Für neue Oberflächen gelten die Regeln aus [`DESIGN.md`](https://github.com/Speicherstadt/haben/blob/main/DESIGN.md#barrierefreiheit) (Felder, Auswahllisten, Fokusring, Reihenfolge der Knöpfe), dazu:
+Für neue Oberflächen gelten die Regeln aus [`DESIGN.md`](https://github.com/codextde/openbuch/blob/main/DESIGN.md#barrierefreiheit) (Felder, Auswahllisten, Fokusring, Reihenfolge der Knöpfe), dazu:
 
 - Dialoge sind `<dialog>` mit `showModal()`: Der Fokus geht hinein, `Esc` schließt, beim Schließen kehrt er auf den Auslöser zurück.
 - Wer `outline: none` setzt, zeigt den Fokus anders; was beim Scrollen stehen bleibt, verdeckt kein Element mit Fokus (WCAG 2.4.11).

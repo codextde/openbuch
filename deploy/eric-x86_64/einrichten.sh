@@ -22,7 +22,7 @@ set -eu
 
 VERSION=${1:?"Aufruf: $0 <Haben-Version, z. B. 0.6.3> [Zielverzeichnis, Standard /opt/haben-x86_64]"}
 ZIEL=${2:-/opt/haben-x86_64}
-IMAGE=${HABEN_IMAGE:-tristanteu/haben}
+IMAGE=${HABEN_IMAGE:-ghcr.io/codextde/openbuch}
 
 fehler() {
   echo "Fehler: $*" >&2

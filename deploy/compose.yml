@@ -1,9 +1,9 @@
 # Haben mit Docker Compose: App, PostgreSQL und Caddy (HTTPS mit automatischem Zertifikat).
 #
 #   mkdir haben && cd haben
-#   RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/Speicherstadt/haben/releases/latest)
+#   RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/codextde/openbuch/releases/latest)
 #   TAG=${RELEASE##*/}
-#   RAW=https://raw.githubusercontent.com/Speicherstadt/haben/$TAG/deploy
+#   RAW=https://raw.githubusercontent.com/codextde/openbuch/$TAG/deploy
 #   curl -fLO "$RAW/compose.yml"
 #   curl -fLo .env "$RAW/compose.env.example"
 #   # .env ausfüllen: Domain, Datenbank-Passwort, die beiden Schlüssel und das Backup-Passwort
@@ -16,7 +16,7 @@ name: haben
 
 # Gemeinsam für das tägliche Backup und das Wiederherstellen (Image aus deploy/backup)
 x-backup: &backup
-  image: tristanteu/haben-backup:latest
+  image: ghcr.io/codextde/openbuch-backup:latest
   depends_on:
     db:
       condition: service_healthy
@@ -49,7 +49,7 @@ services:
   db:
     # postgres mit automatischem Upgrade: Liegt im Volume noch eine ältere Version (etwa von postgres:16),
     # hebt der Container sie beim Start mit pg_upgrade an (deploy/db)
-    image: tristanteu/haben-db:latest
+    image: ghcr.io/codextde/openbuch-db:latest
     restart: unless-stopped
     environment:
       POSTGRES_USER: haben
@@ -66,7 +66,7 @@ services:
       start_period: 10m
 
   app:
-    image: tristanteu/haben:latest
+    image: ghcr.io/codextde/openbuch:latest
     restart: unless-stopped
     depends_on:
       db:
@@ -142,8 +142,8 @@ services:
       LAYOUTS_PACKAGES_URL: ${LAYOUTS_PACKAGES_URL:-}
       ENABLE_BANKING_APP_ID: ${ENABLE_BANKING_APP_ID:-}
       ENABLE_BANKING_KEY_FILE: /run/secrets/enablebanking.pem
-      # Kontoabruf über FinTS: eigene Registrierungsnummer der Deutschen Kreditwirtschaft, nur für einen eigenen Build oder
-      # als Ersatz für die Nummer, die das offizielle Image mitbringt (docs/installation-anbindungen.md)
+      # Kontoabruf über FinTS: eigene Registrierungsnummer der Deutschen Kreditwirtschaft,
+      # ohne sie bleibt FinTS aus (docs/installation-anbindungen.md)
       FINTS_PRODUKT_ID: ${FINTS_PRODUKT_ID:-}
       HABEN_CSP: ${HABEN_CSP:-report-only}
       FILE_CHECK_TIME: ${FILE_CHECK_TIME:-}

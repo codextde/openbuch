@@ -23,8 +23,8 @@ Den Aufbau im Detail beschreibt [Architektur](architektur.md).
 ## Lokale Umgebung
 
 ```sh
-git clone https://github.com/Speicherstadt/haben.git
-cd haben
+git clone https://github.com/codextde/openbuch.git
+cd openbuch
 bun install
 cp apps/web/.env.example apps/web/.env
 ```
@@ -76,12 +76,12 @@ Belegdateien landen ohne weitere Angabe in `apps/web/data/belege` (`DOCUMENTS_DI
 Ohne Bun und PostgreSQL auf dem eigenen Rechner startet `compose.yml` im Hauptordner die ganze Entwicklungsumgebung:
 
 ```sh
-git clone https://github.com/Speicherstadt/haben.git
-cd haben
+git clone https://github.com/codextde/openbuch.git
+cd openbuch
 docker compose up   # http://localhost:3000
 ```
 
-Compose startet PostgreSQL 19 (dasselbe Image `tristanteu/haben-db` wie im Betrieb), installiert die Abhängigkeiten, wendet die Migrationen an und startet den Dev-Server. Der Projektordner ist in den Container eingehängt; Änderungen am Code lädt der Dev-Server beim Speichern neu. Nach einer Änderung an `bun.lock` reicht ein Neustart (`docker compose restart app`); nach einer Änderung an `deploy/dev/` oder einer neuen Bun-Version baut `docker compose up --build` den Container neu. Den Einrichtungscode für das erste Konto zeigt das Log (`docker compose logs app`). [Testdaten](#testdaten) statt der Einrichtung legt im laufenden Container an, mit den Schlüsseln aus dem Volume:
+Compose startet PostgreSQL 19 (dasselbe Image `ghcr.io/codextde/openbuch-db` wie im Betrieb), installiert die Abhängigkeiten, wendet die Migrationen an und startet den Dev-Server. Der Projektordner ist in den Container eingehängt; Änderungen am Code lädt der Dev-Server beim Speichern neu. Nach einer Änderung an `bun.lock` reicht ein Neustart (`docker compose restart app`); nach einer Änderung an `deploy/dev/` oder einer neuen Bun-Version baut `docker compose up --build` den Container neu. Den Einrichtungscode für das erste Konto zeigt das Log (`docker compose logs app`). [Testdaten](#testdaten) statt der Einrichtung legt im laufenden Container an, mit den Schlüsseln aus dem Volume:
 
 ```sh
 docker compose exec -u bun app sh -c 'set -a; . /var/lib/haben/schluessel.env; bun run dev:daten'
@@ -459,7 +459,7 @@ Nur diese Funktion wird aus der Liste auf `main` und den angemeldeten Namen sort
 Die **Migrationsprüfung der CI** kannst du lokal auf dem zusammengeführten Stand gegen den aktuellen Zielbranch wiederholen. Verwende wie beim Abgleich nur vertrauten Code und eine separate Testinstanz mit dem Recht `CREATEDB`. Der Befehl liest auch neue Dateien im Arbeitsverzeichnis. Er verändert den Checkout nicht.
 
 ```sh
-git fetch --no-tags https://github.com/Speicherstadt/haben.git refs/heads/main &&
+git fetch --no-tags https://github.com/codextde/openbuch.git refs/heads/main &&
   TEST_DATABASE_URL=postgres://haben:haben@localhost:5432/haben_test bun run db:check-migrations FETCH_HEAD
 ```
 
@@ -510,7 +510,7 @@ Fehlen die Werte des laufenden Jahres, schlagen die Jahreswechsel-Tests in der C
 
 Ebenso hängen die Verpflegungspauschalen im Ausland am jährlichen BMF-Schreiben (`packages/core/src/auslandspauschalen.ts`; fehlt ein Jahr, bietet Haben dort nur das Inland an), die E-Bilanz an der jährlichen Taxonomie, ELSTER an der ERiC-Version, die Kontenzuordnung an SKR03 und SKR04 von DATEV, das Finanzamt zur Steuernummer an der Finanzamtsliste von ELSTER (`packages/core/src/finanzaemter.json`) und die Vorgaben des Steuersatzes am Eingangsbeleg an der Tabelle `TAX_RATE_TABLE` mit Gültigkeit (`packages/core/src/tax-rate.ts`).
 
-Was davon neu erscheint, beobachtet der Workflow **Jahreswerte prüfen** (`.github/workflows/jahreswerte.yml`, montags, am 1. Dezember und auf Knopfdruck). Je Befund öffnet er ein Issue mit dem Label `jahreswerte` und einer Kennung im Titel, etwa `[jahreswerte:pap-2027]`; ein zweites zur selben Kennung gibt es nicht, ein geänderter Befund kommt als Kommentar. Eine Quelle, die nicht antwortet oder sich nicht lesen lässt, ist nur eine Warnung; eine Norm, die nicht antwortet, merkt sich der Lauf im Artefakt `jahreswerte-stand` für den nächsten. Die Schritte zum Nachziehen stehen im Skill [`jahreswerte`](https://github.com/Speicherstadt/haben/blob/main/.agents/skills/jahreswerte/SKILL.md).
+Was davon neu erscheint, beobachtet der Workflow **Jahreswerte prüfen** (`.github/workflows/jahreswerte.yml`, montags, am 1. Dezember und auf Knopfdruck). Je Befund öffnet er ein Issue mit dem Label `jahreswerte` und einer Kennung im Titel, etwa `[jahreswerte:pap-2027]`; ein zweites zur selben Kennung gibt es nicht, ein geänderter Befund kommt als Kommentar. Eine Quelle, die nicht antwortet oder sich nicht lesen lässt, ist nur eine Warnung; eine Norm, die nicht antwortet, merkt sich der Lauf im Artefakt `jahreswerte-stand` für den nächsten. Die Schritte zum Nachziehen stehen im Skill [`jahreswerte`](https://github.com/codextde/openbuch/blob/main/.agents/skills/jahreswerte/SKILL.md).
 
 | Kennung | Befund |
 | --- | --- |
@@ -608,7 +608,7 @@ Wie das Skript sucht, steht in `scripts/jahreswerte/`; lokal ohne Issues: `bun s
 
 - **Props:** Komponenten kommen mit etwa zwölf Props aus. Werte für viele Seiten lesen sie aus dem Routen-Kontext. Zusammengehörige Angaben wie Titel, Text und Knopf einer Rückfrage bilden ein Objekt. Ein Sammelobjekt für einen ganzen Bereich macht die Abhängigkeiten unsichtbar. Für Formularbausteine mit HTML-Attributen gilt die Zahl nicht.
 - **Code beim Start:** `loader`, `beforeLoad`, `validateSearch`, `loaderDeps` und `head` jeder Seite lädt der Browser schon beim ersten Aufruf, auch an der Anmeldung. Sie importieren deshalb nichts aus `.tsx`-Dateien; gemeinsame Konstanten und Loader stehen in einer `.ts`-Datei ohne Komponenten. Ein `type` auf oberster Ebene einer Routendatei mit `typeof` auf eine Funktion hält diese samt ihren Importen fest, auch wenn sie in derselben Datei steht: Funktion und Typ gehören dann in eine eigene Datei. Die CI misst das Ergebnis (`scripts/startcode/`).
-- **Oberfläche:** Gestaltung, Knopfarten, Seitenkopf, Rückfragen, Vorschau der Belegeditoren und Barrierefreiheit stehen in [`DESIGN.md`](https://github.com/Speicherstadt/haben/blob/main/DESIGN.md).
+- **Oberfläche:** Gestaltung, Knopfarten, Seitenkopf, Rückfragen, Vorschau der Belegeditoren und Barrierefreiheit stehen in [`DESIGN.md`](https://github.com/codextde/openbuch/blob/main/DESIGN.md).
 - **Daten der Belegvorlagen:** Jedes Feld, das eine Vorlage bekommt, steht mit Beschreibung im Feldvertrag (`packages/dokumente/src/layout-schema.ts`). Danach schreibt `bun scripts/feldvertrag/schreiben.ts` den Skill `belegvorlage` und die Feldtabellen in [Eigene Belegvorlagen](belegvorlagen.md) neu. Felder kommen nur dazu: Wegfallen, umbenennen oder den Typ wechseln darf keines einer veröffentlichten Version, sonst brechen eigene Layouts. Steigt `LAYOUT_SCHEMA_VERSION`, friert `bun scripts/feldvertrag/einfrieren.ts` den neuen Stand einmal als `layout-schema.v<n>.json` ein; eine vorhandene Datei überschreibt es nie.
 
 ### Quellen und Umzüge
@@ -678,7 +678,7 @@ Das Format wird als Text in `bank_imports.format` gespeichert. Eine Migration br
 
 ## Neuer Zahlungsdienstleister
 
-Ein Zahlungsdienstleister mit API läuft über die gemeinsame Anbindung im Modul `zahlungsdienstleister` ([#1729](https://github.com/Speicherstadt/haben/issues/1729)): Client und Lieferung in `packages/import/src/<anbieter>/`, ein Adapter nach dem Vertrag in `adapter.ts` und sein Eintrag in `anbieter.ts`. Tabelle, Zeitplan und Einstellungen nehmen ihn ohne Migration auf; dazu kommt er in einige feste Listen (`PAYMENT_PROVIDERS`, interne Quellen, Formatnamen). Die Schritte stehen im Skill [`anbindung-hinzufuegen`](https://github.com/Speicherstadt/haben/blob/main/.agents/skills/anbindung-hinzufuegen/SKILL.md).
+Ein Zahlungsdienstleister mit API läuft über die gemeinsame Anbindung im Modul `zahlungsdienstleister` ([#1729](https://github.com/Speicherstadt/haben/issues/1729)): Client und Lieferung in `packages/import/src/<anbieter>/`, ein Adapter nach dem Vertrag in `adapter.ts` und sein Eintrag in `anbieter.ts`. Tabelle, Zeitplan und Einstellungen nehmen ihn ohne Migration auf; dazu kommt er in einige feste Listen (`PAYMENT_PROVIDERS`, interne Quellen, Formatnamen). Die Schritte stehen im Skill [`anbindung-hinzufuegen`](https://github.com/codextde/openbuch/blob/main/.agents/skills/anbindung-hinzufuegen/SKILL.md).
 
 ## Neue Ausgabenkategorie
 
@@ -695,13 +695,32 @@ Ein neuer Eintrag erscheint automatisch in der Auswahl am Beleg, in der Anweisun
 
 ## Veröffentlichen
 
+### OpenBuch
+
+Ein Tag `vX.Y.Z` oder `vX.Y.Z-rc.N` auf `main` veröffentlicht eine Version über `.github/workflows/veroeffentlichen.yml`:
+
+1. Der Tag muss zu `version` in der `package.json` im Wurzelverzeichnis passen; Lint und Typecheck laufen.
+2. Die Images `openbuch`, `openbuch-db`, `openbuch-backup` und `openbuch-firmenportal` werden für amd64 und arm64 gebaut und gehen als `:x.y.z-amd64` und `:x.y.z-arm64` nach `ghcr.io/codextde`.
+3. Auf beiden Architekturen richtet `deploy/tests/einrichten.sh` damit eine echte Installation ein, aktualisiert sie, lässt ein Update scheitern und holt ein Backup zurück.
+4. Erst danach zeigen `:x.y.z`, `:x.y` und `:latest` auf die neuen Images (ein Release Candidate nur auf `:next`), und das GitHub-Release entsteht. Der [Schnellstart](schnellstart.md) und `openbuch.sh update` nehmen das neueste davon.
+
+Es braucht kein eigenes Secret. Nach dem ersten Lauf stellst du die vier Pakete unter *Packages › Package settings* einmal auf öffentlich, sonst kann sie niemand laden. Optional ist `FINTS_PRODUKT_ID`, sobald OpenBuch eine eigene [Registrierungsnummer](installation-anbindungen.md#registrierungsnummer) hat. GitHub Actions sind im Repository zurzeit abgeschaltet; ohne sie veröffentlicht ein Tag nichts.
+
+Dasselbe ohne GitHub: die drei Images mit einem eigenen Namen bauen, dann `bash deploy/tests/einrichten.sh <präfix> <tag>`.
+
+**Workflows des Originals** liegen in `.github/workflows-haben/` und laufen dort nicht: Board, Discord, Docker Hub, Browser-Stores, Website, Jahreswerte. So kommen Änderungen aus Haben ohne Konflikt an. Nach jedem Merge aus Haben stellt `bun scripts/openbuch/bezug.ts` neue Verweise auf dessen Images und Downloads um; ein Test meldet, was fehlt.
+
+### Haben
+
+Ab hier beschreibt der Abschnitt das Original und seine Workflows.
+
 Warum alles auf `main` bleibt und wann es welche Version gibt, steht unter [Releases](releases.md).
 
-Ein Tag `vX.Y.Z` veröffentlicht eine Version über `.github/workflows/release.yml`:
+Ein Tag `vX.Y.Z` veröffentlicht eine Version über `release.yml`:
 
 1. Der Tag muss zu `version` in der `package.json` im Wurzelverzeichnis passen.
 2. Die reguläre CI (`ci.yml`) läuft, außer die CI auf `main` hat denselben Code schon geprüft; die Vollprüfung (`ci-voll.yml`) läuft vor jedem Release immer.
-3. Das Image geht für `linux/amd64` und `linux/arm64` als `:x.y.z`, `:x.y` und `:latest` nach Docker Hub (`tristanteu/haben`) und GHCR (`ghcr.io/speicherstadt/haben`).
+3. Das Image geht für `linux/amd64` und `linux/arm64` als `:x.y.z`, `:x.y` und `:latest` nach Docker Hub und GHCR.
 4. Danach entsteht das GitHub-Release mit erzeugten Notizen und der Erweiterung „Haben für Mein ELSTER“ als ZIP für Chrome und für Firefox ([Erweiterung in den Stores](#erweiterung-in-den-stores)). Der Job `sollbestand` hängt den Sollbestand der Sperren als `haben-sollbestand-X.Y.Z.json` an und schreibt seine Prüfsumme in die Notizen ([Manipulationserkennung](buchhaltung.md#manipulationserkennung-hash-kette-und-siegel)). Derselbe Job hängt die OpenAPI-Beschreibung als `haben-openapi-X.Y.Z.json` an ([REST-API](api.md)). Über die Notizen kommen von Hand die [Hinweise für das Release](mitwirken.md#branches-titel-und-commits) aus den Pull Requests. Eine fertige Version schließt die umgesetzten Issues (siehe [Branches, Titel und Commits](mitwirken.md#branches-titel-und-commits)).
 
 Vor dem Tag erzeugt `bun scripts/plz-orte/erzeugen.ts` (mit Netz) die Orte zur PLZ für das Kontaktformular neu aus GeoNames ([Kontakte](kontakte.md)) und schreibt Datenstand und SHA-256 der Quelle nach `scripts/plz-orte/quelle.json`; die geänderten Dateien kommen per Pull Request auf `main`. Entfallene PLZ nennt das Skript; sie sieht der Maintainer vor dem Merge an.
@@ -710,7 +729,7 @@ Den Tag legt Actions › *Bump version* (`bump.yml`) mit patch, minor oder major
 
 Secrets im Environment `release` (*Settings › Environments*), nicht unter den Secrets des Repositorys: Die bekäme jeder Workflow, auch einer, den jemand mit Schreibrecht auf einem eigenen Branch pusht. Das Environment gibt sie nur an den Branch `main` und die Tags `v*`. Tags `v*` dürfen laut Ruleset nur der Maintainer und der Deploy Key anlegen, verschieben und löschen, sonst käme jeder mit einem eigenen Tag an die Secrets. Die Jobs aus firsttris/workflows laufen im Environment; die Workflows hier übergeben die Secrets trotzdem mit Namen, sonst sind sie dort leer ([firsttris/workflows](https://github.com/firsttris/workflows#secrets-in-the-environment-release)).
 
-- `DOCKER_PAT`: Docker-Hub-Token mit Schreibrecht für `tristanteu/haben`. Für GHCR reicht `GITHUB_TOKEN`, das Paket muss nach dem ersten Push einmal auf öffentlich gestellt werden.
+- `DOCKER_PAT`: Docker-Hub-Token mit Schreibrecht für das Image. Für GHCR reicht `GITHUB_TOKEN`, das Paket muss nach dem ersten Push einmal auf öffentlich gestellt werden.
 - `BUMP_DEPLOY_KEY`: privater Schlüssel des Deploy Keys mit Schreibrecht, für *Bump version* und *Update screenshots*.
 
 Unter den Secrets des Repositorys:
@@ -721,7 +740,7 @@ Unter den Secrets des Repositorys:
 
 Eine fertige Version, die `apps/elster-helfer` (ohne `store/`) oder `scripts/elster-helfer/paket.ts` seit der vorigen fertigen Version geändert hat, lädt die Erweiterung nach dem GitHub-Release mit [`browser-extension-stores.yml`](https://github.com/firsttris/workflows#browser-extension-stores) hoch: in den **Chrome Web Store** als Entwurf, den man im Dashboard zur Prüfung einreicht, zu **Mozilla Add-ons** mit dem Quellarchiv des Tags und zu **Microsoft Edge Add-ons** mit dem Paket für Chrome. Die Stores prüfen jede Version, deshalb nur dann.
 
-Die Variable `EXTENSION_STORES` des Repositorys nennt die Stores, etwa `chrome firefox edge`; ohne sie geht nichts hin. Ein Store kommt dazu, sobald sein Eintrag besteht: Die erste Version reicht der Maintainer im Dashboard ein, mit Texten und Bildern aus [`apps/elster-helfer/store/`](https://github.com/Speicherstadt/haben/tree/main/apps/elster-helfer/store); daher stammen die IDs für die Secrets.
+Die Variable `EXTENSION_STORES` des Repositorys nennt die Stores, etwa `chrome firefox edge`; ohne sie geht nichts hin. Ein Store kommt dazu, sobald sein Eintrag besteht: Die erste Version reicht der Maintainer im Dashboard ein, mit Texten und Bildern aus [`apps/elster-helfer/store/`](https://github.com/codextde/openbuch/tree/main/apps/elster-helfer/store); daher stammen die IDs für die Secrets.
 
 | Store | Secrets | Woher |
 | --- | --- | --- |
@@ -741,7 +760,7 @@ Größere Änderungen, etwa Migrationen oder Änderungen an Festschreibung, Audi
 2. Fehler gefunden: fixen, dann *Bump version* → `prerelease` → `v0.2.0-rc.2`.
 3. Läuft stabil: *Bump version* → `patch` → `v0.2.0`, jetzt auch `:latest`.
 
-Zwischen RC und fertiger Version nur Fixes mergen, sonst geht Ungetestetes mit raus. RCs nur mit Backup testen: Eine Migration aus einem RC ist danach schon auf den Testinstanzen angewendet und wird nicht mehr geändert. Ausgelöst wird ein Release nur auf Freigabe des Maintainers; die Schritte stehen im Skill [`release`](https://github.com/Speicherstadt/haben/blob/main/.agents/skills/release/SKILL.md).
+Zwischen RC und fertiger Version nur Fixes mergen, sonst geht Ungetestetes mit raus. RCs nur mit Backup testen: Eine Migration aus einem RC ist danach schon auf den Testinstanzen angewendet und wird nicht mehr geändert. Ausgelöst wird ein Release nur auf Freigabe des Maintainers; die Schritte stehen im Skill [`release`](https://github.com/codextde/openbuch/blob/main/.agents/skills/release/SKILL.md).
 
 ### Fix für die fertige Version
 

@@ -16,9 +16,9 @@ Am einfachsten geht das mit [Docker Compose](installation.md#docker-compose), je
 `deploy/instanzen/haben-instanzen.ts` verwaltet die Instanzen auf deinem Server. Es läuft mit [Bun](https://bun.com) direkt aus einem Checkout des Repositorys, ohne `bun install`, und braucht Docker mit Compose 2.23 oder neuer (oder [Podman](#mit-podman-quadlets)):
 
 ```sh
-RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/Speicherstadt/haben/releases/latest)
+RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/codextde/openbuch/releases/latest)
 TAG=${RELEASE##*/}
-git clone --depth 1 --branch "$TAG" https://github.com/Speicherstadt/haben.git ~/haben-werkzeug
+git clone --depth 1 --branch "$TAG" https://github.com/codextde/openbuch.git ~/haben-werkzeug
 cd ~/haben-werkzeug
 bun deploy/instanzen/haben-instanzen.ts neu firma1 firma1.example.de
 bun deploy/instanzen/haben-instanzen.ts neu firma2 firma2.example.de
@@ -137,7 +137,7 @@ Wechsle im Checkout zum letzten Release-Tag, danach bringt `update` die Instanze
 
 ```sh
 cd ~/haben-werkzeug
-RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/Speicherstadt/haben/releases/latest)
+RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/codextde/openbuch/releases/latest)
 TAG=${RELEASE##*/}
 git fetch --depth 1 origin "refs/tags/$TAG" && git switch --detach FETCH_HEAD
 ```
@@ -279,7 +279,7 @@ HABEN_FIRMEN='Studio Nord|https://nord.example.de|haben-nord-inhaber|#1D4ED8;Wer
 
 ## Firmenportal
 
-Mit [SSO](installation-sso.md) geht es auch ohne Liste in jeder Instanz: Das Firmenportal (Image `tristanteu/haben-firmenportal`) läuft unter einer eigenen Adresse. Wer sich dort anmeldet, sieht die Firmen, in deren Inhaber-Gruppe er beim Anmeldedienst ist, und wechselt mit einem Klick dorthin; die Instanz meldet beim selben Anmeldedienst meist ohne Rückfrage an. In Haben steht dann in der Navigation die Zeile **Zum Firmenportal**. Nennt `HABEN_FIRMEN` andere Firmen, die die Person sehen darf, ist sie stattdessen der letzte Eintrag im [Dropdown](#firma-wechseln). Ob jemand eine Firma sieht, entscheiden die Gruppen beim Anmeldedienst, ohne Neustart der Instanzen.
+Mit [SSO](installation-sso.md) geht es auch ohne Liste in jeder Instanz: Das Firmenportal (Image `ghcr.io/codextde/openbuch-firmenportal`) läuft unter einer eigenen Adresse. Wer sich dort anmeldet, sieht die Firmen, in deren Inhaber-Gruppe er beim Anmeldedienst ist, und wechselt mit einem Klick dorthin; die Instanz meldet beim selben Anmeldedienst meist ohne Rückfrage an. In Haben steht dann in der Navigation die Zeile **Zum Firmenportal**. Nennt `HABEN_FIRMEN` andere Firmen, die die Person sehen darf, ist sie stattdessen der letzte Eintrag im [Dropdown](#firma-wechseln). Ob jemand eine Firma sieht, entscheiden die Gruppen beim Anmeldedienst, ohne Neustart der Instanzen.
 
 Das Firmenportal hat keine Datenbank und hält keine Buchhaltungsdaten. Es kennt nur Namen, Adressen, Gruppen, Farbe und Logo der Firmen und für 15 Minuten die Sitzung der angemeldeten Person; danach fragt es den Anmeldedienst erneut. **Abmelden** meldet auch beim Anmeldedienst ab, wenn er das anbietet (Keycloak ja, Authelia nicht). Die Grenze für Anmeldeversuche zählt wie in Haben je Client-Adresse aus `X-Forwarded-For` ([Eigener Reverse Proxy](installation.md#eigener-reverse-proxy)).
 
@@ -499,7 +499,7 @@ podman run --rm --network haben --env-file ~/.config/haben/haben.env \
   --secret haben-auth-secret,type=env,target=BETTER_AUTH_SECRET \
   --secret haben-encryption-key,type=env,target=HABEN_ENCRYPTION_KEY \
   -v haben-belege:/var/lib/haben/belege -v "$PWD/export:/export:Z" \
-  --entrypoint haben docker.io/tristanteu/haben:latest export /export
+  --entrypoint haben ghcr.io/codextde/openbuch:latest export /export
 podman unshare chown -R 0:0 export
 ```
 

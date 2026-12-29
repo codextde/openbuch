@@ -10,8 +10,8 @@ Backup für [Haben](https://github.com/Speicherstadt/haben), die selbst gehostet
 | `pruefen` | Test-Restore: Dump in eine Wegwerf-Datenbank, Hash-Kette und Siegel, Kopf der Kette und Prüfwert jedes älteren Stands (`aeltere-staende`) gegen die laufende Datenbank, Stichprobe der Belege; verschlüsselte Belege mit demselben `STORAGE_ENCRYPTION_KEY` (oder `STORAGE_ENCRYPTION_KEY_FILE`) wie die App |
 | `melden` | Jeden Lauf in die Tabelle `backup_status` der App eintragen (Einstellungen › Prüfung und Betrieb, Hinweis in der Übersicht) |
 
-- Compose: Dienst `backup` in [`deploy/compose.yml`](https://github.com/Speicherstadt/haben/blob/main/deploy/compose.yml), sichert täglich um `BACKUP_TIME` (Standard 03:15).
-- Podman Quadlets: [`haben-backup.container`](https://github.com/Speicherstadt/haben/blob/main/deploy/quadlet/haben-backup.container), gestartet von `haben-backup.timer`.
+- Compose: Dienst `backup` in [`deploy/compose.yml`](https://github.com/codextde/openbuch/blob/main/deploy/compose.yml), sichert täglich um `BACKUP_TIME` (Standard 03:15).
+- Podman Quadlets: [`haben-backup.container`](https://github.com/codextde/openbuch/blob/main/deploy/quadlet/haben-backup.container), gestartet von `haben-backup.timer`.
 - Aufbewahrung: 14 tägliche, 24 monatliche und 11 jährliche Stände (10 Jahre für Bücher und Aufzeichnungen, § 147 Abs. 3 AO).
 - Repository standardmäßig im Volume unter `/backups`, mit `RESTIC_REPOSITORY` (`sftp:…`, `s3:…`, `rest:…`, `rclone:<abschnitt>:<pfad>` für WebDAV, OneDrive und weitere) auf einem zweiten System.
 - Prüfwerte: Der Test-Restore vergleicht den Prüfwert jedes älteren Stands mit der laufenden Datenbank. So fällt auf, wenn jemand Einträge geändert und die Hash-Kette danach neu berechnet hat. Grenze: Wer das Repository überschreiben kann, kann auch die Prüfwerte darin ändern.

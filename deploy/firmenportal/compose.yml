@@ -2,7 +2,7 @@
 # docs/installation-instanzen.md, Abschnitt „Firmenportal“. Werte in .env daneben (Vorlage firmenportal.env.example).
 services:
   firmenportal:
-    image: tristanteu/haben-firmenportal:latest
+    image: ghcr.io/codextde/openbuch-firmenportal:latest
     restart: unless-stopped
     env_file: .env
     environment:
