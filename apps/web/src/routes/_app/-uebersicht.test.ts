@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   einrichtung: null as { fehlt: boolean; offen: ("rechtsform" | "kleinunternehmer")[] } | null,
   ausgeblendet: [] as string[],
 }));
+vi.mock("../../server/functions/austausch.ts", () => ({}));
 vi.mock("../../server/functions/backup.ts", () => ({}));
 vi.mock("../../server/functions/bank-dauerbelege.ts", () => ({}));
 vi.mock("../../server/functions/invoices.ts", () => ({}));
@@ -63,6 +64,7 @@ function fixture() {
     recent: [],
     certificate: null,
     erinnerungen: { bereit: 0, nichtGesendet: 0, angehalten: 0 },
+    austausch: { fuerMich: 0, neueDateien: 0, zuKlaeren: 0 },
     companyIssues: [],
     companyName: "Musterfirma",
     mode: "simuliert",

@@ -10,6 +10,7 @@ import type { UmsaetzeMitNeuemPreis } from "../../server/modules/bank/index.ts";
 const state = vi.hoisted(() => ({ data: {} as Record<string, unknown>, ausgeblendet: [] as string[] }));
 /** Suchangaben der Links zur Bank, in der Reihenfolge der Seite; die Adresse allein zeigt das Konto nicht (#3755) */
 const bankSuchen = vi.hoisted(() => [] as unknown[]);
+vi.mock("../../server/functions/austausch.ts", () => ({}));
 vi.mock("../../server/functions/backup.ts", () => ({}));
 vi.mock("../../server/functions/bank-dauerbelege.ts", () => ({}));
 vi.mock("../../server/functions/invoices.ts", () => ({}));
@@ -105,6 +106,8 @@ function fixture() {
     fristenUeberfaellig: [] as { id: string; titel: string; datum: string; link: string }[],
     /** Vorbereitete Zahlungserinnerungen, die auf die Freigabe warten (#4064) */
     erinnerungen: { bereit: 0, nichtGesendet: 0, angehalten: 0 },
+    /** Offenes aus dem Austausch mit der Steuerberatung (getAustauschStand) */
+    austausch: { fuerMich: 0, neueDateien: 0, zuKlaeren: 0 },
     /** Offene Kündigungstage der nächsten 30 Tage (getOverview, #4050) */
     vertragsfristen: [] as { titel: string; datum: string; detail: string; link: string }[],
     mindestbestand: null as { datum: string; stand: number; mindestbestand: number; fehlt: number } | null,
@@ -774,5 +777,13 @@ describe("Übersicht: Aufgaben zu den Einstellungen", () => {
   it("ohne Backup: „Backup einrichten“", () => {
     data.backup = { failed: [], overdue: false, state: "keins", lastBackup: null };
     expect(aufgabe(render(), "Backup einrichten")).toEqual({ href: "/einstellungen?bereich=betrieb", detail: "Noch kein Backup eingetragen" });
+  });
+
+  it("Austausch: Fragen, neue Dateien und geparkte Umsätze führen auf die Seite", () => {
+    data.austausch = { fuerMich: 1, neueDateien: 2, zuKlaeren: 1 };
+    const html = render();
+    expect(aufgabe(html, "1 Frage der Steuerberatung")?.href).toBe("/austausch");
+    expect(aufgabe(html, "2 neue Dateien der Steuerberatung")?.href).toBe("/austausch");
+    expect(aufgabe(html, "1 Umsatz zu klären")?.href).toBe("/austausch");
   });
 });
