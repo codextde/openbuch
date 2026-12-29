@@ -122,6 +122,7 @@ export {
   type IncomingTax,
 } from "@speicherstadt/einvoice/read";
 export { buildGesellschafterbeschlussPdf, gesellschafterbeschlussPdfData } from "./gesellschafterbeschluss.ts";
+export { angebotMitAnnahme, type Annahme, annahmePdfData, buildAnnahmePdf, buildRechtstextPdf, type Rechtstext, type Unterschrift } from "./annahme.ts";
 export { eRechnungAnhaenge, eRechnungAnsicht, type ERechnungAnsicht } from "./openbuch/e-rechnung-ansicht.ts";
 export { type Befund, type ERechnungGelesen, eRechnungLesen, PRUEFUNG_FASSUNG, pruefeERechnung } from "./openbuch/e-rechnung-pruefung.ts";
 export { readEInvoiceXml } from "@speicherstadt/einvoice/read-pdf";

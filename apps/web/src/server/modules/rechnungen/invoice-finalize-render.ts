@@ -1,6 +1,7 @@
 import { buildEInvoice } from "@haben/dokumente";
 import type { schema, Tx } from "../../db/index.ts";
 import type { openBooks } from "../buchhaltung/index.ts";
+import { zahllinkFuerBlatt } from "../kundenlinks/index.ts";
 import { loadLetterhead, loadUnitCodes, withCustomLayout } from "../stammdaten/index.ts";
 import { deductedRefs } from "./advance-deductions.ts";
 import { belegSaetze } from "./beleg-markenprofil.ts";
@@ -51,16 +52,17 @@ export async function renderFinal(
   );
   // Gestaltung des Markenprofils, das der Verkäufer nennt (#245)
   const letterhead = await loadLetterhead(tx, seller.profil?.id ?? invoice.letterheadProfileId);
+  const zahllink = await zahllinkFuerBlatt(tx, { ...invoice, gross: doc.totals.gross }, { number, buyer });
   // Der Nachweis entsteht vor dem XML, damit er mit „Anhänge in die E-Rechnung“ hineinkommt (#1279)
   const timesheet = await renderTimesheet(tx, invoice.id, doc, letterhead);
   const supportingDocuments = invoice.attachmentsInEInvoice ? await eRechnungUnterlagen(tx, invoice.id, timesheet) : [];
   const rendered = await withCustomLayout(
     "rechnung",
     letterhead,
-    (lh) => buildEInvoice({ ...doc, ...lh, ...(supportingDocuments.length > 0 ? { supportingDocuments } : {}) }),
+    (lh) => buildEInvoice({ ...doc, ...zahllink.link, ...lh, ...(supportingDocuments.length > 0 ? { supportingDocuments } : {}) }),
     tx,
   );
   const zuGross = eRechnungZuGross(Buffer.byteLength(rendered.xml, "utf8"));
   if (zuGross) throw new InvoiceError(zuGross);
-  return { doc, rendered, nachweis: await storeTimesheet(tx, timesheet) };
+  return { doc, rendered, nachweis: await storeTimesheet(tx, timesheet), zahllinkSpeichern: zahllink.speichern };
 }

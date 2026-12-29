@@ -13,6 +13,8 @@ it("keine Route trägt Haben selbst in den Tab-Titel ein", () => {
   const routes = fileURLToPath(new URL("../routes/", import.meta.url));
   const treffer = readdirSync(routes, { recursive: true, encoding: "utf8" }).filter((pfad) => {
     if (!/\.tsx?$/.test(pfad)) return false;
+    // Das Kundenportal gehört dem Betrieb: Seine Kunden sehen im Tab den Beleg ohne Namen des Programms
+    if (/^k\.[^/]+$/.test(pfad)) return false;
     const code = readFileSync(join(routes, pfad), "utf8");
     // Andere Objekte mit title (z. B. Aufgaben in der Übersicht) sind keine Tab-Titel.
     const meta = code.matchAll(/\bmeta\s*:\s*\[([^\]]*)\]/g);

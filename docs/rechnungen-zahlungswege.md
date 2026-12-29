@@ -93,6 +93,8 @@ Trag den Link unter **Einstellungen › Firma › Rechnungen und Angebote** ein,
 
 Die E-Rechnung nennt den Link nicht. Festgeschriebene Rechnungen behalten ihr PDF, wenn du den Link änderst.
 
+Mit [Online bezahlen](kundenportal-bezahlen.md) im Kundenportal zahlt der Kunde stattdessen über dein Konto bei Stripe, Mollie oder PayPal, und OpenBuch kennt Rechnung, Betrag und Ergebnis.
+
 Ob bezahlt wurde, erfährt Haben nicht über den Link: Ordne die Zahlung wie jede andere im [Bankabgleich](bank.md) zu.
 
 ## Bereits bezahlt

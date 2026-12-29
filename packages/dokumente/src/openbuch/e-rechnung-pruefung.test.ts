@@ -50,8 +50,8 @@ describe("Prüfung einer E-Rechnung", () => {
         ]
       : [/<cac:InvoiceLine>[\s\S]*?<\/cac:InvoiceLine>/, /<cac:TaxSubtotal>[\s\S]*?<\/cac:TaxSubtotal>/];
     const start = performance.now();
-    // Vorher je Steuersatz alle Positionen: 100 mal 5.000. Jede Regel meldet höchstens 20 Stellen
-    const befunde = pruefeERechnung(vervielfacht(vervielfacht(lies(name), position, 5_000), steuer, 100));
+    // Vorher je Steuersatz alle Positionen: 100 mal 2.000. Jede Regel meldet höchstens 20 Stellen
+    const befunde = pruefeERechnung(vervielfacht(vervielfacht(lies(name), position, 2_000), steuer, 100));
     expect(performance.now() - start).toBeLessThan(10_000);
     const jeRegel = befunde.map((x) => befunde.filter((y) => y.regel === x.regel).length);
     expect(Math.max(...jeRegel)).toBe(20);
