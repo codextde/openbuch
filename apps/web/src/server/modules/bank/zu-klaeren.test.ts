@@ -126,6 +126,46 @@ describe.skipIf(!testDatabaseUrl)("Zu klären (Postgres)", () => {
     expect(await fehler()).toEqual([]);
   });
 
+  describe("Zahlung vom 20.12.2024, die Zuordnung am 15.1.2025 aufgehoben", () => {
+    const abschluesse = () => import("../jahresabschluss/index.ts");
+    /** Ein Umsatz, dessen Zuordnung im Folgejahr aufgehoben wurde und der seitdem mit diesem Tag neu bucht */
+    async function aufgehoben() {
+      const giro = await firma("SKR04", "ist", "gmbh");
+      const transactionId = await umsatz(giro, "2024-12-20", -80_00);
+      await bank.allocate(actor, { kind: "gebuehren", transactionId, amount: -80_00 });
+      const [erste] = await sql<{ id: string }[]>`select id from allocations where transaction_id = ${transactionId}`;
+      await bank.reverseAllocation(actor, erste!.id, "2025-01-15");
+      return { transactionId, parken: () => bank.allocate(actor, { kind: "zuKlaeren", transactionId, amount: -80_00, reassignsId: erste!.id }) };
+    }
+    const geparkteHinweise = async (year: number) =>
+      ((await (await abschluesse()).jahresabschluss(year, "2026-02-01")) as { issues: { tone: string; text: string }[] }).issues.filter(({ text }) =>
+        text.includes("Zu klären"),
+      );
+
+    it("geparkt mit Datum 2025 hält sie 2024 offen; geklärt lassen sich beide Jahre abschließen", async () => {
+      const { transactionId, parken } = await aufgehoben();
+      await parken();
+      const [geparkt] = await sql<{ id: string; date: string }[]>`select id, date::text from allocations a where kind = 'zuKlaeren'`;
+      expect(geparkt!.date).toBe("2025-01-15");
+      const { closeYear } = await abschluesse();
+      await expect(closeYear(actor, 2024, "2026-02-01")).rejects.toThrow(/Ein Umsatz über 80,00.€ steht noch unter „Zu klären“/);
+
+      await bank.reverseAllocation(actor, geparkt!.id, "2025-01-15");
+      await bank.allocate(actor, { kind: "gebuehren", transactionId, amount: -80_00, reassignsId: geparkt!.id });
+      expect(await closeYear(actor, 2024, "2026-02-01")).toMatchObject({ intact: true });
+      expect(await closeYear(actor, 2025, "2026-02-01")).toMatchObject({ intact: true });
+    });
+
+    it("erst nach dem Abschluss 2024 geparkt ist sie nur noch ein Hinweis und sperrt 2025 nicht", async () => {
+      const { parken } = await aufgehoben();
+      const { closeYear } = await abschluesse();
+      await closeYear(actor, 2024, "2026-02-01");
+      await parken();
+      expect(await geparkteHinweise(2025)).toMatchObject([{ tone: "hinweis", text: expect.stringContaining("nicht mehr aufheben") }]);
+      expect(await closeYear(actor, 2025, "2026-02-01")).toMatchObject({ intact: true });
+    });
+  });
+
   it("gibt es auf einem privaten Konto nicht", async () => {
     const privat = await firma("SKR03", "ist", "einzelunternehmen", "privat");
     await expect(bank.allocate(actor, { kind: "zuKlaeren", transactionId: await umsatz(privat, "2026-10-05", -20_00), amount: -20_00 })).rejects.toThrow(

@@ -44,9 +44,32 @@ export async function zuKlaerenStand(bis?: string, q: Db | Tx = db): Promise<{ a
   return { anzahl: Number(stand?.anzahl ?? 0), summe: Number(stand?.summe ?? 0) };
 }
 
-/** Satz für Voranmeldung, Jahreserklärung und Jahresabschluss; null, wenn bis zu dem Tag nichts zu klären ist */
+/** Satz für Voranmeldung und Jahreserklärung; null, wenn bis zu dem Tag nichts zu klären ist */
 export async function zuKlaerenHinweis(bis: string, folge: string, q: Db | Tx = db): Promise<string | null> {
-  const { anzahl, summe } = await zuKlaerenStand(bis, q);
-  if (anzahl === 0) return null;
+  const stand = await zuKlaerenStand(bis, q);
+  return stand.anzahl === 0 ? null : satz(stand, folge);
+}
+
+function satz({ anzahl, summe }: { anzahl: number; summe: number }, folge: string): string {
   return `${anzahl === 1 ? "Ein Umsatz" : `${anzahl} Umsätze`} über ${formatEuro(summe)} ${anzahl === 1 ? "steht" : "stehen"} noch unter „Zu klären“. ${folge}`;
+}
+
+/**
+ * Vor dem Jahresabschluss zählt der Tag der Zahlung, nicht der Tag, an dem sie geparkt wurde: Aufheben lässt sich die
+ * Zuordnung nur, solange das Jahr der Zahlung offen ist (allocation-reversal.ts). Eine Zahlung aus dem Dezember, im Januar
+ * geparkt, hält also ihr Jahr offen. Ist es schon abgeschlossen, bleibt es bei einem Hinweis, sonst ginge kein Abschluss mehr.
+ */
+export async function zuKlaerenVorAbschluss(bis: string, q: Db | Tx = db): Promise<{ tone: "fehler" | "hinweis"; text: string }[]> {
+  const rows = await q.execute<{ zu: boolean; anzahl: string; summe: string }>(sql`
+    select exists (select 1 from year_closings c where c.year = haben_wirtschaftsjahr(t.booking_date)) as zu, count(*) as anzahl, sum(abs(a.amount)) as summe
+    ${offene()} and t.booking_date <= ${bis} group by 1 order by 1`);
+  return rows.map(({ zu, anzahl, summe }) => ({
+    tone: zu ? "hinweis" : "fehler",
+    text: satz(
+      { anzahl: Number(anzahl), summe: Number(summe) },
+      zu
+        ? "Die Zahlung liegt in einem abgeschlossenen Jahr, die Zuordnung lässt sich deshalb nicht mehr aufheben. Buche den Betrag im offenen Jahr von den Durchlaufenden Posten auf das richtige Konto um."
+        : "Ordne sie vorher zu, nach dem Abschluss geht das nicht mehr.",
+    ),
+  }));
 }
