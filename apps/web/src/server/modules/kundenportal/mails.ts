@@ -1,13 +1,12 @@
-import { formatCurrency } from "@haben/core";
-import { type Language, texts } from "@haben/dokumente";
+import type { Language } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { db } from "../../db/index.ts";
 import { portalCodes } from "../../db/openbuch/kundenportal.ts";
 import { generatedPdfAttachment } from "../../erzeugtes-pdf.ts";
-import { belegOf, type DocumentLink } from "../kundenlinks/index.ts";
+import { belegOf, type DocumentLink, GRENZE_FREMDE_ADRESSE, versuchZaehlen } from "../kundenlinks/index.ts";
 import { baseUrl, errorCause, loadReminderSettings, logFailure, mitSignatur, send } from "../mail/index.ts";
 import { belegVersand, getQuote, pflichtangaben } from "../rechnungen/index.ts";
-import type { AngebotDaten, QuoteAnswer, QuoteWithdrawal } from "./angebot.ts";
+import { type AngebotDaten, auftrag, auftragSummen, type QuoteAnswer, type QuoteWithdrawal } from "./angebot.ts";
 import { ladeBeleg } from "./beleg.ts";
 import { rechtstext, rechtstextDatei } from "./rechtstexte.ts";
 import { zeitpunkt } from "./zeitpunkt.ts";
@@ -87,8 +86,8 @@ export async function codeSenden(actor: string, link: DocumentLink, to: string, 
 const BESTAETIGUNG = {
   de: {
     subject: (nummer: string) => `Bestätigung: Angebot ${nummer} angenommen`,
-    text: (nummer: string, name: string, am: string, betrag: string, anlagen: string) =>
-      `Guten Tag,\n\nvielen Dank für Ihren Auftrag. ${name} hat das Angebot ${nummer} am ${am} verbindlich angenommen.\n\nGesamtbetrag: ${betrag}\n\nIm Anhang: ${anlagen}.`,
+    text: (nummer: string, name: string, am: string, summen: string, anlagen: string) =>
+      `Guten Tag,\n\nvielen Dank für Ihren Auftrag. ${name} hat das Angebot ${nummer} am ${am} verbindlich angenommen.\n\n${summen}\n\nIm Anhang: ${anlagen}.`,
     angebot: "das Angebot mit der Annahme",
     agb: "die Allgemeinen Geschäftsbedingungen",
     widerruf: "die Widerrufsbelehrung",
@@ -96,8 +95,8 @@ const BESTAETIGUNG = {
   },
   en: {
     subject: (nummer: string) => `Confirmation: quote ${nummer} accepted`,
-    text: (nummer: string, name: string, am: string, betrag: string, anlagen: string) =>
-      `Hello,\n\nthank you for your order. ${name} accepted quote ${nummer} as binding on ${am}.\n\nTotal: ${betrag}\n\nAttached: ${anlagen}.`,
+    text: (nummer: string, name: string, am: string, summen: string, anlagen: string) =>
+      `Hello,\n\nthank you for your order. ${name} accepted quote ${nummer} as binding on ${am}.\n\n${summen}\n\nAttached: ${anlagen}.`,
     angebot: "the quote with your acceptance",
     agb: "the terms and conditions",
     widerruf: "the withdrawal policy",
@@ -108,8 +107,9 @@ const BESTAETIGUNG = {
 const aufzaehlung = (teile: string[], und: string) => (teile.length > 1 ? `${teile.slice(0, -1).join(", ")}${und}${teile.at(-1)}` : teile.join(""));
 
 /** Bestätigung des Vertrags an den Kunden mit allem, was er aufbewahren muss (§§ 312f, 312i BGB) */
-async function bestaetigung(actor: string, { quote }: AngebotDaten, answer: QuoteAnswer): Promise<MailStand> {
+async function bestaetigung(actor: string, data: AngebotDaten, answer: QuoteAnswer): Promise<MailStand> {
   if (!answer.email) return "keine";
+  const { quote } = data;
   const t = BESTAETIGUNG[quote.language];
   const firma = quote.seller?.name ?? "";
   const texte = await Promise.all((["termsId", "withdrawalId"] as const).map((feld) => (answer[feld] ? rechtstext(answer[feld]) : null)));
@@ -118,7 +118,7 @@ async function bestaetigung(actor: string, { quote }: AngebotDaten, answer: Quot
   return anKunden(actor, quote, {
     to: answer.email,
     subject: t.subject(quote.number!),
-    text: t.text(quote.number!, answer.name, zeitpunkt(answer.createdAt, quote.language), betragText(quote, answer), aufzaehlung(anlagen, t.und)),
+    text: t.text(quote.number!, answer.name, zeitpunkt(answer.createdAt, quote.language), summenText(data, answer, "\n"), aufzaehlung(anlagen, t.und)),
     sprache: quote.language,
     quoteId: quote.id,
     anhaenge: [
@@ -128,8 +128,11 @@ async function bestaetigung(actor: string, { quote }: AngebotDaten, answer: Quot
   });
 }
 
-const betragText = (quote: Pick<AngebotDaten["quote"], "language" | "currency">, answer: Pick<QuoteAnswer, "gross">) =>
-  texts(quote.language, quote.currency).money(answer.gross);
+/** Dieselben Summen wie auf der abgelegten Annahme; bei nur wiederkehrenden Positionen kein Gesamtbetrag von 0 € */
+const summenText = (data: AngebotDaten, { choices }: QuoteAnswer, trenner: string) =>
+  auftragSummen(data.quote, auftrag(data, choices))
+    .map(({ label, betrag }) => `${label}: ${betrag}`)
+    .join(trenner);
 
 const linkZumAngebot = (quoteId: string) => `${baseUrl()}/angebote/${quoteId}`;
 
@@ -145,7 +148,7 @@ export async function annahmeMails(actor: string, answer: QuoteAnswer): Promise<
       anInhaber(
         actor,
         `Angebot ${quote.number} angenommen`,
-        `${answer.name} hat das Angebot ${quote.number} für ${quote.buyer?.name ?? "den Kunden"} online angenommen, Gesamtbetrag ${formatCurrency(answer.gross, answer.currency)}.\n\n${linkZumAngebot(quote.id)}${fehlt}`,
+        `${answer.name} hat das Angebot ${quote.number} für ${quote.buyer?.name ?? "den Kunden"} online angenommen. ${summenText(data, answer, ", ")}.\n\n${linkZumAngebot(quote.id)}${fehlt}`,
       ),
     );
   }
@@ -178,13 +181,22 @@ const WIDERRUF = {
   },
 } as const;
 
+/** Steht die Adresse weder am Angebot noch an der Annahme, zählt sie gegen eine Tagesgrenze: Das Portal verschickt keine Post an beliebige Leute */
+async function adresseErlaubt({ quote, contact }: AngebotDaten, answer: QuoteAnswer, email: string): Promise<boolean> {
+  const bekannt = [answer.email, quote.buyer?.email, contact?.email].map((adresse) => adresse?.trim().toLowerCase());
+  return bekannt.includes(email.toLowerCase()) || versuchZaehlen(GRENZE_FREMDE_ADRESSE, "alle");
+}
+
 /** Empfangsbestätigung mit Inhalt, Datum und Uhrzeit (§ 356a Abs. 4 BGB) und Nachricht an den Inhaber */
-export async function widerrufMails(actor: string, { quote }: AngebotDaten, answer: QuoteAnswer, w: QuoteWithdrawal, folge: string): Promise<MailStand> {
+export async function widerrufMails(actor: string, data: AngebotDaten, answer: QuoteAnswer, w: QuoteWithdrawal, folge: string): Promise<MailStand> {
+  const { quote } = data;
   const t = WIDERRUF[quote.language];
   const am = zeitpunkt(w.createdAt, quote.language);
   const text = t.text(quote.number!, zeitpunkt(answer.createdAt, quote.language), w.name, am, w.scope);
-  const stand = await ohneAbbruch<MailStand>("fehler", () =>
-    anKunden(actor, quote, { to: w.email, subject: t.subject(quote.number!), text, sprache: quote.language, quoteId: quote.id }),
+  const stand = await ohneAbbruch<MailStand>("fehler", async () =>
+    (await adresseErlaubt(data, answer, w.email))
+      ? anKunden(actor, quote, { to: w.email, subject: t.subject(quote.number!), text, sprache: quote.language, quoteId: quote.id })
+      : "fehler",
   );
   const fehlt = stand === "gesendet" ? "" : `\n\nDie Empfangsbestätigung an ${w.email} ging nicht hinaus. Bestätige den Eingang selbst, das ist Pflicht.`;
   await ohneAbbruch(undefined, () =>

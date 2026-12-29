@@ -1,5 +1,5 @@
 import type postgres from "postgres";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { type OutgoingMail, setMailTransportForTests } from "../mail/transport.ts";
 import { ACTOR, anfrage, angebot, cookie, grundlage, PLZ, type PortalModule, portalModule, tokenAus } from "./test-portal.ts";
@@ -90,8 +90,48 @@ describe.skipIf(!testDatabaseUrl)("Kundenportal: Zugang (Postgres)", () => {
     await fensterWeiter();
     expect(await oeffnen(token, PLZ, "198.51.100.200")).toEqual({ art: "zu_viele", gesperrt: true });
     expect((await m.links.linksFor("angebot", [quoteId]))[0]!.lockedAt).not.toBeNull();
+    // Auch wenn die Zähler abgelaufen sind, antwortet der gesperrte Link wie ein erfundener, selbst auf die richtige Angabe
+    await fensterWeiter();
+    await m.links.versucheLoeschen(m.links.GRENZE_LINK_GESAMT, m.links.tokenHash(token));
+    expect(await oeffnen(token, PLZ, "198.51.100.201")).toEqual({ art: "falsch" });
+    // Wer schon auf der Seite ist, bleibt es: Fremde Fehlversuche nehmen ihm den Widerruf nicht
+    expect((await m.portal.portalSeite(cookie(m.portal.freigabeCookies(token, true)), token)).art).toBe("offen");
     await m.links.unlockLink(ACTOR, link.id);
     expect((await oeffnen(token, PLZ, "198.51.100.200")).art).toBe("offen");
+  });
+
+  it("schreibt Öffnen und Herunterladen je Stunde einmal in den Verlauf und begrenzt die Zahl der Abrufe", async () => {
+    const token = tokenAus((await neuerLink()).url);
+    for (const _ of [1, 2, 3]) expect((await oeffnen(token, PLZ)).art).toBe("offen");
+    const { Route } = await import("../../../routes/api/k/$token.datei.$key.ts");
+    const { GET } = (Route.options.server as unknown as { handlers: { GET: (ctx: object) => Promise<Response> } }).handlers;
+    const laden = (key: string) => {
+      const request = new Request(`https://buch.example/api/k/${token}/datei/${key}?download`, { headers: cookie(m.portal.freigabeCookies(token, true)) });
+      return GET({ request, params: { token, key } });
+    };
+    for (const _ of [1, 2, 3]) expect((await laden("pdf")).status).toBe(200);
+    const verlauf = async () => (await sql`select type from openbuch_document_link_events order by created_at`).map((e) => e.type as string);
+    expect(await verlauf()).toEqual(["geoeffnet", "heruntergeladen"]);
+    await Promise.all(Array.from({ length: 200 }, () => laden("gibtEsNicht")));
+    expect((await laden("pdf")).status).toBe(429);
+    expect(await verlauf()).toHaveLength(2);
+  });
+
+  it("beginnt die Mindestdauer einer Ablehnung vor der Prüfung und nicht danach", async () => {
+    const token = tokenAus((await neuerLink()).url);
+    const wecker = vi.spyOn(globalThis, "setTimeout");
+    const fristen = () => wecker.mock.calls.filter(([, ms]) => ms === 400).length;
+    try {
+      const beginn = performance.now();
+      const antwort = oeffnen(token, "99999");
+      // Noch vor der ersten Abfrage
+      expect(fristen()).toBe(1);
+      expect((await antwort).art).toBe("falsch");
+      expect(performance.now() - beginn).toBeGreaterThanOrEqual(395);
+      expect(fristen()).toBe(1);
+    } finally {
+      wecker.mockRestore();
+    }
   });
 
   it("gibt die Seite nur mit dem Cookie dieses Links heraus und nur, solange er gilt", async () => {

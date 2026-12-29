@@ -12,6 +12,7 @@ import {
   ohneAxeVerstoesse,
   rechnungFestschreiben,
 } from "./einrichtung.ts";
+import { USER } from "./daten.ts";
 import { bezeichnungFeld } from "./positionen.ts";
 import { gehe, warteAufHydrierung, warteAufSeite } from "./warten.ts";
 
@@ -146,6 +147,17 @@ test("Kunde öffnet ein Angebot über den Link, nimmt es an und unterschreibt ei
   await expect(page.getByText("Unterschreiben Sie im Feld.")).toBeVisible();
   await unterschreiben();
   await page.getByRole("button", { name: "Angebot verbindlich annehmen" }).click();
+  // Das Gerät hält noch der Kunde: Er sieht nur den Dank, und ohne neue Anmeldung führt kein Weg in die App
+  await expect(page.getByRole("heading", { name: "Vielen Dank!" })).toBeVisible();
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await page.goBack();
+  await page.waitForURL(/\/login\?weiter=/);
+  await page.goto(`/unterschrieben?angebot=${zweites.split("/").at(-1)}`);
+  await page.getByRole("link", { name: "Zurück zu OpenBuch" }).click();
+  await page.getByRole("button", { name: "Passwort verwenden" }).click();
+  await page.getByLabel("E-Mail").fill(USER.email);
+  await page.getByLabel("Passwort").fill(USER.password);
+  await page.getByRole("button", { name: "Mit Passwort anmelden" }).click();
   await page.waitForURL(/angebote\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("region", { name: "Vor Ort unterschrieben" })).toContainText("Nora Nord, Hamburg");
 });

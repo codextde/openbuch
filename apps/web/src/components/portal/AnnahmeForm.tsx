@@ -76,6 +76,8 @@ export function AnnahmeForm({ token, angebot, waehrung, t, format, onFertig, onF
       kundenart,
       sofortBeginnen: privat && sofort,
       unterschrift: mitUnterschrift ? unterschrift : null,
+      agb: angebot.agb,
+      widerruf: angebot.widerruf,
     };
     const antwort = await portalSenden<{ mail: "gesendet" | "fehler" | "keine" }>(token, "annehmen", eingabe);
     if (antwort.ok) return onFertig(antwort.daten.mail);

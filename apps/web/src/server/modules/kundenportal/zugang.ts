@@ -18,6 +18,7 @@ import {
   GRENZE_IP,
   GRENZE_LINK,
   GRENZE_LINK_GESAMT,
+  GRENZE_VERLAUF,
   linkEvent,
   linkOffen,
   lockLink,
@@ -52,10 +53,8 @@ export type OeffnenErgebnis =
   | { art: "falsch" }
   | { art: "zu_viele"; gesperrt: boolean };
 
-async function mindestens<T>(work: Promise<T>): Promise<T> {
-  const [result] = await Promise.all([work, new Promise((fertig) => setTimeout(fertig, MINDESTDAUER_MS))]);
-  return result;
-}
+/** Läuft ab dem Aufruf, also neben der Arbeit und nicht danach: Sonst verriete die Summe, wie lange sie gedauert hat */
+const mindestdauer = () => new Promise<void>((fertig) => setTimeout(fertig, MINDESTDAUER_MS));
 
 async function stimmt(link: DocumentLink | null, eingabe: string): Promise<boolean> {
   // Auch ohne Link rechnen: Der Vergleich kostet so dasselbe
@@ -84,11 +83,13 @@ async function pruefen(ip: string, token: string, eingabe: string): Promise<Oeff
   const link = await findLink(token);
   if (stand === "gesamt" && link && !link.lockedAt) await lockLink(PORTAL_ACTOR, link.id);
   if (stand !== "ok") return { art: "zu_viele", gesperrt: stand === "gesamt" };
-  if (!(await stimmt(link, eingabe)) || !link) return { art: "falsch" };
+  // Ein gesperrter Link antwortet auch nach Ablauf der Zähler wie ein erfundener, egal was eingegeben ist
+  if (!(await stimmt(link, eingabe)) || !link || link.lockedAt) return { art: "falsch" };
   await Promise.all([versuchErstatten(GRENZE_IP, ip), versucheLoeschen(GRENZE_LINK, hash), versucheLoeschen(GRENZE_LINK_GESAMT, hash)]);
   if (!(await linkOffen(link))) return { art: "abgelaufen" };
+  const imVerlauf = await versuchZaehlen(GRENZE_VERLAUF, `${link.id}:geoeffnet`);
   await withActor(PORTAL_ACTOR, async (tx) => {
-    await linkEvent(tx, link.id, "geoeffnet");
+    if (imVerlauf) await linkEvent(tx, link.id, "geoeffnet");
     await tx.delete(portalCodes).where(eq(portalCodes.linkId, link.id));
   });
   return { art: "offen", link };
@@ -96,10 +97,10 @@ async function pruefen(ip: string, token: string, eingabe: string): Promise<Oeff
 
 /** Öffnet den Beleg mit Postleitzahl oder Code */
 export async function linkOeffnen(request: Request, token: string, eingabe: string): Promise<OeffnenErgebnis> {
-  if (!challengeOf(token)) return mindestens(Promise.resolve({ art: "falsch" as const }));
-  await alteVersucheLoeschen();
-  const work = pruefen(anfrageIp(request), token, eingabe);
-  return (await work).art === "offen" ? work : mindestens(work);
+  const abgelehnt = mindestdauer();
+  const ergebnis = challengeOf(token) ? await alteVersucheLoeschen().then(() => pruefen(anfrageIp(request), token, eingabe)) : { art: "falsch" as const };
+  if (ergebnis.art !== "offen") await abgelehnt;
+  return ergebnis;
 }
 
 /**
@@ -107,17 +108,18 @@ export async function linkOeffnen(request: Request, token: string, eingabe: stri
  * der Code geht, verrät sie nicht. false nur, wenn die Grenze erreicht ist, auch das für jedes Token gleich.
  */
 export async function codeAnfordern(request: Request, token: string): Promise<boolean> {
-  return mindestens(
-    (async () => {
-      if (challengeOf(token) !== "code") return true;
-      if (!(await versuchZaehlen(GRENZE_CODE_IP, anfrageIp(request))) || !(await versuchZaehlen(GRENZE_CODE_LINK, tokenHash(token)))) return false;
-      const link = await findLink(token);
-      if (link && (await linkOffen(link))) {
-        neuerCode(link).catch((error: unknown) => console.error("Kundenportal: Einmalcode ließ sich nicht senden", error));
-      }
-      return true;
-    })(),
-  );
+  const [erlaubt] = await Promise.all([codeAnstossen(anfrageIp(request), token), mindestdauer()]);
+  return erlaubt;
+}
+
+async function codeAnstossen(ip: string, token: string): Promise<boolean> {
+  if (challengeOf(token) !== "code") return true;
+  if (!(await versuchZaehlen(GRENZE_CODE_IP, ip)) || !(await versuchZaehlen(GRENZE_CODE_LINK, tokenHash(token)))) return false;
+  const link = await findLink(token);
+  if (link && !link.lockedAt && (await linkOffen(link))) {
+    neuerCode(link).catch((error: unknown) => console.error("Kundenportal: Einmalcode ließ sich nicht senden", error));
+  }
+  return true;
 }
 
 async function neuerCode(link: DocumentLink): Promise<void> {

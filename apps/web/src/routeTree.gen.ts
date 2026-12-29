@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as UnterschriebenRouteImport } from './routes/unterschrieben'
 import { Route as DotwellKnownCarddavRouteImport } from './routes/[.]well-known/carddav'
 import { Route as DotwellKnownOauthAuthorizationServerRouteImport } from './routes/[.]well-known/oauth-authorization-server'
 import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
@@ -227,6 +228,11 @@ const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
 const SetupRoute = SetupRouteImport.update({
   id: '/setup',
   path: '/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnterschriebenRoute = UnterschriebenRouteImport.update({
+  id: '/unterschrieben',
+  path: '/unterschrieben',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DotwellKnownCarddavRoute = DotwellKnownCarddavRouteImport.update({
@@ -1258,6 +1264,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/setup': typeof SetupRoute
+  '/unterschrieben': typeof UnterschriebenRoute
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
@@ -1458,6 +1465,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/setup': typeof SetupRoute
+  '/unterschrieben': typeof UnterschriebenRoute
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
@@ -1661,6 +1669,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/setup': typeof SetupRoute
+  '/unterschrieben': typeof UnterschriebenRoute
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
@@ -1865,6 +1874,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/manifest.webmanifest'
     | '/setup'
+    | '/unterschrieben'
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
@@ -2065,6 +2075,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/manifest.webmanifest'
     | '/setup'
+    | '/unterschrieben'
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
@@ -2267,6 +2278,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/manifest.webmanifest'
     | '/setup'
+    | '/unterschrieben'
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
@@ -2470,6 +2482,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   SetupRoute: typeof SetupRoute
+  UnterschriebenRoute: typeof UnterschriebenRoute
   DotwellKnownCarddavRoute: typeof DotwellKnownCarddavRoute
   DotwellKnownOauthAuthorizationServerRoute: typeof DotwellKnownOauthAuthorizationServerRoute
   DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRouteWithChildren
@@ -2602,6 +2615,13 @@ declare module '@tanstack/react-router' {
       path: '/setup'
       fullPath: '/setup'
       preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/unterschrieben': {
+      id: '/unterschrieben'
+      path: '/unterschrieben'
+      fullPath: '/unterschrieben'
+      preLoaderRoute: typeof UnterschriebenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/carddav': {
@@ -4195,6 +4215,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   SetupRoute: SetupRoute,
+  UnterschriebenRoute: UnterschriebenRoute,
   DotwellKnownCarddavRoute: DotwellKnownCarddavRoute,
   DotwellKnownOauthAuthorizationServerRoute:
     DotwellKnownOauthAuthorizationServerRoute,

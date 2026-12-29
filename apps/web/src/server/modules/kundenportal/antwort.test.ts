@@ -25,10 +25,14 @@ describe.skipIf(!testDatabaseUrl)("Kundenportal: Antwort auf Angebote (Postgres)
   // let: beforeEach legt sie je Test neu an
   let sent: OutgoingMail[];
 
-  const eingabe = (werte: Record<string, unknown> = {}) =>
-    m.portal.annahmeSchema.parse({ auswahl: [], gesamt: 119_000, name: "Erika Beispiel", email: "erika@example.org", kundenart: "privat", ...werte });
+  /** Mit den Rechtstexten, die gerade gelten, wie die Seite sie zeigt */
+  const eingabe = async (werte: Record<string, unknown> = {}) => {
+    const { agb, widerruf } = await m.portal.geltendeRechtstexte();
+    const angaben = { auswahl: [], gesamt: 119_000, name: "Erika Beispiel", email: "erika@example.org", kundenart: "privat" };
+    return { ...angaben, agb: agb?.id ?? null, widerruf: widerruf?.id ?? null, ...werte };
+  };
 
-  const belehren = () => m.portal.saveLegalText(ACTOR, { kind: "widerruf", body: "Widerrufsrecht\n\nSie haben das Recht." });
+  const belehren = (body = "Widerrufsrecht\n\nSie haben das Recht.") => m.portal.saveLegalText(ACTOR, { kind: "widerruf", body });
 
   /** Angebot mit geöffnetem Link; `annehmen` geht den Weg der öffentlichen Seite */
   async function online(kundenart: "privatperson" | "gmbh" | "ungeklaert" = "privatperson", overrides = {}) {
@@ -46,7 +50,7 @@ describe.skipIf(!testDatabaseUrl)("Kundenportal: Antwort auf Angebote (Postgres)
         if (seite.art !== "offen") throw new Error(seite.art);
         return seite.ansicht;
       },
-      annehmen: (werte = {}) => m.portal.annehmen(m.portal.PORTAL_ACTOR, quote.id, eingabe(werte), quelle),
+      annehmen: async (werte = {}) => m.portal.annehmen(m.portal.PORTAL_ACTOR, quote.id, m.portal.annahmeSchema.parse(await eingabe(werte)), quelle),
       datei: (key: string) => m.portal.portalDatei(offen.link, key),
     };
   }
@@ -131,6 +135,42 @@ describe.skipIf(!testDatabaseUrl)("Kundenportal: Antwort auf Angebote (Postgres)
     expect(ansicht.beleg.status).toBe("abgelaufen");
     expect(ansicht.angebot).toMatchObject({ ablehnbar: false, annehmbar: { unternehmen: false } });
     await expect(a.annehmen({ kundenart: "unternehmen" })).rejects.toThrow("nicht mehr annehmen");
+    await expect(m.portal.ablehnen(m.portal.PORTAL_ACTOR, a.quote.id, "", a.quelle)).rejects.toThrow(m.portal.VeraltetError);
+    expect((await stand(a.quote.id)).quote.decision).toBeNull();
+  });
+
+  it("glaubt der Seite nicht, dass eine Privatperson als Unternehmen bestellt", async () => {
+    const a = await online();
+    await belehren();
+    await expect(a.annehmen({ kundenart: "unternehmen" })).rejects.toThrow(m.portal.VeraltetError);
+    expect((await a.annehmen()).answer.customerType).toBe("privat");
+  });
+
+  it("nimmt nur an, was der Kunde gelesen hat: Ändern sich die Rechtstexte, muss er die Seite neu laden", async () => {
+    const a = await online();
+    await belehren();
+    const { angebot: gezeigt } = await a.seite();
+    await belehren("Neue Fassung");
+    await expect(a.annehmen({ widerruf: gezeigt!.widerruf })).rejects.toThrow(m.portal.VeraltetError);
+    await m.portal.saveLegalText(ACTOR, { kind: "agb", body: "Es gelten unsere Bedingungen." });
+    await expect(a.annehmen({ agb: null })).rejects.toThrow(m.portal.VeraltetError);
+    const { angebot: neu } = await a.seite();
+    const { answer } = await a.annehmen({ agb: neu!.agb, widerruf: neu!.widerruf });
+    expect(answer).toMatchObject({ termsId: neu!.agb, withdrawalId: neu!.widerruf });
+    expect(m.portal.annahmeSchema.safeParse({ ...(await eingabe()), agb: undefined }).success).toBe(false);
+  });
+
+  it("nennt in den E-Mails den wiederkehrenden Betrag, wenn das Angebot nur solche Positionen hat", async () => {
+    const zeile = { description: "Wartung", quantity: 1000, unit: "Psch.", unitPrice: 5_000, taxRate: 1900, kind: null, recurring: true };
+    const a = await online("gmbh", { recurrence: "P1M", lines: [zeile] });
+    const { angebot: ansicht } = await a.seite();
+    expect(ansicht!.auftrag).toMatchObject({ gesamt: 0, laufend: { gesamt: 5_950 } });
+    await a.annehmen({ kundenart: "unternehmen", gesamt: 0 });
+    expect(sent).toHaveLength(2);
+    for (const { text } of sent) {
+      expect(text).toMatch(/59,50\s€/);
+      expect(text).not.toMatch(/Gesamtbetrag|(?<!\d)0,00/);
+    }
   });
 
   it("hält eine Ablehnung mit Grund fest und meldet sie dem Inhaber", async () => {
@@ -140,6 +180,8 @@ describe.skipIf(!testDatabaseUrl)("Kundenportal: Antwort auf Angebote (Postgres)
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ to: "chef@example.com" });
     expect(sent[0]!.text).toContain("Grund: Zu teuer");
+    // Adresse und Browser belegen hier nichts und stünden für immer in der Datenbank
+    expect(await sql`select ip, user_agent from openbuch_quote_answers`).toEqual([{ ip: "", user_agent: "" }]);
     await belehren();
     await expect(a.annehmen()).rejects.toThrow("schon beantwortet");
   });
@@ -179,20 +221,62 @@ describe.skipIf(!testDatabaseUrl)("Kundenportal: Antwort auf Angebote (Postgres)
     sent.length = 0;
     await m.portal.widerrufen(m.portal.PORTAL_ACTOR, a.quote.id, { name: "Erika Beispiel", email: "erika@example.org", umfang: "" }, "");
     expect((await stand(a.quote.id)).quote.decision).toBe("angenommen");
-    expect(sent[1]!.text).toContain("schon eine Rechnung");
+    expect(sent[1]!.text).toContain("schon einen Rechnungsentwurf");
+  });
+
+  it("zählt beim Widerruf eine stornierte Rechnung nicht mehr mit", async () => {
+    const a = await online("privatperson", { serviceFrom: today() });
+    await belehren();
+    await a.annehmen();
+    const { id } = await m.rechnungen.quoteToInvoice(ACTOR, a.quote.id, today());
+    const rechnung = await m.rechnungen.finalizeInvoice(ACTOR, id, () => Promise.reject(new Error("nur für Kleinunternehmer")));
+    await m.rechnungen.cancelInvoice(ACTOR, rechnung.id, today());
+    sent.length = 0;
+    await m.portal.widerrufen(m.portal.PORTAL_ACTOR, a.quote.id, { name: "Erika Beispiel", email: "erika@example.org", umfang: "" }, "");
+    expect(sent[1]!.text).not.toMatch(/schon eine/);
+  });
+
+  it("zeigt nach einem Widerruf und neuer Unterschrift wieder den gültigen Vertrag", async () => {
+    const a = await online();
+    await belehren();
+    await a.annehmen();
+    await m.portal.widerrufen(m.portal.PORTAL_ACTOR, a.quote.id, { name: "Erika Beispiel", email: "erika@example.org", umfang: "" }, "");
+    expect((await a.seite()).beleg.status).toBe("widerrufen");
+    await m.rechnungen.setQuoteDecision(ACTOR, a.quote.id, null);
+    const werte = m.portal.vorOrtSchema.parse(await eingabe({ ort: "Hamburg", unterschrift: STRICH }));
+    await m.portal.annehmen(ACTOR, a.quote.id, werte, { weg: "vor_ort", link: null, ip: "", userAgent: "" });
+    const ansicht = await a.seite();
+    expect(ansicht.beleg.status).toBe("angenommen");
+    expect(ansicht.angebot).toMatchObject({ antwort: { art: "angenommen", weg: "vor_ort" }, widerrufen: [], widerrufbar: false });
+  });
+
+  it("taugt nicht als Versand an Fremde: Teilwiderrufe sind begrenzt, Texte ohne Links, fremde Adressen je Tag gezählt", async () => {
+    const a = await online();
+    await belehren();
+    await a.annehmen();
+    const texte = m.portal.widerrufSchema.parse({
+      name: "Dr.Eva\r\nEvil.com",
+      email: "opfer@example.net",
+      umfang: "Siehe https://evil.com/x\n und www.evil.de, z.B. heute",
+    });
+    expect(texte).toEqual({ name: "Dr. Eva Evil. com", email: "opfer@example.net", umfang: "Siehe https: evil. com/x und www. evil. de, z. B. heute" });
+    const widerrufen = (umfang: string, email = "erika@example.org") =>
+      m.portal.widerrufen(m.portal.PORTAL_ACTOR, a.quote.id, { name: "Erika Beispiel", email, umfang }, "");
+    sent.length = 0;
+    expect(await widerrufen("Teil 1", "opfer@example.net")).toBe("gesendet");
+    for (let i = 0; i < 20; i++) await m.links.versuchZaehlen(m.links.GRENZE_FREMDE_ADRESSE, "alle");
+    expect(await widerrufen("Teil 2", "opfer@example.net")).toBe("fehler");
+    expect(sent.map((mail) => mail.to)).toEqual(["opfer@example.net", "chef@example.com", "chef@example.com"]);
+    expect(sent[2]!.text).toContain("Bestätige den Eingang selbst");
+    expect(await widerrufen("Teil 3")).toBe("gesendet");
+    await expect(widerrufen("Teil 4")).rejects.toThrow("mehrere Teilwiderrufe");
+    // Den ganzen Vertrag widerruft er trotzdem noch
+    expect(await widerrufen("")).toBe("gesendet");
   });
 
   it("hält eine Unterschrift vor Ort fest, auch nach Ablauf und ohne E-Mail", async () => {
     const quote = await angebot(m, (await grundlage(sql, m)).id, { issueDate: "2026-01-02", validUntil: "2026-01-31" });
-    const werte = m.portal.vorOrtSchema.parse({
-      auswahl: [],
-      gesamt: 119_000,
-      name: "Erika Beispiel",
-      email: "",
-      ort: "Hamburg",
-      kundenart: "privat",
-      unterschrift: STRICH,
-    });
+    const werte = m.portal.vorOrtSchema.parse(await eingabe({ email: "", ort: "Hamburg", unterschrift: STRICH }));
     const { answer, mail } = await m.portal.annehmen(ACTOR, quote.id, werte, { weg: "vor_ort", link: null, ip: "", userAgent: "" });
     expect(mail).toBe("keine");
     expect(answer).toMatchObject({ channel: "vor_ort", place: "Hamburg", signed: true, linkId: null });

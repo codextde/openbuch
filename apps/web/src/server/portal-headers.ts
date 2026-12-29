@@ -50,7 +50,6 @@ export const amPortalHost = (pathname: string) => istPortalPfad(pathname) || AUC
 
 export const portalHostMiddleware = createMiddleware().server(async ({ request, pathname, next }) => {
   if (amPortalHost(pathname)) return next();
-  const { portalHost } = await import("./portal-host.ts");
-  const host = request.headers.get("host");
-  return host && host.toLowerCase() === (await portalHost()) ? new Response("Nicht gefunden", { status: 404 }) : next();
+  const { amEigenenNamen } = await import("./portal-host.ts");
+  return (await amEigenenNamen(request.headers.get("host"))) ? new Response("Nicht gefunden", { status: 404 }) : next();
 });

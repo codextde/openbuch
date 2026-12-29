@@ -3,6 +3,7 @@ import { getRequestHeaders } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { LINK_KINDS } from "../db/openbuch/kundenportal.ts";
 import { env } from "../env.ts";
+import { auth } from "../auth.ts";
 import { UserError } from "../errors.ts";
 import { authMiddleware } from "../middleware.ts";
 import {
@@ -17,7 +18,6 @@ import {
 import {
   annehmen,
   auftragNachAuswahl,
-  geltendeRechtstexte,
   kundenlinkKarte,
   musterWiderruf,
   portalAngebot,
@@ -114,7 +114,6 @@ export const getAngebotVorOrt = createServerFn({ method: "GET" })
     const data = await getQuote(id);
     if (!data?.quote.number) return null;
     const { quote, contact } = data;
-    const { agb, widerruf } = await geltendeRechtstexte();
     return {
       id,
       number: quote.number!,
@@ -128,8 +127,6 @@ export const getAngebotVorOrt = createServerFn({ method: "GET" })
       email: quote.buyer?.email || contact?.email || "",
       ort: quote.buyer?.ort ?? "",
       angebot: await portalAngebot(data),
-      agb: agb?.id ?? null,
-      widerruf: widerruf?.id ?? null,
       mail: (await loadMailSettings()) !== null,
     };
   });
@@ -139,10 +136,12 @@ export const getAuftragNachAuswahl = createServerFn({ method: "GET" })
   .validator(z.object({ id: z.uuid(), auswahl: vorOrtSchema.shape.auswahl }))
   .handler(({ data }) => auftragNachAuswahl(data.id, data.auswahl));
 
+/** Das Gerät hält gerade der Kunde: Mit der Unterschrift endet die Sitzung des Inhabers, er meldet sich danach neu an */
 export const unterschreibenVorOrt = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid(), annahme: vorOrtSchema }))
   .handler(async ({ data, context }) => {
     const { mail } = await annehmen(context.user.id, data.id, data.annahme, { weg: "vor_ort", link: null, ip: "", userAgent: "" });
+    await auth().api.signOut({ headers: getRequestHeaders() });
     return { mail };
   });

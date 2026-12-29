@@ -142,11 +142,12 @@ export async function findLink(token: string, q: Db | Tx = db): Promise<Document
   return link ?? null;
 }
 
-const linkGilt = (link: DocumentLink, now = new Date()) => !link.revokedAt && !link.lockedAt && link.expiresAt > now;
+const linkGilt = (link: DocumentLink, now = new Date()) => !link.revokedAt && link.expiresAt > now;
 
 /**
  * Ob der Link gerade öffnet: Er gilt, und das Kundenportal ist an. Ist es aus, bleibt nur die Seite zu einem online geschlossenen
- * Vertrag erreichbar, solange der Verbraucher ihn widerrufen kann (§ 356a Abs. 1 BGB).
+ * Vertrag erreichbar, solange der Verbraucher ihn widerrufen kann (§ 356a Abs. 1 BGB). Eine Sperre nach Fehlversuchen (lockedAt)
+ * zählt hier nicht: Sie hält nur neues Öffnen auf, nicht den Kunden, der schon auf der Seite ist.
  */
 export async function linkOffen(link: DocumentLink): Promise<boolean> {
   if (!linkGilt(link)) return false;

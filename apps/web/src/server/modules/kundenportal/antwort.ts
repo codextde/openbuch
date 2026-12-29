@@ -1,4 +1,4 @@
-import { addDays, type Cents, choiceProblem } from "@haben/core";
+import { addDays, choiceProblem } from "@haben/core";
 import { type Annahme, angebotMitAnnahme, texts } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
@@ -11,8 +11,8 @@ import { sha256Of } from "../../storage.ts";
 import { today } from "../../today.ts";
 import { type DocumentLink, extendLink, PortalError, WIDERRUF_TAGE } from "../kundenlinks/index.ts";
 import { loadMailSettings } from "../mail/index.ts";
-import { decideInTx, getQuote, loadQuotePdf, lockQuote } from "../rechnungen/index.ts";
-import { type AngebotDaten, annehmbarkeit, auftrag, type QuoteAnswer } from "./angebot.ts";
+import { decideInTx, getQuote, loadQuotePdf, lockQuote, quoteStatus } from "../rechnungen/index.ts";
+import { type AngebotDaten, annehmbarkeit, auftrag, auftragSummen, kundenartOf, type QuoteAnswer } from "./angebot.ts";
 import type { annahmeSchema, vorOrtSchema } from "./eingaben.ts";
 import { ablehnungMail, annahmeMails } from "./mails.ts";
 import { geltendeRechtstexte, type LegalText } from "./rechtstexte.ts";
@@ -53,6 +53,12 @@ function pruefen(data: AngebotDaten, eingabe: Annehmen, quelle: Quelle, texte: R
   if (data.quote.decision) throw new VeraltetError("Das Angebot ist schon beantwortet.");
   if (quelle.weg === "online" && !annehmbarkeit(data, texte, mitMail)[eingabe.kundenart]) {
     throw new VeraltetError("Das Angebot lässt sich hier nicht mehr annehmen.");
+  }
+  // Steht am Kunden, dass er privat kauft, bestellt er nicht als Unternehmen und verliert so kein Widerrufsrecht
+  const fest = kundenartOf(data);
+  if (fest && fest !== eingabe.kundenart) throw new VeraltetError("Die Kundenart hat sich geändert.");
+  if (eingabe.agb !== (texte.agb?.id ?? null) || (eingabe.kundenart === "privat" && eingabe.widerruf !== (texte.widerruf?.id ?? null))) {
+    throw new VeraltetError("Die Rechtstexte haben sich geändert. Lade die Seite neu.");
   }
   if (choiceProblem(data.lines, eingabe.auswahl)) throw new VeraltetError("Die Auswahl passt nicht zum Angebot.");
   const stand = auftrag(data, eingabe.auswahl);
@@ -121,9 +127,9 @@ function annahmeSeite(
   quelle: Quelle,
   texte: Record<LegalTextKind, LegalText | null>,
 ): Annahme {
-  const geld = (betrag: Cents) => texts(quote.language, quote.currency).money(betrag);
-  const [agb, belehrung, fassung, gesamt] =
-    quote.language === "en" ? ["Terms and conditions", "Withdrawal policy", "version", "Total"] : ["AGB", "Widerrufsbelehrung", "Fassung", "Gesamtbetrag"];
+  const { money } = texts(quote.language, quote.currency);
+  const [agb, belehrung, fassung] =
+    quote.language === "en" ? ["Terms and conditions", "Withdrawal policy", "version"] : ["AGB", "Widerrufsbelehrung", "Fassung"];
   const privat = werte.customerType === "privat";
   return {
     sprache: quote.language,
@@ -136,11 +142,8 @@ function annahmeSeite(
     tag: today(),
     weg: quelle.weg,
     ip: werte.ip,
-    positionen: stand.positionen.map((p) => ({ nummer: p.nummer, text: p.text, betrag: p.betrag === null ? "" : geld(p.betrag) })),
-    summen: [
-      ...(stand.gesamt !== 0 || !stand.laufend ? [{ label: gesamt, betrag: geld(stand.gesamt) }] : []),
-      ...(stand.laufend ? [{ label: stand.laufend.titel, betrag: geld(stand.laufend.gesamt) }] : []),
-    ],
+    positionen: stand.positionen.map((p) => ({ nummer: p.nummer, text: p.text, betrag: p.betrag === null ? "" : money(p.betrag) })),
+    summen: auftragSummen(quote, stand),
     rechtstexte: [
       ...(texte.agb ? [{ label: agb, fassung: `${fassung} ${texte.agb.version}` }] : []),
       ...(privat && texte.widerruf ? [{ label: belehrung, fassung: `${fassung} ${texte.widerruf.version}` }] : []),
@@ -151,27 +154,28 @@ function annahmeSeite(
   };
 }
 
-/** Ablehnung durch den Kunden, mit freiwilligem Grund; sie steht unter dem Namen auf dem Angebot */
-export async function ablehnen(actor: string, quoteId: string, grund: string, quelle: Quelle): Promise<QuoteAnswer> {
+/**
+ * Ablehnung durch den Kunden, mit freiwilligem Grund; sie steht unter dem Namen auf dem Angebot. Adresse und Browser hält sie
+ * nicht fest: Aus einer Ablehnung folgt nichts, was sich damit belegen ließe, und die Zeile lässt sich nie mehr löschen.
+ */
+export async function ablehnen(actor: string, quoteId: string, grund: string, { weg, link }: Pick<Quelle, "weg" | "link">): Promise<QuoteAnswer> {
   const original = await originalPdf(quoteId);
   const answer = await withActor(actor, async (tx) => {
     const data = await gesperrt(tx, quoteId);
-    if (data.quote.decision) throw new VeraltetError("Das Angebot ist schon beantwortet.");
+    if (quoteStatus(data.quote, today()) !== "offen") throw new VeraltetError("Das Angebot ist beantwortet oder abgelaufen.");
     await decideInTx(tx, quoteId, "abgelehnt");
     const [row] = await tx
       .insert(quoteAnswers)
       .values({
         quoteId,
-        linkId: quelle.link?.id ?? null,
-        channel: quelle.weg,
+        linkId: link?.id ?? null,
+        channel: weg,
         answer: "abgelehnt",
         name: data.quote.buyer?.name || "Kunde",
         reason: grund,
         gross: data.quote.gross,
         currency: data.quote.currency,
         quotePruefwert: sha256Of(original.pdf),
-        ip: quelle.ip,
-        userAgent: quelle.userAgent.slice(0, 500),
         createdBy: actor,
       })
       .returning();

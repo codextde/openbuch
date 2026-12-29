@@ -132,6 +132,8 @@ const de = {
     email: "E-Mail für die Bestätigung (freiwillig)",
     unterschriftFehlt: "Unterschreiben Sie im Feld.",
     belehrung: "Schließen Sie den Vertrag außerhalb der Geschäftsräume, können Sie ihn 14 Tage lang widerrufen, Einzelheiten in der",
+    fertigTitel: "Vielen Dank!",
+    fertigText: "Das Angebot ist unterschrieben. Geben Sie das Gerät jetzt zurück.",
   },
 };
 
@@ -266,6 +268,8 @@ const en: PortalTexte = {
     email: "Email for the confirmation (optional)",
     unterschriftFehlt: "Sign in the field.",
     belehrung: "If you conclude the contract away from business premises, you can withdraw from it for 14 days, see the",
+    fertigTitel: "Thank you!",
+    fertigText: "The quote is signed. Please hand the device back now.",
   },
 };
 

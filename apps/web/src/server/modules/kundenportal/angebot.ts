@@ -52,6 +52,16 @@ export function auftrag(data: Pick<AngebotDaten, "quote" | "lines">, auswahl: nu
   };
 }
 
+/** Gesamtbetrag und wiederkehrender Betrag eines Auftrags als Text; ohne einmalige Positionen steht nur der wiederkehrende da */
+export function auftragSummen(quote: Pick<AngebotDaten["quote"], "language" | "currency">, stand: PortalAuftrag): { label: string; betrag: string }[] {
+  const { money } = texts(quote.language, quote.currency);
+  const gesamt = quote.language === "en" ? "Total" : "Gesamtbetrag";
+  return [
+    ...(stand.gesamt !== 0 || !stand.laufend ? [{ label: gesamt, betrag: money(stand.gesamt) }] : []),
+    ...(stand.laufend ? [{ label: stand.laufend.titel, betrag: money(stand.laufend.gesamt) }] : []),
+  ];
+}
+
 function laufzeit(quote: AngebotDaten["quote"], recurrence: string) {
   const t = texts(quote.language).recurring;
   const { weeks, months } = recurrenceParts(recurrence);
@@ -144,12 +154,13 @@ export async function portalAngebot(data: AngebotDaten): Promise<PortalAngebot> 
     auftrag: auftrag(data, data.choices),
     preise: data.quote.priceMode,
     kundenart: kundenartOf(data),
-    agb: texte.agb && "agb",
-    widerruf: texte.widerruf && "widerruf",
+    agb: texte.agb?.id ?? null,
+    widerruf: texte.widerruf?.id ?? null,
     annehmbar: { privat: kann.privat, unternehmen: kann.unternehmen },
     ablehnbar: kann.offen,
     antwort: antwort && alsAntwort(antwort),
     widerrufbar: vertrag?.widerrufe.every((w) => w.scope !== "") ?? false,
-    widerrufen: vertrag?.widerrufe.map((w) => ({ am: w.createdAt, umfang: w.scope })) ?? [],
+    // Nach einer neuen Annahme, etwa vor Ort, gehört der frühere Widerruf nicht mehr zu dem, was die Seite zeigt
+    widerrufen: vertrag && vertrag.antwort.id === antwort?.id ? vertrag.widerrufe.map((w) => ({ am: w.createdAt, umfang: w.scope })) : [],
   };
 }

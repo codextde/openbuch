@@ -1,4 +1,5 @@
-import { createFileRoute, Link, notFound, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { VorOrtForm } from "../components/portal/VorOrtForm.tsx";
 import { AuthKarte } from "../components/AuthKarte.tsx";
 import { portalFormat, portalTexte } from "../lib/portal-texte.ts";
@@ -31,7 +32,14 @@ export const Route = createFileRoute("/unterschreiben/$id")({
 
 function Unterschreiben() {
   const daten = Route.useLoaderData();
-  const navigate = useNavigate();
+  // Kommt jemand mit „Zurück“ wieder, zeigte der Browser sonst die Seite samt allem, was die App vorher geladen hat
+  useEffect(() => {
+    const zeigen = (event: PageTransitionEvent) => {
+      if (event.persisted) location.reload();
+    };
+    addEventListener("pageshow", zeigen);
+    return () => removeEventListener("pageshow", zeigen);
+  }, []);
   if (daten.decision || daten.replacedBy) {
     return (
       <AuthKarte titel={`Angebot ${daten.number}`}>
@@ -61,7 +69,12 @@ function Unterschreiben() {
           {t.vom(format.tag(daten.issueDate))} · {t.fuer(daten.kunde)}
         </p>
       </header>
-      <VorOrtForm daten={daten} t={t} format={format} onFertig={() => void navigate({ to: "/angebote/$id", params: { id: daten.id } })} />
+      <VorOrtForm
+        daten={daten}
+        t={t}
+        format={format}
+        onFertig={() => location.assign(`/unterschrieben?${new URLSearchParams({ angebot: daten.id, sprache: daten.language })}`)}
+      />
     </main>
   );
 }

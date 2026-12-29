@@ -20,16 +20,16 @@ Links gelten 90 Tage, einstellbar von 7 bis 730, mindestens aber bis 14 Tage nac
 ## Schutz
 
 - Zum Öffnen braucht der Kunde die Postleitzahl der Anschrift auf dem Beleg. Fehlt sie, schickt OpenBuch ihm einen Code per E-Mail, der zehn Minuten und einmal gilt.
-- Nach fünf falschen Eingaben ist ein Link 15 Minuten gesperrt, nach 20 ganz, bis du ihn an der Karte freigibst. Eine Adresse im Netz darf in einer Stunde 20-mal falsch liegen, über alle Links zusammen.
+- Nach fünf falschen Eingaben ist ein Link 15 Minuten gesperrt, nach 20 ganz, bis du ihn an der Karte freigibst. Wer den Beleg schon geöffnet hat, bleibt auf der Seite. Eine Adresse im Netz darf in einer Stunde 20-mal falsch liegen, über alle Links zusammen.
 - Ob es einen Link gibt, verrät die Seite nicht: Sie fragt für jeden gleich und antwortet gleich.
 - Nach dem Öffnen gilt ein Cookie für zwölf Stunden, nur für diesen einen Link. Mit deiner Anmeldung hat es nichts zu tun.
-- Wer einen Beleg öffnet, herunterlädt oder beantwortet, steht im Verlauf des Links und im [Änderungsprotokoll](buchhaltung-unveraenderbar.md).
+- Öffnen, Herunterladen und Antworten stehen im Verlauf des Links und im [Änderungsprotokoll](buchhaltung-unveraenderbar.md), dieselbe Datei höchstens einmal in der Stunde.
 
 Im [Nur-Lesen-Betrieb](installation-konfiguration.md) lassen sich Belege ansehen, aber nicht beantworten.
 
 ## Impressum und Datenschutz
 
-Die Seite nennt Firma, Anschrift, Kontakt, Register und USt-IdNr. aus deinen Firmendaten. Trag dazu die Adressen deines Impressums und deiner Datenschutzhinweise ein und nenn dort das Kundenportal: Es verarbeitet Name, E-Mail-Adresse, IP-Adresse und Unterschrift, um den Vertrag nachzuweisen. Bezahlt der Kunde online, nenn auch den Zahlungsdienstleister; OpenBuch gibt ihm Rechnungsnummer und Betrag weiter.
+Die Seite nennt Firma, Anschrift, Kontakt, Register und USt-IdNr. aus deinen Firmendaten. Trag dazu die Adressen deines Impressums und deiner Datenschutzhinweise ein und nenn dort das Kundenportal: Nimmt ein Kunde ein Angebot an, speichert es Name, E-Mail-Adresse, IP-Adresse, Kennung des Browsers (User-Agent) und Unterschrift, um den Vertrag nachzuweisen, bei einem Widerruf Name, E-Mail-Adresse und IP-Adresse. Diese Angaben lassen sich nicht mehr löschen. Bei einer Ablehnung hält OpenBuch weder IP-Adresse noch Browser fest. Bezahlt der Kunde online, nenn auch den Zahlungsdienstleister; OpenBuch gibt ihm Rechnungsnummer und Betrag weiter.
 
 ## Eigene Adresse
 

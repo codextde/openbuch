@@ -53,6 +53,8 @@ export function VorOrtForm({ daten, t, format, onFertig }: { daten: Daten; t: Po
       kundenart,
       sofortBeginnen: privat && sofort,
       unterschrift,
+      agb: angebot.agb,
+      widerruf: angebot.widerruf,
     };
     void run(async () => {
       await unterschreiben({ data: { id: daten.id, annahme } });
@@ -115,14 +117,14 @@ export function VorOrtForm({ daten, t, format, onFertig }: { daten: Daten; t: Po
             <span className="small">{t.sofort}</span>
           </label>
         )}
-        {daten.agb && (
+        {angebot.agb && (
           <p className="small">
-            {t.esGelten} <NewTabLink href={`/api/rechtstext/${daten.agb}`}>{t.agb}</NewTabLink>.
+            {t.esGelten} <NewTabLink href={`/api/rechtstext/${angebot.agb}`}>{t.agb}</NewTabLink>.
           </p>
         )}
-        {privat && daten.widerruf && (
+        {privat && angebot.widerruf && (
           <p className="small">
-            {t.vorOrt.belehrung} <NewTabLink href={`/api/rechtstext/${daten.widerruf}`}>{t.belehrung}</NewTabLink>.
+            {t.vorOrt.belehrung} <NewTabLink href={`/api/rechtstext/${angebot.widerruf}`}>{t.belehrung}</NewTabLink>.
           </p>
         )}
         <Unterschriftsfeld
