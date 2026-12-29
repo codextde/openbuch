@@ -12,6 +12,7 @@ import { useAction } from "../../../lib/use-action.ts";
 import { datumFehler, useSubmitCheck } from "../../../lib/use-submit-check.ts";
 import { finalizeOrderConfirmation, type getNewOrderConfirmation } from "../../../server/functions/order-confirmations.ts";
 import { angabenFuerKunden, OHNE_VORGABEN, preisartFuer } from "../../../openbuch/belegangaben/vorgaben.ts";
+import { useUnsaved } from "../lieferscheine/-ungespeichert.ts";
 import { useQuoteSelection } from "./-bestaetigung-angebot.tsx";
 import { CONFIRMATION_ABSCHNITT_ID, CONFIRMATION_FELDER, CONFIRMATION_FORM_ID } from "./-bestaetigung-karten.tsx";
 
@@ -106,9 +107,12 @@ export function useConfirmation(data: NewConfirmation) {
   const selection = useQuoteSelection(quote);
   const [issueDate, setIssueDate] = useState(data.issueDate);
   const [confirming, setConfirming] = useState(false);
+  // Nur die Eingaben: Was der Server liefert, etwa die Kundenauswahl, ändert sich auch ohne Zutun
+  const { contactId, serviceFrom, serviceTo, orderNumber, priceMode, intro, note, lines } = fields;
+  const direkt = [contactId, serviceFrom, serviceTo, orderNumber, priceMode, intro, note, lines];
+  const { changed } = useUnsaved([issueDate, direkt, selection.quantities, selection.orderNumber], busy);
   // Aus dem Angebot frühestens am Tag der Annahme, wie der Server prüft
   const minDate = quote?.decidedOn ?? ERSTES_DATUM;
-  const { contactId, serviceFrom, serviceTo, lines } = fields;
   const fehler: Record<string, string | null> = {
     contact: direct && !contactId ? "Kunde fehlt." : null,
     date: datumFehler(issueDate, minDate, LETZTES_DATUM),
@@ -131,7 +135,8 @@ export function useConfirmation(data: NewConfirmation) {
       const confirmation = await finalize({
         data: { requestId: requestId.current, input, selection: quote?.selection, paymentTerm: quote ? undefined : fields.gewaehlteBedingung },
       });
-      await navigate({ to: "/auftragsbestaetigungen", search: { suche: confirmation.number } });
+      // Festgeschrieben, `geaendert` ist hier noch wahr (VerlassenNachfragen)
+      await navigate({ to: "/auftragsbestaetigungen", search: { suche: confirmation.number }, ignoreBlocker: true });
     });
   }
 
@@ -140,6 +145,7 @@ export function useConfirmation(data: NewConfirmation) {
     selection,
     busy,
     notice,
+    geaendert: changed,
     direct,
     quote,
     issueDate,

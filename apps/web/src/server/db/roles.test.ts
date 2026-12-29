@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -76,6 +76,9 @@ describe.skipIf(!testDatabaseUrl)("Migration und echte App-Anmeldung (Postgres, 
     mkdirSync(db, { recursive: true });
     mkdirSync(meta, { recursive: true });
     for (const name of ["migrate.ts", "roles.ts", "app-version.ts", "app-lock.ts", "health.ts"]) copyFileSync(join(source, name), join(db, name));
+    // Eigene Migrationen von OpenBuch
+    copyFileSync(join(source, "openbuch-migrationen.ts"), join(db, "openbuch-migrationen.ts"));
+    cpSync(join(source, "../../../drizzle-openbuch"), join(fixture, "drizzle-openbuch"), { recursive: true });
     // migrate.ts schreibt über den Logger (#1860)
     mkdirSync(join(fixture, "src/lib"), { recursive: true });
     copyFileSync(join(source, "../log.ts"), join(fixture, "src/server/log.ts"));
