@@ -105,6 +105,7 @@ import { Route as AppKontakteZusammenfuehrenRouteImport } from './routes/_app/ko
 import { Route as AppKontenIndexRouteImport } from './routes/_app/konten/index'
 import { Route as AppKontenKontoRouteImport } from './routes/_app/konten/$konto'
 import { Route as AppKontenKontakteRouteImport } from './routes/_app/konten/kontakte'
+import { Route as AppKontenplanWechselRouteImport } from './routes/_app/kontenplan_.wechsel'
 import { Route as AppLieferscheineIndexRouteImport } from './routes/_app/lieferscheine/index'
 import { Route as AppLieferscheineIdRouteImport } from './routes/_app/lieferscheine/$id'
 import { Route as AppLohnIndexRouteImport } from './routes/_app/lohn/index'
@@ -730,6 +731,11 @@ const AppKontenKontoRoute = AppKontenKontoRouteImport.update({
 const AppKontenKontakteRoute = AppKontenKontakteRouteImport.update({
   id: '/konten/kontakte',
   path: '/konten/kontakte',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKontenplanWechselRoute = AppKontenplanWechselRouteImport.update({
+  id: '/kontenplan_/wechsel',
+  path: '/kontenplan/wechsel',
   getParentRoute: () => AppRoute,
 } as any)
 const AppLieferscheineIndexRoute = AppLieferscheineIndexRouteImport.update({
@@ -1506,6 +1512,7 @@ export interface FileRoutesByFullPath {
   '/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/konten/$konto': typeof AppKontenKontoRoute
   '/konten/kontakte': typeof AppKontenKontakteRoute
+  '/kontenplan/wechsel': typeof AppKontenplanWechselRoute
   '/lieferscheine/$id': typeof AppLieferscheineIdRoute
   '/rechnungen/$id': typeof AppRechnungenIdRoute
   '/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
@@ -1734,6 +1741,7 @@ export interface FileRoutesByTo {
   '/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/konten/$konto': typeof AppKontenKontoRoute
   '/konten/kontakte': typeof AppKontenKontakteRoute
+  '/kontenplan/wechsel': typeof AppKontenplanWechselRoute
   '/lieferscheine/$id': typeof AppLieferscheineIdRoute
   '/rechnungen/$id': typeof AppRechnungenIdRoute
   '/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
@@ -1964,6 +1972,7 @@ export interface FileRoutesById {
   '/_app/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/_app/konten/$konto': typeof AppKontenKontoRoute
   '/_app/konten/kontakte': typeof AppKontenKontakteRoute
+  '/_app/kontenplan_/wechsel': typeof AppKontenplanWechselRoute
   '/_app/lieferscheine/$id': typeof AppLieferscheineIdRoute
   '/_app/rechnungen/$id': typeof AppRechnungenIdRoute
   '/_app/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
@@ -2194,6 +2203,7 @@ export interface FileRouteTypes {
     | '/kontakte/zusammenfuehren'
     | '/konten/$konto'
     | '/konten/kontakte'
+    | '/kontenplan/wechsel'
     | '/lieferscheine/$id'
     | '/rechnungen/$id'
     | '/rechnungen/freigeben'
@@ -2422,6 +2432,7 @@ export interface FileRouteTypes {
     | '/kontakte/zusammenfuehren'
     | '/konten/$konto'
     | '/konten/kontakte'
+    | '/kontenplan/wechsel'
     | '/lieferscheine/$id'
     | '/rechnungen/$id'
     | '/rechnungen/freigeben'
@@ -2651,6 +2662,7 @@ export interface FileRouteTypes {
     | '/_app/kontakte/zusammenfuehren'
     | '/_app/konten/$konto'
     | '/_app/konten/kontakte'
+    | '/_app/kontenplan_/wechsel'
     | '/_app/lieferscheine/$id'
     | '/_app/rechnungen/$id'
     | '/_app/rechnungen/freigeben'
@@ -3591,6 +3603,13 @@ declare module '@tanstack/react-router' {
       path: '/konten/kontakte'
       fullPath: '/konten/kontakte'
       preLoaderRoute: typeof AppKontenKontakteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kontenplan_/wechsel': {
+      id: '/_app/kontenplan_/wechsel'
+      path: '/kontenplan/wechsel'
+      fullPath: '/kontenplan/wechsel'
+      preLoaderRoute: typeof AppKontenplanWechselRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/lieferscheine/': {
@@ -4571,6 +4590,7 @@ interface AppRouteChildren {
   AppKontakteZusammenfuehrenRoute: typeof AppKontakteZusammenfuehrenRoute
   AppKontenKontoRoute: typeof AppKontenKontoRoute
   AppKontenKontakteRoute: typeof AppKontenKontakteRoute
+  AppKontenplanWechselRoute: typeof AppKontenplanWechselRoute
   AppLieferscheineIdRoute: typeof AppLieferscheineIdRoute
   AppRechnungenIdRoute: typeof AppRechnungenIdRoute
   AppRechnungenFreigebenRoute: typeof AppRechnungenFreigebenRoute
@@ -4681,6 +4701,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppKontakteZusammenfuehrenRoute: AppKontakteZusammenfuehrenRoute,
   AppKontenKontoRoute: AppKontenKontoRoute,
   AppKontenKontakteRoute: AppKontenKontakteRoute,
+  AppKontenplanWechselRoute: AppKontenplanWechselRoute,
   AppLieferscheineIdRoute: AppLieferscheineIdRoute,
   AppRechnungenIdRoute: AppRechnungenIdRoute,
   AppRechnungenFreigebenRoute: AppRechnungenFreigebenRoute,

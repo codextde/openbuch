@@ -2,7 +2,7 @@ import { ACCOUNTS, type Kontenrahmen, saldoSeite, toCsv, type Zeitraum } from "@
 import { and, asc, gte, inArray, lte, ne } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { datevVorgaenge } from "../auswertungen/index.ts";
-import { accountName, ledgerRangeVonBis, saldenliste } from "../buchhaltung/index.ts";
+import { accountName, ledgerRangeVonBis, saldenlisteMitVortrag } from "../buchhaltung/index.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 import { sourceLabel } from "./export-bookings.ts";
 import { groupBy } from "./group-by.ts";
@@ -84,7 +84,7 @@ const saldo = (betrag: number) => [Math.abs(betrag), saldoSeite(betrag)] as cons
 /** Je Sachkonto eine Eröffnungszeile und seine Buchungen; wirft LedgerError, wenn der Zeitraum über ein Wirtschaftsjahr hinausgeht */
 export async function kontenblaetterCsv({ von, bis }: Zeitraum): Promise<string> {
   const range = ledgerRangeVonBis(wirtschaftsjahrEinstellung(await loadCompany()), { von, bis });
-  const [salden, zeilen] = [await saldenliste(range), await bewegungen(bis, von)];
+  const [salden, zeilen] = [await saldenlisteMitVortrag(range), await bewegungen(bis, von)];
   const partner = await kontakte(zeilen.map((z) => z.kontaktId));
   const jeKonto = groupBy(zeilen, (z) => `${z.kontenrahmen}|${z.konto}`);
   const ausgabe = salden.flatMap(({ kontenrahmen, account, eroeffnung }) => {

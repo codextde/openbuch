@@ -11,6 +11,8 @@ Unter **Einstellungen › Export › DATEV-Export** wählst du ein Jahr, ein Qua
 
 Dazu gibt es [Belegbilder, einen Stapel nur mit Nachbuchungen und Anpassungen an die Kanzlei](exporte-datev-belegbilder.md).
 
+Beginnt die Kanzlei neu oder will sie abstimmen, gibt es bei EÜR die **Bestände zum Beginn** des Jahres als eigenen Stapel gegen 9000, nicht festgeschrieben: Bank, Forderungen, Verbindlichkeiten, Darlehen und Anlagen, wie sie unter [Konten](buchhaltung-konten.md#bei-eür) als Eröffnung stehen. Forderungen und Verbindlichkeiten stehen darin auf den Sammelkonten.
+
 ## Umsatzsteuer im Buchungsstapel
 
 - **Getrennte Zeilen** (Vorgabe) passen, wenn du die Voranmeldung aus Haben sendest. Die Steuer steht wie im Journal auf eigenen Konten. Der Schlüssel 40 schaltet die Steuerautomatik der Erlöskonten ab.

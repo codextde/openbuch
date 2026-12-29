@@ -38,6 +38,17 @@ test("Kontenplan: suchen, bebuchte Konten, Kontenblatt und Datei mit derselben A
   await expect(page.getByRole("link", { name: "PDF", exact: true })).toBeVisible();
 });
 
+test("Kontenrahmen wechseln: Vorschau der neuen Nummern, im gebuchten Jahr gesperrt", async ({ page }) => {
+  await gehe(page, "/kontenplan");
+  await page.getByRole("link", { name: /^Zu SKR0[34] wechseln$/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Von SKR0[34] zu SKR0[34]$/ })).toBeVisible();
+  await expect(page.getByText(/Umstellen nur zum Jahreswechsel/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Auf SKR0[34] wechseln$/ })).toBeDisabled();
+  const nummern = page.getByRole("region", { name: "Neue Nummern" }).locator("tbody tr");
+  await expect(nummern.filter({ hasText: "Forderungen aus Lieferungen und Leistungen" })).toHaveCount(1);
+  expect(await axeVerstoesse(page)).toEqual([]);
+});
+
 test("Konten: Kunden und Lieferanten, kumuliert und als PDF", async ({ page }) => {
   await gehe(page, `/konten?jahr=${YEAR}&zeitraum=q1`);
   // Die Adresse setzt den Haken, deshalb `click` statt `check`
@@ -72,7 +83,7 @@ test("Buchungen: Jahr, freie Tage, Betrag und Leistungsdatum; am Handy ohne Übe
   await expect(page).toHaveURL(/nach=leistung/);
 
   await page.setViewportSize(HANDY);
-  for (const pfad of ["/buchungen?zeitraum=q1", "/kontenplan", "/konten/kontakte"]) {
+  for (const pfad of ["/buchungen?zeitraum=q1", "/kontenplan", "/kontenplan/wechsel", "/konten/kontakte"]) {
     await gehe(page, pfad);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), pfad).toBeLessThanOrEqual(0);
     expect(await axeVerstoesse(page), pfad).toEqual([]);

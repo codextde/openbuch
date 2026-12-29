@@ -81,6 +81,7 @@ const PAGES = [
   "/auswertungen/offene-posten?zahlungen=ja",
   "/konten/kontakte",
   "/kontenplan",
+  "/kontenplan/wechsel",
   "/buchungen?zeitraum=q1",
   "/auswertungen/bwa?zeitraum=jahr&leer=1",
   "/auswertungen/bwa/ansichten?ansicht=jahr&zeitraum=jahr",

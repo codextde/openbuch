@@ -184,7 +184,7 @@ describe.skipIf(!testDatabaseUrl)("Kontenplan, Salden je Kontakt, Journal und Um
     expect(alle.length).toBeGreaterThan(100);
     expect(alle.filter((r) => r.account === "8400")).toHaveLength(1);
     expect(alle.find((r) => r.account === "4920")).toMatchObject({ name: "Telefon", saldo: 0 });
-    for (const datei of [await buchhaltung.saldenlistePdf(jahr2026, true, heute), await buchhaltung.kontenblattPdf("1400", jahr2026, heute)]) {
+    for (const datei of [await buchhaltung.saldenlistePdf(jahr2026, { leer: true }, heute), await buchhaltung.kontenblattPdf("1400", jahr2026, heute)]) {
       expect(new TextDecoder("latin1").decode(datei.pdf.subarray(0, 5))).toBe("%PDF-");
     }
   });

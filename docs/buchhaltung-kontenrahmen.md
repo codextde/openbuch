@@ -14,7 +14,13 @@ Haben bucht nach SKR03 oder SKR04. Die Aufwandskonten stehen unter [Aufwandskont
 
 ## Wechsel des Kontenrahmens
 
-Ein Wechsel zum Jahreswechsel gilt nur für künftige Buchungen. Ein noch offenes Zwischenkonto zieht nicht mit:
+**Konten › Kontenplan › Zu SKR04 wechseln** (bzw. SKR03) zeigt vorher, was sich ändert: die neue Nummer jedes Kontos, auf das du seit dem Vorjahr gebucht hast, und einen Vorschlag für deine [eigenen Konten](buchhaltung-eigene-konten.md), den du anpassen kannst. Danach zeigen Bankregeln, Dauerbelege, Darlehen, Rechnungsentwürfe und ungebuchte Belege auf die neuen eigenen Konten.
+
+- Es geht zum Jahreswechsel, solange im neuen Jahr nichts gebucht und im alten nichts offen ist, bei Bilanzierung nur vor der ersten Buchung.
+- Gebuchte Jahre bleiben, wie sie sind: Festgeschriebene Buchungen darf OpenBuch nicht umnummerieren. **Konten** zeigt ein altes Jahr auf Wunsch in den **Nummern des** neuen Kontenrahmens, auch als CSV und PDF.
+- Bestände wie Bank, Forderungen und Darlehen stehen im neuen Jahr als Eröffnung auf dem neuen Konto ([Vortrag bei EÜR](buchhaltung-konten.md#bei-eür)).
+
+Ein Wechsel gilt nur für künftige Buchungen. Ein noch offenes Zwischenkonto zieht nicht mit:
 
 - SKR03 1548 bzw. SKR04 1434 einer [Gutschrift „erstattet bereits Bezahltes“](belege-buchen.md#gutschrift-für-schon-bezahltes),
 - oder einer Vorsteuer, deren Umbuchung auf ihren Tag im neuen Jahr wartet ([Vorsteuer (Kz 66)](umsatzsteuer-vorsteuer.md#vorsteuer-kz-66)), bei § 13b auch SKR03 1725 / SKR04 3865.
@@ -45,6 +51,8 @@ Die früheren Nummern bleiben für [eigene Konten](buchhaltung-eigene-konten.md)
 | [Arbeitszimmer-Jahrespauschale](pauschalen-arbeitszimmer.md#arbeitszimmer-jahrespauschale) | 4288 | 6348 | ab 2023 |
 | Erlöse als Kleinunternehmer § 19 UStG | 8195 | 4185 | bis 2024 |
 | | 8192 | 4184 | ab 2025 |
+| Skonto auf Rechnungen als Kleinunternehmer | 8730 | 4730 | bis 2025 |
+| | 8707 | 4707 | ab 2026 |
 | Vorsteuer 16 % und 5 % (2. Halbjahr 2020, [Eigener Steuersatz](belege-betraege.md#eigener-steuersatz)) | 1575 / 1568 | 1405 / 1403 | bis 2023 |
 | | 1570 | 1400 | ab 2024 |
 
@@ -127,6 +135,7 @@ Hintergrund: [Entscheidung zum Kontenrahmen je Jahr](adr/kontenrahmen-ausgaben.m
 | Versicherungsentschädigungen und Schadenersatzleistungen ([nicht steuerbare Einnahme](bank-kategorie.md)) | 2742 | 4970 |
 | [Sonstige betriebliche Erträge](bank-kategorie.md), auch Karten-Cashback, [Spende und Zuschuss](bank-kategorie.md#spende-und-zuschuss) | 8603 | 4830 |
 | Gewährte Skonti | 8730 | 4730 |
+| Skonto als Kleinunternehmer ab 2026 | 8707 | 4707 |
 | Erhaltene Skonti | 3730 | 5730 |
 | Forderungsverluste | 2400 | 6930 |
 | Erträge bzw. Aufwendungen aus der Währungsumrechnung (Kursdifferenzen bei Fremdwährung) | 2660 bzw. 2150 | 4840 bzw. 6880 |

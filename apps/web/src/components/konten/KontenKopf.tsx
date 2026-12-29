@@ -40,25 +40,34 @@ export function SaldenOptionen({
   kumuliert,
   ganzesJahr,
   leerText,
+  nummern,
 }: {
   leer: "ja" | undefined;
   kumuliert: "ja" | undefined;
   ganzesJahr: boolean;
   leerText: string;
+  /** Nur in einem Jahr aus dem früheren Kontenrahmen: der heutige und ob seine Nummern gezeigt werden */
+  nummern?: { rahmen: string; heute: boolean };
 }) {
   const navigate = useNavigate();
-  const setze = (feld: "leer" | "kumuliert", an: boolean) =>
-    void navigate({ to: ".", search: (prev) => ({ ...prev, [feld]: an ? "ja" : undefined }), resetScroll: false });
+  const setze = (wahl: { leer?: "ja" } | { kumuliert?: "ja" } | { nummern?: "heute" }) =>
+    void navigate({ to: ".", search: (prev) => ({ ...prev, ...wahl }), resetScroll: false });
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 20px" }}>
       <label className="checkbox">
-        <input type="checkbox" checked={leer === "ja"} onChange={(e) => setze("leer", e.target.checked)} />
+        <input type="checkbox" checked={leer === "ja"} onChange={(e) => setze({ leer: e.target.checked ? "ja" : undefined })} />
         {leerText}
       </label>
       {!ganzesJahr && (
         <label className="checkbox">
-          <input type="checkbox" checked={kumuliert === "ja"} onChange={(e) => setze("kumuliert", e.target.checked)} />
+          <input type="checkbox" checked={kumuliert === "ja"} onChange={(e) => setze({ kumuliert: e.target.checked ? "ja" : undefined })} />
           Kumuliert ab Jahresbeginn
+        </label>
+      )}
+      {nummern && (
+        <label className="checkbox">
+          <input type="checkbox" checked={nummern.heute} onChange={(e) => setze({ nummern: e.target.checked ? "heute" : undefined })} />
+          Nummern des {nummern.rahmen}
         </label>
       )}
     </div>

@@ -4,8 +4,10 @@ import { formatDate } from "../../../lib/format.ts";
 import { JOURNAL_SOURCE, type JournalSource } from "../../../lib/journal-herkunft.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { mitGeldkontoNamen } from "./geldkonto-namen.ts";
+import { inHeutigenNummern } from "./heutige-nummern.ts";
 import { geldkontoBezeichnung } from "./journal.ts";
-import { kontenblatt, type LedgerRange, saldenliste } from "./ledger.ts";
+import { kontenblattMitVortrag, saldenlisteMitVortrag } from "./euer-vortrag.ts";
+import type { LedgerRange } from "./ledger.ts";
 import { mitLeerenKonten } from "./leere-konten.ts";
 
 /* Saldenliste und Kontenblatt als PDF; die CSV kommt aus @haben/core (saldenlisteToCsv, kontenblattToCsv) */
@@ -23,10 +25,11 @@ const betrag = (cents: number) => (cents === 0 ? "" : cents);
 export const saldoZellen = (saldo: number) => [Math.abs(saldo), saldoSeite(saldo)] as const;
 const rechts = (titel: string, breite: `${number}em` = "7em") => ({ titel, rechts: true, breite });
 
-export async function saldenlistePdf(range: LedgerRange, leer: boolean, heute: string) {
+export async function saldenlistePdf(range: LedgerRange, wahl: { leer: boolean; heutigeNummern?: boolean }, heute: string) {
   const { name: firma, kontenrahmen } = await loadCompany();
-  const gebucht = await mitGeldkontoNamen(await saldenliste(range));
-  const rows = leer ? await mitLeerenKonten(gebucht, kontenrahmen) : gebucht;
+  const salden = await saldenlisteMitVortrag(range);
+  const gebucht = await mitGeldkontoNamen(wahl.heutigeNummern ? await inHeutigenNummern(salden, kontenrahmen) : salden);
+  const rows = wahl.leer ? await mitLeerenKonten(gebucht, kontenrahmen) : gebucht;
   const klassen = [...new Set(rows.map((r) => `${r.account.charAt(0)} · ${kontenklasse(r.kontenrahmen, r.account)}`))];
   const summen = (liste: readonly SaldenZeile[]) => (["soll", "haben", "sollJahr", "habenJahr"] as const).map((feld) => liste.reduce((s, r) => s + r[feld], 0));
   const bericht: Bericht = {
@@ -76,7 +79,7 @@ export async function saldenlistePdf(range: LedgerRange, leer: boolean, heute: s
 
 export async function kontenblattPdf(konto: string, range: LedgerRange, heute: string) {
   const { name: firma, kontenrahmen } = await loadCompany();
-  const blatt = await kontenblatt(konto, range);
+  const blatt = await kontenblattMitVortrag(konto, range);
   const name = (await geldkontoBezeichnung(blatt.kontenrahmen ?? kontenrahmen, konto)) ?? blatt.name;
   const bericht: Bericht = {
     titel: `Kontenblatt ${konto}`,

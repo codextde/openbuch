@@ -13,6 +13,7 @@ import { LOHNBUERO_ARTEN, LOHNBUERO_GRUPPEN, type LohnbueroArtInfo } from "../lo
 import { ACCOUNTS, EXPENSE_CATEGORIES, type ExpenseCategory, hatEigenschaft, type Kontenrahmen } from "../posting.ts";
 import { PRIVATE_USE_ACCOUNTS } from "../private-use.ts";
 import { STEUER_KONTEN } from "../steuerzahlung.ts";
+import { SKONTO_KLEINUNTERNEHMER } from "./minderung-kleinunternehmer.ts";
 import { VORTRAG_ACCOUNTS } from "../vortrag.ts";
 
 /*
@@ -207,6 +208,7 @@ function texte(kr: Kontenrahmen): ReadonlyMap<string, Text> {
     [SACHENTNAHME_KONTEN[kr][700], { wofuer: "Ware, die du privat entnimmst", steuer: "7 %" }],
     [vortrag.gewinn, { wofuer: "Gewinne früherer Jahre, über die noch nicht beschlossen ist" }],
     [vortrag.verlust, { wofuer: "Verluste früherer Jahre" }],
+    [SKONTO_KLEINUNTERNEHMER[kr].ab2026, { wofuer: "Skonto auf Rechnungen als Kleinunternehmer, ab 2026", steuer: "steuerfrei (§ 19 UStG)" }],
     ...lohnbuero,
   ];
   return new Map(alle.toReversed());

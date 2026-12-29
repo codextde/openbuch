@@ -18,8 +18,8 @@ const mitAbfrage = (pfad: string, werte: Record<string, string | undefined>) => 
   return params.size > 0 ? `${pfad}?${params}` : pfad;
 };
 
-export const saldenAdresse = (format: "csv" | "pdf", jahr: number, zeitraum: string, leer?: "ja") =>
-  mitAbfrage(`/api/konten/${jahr}`, { zeitraum, leer, format: format === "pdf" ? "pdf" : undefined });
+export const saldenAdresse = (format: "csv" | "pdf", jahr: number, zeitraum: string, wahl: { leer?: "ja"; nummern?: "heute" } = {}) =>
+  mitAbfrage(`/api/konten/${jahr}`, { zeitraum, leer: wahl.leer, nummern: wahl.nummern, format: format === "pdf" ? "pdf" : undefined });
 
 export const personenAdresse = (format: "csv" | "pdf", jahr: number, zeitraum: string, art: PersonenArt, leer?: "ja") =>
   mitAbfrage(`/api/konten/${jahr}`, { zeitraum, art, leer, format: format === "pdf" ? "pdf" : undefined });

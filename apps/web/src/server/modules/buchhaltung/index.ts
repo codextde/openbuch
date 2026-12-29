@@ -63,6 +63,8 @@ export { vorschauZeilen, type VorschauZeile } from "./vorschau-zeilen.ts";
 export { journalDatei } from "./journal-datei.ts";
 export { mitGeldkontoNamen } from "./geldkonto-namen.ts";
 export { mitLeerenKonten } from "./leere-konten.ts";
+export { inHeutigenNummern, type SaldenZeileHeute } from "./heutige-nummern.ts";
+export { kontenblattMitVortrag, ladeEuerVortrag, saldenlisteMitVortrag } from "./euer-vortrag.ts";
 export { kontenblattPdf, saldenlistePdf, saldoZellen, zeitraumDateiname, zeitraumKopf } from "./saldenliste-datei.ts";
 export {
   accountName,

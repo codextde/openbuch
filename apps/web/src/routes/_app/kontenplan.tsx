@@ -59,6 +59,11 @@ function KontenplanPage() {
               {format.toUpperCase()}
             </a>
           ))}
+          {user.role === "inhaber" && (
+            <Link to="/kontenplan/wechsel" className="btn">
+              Zu {kontenrahmen === "SKR03" ? "SKR04" : "SKR03"} wechseln
+            </Link>
+          )}
           <Link to="/konten" className="btn">
             Salden
           </Link>

@@ -18,9 +18,13 @@ Unter **Konten** stehen oben Kacheln, darunter die [Saldenliste](#saldenliste). 
 
 Womit Bank, Forderungen, Verbindlichkeiten und Umsatzsteuer beginnen, hängt von der Gewinnermittlung ab.
 
-### EÜR-Jahre des Einzelunternehmens
+### Bei EÜR
 
-Bank, Forderungen, Verbindlichkeiten und Umsatzsteuer beginnen ab Jahresbeginn ohne Vortrag aus dem Vorjahr.
+Bestände laufen über den Jahreswechsel weiter, die Umsatzsteuer beginnt bei null.
+
+- **Was vorgetragen wird:** Bank, Kasse, Kreditkarten und Geldtransit, Forderungen und Verbindlichkeiten, Darlehen, Anlagen, Anzahlungen, offene Löhne und Abgaben. Erlöse, Aufwand, Umsatzsteuer, Vorsteuer und Privatkonten beginnen jedes Jahr bei null.
+- **Gerechnet, nicht gebucht:** Die EÜR braucht keinen Vortrag ([§ 4 Abs. 3 EStG](https://www.gesetze-im-internet.de/estg/__4.html)). OpenBuch rechnet ihn bei jedem Aufruf aus dem Journal. Er stimmt deshalb auch nach einer Nachbuchung im Vorjahr, steht nicht im Journal und ändert weder EÜR noch Voranmeldung. Das Gegenkonto Saldenvorträge (9000) hält die Summe aller Konten auf null.
+- **Bankkonten** beginnen mit dem Anfangssaldo des ersten Kontoauszugs oder dem [Anfangsbestand](bank-von-hand.md#anfangsbestand), den du eingetragen hast, **Darlehen** mit der Restschuld bei der Übernahme. Hast du den Bestand schon selbst gegen 9000 gebucht, zählt nur deine Buchung.
 
 - **Forderungen und Verbindlichkeiten** heißen nach ihrem Konto, etwa „Forderungen (1400)“ im SKR03 oder „Verbindlichkeiten (3300)“ im SKR04.
 
@@ -40,7 +44,7 @@ Sie zeigt jedes bebuchte Konto des Jahres, Quartals oder Monats mit Soll, Haben 
 - **Konten ohne Buchung:** Mit **Auch Konten ohne Buchung zeigen** stehen auch alle übrigen Konten darin, auf die OpenBuch buchen kann, mit deinen eigenen. Die CSV enthält sie dann auch.
 - **Kategorie zu Konto:** Welche Ausgabenkategorie auf welches Konto bucht, gibt es daneben als PDF und CSV ([Kategorien](belege-kategorien.md)).
 - **Gruppierung:** Die Konten stehen nach Kontenklasse, also nach der ersten Ziffer der Kontonummer. Im SKR03 sind das etwa 1 Finanz- und Privatkonten, 4 Betriebliche Aufwendungen und 8 Erlöskonten. Jede Klasse hat eine Zwischensumme und lässt sich einklappen.
-- **Eröffnung:** der Saldo ab Jahresbeginn bis zum Beginn des gewählten Zeitraums, bei Bilanzierung dazu der Saldenvortrag aus den Vorjahren und die Eröffnungsbuchungen. Die Spalte erscheint nur, wenn es einen solchen Betrag gibt.
+- **Eröffnung:** der Saldo ab Jahresbeginn bis zum Beginn des gewählten Zeitraums, dazu die Bestände aus den Vorjahren, [bei EÜR](#bei-eür) gerechnet, bei Bilanzierung mit den Eröffnungsbuchungen. Die Spalte erscheint nur, wenn es einen solchen Betrag gibt.
 - **Generalumkehr:** Eine Gegenbuchung zieht den Betrag auf der ursprünglichen Seite ab.
 
     Fallen Buchung und Storno in denselben Monat, heben sich ihre Umsätze auf.

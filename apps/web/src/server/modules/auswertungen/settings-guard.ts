@@ -18,6 +18,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { inVorlageSql } from "../../db/vorlagegrundlage.ts";
+import { uebertrageEigeneKonten } from "./eigene-konten-uebertragen.ts";
 import { regelbesteuerungAbProblem } from "./regelbesteuerung-ab.ts";
 
 /** Warum sich Kontenrahmen, Versteuerung, Kleinunternehmer oder Rechtsform gerade nicht ändern lassen; null = frei */
@@ -195,7 +196,11 @@ function keptDunningState(current: Company, input: CompanyInput): Company["dunni
 }
 
 export async function saveCompany(actor: string, input: CompanyInput, today: string): Promise<void> {
-  await withActor(actor, (tx) => saveCompanyIn(tx, input, today));
+  await withActor(actor, async (tx) => {
+    const { kontenrahmen } = await loadCompany(tx);
+    await saveCompanyIn(tx, input, today);
+    if (input.kontenrahmen !== kontenrahmen) await uebertrageEigeneKonten(tx, actor, kontenrahmen);
+  });
 }
 
 /**

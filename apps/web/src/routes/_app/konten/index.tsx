@@ -19,13 +19,22 @@ const search = z.object({
   jahr: z.optional(z.int()),
   zeitraum: z.optional(z.string().check(z.regex(/^(jahr|q[1-4]|m([1-9]|1[0-2]))$/))),
   ...kontenOptionen,
+  /** Jahr aus dem früheren Kontenrahmen in den Nummern des heutigen */
+  nummern: z.optional(z.literal("heute")),
 });
 
 export const Route = createFileRoute("/_app/konten/")({
   validateSearch: search,
-  loaderDeps: ({ search: { jahr, zeitraum, leer } }) => ({ jahr, zeitraum, leer }),
+  loaderDeps: ({ search: { jahr, zeitraum, leer, nummern } }) => ({ jahr, zeitraum, leer, nummern }),
   loader: ({ deps, context }) =>
-    getSaldenliste({ data: { year: deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn), period: deps.zeitraum ?? "jahr", leer: deps.leer === "ja" } }),
+    getSaldenliste({
+      data: {
+        year: deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn),
+        period: deps.zeitraum ?? "jahr",
+        leer: deps.leer === "ja",
+        heutigeNummern: deps.nummern === "heute",
+      },
+    }),
   head: () => ({ meta: [{ title: tabTitel("Konten") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: KontenPage,
 });
@@ -114,7 +123,7 @@ function KontenPage() {
         </div>
         <div className="actions">
           <ZeitraumImKopf jahr={year} zeitraum={zeitraum} leer={deps.leer} kumuliert={deps.kumuliert} jahre={years} wj={wirtschaftsjahr} />
-          <DateiKnoepfe adresse={(format) => saldenAdresse(format, year, zeitraum, deps.leer)} />
+          <DateiKnoepfe adresse={(format) => saldenAdresse(format, year, zeitraum, deps)} />
           <Link to="/kontenplan" className="btn">
             Kontenplan
           </Link>
@@ -135,14 +144,21 @@ function KontenPage() {
             Buchhaltungsseite.{" "}
             {data.vortrag
               ? "Eröffnung = Saldenvortrag aus den Vorjahren und Eröffnungsbuchungen, dazu der Saldo ab Jahresbeginn bis zum Beginn des Zeitraums."
-              : "Eröffnung = Saldo ab Jahresbeginn bis zum Beginn des Zeitraums, ohne Vortrag aus dem Vorjahr."}
+              : "Eröffnung = Bestand aus den Vorjahren mit den Anfangsbeständen von Bank und Darlehen, dazu der Saldo ab Jahresbeginn bis zum Beginn des Zeitraums. Er ist gerechnet, nicht gebucht."}
+            {data.andererRahmen && ` Gebucht ist das Jahr im ${data.andererRahmen}.`}
           </p>
           <Field label="Konto suchen" style={{ minWidth: 240 }}>
             {(control) => <input {...control} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nummer oder Name" />}
           </Field>
         </div>
         <div className="konten-optionen">
-          <SaldenOptionen leer={deps.leer} kumuliert={deps.kumuliert} ganzesJahr={zeitraum === "jahr"} leerText="Auch Konten ohne Buchung zeigen" />
+          <SaldenOptionen
+            leer={deps.leer}
+            kumuliert={deps.kumuliert}
+            ganzesJahr={zeitraum === "jahr"}
+            leerText="Auch Konten ohne Buchung zeigen"
+            nummern={data.andererRahmen ? { rahmen: data.kontenrahmen, heute: deps.nummern === "heute" } : undefined}
+          />
           <span className="small muted">
             Welche Kategorie auf welches Konto bucht: <a href="/api/kategorien/pdf">PDF</a> oder <a href="/api/kategorien/csv">CSV</a>
           </span>
@@ -314,11 +330,12 @@ function Klasse(props: { g: Group; open: boolean; toggle: () => void; showOpenin
       </tr>
       {open &&
         g.rows.map((r) => (
-          <tr key={`${r.kontenrahmen}-${r.account}`}>
+          <tr key={`${r.kontenrahmen}-${r.account}-${r.gebucht ?? ""}`}>
             <td className="mono" data-label="Konto">
-              <Link to="/konten/$konto" params={{ konto: r.account }} search={{ jahr: year, zeitraum }}>
+              <Link to="/konten/$konto" params={{ konto: r.gebucht ?? r.account }} search={{ jahr: year, zeitraum }}>
                 {r.account}
               </Link>
+              {r.gebucht && <span className="small muted"> bisher {r.gebucht}</span>}
             </td>
             <td data-label="Bezeichnung">{r.name || <span className="muted">ohne Bezeichnung</span>}</td>
             {showOpening && (

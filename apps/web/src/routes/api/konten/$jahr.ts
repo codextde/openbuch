@@ -7,7 +7,8 @@ import { csvResponse, fileResponse } from "../../../server/file-response.ts";
 import { yearSchema } from "../../../server/functions/schemas.ts";
 import { personensaldenDatei } from "../../../server/modules/auswertungen/index.ts";
 import {
-  kontenblatt,
+  inHeutigenNummern,
+  kontenblattMitVortrag,
   kontenblattPdf,
   type LedgerRange,
   ledgerPeriodSchema,
@@ -15,7 +16,7 @@ import {
   ledgerRangeVonBis,
   ledgerVonBisSchema,
   mitLeerenKonten,
-  saldenliste,
+  saldenlisteMitVortrag,
   saldenlistePdf,
 } from "../../../server/modules/buchhaltung/index.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../../../server/modules/stammdaten/index.ts";
@@ -56,18 +57,20 @@ export const Route = createFileRoute("/api/konten/$jahr")({
         const range = vonBis?.success ? ledgerRangeVonBis(einstellung, vonBis.data) : ledgerRange(einstellung, year.data, period.data);
         const pdf = url.searchParams.get("format") === "pdf";
         const leer = url.searchParams.get("leer") === "ja";
+        const heutigeNummern = url.searchParams.get("nummern") === "heute";
         const art = PERSONEN_ARTEN.find((a) => a === url.searchParams.get("art"));
         if (art) {
           const datei = await personensaldenDatei(art, range, leer, pdf ? "pdf" : "csv", today());
           return datei.format === "csv" ? csvResponse(datei.csv, datei.filename) : pdfDatei(datei);
         }
-        if (pdf) return pdfDatei(konto ? await kontenblattPdf(konto, range, today()) : await saldenlistePdf(range, leer, today()));
+        if (pdf) return pdfDatei(konto ? await kontenblattPdf(konto, range, today()) : await saldenlistePdf(range, { leer, heutigeNummern }, today()));
         if (!konto) {
-          const rows = await saldenliste(range);
+          const gebucht = await saldenlisteMitVortrag(range);
+          const rows = heutigeNummern ? await inHeutigenNummern(gebucht, company.kontenrahmen) : gebucht;
           const alle = leer ? await mitLeerenKonten(rows, company.kontenrahmen) : rows;
           return csvResponse(saldenlisteToCsv(alle), dateiname("Saldenliste", range, company.name));
         }
-        const blatt = await kontenblatt(konto, range);
+        const blatt = await kontenblattMitVortrag(konto, range);
         return csvResponse(kontenblattToCsv(blatt.eroeffnung, blatt.zeilen), dateiname(`Kontenblatt-${konto}`, range, company.name));
       }),
     },

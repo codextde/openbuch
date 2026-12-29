@@ -1,3 +1,4 @@
+import { SKONTO_KLEINUNTERNEHMER } from "./openbuch/minderung-kleinunternehmer.ts";
 import type { BasisPoints, Cents } from "./money.ts";
 import { formatRate, type InvoiceTotals, type TaxRate } from "./invoice.ts";
 import { hatErloesziel, invoiceRevenueShares, type Erloeswaehrung, type InvoiceRevenuePosition } from "./invoice-revenue.ts";
@@ -245,7 +246,8 @@ export function invoiceWriteOffPosting(
   kost1?: Kost1JeSatz,
 ): PostingLine[] {
   const accounts = ACCOUNTS[kontenrahmen];
-  const expense = kind === "skonto" ? accounts.skontiGewaehrt : accounts.forderungsverluste;
+  const skonti = treatment === "kleinunternehmer" ? SKONTO_KLEINUNTERNEHMER[kontenrahmen].ab2026 : accounts.skontiGewaehrt;
+  const expense = kind === "skonto" ? skonti : accounts.forderungsverluste;
   const lines: PostingLine[] = [side(accounts.forderungen, amount, false, null)];
   for (const [index, share] of shares.entries()) {
     const code = revenueTaxCode(share.rate, treatment);
