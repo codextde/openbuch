@@ -22,6 +22,12 @@
   .count-cols .nur-handy { display: block; }
 }
 
+/* Am Handy braucht „Bestand heute“ mit seinen zwei Knöpfen die ganze Breite (styles.css: Kennzahlen zu zweit) */
+@media (max-width: 720px) {
+  .grid-3 > .kasse-heute { grid-column: 1 / -1; }
+  .grid-3 > .kasse-heute ~ .card { grid-column: auto; }
+}
+
 /* Suche und Filter über dem Kassenbuch (routes/_app/-kasse-filterleiste.tsx) */
 .kasse-filter { display: grid; grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(140px, 1fr)) auto; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
 .kasse-filter > p { grid-column: 1 / -1; margin: 0; }

@@ -122,7 +122,7 @@ function CashPage() {
       </p>
 
       <div className="grid-3">
-        <div className="card">
+        <div className="card kasse-heute">
           <div className="kpi-label">Bestand heute</div>
           <div className="kpi-value">{formatEuro(data.current)}</div>
           <UngebuchteBelege {...data.unbookedDocuments} />
