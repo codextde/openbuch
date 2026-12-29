@@ -177,6 +177,7 @@ describe("Struktur der Module", () => {
     expect(top.sort()).toEqual(
       [
         "anmeldung.ts",
+        "anmeldung-geraet.ts",
         "app-lock-middleware.ts",
         "auth.ts",
         "auth-transaction.ts",

@@ -23,7 +23,7 @@ import {
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
-import { openBooks, openingCash, post, reverseLinesIn } from "../buchhaltung/index.ts";
+import { openBooks, openingCash, post, reverseLinesIn, stornoGrundFesthalten } from "../buchhaltung/index.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { gbrPartnerForPosting, gbrPartnerNumberSchema, versteuerungForYear } from "../stammdaten/index.ts";
 import { invoiceTotalsById, lockInvoice, zeilenZurRechnung } from "../rechnungen/index.ts";
@@ -210,41 +210,47 @@ export async function createCashEntry(actor: string, input: CashInput, today: st
  * Storno einer Zeile ohne Beleg: Gegenzeile mit heutigem Datum und Gegenbuchung. Bei einer Bareinnahme auf eine Rechnung
  * ist die Rechnung danach wieder offen (reverseBookedCashEntry).
  */
-export async function reverseCashEntry(actor: string, id: string, today: string): Promise<CashEntry> {
+export async function reverseCashEntry(actor: string, id: string, today: string, grund = ""): Promise<CashEntry> {
   return withActor(actor, async (tx) => {
-    await lockCash(tx);
-    const [original] = await tx.select().from(schema.cashEntries).where(eq(schema.cashEntries.id, id));
-    if (!original || original.reversesId) throw new CashError("Kassenbuchung nicht gefunden.");
-    if (original.kind === "import")
-      throw new CashError("Diese Kassenbewegung wurde mit fremden Originalbuchungen übernommen. Eine Korrektur muss zuerst mit diesen abgestimmt werden.");
-    if (original.kind === "beleg") throw new CashError("Bar bezahlte Belege sind gebucht und lassen sich hier nicht stornieren.");
-    const [already] = await tx.select({ id: schema.cashEntries.id }).from(schema.cashEntries).where(eq(schema.cashEntries.reversesId, id));
-    if (already) throw new CashError("Die Kassenbuchung ist bereits storniert.");
-    const date = today < original.date ? original.date : today;
-    await assertNeverNegative(tx, date, -original.amount);
-    if (original.kind === "rechnung" || original.kind === "einnahme") return reverseBookedCashEntry(tx, original, date);
-    const reversalId = crypto.randomUUID();
-    const text = `Storno Nr. ${original.number}: ${original.text}`;
-    const journalEntryId = await postCash(tx, {
-      id: reversalId,
-      date,
-      amount: -original.amount,
-      kind: original.kind as CashBooking,
-      text,
-      reversesId: original.journalEntryId,
-    });
-    const [row] = await insertCashEntry(tx, {
-      id: reversalId,
-      number: await nextNumber(tx),
-      date,
-      amount: -original.amount,
-      kind: original.kind,
-      text,
-      reversesId: original.id,
-      journalEntryId,
-    });
-    return row!;
+    const storno = await reverseCashEntryIn(tx, id, today);
+    await stornoGrundFesthalten(tx, "kasse", storno.id, grund);
+    return storno;
   });
+}
+
+async function reverseCashEntryIn(tx: Tx, id: string, today: string): Promise<CashEntry> {
+  await lockCash(tx);
+  const [original] = await tx.select().from(schema.cashEntries).where(eq(schema.cashEntries.id, id));
+  if (!original || original.reversesId) throw new CashError("Kassenbuchung nicht gefunden.");
+  if (original.kind === "import")
+    throw new CashError("Diese Kassenbewegung wurde mit fremden Originalbuchungen übernommen. Eine Korrektur muss zuerst mit diesen abgestimmt werden.");
+  if (original.kind === "beleg") throw new CashError("Bar bezahlte Belege sind gebucht und lassen sich hier nicht stornieren.");
+  const [already] = await tx.select({ id: schema.cashEntries.id }).from(schema.cashEntries).where(eq(schema.cashEntries.reversesId, id));
+  if (already) throw new CashError("Die Kassenbuchung ist bereits storniert.");
+  const date = today < original.date ? original.date : today;
+  await assertNeverNegative(tx, date, -original.amount);
+  if (original.kind === "rechnung" || original.kind === "einnahme") return reverseBookedCashEntry(tx, original, date);
+  const reversalId = crypto.randomUUID();
+  const text = `Storno Nr. ${original.number}: ${original.text}`;
+  const journalEntryId = await postCash(tx, {
+    id: reversalId,
+    date,
+    amount: -original.amount,
+    kind: original.kind as CashBooking,
+    text,
+    reversesId: original.journalEntryId,
+  });
+  const [row] = await insertCashEntry(tx, {
+    id: reversalId,
+    number: await nextNumber(tx),
+    date,
+    amount: -original.amount,
+    kind: original.kind,
+    text,
+    reversesId: original.id,
+    journalEntryId,
+  });
+  return row!;
 }
 
 /**

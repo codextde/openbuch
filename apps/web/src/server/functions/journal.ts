@@ -9,6 +9,8 @@ import {
   loadJournal,
   manualEntrySchema,
   reverseManualEntry,
+  stornoGrundSchema,
+  stornoGruende,
   umlageSchema,
 } from "../modules/buchhaltung/index.ts";
 import { bookDatevEroeffnung, datevEroeffnung, datevEroeffnungSchema, eroeffnungAusSevdesk } from "../modules/archiv/index.ts";
@@ -22,7 +24,11 @@ import { yearSchema } from "./schemas.ts";
 export const getJournal = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
   .validator(z.object({ year: yearSchema, month: z.number().int().min(1).max(12) }))
-  .handler(({ data }) => loadJournal(data.year, data.month));
+  .handler(async ({ data }) => {
+    const entries = await loadJournal(data.year, data.month);
+    const gruende = await stornoGruende(entries.map(({ id }) => id));
+    return entries.map((entry) => ({ ...entry, stornoGrund: gruende[entry.id] ?? null }));
+  });
 
 /**
  * Was das Formular für eine manuelle Buchung braucht: Rechtsform, Kontenrahmen und Stand als Kleinunternehmer
@@ -60,8 +66,8 @@ export const createManualEntryFn = createServerFn({ method: "POST" })
 
 export const reverseManualEntryFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.uuid())
-  .handler(async ({ data, context }) => ({ id: await reverseManualEntry(context.user.id, data, checkCashReversal) }));
+  .validator(z.object({ id: z.uuid(), grund: stornoGrundSchema }))
+  .handler(async ({ data, context }) => ({ id: await reverseManualEntry(context.user.id, data.id, checkCashReversal, undefined, data.grund) }));
 
 /** Eröffnung aus der Schlussbilanz des DATEV-Stapels buchen, so wie der Nutzer den Vorschlag gesehen hat */
 export const bookDatevEroeffnungFn = createServerFn({ method: "POST" })

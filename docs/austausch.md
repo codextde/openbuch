@@ -16,7 +16,13 @@ Statt E-Mails mit Belegkopien stehen Fragen dort, wo sie hingehören: am Beleg, 
 
 Unter **Austausch** stehen alle offenen Fragen und die letzten 50 erledigten. An jeder steht, wer als Nächstes dran ist. **Erledigt** schließt eine Frage, eine neue Nachricht öffnet sie wieder. Fragen, die auf dich warten, stehen auch auf der **Übersicht** unter „Zu erledigen“, die der Steuerberatung auf ihrer Startseite.
 
-Eine Frage lässt sich nicht löschen oder nachträglich ändern. Sie bleibt mit Namen und Zeit stehen, auch wenn der Zugang später entfernt wird, und jede Änderung steht im Änderungsprotokoll. An der Buchung ändert eine Frage nichts.
+Eine Frage lässt sich nicht löschen oder nachträglich ändern. Sie bleibt mit Namen und Zeit stehen, auch wenn der Zugang später entfernt wird, und jede Änderung steht im [Änderungsprotokoll](aenderungsprotokoll.md). An der Buchung ändert eine Frage nichts.
+
+## Zu klären
+
+Umsätze, von denen niemand weiß, wofür sie waren, buchst du im [Bankabgleich](bank.md#zu-klären) als **Zu klären**. Unter **Austausch** stehen sie in einer Liste mit Notiz und offenen Fragen; **Neu zuordnen** hebt die Buchung auf und öffnet den Umsatz. Vor der Voranmeldung, der Jahreserklärung und dem Jahresabschluss erinnert OpenBuch daran.
+
+Ein Beleg, zu dem noch etwas offen ist, bleibt dagegen ungebucht: Frage stellen, Antwort abwarten, dann buchen.
 
 ## E-Mail bei Neuem
 

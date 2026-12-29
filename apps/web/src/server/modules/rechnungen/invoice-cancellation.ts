@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { sperreEigeneKonten } from "../../db/eigene-konten-sperre.ts";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
+import { stornoGrundFesthalten } from "../buchhaltung/index.ts";
 import { prepareCostCenterCodes } from "../kostenstellen/index.ts";
 import { melden } from "../webhooks/index.ts";
 import { lockInvoice } from "./advance-vat.ts";
@@ -103,7 +104,7 @@ export async function assertNichtAusgebucht(tx: Tx, ids: string[], documentType:
  * bekommen je ein eigenes Storno. Entwurf und Festschreiben in einer Transaktion:
  * Schlägt das Festschreiben fehl oder bricht der Server ab, bleibt kein Storno-Entwurf zurück.
  */
-export async function cancelInvoice(actor: string, id: string, today: string): Promise<Invoice> {
+export async function cancelInvoice(actor: string, id: string, today: string, grund = ""): Promise<Invoice> {
   return withActor(actor, async (tx) => {
     // Sperren in derselben Reihenfolge wie beim Festschreiben: Angebote der Rechnung (lockQuotes), Rechnungszeilen, dann
     // Nummernkreis, dann (mit dem ersten Audit-Eintrag) die Hash-Kette. Sonst verklemmen sich ein Storno und eine
@@ -181,6 +182,7 @@ export async function cancelInvoice(actor: string, id: string, today: string): P
         correction,
         correctionLines.filter((line) => line.invoiceId === correction.id),
       );
+    await stornoGrundFesthalten(tx, "rechnung", storno.id, grund);
     await melden(tx, "rechnung.storniert", id);
     return storno;
   });

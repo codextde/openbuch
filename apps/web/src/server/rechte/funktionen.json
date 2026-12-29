@@ -708,5 +708,8 @@
   "zugang:changeRightsFn": "zugaenge",
   "zugang:checkInvitation": "oeffentlich",
   "zugang:checkPasswordLink": "oeffentlich",
-  "zugang:getSteuerberatungStart": "inhaber"
+  "zugang:getSteuerberatungStart": "inhaber",
+  "protokoll:getProtokoll": "inhaber",
+  "protokoll:getAnmeldungen": "inhaber",
+  "protokoll:setIpSpeichernFn": "inhaber"
 }

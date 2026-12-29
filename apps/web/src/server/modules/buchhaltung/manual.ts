@@ -28,6 +28,7 @@ import { today } from "../../today.ts";
 import { activeOpenings, lockOpenings, openingDependents } from "./eroeffnung.ts";
 import { periodReported } from "./gemeldet.ts";
 import { openBooks, post } from "./ledger.ts";
+import { stornoGrundFesthalten } from "./stornogrund.ts";
 
 /*
  * Manuelle Buchungen (Umbuchungen) für GmbH und UG, auch im Einzelunternehmen und mit Steuerschlüssel (freie Buchungen, docs/adr/journal-als-quelle.md, Entscheidung 4). Sie haben keine eigene Tabelle: Die Buchung im Journal ist schon
@@ -177,7 +178,7 @@ async function assertNoDependents(tx: Tx, entryId: string): Promise<void> {
  * Bebucht sie die Kasse, prüft `checkCash`, dass der Kassenbestand ohne sie an keinem Tag negativ wird; ohne Prüfung wird
  * sie nicht storniert.
  */
-export async function reverseManualEntry(actor: string, entryId: string, checkCash?: CashReversalCheck, todayDate = today()): Promise<string> {
+export async function reverseManualEntry(actor: string, entryId: string, checkCash?: CashReversalCheck, todayDate = today(), grund = ""): Promise<string> {
   return withActor(actor, async (tx) => {
     const entry = await lockedManualEntry(tx, entryId);
     const books = await openBooks(tx);
@@ -211,7 +212,7 @@ export async function reverseManualEntry(actor: string, entryId: string, checkCa
         `Die Buchung ist im Kontenrahmen ${entry.kontenrahmen} gebucht, eingestellt ist jetzt ${books.kontenrahmen}; nicht jedes Konto hat dort eine eindeutige Entsprechung.`,
       );
     }
-    return post(tx, books, {
+    const id = await post(tx, books, {
       date: laufend && todayDate > entry.date ? todayDate : entry.date,
       description: `Storno: ${entry.description}`,
       sourceType: entry.sourceType,
@@ -219,5 +220,7 @@ export async function reverseManualEntry(actor: string, entryId: string, checkCa
       reversesId: entry.id,
       lines: reverseManualPosting(zeilen),
     });
+    await stornoGrundFesthalten(tx, "buchung", id, grund);
+    return id;
   });
 }

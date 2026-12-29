@@ -90,7 +90,14 @@ export function BuchungsartWahl({
               {UST_VORANMELDUNG_HINT}
             </>
           )}
-          {ausgabe && value !== "kategorie" && value !== "aufladung" && value !== "ueberzahlung" && (
+          {value === "zuKlaeren" && (
+            <>
+              <br />
+              Der Umsatz ist damit erledigt, fehlt aber in Gewinn und Umsatzsteuer, bis du ihn unter <Link to="/austausch">Austausch</Link> neu zuordnest. Deine
+              Frage an die Steuerberatung stellst du danach unten.
+            </>
+          )}
+          {ausgabe && value !== "zuKlaeren" && value !== "kategorie" && value !== "aufladung" && value !== "ueberzahlung" && (
             <>
               <br />
               Für Ausgaben mit Rechnung den Beleg erst unter <Link to="/belege">Belege</Link> hochladen und buchen.

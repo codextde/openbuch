@@ -6,6 +6,7 @@ import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { type Frage, Faden, Textformular } from "../../openbuch/austausch/Faden.tsx";
+import { ZuKlaerenCard } from "../../openbuch/austausch/ZuKlaerenCard.tsx";
 import { siehtPfad } from "../../openbuch/rechte/navigation.ts";
 import { askFn, getRueckfragen, setExchangeMailsFn } from "../../server/functions/austausch.ts";
 
@@ -30,6 +31,7 @@ function AustauschPage() {
         {seite === "firma" ? "Fragen an deine Steuerberatung und ihre Fragen an dich." : "Fragen an deinen Mandanten und seine Fragen an dich."}
       </p>
       <Fragen />
+      <ZuKlaerenCard umsaetze={Route.useLoaderData().geparkt} />
       <Mails />
     </>
   );

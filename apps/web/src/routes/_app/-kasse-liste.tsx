@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { errorMessage, formatDate } from "../../lib/format.ts";
 import type { Notice } from "../../lib/use-action.ts";
+import { StornoGrundFeld } from "../../openbuch/protokoll/StornoGrund.tsx";
 import { type getCashBook, reverseCashEntryFn } from "../../server/functions/cash.ts";
 import { BelegDialog, KassenzeileDateien, KassenzeileMenue } from "./-kasse-beleg.tsx";
 import { KassenzeileText } from "./-kasse-zeile.tsx";
@@ -19,11 +20,12 @@ export function KassenListe({ data, onNotice }: { data: Data; onNotice: (n: Noti
   const router = useRouter();
   const reverse = useServerFn(reverseCashEntryFn);
   const [confirming, setConfirming] = useState<Zeile | null>(null);
+  const [grund, setGrund] = useState("");
   const [anhaengen, setAnhaengen] = useState<Zeile | null>(null);
 
   async function reverseNow(id: string) {
     try {
-      const result = await reverse({ data: id });
+      const result = await reverse({ data: { id, grund } });
       await router.invalidate();
       onNotice({ tone: "ok", text: `Storniert mit Nr. ${result.number}.` });
     } catch (error) {
@@ -51,6 +53,7 @@ export function KassenListe({ data, onNotice }: { data: Data; onNotice: (n: Noti
         onClose={() => setConfirming(null)}
       >
         <p>Haben schreibt eine Gegenzeile mit neuer Nummer und heutigem Datum und bucht gegen.</p>
+        <StornoGrundFeld art="kasse" onChange={setGrund} />
       </ConfirmDialog>
       {anhaengen && <BelegDialog zeile={anhaengen} onClose={() => setAnhaengen(null)} onNotice={onNotice} />}
       {data.entries.length === 0 ? (
@@ -68,7 +71,17 @@ export function KassenListe({ data, onNotice }: { data: Data; onNotice: (n: Noti
             <div />
           </div>
           {data.entries.map((e) => (
-            <KassenZeile key={e.id} zeile={e} rechtsform={data.rechtsform} onStornieren={() => setConfirming(e)} onAnhaengen={() => setAnhaengen(e)} />
+            <KassenZeile
+              key={e.id}
+              zeile={e}
+              rechtsform={data.rechtsform}
+              grund={data.stornoGruende[e.id]}
+              onStornieren={() => {
+                setGrund("");
+                setConfirming(e);
+              }}
+              onAnhaengen={() => setAnhaengen(e)}
+            />
           ))}
         </div>
       )}
@@ -79,11 +92,13 @@ export function KassenListe({ data, onNotice }: { data: Data; onNotice: (n: Noti
 function KassenZeile({
   zeile: e,
   rechtsform,
+  grund,
   onStornieren,
   onAnhaengen,
 }: {
   zeile: Zeile;
   rechtsform: Data["rechtsform"];
+  grund?: string;
   onStornieren: () => void;
   onAnhaengen: () => void;
 }) {
@@ -105,6 +120,7 @@ function KassenZeile({
           {e.taxTreatment && e.taxRate !== null && ` · ${bareinnahmeText({ behandlung: e.taxTreatment, steuersatz: e.taxRate })}`}
           {e.recordedOn !== e.date && ` · erfasst am ${formatDate(e.recordedOn)}`}
           {e.reversed && " · storniert"}
+          {grund && ` · ${grund}`}
         </span>
         <KassenzeileDateien files={e.files} />
       </div>

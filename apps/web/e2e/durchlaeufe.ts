@@ -307,6 +307,7 @@ export const MIT_DATEN_DATEIEN = [
   "nav-einfahrbar.spec.ts",
   "planung.spec.ts",
   "platzhalter.spec.ts",
+  "protokoll.spec.ts",
   "rechte.spec.ts",
   "rechtsform.spec.ts",
   "referenzen.spec.ts",

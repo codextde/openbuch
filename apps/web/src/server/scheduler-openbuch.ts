@@ -1,3 +1,4 @@
+import { alteAdressenLoeschen } from "./anmeldung-geraet.ts";
 import type { Job } from "./metriken.ts";
 
 /**
@@ -20,6 +21,15 @@ export const openbuchJobs = ({ versendeAusstehende }: { versendeAusstehende: () 
       if (gesendet > 0) console.log(`E-Mails zum Austausch: ${gesendet} gesendet`);
       for (const meldung of fehler) console.warn(meldung);
       return fehler.length === 0;
+    },
+  },
+  {
+    task: "login_addresses",
+    label: "IP-Adressen der Anmeldungen",
+    run: async () => {
+      const geloescht = await alteAdressenLoeschen();
+      if (geloescht > 0) console.log(`IP-Adressen der Anmeldungen: ${geloescht} nach Ablauf der Frist gelöscht`);
+      return true;
     },
   },
 ];

@@ -90,6 +90,8 @@ const PAGES = [
   `/konten/1200?jahr=${YEAR}`,
   "/einstellungen?bereich=import",
   "/einstellungen/umzug",
+  "/einstellungen/protokoll",
+  "/einstellungen/protokoll?ansicht=anmeldungen",
   // Altbelege aus der Web-Sicherung im Grundbestand, mit den Filtern Richtung und „Ohne Datei“
   "/archiv?ansicht=belege",
   "/archiv?ansicht=auftraege",

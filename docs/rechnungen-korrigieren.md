@@ -17,7 +17,7 @@ Im Abschnitt **Korrigieren**:
 | --- | --- | --- |
 | Zweck | Hebt die Rechnung vollständig auf. | Mindert den Betrag. |
 | Ergebnis | Stornorechnung mit umgekehrten Vorzeichen, sofort festgeschrieben und gebucht. Festgeschriebene Korrekturen der Rechnung bekommen je ein eigenes Storno. Das Storno einer Schlussrechnung oder Anzahlungsanforderung bei GmbH und UG bucht nichts ([Abschlags- und Schlussrechnung](rechnungen.md#abschlags--und-schlussrechnung)). | Entwurf mit umgekehrten Vorzeichen, den du auf die Minderung kürzt. Die Abzüge einer Schlussrechnung bleiben auf der ursprünglichen Rechnung. |
-| Bestätigung | Im Dialog **Stornieren**. | Festschreiben wie bei einer Rechnung. |
+| Bestätigung | Im Dialog **Stornieren**, auf Wunsch mit Grund. Er steht danach auf der Seite der Stornorechnung, nicht auf dem PDF. | Festschreiben wie bei einer Rechnung. |
 | Bedingung | – | Der Betrag bleibt negativ. Die Korrekturen zusammen dürfen eine unbezahlte Rechnung nicht ganz aufheben, dafür nimmst du das Storno. Bei einer Schlussrechnung darfst du eine Korrektur über den gesamten Rest festschreiben. Ist ein Teil [ausgebucht](#ausbuchen), mindern Korrekturen die Rechnung höchstens bis auf diesen Teil. Für mehr hebst du zuerst die Ausbuchung auf. Nicht bei einer Rechnung mit [Kaution](rechnungen.md#kaution). |
 
 **Rechnungskorrektur anlegen** übernimmt alle Leistungen mit umgekehrten Vorzeichen. Möchtest du nur einzelne Leistungen mindern, öffne den Pfeil daneben und wähle **Positionen auswählen**. Markiere die betroffenen Leistungen und klicke auf **Entwurf anlegen**. Menge und Preis kannst du im Entwurf ändern.

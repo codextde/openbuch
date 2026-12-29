@@ -51,6 +51,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/einrichtung": "inhaber",
   "/einstellungen": "einstellungen zugaenge exporte",
   "/einstellungen/gewinnermittlung": "inhaber",
+  "/einstellungen/protokoll": "inhaber",
   "/einstellungen/umzug": "inhaber",
   "/einstellungen/verfahrensdokumentation": "inhaber",
   "/fahrtenbuch": "anlagen",

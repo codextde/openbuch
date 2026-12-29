@@ -20,6 +20,8 @@ import {
   speichereEmpfehlung,
   speichereKanzlei,
   stelleRueckfrage,
+  zuKlaeren,
+  zuKlaerenStand,
 } from "../modules/austausch/index.ts";
 import { loadMailSettings } from "../modules/mail/index.ts";
 import type { SessionUser } from "../rollen.ts";
@@ -28,12 +30,13 @@ import type { SessionUser } from "../rollen.ts";
 
 const person = ({ id, name, konto, role }: SessionUser): Person => ({ id, name, seite: seiteVon(konto ?? role) });
 
-/** Seite „Austausch“: Fragen, und ob E-Mails zu Neuem an gehen */
+/** Seite „Austausch“: Fragen, geparkte Umsätze und ob E-Mails zu Neuem an gehen */
 export const getRueckfragen = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => ({
     seite: person(context.user).seite,
     fragen: await ladeRueckfragen(),
+    geparkt: await zuKlaeren(),
     mails: { an: await mailsAn(context.user.id), moeglich: (await loadMailSettings()) !== null },
   }));
 
@@ -46,7 +49,7 @@ export const getRueckfragenZu = createServerFn({ method: "GET" })
 /** Für die Startseiten beider Seiten */
 export const getAustauschStand = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(({ context }) => rueckfragenStand(person(context.user).seite));
+  .handler(async ({ context }) => ({ ...(await rueckfragenStand(person(context.user).seite)), zuKlaeren: (await zuKlaerenStand()).anzahl }));
 
 export const askFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

@@ -36,6 +36,7 @@ import { Route as AppSteuerberatungRouteImport } from './routes/_app/steuerberat
 import { Route as AppSvMeldeportalRouteImport } from './routes/_app/sv-meldeportal'
 import { Route as AppUeberweisungenRouteImport } from './routes/_app/ueberweisungen'
 import { Route as AppZugangRouteImport } from './routes/_app/zugang'
+import { Route as ApiAenderungsprotokollRouteImport } from './routes/api/aenderungsprotokoll'
 import { Route as ApiBelegeZipRouteImport } from './routes/api/belege-zip'
 import { Route as ApiBelegvorlagenRouteImport } from './routes/api/belegvorlagen'
 import { Route as ApiBriefpapierRouteImport } from './routes/api/briefpapier'
@@ -81,6 +82,7 @@ import { Route as AppDauerbelegeIndexRouteImport } from './routes/_app/dauerbele
 import { Route as AppDauerbelegeIdRouteImport } from './routes/_app/dauerbelege/$id'
 import { Route as AppDauerbelegeNeuRouteImport } from './routes/_app/dauerbelege/neu'
 import { Route as AppEinstellungenGewinnermittlungRouteImport } from './routes/_app/einstellungen_.gewinnermittlung'
+import { Route as AppEinstellungenProtokollRouteImport } from './routes/_app/einstellungen_.protokoll'
 import { Route as AppEinstellungenUmzugRouteImport } from './routes/_app/einstellungen_.umzug'
 import { Route as AppEinstellungenVerfahrensdokumentationRouteImport } from './routes/_app/einstellungen_.verfahrensdokumentation'
 import { Route as AppJahreserklaerungIndexRouteImport } from './routes/_app/jahreserklaerung/index'
@@ -329,6 +331,11 @@ const AppZugangRoute = AppZugangRouteImport.update({
   path: '/zugang',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiAenderungsprotokollRoute = ApiAenderungsprotokollRouteImport.update({
+  id: '/api/aenderungsprotokoll',
+  path: '/api/aenderungsprotokoll',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBelegeZipRoute = ApiBelegeZipRouteImport.update({
   id: '/api/belege-zip',
   path: '/api/belege-zip',
@@ -560,6 +567,12 @@ const AppEinstellungenGewinnermittlungRoute =
   AppEinstellungenGewinnermittlungRouteImport.update({
     id: '/einstellungen_/gewinnermittlung',
     path: '/einstellungen/gewinnermittlung',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppEinstellungenProtokollRoute =
+  AppEinstellungenProtokollRouteImport.update({
+    id: '/einstellungen_/protokoll',
+    path: '/einstellungen/protokoll',
     getParentRoute: () => AppRoute,
   } as any)
 const AppEinstellungenUmzugRoute = AppEinstellungenUmzugRouteImport.update({
@@ -1175,6 +1188,7 @@ export interface FileRoutesByFullPath {
   '/sv-meldeportal': typeof AppSvMeldeportalRoute
   '/ueberweisungen': typeof AppUeberweisungenRoute
   '/zugang': typeof AppZugangRoute
+  '/api/aenderungsprotokoll': typeof ApiAenderungsprotokollRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
@@ -1211,6 +1225,7 @@ export interface FileRoutesByFullPath {
   '/dauerbelege/$id': typeof AppDauerbelegeIdRoute
   '/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
   '/einstellungen/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
+  '/einstellungen/protokoll': typeof AppEinstellungenProtokollRoute
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
@@ -1358,6 +1373,7 @@ export interface FileRoutesByTo {
   '/sv-meldeportal': typeof AppSvMeldeportalRoute
   '/ueberweisungen': typeof AppUeberweisungenRoute
   '/zugang': typeof AppZugangRoute
+  '/api/aenderungsprotokoll': typeof ApiAenderungsprotokollRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
@@ -1395,6 +1411,7 @@ export interface FileRoutesByTo {
   '/dauerbelege/$id': typeof AppDauerbelegeIdRoute
   '/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
   '/einstellungen/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
+  '/einstellungen/protokoll': typeof AppEinstellungenProtokollRoute
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
@@ -1544,6 +1561,7 @@ export interface FileRoutesById {
   '/_app/sv-meldeportal': typeof AppSvMeldeportalRoute
   '/_app/ueberweisungen': typeof AppUeberweisungenRoute
   '/_app/zugang': typeof AppZugangRoute
+  '/api/aenderungsprotokoll': typeof ApiAenderungsprotokollRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
@@ -1581,6 +1599,7 @@ export interface FileRoutesById {
   '/_app/dauerbelege/$id': typeof AppDauerbelegeIdRoute
   '/_app/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
   '/_app/einstellungen_/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
+  '/_app/einstellungen_/protokoll': typeof AppEinstellungenProtokollRoute
   '/_app/einstellungen_/umzug': typeof AppEinstellungenUmzugRoute
   '/_app/einstellungen_/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/_app/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
@@ -1731,6 +1750,7 @@ export interface FileRouteTypes {
     | '/sv-meldeportal'
     | '/ueberweisungen'
     | '/zugang'
+    | '/api/aenderungsprotokoll'
     | '/api/belege-zip'
     | '/api/belegvorlagen'
     | '/api/briefpapier'
@@ -1767,6 +1787,7 @@ export interface FileRouteTypes {
     | '/dauerbelege/$id'
     | '/dauerbelege/neu'
     | '/einstellungen/gewinnermittlung'
+    | '/einstellungen/protokoll'
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
     | '/jahreserklaerung/$jahr'
@@ -1914,6 +1935,7 @@ export interface FileRouteTypes {
     | '/sv-meldeportal'
     | '/ueberweisungen'
     | '/zugang'
+    | '/api/aenderungsprotokoll'
     | '/api/belege-zip'
     | '/api/belegvorlagen'
     | '/api/briefpapier'
@@ -1951,6 +1973,7 @@ export interface FileRouteTypes {
     | '/dauerbelege/$id'
     | '/dauerbelege/neu'
     | '/einstellungen/gewinnermittlung'
+    | '/einstellungen/protokoll'
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
     | '/jahreserklaerung/$jahr'
@@ -2099,6 +2122,7 @@ export interface FileRouteTypes {
     | '/_app/sv-meldeportal'
     | '/_app/ueberweisungen'
     | '/_app/zugang'
+    | '/api/aenderungsprotokoll'
     | '/api/belege-zip'
     | '/api/belegvorlagen'
     | '/api/briefpapier'
@@ -2136,6 +2160,7 @@ export interface FileRouteTypes {
     | '/_app/dauerbelege/$id'
     | '/_app/dauerbelege/neu'
     | '/_app/einstellungen_/gewinnermittlung'
+    | '/_app/einstellungen_/protokoll'
     | '/_app/einstellungen_/umzug'
     | '/_app/einstellungen_/verfahrensdokumentation'
     | '/_app/jahreserklaerung/$jahr'
@@ -2266,6 +2291,7 @@ export interface RootRouteChildren {
   DotwellKnownCarddavRoute: typeof DotwellKnownCarddavRoute
   DotwellKnownOauthAuthorizationServerRoute: typeof DotwellKnownOauthAuthorizationServerRoute
   DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  ApiAenderungsprotokollRoute: typeof ApiAenderungsprotokollRoute
   ApiBelegeZipRoute: typeof ApiBelegeZipRoute
   ApiBelegvorlagenRoute: typeof ApiBelegvorlagenRoute
   ApiBriefpapierRoute: typeof ApiBriefpapierRoute
@@ -2542,6 +2568,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/zugang'
       preLoaderRoute: typeof AppZugangRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/aenderungsprotokoll': {
+      id: '/api/aenderungsprotokoll'
+      path: '/api/aenderungsprotokoll'
+      fullPath: '/api/aenderungsprotokoll'
+      preLoaderRoute: typeof ApiAenderungsprotokollRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/belege-zip': {
       id: '/api/belege-zip'
@@ -2856,6 +2889,13 @@ declare module '@tanstack/react-router' {
       path: '/einstellungen/gewinnermittlung'
       fullPath: '/einstellungen/gewinnermittlung'
       preLoaderRoute: typeof AppEinstellungenGewinnermittlungRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/einstellungen_/protokoll': {
+      id: '/_app/einstellungen_/protokoll'
+      path: '/einstellungen/protokoll'
+      fullPath: '/einstellungen/protokoll'
+      preLoaderRoute: typeof AppEinstellungenProtokollRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/einstellungen_/umzug': {
@@ -3679,6 +3719,7 @@ interface AppRouteChildren {
   AppDauerbelegeIdRoute: typeof AppDauerbelegeIdRoute
   AppDauerbelegeNeuRoute: typeof AppDauerbelegeNeuRoute
   AppEinstellungenGewinnermittlungRoute: typeof AppEinstellungenGewinnermittlungRoute
+  AppEinstellungenProtokollRoute: typeof AppEinstellungenProtokollRoute
   AppEinstellungenUmzugRoute: typeof AppEinstellungenUmzugRoute
   AppEinstellungenVerfahrensdokumentationRoute: typeof AppEinstellungenVerfahrensdokumentationRoute
   AppJahreserklaerungJahrRoute: typeof AppJahreserklaerungJahrRoute
@@ -3773,6 +3814,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDauerbelegeIdRoute: AppDauerbelegeIdRoute,
   AppDauerbelegeNeuRoute: AppDauerbelegeNeuRoute,
   AppEinstellungenGewinnermittlungRoute: AppEinstellungenGewinnermittlungRoute,
+  AppEinstellungenProtokollRoute: AppEinstellungenProtokollRoute,
   AppEinstellungenUmzugRoute: AppEinstellungenUmzugRoute,
   AppEinstellungenVerfahrensdokumentationRoute:
     AppEinstellungenVerfahrensdokumentationRoute,
@@ -3855,6 +3897,7 @@ const rootRouteChildren: RootRouteChildren = {
     DotwellKnownOauthAuthorizationServerRoute,
   DotwellKnownOauthProtectedResourceRoute:
     DotwellKnownOauthProtectedResourceRouteWithChildren,
+  ApiAenderungsprotokollRoute: ApiAenderungsprotokollRoute,
   ApiBelegeZipRoute: ApiBelegeZipRoute,
   ApiBelegvorlagenRoute: ApiBelegvorlagenRoute,
   ApiBriefpapierRoute: ApiBriefpapierRoute,

@@ -19,6 +19,7 @@ import {
   reverseCashEntry,
 } from "../modules/bank/index.ts";
 import { countDocuments, listDocuments } from "../modules/belege/index.ts";
+import { stornoGrundSchema, stornoGruende } from "../modules/buchhaltung/index.ts";
 import { kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
 import { kleinunternehmerStand, listGbrPartners, loadCompany } from "../modules/stammdaten/index.ts";
 import { UserError } from "../errors.ts";
@@ -35,6 +36,7 @@ export const getCashBook = createServerFn({ method: "GET" })
     const book = await cashBook(zeitraum);
     return {
       ...book,
+      stornoGruende: await stornoGruende(book.entries.map(({ id }) => id)),
       gbrPartners: book.rechtsform === "gbr" ? await listGbrPartners() : null,
       openInvoices: await cashInvoiceCandidates(),
       kostenstellen: await kostenstellenZurWahl(),
@@ -110,9 +112,9 @@ export const createCashIncomeFn = createServerFn({ method: "POST" })
 
 export const reverseCashEntryFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.uuid())
+  .validator(z.object({ id: z.uuid(), grund: stornoGrundSchema }))
   .handler(async ({ data, context }) => {
-    const row = await reverseCashEntry(context.user.id, data, today());
+    const row = await reverseCashEntry(context.user.id, data.id, today(), data.grund);
     return { number: row.number };
   });
 

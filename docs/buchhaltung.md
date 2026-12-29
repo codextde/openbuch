@@ -36,7 +36,7 @@ Was festgeschrieben ist, lässt sich nicht mehr ändern oder löschen, auch nich
 
 ### Änderungsprotokoll
 
-Jede Änderung an den wichtigen Daten steht mit Zeitpunkt, Person, altem und neuem Wert im Änderungsprotokoll: Firmendaten, Zertifikate, Voranmeldungen und Übermittlungen, Kontakte, Rechnungen, Buchungen, Nummernkreise, Belege, Bank, Importe, Zuordnungen und Archivdateien. Dateien und verschlüsselte Inhalte stehen dort nicht, bei Dateien meist ihr Hash.
+Jede Änderung an den wichtigen Daten steht mit Zeitpunkt, Person, altem und neuem Wert im Änderungsprotokoll: Firmendaten, Zertifikate, Voranmeldungen und Übermittlungen, Kontakte, Rechnungen, Buchungen, Nummernkreise, Belege, Bank, Importe, Zuordnungen und Archivdateien. Dateien und verschlüsselte Inhalte stehen dort nicht, bei Dateien meist ihr Hash. Ansehen, filtern und als CSV herunterladen: [Änderungsprotokoll und Anmeldungen](aenderungsprotokoll.md).
 
 Haben hält außerdem fest, welche Version von Haben und PostgreSQL wann im Einsatz war, so bleibt nachvollziehbar, welche Programmlogik zu einem Buchungszeitpunkt aktiv war (GoBD, [BMF-Schreiben vom 28.11.2019](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Aussenpruefung/2019-11-28-GoBD-1.pdf), Rz. 150 und 154). Den Verlauf siehst du unter **Einstellungen › Prüfung und Betrieb › Version** und im Jahresarchiv (`protokoll/versionen.csv`).
 
@@ -701,7 +701,7 @@ Nicht bebuchbar sind die Konten, die ein Nebenbuch führt, weil eine Buchung dar
 | Klasse 9 (Saldenvorträge, statistische Konten) | – |
 | Privatkonten (SKR03 1800–1899, SKR04 2100–2199) | gibt es in GmbH und UG nicht |
 
-Das Datum darf nicht in der Zukunft liegen. Die Buchung ist sofort festgeschrieben und versiegelt wie jede andere (Herkunft „Manuell“); sie steht im Journal, in der Saldenliste, im Jahresexport und im DATEV-Export. Korrigiert wird mit **Stornieren** in den aufgeklappten Buchungszeilen: Die Gegenbuchung steht am selben Tag, damit sich beide im selben Zeitraum aufheben. Steuerschlüssel und Bemessungsgrundlagen dreht sie mit. Ist der Zeitraum einer freien Buchung schon gemeldet oder der Kontenrahmen inzwischen ein anderer, steht der Storno am Tag des Stornos, mit den Konten derselben Rolle im neuen Kontenrahmen.
+Das Datum darf nicht in der Zukunft liegen. Die Buchung ist sofort festgeschrieben und versiegelt wie jede andere (Herkunft „Manuell“); sie steht im Journal, in der Saldenliste, im Jahresexport und im DATEV-Export. Korrigiert wird mit **Stornieren** in den aufgeklappten Buchungszeilen, auf Wunsch mit Grund: Die Gegenbuchung steht am selben Tag, damit sich beide im selben Zeitraum aufheben. Steuerschlüssel und Bemessungsgrundlagen dreht sie mit. Ist der Zeitraum einer freien Buchung schon gemeldet oder der Kontenrahmen inzwischen ein anderer, steht der Storno am Tag des Stornos, mit den Konten derselben Rolle im neuen Kontenrahmen.
 
 ## GmbH und UG
 

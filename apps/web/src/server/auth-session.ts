@@ -51,7 +51,7 @@ export function sessionHooks(sso: boolean): SessionHooks {
           if (user?.enabled && !(session as { twoFactorVerified?: boolean }).twoFactorVerified) return;
         }
         const role = sso ? (session as { ssoRole?: string }).ssoRole : (await accountState(session.userId, authDatabase()))?.role;
-        if (isRolle(role)) await recordLogin(session.userId, role, loginMethod(ctx?.path), authTransaction());
+        if (isRolle(role)) await recordLogin(session.userId, role, loginMethod(ctx?.path), authTransaction(), session);
       },
     },
   };

@@ -75,6 +75,7 @@ const DIRECT_KINDS = [
   "lohnsteuer",
   "sozialversicherung",
   "zinsertrag",
+  "zuKlaeren",
 ] as const;
 
 /**

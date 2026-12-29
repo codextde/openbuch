@@ -45,6 +45,7 @@ export const KIND_LABEL = {
   kategorie: "Direkt",
   aufladung: AUFLADUNG.text,
   ueberzahlung: UEBERZAHLUNG.kurz,
+  zuKlaeren: "Zu klären",
 } as const;
 
 /**

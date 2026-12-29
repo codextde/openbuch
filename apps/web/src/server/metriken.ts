@@ -35,6 +35,7 @@ export const JOBS = [
   "file_check",
   "audit_checksum_mail",
   "exchange_mails",
+  "login_addresses",
 ] as const;
 export type Job = (typeof JOBS)[number];
 

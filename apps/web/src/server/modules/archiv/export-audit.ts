@@ -17,11 +17,12 @@ const SECRET_KEYS = new Set(["ciphertext", "pin_ciphertext", "calendar_token_has
  */
 const OWNER_ONLY: Record<string, readonly string[]> = { contact_notes: ["text"], contact_files: ["label", "filename", "sha256", "size"] };
 
-function withoutSecrets(table: string, value: unknown): unknown {
+/** Wert einer Zeile ohne Geheimnisse; `vollstaendig` für den Inhaber, sonst auch ohne, was nur er sehen darf */
+export function withoutSecrets(table: string, value: unknown, vollstaendig = false): unknown {
   if (!value || typeof value !== "object") return value;
   const entries = Object.entries(value as Record<string, unknown>).filter(([key]) => !SECRET_KEYS.has(key));
   const hidden = OWNER_ONLY[table];
-  if (hidden) return Object.fromEntries(entries.filter(([key]) => !hidden.includes(key)));
+  if (hidden && !vollstaendig) return Object.fromEntries(entries.filter(([key]) => !hidden.includes(key)));
   // Vom Zertifikat nur die unkritischen Metadaten
   if (table === "elster_certificates") {
     return Object.fromEntries(entries.filter(([key]) => ["id", "filename", "valid_until", "active", "uploaded_at"].includes(key)));

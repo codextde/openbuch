@@ -57,7 +57,7 @@ Der Lesezugang der Steuerberatung gilt immer, die Rechte kommen dazu. Bearbeiten
 
 ## Rechte ändern
 
-Im Menü **⋯** des Zugangs **Rechte ändern** wählen. Die Änderung gilt sofort und beendet die laufenden Sitzungen der Person. Dazugeben kannst du Rechte nur in den ersten fünf Minuten nach deiner Anmeldung, wegnehmen jederzeit. Jede Änderung steht mit altem und neuem Stand im [Änderungsprotokoll](buchhaltung.md#manipulationserkennung-hash-kette-und-siegel).
+Im Menü **⋯** des Zugangs **Rechte ändern** wählen. Die Änderung gilt sofort und beendet die laufenden Sitzungen der Person. Dazugeben kannst du Rechte nur in den ersten fünf Minuten nach deiner Anmeldung, wegnehmen jederzeit. Jede Änderung steht mit altem und neuem Stand im [Änderungsprotokoll](aenderungsprotokoll.md).
 
 Auch die Rolle lässt sich so wechseln, etwa von **Angebote und Rechnungen** zu Mitarbeiter. Zum Inhaber wird ein Zugang nur per Einladung, und ein Inhaber verliert seine Rechte nicht: Ihn kann ein anderer sperren oder entfernen, den letzten niemand.
 

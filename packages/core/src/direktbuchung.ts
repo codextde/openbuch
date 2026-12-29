@@ -43,6 +43,8 @@ export const DIRECT_BOOKINGS = {
   lohn: "Lohn/Gehalt an Mitarbeiter",
   lohnsteuer: "Lohnsteuer-Anmeldung (Zahlung oder Erstattung)",
   sozialversicherung: "SV-Beiträge an Krankenkasse oder Minijob-Zentrale",
+  // Geparkt, bis feststeht, was es war: durchlaufende Posten, ohne Wirkung auf Gewinn (§ 4 Abs. 3 Satz 2 EStG) und Umsatzsteuer
+  zuKlaeren: "Zu klären (vorerst ohne Gewinn und Umsatzsteuer)",
 } as const;
 
 /** Buchungen ohne Beleg, die eine Verbindlichkeit aus der Lohnabrechnung bezahlen; in der EÜR Ausgaben für Personal */
@@ -89,6 +91,7 @@ export const DIRECT_BOOKING_TEXT = {
   lohn: "Lohn/Gehalt",
   lohnsteuer: "Lohnsteuer",
   sozialversicherung: "SV-Beiträge",
+  zuKlaeren: "Zu klären",
 } as const satisfies Record<DirectBooking, string>;
 
 /** Buchungstext „Gegenseite · Buchungsart“; „privat“ ist in GmbH und UG das Gesellschafter-Verrechnungskonto */
@@ -122,6 +125,7 @@ const GEGENKONTO: Partial<Record<DirectBooking, EinKonto>> = {
   mahngebuehrGezahlt: "mahngebuehrGezahlt",
   verzugszinsGezahlt: "verzugszinsGezahlt",
   zinsertrag: "zinsertraege",
+  zuKlaeren: "verrechnung",
 };
 
 export function directPosting(kind: DirectBooking, amount: Cents, kontenrahmen: Kontenrahmen, rechtsform: Rechtsform): PostingLine[] {

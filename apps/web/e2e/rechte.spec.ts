@@ -11,7 +11,11 @@ import { angemeldet, anmelden, type Person, zugangAktion, zugangEntfernen, zugan
 
 test.use({ storageState: SESSION });
 
-const person = (name: string): Person => ({ name, email: `${name.toLowerCase().replaceAll(" ", ".")}@example.com`, password: "mitarbeiter-passwort-e2e" });
+const person = (name: string): Person => ({
+  name,
+  email: `${name.toLowerCase().replaceAll("ü", "ue").replaceAll(" ", ".")}@example.com`,
+  password: "mitarbeiter-passwort-e2e",
+});
 
 /** Adressen im Menü der Seite */
 async function menue(page: Page) {
@@ -25,8 +29,8 @@ async function menue(page: Page) {
 const VORLAGEN = [
   { vorlage: "Belege einreichen", sieht: ["/belege"], nicht: ["/rechnungen", "/bank", "/lohn", "/einstellungen", "/auswertungen"] },
   { vorlage: "Büro", sieht: ["/rechnungen", "/belege", "/kontakte"], nicht: ["/bank", "/lohn", "/einstellungen", "/auswertungen"] },
-  { vorlage: "Buchhaltung", sieht: ["/rechnungen", "/belege", "/bank", "/kasse", "/auswertungen", "/umsatzsteuer"], nicht: ["/lohn", "/einstellungen"] },
-  { vorlage: "Nur lesen", sieht: ["/rechnungen", "/belege", "/bank", "/auswertungen"], nicht: ["/lohn", "/einstellungen"] },
+  { vorlage: "Buchhaltung", sieht: ["/rechnungen", "/belege", "/bank", "/kasse", "/auswertungen", "/umsatzsteuer"], nicht: ["/lohn", "/lastschriften"] },
+  { vorlage: "Nur lesen", sieht: ["/rechnungen", "/belege", "/bank", "/auswertungen"], nicht: ["/lohn"] },
   { vorlage: "Lohn", sieht: ["/lohn"], nicht: ["/rechnungen", "/belege", "/bank", "/auswertungen", "/einstellungen"] },
 ];
 
@@ -62,7 +66,7 @@ test("Rechte einzeln ändern: gilt sofort, beendet die Sitzung", async ({ page: 
   test.setTimeout(240_000);
   const kim = person("Kim Beispiel");
   const { context, page } = await zugangMitRechten(owner, browser, kim, "Mitarbeiter", "Belege einreichen");
-  await expect(page).toHaveURL(/\/belege$/);
+  await expect(page).toHaveURL(/\/belege(\?|$)/);
   expect((await page.request.get("/api/bankbeleg/00000000-0000-4000-8000-000000000000")).status()).toBe(403);
 
   await gehe(owner, "/einstellungen?bereich=sicherheit");

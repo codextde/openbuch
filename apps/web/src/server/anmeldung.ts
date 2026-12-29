@@ -1,5 +1,6 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
+import { geraetFesthalten, type Herkunft } from "./anmeldung-geraet.ts";
 import { withActor } from "./db/actor.ts";
 import { db, schema, type Db, type Tx } from "./db/index.ts";
 import type { Rolle } from "../lib/rollen.ts";
@@ -86,8 +87,11 @@ export function loginMethod(path: string | undefined): string {
 }
 
 /** Protokolliert eine Anmeldung, Akteur ist das Konto selbst; im SSO-Callback in dessen Transaktion */
-export async function recordLogin(userId: string, role: Rolle, method: string, transaction?: Tx): Promise<void> {
-  const write = (tx: Tx) => tx.insert(schema.userLogins).values({ userId, role, method });
+export async function recordLogin(userId: string, role: Rolle, method: string, transaction?: Tx, herkunft?: Herkunft): Promise<void> {
+  const write = async (tx: Tx) => {
+    const [login] = await tx.insert(schema.userLogins).values({ userId, role, method }).returning({ id: schema.userLogins.id });
+    if (login && herkunft) await geraetFesthalten(tx, login.id, userId, herkunft);
+  };
   if (!transaction) return void (await withActor(userId, write));
   await transaction.execute(sql`select set_config('haben.actor', ${userId}, true)`);
   await write(transaction);

@@ -1,7 +1,7 @@
 import { einzelBilanzgewinn } from "./bilanzgewinn.ts";
 import { abgabeNichtErsetzt } from "./abgabe-stand.ts";
 import { kleinunternehmerAbzuege } from "./euer-ku.ts";
-import { isEinzelunternehmen, gewinnermittlungImJahr } from "@haben/core";
+import { isEinzelunternehmen, gewinnermittlungImJahr, kalenderjahrZeitraum } from "@haben/core";
 import { euerTotals, euerUstUmgliedern, type ElsterClient, type ElsterResult, type EuerFigures } from "@haben/elster";
 import { and, desc, eq } from "drizzle-orm";
 import type { Betrieb } from "../kostenstellen/index.ts";
@@ -30,6 +30,7 @@ import {
 } from "../auswertungen/index.ts";
 import { SPERRE, uebermitteln } from "../elster/index.ts";
 
+import { zuKlaerenHinweis } from "../austausch/index.ts";
 import { AnnualError } from "./fehler.ts";
 import { erklaerteZeilen } from "./zeilenwerte.ts";
 import { abgabeImVerlauf, gesendeteEuerWerte, iabBerichtigungNoetig, jahreserklaerungAbgabe, submissions } from "./abgaben.ts";
@@ -122,7 +123,12 @@ export async function annualOverview(year: number, today: string) {
   const euer = await euerYear(year);
   const steuergewinn = isEinzelunternehmen(company.rechtsform) && gewinnermittlungImJahr(company, year) === "bilanz" ? await einzelBilanzgewinn(year) : euer;
   // Eine Zeile für alles, was in den Firmendaten fehlt; die Anlage EÜR nennt dazu Einkunftsart und Art des Betriebs
-  const base = (weitere: CompanyField[] = []) => [...yearIssues(year, today), ...companyDataIssues(company, weitere)];
+  const geparkt = await zuKlaerenHinweis(kalenderjahrZeitraum(year).bis, "Gewinn und Umsatzsteuer daraus fehlen.");
+  const base = (weitere: CompanyField[] = []): Issue[] => [
+    ...yearIssues(year, today),
+    ...(geparkt ? [{ tone: "hinweis" as const, text: geparkt, link: "/austausch" as const }] : []),
+    ...companyDataIssues(company, weitere),
+  ];
   // Eine außerhalb von Haben abgegebene Erklärung zählt als erledigt und trägt ihren Betrag (Umsatzsteuer: Abschlusszahlung, EÜR: Gewinn)
   const { sent: ustAbgabe, submitted: ustVermerk } = abgabeImVerlauf(history, "ust", null);
   const { sent: euerAbgabe, submitted: euerVermerk } = abgabeImVerlauf(history, "euer", null);

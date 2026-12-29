@@ -1,3 +1,4 @@
+import { StornoGrundFeld } from "../../../openbuch/protokoll/StornoGrund.tsx";
 import { RueckfragenKarte } from "../../../openbuch/austausch/RueckfragenKarte.tsx";
 import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { belegartWorte, formatEuro, KORREKTUR_MIT_KAUTION, positionNumbers } from "@haben/core";
@@ -203,9 +204,10 @@ function Korrigieren({ data, action }: { data: Detail; action: Pick<ReturnType<t
   const cancel = useServerFn(cancelFinalInvoice);
   const correct = useServerFn(correctFinalInvoice);
   const [confirming, setConfirming] = useState(false);
+  const [grund, setGrund] = useState("");
   const onCancel = () => {
     void action.run(async () => {
-      const storno = await cancel({ data: invoice.id });
+      const storno = await cancel({ data: { id: invoice.id, grund } });
       await router.invalidate();
       await navigate({ to: "/rechnungen/$id", params: { id: storno.id } });
     });
@@ -241,6 +243,7 @@ function Korrigieren({ data, action }: { data: Detail; action: Pick<ReturnType<t
           Es wird sofort eine Stornorechnung mit neuer Nummer erzeugt.
           {hatKorrekturen && " Jede festgeschriebene Korrektur bekommt ein eigenes Storno."}
         </p>
+        <StornoGrundFeld art="rechnung" onChange={setGrund} />
       </ConfirmDialog>
       <KorrekturAktionen
         art={invoice.documentType}
@@ -250,7 +253,10 @@ function Korrigieren({ data, action }: { data: Detail; action: Pick<ReturnType<t
         preise={invoice.priceMode}
         rest={data.correctionRemainder}
         gesperrt={data.lines.some((line) => line.kaution) ? `${KORREKTUR_MIT_KAUTION}.` : null}
-        onCancel={() => setConfirming(true)}
+        onCancel={() => {
+          setGrund("");
+          setConfirming(true);
+        }}
         onCorrect={onCorrect}
       />
     </section>

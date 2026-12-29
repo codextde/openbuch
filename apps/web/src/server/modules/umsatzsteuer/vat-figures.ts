@@ -211,7 +211,7 @@ export interface PreflightIssue {
   tone: "warn" | "info";
   text: string;
   /** Wohin der Hinweis führt; die gefilterte Liste dazu liefert vorpruefungZiel (lib/vorpruefung-ziel.ts) */
-  link: "/bank" | "/belege" | "/rechnungen" | "/rechnungen/wiederkehrend" | "/dauerbelege" | "/konten" | "/buchungen";
+  link: "/bank" | "/belege" | "/rechnungen" | "/rechnungen/wiederkehrend" | "/dauerbelege" | "/konten" | "/buchungen" | "/austausch";
   /** Nur bei `/bank`: offene Umsätze dieser Richtung im Zeitraum */
   bewegung?: "zugang" | "abgang";
   /** Nur bei `/bank`: das eine Konto, um das es geht */

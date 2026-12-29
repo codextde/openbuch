@@ -1,15 +1,12 @@
 import type { Todo } from "../../components/UebersichtAufgaben.tsx";
 
-/** „Zu erledigen“ auf der Übersicht: Fragen, die auf die Firma warten */
-export function austauschAufgaben({ fuerMich }: { fuerMich: number }): Todo[] {
-  if (fuerMich === 0) return [];
+/** „Zu erledigen“ auf der Übersicht: Fragen, die auf die Firma warten, und geparkte Umsätze */
+export function austauschAufgaben({ fuerMich, zuKlaeren }: { fuerMich: number; zuKlaeren: number }): Todo[] {
+  const link = { action: "Ansehen", tone: "info", to: "/austausch" } as const;
   return [
-    {
-      title: `${fuerMich} ${fuerMich === 1 ? "Frage" : "Fragen"} der Steuerberatung`,
-      detail: "Neue Fragen und Antworten",
-      action: "Ansehen",
-      tone: "info",
-      to: "/austausch",
-    },
+    ...(fuerMich > 0 ? [{ title: `${fuerMich} ${fuerMich === 1 ? "Frage" : "Fragen"} der Steuerberatung`, detail: "Neue Fragen und Antworten", ...link }] : []),
+    ...(zuKlaeren > 0
+      ? [{ title: `${zuKlaeren} ${zuKlaeren === 1 ? "Umsatz" : "Umsätze"} zu klären`, detail: "Geparkt, noch ohne Gewinn und Umsatzsteuer", ...link }]
+      : []),
   ];
 }

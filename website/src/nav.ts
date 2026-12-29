@@ -48,6 +48,7 @@ export const nav: Nav = [
       ["steuerberatung", "Zugang für die Steuerberatung"],
       ["rechte", "Rechte je Person"],
       ["austausch", "Austausch mit der Steuerberatung"],
+      ["aenderungsprotokoll", "Änderungsprotokoll und Anmeldungen"],
       ["einrichtung-echtbetrieb", "Von der Testinstanz in den Echtbetrieb"],
       {
         label: "Bedienung",

@@ -87,6 +87,34 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_sicherheit",
+        "name": "openbuch_sicherheit_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheit_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_sicherheit FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_sicherheit",
+        "name": "openbuch_sicherheit_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheit_truncate BEFORE TRUNCATE ON public.openbuch_sicherheit FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_stornogruende",
+        "name": "openbuch_stornogruende_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_stornogruende_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_stornogruende FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_stornogruende",
+        "name": "openbuch_stornogruende_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_stornogruende_truncate BEFORE TRUNCATE ON public.openbuch_stornogruende FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.\"user\"",
         "name": "user_openbuch_rolle_sitzungen",
         "enabled": "O",

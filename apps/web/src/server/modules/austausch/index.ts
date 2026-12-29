@@ -1,6 +1,6 @@
 /*
  * Austausch mit der Steuerberatung: Rückfragen zu Belegen, Umsätzen und Rechnungen, Angaben zur Kanzlei und ihre
- * Empfehlung für den Export, E-Mails zu Neuem.
+ * Empfehlung für den Export, E-Mails zu Neuem, Umsätze unter „Zu klären“.
  *
  * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
@@ -20,4 +20,5 @@ export {
   stelleRueckfrage,
 } from "./rueckfragen.ts";
 export { mailsAn, setzeMails, versendeAusstehende } from "./benachrichtigung.ts";
+export { type ZuKlaeren, zuKlaeren, zuKlaerenHinweis, zuKlaerenStand } from "./zu-klaeren.ts";
 export { empfehlungSchema, kanzleiSchema, ladeKanzlei, speichereEmpfehlung, speichereKanzlei } from "./kanzlei.ts";

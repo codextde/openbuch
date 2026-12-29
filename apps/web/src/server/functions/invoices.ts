@@ -22,7 +22,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { bankkontoStand } from "../../lib/kontenkarten.ts";
 import { ausbuchbarerRest, invoicePaymentList, listAccounts, listWriteOffs, zahlungVonHandMoeglich } from "../modules/bank/index.ts";
-import { buchungenZu } from "../modules/buchhaltung/index.ts";
+import { buchungenZu, stornoGrundSchema, stornoGruende } from "../modules/buchhaltung/index.ts";
 import { openPositions, umsatzImMonat } from "../modules/auswertungen/index.ts";
 import { deliverSoon, deliveryForInvoice } from "../modules/ablage/index.ts";
 import { serviceEntriesOfInvoice } from "../modules/leistungen/index.ts";
@@ -240,6 +240,7 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
       /** Vereinbarungen über Raten (#4065), die neueste zuerst; der Stand der Raten steht in statusFacts.raten */
       ratenzahlungen: result.invoice.kind === "rechnung" ? await ratenzahlungenZu(data) : [],
       ratenMoeglich: result.invoice.kind === "rechnung" && hoechstensRaten(listed?.open ?? 0) > 1 && !listed?.raten && ratenHindernis(result.invoice) === null,
+      stornoGruende: await stornoGruende([data, ...result.correctedBy.map(({ id }) => id)]),
       writeOffs: result.invoice.status === "final" ? await listWriteOffs({ invoiceId: data }) : [],
       /** Höchstens ausbuchbar: offen, gemindert um offene Korrekturen (#2136), wie es das Ausbuchen auf dem Server prüft */
       ausbuchbar: (listed?.open ?? 0) > 0 ? (await ausbuchbarerRest(data)).rest : 0,
@@ -306,9 +307,9 @@ export const removeInvoiceDraft = createServerFn({ method: "POST" })
 
 export const cancelFinalInvoice = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.uuid())
+  .validator(z.object({ id: z.uuid(), grund: stornoGrundSchema }))
   .handler(async ({ data, context }) => {
-    const storno = await cancelInvoice(context.user.id, data, today());
+    const storno = await cancelInvoice(context.user.id, data.id, today(), data.grund);
     deliverSoon();
     return { id: storno.id, number: storno.number };
   });
