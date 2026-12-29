@@ -27,6 +27,8 @@
 @media (max-width: 760px) {
   .zahlung-cols { grid-template-columns: 28px minmax(0, 1fr) auto 36px; }
   .zahlung-cols > :nth-child(6) { grid-column: 4; grid-row: 1; align-self: start; }
+  /* Abgeschnitten fehlte dort der Zeitraum der Steuer */
+  .zahlung-wer .ellipsis { white-space: normal; overflow-wrap: anywhere; }
   .zahlung-erzeugt-cols { grid-template-columns: minmax(0, 1fr) auto 36px; row-gap: 4px; }
   .zahlung-erzeugt-cols > :nth-child(1), .zahlung-erzeugt-cols > :nth-child(3) { display: none; }
   .zahlung-erzeugt-cols > :nth-child(2) { grid-column: 1; grid-row: 1; }
