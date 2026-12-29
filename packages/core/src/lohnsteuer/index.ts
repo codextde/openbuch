@@ -1,11 +1,20 @@
 import { fehlendeJahre } from "../jahressperre.ts";
 import type { Cents } from "../money.ts";
-import { type PapAusgabe, type PapEingabe, type PapJahr, papLaufenderArbeitslohn, vkvlzz2025 } from "./pap.ts";
+import {
+  type PapAusgabe,
+  type PapEingabe,
+  type PapJahr,
+  papLaufenderArbeitslohn,
+  papSonstigerBezug,
+  type PapSonstigerBezug,
+  type PapSonstigerBezugAusgabe,
+  vkvlzz2025,
+} from "./pap.ts";
 import { PAP_2025 } from "./pap-2025.ts";
 import { PAP_2026 } from "./pap-2026.ts";
 
 export { kirchensteuerSatzBasispunkte, lohnkirchensteuer } from "./kirchensteuer.ts";
-export type { PapAusgabe, PapEingabe } from "./pap.ts";
+export type { PapAusgabe, PapEingabe, PapSonstigerBezug } from "./pap.ts";
 
 /**
  * Lohnsteuer für einen Lohnzahlungszeitraum nach dem Programmablaufplan (PAP) des BMF, mit Jahressperre.
@@ -42,26 +51,22 @@ export const lohnsteuerPapQuelle = (jahr: number): PapJahr["quelle"] | null => {
 };
 
 /**
- * Eingaben, die Haben noch nicht rechnet. Der PAP kennt sie; sie brauchen aber weitere Angaben (voraussichtlicher
- * Jahresarbeitslohn, Versorgungsbeginn, Geburtsjahr), und Haben hat dafür noch keine Prüffälle des BMF. Ist
- * eines davon gesetzt und nicht null, gibt `lohnsteuer` „nicht unterstützt“ zurück.
+ * Eingaben, die `lohnsteuer` nicht rechnet: Vermögensbeteiligungen und Versorgungsbezüge gibt es in Haben nicht, sonstige
+ * Bezüge rechnet `lohnsteuerSonstigerBezug`. Ist eines davon gesetzt und nicht null, kommt „nicht unterstützt“ zurück.
  */
 export interface NichtUnterstuetzteEingabe {
-  /** Sonstige Bezüge (Einmalzahlungen, Abfindungen, Vergütungen für mehrere Jahre) in Cent */
+  /** Sonstige Bezüge in Cent */
   SONSTB?: Cents;
   /** Nicht zu besteuernde Vorteile bei Vermögensbeteiligungen in Cent */
   MBV?: Cents;
   /** In RE4 enthaltene Versorgungsbezüge in Cent */
   VBEZ?: Cents;
-  /** 1, wenn der Altersentlastungsbetrag zu berücksichtigen ist (64. Lebensjahr vollendet) */
-  ALTER1?: 0 | 1;
 }
 
 const NICHT_UNTERSTUETZT: Record<keyof NichtUnterstuetzteEingabe, string> = {
   SONSTB: "sonstige Bezüge",
   MBV: "Vermögensbeteiligungen",
   VBEZ: "Versorgungsbezüge",
-  ALTER1: "Altersentlastungsbetrag",
 };
 
 /** Eingabe wie im PAP; fehlende Merker gelten wie dort als 0 */
@@ -69,7 +74,8 @@ export type LohnsteuerEingabe = Pick<PapEingabe, "LZZ" | "RE4" | "STKL"> & Parti
 
 export type LohnsteuerErgebnis = ({ ok: true } & PapAusgabe) | { ok: false; grund: "nicht-hinterlegt" | "nicht-unterstuetzt" | "ungueltig"; meldung: string };
 
-const fehler = (grund: Extract<LohnsteuerErgebnis, { ok: false }>["grund"], meldung: string): LohnsteuerErgebnis => ({ ok: false, grund, meldung });
+type Fehler = Extract<LohnsteuerErgebnis, { ok: false }>;
+const fehler = (grund: Fehler["grund"], meldung: string): Fehler => ({ ok: false, grund, meldung });
 
 const ganzNichtNegativ = (n: number) => Number.isSafeInteger(n) && n >= 0;
 const imBereich = (n: number, bis: number) => ganzNichtNegativ(n) && n <= bis;
@@ -90,6 +96,8 @@ function pruefe(e: PapEingabe): string | null {
     [ganzNichtNegativ(e.LZZFREIB) && ganzNichtNegativ(e.LZZHINZU), "LZZFREIB und LZZHINZU müssen ganze, nicht negative Beträge in Cent sein"],
     [ganzNichtNegativ(e.f) && e.f > 0 && e.f <= 1000, "f muss ein Faktor über 0 bis 1000 Tausendstel sein"],
     [e.f === 1000 || e.STKL === 4, "Einen Faktor gibt es nur in Steuerklasse IV (§ 39f EStG)"],
+    [imBereich(e.ALTER1, 1), "ALTER1 muss 0 oder 1 sein"],
+    [e.ALTER1 === 0 || (imBereich(e.AJAHR, 9999) && e.AJAHR > 0), "Mit ALTER1 muss AJAHR das Kalenderjahr nach dem 64. Lebensjahr nennen"],
   ];
   return pruefungen.find(([gilt]) => !gilt)?.[1] ?? null;
 }
@@ -97,11 +105,7 @@ function pruefe(e: PapEingabe): string | null {
 /** Wertebereich der nicht unterstützten Eingaben: Ein falscher Wert ist ungültig, nicht „nicht unterstützt“ */
 function pruefeNichtUnterstuetzte(e: NichtUnterstuetzteEingabe): string | null {
   const cent = [e.SONSTB, e.MBV, e.VBEZ].every((n) => n === undefined || ganzNichtNegativ(n));
-  const pruefungen: [boolean, string][] = [
-    [cent, "SONSTB, MBV und VBEZ müssen ganze, nicht negative Beträge in Cent sein"],
-    [e.ALTER1 === undefined || imBereich(e.ALTER1, 1), "ALTER1 muss 0 oder 1 sein"],
-  ];
-  return pruefungen.find(([gilt]) => !gilt)?.[1] ?? null;
+  return cent ? null : "SONSTB, MBV und VBEZ müssen ganze, nicht negative Beträge in Cent sein";
 }
 
 function nichtUnterstuetzt(e: NichtUnterstuetzteEingabe): string | null {
@@ -112,12 +116,8 @@ function nichtUnterstuetzt(e: NichtUnterstuetzteEingabe): string | null {
   return gesetzt.length === 0 ? null : gesetzt.map((name) => `${NICHT_UNTERSTUETZT[name]} (${name})`).join(", ");
 }
 
-/**
- * Lohnsteuer (LSTLZZ), Solidaritätszuschlag (SOLZLZZ) und Bemessungsgrundlage der Kirchensteuer (BK) für einen
- * laufenden Lohnzahlungszeitraum des Jahres, alles in Cent. Fehler kommen als Wert zurück: ein Jahr ohne PAP,
- * ein Fall, den Haben noch nicht rechnet, oder eine Eingabe außerhalb des Wertebereichs.
- */
-export function lohnsteuer(jahr: number, eingabe: LohnsteuerEingabe): LohnsteuerErgebnis {
+/** Eingabe mit den Vorgaben des PAP und dem Jahr, oder warum sie sich nicht rechnen lässt */
+function vorbereitet(jahr: number, eingabe: LohnsteuerEingabe): { ok: true; e: PapEingabe; pap: PapJahr } | Fehler {
   const pap = PAP_JAHRE[jahr];
   if (!pap) return fehler("nicht-hinterlegt", `Lohnsteuer ${jahr} ist noch nicht hinterlegt.`);
   const e: PapEingabe = {
@@ -138,12 +138,43 @@ export function lohnsteuer(jahr: number, eingabe: LohnsteuerEingabe): Lohnsteuer
     LZZFREIB: eingabe.LZZFREIB ?? 0,
     LZZHINZU: eingabe.LZZHINZU ?? 0,
     f: eingabe.f ?? 1000,
+    ALTER1: eingabe.ALTER1 ?? 0,
+    AJAHR: eingabe.AJAHR ?? 0,
   };
   const ungueltig = pruefe(e) ?? pruefeNichtUnterstuetzte(eingabe);
   if (ungueltig) return fehler("ungueltig", `${ungueltig}.`);
-  const offen = nichtUnterstuetzt(eingabe);
+  // Für 2025 sind Altersentlastungsbetrag und sonstige Bezüge nicht übertragen
+  const offen = nichtUnterstuetzt(eingabe) ?? (e.ALTER1 === 1 && pap.jahr === 2025 ? "Altersentlastungsbetrag (ALTER1)" : null);
   if (offen) return fehler("nicht-unterstuetzt", `Lohnsteuer mit ${offen} ist nicht unterstützt.`);
-  return { ok: true, ...papLaufenderArbeitslohn(e, pap) };
+  return { ok: true, e, pap };
+}
+
+/**
+ * Lohnsteuer (LSTLZZ), Solidaritätszuschlag (SOLZLZZ) und Bemessungsgrundlage der Kirchensteuer (BK) für einen
+ * laufenden Lohnzahlungszeitraum des Jahres, alles in Cent. Fehler kommen als Wert zurück: ein Jahr ohne PAP,
+ * ein Fall, den Haben noch nicht rechnet, oder eine Eingabe außerhalb des Wertebereichs.
+ */
+export function lohnsteuer(jahr: number, eingabe: LohnsteuerEingabe): LohnsteuerErgebnis {
+  const v = vorbereitet(jahr, eingabe);
+  return v.ok ? { ok: true, ...papLaufenderArbeitslohn(v.e, v.pap) } : v;
+}
+
+/**
+ * Steuern auf einen sonstigen Bezug (§ 39b Abs. 3 EStG), etwa Weihnachtsgeld, neben den Merkmalen des laufenden Lohns: der
+ * Unterschied der Jahressteuer mit und ohne ihn, in Cent
+ */
+export function lohnsteuerSonstigerBezug(
+  jahr: number,
+  eingabe: LohnsteuerEingabe,
+  bezug: PapSonstigerBezug,
+): ({ ok: true } & PapSonstigerBezugAusgabe) | Fehler {
+  const v = vorbereitet(jahr, eingabe);
+  if (!v.ok) return v;
+  if (v.pap.jahr === 2025) return fehler("nicht-unterstuetzt", `Lohnsteuer auf sonstige Bezüge ist für ${jahr} nicht hinterlegt.`);
+  if (!Object.values(bezug).every(ganzNichtNegativ) || bezug.SONSTENT > bezug.SONSTB) {
+    return fehler("ungueltig", "Sonstiger Bezug und Jahresarbeitslohn müssen ganze, nicht negative Beträge in Cent sein.");
+  }
+  return { ok: true, ...papSonstigerBezug(v.e, bezug, v.pap) };
 }
 
 /** Zeile 28 der Lohnsteuerbescheinigung für privat versicherte Geschäftsführer ohne Zuschuss, monatlich in Cent. */

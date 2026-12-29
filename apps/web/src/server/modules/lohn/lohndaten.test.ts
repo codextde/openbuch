@@ -114,6 +114,52 @@ describe.skipIf(!testDatabaseUrl)("Lohndaten mit Beginn (Postgres)", () => {
     expect((await monat(id, 10))!.mitarbeiter.lohn).toMatchObject({ steuerklasse: 3, monatsgehalt: 3500_00 });
   });
 
+  it("vergleicht festgeschriebene Monate aus der Zeit vor den Fassungen nicht mit den Daten von heute", async () => {
+    const [alt] =
+      await sql`insert into employees (personalnummer, vorname, nachname, strasse, plz, ort, geburtsdatum, steuer_id, iban, art, monatsgehalt, eintritt)
+      values (7, 'Jan', 'Alt', 'Lindenweg 1', '28195', 'Bremen', '1980-01-01', '57549285017', 'DE89370400440532013000', 'minijob', 50000, '2025-01-01')
+      returning id`;
+    const id = alt!.id as string;
+    await fest((await monat(id, 8))!.id);
+    // So änderte sich ein Gehalt vor der Umstellung: nur in der Zeile
+    await sql`update employees set monatsgehalt = 52000`;
+    const stand = async () => (await lohn.monatsuebersicht(2026, 8)).zeilen[0]!.payslips[0]!.ueberholt;
+    expect(await stand()).toBe(false);
+    // Die erste Änderung mit Beginn legt die Fassungen an; der August behält seine Daten
+    await lohn.saveEmployee(actor, id, { ...(await lohn.getEmployee(id))!, monatsgehalt: 540_00 }, { gueltigAb: "2026-11" });
+    expect((await fassungen(id)).map((f) => [f.ab, f.gehalt])).toEqual([
+      ["2025-01-01", 500_00],
+      ["2026-09-01", 520_00],
+      ["2026-11-01", 540_00],
+    ]);
+    expect(await stand()).toBe(false);
+  });
+
+  it("rechnet ein neues Beschäftigungsverhältnis mit Pflegeversicherung erst, wenn die Frage nach Kindern beantwortet ist", async () => {
+    // Minijob aus der Zeit vor der Erfassung: weder Kinder noch Zuschlag
+    const [alt] =
+      await sql`insert into employees (personalnummer, vorname, nachname, strasse, plz, ort, geburtsdatum, steuer_id, iban, art, monatsgehalt, eintritt)
+      values (7, 'Jan', 'Alt', 'Lindenweg 1', '28195', 'Bremen', '1980-01-01', '57549285017', 'DE89370400440532013000', 'minijob', 50000, '2025-01-01')
+      returning id`;
+    const id = alt!.id as string;
+    const angestellt = { ...ANGESTELLTE, vorname: "Jan", nachname: "Alt", monatsgehalt: 3000_00, kinderlosenzuschlag: false, eintritt: "2025-01-01" };
+    await lohn.saveEmployee(actor, id, angestellt, { gueltigAb: "2026-10" });
+    const r = await lohn.abrechnen(actor, { year: 2026, month: 10, zahltag: "2026-10-26" });
+    expect(r).toMatchObject({ angelegt: 0, fehler: [expect.objectContaining({ meldung: expect.stringContaining("ob die Person Kinder hat") })] });
+    expect((await lohn.monatspruefung(2026, 10))[0]).toMatchObject({ schwere: "sperrt", text: expect.stringContaining("ob die Person Kinder hat") });
+    await lohn.saveEmployee(actor, id, angestellt, { angaben: { kinder: [] } });
+    // 1,8 % und 0,6 % Zuschlag aus 3.000 €
+    expect((await monat(id, 10))!.sv.pv.an).toBe(72_00);
+  });
+
+  it("rechnet nicht mit Schlüsseln, die andere Beiträge bedeuten, etwa für Auszubildende oder Rentner", async () => {
+    const id = await lohn.saveEmployee(actor, null, { ...ANGESTELLTE, personengruppe: "102", schluesselNotiz: "Ausbildung" });
+    const { fehler } = await lohn.abrechnen(actor, { year: 2026, month: 10, zahltag: "2026-10-26" });
+    expect(fehler).toEqual([expect.objectContaining({ meldung: expect.stringContaining("Mit Personengruppe 102") })]);
+    await lohn.saveEmployee(actor, id, ANGESTELLTE);
+    expect(await monat(id, 10)).toBeDefined();
+  });
+
   it("rechnet Zuschlag und Abschläge der Pflegeversicherung aus den Geburtsdaten", async () => {
     const kind = (geburtsdatum: string) => ({ vorname: "Kim", geburtsdatum, nachweisAm: "2026-01-02" });
     const id = await lohn.saveEmployee(actor, null, ANGESTELLTE, { angaben: { kinder: [kind("2001-10-20"), kind("2015-01-01")] } });
@@ -125,7 +171,11 @@ describe.skipIf(!testDatabaseUrl)("Lohndaten mit Beginn (Postgres)", () => {
     const id = await lohn.saveEmployee(actor, null, ANGESTELLTE, { angaben: { geburtsname: "Kurz", kinder: [] } });
     const p = await monat(id, 10);
     await fest(p!.id);
-    await expect(lohn.beendeBeschaeftigung(actor, { id, austritt: "2026-09-30" })).rejects.toThrow(/Oktober 2026 ist schon eine Abrechnung/);
+    // Mitten im festgeschriebenen Monat geht auch über das Formular nicht
+    for (const austritt of ["2026-09-30", "2026-10-30"]) {
+      await expect(lohn.beendeBeschaeftigung(actor, { id, austritt })).rejects.toThrow(/Für Oktober 2026 .* festgeschrieben\. Storniere/);
+      await expect(lohn.saveEmployee(actor, id, { ...ANGESTELLTE, austritt })).rejects.toThrow(/Für Oktober 2026 .* festgeschrieben\. Storniere/);
+    }
     await lohn.beendeBeschaeftigung(actor, { id, austritt: "2026-10-31", grund: "Eigene Kündigung" });
     const neu = await lohn.wiedereinstellen(actor, { id, eintritt: "2027-02-01" });
     expect(await lohn.mitarbeiterSeite(neu)).toMatchObject({
@@ -177,7 +227,7 @@ describe.skipIf(!testDatabaseUrl)("Lohndaten mit Beginn (Postgres)", () => {
     expect(await sql`select count(*)::int as n from journal_entries where source_type = 'lohn'`).toEqual([{ n: 1 }]);
   });
 
-  it("bucht den Zuschuss zur privaten Krankenversicherung mit der Auszahlung", async () => {
+  it("bucht den Zuschuss zur privaten Krankenversicherung mit der Auszahlung und nennt ihn im Lohnkonto steuerfrei", async () => {
     const id = await lohn.saveEmployee(actor, null, {
       ...ANGESTELLTE,
       monatsgehalt: 7000_00,
@@ -185,6 +235,7 @@ describe.skipIf(!testDatabaseUrl)("Lohndaten mit Beginn (Postgres)", () => {
       pkvBasisbeitrag: 520_00,
       pkvBeitragKv: 600_00,
       pkvBeitragPv: 80_00,
+      freibetrag: 120_00,
     });
     const p = await monat(id, 10);
     expect(p!.mitarbeiter.beitragsgruppen).toBe("0110");
@@ -193,6 +244,8 @@ describe.skipIf(!testDatabaseUrl)("Lohndaten mit Beginn (Postgres)", () => {
     const [zeile] = await sql`select sum(credit)::int as haben from journal_lines where account = '3720'`;
     expect(zeile!.haben).toBe(p!.auszahlung);
     expect(await sql`select (sum(debit) - sum(credit))::int as rest from journal_lines`).toEqual([{ rest: 0 }]);
+    const { konto } = (await lohn.lohnkontoDesJahres(id, 2026))!;
+    expect(konto.zeilen[0]).toMatchObject({ steuerfrei: 340_00, merkmale: expect.stringMatching(/Frb 120,00/) });
   });
 
   it("lässt einen Minijob zweimal im Zeitjahr mit Grund über die Grenze, ein drittes Mal nicht", async () => {

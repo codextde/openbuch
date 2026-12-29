@@ -19,15 +19,15 @@ import {
 
 /**
  * Lohnsteuer, Solidaritätszuschlag und Bemessungsgrundlage der Kirchensteuer für einen laufenden
- * Lohnzahlungszeitraum nach dem Programmablaufplan (PAP) des BMF für die maschinelle Berechnung der Lohnsteuer.
+ * Lohnzahlungszeitraum und für sonstige Bezüge nach dem Programmablaufplan (PAP) des BMF für die maschinelle Berechnung der Lohnsteuer.
  *
  * Von Hand aus dem amtlichen PAP-XML übertragen (Herkunft und Version in `pap-2025.ts` und `pap-2026.ts`).
  * Die Seitenangaben beziehen sich auf den PAP 2026. Die Namen der Felder sind die des PAP. Der PAP rechnet
  * mit veränderlichen Feldern einer Java-Klasse; hier gibt jede Methode ihre Ergebnisse zurück.
  *
- * Übertragen ist nur der laufende Arbeitslohn ohne Versorgungsbezüge und Altersentlastungsbetrag. Mit diesen Eingaben
- * sind im PAP FVB, FVBZ und ALTE null; `lohnsteuer` in `index.ts` lehnt die übrigen Fälle ab, bevor sie hier ankommen.
- * Sonstige Bezüge (MSONST) fehlen ganz: Ohne SONSTB und MBV ändert MSONST an LSTLZZ, SOLZLZZ und BK nichts.
+ * Übertragen sind der laufende Arbeitslohn, für 2026 auch sonstige Bezüge (MSONST) und der Altersentlastungsbetrag. Ohne
+ * Versorgungsbezüge sind im PAP FVB und FVBZ null; `lohnsteuer` in `index.ts` lehnt die übrigen Fälle ab, bevor sie hier
+ * ankommen.
  */
 
 /** Werte eines Jahres, die im PAP als Zahlen in den Methoden stehen */
@@ -85,6 +85,10 @@ export interface Pap2026 extends PapBasis {
   jahr: 2026;
   BBGRVALV: Dezimal;
   AVSATZAN: Dezimal;
+  /** TAB4: Prozentsätze des Altersentlastungsbetrags nach dem Jahr nach Vollendung des 64. Lebensjahres (§ 24a EStG) */
+  altersentlastung: readonly Dezimal[];
+  /** Höchstbetrag zum vollen Satz (TAB5 ist TAB4 mal diesem Betrag) */
+  altersentlastungHoechstbetrag: Dezimal;
 }
 
 export type PapJahr = Pap2025 | Pap2026;
@@ -125,6 +129,31 @@ export interface PapEingabe {
   LZZHINZU: Cents;
   /** Faktor im Faktorverfahren (Steuerklasse IV) in Tausendsteln; 1000 heißt ohne (im PAP af = 0) */
   f: number;
+  /** 1, wenn das 64. Lebensjahr vor Beginn des Kalenderjahres vollendet war (§ 24a EStG) */
+  ALTER1: 0 | 1;
+  /** Kalenderjahr nach der Vollendung des 64. Lebensjahres; nur mit ALTER1 */
+  AJAHR: number;
+}
+
+/** Eingaben für einen sonstigen Bezug (MSONST), alles in Cent */
+export interface PapSonstigerBezug {
+  /** Sonstiger Bezug */
+  SONSTB: Cents;
+  /** Darin enthaltene Entschädigungen nach § 24 Nr. 1 EStG */
+  SONSTENT: Cents;
+  /** Voraussichtlicher Jahresarbeitslohn mit schon gezahlten, ohne diesen sonstigen Bezug */
+  JRE4: Cents;
+  /** Jahresfreibetrag und Jahreshinzurechnungsbetrag aus den ELStAM */
+  JFREIB: Cents;
+  JHINZU: Cents;
+}
+
+/** Ausgaben des PAP zum sonstigen Bezug in Cent */
+export interface PapSonstigerBezugAusgabe {
+  STS: Cents;
+  SOLZS: Cents;
+  /** Bemessungsgrundlage für die Kirchenlohnsteuer */
+  BKS: Cents;
 }
 
 /** Ausgaben des PAP in Cent */
@@ -308,9 +337,8 @@ function mst5_6(ZZX: Dezimal, p: PapJahr): Dezimal {
   return kleiner(HOCH, VERGL) ? HOCH : VERGL;
 }
 
-/** MLSTJAHR mit UPMLST (PAP Seiten 23 und 25): Jahressteuer in Euro auf ZRE4 nach Abzug von ZTABFB und VSP */
-function mlstjahr(e: PapEingabe, ZRE4: Dezimal, ZTABFB: Dezimal, KZTAB: 1 | 2, VSP: Dezimal, p: PapJahr): Dezimal {
-  const ZVE = minus(minus(ZRE4, ZTABFB), VSP);
+/** UPMLST (PAP Seite 25) mit dem Tarif: Jahressteuer in Euro auf das zu versteuernde Einkommen */
+function upmlst(e: PapEingabe, ZVE: Dezimal, KZTAB: 1 | 2, p: PapJahr): Dezimal {
   const X = kleiner(ZVE, ZAHL1) ? NULL : runden(geteiltExakt(ZVE, ganzzahl(KZTAB)), 0, "ab");
   return e.STKL < 5 ? uptab(X, KZTAB, p) : mst5_6(X, p);
 }
@@ -327,22 +355,51 @@ function msolz(e: PapEingabe, JBMG: Dezimal, KZTAB: 1 | 2, p: PapJahr): { SOLZLZ
   return { SOLZLZZ: solz(), BK: e.R > 0 ? upanteil(mal(JBMG, ZAHL100), e.LZZ) : NULL };
 }
 
+/** MRE4ALTE (PAP Seite 17): Altersentlastungsbetrag in Euro; bei Jahren vor 2006 gilt die erste, ab 2058 die letzte Zeile */
+function mre4alte(e: PapEingabe, ZRE4J: Dezimal, p: PapJahr): Dezimal {
+  if (e.ALTER1 === 0 || p.jahr === 2025) return NULL;
+  const satz = p.altersentlastung[Math.min(Math.max(e.AJAHR - 2005, 0), p.altersentlastung.length - 1)]!;
+  return kleinster(runden(mal(ZRE4J, satz), 0, "auf"), mal(satz, p.altersentlastungHoechstbetrag));
+}
+
+/** MRE4ABZ, MZTABFB und MLSTJAHR (PAP Seiten 20, 22 und 23): zu versteuerndes Einkommen eines Jahresarbeitslohns */
+function einkommen(e: PapEingabe, j: { ZRE4J: Dezimal; JLFREIB: Dezimal; JLHINZU: Dezimal; entschaedigung?: Dezimal }, p: PapJahr) {
+  const ZRE4 = groesster(runden(plus(minus(minus(j.ZRE4J, mre4alte(e, j.ZRE4J, p)), j.JLFREIB), j.JLHINZU), 2, "ab"), NULL);
+  const { ZTABFB, KZTAB, KFB } = mztabfb(e, ZRE4, p);
+  const ZRE4VP = minus(j.ZRE4J, j.entschaedigung ?? NULL);
+  const VSP = p.jahr === 2025 ? upevp2025(e, ZRE4VP, p) : upevp2026(e, ZRE4VP, p);
+  return { ZVE: minus(minus(ZRE4, ZTABFB), VSP), KZTAB, KFB };
+}
+
 /**
- * MAIN mit MRE4JL, MRE4ABZ und MBERECH (PAP Seiten 13, 15, 20 und 21). Die Lohnsteuer rechnet ohne,
- * Solidaritätszuschlag und Kirchensteuer mit den Freibeträgen für Kinder (§ 51a Abs. 2a EStG).
+ * MAIN mit MRE4JL und MBERECH (PAP Seiten 13, 15 und 21). Die Lohnsteuer rechnet ohne, Solidaritätszuschlag und
+ * Kirchensteuer mit den Freibeträgen für Kinder (§ 51a Abs. 2a EStG).
  */
 export function papLaufenderArbeitslohn(e: PapEingabe, p: PapJahr): PapAusgabe {
-  const ZRE4J = mre4jl(e.RE4, e.LZZ);
-  const JLFREIB = mre4jl(e.LZZFREIB, e.LZZ);
-  const JLHINZU = mre4jl(e.LZZHINZU, e.LZZ);
-  const ZRE4 = groesster(runden(plus(minus(ZRE4J, JLFREIB), JLHINZU), 2, "ab"), NULL);
-  const { ZTABFB, KZTAB, KFB } = mztabfb(e, ZRE4, p);
-  const VSP = p.jahr === 2025 ? upevp2025(e, ZRE4J, p) : upevp2026(e, ZRE4J, p);
-
-  const jahressteuer = (freibetraege: Dezimal) => runden(mal(mlstjahr(e, ZRE4, freibetraege, KZTAB, VSP, p), ganzzahl(e.f, 3)), 0, "ab");
-  const LSTJAHR = jahressteuer(ZTABFB);
+  const jahreslohn = { ZRE4J: mre4jl(e.RE4, e.LZZ), JLFREIB: mre4jl(e.LZZFREIB, e.LZZ), JLHINZU: mre4jl(e.LZZHINZU, e.LZZ) };
+  const { ZVE, KZTAB, KFB } = einkommen(e, jahreslohn, p);
+  const jahressteuer = (zve: Dezimal) => runden(mal(upmlst(e, zve, KZTAB, p), ganzzahl(e.f, 3)), 0, "ab");
+  const LSTJAHR = jahressteuer(ZVE);
   const LSTLZZ = upanteil(mal(LSTJAHR, ZAHL100), e.LZZ);
-  const JBMG = e.ZKF > 0 ? jahressteuer(plus(ZTABFB, KFB)) : LSTJAHR;
+  const JBMG = e.ZKF > 0 ? jahressteuer(minus(ZVE, KFB)) : LSTJAHR;
   const { SOLZLZZ, BK } = msolz(e, JBMG, KZTAB, p);
   return { LSTLZZ: alsGanzzahl(LSTLZZ), SOLZLZZ: alsGanzzahl(SOLZLZZ), BK: alsGanzzahl(BK) };
+}
+
+/**
+ * MSONST mit MOSONST, MRE4SONST, STSMIN und MSOLZSTS (PAP Seiten 33 bis 37): Unterschied der Jahressteuer mit und ohne den
+ * sonstigen Bezug (§ 39b Abs. 3 EStG). Der Solidaritätszuschlag fällt an, sobald die Jahressteuer nach Abzug der
+ * Kinderfreibeträge über der Freigrenze liegt, dann ohne Milderungszone.
+ */
+export function papSonstigerBezug(e: PapEingabe, b: PapSonstigerBezug, p: Pap2026): PapSonstigerBezugAusgabe {
+  const euro = (cent: Cents) => geteilt(ganzzahl(cent), ZAHL100, 2, "ab");
+  const freibetraege = { JLFREIB: euro(b.JFREIB), JLHINZU: euro(b.JHINZU) };
+  const f = ganzzahl(e.f, 3);
+  const ohne = einkommen(e, { ZRE4J: euro(b.JRE4), ...freibetraege }, p);
+  const mit = einkommen(e, { ZRE4J: euro(b.JRE4 + b.SONSTB), ...freibetraege, entschaedigung: euro(b.SONSTENT) }, p);
+  const mehr = minus(upmlst(e, mit.ZVE, mit.KZTAB, p), upmlst(e, ohne.ZVE, ohne.KZTAB, p));
+  const STS = mal(groesster(runden(mal(mehr, f), 0, "ab"), NULL), ZAHL100);
+  const SOLZSBMG = runden(mal(upmlst(e, e.ZKF > 0 ? minus(mit.ZVE, mit.KFB) : mit.ZVE, mit.KZTAB, p), f), 0, "ab");
+  const SOLZS = groesser(SOLZSBMG, mal(p.SOLZFREI, ganzzahl(mit.KZTAB))) ? geteilt(mal(STS, p.solzSatz), ZAHL100, 0, "ab") : NULL;
+  return { STS: alsGanzzahl(STS), SOLZS: alsGanzzahl(SOLZS), BKS: e.R > 0 ? alsGanzzahl(STS) : 0 };
 }

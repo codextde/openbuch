@@ -49,7 +49,6 @@ describe("lohnsteuer, nicht unterstützte Fälle", () => {
     ["SONSTB", { SONSTB: 1000_00 }, "sonstige Bezüge (SONSTB)"],
     ["MBV", { MBV: 1 }, "Vermögensbeteiligungen (MBV)"],
     ["VBEZ", { VBEZ: 500_00 }, "Versorgungsbezüge (VBEZ)"],
-    ["ALTER1", { ALTER1: 1 }, "Altersentlastungsbetrag (ALTER1)"],
   ] as const)("lehnt %s ab, statt zu rechnen", (_, zusatz, text) => {
     expect(lohnsteuer(2026, { ...MONAT, ...zusatz })).toEqual({
       ok: false,

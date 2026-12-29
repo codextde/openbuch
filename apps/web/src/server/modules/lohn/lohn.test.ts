@@ -371,7 +371,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnabrechnung (Postgres)", () => {
       art: "minijob",
       monatsgehalt: 600_00,
       personengruppe: "109",
-      beitragsgruppen: "6500",
+      beitragsgruppen: "6100",
       u1Satz: 80,
       u2Satz: 22,
       kinderUnter25: 0,

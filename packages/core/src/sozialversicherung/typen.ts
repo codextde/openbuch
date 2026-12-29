@@ -20,7 +20,9 @@ export interface Pflegemerkmale {
  * Krankenversicherung des Beschäftigten: gesetzlich (Pflicht oder freiwillig, der Beitrag ist gleich) mit dem Zusatzbeitrag
  * der Kasse, oder privat mit den tatsächlichen Monatsbeiträgen für den Zuschuss des Arbeitgebers
  */
-export type Krankenversicherung = { art: "gesetzlich"; zusatzbeitrag: BasisPoints } | { art: "privat"; beitragKv: Cents; beitragPv: Cents };
+export type Krankenversicherung =
+  | { art: "gesetzlich"; zusatzbeitrag: BasisPoints /** Freiwilliges Mitglied: zählt nur für die Märzklausel */; freiwillig?: boolean }
+  | { art: "privat"; beitragKv: Cents; beitragPv: Cents };
 
 /** Umlagesätze der Krankenkasse; `u1` ist null, wenn der Arbeitgeber nicht am U1-Verfahren teilnimmt (mehr als 30 Beschäftigte) */
 export interface UmlageSaetze {
@@ -41,15 +43,27 @@ export interface NichtUnterstuetzteMerkmale {
   auszubildend?: boolean;
   /** Minijob im Privathaushalt: andere Pauschalen, Haushaltsscheckverfahren */
   privathaushalt?: boolean;
-  /** Einmalig gezahltes Arbeitsentgelt in Cent: anteilige Jahres-BBG, Märzklausel */
-  einmalzahlung?: Cents;
   /** Sozialversicherungstage im Monat; ein Teilmonat mindert die BBG anteilig. 30 ist der volle Monat */
   svTage?: number;
+}
+
+/** Einmalig gezahltes Arbeitsentgelt, etwa Weihnachtsgeld, mit dem Stand des Jahres beim selben Arbeitgeber (§ 23a SGB IV) */
+export interface Einmalzahlung {
+  betrag: Cents;
+  /** SV-Tage des Jahres bis zum Ende dieses Monats: So viel der Jahresgrenze steht zur Verfügung */
+  svTage: number;
+  /** In den Monaten davor beitragspflichtiges Entgelt, laufend und einmalig, je Bemessungsgrenze */
+  bisher: { kv: Cents; pv: Cents; rvAv: Cents };
+  /** Von Januar bis März gezahlt, und der Beschäftigte war im Vorjahr schon hier: Die Märzklausel ist zu prüfen (Abs. 4) */
+  maerz: boolean;
+  /** Von den vereinbarten Sonderzahlungen gedeckt; damit darf ein Minijob in diesem Monat über der Grenze liegen */
+  vereinbart: boolean;
 }
 
 interface Gemeinsam extends NichtUnterstuetzteMerkmale {
   /** Laufendes Arbeitsentgelt des Monats in Cent */
   entgelt: Cents;
+  einmalzahlung?: Einmalzahlung;
 }
 
 /** Sozialversicherungspflichtig beschäftigt; zwischen Geringfügigkeitsgrenze und 2.000 € im Übergangsbereich (Midijob) */
@@ -113,7 +127,12 @@ export interface WerteStand {
 export interface SvBeitraege {
   personengruppe: SvEingabe["personengruppe"];
   /** Bemessungsgrundlagen in Cent; `arbeitnehmer` nur im Übergangsbereich (beitragspflichtige Einnahme für den AN-Anteil) */
-  bemessung: { kvPv: Cents; rvAv: Cents; arbeitnehmer: Cents | null };
+  bemessung: { kvPv: Cents; rvAv: Cents; arbeitnehmer: Cents | null /** Nur, wenn die Pflegeversicherung eine andere Grenze hat */; pv?: Cents };
+  /**
+   * Was davon auf eine Einmalzahlung entfällt: der beitragspflichtige Teil und die Anteile des Beschäftigten, die die
+   * Entgeltbescheinigung getrennt nennt (§ 1 Abs. 2 Nr. 3 EntgBV)
+   */
+  einmalig?: { kvPv: Cents; rvAv: Cents; kv: Cents; pv: Cents; rv: Cents; av: Cents };
   /** KV zum allgemeinen Satz; im Minijob die Pauschale */
   kv: Anteile;
   /**
@@ -142,10 +161,24 @@ export interface SvBeitraege {
 
 export type SvErgebnis = ({ ok: true } & SvBeitraege) | { ok: false; grund: "nicht-hinterlegt" | "nicht-unterstuetzt" | "ungueltig"; meldung: string };
 
+type Zweig = "kv" | "kvZusatz" | "pv" | "rv" | "av";
+
 /** Summen aus den Einzelbeträgen */
 export function mitSummen(b: Omit<SvBeitraege, "arbeitnehmer" | "arbeitgeber">): SvBeitraege {
   const zweige = [b.kv, b.kvZusatz, b.pv, b.rv, b.av];
   const arbeitnehmer = zweige.reduce((s, z) => s + z.an, 0);
   const arbeitgeber = zweige.reduce((s, z) => s + z.ag, 0) + b.umlagen.u1 + b.umlagen.u2 + b.umlagen.insolvenzgeld + b.pauschsteuer;
   return { ...b, arbeitnehmer, arbeitgeber };
+}
+
+/** Anteil der Einmalzahlung als Unterschied der Beiträge mit und ohne sie */
+export function einmalanteil(mit: Pick<SvBeitraege, "bemessung" | Zweig>, ohne: Pick<SvBeitraege, "bemessung" | Zweig>): NonNullable<SvBeitraege["einmalig"]> {
+  return {
+    kvPv: mit.bemessung.kvPv - ohne.bemessung.kvPv,
+    rvAv: mit.bemessung.rvAv - ohne.bemessung.rvAv,
+    kv: mit.kv.an + mit.kvZusatz.an - ohne.kv.an - ohne.kvZusatz.an,
+    pv: mit.pv.an - ohne.pv.an,
+    rv: mit.rv.an - ohne.rv.an,
+    av: mit.av.an - ohne.av.an,
+  };
 }

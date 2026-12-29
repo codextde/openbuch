@@ -413,7 +413,7 @@ describe.skipIf(!testDatabaseUrl)("MCP-Werkzeug liquiditaet (Postgres)", () => {
         zusatzbeitrag: 310,
         krankenkasse: "Techniker Krankenkasse",
         krankenkasseBetriebsnummer: "15027365",
-        kinderlosenzuschlag: false,
+        kinderlosenzuschlag: true,
         u1Satz: 160,
         u2Satz: 44,
         personengruppe: "101",

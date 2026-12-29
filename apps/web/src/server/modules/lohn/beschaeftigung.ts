@@ -1,28 +1,14 @@
-import { monatsname } from "@haben/core";
-import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
-import { getEmployee, LohnError, saveEmployee } from "./employees.ts";
+import { getEmployee, letzteFestgeschriebene, LohnError, pruefeAustritt, saveEmployee } from "./employees.ts";
 import { imLaufendenMonat, ladeLohndaten, loescheFassung, personAngabenSchema, speichereAngaben, werteVon } from "./lohndaten.ts";
 
 /*
  * Ablauf einer Beschäftigung neben dem Formular: beenden, dieselbe Person wieder einstellen, einen irrtümlich angelegten
  * Mitarbeiter löschen und die Fassungen der Lohndaten (lohndaten.ts) zeigen.
  */
-
-/** Letzte festgeschriebene, nicht stornierte Abrechnung */
-async function letzteFestgeschriebene(q: typeof db | Tx, employeeId: string) {
-  const p = schema.payslips;
-  const [letzte] = await q
-    .select({ year: p.year, month: p.month })
-    .from(p)
-    .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
-    .where(and(eq(p.employeeId, employeeId), isNotNull(p.lockedAt), isNull(schema.payslipCancellations.id)))
-    .orderBy(desc(p.year), desc(p.month))
-    .limit(1);
-  return letzte ?? null;
-}
 
 /** Hat nie eine Abrechnung oder Meldung gegeben? Nur dann lässt sich der Mitarbeiter löschen (§ 41 Abs. 1 Satz 9 EStG) */
 async function loeschbar(q: typeof db | Tx, id: string): Promise<boolean> {
@@ -55,19 +41,14 @@ export const beendenSchema = z.object({
   grund: z.string().trim().max(200).default(""),
 });
 
-/** Trägt das Ende der Beschäftigung ein; danach darf keine festgeschriebene Abrechnung liegen */
+/** Trägt das Ende der Beschäftigung ein */
 export async function beendeBeschaeftigung(actor: string, input: z.input<typeof beendenSchema>): Promise<void> {
   const { id, austritt, grund } = beendenSchema.parse(input);
   await withActor(actor, async (tx) => {
     const [e] = await tx.select().from(schema.employees).where(eq(schema.employees.id, id)).for("update");
     if (!e) throw new LohnError("Den Mitarbeiter gibt es nicht.");
     if (austritt < e.eintritt) throw new LohnError("Der Austritt liegt vor dem Eintritt.");
-    const letzte = await letzteFestgeschriebene(tx, id);
-    if (letzte && `${letzte.year}-${String(letzte.month).padStart(2, "0")}` > austritt.slice(0, 7)) {
-      throw new LohnError(
-        `Für ${monatsname(letzte.year, letzte.month)} ist schon eine Abrechnung festgeschrieben. Storniere sie, bevor du ein früheres Ende einträgst.`,
-      );
-    }
+    await pruefeAustritt(tx, id, austritt);
     await tx.update(schema.employees).set({ austritt, updatedAt: new Date() }).where(eq(schema.employees.id, id));
     const angaben = (await ladeLohndaten(tx, [id])).angaben(id) ?? personAngabenSchema.parse({});
     await speichereAngaben(tx, id, { ...angaben, austrittsgrund: grund });

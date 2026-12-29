@@ -18,7 +18,7 @@ Nach dem Abschluss des Lohnkontos, am Ende des Jahres oder mit dem Austritt, üb
 | Zeile | Inhalt | Aus den Abrechnungen |
 | --- | --- | --- |
 | 1 | Bescheinigungszeitraum | Eintritt bzw. 1. Januar bis Austritt bzw. 31. Dezember |
-| 3 | Bruttoarbeitslohn | steuerpflichtiger Arbeitslohn |
+| 3 | Bruttoarbeitslohn | steuerpflichtiger Arbeitslohn mit Einmalzahlungen |
 | 4 bis 6 | Lohnsteuer, Soli, Kirchensteuer des Arbeitnehmers | einbehaltene Beträge |
 | 22a, 23a | Arbeitgeber- und Arbeitnehmeranteil zur Rentenversicherung | Anteile aus den Abrechnungen |
 | 25 bis 27 | Arbeitnehmerbeiträge zur Kranken- (mit Zusatzbeitrag), Pflege- und Arbeitslosenversicherung | Anteile aus den Abrechnungen |
@@ -84,4 +84,4 @@ Jede Übermittlung, jeder Vermerk und jede Prüfung steht im Verlauf der Karte. 
 
 In den [Fristen](fristen.md) steht die Lohnsteuerbescheinigung je Jahr, bis für jeden Arbeitnehmer eine passende übermittelt oder sie storniert ist.
 
-Das Finanzamt, an das die Lohnsteuer abgeführt wird, steht auf der Bescheinigung; Haben nimmt es aus den [Firmendaten](einrichtung-firmendaten.md#firmendaten).
+Das Finanzamt, an das die Lohnsteuer abgeführt wird, steht auf der Bescheinigung; Haben nimmt es mit der Steuernummer aus den [Firmendaten](einrichtung-firmendaten.md#firmendaten). Meldest du die Lohnsteuer unter einer [eigenen Steuernummer](lohn-betrieb.md) an, steht diese darauf; gehört sie zu einem anderen Finanzamt, nennt Haben dessen Nummer statt des Namens.

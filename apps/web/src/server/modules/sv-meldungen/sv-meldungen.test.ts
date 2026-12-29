@@ -121,6 +121,20 @@ describe.skipIf(!testDatabaseUrl)("SV-Meldeportal (Postgres)", () => {
     expect(b!.hinweise[0]).toContain("Ohne festgeschriebene Abrechnung nicht enthalten: Max Beispiel");
   });
 
+  it("lässt Monate weg, die ruhen oder extern abgerechnet werden, und meldet nicht, was der andere meldet", async () => {
+    const angestellt = await lohn.saveEmployee(actor, null, ANGESTELLT);
+    const minijob = await lohn.saveEmployee(actor, null, MINIJOB);
+    await lohn.saveLohnVermerke(actor, angestellt, [{ von: "2026-10", bis: "2026-11", grund: "extern" }]);
+    await lohn.saveLohnVermerke(actor, minijob, [{ von: "2026-11", bis: null, grund: "ruhend" }]);
+    const oktober = await sv.ausfuellliste(2026, 10, heute);
+    expect(oktober.beitragsnachweise.map((b) => b.gegenstand)).toEqual(["beitragsnachweis:2026-10:98000006"]);
+    // Die Anmeldung der Extern-Abgerechneten kam vom anderen Programm
+    expect(oktober.meldungen.filter((m) => m.art === "anmeldung").map((m) => m.titel)).toEqual(["Anmeldung Mia Aushilfe (Beginn 01.10.2026)"]);
+    expect((await sv.ausfuellliste(2026, 11, heute)).beitragsnachweise).toEqual([]);
+    // 2027 ruht der Minijob das ganze Jahr
+    expect((await sv.ausfuellliste(2027, 12, heute)).meldungen.map((m) => m.titel)).toEqual(["Jahresmeldung 2027 Max Beispiel"]);
+  });
+
   it("legt nach einem Kassenwechsel keinen leeren Beitragsnachweis für die neue Kasse in abgerechneten Monaten an", async () => {
     // Die Abrechnung hält die Kasse fest, mit der sie gerechnet ist; die Stammdaten zeigen schon die neue Kasse
     const { angestellt } = await oktoberFestgeschrieben();

@@ -1,6 +1,7 @@
-import { type Cents, formatEuro, formatHundredths, mindestlohn, mindestlohnImMonat, monatsgrenzen, monatsname } from "@haben/core";
+import { type Bestandteil, type Cents, formatEuro, formatHundredths, mindestlohn, mindestlohnImMonat, monatsgrenzen, monatsname } from "@haben/core";
 import { db } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
+import { laufendesEntgelt } from "./einmalzahlung.ts";
 import { fehlendeAngaben, payslipMitarbeiter } from "./employees.ts";
 import type { Employee } from "./lohndaten.ts";
 import { ladeLohndaten } from "./lohndaten.ts";
@@ -50,21 +51,46 @@ export function sprungPunkt(jetzt: Betraege, vormonat: Betraege | null, name: st
   return null;
 }
 
+/** Beiträge zur privaten Versicherung, ohne die der Zuschuss oder die Vorsorgepauschale zu niedrig ausfällt */
+export function pkvPunkt(e: Pick<Employee, "art" | "krankenversicherung" | "pkvBeitragKv" | "pkvBeitragPv" | "pkvBasisbeitrag">): string | null {
+  if (e.art !== "beschaeftigt" || e.krankenversicherung !== "privat") return null;
+  const fehlend = [
+    ...(e.pkvBeitragKv ? [] : ["Beitrag zur Krankenversicherung"]),
+    ...(e.pkvBeitragPv ? [] : ["Beitrag zur Pflegeversicherung"]),
+    ...(e.pkvBasisbeitrag ? [] : ["Basisbeitrag für die Lohnsteuer"]),
+  ];
+  if (fehlend.length === 0) return null;
+  return `Private Versicherung mit 0,00 €: ${fehlend.join(", ")}. Ohne die Beiträge ist der Zuschuss der Firma 0 € und die Lohnsteuer zu hoch. Trag sie aus der Bescheinigung der Versicherung ein.`;
+}
+
+/** Eine Einmalzahlung im Monat oder im Vormonat ist kein Sprung */
+const mitEinmalzahlung = (p: { bestandteile: Bestandteil[] } | null) => p?.bestandteile.some((b) => !b.laufend) ?? false;
+
 function personPunkte(
   e: Employee,
-  d: { year: number; month: number; jetzt: Betraege | null; vormonat: Betraege | null; kinderOffen: boolean; fehler: string | null },
+  d: {
+    year: number;
+    month: number;
+    jetzt: (Betraege & { bestandteile: Bestandteil[] }) | null;
+    vormonat: (Betraege & { bestandteile: Bestandteil[] }) | null;
+    kinderOffen: boolean;
+    fehler: string | null;
+  },
 ): Omit<Pruefpunkt, "wer" | "link">[] {
   const { year, month, jetzt, vormonat } = d;
   const fehlend = fehlendeAngaben(payslipMitarbeiter(e));
   const zweiMonate = monatsgrenzen(month <= 2 ? year - 1 : year, month <= 2 ? month + 10 : month - 2).letzter;
-  const mindest = jetzt && mindestlohnPunkt(e, jetzt.brutto, year);
-  const sprung = jetzt && sprungPunkt(jetzt, vormonat, month === 1 ? monatsname(year - 1, 12) : monatsname(year, month - 1));
+  const mindest = jetzt && mindestlohnPunkt(e, laufendesEntgelt(jetzt), year);
+  const vergleichbar = !mitEinmalzahlung(jetzt) && !mitEinmalzahlung(vormonat);
+  const sprung = jetzt && vergleichbar && sprungPunkt(jetzt, vormonat, month === 1 ? monatsname(year - 1, 12) : monatsname(year, month - 1));
+  const pkv = pkvPunkt(e);
   const ohneStunden = e.art !== "ggf" && e.arbeitszeit.length === 0;
   return [
     ...(d.fehler ? [{ schwere: "sperrt" as const, text: d.fehler }] : []),
     ...(fehlend.length > 0 ? [{ schwere: "sperrt" as const, text: `${fehlend.join(", ")} ${fehlend.length === 1 ? "fehlt" : "fehlen"}.` }] : []),
     ...(mindest ? [{ schwere: "auffaellig" as const, text: mindest }] : []),
     ...(sprung ? [{ schwere: "auffaellig" as const, text: sprung }] : []),
+    ...(pkv ? [{ schwere: "auffaellig" as const, text: pkv }] : []),
     ...(e.art !== "ggf" && !e.svNummer
       ? [
           {

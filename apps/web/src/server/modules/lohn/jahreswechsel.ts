@@ -49,9 +49,12 @@ export function grenzenPunkte(dezember: Employee | null, januar: Employee, neu: 
       `Über der Jahresarbeitsentgeltgrenze ${neu - 1} und ${neu} (${formatEuro(jaeg * 12)}): ab Januar nicht mehr krankenversicherungspflichtig. Trag „freiwillig versichert“ oder die private Versicherung ab Januar ein.`,
     ];
   }
-  if (!pflichtig && entgelt <= jaeg) {
+  // Wer am 31.12.2026 versicherungsfrei und privat versichert war, behält 2027 eine eigene, niedrigere Grenze
+  const eigene = dezember?.art === "beschaeftigt" && dezember.krankenversicherung === "privat" && januar.krankenversicherung === "privat";
+  const grenze = (eigene && svBeschaeftigtJahr(neu)?.werte.jaegPrivatVor2027) || jaeg;
+  if (!pflichtig && entgelt <= grenze) {
     return [
-      `Nicht mehr über der Jahresarbeitsentgeltgrenze ${neu} (${formatEuro(jaeg * 12)}): ab Januar krankenversicherungspflichtig, außer mit Befreiung (§ 8 Abs. 1 Nr. 1 SGB V) oder der besonderen Grenze (§ 6 Abs. 7 SGB V).`,
+      `Nicht mehr über der Jahresarbeitsentgeltgrenze ${neu} (${formatEuro(grenze * 12)}${grenze === jaeg ? "" : " für am 31.12.2026 privat Versicherte, § 6 Abs. 8 SGB V"}): ab Januar krankenversicherungspflichtig, außer mit Befreiung (§ 8 Abs. 1 Nr. 1 SGB V) oder der Grenze für am 31.12.2002 privat Versicherte (§ 6 Abs. 7 SGB V).`,
     ];
   }
   return [];

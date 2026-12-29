@@ -19,8 +19,10 @@ description: >-
 - **Kranken- und Pflegeversicherung:** Trag bei gesetzlicher Versicherung den Zusatzbeitrag der Kasse ein, bei privater Versicherung den Monatsbeitrag zur Basisabsicherung und in Stufe C die tatsächlichen Beiträge. In Stufe C kommen Krankenkasse, Betriebsnummer und Umlagesätze dazu.
 - **Kinder:** Name, Geburtsdatum und Tag des Nachweises je Kind. Damit endet ein Abschlag im richtigen Monat. Wer nur erwachsene Kinder hat, setzt den Haken ohne Eintrag.
 
+    Bei Mitarbeitern aus der Zeit vor dieser Erfassung fragt das Formular, ob es Kinder gibt. Solange die Antwort fehlt, rechnet Haben sie nicht als Angestellte ab, denn davon hängt der Zuschlag für Kinderlose ab.
+
     Kommt der Nachweis mehr als sechs Monate nach der Geburt oder dem Eintritt, zählt das Kind erst ab dem Monat danach, bei digitalem Nachweis immer ab der Geburt (§ 55 Abs. 3a SGB XI).
-- **Meldedaten der Sozialversicherung** (Stufe B und C): Versicherungsnummer und Tätigkeitsschlüssel. Personengruppe und Beitragsgruppenschlüssel leitet Haben ab und zeigt sie an; eigene trägst du nur in Sonderfällen ein, mit einem Grund.
+- **Meldedaten der Sozialversicherung** (Stufe B und C): Versicherungsnummer und Tätigkeitsschlüssel. Personengruppe und Beitragsgruppenschlüssel leitet Haben ab und zeigt sie an; eigene trägst du nur in Sonderfällen ein, mit einem Grund. Mit ihnen rechnet Haben den Lohn nicht, denn Auszubildende, Werkstudenten und Rentner zahlen andere Beiträge.
 
     Im Minijob zusätzlich Pauschsteuer, Befreiung von der Rentenversicherung und die Teilnahme am U1-Verfahren; die Sätze sind die der Minijob-Zentrale.
 
@@ -33,7 +35,7 @@ Gehalt, Steuer- und Versicherungsmerkmale gelten ab einem Monat. Änderst du sie
 - **Ab einem Monat:** Eine Gehaltserhöhung oder eine neue Krankenkasse trägst du so auch im Voraus ein. Jeder Monat rechnet mit den Daten, die in ihm gelten, auch wenn du ihn später stornierst und neu abrechnest.
 - **Schon bisher, es war falsch eingetragen:** berichtigt die Angaben, die heute gelten.
 
-**Verlauf der Lohndaten** zeigt jede Änderung mit altem und neuem Wert. Zurücknehmen lässt sie sich dort auch. Änderst du etwas rückwirkend, sagt Haben an der festgeschriebenen Abrechnung, dass heute etwas anderes herauskäme.
+**Verlauf der Lohndaten** zeigt jede Änderung mit altem und neuem Wert. Zurücknehmen lässt sie sich dort auch. Änderst du etwas rückwirkend für einen festgeschriebenen Monat, sagt Haben an der festgeschriebenen Abrechnung, dass heute etwas anderes herauskäme.
 
 Wechselt jemand die Art der Beschäftigung, etwa vom Minijob in die Sozialversicherungspflicht, trägst du die neue Art ab dem Monatsersten ein. Das [SV-Meldeportal](lohn-sv.md#meldungen) führt dann die Ab- und die Anmeldung auf.
 
@@ -41,7 +43,7 @@ Wechselt jemand die Art der Beschäftigung, etwa vom Minijob in die Sozialversic
 
 Im Menü `⋯` auf der Seite der Person:
 
-- **Beschäftigung beenden** trägt den letzten Tag und den Grund ein. Endet sie mitten im Monat, rechnet Haben diesen Monat nicht ab.
+- **Beschäftigung beenden** trägt den letzten Tag und den Grund ein. Endet sie mitten im Monat, rechnet Haben diesen Monat nicht ab; ist er schon festgeschrieben, stornierst du ihn vorher.
 - **Wieder einstellen** legt eine neue Beschäftigung mit eigener Personalnummer an und übernimmt die Angaben.
 - **Mitarbeiter löschen** geht nur, solange es keine Abrechnung und keine Meldung gibt.
 
@@ -54,7 +56,7 @@ Rechnet Haben für eine Person einige Monate nicht ab, vermerkst du das auf ihre
 - **Extern abgerechnet** gilt etwa nach dem Wechsel zur Kanzlei.
 - **Ruhend, ohne Lohn** gilt für Elternzeit oder unbezahlten Urlaub.
 
-In diesen Monaten legt **Monat abrechnen** für die Person keinen Entwurf an.
+In diesen Monaten legt **Monat abrechnen** für die Person keinen Entwurf an, und sie fehlt in den Listen fürs [SV-Meldeportal](lohn-sv.md). Was in extern abgerechneten Monaten beginnt oder endet, meldet das andere Programm.
 
 Im [Jahresabschluss](gmbh-abschluss-abschliessen.md#offene-punkte) der GmbH und UG sperren diese Monate nicht, wenn Haben dort keine gültige Abrechnung hat; stattdessen steht ein Hinweis mit dem Vermerk unter **Offene Punkte**.
 

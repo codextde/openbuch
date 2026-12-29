@@ -1,8 +1,10 @@
 import { currentMonth, type SvAbrechnung, type SvPerson } from "@haben/core";
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import type { LohnVermerk } from "../../db/schema.ts";
 import { payslipMitarbeiter } from "./employees.ts";
 import { type EmployeeRow, ladeLohndaten } from "./lohndaten.ts";
+import { vermerkImMonat } from "./payroll.ts";
 
 /*
  * Was die Ausfüllliste für das SV-Meldeportal (Modul sv-meldungen) aus dem Lohn braucht, nur lesend: Mitarbeiter mit
@@ -15,6 +17,8 @@ export interface SvMitarbeiter {
   /** Stand des laufenden Monats */
   person: SvPerson;
   imMonat: (jahr: number, monat: number) => SvPerson;
+  /** Warum der Monat keinen Lohn in Haben hat: extern abgerechnet oder ruhend; null mit Lohn */
+  ohneLohn: (jahr: number, monat: number) => LohnVermerk["grund"] | null;
 }
 
 export interface SvLohnDaten {
@@ -56,7 +60,12 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
       return { ...payslipMitarbeiter(daten.imMonat(e, jahr, monat)), ...(angaben ? { angaben } : {}) };
     };
   return {
-    mitarbeiter: employees.map((e) => ({ id: e.id, person: person(e)(year, month), imMonat: person(e) })),
+    mitarbeiter: employees.map((e) => ({
+      id: e.id,
+      person: person(e)(year, month),
+      imMonat: person(e),
+      ohneLohn: (jahr, monat) => vermerkImMonat(e, jahr, monat)?.grund ?? null,
+    })),
     abrechnungen: payslips.map((p) => ({
       employeeId: p.employeeId,
       jahr: p.year,

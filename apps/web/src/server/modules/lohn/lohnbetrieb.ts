@@ -1,4 +1,4 @@
-import { SteuernummerError, toElsterSteuernummer } from "@haben/core";
+import { type Bundesland, finanzamtsnummer, SteuernummerError, toElsterSteuernummer } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -76,8 +76,24 @@ async function pruefeSteuernummer(steuernummer: string): Promise<void> {
 /** Ob die Sofortmeldung Pflicht ist; null, solange der Wirtschaftszweig nicht angegeben ist */
 export const sofortmeldungPflicht = (b: Pick<Lohnbetrieb, "branche">): boolean | null => (b.branche === "" ? null : b.branche !== "keiner");
 
-/** Firma mit der Steuernummer, unter der sie die Lohnsteuer anmeldet */
+/** Bundesfinanzamtsnummer; leer, wenn die Steuernummer nicht zum Bundesland passt */
+function amtsnummer(steuernummer: string, land: Bundesland | null): string {
+  try {
+    return land ? finanzamtsnummer(toElsterSteuernummer(steuernummer, land)) : "";
+  } catch (error) {
+    if (error instanceof SteuernummerError) return "";
+    throw error;
+  }
+}
+
+/**
+ * Firma mit der Steuernummer, unter der sie die Lohnsteuer anmeldet. Gehört sie zu einem anderen Finanzamt als die der
+ * Firma, steht statt des Namens aus den Firmendaten dessen Nummer; Namen kennt OpenBuch nicht.
+ */
 export async function lohnsteuerFirma(q: Db | Tx = db) {
   const [company, betrieb] = await Promise.all([loadCompany(q), loadLohnbetrieb(q)]);
-  return betrieb.lohnsteuernummer ? { ...company, steuernummer: betrieb.lohnsteuernummer } : company;
+  if (!betrieb.lohnsteuernummer) return company;
+  const eigenes = amtsnummer(betrieb.lohnsteuernummer, company.bundesland);
+  const finanzamt = eigenes === amtsnummer(company.steuernummer, company.bundesland) ? company.finanzamt : `Finanzamt ${eigenes}`;
+  return { ...company, steuernummer: betrieb.lohnsteuernummer, finanzamt };
 }

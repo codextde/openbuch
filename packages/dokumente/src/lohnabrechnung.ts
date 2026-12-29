@@ -117,28 +117,40 @@ function bezuege(d: LohnabrechnungDocument) {
   }));
 }
 
-/** Gesetzliche Abzüge (§ 1 Abs. 2 Nr. 3 EntgBV), laufend; Zeilen mit 0 nur, wo sie zur Art gehören */
+const OHNE_STEUERN = { lohnsteuer: 0, soli: 0, kirchensteuer: 0 };
+const OHNE_BEITRAEGE = { kv: 0, pv: 0, rv: 0, av: 0 };
+
+/** Gesetzliche Abzüge, laufend und einmalig getrennt (§ 1 Abs. 2 Nr. 3 EntgBV); Zeilen mit 0 nur, wo sie zur Art gehören */
 function abzuege(d: LohnabrechnungDocument) {
   const b = d.betraege;
   const sv = b.sv;
-  const steuern =
-    d.betraege.pauschalBrutto > 0 && b.steuerBrutto === 0
-      ? []
-      : [row("Lohnsteuer", minus(b.lohnsteuer)), row("Solidaritätszuschlag", minus(b.soli)), row("Kirchensteuer", minus(b.kirchensteuer))];
+  const einmal = d.bestandteile.find((x) => !x.laufend);
+  const st = einmal?.steuern ?? OHNE_STEUERN;
+  const be = sv.einmalig ?? OHNE_BEITRAEGE;
+  const pauschal = b.pauschalBrutto > 0 && b.steuerBrutto === 0;
+  const steuern = (l: number, soli: number, kirche: number) =>
+    pauschal ? [] : [row("Lohnsteuer", minus(l)), row("Solidaritätszuschlag", minus(soli)), row("Kirchensteuer", minus(kirche))];
   // Im Minijob trägt der Beschäftigte nur den Anteil zur Rentenversicherung; Zweige ohne Anteil fallen weg
-  const beitraege = d.sv
-    ? (
-        [
-          ["Krankenversicherung", sv.kv.an + sv.kvZusatz.an],
-          ["Pflegeversicherung", sv.pv.an],
-          ["Rentenversicherung", sv.rv.an],
-          ["Arbeitslosenversicherung", sv.av.an],
-        ] as const
-      )
-        .filter(([, an]) => an !== 0)
-        .map(([label, an]) => row(label, minus(an)))
-    : [];
-  return [...steuern, ...beitraege];
+  const beitraege = (kv: number, pv: number, rv: number, av: number) =>
+    d.sv
+      ? (
+          [
+            ["Krankenversicherung", kv],
+            ["Pflegeversicherung", pv],
+            ["Rentenversicherung", rv],
+            ["Arbeitslosenversicherung", av],
+          ] as const
+        )
+          .filter(([, an]) => an !== 0)
+          .map(([label, an]) => row(label, minus(an)))
+      : [];
+  return {
+    laufend: [
+      ...steuern(b.lohnsteuer - st.lohnsteuer, b.soli - st.soli, b.kirchensteuer - st.kirchensteuer),
+      ...beitraege(sv.kv.an + sv.kvZusatz.an - be.kv, sv.pv.an - be.pv, sv.rv.an - be.rv, sv.av.an - be.av),
+    ],
+    einmalig: einmal ? [...steuern(st.lohnsteuer, st.soli, st.kirchensteuer), ...beitraege(be.kv, be.pv, be.rv, be.av)] : [],
+  };
 }
 
 /** Zur Information: was der Arbeitgeber zusätzlich trägt; kein Teil der Auszahlung */
@@ -164,6 +176,10 @@ export function lohnabrechnungPdfData(d: LohnabrechnungDocument) {
   const name = `${n.vorname} ${n.nachname}`;
   const zeitraum = `${MONATE[d.monat - 1]} ${d.jahr}`;
   const b = d.betraege;
+  const einmalig = (trifftZu: (x: Bestandteil) => boolean) => d.bestandteile.filter((x) => !x.laufend && trifftZu(x)).reduce((s, x) => s + x.betrag, 0);
+  const sonstigeBezuege = einmalig((x) => x.steuerpflichtig && !x.pauschalBesteuert);
+  const svEinmalig = einmalig((x) => x.svPflichtig);
+  const { laufend, einmalig: abzuegeEinmalig } = abzuege(d);
   return {
     docTitle: `Entgeltabrechnung ${zeitraum} ${name}`,
     author: a.name,
@@ -193,21 +209,22 @@ export function lohnabrechnungPdfData(d: LohnabrechnungDocument) {
     sv: svZeilen(d),
     bezuege: bezuege(d),
     brutto: [
-      row("Steuerpflichtiger Arbeitslohn, laufend", formatEuro(b.steuerBrutto)),
-      row("Steuerpflichtiger Arbeitslohn, sonstige Bezüge", formatEuro(0)),
-      row("Sozialversicherungsbrutto, laufend", formatEuro(b.svBrutto)),
-      row("Sozialversicherungsbrutto, einmalig", formatEuro(0)),
+      row("Steuerpflichtiger Arbeitslohn, laufend", formatEuro(b.steuerBrutto - sonstigeBezuege)),
+      row("Steuerpflichtiger Arbeitslohn, sonstige Bezüge", formatEuro(sonstigeBezuege)),
+      row("Sozialversicherungsbrutto, laufend", formatEuro(b.svBrutto - svEinmalig)),
+      row("Sozialversicherungsbrutto, einmalig", formatEuro(svEinmalig)),
       ...(b.pauschalBrutto > 0 ? [row("Pauschal besteuerte Bezüge (§ 40a Abs. 2 EStG)", formatEuro(b.pauschalBrutto))] : []),
       row("Gesamtbrutto", formatEuro(b.brutto)),
     ],
-    abzuege: abzuege(d),
+    abzuege: laufend,
+    abzuegeEinmalig,
     netto: row("Nettoentgelt", formatEuro(b.netto)),
     zuschuss: b.zuschuss > 0 ? row("Zuschuss zur privaten Kranken- und Pflegeversicherung", formatEuro(b.zuschuss)) : null,
     auszahlung: row("Auszahlungsbetrag", formatEuro(b.auszahlung)),
     ueberweisung: n.iban ? `Überwiesen auf IBAN ${formatIban(n.iban)}` : null,
     arbeitgeber: arbeitgeberZeilen(d),
     vorlaeufig: vorlaeufigText(b.sv.werte),
-    hinweis: "Abzüge ohne einmalige Bezüge: Haben rechnet nur laufendes Entgelt. Das Kirchensteuermerkmal darfst du schwärzen (§ 2 Abs. 2 EntgBV).",
+    hinweis: "Das Kirchensteuermerkmal darfst du schwärzen (§ 2 Abs. 2 EntgBV).",
     footer: [[a.name, a.strasse, `${a.plz} ${a.ort}`], [], []],
     legal: legalLine(d.legalInfo),
   };

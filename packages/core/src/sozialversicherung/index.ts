@@ -2,13 +2,14 @@ import { fehlendeJahre } from "../jahressperre.ts";
 import { formatEuro } from "../money.ts";
 import { beschaeftigt, nichtRechenbar } from "./beschaeftigt.ts";
 import { minijob } from "./minijob.ts";
-import { KEINE, mitSummen, type NichtUnterstuetzteMerkmale, type SvBeitraege, type SvEingabe, type SvErgebnis } from "./typen.ts";
+import { type Einmalzahlung, KEINE, mitSummen, type NichtUnterstuetzteMerkmale, type SvBeitraege, type SvEingabe, type SvErgebnis } from "./typen.ts";
 import { SV_2025, SV_2026, SV_2027, type SvJahr, type SvJahreswerte } from "./werte.ts";
 import { svBeschaeftigtJahr } from "./werte-beschaeftigt.ts";
 
 export type {
   Anteile as SvAnteile,
   Beschaeftigt as SvBeschaeftigt,
+  Einmalzahlung as SvEinmalzahlung,
   GesellschafterGeschaeftsfuehrer as SvGesellschafterGeschaeftsfuehrer,
   Minijob as SvMinijob,
   Pflegemerkmale,
@@ -41,11 +42,19 @@ const fehler = (grund: Fehler["grund"], meldung: string): Fehler => ({ ok: false
 
 const ganzNichtNegativ = (n: number) => Number.isSafeInteger(n) && n >= 0;
 
+const einmalzahlungGueltig = (z: Einmalzahlung) =>
+  ganzNichtNegativ(z.betrag) &&
+  z.betrag > 0 &&
+  ganzNichtNegativ(z.svTage) &&
+  z.svTage >= 30 &&
+  z.svTage <= 360 &&
+  Object.values(z.bisher).every(ganzNichtNegativ);
+
 /** Wertebereich der Eingaben; gibt die erste Beanstandung zurück */
 function pruefe(e: SvEingabe): string | null {
   const pruefungen: [boolean, string][] = [
     [ganzNichtNegativ(e.entgelt), "Das Entgelt muss ein ganzer, nicht negativer Betrag in Cent sein"],
-    [e.einmalzahlung === undefined || ganzNichtNegativ(e.einmalzahlung), "Die Einmalzahlung muss ein ganzer, nicht negativer Betrag in Cent sein"],
+    [e.einmalzahlung === undefined || einmalzahlungGueltig(e.einmalzahlung), "Die Einmalzahlung braucht einen positiven Betrag und den Stand des Jahres"],
     [e.svTage === undefined || (Number.isInteger(e.svTage) && e.svTage >= 1 && e.svTage <= 30), "Die SV-Tage müssen eine ganze Zahl von 1 bis 30 sein"],
   ];
   if (e.personengruppe === "beschaeftigt") {
@@ -76,7 +85,6 @@ const NICHT_UNTERSTUETZT: Record<keyof NichtUnterstuetzteMerkmale, string> = {
   kurzfristig: "kurzfristige Beschäftigung",
   auszubildend: "Auszubildende",
   privathaushalt: "Minijob im Privathaushalt",
-  einmalzahlung: "Einmalzahlung",
   svTage: "Teilmonat",
 };
 
@@ -91,14 +99,21 @@ function nichtUnterstuetzt(e: SvEingabe): string[] {
 }
 
 /**
+ * Entgelt des Monats, das zählt, ob ein Minijob über der Grenze liegt. Vereinbarte Sonderzahlungen stecken schon im
+ * regelmäßigen Entgelt, der einzelne Monat darf mit ihnen darüber liegen (§ 8 Abs. 1 Nr. 1 SGB IV).
+ */
+const zurGrenze = (e: SvEingabe) => e.entgelt + (e.einmalzahlung && !e.einmalzahlung.vereinbart ? e.einmalzahlung.betrag : 0);
+
+/**
  * Entgelt passt nicht zur Personengruppe. Ein unvorhersehbares Überschreiten schadet dem Minijob nicht: höchstens zwei
  * Kalendermonate im Zeitjahr, jeweils bis zum Doppelten der Grenze (§ 8 Abs. 1b SGB IV).
  */
 function grenzeVerletzt(e: SvEingabe, w: SvJahreswerte): string | null {
   const grenze = w.geringfuegigkeitsgrenze;
-  if (e.personengruppe !== "minijob" || e.entgelt <= grenze) return null;
+  const entgelt = zurGrenze(e);
+  if (e.personengruppe !== "minijob" || entgelt <= grenze) return null;
   if (!e.ueberschreitung?.grund.trim()) return `Ein Minijob endet bei ${formatEuro(grenze)} im Monat`;
-  if (e.entgelt > 2 * grenze) return `Auch unvorhersehbar darf ein Minijob in einem Monat höchstens ${formatEuro(2 * grenze)} erreichen`;
+  if (entgelt > 2 * grenze) return `Auch unvorhersehbar darf ein Minijob in einem Monat höchstens ${formatEuro(2 * grenze)} erreichen`;
   if (e.ueberschreitung.bisher >= 2)
     return "In den letzten zwölf Monaten liegt der Minijob schon zweimal über der Grenze; ein drittes Mal ist er kein Minijob mehr";
   return null;
@@ -138,7 +153,7 @@ export function sozialversicherung(jahr: number, eingabe: SvEingabe): SvErgebnis
     return grund ? fehler("nicht-unterstuetzt", grund) : { ok: true, ...beschaeftigt(eingabe, w) };
   }
   if (eingabe.personengruppe === "ggf") return { ok: true, ...ohneSv() };
-  const ueber = eingabe.entgelt > sv.werte.geringfuegigkeitsgrenze ? eingabe.ueberschreitung : undefined;
+  const ueber = zurGrenze(eingabe) > sv.werte.geringfuegigkeitsgrenze ? eingabe.ueberschreitung : undefined;
   return { ok: true, ...minijob(eingabe, sv.werte), ...(ueber ? { ueberschreitung: ueber } : {}) };
 }
 

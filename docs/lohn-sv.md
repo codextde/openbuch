@@ -50,7 +50,7 @@ Die Liste zeigt für jede Beschäftigung mit Sozialversicherung die DEÜV-Meldun
 | --- | --- | --- |
 | Anmeldung | 10 | Zahltag der ersten Abrechnung ab Beginn, spätestens sechs Wochen nach Beginn (§ 6 DEÜV) |
 | Abmeldung | 30 | nächster Zahltag nach dem Ende, spätestens sechs Wochen nach dem Ende (§ 8 DEÜV) |
-| Abmeldung und Anmeldung beim Wechsel | 31 und 11 bei neuer Krankenkasse, 32 und 12 bei anderer Beitragsgruppe oder Personengruppe | wie Ab- und Anmeldung (§ 12 Abs. 1 DEÜV) |
+| Abmeldung und Anmeldung beim Wechsel | 31 und 11 bei neuer Einzugsstelle, auch vom Minijob in die Versicherungspflicht und zurück; 32 und 12 bei anderer Beitragsgruppe; 33 und 13 nur bei anderer Personengruppe | beide wie die Anmeldung (§ 12 Abs. 4 DEÜV) |
 | Jahresmeldung | 50 | erster Zahltag im neuen Jahr, spätestens 15. Februar (§ 10 DEÜV); entfällt bei Abmeldung zum 31. Dezember |
 | Sofortmeldung | 20 | spätestens bei Aufnahme der Beschäftigung, nur in den Branchen nach § 28a Abs. 4 SGB IV (Bau, Gastronomie, Transport, Gebäudereinigung, Friseure und weitere). Mit Frist, wenn der [Wirtschaftszweig](lohn-betrieb.md) eingetragen ist, sonst zur Auswahl |
 
@@ -61,7 +61,9 @@ Die Liste zeigt für jede Beschäftigung mit Sozialversicherung die DEÜV-Meldun
 - Enthält der Meldezeitraum eine Festschreibung für eine andere Beschäftigungsart, lässt Haben den Beginn und das Entgelt offen. Kläre beides mit der Einzugsstelle.
 - Fehlt die Versicherungsnummer, nennt die **Anmeldung** stattdessen Geschlecht, Geburtsname, Geburtsort und Staatsangehörigkeit, soweit du sie eingetragen hast. Die Nummer kannst du auch bei der Datenstelle der Rentenversicherung abfragen (§ 28a Abs. 3a SGB IV).
 
-Den Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht meldet Haben nicht.
+Den Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht meldet Haben nicht. Wird jemand dazu oder ist es nicht mehr, endet oder beginnt die Beschäftigung in den Meldungen (30 und 10).
+
+Monate mit dem Vermerk [Kein Lohn in Haben](lohn-mitarbeiter.md#kein-lohn-in-haben) haben hier keinen Beitragsnachweis; Meldungen aus extern abgerechneten Monaten fehlen, denn sie macht das andere Programm.
 
 Meldungen früherer Monate mit Frist, die noch nicht als abgegeben vermerkt sind, stehen oben unter „Offene Meldungen aus anderen Monaten“, mit Frist und Link zu ihrem Monat.
 

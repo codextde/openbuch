@@ -255,7 +255,7 @@ describe("Jahre", () => {
   it("hat Werte für 2026 und 2027; 2025 rechnet nur Minijob und Geschäftsführer", () => {
     expect(svBeschaeftigtJahr(2025)).toBeNull();
     expect(sozialversicherung(2025, ANGESTELLT)).toMatchObject({ ok: false });
-    expect(Object.keys(svBeschaeftigtJahr(2027)!.vorlaeufig ?? {}).sort()).toEqual(["bbgPv", "faktorF", "pvZuschlagKinderlos"]);
+    expect(Object.keys(svBeschaeftigtJahr(2027)!.vorlaeufig ?? {}).sort()).toEqual(["bbgPv", "pvZuschlagKinderlos"]);
   });
 
   it.each([2026, 2027])("Faktor F %i ist der Zähler geteilt durch den Gesamtsozialversicherungsbeitrag (§ 20 Abs. 2a SGB IV)", (jahr) => {
@@ -271,7 +271,6 @@ describe("nicht unterstützte und ungültige Eingaben", () => {
     ["kurzfristig", { kurzfristig: true }, "kurzfristige Beschäftigung"],
     ["auszubildend", { auszubildend: true }, "Auszubildende"],
     ["privathaushalt", { privathaushalt: true }, "Minijob im Privathaushalt"],
-    ["einmalzahlung", { einmalzahlung: 500_00 }, "Einmalzahlung"],
     ["svTage", { svTage: 15 }, "Teilmonat"],
   ] as const)("lehnt %s ab, statt zu rechnen", (_, zusatz, text) => {
     expect(sozialversicherung(2026, { ...ANGESTELLT, ...zusatz })).toEqual({

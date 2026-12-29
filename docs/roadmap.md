@@ -28,7 +28,7 @@ Kapitel der Doku und in den [Releases](https://github.com/Speicherstadt/haben/re
 
 ## Offen beim Lohn
 
-Der Dienstwagen als Sachbezug für den Gesellschafter-Geschäftsführer ([#2293](https://github.com/Speicherstadt/haben/issues/2293)), Einmalzahlungen und Teilmonate. Von den Werten für 2027 sind einige noch [vorläufig](lohn-jahreswerte.md#vorläufige-werte-2027).
+Der Dienstwagen als Sachbezug für den Gesellschafter-Geschäftsführer ([#2293](https://github.com/Speicherstadt/haben/issues/2293)), Abfindungen, Teilmonate und die Märzklausel bei Einmalzahlungen. Von den Werten für 2027 sind einige noch [vorläufig](lohn-jahreswerte.md#vorläufige-werte-2027).
 
 ## Bewusst nicht
 

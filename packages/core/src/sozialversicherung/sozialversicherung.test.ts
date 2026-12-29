@@ -154,7 +154,6 @@ describe("nicht unterstützte und ungültige Eingaben", () => {
     ["kurzfristig", { kurzfristig: true }, "kurzfristige Beschäftigung"],
     ["auszubildend", { auszubildend: true }, "Auszubildende"],
     ["privathaushalt", { privathaushalt: true }, "Minijob im Privathaushalt"],
-    ["einmalzahlung", { einmalzahlung: 500_00 }, "Einmalzahlung"],
     ["svTage", { svTage: 15 }, "Teilmonat"],
   ] as const)("lehnt %s ab, statt zu rechnen", (_, zusatz, text) => {
     expect(sozialversicherung(2026, { ...MINIJOB, ...zusatz })).toEqual({
@@ -165,7 +164,7 @@ describe("nicht unterstützte und ungültige Eingaben", () => {
   });
 
   it("rechnet mit neutralen Werten wie ohne sie", () => {
-    const neutral = { mehrfachbeschaeftigung: false, kurzfristig: false, auszubildend: false, privathaushalt: false, einmalzahlung: 0, svTage: 30 };
+    const neutral = { mehrfachbeschaeftigung: false, kurzfristig: false, auszubildend: false, privathaushalt: false, svTage: 30 };
     expect(sozialversicherung(2026, { ...MINIJOB, ...neutral })).toEqual(sozialversicherung(2026, MINIJOB));
     const zwei = sozialversicherung(2026, { ...MINIJOB, mehrfachbeschaeftigung: true, kurzfristig: true });
     expect(zwei.ok === false && zwei.meldung).toBe("Sozialversicherung mit Mehrfachbeschäftigung, kurzfristige Beschäftigung ist nicht unterstützt.");

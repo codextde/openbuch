@@ -1,4 +1,5 @@
 import type { BasisPoints, Cents } from "../money.ts";
+import { FASSUNG_2027 } from "./werte-beschaeftigt.ts";
 
 /** Werte für gewerbliche Minijobs je Monat in Cent und Basispunkten. */
 export interface SvJahreswerte {
@@ -98,13 +99,10 @@ export const SV_2026: SvJahr = {
 
 const MINIJOB_ZENTRALE_2027 = "Minijob-Zentrale, „Minijob 2027: Alle Änderungen“ (https://magazin.minijob-zentrale.de/minijob-2027-alle-aenderungen/)";
 
-/**
- * Werte 2027, Stand 29.12.2026. U1 und U2 der Minijob-Zentrale sind für 2027 nur bei Haufe als unverändert genannt, die
- * Minijob-Zentrale selbst datiert sie auf 2026; sie bleiben vorläufig, bis sie dort für 2027 stehen.
- */
+/** Werte 2027, Stand 29.12.2026 */
 export const SV_2027: SvJahr = {
   jahr: 2027,
-  version: "2027-1",
+  version: FASSUNG_2027,
   werte: {
     rv: 1860,
     insolvenzgeld: 12,
@@ -123,12 +121,13 @@ export const SV_2027: SvJahr = {
     minijobKv: `§ 249b Satz 1 SGB V in der Fassung des BGBl. 2026 I Nr. 228: 17,5 % (${GII}/sgb_5/__249b.html); ${MINIJOB_ZENTRALE_2027}`,
     minijobRvAg: `§ 168 Abs. 1 Nr. 1b und § 172 Abs. 3 SGB VI (${GII}/sgb_6/__168.html, ${GII}/sgb_6/__172.html), unverändert 15 %`,
     minijobRvMindestbemessung: `§ 163 Abs. 8 SGB VI (${GII}/sgb_6/__163.html), unverändert 175 €`,
-    minijobPauschsteuer: `§ 40a Abs. 2 EStG (${GII}/estg/__40a.html): 2 %. Die geplanten 5 % stehen in einem Gesetzentwurf, der am 29.12.2026 nicht beschlossen ist (${MINIJOB_ZENTRALE_2027})`,
-    minijobU1: "Haufe, Jahreswechsel 2026/2027, „Umlagen für Ausgleichsverfahren (U1 und U2)“: Minijob-Zentrale unverändert 0,8 %",
-    minijobU2: "Haufe, Jahreswechsel 2026/2027, „Umlagen für Ausgleichsverfahren (U1 und U2)“: Minijob-Zentrale unverändert 0,22 %",
+    minijobPauschsteuer: `§ 40a Abs. 2 EStG (${GII}/estg/__40a.html): 2 %. Der Gesetzentwurf BT-Drs. 21/8235 (https://dserver.bundestag.de/btd/21/082/2108235.pdf) sieht ab 1.1.2027 5 % vor und ist am 29.12.2026 nicht beschlossen`,
+    minijobU1:
+      "Arbeitgeberversicherung der Knappschaft-Bahn-See, Umlagesatz U1: 0,8 % (https://www.arbeitgeberversicherung.de/DE/UmlageVerfahrenU1/U1_Umlagesatz/node)",
+    minijobU2:
+      "Arbeitgeberversicherung der Knappschaft-Bahn-See, Umlagesatz U2: 0,22 % (https://www.arbeitgeberversicherung.de/DE/UmlageverfahrenU2/U2_Umlagesatz/node)",
   },
   vorlaeufig: {
-    minijobU1: "Umlage U1 der Minijob-Zentrale",
-    minijobU2: "Umlage U2 der Minijob-Zentrale",
+    minijobPauschsteuer: "Pauschsteuer im Minijob 2 % (Gesetzentwurf mit 5 % ab 1.1.2027, noch nicht beschlossen)",
   },
 };

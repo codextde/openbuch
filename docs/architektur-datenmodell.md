@@ -215,7 +215,7 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | Tabelle | Zweck | Schutz |
 | --- | --- | --- |
 | `employees` | Mitarbeiter: Person, Lohnsteuerabzugsmerkmale, Kranken- und Pflegeversicherung, Meldedaten, Monatsgehalt, Eintritt und Austritt, Statusfeststellung des Gesellschafter-Geschäftsführers, Zeiträume ohne Lohn in Haben | änderbar, Audit |
-| `openbuch_mitarbeiter` | Angaben zur Person, die `employees` nicht hat: Kinder mit Geburtsdatum und Nachweis, Elterneigenschaft, Geburtsname, Staatsangehörigkeit, Auszahlung, Austrittsgrund; `id` ist die des Mitarbeiters | änderbar, Audit |
+| `openbuch_mitarbeiter` | Angaben zur Person, die `employees` nicht hat: Kinder mit Geburtsdatum und Nachweis, Elterneigenschaft, Geburtsname, Staatsangehörigkeit, Austrittsgrund; `id` ist die des Mitarbeiters | änderbar, Audit |
 | `openbuch_mitarbeiter_versionen` | Lohndaten mit Beginn: Gehalt, Steuer- und Versicherungsmerkmale, Arbeitszeit. Eine Zeile je Monat, ab dem sich etwas ändert; `employees` zeigt den Stand des laufenden Monats | änderbar, Audit |
 | `openbuch_einstellungen` | Einstellungen, die Habens Tabellen nicht haben, je Bereich eine Zeile (JSON). Bereich `lohn`: [Angaben zum Betrieb](lohn-betrieb.md) | änderbar, Audit |
 | `payroll_runs` | Lohnlauf je Monat mit Zahltag | Audit |

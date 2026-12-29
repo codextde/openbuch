@@ -21,7 +21,9 @@ Angestellte mit festem Monatsgehalt sind [Stufe C](lohn.md#was-haben-abrechnet).
 - **Privat Versicherte** (Beitragsgruppe 0110): Den Zuschuss des Arbeitgebers rechnet Haben aus den tatsächlichen Beiträgen, die Hälfte bis zum Höchstbetrag (§ 257 Abs. 2 SGB V, § 61 Abs. 2 SGB XI). Er ist steuerfrei und steht in der Auszahlung.
 - **Umlagen** nach den Sätzen der Krankenkasse, dazu die Insolvenzgeldumlage.
 
-Was Haben nicht rechnet, etwa Einmalzahlungen und Teilmonate, steht unter [Lohn](lohn.md#was-haben-abrechnet).
+- **[Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen)** mit den anteiligen Jahresgrenzen; im Übergangsbereich nach der Formel für das ganze Entgelt des Monats.
+
+Was Haben nicht rechnet, etwa Teilmonate, steht unter [Lohn](lohn.md#was-haben-abrechnet).
 
 ## Gegenprüfen
 

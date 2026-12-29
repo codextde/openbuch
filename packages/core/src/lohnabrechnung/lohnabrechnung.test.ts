@@ -190,11 +190,9 @@ describe("Jahreswerte 2027", () => {
     expect(neu.hinweise).toEqual([expect.stringContaining("Vorläufig gerechnet")]);
   });
 
-  it("nennt beim Minijob nur die Umlagen, U1 nur mit Teilnahme", () => {
-    const mitU1 = rechne(eingabe({ ...MINIJOB, monatsgehalt: 633_00 }, { jahr: 2027, monat: 1 }));
-    expect(mitU1.sv.werte?.vorlaeufig).toEqual(["Umlage U1 der Minijob-Zentrale", "Umlage U2 der Minijob-Zentrale"]);
-    const ohneU1 = rechne(eingabe({ ...MINIJOB, umlagen: { u1: null, u2: 0 } }, { jahr: 2027, monat: 1 }));
-    expect(ohneU1.sv.werte?.vorlaeufig).toEqual(["Umlage U2 der Minijob-Zentrale"]);
+  it("nennt beim Minijob nur die Pauschsteuer vorläufig, die Umlagen stehen fest", () => {
+    const r = rechne(eingabe({ ...MINIJOB, monatsgehalt: 633_00 }, { jahr: 2027, monat: 1 }));
+    expect(r.sv.werte?.vorlaeufig).toEqual([expect.stringContaining("Pauschsteuer im Minijob 2 %")]);
   });
 
   it("lässt Abrechnungen früherer Jahre unverändert", () => {

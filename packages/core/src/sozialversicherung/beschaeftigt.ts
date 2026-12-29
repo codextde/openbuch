@@ -1,6 +1,6 @@
 import { formatEuro, type BasisPoints, type Cents } from "../money.ts";
 import { beitrag, haelftig, uebergangArbeitnehmer, uebergangGesamt } from "./rechnen.ts";
-import { type Anteile, type Beschaeftigt, KEINE, mitSummen, type SvBeitraege } from "./typen.ts";
+import { type Anteile, type Beschaeftigt, einmalanteil, type Einmalzahlung, KEINE, mitSummen, type SvBeitraege } from "./typen.ts";
 import type { SvWerteVoll } from "./werte-beschaeftigt.ts";
 
 /** Ob das Entgelt im Übergangsbereich liegt: über der Geringfügigkeitsgrenze bis einschließlich 2.000 € (§ 20 Abs. 2 SGB IV) */
@@ -40,32 +40,83 @@ function pkvZuschuss(e: Beschaeftigt, w: SvWerteVoll): { kv: Cents; pv: Cents } 
 
 /**
  * Umlagen U1, U2 und Insolvenzgeld vom Entgelt, nach dem die Rentenversicherungsbeiträge bemessen werden (§ 7 Abs. 1
- * AAG, § 358 Abs. 2 SGB III); im Übergangsbereich ist das die reduzierte beitragspflichtige Einnahme.
+ * AAG, § 358 Abs. 2 SGB III); im Übergangsbereich ist das die reduzierte beitragspflichtige Einnahme. Einmalzahlungen
+ * zählen nur für das Insolvenzgeld (§ 7 Abs. 2 Satz 2 AAG).
  */
-function umlagen(basis: Cents, e: Beschaeftigt, w: SvWerteVoll): SvBeitraege["umlagen"] {
+function umlagen(laufend: Cents, gesamt: Cents, e: Beschaeftigt, w: SvWerteVoll): SvBeitraege["umlagen"] {
   return {
-    u1: e.umlagen.u1 === null ? 0 : beitrag(basis, e.umlagen.u1),
-    u2: beitrag(basis, e.umlagen.u2),
-    insolvenzgeld: beitrag(basis, w.insolvenzgeld),
+    u1: e.umlagen.u1 === null ? 0 : beitrag(laufend, e.umlagen.u1),
+    u2: beitrag(laufend, e.umlagen.u2),
+    insolvenzgeld: beitrag(gesamt, w.insolvenzgeld),
   };
 }
 
-/** Beiträge außerhalb des Übergangsbereichs; privat Versicherte zahlen nur RV und AV und bekommen den Zuschuss */
-function regulaer(e: Beschaeftigt, w: SvWerteVoll): SvBeitraege {
-  const kvBasis = Math.min(e.entgelt, w.bbgKv);
-  const rvAv = Math.min(e.entgelt, w.bbgRvAv);
+interface Bemessung {
+  kv: Cents;
+  pv: Cents;
+  rvAv: Cents;
+}
+
+/** Laufendes Entgelt des Monats bis zu den monatlichen Grenzen */
+const laufendeBemessung = (entgelt: Cents, w: SvWerteVoll): Bemessung => ({
+  kv: Math.min(entgelt, w.bbgKv),
+  pv: Math.min(entgelt, w.bbgPv),
+  rvAv: Math.min(entgelt, w.bbgRvAv),
+});
+
+/** Was die anteiligen Jahresgrenzen (§ 23a Abs. 3 SGB IV) nach dem Entgelt bis einschließlich dieses Monats noch übrig lassen */
+function freieBemessung(einmal: Einmalzahlung, laufend: Bemessung, w: SvWerteVoll): Bemessung {
+  const frei = (grenze: Cents, bisher: Cents) => Math.max(Math.floor((grenze * einmal.svTage) / 30) - bisher, 0);
+  return {
+    kv: frei(w.bbgKv, einmal.bisher.kv + laufend.kv),
+    pv: frei(w.bbgPv, einmal.bisher.pv + laufend.pv),
+    rvAv: frei(w.bbgRvAv, einmal.bisher.rvAv + laufend.rvAv),
+  };
+}
+
+const plus = (a: Anteile, b: Anteile): Anteile => ({ an: a.an + b.an, ag: a.ag + b.ag });
+
+/** Anteile je Zweig ohne Übergangsbereich; privat Versicherte zahlen nur RV und AV */
+function zweige(b: Bemessung, e: Beschaeftigt, w: SvWerteVoll) {
   const gesetzlich = e.kv.art === "gesetzlich" ? e.kv : null;
+  return {
+    bemessung: { kvPv: b.kv, rvAv: b.rvAv, arbeitnehmer: null, ...(b.pv === b.kv ? {} : { pv: b.pv }) },
+    kv: gesetzlich ? haelftig(b.kv, w.kv) : KEINE,
+    kvZusatz: gesetzlich ? haelftig(b.kv, gesetzlich.zusatzbeitrag) : KEINE,
+    pv: gesetzlich ? pflege(b.pv, e, w) : KEINE,
+    rv: haelftig(b.rvAv, w.rv),
+    av: haelftig(b.rvAv, w.av),
+  };
+}
+
+/**
+ * Beiträge außerhalb des Übergangsbereichs, vom laufenden und vom einmaligen Entgelt getrennt gerechnet und gerundet; privat
+ * Versicherte bekommen den Zuschuss
+ */
+function regulaer(e: Beschaeftigt, w: SvWerteVoll): SvBeitraege {
+  const laufend = laufendeBemessung(e.entgelt, w);
+  const l = zweige(laufend, e, w);
+  const frei = e.einmalzahlung && freieBemessung(e.einmalzahlung, laufend, w);
+  const einmal = e.einmalzahlung?.betrag ?? 0;
+  const pflichtig = frei ? { kv: Math.min(einmal, frei.kv), pv: Math.min(einmal, frei.pv), rvAv: Math.min(einmal, frei.rvAv) } : { kv: 0, pv: 0, rvAv: 0 };
+  const z = zweige(pflichtig, e, w);
+  const kvPv = laufend.kv + pflichtig.kv;
+  const pv = laufend.pv + pflichtig.pv;
+  const summe = {
+    bemessung: { kvPv, rvAv: laufend.rvAv + pflichtig.rvAv, arbeitnehmer: null, ...(pv === kvPv ? {} : { pv }) },
+    kv: plus(l.kv, z.kv),
+    kvZusatz: plus(l.kvZusatz, z.kvZusatz),
+    pv: plus(l.pv, z.pv),
+    rv: plus(l.rv, z.rv),
+    av: plus(l.av, z.av),
+  };
   return mitSummen({
     personengruppe: "beschaeftigt",
-    bemessung: { kvPv: kvBasis, rvAv, arbeitnehmer: null },
-    kv: gesetzlich ? haelftig(kvBasis, w.kv) : KEINE,
-    kvZusatz: gesetzlich ? haelftig(kvBasis, gesetzlich.zusatzbeitrag) : KEINE,
-    pv: gesetzlich ? pflege(Math.min(e.entgelt, w.bbgPv), e, w) : KEINE,
-    rv: haelftig(rvAv, w.rv),
-    av: haelftig(rvAv, w.av),
-    umlagen: umlagen(rvAv, e, w),
+    ...summe,
+    umlagen: umlagen(laufend.rvAv, summe.bemessung.rvAv, e, w),
     pauschsteuer: 0,
-    ...(gesetzlich ? {} : { zuschuss: pkvZuschuss(e, w) }),
+    ...(e.einmalzahlung ? { einmalig: einmalanteil(summe, l) } : {}),
+    ...(e.kv.art === "privat" ? { zuschuss: pkvZuschuss(e, w) } : {}),
   });
 }
 
@@ -86,27 +137,37 @@ function uebergangZweig(gesamt: Cents, arbeitnehmer: Cents, satz: BasisPoints, a
  * nach § 20 Abs. 2a Satz 1 SGB IV (§ 2 Abs. 2 Satz 6 BVV); die Kinderabschläge mindern seinen Anteil und werden aus der
  * Einnahme nach Satz 6 berechnet (§ 2 Abs. 2 Satz 7 BVV); beide gesondert gerundet. Liegt der einzelne Monat nicht über
  * der Geringfügigkeitsgrenze, ist die Einnahme Faktor F × Entgelt, und der Arbeitgeber trägt den Beitrag allein bis auf
- * den Kinderlosenzuschlag (§ 2 Abs. 2 Satz 2, 5 und 6 BVV).
+ * den Kinderlosenzuschlag (§ 2 Abs. 2 Satz 2, 5 und 6 BVV). Eine Einmalzahlung zählt zum Entgelt des Monats, für die
+ * Umlagen U1 und U2 gilt die Einnahme ohne sie (Gemeinsames Rundschreiben, 4.3.8 und 4.3.9, Beispiel 26).
  */
 export function uebergang(e: Beschaeftigt, w: SvWerteVoll): SvBeitraege {
-  const unterGrenze = e.entgelt <= w.geringfuegigkeitsgrenze;
-  const gesamt = unterGrenze ? beitrag(e.entgelt, w.faktorF) : uebergangGesamt(e.entgelt, w);
-  const arbeitnehmer = unterGrenze ? 0 : uebergangArbeitnehmer(e.entgelt, w);
+  const ohne = uebergangBeitraege(e.entgelt, e, w);
+  const mit = e.einmalzahlung ? uebergangBeitraege(e.entgelt + e.einmalzahlung.betrag, e, w) : ohne;
+  return mitSummen({
+    personengruppe: "beschaeftigt",
+    ...mit,
+    umlagen: umlagen(ohne.bemessung.rvAv, mit.bemessung.rvAv, e, w),
+    pauschsteuer: 0,
+    ...(e.einmalzahlung ? { einmalig: einmalanteil(mit, ohne) } : {}),
+  });
+}
+
+function uebergangBeitraege(entgelt: Cents, e: Beschaeftigt, w: SvWerteVoll) {
+  const unterGrenze = entgelt <= w.geringfuegigkeitsgrenze;
+  const gesamt = unterGrenze ? beitrag(entgelt, w.faktorF) : uebergangGesamt(entgelt, w);
+  const arbeitnehmer = unterGrenze ? 0 : uebergangArbeitnehmer(entgelt, w);
   const zusatzbeitrag = e.kv.art === "gesetzlich" ? e.kv.zusatzbeitrag : 0;
   const pvBasis = uebergangZweig(gesamt, arbeitnehmer, w.pv, e.sachsen ? w.pvAnSachsen - w.pv / 2 : 0);
   const zuschlag = e.pflege.kinderlosenzuschlag ? beitrag(gesamt, w.pvZuschlagKinderlos) : 0;
   const abschlag = beitrag(arbeitnehmer, abschlaege(e.pflege.kinderUnter25, w) * w.pvAbschlagJeKind);
-  return mitSummen({
-    personengruppe: "beschaeftigt",
+  return {
     bemessung: { kvPv: gesamt, rvAv: gesamt, arbeitnehmer },
     kv: uebergangZweig(gesamt, arbeitnehmer, w.kv),
     kvZusatz: uebergangZweig(gesamt, arbeitnehmer, zusatzbeitrag),
     pv: { an: pvBasis.an + zuschlag - abschlag, ag: pvBasis.ag },
     rv: uebergangZweig(gesamt, arbeitnehmer, w.rv),
     av: uebergangZweig(gesamt, arbeitnehmer, w.av),
-    umlagen: umlagen(gesamt, e, w),
-    pauschsteuer: 0,
-  });
+  };
 }
 
 /**
@@ -125,11 +186,32 @@ export function nichtRechenbar(e: Beschaeftigt, w: SvWerteVoll): string | null {
   if (giltUebergang(e, regelmaessig, w) && e.kv.art === "privat") {
     return "Eine private Krankenversicherung im Übergangsbereich (Midijob) rechnet OpenBuch nicht. Der Zuschuss des Arbeitgebers ist dafür nicht sicher geklärt.";
   }
+  return e.einmalzahlung ? einmalzahlungNichtRechenbar(e, e.einmalzahlung, w) : null;
+}
+
+/**
+ * Märzklausel (§ 23a Abs. 4 und 5 SGB IV): Von Januar bis März gehört eine Einmalzahlung ganz zum Vorjahr, wenn sie mit dem
+ * übrigen Entgelt die anteilige Jahresgrenze übersteigt; bei Pflichtversicherten zählt die der Krankenversicherung, sonst
+ * die der Rentenversicherung. Dafür wären die Werte und der Beitragsnachweis des Vorjahres neu zu rechnen.
+ */
+function einmalzahlungNichtRechenbar(e: Beschaeftigt, einmal: Einmalzahlung, w: SvWerteVoll): string | null {
+  const frei = freieBemessung(einmal, laufendeBemessung(e.entgelt, w), w);
+  const pflichtversichert = e.kv.art === "gesetzlich" && !e.kv.freiwillig;
+  if (einmal.maerz && einmal.betrag > (pflichtversichert ? frei.kv : frei.rvAv)) {
+    return "Die Einmalzahlung gehört nach der Märzklausel zum Dezember des Vorjahres (§ 23a Abs. 4 SGB IV), mit dessen Beiträgen und einer eigenen Meldung. Das rechnet OpenBuch nicht. Zahl sie ab April aus oder lass den Monat extern abrechnen.";
+  }
+  if (e.kv.art === "privat" && frei.kv > 0) {
+    return "Eine Einmalzahlung bei privater Krankenversicherung rechnet OpenBuch nur, wenn das Gehalt schon über der Beitragsbemessungsgrenze der Krankenversicherung liegt. Sonst ändert sich auch der Zuschuss des Arbeitgebers.";
+  }
   return null;
 }
 
-/** Beiträge eines Monats; über 2.000 € im einzelnen Monat gelten auch im Midijob die regulären Anteile (§ 20 Abs. 2a Satz 1 SGB IV) */
+/**
+ * Beiträge eines Monats; über 2.000 € im einzelnen Monat, auch durch eine Einmalzahlung, gelten im Midijob die regulären
+ * Anteile (§ 20 Abs. 2a Satz 1 SGB IV)
+ */
 export function beschaeftigt(e: Beschaeftigt, w: SvWerteVoll): SvBeitraege {
-  const uebergangMonat = giltUebergang(e, e.regelmaessigesEntgelt ?? e.entgelt, w) && e.entgelt <= w.uebergangsbereichBis;
+  const imMonat = e.entgelt + (e.einmalzahlung?.betrag ?? 0);
+  const uebergangMonat = giltUebergang(e, e.regelmaessigesEntgelt ?? e.entgelt, w) && imMonat <= w.uebergangsbereichBis;
   return uebergangMonat ? uebergang(e, w) : regulaer(e, w);
 }

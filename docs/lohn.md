@@ -80,10 +80,11 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 Nicht unterstützt sind:
 
 - Stundenlohn (Haben rechnet mit dem Monatsgehalt),
-- sonstige Bezüge (Einmalzahlungen, Abfindungen), Sachbezüge und Dienstwagen, Betriebsrente,
+- Abfindungen, Sachbezüge und Dienstwagen, Betriebsrente; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
 - Kurzarbeit, Pfändungen, Teilmonate (Eintritt oder Austritt im Monat), Mehrfachbeschäftigung,
 - Steuerklasse VI,
-- Auszubildende, Werkstudenten, Beschäftigte mit Altersrente und kurzfristige Beschäftigung,
+- Auszubildende, Werkstudenten, Beschäftigte mit Altersrente oder nach der Regelaltersgrenze und kurzfristige Beschäftigung,
+- eigene [Personengruppen- oder Beitragsgruppenschlüssel](lohn-mitarbeiter.md), die von den abgeleiteten abweichen,
 - ein Zuschuss zur privaten Krankenversicherung des Geschäftsführers,
 - Minijobs mit Lohnsteuer nach den ELStAM und im Privathaushalt.
 

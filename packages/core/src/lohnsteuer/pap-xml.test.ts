@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { alsText, type Dezimal } from "./dezimal.ts";
+import { alsText, type Dezimal, mal, vergleich, dez } from "./dezimal.ts";
 import { PAP_2025 } from "./pap-2025.ts";
 import { PAP_2026 } from "./pap-2026.ts";
 
@@ -64,5 +64,17 @@ describe.each([PAP_2025, PAP_2026])("PAP $jahr gegen das amtliche XML", (p) => {
     expect(zahlenIn("MST5_6")).toEqual(t(p.stkl5Satz42, p.stkl5Satz45, p.stkl5Satz42, p.stkl5Satz42));
     expect(zahlenIn("UP5_6")).toEqual(t(p.stkl5Oben, p.stkl5Unten, p.stkl5Mindest));
     expect(zahlenIn("MSOLZ")).toEqual(t(p.solzSatz, p.solzMilderung));
+  });
+
+  it("TAB4 und TAB5: Altersentlastungsbetrag", () => {
+    if (p.jahr === 2025) return;
+    const tabelle = (name: string) => {
+      const block = new RegExp(`<CONSTANT name="${name}"[^>]*?value="([^"]*)"`).exec(text)![1]!;
+      return [...block.matchAll(/valueOf\s*\(\s*([\d.]+)\s*\)/g)].map((t) => dez(t[1]!));
+    };
+    expect(tabelle("TAB4").map(alsText)).toEqual(p.altersentlastung.map(alsText));
+    for (const [i, hoechst] of tabelle("TAB5").entries()) {
+      expect(vergleich(hoechst, mal(p.altersentlastung[i]!, p.altersentlastungHoechstbetrag))).toBe(0);
+    }
   });
 });

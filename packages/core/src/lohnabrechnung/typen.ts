@@ -96,6 +96,33 @@ export interface LohnabrechnungEingabe {
   entgelt?: Cents;
   /** Minijob über der Geringfügigkeitsgrenze: der unvorhersehbare Grund (§ 8 Abs. 1b SGB IV) */
   ueberschreitung?: Ueberschreitung;
+  einmalzahlung?: EinmalzahlungEingabe;
+  /** Für Altersentlastungsbetrag und Regelaltersgrenze, JJJJ-MM-TT; ohne Angabe gilt beides als nicht erreicht */
+  geburtsdatum?: string;
+}
+
+/** Einmalig gezahltes Entgelt neben dem laufenden: Weihnachts- und Urlaubsgeld, Prämie, Tantieme */
+export interface EinmalzahlungEingabe {
+  bezeichnung: string;
+  betrag: Cents;
+  /** Arbeitslohn früherer Arbeitgeber dieses Jahres nach der Lohnsteuerbescheinigung (§ 39b Abs. 3 Satz 2 EStG) */
+  vorarbeitgeber?: Cents;
+  jahr: Jahresstand;
+}
+
+/** Stand des Kalenderjahres vor dem Monat, aus dessen festgeschriebenen Abrechnungen */
+export interface Jahresstand {
+  /** Zahl der abgerechneten Monate */
+  monate: number;
+  /** Steuerpflichtiger Arbeitslohn mit sonstigen Bezügen */
+  arbeitslohn: Cents;
+  /** Summen der monatlichen Beträge aus den ELStAM */
+  freibetrag: Cents;
+  hinzurechnung: Cents;
+  /** Beitragspflichtiges Entgelt je Bemessungsgrenze */
+  beitragspflichtig: { kv: Cents; pv: Cents; rvAv: Cents };
+  /** Summe der Einmalzahlungen */
+  einmalig: Cents;
 }
 
 /**
@@ -111,6 +138,16 @@ export interface Bestandteil {
   pauschalBesteuert: boolean;
   svPflichtig: boolean;
   gesamtbrutto: boolean;
+  /** Steuern auf eine Einmalzahlung; in den Summen der Abrechnung enthalten, die Bescheinigung nennt sie getrennt (§ 1 Abs. 2 Nr. 3 EntgBV) */
+  steuern?: Steuern;
+  /** Angabe zur Einmalzahlung, mit der die Steuer gerechnet ist */
+  vorarbeitgeber?: Cents;
+}
+
+export interface Steuern {
+  lohnsteuer: Cents;
+  soli: Cents;
+  kirchensteuer: Cents;
 }
 
 export interface Lohnabrechnung {
@@ -120,7 +157,7 @@ export interface Lohnabrechnung {
   bestandteile: Bestandteil[];
   /** Gesamtbruttoentgelt (§ 1 Abs. 2 Nr. 2 Buchst. c EBV) */
   brutto: Cents;
-  /** Steuerpflichtiger laufender Arbeitslohn (RE4 im PAP) */
+  /** Steuerpflichtiger Arbeitslohn, laufend (RE4 im PAP) und einmalig (SONSTB) */
   steuerBrutto: Cents;
   /** Sozialversicherungsbruttoentgelt */
   svBrutto: Cents;

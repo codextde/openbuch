@@ -44,12 +44,14 @@ const nameVon = (p: SvPerson) => `${p.vorname} ${p.nachname}`;
  * Beitragsnachweise eines Monats: je Einzugsstelle, bei der eine festgeschriebene Abrechnung oder ein im Monat
  * Beschäftigter mit Sozialversicherung liegt. Wer noch keine festgeschriebene Abrechnung hat, steht als Hinweis daneben.
  * Wer abgerechnet ist, zählt nur bei der Einzugsstelle seiner Abrechnung: Nach einem Kassenwechsel zeigen die
- * Stammdaten schon die neue Kasse, die Beiträge des Monats gehen aber an die, mit der gerechnet ist.
+ * Stammdaten schon die neue Kasse, die Beiträge des Monats gehen aber an die, mit der gerechnet ist. Monate, in denen die
+ * Beschäftigung ruht oder jemand anderes abrechnet, haben hier keinen Beitragsnachweis.
  */
 export function beitragsnachweiseImMonat(d: ListenDaten, jahr: number, monat: number): Beitragsnachweis[] {
   const abrechnungen = d.abrechnungen.filter((a) => a.jahr === jahr && a.monat === monat);
   const abgerechnet = new Set(abrechnungen.map((a) => a.employeeId));
   const beschaeftigt = d.mitarbeiter
+    .filter((m) => !m.ohneLohn(jahr, monat))
     .map((m) => ({ id: m.id, person: m.imMonat(jahr, monat) }))
     .filter((m) => einzugsstelle(m.person) && imMonat(m.person, jahr, monat) && !abgerechnet.has(m.id));
   const stellen = new Map<string, Einzugsstelle>();
@@ -67,10 +69,15 @@ export function beitragsnachweiseImMonat(d: ListenDaten, jahr: number, monat: nu
 export const beitragsnachweisTitel = (b: Beitragsnachweis): string =>
   `Beitragsnachweis ${monatsname(b.jahr, b.monat)} · ${b.einzugsstelle.name || b.einzugsstelle.betriebsnummer || "Krankenkasse fehlt"}`;
 
-/** Alle DEÜV-Meldungen bis zum Jahr, je Mitarbeiter mit Sozialversicherung */
+/**
+ * Alle DEÜV-Meldungen bis zum Jahr, je Mitarbeiter mit Sozialversicherung. Fällt der Anlass in einen Monat, den jemand
+ * anderes abrechnet, meldet der auch; ein Jahr, das ganz ruht, hat kein Entgelt zu melden.
+ */
 export function alleMeldungen(d: ListenDaten, bisJahr: number): (DeuevMeldung & { employeeId: string })[] {
-  return d.mitarbeiter.flatMap((m) =>
-    meldungen(
+  return d.mitarbeiter.flatMap((m) => {
+    const ruht = (jahr: number, monat: number) => m.ohneLohn(jahr, monat) === "ruhend";
+    const ruhtDasJahr = (jahr: number) => Array.from({ length: 12 }, (_, i) => i + 1).every((monat) => !imMonat(m.person, jahr, monat) || ruht(jahr, monat));
+    return meldungen(
       {
         employeeId: m.id,
         person: m.person,
@@ -79,10 +86,14 @@ export function alleMeldungen(d: ListenDaten, bisJahr: number): (DeuevMeldung & 
         zahltage: d.zahltage,
         steuernummer: d.steuernummer,
         sofortmeldung: d.sofortmeldung,
+        ruht,
       },
       bisJahr,
-    ).map((meldung) => ({ ...meldung, employeeId: m.id })),
-  );
+    )
+      .filter((x) => m.ohneLohn(Number(x.anlass.slice(0, 4)), Number(x.anlass.slice(5, 7))) !== "extern")
+      .filter((x) => x.art !== "jahresmeldung" || !ruhtDasJahr(Number(x.anlass.slice(0, 4))))
+      .map((meldung) => ({ ...meldung, employeeId: m.id }));
+  });
 }
 
 /** Gesellschafter-Geschäftsführer ohne SV-Pflicht: keine Meldungen, kein Beitragsnachweis */

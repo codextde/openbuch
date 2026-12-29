@@ -36,7 +36,6 @@ export const LEERE_ANGABEN: PersonAngaben = {
   familienstand: "",
   elternteil: false,
   kinder: [],
-  auszahlung: "ueberweisung",
   austrittsgrund: "",
   vorherigeBeschaeftigungId: null,
 };

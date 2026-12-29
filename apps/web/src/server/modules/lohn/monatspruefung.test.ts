@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Employee } from "./lohndaten.ts";
 import { grenzenPunkte } from "./jahreswechsel.ts";
-import { mindestlohnPunkt, sprungPunkt } from "./monatspruefung.ts";
+import { mindestlohnPunkt, pkvPunkt, sprungPunkt } from "./monatspruefung.ts";
 
 const person = (werte: Partial<Employee>) =>
   ({
@@ -33,6 +33,15 @@ describe("Prüfung eines Monats", () => {
   });
 });
 
+describe("Private Versicherung", () => {
+  it("nennt Beiträge, die mit 0 € in den Stammdaten stehen; ohne sie ist der Zuschuss 0 €", () => {
+    const privat = person({ krankenversicherung: "privat", pkvBeitragKv: 0, pkvBeitragPv: 60_00, pkvBasisbeitrag: 400_00 });
+    expect(pkvPunkt(privat)).toMatch(/^Private Versicherung mit 0,00 €: Beitrag zur Krankenversicherung\./);
+    expect(pkvPunkt({ ...privat, pkvBeitragKv: 500_00 })).toBeNull();
+    expect(pkvPunkt(person({}))).toBeNull();
+  });
+});
+
 describe("Grenzen zum Jahreswechsel (§ 6 Abs. 4, § 8 SGB V)", () => {
   const nach = (dezember: Partial<Employee> | null, januar: Partial<Employee>) => grenzenPunkte(dezember && person(dezember), person(januar), 2027);
 
@@ -49,6 +58,15 @@ describe("Grenzen zum Jahreswechsel (§ 6 Abs. 4, § 8 SGB V)", () => {
     expect(nach({ monatsgehalt: 6800_00 }, { monatsgehalt: 6800_00, kvFreiwillig: true })[0]).toMatch(/ab Januar krankenversicherungspflichtig/);
     expect(nach({ monatsgehalt: 6800_00 }, { monatsgehalt: 6800_00, krankenversicherung: "privat" })).toHaveLength(1);
     expect(nach({ monatsgehalt: 7100_00 }, { monatsgehalt: 7100_00, kvFreiwillig: true })).toEqual([]);
+  });
+
+  it("wer Ende 2026 privat versichert war, bleibt bis 6.712,50 € frei (§ 6 Abs. 8 SGB V)", () => {
+    const privat = (monatsgehalt: number) => ({ monatsgehalt, krankenversicherung: "privat" as const });
+    expect(nach(privat(6712_51), privat(6712_51))).toEqual([]);
+    expect(nach(privat(7012_50), privat(7012_50))).toEqual([]);
+    expect(nach(privat(6712_50), privat(6712_50))[0]).toMatch(/80\.550,00.*§ 6 Abs\. 8 SGB V/);
+    // Freiwillig gesetzlich Versicherte haben sie nicht
+    expect(nach({ monatsgehalt: 6800_00, kvFreiwillig: true }, { monatsgehalt: 6800_00, kvFreiwillig: true })[0]).toMatch(/84\.150,00/);
   });
 
   it("Minijob bis zur neuen Grenze, Geschäftsführer nie", () => {

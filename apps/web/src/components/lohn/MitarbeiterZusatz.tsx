@@ -7,6 +7,7 @@ import { Field } from "../Field.tsx";
 import { FieldGroup } from "../FieldGroup.tsx";
 import { EinklappAbschnitt } from "../firma/EinklappAbschnitt.tsx";
 import { Icon } from "../Icon.tsx";
+import { Optionsfelder } from "../Optionsfelder.tsx";
 import { Select } from "../Select.tsx";
 import type { AbschnittProps } from "../MitarbeiterAbschnitte.tsx";
 import { abgeleiteteSchluessel, eigeneSchluessel, einordnung, LEERE_ANGABEN, NEUES_KIND, wochenstunden, WOCHENTAGE } from "./mitarbeiter-zusatz.ts";
@@ -187,6 +188,17 @@ export function Kinder({ w, set, error }: AbschnittProps) {
     set("angaben", { ...(w.angaben ?? LEERE_ANGABEN), elternteil, kinder, ...patch });
   return (
     <>
+      {!erfasst && w.kinderUnter25 === 0 && (
+        <Optionsfelder
+          label="Kinder"
+          options={[
+            { value: "nein", label: "Keine Kinder: ab 23 mit Zuschlag" },
+            { value: "ja", label: "Hat Kinder, auch erwachsene (nachgewiesen)" },
+          ]}
+          value={w.kinderlosenzuschlag ? "nein" : null}
+          onChange={(antwort) => setKinder({ elternteil: antwort === "ja" })}
+        />
+      )}
       {!erfasst && w.kinderUnter25 > 0 && (
         <div className="banner" role="note">
           <Icon name="alert" />
@@ -195,15 +207,17 @@ export function Kinder({ w, set, error }: AbschnittProps) {
           </span>
         </div>
       )}
-      <label className="checkbox">
-        <input
-          type="checkbox"
-          checked={elternteil || kinder.length > 0}
-          disabled={kinder.length > 0}
-          onChange={(e) => setKinder({ elternteil: e.target.checked })}
-        />
-        Hat Kinder, auch erwachsene (nachgewiesen): kein Zuschlag für Kinderlose
-      </label>
+      {(erfasst || w.kinderUnter25 > 0) && (
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={elternteil || kinder.length > 0}
+            disabled={kinder.length > 0}
+            onChange={(e) => setKinder({ elternteil: e.target.checked })}
+          />
+          Hat Kinder, auch erwachsene (nachgewiesen): kein Zuschlag für Kinderlose
+        </label>
+      )}
       {kinder.map((k, i) => (
         <KindFelder
           key={i}
@@ -240,7 +254,11 @@ export function Schluessel(props: AbschnittProps) {
         </Field>
       </div>
       {eigeneSchluessel(w) && (
-        <Field label="Warum andere Schlüssel?" hint="Gerechnet wird weiter nach den Angaben oben" error={error("schluesselNotiz")}>
+        <Field
+          label="Warum andere Schlüssel?"
+          hint="Mit anderen Schlüsseln rechnet OpenBuch den Lohn nicht; er kommt dann aus einem anderen Lohnprogramm"
+          error={error("schluesselNotiz")}
+        >
           {(control) => <input {...control} {...feld("schluesselNotiz")} maxLength={300} autoComplete="off" />}
         </Field>
       )}
@@ -296,12 +314,6 @@ export function WeiterePersonendaten({ w, set }: AbschnittProps): ReactNode {
         {text("staatsangehoerigkeit", "Staatsangehörigkeit", 60)}
         <Auswahl label="Geschlecht" werte={GESCHLECHT} value={angaben.geschlecht} onChange={(geschlecht) => setze({ geschlecht })} />
         <Auswahl label="Familienstand" werte={FAMILIENSTAND} value={angaben.familienstand} onChange={(familienstand) => setze({ familienstand })} />
-        <Auswahl
-          label="Auszahlung"
-          werte={{ ueberweisung: "Überweisung", bar: "bar" }}
-          value={angaben.auszahlung}
-          onChange={(auszahlung) => setze({ auszahlung })}
-        />
       </div>
     </EinklappAbschnitt>
   );

@@ -5,6 +5,8 @@ import {
   gerechnetePersonengruppe,
   isKapitalgesellschaft,
   KONFESSIONEN,
+  monatsgrenzen,
+  monatsname,
   type Beschaeftigungsart,
   type Konfession,
   type LohnStammdaten,
@@ -12,7 +14,7 @@ import {
   inCents,
 } from "@haben/core";
 import { isValidIban, isValidIdnr } from "@haben/elster";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
@@ -173,6 +175,7 @@ export async function saveEmployee(actor: string, id: string | null, input: Empl
     if (id) {
       const [vorher] = await tx.select().from(schema.employees).where(eq(schema.employees.id, id)).for("update");
       if (!vorher) throw new LohnError("Den Mitarbeiter gibt es nicht.");
+      if (data.austritt !== vorher.austritt) await pruefeAustritt(tx, id, data.austritt);
       const heute = await speichereLohndaten(tx, vorher, geaenderteWerte(data, angaben), gueltigAb && `${gueltigAb}-01`);
       await tx
         .update(schema.employees)
@@ -192,6 +195,30 @@ export async function saveEmployee(actor: string, id: string | null, input: Empl
     if (angaben) await speichereAngaben(tx, row!.id, angaben);
     return row!.id;
   });
+}
+
+/** Letzte festgeschriebene, nicht stornierte Abrechnung */
+export async function letzteFestgeschriebene(q: Db | Tx, employeeId: string): Promise<{ year: number; month: number } | null> {
+  const p = schema.payslips;
+  const [letzte] = await q
+    .select({ year: p.year, month: p.month })
+    .from(p)
+    .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
+    .where(and(eq(p.employeeId, employeeId), isNotNull(p.lockedAt), isNull(schema.payslipCancellations.id)))
+    .orderBy(desc(p.year), desc(p.month))
+    .limit(1);
+  return letzte ?? null;
+}
+
+/** Ein Austritt vor dem Ende des letzten festgeschriebenen Monats widerspricht dessen Abrechnung, sie rechnet ganze Monate */
+export async function pruefeAustritt(q: Db | Tx, employeeId: string, austritt: string | null): Promise<void> {
+  if (austritt === null) return;
+  const letzte = await letzteFestgeschriebene(q, employeeId);
+  if (letzte && austritt < monatsgrenzen(letzte.year, letzte.month).letzter) {
+    throw new LohnError(
+      `Für ${monatsname(letzte.year, letzte.month)} ist schon ein ganzer Monat festgeschrieben. Storniere die Abrechnung, bevor du ein früheres Ende einträgst.`,
+    );
+  }
 }
 
 /** Mit erfassten Kindern zeigt das Formular ihre Folgen im laufenden Monat; das ist keine Änderung der Fassung */

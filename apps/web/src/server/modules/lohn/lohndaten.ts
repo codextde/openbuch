@@ -1,9 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
 import { germanDay, inCents, pflegemerkmale, type Pflegemerkmale } from "@haben/core";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
-import type { Db, Tx } from "../../db/index.ts";
-import type { schema } from "../../db/index.ts";
+import { schema, type Db, type Tx } from "../../db/index.ts";
+import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import { LOHN_SPALTEN, type LohnWerte, type LohnZusatz, mitarbeiterAngaben, mitarbeiterVersionen, type PersonAngaben } from "../../db/openbuch/lohn.ts";
 
 /*
@@ -14,7 +14,11 @@ import { LOHN_SPALTEN, type LohnWerte, type LohnZusatz, mitarbeiterAngaben, mita
 
 export type EmployeeRow = typeof schema.employees.$inferSelect;
 /** Mitarbeiter mit den Lohndaten eines Monats */
-export type Employee = EmployeeRow & LohnZusatz;
+export type Employee = EmployeeRow &
+  LohnZusatz & {
+    /** Elterneigenschaft weder erfasst noch aus Zahl und Haken in `employees` zu erkennen */
+    kinderUngeklaert?: boolean;
+  };
 
 const cents = (label: string) =>
   inCents(
@@ -69,7 +73,6 @@ export const personAngabenSchema = z.object({
     .max(20)
     .nullable()
     .default(null),
-  auszahlung: z.enum(["ueberweisung", "bar"]).default("ueberweisung"),
   austrittsgrund: text(200),
   vorherigeBeschaeftigungId: z.uuid().nullable().default(null),
 }) satisfies z.ZodType<PersonAngaben, unknown>;
@@ -106,6 +109,8 @@ export interface Lohndaten {
   imMonat: (e: EmployeeRow, jahr: number, monat: number) => Employee;
   angaben: (id: string) => PersonAngaben | null;
   fassungen: (id: string) => { id: string; gueltigAb: string; werte: LohnWerte }[];
+  /** Wann die Daten, die im Monat gelten, zuletzt geändert wurden; null, solange nur die Zeile in `employees` gilt */
+  geaendertAm: (id: string, jahr: number, monat: number) => Date | null;
 }
 
 /** Fassungen und Angaben zur Person der genannten Mitarbeiter, einmal gelesen für beliebig viele Monate */
@@ -127,12 +132,19 @@ export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise
   const fassungen = new Map<string, typeof versionen>();
   for (const v of versionen) fassungen.set(v.employeeId, [...(fassungen.get(v.employeeId) ?? []), v]);
   const angaben = new Map(personen.map((p) => [p.id, p.angaben]));
+  const angabenVom = new Map(personen.map((p) => [p.id, p.updatedAt]));
   return {
     angaben: (id) => angaben.get(id) ?? null,
+    geaendertAm(id, jahr, monat) {
+      const zeiten = [fassungAm(fassungen.get(id) ?? [], monatsanfang(jahr, monat))?.updatedAt, angabenVom.get(id)].filter((t) => t !== undefined);
+      return zeiten.length === 0 ? null : new Date(Math.max(...zeiten.map(Number)));
+    },
     fassungen: (id) => fassungen.get(id) ?? [],
     imMonat(e, jahr, monat) {
       const werte = { ...OHNE_ZUSATZ, ...fassungAm(fassungen.get(e.id) ?? [], monatsanfang(jahr, monat))?.werte };
-      return { ...e, ...werte, ...pflegeImMonat(e, angaben.get(e.id) ?? null, jahr, monat) };
+      const person = angaben.get(e.id) ?? null;
+      const zusammen = { ...e, ...werte, ...pflegeImMonat(e, person, jahr, monat) };
+      return { ...zusammen, kinderUngeklaert: !person?.kinder && !zusammen.kinderlosenzuschlag && zusammen.kinderUnter25 === 0 };
     },
   };
 }
@@ -152,6 +164,57 @@ export async function imLaufendenMonat(q: Db | Tx, rows: EmployeeRow[]): Promise
   return imMonat(q, rows, jahr, monat);
 }
 
+/** Lohndaten, mit denen eine Abrechnung gerechnet ist; was sie nicht festhält, kommt aus der Zeile */
+function ausAbrechnung(e: EmployeeRow, m: PayslipMitarbeiter): LohnWerte {
+  const { lohn } = m;
+  const privat = lohn.kv.art === "privat" ? lohn.kv : null;
+  return werteVon({
+    ...ausZeile(e),
+    art: lohn.art,
+    monatsgehalt: lohn.monatsgehalt,
+    steuerklasse: lohn.steuerklasse,
+    faktor: lohn.faktor,
+    kinderfreibetraege: lohn.kinderfreibetraege,
+    konfession: lohn.konfession,
+    krankenversicherung: lohn.kv.art,
+    krankenkasse: m.krankenkasse,
+    krankenkasseBetriebsnummer: m.krankenkasseBetriebsnummer,
+    ...(lohn.kv.art === "gesetzlich" ? { zusatzbeitrag: lohn.kv.zusatzbeitrag } : {}),
+    ...(privat ? { pkvBasisbeitrag: privat.basisbeitrag, pkvZuschuss: privat.arbeitgeberzuschuss } : {}),
+    ...lohn.pflege,
+    u1Satz: lohn.umlagen.u1,
+    u2Satz: lohn.umlagen.u2,
+    ...lohn.minijob,
+    personengruppe: m.personengruppe,
+    beitragsgruppen: m.beitragsgruppen,
+    taetigkeitsschluessel: m.taetigkeitsschluessel,
+    statusfeststellung: m.statusfeststellung,
+  });
+}
+
+/**
+ * Fassungen für jemanden, der noch keine hat: Festgeschriebene Monate behalten die Daten, mit denen sie gerechnet sind, die
+ * Zeile gilt ab dem Monat nach der letzten Abrechnung. Ohne Abrechnung gilt sie seit dem Eintritt.
+ */
+async function ersteFassungen(tx: Tx, e: EmployeeRow): Promise<(typeof mitarbeiterVersionen.$inferInsert)[]> {
+  const p = schema.payslips;
+  const abrechnungen = await tx
+    .select({ year: p.year, month: p.month, mitarbeiter: p.mitarbeiter })
+    .from(p)
+    .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
+    .where(and(eq(p.employeeId, e.id), isNotNull(p.lockedAt), isNull(schema.payslipCancellations.id)))
+    .orderBy(asc(p.year), asc(p.month));
+  const eintritt = `${e.eintritt.slice(0, 7)}-01`;
+  const letzte = abrechnungen.at(-1);
+  const staende = [
+    ...abrechnungen.map((a) => ({ gueltigAb: monatsanfang(a.year, a.month), werte: ausAbrechnung(e, a.mitarbeiter) })),
+    { gueltigAb: letzte ? monatsanfang(letzte.month === 12 ? letzte.year + 1 : letzte.year, (letzte.month % 12) + 1) : eintritt, werte: ausZeile(e) },
+  ];
+  return staende
+    .filter((s, i) => i === 0 || !isDeepStrictEqual(s.werte, staende[i - 1]!.werte))
+    .map((s, i) => ({ employeeId: e.id, werte: s.werte, gueltigAb: i === 0 && eintritt < s.gueltigAb ? eintritt : s.gueltigAb }));
+}
+
 /**
  * Schreibt geänderte Lohndaten ab einem Monat; ohne `ab` berichtigt es die Fassung, die heute gilt. Geändert ist, was vom
  * Stand des laufenden Monats abweicht, denn den zeigt das Formular. Es gilt auch in späteren Fassungen, solange sie den
@@ -167,11 +230,13 @@ export async function speichereLohndaten(tx: Tx, vorher: EmployeeRow, neu: Parti
     .for("update");
   const heute = laufenderMonat();
   if (gespeichert.length === 0) {
-    const [erste] = await tx
-      .insert(mitarbeiterVersionen)
-      .values({ employeeId: vorher.id, gueltigAb: `${vorher.eintritt.slice(0, 7)}-01`, werte: ausZeile(vorher) })
-      .returning();
-    gespeichert.push(erste!);
+    gespeichert.push(
+      ...(await tx
+        .insert(mitarbeiterVersionen)
+        .values(await ersteFassungen(tx, vorher))
+        .returning()),
+    );
+    gespeichert.sort((a, b) => a.gueltigAb.localeCompare(b.gueltigAb));
   }
   const angezeigt = fassungAm(gespeichert, heute)!;
   const geaendert = (Object.keys(neu) as (keyof LohnWerte)[]).filter((k) => !isDeepStrictEqual(neu[k], angezeigt.werte[k]));
@@ -218,7 +283,13 @@ export async function loescheFassung(tx: Tx, employeeId: string, fassungId: stri
     .where(eq(mitarbeiterVersionen.employeeId, employeeId))
     .orderBy(asc(mitarbeiterVersionen.gueltigAb))
     .for("update");
-  if (fassungen.findIndex((v) => v.id === fassungId) < 1) return null;
+  const stelle = fassungen.findIndex((v) => v.id === fassungId);
+  if (stelle < 1) return null;
+  // Ab jetzt gilt die Fassung davor auch für die Monate der gelöschten
+  await tx
+    .update(mitarbeiterVersionen)
+    .set({ updatedAt: new Date() })
+    .where(eq(mitarbeiterVersionen.id, fassungen[stelle - 1]!.id));
   await tx.delete(mitarbeiterVersionen).where(and(eq(mitarbeiterVersionen.id, fassungId), eq(mitarbeiterVersionen.employeeId, employeeId)));
   return fassungAm(
     fassungen.filter((v) => v.id !== fassungId),

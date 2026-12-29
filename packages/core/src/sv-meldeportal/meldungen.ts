@@ -1,14 +1,15 @@
 import { addDays } from "../holidays.ts";
 import type { Cents } from "../money.ts";
 import { monthOfDate, monthsBetween } from "../period.ts";
-import { einzugsstelle, schluesselHinweise } from "./beitragsnachweis.ts";
+import { einzugsstelle, gerechneteBeitragsgruppen, gerechnetePersonengruppe, schluesselHinweise } from "./beitragsnachweis.ts";
 import { abmeldungFrist, anmeldungFrist, jahresmeldungFrist } from "./termine.ts";
 import { type Abschnitt, datumText, type Feld, type SvAbrechnung, type SvPerson } from "./typen.ts";
 
 /*
  * DEÜV-Meldungen je Person zum Abtippen im SV-Meldeportal, Bereich „SV-Meldungen (Allgemein, Knappschaft, See)“
  * (Benutzerhandbuch SV-Meldeportal, Stand 01.12.2025, Kap. 4.1): Anmeldung mit Meldegrund 10, Abmeldung 30,
- * Jahresmeldung 50 und Sofortmeldung 20. Inhalt nach § 28a Abs. 3 und 4 SGB IV
+ * Jahresmeldung 50 und Sofortmeldung 20; wechselt Einzugsstelle, Beitrags- oder Personengruppe, Ab- und Anmeldung mit 31 und
+ * 11, 32 und 12 oder 33 und 13 (§ 12 Abs. 1 DEÜV, https://www.gesetze-im-internet.de/de_v/__12.html). Inhalt nach § 28a Abs. 3 und 4 SGB IV
  * (https://www.gesetze-im-internet.de/sgb_4/__28a.html) und § 5 DEÜV (https://www.gesetze-im-internet.de/de_v/__5.html).
  * Was Haben nicht kennt (Statuskennzeichen) oder was in den Stammdaten fehlt (etwa die Staatsangehörigkeit), steht als
  * leeres Feld mit Hinweis da; Haben rät nichts. Den Gesellschafter-Geschäftsführer ohne SV-Pflicht meldet Haben nicht: Er ist nicht beschäftigt im
@@ -17,14 +18,24 @@ import { type Abschnitt, datumText, type Feld, type SvAbrechnung, type SvPerson 
 
 export type MeldungArt = "anmeldung" | "sofortmeldung" | "abmeldung" | "jahresmeldung";
 
-const GRUND: Record<MeldungArt, string> = { anmeldung: "10", sofortmeldung: "20", abmeldung: "30", jahresmeldung: "50" };
+type Grund = "10" | "11" | "12" | "13" | "20" | "30" | "31" | "32" | "33" | "50";
 
-const FORMULAR: Record<MeldungArt, string> = {
-  anmeldung: "SV-Meldungen › Anmeldung › 10 Beginn der Beschäftigung",
-  sofortmeldung: "SV-Meldungen › Sofortmeldung › 20 Sofortmeldung",
-  abmeldung: "SV-Meldungen › Abmeldung › 30 Ende der Beschäftigung",
-  jahresmeldung: "SV-Meldungen › Jahresmeldung › 50 Jahresmeldung",
+/** Meldegründe nach Anlage 1 des gemeinsamen Rundschreibens „Gemeinsames Meldeverfahren“ */
+const FORMULAR: Record<Grund, string> = {
+  "10": "SV-Meldungen › Anmeldung › 10 Beginn der Beschäftigung",
+  "11": "SV-Meldungen › Anmeldung › 11 Krankenkassenwechsel",
+  "12": "SV-Meldungen › Anmeldung › 12 Beitragsgruppenwechsel",
+  "13": "SV-Meldungen › Anmeldung › 13 sonstige Gründe",
+  "20": "SV-Meldungen › Sofortmeldung › 20 Sofortmeldung",
+  "30": "SV-Meldungen › Abmeldung › 30 Ende der Beschäftigung",
+  "31": "SV-Meldungen › Abmeldung › 31 Krankenkassenwechsel",
+  "32": "SV-Meldungen › Abmeldung › 32 Beitragsgruppenwechsel",
+  "33": "SV-Meldungen › Abmeldung › 33 sonstige Gründe",
+  "50": "SV-Meldungen › Jahresmeldung › 50 Jahresmeldung",
 };
+
+const WECHSEL = { "1": "andere Einzugsstelle", "2": "andere Beitragsgruppe", "3": "andere Personengruppe" } as const;
+type Wechsel = keyof typeof WECHSEL;
 
 export interface DeuevMeldung {
   /** Schlüssel des Vermerks „im Portal abgegeben“ */
@@ -54,6 +65,8 @@ export interface MeldungenEingabe {
   /** Zahltage aller Lohnläufe: die Abrechnung, mit der eine Meldung spätestens fällig ist */
   zahltage: string[];
   steuernummer: string;
+  /** Monate, in denen die Beschäftigung ohne Lohn ruht: Für sie fehlt keine Abrechnung */
+  ruht?: (jahr: number, monat: number) => boolean;
   /** Gehört die Firma zu einem Wirtschaftsbereich mit Sofortmeldung? Ohne Angabe steht sie zur Auswahl da */
   sofortmeldung?: boolean | null;
 }
@@ -133,8 +146,42 @@ function personAm(e: MeldungenEingabe, tag: string): SvPerson {
   };
 }
 
+/** Schlüssel, mit denen gerechnet wird, auch wo eine ältere Abrechnung sie leer festhält */
+const beitragsgruppe = (p: SvPerson) => p.beitragsgruppen || gerechneteBeitragsgruppen(p);
+const personengruppe = (p: SvPerson) => p.personengruppe || gerechnetePersonengruppe(p);
+
 /** Merkmale, deren Wechsel den Meldezeitraum teilt (§ 12 Abs. 1 DEÜV) */
-const merkmale = (p: SvPerson) => [p.lohn.art, einzugsstelle(p)?.betriebsnummer, p.personengruppe, p.beitragsgruppen].join("|");
+const merkmale = (p: SvPerson) => [p.lohn.art, einzugsstelle(p)?.betriebsnummer, personengruppe(p), beitragsgruppe(p)].join("|");
+
+/** Letzte Ziffer des Meldegrunds: zuerst die Einzugsstelle, dann die Beitragsgruppe, sonst die Personengruppe */
+function wechsel(alt: SvPerson, neu: SvPerson): Wechsel {
+  if (einzugsstelle(alt)?.betriebsnummer !== einzugsstelle(neu)?.betriebsnummer) return "1";
+  return beitragsgruppe(alt) !== beitragsgruppe(neu) ? "2" : "3";
+}
+
+/** Zeit mit denselben Merkmalen; `beginn` und `ende` sind null am Anfang und am Ende der versicherungspflichtigen Beschäftigung */
+interface Zeitraum {
+  von: string;
+  bis: string | null;
+  beginn: Wechsel | null;
+  ende: Wechsel | null;
+}
+
+/** Beschäftigung bis zum Tag `horizont`, geteilt nach § 12 Abs. 1 DEÜV; ohne Zeiten als Gesellschafter-Geschäftsführer */
+function zeitraeume(e: MeldungenEingabe, horizont: string): Zeitraum[] {
+  const { eintritt, austritt } = e.person.lohn;
+  const abschnitte = [{ von: eintritt, person: personAm(e, eintritt) }];
+  for (const [jahr, monat] of monate(eintritt, austritt ?? horizont).slice(1)) {
+    const von = `${jahr}-${String(monat).padStart(2, "0")}-01`;
+    const person = personAm(e, von);
+    if (merkmale(person) !== merkmale(abschnitte.at(-1)!.person)) abschnitte.push({ von, person });
+  }
+  const versichert = (i: number) => abschnitte[i] !== undefined && abschnitte[i].person.lohn.art !== "ggf";
+  const zwischen = (i: number) => (versichert(i) && versichert(i + 1) ? wechsel(abschnitte[i]!.person, abschnitte[i + 1]!.person) : null);
+  return abschnitte
+    .map((a, i) => ({ von: a.von, bis: abschnitte[i + 1] ? addDays(abschnitte[i + 1]!.von, -1) : austritt, beginn: zwischen(i - 1), ende: zwischen(i) }))
+    .filter((_, i) => versichert(i));
+}
 
 /** Monate von `von` bis `bis` (JJJJ-MM-TT), je als [jahr, monat] */
 function monate(von: string, bis: string): [number, number][] {
@@ -150,16 +197,18 @@ function monate(von: string, bis: string): [number, number][] {
 function entgeltAbschnitt(e: MeldungenEingabe, p: SvPerson, von: string, bis: string): { von: string | null; abschnitt: Abschnitt; hinweise: string[] } {
   const zeitraum = monate(von, bis);
   const imZeitraum = zeitraum.map(([j, m]) => e.abrechnungen.find((a) => a.jahr === j && a.monat === m));
-  const fehlend = zeitraum.filter((_, i) => !imZeitraum[i]).map(([j, m]) => `${String(m).padStart(2, "0")}/${j}`);
+  const fehlend = zeitraum.filter(([j, m], i) => !imZeitraum[i] && !e.ruht?.(j, m)).map(([j, m]) => `${String(m).padStart(2, "0")}/${j}`);
   const vorhanden = imZeitraum.filter((a): a is SvAbrechnung => a !== undefined);
   const anders = vorhanden.filter((a) => merkmale(a.person) !== merkmale(p)).map((a) => `${String(a.monat).padStart(2, "0")}/${a.jahr}`);
-  const wechsel = anders.length > 0;
+  const widerspruch = anders.length > 0;
   const hinweise: string[] = [];
   if (fehlend.length > 0)
-    hinweise.push(`Ohne festgeschriebene Abrechnung: ${fehlend.join(", ")}.${wechsel ? "" : " Das Entgelt steht erst da, wenn alle Monate abgerechnet sind."}`);
-  if (wechsel)
     hinweise.push(
-      `Andere Beschäftigungsart, Krankenkasse oder Beitragsgruppe in ${anders.join(", ")}. Der Wechsel teilt den Meldezeitraum: Abmeldung und Anmeldung mit Meldegrund 31 und 11 (Krankenkasse) oder 32 und 12 (Beitragsgruppe). Diese Meldungen erstellt Haben noch nicht; Beginn und Entgelt bleiben deshalb offen.`,
+      `Ohne festgeschriebene Abrechnung: ${fehlend.join(", ")}.${widerspruch ? "" : " Das Entgelt steht erst da, wenn alle Monate abgerechnet sind."}`,
+    );
+  if (widerspruch)
+    hinweise.push(
+      `In ${anders.join(", ")} ist mit anderer Beschäftigungsart, Krankenkasse oder Beitragsgruppe abgerechnet, als in den Lohndaten steht. Berichtige die Lohndaten oder storniere die Abrechnung; bis dahin bleiben Beginn und Entgelt offen.`,
     );
   // Minijob mit Mindestbemessung (§ 163 Abs. 8 SGB VI): ob 175 € oder das tatsächliche Entgelt zu melden ist, entscheidet Haben nicht
   const mindestbemessung = vorhanden.filter((a) => a.person.lohn.art === "minijob" && a.sv.bemessung.rvAv > a.svBrutto);
@@ -168,7 +217,7 @@ function entgeltAbschnitt(e: MeldungenEingabe, p: SvPerson, von: string, bis: st
       "Im Minijob lag das Entgelt unter der Mindestbeitragsbemessungsgrundlage der Rentenversicherung (§ 163 Abs. 8 SGB VI). Welches Entgelt dann zu melden ist, entscheidet Haben nicht; bei der Minijob-Zentrale klären.",
     );
   }
-  const offen = wechsel || fehlend.length > 0 || mindestbemessung.length > 0;
+  const offen = widerspruch || fehlend.length > 0 || mindestbemessung.length > 0;
   const uebergang = vorhanden.filter((a) => a.sv.bemessung.arbeitnehmer !== null).length;
   const kennzeichen = uebergang === 0 ? "0" : uebergang === zeitraum.length ? "1" : "2";
   const beitragspflichtig = vorhanden.reduce((s, a) => s + a.sv.bemessung.rvAv, 0);
@@ -180,7 +229,7 @@ function entgeltAbschnitt(e: MeldungenEingabe, p: SvPerson, von: string, bis: st
     feld("Kennzeichen Übergangsbereich", offen ? "" : kennzeichen, { hinweis: "0 kein, 1 in allen Monaten, 2 in einzelnen Monaten im Übergangsbereich" }),
     ...(kennzeichen !== "0" ? [{ ...betrag(rentenberechnung), name: "Entgelt Rentenberechnung in Euro" }] : []),
   ];
-  return { von: wechsel ? null : von, abschnitt: { titel: "Entgelt", felder }, hinweise };
+  return { von: widerspruch ? null : von, abschnitt: { titel: "Entgelt", felder }, hinweise };
 }
 
 /** Angaben zur Steuer im Minijob bei Entgeltmeldungen (§ 28a Abs. 3 Satz 2 Nr. 2 f SGB IV) */
@@ -198,9 +247,9 @@ function steuerAbschnitt(e: MeldungenEingabe, p: SvPerson): Abschnitt[] {
   ];
 }
 
-function meldesachverhalt(art: MeldungArt, p: SvPerson, von: string | null, bis: string | null): Abschnitt {
+function meldesachverhalt(grund: Grund, p: SvPerson, von: string | null, bis: string | null): Abschnitt {
   const felder: Feld[] = [
-    feld("Meldegrund", GRUND[art]),
+    feld("Meldegrund", grund),
     pflicht("Beschäftigungszeit von", von ? datumText(von) : "", "siehe Hinweise"),
     ...(bis ? [feld("Beschäftigungszeit bis", datumText(bis))] : []),
     pflicht("Personengruppe", p.personengruppe),
@@ -208,7 +257,7 @@ function meldesachverhalt(art: MeldungArt, p: SvPerson, von: string | null, bis:
     pflicht("Tätigkeitsschlüssel", p.taetigkeitsschluessel),
     feld("Mehrfachbeschäftigung", "nein", { hinweis: "Haben rechnet keine Mehrfachbeschäftigung" }),
   ];
-  if (art === "anmeldung") {
+  if (grund.startsWith("1")) {
     felder.push(
       feld("Staatsangehörigkeit", p.angaben?.staatsangehoerigkeit ?? "", { hinweis: "Schlüssel im Portal wählen (§ 28a Abs. 3 Satz 2 Nr. 1 f SGB IV)" }),
     );
@@ -248,8 +297,10 @@ const ohneVersicherungsnummer = (p: SvPerson) =>
         "Ohne Versicherungsnummer braucht die Meldung Geburtsname, Geburtsort, Geburtsland, Geschlecht und Staatsangehörigkeit (§ 5 Abs. 7 DEÜV). Besser vorher die Versicherungsnummer im Portal abfragen (Kap. 4.3 des Benutzerhandbuchs).",
       ];
 
-export function anmeldung(e: MeldungenEingabe): DeuevMeldung {
-  const beginn = e.person.lohn.eintritt;
+export function anmeldung(e: MeldungenEingabe, zeitraum?: Zeitraum): DeuevMeldung {
+  const beginn = zeitraum?.von ?? e.person.lohn.eintritt;
+  const anlass = zeitraum?.beginn ?? null;
+  const grund: Grund = anlass ? `1${anlass}` : "10";
   const p = personAm(e, beginn);
   const stattNummer = ohneNummerAbschnitt(p);
   const nummerErsetzt = stattNummer.length > 0 && stattNummer.every((a) => a.felder.every((f) => !f.fehlt));
@@ -257,12 +308,12 @@ export function anmeldung(e: MeldungenEingabe): DeuevMeldung {
     {
       gegenstand: meldungGegenstand("anmeldung", e.employeeId, beginn),
       art: "anmeldung",
-      grund: GRUND.anmeldung,
-      titel: `Anmeldung ${nameVon(p)} (Beginn ${datumText(beginn)})`,
-      formular: FORMULAR.anmeldung,
+      grund,
+      titel: `Anmeldung ${nameVon(p)} (${anlass ? `ab ${datumText(beginn)}, ${WECHSEL[anlass]}` : `Beginn ${datumText(beginn)}`})`,
+      formular: FORMULAR[grund],
       anlass: beginn,
       frist: anmeldungFrist(beginn, e.zahltage),
-      abschnitte: [empfaengerAbschnitt(p), personAbschnitt(p, nummerErsetzt), ...stattNummer, meldesachverhalt("anmeldung", p, beginn, null)],
+      abschnitte: [empfaengerAbschnitt(p), personAbschnitt(p, nummerErsetzt), ...stattNummer, meldesachverhalt(grund, p, beginn, null)],
     },
     [...ohneVersicherungsnummer(p), ...schluesselHinweise(p)],
   );
@@ -279,15 +330,12 @@ export function sofortmeldung(e: MeldungenEingabe): DeuevMeldung {
     {
       gegenstand: meldungGegenstand("sofortmeldung", e.employeeId, beginn),
       art: "sofortmeldung",
-      grund: GRUND.sofortmeldung,
+      grund: "20",
       titel: `Sofortmeldung ${nameVon(p)} (Beginn ${datumText(beginn)})`,
-      formular: FORMULAR.sofortmeldung,
+      formular: FORMULAR["20"],
       anlass: beginn,
       frist: e.sofortmeldung ? beginn : null,
-      abschnitte: [
-        personAbschnitt(p),
-        { titel: "Meldung", felder: [feld("Meldegrund", GRUND.sofortmeldung), feld("Tag der Beschäftigungsaufnahme", datumText(beginn))] },
-      ],
+      abschnitte: [personAbschnitt(p), { titel: "Meldung", felder: [feld("Meldegrund", "20"), feld("Tag der Beschäftigungsaufnahme", datumText(beginn))] }],
     },
     [
       ...(e.sofortmeldung ? ["Vor der ersten Arbeitsstunde abgeben (§ 28a Abs. 4 SGB IV). Sie ersetzt die Anmeldung nicht."] : []),
@@ -300,79 +348,76 @@ export function sofortmeldung(e: MeldungenEingabe): DeuevMeldung {
   );
 }
 
-export function abmeldung(e: MeldungenEingabe): DeuevMeldung | null {
-  const ende = e.person.lohn.austritt;
-  if (!ende) return null;
+export function abmeldung(e: MeldungenEingabe, zeitraum: Zeitraum | undefined = zeitraeume(e, e.person.lohn.eintritt).at(-1)): DeuevMeldung | null {
+  const ende = zeitraum?.bis;
+  if (!zeitraum || !ende) return null;
+  const anlass = zeitraum.ende;
+  const grund: Grund = anlass ? `3${anlass}` : "30";
   const p = personAm(e, ende);
   // Meldezeiträume enden mit dem Kalenderjahr (§ 5 Abs. 3 DEÜV); davor steht die Jahresmeldung
-  const von = spaeter(p.lohn.eintritt, `${ende.slice(0, 4)}-01-01`);
+  const von = spaeter(zeitraum.von, `${ende.slice(0, 4)}-01-01`);
   const entgelt = entgeltAbschnitt(e, p, von, ende);
   return fertig(
     {
       gegenstand: meldungGegenstand("abmeldung", e.employeeId, ende),
       art: "abmeldung",
-      grund: GRUND.abmeldung,
-      titel: `Abmeldung ${nameVon(p)} (Ende ${datumText(ende)})`,
-      formular: FORMULAR.abmeldung,
+      grund,
+      titel: `Abmeldung ${nameVon(p)} (${anlass ? `bis ${datumText(ende)}, ${WECHSEL[anlass]}` : `Ende ${datumText(ende)}`})`,
+      formular: FORMULAR[grund],
       anlass: ende,
-      frist: abmeldungFrist(ende, e.zahltage),
-      abschnitte: [
-        empfaengerAbschnitt(p),
-        personAbschnitt(p),
-        meldesachverhalt("abmeldung", p, entgelt.von, ende),
-        entgelt.abschnitt,
-        ...steuerAbschnitt(e, p),
-      ],
+      // Beim Wechsel gilt für beide Meldungen die Frist der Anmeldung (§ 12 Abs. 4 DEÜV)
+      frist: anlass ? anmeldungFrist(addDays(ende, 1), e.zahltage) : abmeldungFrist(ende, e.zahltage),
+      abschnitte: [empfaengerAbschnitt(p), personAbschnitt(p), meldesachverhalt(grund, p, entgelt.von, ende), entgelt.abschnitt, ...steuerAbschnitt(e, p)],
     },
     [
       ...entgelt.hinweise,
       ...schluesselHinweise(p),
-      ...(addDays(p.lohn.eintritt, 42) >= ende
+      ...(!anlass && addDays(p.lohn.eintritt, 42) >= ende
         ? ["Endet die Beschäftigung innerhalb der Frist der Anmeldung, gehen An- und Abmeldung zusammen als Meldegrund 40 (§ 8 Abs. 2 DEÜV)."]
         : []),
     ],
   );
 }
 
-export function jahresmeldung(e: MeldungenEingabe, jahr: number): DeuevMeldung {
+export function jahresmeldung(e: MeldungenEingabe, jahr: number, zeitraum: Zeitraum | undefined = zeitraeume(e, `${jahr}-12-31`).at(-1)): DeuevMeldung {
   const bis = `${jahr}-12-31`;
   const p = personAm(e, bis);
-  const von = spaeter(p.lohn.eintritt, `${jahr}-01-01`);
+  const von = spaeter(zeitraum?.von ?? p.lohn.eintritt, `${jahr}-01-01`);
   const entgelt = entgeltAbschnitt(e, p, von, bis);
   return fertig(
     {
       gegenstand: meldungGegenstand("jahresmeldung", e.employeeId, String(jahr)),
       art: "jahresmeldung",
-      grund: GRUND.jahresmeldung,
+      grund: "50",
       titel: `Jahresmeldung ${jahr} ${nameVon(p)}`,
-      formular: FORMULAR.jahresmeldung,
+      formular: FORMULAR["50"],
       anlass: bis,
       frist: jahresmeldungFrist(jahr, e.zahltage),
-      abschnitte: [
-        empfaengerAbschnitt(p),
-        personAbschnitt(p),
-        meldesachverhalt("jahresmeldung", p, entgelt.von, bis),
-        entgelt.abschnitt,
-        ...steuerAbschnitt(e, p),
-      ],
+      abschnitte: [empfaengerAbschnitt(p), personAbschnitt(p), meldesachverhalt("50", p, entgelt.von, bis), entgelt.abschnitt, ...steuerAbschnitt(e, p)],
     },
     [...entgelt.hinweise, ...schluesselHinweise(p)],
   );
 }
 
+/** Jahre bis `bisJahr`, an deren 31. Dezember der Zeitraum läuft, ohne das, zu dessen Ende abgemeldet wird (§ 10 Abs. 1 Satz 2 DEÜV) */
+function jahreMitJahresmeldung(z: Zeitraum, bisJahr: number): number[] {
+  const erstes = Number(z.von.slice(0, 4));
+  return Array.from({ length: Math.max(bisJahr - erstes + 1, 0) }, (_, i) => erstes + i).filter((jahr) => z.bis === null || z.bis > `${jahr}-12-31`);
+}
+
 /**
- * Alle Meldungen, die für die Person bis zum Jahr `bisJahr` anfallen: Anmeldung (mit Sofortmeldung), Abmeldung, und je
- * Jahr, an dessen 31. Dezember sie beschäftigt ist, die Jahresmeldung; sie entfällt, wenn zum 31. Dezember abgemeldet
- * wird (§ 10 Abs. 1 Satz 2 DEÜV).
+ * Alle Meldungen, die für die Person bis zum Jahr `bisJahr` anfallen: je Zeitraum mit denselben Merkmalen Anmeldung (die
+ * erste mit Sofortmeldung), Jahresmeldungen und Abmeldung
  */
 export function meldungen(e: MeldungenEingabe, bisJahr: number): DeuevMeldung[] {
-  const { lohn } = e.person;
-  if (lohn.art === "ggf") return [];
-  const liste = e.sofortmeldung === false ? [anmeldung(e)] : [anmeldung(e), sofortmeldung(e)];
-  const ab = abmeldung(e);
-  const erstes = Number(lohn.eintritt.slice(0, 4));
-  const jahre = Array.from({ length: bisJahr - erstes + 1 }, (_, i) => erstes + i);
-  const abgemeldet = jahre.findIndex((jahr) => lohn.austritt !== null && lohn.austritt <= `${jahr}-12-31`);
-  const gemeldet = abgemeldet === -1 ? jahre : jahre.slice(0, abgemeldet);
-  return [...liste, ...gemeldet.map((jahr) => jahresmeldung(e, jahr)), ...(ab ? [ab] : [])].filter((m) => personAm(e, m.anlass).lohn.art !== "ggf");
+  const { eintritt } = e.person.lohn;
+  return zeitraeume(e, `${bisJahr}-12-31`).flatMap((z) => {
+    const ab = abmeldung(e, z);
+    return [
+      anmeldung(e, z),
+      ...(z.von === eintritt && e.sofortmeldung !== false ? [sofortmeldung(e)] : []),
+      ...jahreMitJahresmeldung(z, bisJahr).map((jahr) => jahresmeldung(e, jahr, z)),
+      ...(ab ? [ab] : []),
+    ];
+  });
 }

@@ -147,5 +147,22 @@ test("Erhöhung ab April: gilt erst ab dann, der festgeschriebene Januar bleibt"
   await expect(page.getByText(/voraussichtlich 3\.700,00\s€ brutto/)).toBeVisible();
   await go(LOHN);
   await expect(page.getByText("Mit den heutigen Stammdaten käme für diesen Monat etwas anderes heraus.")).toHaveCount(0);
+});
+
+test("Bonus im Februar: als Einmalzahlung neben dem Gehalt gerechnet", async () => {
+  await go("/lohn?jahr=2027&monat=2");
+  const monat = page.getByRole("form", { name: "Februar 2027 abrechnen" });
+  await monat.getByLabel("Zahltag").fill("2027-02-26");
+  await monat.getByRole("button", { name: "Monat abrechnen" }).click();
+  const abrechnung = page.getByRole("region", { name: "Lena Sommer", exact: true }).getByRole("region", { name: /^1\. Abrechnung Stufe C/ });
+  const form = abrechnung.getByRole("form", { name: "Entwurf neu berechnen" });
+  await form.getByLabel("Einmalzahlung", { exact: true }).fill("Bonus");
+  await form.getByLabel("Betrag der Einmalzahlung").fill("1.000,00");
+  await form.getByRole("button", { name: "Neu berechnen" }).click();
+  await expect(abrechnung.getByRole("row", { name: /Davon einmalig: Bonus/ })).toContainText("1.000,00");
+  await expect(abrechnung.getByRole("row", { name: /^Brutto/ })).toContainText("4.500,00");
+  // Rentenversicherung 9,3 %, Kranken 8,75 %, Pflege 2,7 %, Arbeitslosen 1,3 % aus 1.000 €
+  await expect(abrechnung.getByRole("row", { name: /^Sozialversicherung/ })).toContainText("-992,25");
+  await ohneAxeVerstoesse(page, ["/lohn?jahr=2027&monat=2"]);
   expect(pageErrors).toEqual([]);
 });

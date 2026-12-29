@@ -29,7 +29,7 @@ describe("Sozialversicherungswerte 2027", () => {
     expect(Object.keys(SV_2027.quellen).sort()).toEqual(Object.keys(SV_2027.werte).sort());
     for (const quelle of Object.values(SV_2027.quellen)) expect(quelle.length).toBeGreaterThan(10);
     expect(SV_2027.version).toBe("2027-1");
-    expect(Object.keys(SV_2027.vorlaeufig ?? {})).toEqual(expect.arrayContaining(["minijobU1", "minijobU2"]));
+    expect(Object.keys(SV_2027.vorlaeufig ?? {})).toEqual(["minijobPauschsteuer"]);
   });
 
   it("rechnet die Geringfügigkeitsgrenze aus dem Mindestlohn (§ 8 Abs. 1a SGB IV)", () => {

@@ -77,7 +77,6 @@ export interface PersonAngaben {
   elternteil: boolean;
   /** null: noch nicht erfasst, dann gelten Zahl und Haken in `employees` */
   kinder: Kind[] | null;
-  auszahlung: "ueberweisung" | "bar";
   austrittsgrund: string;
   /** Frühere Beschäftigung derselben Person */
   vorherigeBeschaeftigungId: string | null;
@@ -121,8 +120,9 @@ export interface Lohnbetrieb {
   erinnerungstag: number | null;
 }
 
-/** Tabelle aus 0001_openbuch.sql, je Bereich eine Zeile */
+/** Tabelle aus 0001_openbuch.sql, je Bereich eine Zeile; `id` nur für das Audit-Log */
 export const openbuchEinstellungen = pgTable("openbuch_einstellungen", {
+  id: uuid("id").notNull().unique().defaultRandom(),
   bereich: text("bereich").primaryKey(),
   werte: jsonb("werte").notNull(),
   geaendertAt: timestamp("geaendert_at", { withTimezone: true }).notNull().defaultNow(),

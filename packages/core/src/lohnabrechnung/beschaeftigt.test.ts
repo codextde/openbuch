@@ -143,12 +143,12 @@ describe("Stufe C: versicherungspflichtig beschäftigt", () => {
 describe("vorläufige Werte 2027", () => {
   const texte = (s: LohnStammdaten) => rechne(eingabe(s, { jahr: 2027, monat: 1 })).sv.werte!.vorlaeufig.join(" | ");
 
-  it("nennt den Kinderlosenzuschlag, die Pflegegrenze und den Faktor F nur, wo sie zählen", () => {
+  it("nennt den Kinderlosenzuschlag und die Pflegegrenze nur, wo sie zählen, den Faktor F gar nicht", () => {
     expect(texte(MUSTER)).toContain("Kinderlose");
     expect(texte(MUSTER)).not.toMatch(/Beitragsbemessungsgrenze|Faktor F/);
     expect(texte({ ...MUSTER, pflege: mitKindern(1) })).not.toContain("Kinderlose");
     expect(texte({ ...MUSTER, monatsgehalt: 6400_00 })).toContain("Beitragsbemessungsgrenze der Pflegeversicherung");
-    expect(texte({ ...MUSTER, monatsgehalt: 1500_00 })).toContain("Faktor F");
+    expect(texte({ ...MUSTER, monatsgehalt: 1500_00 })).not.toContain("Faktor F");
   });
 });
 

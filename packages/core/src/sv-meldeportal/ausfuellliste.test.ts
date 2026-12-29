@@ -222,17 +222,60 @@ describe("DEÜV-Meldungen", () => {
     expect(anmeldung(eingabe({ ...ANGESTELLT, svNummer: "", angaben })).vollstaendig).toBe(true);
   });
 
-  it("nimmt die Merkmale des Anlasses und lässt nach einem Wechsel im Jahr Beginn und Entgelt offen", () => {
-    const erst = { ...ANGESTELLT, lohn: { ...LOHN, eintritt: "2026-10-01" } };
-    const dann = { ...erst, krankenkasse: "BARMER", krankenkasseBetriebsnummer: "42938966" };
-    const imMonat = (_: number, monat: number) => (monat < 12 ? erst : dann);
-    const e = { ...eingabe(dann, [abrechnung(erst, 2026, 10), abrechnung(erst, 2026, 11), abrechnung(dann, 2026, 12)]), personImMonat: imMonat };
-    expect(wert(alleFelder(anmeldung(e)), "Betriebsnummer der Einzugsstelle")).toBe("15027365");
-    const jahr = jahresmeldung(e, 2026);
-    expect(wert(alleFelder(jahr), "Betriebsnummer der Einzugsstelle")).toBe("42938966");
-    expect(jahr.hinweise[0]).toMatch(/Krankenkasse oder Beitragsgruppe in 10\/2026, 11\/2026/);
+  describe("Wechsel im Lauf der Beschäftigung (§ 12 DEÜV)", () => {
+    const wechselliste = (erst: SvPerson, dann: SvPerson, abMonat: string, abrechnungen: SvAbrechnung[] = [], zahltage: string[] = []) => {
+      const personImMonat = (jahr: number, monat: number) => (`${jahr}-${String(monat).padStart(2, "0")}` < abMonat ? erst : dann);
+      return meldungen({ ...eingabe(dann, abrechnungen, zahltage), personImMonat, sofortmeldung: false }, 2027);
+    };
+    const kurz = (liste: ReturnType<typeof meldungen>) =>
+      liste.map((m) => `${m.grund} ${m.anlass} ${wert(alleFelder(m), "Betriebsnummer der Einzugsstelle")} bis ${m.frist}`);
+
+    it("neue Krankenkasse: Abmeldung 31 bei der alten, Anmeldung 11 bei der neuen, je mit dem eigenen Entgelt", () => {
+      const erst = { ...ANGESTELLT, lohn: { ...LOHN, eintritt: "2026-10-01" } };
+      const dann = { ...erst, krankenkasse: "BARMER", krankenkasseBetriebsnummer: "42938966" };
+      const abr = [abrechnung(erst, 2026, 10), abrechnung(erst, 2026, 11), abrechnung(dann, 2026, 12)];
+      const liste = wechselliste(erst, dann, "2026-12", abr, ["2026-10-30", "2026-11-30", "2026-12-30"]);
+      expect(kurz(liste).slice(0, 4)).toEqual([
+        "10 2026-10-01 15027365 bis 2026-10-30",
+        "31 2026-11-30 15027365 bis 2026-12-30",
+        "11 2026-12-01 42938966 bis 2026-12-30",
+        "50 2026-12-31 42938966 bis 2027-02-15",
+      ]);
+      const [, ab, , jahr] = liste.map((m) => alleFelder(m));
+      expect([wert(ab!, "Beschäftigungszeit von"), wert(ab!, "Beitragspflichtiges Bruttoarbeitsentgelt in Euro")]).toEqual(["01.10.2026", "8000"]);
+      expect([wert(jahr!, "Beschäftigungszeit von"), wert(jahr!, "Beitragspflichtiges Bruttoarbeitsentgelt in Euro")]).toEqual(["01.12.2026", "4000"]);
+      expect(liste[1]!.formular).toBe("SV-Meldungen › Abmeldung › 31 Krankenkassenwechsel");
+    });
+
+    it("Midijob mit 610 € wird zum Januar 2027 Minijob: 31 bei der Kasse, 11 bei der Minijob-Zentrale, keine Jahresmeldung für 2026", () => {
+      const erst = { ...ANGESTELLT, lohn: { ...LOHN, monatsgehalt: 610_00, eintritt: "2026-01-01" } };
+      const dann = { ...MINIJOBBER, lohn: { ...MINIJOBBER.lohn, monatsgehalt: 610_00, eintritt: "2026-01-01" } };
+      expect(kurz(wechselliste(erst, dann, "2027-01"))).toEqual([
+        "10 2026-01-01 15027365 bis 2026-02-12",
+        "31 2026-12-31 15027365 bis 2027-02-12",
+        "11 2027-01-01 98000006 bis 2027-02-12",
+        "50 2027-12-31 98000006 bis 2028-02-15",
+      ]);
+    });
+
+    it("andere Beitragsgruppe: 32 und 12; aus dem Geschäftsführer ohne SV-Pflicht wird mit 10 ein Beschäftigter", () => {
+      const erst = { ...ANGESTELLT, lohn: { ...LOHN, eintritt: "2027-01-01" } };
+      const freiwillig = { ...erst, beitragsgruppen: "9111" };
+      expect(wechselliste(erst, freiwillig, "2027-07").map((m) => m.grund)).toEqual(["10", "32", "12", "50"]);
+      const ggf: SvPerson = { ...erst, personengruppe: "", beitragsgruppen: "", lohn: { ...erst.lohn, art: "ggf" } };
+      expect(kurz(wechselliste(ggf, erst, "2027-07"))[0]).toMatch(/^10 2027-07-01/);
+    });
+  });
+
+  it("lässt Beginn und Entgelt offen, wenn eine Abrechnung den Lohndaten widerspricht; ruhende Monate fehlen nicht", () => {
+    const person = { ...ANGESTELLT, lohn: { ...LOHN, eintritt: "2026-10-01" } };
+    const andere = { ...person, krankenkasse: "BARMER", krankenkasseBetriebsnummer: "42938966" };
+    const jahr = jahresmeldung(eingabe(person, [abrechnung(andere, 2026, 10), abrechnung(person, 2026, 11), abrechnung(person, 2026, 12)]), 2026);
+    expect(jahr.hinweise[0]).toMatch(/^In 10\/2026 ist mit anderer/);
     for (const name of ["Beschäftigungszeit von", "Beitragspflichtiges Bruttoarbeitsentgelt in Euro"])
       expect(alleFelder(jahr).find((f) => f.name === name)).toMatchObject({ wert: "", fehlt: true });
+    const ruhend = jahresmeldung({ ...eingabe(person, [abrechnung(person, 2026, 10)]), ruht: (_, monat) => monat > 10 }, 2026);
+    expect(wert(alleFelder(ruhend), "Beitragspflichtiges Bruttoarbeitsentgelt in Euro")).toBe("4000");
   });
 
   it("Jahresmeldung mit dem RV-pflichtigen Entgelt des Jahres in vollen Euro", () => {

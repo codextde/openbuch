@@ -43,8 +43,8 @@ describe.skipIf(!testDatabaseUrl)("Migration: Lohn Stufe C im Bestand (Postgres)
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, kontenrahmen, versteuerung, rechtsform)
        values (1, 'Nordlicht', 'Testweg 3', '28217', 'Bremen', 'test@example.com', '60/145/12345', 'HB', 'SKR04', 'soll', 'gmbh')`;
     const [e] =
-      await sql`insert into employees (personalnummer, vorname, nachname, geburtsdatum, art, monatsgehalt, eintritt, krankenkasse, krankenkasse_betriebsnummer)
-       values (1, 'Max', 'Beispiel', '1980-04-12', 'beschaeftigt', 400000, '2026-10-01', 'Testkasse', '12345678') returning id`;
+      await sql`insert into employees (personalnummer, vorname, nachname, geburtsdatum, art, monatsgehalt, eintritt, krankenkasse, krankenkasse_betriebsnummer, kinder_unter_25)
+       values (1, 'Max', 'Beispiel', '1980-04-12', 'beschaeftigt', 400000, '2026-10-01', 'Testkasse', '12345678', 1) returning id`;
     employeeId = e!.id;
     fest = await abrechnung(10);
     entwurf = await abrechnung(11);
