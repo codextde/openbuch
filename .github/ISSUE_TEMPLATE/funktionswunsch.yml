@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Ein Blick ins Board lohnt sich (beim Anlegen eines Issues der Eintrag „Roadmap“): Vieles ist dort schon geplant. Was bewusst nicht kommt, steht mit Begründung in der [Roadmap](https://haben.app/roadmap.html#bewusst-nicht). Bitte schreibe **keine echten Belegdaten, Steuernummern, IBANs, Zugangsdaten oder Zertifikate** in das Issue. Ersetze sie durch erfundene Werte oder Platzhalter.
+        Was bewusst nicht kommt, steht mit Begründung in der [Roadmap](https://github.com/codextde/openbuch/blob/main/docs/roadmap.md#bewusst-nicht). Bitte schreibe **keine echten Belegdaten, Steuernummern, IBANs, Zugangsdaten oder Zertifikate** in das Issue. Ersetze sie durch erfundene Werte oder Platzhalter.
   - type: textarea
     id: anlass
     attributes:
