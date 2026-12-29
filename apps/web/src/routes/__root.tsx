@@ -19,8 +19,8 @@ export const Route = createRootRoute({
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        // Navigation von Ozean hell; im Browser setzt syncThemeColor die Farbe der gewählten Navigation
-        { name: "theme-color", content: "#131C2B" },
+        // Navigation von Wald hell; im Browser setzt syncThemeColor die Farbe der gewählten Navigation
+        { name: "theme-color", content: "#16211C" },
         // Eine Instanz gehört nicht in Suchmaschinen (zusammen mit X-Robots-Tag, security-headers.ts)
         { name: "robots", content: "noindex" },
         { title: tabTitel() },

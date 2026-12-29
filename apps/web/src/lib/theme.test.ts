@@ -73,10 +73,10 @@ describe("THEME_SCRIPT", () => {
     expect(run("graphit", "hell", true)).toEqual({ theme: "graphit", mode: "light" });
   });
 
-  it("fällt ohne oder mit unbekannter Wahl auf Ozean zurück und folgt dann dem Gerät (System)", () => {
-    expect(run(null)).toEqual({ theme: "ozean", mode: "light" });
-    expect(run(null, null, true)).toEqual({ theme: "ozean", mode: "dark" });
-    expect(run("<script>", "<script>", true)).toEqual({ theme: "ozean", mode: "dark" });
+  it("fällt ohne oder mit unbekannter Wahl auf Wald zurück und folgt dann dem Gerät (System)", () => {
+    expect(run(null)).toEqual({ theme: "wald", mode: "light" });
+    expect(run(null, null, true)).toEqual({ theme: "wald", mode: "dark" });
+    expect(run("<script>", "<script>", true)).toEqual({ theme: "wald", mode: "dark" });
   });
 
   it("lässt einen gespeicherten Modus bestehen, auch „Hell“ auf einem dunklen Gerät", () => {
@@ -283,7 +283,7 @@ describe("Standard und gespeicherte Wahl", () => {
     stubStorage({});
     expect(DEFAULT_MODE).toBe("system");
     expect(readMode()).toBe("system");
-    expect(readTheme()).toBe("ozean");
+    expect(readTheme()).toBe("wald");
     expect(MODES.map((m) => m.id)).toEqual(["system", "hell", "dunkel"]);
   });
 
