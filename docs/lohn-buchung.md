@@ -9,7 +9,7 @@ description: >-
 
 ## Buchung
 
-Beim Festschreiben bucht Haben den Aufwand des Monats an die Verbindlichkeiten gegenüber Beschäftigtem, Finanzamt und Minijob-Zentrale, auf den letzten Tag des abgerechneten Monats; ein Storno bucht dieselben Zeilen mit getauschten Seiten am selben Tag. Konten und Buchungssätze stehen unter [Buchungssätze](buchhaltung-buchungssaetze-lohn.md#buchung-der-lohnabrechnung).
+Beim Festschreiben bucht Haben den Aufwand des Monats an die Verbindlichkeiten gegenüber Beschäftigtem, Finanzamt und Krankenkasse oder Minijob-Zentrale, auf den letzten Tag des abgerechneten Monats; ein Storno bucht dieselben Zeilen mit getauschten Seiten am selben Tag. Konten und Buchungssätze stehen unter [Buchungssätze](buchhaltung-buchungssaetze-lohn.md#buchung-der-lohnabrechnung).
 
 **Bezahlen** ordnest du im [Bankabgleich](bank-direkt-buchen.md) mit **Direkt buchen** zu:
 
@@ -31,7 +31,7 @@ Ausnahme ist die Eröffnung: Offene Lohnverbindlichkeiten aus der bisherigen Buc
 - Liegt eine Lohnzahlung zwischen 22. Dezember und 10. Januar, weist die Jahreserklärung darauf hin: Regelmäßig wiederkehrende Ausgaben gehören dann in das Jahr, zu dem sie wirtschaftlich gehören (§ 11 Abs. 2 Satz 2 EStG). Haben ordnet sie nicht selbst um.
 - Einen Gesellschafter-Geschäftsführer gibt es im Einzelunternehmen nicht; seine Abrechnung lässt sich dort nicht festschreiben.
 
-Nicht gebucht werden die Beiträge zur Berufsgenossenschaft (jährlich nach Bescheid, als Beleg der Kategorie „Beiträge“ oder von der Steuerberatung auf SKR03 4138 bzw. SKR04 6120) und ein Zuschuss zur privaten Krankenversicherung, den Haben nicht abrechnet.
+Nicht gebucht werden die Beiträge zur Berufsgenossenschaft (jährlich nach Bescheid, als Beleg der Kategorie „Beiträge“ oder von der Steuerberatung auf SKR03 4138 bzw. SKR04 6120).
 
 ## Zahlungen vorbereiten
 
@@ -39,7 +39,7 @@ Sobald eine Abrechnung festgeschrieben ist, erzeugst du unter **Personal › Loh
 
 Überwiesen wird die Auszahlung an die IBAN aus den Stammdaten, mit dem Verwendungszweck „Lohn“ samt Monat.
 
-Haben bucht dabei nichts; die Abbuchung ordnest du wie oben im Bankabgleich zu. Die Datei liegt auch unter [Überweisungen](belege-ueberweisen.md#überweisen-sepa-datei) bei den erzeugten Dateien. Zahlungen ans Finanzamt und an die Minijob-Zentrale stehen nicht darin.
+Haben bucht dabei nichts; die Abbuchung ordnest du wie oben im Bankabgleich zu. Die Datei liegt auch unter [Überweisungen](belege-ueberweisen.md#überweisen-sepa-datei) bei den erzeugten Dateien. Zahlungen ans Finanzamt und an Krankenkassen oder die Minijob-Zentrale stehen nicht darin.
 
 Gegen doppeltes Zahlen steht an der Person **Überweisung erzeugt am …**, auch wenn die damalige Abrechnung inzwischen storniert ist; **Alle ohne Datei auswählen** lässt sie aus. Gesperrt wird sie nicht: Ob die Bank die Datei ausgeführt hat, weiß Haben nicht.
 

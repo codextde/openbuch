@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type Dezimal, vergleich } from "../lohnsteuer/dezimal.ts";
 import { PAP_2025 } from "../lohnsteuer/pap-2025.ts";
 import { PAP_2026 } from "../lohnsteuer/pap-2026.ts";
-import { SV_2025, SV_2026, type SvJahreswerte } from "./werte.ts";
+import { SV_2025, SV_2026, SV_2027, type SvJahreswerte } from "./werte.ts";
 
 /** Gleich im Zahlenwert: Cent bzw. Basispunkte als Dezimalzahl wie im PAP (930 Basispunkte = 0,093) */
 const gleich = (pap: Dezimal, wert: number, stellen: number) => vergleich(pap, { wert: BigInt(wert), stellen }) === 0;
@@ -21,5 +21,19 @@ describe.each([
     expect(pap.jahr).toBe(sv.jahr);
     expect(gleich(pap.RVSATZAN, sv.werte.rv / 2, 4)).toBe(true);
     expect(sv.werte.geringfuegigkeitsgrenze).toBe(grenze);
+  });
+});
+
+describe("Sozialversicherungswerte 2027", () => {
+  it("nennt für jeden Wert eine Quelle und markiert nur, was noch nicht feststeht", () => {
+    expect(Object.keys(SV_2027.quellen).sort()).toEqual(Object.keys(SV_2027.werte).sort());
+    for (const quelle of Object.values(SV_2027.quellen)) expect(quelle.length).toBeGreaterThan(10);
+    expect(SV_2027.version).toBe("2027-1");
+    expect(Object.keys(SV_2027.vorlaeufig ?? {})).toEqual(["minijobPauschsteuer"]);
+  });
+
+  it("rechnet die Geringfügigkeitsgrenze aus dem Mindestlohn (§ 8 Abs. 1a SGB IV)", () => {
+    expect(Math.ceil((14.6 * 130) / 3) * 100).toBe(SV_2027.werte.geringfuegigkeitsgrenze);
+    expect(Math.ceil((13.9 * 130) / 3) * 100).toBe(SV_2026.werte.geringfuegigkeitsgrenze);
   });
 });

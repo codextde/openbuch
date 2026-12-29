@@ -14,10 +14,16 @@ const SECRET_KEYS = new Set(["ciphertext", "pin_ciphertext", "calendar_token_has
 const UNTERLAGE = ["label", "filename", "sha256", "size"] as const;
 
 /**
- * Die Steuerberatung lädt das Archiv herunter und sieht Notizen am Kontakt (#2378) und Unterlagen an Kontakt (#4066) und
- * Darlehen (#325) nicht; was darin steht, bleibt im Audit-Log. Auch Prüfsumme und Größe der Datei fehlen.
+ * Die Steuerberatung lädt das Archiv herunter und sieht Notizen am Kontakt (#2378), Unterlagen an Kontakt (#4066) und
+ * Darlehen (#325) und die Angaben zu Mitarbeitern und ihren Kindern nicht; was darin steht, bleibt im Audit-Log. Auch
+ * Prüfsumme und Größe der Datei fehlen.
  */
-const OWNER_ONLY: Record<string, readonly string[]> = { contact_notes: ["text"], contact_files: UNTERLAGE, loan_files: UNTERLAGE };
+const OWNER_ONLY: Record<string, readonly string[]> = {
+  contact_notes: ["text"],
+  contact_files: UNTERLAGE,
+  loan_files: UNTERLAGE,
+  openbuch_mitarbeiter: ["angaben"],
+};
 
 function withoutSecrets(table: string, value: unknown): unknown {
   if (!value || typeof value !== "object") return value;
