@@ -60,7 +60,7 @@ export function Sammelleiste({
     void run(async () => {
       const ergebnis = await ausfuehren({ data: { ids: gewaehlt.map((b) => b.id), auftrag } });
       leeren();
-      await router.invalidate();
+      await router.invalidate({ sync: true });
       setNotice({ tone: ergebnis.offen.length > 0 ? "info" : "ok", text: ergebnisText(auftrag.aktion, ergebnis) });
     });
 

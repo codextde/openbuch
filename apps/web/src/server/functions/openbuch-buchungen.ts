@@ -4,6 +4,7 @@ import { UserError } from "../errors.ts";
 import { MAX_DOCUMENT_SIZE } from "../grenzen.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
 import { buchungDateien, buchungDateienAnhaengen, buchungDateienAnhaengenIn, createManualEntry, manualEntrySchema } from "../modules/buchhaltung/index.ts";
+import { type FormDatei, formDateien } from "../teil-upload.ts";
 import { today } from "../today.ts";
 
 export const getBuchungDateien = createServerFn({ method: "GET" })
@@ -12,9 +13,9 @@ export const getBuchungDateien = createServerFn({ method: "GET" })
   .handler(({ data }) => buchungDateien(data));
 
 /** Formular und seine Dateien im Feld `files` */
-function mitDateien(data: unknown): { form: FormData; files: File[] } {
+function mitDateien(data: unknown): { form: FormData; files: FormDatei[] } {
   if (!(data instanceof FormData)) throw new UserError("FormData erwartet");
-  const files = data.getAll("files").filter((file): file is File => file instanceof File && file.size > 0);
+  const files = formDateien(data, "files").filter((file) => file.size > 0);
   if (files.length === 0) throw new UserError("Keine Datei ausgewählt.");
   if (files.length > 20) throw new UserError("Höchstens 20 Dateien auf einmal.");
   const zuGross = files.find((file) => file.size > MAX_DOCUMENT_SIZE);
@@ -22,7 +23,7 @@ function mitDateien(data: unknown): { form: FormData; files: File[] } {
   return { form: data, files };
 }
 
-const gelesen = (files: File[]) => Promise.all(files.map(async (file) => ({ bytes: new Uint8Array(await file.arrayBuffer()), filename: file.name })));
+const gelesen = (files: FormDatei[]) => Promise.all(files.map(async (file) => ({ bytes: new Uint8Array(await file.arrayBuffer()), filename: file.name })));
 
 export const uploadBuchungDateien = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

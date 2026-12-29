@@ -32,7 +32,7 @@ export function useBelegdateien(data: Detail, { inhaber, dirty, zuDenSeiten }: {
         form.set("id", doc.id);
         for (const file of files) form.append("files", file);
         await anhaengen({ data: form });
-        await router.invalidate();
+        await router.invalidate({ sync: true });
       },
       files.length === 1 ? "Datei angehängt." : `${files.length} Dateien angehängt.`,
     );
@@ -147,7 +147,7 @@ function Belegdateien({ data, inhaber, busy, onFiles }: { data: Detail; inhaber:
           const { id } = frage;
           void run(async () => {
             await entfernen({ data: id });
-            await router.invalidate();
+            await router.invalidate({ sync: true });
           });
         }}
         onClose={() => setFrage(null)}

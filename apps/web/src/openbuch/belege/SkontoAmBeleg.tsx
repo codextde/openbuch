@@ -66,7 +66,7 @@ export function SkontoDialog({ data, onClose }: { data: Detail; onClose: () => v
   async function speichern(skonto: { satz: number; bis: string } | null) {
     const ok = await run(async () => {
       await save({ data: { id: doc.id, skonto } });
-      await router.invalidate();
+      await router.invalidate({ sync: true });
     });
     if (ok) onClose();
   }

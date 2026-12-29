@@ -126,7 +126,7 @@ function Vorsteuer({ data, inhaber, dirty }: { data: Detail; inhaber: boolean; d
   const umschalten = () =>
     void run(async () => {
       await setzen({ data: { id: doc.id, ohne: !ohne } });
-      await router.invalidate();
+      await router.invalidate({ sync: true });
     });
   return (
     <>
@@ -135,7 +135,7 @@ function Vorsteuer({ data, inhaber, dirty }: { data: Detail; inhaber: boolean; d
         <span>
           {ohne
             ? "Dieser Beleg wird ohne Vorsteuer gebucht. Mit einer korrigierten Rechnung holst du sie nach."
-            : "Der Rechnung fehlt eine Pflichtangabe. Damit ist der Vorsteuerabzug unsicher (§ 15 Abs. 1 Satz 1 Nr. 1 UStG)."}
+            : "In der Rechnung fehlt eine Pflichtangabe oder sie stimmt nicht. Damit ist der Vorsteuerabzug unsicher (§ 15 Abs. 1 Satz 1 Nr. 1 UStG)."}
           {inhaber && dirty && " Speichere zuerst deine Änderungen am Beleg."}
         </span>
         {inhaber && (

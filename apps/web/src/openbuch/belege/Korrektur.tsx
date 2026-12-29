@@ -61,7 +61,7 @@ export function useKorrektur(data: Detail, { inhaber, dirty }: { inhaber: boolea
     void run(async () => {
       const { neuId, hinweis } = await ersetze({ data: { altId: e.alt.id, neuId: e.neu.id, buchen, allocationIds: e.zuordnungen.map((z) => z.id) } });
       setFuer(neuId);
-      if (neuId === doc.id) await router.invalidate();
+      if (neuId === doc.id) await router.invalidate({ sync: true });
       else await navigate({ to: "/belege/$id", params: { id: neuId }, ignoreBlocker: true });
       setNotice({ tone: hinweis ? "info" : "ok", text: [ersetztText(e, buchen), hinweis].filter(Boolean).join(" ") });
     });
@@ -89,7 +89,7 @@ export function useKorrektur(data: Detail, { inhaber, dirty }: { inhaber: boolea
             onGesendet={async (text) => {
               setMailOffen(false);
               setFuer(doc.id);
-              await router.invalidate();
+              await router.invalidate({ sync: true });
               setNotice({ tone: "ok", text });
             }}
           />
