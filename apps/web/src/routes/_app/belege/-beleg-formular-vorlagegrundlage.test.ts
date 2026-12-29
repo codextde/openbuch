@@ -14,7 +14,7 @@ vi.mock("@tanstack/react-router", () => ({
   useRouter: () => ({ invalidate: vi.fn() }),
   useNavigate: () => vi.fn(),
 }));
-vi.mock("@tanstack/react-start", () => ({ useServerFn: () => vi.fn() }));
+vi.mock("@tanstack/react-start", async (original) => ({ ...(await original<object>()), useServerFn: () => vi.fn() }));
 vi.mock("../../../server/functions/documents.ts", () => ({ checkSameInvoiceNumber: vi.fn() }));
 vi.mock("./-beleg-zustand.ts", () => ({ useDocumentForm: () => mocks.form }));
 vi.mock("./-beleg-aktionen.tsx", () => ({ useBelegAktionen: () => mocks.aktionen, useBelegFormApi: () => {} }));

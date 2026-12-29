@@ -144,12 +144,12 @@ export function AusgenommenListe({
             last={
               <>
                 <span className="dunning-until">nicht mahnen bis </span>
-                {formatDate(invoice.hold!.until)}
+                {invoice.hold!.zahlung ? "zur Buchung" : formatDate(invoice.hold!.until)}
                 <div className="muted">{invoice.hold!.reason}</div>
               </>
             }
             action={
-              mahnwesen ? (
+              mahnwesen && !invoice.hold!.zahlung ? (
                 <button type="button" className="btn btn-sm" disabled={busy} onClick={() => onLift(invoice)}>
                   Aufheben<span className="visually-hidden">: {invoice.number} wieder mahnen</span>
                 </button>

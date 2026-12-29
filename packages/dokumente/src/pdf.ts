@@ -278,7 +278,9 @@ type Blattvorlage =
   | "stundennachweis.typ"
   | "offene-rechnungen.typ"
   | "kontokorrent.typ"
-  | "ratenzahlung.typ";
+  | "ratenzahlung.typ"
+  | "annahme.typ"
+  | "rechtstext.typ";
 
 /** Ein Blatt mit eigener Vorlage als PDF/A-3b; Logo und Fuß des Briefkopfs nimmt, wer sie in der Vorlage setzt */
 export function renderBlattPdf(template: Blattvorlage, data: object, date: string, label: string, letterhead: Letterhead): Uint8Array {

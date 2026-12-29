@@ -187,6 +187,8 @@ export const DURCHLAEUFE = {
   "rechnungen-mahnung": 134,
   // IBAN aus der E-Rechnung, Überweisungen und Sammelrechnung aus belege-steuern-bank getrennt, damit beide unter 240 s bleiben (e2e/dauern.ts)
   "belege-steuern-ueberweisungen": 135,
+  // Kundenportal: Einstellungen gelten für alle Belege der Firma, deshalb eigene Firma
+  kundenportal: 136,
   // Kontakte in OpenBuch: Einmalkunde, weitere Anschriften, Sammelaktionen, Zusammenführen, Kundenkonto und Import
   "openbuch-kontakte": 111,
   // Angestellte vom Einstellen bis zur gebuchten Entgeltabrechnung für Januar 2027: eigene Firma ohne weitere Mitarbeiter
@@ -413,6 +415,9 @@ export const ETSY_PORT = PORT + 33;
 
 /** Nachgebaute Stripe-API in stripe-abruf.spec.ts (STRIPE_API_URL) */
 export const STRIPE_PORT = PORT + 41;
+
+/** Nachgebaute Zahlungsdienstleister für „Online bezahlen“ in kundenportal.spec.ts (STRIPE_API_URL) */
+export const ONLINE_ZAHLUNG_PORT = PORT + 112;
 
 /**
  * Nachgebauter Dienst des BZSt für die Bestätigung von USt-IdNrn. in belege-steuern-erklaerungen.spec.ts (EVATR_API_URL, #1385); jeder
