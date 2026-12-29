@@ -21,6 +21,8 @@ import { dialogBeginnen, nichtGesendet, tanSchritt } from "./bankdialog.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 import type { Abgleichsergebnis, Zahlungsschritt } from "./zahlungsschritt.ts";
 
+export type { Abgleichsergebnis, AbgleichPosten, Zahlungsschritt } from "./zahlungsschritt.ts";
+
 /*
  * Sendet einen angelegten Auftrag über FinTS: anmelden, Auftrag mit Namensabgleich einreichen, abweichende Namen bestätigen
  * lassen, freigeben. Vor jeder Nachricht, mit der Geld fließen kann, steht der Schritt „gesendet“ in der Datenbank. Der

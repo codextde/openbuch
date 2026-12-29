@@ -22,6 +22,8 @@ import { vorbereitete, type Vorbereitete } from "./vorbereiten.ts";
 import { steuerzeilen } from "./steuerzeilen.ts";
 import type { Zahlungszeile } from "./zeile.ts";
 
+export type { Zahlungszeile } from "./zeile.ts";
+
 /*
  * Was zu überweisen ist, aus allen Quellen: offene Belege, Lohnabrechnungen und Steuern (steuerzeilen.ts) von selbst, dazu
  * freie Überweisungen und Umbuchungen, die jemand vorbereitet hat. Belege und Löhne verschwinden, sobald der Bankabgleich sie bezahlt sieht.

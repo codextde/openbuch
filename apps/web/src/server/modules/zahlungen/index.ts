@@ -7,8 +7,7 @@
  */
 export { ueberweisungsdateiErzeugen } from "./datei.ts";
 export { auswahlSchema } from "./plan.ts";
-export { vorbereiteteZahlungen } from "./liste.ts";
-export type { Belegangaben, Zahlungszeile } from "./zeile.ts";
+export { vorbereiteteZahlungen, type Zahlungszeile } from "./liste.ts";
 export {
   belegzahlungSchema,
   belegzahlungSpeichern,
@@ -34,7 +33,7 @@ export { entsperren, listSperren, sperren, sperrenCsvSchema, sperrenEinlesen, sp
 export { kontaktZahlungsziele, zahlungszielPruefen } from "./ziel.ts";
 export { sendeneinstellung, sendeneinstellungLaden, sendeneinstellungSchema, sendeneinstellungSpeichern } from "./senden-einstellung.ts";
 export { auftraegeAnlegen, auftragSchema } from "./auftrag-anlegen.ts";
-export { auftragSenden } from "./auftrag-senden.ts";
+export { type Abgleichsergebnis, type AbgleichPosten, auftragSenden, type Zahlungsschritt } from "./auftrag-senden.ts";
 export { auftragAbbrechen, auftragKlaeren, bankNamenUebernehmen } from "./auftrag-abschliessen.ts";
 export { type AuftragZeile, auftragszeilen, liegengebliebeneAuftraege, offeneAuftraege } from "./auftrag-stand.ts";
 export {
@@ -46,4 +45,3 @@ export {
   dauerauftragSchema,
   RHYTHMEN,
 } from "./dauerauftraege.ts";
-export type { Abgleichsergebnis, AbgleichPosten, Zahlungsschritt } from "./zahlungsschritt.ts";
