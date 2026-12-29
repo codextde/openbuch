@@ -140,7 +140,6 @@ export function ZielFelder({
             leistungsdatumFehler={error("leistungstag")}
             hilfsumsatzFehler={error("hilfsumsatz")}
             vollzahlungFehler={error("vollzahlung")}
-            ziellandFehler={error("zielland")}
             onChange={(kategorie) => update({ kategorie })}
           />
         </div>

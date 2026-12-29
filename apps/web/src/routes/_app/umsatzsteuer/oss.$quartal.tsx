@@ -1,4 +1,4 @@
-import { formatEuro, formatPercent, landName, ossQuartalAus, ossQuartalKey, ossQuartalText } from "@haben/core";
+import { formatEuro, formatPercent, landName, ossQuartalAus, ossQuartalKey, ossQuartalTage, ossQuartalText } from "@haben/core";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Icon } from "../../../components/Icon.tsx";
 import { ScrollTable } from "../../../components/ScrollTable.tsx";
@@ -11,13 +11,12 @@ import styles from "../../../styles/auswertungen.css?url";
 
 export const Route = createFileRoute("/_app/umsatzsteuer/oss/$quartal")({
   loader: async ({ params }) => {
-    if (!ossQuartalAus(params.quartal)) throw notFound();
-    const { heute, meldung } = await getOssMeldung({ data: params.quartal });
-    if (!meldung) throw notFound();
-    return { heute, meldung };
+    const quartal = ossQuartalAus(params.quartal);
+    if (!quartal) throw notFound();
+    return { quartal, ...(await getOssMeldung({ data: params.quartal })) };
   },
   head: ({ loaderData }) => ({
-    meta: [{ title: tabTitel(`One-Stop-Shop ${loaderData ? ossQuartalText(loaderData.meldung) : ""}`) }],
+    meta: [{ title: tabTitel(`One-Stop-Shop ${loaderData ? ossQuartalText(loaderData.quartal) : ""}`) }],
     links: [{ rel: "stylesheet", href: styles }],
   }),
   component: OssQuartalPage,
@@ -36,8 +35,8 @@ const BELEG = {
 
 /** Erklärung eines Kalendervierteljahrs: Zeilen wie im Portal, Berichtigungen früherer Quartale, Dateien und der Vermerk der Abgabe */
 function OssQuartalPage() {
-  const { heute, meldung } = Route.useLoaderData();
-  const key = ossQuartalKey(meldung);
+  const { heute, quartal, meldung } = Route.useLoaderData();
+  const key = ossQuartalKey(quartal);
   return (
     <>
       <div className="page-head">
@@ -45,17 +44,39 @@ function OssQuartalPage() {
           <div className="eyebrow">
             Umsatzsteuer › <Link to="/umsatzsteuer/oss">One-Stop-Shop</Link>
           </div>
-          <h1>{ossQuartalText(meldung)}</h1>
+          <h1>{ossQuartalText(quartal)}</h1>
         </div>
-        <div className="actions">
-          <a className="btn" href={`/api/oss/${key}/pdf`} download>
-            PDF
-          </a>
-          <a className="btn" href={`/api/oss/${key}/csv`} download>
-            CSV
-          </a>
-        </div>
+        {meldung && (
+          <div className="actions">
+            <a className="btn" href={`/api/oss/${key}/pdf`} download>
+              PDF
+            </a>
+            <a className="btn" href={`/api/oss/${key}/csv`} download>
+              CSV
+            </a>
+          </div>
+        )}
       </div>
+      {meldung ? <Erklaerung meldung={meldung} heute={heute} /> : <KeineMeldung beginn={ossQuartalTage(quartal).von} heute={heute} />}
+    </>
+  );
+}
+
+function KeineMeldung({ beginn, heute }: { beginn: string; heute: string }) {
+  return (
+    <section className="card">
+      <p style={{ margin: 0 }}>
+        {beginn > heute
+          ? `Das Quartal beginnt erst am ${formatDate(beginn)}.`
+          : "Für dieses Quartal gibst du keine Erklärung ab: Die Steuer des Ziellands galt nicht, und Umsätze damit gibt es nicht."}
+      </p>
+    </section>
+  );
+}
+
+function Erklaerung({ meldung, heute }: { meldung: Meldung; heute: string }) {
+  return (
+    <>
       {meldung.hinweise.map((h) => (
         <div key={h.text} className={`banner ${h.tone === "info" ? "banner-info" : h.tone === "warning" ? "banner-warn" : ""}`} role="status">
           <Icon name={h.tone === "info" ? "info" : "alert"} />

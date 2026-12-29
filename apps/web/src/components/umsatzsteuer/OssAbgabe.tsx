@@ -46,7 +46,7 @@ function Abgeben({ meldung, heute }: { meldung: OssMeldungAnsicht; heute: string
     <form ref={form} className="card" onSubmit={onSubmit} noValidate aria-labelledby="oss-abgabe">
       <h2 id="oss-abgabe">Im Portal abgeben</h2>
       {meldung.vorbei ? (
-        <ol className="stack" style={{ margin: 0, paddingInlineStart: "1.2em", gap: 6 }}>
+        <ol className="stack" style={{ margin: 0, paddingInlineStart: "1.2em", gap: 8 }}>
           <li>
             {meldung.mitDatei ? (
               <>

@@ -4,8 +4,7 @@ import { kontoImBuchungsjahr } from "./kontenaenderungen.ts";
 import { taxIncluded, type BasisPoints, type Cents } from "./money.ts";
 import { LAND_DE } from "./laenderpaket.ts";
 import { NULLSATZ_KATEGORIE, nullsatzFehler } from "./nullsatz.ts";
-import { istOss } from "./oss-behandlungen.ts";
-import { OSS_EINNAHMEN, type OssDirekt, ossDirektFehler, ossDirektText } from "./oss-direkt.ts";
+import { istOss, type MitOss, OSS_EINNAHMEN, ossDirektFehler, ossDirektPosting, ossDirektText } from "./oss-direkt.ts";
 import { outgoingTaxIssues } from "./outgoing-tax-policy.ts";
 import {
   ACCOUNT_NAMES,
@@ -100,14 +99,12 @@ export interface EigenesKonto {
 }
 
 /** Kategorie und Steuerangaben einer Direktbuchung */
-export interface KategorieAngabe {
+export interface KategorieAngabe extends MitOss {
   kategorie: DirektKategorie;
   /** Basispunkte; Erlöse 1900 oder 700, als Kleinunternehmer 0; nicht steuerbare Einnahme und Ausgaben immer 0 */
   steuersatz: BasisPoints;
   exemption?: Section4Provision | null;
   ancillary?: boolean | null;
-  /** Land der Umsatzsteuer und Tag der Leistung, nur bei Erlösen mit der Steuer des Ziellands (One-Stop-Shop) */
-  oss?: OssDirekt | null;
   /**
    * Das eigene Konto, dessen Nummer die Aufwands- (#270) oder Erlöszeile (#1281) trägt. Leer heißt Konto der Kategorie.
    * Nicht steuerbare Einnahmen und die Aufladung eines Guthabens tragen keines.
@@ -260,6 +257,7 @@ export function kategoriePosting(
   const accounts = ACCOUNTS[kontenrahmen];
   const fehler = kategorieFehler(angabe, angabe.kategorie === "erloese" && angabe.steuersatz === 0);
   if (fehler) throw new RangeError(fehler);
+  if (istOss(angabe.kategorie)) return ossDirektPosting({ ...angabe, kategorie: angabe.kategorie }, amount, kontenrahmen, kostenstellen);
   const eigenes = angabe.ownAccount?.account;
   const lines: PostingLine[] = [side(accounts.bank, amount, true, null)];
   // KOST1 und KOST2 gehören auf die Erfolgszeile. Der DATEV-Buchungsstapel führt sie getrennt in Feld 37 und 38.
@@ -272,9 +270,6 @@ export function kategoriePosting(
     lines.push(erfolg(nichtSteuerbaresKonto(angabe.kategorie, kontenrahmen), amount, false, null));
   } else if (angabe.kategorie === "steuerfrei") {
     lines.push(erfolg(eigenes ?? accounts.erloeseSonder.steuerfrei, amount, false, "Steuerfrei"));
-  } else if (istOss(angabe.kategorie)) {
-    const { base, tax } = kategorieAnteil(angabe, amount);
-    lines.push(erfolg(accounts.erloeseSonder[angabe.kategorie], base, false, "OSS"), side(accounts.ustOss[angabe.kategorie], tax, false, "OSS"));
   } else if (angabe.steuersatz === 0) {
     const nullsatz = angabe.kategorie === "nullsatz";
     lines.push(erfolg(eigenes ?? (nullsatz ? accounts.erloeseNullsatz : accounts.erloeseSonder.kleinunternehmer), amount, false, nullsatz ? "USt0" : "KU"));

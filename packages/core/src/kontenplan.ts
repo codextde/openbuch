@@ -1,5 +1,6 @@
 import { INPUT_TAX_2020_ACCOUNTS } from "./input-tax-2020.ts";
 import { WEITERE_KATEGORIEN } from "./kategorien/weitere.ts";
+import { ERLOESE_AUSLAND, OSS_STEUERKONTEN } from "./konten-ausland.ts";
 
 /*
  * Kontenrahmen, die bebuchten Konten je Rahmen, die Ausgabenkategorien und die Kontenbezeichnungen. Teil von
@@ -21,13 +22,8 @@ export const ACCOUNTS = {
     /** Regulär zu 0 % nach § 12 Abs. 3 UStG (#3407): DATEV 2026 „Erlöse 0 % USt“, AM ohne Steuer, Kz 87; `erloese[0]` ohne Kennzahl */
     erloeseNullsatz: "8290",
     erloeseSonder: {
-      reverse_charge: "8336",
       bauleistung_13b: "8337",
-      drittland: "8338",
-      eu_sonstige: "8339",
-      oss_ware: "8320",
-      oss_digital: "8331",
-      oss_dienst: "8339",
+      ...ERLOESE_AUSLAND.SKR03,
       ig_lieferung: "8125",
       ausfuhr: "8120",
       steuerfrei_vorsteuer: "8150",
@@ -36,13 +32,7 @@ export const ACCOUNTS = {
     },
     ust: { 1900: "1776", 700: "1771" },
     ustNichtFaellig: { 1900: "1766", 700: "1761" },
-    /**
-     * Umsatzsteuer des Ziellands (OSS): DATEV-Kontenrahmen 2026, Art.-Nr. 11174, S. 10–11, 1767 Lieferungen, 1728
-     * elektronische Dienstleistungen, 1768 sonstige Leistungen; 1729 „Steuerzahlungen aus im anderen EU-Land
-     * steuerpflichtigen Leistungen“ für die Überweisung. Erlöse S. 25: 8320, 8331, 8339, ohne deutsche Steuer
-     */
-    ustOss: { oss_ware: "1767", oss_digital: "1728", oss_dienst: "1768" },
-    ossZahlung: "1729",
+    ...OSS_STEUERKONTEN.SKR03,
     /**
      * Vorsteuer je Satz; `custom` für einen eigenen Satz am Eingangsbeleg (#696), etwa den Durchschnittssatz eines Land- oder
      * Forstwirts (§ 24 UStG): DATEV-Kontenrahmen SKR03 2026, 1570 „Abziehbare Vorsteuer“, kein Automatikkonto, Kz 66.
@@ -142,13 +132,8 @@ export const ACCOUNTS = {
     erloese: { 1900: "4400", 700: "4300", 0: "4200" },
     erloeseNullsatz: "4290",
     erloeseSonder: {
-      reverse_charge: "4336",
       bauleistung_13b: "4337",
-      drittland: "4338",
-      eu_sonstige: "4339",
-      oss_ware: "4320",
-      oss_digital: "4331",
-      oss_dienst: "4339",
+      ...ERLOESE_AUSLAND.SKR04,
       ig_lieferung: "4125",
       ausfuhr: "4120",
       steuerfrei_vorsteuer: "4150",
@@ -157,9 +142,7 @@ export const ACCOUNTS = {
     },
     ust: { 1900: "3806", 700: "3801" },
     ustNichtFaellig: { 1900: "3816", 700: "3811" },
-    /** Wie SKR03; DATEV-Kontenrahmen 2026, Art.-Nr. 11175: 3817, 3798, 3818 und für die Überweisung 3799 */
-    ustOss: { oss_ware: "3817", oss_digital: "3798", oss_dienst: "3818" },
-    ossZahlung: "3799",
+    ...OSS_STEUERKONTEN.SKR04,
     /**
      * Wie SKR03; `custom`: DATEV-Kontenrahmen SKR04 2026, 1400 „Abziehbare Vorsteuer“ (#696). 16 % und 5 %: bis
      * Buchungsjahr 2023 auf 1405 und 1403, ab 2024 auf 1400 (DATEV Dok.-Nr. 1029365, Kap. 4.1)

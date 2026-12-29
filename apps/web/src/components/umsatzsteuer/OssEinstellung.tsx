@@ -1,4 +1,4 @@
-import { EU_SCHWELLE, type EuSchwellenStand, formatEuro, kalenderjahr, OSS_BEGINN, ossFrist, type OssWechsel, ossWechselAm } from "@haben/core";
+import { EU_SCHWELLE, type EuSchwellenStand, formatEuro, kalenderjahr, OSS_BEGINN, ossFrist, ossQuartalTage, type OssWechsel, ossWechselAm } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
@@ -28,6 +28,8 @@ const VERFAHREN = (w: OssWechsel) =>
     ? "deutsche Umsatzsteuer"
     : `Steuer des Ziellands, ${w.grund === "verzicht" ? "auf die Schwelle verzichtet" : "Schwelle überschritten"}`;
 
+const jahresbeginn = (jahr: number) => ossQuartalTage({ jahr, quartal: 1 }).von;
+
 /** Ab wann welche Steuer gilt; OpenBuch schlägt den Tag der Rechnung vor, mit der die Schwelle überschritten ist */
 export function OssEinstellung({
   wechsel,
@@ -45,9 +47,9 @@ export function OssEinstellung({
   const entfernen = useServerFn(removeOssWechsel);
   const { busy, notice, run } = useAction();
   const zielland = ossWechselAm(wechsel, "9999-12-31")?.verfahren === "zielland";
-  const vorschlag = schwelle.ueberschreitend?.leistungstag ?? (schwelle.stufe === "vorjahr" ? `${schwelle.jahr}-01-01` : heute);
+  const vorschlag = schwelle.ueberschreitend?.leistungstag ?? (schwelle.stufe === "vorjahr" ? jahresbeginn(schwelle.jahr) : heute);
   const [wahl, setWahl] = useState<Wahl>(zielland ? "inland" : schwelle.stufe === "darunter" || schwelle.stufe === "keine" ? "verzicht" : "schwelle");
-  const [ab, setAb] = useState(zielland ? `${kalenderjahr(heute) + 1}-01-01` : vorschlag);
+  const [ab, setAb] = useState(zielland ? jahresbeginn(kalenderjahr(heute) + 1) : vorschlag);
   const { form, error, check } = useSubmitCheck({
     ab: !ab ? "Wähle den ersten Tag." : ab < OSS_BEGINN ? `Das Verfahren gibt es ab dem ${formatDate(OSS_BEGINN)}.` : null,
   });
@@ -71,7 +73,7 @@ export function OssEinstellung({
     <form ref={form} className="card" onSubmit={onSubmit} noValidate aria-labelledby="oss-einstellung">
       <h2 id="oss-einstellung">Welche Steuer gilt</h2>
       {wechsel.length > 0 && (
-        <ul className="stack" style={{ listStyle: "none", margin: 0, padding: 0, gap: 6 }}>
+        <ul className="stack" style={{ listStyle: "none", margin: 0, padding: 0, gap: 8 }}>
           {wechsel.map((w, i) => (
             <li key={w.ab} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
               <span>

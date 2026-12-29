@@ -26,7 +26,7 @@ import { formatDate } from "../lib/format.ts";
 import { pflichtfelderDerVorlage } from "../lib/pflichtfelder-editor.ts";
 import { kostenstellenDesProfils, type ProfilKostenstellen } from "../lib/marken-kostenstellen.ts";
 import { gueltigesZahlungsziel, type InvoiceFormat, ZAHLUNGSZIEL_FEHLER } from "../lib/invoice.ts";
-import { mitSatzLand, ossAngaben, ossSatz } from "../lib/oss-editor.ts";
+import { mitSatzLand, ossSatz, vorlageOss } from "../lib/oss-editor.ts";
 import type { KontaktReferenzQuelle, ReferenzWerte } from "../lib/referenzen.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
@@ -170,16 +170,8 @@ export function RecurringForm({
   });
 
   const kunde = contacts.find((c) => c.id === v.contactId);
-  const { zeroRateOnly, oss, ossSaetze, grossPrices, parsed, taxNote, fehler, valid, werte, termin, beendetAm } = vorlageStand(
-    v,
-    lines,
-    articles,
-    kleinunternehmer,
-    {
-      kunde: kunde && { ...kunde, land: kunde.land ?? "" },
-      wechsel: ossWechsel,
-    },
-  );
+  const stand = vorlageStand(v, lines, articles, kleinunternehmer, { kunde, wechsel: ossWechsel });
+  const { zeroRateOnly, oss, ossSaetze, grossPrices, parsed, taxNote, fehler, valid, werte, termin, beendetAm } = stand;
   const vorgabe = kostenstellenDesProfils(markenprofile, v.letterheadProfileId || kunde?.letterheadProfileId);
   const { form, error, check } = useSubmitCheck(fehler);
   // Nach einem Fehler beim Speichern steht der Fokus wieder im gesperrten Feld
@@ -277,29 +269,14 @@ function NaechsterTermin({ v, termin, grossPrices, parsed, taxNote }: { v: FormS
 }
 
 /** Was sich aus den Eingaben ergibt: gelesene Positionen, Steuer, Feldfehler, die Werte zum Speichern und der nächste Termin */
-function vorlageStand(
-  v: FormState,
-  lines: LineState[],
-  articles: ArticleOption[],
-  kleinunternehmer: boolean,
-  ossQuelle: Pick<Parameters<typeof ossAngaben>[0], "kunde" | "wechsel">,
-) {
+function vorlageStand(v: FormState, lines: LineState[], articles: ArticleOption[], kleinunternehmer: boolean, ossQuelle: Parameters<typeof vorlageOss>[3]) {
   /** Nur 0 % je Position, ohne Auswahl */
   const zeroRateOnly = fixedRate(v.taxTreatment) === 0;
   /** Bruttopreise nur mit Steuerausweis */
   const grossPrices = TAX_TREATMENTS[v.taxTreatment].showsVat && v.priceMode === "brutto";
   const ossSaetze = ossSatz(v.taxTreatment, v.taxDetails, v.nextDate);
   const parsed = lines.map((line) => parseLine(line, zeroRateOnly, ossSaetze));
-  const oss = ossAngaben({
-    ...ossQuelle,
-    treatment: v.taxTreatment,
-    taxDetails: v.taxDetails,
-    rates: parsed.map((line) => line.taxRate),
-    leistungstag: v.nextDate,
-    currency: "EUR",
-    abschlag: false,
-    kleinunternehmer,
-  });
+  const oss = vorlageOss(v, parsed, kleinunternehmer, ossQuelle);
   const taxNote = v.taxTreatment === "steuerfrei" ? (section4Note(v.taxDetails?.exemption) ?? v.exemptionReason) : v.exemptionReason;
   const {
     recurrence,

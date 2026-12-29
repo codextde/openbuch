@@ -56,7 +56,7 @@ function KategorieFormular({ b, data, onClose }: { b: Auswahl; data: Data; onClo
   const [note, setNote] = useState("");
   const angabe = kategorieAngabe(wahl, options.ownAccounts ?? []);
   const vorschau = sammelVorschau(b.auswahl, festesKonto ? fest : angabe, data.kontenrahmen, wirtschaftsjahrBeginn);
-  const { form, check, error } = useSubmitCheck({ zielland: festesKonto ? null : steuerfreieKategorieFehler(wahl, summe).zielland }, { feldregeln: true });
+  const { form, check, error } = useSubmitCheck({ befreiung: festesKonto ? null : steuerfreieKategorieFehler(wahl, summe).befreiung }, { feldregeln: true });
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -94,7 +94,7 @@ function KategorieFormular({ b, data, onClose }: { b: Auswahl; data: Data; onClo
             amount={summe}
             buchungstag={b.auswahl[0]?.bookingDate}
             jeUmsatz
-            ziellandFehler={error("zielland")}
+            befreiungFehler={error("befreiung")}
             onChange={setWahl}
           />
         )}

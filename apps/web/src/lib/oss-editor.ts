@@ -81,3 +81,22 @@ export function ossAngaben(
   const zielland = ossGiltAm(wechsel ?? [], werte.leistungstag);
   return { kunde, lieferung, zielland, probleme: ossProbleme({ ...rest, kunde, lieferung, zielland }) };
 }
+
+/** Wiederkehrende Rechnung: Leistungstag ist der nächste Termin, immer in Euro */
+export const vorlageOss = (
+  { taxTreatment, taxDetails, nextDate }: { taxTreatment: TaxTreatment; taxDetails: OutgoingTaxDetails | null; nextDate: string },
+  lines: readonly { taxRate: BasisPoints }[],
+  kleinunternehmer: boolean,
+  quelle: { kunde: (Omit<Ort, "land"> & { land?: string | undefined }) | undefined; wechsel: readonly OssWechsel[] | undefined },
+): OssAngaben =>
+  ossAngaben({
+    treatment: taxTreatment,
+    taxDetails,
+    rates: lines.map((line) => line.taxRate),
+    leistungstag: nextDate,
+    currency: "EUR",
+    abschlag: false,
+    kleinunternehmer,
+    kunde: quelle.kunde && { ...quelle.kunde, land: quelle.kunde.land ?? "" },
+    wechsel: quelle.wechsel,
+  });

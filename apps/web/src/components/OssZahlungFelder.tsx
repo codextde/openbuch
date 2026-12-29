@@ -1,10 +1,14 @@
-import { euRegelsatz, euSatzArt } from "@haben/core";
+import { euRegelsatz, euSatzArt, kategorieFehler, ossLeistungstagFehler } from "@haben/core";
 import { ossSatzOptionen } from "../lib/oss-editor.ts";
 import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
 import type { KategorieWahl } from "./KategorieFelder.tsx";
 import { OSS_LAENDER } from "./OssFelder.tsx";
 import { Select } from "./Select.tsx";
+
+/** Was der Buchung fehlt; Land und Satz am Tag der Leistung */
+export const ossZahlungFehler = (wahl: KategorieWahl, buchungstag?: string): string | null =>
+  kategorieFehler(wahl, false) ?? (buchungstag && wahl.oss ? ossLeistungstagFehler(wahl.oss.leistungstag, buchungstag) : null);
 
 /** Land, Satz und Tag der Leistung einer direkt gebuchten Zahlung mit der Steuer des Ziellands (One-Stop-Shop) */
 export function OssZahlungFelder({

@@ -9,7 +9,7 @@ import type { DauerbelegBetrag } from "./dauerbeleg.ts";
 import { type dunningAmounts, lateInterest } from "./dunning.ts";
 import { inBasisPoints, inCents, inMillis, inProzent } from "./einheit-schema.ts";
 import type { EuerPayment } from "./euer.ts";
-import type { invoiceLineInputSchema, Millis, TaxRate } from "./invoice.ts";
+import type { invoiceLineInputSchema, Millis } from "./invoice.ts";
 import type { KST_SATZ, KapgSteuerAngaben } from "./koerperschaft.ts";
 import type { WarteAngabe } from "./leistungsdatum.ts";
 import type { VorjahresStand } from "./offene-posten-vorjahre.ts";

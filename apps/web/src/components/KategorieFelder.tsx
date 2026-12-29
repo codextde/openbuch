@@ -8,7 +8,6 @@ import {
   FOERDERUNGEN,
   istFoerderung,
   istSphaerenEinnahme,
-  ossLeistungstagFehler,
   SPHAEREN_EINNAHMEN,
   kalenderjahr,
   kategorieAnteil,
@@ -24,7 +23,7 @@ import { DatumFeld } from "./DatumFeld.tsx";
 import { Icon } from "./Icon.tsx";
 import { Field } from "./Field.tsx";
 import { CategoryCombobox } from "./CategoryCombobox.tsx";
-import { OssZahlungFelder } from "./OssZahlungFelder.tsx";
+import { OssZahlungFelder, ossZahlungFehler } from "./OssZahlungFelder.tsx";
 import { EigenesKontoWahl, passendesKonto, type OwnAccountChoice } from "./EigenesKontoWahl.tsx";
 import { gruppeVon, kategorieRang } from "./KategorieGruppen.ts";
 import { Select } from "./Select.tsx";
@@ -42,8 +41,7 @@ export function steuerfreieKategorieFehler(wahl: KategorieWahl | undefined, amou
   const oss = wahl && istOss(wahl.kategorie);
   const hilfsumsatzFehlt = steuerfrei && steuerfrei.ancillary == null && section4NeedsAncillary(steuerfrei.exemption);
   return {
-    zielland: oss ? (kategorieFehler(wahl, false) ?? (buchungstag && wahl.oss ? ossLeistungstagFehler(wahl.oss.leistungstag, buchungstag) : null)) : null,
-    befreiung: steuerfrei && !hilfsumsatzFehlt ? kategorieFehler(steuerfrei, false) : null,
+    befreiung: oss ? ossZahlungFehler(wahl, buchungstag) : steuerfrei && !hilfsumsatzFehlt ? kategorieFehler(steuerfrei, false) : null,
     leistungstag: !steuerfrei
       ? null
       : !steuerfrei.serviceDate
@@ -119,7 +117,6 @@ interface KategorieFelderProps {
   leistungsdatumFehler?: string;
   hilfsumsatzFehler?: string;
   vollzahlungFehler?: string;
-  ziellandFehler?: string;
   /** Mehrere Umsätze auf einmal: Als Leistungsdatum gilt je Umsatz der Tag der Zahlung */
   jeUmsatz?: boolean;
   onChange: (wahl: KategorieWahl) => void;
@@ -177,7 +174,7 @@ export function KategorieFelder(props: KategorieFelderProps) {
         )}
       </div>
       {steuerfrei && <SteuerfreieEinnahmeFelder {...props} />}
-      {oss && <OssZahlungFelder value={value} buchungstag={props.buchungstag} fehler={props.ziellandFehler} jeUmsatz={props.jeUmsatz} onChange={onChange} />}
+      {oss && <OssZahlungFelder value={value} buchungstag={props.buchungstag} fehler={props.befreiungFehler} jeUmsatz={props.jeUmsatz} onChange={onChange} />}
       <EigenesKontoWahl
         accounts={options.ownAccounts ?? []}
         category={eltern ?? ""}

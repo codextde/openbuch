@@ -6,6 +6,7 @@ import {
   ossGiltAm,
   ossImportdatei,
   type OssQuartal,
+  ossQuartalAus,
   ossQuartalKey,
   ossQuartalNach,
   ossQuartalTage,
@@ -67,19 +68,19 @@ export async function ossQuartale(heute: string, q: Db | Tx = db): Promise<OssQu
   const anfaenge = [...wechsel.map((w) => w.ab), ...umsaetze.map((u) => u.tag)].map((tag) => ossQuartalVon(tag));
   const alle = [...anfaenge, ...meldungen].map((x) => ossQuartalKey(x)).sort();
   if (alle.length === 0) return [];
-  const [jahr, quartal] = alle[0]!.split("-Q").map(Number) as [number, number];
-  const stand: OssQuartalStand[] = [];
+  const erstes = quartalNr(ossQuartalAus(alle[0]!)!);
+  const anzahlQuartale = Math.max(0, quartalNr(ossQuartalVon(heute)) - erstes + 1);
+  const eintraege = Array.from({ length: anzahlQuartale }, (_, i) => quartalStand(quartalAusNr(erstes + i), umsaetze, meldungen, heute));
   // Berichtigungen gehen in die nächste Meldung, also in das älteste Quartal, das noch offen ist
-  let vergeben = false;
-  for (let lauf: OssQuartal = { jahr, quartal }; ossQuartalTage(lauf).von <= heute; lauf = ossQuartalNach(lauf)) {
-    const eintrag = quartalStand(lauf, umsaetze, meldungen, heute);
-    if (!eintrag.meldung && vergeben) Object.assign(eintrag, { berichtigungen: [], zuSpaet: [], zahlung: ossZahlung(eintrag.zeilen, []) });
-    if (!eintrag.meldung && eintrag.berichtigungen.length + eintrag.zuSpaet.length > 0) vergeben = true;
-    const zeigen = eintrag.meldung || eintrag.zeilen.length > 0 || eintrag.berichtigungen.length > 0 || teilnahmeIm(wechsel, lauf);
-    if (zeigen) stand.push(eintrag);
-  }
-  return stand.reverse();
+  const naechste = eintraege.find((e) => !e.meldung && e.berichtigungen.length + e.zuSpaet.length > 0);
+  return eintraege
+    .map((e) => (e.meldung || e === naechste ? e : { ...e, berichtigungen: [], zuSpaet: [], zahlung: ossZahlung(e.zeilen, []) }))
+    .filter((e) => e.meldung || e.zeilen.length > 0 || e.berichtigungen.length > 0 || teilnahmeIm(wechsel, e))
+    .reverse();
 }
+
+const quartalNr = ({ jahr, quartal }: OssQuartal): number => jahr * 4 + quartal - 1;
+const quartalAusNr = (nr: number): OssQuartal => ({ jahr: Math.floor(nr / 4), quartal: (nr % 4) + 1 });
 
 /** Womit der Nutzer die Abgabe bestätigt: genau diese Zeilen hat er im Portal erklärt */
 export const ossStandKennung = ({ zeilen, berichtigungen }: Pick<OssQuartalStand, "zeilen" | "berichtigungen">): string =>

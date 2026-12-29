@@ -34,7 +34,7 @@ export function OssLandField({
       }
     >
       {(control) => (
-        <div className="stack" style={{ gap: 6 }}>
+        <div className="stack" style={{ gap: 8 }}>
           <Select {...control} name="ossLand" value={land ?? ""} options={OSS_LAENDER} placeholder="Land wählen" disabled={disabled} onChange={waehle} />
           {!disabled && ziel && land && ziel !== land && treatment !== "oss_dienst" && (
             <button type="button" className="btn" style={{ justifySelf: "start" }} onClick={() => waehle(ziel)}>
