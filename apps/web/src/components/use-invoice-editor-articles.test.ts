@@ -11,6 +11,7 @@ import { useInvoiceEditorArticles } from "./use-invoice-editor-articles.ts";
 /* Eine Position wird zum Artikel und nimmt ihren Arbeitsanteil nach § 35a EStG (#3620) und die Pflichtfelder (#1142) mit */
 
 const setNewArticle = vi.fn();
+const setLines = vi.fn();
 const editor = {
   grossPrices: false,
   showsVat: true,
@@ -19,6 +20,7 @@ const editor = {
   run: (action: () => Promise<void>) => action(),
   reload: async () => undefined,
   setNewArticle,
+  setLines,
   articles: [{ number: "NB-14", description: "Notebook 14 Zoll", requiredFields: ["Seriennummer"] }],
 } as unknown as InvoiceEditorFigures;
 const position = { ...emptyLine("Stk.", 1900), description: "Rauchwarnmelder mit Montage", unitPrice: "40,00", arbeitskosten: true };
@@ -30,6 +32,19 @@ describe("Artikel aus einer Position (#3620)", () => {
     useInvoiceEditorArticles(editor).storeAsArticle(parseLine({ ...position, arbeitsanteil: "24,00" }));
     const anteil = { arbeitskosten: true, arbeitsanteil: { kind: "betrag", value: 2400 } };
     expect(saveArticle).toHaveBeenCalledExactlyOnceWith({ data: { id: null, article: expect.objectContaining(anteil) } });
+  });
+
+  it("„Als Artikel speichern“ verbindet nur diese Position mit dem neuen Artikel", async () => {
+    const andere = { ...position, key: position.key + 1 };
+    useInvoiceEditorArticles(editor).storeAsArticle(parseLine(position), position.key);
+    await vi.waitFor(() => expect(setLines).toHaveBeenCalledOnce());
+    const [verbunden, unberuehrt] = setLines.mock.calls[0]![0]([position, andere]);
+    expect(verbunden).toEqual({
+      ...position,
+      articleId: "artikel-neu",
+      articleState: { price: 400_000, priceIncludesTax: false, description: position.description, detail: "" },
+    });
+    expect(unberuehrt).toBe(andere);
   });
 
   it("„Neuer Artikel“ füllt den Anteil wie eingegeben vor, auch einen noch leeren", () => {

@@ -56,7 +56,7 @@ export function KontaktBelegvorgaben({
         value={bedingung}
         ohne={
           zahlungsziel === null && skonto === null
-            ? { label: "Wie in den Einstellungen", description: "Der Standard aus den Firmendaten." }
+            ? { label: "wie in den Einstellungen", description: "Der Standard aus den Firmendaten." }
             : { label: "Eigene Angaben", description: "Zahlungsziel und Skonto gelten, wie sie darunter stehen." }
         }
         onChange={(neu) => {

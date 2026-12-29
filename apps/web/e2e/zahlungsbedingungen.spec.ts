@@ -65,10 +65,7 @@ test("Zahlungsbedingung, Titel und Datumsart in einer Rechnung", async ({ page }
   await bestaetigen(page, "Entwurf löschen");
   await page.waitForURL(/\/rechnungen$/);
   await gehe(page, einstellungen);
-  await karte
-    .getByRole("button", { name: /Probe 21 Tage/ })
-    .first()
-    .click();
+  await karte.getByRole("button", { name: "Aktionen für Probe 21 Tage" }).click();
   await page.getByRole("menuitem", { name: "Archivieren" }).click();
   await expect(karte.locator("summary", { hasText: "Archiviert" })).toBeVisible();
 });

@@ -28,7 +28,7 @@ In Einleitung und Schluss einer Mahnung gelten `{ansprechpartner}` und `{kundenn
 
 | Platzhalter | Wert | gilt in |
 | --- | --- | --- |
-| `{art}` | Rechnung, Abschlagsrechnung, Schlussrechnung, Stornorechnung, Rechnungskorrektur, Gutschrift (eine [erhaltene](rechnungen-fremdsystem-kunden.md#erhaltene-gutschrift)) bzw. Angebot | Textbaustein, E-Mail |
+| `{art}` | Rechnung, Abschlagsrechnung, Schlussrechnung, Stornorechnung, Rechnungskorrektur, Gutschrift (eine [erhaltene](rechnungen-fremdsystem-kunden.md#erhaltene-gutschrift)) bzw. Angebot; hat der Beleg einen [eigenen Titel](belegtitel.md#eigener-titel), dieser | Textbaustein, E-Mail |
 | `{nummer}` | Nummer des Belegs; im Entwurf die voraussichtliche bzw. „ENTWURF“ | Textbaustein, E-Mail |
 | `{datum}` | Rechnungs- bzw. Angebotsdatum, bei der [Übersicht offener Rechnungen](rechnungen-raten.md#offene-rechnungen-senden) der Tag des Versands | Textbaustein, E-Mail |
 | `{betrag}` | Gesamtbetrag brutto; bei der Schlussrechnung nach Abzug der Abschläge, bei Mahnungen der offene Betrag mit Gebühren und Zinsen, bei der Übersicht die Summe je Währung, bei der Ratenzahlung die Summe der Raten; beim Angebot zählen laufende Positionen nicht, hat es nur solche, steht statt des Betrags „Laufende Leistungen, monatlich“ (je Intervall) | Textbaustein, E-Mail |
