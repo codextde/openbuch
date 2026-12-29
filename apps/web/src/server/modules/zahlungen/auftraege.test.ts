@@ -211,10 +211,11 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen an die Bank senden (Postgres, 
 
   it("ein Beleg geht nicht zweimal an die Bank, auch nicht mit „trotzdem“ oder als Datei, solange der Auftrag gilt", async () => {
     const id = await gebuchterBeleg();
-    const zeile = async () => (await z.vorbereiteteZahlungen()).find((x) => x.beleg?.documentId === id)!;
-    const { key } = await zeile();
-    const [auftrag] = await z.auftraegeAnlegen(ACTOR, eingabe([key]));
+    let aktuell = id; // let: Neu erfasst tritt ein anderer Beleg an seine Stelle
+    const zeile = async () => (await z.vorbereiteteZahlungen()).find((x) => x.beleg?.documentId === aktuell)!;
+    const [auftrag] = await z.auftraegeAnlegen(ACTOR, eingabe([(await zeile()).key]));
     const nochEinmal = async () => {
+      const { key } = await zeile();
       expect((await zeile()).problem).toContain("schon einen Auftrag an die Bank");
       await expect(z.auftraegeAnlegen(ACTOR, eingabe([key], { trotzdem: true }))).rejects.toThrow("schon einen Auftrag an die Bank");
       await expect(z.ueberweisungsdateiErzeugen(ACTOR, z.auswahlSchema.parse(eingabe([key], { trotzdem: true })))).rejects.toThrow(
@@ -228,11 +229,18 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen an die Bank senden (Postgres, 
     await z.auftragKlaeren(ACTOR, { id: auftrag!, ausgefuehrt: true });
     await nochEinmal();
 
+    // Storniert und neu erfasst ist es dieselbe Rechnung
+    const belege = await import("../belege/index.ts");
+    await belege.cancelDocument(ACTOR, id, { reason: "Falsche Kategorie", allocationIds: [] }, heute);
+    aktuell = await belege.reenterDocument(ACTOR, id);
+    await belege.bookDocument(ACTOR, aktuell);
+    await nochEinmal();
+
     // Erst wenn feststeht, dass die Bank nicht ausgeführt hat, geht derselbe Betrag wieder hinaus
     const { endToEndId } = (await z.erzeugteUeberweisungen(z.erzeugtFilterSchema.parse({}))).find((p) => p.documentId === id)!;
     await z.ausfuehrungVermerken(ACTOR, { endToEndId, nichtAusgefuehrt: true });
     expect((await zeile()).problem).toBeNull();
-    expect(await z.auftraegeAnlegen(ACTOR, eingabe([key]))).toHaveLength(1);
+    expect(await z.auftraegeAnlegen(ACTOR, eingabe([(await zeile()).key]))).toHaveLength(1);
   });
 
   it("eine Ablehnung nennt die Antwort der Bank und öffnet die Überweisung wieder", async () => {

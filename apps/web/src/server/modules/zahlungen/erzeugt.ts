@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { UEBERWEISUNG_ARTEN, ueberweisungVermerke, zahlungskonten } from "../../db/openbuch/zahlungen.ts";
+import { PRIVATES_KONTO } from "../bank/index.ts";
 import { ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
@@ -65,7 +66,7 @@ export async function zahlungskontenListe() {
     .where(isNotNull(a.iban))
     .orderBy(a.name);
   return rows
-    .filter((k) => k.purpose !== "zahlungsdienstleister" && k.purpose !== "kreditkarte" && !k.closedOn && !k.excludedAt)
+    .filter((k) => k.id !== PRIVATES_KONTO && k.purpose !== "zahlungsdienstleister" && k.purpose !== "kreditkarte" && !k.closedOn && !k.excludedAt)
     .map(({ id, name, iban, purpose, sammelbuchung }) => ({ id, name, iban: iban!, purpose, sammelbuchung: sammelbuchung ?? false }));
 }
 

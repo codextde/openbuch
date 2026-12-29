@@ -105,12 +105,21 @@ export async function ueberweisungPosten(bedingung: SQL, { limit = 1000, q = db 
   }));
 }
 
-/** Überweisungen je Beleg, neueste zuerst */
+/**
+ * Überweisungen je Beleg, neueste zuerst. Auch die der stornierten Belege, die er ersetzt: Es ist dieselbe Rechnung, und das
+ * Geld dafür kann schon unterwegs sein.
+ */
 export async function ueberweisungenJeBeleg(ids: readonly string[], q: Db | Tx = db): Promise<Map<string, UeberweisungPosten[]>> {
   const jeBeleg = new Map<string, UeberweisungPosten[]>();
   if (ids.length === 0) return jeBeleg;
-  for (const p of await ueberweisungPosten(sql`u.document_id in ${[...ids]}`, { q })) {
-    jeBeleg.set(p.documentId!, [...(jeBeleg.get(p.documentId!) ?? []), p]);
+  const kette = await q.execute<{ id: string; davor: string }>(sql`
+    with recursive kette(id, davor) as (
+      select id, id from documents where id in ${[...ids]}
+      union
+      select k.id, d.replaces_document_id from kette k join documents d on d.id = k.davor where d.replaces_document_id is not null)
+    select id, davor from kette`);
+  for (const p of await ueberweisungPosten(sql`u.document_id in ${kette.map((k) => k.davor)}`, { q })) {
+    for (const { id } of kette.filter((k) => k.davor === p.documentId)) jeBeleg.set(id, [...(jeBeleg.get(id) ?? []), p]);
   }
   return jeBeleg;
 }
