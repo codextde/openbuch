@@ -1,7 +1,8 @@
 // Umsätze nach eigenen Regeln ohne Klick buchen, wenn „Automatisch buchen“ an der Regel eingeschaltet ist (eigene-regeln.ts)
 
-import { and, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { bankRegeln } from "../../db/openbuch/bankabgleich.ts";
 import { periodReported } from "../buchhaltung/index.ts";
 import { ownAccounts } from "./accounts.ts";
 import { type AutoLauf, type Meldung, zeitraumGemeldet } from "./auto-meldungen.ts";
@@ -42,6 +43,13 @@ const nurNachRegel: NurWenn = (zeile) => zeile !== undefined && "automatischNach
 
 /** Jeder Umsatz in seiner eigenen Transaktion, über „Bestätigen“ mit neu berechnetem Vorschlag; Rechnung und Beleg gehen vor */
 export async function nachRegelnBuchen(): Promise<AutoLauf> {
+  // Läuft nach jedem Abruf und Import: Ohne eine solche Regel bleiben die offenen Umsätze ungelesen
+  const [automatische] = await db
+    .select({ id: bankRegeln.id })
+    .from(bankRegeln)
+    .where(and(eq(bankRegeln.aktiv, true), eq(bankRegeln.automatisch, true)))
+    .limit(1);
+  if (!automatische) return { gebucht: 0, meldungen: [] };
   const a = schema.bankAccounts;
   const aktiv = await db
     .select({ id: a.id })

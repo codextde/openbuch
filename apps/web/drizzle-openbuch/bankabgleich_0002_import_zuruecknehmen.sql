@@ -16,7 +16,7 @@ CREATE TRIGGER openbuch_import_zurueckgenommen_audit AFTER INSERT ON openbuch_im
   FOR EACH ROW EXECUTE FUNCTION haben_audit();
 
 -- Die Verrechnung einer Rücknahme bleibt: aufgehoben stünden Umsatz und Gegenzeile wieder offen da
-CREATE FUNCTION haben_openbuch_ruecknahme_bleibt() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION haben_openbuch_ruecknahme_bleibt() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
   IF NEW.reverses_id IS NOT NULL AND EXISTS (
     SELECT 1 FROM bank_transactions t
