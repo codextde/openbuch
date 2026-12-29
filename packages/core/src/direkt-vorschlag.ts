@@ -35,4 +35,6 @@ export interface DirectSuggestion {
   kartenausgleich?: boolean;
   /** Bei Geldtransit: das eigene Konto auf der Gegenseite */
   counterAccountId?: string;
+  /** Aus einer eigenen Regel (bank-regeln.ts), mit deren Kostenstellen */
+  regel?: { id: string; automatisch: boolean; kost1Id: string | null; kost2Id: string | null };
 }

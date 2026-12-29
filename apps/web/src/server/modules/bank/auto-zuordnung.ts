@@ -1,5 +1,5 @@
 // Ohne Klick zuordnen, je Konto einschaltbar: eindeutige Zahlungseingänge zu Ausgangsrechnungen, Rücklastschriften (auto-ruecklastschrift.ts),
-// Umbuchungen zwischen eigenen Konten (auto-geldtransit.ts), PayPal-Gebühren (auto-gebuehren.ts)
+// eigene Überweisungen (auto-ueberweisungen.ts), Umbuchungen zwischen eigenen Konten (auto-geldtransit.ts), PayPal-Gebühren (auto-gebuehren.ts), eigene Regeln (auto-regeln.ts)
 
 import { AMAZON_FREMDWAEHRUNGEN, eindeutigeRechnungszahlung, type OpenItem, suggestMatches } from "@haben/core";
 import { and, eq, isNull } from "drizzle-orm";
@@ -9,7 +9,9 @@ import { ownAccounts } from "./accounts.ts";
 import { gebuehrenBuchen } from "./auto-gebuehren.ts";
 import { umbuchungenBuchen } from "./auto-geldtransit.ts";
 import { type AutoLauf, type Meldung, zeitraumGemeldet } from "./auto-meldungen.ts";
+import { nachRegelnBuchen } from "./auto-regeln.ts";
 import { ruecklastschriftenBuchen } from "./auto-ruecklastschrift.ts";
+import { ueberweisungenZuordnen } from "./auto-ueberweisungen.ts";
 import { unter, zugeordnet } from "./auto-umsaetze.ts";
 import { AUTO_ZUORDNUNG_ACTOR } from "./auto-zuordnung-kennzeichen.ts";
 import { ohneZurueckgeholte, type ZahlungZurRechnung, zahlungenZu } from "./auto-zuordnung-rueckbuchung.ts";
@@ -199,9 +201,11 @@ export async function automatischZuordnen({ einmalMelden = false }: { einmalMeld
   const kontoIds = await kontenMitAutomatik();
   const ruecklastschriften = await ruecklastschriftenBuchen(kontoIds);
   const rechnungen = await rechnungenZuordnen(kontoIds);
+  const ueberweisungen = await ueberweisungenZuordnen(kontoIds);
   const umbuchungen = await umbuchungenBuchen();
   const gebuehren = await gebuehrenBuchen();
-  const laeufe = [ruecklastschriften, rechnungen, umbuchungen, gebuehren];
+  const nachRegeln = await nachRegelnBuchen();
+  const laeufe = [ruecklastschriften, rechnungen, ueberweisungen, umbuchungen, gebuehren, nachRegeln];
   const gebucht = laeufe.reduce((summe, lauf) => summe + lauf.gebucht, 0);
   const meldungen = laeufe.flatMap((lauf) => lauf.meldungen);
   if (!einmalMelden) return { gebucht, fehler: meldungen.map((m) => m.text) };

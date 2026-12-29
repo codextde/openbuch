@@ -20,7 +20,7 @@ export { signed };
 export type SplitTarget = Detail["splitCandidates"][number];
 
 /** Höchstzahl der Teile, wie `splitSchema` in server/modules/bank/allocation.ts */
-const MAX_TEILE = 20;
+const MAX_TEILE = 200;
 
 type SplitTargetPart =
   | { kind: "invoice"; invoiceId: string; amount: number }
@@ -76,7 +76,9 @@ function startZeilen(
   zweiteZeile: string,
   start: Pick<SplitRow, "steuer" | "darlehen" | "kategorie">,
   gegenposten: readonly Gegenposten[],
+  auswahl: ReturnType<Zuordnung["posten"]["alsZeilen"]> = [],
 ): SplitRow[] {
+  if (auswahl.length > 1) return auswahl.map(({ target, amount }) => ({ key: nextSplitKey++, target, amount: signed(amount), ...start }));
   if (initial && gegenposten.length > 0) {
     return [
       { key: nextSplitKey++, target: `${initial.type}:${initial.id}`, amount: signed(initial.open), ...start },
@@ -198,7 +200,8 @@ export function Aufteilen({ z }: { z: Zuordnung }) {
       tx={tx}
       initial={z.splitInitial}
       gegenposten={z.splitKorrekturen.map((k) => ({ type: "invoice", id: k.id, open: k.open }))}
-      splitCandidates={z.detail.splitCandidates}
+      splitCandidates={mitGewaehlten(z)}
+      auswahl={z.posten.mehrere ? z.posten.alsZeilen() : undefined}
       reassignmentDetail={z.detail}
       gesellschaft={z.gesellschaft}
       konten={{ accounts: z.optionen.kategorieOptionen.ownAccounts ?? [], rechtsform: z.rechtsform }}
@@ -211,11 +214,18 @@ export function Aufteilen({ z }: { z: Zuordnung }) {
   );
 }
 
+/** Gewählte Posten stehen auch dann in der Auswahl, wenn die Seite sie bei sehr vielen offenen nicht mitgeladen hat */
+function mitGewaehlten({ detail, posten }: Zuordnung): SplitTarget[] {
+  const da = new Set(detail.splitCandidates.map((c) => c.id));
+  return [...posten.gewaehlt.map((g) => g.posten).filter((p) => !da.has(p.id)), ...detail.splitCandidates];
+}
+
 /** Splitbuchung: den offenen Teil eines Umsatzes auf mehrere Ziele verteilen, Vorzeichen wie auf dem Konto */
 function SplitForm({
   tx,
   initial,
   gegenposten,
+  auswahl,
   splitCandidates,
   reassignmentDetail,
   gesellschaft,
@@ -235,6 +245,8 @@ function SplitForm({
   initial: SplitTarget | undefined;
   /** Ziele der weiteren Zeilen statt der Bankgebühren, etwa die Korrekturen der Rechnung */
   gegenposten?: readonly Gegenposten[];
+  /** Mehrere im Bankabgleich gewählte Posten mit ihrem Teil und der Rest des Umsatzes */
+  auswahl?: ReturnType<Zuordnung["posten"]["alsZeilen"]> | undefined;
   splitCandidates: SplitTarget[];
   reassignmentDetail: Pick<Detail, "transaction" | "reassignment" | "allocations" | "privatKonto">;
   gesellschaft: boolean;
@@ -253,7 +265,7 @@ function SplitForm({
   const start = startWahl(tx, steuerOptionen, darlehenOptionen, kategorieOptionen);
   // Fehlen die Bankgebühren im Angebot (privates Konto), startet die zweite Zeile leer (#873)
   const zweiteZeile = directKinds.some((k) => k.value === "gebuehren") ? "gebuehren" : "";
-  const [rows, setRows] = useState<SplitRow[]>(() => startZeilen(tx, initial, zweiteZeile, start, gegenposten ?? []));
+  const [rows, setRows] = useState<SplitRow[]>(() => startZeilen(tx, initial, zweiteZeile, start, gegenposten ?? [], auswahl));
 
   const parsed = rows.map((r) => parseEuro(r.amount));
   const sum = parsed.reduce<number>((s, p) => s + (p ?? 0), 0);

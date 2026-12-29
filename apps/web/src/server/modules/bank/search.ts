@@ -1,7 +1,14 @@
 import { parseDateSearch, parseEuroSearchRange } from "@haben/core";
 import { type AnyColumn, and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { amountInEitherSign, likePattern, numberRank, unaccentIlike } from "../../../lib/search.ts";
-import { bankDuplicateConfirmedSql, bankDuplicatePendingSql, bankNeutralizedSql, bankOpenAmountSql, bankPrivateMarkedSql } from "../../db/bank-open.ts";
+import {
+  bankAusgeblendetSql,
+  bankDuplicateConfirmedSql,
+  bankDuplicatePendingSql,
+  bankNeutralizedSql,
+  bankOpenAmountSql,
+  bankPrivateMarkedSql,
+} from "../../db/bank-open.ts";
 import { db, schema } from "../../db/index.ts";
 import { firstHits, partsFor, runSearchParts, searchPart } from "../../db/search-parts.ts";
 import { suchformIlike, suchformMuster } from "../../db/volltext.ts";
@@ -18,7 +25,7 @@ export interface BankTransactionHit {
   purpose: string;
   accountName: string;
   /** Hinweis wie in der Liste der Bankseite (`TransactionStatus`), ohne „Vorschlag“: den rechnet erst der Abgleich */
-  hint: "bestaetigteDublette" | "dublette" | "verrechnet" | "privat" | "zugeordnet" | "teilweise" | "belegFehlt" | "offen";
+  hint: "bestaetigteDublette" | "dublette" | "verrechnet" | "privat" | "ausgeblendet" | "zugeordnet" | "teilweise" | "belegFehlt" | "offen";
   /** Noch nicht zugeordneter Teil in Cent */
   open: number;
   ibanLast4: string | null;
@@ -30,6 +37,7 @@ function transactionHint(tx: {
   duplicatePending: boolean;
   neutralized: boolean;
   privat: boolean;
+  ausgeblendet: boolean;
   open: number;
   amount: number;
 }): BankTransactionHit["hint"] {
@@ -37,6 +45,7 @@ function transactionHint(tx: {
   if (tx.duplicatePending) return "dublette";
   if (tx.neutralized) return "verrechnet";
   if (tx.privat) return "privat";
+  if (tx.ausgeblendet) return "ausgeblendet";
   if (tx.open === 0) return "zugeordnet";
   if (tx.open !== tx.amount) return "teilweise";
   return tx.amount < 0 ? "belegFehlt" : "offen";
@@ -85,6 +94,7 @@ function bankTransactionsPart(query: string, limit: number) {
       duplicatePending: bankDuplicatePendingSql.mapWith(Boolean),
       neutralized: bankNeutralizedSql,
       privat: bankPrivateMarkedSql.mapWith(Boolean),
+      ausgeblendet: bankAusgeblendetSql.mapWith(Boolean),
       open: sql<number>`${bankOpenAmountSql}`.mapWith(Number),
     },
     (fields) =>
@@ -102,9 +112,9 @@ function bankTransactionsPart(query: string, limit: number) {
         .orderBy(desc(bt.bookingDate), desc(bt.createdAt))
         .limit(limit + 1),
     (rows): { hits: BankTransactionHit[]; more: boolean } => ({
-      hits: rows.slice(0, limit).map(({ counterpartyIban, duplicateConfirmed, duplicatePending, neutralized, privat, ...rest }) => ({
+      hits: rows.slice(0, limit).map(({ counterpartyIban, duplicateConfirmed, duplicatePending, neutralized, privat, ausgeblendet, ...rest }) => ({
         ...rest,
-        hint: transactionHint({ duplicateConfirmed, duplicatePending, neutralized, privat, open: rest.open, amount: rest.amount }),
+        hint: transactionHint({ duplicateConfirmed, duplicatePending, neutralized, privat, ausgeblendet, open: rest.open, amount: rest.amount }),
         ibanLast4: counterpartyIban ? counterpartyIban.slice(-4) : null,
       })),
       more: rows.length > limit,

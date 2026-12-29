@@ -174,6 +174,41 @@ describe.skipIf(!testDatabaseUrl)("Offene-Posten-Liste (Postgres)", () => {
     expect(new TextDecoder("latin1").decode(pdf.pdf!.subarray(0, 5))).toBe("%PDF-");
   });
 
+  it("zählt später bar oder privat bezahlte Belege als gezahltes Geld, auch im Export der Eingangsbelege", async () => {
+    const { id } = await documents.uploadDocument(actor, { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 8]), filename: "beleg.jpg" });
+    await documents.updateDocument(
+      actor,
+      id,
+      mitKontierung({
+        supplierName: "Papier Kern",
+        supplierUstId: "",
+        invoiceNumber: "B-8",
+        documentDate: "2026-01-10",
+        dueDate: null,
+        category: "software",
+        payment: "bank",
+        note: "",
+        amounts: [{ taxRate: 1900, net: 10_000, tax: 1_900 }],
+      }),
+    );
+    await documents.bookDocument(actor, id);
+    await bank.createCashEntry(actor, { kind: "einlage", date: "2026-01-11", amount: 5_000 }, "2026-03-01");
+    await bank.erfasseBelegzahlung(actor, { documentId: id, weg: "kasse", date: "2026-01-20", amount: 1_900 }, "2026-03-01");
+    await bank.erfasseBelegzahlung(actor, { documentId: id, weg: "privat", date: "2026-02-05", amount: 4_000 }, "2026-03-01");
+
+    const [heute] = (await liste.offenePosten("lieferanten", undefined, "2026-03-01")).posten;
+    expect(heute).toMatchObject({ gross: 11_900, gezahlt: 5_900, open: 6_000, letzteZahlung: "2026-02-05" });
+    expect(heute!.zahlungen.map((z) => [z.art, z.betrag])).toEqual([
+      ["bar", 1_900],
+      ["privat", 4_000],
+    ]);
+    expect((await liste.offenePosten("lieferanten", "2026-01-31", "2026-03-01")).posten).toMatchObject([{ gezahlt: 1_900, open: 10_000 }]);
+
+    const { belegeCsv } = await import("../archiv/zeitraum-listen.ts");
+    const csv = await belegeCsv({ von: "2026-02-01", bis: "2026-02-28" }, "zahlung");
+    expect(csv).toContain("Kasse, Privat;59,00;40,00;2026-02-05;60,00");
+  });
+
   it("führt eine Rechnung nach dem Zusammenführen unter dem bleibenden Kontakt", async () => {
     const { kontakteZusammenfuehren } = await import("../stammdaten/index.ts");
     const [alt] = await sql<{ id: string }[]>`select contact_id as id from invoices where id = ${rechnungId}`;

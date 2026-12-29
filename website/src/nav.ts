@@ -355,6 +355,7 @@ export const nav: Nav = [
           ["belege-ueberweisen", "Überweisen"],
           ["ueberweisungen", "Überweisungen ohne Beleg"],
           ["ueberweisungen-senden", "An die Bank senden"],
+          ["belege-zahlung", "Zahlung am Beleg"],
           ["belege-iban", "Abweichende IBAN"],
           ["belege-verrechnen", "Verrechnen"],
         ],
@@ -414,6 +415,7 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["kasse", "Überblick"],
+          ["kasse-laden", "Kasse im Laden"],
           ["kasse-rechnung", "Rechnung bar bezahlt"],
           ["kasse-bareinnahme", "Ohne Rechnung"],
           ["kasse-belege", "Belege"],
@@ -488,6 +490,7 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["bank-zuordnen", "Zuordnen und aufteilen"],
+          ["bank-abgleich", "Suche, Regeln, Beleg dazu"],
           ["bank-skonto", "Skonto und Restbeträge"],
           ["bank-vorschlaege", "Vorschläge"],
           ["bank-vorschlaege-ohne-rechnung", "Ohne Rechnung"],

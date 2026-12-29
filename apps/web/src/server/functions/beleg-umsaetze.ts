@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { umsaetzeZumBeleg, umsaetzeZumGespeichertenBeleg } from "../modules/bank/index.ts";
+import { mitHochgeladenem, umsaetzeZumBeleg, umsaetzeZumGespeichertenBeleg } from "../modules/bank/index.ts";
 import { readMiddleware } from "../middleware.ts";
 
 /** Bankumsätze, die zu den Eingaben im Belegformular passen (#3876), auch vor dem Speichern; für die Steuerberatung zum gespeicherten Beleg */
@@ -18,4 +18,8 @@ export const getBelegUmsaetze = createServerFn({ method: "GET" })
       payment: z.enum(["bank", "privat", "kasse"]),
     }),
   )
-  .handler(({ data, context }) => (context.user.role === "inhaber" ? umsaetzeZumBeleg(data) : umsaetzeZumGespeichertenBeleg(data.id)));
+  .handler(async ({ data, context }) =>
+    context.user.role === "inhaber"
+      ? mitHochgeladenem(data, await umsaetzeZumBeleg(data))
+      : { ...(await umsaetzeZumGespeichertenBeleg(data.id)), andererBetrag: null },
+  );

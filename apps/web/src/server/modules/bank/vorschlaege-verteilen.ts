@@ -2,6 +2,7 @@ import { fuegeNachRangEin, suggestMatches, verteileVorschlaege, type MatchTransa
 import { type Db, db, type Tx } from "../../db/index.ts";
 import { referenzGegenbuchungen } from "./geldtransit-referenz.ts";
 import { offeneMitBetrag } from "./transaction-list.ts";
+import { abgelehntePosten } from "./vorschlag-ablehnen.ts";
 
 type Umsatz = Omit<MatchTransaction, "kontoIban"> & { id: string; bankAccountId: string; open: number; currency: string };
 
@@ -18,10 +19,10 @@ type Umsatz = Omit<MatchTransaction, "kontoIban"> & { id: string; bankAccountId:
  */
 export function vorschlagsverteilung(items: OpenItem[], konten: readonly OwnAccount[], q: Db | Tx = db) {
   const ibans = new Map(konten.map((konto) => [konto.id, konto.iban]));
-  const mitVorschlaegen = (umsatz: Umsatz, geldtransit: boolean) => {
+  const mitVorschlaegen = (umsatz: Umsatz, geldtransit: boolean, abgelehnt: Awaited<ReturnType<typeof abgelehntePosten>>) => {
     // Der offene Teil des Umsatzes; das Konto zählt für Rechnungen auf diese IBAN (#1887)
     const tx = { ...umsatz, amount: umsatz.open, kontoIban: ibans.get(umsatz.bankAccountId) ?? null };
-    return { tx, vorschlaege: geldtransit ? [] : suggestMatches(tx, items, items.length) };
+    return { tx, vorschlaege: geldtransit ? [] : suggestMatches(tx, items, items.length).filter(({ item }) => !abgelehnt(umsatz.id, item.id)) };
   };
   const berechnet = new Map<string, ReturnType<typeof mitVorschlaegen>>();
   /** Beträge, deren Umsätze schon geladen sind */
@@ -31,7 +32,11 @@ export function vorschlagsverteilung(items: OpenItem[], konten: readonly OwnAcco
   const ergaenze = async (umsaetze: readonly Umsatz[]) => {
     const neue = umsaetze.filter((umsatz) => !berechnet.has(umsatz.id));
     const ueberReferenz = await referenzGegenbuchungen(neue, konten, q);
-    for (const umsatz of neue) berechnet.set(umsatz.id, mitVorschlaegen(umsatz, ueberReferenz.has(umsatz.id)));
+    const abgelehnt = await abgelehntePosten(
+      neue.map((umsatz) => umsatz.id),
+      q,
+    );
+    for (const umsatz of neue) berechnet.set(umsatz.id, mitVorschlaegen(umsatz, ueberReferenz.has(umsatz.id), abgelehnt));
   };
   return async (umsaetze: readonly Umsatz[]): Promise<Map<string, Suggestion[]>> => {
     await ergaenze(umsaetze);
@@ -55,5 +60,7 @@ export async function vorschlaegeImDetail(
 ): Promise<Suggestion[]> {
   const posten = (await verteilung([umsatz])).get(umsatz.id) ?? [];
   const tx = { ...umsatz, amount: umsatz.open };
-  return fuegeNachRangEin(tx, posten, suggestMatches(tx, voranmeldungen)).slice(0, 3);
+  const abgelehnt = await abgelehntePosten([umsatz.id]);
+  const steuer = suggestMatches(tx, voranmeldungen).filter(({ item }) => !abgelehnt(umsatz.id, item.id));
+  return fuegeNachRangEin(tx, posten, steuer).slice(0, 3);
 }

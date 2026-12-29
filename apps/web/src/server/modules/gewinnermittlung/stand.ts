@@ -30,6 +30,7 @@ export async function buchungsstand(q: Db | Tx): Promise<string> {
     "allocations",
     "invoice_settlements",
     "document_settlements",
+    "openbuch_belegzahlungen",
     "write_offs",
     "annual_submissions",
     "year_closings",

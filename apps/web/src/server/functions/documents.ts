@@ -62,6 +62,7 @@ import {
   documentSepaTransfers,
   lieferantBank,
   openAmount,
+  zahlungswegAmBeleg,
   zahlungVonHandMoeglich,
 } from "../modules/bank/index.ts";
 import { belegZahlstand } from "../modules/zahlungen/index.ts";
@@ -150,6 +151,8 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       payments: zeigtZahlungen(result.document, cancellation !== null) ? await documentPaymentList(data) : null,
       // Ohne Zahlung erledigt, etwa mit einer Gutschrift oder einer Aufladung verrechnet: Dann fehlt keine Zahlung mehr
       ausgeglichen: result.document.payment === "bank" && (await openAmount(data)) === 0,
+      // Abbuchung, IBAN und Skonto am Beleg, dazu bar oder privat erfasste Zahlungen
+      zahlungsweg: result.document.payment === "bank" && !cancellation ? await zahlungswegAmBeleg(data, today()) : null,
       // GiroCode zum Überweisen, solange der Beleg über die Bank offen ist; bezahlen kann nur der Inhaber (#1967)
       girocode: await belegGirocodeFuer(context.user.role, data, today()),
       // „Zahlung von Hand eintragen“ (#1867), solange der Beleg über das Konto offen ist und ein Konto dafür da ist

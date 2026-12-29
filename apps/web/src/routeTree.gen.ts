@@ -78,6 +78,7 @@ import { Route as AppAuswertungenPlanungRouteImport } from './routes/_app/auswer
 import { Route as AppAuswertungenVertraegeRouteImport } from './routes/_app/auswertungen_.vertraege'
 import { Route as AppAuswertungenVorpruefungRouteImport } from './routes/_app/auswertungen_.vorpruefung'
 import { Route as AppBankAuszuegeRouteImport } from './routes/_app/bank_.auszuege'
+import { Route as AppBankRegelnRouteImport } from './routes/_app/bank_.regeln'
 import { Route as AppBankVerbindungenRouteImport } from './routes/_app/bank_.verbindungen'
 import { Route as AppBelegeIndexRouteImport } from './routes/_app/belege/index'
 import { Route as AppBelegeIdRouteImport } from './routes/_app/belege/$id'
@@ -94,6 +95,7 @@ import { Route as AppEinstellungenUmzugRouteImport } from './routes/_app/einstel
 import { Route as AppEinstellungenVerfahrensdokumentationRouteImport } from './routes/_app/einstellungen_.verfahrensdokumentation'
 import { Route as AppJahreserklaerungIndexRouteImport } from './routes/_app/jahreserklaerung/index'
 import { Route as AppJahreserklaerungJahrRouteImport } from './routes/_app/jahreserklaerung/$jahr'
+import { Route as AppKasseTageseinnahmeRouteImport } from './routes/_app/kasse_.tageseinnahme'
 import { Route as AppKasseZaehlenRouteImport } from './routes/_app/kasse_.zaehlen'
 import { Route as AppKontakteIndexRouteImport } from './routes/_app/kontakte/index'
 import { Route as AppKontakteIdRouteImport } from './routes/_app/kontakte/$id'
@@ -584,6 +586,11 @@ const AppBankAuszuegeRoute = AppBankAuszuegeRouteImport.update({
   path: '/bank/auszuege',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBankRegelnRoute = AppBankRegelnRouteImport.update({
+  id: '/bank_/regeln',
+  path: '/bank/regeln',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppBankVerbindungenRoute = AppBankVerbindungenRouteImport.update({
   id: '/bank_/verbindungen',
   path: '/bank/verbindungen',
@@ -667,6 +674,11 @@ const AppJahreserklaerungIndexRoute =
 const AppJahreserklaerungJahrRoute = AppJahreserklaerungJahrRouteImport.update({
   id: '/jahreserklaerung/$jahr',
   path: '/jahreserklaerung/$jahr',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKasseTageseinnahmeRoute = AppKasseTageseinnahmeRouteImport.update({
+  id: '/kasse_/tageseinnahme',
+  path: '/kasse/tageseinnahme',
   getParentRoute: () => AppRoute,
 } as any)
 const AppKasseZaehlenRoute = AppKasseZaehlenRouteImport.update({
@@ -1447,6 +1459,7 @@ export interface FileRoutesByFullPath {
   '/auswertungen/vertraege': typeof AppAuswertungenVertraegeRoute
   '/auswertungen/vorpruefung': typeof AppAuswertungenVorpruefungRoute
   '/bank/auszuege': typeof AppBankAuszuegeRoute
+  '/bank/regeln': typeof AppBankRegelnRoute
   '/bank/verbindungen': typeof AppBankVerbindungenRoute
   '/belege/$id': typeof AppBelegeIdRoute
   '/buchungen/neu': typeof AppBuchungenNeuRoute
@@ -1459,6 +1472,7 @@ export interface FileRoutesByFullPath {
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
+  '/kasse/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
   '/kontakte/$id': typeof AppKontakteIdRoute
   '/kontakte/neu': typeof AppKontakteNeuRoute
@@ -1668,6 +1682,7 @@ export interface FileRoutesByTo {
   '/auswertungen/vertraege': typeof AppAuswertungenVertraegeRoute
   '/auswertungen/vorpruefung': typeof AppAuswertungenVorpruefungRoute
   '/bank/auszuege': typeof AppBankAuszuegeRoute
+  '/bank/regeln': typeof AppBankRegelnRoute
   '/bank/verbindungen': typeof AppBankVerbindungenRoute
   '/belege/$id': typeof AppBelegeIdRoute
   '/buchungen/neu': typeof AppBuchungenNeuRoute
@@ -1680,6 +1695,7 @@ export interface FileRoutesByTo {
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
+  '/kasse/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
   '/kontakte/$id': typeof AppKontakteIdRoute
   '/kontakte/neu': typeof AppKontakteNeuRoute
@@ -1891,6 +1907,7 @@ export interface FileRoutesById {
   '/_app/auswertungen_/vertraege': typeof AppAuswertungenVertraegeRoute
   '/_app/auswertungen_/vorpruefung': typeof AppAuswertungenVorpruefungRoute
   '/_app/bank_/auszuege': typeof AppBankAuszuegeRoute
+  '/_app/bank_/regeln': typeof AppBankRegelnRoute
   '/_app/bank_/verbindungen': typeof AppBankVerbindungenRoute
   '/_app/belege/$id': typeof AppBelegeIdRoute
   '/_app/buchungen/neu': typeof AppBuchungenNeuRoute
@@ -1903,6 +1920,7 @@ export interface FileRoutesById {
   '/_app/einstellungen_/umzug': typeof AppEinstellungenUmzugRoute
   '/_app/einstellungen_/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/_app/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
+  '/_app/kasse_/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/_app/kasse_/zaehlen': typeof AppKasseZaehlenRoute
   '/_app/kontakte/$id': typeof AppKontakteIdRoute
   '/_app/kontakte/neu': typeof AppKontakteNeuRoute
@@ -2114,6 +2132,7 @@ export interface FileRouteTypes {
     | '/auswertungen/vertraege'
     | '/auswertungen/vorpruefung'
     | '/bank/auszuege'
+    | '/bank/regeln'
     | '/bank/verbindungen'
     | '/belege/$id'
     | '/buchungen/neu'
@@ -2126,6 +2145,7 @@ export interface FileRouteTypes {
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
     | '/jahreserklaerung/$jahr'
+    | '/kasse/tageseinnahme'
     | '/kasse/zaehlen'
     | '/kontakte/$id'
     | '/kontakte/neu'
@@ -2335,6 +2355,7 @@ export interface FileRouteTypes {
     | '/auswertungen/vertraege'
     | '/auswertungen/vorpruefung'
     | '/bank/auszuege'
+    | '/bank/regeln'
     | '/bank/verbindungen'
     | '/belege/$id'
     | '/buchungen/neu'
@@ -2347,6 +2368,7 @@ export interface FileRouteTypes {
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
     | '/jahreserklaerung/$jahr'
+    | '/kasse/tageseinnahme'
     | '/kasse/zaehlen'
     | '/kontakte/$id'
     | '/kontakte/neu'
@@ -2557,6 +2579,7 @@ export interface FileRouteTypes {
     | '/_app/auswertungen_/vertraege'
     | '/_app/auswertungen_/vorpruefung'
     | '/_app/bank_/auszuege'
+    | '/_app/bank_/regeln'
     | '/_app/bank_/verbindungen'
     | '/_app/belege/$id'
     | '/_app/buchungen/neu'
@@ -2569,6 +2592,7 @@ export interface FileRouteTypes {
     | '/_app/einstellungen_/umzug'
     | '/_app/einstellungen_/verfahrensdokumentation'
     | '/_app/jahreserklaerung/$jahr'
+    | '/_app/kasse_/tageseinnahme'
     | '/_app/kasse_/zaehlen'
     | '/_app/kontakte/$id'
     | '/_app/kontakte/neu'
@@ -3319,6 +3343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBankAuszuegeRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/bank_/regeln': {
+      id: '/_app/bank_/regeln'
+      path: '/bank/regeln'
+      fullPath: '/bank/regeln'
+      preLoaderRoute: typeof AppBankRegelnRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/bank_/verbindungen': {
       id: '/_app/bank_/verbindungen'
       path: '/bank/verbindungen'
@@ -3429,6 +3460,13 @@ declare module '@tanstack/react-router' {
       path: '/jahreserklaerung/$jahr'
       fullPath: '/jahreserklaerung/$jahr'
       preLoaderRoute: typeof AppJahreserklaerungJahrRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kasse_/tageseinnahme': {
+      id: '/_app/kasse_/tageseinnahme'
+      path: '/kasse/tageseinnahme'
+      fullPath: '/kasse/tageseinnahme'
+      preLoaderRoute: typeof AppKasseTageseinnahmeRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/kasse_/zaehlen': {
@@ -4416,6 +4454,7 @@ interface AppRouteChildren {
   AppAuswertungenVertraegeRoute: typeof AppAuswertungenVertraegeRoute
   AppAuswertungenVorpruefungRoute: typeof AppAuswertungenVorpruefungRoute
   AppBankAuszuegeRoute: typeof AppBankAuszuegeRoute
+  AppBankRegelnRoute: typeof AppBankRegelnRoute
   AppBankVerbindungenRoute: typeof AppBankVerbindungenRoute
   AppBelegeIdRoute: typeof AppBelegeIdRoute
   AppBuchungenNeuRoute: typeof AppBuchungenNeuRoute
@@ -4428,6 +4467,7 @@ interface AppRouteChildren {
   AppEinstellungenUmzugRoute: typeof AppEinstellungenUmzugRoute
   AppEinstellungenVerfahrensdokumentationRoute: typeof AppEinstellungenVerfahrensdokumentationRoute
   AppJahreserklaerungJahrRoute: typeof AppJahreserklaerungJahrRoute
+  AppKasseTageseinnahmeRoute: typeof AppKasseTageseinnahmeRoute
   AppKasseZaehlenRoute: typeof AppKasseZaehlenRoute
   AppKontakteIdRoute: typeof AppKontakteIdRoute
   AppKontakteNeuRoute: typeof AppKontakteNeuRoute
@@ -4523,6 +4563,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAuswertungenVertraegeRoute: AppAuswertungenVertraegeRoute,
   AppAuswertungenVorpruefungRoute: AppAuswertungenVorpruefungRoute,
   AppBankAuszuegeRoute: AppBankAuszuegeRoute,
+  AppBankRegelnRoute: AppBankRegelnRoute,
   AppBankVerbindungenRoute: AppBankVerbindungenRoute,
   AppBelegeIdRoute: AppBelegeIdRoute,
   AppBuchungenNeuRoute: AppBuchungenNeuRoute,
@@ -4536,6 +4577,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppEinstellungenVerfahrensdokumentationRoute:
     AppEinstellungenVerfahrensdokumentationRoute,
   AppJahreserklaerungJahrRoute: AppJahreserklaerungJahrRoute,
+  AppKasseTageseinnahmeRoute: AppKasseTageseinnahmeRoute,
   AppKasseZaehlenRoute: AppKasseZaehlenRoute,
   AppKontakteIdRoute: AppKontakteIdRoute,
   AppKontakteNeuRoute: AppKontakteNeuRoute,

@@ -2,6 +2,7 @@ import { and, eq, gte, lte, notInArray } from "drizzle-orm";
 import type { INTERNAL_PROVIDERS, StatementFormat } from "@haben/import";
 import { FORMAT_NAMEN } from "@haben/import/format-namen";
 import { schema, type Tx } from "../../db/index.ts";
+import { importGilt } from "../../db/openbuch/bankabgleich.ts";
 
 /*
  * Ein Konto bekommt seine Umsätze aus einer Quelle (#632).
@@ -53,6 +54,7 @@ export async function quellenHinweis(
       and(
         eq(schema.bankTransactions.bankAccountId, bankAccountId),
         notInArray(schema.bankImports.format, gleicheQuelle),
+        importGilt,
         gte(schema.bankTransactions.bookingDate, von),
         lte(schema.bankTransactions.bookingDate, bis),
       ),

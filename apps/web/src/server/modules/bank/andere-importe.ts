@@ -1,6 +1,7 @@
 import { addDays } from "@haben/core";
 import { and, eq, gte, inArray, isNotNull, max, ne, sql } from "drizzle-orm";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { importGilt } from "../../db/openbuch/bankabgleich.ts";
 import { letzterEintragVonHand } from "./datei-von-hand.ts";
 
 /*
@@ -14,7 +15,7 @@ export async function lastOtherBooking(q: Pick<Tx, "select">, accountId: string,
     .select({ date: max(schema.bankTransactions.bookingDate) })
     .from(schema.bankTransactions)
     .innerJoin(schema.bankImports, eq(schema.bankImports.id, schema.bankTransactions.importId))
-    .where(and(eq(schema.bankTransactions.bankAccountId, accountId), ne(schema.bankImports.format, format)));
+    .where(and(eq(schema.bankTransactions.bankAccountId, accountId), ne(schema.bankImports.format, format), importGilt));
   return row?.date ?? null;
 }
 
@@ -41,7 +42,7 @@ export async function abgedecktBis(
     })
     .from(schema.bankImports)
     .leftJoin(schema.bankTransactions, eq(schema.bankTransactions.importId, schema.bankImports.id))
-    .where(and(eq(schema.bankImports.bankAccountId, accountId), ne(schema.bankImports.format, format)))
+    .where(and(eq(schema.bankImports.bankAccountId, accountId), ne(schema.bankImports.format, format), importGilt))
     .groupBy(schema.bankImports.id);
   const ranges = rows.filter((r): r is { from: string; to: string } => r.from !== null && r.to !== null && r.from <= r.to);
   const connected = connectedRanges({ from: BEGINN_DER_ZEIT, to: syncedTo }, ranges);
@@ -97,6 +98,7 @@ export async function otherImports(tx: Tx, accountId: string, dates: string[], a
       and(
         eq(schema.bankTransactions.bankAccountId, accountId),
         ne(schema.bankImports.format, "enablebanking"),
+        importGilt,
         inArray(schema.bankTransactions.bookingDate, [...new Set(dates)]),
         sql`not exists (select 1 from import_movements m where m.transaction_id = ${schema.bankTransactions.id})`,
         ...(since ? [gte(schema.bankTransactions.createdAt, since)] : []),
@@ -122,6 +124,7 @@ export async function otherRanges(tx: Tx, accountId: string, ownImportId: string
         eq(schema.bankImports.bankAccountId, accountId),
         // Der Import dieses Abrufs hat noch keine Zeile in import_batches
         ne(schema.bankImports.id, ownImportId),
+        importGilt,
         sql`not exists (select 1 from import_batches b where b.bank_import_id = ${schema.bankImports.id})`,
       ),
     )

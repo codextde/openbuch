@@ -95,7 +95,7 @@ export { learnedDirectSuggestions } from "./learned-suggestions.ts";
 export { allocateTransfer, allocateTransferIn, freieGegenbuchungen, transferSchema, type FreieGegenbuchung } from "./transfers.ts";
 export { allocate, allocateExchangeDifferenceIn, allocateIn, allocateSplit, allocationSchema, splitSchema } from "./allocation.ts";
 export { gemeldeteVoranmeldungen, lockAllocatedTransactions, reverseAllocation, reverseAllocationIn, reverseAllocationSchema } from "./allocation-reversal.ts";
-export { allocateWithRest, restSchema } from "./allocation-rest.ts";
+export { allocateWithRest, allocateWithRestIn, restSchema } from "./allocation-rest.ts";
 export { bookWriteOff, listWriteOffs, reverseWriteOff, writeOff, writeOffSchema } from "./write-offs.ts";
 export { ausbuchbarerRest } from "./ausbuchbarer-rest.ts";
 export { allocateFeesToDocument, feesSchema } from "./sammelzuordnung.ts";
@@ -165,7 +165,6 @@ export {
   listSepaTransfers,
   sepaTransferFile,
   sepaTransferSchema,
-  transferCandidates,
   type SepaTransferInput,
   type TransferCandidate,
 } from "./sepa-transfers.ts";
@@ -295,3 +294,25 @@ export { gezahlteSteuern, letzteVorauszahlungen } from "./gezahlte-steuern.ts";
 
 export { kontoStandAm } from "./kontostand.ts";
 export { insertAllocation } from "./settlement-store.ts";
+// Erweiterungen von OpenBuch
+export { mitPostenauswahl, type Postentreffer, suchePosten } from "./posten-suche.ts";
+export { MEHRFACH_HOECHSTENS, mehrfachSchema, ordneMehrereZu } from "./mehrfach-zuordnung.ts";
+export { kategorisiereUmsaetze, privatSammel, type Sammelergebnis, sammelKategorieSchema, sammelPrivatSchema } from "./sammelaktionen.ts";
+export { ablehnenSchema, lehneVorschlagAb } from "./vorschlag-ablehnen.ts";
+export { listRegeln, loescheRegel, regelMerkmaleSchema, regelSchema, regelTreffer, speichereRegel } from "./eigene-regeln.ts";
+export { type MitHochgeladenem, mitHochgeladenem } from "./beleg-umsatz.ts";
+export { ausZurueckgenommenem, importZuruecknehmenSchema, listDateiImporte, nimmImportZurueck } from "./import-zuruecknehmen.ts";
+export { ausblendenSchema, blendeAus, blendeEin, buchhaltungAb, buchhaltungAbSchema, einblendenSchema, setzeBuchhaltungAb } from "./ausblenden.ts";
+export { ausgeblendeteUmsaetze, type AusgeblendeteGruppe, ausgeblendetSumme } from "./ausgeblendet-lesen.ts";
+export { regelAngebot, regelVorgabe } from "./regel-vorgabe.ts";
+export { barBezahlbareBelege, belegzahlungSchema, belegzahlungZurKassenzeile, erfasseBelegzahlung, storniereBelegzahlung } from "./beleg-bezahlen.ts";
+export { setzeAbbuchung, setzeZahlungsangaben, uebernimmAbbuchung, zahlungsangabenSchema } from "./zahlungsangaben.ts";
+export { abbuchungstage, type SpaetereZahlung, zahlungshinweise, type Zahlungshinweise, type Zahlungsweg, zahlungswegAmBeleg } from "./zahlungsweg.ts";
+export { transferCandidates } from "./ueberweisbar.ts";
+export { eroeffneKasse, eroeffnungSchema, kasseEroeffenbar, offenesTrinkgeld, trinkgeldSchema, zahleTrinkgeldAus } from "./kasse-arten.ts";
+export { aendereKassenzeile, kassenAenderungSchema, kassenStornoSchema, storniereKassenzeile } from "./kasse-aendern.ts";
+export { erstatteBar, kassenErstattungSchema, offeneErstattungen } from "./kasse-erstattung.ts";
+export { bucheTageseinnahme, storniereTageseinnahme, tageseinnahmeSchema, tagesStornoSchema } from "./tageseinnahme.ts";
+export { letzteTagesdifferenz, tagesUebersicht, tageseinnahmeZuZeilen } from "./tageseinnahme-lesen.ts";
+export { kartenUnterwegs, offeneKartenzahlungen } from "./kartenzahlungen-lesen.ts";
+export { type Kartenauszahlung, kartenauszahlungSchema, kartenauszahlungZu, ordneKartenauszahlungZu } from "./kartenzahlungen.ts";

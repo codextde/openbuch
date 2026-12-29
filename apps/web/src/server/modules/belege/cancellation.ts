@@ -11,6 +11,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { anteileGegenBetriebe, betriebeDerPositionen } from "./beleg-betriebe.ts";
 import { belegZeilen } from "./belegbuchung.ts";
 import { copyHospitality } from "./bewirtung.ts";
+import { pruefeOhneSpaetereZahlung } from "./spaetere-zahlung.ts";
 import { belegZahlungStornieren } from "./belegzahlung.ts";
 import { freigabeStornieren, PARKKONTEN } from "../umsatzsteuer/index.ts";
 
@@ -202,6 +203,7 @@ export async function cancelDocument(actor: string, id: string, input: Cancellat
         : await cancellationDate(tx, { entryDate: original.date, documentDate: doc.documentDate, payment: doc.payment }, todayDate),
     );
     await reverseConfirmedAllocations(tx, doc, allocationIds, date);
+    if (doc.payment === "bank") await pruefeOhneSpaetereZahlung(tx, id);
     if (doc.payment === "bank") await pruefeOhneAusgleich(tx, id);
 
     const books = await openBooks(tx);
@@ -243,7 +245,7 @@ export async function cancelDocument(actor: string, id: string, input: Cancellat
       lines: zeilen.map((l) => ({ ...l, debit: l.credit, credit: l.debit })),
     });
     // Getrennt gebuchte Zahlung (bar oder privat, #2147) mit zurück; die Gegenzeile im Kassenbuch hängt dann an ihr
-    const zahlungStorno = await belegZahlungStornieren(tx, books, id, date);
+    const zahlungStorno = doc.payment === "bank" ? null : await belegZahlungStornieren(tx, books, id, date);
     if (doc.payment === "kasse") {
       await reverseDocumentCashEntry(tx, {
         documentId: id,

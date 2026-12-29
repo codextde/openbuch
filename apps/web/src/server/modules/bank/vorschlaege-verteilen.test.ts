@@ -8,6 +8,7 @@ import { vorschlaegeImDetail, vorschlagsverteilung } from "./vorschlaege-verteil
  * dabei nur einmal, sonst dauerte der Filter bei vielen offenen Umsätzen ein Vielfaches. Daten erfunden.
  */
 vi.mock("./transaction-list.ts", () => ({ offeneMitBetrag: vi.fn() }));
+vi.mock("./vorschlag-ablehnen.ts", () => ({ abgelehntePosten: async () => () => false }));
 
 const [BUS, HOTEL] = ["DE02100100100006820101", "DE44500105175407324931"];
 const beleg = (id: string, open: number, iban: string): OpenItem => ({

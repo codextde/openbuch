@@ -8,6 +8,7 @@ import { getBankOverview, getBankTransaction } from "../../server/functions/bank
 import { BANK_WECHSEL_GRUPPE } from "../../lib/tastenkuerzel.ts";
 import { useTastenkuerzel } from "../../lib/use-tastenkuerzel.ts";
 import {
+  type Bestaetigen,
   ListenKopf,
   useBestaetigen,
   useEnterBestaetigt,
@@ -28,7 +29,7 @@ import { useDateiImport } from "./-bank-konto.tsx";
 import { useImportAusAdresse } from "./-bank-datei-konto.tsx";
 import { NameUndZweckDialog } from "./-bank-name-zweck.tsx";
 import { UmsatzFilter } from "./-bank-filter.tsx";
-import { UMSATZ_SUCHE_MAX } from "./-bank-suche.ts";
+import { UMSATZ_FILTER, UMSATZ_SUCHE_MAX } from "./-bank-suche.ts";
 import { textInAdresse } from "../../lib/text-in-adresse.ts";
 import { isoDatum } from "../../lib/listen-zeitraum.ts";
 import { AmazonAbrufStatus, useAmazonAbruf } from "../../components/AmazonAbruf.tsx";
@@ -36,14 +37,16 @@ import { amazonSpEingerichtetFn } from "../../server/functions/amazon.ts";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { neuParam } from "../../lib/use-neu-aus-adresse.ts";
 import bankStyles from "../../styles/bank.css?url";
+import abgleichStyles from "../../styles/bank-abgleich.css?url";
 import { KontoHinweis, useKontoAbruf, verbindungsZiel } from "./-bank-abruf.tsx";
 import { KontenKacheln, KontoAktionen, kartenAktionen } from "./-bank-kartenleiste.tsx";
-import { useVonHand } from "./-bank-von-hand.tsx";
+import { useKontoDialoge } from "./-bank-konto-dialoge.tsx";
+import { AuswahlLeiste } from "./-bank-auswahl-leiste.tsx";
 
 const searchSchema = z.object({
   /** Ein Konto oder „alle“ (#617) */
   konto: z.optional(z.union([z.uuid(), z.literal("alle")])),
-  filter: z.optional(z.enum(["offen", "zugeordnet", "alle", "vorschlag"])),
+  filter: z.optional(z.enum(UMSATZ_FILTER)),
   /** Eine von Hand geschriebene Zahl (`?suche=2026`) gilt als Text */
   suche: z.optional(textInAdresse(z.string())),
   umsatz: z.optional(z.uuid()),
@@ -113,7 +116,7 @@ export const Route = createFileRoute("/_app/bank")({
     if (overview.adresseAlle) throw redirect({ to: "/bank", search: { ...(location.search as z.infer<typeof searchSchema>), konto: "alle" }, replace: true });
     return { ...overview, amazonAbruf };
   },
-  head: () => ({ meta: [{ title: tabTitel("Bank") }], links: [{ rel: "stylesheet", href: bankStyles }] }),
+  head: () => ({ meta: [{ title: tabTitel("Bank") }], links: [bankStyles, abgleichStyles].map((href) => ({ rel: "stylesheet", href })) }),
   component: BankPage,
 });
 
@@ -202,7 +205,7 @@ function BankPage() {
   const amazonKonten = new Set(data.accounts.filter((a) => a.provider === "amazon").map((a) => a.id));
   const [nameFuer, setNameFuer] = useState<string | null>(null);
   const nameKonto = data.accounts.find((a) => a.id === nameFuer);
-  const { vonHand, eintragenDialog } = useVonHand(data);
+  const { vonHand, mehr, dialoge } = useKontoDialoge(data);
   const zuVerbindungen = () => void navigate({ to: "/einstellungen", search: { bereich: "bank" } });
   // „Alle abrufen“ ruft Enable Banking, FinTS, Vivid und Zahlungsdienstleister ab; die Stores holen ihre Berichte selbst (#2900)
   const hatVerbindungen = data.karten.karten.some((k) => abrufZugang(k.zugang));
@@ -215,6 +218,7 @@ function BankPage() {
       vonHand,
       zuAuszuegen: (id) => void navigate({ to: "/bank/auszuege", search: { konto: id } }),
       zuVerbindungen,
+      ...mehr,
       zuStore: (verbindungId) => void navigate(verbindungsZiel(verbindungId)),
       hatVerbindungen,
       amazon: data.amazonAbruf && hatAmazonKonto ? { konten: amazonKonten, starten: amazon.start, laeuft: amazon.laeuft } : null,
@@ -289,7 +293,7 @@ function BankPage() {
           onClose={() => setNameFuer(null)}
         />
       )}
-      {eintragenDialog}
+      {dialoge}
       {dateiWahl.dialog}
     </>
   );
@@ -323,7 +327,7 @@ function UmsatzListe({
   search: ReturnType<typeof Route.useSearch>;
   zeilen: Zeilen["zeilen"];
   sichtbar: Zeilen["sichtbar"];
-  bestaetigen: ReturnType<typeof useBestaetigen>;
+  bestaetigen: Bestaetigen<Data["transactions"][number]>;
 }) {
   const { detail } = data;
   const selectedId = detail?.transaction.id;
@@ -335,14 +339,14 @@ function UmsatzListe({
       <section className="card tx-karte" aria-label="Umsätze">
         <UmsatzFilter data={data} zeilen={zeilen.length} />
         <Fortschritt data={data} />
-        <ListenKopf b={bestaetigen}>
+        <ListenKopf b={bestaetigen} leiste={<AuswahlLeiste b={bestaetigen} data={data} />}>
           <BankSortierKopf sort={search.sort ?? "datum"} dir={search.dir ?? "ab"} />
         </ListenKopf>
         <VorgemerkteUmsaetze umsaetze={data.vormerkungen} kontoName={data.allAccounts ? accountName : null} />
         <LeereListe data={data} />
         {zeilen.map(({ umsatz: tx, gebuehr }) => (
           <div key={tx.id} className="tx-wrap">
-            {bestaetigen.markierbar.length > 0 && <ZeilenMarkierung id={tx.id} b={bestaetigen} label={tx.counterpartyName || "Umsatz"} />}
+            {bestaetigen.waehlbar.length > 0 && <ZeilenMarkierung id={tx.id} b={bestaetigen} label={tx.counterpartyName || "Umsatz"} />}
             <Link
               id={`tx-${tx.id}`}
               to="/bank"
