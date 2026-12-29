@@ -1,4 +1,4 @@
-import { type Bestandteil, type Jahresstand, monatsname } from "@haben/core";
+import { type Bestandteil, type Jahresstand, kalenderjahr, monatsname } from "@haben/core";
 import { and, asc, eq, isNotNull, isNull, lt } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import type { LohnVermerk } from "../../db/schema.ts";
@@ -44,7 +44,8 @@ export async function mitJahresstand(
     .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
     .where(and(eq(p.employeeId, e.id), eq(p.year, year), lt(p.month, month), isNotNull(p.lockedAt), isNull(schema.payslipCancellations.id)))
     .orderBy(asc(p.month));
-  const ersterMonat = e.eintritt < `${year}-01-01` ? 1 : Number(e.eintritt.slice(5, 7));
+  const imJahrEingetreten = kalenderjahr(e.eintritt) === year;
+  const ersterMonat = imJahrEingetreten ? Number(e.eintritt.slice(5, 7)) : 1;
   const davor = Array.from({ length: Math.max(month - ersterMonat, 0) }, (_, i) => ersterMonat + i);
   const fehlend = davor.filter((m) => !abrechnungen.some((a) => a.month === m) && vermerk(m)?.grund !== "ruhend");
   if (fehlend.length > 0) {
@@ -55,7 +56,7 @@ export async function mitJahresstand(
   if (abrechnungen.some((a) => a.mitarbeiter.lohn.art !== e.art)) {
     throw new LohnError("Im selben Jahr hat die Beschäftigungsart gewechselt. Eine Einmalzahlung rechnet OpenBuch dann nicht.");
   }
-  if ((await ladeLohndaten(q, [e.id])).angaben(e.id)?.vorherigeBeschaeftigungId && e.eintritt > `${year}-01-01`) {
+  if ((await ladeLohndaten(q, [e.id])).angaben(e.id)?.vorherigeBeschaeftigungId && imJahrEingetreten) {
     throw new LohnError("Nach einem Wiedereintritt im selben Jahr zählt die frühere Beschäftigung mit. Eine Einmalzahlung rechnet OpenBuch dann nicht.");
   }
   const vorarbeitgeber = einmal.vorarbeitgeber ?? abrechnungen.map((a) => einmalzahlungVon(a)?.vorarbeitgeber).find((n) => typeof n === "number");

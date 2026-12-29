@@ -4,6 +4,7 @@ import {
   type DeuevMeldung,
   type Einzugsstelle,
   einzugsstelle,
+  kalenderjahr,
   meldungen,
   monatsgrenzen,
   monatsname,
@@ -90,8 +91,8 @@ export function alleMeldungen(d: ListenDaten, bisJahr: number): (DeuevMeldung & 
       },
       bisJahr,
     )
-      .filter((x) => m.ohneLohn(Number(x.anlass.slice(0, 4)), Number(x.anlass.slice(5, 7))) !== "extern")
-      .filter((x) => x.art !== "jahresmeldung" || !ruhtDasJahr(Number(x.anlass.slice(0, 4))))
+      .filter((x) => m.ohneLohn(kalenderjahr(x.anlass), Number(x.anlass.slice(5, 7))) !== "extern")
+      .filter((x) => x.art !== "jahresmeldung" || !ruhtDasJahr(kalenderjahr(x.anlass)))
       .map((meldung) => ({ ...meldung, employeeId: m.id }));
   });
 }

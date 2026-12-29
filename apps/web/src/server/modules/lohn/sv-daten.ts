@@ -2,9 +2,9 @@ import { currentMonth, type SvAbrechnung, type SvPerson } from "@haben/core";
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk } from "../../db/schema.ts";
+import { vermerkImMonat } from "./berechnung.ts";
 import { payslipMitarbeiter } from "./employees.ts";
 import { type EmployeeRow, ladeLohndaten } from "./lohndaten.ts";
-import { vermerkImMonat } from "./payroll.ts";
 
 /*
  * Was die Ausfüllliste für das SV-Meldeportal (Modul sv-meldungen) aus dem Lohn braucht, nur lesend: Mitarbeiter mit

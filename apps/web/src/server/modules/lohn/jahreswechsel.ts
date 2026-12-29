@@ -14,7 +14,8 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { turnusDesJahres } from "./anmeldung-turnus.ts";
 import type { Employee } from "./lohndaten.ts";
 import { mindestlohnPunkt } from "./monatspruefung.ts";
-import { beschaeftigteImMonat, vermerkImMonat } from "./payroll.ts";
+import { vermerkImMonat } from "./berechnung.ts";
+import { beschaeftigteImMonat } from "./payroll.ts";
 
 /*
  * Checkliste zum Jahreswechsel im Dezember und Januar: neue Werte, Sätze der Kassen, wer versicherungsfrei,

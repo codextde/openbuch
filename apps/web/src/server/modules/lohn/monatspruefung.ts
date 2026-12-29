@@ -6,7 +6,8 @@ import { fehlendeAngaben, payslipMitarbeiter } from "./employees.ts";
 import type { Employee } from "./lohndaten.ts";
 import { ladeLohndaten } from "./lohndaten.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
-import { berechne, beschaeftigteImMonat, ENTWURF_MIT_VERMERK, payslipsImMonat, veraltet, vermerkImMonat } from "./payroll.ts";
+import { berechne, vermerkImMonat } from "./berechnung.ts";
+import { beschaeftigteImMonat, ENTWURF_MIT_VERMERK, payslipsImMonat, veraltet } from "./payroll.ts";
 
 /*
  * Prüfung eines Monats vor dem Festschreiben: was die Abrechnung falsch machte (sperrt), was auffällt und was noch fehlt.

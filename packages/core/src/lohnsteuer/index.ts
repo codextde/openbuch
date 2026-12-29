@@ -1,20 +1,12 @@
 import { fehlendeJahre } from "../jahressperre.ts";
 import type { Cents } from "../money.ts";
-import {
-  type PapAusgabe,
-  type PapEingabe,
-  type PapJahr,
-  papLaufenderArbeitslohn,
-  papSonstigerBezug,
-  type PapSonstigerBezug,
-  type PapSonstigerBezugAusgabe,
-  vkvlzz2025,
-} from "./pap.ts";
+import { type PapJahr, papLaufenderArbeitslohn, papSonstigerBezug, vkvlzz2025 } from "./pap.ts";
+import type { PapAusgabe, PapEingabe, PapSonstigerBezug, PapSonstigerBezugAusgabe } from "./pap-typen.ts";
 import { PAP_2025 } from "./pap-2025.ts";
 import { PAP_2026 } from "./pap-2026.ts";
 
 export { kirchensteuerSatzBasispunkte, lohnkirchensteuer } from "./kirchensteuer.ts";
-export type { PapAusgabe, PapEingabe, PapSonstigerBezug } from "./pap.ts";
+export type { PapAusgabe, PapEingabe, PapSonstigerBezug } from "./pap-typen.ts";
 
 /**
  * Lohnsteuer für einen Lohnzahlungszeitraum nach dem Programmablaufplan (PAP) des BMF, mit Jahressperre.

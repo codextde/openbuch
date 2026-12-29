@@ -1,7 +1,8 @@
 import { monatsname } from "@haben/core";
 import { db } from "../../db/index.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
-import { beschaeftigteImMonat, payslipsImMonat, vermerkImMonat } from "./payroll.ts";
+import { vermerkImMonat } from "./berechnung.ts";
+import { beschaeftigteImMonat, payslipsImMonat } from "./payroll.ts";
 
 export interface LohnlaufFrist {
   id: string;

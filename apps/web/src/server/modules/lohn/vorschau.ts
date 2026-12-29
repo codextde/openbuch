@@ -17,7 +17,7 @@ import { gebuchteAbrechnungen, lohnverbindlichkeitSaldo } from "./buchung.ts";
 import { turnusDesJahres } from "./anmeldung-turnus.ts";
 import { type Employee, hasEmployees, payslipMitarbeiter } from "./employees.ts";
 import { ladeLohndaten } from "./lohndaten.ts";
-import { berechne, vermerkImMonat } from "./payroll.ts";
+import { berechne, vermerkImMonat } from "./berechnung.ts";
 
 /*
  * Lohn für die Liquiditätsvorschau (#1381): neutrale Daten ohne Namen, die `lohnPosten` und `lohnAbgabenPosten` in

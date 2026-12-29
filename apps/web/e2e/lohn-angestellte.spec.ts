@@ -163,6 +163,6 @@ test("Bonus im Februar: als Einmalzahlung neben dem Gehalt gerechnet", async () 
   await expect(abrechnung.getByRole("row", { name: /^Brutto/ })).toContainText("4.500,00");
   // Rentenversicherung 9,3 %, Kranken 8,75 %, Pflege 2,7 %, Arbeitslosen 1,3 % aus 1.000 €
   await expect(abrechnung.getByRole("row", { name: /^Sozialversicherung/ })).toContainText("-992,25");
-  await ohneAxeVerstoesse(page, ["/lohn?jahr=2027&monat=2"]);
+  await ohneAxeVerstoesse(page, ["/lohn?jahr=2027&monat=2"], { unten: true });
   expect(pageErrors).toEqual([]);
 });

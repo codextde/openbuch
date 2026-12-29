@@ -49,7 +49,7 @@ Der Entwurf zeigt Brutto, Steuern, den Anteil zur Sozialversicherung, Netto, Aus
 Die Karte **Prüfen und festschreiben** sieht vor dem Festschreiben den ganzen Monat durch und verlinkt jede Stelle:
 
 - **Fehlt:** verhindert das Festschreiben, etwa eine fehlende Anschrift, Steuer-ID oder Krankenkasse, ein Entwurf, der älter ist als die Stammdaten, oder ein Fall, den Haben nicht rechnet. Auch ein Entwurf für einen Monat, der als extern abgerechnet oder ruhend vermerkt ist, wird nicht festgeschrieben.
-- **Prüfen:** ein Lohn unter dem Mindestlohn (13,90 € ab 2026, 14,60 € ab 2027 je Stunde, gerechnet aus der Arbeitszeit der Woche mal 52 durch 12) ein Brutto oder Netto, das um mindestens 5 % vom Vormonat abweicht, und eine private Versicherung, deren Beiträge mit 0 € eingetragen sind.
+- **Prüfen:** ein Lohn unter dem Mindestlohn (13,90 € ab 2026, 14,60 € ab 2027 je Stunde, gerechnet aus der Arbeitszeit der Woche mal 52 durch 12), ein Brutto oder Netto, das um mindestens 5 % vom Vormonat abweicht, und eine private Versicherung, deren Beiträge mit 0 € eingetragen sind.
 - **Offen:** hat Zeit, etwa die Versicherungsnummer, die Arbeitszeit oder die Betriebsnummer der Firma.
 
 Darunter schreibst du alle Entwürfe zusammen fest. Scheitert einer, bleiben die anderen festgeschrieben, und der Grund steht da.

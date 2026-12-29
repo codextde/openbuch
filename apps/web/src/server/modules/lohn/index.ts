@@ -32,9 +32,9 @@ export {
 export { ladeLohndaten, type EmployeeRow, type Lohndaten } from "./lohndaten.ts";
 export { lohnAuszahlungen, spaetereLohnAuszahlungen, type LohnAuszahlung } from "./auszahlungen.ts";
 export { searchEmployees, type EmployeeHit } from "./search.ts";
+export { berechne, vermerkImMonat } from "./berechnung.ts";
 export {
   abrechnen,
-  berechne,
   abrechnenSchema,
   entwurfLoeschen,
   entwurfNeuBerechnen,
@@ -44,7 +44,6 @@ export {
   monatsuebersicht,
   stornieren,
   stornoSchema,
-  vermerkImMonat,
 } from "./payroll.ts";
 export { abrechnungDatei, lohnkontoDatei, lohnkontoDesJahres } from "./lohnkonto.ts";
 export { gebuchteAbrechnungen, lohnverbindlichkeitSaldo, nachbuchen, offeneLohnverbindlichkeit, sperreLohnzahlung } from "./buchung.ts";
