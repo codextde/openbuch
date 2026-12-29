@@ -71,7 +71,7 @@ describe("Gesperrter Satz eines Artikels (#2920)", () => {
     [false, "100,00"],
     [true, "119,00"],
   ])("ohne Umsatzsteuer %s: %s €", (ohneUmsatzsteuer, satz) => {
-    const artikel = { id: "a", number: "", description: "Schulung", rateCents: 10_000, unitPriceCents: 11_900, archived: false };
+    const artikel = { id: "a", number: "", description: "Schulung", rate: { unitPrice: 10_000 }, listPrice: { unitPrice: 11_900 }, archived: false };
     const entry = {
       id: "e",
       contactId: aktiv.id,

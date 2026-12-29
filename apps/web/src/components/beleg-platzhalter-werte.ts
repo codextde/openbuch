@@ -62,7 +62,7 @@ export function belegPlatzhalter(editor: InvoiceEditorModel, firma: string | nul
   const factoring = editor.kind === "rechnung" && editor.paymentMethod === "ueberweisung" ? editor.factoring : null;
   const iban = factoring ? factoring.iban : konto?.iban;
   const values: Record<string, string | undefined> = {
-    art: editor.kind === "angebot" ? t.titles.angebot : invoiceKindTitle(t, { kind: editor.kind, variant: editor.variant }),
+    art: editor.angaben.title?.trim() || (editor.kind === "angebot" ? t.titles.angebot : invoiceKindTitle(t, { kind: editor.kind, variant: editor.variant })),
     nummer: editor.nextNumber,
     datum: datum(editor.issueDate),
     betrag: mitBetrag ? t.money(editor.previewGross) : undefined,

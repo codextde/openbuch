@@ -1,4 +1,4 @@
-import { formatDuration, inCents, parseClockTime } from "@haben/core";
+import { formatDuration, inCents, inExactPrice, parseClockTime } from "@haben/core";
 import { z } from "zod";
 import { isRealDate, serviceEntrySchema, timeProblem } from "../leistungen/index.ts";
 import { isoDate, page, pageQuery, requestSchemas, responseSchemas } from "./schemas.ts";
@@ -67,6 +67,9 @@ export const serviceEntrySchemaOut = z
     endTime: z.string().nullable().describe("Ende am Arbeitstag, HH:MM; null: ohne Uhrzeit"),
     description: z.string(),
     hourlyRateCents: inCents(z.number().int()).nullable().describe("Stundensatz in Cent, null: keiner bekannt (Abrechnen verlangt dann einen)"),
+    hourlyRateExact: inExactPrice(z.number().int())
+      .nullable()
+      .describe("Satz eines Artikels mit mehr als zwei Nachkommastellen in Zehntausendsteln (72,125 € = 721250); null = hourlyRateCents ist genau"),
     articleId: z
       .uuid()
       .nullable()

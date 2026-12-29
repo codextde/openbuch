@@ -31,8 +31,10 @@ vi.mock("../modules/rechnungen/index.ts", () => ({
   recurringPreviewSchema: z.unknown(),
   runDueRecurring: vi.fn(),
   updateRecurring: vi.fn(),
+  vorlagenangaben: async () => null,
 }));
 vi.mock("../modules/stammdaten/index.ts", () => ({
+  belegvorgaben: async () => ({ bedingungen: [], kunden: {}, priceMode: "netto", zahlungslink: false }),
   contactPersonOptions: async () => personen,
   contactsLastUsed: async () => new Map(),
   editorArticles: async () => artikel,

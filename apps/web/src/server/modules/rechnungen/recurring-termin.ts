@@ -2,6 +2,7 @@ import { invoiceDueDate, zahlungsVorgabe } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { type Company, contactPersonProblem, validMandateOn } from "../stammdaten/index.ts";
+import { vorlagenangaben } from "./belegangaben.ts";
 import { RecurringError } from "./recurring-error.ts";
 import { invoiceForDate, type RechnungsVorlage } from "./recurring-invoice-for-date.ts";
 
@@ -31,9 +32,12 @@ export async function rechnungenZurVorlage(vorlage: RechnungsVorlage, company: C
     : [];
   // Bei Lastschrift kein Skonto: eingezogen wird der volle Betrag
   const lastschrift = vorlage.paymentMethod === "lastschrift";
-  const skonto = lastschrift ? [] : zahlungsVorgabe(company, contact, paymentTermDays).skonto;
+  const extras = vorlage.extras ?? (vorlage.id ? await vorlagenangaben(db, vorlage.id) : {});
+  // Mit eigener Zahlungsbedingung gilt deren Skonto, sonst das des Kunden
+  const bedingung = extras.paymentTerm?.paymentTermDays === paymentTermDays ? extras.paymentTerm : null;
+  const skonto = lastschrift ? [] : (bedingung?.skonto ?? zahlungsVorgabe(company, contact, paymentTermDays).skonto);
   const personFehlt = (await contactPersonProblem(db, contactId, vorlage.contactPersonId)) !== null;
-  const quelle = personFehlt ? { ...vorlage, contactPersonId: null } : vorlage;
+  const quelle = { ...vorlage, extras, ...(personFehlt ? { contactPersonId: null } : {}) };
   return async (date: string) => {
     const mandat = lastschrift && contactId ? await mandatAmTermin(contactId, invoiceDueDate(date, paymentTermDays, company.bundesland), today) : null;
     return invoiceForDate(quelle, date, contact?.language, skonto, mandat);

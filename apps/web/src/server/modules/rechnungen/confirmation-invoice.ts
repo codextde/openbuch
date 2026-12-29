@@ -1,14 +1,17 @@
-import { deliveredPeriod, type Delivery, keepLayout, LINE_DETAIL_MAX, type UnitLabel, zahlungsVorgabe } from "@haben/core";
+import { deliveredPeriod, type Delivery, exactField, keepLayout, LINE_DETAIL_MAX, type UnitLabel } from "@haben/core";
 import { type Buyer, texts } from "@haben/dokumente";
 import { and, eq, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { belegKontakte } from "../../db/openbuch/kontakte.ts";
+import { artikelbezugVon } from "../../db/openbuch/positionen.ts";
 import { contactPersonProblem, loadCompany, standardTexte } from "../stammdaten/index.ts";
+import { zahlungAus } from "./belegangaben.ts";
 import { uebernommeneBankverbindung } from "./beleg-bankverbindung.ts";
 import { geltenderEmpfaenger } from "./beleg-empfaenger.ts";
 import { uebernommenesMarkenprofil } from "./beleg-markenprofil.ts";
 import { mitVorlage } from "./beleg-platzhalter.ts";
+import { fortgefuehrteTexte, hinweisMitBezug } from "./texte-fortfuehren.ts";
 import { empfaengerAusKaeufer, kontaktIdZumBeleg } from "./beleg-zuordnen.ts";
 import { cancelledIds } from "./cancelled-invoices.ts";
 import { invoicedByPosition } from "./confirmation-invoiced.ts";
@@ -231,6 +234,7 @@ export async function confirmationToInvoice(actor: string, confirmationId: strin
     const uebernommen = await uebernommenesMarkenprofil(tx, quote ?? { letterheadProfileId: null, seller: doc.seller });
     // Gibt es das nicht mehr, gilt das des Kunden, für Gestaltung und Kopftext dasselbe
     const letterheadProfileId = uebernommen === undefined ? (contact?.letterheadProfileId ?? null) : uebernommen;
+    const { extras, ...zahlung } = zahlungAus(doc.paymentTerm, company, contact);
     const input: DraftInput = {
       contactId: confirmation.contactId,
       empfaenger: await empfaengerDerBestaetigung(tx, gespeichert),
@@ -239,10 +243,13 @@ export async function confirmationToInvoice(actor: string, confirmationId: strin
       letterheadProfileId,
       issueDate: today,
       ...servicePeriod(doc, invoiced, chosen, deliveries),
-      ...zahlungsVorgabe(company, contact),
+      ...zahlung,
+      extras: { ...extras, dateKind: doc.dateKind ?? null },
       format: contact?.defaultFormat ?? (contact?.leitwegId ? "xrechnung-cii" : company.defaultFormat),
-      intro: quote ? mitVorlage(quote).intro : (await standardTexte("rechnung", letterheadProfileId, tx)).kopf,
-      note: options.note ?? t.fromConfirmation(confirmation.number, t.date(confirmation.issueDate)),
+      intro: quote
+        ? (await fortgefuehrteTexte(mitVorlage(quote), "rechnung", letterheadProfileId, tx)).intro
+        : (await standardTexte("rechnung", letterheadProfileId, tx)).kopf,
+      note: options.note ?? (await hinweisMitBezug(t.fromConfirmation(confirmation.number, t.date(confirmation.issueDate)), letterheadProfileId, tx)),
       ...referencesFromConfirmation(confirmation, contact),
       taxTreatment: doc.taxTreatment ?? "regulaer",
       exemptionReason: doc.exemptionReason ?? "",
@@ -261,6 +268,8 @@ export async function confirmationToInvoice(actor: string, confirmationId: strin
         quantity: chosen.get(line.position)!,
         unit: line.unit as UnitLabel,
         unitPrice: line.unitPrice,
+        ...exactField(line),
+        ...artikelbezugVon(line),
         taxRate: line.taxRate as 1900 | 700 | 0,
         discount: line.discount ?? null,
         arbeitskosten: line.arbeitskosten ?? false,

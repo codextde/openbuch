@@ -241,11 +241,11 @@ describe("Position duplizieren", () => {
     expect(duplizierePosition([original], 1, 2)).toEqual([original, { ...original, key: 2, deliveryNoteId: null }]);
   });
 
-  it("erlaubt die 200. Position und hält danach die bestehende Grenze ein", () => {
-    const lines = Array.from({ length: 199 }, (_, i) => ({ ...pos("Wartung"), key: i }));
-    const voll = duplizierePosition(lines, 0, 199);
-    expect(voll).toHaveLength(200);
-    expect(duplizierePosition(voll, 0, 200)).toBe(voll);
+  it("erlaubt die 300. Position und hält danach die bestehende Grenze ein", () => {
+    const lines = Array.from({ length: 299 }, (_, i) => ({ ...pos("Wartung"), key: i }));
+    const voll = duplizierePosition(lines, 0, 299);
+    expect(voll).toHaveLength(300);
+    expect(duplizierePosition(voll, 0, 300)).toBe(voll);
   });
 
   it("lässt Überschrift und Zwischensumme am Original und wahrt die nächste Gruppengrenze", () => {

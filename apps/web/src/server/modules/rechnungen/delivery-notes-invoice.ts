@@ -2,14 +2,14 @@ import {
   arbeitskostenFelder,
   type BelegEmpfaenger,
   convertArbeitsanteil,
-  convertPrice,
+  convertUnitPrice,
+  exactField,
   formatQuantity,
   kontaktSteuerFelder,
   mitFestemSatz,
   outgoingTaxDetailConflict,
   parseDiscount,
   type UnitLabel,
-  zahlungsVorgabe,
 } from "@haben/core";
 import { type InvoiceFormat, texts } from "@haben/dokumente";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -21,7 +21,10 @@ import { vorgewaehlterAnsprechpartner } from "../../../lib/invoice.ts";
 import { LIEFERSCHEINE_JE_RECHNUNG } from "../../../lib/lieferscheine-abrechnen.ts";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
+import { artikelspalten } from "../../db/openbuch/artikel.ts";
+import { artikelbezugVon } from "../../db/openbuch/positionen.ts";
 import { contactPersonProblem, laufkundschaftId, loadCompany, markenprofilFuerBeleg, standardTexte } from "../stammdaten/index.ts";
+import { gemeinsameBedingung, zahlungAus } from "./belegangaben.ts";
 import { uebernommeneBankverbindung } from "./beleg-bankverbindung.ts";
 import { uebernommenesMarkenprofil } from "./beleg-markenprofil.ts";
 import { empfaengerAusKaeufer } from "./beleg-zuordnen.ts";
@@ -183,6 +186,8 @@ function confirmedLines(note: BillingNote, confirmation: Confirmation): LineInpu
     return {
       ...textOf(line),
       unitPrice: order.unitPrice,
+      ...exactField(order),
+      ...artikelbezugVon(order),
       taxRate: order.taxRate as 1900 | 700 | 0,
       discount: order.discount ?? null,
       arbeitskosten: order.arbeitskosten ?? false,
@@ -212,7 +217,7 @@ async function articlesFor(tx: Tx, free: BillingNote[], contactId: string) {
   const a = schema.articles;
   const d = schema.articleDiscounts;
   const rows = await tx
-    .select({ article: a, percent: d.discountPercent, amount: d.discountAmount })
+    .select({ article: artikelspalten, percent: d.discountPercent, amount: d.discountAmount })
     .from(a)
     .leftJoin(d, and(eq(d.articleId, a.id), eq(d.contactId, contactId)))
     .where(and(inArray(a.number, numbers), isNull(a.archivedAt)));
@@ -242,7 +247,8 @@ function freeNoteLines(note: BillingNote, contactId: string, article: Awaited<Re
     const { arbeitskosten, arbeitsanteil } = arbeitskostenFelder(match);
     return {
       ...textOf(line),
-      unitPrice: convertPrice(match.unitPrice, match.taxRate, preisart, terms.priceMode),
+      ...convertUnitPrice(match, match.taxRate, preisart, terms.priceMode),
+      articleId: match.id,
       taxRate: match.taxRate as 1900 | 700 | 0,
       discount: parsed === "ungültig" ? null : parsed,
       arbeitskosten,
@@ -345,6 +351,7 @@ export async function deliveryNotesToInvoice(actor: string, noteIds: string[], t
     const free = notes.filter((note) => !note.confirmationId);
     const quotes = await quotesOf(tx, confirmations);
     const terms = termsOf(confirmations, quotes, free.length > 0, contact!, company);
+    const paymentTerm = await gemeinsameBedingung(tx, confirmations, { ohneBestaetigung: free.length > 0, company, contact: contact! });
     await assertSamePeriod(tx, notes);
     const article = await articlesFor(tx, free, contactId);
     const lines = notes.flatMap((note) => {
@@ -365,7 +372,7 @@ export async function deliveryNotesToInvoice(actor: string, noteIds: string[], t
       issueDate: today,
       serviceFrom: notes[0]!.document.deliveryDate,
       serviceTo: notes.at(-1)!.document.deliveryDate,
-      ...zahlungsVorgabe(company, contact),
+      ...zahlungAus(paymentTerm, company, contact),
       format,
       intro: (await standardTexte("rechnung", letterheadProfileId, tx)).kopf,
       note: footer.length > NOTE_MAX ? "" : footer,

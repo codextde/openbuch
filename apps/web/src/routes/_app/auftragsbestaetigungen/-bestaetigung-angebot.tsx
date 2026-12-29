@@ -8,6 +8,7 @@ import {
   LINE_QUANTITY_MAX,
   overDeliveries,
   parseQuantity,
+  formatUnitPrice,
 } from "@haben/core";
 import { useState } from "react";
 import { Field } from "../../../components/Field.tsx";
@@ -103,7 +104,7 @@ export function QuotePositions({ quote, selection, error }: { quote: Quote; sele
               <span className="line-cell-label">Bezeichnung</span>
               <span className="line-fest-name">{line.description}</span>
               <span className="small muted">
-                {formatCurrency(line.unitPrice, quote.currency)} je {line.unit}
+                {formatUnitPrice(line, quote.currency)} je {line.unit}
                 {line.discount &&
                   (line.discount.kind === "betrag"
                     ? ` · fester Rabatt ${formatCurrency(line.discount.value, quote.currency)}`

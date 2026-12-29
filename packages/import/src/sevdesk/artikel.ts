@@ -1,6 +1,6 @@
-import { type Cents, ITEM_NUMBER_MAX, LINE_DETAIL_MAX, TAX_RATES, UNITS, type TaxRate } from "@haben/core";
+import { type Cents, exactOf, type ExactPrice, ITEM_NUMBER_MAX, LINE_DETAIL_MAX, TAX_RATES, UNITS, type TaxRate } from "@haben/core";
 import { parseImportUnit } from "../csv-import/values.ts";
-import { lexToBasisPoints, lexToCents } from "../lexoffice/map.ts";
+import { lexToBasisPoints, lexToUnitPrice } from "../lexoffice/map.ts";
 import { sevNumber } from "./map.ts";
 import type { SevPart, SevUnity } from "./types.ts";
 import { sevPlainText } from "./vorlagen.ts";
@@ -29,15 +29,18 @@ export interface SevArticle {
   detail: string;
   unit: string;
   unitPrice: Cents;
+  unitPriceExact?: ExactPrice | null | undefined;
   taxRate: TaxRate;
   priceIncludesTax: boolean;
+  /** Einkaufspreis netto in Zehntausendsteln, wenn sevDesk einen hat */
+  purchasePriceExact?: ExactPrice;
   note: string;
   /** status 50 in sevDesk: in Haben archiviert */
   archived: boolean;
 }
 
 export type SevArticleResult =
-  | { ok: true; article: SevArticle /** Angaben aus sevDesk ohne Feld in Haben, z. B. „Einkaufspreis“ */; ignored: string[] }
+  | { ok: true; article: SevArticle /** Angaben aus sevDesk ohne Feld in Haben, z. B. „Lagerbestand“ */; ignored: string[] }
   | { ok: false; reason: string };
 
 /**
@@ -94,10 +97,9 @@ export function mapSevPart(raw: SevPart, unity: SevUnity | undefined, own: reado
   const net = [raw.priceNet, raw.price].find(given);
   const priceIncludesTax = net === undefined && given(raw.priceGross);
   // Ganz ohne Preis 0 wie in sevDesk, das leere Preise als 0,00 € zeigt
-  const unitPrice = lexToCents(sevNumber(priceIncludesTax ? raw.priceGross : net));
+  const unitPrice = lexToUnitPrice(sevNumber(priceIncludesTax ? raw.priceGross : net));
 
   const ignored: string[] = [];
-  if (sevNumber(raw.pricePurchase) !== 0) ignored.push("Einkaufspreis");
   if (isSet(raw.stockEnabled)) ignored.push("Lagerbestand");
   if (isSet(raw.image)) ignored.push("Bild");
 
@@ -109,9 +111,10 @@ export function mapSevPart(raw: SevPart, unity: SevUnity | undefined, own: reado
       description,
       detail,
       unit,
-      unitPrice,
+      ...unitPrice,
       taxRate: rate as TaxRate,
       priceIncludesTax,
+      ...(sevNumber(raw.pricePurchase) > 0 ? { purchasePriceExact: exactOf(lexToUnitPrice(sevNumber(raw.pricePurchase))) } : {}),
       note,
       archived: sevNumber(raw.status) === 50,
     },

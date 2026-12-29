@@ -1,8 +1,8 @@
-import { arbeitskostenFelder } from "@haben/core";
+import { arbeitskostenFelder, inExactPrice, storedUnitPrice } from "@haben/core";
 import { z } from "zod";
 import { articleInputSchema, articlePatchSchema, createArticle, getArticle, listArticles, patchArticle, type Article } from "../stammdaten/index.ts";
 import { notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
-import { page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
+import { page, pageQuery, requestSchemas, responseSchemas, timestamp, UNIT_PRICE_EXACT } from "./schemas.ts";
 
 // Ohne Pflicht-Zeilenumbrüche nach UAX #14 (BK, CR, LF, NL), an denen Typst im PDF umbricht
 const articleDescription = articleInputSchema.shape.description.regex(/^[^\n\v\f\r\u0085\u2028\u2029]+$/, "Die Bezeichnung muss in einer Zeile stehen.");
@@ -14,19 +14,42 @@ const requiredFields = articleInputSchema.shape.requiredFields
   .describe(
     'Namen der Pflichtfelder, etwa ["Seriennummer"]: Eine Rechnung lässt sich erst festschreiben, wenn jede Position mit der Artikelnummer dazu einen Wert nennt (customFields). Nur mit number; [] = keine',
   );
+const kind = articleInputSchema.shape.kind.unwrap().describe("Lieferung (produkt) oder sonstige Leistung (dienstleistung); ohne Angabe nach der Einheit");
+const gtin = articleInputSchema.shape.gtin.unwrap().describe("GTIN (EAN) mit 8, 12, 13 oder 14 Ziffern und richtiger Prüfziffer; leer = keine");
+const purchasePriceExact = articleInputSchema.shape.purchasePriceExact
+  .unwrap()
+  .describe("Einkaufspreis netto je Einheit in Zehntausendsteln, nur intern; null = keiner");
 const articleCreateSchema = articleInputSchema
-  .extend({ description: articleDescription, descriptionEn: articleDescriptionEn.default(""), requiredFields: requiredFields.default([]) })
+  .extend({
+    description: articleDescription,
+    descriptionEn: articleDescriptionEn.default(""),
+    requiredFields: requiredFields.default([]),
+    kind: kind.optional(),
+    gtin: gtin.default(""),
+    purchasePriceExact: purchasePriceExact.default(null),
+  })
   .strict()
   .register(requestSchemas, { id: "ArticleCreate" });
 const articleUpdateSchema = articlePatchSchema
-  .extend({ description: articleDescription.optional(), descriptionEn: articleDescriptionEn.optional(), requiredFields: requiredFields.optional() })
+  .extend({
+    description: articleDescription.optional(),
+    descriptionEn: articleDescriptionEn.optional(),
+    requiredFields: requiredFields.optional(),
+    kind: kind.optional(),
+    gtin: gtin.optional(),
+    purchasePriceExact: purchasePriceExact.optional(),
+  })
   .register(requestSchemas, { id: "ArticlePatch" });
 
 const articleSchema = articleInputSchema
   .extend({
     id: z.uuid(),
     requiredFields,
+    kind,
+    gtin,
+    purchasePriceExact,
     taxRate: z.number().int().describe("Steuersatz in Basispunkten"),
+    unitPriceExact: inExactPrice(z.number().int()).nullable().describe(UNIT_PRICE_EXACT),
     archived: z.boolean(),
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -46,15 +69,18 @@ function articleOut(article: Article): z.output<typeof articleSchema> {
   return {
     id: article.id,
     number: article.number,
+    kind: article.kind,
+    gtin: article.gtin,
     description: article.description,
     detail: article.detail,
     descriptionEn: article.descriptionEn,
     detailEn: article.detailEn,
     unit: article.unit,
-    unitPrice: article.unitPrice,
+    ...storedUnitPrice(article),
     taxRate: article.taxRate,
     priceIncludesTax: article.priceIncludesTax,
     ...arbeitskostenFelder(article),
+    purchasePriceExact: article.purchasePriceExact,
     requiredFields: article.requiredFields,
     note: article.note,
     archived: article.archivedAt !== null,

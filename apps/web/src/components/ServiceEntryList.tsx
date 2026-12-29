@@ -1,4 +1,4 @@
-import { billableAmount, billableMinutes, formatDuration, formatEuro } from "@haben/core";
+import { billableAmount, billableMinutes, formatDuration, formatEuro, formatUnitPrice, satzAlsPreis } from "@haben/core";
 import { WorkDay } from "./WorkDay.tsx";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -192,6 +192,7 @@ export function LeistungsZeile({
 }) {
   // Einträge anlegen und ändern darf „vertrieb“ nicht, nur abrechnen (#607)
   const vertrieb = useVertrieb();
+  const satz = satzAlsPreis(e);
   return (
     <div className={wahl ? "table-row service-cols service-pick" : "table-row service-cols"}>
       {wahl && (
@@ -234,7 +235,7 @@ export function LeistungsZeile({
           </div>
         )}
       </div>
-      <div className="num">{e.hourlyRateCents === null ? <span className="muted">fehlt</span> : formatEuro(e.hourlyRateCents)}</div>
+      <div className="num">{satz ? formatUnitPrice(satz) : <span className="muted">fehlt</span>}</div>
       <div className="num">{e.hourlyRateCents === null || e.nonBillable ? "" : formatEuro(billableAmount(e))}</div>
       <div className="actions" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
         {e.invoiceId === null && !vertrieb && (

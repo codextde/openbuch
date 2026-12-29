@@ -1,3 +1,4 @@
+import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import {
   arbeitsanteilSchema,
   INVOICE_DOCUMENT_TYPES,
@@ -7,6 +8,7 @@ import {
   inBasisPoints,
   inCents,
   inMillis,
+  inExactPrice,
 } from "@haben/core";
 import type { DeliveryAddress } from "@haben/dokumente";
 import { z } from "zod";
@@ -95,10 +97,15 @@ const lineFields = draftFields.lines.element.omit({
   kost1Id: true,
   kost2Id: true,
   ownAccountId: true,
+  articleId: true,
+  articleState: true,
 }).shape;
 
 export const ARBEITSANTEIL =
   "Nur dieser Teil ist Arbeit (§ 35a EStG): prozent in Basispunkten (6000 = 60 %) oder betrag in Cent je Einheit, höchstens der Einzelpreis; nur mit arbeitskosten true. null = die ganze Position";
+
+export const UNIT_PRICE_EXACT =
+  "Einzelpreis mit mehr als zwei Nachkommastellen in Zehntausendsteln (0,0185 € = 185); unitPrice ist dann derselbe Preis auf Cent gerundet (2). null = unitPrice ist genau";
 
 export const lineInputSchema = z
   .object({
@@ -109,6 +116,7 @@ export const lineInputSchema = z
       z.describe("Einheit: Std., Tag, Monat, Stk., Psch., km oder die Bezeichnung einer eigenen Einheit (Einstellungen › Stammdaten › Einheiten)"),
     ),
     unitPrice: lineFields.unitPrice.check(z.describe("Einzelpreis in Cent, netto oder brutto je nach priceMode")),
+    unitPriceExact: lineFields.unitPriceExact.check(z.describe(UNIT_PRICE_EXACT)),
     taxRate: lineFields.taxRate.check(z.describe("Steuersatz in Basispunkten: 1900 = 19 %, 700 = 7 %, 0")),
     detail: lineFields.detail.describe("Mehrzeiliger Text unter der Bezeichnung (BT-154)"),
     itemNumber: lineFields.itemNumber.describe(
@@ -196,7 +204,12 @@ const draftApiFields = {
       "Nur bei schluss: IDs der festgeschriebenen Abschlagsrechnungen, die abgezogen werden; die Abzüge je Steuersatz setzt Haben. [] = noch keine, zum Festschreiben braucht es mindestens eine. Fehlt das Feld, bleiben beim Ändern die Abzüge stehen; hat der Kunde offene Abschläge und wird der Entwurf damit erst zur Schlussrechnung, kommt 422 mit ihren IDs",
     ),
   discount: discountInputSchema.nullable().describe("Gesamtrabatt auf die Summe der Positionen, höchstens so hoch wie sie, sonst 422; null = keiner"),
-  lines: z.array(invoiceDraftLineInputSchema).min(1, "Mindestens eine Position").max(200).superRefine(arbeitsanteilIssues).transform(mitCustomFields),
+  lines: z
+    .array(invoiceDraftLineInputSchema)
+    .min(1, "Mindestens eine Position")
+    .max(BELEG_POSITIONEN_MAX)
+    .superRefine(arbeitsanteilIssues)
+    .transform(mitCustomFields),
 };
 
 const referenceFields = {
@@ -239,6 +252,7 @@ export const lineSchema = z.object({
   quantity: inMillis(z.number().int()).describe("Tausendstel"),
   unit: z.string(),
   unitPrice: inCents(z.number().int()).describe("Cent, wie eingegeben (netto oder brutto)"),
+  unitPriceExact: inExactPrice(z.number().int()).nullable().describe(UNIT_PRICE_EXACT),
   taxRate: inBasisPoints(z.number().int()).describe("Basispunkte"),
   net: inCents(z.number().int()).describe("Zeilennetto in Cent"),
   arbeitskosten: z.boolean().describe("Arbeits-, Maschinen- und Fahrtkosten (§ 35a EStG)"),

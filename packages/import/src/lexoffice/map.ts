@@ -1,4 +1,4 @@
-import type { BasisPoints, Cents } from "@haben/core";
+import { type BasisPoints, type Cents, type UnitPrice, unitPriceFields } from "@haben/core";
 import type { LexContact, LexContactAddress, LexPayments, LexSalesDocument, LexSalesDocumentType, LexVoucher } from "./types.ts";
 
 /*
@@ -85,6 +85,12 @@ export interface ImportedPayments {
 export function lexToCents(x: number): Cents {
   const scaled = Number((Math.abs(x) * 100).toFixed(6));
   return Math.sign(x) * Math.round(scaled) + 0; // + 0 macht aus -0 eine 0
+}
+
+/** Einzelpreis in Euro → Cent, bei bis zu vier Nachkommastellen dazu der genaue Preis */
+export function lexToUnitPrice(x: number): UnitPrice {
+  const { unitPrice, unitPriceExact } = unitPriceFields(Number(lexToCents(x * 100)));
+  return { unitPrice: lexToCents(x), ...(unitPriceExact === null || unitPrice !== lexToCents(x) ? {} : { unitPriceExact }) };
 }
 
 /** Prozent → Basispunkte (19 → 1900, 7 → 700, 5.5 → 550). */

@@ -1,4 +1,4 @@
-import { BESCHAEFTIGUNGSARTEN, DARLEHENSGEBER, formatEuro, isZmJahr, PAUSCHALE_LABEL, periodKey, recurrenceLabel } from "@haben/core";
+import { BESCHAEFTIGUNGSARTEN, DARLEHENSGEBER, formatEuro, isZmJahr, PAUSCHALE_LABEL, periodKey, recurrenceLabel, formatUnitPrice } from "@haben/core";
 import type { PaletteItem, PaletteSection } from "./befehlspalette.ts";
 import { ELSTER_KIND_LABEL } from "./elster.ts";
 import { formatDate } from "./format.ts";
@@ -110,7 +110,7 @@ function buildRecurringAndCatalogSections(remote: CommandPaletteResult): Palette
         kind: "link",
         title: a.description,
         meta: [a.number, a.unit].filter(Boolean).join(" · "),
-        amount: formatEuro(a.unitPrice),
+        amount: formatUnitPrice(a),
         icon: "article",
         to: "/artikel",
       }),
@@ -120,7 +120,7 @@ function buildRecurringAndCatalogSections(remote: CommandPaletteResult): Palette
         id: `textblock-${tb.id}`,
         kind: "link",
         title: tb.name,
-        meta: tb.kind === "kopf" ? "Kopftext" : "Fußtext",
+        meta: { kopf: "Kopftext", fuss: "Fußtext", zeile: "Textzeile" }[tb.kind],
         icon: "textblock",
         to: "/textbausteine",
       }),

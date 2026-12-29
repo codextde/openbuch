@@ -27,6 +27,7 @@ import { rechargeAmounts } from "../../../lib/weiterberechnung.ts";
 import { getArticleDiscounts } from "../../../server/functions/articles.ts";
 import { getBankverbindungAuswahl } from "../../../server/functions/bankverbindungen.ts";
 import { getMarkenprofilAuswahl } from "../../../server/functions/markenprofile.ts";
+import { getKontaktBelegvorgaben } from "../../../server/functions/openbuch-zahlungsbedingungen.ts";
 import { getKontaktVorgaben } from "../../../server/functions/company.ts";
 import { archiveContact, getContactDetail, getContactHistory } from "../../../server/functions/contacts.ts";
 import { getContactFiles } from "../../../server/functions/contact-files.ts";
@@ -68,6 +69,7 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       vorgaben,
       markenprofile,
       recharges,
+      belegvorgaben,
       hinweise,
       kennzahlen,
     ] = await Promise.all([
@@ -85,6 +87,7 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       getKontaktVorgaben(),
       getMarkenprofilAuswahl(),
       getOpenRecharges({ data: params.id }),
+      getKontaktBelegvorgaben({ data: params.id }),
       holeKontaktHinweise({ data: params.id }),
       holeKontaktKennzahlen({ data: params.id }),
     ]);
@@ -103,6 +106,7 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       ...vorgaben,
       markenprofile,
       recharges,
+      belegvorgaben,
       hinweise,
       kennzahlen,
     };
@@ -119,7 +123,7 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
 });
 
 function ContactPage() {
-  const { contact, notes, tags, allTags, history, bankverbindungen, markenprofile, kleinunternehmer, firmenZahlungsziel, hinweise, kennzahlen } =
+  const { contact, notes, tags, allTags, history, bankverbindungen, markenprofile, kleinunternehmer, firmenZahlungsziel, belegvorgaben, hinweise, kennzahlen } =
     Route.useLoaderData();
   const { bestaetigen } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -152,6 +156,7 @@ function ContactPage() {
           markenprofile={markenprofile}
           kleinunternehmer={kleinunternehmer}
           firmenZahlungsziel={firmenZahlungsziel}
+          belegvorgaben={belegvorgaben}
           tags={{ options: allTags, initial: tags.map((tag) => tag.name) }}
           bankInKarte
           onUpdated={() => {

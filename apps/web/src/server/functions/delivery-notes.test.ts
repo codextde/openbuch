@@ -17,6 +17,7 @@ vi.mock("@tanstack/react-start", () => ({
 }));
 vi.mock("../middleware.ts", () => ({ authMiddleware: {} }));
 vi.mock("../../lib/land.ts", () => ({ land: { inland: "NL" } }));
+vi.mock("../db/openbuch/lieferscheine.ts", () => ({ lieferscheinEinleitung: async () => "" }));
 vi.mock("../modules/rechnungen/index.ts", () => ({
   deliveryNoteDraftSchema: z.unknown(),
   deliveryNotePreviewSchema: z.unknown(),

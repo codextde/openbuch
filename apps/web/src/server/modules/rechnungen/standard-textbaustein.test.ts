@@ -126,11 +126,13 @@ describe.skipIf(!testDatabaseUrl)("Standard-Textbaustein je Belegart (Postgres, 
     expect((await standard())[alt.id]).toBeNull();
   });
 
-  it("lehnt einen Standard für einen Kunden und einen Kopftext für den Lieferschein ab", async () => {
+  it("lehnt einen Standard für einen Kunden und eine Textzeile als Standard ab", async () => {
     await expect(stammdaten.createTextBlock(actor, { name: "Kunde", kind: "kopf", text: "x", contactId, standardFuer: "rechnung" })).rejects.toThrow(
       /für alle Kunden/,
     );
-    await expect(baustein("kopf", "Lieferschein-Kopf", "lieferschein")).rejects.toThrow(/nur ein Fußtext/);
+    await expect(stammdaten.createTextBlock(actor, { name: "Zeile", kind: "zeile", text: "x", contactId: null, standardFuer: "rechnung" })).rejects.toThrow(
+      /nur Kopf- und Fußtexte/,
+    );
     expect(await sql`select id from text_blocks`).toHaveLength(0);
   });
 

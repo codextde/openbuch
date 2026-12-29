@@ -29,7 +29,7 @@ function nextMonthStart(today: string): string {
 }
 
 function NewRecurringPage() {
-  const { contacts, textBlocks, units, articles, defaults, today, kostenstellen, markenprofile, contactPersons, angebot } = Route.useLoaderData();
+  const { contacts, textBlocks, units, articles, defaults, today, kostenstellen, markenprofile, contactPersons, angebot, vorgaben } = Route.useLoaderData();
   const navigate = useNavigate();
   const save = useServerFn(saveRecurring);
   const { busy, notice, run } = useAction();
@@ -67,7 +67,7 @@ function NewRecurringPage() {
           taxTreatment: defaults.kleinunternehmer ? "kleinunternehmer" : "regulaer",
           taxDetails: null,
           exemptionReason: "",
-          priceMode: "netto",
+          priceMode: vorgaben.priceMode,
           lines: [{ description: "", detail: "", quantity: 1000, unit: "Psch.", unitPrice: 0, taxRate: defaults.kleinunternehmer ? 0 : 1900 }],
           recurrence: "P1M",
           nextDate: nextMonthStart(today),
@@ -89,6 +89,7 @@ function NewRecurringPage() {
         kostenstellen={kostenstellen}
         markenprofile={markenprofile}
         kleinunternehmer={defaults.kleinunternehmer}
+        vorgaben={vorgaben}
         busy={busy}
         run={run}
         preview={preview}

@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_app/textbausteine/")({
   component: TextBlocksPage,
 });
 
-const KIND_LABEL = { kopf: "Kopftext", fuss: "Fußtext" } as const;
+const KIND_LABEL = { kopf: "Kopftext", fuss: "Fußtext", zeile: "Textzeile" } as const;
 
 function Archivwahl({ showArchived, query }: { showArchived: boolean; query: string }) {
   return (
@@ -108,9 +108,9 @@ function TextBlocksPage() {
         {!formOpen && <div className="actions">{newButton}</div>}
       </div>
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
-        Kopf- und Fußtexte legst du einmal an und fügst sie in Rechnung, Angebot oder wiederkehrender Rechnung mit „Textbaustein einfügen“ ein. Eingefügt wird
-        eine Kopie: Sie lässt sich im Beleg noch anpassen, und spätere Änderungen am Baustein ändern keine geschriebene Rechnung. Als „Standard für“ eine
-        Belegart füllt ein Baustein neue Belege dieser Art von selbst vor.
+        Kopftexte, Fußtexte und Textzeilen legst du einmal an und fügst sie in Rechnung, Angebot oder wiederkehrender Rechnung mit „Textbaustein einfügen“ ein.
+        Eingefügt wird eine Kopie: Sie lässt sich im Beleg noch anpassen, und spätere Änderungen am Baustein ändern keine geschriebene Rechnung. Als „Standard
+        für“ eine Belegart füllt ein Baustein neue Belege dieser Art von selbst vor.
       </p>
       <div className="stack" style={{ gap: 16 }}>
         {formOpen && (
@@ -141,7 +141,7 @@ function TextBlocksPage() {
                   ? "Keine passenden Textbausteine."
                   : showArchived
                     ? "Keine archivierten Textbausteine."
-                    : "Hier stehen deine Kopf- und Fußtexte für Rechnungen und andere Belege."}
+                    : "Hier stehen deine Kopftexte, Fußtexte und Textzeilen für Rechnungen und andere Belege."}
                 {(needle || showArchived) && (
                   <>
                     {" "}

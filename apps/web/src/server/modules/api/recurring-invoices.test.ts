@@ -319,6 +319,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API für wiederkehrende Vorlagen (#1899,
     expect(response.lines).toEqual([
       {
         ...legacy[0],
+        unitPriceExact: null,
         detail: "",
         itemNumber: "",
         arbeitskosten: false,

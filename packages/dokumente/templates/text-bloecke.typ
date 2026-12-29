@@ -23,10 +23,33 @@
   }
 }
 
+// Webadressen in Belegtexten: nur http, https und mailto. Satzzeichen am Ende und eine Klammer um die Adresse gehören nicht
+// dazu, ein Klammerpaar in ihr schon (…/Umlaut_(Schrift))
+#let adresse = regex("(?i)\\b(?:https?://|mailto:)(?:[^\\s()<>„“”»«\"]|\\([^\\s()]*\\))*(?:\\([^\\s()]*\\)|[^\\s()<>„“”»«\".,;:!?'’*_])")
+
+// Abschnitte, an den Webadressen getrennt; die Adresse trägt ihr Ziel als `ziel`
+#let mit-adressen(runs) = {
+  let ergebnis = ()
+  for run in runs {
+    let stelle = 0
+    for treffer in run.text.matches(adresse) {
+      if treffer.start > stelle { ergebnis.push((..run, text: run.text.slice(stelle, treffer.start))) }
+      ergebnis.push((..run, text: treffer.text, ziel: treffer.text))
+      stelle = treffer.end
+    }
+    if stelle < run.text.len() { ergebnis.push((..run, text: run.text.slice(stelle))) }
+  }
+  ergebnis
+}
+
 // Den Absatz inline setzen, damit Zeilenumbrüche und Abstände vor Listen erhalten bleiben.
 // Listenpunkte haben hinter dem Aufzählungszeichen ihre eigene, schmalere Rasterspalte.
-#let zellenbloecke(bloecke, umbrechen, stil) = layout(platz => textbloecke(
-  bloecke,
-  runs => umbrechen(runs, platz.width, stil),
-  listentext: runs => layout(spalte => umbrechen(runs, spalte.width, stil)),
-))
+#let zellenbloecke(bloecke, umbrechen, stil) = {
+  let verlinkt(run, inhalt) = if "ziel" in run { link(run.ziel, stil(run, inhalt)) } else { stil(run, inhalt) }
+  let gesetzt(runs, breite) = umbrechen(mit-adressen(runs), breite, verlinkt)
+  layout(platz => textbloecke(
+    bloecke,
+    runs => gesetzt(runs, platz.width),
+    listentext: runs => layout(spalte => gesetzt(runs, spalte.width)),
+  ))
+}

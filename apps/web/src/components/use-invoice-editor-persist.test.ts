@@ -49,6 +49,7 @@ const editor = (parsed: ParsedLine[], kind: "rechnung" | "angebot") =>
     kind,
     quote: kind === "angebot",
     skonto: { stufen: [] },
+    angaben: { title: null, dateKind: null },
     initial: { paymentTermDays: 14 },
     exchangeRate: "",
     deducted: [],

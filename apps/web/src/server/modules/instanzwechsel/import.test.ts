@@ -111,7 +111,7 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
       sql,
     )`truncate company, einrichtung, bankverbindungen, contacts, contact_versions, contact_persons, contact_notes, text_blocks, articles, units, own_accounts, beleg_layouts, letterhead_profiles,
       custom_fonts, quote_default_attachments, custom_pages, procedure_details, invoice_number_counters, quote_number_counters,
-      mail_settings, tags, contact_tags, audit_log, audit_chain cascade`;
+      mail_settings, tags, contact_tags, openbuch_payment_terms, audit_log, audit_chain cascade`;
 
   beforeEach(async () => {
     await neuBeginnen();
@@ -1793,5 +1793,29 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
       await instanzwechsel.importSettings(actor, zip, HEUTE);
       expect((await sql`select letterhead_profile_id from contacts where id = ${KUNDE}`)[0]!.letterhead_profile_id).toBeNull();
     });
+  });
+
+  it("nimmt Zahlungsbedingungen, Preisart und die Vorgaben am Kunden mit", async () => {
+    const [standard, projekt] = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
+    await testinstanz();
+    await sql`insert into openbuch_payment_terms (id, name, payment_term_days, skonto, text_de, is_default, archived_at) values
+      (${standard}, 'Standard', 21, '[]', '', true, null), (${projekt}, 'Projekt', 30, '[]', 'Zahlbar nach Abnahme.', false, null),
+      (gen_random_uuid(), 'Früher', 7, '[]', '', false, now())`;
+    await sql`update contacts set skonto = '[]' where id = ${KUNDE}`;
+    await sql`update contacts set payment_term_id = ${projekt}, price_mode = 'brutto', no_giro_code = true where id = ${KUNDE}`;
+    await sql`update company set price_mode = 'brutto'`;
+    const zip = await exportierenUndNeu();
+    await instanzwechsel.importSettings(actor, zip, HEUTE);
+    expect(
+      await sql`select name, payment_term_days, text_de, is_default, archived_at is not null as archiviert from openbuch_payment_terms order by name`,
+    ).toEqual([
+      { name: "Früher", payment_term_days: 7, text_de: "", is_default: false, archiviert: true },
+      { name: "Projekt", payment_term_days: 30, text_de: "Zahlbar nach Abnahme.", is_default: false, archiviert: false },
+      { name: "Standard", payment_term_days: 21, text_de: "", is_default: true, archiviert: false },
+    ]);
+    expect(await sql`select payment_term_id, price_mode, no_giro_code, no_payment_link from contacts where id = ${KUNDE}`).toEqual([
+      { payment_term_id: projekt, price_mode: "brutto", no_giro_code: true, no_payment_link: false },
+    ]);
+    expect(await sql`select price_mode from company`).toEqual([{ price_mode: "brutto" }]);
   });
 });

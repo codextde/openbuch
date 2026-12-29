@@ -105,7 +105,7 @@ import {
   SERVICE_PERIOD_KEYS,
   type TaxRate,
 } from "@haben/core";
-import type { DauerbelegBetrag, LstbWerte, Rate } from "@haben/core";
+import type { Artikelstand, Belegbedingung, DauerbelegBetrag, ExactPrice, LstbWerte, Rate } from "@haben/core";
 import { geprueftesJsonb, gespeichertesMahnwesen, pauschalenDetails } from "./jsonb.ts";
 import { freitexte, positionsText, suchformSpalte, textebeneVektor } from "./volltext.ts";
 
@@ -2810,9 +2810,11 @@ export const quotes = pgTable(
   ],
 );
 
-/** Gespeicherte Bestätigung; `quotePosition` je Zeile aus dem Angebot (#3182), fehlt ohne Angebot und bei älteren */
+/** Gespeicherte Bestätigung; `quotePosition` je Zeile aus dem Angebot (#3182), fehlt ohne Angebot und bei älteren; `articleId` und `gtin` für die Rechnung */
 export type StoredConfirmation = Omit<NumberedConfirmationDocument, "lines"> & {
-  lines: (NumberedConfirmationDocument["lines"][number] & { quotePosition?: number })[];
+  lines: (NumberedConfirmationDocument["lines"][number] & { quotePosition?: number; articleId?: string })[];
+  /** Übernommene Zahlungsbedingung für die Rechnung daraus; auf dem Blatt steht `paymentTerms` */
+  paymentTerm?: Belegbedingung;
 };
 
 /**
@@ -3301,10 +3303,22 @@ export const articleDiscounts = pgTable(
   ],
 );
 
-export const textBlockKinds = ["kopf", "fuss"] as const;
+/** „zeile“ für Textzeilen zwischen den Positionen kommt aus drizzle-openbuch (editor_0002) */
+export const textBlockKinds = ["kopf", "fuss", "zeile"] as const;
 export type TextBlockKind = (typeof textBlockKinds)[number];
 /** Belegarten, für die ein Textbaustein Standard sein kann (#1494), die Mahnung je Stufe (#1678, mahnstufeStandard) */
-export const textBlockStandards = ["rechnung", "angebot", "auftragsbestaetigung", "lieferschein", "mahnstufe_1", "mahnstufe_2", "mahnstufe_3"] as const;
+/** „korrektur“, „storno“ und der Kopftext am Lieferschein kommen aus drizzle-openbuch (editor_0003) */
+export const textBlockStandards = [
+  "rechnung",
+  "angebot",
+  "auftragsbestaetigung",
+  "lieferschein",
+  "korrektur",
+  "storno",
+  "mahnstufe_1",
+  "mahnstufe_2",
+  "mahnstufe_3",
+] as const;
 export type TextBlockStandard = (typeof textBlockStandards)[number];
 
 /**
@@ -7251,6 +7265,10 @@ export const recurringInvoices = pgTable(
           quantity: Millis;
           unit: string;
           unitPrice: Cents;
+          /** OpenBuch: genauer Einzelpreis und Artikel wie an der Rechnungsposition (db/openbuch/positionen.ts) */
+          unitPriceExact?: ExactPrice | null;
+          articleId?: string | null;
+          articleState?: Artikelstand | null;
           taxRate: BasisPoints;
           /** § 35a EStG (#712); fehlt bei Vorlagen von vor dem Feld */
           arbeitskosten?: boolean;

@@ -2,6 +2,7 @@
 import {
   type Arbeitsanteil,
   arbeitsanteilProblem,
+  type Artikelstand,
   DISCOUNT_AMOUNT_MAX,
   type Cents,
   discountInput,
@@ -14,11 +15,15 @@ import {
   lineDiscountProblem,
   negateDiscount,
   parseDiscount,
-  parseEuro,
   parseQuantity,
   type Discount,
   type InvoiceLineInput,
   type QuoteLineKind,
+  exactOf,
+  parseUnitPrice,
+  pricedAmount,
+  unitPriceText,
+  type UnitPrice,
 } from "@haben/core";
 import { wirksam } from "./editor-kaution.ts";
 import { mitWertenAus, ohnePflichtwerte, ohneVorgabe, vergleichbar } from "./pflichtfelder.ts";
@@ -65,6 +70,9 @@ export interface LineState extends PositionsZuordnung {
   deliveryNoteId?: string | null;
   /** Nur in der Rechnung: Kaution (#1664), siehe wirksam */
   kaution?: boolean;
+  /** Artikel, aus dem die Position kommt, und dessen Stand dabei (openbuch/positionen/artikelstand.ts) */
+  articleId?: string | null;
+  articleState?: Artikelstand | null;
 }
 
 /** Ein fester Positionsrabatt gilt für die ganze Zeile. Der Katalog nennt den Betrag je Einheit. */
@@ -142,14 +150,13 @@ export function linesInLanguage<L extends { itemNumber: string; description: str
  * beginnt; eine Position mit Beschreibung zeigt auch 0,00 (#2430). Sonst gälte sie nach dem Öffnen als unvollständig: In
  * Rechnung und Angebot fiele sie beim Speichern weg (keepLayout), die wiederkehrende Rechnung ließe sich nicht speichern
  */
-export const preisEingabe = (line: { description: string; unitPrice: number }) =>
-  line.unitPrice === 0 && line.description.trim() === "" ? "" : formatDecimal(line.unitPrice);
+export const preisEingabe = (line: { description: string } & UnitPrice) => (exactOf(line) === 0 && line.description.trim() === "" ? "" : unitPriceText(line));
 
 /**
  * Position zu 0,00 € (#2430): Sie lässt sich festschreiben, ein vergessener Preis soll aber auffallen (Hinweis unter der
  * Position). Nur vollständige Positionen, sonst steht schon ein Fehler am Feld; Menge × Preis gerundet wie beim Buchen
  */
-export const nullPosition = (line: { valid: boolean; quantity: number; unitPrice: number }) => line.valid && lineAmount(line.quantity, line.unitPrice) === 0;
+export const nullPosition = (line: { valid: boolean; quantity: number } & UnitPrice) => line.valid && pricedAmount(line.quantity, line) === 0;
 
 export function toLineState(line: EditorLine): LineState {
   return {
@@ -176,8 +183,12 @@ export function toLineState(line: EditorLine): LineState {
     confirmationPosition: line.confirmationPosition ?? null,
     ...(line.deliveryNoteId ? { deliveryNoteId: line.deliveryNoteId } : {}),
     ...(line.kaution ? { kaution: true } : {}),
+    ...artikelFelder(line),
   };
 }
+
+/** Artikel der Position und sein Stand, nur wo es einen gibt */
+const artikelFelder = ({ articleId, articleState = null }: Pick<EditorLine, "articleId" | "articleState">) => (articleId ? { articleId, articleState } : {});
 
 /** Leere Zeile mit Einheit und Satz der letzten */
 export const emptyLine = (unit: string, taxRate: 1900 | 700 | 0): LineState => ({
@@ -219,6 +230,8 @@ export type ParsedLine = InvoiceLineInput &
     confirmationPosition?: number | null;
     deliveryNoteId?: string;
     kaution?: boolean;
+    articleId?: string;
+    articleState?: Artikelstand | null;
     valid: boolean;
     discountError: boolean;
   };
@@ -236,17 +249,17 @@ export function parseArbeitskosten({ arbeitskosten, arbeitsanteil: text, unitPri
   const anteil = parseDiscount(text);
   if (anteil === null) return { arbeitskosten, arbeitsanteil: null, fehler: "Arbeitsanteil fehlt." };
   if (anteil === "ungültig") return { arbeitskosten, arbeitsanteil: null, fehler: "Arbeitsanteil muss ein Prozentsatz bis 100 % oder ein Betrag sein." };
-  const preis = parseEuro(unitPrice);
+  const preis = parseUnitPrice(unitPrice);
   // Ohne lesbaren Einzelpreis meldet nur dessen Feld etwas
-  const problem = preis === null ? null : arbeitsanteilProblem({ unitPrice: preis, arbeitskosten, arbeitsanteil: anteil });
+  const problem = preis === null ? null : arbeitsanteilProblem({ ...preis, arbeitskosten, arbeitsanteil: anteil });
   return { arbeitskosten, arbeitsanteil: anteil, fehler: problem && `${problem}.` };
 }
 
 export function parseLine(eingabe: LineState): ParsedLine {
   const line = wirksam(eingabe);
   const quantity = parseQuantity(line.quantity);
-  const unitPrice = parseEuro(line.unitPrice);
-  const discount = parseEditorDiscount(line.discount, (unitPrice ?? 0) < 0);
+  const price = parseUnitPrice(line.unitPrice);
+  const discount = parseEditorDiscount(line.discount, price !== null && exactOf(price) < 0);
   const { fehler: anteilFehler, ...kosten } = parseArbeitskosten(line);
   const parsed = {
     description: line.description.trim(),
@@ -254,7 +267,7 @@ export function parseLine(eingabe: LineState): ParsedLine {
     itemNumber: line.itemNumber.trim(),
     quantity: quantity ?? 0,
     unit: line.unit,
-    unitPrice: unitPrice ?? 0,
+    ...(price ?? { unitPrice: 0, unitPriceExact: null }),
     taxRate: line.taxRate,
     ...(line.kost1Id === undefined ? {} : { kost1Id: line.kost1Id }),
     ...(line.kost2Id === undefined ? {} : { kost2Id: line.kost2Id }),
@@ -272,14 +285,18 @@ export function parseLine(eingabe: LineState): ParsedLine {
     confirmationPosition: line.confirmationPosition ?? null,
     ...(line.deliveryNoteId ? { deliveryNoteId: line.deliveryNoteId } : {}),
     ...(line.kaution ? { kaution: true } : {}),
+    ...artikelFelder(line),
   } satisfies Partial<ParsedLine>;
   const discountError = discount === "ungültig" || lineDiscountProblem(parsed) !== null;
   return {
     ...parsed,
     discountError,
-    valid: quantity !== null && quantity > 0 && unitPrice !== null && line.description.trim() !== "" && !discountError && anteilFehler === null,
+    valid: quantity !== null && quantity > 0 && price !== null && line.description.trim() !== "" && !discountError && anteilFehler === null,
   };
 }
+
+/** In keiner Position steht ein Preis: Nur dann wechseln netto und brutto mit dem Kunden, sonst hieße ein eingetippter Preis etwas anderes */
+export const ohnePreise = (lines: readonly LineState[]) => lines.every((line) => !line.unitPrice.trim() || exactOf(parseLine(line)) === 0);
 
 /** Felder einer Position mit eigener Prüfung, in der Reihenfolge der Tabelle */
 export const POSITIONS_FELDER = ["bezeichnung", "arbeitsanteil", "menge", "einzelpreis", "rabatt"] as const;
@@ -312,18 +329,18 @@ export function mengeFehler(text: string): string | null {
 
 export function einzelpreisFehler(text: string): string | null {
   if (text.trim() === "") return "Einzelpreis fehlt.";
-  const preis = parseEuro(text);
-  if (preis === null) return "Einzelpreis ist kein gültiger Betrag.";
-  return Math.abs(preis) > LINE_UNIT_PRICE_MAX
+  const preis = parseUnitPrice(text);
+  if (preis === null) return /[.,]\d{5,}/.test(text) ? "Einzelpreis darf höchstens vier Nachkommastellen haben." : "Einzelpreis ist kein gültiger Betrag.";
+  return Math.abs(preis.unitPrice) > LINE_UNIT_PRICE_MAX
     ? `Einzelpreis muss zwischen ${formatDecimal(-LINE_UNIT_PRICE_MAX)} und ${formatDecimal(LINE_UNIT_PRICE_MAX)} liegen.`
     : null;
 }
 
 function rabattFehler(line: PositionsEingabe & { discount: string }): string | null {
-  const unitPrice = parseEuro(line.unitPrice) ?? 0;
-  const discount = parseEditorDiscount(line.discount, unitPrice < 0);
+  const price = parseUnitPrice(line.unitPrice) ?? { unitPrice: 0 };
+  const discount = parseEditorDiscount(line.discount, exactOf(price) < 0);
   if (discount === "ungültig") return RABATT_UNLESBAR;
-  const problem = lineDiscountProblem({ quantity: parseQuantity(line.quantity) ?? 0, unitPrice, discount });
+  const problem = lineDiscountProblem({ quantity: parseQuantity(line.quantity) ?? 0, ...price, discount });
   if (problem) return `${problem}.`;
   return discount?.kind === "betrag" && Math.abs(discount.value) > DISCOUNT_AMOUNT_MAX
     ? `Rabatt darf als Betrag höchstens ${formatDecimal(DISCOUNT_AMOUNT_MAX)} sein.`

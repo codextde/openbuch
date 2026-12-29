@@ -100,8 +100,7 @@ describe.skipIf(!testDatabaseUrl)("Artikel aus sevDesk (Postgres)", { timeout: 3
     expect(result.progress.failed).toEqual([
       expect.objectContaining({ lexofficeId: "part/13", message: expect.stringContaining("Einheit „%“ gibt es in Haben nicht") }),
       expect.objectContaining({ lexofficeId: "part/14", message: "Artikel nicht übernommen: Steuersatz 16 %; Haben kennt 19, 7 und 0 %" }),
-      expect.objectContaining({ lexofficeId: "part/ohne-feld/Einkaufspreis", message: expect.stringContaining("Einkaufspreis bei 1 Artikel") }),
-      expect.objectContaining({ lexofficeId: "part/ohne-feld/Lagerbestand" }),
+      expect.objectContaining({ lexofficeId: "part/ohne-feld/Lagerbestand", message: expect.stringContaining("Lagerbestand bei 1 Artikel") }),
     ]);
     // Nur lesend
     expect(api.calls.every((c) => c.startsWith("GET "))).toBe(true);

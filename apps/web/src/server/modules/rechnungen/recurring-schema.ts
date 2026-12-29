@@ -3,6 +3,7 @@ import { jeReferenz } from "../../../lib/referenzen.ts";
 import { INVOICE_RECURRENCE_PATTERN, isRecurringCalendarDate, PAYMENT_METHODS, PRICE_MODES, SERVICE_PERIOD_KEYS, TAX_TREATMENT_KEYS } from "@haben/core";
 import { z } from "zod";
 import { vertragslaufzeitSchema } from "../../../lib/vertragslaufzeit-eingabe.ts";
+import { vorlagenangabenSchema } from "./belegangaben-schema.ts";
 import { arbeitsanteilIssues, draftLineSchema, invoiceDraftLineSchema } from "./draft-line.ts";
 import { referenceFieldsSchema } from "./order-references.ts";
 import { outgoingTaxDetailsSchema } from "./tax-details.ts";
@@ -59,6 +60,8 @@ export const recurringInputSchema = z.object({
   laufzeit: vertragslaufzeitSchema.optional(),
   /** Angebot, dessen laufende Positionen die Vorlage übernimmt (#4218); nur beim Anlegen */
   quoteId: z.uuid().nullish(),
+  /** Zahlungsbedingung, Titel und QR-Codes (belegangaben.ts); fehlt = unverändert. Die REST-API setzt sie nicht */
+  extras: vorlagenangabenSchema.optional(),
 });
 
 export type RecurringInput = z.input<typeof recurringInputSchema>;
@@ -69,7 +72,17 @@ const { shape } = recurringInputSchema;
 const referenzenOhneVorgabe = jeReferenz((feld) => shape[feld].removeDefault());
 
 export const recurringPatchSchema = recurringInputSchema
-  .omit({ active: true, mode: true, sendByMail: true, groupedNumbering: true, letterheadProfileId: true, contactPersonId: true, laufzeit: true, quoteId: true })
+  .omit({
+    active: true,
+    mode: true,
+    sendByMail: true,
+    groupedNumbering: true,
+    letterheadProfileId: true,
+    contactPersonId: true,
+    laufzeit: true,
+    quoteId: true,
+    extras: true,
+  })
   .extend({
     // Wie bisher: die REST-API hat keine Kostenzuordnungen an Positionen.
     lines: recurringLines(draftLineSchema),

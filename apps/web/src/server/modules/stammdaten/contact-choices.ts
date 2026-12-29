@@ -91,6 +91,11 @@ export async function listCustomerChoicesWithDelivery() {
   return choices("kunde", (c) => ({ land: c.land, lieferanschriften: c.lieferanschriften }));
 }
 
+/** Kunden zur Auswahl in der direkten Auftragsbestätigung, dazu Zahlungsziel und Skonto: Danach richtet sich, ob der Standard gilt */
+export async function listCustomerChoicesWithTerms() {
+  return choices("kunde", (c) => ({ paymentTermDays: c.paymentTermDays, skonto: c.skonto }));
+}
+
 /** Kunden zur Auswahl beim Übernehmen einer Fremdrechnung, dazu Land und Sondergebiet für die Frage nach Privatkunden im EU-Ausland (#3656) */
 export async function listCustomerChoicesWithCountry(): Promise<ContactChoice[]> {
   return choices("kunde", (c) => ({ land: c.land, plz: c.plz, vatTerritory: c.vatTerritory }));
