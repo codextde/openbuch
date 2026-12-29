@@ -1,4 +1,4 @@
-import type { BasisPoints, Cents } from "../money.ts";
+import type { Cents } from "../money.ts";
 import {
   alsGanzzahl,
   type Dezimal,
@@ -16,19 +16,19 @@ import {
   plus,
   runden,
 } from "./dezimal.ts";
+import type { PapAusgabe, PapEingabe, PapSonstigerBezug, PapSonstigerBezugAusgabe } from "./pap-typen.ts";
 
 /**
  * Lohnsteuer, Solidaritätszuschlag und Bemessungsgrundlage der Kirchensteuer für einen laufenden
- * Lohnzahlungszeitraum nach dem Programmablaufplan (PAP) des BMF für die maschinelle Berechnung der Lohnsteuer.
+ * Lohnzahlungszeitraum und für sonstige Bezüge nach dem Programmablaufplan (PAP) des BMF für die maschinelle Berechnung der Lohnsteuer.
  *
  * Von Hand aus dem amtlichen PAP-XML übertragen (Herkunft und Version in `pap-2025.ts` und `pap-2026.ts`).
  * Die Seitenangaben beziehen sich auf den PAP 2026. Die Namen der Felder sind die des PAP. Der PAP rechnet
  * mit veränderlichen Feldern einer Java-Klasse; hier gibt jede Methode ihre Ergebnisse zurück.
  *
- * Übertragen ist nur der laufende Arbeitslohn ohne Versorgungsbezüge, Altersentlastungsbetrag, Freibetrag,
- * Hinzurechnungsbetrag und Faktorverfahren. Mit diesen Eingaben sind im PAP FVB, FVBZ, ALTE, JLFREIB und JLHINZU
- * null und f = 1; `lohnsteuer` in `index.ts` lehnt die übrigen Fälle ab, bevor sie hier ankommen. Sonstige
- * Bezüge (MSONST) fehlen ganz: Ohne SONSTB und MBV ändert MSONST an LSTLZZ, SOLZLZZ und BK nichts.
+ * Übertragen sind der laufende Arbeitslohn, für 2026 auch sonstige Bezüge (MSONST) und der Altersentlastungsbetrag. Ohne
+ * Versorgungsbezüge sind im PAP FVB und FVBZ null; `lohnsteuer` in `index.ts` lehnt die übrigen Fälle ab, bevor sie hier
+ * ankommen.
  */
 
 /** Werte eines Jahres, die im PAP als Zahlen in den Methoden stehen */
@@ -86,51 +86,13 @@ export interface Pap2026 extends PapBasis {
   jahr: 2026;
   BBGRVALV: Dezimal;
   AVSATZAN: Dezimal;
+  /** TAB4: Prozentsätze des Altersentlastungsbetrags nach dem Jahr nach Vollendung des 64. Lebensjahres (§ 24a EStG) */
+  altersentlastung: readonly Dezimal[];
+  /** Höchstbetrag zum vollen Satz (TAB5 ist TAB4 mal diesem Betrag) */
+  altersentlastungHoechstbetrag: Dezimal;
 }
 
 export type PapJahr = Pap2025 | Pap2026;
-
-/** Eingaben des PAP, die hier gerechnet werden; geprüft in `index.ts` */
-export interface PapEingabe {
-  /** Lohnzahlungszeitraum: 1 = Jahr, 2 = Monat, 3 = Woche, 4 = Tag */
-  LZZ: 1 | 2 | 3 | 4;
-  /** Steuerpflichtiger Arbeitslohn für den Lohnzahlungszeitraum in Cent */
-  RE4: Cents;
-  /** Steuerklasse 1 bis 6 */
-  STKL: 1 | 2 | 3 | 4 | 5 | 6;
-  /** Zahl der Freibeträge für Kinder in Tausendsteln (im PAP mit einer Dezimalstelle: 1,5 = 1500) */
-  ZKF: number;
-  /** 1, wenn der Arbeitnehmer nicht in der gesetzlichen Rentenversicherung pflichtversichert ist */
-  KRV: 0 | 1;
-  /** 1, wenn der Arbeitnehmer nicht in der Arbeitslosenversicherung pflichtversichert ist */
-  ALV: 0 | 1;
-  /** Kassenindividueller Zusatzbeitragssatz in Basispunkten (im PAP Prozent: 2,50 % = 250) */
-  KVZ: BasisPoints;
-  /** 1, wenn der Arbeitnehmer ausschließlich privat krankenversichert ist */
-  PKV: 0 | 1;
-  /** Beiträge zur privaten Basiskranken- und Pflege-Pflichtversicherung, Monatsbetrag in Cent */
-  PKPV: Cents;
-  /** Arbeitgeberzuschuss in Cent pro Monat. Im PAP 2025 entscheidet nur, ob es einen Zuschuss gibt (PKV = 2). */
-  PKPVAGZ: Cents;
-  /** 1, wenn die Besonderheiten der Pflegeversicherung in Sachsen gelten */
-  PVS: 0 | 1;
-  /** 1, wenn der Arbeitnehmer den Zuschlag für Kinderlose zur Pflegeversicherung zahlt */
-  PVZ: 0 | 1;
-  /** Zahl der Beitragsabschläge in der Pflegeversicherung für das 2. bis 5. Kind (0 bis 4) */
-  PVA: 0 | 1 | 2 | 3 | 4;
-  /** Religionsgemeinschaft; größer 0 heißt kirchensteuerpflichtig */
-  R: number;
-}
-
-/** Ausgaben des PAP in Cent */
-export interface PapAusgabe {
-  /** Für den Lohnzahlungszeitraum einzubehaltende Lohnsteuer */
-  LSTLZZ: Cents;
-  /** Für den Lohnzahlungszeitraum einzubehaltender Solidaritätszuschlag */
-  SOLZLZZ: Cents;
-  /** Bemessungsgrundlage für die Kirchenlohnsteuer */
-  BK: Cents;
-}
 
 const ZAHL1 = dez("1");
 const ZAHL2 = dez("2");
@@ -150,13 +112,13 @@ function mpara(e: PapEingabe, p: PapJahr): { KVSATZAN: Dezimal; PVSATZAN: Dezima
   return { KVSATZAN, PVSATZAN };
 }
 
-/** MRE4JL (PAP Seite 15): Arbeitslohn auf ein Jahr hochgerechnet, in Euro mit zwei Nachkommastellen */
-function mre4jl(e: PapEingabe): Dezimal {
-  const RE4 = ganzzahl(e.RE4);
-  if (e.LZZ === 1) return geteilt(RE4, ZAHL100, 2, "ab");
-  if (e.LZZ === 2) return geteilt(mal(RE4, ZAHL12), ZAHL100, 2, "ab");
-  if (e.LZZ === 3) return geteilt(mal(RE4, ZAHL360), ZAHL700, 2, "ab");
-  return geteilt(mal(RE4, ZAHL360), ZAHL100, 2, "ab");
+/** MRE4JL (PAP Seite 15): Arbeitslohn, Freibetrag oder Hinzurechnungsbetrag des Zeitraums auf ein Jahr hochgerechnet, in Euro mit zwei Nachkommastellen */
+function mre4jl(cent: Cents, LZZ: PapEingabe["LZZ"]): Dezimal {
+  const betrag = ganzzahl(cent);
+  if (LZZ === 1) return geteilt(betrag, ZAHL100, 2, "ab");
+  if (LZZ === 2) return geteilt(mal(betrag, ZAHL12), ZAHL100, 2, "ab");
+  if (LZZ === 3) return geteilt(mal(betrag, ZAHL360), ZAHL700, 2, "ab");
+  return geteilt(mal(betrag, ZAHL360), ZAHL100, 2, "ab");
 }
 
 /** UPANTEIL (PAP Seite 32): Anteil eines Jahresbetrags in Cent für den Lohnzahlungszeitraum */
@@ -303,9 +265,8 @@ function mst5_6(ZZX: Dezimal, p: PapJahr): Dezimal {
   return kleiner(HOCH, VERGL) ? HOCH : VERGL;
 }
 
-/** MLSTJAHR mit UPMLST (PAP Seiten 23 und 25): Jahressteuer in Euro auf ZRE4 nach Abzug von ZTABFB und VSP */
-function mlstjahr(e: PapEingabe, ZRE4: Dezimal, ZTABFB: Dezimal, KZTAB: 1 | 2, VSP: Dezimal, p: PapJahr): Dezimal {
-  const ZVE = minus(minus(ZRE4, ZTABFB), VSP);
+/** UPMLST (PAP Seite 25) mit dem Tarif: Jahressteuer in Euro auf das zu versteuernde Einkommen */
+function upmlst(e: PapEingabe, ZVE: Dezimal, KZTAB: 1 | 2, p: PapJahr): Dezimal {
   const X = kleiner(ZVE, ZAHL1) ? NULL : runden(geteiltExakt(ZVE, ganzzahl(KZTAB)), 0, "ab");
   return e.STKL < 5 ? uptab(X, KZTAB, p) : mst5_6(X, p);
 }
@@ -322,19 +283,51 @@ function msolz(e: PapEingabe, JBMG: Dezimal, KZTAB: 1 | 2, p: PapJahr): { SOLZLZ
   return { SOLZLZZ: solz(), BK: e.R > 0 ? upanteil(mal(JBMG, ZAHL100), e.LZZ) : NULL };
 }
 
+/** MRE4ALTE (PAP Seite 17): Altersentlastungsbetrag in Euro; bei Jahren vor 2006 gilt die erste, ab 2058 die letzte Zeile */
+function mre4alte(e: PapEingabe, ZRE4J: Dezimal, p: PapJahr): Dezimal {
+  if (e.ALTER1 === 0 || p.jahr === 2025) return NULL;
+  const satz = p.altersentlastung[Math.min(Math.max(e.AJAHR - 2005, 0), p.altersentlastung.length - 1)]!;
+  return kleinster(runden(mal(ZRE4J, satz), 0, "auf"), mal(satz, p.altersentlastungHoechstbetrag));
+}
+
+/** MRE4ABZ, MZTABFB und MLSTJAHR (PAP Seiten 20, 22 und 23): zu versteuerndes Einkommen eines Jahresarbeitslohns */
+function einkommen(e: PapEingabe, j: { ZRE4J: Dezimal; JLFREIB: Dezimal; JLHINZU: Dezimal; entschaedigung?: Dezimal }, p: PapJahr) {
+  const ZRE4 = groesster(runden(plus(minus(minus(j.ZRE4J, mre4alte(e, j.ZRE4J, p)), j.JLFREIB), j.JLHINZU), 2, "ab"), NULL);
+  const { ZTABFB, KZTAB, KFB } = mztabfb(e, ZRE4, p);
+  const ZRE4VP = minus(j.ZRE4J, j.entschaedigung ?? NULL);
+  const VSP = p.jahr === 2025 ? upevp2025(e, ZRE4VP, p) : upevp2026(e, ZRE4VP, p);
+  return { ZVE: minus(minus(ZRE4, ZTABFB), VSP), KZTAB, KFB };
+}
+
 /**
- * MAIN mit MRE4JL, MRE4ABZ und MBERECH (PAP Seiten 13, 15, 20 und 21). Die Lohnsteuer rechnet ohne,
- * Solidaritätszuschlag und Kirchensteuer mit den Freibeträgen für Kinder (§ 51a Abs. 2a EStG).
+ * MAIN mit MRE4JL und MBERECH (PAP Seiten 13, 15 und 21). Die Lohnsteuer rechnet ohne, Solidaritätszuschlag und
+ * Kirchensteuer mit den Freibeträgen für Kinder (§ 51a Abs. 2a EStG).
  */
 export function papLaufenderArbeitslohn(e: PapEingabe, p: PapJahr): PapAusgabe {
-  const ZRE4J = mre4jl(e);
-  const ZRE4 = groesster(runden(ZRE4J, 2, "ab"), NULL);
-  const { ZTABFB, KZTAB, KFB } = mztabfb(e, ZRE4, p);
-  const VSP = p.jahr === 2025 ? upevp2025(e, ZRE4J, p) : upevp2026(e, ZRE4J, p);
-
-  const LSTJAHR = runden(mlstjahr(e, ZRE4, ZTABFB, KZTAB, VSP, p), 0, "ab");
+  const jahreslohn = { ZRE4J: mre4jl(e.RE4, e.LZZ), JLFREIB: mre4jl(e.LZZFREIB, e.LZZ), JLHINZU: mre4jl(e.LZZHINZU, e.LZZ) };
+  const { ZVE, KZTAB, KFB } = einkommen(e, jahreslohn, p);
+  const jahressteuer = (zve: Dezimal) => runden(mal(upmlst(e, zve, KZTAB, p), ganzzahl(e.f, 3)), 0, "ab");
+  const LSTJAHR = jahressteuer(ZVE);
   const LSTLZZ = upanteil(mal(LSTJAHR, ZAHL100), e.LZZ);
-  const JBMG = e.ZKF > 0 ? runden(mlstjahr(e, ZRE4, plus(ZTABFB, KFB), KZTAB, VSP, p), 0, "ab") : LSTJAHR;
+  const JBMG = e.ZKF > 0 ? jahressteuer(minus(ZVE, KFB)) : LSTJAHR;
   const { SOLZLZZ, BK } = msolz(e, JBMG, KZTAB, p);
   return { LSTLZZ: alsGanzzahl(LSTLZZ), SOLZLZZ: alsGanzzahl(SOLZLZZ), BK: alsGanzzahl(BK) };
+}
+
+/**
+ * MSONST mit MOSONST, MRE4SONST, STSMIN und MSOLZSTS (PAP Seiten 33 bis 37): Unterschied der Jahressteuer mit und ohne den
+ * sonstigen Bezug (§ 39b Abs. 3 EStG). Der Solidaritätszuschlag fällt an, sobald die Jahressteuer nach Abzug der
+ * Kinderfreibeträge über der Freigrenze liegt, dann ohne Milderungszone.
+ */
+export function papSonstigerBezug(e: PapEingabe, b: PapSonstigerBezug, p: Pap2026): PapSonstigerBezugAusgabe {
+  const euro = (cent: Cents) => geteilt(ganzzahl(cent), ZAHL100, 2, "ab");
+  const freibetraege = { JLFREIB: euro(b.JFREIB), JLHINZU: euro(b.JHINZU) };
+  const f = ganzzahl(e.f, 3);
+  const ohne = einkommen(e, { ZRE4J: euro(b.JRE4), ...freibetraege }, p);
+  const mit = einkommen(e, { ZRE4J: euro(b.JRE4 + b.SONSTB), ...freibetraege, entschaedigung: euro(b.SONSTENT) }, p);
+  const mehr = minus(upmlst(e, mit.ZVE, mit.KZTAB, p), upmlst(e, ohne.ZVE, ohne.KZTAB, p));
+  const STS = mal(groesster(runden(mal(mehr, f), 0, "ab"), NULL), ZAHL100);
+  const SOLZSBMG = runden(mal(upmlst(e, e.ZKF > 0 ? minus(mit.ZVE, mit.KFB) : mit.ZVE, mit.KZTAB, p), f), 0, "ab");
+  const SOLZS = groesser(SOLZSBMG, mal(p.SOLZFREI, ganzzahl(mit.KZTAB))) ? geteilt(mal(STS, p.solzSatz), ZAHL100, 0, "ab") : NULL;
+  return { STS: alsGanzzahl(STS), SOLZS: alsGanzzahl(SOLZS), BKS: e.R > 0 ? alsGanzzahl(STS) : 0 };
 }

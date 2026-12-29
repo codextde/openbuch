@@ -3,7 +3,7 @@ import { letzterZahltagVorjahr } from "./lohnsteuer-anmeldung.ts";
 import type { Konfession, LohnStammdaten } from "./lohnabrechnung/typen.ts";
 import { privateVorsorge2025 } from "./lohnsteuer/index.ts";
 import type { Cents } from "./money.ts";
-import type { SvBeitraege } from "./sozialversicherung/index.ts";
+import { svBeschaeftigtJahr, type SvBeitraege } from "./sozialversicherung/index.ts";
 import type { Bundesland } from "./steuernummer.ts";
 
 /*
@@ -18,8 +18,7 @@ import type { Bundesland } from "./steuernummer.ts";
  *   rechnet Haben nicht; Zeilen 8 bis 21 bleiben leer).
  * - Zeilen 22a und 23a: Anteile zur gesetzlichen Rentenversicherung; 25 bis 27: die vom Lohn einbehaltenen Beiträge zur
  *   Kranken-, Pflege- und Arbeitslosenversicherung. Zeile 24 (steuerfreie Zuschüsse nach § 3 Nr. 62 EStG) kommt nicht vor:
- *   Haben rechnet keinen Zuschuss. Liegt das Entgelt über der Beitragsbemessungsgrenze der Krankenversicherung, kann die
- *   Versicherung freiwillig sein; dann gälten für Zeilen 24 bis 26 andere Regeln, deshalb ist das nicht unterstützt.
+ *   Privat und freiwillig Versicherte bescheinigt Haben nicht, für sie gälten in Zeilen 24 bis 26 andere Regeln.
  * - Minijobs mit Pauschsteuer bekommen keine Bescheinigung (§ 41b Abs. 6 EStG).
  * - Der Großbuchstabe U (Zeile 2, § 41 Abs. 1 Satz 5 EStG) kommt nicht vor: Haben verlangt für jeden Monat der
  *   Beschäftigung im Jahr eine Abrechnung; fehlt ein Monat, ist die Bescheinigung nicht fertig.
@@ -131,14 +130,16 @@ function nichtUnterstuetzt(a: LstbAbrechnung, jahr: number): string | null {
   }
   if (s.art === "minijob") return `Ein Minijob ohne Pauschsteuer (${monat}) bescheinigt Haben nicht.`;
   if (s.faktor !== 1000) return `Das Faktorverfahren (${monat}) bescheinigt Haben nicht.`;
-  if (s.kv.art === "privat" && s.kv.arbeitgeberzuschuss > 0)
+  if ((s.freibetrag ?? 0) > 0 || (s.hinzurechnung ?? 0) > 0) return `Einen Frei- oder Hinzurechnungsbetrag (${monat}) bescheinigt Haben nicht.`;
+  if (s.kv.art === "privat" && (s.art === "beschaeftigt" || s.kv.arbeitgeberzuschuss > 0))
     return `Einen Zuschuss zur privaten Krankenversicherung (${monat}) bescheinigt Haben nicht (Zeile 24).`;
+  if (s.kv.art === "gesetzlich" && s.kv.freiwillig) return `Die Beiträge freiwillig Versicherter (${monat}, Zeilen 24 bis 26) bescheinigt Haben nicht.`;
   // Über der BBG der KV (zugleich besondere Jahresarbeitsentgeltgrenze, § 6 Abs. 7 SGB V) kann die Versicherung freiwillig
-  // sein. Verglichen wird das Entgelt mit der Grenze, nicht mit der Bemessung: Im Übergangsbereich ist die beitragspflichtige
+  // sein; steht es nicht in den Stammdaten, bleibt es offen. Verglichen wird das Entgelt mit der Grenze, nicht mit der Bemessung: Im Übergangsbereich ist die beitragspflichtige
   // Einnahme kleiner als das Entgelt (§ 20 Abs. 2a SGB IV), ohne dass die Grenze erreicht wäre.
-  // Nur der Altbestand aus 2026 braucht die Grenze (§ 2 Abs. 2 SVBezGrV 2026, https://www.gesetze-im-internet.de/svbezgrv_2026/).
-  const bbgKv = jahr === 2026 ? 5812_50 : undefined;
-  if (s.art === "beschaeftigt" && (bbgKv === undefined || a.svBrutto > bbgKv)) {
+  const bbgKv = svBeschaeftigtJahr(jahr)?.werte.bbgKv;
+  const ungeklaert = s.kv.art === "gesetzlich" && s.kv.freiwillig === undefined;
+  if (s.art === "beschaeftigt" && (bbgKv === undefined || (ungeklaert && a.svBrutto > bbgKv))) {
     return `Im ${monat} liegt das Entgelt über der Beitragsbemessungsgrenze der Krankenversicherung; ob die Versicherung freiwillig ist (Zeilen 24 bis 26), weiß Haben nicht.`;
   }
   return null;

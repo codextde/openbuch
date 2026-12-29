@@ -181,16 +181,16 @@ describe.skipIf(!testDatabaseUrl)("MCP: Lohn (Postgres, #1517)", () => {
     expect(await staende()).toMatchObject({ "Erika Muster": "storniert" });
   });
 
-  it("wer nicht in Haben abgerechnet wird, ist extern, auch mit altem Entwurf", async () => {
-    await modul.saveEmployee(actor, null, GGF);
-    await entwuerfe();
-    // Altbestand der Stufe C, den die Oberfläche nicht mehr anlegt
-    await sql.begin(async (tx) => {
-      await tx`set local session_replication_role = replica`;
-      await tx`update employees set art = 'beschaeftigt'`;
-      await tx`update payslips set stufe = 'C', mitarbeiter = jsonb_set(mitarbeiter, '{lohn,art}', '"beschaeftigt"')`;
-    });
+  it("wer laut Vermerk extern abgerechnet wird oder ruht, ist extern oder ruhend; ein Entwurf geht vor", async () => {
+    const id = await modul.saveEmployee(actor, null, GGF);
+    await modul.saveLohnVermerke(actor, id, [{ von: "2026-10", bis: "2026-10", grund: "extern" }]);
     expect(await staende()).toEqual({ "Erika Muster": "extern" });
+    await modul.saveLohnVermerke(actor, id, [{ von: "2026-10", bis: null, grund: "ruhend" }]);
+    expect(await staende()).toEqual({ "Erika Muster": "ruhend" });
+    await modul.saveLohnVermerke(actor, id, []);
+    await entwuerfe();
+    await modul.saveLohnVermerke(actor, id, [{ von: "2026-10", bis: null, grund: "ruhend" }]);
+    expect(await staende()).toEqual({ "Erika Muster": "entwurf" });
   });
 
   it("Zahltag im Folgemonat: die Anmeldung des Monats und die mit seinem Lohn", async () => {

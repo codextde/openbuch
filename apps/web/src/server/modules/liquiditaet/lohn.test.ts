@@ -1,7 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
-import { ACTOR, AUSHILFE, dkbCsv, firma, GGF, MINIJOB } from "./test-liquiditaet.ts";
+import { ACTOR, ANGESTELLT, dkbCsv, firma, GGF, MINIJOB } from "./test-liquiditaet.ts";
 
 /*
  * Lohnauszahlung in der Liquiditätsvorschau (#1381) gegen Postgres: Abrechnungen, Läufe und Saldo der Lohnverbindlichkeit
@@ -45,7 +45,7 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
   async function monat(month: number, zahltag: string) {
     await lohn.abrechnen(ACTOR, { year: 2026, month, zahltag });
     for (const p of await sql<{ id: string }[]>`select id from payslips where year = 2026 and month = ${month} and locked_at is null`) {
-      await lohn.festschreiben(ACTOR, { id: p.id }, zahltag < HEUTE ? zahltag : HEUTE);
+      await lohn.festschreiben(ACTOR, { id: p.id, gegengeprueft: true }, zahltag < HEUTE ? zahltag : HEUTE);
     }
   }
 
@@ -62,10 +62,10 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
   const saldo = async (konto: string) =>
     Number((await sql`select coalesce(sum(credit - debit), 0)::int as s from journal_lines where account = ${konto}`)[0]!.s);
 
-  it("GmbH, SKR04: gebuchte Monate mit dem offenen Teil aus 3720, Zahlung im Bankabgleich, Storno, Jahreswechsel fortgeschrieben", async () => {
+  it("GmbH, SKR04: gebuchte Monate mit dem offenen Teil aus 3720, Zahlung im Bankabgleich, Storno, Jahreswechsel gerechnet", async () => {
     await neu("gmbh", "SKR04", "soll");
     await lohn.saveEmployee(ACTOR, null, GGF);
-    await lohn.saveEmployee(ACTOR, null, AUSHILFE);
+    await lohn.saveEmployee(ACTOR, null, ANGESTELLT);
     await monat(10, "2026-10-30");
     await monat(11, "2026-11-30");
     const ggf = await auszahlung("Muster", 11);
@@ -91,9 +91,9 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
       ["2026-10-30", max, "fest", "Löhne Oktober 2026", "2026-10"],
       ["2026-11-30", ggf + max, "fest", "Löhne November 2026", "2026-11"],
       ["2026-12-31", ggf + max, "erwartet", "Löhne Dezember 2026", "2026-12"],
-      // Für 2027 hat Haben noch keine Jahreswerte: die letzte Abrechnung fortgeschrieben
-      ["2027-01-29", ggf + max, "geschaetzt", "Löhne Januar 2027", "2027-01"],
-      ["2027-02-26", ggf + max, "geschaetzt", "Löhne Februar 2027", "2027-02"],
+      // 2027 mit den Werten des neuen Jahres gerechnet; an den Abzügen ändert sich hier nichts
+      ["2027-01-29", ggf + max, "erwartet", "Löhne Januar 2027", "2027-01"],
+      ["2027-02-26", ggf + max, "erwartet", "Löhne Februar 2027", "2027-02"],
     ]);
     // Gegenprobe: Was offen und gebucht ist, ist der Saldo von 3720
     expect(r.posten.filter((p) => p.quelle.art === "lohn" && p.datum < "2026-12-01").reduce((s, p) => s + p.betrag, 0)).toBe(await saldo("3720"));
@@ -198,16 +198,31 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
     expect(kurz(r)).toEqual([
       ["2026-11-30", 581_29, "erwartet", "Löhne November 2026", "2026-11"],
       ["2026-12-31", 581_29, "erwartet", "Löhne Dezember 2026", "2026-12"],
-      // Mia ist ausgetreten; Tom ab Januar 2027 ohne Jahreswerte und ohne eigene Abrechnung
+      // Mia ist ausgetreten; ab Januar nur noch Tom
+      ["2027-01-29", 581_29, "erwartet", "Löhne Januar 2027", "2027-01"],
+      ["2027-02-26", 581_29, "erwartet", "Löhne Februar 2027", "2027-02"],
     ]);
     expect(r.hinweise).toEqual([
       "Eintritt oder Austritt im Dezember 2026: Lohn, Lohnsteuer und Beiträge dieses Teilmonats kennt die Vorschau erst mit der Abrechnung.",
-      "Für Januar 2027 lässt sich ein Lohn weder aus den Stammdaten rechnen noch aus einer früheren Abrechnung fortschreiben; er fehlt mit Lohnsteuer und Beiträgen.",
-      "Für Februar 2027 lässt sich ein Lohn weder aus den Stammdaten rechnen noch aus einer früheren Abrechnung fortschreiben; er fehlt mit Lohnsteuer und Beiträgen.",
     ]);
     // Die Vorschau stellt den Hinweis zu den Einkommensteuer-Vorauszahlungen voran (#2739)
     const { EST_VORAUSZAHLUNG_UNBEKANNT } = await import("./vorauszahlungen.ts");
     expect((await liquiditaet.liquiditaetsvorschau(HEUTE, "13w")).hinweise).toEqual([EST_VORAUSZAHLUNG_UNBEKANNT, ...r.hinweise]);
+  });
+
+  it("Einzelunternehmen, SKR03: Eine ruhende Beschäftigung kostet nichts, eine Lücke ohne Bundesland steht als Hinweis da", async () => {
+    await neu("einzelunternehmen", "SKR03", "ist");
+    await stammdaten.setLiquiditaetLohn(ACTOR, true);
+    const mia = await lohn.saveEmployee(ACTOR, null, MINIJOB);
+    await lohn.abrechnen(ACTOR, { year: 2026, month: 11, zahltag: "2026-11-30" });
+    await lohn.saveLohnVermerke(ACTOR, mia, [{ von: "2026-12", bis: null, grund: "ruhend" }]);
+    expect(kurz(await laden())).toEqual([["2026-11-30", 581_29, "erwartet", "Löhne November 2026", "2026-11"]]);
+    await lohn.saveLohnVermerke(ACTOR, mia, []);
+    await sql`delete from payslips`;
+    await sql`update company set bundesland = null`;
+    expect((await laden()).hinweise).toContain(
+      "Für Januar 2027 lässt sich ein Lohn weder aus den Stammdaten rechnen noch aus einer früheren Abrechnung fortschreiben; er fehlt mit Lohnsteuer und Beiträgen.",
+    );
   });
 
   it("Einzelunternehmen, SKR03: Ein Austritt im Lauf des Monats ist ein Hinweis, nicht fortgeschrieben", async () => {
@@ -224,7 +239,7 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
 
   it("GmbH, SKR04: Fortgeschrieben wird die letzte Abrechnung mit dem Monatsgehalt, nicht eine mit anderem Entgelt", async () => {
     await neu("gmbh", "SKR04", "soll");
-    await lohn.saveEmployee(ACTOR, null, GGF);
+    const employeeId = await lohn.saveEmployee(ACTOR, null, GGF);
     await monat(10, "2026-10-30");
     await lohn.abrechnen(ACTOR, { year: 2026, month: 11, zahltag: "2026-11-30" });
     const [entwurf] = await sql<{ id: string }[]>`select id from payslips where month = 11`;
@@ -232,6 +247,8 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
     const oktober = await auszahlung("Muster", 10);
     const november = await auszahlung("Muster", 11);
     expect(november).toBeGreaterThan(oktober);
+    // Ab Januar versicherungspflichtig: Die Stammdaten lassen sich so nicht mehr rechnen
+    await lohn.saveEmployee(ACTOR, employeeId, { ...GGF, statusfeststellung: "versicherungspflichtig" }, { gueltigAb: "2027-01" });
     const r = await laden();
     expect(kurz(r).filter((p) => p[2] === "geschaetzt")).toEqual([
       ["2027-01-29", oktober, "geschaetzt", "Löhne Januar 2027", "2027-01"],

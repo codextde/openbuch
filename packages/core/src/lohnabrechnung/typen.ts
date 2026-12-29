@@ -1,8 +1,14 @@
 import type { BasisPoints, Cents } from "../money.ts";
-import type { SvBeitraege } from "../sozialversicherung/index.ts";
+import type { SvBeitraege, Ueberschreitung } from "../sozialversicherung/index.ts";
 import type { Bundesland } from "../steuernummer.ts";
 
-/** Einschließlich der Beschäftigungsart früherer Abrechnungen (Stufe C). */
+/**
+ * Beschäftigungsarten, die Haben abrechnet, in Stufen nach Risiko (docs/lohn.md):
+ * A) Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht, nur Lohnsteuer;
+ * B) Minijob im gewerblichen Bereich mit Pauschsteuer;
+ * C) sozialversicherungspflichtig Beschäftigte mit laufendem Monatsgehalt, bis ein echter Fall gegen ein Lohnprogramm
+ *    gegengerechnet ist nur als „Entwurf, gegenprüfen“.
+ */
 export const BESCHAEFTIGUNGSARTEN = {
   ggf: "Gesellschafter-Geschäftsführer ohne SV-Pflicht",
   minijob: "Minijob (geringfügig entlohnt)",
@@ -27,13 +33,21 @@ export type Konfession = keyof typeof KONFESSIONEN;
 
 /** Krankenversicherung: gesetzlich mit dem Zusatzbeitrag der Kasse, oder privat mit dem Monatsbeitrag zur Basisabsicherung */
 export type LohnKrankenversicherung =
-  | { art: "gesetzlich"; zusatzbeitrag: BasisPoints }
+  | {
+      art: "gesetzlich";
+      zusatzbeitrag: BasisPoints;
+      /** Freiwilliges Mitglied über der Jahresarbeitsentgeltgrenze, der Arbeitgeber führt den Beitrag ab (Beitragsgruppe 9) */
+      freiwillig?: boolean;
+    }
   | {
       art: "privat";
       /** Beiträge zur privaten Basiskranken- und Pflege-Pflichtversicherung im Monat (PKPV im PAP) */
       basisbeitrag: Cents;
-      /** Zuschuss des Arbeitgebers dazu im Monat */
+      /** Zuschuss des Arbeitgebers dazu im Monat; bei Beschäftigten gerechnet statt eingetragen */
       arbeitgeberzuschuss: Cents;
+      /** Tatsächliche Monatsbeiträge mit allen Tarifen und Angehörigen: Grenze des Zuschusses bei Beschäftigten */
+      beitragKv?: Cents;
+      beitragPv?: Cents;
     };
 
 /** Was die Abrechnung aus den Stammdaten eines Mitarbeiters braucht */
@@ -58,7 +72,18 @@ export interface LohnStammdaten {
   umlagen: { u1: BasisPoints | null; u2: BasisPoints };
   /** Nur im Minijob */
   minijob: { rvBefreit: boolean; pauschsteuer: boolean };
+  /** Freibetrag und Hinzurechnungsbetrag im Monat aus den ELStAM */
+  freibetrag?: Cents;
+  hinzurechnung?: Cents;
+  /** Vertragliche Sonderzahlungen im Jahr, etwa Weihnachtsgeld: zählen zum regelmäßigen Entgelt */
+  sonderzahlungen?: Cents;
+  /** false: Übergangsbereich nicht anwenden, obwohl das regelmäßige Entgelt darin liegt */
+  uebergangsbereich?: boolean;
 }
+
+/** Regelmäßiges Monatsentgelt mit einem Zwölftel der vertraglichen Sonderzahlungen (§ 20 Abs. 2, § 8 Abs. 1 SGB IV) */
+export const regelmaessigesEntgelt = (s: Pick<LohnStammdaten, "monatsgehalt" | "sonderzahlungen">): Cents =>
+  s.monatsgehalt + Math.round((s.sonderzahlungen ?? 0) / 12);
 
 export interface LohnabrechnungEingabe {
   jahr: number;
@@ -69,6 +94,35 @@ export interface LohnabrechnungEingabe {
   bundesland: Bundesland;
   /** Laufendes Entgelt dieses Monats in Cent; ohne Angabe das Monatsgehalt */
   entgelt?: Cents;
+  /** Minijob über der Geringfügigkeitsgrenze: der unvorhersehbare Grund (§ 8 Abs. 1b SGB IV) */
+  ueberschreitung?: Ueberschreitung;
+  einmalzahlung?: EinmalzahlungEingabe;
+  /** Für Altersentlastungsbetrag und Regelaltersgrenze, JJJJ-MM-TT; ohne Angabe gilt beides als nicht erreicht */
+  geburtsdatum?: string;
+}
+
+/** Einmalig gezahltes Entgelt neben dem laufenden: Weihnachts- und Urlaubsgeld, Prämie, Tantieme */
+export interface EinmalzahlungEingabe {
+  bezeichnung: string;
+  betrag: Cents;
+  /** Arbeitslohn früherer Arbeitgeber dieses Jahres nach der Lohnsteuerbescheinigung (§ 39b Abs. 3 Satz 2 EStG) */
+  vorarbeitgeber?: Cents;
+  jahr: Jahresstand;
+}
+
+/** Stand des Kalenderjahres vor dem Monat, aus dessen festgeschriebenen Abrechnungen */
+export interface Jahresstand {
+  /** Zahl der abgerechneten Monate */
+  monate: number;
+  /** Steuerpflichtiger Arbeitslohn mit sonstigen Bezügen */
+  arbeitslohn: Cents;
+  /** Summen der monatlichen Beträge aus den ELStAM */
+  freibetrag: Cents;
+  hinzurechnung: Cents;
+  /** Beitragspflichtiges Entgelt je Bemessungsgrenze */
+  beitragspflichtig: { kv: Cents; pv: Cents; rvAv: Cents };
+  /** Summe der Einmalzahlungen */
+  einmalig: Cents;
 }
 
 /**
@@ -84,14 +138,26 @@ export interface Bestandteil {
   pauschalBesteuert: boolean;
   svPflichtig: boolean;
   gesamtbrutto: boolean;
+  /** Steuern auf eine Einmalzahlung; in den Summen der Abrechnung enthalten, die Bescheinigung nennt sie getrennt (§ 1 Abs. 2 Nr. 3 EntgBV) */
+  steuern?: Steuern;
+  /** Angabe zur Einmalzahlung, mit der die Steuer gerechnet ist */
+  vorarbeitgeber?: Cents;
+}
+
+export interface Steuern {
+  lohnsteuer: Cents;
+  soli: Cents;
+  kirchensteuer: Cents;
 }
 
 export interface Lohnabrechnung {
-  stufe: "A" | "B";
+  stufe: "A" | "B" | "C";
+  /** Stufe C: bis zur Gegenprobe mit einem Lohnprogramm oder der Steuerberatung nur als Entwurf zu verstehen */
+  gegenpruefen: boolean;
   bestandteile: Bestandteil[];
   /** Gesamtbruttoentgelt (§ 1 Abs. 2 Nr. 2 Buchst. c EBV) */
   brutto: Cents;
-  /** Steuerpflichtiger laufender Arbeitslohn (RE4 im PAP) */
+  /** Steuerpflichtiger Arbeitslohn, laufend (RE4 im PAP) und einmalig (SONSTB) */
   steuerBrutto: Cents;
   /** Sozialversicherungsbruttoentgelt */
   svBrutto: Cents;

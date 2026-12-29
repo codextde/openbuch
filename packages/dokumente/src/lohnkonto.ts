@@ -1,4 +1,4 @@
-import { formatDecimal, type Lohnkonto } from "@haben/core";
+import { formatDecimal, type Lohnkonto, lohnkontoArt } from "@haben/core";
 import { formatDate } from "./format.ts";
 import { renderBlattPdf } from "./pdf.ts";
 
@@ -23,7 +23,7 @@ export function lohnkontoPdfData({ lohnkonto: k, arbeitgeber: a, heute }: Lohnko
   const zeile = (z: Lohnkonto["zeilen"][number]) => [
     formatDate(z.zahltag),
     `${String(z.monat).padStart(2, "0")}/${k.jahr}`,
-    z.storno ? "Storno" : "Abrechnung",
+    lohnkontoArt(z),
     z.merkmale,
     ...[
       z.brutto,
@@ -95,7 +95,7 @@ export function lohnkontoPdfData({ lohnkonto: k, arbeitgeber: a, heute }: Lohnko
     ],
     leer: k.zeilen.length === 0 ? `Im Jahr ${k.jahr} ist keine Abrechnung festgeschrieben.` : null,
     hinweise: [
-      "Beträge in Euro. Ein Storno steht mit negativen Beträgen am Tag des Stornos. Sachbezüge, steuerfreie Bezüge, Freibeträge und Versorgungsbezüge rechnet Haben nicht; die Spalte „Steuerfrei“ bleibt daher 0.",
+      "Beträge in Euro. Ein Storno steht mit negativen Beträgen am Tag des Stornos. Steuerfrei ist der Zuschuss zur privaten Kranken- und Pflegeversicherung (§ 3 Nr. 62 EStG). Sachbezüge und Versorgungsbezüge rechnet Haben nicht.",
       k.aufbewahrenBis
         ? `Aufbewahren bis ${formatDate(k.aufbewahrenBis)} (Ablauf des sechsten Kalenderjahres nach der letzten Lohnzahlung, § 41 Abs. 1 Satz 9 EStG).`
         : "",

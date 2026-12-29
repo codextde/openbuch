@@ -37,9 +37,9 @@ function NeuerMitarbeiterPage() {
           arten={arten}
           submitLabel="Mitarbeiter anlegen"
           busy={busy}
-          onSubmit={(werte) =>
+          onSubmit={({ angaben, ...werte }) =>
             void run(async () => {
-              await save({ data: { id: null, data: werte } });
+              await save({ data: { id: null, data: werte, angaben } });
               await navigate({ to: "/lohn" });
             })
           }
