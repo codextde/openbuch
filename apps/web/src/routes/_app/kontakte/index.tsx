@@ -253,14 +253,14 @@ function ContactsPage() {
           <h1>Kontakte</h1>
         </div>
         <div className="actions">
-          <RechtLink to="/kontakte/neu" className="btn btn-primary">
-            Neuer Kontakt
-          </RechtLink>
           {pflegt && contacts.length > 0 && !auswahl.an && (
             <button type="button" className="btn" onClick={() => auswahl.schalten(true)}>
               Auswählen
             </button>
           )}
+          <RechtLink to="/kontakte/neu" className="btn btn-primary">
+            Neuer Kontakt
+          </RechtLink>
           <MoreActionsMenu
             label="Aktionen für Kontakte"
             items={[
