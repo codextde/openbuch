@@ -1,4 +1,4 @@
-import { gleicherKontakt } from "../stammdaten/index.ts";
+import { gleicherKunde } from "./beleg-zuordnen.ts";
 import { gewinnermittlungAmTag, type Gewinnermittlungsbeginn, TAX_TREATMENTS } from "@haben/core";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
@@ -189,7 +189,7 @@ export async function advanceProcedure(
   await sameDeductions(previous, ids, tx);
   const last = lastReplacement(previous);
   await assertCancelledWithoutCorrection(previous, ids, tx);
-  const kunden = await Promise.all(previous.map((p) => gleicherKontakt(p.contactId, invoice.contactId, tx)));
+  const kunden = await Promise.all(previous.map((p) => gleicherKunde(p, invoice, tx)));
   if (
     kunden.includes(false) ||
     previous.some((p) => p.taxTreatment !== invoice.taxTreatment || p.currency !== invoice.currency || performanceDate(p) !== performanceDate(invoice))

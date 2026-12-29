@@ -26,12 +26,12 @@ async function blattVon({ kontakt, seite }: Kontaktkonto, heute: string) {
   return { ...letterhead, date: heute, language: kontakt.language, seite, seller, buyer: buyerFrom(kontakt) };
 }
 
-/** null ohne den Kontakt */
+/** null ohne den Kontakt; hinter der Laufkundschaft stehen viele Kunden, denen niemand einen gemeinsamen Saldo bestätigt */
 export async function kontoDatei(id: string, seite: KontoSeite, zeitraum: Zeitraum, format: KontoFormat, heute: string) {
   // Eine Bestätigung gilt für einen Tag, der schon war; „bis Jahresende“ meint im laufenden Jahr heute
   const stichtag = zeitraum.bis > heute ? heute : zeitraum.bis;
   const auszug = await kontaktkonto(id, seite, format === "saldenbestaetigung" ? { von: stichtag, bis: stichtag } : zeitraum, heute);
-  if (!auszug) return null;
+  if (!auszug || (format === "saldenbestaetigung" && auszug.kontakt.systemkontakt)) return null;
   const { konto, offen } = auszug;
   const blatt = await blattVon(auszug, heute);
   if (format === "saldenbestaetigung") {

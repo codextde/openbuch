@@ -6,7 +6,7 @@ import { confirmationOfLine, invoicesNaming, invoicesOfNotes, onInvoice } from "
 import { activeDeliveryNote } from "./delivery-note-changes.ts";
 import { deliveredByConfirmation } from "./delivery-notes.ts";
 import { cancellationsAndReplacements } from "./delivery-notes-list.ts";
-import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
+import { belegKontakte, heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Welche Lieferscheine sich abrechnen lassen (#3546): festgeschrieben, weder storniert noch ersetzt, an einen Kunden aus den
@@ -21,6 +21,9 @@ const columns = {
   id: notes.id,
   number: notes.number,
   contactId: heutigerKontakt(notes.id, notes.contactId),
+  /** „Als Kontakt speichern“ hat ihn einem Kontakt zugeordnet; dessen Anschrift gilt dann statt der des Einmalkunden.
+   *  Ausgeschrieben, weil Drizzle ohne Join den Tabellennamen weglässt und `id` dann das von `z` wäre */
+  zugeordnet: sql<boolean>`exists (select 1 from ${belegKontakte} z where z.id = delivery_notes.id)`,
   invoiceId: notes.invoiceId,
   confirmationId: notes.orderConfirmationId,
   document: notes.document,
@@ -113,7 +116,7 @@ export async function billableDeliveryNotes(filter: { id?: string } = {}) {
   const rows = await db
     .select({ ...columns, customer: schema.contacts.name })
     .from(notes)
-    .innerJoin(schema.contacts, eq(schema.contacts.id, notes.contactId))
+    .innerJoin(schema.contacts, eq(schema.contacts.id, columns.contactId))
     .leftJoin(confirmations, eq(confirmations.id, notes.orderConfirmationId))
     .where(
       and(
@@ -125,7 +128,7 @@ export async function billableDeliveryNotes(filter: { id?: string } = {}) {
           or exists (select 1 from invoices i where i.quote_id = q.id and i.kind = 'rechnung' and i.id not in (${cancelledIds}))))`,
       ),
     )
-    .orderBy(asc(schema.contacts.name), asc(notes.contactId), sql`${notes.document} ->> 'deliveryDate'`, asc(notes.number));
+    .orderBy(asc(schema.contacts.name), asc(schema.contacts.id), sql`${notes.document} ->> 'deliveryDate'`, asc(notes.number));
   const problems = await billingProblems(db, rows, false);
   return rows
     .filter((row) => !problems.has(row.id))

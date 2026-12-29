@@ -1,4 +1,5 @@
 import type {
+  BelegEmpfaenger,
   LetterheadDesign,
   PaymentPlanRow,
   PlanTemplate,
@@ -79,6 +80,9 @@ export interface AbschlagOption {
   contactId: string | null;
   /** Angebot, zu dem der Abschlag gehört */
   quoteId: string | null;
+  /** An einen Einmalkunden: Nur dasselbe Angebot oder derselbe Empfänger darf ihn abziehen (abschlagPasst) */
+  laufkundschaft?: boolean;
+  empfaenger?: BelegEmpfaenger | null;
   number: string;
   issueDate: string;
   gross: number;

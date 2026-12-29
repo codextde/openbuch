@@ -50,7 +50,7 @@ import { QuoteError } from "./quote-error.ts";
 import { lockDraft, lockQuote } from "./quote-lock.ts";
 import { assertDraftVersion, DRAFT_CHANGED, draftVersion } from "./draft-version.ts";
 import { getQuote, quoteBilling } from "./quotes-read.ts";
-import { empfaengerVon, kontaktZumBeleg } from "./beleg-empfaenger.ts";
+import { geltenderEmpfaenger, kontaktZumBeleg } from "./beleg-empfaenger.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { withLineDetails } from "./quote-line-details.ts";
 import { quoteCurrencyIssues } from "./quote-currency.ts";
@@ -367,7 +367,7 @@ export async function copyQuote(actor: string, id: string, today: string, revisi
     priceMode: quote.priceMode,
     groupedNumbering: quote.groupedNumbering,
     deliveryAddress: quote.deliveryAddress,
-    empfaenger: await empfaengerVon({ quoteId: id }),
+    empfaenger: await geltenderEmpfaenger({ quoteId: id }),
     language: quote.language,
     currency: quote.currency,
     discount: discountFromColumns(quote.discountPercent, quote.discountAmount),

@@ -38,6 +38,12 @@ export function empfaengerFehler(empfaenger: BelegEmpfaenger | null) {
   };
 }
 
+/** Empfänger zur Auswahl „Rechnungsanschrift“; eine andere Anschrift beginnt leer, sonst bliebe es bei der gespeicherten */
+export function empfaengerZurWahl(wahl: string, anschriften: readonly WeitereAnschrift[]): BelegEmpfaenger | null {
+  if (wahl === "kontakt") return null;
+  return wahl === "frei" ? LEERER_EMPFAENGER : empfaengerAusAnschrift(anschriften[Number(wahl)]!);
+}
+
 interface Props {
   empfaenger: BelegEmpfaenger | null;
   onChange: (empfaenger: BelegEmpfaenger | null) => void;
@@ -69,12 +75,6 @@ export function EmpfaengerFelder({ empfaenger, onChange, einmalkunde, anschrifte
   const gewaehlt = empfaenger ? wahl.findIndex((a) => gleicherEmpfaenger(empfaengerAusAnschrift(a), { ...LEERER_EMPFAENGER, ...empfaenger })) : -1;
   const wert = !empfaenger ? "kontakt" : gewaehlt >= 0 ? String(gewaehlt) : "frei";
 
-  function waehle(neu: string) {
-    if (neu === "kontakt") onChange(null);
-    else if (neu === "frei") onChange(empfaenger ?? LEERER_EMPFAENGER);
-    else onChange(empfaengerAusAnschrift(wahl[Number(neu)]!));
-  }
-
   return (
     <>
       <Field
@@ -96,7 +96,7 @@ export function EmpfaengerFelder({ empfaenger, onChange, einmalkunde, anschrifte
               })),
               { value: "frei", label: "Andere Anschrift", description: "Nur für diesen Beleg" },
             ]}
-            onChange={waehle}
+            onChange={(neu) => onChange(neu === wert ? empfaenger : empfaengerZurWahl(neu, wahl))}
           />
         )}
       </Field>

@@ -41,7 +41,7 @@ export async function deliveryNotesForInvoice(contactId: string): Promise<Invoic
     .leftJoin(schema.deliveryNoteCancellations, eq(schema.deliveryNoteCancellations.deliveryNoteId, finals.id))
     .where(
       and(
-        eq(finals.contactId, contactId),
+        eq(heutigerKontakt(finals.id, finals.contactId), contactId),
         isNull(schema.deliveryNoteCancellations.id),
         notExists(db.select({ id: successors.id }).from(successors).where(eq(successors.replacesId, finals.id))),
       ),

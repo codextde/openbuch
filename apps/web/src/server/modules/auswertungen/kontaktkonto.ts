@@ -32,7 +32,7 @@ export interface Bewegung extends KontoBewegung {
 }
 
 export interface Kontaktkonto {
-  kontakt: typeof schema.contacts.$inferSelect;
+  kontakt: NonNullable<Awaited<ReturnType<typeof heutigerKontaktVon>>>;
   seite: KontoSeite;
   zeitraum: Zeitraum;
   konto: Kontokorrent<Bewegung>;

@@ -33,6 +33,7 @@ import {
 import { land } from "../lib/land.ts";
 import { deliveryErrors } from "./DeliveryAddressFields.tsx";
 import { empfaengerFehler } from "./kontakte/EmpfaengerFelder.tsx";
+import { abschlagPasst } from "../lib/empfaenger.ts";
 import { formatDate } from "../lib/format.ts";
 import { parseEditorDiscount, parseLine, positionenFehler, positionsSchluessel } from "../lib/editor-lines.ts";
 import { mitPassendemErloeskonto } from "../lib/erloeskonten.ts";
@@ -53,7 +54,7 @@ export function editorLines(state: InvoiceEditorState) {
   const parsed = lines.map((line) => mitPassendemErloeskonto(parseLine(line), state.erloeskonten, state));
   const schluss = kind === "rechnung" && variant === "schluss";
   /** Abschlagsrechnungen des gewählten Kunden in derselben Währung (#516); schon gewählte bleiben sichtbar */
-  const customerAbschlaege = abschlaege.filter((a) => a.contactId === contactId && a.currency === currency.trim().toUpperCase());
+  const customerAbschlaege = abschlaege.filter((a) => abschlagPasst(a, state) && a.currency === currency.trim().toUpperCase());
   const customerQuotes = quotes.filter((q) => q.contactId === contactId);
   const deducted = schluss ? customerAbschlaege.filter((a) => deducts.includes(a.id)) : [];
   const { showsVat, note } = TAX_TREATMENTS[taxTreatment];

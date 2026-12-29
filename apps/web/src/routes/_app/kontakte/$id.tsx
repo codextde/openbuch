@@ -198,7 +198,7 @@ function ContactHead({ busy, run, setNotice }: Pick<ReturnType<typeof useAction>
             Weiterberechnungen · {formatEuro(rechargeAmounts(recharges))} offen
           </button>
         )}
-        {(offeneRechnungen || uebersichtVerschickt) && (
+        {(offeneRechnungen || uebersichtVerschickt) && !contact.systemkontakt && (
           <Link to="/kontakte/$id/offene-rechnungen" params={{ id: contact.id }} className="btn">
             {offeneRechnungen ? "Offene Rechnungen senden" : "Gesendete Übersichten"}
           </Link>

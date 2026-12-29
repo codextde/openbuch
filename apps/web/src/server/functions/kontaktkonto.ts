@@ -15,8 +15,8 @@ export const holeKontaktkonto = createServerFn({ method: "GET" })
     const ergebnis = await kontaktkonto(data.id, data.seite, data.zeitraum, today());
     if (!ergebnis) throw notFound();
     const { kontakt, ...rest } = ergebnis;
-    const { id, name, isCustomer, isSupplier } = kontakt;
-    return { ...rest, kontakt: { id, name, isCustomer, isSupplier } };
+    const { id, name, isCustomer, isSupplier, systemkontakt } = kontakt;
+    return { ...rest, kontakt: { id, name, isCustomer, isSupplier, systemkontakt } };
   });
 
 /** Die vier Zahlen oben auf der Seite eines Kontakts */

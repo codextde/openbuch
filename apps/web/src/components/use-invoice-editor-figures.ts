@@ -7,7 +7,7 @@ import { kostenNachWechsel, kostenstellenDesProfils } from "../lib/marken-kosten
 import { referenzenNachKundenwechsel } from "../lib/referenzen.ts";
 import { texteImProfil } from "../lib/standard-texte.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
-import { rechnungsVorgabe } from "../lib/empfaenger.ts";
+import { abschlagPasst, rechnungsVorgabe } from "../lib/empfaenger.ts";
 import { steuerBeiKundenwechsel, vorgewaehlterAnsprechpartner } from "../lib/invoice.ts";
 import type { ContactChoice } from "./ContactCombobox.tsx";
 import type { SavedContact } from "./ContactForm.tsx";
@@ -197,8 +197,10 @@ function editorChoices(state: InvoiceEditorState, schluss: boolean, lastschrift:
   } = state;
   const { choosePaymentTerm, zahlungNachKunde } = zahlungszielChoices(state, zahlungsziel);
   /** Schlussrechnung zu einem Angebot: dessen Abschläge vorschlagen, sonst alle offenen des Kunden */
-  const suggestedDeducts = (forQuote: string, forContact = contactId) =>
-    abschlaege.filter((a) => a.contactId === forContact && (!forQuote || a.quoteId === forQuote)).map((a) => a.id);
+  const suggestedDeducts = (forQuote: string, forContact = contactId) => {
+    const beleg = { contactId: forContact, quoteId: forQuote, empfaenger: forContact === contactId ? state.empfaenger : null };
+    return abschlaege.filter((a) => abschlagPasst(a, beleg) && (!forQuote || a.quoteId === forQuote)).map((a) => a.id);
+  };
 
   function chooseTreatment(value: TaxTreatment) {
     setSteuerFest(true);

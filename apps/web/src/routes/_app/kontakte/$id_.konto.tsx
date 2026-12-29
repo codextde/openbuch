@@ -100,9 +100,11 @@ function KontoPage() {
           <a className="btn" href={`${datei("pdf")}&download`}>
             PDF
           </a>
-          <a className="btn" href={`${datei("saldenbestaetigung")}&download`}>
-            Saldenbestätigung
-          </a>
+          {!kontakt.systemkontakt && (
+            <a className="btn" href={`${datei("saldenbestaetigung")}&download`}>
+              Saldenbestätigung
+            </a>
+          )}
         </div>
       </div>
       {wahl.art === "frei" && (

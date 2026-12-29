@@ -2,11 +2,9 @@ import { mitEmpfaenger, plzProblem, type BelegEmpfaenger, type Personenname } fr
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { rechnungsVorgabe } from "../../../lib/empfaenger.ts";
-import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { belegEmpfaenger, belegKontakte } from "../../db/openbuch/kontakte.ts";
-import { UserError } from "../../errors.ts";
-import { contactRoleProblem, glnSchema, heutigerKontaktVon, laufkundschaftId, type Contact, gleicherKontakt } from "../stammdaten/index.ts";
+import { glnSchema, heutigerKontaktVon, type Contact, gleicherKontakt } from "../stammdaten/index.ts";
 
 /*
  * Empfänger eines Belegs, der vom Kontakt abweicht: eine weitere Rechnungsanschrift des Kunden oder ein Einmalkunde, der als
@@ -60,6 +58,13 @@ const bedingung = (beleg: BelegSchluessel) =>
 export async function empfaengerVon(beleg: BelegSchluessel, q: Db | Tx = db): Promise<BelegEmpfaenger | null> {
   const [zeile] = await q.select({ empfaenger: belegEmpfaenger.empfaenger }).from(belegEmpfaenger).where(bedingung(beleg));
   return zeile?.empfaenger ?? null;
+}
+
+/** Wie empfaengerVon; ein Beleg, der als Kontakt gespeichert ist, gibt keinen weiter: Folgebelege gehen an den Kontakt */
+export async function geltenderEmpfaenger(beleg: BelegSchluessel, q: Db | Tx = db): Promise<BelegEmpfaenger | null> {
+  const id = "invoiceId" in beleg ? beleg.invoiceId : beleg.quoteId;
+  const [zugeordnet] = await q.select({ id: belegKontakte.id }).from(belegKontakte).where(eq(belegKontakte.id, id));
+  return zugeordnet ? null : empfaengerVon(beleg, q);
 }
 
 /** Speichert den Empfänger am Entwurf; `undefined` lässt ihn stehen, `null` nimmt ihn weg */
@@ -138,26 +143,4 @@ export async function kontaktZumBeleg(beleg: { contactId: string | null } & Bele
   const [gespeichert] = await q.select({ contactId: belegKontakte.contactId }).from(belegKontakte).where(eq(belegKontakte.id, id));
   const contact = await heutigerKontaktVon(gespeichert?.contactId ?? beleg.contactId, q);
   return contact && wirksamerKontakt(contact, gespeichert ? null : await empfaengerVon(beleg, q));
-}
-
-/**
- * „Als Kontakt speichern“ an einem festgeschriebenen Beleg an die Laufkundschaft: Er zählt ab jetzt für den neuen Kontakt.
- * Der Beleg selbst bleibt, wie er ausgestellt wurde (§ 146 Abs. 4 AO).
- */
-export async function belegKontaktZuordnen(actor: string, beleg: BelegSchluessel, contactId: string): Promise<void> {
-  await withActor(actor, async (tx) => {
-    const tabelle = "invoiceId" in beleg ? schema.invoices : schema.quotes;
-    const id = "invoiceId" in beleg ? beleg.invoiceId : beleg.quoteId;
-    const [zeile] = await tx.select({ contactId: tabelle.contactId, status: tabelle.status }).from(tabelle).where(eq(tabelle.id, id)).for("key share");
-    if (!zeile) throw new UserError("Beleg nicht gefunden.");
-    if (zeile.contactId !== (await laufkundschaftId(tx))) throw new UserError("Der Beleg gehört schon zu einem Kontakt.");
-    if (zeile.status === "draft") throw new UserError("Wähle den Kontakt im Entwurf.");
-    const problem = await contactRoleProblem(tx, contactId, "kunde");
-    if (problem) throw new UserError(problem);
-    const werte = { tabelle: "invoiceId" in beleg ? ("invoices" as const) : ("quotes" as const), contactId };
-    await tx
-      .insert(belegKontakte)
-      .values({ id, ...werte })
-      .onConflictDoUpdate({ target: belegKontakte.id, set: werte });
-  });
 }

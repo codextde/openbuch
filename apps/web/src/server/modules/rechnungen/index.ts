@@ -189,7 +189,8 @@ export {
 } from "./zahlungserinnerung.ts";
 export { dunExternalInvoice, dunningStatus, type ExternalDunningInput, type ZuMahnendeRechnung } from "./external-dunning.ts";
 export { contactNumbering, numbering, setNextNumber } from "./invoice-numbering.ts";
-export { belegKontaktZuordnen, empfaengerVon, type EmpfaengerEingabe } from "./beleg-empfaenger.ts";
+export { empfaengerVon, type EmpfaengerEingabe } from "./beleg-empfaenger.ts";
+export { belegKontaktZuordnen } from "./beleg-zuordnen.ts";
 export { getInvoice, invoiceSummary, listInvoices, listInvoicesOfContact, type Invoice, type InvoiceLine, type InvoiceListStatus } from "./invoices.ts";
 export { confirmationPdf, OrderDocumentError } from "./order-documents.ts";
 export { DeliveryNoteError, DeliveryNoteLockedError } from "./delivery-note-error.ts";

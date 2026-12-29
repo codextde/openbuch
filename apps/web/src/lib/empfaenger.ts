@@ -49,4 +49,26 @@ export function kontaktAusEmpfaenger({ name, adresszusatz, strasse, plz, ort, la
 
 const FELDER = ["name", "adresszusatz", "strasse", "plz", "ort", "land", "email", "ustId", "gln"] as const;
 
+const verglichen = (text: string | undefined) => (text ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+
+/** Name und Anschrift, wie Formular und API sie nennen */
+type Genannt = Pick<BelegEmpfaenger, "name" | "land"> & { strasse?: string | undefined; plz?: string | undefined; ort?: string | undefined };
+
+/** Derselbe Einmalkunde: gleicher Name und gleiche Anschrift, wie auch immer sie getippt sind */
+export const gleicherEinmalkunde = (a: Genannt, b: Genannt): boolean =>
+  (["name", "strasse", "plz", "ort", "land"] as const).every((feld) => verglichen(a[feld]) === verglichen(b[feld]));
+
+/**
+ * Darf eine Schlussrechnung diesen Abschlag abziehen? Beim selben Kunden ja. Die Laufkundschaft teilen sich viele Kunden: Dort
+ * muss das Angebot oder der Empfänger derselbe sein.
+ */
+export function abschlagPasst(
+  abschlag: { contactId: string | null; quoteId: string | null; laufkundschaft?: boolean; empfaenger?: Genannt | null },
+  beleg: { contactId: string | null; quoteId?: string | null | undefined; empfaenger?: Genannt | null | undefined },
+): boolean {
+  if (abschlag.contactId !== beleg.contactId) return false;
+  if (!abschlag.laufkundschaft || (abschlag.quoteId && abschlag.quoteId === beleg.quoteId)) return true;
+  return Boolean(abschlag.empfaenger && beleg.empfaenger && gleicherEinmalkunde(abschlag.empfaenger, beleg.empfaenger));
+}
+
 export const gleicherEmpfaenger = (a: BelegEmpfaenger, b: BelegEmpfaenger): boolean => FELDER.every((feld) => (a[feld] ?? "") === (b[feld] ?? ""));

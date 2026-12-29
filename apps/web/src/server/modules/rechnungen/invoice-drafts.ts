@@ -26,7 +26,6 @@ import {
   standardTexte,
   type Company,
   type RateFields,
-  heutigeKontaktId,
 } from "../stammdaten/index.ts";
 import { allLines, assertDeductionsCovered, type DeductionOptions, type GezeigterAbzug } from "./advance-deductions.ts";
 import { lockInvoice, lockInvoices } from "./advance-vat.ts";
@@ -49,6 +48,7 @@ import { customerChangeProblem } from "./leistungen-kunde.ts";
 import { lineLayout } from "./draft-line.ts";
 import { lineRows } from "./draft-line-rows.ts";
 import { empfaengerAendern, empfaengerErben, empfaengerSpeichern } from "./beleg-empfaenger.ts";
+import { kundeDesFolgebelegs } from "./beleg-zuordnen.ts";
 import { deliveryAddressColumn } from "./delivery-address.ts";
 import { referenceColumns } from "./order-references.ts";
 import { assertQuotesLocked, checkQuote, lockQuotes, quotesTouching, syncQuoteBilling } from "./quote-billing.ts";
@@ -227,7 +227,8 @@ export async function insertDraft(tx: Tx, draft: DraftInput, extra: DraftExtra =
   // Storno und Korrektur belegen keinen Lieferschein; der Storno hält hier schon die Rechnung und wartete sonst verkehrt herum
   if (kind === "rechnung") await lockForNotes(tx, null, draft.lines);
   await lockQuotes(tx, await quotesTouching(tx, [draft.replacesInvoiceId], [draft.quoteId]));
-  const bezug = { quoteId: await lockDraftReferences(tx, draft, null, kind, extra.correctsId), contactId: await heutigeKontaktId(draft.contactId, tx) };
+  const quelle = { quoteId: await lockDraftReferences(tx, draft, null, kind, extra.correctsId), invoiceId: extra.correctsId ?? draft.replacesInvoiceId };
+  const bezug = { quoteId: quelle.quoteId, contactId: await kundeDesFolgebelegs(tx, draft.contactId, quelle) };
   const letterheadProfileId = await rechnungsentwurfMarkenprofil(tx, draft, draft.letterheadProfileId, null, extra.correctsId);
   const input = await mitMarkenKostenstellen(tx, { ...draft, ...bezug }, letterheadProfileId, extra.correctsId);
   const { bundesland } = await loadCompany(tx);
@@ -253,7 +254,6 @@ export async function insertDraft(tx: Tx, draft: DraftInput, extra: DraftExtra =
     .insert(schema.invoices)
     .values({ ...values, ...columns, bankverbindungId, letterheadProfileId, replacesInvoiceId: input.replacesInvoiceId ?? null })
     .returning();
-  const quelle = { quoteId: input.quoteId, invoiceId: extra.correctsId ?? input.replacesInvoiceId };
   await empfaengerSpeichern(tx, { invoiceId: invoice!.id }, await empfaengerErben(tx, input.empfaenger, invoice!.contactId, quelle));
   if (options.checkDeductions) assertDeductionsCovered({ variant: invoice!.variant, gross: calculation.totals.gross }, lines);
   await storeLines(tx, invoice!, lines, calculation, taxes);
