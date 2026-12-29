@@ -13,7 +13,7 @@ Was E-Mails verschickt, braucht einen eingerichteten [E-Mail-Versand](einrichtun
 
 ## Passwort vergessen
 
-Auf der Anmeldeseite **Passwort verwenden** und **Passwort vergessen?** wählen und die E-Mail-Adresse eintragen. Du bekommst einen Link, der einmal und 30 Minuten gilt. Nach dem neuen Passwort bist du auf allen Geräten abgemeldet.
+Auf der Anmeldeseite **Passwort verwenden** und **Passwort vergessen?** wählen und die E-Mail-Adresse eintragen. Du bekommst einen Link, der einmal und 30 Minuten gilt. Nach dem neuen Passwort bist du auf allen Geräten abgemeldet. Offene Links zu einer neuen Anmeldeadresse, einer zweiten Adresse oder einem Passwort gelten dann nicht mehr, gleich auf welchem Weg du es geändert hast.
 
 - Die Seite sagt nie, ob es zu einer Adresse einen Zugang gibt.
 - Passkeys und Authenticator-App bleiben. Hast du eine Authenticator-App, brauchst du ihren Code weiterhin.
@@ -30,7 +30,7 @@ Die alte Adresse bekommt eine Nachricht mit einem Weg zurück. Warst du es nicht
 
 OpenBuch schreibt dir, wenn sich ein neues Gerät mit deinem Zugang anmeldet oder jemand Passwort, E-Mail-Adresse, Passkeys oder Authenticator-App ändert. Inhaber erfahren außerdem von einer neuen Bankverbindung auf Rechnungen und von neuen API-Tokens. Die Hinweise kommen innerhalb weniger Minuten.
 
-Eine **zweite Adresse** bekommt dieselben Hinweise und den Link aus „Passwort vergessen?“. Nimm eine, an die du auch kommst, wenn das erste Postfach weg ist.
+Eine **zweite Adresse** bekommt dieselben Hinweise und den Link aus „Passwort vergessen?“. Nimm eine, an die du auch kommst, wenn das erste Postfach weg ist. Trägst du eine ein, bekommt deine Anmeldeadresse sofort eine Nachricht.
 
 ## Sichere Passwörter
 

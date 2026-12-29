@@ -47,9 +47,15 @@ Je Bereich wählst du **Kein Zugriff**, **Ansehen** oder **Bearbeiten**. Was sic
 | Einstellungen | Firma, Gestaltung, Texte und Nummern |
 | Zugänge verwalten | Mitarbeiter und Steuerberatung einladen, Rechte ändern, sperren |
 
-Seiten ohne Recht stehen nicht im Menü und öffnen sich nicht; die Schnellsuche findet nur, was der Zugang sehen darf. Entscheidend ist der Server: Er prüft jede Anfrage.
+Seiten ohne Recht stehen nicht im Menü und öffnen sich nicht; die Schnellsuche findet nur, was der Zugang sehen darf. Knöpfe, für die ein zweites Recht nötig ist, fehlen: **Rest ausbuchen** an der Rechnung braucht „Bank“, das Lastschriftmandat am Kontakt „Überweisungen und Lastschriften“. Eine Vorlage für Dauerbelege oder wiederkehrende Rechnungen öffnet sich ohne das Recht zum Buchen oder Abschließen nur zum Ansehen. Entscheidend ist der Server: Er prüft jede Anfrage.
 
-**Nur für Inhaber** bleiben Bankkonten und Bankverbindungen samt IBAN und Zahlungslink auf den Rechnungen, die Anbieter für [Online-Zahlungen](kundenportal-bezahlen.md), das ELSTER-Zertifikat, der Mailversand, Schnittstellen und Tokens, Import, Backup und Betrieb, Ausschüttungen und andere Inhaber.
+## Lohn in anderen Bereichen
+
+Was jemand verdient, sieht nur, wer das Recht **Lohn** hat. Ohne es fehlt in Buchungen, Kontenblättern, Suche und Exporten der Name, etwa „Lohn Mai 2026“ statt „Lohn Mai 2026 · Jan Muster“; der Betrag der Buchung bleibt sichtbar. Das Jahresarchiv enthält dann keine Lohntabellen, und im Änderungsprotokoll darin fehlen die Zeilen dazu. Angaben zu Zugängen, Einladungen und die Steuernummer des Inhabers stehen nur im Archiv, das ein Inhaber herunterlädt. Das gilt auch für die Steuerberatung.
+
+> Bankumsätze zeigen, was die Bank geliefert hat. Steht ein Name im Verwendungszweck einer Gehaltsüberweisung, sieht ihn jeder mit dem Recht „Bank“.
+
+**Nur für Inhaber** bleiben Bankkonten und Bankverbindungen samt IBAN und Zahlungslink auf den Rechnungen, eigene Layouts und Briefpapier als Datei, die persönlichen Steuerdaten, Beschlussvorlagen, das Kalenderabo der Fristen, die Anbieter für [Online-Zahlungen](kundenportal-bezahlen.md), das ELSTER-Zertifikat, der Mailversand, Schnittstellen und Tokens, Import, Backup und Betrieb, Ausschüttungen und andere Inhaber. Texte auf Rechnungen darf ändern, wer „Einstellungen“ hat, dort aber keine andere IBAN eintragen als die aus den Firmendaten.
 
 ## Steuerberatung
 
@@ -57,7 +63,7 @@ Der Lesezugang der Steuerberatung gilt immer, die Rechte kommen dazu. Bearbeiten
 
 ## Rechte ändern
 
-Im Menü **⋯** des Zugangs **Rechte ändern** wählen. Die Änderung gilt sofort und beendet die laufenden Sitzungen der Person. Dazugeben kannst du Rechte nur in den ersten fünf Minuten nach deiner Anmeldung, wegnehmen jederzeit. Jede Änderung steht mit altem und neuem Stand im [Änderungsprotokoll](aenderungsprotokoll.md).
+Im Menü **⋯** des Zugangs **Rechte ändern** wählen. Die Änderung gilt sofort, beendet die laufenden Sitzungen der Person und macht einen offenen Link für ein neues Passwort ungültig. Dazugeben kannst du Rechte nur in den ersten fünf Minuten nach deiner Anmeldung, wegnehmen jederzeit. Jede Änderung steht mit altem und neuem Stand im [Änderungsprotokoll](aenderungsprotokoll.md).
 
 Auch die Rolle lässt sich so wechseln, etwa von **Angebote und Rechnungen** zu Mitarbeiter. Zum Inhaber wird ein Zugang nur per Einladung, und ein Inhaber verliert seine Rechte nicht: Ihn kann ein anderer sperren oder entfernen, den letzten niemand.
 
