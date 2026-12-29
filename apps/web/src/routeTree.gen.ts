@@ -37,6 +37,7 @@ import { Route as AppLeistungenRouteImport } from './routes/_app/leistungen'
 import { Route as AppPauschalenRouteImport } from './routes/_app/pauschalen'
 import { Route as AppSteuerberatungRouteImport } from './routes/_app/steuerberatung'
 import { Route as AppSvMeldeportalRouteImport } from './routes/_app/sv-meldeportal'
+import { Route as AppTeilenRouteImport } from './routes/_app/teilen'
 import { Route as AppUeberweisungenRouteImport } from './routes/_app/ueberweisungen'
 import { Route as AppZugangRouteImport } from './routes/_app/zugang'
 import { Route as ApiBelegeZipRouteImport } from './routes/api/belege-zip'
@@ -50,6 +51,7 @@ import { Route as ApiLogoRouteImport } from './routes/api/logo'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiMetricsRouteImport } from './routes/api/metrics'
 import { Route as ApiRechnungenZipRouteImport } from './routes/api/rechnungen-zip'
+import { Route as ApiTeilenRouteImport } from './routes/api/teilen'
 import { Route as EinladungTokenRouteImport } from './routes/einladung.$token'
 import { Route as KTokenRouteImport } from './routes/k.$token'
 import { Route as KZurueckRouteImport } from './routes/k.zurueck'
@@ -382,6 +384,11 @@ const AppSvMeldeportalRoute = AppSvMeldeportalRouteImport.update({
   path: '/sv-meldeportal',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTeilenRoute = AppTeilenRouteImport.update({
+  id: '/teilen',
+  path: '/teilen',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppUeberweisungenRoute = AppUeberweisungenRouteImport.update({
   id: '/ueberweisungen',
   path: '/ueberweisungen',
@@ -445,6 +452,11 @@ const ApiMetricsRoute = ApiMetricsRouteImport.update({
 const ApiRechnungenZipRoute = ApiRechnungenZipRouteImport.update({
   id: '/api/rechnungen-zip',
   path: '/api/rechnungen-zip',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTeilenRoute = ApiTeilenRouteImport.update({
+  id: '/api/teilen',
+  path: '/api/teilen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EinladungTokenRoute = EinladungTokenRouteImport.update({
@@ -1474,6 +1486,7 @@ export interface FileRoutesByFullPath {
   '/pauschalen': typeof AppPauschalenRoute
   '/steuerberatung': typeof AppSteuerberatungRoute
   '/sv-meldeportal': typeof AppSvMeldeportalRoute
+  '/teilen': typeof AppTeilenRoute
   '/ueberweisungen': typeof AppUeberweisungenRoute
   '/zugang': typeof AppZugangRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
@@ -1487,6 +1500,7 @@ export interface FileRoutesByFullPath {
   '/api/mcp': typeof ApiMcpRoute
   '/api/metrics': typeof ApiMetricsRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
+  '/api/teilen': typeof ApiTeilenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
@@ -1705,6 +1719,7 @@ export interface FileRoutesByTo {
   '/pauschalen': typeof AppPauschalenRoute
   '/steuerberatung': typeof AppSteuerberatungRoute
   '/sv-meldeportal': typeof AppSvMeldeportalRoute
+  '/teilen': typeof AppTeilenRoute
   '/ueberweisungen': typeof AppUeberweisungenRoute
   '/zugang': typeof AppZugangRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
@@ -1718,6 +1733,7 @@ export interface FileRoutesByTo {
   '/api/mcp': typeof ApiMcpRoute
   '/api/metrics': typeof ApiMetricsRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
+  '/api/teilen': typeof ApiTeilenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
@@ -1939,6 +1955,7 @@ export interface FileRoutesById {
   '/_app/pauschalen': typeof AppPauschalenRoute
   '/_app/steuerberatung': typeof AppSteuerberatungRoute
   '/_app/sv-meldeportal': typeof AppSvMeldeportalRoute
+  '/_app/teilen': typeof AppTeilenRoute
   '/_app/ueberweisungen': typeof AppUeberweisungenRoute
   '/_app/zugang': typeof AppZugangRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
@@ -1952,6 +1969,7 @@ export interface FileRoutesById {
   '/api/mcp': typeof ApiMcpRoute
   '/api/metrics': typeof ApiMetricsRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
+  '/api/teilen': typeof ApiTeilenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
@@ -2174,6 +2192,7 @@ export interface FileRouteTypes {
     | '/pauschalen'
     | '/steuerberatung'
     | '/sv-meldeportal'
+    | '/teilen'
     | '/ueberweisungen'
     | '/zugang'
     | '/api/belege-zip'
@@ -2187,6 +2206,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/api/metrics'
     | '/api/rechnungen-zip'
+    | '/api/teilen'
     | '/einladung/$token'
     | '/k/$token'
     | '/k/zurueck'
@@ -2405,6 +2425,7 @@ export interface FileRouteTypes {
     | '/pauschalen'
     | '/steuerberatung'
     | '/sv-meldeportal'
+    | '/teilen'
     | '/ueberweisungen'
     | '/zugang'
     | '/api/belege-zip'
@@ -2418,6 +2439,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/api/metrics'
     | '/api/rechnungen-zip'
+    | '/api/teilen'
     | '/einladung/$token'
     | '/k/$token'
     | '/k/zurueck'
@@ -2638,6 +2660,7 @@ export interface FileRouteTypes {
     | '/_app/pauschalen'
     | '/_app/steuerberatung'
     | '/_app/sv-meldeportal'
+    | '/_app/teilen'
     | '/_app/ueberweisungen'
     | '/_app/zugang'
     | '/api/belege-zip'
@@ -2651,6 +2674,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/api/metrics'
     | '/api/rechnungen-zip'
+    | '/api/teilen'
     | '/einladung/$token'
     | '/k/$token'
     | '/k/zurueck'
@@ -2864,6 +2888,7 @@ export interface RootRouteChildren {
   ApiMcpRoute: typeof ApiMcpRoute
   ApiMetricsRoute: typeof ApiMetricsRoute
   ApiRechnungenZipRoute: typeof ApiRechnungenZipRoute
+  ApiTeilenRoute: typeof ApiTeilenRoute
   EinladungTokenRoute: typeof EinladungTokenRoute
   KTokenRoute: typeof KTokenRoute
   KZurueckRoute: typeof KZurueckRoute
@@ -3166,6 +3191,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSvMeldeportalRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/teilen': {
+      id: '/_app/teilen'
+      path: '/teilen'
+      fullPath: '/teilen'
+      preLoaderRoute: typeof AppTeilenRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/ueberweisungen': {
       id: '/_app/ueberweisungen'
       path: '/ueberweisungen'
@@ -3255,6 +3287,13 @@ declare module '@tanstack/react-router' {
       path: '/api/rechnungen-zip'
       fullPath: '/api/rechnungen-zip'
       preLoaderRoute: typeof ApiRechnungenZipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/teilen': {
+      id: '/api/teilen'
+      path: '/api/teilen'
+      fullPath: '/api/teilen'
+      preLoaderRoute: typeof ApiTeilenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/einladung/$token': {
@@ -4610,6 +4649,7 @@ interface AppRouteChildren {
   AppPauschalenRoute: typeof AppPauschalenRoute
   AppSteuerberatungRoute: typeof AppSteuerberatungRoute
   AppSvMeldeportalRoute: typeof AppSvMeldeportalRoute
+  AppTeilenRoute: typeof AppTeilenRoute
   AppUeberweisungenRoute: typeof AppUeberweisungenRoute
   AppZugangRoute: typeof AppZugangRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -4722,6 +4762,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPauschalenRoute: AppPauschalenRoute,
   AppSteuerberatungRoute: AppSteuerberatungRoute,
   AppSvMeldeportalRoute: AppSvMeldeportalRoute,
+  AppTeilenRoute: AppTeilenRoute,
   AppUeberweisungenRoute: AppUeberweisungenRoute,
   AppZugangRoute: AppZugangRoute,
   AppIndexRoute: AppIndexRoute,
@@ -4855,6 +4896,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMcpRoute: ApiMcpRoute,
   ApiMetricsRoute: ApiMetricsRoute,
   ApiRechnungenZipRoute: ApiRechnungenZipRoute,
+  ApiTeilenRoute: ApiTeilenRoute,
   EinladungTokenRoute: EinladungTokenRoute,
   KTokenRoute: KTokenRoute,
   KZurueckRoute: KZurueckRoute,

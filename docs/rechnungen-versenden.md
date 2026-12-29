@@ -59,6 +59,15 @@ Mit einem E-Mail-Zugang ([Einstellungen › E-Mail › E-Mail-Versand](einrichtu
 4. Bei Bedarf **Kopie an …** und **Blindkopie an mich** wählen.
 5. **Jetzt senden** verschickt die Mail sofort, **Später senden …** [zu einem gewählten Zeitpunkt](#später-senden).
 
+### Weitere Dateien
+
+Unter **Weitere Dateien** nimmst du dazu, was nicht an der Rechnung hängt, auch bei Angebot, Mahnung, Ratenzahlung und Übersicht:
+
+- **Aus Unterlagen wählen** zeigt die [Unterlagen](kontakte-notizen.md#unterlagen) des Kunden als PDF, JPG und PNG. Word, Excel und PowerPoint fehlen, weil viele Postfächer sie abweisen.
+- **Nur für diese E-Mail …** hängt PDF, JPG oder PNG von deinem Gerät an. Haben hebt die Datei danach nicht auf; brauchst du sie später, leg sie als Unterlage ab.
+
+Alle Anhänge zusammen dürfen 20 MB groß sein. Das Protokoll hält zu jeder Datei Name, Größe und SHA-256-Prüfsumme fest, so lässt sich belegen, welche Fassung hinausging. Bei [Später senden](#später-senden) gehen Unterlagen mit, eigene Dateien nicht. Ist eine Unterlage bis zum Termin gelöscht, geht die E-Mail nicht hinaus und steht unter „Zu erledigen“.
+
 ### Empfänger und Vorlage
 
 Unter dem Feld steht, woher die Adresse kommt. Unter **Vorlage** wählst du eine andere, wenn es mehrere gibt. Mehrere Empfänger trennst du mit Komma (höchstens fünf).

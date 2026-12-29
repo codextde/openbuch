@@ -19,10 +19,12 @@ interface KommentareProps {
   onGeaendert: () => Promise<unknown>;
   /** Im Dialog steht neben „Kommentieren“ der Knopf zum Schließen */
   onClose?: () => void;
+  /** Auf der Karte erscheint das Feld erst auf Wunsch; `onFertig` nimmt es wieder weg */
+  feld?: { offen: boolean; onFertig: () => void };
 }
 
 /** Interne Kommentare zu einem Beleg, einer Unterlage oder einer Aufgabe, der älteste zuerst, darunter das Feld für den nächsten */
-export function Kommentare({ bezug, kommentare, zugaenge, onGeaendert, onClose }: KommentareProps) {
+export function Kommentare({ bezug, kommentare, zugaenge, onGeaendert, onClose, feld }: KommentareProps) {
   const { busy, notice, setNotice, run } = useAction();
   const sende = useServerFn(sendeKommentar);
   const entferne = useServerFn(entferneKommentar);
@@ -36,6 +38,7 @@ export function Kommentare({ bezug, kommentare, zugaenge, onGeaendert, onClose }
       await sende({ data: { bezug, text } });
       setText("");
       await onGeaendert();
+      feld?.onFertig();
     });
   }
   function entfernen({ id }: Kommentar) {
@@ -74,32 +77,33 @@ export function Kommentare({ bezug, kommentare, zugaenge, onGeaendert, onClose }
         </ul>
       )}
       <NoticeBanner notice={notice} />
-      <form noValidate method="post" className="stack" onSubmit={nachPruefung(absenden)}>
-        <Field label="Neuer Kommentar" hint={`Nur für dich und dein Team.${zugaenge.personen.length > 1 ? " Mit @Name gibst du jemandem Bescheid." : ""}`}>
-          {(control) => (
-            <textarea
-              {...control}
-              name="text"
-              required
-              rows={2}
-              maxLength={MAX_KOMMENTAR}
-              value={text}
-              disabled={busy}
-              onChange={(e) => setText(e.target.value)}
-            />
-          )}
-        </Field>
-        <div className="actions">
-          {onClose && (
-            <button type="button" className="btn" onClick={onClose}>
-              Schließen
+      {(feld?.offen ?? true) && (
+        <form noValidate method="post" className="stack" onSubmit={nachPruefung(absenden)}>
+          <Field label="Neuer Kommentar" hint={`Nur für dich und dein Team.${zugaenge.personen.length > 1 ? " Mit @Name gibst du jemandem Bescheid." : ""}`}>
+            {(control) => (
+              <textarea
+                {...control}
+                name="text"
+                required
+                rows={2}
+                autoFocus={feld !== undefined}
+                maxLength={MAX_KOMMENTAR}
+                value={text}
+                disabled={busy}
+                onChange={(e) => setText(e.target.value)}
+              />
+            )}
+          </Field>
+          <div className="actions">
+            <button type="button" className="btn" disabled={busy} onClick={onClose ?? feld?.onFertig}>
+              {onClose ? "Schließen" : "Abbrechen"}
             </button>
-          )}
-          <button type="submit" className={onClose ? "btn btn-primary" : "btn"} disabled={busy}>
-            Kommentieren
-          </button>
-        </div>
-      </form>
+            <button type="submit" className="btn btn-primary" disabled={busy}>
+              Kommentieren
+            </button>
+          </div>
+        </form>
+      )}
       <ConfirmDialog
         open={loeschen !== null}
         title="Kommentar löschen?"

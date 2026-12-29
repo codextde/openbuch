@@ -409,6 +409,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_geplante_unterlagen",
+        "name": "openbuch_geplante_unterlagen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_geplante_unterlagen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_geplante_unterlagen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_geplante_unterlagen",
+        "name": "openbuch_geplante_unterlagen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_geplante_unterlagen_no_truncate BEFORE TRUNCATE ON public.openbuch_geplante_unterlagen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_import_funde",
         "name": "openbuch_import_funde_append_only",
         "enabled": "O",
@@ -693,6 +707,27 @@
         "name": "openbuch_lohnbuchungen_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_lohnbuchungen_no_truncate BEFORE TRUNCATE ON public.openbuch_lohnbuchungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_mail_dateien",
+        "name": "openbuch_mail_dateien_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mail_dateien_append_only BEFORE DELETE OR UPDATE ON public.openbuch_mail_dateien FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_mail_dateien",
+        "name": "openbuch_mail_dateien_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mail_dateien_audit AFTER INSERT ON public.openbuch_mail_dateien FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_mail_dateien",
+        "name": "openbuch_mail_dateien_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mail_dateien_no_truncate BEFORE TRUNCATE ON public.openbuch_mail_dateien FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -1027,8 +1062,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "db11969bd14b6de3ef00c6ee9f419d843f8f296689015e18d2af9ad421a73b3a",
-        "definitionHash": "0d9bd83325303a5d5c022de3ed6369c071ae85b316108cc0cbcf2e8dab69850e"
+        "sourceHash": "a9a95f75b5afe0cf8f4f83f19baa911aac6cd0171f59cb71ec738e142996e200",
+        "definitionHash": "3411e9a01171a6570ba9d449c822b5feefc218570ae9d2cc47fbc85c05ea9cb2"
       },
       {
         "name": "public.haben_check_payslip()",

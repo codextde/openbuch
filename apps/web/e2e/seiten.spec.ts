@@ -101,6 +101,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["kontakte", "/kontakte"],
     ["aufgaben", "/aufgaben"],
     ["benachrichtigungen", "/benachrichtigungen"],
+    ["teilen", "/teilen"],
     ["kontakte-zusammenfuehren", "/kontakte/zusammenfuehren"],
     ["kontakt-konto", details.kontakt && `/kontakte/${kontaktId}/konto`],
     ["offene-rechnungen", details.kontakt && `/kontakte/${kontaktId}/offene-rechnungen`],

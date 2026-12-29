@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
+import { zipSync } from "fflate";
 import { SESSION } from "./daten.ts";
 import { type Kontakt, kontaktAnlegen } from "./einrichtung.ts";
 import { gehe } from "./warten.ts";
 
 /*
- * Zeitleiste, Aufgaben und Kommentare (docs/kontakte-verlauf.md, docs/aufgaben.md): am Kontakt eine Aufgabe anlegen, taggen,
- * kommentieren und abhaken, auf der Seite Aufgaben und der Übersicht wiederfinden, und der Verlauf neben dem Angebotseditor. Ein
- * eigener Kontakt, am Ende archiviert.
+ * Zeitleiste, Aufgaben, Kommentare und Unterlagen (docs/kontakte-verlauf.md, docs/aufgaben.md): am Kontakt eine Aufgabe
+ * anlegen, taggen, kommentieren und abhaken, auf der Seite Aufgaben und der Übersicht wiederfinden, der Verlauf neben dem
+ * Rechnungseditor, mehrere Dateien auf einmal und das Teilen aus einer anderen App. Eigene Kontakte, am Ende archiviert.
  */
 
 test.use({ storageState: SESSION });
@@ -22,10 +23,10 @@ test("Aufgabe am Kontakt anlegen, kommentieren, taggen, abhaken und filtern", as
   await expect(neu.getByText("Aufgabe fehlt.")).toBeVisible();
   await neu.getByLabel("Aufgabe", { exact: true }).fill("Aufmaß Dachgeschoss");
   await neu.getByLabel("Fällig am").fill("01.02.2030");
-  await neu.getByLabel("Tags").fill("Zimmerei");
-  await neu.getByLabel("Tags").press("Enter");
+  await neu.getByRole("combobox", { name: "Tags" }).fill("Zimmerei");
+  await neu.getByRole("combobox", { name: "Tags" }).press("Enter");
   // Die Liste der Tags bleibt für weitere offen und liegt über den Feldern darunter
-  await neu.getByLabel("Tags").press("Tab");
+  await neu.getByRole("combobox", { name: "Tags" }).press("Tab");
   await neu.getByRole("button", { name: "Aufgabe anlegen" }).click();
   await expect(neu).toBeHidden();
   const aufgabe = verlauf.getByRole("listitem").filter({ hasText: "Aufmaß Dachgeschoss" });
@@ -92,4 +93,52 @@ test("Karte Aufgaben auf der Übersicht: anlegen und abhaken", async ({ page }) 
   await expect(haken).toBeHidden();
   await karte.getByRole("button", { name: "Erledigt", exact: true }).click();
   await expect(karte.getByRole("checkbox", { name: "ZZZ Drucker bestellen erledigt" })).toBeChecked();
+});
+
+test("Mehrere Dateien am Kontakt ablegen und aus einer anderen App teilen", async ({ page }) => {
+  const kunde: Kontakt = { name: "ZZZ Ablage GmbH", street: "Gerberau 5", zip: "79098", city: "Freiburg" };
+  await kontaktAnlegen(page, kunde);
+  const id = new URL(page.url()).pathname.split("/").at(-1)!;
+  const pdf = (text: string) => ({ name: `${text}.pdf`, mimeType: "application/pdf", buffer: Buffer.from(`%PDF-1.4 ${text}`) });
+  const word = zipSync({ "[Content_Types].xml": new Uint8Array(1), "word/document.xml": new Uint8Array(1) });
+  const verlauf = page.getByRole("region", { name: "Verlauf", exact: true });
+  await verlauf
+    .getByLabel("Unterlagen auswählen")
+    .setInputFiles([
+      pdf("Wartungsvertrag"),
+      { name: "Angaben.docx", mimeType: "", buffer: Buffer.from(word) },
+      { name: "a.exe", mimeType: "", buffer: Buffer.from("MZ") },
+    ]);
+  await expect(verlauf.getByRole("alert")).toContainText("2 Unterlagen abgelegt.");
+  await expect(verlauf.getByRole("alert")).toContainText("a.exe: Als Unterlage sind PDF");
+  await expect(verlauf.getByRole("listitem").filter({ hasText: "Wartungsvertrag" })).toBeVisible();
+
+  // Word öffnet der Browser nie, auch nicht ohne „Herunterladen“
+  const karte = page.getByRole("region", { name: "Unterlagen", exact: true });
+  const antwort = await page.request.get(
+    (await karte
+      .getByRole("link", { name: /^Angaben/ })
+      .first()
+      .getAttribute("href"))!,
+  );
+  expect(antwort.headers()["content-disposition"]).toMatch(/^attachment/);
+  expect(antwort.headers()["content-type"]).toBe("application/octet-stream");
+
+  // Wie das Teilen-Menü: ein Formular an das Ziel aus dem Manifest
+  await page.evaluate(() => {
+    const form = Object.assign(document.createElement("form"), { method: "post", enctype: "multipart/form-data", action: "/api/teilen" });
+    form.append(Object.assign(document.createElement("input"), { type: "file", name: "files", id: "geteilt" }));
+    document.body.append(form);
+  });
+  await page.locator("#geteilt").setInputFiles(pdf("Lageplan"));
+  await page.locator("#geteilt").evaluate((feld: HTMLInputElement) => feld.form!.submit());
+  await expect(page.getByRole("heading", { name: "Geteilte Dateien" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Beleg ablegen" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Kontakt" }).fill("ZZZ Ablage");
+  await page.getByRole("option", { name: /ZZZ Ablage GmbH/ }).click();
+  await page.getByRole("button", { name: "Beim Kontakt ablegen" }).click();
+  await expect(page).toHaveURL(new RegExp(`/kontakte/${id}`));
+  await expect(page.getByRole("region", { name: "Unterlagen", exact: true }).getByRole("link", { name: /^Lageplan \(/ })).toBeVisible();
+  await page.getByRole("button", { name: "Archivieren" }).click();
+  await expect(page.getByRole("button", { name: "Wiederherstellen" })).toBeVisible();
 });

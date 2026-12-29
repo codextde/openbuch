@@ -110,6 +110,7 @@ export {
   scheduledMailOf,
 } from "./scheduled-mail.ts";
 export { planMail, runDueScheduledMails } from "./scheduled-mail-run.ts";
+export { geplanteUnterlagenZu, mitUnterlagen, planeMitUnterlagen, unterlagenFuerMail } from "./openbuch/mail-unterlagen.ts";
 export {
   createDraftForReference,
   draftInputOf,

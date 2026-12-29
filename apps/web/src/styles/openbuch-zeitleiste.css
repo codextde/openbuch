@@ -33,7 +33,8 @@
 .zeitleiste-zahl { margin-left: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .chip.active > .zeitleiste-zahl { color: inherit; opacity: 0.75; }
 
-.aufgaben-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.aufgaben-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; margin-block: -8px; }
+.aufgaben-neu { display: flex; }
 .aufgaben-kopf h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .aufgabe { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 4px 8px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
 .aufgaben > .aufgabe:first-child { border-top: 0; }
@@ -87,8 +88,8 @@
 .aufgaben-chips > .chip { min-height: 32px; padding: 0 12px; }
 
 .nav .nav-glocke { position: relative; text-decoration: none; }
-/* Neben der Glocke bleibt für das zweite Kürzel der Suche kein Platz; „/“ gilt trotzdem und steht in der Liste der Tastenkürzel */
-.nav-werkzeuge:has(> .nav-glocke) .nav-kbd ~ .nav-kbd { display: none; }
+/* Neben der Glocke hat das Kürzel im Suchknopf keinen Platz („Strg K“); es gilt weiter und steht in der Liste der Tastenkürzel */
+.nav-werkzeuge:has(> .nav-glocke) .nav-kbd { display: none; }
 .nav-glocke-zahl { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--brand); color: var(--nav); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
 .benachrichtigungen { margin: 0; padding: 0; list-style: none; }
 .benachrichtigungen > li { position: relative; display: grid; gap: 4px; padding: 12px 0 12px 16px; border-top: 1px solid var(--line-soft); }
@@ -104,3 +105,14 @@
 .wahl-haken { display: grid; place-items: center; min-height: 44px; cursor: pointer; }
 #wahl { scroll-margin-top: calc(var(--below-head) + 12px); }
 @media (max-width: 480px) { .wahl-zeile { grid-template-columns: minmax(0, 1fr) repeat(3, 52px); } .wahl-kopf { font-size: 11px; } }
+
+/* Dateien im Versandformular und am Kontakt */
+.mail-zusatz > p { margin: 0; }
+.mail-zusatz > legend { margin-bottom: 4px; font-weight: 400; }
+.mail-dateien { margin: 0; padding: 0; list-style: none; }
+.mail-dateien > li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0; overflow-wrap: anywhere; }
+.mail-auswahl { display: grid; gap: 4px; max-height: 240px; overflow-y: auto; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--control-radius); }
+.mail-auswahl .checkbox { overflow-wrap: anywhere; }
+.ablageflaeche { position: relative; display: grid; gap: 16px; }
+.ablageflaeche-hinweis { position: absolute; inset: 0; z-index: 5; display: flex; justify-content: center; border: 2px dashed var(--accent); border-radius: var(--card-radius); background: color-mix(in srgb, var(--accent-tint) 85%, transparent); pointer-events: none; }
+.ablageflaeche-hinweis > span { position: sticky; top: 40vh; align-self: start; margin-top: 64px; padding: 8px 16px; border-radius: var(--control-radius); background: var(--surface); color: var(--accent-ink); font-weight: 600; }

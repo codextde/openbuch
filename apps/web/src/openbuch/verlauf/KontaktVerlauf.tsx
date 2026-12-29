@@ -11,6 +11,8 @@ import { useFokusNachSperre } from "../../lib/use-fokus-nach-sperre.ts";
 import { saveContactNote } from "../../server/functions/contact-notes.ts";
 import type { holeKontaktpflege } from "../../server/functions/kontaktpflege.ts";
 import { AufgabeDialog } from "../aufgaben/AufgabeDialog.tsx";
+import { DateienAblegen } from "../unterlagen/DateienAblegen.tsx";
+import { useAblage } from "../unterlagen/use-ablage.ts";
 import { AufgabenListe } from "../aufgaben/AufgabenListe.tsx";
 import { Vorschlaege } from "../aufgaben/Vorschlaege.tsx";
 import { MAX_NOTIZ } from "./EintragDialoge.tsx";
@@ -45,7 +47,7 @@ export function KontaktVerlauf({ kontakt, pflege, onGeaendert, imBlatt = false }
   }, [angesprungen]);
   return (
     <div className="stack">
-      <NeueNotiz contactId={kontakt.id} onGeaendert={onGeaendert} imBlatt={imBlatt} />
+      <NeueNotiz contactId={kontakt.id} heute={pflege.heute} onGeaendert={onGeaendert} imBlatt={imBlatt} />
       <section className="stack-klein" aria-labelledby={`zu-tun-${kontakt.id}`}>
         <div className="aufgaben-kopf">
           <h3 id={`zu-tun-${kontakt.id}`}>Zu tun</h3>
@@ -61,10 +63,11 @@ export function KontaktVerlauf({ kontakt, pflege, onGeaendert, imBlatt = false }
   );
 }
 
-function NeueNotiz({ contactId, onGeaendert, imBlatt }: { contactId: string; onGeaendert: () => Promise<unknown>; imBlatt: boolean }) {
+function NeueNotiz({ contactId, heute, onGeaendert, imBlatt }: { contactId: string; heute: string; onGeaendert: () => Promise<unknown>; imBlatt: boolean }) {
   const { busy, notice, setNotice, run } = useAction();
   const speichere = useServerFn(saveContactNote);
   const [text, setText] = useState("");
+  const ablage = useAblage(contactId, heute, onGeaendert);
   // Scheitert das Speichern, kommt der Fokus auf den gesperrten Knopf zurück
   useFokusNachSperre(busy);
   function absenden(event: FormEvent<HTMLFormElement>) {
@@ -94,8 +97,9 @@ function NeueNotiz({ contactId, onGeaendert, imBlatt }: { contactId: string; onG
             />
           )}
         </Field>
-        <NoticeBanner notice={notice} />
+        <NoticeBanner notice={notice ?? ablage.notice} />
         <div className="actions">
+          <DateienAblegen ablage={ablage}>Datei ablegen</DateienAblegen>
           <button type="submit" className={imBlatt ? "btn" : "btn btn-primary"}>
             Notiz speichern
           </button>

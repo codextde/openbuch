@@ -36,5 +36,6 @@ export {
 } from "./mail.ts";
 export { mailPreferencesSchema, saveMailPreferences, storedGraph } from "./settings.ts";
 export { copyAddress, loadReminderSettings, systemRecipient } from "./owner.ts";
+export { MAX_ANHAENGE, mitZusatz, type VersandDatei } from "./zusatz.ts";
 export { errorCause, logFailure } from "./error-cause.ts";
 export { graphSizeProblem, graphTokenProvider, type TokenProvider } from "./transport-graph.ts";

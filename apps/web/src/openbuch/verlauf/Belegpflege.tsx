@@ -25,6 +25,7 @@ function Karte({ bezug, titel }: { bezug: Bezug; titel: string }) {
   const { notice, run } = useAction();
   const [stand, setStand] = useState<Stand | null>(null);
   const [neueAufgabe, setNeueAufgabe] = useState(false);
+  const [schreiben, setSchreiben] = useState(false);
   const { art, id } = bezug;
   const lade = useCallback(async () => setStand(await hole({ data: { art, id } })), [hole, art, id]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: einmal je Beleg, `run` ist bei jedem Zeichnen neu
@@ -33,11 +34,22 @@ function Karte({ bezug, titel }: { bezug: Bezug; titel: string }) {
     <section className="card stack" id="kommentare" aria-labelledby="kommentare-heading">
       <div className="aufgaben-kopf">
         <h2 id="kommentare-heading">Kommentare und Aufgaben</h2>
-        <AddButton onClick={() => setNeueAufgabe(true)}>Aufgabe</AddButton>
+        <div className="aufgaben-neu">
+          {!schreiben && <AddButton onClick={() => setSchreiben(true)}>Kommentar</AddButton>}
+          <AddButton onClick={() => setNeueAufgabe(true)}>Aufgabe</AddButton>
+        </div>
       </div>
       <NoticeBanner notice={notice} />
       {stand && stand.aufgaben.length > 0 && <AufgabenListe aufgaben={stand.aufgaben} heute={stand.heute} ohne="beleg" onGeaendert={lade} />}
-      {stand && <Kommentare bezug={bezug} kommentare={stand.kommentare} zugaenge={stand.zugaenge} onGeaendert={lade} />}
+      {stand && (stand.kommentare.length > 0 || schreiben) && (
+        <Kommentare
+          bezug={bezug}
+          kommentare={stand.kommentare}
+          zugaenge={stand.zugaenge}
+          onGeaendert={lade}
+          feld={{ offen: schreiben, onFertig: () => setSchreiben(false) }}
+        />
+      )}
       {neueAufgabe && <AufgabeDialog aufgabe={null} vorgabe={{ beleg: { ...bezug, titel } }} onClose={() => setNeueAufgabe(false)} onGespeichert={lade} />}
     </section>
   );

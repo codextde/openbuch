@@ -23,7 +23,7 @@ it("ohne Verzeichnis oder mit leerer ConfigMap bleibt das Manifest von OpenBuch 
       start_url: "/",
       display: "standalone",
       icons: [{ src: "/icon-192.png" }, { src: "/icon-512.png" }, { src: "/icon-maskable-512.png", purpose: "maskable" }, { src: "/favicon.svg" }],
-      share_target: { action: "/api/belege/teilen" },
+      share_target: { action: "/api/teilen" },
     });
   }
 });

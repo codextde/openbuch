@@ -12,6 +12,7 @@ import { ablegen, CHECK_INSTANCE, zusammensetzen } from "./ablage.ts";
 import { ladeSignatur, mitSignatur } from "./signatur.ts";
 import { type MailBild, type Sender, type OutgoingMail, transportFor } from "./transport.ts";
 import { mayHaveArrived } from "./unresolved.ts";
+import { halteDateienFest, type VersandDatei, versandDateien } from "./zusatz.ts";
 
 export { MailError, MailUnresolvedError } from "./errors.ts";
 export {
@@ -149,10 +150,16 @@ async function firmenname(): Promise<string> {
   return company?.name ?? "";
 }
 
-async function protokollieren(actor: string, message: Message, transport: Sender["transport"], { error, sentFolder, sentFolderError }: Versand) {
+async function protokollieren(
+  actor: string,
+  message: Message,
+  transport: Sender["transport"],
+  { error, sentFolder, sentFolderError }: Versand,
+  dateien: readonly VersandDatei[],
+) {
   await withActor(actor, async (tx) => {
     if (error === null && message.kind === "rechnung" && message.invoiceId) await melden(tx, "rechnung.versendet", message.invoiceId);
-    await tx.insert(schema.mailLog).values({
+    const zeile = {
       kind: message.kind,
       transport,
       recipient: message.to,
@@ -168,8 +175,9 @@ async function protokollieren(actor: string, message: Message, transport: Sender
       dunningId: message.dunningId ?? null,
       quoteId: message.quoteId ?? null,
       contactId: message.contactId ?? null,
-      attachments: (message.attachments ?? []).map((a) => a.filename),
-    });
+      attachments: dateien.map((a) => a.filename),
+    };
+    await halteDateienFest(tx, await tx.insert(schema.mailLog).values(zeile).returning({ id: schema.mailLog.id }), dateien);
   });
 }
 
@@ -181,7 +189,8 @@ async function protokollieren(actor: string, message: Message, transport: Sender
 export async function send(actor: string, message: Message): Promise<{ ok: boolean; error: string | null; unresolved?: true; sentFolderError: string | null }> {
   const settings = await senderFor(message);
   if (!settings) throw new MailError("Es ist kein E-Mail-Zugang eingerichtet.");
-  const anhaenge = [...(message.attachments ?? []), ...(message.bilder ?? [])];
+  const dateien = versandDateien(message.attachments);
+  const anhaenge = [...dateien.map(({ herkunft: _, ...anhang }) => anhang), ...(message.bilder ?? [])];
   const versand = await versenden(settings, {
     from: { name: senderName(settings.fromName, await firmenname()), address: settings.fromAddress },
     to: message.to,
@@ -194,7 +203,7 @@ export async function send(actor: string, message: Message): Promise<{ ok: boole
     ...(anhaenge.length > 0 ? { attachments: anhaenge } : {}),
   });
   const { error, unresolved, sentFolderError } = versand;
-  await protokollieren(actor, message, settings.transport, versand).catch((cause: unknown) => {
+  await protokollieren(actor, message, settings.transport, versand, dateien).catch((cause: unknown) => {
     if (error !== null && !unresolved) throw cause;
     logFailure("E-Mail-Protokoll", errorCause(cause));
     throw new MailUnresolvedError(

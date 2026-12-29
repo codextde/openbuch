@@ -44,6 +44,7 @@ import { KontaktZahlen } from "../../../components/kontakte/KontaktZahlen.tsx";
 import { holeKontaktKennzahlen } from "../../../server/functions/kontaktkonto.ts";
 import { holeKontaktpflege } from "../../../server/functions/kontaktpflege.ts";
 import { KontaktKurz } from "../../../openbuch/verlauf/KontaktKurz.tsx";
+import { Ablageflaeche } from "../../../openbuch/unterlagen/Ablageflaeche.tsx";
 import { KontaktVerlauf, NOTIZEN_ANKER } from "../../../openbuch/verlauf/KontaktVerlauf.tsx";
 
 export const Route = createFileRoute("/_app/kontakte/$id")({
@@ -165,16 +166,18 @@ function ContactPage() {
       <KontaktHinweise id={contact.id} {...hinweise} />
       <KontaktKurz kontakt={contact} personen={persons} />
       <KontaktZahlen zahlen={kennzahlen} />
-      <div className="grid-main">
-        <section className="card" id={NOTIZEN_ANKER} aria-labelledby="verlauf-heading">
-          <h2 id="verlauf-heading">Verlauf</h2>
-          <KontaktVerlauf key={contact.id} kontakt={contact} pflege={pflege} onGeaendert={() => router.invalidate({ sync: true })} />
-        </section>
-        <div className="stack">
-          <ContactPersonsCard contactId={contact.id} persons={persons} />
-          <ContactFilesCard key={contact.id} contactId={contact.id} files={files} today={today} />
+      <Ablageflaeche contactId={contact.id} heute={today} onGeaendert={() => router.invalidate({ sync: true })}>
+        <div className="grid-main">
+          <section className="card" id={NOTIZEN_ANKER} aria-labelledby="verlauf-heading">
+            <h2 id="verlauf-heading">Verlauf</h2>
+            <KontaktVerlauf key={contact.id} kontakt={contact} pflege={pflege} onGeaendert={() => router.invalidate({ sync: true })} />
+          </section>
+          <div className="stack">
+            <ContactPersonsCard contactId={contact.id} persons={persons} />
+            <ContactFilesCard key={contact.id} contactId={contact.id} files={files} today={today} />
+          </div>
         </div>
-      </div>
+      </Ablageflaeche>
       <h2 className="kontakt-angaben" id="angaben">
         Angaben
       </h2>

@@ -183,6 +183,8 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `openbuch_aufgaben`, `openbuch_aufgaben_verworfen` | [Aufgaben](aufgaben.md): Titel, Notiz, Fälligkeit, Erinnerung, zuständige Person, Kontakt oder Dokument; abgelehnte Vorschläge zum Nachfassen | löschbar, Audit, TRUNCATE gesperrt |
 | `openbuch_kommentare` | Interne Kommentare zu Dokument, Beleg, Aufgabe oder Unterlage mit Autor und Zeit | löschbar, Audit (im Jahresarchiv ohne Text), TRUNCATE gesperrt |
 | `openbuch_tag_links` | Tags an Dokumenten, Notizen, Aufgaben und Unterlagen | Audit, TRUNCATE gesperrt |
+| `openbuch_mail_dateien` | Jede Datei, die mit einer E-Mail hinausging: Name, Größe, SHA-256 und ob sie vom Dokument, aus den Unterlagen oder nur für diese E-Mail kam | nur anhängen, Audit |
+| `openbuch_geplante_unterlagen` | Unterlagen, die mit einem geplanten Versand mitgehen | löschbar, Audit, TRUNCATE gesperrt |
 | `openbuch_benachrichtigungen`, `openbuch_benachrichtigung_wahl` | Vorgemerkte und gelesene [Benachrichtigungen](benachrichtigungen.md) je Person; ihre Wahl der Wege, Takt und Ruhezeit | nach 90 Tagen gelöscht, kein Audit |
 | `ebay_deletion_notifications` | Verifizierte eBay-Kontolöschungs-Meldungen: Kennung, Zeitpunkte und Ergebnis für den Finanzabruf | append-only; Audit und TRUNCATE-Schutz |
 | `ebay_deletion_settings` | Empfangszugang für die eBay-Kontolöschungen (eine Zeile): die ausgewählte Verbindung aus `psp_connections`, leer nach dem Trennen; ohne Zeile ordnet Haben eine einzelne eBay-Verbindung automatisch zu | Audit und TRUNCATE-Schutz |
