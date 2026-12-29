@@ -133,6 +133,7 @@ So setzt du einen ein:
 | `{iban}`, `{bic}` | IBAN und BIC des [Zahlungskontos](rechnungen-zahlung.md#zahlungskonto) der Rechnung | Textbaustein |
 | `{zahlbar}` | „, zahlbar bis zum …“ samt Skontofristen bei Rechnungen mit positivem Betrag und Zahlungsart Überweisung; bei Lastschrift und „Bereits bezahlt“ leer | E-Mail |
 | `{zahlungslink}` | [Zahlungslink](rechnungen-zahlung.md#zahlungslink) mit eingesetztem Betrag, immer der gerade in den Firmendaten eingetragene; leer, wo es [keinen gibt](rechnungen-zahlung.md#zahlungslink), und in der Rechnungsmail bei Lastschrift, „Bereits bezahlt“, Storno, Korrektur und Abtretung | E-Mail (Rechnung, Mahnung) |
+| `{kundenlink}` | Link ins [Kundenportal](kundenportal.md#links) zu diesem Beleg, entsteht erst beim Senden; leer, solange das Kundenportal aus ist | E-Mail |
 | `{absender}` | Name der Person, die das Versandformular öffnet. Bei automatischem Versand, ohne Namen oder mit einer E-Mail-Adresse als Namen bleibt der Wert leer. | E-Mail |
 | `{stufe}`, `{frist}` | Mahnstufe und neue Zahlungsfrist (nur Mahnungen) | E-Mail |
 | `{anzahl}` | Anzahl der offenen Rechnungen (Übersicht offener Rechnungen) bzw. der Raten ([Ratenzahlung](rechnungen-zahlung.md#ratenzahlung)) | E-Mail |

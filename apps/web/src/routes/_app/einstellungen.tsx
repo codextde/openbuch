@@ -7,6 +7,7 @@ import { BankverbindungenCard } from "../../components/BankverbindungenCard.tsx"
 import { BereicheCard } from "../../components/BereicheCard.tsx";
 import { ArchiveSearchCard } from "../../components/ArchiveSearchCard.tsx";
 import { ImportBereich } from "../../components/ImportBereich.tsx";
+import { KundenportalLinkCard } from "../../components/kundenportal/KundenportalLinkCard.tsx";
 import { getMigration } from "../../server/functions/archive.ts";
 import archiveStyles from "../../styles/archiv.css?url";
 import { ArchiveTargetCard } from "../../components/ArchiveTargetCard.tsx";
@@ -307,6 +308,7 @@ function SettingsPage() {
               <PlanTemplatesCard templates={company.paymentPlanTemplates} />
               <InvoiceAttachments kind="standard" attachments={quoteDefaultAttachments} editable />
               <QuoteReminderCard days={company.quoteReminderDays} />
+              <KundenportalLinkCard />
             </>
           )}
           {bereich === "belegtexte" && <BelegtexteCard texte={company.belegtexte} markenprofile={markenprofile} />}

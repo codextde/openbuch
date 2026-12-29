@@ -9,6 +9,7 @@
 import { z } from "zod";
 import { BELEG_PLATZHALTER } from "./beleg-platzhalter.ts";
 import { type Belegart, belegartWorte } from "./belegart.ts";
+import { KUNDENLINK } from "./kundenlink.ts";
 import type { PlaceholderCatalog } from "./placeholders.ts";
 
 export type MailLanguage = "de" | "en";
@@ -64,6 +65,7 @@ const RECHNUNG_MAIL_PLACEHOLDERS = {
     group: BELEG,
     description: "aus den Firmendaten mit Betrag, leer ohne Link, bei Lastschrift, „Bereits bezahlt“ und Abtretung",
   },
+  kundenlink: KUNDENLINK,
   kunde: BELEG_PLATZHALTER.kunde,
   kundennummer: BELEG_PLATZHALTER.kundennummer,
   ansprechpartner: BELEG_PLATZHALTER.ansprechpartner,
@@ -77,6 +79,7 @@ const ANGEBOT_MAIL_PLACEHOLDERS = {
   datum: { label: "Angebotsdatum", group: BELEG },
   gueltig: { label: "Gültig bis", group: BELEG },
   betrag: { label: "Gesamtbetrag", group: BELEG },
+  kundenlink: KUNDENLINK,
   kunde: BELEG_PLATZHALTER.kunde,
   kundennummer: BELEG_PLATZHALTER.kundennummer,
   ansprechpartner: BELEG_PLATZHALTER.ansprechpartner,

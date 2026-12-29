@@ -94,6 +94,7 @@ export const nav: Nav = [
         ],
       },
       ["angebote", "Angebote"],
+      ["kundenportal", "Kundenportal"],
       ["kontakte", "Kontakte"],
       ["leistungen", "Zeiteinträge"],
       ["belegvorlagen", "Eigene Belegvorlagen"],

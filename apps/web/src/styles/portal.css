@@ -1,0 +1,55 @@
+/* Öffentliche Seite eines Kundenlinks (/k/<token>) und das Unterschreiben vor Ort. Farbe der Marke nur am Hauptknopf und am Rand oben */
+.portal { box-sizing: border-box; max-width: 1200px; margin: 0 auto; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 24px; }
+.portal p { margin: 0; overflow-wrap: anywhere; }
+.portal h3 { margin: 8px 0 0; }
+.portal[data-marke] .btn-primary, .portal[data-marke] .btn-primary:hover:not(:disabled) { background: var(--portal-farbe); border-color: var(--portal-farbe); color: var(--portal-schrift); }
+.portal-vor-ort { max-width: 720px; }
+.portal-vor-ort .portal-titel { justify-content: space-between; }
+.portal-schmal { max-width: 440px; min-height: 100vh; justify-content: center; }
+.portal-schmal h1 { font-size: 24px; }
+
+.portal-kopf { display: flex; flex-direction: column; gap: 8px; }
+.portal-kopf img { max-width: 200px; max-height: 64px; width: auto; align-self: flex-start; object-fit: contain; padding: 8px; border-radius: var(--small-radius); background: #fff; margin-bottom: 8px; }
+.portal-marke { font-size: 18px; font-weight: 600; }
+.portal-titel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.portal-titel h1 { margin: 0; font-size: 24px; overflow-wrap: anywhere; }
+
+.portal-inhalt { display: grid; gap: 16px; align-items: start; }
+.portal-inhalt > .stack { max-width: 640px; }
+@media (min-width: 900px) {
+  .portal-inhalt:has(> .portal-vorschau) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+.portal-vorschau { position: sticky; top: 16px; height: calc(100vh - 32px); }
+.portal-offen { font-size: 18px; font-weight: 600; }
+.facts dt.portal-offen { font-size: 16px; color: var(--ink); }
+.portal-leise { align-self: flex-start; }
+
+.portal-dateien { list-style: none; margin: 0; padding: 0; }
+.portal-dateien li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); overflow-wrap: anywhere; }
+.portal-dateien li:first-child { border-top: 0; }
+
+.wahl-zeile { display: flex; flex: 1; justify-content: space-between; gap: 4px 12px; min-width: 0; }
+.wahl-text { min-width: 0; overflow-wrap: anywhere; }
+.wahl-detail { display: block; white-space: pre-line; }
+.portal .checkbox-lang { align-items: flex-start; padding-block: 8px; }
+
+.auftrag { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line-strong); border-radius: calc(var(--card-radius) * 2 / 3); }
+.auftrag-positionen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.auftrag-positionen li { display: flex; justify-content: space-between; gap: 12px; }
+.auftrag-summen { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.auftrag-summen dt { color: var(--muted); }
+.auftrag-summen dd { margin: 0; text-align: right; }
+.auftrag-summen .auftrag-gesamt { font-weight: 600; color: var(--ink); font-size: 16px; }
+
+.unterschrift { display: flex; flex-direction: column; gap: 4px; }
+.unterschrift-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; font-weight: 500; }
+.unterschrift-feld { position: relative; height: 180px; border: 1px solid var(--control-border); border-radius: var(--control-radius); background: #fff; }
+.unterschrift-feld[data-fehler] { border-color: var(--danger-ink); }
+.unterschrift-feld svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.unterschrift-feld path { fill: none; stroke: #16211c; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.unterschrift-feld > span { position: absolute; inset: auto 16px 24px; padding-top: 8px; border-top: 1px solid #87908b; color: #56625c; font-size: 13px; pointer-events: none; }
+
+.portal-fuss { display: flex; flex-direction: column; gap: 12px; padding-top: 24px; border-top: 1px solid var(--line); }
+.portal-fuss h2 { margin: 0 0 8px; font-size: 16px; }
+.portal-fuss address { font-style: normal; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.portal-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }

@@ -149,7 +149,7 @@ Ab sieben Tagen vor „Gültig bis“ ([einstellbar](einrichtung.md#ablaufende-a
 
 ## Antwort und Rechnung
 
-Auf der Seite des Angebots hältst du die Antwort des Kunden fest:
+Mit dem [Kundenportal](kundenportal.md#angebote-annehmen) nimmt der Kunde das Angebot selbst an, oder er [unterschreibt vor Ort](kundenportal.md#vor-ort-unterschreiben-lassen) auf deinem Telefon oder Tablet. Sonst hältst du seine Antwort auf der Seite des Angebots fest:
 
 | Status | Bedeutung | Darunter in der Liste |
 | --- | --- | --- |

@@ -106,3 +106,4 @@ export {
   type IncomingTax,
 } from "@speicherstadt/einvoice/read";
 export { buildGesellschafterbeschlussPdf, gesellschafterbeschlussPdfData } from "./gesellschafterbeschluss.ts";
+export { angebotMitAnnahme, type Annahme, annahmePdfData, buildAnnahmePdf, buildRechtstextPdf, type Rechtstext, type Unterschrift } from "./annahme.ts";

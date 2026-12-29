@@ -94,6 +94,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["einstellungen", "/einstellungen"],
     ["gewinnermittlung", "/einstellungen/gewinnermittlung"],
     ["umzug", "/einstellungen/umzug"],
+    ["kundenportal", "/einstellungen/kundenportal"],
     ["einstellungen-bereiche", "/einstellungen?bereich=bereiche"],
     ["einstellungen-belegtexte", "/einstellungen?bereich=belegtexte"],
     ["einrichtung", "/einrichtung"],
@@ -110,6 +111,8 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["einstellungen-sicherheit", "/einstellungen?bereich=sicherheit"],
     ["steuerberatung", "/steuerberatung"],
     ["zugang", "/zugang"],
+    // Für jedes Token dieselbe Frage nach der Postleitzahl; mit einem echten Link prüft kundenportal.spec.ts
+    ["kundenlink", `/k/p${"x".repeat(43)}`],
     ["passwort-neu", "/passwort-neu/ungueltig"],
     ["sso-erneuern", "/sso/erneuern?v=123e4567-e89b-42d3-a456-426614174000"],
     ["eigene-seite", details.eigeneSeite],

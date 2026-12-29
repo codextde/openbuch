@@ -6,6 +6,9 @@
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
 export { cancelledIds, onValidInvoice } from "./cancelled-invoices.ts";
+export { type BelegVersand, belegVersand } from "./mail-vorlagen.ts";
+export { documentGross } from "./mail-werte.ts";
+export { customerEmail } from "./mail-empfaenger.ts";
 export { customerDraft } from "./customer-draft.ts";
 export { factoringSchema } from "./factoring.ts";
 export {
@@ -13,6 +16,7 @@ export {
   addPostInvoiceAttachment,
   attachmentFileIssue,
   attachmentFileProblem,
+  listDraftAttachments,
   listInvoiceAttachments,
   loadInvoiceAttachment,
   removeInvoiceAttachment,
@@ -85,6 +89,7 @@ export {
   mailsForInvoice,
   mailsForQuote,
   outgoingMailSchema,
+  pflichtangaben,
   quoteMailDraft,
   quotesSentByMail,
   sendDunningMail,
@@ -189,7 +194,7 @@ export {
 } from "./zahlungserinnerung.ts";
 export { dunExternalInvoice, dunningStatus, type ExternalDunningInput, type ZuMahnendeRechnung } from "./external-dunning.ts";
 export { contactNumbering, numbering, setNextNumber } from "./invoice-numbering.ts";
-export { getInvoice, invoiceSummary, listInvoices, type Invoice, type InvoiceLine, type InvoiceListStatus } from "./invoices.ts";
+export { getInvoice, invoiceSummary, listInvoices, listInvoicesOfContact, type Invoice, type InvoiceLine, type InvoiceListStatus } from "./invoices.ts";
 export { confirmationPdf, OrderDocumentError } from "./order-documents.ts";
 export { DeliveryNoteError, DeliveryNoteLockedError } from "./delivery-note-error.ts";
 export { cancelDeliveryNote, correctDeliveryNote } from "./delivery-note-changes.ts";
@@ -229,10 +234,11 @@ export { DocumentPreviewError, documentPreview, documentPreviewSchema, type Docu
 export { DraftPdfError, invoiceDraftPdf, quoteDraftPdf, timesheetDraftPdf } from "./draft-pdf.ts";
 export { QuoteChoiceError } from "./quote-choices.ts";
 export { quoteDraftInputOf } from "./quote-draft-input.ts";
-export { calcLines, recurringCalculation } from "./quote-calculation.ts";
+export { calcLines, orderCalculation, orderLines, recurringCalculation } from "./quote-calculation.ts";
 export { quoteTemplate } from "./recurring-from-quote.ts";
 export { abschlagFromPlan, acceptedQuotePlans, PlanError, quotePlanOverview, type PlanDraft, type PlanRowOverview } from "./quote-plan.ts";
-export { setQuoteDecision } from "./quote-decision.ts";
+export { decideInTx, setQuoteDecision } from "./quote-decision.ts";
+export { lockQuote } from "./quote-lock.ts";
 export { quoteDraftSchema } from "./quote-draft-schema.ts";
 export { createQuoteDraft, createQuoteDraftInTransaction, deleteQuoteDraft, newQuoteDefaults, updateQuoteDraft } from "./quote-drafts.ts";
 export { QuoteError } from "./quote-error.ts";

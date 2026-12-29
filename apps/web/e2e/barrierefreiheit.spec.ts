@@ -90,6 +90,9 @@ const PAGES = [
   `/konten/1200?jahr=${YEAR}`,
   "/einstellungen?bereich=import",
   "/einstellungen/umzug",
+  "/einstellungen/kundenportal",
+  // Frage nach der Postleitzahl, für jedes Token dieselbe; den Beleg dahinter prüft kundenportal.spec.ts
+  `/k/p${"x".repeat(43)}`,
   // Altbelege aus der Web-Sicherung im Grundbestand, mit den Filtern Richtung und „Ohne Datei“
   "/archiv?ansicht=belege",
   "/archiv?ansicht=auftraege",

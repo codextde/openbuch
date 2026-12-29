@@ -14,6 +14,7 @@ import type { CorrectionSelection } from "../../../server/modules/rechnungen/ind
 import { cancelFinalInvoice, correctFinalInvoice } from "../../../server/functions/invoices.ts";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { KorrekturAktionen } from "../../../components/KorrekturAktionen.tsx";
+import { KundenlinkCard } from "../../../components/KundenlinkCard.tsx";
 import { PdfVorschau } from "../../../components/PdfVorschau.tsx";
 import { Ausbuchungen, Payments, useAusbuchen } from "./-rechnung-zahlungen.tsx";
 import { beimKunden, type Detail, naechsterSchritt, titleOf, versendet } from "./-rechnung-daten.ts";
@@ -82,6 +83,8 @@ export function FinalInvoice({ data }: { data: Detail }) {
             }}
             onCancelled={setMailNotice}
           />
+
+          {inhaber && <KundenlinkCard kind="rechnung" id={invoice.id} />}
 
           <Ratenzahlung
             data={data}
