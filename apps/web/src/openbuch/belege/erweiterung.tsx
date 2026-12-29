@@ -1,6 +1,8 @@
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import type { ActionMenuItem } from "../../components/MoreActionsMenu.tsx";
+import { alsVorlageAnlegenMoeglich } from "../../lib/belegliste.ts";
+import { useBereichAktiv } from "../../lib/use-bereich.ts";
 import type { getDocumentDetail } from "../../server/functions/documents.ts";
 import { useBelegdateien } from "./Belegdateien.tsx";
 import { ERechnungPruefung, KorrekturStand } from "./ERechnungPruefung.tsx";
@@ -21,8 +23,17 @@ export function useBelegErweiterung(
   const [skontoOffen, setSkontoOffen] = useState(false);
   // Vor dem Buchen steht der Knopf unter der Fälligkeit im Formular, danach ist das Formular gesperrt
   const skontoImMenue = seite.inhaber && doc.lockedAt && doc.payment === "bank" && !data.cancellation && !data.ausgeglichen && !openbuch.skonto.hindernis;
-  // Aus dem Beleg wird eine Vorlage; er selbst bleibt, wie er ist
-  const alsDauerbeleg = seite.inhaber && doc.gross > 0 && doc.documentDate && !doc.recurringDocumentId && !doc.abgelegtAm && !data.cancellation;
+  // Aus dem Beleg wird eine Vorlage; er selbst bleibt, wie er ist. Bei Verträgen und Abschlägen steht dafür schon „Als Vorlage anlegen“ im Menü
+  const dauerbelege = useBereichAktiv("/dauerbelege");
+  const alsDauerbeleg =
+    dauerbelege &&
+    seite.inhaber &&
+    doc.gross > 0 &&
+    doc.documentDate &&
+    !doc.recurringDocumentId &&
+    !doc.abgelegtAm &&
+    !data.cancellation &&
+    !alsVorlageAnlegenMoeglich(doc, data, data.vorlagen);
   return {
     menue: [
       ...(openbuch.eRechnung ? [{ key: "xml", label: "E-Rechnung (XML) herunterladen", href: `/api/e-rechnung/${doc.id}` }] : []),
