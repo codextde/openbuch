@@ -28,8 +28,9 @@ const verknuepfungen = ({ assets, leased }: Data["references"]) => [
   ...leased.map((l) => ({ value: `leasing:${l.id}`, label: l.name, description: "Gemietet oder geleast" })),
 ];
 
-const verknuepfungVon = (fahrzeug: Fahrzeug | null): string => {
-  if (fahrzeug?.assetId) return `anlage:${fahrzeug.assetId}`;
+/** Eine Anlage aus einem stornierten Beleg steht nicht mehr zur Auswahl; bis er neu gebucht ist, gibt es keine */
+const verknuepfungVon = (fahrzeug: Fahrzeug | null, { assets }: Data["references"]): string => {
+  if (fahrzeug?.assetId) return assets.some((a) => a.id === fahrzeug.assetId) ? `anlage:${fahrzeug.assetId}` : OHNE;
   return fahrzeug?.leasedVehicleId ? `leasing:${fahrzeug.leasedVehicleId}` : OHNE;
 };
 
@@ -51,7 +52,7 @@ export function FahrzeugDialog({
   const [name, setName] = useState(fahrzeug?.name ?? "");
   const [licensePlate, setLicensePlate] = useState(fahrzeug?.licensePlate ?? "");
   const [assignment, setAssignment] = useState<VehicleAssignment | null>(fahrzeug?.assignment ?? null);
-  const [reference, setReference] = useState(verknuepfungVon(fahrzeug));
+  const [reference, setReference] = useState(verknuepfungVon(fahrzeug, references));
   const { form, error, check } = useSubmitCheck({
     name: name.trim() === "" ? "Trag eine Bezeichnung ein." : null,
     licensePlate: licensePlate.trim() === "" ? "Trag das Kennzeichen ein." : null,

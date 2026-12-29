@@ -8,6 +8,7 @@ import { belegAngaben } from "../../../db/openbuch/belege.ts";
 import { hatEntnahmezeile, skontoAngaben, type SkontoAngabe, skontoMoeglich, skontoStufen } from "../../bank/index.ts";
 import { DocumentError } from "../document-error.ts";
 import type { Document } from "../documents.ts";
+import { vorsteuerVorherUebernehmen } from "./vorsteuer.ts";
 import { weitereDateienUebernehmen } from "./weitere-dateien.ts";
 
 /*
@@ -75,9 +76,10 @@ async function schreiben(tx: Tx, documentId: string, angabe: SkontoAngabe | null
   else await tx.update(belegAngaben).set(set).where(eq(belegAngaben.documentId, documentId));
 }
 
-/** Was OpenBuch bei „Neu erfassen“ vom stornierten Beleg mitnimmt: weitere Dateien und das Skonto, denn es ist dieselbe Rechnung */
+/** Was OpenBuch bei „Neu erfassen“ vom stornierten Beleg mitnimmt: Dateien, Skonto und Vorsteueranteile, denn es ist dieselbe Rechnung */
 export async function neuerfassungErgaenzen(tx: Tx, altId: string, neu: { id: string; sha256: string }): Promise<void> {
   await weitereDateienUebernehmen(tx, altId, neu);
   const skonto = (await skontoAngaben([altId], tx)).get(altId);
   if (skonto) await schreiben(tx, neu.id, skonto);
+  await vorsteuerVorherUebernehmen(tx, altId, neu.id);
 }

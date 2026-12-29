@@ -136,9 +136,9 @@ export async function runDueDauereinnahmen(heute: string, umsatzStand: UmsatzSta
   // let: Zähler über alle Vorlagen und Termine
   let created = 0;
   for (const vorlage of faellig) {
+    // let: Der Stand rückt mit jedem Termin weiter
+    let e = vorlage;
     try {
-      // let: Der Stand rückt mit jedem Termin weiter
-      let e = vorlage;
       for (const _ of Array.from({ length: HOECHSTENS_TERMINE })) {
         if (e.status !== "aktiv" || e.nextDate > heute) break;
         e = await termin(e, umsatzStand);
@@ -146,8 +146,10 @@ export async function runDueDauereinnahmen(heute: string, umsatzStand: UmsatzSta
       }
     } catch (error) {
       const lastError = userMessage(error) ?? reportInternalError("Wiederkehrende Einnahme", error);
-      errors.push(`${vorlage.angaben.wofuer}: ${lastError}`);
-      await withActor(ACTOR, (tx) => tx.update(dauereinnahmen).set({ lastError }).where(eq(dauereinnahmen.id, vorlage.id)));
+      // Hat ein gleichzeitiger Lauf den Termin schon gebucht, ist er weitergerückt und nichts zu melden
+      const offen = and(eq(dauereinnahmen.id, e.id), eq(dauereinnahmen.nextDate, e.nextDate), eq(dauereinnahmen.status, "aktiv"));
+      const vermerkt = await withActor(ACTOR, (tx) => tx.update(dauereinnahmen).set({ lastError }).where(offen).returning({ id: dauereinnahmen.id }));
+      if (vermerkt.length > 0) errors.push(`${vorlage.angaben.wofuer}: ${lastError}`);
     }
   }
   return { created, errors };

@@ -57,6 +57,7 @@ Jeder Befund nennt die Angabe, den Wert, die Regel (etwa `BR-CO-15`) und was zu 
 - **Amtliche Regeln** laufen gleich danach im Hintergrund: die des CEN zu EN 16931 (Fassung 1.3.17, Texte auf Englisch) und bei einer XRechnung die der KoSIT (2.6.0). Was beide finden, steht nur einmal da. Warnungen zählen als Hinweis, denn sie führen auch beim amtlichen Prüfwerkzeug nicht zur Ablehnung.
     - Für ZUGFeRD im Profil EXTENDED gibt es keine; bei Rechnungen mit vielen hundert Positionen bricht OpenBuch nach 30 Sekunden ab.
     - Nicht geprüft wird der Aufbau der Datei gegen das XML-Schema.
+- **Sehr lange Rechnungen:** Die Ansicht zeigt die ersten 500 Positionen. Bei mehr als 10.000 Positionen oder 100 Steuersätzen prüft OpenBuch nicht und sagt es dir.
 - **Vorsteuer:** Fehlt eine Pflichtangabe nach § 14 Abs. 4 UStG, ist der Vorsteuerabzug unsicher. Mit **Ohne Vorsteuer buchen** lässt du ihn vorerst weg, mit **Vorsteuer doch abziehen** kommt er zurück. Ein Fehler nur im Format ändert daran nichts.
 - **Buchen** kannst du trotz Befunden.
 
@@ -76,6 +77,7 @@ Unter `⋯` › **Durch korrigierte Datei ersetzen** wählst du die neue Rechnun
 | --- | --- |
 | noch nicht gebucht | Er wird [abgelegt](belege-pruefen.md), der neue übernimmt Kategorie, Kostenstellen, Bezahlung und Notiz. |
 | gebucht | Er wird [storniert](belege-stornieren.md), der neue übernimmt die Kontierung. **Ersetzen und buchen** bucht ihn gleich und ordnet ihm die Zahlung zu. |
+| gebucht, mit privatem Teil oder nur teilweise abziehbarer Vorsteuer | Wie oben, der neue bleibt aber ein Entwurf: Was privat ist, steht nicht in der Rechnung. Prüfe die Anteile, buche ihn und ordne die Zahlung zu. |
 
 - **Andere Summe:** Ist die neue Rechnung niedriger, bleibt der Rest der Zahlung im [Bankabgleich](bank.md) offen; ist sie höher, ist der Unterschied noch zu zahlen.
 - **PDF ohne Rechnungsdaten:** Der neue Beleg bekommt zuerst die Beträge des alten. Prüfe und buche ihn selbst.

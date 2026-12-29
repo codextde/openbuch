@@ -41,6 +41,25 @@ describe("Prüfung einer E-Rechnung", () => {
     expect(pruefeERechnung(xml)).toMatchObject([{ regel: "Profil", wert: "MINIMUM", vorsteuer: false }]);
   });
 
+  it.each(SYNTAXEN)("%s: viele Positionen und Steuersätze kosten nicht deren Produkt", (name) => {
+    const vervielfacht = (xml: string, element: RegExp, anzahl: number) => xml.replace(element, (stelle) => stelle.repeat(anzahl));
+    const [position, steuer] = name.endsWith("cii")
+      ? [
+          /<ram:IncludedSupplyChainTradeLineItem>[\s\S]*?<\/ram:IncludedSupplyChainTradeLineItem>/,
+          /<ram:ApplicableTradeTax>\s*<ram:CalculatedAmount>[\s\S]*?<\/ram:ApplicableTradeTax>/,
+        ]
+      : [/<cac:InvoiceLine>[\s\S]*?<\/cac:InvoiceLine>/, /<cac:TaxSubtotal>[\s\S]*?<\/cac:TaxSubtotal>/];
+    const start = performance.now();
+    // Vorher je Steuersatz alle Positionen: 100 mal 5.000. Jede Regel meldet höchstens 20 Stellen
+    const befunde = pruefeERechnung(vervielfacht(vervielfacht(lies(name), position, 5_000), steuer, 100));
+    expect(performance.now() - start).toBeLessThan(10_000);
+    const jeRegel = befunde.map((x) => befunde.filter((y) => y.regel === x.regel).length);
+    expect(Math.max(...jeRegel)).toBe(20);
+    expect(befunde.some((b) => /weitere Stellen/.test(b.feld))).toBe(true);
+    // Darüber prüft OpenBuch nicht und sagt es
+    expect(regeln(vervielfacht(lies(name), steuer, 101))).toEqual(["Umfang"]);
+  });
+
   it.each(SYNTAXEN)("%s: fehlende Rechnungsnummer betrifft die Vorsteuer", (name) => {
     const xml = name.endsWith("cii")
       ? mit(lies(name), /(<rsm:ExchangedDocument>\s*<ram:ID>)[^<]+/, "$1")

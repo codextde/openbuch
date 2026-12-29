@@ -22,6 +22,7 @@ export {
   updateAsset,
 } from "./assets.ts";
 export { imBestand } from "./openbuch/anlagen-bestand.ts";
+export { anlagenangabenUebernehmen } from "./openbuch/anlagen-nachfolge.ts";
 export { anlagenStornieren, anlagenStornoIssues } from "./openbuch/anlagen-storno.ts";
 export { documentInputVat } from "./asset-entnahme.ts";
 export { kleinunternehmerInYear } from "./asset-kleinunternehmer.ts";

@@ -14,6 +14,7 @@ import {
   seitenSpeichern,
   seitenSpeichernSchema,
   seitenVorlage,
+  weitereDateiAlsBeleg,
   weitereDateiEntfernen,
   weitereDateienAnhaengen,
 } from "../modules/belege/index.ts";
@@ -43,6 +44,12 @@ export const removeWeitereDatei = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.uuid())
   .handler(({ data, context }) => weitereDateiEntfernen(context.user.id, data));
+
+/** Macht aus einer weiteren Datei einen eigenen Beleg und liefert dessen ID */
+export const weitereDateiAlsBelegFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.uuid())
+  .handler(({ data, context }) => weitereDateiAlsBeleg(context.user.id, data, { background: inBackground }));
 
 export const getSeitenVorlage = createServerFn({ method: "GET" })
   .middleware([authMiddleware])

@@ -46,6 +46,8 @@ export interface ERechnungAnsicht {
   kaeufer: Angabe[];
   weitere: { titel: string; angaben: Angabe[] }[];
   zeilen: AnsichtZeile[];
+  /** Wie viele Positionen die Ansicht weglässt; sie stehen in der Datei */
+  weitereZeilen: number;
   nachlaesse: { text: string; betrag: string }[];
   steuern: AnsichtSteuer[];
   summen: { name: string; betrag: string; stark: boolean }[];
@@ -92,6 +94,10 @@ const ZAHLWEGE: Record<string, string> = {
   "97": "Verrechnung",
 };
 
+/** So viel zeigt die Seite; eine längere Rechnung steht ganz in der Datei */
+const HOECHSTENS_ZEILEN = 500;
+const HOECHSTENS_JE_LISTE = 100;
+
 const einheitName = new Map(Object.entries(UNITS).map(([name, code]) => [code as string, name]));
 
 const angaben = (paare: readonly (readonly [string, string | undefined])[]): Angabe[] => paare.flatMap(([name, w]) => (w ? [{ name, wert: w }] : []));
@@ -136,8 +142,12 @@ function zeile(knoten: Knoten, waehrung: string): AnsichtZeile {
     satz: satzText(w("BT-152"), w("BT-151")),
     netto: betrag(w("BT-131"), waehrung),
     zusatz: [
-      ...suche(knoten, "BG-27").map((k) => `Nachlass ${betrag(wert(k, "BT-136"), waehrung)}${wert(k, "BT-139") ? `: ${wert(k, "BT-139")}` : ""}`),
-      ...suche(knoten, "BG-28").map((k) => `Zuschlag ${betrag(wert(k, "BT-141"), waehrung)}${wert(k, "BT-144") ? `: ${wert(k, "BT-144")}` : ""}`),
+      ...suche(knoten, "BG-27")
+        .slice(0, HOECHSTENS_JE_LISTE)
+        .map((k) => `Nachlass ${betrag(wert(k, "BT-136"), waehrung)}${wert(k, "BT-139") ? `: ${wert(k, "BT-139")}` : ""}`),
+      ...suche(knoten, "BG-28")
+        .slice(0, HOECHSTENS_JE_LISTE)
+        .map((k) => `Zuschlag ${betrag(wert(k, "BT-141"), waehrung)}${wert(k, "BT-144") ? `: ${wert(k, "BT-144")}` : ""}`),
       ...[zeitraum(w("BT-134"), w("BT-135"))].flatMap((z) => (z ? [`Zeitraum ${z}`] : [])),
       ...[w("BT-155")].flatMap((nr) => (nr ? [`Artikelnummer ${nr}`] : [])),
       ...suche(knoten, "BT-127").flatMap((k) => (k.value ? [k.value] : [])),
@@ -236,8 +246,12 @@ export function eRechnungAnsicht(xml: string): ERechnungAnsicht {
   const { root, attachments } = readEInvoiceDocument(xml);
   const w: Wert = (term) => wert(root, term);
   const waehrung = w("BT-5") ?? "EUR";
-  const bezug = suche(root, "BG-3").map((k) => verbunden([wert(k, "BT-25"), datumText(wert(k, "BT-26"))], " vom "));
+  const bezug = suche(root, "BG-3")
+    .slice(0, HOECHSTENS_JE_LISTE)
+    .map((k) => verbunden([wert(k, "BT-25"), datumText(wert(k, "BT-26"))], " vom "));
   const zahlweg = w("BT-81");
+  const zeilen = suche(root, "BG-25");
+  const erste = (term: string) => suche(root, term).slice(0, HOECHSTENS_JE_LISTE);
   return {
     titel: `${ARTEN[w("BT-3") ?? ""] ?? "Rechnung"} ${w("BT-1") ?? "ohne Nummer"}`,
     kopf: angaben([
@@ -255,12 +269,13 @@ export function eRechnungAnsicht(xml: string): ERechnungAnsicht {
     verkaeufer: verkaeufer(w),
     kaeufer: kaeufer(w),
     weitere: weitere(w),
-    zeilen: suche(root, "BG-25").map((k) => zeile(k, waehrung)),
+    zeilen: zeilen.slice(0, HOECHSTENS_ZEILEN).map((k) => zeile(k, waehrung)),
+    weitereZeilen: Math.max(0, zeilen.length - HOECHSTENS_ZEILEN),
     nachlaesse: [
-      ...suche(root, "BG-20").map((k) => ({ text: wert(k, "BT-97") ?? "Nachlass", betrag: `-${betrag(wert(k, "BT-92"), waehrung)}` })),
-      ...suche(root, "BG-21").map((k) => ({ text: wert(k, "BT-104") ?? "Zuschlag", betrag: betrag(wert(k, "BT-99"), waehrung) })),
+      ...erste("BG-20").map((k) => ({ text: wert(k, "BT-97") ?? "Nachlass", betrag: `-${betrag(wert(k, "BT-92"), waehrung)}` })),
+      ...erste("BG-21").map((k) => ({ text: wert(k, "BT-104") ?? "Zuschlag", betrag: betrag(wert(k, "BT-99"), waehrung) })),
     ],
-    steuern: suche(root, "BG-23").map((k) => ({
+    steuern: erste("BG-23").map((k) => ({
       satz: satzText(wert(k, "BT-119"), wert(k, "BT-118")),
       netto: betrag(wert(k, "BT-116"), waehrung),
       steuer: betrag(wert(k, "BT-117"), waehrung),
@@ -278,7 +293,7 @@ export function eRechnungAnsicht(xml: string): ERechnungAnsicht {
       ["Mandatsreferenz", w("BT-89")],
       ["Bedingungen", zahlungsbedingungen(w("BT-20"), waehrung)],
     ]),
-    hinweise: suche(root, "BT-22").flatMap((k) => (k.value ? [k.value.replace(/^#[A-Z]{3}#/, "")] : [])),
-    anhaenge: attachments.map(anhang),
+    hinweise: erste("BT-22").flatMap((k) => (k.value ? [k.value.replace(/^#[A-Z]{3}#/, "")] : [])),
+    anhaenge: attachments.slice(0, HOECHSTENS_JE_LISTE).map(anhang),
   };
 }

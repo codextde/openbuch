@@ -85,16 +85,20 @@ export async function weitereDateienAnhaengen(actor: string, documentId: string,
   });
 }
 
-/** Nur an einem ungebuchten Beleg */
+/** Nur an einem ungebuchten Beleg; mit einer zusammengestellten Datei gehen auch deren Originale */
 export async function weitereDateiEntfernen(actor: string, id: string): Promise<void> {
   const weg = await withActor(actor, async (tx) => {
     const [datei] = await tx.select().from(dateien).where(eq(dateien.id, id));
-    if (!datei) return null;
+    if (!datei) return [];
     await lockOpen(tx, datei.documentId);
     await tx.delete(dateien).where(eq(dateien.id, id));
-    return datei.sha256;
+    const originale = await tx
+      .delete(seiten)
+      .where(and(eq(seiten.documentId, datei.documentId), eq(seiten.ergebnis, datei.sha256)))
+      .returning({ sha256: seiten.quelleSha256 });
+    return [datei.sha256, ...originale.map((o) => o.sha256)];
   });
-  if (weg) await removeFiles([weg]);
+  await removeFiles(weg);
 }
 
 /**
@@ -134,13 +138,32 @@ export async function belegeZusammenlegen(actor: string, zielId: string, andere:
       ziel,
       weg.flatMap((doc) => [doc, ...mit.filter((datei) => datei.documentId === doc.id)]),
     );
+    // Aus welchen Originalen eine der Dateien entstand, wandert mit: Mit dem Beleg gelöscht, räumte OpenBuch die Uploads weg
+    await tx.update(seiten).set({ documentId: ziel.id }).where(inArray(seiten.documentId, quellen));
     await tx.delete(schema.documents).where(inArray(schema.documents.id, quellen));
   });
 }
 
-/** Neuerfassung nach einem Storno: Auch die weiteren Dateien gehören wieder zum Beleg */
+/** Neuerfassung nach einem Storno: Auch die weiteren Dateien und die Originale gehören wieder zum Beleg */
 export async function weitereDateienUebernehmen(tx: Tx, vonId: string, nach: { id: string; sha256: string }): Promise<void> {
   await eintragen(tx, nach, await tx.select().from(dateien).where(eq(dateien.documentId, vonId)));
+  await originaleKopieren(tx, await tx.select().from(seiten).where(eq(seiten.documentId, vonId)), nach.id);
+}
+
+type Original = Pick<typeof seiten.$inferSelect, "quelleSha256" | "quelleFilename" | "seiten" | "ergebnis">;
+
+/** Dieselben Originale auch an einem anderen Beleg: So bleiben sie, solange einer von beiden sie braucht */
+export async function originaleKopieren(tx: Tx, originale: readonly Original[], documentId: string): Promise<void> {
+  if (originale.length === 0) return;
+  await tx.insert(seiten).values(
+    originale.map(({ quelleSha256, quelleFilename, seiten: blaetter, ergebnis }) => ({
+      documentId,
+      quelleSha256,
+      quelleFilename,
+      seiten: blaetter,
+      ergebnis,
+    })),
+  );
 }
 
 /**

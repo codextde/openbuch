@@ -40,7 +40,7 @@ War die Anschaffung falsch erfasst, etwa mit einem Tippfehler im Betrag, stornie
 
 - **Anlage:** Sie zählt nicht mehr im [Anlagenverzeichnis](anlagen.md) und in keiner Auswertung. Über das Journal erreichst du ihre Seite weiter.
 - **Abschreibung:** Schon gebuchte AfA und Privatnutzung bucht OpenBuch an ihrem Tag zurück.
-- **Neu erfassen** bringt Bezeichnung, Art, Abschreibung und Nutzungsdauer mit.
+- **Neu erfassen** bringt Bezeichnung, Art, Abschreibung und Nutzungsdauer mit. Beim Buchen kommen private Nutzung, Sonderabschreibung und Notiz dazu, und das [Fahrtenbuch](fahrtenbuch.md) gehört zur neuen Anlage. Passt etwas nicht mehr zu den neuen Kosten, steht in der Notiz, was du neu einträgst.
 - **Nachträgliche Anschaffungskosten** gehen zurück, solange für ihr Jahr noch keine AfA gebucht ist.
 
 **Es geht nicht mehr,** wenn ein Jahr mit der Anlage abgeschlossen oder erklärt ist, oder wenn der Storno in der Bilanz einer GmbH, UG oder eines bilanzierenden Betriebs ins nächste Jahr fiele. Scheidet das Gerät aus, erfasst du dann seinen [Abgang](anlagen-abgang.md); eine falsche Anschaffung berichtigst du mit der Steuerberatung.

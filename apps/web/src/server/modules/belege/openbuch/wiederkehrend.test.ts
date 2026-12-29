@@ -153,8 +153,34 @@ describe.skipIf(!testDatabaseUrl)("Wiederkehrende Belege und Einnahmen (Postgres
     await belege.eigenbelegErgaenzen(actor, "Daniela Beispiel", id);
     await belege.setDauerbelegStatus(actor, id, "fortsetzen", "2026-07-01");
     expect(await stand(id)).toMatchObject({ status: "aktiv", nextDate: "2026-07-12", filename: "Eigenbeleg Dauerbeleg Software.pdf" });
+    // Der Name der Datei zählt nicht, auch nicht nach dem Umbenennen oder einem neuen Upload
+    await sql`update recurring_documents set filename = 'rechnung.pdf' where id = ${id}`;
     await expect(belege.updateDauerbeleg(actor, id, software(), null)).rejects.toThrow("Vorsteuerabzug");
+    const { loadFile } = await import("../../../storage.ts");
+    const bytes = new Uint8Array(await loadFile((await stand(id)).sha256!));
+    await expect(belege.createDauerbeleg(actor, software(), { bytes, filename: "vertrag.pdf" })).rejects.toThrow("Vorsteuerabzug");
     await expect(belege.dauerbelegOhneUpload(actor, "D", software(), { herkunft: { art: "eigenbeleg" }, gleichBuchen: false })).rejects.toThrow(
+      "Vorsteuerabzug",
+    );
+  });
+
+  it("ein Eigenbeleg zieht auch als einzelner Beleg nie Vorsteuer, gleich was am Entwurf steht", async () => {
+    const { id } = await belege.eigenbelegErfassen(actor, "Daniela Beispiel", {
+      ...{ datum: "2026-05-04", empfaenger: "Parkhaus", wofuer: "Parken", betrag: 11_90, payment: "privat", category: "software" },
+      ...{ warum: "Automat ohne Quittung", laden: null, buchen: false },
+    });
+    const angaben = (taxRate: 0 | 1900, net: number) =>
+      ({
+        ...{ supplierName: "Parkhaus", supplierUstId: "", invoiceNumber: "P-1", documentDate: "2026-05-04", dueDate: null, payment: "privat", note: "" },
+        ...{ amounts: [], positions: [{ category: "software", taxRate, net, description: "" }] },
+      }) as never;
+    await belege.updateDocument(actor, id, angaben(1900, 10_00));
+    await expect(belege.bookDocument(actor, id)).rejects.toThrow("Vorsteuerabzug");
+    await belege.updateDocument(actor, id, angaben(0, 11_90));
+    await belege.bookDocument(actor, id);
+    expect(await sql`select 1 from journal_lines where account = '1576'`).toHaveLength(0);
+    // Ein Dauerbeleg aus diesem Beleg nutzt dieselbe Datei
+    await expect(belege.dauerbelegOhneUpload(actor, "D", software(), { herkunft: { art: "beleg", belegId: id }, gleichBuchen: false })).rejects.toThrow(
       "Vorsteuerabzug",
     );
   });
@@ -234,9 +260,11 @@ describe.skipIf(!testDatabaseUrl)("Wiederkehrende Belege und Einnahmen (Postgres
   });
 
   it("bricht ein Termin ab, entsteht er beim nächsten Lauf genau einmal", async () => {
-    await belege.dauereinnahmeSpeichern(actor, null, miete());
+    const id = await belege.dauereinnahmeSpeichern(actor, null, miete());
     await Promise.allSettled([lauf("2026-05-31"), lauf("2026-05-31")]);
     await lauf("2026-05-31");
     expect(await rechnungen()).toHaveLength(1);
+    // Der unterlegene Lauf meldet nichts: Der Termin ist gebucht
+    expect(await belege.getDauereinnahme(id)).toMatchObject({ nextDate: "2026-06-30", lastError: null });
   });
 });

@@ -5,6 +5,7 @@ export { ersatzAngaben, type ErsatzAngaben, ersetzeBeleg, korrekturdatei, moegli
 export { belegZusatz } from "./detail.ts";
 export { eigenbelegErfassen, type EigenbelegInput, eigenbelegSchema, type EigenbelegErgebnis } from "./eigenbeleg.ts";
 export { ohneVorsteuer } from "./vorsteuer.ts";
+export { weitereDateiAlsBeleg } from "./datei-als-beleg.ts";
 export { belegdateiAlsPdf } from "./dateien.ts";
 export { bildAlsJpeg } from "./seiten-prozess.ts";
 export { belegeSammeln, type Sammelergebnis } from "./sammeln.ts";

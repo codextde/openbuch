@@ -14,7 +14,7 @@ Für manche Ausgaben gibt es keine Rechnung: Der Parkautomat druckt nichts, die 
 3. [Kategorie](belege-kategorien.md) und Bezahlung wählen: privat, Geschäftskonto oder Kasse.
 4. **Erfassen und buchen**. Mit **Als Entwurf speichern** bleibt der Beleg unter „Zu prüfen“.
 
-- **Keine Vorsteuer:** Der ganze Betrag ist Ausgabe. Vorsteuer gibt es nur mit einer Rechnung ([§ 15 Abs. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__15.html)). Bekommst du sie noch, storniere den Eigenbeleg und lade die Rechnung hoch.
+- **Keine Vorsteuer:** Der ganze Betrag ist Ausgabe. Vorsteuer gibt es nur mit einer Rechnung ([§ 15 Abs. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__15.html)). Trägst du am Entwurf Steuer ein, bucht OpenBuch ihn nicht. Bekommst du die Rechnung noch, storniere den Eigenbeleg und lade sie hoch.
 - **Wenn das Buchen nicht geht,** etwa weil Geld in der Kasse fehlt, speichert OpenBuch den Beleg als Entwurf und nennt den Grund.
 - **Sparsam verwenden:** Ein Eigenbeleg ist ein Notbehelf. Je genauer Zweck und Grund, desto eher erkennt ihn das Finanzamt an.
 

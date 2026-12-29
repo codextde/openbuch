@@ -1,7 +1,6 @@
 /* Ein Auftrag je Prozess: Fremde PDFs, Bilder und E-Rechnungen verarbeitet OpenBuch außerhalb des App-Prozesses (seiten-prozess.ts). */
-import { pruefeAmtlich } from "@haben/dokumente/amtliche-regeln";
-import { type SeiteAusQuelle, SeitenFehler, type Seitenquelle, seitenZusammenstellen } from "@haben/dokumente";
-import type { DocumentKind } from "../../../storage.ts";
+import { readFile } from "node:fs/promises";
+import { eRechnungLesen, type SeiteAusQuelle, SeitenFehler, type Seitenquelle, seitenZusammenstellen } from "@haben/dokumente";
 
 declare const Bun: {
   Image: new (
@@ -14,10 +13,12 @@ declare const Bun: {
 };
 type Blobfaehig = { bytes(): Promise<Uint8Array> };
 
-export type Bildart = Exclude<DocumentKind, "pdf" | "xml">;
+/** Eine Datei im Speicher oder, wo es nicht anders geht, ihr Inhalt in Base64 */
+export type Auftragsquelle = { art: "pdf" | "bild" } & ({ pfad: string } | { bytes: string });
 export type SeitenAuftrag =
-  | { aktion: "zusammenstellen"; quellen: { bytes: string; art: "pdf" | Bildart }[]; seiten: SeiteAusQuelle[] }
+  | { aktion: "zusammenstellen"; quellen: Auftragsquelle[]; seiten: SeiteAusQuelle[] }
   | { aktion: "bild"; bytes: string; kante: number }
+  | { aktion: "lesen"; xml: string }
   | { aktion: "regeln"; xml: string };
 
 const HOECHSTENS_PIXEL = 64_000_000;
@@ -43,13 +44,17 @@ async function alsJpeg(bytes: Uint8Array, kante: number): Promise<Uint8Array> {
 
 async function bearbeiten(auftrag: SeitenAuftrag): Promise<Uint8Array> {
   if (auftrag.aktion === "bild") return alsJpeg(Buffer.from(auftrag.bytes, "base64"), auftrag.kante);
-  if (auftrag.aktion === "regeln") return new TextEncoder().encode(JSON.stringify(await pruefeAmtlich(auftrag.xml)));
-  const quellen = await Promise.all(
-    auftrag.quellen.map(async ({ bytes, art }): Promise<Seitenquelle> => {
-      const roh = Buffer.from(bytes, "base64");
-      return art === "pdf" ? { art, bytes: roh } : { art: "jpeg", bytes: await alsJpeg(roh, KANTE) };
-    }),
-  );
+  if (auftrag.aktion === "lesen") return new TextEncoder().encode(JSON.stringify(eRechnungLesen(auftrag.xml)));
+  if (auftrag.aktion === "regeln") {
+    // Erst hier geladen: Die Regeln sind groß, und die übrigen Aufträge brauchen sie nicht
+    const { pruefeAmtlich } = await import("@haben/dokumente/amtliche-regeln");
+    return new TextEncoder().encode(JSON.stringify(await pruefeAmtlich(auftrag.xml)));
+  }
+  const quellen: Seitenquelle[] = [];
+  for (const quelle of auftrag.quellen) {
+    const roh = "pfad" in quelle ? await readFile(quelle.pfad) : Buffer.from(quelle.bytes, "base64");
+    quellen.push(quelle.art === "pdf" ? { art: "pdf", bytes: roh } : { art: "jpeg", bytes: await alsJpeg(roh, KANTE) });
+  }
   return seitenZusammenstellen(quellen, auftrag.seiten);
 }
 

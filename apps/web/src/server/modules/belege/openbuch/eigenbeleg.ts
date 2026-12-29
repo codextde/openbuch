@@ -3,16 +3,18 @@ import { blattPdf } from "@haben/dokumente";
 import { z } from "zod";
 import { formatDate } from "../../../../lib/format.ts";
 import { ladestrom, ladestromText } from "../../../../openbuch/belege/ladestrom.ts";
+import { withActor } from "../../../db/actor.ts";
 import { UserError } from "../../../errors.ts";
 import { today } from "../../../today.ts";
 import { loadCompany } from "../../stammdaten/index.ts";
 import { DocumentError } from "../document-error.ts";
 import { bookDocument, uploadDocument } from "../documents.ts";
+import { merkeEigenbeleg } from "./eigenbeleg-steuer.ts";
 
 /*
  * Ausgabe ohne Rechnung oder Quittung. „Keine Buchung ohne Beleg“ (GoBD, Rz. 61) bleibt: OpenBuch schreibt aus den Angaben
  * einen Eigenbeleg als PDF und legt ihn als Datei des Belegs ab. Ohne Rechnung gibt es keinen Vorsteuerabzug (§ 15 Abs. 1
- * Satz 1 Nr. 1 UStG); die Position trägt deshalb 0 %.
+ * Satz 1 Nr. 1 UStG); die Position trägt deshalb 0 %, und beim Buchen bleibt es dabei (eigenbeleg-steuer.ts).
  */
 
 const text = (feld: string, hoechstens: number) => z.string().trim().min(2, `${feld} fehlt.`).max(hoechstens);
@@ -98,6 +100,7 @@ export async function eigenbelegErfassen(actor: string, wer: string, raw: Eigenb
     unterschrift: ["Ort, Datum", "Unterschrift"],
     stand: today(),
   });
+  await withActor(actor, (tx) => merkeEigenbeleg(tx, pdf));
   const { id, duplicate } = await uploadDocument(
     actor,
     { bytes: pdf, filename: `Eigenbeleg ${input.datum} ${input.empfaenger.replace(/[^\p{L}\p{N} .-]+/gu, " ").slice(0, 60)}.pdf` },

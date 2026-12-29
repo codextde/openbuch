@@ -157,6 +157,110 @@ describe.skipIf(!testDatabaseUrl)("Dateien und Seiten eines Belegs (Postgres)", 
     );
   });
 
+  /** Ein Beleg aus der ersten Seite von scan.pdf, dessen Upload nur noch als Original gespeichert ist */
+  async function zusammengestellt() {
+    const id = await laden("scan.pdf", pdf("S101", "S102"));
+    const upload = (await beleg(id)).sha256;
+    const { version } = await belege.seitenVorlage(actor, id);
+    await belege.seitenSpeichern(actor, { id, version, gruppen: [[{ quelle: "beleg", seite: 1, drehung: 0 }]] });
+    return { id, upload };
+  }
+  const originale = async (id: string) =>
+    (await sql`select quelle_sha256 as s from openbuch_beleg_seiten where document_id = ${id} order by quelle_filename`).map((o) => o.s as string);
+  const gespeichert = async (sha256: string) =>
+    speicher.loadFile(sha256).then(
+      () => true,
+      () => false,
+    );
+
+  it("Zusammenlegen: Das Original eines zusammengestellten Belegs wandert mit und geht erst mit der Datei", async () => {
+    const { id: b, upload } = await zusammengestellt();
+    const a = await laden("a.pdf", pdf("S100"));
+    await belege.belegeZusammenlegen(actor, a, [a, b]);
+    expect(await originale(a)).toEqual([upload]);
+    expect(await gespeichert(upload)).toBe(true);
+    // Auch noch einmal bearbeitet zählt der Upload, nicht das PDF dazwischen
+    const { version, quellen } = await belege.seitenVorlage(actor, a);
+    await belege.seitenSpeichern(actor, { id: a, version, gruppen: [quellen.map((q) => ({ quelle: q.id, seite: 1, drehung: 0 as const }))] });
+    expect(await originale(a)).toContain(upload);
+    await belege.deleteDocument(actor, a);
+    expect(await gespeichert(upload)).toBe(false);
+  });
+
+  it("Aufteilen: Jeder neue Beleg behält den Upload, auch wenn der erste gelöscht wird", async () => {
+    const id = await laden("scan.pdf", pdf("S101", "S102", "S103"));
+    const upload = (await beleg(id)).sha256;
+    const seite = (nr: number) => [{ quelle: "beleg" as const, seite: nr, drehung: 0 as const }];
+    const aufteilen = async (von: string, gruppen: ReturnType<typeof seite>[]) =>
+      belege.seitenSpeichern(actor, { id: von, version: (await belege.seitenVorlage(actor, von)).version, gruppen });
+    // Erst eine Seite weglassen, dann das zusammengestellte PDF teilen
+    await aufteilen(id, [[...seite(1), ...seite(2)]]);
+    const zwischen = (await beleg(id)).sha256;
+    const [neu] = await aufteilen(id, [seite(1), seite(2)]);
+    expect([await originale(id), await originale(neu!)]).toEqual([[upload], [upload]]);
+    expect(await gespeichert(zwischen)).toBe(false);
+    await belege.deleteDocument(actor, id);
+    expect(await gespeichert(upload)).toBe(true);
+    expect(await belege.uploadDocument(actor, { bytes: new Uint8Array(await speicher.loadFile(upload)), filename: "scan.pdf" })).toEqual({
+      id: neu,
+      duplicate: true,
+    });
+  });
+
+  it("Aufteilen scheitert ganz: Der Beleg behält Datei und Seiten", async () => {
+    const id = await laden("scan.pdf", pdf("S101", "S102"));
+    await belege.weitereDateienAnhaengen(actor, id, [{ bytes: pdf("S900"), filename: "x.pdf" }]);
+    const davor = await beleg(id);
+    await sql`create or replace function test_kein_zweiter() returns trigger language plpgsql as $$ begin raise exception 'voll'; end $$`;
+    await sql`create trigger test_kein_zweiter before insert on documents for each row execute function test_kein_zweiter()`;
+    try {
+      const { version } = await belege.seitenVorlage(actor, id);
+      const gruppen = [1, 2].map((seite) => [{ quelle: "beleg" as const, seite, drehung: 0 as const }]);
+      await expect(belege.seitenSpeichern(actor, { id, version, gruppen })).rejects.toThrow();
+    } finally {
+      await sql`drop trigger test_kein_zweiter on documents`;
+    }
+    expect((await beleg(id)).sha256).toBe(davor.sha256);
+    expect(await dateien(id)).toHaveLength(1);
+    expect(await originale(id)).toEqual([]);
+    expect(await texte(new Uint8Array(await speicher.loadFile(davor.sha256)))).toEqual(["S101", "S102"]);
+  });
+
+  it("nimmt für die Seiten höchstens 60 MB und liest vorher keine der Dateien", async () => {
+    const id = await laden("scan.pdf", pdf("S101"));
+    const { version } = await belege.seitenVorlage(actor, id);
+    // Zwei Dateien zu je 40 MB, deren Inhalt fehlt: Läse OpenBuch sie, wäre das ein anderer Fehler
+    await sql`insert into openbuch_beleg_dateien (document_id, sha256, filename, mime_type, size)
+      select ${id}, md5(n::text) || md5(n::text), n || '.pdf', 'application/pdf', ${40 * 1024 * 1024} from generate_series(1, 2) n`;
+    const blatt = (quelle: string) => ({ quelle, seite: 1, drehung: 0 as const });
+    const grosse = (await dateien(id)).map((d) => blatt(d.id as string));
+    await expect(belege.seitenSpeichern(actor, { id, version, gruppen: [grosse] })).rejects.toThrow("größer als 60 MB");
+    // Dateien, von denen keine Seite gebraucht wird, zählen nicht
+    await belege.seitenSpeichern(actor, { id, version, gruppen: [[blatt("beleg")]] });
+    expect(await originale(id)).toHaveLength(3);
+  });
+
+  it("macht aus einer angehängten Rechnung wieder einen eigenen Beleg, auch aus einem gebuchten", async () => {
+    const id = await laden("a.pdf", pdf("S100"));
+    await belege.weitereDateienAnhaengen(actor, id, [
+      { bytes: pdf("S200"), filename: "fremd.pdf" },
+      { bytes: pdf("S300"), filename: "auch-fremd.pdf" },
+    ]);
+    const datei = async (name: string) => (await dateien(id)).find((d) => d.filename === name)!.id as string;
+    const erster = await belege.weitereDateiAlsBeleg(actor, await datei("fremd.pdf"));
+    expect(await beleg(erster)).toMatchObject({ filename: "fremd.pdf", status: "neu" });
+    expect((await dateien(id)).map((d) => d.filename)).toEqual(["auch-fremd.pdf"]);
+
+    await ausfuellen(id, "software");
+    await belege.bookDocument(actor, id);
+    const angehaengt = await datei("auch-fremd.pdf");
+    const zweiter = await belege.weitereDateiAlsBeleg(actor, angehaengt);
+    expect(await texte(new Uint8Array(await speicher.loadFile((await beleg(zweiter)).sha256)))).toEqual(["S300"]);
+    // Am gebuchten Beleg bleibt die Datei, ein zweites Mal entsteht nichts
+    expect(await dateien(id)).toHaveLength(1);
+    await expect(belege.weitereDateiAlsBeleg(actor, angehaengt)).rejects.toThrow("schon als eigenen Beleg");
+  });
+
   it("fügt ein Foto als Seite an und lehnt gebuchte Belege ab", async () => {
     const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), (c) =>
       c.charCodeAt(0),

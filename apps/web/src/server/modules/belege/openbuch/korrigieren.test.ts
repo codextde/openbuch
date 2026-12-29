@@ -17,6 +17,7 @@ describe.skipIf(!testDatabaseUrl)("Belege berichtigen (Postgres)", () => {
   let buchhaltung: typeof import("../../buchhaltung/index.ts");
   let auswertungen: typeof import("../../auswertungen/index.ts");
   let abgleich: typeof import("../../auswertungen/abgleich.ts");
+  let fahrtenbuch: typeof import("../../fahrtenbuch/index.ts");
   const actor = "test-user";
   let nr = 0;
 
@@ -26,13 +27,14 @@ describe.skipIf(!testDatabaseUrl)("Belege berichtigen (Postgres)", () => {
     buchhaltung = await import("../../buchhaltung/index.ts");
     auswertungen = await import("../../auswertungen/index.ts");
     abgleich = await import("../../auswertungen/abgleich.ts");
+    fahrtenbuch = await import("../../fahrtenbuch/index.ts");
   });
   afterAll(async () => {
     await sql?.end();
   });
 
   async function reset(kontenrahmen: "SKR03" | "SKR04", rechtsform = "einzelunternehmen", versteuerung = "ist") {
-    await leeren(sql)`truncate document_cancellations, vat_returns, annual_submissions, write_offs, allocations, bank_transactions, bank_imports,
+    await leeren(sql)`truncate vehicles, document_cancellations, vat_returns, annual_submissions, write_offs, allocations, bank_transactions, bank_imports,
       bank_accounts, cash_entries, asset_additions, asset_depreciations, assets, journal_lines, journal_entries, document_splits, document_amounts,
       documents, year_closings, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, versteuerung, kontenrahmen, rechtsform)
@@ -104,6 +106,40 @@ describe.skipIf(!testDatabaseUrl)("Belege berichtigen (Postgres)", () => {
       expect((await auswertungen.euerForYear(2026)).ausgaben.find((l) => l.key === "afa")?.amount).toBe(24_000);
       expect(abgleich.abweichungen((await abgleich.euerAbgleich(2026)).zeilen)).toEqual([]);
     }
+  });
+
+  it("ein neu erfasstes Auto behält private Nutzung, Sonderabschreibung und Fahrtenbuch; das stornierte steht nicht mehr zur Wahl", async () => {
+    await reset("SKR03");
+    const auto = { name: "Kombi", kind: "kfz", method: "linear", usefulLifeMonths: 72 } as const;
+    const privateUse = { listPrice: 5_000_000, drive: "verbrenner", rate: 100, vat: true } as const;
+    const specialDepreciation = [{ year: 2026, amount: 1_000_000 }];
+    const neuErfassen = async (altId: string, net: number) => {
+      await belege.cancelDocument(actor, altId, {}, "2026-12-20");
+      const neu = await belege.reenterDocument(actor, altId);
+      nr++;
+      await belege.updateDocument(actor, neu, {
+        ...{ supplierName: "Autohaus", supplierUstId: "", invoiceNumber: `A-${nr}`, documentDate: "2026-07-10", dueDate: null, payment: "privat" },
+        ...{ note: "", amounts: [], asset: auto, positions: [{ category: "anlage", taxRate: 1900, net, description: "" }] as Position[] },
+      });
+      await belege.bookDocument(actor, neu);
+      return { neu, asset: (await buchhaltung.getAsset(await anlageVon(neu)))!.asset };
+    };
+    const id = await anlage(3_000_000, { asset: auto });
+    const altesAuto = await anlageVon(id);
+    await buchhaltung.updateAsset(actor, altesAuto, { name: "Kombi", privateUse, specialDepreciation, note: "Winterreifen im Keller" });
+    const fahrzeug = { name: "Kombi", licensePlate: "XX-HB 1", assignment: "betrieblich", leasedVehicleId: null } as const;
+    await fahrtenbuch.createVehicle(actor, { ...fahrzeug, assetId: altesAuto });
+
+    const { neu, asset } = await neuErfassen(id, 2_800_000);
+    expect(asset).toMatchObject({ cost: 2_800_000, privateUse, specialDepreciation, note: "Winterreifen im Keller" });
+    expect((await fahrtenbuch.listVehicles()).map((v) => v.assetId)).toEqual([asset.id]);
+    expect((await fahrtenbuch.vehicleReferences()).assets.map((a) => a.id)).toEqual([asset.id]);
+    await expect(fahrtenbuch.createVehicle(actor, { ...fahrzeug, licensePlate: "XX-HB 2", assetId: altesAuto })).rejects.toThrow("nicht gefunden");
+
+    // Zu viel für die neuen Kosten: Der Beleg bucht trotzdem, und die Notiz nennt, was fehlt
+    const { asset: kleiner } = await neuErfassen(neu, 500_000);
+    expect(kleiner).toMatchObject({ cost: 500_000, privateUse, specialDepreciation: [] });
+    expect(kleiner.note).toMatch(/^Winterreifen im Keller\nDie Sonderabschreibung der stornierten Anlage passt hier nicht mehr: .+ Trag sie neu ein\.$/);
   });
 
   it("nennt, was dem Storno einer Anlage im Weg steht", async () => {

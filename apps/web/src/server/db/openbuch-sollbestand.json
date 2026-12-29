@@ -199,6 +199,27 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_eigenbelege",
+        "name": "openbuch_eigenbelege_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_eigenbelege_append_only BEFORE DELETE OR UPDATE ON public.openbuch_eigenbelege FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_eigenbelege",
+        "name": "openbuch_eigenbelege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_eigenbelege_audit AFTER INSERT ON public.openbuch_eigenbelege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_eigenbelege",
+        "name": "openbuch_eigenbelege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_eigenbelege_no_truncate BEFORE TRUNCATE ON public.openbuch_eigenbelege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_einstellungen",
         "name": "openbuch_einstellungen_audit",
         "enabled": "O",
@@ -320,8 +341,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "bcd5825abecb21465cc5ce831958a0f17f9be7d21f4b02a7ff7087650edda564",
-        "definitionHash": "8fcef47251ddc74f990fa1bff26bf6e1aba24356e9e5e0fda1cff541b8cff27a"
+        "sourceHash": "d3f94bac78d7f22c850204c72154cddc9e353d715211972c1dc4f3e5e5d5c23f",
+        "definitionHash": "9d7a0b4ad600bf7e0a31761cd19bdfb8b2caca00b69fc8b979dda8a19f4dba18"
       },
       {
         "name": "public.haben_check_payslip()",

@@ -31,12 +31,20 @@ export const belegAnforderungen = pgTable("openbuch_beleg_anforderungen", {
   gesendetAt: zeit("gesendet_at").notNull().defaultNow(),
 });
 
+/** Vorsteueranteil am Beleg und je Steuersatz; null folgt den Firmendaten */
+export interface Vorsteueranteile {
+  beleg: BasisPoints | null;
+  saetze: { taxRate: BasisPoints; anteil: BasisPoints }[];
+}
+
 export const belegAngaben = pgTable("openbuch_beleg_angaben", {
   documentId: uuid("document_id").primaryKey(),
   skontoSatz: smallint("skonto_satz").$type<BasisPoints>(),
   /** Letzter Tag, an dem das Skonto noch gilt */
   skontoBis: date("skonto_bis", { mode: "string" }),
   archiviertAt: zeit("archiviert_at"),
+  /** Anteile vor „Ohne Vorsteuer buchen“ */
+  vorsteuerVorher: jsonb("vorsteuer_vorher").$type<Vorsteueranteile>(),
   geaendertAt: zeit("geaendert_at").notNull().defaultNow(),
 });
 
@@ -64,6 +72,14 @@ export const belegSeiten = pgTable("openbuch_beleg_seiten", {
   quelleSha256: text("quelle_sha256").notNull(),
   quelleFilename: text("quelle_filename").notNull(),
   seiten: jsonb("seiten").$type<Belegseite[]>().notNull(),
+  /** SHA-256 der Datei, die daraus entstand; verweist auf keine eigene Datei */
+  ergebnis: text("ergebnis").notNull(),
+  erstelltAt: zeit("erstellt_at").notNull().defaultNow(),
+});
+
+/** SHA-256 jedes Eigenbelegs, den OpenBuch schrieb */
+export const eigenbelege = pgTable("openbuch_eigenbelege", {
+  pruefsumme: text("pruefsumme").primaryKey(),
   erstelltAt: zeit("erstellt_at").notNull().defaultNow(),
 });
 

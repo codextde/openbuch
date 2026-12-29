@@ -1,8 +1,8 @@
 import {
   type Befund,
   eRechnungAnhaenge,
-  eRechnungAnsicht,
   type ERechnungAnsicht,
+  type ERechnungGelesen,
   pruefeERechnung,
   PRUEFUNG_FASSUNG,
   readEInvoice,
@@ -17,12 +17,13 @@ import { loadFile } from "../../../storage.ts";
 import { istERechnung } from "../auslesung-merker.ts";
 import { pdfTextLines } from "../pdf-text.ts";
 import { pdfAbweichungen } from "./e-rechnung-pdf-abgleich.ts";
-import { amtlicheBefunde } from "./seiten-prozess.ts";
+import { amtlicheBefunde, leseERechnung } from "./seiten-prozess.ts";
 
 /*
  * E-Rechnung am Beleg: lesbare Ansicht, Prüfung nach EN 16931 und XRechnung und die Dateien darin. Geprüft wird beim ersten
  * Öffnen; das Ergebnis steht je Datei und Fassung der Regeln fest, damit man später sieht, was man wusste, als man buchte.
- * Unsere Regeln laufen gleich mit, die amtlichen danach in einem eigenen Prozess (amtlichPruefen), weil sie Sekunden brauchen.
+ * Unsere Regeln laufen gleich mit, die amtlichen danach (amtlichPruefen), weil sie Sekunden brauchen. Beide laufen mit
+ * Zeitgrenze im eigenen Prozess: Eine Datei von außen darf die App nicht aufhalten.
  */
 
 const PRUEFUNG_ACTOR = "system:e-rechnung";
@@ -46,8 +47,47 @@ export async function eRechnungXml(doc: Datei): Promise<{ xml: string; quelle: "
   return gelesen && { xml: gelesen.xml, quelle: gelesen.source };
 }
 
-async function pruefe(doc: Datei, xml: string, quelle: "zugferd" | "xrechnung"): Promise<Befund[]> {
-  const befunde = pruefeERechnung(xml);
+const NICHT_GELESEN: ERechnungGelesen = {
+  ansicht: null,
+  befunde: [
+    {
+      regel: "Umfang",
+      stufe: "warnung",
+      gruppe: "lesbar",
+      feld: "Datei",
+      wert: "",
+      text: "OpenBuch konnte die Rechnung nicht in der vorgesehenen Zeit lesen und prüfen.",
+      tun: "Öffne den Beleg später noch einmal oder vergleiche die Beträge selbst mit der Datei, bevor du buchst.",
+      vorsteuer: false,
+    },
+  ],
+};
+const MERKEN_HOECHSTENS = 30;
+/** Nach einem Abbruch erst dann wieder: Sonst startet jedes Öffnen denselben langen Lauf */
+const NOCHMAL_NACH_MS = 5 * 60_000;
+/** Zuletzt gelesene Rechnungen nach Prüfsumme, die älteste zuerst */
+const gemerkt = new Map<string, { gelesen: Promise<ERechnungGelesen>; bis: number }>();
+
+/** Ansicht und Befunde aus dem eigenen Prozess; ein Abbruch ergibt NICHT_GELESEN */
+function gelesen(sha256: string, xml: string): Promise<ERechnungGelesen> {
+  const bekannt = gemerkt.get(sha256);
+  gemerkt.delete(sha256);
+  if (bekannt && bekannt.bis > Date.now()) {
+    gemerkt.set(sha256, bekannt);
+    return bekannt.gelesen;
+  }
+  const eintrag = { gelesen: leseERechnung(xml), bis: Number.POSITIVE_INFINITY };
+  eintrag.gelesen = eintrag.gelesen.catch(() => {
+    eintrag.bis = Date.now() + NOCHMAL_NACH_MS;
+    return NICHT_GELESEN;
+  });
+  gemerkt.set(sha256, eintrag);
+  const [aelteste] = gemerkt.keys();
+  if (gemerkt.size > MERKEN_HOECHSTENS) gemerkt.delete(aelteste!);
+  return eintrag.gelesen;
+}
+
+async function mitPdf(doc: Datei, befunde: Befund[], quelle: "zugferd" | "xrechnung"): Promise<Befund[]> {
   if (quelle !== "zugferd") return befunde;
   const bytes = await loadFile(doc.sha256);
   const rechnung = await readEInvoice({ bytes, mimeType: doc.mimeType, filename: doc.filename }).catch(() => null);
@@ -58,11 +98,13 @@ async function pruefe(doc: Datei, xml: string, quelle: "zugferd" | "xrechnung"):
 const zeileZu = (doc: Datei) =>
   and(eq(eRechnungPruefungen.documentId, doc.id), eq(eRechnungPruefungen.pruefsumme, doc.sha256), eq(eRechnungPruefungen.fassung, PRUEFUNG_FASSUNG));
 
-async function befundeZu(doc: Datei, xml: string, quelle: "zugferd" | "xrechnung"): Promise<Pick<ERechnungAmBeleg, "befunde" | "amtlich">> {
+async function befundeZu(doc: Datei, neu: ERechnungGelesen, quelle: "zugferd" | "xrechnung"): Promise<Pick<ERechnungAmBeleg, "befunde" | "amtlich">> {
   const { befunde: eigene, amtlich, amtlichStand } = eRechnungPruefungen;
   const [bekannt] = await db.select({ eigene, amtlich, amtlichStand }).from(eRechnungPruefungen).where(zeileZu(doc));
   if (bekannt) return { befunde: mitAmtlichen(bekannt.eigene, bekannt.amtlich ?? []), amtlich: bekannt.amtlichStand };
-  const befunde = await pruefe(doc, xml, quelle);
+  // Nicht festhalten: Beim nächsten Mal kann es gehen
+  if (neu === NICHT_GELESEN) return { befunde: neu.befunde, amtlich: null };
+  const befunde = await mitPdf(doc, neu.befunde, quelle);
   if (isReadOnly()) return { befunde, amtlich: null };
   await withActor(PRUEFUNG_ACTOR, (tx) =>
     tx.insert(eRechnungPruefungen).values({ documentId: doc.id, pruefsumme: doc.sha256, fassung: PRUEFUNG_FASSUNG, befunde }).onConflictDoNothing(),
@@ -124,15 +166,8 @@ export async function eRechnungAmBeleg(doc: typeof schema.documents.$inferSelect
   // Eine XML-Datei in unlesbarer Kodierung ist trotzdem eine kaputte E-Rechnung, ein PDF ohne XML dagegen keine
   if (!datei) return doc.mimeType === "application/xml" ? { quelle: "xrechnung", ansicht: null, befunde: pruefeERechnung(""), amtlich: null } : null;
   const { xml, quelle } = datei;
-  return { quelle, ansicht: ansichtOderNull(xml), ...(await befundeZu(doc, xml, quelle)) };
-}
-
-function ansichtOderNull(xml: string): ERechnungAnsicht | null {
-  try {
-    return eRechnungAnsicht(xml);
-  } catch {
-    return null;
-  }
+  const neu = await gelesen(doc.sha256, xml);
+  return { quelle, ansicht: neu.ansicht, ...(await befundeZu(doc, neu, quelle)) };
 }
 
 async function beleg(id: string): Promise<Datei | null> {

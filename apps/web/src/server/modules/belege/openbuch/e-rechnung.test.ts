@@ -264,6 +264,81 @@ describe.skipIf(!testDatabaseUrl)("E-Rechnung am Beleg (Postgres)", () => {
     expect(await sql`select category from document_splits where document_id = ${neuId}`).toEqual([{ category: "software" }]);
   });
 
+  const vorsteuer = async () => (await sql`select coalesce(sum(debit - credit), 0)::int as s from journal_lines where account = '1576'`)[0]!.s;
+
+  it("bucht den Ersatz nicht gleich, wenn der alte Beleg zum Teil privat war: Sonst zöge er zu viel Vorsteuer", async () => {
+    const altId = await laden(await xml(rechnung(10_000)));
+    const { document: d } = (await belege.getDocument(altId))!;
+    await belege.updateDocument(actor, altId, {
+      ...{ supplierName: d.supplierName, supplierUstId: d.supplierUstId, invoiceNumber: d.invoiceNumber, documentDate: d.documentDate!, dueDate: null },
+      ...{ payment: "bank", note: "", amounts: [] },
+      positions: [
+        { category: "telefon", taxRate: 1900, net: 6_000, description: "Anschluss" },
+        { category: "privatentnahme", taxRate: 1900, net: 4_000, description: "privat" },
+      ],
+    });
+    await belege.bookDocument(actor, altId);
+    expect(await vorsteuer()).toBe(1_140);
+
+    const neuId = await belege.korrekturdatei(actor, altId, alsDatei(await xml(rechnung(10_000))));
+    expect((await belege.ersatzAngaben(altId, neuId)).nurEntwurf).toContain("zum Teil privat");
+    const ergebnis = await belege.ersetzeBeleg(actor, altId, neuId, { buchen: true, allocationIds: [] });
+    expect(ergebnis).toMatchObject({ gebucht: false, hinweis: expect.stringContaining("privaten Teil") });
+    expect(await beleg(neuId)).toMatchObject({ status: "neu", replacesDocumentId: altId });
+    expect(await vorsteuer()).toBe(0);
+  });
+
+  it("übernimmt den abziehbaren Teil an den Ersatz und lässt ihn prüfen", async () => {
+    const altId = await laden(await xml(rechnung(10_000)));
+    await sql`update documents set vorsteuer_anteil = 5000 where id = ${altId}`;
+    await buche(altId);
+    expect(await vorsteuer()).toBe(950);
+    const neuId = await belege.korrekturdatei(actor, altId, alsDatei(await xml(rechnung(10_000))));
+    const ergebnis = await belege.ersetzeBeleg(actor, altId, neuId, { buchen: true, allocationIds: [] });
+    expect(ergebnis).toMatchObject({ gebucht: false, hinweis: expect.stringContaining("nur zum Teil") });
+    await belege.bookDocument(actor, neuId);
+    expect(await vorsteuer()).toBe(950);
+  });
+
+  it("„Ohne Vorsteuer buchen“ gilt auch für einen Anteil am Steuersatz und bringt ihn auf Wunsch zurück", async () => {
+    const id = await laden(await xml(rechnung(10_000)));
+    const anteile = async () => [
+      (await beleg(id)).vorsteuerAnteil,
+      (await sql`select vorsteuer_anteil as a from document_amounts where document_id = ${id}`)[0]!.a,
+    ];
+    await sql`update document_amounts set vorsteuer_anteil = 6000 where document_id = ${id}`;
+    await belege.ohneVorsteuer(actor, id, true);
+    expect(await anteile()).toEqual([0, null]);
+    await belege.ohneVorsteuer(actor, id, false);
+    expect(await anteile()).toEqual([null, 6_000]);
+    await belege.ohneVorsteuer(actor, id, true);
+    await buche(id);
+    expect(await vorsteuer()).toBe(0);
+    // Mit der korrigierten Rechnung gilt wieder der Anteil von davor
+    const neuId = await belege.korrekturdatei(actor, id, alsDatei(await xml(rechnung(10_000))));
+    await belege.ersetzeBeleg(actor, id, neuId, { buchen: true, allocationIds: [] });
+    expect((await sql`select vorsteuer_anteil as a from document_amounts where document_id = ${neuId}`)[0]!.a).toBe(6_000);
+  });
+
+  it("liest eine Rechnung mit sehr vielen Zeilen im eigenen Prozess, nur einmal und gekürzt", async () => {
+    const text = await xml(rechnung(10_000));
+    const zeile = /<ram:IncludedSupplyChainTradeLineItem>[\s\S]*?<\/ram:IncludedSupplyChainTradeLineItem>/.exec(text)![0];
+    const id = await laden(text);
+    const doc = { ...(await beleg(id)), sha256: await ablegen(text.replace(zeile, zeile.repeat(3_000))) };
+    // let: Zählt, wie oft der App-Prozess in der Zeit an die Reihe kommt
+    let takte = 0;
+    const uhr = setInterval(() => takte++, 10);
+    const erster = (await belege.eRechnungAmBeleg(doc))!;
+    clearInterval(uhr);
+    expect(takte).toBeGreaterThan(10);
+    expect(erster.ansicht!.zeilen).toHaveLength(500);
+    expect(erster.ansicht!.weitereZeilen).toBe(2_500);
+    const start = performance.now();
+    await belege.eRechnungAmBeleg(doc);
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+  const ablegen = async (text: string) => (await import("../../../storage.ts")).storeFile(new TextEncoder().encode(text));
+
   it("nimmt dieselbe Datei und einen gebuchten Beleg nicht als Ersatz", async () => {
     const text = await xml(rechnung(10_000));
     const altId = await laden(text);

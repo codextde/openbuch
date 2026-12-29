@@ -196,7 +196,8 @@ function CancelForm({
         {anlagen.length > 0 && (
           <p>
             {anlagen.map((anlage) => `„${anlage.name}“`).join(", ")} {anlagen.length === 1 ? "zählt" : "zählen"} danach nicht mehr im Anlagenverzeichnis. Schon
-            gebuchte Abschreibungen nimmt OpenBuch mit zurück. Mit „Neu erfassen“ sind die Angaben zur Anlage wieder da.
+            gebuchte Abschreibungen nimmt OpenBuch mit zurück. Buchst du den Beleg nach „Neu erfassen“ wieder, bekommt die neue Anlage dieselben Angaben, auch
+            private Nutzung und Sonderabschreibung.
           </p>
         )}
         {selfBilling && (

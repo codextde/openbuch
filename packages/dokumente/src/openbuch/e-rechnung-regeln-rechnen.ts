@@ -79,10 +79,28 @@ function kopfsummen(fall: Rechnungsfall): Befund[] {
   ];
 }
 
-const gleich = (a: bigint | undefined, b: bigint | undefined) => (a ?? 0n) === (b ?? 0n);
+/** Kategorie und Satz; ein fehlender Satz zählt als null */
+const satzSchluessel = (kategorie: string | undefined, satz: bigint | undefined) => `${kategorie ?? ""}|${satz ?? 0n}`;
+
+/** Netto je Kategorie und Satz aus Positionen, Nachlässen und Zuschlägen, in einem Durchgang für alle Sätze */
+function nettoJeSatz({ root, zeilen }: Rechnungsfall): Map<string, bigint> {
+  const netto = new Map<string, bigint>();
+  const dazu = (knoten: readonly Knoten[], [kategorie, satz, betrag]: readonly [string, string, string], vorzeichen: 1n | -1n) => {
+    for (const k of knoten) {
+      const schluessel = satzSchluessel(wert(k, kategorie), zahlVon(k, satz));
+      netto.set(schluessel, (netto.get(schluessel) ?? 0n) + vorzeichen * (zahlVon(k, betrag) ?? 0n));
+    }
+  };
+  dazu(zeilen, ["BT-151", "BT-152", "BT-131"], 1n);
+  dazu(suche(root, "BG-20"), ["BT-95", "BT-96", "BT-92"], -1n);
+  dazu(suche(root, "BG-21"), ["BT-102", "BT-103", "BT-99"], 1n);
+  return netto;
+}
 
 function jeSatz(fall: Rechnungsfall): Befund[] {
-  const { root, zeilen, steuern } = fall;
+  const { zeilen, steuern } = fall;
+  const nettoAusZeilen = nettoJeSatz(fall);
+  const jedeMitKategorie = zeilen.length > 0 && zeilen.every((k) => vorhanden(k, "BT-151"));
   return steuern.flatMap((s) => {
     const kategorie = wert(s, "BT-118");
     const satz = zahlVon(s, "BT-119");
@@ -105,20 +123,6 @@ function jeSatz(fall: Rechnungsfall): Befund[] {
           })
         : [];
     }
-    const passt = (k: Knoten, kat: string, prozent: string) => wert(k, kat) === kategorie && gleich(zahlVon(k, prozent), satz);
-    const basis =
-      betraege(
-        zeilen.filter((k) => passt(k, "BT-151", "BT-152")),
-        "BT-131",
-      ) -
-      betraege(
-        suche(root, "BG-20").filter((k) => passt(k, "BT-95", "BT-96")),
-        "BT-92",
-      ) +
-      betraege(
-        suche(root, "BG-21").filter((k) => passt(k, "BT-102", "BT-103")),
-        "BT-99",
-      );
     return [
       ...(kategorie === "S" && satz === 0n
         ? [
@@ -144,12 +148,12 @@ function jeSatz(fall: Rechnungsfall): Befund[] {
         text: `Die Steuer passt nicht zum Netto und dem Satz von ${name}.`,
         vorsteuer: true,
       }),
-      ...(zeilen.length > 0 && zeilen.every((k) => vorhanden(k, "BT-151"))
+      ...(jedeMitKategorie
         ? abweichung(fall, {
             regel: "BR-S-08",
             feld: `Netto zu ${name} (BT-116)`,
             ist: netto,
-            soll: basis,
+            soll: nettoAusZeilen.get(satzSchluessel(kategorie, satz)) ?? 0n,
             toleranz: cents(1),
             text: `Das Netto zu ${name} passt nicht zu den Positionen mit diesem Satz.`,
             vorsteuer: true,

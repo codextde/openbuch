@@ -37,6 +37,8 @@ CREATE TABLE openbuch_beleg_angaben (
   skonto_satz smallint,
   skonto_bis date,
   archiviert_at timestamptz,
+  -- Vorsteueranteile vor „Ohne Vorsteuer buchen“, für den Weg zurück
+  vorsteuer_vorher jsonb,
   geaendert_at timestamptz NOT NULL DEFAULT now(),
   CHECK (skonto_satz IS NULL OR skonto_satz BETWEEN 1 AND 9999),
   CHECK ((skonto_satz IS NULL) = (skonto_bis IS NULL))
@@ -93,6 +95,8 @@ CREATE TABLE openbuch_beleg_seiten (
   quelle_sha256 text NOT NULL,
   quelle_filename text NOT NULL,
   seiten jsonb NOT NULL,
+  -- Prüfsumme der Datei, die daraus entstand: Nur sie ist zusammengestellt, jede andere Datei am Beleg ist selbst ein Original
+  ergebnis text NOT NULL,
   erstellt_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX openbuch_beleg_seiten_document ON openbuch_beleg_seiten (document_id);
@@ -100,6 +104,19 @@ CREATE INDEX openbuch_beleg_seiten_quelle ON openbuch_beleg_seiten (quelle_sha25
 CREATE TRIGGER openbuch_beleg_seiten_audit AFTER INSERT OR UPDATE OR DELETE ON openbuch_beleg_seiten
   FOR EACH ROW EXECUTE FUNCTION haben_audit();
 CREATE TRIGGER openbuch_beleg_seiten_no_truncate BEFORE TRUNCATE ON openbuch_beleg_seiten
+  FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate();
+
+-- Prüfsummen aller Eigenbelege, die OpenBuch schrieb. Eine solche Datei ist keine Rechnung und trägt nie Vorsteuer, gleich an
+-- welchem Beleg oder Dauerbeleg sie hängt
+CREATE TABLE openbuch_eigenbelege (
+  pruefsumme text PRIMARY KEY,
+  erstellt_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TRIGGER openbuch_eigenbelege_append_only BEFORE UPDATE OR DELETE ON openbuch_eigenbelege
+  FOR EACH ROW EXECUTE FUNCTION haben_append_only();
+CREATE TRIGGER openbuch_eigenbelege_audit AFTER INSERT ON openbuch_eigenbelege
+  FOR EACH ROW EXECUTE FUNCTION haben_audit();
+CREATE TRIGGER openbuch_eigenbelege_no_truncate BEFORE TRUNCATE ON openbuch_eigenbelege
   FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate();
 
 -- Dateien zu einer Buchung von Hand; nur anhängen wie bei der Buchung selbst

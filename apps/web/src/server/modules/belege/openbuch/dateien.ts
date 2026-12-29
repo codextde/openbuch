@@ -7,5 +7,5 @@ export async function belegdateiAlsPdf({ bytes, filename }: { bytes: Uint8Array;
   const typ = sniff(bytes);
   if (typ?.kind === "pdf") return bytes;
   if (!typ || typ.kind === "xml") throw new DocumentError(`${filename}: Hier gehen nur PDF, JPEG, PNG, WebP und HEIC.`);
-  return seitenAlsPdf([{ bytes, art: typ.kind }], [{ quelle: 0, seite: 1, drehung: 0 }]);
+  return seitenAlsPdf([{ art: "bild", bytes: Buffer.from(bytes).toString("base64") }], [{ quelle: 0, seite: 1, drehung: 0 }]);
 }

@@ -1,14 +1,16 @@
 import { fileURLToPath } from "node:url";
-import type { SeiteAusQuelle } from "@haben/dokumente";
+import type { ERechnungGelesen, SeiteAusQuelle } from "@haben/dokumente";
 import type { AmtlicherBefund } from "@haben/dokumente/amtliche-regeln";
 import { dateiProzess } from "../../../datei-prozess.ts";
 import { env } from "../../../env.ts";
 import { DocumentError } from "../document-error.ts";
-import type { Bildart, SeitenAuftrag } from "./seiten-worker.ts";
+import type { Auftragsquelle, SeitenAuftrag } from "./seiten-worker.ts";
 
 const DAUER_MS = 60_000;
 /** Die amtlichen Regeln brauchen für 500 Positionen rund 15 Sekunden */
 const REGELN_DAUER_MS = 30_000;
+/** Ansicht und eigene Prüfung einer Rechnung mit 10.000 Positionen dauern rund fünf Sekunden */
+const LESEN_DAUER_MS = 15_000;
 const SPEICHER = 1024 * 1024 * 1024;
 const WARTENDE_HOECHSTENS = 8;
 const workerQuelle = fileURLToPath(new URL("./seiten-worker.ts", import.meta.url));
@@ -35,15 +37,19 @@ function warteschlange(hoechstens: number, dauer: number) {
 }
 
 const einreihen = warteschlange(WARTENDE_HOECHSTENS, DAUER_MS);
-// Eigene Schlange: Eine lange Rechnung hält keine Vorschau auf
+// Eigene Schlangen: Eine lange Rechnung hält weder eine Vorschau noch das Öffnen anderer Rechnungen länger auf
+const lesenEinreihen = warteschlange(Number.POSITIVE_INFINITY, LESEN_DAUER_MS);
 const regelnEinreihen = warteschlange(Number.POSITIVE_INFINITY, REGELN_DAUER_MS);
 
 /** Ein PDF aus Seiten mehrerer PDFs und Bilder, in der angegebenen Reihenfolge */
-export const seitenAlsPdf = (quellen: { bytes: Uint8Array; art: "pdf" | Bildart }[], seiten: SeiteAusQuelle[]) =>
-  einreihen({ aktion: "zusammenstellen", quellen: quellen.map((q) => ({ art: q.art, bytes: Buffer.from(q.bytes).toString("base64") })), seiten });
+export const seitenAlsPdf = (quellen: Auftragsquelle[], seiten: SeiteAusQuelle[]) => einreihen({ aktion: "zusammenstellen", quellen, seiten });
 
 /** Ein Bild als JPEG, die längste Seite höchstens `kante` Pixel; auch für HEIC-Fotos, die Browser außer Safari nicht zeigen */
 export const bildAlsJpeg = (bytes: Uint8Array, kante: number) => einreihen({ aktion: "bild", bytes: Buffer.from(bytes).toString("base64"), kante });
+
+/** Ansicht und Befunde der eigenen Prüfung; wirft, wenn die Datei zu umfangreich ist */
+export const leseERechnung = async (xml: string): Promise<ERechnungGelesen> =>
+  JSON.parse(new TextDecoder().decode(await lesenEinreihen({ aktion: "lesen", xml })));
 
 /** Befunde der amtlichen Regeln für E-Rechnungen; null, wenn es für das Format keine gibt */
 export const amtlicheBefunde = async (xml: string): Promise<AmtlicherBefund[] | null> =>

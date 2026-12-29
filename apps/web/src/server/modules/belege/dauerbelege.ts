@@ -37,7 +37,7 @@ import { contactRoleProblem } from "../stammdaten/index.ts";
 import { pruefeBelegKostenstellen } from "./beleg-kostenstellen.ts";
 import { documentFileProblem } from "./belegdatei.ts";
 import { pruefeVorlagenKonten } from "./dauerbeleg-konten.ts";
-import { pruefeEigenbelegSteuer } from "./openbuch/dauerbeleg-steuer.ts";
+import { pruefeEigenbelegVorlage } from "./openbuch/eigenbeleg-steuer.ts";
 
 export type Dauerbeleg = typeof schema.recurringDocuments.$inferSelect;
 
@@ -197,13 +197,13 @@ export async function dauerbelegName(id: string): Promise<string | null> {
   return row?.name ?? null;
 }
 
-/** Ohne Datei ein Entwurf: angehalten, bis ein Dokument da ist */
 export async function createDauerbeleg(actor: string, input: DauerbelegInput, file: DauerbelegFile | null): Promise<Dauerbeleg> {
   const row = values(input);
   const vorlage = await withActor(actor, async (tx) => {
     await checkSupplier(tx, row.supplierContactId);
     await pruefeVorlagenKonten(tx, row.amounts, []);
     await pruefeBelegKostenstellen(tx, row.amounts, []);
+    if (file) await pruefeEigenbelegVorlage(tx, sha256Of(file.bytes), row);
     const contract = file ? { ...(await storeContract(tx, file)), fileAt: new Date() } : { status: "pausiert" as const };
     const [created] = await tx
       .insert(schema.recurringDocuments)
@@ -252,7 +252,7 @@ export async function updateDauerbeleg(actor: string, id: string, input: Dauerbe
     await pruefeVorlagenKonten(tx, row.amounts, previous.amounts);
     await pruefeBelegKostenstellen(tx, row.amounts, previous.amounts);
     await checkUnitChange(tx, id, previous.recurrence, row.recurrence);
-    if (!file) pruefeEigenbelegSteuer(previous.filename, row);
+    await pruefeEigenbelegVorlage(tx, file ? sha256Of(file.bytes) : previous.sha256, row);
     const contract = file ? await storeContract(tx, file) : {};
     // Ohne Ankertag in der Eingabe behält ein unveränderter Monatstermin den gespeicherten Ankertag, sonst würde aus dem
     // Monatsletzten nach einer Änderung am 28.02. der 28. Mit Feld gilt die Eingabe (#3390). Nur bei Monaten: Wochenläufe

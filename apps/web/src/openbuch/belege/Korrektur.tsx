@@ -59,11 +59,11 @@ export function useKorrektur(data: Detail, { inhaber, dirty }: { inhaber: boolea
   const vorgaengerErsetzen = (altId: string) => gespeichert() && void run(async () => setErsatz(await laden({ data: { altId, neuId: doc.id } })));
   const ausfuehren = (e: ErsatzAngaben, buchen: boolean) =>
     void run(async () => {
-      const { neuId, hinweis } = await ersetze({ data: { altId: e.alt.id, neuId: e.neu.id, buchen, allocationIds: e.zuordnungen.map((z) => z.id) } });
+      const { neuId, gebucht, hinweis } = await ersetze({ data: { altId: e.alt.id, neuId: e.neu.id, buchen, allocationIds: e.zuordnungen.map((z) => z.id) } });
       setFuer(neuId);
       if (neuId === doc.id) await router.invalidate({ sync: true });
       else await navigate({ to: "/belege/$id", params: { id: neuId }, ignoreBlocker: true });
-      setNotice({ tone: hinweis ? "info" : "ok", text: [ersetztText(e, buchen), hinweis].filter(Boolean).join(" ") });
+      setNotice({ tone: hinweis ? "info" : "ok", text: [ersetztText(e, gebucht), hinweis].filter(Boolean).join(" ") });
     });
 
   // Selbst ausgestellte Gutschriften schreibt man neu, Belege aus einem Dauerbeleg hängen an dessen Vertrag
@@ -118,10 +118,10 @@ export function useKorrektur(data: Detail, { inhaber, dirty }: { inhaber: boolea
   };
 }
 
-function ersetztText({ alt }: ErsatzAngaben, buchen: boolean): string {
+function ersetztText({ alt }: ErsatzAngaben, gebucht: boolean): string {
   const name = alt.invoiceNumber ? `Der Beleg ${alt.invoiceNumber}` : "Der alte Beleg";
   if (!alt.gebucht) return `${name} ist abgelegt, seine Kontierung ist hier übernommen.`;
-  return buchen ? `${name} ist storniert, dieser hier ist gebucht.` : `${name} ist storniert. Prüfe diesen hier und buche ihn.`;
+  return gebucht ? `${name} ist storniert, dieser hier ist gebucht.` : `${name} ist storniert. Prüfe diesen hier und buche ihn.`;
 }
 
 /** Verborgen wie bei UploadButton; geöffnet wird es aus dem Menü und aus der Prüfung */
@@ -157,7 +157,7 @@ function ErsatzDialog({
   onErsetzen: (ersatz: ErsatzAngaben, buchen: boolean) => void;
 }) {
   if (!ersatz) return null;
-  const { alt, neu, gelesen, zuordnungen, probleme } = ersatz;
+  const { alt, neu, gelesen, zuordnungen, probleme, nurEntwurf } = ersatz;
   const facts: ConfirmFact[] = [
     ...(alt.supplierName ? [{ label: "Lieferant", value: alt.supplierName }] : []),
     { label: "Bisher", value: belegText(alt) },
@@ -165,7 +165,7 @@ function ErsatzDialog({
     { label: "Neu", value: gelesen ? belegText(neu) : "Angaben noch prüfen", strong: true },
     ...zuordnungen.map((z) => ({ label: "Zahlung", value: `${formatDate(z.date)} · ${formatEuro(z.amount)}` })),
   ];
-  const gleichBuchen = alt.gebucht && gelesen;
+  const gleichBuchen = alt.gebucht && gelesen && !nurEntwurf;
   return (
     <ConfirmDialog
       open
@@ -182,6 +182,7 @@ function ErsatzDialog({
         {alt.gebucht ? "Der alte Beleg wird mit einer Gegenbuchung storniert und bleibt gespeichert." : "Der alte Beleg wird abgelegt und bleibt gespeichert."}{" "}
         Kategorie, Kostenstellen, Bezahlung und Notiz gehen auf den neuen über.
       </p>
+      {nurEntwurf && <p>{nurEntwurf}</p>}
       {zuordnungen.length > 0 && (
         <p>{gleichBuchen ? "Die Zahlung wird dem neuen Beleg zugeordnet." : "Die Zahlung ist danach offen. Ordne sie nach dem Buchen dem neuen Beleg zu."}</p>
       )}

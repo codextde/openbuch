@@ -13,10 +13,11 @@ import { bookDocumentIn } from "../beleg-buchen.ts";
 import { istERechnung } from "../auslesung-merker.ts";
 import { cancelDocumentIn } from "../cancellation.ts";
 import { stornoHindernisse } from "./storno.ts";
+import { geerbteAnteile, setzeAnteile } from "./vorsteuer.ts";
 import { DocumentError } from "../document-error.ts";
 import { type Document, uploadDocument } from "../documents.ts";
 import { duplicateDocument } from "../duplizieren.ts";
-import { einzigePosition, loadPositionen, ohnePlatz, schreibePositionen, sperreKostenstellen, type Belegposition } from "../positionen.ts";
+import { einzigePosition, istEntnahme, loadPositionen, ohnePlatz, schreibePositionen, sperreKostenstellen, type Belegposition } from "../positionen.ts";
 
 /*
  * Eine korrigierte Rechnung tritt an die Stelle der ersten: Der alte Beleg wird storniert (gebucht) oder abgelegt (noch nicht
@@ -49,14 +50,29 @@ function kontiert(neu: readonly Belegposition[], alt: readonly Belegposition[]) 
   return ohnePlatz(neu).map((p) => {
     const quelle = einzige ?? alt.find((a) => a.taxRate === p.taxRate && a.category !== "privatentnahme");
     if (!quelle) return p;
-    const { category, ownAccountId, kost1Id, kost2Id } = quelle;
-    return { ...p, category, ownAccountId, kost1Id, kost2Id };
+    const { category, ownAccountId, kost1Id, kost2Id, assetNumber } = quelle;
+    return { ...p, category, ownAccountId, kost1Id, kost2Id, assetNumber };
   });
+}
+
+/**
+ * Warum OpenBuch die korrigierte Rechnung nicht gleich bucht; null, wenn es geht. Welcher Teil der neuen Beträge privat ist oder
+ * zu welchem Anteil die Vorsteuer abziehbar ist, steht nicht in der Rechnung: Gleich gebucht zöge der Beleg zu viel ab.
+ */
+async function nurEntwurf(tx: Tx, alt: Document): Promise<string | null> {
+  const positionen = await loadPositionen(alt.id, tx);
+  if (alt.privateShare > 0 || positionen.some(istEntnahme))
+    return "Der alte Beleg war zum Teil privat. Trag den privaten Teil am neuen ein und buche ihn dann.";
+  if ((await geerbteAnteile(tx, alt, positionen)).abweichend)
+    return "Der alte Beleg zieht die Vorsteuer nur zum Teil oder je Position verschieden ab. Prüfe die Anteile am neuen und buche ihn dann.";
+  return null;
 }
 
 /** Lieferant, Bezahlung und Notiz bleiben, Nummer, Datum und Beträge kommen aus der neuen Rechnung */
 async function uebernehmeKontierung(tx: Tx, alt: Document, neu: Document) {
-  const positionen = kontiert(await loadPositionen(neu.id, tx), await loadPositionen(alt.id, tx));
+  const bisher = await loadPositionen(alt.id, tx);
+  const positionen = kontiert(await loadPositionen(neu.id, tx), bisher);
+  const { beleg, saetze } = await geerbteAnteile(tx, alt, bisher);
   await sperreEigeneKonten(tx, positionen);
   await sperreKostenstellen(tx, positionen);
   await schreibePositionen(tx, neu.id, positionen);
@@ -68,10 +84,13 @@ async function uebernehmeKontierung(tx: Tx, alt: Document, neu: Document) {
       supplierName: neu.supplierName || alt.supplierName,
       supplierUstId: neu.supplierUstId || alt.supplierUstId,
       note: neu.note || alt.note,
-      vorsteuerAnteil: alt.lockedAt ? neu.vorsteuerAnteil : (neu.vorsteuerAnteil ?? alt.vorsteuerAnteil),
+      asset: neu.asset ?? alt.asset,
+      furtherAssets: neu.furtherAssets ?? alt.furtherAssets,
       updatedAt: new Date(),
     })
     .where(eq(schema.documents.id, neu.id));
+  // Eine Angabe am neuen Beleg selbst geht vor
+  if (neu.vorsteuerAnteil === null) await setzeAnteile(tx, neu.id, { beleg, saetze });
 }
 
 /** Was der Dialog vor dem Ersetzen zeigt: beide Belege, die Zahlungen des alten und was dem Storno im Weg steht */
@@ -85,6 +104,8 @@ export async function ersatzAngaben(altId: string, neuId: string) {
     gelesen: istERechnung(neu),
     zuordnungen: alt.lockedAt && alt.payment === "bank" ? await documentBankAllocations(altId) : [],
     probleme: alt.lockedAt ? await stornoHindernisse(alt, today()) : [],
+    /** Warum der neue Beleg erst einmal ein Entwurf bleibt */
+    nurEntwurf: alt.lockedAt ? await db.transaction((tx) => nurEntwurf(tx, alt)) : null,
   };
 }
 export type ErsatzAngaben = Awaited<ReturnType<typeof ersatzAngaben>>;
@@ -98,7 +119,7 @@ export interface Ersatz {
 
 /**
  * `buchen`: den neuen Beleg gleich buchen und die Zahlung wieder zuordnen. Ohne bleibt er ein Entwurf, und die Umsätze der
- * alten Buchung sind offen. `allocationIds` bestätigt wie beim Storno genau die Zuordnungen, die der Dialog gezeigt hat.
+ * alten Buchung sind offen; ebenso, wenn sich der private oder der abziehbare Teil nicht sicher übernehmen lässt (nurEntwurf). `allocationIds` bestätigt wie beim Storno genau die Zuordnungen, die der Dialog gezeigt hat.
  */
 export async function ersetzeBeleg(
   actor: string,
@@ -116,12 +137,16 @@ export async function ersetzeBeleg(
   return withActor(actor, async (tx) => {
     const zuordnungen = allocationIds.length > 0 ? await documentBankAllocations(altId, tx) : [];
     const neu = await offen(tx, neuId);
+    const grund = await nurEntwurf(tx, alt);
     await uebernehmeKontierung(tx, alt, neu);
     await cancelDocumentIn(tx, altId, { reason: "Ersetzt durch eine korrigierte Rechnung", allocationIds }, today());
     const [schon] = await tx.select({ id: schema.documents.id }).from(schema.documents).where(eq(schema.documents.replacesDocumentId, altId));
     if (schon && schon.id !== neuId) throw new DocumentError("Der Beleg ist schon neu erfasst. Öffne die Neuerfassung und ergänze dort die Datei.");
     await tx.update(schema.documents).set({ replacesDocumentId: altId, updatedAt: new Date() }).where(eq(schema.documents.id, neuId));
-    if (!buchen) return { neuId, gebucht: false, hinweis: zuordnungen.length > 0 ? "Die Zahlung ist wieder offen. Ordne sie nach dem Buchen zu." : null };
+    if (!buchen || grund) {
+      const zahlung = zuordnungen.length > 0 ? "Die Zahlung ist wieder offen. Ordne sie nach dem Buchen zu." : null;
+      return { neuId, gebucht: false, hinweis: [grund, zahlung].filter(Boolean).join(" ") || null };
+    }
     await bookDocumentIn(tx, neuId);
     return { neuId, gebucht: true, hinweis: await zahlungenUmhaengen(tx, neuId, zuordnungen) };
   });

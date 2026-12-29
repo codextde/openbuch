@@ -18,7 +18,7 @@ import {
   storeContract,
 } from "../dauerbelege.ts";
 import { getDocument } from "../documents.ts";
-import { EIGENBELEG_ANFANG, pruefeEigenbelegSteuer } from "./dauerbeleg-steuer.ts";
+import { merkeEigenbeleg, pruefeEigenbelegVorlage } from "./eigenbeleg-steuer.ts";
 import { setzeGleichBuchen } from "./gleich-buchen.ts";
 
 /*
@@ -31,8 +31,6 @@ const euro = (cents: Cents) => `${(cents / 100).toLocaleString("de-DE", { minimu
 type Angaben = Pick<Dauerbeleg, "name" | "supplierName" | "amounts" | "recurrence" | "nextDate" | "taxShown" | "kleinbetrag">;
 
 async function eigenbeleg(v: Angaben, wer: string): Promise<DauerbelegFile> {
-  const filename = `${EIGENBELEG_ANFANG} ${v.name.replace(/[^\p{L}\p{N} .-]+/gu, " ").slice(0, 80)}.pdf`;
-  pruefeEigenbelegSteuer(filename, v);
   const bytes = blattPdf({
     titel: "Eigenbeleg über eine wiederkehrende Ausgabe",
     firma: await loadCompany(),
@@ -48,14 +46,18 @@ async function eigenbeleg(v: Angaben, wer: string): Promise<DauerbelegFile> {
     unterschrift: ["Ort, Datum", "Unterschrift"],
     stand: today(),
   });
-  return { bytes, filename };
+  return { bytes, filename: `Eigenbeleg Dauerbeleg ${v.name.replace(/[^\p{L}\p{N} .-]+/gu, " ").slice(0, 80)}.pdf` };
 }
 
 export type DokumentHerkunft = { art: "spaeter" } | { art: "eigenbeleg" } | { art: "beleg"; belegId: string };
 
-async function dateiZu(herkunft: DokumentHerkunft, input: DauerbelegInput, wer: string): Promise<DauerbelegFile | null> {
+async function dateiZu(actor: string, herkunft: DokumentHerkunft, input: DauerbelegInput, wer: string): Promise<DauerbelegFile | null> {
   if (herkunft.art === "spaeter") return null;
-  if (herkunft.art === "eigenbeleg") return eigenbeleg(dauerbelegInputSchema.parse(input) as Angaben, wer);
+  if (herkunft.art === "eigenbeleg") {
+    const datei = await eigenbeleg(dauerbelegInputSchema.parse(input) as Angaben, wer);
+    await withActor(actor, (tx) => merkeEigenbeleg(tx, datei.bytes));
+    return datei;
+  }
   const beleg = (await getDocument(herkunft.belegId))?.document;
   if (!beleg) throw new DauerbelegError("Den Beleg gibt es nicht mehr.");
   return { bytes: await loadFile(beleg.sha256), filename: beleg.filename };
@@ -68,7 +70,7 @@ export async function dauerbelegOhneUpload(
   input: DauerbelegInput,
   { herkunft, gleichBuchen }: { herkunft: DokumentHerkunft; gleichBuchen: boolean },
 ): Promise<string> {
-  const { id } = await createDauerbeleg(actor, input, await dateiZu(herkunft, input, wer));
+  const { id } = await createDauerbeleg(actor, input, await dateiZu(actor, herkunft, input, wer));
   if (gleichBuchen) await setzeGleichBuchen(actor, id, true);
   return id;
 }
@@ -78,7 +80,11 @@ export async function eigenbelegErgaenzen(actor: string, wer: string, id: string
   await withActor(actor, async (tx) => {
     const vorlage = await lockVorlage(tx, id);
     if (vorlage.sha256) throw new DauerbelegError("Der Dauerbeleg hat schon ein Dokument.");
-    const datei = await storeContract(tx, await eigenbeleg(vorlage, wer));
+    const eigener = await eigenbeleg(vorlage, wer);
+    // Die Datei vor dem ersten Eintrag im Audit-Log (lockFilesFirst)
+    const datei = await storeContract(tx, eigener);
+    await merkeEigenbeleg(tx, eigener.bytes);
+    await pruefeEigenbelegVorlage(tx, datei.sha256, vorlage);
     await tx
       .update(schema.recurringDocuments)
       .set({ ...datei, fileAt: new Date(), updatedAt: new Date() })

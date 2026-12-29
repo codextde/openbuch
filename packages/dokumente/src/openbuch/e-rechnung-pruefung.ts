@@ -1,4 +1,5 @@
 import { readEInvoiceDocument } from "@speicherstadt/einvoice/read-document";
+import { eRechnungAnsicht, type ERechnungAnsicht } from "./e-rechnung-ansicht.ts";
 import type { Knoten } from "./e-rechnung-baum.ts";
 import { suche, wert, zahlVon } from "./e-rechnung-baum.ts";
 import { codeBefunde } from "./e-rechnung-regeln-codes.ts";
@@ -46,6 +47,12 @@ export interface Rechnungsfall {
   steuern: Knoten[];
 }
 
+/** Mehr Positionen oder Steuersätze prüft und zeigt OpenBuch nicht: Eine Datei von außen darf die App nicht beschäftigen */
+const HOECHSTENS_ZEILEN = 10_000;
+const HOECHSTENS_STEUERN = 100;
+/** Je Regel; derselbe Fehler an tausend Positionen hilft niemandem weiter */
+const HOECHSTENS_JE_REGEL = 20;
+
 const GRUPPEN: readonly BefundGruppe[] = ["lesbar", "pflichtangaben", "rechnung", "codes"];
 const STUFEN: readonly BefundStufe[] = ["fehler", "warnung", "hinweis"];
 
@@ -79,6 +86,32 @@ const nichtLesbar = (grund: string): Befund => ({
   vorsteuer: true,
 });
 
+const zuUmfangreich = (zeilen: number, steuern: number): Befund => ({
+  regel: "Umfang",
+  stufe: "warnung",
+  gruppe: "lesbar",
+  feld: "Datei",
+  wert: `${zeilen} Positionen, ${steuern} Steuersätze`,
+  text: "Die Rechnung ist zu umfangreich, OpenBuch prüft sie nicht.",
+  tun: "Vergleiche die Beträge selbst mit der Datei, bevor du buchst.",
+  vorsteuer: false,
+});
+
+/** Von jeder Regel die ersten Stellen; an der letzten steht, wie viele fehlen */
+function jeRegelBegrenzt(befunde: readonly Befund[]): Befund[] {
+  const jeRegel = new Map<string, Befund[]>();
+  for (const befund of befunde) {
+    const gleiche = jeRegel.get(befund.regel);
+    if (gleiche) gleiche.push(befund);
+    else jeRegel.set(befund.regel, [befund]);
+  }
+  return [...jeRegel.values()].flatMap((gleiche) => {
+    if (gleiche.length <= HOECHSTENS_JE_REGEL) return gleiche;
+    const letzter = gleiche[HOECHSTENS_JE_REGEL - 1]!;
+    return [...gleiche.slice(0, HOECHSTENS_JE_REGEL - 1), { ...letzter, feld: `${letzter.feld} und ${gleiche.length - HOECHSTENS_JE_REGEL} weitere Stellen` }];
+  });
+}
+
 /** Befunde nach Gruppe und Schwere sortiert; leer heißt: nichts zu beanstanden */
 export function pruefeERechnung(xml: string): Befund[] {
   const gelesen = lese(xml);
@@ -97,7 +130,8 @@ export function pruefeERechnung(xml: string): Befund[] {
     zeilen: suche(root, "BG-25"),
     steuern: suche(root, "BG-23"),
   };
-  return [...pflichtBefunde(fall), ...rechenBefunde(fall), ...codeBefunde(fall)].sort(
+  if (fall.zeilen.length > HOECHSTENS_ZEILEN || fall.steuern.length > HOECHSTENS_STEUERN) return [zuUmfangreich(fall.zeilen.length, fall.steuern.length)];
+  return jeRegelBegrenzt([...pflichtBefunde(fall), ...rechenBefunde(fall), ...codeBefunde(fall)]).sort(
     (a, b) => GRUPPEN.indexOf(a.gruppe) - GRUPPEN.indexOf(b.gruppe) || STUFEN.indexOf(a.stufe) - STUFEN.indexOf(b.stufe),
   );
 }
@@ -108,4 +142,16 @@ function lese(xml: string): { root: Knoten } | { befund: Befund } {
   } catch (error) {
     return { befund: nichtLesbar(error instanceof Error ? error.message : "unbekannter Fehler") };
   }
+}
+
+export interface ERechnungGelesen {
+  /** null, wenn sich die Datei nicht lesen lässt; warum, steht in den Befunden */
+  ansicht: ERechnungAnsicht | null;
+  befunde: Befund[];
+}
+
+/** Ansicht und Prüfung zusammen, für den eigenen Prozess der App */
+export function eRechnungLesen(xml: string): ERechnungGelesen {
+  const gelesen = lese(xml);
+  return { ansicht: "root" in gelesen ? eRechnungAnsicht(xml) : null, befunde: pruefeERechnung(xml) };
 }

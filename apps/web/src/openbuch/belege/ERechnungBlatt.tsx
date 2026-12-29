@@ -21,7 +21,7 @@ export function ERechnungBlatt({ belegId, ansicht }: { belegId: string; ansicht:
           <Block key={w.titel} titel={w.titel} angaben={w.angaben} />
         ))}
       </div>
-      {ansicht.zeilen.length > 0 && <Positionen zeilen={ansicht.zeilen} />}
+      {ansicht.zeilen.length > 0 && <Positionen zeilen={ansicht.zeilen} weitere={ansicht.weitereZeilen} />}
       <Summen ansicht={ansicht} />
       <Block titel="Zahlung" angaben={ansicht.zahlung} />
       {ansicht.hinweise.length > 0 && (
@@ -63,7 +63,7 @@ function Block({ titel, angaben }: { titel: string; angaben: Angaben }) {
   );
 }
 
-function Positionen({ zeilen }: { zeilen: ERechnungAnsicht["zeilen"] }) {
+function Positionen({ zeilen, weitere }: { zeilen: ERechnungAnsicht["zeilen"]; weitere: number }) {
   return (
     <div>
       <h3>Positionen</h3>
@@ -86,6 +86,7 @@ function Positionen({ zeilen }: { zeilen: ERechnungAnsicht["zeilen"] }) {
           </li>
         ))}
       </ul>
+      {weitere > 0 && <p className="small muted">Weitere {weitere.toLocaleString("de-DE")} Positionen stehen in der Datei.</p>}
     </div>
   );
 }
