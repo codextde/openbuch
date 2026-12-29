@@ -10,6 +10,7 @@ import postgres from "postgres";
 import { describe, expect, it } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
+import { openbuchMigrieren } from "../../db/openbuch-migrationen.ts";
 import { kopiereMigrationen } from "../../db/test-migrationen-kopie.ts";
 
 const MIGRATIONS = fileURLToPath(new URL("../../../../drizzle", import.meta.url));
@@ -88,6 +89,7 @@ describe.skipIf(!testDatabaseUrl)("Übergang einer gemischten Anzahlungs-Schluss
       expect(unchanged.seals).toHaveLength(2);
       expect(await sql`select * from haben_integrity_problems(100)`).toEqual([]);
       await migrate(database, { migrationsFolder: MIGRATIONS });
+      await openbuchMigrieren(sql, fileURLToPath(new URL("../../../../drizzle-openbuch", import.meta.url)));
       expect(await sql`select ig_delivery_report_date, ig_advance_on_delivery from invoices where id=${oldId}`).toEqual([
         { ig_delivery_report_date: null, ig_advance_on_delivery: null },
       ]);

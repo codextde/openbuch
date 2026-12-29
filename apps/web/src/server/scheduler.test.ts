@@ -59,6 +59,7 @@ vi.mock("./modules/umsatzsteuer/index.ts", () => ({
   runDueFreigaben: vi.fn(async () => ({ gebucht: 0, fehler: [] })),
   runDueUstIdPruefung: jobs.runDueUstIdPruefung,
 }));
+vi.mock("./modules/online-zahlung/index.ts", () => ({ runDueOnlineZahlungen: vi.fn(async () => ({ bezahlt: 0, gebucht: 0, fehler: [] })) }));
 vi.mock("./modules/zahlungsdienstleister/index.ts", () => ({ runDuePspSyncs: vi.fn(async () => ({ added: 0, messages: [], errors: [] })) }));
 vi.mock("./modules/amazon/index.ts", () => ({ runDueAmazonAbruf: jobs.runDueAmazonAbruf }));
 vi.mock("./teil-upload.ts", () => ({ abgelaufeneUploadsEntfernen: vi.fn(async () => 0) }));

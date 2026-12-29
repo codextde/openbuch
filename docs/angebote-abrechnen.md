@@ -10,7 +10,7 @@ Nimmt der Kunde dein [Angebot](angebote.md) an, machst du daraus eine [Rechnung]
 
 ## Antwort und Rechnung
 
-Auf der Seite des Angebots hältst du die Antwort des Kunden fest:
+Mit dem [Kundenportal](kundenportal-angebote.md) nimmt der Kunde das Angebot selbst an, oder er [unterschreibt vor Ort](kundenportal-angebote.md#vor-ort-unterschreiben-lassen) auf deinem Telefon oder Tablet. Sonst hältst du seine Antwort auf der Seite des Angebots fest:
 
 | Status | Bedeutung | Darunter in der Liste |
 | --- | --- | --- |

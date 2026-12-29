@@ -6,7 +6,8 @@ import { automatischZuordnen, runDueBankSyncs, runDueFintsSyncs, runDueVividSync
 import { elsterClient, elsterMode } from "./modules/elster/index.ts";
 import { env } from "./env.ts";
 import { withLogComponent } from "./log-kontext.ts";
-import { type Job, recordJobRun } from "./metriken.ts";
+import { recordJobRun } from "./metriken.ts";
+import { openbuchJobs, type ScheduledJob } from "./scheduler-openbuch.ts";
 import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
 import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueInboxFetch } from "./modules/belege/index.ts";
 import { runDueTextebene } from "./modules/textebene/index.ts";
@@ -24,6 +25,7 @@ import {
 } from "./modules/rechnungen/index.ts";
 import { aufraeumen, zustellerStarten } from "./modules/webhooks/index.ts";
 import { runDueEtsySyncs } from "./modules/etsy/index.ts";
+import { onlineZahlungenAufraeumen, runDueOnlineZahlungen } from "./modules/online-zahlung/index.ts";
 import { runDueStoreSyncs } from "./modules/stores/index.ts";
 import { runDueFreigaben, runDueUstIdPruefung } from "./modules/umsatzsteuer/index.ts";
 import { runDuePspSyncs } from "./modules/zahlungsdienstleister/index.ts";
@@ -31,16 +33,6 @@ import { today } from "./today.ts";
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
-
-/**
- * Ein Hintergrundjob: `label` steht im Log, `run` gibt false zurück, wenn er Fehler gemeldet hat, ohne zu werfen
- * (etwa eine abgelaufene Bankverbindung). Beides zählt in /api/metrics als gescheiterter Lauf.
- */
-interface ScheduledJob {
-  task: Job;
-  label: string;
-  run: () => Promise<boolean>;
-}
 
 /** Ein Job nach dem anderen; ein Fehler landet im Log und hält die übrigen nicht auf, der nächste Lauf versucht es erneut */
 async function runJob({ task, label, run }: ScheduledJob): Promise<void> {
@@ -323,6 +315,7 @@ const JOBS: ScheduledJob[] = [
       return warnAll(result.fehler);
     },
   },
+  ...openbuchJobs({ runDueOnlineZahlungen }),
 ];
 
 /** Ein Lauf auf einmal */
@@ -395,5 +388,5 @@ export function startScheduler(): void {
   setInterval(() => void runScheduledJobs(), HOUR).unref();
   everyMinute(SCHEDULED_MAILS);
   // Webhooks in eigenem Takt (15 Sekunden), damit ein langsamer Empfänger die Buchhaltungsjobs nicht aufhält
-  zustellerStarten(() => Promise.all([bezahltMelden(), zahlungMelden(), belegBezahltMelden()]));
+  zustellerStarten(() => Promise.all([bezahltMelden(), zahlungMelden(), belegBezahltMelden(), onlineZahlungenAufraeumen()]));
 }
