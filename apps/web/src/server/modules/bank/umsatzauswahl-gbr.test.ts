@@ -5,6 +5,7 @@ vi.mock("../../db/index.ts", () => ({}));
 vi.mock("../buchhaltung/index.ts", () => ({}));
 vi.mock("../kostenstellen/index.ts", () => ({}));
 vi.mock("../lohn/index.ts", () => ({}));
+vi.mock("../lohnbuero/index.ts", () => ({}));
 vi.mock("../stammdaten/index.ts", () => ({}));
 vi.mock("./accounts.ts", () => ({}));
 vi.mock("./allocation-reassignment.ts", () => ({}));
