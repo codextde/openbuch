@@ -47,7 +47,7 @@ const NAMEN: Record<string, string> = { xs: "http://www.w3.org/2001/XMLSchema", 
 function ibanStimmt(roh: string): boolean {
   const iban = roh.replace(/\s/g, "");
   if (!/^[A-Z]{2}[0-9]{2}[a-zA-Z0-9]{0,30}$/.test(iban)) return false;
-  const ziffern = [...`${iban.slice(4)}${iban.slice(0, 4)}`].map((z) => (z > "9" ? z.charCodeAt(0) - 55 : z)).join("");
+  const ziffern = [...iban.replace(/^(.{4})(.*)$/, "$2$1")].map((z) => (z > "9" ? z.charCodeAt(0) - 55 : z)).join("");
   return BigInt(ziffern) % 97n === 1n;
 }
 

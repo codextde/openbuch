@@ -115,7 +115,8 @@ function Befunde({ befunde }: { befunde: Befund[] }) {
           titel={g.titel}
           kurz={befundText(g.befunde)}
           offen={offen === g.gruppe}
-          onOffen={(auf) => setOffen(auf ? g.gruppe : null)}
+          // Beim Wechsel meldet sich auch der zugehende Abschnitt; er darf den neuen nicht schließen
+          onOffen={(auf) => setOffen((alt) => (auf ? g.gruppe : alt === g.gruppe ? null : alt))}
         >
           <ul className="e-rechnung-befunde">
             {g.befunde.map((b) => (

@@ -113,13 +113,17 @@ test("Skonto von Hand eintragen, daraus einen Dauerbeleg ohne Dokument anlegen",
 
 test("E-Rechnung mit falscher Summe: Befund, amtliche Regeln und Bitte um Korrektur", async ({ page }) => {
   const vorlage = readFileSync(join(import.meta.dirname, "../../../packages/dokumente/test-fixtures/e-rechnung/rechnung-19-xr-cii.xml"), "utf8");
-  const xml = vorlage.replace(/(<ram:GrandTotalAmount[^>]*>)[^<]+/, "$11.00");
+  const xml = vorlage
+    .replace(/(<ram:GrandTotalAmount[^>]*>)[^<]+/, "$11.00")
+    .replace("<ram:DefinedTradeContact>", "<ram:DefinedTradeContact><ram:DepartmentName></ram:DepartmentName>");
   await ablegen(page, "falsche-summe-e2e.xml", "application/xml", Buffer.from(xml), "Erika Mustermann");
   const pruefung = page.getByRole("region", { name: "Prüfung der E-Rechnung" });
   await expect(pruefung).toContainText("2 Fehler");
   await expect(pruefung).toContainText("BR-CO-15");
   await expect(pruefung.getByText("auch mit den amtlichen Regeln von CEN und KoSIT")).toBeVisible({ timeout: 40_000 });
   expect(await axeVerstoesse(page), "Beleg mit Befunden").toEqual([]);
+  await pruefung.getByText("Amtliche Regeln", { exact: true }).click();
+  await expect(pruefung.getByText("Document MUST not contain empty elements.")).toBeVisible();
   await pruefung.getByRole("button", { name: "Korrektur anfordern" }).click();
   const dialog = page.getByRole("dialog", { name: "Korrektur anfordern" });
   // Im Grundbestand gibt es keinen E-Mail-Zugang
