@@ -22,6 +22,10 @@ export interface FalscheZahlung {
   umsatz: string;
   art: string;
   erstellt: number;
+  /** Zurück an den Kunden, in Cent */
+  erstattet: number;
+  /** Der Kunde hat der Zahlung bei seiner Bank widersprochen */
+  widersprochen: boolean;
 }
 
 export const STRIPE_KEY = ["rk", "live", "e2eBeispielSchluessel4711"].join("_");
@@ -66,7 +70,13 @@ export class FalscheAnbieter {
   setze(id: string, zustand: Zustand, art = "card"): void {
     const zahlung = this.zahlungen.get(id);
     if (!zahlung) throw new Error(`Zahlung ${id} gibt es nicht`);
-    Object.assign(zahlung, { zustand, art });
+    // Der Anbieter nennt ganze Sekunden; aufgerundet liegt die Zahlung nie vor der Seite, auf der sie begann
+    Object.assign(zahlung, { zustand, art, erstellt: Math.ceil(Date.now() / 1000) });
+  }
+
+  /** Was der Verkäufer oder die Bank des Kunden danach auslöst */
+  erstatte(id: string, cent: number, widersprochen = false): void {
+    Object.assign(this.zahlungen.get(id)!, { erstattet: cent, widersprochen });
   }
 
   letzte(): FalscheZahlung {
@@ -83,7 +93,17 @@ export class FalscheAnbieter {
   ) {
     const schon = this.einmalig.get(schluessel);
     if (schon) return this.zahlungen.get(schon)!;
-    const zahlung: FalscheZahlung = { id, anbieter, zustand: "offen", umsatz: `txn_${randomUUID().slice(0, 8)}`, art: "", erstellt: sekunden(), ...werte };
+    const zahlung: FalscheZahlung = {
+      id,
+      anbieter,
+      zustand: "offen",
+      umsatz: `txn_${randomUUID().slice(0, 8)}`,
+      art: "",
+      erstellt: sekunden(),
+      erstattet: 0,
+      widersprochen: false,
+      ...werte,
+    };
     this.zahlungen.set(id, zahlung);
     this.einmalig.set(schluessel, id);
     return zahlung;
@@ -167,6 +187,9 @@ export class FalscheAnbieter {
       last_payment_error: z.zustand === "gescheitert" ? { message: "Das Konto ist nicht gedeckt." } : null,
       latest_charge: {
         created: z.erstellt,
+        amount: z.cent,
+        amount_refunded: z.erstattet,
+        disputed: z.widersprochen,
         balance_transaction: z.zustand === "bezahlt" && z.umsatz ? { id: z.umsatz } : null,
         payment_method_details: { type: z.art },
       },
@@ -259,6 +282,7 @@ export class FalscheAnbieter {
       method: z.art || null,
       amount: { currency: "EUR", value: euro(z.cent) },
       ...(z.zustand === "bezahlt" ? { paidAt: new Date(z.erstellt * 1000).toISOString() } : {}),
+      ...(z.erstattet > 0 ? { [z.widersprochen ? "amountChargedBack" : "amountRefunded"]: { currency: "EUR", value: euro(z.erstattet) } } : {}),
       _links: z.zustand === "offen" ? { checkout: { href: `${this.url}/bezahlen/${z.id}`, type: "text/html" } } : {},
     };
   }
@@ -275,6 +299,7 @@ export class FalscheAnbieter {
     if (request.headers.authorization !== "Bearer e2e-token") return fehler(401, "INVALID_TOKEN");
     if (url.pathname === "/v1/reporting/balances")
       return this.verboten.has(url.pathname) ? fehler(403, "PERMISSION_DENIED") : [200, { account_id: "E2EPAYPAL4711" }];
+    if (url.pathname === "/v1/reporting/transactions") return [200, { transaction_details: this.paypalUmsaetze(), total_pages: 1 }];
     if (url.pathname === "/v1/notifications/verify-webhook-signature") {
       const daten = JSON.parse(body) as { transmission_sig: string; webhook_id: string };
       return [200, { verification_status: daten.transmission_sig === "echt" && daten.webhook_id === PAYPAL_ZUGANG.webhookId ? "SUCCESS" : "FAILURE" }];
@@ -298,19 +323,44 @@ export class FalscheAnbieter {
     if (!zahlung) return fehler(404, "INVALID_RESOURCE_ID");
     if (einzug && zahlung.zustand === "bezahlt") return fehler(422, "ORDER_ALREADY_CAPTURED");
     if (einzug && zahlung.zustand !== "zugestimmt") return fehler(422, "ORDER_NOT_APPROVED");
-    if (einzug) zahlung.zustand = "bezahlt";
+    if (einzug) this.setze(zahlung.id, "bezahlt", "paypal");
     return [einzug ? 201 : 200, this.order(zahlung)];
+  }
+
+  private paypalUmsaetze() {
+    const eur = (cent: number) => ({ currency_code: "EUR", value: euro(cent) });
+    return [...this.zahlungen.values()]
+      .filter((z) => z.anbieter === "paypal" && z.zustand === "bezahlt")
+      .map((z) => ({
+        transaction_info: {
+          transaction_id: z.umsatz,
+          transaction_event_code: "T0006",
+          transaction_initiation_date: new Date(z.erstellt * 1000).toISOString(),
+          transaction_amount: eur(z.cent),
+          fee_amount: { currency_code: "EUR", value: `-${euro(gebuehr(z.cent))}` },
+          transaction_status: "S",
+          transaction_subject: z.beschreibung,
+          invoice_id: z.angaben.rechnung,
+        },
+        payer_info: { payer_name: { alternate_full_name: "Erika Beispiel" } },
+      }));
   }
 
   private order(z: FalscheZahlung) {
     const eingezogen = z.zustand === "bezahlt";
+    const einzug = {
+      id: z.umsatz,
+      status: z.erstattet === 0 ? "COMPLETED" : z.erstattet >= z.cent ? "REFUNDED" : "PARTIALLY_REFUNDED",
+      create_time: new Date(z.erstellt * 1000).toISOString(),
+    };
+    const erstattungen = z.erstattet > 0 ? [{ id: "RF1", status: "COMPLETED", amount: { currency_code: "EUR", value: euro(z.erstattet) } }] : undefined;
     return {
       id: z.id,
       status: eingezogen ? "COMPLETED" : z.zustand === "zugestimmt" ? "APPROVED" : "PAYER_ACTION_REQUIRED",
       purchase_units: [
         {
           amount: { currency_code: "EUR", value: euro(z.cent) },
-          ...(eingezogen ? { payments: { captures: [{ id: z.umsatz, status: "COMPLETED", create_time: new Date(z.erstellt * 1000).toISOString() }] } } : {}),
+          ...(eingezogen ? { payments: { captures: [einzug], refunds: erstattungen } } : {}),
         },
       ],
       links: eingezogen ? [] : [{ rel: "payer-action", href: `${this.url}/bezahlen/${z.id}` }],

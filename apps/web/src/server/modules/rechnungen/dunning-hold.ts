@@ -30,10 +30,12 @@ export async function dunningHoldsFor(invoiceIds: string[], today: string, q: Db
   return new Map<string, DunningHold>([...zahlungen, ...rows.map(({ invoiceId, ...hold }) => [invoiceId, hold] as const)]);
 }
 
-export const dunningHoldMessage = (documentType: InvoiceDocumentType | null, until: string): string =>
-  `Diese ${belegartWorte(documentType).wort} ist bis ${formatDate(until)} vom Mahnen ausgenommen.`;
+export const dunningHoldMessage = (documentType: InvoiceDocumentType | null, { until, zahlung }: DunningHold): string =>
+  zahlung
+    ? `Zu dieser ${belegartWorte(documentType).wort} läuft eine Online-Zahlung. Mahnen geht wieder, wenn sie gebucht oder gescheitert ist.`
+    : `Diese ${belegartWorte(documentType).wort} ist bis ${formatDate(until)} vom Mahnen ausgenommen.`;
 
 export async function assertNotHeld(invoice: { id: string; documentType: InvoiceDocumentType | null }, today: string, q: Db | Tx = db): Promise<void> {
   const hold = (await dunningHoldsFor([invoice.id], today, q)).get(invoice.id);
-  if (hold) throw new UserError(dunningHoldMessage(invoice.documentType, hold.until));
+  if (hold) throw new UserError(dunningHoldMessage(invoice.documentType, hold));
 }

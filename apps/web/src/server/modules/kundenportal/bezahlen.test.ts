@@ -5,6 +5,8 @@ import { today } from "../../today.ts";
 import { type OnlineUmgebung, onlineUmgebung } from "./test-online.ts";
 import { ACTOR, anfrage, cookie, PLZ } from "./test-portal.ts";
 
+const BETRAG = { provider: "stripe", betrag: 119_000, offen: 119_000 };
+
 /* Online bezahlen vom Kundenlink aus: nur nach dem Öffnen, nur zum gezeigten Betrag; Link in der E-Mail und auf dem Blatt */
 describe.skipIf(!testDatabaseUrl)("Kundenportal: Bezahlen (Postgres)", () => {
   let u: OnlineUmgebung;
@@ -34,7 +36,7 @@ describe.skipIf(!testDatabaseUrl)("Kundenportal: Bezahlen (Postgres)", () => {
   it("zeigt den Betrag erst nach der Postleitzahl und führt zur Seite des Anbieters", async () => {
     const { token, invoice } = await u.anfang();
     expect(JSON.stringify(await u.m.portal.portalSeite(new Headers(), token))).not.toContain("119000");
-    const ohne = await bezahlen(token, [], { provider: "stripe", betrag: 119_000 });
+    const ohne = await bezahlen(token, [], BETRAG);
     expect([ohne.status, await ohne.json()]).toMatchObject([403, { fehler: "zugang" }]);
     expect(u.falsch.zahlungen.size).toBe(0);
 
@@ -43,7 +45,7 @@ describe.skipIf(!testDatabaseUrl)("Kundenportal: Bezahlen (Postgres)", () => {
       art: "offen",
       ansicht: { zahlung: { art: "moeglich", betrag: 119_000, anbieter: [{ provider: "stripe", name: "Stripe", methods: ["card", "sepa_debit", "klarna"] }] } },
     });
-    const antwort = await bezahlen(token, cookies, { provider: "stripe", betrag: 119_000 });
+    const antwort = await bezahlen(token, cookies, BETRAG);
     expect(await antwort.json()).toEqual({ url: `${u.falsch.url}/bezahlen/${u.falsch.letzte().id}` });
     expect(u.falsch.letzte().angaben.rechnung_id).toBe(invoice.id);
   });
@@ -51,10 +53,12 @@ describe.skipIf(!testDatabaseUrl)("Kundenportal: Bezahlen (Postgres)", () => {
   it("lehnt falsche Beträge, unbekannte Anbieter und andere Angaben ab, ohne eine Zahlung anzulegen", async () => {
     const { token } = await u.anfang();
     const cookies = await oeffnen(token);
-    const veraltet = await bezahlen(token, cookies, { provider: "stripe", betrag: 1_000 });
+    const veraltet = await bezahlen(token, cookies, { ...BETRAG, betrag: 1_000 });
     expect([veraltet.status, await veraltet.json()]).toMatchObject([409, { fehler: "veraltet" }]);
-    expect((await bezahlen(token, cookies, { provider: "paypal", betrag: 119_000 })).status).toBe(409);
-    for (const daten of [{ provider: "bar", betrag: 119_000 }, { provider: "stripe" }, { provider: "stripe", betrag: -1 }, { provider: "stripe", betrag: 1.5 }])
+    expect((await bezahlen(token, cookies, { ...BETRAG, provider: "paypal" })).status).toBe(409);
+    // Eine Seite, die vor einer anderen Zahlung geladen wurde, zeigt einen anderen Rest
+    expect((await bezahlen(token, cookies, { ...BETRAG, offen: 200_000 })).status).toBe(409);
+    for (const daten of [{ ...BETRAG, provider: "bar" }, { provider: "stripe" }, { ...BETRAG, betrag: -1 }, { ...BETRAG, betrag: 1.5 }])
       expect((await bezahlen(token, cookies, daten)).status, JSON.stringify(daten)).toBe(400);
     expect(u.falsch.zahlungen.size).toBe(0);
   });
@@ -63,7 +67,7 @@ describe.skipIf(!testDatabaseUrl)("Kundenportal: Bezahlen (Postgres)", () => {
     const { token } = await u.anfang();
     const cookies = await oeffnen(token);
     u.falsch.stoerung = 401;
-    const antwort = await bezahlen(token, cookies, { provider: "stripe", betrag: 119_000 });
+    const antwort = await bezahlen(token, cookies, BETRAG);
     expect(antwort.status).toBeGreaterThanOrEqual(400);
     expect(await antwort.text()).not.toMatch(/Stripe|401|Störung/);
   });
@@ -71,7 +75,7 @@ describe.skipIf(!testDatabaseUrl)("Kundenportal: Bezahlen (Postgres)", () => {
   it("zeigt eine Lastschrift als unterwegs und eine online bezahlte Rechnung sofort als bezahlt", async () => {
     const { token } = await u.anfang();
     const cookies = await oeffnen(token);
-    await bezahlen(token, cookies, { provider: "stripe", betrag: 119_000 });
+    await bezahlen(token, cookies, BETRAG);
     u.falsch.setze(u.falsch.letzte().id, "unterwegs", "sepa_debit");
     expect(await u.m.portal.portalSeite(cookie(cookies), token)).toMatchObject({
       ansicht: { beleg: { status: "unterwegs", offen: 119_000 }, zahlung: { art: "in_bearbeitung", betrag: 119_000 } },
@@ -79,7 +83,7 @@ describe.skipIf(!testDatabaseUrl)("Kundenportal: Bezahlen (Postgres)", () => {
     u.falsch.setze(u.falsch.letzte().id, "bezahlt");
     await u.m.online.runDueOnlineZahlungen();
     expect(await u.m.portal.portalSeite(cookie(cookies), token)).toMatchObject({
-      ansicht: { beleg: { status: "bezahlt", offen: null }, zahlung: { art: "bezahlt", betrag: 119_000, ganz: true } },
+      ansicht: { beleg: { status: "bezahlt", offen: null }, zahlung: { art: "bezahlt", betrag: 119_000, offen: 0 } },
     });
   });
 

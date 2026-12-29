@@ -40,11 +40,15 @@ function mollie(zugang: MollieZugang, path: string, { method, json, einmalig }: 
   });
 }
 
+const betragSchema = z.object({ currency: z.string(), value: z.string() });
+
 const paymentSchema = z.object({
   id: z.string(),
   status: z.enum(["open", "pending", "authorized", "paid", "canceled", "expired", "failed"]),
   method: z.string().nullish(),
-  amount: z.object({ currency: z.string(), value: z.string() }),
+  amount: betragSchema,
+  amountRefunded: betragSchema.nullish(),
+  amountChargedBack: betragSchema.nullish(),
   paidAt: z.string().nullish(),
   details: z.object({ failureMessage: z.string().nullish() }).nullish(),
   _links: z.object({ checkout: z.object({ href: z.string() }).nullish() }),
@@ -118,6 +122,7 @@ export const mollieZahlung: ZahlAdapter<MollieZugang> = {
       waehrung: p.amount.currency,
       methode: p.method ?? "",
       buchung: p.id,
+      erstattet: [p.amountRefunded, p.amountChargedBack].reduce((summe, b) => summe + ((b && inCent(b.value)) ?? 0), 0),
       grund: p.details?.failureMessage ?? "",
       bezahltAm: p.paidAt ? new Date(p.paidAt) : null,
     };

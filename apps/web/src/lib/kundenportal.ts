@@ -106,6 +106,7 @@ export interface PortalAngebot {
   preise: "netto" | "brutto";
   /** null: Der Kunde sagt es selbst */
   kundenart: PortalKundenart | null;
+  /** Kennung der gezeigten Fassung; die Annahme nennt sie wieder */
   agb: string | null;
   widerruf: string | null;
   /** Ob sich das Angebot hier beantworten lässt; `hinweis` sagt warum nicht */
@@ -124,13 +125,17 @@ export type PortalZahlung =
       betrag: Cents;
       skonto: { abzug: Cents; bis: string } | null;
       raten: { von: number; nummern: number[] } | null;
+      /** Was insgesamt noch zu zahlen ist, nach Abzug von `eingegangen` */
+      offen: Cents;
+      /** Schon online bezahlt, aber noch nicht gebucht, etwa die erste Rate */
+      eingegangen: { betrag: Cents; am: Date | null }[];
       /** Der letzte Versuch ist gescheitert */
       gescheitert: boolean;
       anbieter: { provider: string; name: string; methods: string[] }[];
     }
   | { art: "in_bearbeitung"; betrag: Cents; am: Date | null }
-  /** Eingegangen, aber noch nicht gebucht; `ganz`: danach ist nichts mehr offen */
-  | { art: "bezahlt"; betrag: Cents; am: Date | null; ganz: boolean };
+  /** Eingegangen, aber noch nicht gebucht; `offen` ist, was danach noch zu zahlen bleibt */
+  | { art: "bezahlt"; betrag: Cents; am: Date | null; offen: Cents };
 
 export interface PortalAnsicht {
   beleg: PortalBeleg;
@@ -164,4 +169,6 @@ export interface AnnahmeEingabe {
   kundenart: PortalKundenart;
   sofortBeginnen: boolean;
   unterschrift: PortalUnterschrift | null;
+  agb: string | null;
+  widerruf: string | null;
 }

@@ -7,18 +7,22 @@ import { schreibsperre } from "../../nur-lesen.ts";
 import { onlineErlaubt, onlineZahlungEingerichtet } from "../kundenlinks/index.ts";
 import { nachfragen } from "./lauf.ts";
 import { zahlbar } from "./rechnungsstand.ts";
-import { laufendeZahlung, type Zahlung, zahlungenZur } from "./zahlungen.ts";
+import { type Zahlung, zahlungenZur } from "./zahlungen.ts";
 import { verbundeneAnbieter } from "./zugaenge.ts";
 
 /* Online-Zahlungen auf der Seite des Kunden, an der Rechnung und in den Einstellungen */
 
-/** Kommt der Kunde gerade zurück, weiß der Anbieter schon mehr als die Datenbank */
+/** Kommt der Kunde gerade zurück, weiß der Anbieter schon mehr als die Datenbank, auch zu einer Seite, die OpenBuch ersetzt hat */
 async function auffrischen(invoiceId: string): Promise<void> {
-  const laufend = await laufendeZahlung(invoiceId);
-  if (!laufend?.providerRef || schreibsperre()) return;
-  // Ist der Anbieter nicht erreichbar, zeigt die Seite den letzten Stand; der Fehler steht an der Verbindung
-  await nachfragen(laufend).catch((error: unknown) => console.error("Online-Zahlung nachfragen", error));
+  if (schreibsperre()) return;
+  for (const zahlung of await zahlungenZur(invoiceId)) {
+    if (zahlung.settled || !zahlung.providerRef) continue;
+    // Ist der Anbieter nicht erreichbar, zeigt die Seite den letzten Stand; der Fehler steht an der Verbindung
+    await nachfragen(zahlung).catch((error: unknown) => console.error("Online-Zahlung nachfragen", error));
+  }
 }
+
+const wartet = (z: Zahlung) => z.status === "bezahlt" && z.cleared === null;
 
 /** Was der Kunde auf der Seite der Rechnung zum Bezahlen sieht; null, wenn es dort nichts zu bezahlen gibt */
 export async function portalZahlung(invoiceId: string): Promise<PortalZahlung | null> {
@@ -28,11 +32,17 @@ export async function portalZahlung(invoiceId: string): Promise<PortalZahlung | 
   const angaben = ({ amount, paidAt }: Zahlung) => ({ betrag: amount, am: paidAt });
   const unterwegs = zahlungen.find((z) => z.status === "in_bearbeitung");
   if (unterwegs) return { art: "in_bearbeitung", ...angaben(unterwegs) };
-  // Bezahlt, aber der Umsatz ist noch nicht da: Bis dahin bietet die Seite nichts mehr an
-  const ungebucht = zahlungen.find((z) => z.status === "bezahlt" && !z.transactionId);
-  if (ungebucht && stand.offen > 0) return { art: "bezahlt", ...angaben(ungebucht), ganz: ungebucht.amount + ungebucht.discount >= stand.offen };
-  if (!stand.betrag || schreibsperre()) return null;
-  return { art: "moeglich", ...stand.betrag, gescheitert: zahlungen[0]?.status === "fehlgeschlagen", anbieter: await verbundeneAnbieter() };
+  // Eingegangen, aber noch nicht zugeordnet: Der Kunde zahlt nur noch, was danach offen bleibt
+  const eingegangen = zahlungen.filter(wartet);
+  if (!stand.betrag || schreibsperre()) return eingegangen[0] && stand.offen > 0 ? { art: "bezahlt", ...angaben(eingegangen[0]), offen: stand.rest } : null;
+  return {
+    art: "moeglich",
+    ...stand.betrag,
+    offen: stand.rest,
+    eingegangen: eingegangen.map(angaben),
+    gescheitert: zahlungen[0]?.status === "fehlgeschlagen",
+    anbieter: await verbundeneAnbieter(),
+  };
 }
 
 export type RechnungOnlineZahlung = Awaited<ReturnType<typeof onlineZahlungZur>>;
@@ -65,7 +75,10 @@ const oeffentlich = (z: Zahlung) => ({
   grund: z.failure,
   begonnen: z.createdAt,
   bezahltAm: z.paidAt,
-  gebucht: z.transactionId !== null,
+  /** Eingegangen, aber noch nicht zugeordnet; `fehler` sagt, woran das Buchen scheitert */
+  wartet: wartet(z),
+  fehler: z.bookingError,
+  erstattet: z.refunded,
 });
 
 /** Die letzten Zahlungen aller Rechnungen für die Einstellungen, ohne abgebrochene */

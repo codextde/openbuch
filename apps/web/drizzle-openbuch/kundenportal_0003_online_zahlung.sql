@@ -40,7 +40,9 @@ CREATE TRIGGER openbuch_invoice_payment_options_audit AFTER INSERT OR UPDATE OR 
 CREATE TRIGGER openbuch_invoice_payment_options_no_truncate BEFORE TRUNCATE ON openbuch_invoice_payment_options
   FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate();
 
--- Jede Zahlung, die ein Kunde über einen Link begonnen hat. Gebucht wird erst der Umsatz im Konto des Dienstleisters (transaction_id)
+-- Jede Zahlung, die ein Kunde über einen Link begonnen hat. Gebucht wird erst der Umsatz im Konto des Dienstleisters
+-- (transaction_id). Bis cleared gesetzt ist, zählt eine bezahlte Zahlung als eingegangen: Der Kunde zahlt sie nicht noch einmal,
+-- und niemand mahnt sie an. cleared_from ist die Summe der Zahlungen auf der Rechnung, ab der auch diese zugeordnet sein muss
 CREATE TABLE openbuch_payment_requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   invoice_id uuid NOT NULL REFERENCES invoices (id),
@@ -57,17 +59,23 @@ CREATE TABLE openbuch_payment_requests (
   failure text NOT NULL DEFAULT '',
   settled boolean NOT NULL DEFAULT false,
   transaction_id uuid REFERENCES bank_transactions (id),
+  booking_error text NOT NULL DEFAULT '',
+  refunded bigint NOT NULL DEFAULT 0 CHECK (refunded >= 0),
+  cleared text CHECK (cleared IN ('gebucht', 'zugeordnet', 'erstattet')),
+  cleared_from bigint,
   expires_at timestamptz NOT NULL,
   paid_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (provider, provider_ref),
   CONSTRAINT openbuch_payment_requests_paid CHECK ((status = 'bezahlt') = (paid_at IS NOT NULL)),
-  CONSTRAINT openbuch_payment_requests_booked CHECK (transaction_id IS NULL OR status = 'bezahlt'),
+  CONSTRAINT openbuch_payment_requests_cleared CHECK (status = 'bezahlt' OR (cleared IS NULL AND cleared_from IS NULL AND refunded = 0)),
+  CONSTRAINT openbuch_payment_requests_booked CHECK (transaction_id IS NULL OR cleared IS NOT DISTINCT FROM 'gebucht'),
   CONSTRAINT openbuch_payment_requests_running_open CHECK (NOT (settled AND status IN ('offen', 'in_bearbeitung')))
 );
--- Höchstens eine laufende Zahlung je Rechnung: Zwei Klicks oder zwei Fenster zahlen nicht doppelt
-CREATE UNIQUE INDEX openbuch_payment_requests_running ON openbuch_payment_requests (invoice_id) WHERE status IN ('offen', 'in_bearbeitung');
+-- Höchstens eine offene Seite zum Bezahlen je Rechnung: Zwei Klicks oder zwei Fenster zahlen nicht doppelt
+CREATE UNIQUE INDEX openbuch_payment_requests_open ON openbuch_payment_requests (invoice_id) WHERE status = 'offen';
+CREATE INDEX openbuch_payment_requests_uncleared ON openbuch_payment_requests (invoice_id) WHERE status = 'bezahlt' AND cleared IS NULL;
 CREATE INDEX openbuch_payment_requests_invoice ON openbuch_payment_requests (invoice_id, created_at);
 CREATE INDEX openbuch_payment_requests_link ON openbuch_payment_requests (link_id);
 CREATE INDEX openbuch_payment_requests_transaction ON openbuch_payment_requests (transaction_id);
@@ -76,7 +84,7 @@ CREATE TRIGGER openbuch_payment_requests_audit AFTER INSERT OR UPDATE OR DELETE 
 CREATE TRIGGER openbuch_payment_requests_no_truncate BEFORE TRUNCATE ON openbuch_payment_requests
   FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate();
 
--- Betrag, Rechnung und Konto stehen fest, eine bezahlte Zahlung bleibt bezahlt, und keine verschwindet
+-- Betrag, Rechnung und Konto stehen fest, eine bezahlte Zahlung bleibt bezahlt, eine zugeordnete zugeordnet, und keine verschwindet
 CREATE FUNCTION haben_openbuch_payment_request_fixed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
@@ -88,7 +96,8 @@ BEGIN
      (OLD.id, OLD.invoice_id, OLD.link_id, OLD.provider, OLD.account_id, OLD.amount, OLD.currency, OLD.discount, OLD.created_at)
      OR (OLD.provider_ref IS NOT NULL AND NEW.provider_ref IS DISTINCT FROM OLD.provider_ref)
      OR (OLD.status = 'bezahlt' AND (NEW.status, NEW.paid_at) IS DISTINCT FROM (OLD.status, OLD.paid_at))
-     OR (OLD.transaction_id IS NOT NULL AND NEW.transaction_id IS DISTINCT FROM OLD.transaction_id) THEN
+     OR (OLD.cleared_from IS NOT NULL AND NEW.cleared_from IS DISTINCT FROM OLD.cleared_from)
+     OR (OLD.cleared IS NOT NULL AND (NEW.cleared, NEW.transaction_id) IS DISTINCT FROM (OLD.cleared, OLD.transaction_id)) THEN
     RAISE EXCEPTION 'Online-Zahlung % lässt sich so nicht ändern', OLD.id USING ERRCODE = 'check_violation';
   END IF;
   RETURN NEW;

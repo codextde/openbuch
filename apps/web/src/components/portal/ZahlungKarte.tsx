@@ -46,7 +46,7 @@ function Bezahlen({ ansicht: { beleg }, zahlung, token, t, format }: Teil & { za
   const bezahlen = async (provider: string) => {
     setBusy(true);
     setFehler(null);
-    const antwort = await portalSenden<{ url: string }>(token, "bezahlen", { provider, betrag: zahlung.betrag });
+    const antwort = await portalSenden<{ url: string }>(token, "bezahlen", { provider, betrag: zahlung.betrag, offen: zahlung.offen });
     if (antwort.ok) {
       rueckwegMerken();
       return location.assign(antwort.daten.url);
@@ -58,6 +58,9 @@ function Bezahlen({ ansicht: { beleg }, zahlung, token, t, format }: Teil & { za
   return (
     <>
       {zahlung.gescheitert && !fehler && <p className="banner banner-warn">{t.zahlung.gescheitert}</p>}
+      {zahlung.eingegangen.map((z, i) => (
+        <p key={i}>{t.zahlung.bezahlt(format.geld(z.betrag, "EUR"), format.tag(z.am ?? new Date()))}</p>
+      ))}
       {raten && <p>{t.zahlung.raten(raten.nummern, raten.von)}</p>}
       {skonto && <p>{t.zahlung.skonto(format.geld(skonto.abzug, "EUR"), format.tag(skonto.bis))}</p>}
       {beleg.art === "mahnung" && <p className="small muted">{t.zahlung.ohneGebuehren}</p>}

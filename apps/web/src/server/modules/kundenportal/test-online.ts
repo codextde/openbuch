@@ -39,7 +39,7 @@ export async function onlineUmgebung() {
     falsch.verboten.clear();
     falsch.stoerung = null;
     await leeren(sql)`truncate openbuch_payment_requests, openbuch_invoice_payment_options, openbuch_payment_providers, openbuch_payment_settings,
-      openbuch_portal_attempts, openbuch_document_link_events, openbuch_document_links, openbuch_portal_settings, mail_log, mail_settings, psp_connections,
+      openbuch_portal_attempts, openbuch_document_link_events, openbuch_document_links, openbuch_portal_settings, installment_plans, mail_log, mail_settings, psp_connections,
       import_movements, import_sources, allocations, dunnings, dunning_holds, bank_transactions, bank_imports, bank_accounts, journal_lines, journal_entries,
       invoice_lines, invoices, invoice_number_counters, contact_versions, contacts, company cascade`;
   };
@@ -71,9 +71,20 @@ export async function onlineUmgebung() {
     return { contact, invoice, token: tokenAus(link.url), linkId: link.id };
   };
 
-  /** Umsätze desselben Stripe-Kontos abrufen, wie in den Einstellungen verbunden */
-  const abrufVerbinden = () =>
-    m.psp.speichereVerbindung(ACTOR, { provider: "stripe", name: "Stripe", eingabe: { apiKey: STRIPE_KEY }, fetchFrom: addDays(today(), -5) });
+  /** Der Kunde klickt auf „bezahlen“; `offen` ist, was seine Seite insgesamt als offen zeigte */
+  const beginnen = (
+    { invoice, linkId }: { invoice: { id: string }; linkId: string },
+    { provider = "stripe", betrag = 119_000, offen = betrag }: { provider?: keyof typeof ZUGAENGE; betrag?: number; offen?: number } = {},
+  ) => m.online.beginneZahlung({ linkId, invoiceId: invoice.id, provider, betrag, offen });
+
+  /** Umsätze desselben Kontos abrufen, wie in den Einstellungen verbunden */
+  const abrufVerbinden = (provider: "stripe" | "paypal" = "stripe") =>
+    m.psp.speichereVerbindung(ACTOR, {
+      provider,
+      name: provider,
+      eingabe: provider === "stripe" ? { apiKey: STRIPE_KEY } : { clientId: PAYPAL_ZUGANG.clientId, clientSecret: PAYPAL_ZUGANG.clientSecret },
+      fetchFrom: addDays(today(), -5),
+    });
 
   /** Der Kunde überweist einen Teil: Umsatz auf dem Bankkonto, von Hand zugeordnet */
   const ueberweisen = async (invoiceId: string, amount: number) => {
@@ -83,6 +94,7 @@ export async function onlineUmgebung() {
     const [umsatz] = await sql`insert into bank_transactions (bank_account_id, import_id, booking_date, amount, counterparty_name, dedup_hash)
       values (${konto!.id}, ${abruf!.id}, ${today()}, ${amount}, 'Erika Beispiel', 'teil') returning id`;
     await m.bank.allocate(ACTOR, { kind: "invoice", transactionId: umsatz!.id as string, invoiceId, amount });
+    return umsatz!.id as string;
   };
 
   const ende = async () => {
@@ -90,7 +102,7 @@ export async function onlineUmgebung() {
     await sql.end();
   };
 
-  return { sql, m, e, falsch, zuruecksetzen, verbinden, rechnung, anfang, abrufVerbinden, ueberweisen, ende };
+  return { sql, m, e, falsch, zuruecksetzen, verbinden, rechnung, anfang, beginnen, abrufVerbinden, ueberweisen, ende };
 }
 
 export type OnlineUmgebung = Awaited<ReturnType<typeof onlineUmgebung>>;

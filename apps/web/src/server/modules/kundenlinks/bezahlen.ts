@@ -1,6 +1,6 @@
 import { addDays, germanDay, onlineHindernis, type OnlineRechnung } from "@haben/core";
 import type { InvoiceDocument } from "@haben/dokumente";
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
@@ -93,26 +93,28 @@ export async function zahllinkFuerBlatt(
 export const zahllinkImEntwurf = async (blatt: Blatt, q: Db | Tx = db): Promise<Zahllink> =>
   (await druckt(blatt, q)) ? { paymentLink: { vorlage: "https://entwurf.invalid/", text: "" } } : {};
 
-/** So lange dauert eine SEPA-Lastschrift beim Zahlungsdienstleister höchstens etwa, und so lange wartet das Mahnen auf die Buchung */
-const WARTEN_TAGE = { in_bearbeitung: 14, bezahlt: 30 } as const;
+/** So lange dauert eine SEPA-Lastschrift beim Zahlungsdienstleister höchstens etwa */
+const LASTSCHRIFT_TAGE = 14;
 
 /**
- * Rechnungen mit einer Online-Zahlung, die unterwegs oder eingegangen, aber noch nicht gebucht ist, mit dem Tag, bis zu dem
- * nicht gemahnt wird. Eine nur begonnene Zahlung zählt nicht.
+ * Rechnungen mit einer Online-Zahlung, die unterwegs oder eingegangen, aber noch nicht zugeordnet ist, mit dem Tag, bis zu dem
+ * nicht gemahnt wird. Eine nur begonnene Zahlung zählt nicht. Eine eingegangene hält das Mahnen auf, bis sie zugeordnet,
+ * erstattet oder vom Nutzer so markiert ist; ihr Tag ist deshalb immer der heutige.
  */
 export async function laufendeOnlineZahlungen(invoiceIds: string[], today: string, q: Db | Tx = db): Promise<Map<string, { until: string; reason: string }>> {
   if (invoiceIds.length === 0) return new Map();
   const t = paymentRequests;
   const rows = await q
-    .select({ invoiceId: t.invoiceId, status: t.status, seit: sql<Date>`coalesce(${t.paidAt}, ${t.createdAt})`.mapWith((v: string) => new Date(v)) })
+    .select({ invoiceId: t.invoiceId, status: t.status, begonnen: t.createdAt })
     .from(t)
-    .where(and(inArray(t.invoiceId, invoiceIds), or(eq(t.status, "in_bearbeitung"), and(eq(t.status, "bezahlt"), isNull(t.transactionId)))));
-  return new Map(
-    rows.flatMap(({ invoiceId, status, seit }) => {
-      const bezahlt = status === "bezahlt";
-      const until = addDays(germanDay(seit), bezahlt ? WARTEN_TAGE.bezahlt : WARTEN_TAGE.in_bearbeitung);
-      const reason = bezahlt ? "Online bezahlt, noch nicht gebucht" : "Online-Zahlung in Bearbeitung";
-      return until >= today ? [[invoiceId, { until, reason }] as const] : [];
-    }),
-  );
+    .where(and(inArray(t.invoiceId, invoiceIds), or(eq(t.status, "in_bearbeitung"), and(eq(t.status, "bezahlt"), isNull(t.cleared)))))
+    // Die eingegangene zuletzt: Sie gewinnt in der Map
+    .orderBy(desc(t.status));
+  const holds = rows.map(({ invoiceId, status, begonnen }): [string, { until: string; reason: string }] => [
+    invoiceId,
+    status === "bezahlt"
+      ? { until: today, reason: "Online bezahlt, noch nicht gebucht" }
+      : { until: addDays(germanDay(begonnen), LASTSCHRIFT_TAGE), reason: "Online-Zahlung in Bearbeitung" },
+  ]);
+  return new Map(holds.filter(([, { until }]) => until >= today));
 }

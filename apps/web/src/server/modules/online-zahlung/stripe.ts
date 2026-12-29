@@ -79,6 +79,10 @@ async function zahlungsarten(zugang: StripeZugang): Promise<string[] | null> {
 
 const chargeSchema = z.object({
   created: z.number(),
+  amount: z.number().int().nullish(),
+  amount_refunded: z.number().int().nullish(),
+  /** Der Kunde hat der Zahlung bei seiner Bank widersprochen; Stripe zieht den Betrag dann gleich wieder ab */
+  disputed: z.boolean().nullish(),
   balance_transaction: z.union([z.string(), z.object({ id: z.string() })]).nullish(),
   payment_method_details: z.object({ type: z.string() }).nullish(),
 });
@@ -134,6 +138,7 @@ function zahlstand(s: Session): Zahlstand {
     waehrung: s.currency?.toUpperCase() ?? null,
     methode: charge?.payment_method_details?.type ?? "",
     buchung: typeof umsatz === "string" ? umsatz : (umsatz?.id ?? null),
+    erstattet: (charge?.disputed ? charge.amount : charge?.amount_refunded) ?? 0,
     grund: intent?.last_payment_error?.message ?? "",
     bezahltAm: status === "bezahlt" && charge ? new Date(charge.created * 1000) : null,
   };

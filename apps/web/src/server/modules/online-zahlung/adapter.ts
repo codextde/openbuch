@@ -53,6 +53,8 @@ export interface Zahlstand {
   methode: string;
   /** Kennung des Umsatzes im Konto des Anbieters; kommt bei manchen erst kurz nach der Zahlung */
   buchung: string | null;
+  /** Erstattet oder vom Kunden zurückgebucht, in Cent */
+  erstattet: Cents;
   grund: string;
   bezahltAm: Date | null;
 }
@@ -84,5 +86,6 @@ export interface ZahlAdapter<Zugang = unknown> {
   stand(zugang: Zugang, ref: string, einziehen: boolean): Promise<Zahlstand>;
   /** Beendet eine offene Zahlung; true, wenn danach sicher niemand mehr über sie zahlen kann */
   abbrechen(zugang: Zugang, ref: string): Promise<boolean>;
-  meldung(zugang: Zugang, headers: Headers, body: string): Promise<Meldung>;
+  /** `bekannt` sagt, ob OpenBuch zu dieser Kennung eine Zahlung hat; ohne sie fragt der Adapter niemanden */
+  meldung(zugang: Zugang, headers: Headers, body: string, bekannt: (ref: string) => Promise<boolean>): Promise<Meldung>;
 }

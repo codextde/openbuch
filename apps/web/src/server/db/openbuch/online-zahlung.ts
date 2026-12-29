@@ -14,6 +14,9 @@ export type Zahlungsanbieter = (typeof ZAHLUNGSANBIETER)[number];
 export const ZAHLUNG_STATUS = ["offen", "in_bearbeitung", "bezahlt", "fehlgeschlagen", "abgelaufen"] as const;
 export type ZahlungStatus = (typeof ZAHLUNG_STATUS)[number];
 
+/** `zugeordnet`: Der offene Betrag ist entsprechend gesunken, oder der Nutzer hat es gesagt */
+export const ZAHLUNG_ERLEDIGT = ["gebucht", "zugeordnet", "erstattet"] as const;
+
 export const paymentSettings = pgTable("openbuch_payment_settings", {
   id: smallint("id").primaryKey().default(1),
   /** Rechnungen ohne eigene Wahl lassen sich online bezahlen */
@@ -72,8 +75,16 @@ export const paymentRequests = pgTable("openbuch_payment_requests", {
   failure: text("failure").notNull().default(""),
   /** Beim Anbieter abgeschlossen. Eine ersetzte Zahlung, die er nicht abbrechen kann, bleibt offen, damit eine späte Zahlung nicht verloren geht */
   settled: boolean("settled").notNull().default(false),
-  /** Der Umsatz, über den die Zahlung gebucht ist oder von Hand gebucht wird */
+  /** Der Umsatz, über den die Zahlung gebucht ist */
   transactionId: uuid("transaction_id").references(() => bankTransactions.id),
+  /** Warum OpenBuch den Umsatz nicht buchen konnte; es versucht es stündlich wieder */
+  bookingError: text("booking_error").notNull().default(""),
+  /** Erstattet oder zurückgebucht, solange die Zahlung nicht zugeordnet ist; ein Teil davon ist nur eine Auskunft */
+  refunded: bigint("refunded", { mode: "number" }).$type<Cents>().notNull().default(0),
+  /** Wie eine eingegangene Zahlung erledigt ist; bis dahin zahlt der Kunde sie nicht noch einmal, und niemand mahnt sie an */
+  cleared: text("cleared", { enum: ZAHLUNG_ERLEDIGT }),
+  /** Summe der Zahlungen auf der Rechnung, ab der auch diese zugeordnet sein muss */
+  clearedFrom: bigint("cleared_from", { mode: "number" }).$type<Cents>(),
   expiresAt: zeit("expires_at").notNull(),
   paidAt: zeit("paid_at"),
   createdAt: zeit("created_at").notNull().defaultNow(),

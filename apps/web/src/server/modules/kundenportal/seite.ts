@@ -8,7 +8,7 @@ import { belegOf, challengeOf, type DocumentLink, loadPortalSettings, type Porta
 import { beginneZahlung, portalZahlung } from "../online-zahlung/index.ts";
 import { getQuote } from "../rechnungen/index.ts";
 import { loadCompany, loadDesign, loadLogo } from "../stammdaten/index.ts";
-import { antworten, auftrag, geltendeAntwort, portalAngebot, verbraucherVertrag } from "./angebot.ts";
+import { antworten, auftrag, geltendeAntwort, portalAngebot } from "./angebot.ts";
 import { VeraltetError } from "./antwort.ts";
 import { type Datei, type GeladenerBeleg, ladeBeleg } from "./beleg.ts";
 import type { zahlungSchema } from "./eingaben.ts";
@@ -46,7 +46,8 @@ const BEZAHLT = { status: "bezahlt", offen: null, skonto: [] } as const satisfie
 
 function nachZahlung(zahlung: PortalZahlung | null): Partial<PortalBeleg> {
   if (zahlung?.art === "in_bearbeitung") return { status: "unterwegs" };
-  return zahlung?.art === "bezahlt" && zahlung.ganz ? BEZAHLT : {};
+  if (zahlung?.art === "bezahlt") return zahlung.offen === 0 ? BEZAHLT : { offen: zahlung.offen };
+  return zahlung?.eingegangen.length ? { offen: zahlung.offen } : {};
 }
 
 /** Die Seite zum Token. Ohne Cookie für jedes Token dieselbe Antwort, nur die Form des Tokens zählt */
@@ -76,10 +77,10 @@ export async function portalSeite(headers: Headers, token: string): Promise<Port
 }
 
 /** Beginnt die Online-Zahlung und nennt die Seite des Anbieters */
-export async function portalBezahlen(link: DocumentLink, { provider, betrag }: z.output<typeof zahlungSchema>): Promise<{ url: string }> {
+export async function portalBezahlen(link: DocumentLink, { provider, betrag, offen }: z.output<typeof zahlungSchema>): Promise<{ url: string }> {
   const beleg = await ladeBeleg(belegOf(link));
   if (!beleg?.rechnungId) throw new VeraltetError("Dieser Beleg lässt sich nicht bezahlen.");
-  return { url: await beginneZahlung({ linkId: link.id, invoiceId: beleg.rechnungId, provider, betrag }) };
+  return { url: await beginneZahlung({ linkId: link.id, invoiceId: beleg.rechnungId, provider, betrag, offen }) };
 }
 
 /** Der Auftrag nach einer Auswahl, für die laufende Summe auf der Seite */
@@ -89,10 +90,11 @@ export async function auftragNachAuswahl(quoteId: string, auswahl: number[]): Pr
   return auftrag(data, auswahl);
 }
 
-/** Rechtstexte zum Angebot: nach der Annahme die Fassung, die dabei vorlag, sonst die geltende */
+/** Rechtstexte zum Angebot: nach der Annahme die Fassung, die dabei vorlag, sonst die geltende, die der Kunde gleich annimmt */
 async function rechtstextZum(quoteId: string, art: "agb" | "widerruf", firma: string): Promise<Datei | null> {
-  const vertrag = verbraucherVertrag(await antworten(quoteId))?.antwort;
-  const id = art === "agb" ? vertrag?.termsId : vertrag?.withdrawalId;
+  const data = await getQuote(quoteId);
+  const antwort = data && geltendeAntwort(data.quote.decision, await antworten(quoteId));
+  const id = art === "agb" ? antwort?.termsId : antwort?.withdrawalId;
   const row = id ? await rechtstext(id) : (await geltendeRechtstexte())[art];
   return row && rechtstextDatei(row, firma);
 }

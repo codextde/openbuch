@@ -56,8 +56,7 @@ describe.skipIf(!testDatabaseUrl)("Meldungen der Zahlungsdienstleister (Postgres
     expect(await response.text()).toBe("");
     return response.status;
   };
-  const beginnen = (a: { invoice: { id: string }; linkId: string }, provider: "stripe" | "mollie" | "paypal") =>
-    u.m.online.beginneZahlung({ linkId: a.linkId, invoiceId: a.invoice.id, provider, betrag: 119_000 });
+  const beginnen = (a: Parameters<OnlineUmgebung["beginnen"]>[0], provider: "stripe" | "mollie" | "paypal") => u.beginnen(a, { provider });
   const status = async () => (await u.sql`select status from openbuch_payment_requests order by created_at`).map((r) => r.status as string);
 
   it("holt nach einer echten Meldung den Stand selbst: Bezahlt ist erst, was Stripe auf die Frage antwortet", async () => {
@@ -68,10 +67,23 @@ describe.skipIf(!testDatabaseUrl)("Meldungen der Zahlungsdienstleister (Postgres
     expect(await status()).toEqual(["offen"]);
 
     u.falsch.setze(zahlung.id, "bezahlt");
-    await new Promise((weiter) => setTimeout(weiter, 3_100));
+    await new Promise((weiter) => setTimeout(weiter, 1_100));
     const zweite = u.falsch.stripeMeldung(zahlung.id);
     expect(await melden("stripe", zweite.body, zweite.headers)).toBe(200);
     expect(await status()).toEqual(["bezahlt"]);
+  });
+
+  it("zeigt dem Kunden, der zugleich mit der Meldung zurückkommt, die Zahlung schon als eingegangen", async () => {
+    const a = await u.anfang();
+    await beginnen(a, "stripe");
+    const zahlung = u.falsch.letzte();
+    u.falsch.setze(zahlung.id, "bezahlt");
+    const vorher = u.falsch.anfragen.length;
+    const { body, headers } = u.falsch.stripeMeldung(zahlung.id);
+    const [antwort, seite] = await Promise.all([melden("stripe", body, headers), u.m.online.portalZahlung(a.invoice.id)]);
+    expect(antwort).toBe(200);
+    expect(seite).toMatchObject({ art: "bezahlt", betrag: 119_000 });
+    expect(u.falsch.anfragen.length).toBe(vorher + 1);
   });
 
   it("weist fremde, alte und nicht unterschriebene Meldungen ab, ohne Stripe zu fragen", async () => {
@@ -150,6 +162,11 @@ describe.skipIf(!testDatabaseUrl)("Meldungen der Zahlungsdienstleister (Postgres
       "paypal-transmission-time": "2026-12-01T00:00:00Z",
     });
     expect(await melden("paypal", body)).toBe(400);
+    // Für eine Bestellung, die es hier nicht gibt, fragt OpenBuch PayPal gar nicht erst nach der Unterschrift
+    const vorher = u.falsch.anfragen.length;
+    const fremd = JSON.stringify({ event_type: "CHECKOUT.ORDER.APPROVED", resource: { id: "5O190127TN364715T" } });
+    expect(await melden("paypal", fremd, kopf("falsch"))).toBe(200);
+    expect(u.falsch.anfragen.length).toBe(vorher);
     expect(await melden("paypal", body, kopf("falsch"))).toBe(400);
     expect(await status()).toEqual(["offen"]);
     expect(await melden("paypal", body, kopf("echt"))).toBe(200);

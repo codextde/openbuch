@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { paymentRequests } from "../../db/openbuch/online-zahlung.ts";
@@ -6,7 +6,8 @@ import { fehlertext } from "../../fehlertext.ts";
 import { allocate, allocateWithRest, AUTO_ZUORDNUNG_ACTOR } from "../bank/index.ts";
 import { periodReported } from "../buchhaltung/index.ts";
 import { abrufen, syncActor } from "../zahlungsdienstleister/index.ts";
-import { type Zahlung, ZAHLUNG_ACTOR } from "./zahlungen.ts";
+import { NICHT_ZUGEORDNET, zahlungenAuf } from "./rechnungsstand.ts";
+import { erledigen, type Zahlung, ZAHLUNG_ACTOR } from "./zahlungen.ts";
 
 /*
  * Eine Online-Zahlung ist erst gebucht, wenn ihr Umsatz im Konto des Zahlungsdienstleisters steht. Den bringt derselbe Abruf wie
@@ -53,47 +54,73 @@ function zuordnen({ invoiceId, discount }: Zahlung, { id: transactionId, amount 
   return allocateWithRest(AUTO_ZUORDNUNG_ACTOR, { transactionId, target: { kind: "invoice", invoiceId }, rest: "skonto", restBetrag: discount });
 }
 
+/** Hält fest, warum eine Zahlung nicht gebucht ist; true, wenn das neu ist */
+async function fehlerMerken({ id, bookingError }: Zahlung, fehler: string): Promise<boolean> {
+  if (bookingError === fehler) return false;
+  const t = paymentRequests;
+  await withActor(ZAHLUNG_ACTOR, (tx) =>
+    tx
+      .update(t)
+      .set({ bookingError: fehler, updatedAt: sql`now()` })
+      .where(and(eq(t.id, id), NICHT_ZUGEORDNET)),
+  );
+  return true;
+}
+
 /**
- * Bucht die eine Zahlung. Ist der Umsatz schon zugeordnet, etwa von Hand oder über die Rechnungsnummer, gilt das; geht es nicht,
- * weil die Rechnung inzwischen anders bezahlt ist, bleibt er offen in der Bank stehen. In beiden Fällen ist der Umsatz gefunden
- * und OpenBuch versucht es nicht noch einmal.
+ * Bucht die eine Zahlung. Geht es nicht, etwa weil die Rechnung inzwischen anders bezahlt ist, bleibt ihr Umsatz offen in der Bank,
+ * der Grund steht an der Rechnung, und OpenBuch versucht es beim nächsten Lauf wieder. Bis der Umsatz zugeordnet ist, zählt die
+ * Zahlung als eingegangen.
  */
 async function buchen(zahlung: Zahlung): Promise<{ gebucht: boolean; fehler?: string }> {
   const umsatz = await umsatzZur(zahlung);
   if (!umsatz) return { gebucht: false };
-  const fertig = async (fehler?: string) => {
-    await withActor(ZAHLUNG_ACTOR, (tx) =>
-      tx
-        .update(paymentRequests)
-        .set({ transactionId: umsatz.id, updatedAt: sql`now()` })
-        .where(and(eq(paymentRequests.id, zahlung.id), isNull(paymentRequests.transactionId))),
-    );
-    return { gebucht: !fehler, ...(fehler ? { fehler } : {}) };
+  const gescheitert = async (meldung: string) => {
+    const fehler = meldung.slice(0, 500);
+    return { gebucht: false, ...((await fehlerMerken(zahlung, fehler)) ? { fehler } : {}) };
   };
-  if (await schonZugeordnet(umsatz.id)) return fertig();
   // Ein schon gemeldeter Monat verlangt eine berichtigte Meldung; das entscheidet eine Person (auto-zuordnung.ts)
-  if (await periodReported(db, umsatz.bookingDate)) return fertig("Der Monat ist schon ans Finanzamt gemeldet. Ordne den Umsatz in der Bank von Hand zu.");
+  if (await periodReported(db, umsatz.bookingDate)) return gescheitert("Der Monat ist schon ans Finanzamt gemeldet. Ordne den Umsatz in der Bank von Hand zu.");
   try {
     await zuordnen(zahlung, umsatz);
-    return await fertig();
   } catch (error) {
     // Ein gleichzeitiger Lauf war schneller
-    return fertig((await schonZugeordnet(umsatz.id)) ? undefined : fehlertext(error));
+    if (!(await schonZugeordnet(umsatz.id))) return gescheitert(fehlertext(error));
   }
+  return { gebucht: await erledigen(zahlung.id, "gebucht", { transactionId: umsatz.id }) };
 }
 
-/** Bucht alle bezahlten Zahlungen, deren Umsatz inzwischen da ist */
+/**
+ * Schließt eingegangene Zahlungen ab, die inzwischen jemand zugeordnet hat: Ihr eigener Umsatz ist zugeordnet, oder auf der
+ * Rechnung liegt entsprechend mehr Geld, etwa aus der Auszahlung eines Anbieters, dessen Umsätze OpenBuch nicht abruft.
+ */
+export async function zugeordneteErkennen(): Promise<number> {
+  const offen = await db.select().from(paymentRequests).where(NICHT_ZUGEORDNET);
+  if (offen.length === 0) return 0;
+  const zahlungen = await zahlungenAuf([...new Set(offen.map((z) => z.invoiceId))]);
+  const gebucht: boolean[] = [];
+  for (const z of offen) {
+    const umsatz = z.bookingRef ? await umsatzZur(z) : null;
+    if (umsatz && (await schonZugeordnet(umsatz.id))) gebucht.push(await erledigen(z.id, "gebucht", { transactionId: umsatz.id }));
+    // Ist der eigene Umsatz da und noch offen, stammt das Geld auf der Rechnung woandersher, etwa aus einer doppelten Überweisung
+    else if (!umsatz && z.clearedFrom !== null && (zahlungen.get(z.invoiceId) ?? 0) >= z.clearedFrom - z.refunded) await erledigen(z.id, "zugeordnet");
+  }
+  return gebucht.filter(Boolean).length;
+}
+
+/** Bucht alle eingegangenen Zahlungen, deren Umsatz inzwischen da ist */
 export async function zahlungenBuchen(): Promise<{ gebucht: number; fehler: string[] }> {
   const t = paymentRequests;
+  const erkannt = await zugeordneteErkennen();
   const offen = await db
     .select()
     .from(t)
-    .where(and(eq(t.status, "bezahlt"), isNull(t.transactionId), isNotNull(t.bookingRef)))
-    .orderBy(desc(t.paidAt));
+    .where(and(NICHT_ZUGEORDNET, isNotNull(t.bookingRef)))
+    .orderBy(t.paidAt);
   const ergebnisse: Awaited<ReturnType<typeof buchen>>[] = [];
   for (const zahlung of offen) ergebnisse.push(await buchen(zahlung));
   return {
-    gebucht: ergebnisse.filter((e) => e.gebucht).length,
+    gebucht: erkannt + ergebnisse.filter((e) => e.gebucht).length,
     fehler: ergebnisse.flatMap((e) => (e.fehler ? [`Online-Zahlung nicht gebucht: ${e.fehler}`] : [])),
   };
 }

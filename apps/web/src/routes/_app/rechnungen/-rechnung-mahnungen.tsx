@@ -82,7 +82,7 @@ export function Mahnverlauf({
       {hold && (
         <>
           <p style={{ margin: 0, overflowWrap: "anywhere" }}>
-            Nicht mahnen bis {formatDate(hold.until)}: {hold.reason}
+            {hold.zahlung ? "Nicht mahnen" : `Nicht mahnen bis ${formatDate(hold.until)}`}: {hold.reason}
           </p>
           {inhaber && mahnwesen && !hold.zahlung && (
             <div className="actions">

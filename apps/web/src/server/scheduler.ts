@@ -25,7 +25,7 @@ import {
 } from "./modules/rechnungen/index.ts";
 import { aufraeumen, zustellerStarten } from "./modules/webhooks/index.ts";
 import { runDueEtsySyncs } from "./modules/etsy/index.ts";
-import { runDueOnlineZahlungen } from "./modules/online-zahlung/index.ts";
+import { onlineZahlungenAufraeumen, runDueOnlineZahlungen } from "./modules/online-zahlung/index.ts";
 import { runDueStoreSyncs } from "./modules/stores/index.ts";
 import { runDueFreigaben, runDueUstIdPruefung } from "./modules/umsatzsteuer/index.ts";
 import { runDuePspSyncs } from "./modules/zahlungsdienstleister/index.ts";
@@ -388,5 +388,5 @@ export function startScheduler(): void {
   setInterval(() => void runScheduledJobs(), HOUR).unref();
   everyMinute(SCHEDULED_MAILS);
   // Webhooks in eigenem Takt (15 Sekunden), damit ein langsamer Empfänger die Buchhaltungsjobs nicht aufhält
-  zustellerStarten(() => Promise.all([bezahltMelden(), zahlungMelden(), belegBezahltMelden()]));
+  zustellerStarten(() => Promise.all([bezahltMelden(), zahlungMelden(), belegBezahltMelden(), onlineZahlungenAufraeumen()]));
 }

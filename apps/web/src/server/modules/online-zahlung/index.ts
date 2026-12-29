@@ -7,7 +7,7 @@
  */
 export { letzteZahlungen, onlineZahlungZur, portalZahlung, type RechnungOnlineZahlung } from "./ansicht.ts";
 export { empfangeZahlungsmeldung } from "./empfang.ts";
-export { runDueOnlineZahlungen } from "./lauf.ts";
+export { beginneZahlung, onlineZahlungenAufraeumen, runDueOnlineZahlungen } from "./lauf.ts";
 export { rechnungsstand, type Rechnungsstand } from "./rechnungsstand.ts";
-export { beginneZahlung, meldungsadresse, ZahlungVeraltetError } from "./zahlungen.ts";
+export { alsZugeordnetMarkieren, meldungsadresse, ZahlungVeraltetError } from "./zahlungen.ts";
 export { type AnbieterAnsicht, anbieterUebersicht, entferneZugang, pruefeZugang, speichereZugang, zugangSchema } from "./zugaenge.ts";

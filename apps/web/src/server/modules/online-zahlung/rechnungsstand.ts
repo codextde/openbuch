@@ -1,6 +1,7 @@
 import { onlineHindernis, type OnlineHindernis, onlineZahlbetrag, type OnlineZahlbetrag, ratenStand, skontoZahlfristen } from "@haben/core";
-import { eq } from "drizzle-orm";
-import { db, schema } from "../../db/index.ts";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { db, type Db, schema, type Tx } from "../../db/index.ts";
+import { paymentRequests } from "../../db/openbuch/online-zahlung.ts";
 import { today } from "../../today.ts";
 import { onlineErlaubt, onlineZahlungEingerichtet } from "../kundenlinks/index.ts";
 import { listInvoices, listInvoicesOfContact, ratenplaeneFor } from "../rechnungen/index.ts";
@@ -18,11 +19,38 @@ export async function rechnungsstand(id: string, contactId: string | null) {
 
 export type Rechnungsstand = NonNullable<Awaited<ReturnType<typeof rechnungsstand>>>;
 
+/** Eingegangen, aber noch keinem Umsatz zugeordnet und nicht erstattet */
+export const NICHT_ZUGEORDNET = and(eq(paymentRequests.status, "bezahlt"), isNull(paymentRequests.cleared));
+
+/** Eine teilweise Erstattung zählt hier nicht: Ob der Kunde den Betrag noch schuldet, entscheidet der Nutzer, nicht OpenBuch */
+async function eingegangen(invoiceId: string): Promise<number> {
+  const t = paymentRequests;
+  const [row] = await db
+    .select({ summe: sql<string>`coalesce(sum(${t.amount} + ${t.discount}), 0)` })
+    .from(t)
+    .where(and(eq(t.invoiceId, invoiceId), NICHT_ZUGEORDNET));
+  return Number(row?.summe);
+}
+
+/** Geld aus Bank und Kasse je Rechnung, samt Skonto; eine verrechnete Korrektur und ein Forderungsausfall sind keine Zahlung */
+export async function zahlungenAuf(invoiceIds: string[], q: Db | Tx = db): Promise<Map<string, number>> {
+  const alle = sql`invoice_id = any(${sql.param(invoiceIds)}::uuid[])`;
+  const rows = await q.execute<{ id: string; summe: string }>(sql`
+    select invoice_id as id, sum(amount) as summe from (
+      select invoice_id, amount from allocations where ${alle}
+      union all select invoice_id, amount from cash_entries where ${alle}
+      union all select invoice_id, amount from write_offs where ${alle} and kind <> 'forderungsausfall'
+    ) z group by 1`);
+  return new Map([...rows].map((r) => [r.id, Number(r.summe)]));
+}
+
 type Rechnung = typeof schema.invoices.$inferSelect;
 
 export interface Zahlbar {
   rechnung: Rechnung;
   offen: number;
+  /** Was davon nach eingegangenen, noch nicht zugeordneten Online-Zahlungen bleibt */
+  rest: number;
   hindernis: OnlineHindernis | null;
   /** Ob der Nutzer das Bezahlen eingerichtet und an dieser Rechnung nicht ausgeschaltet hat */
   erlaubt: boolean;
@@ -34,19 +62,21 @@ export interface Zahlbar {
 export async function zahlbar(invoiceId: string): Promise<Zahlbar | null> {
   const [rechnung] = await db.select().from(schema.invoices).where(eq(schema.invoices.id, invoiceId));
   if (rechnung?.status !== "final") return null;
-  const [stand, eingerichtet, gewollt] = await Promise.all([
+  const [stand, bezahlt, eingerichtet, gewollt] = await Promise.all([
     rechnungsstand(invoiceId, rechnung.contactId),
+    eingegangen(invoiceId),
     onlineZahlungEingerichtet(),
     onlineErlaubt(invoiceId),
   ]);
   if (!stand) return null;
   const { offen } = stand;
-  const hindernis = onlineHindernis({ ...rechnung, storniert: Boolean(stand.cancelledBy), abgetreten: rechnung.factoring !== null, offen });
+  const rest = Math.max(offen - bezahlt, 0);
+  const hindernis = onlineHindernis({ ...rechnung, storniert: Boolean(stand.cancelledBy), abgetreten: rechnung.factoring !== null, offen: rest });
   const erlaubt = eingerichtet && gewollt;
-  if (hindernis || !erlaubt) return { rechnung, offen, hindernis, erlaubt, betrag: null };
+  if (hindernis || !erlaubt) return { rechnung, offen, rest, hindernis, erlaubt, betrag: null };
   const [{ bundesland }, plaene] = await Promise.all([loadCompany(), ratenplaeneFor([invoiceId])]);
   const plan = plaene.get(invoiceId);
   const fristen = skontoZahlfristen(rechnung.skonto, rechnung.issueDate, rechnung.gross, bundesland);
-  const betrag = onlineZahlbetrag({ offen, gross: rechnung.gross }, { fristen, raten: plan ? ratenStand(plan, offen) : null }, today());
-  return { rechnung, offen, hindernis, erlaubt, betrag };
+  const betrag = onlineZahlbetrag({ offen: rest, gross: rechnung.gross }, { fristen, raten: plan ? ratenStand(plan, rest) : null }, today());
+  return { rechnung, offen, rest, hindernis, erlaubt, betrag };
 }

@@ -15,8 +15,7 @@ describe.skipIf(!testDatabaseUrl)("Online-Zahlung (Postgres)", () => {
   afterAll(() => u?.ende());
   beforeEach(() => u.zuruecksetzen());
 
-  const beginnen = ({ invoice, linkId }: { invoice: { id: string }; linkId: string }, betrag = 119_000) =>
-    u.m.online.beginneZahlung({ linkId, invoiceId: invoice.id, provider: "stripe", betrag });
+  const beginnen = (a: Parameters<OnlineUmgebung["beginnen"]>[0], betrag = 119_000, offen = betrag) => u.beginnen(a, { betrag, offen });
   const angelegt = () => u.falsch.anfragen.filter((a) => a === "POST /v1/checkout/sessions").length;
   const seite = (id: string) => u.m.online.portalZahlung(id);
   const zeilen = () => u.sql`select status, settled, amount, discount, provider_ref, method, failure from openbuch_payment_requests order by created_at`;
@@ -119,7 +118,7 @@ describe.skipIf(!testDatabaseUrl)("Online-Zahlung (Postgres)", () => {
   it("zieht Skonto bis zum letzten Tag ab, danach nicht mehr", async () => {
     const a = await u.anfang({ mehr: { skonto: [{ days: 7, percent: 200 }] } });
     expect(await seite(a.invoice.id)).toMatchObject({ betrag: 116_620, skonto: { abzug: 2_380, bis: addDays(today(), 7) } });
-    await beginnen(a, 116_620);
+    await beginnen(a, 116_620, 119_000);
     expect(await zeilen()).toMatchObject([{ amount: 116_620, discount: 2_380 }]);
     const alt = await u.rechnung(a.contact.id, { issueDate: addDays(today(), -20), serviceFrom: addDays(today(), -20), skonto: [{ days: 7, percent: 200 }] });
     expect(await seite(alt.id)).toMatchObject({ betrag: 119_000, skonto: null });
@@ -168,7 +167,7 @@ describe.skipIf(!testDatabaseUrl)("Online-Zahlung (Postgres)", () => {
     u.falsch.setze(u.falsch.letzte().id, "unterwegs", "sepa_debit");
     expect(await seite(id)).toMatchObject({ art: "in_bearbeitung", betrag: 119_000 });
     expect((await holds()).get(id)).toMatchObject({ zahlung: true, reason: "Online-Zahlung in Bearbeitung", until: addDays(heute, 14) });
-    await expect(u.m.rechnungen.dunningDraft(id, heute)).rejects.toThrow(/Mahnen ausgenommen/);
+    await expect(u.m.rechnungen.dunningDraft(id, heute)).rejects.toThrow(/läuft eine Online-Zahlung/);
     await expect(beginnen(a)).rejects.toThrow(u.m.online.ZahlungVeraltetError);
 
     u.falsch.setze(u.falsch.letzte().id, "gescheitert", "sepa_debit");
@@ -178,6 +177,16 @@ describe.skipIf(!testDatabaseUrl)("Online-Zahlung (Postgres)", () => {
     expect(await seite(id)).toMatchObject({ art: "moeglich", gescheitert: true });
     await beginnen(a);
     expect(u.falsch.zahlungen.size).toBe(2);
+  });
+
+  it("fragt nach jedem Weg zum Anbieter neu, auch wenn der Kunde sofort bezahlt", async () => {
+    const a = await u.anfang();
+    await beginnen(a);
+    // Abgebrochen und zurück, gleich noch einmal und diesmal bezahlt
+    expect(await seite(a.invoice.id)).toMatchObject({ art: "moeglich" });
+    await beginnen(a);
+    u.falsch.setze(u.falsch.letzte().id, "bezahlt");
+    expect(await seite(a.invoice.id)).toMatchObject({ art: "bezahlt" });
   });
 
   it("beginnt neu, wenn die Seite von Stripe abgelaufen ist", async () => {

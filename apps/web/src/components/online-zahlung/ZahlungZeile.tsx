@@ -12,6 +12,8 @@ type Zahlung = NonNullable<RechnungOnlineZahlung>["zahlungen"][number];
 export function ZahlungZeile({ zahlung: z, children }: { zahlung: Zahlung; children?: ReactNode }) {
   const { text, ...look } = zahlungLook(z);
   const weg = [ANBIETER_NAME[z.provider], ...zahlungsartNamen(z.provider === "paypal" ? [] : [z.methode])].join(", ");
+  const teil = z.wartet && z.erstattet > 0 ? `${formatEuro(z.erstattet)} sind erstattet.` : "";
+  const meldung = z.status === "fehlgeschlagen" ? z.grund : [teil, z.fehler].filter(Boolean).join(" ");
   return (
     <div className="history-row">
       <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
@@ -21,9 +23,9 @@ export function ZahlungZeile({ zahlung: z, children }: { zahlung: Zahlung; child
         <span className="small muted" style={{ display: "block" }}>
           {formatDateTime(z.bezahltAm ?? z.begonnen)} · {weg}
         </span>
-        {z.status === "fehlgeschlagen" && z.grund && (
+        {meldung && (
           <span className="small" style={{ display: "block" }}>
-            {z.grund}
+            {meldung}
           </span>
         )}
       </div>

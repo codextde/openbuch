@@ -1,21 +1,24 @@
 import type { Cents } from "@haben/core";
 import { invoiceKindTitle, texts } from "@haben/dokumente";
-import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
-import { db } from "../../db/index.ts";
-import { paymentRequests, type Zahlungsanbieter } from "../../db/openbuch/online-zahlung.ts";
+import { db, type Tx } from "../../db/index.ts";
+import { paymentRequests, type ZAHLUNG_ERLEDIGT, type Zahlungsanbieter } from "../../db/openbuch/online-zahlung.ts";
 import { env } from "../../env.ts";
 import { UserError } from "../../errors.ts";
 import { loadPortalSettings, portalOrigin } from "../kundenlinks/index.ts";
 import type { Zahlstand } from "./adapter.ts";
 import { AnbieterError } from "./http.ts";
-import { zahlbar, type Zahlbar } from "./rechnungsstand.ts";
+import { NICHT_ZUGEORDNET, zahlbar, type Zahlbar, zahlungenAuf } from "./rechnungsstand.ts";
 import { ladeZugang, merkeFehler, type Zugang } from "./zugaenge.ts";
 
 /*
  * Lebenslauf einer Online-Zahlung. Zuerst steht die Zeile in der Datenbank, dann entsteht die Zahlung beim Anbieter, mit der
  * Kennung der Zeile als Schlüssel gegen doppeltes Anlegen: Bricht dazwischen etwas ab, ergibt der nächste Klick dieselbe Zahlung.
- * Je Rechnung läuft höchstens eine (eindeutiger Index).
+ * Je Rechnung ist höchstens eine Seite zum Bezahlen offen (eindeutiger Index).
+ *
+ * Eine eingegangene Zahlung zählt, bis ihr Umsatz zugeordnet ist (`cleared`): So lange zahlt der Kunde diesen Betrag nicht noch
+ * einmal, und das Mahnen ruht.
  */
 
 export const ZAHLUNG_ACTOR = "system:online-zahlung";
@@ -38,17 +41,17 @@ export interface Beginn {
   provider: Zahlungsanbieter;
   /** Betrag, den die Seite gezeigt hat */
   betrag: Cents;
+  /** Was nach der Seite insgesamt zu zahlen war; sonst bezahlte ein zweites Fenster statt derselben Rate gleich die nächste */
+  offen: Cents;
 }
 
 /** Legt die Zahlung beim Anbieter an oder setzt die begonnene fort; Ergebnis ist die Seite zum Bezahlen */
-export async function beginneZahlung(b: Beginn): Promise<string> {
+export async function seiteZumBezahlen(b: Beginn): Promise<string> {
   const [stand, zugang] = await Promise.all([zahlbar(b.invoiceId), ladeZugang(b.provider)]);
-  if (!zugang || stand?.betrag?.betrag !== b.betrag) throw new ZahlungVeraltetError("Die Rechnung lässt sich so nicht mehr online bezahlen.");
+  if (!zugang || stand?.betrag?.betrag !== b.betrag || stand.rest !== b.offen)
+    throw new ZahlungVeraltetError("Die Rechnung lässt sich so nicht mehr online bezahlen.");
   const zahlungen = await zahlungenZur(b.invoiceId);
-  // Bezahlt, nur der Umsatz fehlt noch: Die Rechnung steht bis dahin offen da, eine zweite Zahlung wäre doppelt
-  if (zahlungen.some((z) => z.status === "bezahlt" && !z.transactionId))
-    throw new ZahlungVeraltetError("Zu dieser Rechnung ist schon eine Zahlung eingegangen.");
-  const laufend = zahlungen.find((z) => LAUFEND.includes(z.status));
+  const laufend = zahlungen.find((z) => z.status === "in_bearbeitung") ?? zahlungen.find((z) => z.status === "offen");
   const weiter = laufend && (await fortsetzen(laufend, zugang, stand));
   return weiter || beimAnbieter(await neueZahlung(b, zugang, stand), zugang, stand);
 }
@@ -72,10 +75,35 @@ async function fortsetzen(laufend: Zahlung, zugang: Zugang, stand: Zahlbar): Pro
   return null;
 }
 
-/** Nach einer Zahlung über eine ersetzte Seite: Die andere, noch offene darf niemand mehr bezahlen */
-export async function andereBeenden(bezahlt: Zahlung): Promise<void> {
-  const laufend = await laufendeZahlung(bezahlt.invoiceId);
-  if (laufend?.status === "offen" && laufend.providerRef) await ersetzen(laufend);
+/** Ob der Kunde den Betrag dieser Zahlung noch schuldet und ihn nicht schon über eine andere Seite bezahlt hat */
+async function verlangt(z: Zahlung): Promise<boolean> {
+  const [stand, zahlungen] = await Promise.all([zahlbar(z.invoiceId), zahlungenZur(z.invoiceId)]);
+  if (!stand || stand.hindernis || stand.rest < z.amount + z.discount) return false;
+  return !zahlungen.some((a) => a.id !== z.id && (a.status === "in_bearbeitung" || (a.paidAt !== null && a.paidAt >= z.createdAt)));
+}
+
+/**
+ * Schließt offene Seiten zum Bezahlen, deren Rechnung den Betrag nicht mehr verlangt, etwa weil sie storniert, überwiesen oder
+ * über eine andere Seite bezahlt ist. Hat der Kunde dort gerade doch bezahlt, gilt das.
+ */
+export async function ueberfluessigeBeenden(invoiceId?: string): Promise<void> {
+  const t = paymentRequests;
+  const offen = await db
+    .select()
+    .from(t)
+    .where(and(eq(t.status, "offen"), isNotNull(t.providerRef), invoiceId ? eq(t.invoiceId, invoiceId) : undefined));
+  const fehler: unknown[] = [];
+  for (const z of offen) {
+    try {
+      if (await verlangt(z)) continue;
+      const { zahlung } = await abgleichen(z);
+      if (zahlung.status === "offen") await ersetzen(zahlung);
+    } catch (error) {
+      // Ist ein Anbieter nicht erreichbar, schließt OpenBuch die Seiten der anderen trotzdem
+      fehler.push(error);
+    }
+  }
+  if (fehler.length > 0) throw fehler[0];
 }
 
 /** Beendet eine offene Zahlung, damit eine andere beginnen kann. Geht das beim Anbieter nicht, bleibt sie unter Beobachtung */
@@ -111,7 +139,8 @@ async function neueZahlung(b: Beginn, { row }: Zugang, { betrag }: Zahlbar): Pro
   );
   // Ein zweites Fenster war schneller: Mit derselben Zeile entsteht beim Anbieter dieselbe Zahlung
   const zahlung = neu ?? (await laufendeZahlung(b.invoiceId));
-  if (zahlung?.provider !== b.provider || zahlung.amount !== betrag!.betrag) throw new ZahlungVeraltetError("Zu dieser Rechnung läuft schon eine Zahlung.");
+  if (zahlung?.status !== "offen" || zahlung.provider !== b.provider || zahlung.amount !== betrag!.betrag)
+    throw new ZahlungVeraltetError("Zu dieser Rechnung läuft schon eine Zahlung.");
   return zahlung;
 }
 
@@ -149,12 +178,17 @@ async function beimAnbieter(zahlung: Zahlung, { adapter, zugang }: Zugang, { rec
     throw error;
   });
   assertWebadresse(url);
-  await withActor(ZAHLUNG_ACTOR, (tx) =>
+  const [angelegt] = await withActor(ZAHLUNG_ACTOR, (tx) =>
     tx
       .update(paymentRequests)
       .set({ providerRef: ref, updatedAt: sql`now()` })
-      .where(and(eq(paymentRequests.id, zahlung.id), isNull(paymentRequests.providerRef))),
+      .where(and(eq(paymentRequests.id, zahlung.id), isNull(paymentRequests.providerRef)))
+      .returning(),
   );
+  if (angelegt && angelegt.status !== "offen") {
+    await ersetzen(angelegt);
+    throw new ZahlungVeraltetError("Zu dieser Rechnung läuft schon eine andere Zahlung.");
+  }
   return url;
 }
 
@@ -177,12 +211,15 @@ async function zugangZu(zahlung: Zahlung): Promise<Zugang | null> {
   return zugang?.row.accountId === zahlung.accountId ? zugang : null;
 }
 
-export async function laufendeZahlung(invoiceId: string): Promise<Zahlung | null> {
+async function laufendeZahlung(invoiceId: string): Promise<Zahlung | null> {
   const t = paymentRequests;
   const [row] = await db
     .select()
     .from(t)
-    .where(and(eq(t.invoiceId, invoiceId), inArray(t.status, LAUFEND)));
+    .where(and(eq(t.invoiceId, invoiceId), inArray(t.status, LAUFEND)))
+    // Eine Zahlung in Bearbeitung zuerst: Sie zählt mehr als eine offene Seite
+    .orderBy(t.status)
+    .limit(1);
   return row ?? null;
 }
 
@@ -199,39 +236,81 @@ export async function zahlungMit(provider: Zahlungsanbieter, ref: string): Promi
   return row ?? null;
 }
 
-/** Zahlungen, deren Ausgang beim Anbieter noch offen ist, und bezahlte, deren Umsatz er noch nicht genannt hat */
+/**
+ * Zahlungen, deren Ausgang beim Anbieter noch offen ist, und eingegangene, solange sie nicht zugeordnet sind: Sie können noch
+ * erstattet oder zurückgebucht werden. Nach drei Tagen reicht dafür eine Frage am Tag. Eine Lastschrift ohne gültiges Mandat gibt
+ * die Bank bis zu 13 Monate lang zurück (§ 676b Abs. 2 BGB).
+ */
 export const zuPruefende = (): Promise<Zahlung[]> => {
   const t = paymentRequests;
   return db
     .select()
     .from(t)
-    .where(or(eq(t.settled, false), and(eq(t.status, "bezahlt"), isNull(t.bookingRef), sql`${t.paidAt} > now() - interval '3 days'`)))
+    .where(
+      or(
+        eq(t.settled, false),
+        and(
+          NICHT_ZUGEORDNET,
+          or(
+            sql`${t.paidAt} > now() - interval '3 days'`,
+            and(sql`${t.paidAt} > now() - interval '13 months'`, sql`get_byte(uuid_send(${t.id}), 15) % 24 = extract(hour from now())`),
+          ),
+        ),
+      ),
+    )
     .orderBy(t.createdAt);
 };
 
 /** Holt den Stand beim Anbieter und übernimmt ihn. Zieht bei PayPal den Betrag ein, solange die Rechnung ihn noch verlangt */
-export async function abgleichen(zahlung: Zahlung): Promise<{ zahlung: Zahlung; url: string | null; neuBezahlt: boolean }> {
+export async function abgleichen(zahlung: Zahlung): Promise<{ zahlung: Zahlung; url: string | null; wurde: Zahlung["status"] | null }> {
   const zugang = await zugangZu(zahlung);
-  if (!zugang || !zahlung.providerRef) return { zahlung, url: null, neuBezahlt: false };
-  const einziehen = zahlung.status === "offen" && ((await zahlbar(zahlung.invoiceId))?.offen ?? 0) >= zahlung.amount + zahlung.discount;
+  if (!zugang || !zahlung.providerRef) return { zahlung, url: null, wurde: null };
+  const einziehen = zahlung.status === "offen" && (await verlangt(zahlung));
   const stand = await zugang.adapter.stand(zugang.zugang, zahlung.providerRef, einziehen);
   const neu = await uebernehmen(zahlung.id, stand);
-  return { zahlung: neu, url: stand.url, neuBezahlt: neu.status === "bezahlt" && zahlung.status !== "bezahlt" };
+  return { zahlung: neu, url: stand.url, wurde: neu.status === zahlung.status ? null : neu.status };
 }
 
-function aenderung(jetzt: Zahlung, stand: Zahlstand): Partial<typeof paymentRequests.$inferInsert> | null {
-  if (jetzt.status === "bezahlt") return !jetzt.bookingRef && stand.buchung ? { bookingRef: stand.buchung, method: stand.methode || jetzt.method } : null;
+type Aenderung = Partial<typeof paymentRequests.$inferInsert>;
+
+/** Ganz erstattet oder zurückgebucht ist die Zahlung erledigt, und die Rechnung ist wieder offen */
+const erstattung = ({ amount }: Zahlung, erstattet: Cents): Aenderung =>
+  erstattet > 0 ? { refunded: erstattet, ...(erstattet >= amount ? { cleared: "erstattet" } : {}) } : {};
+
+function nachDerZahlung(jetzt: Zahlung, stand: Zahlstand): Aenderung | null {
+  const neu: Aenderung = {
+    ...(!jetzt.bookingRef && stand.buchung ? { bookingRef: stand.buchung, method: stand.methode || jetzt.method } : {}),
+    ...(jetzt.cleared === null && stand.erstattet > jetzt.refunded ? erstattung(jetzt, stand.erstattet) : {}),
+  };
+  return Object.keys(neu).length > 0 ? neu : null;
+}
+
+function aenderung(jetzt: Zahlung, stand: Zahlstand): Aenderung | null {
+  if (jetzt.status === "bezahlt") return nachDerZahlung(jetzt, stand);
   const angaben = { method: stand.methode, bookingRef: stand.buchung, failure: stand.grund.slice(0, 300) };
   if (stand.status === "bezahlt") {
     if (stand.betrag !== jetzt.amount || stand.waehrung !== jetzt.currency) {
       throw new AnbieterError("Der Anbieter nennt einen anderen Betrag als die Rechnung. Prüf die Zahlung in deinem Konto dort.", 0);
     }
-    return { ...angaben, status: "bezahlt", settled: true, paidAt: stand.bezahltAm ?? new Date() };
+    return { ...angaben, status: "bezahlt", settled: true, paidAt: stand.bezahltAm ?? new Date(), ...erstattung(jetzt, stand.erstattet) };
   }
   const zu = stand.status === "abgelaufen" || stand.status === "fehlgeschlagen";
-  // Eine ersetzte Zahlung kann noch bezahlt werden, aber nicht wieder die laufende sein
-  if (!LAUFEND.includes(jetzt.status)) return zu ? { ...angaben, settled: true } : null;
+  // Eine ersetzte Zahlung kann der Kunde noch auslösen, aber ihre Seite öffnet OpenBuch nicht wieder
+  if (!LAUFEND.includes(jetzt.status)) {
+    if (stand.status === "in_bearbeitung") return { ...angaben, status: "in_bearbeitung", settled: false };
+    return zu ? { ...angaben, settled: true } : null;
+  }
   return stand.status === jetzt.status ? null : { ...angaben, status: stand.status, settled: zu };
+}
+
+/** Summe der Zahlungen auf der Rechnung, ab der auch diese zugeordnet sein muss, nach allen, die vor ihr eingegangen sind */
+async function zugeordnetAb(tx: Tx, { invoiceId, amount }: Zahlung): Promise<Cents> {
+  const t = paymentRequests;
+  const [wartend] = await tx
+    .select({ summe: sql<string>`coalesce(sum(${t.amount} - ${t.refunded}), 0)` })
+    .from(t)
+    .where(and(eq(t.invoiceId, invoiceId), NICHT_ZUGEORDNET));
+  return ((await zahlungenAuf([invoiceId], tx)).get(invoiceId) ?? 0) + Number(wartend?.summe) + amount;
 }
 
 async function uebernehmen(id: string, stand: Zahlstand): Promise<Zahlung> {
@@ -242,11 +321,33 @@ async function uebernehmen(id: string, stand: Zahlstand): Promise<Zahlung> {
     if (!werte) return jetzt!;
     const [neu] = await tx
       .update(t)
-      .set({ ...werte, updatedAt: sql`now()` })
+      .set({ ...werte, ...(werte.status === "bezahlt" ? { clearedFrom: await zugeordnetAb(tx, jetzt!) } : {}), updatedAt: sql`now()` })
       .where(eq(t.id, id))
       .returning();
     return neu!;
   });
+}
+
+/** Schließt eine eingegangene Zahlung ab; false, wenn sie es schon war */
+export async function erledigen(
+  id: string,
+  cleared: (typeof ZAHLUNG_ERLEDIGT)[number],
+  { transactionId = null, actor = ZAHLUNG_ACTOR }: { transactionId?: string | null; actor?: string } = {},
+): Promise<boolean> {
+  const t = paymentRequests;
+  const erledigt = await withActor(actor, (tx) =>
+    tx
+      .update(t)
+      .set({ cleared, transactionId, bookingError: "", updatedAt: sql`now()` })
+      .where(and(eq(t.id, id), NICHT_ZUGEORDNET))
+      .returning({ id: t.id }),
+  );
+  return erledigt.length > 0;
+}
+
+/** Der Nutzer hat die Zahlung selbst gebucht oder erstattet, und OpenBuch konnte es nicht erkennen */
+export async function alsZugeordnetMarkieren(actor: string, id: string): Promise<void> {
+  if (!(await erledigen(id, "zugeordnet", { actor }))) throw new UserError("Diese Zahlung ist schon zugeordnet oder erstattet.");
 }
 
 /** Zahlungen, die niemand mehr verfolgen kann: ihr Zugang ist weg oder der Anbieter hat sich nie wieder gemeldet */

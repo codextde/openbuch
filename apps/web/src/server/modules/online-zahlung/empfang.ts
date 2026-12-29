@@ -27,7 +27,12 @@ export async function empfangeZahlungsmeldung(request: Request, name: string): P
   const zugang = await ladeZugang(provider);
   if (!zugang?.adapter.meldungen(zugang.zugang)) return antwort(404);
   try {
-    const meldung = await zugang.adapter.meldung(zugang.zugang, request.headers, new TextDecoder().decode(bytes));
+    const meldung = await zugang.adapter.meldung(
+      zugang.zugang,
+      request.headers,
+      new TextDecoder().decode(bytes),
+      async (ref) => (await zahlungMit(provider, ref)) !== null,
+    );
     if (meldung.art === "ungueltig") return antwort(400);
     const zahlung = meldung.art === "zahlung" ? await zahlungMit(provider, meldung.ref) : null;
     if (zahlung) await nachfragen(zahlung);

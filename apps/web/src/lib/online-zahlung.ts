@@ -11,6 +11,16 @@ const LOOK: Record<ZahlungStatus, StatusLook> = {
   abgelaufen: { text: "Abgebrochen" },
 };
 
-/** Zustand einer Online-Zahlung; eingegangen und gebucht sind zweierlei, solange der Umsatz noch nicht da ist */
-export const zahlungLook = ({ status, gebucht }: { status: ZahlungStatus; gebucht: boolean }): StatusLook =>
-  status === "bezahlt" && !gebucht ? { text: "Eingegangen, noch nicht gebucht", tone: "info" } : LOOK[status];
+interface Stand {
+  status: ZahlungStatus;
+  betrag: number;
+  wartet: boolean;
+  fehler: string;
+  erstattet: number;
+}
+
+/** Zustand einer Online-Zahlung; eingegangen und gebucht sind zweierlei, solange der Umsatz fehlt oder sich nicht buchen lässt */
+export function zahlungLook({ status, betrag, wartet, fehler, erstattet }: Stand): StatusLook {
+  if (wartet) return { text: "Eingegangen, noch nicht gebucht", ...(fehler ? { tone: "warn", emphasis: "notice" } : { tone: "info" }) };
+  return erstattet >= betrag ? { text: "Erstattet" } : LOOK[status];
+}

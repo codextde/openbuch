@@ -11,6 +11,7 @@ import {
   setOnlineErlaubt,
 } from "../modules/kundenlinks/index.ts";
 import {
+  alsZugeordnetMarkieren,
   anbieterUebersicht,
   entferneZugang,
   letzteZahlungen,
@@ -76,5 +77,13 @@ export const setRechnungOnlineZahlung = createServerFn({ method: "POST" })
   .validator(z.object({ invoiceId: z.uuid(), enabled: z.boolean() }))
   .handler(async ({ data, context }) => {
     await setOnlineErlaubt(context.user.id, data.invoiceId, data.enabled);
+    return { ok: true };
+  });
+
+export const markiereZahlungZugeordnet = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.uuid())
+  .handler(async ({ data, context }) => {
+    await alsZugeordnetMarkieren(context.user.id, data);
     return { ok: true };
   });

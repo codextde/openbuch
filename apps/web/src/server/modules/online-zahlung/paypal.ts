@@ -60,6 +60,8 @@ async function paypal(zugang: PayPalZugang, path: string, { json, einmalig }: { 
   });
 }
 
+const betragSchema = z.object({ currency_code: z.string(), value: z.string() });
+
 const captureSchema = z.object({
   id: z.string(),
   status: z.string(),
@@ -73,14 +75,17 @@ const orderSchema = z.object({
   purchase_units: z
     .array(
       z.object({
-        amount: z.object({ currency_code: z.string(), value: z.string() }).nullish(),
-        payments: z.object({ captures: z.array(captureSchema).nullish() }).nullish(),
+        amount: betragSchema.nullish(),
+        payments: z
+          .object({ captures: z.array(captureSchema).nullish(), refunds: z.array(z.object({ status: z.string(), amount: betragSchema })).nullish() })
+          .nullish(),
       }),
     )
     .nullish(),
   links: z.array(z.object({ rel: z.string(), href: z.string() })).nullish(),
 });
 type Order = z.infer<typeof orderSchema>;
+type Einheit = NonNullable<Order["purchase_units"]>[number];
 
 const seite = ({ links }: Order) => links?.find((l) => l.rel === "payer-action" || l.rel === "approve")?.href ?? null;
 
@@ -88,28 +93,48 @@ const EINZUG: Record<string, Zahlstand["status"]> = {
   COMPLETED: "bezahlt",
   PARTIALLY_REFUNDED: "bezahlt",
   REFUNDED: "bezahlt",
+  REVERSED: "bezahlt",
   PENDING: "in_bearbeitung",
   DECLINED: "fehlgeschlagen",
   FAILED: "fehlgeschlagen",
 };
 
+/** PayPal nennt Erstattungen einzeln; ganz erstattet oder zurückgebucht sagt schon der Stand des Einzugs */
+function erstattet(einheit: Einheit | undefined, betrag: number): number {
+  const { captures, refunds } = einheit?.payments ?? {};
+  if (["REFUNDED", "REVERSED"].includes(captures?.[0]?.status ?? "")) return betrag;
+  return (refunds ?? []).filter((r) => r.status === "COMPLETED").reduce((summe, r) => summe + (inCent(r.amount.value) ?? 0), 0);
+}
+
 function zahlstand(order: Order): Zahlstand {
   const [einheit] = order.purchase_units ?? [];
   const einzug = einheit?.payments?.captures?.[0];
   const status = einzug ? (EINZUG[einzug.status] ?? "in_bearbeitung") : order.status === "VOIDED" ? "abgelaufen" : "offen";
+  const betrag = einheit?.amount ? inCent(einheit.amount.value) : null;
   return {
     status,
     url: status === "offen" ? seite(order) : null,
-    betrag: einheit?.amount ? inCent(einheit.amount.value) : null,
+    betrag,
     waehrung: einheit?.amount?.currency_code ?? null,
     methode: einzug ? "paypal" : "",
     buchung: einzug?.id ?? null,
+    erstattet: erstattet(einheit, betrag ?? 0),
     grund: einzug?.status_details?.reason ?? "",
     bezahltAm: status === "bezahlt" && einzug?.create_time ? new Date(einzug.create_time) : null,
   };
 }
 
-const VERFALLEN: Zahlstand = { status: "abgelaufen", url: null, betrag: null, waehrung: null, methode: "", buchung: null, grund: "", bezahltAm: null };
+const VERFALLEN: Zahlstand = {
+  status: "abgelaufen",
+  url: null,
+  betrag: null,
+  waehrung: null,
+  methode: "",
+  buchung: null,
+  erstattet: 0,
+  grund: "",
+  bezahltAm: null,
+};
 
 const mitStatus = (status: number) => (error: unknown) => {
   if (error instanceof AnbieterError && error.status === status) return null;
@@ -223,17 +248,19 @@ export const paypalZahlung: ZahlAdapter<PayPalZugang> = {
   },
   // Ohne Einzug bucht PayPal nichts ab, und OpenBuch zieht nur eine offene Zahlung ein
   abbrechen: () => Promise.resolve(true),
-  async meldung(zugang, headers, body) {
+  async meldung(zugang, headers, body, bekannt) {
     const ereignis = alsJson(body);
     if (!zugang.webhookId || !ereignis) return { art: "ungueltig" };
     const unterschrift = Object.fromEntries(Object.entries(UNTERSCHRIFT).map(([feld, name]) => [feld, headers.get(name) ?? ""]));
     if (Object.values(unterschrift).includes("")) return { art: "ungueltig" };
+    const { event_type: art = "", resource } = ereignisSchema.safeParse(ereignis).data ?? {};
+    const ref = art.startsWith("CHECKOUT.ORDER.") ? resource?.id : resource?.supplementary_data?.related_ids?.order_id;
+    // Die Unterschrift prüft nur PayPal selbst: Für eine Bestellung, die es hier nicht gibt, geht keine Anfrage hinaus
+    if (!ref || !(await bekannt(ref))) return { art: "egal" };
     const antwort = await paypal(zugang, "/v1/notifications/verify-webhook-signature", {
       json: { ...unterschrift, webhook_id: zugang.webhookId, webhook_event: ereignis },
     }).catch(mitStatus(400));
     if (z.object({ verification_status: z.string() }).safeParse(antwort).data?.verification_status !== "SUCCESS") return { art: "ungueltig" };
-    const { event_type: art = "", resource } = ereignisSchema.safeParse(ereignis).data ?? {};
-    const ref = art.startsWith("CHECKOUT.ORDER.") ? resource?.id : resource?.supplementary_data?.related_ids?.order_id;
-    return ref ? { art: "zahlung", ref } : { art: "egal" };
+    return { art: "zahlung", ref };
   },
 };
