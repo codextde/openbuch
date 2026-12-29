@@ -6,9 +6,11 @@ import {
   letzteTagesdifferenz,
   offeneErstattungen,
   offeneKartenzahlungen,
+  offenesTrinkgeld,
   openItems,
   tagesUebersicht,
 } from "../modules/bank/index.ts";
+import { today } from "../today.ts";
 import { zuordnungAuswahl } from "./bank-zuordnung.ts";
 
 /** Ungeklärte Differenz der letzten Zählung, solange danach nichts mehr eingetragen ist: Sonst passte sie nicht mehr zum Bestand */
@@ -26,17 +28,18 @@ async function offeneDifferenz(letzteNummer: number | null) {
 /** Was die Seite „Kasse“ über das Kassenbuch hinaus braucht */
 export async function kasseDaten(letzteNummer: number | null) {
   const posten = openItems();
-  const [{ kategorien, ownAccounts }, belege, erstattungen, eroeffenbar, karten, differenz] = await Promise.all([
+  const [{ kategorien, ownAccounts }, belege, erstattungen, eroeffenbar, karten, differenz, trinkgeldOffen] = await Promise.all([
     zuordnungAuswahl(null),
     barBezahlbareBelege(posten),
     offeneErstattungen(posten),
     kasseEroeffenbar(),
     offeneKartenzahlungen(),
     offeneDifferenz(letzteNummer),
+    offenesTrinkgeld(undefined, today()),
   ]);
-  return { kategorien: kategorien.filter((k) => k.art === "ausgabe"), ownAccounts, belege, erstattungen, eroeffenbar, karten, differenz };
+  return { kategorien: kategorien.filter((k) => k.art === "ausgabe"), ownAccounts, belege, erstattungen, eroeffenbar, karten, differenz, trinkgeldOffen };
 }
 
 export async function tagesformularDaten() {
-  return { ...(await tagesUebersicht()), bestand: await cashBalance() };
+  return { ...(await tagesUebersicht()), bestand: await cashBalance(undefined, today()) };
 }

@@ -157,6 +157,63 @@ describe.skipIf(!testDatabaseUrl)("Kassenbuch für Läden (Postgres)", { timeout
       await stimmt();
     });
 
+    it("bietet „Kasse eröffnen“ nur an, solange nichts im Kassenbuch steht", async () => {
+      await firma(u, k);
+      expect(await u.bank.kasseEroeffenbar()).toBe(true);
+      await u.bank.createCashEntry(actor, { kind: "einlage", date: "2026-10-01", amount: 10_000 }, HEUTE);
+      expect(await u.bank.kasseEroeffenbar()).toBe(false);
+    });
+
+    it("vergleicht einen nachgetragenen Tag mit dem Bestand jenes Tages und storniert ihn auch an seinem Tag", async () => {
+      await firma(u, k);
+      await u.bank.createCashEntry(actor, { kind: "einlage", date: "2026-10-01", amount: 10_000 }, HEUTE);
+      await u.bank.createCashEntry(actor, { kind: "einlage", date: "2026-10-20", amount: 5_000 }, HEUTE);
+      const umsaetze = [{ steuer: { behandlung: "regulaer" as const, steuersatz: 1900 }, betrag: 11_900 }];
+      const { id, differenz } = await u.bank.bucheTageseinnahme(actor, { datum: "2026-10-05", umsaetze, gezaehlt: 21_900 }, HEUTE);
+      expect(differenz).toBe(0);
+      expect(await u.bank.letzteTagesdifferenz()).toBeNull();
+      await u.bank.storniereTageseinnahme(actor, { id, am: "ursprung" }, HEUTE);
+      expect(await u.sql`select date::text as date from cash_entries where reverses_id is not null`).toEqual([{ date: "2026-10-05" }]);
+      const { computeVatFigures } = await import("../umsatzsteuer/index.ts");
+      expect((await computeVatFigures({ year: 2026, month: 10 })).kz81).toBe(0);
+      const zweiter = await u.bank.bucheTageseinnahme(actor, { datum: "2025-12-30", umsaetze }, HEUTE);
+      await u.sql`insert into year_closings (year) values (2025)`;
+      await expect(u.bank.storniereTageseinnahme(actor, { id: zweiter.id, am: "ursprung" }, HEUTE)).rejects.toThrow("schon gemeldet");
+    });
+
+    it("zahlt Trinkgeld, das in der Kasse blieb, später aus, höchstens was offen ist", async () => {
+      await firma(u, k);
+      const tag = {
+        datum: "2026-10-05",
+        umsaetze: [{ steuer: { behandlung: "regulaer" as const, steuersatz: 1900 }, betrag: 11_900 }],
+        karten: [{ anbieter: "SumUp", betrag: 6_000 }],
+        trinkgeld: 1_000,
+        trinkgeldAusgezahlt: false,
+      };
+      const { id } = await u.bank.bucheTageseinnahme(actor, tag, HEUTE);
+      expect([await u.bank.offenesTrinkgeld(undefined, "2026-10-04"), await u.bank.offenesTrinkgeld(undefined, HEUTE)]).toEqual([0, 1_000]);
+      await expect(u.bank.zahleTrinkgeldAus(actor, { date: "2026-10-04", amount: 1 }, HEUTE)).rejects.toThrow(/nur 0,00\s€ Trinkgeld offen/);
+      const auszahlung = await u.bank.zahleTrinkgeldAus(actor, { date: "2026-10-09", amount: 1_000 }, HEUTE);
+      expect(await saldo(k.durchlaufend)).toBe(0);
+      await expect(u.bank.zahleTrinkgeldAus(actor, { date: "2026-10-10", amount: 1 }, HEUTE)).rejects.toThrow("Trinkgeld offen");
+      await expect(u.bank.storniereTageseinnahme(actor, { id }, HEUTE)).rejects.toThrow("Storniere zuerst die Auszahlung");
+      await u.bank.storniereKassenzeile(actor, { id: auszahlung.id }, HEUTE);
+      await u.bank.storniereTageseinnahme(actor, { id }, HEUTE);
+      expect(await saldo(k.durchlaufend)).toBe(0);
+      await stimmt();
+    });
+
+    it("nimmt einen Z-Bon ohne Umsatz mit seiner Nummer an und hebt ihn wieder auf", async () => {
+      await firma(u, k);
+      await u.bank.createCashEntry(actor, { kind: "einlage", date: "2026-10-01", amount: 10_000 }, HEUTE);
+      const { id, nummern, differenz } = await u.bank.bucheTageseinnahme(actor, { datum: "2026-10-02", zNummer: 7, umsaetze: [], gezaehlt: 9_900 }, HEUTE);
+      expect([nummern, differenz]).toEqual([[], -100]);
+      expect(await u.bank.letzteTagesdifferenz()).toMatchObject({ differenz: -100, letzteZeile: 1 });
+      expect(await u.bank.tagesUebersicht()).toMatchObject({ kassen: [{ letzte: 7 }], ohneUmsatz: [{ id, zNummer: 7 }] });
+      await u.bank.storniereTageseinnahme(actor, { id }, HEUTE);
+      expect(await u.bank.tagesUebersicht()).toMatchObject({ kassen: [], ohneUmsatz: [] });
+    });
+
     it("erstattet einem Kunden eine Stornorechnung bar", async () => {
       await firma(u, k);
       const { id, number } = await rechnung(u, [{ netto: 10_000, satz: 1900 }]);

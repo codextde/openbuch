@@ -11,7 +11,7 @@ import {
 } from "@haben/core";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { DatumFeld } from "../../components/DatumFeld.tsx";
 import { Field } from "../../components/Field.tsx";
 import { FilePicker } from "../../components/FilePicker.tsx";
@@ -21,11 +21,11 @@ import { VerlassenNachfragen } from "../../components/VerlassenNachfragen.tsx";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
-import { bucheTageseinnahmeFn, getTagesformular } from "../../server/functions/kasse.ts";
+import { bucheTageseinnahmeFn, getBestandAm, getTagesformular } from "../../server/functions/kasse.ts";
 import styles from "../../styles/kasse.css?url";
 import type { BankKostenwahl } from "./-bank-kostenstellen.tsx";
 import { KasseKostenstellen } from "./-kasse-kostenstellen.tsx";
-import { KartenFelder, type Kartenzeile, UmsatzFelder } from "./-kasse-tag-felder.tsx";
+import { KartenFelder, type Kartenzeile, OhneUmsatz, UmsatzFelder } from "./-kasse-tag-felder.tsx";
 
 export const Route = createFileRoute("/_app/kasse_/tageseinnahme")({
   loader: () => getTagesformular(),
@@ -58,6 +58,20 @@ const naechsteNummer = (daten: Daten, kasse: string) => {
   return letzte === null ? "" : String(letzte + 1);
 };
 
+/** Bestand am Ende des gewählten Tages: Wer nachträgt, zählt gegen den Tag, nicht gegen heute */
+function useBestand(daten: Daten, datum: string): Cents {
+  const laden = useServerFn(getBestandAm);
+  const [stand, setStand] = useState({ datum: daten.today, bestand: daten.bestand });
+  useEffect(() => {
+    const lauf = { gilt: true };
+    if (datum && datum <= daten.today) void laden({ data: datum }).then((bestand) => lauf.gilt && setStand({ datum, bestand }));
+    return () => {
+      lauf.gilt = false;
+    };
+  }, [laden, datum, daten.today]);
+  return stand.bestand;
+}
+
 function useTag(daten: Daten) {
   const [datum, setDatum] = useState(daten.today);
   const vorgabe = daten.kassen[0]?.kasse ?? "";
@@ -79,12 +93,15 @@ function useTag(daten: Daten) {
     privatentnahme: zahl(felder.privatentnahme),
     zurBank: zahl(felder.zurBank),
   };
+  // Eine getippte 0 sagt, dass der Tag keinen Umsatz hatte; ein leeres Feld ist vielleicht nur vergessen
+  const ohneUmsatz = tag.zNummer !== null && saetze.some((s) => betragAus(umsatz[schluessel(s)] || "leer") === 0);
   const falsch = (text: string) => ((betragAus(text) ?? -1) < 0 ? BETRAG_FEHLER : null);
   const fehler: Record<string, string | null> = {
     ...Object.fromEntries(
       saetze.map((s, i) => [
         schluessel(s),
-        falsch(umsatz[schluessel(s)] ?? "") ?? (i === 0 && tag.umsaetze.length === 0 ? "Trage den Umsatz des Tages ein." : null),
+        falsch(umsatz[schluessel(s)] ?? "") ??
+          (i === 0 && tag.umsaetze.length === 0 && !ohneUmsatz ? "Trage den Umsatz des Tages ein, ohne Umsatz eine 0." : null),
       ]),
     ),
     ...Object.fromEntries(karten.map((k) => [k.id, falsch(k.betrag) ?? (zahl(k.betrag) > 0 && !k.anbieter.trim() ? "Nenne den Anbieter." : null)])),
@@ -105,6 +122,7 @@ function TageseinnahmeSeite() {
   const z = useTag(daten);
   const { tag, felder, setze, fehler } = z;
   const [kosten, setKosten] = useState<BankKostenwahl>({});
+  const bestand = useBestand(daten, tag.datum);
   const pruefung = useSubmitCheck<string>(fehler, { feldregeln: true });
   const kasse = daten.kassen.find((k) => k.kasse.toLowerCase() === tag.kasse.toLowerCase());
   const erwartet = kasse?.letzte ? kasse.letzte + 1 : null;
@@ -190,6 +208,7 @@ function TageseinnahmeSeite() {
                 </Field>
               </div>
               <Luecken daten={daten} />
+              <OhneUmsatz tage={daten.ohneUmsatz} onNotice={setNotice} />
             </section>
             <UmsatzFelder saetze={z.saetze} umsatz={z.umsatz} schluessel={schluessel} fehler={pruefung.error} onChange={z.setUmsatz} />
             <KartenFelder zeilen={z.karten} anbieter={daten.anbieter} fehler={pruefung.error} onChange={z.setKarten} />
@@ -211,7 +230,7 @@ function TageseinnahmeSeite() {
             </section>
           </div>
           <Abschluss
-            bestand={daten.bestand}
+            bestand={bestand}
             bar={tageseinnahmeBar(tag)}
             gezaehlt={felder.gezaehlt}
             fehler={pruefung.error("gezaehlt")}

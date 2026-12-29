@@ -25,7 +25,7 @@ import { lockImportObservations, recordImportObservations } from "./import-obser
 import { schema, type Tx } from "../../db/index.ts";
 import { echterImport } from "../../db/bank-open.ts";
 import { sha256Of } from "../../storage.ts";
-import { ohneZurueckgenommene } from "./import-zuruecknehmen.ts";
+import { merkeFunde, ohneZurueckgenommene } from "./import-zuruecknehmen.ts";
 import { quellenHinweis } from "./quellen.ts";
 import { normalizeIban } from "./accounts.ts";
 import { dateiVorAbruf, stichtagAmKonto, type AbrufAusgelassen, type DateiStichtagModus } from "./datei-stichtag.ts";
@@ -158,6 +158,7 @@ export async function storeStatement(
   }
   await vortagsverdacht(tx, vortag, transactionIds);
   await recordImportObservations(tx, importId, observed);
+  if (!fromEnableBanking) await merkeFunde(tx, account.id, importId, known);
   // Protokoll der Amazon-Abrechnungen (#1947): jede übernommene Abrechnung, aus Datei oder Abruf
   if (statement.format === "amazon-settlement") {
     await protokolliereAmazonUebernahme(tx, statement, { accountId: account.id, importId, reportId: source.amazonReportId ?? null });

@@ -49,7 +49,11 @@ describe("Tageseinnahme", () => {
 
   it("lehnt unmögliche Beträge ab", () => {
     expect(tageseinnahmeFehler(tag())).toBeNull();
-    expect(tageseinnahmeFehler(tag({ umsaetze: [] }))).toMatch(/Umsatz/);
+    expect(tageseinnahmeFehler(tag({ umsaetze: [] }))).toMatch(/höher als der Umsatz/);
+    // Ein Ruhetag mit Z-Bon: mit seiner Nummer geht er ohne Umsatz, sonst bliebe sie eine Lücke
+    const ohneUmsatz = { umsaetze: [], karten: [], trinkgeld: 0, zurBank: 0 };
+    expect(tageseinnahmeFehler(tag(ohneUmsatz))).toBeNull();
+    expect(tageseinnahmeFehler(tag({ ...ohneUmsatz, zNummer: null }))).toMatch(/Z-Nummer/);
     expect(tageseinnahmeFehler(tag({ trinkgeld: 52_000 }))).toMatch(/Trinkgeld/);
     expect(tageseinnahmeFehler(tag({ karten: [{ anbieter: "SumUp", betrag: 121_001 }] }))).toMatch(/höher als der Umsatz/);
   });

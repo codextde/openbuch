@@ -58,10 +58,10 @@ export type Tageszeile =
 
 const summe = (werte: readonly { betrag: Cents }[]) => werte.reduce((s, w) => s + w.betrag, 0);
 
-/** Warum sich die Tageseinnahme so nicht buchen lässt; null = geht */
+/** Warum sich die Tageseinnahme so nicht buchen lässt; null = geht. Ein Z-Bon ohne Umsatz geht mit seiner Nummer, sonst fehlte sie */
 export function tageseinnahmeFehler(t: Tageseinnahme): string | null {
   const umsatz = summe(t.umsaetze);
-  if (umsatz === 0) return "Trage den Umsatz des Tages ein.";
+  if (umsatz === 0 && t.zNummer === null) return "Trage den Umsatz des Tages ein. Ein Z-Bon ohne Umsatz braucht seine Z-Nummer.";
   const karten = summe(t.karten);
   if (t.trinkgeld > karten) return "Das Trinkgeld auf Karte ist höher als die Kartenzahlungen.";
   if (karten - t.trinkgeld > umsatz) return "Die Kartenzahlungen sind höher als der Umsatz des Tages. Liegt Trinkgeld darin, trage es ein.";

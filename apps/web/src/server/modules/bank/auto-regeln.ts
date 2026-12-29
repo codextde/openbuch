@@ -18,25 +18,35 @@ import { mitHinweisen } from "./umsatzauswahl.ts";
 /**
  * Offene Umsätze, die eine Regel mit „Automatisch buchen“ trifft: ohne ausgeschlossene und stillgelegte Konten, ohne
  * Umsätze aus der REST-API und ohne solche, die schon einmal zugeordnet waren. Wer eine Zuordnung aufhebt, hat entschieden.
+ * Was schon offen stand, als die Regel zuletzt gespeichert wurde, bleibt ein Vorschlag: „Neue Umsätze ohne Klick buchen“.
  */
 async function treffer(kontoIds: readonly string[]) {
   const [regel, konten] = await Promise.all([eigeneRegeln(), ownAccounts()]);
   const zweck = new Map(konten.map((k) => [k.id, k]));
-  const gefunden: Awaited<ReturnType<typeof listTransactions>> = [];
+  const gefunden: (Awaited<ReturnType<typeof listTransactions>>[number] & { regelId: string })[] = [];
   // let: Blättern durch alle offenen Umsätze, je Abfrage höchstens eine Seite
   for (let offset = 0; ; offset += UMSATZ_LISTENLIMIT) {
     const seite = await listTransactions(kontoIds, "offen", "", undefined, offset);
-    gefunden.push(...seite.filter((u) => u.open === u.amount && regel(u, zweck.get(u.bankAccountId))?.regel?.automatisch));
+    for (const u of seite) {
+      const passend = u.open === u.amount ? regel(u, zweck.get(u.bankAccountId))?.regel : undefined;
+      if (passend?.automatisch) gefunden.push({ ...u, regelId: passend.id });
+    }
     if (seite.length < UMSATZ_LISTENLIMIT) break;
   }
   if (gefunden.length === 0) return { umsaetze: [], konten };
   const ids = gefunden.map((u) => u.id);
-  const [beruehrt, extern] = await Promise.all([
+  const t = schema.bankTransactions;
+  const [seit, angelegt, beruehrt, extern] = await Promise.all([
+    db.select({ id: bankRegeln.id, am: bankRegeln.updatedAt }).from(bankRegeln),
+    db.select({ id: t.id, am: t.createdAt }).from(t).where(unter(t.id, ids)),
     db.selectDistinct({ id: schema.allocations.transactionId }).from(schema.allocations).where(unter(schema.allocations.transactionId, ids)),
     externeHerkunft(ids),
   ]);
   const schonZugeordnet = new Set(beruehrt.map((z) => z.id));
-  return { umsaetze: gefunden.filter((u) => !schonZugeordnet.has(u.id) && !extern.has(u.id)), konten };
+  const gespeichert = new Map(seit.map((r) => [r.id, r.am]));
+  const importiert = new Map(angelegt.map((u) => [u.id, u.am]));
+  const neu = (u: { id: string; regelId: string }) => importiert.get(u.id)! >= gespeichert.get(u.regelId)!;
+  return { umsaetze: gefunden.filter((u) => neu(u) && !schonZugeordnet.has(u.id) && !extern.has(u.id)), konten };
 }
 
 const nurNachRegel: NurWenn = (zeile) => zeile !== undefined && "automatischNachRegel" in zeile && zeile.automatischNachRegel;

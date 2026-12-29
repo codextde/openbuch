@@ -7,17 +7,18 @@ import { listDateiImporte, nimmImportZurueck } from "./import-zuruecknehmen.ts";
 /** Import einer Auszugsdatei zurücknehmen. Alle Daten sind erfunden. */
 describe.skipIf(!testDatabaseUrl)("Import zurücknehmen (Postgres)", { timeout: 180_000 }, () => {
   const u = umgebung();
-  const csv = (vorzeichen = "") => {
+  const csv = (vorzeichen = "", mehr: string[][] = [], filename = "auszug.csv") => {
     const zeilen = [
       ["01.10.26", "Lieferant Beispiel", "Rechnung 17", `${vorzeichen}119,00`],
       ["02.10.26", "Papierhandel", "Toner", `${vorzeichen}45,90`],
       ["02.10.26", "Papierhandel", "Toner", `${vorzeichen}45,90`],
+      ...mehr,
     ];
     const kopf = `"Girokonto";"DE12 1203 0000 1234 5678 90"\n""\n"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"\n`;
     const text = zeilen.map(([tag, name, zweck, betrag]) =>
       [tag, tag, "Gebucht", name, "Testfirma", zweck, "Eingang", "", betrag, "", "", ""].map((c) => `"${c}"`).join(";"),
     );
-    return { bytes: new TextEncoder().encode(`\uFEFF${kopf}${text.join("\n")}\n`), filename: "auszug.csv" };
+    return { bytes: new TextEncoder().encode(`\uFEFF${kopf}${text.join("\n")}\n`), filename };
   };
   const importieren = async (datei = csv()) => {
     const { accountId, added } = await u.bank.importStatement(actor, datei, null);
@@ -76,6 +77,32 @@ describe.skipIf(!testDatabaseUrl)("Import zurücknehmen (Postgres)", { timeout: 
     const [verrechnung] = await u.sql<{ id: string }[]>`select id from bank_neutralizations limit 1`;
     await expect(u.bank.reverseNeutralization(actor, verrechnung!.id)).rejects.toThrow(/zurückgenommener Import/);
     expect((await umsaetze(accountId)).every((z) => z.verrechnet)).toBe(true);
+  });
+
+  it("lässt das Original einer bestätigten Dublette stehen, sonst fehlte die Zahlung ganz", async () => {
+    const { accountId, importId } = await importieren(csv("-"));
+    const original = (await umsaetze(accountId)).find((z) => z.amount === -11_900);
+    const zweite = await importieren(csv("-", [["01.10.26", "Lieferant Beispiel GmbH", "Rechnung 17 vom 28.09.", "-119,00"]], "zweite.csv"));
+    const kopie = (await umsaetze(accountId)).find((z) => z.id !== original!.id && z.amount === original!.amount)!;
+    await u.bank.markiereManuelleDublette(actor, { transactionId: kopie.id, originalId: original!.id, requestId: crypto.randomUUID() });
+    const sperren = Object.fromEntries((await listDateiImporte(accountId)).map((i) => [i.id, i.sperre]));
+    expect(sperren[importId]).toMatch(/das Original einer bestätigten Dublette/);
+    expect(sperren[zweite.importId]).toMatch(/als Dublette bestätigt/);
+    await expect(nimmImportZurueck(actor, { importId, grund: "x" })).rejects.toThrow(/Original einer bestätigten Dublette/);
+  });
+
+  it("lässt Umsätze stehen, die eine spätere Datei auch enthält; geht die zuerst zurück, geht danach auch die frühere", async () => {
+    const { accountId, importId } = await importieren(csv("-"));
+    const spaeter = csv("-", [["05.10.26", "Kiosk", "Zeitung", "-3,20"]], "oktober.csv");
+    const zweite = await importieren(spaeter);
+    expect(zweite.added).toBe(1);
+    await expect(nimmImportZurueck(actor, { importId, grund: "x" })).rejects.toThrow(/3 Umsätze hat auch die spätere Datei „oktober.csv“ geliefert/);
+    // Auch eine Datei ohne neue Umsätze gibt den Weg frei
+    const dritte = await importieren(csv("-", [], "noch-einmal.csv"));
+    expect(dritte.added).toBe(0);
+    for (const id of [dritte.importId, zweite.importId, importId]) await nimmImportZurueck(actor, { importId: id, grund: "falsches Konto" });
+    expect((await umsaetze(accountId)).reduce((summe, z) => summe + z.amount, 0)).toBe(0);
+    expect((await importieren(spaeter)).added).toBe(4);
   });
 
   it("nimmt nur Dateien zurück, keinen Eintrag von Hand oder Abruf", async () => {

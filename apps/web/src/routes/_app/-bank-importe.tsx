@@ -56,8 +56,11 @@ export function ImporteDialog({ konto, onClose }: { konto: { id: string; name: s
       <FormDialog key="zurueck" open title="Import zurücknehmen?" gesperrt={busy} onClose={() => setAuswahl(null)}>
         <form ref={form} onSubmit={onSubmit} noValidate>
           <p style={{ marginBottom: 0 }}>
-            <strong>{auswahl.filename}</strong> hat {umsaetze(auswahl.umsaetze)} angelegt. Jeder bekommt am selben Tag eine Gegenzeile und ist mit ihr
-            verrechnet. Der Kontostand ist danach wie vor dem Import. Gelöscht wird nichts, und rückgängig machen lässt es sich nicht.
+            <strong>{auswahl.filename}</strong>{" "}
+            {auswahl.umsaetze === 0
+              ? "hat nur Umsätze enthalten, die es schon gab. Zurückgenommen steht sie der Rücknahme einer früheren Datei nicht mehr im Weg."
+              : `hat ${umsaetze(auswahl.umsaetze)} angelegt. Jeder bekommt am selben Tag eine Gegenzeile und ist mit ihr verrechnet. Der Kontostand ist danach wie vor dem Import.`}{" "}
+            Gelöscht wird nichts, und rückgängig machen lässt es sich nicht.
           </p>
           <Field label="Grund">
             {(control) => (

@@ -115,6 +115,27 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_import_funde",
+        "name": "openbuch_import_funde_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_import_funde_append_only BEFORE DELETE OR UPDATE ON public.openbuch_import_funde FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_import_funde",
+        "name": "openbuch_import_funde_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_import_funde_audit AFTER INSERT ON public.openbuch_import_funde FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_import_funde",
+        "name": "openbuch_import_funde_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_import_funde_no_truncate BEFORE TRUNCATE ON public.openbuch_import_funde FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_import_zurueckgenommen",
         "name": "openbuch_import_zurueckgenommen_append_only",
         "enabled": "O",
@@ -327,8 +348,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "0ddc3b9d3a579f83ecbb04cbac0ac402afff55b7ed26491bc68305256ab33792",
-        "definitionHash": "8b148aee05ec732f69baed076ea9037368945e8f5f197d0923e19ab050a16379"
+        "sourceHash": "3300aebe394e28a0271b616b54ab63b4fbb07d218a878d5825c84686cf4af080",
+        "definitionHash": "9544f8c68786db121a6894b8e334b9bbc72138dbcdaf7d1e950a9cf9bfaa721c"
       },
       {
         "name": "public.haben_check_payslip()",

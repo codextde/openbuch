@@ -70,14 +70,26 @@ describe.skipIf(!testDatabaseUrl)("Umsätze ausblenden (Postgres)", { timeout: 1
     expect((await liste("offen")).map((z) => z.id)).toEqual([neu, alt, gewollt]);
   });
 
-  it("die Vorprüfung nennt von Hand Ausgeblendetes mit Summe und Grund, nicht das vor dem Beginn", async () => {
+  it("der Beginn liegt weder in der Zukunft noch nach der ersten Buchung am Konto", async () => {
+    const setze = (ab: string | null) => u.bank.setzeBuchhaltungAb(actor, { bankAccountId: u.kontoId, ab }, "2026-11-05");
+    await expect(setze("2026-11-06")).rejects.toThrow("Zukunft");
+    const id = await umsatz(u, -590, "2026-10-02", "Musterbank");
+    await u.bank.allocate(actor, { kind: "gebuehren", transactionId: id, amount: -590 });
+    await expect(setze("2026-10-03")).rejects.toThrow("vom 02.10.2026 gebucht");
+    await setze("2026-10-02");
+    const [zuordnung] = await u.sql<{ id: string }[]>`select id from allocations`;
+    await u.bank.reverseAllocation(actor, zuordnung!.id, "2026-10-02");
+    await setze("2026-10-03");
+  });
+
+  it("die Vorprüfung nennt Ausgeblendetes mit Summe und Grund, auch das vor dem Beginn", async () => {
     const [a, b] = [await umsatz(u, -100, "2026-10-02", "Eins"), await umsatz(u, -250, "2026-10-03", "Zwei")];
     await umsatz(u, -999, "2026-10-01", "Vorher");
     await u.bank.setzeBuchhaltungAb(actor, { bankAccountId: u.kontoId, ab: "2026-10-02" });
-    expect(await hinweise()).toEqual([]);
+    expect(await hinweise()).toEqual([expect.stringMatching(/^1 Bankumsatz ist ausgeblendet .* -9,99\s€: Vor Beginn der Buchhaltung\.$/)]);
     await u.bank.blendeAus(actor, { transactionIds: [a, b], grund: "Doppelt vorhanden" });
     expect(await hinweise()).toEqual([
-      expect.stringMatching(/^2 Bankumsätze sind ausgeblendet und nicht gebucht, zusammen -3,50\s€: Doppelt vorhanden \(2\)\.$/),
+      expect.stringMatching(/^3 Bankumsätze sind ausgeblendet und nicht gebucht, zusammen -13,49\s€: Doppelt vorhanden \(2\), Vor Beginn der Buchhaltung\.$/),
     ]);
   });
 });

@@ -1,5 +1,6 @@
 import { sphaerenAktiv } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { UserError } from "../errors.ts";
 import { MAX_DOCUMENT_SIZE } from "../grenzen.ts";
 import { authMiddleware } from "../middleware.ts";
@@ -7,6 +8,7 @@ import {
   aendereKassenzeile,
   belegzahlungZurKassenzeile,
   bucheTageseinnahme,
+  cashBalance,
   eroeffneKasse,
   eroeffnungSchema,
   erstatteBar,
@@ -20,6 +22,8 @@ import {
   storniereTageseinnahme,
   tageseinnahmeSchema,
   tagesStornoSchema,
+  trinkgeldSchema,
+  zahleTrinkgeldAus,
 } from "../modules/bank/index.ts";
 import { bucheKassenausgabe, kassenausgabeSchema } from "../modules/belege/index.ts";
 import { kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
@@ -66,6 +70,17 @@ export const erstatteBarFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(kassenErstattungSchema)
   .handler(async ({ data, context }) => ({ number: (await erstatteBar(context.user.id, data, today())).number }));
+
+export const zahleTrinkgeldAusFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(trinkgeldSchema)
+  .handler(async ({ data, context }) => ({ number: (await zahleTrinkgeldAus(context.user.id, data, today())).number }));
+
+/** Bestand laut Kassenbuch am Ende eines Tages, für eine nachgetragene Tageseinnahme */
+export const getBestandAm = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(z.iso.date())
+  .handler(({ data }) => cashBalance(undefined, data));
 
 export const getTagesformular = createServerFn({ method: "GET" })
   .middleware([authMiddleware])

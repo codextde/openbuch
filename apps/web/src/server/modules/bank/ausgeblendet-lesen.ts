@@ -42,9 +42,9 @@ export interface AusgeblendeteGruppe {
 }
 
 /**
- * Von Hand ausgeblendete Umsätze der Geschäftskonten je Grund, die größte Gruppe zuerst. Jeder Umsatz dort ist ein
- * Geschäftsvorfall (§ 146 Abs. 1 AO); die Vorprüfung nennt sie, damit keiner unbemerkt fehlt. Umsätze vor „Buchhaltung ab“
- * gehören in die frühere Buchhaltung und fehlen hier.
+ * Ausgeblendete Umsätze der Geschäftskonten im Zeitraum je Grund, die größte Gruppe zuerst. Jeder Umsatz dort ist ein
+ * Geschäftsvorfall (§ 146 Abs. 1 AO); die Vorprüfung nennt sie, damit keiner unbemerkt fehlt, auch die vor „Buchhaltung ab“:
+ * Ob der geprüfte Zeitraum ganz in der früheren Buchhaltung steht, weiß OpenBuch nicht.
  */
 export async function ausgeblendeteUmsaetze(von: string, bis: string, q: Db | Tx = db): Promise<AusgeblendeteGruppe[]> {
   const grund = ausblendgrundSql;
@@ -59,7 +59,6 @@ export async function ausgeblendeteUmsaetze(von: string, bis: string, q: Db | Tx
         ne(schema.bankAccounts.purpose, "privat"),
         bankAccountIncludedSql("bank_transactions.bank_account_id"),
         bankAusgeblendetSql,
-        sql`exists (select 1 from openbuch_umsatz_ausgeblendet a where a.transaction_id = ${t.id})`,
       ),
     )
     .groupBy(sql`1`)

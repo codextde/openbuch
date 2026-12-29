@@ -39,7 +39,7 @@ const ganzerTag = (z: Kassenzeile) => z.tageseinnahmeId !== null;
 /** Beleg und Übernahme storniert man woanders, eine Gegenzeile gar nicht */
 export const zeileStornierbar = (z: Kassenzeile) => (z.kind !== "beleg" || z.belegzahlungId !== null) && z.kind !== "import" && !z.reversesId && !z.reversed;
 
-export const zeileAenderbar = (z: Kassenzeile) => zeileStornierbar(z) && !ganzerTag(z) && z.kind !== "beleg" && z.kind !== "rechnung";
+export const zeileAenderbar = (z: Kassenzeile) => zeileStornierbar(z) && !ganzerTag(z) && !["beleg", "rechnung", "trinkgeld"].includes(z.kind);
 
 /** Der Tag der Gegenzeile: heute oder, solange er nicht gemeldet ist, der Tag der falschen Zeile */
 function StornoTag({
@@ -96,7 +96,7 @@ export function StornoDialog({ zeile, data, onClose, onNotice }: { zeile: Kassen
 
   async function ausfuehren(): Promise<string> {
     if (tag) {
-      const { nummern } = await storniereTag({ data: { id: zeile.tageseinnahmeId!, grund } });
+      const { nummern } = await storniereTag({ data: { id: zeile.tageseinnahmeId!, grund, am } });
       return `Tageseinnahme storniert mit Nr. ${nummern[0]} bis ${nummern.at(-1)}.`;
     }
     if (zeile.belegzahlungId) {
@@ -132,13 +132,13 @@ export function StornoDialog({ zeile, data, onClose, onNotice }: { zeile: Kassen
     >
       <p>
         {tag
-          ? "OpenBuch schreibt zu jeder Zeile des Tages eine Gegenzeile mit neuer Nummer und heutigem Datum und bucht gegen. Die Z-Nummer ist danach wieder frei."
+          ? "OpenBuch schreibt zu jeder Zeile des Tages eine Gegenzeile mit neuer Nummer und bucht gegen. Die Z-Nummer ist danach wieder frei."
           : zeile.belegzahlungId
             ? "OpenBuch schreibt eine Gegenzeile mit neuer Nummer und heutigem Datum und bucht gegen. Der Beleg ist danach wieder offen."
             : "OpenBuch schreibt eine Gegenzeile mit neuer Nummer und bucht gegen."}
       </p>
       {!zeile.belegzahlungId && <GrundFeld value={grund} onChange={setGrund} />}
-      {!zeile.belegzahlungId && !tag && <StornoTag zeile={zeile} today={data.today} am={am} onChange={setAm} />}
+      {!zeile.belegzahlungId && <StornoTag zeile={zeile} today={data.today} am={am} onChange={setAm} />}
     </ConfirmDialog>
   );
 }

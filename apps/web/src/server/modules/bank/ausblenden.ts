@@ -2,8 +2,9 @@ import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { bankAusgeblendetSql, bankOpenAmountSql } from "../../db/bank-open.ts";
-import { db, schema } from "../../db/index.ts";
+import { db, schema, type Tx } from "../../db/index.ts";
 import { umsatzAusgeblendet } from "../../db/openbuch/bankabgleich.ts";
+import { today } from "../../today.ts";
 import { BankError } from "./bank-error.ts";
 import { lockTransactions } from "./payment-booking.ts";
 import { jeUmsatz, type Sammelergebnis, umsatzIdsSchema } from "./sammelaktionen.ts";
@@ -58,7 +59,21 @@ export async function buchhaltungAb(bankAccountId: string, vorschau: string | nu
   return { ab: konto?.ab ?? null, davor };
 }
 
-export async function setzeBuchhaltungAb(actor: string, { bankAccountId, ab }: z.infer<typeof buchhaltungAbSchema>): Promise<void> {
+const tagText = (tag: string) => tag.split("-").reverse().join(".");
+
+/** Ein Beginn in der Zukunft oder nach der ersten Buchung am Konto blendete Umsätze der laufenden Buchhaltung aus */
+async function pruefeBeginn(tx: Tx, bankAccountId: string, ab: string, heute: string): Promise<void> {
+  if (ab > heute) throw new BankError("Das Datum liegt in der Zukunft.");
+  const [erste] = await tx.execute<{ tag: string | null }>(sql`
+    select min(t.booking_date)::text as tag from bank_transactions t join allocations a on a.transaction_id = t.id
+     where t.bank_account_id = ${bankAccountId}::uuid and a.reverses_id is null
+       and not exists (select 1 from allocations r where r.reverses_id = a.id)`);
+  if (erste?.tag && ab > erste.tag) {
+    throw new BankError(`Auf diesem Konto ist schon ein Umsatz vom ${tagText(erste.tag)} gebucht. Die Buchhaltung beginnt spätestens an diesem Tag.`);
+  }
+}
+
+export async function setzeBuchhaltungAb(actor: string, { bankAccountId, ab }: z.infer<typeof buchhaltungAbSchema>, heute = today()): Promise<void> {
   await withActor(actor, async (tx) => {
     const a = schema.bankAccounts;
     const [konto] = await tx
@@ -67,6 +82,7 @@ export async function setzeBuchhaltungAb(actor: string, { bankAccountId, ab }: z
       .where(and(eq(a.id, bankAccountId), isNull(a.excludedAt)))
       .for("update");
     if (!konto) throw new BankError("Das Konto ist ausgeschlossen oder nicht mehr vorhanden.");
+    if (ab) await pruefeBeginn(tx, bankAccountId, ab, heute);
     await tx.execute(sql`update bank_accounts set ${abSpalte} = ${ab}::date where id = ${bankAccountId}::uuid and ${abSpalte} is distinct from ${ab}::date`);
   });
 }

@@ -1,6 +1,12 @@
 import { type BareinnahmeAngabe, bareinnahmeText, formatEuro, parseEuro } from "@haben/core";
+import { useRouter } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
 import { Field } from "../../components/Field.tsx";
 import { Icon } from "../../components/Icon.tsx";
+import { errorMessage, formatDate } from "../../lib/format.ts";
+import type { Notice } from "../../lib/use-action.ts";
+import { type getTagesformular, storniereTageseinnahmeFn } from "../../server/functions/kasse.ts";
 
 /* Felder der Tageseinnahme: Umsatz je Steuersatz und Kartenzahlungen je Anbieter */
 
@@ -50,6 +56,44 @@ export function UmsatzFelder({
         Bruttobeträge vom Z-Bon. Zusammen {formatEuro(summe(saetze.map((s) => umsatz[schluessel(s)] ?? "")))}.
       </p>
     </section>
+  );
+}
+
+type TagOhneUmsatz = Awaited<ReturnType<typeof getTagesformular>>["ohneUmsatz"][number];
+
+/** Z-Bons ohne Umsatz stehen nicht im Kassenbuch, aufheben lassen sie sich deshalb hier */
+export function OhneUmsatz({ tage, onNotice }: { tage: readonly TagOhneUmsatz[]; onNotice: (n: Notice) => void }) {
+  const router = useRouter();
+  const storniere = useServerFn(storniereTageseinnahmeFn);
+  const [busy, setBusy] = useState(false);
+  if (tage.length === 0) return null;
+  async function hebeAuf({ id, zNummer }: TagOhneUmsatz) {
+    setBusy(true);
+    try {
+      await storniere({ data: { id } });
+      await router.invalidate();
+      onNotice({ tone: "ok", text: `Z ${zNummer} aufgehoben, die Nummer ist wieder frei.` });
+    } catch (error) {
+      onNotice({ tone: "danger", text: errorMessage(error) });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="small muted tag-ohne">
+      <span>Ohne Umsatz eingetragen:</span>
+      {tage.map((t) => {
+        const name = [`Z ${t.zNummer}`, t.kasse, formatDate(t.datum)].filter(Boolean).join(" · ");
+        return (
+          <span key={t.id}>
+            {name}{" "}
+            <button type="button" className="btn btn-ghost btn-sm" disabled={busy} aria-label={`${name} aufheben`} onClick={() => void hebeAuf(t)}>
+              Aufheben
+            </button>
+          </span>
+        );
+      })}
+    </div>
   );
 }
 

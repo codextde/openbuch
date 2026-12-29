@@ -170,8 +170,8 @@ function Automatik({ r, setze }: { r: RegelEntwurf; setze: Setze }) {
       </label>
       {r.automatisch && (
         <p className="muted small" style={{ margin: 0 }}>
-          Gilt nach jedem Abruf und Import. Schon gemeldete Monate bucht OpenBuch nicht selbst. Unter Bank zeigt der Filter „Automatisch zugeordnet“, was so
-          gebucht ist.
+          Gilt für Umsätze, die ab jetzt dazukommen; ältere bleiben ein Vorschlag. Schon gemeldete Monate bucht OpenBuch nicht selbst. Unter Bank zeigt der
+          Filter „Automatisch zugeordnet“, was so gebucht ist.
         </p>
       )}
       <label className="checkbox">

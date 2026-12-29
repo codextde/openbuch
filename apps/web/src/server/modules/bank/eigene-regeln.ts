@@ -19,7 +19,7 @@ import {
   sphaerenAktiv,
   sphaerenEinnahmeFehler,
 } from "@haben/core";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
@@ -103,7 +103,8 @@ export async function speichereRegel(actor: string, regel: RegelInput): Promise<
     ownAccountId: mitKategorie ? rest.ownAccountId : null,
     kost1Id: rest.art === "privat" ? null : rest.kost1Id,
     kost2Id: rest.art === "privat" ? null : rest.kost2Id,
-    updatedAt: new Date(),
+    // Ab diesem Moment bucht die Regel neue Umsätze ohne Klick (auto-regeln.ts); wie der Umsatz mit der Uhr der Datenbank
+    updatedAt: sql`now()`,
   };
   return withActor(actor, async (tx) => {
     await pruefeBuchung(tx, regel);

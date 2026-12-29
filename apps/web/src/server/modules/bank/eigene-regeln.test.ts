@@ -51,6 +51,20 @@ describe.skipIf(!testDatabaseUrl)("Eigene Regeln und abgelehnte Vorschläge (Pos
     expect((await automatischZuordnen()).gebucht).toBe(0);
   });
 
+  it("lässt liegen, was schon offen stand, als die Regel gespeichert wurde", async () => {
+    const alt = await umsatz(u, -1_000, "2026-09-01", "Telekom");
+    const id = await regel({ automatisch: true });
+    expect((await automatischZuordnen()).gebucht).toBe(0);
+    expect((await liste(alt)).bestaetigung?.text).toContain("Telefon");
+    await umsatz(u, -2_000, "2026-10-01", "Telekom");
+    expect((await automatischZuordnen()).gebucht).toBe(1);
+    // Weiter gefasst gilt sie wieder nur für das, was danach kommt
+    const kiosk = await umsatz(u, -300, "2026-10-02", "Kiosk");
+    await regel({ id, automatisch: true, gegenpartei: "Telekom, Kiosk" });
+    expect((await automatischZuordnen()).gebucht).toBe(0);
+    expect((await liste(kiosk)).open).toBe(-300);
+  });
+
   it("bucht nicht ohne Klick in ein abgeschlossenes Jahr", async () => {
     await regel({ automatisch: true });
     await umsatz(u, -1_000, "2025-03-01", "Telekom");

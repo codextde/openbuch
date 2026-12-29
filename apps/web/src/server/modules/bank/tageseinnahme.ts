@@ -11,7 +11,7 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { tageseinnahmen, tageseinnahmeZeilen } from "../../db/openbuch/kasse.ts";
-import { openBooks } from "../buchhaltung/index.ts";
+import { openBooks, periodReported } from "../buchhaltung/index.ts";
 import { gbrPartnerNumberSchema } from "../stammdaten/index.ts";
 import { assertNeverNegative, cashBalance, CashError, type CashEntry, createCashEntryIn, reverseCashEntryIn } from "./cash.ts";
 import { storeCashFile } from "./cash-files.ts";
@@ -19,7 +19,8 @@ import { bareinnahmeKostenSchema, bareinnahmeKostenstellen, bookCashIncome } fro
 import { lockCash } from "./cash-lock.ts";
 import type { BankDatei } from "./datei-pruefen.ts";
 import { ausgezahlteKarten } from "./kartenzahlungen-lesen.ts";
-import { bucheKassenArt } from "./kasse-arten.ts";
+import { kassenStornoSchema } from "./kasse-aendern.ts";
+import { bucheKassenArt, offenesTrinkgeld } from "./kasse-arten.ts";
 import { tageseinnahmeGilt, tagMitNummer, zeilenDerTageseinnahme } from "./tageseinnahme-lesen.ts";
 
 /*
@@ -41,7 +42,6 @@ export const tageseinnahmeSchema = z.object({
         betrag: betrag.refine((b) => b > 0, "Betrag fehlt"),
       }),
     )
-    .min(1, "Trage den Umsatz des Tages ein.")
     .max(6),
   karten: z
     .array(z.object({ anbieter: z.string().trim().min(1, "Anbieter fehlt").max(60), betrag: betrag.refine((b) => b > 0, "Betrag fehlt") }))
@@ -62,7 +62,7 @@ export type TageseinnahmeInput = z.input<typeof tageseinnahmeSchema>;
 export interface GebuchteTageseinnahme {
   id: string;
   nummern: number[];
-  /** Gezählt minus Bestand laut Kassenbuch; null ohne Zählung */
+  /** Gezählt minus Bestand laut Kassenbuch am Ende des Tages; null ohne Zählung */
   differenz: number | null;
 }
 
@@ -96,23 +96,26 @@ export async function bucheTageseinnahme(actor: string, input: TageseinnahmeInpu
       }
     }
     await assertNeverNegative(tx, tag.datum, 0);
-    const bestand = await cashBalance(tx);
+    // Nachgetragen zählt der Bestand jenes Tages, nicht der von heute
+    const bestand = await cashBalance(tx, tag.datum);
     const [row] = await tx
       .insert(tageseinnahmen)
       .values({ date: tag.datum, zNummer: tag.zNummer, kasse: tag.kasse, gezaehlt, bestand, createdBy: actor })
       .returning({ id: tageseinnahmen.id });
     const id = row!.id;
-    await tx.insert(tageseinnahmeZeilen).values(gebucht.map((g) => ({ cashEntryId: g.row.id, tageseinnahmeId: id, anbieter: g.anbieter })));
+    if (gebucht.length > 0)
+      await tx.insert(tageseinnahmeZeilen).values(gebucht.map((g) => ({ cashEntryId: g.row.id, tageseinnahmeId: id, anbieter: g.anbieter })));
+    else if (datei) throw new CashError("Ohne Umsatz gibt es keine Zeile, an der der Z-Bon hängen könnte. Trage ihn ohne Datei ein und bewahre ihn auf.");
     if (datei) await tx.insert(schema.cashEntryFiles).values({ cashEntryId: gebucht[0]!.row.id, ...datei });
     return { id, nummern: gebucht.map((g) => g.row.number), differenz: gezaehlt === null ? null : gezaehlt - bestand };
   });
 }
 
-export const tagesStornoSchema = z.object({ id: z.uuid(), grund: z.string().trim().max(200).default("") });
+export const tagesStornoSchema = kassenStornoSchema;
 
-/** Alle Zeilen des Tages heute zurück; ihre Z-Nummer ist danach wieder frei */
+/** Alle Zeilen des Tages zurück, heute oder an ihrem Tag; die Z-Nummer ist danach wieder frei */
 export async function storniereTageseinnahme(actor: string, input: z.input<typeof tagesStornoSchema>, today: string): Promise<{ nummern: number[] }> {
-  const { id, grund } = tagesStornoSchema.parse(input);
+  const { id, grund, am } = tagesStornoSchema.parse(input);
   return withActor(actor, async (tx) => {
     await lockCash(tx);
     const [tag] = await tx
@@ -120,6 +123,10 @@ export async function storniereTageseinnahme(actor: string, input: z.input<typeo
       .from(tageseinnahmen)
       .where(and(eq(tageseinnahmen.id, id), tageseinnahmeGilt));
     if (!tag) throw new CashError("Die Tageseinnahme ist schon storniert.");
+    if (am === "ursprung" && (await periodReported(tx, tag.date))) {
+      throw new CashError("Der Zeitraum dieses Tages ist schon gemeldet oder abgeschlossen. Storniere mit dem heutigen Datum.");
+    }
+    const datum = am === "heute" ? today : tag.date;
     const zeilen = await zeilenDerTageseinnahme(tx, id);
     if (
       (
@@ -130,21 +137,20 @@ export async function storniereTageseinnahme(actor: string, input: z.input<typeo
       ).size > 0
     )
       throw new CashError("Eine Auszahlung ist diesen Kartenzahlungen schon zugeordnet. Hebe sie erst im Bankabgleich auf.");
-    const nummern: number[] = [];
     // Ausgänge zuerst: Ihre Gegenzeilen bringen Geld zurück
     const reihenfolge = [...zeilen].sort((a, b) => a.amount - b.amount);
     const gegenzeilen: CashEntry[] = [];
-    for (const zeile of reihenfolge) gegenzeilen.push(await reverseCashEntryIn(tx, zeile.id, today, { grund, ganzerTag: true }));
-    nummern.push(...gegenzeilen.map((g) => g.number));
-    await assertNeverNegative(tx, gegenzeilen[0]!.date, 0);
+    for (const zeile of reihenfolge) gegenzeilen.push(await reverseCashEntryIn(tx, zeile.id, datum, { grund, ganzerTag: true }));
+    if ((await offenesTrinkgeld(tx)) < 0) throw new CashError("Trinkgeld dieses Tages ist schon ausgezahlt. Storniere zuerst die Auszahlung.");
+    await assertNeverNegative(tx, datum, 0);
     await tx.insert(tageseinnahmen).values({
-      date: gegenzeilen[0]!.date,
+      date: datum,
       zNummer: tag.zNummer,
       kasse: tag.kasse,
-      bestand: await cashBalance(tx),
+      bestand: await cashBalance(tx, datum),
       reversesId: id,
       createdBy: actor,
     });
-    return { nummern };
+    return { nummern: gegenzeilen.map((g) => g.number) };
   });
 }

@@ -16,7 +16,7 @@ import type { Notice } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import type { getCashBook } from "../../server/functions/cash.ts";
 import { erfasseBelegzahlungFn } from "../../server/functions/beleg-zahlung.ts";
-import { bucheKassenausgabeFn, erstatteBarFn } from "../../server/functions/kasse.ts";
+import { bucheKassenausgabeFn, erstatteBarFn, zahleTrinkgeldAusFn } from "../../server/functions/kasse.ts";
 import type { BankKostenwahl } from "./-bank-kostenstellen.tsx";
 import { type EigeneArt, eigeneArtHinweis } from "./-kasse-arten.ts";
 import { KasseKostenstellen } from "./-kasse-kostenstellen.tsx";
@@ -34,6 +34,7 @@ interface FormProps {
 
 export function EigeneArtForm({ art, ...props }: FormProps & { art: EigeneArt }) {
   if (art === "ausgabe") return <AusgabeForm {...props} />;
+  if (art === "trinkgeld") return <TrinkgeldForm {...props} />;
   return art === "belegbar" ? <BelegBarForm {...props} /> : <ErstattungForm {...props} />;
 }
 
@@ -276,6 +277,33 @@ function BelegBarForm(props: FormProps) {
         {(control) => <input {...control} inputMode="decimal" placeholder="0,00" value={betrag} onChange={(e) => setBetrag(e.target.value)} />}
       </Field>
       <Grenze amount={amount ?? 0} date={date} />
+    </Rahmen>
+  );
+}
+
+function TrinkgeldForm(props: FormProps) {
+  const { data } = props;
+  const zahleAus = useServerFn(zahleTrinkgeldAusFn);
+  const [date, setDate] = useState(vorgabeDatum(data));
+  const [betrag, setBetrag] = useState(data.trinkgeldOffen > 0 ? formatDecimal(data.trinkgeldOffen) : "");
+  const amount = parseEuro(betrag);
+  const pruefung = useSubmitCheck({ betrag: amount !== null && amount > 0 ? null : amountError("einen Betrag über 0") }, { feldregeln: true });
+
+  async function buchen() {
+    const { number } = await zahleAus({ data: { date, amount: amount! } });
+    setBetrag("");
+    return `Nr. ${number} gebucht: ${formatEuro(amount!)} Trinkgeld ausgezahlt.`;
+  }
+
+  return (
+    <Rahmen {...props} art="trinkgeld" pruefung={pruefung} date={date} setDate={setDate} buchen={buchen}>
+      <Field
+        label="Betrag (€)"
+        error={pruefung.error("betrag")}
+        hint={data.trinkgeldOffen > 0 ? `Noch nicht ausgezahlt: ${formatEuro(data.trinkgeldOffen)}.` : "Es ist kein Trinkgeld offen."}
+      >
+        {(control) => <input {...control} inputMode="decimal" placeholder="0,00" value={betrag} onChange={(e) => setBetrag(e.target.value)} />}
+      </Field>
     </Rahmen>
   );
 }

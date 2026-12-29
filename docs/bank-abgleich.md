@@ -37,7 +37,7 @@ Unter **Bank › ⋯ › Regeln für Umsätze** legst du fest, wie Umsätze ohne
 - Eine passende Rechnung oder ein passender Beleg geht jeder Regel vor.
 - Passen mehrere Regeln, gilt die mit den meisten Merkmalen.
 - Ausgaben bucht eine Regel **ohne Vorsteuer**. Die gibt es nur mit der Rechnung (§ 15 Abs. 1 Satz 1 Nr. 1 UStG).
-- **Neue Umsätze ohne Klick buchen** gilt nach jedem Abruf und Import. Nicht von selbst bucht OpenBuch Umsätze in schon gemeldeten oder geschlossenen Monaten, Umsätze, die schon einmal zugeordnet waren, und solche einer [externen Quelle](bank-verbinden.md#externe-quelle).
+- **Neue Umsätze ohne Klick buchen** gilt nach jedem Abruf und Import für Umsätze, die nach dem Speichern der Regel dazukommen. Was schon offen steht, schlägt sie nur vor. Nicht von selbst bucht OpenBuch Umsätze in schon gemeldeten oder geschlossenen Monaten, Umsätze, die schon einmal zugeordnet waren, und solche einer [externen Quelle](bank-verbinden.md#externe-quelle).
 
 Hast du dieselbe Gegenpartei dreimal gleich gebucht, bietet der Umsatz **Regel anlegen …** an. Was ohne Klick gebucht ist, zeigt der Filter **Automatisch zugeordnet**.
 
@@ -69,6 +69,8 @@ Eine Datei im falschen Konto oder mit vertauschtem Vorzeichen nimmst du unter **
 
 - **Nur Dateien:** Umsätze aus einem Abruf kämen beim nächsten Mal wieder. Einen Umsatz von Hand [stornierst](bank-von-hand.md) du einzeln.
 - **Nur ganz:** Ist ein Umsatz der Datei zugeordnet, verrechnet, als privat gekennzeichnet oder auf einem [Kontoauszug](bank-kontoauszuege.md), sagt der Dialog das. Hebe es zuerst auf.
+- **Auch in einer späteren Datei:** Umsätze, die schon da sind, legt ein Import nicht noch einmal an. Enthält eine spätere Datei welche davon, nimmst du erst sie zurück, dann die frühere, und importierst die spätere danach neu. Hat ein Abruf sie geliefert, bleibt der Import.
+- **Dubletten:** Ist ein Umsatz der Datei als Dublette bestätigt oder das Original einer Dublette, nimmst du zuerst diese Entscheidung zurück.
 - **Danach neu importieren:** Dieselbe Datei nimmt OpenBuch dann wieder an, auch in einem anderen Konto.
 
 ## Umsätze ausblenden
@@ -82,3 +84,5 @@ Manches in der Liste braucht keine Buchung, etwa ein doppelt vorhandener Umsatz 
 ## Beginn der Buchhaltung
 
 Reichen die Umsätze der Bank weiter zurück als deine Buchhaltung in OpenBuch, trägst du am Konto unter **⋯ › Beginn der Buchhaltung …** den ersten Tag ein. Ältere Umsätze, die ganz offen sind, gelten als ausgeblendet. Einzelne holst du mit **Wieder einblenden** zurück; ohne Datum stehen alle wieder unter „Offen“. Gelöscht wird nichts, und der Kontostand bleibt derselbe.
+
+Der Tag liegt nicht in der Zukunft und nicht nach dem ersten gebuchten Umsatz des Kontos. Prüfst du einen Zeitraum davor, nennt die Vorprüfung auch diese Umsätze mit Zahl und Summe.

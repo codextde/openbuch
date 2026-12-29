@@ -42,6 +42,8 @@ export interface TagesUebersicht {
   kassen: { kasse: string; letzte: number | null; fehlend: number[] }[];
   /** Zuletzt benutzte Anbieter von Kartenzahlungen */
   anbieter: string[];
+  /** Z-Bons ohne eine Zeile im Kassenbuch, die neuesten zuerst; dort stornieren ginge also nicht */
+  ohneUmsatz: { id: string; datum: string; zNummer: number | null; kasse: string }[];
 }
 
 /** Vorgaben für die nächste Tageseinnahme */
@@ -50,7 +52,14 @@ export async function tagesUebersicht(q: Db | Tx = db): Promise<TagesUebersicht>
   const namen = [...new Set(rows.map((r) => r.kasse))];
   const z = tageseinnahmeZeilen;
   const anbieter = await q.select({ anbieter: z.anbieter }).from(z).where(sql`${z.anbieter} <> ''`).groupBy(z.anbieter).orderBy(asc(z.anbieter));
+  const ohneUmsatz = await q
+    .select({ id: t.id, datum: t.date, zNummer: t.zNummer, kasse: t.kasse })
+    .from(t)
+    .where(and(nichtAufgehoben, sql`not exists (select 1 from openbuch_tageseinnahme_zeilen o where o.tageseinnahme_id = ${t.id})`))
+    .orderBy(desc(t.createdAt))
+    .limit(5);
   return {
+    ohneUmsatz,
     kassen: namen.map((kasse) => {
       const nummern = rows.flatMap((r) => (r.kasse === kasse && r.zNummer !== null ? [r.zNummer] : []));
       return { kasse, letzte: nummern.length > 0 ? Math.max(...nummern) : null, fehlend: fehlendeNummern(nummern) };
@@ -59,7 +68,7 @@ export async function tagesUebersicht(q: Db | Tx = db): Promise<TagesUebersicht>
   };
 }
 
-/** Gezähltes Bargeld einer Tageseinnahme gegen den Bestand laut Kassenbuch in diesem Moment */
+/** Gezähltes Bargeld der letzten Tageseinnahme gegen den Bestand laut Kassenbuch am Ende ihres Tages */
 export async function letzteTagesdifferenz(q: Db | Tx = db): Promise<{ id: string; date: string; differenz: Cents; letzteZeile: number } | null> {
   const [row] = await q
     .select({
@@ -67,7 +76,10 @@ export async function letzteTagesdifferenz(q: Db | Tx = db): Promise<{ id: strin
       date: t.date,
       gezaehlt: t.gezaehlt,
       bestand: t.bestand,
-      letzteZeile: sql<number>`(select max(c.number) from openbuch_tageseinnahme_zeilen z join cash_entries c on c.id = z.cash_entry_id where z.tageseinnahme_id = ${t}.id)`,
+      // Ein Z-Bon ohne Umsatz hat keine eigene Zeile; dann zählt, was es beim Eintragen schon gab
+      letzteZeile: sql<number>`coalesce(
+        (select max(c.number) from openbuch_tageseinnahme_zeilen z join cash_entries c on c.id = z.cash_entry_id where z.tageseinnahme_id = ${t}.id),
+        (select max(c.number) from cash_entries c where c.created_at <= ${t}.created_at))`,
     })
     .from(t)
     .where(nichtAufgehoben)

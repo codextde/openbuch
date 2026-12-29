@@ -1,4 +1,4 @@
-import { type Cents, inCents, isKapitalgesellschaft, KASSEN_ARTEN, type KassenArt, kassenArtPosting } from "@haben/core";
+import { type Cents, formatEuro, inCents, isKapitalgesellschaft, KASSEN_ARTEN, type KassenArt, kassenArtPosting } from "@haben/core";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -52,7 +52,9 @@ async function hindernis(q: Db | Tx, date: string | null, ohne?: string): Promis
     .where(and(gilt, eq(c.kind, "eroeffnung")));
   if (schon) return `Der Anfangsbestand steht schon im Kassenbuch (Nr. ${schon.number}). Storniere ihn, wenn er falsch ist.`;
   const [erste] = await q.select({ number: c.number, date: c.date }).from(c).where(gilt).orderBy(asc(c.date), asc(c.number)).limit(1);
-  if (erste && date && date > erste.date) return `Im Kassenbuch gibt es schon frühere Zeilen (Nr. ${erste.number}). Der Anfangsbestand gehört an den Anfang.`;
+  // Ohne Tag fragt die Seite: Wer schon eingetragen hat, hat den Anfang meist als Einlage gebucht und hätte ihn sonst doppelt
+  if (erste && (date === null || date > erste.date))
+    return `Im Kassenbuch gibt es schon frühere Zeilen (Nr. ${erste.number}). Der Anfangsbestand gehört an den Anfang.`;
   return null;
 }
 
@@ -74,5 +76,37 @@ export function eroeffneKasse(actor: string, input: z.input<typeof eroeffnungSch
   });
 }
 
-/** Ob die Seite „Kasse eröffnen“ anbietet: noch kein Anfangsbestand, in welcher Form auch immer */
+/** Ob die Seite „Kasse eröffnen“ anbietet: nur, solange nichts im Kassenbuch steht */
 export const kasseEroeffenbar = async (): Promise<boolean> => (await hindernis(db, null)) === null;
+
+/**
+ * Trinkgeld auf Karte, das den Angestellten am Ende eines Tages noch zusteht und das auch keine spätere Zeile schon verbraucht.
+ * Ohne Tag der kleinste Stand überhaupt: unter null ist mehr ausgezahlt als eingenommen.
+ */
+export async function offenesTrinkgeld(q: Db | Tx = db, tag = ""): Promise<Cents> {
+  const c = schema.cashEntries;
+  const tage = await q
+    .select({ date: c.date, summe: sql<string>`sum(${c.amount})` })
+    .from(c)
+    .where(eq(c.kind, "trinkgeld"))
+    .groupBy(c.date)
+    .orderBy(asc(c.date));
+  const stand = (bis: string) => tage.reduce((summe, t) => (t.date <= bis ? summe + Number(t.summe) : summe), 0);
+  return Math.min(stand(tag), ...tage.filter((t) => t.date > tag).map((t) => stand(t.date)));
+}
+
+export const trinkgeldSchema = z.object({ date: z.iso.date(), amount: inCents(z.number().int().min(1, "Betrag fehlt").max(100_000_000)) });
+
+/** Trinkgeld, das am Tag der Kartenzahlung in der Kasse blieb, geht bar an die Angestellten */
+export function zahleTrinkgeldAus(actor: string, input: z.input<typeof trinkgeldSchema>, today: string): Promise<CashEntry> {
+  const { date, amount } = trinkgeldSchema.parse(input);
+  if (date > today) throw new CashError("Das Datum liegt in der Zukunft.");
+  return withActor(actor, async (tx) => {
+    await lockCash(tx);
+    const offen = await offenesTrinkgeld(tx, date);
+    if (amount > offen) throw new CashError(`An diesem Tag sind nur ${formatEuro(Math.max(offen, 0))} Trinkgeld offen.`);
+    const row = await bucheKassenArt(tx, await openBooks(tx), { kind: "trinkgeld", date, amount: -amount, text: "Trinkgeld ausgezahlt" });
+    await assertNeverNegative(tx, date, 0);
+    return row;
+  });
+}

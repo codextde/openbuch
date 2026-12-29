@@ -1,13 +1,15 @@
 import { FORMAT_NAMEN } from "@haben/import/format-namen";
 import type { StatementFormat } from "@haben/import";
-import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, like, ne, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
-import { bankNeutralizedSql, bankOhneAuszugSql, bankOpenAmountSql, bankPrivateMarkedSql } from "../../db/bank-open.ts";
+import { bankDuplicateConfirmedSql, bankNeutralizedSql, bankOhneAuszugSql, bankOpenAmountSql, bankPrivateMarkedSql } from "../../db/bank-open.ts";
 import { inBloecken, ZEILEN_JE_BLOCK } from "../../db/in-bloecken.ts";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
-import { importZurueckgenommen } from "../../db/openbuch/bankabgleich.ts";
+import { importGilt, importZurueckgenommen } from "../../db/openbuch/bankabgleich.ts";
 import { sha256Of } from "../../storage.ts";
+import { unter } from "./auto-umsaetze.ts";
 import { BankError } from "./bank-error.ts";
 import { lockTransactions } from "./payment-booking.ts";
 
@@ -35,7 +37,10 @@ const zahl = (bedingung: ReturnType<typeof sql>) => sql<number>`count(${t.id}) f
 const stand = {
   umsaetze: sql<number>`count(${t.id})::int`,
   verrechnet: zahl(sql`${bankNeutralizedSql}`),
-  zugeordnet: zahl(sql`not ${bankNeutralizedSql} and ${bankOpenAmountSql} <> ${t.amount}`),
+  dublette: zahl(sql`${bankDuplicateConfirmedSql}`),
+  /** Die bestätigte Dublette zählt nicht mehr: Ginge das Original zurück, fehlte die Zahlung ganz */
+  original: zahl(sql`exists (select 1 from bank_duplicate_reviews d where d.original_transaction_id = ${t}.id and haben_bank_duplicate(d.transaction_id))`),
+  zugeordnet: zahl(sql`not ${bankNeutralizedSql} and not ${bankDuplicateConfirmedSql} and ${bankOpenAmountSql} <> ${t.amount}`),
   privat: zahl(sql`${bankPrivateMarkedSql}`),
   aufAuszug: zahl(sql`not (${bankOhneAuszugSql})`),
 };
@@ -44,14 +49,74 @@ type Stand = Record<keyof typeof stand, number>;
 
 const umsaetzeText = (n: number) => (n === 1 ? "Ein Umsatz ist" : `${n} Umsätze sind`);
 
+/** Hält fest, welche Umsätze ein Import schon vorgefunden hat; `known` sind ihre Dubletten-Hashes (knownHashes) */
+export async function merkeFunde(tx: Tx, bankAccountId: string, importId: string, known: ReadonlySet<string>): Promise<void> {
+  if (known.size === 0) return;
+  await tx.execute(sql`insert into openbuch_import_funde (import_id, transaction_id)
+    select ${importId}::uuid, b.id from bank_transactions b
+     where b.bank_account_id = ${bankAccountId}::uuid and b.dedup_hash = any(${sql.param([...known])}::text[])`);
+}
+
+interface SpaetererFund {
+  importId: string;
+  filename: string;
+  datei: boolean;
+  anzahl: number;
+}
+
+/**
+ * Spätere, geltende Importe, die Umsätze dieser Importe wieder geliefert und deshalb nicht noch einmal angelegt haben. Hat eine
+ * Datei aus der Zeit vor openbuch_import_funde etwas übersprungen, zählt sie, wenn ihr Zeitraum den des Imports berührt.
+ */
+async function spaetereFunde(q: Db | Tx, importIds: readonly string[]): Promise<SpaetererFund[]> {
+  if (importIds.length === 0) return [];
+  const funde = sql`(select bank_import_id, transaction_id from bank_import_transactions
+    union select import_id, transaction_id from openbuch_import_funde) o`;
+  const frueher = alias(i, "frueher");
+  const spaeter = { filename: i.filename, datei: sql<boolean>`${ausDatei}`, createdAt: i.createdAt };
+  const [belegt, moeglich] = await Promise.all([
+    q
+      .select({ importId: t.importId, ...spaeter, anzahl: sql<number>`count(*)::int` })
+      .from(t)
+      .innerJoin(funde, sql`o.transaction_id = ${t.id}`)
+      .innerJoin(i, sql`${i.id} = o.bank_import_id`)
+      .where(and(unter(t.importId, importIds), ne(i.id, t.importId), importGilt))
+      .groupBy(t.importId, i.id),
+    q
+      .select({ importId: frueher.id, ...spaeter, anzahl: sql<number>`0` })
+      .from(frueher)
+      .innerJoin(i, and(eq(i.bankAccountId, frueher.bankAccountId), gt(i.createdAt, frueher.createdAt), gt(i.skipped, 0)))
+      .where(
+        and(
+          unter(frueher.id, importIds),
+          importGilt,
+          ausDatei,
+          sql`${i.periodFrom} <= ${frueher.periodTo} and ${i.periodTo} >= ${frueher.periodFrom}`,
+          sql`not exists (select 1 from openbuch_import_funde f where f.import_id = ${i.id})`,
+        ),
+      ),
+  ]);
+  return [...belegt, ...moeglich].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+}
+
+/** Ohne die Umsätze dieses Imports fehlten sie auch dem späteren: Der hat sie nur wiedererkannt */
+function fundSperre({ filename, datei, anzahl }: SpaetererFund): string {
+  const auch = anzahl === 0 ? "Umsätze daraus hat vielleicht auch" : `${anzahl === 1 ? "Einen Umsatz" : `${anzahl} Umsätze`} hat auch`;
+  return datei
+    ? `${auch} die spätere Datei „${filename}“ geliefert. Nimm sie zuerst zurück und importiere sie danach neu.`
+    : `${auch} ein späterer Abruf geliefert. Sie stimmen also, der Import bleibt.`;
+}
+
 /** Warum der Import so nicht zurückgeht; null, wenn alle Umsätze frei sind */
-function sperre({ umsaetze, zugeordnet, verrechnet, privat, aufAuszug }: Stand): string | null {
-  if (umsaetze === 0) return "Der Import hat keine Umsätze angelegt.";
+function sperre({ zugeordnet, verrechnet, dublette, original, privat, aufAuszug }: Stand, spaeter: SpaetererFund | undefined): string | null {
+  if (original > 0) return `${umsaetzeText(original)} das Original einer bestätigten Dublette. Nimm zuerst diese Entscheidung zurück.`;
+  if (dublette > 0) return `${umsaetzeText(dublette)} als Dublette bestätigt. Nimm zuerst diese Entscheidung zurück.`;
   if (zugeordnet > 0) return `${umsaetzeText(zugeordnet)} zugeordnet. Hebe zuerst die Zuordnung auf.`;
   if (verrechnet > 0) return `${umsaetzeText(verrechnet)} verrechnet. Hebe zuerst die Verrechnung auf.`;
   if (privat > 0) return `${umsaetzeText(privat)} als privat gekennzeichnet. Hebe zuerst die Kennzeichnung auf.`;
   if (aufAuszug > 0) return `${aufAuszug === 1 ? "Ein Umsatz steht" : `${aufAuszug} Umsätze stehen`} auf einem Kontoauszug. Storniere oder ändere ihn zuerst.`;
-  return null;
+  // Zuletzt: Von mehreren späteren Dateien geht die neueste zuerst zurück
+  return spaeter ? fundSperre(spaeter) : null;
 }
 
 async function ladeImporte(q: Db | Tx, bedingung: ReturnType<typeof eq>) {
@@ -81,11 +146,26 @@ async function ladeImporte(q: Db | Tx, bedingung: ReturnType<typeof eq>) {
 /** Importierte Dateien eines Kontos, die neueste zuerst, mit dem, was einer Rücknahme im Weg steht */
 export async function listDateiImporte(bankAccountId: string) {
   const zeilen = await ladeImporte(db, eq(i.bankAccountId, bankAccountId));
-  return zeilen.map(({ zugeordnet, verrechnet, privat, aufAuszug, zurueckAm, grund, format, ...rest }) => ({
-    ...rest,
+  const funde = await spaetereFunde(
+    db,
+    zeilen.map((zeile) => zeile.id),
+  );
+  return zeilen.map(({ zurueckAm, grund, format, id, bankAccountId: konto, filename, periodFrom, periodTo, createdAt, ...stand }) => ({
+    id,
+    bankAccountId: konto,
+    filename,
+    periodFrom,
+    periodTo,
+    createdAt,
+    umsaetze: stand.umsaetze,
     formatName: FORMAT_NAMEN[format as StatementFormat] ?? format,
     zurueckgenommen: zurueckAm && grund ? { am: zurueckAm, grund } : null,
-    sperre: zurueckAm ? null : sperre({ umsaetze: rest.umsaetze, zugeordnet, verrechnet, privat, aufAuszug }),
+    sperre: zurueckAm
+      ? null
+      : sperre(
+          stand,
+          funde.findLast((f) => f.importId === id),
+        ),
   }));
 }
 
@@ -112,7 +192,7 @@ export async function nimmImportZurueck(actor: string, input: z.input<typeof imp
     const [imp] = await ladeImporte(tx, eq(i.id, importId));
     if (!imp) throw new BankError("Zurücknehmen lassen sich nur Importe aus einer Auszugsdatei.");
     if (imp.zurueckAm) return { umsaetze: imp.umsaetze };
-    const grundDagegen = sperre(imp);
+    const grundDagegen = sperre(imp, (await spaetereFunde(tx, [importId])).at(-1));
     if (grundDagegen) throw new BankError(grundDagegen);
     await schreibeGegenzeilen(tx, actor, imp, grund);
     return { umsaetze: imp.umsaetze };

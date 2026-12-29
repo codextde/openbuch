@@ -40,3 +40,27 @@ BEGIN
   );
 END;
 $$;
+
+-- Umsätze, die ein Import schon vorgefunden und deshalb nicht noch einmal angelegt hat. Haben hält das nur für Abrufe über
+-- Kennungen fest (bank_import_transactions) und wertet es für Dubletten aus; hier steht es für Dateien und FinTS, damit die
+-- Rücknahme eines Imports keinem späteren seine Umsätze nimmt.
+CREATE TABLE openbuch_import_funde (
+  import_id uuid NOT NULL REFERENCES bank_imports(id),
+  transaction_id uuid NOT NULL REFERENCES bank_transactions(id),
+  PRIMARY KEY (import_id, transaction_id)
+);
+CREATE INDEX openbuch_import_funde_transaction ON openbuch_import_funde (transaction_id);
+CREATE TRIGGER openbuch_import_funde_append_only BEFORE UPDATE OR DELETE ON openbuch_import_funde
+  FOR EACH ROW EXECUTE FUNCTION haben_append_only();
+CREATE TRIGGER openbuch_import_funde_no_truncate BEFORE TRUNCATE ON openbuch_import_funde
+  FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate();
+CREATE TRIGGER openbuch_import_funde_audit AFTER INSERT ON openbuch_import_funde
+  FOR EACH ROW EXECUTE FUNCTION haben_audit();
+DO $$
+BEGIN
+  EXECUTE format(
+    'CREATE OR REPLACE FUNCTION haben_audited_append_only_tables() RETURNS text[] LANGUAGE sql IMMUTABLE AS %L',
+    'SELECT ' || quote_literal(array_append(haben_audited_append_only_tables(), 'openbuch_import_funde')::text) || '::text[]'
+  );
+END;
+$$;

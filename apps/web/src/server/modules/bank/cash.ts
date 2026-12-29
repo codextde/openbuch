@@ -65,8 +65,9 @@ async function cashByDay(q: Db | Tx): Promise<Map<string, Cents>> {
   return days;
 }
 
-/** Bestand laut Kassenbuch über alle Zeilen, wie „Bestand heute“ auf der Seite Kasse */
-export const cashBalance = async (q: Db | Tx = db): Promise<Cents> => [...(await cashByDay(q)).values()].reduce((sum, amount) => sum + amount, 0);
+/** Bestand laut Kassenbuch über alle Zeilen, wie „Bestand heute“ auf der Seite Kasse; mit `bis` am Ende dieses Tages */
+export const cashBalance = async (q: Db | Tx = db, bis?: string): Promise<Cents> =>
+  [...(await cashByDay(q))].reduce((sum, [day, amount]) => (bis === undefined || day <= bis ? sum + amount : sum), 0);
 
 /**
  * Warum der Bestand mit der neuen Bewegung an einem Tag ab ihrem Datum negativ würde; null = er reicht. Ohne Sperre, auch
