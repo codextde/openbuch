@@ -80,12 +80,24 @@ Was an die Bank geht: Produktnummer und Version von Haben, Anmeldename und PIN u
 
 Die PIN speichert Haben verschlüsselt in der Datenbank wie das SMTP-Passwort, damit der tägliche Abruf ohne dich läuft; im Audit-Log steht sie nicht. Eine TAN speichert Haben nie. Zahlungen auslösen kann Haben über FinTS nicht.
 
+### PIN nicht speichern und eigener Zugang
+
+- **PIN nicht speichern:** Ohne den Haken bei **Für den täglichen Abruf speichern** vergisst OpenBuch die PIN nach dem Abruf. Der tägliche Abruf entfällt, **Jetzt abrufen** fragt nach ihr.
+- **Eigener Zugang:** Hat eine zweite Person einen eigenen Anmeldenamen bei der Bank, trägt sie ihn unter **Einstellungen › Bank › Stand und Zugang** mit **Eigenen Zugang nutzen …** ein. Ihre Abrufe und Freigaben laufen dann über ihn, die PIN tippt sie jedes Mal ein. Der tägliche Abruf nutzt weiter den Zugang der Verbindung.
+
+### Kreditkarten, Kontostand und Kontoauszüge
+
+- **Kreditkarten** stehen beim Verbinden mit in der Kontenliste, wenn die Bank ihre Umsätze über FinTS nennt. OpenBuch legt je Karte ein Konto mit den letzten vier Ziffern an. Der Umsatz trägt den Tag des Kaufs, bei fremder Währung nennt der Verwendungszweck Betrag und Kurs.
+- **Kontostand:** **Stand und Zugang** zeigt je Konto, was die Bank zuletzt nannte: gebucht, vorgemerkt, Kreditlinie und verfügbar.
+- **Kontoauszüge als PDF** holt OpenBuch auf Wunsch jeden Monat: [Kontoauszüge über FinTS](bank-kontoauszuege.md#über-fints-holen).
+
 ### Wenn etwas schiefgeht
 
 | Status an der Verbindung | Was du tust |
 | --- | --- |
 | **TAN nötig** | Banken verlangen auch zum Lesen regelmäßig eine TAN, spätestens nach 180 Tagen ([Art. 10 der Delegierten Verordnung (EU) 2018/389](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02018R0389-20230725)). **Jetzt abrufen** klicken und freigeben. Push-Anfragen, die der tägliche Abruf oder ein [KI-Assistent](ki-assistenten-aufgaben.md#bankabgleich-im-gespräch) auslöst, musst du nicht freigeben. |
 | **Fehler** mit dem Text der Bank | Haben versucht es nicht wieder, denn nach wenigen falschen PINs sperrt die Bank den Zugang. Unter **Zugang ändern** die neue PIN eintragen. Lehnt die Bank den Zeitraum ab, dort einen späteren Tag unter **Umsätze abrufen ab** wählen. |
+| **Fehler** mit einem Code der Bank, etwa 9931 | **Stand und Zugang** erklärt die häufigsten Codes und nennt den nächsten Schritt, auch, wann derselbe Fehler bei dieser Bank schon einmal vorbeiging. |
 | Fehler beim Lesen der Umsätze | Bleibt er, die Umsätze dieses Kontos ab dem Tag nach dem letzten vorhandenen als Datei aus dem Online-Banking importieren; der Abruf macht danach weiter. |
 
 Ist die Bank nur nicht erreichbar, bleibt die Verbindung aktiv, und Haben versucht es am nächsten Tag wieder.

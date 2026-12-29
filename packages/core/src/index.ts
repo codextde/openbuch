@@ -279,3 +279,5 @@ export { einzelKapitalZuordnung } from "./ebilanz-privatkapital.ts";
 export * from "./tags.ts";
 export * from "./textzeilen.ts";
 export * from "./openbuch/kontakte.ts";
+export * from "./auszugsmonate.ts";
+export * from "./bankfehler.ts";

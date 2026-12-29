@@ -7,5 +7,6 @@
   "lohn-kern_0001_stammdaten",
   "lohn-kern_0002_einstellungen_audit",
   "zahlungen_0001_ueberweisungen",
-  "zahlungen_0002_steuern"
+  "zahlungen_0002_steuern",
+  "zahlungen_0003_bankzugang"
 ]

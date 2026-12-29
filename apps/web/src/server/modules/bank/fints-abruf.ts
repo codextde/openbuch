@@ -1,5 +1,6 @@
 import { type FintsClient, type FintsKonto, fintsClient, fintsStatement, fintsUmsaetze, fintsVormerkungen } from "@haben/import";
 import { and, eq } from "drizzle-orm";
+import { normalizeIban } from "./accounts.ts";
 import { abzurufendeKonten, kontenOhneAbruf } from "./konto-stilllegen.ts";
 import { abrufLaeuft, einzelnerAbruf } from "./abruf-sperre.ts";
 import { zuordnenNachImport } from "./auto-zuordnung.ts";
@@ -9,6 +10,9 @@ import { AUTO_SYNC_INTERVAL_MS, BANK_SYNC_ACTOR } from "./bank-sync.ts";
 import { syncStart } from "./abruf-beginn.ts";
 import { mitAbrufstand } from "./konto-uebernahme.ts";
 import { fintsGeheimnisLesen, fintsGeheimnisVerschluesseln } from "./fints-geheim.ts";
+import { istKarte, kartenAbruf, kartenbeginn, karteSpeichern, kontoKennung } from "./fints-karte.ts";
+import { type EigenerZugang, eigenerZugang, eigenerZugangNachAbruf, pinFragen } from "./fints-pin.ts";
+import { zugabenHolen } from "./fints-zugaben.ts";
 import { fintsConfigured, fintsProduktOderFehler } from "./fints-produkt.ts";
 import { type FintsSchritt, imDialog, mitTan, vorgaengeBeenden, vorgangWartet } from "./fints-vorgang.ts";
 import { speichernMitVormerkungen, verwaisteVormerkungenLoeschen } from "./vormerkungen.ts";
@@ -31,8 +35,13 @@ export interface Abruf {
   actor: string;
   id: string;
   client: FintsClient;
-  /** Geht mit den Bankdaten wieder verschlüsselt in die Zeile */
+  /** Geht mit den Bankdaten wieder verschlüsselt in die Zeile, sofern die PIN gespeichert wird */
   pin: string;
+  pinGespeichert: boolean;
+  /** Eigener Zugang der Person (fints-eigener.ts): Bankdaten gehen dorthin, die Verbindung behält ihren Status */
+  eigenerZugang?: string;
+  /** Die Bank verlangte in diesem Lauf eine TAN; dann holt er keine Zugaben, die eine zweite auslösen könnten */
+  tanGebraucht?: boolean;
   /** Kundensystem-ID zu Beginn; beim Verbinden fordert lib-fints bei der Bank eine neue an (HKSYN) */
   kundensystem: string;
   today: string;
@@ -56,10 +65,12 @@ export interface Abruf {
   konten: AbrufKonto[];
 }
 
+const gespeichertePin = (a: Abruf): string => (a.pinGespeichert ? a.pin : "");
+
 /** Ob der gespeicherte Zugang noch der vom Beginn des Abrufs ist. Die Kundensystem-ID zeigt „Zugang ändern“ auch bei gleicher PIN */
 function zugangVomBeginn(a: Abruf, ciphertext: Buffer): boolean {
   const { pin, bankdaten } = fintsGeheimnisLesen(ciphertext);
-  return pin === a.pin && bankdaten.systemId === a.kundensystem;
+  return pin === gespeichertePin(a) && bankdaten.systemId === a.kundensystem;
 }
 
 /**
@@ -73,12 +84,22 @@ async function abschliessen(a: Abruf, fehler: string | null, status: "aktiv" | "
   await withActor(a.actor, async (tx) => {
     const { ciphertext, accounts, id } = schema.fintsConnections;
     const [jetzt] = await tx.select({ ciphertext, accounts }).from(schema.fintsConnections).where(eq(id, a.id)).for("update");
-    if (!jetzt || !zugangVomBeginn(a, jetzt.ciphertext)) return;
+    if (!jetzt) return;
+    if (a.eigenerZugang) {
+      await eigenerZugangNachAbruf(tx, a);
+      if (fehler === null)
+        await tx
+          .update(schema.fintsConnections)
+          .set({ accounts: mitAbrufstand(jetzt.accounts, a.accounts), lastSyncAt: new Date() })
+          .where(eq(id, a.id));
+      return verwaisteVormerkungenLoeschen(tx);
+    }
+    if (!zugangVomBeginn(a, jetzt.ciphertext)) return;
     await tx
       .update(schema.fintsConnections)
       .set({
         accounts: mitAbrufstand(jetzt.accounts, a.accounts),
-        ciphertext: fintsGeheimnisVerschluesseln({ pin: a.pin, bankdaten: a.client.config.bankingInformation }),
+        ciphertext: fintsGeheimnisVerschluesseln({ pin: gespeichertePin(a), bankdaten: a.client.config.bankingInformation }),
         lastError: fehler,
         ...(fehler === null ? { lastSyncAt: new Date() } : {}),
         ...(status ? { status } : {}),
@@ -184,9 +205,10 @@ async function kontenAbrufenEinmal(a: Abruf, index = 0): Promise<FintsSchritt> {
   while (i < a.accounts.length && ohneAbruf.has(a.accounts[i]!.bankAccountId)) i++;
   const account = a.accounts[i];
   if (!account) return abschliessen(a, null, "aktiv");
-  const konto = a.client.config.bankingInformation.upd?.bankAccounts.find((k) => k.iban?.replace(/\s/g, "").toUpperCase() === account.iban);
-  if (!konto) return abschliessen(a, `Die Bank meldet das Konto …${account.iban.slice(-4)} nicht mehr. Bitte die Verbindung neu einrichten.`, "fehler");
+  const konto = a.client.config.bankingInformation.upd?.bankAccounts.find((k) => kontoKennung(k, normalizeIban) === account.uid);
+  if (!konto) return abschliessen(a, `Die Bank meldet das Konto …${account.uid.slice(-4)} nicht mehr. Bitte die Verbindung neu einrichten.`, "fehler");
   const { from } = await syncStart(account, a.today, "fints");
+  if (istKarte(account)) return karteAbrufen(a, i, konto, kartenbeginn(account, from));
   let antwort;
   try {
     antwort = await fintsUmsaetze(a.client, konto, from, a.today);
@@ -198,9 +220,34 @@ async function kontenAbrufenEinmal(a: Abruf, index = 0): Promise<FintsSchritt> {
   }
   return mitTan(a.actor, antwort, {
     verbindungId: a.id,
-    weiter: (w) => fintsUmsaetze(a.client, konto, from, a.today, w),
+    weiter: (w) => {
+      a.tanGebraucht = true;
+      return fintsUmsaetze(a.client, konto, from, a.today, w);
+    },
     fertig: async (statements) => {
       await speichern(a, i, konto, statements, from);
+      return zugabenHolen(a, konto, account, () => kontenAbrufen(a, i + 1));
+    },
+    abgelehnt: (meldung) => abschliessen(a, `Abruf fehlgeschlagen: ${meldung}`, "fehler"),
+    ausfall: (error) => abschliessen(a, `Abruf fehlgeschlagen: ${fehlertext(error)}`, null),
+  });
+}
+
+/** Umsätze einer Kreditkarte; ihre Aufträge sind andere als beim Konto, der Ablauf ist derselbe */
+async function karteAbrufen(a: Abruf, i: number, konto: FintsKonto, from: string): Promise<FintsSchritt> {
+  const antwort = await kartenAbruf(a, konto, from).catch((error: unknown) => fehlertext(error));
+  if (typeof antwort === "string") return abschliessen(a, `Abruf fehlgeschlagen: ${antwort}`, null);
+  if (antwort.art === "tan" && !a.interaktiv) {
+    return abschliessen(a, "Die Bank verlangt eine TAN. Unter Bank „Jetzt abrufen“ wählen und mit TAN bestätigen.", "tan");
+  }
+  return mitTan(a.actor, antwort, {
+    verbindungId: a.id,
+    weiter: (w) => {
+      a.tanGebraucht = true;
+      return kartenAbruf(a, konto, from, w);
+    },
+    fertig: async (daten) => {
+      await karteSpeichern(a, i, daten, from);
       return kontenAbrufen(a, i + 1);
     },
     abgelehnt: (meldung) => abschliessen(a, `Abruf fehlgeschlagen: ${meldung}`, "fehler"),
@@ -213,7 +260,9 @@ async function abrufStarten(actor: string, verbindungId: string, today: string, 
   // Wie in abruf-sperre.ts, auch für die wartenden Vorgänge
   const id = verbindungId.toLowerCase();
   if (vorgangWartet(id, interaktiv ? actor : undefined)) {
-    throw new BankError("Diese Verbindung ruft gerade jemand anderes ab und muss das noch bei der Bank freigeben. Versuche es in zehn Minuten noch einmal.");
+    throw new BankError(
+      "Diese Verbindung ruft gerade jemand anderes ab und muss das noch bei der Bank freigeben, oder ein Zahlungsauftrag wartet auf seine Freigabe. Versuche es in zehn Minuten noch einmal.",
+    );
   }
   return einzelnerAbruf(id, () => {
     // Die eigenen: Beim Neuladen verliert die Seite ihren Schritt
@@ -226,15 +275,37 @@ async function abrufStarten(actor: string, verbindungId: string, today: string, 
 async function mitGespeichertemZugang(actor: string, id: string, today: string, interaktiv: boolean, ausloeser: AbrufAusloeser): Promise<FintsSchritt> {
   const [c] = await db.select().from(schema.fintsConnections).where(eq(schema.fintsConnections.id, id));
   if (!c) throw new BankError("Verbindung nicht gefunden.");
+  const eigener = await eigenerZugang(id, actor);
+  if (eigener || !c.pinStored) {
+    if (!interaktiv) throw new BankError("Die PIN dieser Verbindung ist nicht gespeichert. Rufe selbst unter Bank mit „Jetzt abrufen“ ab.");
+    return pinFragen(actor, id, eigener?.login ?? c.login, (pin) => mitZugang({ actor, c, eigener, pin, today, interaktiv, ausloeser }));
+  }
+  return mitZugang({ actor, c, eigener: null, pin: null, today, interaktiv, ausloeser });
+}
+
+interface Start {
+  actor: string;
+  c: typeof schema.fintsConnections.$inferSelect;
+  /** Eigener Zugang der Person, sonst gilt der der Verbindung */
+  eigener: EigenerZugang | null;
+  /** Eingetippte PIN; null = die gespeicherte */
+  pin: string | null;
+  today: string;
+  interaktiv: boolean;
+  ausloeser: AbrufAusloeser;
+}
+
+async function mitZugang({ actor, c, eigener, pin: eingetippt, today, interaktiv, ausloeser }: Start): Promise<FintsSchritt> {
+  const { id } = c;
   const konten = await abzurufendeKonten(c.accounts);
   const gestartetAm = new Date();
   // let: PIN und Bankdaten entstehen vor dem Lauf; scheitert das, gehört es noch als Zeile ins Protokoll
   let start: ReturnType<typeof fintsGeheimnisLesen>;
   try {
-    const { pin, bankdaten } = fintsGeheimnisLesen(c.ciphertext);
+    const { pin, bankdaten } = fintsGeheimnisLesen((eigener ?? c).ciphertext);
     // Produkt und Client entstehen vor dem Lauf; ein Fehler hier gehört noch als Zeile ins Protokoll (#2874)
     fintsProduktOderFehler();
-    start = { pin, bankdaten };
+    start = { pin: eingetippt ?? pin, bankdaten };
   } catch (error) {
     await schreibeAbrufLauf(actor, {
       anbieter: "bank",
@@ -251,14 +322,16 @@ async function mitGespeichertemZugang(actor: string, id: string, today: string, 
   }
   const client = fintsClient(
     fintsProduktOderFehler(),
-    { url: c.url, blz: c.bankCode, benutzer: c.login, kundenId: c.customerId, pin: start.pin },
-    { bankingInformation: start.bankdaten, tanVerfahren: c.tanMethod, tanMedium: c.tanMedium },
+    { url: c.url, blz: c.bankCode, benutzer: (eigener ?? c).login, kundenId: (eigener ?? c).customerId, pin: start.pin },
+    { bankingInformation: start.bankdaten, tanVerfahren: (eigener ?? c).tanMethod, tanMedium: (eigener ?? c).tanMedium },
   );
   return kontenAbrufen({
     actor,
     id,
     client,
     pin: start.pin,
+    pinGespeichert: c.pinStored,
+    eigenerZugang: eigener?.id,
     kundensystem: start.bankdaten.systemId,
     today,
     interaktiv,
@@ -291,14 +364,15 @@ export async function fintsAbrufenOhneTan(actor: string, id: string, today = tod
 export async function runDueFintsSyncs(now = new Date()): Promise<{ synced: number; added: number; errors: string[] }> {
   const summary = { synced: 0, added: 0, errors: [] as string[] };
   if (!fintsConfigured()) return summary;
-  const { id, bankName, lastSyncAt, status } = schema.fintsConnections;
-  const aktive = await db.select({ id }).from(schema.fintsConnections).where(eq(status, "aktiv"));
+  const { id, bankName, lastSyncAt, status, pinStored } = schema.fintsConnections;
+  const bereit = and(eq(status, "aktiv"), eq(pinStored, true));
+  const aktive = await db.select({ id }).from(schema.fintsConnections).where(bereit);
   for (const aktiv of aktive) {
     // Vor jedem Abruf neu lesen: Hat jemand inzwischen von Hand abgerufen und die Bank die PIN abgelehnt, zählte sie noch einmal als Fehlversuch
     const [row] = await db
       .select({ id, bankName, lastSyncAt })
       .from(schema.fintsConnections)
-      .where(and(eq(id, aktiv.id), eq(status, "aktiv")));
+      .where(and(eq(id, aktiv.id), bereit));
     if (!row) continue;
     if (row.lastSyncAt && now.getTime() - row.lastSyncAt.getTime() < AUTO_SYNC_INTERVAL_MS) continue;
     // Zählt nicht als Versuch: Der nächste stündliche Lauf nimmt die Verbindung wieder

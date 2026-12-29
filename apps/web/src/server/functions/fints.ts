@@ -16,6 +16,7 @@ export const continueFints = createServerFn({ method: "POST" })
     z.object({
       vorgang: z.string().min(1).max(100),
       tan: z.string().max(100).optional(),
+      pin: z.string().max(100).optional(),
       verfahren: z.number().int().min(0).max(999).optional(),
       medium: z.string().max(100).optional(),
       /** IBANs der gewählten Konten; eine IBAN hat höchstens 34 Zeichen */

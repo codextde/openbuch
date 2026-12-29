@@ -1,13 +1,23 @@
-import { type FintsClient, type FintsKonto, type FintsZugang, fintsClient, fintsKonten, fintsSynchronisieren, fintsTanVerfahren } from "@haben/import";
+import {
+  type FintsClient,
+  type FintsKonto,
+  type FintsZugang,
+  fintsClient,
+  fintsKarten,
+  fintsKonten,
+  fintsSynchronisieren,
+  fintsTanVerfahren,
+} from "@haben/import";
 import { and, desc, eq, inArray, isNotNull, isNull, max, min, or } from "drizzle-orm";
 import { z } from "zod";
-import { accountForIban, normalizeIban } from "./accounts.ts";
+import { normalizeIban } from "./accounts.ts";
 import { BankError } from "./bank-error.ts";
 import { zustimmungenBeenden } from "./eb-verbindungen.ts";
 import { addDays } from "./abruf-beginn.ts";
 import { alsAbruf } from "./abruf-sperre.ts";
 import { kontenAbrufen } from "./fints-abruf.ts";
 import { fintsGeheimnisVerschluesseln } from "./fints-geheim.ts";
+import { bankkontoAnlegen, kennungSql, kontoKennung } from "./fints-karte.ts";
 import { fintsProduktOderFehler } from "./fints-produkt.ts";
 import { type FintsSchritt, imDialog, mitTan, vorgangMerken, vorgaengeBeenden } from "./fints-vorgang.ts";
 import { abzurufendeKonten, kontenOhneAbruf } from "./konto-stilllegen.ts";
@@ -51,6 +61,8 @@ export const fintsVerbindenSchema = z.object({
   benutzer: z.string().trim().min(1, "Der Anmeldename fehlt.").max(100),
   kundenId: z.string().trim().max(100).optional(),
   pin: z.string().min(1, "Die PIN fehlt.").max(100),
+  /** false: Die Person tippt die PIN bei jedem Abruf ein (fints-pin.ts) */
+  pinSpeichern: z.boolean().default(true),
   /** Erster Abruf neuer Konten ab diesem Tag; fehlt = ab Jahresbeginn */
   fetchFrom: z.iso.date().nullish(),
   /** Bei „Zugang ändern“: ob die Person den Tag im Formular stehen gelassen hat; fehlt beim Hinzufügen einer Bank */
@@ -63,7 +75,10 @@ interface Verbindung {
   zugang: FintsZugang;
   fetchFrom: string | null;
   fetchFromUnchanged: boolean | undefined;
+  pinSpeichern: boolean;
   today: string;
+  /** Geht nach Anmeldung und TAN-Verfahren hier weiter statt mit der Kontenwahl (fints-eigener.ts) */
+  dann?: () => Promise<FintsSchritt>;
 }
 
 const fehler = async (meldung: string): Promise<FintsSchritt> => ({ art: "fertig", ok: false, meldung, hinweise: [], neu: 0 });
@@ -90,8 +105,15 @@ export async function fintsVerbinden(actor: string, input: z.input<typeof fintsV
   const data = fintsVerbindenSchema.parse(input);
   if (data.fetchFrom && data.fetchFrom > today) throw new BankError("Der Abruf kann nicht in der Zukunft beginnen.");
   const zugang: FintsZugang = { url: data.url, blz: data.blz, benutzer: data.benutzer, kundenId: data.kundenId || null, pin: data.pin };
-  const abruf = { fetchFrom: data.fetchFrom ?? null, fetchFromUnchanged: data.fetchFromUnchanged };
+  const abruf = { fetchFrom: data.fetchFrom ?? null, fetchFromUnchanged: data.fetchFromUnchanged, pinSpeichern: data.pinSpeichern };
   const v: Verbindung = { actor, client: fintsClient(produkt, zugang), zugang, ...abruf, today };
+  return imDialog(() => synchronisieren(v, () => verfahrenWaehlen(v)));
+}
+
+/** Meldet einen weiteren Zugang bei der Bank an, samt TAN-Verfahren, und geht mit `dann` weiter; gespeichert wird hier nichts */
+export function zugangAnmelden(actor: string, zugang: FintsZugang, today: string, dann: (client: FintsClient) => Promise<FintsSchritt>): Promise<FintsSchritt> {
+  const client = fintsClient(fintsProduktOderFehler(), zugang);
+  const v: Verbindung = { actor, client, zugang, fetchFrom: null, fetchFromUnchanged: undefined, pinSpeichern: false, today, dann: () => dann(client) };
   return imDialog(() => synchronisieren(v, () => verfahrenWaehlen(v)));
 }
 
@@ -126,7 +148,8 @@ async function mediumWaehlen(v: Verbindung): Promise<FintsSchritt> {
   return { art: "verfahren", vorgang, verfahren: [{ id: gewaehlt.id, name: gewaehlt.name, medien: gewaehlt.medien }] };
 }
 
-const ibanVon = (konto: FintsKonto) => normalizeIban(konto.iban!);
+/** IBAN des Kontos, bei einer Kreditkarte ohne IBAN ihre Kennung (fints-karte.ts) */
+const ibanVon = (konto: FintsKonto) => kontoKennung(konto, normalizeIban);
 
 /** Derselbe Zugang: gleiche Bankleitzahl und gleicher Anmeldename */
 const derselbeZugang = (v: Verbindung) => and(eq(schema.fintsConnections.bankCode, v.zugang.blz), eq(schema.fintsConnections.login, v.zugang.benutzer));
@@ -138,11 +161,11 @@ const derselbeZugang = (v: Verbindung) => and(eq(schema.fintsConnections.bankCod
 async function vorwahl(v: Verbindung, ibans: string[]): Promise<Set<string>> {
   const [bisher] = await db.select({ accounts: schema.fintsConnections.accounts }).from(schema.fintsConnections).where(derselbeZugang(v));
   const ausgeschlossen = await db
-    .select({ iban: schema.bankAccounts.iban })
+    .select({ iban: kennungSql })
     .from(schema.bankAccounts)
-    .where(and(inArray(schema.bankAccounts.iban, ibans), or(isNotNull(schema.bankAccounts.excludedAt), isNotNull(schema.bankAccounts.closedOn))));
+    .where(and(inArray(kennungSql, ibans), or(isNotNull(schema.bankAccounts.excludedAt), isNotNull(schema.bankAccounts.closedOn))));
   const nein = new Set(ausgeschlossen.map((a) => a.iban));
-  return new Set(ibans.filter((iban) => (bisher ? bisher.accounts.some((a) => a.iban === iban) : true) && !nein.has(iban)));
+  return new Set(ibans.filter((iban) => (bisher ? bisher.accounts.some((a) => a.uid === iban) : true) && !nein.has(iban)));
 }
 
 /**
@@ -150,7 +173,8 @@ async function vorwahl(v: Verbindung, ibans: string[]): Promise<Set<string>> {
  * kein Konto in Haben und keine Umsätze. Mit nur einem Konto gibt es nichts zu wählen.
  */
 async function kontenWaehlen(v: Verbindung): Promise<FintsSchritt> {
-  const konten = fintsKonten(v.client);
+  if (v.dann) return v.dann();
+  const konten = kontenUndKarten(v.client);
   if (konten.abrufbar.length === 0) {
     return fehler(
       konten.fremdwaehrung.length > 0
@@ -177,8 +201,15 @@ async function kontenWaehlen(v: Verbindung): Promise<FintsSchritt> {
   };
 }
 
+/** Abrufbare Konten, dahinter die Kreditkarten */
+function kontenUndKarten(client: FintsClient): ReturnType<typeof fintsKonten> {
+  const { abrufbar, fremdwaehrung, ohneIban } = fintsKonten(client);
+  const karten = fintsKarten(client);
+  return { abrufbar: [...abrufbar, ...karten], fremdwaehrung, ohneIban: ohneIban - karten.length };
+}
+
 function hinweiseZuKonten(neu: string[], abgewaehlt: string[], ohneIban: number, fremd: string[]): string[] {
-  const ohne = ohneIban > 0 ? `${ohneIban} Konten ohne IBAN oder ohne Umsatzabruf (z. B. Kreditkarten, Depots) ruft Haben nicht ab.` : null;
+  const ohne = ohneIban > 0 ? `${ohneIban} Konten ohne Umsatzabruf (z. B. Depots) ruft Haben nicht ab.` : null;
   return [neuAngelegt(neu), nichtMehrAbgerufen(abgewaehlt), ohne, fremdwaehrung(fremd)].filter((h): h is string => h !== null);
 }
 
@@ -243,13 +274,12 @@ async function speichern(v: Verbindung, { fremdwaehrung, ohneIban }: ReturnType<
     const accounts: BankConnectionAccount[] = [];
     for (const konto of gewaehlt) {
       const iban = ibanVon(konto);
-      const [bekannt] = await tx.select({ id: schema.bankAccounts.id }).from(schema.bankAccounts).where(eq(schema.bankAccounts.iban, iban));
-      const bankAccount = await accountForIban(tx, iban, `${bankName}${konto.product ? ` ${konto.product}` : ""} …${iban.slice(-4)}`.slice(0, 100));
-      if (!bekannt) neu.push(bankAccount.name);
+      const name = `${bankName}${konto.product ? ` ${konto.product}` : ""} …${iban.slice(-4)}`.slice(0, 100);
+      const bankAccount = await bankkontoAnlegen(tx, iban, name, neu);
       const vorher = bisherigesKonto(alle, bisher, bankAccount.id);
       accounts.push({
         uid: iban,
-        iban,
+        iban: konto.iban ? iban : "",
         name: bankAccount.name,
         bankAccountId: bankAccount.id,
         syncedTo: vorher?.syncedTo ?? null,
@@ -270,7 +300,8 @@ async function speichern(v: Verbindung, { fremdwaehrung, ohneIban }: ReturnType<
       bankName,
       url: v.zugang.url,
       customerId: v.zugang.kundenId ?? null,
-      ciphertext: fintsGeheimnisVerschluesseln({ pin: v.zugang.pin, bankdaten: info }),
+      ciphertext: fintsGeheimnisVerschluesseln({ pin: v.pinSpeichern ? v.zugang.pin : "", bankdaten: info }),
+      pinStored: v.pinSpeichern,
       tanMethod: v.client.config.tanMethodId ?? null,
       tanMedium: v.client.config.tanMediaName ?? null,
       accounts,
@@ -300,6 +331,7 @@ async function speichern(v: Verbindung, { fremdwaehrung, ohneIban }: ReturnType<
       id,
       client: v.client,
       pin: v.zugang.pin,
+      pinGespeichert: v.pinSpeichern,
       kundensystem: info.systemId,
       today: v.today,
       interaktiv: true,
@@ -326,6 +358,7 @@ export async function listFintsConnections() {
       login: schema.fintsConnections.login,
       customerId: schema.fintsConnections.customerId,
       status: schema.fintsConnections.status,
+      pinStored: schema.fintsConnections.pinStored,
       accounts: schema.fintsConnections.accounts,
       lastSyncAt: schema.fintsConnections.lastSyncAt,
       lastError: schema.fintsConnections.lastError,

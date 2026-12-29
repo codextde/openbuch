@@ -13,6 +13,7 @@ import {
   auszugListe,
   auszugLoeschen,
   auszugStornieren,
+  auszugsmonateOhne,
   listAccounts,
 } from "../modules/bank/index.ts";
 import { formDateien } from "../teil-upload.ts";
@@ -29,6 +30,7 @@ export const getKontoauszuege = createServerFn({ method: "GET" })
     return {
       accounts,
       accountId,
+      fehlendeMonate: accountId ? ((await auszugsmonateOhne([accountId])).get(accountId) ?? []) : [],
       auszuege: auszuege.map((a) => ({ ...a, lockedAt: a.lockedAt?.toISOString() ?? null, cancelledAt: a.cancelledAt?.toISOString() ?? null })),
     };
   });
