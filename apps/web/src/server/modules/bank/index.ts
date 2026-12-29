@@ -274,4 +274,25 @@ export { gezahlteSteuern, letzteVorauszahlungen } from "./gezahlte-steuern.ts";
 
 export { kontoStandAm } from "./kontostand.ts";
 export { insertAllocation } from "./settlement-store.ts";
-export * from "./openbuch-index.ts";
+// Erweiterungen von OpenBuch
+export { mitPostenauswahl, type Postentreffer, suchePosten } from "./posten-suche.ts";
+export { MEHRFACH_HOECHSTENS, mehrfachSchema, ordneMehrereZu } from "./mehrfach-zuordnung.ts";
+export { kategorisiereUmsaetze, privatSammel, type Sammelergebnis, sammelKategorieSchema, sammelPrivatSchema } from "./sammelaktionen.ts";
+export { ablehnenSchema, lehneVorschlagAb } from "./vorschlag-ablehnen.ts";
+export { listRegeln, loescheRegel, regelMerkmaleSchema, regelSchema, regelTreffer, speichereRegel } from "./eigene-regeln.ts";
+export { type MitHochgeladenem, mitHochgeladenem } from "./beleg-umsatz.ts";
+export { ausZurueckgenommenem, importZuruecknehmenSchema, listDateiImporte, nimmImportZurueck } from "./import-zuruecknehmen.ts";
+export { ausblendenSchema, blendeAus, blendeEin, buchhaltungAb, buchhaltungAbSchema, einblendenSchema, setzeBuchhaltungAb } from "./ausblenden.ts";
+export { ausgeblendeteUmsaetze, type AusgeblendeteGruppe, ausgeblendetSumme } from "./ausgeblendet-lesen.ts";
+export { regelAngebot, regelVorgabe } from "./regel-vorgabe.ts";
+export { barBezahlbareBelege, belegzahlungSchema, belegzahlungZurKassenzeile, erfasseBelegzahlung, storniereBelegzahlung } from "./beleg-bezahlen.ts";
+export { setzeAbbuchung, setzeZahlungsangaben, uebernimmAbbuchung, zahlungsangabenSchema } from "./zahlungsangaben.ts";
+export { abbuchungstage, type SpaetereZahlung, zahlungshinweise, type Zahlungshinweise, type Zahlungsweg, zahlungswegAmBeleg } from "./zahlungsweg.ts";
+export { transferCandidates } from "./ueberweisbar.ts";
+export { eroeffneKasse, eroeffnungSchema, kasseEroeffenbar, offenesTrinkgeld, trinkgeldSchema, zahleTrinkgeldAus } from "./kasse-arten.ts";
+export { aendereKassenzeile, kassenAenderungSchema, kassenStornoSchema, storniereKassenzeile } from "./kasse-aendern.ts";
+export { erstatteBar, kassenErstattungSchema, offeneErstattungen } from "./kasse-erstattung.ts";
+export { bucheTageseinnahme, storniereTageseinnahme, tageseinnahmeSchema, tagesStornoSchema } from "./tageseinnahme.ts";
+export { letzteTagesdifferenz, tagesUebersicht, tageseinnahmeZuZeilen } from "./tageseinnahme-lesen.ts";
+export { kartenUnterwegs, offeneKartenzahlungen } from "./kartenzahlungen-lesen.ts";
+export { type Kartenauszahlung, kartenauszahlungSchema, kartenauszahlungZu, ordneKartenauszahlungZu } from "./kartenzahlungen.ts";

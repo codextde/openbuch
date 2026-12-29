@@ -1,7 +1,7 @@
 import { skontoAusText } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { authMiddleware, readMiddleware } from "../middleware.ts";
+import { authMiddleware } from "../middleware.ts";
 import {
   belegzahlungSchema,
   erfasseBelegzahlung,
@@ -51,7 +51,7 @@ export const storniereBelegzahlungFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Laufendes Skonto und ausbleibende Abbuchungen für die Übersicht; bezahlen ist Sache des Inhabers */
+/** Laufendes Skonto und ausbleibende Abbuchungen für die Übersicht */
 export const getZahlungshinweise = createServerFn({ method: "GET" })
-  .middleware([readMiddleware])
-  .handler(({ context }) => (context.user.role === "inhaber" ? zahlungshinweise(today()) : { skonto: [], abbuchungen: [] }));
+  .middleware([authMiddleware])
+  .handler(() => zahlungshinweise(today()));
