@@ -18,9 +18,11 @@ import { Route as DotwellKnownCarddavRouteImport } from './routes/[.]well-known/
 import { Route as DotwellKnownOauthAuthorizationServerRouteImport } from './routes/[.]well-known/oauth-authorization-server'
 import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAufgabenRouteImport } from './routes/_app/aufgaben'
 import { Route as AppAusschuettungenRouteImport } from './routes/_app/ausschuettungen'
 import { Route as AppAuswertungenRouteImport } from './routes/_app/auswertungen'
 import { Route as AppBankRouteImport } from './routes/_app/bank'
+import { Route as AppBenachrichtigungenRouteImport } from './routes/_app/benachrichtigungen'
 import { Route as AppCsvImportRouteImport } from './routes/_app/csv-import'
 import { Route as AppDarlehenRouteImport } from './routes/_app/darlehen'
 import { Route as AppEinrichtungRouteImport } from './routes/_app/einrichtung'
@@ -284,6 +286,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAufgabenRoute = AppAufgabenRouteImport.update({
+  id: '/aufgaben',
+  path: '/aufgaben',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAusschuettungenRoute = AppAusschuettungenRouteImport.update({
   id: '/ausschuettungen',
   path: '/ausschuettungen',
@@ -297,6 +304,11 @@ const AppAuswertungenRoute = AppAuswertungenRouteImport.update({
 const AppBankRoute = AppBankRouteImport.update({
   id: '/bank',
   path: '/bank',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBenachrichtigungenRoute = AppBenachrichtigungenRouteImport.update({
+  id: '/benachrichtigungen',
+  path: '/benachrichtigungen',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCsvImportRoute = AppCsvImportRouteImport.update({
@@ -1437,9 +1449,11 @@ export interface FileRoutesByFullPath {
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  '/aufgaben': typeof AppAufgabenRoute
   '/ausschuettungen': typeof AppAusschuettungenRoute
   '/auswertungen': typeof AppAuswertungenRoute
   '/bank': typeof AppBankRoute
+  '/benachrichtigungen': typeof AppBenachrichtigungenRoute
   '/csv-import': typeof AppCsvImportRoute
   '/darlehen': typeof AppDarlehenRoute
   '/einrichtung': typeof AppEinrichtungRoute
@@ -1665,9 +1679,11 @@ export interface FileRoutesByTo {
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  '/aufgaben': typeof AppAufgabenRoute
   '/ausschuettungen': typeof AppAusschuettungenRoute
   '/auswertungen': typeof AppAuswertungenRoute
   '/bank': typeof AppBankRoute
+  '/benachrichtigungen': typeof AppBenachrichtigungenRoute
   '/csv-import': typeof AppCsvImportRoute
   '/darlehen': typeof AppDarlehenRoute
   '/einrichtung': typeof AppEinrichtungRoute
@@ -1896,9 +1912,11 @@ export interface FileRoutesById {
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  '/_app/aufgaben': typeof AppAufgabenRoute
   '/_app/ausschuettungen': typeof AppAusschuettungenRoute
   '/_app/auswertungen': typeof AppAuswertungenRoute
   '/_app/bank': typeof AppBankRoute
+  '/_app/benachrichtigungen': typeof AppBenachrichtigungenRoute
   '/_app/csv-import': typeof AppCsvImportRoute
   '/_app/darlehen': typeof AppDarlehenRoute
   '/_app/einrichtung': typeof AppEinrichtungRoute
@@ -2128,9 +2146,11 @@ export interface FileRouteTypes {
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
+    | '/aufgaben'
     | '/ausschuettungen'
     | '/auswertungen'
     | '/bank'
+    | '/benachrichtigungen'
     | '/csv-import'
     | '/darlehen'
     | '/einrichtung'
@@ -2356,9 +2376,11 @@ export interface FileRouteTypes {
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
+    | '/aufgaben'
     | '/ausschuettungen'
     | '/auswertungen'
     | '/bank'
+    | '/benachrichtigungen'
     | '/csv-import'
     | '/darlehen'
     | '/einrichtung'
@@ -2586,9 +2608,11 @@ export interface FileRouteTypes {
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
+    | '/_app/aufgaben'
     | '/_app/ausschuettungen'
     | '/_app/auswertungen'
     | '/_app/bank'
+    | '/_app/benachrichtigungen'
     | '/_app/csv-import'
     | '/_app/darlehen'
     | '/_app/einrichtung'
@@ -2996,6 +3020,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/aufgaben': {
+      id: '/_app/aufgaben'
+      path: '/aufgaben'
+      fullPath: '/aufgaben'
+      preLoaderRoute: typeof AppAufgabenRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/ausschuettungen': {
       id: '/_app/ausschuettungen'
       path: '/ausschuettungen'
@@ -3015,6 +3046,13 @@ declare module '@tanstack/react-router' {
       path: '/bank'
       fullPath: '/bank'
       preLoaderRoute: typeof AppBankRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/benachrichtigungen': {
+      id: '/_app/benachrichtigungen'
+      path: '/benachrichtigungen'
+      fullPath: '/benachrichtigungen'
+      preLoaderRoute: typeof AppBenachrichtigungenRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/csv-import': {
@@ -4533,9 +4571,11 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAufgabenRoute: typeof AppAufgabenRoute
   AppAusschuettungenRoute: typeof AppAusschuettungenRoute
   AppAuswertungenRoute: typeof AppAuswertungenRoute
   AppBankRoute: typeof AppBankRoute
+  AppBenachrichtigungenRoute: typeof AppBenachrichtigungenRoute
   AppCsvImportRoute: typeof AppCsvImportRoute
   AppDarlehenRoute: typeof AppDarlehenRoute
   AppEinrichtungRoute: typeof AppEinrichtungRoute
@@ -4643,9 +4683,11 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAufgabenRoute: AppAufgabenRoute,
   AppAusschuettungenRoute: AppAusschuettungenRoute,
   AppAuswertungenRoute: AppAuswertungenRoute,
   AppBankRoute: AppBankRoute,
+  AppBenachrichtigungenRoute: AppBenachrichtigungenRoute,
   AppCsvImportRoute: AppCsvImportRoute,
   AppDarlehenRoute: AppDarlehenRoute,
   AppEinrichtungRoute: AppEinrichtungRoute,

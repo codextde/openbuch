@@ -9,6 +9,7 @@ import { type AngebotDaten, antworten, type QuoteAnswer, type QuoteWithdrawal, v
 import { VeraltetError } from "./antwort.ts";
 import type { widerrufSchema } from "./eingaben.ts";
 import { type MailStand, widerrufMails } from "./mails.ts";
+import { meldeWiderruf } from "./melden.ts";
 
 /*
  * Widerruf eines online geschlossenen Vertrags (§ 356a BGB). Haben nimmt ihn an und bestätigt den Eingang; ob die Frist noch
@@ -53,7 +54,9 @@ export async function widerrufen(actor: string, quoteId: string, eingabe: z.outp
       .values({ answerId: antwort.id, name: eingabe.name, email: eingabe.email, scope: eingabe.umfang, ip, createdBy: actor })
       .returning();
     const data = (await getQuote(quoteId, tx))!;
-    return { data, antwort, widerruf: widerruf!, folge: await zuruecksetzen(tx, data, eingabe.umfang) };
+    const folge = await zuruecksetzen(tx, data, eingabe.umfang);
+    await meldeWiderruf(tx, data, widerruf!, folge);
+    return { data, antwort, widerruf: widerruf!, folge };
   });
   return widerrufMails(actor, vorgang.data, vorgang.antwort, vorgang.widerruf, vorgang.folge);
 }

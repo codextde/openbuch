@@ -2,5 +2,5 @@ export { contactHasAnyTag, tagsOfContacts, writeContactTags } from "./contact-ta
 export { importContactTags, type ImportedTags } from "./import-contact-tags.ts";
 export { deleteTag, listTags, mergeTags, renameTag, TagError, type Tag } from "./tags.ts";
 export { tagsEntfernen, tagsHinzufuegen } from "./kontakte-sammeln.ts";
-export { OBJEKT_SPALTE, type TagObjekt } from "./objekt-spalten.ts";
+export { OBJEKT_ARTEN, OBJEKT_SPALTE, type TagObjekt } from "./objekt-spalten.ts";
 export { setzeObjektTags, tagsVonObjekten } from "./objekt-tags.ts";

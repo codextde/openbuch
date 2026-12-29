@@ -39,8 +39,8 @@ export function TagsCard({ tags }: { tags: ManagedTag[] }) {
     <section className="card stack" aria-labelledby="tags-heading">
       <h2 id="tags-heading">Tags</h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Tags ordnen deine Kontakte, etwa nach Branche, Region oder Messe, und lassen die Liste danach filtern. Du vergibst sie im Kontakt; ein neuer Tag
-        entsteht dort beim Speichern. Ausgewertet werden sie nicht, dafür gibt es Kostenstellen.
+        Tags ordnen Kontakte, Belege, Notizen und Aufgaben, etwa nach Branche, Region oder Messe, und lassen danach filtern. Du vergibst sie am Eintrag; ein
+        neuer Tag entsteht dort beim Speichern. Ausgewertet werden sie nicht, dafür gibt es Kostenstellen.
       </p>
       {tags.length === 0 ? (
         <p className="small muted" style={{ margin: 0 }}>

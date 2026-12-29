@@ -19,6 +19,7 @@ import { useAction } from "../../../lib/use-action.ts";
 import { getInvoiceDetail } from "../../../server/functions/invoices.ts";
 import type { InvoiceEditorProps } from "../../../components/invoice-editor-types.ts";
 import { FinalInvoice } from "./-rechnung-festgeschrieben.tsx";
+import { Belegpflege } from "../../../openbuch/verlauf/Belegpflege.tsx";
 
 export const Route = createFileRoute("/_app/rechnungen/$id")({
   loader: ({ params }) => getInvoiceDetail({ data: params.id }),
@@ -80,6 +81,7 @@ function InvoicePage() {
           keptDeductions={keptDeductions(data, invoice)}
         />
         {user.role === "inhaber" && invoice.kind === "rechnung" && <RechnungOnlineZahlungCard id={invoice.id} entwurf />}
+        <Belegpflege bezug={{ art: "rechnung", id: invoice.id }} titel="Rechnung (Entwurf)" />
         <Leistungsnachweis data={data} />
         <InvoiceRecharges recharges={data.recharges} />
       </>

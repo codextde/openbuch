@@ -1,4 +1,5 @@
 import { addDays } from "@haben/core";
+import { formatDate } from "../../lib/format.ts";
 
 /** Wo eine offene Aufgabe in der Liste steht */
 export const ABSCHNITTE = { ueberfaellig: "Überfällig", heute: "Heute", woche: "Nächste sieben Tage", spaeter: "Später", ohne: "Ohne Datum" } as const;
@@ -49,4 +50,14 @@ export function erinnerungKey(zeitpunkt: Zeitpunkt | null, faelligAm: string | n
     return am?.date === zeitpunkt.date && am.hour === zeitpunkt.hour;
   });
   return treffer ?? "eigene";
+}
+
+/** „Heute fällig“, „Morgen fällig“, „Seit 3 Tagen überfällig“, sonst mit Datum */
+export function faelligText(faelligAm: string, heute: string): string {
+  const tage = (Date.parse(faelligAm) - Date.parse(heute)) / 86_400_000;
+  if (tage === 0) return "Heute fällig";
+  if (tage === 1) return "Morgen fällig";
+  if (tage === -1) return "Seit gestern überfällig";
+  if (tage < 0) return `Seit ${-tage} Tagen überfällig`;
+  return `Fällig am ${formatDate(faelligAm)}`;
 }

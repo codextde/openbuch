@@ -42,6 +42,8 @@ const PAGES = [
   "/kontakte",
   "/kontakte/neu",
   "/kontakte/zusammenfuehren",
+  "/aufgaben",
+  "/benachrichtigungen",
   "/belege",
   "/belege/ohne-datei",
   "/dauerbelege",

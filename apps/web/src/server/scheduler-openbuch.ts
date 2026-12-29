@@ -11,11 +11,12 @@ export interface ScheduledJob {
 }
 
 interface Module {
+  raeumeAuf: () => Promise<void>;
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
 }
 
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
-export const openbuchJobs = ({ runDueOnlineZahlungen }: Module): ScheduledJob[] => [
+export const openbuchJobs = ({ runDueOnlineZahlungen, raeumeAuf }: Module): ScheduledJob[] => [
   {
     // Die Umsätze der Zahlungsdienstleister sind da schon abgerufen (psp_sync), bezahlte Rechnungen werden gleich gebucht
     task: "online_payments",
@@ -27,4 +28,30 @@ export const openbuchJobs = ({ runDueOnlineZahlungen }: Module): ScheduledJob[] 
       return fehler.length === 0;
     },
   },
+  {
+    task: "notification_cleanup",
+    label: "Alte Benachrichtigungen",
+    run: async () => {
+      await raeumeAuf();
+      return true;
+    },
+  },
 ];
+
+interface Minuetlich {
+  erinnereAnAufgaben: () => Promise<void>;
+  versendeMails: () => Promise<{ mails: number; fehler: string[] }>;
+}
+
+/** Jede Minute: Erinnerungen auf die Stunde genau, danach hinaus, was vorgemerkt ist */
+export const benachrichtigungsJob = ({ erinnereAnAufgaben, versendeMails }: Minuetlich): ScheduledJob => ({
+  task: "notifications",
+  label: "Benachrichtigungen",
+  run: async () => {
+    await erinnereAnAufgaben();
+    const { mails, fehler } = await versendeMails();
+    if (mails > 0) console.log(`Benachrichtigungen: ${mails} ${mails === 1 ? "E-Mail" : "E-Mails"} gesendet`);
+    for (const meldung of fehler) console.warn(meldung);
+    return fehler.length === 0;
+  },
+});

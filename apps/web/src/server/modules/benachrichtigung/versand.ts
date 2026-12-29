@@ -81,7 +81,7 @@ async function anPerson(userId: string): Promise<string | null> {
 }
 
 function nachricht(zeilen: readonly Offen[]) {
-  const wahl = `${baseUrl()}/benachrichtigungen?wahl=true`;
+  const wahl = `${baseUrl()}/benachrichtigungen#wahl`;
   const schluss = "Was du so erfährst, wählst du hier:";
   const text = [
     ...zeilen.map(({ titel, text: detail, pfad }) => [titel, detail, `${baseUrl()}${pfad}`].filter(Boolean).join("\n")),

@@ -1,0 +1,34 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { authMiddleware } from "../middleware.ts";
+import { ladeBenachrichtigungen, setzeGelesen, speichereWahl, ungelesen, wahlFuerFormular, wahlSchema } from "../modules/benachrichtigung/index.ts";
+import { loadMailSettings } from "../modules/mail/index.ts";
+import { ssoOnly } from "../sso-policy.ts";
+
+/** Benachrichtigungen: jede Person sieht und stellt nur ihre eigenen */
+export const holeBenachrichtigungen = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const [liste, wahl, mailZugang] = await Promise.all([ladeBenachrichtigungen(context.user.id), wahlFuerFormular(context.user.id), loadMailSettings()]);
+    return { liste, wahl, adresse: context.user.email, mail: ssoOnly() ? ("sso" as const) : mailZugang ? ("ja" as const) : ("fehlt" as const) };
+  });
+
+export const zaehleUngelesene = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => ({ ungelesen: await ungelesen(context.user.id) }));
+
+export const markiereGelesen = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid().nullable() }))
+  .handler(async ({ data, context }) => {
+    await setzeGelesen(context.user.id, data.id);
+    return { ungelesen: await ungelesen(context.user.id) };
+  });
+
+export const speichereBenachrichtigungWahl = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(wahlSchema)
+  .handler(async ({ data, context }) => {
+    await speichereWahl(context.user.id, data);
+    return { ok: true };
+  });

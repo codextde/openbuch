@@ -7,7 +7,9 @@ import { elsterClient, elsterMode } from "./modules/elster/index.ts";
 import { env } from "./env.ts";
 import { withLogComponent } from "./log-kontext.ts";
 import { recordJobRun } from "./metriken.ts";
-import { openbuchJobs, type ScheduledJob } from "./scheduler-openbuch.ts";
+import { benachrichtigungsJob, openbuchJobs, type ScheduledJob } from "./scheduler-openbuch.ts";
+import { raeumeAuf, versendeMails } from "./modules/benachrichtigung/index.ts";
+import { erinnereAnAufgaben } from "./modules/kontaktpflege/index.ts";
 import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
 import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch } from "./modules/belege/index.ts";
 import { runDueTextebene } from "./modules/textebene/index.ts";
@@ -316,7 +318,7 @@ const JOBS: ScheduledJob[] = [
       return warnAll(result.fehler);
     },
   },
-  ...openbuchJobs({ runDueOnlineZahlungen }),
+  ...openbuchJobs({ runDueOnlineZahlungen, raeumeAuf }),
 ];
 
 /** Ein Lauf auf einmal */
@@ -388,6 +390,7 @@ export function startScheduler(): void {
   setTimeout(() => void runScheduledJobs(), 30_000).unref();
   setInterval(() => void runScheduledJobs(), HOUR).unref();
   everyMinute(SCHEDULED_MAILS);
+  everyMinute(benachrichtigungsJob({ erinnereAnAufgaben, versendeMails }));
   // Webhooks in eigenem Takt (15 Sekunden), damit ein langsamer Empfänger die Buchhaltungsjobs nicht aufhält
   zustellerStarten(() => Promise.all([bezahltMelden(), zahlungMelden(), belegBezahltMelden(), onlineZahlungenAufraeumen()]));
 }

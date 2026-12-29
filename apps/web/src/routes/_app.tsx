@@ -24,6 +24,7 @@ import { startseite, siehtSeite } from "../lib/rollen.ts";
 import { modeForRedirect } from "../lib/theme.ts";
 import { anzeigeStand } from "../lib/anmeldestatus.ts";
 import { merkeSsoKonto, vergissSsoKonto } from "../lib/sso-erneuerung.ts";
+import { Glocke } from "../openbuch/benachrichtigung/Glocke.tsx";
 import { SsoErneuerungStatus } from "../components/SsoErneuerungStatus.tsx";
 
 type AuthState = Awaited<ReturnType<typeof getAuthState>>;
@@ -259,6 +260,7 @@ function AppLayout() {
           <div className="nav-werkzeuge">
             {suche && <NavSearch onOpen={() => setPaletteOpen(true)} />}
             <PrivatSchalter />
+            {inhaber && <Glocke />}
           </div>
           <button
             ref={toggle}

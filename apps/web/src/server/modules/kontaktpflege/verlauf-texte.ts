@@ -71,14 +71,14 @@ const ARCHIV: Record<string, string> = {
 const WEG: Record<string, string> = { bank: "", kasse: "bar", privat: "privat bezahlt" };
 
 const MAIL: Record<string, string> = {
-  rechnung: "Rechnung gesendet",
-  mahnung: "Mahnung gesendet",
-  angebot: "Angebot gesendet",
-  nachfassen: "Zum Angebot nachgefasst",
-  uebersicht: "Offene Rechnungen gesendet",
-  ratenzahlung: "Ratenzahlung gesendet",
+  rechnung: "Rechnung per E-Mail",
+  mahnung: "Mahnung per E-Mail",
+  angebot: "Angebot per E-Mail",
+  nachfassen: "Nachfrage zum Angebot",
+  uebersicht: "Offene Rechnungen per E-Mail",
+  ratenzahlung: "Ratenzahlung per E-Mail",
   kundenportal: "E-Mail des Kundenportals",
-  belegkorrektur: "Um eine Korrektur gebeten",
+  belegkorrektur: "Bitte um Korrektur",
 };
 
 const ANBIETER: Record<string, string> = { stripe: "Stripe", mollie: "Mollie", paypal: "PayPal" };
@@ -183,7 +183,7 @@ function kern(art: EintragArt, id: string, daten: Daten, bezug: BezugAngaben | n
     case "mail": {
       const anhaenge = Array.isArray(daten.anhaenge) ? daten.anhaenge.length : 0;
       return {
-        titel: MAIL[s(daten, "kind") ?? ""] ?? "E-Mail gesendet",
+        titel: MAIL[s(daten, "kind") ?? ""] ?? "E-Mail",
         detail: [`an ${s(daten, "an") ?? ""}`, s(daten, "betreff"), anhaenge > 0 && (anhaenge === 1 ? "1 Anhang" : `${anhaenge} Anhänge`)]
           .filter(Boolean)
           .join(" · "),

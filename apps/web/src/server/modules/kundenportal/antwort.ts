@@ -15,6 +15,7 @@ import { decideInTx, getQuote, loadQuotePdf, lockQuote, quoteStatus } from "../r
 import { type AngebotDaten, annehmbarkeit, auftrag, auftragSummen, kundenartOf, type QuoteAnswer } from "./angebot.ts";
 import type { annahmeSchema, vorOrtSchema } from "./eingaben.ts";
 import { ablehnungMail, annahmeMails } from "./mails.ts";
+import { meldeAntwort } from "./melden.ts";
 import { geltendeRechtstexte, type LegalText } from "./rechtstexte.ts";
 import { zeitpunkt } from "./zeitpunkt.ts";
 
@@ -115,6 +116,7 @@ export async function annehmen(
         createdAt,
       })
       .returning();
+    await meldeAntwort(tx, data, row!);
     return row!;
   });
   return { answer, mail: await annahmeMails(actor, answer) };
@@ -179,6 +181,7 @@ export async function ablehnen(actor: string, quoteId: string, grund: string, { 
         createdBy: actor,
       })
       .returning();
+    await meldeAntwort(tx, data, row!);
     return row!;
   });
   await ablehnungMail(actor, answer);

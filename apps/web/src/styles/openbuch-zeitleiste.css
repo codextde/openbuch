@@ -1,0 +1,106 @@
+/* Zeitleiste am Kontakt, Aufgaben, Kommentare und Benachrichtigungen */
+.stack-klein { display: grid; gap: 8px; }
+.stack-klein > p { margin: 0; }
+.kontakt-kurz { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: -4px 0 0; padding: 0; list-style: none; color: var(--ink-2); font-size: 14px; }
+.kontakt-kurz > li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 28px; overflow-wrap: anywhere; }
+.kontakt-kurz svg { color: var(--muted); }
+/* Angesprungen steht die Überschrift unter dem stehenden Seitenkopf */
+.kontakt-angaben { margin-top: 16px; scroll-margin-top: calc(var(--below-head) + 12px); }
+
+.zeitleiste { display: grid; gap: 16px; }
+.zeitleiste[aria-busy="true"] { opacity: 0.6; transition: opacity 0.15s ease 0.2s; }
+.zeitleiste h3 { margin: 0; padding-bottom: 4px; color: var(--muted); font-size: 13px; font-weight: 500; }
+.zeitleiste ul, .aufgaben, .kommentare { margin: 0; padding: 0; list-style: none; }
+.zeitleiste > p { margin: 0; }
+.zeitleiste-zeile { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto 32px; align-items: start; gap: 4px 8px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.zeitleiste-symbol { display: grid; place-items: center; width: 28px; height: 24px; color: var(--muted); }
+.zeitleiste-inhalt { display: grid; gap: 4px; min-width: 0; }
+.zeitleiste-inhalt p { margin: 0; }
+.zeitleiste-titel { font-weight: 500; line-height: 24px; overflow-wrap: anywhere; }
+.zeitleiste-text { max-width: 68ch; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Die Angaben trennt ein Punkt, der beim Umbruch am Ende der Zeile bleibt */
+.zeitleiste-angaben, .aufgabe-angaben { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; overflow-wrap: anywhere; }
+:is(.zeitleiste-angaben, .aufgabe-angaben) > :not(:last-child)::after { content: "·"; display: inline-block; padding-left: 8px; color: var(--muted); }
+.zeitleiste-stand { grid-column: 3; display: grid; justify-items: end; gap: 4px; padding-top: 0; text-align: right; }
+.zeitleiste-stand .status { align-items: flex-end; }
+.zeitleiste-kommentare { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0; border: 0; background: none; color: var(--link); font: inherit; cursor: pointer; }
+.zeitleiste-zeile > .more-actions-menu, .aufgabe > .more-actions-menu { justify-self: end; margin: -4px -8px 0 0; }
+.zeitleiste-zeile > .more-actions-menu { grid-column: 4; }
+.zeitleiste-filter { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.zeitleiste-filter > :not(.chip-row) { max-width: 320px; }
+.zeitleiste-filter > .chip-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -4px; padding: 4px; }
+.zeitleiste-filter .chip { flex: none; min-height: 32px; padding: 0 12px; }
+.zeitleiste-zahl { margin-left: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chip.active > .zeitleiste-zahl { color: inherit; opacity: 0.75; }
+
+.aufgaben-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.aufgaben-kopf h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.aufgabe { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 4px 8px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.aufgaben > .aufgabe:first-child { border-top: 0; }
+.aufgabe p { margin: 0; }
+.aufgabe-haken { display: grid; place-items: center; width: 28px; min-height: 24px; cursor: pointer; }
+.aufgabe-haken > input, .wahl-haken > input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.aufgabe-inhalt { display: grid; gap: 4px; min-width: 0; }
+.aufgabe-titel { justify-self: start; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 500; line-height: 24px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.aufgabe-titel:hover { text-decoration: underline; }
+.aufgabe.erledigt .aufgabe-titel { color: var(--muted); text-decoration: line-through; }
+.aufgabe-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.aufgabe-ueberfaellig { color: var(--danger-ink); font-weight: 500; }
+.vorschlag { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.aufgabe-frage { line-height: 24px; }
+
+.kommentare > li { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.kommentare > li:first-child { border-top: 0; padding-top: 0; }
+.kommentare p { margin: 0; }
+.kommentare .actions { margin-left: -8px; }
+.kommentar-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.kommentar-dialog { overflow-y: auto; }
+
+@media (max-width: 720px) {
+  .zeitleiste-zeile { grid-template-columns: 24px minmax(0, 1fr) 32px; }
+  .zeitleiste-symbol { width: 24px; }
+  .zeitleiste-zeile > .more-actions-menu { grid-column: 3; grid-row: 1; }
+  /* Betrag und Status unter der Zeile, in einer Reihe */
+  .zeitleiste-stand { grid-column: 2 / -1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 0; }
+  .zeitleiste-stand .status { flex-direction: row; align-items: baseline; gap: 4px; }
+  .vorschlag { grid-template-columns: minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+  .aufgabe-haken { min-height: 44px; margin-block: -8px; width: 32px; }
+  .aufgabe-titel { padding-block: 8px; margin-block: -8px; }
+  .zeitleiste-kommentare { min-height: 32px; }
+}
+
+/* Verlauf neben dem Editor: am Desktop rechts über der Vorschau, am Handy über die ganze Breite */
+.verlauf-blatt { position: fixed; inset-block: 0; right: 0; z-index: 30; display: flex; flex-direction: column; width: min(440px, 100vw); border-left: 1px solid var(--line); background: var(--surface); box-shadow: -8px 0 24px rgb(0 0 0 / 0.12); }
+.verlauf-blatt > header { display: flex; align-items: start; justify-content: space-between; gap: 12px; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+.verlauf-blatt > header > div { min-width: 0; overflow-wrap: anywhere; }
+.verlauf-blatt h2:focus-visible { outline-offset: 4px; }
+.verlauf-blatt-inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
+.verlauf-blatt .zeitleiste-zeile { grid-template-columns: 24px minmax(0, 1fr) 32px; }
+.verlauf-blatt .zeitleiste-zeile > .more-actions-menu { grid-column: 3; grid-row: 1; }
+.verlauf-blatt .zeitleiste-stand { grid-column: 2 / -1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 0; }
+@media print { .verlauf-blatt { display: none; } }
+
+.aufgaben-abschnitt h2 { font-size: 14px; }
+.aufgaben-chips { margin-block: 4px; }
+.aufgaben-chips > .chip { min-height: 32px; padding: 0 12px; }
+
+.nav .nav-glocke { position: relative; text-decoration: none; }
+/* Neben der Glocke bleibt für das zweite Kürzel der Suche kein Platz; „/“ gilt trotzdem und steht in der Liste der Tastenkürzel */
+.nav-werkzeuge:has(> .nav-glocke) .nav-kbd ~ .nav-kbd { display: none; }
+.nav-glocke-zahl { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--brand); color: var(--nav); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+.benachrichtigungen { margin: 0; padding: 0; list-style: none; }
+.benachrichtigungen > li { position: relative; display: grid; gap: 4px; padding: 12px 0 12px 16px; border-top: 1px solid var(--line-soft); }
+.benachrichtigungen > li:first-child { border-top: 0; }
+.benachrichtigungen p { margin: 0; overflow-wrap: anywhere; }
+.benachrichtigungen > .ungelesen > p:first-child { font-weight: 600; }
+.benachrichtigungen > .ungelesen::before { content: ""; position: absolute; top: 18px; left: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.wahl-zeile { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 72px); align-items: center; gap: 0 4px; padding: 4px 0; border-top: 1px solid var(--line-soft); }
+.wahl-zeile > :first-child { display: grid; gap: 4px; padding-right: 8px; }
+.wahl-kopf { border-top: 0; color: var(--muted); font-size: 12px; }
+.wahl-kopf > :first-child { color: var(--ink); font-size: 14px; font-weight: 600; }
+.wahl-kopf > :not(:first-child) { text-align: center; }
+.wahl-haken { display: grid; place-items: center; min-height: 44px; cursor: pointer; }
+#wahl { scroll-margin-top: calc(var(--below-head) + 12px); }
+@media (max-width: 480px) { .wahl-zeile { grid-template-columns: minmax(0, 1fr) repeat(3, 52px); } .wahl-kopf { font-size: 11px; } }

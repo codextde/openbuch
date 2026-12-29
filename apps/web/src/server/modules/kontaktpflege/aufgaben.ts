@@ -246,17 +246,17 @@ const BELEG_SPALTE = {
 export const offeneAufgabenZuBeleg = (sicht: Sicht, { art, id }: { art: keyof typeof BELEG_SPALTE; id: string }): Promise<Aufgabe[]> =>
   lade(and(eq(BELEG_SPALTE[art], id), isNull(a.erledigtAt), sichtbar(sicht)), NACH_FRIST, OFFENE_MAX);
 
-/** Für die Übersicht: die nächsten offenen und wie viele fällig sind */
-export async function aufgabenStand(sicht: Sicht, heute: string, limit = 5): Promise<{ aufgaben: Aufgabe[]; offen: number; faellig: number }> {
-  const offen = and(isNull(a.erledigtAt), sichtbar(sicht));
-  const [aufgaben, [stand]] = await Promise.all([
-    lade(offen, NACH_FRIST, limit),
-    db
-      .select({ offen: sql<number>`count(*)::int`, faellig: sql<number>`count(*) filter (where ${a.faelligAm} <= ${heute})::int` })
-      .from(a)
-      .where(offen),
+const KARTE_MAX = 5;
+
+/** Für die Übersicht: was einer Person gehört oder noch niemandem, die nächsten zuerst und wie viele es sind; oder zuletzt Erledigtes */
+export async function aufgabenKarte(sicht: Sicht, stand: "offen" | "erledigt"): Promise<{ aufgaben: Aufgabe[]; offen: number }> {
+  const eigene = and(sichtbar(sicht), or(eq(a.zustaendig, sicht.userId), isNull(a.zustaendig)));
+  const offene = and(isNull(a.erledigtAt), eigene);
+  const [aufgaben, offen] = await Promise.all([
+    stand === "offen" ? lade(offene, NACH_FRIST, KARTE_MAX) : lade(and(isNotNull(a.erledigtAt), eigene), ZULETZT_ERLEDIGT, KARTE_MAX),
+    db.$count(a, offene),
   ]);
-  return { aufgaben, offen: stand?.offen ?? 0, faellig: stand?.faellig ?? 0 };
+  return { aufgaben, offen };
 }
 
 /**

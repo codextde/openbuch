@@ -8,7 +8,7 @@ export {
   aendereAufgabe,
   type Aufgabe,
   type AufgabeEingabe,
-  aufgabenStand,
+  aufgabenKarte,
   aufgabeSchema,
   erinnereAnAufgaben,
   ladeAufgabe,
@@ -20,6 +20,7 @@ export {
   setzeErledigt,
   type Sicht,
 } from "./aufgaben.ts";
+export { aufgabenFuerKalender, aufgabenZusatz } from "./kalender.ts";
 export { belegBezugSchema, kommentarBezugSchema } from "./bezug.ts";
 export {
   aendereKommentar,
@@ -31,5 +32,6 @@ export {
   schreibeKommentar,
 } from "./kommentare.ts";
 export { istStelle, ladeVerlauf, type Verlauf, type VerlaufEintrag, type VerlaufFilter } from "./verlauf.ts";
+export { eintragTagsSchema, setzeEintragTags } from "./tags.ts";
 export { nachfassVorschlaege, verwerfeVorschlag, type Vorschlag } from "./vorschlaege.ts";
 export type { EintragArt, VerlaufStatus } from "./verlauf-texte.ts";

@@ -81,7 +81,13 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag (Postgres)", () => {
     ]);
     const titel = eintraege.map((e) => e.titel);
     expect(titel).toEqual(
-      expect.arrayContaining([`Angebot ${q.number}`, "Angebot gesendet", "Notiz", "Aufgabe erledigt: Rückruf wegen Küche", `Kommentar zu Angebot ${q.number}`]),
+      expect.arrayContaining([
+        `Angebot ${q.number}`,
+        "Angebot per E-Mail",
+        "Notiz",
+        "Aufgabe erledigt: Rückruf wegen Küche",
+        `Kommentar zu Angebot ${q.number}`,
+      ]),
     );
     expect(eintraege.find((e) => e.art === "angebot")).toMatchObject({ status: { art: "angebot", angebot: { listStatus: "offen" } }, kommentare: 1 });
     expect(eintraege.find((e) => e.id === notiz)).toMatchObject({ text: "Will im Herbst renovieren", person: "Lena Beispiel" });
@@ -173,7 +179,9 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag (Postgres)", () => {
       ["erinnerung", "Aufgabe: Nachfassen"],
     ]);
     expect(await meldungen.ladeBenachrichtigungen(LENA)).toEqual([]);
-    expect(await p.aufgabenStand(sicht(), heute)).toMatchObject({ offen: 1, faellig: 1 });
+    expect((await p.aufgabenKarte(sicht(OLE), "offen")).aufgaben.map((a) => a.id)).toEqual([id]);
+    // Auf Lenas Übersicht steht nicht, was Ole gehört
+    expect(await p.aufgabenKarte(sicht(), "offen")).toEqual({ aufgaben: [], offen: 0 });
     await p.setzeErledigt(sicht(OLE, false), id, true);
     expect(await meldungen.ungelesen(OLE)).toBe(0);
     expect((await p.listeAufgaben(sicht(), { stand: "erledigt", zustaendig: null, tags: [], suche: "nachf" })).map((a) => a.id)).toEqual([id]);
@@ -211,6 +219,23 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag (Postgres)", () => {
     const [spur] = await sql`select old_value ->> 'text' as text from audit_log where table_name = 'openbuch_kommentare' and action = 'DELETE'`;
     expect(spur!.text).toBe("Erledigt");
     await expect(p.schreibeKommentar(LENA, { bezug: { art: "rechnung", id: crypto.randomUUID() }, text: "?" })).rejects.toThrow("gibt es nicht mehr");
+  });
+
+  it("zeigt Aufgaben im Kalender nur mit dem Zusatz zum Link, die eigenen und die ohne Zuständige", async () => {
+    await sql`update company set calendar_token_responsible_id = ${LENA}`;
+    const faelligAm = addDays(today(), 3);
+    await p.legeAufgabeAn(LENA, aufgabe({ titel: "Meine", contactId: kunde, faelligAm, zustaendig: LENA }));
+    await p.legeAufgabeAn(LENA, aufgabe({ titel: "Offene", faelligAm }));
+    await p.legeAufgabeAn(LENA, aufgabe({ titel: "Oles", faelligAm, zustaendig: OLE }));
+    await p.legeAufgabeAn(LENA, aufgabe({ titel: "Ohne Datum", zustaendig: LENA }));
+    const termine = await p.aufgabenFuerKalender("geheim", p.aufgabenZusatz("geheim"));
+    expect(termine.map((t) => [t.titel, t.datum, t.detail]).sort()).toEqual([
+      ["Aufgabe: Meine", faelligAm, "Erika Beispiel"],
+      ["Aufgabe: Offene", faelligAm, ""],
+    ]);
+    const { fristenToIcs } = await import("../finanzamt/index.ts");
+    expect(fristenToIcs(termine, "https://buch.example")).toContain("SUMMARY:Aufgabe: Meine");
+    for (const falsch of ["", "1", p.aufgabenZusatz("anderes")]) expect(await p.aufgabenFuerKalender("geheim", falsch)).toEqual([]);
   });
 
   it("schlägt vor, bei einem Angebot ohne Antwort nachzufassen, bis eine Aufgabe da ist oder jemand ablehnt", async () => {

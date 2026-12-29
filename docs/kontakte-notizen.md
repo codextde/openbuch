@@ -13,23 +13,24 @@ Am [Kontakt](kontakte.md) legst du ab, was zu keinem Beleg gehört.
 
 ## Notizen
 
-Unter den Karten eines Kontakts steht eingeklappt der Abschnitt **Notizen und Verlauf**, in der Überschrift die Zahl der Notizen und der Tag der neuesten. Hier hältst du fest, was in kein Feld passt, etwa eine Absprache am Telefon.
+Oben im [Verlauf](kontakte-verlauf.md) eines Kontakts hältst du fest, was in kein Feld passt, etwa eine Absprache am Telefon.
 
-- **Schreiben:** Text eintragen und **Notiz speichern**. Haben merkt sich Zeit und Autor; die neueste Notiz steht oben. Höchstens 10.000 Zeichen je Notiz.
-- **Ändern und Löschen:** Eine geänderte Notiz nennt, wann und von wem. Löschen fragt nach.
+- **Schreiben:** Text eintragen und **Notiz speichern**. Haben merkt sich Zeit und Autor; die Notiz steht im Verlauf zwischen Belegen, Zahlungen und E-Mails dieses Tages. **Notizen** über der Liste zeigt nur sie. Höchstens 10.000 Zeichen je Notiz.
+- **Ändern und Löschen:** im Menü ⋯ der Notiz. Eine geänderte Notiz nennt, wann und von wem. Löschen fragt nach.
 
     Frühere Fassungen und gelöschte Notizen bleiben im [Änderungsprotokoll](buchhaltung-unveraenderbar.md#änderungsprotokoll) in der Datenbank, Haben zeigt sie nicht an.
-- **Suchen:** Die [Schnellsuche](suche.md) und die Kontaktliste finden einen Kontakt ab drei Zeichen auch über den Text seiner Notizen. Der Treffer der Schnellsuche nennt die Stelle und öffnet den Abschnitt.
+- **Suchen:** Die [Schnellsuche](suche.md) und die Kontaktliste finden einen Kontakt ab drei Zeichen auch über den Text seiner Notizen. Der Treffer der Schnellsuche nennt die Stelle und zeigt im Verlauf nur die Notizen.
 - **Wer sie sieht:** in Haben nur der Inhaber, nicht die [Steuerberatung](steuerberatung.md).
 
     Im Änderungsprotokoll des [Jahresarchivs](exporte-jahresarchiv.md#jahresexport) steht, dass sich eine Notiz geändert hat, nicht ihr Text. Notizen stehen auf keinem Beleg.
 - **Ausnahme sevDesk:** Der Verlauf aus sevDesk liegt im Wortlaut im Jahresarchiv (`sevdesk/verlauf.csv`, `sevdesk/kontaktnotizen.txt`, `protokoll/audit.csv`), also auch die Notizen von dort. Das Archiv kann die Steuerberatung herunterladen.
 - **Umzug:** Aus [sevDesk](sevdesk-weiteres.md#tags-kontaktfelder-und-verlauf) kommen die Notizen der Kontakte mit. Beim [Umzug in eine neue Instanz](einrichtung-echtbetrieb.md) gehen sie mit ihrer Zeit mit, als Autor steht dort, wer sie übernommen hat.
-- **Nicht dabei:** eine Erinnerung zu einem Datum, die REST-API und der KI-Assistent.
+- **Mit Datum:** Woran du erinnert werden willst, legst du als [Aufgabe](aufgaben.md) an.
+- **Nicht dabei:** die REST-API und der KI-Assistent.
 
 ## Unterlagen
 
-In der Karte **Unterlagen** neben dem Formular legst du ab, was zu keinem Beleg gehört, etwa Vertrag, Vollmacht oder Vertrag zur Auftragsverarbeitung (AVV).
+In der Karte **Unterlagen** neben dem Verlauf legst du ab, was zu keinem Beleg gehört, etwa Vertrag, Vollmacht oder Vertrag zur Auftragsverarbeitung (AVV).
 
 - **Hinzufügen:** **Unterlage hinzufügen**, Datei wählen, Bezeichnung und Datum eintragen. Es gehen PDF und Bilder (JPEG, PNG, WebP, HEIC) bis 20 MB.
 

@@ -5,6 +5,7 @@ import { FINALIZE_HINT, FINALIZE_HINT_ID } from "./InvoiceEditorHinweise.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "./MoreActionsMenu.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 import { useVertrieb } from "../lib/use-rolle.tsx";
+import { verlaufPunkt } from "../openbuch/verlauf/VerlaufBlatt.tsx";
 
 // Leiste unten im Editor: Weitere Aktionen, Vorschau, Speichern und Festschreiben
 
@@ -12,7 +13,7 @@ import { useVertrieb } from "../lib/use-rolle.tsx";
  * Das Menü ⋯ von Kopf und Leiste: Entwurf als PDF, Kopieren und, nur für einen gespeicherten Entwurf, Entwurf löschen
  * (rot und abgesetzt)
  */
-export function entwurfMenue(editor: InvoiceEditorModel, onCopy: (() => void) | null): ActionMenuItem[] {
+export function entwurfMenue(editor: InvoiceEditorModel, onCopy: (() => void) | null, vertrieb = false): ActionMenuItem[] {
   const { busy, dirty, id, onDraftPdf, setConfirmingDelete } = editor;
   return [
     // Sagt, was passiert: herunterladen, bei Änderungen vorher speichern (#355)
@@ -23,6 +24,7 @@ export function entwurfMenue(editor: InvoiceEditorModel, onCopy: (() => void) | 
       disabled: busy,
       onSelect: onDraftPdf,
     },
+    ...(vertrieb ? [] : verlaufPunkt(editor)),
     ...(onCopy ? [{ key: "kopieren", label: "Kopieren", icon: "plus" as const, disabled: busy, onSelect: onCopy }] : []),
     ...(id
       ? [
@@ -42,10 +44,11 @@ export function entwurfMenue(editor: InvoiceEditorModel, onCopy: (() => void) | 
 
 export function InvoiceEditorActions({ editor, preview, onCopy }: { editor: InvoiceEditorModel; preview: DocumentPreview; onCopy: (() => void) | null }) {
   const { busy, dirty, onFinalize, quote } = editor;
-  const darfFestschreiben = !useVertrieb() || quote;
+  const vertrieb = useVertrieb();
+  const darfFestschreiben = !vertrieb || quote;
   return (
     <ActionBar>
-      <MoreActionsMenu items={entwurfMenue(editor, onCopy)} />
+      <MoreActionsMenu items={entwurfMenue(editor, onCopy, vertrieb)} />
       <ActionBarPreviewButton preview={preview} />
       <button type="submit" form="invoice-form" className="btn" disabled={busy || !dirty}>
         Speichern

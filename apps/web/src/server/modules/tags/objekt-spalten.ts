@@ -12,5 +12,6 @@ export const OBJEKT_SPALTE = {
 } as const;
 
 export type TagObjekt = keyof typeof OBJEKT_SPALTE;
+export const OBJEKT_ARTEN = Object.keys(OBJEKT_SPALTE) as TagObjekt[];
 
 export const OBJEKT_ZUORDNUNGEN = Object.values(OBJEKT_SPALTE).map((owner) => ({ table: OBJEKT_TABELLE, owner }));

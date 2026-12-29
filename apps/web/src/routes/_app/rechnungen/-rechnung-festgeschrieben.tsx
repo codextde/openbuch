@@ -26,6 +26,8 @@ import { RechnungWeiteres } from "./-rechnung-weiteres.tsx";
 import { Mahnverlauf } from "./-rechnung-mahnungen.tsx";
 import { AlsKontaktSpeichern } from "../../../components/kontakte/AlsKontaktSpeichern.tsx";
 import { Ratenzahlung } from "./-rechnung-raten.tsx";
+import { invoiceTitle } from "../../../lib/invoice.ts";
+import { Belegpflege } from "../../../openbuch/verlauf/Belegpflege.tsx";
 
 const route = getRouteApi("/_app/rechnungen/$id");
 
@@ -89,6 +91,10 @@ export function FinalInvoice({ data }: { data: Detail }) {
           />
 
           {inhaber && <KundenlinkCard kind="rechnung" id={invoice.id} />}
+          <Belegpflege
+            bezug={{ art: "rechnung", id: invoice.id }}
+            titel={`${invoiceTitle(invoice.kind, invoice.variant, invoice.documentType)} ${invoice.number}`}
+          />
           {inhaber && invoice.kind === "rechnung" && <RechnungOnlineZahlungCard id={invoice.id} />}
 
           <Ratenzahlung
