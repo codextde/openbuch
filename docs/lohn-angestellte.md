@@ -1,8 +1,8 @@
 ---
-title: "Angestellte abrechnen: Sozialversicherung und Midijob"
+title: "Angestellte: Sozialversicherung und Midijob"
 description: >-
-  Wie Haben sozialversicherungspflichtig Beschäftigte rechnet: Übergangsbereich, Pflegeversicherung nach Kindern,
-  freiwillig und privat Versicherte, und warum du die Abrechnung gegenprüfst.
+  Wie Haben Angestellte rechnet: Übergangsbereich, Pflege nach Kindern, freiwillig und privat Versicherte, und
+  warum du die Abrechnung gegenprüfst.
 ---
 
 # Angestellte mit Sozialversicherung

@@ -25,8 +25,7 @@ import { nachPruefung } from "../../../lib/felder-pruefen.ts";
 
 /*
  * Personal › Lohn: Mitarbeiter und die Abrechnung eines Monats. Haben rechnet Lohnsteuer und Sozialversicherung, hält
- * die Abrechnung fest, bucht sie und gibt Entgeltabrechnung und Lohnkonto aus; Lohnsteuer-Anmeldung und Meldungen an die
- * Sozialversicherung kommen später (docs/lohn-plan.md).
+ * die Abrechnung fest, bucht sie und gibt Entgeltabrechnung und Lohnkonto aus.
  */
 
 export const Route = createFileRoute("/_app/lohn/")({

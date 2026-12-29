@@ -3,7 +3,7 @@ import type { SvBeitraege, Ueberschreitung } from "../sozialversicherung/index.t
 import type { Bundesland } from "../steuernummer.ts";
 
 /**
- * Beschäftigungsarten, die Haben abrechnet, in Stufen nach Risiko (docs/lohn-plan.md, „Vorgehen“):
+ * Beschäftigungsarten, die Haben abrechnet, in Stufen nach Risiko (docs/lohn.md):
  * A) Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht, nur Lohnsteuer;
  * B) Minijob im gewerblichen Bereich mit Pauschsteuer;
  * C) sozialversicherungspflichtig Beschäftigte mit laufendem Monatsgehalt, bis ein echter Fall gegen ein Lohnprogramm

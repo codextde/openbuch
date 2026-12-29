@@ -21,6 +21,8 @@ Für 2027 steht noch nicht alles fest. Mit diesen Werten wird gerechnet, sie sin
 
 Den Zuschlag und die Grenze bringt das Pflegereformgesetz, das Ende 2026 noch nicht verkündet war. Fest stehen für Minijobs 633 € im Monat, 17,5 % Pauschalbeitrag zur Krankenversicherung und 0,12 % Insolvenzgeldumlage.
 
+Die Pauschsteuer im Minijob rechnet Haben mit den 2 % aus § 40a Abs. 2 EStG. Geplant sind [5 %](https://magazin.minijob-zentrale.de/minijob-2027-alle-aenderungen/), beschlossen war das Ende 2026 nicht.
+
 ## Wenn sich ein Wert ändert
 
 Ändert sich ein vorläufiger Wert, sagt Haben an der festgeschriebenen Abrechnung, dass heute etwas anderes herauskäme. Dann rechnest du den Monat neu: [stornieren](lohn-abrechnung.md#storno-und-korrektur) und den neuen Entwurf festschreiben.
