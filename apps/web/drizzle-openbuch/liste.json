@@ -1,1 +1,11 @@
-["0001_openbuch", "kontakte_0001_kontaktangaben", "kontakte_0002_lieferanten", "kontakte_0003_vorgang", "kontakte_0004_datev_kontakt", "editor_0001_positionspreise", "editor_0002_positionen", "editor_0003_belegangaben", "editor_0004_artikelstamm"]
+[
+  "0001_openbuch",
+  "kontakte_0001_kontaktangaben",
+  "kontakte_0002_lieferanten",
+  "kontakte_0003_vorgang",
+  "kontakte_0004_datev_kontakt",
+  "editor_0001_positionspreise",
+  "editor_0002_positionen",
+  "editor_0003_belegangaben",
+  "editor_0004_artikelstamm"
+]
