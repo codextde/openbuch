@@ -194,7 +194,7 @@ export function PlanWerkzeug({ leere, onLeere, onPosition }: PlanWerkzeugProps) 
   return (
     <div className="actions plan-werkzeug">
       {leere !== null && (
-        <label className="check">
+        <label className="checkbox">
           <input type="checkbox" checked={leere} onChange={(e) => onLeere(e.target.checked)} />
           Leere Positionen
         </label>
