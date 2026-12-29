@@ -4,6 +4,7 @@
  * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
+export { aenderungenMelden } from "./aenderungen.ts";
 export { EREIGNIS_ARTEN, WEBHOOK_EREIGNISSE, type WebhookEreignis } from "./arten.ts";
 export {
   createWebhook,

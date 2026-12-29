@@ -33,6 +33,7 @@ export const JOBS = [
   "amazon_reports",
   "upload_cleanup",
   "webhook_cleanup",
+  "webhook_overdue",
   "file_check",
   "audit_checksum_mail",
 ] as const;

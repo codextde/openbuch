@@ -423,9 +423,9 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Angebotsentwürfe anlegen, ändern 
       expect(result.status, JSON.stringify(result.json)).toBe(400);
       return result.json!.error!.issues!.map((issue) => issue.path);
     };
-    await rejected({ contactId, lines: [line()], discount: { kind: "prozent", value: 1000 } });
+    await rejected({ contactId, lines: [line()], discount: { kind: "prozent", value: 0 } });
     await rejected({ contactId, lines: [line()], paymentPlan: [] });
-    await rejected({ contactId, lines: [line({ discount: { kind: "prozent", value: 1000 } })] });
+    await rejected({ contactId, lines: [line({ discount: { kind: "prozent", value: 0 } })] });
     await rejected({ contactId, lines: [] });
     await rejected({ contactId, lines: [line({ kind: "bonus" })] });
     // Pflichtfelder des Artikels fragt erst die Rechnung ab (#1142)

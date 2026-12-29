@@ -52,7 +52,9 @@ export const TOKEN_SCOPES = [
   "bank:lesen",
   "bank:importieren",
   "uebersicht:lesen",
+  "elster:lesen",
   "webhooks:verwalten",
+  "webhooks:intern",
   "adressbuch:lesen",
 ] as const;
 export type TokenScope = (typeof TOKEN_SCOPES)[number];
@@ -107,7 +109,9 @@ export const TOKEN_SCOPE_LABELS: Record<TokenScope, string> = {
   "bank:importieren": "API: Bankumsätze in freigegebene Quellen liefern; liest keine Umsätze und bucht nichts",
   "uebersicht:lesen":
     "API: Stand auf einen Blick und offene Posten lesen: Summen, Fristen und einzelne offene Rechnungen und Belege mit Kunde oder Lieferant; keine einzelnen Bankumsätze",
+  "elster:lesen": "API: Übermittlungen an ELSTER mit Art, Zeitraum und Transferticket lesen, ohne Beträge und Namen; sendet nichts",
   "webhooks:verwalten": "API: Eigene Webhooks anlegen, lesen, testen und löschen, nur für Ereignisse zu Daten, die das Token lesen darf",
+  "webhooks:intern": "API: Webhooks auch an Adressen im eigenen Netz und auf diesem Server anlegen, etwa an n8n im selben Docker-Netz",
   "adressbuch:lesen": "Adressbuch (CardDAV): Kontakte und Ansprechpartner mit Telefon, E-Mail, Anschrift, Webseite, Kundennummer und Funktion lesen",
 };
 

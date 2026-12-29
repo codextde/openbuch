@@ -8,7 +8,9 @@ const ereignisse = z.array(z.enum(EREIGNIS_ARTEN));
 
 export const webhookCreateSchema = z
   .object({
-    url: eingabe.shape.url.describe("Adresse, an die Haben die Ereignisse per POST schickt, mit http:// oder https://; auch eine Adresse im eigenen Netz"),
+    url: eingabe.shape.url.describe(
+      "Adresse, an die Haben die Ereignisse per POST schickt, mit http:// oder https://; eine Adresse im eigenen Netz nur mit dem Recht webhooks:intern",
+    ),
     events: eingabe.shape.events.describe("Ereignisse, die der Webhook bekommt; jedes nur mit dem Leserecht seines Bereichs, etwa rechnungen:lesen"),
     description: eingabe.shape.description.optional().describe("Wofür der Webhook ist, etwa der Name des Workflows; höchstens 200 Zeichen"),
   })

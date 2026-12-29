@@ -190,6 +190,18 @@ export const REST_BEREICHE: readonly RestBereich[] = [
       },
     ],
   },
+  {
+    id: "elster",
+    label: "ELSTER",
+    stufen: [
+      { value: "aus", label: "Aus", name: "Kein Zugriff auf Übermittlungen an ELSTER" },
+      {
+        value: "elster:lesen",
+        label: "Lesen",
+        name: "Übermittlungen an ELSTER mit Art, Zeitraum und Transferticket lesen, ohne Beträge und Namen (elster:lesen)",
+      },
+    ],
+  },
 ];
 
 const WEITERE_RECHTE_UEBERSICHT = "Bankabruf, Festschreiben, Mahnen, Vorlagen, Bank-Import, Webhooks und mehr";

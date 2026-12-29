@@ -114,6 +114,13 @@ export const ERWEITERTE_RECHTE: readonly ErweitertesRecht[] = [
     hint: "Legt eigene Webhooks an, liest, testet und löscht sie – nur für Ereignisse zu Daten, die das Token lesen darf.",
   },
   {
+    scope: "webhooks:intern",
+    label: "Webhooks ins eigene Netz",
+    kurz: "Webhooks intern",
+    zeilenLabel: "Webhooks: Eigenes Netz",
+    hint: "Erlaubt Webhooks an Adressen im eigenen Netz und auf diesem Server, etwa an n8n im selben Docker-Netz. Ohne dieses Recht gehen Webhooks des Tokens nur an öffentliche Adressen.",
+  },
+  {
     scope: "adressbuch:lesen",
     label: "Adressbuch (CardDAV)",
     kurz: "Adressbuch",

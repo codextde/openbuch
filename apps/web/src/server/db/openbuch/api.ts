@@ -1,5 +1,5 @@
-import { index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { mcpTokens } from "../schema.ts";
+import { bigint, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { invoices, mcpTokens } from "../schema.ts";
 
 /* Tabellen von OpenBuch zu API, Webhooks und Tokens; angelegt in drizzle-openbuch/api_*.sql */
 
@@ -22,3 +22,20 @@ export const apiWiederholungen = pgTable(
   },
   (t) => [primaryKey({ columns: [t.tokenId, t.schluessel] }), index("openbuch_api_wiederholungen_alter").on(t.createdAt)],
 );
+
+/** Von Triggern vorgemerkte Ereignisse der Webhooks, bis der Zusteller sie holt; die Spalte vorgang (Transaktion) setzt die Datenbank */
+export const webhookEreignisse = pgTable("openbuch_webhook_ereignisse", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  art: text("art").notNull(),
+  objektId: uuid("objekt_id").notNull(),
+  createdAt: zeit("created_at").notNull().defaultNow(),
+});
+
+/** Als überfällig gemeldete Rechnungen; mit neuer Fälligkeit meldet der Abgleich sie erneut */
+export const webhookUeberfaellig = pgTable("openbuch_webhook_ueberfaellig", {
+  invoiceId: uuid("invoice_id")
+    .primaryKey()
+    .references(() => invoices.id, { onDelete: "cascade" }),
+  dueDate: date("due_date", { mode: "string" }).notNull(),
+  gemeldetAt: zeit("gemeldet_at").notNull().defaultNow(),
+});

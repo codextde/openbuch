@@ -110,7 +110,7 @@ it.skipIf(!testDatabaseUrl)(
     } finally {
       spur.ende();
     }
-    expect(darf.sort()).toEqual(["belege:anlegen", "belege:bearbeiten", "belege:buchen", "belege:dateien", "belege:lesen"]);
+    expect(darf.sort()).toEqual(["belege:anlegen", "belege:bearbeiten", "belege:buchen", "belege:dateien", "belege:lesen", "belege:stornieren"]);
   },
   60_000,
 );

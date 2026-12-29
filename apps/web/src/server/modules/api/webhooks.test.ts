@@ -56,7 +56,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1/webhooks (Postgres)", () => 
   }
 
   it("legt einen Webhook an, zeigt das Secret nur dabei und listet nur die des eigenen Tokens", async () => {
-    const t = await token(["webhooks:verwalten", "rechnungen:lesen", "kontakte:schreiben"]);
+    const t = await token(["webhooks:verwalten", "webhooks:intern", "rechnungen:lesen", "kontakte:schreiben"]);
     const created = await call(t, "POST", "/webhooks", {
       url: empfaenger.url,
       events: ["rechnung.bezahlt", "kontakt.angelegt"],
@@ -91,7 +91,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1/webhooks (Postgres)", () => 
   });
 
   it("zeigt, ob Haben an den Webhook sendet, etwa nicht mehr nach einem Umzug auf eine andere Adresse", async () => {
-    const t = await token(["webhooks:verwalten", "rechnungen:lesen"]);
+    const t = await token(["webhooks:verwalten", "webhooks:intern", "rechnungen:lesen"]);
     const created = await call(t, "POST", "/webhooks", { url: empfaenger.url, events: ["rechnung.bezahlt"] });
     expect(created.json).toMatchObject({ enabled: true, deliverable: true });
     await sql`update webhooks set haben_url = 'https://alt.example.de'`;
@@ -100,13 +100,13 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1/webhooks (Postgres)", () => 
   });
 
   it("abonniert nur Ereignisse zu Daten, die das Token lesen darf", async () => {
-    const t = await token(["webhooks:verwalten", "rechnungen:lesen"]);
+    const t = await token(["webhooks:verwalten", "webhooks:intern", "rechnungen:lesen"]);
     const abgelehnt = await call(t, "POST", "/webhooks", { url: empfaenger.url, events: ["rechnung.bezahlt", "beleg.gebucht"] });
     expect(abgelehnt.status).toBe(403);
     expect(abgelehnt.json.error.message).toContain("beleg.gebucht");
     expect(abgelehnt.json.error.message).toContain("belege:lesen");
     expect(await sql`select 1 from webhooks`).toHaveLength(0);
-    const nurBelege = await token(["webhooks:verwalten", "belege:lesen"], "belege");
+    const nurBelege = await token(["webhooks:verwalten", "webhooks:intern", "belege:lesen"], "belege");
     expect((await call(nurBelege, "POST", "/webhooks", { url: empfaenger.url, events: ["rechnung.zahlung"] })).status).toBe(403);
 
     const ohneRecht = await token(["rechnungen:lesen"], "ohne");
@@ -114,14 +114,14 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1/webhooks (Postgres)", () => 
   });
 
   it("prüft Adresse und Ereignisse", async () => {
-    const t = await token(["webhooks:verwalten", "rechnungen:lesen"]);
+    const t = await token(["webhooks:verwalten", "webhooks:intern", "rechnungen:lesen"]);
     expect((await call(t, "POST", "/webhooks", { url: "ftp://example.com", events: ["rechnung.bezahlt"] })).status).toBe(400);
     expect((await call(t, "POST", "/webhooks", { url: empfaenger.url, events: [] })).status).toBe(400);
     expect((await call(t, "POST", "/webhooks", { url: empfaenger.url, events: ["rechnung.gibtsnicht"] })).status).toBe(400);
   });
 
   it("sendet ein signiertes Testereignis", async () => {
-    const t = await token(["webhooks:verwalten", "rechnungen:lesen"]);
+    const t = await token(["webhooks:verwalten", "webhooks:intern", "rechnungen:lesen"]);
     const { json } = await call(t, "POST", "/webhooks", { url: empfaenger.url, events: ["rechnung.bezahlt"] });
     // Ohne Body, wie die OpenAPI-Beschreibung den Aufruf beschreibt
     const test = await call(t, "POST", `/webhooks/${json.id}/test`);
@@ -133,7 +133,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1/webhooks (Postgres)", () => 
   });
 
   it("nennt im Testergebnis nur grobe Gründe, nichts über das Netz hinter Haben", async () => {
-    const t = await token(["webhooks:verwalten", "rechnungen:lesen"]);
+    const t = await token(["webhooks:verwalten", "webhooks:intern", "rechnungen:lesen"]);
     const { json } = await call(t, "POST", "/webhooks", { url: "http://127.0.0.1:1/zu", events: ["rechnung.bezahlt"] });
     expect((await call(t, "POST", `/webhooks/${json.id}/test`)).json).toEqual({ ok: false, httpStatus: null, error: "Nicht erreichbar" });
 

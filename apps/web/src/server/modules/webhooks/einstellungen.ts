@@ -59,12 +59,21 @@ export interface WebhookOut {
   createdAt: Date;
 }
 
-export async function createWebhook(actor: string, input: WebhookInput, tokenId: string | null = null): Promise<{ webhook: WebhookOut; secret: string }> {
+export async function createWebhook(
+  actor: string,
+  input: WebhookInput,
+  tokenId: string | null = null,
+  eigenesNetz = true,
+): Promise<{ webhook: WebhookOut; secret: string }> {
   const daten = webhookSchema.parse(input);
   // Ein Name, der (noch) nicht auflöst, bleibt erlaubt: Vor jedem Senden prüft Haben erneut
-  const ziel = await zielAufloesen(hostOf(new URL(daten.url))).catch(() => null);
+  const ziel = await zielAufloesen(hostOf(new URL(daten.url)), eigenesNetz).catch(() => null);
   if (ziel && "gesperrt" in ziel)
-    throw new WebhookError("Die Adresse ist gesperrt: Sie zeigt auf eine Link-Local- oder unbestimmte Adresse wie 169.254.169.254 oder 0.0.0.0.");
+    throw new WebhookError(
+      ziel.grund.startsWith("liegt")
+        ? "Die Adresse liegt im eigenen Netz. Dafür braucht das Token das Recht webhooks:intern, oder du legst den Webhook in den Einstellungen an."
+        : "Die Adresse ist gesperrt: Sie zeigt auf eine Link-Local- oder unbestimmte Adresse wie 169.254.169.254 oder 0.0.0.0.",
+    );
   const secret = neuesSecret();
   const id = await withActor(actor, async (tx) => {
     // Je Token gezählt, damit ein Token nicht die Plätze der anderen belegt; die Sperre hält die Grenze bei gleichzeitigem Anlegen
@@ -82,6 +91,7 @@ export async function createWebhook(actor: string, input: WebhookInput, tokenId:
         description: daten.description,
         ciphertext: encrypt(new TextEncoder().encode(secret)),
         tokenId,
+        eigenesNetz,
         habenUrl: habenUrl(),
       })
       .returning({ id: schema.webhooks.id });
@@ -175,14 +185,12 @@ export async function retryWebhook(actor: string, id: string): Promise<number> {
  * einer anderen Adresse sendet auch keinen Test, wie beim Zustellen.
  */
 export async function testWebhook(id: string): Promise<Ergebnis | null> {
-  const [webhook] = await db
-    .select({ url: schema.webhooks.url, ciphertext: schema.webhooks.ciphertext, habenUrl: schema.webhooks.habenUrl })
-    .from(schema.webhooks)
-    .where(eq(schema.webhooks.id, id));
+  const w = schema.webhooks;
+  const [webhook] = await db.select({ url: w.url, ciphertext: w.ciphertext, habenUrl: w.habenUrl, eigenesNetz: w.eigenesNetz }).from(w).where(eq(w.id, id));
   if (!webhook) return null;
   if (webhook.habenUrl !== habenUrl()) return { ok: false, httpStatus: null, error: "Angelegt unter einer anderen Adresse von Haben; erst fortsetzen" };
   const body = JSON.stringify({ type: "webhook.test", timestamp: new Date().toISOString(), data: { id } });
-  return senden(webhook.url, decrypt(webhook.ciphertext).toString("utf8"), randomUUID(), body);
+  return senden({ ...webhook, secret: decrypt(webhook.ciphertext).toString("utf8") }, randomUUID(), body);
 }
 
 /** Webhooks mit aufgegebenen Zustellungen, auch älteren als im Protokoll der Einstellungen, für „Erneut senden“ */

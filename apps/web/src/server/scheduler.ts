@@ -18,12 +18,13 @@ import { mindestbestandHinweis, runDueMomentaufnahme } from "./modules/liquidita
 import {
   applyPublishedRatesToDrafts,
   bezahltMelden,
+  ueberfaelligMelden,
   runDueBaseRate,
   runDueRecurring,
   runDueScheduledMails,
   zahlungMelden,
 } from "./modules/rechnungen/index.ts";
-import { aufraeumen, zustellerStarten } from "./modules/webhooks/index.ts";
+import { aenderungenMelden, aufraeumen, zustellerStarten } from "./modules/webhooks/index.ts";
 import { runDueEtsySyncs } from "./modules/etsy/index.ts";
 import { onlineZahlungenAufraeumen, runDueOnlineZahlungen } from "./modules/online-zahlung/index.ts";
 import { runDueStoreSyncs } from "./modules/stores/index.ts";
@@ -293,6 +294,16 @@ const JOBS: ScheduledJob[] = [
     },
   },
   {
+    // Überfällig wird eine Rechnung über Nacht, nicht durch eine Aktion
+    task: "webhook_overdue",
+    label: "Webhooks: überfällige Rechnungen",
+    run: async () => {
+      const gemeldet = await ueberfaelligMelden(today());
+      if (gemeldet > 0) console.log(`Webhooks: ${gemeldet} überfällige Rechnungen gemeldet`);
+      return true;
+    },
+  },
+  {
     task: "webhook_cleanup",
     label: "Protokoll der Webhooks",
     run: async () => {
@@ -389,5 +400,5 @@ export function startScheduler(): void {
   setInterval(() => void runScheduledJobs(), HOUR).unref();
   everyMinute(SCHEDULED_MAILS);
   // Webhooks in eigenem Takt (15 Sekunden), damit ein langsamer Empfänger die Buchhaltungsjobs nicht aufhält
-  zustellerStarten(() => Promise.all([bezahltMelden(), zahlungMelden(), belegBezahltMelden(), onlineZahlungenAufraeumen()]));
+  zustellerStarten(() => Promise.all([aenderungenMelden(), bezahltMelden(), zahlungMelden(), belegBezahltMelden(), onlineZahlungenAufraeumen()]));
 }

@@ -4,7 +4,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { env } from "../../env.ts";
 import { currentTokenOwners } from "../../token-responsibility.ts";
-import { EREIGNIS_ARTEN, WEBHOOK_EREIGNISSE, type WebhookEreignis } from "./arten.ts";
+import { EREIGNIS_ARTEN, type EreignisArt, WEBHOOK_EREIGNISSE, type WebhookEreignis } from "./arten.ts";
 import { signatur } from "./signatur.ts";
 import { hostOf, zielAufloesen } from "./ziel.ts";
 
@@ -37,7 +37,8 @@ export const habenUrl = () => env().BETTER_AUTH_URL.replace(/\/$/, "");
 
 /** Nutzlast nach Standard Webhooks: Art, Zeitpunkt und das Objekt nur mit Kennung und Adresse in der REST-API */
 export function nutzlast(type: WebhookEreignis, objectId: string, occurredAt: Date): string {
-  const url = `${habenUrl()}/api/v1/${WEBHOOK_EREIGNISSE[type].pfad}/${objectId}`;
+  const { pfad, anhang = "", ohneId }: EreignisArt = WEBHOOK_EREIGNISSE[type];
+  const url = `${habenUrl()}/api/v1/${pfad}${ohneId ? "" : `/${objectId}`}${anhang}`;
   return JSON.stringify({ type, timestamp: occurredAt.toISOString(), data: { id: objectId, url } });
 }
 
@@ -49,20 +50,26 @@ function nichtGesendet(fehler: unknown): Ergebnis {
   return { ok: false, httpStatus: null, error: "Nicht erreichbar", detail: ursache.slice(0, 200) };
 }
 
+export interface Empfaenger {
+  url: string;
+  secret: string;
+  /** Darf ins eigene Netz und auf diesen Rechner senden (ziel.ts) */
+  eigenesNetz: boolean;
+}
+
 /**
  * Sendet an die geprüfte Adresse des Hosts (ziel.ts), mit dem Namen im Host-Header und bei HTTPS für das Zertifikat. Der
  * Grund eines Fehlschlags ist grob (`error`), für die REST-API; `detail` nennt die Ursache nur dem Inhaber und im Protokoll.
  */
-export async function senden(url: string, secret: string, eventId: string, body: string): Promise<Ergebnis> {
+export async function senden({ url, secret, eigenesNetz }: Empfaenger, eventId: string, body: string): Promise<Ergebnis> {
   const ziel = new URL(url);
   const host = hostOf(ziel);
   // Eine Frist für Auflösung und alle Adressen: Sonst läuft die Übernahme (UEBERNAHME_SEKUNDEN) ab, und ein zweiter Zusteller sendet doppelt
   const frist = AbortSignal.timeout(TIMEOUT_MS);
   const abgelaufen = new Promise<never>((_, reject) => frist.addEventListener("abort", () => reject(frist.reason), { once: true }));
-  const aufgeloest = await Promise.race([zielAufloesen(host), abgelaufen]).catch((error: unknown) => ({ fehler: error }));
+  const aufgeloest = await Promise.race([zielAufloesen(host, eigenesNetz), abgelaufen]).catch((error: unknown) => ({ fehler: error }));
   if ("fehler" in aufgeloest) return nichtGesendet(aufgeloest.fehler);
-  if ("gesperrt" in aufgeloest)
-    return { ok: false, httpStatus: null, error: "Gesperrte Adresse", detail: `${aufgeloest.gesperrt} ist Link-Local oder unbestimmt` };
+  if ("gesperrt" in aufgeloest) return { ok: false, httpStatus: null, error: "Gesperrte Adresse", detail: `${aufgeloest.gesperrt} ${aufgeloest.grund}` };
   const zeitstempel = Math.floor(Date.now() / 1000);
   // let: Adressen der Reihe nach wie die Auflösung, etwa ::1 vor 127.0.0.1; die nächste nur, wenn keine Verbindung zustande kam
   let response: unknown = new Error("Der Name löst auf keine Adresse auf");
@@ -101,6 +108,12 @@ export async function senden(url: string, secret: string, eventId: string, body:
   return { ok: false, httpStatus: response.status, error: `HTTP ${response.status}` };
 }
 
+const eingeschaltet = () => sql`webhooks.enabled and webhooks.haben_url = ${habenUrl()}
+  and exists (select 1 from company c where c.id = 1 and c.mcp_enabled)`;
+
+/** Dass sein Token widerrufen ist, erfährt der Webhook des Tokens noch, danach nichts mehr */
+export const eigenerWiderruf = (objectId: string) => sql`(${eingeschaltet()} and webhooks.token_id = ${objectId})`;
+
 /**
  * Wann ein Webhook Zustellungen bekommt; geprüft beim Vormerken, beim Übernehmen und vor jedem Senden, denn zwischen
  * Vormerken und Senden kann der Zugang für die API ausgehen, das Token ungültig werden oder der Webhook pausieren (auch
@@ -109,8 +122,7 @@ export async function senden(url: string, secret: string, eventId: string, body:
  */
 export async function zustellbar(q: Pick<Tx, "select">) {
   const inhaber = [...(await currentTokenOwners(q))];
-  return sql`webhooks.enabled and webhooks.haben_url = ${habenUrl()}
-  and exists (select 1 from company c where c.id = 1 and c.mcp_enabled)
+  return sql`${eingeschaltet()}
   and (webhooks.token_id is null or exists (
     select 1 from mcp_tokens t where t.id = webhooks.token_id and t.revoked_at is null and t.disabled_at is null
       and t.expires_at > now() and (t.access_expires_at is null or t.access_expires_at > now())
@@ -136,7 +148,7 @@ async function uebernehmen(bedingung: SQL, belegt: string[]): Promise<Faellig[]>
     update webhook_deliveries d set claimed_until = now() + make_interval(secs => ${UEBERNAHME_SEKUNDEN})
     where d.id in (
       select d2.id from webhook_deliveries d2 join webhooks on webhooks.id = d2.webhook_id
-      where d2.status = 'offen' and ${bedingung} and d2.next_attempt_at <= now() and (d2.claimed_until is null or d2.claimed_until < now())
+      where d2.status = 'offen' and (${bedingung} or (d2.type = 'token.widerrufen' and d2.object_id = webhooks.token_id and ${eingeschaltet()})) and d2.next_attempt_at <= now() and (d2.claimed_until is null or d2.claimed_until < now())
         and d2.type = any(${sql.param(EREIGNIS_ARTEN)}::text[]) and d2.webhook_id <> all(${sql.param(belegt)}::uuid[])
       order by d2.occurred_at
       limit ${JE_LAUF}
@@ -188,12 +200,13 @@ async function ergebnisSpeichern(zeile: Faellig, ergebnis: Ergebnis): Promise<vo
   });
 }
 
-async function webhookLaden(id: string, bedingung: SQL) {
+async function webhookLaden(id: string, bedingung: SQL | undefined): Promise<Empfaenger | null> {
+  const w = schema.webhooks;
   const [webhook] = await db
-    .select({ url: schema.webhooks.url, ciphertext: schema.webhooks.ciphertext })
-    .from(schema.webhooks)
-    .where(and(eq(schema.webhooks.id, id), bedingung));
-  return webhook ? { url: webhook.url, secret: decrypt(webhook.ciphertext).toString("utf8") } : null;
+    .select({ url: w.url, ciphertext: w.ciphertext, eigenesNetz: w.eigenesNetz })
+    .from(w)
+    .where(and(eq(w.id, id), bedingung));
+  return webhook ? { url: webhook.url, secret: decrypt(webhook.ciphertext).toString("utf8"), eigenesNetz: webhook.eigenesNetz } : null;
 }
 
 export interface ZustellErgebnis {
@@ -204,13 +217,16 @@ export interface ZustellErgebnis {
 async function zustellenAn(zeilen: Faellig[], ergebnis: ZustellErgebnis): Promise<void> {
   for (const zeile of zeilen) {
     // Vor jedem Senden neu geprüft, auch der Verantwortliche des Tokens: Er kann mitten im Lauf seine Rolle verlieren
-    const webhook = await webhookLaden(zeile.webhookId, await zustellbar(db));
+    const webhook = await webhookLaden(
+      zeile.webhookId,
+      or(await zustellbar(db), zeile.type === "token.widerrufen" ? eigenerWiderruf(zeile.objectId) : undefined),
+    );
     // Inzwischen nicht mehr zustellbar: Die Zeile bleibt offen für später; ist der Webhook gelöscht, ist sie es auch
     if (!webhook) {
       await db.update(schema.webhookDeliveries).set({ claimedUntil: null }).where(eq(schema.webhookDeliveries.id, zeile.id));
       continue;
     }
-    const gesendet = await senden(webhook.url, webhook.secret, zeile.eventId, nutzlast(zeile.type as WebhookEreignis, zeile.objectId, zeile.occurredAt));
+    const gesendet = await senden(webhook, zeile.eventId, nutzlast(zeile.type as WebhookEreignis, zeile.objectId, zeile.occurredAt));
     await ergebnisSpeichern(zeile, gesendet);
     if (gesendet.ok) ergebnis.zugestellt++;
     else ergebnis.fehler++;

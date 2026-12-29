@@ -292,9 +292,12 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Gesamtrabatt (Postgres, #3873)", ()
     }
   });
 
-  it("Positionsrabatte setzt weiter nur Haben", async () => {
-    const response = await call("POST", "/rechnungen", draft({ lines: [{ ...line(10_000), discount: { kind: "prozent", value: 1000 } }] }));
-    expect(response.status).toBe(400);
+  it("rechnet Positionsrabatte vor dem Gesamtrabatt", async () => {
+    const position = { ...line(10_000), discount: { kind: "prozent", value: 1000 } };
+    expect(await created({ lines: [position], discount: { kind: "betrag", value: 1_000 } })).toMatchObject({
+      net: 8_000,
+      lines: [{ net: 9_000, discount: { kind: "prozent", value: 1000 } }],
+    });
   });
 
   it("ohne Rabatt steht null, am Storno der Betrag mit Minus", async () => {
@@ -379,7 +382,7 @@ describe("Schema und OpenAPI: Gesamtrabatt (#3873)", () => {
     expect(draftCreateSchema.safeParse({ lines, discount: { kind: "prozent", value: 10_000 } }).success).toBe(true);
   });
 
-  it("beschreibt discount an Entwurf und Rechnung, nicht an der Position", async () => {
+  it("beschreibt discount an Entwurf, Rechnung und Position", async () => {
     const doc = (await import("./openapi.ts")).openApiDocument();
     type Schema = { required?: string[]; properties: Record<string, unknown> };
     const { InvoiceDraftCreate, InvoiceDraftPatch, Invoice, InvoiceLineInput } = doc.components.schemas as unknown as Record<string, Schema>;
@@ -391,7 +394,7 @@ describe("Schema und OpenAPI: Gesamtrabatt (#3873)", () => {
       expect(input.required ?? []).not.toContain("discount");
     }
     expect(Invoice!.required).toContain("discount");
-    expect(InvoiceLineInput!.properties).not.toHaveProperty("discount");
+    expect(InvoiceLineInput!.properties).toHaveProperty("discount");
     for (const [path, method] of [
       ["/rechnungen", "post"],
       ["/rechnungen/{id}", "patch"],

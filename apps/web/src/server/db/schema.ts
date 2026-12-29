@@ -8290,6 +8290,8 @@ export const webhooks = pgTable("webhooks", {
   tokenId: uuid("token_id").references(() => mcpTokens.id, { onDelete: "cascade" }),
   /** Adresse von Haben beim Anlegen oder Fortsetzen; eine Kopie unter anderer Adresse (Testinstanz aus dem Backup) stellt nichts zu */
   habenUrl: text("haben_url").notNull(),
+  /** Darf ins eigene Netz senden (OpenBuch); über die API angelegt nur mit dem Recht webhooks:intern */
+  eigenesNetz: boolean("openbuch_eigenes_netz").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
