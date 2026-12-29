@@ -6,6 +6,7 @@ import {
   BANKABRUF_TOOLS,
   createMcpToken,
   listMcpTokens,
+  listOAuthApps,
   MCP_TOOLS,
   mcpEnabled,
   mcpTokenInputSchema,
@@ -21,11 +22,12 @@ import { authMiddleware } from "../middleware.ts";
 export const getMcpSettings = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    const [enabled, tokens, calls, quellen] = await Promise.all([
+    const [enabled, tokens, calls, quellen, apps] = await Promise.all([
       mcpEnabled(),
       listMcpTokens(new Date(), context.user.id),
       recentMcpCalls(),
       externalDocumentSources(),
+      listOAuthApps(),
     ]);
     return {
       enabled,
@@ -34,6 +36,7 @@ export const getMcpSettings = createServerFn({ method: "GET" })
       tools: [...MCP_TOOLS, ...ENTWURF_TOOLS, ...BANKABRUF_TOOLS].map((t) => ({ name: t.name, title: t.title, nurLesen: t.scope === "haben:lesen" })),
       /** Quellen für rechnungen:festschreiben: aus ihnen gibt es schon Rechnungen */
       quellen,
+      apps,
     };
   });
 

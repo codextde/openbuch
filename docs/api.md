@@ -108,6 +108,10 @@ Die vollständige Beschreibung als OpenAPI 3.1 liefert Haben selbst unter `https
 
     Storno, Korrektur, ohne Rechnung.
 
+- :material-link-variant: **[Apps verbinden](api-apps.md)**
+
+    OAuth statt Token.
+
 - :material-map-outline: **[Listen abgleichen](api-dokumente.md)**
 
     Alle Dokumente, nur Neues laden.
@@ -133,14 +137,21 @@ Die vollständige Beschreibung als OpenAPI 3.1 liefert Haben selbst unter `https
 ## Einrichten
 
 1. **Einstellungen › KI-Assistenten und API** öffnen und **Zugang für KI-Assistenten und API einschalten**.
-2. Unter **API-Tokens** einen Namen vergeben (z. B. „Shop-Automation“), die Gültigkeit wählen (30 Tage, 90 Tage oder ein Jahr) und unter **Rechte** je Bereich nur die nötige Stufe wählen. Für Bestellungen sind das unter **REST-API** meist **Kontakte** → *Schreiben* und **Rechnungen** → *Entwürfe*; den Schalter unter **KI-Assistent (MCP)** stellst du dann auf *Aus*.
+2. Unter **API-Tokens** einen Namen vergeben (z. B. „Shop-Automation“), die Gültigkeit wählen (30 Tage, 90 Tage, ein Jahr, zwei Jahre oder bis zu einem Datum in den nächsten 24 Monaten) und unter **Rechte** je Bereich nur die nötige Stufe wählen. Für Bestellungen sind das unter **REST-API** meist **Kontakte** → *Schreiben* und **Rechnungen** → *Entwürfe*; den Schalter unter **KI-Assistent (MCP)** stellst du dann auf *Aus*.
 3. **Token anlegen** und das Token sofort kopieren: Haben speichert nur seinen SHA-256-Hash und zeigt es nie wieder an. Anlegen geht nur in den ersten fünf Minuten nach der Anmeldung; danach meldest du dich ab und wieder an.
 
 Es sind dieselben Tokens wie für die [KI-Assistenten](ki-assistenten.md); was ein Token darf, sagen allein seine Rechte. Anlegen und widerrufen kann sie nur ein Inhaber, nicht der [Zugang der Steuerberatung](steuerberatung.md).
 
 Jedes Werkzeug sollte sein eigenes Token bekommen. **Widerrufen** sperrt es sofort, den Zugang ausschalten sperrt alle auf einmal; abgelaufene und widerrufene bleiben in der Liste, und wer ein Token angelegt oder widerrufen hat, steht im Änderungsprotokoll.
 
-Mit jedem Recht der REST-API gehen `GET /token`, `/laender`, `/kategorien`, `/steuersaetze` und `/einheiten`. `GET /dokumente` geht mit jedem Leserecht für eine Belegart und zeigt nur diese.
+Vor dem Ende eines Tokens erinnert OpenBuch dich 30 und 7 Tage vorher: auf der Übersicht, unter [Fristen](fristen.md) samt Mail und Kalender und mit dem [Webhook](webhooks.md) `token.laeuft_ab`. Ein Token für 30 Tage meldet sich nur 7 Tage vorher.
+
+- **Verlängern** gibt demselben Token ein späteres Ende, auch wenn es schon abgelaufen ist. Am Werkzeug änderst du nichts.
+- **Kopieren** legt ein neues Token mit denselben Rechten an. Das bisherige gilt weiter, bis es abläuft oder du es widerrufst; so wechselst du das Token ohne Unterbrechung.
+
+Beides geht wie das Anlegen nur in den ersten fünf Minuten nach der Anmeldung. Ein widerrufenes Token lässt sich nur noch kopieren. Eine App mit OAuth verbindest du ohne Token: [Apps verbinden](api-apps.md).
+
+Mit jedem Recht der REST-API gehen `GET /token`, `/laender`, `/kategorien` und `/steuersaetze`. `GET /einheiten` geht mit einem Recht für Stammdaten, Artikel, Angebote, Auftragsbestätigungen, Lieferscheine oder Rechnungen. `GET /dokumente` geht mit jedem Leserecht für eine Belegart und zeigt nur diese.
 
 | Recht | Erlaubt |
 | --- | --- |
@@ -183,7 +194,9 @@ Mit jedem Recht der REST-API gehen `GET /token`, `/laender`, `/kategorien`, `/st
 | `bank:lesen` | `GET /bankumsaetze`, `GET /bankumsaetze/{id}` |
 | `bank:importieren` | `GET /bankquellen`, `POST /bankimporte` |
 | `uebersicht:lesen` | `GET /uebersicht`, `GET /offene-posten` |
+| `elster:lesen` | `GET /elster`, `GET /elster/{id}` |
 | `webhooks:verwalten` | eigene [Webhooks](webhooks.md) anlegen, lesen, testen und löschen; jedes Ereignis braucht dazu sein Leserecht |
+| `webhooks:intern` | Webhooks auch an Adressen im eigenen Netz und auf dem Server; nur zusammen mit `webhooks:verwalten` von Nutzen |
 | `haben:lesen`, `haben:entwuerfe`, `haben:bankabruf` | nur die Werkzeuge über [MCP](ki-assistenten.md), nicht die REST-API |
 | `adressbuch:lesen` | nur das [Adressbuch am Handy](adressbuch.md#adressbuch-am-handy) unter `/api/carddav/`, mit dem Token als Passwort; nicht die REST-API |
 

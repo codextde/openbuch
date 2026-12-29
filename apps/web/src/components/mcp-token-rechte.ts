@@ -18,6 +18,8 @@ export const GUELTIGKEIT_OPTIONEN: SelectOption[] = [
   { value: "30", label: "30 Tage" },
   { value: "90", label: "90 Tage" },
   { value: "365", label: "1 Jahr" },
+  { value: "730", label: "2 Jahre" },
+  { value: "datum", label: "Bis zu einem Datum" },
 ];
 
 export interface BereichStufe {

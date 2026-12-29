@@ -1,6 +1,7 @@
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
+import { AppRechte, type AppWahl, wahlFehler, wahlVorgabe } from "../../components/AppRechte.tsx";
 import { AuthKarte } from "../../components/AuthKarte.tsx";
 import { errorMessage } from "../../lib/format.ts";
 import { decideOAuthConsent, getOAuthAvailable, getOAuthConsent } from "../../server/functions/oauth.ts";
@@ -9,7 +10,7 @@ import type { OAuthExtraScope } from "../../server/modules/mcp/index.ts";
 import { NEVER_FRAMED_HEADERS } from "../../server/security-headers.ts";
 
 type Anfrage = Record<string, string>;
-type Ansicht = { clientName: string; redirectHost: string; fresh: boolean };
+type Ansicht = Extract<Awaited<ReturnType<typeof getOAuthConsent>>, { kind: "ok" }>;
 
 const PARAMETER = ["response_type", "client_id", "redirect_uri", "state", "scope", "code_challenge", "code_challenge_method", "resource"];
 
@@ -42,6 +43,8 @@ function ZustimmungsSeite() {
   const [busy, setBusy] = useState(false);
   // Immer erst aus, auch wenn der Client das Recht in scope nennt: Er bekommt nur, was hier angehakt ist
   const [zusatz, setZusatz] = useState<readonly OAuthExtraScope[]>([]);
+  /** Nur bei einer App: was sie bekommt */
+  const [wahl, setWahl] = useState<AppWahl | null>(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: nur einmal beim Öffnen prüfen
   useEffect(() => {
@@ -57,7 +60,10 @@ function ZustimmungsSeite() {
       .then((ergebnis) => {
         if (ergebnis.kind === "zurueck") window.location.replace(ergebnis.url);
         else if (ergebnis.kind === "fehler") setError(ergebnis.message);
-        else setAnsicht(ergebnis);
+        else {
+          setAnsicht(ergebnis);
+          setWahl(ergebnis.app && wahlVorgabe(ergebnis.app));
+        }
       })
       .catch((e: unknown) => setError(errorMessage(e)));
   }, []);
@@ -73,10 +79,19 @@ function ZustimmungsSeite() {
 
   async function entscheiden(approve: boolean) {
     if (!anfrage) return;
+    const fehlt = approve && wahl ? wahlFehler(wahl) : null;
+    setError(fehlt);
+    if (fehlt) return;
     setBusy(true);
-    setError(null);
     try {
-      const { url } = await decideOAuthConsent({ data: { ...anfrage, approve, extra: [...zusatz] } });
+      const { url } = await decideOAuthConsent({
+        data: {
+          ...anfrage,
+          approve,
+          extra: [...zusatz],
+          app: wahl ? { ...wahl, scopes: [...wahl.scopes], finalizeSource: wahl.finalizeSource || null } : undefined,
+        },
+      });
       window.location.assign(url);
     } catch (e) {
       setError(errorMessage(e));
@@ -85,25 +100,25 @@ function ZustimmungsSeite() {
   }
 
   return (
-    <AuthKarte titel="KI-Assistent verbinden">
+    <AuthKarte titel={ansicht?.app ? "App verbinden" : "KI-Assistent verbinden"}>
       {ansicht && (
         <>
-          {/* Den Namen wählt der Client bei der Registrierung selbst; er belegt nicht, wer dahintersteht */}
-          <p>
-            Ein KI-Assistent möchte deine Buchhaltung in Haben lesen. Er nennt sich „{ansicht.clientName}“. Nach der Zustimmung geht es zurück zu{" "}
-            <strong>{ansicht.redirectHost}</strong>.
-          </p>
+          <Vorstellung ansicht={ansicht} />
           <p>
             <strong>Nur zulassen, wenn du diese Verbindung gerade selbst eingerichtet hast.</strong>
           </p>
           {/* Die Wahl überlebt die erneute Anmeldung nicht, deshalb erst mit dem Knopf „Zulassen“ */}
-          {ansicht.fresh && <ZusatzRechte gewaehlt={zusatz} busy={busy} onChange={setZusatz} />}
+          {ansicht.fresh && !ansicht.app && <ZusatzRechte gewaehlt={zusatz} busy={busy} onChange={setZusatz} />}
+          {ansicht.app && wahl && <AppRechte app={ansicht.app} wahl={wahl} busy={busy || !ansicht.fresh} onChange={setWahl} />}
           <ul className="muted small">
-            <li>Buchen, Festschreiben, Versenden und Senden an ELSTER bleiben bei dir in Haben.</li>
+            {!ansicht.app && <li>Buchen, Festschreiben, Versenden und Senden an ELSTER bleiben bei dir in Haben.</li>}
             <li>Jeder Aufruf steht unter Einstellungen › KI-Assistenten und API; dort kannst du die Verbindung jederzeit widerrufen.</li>
           </ul>
           {!ansicht.fresh && (
-            <p>Zum Zulassen melde dich bitte erneut an; danach kommst du hierher zurück und kannst auch Entwürfe und den Bankabruf erlauben.</p>
+            <p>
+              Zum Zulassen melde dich bitte erneut an; danach kommst du hierher zurück und{" "}
+              {ansicht.app ? "wählst die Rechte aus" : "kannst auch Entwürfe und den Bankabruf erlauben"}.
+            </p>
           )}
           <div className="actions">
             <button type="button" className="btn" onClick={() => void entscheiden(false)} disabled={busy}>
@@ -136,6 +151,30 @@ function ZustimmungsSeite() {
         </div>
       )}
     </AuthKarte>
+  );
+}
+
+/** Wer fragt und wohin es zurückgeht. Den Namen wählt der Client meist selbst; er belegt nicht, wer dahintersteht */
+function Vorstellung({ ansicht: { clientName, redirectHost, app } }: { ansicht: Ansicht }) {
+  const zurueck = (
+    <>
+      Nach der Zustimmung geht es zurück zu <strong>{redirectHost}</strong>.
+    </>
+  );
+  if (!app)
+    return (
+      <p>
+        Ein KI-Assistent möchte deine Buchhaltung in Haben lesen. Er nennt sich „{clientName}“. {zurueck}
+      </p>
+    );
+  return (
+    <p>
+      {app.vonHand
+        ? `„${clientName}“ möchte auf deine Buchhaltung zugreifen.`
+        : `Eine App möchte auf deine Buchhaltung zugreifen. Sie nennt sich „${clientName}“.`}{" "}
+      {app.verbunden && "Sie ist schon verbunden; mit „Zulassen“ gelten die Rechte unten statt der bisherigen. "}
+      {zurueck}
+    </p>
   );
 }
 

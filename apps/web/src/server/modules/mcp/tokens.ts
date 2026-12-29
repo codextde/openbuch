@@ -9,6 +9,7 @@ import { UserError } from "../../errors.ts";
 import { ALLE_QUELLEN } from "../../../lib/token-quelle.ts";
 import { externalDocumentSources } from "../rechnungen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
+import { endeAus, laufzeitFelder } from "./laufzeit.ts";
 import { brauchtQuelle, TOKEN_SCOPES, type TokenScope } from "./rechte.ts";
 
 export { hasScope, QUELLEN_RECHTE, TOKEN_SCOPE_LABELS, TOKEN_SCOPES, type TokenScope } from "./rechte.ts";
@@ -33,7 +34,7 @@ export const OAUTH_ACCESS_PREFIX = "hba_";
 export const mcpTokenInputSchema = z
   .object({
     name: z.string().trim().min(1, "Bitte einen Namen angeben.").max(80),
-    days: z.union([z.literal(30), z.literal(90), z.literal(365)]),
+    ...laufzeitFelder,
     /** Ohne Angabe wie vor der REST-API: nur der KI-Assistent liest */
     scopes: z
       .array(z.enum(TOKEN_SCOPES))
@@ -85,11 +86,12 @@ export async function setMcpEnabled(actor: string, enabled: boolean): Promise<vo
 
 /** Legt ein Token an; den Klartext gibt es nur in dieser Antwort. */
 export async function createMcpToken(input: z.input<typeof mcpTokenInputSchema>, now = new Date(), actor?: string): Promise<{ id: string; token: string }> {
-  const { name, days, scopes, finalizeSource, finalizeUnpaid } = mcpTokenInputSchema.parse(input);
+  const { name, days, until, scopes, finalizeSource, finalizeUnpaid } = mcpTokenInputSchema.parse(input);
   if (!(await mcpEnabled())) throw new McpError("Erst den Zugang für KI-Assistenten und API einschalten.");
   if (finalizeSource && finalizeSource !== ALLE_QUELLEN && !(await externalDocumentSources()).includes(finalizeSource)) {
     throw new McpError(`Aus der Quelle „${finalizeSource}“ gibt es noch keine Rechnungen oder Lieferscheine.`);
   }
+  const expiresAt = endeAus({ days, until }, now);
   const { token, hash, display } = createApiToken(TOKEN_PREFIX);
   if (!actor) throw new McpError("Der verantwortliche Inhaber fehlt.");
   const row = await withActor(actor, async (tx) => {
@@ -106,7 +108,7 @@ export async function createMcpToken(input: z.input<typeof mcpTokenInputSchema>,
         finalizeSource,
         finalizeUnpaid,
         createdAt: now,
-        expiresAt: new Date(now.getTime() + days * 86_400_000),
+        expiresAt,
       })
       .returning({ id: schema.mcpTokens.id });
     await tokenEvent(tx, actor, "api", created!.id, "angelegt", actor);

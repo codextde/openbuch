@@ -824,6 +824,7 @@ export const nav: Nav = [
       ["api-buchen", "REST-API, Belege buchen"],
       ["api-mahnen", "REST-API, Mahnen"],
       ["api-stornieren", "REST-API, Stornieren"],
+      ["api-apps", "REST-API, Apps verbinden"],
       ["api-dokumente", "REST-API, Listen abgleichen"],
       ["api-stammdaten", "REST-API, Stammdaten"],
       ["webhooks", "Webhooks"],

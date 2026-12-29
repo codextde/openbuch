@@ -5,7 +5,7 @@ import { readBodyLimited } from "../../body-limit.ts";
 import { reportInternalError, userMessage } from "../../errors.ts";
 import { withLogComponent } from "../../log-kontext.ts";
 import { today } from "../../today.ts";
-import { authenticateMcp, hasScope, rateLimited, recordMcpCall, tokenActor, type McpAccess } from "../mcp/index.ts";
+import { authenticateMcp, hasScope, protectedResourceMetadataUrl, rateLimited, recordMcpCall, tokenActor, type McpAccess } from "../mcp/index.ts";
 import { fail, toResponse, type ApiRequest, type ApiResult } from "./http.ts";
 import { einmalig, fingerabdruck, SCHLUESSEL_KOPF } from "./openbuch/wiederholung.ts";
 import { openApiDocument } from "./openapi.ts";
@@ -160,7 +160,7 @@ async function dispatch(request: Request): Promise<ApiResult> {
       "unauthorized",
       "Kein gültiges API-Token. In Haben unter Einstellungen › KI-Assistenten und API anlegen und als Authorization: Bearer … senden.",
       {
-        headers: { "WWW-Authenticate": 'Bearer realm="haben"' },
+        headers: { "WWW-Authenticate": `Bearer realm="haben", resource_metadata="${protectedResourceMetadataUrl("/api/v1")}"` },
       },
     );
   }

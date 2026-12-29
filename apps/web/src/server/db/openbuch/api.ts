@@ -39,3 +39,17 @@ export const webhookUeberfaellig = pgTable("openbuch_webhook_ueberfaellig", {
   dueDate: date("due_date", { mode: "string" }).notNull(),
   gemeldetAt: zeit("gemeldet_at").notNull().defaultNow(),
 });
+
+/** Gemeldete bald ablaufende API-Tokens; mit neuem Ende meldet der Abgleich sie erneut */
+export const tokenHinweise = pgTable(
+  "openbuch_token_hinweise",
+  {
+    tokenId: uuid("token_id")
+      .notNull()
+      .references(() => mcpTokens.id, { onDelete: "cascade" }),
+    ende: date("ende", { mode: "string" }).notNull(),
+    stufe: integer("stufe").notNull(),
+    gemeldetAt: zeit("gemeldet_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.tokenId, t.ende, t.stufe] })],
+);

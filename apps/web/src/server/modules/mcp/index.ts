@@ -33,18 +33,34 @@ export { alleKontenAbrufen, BANKABRUF_TOOLS, kontenAbrufbar } from "./bankabruf.
 export { MCP_TOOLS } from "./tools.ts";
 export { euro, link, type McpWriteTool, writeTool, type WriteToolContext } from "./werkzeug.ts";
 export {
-  authorizationServerMetadata,
   checkAuthorizeRequest,
   decideAuthorization,
   handleMetadata,
   handlePreflight,
   handleRegister,
+  handleRevoke,
   handleToken,
-  OAUTH_EXTRA_SCOPES,
   oauthAvailable,
-  protectedResourceMetadata,
   resetOAuthStateForTests,
   type AuthorizeParams,
-  type OAuthExtraScope,
   type ConsentOwner,
 } from "./oauth.ts";
+export {
+  authorizationServerMetadata,
+  OAUTH_EXTRA_SCOPES,
+  protectedResourceMetadata,
+  protectedResourceMetadataUrl,
+  type OAuthExtraScope,
+} from "./oauth-metadaten.ts";
+export {
+  appAnfrage,
+  appFreigabeSchema,
+  appSchema,
+  createOAuthApp,
+  deleteOAuthApp,
+  listOAuthApps,
+  setAppsSelbstAnmelden,
+  type AppFreigabe,
+} from "./oauth-apps.ts";
+export { tokenAblaufMelden } from "./token-ablauf.ts";
+export { copyMcpToken, kopierenSchema, renewMcpToken, verlaengernSchema } from "./token-laufzeit.ts";

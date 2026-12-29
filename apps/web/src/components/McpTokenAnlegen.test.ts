@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 
+vi.mock("../lib/heute.ts", () => ({ useHeute: () => "2027-01-15" }));
 vi.mock("../server/db/index.ts", async () => ({ db: {}, schema: await import("../server/db/schema.ts") }));
 
 import { hasScope, QUELLEN_RECHTE, TOKEN_SCOPES, type TokenScope } from "../server/modules/mcp/index.ts";

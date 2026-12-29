@@ -48,7 +48,7 @@ Jeder Fehler hat dieselbe Form, mit einer deutschen Meldung, bei ungültigen Ein
 
 ## Sicherheit
 
-- Der Zugang ist standardmäßig aus. Tokens laufen nach 30, 90 oder 365 Tagen ab und lassen sich einzeln widerrufen. Gespeichert ist nur ihr SHA-256-Hash.
+- Der Zugang ist standardmäßig aus. Tokens laufen spätestens nach 24 Monaten ab und lassen sich einzeln widerrufen. Gespeichert ist nur ihr SHA-256-Hash. [Apps per OAuth](api-apps.md) bekommen nur die Rechte, die du auf der Zustimmungsseite zulässt.
 - Jedes Token hat nur die Rechte, die du ihm gibst. Keines kann etwas an ELSTER schicken, und keines sieht Zertifikat, Passwörter, API-Schlüssel oder Steuer-ID. Gebucht wird über die API nur mit einem Recht, das genau dafür da ist: beim [Festschreiben](api-festschreiben.md#festschreiben-und-versenden) mit `rechnungen:festschreiben`, beim [Buchen von Belegen](api-buchen.md) mit `belege:buchen` und nur mit der gelesenen `version`, beim [Stornieren](api-stornieren.md) mit `rechnungen:stornieren` und `belege:stornieren` und bei Einnahmen mit `einnahmen:buchen`. Von Hand angelegte Rechnungen fasst ein Token nur an, wenn du statt einer Quelle ausdrücklich **Alle** gewählt hast.
     - `stammdaten:lesen` nennt die Firma ohne Steuernummer und Bankverbindung. Interne Notizen an Kontakten liest nur `kontakte:notizen`.
     - `rechnungen:extern` liefert Ausgangsrechnungen nur zum Übernehmen ein und liest nur deren Stand und den [Nummernkreis](api-weitere-rechnungen.md#nummernkreise), nicht `GET /rechnungen`.

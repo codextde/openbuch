@@ -161,6 +161,7 @@ import { Route as ApiLastschriftIdRouteImport } from './routes/api/lastschrift/$
 import { Route as ApiMahnungIdRouteImport } from './routes/api/mahnung/$id'
 import { Route as ApiMandatIdRouteImport } from './routes/api/mandat/$id'
 import { Route as ApiOauthRegisterRouteImport } from './routes/api/oauth/register'
+import { Route as ApiOauthRevokeRouteImport } from './routes/api/oauth/revoke'
 import { Route as ApiOauthTokenRouteImport } from './routes/api/oauth/token'
 import { Route as ApiOffeneRechnungenIdRouteImport } from './routes/api/offene-rechnungen/$id'
 import { Route as ApiPostfachIdRouteImport } from './routes/api/postfach/$id'
@@ -1017,6 +1018,11 @@ const ApiOauthRegisterRoute = ApiOauthRegisterRouteImport.update({
   path: '/api/oauth/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiOauthRevokeRoute = ApiOauthRevokeRouteImport.update({
+  id: '/api/oauth/revoke',
+  path: '/api/oauth/revoke',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOauthTokenRoute = ApiOauthTokenRouteImport.update({
   id: '/api/oauth/token',
   path: '/api/oauth/token',
@@ -1569,6 +1575,7 @@ export interface FileRoutesByFullPath {
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
   '/api/mandat/$id': typeof ApiMandatIdRoute
   '/api/oauth/register': typeof ApiOauthRegisterRoute
+  '/api/oauth/revoke': typeof ApiOauthRevokeRoute
   '/api/oauth/token': typeof ApiOauthTokenRoute
   '/api/offene-rechnungen/$id': typeof ApiOffeneRechnungenIdRoute
   '/api/postfach/$id': typeof ApiPostfachIdRoute
@@ -1799,6 +1806,7 @@ export interface FileRoutesByTo {
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
   '/api/mandat/$id': typeof ApiMandatIdRoute
   '/api/oauth/register': typeof ApiOauthRegisterRoute
+  '/api/oauth/revoke': typeof ApiOauthRevokeRoute
   '/api/oauth/token': typeof ApiOauthTokenRoute
   '/api/offene-rechnungen/$id': typeof ApiOffeneRechnungenIdRoute
   '/api/postfach/$id': typeof ApiPostfachIdRoute
@@ -2031,6 +2039,7 @@ export interface FileRoutesById {
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
   '/api/mandat/$id': typeof ApiMandatIdRoute
   '/api/oauth/register': typeof ApiOauthRegisterRoute
+  '/api/oauth/revoke': typeof ApiOauthRevokeRoute
   '/api/oauth/token': typeof ApiOauthTokenRoute
   '/api/offene-rechnungen/$id': typeof ApiOffeneRechnungenIdRoute
   '/api/postfach/$id': typeof ApiPostfachIdRoute
@@ -2263,6 +2272,7 @@ export interface FileRouteTypes {
     | '/api/mahnung/$id'
     | '/api/mandat/$id'
     | '/api/oauth/register'
+    | '/api/oauth/revoke'
     | '/api/oauth/token'
     | '/api/offene-rechnungen/$id'
     | '/api/postfach/$id'
@@ -2493,6 +2503,7 @@ export interface FileRouteTypes {
     | '/api/mahnung/$id'
     | '/api/mandat/$id'
     | '/api/oauth/register'
+    | '/api/oauth/revoke'
     | '/api/oauth/token'
     | '/api/offene-rechnungen/$id'
     | '/api/postfach/$id'
@@ -2724,6 +2735,7 @@ export interface FileRouteTypes {
     | '/api/mahnung/$id'
     | '/api/mandat/$id'
     | '/api/oauth/register'
+    | '/api/oauth/revoke'
     | '/api/oauth/token'
     | '/api/offene-rechnungen/$id'
     | '/api/postfach/$id'
@@ -2891,6 +2903,7 @@ export interface RootRouteChildren {
   ApiMahnungIdRoute: typeof ApiMahnungIdRoute
   ApiMandatIdRoute: typeof ApiMandatIdRoute
   ApiOauthRegisterRoute: typeof ApiOauthRegisterRoute
+  ApiOauthRevokeRoute: typeof ApiOauthRevokeRoute
   ApiOauthTokenRoute: typeof ApiOauthTokenRoute
   ApiOffeneRechnungenIdRoute: typeof ApiOffeneRechnungenIdRoute
   ApiPostfachIdRoute: typeof ApiPostfachIdRoute
@@ -4010,6 +4023,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOauthRegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/oauth/revoke': {
+      id: '/api/oauth/revoke'
+      path: '/api/oauth/revoke'
+      fullPath: '/api/oauth/revoke'
+      preLoaderRoute: typeof ApiOauthRevokeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/oauth/token': {
       id: '/api/oauth/token'
       path: '/api/oauth/token'
@@ -4864,6 +4884,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMahnungIdRoute: ApiMahnungIdRoute,
   ApiMandatIdRoute: ApiMandatIdRoute,
   ApiOauthRegisterRoute: ApiOauthRegisterRoute,
+  ApiOauthRevokeRoute: ApiOauthRevokeRoute,
   ApiOauthTokenRoute: ApiOauthTokenRoute,
   ApiOffeneRechnungenIdRoute: ApiOffeneRechnungenIdRoute,
   ApiPostfachIdRoute: ApiPostfachIdRoute,

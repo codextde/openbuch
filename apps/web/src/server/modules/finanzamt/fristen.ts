@@ -7,6 +7,7 @@ import { gbrGewstPflicht } from "../jahreserklaerung/index.ts";
 import { openAppealDeadlines } from "./postfach.ts";
 import { loadActiveCertificate } from "../elster/index.ts";
 import { vertragsFristen } from "./fristen-vertraege.ts";
+import { tokenFristen } from "./fristen-tokens.ts";
 import { zugangsFristen } from "./fristen-zugaenge.ts";
 import { ersterBuchungsmonat, loadDauerfrist, loadFrequencies } from "../umsatzsteuer/index.ts";
 import {
@@ -49,6 +50,8 @@ export interface Frist {
   link: string;
   /** Nur bei Art `vertrag`: Name der Vorlage und letzter Tag der Laufzeit, zu dem gekündigt wird */
   vertrag?: { name: string; ende: string };
+  /** Eigene Tage der Erinnerungsmail statt der eingestellten, etwa bei API-Tokens */
+  stufen?: readonly number[];
 }
 
 const TAG = 86_400_000;
@@ -123,7 +126,7 @@ export async function listFristen(today: string): Promise<Frist[]> {
     });
   }
 
-  fristen.push(...(await zugangsFristen(bis)), ...(await vertragsFristen(today, bis)));
+  fristen.push(...(await zugangsFristen(bis)), ...(await tokenFristen(today, bis)), ...(await vertragsFristen(today, bis)));
   return fristen.sort((a, b) => a.datum.localeCompare(b.datum) || a.titel.localeCompare(b.titel));
 }
 

@@ -115,7 +115,7 @@ describe.skipIf(!testDatabaseUrl)("OAuth für Connectors (Postgres)", () => {
   };
 
   /** Zustimmung des Inhabers; gibt den Code aus dem Rücksprung zurück */
-  async function approve(clientId: string, challenge: string, state = "xyz", extra: import("./oauth.ts").OAuthExtraScope[] = [], scope?: string) {
+  async function approve(clientId: string, challenge: string, state = "xyz", extra: import("./index.ts").OAuthExtraScope[] = [], scope?: string) {
     const url = new URL(
       await mcp.decideAuthorization(
         { response_type: "code", client_id: clientId, redirect_uri: CLAUDE, state, scope, code_challenge: challenge, code_challenge_method: "S256" },
@@ -270,7 +270,7 @@ describe.skipIf(!testDatabaseUrl)("OAuth für Connectors (Postgres)", () => {
   it("Angriff: Nennt der Client haben:entwuerfe oder haben:bankabruf in scope, bekommt er es nur mit dem Haken des Inhabers", async () => {
     const schreibende = [...(await import("../api/index.ts")).ENTWURF_TOOLS, ...mcp.BANKABRUF_TOOLS];
     /** Verbindet mit Code und Refresh-Token; gibt die Rechte der Antworten und die schreibenden Werkzeuge zurück */
-    async function verbinde(extra: import("./oauth.ts").OAuthExtraScope[]) {
+    async function verbinde(extra: import("./index.ts").OAuthExtraScope[]) {
       const { body: client } = await register({ redirect_uris: [CLAUDE], token_endpoint_auth_method: "none" });
       const client_id = client.client_id!;
       const { verifier, challenge } = pkce();

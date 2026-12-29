@@ -28,9 +28,6 @@
   "apps/web/src/components/lohn/AbrechnungKarte.tsx": {
     "gap: 10": 2
   },
-  "apps/web/src/components/McpCard.tsx": {
-    "gap: 2": 1
-  },
   "apps/web/src/components/NavMarkCard.tsx": {
     "marginLeft: 35": 1
   },
