@@ -53,12 +53,11 @@ Prüfsoftware wie IDEA liest sie ohne Handarbeit ein, wenn eine Beschreibungsdat
 
 Das Jahresarchiv enthält sie für jede CSV-Datei, die Haben selbst erzeugt, mit Zeichensatz, Trennzeichen und jeder Spalte; pro Jahr eine eigene.
 
-> [!IMPORTANT]
-> Die `index.xml` verweist auf die Datei `gdpdu-01-03-2019.dtd`, legt sie aber **nicht** bei: Die DTD darf nicht verändert werden, und Haben hat keine Originalfassung.
->
-> Sie gehört mit der `index.xml` zusammen auf den Datenträger.
+Die Dateistruktur beschreibt `gdpdu-01-03-2019.dtd`. Sie liegt unverändert daneben, wie der Standard es verlangt: Beide Dateien gehören zusammen auf den Datenträger.
 
-Die Prüfsoftware bringt sie meist mit; sonst gibt CaseWare Germany sie kostenlos heraus (Beschreibungsstandard, [Haufe](https://www.haufe.de/id/norm/grundsaetze-zur-ordnungsmaessigen-fuehrung-und-aufbewahrung-1-beschreibungsstandard-fuer-die-datenueberlassung-HI16888200.html)).
+Es ist die Fassung, die CaseWare Germany zum [Beschreibungsstandard](https://www.caseware.com/de/beschreibungsstandard) veröffentlicht; die Rechte daran liegen dort. Die Tests prüfen die erzeugte `index.xml` gegen diese DTD.
+
+Verlangt die Prüfung nur Daten bestimmter Zeiträume, lädst du sie unter [Exporte](exporte-zeitraum.md#daten-für-die-betriebsprüfung).
 
 > [!WARNING]
 > **Ungeprüft:** Ob IDEA oder eine andere Prüfsoftware die `index.xml` annimmt, hat niemand ausprobiert.

@@ -6,6 +6,9 @@
   "kontakte_0004_datev_kontakt",
   "lohn-kern_0001_stammdaten",
   "lohn-kern_0002_einstellungen_audit",
+  "berichte_0001_datev",
+  "berichte_0002_zm_monatlich",
+  "berichte_0003_planungen",
   "lohn-extern_0001_zahlungsarten",
   "lohn-extern_0002_lohnbuchungen",
   "lohn-extern_0003_zuwendungen"

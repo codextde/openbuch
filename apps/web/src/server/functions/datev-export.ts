@@ -17,8 +17,8 @@ const zeitraum = z.object({ year: yearSchema, period: ledgerPeriodSchema });
 
 export const getDatevSteuerVorschau = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .validator(zeitraum)
-  .handler(({ data }) => datevSteuerVorschau(data.year, data.period));
+  .validator(zeitraum.extend({ nachbuchungen: z.boolean().optional() }))
+  .handler(({ data: { year, period, ...wahl } }) => datevSteuerVorschau(year, period, wahl));
 
 /** Letzter Export zu einem Zeitraum und was seitdem dazukam (#4056), auch für die Steuerberatung */
 export const getDatevExportStand = createServerFn({ method: "GET" })

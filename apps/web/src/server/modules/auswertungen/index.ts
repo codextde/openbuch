@@ -18,6 +18,28 @@ export {
   saveDatevNumbers,
 } from "./datev-export.ts";
 export { DATEV_STAND_HOECHSTENS, datevExportStand, type DatevStand } from "./datev-stand.ts";
+export type { DatevWahl } from "./datev-grundlage.ts";
+export { type DatevOffenes, datevOffenes } from "./datev-offen.ts";
+export {
+  datevAnpassung,
+  type DatevKontoZuordnung,
+  datevKontoSchema,
+  type DatevOptionen,
+  datevOptionenSchema,
+  datevKontenangaben,
+  ladeDatevKonten,
+  ladeDatevOptionen,
+  speichereDatevKonto,
+  speichereDatevOptionen,
+} from "./datev-optionen.ts";
+export {
+  type BelegbildQuelle,
+  belegbildQuellenImZeitraum,
+  BUCHUNGSTEXT_HOECHSTENS,
+  DATEV_BILDTYPEN,
+  kanzleiBuchungstext,
+  speichereKanzleiBuchungstext,
+} from "./datev-zusatzangaben.ts";
 export {
   chainHead,
   checkIntegrity,
@@ -84,6 +106,8 @@ export { taxTypeOf } from "./altbestand-steuerart.ts";
 export { lastStapelYear, legacyTakeoverCutoff, startInHaben, TakeoverError } from "./altbestand-stichtag.ts";
 export { bwaBericht, bwaWarum, bwaZeileDetails, type BwaBericht, type BwaGruppe, type BwaKennzahlen, type BwaVorgang, type BwaZeileWerte } from "./bwa.ts";
 export { bwaForm01Details, type BwaForm01Anlage, type BwaForm01Konto } from "./bwa-form01.ts";
+export { type BwaAnsichtBericht, type BwaAnsichtSpalte, type BwaAnsichtZeile, bwaAnsicht, bwaAnsichtDatei } from "./bwa-ansichten.ts";
+export { GEWINN_KURZ, gewinnDatei, type GewinnDetails, type Gewinnrechnung, gewinnrechnung, gewinnZeile, type GewinnZeile } from "./gewinnrechnung.ts";
 export { bwaDatei, bwaExport, type BwaAuswahl, type BwaDatei } from "./bwa-export.ts";
 export { kostenstellenAnsicht, kostenstellenDatei } from "./kostenstellen-ansicht.ts";
 export { gebuchteIstKosten, kostenstellenBericht } from "./kostenstellen-bericht.ts";
@@ -116,6 +140,15 @@ export {
   type Plan,
   type PlanEingabe,
 } from "./plan-speicher.ts";
-export { planJahre, planSeite, type PlanSeite } from "./plan-seite.ts";
+export { planJahre, planSeite, type PlanSeite, type PlanSeiteWahl } from "./plan-seite.ts";
+export { planAktivieren, type PlanEintrag, planKopieren, planUmbenennen } from "./plan-verwaltung.ts";
+export type { PlanKonto } from "./plan-konten.ts";
+export { planDatei } from "./plan-datei.ts";
 export { gezahltJeKostenart, planVorschlagen, type PlanVorschlag } from "./plan-vorbelegung.ts";
 export { vertraegeLaden } from "./plan-vertraege.ts";
+export { type OffenePosten, offenePosten, offenePostenDatei, type OffenerPosten } from "./offene-posten-liste.ts";
+export { belegZahlungen, type PostenZahlung, zahlungenDerLetztenRechnung } from "./offene-posten-zahlungen.ts";
+export { datevVorgaenge } from "./datev-vorgaenge.ts";
+export { type BwaMonate, bwaMonate, bwaSumme, monateBis } from "./bwa-monate.ts";
+export { type Geschaeftsentwicklung, geschaeftsentwicklung } from "./geschaeftsentwicklung.ts";
+export { type OffeneArbeit, offeneArbeit } from "./offene-arbeit.ts";

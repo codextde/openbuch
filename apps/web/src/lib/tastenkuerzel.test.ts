@@ -21,6 +21,7 @@ import {
   meldeKuerzelAn,
   PALETTE_KUERZEL,
   passtTaste,
+  PRIVAT_GRUPPE,
   SEITENLEISTE_GRUPPE,
   SUCHE_GRUPPE,
   TEXTFELD_GRUPPE,
@@ -103,7 +104,7 @@ describe("Tastenkürzel an einer Stelle (#2453)", () => {
 
   it("führt Suche, Seitenleiste und die Übersicht selbst unter „Global“", () => {
     const global = KUERZEL_GRUPPEN.filter((gruppe) => gruppe.titel === GLOBAL);
-    expect(global).toEqual([SUCHE_GRUPPE, SEITENLEISTE_GRUPPE, UEBERSICHT_GRUPPE]);
+    expect(global).toEqual([SUCHE_GRUPPE, SEITENLEISTE_GRUPPE, PRIVAT_GRUPPE, UEBERSICHT_GRUPPE]);
     // Die globalen stehen am Ende der Übersicht
     expect(KUERZEL_GRUPPEN.slice(-global.length)).toEqual(global);
     // Strg+B ist im Textfeld fett, außerhalb die Seitenleiste: zwei Einträge mit denselben Tasten

@@ -7,6 +7,7 @@ import {
   gewinnermittlungAmTag,
   istSphaerenEinnahme,
   kategorieFehler,
+  nullsatzTagFehler,
   kategoriePosting,
   kategorieText,
   type Cents,
@@ -128,7 +129,7 @@ export async function kategoriebuchung(
   // sonst der Zahlungstag, wie die Voranmeldung ihn liest (computeVatFigures)
   const stichtag = angabe.kategorie === "steuerfrei" && eingabe.serviceDate ? eingabe.serviceDate : bank.bookingDate;
   const kleinunternehmer = await kleinunternehmerForMonth(kalenderjahr(stichtag), Number(stichtag.slice(5, 7)), tx);
-  const fehler = kategorieFehler(angabe, kleinunternehmer);
+  const fehler = kategorieFehler(angabe, kleinunternehmer) ?? (angabe.kategorie === "nullsatz" ? nullsatzTagFehler(bank.bookingDate) : null);
   if (fehler) throw new KategorieError(fehler);
   const target: Kategoriebuchung["target"] = { category: angabe.kategorie, taxRate: angabe.steuersatz, ownAccountId };
   if (angabe.kategorie === "steuerfrei") {

@@ -25,6 +25,7 @@ Gebucht wird nur auf eine Kategorie, nicht frei auf ein Konto mit Steuerschlüss
 | Erlöse 7 % | 8300, Steuer 1771 | 4300, Steuer 3801 | Kz 86 im Monat der Zahlung, bei Ist und Soll | ebenso |
 | Erlöse als Kleinunternehmer | 8192 | 4184 | – | Einnahme als Kleinunternehmer |
 | Sonstige betriebliche Erträge 19 % / 7 % | 8603, Steuer 1776 / 1771 | 4830, Steuer 3806 / 3801 | Kz 81 / 86 im Monat der Zahlung, bei Ist und Soll | Einnahme netto, Steuer als vereinnahmte Umsatzsteuer |
+| Erlöse zu 0 % (Photovoltaik, § 12 Abs. 3 UStG) | 8290 | 4290 | Kz 87 im Monat der Zahlung, bei Ist und Soll | Umsatzsteuerfreie Betriebseinnahme |
 | Steuerfreie Erlöse (§ 4 Nr. 8–29 UStG) | 8100 | 4100 | Kz 48 im Leistungszeitraum | Umsatzsteuerfreie Betriebseinnahme im Zahlungsjahr |
 | Investitionszuschuss | 2743 | 4975 | – | Nicht steuerbare Betriebseinnahme, siehe [Förderung einer Anschaffung](#förderung-einer-anschaffung) |
 | Investitionszulage | 2744 | 4980 | – | nur bei Bilanzierung |
@@ -53,6 +54,7 @@ Für Buchungsjahre bis 2024 steht statt 8192 bzw. 4184 das Konto 8195 bzw. 4185 
 
     Haben bucht die Umsatzsteuer wie bei Erlösen am Tag der Zahlung; die Hinweise oben zu Anzahlung und Soll-Versteuerung gelten auch hier. Als Kleinunternehmer steht die Kategorie nicht zur Wahl.
     - Manche Erträge sind von der Einkommensteuer befreit, obwohl Umsatzsteuer anfällt (etwa [§ 3 Nr. 72 EStG](https://www.gesetze-im-internet.de/estg/__3.html)). Haben rechnet das nicht heraus; kläre es mit der Steuerberatung.
+- **Erlöse zu 0 %:** nur für Lieferung und Installation einer Photovoltaikanlage samt Speicher nach § 12 Abs. 3 UStG, für Zahlungen ab 2023. Die Einspeisevergütung gehört nicht dazu, sie ist mit 19 % steuerpflichtig. Als Kleinunternehmer nimmst du „Erlöse“ ohne Steuer.
 - **Steuerfreie Erlöse nach § 4 UStG:** Wähle die Kategorie für einen Zahlungseingang, der eine bereits erbrachte steuerfreie Leistung im Inland vollständig bezahlt.
 
     - Gib **Befreiungsvorschrift** und **Leistungsdatum** ein und bestätige den vollständigen Betrag.

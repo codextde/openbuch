@@ -10,13 +10,13 @@ import {
   TAX_RATES,
   type BwaForm,
   type PlanAnsichtZeile,
-  type PlanHerkunft,
   type PlanSteuerregeln,
   type PlanZeile,
   type TaxRate,
 } from "@haben/core";
-import { postenName } from "../lib/plan-posten.ts";
+import { HERKUNFT_TEXT, postenName } from "../lib/plan-posten.ts";
 import { PlanPostenKnopf } from "./PlanPostenKnopf.tsx";
+import type { PlanWerteZiel } from "./PlanWerteDialog.tsx";
 import { ScrollBox } from "./ScrollTable.tsx";
 import { Select } from "./Select.tsx";
 
@@ -24,15 +24,6 @@ import { Select } from "./Select.tsx";
  * Woraus eine geöffnete Position des Plans besteht (#1611), am gespeicherten Plan mit dem Steuersatz, mit dem die
  * Liquiditätsvorschau den Rest rechnet (#3933).
  */
-
-export const HERKUNFT_TEXT: Record<PlanHerkunft, string> = {
-  vorjahr: "Bisherige Buchungen",
-  dauerbeleg: "Dauerbelege",
-  wiederkehrend: "Wiederkehrende Rechnungen",
-  afa: "Anlagenverzeichnis",
-  darlehen: "Darlehen",
-  hand: "Von Hand",
-};
 
 export interface PlanSteuer {
   regeln: PlanSteuerregeln;
@@ -47,6 +38,8 @@ interface PlanBestandteileProps {
   zeilen: readonly PlanZeile[];
   zeile: PlanAnsichtZeile;
   onAusnehmen: ((zeile: PlanZeile, knopf: HTMLElement) => void) | undefined;
+  onAendern?: ((ziel: PlanWerteZiel) => void) | undefined;
+  onVerwerfen?: ((zeile: PlanZeile) => void) | undefined;
   steuer: PlanSteuer | undefined;
   busy: boolean;
 }
@@ -72,11 +65,14 @@ function Steuersatz({ zeile, name, steuer: { regeln, ab, onWahl } }: { zeile: Pl
   );
 }
 
-export function PlanBestandteile({ form, zeilen, zeile: { key, label }, onAusnehmen, steuer, busy }: PlanBestandteileProps) {
+export function PlanBestandteile({ form, zeilen, zeile: { key, label }, onAusnehmen, onAendern, onVerwerfen, steuer, busy }: PlanBestandteileProps) {
   const bestandteile = planBestandteile(form, zeilen, key);
   const mehrereKostenarten = new Set(bestandteile.map((b) => b.zeile.kostenart)).size > 1;
-  const mitAktion = onAusnehmen !== undefined && bestandteile.some((b) => einzelnUebernommen(b.zeile));
+  const mitAktion =
+    (onAusnehmen !== undefined && bestandteile.some((b) => einzelnUebernommen(b.zeile))) ||
+    (onAendern !== undefined && bestandteile.some((b) => b.zeile.herkunft === "position" || b.zeile.herkunft === "hand"));
   const mitSteuer = steuer && bestandteile.some((b) => planSteuersatzWaehlbar(b.zeile, steuer.regeln)) ? steuer : undefined;
+  if (bestandteile.length === 0) return <p className="muted">Hier ist noch nichts geplant.</p>;
   return (
     <>
       <ScrollBox label={`Woraus ${label} besteht`}>
@@ -119,7 +115,18 @@ export function PlanBestandteile({ form, zeilen, zeile: { key, label }, onAusneh
                   <td className="num">{formatEuro(betrag)}</td>
                   {mitAktion && (
                     <td className="num">
-                      {einzelnUebernommen(zeile) && (
+                      {zeile.herkunft === "position" && onAendern && (
+                        <PlanPostenKnopf
+                          name={`${name} ändern`}
+                          text="Ändern"
+                          busy={busy}
+                          onClick={() => onAendern({ art: "position", kostenart: zeile.kostenart, zeile })}
+                        />
+                      )}
+                      {zeile.herkunft === "hand" && onVerwerfen && (
+                        <PlanPostenKnopf name={`${name} von Hand verwerfen`} text="Verwerfen" busy={busy} onClick={() => onVerwerfen(zeile)} />
+                      )}
+                      {onAusnehmen && einzelnUebernommen(zeile) && (
                         <PlanPostenKnopf
                           name={`${name}${mitArt ? "," : ""} nicht einplanen`}
                           text="Nicht einplanen"

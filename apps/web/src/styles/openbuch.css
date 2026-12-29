@@ -2,6 +2,34 @@
 .openbuch-herkunft { margin: 4px 12px 0; font-size: 12px; line-height: 1.5; color: var(--nav-ink); }
 .openbuch-herkunft a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .openbuch-herkunft a:hover { color: var(--nav-ink-strong, #fff); }
+
+/* Suche und „Beträge ausblenden“ in einer Zeile, eingeklappt untereinander; am Handy stehen beide neben dem Menüknopf */
+.nav-werkzeuge { display: flex; gap: 4px; margin-bottom: 4px; }
+.nav .nav-werkzeuge > .nav-search-btn { flex: 1; width: auto; min-width: 0; margin-bottom: 0; }
+.nav .nav-privat { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; min-height: 36px; padding: 0; border: var(--nav-rahmen) solid var(--nav-active); border-radius: var(--control-radius); background: color-mix(in srgb, var(--nav-active) 55%, transparent); color: var(--nav-ink); }
+.nav .nav-privat:hover:not(:disabled) { color: var(--nav-ink-strong); border-color: color-mix(in srgb, var(--nav-ink) 45%, transparent); background: var(--nav-active); }
+.nav .nav-privat:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.nav .nav-privat[aria-pressed="true"] { color: var(--nav-ink-strong); background: var(--nav-active); }
+@media not all and (max-width: 860px) {
+  [data-nav="collapsed"] .nav-werkzeuge { flex-direction: column; align-items: center; }
+  [data-nav="collapsed"] .nav .nav-werkzeuge > .nav-search-btn { flex: none; width: 40px; }
+  [data-nav="collapsed"] .nav .nav-privat { width: 40px; min-height: 40px; }
+}
+@media (max-width: 860px) {
+  .nav-werkzeuge { flex: none; gap: 4px; margin: 0; }
+  .nav .nav-werkzeuge > .nav-search-btn { flex: none; width: 44px; }
+  .nav .nav-privat { width: 44px; height: 44px; color: var(--nav-ink-strong); }
+}
+
+/* Ausgeblendete Beträge (lib/privatmodus.ts): ein ruhiger Balken in der Breite des Betrags; an der Achse eines Diagramms entfallen
+   die Werte ganz */
+::highlight(privat) { color: transparent; background-color: color-mix(in srgb, var(--muted) 32%, transparent); }
+[data-privat="sucht"] .main { visibility: hidden; }
+[data-privat] .chart .tick[style*="end"] { fill: transparent; }
+
+/* Karten der Seite „Exporte“, zwei nebeneinander, wo Platz ist */
+.exporte-karten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; align-items: start; }
+
 /* Lohn: Arbeitszeit je Wochentag und Verlauf der Lohndaten */
 .lohn-woche { display: grid; grid-template-columns: repeat(7, minmax(0, 72px)); gap: 8px; }
 .lohn-woche label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }

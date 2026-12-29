@@ -77,6 +77,8 @@ const merke = vi.hoisted(() => (name: string) => (props: unknown) => {
 });
 vi.mock("../../components/PlanTabelle.tsx", () => ({ PlanTabelle: merke("tabelle") }));
 vi.mock("../../components/PlanAusgenommen.tsx", () => ({ PlanAusgenommen: merke("ausgenommen") }));
+// Die Wahl zwischen mehreren Plänen prüft e2e/planungen.spec.ts
+vi.mock("../../components/PlanWahl.tsx", () => ({ PlanWahl: merke("planwahl"), PlanWerkzeug: merke("werkzeug") }));
 vi.mock("../../components/PlanVorgaben.tsx", async (original) => ({ ...(await original<object>()), PlanVorgaben: merke("vorgaben") }));
 vi.mock("../../components/NoticeBanner.tsx", () => ({ NoticeBanner: merke("meldung") }));
 vi.mock("../../components/ConfirmDialog.tsx", () => ({ ConfirmDialog: merke("frage") }));
@@ -141,12 +143,14 @@ const ausnehmen = (z: PlanZeile) => {
 const steuerregeln = { kleinunternehmer: false, ohneVorsteuerabzug: false };
 const vorschlagSeite = (): PlanSeite => ({
   ...{ jahr: 2027, jahre: [2026, 2027, 2028], form: "form43", planbar: true, plan: null, steuerregeln },
+  ...{ planbareJahre: [2026, 2027, 2028], plaene: [], konten: [] },
   vorschlag: { basis: { ...BASIS, art: "vorjahr" }, zeilen: [REST, NOTAR, MESSE], andereGewinnermittlung: false },
 });
 const planSeite = (plan: Partial<Plan> = {}): PlanSeite => ({
   ...{ jahr: 2027, jahre: [2026, 2027, 2028], form: "form43", planbar: true, vorschlag: null, steuerregeln },
+  ...{ planbareJahre: [2026, 2027, 2028], plaene: [{ id: "plan-1", name: "Plan", aktiv: true }], konten: [] },
   plan: {
-    ...{ id: "plan-1", version: 3, jahr: 2027, zeitraum: { von: "2027-01-01", bis: "2027-12-31" }, werte: [] },
+    ...{ id: "plan-1", version: 3, name: "Plan", aktiv: true, vorlage: "", jahr: 2027, zeitraum: { von: "2027-01-01", bis: "2027-12-31" }, werte: [] },
     ...{ basis: BASIS, verteilung: "gleichmaessig", regler: 250, reglerJeKostenart: { raum: 700 }, zeilen: [REST, NOTAR, MESSE] },
     ...{ monate: ["2027-01-01"], zeitraumGeaendert: false },
     ...plan,
@@ -461,7 +465,9 @@ describe("Planungsseite: gespeicherter Plan (#1611)", () => {
 describe("Planungsseite: Adresse (#1611)", () => {
   it("lädt Jahr, Regler und Verteilung aus der Adresse", async () => {
     await Route.loader({ deps: { jahr: 2028, regler: 500, verteilung: "gleichmaessig" } });
-    expect(t.laden).toHaveBeenLastCalledWith({ data: { jahr: 2028, vorgaben: { regler: 500, verteilung: "gleichmaessig", reglerJeKostenart: {} } } });
+    expect(t.laden).toHaveBeenLastCalledWith({
+      data: { jahr: 2028, vorgaben: { regler: 500, verteilung: "gleichmaessig", reglerJeKostenart: {}, neu: false } },
+    });
   });
 
   it("rechnet nicht neu, wenn sich nur Zeile oder Übernommenes ändern", () => {

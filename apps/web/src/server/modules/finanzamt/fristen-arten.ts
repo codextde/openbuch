@@ -15,6 +15,7 @@ import {
   sondervorauszahlungTermin,
   zaehlendeZeitraeume,
   vorauszahlungstermine,
+  istZmMonat,
   isZmJahr,
   zmFristVon,
   type Bundesland,
@@ -23,7 +24,7 @@ import { type kleinunternehmerHistory, lastDayOfMonth, type loadCompany } from "
 import { kapestAnmeldungen } from "../ausschuettung/index.ts";
 import { lohnlaufFristen, lstaZeitraeume, lstbJahre } from "../lohn/index.ts";
 import { lohnbueroFristen } from "../lohnbuero/index.ts";
-import { type loadDauerfrist, type loadFrequencies, voranmeldungenAb, zmZeitraeume } from "../umsatzsteuer/index.ts";
+import { ladeZmWechsel, type loadDauerfrist, type loadFrequencies, voranmeldungenAb, zmZeitraeume } from "../umsatzsteuer/index.ts";
 import { svFristen } from "../sv-meldungen/index.ts";
 import type { Frist } from "./fristen.ts";
 
@@ -111,20 +112,21 @@ export function sondervorauszahlungFristen(c: Kontext, frequencies: Frequencies,
   return fristen;
 }
 
-/** Zusammenfassende Meldungen je Quartal oder, bei Befreiung auf Wunsch, je Kalenderjahr */
+/** Zusammenfassende Meldungen je Quartal, bei hohen Lieferungen je Monat oder, bei Befreiung auf Wunsch, je Kalenderjahr */
 export async function zmFristen(c: Kontext): Promise<Frist[]> {
   const fristen: Frist[] = [];
   // Zusammenfassende Meldung je Quartal mit sonstigen Leistungen ins EU-Ausland, bis zum 25. nach Quartalsende (§ 18a Abs. 2
   // UStG), bei jährlicher Meldung bis zum 25. Januar (§ 18a Abs. 9 UStG); nur Zeiträume mit solchen Umsätzen, erledigt mit der ersten Echtübermittlung oder dem Vermerk der Abgabe außerhalb
+  const wechsel = await ladeZmWechsel();
   for (const zeitraum of await zmZeitraeume()) {
-    const datum = zmFristVon(zeitraum);
+    const datum = zmFristVon(zeitraum, wechsel);
     if (!c.relevant(datum, !zeitraum.sent)) continue;
     fristen.push({
       id: `zm-${periodKey(zeitraum)}`,
       art: "zm",
       datum,
       titel: `Zusammenfassende Meldung ${periodLabel(zeitraum)}`,
-      detail: `Sonstige Leistungen ins EU-Ausland je USt-IdNr. an das BZSt${isZmJahr(zeitraum) ? ", einmal im Jahr (§ 18a Abs. 9 UStG)" : ""}`,
+      detail: `${istZmMonat(zeitraum) ? "Lieferungen und Leistungen" : "Sonstige Leistungen"} ins EU-Ausland je USt-IdNr. an das BZSt${isZmJahr(zeitraum) ? ", einmal im Jahr (§ 18a Abs. 9 UStG)" : istZmMonat(zeitraum) ? ", monatlich (§ 18a Abs. 1 UStG)" : ""}`,
       status: zeitraum.sent ? "erledigt" : "offen",
       link: `/umsatzsteuer/zm/${periodKey(zeitraum)}`,
     });

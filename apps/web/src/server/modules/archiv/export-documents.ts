@@ -12,7 +12,7 @@ import { EXTENSIONS, safeName, uniquePath } from "./export-paths.ts";
 import { RECHNUNGSVERRECHNUNGEN_HEADER, rechnungsVerrechnungenFuerArchiv, VERRECHNUNGEN_HEADER, verrechnungenFuerArchiv } from "./export-verrechnung.ts";
 import type { ArchiveFile } from "./export-zip.ts";
 import { groupBy } from "./group-by.ts";
-import { yearEnd, yearStart } from "./jahr.ts";
+import { type Abschnitt, yearEnd, yearStart } from "./jahr.ts";
 
 // Belege des Jahresarchivs und die Verrechnungen von Belegen und Rechnungen
 
@@ -23,13 +23,14 @@ const documentDaySql = () => sql<string>`coalesce(${schema.documents.documentDat
 
 /**
  * Belege des Jahres mit belege.csv und den Verrechnungsdateien; gibt den Archivpfad je Beleg-ID zurück, auf den die
- * Bankdateien verweisen
+ * Bankdateien verweisen. Ohne `mitDateien` nur die CSV-Dateien
  */
 export async function* documentFiles(
-  year: number,
+  year: Abschnitt,
   company: typeof schema.company.$inferSelect | undefined,
   problems: string[],
   invoiceNumbers: Map<string, string | null>,
+  mitDateien = true,
 ): AsyncGenerator<ArchiveFile, Map<string, string>> {
   const documents = await documentsOfYear(year);
   const amounts = documents.length
@@ -57,7 +58,7 @@ export async function* documentFiles(
     imArchiv.push({ id: doc.id, lockedAt: doc.lockedAt, path });
     let bytes: Buffer | null = null;
     try {
-      bytes = await loadFile(doc.sha256);
+      if (mitDateien) bytes = await loadFile(doc.sha256);
     } catch (error) {
       problems.push(`Beleg ${doc.id} (${doc.filename}): Datei nicht lesbar – ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -65,7 +66,9 @@ export async function* documentFiles(
       documentPaths.set(doc.id, path);
       yield { path, content: new Uint8Array(bytes), compress: ext === "xml" };
     }
-    documentRows.push(documentRow(doc, amountsByDocument.get(doc.id) ?? [], splits.get(doc.id) ?? [], ownNumbers, company, bytes ? path : null));
+    documentRows.push(
+      documentRow(doc, amountsByDocument.get(doc.id) ?? [], splits.get(doc.id) ?? [], ownNumbers, company, bytes ? path : mitDateien ? null : ""),
+    );
   }
   yield {
     path: "belege/belege.csv",
@@ -109,12 +112,12 @@ export async function* documentFiles(
     ),
     compress: true,
   };
-  yield* hospitalityFiles(imArchiv, problems);
+  for await (const file of hospitalityFiles(imArchiv, problems)) if (mitDateien || file.path.endsWith(".csv")) yield file;
   yield* settlementFiles(year, documentPaths, invoiceNumbers);
   return documentPaths;
 }
 
-async function documentsOfYear(year: number) {
+async function documentsOfYear(year: Abschnitt) {
   const documentDay = documentDaySql();
   return db
     .select({
@@ -156,7 +159,7 @@ async function documentsOfYear(year: number) {
     .orderBy(asc(documentDay), asc(schema.documents.uploadedAt), asc(schema.documents.id));
 }
 
-/** Zeile der belege.csv; archivePath ist null, wenn die Datei fehlt */
+/** Zeile der belege.csv; archivePath ist null, wenn die Datei fehlt, und leer, wenn die Dateien nicht dabei sind */
 function documentRow(
   doc: ArchiveDocument,
   docAmounts: (typeof schema.documentAmounts.$inferSelect)[],
@@ -209,7 +212,7 @@ function documentRow(
     doc.note,
     doc.sha256,
     doc.filename,
-    archivePath ? archivePath.replace(/^belege\//, "") : "FEHLT",
+    archivePath === null ? "FEHLT" : archivePath.replace(/^belege\//, ""),
     iso(doc.uploadedAt),
     doc.id,
     iso(doc.abgelegtAm),
@@ -218,7 +221,7 @@ function documentRow(
 }
 
 /** Verrechnungen zweier Eingangsbelege (#274) und einer Ausgangsrechnung mit einer Kundenkorrektur (#877), siehe export-verrechnung.ts */
-async function* settlementFiles(year: number, documentPaths: Map<string, string>, invoiceNumbers: Map<string, string | null>): AsyncGenerator<ArchiveFile> {
+async function* settlementFiles(year: Abschnitt, documentPaths: Map<string, string>, invoiceNumbers: Map<string, string | null>): AsyncGenerator<ArchiveFile> {
   const documentDay = documentDaySql();
   const verrechnungen = await verrechnungenFuerArchiv(documentPaths, {
     documentDay,

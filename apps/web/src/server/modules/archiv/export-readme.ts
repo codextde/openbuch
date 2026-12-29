@@ -249,9 +249,10 @@ verfahrensdokumentation.md
                          (Markdown), mit Stand und Haben-Version.
 index.xml                Beschreibung aller CSV-Dateien (Pfad, Zeichensatz, Trenner, Spalten,
                          Beträge und Daten) nach dem Beschreibungsstandard der Finanzverwaltung
-                         (GDPdU), mit der eine Prüfsoftware die Dateien einliest. Die DTD
-                         gdpdu-01-03-2019.dtd gehört dazu und liegt nicht bei (Bezug: CaseWare
-                         Germany). Ob eine Prüfsoftware die Datei annimmt, ist nicht geprüft.
+                         (GDPdU), mit der eine Prüfsoftware die Dateien einliest. Ob eine
+                         Prüfsoftware die Datei annimmt, ist nicht geprüft.
+gdpdu-01-03-2019.dtd     Unveränderte Dokumenttypdefinition dazu von CaseWare Germany; sie
+                         gehört mit der index.xml zusammen auf den Datenträger.
 pruefsummen.sha256       SHA-256 jeder Datei in diesem Archiv.
 
 
