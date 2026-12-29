@@ -13,7 +13,7 @@ import { link, type McpTool, tool } from "./werkzeug.ts";
 type Liste = Awaited<ReturnType<typeof ausfuellliste>>;
 type Eintrag = Liste["beitragsnachweise"][number] | Liste["meldungen"][number];
 
-const NUR_MANCHE_BRANCHEN = "Nur in bestimmten Branchen nötig (§ 28a Abs. 4 SGB IV); ob das zutrifft, kennt Haben nicht, daher ohne Frist.";
+const NUR_MANCHE_BRANCHEN = "Nur in bestimmten Branchen nötig (§ 28a Abs. 4 SGB IV). Der Wirtschaftszweig fehlt unter Einstellungen › Lohn, daher ohne Frist.";
 
 /** Wie das Zeichen an der Karte der Seite */
 const abgabeStand = ({ abgegeben, geaendert }: Eintrag["stand"]) => (geaendert ? "geaendert_seit_abgabe" : abgegeben ? "abgegeben" : "offen");
@@ -31,7 +31,7 @@ function monatsEintraege(liste: Liste, monat: string, today: string) {
       status,
       abgegebenAm: e.stand.vermerke.at(-1)?.datum ?? null,
       ueberfaellig: status !== "abgegeben" && frist !== null && frist < today,
-      ...(art === "sofortmeldung" ? { hinweis: NUR_MANCHE_BRANCHEN } : {}),
+      ...(art === "sofortmeldung" && frist === null ? { hinweis: NUR_MANCHE_BRANCHEN } : {}),
       link: seitenLink,
     };
   };
@@ -52,7 +52,7 @@ export const SV_MELDUNGEN_TOOLS: McpTool[] = [
     name: "sv_meldungen",
     title: "SV-Meldungen",
     description:
-      "Beitragsnachweise und Meldungen zur Sozialversicherung für Minijobs eines Monats oder Jahres wie die Seite Personal › SV-Meldeportal, nach Monat geordnet, " +
+      "Beitragsnachweise und Meldungen zur Sozialversicherung eines Monats oder Jahres wie die Seite Personal › SV-Meldeportal, nach Monat geordnet, " +
       "mit Frist und status: offen, abgegeben oder geaendert_seit_abgabe. Haben übermittelt nichts an die Sozialversicherung; abgegeben heißt, dass der Nutzer die " +
       "Abgabe im SV-Meldeportal in Haben vermerkt hat, offen, dass dieser Vermerk fehlt. Überfällig ist nur, was ueberfaellig nennt. Der titel einer Meldung nennt den Mitarbeiter und " +
       "Beginn oder Ende der Beschäftigung. Beträge und die Werte für das Formular stehen nur auf der Seite unter dem Link, ebenso frühere Abgaben für " +

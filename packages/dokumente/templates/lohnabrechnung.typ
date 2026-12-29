@@ -134,6 +134,7 @@
 
 #betraege("Bruttoentgelte", d.brutto)
 #if d.abzuege.len() > 0 { betraege("Gesetzliche Abzüge (laufend)", d.abzuege) }
+#if d.abzuegeEinmalig.len() > 0 { betraege("Gesetzliche Abzüge (einmalig)", d.abzuegeEinmalig) }
 
 #block(breakable: false, {
   table(
@@ -153,4 +154,7 @@
 }
 
 #v(2mm)
+#if d.at("vorlaeufig", default: none) != none {
+  block(stroke: (left: 1.2pt + accent), inset: (left: 2.5mm, y: 0.6mm), text(size: 8.5pt, d.vorlaeufig))
+}
 #text(size: 8pt, fill: muted, d.hinweis)

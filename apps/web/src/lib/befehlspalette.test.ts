@@ -218,6 +218,7 @@ describe("Befehlspalette-Ergebnisse (#617)", () => {
       "bereiche",
       "konten",
       "stammdaten",
+      "lohn",
       "waehrung",
       "ki",
       "seiten",

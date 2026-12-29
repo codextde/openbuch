@@ -73,7 +73,7 @@ Haben meldet diese Fälle als Fehler, statt falsch anzumelden:
 - Pauschale Lohnsteuer (Kz 41, 44), pauschale Kirchensteuer (Kz 47), der Förderbetrag zur betrieblichen Altersversorgung (Kz 45, 90) und die Kürzung für Handelsschiffe (Kz 33): Solche Bezüge rechnet Haben nicht ab.
 - Echt senden vor Ablauf des Zeitraums.
 
-Die Steuernummer ist die aus den Firmendaten; meldet das Finanzamt die Lohnsteuer unter einer eigenen Steuernummer der Betriebsstätte an, gibst du in Mein ELSTER ab.
+Die Steuernummer ist die aus den Firmendaten; eine eigene Steuernummer der Betriebsstätte trägst du unter [Einstellungen › Lohn](lohn-betrieb.md) ein.
 
 ## Ohne Hersteller-ID: Mein ELSTER
 

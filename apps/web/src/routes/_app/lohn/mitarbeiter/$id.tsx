@@ -2,10 +2,14 @@ import { tabTitel } from "../../../../lib/tab-titel.ts";
 import { Link, createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { currentYear, isKapitalgesellschaft } from "@haben/core";
-import { formatDate } from "../../../../lib/format.ts";
+import { useState } from "react";
+import { aenderungen } from "../../../../components/lohn/lohnwerte-text.ts";
+import { GiltAb, LohndatenVerlauf, MitarbeiterAktionen, vorgeschlageneGeltung } from "../../../../components/lohn/MitarbeiterVerlauf.tsx";
 import { LohnVermerke } from "../../../../components/LohnVermerke.tsx";
 import { beschaeftigungsartenFor, MitarbeiterForm } from "../../../../components/MitarbeiterForm.tsx";
 import { NoticeBanner } from "../../../../components/NoticeBanner.tsx";
+import { formatDate } from "../../../../lib/format.ts";
+import { formatMonthLabel } from "../../../../lib/month-picker.ts";
 import { useAction } from "../../../../lib/use-action.ts";
 import { getMitarbeiter, saveMitarbeiterFn } from "../../../../server/functions/lohn.ts";
 
@@ -23,7 +27,14 @@ function MitarbeiterPage() {
   const m = Route.useLoaderData();
   const router = useRouter();
   const save = useServerFn(saveMitarbeiterFn);
-  const { busy, notice, run } = useAction();
+  const aktion = useAction();
+  const { busy, notice, run } = aktion;
+  const [gespeichert, setGespeichert] = useState(0);
+  const [geltung, setGeltung] = useState(() => vorgeschlageneGeltung(m.letzteAbrechnung));
+  async function neuLaden() {
+    await router.invalidate();
+    setGespeichert((n) => n + 1);
+  }
   const gesellschaft = isKapitalgesellschaft(Route.useRouteContext().rechtsform);
   const jahr = currentYear();
   return (
@@ -44,40 +55,35 @@ function MitarbeiterPage() {
           <a className="btn" href={`/api/lohn/lohnkonto/${m.id}/${jahr}/csv`}>
             Lohnkonto {jahr} (CSV)
           </a>
+          <MitarbeiterAktionen m={m} aktion={aktion} neuLaden={neuLaden} />
         </div>
       </div>
       <div className="stack">
-        {m.art === "beschaeftigt" ? (
-          <section className="card stack">
-            <h2>Sozialversicherungspflichtige Beschäftigung</h2>
-            <p>Bitte extern abrechnen lassen. Bisherige Abrechnungen und Entwürfe kannst du unter Lohn im jeweiligen Monat ansehen.</p>
-            <p>
-              Eintritt {formatDate(m.eintritt)}
-              {m.austritt && ` · Austritt ${formatDate(m.austritt)}`}
-              {m.krankenkasse && ` · ${m.krankenkasse}`}
-            </p>
-          </section>
-        ) : (
-          <>
-            <p className="muted small" style={{ margin: 0 }}>
-              Änderungen gelten für neue Abrechnungen. Festgeschriebene Abrechnungen behalten den Stand, mit dem sie gerechnet sind; Entwürfe rechnest du nach
-              einer Änderung neu.
-            </p>
-            <MitarbeiterForm
-              initial={m}
-              arten={beschaeftigungsartenFor(gesellschaft, m.art)}
-              submitLabel="Speichern"
-              busy={busy}
-              onSubmit={(werte) =>
-                void run(async () => {
-                  await save({ data: { id: m.id, data: werte } });
-                  await router.invalidate();
-                }, "Stammdaten gespeichert.")
-              }
-            />
-            <NoticeBanner notice={notice} />
-          </>
-        )}
+        <p className="muted small" style={{ margin: 0 }}>
+          {m.austritt && `Beschäftigt bis ${formatDate(m.austritt)}. `}
+          Das Formular zeigt den Stand des laufenden Monats. Festgeschriebene Abrechnungen behalten den Stand, mit dem sie gerechnet sind; Entwürfe rechnest du
+          nach einer Änderung neu.
+        </p>
+        <MitarbeiterForm
+          initial={m}
+          arten={beschaeftigungsartenFor(gesellschaft, m.art)}
+          submitLabel="Speichern"
+          busy={busy}
+          stand={JSON.stringify([gespeichert, m.lohnwerte, m.angaben, m.eintritt, m.austritt])}
+          vorKnopf={(werte) => <GiltAb m={m} werte={werte} geltung={geltung} onChange={setGeltung} />}
+          onSubmit={({ angaben, ...werte }) => {
+            const ab = geltung.art === "ab" && aenderungen(m.lohnwerte, werte).length > 0 ? geltung.monat : null;
+            void run(
+              async () => {
+                await save({ data: { id: m.id, data: werte, gueltigAb: ab, angaben } });
+                await neuLaden();
+              },
+              ab ? `Gespeichert. Die Änderung gilt ab ${formatMonthLabel(ab)}.` : "Stammdaten gespeichert.",
+            );
+          }}
+        />
+        <NoticeBanner notice={notice} />
+        <LohndatenVerlauf m={m} aktion={aktion} neuLaden={neuLaden} />
         <LohnVermerke id={m.id} vermerke={m.lohnVermerke} />
       </div>
     </>

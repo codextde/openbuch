@@ -33,7 +33,7 @@ const MINIJOB: EmployeeInput = {
   krankenkasse: "Techniker Krankenkasse",
   krankenkasseBetriebsnummer: "15027365",
   personengruppe: "109",
-  beitragsgruppen: "6500",
+  beitragsgruppen: "6100",
   taetigkeitsschluessel: "431143111",
   svNummer: "12120480m123",
   u1Satz: 80,

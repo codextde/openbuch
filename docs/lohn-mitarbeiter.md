@@ -1,8 +1,8 @@
 ---
-title: "Mitarbeiter anlegen und Geschäftsführer im Lohn"
+title: "Mitarbeiter anlegen, ändern und beenden"
 description: >-
-  Mitarbeiter mit ELStAM und Meldedaten anlegen, was für Gesellschafter-Geschäftsführer gilt und Monate ohne
-  Lohn in Haben vermerken.
+  Mitarbeiter mit ELStAM, Kindern und Meldedaten anlegen, Gehalt ab einem Monat ändern, Beschäftigung beenden und
+  Monate ohne Lohn in Haben vermerken.
 ---
 
 # Mitarbeiter anlegen
@@ -10,14 +10,44 @@ description: >-
 **Mitarbeiter anlegen** fragt ab, was Abrechnung, Entgeltbescheinigung und Lohnkonto brauchen:
 
 - **Person:** Name, Anschrift, Geburtsdatum, IBAN für die Auszahlung.
-- **Beschäftigung:** Art ([Stufe A oder B](lohn.md#was-haben-abrechnet)), Monatsgehalt brutto, Eintritt und Austritt.
+
+    Eingeklappt stehen Geburtsname, Geburtsort, Staatsangehörigkeit und weitere Angaben. Du brauchst sie für die Anmeldung, wenn die Versicherungsnummer noch fehlt.
+- **Beschäftigung:** Art ([Stufe A, B oder C](lohn.md#was-haben-abrechnet)), Monatsgehalt brutto, vertragliche Sonderzahlungen im Jahr, Eintritt und Austritt, Arbeitszeit je Wochentag und Urlaubstage. Das Formular sagt, ob das Entgelt einen Minijob, den Übergangsbereich oder mehr bedeutet.
     - Den Gesellschafter-Geschäftsführer gibt es nur in GmbH und UG; im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme. Ein Gesellschafter-Geschäftsführer aus der Zeit vor der Wahl der Rechtsform bleibt änderbar, etwa für den Austritt, gebucht wird er nicht.
     - Beim Gesellschafter-Geschäftsführer zusätzlich der Stand der Statusfeststellung (§ 7a SGB IV): Solange sie keine Versicherungsfreiheit ergeben hat, steht ein Hinweis an der Abrechnung; hat sie Versicherungspflicht ergeben, rechnet Haben ihn nicht mehr ohne Sozialversicherung.
-- **Lohnsteuerabzugsmerkmale (ELStAM):** Steuer-ID, Steuerklasse, Kinderfreibeträge und Kirchensteuermerkmal. Den Abruf über ELSTER gibt es noch nicht; du überträgst die Merkmale aus dem ELSTER-Portal (Arbeitgeber › ELStAM).
-- **Kranken- und Pflegeversicherung** für die Lohnsteuer des Geschäftsführers. Trag bei gesetzlicher Versicherung den Zusatzbeitrag der Kasse ein, bei privater Versicherung den Monatsbeitrag zur Basisabsicherung. Für die Pflegeversicherung zählen der Zuschlag für Kinderlose und die Kinder unter 25.
-- **Meldedaten der Sozialversicherung** (Stufe B): Versicherungsnummer, Personengruppe und Beitragsgruppenschlüssel stehen auf der Entgeltbescheinigung. Für das SV-Meldeportal brauchst du zusätzlich den Tätigkeitsschlüssel. Im Minijob zusätzlich Pauschsteuer, Befreiung von der Rentenversicherung und die Teilnahme am U1-Verfahren; die Sätze sind die der Minijob-Zentrale.
+- **Lohnsteuerabzugsmerkmale (ELStAM):** Steuer-ID, Steuerklasse, Faktor, Kinderfreibeträge, Kirchensteuermerkmal, Freibetrag und Hinzurechnungsbetrag im Monat. Den Abruf über ELSTER gibt es noch nicht; du überträgst die Merkmale aus dem ELSTER-Portal (Arbeitgeber › ELStAM).
+- **Kranken- und Pflegeversicherung:** Trag bei gesetzlicher Versicherung den Zusatzbeitrag der Kasse ein, bei privater Versicherung den Monatsbeitrag zur Basisabsicherung und in Stufe C die tatsächlichen Beiträge. In Stufe C kommen Krankenkasse, Betriebsnummer und Umlagesätze dazu.
+- **Kinder:** Name, Geburtsdatum und Tag des Nachweises je Kind. Damit endet ein Abschlag im richtigen Monat. Wer nur erwachsene Kinder hat, setzt den Haken ohne Eintrag.
 
-Personalnummern vergibt Haben fortlaufend. Die Stammdaten in Stufe A und B lassen sich jederzeit ändern; eine Abrechnung hält den Stand fest, mit dem sie gerechnet ist.
+    Bei Mitarbeitern aus der Zeit vor dieser Erfassung fragt das Formular, ob es Kinder gibt. Solange die Antwort fehlt, rechnet Haben sie nicht als Angestellte ab, denn davon hängt der Zuschlag für Kinderlose ab.
+
+    Kommt der Nachweis mehr als sechs Monate nach der Geburt oder dem Eintritt, zählt das Kind erst ab dem Monat danach, bei digitalem Nachweis immer ab der Geburt (§ 55 Abs. 3a SGB XI).
+- **Meldedaten der Sozialversicherung** (Stufe B und C): Versicherungsnummer und Tätigkeitsschlüssel. Personengruppe und Beitragsgruppenschlüssel leitet Haben ab und zeigt sie an; eigene trägst du nur in Sonderfällen ein, mit einem Grund. Mit ihnen rechnet Haben den Lohn nicht, denn Auszubildende, Werkstudenten und Rentner zahlen andere Beiträge.
+
+    Im Minijob zusätzlich Pauschsteuer, Befreiung von der Rentenversicherung und die Teilnahme am U1-Verfahren; die Sätze sind die der Minijob-Zentrale.
+
+Personalnummern vergibt Haben fortlaufend. Eine Abrechnung hält den Stand fest, mit dem sie gerechnet ist.
+
+## Ab wann eine Änderung gilt
+
+Gehalt, Steuer- und Versicherungsmerkmale gelten ab einem Monat. Änderst du sie, fragt das Formular über **Speichern**:
+
+- **Ab einem Monat:** Eine Gehaltserhöhung oder eine neue Krankenkasse trägst du so auch im Voraus ein. Jeder Monat rechnet mit den Daten, die in ihm gelten, auch wenn du ihn später stornierst und neu abrechnest.
+- **Schon bisher, es war falsch eingetragen:** berichtigt die Angaben, die heute gelten.
+
+**Verlauf der Lohndaten** zeigt jede Änderung mit altem und neuem Wert. Zurücknehmen lässt sie sich dort auch. Änderst du etwas rückwirkend für einen festgeschriebenen Monat, sagt Haben an der festgeschriebenen Abrechnung, dass heute etwas anderes herauskäme.
+
+Wechselt jemand die Art der Beschäftigung, etwa vom Minijob in die Sozialversicherungspflicht, trägst du die neue Art ab dem Monatsersten ein. Das [SV-Meldeportal](lohn-sv.md#meldungen) führt dann die Ab- und die Anmeldung auf.
+
+## Beschäftigung beenden
+
+Im Menü `⋯` auf der Seite der Person:
+
+- **Beschäftigung beenden** trägt den letzten Tag und den Grund ein. Endet sie mitten im Monat, rechnet Haben diesen Monat nicht ab; ist er schon festgeschrieben, stornierst du ihn vorher.
+- **Wieder einstellen** legt eine neue Beschäftigung mit eigener Personalnummer an und übernimmt die Angaben.
+- **Mitarbeiter löschen** geht nur, solange es keine Abrechnung und keine Meldung gibt.
+
+Wer ausgeschieden ist, steht in der Liste unter **Frühere Mitarbeiter**.
 
 ## Kein Lohn in Haben
 
@@ -26,9 +56,11 @@ Rechnet Haben für eine Person einige Monate nicht ab, vermerkst du das auf ihre
 - **Extern abgerechnet** gilt etwa nach dem Wechsel zur Kanzlei.
 - **Ruhend, ohne Lohn** gilt für Elternzeit oder unbezahlten Urlaub.
 
+In diesen Monaten legt **Monat abrechnen** für die Person keinen Entwurf an, und sie fehlt in den Listen fürs [SV-Meldeportal](lohn-sv.md). Was in extern abgerechneten Monaten beginnt oder endet, meldet das andere Programm.
+
 Im [Jahresabschluss](gmbh-abschluss-abschliessen.md#offene-punkte) der GmbH und UG sperren diese Monate nicht, wenn Haben dort keine gültige Abrechnung hat; stattdessen steht ein Hinweis mit dem Vermerk unter **Offene Punkte**.
 
-Ein bearbeitbarer Entwurf oder eine ungebuchte Abrechnung im Zeitraum sperrt weiter. Eine externe Abrechnung prüft Haben nicht.
+Ein Entwurf oder eine ungebuchte Abrechnung im Zeitraum sperrt weiter. Eine externe Abrechnung prüft Haben nicht.
 
 ## Gesellschafter-Geschäftsführer
 

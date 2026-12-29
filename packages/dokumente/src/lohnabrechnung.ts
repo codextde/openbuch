@@ -1,4 +1,4 @@
-import { formatEuro, type Bestandteil, type LegalInfo, type SvBeitraege } from "@haben/core";
+import { formatEuro, type Bestandteil, type LegalInfo, type SvBeitraege, vorlaeufigText } from "@haben/core";
 import { formatDate, formatIban } from "./format.ts";
 import { legalLine, renderBlattPdf } from "./pdf.ts";
 import type { Letterhead } from "./types.ts";
@@ -37,7 +37,7 @@ export interface LohnabrechnungDocument extends Letterhead {
   steuertage: number;
   svTage: number;
   beschaeftigung: string;
-  steuer: { steuerklasse: number; faktor: number; kinderfreibetraege: number; konfession: string | null };
+  steuer: { steuerklasse: number; faktor: number; kinderfreibetraege: number; konfession: string | null; freibetrag: number; hinzurechnung: number };
   /** Null ohne Sozialversicherung (Gesellschafter-Geschäftsführer) */
   sv: null | {
     personengruppe: string;
@@ -45,6 +45,7 @@ export interface LohnabrechnungDocument extends Letterhead {
     einzugsstelle: string;
     /** § 1 Abs. 1 Nr. 9 EntgBV */
     pflegeKennziffer: string;
+    uebergangsbereich: boolean;
   };
   bestandteile: Bestandteil[];
   betraege: {
@@ -62,6 +63,8 @@ export interface LohnabrechnungDocument extends Letterhead {
   };
   /** Noch nicht festgeschrieben: Kennzeichnung als Entwurf */
   entwurf: boolean;
+  /** Stufe C: als Entwurf gegenzuprüfen, bis ein echter Fall gegengerechnet ist */
+  gegenpruefen: boolean;
 }
 
 const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
@@ -86,7 +89,7 @@ function steuerZeilen(d: LohnabrechnungDocument) {
     row("Steuerklasse", `${STEUERKLASSEN[s.steuerklasse]}${s.faktor !== 1000 ? `, Faktor ${tausendstel(s.faktor, 3)}` : ""}`),
     row("Kinderfreibeträge", tausendstel(s.kinderfreibetraege, 1)),
     row("Kirchensteuermerkmal", s.konfession ?? "keine Kirchensteuerpflicht"),
-    row("Freibetrag, Hinzurechnungsbetrag", "keine"),
+    row("Freibetrag, Hinzurechnungsbetrag", s.freibetrag || s.hinzurechnung ? `${formatEuro(s.freibetrag)}, ${formatEuro(s.hinzurechnung)} im Monat` : "keine"),
   ];
 }
 
@@ -98,6 +101,7 @@ function svZeilen(d: LohnabrechnungDocument) {
     row("Beitragsgruppenschlüssel", d.sv.beitragsgruppen || "–"),
     row("Einzugsstelle", d.sv.einzugsstelle || "–"),
     row("Pflegeversicherung, Kennziffer", d.sv.pflegeKennziffer),
+    ...(d.sv.uebergangsbereich ? [row("Übergangsbereich", "Beschäftigung im Übergangsbereich nach § 20 Abs. 2 SGB IV")] : []),
   ];
 }
 
@@ -113,28 +117,40 @@ function bezuege(d: LohnabrechnungDocument) {
   }));
 }
 
-/** Gesetzliche Abzüge (§ 1 Abs. 2 Nr. 3 EntgBV), laufend; Zeilen mit 0 nur, wo sie zur Art gehören */
+const OHNE_STEUERN = { lohnsteuer: 0, soli: 0, kirchensteuer: 0 };
+const OHNE_BEITRAEGE = { kv: 0, pv: 0, rv: 0, av: 0 };
+
+/** Gesetzliche Abzüge, laufend und einmalig getrennt (§ 1 Abs. 2 Nr. 3 EntgBV); Zeilen mit 0 nur, wo sie zur Art gehören */
 function abzuege(d: LohnabrechnungDocument) {
   const b = d.betraege;
   const sv = b.sv;
-  const steuern =
-    d.betraege.pauschalBrutto > 0 && b.steuerBrutto === 0
-      ? []
-      : [row("Lohnsteuer", minus(b.lohnsteuer)), row("Solidaritätszuschlag", minus(b.soli)), row("Kirchensteuer", minus(b.kirchensteuer))];
+  const einmal = d.bestandteile.find((x) => !x.laufend);
+  const st = einmal?.steuern ?? OHNE_STEUERN;
+  const be = sv.einmalig ?? OHNE_BEITRAEGE;
+  const pauschal = b.pauschalBrutto > 0 && b.steuerBrutto === 0;
+  const steuern = (l: number, soli: number, kirche: number) =>
+    pauschal ? [] : [row("Lohnsteuer", minus(l)), row("Solidaritätszuschlag", minus(soli)), row("Kirchensteuer", minus(kirche))];
   // Im Minijob trägt der Beschäftigte nur den Anteil zur Rentenversicherung; Zweige ohne Anteil fallen weg
-  const beitraege = d.sv
-    ? (
-        [
-          ["Krankenversicherung", sv.kv.an + sv.kvZusatz.an],
-          ["Pflegeversicherung", sv.pv.an],
-          ["Rentenversicherung", sv.rv.an],
-          ["Arbeitslosenversicherung", sv.av.an],
-        ] as const
-      )
-        .filter(([, an]) => an !== 0)
-        .map(([label, an]) => row(label, minus(an)))
-    : [];
-  return [...steuern, ...beitraege];
+  const beitraege = (kv: number, pv: number, rv: number, av: number) =>
+    d.sv
+      ? (
+          [
+            ["Krankenversicherung", kv],
+            ["Pflegeversicherung", pv],
+            ["Rentenversicherung", rv],
+            ["Arbeitslosenversicherung", av],
+          ] as const
+        )
+          .filter(([, an]) => an !== 0)
+          .map(([label, an]) => row(label, minus(an)))
+      : [];
+  return {
+    laufend: [
+      ...steuern(b.lohnsteuer - st.lohnsteuer, b.soli - st.soli, b.kirchensteuer - st.kirchensteuer),
+      ...beitraege(sv.kv.an + sv.kvZusatz.an - be.kv, sv.pv.an - be.pv, sv.rv.an - be.rv, sv.av.an - be.av),
+    ],
+    einmalig: einmal ? [...steuern(st.lohnsteuer, st.soli, st.kirchensteuer), ...beitraege(be.kv, be.pv, be.rv, be.av)] : [],
+  };
 }
 
 /** Zur Information: was der Arbeitgeber zusätzlich trägt; kein Teil der Auszahlung */
@@ -160,13 +176,17 @@ export function lohnabrechnungPdfData(d: LohnabrechnungDocument) {
   const name = `${n.vorname} ${n.nachname}`;
   const zeitraum = `${MONATE[d.monat - 1]} ${d.jahr}`;
   const b = d.betraege;
+  const einmalig = (trifftZu: (x: Bestandteil) => boolean) => d.bestandteile.filter((x) => !x.laufend && trifftZu(x)).reduce((s, x) => s + x.betrag, 0);
+  const sonstigeBezuege = einmalig((x) => x.steuerpflichtig && !x.pauschalBesteuert);
+  const svEinmalig = einmalig((x) => x.svPflichtig);
+  const { laufend, einmalig: abzuegeEinmalig } = abzuege(d);
   return {
     docTitle: `Entgeltabrechnung ${zeitraum} ${name}`,
     author: a.name,
     title: `Entgeltabrechnung ${zeitraum}`,
     // § 1 Abs. 4 EntgBV
     kennzeichnung: "Bescheinigung nach § 108 Absatz 3 Satz 1 der Gewerbeordnung",
-    entwurf: d.entwurf ? "Entwurf – nicht festgeschrieben" : null,
+    entwurf: d.entwurf ? (d.gegenpruefen ? "Entwurf – gegen ein Lohnprogramm oder die Steuerberatung gegenprüfen" : "Entwurf – nicht festgeschrieben") : null,
     senderLine: [a.name, a.strasse, `${a.plz} ${a.ort}`].join(" · "),
     recipient: [name, n.strasse, `${n.plz} ${n.ort}`].filter((s) => s.trim()),
     meta: [
@@ -189,20 +209,22 @@ export function lohnabrechnungPdfData(d: LohnabrechnungDocument) {
     sv: svZeilen(d),
     bezuege: bezuege(d),
     brutto: [
-      row("Steuerpflichtiger Arbeitslohn, laufend", formatEuro(b.steuerBrutto)),
-      row("Steuerpflichtiger Arbeitslohn, sonstige Bezüge", formatEuro(0)),
-      row("Sozialversicherungsbrutto, laufend", formatEuro(b.svBrutto)),
-      row("Sozialversicherungsbrutto, einmalig", formatEuro(0)),
+      row("Steuerpflichtiger Arbeitslohn, laufend", formatEuro(b.steuerBrutto - sonstigeBezuege)),
+      row("Steuerpflichtiger Arbeitslohn, sonstige Bezüge", formatEuro(sonstigeBezuege)),
+      row("Sozialversicherungsbrutto, laufend", formatEuro(b.svBrutto - svEinmalig)),
+      row("Sozialversicherungsbrutto, einmalig", formatEuro(svEinmalig)),
       ...(b.pauschalBrutto > 0 ? [row("Pauschal besteuerte Bezüge (§ 40a Abs. 2 EStG)", formatEuro(b.pauschalBrutto))] : []),
       row("Gesamtbrutto", formatEuro(b.brutto)),
     ],
-    abzuege: abzuege(d),
+    abzuege: laufend,
+    abzuegeEinmalig,
     netto: row("Nettoentgelt", formatEuro(b.netto)),
     zuschuss: b.zuschuss > 0 ? row("Zuschuss zur privaten Kranken- und Pflegeversicherung", formatEuro(b.zuschuss)) : null,
     auszahlung: row("Auszahlungsbetrag", formatEuro(b.auszahlung)),
     ueberweisung: n.iban ? `Überwiesen auf IBAN ${formatIban(n.iban)}` : null,
     arbeitgeber: arbeitgeberZeilen(d),
-    hinweis: "Abzüge ohne einmalige Bezüge: Haben rechnet nur laufendes Entgelt. Das Kirchensteuermerkmal darfst du schwärzen (§ 2 Abs. 2 EntgBV).",
+    vorlaeufig: vorlaeufigText(b.sv.werte),
+    hinweis: "Das Kirchensteuermerkmal darfst du schwärzen (§ 2 Abs. 2 EntgBV).",
     footer: [[a.name, a.strasse, `${a.plz} ${a.ort}`], [], []],
     legal: legalLine(d.legalInfo),
   };

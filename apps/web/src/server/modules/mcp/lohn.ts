@@ -12,14 +12,14 @@ import { euro, link, type McpTool, tool } from "./werkzeug.ts";
 
 type Zeile = Awaited<ReturnType<typeof monatsuebersicht>>["zeilen"][number];
 
-/** Die gültige Abrechnung des Monats; ein alter Entwurf der Stufe C ist nur noch lesbar und zählt nicht */
-const gueltige = ({ payslips }: Zeile) => payslips.find((p) => !p.storno && (p.lockedAt || p.stufe !== "C"));
+/** Die gültige Abrechnung des Monats */
+const gueltige = ({ payslips }: Zeile) => payslips.find((p) => !p.storno);
 
 /** Stand der Abrechnung wie an der Karte der Seite Personal › Lohn */
 function abrechnungStand(zeile: Zeile) {
   const p = gueltige(zeile);
   if (p) return p.lockedAt ? (p.gebucht ? "gebucht" : "festgeschrieben") : "entwurf";
-  if (zeile.employee.art === "beschaeftigt") return "extern";
+  if (zeile.vermerk) return zeile.vermerk;
   if (zeile.vorschau?.ok === false) return "nicht_abrechenbar";
   return zeile.payslips.some((s) => s.storno) ? "storniert" : "offen";
 }
@@ -71,7 +71,7 @@ export const LOHN_TOOLS: McpTool[] = [
     description:
       "Stand der Lohnabrechnung eines Monats wie die Seite Personal › Lohn: je Mitarbeiter Name, Personalnummer und status, ohne Beträge. status ist offen (noch " +
       "keine Abrechnung), entwurf, festgeschrieben (noch nicht gebucht), gebucht, storniert (ohne neue Abrechnung), nicht_abrechenbar (Grund auf der Seite) oder " +
-      "extern (rechnet ein Lohnbüro ab). Ein Vermerk „Kein Lohn in Haben“ ändert den status nicht. lohnsteuerAnmeldungen gilt für die ganze Firma je " +
+      "laut Vermerk „Kein Lohn in Haben“ extern (rechnet ein Lohnbüro ab) oder ruhend. lohnsteuerAnmeldungen gilt für die ganze Firma je " +
       "Anmeldungszeitraum, mit Frist und Gesamtbetrag: der Zeitraum, in dem der Monat liegt, und der seiner Zahltage, denn angemeldet wird nach dem Zahltag; auch der " +
       "stornierter Abrechnungen, denn eine schon übermittelte Anmeldung ist dann zu berichtigen (berichtigung_noetig). " +
       "ohne_abrechnung heißt, dass im Zeitraum keine gültige festgeschriebene Abrechnung ihren Zahltag hat; Entwürfe und stornierte zählen nicht, deshalb dann 0 € und nicht überfällig, " +

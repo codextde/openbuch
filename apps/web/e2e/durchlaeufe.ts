@@ -191,6 +191,8 @@ export const DURCHLAEUFE = {
   "belege-steuern-ueberweisungen": 135,
   // Kontakte in OpenBuch: Einmalkunde, weitere Anschriften, Sammelaktionen, Zusammenführen, Kundenkonto und Import
   "openbuch-kontakte": 111,
+  // Angestellte vom Einstellen bis zur gebuchten Entgeltabrechnung für Januar 2027: eigene Firma ohne weitere Mitarbeiter
+  "lohn-angestellte": 139,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
