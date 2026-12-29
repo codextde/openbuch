@@ -70,7 +70,7 @@ function BenachrichtigungenPage() {
           )}
         </section>
         <div className="stack">
-          <WahlKarte key={JSON.stringify(wahl)} wahl={wahl} adresse={adresse} mail={mail} />
+          <WahlKarte wahl={wahl} adresse={adresse} mail={mail} />
           <GeraetKarte push={push} />
         </div>
       </div>
