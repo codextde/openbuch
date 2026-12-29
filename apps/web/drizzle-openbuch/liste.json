@@ -21,5 +21,9 @@
   "lohn-extern_0002_lohnbuchungen",
   "lohn-extern_0003_zuwendungen",
   "belege_0001_belege",
-  "belege_0002_dauereinnahmen"
+  "belege_0002_dauereinnahmen",
+  "editor_0001_positionspreise",
+  "editor_0002_positionen",
+  "editor_0003_belegangaben",
+  "editor_0004_artikelstamm"
 ]

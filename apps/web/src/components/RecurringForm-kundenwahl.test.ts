@@ -25,6 +25,8 @@ const laufzeit = vi.hoisted(() => {
     },
   };
 });
+vi.mock("../openbuch/positionen/ArtikelAnPosition.tsx", () => ({ useArtikelAnPosition: () => ({ aktionen: () => [], dialoge: null }) }));
+vi.mock("../server/functions/openbuch-belegstand.ts", () => ({ getKontaktaenderungen: vi.fn() }));
 vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
   useState: laufzeit.useState,
@@ -40,6 +42,7 @@ vi.mock("../server/functions/bankverbindungen.ts", () => ({ getBankverbindungAus
 vi.mock("../server/functions/company.ts", () => ({ getKontaktVorgaben: vi.fn() }));
 vi.mock("../server/functions/markenprofile.ts", () => ({ getMarkenprofilAuswahl: vi.fn() }));
 vi.mock("./InvoiceAttachments.tsx", () => ({ InvoiceAttachments: () => null }));
+vi.mock("../server/functions/openbuch-zahlungsbedingungen.ts", () => ({ saveZahlungsbedingung: vi.fn() }));
 vi.mock("../server/functions/recurring.ts", () => ({ renderRecurringPreview: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({ useRouter: () => ({ invalidate: async () => {} }), Link: () => null }));
@@ -47,6 +50,7 @@ vi.mock("./LineRows.tsx", () => ({ LineRows: () => null }));
 vi.mock("./RenderedSheet.tsx", () => ({ RenderedSheet: () => null }));
 
 const { RecurringForm } = await import("./RecurringForm.tsx");
+const { OHNE_VORGABEN } = await import("../openbuch/belegangaben/vorgaben.ts");
 type Props = Parameters<typeof RecurringForm>[0];
 type El = ReactElement<Record<string, unknown>>;
 function finde(knoten: unknown, passt: (e: El) => boolean): El | undefined {
@@ -66,17 +70,19 @@ const initial = {
   ...{ sendByMail: false, paymentMethod: "ueberweisung", letterheadProfileId: null, contactPersonId: null },
 } as Props["initial"];
 
-function formular() {
+function formular(mehr: Partial<Props> = {}) {
   laufzeit.anwenden();
   laufzeit.beginne();
   const baum = RecurringForm({
     ...{ initial, contactPersons: [], articles: [], kostenstellen: [], kleinunternehmer: false, busy: false },
     contacts: [kunde("wien", "AT", "1010"), kunde("bonn", "DE", "53111")] as unknown as Props["contacts"],
     ...{ run: async () => true, preview: {} as Props["preview"], onSubmit: async () => undefined },
+    ...mehr,
   });
   const abschnitte = finde(baum, (e) => "abschnitt" in e.props && "steuer" in e.props)!;
   return {
     waehle: finde(baum, (e) => "onChooseContact" in e.props)!.props.onChooseContact as (id: string) => void,
+    preisart: (finde(baum, (e) => "v" in e.props)!.props.v as { priceMode: string }).priceMode,
     steuerOffen: (abschnitte.props.abschnitt as (id: string) => { offen: boolean })("steuer").offen,
   };
 }
@@ -90,4 +96,18 @@ it("klappt „Steuer“ auf, wenn der gewählte Kunde die Frage auslöst, sonst 
   expect(formular().steuerOffen).toBe(false);
   formular().waehle("wien");
   expect(formular().steuerOffen).toBe(true);
+});
+
+it("wechselt netto und brutto mit dem Kunden nur, solange kein Preis eingetippt ist", () => {
+  const vorgaben: Props["vorgaben"] = {
+    ...OHNE_VORGABEN,
+    kunden: { bonn: { paymentTermId: null, priceMode: "brutto", noGiroCode: false, noPaymentLink: false } },
+  };
+  const nachWahl = (unitPrice: number) => {
+    laufzeit.slots.length = 0;
+    const mehr = { vorgaben, initial: { ...initial, lines: [{ ...initial.lines[0]!, unitPrice }] } };
+    formular(mehr).waehle("bonn");
+    return formular(mehr).preisart;
+  };
+  expect([nachWahl(0), nachWahl(20_000)]).toEqual(["brutto", "netto"]);
 });

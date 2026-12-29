@@ -27,7 +27,8 @@ Rechts in jeder Zeile eines eigenen Angebots stehen dieselben Schnellaktionen wi
 **Neues Angebot** öffnet den Editor. Die Felder sind dieselben wie bei der [Rechnung](rechnungen.md#so-gehst-du-vor):
 
 - **Kopf:** Kunde und [Ansprechpartner](kontakte-ansprechpartner.md#ansprechpartner), Leistungszeitraum, [Referenznummern](rechnungen-angaben.md#referenznummern), [Lieferanschrift](rechnungen-angaben.md#lieferanschrift).
-- **Steuer und Zahlung:** [Umsatzsteuer](rechnungen-umsatzsteuer.md#umsatzsteuer-auf-der-rechnung), Sprache, [Zahlungskonto](rechnungen-zahlungswege.md#zahlungskonto), [Netto- oder Bruttopreise](rechnungen-gliederung.md#nettopreise-oder-bruttopreise).
+- **Titel:** etwa „Kostenvoranschlag“ statt „Angebot“ ([Eigener Titel](belegtitel.md#eigener-titel)).
+- **Steuer und Zahlung:** [Zahlungsbedingung](zahlungsbedingungen.md), die auch die Rechnung aus dem Angebot bekommt, [Umsatzsteuer](rechnungen-umsatzsteuer.md#umsatzsteuer-auf-der-rechnung), Sprache, [Zahlungskonto](rechnungen-zahlungswege.md#zahlungskonto), [Netto- oder Bruttopreise](rechnungen-gliederung.md#nettopreise-oder-bruttopreise).
 - **Positionen:** [Positionen](rechnungen.md#positionen) mit Beschreibung, Artikelnummer und [Rabatten](rechnungen-gliederung.md#rabatte), [Gliederung](rechnungen-gliederung.md#überschriften-textzeilen-zwischensummen-und-paketpreise), [§ 35a EStG](rechnungen-steuerhinweise.md#arbeits--maschinen--und-fahrtkosten--35a-estg).
 - **Texte:** Kopf- und Fußtext aus [Textbausteinen](rechnungen-texte.md#textbausteine) mit [Platzhaltern](rechnungen-platzhalter.md#platzhalter) wie `{gueltig}`.
 
@@ -51,7 +52,7 @@ Die Angebotssumme muss positiv sein. Was du hier einträgst, übernimmt die Rech
 
 Unter den Positionen stehen die Summen.
 
-Darunter stehen eingeklappt **Zahlung** (Zahlungskonto, nur mit mehreren Konten), **Zahlungsplan**, **Steuer und Währung**, **Bestellung und Lieferung**, **Sprache** und **Anhänge**, jeweils mit dem Gesetzten oder der Zahl der Teile und Dateien in der Überschrift.
+Darunter stehen eingeklappt **Zahlung** (Zahlungsbedingung, mit mehreren Konten das Zahlungskonto), **Zahlungsplan**, **Steuer und Währung**, **Bestellung und Lieferung**, **Titel und Sprache** und **Anhänge**, jeweils mit dem Gesetzten oder der Zahl der Teile und Dateien in der Überschrift.
 
 Ein gespeicherter Plan ist beim Öffnen aufgeklappt; ein Fehler an einem Feld in einem zugeklappten Abschnitt klappt ihn auf.
 

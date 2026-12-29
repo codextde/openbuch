@@ -18,7 +18,7 @@ import { gehe } from "./warten.ts";
 
 test.use({ storageState: SESSION });
 
-const SERIE_ABSCHNITTE = ["Zahlung", "Steuer", "Referenznummern", "E-Rechnung", "Am Termin"];
+const SERIE_ABSCHNITTE = ["Zahlung", "Steuer", "Referenznummern", "Titel und E-Rechnung", "Am Termin"];
 const ANLEGEN = "Vorlage anlegen";
 
 const zuklappen = (page: Page, name: string) => editorAbschnittZuklappen(page, name);
@@ -41,7 +41,7 @@ test("Serie: was eine Vorgabe hat, steht eingeklappt unter den Positionen, die �
   await expect(kurz(page, "Steuer")).toHaveText(TAX_TREATMENTS.regulaer.kurz);
   // Ohne Referenz nennt die Überschrift nichts (bezugKurz)
   await expect(kurz(page, "Referenznummern")).toHaveCount(0);
-  await expect(kurz(page, "E-Rechnung")).toHaveText("ZUGFeRD");
+  await expect(kurz(page, "Titel und E-Rechnung")).toHaveText("ZUGFeRD");
   await expect(kurz(page, "Am Termin")).toHaveText("Als Entwurf anlegen");
 
   // Oben bleibt, was jede Serie braucht, auch Ende und Leistungszeitraum in der Karte „Termine“
@@ -79,7 +79,7 @@ test("Serie: was eine Vorgabe hat, steht eingeklappt unter den Positionen, die �
     for (const name of SERIE_ABSCHNITTE) await editorAbschnittOffen(page, name, false);
     await expect(kurz(page, "Zahlung")).toHaveText("Überweisung, 30 Tage");
     await expect(kurz(page, "Steuer")).toHaveText(TAX_TREATMENTS.regulaer.kurz);
-    await expect(kurz(page, "E-Rechnung")).toHaveText("ZUGFeRD");
+    await expect(kurz(page, "Titel und E-Rechnung")).toHaveText("ZUGFeRD");
     await expect(kurz(page, "Am Termin")).toHaveText("Sofort festschreiben, inaktiv");
     // Aufgeklappt stehen die Werte in den Feldern
     await expect((await editorAbschnittOeffnen(page, "Zahlung")).getByLabel("Zahlungsziel in Tagen", { exact: true })).toHaveValue("30");

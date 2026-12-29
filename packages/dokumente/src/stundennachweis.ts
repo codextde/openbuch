@@ -1,7 +1,8 @@
-import { formatDuration, formatTimeRange, minutesToMillis, type Cents, type Millis } from "@haben/core";
+import { type ExactPrice, exactOf, formatDuration, formatTimeRange, minutesToMillis, type Millis, satzAlsPreis, type Stundensatz } from "@haben/core";
 import { fileSafe } from "./dateiname.ts";
 import { texts, type Language } from "./i18n.ts";
 import { asDraft, draftFilename, footerData, renderBlattPdf, templateLabels, type DraftPdf } from "./pdf.ts";
+import { unitPriceOnSheet } from "./positionen.ts";
 import type { Buyer, Letterhead, Seller } from "./types.ts";
 
 /*
@@ -13,7 +14,7 @@ import type { Buyer, Letterhead, Seller } from "./types.ts";
  * Den Stundensatz zeigt der Nachweis nur, wenn die Einträge verschiedene haben, sonst steht er auf der Rechnung.
  */
 
-export interface TimesheetEntry {
+export interface TimesheetEntry extends Stundensatz {
   /** ISO-Datum des Arbeitstags */
   workedOn: string;
   /** Von und Bis in Minuten seit Mitternacht; fehlt oder null = ohne Uhrzeit */
@@ -23,7 +24,6 @@ export interface TimesheetEntry {
   minutes: number;
   description: string;
   project: string;
-  hourlyRateCents: Cents | null;
   /** Bezeichnung der Position eines Eintrags mit Artikel (#2920); ohne zählt er beim Satz */
   position?: string | null;
   /** Trennt gleich benannte Artikel: Jeder hat auf der Rechnung seine eigene Position */
@@ -82,9 +82,10 @@ function decimalHours(millis: Millis, language: Language): string {
   return new Intl.NumberFormat(language === "en" ? "en-GB" : "de-DE", { maximumFractionDigits: 3 }).format(millis / 1000);
 }
 
-/** Verschiedene Stundensätze der Einträge, aufsteigend; ein Eintrag ohne Satz zählt nicht mit */
-function distinctRates(entries: readonly TimesheetEntry[]): Cents[] {
-  return [...new Set(entries.flatMap((e) => (e.hourlyRateCents === null ? [] : [e.hourlyRateCents])))].sort((a, b) => a - b);
+/** Stundensatz zum Vergleichen; ohne null */
+function rateOf(entry: TimesheetEntry): ExactPrice | null {
+  const preis = satzAlsPreis(entry);
+  return preis && exactOf(preis);
 }
 
 const sum = (entries: readonly TimesheetEntry[]) => entries.reduce((total, e) => total + e.minutes, 0);
@@ -93,10 +94,10 @@ const sum = (entries: readonly TimesheetEntry[]) => entries.reduce((total, e) =>
 function byPosition(entries: readonly TimesheetEntry[]): TimesheetEntry[][] {
   const groups = new Map<string, TimesheetEntry[]>();
   for (const e of entries) {
-    const key = `${e.articleId ?? ""}\n${e.position ?? ""}\n${e.hourlyRateCents}`;
+    const key = `${e.articleId ?? ""}\n${e.position ?? ""}\n${rateOf(e)}`;
     groups.set(key, [...(groups.get(key) ?? []), e]);
   }
-  return [...groups.values()].sort((a, b) => (a[0]!.hourlyRateCents ?? 0) - (b[0]!.hourlyRateCents ?? 0));
+  return [...groups.values()].sort((a, b) => (rateOf(a[0]!) ?? 0) - (rateOf(b[0]!) ?? 0));
 }
 
 /**
@@ -115,8 +116,11 @@ export function timesheetPdfData(doc: TimesheetData) {
   const language = doc.language ?? "de";
   const t = texts(language, doc.currency);
   const l = LABELS[language];
-  const rates = distinctRates(doc.entries);
-  const withRate = rates.length > 1;
+  const rate = (e: TimesheetEntry) => {
+    const preis = satzAlsPreis(e);
+    return preis ? unitPriceOnSheet(preis, t) : "–";
+  };
+  const withRate = new Set(doc.entries.map(rateOf).filter((satz) => satz !== null)).size > 1;
   const withProject = doc.entries.some((e) => e.project.trim() !== "");
   const first = doc.entries[0]?.workedOn;
   const last = doc.entries.at(-1)?.workedOn;
@@ -133,17 +137,17 @@ export function timesheetPdfData(doc: TimesheetData) {
     [t.date(e.workedOn), formatTimeRange(e.startMinute, e.endMinute)].filter(Boolean).join(" "),
     ...(withProject ? [e.project.trim()] : []),
     e.description.trim(),
-    ...(withRate ? [e.hourlyRateCents === null ? "–" : t.money(e.hourlyRateCents)] : []),
+    ...(withRate ? [rate(e)] : []),
     formatDuration(e.minutes),
   ]);
   const total = (entries: readonly TimesheetEntry[]) => l.durationWithHours(formatDuration(sum(entries)), decimalHours(invoicedMillis(entries), language));
   // Summe je Position, sobald es mehrere gibt: mit Artikel unter seinem Namen, sonst „Stunden zu …“
-  const positions = byPosition(doc.entries).filter((group) => group[0]!.hourlyRateCents !== null);
+  const positions = byPosition(doc.entries).filter((group) => rateOf(group[0]!) !== null);
   const totals = [
     ...(positions.length > 1
       ? positions.map((group) => {
-          const { position, hourlyRateCents } = group[0]!;
-          const atRate = l.totalAt(t.money(hourlyRateCents!));
+          const { position } = group[0]!;
+          const atRate = l.totalAt(rate(group[0]!));
           return { label: position ? `${position}: ${atRate}` : atRate, value: total(group) };
         })
       : []),

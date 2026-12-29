@@ -3,6 +3,7 @@ import { invoiceFilename, invoiceKindTitle, type Buyer, type Language, type Sell
 import { eq, sql } from "drizzle-orm";
 import type { PortalBeleg, PortalDatei, PortalStatus } from "../../../lib/kundenportal.ts";
 import { db, schema } from "../../db/index.ts";
+import { rechnungsspalten } from "../../db/openbuch/belegangaben.ts";
 import { generatedPdf } from "../../erzeugtes-pdf.ts";
 import { today } from "../../today.ts";
 import type { LinkBeleg } from "../kundenlinks/index.ts";
@@ -107,7 +108,7 @@ const RECHNUNG_STATUS: Partial<Record<Rechnungsstand["listStatus"], PortalStatus
 };
 
 async function rechnung(id: string): Promise<GeladenerBeleg | null> {
-  const [row] = await db.select().from(schema.invoices).where(eq(schema.invoices.id, id));
+  const [row] = await db.select(rechnungsspalten).from(schema.invoices).where(eq(schema.invoices.id, id));
   if (row?.status !== "final" || !row.number) return null;
   const number = row.number;
   const [stand, anhaenge, betrag, { bundesland }] = await Promise.all([

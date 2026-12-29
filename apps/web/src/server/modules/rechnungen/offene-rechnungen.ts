@@ -10,6 +10,7 @@ import {
 } from "@haben/dokumente";
 import { inArray, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
+import { rechnungstitelSpalte } from "../../db/openbuch/belegangaben.ts";
 import { db, schema } from "../../db/index.ts";
 import { today as serverToday } from "../../today.ts";
 import { heutigerKontaktVon, loadCompany, loadLetterhead, mitBriefpapier, mitEingebautemLayout } from "../stammdaten/index.ts";
@@ -62,6 +63,7 @@ async function belegangaben(ids: string[]) {
       language: invoices.language,
       format: invoices.format,
       seller: invoices.seller,
+      title: rechnungstitelSpalte,
       hatPdf: sql<boolean>`(${invoices.pdf} is not null or ${invoices.pdfSha256} is not null)`,
     })
     .from(invoices)
@@ -85,7 +87,7 @@ export async function offeneRechnungen(contactId: string, today = serverToday())
   const [angaben, summen] = await Promise.all([belegangaben(ids), invoiceDocumentTotalsById(ids)]);
   const rechnungen = offen
     .map((zeile): OffeneRechnungZeile => {
-      const { currency, paymentMethod, factoring, language, format, seller, hatPdf } = angaben.get(zeile.id)!;
+      const { currency, paymentMethod, factoring, language, format, seller, title, hatPdf } = angaben.get(zeile.id)!;
       const gross = currency === "EUR" ? zeile.gross : summen.get(zeile.id)!.gross;
       const { id, kind, variant, documentType, issueDate, dueDate } = zeile;
       return {
@@ -105,7 +107,7 @@ export async function offeneRechnungen(contactId: string, today = serverToday())
         paymentMethod,
         konto: kontoDerRechnung(seller),
         ...(factoring ? { factoring } : {}),
-        datei: hatPdf ? { kind, variant, documentType, language, format, seller } : null,
+        datei: hatPdf ? { kind, variant, documentType, title, language, format, seller } : null,
       };
     })
     .sort((a, b) => waehrungZuerst(a.currency, b.currency) || a.issueDate.localeCompare(b.issueDate) || a.number.localeCompare(b.number, "de"));

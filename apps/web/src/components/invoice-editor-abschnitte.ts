@@ -37,16 +37,17 @@ export function zahlungKurz(werte: {
   faellig: string | null;
   skonto: boolean;
   factoring?: boolean;
+  bedingung?: { name: string } | null;
 }): string {
-  if (!werte.rechnung) return "";
+  if (!werte.rechnung) return werte.bedingung?.name ?? "";
   if (werte.zahlungsart === "bereits_bezahlt") return ZAHLUNGSART.bereits_bezahlt;
   // Nur ein Ziel, das der Editor liest; bei einem leeren oder ungültigen steht der Fehler am Feld
   const tage = /^\d+$/.test(String(werte.tage).trim()) ? Number(String(werte.tage).trim()) : null;
   return liste([
     ZAHLUNGSART[werte.zahlungsart],
-    tage !== null && (tage === 1 ? "1 Tag" : `${tage} Tage`),
+    werte.bedingung?.name || (tage !== null && (tage === 1 ? "1 Tag" : `${tage} Tage`)),
     werte.faellig && `fällig ${formatDate(werte.faellig)}`,
-    werte.skonto && "Skonto",
+    werte.skonto && !werte.bedingung?.name && "Skonto",
     werte.factoring && "abweichender Zahlungsempfänger",
   ]);
 }
@@ -79,8 +80,15 @@ export function bezugKurz(werte: ReferenzWerte & { delivery: boolean }): string 
 }
 
 /** Rechnungsart, E-Rechnung und Sprache: „Abschlagsrechnung, ZUGFeRD, Anhänge in der E-Rechnung, Deutsch“; beim Angebot (`art` null) nur die Sprache */
-export function dokumentKurz(werte: { art: string | null; format: InvoiceFormat | null; anhaengeImXml: boolean; language: "de" | "en" }): string {
+export function dokumentKurz(werte: {
+  titel?: string | null;
+  art: string | null;
+  format: InvoiceFormat | null;
+  anhaengeImXml: boolean;
+  language: "de" | "en";
+}): string {
   return liste([
+    werte.titel,
     werte.art,
     werte.format && FORMAT_KURZ[werte.format],
     werte.anhaengeImXml && "Anhänge in der E-Rechnung",
@@ -98,10 +106,10 @@ export const anhaengeKurz = (dateien: number): string => zaehle(dateien, "Datei"
  * `deliveryAddress`, im Browser `delivery…` je Feld.
  */
 const FELDER = {
-  zahlung: /^(term|paymentTermDays|paymentMethod|paidVia|paidOn|mandateId|bankverbindungId|factoring\w*|skonto\w*)$/,
+  zahlung: /^(term|paymentTermDays|paymentMethod|paidVia|paidOn|mandateId|bankverbindungId|factoring\w*|skonto\w*|paymentTerm)$/,
   steuer: /^(tax|taxTreatment|taxDetails|exemption\w*|currency|exchangeRate|exchangeRateDate|propertyRetention|arbeitskosten\w*)$/,
   bezug: new RegExp(`^(${REFERENZ_FELDER.join("|")}|delivery\\w*)$`),
-  dokument: /^(variant|advanceType|format|attachmentsInEInvoice|language)$/,
+  dokument: /^(title|variant|advanceType|format|attachmentsInEInvoice|language)$/,
   plan: /^(plan|paymentPlan\w*)$/,
   rabatt: /^discount$/,
 } as const;

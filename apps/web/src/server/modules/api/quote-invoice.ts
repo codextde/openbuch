@@ -1,3 +1,4 @@
+import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import { z } from "zod";
 import { LINE_DETAIL_MAX } from "@haben/core";
 import {
@@ -26,14 +27,14 @@ import { lineInputSchema, requestSchemas } from "./schemas.ts";
 const quoteInvoiceCreateSchema = z
   .object({
     choices: z
-      .array(z.number().int().min(1).max(200))
-      .max(200)
+      .array(z.number().int().min(1).max(BELEG_POSITIONEN_MAX))
+      .max(BELEG_POSITIONEN_MAX)
       .optional()
       .describe("Gewählte optionale und alternative Positionen (Nummer der Position im Angebot); fehlt = die gespeicherte Auswahl"),
     lines: z
       .array(lineInputSchema)
       .superRefine(arbeitsanteilIssues)
-      .max(200)
+      .max(BELEG_POSITIONEN_MAX)
       .transform(mitCustomFields)
       .optional()
       .describe("Zusatzzeilen nach den Positionen des Angebots; ein Gesamtrabatt des Angebots gilt auch für sie"),
@@ -41,12 +42,12 @@ const quoteInvoiceCreateSchema = z
       .array(
         z
           .object({
-            position: z.number().int().min(1).max(200).describe("Nummer der Position im Angebot, wie bei choices"),
+            position: z.number().int().min(1).max(BELEG_POSITIONEN_MAX).describe("Nummer der Position im Angebot, wie bei choices"),
             detail: z.string().trim().min(1).max(LINE_DETAIL_MAX).describe("Text, etwa Seriennummern"),
           })
           .strict(),
       )
-      .max(200)
+      .max(BELEG_POSITIONEN_MAX)
       .optional()
       .describe(
         "Text je Position, in einer neuen Zeile an deren Positionstext angehängt (im PDF unter der Bezeichnung, in der E-Rechnung BT-154), etwa Seriennummern",
@@ -118,7 +119,7 @@ export const QUOTE_INVOICE_ROUTES: ApiRoute[] = [
     },
     errors: {
       409: "Das Angebot ist Entwurf, abgelehnt, durch eine neue Revision ersetzt oder schon abgerechnet, zu einer seiner Auftragsbestätigungen gibt es schon eine Rechnung, oder es hat festgeschriebene Abschläge (dann die Schlussrechnung in Haben)",
-      422: "Die Auswahl passt nicht zu den Positionen des Angebots, oder mit den Zusatzzeilen wären es mehr als 200 Positionen oder der Gesamtrabatt läge über der Summe, oder lineDetails nennt eine Position außerhalb des Auftrags oder macht ihren Text zu lang (issues nennt das Feld)",
+      422: "Die Auswahl passt nicht zu den Positionen des Angebots, oder mit den Zusatzzeilen wären es mehr als 300 Positionen oder der Gesamtrabatt läge über der Summe, oder lineDetails nennt eine Position außerhalb des Auftrags oder macht ihren Text zu lang (issues nennt das Feld)",
     },
     handler: repeatWhenCancelled(createInvoiceFromQuote),
   },

@@ -62,6 +62,8 @@ export interface InvoiceFileFacts {
   /** Erhaltene Gutschrift: heißt auch in der Datei so (#3744) */
   documentType?: InvoiceDocumentType | null;
   number: string;
+  /** Eigener Titel; fehlt = der übliche der Belegart */
+  title?: string | null;
   language: Language;
   format: InvoiceFormat;
   /** Verkäufer, wie er auf der Rechnung steht; null, wo keiner gespeichert ist */
@@ -73,7 +75,7 @@ export interface InvoiceFileFacts {
  * Entwurf, die Nummer und der Betrieb, etwa „Rechnung-RE-2026-001-Muster-GmbH.pdf“, „Invoice-RE-2026-1-ubl-Muster-GmbH.xml“
  */
 export function invoiceFilename(invoice: InvoiceFileFacts, file: "pdf" | "xml"): string {
-  const stem = `${invoiceKindTitle(texts(invoice.language), invoice)}-${invoice.number}`;
+  const stem = `${invoice.title || invoiceKindTitle(texts(invoice.language), invoice)}-${invoice.number}`;
   const syntax = invoice.format === "xrechnung-ubl" ? "ubl" : "cii";
   return companyFilename(file === "xml" ? `${stem}-${syntax}` : stem, invoice.seller?.name, file);
 }

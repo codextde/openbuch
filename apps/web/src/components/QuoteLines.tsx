@@ -31,7 +31,7 @@ export function positionNumbers(lines: readonly LineState[], quote: boolean, gro
   return groupedQuoteLineNumbers(quote ? lines : lines.map((l) => ({ ...l, kind: null })), grouped);
 }
 
-function newLine(editor: Editor, kind: QuoteLineKind | null, like: LineState | undefined): LineState {
+export function newLine(editor: Pick<Editor, "fixedRate">, kind: QuoteLineKind | null, like: LineState | undefined): LineState {
   return { ...emptyLine(like?.unit ?? "Std.", editor.fixedRate ?? like?.taxRate ?? 1900), kind };
 }
 
@@ -170,21 +170,18 @@ export function AddAlternative({ editor, index, nummer }: { editor: Editor; inde
 
 /** Unter der Liste: „Position hinzufügen“, im Angebot mit Pfeil für „Optionale Position“ (ohne „hinzufügen“, das steht auf
  * dem Knopf; sonst wäre das Menü breiter als er) */
-export function AddLine({ editor }: { editor: Editor }) {
+export function AddLine({ editor, weitere = [] }: { editor: Editor; weitere?: ActionMenuItem[] }) {
   const anhaengen = (kind: QuoteLineKind | null) => {
     editor.setLines((prev) => [...prev, newLine(editor, kind, prev.at(-1))]);
     editor.setDirty(true);
   };
   const knopf = <AddLineButton onClick={() => anhaengen(null)} />;
-  if (!editor.quote) return knopf;
+  const items = [...(editor.quote ? [{ key: "optional", label: "Optionale Position", onSelect: () => anhaengen("optional") }] : []), ...weitere];
+  if (items.length === 0) return knopf;
   return (
     <div className="split-btn">
       {knopf}
-      <MoreActionsMenu
-        label="Weitere Arten von Positionen"
-        icon="chevron-down"
-        items={[{ key: "optional", label: "Optionale Position", onSelect: () => anhaengen("optional") }]}
-      />
+      <MoreActionsMenu label="Weitere Arten von Positionen" icon="chevron-down" items={items} />
     </div>
   );
 }

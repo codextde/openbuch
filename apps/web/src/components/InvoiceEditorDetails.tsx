@@ -10,6 +10,7 @@ import { Field } from "./Field.tsx";
 import { Select } from "./Select.tsx";
 import { InvoiceCustomerFields, InvoiceDateFields } from "./InvoiceEditorFields.tsx";
 import { VatTerritoryHint } from "./VatTerritoryHint.tsx";
+import { DatumsartFeld } from "../openbuch/belegangaben/Kopffelder.tsx";
 import { ForeignCurrencyHint, ServiceHint, serviceHintIds, serviceHintState } from "./InvoiceEditorHinweise.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 
@@ -62,7 +63,8 @@ export function InvoiceEditorDetails({ editor }: { editor: InvoiceEditorModel })
         <Field label="Leistung bis" describedBy={serviceHintFor.bis} className="ek-datum">
           {(control) => <DatumFeld {...control} name="serviceTo" value={serviceTo} onChange={touch(setServiceTo)} />}
         </Field>
-        <ServiceHint state={serviceHint} dates={{ issueDate: hasIssueDate ? issueDate : "", serviceFrom, serviceTo }} />
+        <DatumsartFeld editor={editor} />
+        <ServiceHint state={serviceHint} dates={{ issueDate: hasIssueDate ? issueDate : "", serviceFrom, serviceTo, dateKind: editor.angaben.dateKind }} />
       </EditorHeaderGrid>
       {!contacts.length && (
         <p className="small muted" style={{ margin: 0 }}>

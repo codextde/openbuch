@@ -1,9 +1,11 @@
-import type { Discount } from "@haben/core";
+import type { Discount, ExactPrice } from "@haben/core";
 import { and, asc, count, desc, eq, gte, ilike, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { artikelzusatz } from "../../db/openbuch/artikel.ts";
+import { abgerechneterSatz } from "../../db/openbuch/positionen.ts";
 import { onValidInvoice } from "../rechnungen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { articleHourPrice, contactPriceMode, hourDiscount } from "./artikel.ts";
+import { articleRate, contactPriceMode, hourDiscount } from "./artikel.ts";
 
 /* Zeiteinträge lesen (#417): Liste mit Filter, ein Eintrag, die Summen für Kontakt und Kundenauswahl. */
 
@@ -16,6 +18,8 @@ export interface ServiceEntry {
   endMinute: number | null;
   description: string;
   hourlyRateCents: number | null;
+  /** Genauer Satz des Artikels, wenn Cent nicht reichen (exact-price.ts), sonst null */
+  hourlyRateExact: ExactPrice | null;
   nonBillable: boolean;
   billableMinutes: number | null;
   project: string;
@@ -38,7 +42,13 @@ const columns = {
   articleId: schema.serviceEntries.articleId,
   articleName: schema.articles.description,
   billedRateCents: schema.serviceEntries.billedRateCents,
-  articlePrice: { unitPrice: schema.articles.unitPrice, taxRate: schema.articles.taxRate, priceIncludesTax: schema.articles.priceIncludesTax },
+  billedRateExact: abgerechneterSatz,
+  articlePrice: {
+    unitPrice: schema.articles.unitPrice,
+    unitPriceExact: artikelzusatz.unitPriceExact,
+    taxRate: schema.articles.taxRate,
+    priceIncludesTax: schema.articles.priceIncludesTax,
+  },
   discountPercent: schema.articleDiscounts.discountPercent,
   discountAmount: schema.articleDiscounts.discountAmount,
   taxTreatment: schema.contacts.taxTreatment,
@@ -80,15 +90,24 @@ const selectEntries = () =>
 
 /** Mit Artikel zeigt der Eintrag dessen Satz: auf einer Rechnung den beim Abrechnen, offen den aktuellen */
 function toEntry(
-  { billedRateCents, articlePrice, discountPercent, discountAmount, taxTreatment, taxExemption, ...row }: Awaited<ReturnType<typeof selectEntries>>[number],
+  {
+    billedRateCents,
+    billedRateExact,
+    articlePrice,
+    discountPercent,
+    discountAmount,
+    taxTreatment,
+    taxExemption,
+    ...row
+  }: Awaited<ReturnType<typeof selectEntries>>[number],
   kleinunternehmer: boolean,
 ): ServiceEntry {
-  if (row.articleId === null || !articlePrice) return { ...row, discount: null };
+  if (row.articleId === null || !articlePrice) return { ...row, hourlyRateExact: null, discount: null };
   const mode = contactPriceMode({ taxTreatment, taxExemption }, kleinunternehmer);
-  const current = articleHourPrice(articlePrice, mode);
+  const abgerechnet = row.invoiceId === null || billedRateCents === null ? null : { hourlyRateCents: billedRateCents, hourlyRateExact: billedRateExact };
   return {
     ...row,
-    hourlyRateCents: row.invoiceId === null ? current : (billedRateCents ?? current),
+    ...(abgerechnet ?? articleRate(articlePrice, mode)),
     discount: hourDiscount(articlePrice, discountPercent, discountAmount, mode),
   };
 }

@@ -2,6 +2,7 @@ import { foreignToEuro, hatErloesziel, type Erloeswaehrung, type InvoiceRevenueP
 import { asc, eq, inArray } from "drizzle-orm";
 import { istAnzahlung } from "../../../lib/marken-kostenstellen.ts";
 import { schema, type Db, type Tx } from "../../db/index.ts";
+import { rechnungspositionen } from "../../db/openbuch/positionen.ts";
 import { prepareCostCenterCodes, type CostCenterAssignment } from "../kostenstellen/index.ts";
 import type { DraftInput, LineInput } from "./draft-schema.ts";
 import { erloesKennung, erloesPositionen, fruehereVerteilung, gebuchteErloese, stornoWieGebucht } from "./erloese-wie-gebucht.ts";
@@ -149,7 +150,7 @@ export async function pruefeErsatzKostenstellen(
   summen: InvoiceTotals,
   waehrung?: Erloeswaehrung,
 ): Promise<void> {
-  const alt = await tx.select().from(zeilen).where(eq(zeilen.invoiceId, original.id)).orderBy(asc(zeilen.position));
+  const alt = await tx.select(rechnungspositionen).from(zeilen).where(eq(zeilen.invoiceId, original.id)).orderBy(asc(zeilen.position));
   const altePositionen = await zugeordneteErloesPositionen(tx, alt, belegrabatt(original, alt));
   if (!altePositionen && !positionen) return;
   const originalSummen = (await invoiceTotalsById([original.id], tx)).get(original.id)!;

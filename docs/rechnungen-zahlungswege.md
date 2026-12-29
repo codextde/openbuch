@@ -67,6 +67,8 @@ Der Code steht nur auf Rechnungen in Euro mit Zahlbetrag und einer IBAN zum gew�
 
 Stornorechnungen und Korrekturen bekommen keinen, Rechnungen per [Lastschrift](rechnungen-lastschrift.md) auch nicht. Mahnungen tragen den Code 체ber den offenen Gesamtbetrag samt Geb체hren und Zinsen. Im [Entwurfs-PDF](rechnungen-entwurf.md#entwurf-als-pdf) steht an seiner Stelle ein Platzhalter.
 
+F체r eine Rechnung oder einen Kunden [schaltest du ihn ab](zahlungsbedingungen.md#ohne-qr-code), ebenso den Zahlungslink.
+
 ## Zahlungslink
 
 Mit einem Zahlungslink zahlt der Kunde 체ber einen Zahlungsdienst wie PayPal.me: Haben druckt neben den GiroCode einen zweiten QR-Code, im PDF l채sst er sich auch anklicken.
