@@ -1,20 +1,20 @@
 ---
 title: "Überweisungen vorbereiten, erzeugen und wiederverwenden"
 description: >-
-  Überweisungen ohne Beleg, zwischen eigenen Konten, in Teilbeträgen und aus Vorlagen vorbereiten, mehrere Termine in eine
-  SEPA-Datei packen und sehen, welche die Bank ausgeführt hat.
+  Überweisungen ohne Beleg, zwischen eigenen Konten, in Teilbeträgen, aus Vorlagen und an das Finanzamt vorbereiten, mehrere
+  Termine in eine SEPA-Datei packen und sehen, welche die Bank ausgeführt hat.
 ---
 
 # Überweisungen
 
-Unter **Überweisungen** (Menü **Ausgaben**) steht alles, was zu überweisen ist. Daraus erzeugst du eine SEPA-Datei fürs Online-Banking. OpenBuch bucht dabei nichts: Bezahlt ist etwas erst, wenn der [Bankabgleich](bank.md#überweisungen-aus-haben) die Abbuchung zuordnet.
+Unter **Überweisungen** (Menü **Ausgaben**) steht alles, was zu überweisen ist. Daraus erzeugst du eine SEPA-Datei fürs Online-Banking. OpenBuch bucht dabei nichts: Bezahlt ist etwas erst, wenn der [Bankabgleich](bank-lastschriften.md#überweisungen-aus-haben) die Abbuchung zuordnet.
 
 | Reiter | Inhalt |
 | --- | --- |
-| **Vorbereitet** | Offene Belege, festgeschriebene Löhne dieses und des vorigen Monats und was du selbst vorbereitet hast |
+| **Vorbereitet** | Offene Belege, festgeschriebene Löhne dieses und des vorigen Monats, [Steuern](#steuern) und was du selbst vorbereitet hast |
 | **Erzeugt** | Jede einzelne Überweisung aus den Dateien mit ihrem Stand |
 | **Vorlagen** | Was du immer wieder überweist |
-| **Einstellungen** | Sammelbuchung je Konto und Sperrliste |
+| **Einstellungen** | Zahlungsweg je Steuer, Sammelbuchung je Konto und Sperrliste |
 
 Wie Belege in die Liste kommen, welche IBAN gilt und wie Skonto abgezogen wird, steht unter [Belege überweisen](belege-ueberweisen.md).
 
@@ -23,7 +23,7 @@ Wie Belege in die Liste kommen, welche IBAN gilt und wie Skonto abgezogen wird, 
 **Überweisung vorbereiten** bietet zwei Wege:
 
 - **An einen Empfänger:** Kontakt suchen oder einen Namen eintippen. Der Kontakt bringt seine bevorzugte IBAN mit; eine neue speicherst du mit **IBAN im Kontakt speichern** gleich dort. Der Verwendungszweck hat höchstens 140 Zeichen, die Notiz steht nur in OpenBuch.
-- **Zwischen eigenen Konten:** Konten, Betrag und Termin wählen. Stehen beide Seiten in den Kontoauszügen, schlägt der Bankabgleich sie über die Referenz als [Geldtransit](bank.md#vorschläge-ohne-rechnung-und-geldtransit) vor, auch wenn erst eine Seite da ist.
+- **Zwischen eigenen Konten:** Konten, Betrag und Termin wählen. Stehen beide Seiten in den Kontoauszügen, schlägt der Bankabgleich sie über die Referenz als [Geldtransit](bank-vorschlaege-ohne-rechnung.md) vor, auch wenn erst eine Seite da ist.
 
 Bis sie in einer Datei stehen, änderst oder löschst du sie über das Menü an der Zeile. Danach sind sie unveränderlich.
 
@@ -66,9 +66,26 @@ Eine Vorlage hat Namen, Empfänger, IBAN, Verwendungszweck und, wenn er immer gl
 
 Die Schreibweise `(MONAT)` aus anderen Programmen gilt ebenso.
 
+## Steuern
+
+Hat das Finanzamt oder die Gemeinde kein Lastschriftmandat von dir, stellst du die Steuer unter **Einstellungen › Steuern bezahlen** auf **Ich überweise selbst** und trägst Empfänger, IBAN und Steuernummer bzw. Kassenzeichen ein. Alle drei stehen auf dem Bescheid. OpenBuch bereitet dann vor, was ab dem Datum im Feld **Gilt für alles, was fällig wird ab** fällig wird:
+
+| Steuer | Wann in der Liste | Fällig | Verwendungszweck |
+| --- | --- | --- | --- |
+| Umsatzsteuer-Voranmeldung | sobald sie gesendet oder vermerkt ist, mit dem offenen Betrag | [wie der offene Posten](umsatzsteuer-zahlung.md) | `198/113/10010 USt 11/2026` |
+| Sondervorauszahlung | sobald sie angemeldet ist | mit der ersten Voranmeldung des Jahres | `198/113/10010 USt-Sondervorauszahlung 2026` |
+| Einkommensteuer | 45 Tage vor dem Termin | 10. März, Juni, September, Dezember (§ 37 Abs. 1 EStG) | `198/113/10010 ESt-Vorauszahlung 4. Vj. 2026` |
+| Körperschaftsteuer | 45 Tage vor dem Termin | wie Einkommensteuer (§ 31 KStG) | entsprechend |
+| Gewerbesteuer | 45 Tage vor dem Termin | 15. Februar, Mai, August, November (§ 19 GewStG) | mit dem Kassenzeichen der Gemeinde |
+
+- **Beträge der Vorauszahlungen** stehen im Vorauszahlungsbescheid. OpenBuch belegt sie mit der letzten zugeordneten Zahlung vor; ohne Betrag bereitet es nichts vor. Kommt ein neuer Bescheid, änderst du sie hier.
+- **Ausführungstag** ist der Bankarbeitstag vor der Fälligkeit. Die Steuer ist erst entrichtet, wenn sie dem Finanzamt gutgeschrieben ist (§ 224 Abs. 2 Nr. 2 AO).
+- **GiroCode** im Menü der Zeile zeigt dieselbe Überweisung zum Scannen mit der Banking-App, ebenso die Seite der [Voranmeldung](umsatzsteuer-zahlung.md).
+- **Bezahlt** ist sie, wenn du die Abbuchung im Bankabgleich zuordnest. Erstattungen überweist das Finanzamt auf das Konto, das es von dir kennt.
+
 ## Länder
 
-Überweisen kannst du in alle Länder des Europäischen Wirtschaftsraums und in die übrigen Länder des SEPA-Raums (Albanien, Andorra, Gibraltar, Moldau, Monaco, Montenegro, Nordmazedonien, San Marino, Schweiz, Serbien, Vatikanstadt und Vereinigtes Königreich). Für diese braucht OpenBuch die BIC des Empfängers, bei einem Beleg aus der [Bankverbindung](kontakte.md#bankverbindungen) des Lieferanten, und Straße, PLZ und Ort aus deinen Firmendaten: Außerhalb des EWR muss die Anschrift des Zahlers mitgehen. Löhne gehen nur an Konten im EWR.
+Überweisen kannst du in alle Länder des Europäischen Wirtschaftsraums und in die übrigen Länder des SEPA-Raums (Albanien, Andorra, Gibraltar, Moldau, Monaco, Montenegro, Nordmazedonien, San Marino, Schweiz, Serbien, Vatikanstadt und Vereinigtes Königreich). Für diese braucht OpenBuch die BIC des Empfängers, bei einem Beleg aus der [Bankverbindung](kontakte-bankdaten.md#bankverbindungen) des Lieferanten, und Straße, PLZ und Ort aus deinen Firmendaten: Außerhalb des EWR muss die Anschrift des Zahlers mitgehen. Löhne gehen nur an Konten im EWR.
 
 Überwiesen wird immer in Euro.
 

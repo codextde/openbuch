@@ -143,6 +143,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_steuerwege",
+        "name": "openbuch_steuerwege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_steuerwege_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_steuerwege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_steuerwege",
+        "name": "openbuch_steuerwege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_steuerwege_no_truncate BEFORE TRUNCATE ON public.openbuch_steuerwege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_ueberweisung_posten",
         "name": "openbuch_ueberweisung_posten_append_only",
         "enabled": "O",
@@ -220,6 +234,48 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_ust_aenderung_vermerke",
+        "name": "openbuch_ust_aenderung_vermerke_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_aenderung_vermerke_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ust_aenderung_vermerke FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ust_aenderung_vermerke",
+        "name": "openbuch_ust_aenderung_vermerke_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_aenderung_vermerke_audit AFTER INSERT ON public.openbuch_ust_aenderung_vermerke FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ust_aenderung_vermerke",
+        "name": "openbuch_ust_aenderung_vermerke_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_aenderung_vermerke_no_truncate BEFORE TRUNCATE ON public.openbuch_ust_aenderung_vermerke FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ust_ersetzt",
+        "name": "openbuch_ust_ersetzt_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_ersetzt_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ust_ersetzt FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ust_ersetzt",
+        "name": "openbuch_ust_ersetzt_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_ersetzt_audit AFTER INSERT ON public.openbuch_ust_ersetzt FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ust_ersetzt",
+        "name": "openbuch_ust_ersetzt_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_ersetzt_no_truncate BEFORE TRUNCATE ON public.openbuch_ust_ersetzt FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_zahlungskonten",
         "name": "openbuch_zahlungskonten_audit",
         "enabled": "O",
@@ -243,8 +299,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "c1abb0691376c718fc9af9203c0f17f4e8aaf502530f7fabc114b3a6aeea0ef9",
-        "definitionHash": "cda79c62c018fcc018b07a90cf9abc4ea98f6cf8449e0a36da4e9b1ea415632d"
+        "sourceHash": "a7f0d49bf0aa08f7fbfc95516920618135ad53440c761c23f0de8e0c7aee786d",
+        "definitionHash": "f1b0ff938e7b08d8e988f92f74594819bda707b12849dcfa804aa36c8f99c22d"
       },
       {
         "name": "public.haben_check_payslip()",
@@ -277,6 +333,14 @@
         "securityDefiner": false,
         "sourceHash": "d7c8171224404d8bf13181ba244610287658ba177e76213267b463dcba35f9ca",
         "definitionHash": "7bda54fbd9f318a67753e4dd113a29fb02977d56f08901e911ee233585715315"
+      },
+      {
+        "name": "public.haben_openbuch_ust_ersetzt(anmeldung uuid)",
+        "config": ["search_path=public, pg_temp"],
+        "language": "sql",
+        "securityDefiner": false,
+        "sourceHash": "d1d6bb2b5bfb8ae11d5186eb22eaa348e8f25158f03a205cb25cddcc76d378d9",
+        "definitionHash": "22c11a6f3add0f63900562c428c42e4c2444750030bc53dff680c448ef52186b"
       }
     ]
   },

@@ -17,6 +17,7 @@ import {
 import { terminFuer, vorbereiteteZahlungen } from "./liste.ts";
 import { ueberweisungenJeBeleg, ueberwieseneLoehne, unterwegs } from "./posten.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
+import { steuernUnterwegs } from "./steuerzeilen.ts";
 import { alsErzeugtMerken } from "./vorbereiten.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 import type { Zahlungszeile } from "./zeile.ts";
@@ -130,13 +131,18 @@ export async function planPruefen(tx: Tx, plan: readonly PlanPosition[], now: Da
     plan.flatMap((p) => p.lohn?.payslipId ?? []),
     tx,
   );
+  const steuern = await steuernUnterwegs(
+    plan.flatMap((p) => steuerSchluessel(p.zeile) ?? []),
+    tx,
+  );
   const gesperrt = await gesperrteIbans(
     plan.map((p) => p.transaction.creditor.iban),
     tx,
   );
   for (const { zeile, transaction, lohn } of plan) {
     const stand = zeile.beleg ? Math.min(unterwegs(frueher.get(zeile.beleg.documentId) ?? []), zeile.beleg.offen) : 0;
-    if (stand !== (zeile.beleg?.unterwegs ?? 0) || (lohn && loehne.has(lohn.payslipId)))
+    const steuer = steuern.get(steuerSchluessel(zeile) ?? "") ?? 0;
+    if (stand !== (zeile.beleg?.unterwegs ?? 0) || steuer !== (zeile.steuerUnterwegs ?? 0) || (lohn && loehne.has(lohn.payslipId)))
       throw new ZahlungError(`${zeile.titel}: Dazu wurde gerade schon eine Überweisung erzeugt. Lade die Seite neu.`);
     const grund = gesperrt.get(transaction.creditor.iban);
     if (grund !== undefined) throw new ZahlungError(`${zeile.titel}: ${sperrText(grund)}`);

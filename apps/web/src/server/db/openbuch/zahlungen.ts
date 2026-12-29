@@ -1,4 +1,4 @@
-import type { Cents } from "@haben/core";
+import { type Cents, STEUERWEG_ARTEN } from "@haben/core";
 import { bigint, boolean, date, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /* Tabellen zum Bezahlen (drizzle-openbuch/zahlungen_*.sql) */
@@ -87,5 +87,23 @@ export const ibanSperren = pgTable("openbuch_iban_sperren", {
 export const zahlungskonten = pgTable("openbuch_zahlungskonten", {
   id: uuid("id").primaryKey(),
   sammelbuchung: boolean("sammelbuchung").notNull().default(false),
+  updatedAt: zeitpunkt("updated_at"),
+});
+
+/** Zahlungsweg je Steuer; ohne Zeile Lastschrift */
+export const steuerwege = pgTable("openbuch_steuerwege", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  steuer: text("steuer", { enum: STEUERWEG_ARTEN }).notNull(),
+  ueberweisung: boolean("ueberweisung").notNull(),
+  /** Gilt für alles, was ab diesem Tag fällig wird */
+  ab: date("ab").notNull(),
+  empfaenger: text("empfaenger").notNull().default(""),
+  iban: text("iban").notNull().default(""),
+  /** Steuernummer bzw. Kassenzeichen der Gemeinde */
+  kennung: text("kennung").notNull().default(""),
+  betrag: cents("betrag").notNull().default(0),
+  soli: cents("soli").notNull().default(0),
+  kist: cents("kist").notNull().default(0),
+  updatedBy: text("updated_by").notNull(),
   updatedAt: zeitpunkt("updated_at"),
 });

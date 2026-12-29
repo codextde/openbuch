@@ -264,7 +264,16 @@ function Empfaengerfelder(props: {
       )}
       <Field label="IBAN" hint={bank || undefined} error={error("iban")}>
         {(control) => (
-          <IbanInput {...control} className="mono" required autoComplete="off" spellCheck={false} value={eingabe.iban} onChange={(iban) => setze({ iban })} />
+          <IbanInput
+            {...control}
+            className="mono"
+            required
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            value={eingabe.iban}
+            onChange={(iban) => setze({ iban })}
+          />
         )}
       </Field>
       {props.warnung && (
@@ -281,6 +290,8 @@ function Empfaengerfelder(props: {
               required
               maxLength={11}
               autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
               value={eingabe.bic}
               onChange={(e) => setze({ bic: e.target.value.toUpperCase() })}
             />

@@ -19,10 +19,11 @@ import { juengsteIbanWechsel } from "./iban-wechsel.ts";
 import { ueberweisungenJeBeleg, ueberwieseneLoehne, unterwegs, type UeberweisungPosten } from "./posten.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
 import { vorbereitete, type Vorbereitete } from "./vorbereiten.ts";
+import { steuerzeilen } from "./steuerzeilen.ts";
 import type { Zahlungszeile } from "./zeile.ts";
 
 /*
- * Was zu überweisen ist, aus allen Quellen: offene Belege und Lohnabrechnungen von selbst, dazu
+ * Was zu überweisen ist, aus allen Quellen: offene Belege, Lohnabrechnungen und Steuern (steuerzeilen.ts) von selbst, dazu
  * freie Überweisungen und Umbuchungen, die jemand vorbereitet hat. Belege und Löhne verschwinden, sobald der Bankabgleich sie bezahlt sieht.
  */
 
@@ -37,6 +38,7 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
   const aufDemWeg = Math.min(unterwegs(posten), c.open);
   const rest = c.open - aufDemWeg;
   const faellig = eigene?.faellig ?? c.dueDate;
+  const betrag = Math.min(eigene?.betrag ?? (rest || c.open), c.open);
   const [letzte] = posten;
   const hinweise = [
     ...(c.warning ? [{ text: c.warning, ernst: false }] : []),
@@ -57,7 +59,7 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
     notiz: eigene?.notiz ?? "",
     faellig,
     ausfuehrung: terminFuer(faellig, heute),
-    betrag: Math.min(eigene?.betrag ?? (rest || c.open), c.open),
+    betrag,
     problem: c.problem,
     hinweise,
     vonKonto: null,
@@ -216,7 +218,7 @@ async function mitWarnungen(zeilen: Zahlungszeile[], now: Date): Promise<Zahlung
 export async function vorbereiteteZahlungen(now = new Date()): Promise<Zahlungszeile[]> {
   const heute = today(now);
   const eigene = await vorbereitete();
-  const [belege, loehne, freie] = await Promise.all([
+  const [belege, loehne, freie, steuern] = await Promise.all([
     belegzeilen(
       eigene.filter((e) => e.art === "beleg"),
       heute,
@@ -226,8 +228,9 @@ export async function vorbereiteteZahlungen(now = new Date()): Promise<Zahlungsz
       eigene.filter((e) => e.art !== "beleg"),
       heute,
     ),
+    steuerzeilen(heute),
   ]);
-  const zeilen = await mitWarnungen([...belege, ...loehne, ...freie], now);
+  const zeilen = await mitWarnungen([...belege, ...loehne, ...freie, ...steuern], now);
   // Ohne Fälligkeit nach dem Rechnungsdatum, sonst ans Ende
   const reihe = (z: Zahlungszeile) => z.faellig ?? z.beleg?.documentDate ?? "9999";
   return zeilen.sort((a, b) => reihe(a).localeCompare(reihe(b)) || a.titel.localeCompare(b.titel, "de"));

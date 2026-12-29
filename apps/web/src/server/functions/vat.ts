@@ -37,6 +37,7 @@ import {
   periodProblem,
   saveDauerfrist,
   saveFrequency,
+  unpassendeVoranmeldungen,
   submitDauerfrist,
   filingsFor,
   freigabenVorDerVoranmeldung,
@@ -53,9 +54,10 @@ import { kleinunternehmerStand, vorpruefung } from "../modules/auswertungen/inde
 import { elsterClient, elsterMode, loadActiveCertificate, SPERRE, starteAuftrag, unklareUebermittlung } from "../modules/elster/index.ts";
 import { env } from "../env.ts";
 import { authMiddleware } from "../middleware.ts";
-import { naheVertragsfristen, openAppealDeadlines, ueberfaelligeFristen } from "../modules/finanzamt/index.ts";
+import { meldetSteuerberatung, naheVertragsfristen, openAppealDeadlines, ueberfaelligeFristen } from "../modules/finanzamt/index.ts";
 import { pendingDepreciation } from "../modules/buchhaltung/index.ts";
 import { today } from "../today.ts";
+import { vatPeriodZusatz } from "./vat-zusatz.ts";
 import {
   createCorrection,
   recentSentReturns,
@@ -97,6 +99,7 @@ export const getVatPeriod = createServerFn({ method: "GET" })
     const current = returns.find((r) => r.status === "draft") ?? returns[0] ?? null;
     const last = lastMonthOfPeriod(period);
     const dauerfrist = await dauerfristOverview(period.year, settings, company);
+    const posten = await ustvaPostenForPeriod(period);
     // Stand am Ende des Zeitraums: nach der Umstellung zum Jahreswechsel ist der Dezember noch fällig
     const kleinunternehmer = await kleinunternehmerForMonth(last.year, last.month);
     return {
@@ -123,7 +126,7 @@ export const getVatPeriod = createServerFn({ method: "GET" })
       /** Mehrere Betriebe eingeschaltet: Die Seite verweist auf die Umsatzsteuer je Betrieb (#484) */
       betriebe: betriebeAktiv(company),
       /** Zählt der Zeitraum wie bei den Fristen (`voranmeldungenAb`, #2103)? Nur dann wird er ohne Anmeldung überfällig */
-      pflichtig: zeitraumZaehlt(settings, await ersterVoranmeldungszeitraum(today()), period, kleinunternehmer),
+      pflichtig: !(await meldetSteuerberatung()) && zeitraumZaehlt(settings, await ersterVoranmeldungszeitraum(today()), period, kleinunternehmer),
       current,
       returns,
       submissions,
@@ -132,10 +135,10 @@ export const getVatPeriod = createServerFn({ method: "GET" })
       /** Heute in Deutschland, Obergrenze für den Tag der Abgabe */
       today: today(),
       /** Zahllast bzw. Erstattung je abgegebener Anmeldung des Zeitraums mit Zahlungen (offener Posten) */
-      posten: await ustvaPostenForPeriod(period),
+      posten,
       /** Abweichungen des Jahres beim Update auf das Journal übernommen (#1200): Berichtigung mit gesendeten Werten und Vergleich */
       uebernommen: (await uebernommeneJahre()).has(period.year),
-      recent,
+      ...(await vatPeriodZusatz(period, current, returns, posten, recent)),
       certificate: certificateSummary(certificate),
       companyIssues: companyIssueSentences(company),
       mode: elsterMode(),
@@ -157,7 +160,8 @@ export const getOpenFilingPeriodKey = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const now = new Date();
-    const offen = await aeltesterOffenerZeitraum(today(now));
+    // Gibt die Steuerberatung die Meldungen ab, ist „nicht abgegeben“ keine Auskunft: Dann gilt der zuletzt abgelaufene
+    const offen = (await meldetSteuerberatung()) ? null : await aeltesterOffenerZeitraum(today(now));
     const [settings, kleinunternehmerAm] = await Promise.all([loadFrequencies(), kleinunternehmerAmMonatsende()]);
     return periodKey(offen ?? latestEndedPeriod(settings, currentMonth(now), kleinunternehmerAm) ?? currentFilingPeriod(now));
   });
@@ -307,9 +311,15 @@ export const saveVatFrequency = createServerFn({ method: "POST" })
       frequency: z.enum(VAT_FREQUENCIES),
       /** Zusammenfassende Meldung jährlich (§ 18a Abs. 9 UStG); ohne Angabe bleibt es, wie es ist */
       zmJaehrlich: z.boolean().optional(),
+      /** Unpassende gesendete Voranmeldungen ersetzen; ohne kommt zurück, welche das wären, und gespeichert wird nichts */
+      ersetzen: z.boolean().default(false),
     }),
   )
-  .handler(async ({ data, context }) => saveFrequency(context.user.id, data));
+  .handler(async ({ data: { ersetzen, ...input }, context }) => {
+    const unpassend = ersetzen ? "" : await unpassendeVoranmeldungen(input);
+    if (unpassend) return { unpassend, orphanedDrafts: [], zmGrenzen: [] };
+    return { unpassend: "", ...(await saveFrequency(context.user.id, input, ersetzen)) };
+  });
 
 const yearSchema = z.number().int().min(2000).max(2100);
 /** Sondervorauszahlung in Cent, volle Euro (Kz 38) */

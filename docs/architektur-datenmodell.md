@@ -142,6 +142,9 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `openbuch_ueberweisungsvorlagen` | Vorlagen für Überweisungen | Audit |
 | `openbuch_iban_sperren` | IBANs, an die OpenBuch nichts überweist | Audit |
 | `openbuch_zahlungskonten` | Einstellungen zum Bezahlen je Bankkonto | Audit |
+| `openbuch_steuerwege` | Zahlungsweg je Steuer: Lastschrift oder Überweisung mit Empfänger, Kennung und Vorauszahlung je Termin | Audit |
+| `openbuch_ust_aenderung_vermerke` | „Erledigt mit Begründung“ zu einer Buchung nach der Voranmeldung; der letzte Vermerk gilt | nur anhängen, Audit |
+| `openbuch_ust_ersetzt` | Für den falschen Zeitraum gesendete Voranmeldungen; der letzte Eintrag gilt | nur anhängen, Audit |
 | `sepa_direct_debits` | Erzeugte Lastschriftdateien mit Gläubigerkonto, Anzahl, Summe und XML | nur anhängen, Audit mit SHA-256 statt XML |
 | `sepa_direct_debit_items` | Je Rechnung eine Lastschrift der Datei: Mandat, Sammler, EndToEndId (eindeutig), Verfahren, Sequenz (FRST, RCUR), Einzugstag, Betrag, Konto, Verwendungszweck | nur anhängen, Audit |
 | `document_iban_decisions` | Entscheidung je Beleg, welche IBAN gilt, wenn die E-Rechnung (BT-84) eine andere nennt als der Kontakt oder die Person eine andere seiner Bankverbindungen wählt: Kontakt- und Rechnungs-IBAN beim Entscheiden, Wahl, Person | nur anhängen, Audit |

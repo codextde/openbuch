@@ -107,6 +107,7 @@ import { Route as AppUeberweisungenErzeugtRouteImport } from './routes/_app/uebe
 import { Route as AppUeberweisungenVorlagenRouteImport } from './routes/_app/ueberweisungen_.vorlagen'
 import { Route as AppUmsatzsteuerIndexRouteImport } from './routes/_app/umsatzsteuer/index'
 import { Route as AppUmsatzsteuerZeitraumRouteImport } from './routes/_app/umsatzsteuer/$zeitraum'
+import { Route as AppUmsatzsteuerAenderungenRouteImport } from './routes/_app/umsatzsteuer/aenderungen'
 import { Route as ApiAltbelegIdRouteImport } from './routes/api/altbeleg/$id'
 import { Route as ApiAngebotIdRouteImport } from './routes/api/angebot/$id'
 import { Route as ApiAngebotsanhangIdRouteImport } from './routes/api/angebotsanhang/$id'
@@ -706,6 +707,12 @@ const AppUmsatzsteuerZeitraumRoute = AppUmsatzsteuerZeitraumRouteImport.update({
   path: '/umsatzsteuer/$zeitraum',
   getParentRoute: () => AppRoute,
 } as any)
+const AppUmsatzsteuerAenderungenRoute =
+  AppUmsatzsteuerAenderungenRouteImport.update({
+    id: '/umsatzsteuer/aenderungen',
+    path: '/umsatzsteuer/aenderungen',
+    getParentRoute: () => AppRoute,
+  } as any)
 const ApiAltbelegIdRoute = ApiAltbelegIdRouteImport.update({
   id: '/api/altbeleg/$id',
   path: '/api/altbeleg/$id',
@@ -1281,6 +1288,7 @@ export interface FileRoutesByFullPath {
   '/ueberweisungen/erzeugt': typeof AppUeberweisungenErzeugtRoute
   '/ueberweisungen/vorlagen': typeof AppUeberweisungenVorlagenRoute
   '/umsatzsteuer/$zeitraum': typeof AppUmsatzsteuerZeitraumRoute
+  '/umsatzsteuer/aenderungen': typeof AppUmsatzsteuerAenderungenRoute
   '/api/altbeleg/$id': typeof ApiAltbelegIdRoute
   '/api/angebot/$id': typeof ApiAngebotIdRoute
   '/api/angebotsanhang/$id': typeof ApiAngebotsanhangIdRoute
@@ -1473,6 +1481,7 @@ export interface FileRoutesByTo {
   '/ueberweisungen/erzeugt': typeof AppUeberweisungenErzeugtRoute
   '/ueberweisungen/vorlagen': typeof AppUeberweisungenVorlagenRoute
   '/umsatzsteuer/$zeitraum': typeof AppUmsatzsteuerZeitraumRoute
+  '/umsatzsteuer/aenderungen': typeof AppUmsatzsteuerAenderungenRoute
   '/api/altbeleg/$id': typeof ApiAltbelegIdRoute
   '/api/angebot/$id': typeof ApiAngebotIdRoute
   '/api/angebotsanhang/$id': typeof ApiAngebotsanhangIdRoute
@@ -1667,6 +1676,7 @@ export interface FileRoutesById {
   '/_app/ueberweisungen_/erzeugt': typeof AppUeberweisungenErzeugtRoute
   '/_app/ueberweisungen_/vorlagen': typeof AppUeberweisungenVorlagenRoute
   '/_app/umsatzsteuer/$zeitraum': typeof AppUmsatzsteuerZeitraumRoute
+  '/_app/umsatzsteuer/aenderungen': typeof AppUmsatzsteuerAenderungenRoute
   '/api/altbeleg/$id': typeof ApiAltbelegIdRoute
   '/api/angebot/$id': typeof ApiAngebotIdRoute
   '/api/angebotsanhang/$id': typeof ApiAngebotsanhangIdRoute
@@ -1861,6 +1871,7 @@ export interface FileRouteTypes {
     | '/ueberweisungen/erzeugt'
     | '/ueberweisungen/vorlagen'
     | '/umsatzsteuer/$zeitraum'
+    | '/umsatzsteuer/aenderungen'
     | '/api/altbeleg/$id'
     | '/api/angebot/$id'
     | '/api/angebotsanhang/$id'
@@ -2053,6 +2064,7 @@ export interface FileRouteTypes {
     | '/ueberweisungen/erzeugt'
     | '/ueberweisungen/vorlagen'
     | '/umsatzsteuer/$zeitraum'
+    | '/umsatzsteuer/aenderungen'
     | '/api/altbeleg/$id'
     | '/api/angebot/$id'
     | '/api/angebotsanhang/$id'
@@ -2246,6 +2258,7 @@ export interface FileRouteTypes {
     | '/_app/ueberweisungen_/erzeugt'
     | '/_app/ueberweisungen_/vorlagen'
     | '/_app/umsatzsteuer/$zeitraum'
+    | '/_app/umsatzsteuer/aenderungen'
     | '/api/altbeleg/$id'
     | '/api/angebot/$id'
     | '/api/angebotsanhang/$id'
@@ -3143,6 +3156,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUmsatzsteuerZeitraumRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/umsatzsteuer/aenderungen': {
+      id: '/_app/umsatzsteuer/aenderungen'
+      path: '/umsatzsteuer/aenderungen'
+      fullPath: '/umsatzsteuer/aenderungen'
+      preLoaderRoute: typeof AppUmsatzsteuerAenderungenRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/altbeleg/$id': {
       id: '/api/altbeleg/$id'
       path: '/api/altbeleg/$id'
@@ -3856,6 +3876,7 @@ interface AppRouteChildren {
   AppUeberweisungenErzeugtRoute: typeof AppUeberweisungenErzeugtRoute
   AppUeberweisungenVorlagenRoute: typeof AppUeberweisungenVorlagenRoute
   AppUmsatzsteuerZeitraumRoute: typeof AppUmsatzsteuerZeitraumRoute
+  AppUmsatzsteuerAenderungenRoute: typeof AppUmsatzsteuerAenderungenRoute
   AppAbschlussIndexRoute: typeof AppAbschlussIndexRoute
   AppAngeboteIndexRoute: typeof AppAngeboteIndexRoute
   AppAnlagenIndexRoute: typeof AppAnlagenIndexRoute
@@ -3956,6 +3977,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppUeberweisungenErzeugtRoute: AppUeberweisungenErzeugtRoute,
   AppUeberweisungenVorlagenRoute: AppUeberweisungenVorlagenRoute,
   AppUmsatzsteuerZeitraumRoute: AppUmsatzsteuerZeitraumRoute,
+  AppUmsatzsteuerAenderungenRoute: AppUmsatzsteuerAenderungenRoute,
   AppAbschlussIndexRoute: AppAbschlussIndexRoute,
   AppAngeboteIndexRoute: AppAngeboteIndexRoute,
   AppAnlagenIndexRoute: AppAnlagenIndexRoute,

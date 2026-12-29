@@ -12,6 +12,7 @@ import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { entsperreIbanFn, type getZahlungseinstellungen, leseSperrenFn, setzeSammelbuchungFn, sperreIbanFn } from "../../server/functions/zahlungen.ts";
 import { UeberweisungenKopf } from "./Kopf.tsx";
+import { Steuerwege } from "./Steuerwege.tsx";
 
 type Data = Awaited<ReturnType<typeof getZahlungseinstellungen>>;
 
@@ -19,6 +20,7 @@ export function Zahlungseinstellungen({ data }: { data: Data }) {
   return (
     <>
       <UeberweisungenKopf />
+      <Steuerwege steuern={data.steuern} />
       <Sammelbuchung konten={data.konten} />
       <Sperrliste sperren={data.sperren} />
     </>
@@ -34,7 +36,7 @@ function Sammelbuchung({ konten }: { konten: Data["konten"] }) {
       <h2 style={{ margin: 0, fontSize: 16 }}>Buchung auf dem Konto</h2>
       <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
         Mehrere Überweisungen einer Datei bucht die Bank einzeln ab oder als eine Summe. Einzeln findet der Bankabgleich zu jeder Abbuchung ihren Beleg, bei
-        einer Summe ordnest du sie von Hand auf. Manche Banken halten sich nicht an die Angabe, dann gilt die Vereinbarung mit ihnen.
+        einer Summe teilst du sie von Hand auf. Manche Banken halten sich nicht an die Angabe, dann gilt die Vereinbarung mit ihnen.
       </p>
       {konten.length === 0 && <p className="muted">Noch kein Bankkonto mit IBAN.</p>}
       {konten.map((k) => (
@@ -105,7 +107,9 @@ function Sperrliste({ sperren }: { sperren: Data["sperren"] }) {
       </p>
       <form ref={form} noValidate onSubmit={onSubmit} aria-label="IBAN sperren" className="zahlung-sperre">
         <Field label="IBAN" error={error("iban")}>
-          {(control) => <IbanInput {...control} className="mono" required autoComplete="off" spellCheck={false} value={iban} onChange={setIban} />}
+          {(control) => (
+            <IbanInput {...control} className="mono" required autoComplete="off" autoCapitalize="off" spellCheck={false} value={iban} onChange={setIban} />
+          )}
         </Field>
         <Field label="Grund (optional)">
           {(control) => <input {...control} maxLength={200} autoComplete="off" value={grund} onChange={(e) => setGrund(e.target.value)} />}

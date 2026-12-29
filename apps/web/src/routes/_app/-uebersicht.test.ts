@@ -265,12 +265,13 @@ describe("Übersicht: ELSTER-Hinweise bei Abgabe durch die Steuerberatung", () =
     expect(render()).toContain("ELSTER-Zertifikat läuft bald ab");
   });
 
-  it("lässt mit der Auswahl Voranmeldung und Fristen stehen", () => {
+  // OpenBuch mahnt dann keine Voranmeldung an (finanzamt/fristen-beratung.ts); Termin und Zahlen bleiben als Auskunft
+  it("lässt mit der Auswahl Termin und Zahlen stehen, ohne zum Senden aufzufordern", () => {
     state.ausgeblendet = ["elsterhinweise"];
     (state.data.invoices as { revenuePreviousMonth: number }).revenuePreviousMonth = 100000;
     const html = render();
-    expect(html).toContain("Voranmeldung Oktober 2026 senden");
-    expect(html).toContain("Voranmeldung fällig 10.01.2099");
+    expect(html).not.toContain("Voranmeldung Oktober 2026 senden");
+    expect(html).toContain("Steuerberatung, fällig 10.01.2099");
     expect(html).toContain("Letzte Voranmeldungen");
   });
 });

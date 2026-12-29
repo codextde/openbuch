@@ -104,7 +104,16 @@ export function VorlageDialog({
         {textfeld("empfaenger", "Empfänger")}
         <Field label="IBAN" hint={bankZurIban(eingabe.iban) || undefined} error={error("iban")}>
           {(control) => (
-            <IbanInput {...control} className="mono" required autoComplete="off" spellCheck={false} value={eingabe.iban} onChange={(iban) => setze({ iban })} />
+            <IbanInput
+              {...control}
+              className="mono"
+              required
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              value={eingabe.iban}
+              onChange={(iban) => setze({ iban })}
+            />
           )}
         </Field>
         {brauchtBic(eingabe.iban) && (
@@ -116,6 +125,8 @@ export function VorlageDialog({
                 required
                 maxLength={11}
                 autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
                 value={eingabe.bic}
                 onChange={(e) => setze({ bic: e.target.value.toUpperCase() })}
               />

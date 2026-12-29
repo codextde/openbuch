@@ -223,7 +223,7 @@ export function AbgabeSpalte({
       }
     />
   );
-  const zahlung = <UstvaZahlung posten={data.posten} />;
+  const zahlung = <UstvaZahlung posten={data.posten} ueberweisen={data.ueberweisen} />;
   return (
     <div className="stack">
       <UebermittlungKlaeren unklar={unklar} melden={setNotice} />

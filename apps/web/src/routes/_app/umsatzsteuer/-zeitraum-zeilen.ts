@@ -1,11 +1,15 @@
 import type { computeUstva, ReverseChargeIn } from "@haben/core";
 import { KZ_TEXT } from "./-kennzahl-texte.ts";
-import type { PageData } from "./-zeitraum-quellen.tsx";
+import type { PageData, SourceRows } from "./-zeitraum-quellen.tsx";
 
 export type Ustva = ReturnType<typeof computeUstva>;
 
 /** Zeilen der Umsätze, des § 13b und des innergemeinschaftlichen Erwerbs, je mit den Buchungen dahinter */
 export function kennzahlZeilen(data: PageData, shown: Ustva, computed: Ustva, editable: boolean) {
+  const mitFreien = <T extends { kz: string; sources: readonly SourceRows[number][] }>(row: T) => ({
+    ...row,
+    sources: [...row.sources, ...(data.freieQuellen[row.kz] ?? [])] as SourceRows,
+  });
   // Die Kennzahl folgt der Behandlung: Kz 81/86 gehört zu „regulaer“, jede andere Behandlung hat ihre eigene Zeile (#2557)
   const revenue = (rate: number) => data.figures.revenue.filter((r) => r.treatment === "regulaer" && r.rate === rate);
   const treated = (treatment: string) => data.figures.revenue.filter((r) => r.treatment === treatment);
@@ -101,5 +105,5 @@ export function kennzahlZeilen(data: PageData, shown: Ustva, computed: Ustva, ed
     { kz: "89", field: "kz89" as const, label: KZ_TEXT["89"], tax: shown.tax89, sources: igeSources(1900) },
     { kz: "93", field: "kz93" as const, label: KZ_TEXT["93"], tax: shown.tax93, sources: igeSources(700) },
   ].filter((row) => editable || shown[row.field] !== 0 || computed[row.field] !== 0);
-  return { rows, rcRows, igeRows };
+  return { rows: rows.map(mitFreien), rcRows: rcRows.map(mitFreien), igeRows: igeRows.map(mitFreien) };
 }

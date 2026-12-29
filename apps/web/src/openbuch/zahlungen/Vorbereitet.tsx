@@ -13,11 +13,12 @@ import { nachPruefung } from "../../lib/felder-pruefen.ts";
 import { formatDate } from "../../lib/format.ts";
 import { meldungMitFokus } from "../../lib/fokus-woanders.ts";
 import { useAction } from "../../lib/use-action.ts";
-import { erzeugeUeberweisungenFn, type getVorbereitet, loescheVorbereiteteFn } from "../../server/functions/zahlungen.ts";
-import type { Zahlungszeile } from "../../server/modules/zahlungen/index.ts";
+import { erzeugeUeberweisungenFn, getGirocode, type getVorbereitet, loescheVorbereiteteFn } from "../../server/functions/zahlungen.ts";
+import type { Zahlungsgirocode, Zahlungszeile } from "../../server/modules/zahlungen/index.ts";
 import { zeilenName } from "./art.ts";
 import { BelegbetragDialog } from "./BelegbetragDialog.tsx";
 import { ErzeugteDateien } from "./ErzeugteDateien.tsx";
+import { GirocodeDialog } from "./Girocode.tsx";
 import { UeberweisungenKopf } from "./Kopf.tsx";
 import { LEERE_UEBERWEISUNG, UeberweisungDialog, type UeberweisungEingabe } from "./UeberweisungDialog.tsx";
 import { UmbuchungDialog, type UmbuchungEingabe } from "./UmbuchungDialog.tsx";
@@ -32,6 +33,7 @@ type Dialog =
   | { art: "eigen"; vorgabe: UmbuchungEingabe }
   | { art: "beleg"; zeile: Zahlungszeile }
   | { art: "vorlage"; zeile: Zahlungszeile }
+  | { art: "girocode"; code: Zahlungsgirocode }
   | { art: "loeschen"; zeile: Zahlungszeile };
 
 const LEERE_UMBUCHUNG: UmbuchungEingabe = { id: null, vonKontoId: null, nachKontoId: null, betrag: "", faellig: "", zweck: "" };
@@ -100,6 +102,7 @@ export function Vorbereitet({ data, filter }: { data: Data; filter: VorbereitetS
       {dialog?.art === "eigen" && <UmbuchungDialog vorgabe={dialog.vorgabe} konten={data.accounts} onClose={() => setDialog(null)} onDone={fertig} />}
       {dialog?.art === "beleg" && <BelegbetragDialog zeile={dialog.zeile} onClose={() => setDialog(null)} onDone={fertig} />}
       {dialog?.art === "vorlage" && <VorlageDialog vorlage={vorlageAus(dialog.zeile)} heute={data.today} onClose={() => setDialog(null)} onDone={fertig} />}
+      {dialog?.art === "girocode" && <GirocodeDialog code={dialog.code} onClose={() => setDialog(null)} />}
       {dialog?.art === "loeschen" && (
         <ConfirmDialog
           open
@@ -151,6 +154,7 @@ const umgeschaltet = (menge: Set<string>, key: string, an: boolean) => new Set(a
 function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: VorbereitetSuche; onDialog: (dialog: Dialog) => void }) {
   const router = useRouter();
   const erzeugen = useServerFn(erzeugeUeberweisungenFn);
+  const girocode = useServerFn(getGirocode);
   const { busy, notice, setNotice, run } = useAction();
   const [gewaehlt, setGewaehlt] = useState<Set<string>>(new Set());
   const [skonto, setSkonto] = useState<Set<string>>(new Set());
@@ -234,8 +238,8 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
       </label>
       {data.zeilen.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
-          Nichts zu überweisen. Hier stehen offene <Link to="/belege">Belege</Link>, die per Bank zu bezahlen sind, festgeschriebene Löhne und was du oben
-          vorbereitest.
+          Nichts zu überweisen. Hier stehen offene <Link to="/belege">Belege</Link>, die per Bank zu bezahlen sind, festgeschriebene Löhne, Steuern, die du{" "}
+          <Link to="/ueberweisungen/einstellungen">überweist</Link>, und was du oben vorbereitest.
         </p>
       ) : (
         <>
@@ -269,6 +273,7 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
                   )
                 }
                 onVorlage={() => onDialog({ art: "vorlage", zeile: z })}
+                onGirocode={() => void run(async () => onDialog({ art: "girocode", code: await girocode({ data: { key: z.key } }) }))}
                 onLoeschen={() => onDialog({ art: "loeschen", zeile: z })}
               />
             ))}

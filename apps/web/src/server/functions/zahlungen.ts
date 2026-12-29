@@ -22,6 +22,9 @@ import {
   sperrenCsvSchema,
   sperrenEinlesen,
   sperreSchema,
+  steuerwegeListe,
+  steuerwegSchema,
+  steuerwegSpeichern,
   ueberweisungsdateiErzeugen,
   umbuchungSchema,
   umbuchungSpeichern,
@@ -30,6 +33,7 @@ import {
   vorlageLoeschen,
   vorlageSchema,
   vorlageSpeichern,
+  zahlungGirocode,
   zahlungskontenListe,
   zahlungszielPruefen,
 } from "../modules/zahlungen/index.ts";
@@ -126,10 +130,23 @@ export const loescheVorlageFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Einstellungen zum Bezahlen: Sammelbuchung je Konto und Sperrliste */
+export const getGirocode = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(z.object({ key: z.string().min(1).max(200) }))
+  .handler(({ data }) => zahlungGirocode(data.key));
+
+/** Einstellungen zum Bezahlen: Zahlungsweg je Steuer, Sammelbuchung je Konto und Sperrliste */
 export const getZahlungseinstellungen = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async () => ({ konten: await zahlungskontenListe(), sperren: await listSperren() }));
+  .handler(async () => ({ steuern: await steuerwegeListe(), konten: await zahlungskontenListe(), sperren: await listSperren() }));
+
+export const speichereSteuerwegFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(steuerwegSchema)
+  .handler(async ({ data, context }) => {
+    await steuerwegSpeichern(context.user.id, data);
+    return { ok: true };
+  });
 
 export const setzeSammelbuchungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

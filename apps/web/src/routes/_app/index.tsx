@@ -202,12 +202,12 @@ function OverviewPage() {
   const { user, einrichtung } = Route.useRouteContext();
   const jetzt = new Date();
   const key = periodKey(data.period);
-  const stand = voranmeldungStand(data);
+  const elsterHinweise = useBereichAktiv("elsterhinweise");
+  const stand = voranmeldungStand(data, !elsterHinweise);
   const { sent, vatRequired, ueberfaellig, showVatPeriod } = stand;
 
   const schreiben = useBereichAktiv("rechnungserstellung");
   const mahnwesen = useBereichAktiv("mahnwesen");
-  const elsterHinweise = useBereichAktiv("elsterhinweise");
   const angebote = useBereichAktiv("/angebote");
   const todos: Todo[] = [...einrichtungsAufgaben(einrichtung), ...ustIdAufgaben(data.ustIdUngueltig)];
   todos.push(

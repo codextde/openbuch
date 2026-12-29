@@ -20,6 +20,7 @@ export {
   loadFrequencies,
   periodProblem,
   saveFrequency,
+  unpassendeVoranmeldungen,
   saveFrequencyIn,
   voranmeldungDesTags,
   type FrequencyOverview,
@@ -46,6 +47,16 @@ export { assertUstvaOffen, ustvaLabels, ustvaOpenItems, ustvaPosten, ustvaPosten
 export { ladeZahllast, offeneUmsatzsteuer, type OffeneUmsatzsteuer } from "./zahllast.ts";
 export { belegBuchungstag, belegBuchungstagIn, ohneKreditor, type BelegTagAngaben } from "./buchungstag-beleg.ts";
 export { gesendeteAbweichungen, gesendetText, type GesendetAbweichung } from "./gesendet-pruefen.ts";
+export {
+  aenderungErledigtSchema,
+  aenderungenNachMeldung,
+  aenderungVermerken,
+  type AenderungNachMeldung,
+  type GeaenderteMeldung,
+  ungeklaerteKennzahlen,
+} from "./nach-der-meldung.ts";
+export { type FreieQuelle, freieQuellen } from "./freie-buchungen.ts";
+export { ersetzteZeitraeume } from "./ersetzt.ts";
 export { quartalVon, ZM_POSTEN, zmAbweichungen, zmAbweichungenImJahr, type ZmAbweichung } from "./zm-pruefen.ts";
 export { bestaetigeZmNummern, zuBestaetigendeNummern } from "./zm-bestaetigung.ts";
 export { runDueUstIdPruefung, ungueltigeUstIdNrn, type UngueltigeUstId } from "./ustid-pruefung.ts";

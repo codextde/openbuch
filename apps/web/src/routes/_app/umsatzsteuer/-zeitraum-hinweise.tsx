@@ -53,7 +53,16 @@ export function ZeitraumHinweise({ data }: { data: PageData }) {
           </span>
         </div>
       )}
-      {data.periodProblem && (
+      {data.ersetzt && (
+        <div className="banner banner-info" role="status">
+          <Icon name="info" />
+          <span>
+            Diese Voranmeldung war für den falschen Zeitraum gesendet und zählt nicht mehr. An ihre Stelle treten die nach dem eingestellten
+            Voranmeldungszeitraum.
+          </span>
+        </div>
+      )}
+      {data.periodProblem && !data.ersetzt && (
         <div className="banner" role="status">
           <Icon name="alert" />
           <span>{data.periodProblem}</span>

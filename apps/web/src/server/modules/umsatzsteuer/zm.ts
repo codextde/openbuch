@@ -23,6 +23,7 @@ import {
 import { buildZmXml, type ElsterClient, type ElsterResult } from "@haben/elster";
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { nichtErsetzt } from "../../db/openbuch/umsatzsteuer.ts";
 import { type Abgabeart, PRODUKT_VERSION, protokollSpalten, SPERRE, uebermitteln, type ElsterVorgang } from "../elster/index.ts";
 import { loadCompany, loadFrequencies } from "../stammdaten/index.ts";
 import { today } from "../../today.ts";
@@ -91,7 +92,14 @@ async function kennzahlGesendet(period: VatPeriod, kz: "kz21" | "kz41", q: Db | 
   const rows = await q
     .select({ month: schema.vatReturns.month, value: schema.vatReturns[kz] })
     .from(schema.vatReturns)
-    .where(and(eq(schema.vatReturns.year, period.year), eq(schema.vatReturns.status, "sent"), inArray(schema.vatReturns.month, [...months, period.month])))
+    .where(
+      and(
+        eq(schema.vatReturns.year, period.year),
+        eq(schema.vatReturns.status, "sent"),
+        inArray(schema.vatReturns.month, [...months, period.month]),
+        nichtErsetzt(),
+      ),
+    )
     .orderBy(desc(schema.vatReturns.sentAt));
   const latest = new Map<number, Cents>();
   for (const row of rows) if (!latest.has(row.month)) latest.set(row.month, row.value);

@@ -27,6 +27,8 @@ export interface Zahlungszeile {
   nachKontoId: string | null;
   contactId: string | null;
   beleg: Belegangaben | null;
+  /** Bei einer Steuer: was dazu schon überwiesen, aber noch nicht zugeordnet ist */
+  steuerUnterwegs?: Cents;
 }
 
 export interface Belegangaben {
