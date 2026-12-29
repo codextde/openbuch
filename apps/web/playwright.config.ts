@@ -105,6 +105,8 @@ function webServer(durchlauf?: Durchlauf) {
       DOCUMENTS_DIR: `${process.env.E2E_DOCUMENTS_DIR ?? "test-results/e2e-belege"}${suffix}`,
       ERIC_DIR: `test-results/e2e-eric${suffix}`,
       HABEN_SCHEDULER: "off",
+      // Die Specs lesen die Texte, wie sie im Quelltext stehen; für den gebauten Server gilt es beim Bauen (bun run e2e:build)
+      OPENBUCH_MARKE: "aus",
       // Der Hauptserver und der Durchlauf durch die Oberfläche (app.spec.ts) samt Abschnitten erzwingen die CSP wie im Betrieb
       HABEN_CSP: (!durchlauf || durchlauf === "ablauf" || ABZUG_AUS[durchlauf] === "ablauf") && process.env.E2E_SERVER_COMMAND ? "enforce" : "report-only",
       HABEN_UPDATE_CHECK: "off",

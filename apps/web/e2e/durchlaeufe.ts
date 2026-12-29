@@ -275,6 +275,7 @@ export const MIT_DATEN_DATEIEN = [
   "exporte.spec.ts",
   "gewinnrechnung.spec.ts",
   "csp.spec.ts",
+  "darlehen-unterlagen.spec.ts",
   "dateiauswahl.spec.ts",
   "datev-paket.spec.ts",
   "datumsfelder.spec.ts",
