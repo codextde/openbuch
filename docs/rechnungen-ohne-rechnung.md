@@ -7,9 +7,9 @@ description: >-
 
 # Einnahme ohne Rechnung
 
-Nicht zu jeder Einnahme gehört eine Rechnung aus OpenBuch: Verkäufe auf dem Markt, die Abrechnung einer Plattform oder Ware statt Geld. Unter **Rechnungen** erfasst du sie mit **Einnahme erfassen** als offenen Posten wie eine [Rechnung aus einem Fremdsystem](rechnungen.md#rechnungen-aus-einem-fremdsystem), einmalig oder [wiederkehrend](#wiederkehrende-einnahmen).
+Nicht zu jeder Einnahme gehört eine Rechnung aus OpenBuch: Verkäufe auf dem Markt, die Abrechnung einer Plattform oder Ware statt Geld. Unter **Rechnungen** erfasst du sie mit **Einnahme erfassen** als offenen Posten wie eine [Rechnung aus einem Fremdsystem](rechnungen-fremdsystem.md), einmalig oder [wiederkehrend](#wiederkehrende-einnahmen).
 
-- **Kunde:** ein Kontakt, oder leer für den [Sammelkontakt](rechnungen.md#sammelkontakt-für-privatkunden) „Diverse Kunden“.
+- **Kunde:** ein Kontakt, oder leer für den [Sammelkontakt](rechnungen-fremdsystem-kunden.md#sammelkontakt-für-privatkunden) „Diverse Kunden“.
 - **Betrag:** brutto, je Satz ein Feld. OpenBuch rechnet Netto und Umsatzsteuer aus.
 - **Umsatzsteuer:** 19 % und 7 %, steuerfrei (mit Vorschrift) oder nicht steuerbar. Verkäufe ins Ausland brauchen eine richtige Rechnung.
 - **Nummer:** Trägst du keine ein, vergibt OpenBuch eine wie EIN-2026-0001.
@@ -17,7 +17,7 @@ Nicht zu jeder Einnahme gehört eine Rechnung aus OpenBuch: Verkäufe auf dem Ma
 
 Danach steht die Einnahme unter **Rechnungen** und wartet auf ihre Zahlung aus Bank, Kasse oder [privat](#privat-erhalten-oder-zurückgezahlt).
 
-> Zuschüsse, Erstattungen und Zinsen gehören nicht hierher. Buch sie [direkt am Bankumsatz](bank.md#auf-eine-kategorie-buchen) oder in der [Kasse](kasse.md#bareinnahme-ohne-rechnung).
+> Zuschüsse, Erstattungen und Zinsen gehören nicht hierher. Buch sie [direkt am Bankumsatz](bank-kategorie.md) oder in der [Kasse](kasse-bareinnahme.md).
 
 ## Wiederkehrende Einnahmen
 
@@ -28,7 +28,7 @@ Kommt dasselbe Geld regelmäßig ohne eigene Rechnung, etwa die Miete aus einem 
 - **Verwalten:** Unter **Dauerbelege** stehen alle in der Karte **Wiederkehrende Einnahmen**. Im Menü **⋯** änderst, pausierst oder beendest du sie; eine Änderung gilt für künftige Termine.
 - **Geht das Buchen nicht**, etwa weil der Zeitraum abgeschlossen ist oder die Grenze für Kleinunternehmer erreicht wird, hält die Einnahme an und nennt den Grund.
 
-Verlangt dein Kunde eine Rechnung oder musst du eine schreiben (§ 14 Abs. 2 UStG), nimm eine [wiederkehrende Rechnung](rechnungen.md#wiederkehrende-rechnungen).
+Verlangt dein Kunde eine Rechnung oder musst du eine schreiben (§ 14 Abs. 2 UStG), nimm eine [wiederkehrende Rechnung](rechnungen-wiederkehrend.md).
 
 ## Einnahmenminderung
 

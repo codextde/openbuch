@@ -14,7 +14,7 @@ Zur Rechnung gehören oft noch ein Lieferschein, eine Bestellung oder die zweite
 - **Gebucht wird die erste Datei.** Aus weiteren Dateien liest OpenBuch keine Beträge.
 - **Auch nach dem Buchen** kannst du Dateien anhängen. Sie tragen dann den Vermerk „Nach dem Buchen angehängt“ und lassen sich nicht mehr entfernen.
 - **Nie doppelt:** Lädst du eine angehängte Datei noch einmal hoch, landest du beim Beleg, an dem sie hängt.
-- **Export:** Weitere Dateien liegen im [ZIP der Liste](belege-liste.md#als-zip-herunterladen) und im [Jahresarchiv](exporte.md).
+- **Export:** Weitere Dateien liegen im [ZIP der Liste](belege-liste.md#als-zip-herunterladen) und im [Jahresarchiv](exporte-inhalt.md).
 
 ### Belege zusammenlegen
 
