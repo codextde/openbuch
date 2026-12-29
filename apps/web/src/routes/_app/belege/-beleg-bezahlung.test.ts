@@ -1,9 +1,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Bezahlung } from "./-beleg-bezahlung.tsx";
 import type { Detail } from "./-beleg-vorschau.tsx";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
+
+vi.mock("@tanstack/react-router", () => ({ useRouter: () => ({ invalidate: vi.fn() }) }));
+vi.mock("@tanstack/react-start", async (original) => ({ ...(await original<object>()), useServerFn: () => vi.fn() }));
 
 // „Bezahlt am“ (#3625): nur bei „Privat bezahlt (Privateinlage)“, vorbelegt mit dem Belegdatum; nicht bei anderen Zahlungsarten
 describe("Bezahlung: „Bezahlt am“ nur bei privat bezahlt (#3625)", () => {

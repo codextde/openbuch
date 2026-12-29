@@ -33,14 +33,14 @@ describe("Grenze der Sammelbestätigung (#1440)", () => {
   });
 });
 
-describe("Text zum Markieren aller Vorschläge (#2108)", () => {
-  it("steht bei einem Vorschlag in der Einzahl", () => {
-    expect(markierenText(1)).toBe("Den Vorschlag markieren");
+describe("Text zum Markieren aller Umsätze (#2108)", () => {
+  it("steht bei einem Umsatz in der Einzahl", () => {
+    expect(markierenText(1)).toBe("Den Umsatz markieren");
   });
 
   it("nennt mehrere mit Zahl und über der Grenze die ersten", () => {
-    expect(markierenText(3)).toBe("Alle 3 Vorschläge markieren");
-    expect(markierenText(250)).toBe(`Die ersten ${BESTAETIGEN_HOECHSTENS} von 250 Vorschlägen markieren`);
+    expect(markierenText(3)).toBe("Alle 3 Umsätze markieren");
+    expect(markierenText(250)).toBe(`Die ersten ${BESTAETIGEN_HOECHSTENS} von 250 Umsätzen markieren`);
   });
 });
 

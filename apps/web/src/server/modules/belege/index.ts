@@ -181,3 +181,9 @@ export { belegMitVersionAendern } from "./beleg-aendern.ts";
 export { belegBuchungsvorschau, belegMitVersionBuchen } from "./beleg-freigabe.ts";
 export { belegVersion, type FreigabeAblehnung } from "./beleg-version.ts";
 export { zuwendungEintragen, zuwendungEntfernen, zuwendungenDesBelegs, zuwendungSchema } from "./zuwendungen.ts";
+// Erweiterungen von OpenBuch
+export { eigenbelegSchema, eigenbelegZumUmsatz, ladeBelegZumUmsatz, offeneBelegeZumUmsatz } from "./umsatz-beleg.ts";
+export { abbuchungenZumFremdbeleg, bucheFremdbelegMitUmsatz, fremdbelegBuchenSchema, fremdbelegSchema } from "./fremdbeleg.ts";
+export { belegText } from "./beleg-text.ts";
+export { merkeUmsatz, umsatzZurReferenz } from "./umsatz-referenz.ts";
+export { bucheKassenausgabe, kassenausgabeSchema } from "./kassenausgabe.ts";

@@ -35,7 +35,8 @@ export async function paidByTarget(column: "invoice_id" | "document_id", ids: st
   // Verrechnungen: zwischen Belegen (#274) und zwischen Ausgangsrechnung und Kundenkorrektur (#877)
   const verrechnet =
     column === "document_id"
-      ? sql`union all select document_id as id, amount from document_settlements where document_id ${alle}${bisTag("date")}`
+      ? sql`union all select document_id as id, amount from document_settlements where document_id ${alle}${bisTag("date")}
+            union all select document_id as id, amount from openbuch_belegzahlungen where document_id ${alle}${bisTag("date")}`
       : sql`union all select invoice_id as id, amount from invoice_settlements where invoice_id ${alle}${bisTag("date")}`;
   const zuordnungen = bis
     ? sql`select a.${col} as id, a.amount from allocations a join bank_transactions b on b.id = a.transaction_id
@@ -160,7 +161,8 @@ async function letzterTagJeZiel(column: "invoice_id" | "document_id", ids: strin
   const dazu =
     column === "invoice_id"
       ? sql`union all select c.invoice_id as id, c.date as d from cash_entries c where c.invoice_id ${alle} and ${gilt("cash_entries", "c")}`
-      : sql`union all select s.document_id as id, s.date as d from document_settlements s where s.document_id ${alle} and ${gilt("document_settlements", "s")}`;
+      : sql`union all select s.document_id as id, s.date as d from document_settlements s where s.document_id ${alle} and ${gilt("document_settlements", "s")}
+            union all select z.document_id as id, z.date as d from openbuch_belegzahlungen z where z.document_id ${alle} and ${gilt("openbuch_belegzahlungen", "z")}`;
   const rows = await q.execute<{ id: string; settled_on: string }>(
     sql`select id, max(d)::text as settled_on from (
           select a.${col} as id, t.booking_date as d from allocations a join bank_transactions t on t.id = a.transaction_id

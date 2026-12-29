@@ -1,9 +1,10 @@
-import { getRouteApi, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { Icon } from "../../components/Icon.tsx";
 import { FilterLeiste, FilterSuche, useTextInAdresse } from "../../components/ListenFilter.tsx";
 import { MoreActionsMenu } from "../../components/MoreActionsMenu.tsx";
 import { ZeitraumPicker } from "../../components/ZeitraumPicker.tsx";
 import { bankStand, type Data, gezeigteKonten, mitVorgemerkten, umsatzZaehler } from "./-bank-daten.ts";
+import { mitMinus, umsaetzeText } from "./-bank-sammel.ts";
 import { UMSATZ_SUCHE_MAX } from "./-bank-suche.ts";
 
 const bankRoute = getRouteApi("/_app/bank");
@@ -12,6 +13,8 @@ const STAND = [
   { wert: "offen", label: "Offen", icon: "clock" },
   { wert: "zugeordnet", label: "Zugeordnet", icon: "link" },
   { wert: "vorschlag", label: "Mit Vorschlag", icon: "suggestion" },
+  { wert: "automatisch", label: "Automatisch zugeordnet", icon: "check" },
+  { wert: "ausgeblendet", label: "Ausgeblendet", icon: "eye-off" },
   { wert: "alle", label: "Alle", icon: "journal" },
 ] as const;
 
@@ -39,7 +42,19 @@ export function UmsatzFilter({ data, zeilen }: { data: Data; zeilen: number }) {
         <UmsatzStand offen={offen} treffer={data.grenze?.treffer ?? zeilen} />
         <UmsatzZeitraum />
       </FilterLeiste>
+      <AusgeblendetZeile data={data} />
     </div>
+  );
+}
+
+/** Ausgeblendetes fehlt unter „Offen“; Zahl und Summe halten es im Blick und führen hin */
+function AusgeblendetZeile({ data: { ausgeblendet } }: { data: Data }) {
+  const { filter } = bankRoute.useSearch();
+  if (ausgeblendet.anzahl === 0 || filter === "ausgeblendet") return null;
+  return (
+    <Link from="/bank" search={(prev) => ({ ...prev, filter: "ausgeblendet" as const, umsatz: undefined })} className="tx-ausgeblendet small muted">
+      {umsaetzeText(ausgeblendet.anzahl)} ausgeblendet<span className="amount">{mitMinus(ausgeblendet.summe)}</span>
+    </Link>
   );
 }
 

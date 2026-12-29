@@ -11,9 +11,9 @@ import {
   type DirektKategorie,
   type InvoiceTotals,
 } from "@haben/core";
-import { and, eq, gte, inArray, lt, ne, or } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
-import { bankAccountIncludedSql, bankNotPrivateMarkedSql, bankOpenAmountSql } from "../../db/bank-open.ts";
+import { bankAccountIncludedSql, bankPrivateMarkedSql, bankOpenAmountSql } from "../../db/bank-open.ts";
 import { invoiceTotalsById, mixNachVerrechnungen } from "../rechnungen/index.ts";
 import { turnoverRange, unknownTurnover, type GesamtumsatzItem } from "./gesamtumsatz-quellen.ts";
 import { takenOverClassifications } from "./gesamtumsatz-altbestand.ts";
@@ -238,7 +238,8 @@ export async function nativeTurnoverItems(year: number, q: Db | Tx): Promise<Ges
           gte(t.bookingDate, start),
           lt(t.bookingDate, end),
           bankAccountIncludedSql("bank_transactions.bank_account_id"),
-          bankNotPrivateMarkedSql,
+          // Ein ausgeblendeter Eingang bleibt ungeklärt und zählt für die Umsatzgrenze weiter
+          sql`not ${bankPrivateMarkedSql}`,
           ne(bankOpenAmountSql, 0),
         ),
       ),

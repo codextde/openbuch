@@ -1,0 +1,86 @@
+---
+title: "Umsätze zuordnen: Suche, Regeln, Beleg dazu"
+description: >-
+  Offene Rechnungen und Belege am Bankumsatz suchen, mehrere auf einmal zuordnen, markierte Umsätze gemeinsam buchen,
+  eigene Regeln anlegen, zu einer Abbuchung gleich den Beleg hochladen und Umsätze mit Grund ausblenden.
+---
+
+# Umsätze zuordnen
+
+Die Grundlagen stehen unter [Zuordnen](bank-zuordnen.md). Diese Seite beschreibt, was OpenBuch darüber hinaus kann.
+
+## Offenen Posten suchen
+
+Unter **Rechnung oder Beleg wählen** stehen die offenen Rechnungen, Belege und Voranmeldungen als Liste, die wahrscheinlichsten zuerst. Darunter steht, warum: gleicher Betrag, Nummer im Verwendungszweck, gleicher Name. Das Suchfeld findet Nummer, Name und Betrag, auch bei mehreren Hundert offenen Posten. `Enter` nimmt den ersten Treffer, die Pfeiltasten gehen durch die Liste.
+
+Zahlt ein Kunde mehrere Rechnungen auf einmal, hakst du alle an. Unter der Liste steht, was noch fehlt oder zu viel ist. Je Posten kannst du den Teil ändern, den der Umsatz zahlt, und den Rest als Skonto ausbuchen. Gebucht wird alles oder nichts.
+
+## Markierte Umsätze gemeinsam buchen
+
+Jeder offene Umsatz lässt sich markieren. Über der Liste stehen dann Zahl und Summe und was du tun kannst:
+
+- **… bestätigen** bucht die Vorschläge der markierten Umsätze, soweit sie [bestätigbar](bank-umsatzliste.md#vorschläge-bestätigen) sind.
+- **Kategorie …** bucht alle auf dieselbe Kategorie, etwa zwölf Abbuchungen der Bank auf Gebühren. Vorher siehst du die Summe je Konto. Eingänge und Ausgänge gehen nicht zusammen.
+- **⋯ › Als privat buchen …** bucht sie als Entnahme oder Einlage, auf einem privaten Konto kennzeichnet es sie als privat.
+- **⋯ › Ausblenden …** nimmt sie [mit Grund aus der Liste](#umsätze-ausblenden).
+
+Was sich nicht buchen ließ, etwa in einem festgeschriebenen Monat, nennt die Meldung mit Grund. Die übrigen sind gebucht.
+
+## Vorschlag ablehnen
+
+Passt ein Vorschlag nicht, wähle am Pfeil neben dem Hauptknopf **Vorschlag ablehnen**. Für diesen Umsatz kommt er nicht wieder; von Hand wählen kannst du den Posten weiter. Lehnst du dieselbe Buchung bei derselben Gegenpartei zweimal ab, schlägt OpenBuch sie dort gar nicht mehr vor.
+
+## Eigene Regeln
+
+Unter **Bank › ⋯ › Regeln für Umsätze** legst du fest, wie Umsätze ohne Rechnung gebucht werden: Name oder Verwendungszweck enthält einen Text, auf Wunsch mit Betrag von und bis und nur für ein Konto. Beim Schreiben siehst du, welche offenen Umsätze die Regel trifft. **Vorlagen** gibt es für Kontoführung, Kartenentgelte, Cashback, Software, Hosting, Telefon und Beiträge; sie gelten erst, wenn du sie übernimmst.
+
+- Eine passende Rechnung oder ein passender Beleg geht jeder Regel vor.
+- Passen mehrere Regeln, gilt die mit den meisten Merkmalen.
+- Ausgaben bucht eine Regel **ohne Vorsteuer**. Die gibt es nur mit der Rechnung (§ 15 Abs. 1 Satz 1 Nr. 1 UStG).
+- **Neue Umsätze ohne Klick buchen** gilt nach jedem Abruf und Import für Umsätze, die nach dem Speichern der Regel dazukommen. Was schon offen steht, schlägt sie nur vor. Nicht von selbst bucht OpenBuch Umsätze in schon gemeldeten oder geschlossenen Monaten, Umsätze, die schon einmal zugeordnet waren, und solche einer [externen Quelle](bank-verbinden.md#externe-quelle).
+
+Hast du dieselbe Gegenpartei dreimal gleich gebucht, bietet der Umsatz **Regel anlegen …** an. Was ohne Klick gebucht ist, zeigt der Filter **Automatisch zugeordnet**.
+
+## Beleg zur Abbuchung
+
+An jeder offenen Abbuchung steht **Beleg hochladen**, am Handy auch **Foto aufnehmen**. Der Beleg weiß dann, zu welchem Umsatz er gehört:
+
+- Liest ihn eine E-Rechnung oder die KI aus, gelten deren Angaben. Sonst füllt OpenBuch Lieferant, Datum und Betrag aus dem Umsatz vor, ohne Umsatzsteuer. Weist der Beleg sie aus, trägst du sie nach.
+- **Buchen und zuordnen** am Beleg erledigt beides. Solange er nicht gebucht ist, steht er am Umsatz mit **Beleg prüfen**.
+- Weicht der Betrag des Belegs vom Umsatz ab, sagt der Beleg das, statt zuzuordnen.
+
+Gibt es keinen Beleg, etwa am Parkautomaten, legt **Kein Beleg …** einen Eigenbeleg als PDF an: Empfänger, wofür, warum es keinen gibt. Er wird gebucht und zugeordnet, immer ohne Vorsteuer (GoBD, Rz. 61).
+
+## Beleg in Fremdwährung
+
+Bucht die Bank eine Rechnung in US-Dollar in Euro ab, steht am Beleg der Umsatz, der innerhalb von zehn Tagen und drei Prozent dazu passt. **Buchen und zuordnen** rechnet den Beleg mit dem [Umsatzsteuer-Umrechnungskurs](belege-fremdwaehrung.md) um (§ 16 Abs. 6 UStG) und bucht den Unterschied zur Bank als Kursdifferenz. Den Kurs der Bank übernimmst du nur, wenn dir das Finanzamt den Tageskurs gestattet hat. Fehlt der Kurs des Monats noch, buchst du den Beleg ohne Umsatz und ordnest ihn später zu.
+
+## Skonto, eigene Überweisungen und Karten
+
+- **Skonto beim Lieferanten:** Fehlt genau das [Skonto des Belegs](belege-zahlung.md#mit-skonto-bezahlt), bucht der Vorschlag den Rest als erhaltenes Skonto.
+- **Eigene Überweisungen:** Hast du eine SEPA-Datei aus OpenBuch ausgeführt, erkennt es die Abbuchung an der Kennung der Überweisung. Ist am Konto das automatische Zuordnen eingeschaltet, geschieht das ohne Klick, mit Skonto bleibt es ein Vorschlag.
+- **Kartenzahlungen:** Zahlt ein Anbieter wie SumUp die Kartenumsätze aus der [Kasse](kasse-laden.md#kartenzahlungen-und-ihre-auszahlung) aus, stehen die passenden Tage am Umsatz zum Anhaken. Den Abzug bucht OpenBuch als Gebühr.
+
+## Import zurücknehmen
+
+Eine Datei im falschen Konto oder mit vertauschtem Vorzeichen nimmst du unter **Bank › ⋯ › Importierte Dateien …** am Konto zurück. Importierte Umsätze lassen sich nicht löschen. Deshalb bekommt jeder am selben Tag eine Gegenzeile, ist mit ihr verrechnet und zählt nirgends mehr. Der Kontostand ist danach wie vor dem Import, der Verlauf samt Grund bleibt sichtbar.
+
+- **Nur Dateien:** Umsätze aus einem Abruf kämen beim nächsten Mal wieder. Einen Umsatz von Hand [stornierst](bank-von-hand.md) du einzeln.
+- **Nur ganz:** Ist ein Umsatz der Datei zugeordnet, verrechnet, als privat gekennzeichnet oder auf einem [Kontoauszug](bank-kontoauszuege.md), sagt der Dialog das. Hebe es zuerst auf.
+- **Auch in einer späteren Datei:** Umsätze, die schon da sind, legt ein Import nicht noch einmal an. Enthält eine spätere Datei welche davon, nimmst du erst sie zurück, dann die frühere, und importierst die spätere danach neu. Hat ein Abruf sie geliefert, bleibt der Import.
+- **Dubletten:** Ist ein Umsatz der Datei als Dublette bestätigt oder das Original einer Dublette, nimmst du zuerst diese Entscheidung zurück.
+- **Danach neu importieren:** Dieselbe Datei nimmt OpenBuch dann wieder an, auch in einem anderen Konto.
+
+## Umsätze ausblenden
+
+Manches in der Liste braucht keine Buchung, etwa ein doppelt vorhandener Umsatz oder einer, der schon in einer anderen Buchhaltung steht. Wähle am Umsatz **Weitere Möglichkeiten › Ausblenden …** oder markiere mehrere und nimm es aus dem Menü der Auswahl. OpenBuch fragt nach dem Grund.
+
+- **Wo sie bleiben:** Unter dem Suchfeld stehen Zahl und Summe, der Klick darauf und der Filter **Ausgeblendet** zeigen sie. Am Umsatz stehen Grund und Tag, dort und im Menü der Auswahl geht **Wieder einblenden**.
+- **Was sich ändert:** Der Umsatz steht nicht mehr unter „Offen“ und bekommt keine Vorschläge. Gebucht wird nichts. Ordnest du ihn doch zu, gilt er als zugeordnet.
+- **Was du besser buchst:** Jeder Umsatz eines Geschäftskontos ist ein Geschäftsvorfall ([§ 146 Abs. 1 AO](https://www.gesetze-im-internet.de/ao_1977/__146.html)). Eine private Zahlung buchst du als [Entnahme oder Einlage](bank-direkt-buchen.md), eine Rückbuchung [verrechnest](bank-aufheben.md#gegenläufige-umsätze-verrechnen) du. Die Vorprüfung eines Monats, einer Voranmeldung und des Jahres nennt ausgeblendete Umsätze der Geschäftskonten deshalb mit Summe und Grund. Eingänge zählen weiter zum Gesamtumsatz der [Kleinunternehmergrenze](einrichtung-kleinunternehmer.md#kleinunternehmer).
+
+## Beginn der Buchhaltung
+
+Reichen die Umsätze der Bank weiter zurück als deine Buchhaltung in OpenBuch, trägst du am Konto unter **⋯ › Beginn der Buchhaltung …** den ersten Tag ein. Ältere Umsätze, die ganz offen sind, gelten als ausgeblendet. Einzelne holst du mit **Wieder einblenden** zurück; ohne Datum stehen alle wieder unter „Offen“. Gelöscht wird nichts, und der Kontostand bleibt derselbe.
+
+Der Tag liegt nicht in der Zukunft und nicht nach dem ersten gebuchten Umsatz des Kontos. Prüfst du einen Zeitraum davor, nennt die Vorprüfung auch diese Umsätze mit Zahl und Summe.

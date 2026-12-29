@@ -50,7 +50,21 @@ export function BelegUmsaetze({
           gbr={data.gbrPartners !== null}
         />
       )}
+      {stand?.umsaetze.andererBetrag && <AndererBetrag umsatz={stand.umsaetze.andererBetrag} rolle={rolle} />}
     </div>
+  );
+}
+
+/** Der Beleg ist zu einem Umsatz hochgeladen, nennt aber einen anderen Betrag, etwa vor Trinkgeld oder bei einer Teilzahlung */
+function AndererBetrag({ umsatz, rolle }: { umsatz: UmsatzAmBeleg; rolle: string }) {
+  return (
+    <p className="field-hint">
+      Hochgeladen zum{" "}
+      <VorgangLink vorgang={{ to: "/bank", umsatz: umsatz.id }} rolle={rolle}>
+        Umsatz vom {formatDate(umsatz.bookingDate)}
+      </VorgangLink>{" "}
+      über {formatEuro(umsatz.amount)}. Der Beleg nennt einen anderen Betrag; ordne ihn nach dem Buchen im Bankabgleich zu.
+    </p>
   );
 }
 
@@ -99,7 +113,7 @@ function useUmsaetze(eingaben: Eingaben | null): { stand: Stand | null; veraltet
       gefragt.current = true;
       laden({ data: gefragte })
         .then(setze)
-        .catch(() => setze({ treffer: [], belegdatum: null }));
+        .catch(() => setze({ treffer: [], belegdatum: null, andererBetrag: null }));
     }, wartezeit);
     return () => {
       gilt = false;
@@ -120,7 +134,7 @@ export function UmsatzHinweis({
   onZuordnen,
   gbr = false,
 }: {
-  umsaetze: Umsaetze;
+  umsaetze: Pick<Umsaetze, "treffer" | "belegdatum">;
   payment: DocumentFormState["payment"];
   documentDate: string;
   rolle: string;
