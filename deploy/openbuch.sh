@@ -92,10 +92,11 @@ sperren() {
   trap 'exit 130' INT TERM HUP
 }
 
+# Über TCP: Beim ersten Start und bei einem Upgrade läuft vorher ein Hilfsserver, der nur auf dem Socket antwortet
 datenbank_bereit() {
   dc up -d db || return 1
   seit=$(date +%s)
-  until dc exec -T db pg_isready -q -U haben -d haben > /dev/null 2>&1; do
+  until dc exec -T db pg_isready -q -h 127.0.0.1 -U haben -d haben > /dev/null 2>&1; do
     [ $(($(date +%s) - seit)) -lt "$WARTEN" ] || return 1
     sleep 1
   done

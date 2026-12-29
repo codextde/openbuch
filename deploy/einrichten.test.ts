@@ -22,7 +22,8 @@ case "$*" in
   *"ps -aq app"*) echo container-app ;;
   *RestartCount*) echo 0 ;;
   *'FROM "user"'*) echo 0 ;;
-  *"psql -X -q"*) cat >> "${probe}/sql.log" ;;
+  *pg_isready*127.0.0.1*) [ ! -e "${probe}/hilfsserver" ] || { rm "${probe}/hilfsserver"; exit 1; } ;;
+  *"psql -X -q"*) [ ! -e "${probe}/hilfsserver" ] && cat >> "${probe}/sql.log" ;;
   *"backup backup.sh") [ ! -e "${probe}/backup-geht" ] || echo "Snapshot 0123abcd: 1 Dateien" ;;
   *haben-vor-update) [ ! -e "${probe}/backup-geht" ] || echo '[{"short_id":"4567abcd"}]' ;;
   *"api/health"*) [ ! -e "${probe}/app-kaputt" ] || exit 1 ;;
@@ -142,6 +143,13 @@ describe("einrichten.sh", () => {
     expect(werte.OPENBUCH_NOTFALLBLATT).toMatch(/^\d{4}-\d\d-\d\d_\d+$/);
     expect(ausgabe).not.toContain("noch nicht bestätigt");
     expect(imTerminal(befehl)).not.toContain(werte.ENCRYPTION_KEY);
+  });
+
+  // Beim ersten Start antwortet auf dem Socket erst ein Hilfsserver ohne die Datenbank
+  test("wartet auf die fertige Datenbank, bevor es die Rolle anlegt", () => {
+    writeFileSync(join(probe, "hilfsserver"), "");
+    expect(einrichten(["--lokal"]).status).toBe(0);
+    expect(readFileSync(join(probe, "sql.log"), "utf8")).toContain("CREATE ROLE haben_app");
   });
 
   test("belegter Port 3000: der nächste freie; ist keiner frei, endet die Suche", () => {
