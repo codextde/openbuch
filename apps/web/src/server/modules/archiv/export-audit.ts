@@ -2,7 +2,7 @@ import { and, asc, desc, gt, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { chainHead, formatPruefwert } from "../auswertungen/index.ts";
 import { BOM, csvLine, iso, json } from "./csv.ts";
-import { berlinStart } from "./jahr.ts";
+import { type Abschnitt, berlinEnde, tagesbeginn, yearStart } from "./jahr.ts";
 
 // Änderungsprotokoll des Jahresarchivs: audit.csv ohne Geheimnisse und der Prüfwert der Hash-Kette
 
@@ -37,10 +37,10 @@ function withoutSecrets(table: string, value: unknown): unknown {
   return Object.fromEntries(entries);
 }
 
-const yearOfAudit = (year: number) => sql`${schema.auditLog.at} >= ${berlinStart(year)} and ${schema.auditLog.at} < ${berlinStart(year + 1)}`;
+const yearOfAudit = (year: Abschnitt) => sql`${schema.auditLog.at} >= ${tagesbeginn(yearStart(year))} and ${schema.auditLog.at} < ${berlinEnde(year)}`;
 
 /** In der Reihenfolge der Hash-Kette; Nr. ist die laufende ID, Ketten-Nr. die Position in der Kette */
-export async function* auditCsv(year: number): AsyncGenerator<Uint8Array> {
+export async function* auditCsv(year: Abschnitt): AsyncGenerator<Uint8Array> {
   yield encoder.encode(
     BOM +
       csvLine([

@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../test-db.ts";
+import { openbuchMigrieren } from "./openbuch-migrationen.ts";
 import { kopiereMigrationen } from "./test-migrationen-kopie.ts";
 
 const MIGRATIONS = fileURLToPath(new URL("../../../drizzle", import.meta.url));
@@ -74,6 +75,7 @@ describe.skipIf(!testDatabaseUrl)("Migration: Beträge, Positionen und Steuerzei
     await bestand();
     eintraegeVorher = (await sql<{ n: number }[]>`select count(*)::int as n from audit_log`)[0]!.n;
     await migrate(drizzle(sql), { migrationsFolder: MIGRATIONS });
+    await openbuchMigrieren(sql, fileURLToPath(new URL("../../../drizzle-openbuch", import.meta.url)));
   }, 120_000);
 
   afterAll(async () => {

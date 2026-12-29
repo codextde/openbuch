@@ -11,7 +11,7 @@ import { loadFile } from "../../storage.ts";
 import { EXTENSIONS, safeName, uniquePath } from "./export-paths.ts";
 import type { ArchiveFile } from "./export-zip.ts";
 import { groupBy } from "./group-by.ts";
-import { yearEnd, yearStart } from "./jahr.ts";
+import { type Abschnitt, yearEnd, yearStart } from "./jahr.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 
 // Journal, Anlagenverzeichnis, gemietete und geleaste Fahrzeuge, Pauschalen und Kassenbuch des Jahresarchivs
@@ -107,7 +107,7 @@ async function* cashEntryFilesOfYear(year: number, problems: string[]): AsyncGen
  * oder ihrer nachträglichen Zuordnung (#2540), wie in der Feststellung. KOST1 und KOST2 (#3924) stehen immer da, auch leer, und
  * hinten, damit ein Einlesen nach Spaltenposition weiter stimmt.
  */
-async function journalFile(year: number, gbr: boolean): Promise<ArchiveFile> {
+export async function journalFile(year: Abschnitt, gbr: boolean): Promise<ArchiveFile> {
   const entries = await db
     .select({ ...getTableColumns(schema.journalEntries), gbrPartnerNumber: gbrPartnerDerBuchung() })
     .from(schema.journalEntries)
@@ -188,7 +188,7 @@ const inAssetsFile = (asset: Awaited<ReturnType<typeof listAssets>>[number], yea
  * anlagen/anlagenverzeichnis.csv, mit der KOST1 der Anlage (#3924): Alle Buchungen einer Anlage gehören zu deren Betrieb, auch die ohne
  * eigene KOST1 wie Privatnutzung und Entnahme (euer-betriebe.ts in @haben/core)
  */
-async function assetsFile(year: number): Promise<ArchiveFile> {
+export async function assetsFile(year: number): Promise<ArchiveFile> {
   const codes = new Map((await listCostCenters()).map((c) => [c.id, c.code]));
   const { wirtschaftsjahrBeginn } = await loadCompany();
   const assetRows: CsvValue[][] = (await listAssets(year))

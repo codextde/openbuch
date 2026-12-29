@@ -7,8 +7,8 @@ import type { Cents } from "./money.ts";
  * setzt sich aus mehreren Herkünften zusammen, etwa Miete aus dem Dauerbeleg und der Rest nach dem Vorjahr.
  */
 
-/** Woher ein Planbetrag kommt; „hand“ ersetzt in seinen Monaten alle anderen */
-export const PLAN_HERKUENFTE = ["vorjahr", "dauerbeleg", "wiederkehrend", "afa", "darlehen", "hand"] as const;
+/** Woher ein Planbetrag kommt; „hand“ ersetzt in seinen Monaten alle anderen, „position“ ist eine eigene Zeile daneben */
+export const PLAN_HERKUENFTE = ["vorjahr", "dauerbeleg", "wiederkehrend", "afa", "darlehen", "position", "hand"] as const;
 export type PlanHerkunft = (typeof PLAN_HERKUENFTE)[number];
 
 export interface PlanZeile {
@@ -16,7 +16,7 @@ export interface PlanZeile {
   herkunft: PlanHerkunft;
   /**
    * Dauerbeleg, Vorlage, Anlage oder Darlehen dahinter; mehrere je Kostenart und Herkunft möglich. Einmaliges aus dem Vorjahr
-   * trägt seinen Beleg, seine Anlage oder den Kontakt, der Rest des Vorjahres null. Von Hand immer null.
+   * trägt seinen Beleg, seine Anlage oder den Kontakt, der Rest des Vorjahres null. Eine Position trägt ihre eigene ID, von Hand immer null.
    */
   herkunftId: string | null;
   bezeichnung: string;

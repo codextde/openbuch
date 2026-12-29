@@ -1,3 +1,4 @@
+import { unzipSync } from "fflate";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../../test-db.ts";
@@ -37,6 +38,7 @@ describe.skipIf(!testDatabaseUrl)("Dateien und Seiten eines Belegs (Postgres)", 
   const beleg = async (id: string) => (await belege.getDocument(id))!.document;
   const dateien = (id: string) =>
     sql`select id, filename, nach_buchung from openbuch_beleg_dateien where document_id = ${id} order by hinzugefuegt_at, filename`;
+  const namenIm = async (datei: object) => Object.keys(unzipSync(new Uint8Array(await new Response((datei as { strom: ReadableStream }).strom).arrayBuffer())));
   const zahl = async (tabelle: string) => Number((await sql.unsafe(`select count(*)::int as n from ${tabelle}`))[0]!.n);
 
   /** Angaben wie im Formular: ein Betrag zu 19 %, eine Position ohne Kategorie */
@@ -91,6 +93,16 @@ describe.skipIf(!testDatabaseUrl)("Dateien und Seiten eines Belegs (Postgres)", 
     const jahr = new TextDecoder("latin1").decode(Buffer.concat(teile));
     expect(jahr).toContain("belege/weitere-dateien.csv");
     expect(jahr).toMatch(/belege\/weitere\/2026-05-04_Lieferant-GmbH_[0-9a-f]{8}_nachher\.pdf/);
+    // Ebenso im DATEV-Belegpaket und im Export für die Betriebsprüfung, dort ohne Dateien nur die Liste
+    const wahl = { year: 2026, zeitraum: "m5", modus: "vorschlag" } as const;
+    const plan = await archiv.datevPaketPlan(wahl);
+    const paket = await namenIm(await archiv.datevPaket({ ...wahl, ...plan.teile[0]!, stand: plan.stand }));
+    expect(paket.filter((name) => name.endsWith(".pdf"))).toHaveLength(3);
+    const mai = { von: "2026-05-01", bis: "2026-05-31" };
+    const pruefung = await namenIm(await archiv.zeitraumExport("pruefung", { ...mai, dateien: "1" }));
+    expect(pruefung.filter((name) => name.startsWith("belege/weitere/"))).toHaveLength(2);
+    const nurListen = await namenIm(await archiv.zeitraumExport("pruefung", mai));
+    expect(nurListen.filter((name) => name.startsWith("belege/"))).toEqual(["belege/belege.csv", "belege/weitere-dateien.csv"]);
   });
 
   it("behält die Dateien, wenn ein stornierter Beleg neu erfasst wird", async () => {

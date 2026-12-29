@@ -150,12 +150,12 @@ function allocationItem(row: Allocation, date: string, data: PaymentData, cancel
       uncertainty: undefined,
     };
   }
-  if (row.kind === "kategorie" && istDirekteinnahmeMitSteuersatz(row.category) && row.taxRate !== null) {
+  if (row.kind === "kategorie" && (istDirekteinnahmeMitSteuersatz(row.category) || row.category === "nullsatz") && row.taxRate !== null) {
     return {
       ...item,
       net: kategorieAnteil({ kategorie: row.category, steuersatz: row.taxRate }, row.amount).base,
       basisSource: "derived",
-      classification: outgoingTaxClassification(row.taxRate === 0 ? "kleinunternehmer" : "regulaer", null),
+      classification: outgoingTaxClassification(row.taxRate === 0 && row.category !== "nullsatz" ? "kleinunternehmer" : "regulaer", null),
       label: "Direkte Einnahme",
       uncertainty: undefined,
     };

@@ -1,7 +1,6 @@
 import { UserError } from "../../errors.ts";
 import {
   ACCOUNTS,
-  addDays,
   germanDay,
   kalenderjahr,
   PERSONENKONTO_LABEL,
@@ -14,9 +13,7 @@ import {
 import { aufSammelkreditor, buildDatevBuchungsstapel, type DatevExportEntry, personenkontenEinsetzen } from "@haben/import";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { z } from "zod";
-import { ledgerRange } from "../buchhaltung/index.ts";
 import {
-  type Company,
   loadCompany,
   lockContacts,
   lockLedgerAccounts,
@@ -29,9 +26,10 @@ import {
 import { ReadOnlyError, withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { darf, type Rolle } from "../../../lib/rollen.ts";
+import { type DatevWahl, grundlage } from "./datev-grundlage.ts";
 import { exportFesthalten } from "./datev-stand.ts";
 import { datevVorgaenge } from "./datev-vorgaenge.ts";
-import { DatevExportError, datevJournal, exportZeilen, steuerstapel, zeilenJeBuchung } from "./datev-journal.ts";
+import { DatevExportError, type datevJournal, exportZeilen, steuerstapel, zeilenJeBuchung } from "./datev-journal.ts";
 
 /** DATEV-Buchungsstapel eines Jahres für die Steuerberatung */
 
@@ -193,8 +191,8 @@ function personenkontenProblem(probleme: string[]): DatevExportError {
 }
 
 /** Liest nur das Journal, ohne Personenkonten zu vergeben oder den Export festzuhalten. */
-export async function datevSteuerVorschau(year: number, zeitraum: string) {
-  const { journal, header } = await grundlage(await loadCompany(), year, new Date(), zeitraum);
+export async function datevSteuerVorschau(year: number, zeitraum: string, wahl?: DatevWahl) {
+  const { journal, header } = await grundlage(await loadCompany(), year, new Date(), zeitraum, wahl);
   return steuerstapel(journal, header.kontenrahmen).vorschau;
 }
 
@@ -220,10 +218,11 @@ export async function datevExport(
   zeitraum?: string,
   /** Nur beim Export mit Steuerschlüssel, Stand der angezeigten Ausnahmen. */
   steuerStand?: string,
+  wahl?: DatevWahl,
 ): Promise<{ bytes: Uint8Array; filename: string; bookings: number; warnings: string[] }> {
   const company = await loadCompany();
   if (!company.datevBeraterNr || !company.datevMandantNr) throw new DatevExportError("Berater- und Mandantennummer fehlen.");
-  const { journal: original, header, key } = await grundlage(company, year, now, zeitraum);
+  const { journal: original, header, key } = await grundlage(company, year, now, zeitraum, wahl);
   const { kontenrahmen } = header;
   const stapel = steuerStand === undefined ? null : steuerstapel(original, kontenrahmen);
   if (stapel && stapel.vorschau.stand !== steuerStand) {
@@ -333,29 +332,6 @@ async function festschreiben(
       .values(neu.map((n) => ({ contactId: n.contactId, rolle: n.rolle, nummer: n.nummer, jahr: year })))
       .onConflictDoNothing();
   });
-}
-
-async function grundlage(company: Company, year: number, now: Date, zeitraum?: string) {
-  const einstellung = wirtschaftsjahrEinstellung(company);
-  const { from: start, to: end } = ledgerRange(einstellung, year, zeitraum);
-  // Ein Monat heißt nach seinem Kalendermonat, ein Quartal nach dem Wirtschaftsjahr, in dem es liegt
-  const key = zeitraum?.startsWith("m") ? start.slice(0, 7) : zeitraum ? `${year}-Q${zeitraum.slice(1)}` : String(year);
-  // DATEV Dok.-Nr. 1003221 (Felder 15/16): Datum vom/bis einschließlich; letzter Tag des Zeitraums ist der Vortag von `end`
-  const dateTo = addDays(end, -1);
-  const { kontenrahmen, journal } = await datevJournal(year, start, end, company.kontenrahmen);
-  return {
-    key,
-    journal,
-    header: {
-      // DATEV Dok.-Nr. 1003221 (Feld 13) WJ-Beginn: erster Tag des Wirtschaftsjahres, auch beim Export eines Monats
-      fiscalYearStart: ledgerRange(einstellung, year).from,
-      dateFrom: start,
-      dateTo,
-      description: `Haben ${key}`,
-      kontenrahmen,
-      createdAt: now,
-    },
-  };
 }
 
 /** Nur für das Backup. Bei einer einzigen fehlenden oder noch veränderlichen Nummer bleibt das ganze Jahr auf Sammelkonten. */

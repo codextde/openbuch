@@ -1,12 +1,13 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { ENTWICKLUNG_ANSICHTEN, type EntwicklungAnsicht } from "../../../lib/geschaeftsentwicklung.ts";
 import { KARTEN, KARTEN_AB_WERK, type Karte, kartenLesen } from "../../../lib/uebersicht-karten.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 
 /** Jede Karte genau einmal, damit in der gespeicherten Liste nur fehlt, was ein späteres Update bringt */
 export const overviewCardsSchema = z
-  .array(z.object({ id: z.enum(KARTEN.map(({ id }) => id)), sichtbar: z.boolean() }))
+  .array(z.object({ id: z.enum(KARTEN.map(({ id }) => id)), sichtbar: z.boolean(), ansicht: z.enum(ENTWICKLUNG_ANSICHTEN).optional() }))
   .refine((karten) => karten.length === KARTEN.length && new Set(karten.map(({ id }) => id)).size === KARTEN.length, "Jede Karte muss genau einmal vorkommen.");
 
 /** Reihenfolge und Sichtbarkeit der Karten auf der Übersicht dieses Benutzers (#4067) */
@@ -17,11 +18,20 @@ export async function loadOverviewCards(userId: string): Promise<readonly Karte[
 
 /** Wie ab Werk gewählt, bleibt nichts gespeichert: Ändert ein Update die Vorgabe, gilt dann die neue */
 export async function saveOverviewCards(userId: string, karten: readonly Karte[]): Promise<void> {
-  const abWerk = KARTEN_AB_WERK.every(({ id, sichtbar }, index) => karten[index]?.id === id && karten[index].sichtbar === sichtbar);
+  const abWerk = KARTEN_AB_WERK.every(({ id, sichtbar }, index) => karten[index]?.id === id && karten[index].sichtbar === sichtbar && !karten[index].ansicht);
   await withActor(userId, (tx) =>
     tx
       .update(schema.user)
       .set({ overviewCards: abWerk ? null : [...karten] })
       .where(eq(schema.user.id, userId)),
+  );
+}
+
+/** Merkt sich, welche Beträge die Geschäftsentwicklung diesem Benutzer zeigt; Reihenfolge und Sichtbarkeit bleiben */
+export async function saveEntwicklungAnsicht(userId: string, ansicht: EntwicklungAnsicht): Promise<void> {
+  const karten = await loadOverviewCards(userId);
+  await saveOverviewCards(
+    userId,
+    karten.map(({ ansicht: _bisher, ...karte }) => (karte.id === "geschaeftsentwicklung" && ansicht !== "bwa" ? { ...karte, ansicht } : karte)),
   );
 }

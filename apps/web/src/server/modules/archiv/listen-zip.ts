@@ -59,7 +59,8 @@ async function lies(eintrag: ListenEintrag): Promise<ListenDatei[] | null> {
   }
 }
 
-async function* listenDateien(eintraege: readonly ListenEintrag[], csvName: string): AsyncGenerator<ArchiveFile> {
+/** Die Dateien der Einträge nacheinander, am Ende die CSV mit einer Zeile je Eintrag */
+export async function* listenDateien(eintraege: readonly ListenEintrag[], csvName: string): AsyncGenerator<ArchiveFile> {
   const vergeben = new Set<string>();
   const zeilen: CsvValue[][] = [];
   for (const eintrag of eintraege) {

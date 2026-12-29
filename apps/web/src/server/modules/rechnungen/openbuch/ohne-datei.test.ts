@@ -1,3 +1,4 @@
+import { unzipSync } from "fflate";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../../test-db.ts";
@@ -11,6 +12,7 @@ describe.skipIf(!testDatabaseUrl)("Ohne Datei erfassen (Postgres)", () => {
   let belege: typeof import("../../belege/index.ts");
   let buchhaltung: typeof import("../../buchhaltung/index.ts");
   let auswertungen: typeof import("../../auswertungen/index.ts");
+  let archiv: typeof import("../../archiv/index.ts");
   let sql: postgres.Sql;
   const actor = "test-user";
 
@@ -21,6 +23,7 @@ describe.skipIf(!testDatabaseUrl)("Ohne Datei erfassen (Postgres)", () => {
     belege = await import("../../belege/index.ts");
     buchhaltung = await import("../../buchhaltung/index.ts");
     auswertungen = await import("../../auswertungen/index.ts");
+    archiv = await import("../../archiv/index.ts");
   });
   afterAll(async () => {
     await sql?.end();
@@ -194,6 +197,9 @@ describe.skipIf(!testDatabaseUrl)("Ohne Datei erfassen (Postgres)", () => {
     expect(dateien.map((d) => d.filename)).toEqual(["Liste.pdf", "Vertrag.pdf"]);
     expect(await buchhaltung.buchungDateiLaden(dateien[0]!.id)).toMatchObject({ mimeType: "application/pdf" });
     await expect(sql`delete from openbuch_buchung_dateien`).rejects.toThrow();
+    const pruefung = await archiv.zeitraumExport("pruefung", { von: "2026-05-01", bis: "2026-05-31", dateien: "1" });
+    const zip = unzipSync(new Uint8Array(await new Response((pruefung as { strom: ReadableStream }).strom).arrayBuffer()));
+    expect(Object.keys(zip).filter((name) => name.startsWith("buchungen/2026-05-04_"))).toHaveLength(2);
     // Eine unzulässige Datei verhindert auch die Buchung
     const falsch = { bytes: new TextEncoder().encode("hallo"), filename: "notiz.txt" };
     await expect(

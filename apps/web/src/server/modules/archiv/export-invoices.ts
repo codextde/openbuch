@@ -5,7 +5,7 @@ import { loadFile } from "../../storage.ts";
 import { csv, type CsvValue, iso, money } from "./csv.ts";
 import { safeName, uniquePath } from "./export-paths.ts";
 import type { ArchiveFile } from "./export-zip.ts";
-import { yearEnd, yearStart } from "./jahr.ts";
+import { type Abschnitt, yearEnd, yearStart } from "./jahr.ts";
 import { archivePdf } from "./export-erzeugte-pdf.ts";
 
 // Rechnungen und Angebote des Jahresarchivs, jeweils mit ihren Anhängen
@@ -22,8 +22,11 @@ const KIND_LABELS: Record<string, string> = {
 };
 const FORMAT_LABELS: Record<string, string> = { zugferd: "ZUGFeRD", "xrechnung-cii": "XRechnung (CII)", "xrechnung-ubl": "XRechnung (UBL)" };
 
-/** Festgeschriebene Rechnungen des Jahres; gibt die Rechnungsnummern je ID zurück, die spätere Teile des Archivs ergänzen */
-export async function* invoiceFiles(year: number, problems: string[]): AsyncGenerator<ArchiveFile, Map<string, string | null>> {
+/**
+ * Festgeschriebene Rechnungen des Jahres; gibt die Rechnungsnummern je ID zurück, die spätere Teile des Archivs ergänzen. Ohne
+ * `mitDateien` nur die rechnungen.csv
+ */
+export async function* invoiceFiles(year: Abschnitt, problems: string[], mitDateien = true): AsyncGenerator<ArchiveFile, Map<string, string | null>> {
   const invoices = await invoicesOfYear(year);
 
   const referenced = [...new Set(invoices.map((i) => i.correctsId).filter((id): id is string => id !== null))];
@@ -40,11 +43,13 @@ export async function* invoiceFiles(year: number, problems: string[]): AsyncGene
   const usedInvoicePaths = new Set<string>();
   const invoiceRows: CsvValue[][] = [];
   for (const invoice of invoices) {
-    const [files] = await db
-      .select({ pdf: schema.invoices.pdf, sha256: schema.invoices.pdfSha256, xml: schema.invoices.xml })
-      .from(schema.invoices)
-      .where(eq(schema.invoices.id, invoice.id));
-    const pdf = await archivePdf(files, `Rechnung ${invoice.number ?? invoice.id}`, problems);
+    const [files] = !mitDateien
+      ? []
+      : await db
+          .select({ pdf: schema.invoices.pdf, sha256: schema.invoices.pdfSha256, xml: schema.invoices.xml })
+          .from(schema.invoices)
+          .where(eq(schema.invoices.id, invoice.id));
+    const pdf = mitDateien ? await archivePdf(files, `Rechnung ${invoice.number ?? invoice.id}`, problems) : null;
     const stem = `rechnungen/${safeName(invoice.number ?? invoice.id, 60)}`;
     let pdfPath = "";
     let xmlPath = "";
@@ -87,11 +92,11 @@ export async function* invoiceFiles(year: number, problems: string[]): AsyncGene
     ),
     compress: true,
   };
-  yield* attachmentArchive(INVOICE_ATTACHMENTS, await invoiceAttachmentRows(invoices), problems);
+  if (mitDateien) yield* attachmentArchive(INVOICE_ATTACHMENTS, await invoiceAttachmentRows(invoices), problems);
   return invoiceNumbers;
 }
 
-async function invoicesOfYear(year: number) {
+export async function invoicesOfYear(year: Abschnitt) {
   return db
     .select({
       id: schema.invoices.id,

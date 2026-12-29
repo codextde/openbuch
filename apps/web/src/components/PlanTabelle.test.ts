@@ -39,6 +39,13 @@ const tabelle = (zeilen: PlanZeile[], onAusnehmen: Klick, offen = "steuernVersic
   );
 
 describe("Tabellen der Planung (#1611)", () => {
+  it("kennzeichnet Monate in ganzen Euro als Beträge, damit „Beträge ausblenden“ sie verdeckt", () => {
+    const html = tabelle([z({ kostenart: "versicherungen", betraege: [1_234_500] })], undefined);
+    const zellen = [...html.matchAll(/<td([^>]*)>(?:<a>)?([-−]?[\d.]+)</g)];
+    expect(zellen.map((t) => t[2])).toContain("12.345");
+    for (const [, merkmale] of zellen) expect(merkmale).toContain("data-betrag");
+  });
+
   it("bietet Einmaliges mit Grund zum Übernehmen an, wer nur liest, sieht keinen Knopf", () => {
     const html = ausgenommen(() => {});
     expect(html).toContain('aria-label="Haftpflicht AG übernehmen"');

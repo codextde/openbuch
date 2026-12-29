@@ -1,4 +1,4 @@
-import { isZmJahr, periodLabel, zmEuro, type VatPeriod, type ZmZeile } from "@haben/core";
+import { istZmMonat, isZmJahr, periodLabel, zmEuro, type VatPeriod, type ZmZeile } from "@haben/core";
 import { and, eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { lockFileUse } from "../../db/file-in-use.ts";
@@ -9,15 +9,16 @@ import { SPERRE, underSendLock } from "../elster/index.ts";
 import { loadFrequencies } from "../stammdaten/index.ts";
 import { VatError } from "./vat.ts";
 import { abgabetagProblem, protocolFilename, protokollProblem } from "./vermerk-protokoll.ts";
-import { zmOverview, zmZeitraumProblem } from "./zm.ts";
+import { zmOverview } from "./zm.ts";
+import { ladeZmWechsel, zmZeitraumProblem } from "./zm-monatlich.ts";
 
 /*
  * Abgabe vermerken (#2727): Eine Zusammenfassende Meldung, die außerhalb von Haben abgegeben wurde (Mein ELSTER oder
- * BZStOnline-Portal, etwa weil Haben das Senden bei mehr als 50.000 € Lieferungen sperrt), wird mit Tag der Abgabe,
+ * BZStOnline-Portal), wird mit Tag der Abgabe,
  * Kennung und Übermittlungsprotokoll festgehalten. Als gemeldet gelten die Meldezeilen, die Haben beim Vermerk zeigt;
  * der Vermerk zählt danach wie die erste Echtübermittlung (sentMeldungen in zm.ts): Die Frist ist erledigt, und
- * geänderte Zeilen gehen als Berichtigung. Je Quartal ein Vermerk, auch wenn drei Monatsmeldungen abgegeben sind,
- * bei jährlicher Meldung (§ 18a Abs. 9 UStG) einer für das Kalenderjahr.
+ * geänderte Zeilen gehen als Berichtigung. Je Meldezeitraum ein Vermerk; für ein Quartal genügt einer auch dann, wenn vor der Einstellung
+ * „monatlich“ drei Monatsmeldungen abgegeben sind, bei jährlicher Meldung (§ 18a Abs. 9 UStG) einer für das Kalenderjahr.
  */
 
 export interface ZmVermerkInput {
@@ -72,12 +73,14 @@ export function vermerkeZmAbgabe(actor: string, period: VatPeriod, input: ZmVerm
       .from(schema.zmFilings)
       .where(and(eq(schema.zmFilings.year, period.year), eq(schema.zmFilings.month, period.month)));
     if (vermerkt) throw new VatError(`Für ${periodLabel(period)} ist schon eine Abgabe vermerkt.`);
-    const zeitraumProblem = zmZeitraumProblem(await loadFrequencies(), period);
+    const zeitraumProblem = zmZeitraumProblem(await loadFrequencies(), period, await ladeZmWechsel());
     if (zeitraumProblem) throw new VatError(zeitraumProblem.text);
     const overview = await zmOverview(period);
     if (overview.sent) throw new VatError("Die Meldung ist schon aus Haben übermittelt; Änderungen sendest du als Berichtigung.");
     if (overview.zeilen.length === 0)
-      throw new VatError(`Im ${isZmJahr(period) ? "Kalenderjahr" : "Quartal"} gibt es keine Umsätze zu melden; ohne Meldezeilen ist nichts zu vermerken.`);
+      throw new VatError(
+        `Im ${isZmJahr(period) ? "Kalenderjahr" : istZmMonat(period) ? "Monat" : "Quartal"} gibt es keine Umsätze zu melden; ohne Meldezeilen ist nichts zu vermerken.`,
+      );
     if (!gleicheZeilen(input.zeilen, overview.zeilen)) {
       throw new VatError("Die Meldezeilen haben sich geändert. Lade die Seite neu und vergleiche sie noch einmal mit dem Protokoll.");
     }

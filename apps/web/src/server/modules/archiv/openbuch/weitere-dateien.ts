@@ -7,7 +7,7 @@ import type { BelegImArchiv } from "../export-bewirtung.ts";
 import { EXTENSIONS, safeName, uniquePath } from "../export-paths.ts";
 import type { ArchiveFile } from "../export-zip.ts";
 import { groupBy } from "../group-by.ts";
-import { yearEnd, yearStart } from "../jahr.ts";
+import { type Abschnitt, yearEnd, yearStart } from "../jahr.ts";
 
 /* Weitere Dateien im Jahresarchiv: an Belegen, als Original bearbeiteter Belege und an Buchungen von Hand */
 
@@ -23,7 +23,8 @@ async function lesen(sha256: string, wovon: string, problems: string[]): Promise
   }
 }
 
-export async function* weitereBelegdateien(belege: readonly BelegImArchiv[], problems: string[]): AsyncGenerator<ArchiveFile> {
+/** Ohne `mitDateien` nur die Liste, wie bei den Belegen selbst */
+export async function* weitereBelegdateien(belege: readonly BelegImArchiv[], problems: string[], mitDateien: boolean): AsyncGenerator<ArchiveFile> {
   if (belege.length === 0) return;
   const ids = belege.map((b) => b.id);
   const angehaengt = await db
@@ -51,7 +52,7 @@ export async function* weitereBelegdateien(belege: readonly BelegImArchiv[], pro
   const zeilen: CsvValue[][] = [];
   for (const beleg of belege) {
     for (const datei of alle.get(beleg.id) ?? []) {
-      const bytes = await lesen(datei.sha256, `Beleg ${beleg.id}, ${datei.filename}`, problems);
+      const bytes = mitDateien ? await lesen(datei.sha256, `Beleg ${beleg.id}, ${datei.filename}`, problems) : null;
       const endung = bytes ? (EXTENSIONS[sniff(bytes)?.mimeType ?? ""] ?? "bin") : "bin";
       const stamm = beleg.path.replace(/^belege\/(.*)\.[^.]+$/, "$1");
       const path = uniquePath(vergeben, `belege/weitere/${stamm}_${safeName(ohneEndung(datei.filename))}.${endung}`);
@@ -66,7 +67,7 @@ export async function* weitereBelegdateien(belege: readonly BelegImArchiv[], pro
   };
 }
 
-export async function* dateienDerBuchungen(year: number, problems: string[]): AsyncGenerator<ArchiveFile> {
+export async function* dateienDerBuchungen(year: Abschnitt, problems: string[]): AsyncGenerator<ArchiveFile> {
   const { journalEntries: e } = schema;
   const dateien = await db
     .select({
