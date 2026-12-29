@@ -2,7 +2,6 @@ import {
   addDays,
   countsInTotal,
   discountFromColumns,
-  documentDiscountProblem,
   planProblem,
   quoteLineKindProblem,
   QUOTE_VALID_DAYS,
@@ -36,7 +35,7 @@ import { assertNumberingCurrent, circleContact, circleFor, customerNumberConflic
 import { openAbschlaege } from "./advance-deductions.ts";
 import type { DraftInput } from "./draft-schema.ts";
 import { uebernommeneBankverbindung } from "./beleg-bankverbindung.ts";
-import { angabenAusAngebot, pruefePositionszahl } from "./angebot-in-rechnung.ts";
+import { angabenAusAngebot, pruefePositionen } from "./angebot-in-rechnung.ts";
 import { angebotsangaben } from "./belegangaben.ts";
 import { belegSaetze, uebernommenesMarkenprofil } from "./beleg-markenprofil.ts";
 import type { ExternalReference } from "./external-reference.ts";
@@ -296,9 +295,7 @@ export async function quoteToInvoice(
     const invoiceLines: DraftInput["lines"] = [...lines.map(positionAus), ...(options.extraLines ?? [])];
     // Zusatzzeilen der API (#2432) wie draftSchema prüfen (Zahl der Positionen, Gesamtrabatt); ohne sie hat finalizeQuote schon geprüft
     if (options.extraLines?.length && variant !== "abschlag") {
-      pruefePositionszahl(invoiceLines);
-      const discountProblem = documentDiscountProblem(invoiceLines, invoiceDiscountOf(locked).discount);
-      if (discountProblem) throw new InvoiceError(discountProblem);
+      pruefePositionen(invoiceLines, invoiceDiscountOf(locked).discount);
     }
     const invoice = await insertDraft(
       tx,

@@ -65,8 +65,7 @@ import { outgoingTaxColumns } from "./tax-details.ts";
  * Speichern. So bleiben sie wie in der Schlussrechnung außerhalb der Grundlage des Gesamtrabatts (discountBasis).
  */
 async function keptDeductions(tx: Tx, invoiceId: string): Promise<LineInput[]> {
-  const rows = await positionenDerRechnung(tx, invoiceId);
-  return rows.flatMap((line) => (line.deductionOf ? [{ ...lineInputOf(line), deductionOf: line.deductionOf }] : []));
+  return (await positionenDerRechnung(tx, invoiceId)).flatMap((line) => (line.deductionOf ? [{ ...lineInputOf(line), deductionOf: line.deductionOf }] : []));
 }
 
 /** Gespeicherte Position als Eingabe, mit Positionsrabatt */
@@ -98,10 +97,9 @@ async function storeLines(
   { lineNets }: InvoiceCalculation,
   taxes: ReturnType<typeof euroTaxes>,
 ) {
-  const invoiceId = invoice.id;
-  await tx.delete(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, invoiceId));
+  await tx.delete(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, invoice.id));
   if (lines.length > 0) await insertInvoiceLines(tx, lineRows(invoice, lines, lineNets), lines);
-  await storeInvoiceTaxes(tx, invoiceId, taxes);
+  await storeInvoiceTaxes(tx, invoice.id, taxes);
 }
 
 /**

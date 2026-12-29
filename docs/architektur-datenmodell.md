@@ -218,8 +218,11 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | Tabelle | Zweck | Schutz |
 | --- | --- | --- |
 | `employees` | Mitarbeiter: Person, Lohnsteuerabzugsmerkmale, Kranken- und Pflegeversicherung, Meldedaten, Monatsgehalt, Eintritt und Austritt, Statusfeststellung des Gesellschafter-Geschäftsführers, Zeiträume ohne Lohn in Haben | änderbar, Audit |
+| `openbuch_mitarbeiter` | Angaben zur Person, die `employees` nicht hat: Kinder mit Geburtsdatum und Nachweis, Elterneigenschaft, Geburtsname, Staatsangehörigkeit, Austrittsgrund; `id` ist die des Mitarbeiters | änderbar, Audit |
+| `openbuch_mitarbeiter_versionen` | Lohndaten mit Beginn: Gehalt, Steuer- und Versicherungsmerkmale, Arbeitszeit. Eine Zeile je Monat, ab dem sich etwas ändert; `employees` zeigt den Stand des laufenden Monats | änderbar, Audit |
+| `openbuch_einstellungen` | Einstellungen, die Habens Tabellen nicht haben, je Bereich eine Zeile (JSON). Bereich `lohn`: [Angaben zum Betrieb](lohn-betrieb.md) | änderbar, Audit |
 | `payroll_runs` | Lohnlauf je Monat mit Zahltag | Audit |
-| `payslips` | Abrechnung je Mitarbeiter und Monat: Stand der Stammdaten (JSON), Bestandteile, Brutto, Steuern, SV-Anteile mit Einzelheiten, Netto, Auszahlung, Stufe, frühere Gegenprüfung, festgeschrieben mit PDF (im [Dokumentenspeicher](architektur-dateien.md#dateiablage) unter `sha256`, ältere Zeilen in `pdf`) | Entwurf in A und B änderbar, C nur lesbar. Ab `locked_at` gesperrt und versiegelt. Je Mitarbeiter und Monat höchstens eine aktive Abrechnung (Trigger, frühere C-Entwürfe zählen nicht); Audit ohne PDF |
+| `payslips` | Abrechnung je Mitarbeiter und Monat: Stand der Stammdaten (JSON), Bestandteile, Brutto, Steuern, SV-Anteile mit Einzelheiten, Netto, Auszahlung, Stufe, gegengeprüft, festgeschrieben mit PDF (im [Dokumentenspeicher](architektur-dateien.md#dateiablage) unter `sha256`, ältere Zeilen in `pdf`) | Entwurf änderbar, ab `locked_at` gesperrt und versiegelt. Je Mitarbeiter und Monat höchstens eine aktive Abrechnung (Trigger); Audit ohne PDF |
 | `payslip_cancellations` | Storno einer festgeschriebenen Abrechnung mit Tag und Grund | nur anhängen, nur für festgeschriebene, Audit, Siegel |
 | `lsta_turnus` | Anmeldungszeitraum der Lohnsteuer je Jahr, wenn der Nutzer ihn abweichend vom Vorschlag festlegt | änderbar, Audit |
 | `lsta_submissions` | Prüfungen und Übermittlungen der Lohnsteuer-Anmeldung je Zeitraum mit gemeldeten Kennzahlen (JSON), berichtigt, XML, Antwort und Protokoll-PDF | nur anhängen, Audit mit SHA-256 statt PDF und XML |

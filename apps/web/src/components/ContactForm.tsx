@@ -2,7 +2,7 @@ import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { land as installationsland } from "../lib/land.ts";
 import { useServerFn } from "@tanstack/react-start";
 import { evatrPruefbar, gespeicherteKontaktVorgabe, glnProblem, type KommunikationEintrag } from "@haben/core";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { type ComponentProps, useEffect, useRef, useState, type FormEvent } from "react";
 import { UstIdHinweis } from "./UstIdHinweis.tsx";
 import { ibanAnzeige } from "./IbanInput.tsx";
 import { saveContact } from "../server/functions/contacts.ts";
@@ -19,10 +19,9 @@ import type { BankverbindungOption } from "./BankverbindungField.tsx";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 import { VerlassenNachfragen } from "./VerlassenNachfragen.tsx";
 import { ibanFehler, plzFehler, ustIdFehler } from "./contact-form-pruefung.ts";
-import { kontaktEingaben, personenkontenZuVergeben } from "./contact-form-eingaben.ts";
+import { kontaktEingaben, zusatzEingaben } from "./contact-form-eingaben.ts";
 import { useKommunikation } from "./use-kommunikation.ts";
 import { usePersonenkonten } from "./use-personenkonten.ts";
-import { belegvorgabenAus, type KontaktBelegvorgabenDaten } from "../openbuch/belegangaben/KontaktBelegvorgaben.tsx";
 import type { TagChoice } from "./TagCombobox.tsx";
 
 const EMPTY: ContactInput = {
@@ -83,7 +82,7 @@ function useGeaendert() {
   };
 }
 
-interface ContactFormProps {
+interface ContactFormProps extends Pick<ComponentProps<typeof ContactWeitereAngaben>, "belegvorgaben"> {
   contact: Contact | null;
   nextNumber?: string | null;
   prefill?: Partial<ContactInput>;
@@ -106,7 +105,6 @@ interface ContactFormProps {
   kleinunternehmer?: boolean;
   /** Zahlungsziel aus den Einstellungen (#2585), das ohne eigenes am Kontakt gilt; ohne Angabe kein Hinweis auf zu lange Skontostufen */
   firmenZahlungsziel?: number;
-  belegvorgaben?: KontaktBelegvorgabenDaten;
   /** Text des Knopfs beim Anlegen; der Dialog nimmt seinen Titel auf („Kunden anlegen“) */
   anlegenText?: string;
   /** Vorhandene Tags und die des Kontakts (#2377); ohne steht kein Feld „Tags“ da */
@@ -374,9 +372,7 @@ function useKontaktSpeichern({
     }
     void run(async () => {
       try {
-        const result = await save({
-          data: { id: contact?.id ?? null, contact: eingaben, personenkonten: personenkontenZuVergeben(daten), belegvorgaben: belegvorgabenAus(daten) },
-        });
+        const result = await save({ data: { id: contact?.id ?? null, contact: eingaben, ...zusatzEingaben(daten) } });
         setGeaendert(false);
         if (onSaved) {
           onSaved({ ...eingaben, id: result.id });

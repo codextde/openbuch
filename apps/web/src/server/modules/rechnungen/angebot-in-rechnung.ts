@@ -1,8 +1,10 @@
+import { documentDiscountProblem } from "@haben/core";
 import { texts } from "@haben/dokumente";
 import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import type { Tx } from "../../db/index.ts";
 import type { Company, Contact } from "../stammdaten/index.ts";
 import { angebotsangaben, zahlungAus } from "./belegangaben.ts";
+import type { DraftInput } from "./draft-schema.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import type { Quote } from "./quote-draft-schema.ts";
 import { fortgefuehrteTexte, hinweisMitBezug } from "./texte-fortfuehren.ts";
@@ -24,7 +26,11 @@ export async function angabenAusAngebot(
   };
 }
 
-export function pruefePositionszahl(lines: readonly unknown[]): void {
-  if (lines.length <= BELEG_POSITIONEN_MAX) return;
-  throw new InvoiceError(`Höchstens ${BELEG_POSITIONEN_MAX} Positionen je Rechnung, mit den Positionen des Angebots.`);
+/** Zahl der Positionen und Gesamtrabatt, wie draftSchema sie prüft */
+export function pruefePositionen(lines: DraftInput["lines"], discount: DraftInput["discount"]): void {
+  if (lines.length > BELEG_POSITIONEN_MAX) {
+    throw new InvoiceError(`Höchstens ${BELEG_POSITIONEN_MAX} Positionen je Rechnung, mit den Positionen des Angebots.`);
+  }
+  const problem = documentDiscountProblem(lines, discount);
+  if (problem) throw new InvoiceError(problem);
 }

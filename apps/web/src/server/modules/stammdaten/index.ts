@@ -388,22 +388,5 @@ export {
   saveGbrPartner,
   saveGbrShares,
 } from "./gbr.ts";
-export {
-  alleKontaktVorgaben,
-  archiviereZahlungsbedingung,
-  bedingungFuerKunden,
-  belegbedingung,
-  firmenPreisart,
-  kontaktVorgaben,
-  kontaktVorgabenSchema,
-  kontakteJeBedingung,
-  listZahlungsbedingungen,
-  preisartFuerKunden,
-  setzeFirmenPreisart,
-  setzeKontaktVorgaben,
-  setzeStandardbedingung,
-  speichereKontaktVorgaben,
-  speichereZahlungsbedingung,
-  ZahlungsbedingungError,
-} from "./zahlungsbedingungen.ts";
+export * from "./zahlungsbedingungen.ts";
 export { lieferantennameLernen, lieferantennameVergessen, lieferantSuchen } from "./lieferant-suchen.ts";

@@ -13,6 +13,7 @@ import {
 import { gueltigesZahlungsziel, ZAHLUNGSZIEL_FEHLER } from "../lib/invoice.ts";
 import { land as installationsland } from "../lib/land.ts";
 import type { ContactInput } from "../server/modules/stammdaten/index.ts";
+import { belegvorgabenAus } from "../openbuch/belegangaben/KontaktBelegvorgaben.tsx";
 import { feldFehler } from "./ContactWeitereAngaben.tsx";
 import { personAusEingaben } from "./kontakte/PersonennameFelder.tsx";
 import { parseSkontoRows, type SkontoRow } from "./SkontoFields.tsx";
@@ -94,6 +95,9 @@ export function personenkontenZuVergeben(form: FormData): PersonenkontoRolle[] {
   const gewaehlt = { debitor: form.get("isCustomer") === "on", kreditor: form.get("isSupplier") === "on" };
   return (["debitor", "kreditor"] as const).filter((rolle) => gewaehlt[rolle] && form.has(`${rolle}NrVergeben`));
 }
+
+/** Was neben dem Kontakt selbst gespeichert wird */
+export const zusatzEingaben = (form: FormData) => ({ personenkonten: personenkontenZuVergeben(form), belegvorgaben: belegvorgabenAus(form) });
 
 /** Behandlung und Vorschrift aus den versteckten Feldern von ContactSteuerVorgabe; der Server prüft beide (contactSchema) */
 function steuerVorgabe(treatment: string, exemption: string): Pick<ContactInput, "taxTreatment" | "taxExemption"> {

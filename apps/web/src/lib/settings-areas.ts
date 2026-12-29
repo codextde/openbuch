@@ -34,6 +34,13 @@ export const SETTINGS_AREAS = [
     keywords: "Betrieb",
   },
   { id: "stammdaten", gruppe: "erweitert", label: "Stammdaten", hint: "Tags und Einheiten", keywords: "Schlagworte Etiketten Mengeneinheiten" },
+  {
+    id: "lohn",
+    gruppe: "erweitert",
+    label: "Lohn",
+    hint: "Betriebsnummer, Branche, Erinnerung",
+    keywords: "Personal Sofortmeldung Lohnsteuernummer Mitarbeiter",
+  },
   { id: "waehrung", gruppe: "erweitert", label: "Fremdwährung", hint: "Umrechnungskurse zur Umsatzsteuer", keywords: "USt-Umrechnungskurse BMF Tageskurs" },
   {
     id: "ki",

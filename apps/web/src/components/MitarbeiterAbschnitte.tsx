@@ -3,6 +3,7 @@ import { type ReactNode, useId } from "react";
 import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
 import { ibanAnzeige, IbanInput } from "./IbanInput.tsx";
+import { Arbeitszeit, Entgelt, Freibetraege, FreiwilligVersichert, Kinder, PrivateBeitraege, Schluessel } from "./lohn/MitarbeiterZusatz.tsx";
 import type { MitarbeiterFeld, MitarbeiterWerte, Texte } from "./mitarbeiter-pruefung.ts";
 
 /* Die Abschnitte des Mitarbeiterformulars (MitarbeiterForm); jedes Feld mit Meldung trägt seinen Schlüssel aus mitarbeiter-pruefung.ts */
@@ -10,10 +11,25 @@ import type { MitarbeiterFeld, MitarbeiterWerte, Texte } from "./mitarbeiter-pru
 type Eingabe = { value: string; onChange: (e: { target: { value: string } }) => void };
 
 /** Felder, die als Text direkt in den Werten stehen */
-type TextFeld = "vorname" | "nachname" | "strasse" | "plz" | "ort" | "steuerId" | "personengruppe" | "beitragsgruppen" | "taetigkeitsschluessel" | "svNummer";
+type TextFeld =
+  | "vorname"
+  | "nachname"
+  | "strasse"
+  | "plz"
+  | "ort"
+  | "steuerId"
+  | "krankenkasse"
+  | "krankenkasseBetriebsnummer"
+  | "personengruppe"
+  | "beitragsgruppen"
+  | "taetigkeitsschluessel"
+  | "schluesselNotiz"
+  | "svNummer";
 
 export interface AbschnittProps {
   w: MitarbeiterWerte;
+  /** Werte mit den Beträgen und Zahlen, wie sie gerade in den Feldern stehen */
+  gelesen: MitarbeiterWerte;
   set: <K extends keyof MitarbeiterWerte>(key: K, value: MitarbeiterWerte[K]) => void;
   /** Felder, die erst beim Speichern gelesen werden (Beträge, Sätze, Zahlen) */
   text: (key: keyof Texte) => Eingabe;
@@ -68,11 +84,14 @@ export function Person({ w, set, feld, error }: AbschnittProps) {
   );
 }
 
-export function Beschaeftigung({ w, set, text, error, arten }: AbschnittProps & { arten: readonly Beschaeftigungsart[] }) {
+export function Beschaeftigung({ arten, ...props }: AbschnittProps & { arten: readonly Beschaeftigungsart[] }) {
+  const { w, set, text, error } = props;
+  const hinweisId = useId();
+  const mitSozialversicherung = w.art === "beschaeftigt";
   return (
     <Abschnitt titel="Beschäftigung">
       <div className="form-row cols-2">
-        <Field label="Art der Beschäftigung">
+        <Field label="Art der Beschäftigung" describedBy={mitSozialversicherung ? hinweisId : undefined}>
           {(control) => (
             <select {...control} value={w.art} onChange={(e) => set("art", e.target.value as Beschaeftigungsart)}>
               {arten.map((key) => (
@@ -93,6 +112,12 @@ export function Beschaeftigung({ w, set, text, error, arten }: AbschnittProps & 
           {(control) => <DatumFeld {...control} value={w.austritt ?? ""} onChange={(wert) => set("austritt", wert || null)} />}
         </Field>
       </div>
+      <div id={hinweisId} className="field-hint" aria-live="polite">
+        {mitSozialversicherung &&
+          "Abrechnungen mit Sozialversicherung sind ein Entwurf zum Gegenprüfen, bis ein echter Fall gegen ein Lohnprogramm gerechnet ist."}
+      </div>
+      <Entgelt {...props} />
+      <Arbeitszeit {...props} />
       {w.art === "ggf" && (
         <Field label="Statusfeststellung (§ 7a SGB IV)">
           {(control) => (
@@ -113,7 +138,8 @@ export function Beschaeftigung({ w, set, text, error, arten }: AbschnittProps & 
   );
 }
 
-export function Lohnsteuermerkmale({ w, set, text, feld, error }: AbschnittProps) {
+export function Lohnsteuermerkmale(props: AbschnittProps) {
+  const { w, set, text, feld, error } = props;
   return (
     <Abschnitt titel="Lohnsteuerabzugsmerkmale (ELStAM)">
       <div className="form-row cols-2">
@@ -151,38 +177,14 @@ export function Lohnsteuermerkmale({ w, set, text, feld, error }: AbschnittProps
             </select>
           )}
         </Field>
+        <Freibetraege {...props} />
       </div>
     </Abschnitt>
   );
 }
 
-/** Kontrollkästchen ohne Field mit Meldung darunter (DESIGN.md, Gesperrte Knöpfe): aria-invalid, damit der Fokus es findet */
-function Zuschlag({ w, set, error }: AbschnittProps) {
-  const fehlerId = useId();
-  const fehler = error("kinderlosenzuschlag");
-  return (
-    <div>
-      <label className="checkbox">
-        <input
-          type="checkbox"
-          checked={w.kinderlosenzuschlag}
-          onChange={(e) => set("kinderlosenzuschlag", e.target.checked)}
-          aria-invalid={fehler ? true : undefined}
-          aria-describedby={fehler ? fehlerId : undefined}
-        />
-        Zuschlag für Kinderlose (ab 23 Jahren ohne Elterneigenschaft)
-      </label>
-      {fehler && (
-        <span id={fehlerId} className="field-error">
-          {fehler}
-        </span>
-      )}
-    </div>
-  );
-}
-
 export function KrankenPflege(props: AbschnittProps) {
-  const { w, set, text, error } = props;
+  const { w, set, text, feld, error } = props;
   return (
     <Abschnitt titel="Kranken- und Pflegeversicherung">
       <div className="form-row cols-2">
@@ -203,49 +205,71 @@ export function KrankenPflege(props: AbschnittProps) {
             <Field label="Basisbeitrag im Monat in Euro" hint="Basiskranken- und Pflegeversicherung" error={error("pkvBasisbeitrag")}>
               {(control) => <input {...control} {...text("pkvBasisbeitrag")} inputMode="decimal" />}
             </Field>
-            <Field label="Zuschuss des Arbeitgebers im Monat in Euro" error={error("pkvZuschuss")}>
-              {(control) => <input {...control} {...text("pkvZuschuss")} inputMode="decimal" />}
-            </Field>
+            {w.art === "beschaeftigt" ? (
+              <PrivateBeitraege {...props} />
+            ) : (
+              <Field label="Zuschuss des Arbeitgebers im Monat in Euro" error={error("pkvZuschuss")}>
+                {(control) => <input {...control} {...text("pkvZuschuss")} inputMode="decimal" />}
+              </Field>
+            )}
           </>
         )}
-        <Field label="Kinder unter 25" error={error("kinderUnter25")}>
-          {(control) => <input {...control} {...text("kinderUnter25")} inputMode="numeric" />}
-        </Field>
       </div>
-      <Zuschlag {...props} />
+      <FreiwilligVersichert {...props} />
+      <Kinder {...props} />
+      {w.art === "beschaeftigt" && (
+        <div className="form-row cols-2">
+          <Field
+            label="Krankenkasse"
+            hint={w.krankenversicherung === "privat" ? "Für Renten- und Arbeitslosenversicherung: die letzte gesetzliche oder eine gewählte Kasse" : undefined}
+          >
+            {(control) => <input {...control} {...feld("krankenkasse")} maxLength={100} autoComplete="off" />}
+          </Field>
+          <Field label="Betriebsnummer der Krankenkasse" error={error("krankenkasseBetriebsnummer")}>
+            {(control) => <input {...control} {...feld("krankenkasseBetriebsnummer")} inputMode="numeric" className="mono" autoComplete="off" />}
+          </Field>
+          <Field label="Umlage U1 in Prozent" hint="Leer ohne Teilnahme am U1-Verfahren" error={error("u1Satz")}>
+            {(control) => <input {...control} {...text("u1Satz")} inputMode="decimal" />}
+          </Field>
+          <Field label="Umlage U2 in Prozent" error={error("u2Satz")}>
+            {(control) => <input {...control} {...text("u2Satz")} inputMode="decimal" />}
+          </Field>
+        </div>
+      )}
     </Abschnitt>
   );
 }
 
-export function Meldedaten({ w, set, feld, error }: AbschnittProps) {
+export function Meldedaten(props: AbschnittProps) {
+  const { w, set, feld, error } = props;
+  const minijob = w.art === "minijob";
   return (
     <Abschnitt titel="Meldedaten der Sozialversicherung">
       <div className="form-row cols-2">
         <Field label="Versicherungsnummer" error={error("svNummer")}>
           {(control) => <input {...control} {...feld("svNummer")} className="mono uppercase" autoComplete="off" spellCheck={false} autoCapitalize="off" />}
         </Field>
-        <Field label="Personengruppe" error={error("personengruppe")}>
-          {(control) => <input {...control} {...feld("personengruppe")} inputMode="numeric" className="mono" placeholder="109" />}
-        </Field>
-        <Field label="Beitragsgruppenschlüssel" error={error("beitragsgruppen")}>
-          {(control) => <input {...control} {...feld("beitragsgruppen")} inputMode="numeric" className="mono" placeholder="6500" />}
-        </Field>
         <Field label="Tätigkeitsschlüssel" error={error("taetigkeitsschluessel")}>
           {(control) => <input {...control} {...feld("taetigkeitsschluessel")} inputMode="numeric" className="mono" />}
         </Field>
       </div>
-      <label className="checkbox">
-        <input type="checkbox" checked={w.pauschsteuer} onChange={(e) => set("pauschsteuer", e.target.checked)} />
-        Pauschsteuer 2 % (§ 40a Abs. 2 EStG), trägt der Arbeitgeber
-      </label>
-      <label className="checkbox">
-        <input type="checkbox" checked={w.rvBefreit} onChange={(e) => set("rvBefreit", e.target.checked)} />
-        Von der Rentenversicherungspflicht befreit
-      </label>
-      <label className="checkbox">
-        <input type="checkbox" checked={w.u1Satz !== null} onChange={(e) => set("u1Satz", e.target.checked ? 0 : null)} />
-        Arbeitgeber nimmt am U1-Verfahren teil (Sätze der Minijob-Zentrale)
-      </label>
+      <Schluessel {...props} />
+      {minijob && (
+        <>
+          <label className="checkbox">
+            <input type="checkbox" checked={w.pauschsteuer} onChange={(e) => set("pauschsteuer", e.target.checked)} />
+            Pauschsteuer 2 % (§ 40a Abs. 2 EStG), trägt der Arbeitgeber
+          </label>
+          <label className="checkbox">
+            <input type="checkbox" checked={w.rvBefreit} onChange={(e) => set("rvBefreit", e.target.checked)} />
+            Von der Rentenversicherungspflicht befreit
+          </label>
+          <label className="checkbox">
+            <input type="checkbox" checked={w.u1Satz !== null} onChange={(e) => set("u1Satz", e.target.checked ? 0 : null)} />
+            Arbeitgeber nimmt am U1-Verfahren teil (Sätze der Minijob-Zentrale)
+          </label>
+        </>
+      )}
     </Abschnitt>
   );
 }

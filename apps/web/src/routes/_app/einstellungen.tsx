@@ -24,7 +24,6 @@ import { ProcedureDocCard } from "../../components/ProcedureDocCard.tsx";
 import { CustomerNumberCard } from "../../components/CustomerNumberCard.tsx";
 import { NumberFormatCard } from "../../components/NumberFormatCard.tsx";
 import { NumberingCard } from "../../components/NumberingCard.tsx";
-import { PlanTemplatesCard } from "../../components/PlanTemplatesCard.tsx";
 import { QuoteReminderCard } from "../../components/QuoteReminderCard.tsx";
 import { InvoiceAttachments } from "../../components/InvoiceAttachments.tsx";
 import { RechnungsvorgabenKarten } from "../../openbuch/belegangaben/ZahlungsbedingungenCard.tsx";
@@ -52,6 +51,7 @@ import { ABRUF_ANBIETER, ABRUF_ERGEBNISSE } from "../../lib/abrufprotokoll.ts";
 import { COMPANY_FIELD_LABEL, type CompanyField } from "../../lib/company-fields.ts";
 import { isoDatum } from "../../lib/listen-zeitraum.ts";
 import { hatAbsender, hatSignatur, hatVorlagen } from "../../lib/marken-versand.ts";
+import { LohnbetriebCard } from "../../components/lohn/LohnbetriebCard.tsx";
 import { SETTINGS_AREAS, settingsAreas, type SettingsArea } from "../../lib/settings-areas.ts";
 import { getCompany, getExchangeRates } from "../../server/functions/company.ts";
 import reportStyles from "../../styles/auswertungen.css?url";
@@ -305,8 +305,7 @@ function SettingsPage() {
                 <NumberingCard key={kreis.kind} numbering={kreis} />
               ))}
               <NumberFormatCard company={company} date={numbering.invoice.date} />
-              <RechnungsvorgabenKarten />
-              <PlanTemplatesCard templates={company.paymentPlanTemplates} />
+              <RechnungsvorgabenKarten zahlungsplaene={company.paymentPlanTemplates} />
               <InvoiceAttachments kind="standard" attachments={quoteDefaultAttachments} editable />
               <QuoteReminderCard days={company.quoteReminderDays} />
             </>
@@ -359,6 +358,7 @@ function SettingsPage() {
           )}
           {bereich === "stammdaten" && <StammdatenBereich tags={tags} units={units} />}
           {bereich === "seiten" && <EigeneSeitenCard pages={eigeneSeiten} />}
+          {bereich === "lohn" && <LohnbetriebCard />}
           {bereich === "waehrung" && (
             <>
               <TageskursCard tageskurs={company.tageskurs} />

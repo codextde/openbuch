@@ -1,9 +1,10 @@
-import { BEDINGUNG_VORSCHLAEGE, type Belegbedingung, type PriceMode } from "@haben/core";
+import { BEDINGUNG_VORSCHLAEGE, type Belegbedingung, type PlanTemplate, type PriceMode } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { type ActionMenuItem, MoreActionsMenu } from "../../components/MoreActionsMenu.tsx";
 import { EinklappAbschnitt } from "../../components/firma/EinklappAbschnitt.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
+import { PlanTemplatesCard } from "../../components/PlanTemplatesCard.tsx";
 import { Trait } from "../../components/Status.tsx";
 import { useAction } from "../../lib/use-action.ts";
 import {
@@ -18,11 +19,16 @@ import { ZahlungsbedingungDialog } from "./ZahlungsbedingungDialog.tsx";
 type Stand = Awaited<ReturnType<typeof getZahlungsbedingungen>>;
 type Eintrag = Stand["bedingungen"][number];
 
-/**
- * Zahlungsbedingungen und Preisart unter Einstellungen › Rechnungen. Die Karten laden ihren Stand selbst: So lädt ihn nicht jeder
- * andere Bereich der Einstellungen mit.
- */
-export function RechnungsvorgabenKarten() {
+/** Was unter Einstellungen › Rechnungen die Zahlung regelt: Zahlungsbedingungen, Preisart und Vorlagen für den Zahlungsplan */
+export const RechnungsvorgabenKarten = ({ zahlungsplaene }: { zahlungsplaene: PlanTemplate[] }) => (
+  <>
+    <BedingungenUndPreisart />
+    <PlanTemplatesCard templates={zahlungsplaene} />
+  </>
+);
+
+/** Die Karten laden ihren Stand selbst: So lädt ihn nicht jeder andere Bereich der Einstellungen mit. */
+function BedingungenUndPreisart() {
   const laden = useServerFn(getZahlungsbedingungen);
   const { notice, run } = useAction();
   const [stand, setStand] = useState<Stand | null>(null);

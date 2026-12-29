@@ -1,6 +1,6 @@
 {
   "triggers": {
-    "ohne": [],
+    "ohne": ["public.employees employees_stufe_c", "public.payslip_cancellations payslip_cancellations_stufe_c", "public.payslips payslips_stufe_c"],
     "dazu": [
       {
         "table": "public.articles",
@@ -49,6 +49,20 @@
         "name": "openbuch_beleg_kontakte_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_beleg_kontakte_no_truncate BEFORE TRUNCATE ON public.openbuch_beleg_kontakte FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_einstellungen",
+        "name": "openbuch_einstellungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_einstellungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_einstellungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_einstellungen",
+        "name": "openbuch_einstellungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_einstellungen_no_truncate BEFORE TRUNCATE ON public.openbuch_einstellungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -136,6 +150,34 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_mitarbeiter",
+        "name": "openbuch_mitarbeiter_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mitarbeiter_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_mitarbeiter FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_mitarbeiter",
+        "name": "openbuch_mitarbeiter_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mitarbeiter_no_truncate BEFORE TRUNCATE ON public.openbuch_mitarbeiter FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_mitarbeiter_versionen",
+        "name": "openbuch_mitarbeiter_versionen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mitarbeiter_versionen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_mitarbeiter_versionen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_mitarbeiter_versionen",
+        "name": "openbuch_mitarbeiter_versionen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mitarbeiter_versionen_no_truncate BEFORE TRUNCATE ON public.openbuch_mitarbeiter_versionen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_payment_terms",
         "name": "openbuch_payment_terms_audit",
         "enabled": "O",
@@ -208,8 +250,16 @@
     ]
   },
   "functions": {
-    "ohne": [],
+    "ohne": ["public.haben_check_payslip()", "public.haben_lohn_stufe_c_bestand()"],
     "dazu": [
+      {
+        "name": "public.haben_check_payslip()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "8639955ac1f13e04880d7c5b8d7524150f77a6b6340597708b92e51341c90d8d",
+        "definitionHash": "c7f95118ebeb8b573d1c4543c11ed87c47a15455d22a5446b485cdb5cc5e3a0a"
+      },
       {
         "name": "public.haben_openbuch_article_price()",
         "config": ["search_path=public, pg_temp"],

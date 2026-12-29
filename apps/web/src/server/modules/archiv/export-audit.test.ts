@@ -62,4 +62,15 @@ describe.skipIf(!testDatabaseUrl)("Änderungsprotokoll im Jahresarchiv: Notizen 
     expect(csv).not.toContain(sha256);
     expect(csv).not.toContain("987654321");
   });
+
+  it("nennt keine Kinder und keine persönlichen Angaben der Mitarbeiter", async () => {
+    const [e] = await sql`insert into employees (personalnummer, vorname, nachname, geburtsdatum, art, monatsgehalt, eintritt)
+      values (900, 'Jan', 'Archiv', '1980-01-01', 'minijob', 50000, '2025-01-01') returning id`;
+    await sql`insert into openbuch_mitarbeiter (id, angaben) values (${e!.id}, ${JSON.stringify({ kinder: [{ vorname: "Kim", geburtsdatum: "2015-01-01" }] })}::jsonb)`;
+    const rows = (await csvOfYear()).split("\r\n").filter((row) => row.includes(";openbuch_mitarbeiter;"));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain(e!.id as string);
+    expect(rows[0]).not.toMatch(/Kim|2015/);
+    await sql`delete from employees where id = ${e!.id}`;
+  });
 });
