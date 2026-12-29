@@ -333,7 +333,7 @@ test("Vorschläge markieren (Klick, Leertaste) und gemeinsam bestätigen", async
     const dialog = page.getByRole("dialog", { name: "Name und Zweck" });
     const automatik = dialog.getByRole("checkbox", { name: "Eindeutige Zahlungseingänge automatisch zuordnen" });
     await expect(automatik).not.toBeChecked();
-    await expect(automatik).toHaveAccessibleDescription(/Bestellnummer.*Die Gebühr bucht Haben dabei nicht/);
+    await expect(automatik).toHaveAccessibleDescription(/Bestellnummer.*Die Gebühr bucht OpenBuch dabei nicht/);
     await automatik.check();
     await dialog.getByRole("button", { name: "Speichern" }).click();
     await expect(dialog).toBeHidden();

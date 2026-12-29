@@ -25,8 +25,7 @@
 /* Suche und Filter über dem Kassenbuch (routes/_app/-kasse-filterleiste.tsx) */
 .kasse-filter { display: grid; grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(140px, 1fr)) auto; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
 .kasse-filter > p { grid-column: 1 / -1; margin: 0; }
-.kasse-storniert { color: var(--muted); }
-.kasse-storniert > :nth-child(3), .kasse-storniert > .num { opacity: 0.7; }
+.kasse-storniert, .kasse-storniert > .num, .kasse-storniert > .num * { color: var(--muted); }
 .kasse-grenze { display: block; margin: 0; color: var(--danger-ink); }
 .kasse-hinweis { align-items: center; justify-content: space-between; gap: 12px; }
 .kasse-hinweis > .btn { flex: none; }

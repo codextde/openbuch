@@ -45,7 +45,7 @@ export function Filterleiste({
           </select>
         )}
       </Field>
-      <Field label="Art der Zeile" hideLabel>
+      <Field label="Welche Zeilen" hideLabel>
         {(control) => (
           <select {...control} value={filter.art} onChange={(e) => setze({ art: e.target.value })}>
             <option value="">Alle Arten</option>
