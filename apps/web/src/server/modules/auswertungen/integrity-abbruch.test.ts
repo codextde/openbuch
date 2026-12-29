@@ -6,6 +6,7 @@ import nodemailer from "nodemailer";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { testDatabaseUrl, workerDocumentsDir } from "../../test-db.ts";
+import { openbuchMigrieren } from "../../db/openbuch-migrationen.ts";
 import { kopiereMigrationen } from "../../db/test-migrationen-kopie.ts";
 
 const MIGRATIONS = fileURLToPath(new URL("../../../../drizzle", import.meta.url));
@@ -51,6 +52,7 @@ describe.skipIf(!testDatabaseUrl)("Abgebrochene Prüfung von Kette und Siegeln (
     await sql`update vat_returns set status = 'sent', transfer_ticket = 'et1234567890', sent_at = now(), locked_at = now()
       where id = ${VORANMELDUNG}`;
     await migrate(drizzle(sql), { migrationsFolder: MIGRATIONS });
+    await openbuchMigrieren(sql, fileURLToPath(new URL("../../../../drizzle-openbuch", import.meta.url)));
 
     // Umgebung der App wie setupTestDb, ohne die eben angelegte Datenbank neu zu erzeugen
     Object.assign(process.env, {

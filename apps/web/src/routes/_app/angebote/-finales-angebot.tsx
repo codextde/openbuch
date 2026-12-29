@@ -11,6 +11,7 @@ import { QuoteHead } from "./-angebot-kopf.tsx";
 import { MailCard } from "./-angebot-mail.tsx";
 import { RecurringCard } from "./-laufende-leistungen.tsx";
 import { formatDate, formatDateTime } from "../../../lib/format.ts";
+import { KundenlinkCard } from "../../../components/KundenlinkCard.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { useAction } from "../../../lib/use-action.ts";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
@@ -134,6 +135,8 @@ export function FinalQuote({ data }: { data: Detail }) {
           <FactsCard quote={quote} />
 
           <InvoiceAttachments kind="angebot" ownerId={quote.id} attachments={data.attachments} editable={false} />
+
+          {!vertrieb && <KundenlinkCard key={String(quote.decidedAt)} kind="angebot" id={quote.id} />}
 
           <MailCard quote={quote} mails={data.mails} scheduledMail={data.scheduledMail} canRemind={data.canRemind} />
 
@@ -292,6 +295,11 @@ function AnswerCard({
                   </button>
                 )}
               </>
+            )}
+            {quote.decision === null && !vertrieb && (
+              <Link className="btn" to="/unterschreiben/$id" params={{ id: quote.id }}>
+                Unterschreiben lassen
+              </Link>
             )}
             {quote.decision === null && (
               <div className="actions" style={{ flexBasis: "100%", alignItems: "center", gap: 8 }}>

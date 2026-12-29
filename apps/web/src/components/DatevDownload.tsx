@@ -8,6 +8,8 @@ import { errorMessage, formatDate } from "../lib/format.ts";
 import { jahrText, monateImJahr } from "../lib/jahre.ts";
 import type { useAction } from "../lib/use-action.ts";
 import { getDatevSteuerVorschau } from "../server/functions/datev-export.ts";
+import { DatevBelegpaket } from "./datev/DatevBelegpaket.tsx";
+import { DatevNachbuchungen, DatevOffenHinweis, useDatevOffenes } from "./datev/DatevHinweise.tsx";
 import { DatevExportStand } from "./DatevExportStand.tsx";
 import { Field } from "./Field.tsx";
 import { buchungZiel } from "./Ledger.tsx";
@@ -47,12 +49,15 @@ export function DatevDownload({
   const [year, setYear] = useState(aktuellesJahr);
   const [zeitraumKey, setZeitraumKey] = useState("");
   const [steuer, setSteuer] = useState<(typeof STEUER)[number]["value"]>("getrennt");
+  const [belege, setBelege] = useState(false);
   const [exporte, setExporte] = useState(0);
   const [versuch, setVersuch] = useState(0);
   const period = datevZeitraumZuArt(zeitraumKey) ?? "jahr";
   const hint = useId();
   const filename = `EXTF_Buchungsstapel_${zeitraumKey ? `${year}-${zeitraumKey}` : year}.csv`;
-  const href = zeitraumKey ? `/api/datev/${year}?zeitraum=${zeitraumKey}` : `/api/datev/${year}`;
+  const query = new URLSearchParams({ ...(zeitraumKey ? { zeitraum: zeitraumKey } : {}), ...(belege ? { belege: "1" } : {}) }).toString();
+  const href = query ? `/api/datev/${year}?${query}` : `/api/datev/${year}`;
+  const offenes = useDatevOffenes(year, zeitraumKey, exporte);
 
   function onDownload(event: MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();
@@ -69,7 +74,7 @@ export function DatevDownload({
   }
 
   function download(stand?: string) {
-    const url = stand ? `${href}${zeitraumKey ? "&" : "?"}steuerStand=${stand}` : href;
+    const url = stand ? `${href}${query ? "&" : "?"}steuerStand=${stand}` : href;
     return (
       <div className="actions">
         <a className="btn btn-primary" href={url} download={filename} onClick={onDownload}>
@@ -103,6 +108,16 @@ export function DatevDownload({
             : "Wenn die Kanzlei die Voranmeldung in DATEV erstellt, berechnet DATEV die Steuer aus den Buchungen. Haben prüft, ob die Beträge je Konto auf den Cent stimmen."}
         </p>
       </div>
+      <div className="checkbox-hinted">
+        <label className="checkbox">
+          <input type="checkbox" checked={belege} onChange={(e) => setBelege(e.target.checked)} aria-describedby={`${hint}-belege`} />
+          Mit Belegbildern
+        </label>
+        <span id={`${hint}-belege`} className="field-hint">
+          Dazu ein ZIP mit den Originaldateien für DATEV Belegtransfer. Der Stapel verweist auf jedes Bild: erst die Belege hochladen, dann den Stapel einlesen.
+        </span>
+      </div>
+      <DatevOffenHinweis offenes={offenes} />
       {!saved ? (
         <span className="small muted">Zum Herunterladen erst speichern.</span>
       ) : steuer === "getrennt" ? (
@@ -111,7 +126,18 @@ export function DatevDownload({
         <SteuerVorschau key={`${year}/${period}/${versuch}`} year={year} period={period} download={download} />
       )}
       <NoticeBanner notice={notice} />
+      {belege && saved && <DatevBelegpaket year={year} zeitraumKey={zeitraumKey} modus="stapel" />}
       <DatevExportStand year={year} period={period} exporte={exporte} />
+      {saved && (
+        <DatevNachbuchungen
+          key={`${year}/${zeitraumKey}`}
+          year={year}
+          offenes={offenes}
+          steuerschluessel={steuer === "schluessel"}
+          belege={belege}
+          onExport={() => setExporte((n) => n + 1)}
+        />
+      )}
     </>
   );
 }
@@ -158,7 +184,7 @@ function SteuerVorschau({ year, period, download }: { year: number; period: stri
 }
 
 /** Ganzes Jahr, Quartal oder Monat; Monate in der Reihenfolge des Wirtschaftsjahres (#2881) */
-function ZeitraumFeld({ year, value, onChange }: { year: number; value: string; onChange: (key: string) => void }) {
+export function ZeitraumFeld({ year, value, onChange }: { year: number; value: string; onChange: (key: string) => void }) {
   const { wirtschaftsjahrBeginn } = useRouteContext({ from: "/_app" });
   return (
     <Field label="Zeitraum" style={{ minWidth: 160 }}>

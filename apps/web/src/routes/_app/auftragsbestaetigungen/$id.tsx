@@ -2,6 +2,7 @@ import { tabTitel } from "../../../lib/tab-titel.ts";
 import { deliveryStatus, formatCurrency } from "@haben/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ConfirmationInvoicesCard } from "../../../components/ConfirmationInvoicesCard.tsx";
+import { KundenlinkCard } from "../../../components/KundenlinkCard.tsx";
 import { DeliveryNotesCard } from "../../../components/DeliveryNotesCard.tsx";
 import { DeliveryStateCard } from "../../../components/DeliveryStateCard.tsx";
 import { DeliveryStatus } from "../../../components/DeliveryStatus.tsx";
@@ -85,6 +86,7 @@ function OrderConfirmationPage() {
             <DeliveryStateCard lines={lines} />
           </>
         )}
+        <KundenlinkCard kind="auftragsbestaetigung" id={confirmation.id} />
         <ConfirmationInvoicesCard confirmationId={confirmation.id} lines={lines} invoices={invoices} canCreate={schreiben} blocked={blocked} />
       </div>
     </>

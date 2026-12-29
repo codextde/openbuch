@@ -29,6 +29,9 @@ Die Dienste liegen in `apps/web/src/server/modules/`, ein Ordner je Fachbereich.
 | `fahrtenbuch` | Fahrzeuge, Fahrten und Kilometerstände, betrieblicher Anteil, Privatanteil mit den tatsächlichen Kosten, Export als CSV und PDF |
 | `textebene` | PDF-Text für die Suche in Belegen, Fremdrechnungen und dem Umzugsarchiv auslesen und nachtragen, OCR-Text aus dem API-Upload speichern |
 | `rechnungen` | Rechnungen, Angebote, Auftragsbestätigungen, Lieferscheine, Mahnungen, Anhänge, Nummernkreise, E-Rechnung und Versand; dazu lesend der Zahlungsstand einer Rechnung |
+| `kundenlinks` | Geheime Links zu festgeschriebenen Belegen: Anlegen, Zurückziehen, Verlauf, Zähler für Fehlversuche, Platzhalter `{kundenlink}` |
+| `online-zahlung` | Rechnungen online bezahlen über das Konto des Nutzers bei Stripe, Mollie oder PayPal: Zugänge, Zahlungen, Meldungen der Anbieter, Buchung über den Umsatzabruf ([Online bezahlen](kundenportal-bezahlen.md)) |
+| `kundenportal` | Öffentliche Seite unter `/k/<token>`: Zugang, Annahme und Ablehnung von Angeboten, Unterschrift, Rechtstexte, Widerruf ([Kundenportal](kundenportal.md)) |
 | `ablage` | Festgeschriebene Rechnungen und auf Wunsch Eingangsdokumente an ein Dokumentenarchiv übertragen |
 | `leistungen` | Abrechenbare Zeiteinträge je Kunde und ihre Abrechnung als Rechnung |
 | `weiterberechnung` | Teile gebuchter Belege, die Kunden weiterberechnet werden, ihre Grenze aus dem Journal und ihre Abrechnung als Rechnung; bucht nichts |

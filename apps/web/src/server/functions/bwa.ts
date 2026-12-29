@@ -1,7 +1,9 @@
 import { FORM01_ZEILEN, FORM43_ZEILEN } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { bwaBericht, bwaForm01Details, bwaWarum, bwaZeileDetails } from "../modules/auswertungen/index.ts";
+import { bwaAnsichtSuche, bwaAnsichtWahl } from "../../lib/bwa-ansichten.ts";
+import { bwaAnsicht, bwaBericht, bwaForm01Details, bwaWarum, bwaZeileDetails } from "../modules/auswertungen/index.ts";
+import { loadCompany, wirtschaftsjahrEinstellung } from "../modules/stammdaten/index.ts";
 import { readMiddleware } from "../middleware.ts";
 import { zeitraumSchema } from "./schemas.ts";
 
@@ -28,3 +30,12 @@ export const getBwaKonten = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
   .validator(z.object({ zeitraum: zeitraumSchema, zeile: z.enum(FORM01_ZEILEN) }))
   .handler(({ data }) => bwaForm01Details(data.zeitraum, data.zeile));
+
+/** Weitere Ansichten der BWA: Anteile, Jahresübersicht, Rückschau, Plan und Ist, Leistung und Zahlung */
+export const getBwaAnsicht = createServerFn({ method: "GET" })
+  .middleware([readMiddleware])
+  .validator(bwaAnsichtSuche)
+  .handler(async ({ data }) => {
+    const wahl = bwaAnsichtWahl(data, wirtschaftsjahrEinstellung(await loadCompany()));
+    return { wahl, bericht: await bwaAnsicht(wahl) };
+  });

@@ -13,6 +13,7 @@ import {
 } from "../../../components/DeliveryAddressFields.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { LieferscheineAbrechnenKnopf } from "../../../components/LieferscheineAbrechnen.tsx";
+import { KundenlinkCard } from "../../../components/KundenlinkCard.tsx";
 import { PdfVorschau } from "../../../components/PdfVorschau.tsx";
 import { TeilenKnopf } from "../../../components/Teilen.tsx";
 import { formatDate } from "../../../lib/format.ts";
@@ -92,6 +93,7 @@ function DeliveryNotePage() {
             </div>
           )}
           <Angaben data={data} />
+          <KundenlinkCard kind="lieferschein" id={data.id} />
           {!data.cancelled && !data.replacedBy && <LieferscheinKorrigieren data={data} />}
         </div>
       </div>

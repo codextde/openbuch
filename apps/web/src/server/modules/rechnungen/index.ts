@@ -6,6 +6,9 @@
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
 export { cancelledIds, onValidInvoice } from "./cancelled-invoices.ts";
+export { type BelegVersand, belegVersand } from "./mail-vorlagen.ts";
+export { documentGross } from "./mail-werte.ts";
+export { customerEmail } from "./mail-empfaenger.ts";
 export { customerDraft } from "./customer-draft.ts";
 export { factoringSchema } from "./factoring.ts";
 export {
@@ -13,6 +16,7 @@ export {
   addPostInvoiceAttachment,
   attachmentFileIssue,
   attachmentFileProblem,
+  listDraftAttachments,
   listInvoiceAttachments,
   loadInvoiceAttachment,
   removeInvoiceAttachment,
@@ -65,6 +69,7 @@ export {
   schonGemahnt,
 } from "./dunning.ts";
 export { dunningHoldsFor } from "./dunning-hold.ts";
+export { importedDunnings } from "./mahnung-altbestand.ts";
 export { type GemahnteRate, ratenplaeneFor, type RatenStand } from "./ratenzahlung.ts";
 export {
   ratenHindernis,
@@ -85,6 +90,7 @@ export {
   mailsForInvoice,
   mailsForQuote,
   outgoingMailSchema,
+  pflichtangaben,
   quoteMailDraft,
   quotesSentByMail,
   sendDunningMail,
@@ -231,10 +237,11 @@ export { DocumentPreviewError, documentPreview, documentPreviewSchema, type Docu
 export { DraftPdfError, invoiceDraftPdf, quoteDraftPdf, timesheetDraftPdf } from "./draft-pdf.ts";
 export { QuoteChoiceError } from "./quote-choices.ts";
 export { quoteDraftInputOf } from "./quote-draft-input.ts";
-export { calcLines, recurringCalculation } from "./quote-calculation.ts";
+export { calcLines, orderCalculation, orderLines, recurringCalculation } from "./quote-calculation.ts";
 export { quoteTemplate } from "./recurring-from-quote.ts";
 export { abschlagFromPlan, acceptedQuotePlans, PlanError, quotePlanOverview, type PlanDraft, type PlanRowOverview } from "./quote-plan.ts";
-export { setQuoteDecision } from "./quote-decision.ts";
+export { decideInTx, setQuoteDecision } from "./quote-decision.ts";
+export { lockQuote } from "./quote-lock.ts";
 export { quoteDraftSchema } from "./quote-draft-schema.ts";
 export { createQuoteDraft, createQuoteDraftInTransaction, deleteQuoteDraft, newQuoteDefaults, updateQuoteDraft } from "./quote-drafts.ts";
 export { QuoteError } from "./quote-error.ts";

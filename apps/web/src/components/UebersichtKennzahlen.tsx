@@ -20,7 +20,16 @@ export const ohneKennzahlen = (data: UebersichtDaten, vorStart: boolean) =>
   data.invoices.bank.every((a) => a.balance === null || (data.kleinunternehmer && a.purpose === "steuer"));
 
 /** Die Kennzahlenreihe der Übersicht: nur Zahlen, jede Karte mit der Frage, die man beim Draufschauen hat */
-export function UebersichtKennzahlen({ data, stand }: { data: UebersichtDaten; stand: VoranmeldungStand }) {
+export function UebersichtKennzahlen({
+  data,
+  stand,
+  mitKonto,
+}: {
+  data: UebersichtDaten;
+  stand: VoranmeldungStand;
+  /** Kontostand des ersten Kontos; entfällt neben der Karte „Konten“ */
+  mitKonto: boolean;
+}) {
   const { beratung, showVatPeriod, sent, vatRequired, ueberfaellig, periodOpen, zahllast, zahllastOffen, steuerkontoNoetig, taxShortfall, taxAccount } = stand;
   return (
     <div className="grid-4">
@@ -88,7 +97,7 @@ export function UebersichtKennzahlen({ data, stand }: { data: UebersichtDaten; s
         ...data.invoices.bank.filter((a) => a.balance !== null && a.purpose === "geschaeft"),
         ...data.invoices.bank.filter((a) => a.balance !== null && a.purpose !== "geschaeft" && a.purpose !== "steuer" && a.purpose !== "kreditkarte"),
       ]
-        .slice(0, 1)
+        .slice(0, mitKonto ? 1 : 0)
         .map((a) => (
           <div className="card" key={a.id}>
             <div className="kpi-label">Kontostand {a.name}</div>

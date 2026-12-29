@@ -7,10 +7,11 @@ import { BankverbindungenCard } from "../../components/BankverbindungenCard.tsx"
 import { BereicheCard } from "../../components/BereicheCard.tsx";
 import { ArchiveSearchCard } from "../../components/ArchiveSearchCard.tsx";
 import { ImportBereich } from "../../components/ImportBereich.tsx";
+import { NachDemVersandCards } from "../../components/kundenportal/NachDemVersandCards.tsx";
 import { getMigration } from "../../server/functions/archive.ts";
 import archiveStyles from "../../styles/archiv.css?url";
 import { ArchiveTargetCard } from "../../components/ArchiveTargetCard.tsx";
-import { DatevCard } from "../../components/DatevCard.tsx";
+import { DatevKarten } from "../../components/datev/DatevKarten.tsx";
 import { KontoabrufKarten } from "../../components/FintsCard.tsx";
 import { ExchangeRatesCard } from "../../components/ExchangeRatesCard.tsx";
 import { ExportCard } from "../../components/ExportCard.tsx";
@@ -25,7 +26,6 @@ import { CustomerNumberCard } from "../../components/CustomerNumberCard.tsx";
 import { NumberFormatCard } from "../../components/NumberFormatCard.tsx";
 import { NumberingCard } from "../../components/NumberingCard.tsx";
 import { PlanTemplatesCard } from "../../components/PlanTemplatesCard.tsx";
-import { QuoteReminderCard } from "../../components/QuoteReminderCard.tsx";
 import { InvoiceAttachments } from "../../components/InvoiceAttachments.tsx";
 import { getQuoteDefaultAttachments } from "../../server/functions/invoice-attachments.ts";
 import { MailCard } from "../../components/MailCard.tsx";
@@ -246,6 +246,7 @@ function SettingsPage() {
     archivJahre,
     datevJahre,
     datev,
+    datevAnpassung,
     chainHead,
     appVersions,
     databaseAccess,
@@ -307,7 +308,7 @@ function SettingsPage() {
               <NumberFormatCard company={company} date={numbering.invoice.date} />
               <PlanTemplatesCard templates={company.paymentPlanTemplates} />
               <InvoiceAttachments kind="standard" attachments={quoteDefaultAttachments} editable />
-              <QuoteReminderCard days={company.quoteReminderDays} />
+              <NachDemVersandCards reminderDays={company.quoteReminderDays} />
             </>
           )}
           {bereich === "belegtexte" && <BelegtexteCard texte={company.belegtexte} markenprofile={markenprofile} />}
@@ -371,7 +372,7 @@ function SettingsPage() {
               <SettingsImportCard neueInstanz={neueInstanz} />
               <ExportCard years={archivJahre} />
               <SettingsExportCard />
-              <DatevCard years={datevJahre} numbers={datev} />
+              <DatevKarten years={datevJahre} archivJahre={archivJahre} numbers={datev} anpassung={datevAnpassung} />
               <ArchiveTargetCard data={ablage} />
               {/* Bis #2116 stand das hier; ältere Prüfwert-Mails verlinken weiter ?bereich=export */}
               <p className="small muted" style={{ margin: 0 }}>

@@ -21,6 +21,10 @@ import {
   vertragAufgaben,
 } from "../../components/UebersichtAufgaben.tsx";
 import { umsatzsteuerAufgaben, voranmeldungStand } from "../../components/uebersicht-umsatzsteuer.ts";
+import { BelegUploadBereich, BelegUploadErgebnis, BelegUploadKnoepfe } from "../../components/uebersicht/BelegSchnellupload.tsx";
+import { Geschaeftsentwicklung } from "../../components/uebersicht/Geschaeftsentwicklung.tsx";
+import { KontenKarte, ohneKonten } from "../../components/uebersicht/KontenKarte.tsx";
+import { nichtsOffen, OffeneArbeitKarte } from "../../components/uebersicht/OffeneArbeitKarte.tsx";
 import { UebersichtAnpassen } from "../../components/UebersichtAnpassen.tsx";
 import { UebersichtKarten, type KartenInhalt } from "../../components/UebersichtKarten.tsx";
 import { LetzteRechnungen } from "../../components/UebersichtRechnungen.tsx";
@@ -31,18 +35,19 @@ import { getDauerbelegPreise } from "../../server/functions/bank-dauerbelege.ts"
 import { getInvoiceSummary } from "../../server/functions/invoices.ts";
 import { getMindestbestandWarnung } from "../../server/functions/liquiditaet.ts";
 import { getExpiringQuotes } from "../../server/functions/quotes.ts";
-import { getOverviewCards } from "../../server/functions/uebersicht.ts";
+import { getLaufendeVoranmeldung, getOverviewCards } from "../../server/functions/uebersicht.ts";
 import { getOverview } from "../../server/functions/vat.ts";
 import { getErinnerungenAnzahl } from "../../server/functions/zahlungserinnerung.ts";
 import { einrichtungsAufgaben } from "../../lib/einrichtung.ts";
 import { offeneAfaText } from "../../lib/offene-afa.ts";
 import { ermutigung, gruss } from "../../lib/begruessung.ts";
 import { useBereichAktiv } from "../../lib/use-bereich.ts";
+import diagramm from "../../styles/auswertungen.css?url";
 import styles from "../../styles/uebersicht.css?url";
 
 export const Route = createFileRoute("/_app/")({
   loader: async () => {
-    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen] = await Promise.all([
+    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, laufend] = await Promise.all([
       getOverview(),
       getInvoiceSummary(),
       getBackupStatus(),
@@ -51,10 +56,11 @@ export const Route = createFileRoute("/_app/")({
       getDauerbelegPreise(),
       getOverviewCards(),
       getErinnerungenAnzahl(),
+      getLaufendeVoranmeldung(),
     ]);
-    return { ...vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen };
+    return { ...vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, laufend };
   },
-  head: () => ({ meta: [{ title: tabTitel("Übersicht") }], links: [{ rel: "stylesheet", href: styles }] }),
+  head: () => ({ meta: [{ title: tabTitel("Übersicht") }], links: [diagramm, styles].map((href) => ({ rel: "stylesheet", href })) }),
   component: OverviewPage,
 });
 
@@ -260,14 +266,19 @@ function OverviewPage() {
   const satz = ermutigung(jetzt, geordnet.length === 0);
   // Steht die Voranmeldung nicht unter den sichtbaren Aufgaben (gesendet, keine Pflicht oder hinter „n weitere“), bleibt der Weg hier
   const voranmeldungOffen = geordnet.slice(0, shownAtFirst(geordnet.length)).some((todo) => todo.to === "/umsatzsteuer/$zeitraum");
+  const leer = ohneKennzahlen(data, stand.vorStart);
+  const kontenSichtbar = data.karten.some(({ id, sichtbar }) => id === "konten" && sichtbar);
   const inhalt: KartenInhalt = {
-    kennzahlen: ohneKennzahlen(data, stand.vorStart) ? null : <UebersichtKennzahlen data={data} stand={stand} />,
-    voranmeldungen: vatRequired || data.recent.length > 0 ? <LetzteVoranmeldungen data={data} elsterHinweise={elsterHinweise} /> : null,
+    geschaeftsentwicklung: leer ? null : <Geschaeftsentwicklung gespeichert={data.karten.find(({ id }) => id === "geschaeftsentwicklung")?.ansicht ?? "bwa"} />,
+    kennzahlen: leer ? null : <UebersichtKennzahlen data={data} stand={stand} mitKonto={!kontenSichtbar} />,
+    konten: ohneKonten(data.invoices) ? null : <KontenKarte bank={data.invoices.bank} kasse={data.invoices.kasse} abrufbar={data.invoices.abrufbar} />,
+    arbeit: nichtsOffen(data.invoices.arbeit, angebote) ? null : <OffeneArbeitKarte arbeit={data.invoices.arbeit} angebote={angebote} mahnwesen={mahnwesen} />,
+    voranmeldungen: vatRequired || data.recent.length > 0 ? <LetzteVoranmeldungen data={data} elsterHinweise={elsterHinweise} laufend={data.laufend} /> : null,
     rechnungen: <LetzteRechnungen recent={data.invoices.recent} schreiben={schreiben} />,
   };
 
   return (
-    <>
+    <BelegUploadBereich>
       <div className="page-head">
         <div>
           <div className="eyebrow">{formatLongDate(jetzt)}</div>
@@ -283,6 +294,12 @@ function OverviewPage() {
             </Link>
           )}
           <UebersichtAnpassen karten={data.karten} inhalt={inhalt} />
+          <BelegUploadKnoepfe />
+          {angebote && (
+            <Link to="/angebote/neu" className="btn">
+              Neues Angebot
+            </Link>
+          )}
           {schreiben && (
             <Link to="/rechnungen/neu" className="btn btn-primary">
               Neue Rechnung
@@ -293,6 +310,8 @@ function OverviewPage() {
 
       <p className="begruessung begruessung-fluss">{satz}</p>
 
+      <BelegUploadErgebnis />
+
       {data.mode === "simuliert" && vatRequired && elsterHinweise && <EricHinweis />}
 
       {data.kleinunternehmerStand && <KleinunternehmerHinweise stand={data.kleinunternehmerStand} />}
@@ -302,6 +321,6 @@ function OverviewPage() {
       <UebersichtAufgaben geordnet={geordnet} zeitraum={key} />
 
       <UebersichtKarten karten={data.karten} inhalt={inhalt} />
-    </>
+    </BelegUploadBereich>
   );
 }

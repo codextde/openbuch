@@ -193,6 +193,8 @@ export const DURCHLAEUFE = {
   "ueberweisungen-steuern": 152,
   // OpenBuch: Überweisung über FinTS an die nachgebaute Bank senden
   "ueberweisungen-senden": 153,
+  // Kundenportal: Einstellungen gelten für alle Belege der Firma, deshalb eigene Firma
+  kundenportal: 136,
   // Kontakte in OpenBuch: Einmalkunde, weitere Anschriften, Sammelaktionen, Zusammenführen, Kundenkonto und Import
   "openbuch-kontakte": 111,
   // Angestellte vom Einstellen bis zur gebuchten Entgeltabrechnung für Januar 2027: eigene Firma ohne weitere Mitarbeiter
@@ -281,9 +283,13 @@ export const MIT_DATEN_DATEIEN = [
   "belegvorschau.spec.ts",
   "bestaetigung.spec.ts",
   "bwa.spec.ts",
+  "bwa-ansichten.spec.ts",
+  "exporte.spec.ts",
+  "gewinnrechnung.spec.ts",
   "csp.spec.ts",
   "darlehen-unterlagen.spec.ts",
   "dateiauswahl.spec.ts",
+  "datev-paket.spec.ts",
   "datumsfelder.spec.ts",
   "einstellungen-export.spec.ts",
   "erloeskonten.spec.ts",
@@ -315,7 +321,9 @@ export const MIT_DATEN_DATEIEN = [
   "markenprofile.spec.ts",
   "mehrere-inhaber.spec.ts",
   "nav-einfahrbar.spec.ts",
+  "offene-posten.spec.ts",
   "planung.spec.ts",
+  "planungen.spec.ts",
   "platzhalter.spec.ts",
   "rechtsform.spec.ts",
   "referenzen.spec.ts",
@@ -330,6 +338,7 @@ export const MIT_DATEN_DATEIEN = [
   "vertrieb.spec.ts",
   "theme-picker.spec.ts",
   "uebersicht-anpassen.spec.ts",
+  "uebersicht-karten.spec.ts",
   "verfahrensdokumentation.spec.ts",
   "vertraege.spec.ts",
   "vorpruefung.spec.ts",
@@ -413,6 +422,9 @@ export const ETSY_PORT = PORT + 33;
 
 /** Nachgebaute Stripe-API in stripe-abruf.spec.ts (STRIPE_API_URL) */
 export const STRIPE_PORT = PORT + 41;
+
+/** Nachgebaute Zahlungsdienstleister für „Online bezahlen“ in kundenportal.spec.ts (STRIPE_API_URL) */
+export const ONLINE_ZAHLUNG_PORT = PORT + 112;
 
 /**
  * Nachgebauter Dienst des BZSt für die Bestätigung von USt-IdNrn. in belege-steuern-erklaerungen.spec.ts (EVATR_API_URL, #1385); jeder

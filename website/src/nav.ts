@@ -93,6 +93,7 @@ export const nav: Nav = [
           ["einrichtung-nummern", "Nummern"],
           ["einrichtung-vorgaben", "Weitere Einstellungen"],
           ["einrichtung-oberflaeche", "Übersicht und App"],
+          ["uebersicht-karten", "Karten der Übersicht"],
         ],
       },
       ["einrichtung-elster", "ELSTER einrichten"],
@@ -248,6 +249,15 @@ export const nav: Nav = [
           ["angebote-abrechnen", "Abrechnen"],
           ["auftragsbestaetigungen", "Auftragsbestätigungen"],
           ["lieferscheine", "Lieferscheine"],
+        ],
+      },
+      {
+        label: "Kundenportal",
+        collapsed: true,
+        items: [
+          ["kundenportal", "Links und Schutz"],
+          ["kundenportal-angebote", "Online annehmen"],
+          ["kundenportal-bezahlen", "Online bezahlen"],
         ],
       },
       {
@@ -542,6 +552,7 @@ export const nav: Nav = [
           ["umsatzsteuer-vorsteuer", "Vorsteuer und § 13b"],
           ["umsatzsteuer-rundung", "Rundung und Übernahmen"],
           ["umsatzsteuer-zm", "Zusammenfassende Meldung"],
+          ["umsatzsteuer-zm-monatlich", "ZM monatlich"],
           ["umsatzsteuer-sondergebiete", "Sondergebiete"],
         ],
       },
@@ -586,6 +597,7 @@ export const nav: Nav = [
         items: [
           ["auswertungen", "Überblick"],
           ["auswertungen-euer", "EÜR"],
+          ["auswertungen-gewinn", "EÜR und GuV, Vorjahr"],
           ["auswertungen-jahreswechsel", "Jahreswechsel"],
           ["auswertungen-korrektur", "Korrektur, Skonto"],
           ["auswertungen-uebernahme", "Übernommenes Journal"],
@@ -597,6 +609,7 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["auswertungen-offene-posten", "Offene Posten"],
+          ["auswertungen-posten-liste", "Offene-Posten-Liste"],
           ["auswertungen-kunden", "Kunden"],
           ["auswertungen-vertraege", "Verträge"],
         ],
@@ -606,7 +619,9 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["exporte", "Überblick"],
+          ["exporte-zeitraum", "Seite Exporte"],
           ["exporte-datev", "DATEV-Export"],
+          ["exporte-datev-belegbilder", "Belegbilder"],
           ["exporte-datev-aufbau", "Aufbau des Stapels"],
           ["exporte-datev-kostenstellen", "Kostenstellen"],
           ["exporte-personenkonten", "Personenkonten"],
@@ -623,6 +638,7 @@ export const nav: Nav = [
           ["bwa", "Überblick"],
           ["bwa-hinweise", "Kennzahlen, Hinweise"],
           ["bwa-zeilen", "Zeilen, Export"],
+          ["bwa-ansichten", "Weitere Ansichten"],
           ["bwa-abschreibungen", "Abschreibungen"],
           ["bwa-planung", "Planung"],
           ["bwa-bilanz", "Bilanzierende"],

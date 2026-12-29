@@ -57,7 +57,8 @@ export {
 } from "./nach-der-meldung.ts";
 export { type FreieQuelle, freieQuellen } from "./freie-buchungen.ts";
 export { ersetzteZeitraeume } from "./ersetzt.ts";
-export { quartalVon, ZM_POSTEN, zmAbweichungen, zmAbweichungenImJahr, type ZmAbweichung } from "./zm-pruefen.ts";
+export { quartalVon, ZM_POSTEN, zmAbweichungen, zmAbweichungenImJahr, zmAbweichungenImQuartal, type ZmAbweichung } from "./zm-pruefen.ts";
+export { ladeZmWechsel, speichereZmWechsel } from "./zm-monatlich.ts";
 export { bestaetigeZmNummern, zuBestaetigendeNummern } from "./zm-bestaetigung.ts";
 export { runDueUstIdPruefung, ungueltigeUstIdNrn, type UngueltigeUstId } from "./ustid-pruefung.ts";
 export { anteilZumRechnungsdatum, ausfuehrungMitFreigabe, belegTotals, parkart, PARKKONTEN, vorsteuerAnteile, ZWISCHENKONTEN } from "./vorsteuer-anteile.ts";

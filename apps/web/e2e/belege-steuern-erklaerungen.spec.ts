@@ -1111,6 +1111,43 @@ test("Seiten mit den Daten dieses Abschnitts ohne axe-Verstöße", async () => {
   await ohneAxeVerstoesse(page, ["/auswertungen", "/umsatzsteuer", `/umsatzsteuer/zm/${YEAR + 1}-Q1`, `/umsatzsteuer/zm/${YEAR - 2}-Q3`]);
 });
 
+// Zuletzt: Der Wechsel zu Monatsmeldungen gilt auch für alle Quartale danach
+test("Zusammenfassende Meldung: Lieferungen über 50.000 € im Quartal, mit einem Klick monatlich melden (§ 18a Abs. 1 UStG)", async () => {
+  const year = YEAR - 2;
+  await go("/rechnungen/neu");
+  await kundeWaehlen(page, "Donaublick GmbH · Wien");
+  await page.getByLabel("Rechnungsdatum").fill(`${year}-10-12`);
+  await editorAbschnittOeffnen(page, "Steuer und Währung");
+  await pickOption(page.getByRole("combobox", { name: "Umsatzsteuer", exact: true }), TAX_TREATMENTS.ig_lieferung.label);
+  await bezeichnungFeld(page, 1).fill("Messgeräte");
+  await page.getByLabel("Menge Position 1").fill("1");
+  await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("60.000,00");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
+  await warteAufSeite(page);
+  await page.getByRole("button", { name: "Festschreiben" }).click();
+  await bestaetigen(page, "Festschreiben");
+  await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible({ timeout: 30_000 });
+
+  await go(`/umsatzsteuer/zm/${year}-Q4`);
+  await expect(page.getByText(`übersteigen seit Oktober ${year} 50.000 € im Quartal. Die Meldung ist monatlich abzugeben`)).toBeVisible();
+  await page.getByRole("button", { name: `Ab Oktober ${year} monatlich melden` }).click();
+  await expect(page).toHaveURL(new RegExp(`/umsatzsteuer/zm/${year}-10$`));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Oktober ${year}`);
+  await expect(page.getByRole("table", { name: `Meldezeilen Oktober ${year}` })).toContainText("60.000 €");
+  await expect(page.getByText(/^Du meldest monatlich, sonstige Leistungen im letzten Monat/)).toBeVisible();
+  // Ein Quartal darin führt zum Monat; zurück geht es nicht, solange eines der vier Quartale davor über der Grenze lag
+  await go(`/umsatzsteuer/zm/${year}-Q4`);
+  await expect(page.getByRole("link", { name: `Zur Meldung Oktober ${year}` })).toBeVisible();
+  await go(`/umsatzsteuer/zm/${year + 1}-02`);
+  await page.getByRole("button", { name: "Wieder je Quartal melden" }).click();
+  await page.getByRole("region", { name: "Meldezeitraum" }).getByRole("button", { name: "Speichern" }).click();
+  await expect(
+    page.getByText(`Im 4. Quartal ${year} lagen die innergemeinschaftlichen Lieferungen über 50.000 €. So lange meldest du monatlich`),
+  ).toBeVisible();
+  await ohneAxeVerstoesse(page, [`/umsatzsteuer/zm/${year}-10`]);
+});
+
 test("Keine Fehler im Browser", async () => {
   expect(pageErrors).toEqual([]);
 });

@@ -1,9 +1,19 @@
-import { invoiceTemplateKind, joinEmails, MAX_EMAIL_RECIPIENTS, splitEmails, legalInfo, type DunningLevel, type MailTemplateKind } from "@haben/core";
+import {
+  invoiceTemplateKind,
+  joinEmails,
+  KUNDENLINK_PLATZHALTER,
+  MAX_EMAIL_RECIPIENTS,
+  splitEmails,
+  legalInfo,
+  type DunningLevel,
+  type MailTemplateKind,
+} from "@haben/core";
 import { invoiceFilename, legalLines, texts, type Language } from "@haben/dokumente";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Company } from "../stammdaten/index.ts";
 import { db, schema } from "../../db/index.ts";
+import { mitKundenlink, onlineVorgesehen, vorschlagMitKundenlink } from "../kundenlinks/index.ts";
 import { MAX_INVOICE_ATTACHMENTS } from "./attachment-limit.ts";
 import { dunningFilename } from "./dunning.ts";
 import { attachmentsForMail, listDraftAttachments, listInvoiceAttachments } from "./attachments.ts";
@@ -124,8 +134,16 @@ export async function invoiceMailDraft(invoiceId: string, senderName = "") {
   const invoice = await loadInvoice(invoiceId);
   const versand = await belegVersand(invoice);
   const { settings } = versand;
-  const values = invoiceValues(invoice, await documentGross(invoice), versand.company.zahlungslink);
-  const templates = mailChoices(versand, invoiceTemplateKind(invoice), invoice.language, values, senderName);
+  const online = await onlineVorgesehen(invoice);
+  const values = {
+    ...invoiceValues(invoice, await documentGross(invoice), versand.company.zahlungslink),
+    ...(online ? { zahlungslink: KUNDENLINK_PLATZHALTER } : {}),
+  };
+  const templates = await vorschlagMitKundenlink(
+    mailChoices(versand, invoiceTemplateKind(invoice), invoice.language, values, senderName),
+    online ? "bezahlen" : "rechnung",
+    invoice.language,
+  );
   const empfaenger = await empfaengerMitQuelle(invoice);
   return {
     to: empfaenger.to,
@@ -162,17 +180,20 @@ export async function deliverInvoiceMail(actor: string, invoiceId: string, input
   const { settings, company, marke, signatur } = await belegVersand(invoice);
   if (!settings) throw new MailError(NO_ACCESS);
   const extra = await attachmentsForMail(invoiceId, mail.attachmentIds);
-  return send(actor, {
-    kind: "rechnung",
-    to: mail.to,
-    ...(mail.ansprechpartnerCopy && ansprechpartnerEmailOf(invoice.buyer) ? { cc: ansprechpartnerEmailOf(invoice.buyer) } : {}),
-    ...blindCopy(mail, settings),
-    ...(marke ? { absender: marke } : {}),
-    subject: mail.subject,
-    ...mitSignatur(mail.body, signatur, pflichtangaben(company, invoice.language)),
-    attachments: [...(await invoiceAttachments(invoice)), ...extra],
-    invoiceId,
-  });
+  const attachments = [...(await invoiceAttachments(invoice)), ...extra];
+  return mitKundenlink(actor, { kind: "rechnung", id: invoiceId }, mail, ({ subject, body }) =>
+    send(actor, {
+      kind: "rechnung",
+      to: mail.to,
+      ...(mail.ansprechpartnerCopy && ansprechpartnerEmailOf(invoice.buyer) ? { cc: ansprechpartnerEmailOf(invoice.buyer) } : {}),
+      ...blindCopy(mail, settings),
+      ...(marke ? { absender: marke } : {}),
+      subject,
+      ...mitSignatur(body, signatur, pflichtangaben(company, invoice.language)),
+      attachments,
+      invoiceId,
+    }),
+  );
 }
 
 /** Für wiederkehrende Rechnungen: mit der Vorlage an die Adresse des Kunden, ohne Formular; auch für `senden` der REST-API. `anhaenge`: mit denen aus dem Entwurf (#2165), nie mit nachgereichten */
@@ -195,9 +216,16 @@ export async function dunningMailDraft(dunningId: string, senderName = "") {
   const { dunning, invoice } = await loadDunning(dunningId);
   const versand = await belegVersand(invoice);
   const { company, settings } = versand;
-  const values = dunningValues(dunning, invoice, versand.company.zahlungslink, await gemahnteFaelligkeit(dunning, invoice));
+  const online = await onlineVorgesehen(invoice);
+  const werte = dunningValues(dunning, invoice, versand.company.zahlungslink, await gemahnteFaelligkeit(dunning, invoice));
+  // Der feste Zahlungslink kennt die Mahngebühr, der Kundenlink nur die Rechnung
+  const values = online && !werte.zahlungslink ? { ...werte, zahlungslink: KUNDENLINK_PLATZHALTER } : werte;
   const kind: MailTemplateKind = `mahnung-${dunning.level as DunningLevel}`;
-  const templates = mailChoices(versand, kind, "de", values, senderName, invoice.documentType);
+  const templates = await vorschlagMitKundenlink(
+    mailChoices(versand, kind, "de", values, senderName, invoice.documentType),
+    online ? "bezahlen" : "rechnung",
+    "de",
+  );
   const empfaenger = await empfaengerMitQuelle(invoice, "mahnung");
   return {
     to: empfaenger.to,
@@ -221,18 +249,21 @@ export async function sendDunningMail(actor: string, dunningId: string, input: O
   await assertNotHeld(invoice, today);
   const { settings, company, marke, signatur } = await belegVersand(invoice);
   if (!settings) throw new MailError(NO_ACCESS);
-  return send(actor, {
-    kind: "mahnung",
-    to: mail.to,
-    ...(mail.ansprechpartnerCopy && ansprechpartnerEmailOf(invoice.buyer) ? { cc: ansprechpartnerEmailOf(invoice.buyer) } : {}),
-    ...blindCopy(mail, settings),
-    ...(marke ? { absender: marke } : {}),
-    subject: mail.subject,
-    ...mitSignatur(mail.body, signatur, pflichtangaben(company)),
-    attachments: [await generatedPdfAttachment(dunningFilename(dunning.level as DunningLevel, invoice.number!, company.name), dunning)],
-    invoiceId: invoice.id,
-    dunningId,
-  });
+  const attachments = [await generatedPdfAttachment(dunningFilename(dunning.level as DunningLevel, invoice.number!, company.name), dunning)];
+  return mitKundenlink(actor, { kind: "mahnung", id: dunningId }, mail, ({ subject, body }) =>
+    send(actor, {
+      kind: "mahnung",
+      to: mail.to,
+      ...(mail.ansprechpartnerCopy && ansprechpartnerEmailOf(invoice.buyer) ? { cc: ansprechpartnerEmailOf(invoice.buyer) } : {}),
+      ...blindCopy(mail, settings),
+      ...(marke ? { absender: marke } : {}),
+      subject,
+      ...mitSignatur(body, signatur, pflichtangaben(company)),
+      attachments,
+      invoiceId: invoice.id,
+      dunningId,
+    }),
+  );
 }
 
 /** Versand zu einer Rechnung samt ihrer Mahnungen und Ratenzahlungen, neueste zuerst */
@@ -289,7 +320,7 @@ export async function quoteMailDraft(quoteId: string, senderName = "", kind: Quo
   const versand = await belegVersand(quote);
   const { settings } = versand;
   const values = quoteValues(quote);
-  const templates = mailChoices(versand, kind, quote.language, values, senderName);
+  const templates = await vorschlagMitKundenlink(mailChoices(versand, kind, quote.language, values, senderName), "angebot", quote.language);
   const empfaenger = await empfaengerMitQuelle(quote, "angebot");
   return {
     to: empfaenger.to,
@@ -322,16 +353,19 @@ export async function deliverQuoteMail(actor: string, quoteId: string, input: In
   const { settings, company, marke, signatur } = await belegVersand(quote);
   if (!settings) throw new MailError(NO_ACCESS);
   const extra = await quoteAttachmentsForMail(quoteId, mail.attachmentIds);
-  return send(actor, {
-    kind,
-    to: mail.to,
-    ...blindCopy(mail, settings),
-    ...(marke ? { absender: marke } : {}),
-    subject: mail.subject,
-    ...mitSignatur(mail.body, signatur, pflichtangaben(company, quote.language)),
-    attachments: [await generatedPdfAttachment(quoteFilename(quote), quote), ...extra],
-    quoteId,
-  });
+  const attachments = [await generatedPdfAttachment(quoteFilename(quote), quote), ...extra];
+  return mitKundenlink(actor, { kind: "angebot", id: quoteId }, mail, ({ subject, body }) =>
+    send(actor, {
+      kind,
+      to: mail.to,
+      ...blindCopy(mail, settings),
+      ...(marke ? { absender: marke } : {}),
+      subject,
+      ...mitSignatur(body, signatur, pflichtangaben(company, quote.language)),
+      attachments,
+      quoteId,
+    }),
+  );
 }
 
 /** Versand eines Angebots, neueste zuerst */
