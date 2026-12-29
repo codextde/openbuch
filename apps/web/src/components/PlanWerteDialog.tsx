@@ -17,11 +17,13 @@ import {
 import { type FormEvent, useId, useState } from "react";
 import { useAction } from "../lib/use-action.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
-import type { PlanKonto } from "../server/modules/auswertungen/index.ts";
+import type { PlanSeite } from "../server/modules/auswertungen/index.ts";
 import { Field } from "./Field.tsx";
 import { FormDialog } from "./FormDialog.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
 import { Select } from "./Select.tsx";
+
+type PlanKonto = PlanSeite["konten"][number];
 
 /*
  * Beträge eines Plans von Hand (AU-056 bis AU-058): je Kostenart und Monat, auch als Jahresbetrag gleichmäßig verteilt, oder als eigene
