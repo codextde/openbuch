@@ -1,8 +1,15 @@
 import { isKapitalgesellschaft, ownerLabels } from "@haben/core";
+import { useRouter } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { DatumFeld } from "../../../components/DatumFeld.tsx";
 import { Field } from "../../../components/Field.tsx";
+import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { Select, type SelectOption } from "../../../components/Select.tsx";
 import { formatDate } from "../../../lib/format.ts";
+import { useAction } from "../../../lib/use-action.ts";
+import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
+import { setzeAbbuchungFn } from "../../../server/functions/beleg-zahlung.ts";
+import { ZahlungsangabenZeile } from "./-beleg-zahlungsangaben.tsx";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 
@@ -22,14 +29,34 @@ export function Bezahlung({ f, data }: { f: DocumentFormState; data: Detail }) {
   const { payment, setPayment, erstattetBezahltes, setErstattetBezahltes, gross, touch } = f;
   const optionen: SelectOption[] = [
     { value: "bank", label: "Über das Geschäftskonto", description: "Die Zahlung ordnest du im Bankabgleich zu." },
+    { value: "abbuchung", label: "Wird abgebucht", description: "Der Lieferant zieht ein. Der Beleg bleibt offen, steht aber nicht unter Überweisungen." },
     { value: "privat", label: ownerLabels(data.rechtsform).documentPaid },
     { value: "kasse", label: "Bar aus der Kasse", description: "Haben legt eine Zeile im Kassenbuch an." },
   ];
+  const router = useRouter();
+  const setzeAbbuchung = useServerFn(setzeAbbuchungFn);
+  const { run, notice } = useAction();
+  const bucht = useRecht("buchen");
+  const abbuchung = data.zahlungsweg?.angaben.abbuchung ?? false;
+  /** „Wird abgebucht“ ist Bank mit einer Angabe daneben (beleg-zahlungsangaben), die gleich gespeichert wird */
+  function waehle(next: string) {
+    const neu = next === "abbuchung" ? "bank" : (next as typeof payment);
+    if (neu !== payment) touch(setPayment)(neu);
+    if ((next === "abbuchung") === abbuchung || neu !== "bank") return;
+    void run(async () => {
+      await setzeAbbuchung({ data: { documentId: data.document.id, abbuchung: next === "abbuchung" } });
+      await router.invalidate();
+    });
+  }
   return (
     <div className="beleg-bezahlung">
       <Field label="Bezahlung" hint={data.paymentHint ? <BezahlungHinweis f={f} data={data} /> : undefined}>
-        {(control) => <Select {...control} value={payment} options={optionen} onChange={(next) => touch(setPayment)(next as typeof payment)} />}
+        {(control) => <Select {...control} value={payment === "bank" && abbuchung ? "abbuchung" : payment} options={optionen} onChange={waehle} />}
       </Field>
+      <NoticeBanner notice={notice} />
+      {payment === "bank" && data.zahlungsweg && data.document.status !== "gebucht" && (
+        <ZahlungsangabenZeile documentId={data.document.id} weg={data.zahlungsweg} inhaber={bucht && !f.fieldsDisabled} />
+      )}
       {/* Nur bei privat bezahlt (#3625): der Tag des Abflusses, vorbelegt mit dem Belegdatum und nicht davor */}
       {payment === "privat" && (
         <Field

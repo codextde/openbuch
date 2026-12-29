@@ -45,6 +45,11 @@ export async function belegZahlungsHistorie(q: Db | Tx, ids: string[]): Promise<
         select id, document_id, -amount, reverses_id, date, created_at, 'verrechnung' from document_settlements
          where ${inArray(schema.documentSettlements.documentId, block)}
         union all
+        -- Später bar oder privat bezahlt: Die Buchung selbst ist die Zahlung (belegzahlung)
+        select s.journal_entry_id, s.document_id, -s.amount, o.journal_entry_id, s.date, s.created_at, 'allocation'
+          from openbuch_belegzahlungen s left join openbuch_belegzahlungen o on o.id = s.reverses_id
+         where ${inArray(sql`s.document_id`, block)}
+        union all
         select id, document_id, -amount, reverses_id, date, created_at, 'ausbuchung' from write_offs
          where ${inArray(schema.writeOffs.documentId, block)} and ${inArray(schema.writeOffs.kind, OHNE_ENTGELTMINDERUNG)}
       ) zahlungen order by zahlungen.datum, created_at, id`);

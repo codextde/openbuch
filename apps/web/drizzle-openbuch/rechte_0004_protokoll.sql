@@ -1,8 +1,8 @@
--- Grund eines Stornos zu Rechnung, freier Buchung und Kasse; Belege haben ihn in document_cancellations
+-- Grund eines Stornos zu Rechnung und freier Buchung; Belege haben ihn in document_cancellations, die Kasse im Text der Gegenzeile
 CREATE TABLE openbuch_stornogruende (
-  -- Stornorechnung, Gegenbuchung oder Gegenzeile im Kassenbuch
+  -- Stornorechnung oder Gegenbuchung
   id uuid PRIMARY KEY,
-  art text NOT NULL CHECK (art IN ('rechnung', 'buchung', 'kasse')),
+  art text NOT NULL CHECK (art IN ('rechnung', 'buchung')),
   grund text NOT NULL CHECK (length(btrim(grund)) BETWEEN 1 AND 500),
   von text NOT NULL,
   erstellt_at timestamptz NOT NULL DEFAULT now()

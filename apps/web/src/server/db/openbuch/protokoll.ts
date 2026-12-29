@@ -3,7 +3,7 @@ import { bigint, boolean, integer, pgTable, text, timestamp, uuid } from "drizzl
 /** Grund eines Stornos (drizzle-openbuch/rechte_0004_protokoll.sql); `id` ist der stornierende Datensatz */
 export const openbuchStornogruende = pgTable("openbuch_stornogruende", {
   id: uuid("id").primaryKey(),
-  art: text("art").$type<"rechnung" | "buchung" | "kasse">().notNull(),
+  art: text("art").$type<"rechnung" | "buchung">().notNull(),
   grund: text("grund").notNull(),
   von: text("von").notNull(),
   erstelltAt: timestamp("erstellt_at", { withTimezone: true }).notNull().defaultNow(),

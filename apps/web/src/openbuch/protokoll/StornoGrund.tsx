@@ -5,7 +5,6 @@ import { Select } from "../../components/Select.tsx";
 const UEBLICH = {
   rechnung: ["Falscher Betrag", "Falscher Kunde", "Doppelt gestellt", "Leistung nicht erbracht", "Auftrag zurückgezogen"],
   buchung: ["Falscher Betrag", "Falsches Konto", "Falsches Datum", "Doppelt gebucht"],
-  kasse: ["Falscher Betrag", "Falsches Datum", "Doppelt erfasst", "Gehört nicht in die Kasse"],
 } as const;
 
 const ANDERER = "anderer";

@@ -24,6 +24,7 @@ import { formatDate } from "../../../lib/format.ts";
 import { today } from "../../today.ts";
 import { zuKlaerenHinweis } from "../austausch/index.ts";
 import { transitOffenAm } from "../buchhaltung/index.ts";
+import { ausgeblendeteUmsaetze } from "../bank/index.ts";
 import { kleinunternehmerForMonth, loadCompany } from "../stammdaten/index.ts";
 import {
   abgegebeneZeitraeume,
@@ -78,6 +79,17 @@ async function faelligeVorlagenHinweise(zeitraum: Zeitraum, heute: string): Prom
   ];
 }
 
+/** Ausgeblendete Umsätze der Geschäftskonten mit Summe und Gründen: gebucht ist davon nichts */
+async function ausgeblendeteHinweise({ von, bis }: Zeitraum): Promise<PreflightIssue[]> {
+  const gruppen = await ausgeblendeteUmsaetze(von, bis);
+  if (gruppen.length === 0) return [];
+  const anzahl = gruppen.reduce((n, g) => n + g.anzahl, 0);
+  const summe = gruppen.reduce((s, g) => s + g.summe, 0);
+  const gruende = gruppen.map((g) => (g.anzahl > 1 ? `${g.grund} (${g.anzahl})` : g.grund)).join(", ");
+  const text = `${anzahl} ${anzahl === 1 ? "Bankumsatz ist" : "Bankumsätze sind"} ausgeblendet und nicht gebucht, zusammen ${formatEuro(summe)}: ${gruende}.`;
+  return [{ tone: "info", text, link: "/bank", ausgeblendet: true, kenntnis: true }];
+}
+
 interface Angaben {
   /** Wenn der Aufrufer ihn schon hat */
   abgleich?: Abgleich | undefined;
@@ -101,6 +113,7 @@ export async function vorpruefung(
   return [
     ...(await kontenZuKurz(zeitraum, heute)),
     ...(await faelligeVorlagenHinweise(zeitraum, heute)),
+    ...(await ausgeblendeteHinweise(zeitraum)),
     ...(await preflight(period, figures, meldung)),
     ...(await geparktHinweis(zeitraum.bis)),
     ...abgleichIssues(abgleich ?? (await vatAbgleich(period)), meldung),

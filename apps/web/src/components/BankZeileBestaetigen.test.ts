@@ -34,6 +34,7 @@ vi.mock("@tanstack/react-start", () => ({
   },
 }));
 vi.mock("../server/functions/bank-bestaetigen.ts", () => ({ confirmProposalsFn: {} }));
+vi.mock("../server/functions/bank-abgleich.ts", () => ({ ordneMehrereZuFn: {}, suchePostenFn: {} }));
 vi.mock("../lib/use-action.ts", () => ({
   useAction: () => ({ busy: false, notice: null, setNotice: (m: unknown) => lage.meldungen.push(m), run: (arbeit: () => Promise<unknown>) => arbeit() }),
 }));
@@ -180,7 +181,7 @@ describe("Knopf in der Zeile (#1631)", () => {
 });
 
 describe("Einen Umsatz bestätigen (#1631)", () => {
-  const umsaetze = ["a7", "b9", "c3"].map((id) => ({ id, bestaetigung: { text: "Erlöse 19 %" } }));
+  const umsaetze = ["a7", "b9", "c3"].map((id) => ({ id, bestaetigung: { text: "Erlöse 19 %" }, open: 11900, hint: "vorschlag" }));
 
   it("bucht nur diesen Umsatz und lässt die anderen Markierungen stehen", async () => {
     await useBestaetigen(umsaetze).bestaetige("b9", { rollen: true });
@@ -194,7 +195,7 @@ describe("Einen Umsatz bestätigen (#1631)", () => {
 
 describe("Dieselbe Zeile noch einmal (#1631)", () => {
   it("nimmt die gebuchte Zeile nicht noch einmal an, solange die alte Liste dasteht", async () => {
-    const b = useBestaetigen([{ id: "a7", bestaetigung: { text: "Erlöse 19 %" } }]);
+    const b = useBestaetigen([{ id: "a7", bestaetigung: { text: "Erlöse 19 %" }, open: 11900, hint: "vorschlag" }]);
     await b.bestaetige("a7", { rollen: true });
     await b.bestaetige("a7", { rollen: true });
     expect(lage.gebucht).toHaveLength(1);

@@ -17,6 +17,9 @@ import type { DocumentFormState } from "./-beleg-zustand.ts";
 type Treffer = Umsaetze["treffer"][number];
 type Eingaben = Parameters<typeof getBelegUmsaetze>[0]["data"];
 
+/** Wer nur Belege erfasst, sieht keine Umsätze */
+export const useSiehtUmsaetze = () => [useRecht("buchen"), useRecht("bank", "lesen"), useIstKanzlei()].some(Boolean);
+
 export function BelegUmsaetze({
   f,
   data,
@@ -27,8 +30,7 @@ export function BelegUmsaetze({
   /** Öffnet die Rückfrage zum Buchen mit diesem Umsatz */
   onZuordnen?: ((umsatz: UmsatzAmBeleg) => void) | undefined;
 }) {
-  // Wer nur Belege erfasst, sieht keine Umsätze
-  const siehtUmsaetze = [useRecht("buchen"), useRecht("bank", "lesen"), useIstKanzlei()].some(Boolean);
+  const siehtUmsaetze = useSiehtUmsaetze();
   const { stand, veraltet } = useUmsaetze(siehtUmsaetze ? umsatzEingaben(f, data) : null);
   // Am ungebuchten Beleg sind die Felder nur für die Steuerberatung schreibgeschützt; die Bank sieht sie nicht
   const rolle = f.readOnly ? "steuerberatung" : "inhaber";
@@ -53,7 +55,21 @@ export function BelegUmsaetze({
           gbr={data.gbrPartners !== null}
         />
       )}
+      {stand?.umsaetze.andererBetrag && <AndererBetrag umsatz={stand.umsaetze.andererBetrag} rolle={rolle} />}
     </div>
+  );
+}
+
+/** Der Beleg ist zu einem Umsatz hochgeladen, nennt aber einen anderen Betrag, etwa vor Trinkgeld oder bei einer Teilzahlung */
+function AndererBetrag({ umsatz, rolle }: { umsatz: UmsatzAmBeleg; rolle: string }) {
+  return (
+    <p className="field-hint">
+      Hochgeladen zum{" "}
+      <VorgangLink vorgang={{ to: "/bank", umsatz: umsatz.id }} rolle={rolle}>
+        Umsatz vom {formatDate(umsatz.bookingDate)}
+      </VorgangLink>{" "}
+      über {formatEuro(umsatz.amount)}. Der Beleg nennt einen anderen Betrag; ordne ihn nach dem Buchen im Bankabgleich zu.
+    </p>
   );
 }
 
@@ -102,7 +118,7 @@ function useUmsaetze(eingaben: Eingaben | null): { stand: Stand | null; veraltet
       gefragt.current = true;
       laden({ data: gefragte })
         .then(setze)
-        .catch(() => setze({ treffer: [], belegdatum: null }));
+        .catch(() => setze({ treffer: [], belegdatum: null, andererBetrag: null }));
     }, wartezeit);
     return () => {
       gilt = false;
@@ -123,7 +139,7 @@ export function UmsatzHinweis({
   onZuordnen,
   gbr = false,
 }: {
-  umsaetze: Umsaetze;
+  umsaetze: Pick<Umsaetze, "treffer" | "belegdatum">;
   payment: DocumentFormState["payment"];
   documentDate: string;
   rolle: string;

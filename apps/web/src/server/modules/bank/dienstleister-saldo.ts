@@ -6,6 +6,7 @@ import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { bankDuplicateConfirmedSql } from "../../db/bank-open.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { importGilt } from "../../db/openbuch/bankabgleich.ts";
 import { today } from "../../today.ts";
 import { BankError } from "./bank-error.ts";
 
@@ -52,7 +53,7 @@ export async function anfangsbestandMoeglich(q: Db | Tx, konto: { id: string; pu
   const [mitSalden] = await q
     .select({ id: bi.id })
     .from(bi)
-    .where(and(eq(bi.bankAccountId, konto.id), isNotNull(bi.closingBalance)))
+    .where(and(eq(bi.bankAccountId, konto.id), isNotNull(bi.closingBalance), importGilt))
     .limit(1);
   return !mitSalden;
 }

@@ -12,7 +12,6 @@ describe.skipIf(!testDatabaseUrl)("Änderungsprotokoll (Postgres)", () => {
   let sql: postgres.Sql;
   let protokoll: typeof import("./index.ts");
   let buchhaltung: typeof import("../buchhaltung/index.ts");
-  let bank: typeof import("../bank/index.ts");
   let rechnungen: typeof import("../rechnungen/index.ts");
   let contacts: typeof import("../stammdaten/contacts.ts");
   let geraet: typeof import("../../anmeldung-geraet.ts");
@@ -23,7 +22,6 @@ describe.skipIf(!testDatabaseUrl)("Änderungsprotokoll (Postgres)", () => {
     sql = await setupTestDb();
     protokoll = await import("./index.ts");
     buchhaltung = await import("../buchhaltung/index.ts");
-    bank = await import("../bank/index.ts");
     rechnungen = await import("../rechnungen/index.ts");
     contacts = await import("../stammdaten/contacts.ts");
     geraet = await import("../../anmeldung-geraet.ts");
@@ -130,31 +128,28 @@ describe.skipIf(!testDatabaseUrl)("Änderungsprotokoll (Postgres)", () => {
     const rechnung = await rechnungen.finalizeInvoice("max", entwurf.id, kleinunternehmerStand);
     const storno = await rechnungen.cancelInvoice("max", rechnung.id, heute, "Falscher Kunde");
 
-    const buchung = await buchhaltung.createManualEntry(
-      "max",
-      {
-        date: "2026-10-01",
-        description: "Umbuchung",
-        lines: [
-          { account: "3510", debit: 50_00, credit: 0 },
-          { account: "2900", debit: 0, credit: 50_00 },
-        ],
-      },
-      heute,
-    );
-    const gegen = await buchhaltung.reverseManualEntry("max", buchung, undefined, heute, "Falsches Konto");
-    const ohne = await bank.createCashEntry("max", { kind: "einlage", date: "2026-10-01", amount: 50_00, text: "Wechselgeld" }, heute);
-    const mit = await bank.createCashEntry("max", { kind: "einlage", date: "2026-10-01", amount: 20_00, text: "Wechselgeld" }, heute);
-    const kasse = await bank.reverseCashEntry("max", mit.id, heute, "Doppelt erfasst");
-    const still = await bank.reverseCashEntry("max", ohne.id, heute);
+    const umbuchen = () =>
+      buchhaltung.createManualEntry(
+        "max",
+        {
+          date: "2026-10-01",
+          description: "Umbuchung",
+          lines: [
+            { account: "3510", debit: 50_00, credit: 0 },
+            { account: "2900", debit: 0, credit: 50_00 },
+          ],
+        },
+        heute,
+      );
+    const gegen = await buchhaltung.reverseManualEntry("max", await umbuchen(), undefined, heute, "Falsches Konto");
+    const still = await buchhaltung.reverseManualEntry("max", await umbuchen(), undefined, heute);
 
-    expect(await buchhaltung.stornoGruende([storno.id, gegen, kasse.id, still.id])).toEqual({
+    expect(await buchhaltung.stornoGruende([storno.id, gegen, still])).toEqual({
       [storno.id]: "Falscher Kunde",
       [gegen]: "Falsches Konto",
-      [kasse.id]: "Doppelt erfasst",
     });
     expect((await sql`select distinct von from openbuch_stornogruende`).map(({ von }) => von)).toEqual(["max"]);
-    expect((await seite({ bereich: "buchhaltung" })).filter(({ was }) => was === "Grund eines Stornos")).toHaveLength(3);
+    expect((await seite({ bereich: "buchhaltung" })).filter(({ was }) => was === "Grund eines Stornos")).toHaveLength(2);
   });
 
   it("merkt sich das Gerät je Anmeldung, die IP-Adresse nur auf Wunsch und höchstens 90 Tage", async () => {

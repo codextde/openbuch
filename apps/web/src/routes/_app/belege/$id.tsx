@@ -21,6 +21,7 @@ import { rolltWaagrecht } from "../../../lib/rollbereich.ts";
 import { FILE_PREVIEW } from "../../../lib/vorschau.ts";
 import { getBelegFundstellen } from "../../../server/functions/belegseiten.ts";
 import { getDocumentDetail } from "../../../server/functions/documents.ts";
+import zahlungStyles from "../../../styles/beleg-zahlung.css?url";
 import { ConfirmDialog, INPUT_SELECTOR, isDialogOpen } from "../../../components/ConfirmDialog.tsx";
 import { VerlassenNachfragen } from "../../../components/VerlassenNachfragen.tsx";
 import { BELEG_WECHSEL_GRUPPE } from "../../../lib/tastenkuerzel.ts";
@@ -42,6 +43,7 @@ export const Route = createFileRoute("/_app/belege/$id")({
   loader: ({ params }) => getDocumentDetail({ data: params.id }),
   head: ({ loaderData }) => ({
     meta: [{ title: tabTitel(loaderData?.document.supplierName || "Beleg") }],
+    links: [{ rel: "stylesheet", href: zahlungStyles }],
   }),
   component: DocumentPage,
 });
@@ -148,6 +150,7 @@ function DocumentPage() {
               ausgeglichen={data.ausgeglichen}
               rolle={rolle}
               zahlungVonHand={data.zahlungVonHand}
+              data={data}
             />
             <DocumentArchive ablage={data.ablage} />
             <BelegVerrechnung documentId={doc.id} supplier={doc.supplierName} readOnly={!inhaber || !bucht} />
@@ -206,6 +209,7 @@ function BelegMeldungen({ data, inhaber, geprueft }: { data: Detail; inhaber: bo
         lieferant={data.lieferantBank}
         inhaber={inhaber}
         booked={doc.lockedAt !== null}
+        vonHand={Boolean(data.zahlungsweg?.angaben.iban)}
       />
       {/* key: Beim Wechsel zu einem anderen Beleg gilt der Hinweis als mitgeladen, die Seite springt nicht */}
       <KiIbanHinweis key={doc.id} abweichung={data.kiIbanAbweichung} />

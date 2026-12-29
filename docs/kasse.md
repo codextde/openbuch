@@ -8,6 +8,8 @@ description: >-
 
 Unter **Kasse** führst du das Kassenbuch für Bargeld: jede Bewegung mit fortlaufender Nummer, Datum, Text, Betrag und dem Bestand danach. Wer nur selten bar bezahlt, braucht es meist nicht; privat ausgelegte Belege laufen über **Privat bezahlt** (siehe [Belege](belege-bezahlen.md#bezahlung)).
 
+Tageseinnahmen vom Z-Bon mit Kartenzahlungen und Trinkgeld, Ausgaben ohne Beleg, Erstattungen, den Anfangsbestand und Differenzen buchst du wie unter [Kasse im Laden](kasse-laden.md) beschrieben.
+
 ## Was ins Kassenbuch kommt
 
 | Art | Buchung (SKR03, SKR04 in Klammern) | Wann |
@@ -31,7 +33,7 @@ Bei Abhebung und Einzahlung ordnest du den Umsatz auf dem Bankkonto im [Bankabgl
 - Jede Zeile wird sofort gebucht und festgeschrieben. Ändern oder Löschen geht nicht (GoBD), auch nicht in der Datenbank.
 - Eine falsche Zeile hebst du mit **Stornieren** auf: Haben schreibt eine Gegenzeile mit neuer Nummer und heutigem Datum und bucht auf denselben Konten gegen (nach einem Wechsel des Kontenrahmens auf den entsprechenden). Den Grund kannst du dazuschreiben.
 
-    Danach trägst du sie richtig neu ein. Bar bezahlte Belege sind gebucht und lassen sich hier nicht stornieren; das geht am Beleg selbst mit **Beleg stornieren**, dann schreibt Haben die Gegenzeile ins Kassenbuch (siehe [Belege](belege-stornieren.md)).
+    Danach trägst du sie richtig neu ein; **Ändern …** erledigt [beides in einem Schritt](kasse-laden.md#zeile-ändern-oder-stornieren). Bar bezahlte Belege sind gebucht und lassen sich hier nicht stornieren; das geht am Beleg selbst mit **Beleg stornieren**, dann schreibt Haben die Gegenzeile ins Kassenbuch (siehe [Belege](belege-stornieren.md)).
 - Der Kassenbestand darf an keinem Tag negativ sein. Würde eine Zeile ihn ins Minus bringen, auch an einem späteren Tag, lehnt Haben sie mit dem Datum ab.
 
     Dann fehlt eine frühere Bewegung, etwa eine Einlage oder Abhebung. Trage sie zuerst ein.

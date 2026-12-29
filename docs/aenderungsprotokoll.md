@@ -22,7 +22,7 @@ Passwörter, Schlüssel und Zugangsdaten zeigt weder die Seite noch die Datei.
 
 ## Gründe
 
-Beim Stornieren einer Rechnung, einer freien Buchung oder einer Kassenzeile fragt OpenBuch nach dem **Grund**: ein üblicher zur Auswahl oder ein eigener Text. Er ist freiwillig, steht danach am Storno und im Protokoll. Beim Beleg gibt es ihn beim [Stornieren](belege-stornieren.md). Anlagen haben kein Storno, sondern einen [Abgang](anlagen.md).
+Beim Stornieren einer Rechnung oder einer freien Buchung fragt OpenBuch nach dem **Grund**: ein üblicher zur Auswahl oder ein eigener Text. Er ist freiwillig, steht danach am Storno und im Protokoll. Beim Beleg gibt es ihn beim [Stornieren](belege-stornieren.md), in der Kasse steht er [im Text der Gegenzeile](kasse-laden.md#zeile-ändern-oder-stornieren). Anlagen haben kein Storno, sondern einen [Abgang](anlagen.md).
 
 ## Anmeldungen
 

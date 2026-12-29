@@ -5,7 +5,7 @@ import { gehe } from "./warten.ts";
 import { waehle } from "./zugaenge.ts";
 
 /*
- * Ein Umsatz ohne bekannten Grund geht als „Zu klären“ durch den Austausch und zurück in die Bank; ein Storno in der Kasse
+ * Ein Umsatz ohne bekannten Grund geht als „Zu klären“ durch den Austausch und zurück in die Bank; ein Storno
  * bekommt einen Grund, und beides steht im Änderungsprotokoll, dazu die eigene Anmeldung.
  */
 
@@ -34,20 +34,25 @@ test("„Zu klären“ buchen, unter Austausch finden und neu zuordnen", async (
 });
 
 test("Grund eines Stornos und Anmeldung im Änderungsprotokoll", async ({ page }) => {
-  await gehe(page, "/kasse");
-  const formular = page.getByRole("form", { name: "Kassenbuchung eintragen" });
-  await formular.getByLabel("Betrag (€)").fill("12,00");
+  await gehe(page, "/buchungen/neu");
+  const formular = page.getByRole("form", { name: "Manuelle Buchung" });
+  await formular.getByLabel("Buchungstext").fill("Umbuchung aus Versehen");
+  await formular.getByLabel("Konto Zeile 1").fill("2150");
+  await formular.getByLabel("Soll Zeile 1").fill("12,00");
+  await formular.getByLabel("Konto Zeile 2").fill("2660");
+  await formular.getByLabel("Haben Zeile 2").fill("12,00");
   await formular.getByRole("button", { name: "Buchen" }).click();
   await page
-    .getByRole("button", { name: /^Nr\. \d+ stornieren$/ })
-    .first()
+    .getByRole("row", { name: /Umbuchung aus Versehen/ })
+    .getByRole("button", { name: "Buchungszeilen anzeigen" })
     .click();
-  const rueckfrage = page.getByRole("dialog", { name: "Eintrag in der Kasse stornieren?" });
+  await page.getByRole("button", { name: "Umbuchung aus Versehen stornieren" }).click();
+  const rueckfrage = page.getByRole("dialog", { name: "Buchung „Umbuchung aus Versehen“ stornieren?" });
   await rueckfrage.getByRole("combobox", { name: "Grund (optional)" }).click();
   await page.getByRole("option", { name: "Anderer Grund" }).click();
-  await rueckfrage.getByLabel("Welcher?").fill("Gehört in die Kasse der Filiale");
+  await rueckfrage.getByLabel("Welcher?").fill("Gehört in das Vorjahr");
   await rueckfrage.getByRole("button", { name: "Stornieren" }).click();
-  await expect(page.getByText("Gehört in die Kasse der Filiale")).toBeVisible();
+  await expect(page.getByText("Gehört in das Vorjahr")).toBeVisible();
 
   await gehe(page, "/einstellungen?bereich=betrieb");
   await page.getByRole("link", { name: "Protokoll ansehen" }).click();
@@ -57,13 +62,13 @@ test("Grund eines Stornos und Anmeldung im Änderungsprotokoll", async ({ page }
   await expect(eintrag).toContainText("Max Mustermann");
   await eintrag.getByRole("button", { name: /^Vergleich/ }).click();
   const vergleich = page.getByRole("dialog", { name: "Grund eines Stornos angelegt" });
-  await expect(vergleich.getByRole("row", { name: /^Grund / })).toContainText("Gehört in die Kasse der Filiale");
+  await expect(vergleich.getByRole("row", { name: /^Grund / })).toContainText("Gehört in das Vorjahr");
   await vergleich.getByRole("button", { name: "Schließen" }).click();
   await expect(vergleich).toHaveCount(0);
 
   const csv = await page.request.get((await page.getByRole("link", { name: "Als CSV herunterladen" }).getAttribute("href"))!);
   expect(csv.headers()["content-type"]).toContain("text/csv");
-  expect(await csv.text()).toContain("Gehört in die Kasse der Filiale");
+  expect(await csv.text()).toContain("Gehört in das Vorjahr");
 
   await page.getByRole("link", { name: "Anmeldungen" }).click();
   await expect(page.getByRole("row", { name: /Max Mustermann/ }).first()).toBeVisible();

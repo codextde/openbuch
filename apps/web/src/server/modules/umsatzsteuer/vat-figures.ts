@@ -214,6 +214,8 @@ export interface PreflightIssue {
   link: "/bank" | "/belege" | "/rechnungen" | "/rechnungen/wiederkehrend" | "/dauerbelege" | "/konten" | "/buchungen" | "/austausch";
   /** Nur bei `/bank`: offene Umsätze dieser Richtung im Zeitraum */
   bewegung?: "zugang" | "abgang";
+  /** Nur bei `/bank`: ausgeblendete Umsätze im Zeitraum */
+  ausgeblendet?: true;
   /** Nur bei `/bank`: das eine Konto, um das es geht */
   konto?: string;
   /** Nur bei `/konten`: das Sachkonto, um das es geht */

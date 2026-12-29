@@ -5,6 +5,7 @@ import { istVorlagegrundlage } from "../../../lib/belegliste.ts";
 import { BELEG_BUCHEN_GRUPPE } from "../../../lib/tastenkuerzel.ts";
 import { useTastenkuerzel } from "../../../lib/use-tastenkuerzel.ts";
 import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
+import { bucheFremdbelegFn } from "../../../server/functions/bank-beleg-dazu.ts";
 import { alsGutschriftUebernehmenFn } from "../../../server/functions/beleg-gutschrift.ts";
 import { ablegenDocumentFn, ablegenZuruecknehmenFn } from "../../../server/functions/beleg-vorlage.ts";
 import { bookDocumentFn, bookDocumentWithTransactionFn, deleteDocumentFn, reextractDocument } from "../../../server/functions/documents.ts";
@@ -23,7 +24,7 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
   const router = useRouter();
   const navigate = useNavigate();
   const book = useServerFn(bookDocumentFn);
-  const bookMitUmsatz = useServerFn(bookDocumentWithTransactionFn);
+  const bookMitUmsatz = useServerFn(f.foreign ? bucheFremdbelegFn : bookDocumentWithTransactionFn);
   const remove = useServerFn(deleteDocumentFn);
   const reextract = useServerFn(reextractDocument);
   const ablegen = useServerFn(ablegenDocumentFn);

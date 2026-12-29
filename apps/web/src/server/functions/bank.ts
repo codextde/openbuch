@@ -1,5 +1,6 @@
 import { STEUER_POSTEN, STEUER_POSTEN_KEYS, DARLEHEN_TEILE, DARLEHEN_TEIL_KEYS, formatEuro, STEUERARTEN, steuerartenFor, vorauswahlUmsatz } from "@haben/core";
 import { gbrPartnerNumberSchema, listGbrPartners, loadCompany } from "../modules/stammdaten/index.ts";
+import { UMSATZ_FILTER } from "../../lib/umsatz-filter.ts";
 import { umsatzZuordnung } from "./bank-zuordnung.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -12,6 +13,7 @@ import {
   allocateDirectDebitReturn,
   allocateSplit,
   allocationSchema,
+  ausgeblendetSumme,
   gemeldeteVoranmeldungen,
   gemeldeteUstJahre,
   createAccount,
@@ -65,7 +67,7 @@ export const getBankOverview = createServerFn({ method: "GET" })
     z.object({
       /** Ein Konto oder „alle“: Umsätze aller Konten, wohin „Alle anzeigen“ der Schnellsuche führt (#617) */
       konto: z.union([z.uuid(), z.literal("alle")]).optional(),
-      filter: z.enum(["offen", "zugeordnet", "alle", "vorschlag"]).default("offen"),
+      filter: z.enum(UMSATZ_FILTER).default("offen"),
       suche: z.string().max(100).default(""),
       umsatz: z.uuid().optional(),
       sort: z.enum(UMSATZ_SORTIERFELDER).default("datum"),
@@ -133,6 +135,7 @@ export const getBankOverview = createServerFn({ method: "GET" })
         suche,
       ),
       vorauswahlId,
+      ausgeblendet: await ausgeblendetSumme(shown.map((a) => a.id)),
       /** Steht die Liste an ihrer Grenze von 500, die Zahl aller Treffer (#1974) */
       grenze,
       ...(await umsatzZuordnung(detail, account ?? { purpose: "geschaeft" }, company.rechtsform)),
