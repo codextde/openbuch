@@ -7,7 +7,7 @@ import { NewTabLink } from "../../components/NewTabLink.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { Select } from "../../components/Select.tsx";
 import { errorMessage, fehlerFelder } from "../../lib/format.ts";
-import { useAction } from "../../lib/use-action.ts";
+import { type Notice, useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { type getQonto, qontoAbrufenFn, speichereQontoFn } from "../../server/functions/qonto.ts";
 
@@ -18,7 +18,14 @@ const RHYTHMEN = [
   { value: "taeglich", label: "Täglich" },
 ];
 
-export function QontoFormular({ verbindung: v, heute, onDone }: { verbindung: QontoVerbindung | null; heute: string; onDone: () => Promise<unknown> }) {
+type Props = {
+  verbindung: QontoVerbindung | null;
+  heute: string;
+  onDone: () => Promise<unknown>;
+  onVerbunden: (meldung: Notice) => void;
+};
+
+export function QontoFormular({ verbindung: v, heute, onDone, onVerbunden }: Props) {
   const speichern = useServerFn(speichereQontoFn);
   const abrufen = useServerFn(qontoAbrufenFn);
   const [login, setLogin] = useState("");
@@ -52,9 +59,12 @@ export function QontoFormular({ verbindung: v, heute, onDone }: { verbindung: Qo
       const ergebnis = v ? null : await abrufen();
       setLogin("");
       setSchluessel("");
-      await onDone();
       const text = [ergebnis?.meldung ?? "Gespeichert.", hinweis].filter(Boolean).join(" ");
-      setNotice({ tone: ergebnis && !ergebnis.ok ? "danger" : "ok", text });
+      const meldung = { tone: ergebnis && !ergebnis.ok ? "danger" : "ok", text } as const;
+      // Nach dem Verbinden beginnt das Formular neu, die Meldung steht dann an der Verbindung
+      if (!v) onVerbunden(meldung);
+      await onDone();
+      if (v) setNotice(meldung);
     });
   }
 

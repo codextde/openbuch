@@ -4,14 +4,17 @@ import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { formatDateTime, groupedIban } from "../../lib/format.ts";
-import { useAction } from "../../lib/use-action.ts";
+import { type Notice, useAction } from "../../lib/use-action.ts";
 import { qontoAbrufenFn, trenneQontoFn } from "../../server/functions/qonto.ts";
 import type { QontoVerbindung } from "./QontoFormular.tsx";
 
-export function QontoStand({ verbindung: v, onDone }: { verbindung: QontoVerbindung; onDone: () => Promise<unknown> }) {
+type Props = { verbindung: QontoVerbindung /** Ergebnis des ersten Abrufs */; verbunden: Notice; onDone: () => Promise<unknown> };
+
+export function QontoStand({ verbindung: v, verbunden, onDone }: Props) {
   const abrufen = useServerFn(qontoAbrufenFn);
   const trennen = useServerFn(trenneQontoFn);
-  const { busy, notice, setNotice, run } = useAction();
+  const { busy, notice: eigene, setNotice, run } = useAction();
+  const notice = eigene ?? verbunden;
   const [fragt, setFragt] = useState(false);
   const holen = () =>
     void run(async () => {

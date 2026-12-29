@@ -10,13 +10,14 @@ import { gehe } from "./warten.ts";
 /* SumUp und Qonto über ihre nachgebauten Schnittstellen verbinden. Die Regeln prüfen psp.test.ts, qonto.test.ts und qonto-belege.test.ts. */
 
 test.use({ storageState: SESSION });
+test.describe.configure({ mode: "serial" });
 
 const HEUTE = new Date().toISOString().slice(0, 10);
 const SCHLUESSEL = ["sup", "sk", "e2eBeispielSchluessel"].join("_");
 let apps: Server;
 
 test.beforeAll(async ({ browser }) => {
-  const bild = await receiptJpeg(browser);
+  const bild = await receiptJpeg(browser, "Schreibwaren Lindner");
   apps = createServer((request, response) => {
     const url = new URL(request.url ?? "/", `http://127.0.0.1:${KONTO_APPS_PORT}`);
     const json = (status: number, wert: unknown) => response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(wert));
@@ -30,7 +31,7 @@ test.beforeAll(async ({ browser }) => {
     if (authorization !== "firma-1:e2e-geheim") return json(401, { errors: [{ code: "unauthorized", detail: "Invalid credentials" }] });
     if (url.pathname === "/v2/organization")
       return json(200, {
-        organization: { slug: "firma-1", bank_accounts: [{ id: "k1", iban: "DE75512108001245126199", name: "Qonto", currency: "EUR", status: "active" }] },
+        organization: { slug: "firma-1", bank_accounts: [{ id: "k1", iban: "DE29100100100987654321", name: "Qonto", currency: "EUR", status: "active" }] },
       });
     const umsatz = {
       id: "q1",
@@ -48,7 +49,10 @@ test.beforeAll(async ({ browser }) => {
   await new Promise<void>((fertig) => apps.listen(KONTO_APPS_PORT, "127.0.0.1", fertig));
 });
 
-test.afterAll(() => new Promise((fertig) => apps.close(fertig)));
+test.afterAll(async () => {
+  apps.closeAllConnections();
+  await new Promise((fertig) => apps.close(fertig));
+});
 
 test("SumUp: Zugang prüfen, erster Abruf, Zahlung mit Gebühr und Auszahlung im Konto", async ({ page }) => {
   await gehe(page, "/bank/verbinden/sumup");
@@ -56,6 +60,7 @@ test("SumUp: Zugang prüfen, erster Abruf, Zahlung mit Gebühr und Auszahlung im
   await page.getByLabel("Händlernummer").fill("mtest1");
   await page.getByRole("button", { name: "Zugang prüfen" }).click();
   await expect(page.getByText("MTEST1").first()).toBeVisible();
+  await page.getByRole("button", { name: "Weiter" }).click();
   await page.getByRole("button", { name: "Speichern und abrufen" }).click();
   await expect(page.getByText(/3 neue Umsätze/).first()).toBeVisible();
 });

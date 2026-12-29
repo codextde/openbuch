@@ -43,12 +43,11 @@ test("Konto: Einzahlen per GiroCode, neue IBAN, Zahlungspartner, Wechsel zurück
   await expect(page.getByRole("heading", { name: "Neue IBAN eintragen" })).toBeVisible();
 });
 
-test("Datei importieren: Vorlage laden, fehlerhafte Zeile mit Grund als CSV zurück", async ({ page }) => {
+test("Datei importieren: Vorlage, fehlerhafte Zeile mit Grund als CSV zurück", async ({ page }) => {
   const dialog = page.getByRole("dialog");
-  await gehe(page, "/bank?konto=alle&neu=1");
-  const [vorlage] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("link", { name: "Bankkonto" }).click()]);
-  const text = readFileSync(await vorlage.path(), "utf8").replace("05.01.2026;05.01.2026", "31.02.2026;05.01.2026");
-  const [wahl] = await Promise.all([page.waitForEvent("filechooser"), dialog.getByRole("button", { name: "Weiter" }).click()]);
+  await gehe(page, "/bank");
+  const text = (await (await page.request.get("/vorlagen/bank.csv")).text()).replace("05.01.2026;05.01.2026", "31.02.2026;05.01.2026");
+  const [wahl] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Datei importieren" }).first().click()]);
   await wahl.setFiles({ name: "meine-bank.csv", mimeType: "text/csv", buffer: Buffer.from(text) });
   await page.getByRole("button", { name: "Spalten zuordnen" }).click();
   const [fehler] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Fehlerhafte Zeilen als CSV" }).click()]);
