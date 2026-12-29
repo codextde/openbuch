@@ -20,6 +20,8 @@
   "lohn-extern_0001_zahlungsarten",
   "lohn-extern_0002_lohnbuchungen",
   "lohn-extern_0003_zuwendungen",
+  "belege_0001_belege",
+  "belege_0002_dauereinnahmen",
   "zahlungen_0001_ueberweisungen",
   "zahlungen_0002_steuern",
   "zahlungen_0003_bankzugang",

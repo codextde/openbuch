@@ -14,14 +14,14 @@ import {
   type ManualLine,
 } from "@haben/core";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type FormEvent } from "react";
 import { DatevEroeffnung } from "../../../components/DatevEroeffnung.tsx";
 import { SevdeskEroeffnung } from "../../../components/SevdeskEroeffnung.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { useAction } from "../../../lib/use-action.ts";
 import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
-import { createManualEntryFn, getManualEntryForm } from "../../../server/functions/journal.ts";
+import { useBuchungsanhang } from "../../../openbuch/buchungen/anhang.tsx";
+import { getManualEntryForm } from "../../../server/functions/journal.ts";
 import styles from "../../../styles/auswertungen.css?url";
 import { Field } from "../../../components/Field.tsx";
 import { GbrPartnerSelect } from "../../../components/GbrPartnerSelect.tsx";
@@ -181,8 +181,8 @@ function GebuchtWird({ zeilen, accounts }: { zeilen: ReturnType<typeof freieBuch
 
 function ManualEntryForm({ data }: { data: Data }) {
   const navigate = useNavigate();
-  const create = useServerFn(createManualEntryFn);
   const { busy, notice, run } = useAction();
+  const { feld: anhang, buchen } = useBuchungsanhang();
   const [kind, setKind] = useState<ManualKind>("umbuchung");
   const [date, setDate] = useState(data.today);
   const [description, setDescription] = useState("");
@@ -237,7 +237,7 @@ function ManualEntryForm({ data }: { data: Data }) {
     setVersucht(false);
     void run(async () => {
       const buchungszeilen = lines.map((l) => ({ ...l, taxCode: l.taxCode ?? null }));
-      await create({ data: { kind, date, description, lines: buchungszeilen, partnerNumber: gesellschafter.partnerNumber } });
+      await buchen({ kind, date, description, lines: buchungszeilen, partnerNumber: gesellschafter.partnerNumber });
       await navigate({ to: "/buchungen", search: journalMonat(date) });
     });
   }
@@ -295,6 +295,7 @@ function ManualEntryForm({ data }: { data: Data }) {
             error={error("partnerNumber")}
           />
         )}
+        {anhang}
         <div className="actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>
             Buchen

@@ -6,9 +6,19 @@
  * bleiben. „Kein Beleg“ sind die ungebuchten, die laut KI gar kein Beleg sind (#2353); sie zählen auch zu „Zu prüfen“.
  * „In Vorlage“ und „Abgelegt“ sind die Vorlagegrundlagen (#3298): abgeleitet bzw. gespeichert, beide ungebucht.
  * „Abzurechnen“ sind gebuchte Belege mit angelegten, noch nicht abgerechneten Weiterberechnungen (#1519).
+ * „Archiviert“ sind erledigte Belege, die jemand aus „Gebucht“ genommen hat; unter „Alle“ stehen sie weiter.
  * „Offen im Zeitraum“ ist der Filter aus dem BWA-Hinweis (#3400): ungebucht, Datum im Zeitraum oder ohne Datum.
  */
-export type BelegFilter = "alle" | "pruefen" | "kein-beleg" | "gebucht" | "in-vorlage" | "abgelegt" | "weiterberechnung-offen" | "unvollstaendig";
+export type BelegFilter =
+  | "alle"
+  | "pruefen"
+  | "kein-beleg"
+  | "gebucht"
+  | "in-vorlage"
+  | "abgelegt"
+  | "weiterberechnung-offen"
+  | "unvollstaendig"
+  | "archiviert";
 export const BELEG_FILTER = [
   "alle",
   "pruefen",
@@ -18,6 +28,7 @@ export const BELEG_FILTER = [
   "abgelegt",
   "weiterberechnung-offen",
   "unvollstaendig",
+  "archiviert",
 ] as const satisfies readonly BelegFilter[];
 
 /** Spaltenköpfe, nach denen die Liste sortiert (#1112) */

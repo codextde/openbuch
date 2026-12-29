@@ -78,6 +78,11 @@ export function verteileVorsteuer(
   const anteile = lines.map(() => 0);
   for (const { taxRate, tax } of amounts) {
     const idx = lines.flatMap((p, i) => (p.taxRate === taxRate ? [i] : []));
+    // Ganz abziehbar: jede Zeile ihre Steuer; bei Plus und Minus im Satz ergäbe das Netto als Gewicht Cent-Unterschiede
+    if (tax === idx.reduce((summe, i) => summe + lines[i]!.tax, 0)) {
+      for (const i of idx) anteile[i] = lines[i]!.tax;
+      continue;
+    }
     const nachNetto = distribute(
       tax,
       idx.map((i) => lines[i]!.net),

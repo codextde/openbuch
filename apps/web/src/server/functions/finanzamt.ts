@@ -26,7 +26,7 @@ import {
   pendingConfirmations,
 } from "../modules/finanzamt/index.ts";
 import { today } from "../today.ts";
-import { ownAccounts } from "../modules/bank/index.ts";
+import { ownAccounts, PRIVATES_KONTO } from "../modules/bank/index.ts";
 
 export const getFinanzamt = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
@@ -57,7 +57,9 @@ export const getFinanzamt = createServerFn({ method: "GET" })
       taxAccount: taxAccount ? { name: taxAccount.name, iban: taxAccount.iban } : null,
       // Alle gepflegten Konten mit Name und Zweck: die Bankverbindung beim Finanzamt wird daraus gewaehlt,
       // nicht abgetippt. Ein Konto ohne IBAN (Verrechnungskonto eines Zahlungsdienstleisters) und eine Kreditkarte fehlen in der Auswahl.
-      konten: accounts.filter((a) => a.iban && a.purpose !== "kreditkarte").map((a) => ({ id: a.id, name: a.name, iban: a.iban!, zweck: a.purpose })),
+      konten: accounts
+        .filter((a) => a.iban && a.id !== PRIVATES_KONTO && a.purpose !== "kreditkarte")
+        .map((a) => ({ id: a.id, name: a.name, iban: a.iban!, zweck: a.purpose })),
       person: company.taxpayer.a ? { vorname: company.taxpayer.a.vorname, name: company.taxpayer.a.name } : null,
       issues: messageIssues(company),
       bankIssues: bankChangeIssues(company),

@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import type { ArchivSeitenquelle, SeitenAngaben } from "../../../lib/belegseiten.ts";
 import { darf, type Rolle } from "../../../lib/rollen.ts";
 import { db, schema } from "../../db/index.ts";
+import { belegDateien } from "../../db/openbuch/belege.ts";
 import { loadFile } from "../../storage.ts";
 import { pdfDienst } from "./pdf-dienst.ts";
 import type { Vorschaubild } from "./vorschaubild.ts";
@@ -25,11 +26,11 @@ export const ersteSeite = (nutzer: string, schluessel: string, laden: () => Prom
 
 type ArchivSeitenzugriff = { quelle: ArchivSeitenquelle; rolle: Rolle };
 
-const archivDateien = { altbeleg: schema.lexofficeVoucherFiles, auftrag: schema.legacyOrderFiles };
+const archivDateien = { altbeleg: schema.lexofficeVoucherFiles, auftrag: schema.legacyOrderFiles, belegdatei: belegDateien };
 
-/** Archivdateien gehen wie beim Original-Download nur an den Inhaber. Jede Quelle sucht nur in ihrer Tabelle. */
+/** Archivdateien gehen wie beim Original-Download nur an den Inhaber, weitere Dateien eines Belegs wie der Beleg selbst. Jede Quelle sucht nur in ihrer Tabelle. */
 async function pdfBeleg(id: string, archiv?: ArchivSeitenzugriff): Promise<string | null> {
-  if (archiv && !darf(archiv.rolle, "inhaber")) return null;
+  if (archiv && !darf(archiv.rolle, archiv.quelle === "belegdatei" ? "lesen" : "inhaber")) return null;
   const tabelle = archiv ? archivDateien[archiv.quelle] : schema.documents;
   const [doc] = await db.select({ sha256: tabelle.sha256, mimeType: tabelle.mimeType }).from(tabelle).where(eq(tabelle.id, id));
   return doc?.mimeType === "application/pdf" ? doc.sha256 : null;

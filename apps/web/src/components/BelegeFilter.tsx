@@ -11,6 +11,7 @@ const FILTER: { filter: BelegFilter; label: string }[] = [
   { filter: "abgelegt", label: "Abgelegt" },
   { filter: "gebucht", label: "Gebucht" },
   { filter: "weiterberechnung-offen", label: "Abzurechnen" },
+  { filter: "archiviert", label: "Archiviert" },
   { filter: "unvollstaendig", label: "Offen im Zeitraum" },
 ];
 
@@ -36,6 +37,7 @@ export function BelegFilterChips({
   inVorlageCount = 0,
   abgelegtCount = 0,
   rechargeCount = 0,
+  archiviertCount = 0,
   filter,
 }: {
   openCount: number;
@@ -43,6 +45,7 @@ export function BelegFilterChips({
   inVorlageCount?: number;
   abgelegtCount?: number;
   rechargeCount?: number;
+  archiviertCount?: number;
   filter: BelegFilter | undefined;
 }) {
   const zahl: Partial<Record<BelegFilter, number>> = {
@@ -51,8 +54,9 @@ export function BelegFilterChips({
     "in-vorlage": inVorlageCount,
     abgelegt: abgelegtCount,
     "weiterberechnung-offen": rechargeCount,
+    archiviert: archiviertCount,
   };
-  const nurMitTreffern = new Set<BelegFilter>(["kein-beleg", "in-vorlage", "abgelegt", "weiterberechnung-offen"]);
+  const nurMitTreffern = new Set<BelegFilter>(["kein-beleg", "in-vorlage", "abgelegt", "weiterberechnung-offen", "archiviert"]);
   const nurGewaehlt = new Set<BelegFilter>(["unvollstaendig"]);
   const sichtbar = FILTER.filter((f) => f.filter === filter || (!nurGewaehlt.has(f.filter) && (!nurMitTreffern.has(f.filter) || (zahl[f.filter] ?? 0) > 0)));
   return (
@@ -80,6 +84,7 @@ export function leerSatz(filter: BelegFilter | undefined, inhaber: boolean): str
   if (filter === "abgelegt") return "Kein Beleg ist als „kein Buchungsbeleg“ abgelegt.";
   if (filter === "gebucht") return "Noch kein Beleg gebucht. Gebucht wird, sobald du einen Beleg prüfst und bestätigst.";
   if (filter === "weiterberechnung-offen") return "Keine Weiterberechnung wartet auf eine Rechnung.";
+  if (filter === "archiviert") return "Kein Beleg ist archiviert.";
   if (filter === "unvollstaendig") return "Kein offener Beleg in diesem Zeitraum.";
   if (!inhaber) return "Noch keine Belege.";
   return "Noch keine Belege. Lege den ersten oben ab, zum Beispiel die PDF einer Stromrechnung oder ein Foto vom Tankbeleg. Danach prüfst du die Angaben und buchst den Beleg.";

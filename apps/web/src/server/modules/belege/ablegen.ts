@@ -5,6 +5,7 @@ import { fileInUse } from "../../db/file-in-use.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { DocumentError } from "./document-error.ts";
+import { dateienDesBelegs } from "./openbuch/weitere-dateien.ts";
 import type { Document } from "./documents.ts";
 import { lockOpen } from "./beleg-speichern.ts";
 import { rechnungZurDatei } from "./rechnung-zur-datei.ts";
@@ -17,13 +18,15 @@ import { ABLEGEN_GRUND, ablegenRuecknehmbar, type AUSGANGSRECHNUNG_GRUND, type G
 
 /** Nur ungebuchte Belege lassen sich löschen; ein Original gehört zur Vorlage (#3298) und bleibt dann bestehen. */
 export async function deleteDocument(actor: string, id: string): Promise<void> {
-  const { sha256, shared } = await withActor(actor, async (tx) => {
+  const { sha256, shared, weitere } = await withActor(actor, async (tx) => {
     const doc = await lockOpen(tx, id);
     await pruefeLoeschbar(tx, doc);
+    const weitere = await dateienDesBelegs(tx, id);
     await tx.delete(schema.documents).where(eq(schema.documents.id, id));
-    return { sha256: doc.sha256, shared: await fileInUse(tx, doc.sha256) };
+    return { sha256: doc.sha256, shared: await fileInUse(tx, doc.sha256), weitere };
   });
   if (!shared) await removeFiles([sha256]);
+  await removeFiles(weitere);
 }
 
 /** Ein Original, dessen Datei an einer Vorlage hängt, gehört zur Vorlage und lässt sich nicht löschen (Entscheidung 6) */

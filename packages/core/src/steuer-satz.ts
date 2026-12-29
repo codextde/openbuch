@@ -73,6 +73,8 @@ export function steuerWeichtVomSatzAb(zeilen: readonly SatzsteuerZeile[]): Steue
 export function steuerSatzHinweise(zeilen: readonly SatzsteuerZeile[], waehrung = "EUR"): string[] {
   const betrag = (cents: Cents) => (waehrung === "EUR" ? formatEuro(cents) : `${formatDecimal(cents)}\u00a0${waehrung}`);
   return steuerWeichtVomSatzAb(zeilen).map((zeile) => {
+    if (zeile.net === 0 && zeile.taxRate !== 0)
+      return `Steuersatz ${formatTaxRate(zeile.taxRate)}: Hier stehen ${betrag(zeile.tax)} Umsatzsteuer ohne Netto. Richtig ist das, wenn der Lieferant nur die Umsatzsteuer zu einer früheren Rechnung nachberechnet.`;
     const rat =
       zeile.taxRate === 0
         ? "Prüfe, ob diese Zeile den richtigen Steuersatz hat, oder ob die Steuer zu einer anderen Zeile gehört."

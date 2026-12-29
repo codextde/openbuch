@@ -112,7 +112,7 @@ export function useDauerbelegKopf({
           </div>
           <div className="title-with-status">
             <h1>{vorlage.name}</h1>
-            <DauerbelegStatus status={vorlage.status} nextDate={vorlage.nextDate} lastError={vorlage.lastError} />
+            <DauerbelegStatus status={vorlage.status} nextDate={vorlage.nextDate} lastError={vorlage.lastError} entwurf={!vorlage.sha256} />
           </div>
           {zeitraum && (
             <p className="small muted" style={{ margin: 0 }}>
