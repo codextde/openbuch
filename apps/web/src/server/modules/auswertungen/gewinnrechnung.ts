@@ -187,6 +187,14 @@ export async function gewinnDetails(zeitraum: Zeitraum, position: string, q: Db 
   return { gruppen: await vorgaengeJeEuerZeile(zeitraum, (a) => a.euerZeile === position, q) };
 }
 
+/** Was in einer Zeile steht und aus welchem Zeitraum: Hat nur das Vorjahr einen Betrag, sind es dessen Vorgänge */
+export async function gewinnZeile({ zeitraum, vergleich }: Pick<Gewinnrechnung, "zeitraum" | "vergleich">, { key, betrag, vorjahr }: GewinnZeile) {
+  const details = await gewinnDetails(zeitraum, key);
+  const leer = "konten" in details ? details.konten.length === 0 : details.gruppen.length === 0;
+  if (!vergleich || !vorjahr || betrag !== 0 || !leer) return { zeitraum, details };
+  return { zeitraum: vergleich, details: await gewinnDetails(vergleich, key) };
+}
+
 const TITEL = { euer: "Einnahmen-Überschuss-Rechnung", bilanz: "Gewinn- und Verlustrechnung" } as const;
 export const GEWINN_KURZ = { euer: "EÜR", bilanz: "GuV" } as const;
 
@@ -231,10 +239,11 @@ export async function gewinnDatei(zeitraum: Zeitraum, position: string | undefin
   const { name: firma } = await loadCompany();
   const offen = position ? b.zeilen.find((z) => z.key === position && z.art === "zeile") : undefined;
   if (position && !offen) return null;
+  const gezeigt = offen && (await gewinnZeile(b, offen));
   const kurz = GEWINN_KURZ[b.art];
   const mitVorjahr = b.vergleich !== null;
-  const tabellen: Bericht["tabellen"] = offen
-    ? detailTabellen(await gewinnDetails(zeitraum, offen.key))
+  const tabellen: Bericht["tabellen"] = gezeigt
+    ? detailTabellen(gezeigt.details)
     : [
         {
           spalten: [
@@ -263,7 +272,7 @@ export async function gewinnDatei(zeitraum: Zeitraum, position: string | undefin
     firma,
     quer: false,
     kopf: [
-      ["Zeitraum", bwaZeitraumText(zeitraum)],
+      ["Zeitraum", bwaZeitraumText(gezeigt?.zeitraum ?? zeitraum)],
       ["Stand", formatDate(heute)],
     ],
     tabellen,
@@ -278,7 +287,7 @@ export async function gewinnDatei(zeitraum: Zeitraum, position: string | undefin
           ]),
     ],
   };
-  const name = [kurz, ...(offen ? [offen.label] : []), zeitraumImDateinamen(zeitraum)].join("-");
+  const name = [kurz, ...(offen ? [offen.label] : []), zeitraumImDateinamen(gezeigt?.zeitraum ?? zeitraum)].join("-");
   const filename = companyFilename(name.replaceAll(/[^\p{L}\p{N}-]+/gu, "-"), firma, format);
   return format === "csv" ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: buildBerichtPdf(bericht, heute), filename };
 }

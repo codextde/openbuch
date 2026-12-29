@@ -60,6 +60,17 @@ describe.skipIf(!testDatabaseUrl)("EÜR und GuV mit Vorjahr (Postgres)", () => {
     expect(await gewinn.gewinnDetails(mai, "ausgabe:software")).toEqual({ gruppen: [] });
   });
 
+  it("Betrag nur im Vorjahr: Die Zeile öffnet dessen Vorgänge, auch in der Datei", async () => {
+    const { rechnungId } = await rechnungUndBeleg(sql, "einzelunternehmen", "SKR03", "ist");
+    const b = await gewinn.gewinnrechnung(FOLGEJAHR);
+    const zeile = b.zeilen.find((z) => z.key === "einnahmenSteuerpflichtig")!;
+    expect(await gewinn.gewinnZeile(b, zeile)).toMatchObject({ zeitraum: JAHR, details: { gruppen: [{ betrag: 100_000, vorgaenge: [{ rechnungId }] }] } });
+    expect(await gewinn.gewinnZeile({ zeitraum: JAHR, vergleich: null }, { ...zeile, betrag: 100_000 })).toMatchObject({ zeitraum: JAHR });
+    const datei = await gewinn.gewinnDatei(FOLGEJAHR, zeile.key, "csv", "2027-07-15");
+    expect(datei?.filename).toContain("-2026-");
+    expect(datei && "csv" in datei && datei.csv).toContain("Rechnung ");
+  });
+
   it("GuV: Erträge und Aufwand nach § 275 HGB mit den Konten der Zeile", async () => {
     await rechnungUndBeleg(sql, "gmbh", "SKR04", "soll");
     const februar = { von: "2026-02-01", bis: "2026-02-28" };

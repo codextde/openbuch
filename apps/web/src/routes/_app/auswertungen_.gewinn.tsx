@@ -1,4 +1,4 @@
-import { bwaAbweichungText, bwaZeitraumText, formatEuro } from "@haben/core";
+import { bwaAbweichungText, bwaZeitraumText, formatEuro, wirtschaftsjahrZu } from "@haben/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BwaKonten } from "../../components/BwaForm01.tsx";
 import { zeitraeume } from "../../components/Ledger.tsx";
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_app/auswertungen_/gewinn")({
 });
 
 function GewinnPage() {
-  const { wahl, bericht, offen, details } = Route.useLoaderData();
+  const { wahl, bericht, offen, gezeigt } = Route.useLoaderData();
   const { user, wirtschaftsjahr: wj } = Route.useRouteContext();
   const navigate = Route.useNavigate();
   const { jahr, art, zeitraum } = wahl;
@@ -91,19 +91,24 @@ function GewinnPage() {
         </p>
         <GewinnTabelle bericht={bericht} offen={offen?.key} />
       </section>
-      {offen && details && (
+      {offen && gezeigt && (
         <>
-          {"konten" in details ? (
+          {"konten" in gezeigt.details ? (
             <BwaKonten
-              titel={`${offen.label} · ${bwaZeitraumText(zeitraum)}`}
-              zeitraum={zeitraum}
-              konten={details.konten}
-              anlagen={details.anlagen}
+              titel={`${offen.label} · ${bwaZeitraumText(gezeigt.zeitraum)}`}
+              zeitraum={gezeigt.zeitraum}
+              konten={gezeigt.details.konten}
+              anlagen={gezeigt.details.anlagen}
               rolle={user.role}
               wirtschaftsjahrBeginn={wj.beginnMonat}
             />
           ) : (
-            <ZeileDetails titel={`${offen.label} · ${bwaZeitraumText(zeitraum)}`} jahr={jahr} gruppen={details.gruppen} rolle={user.role} />
+            <ZeileDetails
+              titel={`${offen.label} · ${bwaZeitraumText(gezeigt.zeitraum)}`}
+              jahr={wirtschaftsjahrZu(gezeigt.zeitraum.bis, wj).jahr}
+              gruppen={gezeigt.details.gruppen}
+              rolle={user.role}
+            />
           )}
           <div className="actions">
             {(["csv", "pdf"] as const).map((format) => (
@@ -173,13 +178,14 @@ function Zeile({ zeile: z, spalten, offen }: { zeile: GewinnZeile; spalten: numb
         </th>
       </tr>
     );
+  // Hat nur das Vorjahr einen Betrag, öffnet die Zeile dessen Vorgänge (gewinnZeile)
   const leer = z.betrag === 0 && !z.vorjahr;
   const klasse = z.art === "summe" ? "euer-total" : z.art === "ergebnis" ? "euer-result" : leer ? "euer-zero" : undefined;
   const leise = z.art === "nachrichtlich" ? "num muted" : "num";
   return (
     <tr className={klasse}>
       <th scope="row" className={z.art === "zeile" ? "euer-label" : z.art === "nachrichtlich" ? "muted" : undefined}>
-        {z.art === "zeile" && z.betrag !== 0 ? (
+        {z.art === "zeile" && !leer ? (
           <Link
             from="/auswertungen/gewinn"
             to="/auswertungen/gewinn"
