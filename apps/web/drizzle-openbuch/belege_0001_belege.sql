@@ -123,14 +123,3 @@ CREATE TRIGGER openbuch_buchung_dateien_no_truncate BEFORE TRUNCATE ON openbuch_
 
 -- Dauerbelege, die gleich gebucht werden
 ALTER TABLE recurring_documents ADD COLUMN openbuch_gleich_buchen boolean NOT NULL DEFAULT false;
-
--- Die Liste ergänzen statt ersetzen: Auch andere eigene Migrationen tragen hier Tabellen ein
-DO $$
-DECLARE
-  tabellen text[];
-BEGIN
-  SELECT array_agg(DISTINCT t ORDER BY t) INTO tabellen
-    FROM unnest(haben_audited_append_only_tables() || ARRAY['openbuch_buchung_dateien']) t;
-  EXECUTE format('CREATE OR REPLACE FUNCTION haben_audited_append_only_tables() RETURNS text[] LANGUAGE sql IMMUTABLE AS %L',
-    'SELECT ' || quote_literal(tabellen::text) || '::text[]');
-END $$;

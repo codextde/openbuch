@@ -138,8 +138,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "ebebe86e139a8d92d20c9d6769b92f6f2d901eb83fa183b0b4ad90381a78ea11",
-        "definitionHash": "e33193d69b75e4cbb171de674effb4f1276fa5df0a1997e39e265729adf1c031"
+        "sourceHash": "bcd5825abecb21465cc5ce831958a0f17f9be7d21f4b02a7ff7087650edda564",
+        "definitionHash": "8fcef47251ddc74f990fa1bff26bf6e1aba24356e9e5e0fda1cff541b8cff27a"
       },
       {
         "name": "public.haben_openbuch_beleg_dateien_schutz()",

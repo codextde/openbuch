@@ -2,7 +2,8 @@ import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type ReactNode, useState } from "react";
 import { NewTabLink } from "../../components/NewTabLink.tsx";
-import { Optionsfelder } from "../../components/Optionsfelder.tsx";
+import { Field } from "../../components/Field.tsx";
+import { Select } from "../../components/Select.tsx";
 import type { useAction } from "../../lib/use-action.ts";
 import { createVorlagenEigenbeleg, saveGleichBuchen } from "../../server/functions/openbuch-dauerbelege.ts";
 
@@ -39,7 +40,11 @@ export function DokumentWahl({ wert, onChange, mitBeleg }: { wert: Dokument; onC
     { value: "spaeter", label: "Später ergänzen" },
     { value: "eigenbeleg", label: "Es gibt keins" },
   ];
-  return <Optionsfelder<Dokument> label="Dokument" options={wahl} value={wert} onChange={onChange} />;
+  return (
+    <Field label="Dokument" className="ek-halb">
+      {(control) => <Select {...control} value={wert} options={wahl} onChange={(neu) => onChange(neu as Dokument)} />}
+    </Field>
+  );
 }
 
 /** Ob Belege aus diesem Dauerbeleg gleich gebucht werden */
@@ -47,15 +52,17 @@ export function GleichBuchenKarte({ an, busy, onChange }: { an: boolean; busy: b
   return (
     <section className="card stack" aria-labelledby="gleich-buchen-heading">
       <h2 id="gleich-buchen-heading">Buchen</h2>
-      <label className="checkbox">
-        <input type="checkbox" checked={an} disabled={busy} onChange={(e) => onChange(e.target.checked)} />
-        Belege gleich buchen
-      </label>
-      <p className="small muted" style={{ margin: 0 }}>
-        {an
-          ? "Jeder Beleg ist sofort gebucht und steht im Bankabgleich bereit. Hat die Bank zuletzt einen anderen Betrag abgebucht, bleibt der nächste zum Prüfen liegen."
-          : "Jeder Beleg wartet unter „Zu prüfen“, bis du ihn buchst."}
-      </p>
+      <div className="checkbox-hinted">
+        <label className="checkbox">
+          <input type="checkbox" checked={an} disabled={busy} aria-describedby="gleich-buchen-hinweis" onChange={(e) => onChange(e.target.checked)} />
+          Belege gleich buchen
+        </label>
+        <p id="gleich-buchen-hinweis" className="field-hint">
+          {an
+            ? "Jeder Beleg ist sofort gebucht und steht im Bankabgleich bereit. Hat die Bank zuletzt einen anderen Betrag abgebucht, bleibt der nächste zum Prüfen liegen."
+            : "Jeder Beleg wartet unter „Zu prüfen“, bis du ihn buchst."}
+        </p>
+      </div>
     </section>
   );
 }

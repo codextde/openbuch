@@ -9,6 +9,7 @@ import { axeVerstoesse, belegLoeschen, belegMenue, bestaetigen } from "./einrich
 import { kopfAktion } from "./dauerbeleg.ts";
 import { waehleKategorie } from "./kategorie.ts";
 import { HANDY, LAPTOP } from "./kopfzeile.ts";
+import { pickOption } from "./pick-option.ts";
 import { gehe, mitServerAufrufen, warteAufSeite } from "./warten.ts";
 
 /** Was OpenBuch bei den Belegen ergänzt. Jeder Test räumt auf: Die übrigen Specs zählen die Belege des Grundbestands */
@@ -95,7 +96,7 @@ test("Skonto von Hand eintragen, daraus einen Dauerbeleg ohne Dokument anlegen",
   await page.waitForURL(/\/dauerbelege\/neu\?beleg=/);
   await warteAufSeite(page);
   await expect(page.getByLabel("Lieferant", { exact: true })).toHaveValue("Papierhaus Nord GmbH");
-  await page.getByRole("radio", { name: "Später ergänzen", exact: true }).check();
+  await pickOption(page.getByRole("combobox", { name: "Dokument", exact: true }), "Später ergänzen");
   await page.getByRole("button", { name: "Als Entwurf speichern" }).filter({ visible: true }).click();
   await page.waitForURL(/\/dauerbelege\/[0-9a-f-]{36}$/);
   await warteAufSeite(page);
