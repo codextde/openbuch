@@ -201,7 +201,7 @@ export function BesterTreffer({ best, gegenpartei }: { best: Detail["suggestions
           ? "Deckt die Zahlung den offenen Betrag, gilt die Rechnung als bezahlt (Bank an Forderungen). Bei Ist-Versteuerung wird die Umsatzsteuer anteilig mit der Zahlung fällig."
           : item.type === "ustva"
             ? `Bucht wie „${DIRECT_BOOKINGS.ustVorauszahlung}“ auf die Umsatzsteuer-Vorauszahlungen, mit Bezug auf die Voranmeldung.`
-            : "Bucht Verbindlichkeiten an Bank."
+            : `Bucht Verbindlichkeiten an Bank${best.skonto ? `, ${formatEuro(Math.abs(best.skonto))} als erhaltenes Skonto. Die Vorsteuer sinkt anteilig (§ 17 Abs. 1 UStG)` : ""}.`
       }
     />
   );

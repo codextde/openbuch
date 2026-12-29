@@ -383,6 +383,6 @@ async function wirkungDerBuchung(l: EuerLauf, b: Buchung): Promise<EuerAusJourna
   if (u.hinweis) return mitHinweis(summe, u, "sonstigeAusgaben");
   // Storniert: nichts mehr offen, Zahlung und Gegenbuchung heben sich auf
   if (u.gesamt === 0) return summe;
-  dazu(summe, belegzahlung(l, u, b.sourceId, ausgeglichen));
+  dazu(summe, belegzahlung(l, u, b.sourceType === "belegzahlung" ? b.id : b.sourceId, ausgeglichen));
   return summe;
 }

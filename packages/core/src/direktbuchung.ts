@@ -3,6 +3,7 @@ import type { Cents } from "./money.ts";
 import { LOHN_KONTEN } from "./lohn-buchung.ts";
 import { isKapitalgesellschaft, ownerLabels, type Rechtsform } from "./rechtsform.ts";
 import { ownerAccount } from "./inhaberkonto.ts";
+import { istKassenArt, KASSEN_ARTEN, type KassenArt } from "./kasse-erweitert.ts";
 import { ACCOUNTS, type Kontenrahmen } from "./kontenplan.ts";
 import { side, type PostingLine } from "./posting.ts";
 
@@ -177,11 +178,16 @@ export function cashBookingLabel(kind: CashBooking, rechtsform: Rechtsform): str
   return kind === "einlage" ? owner.cashIn : kind === "entnahme" ? owner.cashOut : CASH_BOOKINGS[kind].label;
 }
 
-/** Art einer Zeile im Kassenbuch: bar bezahlter Beleg, Bareinnahme auf eine oder ohne Rechnung oder eine Kassenbuchung ohne Beleg */
-export function cashEntryLabel(kind: CashBooking | "beleg" | "rechnung" | "einnahme" | "import", rechtsform: Rechtsform): string {
+/** Art einer Zeile im Kassenbuch: bar bezahlter Beleg, Bareinnahme auf eine oder ohne Rechnung oder eine Kassenbuchung ohne Beleg; `erstattung`: Geld zurück an den Kunden */
+export function cashEntryLabel(
+  kind: CashBooking | KassenArt | "beleg" | "rechnung" | "einnahme" | "import",
+  rechtsform: Rechtsform,
+  erstattung = false,
+): string {
+  if (istKassenArt(kind)) return KASSEN_ARTEN[kind];
   if (kind === "import") return "Übernommene Kassenbewegung";
   if (kind === "beleg") return "Beleg";
-  if (kind === "rechnung") return "Bareinnahme Rechnung";
+  if (kind === "rechnung") return erstattung ? "Barerstattung Rechnung" : "Bareinnahme Rechnung";
   return kind === "einnahme" ? "Bareinnahme" : cashBookingLabel(kind, rechtsform);
 }
 

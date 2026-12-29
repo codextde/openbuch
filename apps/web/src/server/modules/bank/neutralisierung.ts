@@ -4,6 +4,7 @@ import { withActor } from "../../db/actor.ts";
 import { bankDuplicateProposalEligibleSql, bankNeutralizedSql, bankNotPrivateMarkedSql, bankOpenAmountSql, bankPrivateMarkedSql } from "../../db/bank-open.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
+import { ausZurueckgenommenem } from "./import-zuruecknehmen.ts";
 
 /*
  * Gegenläufige Umsätze verrechnen (#457): Zwei Umsätze desselben Kontos, die sich aufheben (+1,00 € und −1,00 € einer
@@ -83,6 +84,9 @@ export async function reverseNeutralization(actor: string, id: string): Promise<
       .where(
         and(inArray(schema.bankManualEntries.transactionId, [row.transactionId, row.counterTransactionId]), isNotNull(schema.bankManualEntries.reversesId)),
       );
+    if (await ausZurueckgenommenem(tx, row.transactionId)) {
+      throw new NeutralizationError("Ein zurückgenommener Import lässt sich nicht wiederherstellen; importiere die Datei neu.");
+    }
     if (storno) throw new NeutralizationError("Ein Storno lässt sich nicht aufheben; trag den Umsatz neu ein.");
     await tx.insert(schema.bankNeutralizations).values({
       transactionId: row.transactionId,

@@ -31,10 +31,10 @@ export type OffenePostenSuche = z.infer<typeof offenePostenSuche>;
 /** Ein Stichtag ab heute heißt „heute“: Künftige Zahlungen kennt niemand */
 export const standZuAdresse = (stand: string | undefined, heute: string): string | undefined => (stand && stand < heute ? stand : undefined);
 
-export const istGeld = (z: PostenZahlung) => z.art === "bank" || z.art === "bar";
+export const istGeld = (z: PostenZahlung) => z.art === "bank" || z.art === "bar" || z.art === "privat";
 
 export const zahlungsartText = ({ art }: PostenZahlung): string =>
-  art === "bank" ? "Bank" : art === "bar" ? "Bar" : art === "verrechnung" ? "Verrechnung" : WRITE_OFF_KINDS[art];
+  art === "bank" ? "Bank" : art === "bar" ? "Bar" : art === "privat" ? "Privat" : art === "verrechnung" ? "Verrechnung" : WRITE_OFF_KINDS[art];
 
 export interface PostenGruppe {
   key: string;

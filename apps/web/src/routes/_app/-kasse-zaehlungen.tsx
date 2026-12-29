@@ -16,9 +16,12 @@ export function LetzteZaehlung({ zaehlung }: { zaehlung: Data["latestCount"] }) 
           {differenz !== 0 && ` ${formatEuro(Math.abs(differenz))}`}
         </div>
       )}
-      <div>
+      <div className="actions">
         <Link to="/kasse/zaehlen" className="btn btn-sm">
           Kasse zählen
+        </Link>
+        <Link to="/kasse/tageseinnahme" className="btn btn-sm">
+          Tageseinnahme eintragen
         </Link>
       </div>
     </>

@@ -40,7 +40,11 @@ async function rechnungen(z: Zeitraum, nach: ListenBasis, heute: string) {
   return { liste: nach === "beleg" ? alle : alle.filter((r) => zahltage(z, zahlungen.get(r.id))), zahlungen };
 }
 
-const BEZAHLT_MIT = { bank: "Bank", kasse: "Kasse", privat: "Privat" } as const;
+const BEZAHLT_MIT: Partial<Record<PostenZahlung["art"] | "kasse", string>> = { bank: "Bank", bar: "Kasse", kasse: "Kasse", privat: "Privat" };
+
+/** Ein Beleg mit Zahlungsweg Bank kann später bar oder privat bezahlt sein (openbuch_belegzahlungen) */
+const bezahltMit = (payment: "bank" | "kasse" | "privat", zahlungen: readonly PostenZahlung[] = []) =>
+  (payment === "bank" && [...new Set(zahlungen.flatMap((z) => BEZAHLT_MIT[z.art] ?? []))].join(", ")) || BEZAHLT_MIT[payment]!;
 
 /** Ein bar oder privat bezahlter Beleg ist mit dem Tag seiner Zahlung erledigt, sonst mit dem Belegdatum (documents.paid_at) */
 async function belege(z: Zeitraum, nach: ListenBasis) {
@@ -176,7 +180,7 @@ export async function belegeCsv(z: Zeitraum, nach: ListenBasis): Promise<string>
         b.gross,
         b.currency,
         zustand,
-        BEZAHLT_MIT[a.payment],
+        bezahltMit(a.payment, zahlungen.get(b.id)),
         g.bezahlt,
         g.imZeitraum,
         g.letzte,

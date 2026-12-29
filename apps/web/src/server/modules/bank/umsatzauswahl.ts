@@ -33,6 +33,7 @@ import { referenzGegenbuchungen } from "./geldtransit-referenz.ts";
 import { gebuehrPartnerLaden, listTransactions, UMSATZ_LISTENLIMIT, type UmsatzSuche } from "./transaction-list.ts";
 import { offeneUebertragsKandidaten } from "./uebertrag-kandidaten.ts";
 import { nachStatusSortieren, type UmsatzSortierung } from "./umsatzliste.ts";
+import { ohneAbgelehnteBuchungen } from "./vorschlag-ablehnen.ts";
 import { vorschlagsverteilung } from "./vorschlaege-verteilen.ts";
 
 type Umsatz = Awaited<ReturnType<typeof listTransactions>>[number];
@@ -132,7 +133,7 @@ export function bestaetigungFuer(
   // Mit Sphären (#3325) nur mit eindeutiger KOST1, und die Zeile nennt sie: bestätigt wird genau das, was dasteht
   const kost1 = sphaeren && direktMitKostenstelle(art.kind) ? kost1MitSphaere(art, sphaeren) : undefined;
   if (kost1 === null) return null;
-  const kost1Id = kost1 && { kost1Id: kost1.id };
+  const kost1Id = art.regel ? { kost1Id: art.regel.kost1Id ?? undefined, kost2Id: art.regel.kost2Id ?? undefined } : kost1 && { kost1Id: kost1.id };
   const zusatz = kost1 ? ` · KOST1 ${kost1.code} ${kost1.name}` : "";
   if (art.kind === "kategorie") {
     // Das gelernte eigene Aufwandskonto (#270) ging sonst unterwegs verloren: Die Buchung braucht die ID, nicht die Angabe
@@ -198,10 +199,13 @@ export async function mitHinweisen(
   verteilung = vorschlagsverteilung(items, own),
 ) {
   const stand = await regelStand();
+  const ohneAbgelehnte = await ohneAbgelehnteBuchungen(umsatze);
   const [learned, posten] = await Promise.all([
     learnedDirectSuggestions(umsatze.filter((row) => !row.duplicatePending && row.open !== 0 && row.open === row.amount)),
     // Dieselben Umsätze, die unten einen Vorschlag bekommen können
-    verteilung(umsatze.filter((row) => !row.duplicateConfirmed && !row.duplicatePending && !row.neutralized && !row.privat && row.open !== 0)),
+    verteilung(
+      umsatze.filter((row) => !row.duplicateConfirmed && !row.duplicatePending && !row.neutralized && !row.privat && !row.ausgeblendet && row.open !== 0),
+    ),
   ]);
   // Nur mit Gelerntem kommt es darauf an, ob es die Gegenbuchung gibt
   const gelerntStattAusgleich = await ohneKartenausgleich(
@@ -219,7 +223,10 @@ export async function mitHinweisen(
     if (row.duplicatePending) return { ...row, suggestion: null, buchungsart: null, bestaetigung: null, hint: "dublette" as const };
     if (row.neutralized) return { ...row, suggestion: null, buchungsart: null, bestaetigung: null, hint: "verrechnet" as const };
     // Gekennzeichnete Umsätze auf privaten Konten sind erledigt, ohne gebucht zu sein (#1088): nicht „Offen"
-    if (row.privat) return { ...row, suggestion: null, buchungsart: null, bestaetigung: null, hint: "privat" as const };
+    if (row.privat || row.ausgeblendet) {
+      const hint = row.privat ? ("privat" as const) : ("ausgeblendet" as const);
+      return { ...row, suggestion: null, buchungsart: null, bestaetigung: null, hint };
+    }
     if (row.open === 0) return { ...row, suggestion: null, buchungsart: null, bestaetigung: null, hint: "zugeordnet" as const };
     // Dieselbe Referenz auf der Bank und beim Dienstleister (#1949): Ein Beleg oder eine gelernte Kategorie gehört zur Zahlung im
     // Konto des Dienstleisters und buchte den Aufwand hier ein zweites Mal. Ein Privatkonto gegenüber bleibt in der Detailansicht
@@ -239,9 +246,10 @@ export async function mitHinweisen(
     // PayPal auf dem Bankkonto braucht die Gegenbuchung, die erst die Detailansicht sucht.
     let direct = !match && row.open === row.amount && current ? suggestDirectBooking(row, current, own) : null;
     if (gelerntStattAusgleich.has(row.id)) direct = null;
-    if (!match && !direct && row.open === row.amount) direct = regelVorschlag(row, current, stand);
+    direct = ohneAbgelehnte(row, direct);
+    if (!match && !direct && row.open === row.amount) direct = ohneAbgelehnte(row, regelVorschlag(row, current, stand));
     // Gelernte Buchungsarten müssen auf diesem Konto zulässig sein (#873).
-    const previous = learned.get(row.id);
+    const previous = ohneAbgelehnte(row, learned.get(row.id), true) ?? undefined;
     const hasSuggestion = !!match || (direct !== null && !direct.requiresCounterpart) || (previous !== undefined && aufKontoAngeboten(previous.kind, purpose));
     const gelerntErlaubt = previous !== undefined && aufKontoAngeboten(previous.kind, purpose) ? previous : undefined;
     // Geldtransit zwischen zwei Bankkonten: bestätigbar, wenn die Gegenbuchung eindeutig ist (uebertraegeErgaenzen)
@@ -253,6 +261,8 @@ export async function mitHinweisen(
     return {
       ...row,
       bestaetigung,
+      /** Bucht ohne Klick, was diese eigene Regel vorschlägt (auto-regeln.ts) */
+      automatischNachRegel: bestaetigung !== null && !match && direct?.regel?.automatisch === true,
       suggestion: match ? { type: match.item.type, number: match.item.number, partyName: match.item.partyName } : null,
       /** Worum es im Vorschlag ohne Rechnung und Beleg geht, auch wenn er sich nicht ohne Weiteres bestätigen lässt */
       buchungsart: hasSuggestion && !match ? buchungsartText(direct ?? gelerntErlaubt, rechtsform, kontenrahmen) : null,
