@@ -91,6 +91,9 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["vorpruefung", `/auswertungen/vorpruefung?monat=${YEAR}-01`],
     ["kunden", `/auswertungen/kunden?jahr=${YEAR}`],
     ["offene-posten", "/auswertungen/offene-posten?zahlungen=ja"],
+    ["konten-kontakte", `/konten/kontakte?jahr=${YEAR}&zeitraum=q1&kumuliert=ja`],
+    ["kontenplan", "/kontenplan"],
+    ["buchungen-quartal", `/buchungen?jahr=${YEAR}&zeitraum=q1`],
     ["exporte", `/exporte?jahr=${YEAR}&zeitraum=q1`],
     ["kontakte", "/kontakte"],
     ["kontakte-zusammenfuehren", "/kontakte/zusammenfuehren"],
@@ -430,6 +433,8 @@ test("Tablet (768 px, 861 px) und schmales Handy (320 px): kein Überlauf und ke
     "/auswertungen/vertraege",
     `/auswertungen/vorpruefung?monat=${YEAR}-01`,
     "/auswertungen/offene-posten",
+    `/konten/kontakte?jahr=${YEAR}`,
+    "/kontenplan",
     "/einstellungen?bereich=rechnungen",
   ];
   for (const viewport of [

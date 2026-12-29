@@ -51,6 +51,8 @@ const STEUERBERATUNG_SEITEN = [
   /^\/exporte$/,
   /^\/buchungen$/,
   /^\/konten$/,
+  /^\/konten\/kontakte$/,
+  /^\/kontenplan$/,
   /^\/konten\/\d{4,8}$/,
   /^\/belege$/,
   new RegExp(`^/belege/${UUID}$`, "i"),

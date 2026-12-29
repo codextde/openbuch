@@ -6,7 +6,7 @@ import {
   createManualEntry,
   karteAufAbrechnung,
   kontenZurAuswahl,
-  loadJournal,
+  loadJournalZeitraum,
   manualEntrySchema,
   reverseManualEntry,
   umlageSchema,
@@ -16,13 +16,17 @@ import { checkCashReversal } from "../modules/bank/index.ts";
 import { listGbrPartners, loadCompany } from "../modules/stammdaten/index.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
 import { today } from "../today.ts";
-import { yearSchema } from "./schemas.ts";
+import { datumImBereich, freierZeitraumFehler, HOECHSTENS_JAHRE } from "../../lib/jahre.ts";
 
-/** Buchungen eines Monats mit ihren Zeilen, nur lesend */
+/** Buchungen eines Zeitraums mit ihren Zeilen, nur lesend */
 export const getJournal = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
-  .validator(z.object({ year: yearSchema, month: z.number().int().min(1).max(12) }))
-  .handler(({ data }) => loadJournal(data.year, data.month));
+  .validator(
+    z
+      .object({ von: datumImBereich(), bis: datumImBereich(), nach: z.literal("leistung").optional() })
+      .refine((r) => freierZeitraumFehler(r, HOECHSTENS_JAHRE) === null, `Der Zeitraum umfasst höchstens ${HOECHSTENS_JAHRE} Kalenderjahre.`),
+  )
+  .handler(({ data: { nach, ...zeitraum } }) => loadJournalZeitraum(zeitraum, nach));
 
 /**
  * Was das Formular für eine manuelle Buchung braucht: Rechtsform, Kontenrahmen und Stand als Kleinunternehmer

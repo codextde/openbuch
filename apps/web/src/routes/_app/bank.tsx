@@ -42,6 +42,7 @@ import { KontoHinweis, useKontoAbruf, verbindungsZiel } from "./-bank-abruf.tsx"
 import { KontenKacheln, KontoAktionen, kartenAktionen } from "./-bank-kartenleiste.tsx";
 import { useKontoDialoge } from "./-bank-konto-dialoge.tsx";
 import { AuswahlLeiste } from "./-bank-auswahl-leiste.tsx";
+import { listeAlsDatei } from "../../lib/umsatz-datei.ts";
 
 const searchSchema = z.object({
   /** Ein Konto oder „alle“ (#617) */
@@ -182,6 +183,7 @@ function BankPage() {
   const data = useUmsatzDetails(Route.useLoaderData(), search.umsatz);
   const navigate = useNavigate({ from: "/bank" });
   const filter = search.filter ?? "offen";
+  const dateien = listeAlsDatei({ ...search, konto: data.allAccounts ? "alle" : data.accountId, filter });
   const { zeilen, sichtbar, index } = useGebuehrZeilen(data.transactions, data.accounts, data.detail?.transaction.id);
   const karte = data.allAccounts ? null : (data.karten.karten.find((k) => k.id === data.accountId) ?? null);
 
@@ -247,7 +249,7 @@ function BankPage() {
           <div className="eyebrow">{menueGruppe("/bank")}</div>
           <h1>Bank</h1>
         </div>
-        {data.accounts.length > 0 && <KontoAktionen karte={karte} abruf={abruf} punkte={aktionen(karte ?? "alle")} />}
+        {data.accounts.length > 0 && <KontoAktionen karte={karte} abruf={abruf} punkte={[...aktionen(karte ?? "alle"), ...dateien]} />}
       </div>
       {datei.zielFeld}
       {abruf.ansage}

@@ -7,7 +7,7 @@ description: >-
 
 # Die Seite „Konten“
 
-Unter **Konten** stehen oben Kacheln, darunter die [Saldenliste](#saldenliste). Ein Klick auf ein Konto öffnet das [Kontenblatt](#kontenblatt).
+Unter **Konten** stehen oben Kacheln, darunter die [Saldenliste](#saldenliste). Ein Klick auf ein Konto öffnet das [Kontenblatt](#kontenblatt). Die Salden je Kunde und Lieferant und alle Konten mit ihrem Zweck stehen unter [Kontenplan und Salden je Kontakt](buchhaltung-kontenplan.md).
 
 ## Die Kacheln
 
@@ -45,6 +45,7 @@ Sie zeigt jedes bebuchte Konto des Jahres, Quartals oder Monats mit Soll, Haben 
 
     Bei einem späteren Storno steht der Abzug im Stornomonat. So rechnen auch die Verkehrszahlen ab Jahresbeginn in der CSV.
 - **Salden in Alltagssprache:** Erlöse und Aufwand stehen als positiver Betrag. Bei Bestandskonten wie Bank, Forderungen oder Steuern steht dazu „Guthaben“ oder „Schuld“. Die Buchhaltungsseite, S für Soll und H für Haben, steht klein daneben.
+- **Konten ohne Buchungen** nimmt auch die übrigen Konten des Kontenrahmens in die Liste, **Kumuliert ab Jahresbeginn** zeigt neben den Zahlen des Monats oder Quartals die seit Jahresbeginn.
 - **Summe:** Soll und Haben sind in der Summe immer gleich, sonst wäre eine Buchung nicht ausgeglichen.
 
 ## Kontenblatt
@@ -59,9 +60,11 @@ Es zeigt:
 
 Aus der [BWA](bwa-bilanz.md#bwa-für-bilanzierende-unternehmen) öffnet das Kontenblatt einen Zeitraum von–bis innerhalb eines Jahres. Die Eröffnung reicht dann bis zum Tag vor „von“, und blättern geht erst nach der Wahl eines anderen Zeitraums.
 
-## Als CSV herunterladen
+## Als CSV und PDF herunterladen
 
-Saldenliste und Kontenblatt gibt es über „CSV“ als Datei, im selben Format wie die übrigen Exporte (Semikolon, Dezimalkomma, UTF-8 mit BOM). Das hilft etwa bei der Steuerberatung oder beim Abgleich mit Lexoffice.
+„PDF“ setzt Saldenliste und Kontenblatt quer auf A4 zum Drucken, mit Firma, Zeitraum und Seitenzahlen, die Saldenliste mit den kumulierten Verkehrszahlen.
+
+Über „CSV“ kommen beide im selben Format wie die übrigen Exporte (Semikolon, Dezimalkomma, UTF-8 mit BOM). Das hilft etwa bei der Steuerberatung oder beim Abgleich mit Lexoffice.
 
 ### Dateinamen
 

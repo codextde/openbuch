@@ -60,7 +60,9 @@ export { bookDepreciation, bookDepreciationInTx } from "./assets-buchen.ts";
 export { assetWithdrawalsByMonth } from "./asset-entnahme.ts";
 export { assetImportStichtagProblem, insertImportedAssets, planAssetCandidates, planAssetImport } from "./asset-import.ts";
 export { vorschauZeilen, type VorschauZeile } from "./vorschau-zeilen.ts";
+export { journalDatei } from "./journal-datei.ts";
 export { mitGeldkontoNamen } from "./geldkonto-namen.ts";
+export { kontenblattPdf, mitLeerenKonten, saldenlistePdf, saldoZellen, zeitraumDateiname, zeitraumKopf } from "./saldenliste-datei.ts";
 export {
   accountName,
   buchungenZu,
@@ -69,6 +71,7 @@ export {
   knownAccounts,
   kontenZurAuswahl,
   loadJournal,
+  loadJournalZeitraum,
   transitBalance,
   transitOffenAm,
   type BuchungVerweis,
@@ -95,6 +98,7 @@ export {
   uebernahmen,
   type LedgerRange,
 } from "./ledger.ts";
+export { bilanzBeginn } from "./ledger-zeitraum.ts";
 export { umgebuchteUst } from "./ust-umbuchung.ts";
 export {
   activeOpenings,

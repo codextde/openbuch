@@ -30,6 +30,7 @@ import { Route as AppFahrtenbuchRouteImport } from './routes/_app/fahrtenbuch'
 import { Route as AppFinanzamtRouteImport } from './routes/_app/finanzamt'
 import { Route as AppFristenRouteImport } from './routes/_app/fristen'
 import { Route as AppKasseRouteImport } from './routes/_app/kasse'
+import { Route as AppKontenplanRouteImport } from './routes/_app/kontenplan'
 import { Route as AppLastschriftenRouteImport } from './routes/_app/lastschriften'
 import { Route as AppLeistungenRouteImport } from './routes/_app/leistungen'
 import { Route as AppPauschalenRouteImport } from './routes/_app/pauschalen'
@@ -103,6 +104,7 @@ import { Route as AppKontakteNeuRouteImport } from './routes/_app/kontakte/neu'
 import { Route as AppKontakteZusammenfuehrenRouteImport } from './routes/_app/kontakte/zusammenfuehren'
 import { Route as AppKontenIndexRouteImport } from './routes/_app/konten/index'
 import { Route as AppKontenKontoRouteImport } from './routes/_app/konten/$konto'
+import { Route as AppKontenKontakteRouteImport } from './routes/_app/konten/kontakte'
 import { Route as AppLieferscheineIndexRouteImport } from './routes/_app/lieferscheine/index'
 import { Route as AppLieferscheineIdRouteImport } from './routes/_app/lieferscheine/$id'
 import { Route as AppLohnIndexRouteImport } from './routes/_app/lohn/index'
@@ -131,6 +133,7 @@ import { Route as ApiBelegIdRouteImport } from './routes/api/beleg/$id'
 import { Route as ApiBelegeTeilenRouteImport } from './routes/api/belege/teilen'
 import { Route as ApiBetreiberDateiRouteImport } from './routes/api/betreiber.$datei'
 import { Route as ApiBewirtungsbelegIdRouteImport } from './routes/api/bewirtungsbeleg/$id'
+import { Route as ApiBuchungenFormatRouteImport } from './routes/api/buchungen/$format'
 import { Route as ApiCarddavSplatRouteImport } from './routes/api/carddav/$'
 import { Route as ApiDarlehenUnterlageIdRouteImport } from './routes/api/darlehen-unterlage/$id'
 import { Route as ApiDatevBelegeJahrRouteImport } from './routes/api/datev-belege/$jahr'
@@ -150,6 +153,7 @@ import { Route as ApiImportVorlageDateiRouteImport } from './routes/api/import-v
 import { Route as ApiKasseFormatRouteImport } from './routes/api/kasse/$format'
 import { Route as ApiKassenbelegIdRouteImport } from './routes/api/kassenbeleg/$id'
 import { Route as ApiKontenJahrRouteImport } from './routes/api/konten/$jahr'
+import { Route as ApiKontenplanFormatRouteImport } from './routes/api/kontenplan/$format'
 import { Route as ApiLastschriftIdRouteImport } from './routes/api/lastschrift/$id'
 import { Route as ApiMahnungIdRouteImport } from './routes/api/mahnung/$id'
 import { Route as ApiMandatIdRouteImport } from './routes/api/mandat/$id'
@@ -164,6 +168,7 @@ import { Route as ApiRechtstextIdRouteImport } from './routes/api/rechtstext/$id
 import { Route as ApiStandardanhangIdRouteImport } from './routes/api/standardanhang/$id'
 import { Route as ApiSvProtokollIdRouteImport } from './routes/api/sv-protokoll/$id'
 import { Route as ApiUeberweisungIdRouteImport } from './routes/api/ueberweisung/$id'
+import { Route as ApiUmsaetzeFormatRouteImport } from './routes/api/umsaetze/$format'
 import { Route as ApiUnterlageIdRouteImport } from './routes/api/unterlage/$id'
 import { Route as ApiUstidBestaetigungIdRouteImport } from './routes/api/ustid-bestaetigung/$id'
 import { Route as ApiUstvaIdRouteImport } from './routes/api/ustva/$id'
@@ -331,6 +336,11 @@ const AppFristenRoute = AppFristenRouteImport.update({
 const AppKasseRoute = AppKasseRouteImport.update({
   id: '/kasse',
   path: '/kasse',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKontenplanRoute = AppKontenplanRouteImport.update({
+  id: '/kontenplan',
+  path: '/kontenplan',
   getParentRoute: () => AppRoute,
 } as any)
 const AppLastschriftenRoute = AppLastschriftenRouteImport.update({
@@ -712,6 +722,11 @@ const AppKontenKontoRoute = AppKontenKontoRouteImport.update({
   path: '/konten/$konto',
   getParentRoute: () => AppRoute,
 } as any)
+const AppKontenKontakteRoute = AppKontenKontakteRouteImport.update({
+  id: '/konten/kontakte',
+  path: '/konten/kontakte',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppLieferscheineIndexRoute = AppLieferscheineIndexRouteImport.update({
   id: '/lieferscheine/',
   path: '/lieferscheine/',
@@ -853,6 +868,11 @@ const ApiBewirtungsbelegIdRoute = ApiBewirtungsbelegIdRouteImport.update({
   path: '/api/bewirtungsbeleg/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBuchungenFormatRoute = ApiBuchungenFormatRouteImport.update({
+  id: '/api/buchungen/$format',
+  path: '/api/buchungen/$format',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCarddavSplatRoute = ApiCarddavSplatRouteImport.update({
   id: '/api/carddav/$',
   path: '/api/carddav/$',
@@ -950,6 +970,11 @@ const ApiKontenJahrRoute = ApiKontenJahrRouteImport.update({
   path: '/api/konten/$jahr',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiKontenplanFormatRoute = ApiKontenplanFormatRouteImport.update({
+  id: '/api/kontenplan/$format',
+  path: '/api/kontenplan/$format',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLastschriftIdRoute = ApiLastschriftIdRouteImport.update({
   id: '/api/lastschrift/$id',
   path: '/api/lastschrift/$id',
@@ -1018,6 +1043,11 @@ const ApiSvProtokollIdRoute = ApiSvProtokollIdRouteImport.update({
 const ApiUeberweisungIdRoute = ApiUeberweisungIdRouteImport.update({
   id: '/api/ueberweisung/$id',
   path: '/api/ueberweisung/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUmsaetzeFormatRoute = ApiUmsaetzeFormatRouteImport.update({
+  id: '/api/umsaetze/$format',
+  path: '/api/umsaetze/$format',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiUnterlageIdRoute = ApiUnterlageIdRouteImport.update({
@@ -1383,6 +1413,7 @@ export interface FileRoutesByFullPath {
   '/finanzamt': typeof AppFinanzamtRoute
   '/fristen': typeof AppFristenRoute
   '/kasse': typeof AppKasseRoute
+  '/kontenplan': typeof AppKontenplanRoute
   '/lastschriften': typeof AppLastschriftenRoute
   '/leistungen': typeof AppLeistungenRoute
   '/pauschalen': typeof AppPauschalenRoute
@@ -1444,6 +1475,7 @@ export interface FileRoutesByFullPath {
   '/kontakte/neu': typeof AppKontakteNeuRoute
   '/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/konten/$konto': typeof AppKontenKontoRoute
+  '/konten/kontakte': typeof AppKontenKontakteRoute
   '/lieferscheine/$id': typeof AppLieferscheineIdRoute
   '/rechnungen/$id': typeof AppRechnungenIdRoute
   '/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
@@ -1467,6 +1499,7 @@ export interface FileRoutesByFullPath {
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
+  '/api/buchungen/$format': typeof ApiBuchungenFormatRoute
   '/api/carddav/$': typeof ApiCarddavSplatRoute
   '/api/darlehen-unterlage/$id': typeof ApiDarlehenUnterlageIdRoute
   '/api/datev-belege/$jahr': typeof ApiDatevBelegeJahrRoute
@@ -1486,6 +1519,7 @@ export interface FileRoutesByFullPath {
   '/api/kasse/$format': typeof ApiKasseFormatRoute
   '/api/kassenbeleg/$id': typeof ApiKassenbelegIdRoute
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
+  '/api/kontenplan/$format': typeof ApiKontenplanFormatRoute
   '/api/lastschrift/$id': typeof ApiLastschriftIdRoute
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
   '/api/mandat/$id': typeof ApiMandatIdRoute
@@ -1500,6 +1534,7 @@ export interface FileRoutesByFullPath {
   '/api/standardanhang/$id': typeof ApiStandardanhangIdRoute
   '/api/sv-protokoll/$id': typeof ApiSvProtokollIdRoute
   '/api/ueberweisung/$id': typeof ApiUeberweisungIdRoute
+  '/api/umsaetze/$format': typeof ApiUmsaetzeFormatRoute
   '/api/unterlage/$id': typeof ApiUnterlageIdRoute
   '/api/ustid-bestaetigung/$id': typeof ApiUstidBestaetigungIdRoute
   '/api/ustva/$id': typeof ApiUstvaIdRoute
@@ -1600,6 +1635,7 @@ export interface FileRoutesByTo {
   '/finanzamt': typeof AppFinanzamtRoute
   '/fristen': typeof AppFristenRoute
   '/kasse': typeof AppKasseRoute
+  '/kontenplan': typeof AppKontenplanRoute
   '/lastschriften': typeof AppLastschriftenRoute
   '/leistungen': typeof AppLeistungenRoute
   '/pauschalen': typeof AppPauschalenRoute
@@ -1662,6 +1698,7 @@ export interface FileRoutesByTo {
   '/kontakte/neu': typeof AppKontakteNeuRoute
   '/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/konten/$konto': typeof AppKontenKontoRoute
+  '/konten/kontakte': typeof AppKontenKontakteRoute
   '/lieferscheine/$id': typeof AppLieferscheineIdRoute
   '/rechnungen/$id': typeof AppRechnungenIdRoute
   '/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
@@ -1685,6 +1722,7 @@ export interface FileRoutesByTo {
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
+  '/api/buchungen/$format': typeof ApiBuchungenFormatRoute
   '/api/carddav/$': typeof ApiCarddavSplatRoute
   '/api/darlehen-unterlage/$id': typeof ApiDarlehenUnterlageIdRoute
   '/api/datev-belege/$jahr': typeof ApiDatevBelegeJahrRoute
@@ -1704,6 +1742,7 @@ export interface FileRoutesByTo {
   '/api/kasse/$format': typeof ApiKasseFormatRoute
   '/api/kassenbeleg/$id': typeof ApiKassenbelegIdRoute
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
+  '/api/kontenplan/$format': typeof ApiKontenplanFormatRoute
   '/api/lastschrift/$id': typeof ApiLastschriftIdRoute
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
   '/api/mandat/$id': typeof ApiMandatIdRoute
@@ -1718,6 +1757,7 @@ export interface FileRoutesByTo {
   '/api/standardanhang/$id': typeof ApiStandardanhangIdRoute
   '/api/sv-protokoll/$id': typeof ApiSvProtokollIdRoute
   '/api/ueberweisung/$id': typeof ApiUeberweisungIdRoute
+  '/api/umsaetze/$format': typeof ApiUmsaetzeFormatRoute
   '/api/unterlage/$id': typeof ApiUnterlageIdRoute
   '/api/ustid-bestaetigung/$id': typeof ApiUstidBestaetigungIdRoute
   '/api/ustva/$id': typeof ApiUstvaIdRoute
@@ -1820,6 +1860,7 @@ export interface FileRoutesById {
   '/_app/finanzamt': typeof AppFinanzamtRoute
   '/_app/fristen': typeof AppFristenRoute
   '/_app/kasse': typeof AppKasseRoute
+  '/_app/kontenplan': typeof AppKontenplanRoute
   '/_app/lastschriften': typeof AppLastschriftenRoute
   '/_app/leistungen': typeof AppLeistungenRoute
   '/_app/pauschalen': typeof AppPauschalenRoute
@@ -1882,6 +1923,7 @@ export interface FileRoutesById {
   '/_app/kontakte/neu': typeof AppKontakteNeuRoute
   '/_app/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/_app/konten/$konto': typeof AppKontenKontoRoute
+  '/_app/konten/kontakte': typeof AppKontenKontakteRoute
   '/_app/lieferscheine/$id': typeof AppLieferscheineIdRoute
   '/_app/rechnungen/$id': typeof AppRechnungenIdRoute
   '/_app/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
@@ -1905,6 +1947,7 @@ export interface FileRoutesById {
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
+  '/api/buchungen/$format': typeof ApiBuchungenFormatRoute
   '/api/carddav/$': typeof ApiCarddavSplatRoute
   '/api/darlehen-unterlage/$id': typeof ApiDarlehenUnterlageIdRoute
   '/api/datev-belege/$jahr': typeof ApiDatevBelegeJahrRoute
@@ -1924,6 +1967,7 @@ export interface FileRoutesById {
   '/api/kasse/$format': typeof ApiKasseFormatRoute
   '/api/kassenbeleg/$id': typeof ApiKassenbelegIdRoute
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
+  '/api/kontenplan/$format': typeof ApiKontenplanFormatRoute
   '/api/lastschrift/$id': typeof ApiLastschriftIdRoute
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
   '/api/mandat/$id': typeof ApiMandatIdRoute
@@ -1938,6 +1982,7 @@ export interface FileRoutesById {
   '/api/standardanhang/$id': typeof ApiStandardanhangIdRoute
   '/api/sv-protokoll/$id': typeof ApiSvProtokollIdRoute
   '/api/ueberweisung/$id': typeof ApiUeberweisungIdRoute
+  '/api/umsaetze/$format': typeof ApiUmsaetzeFormatRoute
   '/api/unterlage/$id': typeof ApiUnterlageIdRoute
   '/api/ustid-bestaetigung/$id': typeof ApiUstidBestaetigungIdRoute
   '/api/ustva/$id': typeof ApiUstvaIdRoute
@@ -2041,6 +2086,7 @@ export interface FileRouteTypes {
     | '/finanzamt'
     | '/fristen'
     | '/kasse'
+    | '/kontenplan'
     | '/lastschriften'
     | '/leistungen'
     | '/pauschalen'
@@ -2102,6 +2148,7 @@ export interface FileRouteTypes {
     | '/kontakte/neu'
     | '/kontakte/zusammenfuehren'
     | '/konten/$konto'
+    | '/konten/kontakte'
     | '/lieferscheine/$id'
     | '/rechnungen/$id'
     | '/rechnungen/freigeben'
@@ -2125,6 +2172,7 @@ export interface FileRouteTypes {
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
+    | '/api/buchungen/$format'
     | '/api/carddav/$'
     | '/api/darlehen-unterlage/$id'
     | '/api/datev-belege/$jahr'
@@ -2144,6 +2192,7 @@ export interface FileRouteTypes {
     | '/api/kasse/$format'
     | '/api/kassenbeleg/$id'
     | '/api/konten/$jahr'
+    | '/api/kontenplan/$format'
     | '/api/lastschrift/$id'
     | '/api/mahnung/$id'
     | '/api/mandat/$id'
@@ -2158,6 +2207,7 @@ export interface FileRouteTypes {
     | '/api/standardanhang/$id'
     | '/api/sv-protokoll/$id'
     | '/api/ueberweisung/$id'
+    | '/api/umsaetze/$format'
     | '/api/unterlage/$id'
     | '/api/ustid-bestaetigung/$id'
     | '/api/ustva/$id'
@@ -2258,6 +2308,7 @@ export interface FileRouteTypes {
     | '/finanzamt'
     | '/fristen'
     | '/kasse'
+    | '/kontenplan'
     | '/lastschriften'
     | '/leistungen'
     | '/pauschalen'
@@ -2320,6 +2371,7 @@ export interface FileRouteTypes {
     | '/kontakte/neu'
     | '/kontakte/zusammenfuehren'
     | '/konten/$konto'
+    | '/konten/kontakte'
     | '/lieferscheine/$id'
     | '/rechnungen/$id'
     | '/rechnungen/freigeben'
@@ -2343,6 +2395,7 @@ export interface FileRouteTypes {
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
+    | '/api/buchungen/$format'
     | '/api/carddav/$'
     | '/api/darlehen-unterlage/$id'
     | '/api/datev-belege/$jahr'
@@ -2362,6 +2415,7 @@ export interface FileRouteTypes {
     | '/api/kasse/$format'
     | '/api/kassenbeleg/$id'
     | '/api/konten/$jahr'
+    | '/api/kontenplan/$format'
     | '/api/lastschrift/$id'
     | '/api/mahnung/$id'
     | '/api/mandat/$id'
@@ -2376,6 +2430,7 @@ export interface FileRouteTypes {
     | '/api/standardanhang/$id'
     | '/api/sv-protokoll/$id'
     | '/api/ueberweisung/$id'
+    | '/api/umsaetze/$format'
     | '/api/unterlage/$id'
     | '/api/ustid-bestaetigung/$id'
     | '/api/ustva/$id'
@@ -2477,6 +2532,7 @@ export interface FileRouteTypes {
     | '/_app/finanzamt'
     | '/_app/fristen'
     | '/_app/kasse'
+    | '/_app/kontenplan'
     | '/_app/lastschriften'
     | '/_app/leistungen'
     | '/_app/pauschalen'
@@ -2539,6 +2595,7 @@ export interface FileRouteTypes {
     | '/_app/kontakte/neu'
     | '/_app/kontakte/zusammenfuehren'
     | '/_app/konten/$konto'
+    | '/_app/konten/kontakte'
     | '/_app/lieferscheine/$id'
     | '/_app/rechnungen/$id'
     | '/_app/rechnungen/freigeben'
@@ -2562,6 +2619,7 @@ export interface FileRouteTypes {
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
+    | '/api/buchungen/$format'
     | '/api/carddav/$'
     | '/api/darlehen-unterlage/$id'
     | '/api/datev-belege/$jahr'
@@ -2581,6 +2639,7 @@ export interface FileRouteTypes {
     | '/api/kasse/$format'
     | '/api/kassenbeleg/$id'
     | '/api/konten/$jahr'
+    | '/api/kontenplan/$format'
     | '/api/lastschrift/$id'
     | '/api/mahnung/$id'
     | '/api/mandat/$id'
@@ -2595,6 +2654,7 @@ export interface FileRouteTypes {
     | '/api/standardanhang/$id'
     | '/api/sv-protokoll/$id'
     | '/api/ueberweisung/$id'
+    | '/api/umsaetze/$format'
     | '/api/unterlage/$id'
     | '/api/ustid-bestaetigung/$id'
     | '/api/ustva/$id'
@@ -2719,6 +2779,7 @@ export interface RootRouteChildren {
   ApiBelegeTeilenRoute: typeof ApiBelegeTeilenRoute
   ApiBetreiberDateiRoute: typeof ApiBetreiberDateiRoute
   ApiBewirtungsbelegIdRoute: typeof ApiBewirtungsbelegIdRoute
+  ApiBuchungenFormatRoute: typeof ApiBuchungenFormatRoute
   ApiCarddavSplatRoute: typeof ApiCarddavSplatRoute
   ApiDarlehenUnterlageIdRoute: typeof ApiDarlehenUnterlageIdRoute
   ApiDatevBelegeJahrRoute: typeof ApiDatevBelegeJahrRoute
@@ -2738,6 +2799,7 @@ export interface RootRouteChildren {
   ApiKasseFormatRoute: typeof ApiKasseFormatRoute
   ApiKassenbelegIdRoute: typeof ApiKassenbelegIdRoute
   ApiKontenJahrRoute: typeof ApiKontenJahrRoute
+  ApiKontenplanFormatRoute: typeof ApiKontenplanFormatRoute
   ApiLastschriftIdRoute: typeof ApiLastschriftIdRoute
   ApiMahnungIdRoute: typeof ApiMahnungIdRoute
   ApiMandatIdRoute: typeof ApiMandatIdRoute
@@ -2752,6 +2814,7 @@ export interface RootRouteChildren {
   ApiStandardanhangIdRoute: typeof ApiStandardanhangIdRoute
   ApiSvProtokollIdRoute: typeof ApiSvProtokollIdRoute
   ApiUeberweisungIdRoute: typeof ApiUeberweisungIdRoute
+  ApiUmsaetzeFormatRoute: typeof ApiUmsaetzeFormatRoute
   ApiUnterlageIdRoute: typeof ApiUnterlageIdRoute
   ApiUstidBestaetigungIdRoute: typeof ApiUstidBestaetigungIdRoute
   ApiUstvaIdRoute: typeof ApiUstvaIdRoute
@@ -2941,6 +3004,13 @@ declare module '@tanstack/react-router' {
       path: '/kasse'
       fullPath: '/kasse'
       preLoaderRoute: typeof AppKasseRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kontenplan': {
+      id: '/_app/kontenplan'
+      path: '/kontenplan'
+      fullPath: '/kontenplan'
+      preLoaderRoute: typeof AppKontenplanRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/lastschriften': {
@@ -3454,6 +3524,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppKontenKontoRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/konten/kontakte': {
+      id: '/_app/konten/kontakte'
+      path: '/konten/kontakte'
+      fullPath: '/konten/kontakte'
+      preLoaderRoute: typeof AppKontenKontakteRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/lieferscheine/': {
       id: '/_app/lieferscheine/'
       path: '/lieferscheine'
@@ -3650,6 +3727,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBewirtungsbelegIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/buchungen/$format': {
+      id: '/api/buchungen/$format'
+      path: '/api/buchungen/$format'
+      fullPath: '/api/buchungen/$format'
+      preLoaderRoute: typeof ApiBuchungenFormatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/carddav/$': {
       id: '/api/carddav/$'
       path: '/api/carddav/$'
@@ -3783,6 +3867,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiKontenJahrRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/kontenplan/$format': {
+      id: '/api/kontenplan/$format'
+      path: '/api/kontenplan/$format'
+      fullPath: '/api/kontenplan/$format'
+      preLoaderRoute: typeof ApiKontenplanFormatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/lastschrift/$id': {
       id: '/api/lastschrift/$id'
       path: '/api/lastschrift/$id'
@@ -3879,6 +3970,13 @@ declare module '@tanstack/react-router' {
       path: '/api/ueberweisung/$id'
       fullPath: '/api/ueberweisung/$id'
       preLoaderRoute: typeof ApiUeberweisungIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/umsaetze/$format': {
+      id: '/api/umsaetze/$format'
+      path: '/api/umsaetze/$format'
+      fullPath: '/api/umsaetze/$format'
+      preLoaderRoute: typeof ApiUmsaetzeFormatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/unterlage/$id': {
@@ -4331,6 +4429,7 @@ interface AppRouteChildren {
   AppFinanzamtRoute: typeof AppFinanzamtRoute
   AppFristenRoute: typeof AppFristenRoute
   AppKasseRoute: typeof AppKasseRoute
+  AppKontenplanRoute: typeof AppKontenplanRoute
   AppLastschriftenRoute: typeof AppLastschriftenRoute
   AppLeistungenRoute: typeof AppLeistungenRoute
   AppPauschalenRoute: typeof AppPauschalenRoute
@@ -4374,6 +4473,7 @@ interface AppRouteChildren {
   AppKontakteNeuRoute: typeof AppKontakteNeuRoute
   AppKontakteZusammenfuehrenRoute: typeof AppKontakteZusammenfuehrenRoute
   AppKontenKontoRoute: typeof AppKontenKontoRoute
+  AppKontenKontakteRoute: typeof AppKontenKontakteRoute
   AppLieferscheineIdRoute: typeof AppLieferscheineIdRoute
   AppRechnungenIdRoute: typeof AppRechnungenIdRoute
   AppRechnungenFreigebenRoute: typeof AppRechnungenFreigebenRoute
@@ -4435,6 +4535,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFinanzamtRoute: AppFinanzamtRoute,
   AppFristenRoute: AppFristenRoute,
   AppKasseRoute: AppKasseRoute,
+  AppKontenplanRoute: AppKontenplanRoute,
   AppLastschriftenRoute: AppLastschriftenRoute,
   AppLeistungenRoute: AppLeistungenRoute,
   AppPauschalenRoute: AppPauschalenRoute,
@@ -4479,6 +4580,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppKontakteNeuRoute: AppKontakteNeuRoute,
   AppKontakteZusammenfuehrenRoute: AppKontakteZusammenfuehrenRoute,
   AppKontenKontoRoute: AppKontenKontoRoute,
+  AppKontenKontakteRoute: AppKontenKontakteRoute,
   AppLieferscheineIdRoute: AppLieferscheineIdRoute,
   AppRechnungenIdRoute: AppRechnungenIdRoute,
   AppRechnungenFreigebenRoute: AppRechnungenFreigebenRoute,
@@ -4590,6 +4692,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBelegeTeilenRoute: ApiBelegeTeilenRoute,
   ApiBetreiberDateiRoute: ApiBetreiberDateiRoute,
   ApiBewirtungsbelegIdRoute: ApiBewirtungsbelegIdRoute,
+  ApiBuchungenFormatRoute: ApiBuchungenFormatRoute,
   ApiCarddavSplatRoute: ApiCarddavSplatRoute,
   ApiDarlehenUnterlageIdRoute: ApiDarlehenUnterlageIdRoute,
   ApiDatevBelegeJahrRoute: ApiDatevBelegeJahrRoute,
@@ -4609,6 +4712,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiKasseFormatRoute: ApiKasseFormatRoute,
   ApiKassenbelegIdRoute: ApiKassenbelegIdRoute,
   ApiKontenJahrRoute: ApiKontenJahrRoute,
+  ApiKontenplanFormatRoute: ApiKontenplanFormatRoute,
   ApiLastschriftIdRoute: ApiLastschriftIdRoute,
   ApiMahnungIdRoute: ApiMahnungIdRoute,
   ApiMandatIdRoute: ApiMandatIdRoute,
@@ -4623,6 +4727,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiStandardanhangIdRoute: ApiStandardanhangIdRoute,
   ApiSvProtokollIdRoute: ApiSvProtokollIdRoute,
   ApiUeberweisungIdRoute: ApiUeberweisungIdRoute,
+  ApiUmsaetzeFormatRoute: ApiUmsaetzeFormatRoute,
   ApiUnterlageIdRoute: ApiUnterlageIdRoute,
   ApiUstidBestaetigungIdRoute: ApiUstidBestaetigungIdRoute,
   ApiUstvaIdRoute: ApiUstvaIdRoute,

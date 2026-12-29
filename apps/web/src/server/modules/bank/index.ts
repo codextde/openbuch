@@ -94,6 +94,7 @@ export { ausbuchbarerRest } from "./ausbuchbarer-rest.ts";
 export { allocateFeesToDocument, feesSchema } from "./sammelzuordnung.ts";
 export { allocatePaymentWithFee, zahlungMitGebuehrSchema } from "./zahlung-gebuehr.ts";
 export { documentBankAllocations } from "./document-allocations.ts";
+export { umsatzDatei } from "./umsatz-datei.ts";
 export { kontoDesUmsatzes, umsatzauswahl } from "./umsatzauswahl.ts";
 export { postenJeAufruf } from "./posten-je-aufruf.ts";
 export { offeneUmsaetze } from "./offene-umsaetze.ts";

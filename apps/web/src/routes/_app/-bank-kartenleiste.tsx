@@ -149,7 +149,7 @@ export function KontenKacheln({ data, filter }: Props) {
   );
 }
 
-const NUR_IM_MENUE = ["auszuege", "name", "verbindungen"];
+const NUR_IM_MENUE = ["auszuege", "name", "verbindungen", "liste-csv"];
 const SYMBOLE: Record<string, IconName> = { datei: "upload", einrichten: "link", zugang: "link", "von-hand": "plus" };
 
 /** Im Seitenkopf: Weg und Stand des gewählten Kontos, seine erste Aktion als Knopf, die übrigen hinter `⋯` */

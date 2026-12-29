@@ -8,23 +8,26 @@ import {
   ledgerRangeVonBis,
   ledgerVonBisSchema,
   mitGeldkontoNamen,
+  mitLeerenKonten,
   saldenliste,
   umgebuchteUst,
 } from "../modules/buchhaltung/index.ts";
 import { readMiddleware } from "../middleware.ts";
-import { openPositions, reportYears } from "../modules/auswertungen/index.ts";
+import { openPositions, personensalden, reportYears } from "../modules/auswertungen/index.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../modules/stammdaten/index.ts";
 import { gewinnermittlungImJahr, kalenderjahr, wirtschaftsjahrZu } from "@haben/core";
+import { PERSONEN_ARTEN } from "../../lib/konten-auswahl.ts";
 import { today } from "../today.ts";
 import { yearSchema } from "./schemas.ts";
 
 export const getSaldenliste = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
-  .validator(z.object({ year: yearSchema, period: ledgerPeriodSchema }))
+  .validator(z.object({ year: yearSchema, period: ledgerPeriodSchema, leere: z.boolean().optional() }))
   .handler(async ({ data }) => {
     const company = await loadCompany();
     const range = ledgerRange(wirtschaftsjahrEinstellung(company), data.year, data.period);
     const [rows, years, umgebucht] = await Promise.all([saldenliste(range), reportYears(), umgebuchteUst(range)]);
+    const benannt = await mitGeldkontoNamen(rows);
     // GmbH und UG bilanzieren: Bestandskonten tragen ihren Saldo aus den Vorjahren vor (saldenliste)
     const vortrag = gewinnermittlungImJahr(company, data.year) === "bilanz";
     // Ohne Vortrag fehlt auf den Konten, was aus dem Vorjahr offen ist; die Kacheln nennen dann die offenen Posten (#2106)
@@ -33,13 +36,23 @@ export const getSaldenliste = createServerFn({ method: "GET" })
     return {
       ...range,
       year: data.year,
-      rows: await mitGeldkontoNamen(rows),
+      rows: data.leere ? await mitLeerenKonten(benannt, company.kontenrahmen) : benannt,
       years,
       vortrag,
       kontenrahmen: company.kontenrahmen,
       offen,
       umgebuchteUst: umgebucht,
     };
+  });
+
+/** Salden je Kunde bzw. Lieferant hinter den Sammelkonten Forderungen und Verbindlichkeiten */
+export const getPersonensalden = createServerFn({ method: "GET" })
+  .middleware([readMiddleware])
+  .validator(z.object({ year: yearSchema, period: ledgerPeriodSchema, art: z.enum(PERSONEN_ARTEN), leere: z.boolean().optional() }))
+  .handler(async ({ data }) => {
+    const range = ledgerRange(wirtschaftsjahrEinstellung(await loadCompany()), data.year, data.period);
+    const [salden, years] = await Promise.all([personensalden(data.art, range, today(), data.leere), reportYears()]);
+    return { ...range, year: data.year, years, ...salden };
   });
 
 const vonBisSchema = ledgerVonBisSchema.refine((r) => yearSchema.safeParse(kalenderjahr(r.von)).success, "Jahr außerhalb des Bereichs");

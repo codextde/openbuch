@@ -2,24 +2,35 @@ import { addDays, kontenblattToCsv, saldenlisteToCsv, wirtschaftsjahrZu, zeitrau
 import { companyFilename } from "@haben/dokumente";
 import { createFileRoute } from "@tanstack/react-router";
 import { lesend } from "../../../server/lese-route.ts";
-import { csvResponse } from "../../../server/file-response.ts";
+import { PERSONEN_ARTEN } from "../../../lib/konten-auswahl.ts";
+import { csvResponse, fileResponse } from "../../../server/file-response.ts";
 import { yearSchema } from "../../../server/functions/schemas.ts";
+import { personensaldenDatei } from "../../../server/modules/auswertungen/index.ts";
 import {
   kontenblatt,
+  kontenblattPdf,
   type LedgerRange,
   ledgerPeriodSchema,
   ledgerRange,
   ledgerRangeVonBis,
   ledgerVonBisSchema,
+  mitLeerenKonten,
   saldenliste,
+  saldenlistePdf,
 } from "../../../server/modules/buchhaltung/index.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../../../server/modules/stammdaten/index.ts";
+import { today } from "../../../server/today.ts";
 
 /** „Saldenliste-2026-Q1-Muster-GmbH.csv“, „Kontenblatt-1200-2026-03-Muster-GmbH.csv“: der Zeitraum wie bei der BWA (#2535) */
 const dateiname = (stamm: string, { from, to }: LedgerRange, firma: string) =>
   companyFilename(`${stamm}-${zeitraumImDateinamen({ von: from, bis: addDays(to, -1) })}`, firma, "csv");
 
-/** Saldenliste bzw. mit ?konto= das Kontenblatt eines Zeitraums als CSV, auch mit ?von=&bis= im Jahr */
+const pdfDatei = ({ pdf, filename }: { pdf: Uint8Array; filename: string }) => fileResponse(pdf, { mimeType: "application/pdf", filename }, true);
+
+/**
+ * Saldenliste bzw. mit ?konto= das Kontenblatt eines Zeitraums als CSV, auch mit ?von=&bis= im Jahr; ?art=kunden oder lieferanten für die
+ * Salden je Kontakt, ?format=pdf zum Drucken, ?leere=ja mit Konten ohne Buchungen
+ */
 export const Route = createFileRoute("/api/konten/$jahr")({
   server: {
     handlers: {
@@ -43,7 +54,19 @@ export const Route = createFileRoute("/api/konten/$jahr")({
           return new Response("Nicht gefunden", { status: 404 });
         }
         const range = vonBis?.success ? ledgerRangeVonBis(einstellung, vonBis.data) : ledgerRange(einstellung, year.data, period.data);
-        if (!konto) return csvResponse(saldenlisteToCsv(await saldenliste(range)), dateiname("Saldenliste", range, company.name));
+        const pdf = url.searchParams.get("format") === "pdf";
+        const leere = url.searchParams.get("leere") === "ja";
+        const art = PERSONEN_ARTEN.find((a) => a === url.searchParams.get("art"));
+        if (art) {
+          const datei = await personensaldenDatei(art, range, leere, pdf ? "pdf" : "csv", today());
+          return datei.format === "csv" ? csvResponse(datei.csv, datei.filename) : pdfDatei(datei);
+        }
+        if (pdf) return pdfDatei(konto ? await kontenblattPdf(konto, range, today()) : await saldenlistePdf(range, leere, today()));
+        if (!konto) {
+          const rows = await saldenliste(range);
+          const alle = leere ? await mitLeerenKonten(rows, company.kontenrahmen) : rows;
+          return csvResponse(saldenlisteToCsv(alle), dateiname("Saldenliste", range, company.name));
+        }
         const blatt = await kontenblatt(konto, range);
         return csvResponse(kontenblattToCsv(blatt.eroeffnung, blatt.zeilen), dateiname(`Kontenblatt-${konto}`, range, company.name));
       }),

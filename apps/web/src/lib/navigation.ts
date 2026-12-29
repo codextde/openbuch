@@ -205,6 +205,8 @@ const UNTERSEITEN: readonly { unter: string; to: string; label: string; keywords
   { unter: "/auswertungen", to: "/auswertungen/vorpruefung", label: "Vorprüfung", keywords: "Monatscheck Monat vollständig fehlt offen" },
   { unter: "/auswertungen", to: "/auswertungen/gewinn", label: "EÜR und GuV", keywords: "Gewinn Verlust Überschuss Einnahmen Ausgaben Vorjahr" },
   { unter: "/auswertungen", to: "/auswertungen/offene-posten", label: "Offene Posten", keywords: "Forderungen Verbindlichkeiten OP-Liste fällig überfällig" },
+  { unter: "/konten", to: "/konten/kontakte", label: "Salden je Kunde und Lieferant", keywords: "Debitoren Kreditoren Personenkonten Saldenliste" },
+  { unter: "/konten", to: "/kontenplan", label: "Kontenplan", keywords: "Kontenrahmen SKR03 SKR04 Kontonummer Sachkonto Konto" },
   { unter: "/auswertungen", to: "/auswertungen/planung", label: "Planung", keywords: "Plan Jahresplan Budget Soll-Ist" },
 ];
 

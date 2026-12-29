@@ -749,6 +749,7 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["buchhaltung-konten", "Seite „Konten“"],
+          ["buchhaltung-kontenplan", "Kontenplan und Salden je Kontakt"],
           ["buchhaltung-kontenrahmen", "Kontenrahmen"],
           ["buchhaltung-aufwandskonten", "Aufwandskonten"],
           ["buchhaltung-eigene-konten", "Eigene Konten"],

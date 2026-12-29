@@ -10,18 +10,22 @@ import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 import { getSaldenliste } from "../../../server/functions/ledger.ts";
 import styles from "../../../styles/auswertungen.css?url";
 import { Field } from "../../../components/Field.tsx";
+import { DateiKnoepfe, KontenAnsicht, SaldenOptionen } from "../../../components/konten/KontenKopf.tsx";
+import { kontenOptionen, saldenAdresse } from "../../../lib/konten-auswahl.ts";
 import { JahrAuswahl, ZeitraumAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
 import { artZuCode, codeZuArt, jahrText, laufendesJahr, zeitraumSchritt } from "../../../lib/jahre.ts";
 
 const search = z.object({
   jahr: z.optional(z.int()),
   zeitraum: z.optional(z.string().check(z.regex(/^(jahr|q[1-4]|m([1-9]|1[0-2]))$/))),
+  ...kontenOptionen,
 });
 
 export const Route = createFileRoute("/_app/konten/")({
   validateSearch: search,
-  loaderDeps: ({ search }) => search,
-  loader: ({ deps, context }) => getSaldenliste({ data: { year: deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn), period: deps.zeitraum ?? "jahr" } }),
+  loaderDeps: ({ search: { jahr, zeitraum, leere } }) => ({ jahr, zeitraum, leere }),
+  loader: ({ deps, context }) =>
+    getSaldenliste({ data: { year: deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn), period: deps.zeitraum ?? "jahr", leere: deps.leere === "ja" } }),
   head: () => ({ meta: [{ title: tabTitel("Konten") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: KontenPage,
 });
@@ -104,14 +108,17 @@ function KontenPage() {
         </div>
         <div className="actions">
           <ZeitraumImKopf jahr={year} zeitraum={zeitraum} jahre={years} wj={wirtschaftsjahr} />
-          <a className="btn" href={`/api/konten/${year}?zeitraum=${zeitraum}`}>
-            CSV
-          </a>
+          <DateiKnoepfe adresse={(format) => saldenAdresse(format, year, zeitraum, deps.leere)} />
+          <Link to="/kontenplan" className="btn">
+            Kontenplan
+          </Link>
         </div>
       </div>
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
         Die Saldenliste zeigt zu jedem Konto Soll, Haben und Saldo im gewählten Zeitraum, mit Eröffnung, wenn es davor schon Buchungen gab.
       </p>
+
+      <KontenAnsicht jahr={deps.jahr} zeitraum={deps.zeitraum} />
 
       <Kennzahlen data={data} until={until} beginnMonat={wirtschaftsjahrBeginn} />
 
@@ -128,7 +135,8 @@ function KontenPage() {
             {(control) => <input {...control} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nummer oder Name" />}
           </Field>
         </div>
-        <Saldentabelle groups={groups} rows={data.rows} year={year} zeitraum={zeitraum} />
+        <SaldenOptionen leere={deps.leere} kumuliert={deps.kumuliert} ganzesJahr={zeitraum === "jahr"} leereText="Konten ohne Buchungen" />
+        <Saldentabelle groups={groups} rows={data.rows} year={year} zeitraum={zeitraum} kumuliert={deps.kumuliert === "ja" && zeitraum !== "jahr"} />
       </section>
     </>
   );
@@ -136,6 +144,8 @@ function KontenPage() {
 
 type Data = Awaited<ReturnType<typeof getSaldenliste>>;
 type Group = { klasse: string; rows: Row[]; soll: number; haben: number };
+
+const summe = (rows: readonly Row[], feld: "soll" | "haben" | "sollJahr" | "habenJahr") => rows.reduce((s, r) => s + r[feld], 0);
 
 function Kennzahlen({ data, until, beginnMonat }: { data: Data; until: string; beginnMonat: number }) {
   const k = useMemo(() => kontenkennzahlen(data.rows, data.umgebuchteUst), [data.rows, data.umgebuchteUst]);
@@ -171,12 +181,12 @@ function Kennzahlen({ data, until, beginnMonat }: { data: Data; until: string; b
   );
 }
 
-function Saldentabelle({ groups, rows, year, zeitraum }: { groups: Group[]; rows: Row[]; year: number; zeitraum: string }) {
+function Saldentabelle(props: { groups: Group[]; rows: Row[]; year: number; zeitraum: string; kumuliert: boolean }) {
+  const { groups, rows, year, zeitraum, kumuliert } = props;
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   // Eröffnung nur zeigen, wenn es vor dem Zeitraum schon Buchungen gab
   const showOpening = rows.some((r) => r.eroeffnung !== 0);
   const cols = showOpening ? 6 : 5;
-  const total = (key: "soll" | "haben") => rows.reduce((sum, r) => sum + r[key], 0);
   const toggle = (klasse: string) =>
     setCollapsed((prev) => {
       const next = new Set(prev);
@@ -207,6 +217,16 @@ function Saldentabelle({ groups, rows, year, zeitraum }: { groups: Group[]; rows
           <th scope="col" className="num">
             Haben
           </th>
+          {kumuliert && (
+            <>
+              <th scope="col" className="num">
+                Soll kumuliert
+              </th>
+              <th scope="col" className="num">
+                Haben kumuliert
+              </th>
+            </>
+          )}
           <th scope="col" className="num saldo-head">
             Saldo
           </th>
@@ -219,6 +239,7 @@ function Saldentabelle({ groups, rows, year, zeitraum }: { groups: Group[]; rows
           open={!collapsed.has(g.klasse)}
           toggle={() => toggle(g.klasse)}
           showOpening={showOpening}
+          kumuliert={kumuliert}
           year={year}
           zeitraum={zeitraum}
         />
@@ -229,11 +250,12 @@ function Saldentabelle({ groups, rows, year, zeitraum }: { groups: Group[]; rows
             Summe Buchungen im Zeitraum
           </th>
           <td className="num" data-label="Soll">
-            {formatEuro(total("soll"))}
+            {formatEuro(summe(rows, "soll"))}
           </td>
           <td className="num" data-label="Haben">
-            {formatEuro(total("haben"))}
+            {formatEuro(summe(rows, "haben"))}
           </td>
+          {kumuliert && <Kumuliert soll={summe(rows, "sollJahr")} haben={summe(rows, "habenJahr")} />}
           <td />
         </tr>
       </tfoot>
@@ -241,9 +263,23 @@ function Saldentabelle({ groups, rows, year, zeitraum }: { groups: Group[]; rows
   );
 }
 
+/** Verkehrszahlen ab Jahresbeginn bis zum Ende des Zeitraums */
+function Kumuliert({ soll, haben }: { soll: number; haben: number }) {
+  return (
+    <>
+      <td className="num" data-label="Soll kum.">
+        {soll ? formatEuro(soll) : ""}
+      </td>
+      <td className="num" data-label="Haben kum.">
+        {haben ? formatEuro(haben) : ""}
+      </td>
+    </>
+  );
+}
+
 /** Eine Kontenklasse der Saldenliste: Kopfzeile mit Zwischensumme zum Einklappen, darunter ihre Konten */
-function Klasse(props: { g: Group; open: boolean; toggle: () => void; showOpening: boolean; year: number; zeitraum: string }) {
-  const { g, open, toggle, showOpening, year, zeitraum } = props;
+function Klasse(props: { g: Group; open: boolean; toggle: () => void; showOpening: boolean; kumuliert: boolean; year: number; zeitraum: string }) {
+  const { g, open, toggle, showOpening, kumuliert, year, zeitraum } = props;
   return (
     <tbody>
       <tr className="group-row">
@@ -262,6 +298,7 @@ function Klasse(props: { g: Group; open: boolean; toggle: () => void; showOpenin
         <td className="num" data-label="Haben">
           {formatEuro(g.haben)}
         </td>
+        {kumuliert && <Kumuliert soll={summe(g.rows, "sollJahr")} haben={summe(g.rows, "habenJahr")} />}
         <td />
       </tr>
       {open &&
@@ -284,6 +321,7 @@ function Klasse(props: { g: Group; open: boolean; toggle: () => void; showOpenin
             <td className="num" data-label="Haben">
               {r.haben ? formatEuro(r.haben) : ""}
             </td>
+            {kumuliert && <Kumuliert soll={r.sollJahr} haben={r.habenJahr} />}
             <td className="num" data-label="Saldo" style={{ fontWeight: 500 }}>
               <SaldoBetrag kontenrahmen={r.kontenrahmen} account={r.account} saldo={r.saldo} />
             </td>
