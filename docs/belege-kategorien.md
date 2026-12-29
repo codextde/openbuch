@@ -126,7 +126,7 @@ Der Zoll zählt in Anlage EÜR und BWA wie die Bezugsnebenkosten. Bei Waren zum 
 
 **Bewirtung und Aufmerksamkeiten für Mitarbeiter** sind Kaffee und Wasser im Betrieb, das Essen bei einem langen Arbeitseinsatz oder ein Geschenk zu einem persönlichen Anlass bis 60 €. Sie zählen voll als Betriebsausgabe ([R 4.10 Abs. 7 EStR](https://esth.bundesfinanzministerium.de/esth/2025/A-Einkommensteuergesetz/II-Einkommen-2-24b/3-Gewinn-4-7i/Paragraf-4/r-4-10-6-7.html), [R 19.6 LStR](https://lsth.bundesfinanzministerium.de/lsth/2025/A-Einkommensteuergesetz/II-Einkommen-2-24b/8-Die-einzelnen-Einkunftsarten-13-24b/d-Nichtselbstaendige-Arbeit-19-19a/Paragraf-19/r-19-6.html)).
 
-**Freiwillige Leistungen an Mitarbeiter** sind Leistungen neben dem Lohn, etwa ein Gutschein oder eine Weihnachtsfeier. Bis 50 € im Monat je Person bleiben Sachbezüge lohnsteuerfrei (§ 8 Abs. 2 Satz 11 EStG). OpenBuch zählt die Beträge je Person nicht zusammen: Sag dem Lohnbüro, wer was bekommen hat.
+**Freiwillige Leistungen an Mitarbeiter** sind Leistungen neben dem Lohn, etwa ein Gutschein oder eine Weihnachtsfeier. Bis 50 € im Monat je Person bleiben Sachbezüge lohnsteuerfrei (§ 8 Abs. 2 Satz 11 EStG). Trag am Beleg ein, wer was bekommen hat: Über der Grenze warnt OpenBuch, dann gehört der ganze Betrag in die Lohnabrechnung. Für eine Betriebsfeier gilt stattdessen ein Freibetrag von 110 € je Person ([§ 19 Abs. 1 Satz 1 Nr. 1a EStG](https://www.gesetze-im-internet.de/estg/__19.html)); ihre Teilnehmer trägst du hier nicht ein.
 
 **Bewirtung** von Geschäftspartnern zählt zu 70 % als Betriebsausgabe, die Vorsteuer voll; die Aufteilung macht die EÜR. Anlass, Teilnehmer und Trinkgeld trägst du am Beleg ein ([Bewirtung von Geschäftspartnern](belege-bewirtung.md)).
 
@@ -136,6 +136,9 @@ Der Zoll zählt in Anlage EÜR und BWA wie die Bezugsnebenkosten. Bei Waren zum 
 - **Über 50 €:** Teurere Geschenke buchst du mit der Kategorie **Geschenke an Geschäftspartner (über 50 € je Empfänger und Jahr, nicht abziehbar)**: brutto, ohne Vorsteuer ([§ 15 Abs. 1a UStG](https://www.gesetze-im-internet.de/ustg_1980/__15.html)).
     - Sie mindern den Gewinn nicht ([§ 4 Abs. 5 Satz 1 Nr. 1 EStG](https://www.gesetze-im-internet.de/estg/__4.html)); die Anlage EÜR führt sie nur in der Spalte „nicht abziehbar“ ([Anleitung zur Anlage EÜR 2025](https://www.elster.de/eportal/helpGlobal?themaGlobal=help_euer_ufa_77_2025), [Jahreserklärung](jahreserklaerung-euer.md#anlage-eür)).
     - Was dabei nicht geht, steht unter [Grenzen](#grenzen).
+- **Empfänger:** Unter **Wer hat das Geschenk bekommen?** trägst du je Person Name und Wert ein, auch noch nach dem Buchen. OpenBuch zählt alle Geschenke an sie im Wirtschaftsjahr zusammen, gleich ob groß- oder kleingeschrieben.
+    - Kommt sie zusammen über die Grenze, ist keines davon abziehbar. Die Warnung nennt die übrigen Belege; einen gebuchten stornierst du und erfasst ihn mit der anderen Kategorie neu.
+    - Stornierte Belege zählen nicht, **Neu erfassen** übernimmt die Empfänger. An der Buchung ändert die Liste nichts.
 - Früher als Privatentnahme gebuchte Geschenke bleiben so: Der Gewinn ist derselbe.
 
 ## Anlagegut

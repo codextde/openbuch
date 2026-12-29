@@ -29,6 +29,7 @@ import {
 } from "./positionen.ts";
 import { cancellationInputSchema, type CancellationInput } from "./cancellation-input.ts";
 import { objectionDate, objectionReason, selfBillingNumber } from "./self-billing-lookup.ts";
+import { copyZuwendungen } from "./zuwendungen.ts";
 
 /*
  * Storno gebuchter Belege (#237), nach dem Muster der Stornorechnung: Die Belegbuchung wird mit vertauschten Seiten
@@ -387,6 +388,7 @@ export async function reenterDocument(actor: string, id: string): Promise<string
       }
       await schreibePositionen(tx, created!.id, ohnePlatz(positionen));
       await copyHospitality(tx, id, created!.id, positionen);
+      await copyZuwendungen(tx, id, created!.id);
       return created!.id;
     });
   } catch (error) {

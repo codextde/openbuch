@@ -55,7 +55,7 @@ Bucht das Finanzamt oder eine Krankenkasse genau den Betrag der Lohnbuchung ab, 
 
 Einen **Vorschuss** buchst du im Bankabgleich als „Vorschuss an Mitarbeiter“ und verrechnest ihn mit der nächsten Lohnbuchung unter **Verrechneter Vorschuss**. Erstattet eine Krankenkasse Entgeltfortzahlung (U1, U2), steht der Ertrag in der Lohnbuchung; überweist sie das Geld, kommt „Noch offene Erstattung der Krankenkasse“ dazu, bis der Eingang zugeordnet ist.
 
-Termine stehen auch unter [Fristen](fristen.md), Zahlungen und die nächsten Monate in der [Liquiditätsvorschau](liquiditaet.md#löhne-lohnsteuer-und-beiträge). Die Vorschau schreibt den letzten regelmäßigen Lauf fort, bis drei Monate lang keiner mehr kommt.
+Termine stehen auch unter [Fristen](fristen.md), Zahlungen und die nächsten Monate in der [Liquiditätsvorschau](liquiditaet-loehne.md). Die Vorschau schreibt den letzten regelmäßigen Lauf fort, bis drei Monate lang keiner mehr kommt.
 
 ## Sachbezüge
 
@@ -98,4 +98,4 @@ Das Konto jeder Zeile steht an der gebuchten Lohnbuchung. Kostenstellen gelten f
 
 - OpenBuch prüft nicht, ob das Büro richtig gerechnet hat, nur ob die Buchung aufgeht.
 - Nettolöhne stehen als Summe. Überweisungen je Person erzeugt OpenBuch daraus nicht; die Zahlungsdatei liefert das Lohnbüro.
-- Ob du die Lohnsteuer monatlich, vierteljährlich oder jährlich anmeldest, schätzt OpenBuch aus der gebuchten Lohnsteuer samt Soli und Kirchensteuer. Stimmt das nicht, stellst du den [Anmeldungszeitraum](lohn.md#anmeldungszeitraum) ein.
+- Ob du die Lohnsteuer monatlich, vierteljährlich oder jährlich anmeldest, schätzt OpenBuch aus der gebuchten Lohnsteuer samt Soli und Kirchensteuer. Stimmt das nicht, stellst du den [Anmeldungszeitraum](lohn-steueranmeldung.md#anmeldungszeitraum) ein.

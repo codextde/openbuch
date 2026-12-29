@@ -179,3 +179,4 @@ export { belegBezahltMelden } from "./webhook-bezahlt.ts";
 export { belegMitVersionAendern } from "./beleg-aendern.ts";
 export { belegBuchungsvorschau, belegMitVersionBuchen } from "./beleg-freigabe.ts";
 export { belegVersion, type FreigabeAblehnung } from "./beleg-version.ts";
+export { zuwendungEintragen, zuwendungEntfernen, zuwendungenDesBelegs, zuwendungSchema } from "./zuwendungen.ts";

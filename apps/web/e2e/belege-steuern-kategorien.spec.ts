@@ -541,6 +541,16 @@ test("Beleg prüfen: Kategorien stehen in Gruppen, ein Beispiel hilft bei der Wa
   await waehleKategorie(kategorie, "kfzBetrieb");
   await expect(kategorie).toHaveValue(kategorieName("kfzBetrieb"));
   await expect(page.getByText("Z. B. Hosting oder Software unter „Büro und IT“")).toBeHidden();
+  // Bei Geschenken fragt der Beleg nach dem Empfänger und warnt über der Freigrenze; Enter speichert den Beleg nicht
+  await waehleKategorie(kategorie, "geschenke");
+  const empfaenger = page.getByRole("group", { name: "Wer hat das Geschenk bekommen?" });
+  await empfaenger.getByLabel("Empfänger").fill("Erika Muster");
+  await empfaenger.getByLabel(/^Wert/).fill("60,00");
+  await empfaenger.getByLabel(/^Wert/).press("Enter");
+  await expect(empfaenger.getByText(/mehr als 50,00/)).toBeVisible();
+  await expect(empfaenger.getByLabel("Empfänger")).toBeFocused();
+  await empfaenger.getByRole("button", { name: "Erika Muster entfernen" }).click();
+  await expect(empfaenger.getByText(/mehr als 50,00/)).toBeHidden();
   // Die Suche findet auch nach der Nummer des Kontos (#1438)
   await kategorie.fill("Telefon");
   const nummer = ((await liste.filter({ hasText: "Telefon" }).first().textContent()) ?? "").match(/\(([0-9]{4})\)/)?.[1] ?? "";

@@ -92,6 +92,20 @@
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_lohnbuchungen_no_truncate BEFORE TRUNCATE ON public.openbuch_lohnbuchungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_zuwendungen",
+        "name": "openbuch_zuwendungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zuwendungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_zuwendungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_zuwendungen",
+        "name": "openbuch_zuwendungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zuwendungen_no_truncate BEFORE TRUNCATE ON public.openbuch_zuwendungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
       }
     ]
   },

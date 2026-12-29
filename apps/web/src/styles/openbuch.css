@@ -68,3 +68,16 @@
 }
 /* Beleg eines Kleinunternehmers ohne Steuersatz (-beleg-ohne-satz.ts): Der Betrag nimmt dessen Platz mit ein */
 .positionen .ohne-satz .position-betrag { grid-column-end: -1; }
+/* Empfänger von Geschenken und Leistungen am Beleg (components/zuwendungen) */
+.empfaenger > p { margin: 0; }
+.empfaenger-liste { margin: 0; padding: 0; list-style: none; }
+.empfaenger-liste > li { padding: 8px 0; border-top: 1px solid var(--line); }
+.empfaenger-liste p { margin: 0; }
+.empfaenger-zeile { display: flex; align-items: center; gap: 12px; min-height: 32px; }
+.empfaenger-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.empfaenger-warnung { display: flex; gap: 8px; }
+.empfaenger-warnung > svg { flex: none; color: var(--warn-ink); }
+.empfaenger-neu { display: grid; grid-template-columns: minmax(0, 1fr) 190px auto; align-items: end; gap: 12px; }
+@media (width <= 560px) {
+  .empfaenger-neu { grid-template-columns: minmax(0, 1fr); }
+}
