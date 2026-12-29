@@ -121,6 +121,24 @@ export {
   type ContactRole,
   type UstIdMatch,
 } from "./contacts.ts";
+export {
+  alleKontaktangaben,
+  gleicherKontakt,
+  glnSchema,
+  heutigeKontaktId,
+  heutigerKontaktVon,
+  kontaktangaben,
+  laufkundschaftId,
+  OHNE_ANGABEN,
+  personennameSchema,
+  type Kontaktangaben,
+} from "./kontaktangaben.ts";
+export { laufkundschaftFuerBeleg } from "./laufkundschaft.ts";
+export { kontaktDubletten, kontaktHinweise, type DublettenPaar } from "./kontakt-dubletten.ts";
+export { exportZeilen, kontakteFuerExport, type KontaktFuerExport } from "./kontakte-export.ts";
+export { kontakteSammelaktion, sammelaktionSchema, type Sammelaktion, type SammelErgebnis } from "./kontakt-sammelaktionen.ts";
+export { VERGLEICHS_FELDER, type VergleichsFeld, type VergleichsZeile } from "./kontakte-vergleich.ts";
+export { kontakteZusammenfuehren, zusammenfuehrenVorschau, type ZusammenfuehrenSeite } from "./kontakte-zusammenfuehren.ts";
 export { contactReferenceSchema, createContactForReference, findContactByReference, type ContactReference } from "./contact-reference.ts";
 export {
   contactsLastUsed,

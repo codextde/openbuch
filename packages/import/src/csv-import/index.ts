@@ -1,6 +1,7 @@
 import { ARTICLE_FIELDS } from "./articles.ts";
 import { ASSET_FIELDS } from "./assets.ts";
 import { CONTACT_FIELDS } from "./contacts.ts";
+export { KONTAKT_SPALTEN, type KontaktSpalte } from "./kontakt-felder.ts";
 import type { ImportField } from "./mapping.ts";
 
 export { ARTICLE_FIELDS, articleCandidates, articleKeys, articleStockKeys, type ArticleRow } from "./articles.ts";

@@ -1,10 +1,11 @@
 import { compactIban, isEwrIban, isValidBic, isValidIban, mandatStatus, mandatsreferenzProblem, type MandatStatus } from "@haben/core";
-import { and, asc, desc, eq, inArray, lte, max, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte, max, type SQL, sql, getTableColumns } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { isUniqueViolation, UserError } from "../../errors.ts";
 import { attachmentFileProblem, storeAttachmentFile, type AttachmentFile } from "../../pdf-anhang.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /**
  * SEPA-Lastschriftmandate am Kontakt (#445). Mandat, PDF und Widerruf stehen in nur anhängbaren Tabellen
@@ -160,7 +161,7 @@ export async function createMandate(actor: string, contactId: string, raw: Manda
 
 /** Mandate eines Kontakts, das jüngste zuerst, mit PDF, Widerruf und Status am Stichtag */
 export async function listMandates(contactId: string, today: string, q: Db | Tx = db): Promise<Mandate[]> {
-  return loadMandates(eq(schema.sepaMandates.contactId, contactId), today, q);
+  return loadMandates(eq(heutigerKontakt(schema.sepaMandates.id, schema.sepaMandates.contactId), contactId), today, q);
 }
 
 /** Ein Mandat mit Status am Stichtag, etwa am Einzugstag einer Rechnung; null, wenn es das Mandat nicht gibt */
@@ -192,7 +193,11 @@ export async function mandateOptions(today: string, q: Db | Tx = db): Promise<Ma
 export type MandateOption = Pick<Mandate, "id" | "contactId" | "reference" | "scheme" | "debtorIban">;
 
 async function loadMandates(where: SQL, today: string, q: Db | Tx): Promise<Mandate[]> {
-  const rows = await q.select().from(schema.sepaMandates).where(where).orderBy(desc(schema.sepaMandates.signedOn), desc(schema.sepaMandates.createdAt));
+  const rows = await q
+    .select({ ...getTableColumns(schema.sepaMandates), contactId: heutigerKontakt<string>(schema.sepaMandates.id, schema.sepaMandates.contactId) })
+    .from(schema.sepaMandates)
+    .where(where)
+    .orderBy(desc(schema.sepaMandates.signedOn), desc(schema.sepaMandates.createdAt));
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
   const [files, revocations, invoiced] = await Promise.all([

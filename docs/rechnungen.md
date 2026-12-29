@@ -26,7 +26,7 @@ Bevor du die erste Rechnung festschreibst, brauchst du:
 Um eine Rechnung anzulegen, schalte **Rechnungen schreiben** unter [Einstellungen › Bereiche](einrichtung.md#bereiche-ausblenden) ein.
 
 1. Unter **Rechnungen** auf **Neue Rechnung** klicken.
-2. **Kunde** wählen, nach Name, Kundennummer oder Ort suchen. Fehlt er, legst du ihn unten in der Liste mit **Neuen Kunden anlegen** an, ohne den Entwurf zu verlassen. Format, Zahlungsziel und Skonto kommen vom Kontakt, soweit dort eingetragen; hat er eine Leitweg-ID und kein Standardformat, stellt Haben auf XRechnung 3.0 (CII) um. Mit mehreren [Markenprofilen](beleggestaltung.md#markenprofile) steht darunter **Markenprofil**, vorbelegt mit dem Profil des Kunden.
+2. **Kunde** wählen, nach Name, Kundennummer oder Ort suchen. Fehlt er, legst du ihn unten in der Liste mit **Neuen Kunden anlegen** an, ohne den Entwurf zu verlassen, oder schreibst [nur für diesen Beleg](kontakte.md#kunden-ohne-eigenen-kontakt) an jemanden ohne Kontakt. Hat der Kunde eine weitere [Rechnungsanschrift](kontakte.md#weitere-anschriften), wählst du sie direkt darunter. Format, Zahlungsziel und Skonto kommen vom Kontakt, soweit dort eingetragen; hat er eine Leitweg-ID und kein Standardformat, stellt Haben auf XRechnung 3.0 (CII) um. Mit mehreren [Markenprofilen](beleggestaltung.md#markenprofile) steht darunter **Markenprofil**, vorbelegt mit dem Profil des Kunden.
 3. **Rechnungsdatum** eintragen, optional **Leistung von** und **Leistung bis**. Sind beide leer, gilt das Rechnungsdatum als Leistungsdatum. Bei einer Zahlung vor der Leistung zählt der eingetragene Tag, siehe [Vorauszahlung](#vorauszahlung-auf-normale-rechnungen).
 4. [Positionen](#positionen) erfassen. **Position hinzufügen** übernimmt Einheit und Steuersatz der letzten Zeile. Rechts über den Positionen wählst du **Netto** oder **Brutto** (siehe [Netto- oder Bruttopreise](#nettopreise-oder-bruttopreise)); Vorgabe ist netto. Unter den Positionen fügen **Überschrift**, **Textzeile**, **Zwischensumme** und **Gesamtrabatt** die [Gliederung](#überschriften-textzeilen-zwischensummen-und-paketpreise) und den [Gesamtrabatt](#rabatte) an. Darunter stehen die Summen wie auf dem Blatt: Summe netto, Umsatzsteuer je Satz und Gesamtbetrag.
 5. Optional **Kopftext hinzufügen** über den Positionen und **Fußtext hinzufügen** unter den Summen (je bis 2000 Zeichen). Ein [Standard-Text](rechnungen-texte.md#standard-je-belegart) steht schon da; **Textbaustein einfügen** übernimmt einen gespeicherten Text.
@@ -89,7 +89,7 @@ Viele Auftraggeber verlangen ihre Bestell- oder Vertragsnummer auf jeder Rechnun
 
 Geht die Ware nicht an die Rechnungsanschrift, sondern etwa an ein Lager oder eine Baustelle, wählst du unter **Bestellung und Lieferung** die **Lieferanschrift**:
 
-- **Gespeicherte Anschrift:** eine der [Lieferanschriften am Kontakt](kontakte.md#lieferanschriften); eine Vorgabe dort steht beim Wählen des Kunden schon drin.
+- **Gespeicherte Anschrift:** eine der [weiteren Anschriften am Kontakt](kontakte.md#weitere-anschriften); eine Vorgabe dort steht beim Wählen des Kunden schon drin.
 - **Abweichende Lieferanschrift:** Empfänger, Straße, PLZ, Ort und Land.
 
 Der Beleg speichert die Lieferanschrift als Kopie und zeigt sie im PDF und in der E-Rechnung. Die Umsatzsteuer richtet sich weiter nach dem Kunden; liegt die Lieferanschrift in einem anderen Land, zeigt der Editor einen Hinweis, und du prüfst die gewählte Umsatzsteuer. Storno, Korrektur, Rechnung aus einem Angebot und Lieferschein übernehmen sie.

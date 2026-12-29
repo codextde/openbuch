@@ -10,6 +10,7 @@ import {
   TAG_NAME_MAX,
   tagName,
 } from "@haben/core";
+import { KONTAKT_ZUSATZFELDER } from "./kontakt-felder.ts";
 import { type ColumnMapping, type ImportField, rowReader } from "./mapping.ts";
 import { type DuplicateKey, duplicateKey, type PlannedRow, planRows, type RowCandidate } from "./plan.ts";
 import type { CsvTable } from "./read.ts";
@@ -106,6 +107,7 @@ export const CONTACT_FIELDS = [
     hint: "Mehrere mit Komma getrennt",
     aliases: ["Tags", "Tag", "Schlagwörter", "Schlagworte"],
   },
+  ...KONTAKT_ZUSATZFELDER,
 ] as const satisfies readonly ImportField[];
 
 export interface ContactRow {

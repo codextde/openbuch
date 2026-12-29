@@ -1,8 +1,8 @@
 ---
 title: "Kontakte: Kunden und Lieferanten"
 description: >-
-  Ein Verzeichnis für Kunden und Lieferanten in Haben: Felder, Ansprechpartner, Notizen, Unterlagen, Lieferanschriften,
-  USt-IdNr. beim BZSt bestätigen, Rechnungen und Belege am Kontakt, SEPA-Lastschriftmandate.
+  Ein Verzeichnis für Kunden und Lieferanten in Haben: Felder, Ansprechpartner, Notizen, Unterlagen, weitere Anschriften, Kunden ohne Kontakt,
+  USt-IdNr. beim BZSt bestätigen, Kundenkonto und Saldenbestätigung, Rechnungen und Belege am Kontakt, SEPA-Lastschriftmandate.
 ---
 
 # Kontakte
@@ -11,7 +11,7 @@ Kontakte erreichst du in der Navigation unter **Verkauf › Kontakte**. Es gibt 
 
 | Feld | Hinweis |
 | --- | --- |
-| Name oder Firma | Pflicht |
+| Name oder Firma | Pflicht, bei einer Person auch [Anrede, Titel, Vor- und Nachname](#personen-mit-anrede-und-titel) |
 | Rolle | **Kunde**, **Lieferant** oder beides; mindestens eine. Kunden stehen bei Rechnungen, Angeboten, Serienrechnungen und Textbausteinen zur Auswahl, Lieferanten bei den [Belegen](belege.md) und Dauerbelegen. |
 | Sammelkontakt | Nur für Kunden: ein Kontakt für viele Privatkunden, etwa „Webshop-Kunden“. Rechnungen eines Webshops an Käufer ohne USt-IdNr. lassen sich ihm zuordnen, ohne für jede Person einen Kontakt anzulegen ([Sammelkontakt für Privatkunden](rechnungen.md#sammelkontakt-für-privatkunden)). Wer die Rolle Kunde abwählt, verliert das Kennzeichen. |
 | Kundenart | Nur für Kunden: **Privatperson**, eine Rechtsform wie **GmbH** oder **Einzelunternehmen**, oder **Ungeklärt**. „Ungeklärt“ gilt, bis du etwas wählst; Haben schließt weder aus dem Namen noch aus der USt-IdNr. auf die Kundenart. Wer die Rolle Kunde abwählt, behält sie gespeichert. Bestellt ein Geschäftskunde auch privat, leg dafür einen eigenen Kontakt an. Ein [Angebot](angebote.md#angebot-schreiben) übernimmt die Kundenart, an Rechnungen und Umsatzsteuer ändert sie nichts. |
@@ -26,6 +26,7 @@ Kontakte erreichst du in der Navigation unter **Verkauf › Kontakte**. Es gibt 
 | Straße und Hausnummer, PLZ, Ort | Für das Festschreiben vollständig nötig. Eine deutsche PLZ hat fünf Ziffern, im Ausland ist sie frei, etwa `SW1A 1AA`. Nach einer deutschen PLZ schlägt das Ortsfeld die Orte dazu vor (siehe unten). |
 | Land | Auswahl mit Suche nach dem Namen oder dem Code aus zwei Buchstaben (ISO 3166-1), Vorgabe Deutschland. Andere Länder erscheinen ausgeschrieben in der Anschrift. |
 | USt-IdNr. | Form `DE123456789`, steht dann auf der Rechnung. Leerzeichen, Punkte und Bindestriche nimmt Haben beim Tippen heraus, vor neun Ziffern allein setzt es `DE`. Beim Speichern prüft Haben den Aufbau: eine deutsche hat neun Ziffern nach `DE`, die erste keine 0, die letzte ist die Prüfziffer ([Konstruktionsregeln der UID](https://www.bmf.gv.at/dam/jcr:d6794f8f-d321-43df-9840-1a841f9bf5dc/BMF_UID_Konstruktionsregeln_Stand_November%202020.pdf), DE; beides prüfen das Formular und der [CSV-Import](csv-import.md#kontakte), nicht die [REST-API](api.md)), eine aus einem anderen EU-Mitgliedstaat den Aufbau laut BZSt (Nordirland `XI` zählt zu den Mitgliedstaaten); Nummern von Ländern außerhalb der Tabelle nimmt Haben ungeprüft. Eine gespeicherte, die nicht passt, hält das Speichern anderer Felder nicht auf; erst wer die Nummer ändert, braucht eine passende. Gibt es sie schon bei einem anderen Kontakt, weist Haben mit Link darauf hin; gespeichert wird trotzdem. Die Nummer eines anderen EU-Mitgliedstaats oder Nordirlands (`XI`) [bestätigt das BZSt](#ust-idnr-beim-bzst-bestätigen). |
+| Steuernummer, GLN | Optional, siehe [Steuernummer und GLN](#gln). |
 | IBAN | Beim Anlegen und im Dialog „Kontakt bearbeiten“ eines Belegs im Formular; dort ist es die bevorzugte, eine andere ersetzt sie. Auf der Seite des Kontakts steht dafür die Karte [Bankverbindungen](#bankverbindungen). Hilft beim Bankabgleich. Deutsche IBANen stehen beim Tippen gleich in Vierergruppen (`DE00 XXXX XXXX …`), und das Feld nimmt nach dem Ländercode nur Ziffern und nicht mehr als die zweiundzwanzig Zeichen einer deutschen IBAN an; beim Speichern prüft Haben Form und Prüfziffer (ISO 13616) wie beim Überweisen. Eine gespeicherte IBAN, die nicht passt, hält das Speichern anderer Felder nicht auf. |
 | Leitweg-ID | Nur bei Rechnungen an Behörden und andere öffentliche Auftraggeber nötig. Steht auf der Rechnung und in der E-Rechnung. |
 | Unsere Lieferantennummer bei diesem Kunden | Die Nummer, unter der dich der Kunde als Lieferanten führt; größere Kunden ordnen Rechnungen damit zu. Steht im Kopf der Rechnung als „Lieferantennummer“ und in der E-Rechnung. |
@@ -62,7 +63,7 @@ Tags ordnen deine Kontakte nach dem, was dir wichtig ist, etwa „Stammkunde“,
 - **Verwalten:** Unter **Einstellungen › Stammdaten › Tags** benennst du Tags um, führst zwei zusammen, die dasselbe meinen, oder löschst einen. Die Rückfrage nennt, wie vielen Kontakten er zugeordnet ist.
 - **Mitbringen:** Beim Umzug aus [sevDesk](sevdesk.md#tags-kontaktfelder-und-verlauf) und [FastBill](fastbill.md#kunden) kommen die Tags der Kontakte mit, im [CSV-Import](csv-import.md#kontakte) aus der Spalte „Tags“.
 
-Tags gehören nicht zu den Versionen des Kontakts (siehe Versionen unter [Lieferanschriften](#lieferanschriften)): Eine alte Version zeigt nicht, welche Tags damals galten. Speicherst du nur geänderte Tags, entsteht trotzdem eine neue Version, die sich nicht von der vorigen unterscheidet. Jede Änderung an Tags steht im Änderungsprotokoll. Beim [Umzug in eine neue Instanz](einrichtung-echtbetrieb.md) gehen sie mit, ein Tag ohne Kontakt nicht. Im [Jahresarchiv](exporte.md#jahresexport) stehen sie in `stammdaten/kontakte.csv`, über die [REST-API](api.md#tags-am-kontakt) liest und setzt ein Programm sie mit.
+Tags gehören nicht zu den Versionen des Kontakts (siehe Versionen unter [Weitere Anschriften](#weitere-anschriften)): Eine alte Version zeigt nicht, welche Tags damals galten. Speicherst du nur geänderte Tags, entsteht trotzdem eine neue Version, die sich nicht von der vorigen unterscheidet. Jede Änderung an Tags steht im Änderungsprotokoll. Beim [Umzug in eine neue Instanz](einrichtung-echtbetrieb.md) gehen sie mit, ein Tag ohne Kontakt nicht. Im [Jahresarchiv](exporte.md#jahresexport) stehen sie in `stammdaten/kontakte.csv`, über die [REST-API](api.md#tags-am-kontakt) liest und setzt ein Programm sie mit.
 
 ## Die Liste sortieren
 
@@ -126,13 +127,38 @@ In der Karte **Unterlagen** neben dem Formular legst du ab, was zu keinem Beleg 
 - **Änderungsprotokoll:** Hochladen, Ändern und Löschen stehen im [Änderungsprotokoll](buchhaltung.md#änderungsprotokoll), auch Bezeichnung und Dateiname einer gelöschten Unterlage. Schreib deshalb nichts hinein, was du später ganz entfernen können musst. Im [Jahresarchiv](exporte.md#jahresexport) stehen dazu Zeitpunkt, Benutzer, Kontakt, Datum und Dateityp, aber weder Bezeichnung noch Dateiname; die Dateien liegen nicht darin.
 - **Nicht dabei:** Suche, REST-API, KI-Assistent und der [Umzug in eine neue Instanz](einrichtung-echtbetrieb.md). Lade Unterlagen vor dem Umzug herunter und in der neuen Instanz wieder hoch. Im [Backup](installation-backup.md) sind sie enthalten.
 
-## Lieferanschriften
 
-Geht Ware oder Leistung an ein Lager, eine Filiale oder eine Baustelle, legst du auf der Detailseite eines Kunden in der Karte **Lieferanschriften** eine oder mehrere an, höchstens 50: Empfänger, Adresszusatz, Straße, PLZ, Ort und Land. Höchstens eine ist **Vorgabe für neue Belege**; die erste ist es gleich, den Haken nimmst du bei Bedarf heraus.
+## Weitere Anschriften
 
-- **Im Entwurf** von Rechnung und Angebot wählst du sie unter **Lieferanschrift** › **Gespeicherte Anschrift**; der Beleg speichert eine Kopie, Ändern oder Löschen hier berührt ihn nicht ([Lieferanschrift](rechnungen.md#lieferanschrift)).
-- **Löschen** fragt nach.
-- **Umzug und API:** Aus Lexware Office kommen die Lieferadressen eines Kontakts als gespeicherte Lieferanschriften, ohne Vorgabe ([Lexoffice](lexoffice.md#schritt-2-kontakte-rechnungen-und-belege-abrufen)). Über die [REST-API](api.md) lassen sie sich lesen und setzen.
+Geht Ware an ein Lager oder eine Baustelle, oder soll die Rechnung an eine andere Stelle als den Sitz, legst du auf der Detailseite eines Kunden in der Karte **Weitere Anschriften** eine oder mehrere an, höchstens 50. **Gilt für** entscheidet, wo eine Anschrift zur Wahl steht: **Lieferung**, **Rechnung** oder beides. Dazu kommen auf Wunsch eine kurze **Bezeichnung** für die Auswahl, eine [GLN](#gln) und bei Rechnungsanschriften eine **E-Mail**, an die der Beleg statt an die Adressen des Kontakts geht.
+
+- **Vorgabe:** Je Verwendung ist höchstens eine **Vorgabe für neue Belege**; die erste ist es gleich, den Haken nimmst du bei Bedarf heraus. Eine Rechnungsanschrift als Vorgabe gilt auch für Rechnungen aus einer Vorlage, aus Zeiteinträgen und über die REST-API. Ohne Vorgabe gilt die Anschrift des Kontakts.
+- **Im Entwurf** wählst du die Lieferanschrift unter **Lieferanschrift** › **Gespeicherte Anschrift** ([Lieferanschrift](rechnungen.md#lieferanschrift)) und die andere direkt unter dem Kunden im Feld **Rechnungsanschrift**, dort auch eine nur für diesen Beleg. Das Feld fehlt, solange der Kunde keine weitere Rechnungsanschrift hat.
+- **Der Beleg speichert eine Kopie.** Ändern oder Löschen hier berührt ihn nicht; Mahnung, Storno und Lieferschein gehen an dieselbe Anschrift wie die Rechnung.
+- **Umzug und API:** Aus Lexware Office kommen die Lieferadressen eines Kontakts mit, ohne Vorgabe ([Lexoffice](lexoffice.md#schritt-2-kontakte-rechnungen-und-belege-abrufen)). Die [REST-API](api.md) liest sie und nimmt am Entwurf `deliveryAddress` und `empfaenger`.
+
+## Personen mit Anrede und Titel
+
+Bei einer Privatperson oder einem Ansprechpartner trägst du statt eines Namensfelds Anrede, Titel, Vor- und Nachname ein: **Als Person mit Vor- und Nachname** unter dem Feld. Bei einem Namen, der schon dasteht, siehst du die Aufteilung als Vorschlag und speicherst sie erst nach dem Prüfen; **Name in einem Feld** führt zurück.
+
+- **Anrede:** Frau, Herr, Familie oder frei bis 25 Zeichen. „Frau“ und „Herr“ stehen im Anschriftfeld vor dem Namen, sonst nirgends; eine andere Anrede wie „Familie“ gehört zum Namen.
+- **Name auf dem Beleg:** Titel, Vor- und Nachname, auch in Listen, Suche, E-Rechnung und im [Adressbuch am Handy](#adressbuch-am-handy).
+- **Briefanrede:** `{anrede}` bildet daraus „Sehr geehrte Frau Dr. Muster“, solange im Feld **Anrede** unter **Rechnungen** nichts anderes steht.
+
+<a id="gln"></a>
+
+## Steuernummer und GLN
+
+Unter **Steuer und Zahlung** nimmt ein Kontakt eine **Steuernummer** (frei, sie wird nicht geprüft) und eine **GLN**. Die Global Location Number hat 13 Ziffern, geprüft wird die letzte. Handelsketten und Industriekunden verlangen sie in der E-Rechnung: die deine aus **Einstellungen › Firmendaten** als Verkäuferkennung (BT-29), die des Kunden als Käuferkennung (BT-46) statt der Kundennummer und die der Lieferanschrift am Lieferort (BT-71), jeweils mit dem Schema 0088. Im PDF steht sie nicht.
+
+## Kunden ohne eigenen Kontakt
+
+Für einen Kunden, den du nur einmal bedienst, tippst du den Namen unter **Kunde** und wählst **nur für diesen Beleg**. Name, Anschrift, E-Mail und USt-IdNr. trägst du direkt im Entwurf ein, ein Kontakt entsteht nicht. In Listen und Auswertungen zählt der Beleg zur **Laufkundschaft**; diesen Kontakt legt die erste solche Rechnung an.
+
+- **Doch ein Stammkunde?** Im Entwurf und am festgeschriebenen Beleg macht **Als Kontakt speichern** aus den Angaben einen Kontakt. Der Beleg gehört ab dann ihm, sein Inhalt bleibt, wie er ausgestellt wurde.
+- **Pflichtangaben** gelten wie sonst: Über 250 € braucht die Rechnung die vollständige Anschrift ([Prüfung vor dem Festschreiben](rechnungen.md#was-vor-dem-festschreiben-geprüft-wird)).
+- **Nicht möglich:** eine [wiederkehrende Rechnung](rechnungen.md#wiederkehrende-rechnungen) an die Laufkundschaft.
+- **Lieferanten** brauchst du dafür nicht: Am Beleg genügt ihr Name.
 
 **Versionen.** Jede Änderung erhöht die Versionsnummer, der vorige Stand bleibt als Version erhalten. Die Detailseite listet alle Versionen mit Zeitpunkt.
 
@@ -148,6 +174,36 @@ Geht Ware oder Leistung an ein Lager, eine Filiale oder eine Baustelle, legst du
 - **Ansprechpartner und Notizen** löscht Haben mit, die Tags selbst bleiben.
 - **Nach einem Umzug** legt ein erneuter Abruf oder Upload einen gelöschten Kontakt wieder an. Soll er wegbleiben, archivierst du ihn.
 - **Stehen bleiben** der letzte Stand im [Änderungsprotokoll](buchhaltung.md#änderungsprotokoll), die früheren Stände des Kontakts und Antworten des BZSt zu seiner USt-IdNr. Beides steht weiter im [Jahresarchiv](exporte.md#jahresexport). Seine Debitoren- und Kreditorennummer vergibt Haben nicht von selbst neu, du kannst sie aber beim richtigen Kontakt eintragen.
+
+## Viele Kontakte auf einmal
+
+„Auswählen“ in der Kontaktliste setzt vor jede Zeile ein Kästchen. „Alle“ meint alles, was die Liste mit Suche, Rolle und Tags gerade zeigt. Unter „Aktion“ stehen dann:
+
+- Tag hinzufügen oder entfernen
+- Zahlungsziel setzen; leer gilt wieder das Ziel aus den Firmendaten. Lieferanten bleiben aus, ebenso Kunden, deren eigenes Skonto länger liefe als das neue Ziel.
+- Archivieren und Wiederherstellen
+- Löschen: nur, worauf nichts verweist. Alles andere bleibt stehen und wird mit dem Grund aufgezählt.
+- Als CSV oder vCard speichern
+- Zusammenführen, wenn genau zwei gewählt sind
+
+Jede Aktion läuft in einer Transaktion (`stammdaten/kontakt-sammelaktionen.ts`).
+
+## Kontakte mitnehmen
+
+`⋯` über der Kontaktliste speichert, was sie gerade zeigt, die Auswahl nur die gewählten:
+
+- **CSV** mit denselben Spalten, die der [CSV-Import](csv-import.md#kontakte) liest, für Excel lesbar (UTF-8 mit BOM, Semikolon). Jede weitere Person eines Kontakts steht in einer eigenen Zeile mit derselben Nummer.
+- **vCard** 3.0, weil Outlook, Google und Apple diese Fassung alle einlesen; je Firma und je aktivem Ansprechpartner eine Karte, wie im [Adressbuch](#adressbuch-am-handy).
+
+## Zwei Kontakte zusammenführen
+
+Steht ein Kunde oder Lieferant doppelt da, führt `⋯ › Dubletten zusammenführen` in der Kontaktliste zu Vorschlägen: gleiche USt-IdNr., gleiche IBAN oder ähnlicher Name am selben Ort. Auf der Seite eines Kontakts steht derselbe Hinweis. Zwei andere Kontakte wählt man in der Liste.
+
+Du bestimmst, welcher Kontakt bleibt und je abweichendem Feld, welche Angabe gilt. E-Mail-Adressen, Telefonnummern, Bankverbindungen und weitere Anschriften kommen von beiden. Zum bleibenden wandern Entwürfe, wiederkehrende Rechnungen, Dauerbelege, offene Zeiteinträge und Weiterberechnungen, Ansprechpartner, Notizen, Unterlagen, Tags, Textbausteine und Rabatte.
+
+Festgeschriebene Belege, Mandate und das Archiv ändert niemand (GoBD Rz. 107 ff.). Sie nennen weiter den alten Kontakt mit seiner gedruckten Anschrift. OpenBuch merkt sich, worin er aufgegangen ist (`openbuch_kontaktangaben.zusammengefuehrt_in`), und zählt sie überall zum bleibenden: Kontaktseite, offene Posten, Mahnwesen, Bankabgleich und Auswertungen. Die Zusammenfassende Meldung nimmt weiter die USt-IdNr., die auf der Rechnung steht (§ 18a UStG). Der alte Kontakt steht im Archiv und lässt sich nicht wiederherstellen.
+
+Zwei Dinge bleiben beim alten Kontakt: Nummernkreise je Kunde und das DATEV-Personenkonto seiner Belege. Rechnung und Zahlung stehen in DATEV so weiter auf demselben Konto, auch wenn eine davon schon exportiert ist. Hat der bleibende Kontakt keine Kundennummer, bekommt er die des anderen, solange sie in keiner Belegnummer steckt.
 
 ## Adressbuch am Handy
 
@@ -208,6 +264,31 @@ Erst fragt Haben einfach, ob die Nummer gültig ist, dann mit Name und Anschrift
 | Kontakt in einem Dialog, Import oder per API angelegt | auf der Detailseite **Beim BZSt bestätigen** |
 
 Deutsche Nummern bestätigt das BZSt nicht. Mit `HABEN_EVATR=off` ([Umgebungsvariablen](installation-konfiguration.md#umgebungsvariablen)) fragt Haben nie.
+
+## Zahlen auf einen Blick
+
+Oben am Kontakt stehen, sobald es sie gibt, vier Zahlen zum Kunden und eine zum Lieferanten:
+
+| Zahl | Was zählt |
+| --- | --- |
+| Umsatz, Ausgaben | Festgeschriebene Rechnungen bzw. gebuchte Belege des laufenden Kalenderjahres netto, darunter das Vorjahr. Storno und Korrektur mindern im Jahr ihres Datums. Was aus dem Archiv eines Umzugs dazukommt, zeigt [die Liste je Jahr](#rechnungen-und-belege-am-kontakt). |
+| Offen | Summe der offenen Rechnungen, Korrekturen und Erstattungen wie in der Rechnungsliste, darunter der überfällige Teil |
+| Aufträge ohne Rechnung | Angenommene Angebote und Auftragsbestätigungen netto, soweit noch keine festgeschriebene Rechnung sie abrechnet. Bei einer Bestätigung zählen die Mengen, bei einem Angebot gehen Abschläge ab. Laufende Positionen und Aufträge in anderer Währung zählen nicht. |
+| Zahlt nach | Tage von der Rechnung bis zur letzten Zahlung, im Schnitt der bezahlten Rechnungen dieses und des letzten Jahres, wie unter [Auswertungen › Kunden](auswertungen.md) |
+
+## Kundenkonto und Lieferantenkonto
+
+**Kundenkonto** bzw. **Lieferantenkonto** oben am Kontakt zeigt alles, was zwischen euch gelaufen ist, in der Reihenfolge der Tage: Rechnungen, Storno und Korrekturen, Zahlungen, Skonto, Ausbuchungen und Verrechnungen, mit laufendem Saldo. Ein Kontakt mit beiden Rollen hat beide Konten. Der Zeitraum steht rechts oben; davor Gelaufenes steckt im Saldo zu Beginn.
+
+- **Soll** ist zu deinen Gunsten (deine Rechnung, deine Zahlung an den Lieferanten), **Haben** zu Gunsten des anderen. Ein Saldo mit Plus heißt: Der andere schuldet dir etwas.
+- Das Konto ist kein eigenes Buch. OpenBuch liest es aus den Rechnungen, Belegen und ihren Zahlungen; der Saldo von heute ist die Summe der offenen Posten. Eine Zahlung ohne Zuordnung in der [Bank](bank.md) fehlt deshalb.
+- Privat oder bar bezahlte Belege stehen mit ihrer Zahlung am selben Tag da.
+- Beträge stehen in Euro, auch bei Rechnungen in anderer Währung.
+- Belege aus dem [Altbestand](lexoffice.md) fehlen, außer den offenen, die du übernommen hast.
+
+**CSV** und **PDF** schreiben den gezeigten Zeitraum als Datei, das PDF im Briefbogen und in der Sprache des Kontakts.
+
+**Saldenbestätigung** ist ein Brief zum Abstimmen der Bücher, üblich zum Jahresende: Er nennt den Saldo am letzten Tag des Zeitraums, höchstens am heutigen, die offenen Vorgänge dahinter und einen Abschnitt, in dem der Geschäftspartner den Saldo bestätigt oder seinen eigenen einträgt. Keine Antwort ist keine Bestätigung. Die Antwort hängst du als [Unterlage](#unterlagen) an den Kontakt; sie gehört zu den Handelsbriefen (§ 257 Abs. 1 Nr. 2 HGB, § 147 Abs. 1 Nr. 2 AO).
 
 ## Rechnungen und Belege am Kontakt
 

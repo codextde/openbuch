@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { kontaktwege } from "@haben/core";
-import { listAllContactPersons, listContacts, listDeletedContactIds } from "../stammdaten/index.ts";
+import { alleKontaktangaben, listAllContactPersons, listContacts, listDeletedContactIds } from "../stammdaten/index.ts";
 import { kontaktKarte, personKarte } from "./vcard.ts";
 
 /*
@@ -42,10 +42,16 @@ function karte(id: string, vcard: string): Karte {
  * Die gelöschten kommen erst danach: Sonst fehlte, wer dazwischen gelöscht wird, in beiden Listen.
  */
 async function baueAdressbuch(): Promise<Adressbuch> {
-  const [kontakte, personen] = await Promise.all([listContacts(true), listAllContactPersons()]);
+  const [kontakte, personen, angaben] = await Promise.all([listContacts(true), listAllContactPersons(), alleKontaktangaben()]);
   const geloescht = await listDeletedContactIds();
-  const aktiv = new Map(kontakte.filter((kontakt) => !kontakt.archivedAt && !kontakt.isSammelkontakt).map((kontakt) => [kontakt.id, kontakt]));
-  const kontaktKarten = [...aktiv.values()].map((kontakt) => karte(kontakt.id, kontaktKarte({ ...kontakt, kommunikation: kontaktwege(kontakt) })));
+  const aktiv = new Map(
+    kontakte
+      .filter((kontakt) => !kontakt.archivedAt && !kontakt.isSammelkontakt && !angaben.get(kontakt.id)?.systemkontakt)
+      .map((kontakt) => [kontakt.id, kontakt]),
+  );
+  const kontaktKarten = [...aktiv.values()].map((kontakt) =>
+    karte(kontakt.id, kontaktKarte({ ...kontakt, person: angaben.get(kontakt.id)?.person ?? null, kommunikation: kontaktwege(kontakt) })),
+  );
   const personKarten = personen.flatMap((person) => {
     const firma = aktiv.get(person.contactId);
     return firma && !person.deactivatedAt ? [karte(person.id, personKarte({ ...person, firma: firma.name }))] : [];

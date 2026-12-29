@@ -15,6 +15,7 @@ import type {
   TaxTreatment,
   VatTerritory,
   Zahlungslink,
+  Personenname,
 } from "@haben/core";
 
 /** Rechnung, Stornorechnung oder Rechnungskorrektur (Gutschrift) */
@@ -56,6 +57,8 @@ export interface Seller extends Address {
   ustId?: string;
   /** WEEE-Reg.-Nr. (§ 6 ElektroG), alle Rechtsformen; fehlt = keine und auf älteren Rechnungen */
   weeeNummer?: string;
+  /** Eigene GLN: in der E-Rechnung eine Verkäuferkennung (BT-29) mit Schema 0088 */
+  gln?: string;
   iban?: string;
   bic?: string;
   bank?: string;
@@ -78,6 +81,8 @@ export interface Ansprechpartner {
   funktion?: string;
   abteilung?: string;
   anrede?: string;
+  /** Name in Teilen; Anrede und Titel stehen im Anschriftfeld, `name` bleibt der Name in der E-Rechnung */
+  person?: Personenname;
 }
 
 /**
@@ -86,6 +91,8 @@ export interface Ansprechpartner {
  */
 export interface DeliveryAddress extends Address {
   name: string;
+  /** GLN des Lieferorts: in der E-Rechnung BT-71 mit Schema 0088 */
+  gln?: string | undefined;
 }
 
 export interface Buyer extends Address {
@@ -106,6 +113,12 @@ export interface Buyer extends Address {
   anrede?: string;
   /** Kundenart des Kontakts beim Festschreiben (#781), nur im Käuferstand von Angeboten ab dann; steht weder im PDF noch in der E-Rechnung */
   kundenart?: Kundenart;
+  /** Name in Teilen bei einer Privatperson: „Frau“ und „Herrn“ stehen im Anschriftfeld, `name` ohne sie in der E-Rechnung (BT-44) */
+  person?: Personenname;
+  /** GLN des Käufers: in der E-Rechnung die Käuferkennung (BT-46) mit Schema 0088 statt der Kundennummer */
+  gln?: string;
+  /** Am Beleg gewählt oder eingetippt statt vom Kontakt: Folgebelege übernehmen ihn, wie er hier steht */
+  eigenerEmpfaenger?: true;
 }
 
 /**

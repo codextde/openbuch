@@ -3,7 +3,7 @@ import { texts } from "@haben/dokumente";
 import { and, eq, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
-import { contactPersonProblem, loadCompany, standardTexte } from "../stammdaten/index.ts";
+import { contactPersonProblem, loadCompany, standardTexte, heutigeKontaktId } from "../stammdaten/index.ts";
 import { uebernommeneBankverbindung } from "./beleg-bankverbindung.ts";
 import { uebernommenesMarkenprofil } from "./beleg-markenprofil.ts";
 import { mitVorlage } from "./beleg-platzhalter.ts";
@@ -189,7 +189,8 @@ export async function confirmationToInvoice(actor: string, confirmationId: strin
   return withActor(actor, async (tx) => {
     // ponytail: eine Sperre für alle Bestätigungen, Rechnungen dazu entstehen selten gleichzeitig
     await lockConfirmationBilling(tx);
-    const { confirmation, order } = await orderState(tx, confirmationId);
+    const { confirmation: gespeichert, order } = await orderState(tx, confirmationId);
+    const confirmation = { ...gespeichert, contactId: await heutigeKontaktId(gespeichert.contactId, tx) };
     const quote = await lockedQuote(tx, confirmation.quoteId, confirmationId);
     const invoiced = await invoicedByPosition(tx, confirmationId);
     // Menge und Zeitraum aus denselben Zeilen, sonst passten sie nach einem gleichzeitigen Storno nicht zusammen

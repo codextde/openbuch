@@ -11,7 +11,7 @@ import {
   type UnitLabel,
 } from "@haben/core";
 import { texts } from "@haben/dokumente";
-import { and, asc, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, ne, or, sql, getTableColumns } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { referenzWerte } from "../../../lib/referenzen.ts";
 import { cancelledIds } from "./cancelled-invoices.ts";
@@ -21,6 +21,7 @@ import { InvoiceError } from "./invoice-error.ts";
 import { correctionBases } from "./invoice-taxes.ts";
 import type { Invoice, InvoiceLine } from "./invoices.ts";
 import { positionenMitVorgabe } from "./rechnungs-kostenstellen.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /* Abschlagsrechnungen, die eine Schlussrechnung abzieht: offene Abschläge, Abzugspositionen und ihre Prüfung */
 
@@ -55,7 +56,7 @@ export async function deductedElsewhere(abschlagIds: string[], exceptInvoiceId: 
  */
 async function nichtAbgezogene(exceptInvoiceId: string | null, q: Db | Tx) {
   const rows = await q
-    .select()
+    .select({ ...getTableColumns(schema.invoices), kunde: heutigerKontakt(schema.invoices.id, schema.invoices.contactId) })
     .from(schema.invoices)
     .where(
       and(
@@ -79,7 +80,7 @@ async function nichtAbgezogene(exceptInvoiceId: string | null, q: Db | Tx) {
   );
   return open.map((r) => ({
     id: r.id,
-    contactId: r.contactId,
+    contactId: r.kunde,
     quoteId: r.quoteId,
     number: r.number!,
     issueDate: r.issueDate,

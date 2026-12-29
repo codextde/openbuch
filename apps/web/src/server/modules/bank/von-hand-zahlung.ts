@@ -6,6 +6,7 @@ import { today } from "../../today.ts";
 import { listInvoices } from "../rechnungen/index.ts";
 import { BankError } from "./bank-error.ts";
 import { transferCandidates } from "./sepa-transfers.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * „Zahlung von Hand eintragen“ an Rechnung und Beleg (#1867): Vorbelegung des Dialogs aus dem offenen Posten und das Ziel,
@@ -43,7 +44,7 @@ async function rechnungVorlage(invoiceId: string): Promise<VonHandVorlage | null
   const [rechnung] = await db
     .select({ currency: schema.invoices.currency, iban: schema.contacts.iban })
     .from(schema.invoices)
-    .leftJoin(schema.contacts, eq(schema.contacts.id, schema.invoices.contactId))
+    .leftJoin(schema.contacts, eq(schema.contacts.id, heutigerKontakt(schema.invoices.id, schema.invoices.contactId)))
     .where(eq(schema.invoices.id, invoiceId));
   if (rechnung?.currency !== "EUR") return null;
   return {

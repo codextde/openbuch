@@ -14,7 +14,16 @@ import { datumImBereich } from "../../../lib/jahre.ts";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { DeliveryNoteLineRef } from "../../db/schema.ts";
-import { assertKnownUnit, deliveryAddressSchema, loadCompany, standardTexte, UnitError } from "../stammdaten/index.ts";
+import {
+  assertKnownUnit,
+  deliveryAddressSchema,
+  heutigerKontaktVon,
+  loadCompany,
+  standardTexte,
+  UnitError,
+  heutigeKontaktId,
+  gleicherKontakt,
+} from "../stammdaten/index.ts";
 import { DeliveryNoteError } from "./delivery-note-error.ts";
 import { vorhandenZurReferenz } from "./delivery-note-reference.ts";
 import type { ExternalReference } from "./external-reference.ts";
@@ -162,7 +171,7 @@ export async function createInvoiceDeliveryNoteDraft(
       .insert(schema.deliveryNoteDrafts)
       .values({
         invoiceId,
-        ...(invoice.contactId ? { contactId: invoice.contactId } : { recipient: recipientFrom(invoice.buyer) }),
+        ...(invoice.contactId ? { contactId: await heutigeKontaktId(invoice.contactId, tx) } : { recipient: recipientFrom(invoice.buyer) }),
         issueDate: input.issueDate ?? today,
         deliveryDate: input.deliveryDate ?? invoice.serviceTo ?? invoice.serviceFrom ?? invoice.issueDate,
         note: input.note ?? fuss,
@@ -180,7 +189,7 @@ type Draft = typeof schema.deliveryNoteDrafts.$inferSelect;
 /** Empfänger des freien Entwurfs als Käufer: der Kontakt von heute oder der eingetippte; null, solange keiner gewählt ist */
 async function recipientOf(q: Db | Tx, draft: Draft): Promise<{ buyer: Buyer; language: "de" | "en" } | null> {
   if (draft.contactId) {
-    const [contact] = await q.select().from(schema.contacts).where(eq(schema.contacts.id, draft.contactId));
+    const contact = await heutigerKontaktVon(draft.contactId, q);
     if (!contact) throw new DeliveryNoteError("Kontakt nicht gefunden.");
     return { buyer: buyerFrom(contact), language: contact.language };
   }
@@ -206,7 +215,7 @@ export async function freeDraftContent(q: Db | Tx, draft: Draft) {
       // Ohne Rechnung mit Gestaltung und Zahlungskonto des Standardprofils (#245)
       seller: invoice?.seller ?? (await draftSeller(q, await loadCompany(q), { bankverbindungId: null })),
       // Beim Kunden der Rechnung ihr Käufer mit Ansprechpartner (#424), Name und Anschrift von heute (deliveryNoteContent)
-      buyer: draft.contactId && invoice?.contactId === draft.contactId ? invoice.buyer : recipient.buyer,
+      buyer: draft.contactId && invoice && (await gleicherKontakt(invoice.contactId, draft.contactId, q)) ? invoice.buyer : recipient.buyer,
       contactId: draft.contactId,
       language: invoice?.language ?? recipient.language,
       groupedNumbering: invoice?.groupedNumbering ?? false,

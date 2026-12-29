@@ -70,7 +70,7 @@ Bei eingeschaltetem **Rechnungen schreiben** unter [Einstellungen › Bereiche](
 Was in den Entwurf kommt:
 
 - Die angehakten Einträge des Kunden. Sie müssen **abrechenbar** und noch **offen** sein: Nicht abrechenbare Einträge und solche, die schon auf einer Rechnung stehen, bietet Haben nicht an. Wurde einer inzwischen anderweitig abgerechnet, legt Haben nichts an und bittet, die Liste neu zu laden.
-- Der [Ansprechpartner](kontakte.md#ansprechpartner), den auch eine neue Rechnung an den Kunden vorauswählt, und seine [Lieferanschrift](kontakte.md#lieferanschriften) aus der Vorgabe.
+- Der [Ansprechpartner](kontakte.md#ansprechpartner), den auch eine neue Rechnung an den Kunden vorauswählt, und seine [Lieferanschrift](kontakte.md#weitere-anschriften) aus der Vorgabe.
 - Kopf- und Fußtext aus dem [Standard-Textbaustein für Rechnungen](rechnungen-texte.md#standard-je-belegart), wenn es einen gibt.
 - **Je Artikel eine Position** mit Bezeichnung, Beschreibung (in der Sprache der Rechnung), Artikelnummer, Steuersatz sowie Kennzeichen und Arbeitsanteil für § 35a EStG des Artikels. Hat der Kunde einen Rabatt auf den Artikel, steht er als Positionsrabatt dabei.
 - Für Einträge ohne Artikel **eine Position je Stundensatz**, „Leistungen“ in Std.

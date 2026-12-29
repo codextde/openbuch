@@ -2,6 +2,7 @@ import type { WarumPosten } from "@haben/core";
 import { inArray, sql } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { bloecke } from "./euer-journal-buchungen.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /* Rechnung bzw. Beleg und Kontakt hinter den Beträgen der BWA, für Drilldown, „Warum?“ (#1380) und die Vorbelegung des Plans (#1611) */
 
@@ -38,14 +39,14 @@ export async function quellenAngaben(treffer: readonly { quelle: Verweis }[], q:
       .select({
         id: i.id,
         nummer: i.number,
-        kontaktId: sql<string | null>`coalesce(${i.contactId}, ${v.contactId})`,
+        kontaktId: sql<string | null>`coalesce(${heutigerKontakt(i.id, i.contactId)}, ${heutigerKontakt(v.id, v.contactId)})`,
         kunde: sql<string | null>`coalesce(nullif(${i.buyer} ->> 'name', ''), ${c.name})`,
         ustId: sql<string | null>`${i.buyer} ->> 'ustId'`,
         ...kontakt,
       })
       .from(i)
       .leftJoin(v, sql`${v.id} = ${i.lexofficeVoucherId}`)
-      .leftJoin(c, sql`${c.id} = coalesce(${i.contactId}, ${v.contactId})`)
+      .leftJoin(c, sql`${c.id} = coalesce(${heutigerKontakt(i.id, i.contactId)}, ${heutigerKontakt(v.id, v.contactId)})`)
       .where(inArray(i.id, block)))
       angaben.set(r.id, {
         text: [r.nummer ?? "Entwurf", r.kunde].filter(Boolean).join(" · "),
@@ -60,12 +61,12 @@ export async function quellenAngaben(treffer: readonly { quelle: Verweis }[], q:
         nummer: d.invoiceNumber,
         datei: d.filename,
         ustId: d.supplierUstId,
-        kontaktId: sql<string | null>`coalesce(${d.supplierContactId}, ${v.contactId})`,
+        kontaktId: sql<string | null>`coalesce(${heutigerKontakt(d.id, d.supplierContactId)}, ${heutigerKontakt(v.id, v.contactId)})`,
         ...kontakt,
       })
       .from(d)
       .leftJoin(v, sql`${v.id} = ${d.lexofficeVoucherId}`)
-      .leftJoin(c, sql`${c.id} = coalesce(${d.supplierContactId}, ${v.contactId})`)
+      .leftJoin(c, sql`${c.id} = coalesce(${heutigerKontakt(d.id, d.supplierContactId)}, ${heutigerKontakt(v.id, v.contactId)})`)
       .where(inArray(d.id, block)))
       angaben.set(r.id, {
         text: [r.lieferant || r.datei, r.nummer].filter(Boolean).join(" · "),

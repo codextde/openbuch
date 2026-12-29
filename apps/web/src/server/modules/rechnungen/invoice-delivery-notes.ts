@@ -5,6 +5,7 @@ import { addInvoiceAttachment } from "./attachments.ts";
 import { cancellationsAndReplacements } from "./delivery-notes-list.ts";
 import { deliveryNoteFile, deliveryNoteStem } from "./delivery-notes-read.ts";
 import { InvoiceError } from "./invoice-error.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Lieferschein an den Rechnungsentwurf hängen: Statt das PDF herunter- und wieder hochzuladen,
@@ -61,12 +62,15 @@ export async function attachDeliveryNoteToInvoice(
   basis?: string,
 ): Promise<{ id: string; duplicate: boolean; version?: string | null; number: string; filename: string }> {
   const [note] = await db
-    .select({ number: finals.number, contactId: finals.contactId, language: sql<string>`${finals.document} ->> 'language'` })
+    .select({ number: finals.number, contactId: heutigerKontakt(finals.id, finals.contactId), language: sql<string>`${finals.document} ->> 'language'` })
     .from(finals)
     .where(eq(finals.id, deliveryNoteId));
   if (!note) throw new InvoiceError("Lieferschein nicht gefunden. Anhängen lassen sich nur festgeschriebene Lieferscheine.");
   // Gegen den gespeicherten Kunden der Rechnung, nicht nur über die Liste: ein fremder Lieferschein gehört nicht an sie
-  const [invoice] = await db.select({ contactId: schema.invoices.contactId }).from(schema.invoices).where(eq(schema.invoices.id, invoiceId));
+  const [invoice] = await db
+    .select({ contactId: heutigerKontakt(schema.invoices.id, schema.invoices.contactId) })
+    .from(schema.invoices)
+    .where(eq(schema.invoices.id, invoiceId));
   if (!invoice) throw new InvoiceError("Rechnung nicht gefunden.");
   if (!invoice.contactId || note.contactId !== invoice.contactId)
     throw new InvoiceError(`Lieferschein ${note.number} geht an einen anderen Kunden als diese Rechnung. Wähle erst den Kunden und speichere den Entwurf.`);

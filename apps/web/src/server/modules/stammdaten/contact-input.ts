@@ -23,6 +23,7 @@ import { z } from "zod";
 import { REFERENZ_MAX } from "../../../lib/referenzen.ts";
 import { kommunikationSchema } from "./kommunikation.ts";
 import { kontaktBankverbindungenSchema } from "./kontakt-bankverbindungen.ts";
+import { kontaktangabenFelder } from "./kontaktangaben.ts";
 import { lieferanschriftenSchema } from "./lieferanschriften.ts";
 
 function personenkonto(rolle: PersonenkontoRolle) {
@@ -182,6 +183,7 @@ export const contactSchema = z.object({
   kommunikation: z.optional(kommunikationSchema),
   /** Namen der Tags (#2377); fehlende entstehen, Groß- und Kleinschreibung zählt nicht; fehlt = unverändert */
   tags: z.optional(z.array(z.string().max(200)).max(100, "Höchstens 100 Tags")).describe("Namen der Tags; fehlende werden angelegt, fehlt: unverändert"),
+  ...kontaktangabenFelder,
 });
 
 export type ContactInput = z.input<typeof contactSchema>;

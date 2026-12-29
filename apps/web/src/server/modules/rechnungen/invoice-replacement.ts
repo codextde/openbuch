@@ -1,7 +1,7 @@
 import { leistungsdatum } from "@haben/core";
 import { and, asc, eq, inArray, or } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
-import { jahrDesTages } from "../stammdaten/index.ts";
+import { jahrDesTages, gleicherKontakt } from "../stammdaten/index.ts";
 import { confirmationRebilledProblem } from "./confirmation-rebilled.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { invoiceTotalsById } from "./invoice-taxes.ts";
@@ -95,7 +95,7 @@ export async function replacementProblem(invoice: Invoice, original: Invoice | u
   const settled = await paidByTarget("invoice_id", [cancellation.id], q);
   if ((settled.get(cancellation.id) ?? 0) !== 0) return "Eine erstattete oder verrechnete Stornorechnung lässt sich nicht durch diese Rechnung ersetzen";
   if (
-    invoice.contactId !== original.contactId ||
+    !(await gleicherKontakt(invoice.contactId, original.contactId, q)) ||
     invoice.currency !== original.currency ||
     invoice.taxTreatment !== original.taxTreatment ||
     vergleichbareSteuerangaben(invoice.taxDetails) !== vergleichbareSteuerangaben(original.taxDetails) ||

@@ -15,6 +15,7 @@ import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { useAction } from "../../../lib/use-action.ts";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
 import { copyQuoteFn, decideQuote, type getQuoteDetail, invoiceFromQuote, reviseQuoteFn } from "../../../server/functions/quotes.ts";
+import { AlsKontaktSpeichern } from "../../../components/kontakte/AlsKontaktSpeichern.tsx";
 import { PdfVorschau } from "../../../components/PdfVorschau.tsx";
 import { BillingCard } from "./-rechnungen-zum-angebot.tsx";
 import { OrderConfirmationsCard } from "./-auftragsbestaetigungen.tsx";
@@ -86,6 +87,10 @@ export function FinalQuote({ data }: { data: Detail }) {
         <PdfVorschau src={`/api/angebot/${quote.id}`} title={`PDF des Angebots ${quote.number}`} />
         <div className="stack">
           <AnswerCard data={data} canBill={canBill} canSchluss={canSchluss} busy={busy} setDecision={setDecision} onInvoice={onInvoice} />
+
+          {!vertrieb && schreiben && data.contact?.systemkontakt && data.empfaenger && (
+            <AlsKontaktSpeichern art="angebot" id={quote.id} empfaenger={data.empfaenger} />
+          )}
 
           {hasChoices && (
             <>

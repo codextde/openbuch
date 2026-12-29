@@ -6,6 +6,7 @@ import { confirmationOfLine, invoicesNaming, invoicesOfNotes, onInvoice } from "
 import { activeDeliveryNote } from "./delivery-note-changes.ts";
 import { deliveredByConfirmation } from "./delivery-notes.ts";
 import { cancellationsAndReplacements } from "./delivery-notes-list.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Welche Lieferscheine sich abrechnen lassen (#3546): festgeschrieben, weder storniert noch ersetzt, an einen Kunden aus den
@@ -19,7 +20,7 @@ const confirmations = schema.orderConfirmations;
 const columns = {
   id: notes.id,
   number: notes.number,
-  contactId: notes.contactId,
+  contactId: heutigerKontakt(notes.id, notes.contactId),
   invoiceId: notes.invoiceId,
   confirmationId: notes.orderConfirmationId,
   document: notes.document,

@@ -32,6 +32,7 @@ import {
 } from "@haben/core";
 import { land } from "../lib/land.ts";
 import { deliveryErrors } from "./DeliveryAddressFields.tsx";
+import { empfaengerFehler } from "./kontakte/EmpfaengerFelder.tsx";
 import { formatDate } from "../lib/format.ts";
 import { parseEditorDiscount, parseLine, positionenFehler, positionsSchluessel } from "../lib/editor-lines.ts";
 import { mitPassendemErloeskonto } from "../lib/erloeskonten.ts";
@@ -282,6 +283,7 @@ export function editorFieldErrors(
     tax: taxIssues[0] ?? kautionAn("tax"),
     exemption: befreiungFehlt(taxTreatment, taxNote),
     ...deliveryErrors(delivery),
+    ...empfaengerFehler(state.empfaenger),
     ...factoringFieldErrors(state),
   };
 }

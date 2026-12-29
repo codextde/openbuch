@@ -60,6 +60,8 @@ export interface ContactOption extends KontaktReferenzQuelle {
   ustId: string;
   /** Gespeicherte Lieferanschriften (#913); die Vorgabe übernimmt der Entwurf beim Wählen des Kunden */
   lieferanschriften?: Lieferanschrift[];
+  /** Laufkundschaft: Belege an Kunden ohne eigenen Kontakt */
+  systemkontakt?: "laufkundschaft" | null;
   /** Bankverbindung für Belege an diesen Kunden (#1887); null = Standard */
   bankverbindungId?: string | null;
   /** Markenprofil für Belege an diesen Kunden (#245); null = Standardprofil */

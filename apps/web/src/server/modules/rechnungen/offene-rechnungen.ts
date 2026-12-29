@@ -8,11 +8,11 @@ import {
   type Seller,
   type Zahlkonto,
 } from "@haben/dokumente";
-import { eq, inArray, sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { db, schema } from "../../db/index.ts";
 import { today as serverToday } from "../../today.ts";
-import { loadCompany, loadLetterhead, mitBriefpapier, mitEingebautemLayout } from "../stammdaten/index.ts";
+import { heutigerKontaktVon, loadCompany, loadLetterhead, mitBriefpapier, mitEingebautemLayout } from "../stammdaten/index.ts";
 import { buyerFrom, draftSeller } from "./invoice-document.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { invoiceDocumentTotalsById } from "./invoice-taxes.ts";
@@ -78,7 +78,7 @@ function kontoDerRechnung(seller: Seller | null): Zahlkonto | null {
 
 /** Stand der offenen Rechnungen heute; null ohne den Kontakt, leere Liste ohne offene Beträge */
 export async function offeneRechnungen(contactId: string, today = serverToday()): Promise<OffeneRechnungenUebersicht | null> {
-  const [contact] = await db.select().from(schema.contacts).where(eq(schema.contacts.id, contactId));
+  const contact = await heutigerKontaktVon(contactId);
   if (!contact) return null;
   const offen = mitOffenem(await listInvoicesOfContact(today, contactId));
   const ids = offen.map((z) => z.id);
