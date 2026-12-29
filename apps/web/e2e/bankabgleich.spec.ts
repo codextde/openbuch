@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { umsatzWaehlen } from "./bank-panel.ts";
 import { type DkbZeile, dkbCsv } from "./bank-bestaetigen-schritte.ts";
+import { ausgabeOhneBeleg, belegBezahlen, differenzBuchen, kartenauszahlungZuordnen, kasseEroeffnen, tagEintragen } from "./bankabgleich-kasse.ts";
 import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
 import { einrichten } from "./einrichtung.ts";
 import { gehe, mitServerAufrufen, warteAufSeite } from "./warten.ts";
@@ -173,4 +174,11 @@ test("Posten suchen, gemeinsam buchen, Regel anlegen und Beleg zur Abbuchung", a
     await gehe(page, "/bank?filter=offen");
     await expect(zeile(page, "Druckerpapier")).toHaveCount(1);
   });
+
+  await test.step("Kasse eröffnen", () => kasseEroeffnen(page));
+  await test.step("Tageseinnahme mit Kartenzahlungen und Zählung", () => tagEintragen(page));
+  await test.step("Fehlbetrag buchen", () => differenzBuchen(page));
+  await test.step("Ausgabe ohne Beleg", () => ausgabeOhneBeleg(page));
+  await test.step("Auszahlung der Karten zuordnen", () => kartenauszahlungZuordnen(page, ACTOR));
+  await test.step("Beleg auf Rechnung: Skonto eintragen, bar bezahlen, stornieren", () => belegBezahlen(page, ACTOR));
 });

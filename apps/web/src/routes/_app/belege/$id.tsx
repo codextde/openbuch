@@ -19,6 +19,7 @@ import { rolltWaagrecht } from "../../../lib/rollbereich.ts";
 import { FILE_PREVIEW } from "../../../lib/vorschau.ts";
 import { getBelegFundstellen } from "../../../server/functions/belegseiten.ts";
 import { getDocumentDetail } from "../../../server/functions/documents.ts";
+import zahlungStyles from "../../../styles/beleg-zahlung.css?url";
 import { ConfirmDialog, INPUT_SELECTOR, isDialogOpen } from "../../../components/ConfirmDialog.tsx";
 import { VerlassenNachfragen } from "../../../components/VerlassenNachfragen.tsx";
 import { BELEG_WECHSEL_GRUPPE } from "../../../lib/tastenkuerzel.ts";
@@ -40,6 +41,7 @@ export const Route = createFileRoute("/_app/belege/$id")({
   loader: ({ params }) => getDocumentDetail({ data: params.id }),
   head: ({ loaderData }) => ({
     meta: [{ title: tabTitel(loaderData?.document.supplierName || "Beleg") }],
+    links: [{ rel: "stylesheet", href: zahlungStyles }],
   }),
   component: DocumentPage,
 });

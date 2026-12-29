@@ -166,6 +166,7 @@ export const nav: Nav = [
       ["pauschalen", "Pauschalen"],
       ["fahrtenbuch", "Fahrtenbuch"],
       ["kasse", "Kassenbuch"],
+      ["kasse-laden", "Kasse im Laden"],
       ["anlagen", "Anlagen und AfA"],
     ],
   },

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { belegZahlungsangaben } from "../../db/openbuch/belegzahlung.ts";
+import { zugangName } from "../../zugang-name.ts";
 import { BankError } from "./bank-error.ts";
 
 /*
@@ -53,11 +54,12 @@ export interface Zahlungsangaben {
 export async function zahlungsangabenZu(ids: readonly string[], q: Db | Tx = db): Promise<Map<string, Zahlungsangaben>> {
   if (ids.length === 0) return new Map();
   const rows = await q
-    .select()
+    .select({ r: a, name: zugangName(a.updatedBy) })
     .from(a)
+    .leftJoin(schema.user, eq(schema.user.id, a.updatedBy))
     .where(inArray(a.documentId, [...ids]));
   return new Map(
-    rows.map((r) => [
+    rows.map(({ r, name }) => [
       r.documentId,
       {
         abbuchung: r.abbuchung,
@@ -66,7 +68,7 @@ export async function zahlungsangabenZu(ids: readonly string[], q: Db | Tx = db)
         iban: r.iban,
         skonto: r.skontoProzent !== null && r.skontoTage !== null ? { percent: r.skontoProzent, days: r.skontoTage, base: r.skontoBasis } : null,
         stand: r.updatedAt,
-        von: r.updatedBy,
+        von: name ?? r.updatedBy,
       },
     ]),
   );

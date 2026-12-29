@@ -20,7 +20,7 @@ import {
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { companyIssueSentences, kleinunternehmerForMonth, loadCompany } from "../modules/stammdaten/index.ts";
-import { hatSteuerkonto } from "../modules/bank/index.ts";
+import { hatSteuerkonto, kartenUnterwegs } from "../modules/bank/index.ts";
 import { countDocuments, inputTaxForPeriod } from "../modules/belege/index.ts";
 import {
   computeVatFigures,
@@ -180,7 +180,7 @@ export const getOverview = createServerFn({ method: "GET" })
       /** Laufender Zeitraum, dessen Seite die Umsätze an Privatkunden im EU-Ausland zeigt */
       laufenderZeitraum: laufenderZeitraum(await loadFrequencies(), currentMonth(now)),
       /** Geldtransit ohne Gegenseite (Saldo von 1360 bzw. 1460) */
-      transit: await transitBalance(),
+      transit: (await transitBalance()) - (await kartenUnterwegs(today())),
       vatPaid,
       vatAngemeldet: angemeldet,
       vatFruehere: fruehere,

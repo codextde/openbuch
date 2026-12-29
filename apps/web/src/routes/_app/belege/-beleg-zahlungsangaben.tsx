@@ -5,7 +5,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { DatumFeld } from "../../../components/DatumFeld.tsx";
 import { Field } from "../../../components/Field.tsx";
 import { FormDialog } from "../../../components/FormDialog.tsx";
-import { IbanInput } from "../../../components/IbanInput.tsx";
+import { ibanAnzeige, IbanInput } from "../../../components/IbanInput.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { Status } from "../../../components/Status.tsx";
 import { formatDate } from "../../../lib/format.ts";
@@ -57,7 +57,7 @@ function ZahlungsangabenDialog({ documentId, weg: { angaben }, onClose }: { docu
   const [abbuchung, setAbbuchung] = useState(angaben.abbuchung);
   const [abbuchungAm, setAbbuchungAm] = useState(angaben.abbuchungAm ?? "");
   const [mandat, setMandat] = useState(angaben.mandat);
-  const [iban, setIban] = useState(angaben.iban);
+  const [iban, setIban] = useState(ibanAnzeige(angaben.iban));
   const [prozent, setProzent] = useState(angaben.skonto ? satzText(angaben.skonto.percent) : "");
   const [tage, setTage] = useState(angaben.skonto ? String(angaben.skonto.days) : "");
   const [basis, setBasis] = useState(angaben.skonto?.base ? formatDecimal(angaben.skonto.base) : "");
@@ -119,7 +119,7 @@ function ZahlungsangabenDialog({ documentId, weg: { angaben }, onClose }: { docu
             error={error("iban")}
             hint="Nur für diesen Beleg. Kennt der Kontakt eine andere, fragt OpenBuch nach, bevor Geld dorthin geht."
           >
-            {(control) => <IbanInput {...control} value={iban} onChange={setIban} />}
+            {(control) => <IbanInput {...control} value={iban} onChange={setIban} autoCapitalize="off" spellCheck={false} />}
           </Field>
         )}
         <div className="form-row">

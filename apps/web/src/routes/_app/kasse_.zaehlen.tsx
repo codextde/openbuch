@@ -151,7 +151,8 @@ function KasseZaehlen() {
               )}
             </Field>
             <p className="small muted" style={{ margin: 0 }}>
-              Haben speichert Zeitpunkt und dein Benutzerkonto. Die Zählung lässt sich danach nicht ändern oder löschen. Die Differenz bucht Haben nicht.
+              Haben speichert Zeitpunkt und dein Benutzerkonto. Die Zählung lässt sich danach nicht ändern oder löschen. Bleibt eine Differenz, buchst du sie
+              danach unter Kasse.
             </p>
             <NoticeBanner notice={notice} />
             <div className="actions">

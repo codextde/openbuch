@@ -215,7 +215,7 @@ export interface Buchungsoptionen {
 export async function invoiceBooking(
   tx: Tx,
   company: Awaited<ReturnType<typeof openBooks>>,
-  bank: LockedTransaction,
+  bank: Pick<LockedTransaction, "bookingDate" | "counterpartyIban" | "counterpartyName">,
   part: { invoiceId: string; amount: number },
   { ibanAmKontakt = true, ausfall }: Buchungsoptionen = {},
 ): Promise<{ lines: PostingLine[]; description: string; target: Zuordnungsziel }> {

@@ -38,6 +38,41 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_beleg_zahlungsangaben",
+        "name": "openbuch_beleg_zahlungsangaben_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_beleg_zahlungsangaben_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_beleg_zahlungsangaben FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_beleg_zahlungsangaben",
+        "name": "openbuch_beleg_zahlungsangaben_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_beleg_zahlungsangaben_no_truncate BEFORE TRUNCATE ON public.openbuch_beleg_zahlungsangaben FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_belegzahlungen",
+        "name": "openbuch_belegzahlungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_belegzahlungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_belegzahlungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_belegzahlungen",
+        "name": "openbuch_belegzahlungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_belegzahlungen_audit AFTER INSERT ON public.openbuch_belegzahlungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_belegzahlungen",
+        "name": "openbuch_belegzahlungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_belegzahlungen_no_truncate BEFORE TRUNCATE ON public.openbuch_belegzahlungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_import_zurueckgenommen",
         "name": "openbuch_import_zurueckgenommen_append_only",
         "enabled": "O",
@@ -56,6 +91,69 @@
         "name": "openbuch_import_zurueckgenommen_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_import_zurueckgenommen_no_truncate BEFORE TRUNCATE ON public.openbuch_import_zurueckgenommen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_kartenauszahlungen",
+        "name": "openbuch_kartenauszahlungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kartenauszahlungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_kartenauszahlungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_kartenauszahlungen",
+        "name": "openbuch_kartenauszahlungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kartenauszahlungen_audit AFTER INSERT ON public.openbuch_kartenauszahlungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_kartenauszahlungen",
+        "name": "openbuch_kartenauszahlungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kartenauszahlungen_no_truncate BEFORE TRUNCATE ON public.openbuch_kartenauszahlungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_tageseinnahme_zeilen",
+        "name": "openbuch_tageseinnahme_zeilen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_tageseinnahme_zeilen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_tageseinnahme_zeilen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_tageseinnahme_zeilen",
+        "name": "openbuch_tageseinnahme_zeilen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_tageseinnahme_zeilen_audit AFTER INSERT ON public.openbuch_tageseinnahme_zeilen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_tageseinnahme_zeilen",
+        "name": "openbuch_tageseinnahme_zeilen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_tageseinnahme_zeilen_no_truncate BEFORE TRUNCATE ON public.openbuch_tageseinnahme_zeilen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_tageseinnahmen",
+        "name": "openbuch_tageseinnahmen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_tageseinnahmen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_tageseinnahmen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_tageseinnahmen",
+        "name": "openbuch_tageseinnahmen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_tageseinnahmen_audit AFTER INSERT ON public.openbuch_tageseinnahmen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_tageseinnahmen",
+        "name": "openbuch_tageseinnahmen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_tageseinnahmen_no_truncate BEFORE TRUNCATE ON public.openbuch_tageseinnahmen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -103,8 +201,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "8708e6c4d47df11c6f61d6dcffd57c344733e1e2d59fc8a050171c7509ddb28a",
-        "definitionHash": "4a8785f11d30d38af1e04eb2bc2d64d02465da5f338907b3a4426f8a6146042b"
+        "sourceHash": "0ddc3b9d3a579f83ecbb04cbac0ac402afff55b7ed26491bc68305256ab33792",
+        "definitionHash": "8b148aee05ec732f69baed076ea9037368945e8f5f197d0923e19ab050a16379"
       },
       {
         "name": "public.haben_openbuch_ruecknahme_bleibt()",

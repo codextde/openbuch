@@ -51,6 +51,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["fahrtenbuch", "/fahrtenbuch"],
     ["kasse", "/kasse"],
     ["kasse-zaehlen", "/kasse/zaehlen"],
+    ["kasse-tageseinnahme", "/kasse/tageseinnahme"],
     ["darlehen", "/darlehen"],
     ["bank", "/bank"],
     ["bank-auszuege", "/bank/auszuege"],

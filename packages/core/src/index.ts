@@ -223,6 +223,7 @@ export * from "./direkt-kategorie.ts";
 export * from "./konto-angebot.ts";
 export * from "./kontoauszug.ts";
 export * from "./bareinnahme.ts";
+export * from "./kasse-erweitert.ts";
 export * from "./cash-book.ts";
 export * from "./cash-count.ts";
 export * from "./trip-log.ts";

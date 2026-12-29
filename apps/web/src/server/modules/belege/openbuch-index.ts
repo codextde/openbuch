@@ -3,3 +3,4 @@ export { eigenbelegSchema, eigenbelegZumUmsatz, ladeBelegZumUmsatz, offeneBelege
 export { abbuchungenZumFremdbeleg, bucheFremdbelegMitUmsatz, fremdbelegBuchenSchema, fremdbelegSchema } from "./fremdbeleg.ts";
 export { belegText } from "./beleg-text.ts";
 export { merkeUmsatz, umsatzZurReferenz } from "./umsatz-referenz.ts";
+export { bucheKassenausgabe, kassenausgabeSchema } from "./kassenausgabe.ts";

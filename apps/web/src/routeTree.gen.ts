@@ -85,6 +85,7 @@ import { Route as AppEinstellungenUmzugRouteImport } from './routes/_app/einstel
 import { Route as AppEinstellungenVerfahrensdokumentationRouteImport } from './routes/_app/einstellungen_.verfahrensdokumentation'
 import { Route as AppJahreserklaerungIndexRouteImport } from './routes/_app/jahreserklaerung/index'
 import { Route as AppJahreserklaerungJahrRouteImport } from './routes/_app/jahreserklaerung/$jahr'
+import { Route as AppKasseTageseinnahmeRouteImport } from './routes/_app/kasse_.tageseinnahme'
 import { Route as AppKasseZaehlenRouteImport } from './routes/_app/kasse_.zaehlen'
 import { Route as AppKontakteIndexRouteImport } from './routes/_app/kontakte/index'
 import { Route as AppKontakteIdRouteImport } from './routes/_app/kontakte/$id'
@@ -582,6 +583,11 @@ const AppJahreserklaerungIndexRoute =
 const AppJahreserklaerungJahrRoute = AppJahreserklaerungJahrRouteImport.update({
   id: '/jahreserklaerung/$jahr',
   path: '/jahreserklaerung/$jahr',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKasseTageseinnahmeRoute = AppKasseTageseinnahmeRouteImport.update({
+  id: '/kasse_/tageseinnahme',
+  path: '/kasse/tageseinnahme',
   getParentRoute: () => AppRoute,
 } as any)
 const AppKasseZaehlenRoute = AppKasseZaehlenRouteImport.update({
@@ -1214,6 +1220,7 @@ export interface FileRoutesByFullPath {
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
+  '/kasse/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
   '/kontakte/$id': typeof AppKontakteIdRoute
   '/kontakte/neu': typeof AppKontakteNeuRoute
@@ -1398,6 +1405,7 @@ export interface FileRoutesByTo {
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
+  '/kasse/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
   '/kontakte/$id': typeof AppKontakteIdRoute
   '/kontakte/neu': typeof AppKontakteNeuRoute
@@ -1584,6 +1592,7 @@ export interface FileRoutesById {
   '/_app/einstellungen_/umzug': typeof AppEinstellungenUmzugRoute
   '/_app/einstellungen_/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/_app/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
+  '/_app/kasse_/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/_app/kasse_/zaehlen': typeof AppKasseZaehlenRoute
   '/_app/kontakte/$id': typeof AppKontakteIdRoute
   '/_app/kontakte/neu': typeof AppKontakteNeuRoute
@@ -1770,6 +1779,7 @@ export interface FileRouteTypes {
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
     | '/jahreserklaerung/$jahr'
+    | '/kasse/tageseinnahme'
     | '/kasse/zaehlen'
     | '/kontakte/$id'
     | '/kontakte/neu'
@@ -1954,6 +1964,7 @@ export interface FileRouteTypes {
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
     | '/jahreserklaerung/$jahr'
+    | '/kasse/tageseinnahme'
     | '/kasse/zaehlen'
     | '/kontakte/$id'
     | '/kontakte/neu'
@@ -2139,6 +2150,7 @@ export interface FileRouteTypes {
     | '/_app/einstellungen_/umzug'
     | '/_app/einstellungen_/verfahrensdokumentation'
     | '/_app/jahreserklaerung/$jahr'
+    | '/_app/kasse_/tageseinnahme'
     | '/_app/kasse_/zaehlen'
     | '/_app/kontakte/$id'
     | '/_app/kontakte/neu'
@@ -2884,6 +2896,13 @@ declare module '@tanstack/react-router' {
       path: '/jahreserklaerung/$jahr'
       fullPath: '/jahreserklaerung/$jahr'
       preLoaderRoute: typeof AppJahreserklaerungJahrRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kasse_/tageseinnahme': {
+      id: '/_app/kasse_/tageseinnahme'
+      path: '/kasse/tageseinnahme'
+      fullPath: '/kasse/tageseinnahme'
+      preLoaderRoute: typeof AppKasseTageseinnahmeRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/kasse_/zaehlen': {
@@ -3682,6 +3701,7 @@ interface AppRouteChildren {
   AppEinstellungenUmzugRoute: typeof AppEinstellungenUmzugRoute
   AppEinstellungenVerfahrensdokumentationRoute: typeof AppEinstellungenVerfahrensdokumentationRoute
   AppJahreserklaerungJahrRoute: typeof AppJahreserklaerungJahrRoute
+  AppKasseTageseinnahmeRoute: typeof AppKasseTageseinnahmeRoute
   AppKasseZaehlenRoute: typeof AppKasseZaehlenRoute
   AppKontakteIdRoute: typeof AppKontakteIdRoute
   AppKontakteNeuRoute: typeof AppKontakteNeuRoute
@@ -3777,6 +3797,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppEinstellungenVerfahrensdokumentationRoute:
     AppEinstellungenVerfahrensdokumentationRoute,
   AppJahreserklaerungJahrRoute: AppJahreserklaerungJahrRoute,
+  AppKasseTageseinnahmeRoute: AppKasseTageseinnahmeRoute,
   AppKasseZaehlenRoute: AppKasseZaehlenRoute,
   AppKontakteIdRoute: AppKontakteIdRoute,
   AppKontakteNeuRoute: AppKontakteNeuRoute,

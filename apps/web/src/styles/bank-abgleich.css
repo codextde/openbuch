@@ -67,6 +67,11 @@
 .tx-ausgeblendet { display: flex; justify-content: space-between; gap: 12px; padding-top: 8px; color: var(--muted); text-decoration: none; }
 .tx-ausgeblendet:hover { color: var(--text); text-decoration: underline; }
 
-/* Zahlungsangaben am Beleg: je Angabe eine Zeile, der Knopf darunter */
-.zahlungsangaben { display: grid; gap: 4px; justify-items: start; }
-.girocode-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Auszahlung eines Kartenanbieters (routes/_app/-bank-karten.tsx) */
+.karten-auszahlung { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.karten-auszahlung > h3 { margin: 0; font-size: 14px; }
+.karten-auszahlung > p { margin: 0; }
+.karten-liste { align-self: stretch; max-height: 240px; overflow-y: auto; }
+.karten-liste .checkbox { display: flex; }
+.karten-liste .checkbox > .num { margin-left: auto; }
+.karten-oeffnen { align-self: flex-start; }

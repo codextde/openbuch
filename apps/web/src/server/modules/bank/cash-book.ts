@@ -26,6 +26,7 @@ import { belegzahlungen } from "../../db/openbuch/belegzahlung.ts";
 import { openingCash } from "../buchhaltung/index.ts";
 import { invoiceTotalsById, mixNachVerrechnungen } from "../rechnungen/index.ts";
 import { cashEntryFiles } from "./cash-files.ts";
+import { tageseinnahmeZuZeilen } from "./tageseinnahme-lesen.ts";
 import { gbrPartnerDerBuchung, loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 
 /*
@@ -45,6 +46,7 @@ export async function cashBook(periode: number | Zeitraum) {
   const reversed = new Set(rows.flatMap((r) => (r.reversesId ? [r.reversesId] : [])));
   const inPeriod = rows.filter((r) => r.date >= zeitraum.von && r.date <= zeitraum.bis);
   const files = await cashEntryFiles(inPeriod.map((r) => r.id));
+  const tage = await tageseinnahmeZuZeilen(inPeriod.map((r) => r.id));
   let balance = opening;
   const entries = inPeriod.map(({ createdAt, ...r }) => {
     balance += r.amount;
@@ -54,6 +56,7 @@ export async function cashBook(periode: number | Zeitraum) {
       recordedOn: germanDay(createdAt),
       balance,
       takesFiles: takesCashFiles(entry),
+      tageseinnahmeId: tage.get(r.id)?.id ?? null,
       files: files.filter((file) => file.cashEntryId === r.id).map(({ id, filename }) => ({ id, filename })),
     };
   });
@@ -61,7 +64,8 @@ export async function cashBook(periode: number | Zeitraum) {
   const { rechtsform, kontenrahmen: companyKontenrahmen } = company;
   const kontenrahmen = (await kontenrahmenOfYear(zeitraum.von, wirtschaftsjahrEinstellung(company))) ?? companyKontenrahmen;
   const current = rows.reduce((s, r) => s + r.amount, 0) + openingUntil("9999-12-31");
-  return { zeitraum, rechtsform, kontenrahmen, opening, closing: balance, current, entries };
+  const letzteNummer = rows.reduce<number | null>((max, r) => Math.max(max ?? 0, r.number), null);
+  return { zeitraum, rechtsform, kontenrahmen, opening, closing: balance, current, entries, letzteNummer };
 }
 
 /**
@@ -126,7 +130,7 @@ async function reportEntries(book: CashBook): Promise<CashBookReportEntry[]> {
     number: e.number,
     date: e.date,
     recordedOn: e.recordedOn,
-    label: cashEntryLabel(e.kind, book.rechtsform),
+    label: cashEntryLabel(e.kind, book.rechtsform, e.amount < 0 && !e.reversesId),
     text: e.text,
     reference: e.invoiceNumber ?? e.documentNumber ?? "",
     amount: e.amount,

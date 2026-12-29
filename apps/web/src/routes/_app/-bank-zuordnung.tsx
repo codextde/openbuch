@@ -25,6 +25,7 @@ import { type Detail, korrekturText, zuAufhebendeZuordnung } from "./-bank-daten
 import { Aufteilen } from "./-bank-aufteilen.tsx";
 import { BuchungsartWahl, Gesellschafter } from "./-bank-zuordnung-wahl.tsx";
 import { useAusblenden } from "./-bank-ausblenden.tsx";
+import { Kartenauszahlung } from "./-bank-karten.tsx";
 import { BelegDazu } from "./-bank-beleg-dazu.tsx";
 import { RegelAngebot } from "./-bank-regel-angebot.tsx";
 import { PostenAuswahl } from "./-bank-posten-wahl.tsx";
@@ -103,6 +104,7 @@ export function AllocationPanel({
         {duplicateNotice}
         {ausblenden.bereich}
         <Stand z={z} />
+        <Kartenauszahlung key={`karten-${tx.id}`} z={z} />
         {zuordnen && mode === "split" && (
           <>
             <Aufteilen z={z} />

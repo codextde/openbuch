@@ -13,6 +13,7 @@ import {
   auszugZumUmsatz,
   ausZurueckgenommenem,
   dauerbelegReiheZu,
+  kartenauszahlungZu,
   klaerungView,
   mitPostenauswahl,
   neutralizationView,
@@ -58,6 +59,8 @@ export async function umsatzZuordnung(detail: Awaited<ReturnType<typeof transact
           offeneBelege: detail.transaction.open === 0 ? [] : await offeneBelegeZumUmsatz(detail.transaction.id),
           /** Aus einem zurückgenommenen Import oder dessen Gegenzeile: Die Verrechnung bleibt */
           zurueckgenommen: await ausZurueckgenommenem(db, detail.transaction.id),
+          /** Kartenzahlungen aus der Kasse, die der Anbieter noch auszahlen muss */
+          karten: await kartenauszahlungZu(detail.transaction),
           /** Mehrmals gleich gebucht und noch ohne eigene Regel */
           regelAngebot: await regelAngebot(detail),
         }

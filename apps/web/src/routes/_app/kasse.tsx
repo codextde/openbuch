@@ -26,7 +26,10 @@ import type { Notice } from "../../lib/use-action.ts";
 import type { BankKostenwahl } from "./-bank-kostenstellen.tsx";
 import { KasseKostenstellen } from "./-kasse-kostenstellen.tsx";
 import { BelegFeld, bewegungMitBeleg } from "./-kasse-beleg.tsx";
+import { EIGENE_ARTEN, type EigeneArt, istEigeneArt } from "./-kasse-arten.ts";
+import { EigeneArtForm } from "./-kasse-arten-formulare.tsx";
 import { kindHint, type Mode } from "./-kasse-hinweis.ts";
+import { KasseHinweise } from "./-kasse-hinweise.tsx";
 import { KassenListe } from "./-kasse-liste.tsx";
 import { NotizFeld } from "./-kasse-notiz.tsx";
 import { LetzteZaehlung, Zaehlungen } from "./-kasse-zaehlungen.tsx";
@@ -144,7 +147,8 @@ function CashPage() {
       </div>
 
       <div className="stack" style={{ gap: 16 }}>
-        <CashForm data={data} onNotice={setNotice} />
+        <KasseHinweise data={data} onNotice={setNotice} />
+        <Eintragen data={data} onNotice={setNotice} />
         <NoticeBanner notice={notice} />
         <KassenListe data={data} onNotice={setNotice} />
         <Zaehlungen zaehlungen={data.counts} />
@@ -183,13 +187,39 @@ function UngebuchteBelege({ open, waiting }: { open: number; waiting: number }) 
   );
 }
 
-const artAuswahl = (rechtsform: Data["rechtsform"]): { value: Mode; label: string }[] => [
+const artAuswahl = (rechtsform: Data["rechtsform"]): { value: string; label: string }[] => [
   ...KINDS.map((k) => ({ value: k, label: cashBookingLabel(k, rechtsform) })),
   { value: "rechnung", label: "Rechnung bar bezahlt" },
   { value: "einnahme", label: "Bareinnahme ohne Rechnung" },
+  ...Object.entries(EIGENE_ARTEN).map(([value, label]) => ({ value, label })),
 ];
 
-function CashForm({ data, onNotice }: { data: Data; onNotice: (n: Notice) => void }) {
+function ArtFeld({ data, art, hintId, onChange }: { data: Data; art: string; hintId?: string; onChange: (art: string) => void }) {
+  return (
+    <Field label="Art" describedBy={hintId}>
+      {(control) => <Select {...control} value={art} options={artAuswahl(data.rechtsform)} onChange={onChange} />}
+    </Field>
+  );
+}
+
+/** Formular der gewählten Art: die von Haben in einem, die von OpenBuch je eines */
+function Eintragen(props: { data: Data; onNotice: (n: Notice) => void }) {
+  const [art, setArt] = useState<string | null>(null);
+  if (!art || !istEigeneArt(art)) return <CashForm {...props} start={art as Mode | null} onEigeneArt={setArt} />;
+  return <EigeneArtForm key={art} art={art} {...props} artFeld={<ArtFeld data={props.data} art={art} onChange={setArt} />} />;
+}
+
+function CashForm({
+  data,
+  onNotice,
+  start,
+  onEigeneArt,
+}: {
+  data: Data;
+  onNotice: (n: Notice) => void;
+  start: Mode | null;
+  onEigeneArt: (a: EigeneArt) => void;
+}) {
   const router = useRouter();
   const create = useServerFn(createCashEntryFn);
   const createForInvoice = useServerFn(createCashInvoiceEntryFn);
@@ -197,7 +227,7 @@ function CashForm({ data, onNotice }: { data: Data; onNotice: (n: Notice) => voi
   const [gewaehlt, setSteuer] = useState<BareinnahmeAngabe | null>(null);
   const [kostenwahl, setKostenwahl] = useState<BankKostenwahl>({});
   const { rechnung } = Route.useSearch();
-  const [kind, setKind] = useState<Mode>(rechnung ? "rechnung" : "einlage");
+  const [kind, setKind] = useState<Mode>(start ?? (rechnung ? "rechnung" : "einlage"));
   const hintId = useId();
   const [busy, setBusy] = useState(false);
   // Vorbelegt mit dem letzten Tag des gezeigten Zeitraums, bis jemand selbst ein Datum wählt
@@ -268,6 +298,7 @@ function CashForm({ data, onNotice }: { data: Data; onNotice: (n: Notice) => voi
   }
 
   function waehleArt(art: string) {
+    if (istEigeneArt(art)) return onEigeneArt(art);
     setKind(art as Mode);
     // Die Kostenstellen gelten der einen Einnahme und gehen nicht auf die nächste Art über
     setKostenwahl({});
@@ -279,9 +310,7 @@ function CashForm({ data, onNotice }: { data: Data; onNotice: (n: Notice) => voi
     <form noValidate className="card" onSubmit={nachPruefung(onSubmit)} aria-label="Kassenbuchung eintragen">
       <h2 style={{ margin: 0, fontSize: 16 }}>Eintragen</h2>
       <div className="form-grid">
-        <Field label="Art" describedBy={hintId}>
-          {(control) => <Select {...control} value={kind} options={artAuswahl(data.rechtsform)} onChange={waehleArt} />}
-        </Field>
+        <ArtFeld data={data} art={kind} hintId={hintId} onChange={waehleArt} />
         <Field label="Datum">
           {(control) => <DatumFeld {...control} name="date" value={date} onChange={(wert) => setDate(wert)} max={data.today} required />}
         </Field>

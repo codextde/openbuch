@@ -195,8 +195,8 @@ export interface BarBezahlbar {
 }
 
 /** Offene Belege in Euro für die Auswahl in der Kasse; was dort nicht geht, lehnt erfasseBelegzahlung mit Grund ab */
-export async function barBezahlbareBelege(): Promise<BarBezahlbar[]> {
-  return (await openItems())
+export async function barBezahlbareBelege(posten = openItems()): Promise<BarBezahlbar[]> {
+  return (await posten)
     .filter((i) => i.type === "document" && i.currency === "EUR" && i.open < 0)
     .map((i) => ({ id: i.id, supplierName: i.partyName, number: i.number, date: i.date, offen: -i.open }))
     .sort((x, y) => x.date.localeCompare(y.date));

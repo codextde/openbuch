@@ -9,6 +9,8 @@ description: >-
 
 Unter **Kasse** führst du das Kassenbuch für Bargeld: jede Bewegung mit fortlaufender Nummer, Datum, Text, Betrag und dem Bestand danach. Wer nur selten bar bezahlt, braucht es meist nicht; privat ausgelegte Belege laufen über **Privat bezahlt** (siehe [Belege](belege-bezahlen.md#bezahlung)).
 
+Tageseinnahmen vom Z-Bon mit Kartenzahlungen und Trinkgeld, Ausgaben ohne Beleg, Erstattungen, den Anfangsbestand und Differenzen buchst du wie unter [Kasse im Laden](kasse-laden.md) beschrieben.
+
 ## Was ins Kassenbuch kommt
 
 | Art | Buchung (SKR03, SKR04 in Klammern) | Wann |
@@ -79,7 +81,7 @@ Verkaufst du bar an Privatkunden, etwa am Marktstand, brauchst du keine Rechnung
 ## Regeln
 
 - Jede Zeile wird sofort gebucht und festgeschrieben. Ändern oder Löschen geht nicht (GoBD), auch nicht in der Datenbank.
-- Eine falsche Zeile hebst du mit **Stornieren** auf: Haben schreibt eine Gegenzeile mit neuer Nummer und heutigem Datum und bucht auf denselben Konten gegen (nach einem Wechsel des Kontenrahmens auf den entsprechenden). Danach trägst du sie richtig neu ein. Bar bezahlte Belege sind gebucht und lassen sich hier nicht stornieren; das geht am Beleg selbst mit **Beleg stornieren**, dann schreibt Haben die Gegenzeile ins Kassenbuch (siehe [Belege](belege-stornieren.md)).
+- Eine falsche Zeile hebst du mit **Stornieren** auf: Haben schreibt eine Gegenzeile mit neuer Nummer und heutigem Datum und bucht auf denselben Konten gegen (nach einem Wechsel des Kontenrahmens auf den entsprechenden). Danach trägst du sie richtig neu ein; **Ändern …** erledigt [beides in einem Schritt](kasse-laden.md#zeile-ändern-oder-stornieren). Bar bezahlte Belege sind gebucht und lassen sich hier nicht stornieren; das geht am Beleg selbst mit **Beleg stornieren**, dann schreibt Haben die Gegenzeile ins Kassenbuch (siehe [Belege](belege-stornieren.md)).
 - Der Kassenbestand darf an keinem Tag negativ sein. Würde eine Zeile ihn ins Minus bringen, auch an einem späteren Tag, lehnt Haben sie mit dem Datum ab. Dann fehlt eine frühere Bewegung, etwa eine Einlage oder Abhebung. Trage sie zuerst ein.
 - Datum in der Zukunft ist nicht möglich.
 - „Übernommene Kassenbewegungen“ aus dem [JSON-Eingang für Umzüge](belegimport.md) lassen sich hier nicht einzeln stornieren; eine Korrektur stimmst du mit dem übernommenen Originaljournal ab.
@@ -97,7 +99,7 @@ Zähle die Kasse regelmäßig, am besten nach dem letzten Eintrag des Tages:
 
 - **Unveränderbar:** Eine gespeicherte Zählung lässt sich nicht ändern oder löschen, auch nicht in der Datenbank. Hast du dich verzählt, zähle noch einmal; beide Zählungen bleiben stehen.
 - **Zeitpunkt:** Es gilt immer der Moment des Speicherns, eine Zählung von gestern lässt sich nicht nachtragen.
-- **Differenz:** Haben bucht sie nicht. Kläre mit der Steuerberatung, wie sie gebucht wird. Buche sie nicht als Einlage oder Entnahme, das verdeckt den Fehlbetrag oder Überschuss.
+- **Differenz:** Von selbst bucht OpenBuch sie nicht. Findest du die Ursache nicht, buchst du sie mit [**Differenz buchen**](kasse-laden.md#differenz-buchen), nicht als Einlage oder Entnahme: Das verdeckt den Fehlbetrag oder Überschuss.
 - **Zählprotokoll:** Unter dem Kassenbuch stehen die Zählungen des gewählten Zeitraums, jede mit ihrem Protokoll als **PDF**. Alle Protokolle eines Jahres liegen als `kasse/zaehlprotokolle.pdf` im [Jahresarchiv](exporte.md#jahresexport).
 
 Wer die Kasse führt, wie oft du zählst und was bei einer Differenz geschieht, gehört in die [Verfahrensdokumentation](verfahrensdokumentation.md#angaben-zum-betrieb), Feld „Kasse“.
@@ -121,7 +123,7 @@ Wer die Kasse führt, wie oft du zählst und was bei einer Differenz geschieht, 
 
 ## Grenzen
 
-- Bareinnahmen auf Rechnungen nur auf Ausgangsrechnungen in Euro, nicht auf Stornorechnungen und nicht in Fremdwährung. Erstattest du einem Kunden nach einem Storno Geld, geht das über die Bank (Zuordnung zur Stornorechnung im [Bankabgleich](bank.md)). Bareinnahmen ohne Rechnung nur in Euro und nur positiv; eine Barauszahlung an Kunden erfasst Haben nicht.
-- Eine Kassendifferenz kann Haben nicht als eigene Art buchen, und manuelle Buchungen auf das Kassenkonto sind gesperrt.
+- Bareinnahmen auf Rechnungen nur auf Ausgangsrechnungen in Euro, nicht in Fremdwährung. Bareinnahmen ohne Rechnung nur in Euro und nur positiv; Geld an Kunden zurück geht nur zu einer [Stornorechnung oder Korrektur](kasse-laden.md#geld-an-kunden-zurück).
+- Manuelle Buchungen auf das Kassenkonto sind gesperrt.
 - Keine Registrierkasse und keine Kassensicherungsverordnung (TSE); Haben ist kein Kassensystem für den Ladenverkauf.
-- Eine Kasse je Unternehmen.
+- Ein Kassenbuch je Unternehmen; Z-Bons mehrerer Registrierkassen laufen darin zusammen.

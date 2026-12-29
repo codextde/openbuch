@@ -57,10 +57,11 @@ Auf der **Übersicht** nimmt **Beleg hinzufügen** Dateien und Fotos an. Nach ei
 
 Bucht die Bank eine Rechnung in US-Dollar in Euro ab, steht am Beleg der Umsatz, der innerhalb von zehn Tagen und drei Prozent dazu passt. **Buchen und zuordnen** rechnet den Beleg mit dem [Umsatzsteuer-Umrechnungskurs](belege-fremdwaehrung.md) um (§ 16 Abs. 6 UStG) und bucht den Unterschied zur Bank als Kursdifferenz. Den Kurs der Bank übernimmst du nur, wenn dir das Finanzamt den Tageskurs gestattet hat. Fehlt der Kurs des Monats noch, buchst du den Beleg ohne Umsatz und ordnest ihn später zu.
 
-## Skonto und eigene Überweisungen
+## Skonto, eigene Überweisungen und Karten
 
 - **Skonto beim Lieferanten:** Fehlt genau das [Skonto des Belegs](belege-zahlung.md#mit-skonto-bezahlt), bucht der Vorschlag den Rest als erhaltenes Skonto.
 - **Eigene Überweisungen:** Hast du eine SEPA-Datei aus OpenBuch ausgeführt, erkennt es die Abbuchung an der Kennung der Überweisung. Ist am Konto das automatische Zuordnen eingeschaltet, geschieht das ohne Klick, mit Skonto bleibt es ein Vorschlag.
+- **Kartenzahlungen:** Zahlt ein Anbieter wie SumUp die Kartenumsätze aus der [Kasse](kasse-laden.md#kartenzahlungen-und-ihre-auszahlung) aus, stehen die passenden Tage am Umsatz zum Anhaken. Den Abzug bucht OpenBuch als Gebühr.
 
 ## Import zurücknehmen
 
