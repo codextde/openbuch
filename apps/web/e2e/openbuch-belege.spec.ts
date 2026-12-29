@@ -95,7 +95,7 @@ test("Skonto von Hand eintragen, daraus einen Dauerbeleg ohne Dokument anlegen",
   await belegMenue(page, "Dauerbeleg daraus anlegen");
   await page.waitForURL(/\/dauerbelege\/neu\?beleg=/);
   await warteAufSeite(page);
-  await expect(page.getByLabel("Lieferant", { exact: true })).toHaveValue("Papierhaus Nord GmbH");
+  await expect(page.getByRole("combobox", { name: "Lieferant", exact: true })).toHaveValue("Papierhaus Nord GmbH");
   await pickOption(page.getByRole("combobox", { name: "Dokument", exact: true }), "Später ergänzen");
   await page.getByRole("button", { name: "Als Entwurf speichern" }).filter({ visible: true }).click();
   await page.waitForURL(/\/dauerbelege\/[0-9a-f-]{36}$/);
@@ -144,7 +144,7 @@ test("Eigenbeleg als Entwurf anlegen; mehrere Belege auf einmal löschen", async
   await page.getByRole("button", { name: "Als Entwurf speichern" }).click();
   await page.waitForURL(BELEG);
   await warteAufSeite(page);
-  await expect(page.getByLabel("Lieferant", { exact: true })).toHaveValue("Schreibwaren Eigenbeleg");
+  await expect(page.getByRole("combobox", { name: "Lieferant", exact: true })).toHaveValue("Schreibwaren Eigenbeleg");
   await gehe(page, "/belege");
   await page.getByRole("checkbox", { name: /Schreibwaren Eigenbeleg/ }).check();
   const leiste = page.getByRole("region", { name: "Ausgewählte Belege" });
