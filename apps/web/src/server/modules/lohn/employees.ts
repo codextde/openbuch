@@ -22,6 +22,7 @@ import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import type { LohnWerte, PersonAngaben } from "../../db/openbuch/lohn.ts";
 import { UserError } from "../../errors.ts";
 import { loadCompany } from "../stammdaten/index.ts";
+import { type Kassendaten, kasseAusLohndaten, ladeKassen } from "./krankenkassen.ts";
 import {
   type Employee,
   imLaufendenMonat,
@@ -163,9 +164,13 @@ export const saveOptionenSchema = z.object({
 
 /** Legt einen Mitarbeiter an (id null) oder ändert ihn; gibt die id zurück */
 export async function saveEmployee(actor: string, id: string | null, input: EmployeeInput, optionen: z.input<typeof saveOptionenSchema> = {}): Promise<string> {
-  const data = employeeSchema.parse(input);
+  const eingabe = employeeSchema.parse(input);
   const { gueltigAb, angaben } = saveOptionenSchema.parse(optionen);
   const { year, month } = currentMonth();
+  const beginn = gueltigAb ? `${gueltigAb}-01` : `${eingabe.eintritt.slice(0, 7)}-01`;
+  // Kasse mit hinterlegten Sätzen: Die gelten, nicht was im Formular steht
+  const kassen = await ladeKassen();
+  const data = { ...eingabe, ...(eingabe.art === "beschaeftigt" ? kassen.saetzeAm(eingabe.krankenkasseBetriebsnummer, beginn) : {}) };
   // Wie die Buchung (lohnBuchung in @haben/core): im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme. Ein
   // Bestand aus der Zeit vor der Rechtsform bleibt änderbar, etwa für den Austritt; das Formular bietet seine Art weiter an.
   if (data.art === "ggf" && !isKapitalgesellschaft((await loadCompany()).rechtsform) && (!id || (await getEmployee(id))?.art !== "ggf")) {
@@ -176,7 +181,8 @@ export async function saveEmployee(actor: string, id: string | null, input: Empl
       const [vorher] = await tx.select().from(schema.employees).where(eq(schema.employees.id, id)).for("update");
       if (!vorher) throw new LohnError("Den Mitarbeiter gibt es nicht.");
       if (data.austritt !== vorher.austritt) await pruefeAustritt(tx, id, data.austritt);
-      const heute = await speichereLohndaten(tx, vorher, geaenderteWerte(data, angaben), gueltigAb && `${gueltigAb}-01`);
+      const heute = await speichereLohndaten(tx, vorher, geaenderteWerte(data, angaben, vorher, kassen), gueltigAb && `${gueltigAb}-01`);
+      await kasseAusLohndaten(tx, data, gueltigAb ? `${gueltigAb}-01` : `${year}-${String(month).padStart(2, "0")}-01`);
       await tx
         .update(schema.employees)
         .set({ ...spalten({ ...data, ...heute }), ...pflegeImMonat(data, angaben, year, month), updatedAt: new Date() })
@@ -192,6 +198,7 @@ export async function saveEmployee(actor: string, id: string | null, input: Empl
       .values({ ...spalten(data), ...pflegeImMonat(data, angaben, year, month), personalnummer: (last?.n ?? 0) + 1 })
       .returning();
     await speichereLohndaten(tx, row!, werteVon(data), null);
+    await kasseAusLohndaten(tx, data, beginn);
     if (angaben) await speichereAngaben(tx, row!.id, angaben);
     return row!.id;
   });
@@ -221,10 +228,25 @@ export async function pruefeAustritt(q: Db | Tx, employeeId: string, austritt: s
   }
 }
 
-/** Mit erfassten Kindern zeigt das Formular ihre Folgen im laufenden Monat; das ist keine Änderung der Fassung */
-function geaenderteWerte(data: z.output<typeof employeeSchema>, angaben: PersonAngaben | null): Partial<LohnWerte> {
-  const { kinderUnter25, kinderlosenzuschlag, ...werte } = werteVon(data);
-  return angaben?.kinder ? werte : { ...werte, kinderUnter25, kinderlosenzuschlag };
+/**
+ * Mit erfassten Kindern zeigt das Formular ihre Folgen im laufenden Monat, mit einer hinterlegten Kasse deren Sätze; beides
+ * ist keine Änderung der Fassung
+ */
+function geaenderteWerte(
+  data: z.output<typeof employeeSchema>,
+  angaben: PersonAngaben | null,
+  vorher: Pick<LohnWerte, "krankenkasseBetriebsnummer">,
+  kassen: Kassendaten,
+): Partial<LohnWerte> {
+  const { kinderUnter25, kinderlosenzuschlag, zusatzbeitrag, u1Satz, u2Satz, ...werte } = werteVon(data);
+  const nummer = data.krankenkasseBetriebsnummer;
+  const vonDerKasse = data.art === "beschaeftigt" && nummer === vorher.krankenkasseBetriebsnummer && kassen.saetzeAm(nummer, data.eintritt) !== null;
+  const vomBetrieb = data.art === "minijob" && kassen.u1Teilnahme(currentMonth().year) !== null;
+  return {
+    ...werte,
+    ...(angaben?.kinder ? {} : { kinderUnter25, kinderlosenzuschlag }),
+    ...(vonDerKasse ? {} : { zusatzbeitrag, u2Satz, ...(vomBetrieb ? {} : { u1Satz }) }),
+  };
 }
 
 /** Ohne die Felder, die nur in den Fassungen stehen (lohndaten.ts) */

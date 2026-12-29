@@ -8,7 +8,7 @@ import type { SvPortalWert } from "../../db/schema.ts";
 import { UserError } from "../../errors.ts";
 import { loadFile, sha256Of, sniff, storeFile } from "../../storage.ts";
 import { MAX_DOCUMENT_SIZE } from "../belege/index.ts";
-import { alleMeldungen, beitragsnachweiseImMonat, beitragsnachweisTitel, listenDaten, werteVon } from "./liste.ts";
+import { alleMeldungen, beitragsnachweisTitel, listenDaten, nachweiseMitSchaetzung, werteVon } from "./liste.ts";
 import { kalenderjahr } from "@haben/core";
 
 /*
@@ -56,7 +56,7 @@ async function eintrag(gegenstand: string, heute: string, q: Tx) {
   const d = await listenDaten(q);
   const bn = /^beitragsnachweis:(\d{4})-(\d{2}):/.exec(gegenstand);
   if (bn) {
-    const treffer = beitragsnachweiseImMonat(d, Number(bn[1]), Number(bn[2])).find((b) => b.gegenstand === gegenstand);
+    const treffer = (await nachweiseMitSchaetzung(d, Number(bn[1]), Number(bn[2]), q)).find((b) => b.gegenstand === gegenstand);
     return treffer ? { art: "beitragsnachweis" as const, titel: beitragsnachweisTitel(treffer), employeeId: null, werte: werteVon(treffer) } : null;
   }
   const meldung = alleMeldungen(d, kalenderjahr(heute)).find((m) => m.gegenstand === gegenstand);
@@ -128,7 +128,11 @@ export async function listVermerke(q: Db | Tx = db): Promise<Vermerk[]> {
 
 export interface VermerkStand {
   /** Gültige Vermerke, ältester zuerst */
-  vermerke: (Pick<Vermerk, "id" | "datum" | "notiz" | "protokollDateiname" | "protokollGroesse" | "createdAt"> & { geaendert: boolean })[];
+  vermerke: (Pick<Vermerk, "id" | "datum" | "notiz" | "protokollDateiname" | "protokollGroesse" | "createdAt"> & {
+    geaendert: boolean;
+    /** Gesamtsumme eines Beitragsnachweises, wie abgegeben */
+    summe: string | null;
+  })[];
   /** Zurückgenommene Vermerke mit Grund */
   zurueckgenommen: { id: string; datum: string; grund: string; abgegebenAm: string }[];
   abgegeben: boolean;
@@ -150,6 +154,7 @@ export function vermerkStand(alle: Vermerk[], gegenstand: string, werte: SvPorta
       protokollGroesse: v.protokollGroesse,
       createdAt: v.createdAt,
       geaendert: !isDeepStrictEqual(v.werte, werte),
+      summe: v.werte.find((w) => w.abschnitt === "Summe")?.wert ?? null,
     }));
   const zurueckgenommen = eigene
     .filter((v) => ruecknahmen.has(v.id))

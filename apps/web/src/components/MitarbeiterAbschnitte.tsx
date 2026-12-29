@@ -4,7 +4,9 @@ import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
 import { ibanAnzeige, IbanInput } from "./IbanInput.tsx";
 import { Arbeitszeit, Entgelt, Freibetraege, FreiwilligVersichert, Kinder, PrivateBeitraege, Schluessel } from "./lohn/MitarbeiterZusatz.tsx";
+import { KasseWahl } from "./lohn/KasseWahl.tsx";
 import type { MitarbeiterFeld, MitarbeiterWerte, Texte } from "./mitarbeiter-pruefung.ts";
+import type { getKassenAuswahl } from "../server/functions/krankenkassen.ts";
 
 /* Die Abschnitte des Mitarbeiterformulars (MitarbeiterForm); jedes Feld mit Meldung trägt seinen Schlüssel aus mitarbeiter-pruefung.ts */
 
@@ -35,6 +37,8 @@ export interface AbschnittProps {
   text: (key: keyof Texte) => Eingabe;
   feld: (key: TextFeld) => Eingabe;
   error: (key: MitarbeiterFeld) => string | undefined;
+  /** Hinterlegte Krankenkassen und die Teilnahme am U1-Verfahren */
+  kassen: Awaited<ReturnType<typeof getKassenAuswahl>>;
 }
 
 const STEUERKLASSEN = ["I", "II", "III", "IV", "V", "VI"];
@@ -184,7 +188,7 @@ export function Lohnsteuermerkmale(props: AbschnittProps) {
 }
 
 export function KrankenPflege(props: AbschnittProps) {
-  const { w, set, text, feld, error } = props;
+  const { w, set, text, error } = props;
   return (
     <Abschnitt titel="Kranken- und Pflegeversicherung">
       <div className="form-row cols-2">
@@ -197,9 +201,12 @@ export function KrankenPflege(props: AbschnittProps) {
           )}
         </Field>
         {w.krankenversicherung === "gesetzlich" ? (
-          <Field label="Zusatzbeitrag der Kasse in Prozent" error={error("zusatzbeitrag")}>
-            {(control) => <input {...control} {...text("zusatzbeitrag")} inputMode="decimal" />}
-          </Field>
+          // Bei Beschäftigten gehört der Zusatzbeitrag zur Kasse (KasseWahl)
+          w.art !== "beschaeftigt" && (
+            <Field label="Zusatzbeitrag der Kasse in Prozent" error={error("zusatzbeitrag")}>
+              {(control) => <input {...control} {...text("zusatzbeitrag")} inputMode="decimal" />}
+            </Field>
+          )
         ) : (
           <>
             <Field label="Basisbeitrag im Monat in Euro" hint="Basiskranken- und Pflegeversicherung" error={error("pkvBasisbeitrag")}>
@@ -217,25 +224,7 @@ export function KrankenPflege(props: AbschnittProps) {
       </div>
       <FreiwilligVersichert {...props} />
       <Kinder {...props} />
-      {w.art === "beschaeftigt" && (
-        <div className="form-row cols-2">
-          <Field
-            label="Krankenkasse"
-            hint={w.krankenversicherung === "privat" ? "Für Renten- und Arbeitslosenversicherung: die letzte gesetzliche oder eine gewählte Kasse" : undefined}
-          >
-            {(control) => <input {...control} {...feld("krankenkasse")} maxLength={100} autoComplete="off" />}
-          </Field>
-          <Field label="Betriebsnummer der Krankenkasse" error={error("krankenkasseBetriebsnummer")}>
-            {(control) => <input {...control} {...feld("krankenkasseBetriebsnummer")} inputMode="numeric" className="mono" autoComplete="off" />}
-          </Field>
-          <Field label="Umlage U1 in Prozent" hint="Leer ohne Teilnahme am U1-Verfahren" error={error("u1Satz")}>
-            {(control) => <input {...control} {...text("u1Satz")} inputMode="decimal" />}
-          </Field>
-          <Field label="Umlage U2 in Prozent" error={error("u2Satz")}>
-            {(control) => <input {...control} {...text("u2Satz")} inputMode="decimal" />}
-          </Field>
-        </div>
-      )}
+      {w.art === "beschaeftigt" && <KasseWahl {...props} />}
     </Abschnitt>
   );
 }
@@ -264,10 +253,12 @@ export function Meldedaten(props: AbschnittProps) {
             <input type="checkbox" checked={w.rvBefreit} onChange={(e) => set("rvBefreit", e.target.checked)} />
             Von der Rentenversicherungspflicht befreit
           </label>
-          <label className="checkbox">
-            <input type="checkbox" checked={w.u1Satz !== null} onChange={(e) => set("u1Satz", e.target.checked ? 0 : null)} />
-            Arbeitgeber nimmt am U1-Verfahren teil (Sätze der Minijob-Zentrale)
-          </label>
+          {props.kassen.u1Teilnahme === null && (
+            <label className="checkbox">
+              <input type="checkbox" checked={w.u1Satz !== null} onChange={(e) => set("u1Satz", e.target.checked ? 0 : null)} />
+              Arbeitgeber nimmt am U1-Verfahren teil (Sätze der Minijob-Zentrale)
+            </label>
+          )}
         </>
       )}
     </Abschnitt>

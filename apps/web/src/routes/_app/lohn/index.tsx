@@ -224,6 +224,9 @@ function MitarbeiterListe({ data }: { data: Data }) {
           <Link to="/lohn/bescheinigung/$jahr" params={{ jahr: String(jahr) }} className="btn">
             Lohnsteuerbescheinigungen {jahr}
           </Link>
+          <Link to="/lohn/krankenkassen" className="btn">
+            Krankenkassen
+          </Link>
           <Link to="/lohn/mitarbeiter/neu" className="btn">
             Mitarbeiter anlegen
           </Link>

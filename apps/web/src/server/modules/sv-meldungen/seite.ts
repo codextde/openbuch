@@ -5,6 +5,7 @@ import {
   beitragsnachweisTitel,
   type ListenDaten,
   listenDaten,
+  nachweiseMitSchaetzung,
   ohneSozialversicherung,
   startMonat,
   werteVon,
@@ -22,7 +23,7 @@ const schluessel = (jahr: number, monat: number) => `${jahr}-${String(monat).pad
 export async function ausfuellliste(jahr: number, monat: number, heute: string) {
   const [d, vermerke] = await Promise.all([listenDaten(), listVermerke()]);
   const monatKey = schluessel(jahr, monat);
-  const beitragsnachweise = beitragsnachweiseImMonat(d, jahr, monat).map((b) => ({
+  const beitragsnachweise = (await nachweiseMitSchaetzung(d, jahr, monat)).map((b) => ({
     ...b,
     titel: beitragsnachweisTitel(b),
     stand: vermerkStand(vermerke, b.gegenstand, werteVon(b)),

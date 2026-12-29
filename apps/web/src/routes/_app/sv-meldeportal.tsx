@@ -1,5 +1,5 @@
 import { tabTitel } from "../../lib/tab-titel.ts";
-import { currentYear, currentMonth, datumText, kalenderjahr } from "@haben/core";
+import { currentYear, currentMonth, datumText, formatDecimal, formatEuro, kalenderjahr } from "@haben/core";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useId } from "react";
 import { z } from "zod/mini";
@@ -85,6 +85,19 @@ function AbgabeStatus({ abgegeben, geaendert }: { abgegeben: boolean; geaendert:
   );
 }
 
+/** Ein Nachweis nennt voraussichtliche Beiträge; ein Unterschied danach ist der Regelfall und kein Fehler */
+function NachweisStatus({ b }: { b: Nachweis }) {
+  if (b.stand.abgegeben && b.stand.geaendert) return <Status tone="ok">Abgegeben, seither geändert</Status>;
+  return <AbgabeStatus abgegeben={b.stand.abgegeben} geaendert={false} />;
+}
+
+function unterschiedText(b: Nachweis): string {
+  const abgegeben = b.stand.vermerke.at(-1)?.summe;
+  return `Abgegeben hast du ${abgegeben ?? "0,00"} €, jetzt sind es ${formatDecimal(b.summe)} €. ${
+    b.geschaetzt ? "Der Monat ist noch nicht festgeschrieben." : "Der Unterschied steht im Nachweis des nächsten Monats."
+  } Soll er noch in diesen Monat, gib den Nachweis im Portal neu ab und vermerke ihn erneut.`;
+}
+
 function NachweisKarte({ b, heute }: { b: Nachweis; heute: string }) {
   const headingId = useId();
   return (
@@ -93,15 +106,21 @@ function NachweisKarte({ b, heute }: { b: Nachweis; heute: string }) {
         <h3 id={headingId} style={{ margin: 0 }}>
           {b.titel}
         </h3>
-        <AbgabeStatus abgegeben={b.stand.abgegeben} geaendert={b.stand.geaendert} />
+        <NachweisStatus b={b} />
       </div>
       <p className="small muted" style={{ margin: 0 }}>
         Im Portal: {b.formular}. Übermitteln bis {datumText(b.termine.nachweisBis)} (liegt am {datumText(b.termine.nachweisVorliegen)} um 0 Uhr vor), Beiträge
         fällig am {datumText(b.termine.faelligkeit)}.{b.personen.length > 0 ? ` Enthalten: ${b.personen.join(", ")}.` : ""}
       </p>
+      {b.unterschied !== 0 && (
+        <p className="small" style={{ margin: 0 }}>
+          Beiträge des Monats {formatEuro(b.summe - b.unterschied)}, {b.unterschied > 0 ? "Rest" : "Guthaben"} aus den Vormonaten: {formatEuro(b.unterschied)}.
+          Zusammen {formatEuro(b.summe)}.
+        </p>
+      )}
       <Hinweise hinweise={b.hinweise} />
       <Formular abschnitte={b.abschnitte} />
-      <Vermerk gegenstand={b.gegenstand} titel={b.titel} stand={b.stand} heute={heute} />
+      <Vermerk gegenstand={b.gegenstand} titel={b.titel} stand={b.stand} heute={heute} geaendertText={unterschiedText(b)} />
     </section>
   );
 }

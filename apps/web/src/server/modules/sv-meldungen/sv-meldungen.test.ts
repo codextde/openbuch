@@ -113,9 +113,31 @@ describe.skipIf(!testDatabaseUrl)("SV-Meldeportal (Postgres)", () => {
     expect(liste.meldungen[0]!.frist).toBe("2026-10-28");
   });
 
-  it("nennt Beschäftigte ohne festgeschriebene Abrechnung, statt sie still wegzulassen", async () => {
-    await lohn.saveEmployee(actor, null, ANGESTELLT);
+  it("nennt voraussichtliche Beiträge mit ihrer Grundlage, solange nicht festgeschrieben ist, und zieht den Rest im nächsten Monat nach", async () => {
+    const id = await lohn.saveEmployee(actor, null, ANGESTELLT);
+    const oktober = async () => (await sv.ausfuellliste(2026, 10, heute)).beitragsnachweise[0]!;
+    const geschaetzt = await oktober();
+    expect(geschaetzt).toMatchObject({ geschaetzt: true, unterschied: 0, personen: ["Max Beispiel"] });
+    expect(geschaetzt.hinweise[0]).toContain("Max Beispiel aus den Lohndaten");
+    await sv.vermerken(actor, { gegenstand: tk, datum: heute }, heute);
+    // Der Lohn wird höher als geschätzt
     await lohn.abrechnen(actor, { year: 2026, month: 10, zahltag: "2026-10-28" });
+    expect((await oktober()).hinweise[0]).toContain("aus dem Entwurf");
+    const [p] = await sql<{ id: string }[]>`select id from payslips where employee_id = ${id}`;
+    await lohn.entwurfNeuBerechnen(actor, { id: p!.id, entgelt: 4300_00 });
+    // Solange der Oktober nicht festgeschrieben ist, steht der Unterschied nicht fest
+    expect((await sv.ausfuellliste(2026, 11, heute)).beitragsnachweise[0]!.unterschied).toBe(0);
+    await lohn.festschreiben(actor, { id: p!.id, gegengeprueft: true }, heute);
+    const jetzt = await oktober();
+    expect(jetzt.stand).toMatchObject({ abgegeben: true, geaendert: true });
+    const november = (await sv.ausfuellliste(2026, 11, heute)).beitragsnachweise[0]!;
+    expect(november.unterschied).toBe(jetzt.summe - geschaetzt.summe);
+    expect(november.unterschied).toBeGreaterThan(0);
+    expect(november.summe).toBe(geschaetzt.summe + november.unterschied);
+  });
+
+  it("nennt Beschäftigte, deren Beiträge sich nicht schätzen lassen, statt sie still wegzulassen", async () => {
+    await lohn.saveEmployee(actor, null, { ...ANGESTELLT, steuerklasse: 6 });
     const [b] = (await sv.ausfuellliste(2026, 10, heute)).beitragsnachweise;
     expect(b!.summe).toBe(0);
     expect(b!.hinweise[0]).toContain("Ohne festgeschriebene Abrechnung nicht enthalten: Max Beispiel");
@@ -160,7 +182,7 @@ describe.skipIf(!testDatabaseUrl)("SV-Meldeportal (Postgres)", () => {
     expect(liste.beitragsnachweise.find((b) => b.gegenstand === tk)!.stand).toMatchObject({ abgegeben: true, geaendert: false });
     expect(Buffer.from((await sv.loadProtokoll(id))!.bytes).toString()).toBe(Buffer.from(PDF).toString());
     expect(await db.db.transaction((tx) => dateien.fileInUse(tx, v!.protokoll_sha256 as string))).toBe(true);
-    const audit = await sql`select action from audit_log where table_name = 'sv_portal_filings'`;
+    const audit = await sql`select action from audit_log where table_name = 'sv_portal_filings' and row_id = ${id}`;
     expect(audit.map((a) => a.action)).toEqual(["INSERT"]);
     await expect(sql`update sv_portal_filings set datum = '2026-10-25' where id = ${id}`).rejects.toThrow();
     await expect(sql`delete from sv_portal_filings where id = ${id}`).rejects.toThrow();
@@ -179,8 +201,13 @@ describe.skipIf(!testDatabaseUrl)("SV-Meldeportal (Postgres)", () => {
     const { angestellt, payslips } = await oktoberFestgeschrieben();
     const id = await sv.vermerken(actor, { gegenstand: tk, datum: heute }, heute);
     await lohn.stornieren(actor, { id: payslips.find((p) => p.employee_id === angestellt)!.id, grund: "Gehalt falsch" }, heute);
-    const geaendert = (await sv.ausfuellliste(2026, 10, heute)).beitragsnachweise.find((b) => b.gegenstand === tk)!;
-    expect(geaendert.stand).toMatchObject({ abgegeben: true, geaendert: true });
+    const nachweis = async () => (await sv.ausfuellliste(2026, 10, heute)).beitragsnachweise.find((b) => b.gegenstand === tk)!;
+    // Bis zur neuen Abrechnung gelten die voraussichtlichen Beiträge aus den Lohndaten
+    expect(await nachweis()).toMatchObject({ geschaetzt: true, stand: { abgegeben: true, geaendert: false } });
+    await lohn.abrechnen(actor, { year: 2026, month: 10, zahltag: "2026-10-28" });
+    const [neu] = await sql<{ id: string }[]>`select id from payslips where employee_id = ${angestellt} and locked_at is null`;
+    await lohn.entwurfNeuBerechnen(actor, { id: neu!.id, entgelt: 4100_00 });
+    expect((await nachweis()).stand).toMatchObject({ abgegeben: true, geaendert: true });
     await sv.zuruecknehmen(actor, { id, grund: "versehentlich" }, heute);
     const stand = (await sv.ausfuellliste(2026, 10, heute)).beitragsnachweise.find((b) => b.gegenstand === tk)!.stand;
     expect(stand).toMatchObject({ abgegeben: false, zurueckgenommen: [{ grund: "versehentlich", abgegebenAm: heute }] });

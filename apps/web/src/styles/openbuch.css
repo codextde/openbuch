@@ -41,3 +41,8 @@
 .lohn-verlauf p { margin: 0; }
 .lohn-verlauf li li { color: var(--ink-2); overflow-wrap: anywhere; }
 @media (max-width: 640px) { .lohn-woche { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.lohn-tarife { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 12px; }
+.lohn-tarife legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+.lohn-tarif { display: grid; grid-template-columns: auto repeat(2, minmax(0, 200px)); gap: 12px; align-items: end; justify-content: start; }
+.lohn-tarif > .checkbox { padding-bottom: 12px; }
+@media (max-width: 640px) { .lohn-tarif { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lohn-tarif > .checkbox { grid-column: 1 / -1; padding-bottom: 0; } }

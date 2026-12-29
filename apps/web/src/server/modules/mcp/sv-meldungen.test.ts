@@ -140,6 +140,10 @@ describe.skipIf(!testDatabaseUrl)("MCP: SV-Meldungen (Postgres, #1517)", () => {
     expect(await nachweis("2026-11-15")).toEqual(["abgegeben", "2026-10-20", false]);
     const [p] = await sql<{ id: string }[]>`select id from payslips`;
     await lohn.stornieren(actor, { id: p!.id }, HEUTE);
+    expect(await nachweis("2026-11-15")).toEqual(["abgegeben", "2026-10-20", false]);
+    await lohn.abrechnen(actor, { year: 2026, month: 10, zahltag: "2026-10-28" });
+    const [neu] = await sql<{ id: string }[]>`select id from payslips where locked_at is null`;
+    await lohn.entwurfNeuBerechnen(actor, { id: neu!.id, entgelt: 300_00 });
     expect(await nachweis("2026-11-15")).toEqual(["geaendert_seit_abgabe", "2026-10-20", true]);
     await sv.zuruecknehmen(actor, { id: vermerk, grund: "Irrtum" }, HEUTE);
     expect(await nachweis("2026-11-15")).toEqual(["offen", null, true]);

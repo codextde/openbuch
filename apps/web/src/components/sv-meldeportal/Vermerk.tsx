@@ -14,7 +14,15 @@ import { nachPruefung } from "../../lib/felder-pruefen.ts";
 import { NewTabLink } from "../NewTabLink.tsx";
 
 export interface VermerkStandDaten {
-  vermerke: { id: string; datum: string; notiz: string; protokollDateiname: string | null; protokollGroesse: number | null; geaendert: boolean }[];
+  vermerke: {
+    id: string;
+    datum: string;
+    notiz: string;
+    protokollDateiname: string | null;
+    protokollGroesse: number | null;
+    geaendert: boolean;
+    summe?: string | null;
+  }[];
   zurueckgenommen: { id: string; datum: string; grund: string; abgegebenAm: string }[];
   abgegeben: boolean;
   geaendert: boolean;
@@ -24,7 +32,20 @@ export interface VermerkStandDaten {
  * Vermerk „im Portal abgegeben“ zu einem Beitragsnachweis oder einer Meldung: Tag, optional das Protokoll des Portals
  * und eine Notiz. Ein Vermerk lässt sich nur zurücknehmen, nicht löschen.
  */
-export function Vermerk({ gegenstand, titel, stand, heute }: { gegenstand: string; titel: string; stand: VermerkStandDaten; heute: string }) {
+export function Vermerk({
+  gegenstand,
+  titel,
+  stand,
+  heute,
+  geaendertText,
+}: {
+  gegenstand: string;
+  titel: string;
+  stand: VermerkStandDaten;
+  heute: string;
+  /** Was ein geänderter Stand bedeutet, wo er keine Berichtigung verlangt */
+  geaendertText?: string;
+}) {
   const router = useRouter();
   const vermerken = useServerFn(vermerkenFn);
   const { busy, notice, setNotice, run } = useAction();
@@ -61,8 +82,8 @@ export function Vermerk({ gegenstand, titel, stand, heute }: { gegenstand: strin
         </p>
       ))}
       {stand.geaendert && (
-        <div className="banner banner-danger" role="note">
-          Die Liste hat sich seit dem Vermerk geändert, etwa durch ein Storno. Im Portal korrigieren und danach neu vermerken.
+        <div className={geaendertText ? "banner banner-info" : "banner banner-danger"} role="note">
+          {geaendertText ?? "Die Liste hat sich seit dem Vermerk geändert, etwa durch ein Storno. Im Portal korrigieren und danach neu vermerken."}
         </div>
       )}
       <form

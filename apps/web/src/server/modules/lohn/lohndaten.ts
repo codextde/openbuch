@@ -5,6 +5,7 @@ import { z } from "zod";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import { LOHN_SPALTEN, type LohnWerte, type LohnZusatz, mitarbeiterAngaben, mitarbeiterVersionen, type PersonAngaben } from "../../db/openbuch/lohn.ts";
+import { ladeKassen } from "./krankenkassen.ts";
 
 /*
  * Lohndaten mit Beginn: Gehalt, Steuer- und Versicherungsmerkmale gelten ab einem Monat (`openbuch_mitarbeiter_versionen`),
@@ -133,17 +134,20 @@ export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise
   for (const v of versionen) fassungen.set(v.employeeId, [...(fassungen.get(v.employeeId) ?? []), v]);
   const angaben = new Map(personen.map((p) => [p.id, p.angaben]));
   const angabenVom = new Map(personen.map((p) => [p.id, p.updatedAt]));
+  const kassen = await ladeKassen(q);
   return {
     angaben: (id) => angaben.get(id) ?? null,
     geaendertAm(id, jahr, monat) {
-      const zeiten = [fassungAm(fassungen.get(id) ?? [], monatsanfang(jahr, monat))?.updatedAt, angabenVom.get(id)].filter((t) => t !== undefined);
+      const fassung = fassungAm(fassungen.get(id) ?? [], monatsanfang(jahr, monat));
+      const kasse = fassung && kassen.geaendertAm(fassung.werte.krankenkasseBetriebsnummer, jahr, monat);
+      const zeiten = [fassung?.updatedAt, angabenVom.get(id), kasse].filter((t) => t != null);
       return zeiten.length === 0 ? null : new Date(Math.max(...zeiten.map(Number)));
     },
     fassungen: (id) => fassungen.get(id) ?? [],
     imMonat(e, jahr, monat) {
       const werte = { ...OHNE_ZUSATZ, ...fassungAm(fassungen.get(e.id) ?? [], monatsanfang(jahr, monat))?.werte };
       const person = angaben.get(e.id) ?? null;
-      const zusammen = { ...e, ...werte, ...pflegeImMonat(e, person, jahr, monat) };
+      const zusammen = kassen.mitSaetzen({ ...e, ...werte, ...pflegeImMonat(e, person, jahr, monat) }, jahr, monat);
       return { ...zusammen, kinderUngeklaert: !person?.kinder && !zusammen.kinderlosenzuschlag && zusammen.kinderUnter25 === 0 };
     },
   };

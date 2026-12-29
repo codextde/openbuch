@@ -11,13 +11,14 @@ import { NoticeBanner } from "../../../../components/NoticeBanner.tsx";
 import { formatDate } from "../../../../lib/format.ts";
 import { formatMonthLabel } from "../../../../lib/month-picker.ts";
 import { useAction } from "../../../../lib/use-action.ts";
+import { getKassenAuswahl } from "../../../../server/functions/krankenkassen.ts";
 import { getMitarbeiter, saveMitarbeiterFn } from "../../../../server/functions/lohn.ts";
 
 export const Route = createFileRoute("/_app/lohn/mitarbeiter/$id")({
   loader: async ({ params }) => {
-    const mitarbeiter = await getMitarbeiter({ data: params.id });
+    const [mitarbeiter, kassen] = await Promise.all([getMitarbeiter({ data: params.id }), getKassenAuswahl()]);
     if (!mitarbeiter) throw notFound();
-    return mitarbeiter;
+    return { ...mitarbeiter, kassen };
   },
   head: ({ loaderData }) => ({ meta: [{ title: tabTitel(loaderData ? `${loaderData.vorname} ${loaderData.nachname}` : "Mitarbeiter") }] }),
   component: MitarbeiterPage,
@@ -67,9 +68,10 @@ function MitarbeiterPage() {
         <MitarbeiterForm
           initial={m}
           arten={beschaeftigungsartenFor(gesellschaft, m.art)}
+          kassen={m.kassen}
           submitLabel="Speichern"
           busy={busy}
-          stand={JSON.stringify([gespeichert, m.lohnwerte, m.angaben, m.eintritt, m.austritt])}
+          stand={JSON.stringify([gespeichert, m.lohnwerte, m.angaben, m.eintritt, m.austritt, m.kassen])}
           vorKnopf={(werte) => <GiltAb m={m} werte={werte} geltung={geltung} onChange={setGeltung} />}
           onSubmit={({ angaben, ...werte }) => {
             const ab = geltung.art === "ab" && aenderungen(m.lohnwerte, werte).length > 0 ? geltung.monat : null;

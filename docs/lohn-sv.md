@@ -26,7 +26,7 @@ Für bereits abgerechnete Monate zählt die Beschäftigungsart der Festschreibun
 
 Je **Krankenkasse** entsteht ein Beitragsnachweis mit den Gruppen 1000, 3000, 0100, 0010 und 0001, den Umlagen und der Insolvenzgeldumlage. Beiträge freiwilliger Mitglieder stehen in eigenen Feldern.
 
-Der Beitragsnachweis für die **Minijob-Zentrale** (Betriebsnummer 98000006, Formular „Beitragsnachweis geringfügig Beschäftigte“) summiert die festgeschriebenen, nicht stornierten Minijob-Abrechnungen des Monats.
+Der Beitragsnachweis für die **Minijob-Zentrale** (Betriebsnummer 98000006, Formular „Beitragsnachweis geringfügig Beschäftigte“) summiert die Minijob-Abrechnungen des Monats.
 
 - 6000 Pauschalbeiträge zur Krankenversicherung
 - 0100 Rentenversicherung, voller Beitrag, oder 0500 Pauschalbeiträge bei Befreiung
@@ -35,7 +35,8 @@ Der Beitragsnachweis für die **Minijob-Zentrale** (Betriebsnummer 98000006, For
 
 Dazu die Gesamtsumme, den Zeitraum und die Termine. Hinweise am Nachweis:
 
-- Wer im Monat einen Minijob hat, aber noch keine festgeschriebene Abrechnung, fehlt in der Summe.
+- Solange jemand noch keine festgeschriebene Abrechnung hat, stehen die [voraussichtlichen Beiträge](lohn-krankenkassen.md#beitragsnachweis-vor-der-abrechnung) im Nachweis. Lassen sie sich nicht schätzen, fehlt die Person in der Summe und der Hinweis nennt sie.
+- Ein Unterschied aus früheren Monaten steckt in den Beträgen und steht daneben.
 - Beitragsgruppen- oder Personengruppenschlüssel in den Stammdaten passen nicht zu dem, womit Haben gerechnet hat (6100, 6500, 0100 oder 0500 und 109 im Minijob, 1111, 9111 oder 0110 und 101 in [Stufe C](lohn.md#was-haben-abrechnet)). Haben ändert die Schlüssel nicht selbst.
 
 **Termine:** Fälligkeit der Beiträge und Frist des Nachweises stehen unter [Fristen](fristen.md#welche-fristen).

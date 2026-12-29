@@ -19,7 +19,7 @@ Angestellte mit festem Monatsgehalt sind [Stufe C](lohn.md#was-haben-abrechnet).
     Der Zuschlag steckt im Satz der Beschäftigten und wird mit ihm zusammen einmal gerundet (§ 2 Abs. 1 BVV).
 - **Freiwillig gesetzlich Versicherte** über der Jahresarbeitsentgeltgrenze (Beitragsgruppe 9111): Der Arbeitgeber führt den Beitrag ab.
 - **Privat Versicherte** (Beitragsgruppe 0110): Den Zuschuss des Arbeitgebers rechnet Haben aus den tatsächlichen Beiträgen, die Hälfte bis zum Höchstbetrag (§ 257 Abs. 2 SGB V, § 61 Abs. 2 SGB XI). Er ist steuerfrei und steht in der Auszahlung.
-- **Umlagen** nach den Sätzen der Krankenkasse, dazu die Insolvenzgeldumlage.
+- **Umlagen** nach den Sätzen der [Krankenkasse](lohn-krankenkassen.md), dazu die Insolvenzgeldumlage.
 
 - **[Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen)** mit den anteiligen Jahresgrenzen; im Übergangsbereich nach der Formel für das ganze Entgelt des Monats.
 

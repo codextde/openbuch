@@ -67,6 +67,8 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["lohnsteuerbescheinigung", `/lohn/bescheinigung/${YEAR}`],
     ["lohn", "/lohn"],
     ["mitarbeiter-neu", "/lohn/mitarbeiter/neu"],
+    ["krankenkassen", "/lohn/krankenkassen"],
+    ["krankenkasse-neu", "/lohn/krankenkassen/neu"],
     ["lohnsteuer-anmeldung", `/lohn/anmeldung/${YEAR}`],
     ["mitarbeiter", details.mitarbeiter],
     ["sv-meldeportal", "/sv-meldeportal"],

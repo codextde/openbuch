@@ -25,6 +25,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
 <div class="grid cards" markdown>
 
+- :material-hospital-building: **[Krankenkassen](lohn-krankenkassen.md)**
+
+    Zusatzbeitrag, Umlagen, Beitragsschätzung.
+
 - :material-domain: **[Mitarbeiter anlegen](lohn-mitarbeiter.md)**
 
     Auch Gehaltserhöhung, Austritt und externe Abrechnung.

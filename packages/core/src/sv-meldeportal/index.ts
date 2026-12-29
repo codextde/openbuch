@@ -11,8 +11,13 @@ export {
   gerechnetePersonengruppe,
   MINIJOB_ZENTRALE,
   schluesselHinweise,
+  unterschiedVormonate,
+  zeilenbetraege,
+  type AbgegebenerMonat,
   type Beitragsnachweis,
   type BeitragsnachweisEingabe,
+  type GeschaetzteAbrechnung,
+  type Zeilenbetraege,
 } from "./beitragsnachweis.ts";
 export {
   abmeldung,
