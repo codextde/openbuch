@@ -21,7 +21,7 @@ export type ModeId = (typeof MODES)[number]["id"];
 
 export const THEME_KEY = "haben-theme";
 export const MODE_KEY = "haben-modus";
-export const DEFAULT_THEME: ThemeId = "ozean";
+export const DEFAULT_THEME: ThemeId = "wald";
 /** Ohne Wahl und Vorgabe folgt Haben dem Gerät, ein gespeicherter Modus, auch „Hell“, bleibt */
 export const DEFAULT_MODE: ModeId = "system";
 

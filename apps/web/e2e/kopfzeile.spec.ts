@@ -82,7 +82,7 @@ test("Einstellungen am Handy: erst die Liste der Bereiche, Zurück geht im Verla
   await gehe(page, "/einstellungen");
   const bereiche = page.getByRole("navigation", { name: "Bereiche der Einstellungen" });
   await expect(bereiche).toBeVisible();
-  await expect(bereiche.getByRole("link", { name: /^Rechnungen/ })).toContainText("Nummern, Zahlungspläne, Anhänge");
+  await expect(bereiche.getByRole("link", { name: /^Rechnungen/ })).toContainText("Nummern, Zahlungsbedingungen, Anhänge");
   await expect(page.locator(".settings-content")).toBeHidden();
   // Noch ist kein Bereich offen: keiner gilt als aktuelle Seite
   await expect(bereiche.locator("[aria-current]")).toHaveCount(0);
