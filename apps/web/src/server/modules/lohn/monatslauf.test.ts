@@ -58,7 +58,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnlauf eines Monats (Postgres)", () => {
   beforeEach(async () => {
     await leeren(
       sql,
-    )`truncate payslip_cancellations, payslips, payroll_runs, employees, journal_lines, journal_entries, company, openbuch_einstellungen cascade`;
+    )`truncate payslip_cancellations, payslips, payroll_runs, employees, openbuch_lohnbuchung_stornos, openbuch_lohnbuchung_zeilen, openbuch_lohnbuchungen, journal_lines, journal_entries, company, openbuch_einstellungen cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, kontenrahmen, versteuerung, rechtsform)
       values (1, 'Nordlicht Software GmbH', 'Hafenallee 3', '28217', 'Bremen', 'rechnung@example.com', '60/145/12345', 'HB', 'SKR04', 'soll', 'gmbh')`;
   });
@@ -94,6 +94,23 @@ describe.skipIf(!testDatabaseUrl)("Lohnlauf eines Monats (Postgres)", () => {
       festgeschrieben: 0,
       fehler: [{ name: "Lena Beispiel", meldung: expect.stringContaining("kein Lohn in OpenBuch") }],
     });
+  });
+
+  it("sagt, wenn ein Lohnbüro den Monat schon abgerechnet hat", async () => {
+    await lohn.saveLohnbetrieb(actor, { betriebsnummer: "12345674" });
+    await lohn.saveEmployee(actor, null, LENA);
+    const buero = await import("../lohnbuero/index.ts");
+    const id = crypto.randomUUID();
+    const zeilen = [
+      { art: "gehaelter" as const, betrag: 3500_00 },
+      { art: "netto" as const, betrag: 3500_00 },
+    ];
+    expect(await buero.lohnbuchungBuchen(actor, { id, monat: "2027-01", zahltag: "2027-01-29", zeilen })).toEqual({ ok: true, id });
+    expect(await lohn.monatspruefung(2027, 1)).toEqual([
+      { schwere: "auffaellig", wer: "", text: expect.stringContaining("Lohn aus einem Lohnbüro gebucht"), link: `/lohn/buchungen/${id}` },
+    ]);
+    expect(await buero.lohnbuchungStornieren(actor, { id, grund: "falscher Monat" })).toEqual({ ok: true });
+    expect(await punkte()).toEqual([]);
   });
 
   it("meldet einen Sprung gegenüber dem Vormonat und lässt Vermerkte aus", async () => {

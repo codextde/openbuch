@@ -28,6 +28,14 @@ export const KATEGORIEN: Record<Exclude<Aufwandskategorie, "hardware">, string> 
   reparatur: `${OC}.fixing`,
   // Miete für unbewegliche Wirtschaftsgüter an Dritte (DATEV 4210/6310); an Gesellschafter wäre leaseFix.shareholders
   miete: `${OC}.leaseFix.other`,
+  // Nebenkosten an den Vermieter gehören zur Miete; Energie und Instandhaltung von Gebäuden haben eigene Positionen
+  raumnebenkosten: `${OC}.leaseFix.other`,
+  heizung: `${OC}.energyCost`,
+  stromGasWasser: `${OC}.energyCost`,
+  raumReparatur: `${OC}.fixingLandBuildings`,
+  // Für Reinigung und übrige Raumkosten hat die Taxonomie keine eigene Position
+  reinigung: `${OC}.miscellaneous`,
+  raumSonstige: `${OC}.miscellaneous`,
   // Häusliches Arbeitszimmer (#2391): sonstige betriebliche Aufwendungen, nicht leaseFix.other (Begründung im ADR).
   arbeitszimmer: `${OC}.otherOrdinary`,
   // Miete bzw. Mietleasing beweglicher Wirtschaftsgüter (DATEV 4960/6835, 4965/6840), wie in ebilanz-hinzurechnung.ts
@@ -39,6 +47,7 @@ export const KATEGORIEN: Record<Exclude<Aufwandskategorie, "hardware">, string> 
   buero: `${OC}.administration`,
   literatur: `${OC}.administration`,
   betriebsbedarf: `${OC}.miscellaneous`,
+  werkzeuge: `${OC}.miscellaneous`,
   // Die HGB-Taxonomie hat keine Position für Entsorgung; disposFixAss und disposCurrAss sind Abgänge von Vermögen (#3301)
   entsorgung: `${OC}.miscellaneous`,
   // Frachten / Verpackung (#2918): DATEV-E-Bilanz-Kontenrahmen SKR03 4700-4730, SKR04 6700-6740
@@ -48,7 +57,13 @@ export const KATEGORIEN: Record<Exclude<Aufwandskategorie, "hardware">, string> 
   // Reisekosten Unternehmer: die Taxonomie kennt nur Reisekosten Arbeitnehmer
   fahrtkosten: `${OC}.miscellaneous`,
   uebernachtung: `${OC}.miscellaneous`,
+  reisenebenkosten: `${OC}.miscellaneous`,
+  reiseMitarbeiter: `${OC}.employee`,
   werbung: `${OC}.marketing`,
+  provisionen: `${OC}.fees`,
+  // Leistungen an Arbeitnehmer, die DATEV unter den sonstigen betrieblichen Aufwendungen führt: „sonstige Aufwendungen für Personal“
+  aufmerksamkeiten: `${OC}.staffRelated`,
+  personalFreiwillig: `${OC}.staffRelated`,
   // Gebucht wird der volle Betrag; den nicht abziehbaren Teil (§ 4 Abs. 5 Nr. 2 EStG) rechnet die Steuerberatung heraus
   bewirtung: `${OC}.limitedDeductible.entertainment.other`,
   // Bis 50 € je Empfänger und Jahr abziehbar (§ 4 Abs. 5 Nr. 1 EStG), so die Kategorie
@@ -58,6 +73,7 @@ export const KATEGORIEN: Record<Exclude<Aufwandskategorie, "hardware">, string> 
   buchfuehrung: `${OC}.legalConsulting`,
   // Mit oder ohne Vorsteuer, je nach Beleg
   wareneinkauf: `${MAT}.material.purchased.unknownVAT`,
+  rohstoffe: `${MAT}.material.rawMatConsSup.unknownVAT`,
   // § 275 Abs. 2 Nr. 5a HGB (Material/Waren), nicht die Nr.-5-Auffangposition materialServices.misc (#3374)
   bezugsnebenkosten: `${MAT}.material.misc`,
   // Wie die Bezugsnebenkosten: Anschaffungsnebenkosten der Ware, Material/Waren statt Nr.-5-Auffangposition (#3601)
@@ -69,11 +85,14 @@ export const KATEGORIEN: Record<Exclude<Aufwandskategorie, "hardware">, string> 
   kfzReparatur: `${OC}.vehicles`,
   // Leasing, nicht Fuhrpark: die Taxonomie zählt Kfz-Leasing zum Leasing beweglicher Wirtschaftsgüter (ebilanz-hinzurechnung.ts)
   kfzLeasing: `${OC}.leasingAll.moveable.other`,
+  elektroLeasing: `${OC}.leasingAll.moveable.other`,
+  fahrradLeasing: `${OC}.leasingAll.moveable.other`,
   kfzSonstige: `${OC}.vehicles`,
   kfzSteuer: "is.netIncome.otherTaxes.other",
   versicherung: `${OC}.insurance`,
   beitraege: `${OC}.insurance`,
   // Soziale Abgaben bzw. Altersversorgung der Arbeitnehmer (§ 275 Abs. 2 Nr. 6b HGB)
+  loehneDirekt: "is.netIncome.regular.operatingTC.staff.salaries.misc",
   berufsgenossenschaft: "is.netIncome.regular.operatingTC.staff.social.socExp.other",
   versorgungskassen: "is.netIncome.regular.operatingTC.staff.social.pensions.other",
   sonstiges: `${OC}.miscellaneous`,

@@ -61,6 +61,7 @@ export { assetWithdrawalsByMonth } from "./asset-entnahme.ts";
 export { assetImportStichtagProblem, insertImportedAssets, planAssetCandidates, planAssetImport } from "./asset-import.ts";
 export { vorschauZeilen, type VorschauZeile } from "./vorschau-zeilen.ts";
 export { mitGeldkontoNamen } from "./geldkonto-namen.ts";
+export { mitLeerenKonten } from "./leere-konten.ts";
 export {
   accountName,
   buchungenZu,

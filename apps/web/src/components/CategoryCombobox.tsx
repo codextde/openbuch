@@ -1,9 +1,12 @@
-import type { ExpenseCategory } from "@haben/core";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { searchOptions } from "../lib/combobox.ts";
 import { Combobox } from "./Combobox.tsx";
 import type { FieldControlProps } from "./Field.tsx";
 import { gruppeVon, kategorieRang } from "./KategorieGruppen.ts";
+import { kategorieSuchfelder } from "./kategorien/suche.ts";
+
+// Mit den Erklärungen aller Kategorien; geladen erst, wenn jemand das Fenster öffnet
+const KategorieFenster = lazy(() => import("./kategorien/KategorieFenster.tsx").then((modul) => ({ default: modul.KategorieFenster })));
 
 export interface CategoryChoice {
   value: string;
@@ -11,23 +14,6 @@ export interface CategoryChoice {
   /** Eingerückt unter dem Eintrag davor, etwa ein eigenes Konto unter seiner Kategorie (#270) */
   eingerueckt?: boolean;
 }
-
-/**
- * Felder der Suche (#1438): erst die Bezeichnung mit der Nummer des Kontos dahinter („Telefon (6805)“), so steht ein genauer
- * Name vor Treffern über die Gruppe („Bewirtung“ vor „Werbung“, deren Gruppe „Werbung und Bewirtung“ heißt) und der
- * angezeigte Text findet seinen Eintrag wieder; dann die Gruppe, zuletzt Stichworte, die nicht im Namen stehen
- */
-export function kategorieSuchfelder(label: string, gruppe: string, value?: string): string[] {
-  return [label, gruppe, ...((value && Object.hasOwn(STICHWORTE, value) && STICHWORTE[value as ExpenseCategory]) || [])];
-}
-
-/** Wörter, unter denen man eine Kategorie sucht, die aber nicht in ihrem Namen stehen; ein Tippfehler im Schlüssel fällt im Typecheck auf */
-const STICHWORTE: Partial<Record<ExpenseCategory, readonly string[]>> = {
-  verpackung: ["Karton"], // #2918
-  bezugsnebenkosten: ["Eingangsfracht", "Fracht", "Lieferkosten"], // #3374
-  zoelle: ["Zoll", "Einfuhrabgaben", "Einfuhrzoll"], // #3601
-  entsorgung: ["Müll", "Abfall", "Container"], // #3301
-};
 
 /**
  * Kategorie suchen und wählen, statt in einer langen Liste zu blättern. Wer die Eingabe stehen lässt, ohne zu wählen,
@@ -57,6 +43,7 @@ export function CategoryCombobox({
 }) {
   /** Was gerade getippt ist; null = es steht die gewählte Kategorie im Feld */
   const [query, setQuery] = useState<string | null>(null);
+  const [fenster, setFenster] = useState(false);
   const chosen = categories.find((c) => c.value === value);
   // Reihenfolge wie im bisherigen Auswahlfeld mit Gruppen (#1253)
   const sorted = sortieren ? [...categories].sort((a, b) => kategorieRang(a.value) - kategorieRang(b.value)) : categories;
@@ -67,33 +54,51 @@ export function CategoryCombobox({
   }
 
   return (
-    <Combobox
-      {...control}
-      commitOnTab
-      value={query ?? chosen?.label ?? ""}
-      onInput={setQuery}
-      search={() => searchOptions(sorted, query ?? "", (c) => kategorieSuchfelder(c.label, gruppe(c.value), c.value))}
-      describe={(c) => ({
-        key: c.value,
-        label: c.label,
-        meta: gruppe(c.value),
-        selected: c.value === value,
-        ...(c.eingerueckt ? { className: "combobox-option-einzug" } : {}),
-      })}
-      onPick={(c) => {
-        setQuery(null);
-        // Dieselbe Kategorie noch einmal: nichts ändern, sonst setzte der Beleg Konto und Privatanteil zurück
-        if (c.value !== value) onChoose(c.value);
-      }}
-      placeholder="Bitte wählen oder suchen"
-      required={required}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") leerUebernehmen();
-      }}
-      onBlur={() => {
-        leerUebernehmen();
-        setQuery(null);
-      }}
-    />
+    <>
+      <Combobox
+        {...control}
+        commitOnTab
+        value={query ?? chosen?.label ?? ""}
+        onInput={setQuery}
+        // Alle zeigen: Es sind mehr als die übliche Grenze einer Liste (COMBOBOX_LIMIT)
+        search={() => searchOptions(sorted, query ?? "", (c) => kategorieSuchfelder(c.label, gruppe(c.value), c.value), sorted.length)}
+        describe={(c) => ({
+          key: c.value,
+          label: c.label,
+          meta: gruppe(c.value),
+          selected: c.value === value,
+          ...(c.eingerueckt ? { className: "combobox-option-einzug" } : {}),
+        })}
+        onPick={(c) => {
+          setQuery(null);
+          // Dieselbe Kategorie noch einmal: nichts ändern, sonst setzte der Beleg Konto und Privatanteil zurück
+          if (c.value !== value) onChoose(c.value);
+        }}
+        actions={[{ key: "alle", label: "Alle Kategorien mit Erklärung", icon: "book", run: () => setFenster(true) }]}
+        placeholder="Bitte wählen oder suchen"
+        required={required}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") leerUebernehmen();
+        }}
+        onBlur={() => {
+          leerUebernehmen();
+          setQuery(null);
+        }}
+      />
+      {fenster && (
+        <Suspense fallback={null}>
+          <KategorieFenster
+            categories={sorted}
+            value={value}
+            gruppe={gruppe}
+            onClose={() => setFenster(false)}
+            onChoose={(next) => {
+              setFenster(false);
+              if (next !== value) onChoose(next);
+            }}
+          />
+        </Suspense>
+      )}
+    </>
   );
 }

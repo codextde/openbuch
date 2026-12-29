@@ -4,6 +4,8 @@ import {
   formatEuro,
   istDirekteinnahmeMitSteuersatz,
   istNichtSteuerbareDirekteinnahme,
+  FOERDERUNGEN,
+  istFoerderung,
   istSphaerenEinnahme,
   SPHAEREN_EINNAHMEN,
   kalenderjahr,
@@ -179,6 +181,8 @@ export function KategorieFelder(props: KategorieFelderProps) {
           </>
         ) : istSphaerenEinnahme(value.kategorie) ? (
           `Gebucht als Einnahme ohne Umsatzsteuer, nicht in der Voranmeldung. ${SPHAEREN_EINNAHMEN[value.kategorie].hint}`
+        ) : istFoerderung(value.kategorie) ? (
+          `Gebucht als Einnahme ohne Umsatzsteuer, nicht in der Voranmeldung. ${FOERDERUNGEN[value.kategorie].hint}`
         ) : nichtSteuerbar ? (
           "Gebucht als Einnahme ohne Umsatzsteuer, nicht in der Voranmeldung. Prüfe anhand der Abrechnung, ob die Gutschrift ohne Leistungsaustausch erfolgt."
         ) : value.kategorie === "nullsatz" ? (

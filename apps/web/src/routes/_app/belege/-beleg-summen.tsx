@@ -19,6 +19,7 @@ import { gesamtLautBeleg, istAnteil, restFehlt } from "./-beleg-positionen.ts";
 import { saetzeOhnePosition } from "./-beleg-pruefung.ts";
 import { istAusgelesen, summenBetrag } from "./-beleg-satz-vom-beleg.ts";
 import { OhnePositionHinweise, OhnePositionZeilen } from "./-beleg-satz-vom-beleg.tsx";
+import { ohneSteuersatz } from "./-beleg-ohne-satz.ts";
 import { restErgaenzen } from "./-beleg-steuer-gehalten.ts";
 import { abgleichZustand, saetzeOhnePositionMitBetrag } from "./-beleg-abgleich.ts";
 import { AbrechnungBetrag, AbrechnungProben, KostenZeile } from "./-beleg-abrechnung.tsx";
@@ -34,7 +35,8 @@ import type { PositionBlattSteuerung } from "./-beleg-positionen-handy.tsx";
 
 /** `blatt` öffnet am Handy das Blatt einer neuen Position („Rest als Position“); ohne tut es nichts */
 export function BelegSummen({ f, data, blatt = OHNE_BLATT }: { f: DocumentFormState; data: Detail; blatt?: PositionBlattSteuerung }) {
-  const { saetze } = f;
+  const ohneSatz = ohneSteuersatz(f, data);
+  const saetze = ohneSatz ? null : f.saetze;
   return (
     <div className="beleg-summen">
       <table className="summen-tabelle">
@@ -55,7 +57,7 @@ export function BelegSummen({ f, data, blatt = OHNE_BLATT }: { f: DocumentFormSt
           {(saetze ?? []).map((s) => (
             <SatzZeilen key={s.taxRate} f={f} data={data} satz={s} />
           ))}
-          <OhnePositionZeilen f={f} data={data} />
+          {!ohneSatz && <OhnePositionZeilen f={f} data={data} />}
           <GesamtZeile f={f} data={data} />
         </tbody>
       </table>

@@ -1,3 +1,4 @@
+import { FOERDERUNGEN } from "./foerderung.ts";
 import { classifyTurnover, type Section4Provision } from "./gesamtumsatz.ts";
 import { kontoImBuchungsjahr } from "./kontenaenderungen.ts";
 import { taxIncluded, type BasisPoints, type Cents } from "./money.ts";
@@ -18,7 +19,8 @@ import {
   type PostingLine,
 } from "./posting.ts";
 import type { OwnAccountParent } from "./elternkonto.ts";
-import { istSphaerenEinnahme, SPHAEREN_EINNAHMEN, type SphaerenEinnahme } from "./sphaeren-einnahmen.ts";
+import { istNichtSteuerbareDirekteinnahme, nichtSteuerbaresKonto } from "./nicht-steuerbar.ts";
+import { SPHAEREN_EINNAHMEN } from "./sphaeren-einnahmen.ts";
 
 /*
  * Direkt buchen mit Kategorie und Steuersatz (Roadmap Platz 1, #324): Ein Bankumsatz ohne Beleg geht auf eine Einnahme-
@@ -40,7 +42,7 @@ import { istSphaerenEinnahme, SPHAEREN_EINNAHMEN, type SphaerenEinnahme } from "
  *   der EÜR „nicht umsatzsteuerbare Betriebseinnahmen“ und bei Kleinunternehmern Zeile 12 sowie nachrichtlich Zeile 13.
  *   https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2026-09-01-anlage-EUER-2026.pdf?__blob=publicationFile&v=4 (S. 15–16)
  *   Ob eine Einnahme ohne Leistungsaustausch vorliegt, entscheidet der Nutzer anhand des Belegs.
- * - Spende und Zuschuss: sphaeren-einnahmen.ts.
+ * - Spende und Zuschuss: sphaeren-einnahmen.ts; Investitionszuschuss und Investitionszulage: foerderung.ts.
  * - Ausgabe: brutto als Aufwand, ohne Vorsteuer. Den Vorsteuerabzug gibt es nur mit einer Rechnung nach §§ 14, 14a UStG
  *   (§ 15 Abs. 1 Satz 1 Nr. 1 Satz 2 UStG); mit Rechnung gehört die Ausgabe als Beleg unter Belege.
  */
@@ -55,6 +57,7 @@ export const EINNAHME_KATEGORIEN = {
     label: "Karten-Cashback",
     hint: "Eigenständige Cashback-Gutschrift des Kartenanbieters ohne Leistungsaustausch",
   },
+  ...FOERDERUNGEN,
   ...SPHAEREN_EINNAHMEN,
   steuerfrei: {
     label: "Steuerfreie Erlöse (§ 4 Nr. 8–29 UStG)",
@@ -74,11 +77,7 @@ export function istDirekteinnahmeMitSteuersatz(kategorie: string | null): katego
   return kategorie === "erloese" || kategorie === "sonstigeErtraege";
 }
 
-export const NICHT_STEUERBARE_DIREKTEINNAHMEN = ["nichtSteuerbar", "kartenCashback", ...(Object.keys(SPHAEREN_EINNAHMEN) as SphaerenEinnahme[])] as const;
-
-export function istNichtSteuerbareDirekteinnahme(kategorie: string | null): boolean {
-  return kategorie !== null && NICHT_STEUERBARE_DIREKTEINNAHMEN.some((eintrag) => eintrag === kategorie);
-}
+export { istNichtSteuerbareDirekteinnahme, NICHT_STEUERBARE_DIREKTEINNAHMEN } from "./nicht-steuerbar.ts";
 
 /** Ausgabekategorien unter „Direkt buchen“: alle mit der Eigenschaft `direkt` im Steckbrief (kontenplan.ts) */
 export const DIREKT_AUSGABE_KATEGORIEN = kategorienMit("direkt");
@@ -263,12 +262,8 @@ export function kategoriePosting(
   if (!istEinnahme(angabe.kategorie)) {
     // Das eigene Aufwandskonto ersetzt nur die Kontonummer; Betrag und fehlende Vorsteuer bleiben wie bei der Kategorie
     lines.push(erfolg(aufwandskonto(angabe, kontenrahmen), -amount, true, "keineVSt"));
-  } else if (angabe.kategorie === "nichtSteuerbar") {
-    lines.push(erfolg(accounts.schadenersatz, amount, false, null));
-  } else if (angabe.kategorie === "kartenCashback") {
-    lines.push(erfolg(accounts.kartenCashback, amount, false, null));
-  } else if (istSphaerenEinnahme(angabe.kategorie)) {
-    lines.push(erfolg(accounts.sonstigeErtraege, amount, false, null));
+  } else if (istNichtSteuerbareDirekteinnahme(angabe.kategorie)) {
+    lines.push(erfolg(nichtSteuerbaresKonto(angabe.kategorie, kontenrahmen), amount, false, null));
   } else if (angabe.kategorie === "steuerfrei") {
     lines.push(erfolg(eigenes ?? accounts.erloeseSonder.steuerfrei, amount, false, "Steuerfrei"));
   } else if (angabe.steuersatz === 0) {
@@ -295,7 +290,7 @@ export function kategorieText(angabe: KategorieAngabe): string {
     return vorschrift ? `Steuerfreie Erlöse (§ 4 Nr. ${vorschrift.number}${vorschrift.letter ? ` ${vorschrift.letter}` : ""})` : "Steuerfreie Erlöse";
   }
   const label = EINNAHME_KATEGORIEN[angabe.kategorie].label;
-  if (angabe.kategorie === "kartenCashback" || angabe.kategorie === "nullsatz" || istSphaerenEinnahme(angabe.kategorie)) return label;
+  if (angabe.kategorie === "nullsatz" || istNichtSteuerbareDirekteinnahme(angabe.kategorie)) return label;
   return angabe.steuersatz === 0 ? `${label} (Kleinunternehmer)` : `${label} ${angabe.steuersatz / 100} %`;
 }
 
