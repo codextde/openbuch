@@ -286,7 +286,7 @@ Einmal je Woche, ab Montag, speichert Haben, was die Vorschau für die nächsten
 ## Grenzen
 
 - Beiträge zur Berufsgenossenschaft, Erstattungen aus U1 und U2 und angenommene Angebote ohne Zahlungsplan fehlen; trag sie bei Bedarf als [Planposten](#planposten) ein.
-- Skonto kennt Haben nur aus der E-Rechnung (BT-20); bei einem Beleg aus PDF oder Foto bleibt die Fälligkeit.
+- Skonto kennt Haben aus der E-Rechnung (BT-20) oder vom [Beleg](belege-ueberweisen.md#skonto), wenn du es dort eingetragen hast; sonst bleibt die Fälligkeit.
 - Vorauszahlungen zu Einkommen-, Gewerbe- und Körperschaftsteuer ohne frühere Zahlung fehlen; ihre Höhe schätzt Haben nicht.
 - Im Einzelunternehmen und in der GbR fehlen Nachzahlungen zur Einkommen- und Gewerbesteuer: Die Einkommensteuer rechnet Haben nicht, die Gewerbesteuer aus der Jahreserklärung übernimmt die Vorschau nicht.
 - Eine Steuerzahlung, die noch nicht im Bankabgleich zugeordnet ist, lässt ihren Termin überfällig erscheinen, ebenso Löhne, Lohnsteuer und Beiträge, solange ihre Zahlung nicht im Saldo des Kontos steht.

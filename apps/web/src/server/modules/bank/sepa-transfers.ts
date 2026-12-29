@@ -8,7 +8,6 @@ import {
   isEwrIban,
   isValidIban,
   type KontaktBankverbindung,
-  parseSkontoTerms,
   skontoOffer,
   type Cents,
   type SepaTransaction,
@@ -25,6 +24,7 @@ import { documentPayments } from "./settled-amounts.ts";
 import { documentPayees, ibanDecisions, ibanQuellen, type DocumentPayee } from "./document-payees.ts";
 import { documentsMitEntnahme } from "../umsatzsteuer/index.ts";
 import { skontoMoeglich } from "./skonto-moeglich.ts";
+import { skontoAngaben, skontoStufen } from "./openbuch/skonto-angaben.ts";
 import { belegKategorieSql } from "../../db/beleg-kategorie.ts";
 
 export { auftraggeber, newId, schreibeUeberweisungsdatei };
@@ -56,7 +56,7 @@ export interface TransferCandidate {
   problemAmKonto: boolean;
   /** Aktive Bankverbindungen im Kontakt des Lieferanten, die bevorzugte zuerst (#915) */
   bankverbindungen: readonly KontaktBankverbindung[];
-  /** Skonto aus der E-Rechnung, nur wenn es sich später als erhaltenes Skonto buchen lässt */
+  /** Skonto vom Beleg oder aus der E-Rechnung, nur wenn es sich später als erhaltenes Skonto buchen lässt */
   skontoTerms: SkontoTerm[];
   /** Früher erzeugte Überweisungen für diesen Beleg */
   transfers: { createdAt: Date; executionDate: string; amount: Cents }[];
@@ -130,12 +130,13 @@ export async function transferCandidates(ids?: string[]): Promise<TransferCandid
       ),
     );
   const found = documents.map((d) => d.id);
-  const [paid, payees, transfers, decisions, entnahme] = await Promise.all([
+  const [paid, payees, transfers, decisions, entnahme, skonti] = await Promise.all([
     documentPayments(found),
     documentPayees(found),
     transfersByDocument(found),
     ibanDecisions(found),
     documentsMitEntnahme(found),
+    skontoAngaben(found),
   ]);
   return documents
     .map((doc) => {
@@ -174,7 +175,7 @@ export async function transferCandidates(ids?: string[]): Promise<TransferCandid
         // Nur wenn genau dieses Problem gemeldet ist; bei Fremdwährung hilft der Kontakt nicht
         problemImKontakt: account.problemImKontakt && problem === account.problem,
         problemAmKonto: account.iban !== null && account.problem !== null && problem === account.problem,
-        skontoTerms: skontoAllowed && payee?.paymentTerms ? parseSkontoTerms(payee.paymentTerms) : [],
+        skontoTerms: skontoAllowed && doc.documentDate ? skontoStufen(doc.documentDate, skonti.get(doc.id), payee?.paymentTerms) : [],
         transfers: transfers.get(doc.id) ?? [],
       };
     })

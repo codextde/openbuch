@@ -52,3 +52,6 @@
 
 /* Aktionen für markierte Belege, am oberen Rand sichtbar, solange die Liste rollt */
 .sammelleiste { position: sticky; top: calc(var(--below-head) + 8px); z-index: 3; }
+
+/* Übliche Skontofristen zum Antippen */
+.skonto-fristen { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }

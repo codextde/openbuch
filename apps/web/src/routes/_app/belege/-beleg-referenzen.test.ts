@@ -25,7 +25,13 @@ const zeichne = (referenzen: { buyerOrderReference: string; despatchAdviceRefere
         error: () => undefined,
         touch: (fn: unknown) => fn,
       } as never,
-      data: { document: { extractedBy: "zugferd" }, extractedAt: "2026-12-08T10:00:00.000Z", suppliers: [], referenzen } as never,
+      data: {
+        document: { extractedBy: "zugferd" },
+        extractedAt: "2026-12-08T10:00:00.000Z",
+        suppliers: [],
+        referenzen,
+        openbuch: { skonto: { angabe: null, eRechnung: [], hindernis: null } },
+      } as never,
     }),
   );
 

@@ -31,6 +31,7 @@ const zeichne = (vorsteuerAbzug: boolean, kleinunternehmer: boolean) =>
         kleinunternehmer,
         suppliers: [],
         referenzen: { buyerOrderReference: "", despatchAdviceReference: "" },
+        openbuch: { skonto: { angabe: null, eRechnung: [], hindernis: null } },
       } as never,
     }),
   );

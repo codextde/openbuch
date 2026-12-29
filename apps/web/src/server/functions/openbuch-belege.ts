@@ -1,3 +1,4 @@
+import { inBasisPoints } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
 import { notFound } from "@tanstack/react-router";
 import { z } from "zod";
@@ -15,6 +16,7 @@ import {
   korrekturdatei,
   MAX_DOCUMENT_SIZE,
   ohneVorsteuer,
+  skontoSpeichern,
 } from "../modules/belege/index.ts";
 
 /** Ansicht und Prüfung einer E-Rechnung, für die Vorschau in Belegliste und Bank */
@@ -66,3 +68,14 @@ export const setOhneVorsteuer = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid(), ohne: z.boolean() }))
   .handler(({ data, context }) => ohneVorsteuer(context.user.id, data.id, data.ohne));
+
+const skontoSchema = z.object({
+  satz: inBasisPoints(z.int().min(1, "Skonto mindestens 0,01 %").max(9_999, "Skonto unter 100 %")),
+  bis: z.iso.date("Trag den letzten Tag der Skontofrist ein."),
+});
+
+/** Auch am gebuchten Beleg: Das Skonto ändert keine Buchung, erst die gekürzte Zahlung */
+export const saveSkonto = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid(), skonto: skontoSchema.nullable() }))
+  .handler(({ data, context }) => skontoSpeichern(context.user.id, data.id, data.skonto));

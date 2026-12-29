@@ -12,6 +12,7 @@ import { Bezahlung } from "./-beleg-bezahlung.tsx";
 import { BelegUmsaetze } from "./-beleg-umsaetze.tsx";
 import type { UmsatzAmBeleg } from "./-beleg-umsatz.ts";
 import { BelegUmsatzsteuer } from "../../../components/BelegUmsatzsteuer.tsx";
+import { skontoHinweis } from "../../../openbuch/belege/SkontoAmBeleg.tsx";
 
 /**
  * Erste Karte des Belegformulars (#1975): Lieferant und Rechnungsnummer, Belegdatum und Leistung, Fälligkeit und Bezahlung,
@@ -64,6 +65,7 @@ export function Belegdaten({ f, data, onZuordnen }: { f: DocumentFormState; data
             </>
           }
           className="bd-faellig"
+          hint={skontoHinweis(data, fieldsDisabled)}
         >
           {(control) => <DatumFeld {...control} data-fund="dueDate" value={f.dueDate} onChange={touch(f.setDueDate)} disabled={fieldsDisabled} />}
         </Field>

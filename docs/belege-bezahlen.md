@@ -13,7 +13,7 @@ Am Beleg legst du fest, wie er bezahlt wird. Für Belege über das Geschäftskon
 | --- | --- |
 | [SEPA-Datei](belege-ueberweisen.md#überweisen-sepa-datei) | Offene Belege als Datei fürs Online-Banking |
 | [GiroCode](belege-ueberweisen.md#überweisen-per-girocode) | Einen Beleg mit der Banking-App bezahlen, etwa unterwegs |
-| [Skonto](belege-ueberweisen.md#skonto) | Abzug bei SEPA-Datei und GiroCode, wenn die E-Rechnung ihn anbietet |
+| [Skonto](belege-ueberweisen.md#skonto) | Abzug bei SEPA-Datei und GiroCode, aus der E-Rechnung oder am Beleg eingetragen |
 | [Abweichende IBAN](belege-iban.md) | Die Rechnung nennt ein anderes Konto als der Kontakt: vor dem Überweisen prüfen |
 | [Verrechnen](belege-verrechnen.md) | Rechnung gegen Gutschrift desselben Lieferanten oder gegen [aufgeladenes Guthaben](belege-verrechnen.md#mit-einer-aufladung-verrechnen), ohne Geldfluss |
 
