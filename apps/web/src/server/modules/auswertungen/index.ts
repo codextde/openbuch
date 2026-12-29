@@ -139,3 +139,6 @@ export { gezahltJeKostenart, planVorschlagen, type PlanVorschlag } from "./plan-
 export { vertraegeLaden } from "./plan-vertraege.ts";
 export { type OffenePosten, offenePosten, offenePostenDatei, type OffenerPosten } from "./offene-posten-liste.ts";
 export type { PostenZahlung } from "./offene-posten-zahlungen.ts";
+export { type BwaMonate, bwaMonate, bwaSumme, monateBis } from "./bwa-monate.ts";
+export { type Geschaeftsentwicklung, geschaeftsentwicklung } from "./geschaeftsentwicklung.ts";
+export { type OffeneArbeit, offeneArbeit } from "./offene-arbeit.ts";

@@ -6,12 +6,15 @@ const ids = (karten: readonly Karte[]) => karten.map((karte) => karte.id);
 describe("Karten der Übersicht (#4067)", () => {
   it("ohne gespeicherte Wahl gilt die Reihenfolge ab Werk, alle sichtbar", () => {
     expect(kartenLesen(null)).toEqual(KARTEN_AB_WERK);
-    expect(ids(KARTEN_AB_WERK)).toEqual(["kennzahlen", "voranmeldungen", "rechnungen"]);
+    expect(ids(KARTEN_AB_WERK)).toEqual(["geschaeftsentwicklung", "kennzahlen", "konten", "arbeit", "voranmeldungen", "rechnungen"]);
     expect(KARTEN_AB_WERK.every((karte) => karte.sichtbar)).toBe(true);
   });
 
-  it("behält gespeicherte Reihenfolge und Ausgeblendetes", () => {
+  it("behält gespeicherte Reihenfolge, Ausgeblendetes und die Ansicht der Geschäftsentwicklung", () => {
     const wahl: Karte[] = [
+      { id: "arbeit", sichtbar: true },
+      { id: "geschaeftsentwicklung", sichtbar: true, ansicht: "beleg-netto" },
+      { id: "konten", sichtbar: false },
       { id: "rechnungen", sichtbar: true },
       { id: "voranmeldungen", sichtbar: false },
       { id: "kennzahlen", sichtbar: true },
@@ -20,31 +23,43 @@ describe("Karten der Übersicht (#4067)", () => {
   });
 
   it.each([
-    { neu: "mitten drin", gespeichert: ["rechnungen", "kennzahlen"], danach: ["rechnungen", "kennzahlen", "voranmeldungen"] },
-    { neu: "ganz vorn", gespeichert: ["rechnungen", "voranmeldungen"], danach: ["kennzahlen", "rechnungen", "voranmeldungen"] },
-    { neu: "ganz hinten", gespeichert: ["voranmeldungen", "kennzahlen"], danach: ["voranmeldungen", "rechnungen", "kennzahlen"] },
+    {
+      neu: "mitten drin",
+      gespeichert: ["rechnungen", "arbeit", "geschaeftsentwicklung", "konten", "kennzahlen"],
+      danach: ["rechnungen", "arbeit", "voranmeldungen", "geschaeftsentwicklung", "konten", "kennzahlen"],
+    },
+    {
+      neu: "ganz vorn",
+      gespeichert: ["rechnungen", "voranmeldungen", "kennzahlen", "konten", "arbeit"],
+      danach: ["geschaeftsentwicklung", "rechnungen", "voranmeldungen", "kennzahlen", "konten", "arbeit"],
+    },
+    {
+      neu: "ganz hinten",
+      gespeichert: ["geschaeftsentwicklung", "kennzahlen", "konten", "arbeit", "voranmeldungen"],
+      danach: ["geschaeftsentwicklung", "kennzahlen", "konten", "arbeit", "voranmeldungen", "rechnungen"],
+    },
   ])("eine Karte aus einem Update steht sichtbar hinter der, die ab Werk vor ihr steht ($neu)", ({ gespeichert, danach }) => {
     const karten = kartenLesen(gespeichert.map((id) => ({ id, sichtbar: false })));
     expect(ids(karten)).toEqual(danach);
     expect(karten.filter((karte) => karte.sichtbar)).toHaveLength(1);
   });
 
+  it("nimmt mehrere neue Karten in eine alte Wahl auf", () => {
+    const alt = ["rechnungen", "kennzahlen", "voranmeldungen"].map((id) => ({ id, sichtbar: true }));
+    expect(ids(kartenLesen(alt))).toEqual(["geschaeftsentwicklung", "rechnungen", "kennzahlen", "konten", "arbeit", "voranmeldungen"]);
+  });
+
   it("vergisst Karten, die es nicht mehr gibt", () => {
-    expect(
-      ids(
-        kartenLesen([
-          { id: "wetter", sichtbar: true },
-          { id: "rechnungen", sichtbar: true },
-        ]),
-      ),
-    ).toEqual(["kennzahlen", "voranmeldungen", "rechnungen"]);
+    const karten = kartenLesen([{ id: "wetter", sichtbar: true }, ...KARTEN_AB_WERK]);
+    expect(ids(karten)).toEqual(ids(KARTEN_AB_WERK));
   });
 
   it("schiebt eine Karte um einen Platz, am Rand bleibt alles stehen", () => {
-    expect(ids(karteVerschieben(KARTEN_AB_WERK, "rechnungen", -1))).toEqual(["kennzahlen", "rechnungen", "voranmeldungen"]);
-    expect(ids(karteVerschieben(KARTEN_AB_WERK, "kennzahlen", 1))).toEqual(["voranmeldungen", "kennzahlen", "rechnungen"]);
-    expect(karteVerschieben(KARTEN_AB_WERK, "kennzahlen", -1)).toEqual(KARTEN_AB_WERK);
-    expect(karteVerschieben(KARTEN_AB_WERK, "rechnungen", 1)).toEqual(KARTEN_AB_WERK);
+    const wahl = kartenLesen(KARTEN_AB_WERK);
+    expect(ids(karteVerschieben(wahl, "rechnungen", -1)).slice(-2)).toEqual(["rechnungen", "voranmeldungen"]);
+    expect(ids(karteVerschieben(wahl, "geschaeftsentwicklung", 1)).slice(0, 2)).toEqual(["kennzahlen", "geschaeftsentwicklung"]);
+    expect(karteVerschieben(wahl, "geschaeftsentwicklung", -1)).toEqual(KARTEN_AB_WERK);
+    expect(karteVerschieben(wahl, "rechnungen", 1)).toEqual(KARTEN_AB_WERK);
   });
 
   it("stellt nur Listen nebeneinander, die aufeinander folgen", () => {

@@ -7,8 +7,8 @@ export type KartenInhalt = Record<KarteId, ReactNode>;
 /** Die Karten unter „Zu erledigen“ in der Reihenfolge des Benutzers (#4067) */
 export function UebersichtKarten({ karten, inhalt }: { karten: readonly Karte[]; inhalt: KartenInhalt }) {
   return kartenReihen(karten.filter(({ id, sichtbar }) => sichtbar && inhalt[id]).map(({ id }) => id)).map((reihe) =>
-    reihe[0] === "kennzahlen" ? (
-      <Fragment key="kennzahlen">{inhalt.kennzahlen}</Fragment>
+    reihe[0] === "kennzahlen" || reihe[0] === "geschaeftsentwicklung" ? (
+      <Fragment key={reihe[0]}>{inhalt[reihe[0]]}</Fragment>
     ) : (
       <div key={reihe[0]} className="grid-main uebersicht-listen">
         {reihe.map((id) => (

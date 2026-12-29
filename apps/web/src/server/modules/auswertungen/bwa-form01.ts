@@ -48,7 +48,7 @@ interface KontoSaldo extends Form01Saldo {
 }
 
 /** Konten der regelmäßigen AfA (AfA, Kfz, GWG, Sammelposten) je Kontenrahmen; SKR04 4855 etwa ist dort ein Restbuchwert */
-function regelmaessigeAfa(): SQL {
+export function regelmaessigeAfa(): SQL {
   const e = schema.journalEntries;
   const l = schema.journalLines;
   const konten = (kr: Kontenrahmen) => {

@@ -321,6 +321,7 @@ export const MIT_DATEN_DATEIEN = [
   "vertrieb.spec.ts",
   "theme-picker.spec.ts",
   "uebersicht-anpassen.spec.ts",
+  "uebersicht-karten.spec.ts",
   "verfahrensdokumentation.spec.ts",
   "vertraege.spec.ts",
   "vorpruefung.spec.ts",

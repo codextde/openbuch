@@ -9,6 +9,9 @@ const WAHL: Karte[] = [
   { id: "rechnungen", sichtbar: true },
   { id: "kennzahlen", sichtbar: true },
   { id: "voranmeldungen", sichtbar: false },
+  { id: "arbeit", sichtbar: true },
+  { id: "konten", sichtbar: true },
+  { id: "geschaeftsentwicklung", sichtbar: true },
 ];
 
 describe.skipIf(!testDatabaseUrl)("Karten der Übersicht (Postgres)", () => {
@@ -46,6 +49,18 @@ describe.skipIf(!testDatabaseUrl)("Karten der Übersicht (Postgres)", () => {
     const wahl = KARTEN_AB_WERK.map((karte) => ({ ...karte, sichtbar: karte.id !== "voranmeldungen" }));
     await zugang.saveOverviewCards("erika", wahl);
     expect(await zugang.loadOverviewCards("erika")).toEqual(wahl);
+  });
+
+  it("merken sich die Ansicht der Geschäftsentwicklung, ohne die Reihenfolge zu ändern", async () => {
+    await zugang.saveOverviewCards("erika", WAHL);
+    await zugang.saveEntwicklungAnsicht("erika", "leistung-netto");
+    expect(await zugang.loadOverviewCards("erika")).toEqual([...WAHL.slice(0, -1), { id: "geschaeftsentwicklung", sichtbar: true, ansicht: "leistung-netto" }]);
+    await zugang.saveEntwicklungAnsicht("erika", "bwa");
+    expect(await zugang.loadOverviewCards("erika")).toEqual(WAHL);
+    await zugang.saveEntwicklungAnsicht("max", "beleg-brutto");
+    expect((await zugang.loadOverviewCards("max"))[0]).toEqual({ id: "geschaeftsentwicklung", sichtbar: true, ansicht: "beleg-brutto" });
+    await zugang.saveEntwicklungAnsicht("max", "bwa");
+    expect(await gespeichert("max")).toBeNull();
   });
 
   it("wie ab Werk gespeichert heißt zurückgesetzt, damit spätere Vorgaben gelten", async () => {
