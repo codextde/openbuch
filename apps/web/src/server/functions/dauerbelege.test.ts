@@ -45,10 +45,12 @@ vi.mock("../modules/kostenstellen/index.ts", () => ({ kostenstellenZurWahl: vi.f
 vi.mock("../modules/eigene-konten/index.ts", () => ({
   ownAccountsOverview: vi.fn(async () => ({ accounts: [{ id: "mobil", account: "4926", name: "Mobilfunk" }] })),
 }));
+vi.mock("../modules/auswertungen/index.ts", () => ({ kleinunternehmerStand: vi.fn() }));
 vi.mock("../modules/bank/index.ts", () => ({ dauerbelegNichtVorschlagen: M.dauerbelegNichtVorschlagen }));
 vi.mock("../modules/belege/index.ts", async () => {
   const { z } = await import("zod");
   return {
+    listDauereinnahmen: vi.fn(async () => []),
     dauerbelegInputSchema: z.object({
       name: z.string(),
       supplierName: z.string(),

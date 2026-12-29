@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import type { Fehler } from "./DauerbelegTeile.tsx";
 import { Field } from "./Field.tsx";
 import { FilePicker } from "./FilePicker.tsx";
@@ -63,10 +63,13 @@ export function VertragFeld(props: {
   aktuell: { href: string; name: string; groesse: string } | null;
   /** Die Datei eines Belegs (#3298): steht fest und wird nicht hochgeladen */
   datei?: { href: string; name: string; groesse: string } | null;
+  /** Statt des Uploads: warum es keine Datei gibt oder welche gilt (openbuch/belege/DauerbelegZusatz.tsx) */
+  ohneUpload?: ReactNode;
   fileRef: RefObject<HTMLInputElement | null>;
   setHasFile: (has: boolean) => void;
 }) {
-  const { error, isNew, withoutFile, aktuell, datei = null, fileRef, setHasFile } = props;
+  const { error, isNew, withoutFile, aktuell, datei = null, ohneUpload, fileRef, setHasFile } = props;
+  if (ohneUpload) return <p className="small muted ek-halb">{ohneUpload}</p>;
   return (
     <Field
       label={

@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import { melden } from "../webhooks/index.ts";
 import { addDocumentCashEntry, lockCash } from "../bank/index.ts";
-import { openBooks } from "../buchhaltung/index.ts";
+import { anlagenangabenUebernehmen, openBooks } from "../buchhaltung/index.ts";
 import { gbrPartnerWahl } from "../stammdaten/index.ts";
 import { freigabeAmAusfuehrung } from "../umsatzsteuer/index.ts";
 import { anlagenAusBeleg } from "./beleg-anlage.ts";
@@ -13,6 +13,7 @@ import { belegBuchungstagIn, belegbuchungPlanen, belegSummen, bucheBelegzeilen, 
 import { belegZahlungBuchen, belegZahlungstag, zahlungGetrennt } from "./belegzahlung.ts";
 import { pruefeBuchungsreife } from "./buchungsreife.ts";
 import { kursAusstehend } from "./kurs.ts";
+import { pruefeEigenbelegBuchung } from "./openbuch/eigenbeleg-steuer.ts";
 import { loadPositionen } from "./positionen.ts";
 import { mitVorhandenenAnlagen } from "./vorhandene-anlagen.ts";
 
@@ -29,6 +30,7 @@ export async function bookDocumentIn(tx: Tx, id: string, optionen: BelegBuchenOp
   // Abziehbarer Anteil der Vorsteuer: beim Buchen am Beleg festgehalten, damit spätere Auswertungen stimmen
   const betriebe = await betriebeDerPositionen(tx, positionen, company);
   const { vorsteuerAnteil, wirksameBetraege, vorsteuerAbzug, anteile } = wirksameVorsteuer(company, doc, amounts, positionen, betriebe);
+  await pruefeEigenbelegBuchung(tx, doc, wirksameBetraege);
   // Vor der Prüfung, die die Anlage an diesem Tag prüft; ohne Belegdatum lehnt die Prüfung ab
   const tag = await belegBuchungstagIn(tx, doc, company);
   // Kurs des Monats noch nicht veröffentlicht: Alles andere muss passen, dann wartet der Beleg und applyPublishedRates
@@ -104,5 +106,6 @@ export async function bookDocumentIn(tx: Tx, id: string, optionen: BelegBuchenOp
     })
     .where(eq(schema.documents.id, id));
   await anlagenAusBeleg(tx, doc, positionen, company, buchungstag, wirksameBetraege, vorsteuerAnteil ?? true, anteile);
+  if (doc.replacesDocumentId) await anlagenangabenUebernehmen(tx, doc.replacesDocumentId, id);
   await melden(tx, "beleg.gebucht", id);
 }

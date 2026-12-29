@@ -19,5 +19,7 @@
   "bankabgleich_0005_kasse_laden",
   "lohn-extern_0001_zahlungsarten",
   "lohn-extern_0002_lohnbuchungen",
-  "lohn-extern_0003_zuwendungen"
+  "lohn-extern_0003_zuwendungen",
+  "belege_0001_belege",
+  "belege_0002_dauereinnahmen"
 ]

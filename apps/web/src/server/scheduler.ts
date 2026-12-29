@@ -9,7 +9,7 @@ import { withLogComponent } from "./log-kontext.ts";
 import { recordJobRun } from "./metriken.ts";
 import { openbuchJobs, type ScheduledJob } from "./scheduler-openbuch.ts";
 import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
-import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueInboxFetch } from "./modules/belege/index.ts";
+import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch } from "./modules/belege/index.ts";
 import { runDueTextebene } from "./modules/textebene/index.ts";
 import { runDueExchangeRates } from "./modules/stammdaten/index.ts";
 import { runDueFristenMails, runDuePostfachFetch } from "./modules/finanzamt/index.ts";
@@ -97,8 +97,9 @@ const JOBS: ScheduledJob[] = [
     label: "Dauerbelege",
     run: async () => {
       const result = await runDueDauerbelege(today());
-      if (result.created > 0 || result.errors.length > 0) console.log(`Dauerbelege: ${result.created} Belege zu prüfen angelegt`);
-      return warnAll(result.errors);
+      if (result.created > 0 || result.errors.length > 0) console.log(`Dauerbelege: ${result.created} Belege angelegt`);
+      const einnahmen = await runDueDauereinnahmen(today(), kleinunternehmerStand);
+      return warnAll([...result.errors, ...einnahmen.errors]);
     },
   },
   {

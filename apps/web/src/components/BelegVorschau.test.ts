@@ -6,6 +6,8 @@ import { BelegVorschau } from "./BelegVorschau.tsx";
 
 // Die Seiten lädt erst der Browser
 vi.mock("../server/functions/belegseiten.ts", () => ({ getBelegSeiten: vi.fn(), getBelegSeitentext: vi.fn() }));
+// Ohne Router: Die Ansicht der E-Rechnung ruft ihre Serverfunktion direkt
+vi.mock("@tanstack/react-start", async (original) => ({ ...(await original<object>()), useServerFn: (fn: unknown) => fn }));
 // „Öffnen“ kommt erst im Browser in die Leiste (`createToolbar`); hier steht es mit derselben Adresse hinter der Ansicht
 vi.mock("./Belegansicht.tsx", async (original) => {
   const echt = await original<typeof import("./Belegansicht.tsx")>();
@@ -46,10 +48,14 @@ describe("Vorschau eines Belegs, auf der Belegseite und auf der Bankseite (#2187
     expect(eng).not.toContain("Öffnen</a>");
   });
 
-  it("XML und HEIC: keine Vorschau, aber die Datei zum Öffnen", () => {
-    expect(html("application/xml", "rechnung.xml")).toContain("Für XML-Rechnungen gibt es keine Vorschau.");
-    expect(html("image/heic", "foto.heic")).toContain("Für dieses Format gibt es keine Vorschau.");
-    expect(html("image/heic", "foto.heic")).toMatch(
+  it("XML und HEIC laden ihre Ansicht erst im Browser", () => {
+    expect(html("application/xml", "rechnung.xml")).toContain("Lädt …");
+    expect(html("image/heic", "foto.heic")).toContain("Lädt …");
+  });
+
+  it("ein Format ohne Vorschau: die Datei zum Öffnen", () => {
+    expect(html("application/octet-stream", "alt.dat")).toContain("Für dieses Format gibt es keine Vorschau.");
+    expect(html("application/octet-stream", "alt.dat")).toMatch(
       /<a href="\/api\/beleg\/b1" target="_blank" rel="noopener noreferrer">Datei öffnen<span class="visually-hidden"> \(öffnet in neuem Tab\)<\/span><\/a>/,
     );
   });

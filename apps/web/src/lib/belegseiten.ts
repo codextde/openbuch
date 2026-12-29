@@ -36,7 +36,7 @@ export const SEITEN_MELDUNG: Record<SeitenGrund, string> = {
   ausgelastet: "Die Vorschau ist gerade ausgelastet.",
 };
 
-export const ARCHIV_SEITENQUELLEN = ["altbeleg", "auftrag"] as const;
+export const ARCHIV_SEITENQUELLEN = ["altbeleg", "auftrag", "belegdatei"] as const;
 export type ArchivSeitenquelle = (typeof ARCHIV_SEITENQUELLEN)[number];
 
 /** Ohne Archivquelle verwendet die URL wie bisher die Belegablage. */

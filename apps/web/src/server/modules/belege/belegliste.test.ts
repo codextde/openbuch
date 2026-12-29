@@ -53,6 +53,7 @@ describe.skipIf(!testDatabaseUrl)("Belegliste mit vielen Belegen (Postgres, #211
       keinBeleg: 0,
       inVorlage: 0,
       abgelegt: 0,
+      archiviert: 0,
       weiterberechnungOffen: 0,
       gefiltert: ANZAHL,
       treffer: ANZAHL,

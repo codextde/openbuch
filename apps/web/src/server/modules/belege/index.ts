@@ -61,7 +61,6 @@ export { type Lieferant, positionsvorschlaege, supplierCategory, supplierPayment
 export { cancellationInputSchema } from "./cancellation-input.ts";
 export {
   cancelDocument,
-  cancellationIssues,
   documentCancellation,
   plannedCancellationDate,
   reenterDocument,
@@ -181,7 +180,32 @@ export { belegMitVersionAendern } from "./beleg-aendern.ts";
 export { belegBuchungsvorschau, belegMitVersionBuchen } from "./beleg-freigabe.ts";
 export { belegVersion, type FreigabeAblehnung } from "./beleg-version.ts";
 export { zuwendungEintragen, zuwendungEntfernen, zuwendungenDesBelegs, zuwendungSchema } from "./zuwendungen.ts";
-// Erweiterungen von OpenBuch
+// Eigene Teile von OpenBuch
+export { amtlichPruefen, eRechnungAmBeleg, eRechnungAnhang, eRechnungXmlDatei, type ERechnungAmBeleg } from "./openbuch/e-rechnung.ts";
+export { anforderungen, anforderungEntwurf, anforderungSchema, korrekturAnfordern, pruefbericht } from "./openbuch/korrektur-anfordern.ts";
+export { ersatzAngaben, type ErsatzAngaben, ersetzeBeleg, korrekturdatei, moeglicherVorgaenger, type Ersatz, type Vorgaenger } from "./openbuch/ersetzen.ts";
+export { belegZusatz } from "./openbuch/detail.ts";
+export { eigenbelegErfassen, type EigenbelegInput, type EigenbelegErgebnis, ohneRechnungSchema } from "./openbuch/eigenbeleg.ts";
+export { ohneVorsteuer } from "./openbuch/vorsteuer.ts";
+export { weitereDateiAlsBeleg } from "./openbuch/datei-als-beleg.ts";
+export { belegdateiAlsPdf } from "./openbuch/dateien.ts";
+export { bildAlsJpeg } from "./openbuch/seiten-prozess.ts";
+export { belegeSammeln, type Sammelergebnis } from "./openbuch/sammeln.ts";
+export { belegOriginalLaden, seitenHindernis, seitenSpeichern, seitenSpeichernSchema, type SeitenVorlage, seitenVorlage } from "./openbuch/seiten.ts";
+export { belegeZusammenlegen, weitereDateiEntfernen, weitereDateiLaden, weitereDateienAnhaengen, weitereDateienVon } from "./openbuch/weitere-dateien.ts";
+export { type DauerbelegAusBeleg, dauerbelegAusBeleg } from "./openbuch/dauerbeleg-aus-beleg.ts";
+export { dauerbelegOhneUpload, eigenbelegErgaenzen } from "./openbuch/dauerbeleg-eigenbeleg.ts";
+export {
+  DAUEREINNAHME_AKTIONEN,
+  dauereinnahmeAktion,
+  dauereinnahmeSchema,
+  dauereinnahmeSpeichern,
+  getDauereinnahme,
+  listDauereinnahmen,
+  runDueDauereinnahmen,
+} from "./openbuch/dauereinnahmen.ts";
+export { buchtGleich, setzeGleichBuchen } from "./openbuch/gleich-buchen.ts";
+export { stornoHindernisse } from "./openbuch/storno.ts";
 export { eigenbelegSchema, eigenbelegZumUmsatz, ladeBelegZumUmsatz, offeneBelegeZumUmsatz } from "./umsatz-beleg.ts";
 export { abbuchungenZumFremdbeleg, bucheFremdbelegMitUmsatz, fremdbelegBuchenSchema, fremdbelegSchema } from "./fremdbeleg.ts";
 export { belegText } from "./beleg-text.ts";

@@ -15,6 +15,7 @@ import { EinklappAbschnitt } from "../../../components/firma/EinklappAbschnitt.t
 import { Field } from "../../../components/Field.tsx";
 import { KeineZahlung, ZahlungZeilen } from "../../../components/Zahlungen.tsx";
 import { DatumFeld } from "../../../components/DatumFeld.tsx";
+import { PrivatZahlung } from "../../../openbuch/rechnungen/PrivatZahlung.tsx";
 
 const appRoute = getRouteApi("/_app");
 
@@ -31,6 +32,7 @@ export function Payments({
   cashable,
   zahlungVonHand,
   ratenMoeglich,
+  privat,
 }: {
   invoiceId: string;
   payments: PaymentRow[];
@@ -38,6 +40,8 @@ export function Payments({
   cashable: boolean;
   zahlungVonHand: boolean;
   ratenMoeglich: boolean;
+  /** Ob sich eine private Zahlung buchen lässt: Rechnung oder Gutschrift in Euro */
+  privat: boolean;
 }) {
   // Die Steuerberatung sieht die Rechnung, aber nicht die Bank
   const rolle = appRoute.useRouteContext().user.role;
@@ -46,19 +50,20 @@ export function Payments({
       <h2 id="payments-heading">Zahlungen</h2>
       {payments.length === 0 && <KeineZahlung rolle={rolle} />}
       <ZahlungZeilen zahlungen={payments} rolle={rolle} />
-      {open > 0 && (cashable || zahlungVonHand || ratenMoeglich) && (
+      {(open > 0 || (open < 0 && privat)) && (
         <div className="actions">
-          {cashable && (
+          {open > 0 && cashable && (
             <Link className="btn" to="/kasse" search={{ rechnung: invoiceId }}>
               Barzahlung in der Kasse erfassen
             </Link>
           )}
-          {zahlungVonHand && (
+          {privat && <PrivatZahlung invoiceId={invoiceId} offen={open} />}
+          {open > 0 && zahlungVonHand && (
             <Link className="btn" to="/bank" search={{ rechnung: invoiceId }}>
               Zahlung von Hand eintragen
             </Link>
           )}
-          {ratenMoeglich && (
+          {open > 0 && ratenMoeglich && (
             <Link className="btn" to="/rechnungen/$id/raten" params={{ id: invoiceId }}>
               Ratenzahlung vereinbaren
             </Link>
