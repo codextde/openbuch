@@ -7,6 +7,7 @@
 set -euo pipefail
 datei="$1"
 art="$2"
+"${0%/*}/besitz" || echo "Der Ordner mit dem Backup lässt sich nicht seinem Besitzer übergeben." >&2
 case "$art" in
   backup) lauf=.lastRun ;;
   restore_check) lauf=.lastRestoreCheck ;;

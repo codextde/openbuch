@@ -25,7 +25,7 @@ export type ContactTopUp = Pick<TopUp, "id" | "transactionId" | "date" | "counte
 /** Verrechnungen mit einer Aufladung, die nicht aufgehoben sind, neueste zuerst */
 async function loadUses(q: Db | Tx) {
   const rows = await q.execute<Omit<TopUpUse, "amount"> & { amount: string; topUpId: string; contactId: string | null }>(sql`
-    select s.id, s.counter_allocation_id as "topUpId", s.document_id as "documentId", d.supplier_contact_id as "contactId",
+    select s.id, s.counter_allocation_id as "topUpId", s.document_id as "documentId", haben_openbuch_kontakt(d.id, d.supplier_contact_id) as "contactId",
            coalesce(nullif(d.invoice_number, ''), d.filename) as number, s.date::text as date, -s.amount as amount
       from document_settlements s join documents d on d.id = s.document_id
      where s.counter_allocation_id is not null and s.reverses_id is null

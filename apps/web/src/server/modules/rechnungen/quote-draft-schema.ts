@@ -21,6 +21,7 @@ import { arbeitsanteilIssues, quoteDraftLineSchema } from "./draft-line.ts";
 import { currencyFieldSchema, effectivePriceMode } from "./draft-schema.ts";
 import { quotePlanCurrencyIssue } from "./quote-currency.ts";
 import { referenceFieldsSchema } from "./order-references.ts";
+import { empfaengerField } from "./beleg-empfaenger.ts";
 import { deliveryAddressField } from "./delivery-address.ts";
 import { outgoingTaxDetailsSchema } from "./tax-details.ts";
 
@@ -58,6 +59,7 @@ export const quoteDraftSchema = z
     groupedNumbering: z.boolean().default(false),
     /** Abweichende Lieferanschrift (#913); null = wie die Anschrift des Kunden */
     ...deliveryAddressField,
+    ...empfaengerField,
     /** Sprache des PDFs für den Kunden */
     language: z.enum(["de", "en"]).default("de"),
     /** Währung des Angebots (#2063): Beträge und Zahlungsplan in dieser Währung, ohne Kurs; die Rechnung daraus bekommt ihn */

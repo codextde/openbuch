@@ -19,10 +19,10 @@ const override = (name: string) => readFileSync(join(dir(name), "compose.overrid
 /** Wie `docker compose --profile "*" config --images`, nach Dienst */
 const bilder = (name: string) => Object.fromEntries(bilderAus(dir(name), true));
 const fest = (v: string) => ({
-  app: `tristanteu/haben:${v}`,
-  db: `tristanteu/haben-db:${v}`,
-  backup: `tristanteu/haben-backup:${v}`,
-  restore: `tristanteu/haben-backup:${v}`,
+  app: `ghcr.io/codextde/openbuch:${v}`,
+  db: `ghcr.io/codextde/openbuch-db:${v}`,
+  backup: `ghcr.io/codextde/openbuch-backup:${v}`,
+  restore: `ghcr.io/codextde/openbuch-backup:${v}`,
   caddy: expect.stringMatching(/^caddy:\d+\.\d+\.\d+$/),
 });
 const schritte = (name: string) => t.docker.aufrufe.filter((a) => a.startsWith(`${name} `)).map((a) => a.slice(name.length + 1));
@@ -51,7 +51,7 @@ describe("neu", () => {
     expect((await t.lauf("neu", "firma1", "firma1.example.de", "--neueste")).status).toBe(0);
     expect(bilder("firma1")).toEqual(fest("1.4.2"));
     expect(Object.values(bilder("firma1")).filter((b) => b.endsWith(":latest") || b === "caddy:2")).toEqual([]);
-    expect(t.abfragen).toEqual(["https://api.github.com/repos/Speicherstadt/haben/releases/latest"]);
+    expect(t.abfragen).toEqual(["https://api.github.com/repos/codextde/openbuch/releases/latest"]);
     // Der eigene Caddy bleibt aus
     expect(bilderAus(dir("firma1")).has("caddy")).toBe(false);
   });
@@ -83,8 +83,8 @@ describe("neu", () => {
     const s = schritte("firma1");
     expect(s.indexOf("compose pull --policy missing")).toBeGreaterThanOrEqual(0);
     expect(s.indexOf("compose pull --policy missing")).toBeLessThan(s.indexOf("compose up -d --wait db"));
-    expect(t.docker.z.beimPull.get("firma1")).toBe("tristanteu/haben:1.2.3");
-    expect(t.docker.z.gestartet.get("firma1")).toBe("tristanteu/haben:1.2.3");
+    expect(t.docker.z.beimPull.get("firma1")).toBe("ghcr.io/codextde/openbuch:1.2.3");
+    expect(t.docker.z.gestartet.get("firma1")).toBe("ghcr.io/codextde/openbuch:1.2.3");
   });
 
   it("up -d ohne das Werkzeug startet die eingetragene Version, auch wenn ein neueres latest geladen ist", async () => {
@@ -92,7 +92,7 @@ describe("neu", () => {
     // Welches Image startet, legen die Dateien fest (bilderAus wie Compose); ein lokal geladenes neueres latest nähme
     // up -d nur, wenn eine Datei latest nennt. Mit echtem Docker prüft das der CI-Schritt „Mehrere Instanzen“
     await t.docker.ausfuehren(["docker", "compose", "up", "-d"], { cwd: dir("firma1"), env: {} });
-    expect(t.docker.z.gestartet.get("firma1")).toBe("tristanteu/haben:1.2.3");
+    expect(t.docker.z.gestartet.get("firma1")).toBe("ghcr.io/codextde/openbuch:1.2.3");
   });
 
   it("startet nicht, wenn die Version sich nicht laden lässt", async () => {
@@ -151,9 +151,9 @@ describe("update", () => {
     const r = await t.lauf("update", "--version", "1.3.0");
     expect(r.status).toBe(0);
     for (const n of ["firma1", "firma2"]) {
-      expect(t.docker.z.beimBackup.get(n), n).toBe("tristanteu/haben:1.2.3");
-      expect(t.docker.z.beimPull.get(n), n).toBe("tristanteu/haben:1.3.0");
-      expect(t.docker.z.gestartet.get(n), n).toBe("tristanteu/haben:1.3.0");
+      expect(t.docker.z.beimBackup.get(n), n).toBe("ghcr.io/codextde/openbuch:1.2.3");
+      expect(t.docker.z.beimPull.get(n), n).toBe("ghcr.io/codextde/openbuch:1.3.0");
+      expect(t.docker.z.gestartet.get(n), n).toBe("ghcr.io/codextde/openbuch:1.3.0");
       expect(bilder(n), n).toEqual(fest("1.3.0"));
       expect(
         schritte(n).filter((s) => /backup\.sh|pull|up -d/.test(s)),
@@ -265,7 +265,7 @@ describe("update", () => {
     await t.lauf("neu", "firma1", "firma1.example.de", "--nicht-starten");
     writeFileSync(join(dir("firma1"), "compose.override.yml"), ALTES_OVERRIDE);
     t.docker.z.versionen.set("firma1", "1.2.3");
-    expect(bilder("firma1").app).toBe("tristanteu/haben:latest");
+    expect(bilder("firma1").app).toBe("ghcr.io/codextde/openbuch:latest");
     expect((await t.lauf("update", "--version", "1.3.0")).status).toBe(0);
     expect(bilder("firma1")).toEqual(fest("1.3.0"));
     const ohneImage = (text: string) => text.split("\n").filter((z) => !/^\s+image:/.test(z) && !/^ {2}(db|backup|restore):$/.test(z));
@@ -286,10 +286,10 @@ describe("update", () => {
     t.docker.z.versionen.set("haben-ghcr", "1.2.3");
     expect((await t.lauf("update", "--version", "1.3.0")).status).toBe(0);
     expect(bilder("haben-ghcr")).toEqual({
-      app: "ghcr.io/speicherstadt/haben:1.3.0",
-      db: "ghcr.io/speicherstadt/haben-db:1.3.0",
-      backup: "ghcr.io/speicherstadt/haben-backup:1.3.0",
-      restore: "ghcr.io/speicherstadt/haben-backup:1.3.0",
+      app: "ghcr.io/codextde/openbuch:1.3.0",
+      db: "ghcr.io/codextde/openbuch-db:1.3.0",
+      backup: "ghcr.io/codextde/openbuch-backup:1.3.0",
+      restore: "ghcr.io/codextde/openbuch-backup:1.3.0",
       caddy: expect.stringMatching(/^caddy:\d+\.\d+\.\d+$/),
     });
     expect((await t.lauf("status")).stdout.split("\n")[1]).toMatch(/^haben-ghcr\s+ghcr\.example\.de\s+1\.2\.3\s+1\.3\.0\s/);
@@ -299,10 +299,10 @@ describe("update", () => {
     mkdirSync(dir("haben-ghcr"), { recursive: true });
     writeFileSync(join(dir("haben-ghcr"), "compose.yml"), readFileSync(join(VORLAGEN, "compose.yml"), "utf8"));
     writeFileSync(join(dir("haben-ghcr"), ".env"), "COMPOSE_PROJECT_NAME=haben-ghcr\nDOMAIN=ghcr.example.de\n");
-    writeFileSync(join(dir("haben-ghcr"), "compose.override.yml"), "services:\n  app:\n    image: ghcr.io/speicherstadt/haben:1.2.3\n");
+    writeFileSync(join(dir("haben-ghcr"), "compose.override.yml"), "services:\n  app:\n    image: ghcr.io/codextde/openbuch:1.2.3\n");
     t.docker.z.versionen.set("haben-ghcr", "1.2.3");
     expect((await t.lauf("update", "--version", "1.3.0")).status).toBe(0);
-    expect(bilder("haben-ghcr").db).toBe("ghcr.io/speicherstadt/haben-db:1.3.0");
+    expect(bilder("haben-ghcr").db).toBe("ghcr.io/codextde/openbuch-db:1.3.0");
   });
 
   it("legt für eine Instanz von Hand ohne compose.override.yml eine an", async () => {
@@ -315,7 +315,7 @@ describe("update", () => {
   });
 
   it("aktualisiert eine Instanz mit einem eigenen Dienst ohne feste Version, etwa Ollama aus der Doku, und warnt nicht davor", async () => {
-    // docs/installation-anbindungen.md, „Ollama als eigener Container“: image: ollama/ollama:latest in compose.override.yml
+    // docs/installation-ki.md, „Ollama als eigener Container“: image: ollama/ollama:latest in compose.override.yml
     await zwei();
     const datei = join(dir("firma1"), "compose.override.yml");
     writeFileSync(datei, override("firma1").replace("services:\n", "services:\n  ollama:\n    image: ollama/ollama:latest\n"));
@@ -425,7 +425,7 @@ describe("status", () => {
     expect(zeilen[1]).toMatch(/^firma1\s+firma1\.example\.de\s+9\.9\.9\s+1\.2\.3\s+ja\s/);
     expect(zeilen[2]).toMatch(/^firma2\s+firma2\.example\.de\s+9\.9\.9\s+latest\s+ja\s/);
     expect(r.stderr).toContain("firma2");
-    expect(r.stderr).toContain("tristanteu/haben:latest");
+    expect(r.stderr).toContain("ghcr.io/codextde/openbuch:latest");
     expect(r.stderr).not.toContain("firma1:");
     expect(r.stderr).toContain("update --caddy");
   });

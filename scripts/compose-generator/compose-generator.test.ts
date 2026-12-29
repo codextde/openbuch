@@ -1,5 +1,5 @@
 // Der Compose-Generator der Doku (docs/assets/javascripts/compose-generator.js) muss zu deploy/compose.yml,
-// deploy/compose.env.example und docs/installation.md passen. Kommt dort eine Variable oder ein Dienst hinzu oder
+// deploy/compose.env.example und docs/installation-docker.md passen. Kommt dort eine Variable oder ein Dienst hinzu oder
 // ändert sich ein Befehl, schlägt hier ein Test fehl, statt dass der Generator still eine veraltete .env erzeugt.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,7 +20,6 @@ const text = (path: string) => readFileSync(join(root, path), "utf8");
 
 const standard: Config = {
   domain: "haben.example.de",
-  registry: "dockerhub",
   imageTag: "latest",
   proxyMode: "caddy",
   proxyNetwork: "proxy",
@@ -84,7 +83,7 @@ describe(".env", () => {
   });
 
   test("arm64: ERIC_WORKER_COMMAND ist das worker.sh aus deploy/eric-x86_64/einrichten.sh", () => {
-    const anleitung = text("docs/installation-anbindungen.md");
+    const anleitung = text("docs/installation-eric.md");
     const env = variablen(envFile({ ...standard, arm64: true }));
     expect(anleitung).toContain(`\`ERIC_WORKER_COMMAND=${env.ERIC_WORKER_COMMAND}\` in \`.env\``);
     expect(text("deploy/eric-x86_64/einrichten.sh")).toContain("ERIC_WORKER_COMMAND=$ZIEL/worker.sh");
@@ -150,7 +149,7 @@ describe("Passwörter und Schlüssel", () => {
     for (const bad of ["ab@cd", "ab:cd", "ab/cd", "ab cd", "äb"]) expect(passwordError(bad)).not.toBeNull();
   });
 
-  test("erzeugte Werte wie mit openssl rand in docs/installation.md", () => {
+  test("erzeugte Werte wie mit openssl rand in docs/installation-docker.md", () => {
     const secrets = newSecrets();
     expect(secrets.dbPassword).toMatch(/^[0-9a-f]{48}$/);
     expect(passwordError(secrets.appDbPassword)).toBeNull();
@@ -172,17 +171,17 @@ describe("compose.override.yml", () => {
   });
 
   test("nennt nur Dienste aus deploy/compose.yml", () => {
-    const override = overrideFile({ ...standard, registry: "ghcr", imageTag: "1.2.3", proxyMode: "proxy-docker", arm64: true, aiMode: "ollama" });
+    const override = overrideFile({ ...standard, imageTag: "1.2.3", proxyMode: "proxy-docker", arm64: true, aiMode: "ollama" });
     const genannt = [...override.matchAll(/^ {2}([a-z]+):$/gm)].map((m) => m[1]);
     expect(genannt.filter((d) => d !== "proxy")).toEqual(expect.arrayContaining(["db", "app", "backup", "restore", "caddy"]));
     for (const dienst of genannt.filter((d) => d !== "proxy")) expect(dienste).toContain(dienst);
   });
 
   test("Image und Tag für alle Dienste von Haben", () => {
-    const override = overrideFile({ ...standard, registry: "ghcr", imageTag: "next" });
-    expect(override).toContain("    image: ghcr.io/speicherstadt/haben-db:next");
-    expect(override).toContain("    image: ghcr.io/speicherstadt/haben:next");
-    expect(override.match(/image: ghcr\.io\/speicherstadt\/haben-backup:next/g)).toHaveLength(2);
+    const override = overrideFile({ ...standard, imageTag: "next" });
+    expect(override).toContain("    image: ghcr.io/codextde/openbuch-db:next");
+    expect(override).toContain("    image: ghcr.io/codextde/openbuch:next");
+    expect(override.match(/image: ghcr\.io\/codextde\/openbuch-backup:next/g)).toHaveLength(2);
     expect(override).not.toContain("caddy:");
   });
 
@@ -211,20 +210,20 @@ describe("compose.override.yml", () => {
 });
 
 test("Generator und manuelle Anleitung haben dieselben Startschritte nach dem Download", () => {
-  const anleitung = text("docs/installation.md")
+  const anleitung = text("docs/installation-docker.md")
     .replaceAll("\r\n", "\n")
-    .split("## Docker Compose\n")[1]!
+    .split("# Docker Compose\n")[1]!
     .split("\n## ")[0]!
     .replace(/[ \t]+# [^\n]*/g, "");
   const befehle = startCommands(true)
     .split("\n")
     .filter((line) => line && !line.startsWith("#"))
     .map((line) =>
-      line === "curl -O https://raw.githubusercontent.com/Speicherstadt/haben/main/deploy/compose.yml"
+      line === "curl -O https://raw.githubusercontent.com/codextde/openbuch/main/deploy/compose.yml"
         ? [
-            "RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/Speicherstadt/haben/releases/latest)",
+            "RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/codextde/openbuch/releases/latest)",
             `TAG=\${RELEASE##*/}`,
-            "RAW=https://raw.githubusercontent.com/Speicherstadt/haben/$TAG/deploy",
+            "RAW=https://raw.githubusercontent.com/codextde/openbuch/$TAG/deploy",
             'curl -fLO "$RAW/compose.yml"',
           ].join("\n")
         : line,

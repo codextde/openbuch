@@ -7,14 +7,14 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import type { LstbAngaben } from "../../db/schema.ts";
 import { type Abgabeart, ericKennt, PRODUKT_VERSION, protokollSpalten, SPERRE, uebermitteln, underSendLock, type ElsterVorgang } from "../elster/index.ts";
-import { loadCompany } from "../stammdaten/index.ts";
 import { ausdruckQuelle, firmenfehler, type LstbMitarbeiter, lstbMitarbeiter, uebermittelt } from "./bescheinigung-stand.ts";
 import { LohnError } from "./employees.ts";
+import { lohnsteuerFirma } from "./lohnbetrieb.ts";
 
 export { type LstbMitarbeiter, type LstbStatus, lstbJahre, lstbMitarbeiter, lstbUebersicht } from "./bescheinigung-stand.ts";
 
 /*
- * Elektronische Lohnsteuerbescheinigung (§ 41b EStG, docs/lohn-plan.md PR 7) je Arbeitnehmer und Jahr aus den
+ * Elektronische Lohnsteuerbescheinigung (§ 41b EStG, docs/lohn-bescheinigung.md) je Arbeitnehmer und Jahr aus den
  * festgeschriebenen, nicht stornierten Abrechnungen; gerechnet wird in `lohnsteuerbescheinigung` (@haben/core).
  *
  * Übermitteln: über ERiC nur für Jahre, deren Schnittstelle im ERiC-Paket liegt (bis 2025 ElsterLohn, lstb.ts in
@@ -37,7 +37,7 @@ export const lstbVermerkSchema = z.object({
 });
 
 async function angaben(employeeId: string, year: number, q: Db | Tx): Promise<LstbAngaben> {
-  const company = await loadCompany(q);
+  const company = await lohnsteuerFirma(q);
   const fehler = firmenfehler(company);
   if (fehler.length > 0) throw new LohnError(fehler.join(" "));
   // Die Angaben zur Person aus der letzten festgeschriebenen, nicht stornierten Abrechnung des Jahres, wie im Lohnkonto

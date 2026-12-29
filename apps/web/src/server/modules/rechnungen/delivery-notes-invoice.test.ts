@@ -158,6 +158,24 @@ describe.skipIf(!testDatabaseUrl)("Rechnung aus Lieferscheinen (Postgres)", () =
     },
   );
 
+  it("schreibt die Rechnung an den Empfänger der Lieferscheine und trennt verschiedene", async () => {
+    const { id: laufkundschaft } = await (await import("../stammdaten/index.ts")).laufkundschaftFuerBeleg(actor);
+    const lena = { name: "Lena Fischer", strasse: "Ahornweg 2", plz: "50667", ort: "Köln", land: "DE", email: "lena@fischer.example" };
+    const auftrag = (empfaenger: typeof lena) => ausAngebot({ contactId: laufkundschaft, empfaenger });
+    const liefern = ({ id }: { id: string }) => geliefert(id, "2026-10-05", [{ position: 1, quantity: 10_000 }]);
+    const auftragPaul = await auftrag({ ...lena, name: "Paul Kern" });
+    const [a, b, paul] = [await liefern(await auftrag(lena)), await liefern(await auftrag(lena)), await liefern(auftragPaul)];
+    await expect(abrechnen(a.id, paul.id)).rejects.toThrow("Die Lieferscheine gehen an verschiedene Empfänger. Rechne sie getrennt ab.");
+    // Paul wird ein Kontakt: Sein Lieferschein geht an ihn, die von Lena behalten ihren Empfänger
+    const kontaktId = await kunde("Kern Holzbau");
+    await r.belegKontaktZuordnen(actor, { quoteId: auftragPaul.quoteId! }, kontaktId);
+    const anPaul = await abrechnen(paul.id);
+    expect((await r.getInvoice(anPaul.id))!.contact).toMatchObject({ id: kontaktId, name: "Kern Holzbau", ort: "Hamburg" });
+    const draft = await abrechnen(a.id, b.id);
+    expect((await r.getInvoice(draft.id))!.contact).toMatchObject({ name: "Lena Fischer", ort: "Köln", email: "lena@fischer.example" });
+    expect((await fest(draft.id)).buyer).toMatchObject({ name: "Lena Fischer", eigenerEmpfaenger: true });
+  }, 30_000);
+
   it("ein einzelner Lieferschein steht als BT-16 auf Belegebene", async () => {
     const a = await bestaetigung([SG], { buyerOrderReference: "PO-1" });
     const ls = await geliefert(a.id, "2026-10-05", [{ position: 1, quantity: 4_000 }]);
@@ -926,7 +944,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnung aus Lieferscheinen (Postgres)", () =
       await sql`update contacts set land = 'AT', plz = '1010', ort = 'Wien' where id = ${contactId}`;
     });
 
-    it("zwei verschiedene Arten der Leistung gehen auf getrennte Rechnungen (docs/rechnungen.md, Grenzen)", async () => {
+    it("zwei verschiedene Arten der Leistung gehen auf getrennte Rechnungen (docs/rechnungen-grenzen.md)", async () => {
       await expect(abrechnen(await lieferung(privat("electronic_or_distance")), await lieferung(privat("other_supply")))).rejects.toThrow("getrennt ab");
     });
 

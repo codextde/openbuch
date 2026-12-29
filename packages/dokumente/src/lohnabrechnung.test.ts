@@ -1,4 +1,4 @@
-import { lohnabrechnung, lohnkonto, type LohnStammdaten } from "@haben/core";
+import { type EinmalzahlungEingabe, lohnabrechnung, lohnkonto, type LohnStammdaten } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { buildLohnabrechnungPdf, type LohnabrechnungDocument, lohnabrechnungPdfData } from "./lohnabrechnung.ts";
 import { buildLohnkontoPdf, lohnkontoPdfData } from "./lohnkonto.ts";
@@ -20,8 +20,8 @@ const GGF: LohnStammdaten = {
   minijob: { rvBefreit: false, pauschsteuer: true },
 };
 
-function dokument(stammdaten: LohnStammdaten, mehr: Partial<LohnabrechnungDocument> = {}): LohnabrechnungDocument {
-  const r = lohnabrechnung({ jahr: 2026, monat: 10, stammdaten, bundesland: "HB" });
+function dokument(stammdaten: LohnStammdaten, mehr: Partial<LohnabrechnungDocument> = {}, einmalzahlung?: EinmalzahlungEingabe): LohnabrechnungDocument {
+  const r = lohnabrechnung({ jahr: 2026, monat: 10, stammdaten, bundesland: "HB", ...(einmalzahlung ? { einmalzahlung } : {}) });
   if (!r.ok) throw new Error(r.meldung);
   return {
     arbeitgeber: { name: "Nordlicht Software GmbH", strasse: "Hafenallee 3", plz: "28217", ort: "Bremen" },
@@ -46,11 +46,22 @@ function dokument(stammdaten: LohnStammdaten, mehr: Partial<LohnabrechnungDocume
     steuertage: r.steuertage,
     svTage: r.svTage,
     beschaeftigung: "Gesellschafter-Geschäftsführer ohne SV-Pflicht",
-    steuer: { steuerklasse: 1, faktor: 1000, kinderfreibetraege: stammdaten.kinderfreibetraege, konfession: stammdaten.konfession ? "evangelisch" : null },
-    sv: stammdaten.art === "ggf" ? null : { personengruppe: "109", beitragsgruppen: "6500", einzugsstelle: "Minijob-Zentrale", pflegeKennziffer: "–" },
+    steuer: {
+      steuerklasse: 1,
+      faktor: 1000,
+      kinderfreibetraege: stammdaten.kinderfreibetraege,
+      konfession: stammdaten.konfession ? "evangelisch" : null,
+      freibetrag: 0,
+      hinzurechnung: 0,
+    },
+    sv:
+      stammdaten.art === "ggf"
+        ? null
+        : { personengruppe: "109", beitragsgruppen: "6500", einzugsstelle: "Minijob-Zentrale", pflegeKennziffer: "–", uebergangsbereich: false },
     bestandteile: r.bestandteile,
     betraege: { ...r, zuschuss: 0 },
     entwurf: false,
+    gegenpruefen: false,
     ...mehr,
   };
 }
@@ -85,6 +96,8 @@ describe("Entgeltabrechnung als PDF (§ 108 GewO, EntgBV)", () => {
       { label: "Kirchensteuermerkmal", value: "evangelisch" },
       { label: "Freibetrag, Hinzurechnungsbetrag", value: "keine" },
     ]);
+    const d = dokument(GGF);
+    expect(lohnabrechnungPdfData({ ...d, steuer: { ...d.steuer, freibetrag: 120_00 } }).steuer.at(-1)?.value).toMatch(/^120,00\s€, 0,00\s€ im Monat$/);
   });
 
   it("Bezüge mit Art und Wirkung auf die Bruttoentgelte, Abzüge, Netto und Auszahlung (§ 1 Abs. 2 EntgBV)", () => {
@@ -106,8 +119,48 @@ describe("Entgeltabrechnung als PDF (§ 108 GewO, EntgBV)", () => {
     expect(data.arbeitgeber).toContainEqual({ label: "Pauschsteuer (§ 40a Abs. 2 EStG)", value: "12,06 €" });
   });
 
-  it("kennzeichnet Entwürfe", () => {
+  it("nennt Bezüge und Abzüge einer Einmalzahlung getrennt vom laufenden Lohn (§ 1 Abs. 2 Nr. 2 und 3 EntgBV)", () => {
+    const angestellt: LohnStammdaten = {
+      ...GGF,
+      art: "beschaeftigt",
+      monatsgehalt: 3000_00,
+      konfession: null,
+      kv: { art: "gesetzlich", zusatzbeitrag: 290 },
+      umlagen: { u1: 160, u2: 44 },
+    };
+    const sv = { personengruppe: "101", beitragsgruppen: "1111", einzugsstelle: "TK", pflegeKennziffer: "–", uebergangsbereich: false };
+    const jahr = {
+      monate: 9,
+      arbeitslohn: 27_000_00,
+      freibetrag: 0,
+      hinzurechnung: 0,
+      beitragspflichtig: { kv: 27_000_00, pv: 27_000_00, rvAv: 27_000_00 },
+      einmalig: 0,
+    };
+    const mit = dokument(angestellt, { sv }, { bezeichnung: "Urlaubsgeld", betrag: 1500_00, jahr });
+    const data = lohnabrechnungPdfData(mit);
+    const ohne = lohnabrechnungPdfData(dokument(angestellt, { sv }));
+    expect(data.bezuege[1]).toMatchObject({ label: "Urlaubsgeld", art: "einmalig" });
+    expect(data.brutto.map((z) => z.value.replace(/\s€$/, ""))).toEqual(["3.000,00", "1.500,00", "3.000,00", "1.500,00", "4.500,00"]);
+    expect(data.abzuege).toEqual(ohne.abzuege);
+    expect(data.abzuegeEinmalig.map((z) => z.label)).toEqual([
+      "Lohnsteuer",
+      "Solidaritätszuschlag",
+      "Kirchensteuer",
+      "Krankenversicherung",
+      "Pflegeversicherung",
+      "Rentenversicherung",
+      "Arbeitslosenversicherung",
+    ]);
+    // Rentenversicherung 9,3 % aus 1.500 €
+    expect(data.abzuegeEinmalig[5]!.value).toMatch(/^-139,50\s€$/);
+    expect(ohne.abzuegeEinmalig).toEqual([]);
+    expect(Buffer.from(buildLohnabrechnungPdf(mit)).toString("latin1").slice(0, 5)).toBe("%PDF-");
+  });
+
+  it("kennzeichnet Entwürfe, in Stufe C zum Gegenprüfen", () => {
     expect(lohnabrechnungPdfData(dokument(GGF, { entwurf: true })).entwurf).toBe("Entwurf – nicht festgeschrieben");
+    expect(lohnabrechnungPdfData(dokument(GGF, { entwurf: true, gegenpruefen: true })).entwurf).toMatch(/gegenprüfen/);
   });
 
   it("erzeugt ein PDF/A-3b, auch als Entwurf", () => {

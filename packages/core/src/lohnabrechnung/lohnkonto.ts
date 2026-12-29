@@ -1,4 +1,4 @@
-import { type Cents, toCsv } from "../money.ts";
+import { type Cents, formatDecimal, toCsv } from "../money.ts";
 
 /*
  * Lohnkonto je Arbeitnehmer und Kalenderjahr (§ 41 Abs. 1 EStG, https://www.gesetze-im-internet.de/estg/__41.html),
@@ -7,9 +7,10 @@ import { type Cents, toCsv } from "../money.ts";
  *   ändern sie sich im Jahr, auch ab wann. Haben hält die Merkmale je Abrechnung fest, die Änderung steht so in der Zeile.
  * - Abs. 2 Nr. 1 und 3: je Lohnabrechnung Tag der Lohnzahlung, Lohnzahlungszeitraum, Arbeitslohn (Barlohn; Sachbezüge
  *   rechnet Haben nicht) und die einbehaltene Lohnsteuer; dazu Soli und Kirchensteuer.
- * - Abs. 2 Nr. 4: steuerfreie Bezüge; Haben rechnet keine, die Spalte bleibt 0.
+ * - Abs. 1 Nr. 2: Frei- und Hinzurechnungsbetrag aus den ELStAM, mit den Merkmalen je Abrechnung.
+ * - Abs. 2 Nr. 4: steuerfreie Bezüge; das ist der Zuschuss zur privaten Kranken- und Pflegeversicherung (§ 3 Nr. 62 EStG).
  * - Abs. 2 Nr. 8: pauschal besteuerte Bezüge (§ 40a Abs. 2 EStG, Minijob) und die Pauschsteuer.
- * Freibeträge (Nr. 2), Freistellungsbescheinigungen (Nr. 3), Versorgungsbezüge (Nr. 4) und der Großbuchstabe U
+ * Freistellungsbescheinigungen (Abs. 1 Nr. 3), Versorgungsbezüge (Nr. 4) und der Großbuchstabe U
  * (Abs. 2 Nr. 2) kommen in den Fällen, die Haben abrechnet, nicht vor.
  * Aufbewahren bis zum Ablauf des sechsten Kalenderjahres nach der letzten eingetragenen Lohnzahlung (§ 41 Abs. 1 Satz 9 EStG).
  */
@@ -49,9 +50,11 @@ export interface LohnkontoZeile {
   svArbeitnehmer: Cents;
   svArbeitgeber: Cents;
   netto: Cents;
+  /** Einmalzahlung im Brutto (§ 41 Abs. 1 Satz 3 EStG: Art des Arbeitslohns) */
+  einmalig?: { bezeichnung: string; betrag: Cents };
 }
 
-type Betraege = Omit<LohnkontoZeile, "zahltag" | "monat" | "storno" | "merkmale">;
+type Betraege = Omit<LohnkontoZeile, "zahltag" | "monat" | "storno" | "merkmale" | "einmalig">;
 
 export interface Lohnkonto {
   jahr: number;
@@ -102,6 +105,9 @@ const SPALTEN = [
   "Netto",
 ];
 
+export const lohnkontoArt = (z: LohnkontoZeile): string =>
+  `${z.storno ? "Storno" : "Abrechnung"}${z.einmalig ? `, darin ${z.einmalig.bezeichnung} ${formatDecimal(z.einmalig.betrag)}` : ""}`;
+
 const datum = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 
 /** Lohnkonto als CSV (Semikolon, Dezimalkomma): Kopf mit den Angaben zur Person, dann je Zahlung eine Zeile und die Summe */
@@ -123,7 +129,7 @@ export function lohnkontoCsv(k: Lohnkonto): string {
   const zeilen = k.zeilen.map((z) => [
     datum(z.zahltag),
     `${String(z.monat).padStart(2, "0")}/${k.jahr}`,
-    z.storno ? "Storno" : "Abrechnung",
+    lohnkontoArt(z),
     z.merkmale,
     ...BETRAEGE.map((b) => z[b]),
   ]);

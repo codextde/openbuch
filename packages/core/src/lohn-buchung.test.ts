@@ -10,7 +10,7 @@ import { ACCOUNTS, EXPENSE_CATEGORIES, type Kontenrahmen, type PostingLine } fro
 import { carriesForward } from "./vortrag.ts";
 
 /*
- * Buchung einer festgeschriebenen Lohnabrechnung (docs/lohn-plan.md, PR 4). Konten aus dem DATEV-Kontenrahmen 2026
+ * Buchung einer festgeschriebenen Lohnabrechnung (docs/lohn-buchung.md). Konten aus dem DATEV-Kontenrahmen 2026
  * (SKR03 Art.-Nr. 11174, SKR04 Art.-Nr. 11175). Die Beträge kommen aus lohnabrechnung(); die Lohnsteuer des
  * Geschäftsführers (1.289,33 €) ist die des BMF-Steuerrechners (lohnabrechnung.test.ts).
  */
@@ -30,18 +30,14 @@ const GGF: LohnStammdaten = {
   minijob: { rvBefreit: false, pauschsteuer: true },
 };
 const MINIJOB: LohnStammdaten = { ...GGF, art: "minijob", monatsgehalt: 603_00, konfession: null, umlagen: { u1: 80, u2: 22 } };
-// Festgeschriebene Abrechnung aus dem Altbestand für die Nachbuchung.
-const BESTAND: LohnBuchungsAbrechnung = {
+const ANGESTELLT: LohnStammdaten = {
+  ...GGF,
   art: "beschaeftigt",
-  brutto: 4000_00,
-  lohnsteuer: 539_83,
-  soli: 0,
-  kirchensteuer: 0,
-  svArbeitnehmer: 820_00,
-  svArbeitgeber: 937_60,
-  pauschsteuer: 0,
-  netto: 2640_17,
-  auszahlung: 2640_17,
+  monatsgehalt: 4000_00,
+  konfession: null,
+  kv: { art: "gesetzlich", zusatzbeitrag: 310 },
+  pflege: { kinderlosenzuschlag: false, kinderUnter25: 4 },
+  umlagen: { u1: 160, u2: 44 },
 };
 
 function abrechnung(stammdaten: LohnStammdaten): LohnBuchungsAbrechnung {
@@ -96,7 +92,7 @@ describe("Lohnbuchung je Abrechnung", () => {
   });
 
   it("SKR03: Beschäftigter mit SV, Arbeitgeberanteile und Umlagen als gesetzliche soziale Aufwendungen", () => {
-    const a = BESTAND;
+    const a = abrechnung(ANGESTELLT);
     expect(zeilen(buche(a, "SKR03"))).toEqual([
       ["4120", 4000_00, 0],
       ["4130", 937_60, 0],
@@ -107,7 +103,7 @@ describe("Lohnbuchung je Abrechnung", () => {
   });
 
   it("SKR04: Beschäftigter, auch im Einzelunternehmen", () => {
-    expect(zeilen(buche(BESTAND, "SKR04", "einzelunternehmen"))).toEqual([
+    expect(zeilen(buche(abrechnung(ANGESTELLT), "SKR04", "einzelunternehmen"))).toEqual([
       ["6020", 4000_00, 0],
       ["6110", 937_60, 0],
       ["3720", 0, 2640_17],
@@ -139,15 +135,15 @@ describe("Lohnbuchung je Abrechnung", () => {
   });
 
   it.each(["SKR03", "SKR04"] as const)("%s: jede Buchung ist ausgeglichen und ohne Steuerschlüssel", (kr) => {
-    for (const a of [abrechnung(GGF), abrechnung(MINIJOB), BESTAND]) {
-      const lines = buche(a, kr);
+    for (const s of [GGF, MINIJOB, ANGESTELLT]) {
+      const lines = buche(abrechnung(s), kr);
       expect(lines.reduce((sum, l) => sum + l.debit - l.credit, 0)).toBe(0);
       expect(lines.every((l) => l.taxCode === null)).toBe(true);
     }
   });
 
   it("Storno: dieselben Zeilen mit getauschten Seiten", () => {
-    const lines = buche(BESTAND, "SKR04");
+    const lines = buche(abrechnung(ANGESTELLT), "SKR04");
     const storno = lohnStornoBuchung(lines);
     expect(zeilen(storno)).toEqual(lines.map((l) => [l.account, l.credit, l.debit]));
   });
@@ -157,13 +153,27 @@ describe("Lohnbuchung je Abrechnung", () => {
     expect(r).toEqual({ ok: false, meldung: expect.stringMatching(/Gesellschafter-Geschäftsführer.*GmbH und UG/) });
   });
 
-  it("Zuschuss zur privaten Krankenversicherung (Auszahlung über Netto) ist nicht unterstützt", () => {
-    const a = { ...BESTAND, auszahlung: BESTAND.netto + 100_00 };
-    expect(lohnBuchung(a, "SKR03", "gmbh")).toEqual({ ok: false, meldung: expect.stringMatching(/nicht unterstützt/) });
+  it.each([
+    ["SKR03", "4130", "1740"],
+    ["SKR04", "6110", "3720"],
+  ] as const)("%s: Zuschuss zur privaten Krankenversicherung ist Sozialaufwand und geht mit dem Netto an den Beschäftigten", (rahmen, sozial, verbLohn) => {
+    const ohne = abrechnung(ANGESTELLT);
+    const r = lohnBuchung({ ...ohne, auszahlung: ohne.netto + 340_00 }, rahmen, "gmbh");
+    if (!r.ok) throw new Error(r.meldung);
+    expect(r.lines.find((l) => l.account === sozial)?.debit).toBe(ohne.svArbeitgeber + 340_00);
+    expect(r.lines.find((l) => l.account === verbLohn)?.credit).toBe(ohne.netto + 340_00);
+    expect(r.lines.reduce((s, l) => s + l.debit - l.credit, 0)).toBe(0);
+  });
+
+  it("eine Auszahlung unter dem Netto oder ein Zuschuss außerhalb einer Beschäftigung ist nicht buchbar", () => {
+    const a = abrechnung(ANGESTELLT);
+    expect(lohnBuchung({ ...a, auszahlung: a.netto - 1 }, "SKR03", "gmbh").ok).toBe(false);
+    const m = abrechnung(MINIJOB);
+    expect(lohnBuchung({ ...m, auszahlung: m.netto + 1 }, "SKR03", "gmbh").ok).toBe(false);
   });
 
   it("lehnt Abrechnungen ab, deren Summen nicht aufgehen", () => {
-    const a = BESTAND;
+    const a = abrechnung(ANGESTELLT);
     expect(lohnBuchung({ ...a, netto: a.netto + 1 }, "SKR03", "gmbh").ok).toBe(false);
     expect(lohnBuchung({ ...a, pauschsteuer: 5_00 }, "SKR03", "gmbh").ok).toBe(false);
     expect(lohnBuchung({ ...a, lohnsteuer: -1 }, "SKR03", "gmbh").ok).toBe(false);

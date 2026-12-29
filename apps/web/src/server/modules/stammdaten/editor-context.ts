@@ -9,6 +9,7 @@ import { letterIssues, loadCompany, sellerIssues } from "./company.ts";
 import { contactPersonOptions } from "./contact-persons.ts";
 import { listContacts } from "./contacts.ts";
 import { contactsLastUsed } from "./contact-choices.ts";
+import { alleKontaktangaben } from "./kontaktangaben.ts";
 import { kleinunternehmerStand } from "./kleinunternehmer-verlauf.ts";
 import { loadDesign } from "./letterhead.ts";
 import { logoInfo } from "./logo.ts";
@@ -84,6 +85,7 @@ export async function editorContext(kind: "rechnung" | "angebot", status: "draft
       kind === "rechnung" ? kleinunternehmerStand() : Promise.resolve(undefined),
       markenprofileFuerEditor(),
     ]);
+  const angaben = await alleKontaktangaben();
   const { name, strasse, plz, ort, email, telefon, steuernummer, ustId, iban, bic, bank, kontoinhaber } = company;
   const vertrieb = role === "vertrieb";
   return {
@@ -91,6 +93,8 @@ export async function editorContext(kind: "rechnung" | "angebot", status: "draft
     contacts: (vertrieb ? contacts.filter((contact) => contact.isCustomer) : contacts).map((contact) => ({
       ...kontaktFuerRolle(contact, role),
       lastUsed: lastUsed.get(contact.id) ?? null,
+      /** Einmalkunde: Der Editor fragt dann nach dem Empfänger */
+      systemkontakt: angaben.get(contact.id)?.systemkontakt ?? null,
     })),
     /** Gültige Lastschriftmandate je Kunde (#445), für die Zahlungsart der Rechnung */
     mandates: vertrieb ? mandates.map((mandat) => ({ ...mandat, debtorIban: "" })) : mandates,

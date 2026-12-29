@@ -1,0 +1,107 @@
+---
+title: "Lohn abrechnen, festschreiben und stornieren"
+description: >-
+  Den Monat abrechnen, prüfen, zusammen festschreiben und stornieren, mit Entgeltabrechnung als PDF und Lohnkonto
+  je Jahr.
+---
+
+# Monat abrechnen
+
+Schon vor dem Abrechnen steht an jeder Person, was voraussichtlich brutto und netto herauskommt.
+
+1. Monat und Jahr rechts im Kopf wählen (‹ und › blättern nach Monaten).
+2. Den **Zahltag** eintragen.
+3. **Monat abrechnen** klicken.
+
+Für jeden Mitarbeiter, der im ganzen Monat beschäftigt ist, keine Abrechnung und keinen [Vermerk](lohn-mitarbeiter.md#kein-lohn-in-haben) hat, entsteht ein Entwurf. Ein geänderter Zahltag gilt auch für die Entwürfe des Monats, festgeschriebene Abrechnungen behalten ihren.
+
+Wer sich nicht rechnen lässt, bekommt keinen Entwurf; der Grund steht an seinem Namen:
+
+| Grund | Bedeutung |
+| --- | --- |
+| nicht hinterlegt | Für das Jahr fehlen Programmablaufplan oder Werte der Sozialversicherung |
+| nicht unterstützt | Ein Fall, den Haben [nicht unterstützt](lohn.md#was-haben-abrechnet), etwa ein Teilmonat |
+| ungültig | Eine Angabe passt nicht, etwa ein Minijob über der Verdienstgrenze des jeweiligen Jahres oder ein Monat außerhalb der Beschäftigung |
+
+Im Entwurf kannst du für diesen Monat ein anderes Entgelt eintragen und **Neu berechnen**. Über die Minijob-Grenze geht es nur mit einem unvorhergesehenen Grund, etwa einer Krankheitsvertretung, bis zum Doppelten der Grenze und höchstens zweimal in zwölf Monaten (§ 8 Abs. 1b SGB IV).
+
+## Einmalzahlungen
+
+Weihnachtsgeld, Urlaubsgeld, Prämie oder Tantieme trägst du im Entwurf unter **Einmalzahlung** mit Namen und Betrag ein, nicht im Entgelt. Haben rechnet sie nach eigenen Regeln:
+
+- **Lohnsteuer** als sonstiger Bezug aus dem voraussichtlichen Jahresarbeitslohn (§ 39b Abs. 3 EStG).
+- **Beiträge** bis zu den anteiligen Jahresgrenzen (§ 23a SGB IV), ohne die Umlagen U1 und U2.
+
+Dafür müssen alle Monate seit Januar oder dem Eintritt festgeschrieben sein. Begann die Beschäftigung im laufenden Jahr, trägst du den Lohn früherer Arbeitgeber aus der Lohnsteuerbescheinigung ein, ohne früheren Arbeitgeber 0.
+
+Nicht rechnet Haben eine Einmalzahlung, die
+
+- von Januar bis März gezahlt wird und über die anteilige Grenze geht. Sie gehört ins Vorjahr (Märzklausel, § 23a Abs. 4 SGB IV), und der Beitragsnachweis für Dezember ist zu ändern;
+- auf einen Wechsel der Beschäftigungsart oder einen Wiedereintritt im selben Jahr folgt;
+- eine privat versicherte Person bekommt, deren Entgelt unter der Beitragsbemessungsgrenze der Krankenversicherung liegt.
+
+## Prüfen und festschreiben
+
+Der Entwurf zeigt Brutto, Steuern, den Anteil zur Sozialversicherung, Netto, Auszahlung und was der Arbeitgeber zusätzlich trägt. **Entwurf ansehen (PDF)** zeigt die Entgeltabrechnung mit dem Vermerk „Entwurf“ im Kopf und groß und schräg über jeder Seite, wie bei [Rechnungsentwürfen](rechnungen-entwurf.md#entwurf-als-pdf).
+
+Ändern sich danach die Stammdaten, rechnest du den Entwurf neu; ein Entwurf lässt sich nach einer Rückfrage auch löschen.
+
+Die Karte **Prüfen und festschreiben** sieht vor dem Festschreiben den ganzen Monat durch und verlinkt jede Stelle:
+
+- **Fehlt:** verhindert das Festschreiben, etwa eine fehlende Anschrift, Steuer-ID oder Krankenkasse, ein Entwurf, der älter ist als die Stammdaten, oder ein Fall, den Haben nicht rechnet. Auch ein Entwurf für einen Monat, der als extern abgerechnet oder ruhend vermerkt ist, wird nicht festgeschrieben.
+- **Prüfen:** ein Lohn unter dem Mindestlohn (13,90 € ab 2026, 14,60 € ab 2027 je Stunde, gerechnet aus der Arbeitszeit der Woche mal 52 durch 12), ein Brutto oder Netto, das um mindestens 5 % vom Vormonat abweicht, und eine private Versicherung, deren Beiträge mit 0 € eingetragen sind.
+- **Offen:** hat Zeit, etwa die Versicherungsnummer, die Arbeitszeit oder die Betriebsnummer der Firma.
+
+Darunter schreibst du alle Entwürfe zusammen fest. Scheitert einer, bleiben die anderen festgeschrieben, und der Grund steht da.
+
+**Festschreiben** (mit einer Rückfrage im Dialog) setzt das PDF, speichert es mit der Abrechnung und sperrt beides. Haben lehnt das Festschreiben ab,
+
+- solange Anschrift oder Steuer-ID fehlen, in Stufe C zusätzlich die Krankenkasse mit Betriebsnummer,
+- solange du in Stufe C das [Gegenprüfen](lohn-angestellte.md#gegenprüfen) nicht bestätigt hast,
+- wenn die Stammdaten seit dem Entwurf geändert sind,
+- wenn die Rechnung jetzt ein anderes Ergebnis ergäbe, etwa weil sich das Bundesland in den Firmendaten geändert hat (Kirchensteuersatz, Pflegeversicherung in Sachsen) oder bei einer Einmalzahlung ein Monat davor.
+
+Im letzten Fall rechnest du den Entwurf neu. Eine fehlende Versicherungsnummer sperrt nicht, sie steht als Hinweis an der Abrechnung: Bei neuen Beschäftigten kommt sie oft erst später.
+
+Mit dem Festschreiben bucht Haben die Abrechnung ins Journal (siehe [Buchung](lohn-buchung.md#buchung)). Lässt sie sich nicht buchen, etwa weil das Jahr abgeschlossen ist, bleibt sie ein Entwurf.
+
+Festgeschriebene Abrechnungen sind wie Rechnungen und Buchungen in der Datenbank gesperrt und versiegelt; jede Änderung an Stammdaten, Lohnlauf und Abrechnung steht im Änderungsprotokoll (siehe [GoBD](buchhaltung-unveraenderbar.md)).
+
+## Was danach ansteht
+
+Sobald eine Abrechnung des Monats festgeschrieben ist, zeigt **Was jetzt ansteht** die Termine mit Betrag und Stand: Löhne überweisen, je Kasse den Beitragsnachweis und die Beiträge, neue Meldungen und die Lohnsteuer-Anmeldung.
+
+## Storno und Korrektur
+
+Eine festgeschriebene Abrechnung korrigierst du mit **Stornieren**. Haben
+
+- hält das Storno mit Tag und Grund in einer eigenen, versiegelten Zeile fest und lässt die Abrechnung selbst unverändert,
+- bucht gegen,
+- legt einen neuen Entwurf für denselben Monat an, wenn sich der Lohn mit den Stammdaten des Monats berechnen lässt. Eine Einmalzahlung übernimmt er. Der neue Entwurf verweist auf die stornierte Abrechnung; gebucht wird er erst, wenn du ihn festschreibst.
+
+## Entgeltabrechnung
+
+Das PDF ist die Abrechnung in Textform nach § 108 Abs. 1 GewO und als Bescheinigung nach § 108 Abs. 3 Satz 1 GewO gekennzeichnet (§ 1 Abs. 4 EntgBV). Es enthält die Angaben aus § 1 der Entgeltbescheinigungsverordnung:
+
+- Arbeitgeber, Beschäftigter mit Anschrift und Geburtsdatum, Versicherungsnummer, Beginn und im letzten Monat Ende der Beschäftigung, Abrechnungszeitraum mit Steuer- und SV-Tagen;
+- Steuerklasse, Kinderfreibeträge, Kirchensteuermerkmal und Steuer-ID; Beitragsgruppenschlüssel, Einzugsstelle, Kennziffer der Pflegeversicherung;
+- jeden Bezug mit Art und Wirkung auf Steuer-, SV- und Gesamtbrutto, die Bruttoentgelte und gesetzlichen Abzüge, laufend und einmalig getrennt, Netto und Auszahlungsbetrag;
+- zur Information, was der Arbeitgeber zusätzlich trägt.
+
+Das Kirchensteuermerkmal darf der Beschäftigte schwärzen (§ 2 Abs. 2 EntgBV).
+
+Die Datei heißt `Entgeltabrechnung-<Jahr>-<Monat>-<Nachname>-<Vorname>-<Firma>.pdf`, mit dem heutigen Namen aus den Firmendaten; ein Entwurf endet auf `-Entwurf.pdf`, ohne die Firma.
+
+## Lohnkonto
+
+Für jeden Mitarbeiter und jedes Jahr führt Haben das Lohnkonto (§ 41 Abs. 1 EStG) aus den festgeschriebenen Abrechnungen, als **PDF** oder **CSV** in der Mitarbeiterliste und auf der Seite des Mitarbeiters. Es enthält die Angaben nach § 4 LStDV:
+
+- Name, Geburtstag, Wohnung;
+- die Besteuerungsmerkmale mit Frei- und Hinzurechnungsbetrag, je Abrechnung, so ist eine Änderung im Jahr zu sehen;
+- je Lohnzahlung Tag, Zeitraum, Arbeitslohn mit Einmalzahlung, den steuerfreien Zuschuss zur privaten Versicherung, Lohnsteuer, Soli, Kirchensteuer, pauschal besteuerte Bezüge mit Pauschsteuer und die Beiträge zur Sozialversicherung.
+
+Die Spalte der Arbeitgeberbeiträge enthält Anteile und Umlagen, die Pauschsteuer steht nur in ihrer eigenen Spalte. Ein Storno steht mit negativen Beträgen am Tag des Stornos.
+
+Die Datei heißt `Lohnkonto-<Jahr>-<Nachname>-<Vorname>-<Firma>.pdf` bzw. `.csv`, mit dem heutigen Namen aus den Firmendaten.
+
+Aufbewahren musst du das Lohnkonto bis zum Ablauf des sechsten Kalenderjahres nach der letzten Lohnzahlung (§ 41 Abs. 1 Satz 9 EStG); das PDF nennt das Datum.

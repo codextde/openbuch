@@ -172,7 +172,8 @@ test("Lohn: Gesellschafter-Geschäftsführer anlegen, im laufenden Monat abrechn
   await form.getByLabel("Steuer-ID").fill("86095742719");
   await form.getByLabel("Kirchensteuermerkmal").selectOption("ev");
   await form.getByLabel("Zusatzbeitrag der Kasse in Prozent").fill("2,90");
-  await form.getByLabel(/Zuschlag für Kinderlose/).check();
+  // Ohne Kinder: mit Zuschlag für Kinderlose
+  await expect(form.getByRole("checkbox", { name: /Hat Kinder/ })).not.toBeChecked();
   await form.getByRole("button", { name: "Mitarbeiter anlegen" }).click();
   await page.waitForURL(/\/lohn$/);
 
@@ -354,7 +355,8 @@ test("Lohnsteuerbescheinigung: Austritt im Vormonat, Werte, Entwurf und Ausdruck
   await form.getByLabel("Steuer-ID").fill("47291830467");
   await form.getByLabel("Kirchensteuermerkmal").selectOption("ev");
   await form.getByLabel("Zusatzbeitrag der Kasse in Prozent").fill("2,90");
-  await form.getByLabel(/Zuschlag für Kinderlose/).check();
+  // Ohne Kinder: mit Zuschlag für Kinderlose
+  await expect(form.getByRole("checkbox", { name: /Hat Kinder/ })).not.toBeChecked();
   await form.getByRole("button", { name: "Mitarbeiter anlegen" }).click();
   await page.waitForURL(/\/lohn$/);
 
@@ -424,7 +426,7 @@ test("Lohnsteuerbescheinigung: Austritt im Vormonat, Werte, Entwurf und Ausdruck
 });
 
 /*
- * SV-Meldeportal im laufenden Monat (docs/lohn-plan.md, PR 6): Minijob ab dem Ersten anlegen, abrechnen und festschreiben;
+ * SV-Meldeportal im laufenden Monat (docs/lohn-sv.md): Minijob ab dem Ersten anlegen, abrechnen und festschreiben;
  * die Ausfüllliste zeigt den Beitragsnachweis an die Minijob-Zentrale und die Anmeldung, der Vermerk mit Protokoll
  * erledigt die Frist. Läuft nach der Lohnsteuerbescheinigung, damit deren Personalnummern unverändert bleiben. Beträge: 520 € × 13 % KV-Pauschale = 67,60 €, × 2 % Pauschsteuer = 10,40 €.
  */
@@ -483,7 +485,7 @@ test("SV-Meldeportal: Minijob abrechnen, Beitragsnachweis und Anmeldung abtippen
   await expect(anmeldung.getByRole("row", { name: /Meldegrund/ })).toContainText("10");
   await expect(anmeldung.getByRole("row", { name: /Versicherungsnummer/ })).toContainText("12030901A123");
   await expect(anmeldung.getByRole("row", { name: /^Beitragsgruppe/ })).toContainText("6100");
-  await expect(anmeldung.getByRole("row", { name: /Staatsangehörigkeit/ })).toContainText("kennt Haben nicht");
+  await expect(anmeldung.getByRole("row", { name: /Staatsangehörigkeit/ })).toContainText("Schlüssel im Portal wählen");
 
   // Abgabe vermerken, mit Protokoll aus dem Portal
   const vermerk = nachweis.getByRole("form", { name: /^Abgabe vermerken/ });

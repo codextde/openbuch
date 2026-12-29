@@ -5,7 +5,16 @@
  * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
-export { CsvImportError, csvImportOptionsSchema, previewCsvImport, runCsvImport, type CsvImportOptions, type CsvImportPreview } from "./csv-import.ts";
+export {
+  CsvImportError,
+  csvImportFehler,
+  csvImportOptionsSchema,
+  previewCsvImport,
+  runCsvImport,
+  type CsvImportOptions,
+  type CsvImportPreview,
+} from "./csv-import.ts";
 export { runExternalImport, type ExternalImportResult } from "./external-import.ts";
 export { ExternalImportError, validateExternalImport } from "./external-validation.ts";
 export { externalImportSchema, type ExternalImport } from "./external-schema.ts";
+export { kontakteAlsCsv } from "./kontakte-csv.ts";

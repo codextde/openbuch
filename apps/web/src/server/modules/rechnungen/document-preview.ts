@@ -45,6 +45,7 @@ import { db } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import {
   customLayoutFor,
+  mitEigenemLayout,
   mitEingebautemLayout,
   customLayoutJob,
   fontsForRender,
@@ -59,6 +60,7 @@ import {
 } from "../stammdaten/index.ts";
 import { deductedRefs } from "./advance-deductions.ts";
 import { withDeliveryNoteText } from "./delivery-note-text.ts";
+import { empfaengerSchema } from "./beleg-empfaenger.ts";
 import { vorschauKaeufer } from "./beleg-kaeufer.ts";
 import { draftSeller, lineLayoutOf } from "./invoice-document.ts";
 import { directDebitFor } from "./lastschrift.ts";
@@ -105,6 +107,7 @@ export const documentPreviewSchema = z.object({
   ...referenceFieldsSchema,
   // Unfertige Lieferanschrift beim Tippen: Die Vorschau zeigt sie erst, wenn sie vollständig ist
   deliveryAddress: deliveryAddressSchema.nullable().catch(null).default(null),
+  empfaenger: empfaengerSchema.nullable().catch(null).optional(),
   lines: z
     .array(
       z.object({
@@ -180,7 +183,7 @@ export type PreviewInput = z.output<typeof documentPreviewSchema>;
 
 export class DocumentPreviewError extends UserError {}
 
-export interface DocumentPreview extends RenderedSheet {
+export interface DocumentPreview extends Omit<RenderedSheet, "found"> {
   text: SheetTextPart[];
 }
 
@@ -317,11 +320,12 @@ export async function renderPreview(
   sheet: object,
   letterhead: Letterhead,
   text: () => SheetTextPart[],
-  /** Ungespeicherte Optionen der eingebauten Layouts aus dem Panel */
+  /** Ungespeicherte Optionen der Layouts aus dem Panel */
   layoutOptions?: Record<string, Record<string, string>>,
 ): Promise<DocumentPreview> {
-  const previewLetterhead = letterhead.backgroundPdf ? { ...letterhead, background: await backgroundPreview(letterhead.profil) } : letterhead;
+  const mitBild = letterhead.backgroundPdf ? { ...letterhead, background: await backgroundPreview(letterhead.profil) } : letterhead;
   const layout = await customLayoutFor(type, letterhead.profil);
+  const previewLetterhead = layout ? await mitEigenemLayout(layout, mitBild, layoutOptions?.[layout.id]) : mitBild;
   const job = layout
     ? await customLayoutJob(layout, dataForVersion(layout.schemaVersion, templateInputs(sheet, previewLetterhead)), previewLetterhead, await fontsForRender())
     : renderJob(template === "mahnung.typ" ? "mahnung" : "beleg", sheet, await mitEingebautemLayout(type, previewLetterhead, layoutOptions));

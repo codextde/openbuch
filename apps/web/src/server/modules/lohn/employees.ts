@@ -1,7 +1,12 @@
 import {
   BESCHAEFTIGUNGSARTEN,
+  currentMonth,
+  gerechneteBeitragsgruppen,
+  gerechnetePersonengruppe,
   isKapitalgesellschaft,
   KONFESSIONEN,
+  monatsgrenzen,
+  monatsname,
   type Beschaeftigungsart,
   type Konfession,
   type LohnStammdaten,
@@ -9,16 +14,27 @@ import {
   inCents,
 } from "@haben/core";
 import { isValidIban, isValidIdnr } from "@haben/elster";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import type { PayslipMitarbeiter } from "../../db/schema.ts";
+import type { LohnWerte, PersonAngaben } from "../../db/openbuch/lohn.ts";
 import { UserError } from "../../errors.ts";
 import { loadCompany } from "../stammdaten/index.ts";
+import {
+  type Employee,
+  imLaufendenMonat,
+  lohnZusatzFelder,
+  personAngabenSchema,
+  pflegeImMonat,
+  speichereAngaben,
+  speichereLohndaten,
+  werteVon,
+} from "./lohndaten.ts";
 
 /*
- * Stammdaten der Mitarbeiter (Lohn, docs/lohn-plan.md PR 3): Person, Lohnsteuerabzugsmerkmale (ELStAM, von Hand aus
+ * Stammdaten der Mitarbeiter (Lohn, docs/lohn-mitarbeiter.md): Person, Lohnsteuerabzugsmerkmale (ELStAM, von Hand aus
  * dem ELSTER-Portal), Sozialversicherung und Gehalt. Änderbar; eine Abrechnung hält den Stand fest, mit dem sie
  * gerechnet ist. Die Merkmale sind die, die § 4 Abs. 1 LStDV für das Lohnkonto und § 1 Abs. 1 EntgBV für die
  * Entgeltbescheinigung verlangen.
@@ -26,7 +42,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 
 export class LohnError extends UserError {}
 
-export type Employee = typeof schema.employees.$inferSelect;
+export type { Employee } from "./lohndaten.ts";
 
 const isoDate = z.iso.date("Datum im Format JJJJ-MM-TT");
 const cents = (label: string) =>
@@ -77,9 +93,7 @@ export const employeeSchema = z
       .enum(Object.keys(KONFESSIONEN) as [Konfession, ...Konfession[]])
       .nullable()
       .default(null),
-    art: z
-      .enum(Object.keys(BESCHAEFTIGUNGSARTEN) as [Beschaeftigungsart, ...Beschaeftigungsart[]])
-      .refine((art) => art !== "beschaeftigt", "Bitte extern abrechnen."),
+    art: z.enum(Object.keys(BESCHAEFTIGUNGSARTEN) as [Beschaeftigungsart, ...Beschaeftigungsart[]]),
     monatsgehalt: cents("Monatsgehalt").min(1, "Monatsgehalt fehlt"),
     krankenversicherung: z.enum(["gesetzlich", "privat"]).default("gesetzlich"),
     krankenkasse: z.string().trim().max(100).default(""),
@@ -110,6 +124,7 @@ export const employeeSchema = z
       .transform((s) => s.replace(/\s+/g, "").toUpperCase())
       .refine((s) => s === "" || isValidIban(s), "Die IBAN ist ungültig")
       .default(""),
+    ...lohnZusatzFelder,
   })
   .refine((e) => e.austritt === null || e.austritt >= e.eintritt, { message: "Der Austritt liegt vor dem Eintritt", path: ["austritt"] })
   .refine((e) => e.steuerklasse === 4 || e.faktor === 1000, { message: "Einen Faktor gibt es nur in Steuerklasse IV", path: ["faktor"] })
@@ -120,8 +135,9 @@ export const employeeSchema = z
 
 export type EmployeeInput = z.input<typeof employeeSchema>;
 
+/** Alle Mitarbeiter mit dem Stand des laufenden Monats */
 export async function listEmployees(q: Db | Tx = db): Promise<Employee[]> {
-  return q.select().from(schema.employees).orderBy(asc(schema.employees.personalnummer));
+  return imLaufendenMonat(q, await q.select().from(schema.employees).orderBy(asc(schema.employees.personalnummer)));
 }
 
 /** Ob je ein Mitarbeiter angelegt wurde, auch ein ausgetretener (Menüpunkt SV-Meldeportal) */
@@ -132,12 +148,24 @@ export async function hasEmployees(q: Db | Tx = db): Promise<boolean> {
 
 export async function getEmployee(id: string, q: Db | Tx = db): Promise<Employee | null> {
   const [row] = await q.select().from(schema.employees).where(eq(schema.employees.id, id));
-  return row ?? null;
+  return row ? (await imLaufendenMonat(q, [row]))[0]! : null;
 }
 
+export const saveOptionenSchema = z.object({
+  /** Monat, ab dem geänderte Lohndaten gelten; null berichtigt die, die heute gelten */
+  gueltigAb: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Monat im Format JJJJ-MM")
+    .nullable()
+    .default(null),
+  angaben: personAngabenSchema.nullable().default(null),
+});
+
 /** Legt einen Mitarbeiter an (id null) oder ändert ihn; gibt die id zurück */
-export async function saveEmployee(actor: string, id: string | null, input: EmployeeInput): Promise<string> {
+export async function saveEmployee(actor: string, id: string | null, input: EmployeeInput, optionen: z.input<typeof saveOptionenSchema> = {}): Promise<string> {
   const data = employeeSchema.parse(input);
+  const { gueltigAb, angaben } = saveOptionenSchema.parse(optionen);
+  const { year, month } = currentMonth();
   // Wie die Buchung (lohnBuchung in @haben/core): im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme. Ein
   // Bestand aus der Zeit vor der Rechtsform bleibt änderbar, etwa für den Austritt; das Formular bietet seine Art weiter an.
   if (data.art === "ggf" && !isKapitalgesellschaft((await loadCompany()).rechtsform) && (!id || (await getEmployee(id))?.art !== "ggf")) {
@@ -145,25 +173,63 @@ export async function saveEmployee(actor: string, id: string | null, input: Empl
   }
   return withActor(actor, async (tx) => {
     if (id) {
-      const [bisher] = await tx.select({ art: schema.employees.art }).from(schema.employees).where(eq(schema.employees.id, id)).for("update");
-      if (bisher?.art === "beschaeftigt") throw new LohnError("Stufe C ist Altbestand. Bitte extern abrechnen.");
-      const [row] = await tx
+      const [vorher] = await tx.select().from(schema.employees).where(eq(schema.employees.id, id)).for("update");
+      if (!vorher) throw new LohnError("Den Mitarbeiter gibt es nicht.");
+      if (data.austritt !== vorher.austritt) await pruefeAustritt(tx, id, data.austritt);
+      const heute = await speichereLohndaten(tx, vorher, geaenderteWerte(data, angaben), gueltigAb && `${gueltigAb}-01`);
+      await tx
         .update(schema.employees)
-        .set({ ...data, updatedAt: new Date() })
-        .where(eq(schema.employees.id, id))
-        .returning({ id: schema.employees.id });
-      if (!row) throw new LohnError("Den Mitarbeiter gibt es nicht.");
-      return row.id;
+        .set({ ...spalten({ ...data, ...heute }), ...pflegeImMonat(data, angaben, year, month), updatedAt: new Date() })
+        .where(eq(schema.employees.id, id));
+      if (angaben) await speichereAngaben(tx, id, angaben);
+      return id;
     }
     // Personalnummern fortlaufend; nacheinander, damit zwei gleichzeitige Anlagen nicht dieselbe ziehen
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('haben.personalnummer'))`);
     const [last] = await tx.select({ n: sql<number>`coalesce(max(${schema.employees.personalnummer}), 0)::int` }).from(schema.employees);
     const [row] = await tx
       .insert(schema.employees)
-      .values({ ...data, personalnummer: (last?.n ?? 0) + 1 })
-      .returning({ id: schema.employees.id });
+      .values({ ...spalten(data), ...pflegeImMonat(data, angaben, year, month), personalnummer: (last?.n ?? 0) + 1 })
+      .returning();
+    await speichereLohndaten(tx, row!, werteVon(data), null);
+    if (angaben) await speichereAngaben(tx, row!.id, angaben);
     return row!.id;
   });
+}
+
+/** Letzte festgeschriebene, nicht stornierte Abrechnung */
+export async function letzteFestgeschriebene(q: Db | Tx, employeeId: string): Promise<{ year: number; month: number } | null> {
+  const p = schema.payslips;
+  const [letzte] = await q
+    .select({ year: p.year, month: p.month })
+    .from(p)
+    .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
+    .where(and(eq(p.employeeId, employeeId), isNotNull(p.lockedAt), isNull(schema.payslipCancellations.id)))
+    .orderBy(desc(p.year), desc(p.month))
+    .limit(1);
+  return letzte ?? null;
+}
+
+/** Ein Austritt vor dem Ende des letzten festgeschriebenen Monats widerspricht dessen Abrechnung, sie rechnet ganze Monate */
+export async function pruefeAustritt(q: Db | Tx, employeeId: string, austritt: string | null): Promise<void> {
+  if (austritt === null) return;
+  const letzte = await letzteFestgeschriebene(q, employeeId);
+  if (letzte && austritt < monatsgrenzen(letzte.year, letzte.month).letzter) {
+    throw new LohnError(
+      `Für ${monatsname(letzte.year, letzte.month)} ist schon ein ganzer Monat festgeschrieben. Storniere die Abrechnung, bevor du ein früheres Ende einträgst.`,
+    );
+  }
+}
+
+/** Mit erfassten Kindern zeigt das Formular ihre Folgen im laufenden Monat; das ist keine Änderung der Fassung */
+function geaenderteWerte(data: z.output<typeof employeeSchema>, angaben: PersonAngaben | null): Partial<LohnWerte> {
+  const { kinderUnter25, kinderlosenzuschlag, ...werte } = werteVon(data);
+  return angaben?.kinder ? werte : { ...werte, kinderUnter25, kinderlosenzuschlag };
+}
+
+/** Ohne die Felder, die nur in den Fassungen stehen (lohndaten.ts) */
+function spalten(data: z.output<typeof employeeSchema>) {
+  return Object.fromEntries(Object.entries(data).filter(([k]) => !(k in lohnZusatzFelder))) as Omit<typeof data, keyof typeof lohnZusatzFelder>;
 }
 
 const monat = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Monat im Format JJJJ-MM");
@@ -206,19 +272,30 @@ export function lohnStammdaten(e: Employee): LohnStammdaten {
     faktor: e.faktor,
     kinderfreibetraege: e.kinderfreibetraege,
     konfession: e.konfession,
-    kv:
-      e.krankenversicherung === "privat"
-        ? { art: "privat", basisbeitrag: e.pkvBasisbeitrag, arbeitgeberzuschuss: e.pkvZuschuss }
-        : { art: "gesetzlich", zusatzbeitrag: e.zusatzbeitrag },
+    kv: krankenversicherung(e),
     pflege: { kinderlosenzuschlag: e.kinderlosenzuschlag, kinderUnter25: e.kinderUnter25 },
     umlagen: { u1: e.u1Satz, u2: e.u2Satz },
     minijob: { rvBefreit: e.rvBefreit, pauschsteuer: e.pauschsteuer },
+    ...(e.freibetrag ? { freibetrag: e.freibetrag } : {}),
+    ...(e.hinzurechnung ? { hinzurechnung: e.hinzurechnung } : {}),
+    ...(e.sonderzahlungen ? { sonderzahlungen: e.sonderzahlungen } : {}),
+    ...(e.uebergangsbereich ? {} : { uebergangsbereich: false }),
   };
+}
+
+function krankenversicherung(e: Employee): LohnStammdaten["kv"] {
+  const beschaeftigt = e.art === "beschaeftigt";
+  if (e.krankenversicherung === "gesetzlich")
+    return { art: "gesetzlich", zusatzbeitrag: e.zusatzbeitrag, ...(beschaeftigt ? { freiwillig: e.kvFreiwillig } : {}) };
+  // Den Zuschuss Beschäftigter rechnet die Sozialversicherung aus den tatsächlichen Beiträgen
+  return beschaeftigt
+    ? { art: "privat", basisbeitrag: e.pkvBasisbeitrag, arbeitgeberzuschuss: 0, beitragKv: e.pkvBeitragKv, beitragPv: e.pkvBeitragPv }
+    : { art: "privat", basisbeitrag: e.pkvBasisbeitrag, arbeitgeberzuschuss: e.pkvZuschuss };
 }
 
 /** Stand der Stammdaten, den eine Abrechnung festhält */
 export function payslipMitarbeiter(e: Employee): PayslipMitarbeiter {
-  return {
+  const m: PayslipMitarbeiter = {
     personalnummer: e.personalnummer,
     vorname: e.vorname,
     nachname: e.nachname,
@@ -237,30 +314,37 @@ export function payslipMitarbeiter(e: Employee): PayslipMitarbeiter {
     iban: e.iban,
     lohn: lohnStammdaten(e),
   };
+  // Ohne eigene Schlüssel die, mit denen gerechnet wird
+  return {
+    ...m,
+    personengruppe: m.personengruppe || (gerechnetePersonengruppe(m) ?? ""),
+    beitragsgruppen: m.beitragsgruppen || (gerechneteBeitragsgruppen(m) ?? ""),
+  };
 }
 
 /**
  * Angaben, die für eine Entgeltbescheinigung fehlen (§ 1 Abs. 1 EntgBV): Anschrift, Steuer-ID, bei Beschäftigten mit
- * Sozialversicherung Versicherungsnummer, Beitragsgruppen und Einzugsstelle. Die Abrechnung lässt sich trotzdem rechnen;
- * festschreiben lässt Haben erst, wenn nichts fehlt.
+ * Sozialversicherung die Einzugsstelle. Die Abrechnung lässt sich trotzdem rechnen; festschreiben lässt Haben erst, wenn
+ * nichts fehlt. Die Versicherungsnummer sperrt nicht, sie steht als Hinweis an der Abrechnung: Bei neuen Beschäftigten
+ * fehlt sie oft noch und lässt sich bei der Datenstelle der Rentenversicherung abfragen (§ 28a Abs. 3a SGB IV).
  */
 export function fehlendeAngaben(m: PayslipMitarbeiter): string[] {
   const fehlt: string[] = [];
   if (!m.strasse || !m.plz || !m.ort) fehlt.push("Anschrift");
   if (!m.steuerId) fehlt.push("Steuer-ID");
-  if (m.lohn.art === "minijob") {
-    if (!m.svNummer) fehlt.push("Versicherungsnummer");
-    if (!m.beitragsgruppen) fehlt.push("Beitragsgruppenschlüssel");
-    if (!m.personengruppe) fehlt.push("Personengruppe");
-  }
+  // Im Minijob ist die Minijob-Zentrale Einzugsstelle, sonst die Krankenkasse
+  if (m.lohn.art === "beschaeftigt" && (!m.krankenkasse || !m.krankenkasseBetriebsnummer)) fehlt.push("Krankenkasse mit Betriebsnummer");
   return fehlt;
 }
 
 /** Hinweise, die die Abrechnung nicht verhindern */
 export function hinweiseZuStammdaten(m: PayslipMitarbeiter): string[] {
+  if (m.lohn.art !== "ggf" && !m.svNummer) {
+    return ["Die Versicherungsnummer fehlt noch. Trag sie nach, sobald sie da ist; die nächste Abrechnung nennt sie dann."];
+  }
   if (m.lohn.art !== "ggf" || m.statusfeststellung === "versicherungsfrei") return [];
   if (m.statusfeststellung === "versicherungspflichtig") {
-    return ["Die Statusfeststellung hat Versicherungspflicht ergeben. Bitte extern abrechnen."];
+    return ["Die Statusfeststellung hat Versicherungspflicht ergeben: als sozialversicherungspflichtig Beschäftigten abrechnen."];
   }
   return [
     "Ohne Beiträge zur Sozialversicherung, solange die Statusfeststellung (§ 7a SGB IV) keine Versicherungsfreiheit ergeben hat; das Ergebnis der Clearingstelle in den Stammdaten eintragen.",

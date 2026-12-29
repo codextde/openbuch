@@ -10,14 +10,14 @@
 # Compose-Datei im Container haben-backup läuft (docs/truenas.md, Backup).
 
 x-backup: &backup
-  image: tristanteu/haben-backup:latest
+  image: ghcr.io/codextde/openbuch-backup:latest
   depends_on:
     db:
       condition: service_healthy
   environment:
     # Passwort der Datenbank für pg_dump und psql, auch bei docker compose exec
     PGPASSFILE: /run/haben/pgpass
-    # Standard: Volume backups auf diesem Server. Besser ein zweites System: s3:… oder rest:… (docs/installation-backup.md)
+    # Standard: Volume backups auf diesem Server. Besser ein zweites System: s3:… oder rest:… (docs/installation-backup-ziel.md)
     RESTIC_REPOSITORY: /backups
     RESTIC_PASSWORD_FILE: /run/haben/backup-passwort
     BACKUP_HOST: haben
@@ -29,13 +29,13 @@ x-backup: &backup
     AWS_SECRET_ACCESS_KEY: ""
     # Region für S3, sonst leer; für Cloudflare R2 auto
     AWS_DEFAULT_REGION: ""
-    # Pfad der rclone-Konfiguration im Container, nur für ein rclone:Ziel (docs/installation-backup.md)
+    # Pfad der rclone-Konfiguration im Container, nur für ein rclone:Ziel (docs/installation-backup-ziel.md)
     RCLONE_CONFIG: "/var/lib/haben-backup/rclone.conf"
 
 services:
   # Erzeugt beim ersten Start die Schlüssel und zeigt bei jedem Start die beiden, die du sichern musst
   schluessel:
-    image: tristanteu/haben-backup:latest
+    image: ghcr.io/codextde/openbuch-backup:latest
     container_name: haben-schluessel
     restart: "no"
     volumes:
@@ -66,7 +66,7 @@ services:
 
   db:
     # postgres mit automatischem Upgrade älterer Bestände beim Start (deploy/db)
-    image: tristanteu/haben-db:latest
+    image: ghcr.io/codextde/openbuch-db:latest
     container_name: haben-db
     restart: unless-stopped
     depends_on:
@@ -86,7 +86,7 @@ services:
       start_period: 10m
 
   app:
-    image: tristanteu/haben:latest
+    image: ghcr.io/codextde/openbuch:latest
     container_name: haben-app
     restart: unless-stopped
     depends_on:
@@ -121,8 +121,8 @@ services:
       ERIC_AUTO_INSTALL: ""
       # Optional: eigene Hersteller-ID, erst nach erfolgreicher Testübermittlung
       ELSTER_HERSTELLER_ID: ""
-      # Kontoabruf über FinTS: eigene Registrierungsnummer der Deutschen Kreditwirtschaft, nur als Ersatz für die
-      # Nummer, die das Image mitbringt
+      # Kontoabruf über FinTS: eigene Registrierungsnummer der Deutschen Kreditwirtschaft;
+      # ohne sie bleibt FinTS aus
       FINTS_PRODUKT_ID: ""
       HABEN_CSP: "report-only"
       FILE_CHECK_TIME: ""
@@ -133,7 +133,7 @@ services:
       HABEN_FIRMEN: ""
       # Optional: KI-Auslesung von Belegen mit Claude (Anthropic-API)
       ANTHROPIC_API_KEY: ""
-      # Oder über eine OpenAI-kompatible Schnittstelle (Ollama, OpenRouter, …), siehe docs/installation-anbindungen.md
+      # Oder über eine OpenAI-kompatible Schnittstelle (Ollama, OpenRouter, …), siehe docs/installation-ki.md
       EXTRACTION_BASE_URL: ""
       EXTRACTION_MODEL: ""
       EXTRACTION_API_KEY: ""

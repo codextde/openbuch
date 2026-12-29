@@ -8,7 +8,7 @@ import { EricGeprueftClient } from "../../test-eric.ts";
 import type { EmployeeInput } from "./employees.ts";
 
 /*
- * Lohnsteuer-Anmeldung mit Postgres (docs/lohn-plan.md, PR 5): Kennzahlen aus den festgeschriebenen Abrechnungen nach
+ * Lohnsteuer-Anmeldung mit Postgres (docs/lohn-steueranmeldung.md): Kennzahlen aus den festgeschriebenen Abrechnungen nach
  * Zahltag, Anmeldungszeitraum, Prüfen und Senden, Sperre der Übermittlungen, Berichtigung nach Storno, Frist und der
  * Vorschlag im Bankabgleich. SKR03 und SKR04, Ist und Soll; die Anmeldung hängt vom Kontenrahmen nicht ab.
  */
@@ -33,13 +33,13 @@ const GGF: EmployeeInput = {
   iban: "DE89 3704 0044 0532 0130 00",
 };
 
-const ZWEITER_GGF: EmployeeInput = {
+const ANGESTELLT: EmployeeInput = {
   ...GGF,
   vorname: "Max",
   nachname: "Beispiel",
   steuerId: "47291830467",
   konfession: "rk",
-  art: "ggf",
+  art: "beschaeftigt",
   monatsgehalt: 4000_00,
   zusatzbeitrag: 310,
   krankenkasse: "Techniker Krankenkasse",
@@ -52,11 +52,11 @@ const ZWEITER_GGF: EmployeeInput = {
   beitragsgruppen: "1111",
   taetigkeitsschluessel: "431143111",
   svNummer: "12120480m123",
-  statusfeststellung: "versicherungsfrei",
+  statusfeststellung: "",
 };
 
 const MINIJOB: EmployeeInput = {
-  ...ZWEITER_GGF,
+  ...ANGESTELLT,
   vorname: "Mia",
   nachname: "Aushilfe",
   steuerId: "57549285017",
@@ -64,7 +64,7 @@ const MINIJOB: EmployeeInput = {
   art: "minijob",
   monatsgehalt: 603_00,
   personengruppe: "109",
-  beitragsgruppen: "6500",
+  beitragsgruppen: "6100",
   u1Satz: 80,
   u2Satz: 22,
   kinderUnter25: 0,
@@ -104,7 +104,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnsteuer-Anmeldung (Postgres)", () => {
   async function abrechnen(year: number, month: number, zahltag: string) {
     await lohn.abrechnen(actor, { year, month, zahltag });
     const drafts = await sql<{ id: string }[]>`select id from payslips where year = ${year} and month = ${month} and locked_at is null`;
-    for (const d of drafts) await lohn.festschreiben(actor, { id: d.id }, zahltag);
+    for (const d of drafts) await lohn.festschreiben(actor, { id: d.id, gegengeprueft: true }, zahltag);
   }
 
   let lastXml = "";
@@ -138,7 +138,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnsteuer-Anmeldung (Postgres)", () => {
     "%s, %s: Lohnsteuer, Soli und Kirchensteuer je Konfession aus den festgeschriebenen Abrechnungen, Minijob nur als Arbeitnehmer",
     async (kontenrahmen, versteuerung) => {
       await firma(kontenrahmen, versteuerung);
-      for (const e of [GGF, ZWEITER_GGF, MINIJOB]) await lohn.saveEmployee(actor, null, e);
+      for (const e of [GGF, ANGESTELLT, MINIJOB]) await lohn.saveEmployee(actor, null, e);
       await abrechnen(2026, 10, "2026-10-28");
 
       const o = await lohn.lstaOverview(oktober, "2026-11-05");
@@ -338,7 +338,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnsteuer-Anmeldung (Postgres)", () => {
 
   it("Anmeldungszeitraum bleibt nach einer Echtübermittlung, auch wenn sich der Vorschlag danach ändert", async () => {
     await firma("SKR03", "soll");
-    await lohn.saveEmployee(actor, null, { ...ZWEITER_GGF, monatsgehalt: 2000_00 });
+    await lohn.saveEmployee(actor, null, { ...ANGESTELLT, monatsgehalt: 2000_00 });
     await abrechnen(2026, 10, "2026-10-28");
     // Erste Buchung am 31.10.2026, November noch nicht abgerechnet: kein Vorschlag, monatlich
     expect(await lohn.turnusDesJahres(2026)).toMatchObject({ turnus: "monatlich", vorschlag: null });

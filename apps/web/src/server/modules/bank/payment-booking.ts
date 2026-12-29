@@ -36,6 +36,7 @@ import { belegTotals } from "../umsatzsteuer/index.ts";
 import { vorsteuerAusgleich } from "./vorsteuer-ausgleich.ts";
 import { zahlungMitAusbuchung } from "./ausbuchung-anteile.ts";
 import { settledOn } from "./settled-amounts.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /** Ein stornierter Beleg (#237) ist erledigt: keine Zahlung, kein Skonto, keine Kursdifferenz mehr */
 export async function assertNotCancelled(tx: Tx, documentId: string): Promise<void> {
@@ -92,7 +93,10 @@ export async function lockPaymentTargets(tx: Tx, targets: readonly PaymentTarget
   if (mitIban.length) {
     const i = schema.invoices;
     const c = schema.contacts;
-    const contacts = tx.select({ id: i.contactId }).from(i).where(inArray(i.id, mitIban));
+    const contacts = tx
+      .select({ id: heutigerKontakt(i.id, i.contactId) })
+      .from(i)
+      .where(inArray(i.id, mitIban));
     await tx.select({ id: c.id }).from(c).where(inArray(c.id, contacts)).orderBy(asc(c.id)).for("no key update");
   }
   await lockTargetRows(tx, schema.vatReturns, ids("vatReturnId"));

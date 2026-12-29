@@ -1,8 +1,9 @@
-import { BESCHAEFTIGUNGSARTEN, KONFESSIONEN, lohnkonto, lohnkontoCsv, type Lohnkonto, type LohnkontoZeile, type LohnStammdaten } from "@haben/core";
+import { BESCHAEFTIGUNGSARTEN, formatEuro, KONFESSIONEN, lohnkonto, lohnkontoCsv, type Lohnkonto, type LohnkontoZeile, type LohnStammdaten } from "@haben/core";
 import { buildLohnkontoPdf, companyFilename, namePart } from "@haben/dokumente";
 import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { abrechnungPdf } from "./abrechnung-pdf.ts";
+import { einmalzahlungVon } from "./einmalzahlung.ts";
 import { type Employee, getEmployee, payslipMitarbeiter } from "./employees.ts";
 import { abrechnungenDesJahres, getPayslip } from "./payroll.ts";
 import { generatedPdf } from "../../erzeugtes-pdf.ts";
@@ -15,11 +16,20 @@ import { generatedPdf } from "../../erzeugtes-pdf.ts";
 const STEUERKLASSEN = ["", "I", "II", "III", "IV", "V", "VI"];
 const zahl = (tausendstel: number) => (tausendstel / 1000).toLocaleString("de-DE", { maximumFractionDigits: 3 });
 
-/** Allgemeine Besteuerungsmerkmale, ausführlich für den Kopf und kurz je Zeile */
+/** Allgemeine Besteuerungsmerkmale mit Frei- und Hinzurechnungsbetrag (§ 4 Abs. 1 LStDV), ausführlich für den Kopf und kurz je Zeile */
 function merkmale(l: LohnStammdaten, kurz = false): string {
   const klasse = `${STEUERKLASSEN[l.steuerklasse]}${l.faktor !== 1000 ? ` mit Faktor ${zahl(l.faktor)}` : ""}`;
-  if (kurz) return `StKl ${klasse}, Kfb ${zahl(l.kinderfreibetraege)}, ${l.konfession ?? "--"}`;
-  return `Steuerklasse ${klasse}, Kinderfreibeträge ${zahl(l.kinderfreibetraege)}, ${l.konfession ? KONFESSIONEN[l.konfession] : "keine Kirchensteuer"}`;
+  const betraege = [
+    ...(l.freibetrag ? [`${kurz ? "Frb" : "Freibetrag"} ${formatEuro(l.freibetrag)} im Monat`] : []),
+    ...(l.hinzurechnung ? [`${kurz ? "Hzb" : "Hinzurechnungsbetrag"} ${formatEuro(l.hinzurechnung)} im Monat`] : []),
+  ];
+  if (kurz) return [`StKl ${klasse}`, `Kfb ${zahl(l.kinderfreibetraege)}`, l.konfession ?? "--", ...betraege].join(", ");
+  return [
+    `Steuerklasse ${klasse}`,
+    `Kinderfreibeträge ${zahl(l.kinderfreibetraege)}`,
+    l.konfession ? KONFESSIONEN[l.konfession] : "keine Kirchensteuer",
+    ...betraege,
+  ].join(", ");
 }
 
 function sozialversicherung(m: PayslipMitarbeiter): string {
@@ -38,6 +48,7 @@ function sozialversicherung(m: PayslipMitarbeiter): string {
 type Abrechnung = Awaited<ReturnType<typeof abrechnungenDesJahres>>[number];
 
 function zeilen(a: Abrechnung): LohnkontoZeile[] {
+  const einmal = einmalzahlungVon(a);
   const zeile: LohnkontoZeile = {
     zahltag: a.zahltag,
     monat: a.month,
@@ -45,7 +56,8 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
     merkmale: merkmale(a.mitarbeiter.lohn, true),
     brutto: a.brutto,
     steuerBrutto: a.steuerBrutto,
-    steuerfrei: 0,
+    // Der Zuschuss zur privaten Kranken- und Pflegeversicherung, steuerfrei nach § 3 Nr. 62 EStG
+    steuerfrei: a.auszahlung - a.netto,
     pauschalBrutto: a.pauschalBrutto,
     lohnsteuer: a.lohnsteuer,
     soli: a.soli,
@@ -55,6 +67,7 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
     // `svArbeitgeber` der Abrechnung enthält die Pauschsteuer; sie hat im Lohnkonto ihre eigene Spalte
     svArbeitgeber: a.svArbeitgeber - a.pauschsteuer,
     netto: a.netto,
+    ...(einmal ? { einmalig: { bezeichnung: einmal.bezeichnung, betrag: einmal.betrag } } : {}),
   };
   if (!a.storno) return [zeile];
   const negativ = (n: number) => -n;
@@ -66,6 +79,7 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
       storno: true,
       brutto: negativ(zeile.brutto),
       steuerBrutto: negativ(zeile.steuerBrutto),
+      steuerfrei: negativ(zeile.steuerfrei),
       pauschalBrutto: negativ(zeile.pauschalBrutto),
       lohnsteuer: negativ(zeile.lohnsteuer),
       soli: negativ(zeile.soli),
@@ -74,6 +88,7 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
       svArbeitnehmer: negativ(zeile.svArbeitnehmer),
       svArbeitgeber: negativ(zeile.svArbeitgeber),
       netto: negativ(zeile.netto),
+      ...(zeile.einmalig ? { einmalig: { ...zeile.einmalig, betrag: negativ(zeile.einmalig.betrag) } } : {}),
     },
   ];
 }

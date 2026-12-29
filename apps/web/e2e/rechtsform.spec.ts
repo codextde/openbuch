@@ -4,7 +4,7 @@ import { gehe } from "./warten.ts";
 import { optionList } from "./pick-option.ts";
 
 /*
- * Anzeige nach Rechtsform im Einzelunternehmen aus dem Grundbestand: nichts, was es nur in GmbH und UG gibt (docs/einrichtung.md,
+ * Anzeige nach Rechtsform im Einzelunternehmen aus dem Grundbestand: nichts, was es nur in GmbH und UG gibt (docs/einrichtung-rechtsform.md,
  * Abschnitt Rechtsform). Das Gegenstück für die GmbH steht in gmbh-abschluss.spec.ts.
  */
 
@@ -14,7 +14,7 @@ test("Einzelunternehmen: Lohn ohne Gesellschafter-Geschäftsführer, Journal ohn
   // Einen Gesellschafter-Geschäftsführer gibt es nur in einer Kapitalgesellschaft; der Lohn des Inhabers ist eine Entnahme
   await gehe(page, "/lohn/mitarbeiter/neu");
   const art = page.getByLabel("Art der Beschäftigung");
-  await expect(art.getByRole("option")).toHaveText(["Minijob (geringfügig entlohnt)"]);
+  await expect(art.getByRole("option")).toHaveText(["Minijob (geringfügig entlohnt)", "Sozialversicherungspflichtig beschäftigt"]);
   await expect(art).toHaveValue("minijob");
   await expect(page.getByLabel("Statusfeststellung (§ 7a SGB IV)")).toHaveCount(0);
 

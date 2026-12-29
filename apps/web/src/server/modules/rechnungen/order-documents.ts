@@ -13,6 +13,7 @@ import type { UnitLabel } from "@haben/core";
 import { asc, eq } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { type Company, loadCompany, loadLetterhead, standardTexte, withCustomLayout } from "../stammdaten/index.ts";
+import { kontaktIdZumBeleg } from "./beleg-zuordnen.ts";
 import { orderLines } from "./quote-calculation.ts";
 import { withCurrentBuyer, withCurrentSeller } from "./invoice-document.ts";
 import { quoteChoices } from "./quote-choices.ts";
@@ -44,7 +45,18 @@ export async function acceptedQuote(id: string, tx?: Tx) {
   if (quote.decision !== "angenommen" || !quote.decidedAt) throw new OrderDocumentError("Das Angebot ist nicht als angenommen markiert.");
   const lines = await q.select().from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, id)).orderBy(asc(schema.quoteLines.position));
   const choices = await quoteChoices(id, q);
-  return { quote: { ...quote, number: quote.number, seller: quote.seller, buyer: quote.buyer, decidedAt: quote.decidedAt }, lines, choices };
+  return {
+    quote: {
+      ...quote,
+      contactId: await kontaktIdZumBeleg(quote, q),
+      number: quote.number,
+      seller: quote.seller,
+      buyer: quote.buyer,
+      decidedAt: quote.decidedAt,
+    },
+    lines,
+    choices,
+  };
 }
 
 type AcceptedQuote = Awaited<ReturnType<typeof acceptedQuote>>;

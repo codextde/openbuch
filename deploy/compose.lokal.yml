@@ -1,0 +1,11 @@
+# „Nur auf diesem Rechner“ (deploy/einrichten.sh): ohne Domain und ohne Caddy, die App nur auf 127.0.0.1.
+# http://localhost gilt im Browser als sicher, Passkeys gehen dort ohne HTTPS (W3C, Secure Contexts, 3.1).
+services:
+  app:
+    environment:
+      BETTER_AUTH_URL: http://localhost:${OPENBUCH_PORT:-3000}
+    ports:
+      - "127.0.0.1:${OPENBUCH_PORT:-3000}:3000"
+
+  caddy:
+    profiles: [ohne-caddy]

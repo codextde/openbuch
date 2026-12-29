@@ -13,7 +13,8 @@ import { gemeinsameKostenstellen } from "./kostenstellen-vorgabe.ts";
 import { contactIdByName } from "./own-invoice.ts";
 import { loadPositionen } from "./positionen.ts";
 import { rechnungZurDatei } from "./rechnung-zur-datei.ts";
-import { GUTSCHRIFT_GRUND, inVorlageLautKi } from "./vorlagegrundlage.ts";
+import { AUSGANGSRECHNUNG_GRUND, GUTSCHRIFT_GRUND, inVorlageLautKi } from "./vorlagegrundlage.ts";
+import { empfaengerDerEigenen, vorhandeneRechnung } from "./eigene-rechnung.ts";
 
 /*
  * Erhaltene Gutschrift aus einem Beleg übernehmen (#2584): Die Datei liegt schon in Haben; sie wird als wartende
@@ -23,38 +24,50 @@ import { GUTSCHRIFT_GRUND, inVorlageLautKi } from "./vorlagegrundlage.ts";
 
 const RATES = new Set<number>(TAX_RATES);
 
+const ARTEN = {
+  gutschrift: { erkannt: "gutschrift", wort: "Gutschrift", grund: GUTSCHRIFT_GRUND },
+  rechnung: { erkannt: "eigeneRechnung", wort: "eigene Rechnung", grund: AUSGANGSRECHNUNG_GRUND },
+} as const;
+
 /** Der wartende Eintrag, den das Formular öffnet, oder die Rechnung, die es dafür schon gibt */
 export type GutschriftEinlieferung = { postfach: string } | { schonUebernommen: true; invoiceId: string | null };
 
 /**
  * Die Gutschrift aus dem Beleg als wartende Ausgangsrechnung anlegen. War dieselbe Datei schon übernommen, entsteht keine
  * zweite Rechnung: Der Beleg gilt als abgelegt, die vorhandene Rechnung kommt zurück. Eine verworfene Datei wird wieder
- * angeboten, denn der Nutzer will sie jetzt übernehmen.
+ * angeboten, denn der Nutzer will sie jetzt übernehmen. Mit `art: "rechnung"` ebenso eine eigene Ausgangsrechnung, die als
+ * Beleg hereinkam (BE-042).
  */
-export async function einliefernGutschrift(actor: string, documentId: string): Promise<GutschriftEinlieferung> {
+export async function einliefernGutschrift(actor: string, documentId: string, art: "gutschrift" | "rechnung" = "gutschrift"): Promise<GutschriftEinlieferung> {
+  const { erkannt, wort, grund } = ARTEN[art];
   const [doc] = await db.select().from(schema.documents).where(eq(schema.documents.id, documentId));
   if (!doc) throw new DocumentError("Der Beleg fehlt.");
   if (doc.status !== "neu" || doc.lockedAt) throw new DocumentError("Der Beleg ist schon gebucht.");
   if (doc.abgelegtAm) throw new DocumentError("Der Beleg ist abgelegt.");
   if (doc.recurringDocumentId !== null) throw new DocumentError("Der Beleg gehört zu einem Dauerbeleg und wird über ihn gebucht.");
   if (await inVorlageLautKi(documentId)) throw new DocumentError("Der Beleg ist in eine Vorlage übernommen und wird über den Dauerbeleg gebucht.");
-  if (!doc.extraction?.gutschrift) throw new DocumentError("Haben erkennt in diesem Beleg keine Gutschrift. Nutze „Ausgangsrechnung hochladen“.");
+  if (!doc.extraction?.[erkannt]) throw new DocumentError(`Haben erkennt in diesem Beleg keine ${wort}. Nutze „Ausgangsrechnung hochladen“.`);
+  const vorhanden = art === "rechnung" ? await vorhandeneRechnung(doc) : null;
+  if (vorhanden) {
+    await withActor(actor, (tx) => belegeDerDateiAblegen(tx, doc.sha256, grund));
+    return { schonUebernommen: true, invoiceId: vorhanden };
+  }
   const bytes = new Uint8Array(await loadFile(doc.sha256));
-  if (sniff(bytes)?.kind !== "pdf") throw new DocumentError("Eine Gutschrift übernimmt Haben nur als PDF.");
+  if (sniff(bytes)?.kind !== "pdf") throw new DocumentError(`Eine ${wort} übernimmt Haben nur als PDF.`);
   const amounts = await db
     .select({ taxRate: schema.documentAmounts.taxRate, net: schema.documentAmounts.net, tax: schema.documentAmounts.tax })
     .from(schema.documentAmounts)
     .where(eq(schema.documentAmounts.documentId, documentId));
   // Bei einer E-Rechnung vom Typ 389 ist der Käufer der Aussteller; ihre Anschrift nennt sie nicht. Sonst liefert die
   // Auslesung (KI) Name, Anschrift, USt-IdNr. und E-Mail des Ausstellers.
-  const typ389 = ausstellerAusEInvoice(doc);
+  const typ389 = art === "rechnung" ? empfaengerDerEigenen(doc.extraction) : ausstellerAusEInvoice(doc);
   const kunde = typ389 ?? (await supplierSuggestion(documentId)).contact;
   const aussteller = kunde.name ?? (typ389 ? "" : doc.supplierName.trim());
   const kontakt = typ389 ? await contactIdByName(aussteller) : (doc.supplierContactId ?? (await contactIdByName(aussteller)));
   // Was alle Positionen des Belegs tragen, als Kennung wie über die REST-API: Archiviertes meldet der Vorschlag (#3806)
   const zuordnung = gemeinsameKostenstellen(await loadPositionen(documentId));
   const codes = await loadCostCenterCodes(db, zuordnung, { sperren: false, allowArchived: true });
-  const angaben = angabenAusBeleg(doc, amounts, kontakt, kunde, codes);
+  const angaben = { ...angabenAusBeleg(doc, amounts, kontakt, kunde, codes), art };
   const sender = aussteller || doc.filename;
   const { row } = await einliefernAusBeleg(actor, { bytes, filename: doc.filename }, { sender, angaben });
   if (row.status === "uebernommen") {
@@ -64,7 +77,7 @@ export async function einliefernGutschrift(actor: string, documentId: string): P
       throw new DocumentError(
         `Die ${belegartWorte(rechnungDocumentType).wort} aus dieser Datei ist storniert, ihre Nummer bleibt vergeben. Unter „Ausgangsrechnung hochladen“ nimmt Haben die Datei nur mit einer anderen Nummer noch einmal an.`,
       );
-    await withActor(actor, (tx) => belegeDerDateiAblegen(tx, doc.sha256, GUTSCHRIFT_GRUND));
+    await withActor(actor, (tx) => belegeDerDateiAblegen(tx, doc.sha256, grund));
     // Der Eintrag kennt nur seine eigene Übernahme; nach Storno und neuer Übernahme gilt eine andere Rechnung
     return { schonUebernommen: true, invoiceId: rechnungId ?? row.invoiceId };
   }
@@ -139,6 +152,5 @@ function angabenAusBeleg(
     ...(taxes.length > 0 ? { taxes } : {}),
     ...(kost1 ? { kost1 } : {}),
     ...(kost2 ? { kost2 } : {}),
-    art: "gutschrift",
   };
 }

@@ -3,13 +3,13 @@
 #   docker compose up        # http://localhost:3000, den Einrichtungscode schreibt der Server ins Log
 #
 # Nur für die Entwicklung. Für den Betrieb gibt es deploy/compose.yml (docs/installation.md).
-# Mehr dazu in docs/entwicklung.md, Abschnitt „Mit Docker Compose“.
+# Mehr dazu in docs/entwicklung-umgebung.md, Abschnitt „Mit Docker Compose“.
 name: haben-dev
 
 services:
   db:
     # Dasselbe Image wie im Betrieb (deploy/db)
-    image: tristanteu/haben-db:latest
+    image: ghcr.io/codextde/openbuch-db:latest
     environment:
       POSTGRES_USER: haben
       POSTGRES_DB: haben

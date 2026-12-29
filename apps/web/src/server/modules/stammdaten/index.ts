@@ -9,11 +9,13 @@
 export {
   applyArticleUpdateImport,
   insertImportedArticles,
-  insertImportedContacts,
   planArticleImport,
   planArticleUpdateImport,
   planContactImport,
 } from "./csv-import.ts";
+export { gepruefteKontakte, importierteKontakteAnlegen } from "./kontakt-import.ts";
+export { applyContactUpdateImport, planContactUpdateImport } from "./kontakt-import-aktualisieren.ts";
+export { einheitenAnlegen } from "./einheiten-import.ts";
 export { applyDatevContactImport, planDatevContactImport, type DatevContactImportPlan } from "./datev-kontakte-import.ts";
 export { assertKnownUnit, createUnit, listUnits, loadUnitCodes, setUnitArchived, UnitError, type Unit } from "./units.ts";
 export {
@@ -121,6 +123,24 @@ export {
   type ContactRole,
   type UstIdMatch,
 } from "./contacts.ts";
+export {
+  alleKontaktangaben,
+  gleicherKontakt,
+  glnSchema,
+  heutigeKontaktId,
+  heutigerKontaktVon,
+  kontaktangaben,
+  laufkundschaftId,
+  OHNE_ANGABEN,
+  personennameSchema,
+  type Kontaktangaben,
+} from "./kontaktangaben.ts";
+export { laufkundschaftFuerBeleg } from "./laufkundschaft.ts";
+export { kontaktDubletten, kontaktHinweise, type DublettenPaar } from "./kontakt-dubletten.ts";
+export { exportZeilen, kontakteFuerExport, type KontaktFuerExport } from "./kontakte-export.ts";
+export { kontakteSammelaktion, sammelaktionSchema, type Sammelaktion, type SammelErgebnis } from "./kontakt-sammelaktionen.ts";
+export { VERGLEICHS_FELDER, type VergleichsFeld, type VergleichsZeile } from "./kontakte-vergleich.ts";
+export { kontakteZusammenfuehren, zusammenfuehrenVorschau, type ZusammenfuehrenSeite } from "./kontakte-zusammenfuehren.ts";
 export { contactReferenceSchema, createContactForReference, findContactByReference, type ContactReference } from "./contact-reference.ts";
 export {
   contactsLastUsed,
@@ -220,19 +240,16 @@ export {
   assignLayout,
   assignLayoutToAll,
   createLayout,
-  customLayoutFor,
-  mitEingebautemLayout,
   deleteLayout,
   LayoutError,
-  LayoutRenderError,
   MAX_LAYOUT_BYTES,
   reloadPackages,
   removeOrphanWorkspaces,
   renameLayout,
   replaceLayoutSource,
-  withCustomLayout,
 } from "./layouts.ts";
-export { layoutOverview, layoutSource, listLayouts } from "./layout-liste.ts";
+export { customLayoutFor, LayoutRenderError, mitEigenemLayout, mitEingebautemLayout, withCustomLayout } from "./layout-setzen.ts";
+export { layoutChoice, layoutOverview, layoutSource, listLayouts } from "./layout-liste.ts";
 export { CustomerNumberError, customerNumbering, highestCustomerNumber, saveCustomerNumbering } from "./customer-numbers.ts";
 export {
   naechstePersonenkonten,
@@ -302,15 +319,7 @@ export {
   type ContactPerson,
   type ContactPersonInput,
 } from "./contact-persons.ts";
-export {
-  addContactFile,
-  contactFileInputSchema,
-  deleteContactFile,
-  listContactFiles,
-  loadContactFile,
-  updateContactFile,
-  type ContactFile,
-} from "./contact-files.ts";
+export { addContactFile, deleteContactFile, listContactFiles, loadContactFile, updateContactFile } from "./contact-files.ts";
 export {
   contactNoteTextSchema,
   createContactNote,
@@ -375,3 +384,4 @@ export {
   saveGbrPartner,
   saveGbrShares,
 } from "./gbr.ts";
+export { lieferantennameLernen, lieferantennameVergessen, lieferantSuchen } from "./lieferant-suchen.ts";

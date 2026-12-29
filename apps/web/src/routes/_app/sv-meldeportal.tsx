@@ -14,7 +14,7 @@ import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { NewTabLink } from "../../components/NewTabLink.tsx";
 
 /*
- * Personal › SV-Meldeportal: Ausfüllliste je Monat (docs/lohn-plan.md, PR 6). Beitragsnachweise je Einzugsstelle und
+ * Personal › SV-Meldeportal: Ausfüllliste je Monat (docs/lohn-sv.md). Beitragsnachweise je Einzugsstelle und
  * DEÜV-Meldungen je Person, Feld für Feld wie im SV-Meldeportal, dazu der Vermerk „im Portal abgegeben“. Haben
  * übermittelt nichts an die Sozialversicherung; das Portal verbietet automatisches Befüllen.
  */
@@ -210,7 +210,7 @@ function SvMeldeportalPage() {
       <div className="stack" style={{ gap: 24 }}>
         <div className="banner banner-danger" role="note">
           <p style={{ margin: 0 }}>
-            <strong>Haben übermittelt nicht an die Sozialversicherung.</strong> Beitragsnachweise und Meldungen für Minijobs gibst du selbst im{" "}
+            <strong>Haben übermittelt nicht an die Sozialversicherung.</strong> Beitragsnachweise und Meldungen gibst du selbst im{" "}
             <NewTabLink href="https://info.sv-meldeportal.de/">SV-Meldeportal</NewTabLink> ab. Das Portal kennt keinen Import und verbietet automatisches
             Befüllen; deshalb steht hier jedes Feld zum Abtippen, in der Reihenfolge des Formulars. Danach vermerkst du die Abgabe mit Datum und hängst das
             Protokoll an.
@@ -220,6 +220,22 @@ function SvMeldeportalPage() {
           Tipp: Mit aktiviertem Online-Speicher legst du Firma und Mitarbeiter einmal im Portal an; der Stammdaten-Assistent füllt dann Name, Anschrift und
           Versicherungsnummer, und du tippst je Monat nur noch die Beträge. Die Betriebsnummer deiner Firma nimmt das Portal aus deinen Firmen-Basisdaten.
           Grundlage sind die festgeschriebenen Abrechnungen unter <Link to="/lohn">Lohn</Link>.
+        </p>
+        <p className="small muted" style={{ margin: 0 }}>
+          {data.betrieb.betriebsnummer ? (
+            <>
+              Betriebsnummer der Firma: <span className="mono">{data.betrieb.betriebsnummer}</span>
+              {data.betrieb.ansprechpartner && `, Ansprechpartner ${[data.betrieb.ansprechpartner, data.betrieb.telefon].filter(Boolean).join(", Telefon ")}`}
+            </>
+          ) : (
+            <>
+              Das Portal fragt nach der Betriebsnummer der Firma. Trag sie unter{" "}
+              <Link to="/einstellungen" search={{ bereich: "lohn" }}>
+                Einstellungen › Lohn
+              </Link>{" "}
+              ein, dann steht sie hier.
+            </>
+          )}
         </p>
         {data.ohneSv.length > 0 && (
           <p className="small muted" style={{ margin: 0 }}>
@@ -233,7 +249,7 @@ function SvMeldeportalPage() {
           </h2>
           {data.beitragsnachweise.length === 0 ? (
             <p className="muted" style={{ margin: 0 }}>
-              Für diesen Monat gibt es keinen Beitragsnachweis für Minijobs.
+              In diesem Monat ist niemand mit Sozialversicherung beschäftigt; es gibt keinen Beitragsnachweis.
             </p>
           ) : (
             data.beitragsnachweise.map((b) => <NachweisKarte key={b.gegenstand} b={b} heute={data.heute} />)

@@ -51,6 +51,7 @@ export const FELDER = {
       "steuernummer",
       "ustId",
       "weeeNummer",
+      "gln",
       "finanzamt",
       "bundesland",
       "versteuerung",
@@ -189,6 +190,7 @@ export const FELDER = {
   }),
   belegLayouts: felder(schema.belegLayouts, ["id", "name", "art", "source", "schemaVersion", "packages"], {
     sha256: "Ergibt sich aus dem Quelltext",
+    selfDescription: "Ergibt sich beim Import oder mit „Pakete neu laden“ aus dem Quelltext",
     approvedSha256: "Ergibt sich beim Import aus dem Quelltext; die Pakete lädt man in der neuen Instanz auf Klick nach, wie nach einem Restore",
     createdAt: ANGELEGT,
     updatedAt: GEAENDERT,

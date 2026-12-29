@@ -6,9 +6,10 @@ import { useRef, useState, type FormEvent } from "react";
 import { z } from "zod/mini";
 import { FilePicker } from "../../components/FilePicker.tsx";
 import { csvImportNotice } from "../../components/CsvImportNotice.ts";
+import { EinklappAbschnitt } from "../../components/firma/EinklappAbschnitt.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { useAction } from "../../lib/use-action.ts";
-import { previewCsvImportFn, runCsvImportFn } from "../../server/functions/csv-import.ts";
+import { csvImportFehlerFn, previewCsvImportFn, runCsvImportFn } from "../../server/functions/csv-import.ts";
 import { getFastbillArticlesCsv } from "../../server/functions/fastbill.ts";
 import styles from "../../styles/auswertungen.css?url";
 import { Field } from "../../components/Field.tsx";
@@ -17,6 +18,9 @@ import type { Choices } from "../../components/CsvNameChoice.tsx";
 import { type Preview, PreviewCard } from "../../components/CsvPreviewCard.tsx";
 import { AnlageDatumFeld } from "../../components/AnlageDatumFeld.tsx";
 import { nachPruefung } from "../../lib/felder-pruefen.ts";
+import { CsvVorlage, VorhandeneKontakteFeld, type VorhandeneKontakte } from "../../components/kontakte/CsvImportZusatz.tsx";
+import { saveBase64File } from "../../lib/download.ts";
+import zusatzStyles from "../../styles/openbuch-kontakte.css?url";
 
 type Kind = "kontakte" | "artikel" | "anlagen";
 type ImportResult = Awaited<ReturnType<typeof runCsvImportFn>>;
@@ -25,6 +29,7 @@ type Settings = {
   delimiter: "auto" | ";" | "," | "\t";
   stichtag: string;
   existingArticles: ExistingArticleMode;
+  existingContacts: VorhandeneKontakte;
 };
 
 export const Route = createFileRoute("/_app/csv-import")({
@@ -34,7 +39,13 @@ export const Route = createFileRoute("/_app/csv-import")({
     quelle: z.optional(z.enum(["fastbill"])),
     stichtag: z.optional(z.iso.date()),
   }),
-  head: () => ({ meta: [{ title: tabTitel("CSV-Import") }], links: [{ rel: "stylesheet", href: styles }] }),
+  head: () => ({
+    meta: [{ title: tabTitel("CSV-Import") }],
+    links: [
+      { rel: "stylesheet", href: styles },
+      { rel: "stylesheet", href: zusatzStyles },
+    ],
+  }),
   component: CsvImportPage,
 });
 
@@ -96,6 +107,7 @@ function CsvImport({ kind, fastbill, initialCutoff }: { kind: Kind; fastbill: bo
   const { wirtschaftsjahrBeginn } = Route.useRouteContext();
   const previewFn = useServerFn(previewCsvImportFn);
   const importFn = useServerFn(runCsvImportFn);
+  const errorsFn = useServerFn(csvImportFehlerFn);
   const fastbillFn = useServerFn(getFastbillArticlesCsv);
   const fileRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -105,7 +117,10 @@ function CsvImport({ kind, fastbill, initialCutoff }: { kind: Kind; fastbill: bo
     // Vorgabe: Beginn des laufenden Wirtschaftsjahres (#2880)
     stichtag: initialCutoff ?? wirtschaftsjahrZu(germanDay(), { beginnMonat: wirtschaftsjahrBeginn }).von,
     existingArticles: "ueberspringen",
+    existingContacts: "ueberspringen",
   });
+  // Antwort auf die Frage in der Vorschau; gilt für die gewählte Datei
+  const [createUnits, setCreateUnits] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   // Je Vorschlag aus DATEV-Stammdaten (erste Zeile) und je Kontakt mit gleicher E-Mail-Adresse die Wahl; fehlt die Zeile, wird sie übersprungen
   const [choices, setChoices] = useState<Choices>(new Map());
@@ -116,7 +131,7 @@ function CsvImport({ kind, fastbill, initialCutoff }: { kind: Kind; fastbill: bo
     setPreview(null);
   };
 
-  const send = (fn: typeof previewFn | typeof importFn, chosen: File, mapping: Record<string, number | null> | null) => {
+  const send = <T,>(fn: (input: { data: FormData }) => Promise<T>, chosen: File, mapping: Record<string, number | null> | null, units = createUnits) => {
     const form = new FormData();
     form.set("file", chosen);
     const options = {
@@ -128,15 +143,18 @@ function CsvImport({ kind, fastbill, initialCutoff }: { kind: Kind; fastbill: bo
       confirm: [...choices].flatMap(([line, choice]) => (choice === "zuordnen" ? [line] : [])),
       createNew: [...choices].flatMap(([line, choice]) => (choice === "neu" ? [line] : [])),
       existingArticles: settings.existingArticles,
+      existingContacts: settings.existingContacts,
+      createUnits: units,
     };
     form.set("options", JSON.stringify(options));
     return fn({ data: form });
   };
 
-  const showPreview = (chosen: File, mapping: Record<string, number | null> | null) =>
+  const showPreview = (chosen: File, mapping: Record<string, number | null> | null, units = createUnits) =>
     void run(async () => {
-      setPreview((await send(previewFn, chosen, mapping)) as Preview);
+      setPreview(await send(previewFn, chosen, mapping, units));
       setChoices(new Map());
+      setCreateUnits(units);
     });
 
   const onSubmit = (event: FormEvent) => {
@@ -147,7 +165,7 @@ function CsvImport({ kind, fastbill, initialCutoff }: { kind: Kind; fastbill: bo
       return;
     }
     setFile(chosen);
-    showPreview(chosen, null);
+    showPreview(chosen, null, false);
   };
 
   // Die CSV aus FastBill geht wie eine gewählte Datei durch Vorschau und Import
@@ -156,15 +174,16 @@ function CsvImport({ kind, fastbill, initialCutoff }: { kind: Kind; fastbill: bo
       const { csv, filename, count } = await fastbillFn();
       const chosen = new File([csv], filename, { type: "text/csv" });
       setFile(chosen);
-      setPreview((await send(previewFn, chosen, null)) as Preview);
+      setPreview(await send(previewFn, chosen, null, false));
       setChoices(new Map());
+      setCreateUnits(false);
       setNotice({ tone: "info", text: `${count} Artikel aus FastBill geholt. Prüf die Vorschau; übernommen wird erst mit dem Knopf darunter.` });
     });
 
   const onImport = () => {
     if (!file || !preview) return;
     void run(async () => {
-      const result = (await send(importFn, file, preview.mapping)) as ImportResult;
+      const result: ImportResult = await send(importFn, file, preview.mapping);
       setPreview(null);
       setNotice({
         tone: "ok",
@@ -208,12 +227,16 @@ function CsvImport({ kind, fastbill, initialCutoff }: { kind: Kind; fastbill: bo
           {kind === "artikel" && (
             <CsvExistingArticleMode value={settings.existingArticles} onChange={(existingArticles) => changeSettings({ existingArticles })} />
           )}
+          {kind === "kontakte" && (
+            <VorhandeneKontakteFeld value={settings.existingContacts} onChange={(existingContacts) => changeSettings({ existingContacts })} />
+          )}
         </div>
         {fastbill && (
           <p className="muted small" style={{ margin: 0 }}>
             Statt einer Datei: „Aus FastBill holen“ ruft den Artikelkatalog mit dem API-Schlüssel aus dem Umzug ab, je 100 Artikel eine Anfrage.
           </p>
         )}
+        <CsvVorlage art={kind} />
         <div className="actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>
             Vorschau
@@ -228,43 +251,71 @@ function CsvImport({ kind, fastbill, initialCutoff }: { kind: Kind; fastbill: bo
       <NoticeBanner notice={notice} />
       {preview && file && (
         <>
-          {preview.source === "csv" && <MappingCard preview={preview} busy={busy} onChange={(mapping) => showPreview(file, mapping)} />}
-          <PreviewCard preview={preview} busy={busy} meta={meta} onImport={onImport} choices={choices} onChoose={setChoices} />
+          {preview.source === "csv" && (
+            <MappingCard key={`${kind} ${preview.header.join()}`} preview={preview} busy={busy} onChange={(mapping) => showPreview(file, mapping)} />
+          )}
+          <PreviewCard
+            preview={preview}
+            busy={busy}
+            meta={meta}
+            onImport={onImport}
+            choices={choices}
+            onChoose={setChoices}
+            onCreateUnits={() => showPreview(file, preview.mapping, true)}
+            onErrors={() => void run(async () => saveBase64File(await send(errorsFn, file, preview.mapping), "text/csv;charset=utf-8"))}
+          />
         </>
       )}
     </div>
   );
 }
 
+/** Ab so vielen Feldern ohne Spalte stehen sie zugeklappt darunter: Kontakte kennen gut 40, die meisten Dateien wenige davon */
+const VIELE_OHNE_SPALTE = 9;
+
 function MappingCard({ preview, busy, onChange }: { preview: Preview; busy: boolean; onChange: (mapping: Record<string, number | null>) => void }) {
+  // Beim ersten Anzeigen festgelegt, damit ein Feld nicht beim Zuordnen den Platz wechselt
+  const [ohneSpalte] = useState(() => new Set(preview.fields.filter((f) => preview.mapping[f.key] == null).map((f) => f.key)));
+  const [offen, setOffen] = useState(preview.problem !== null);
+  const zugeklappt = ohneSpalte.size > VIELE_OHNE_SPALTE ? ohneSpalte : new Set<string>();
+  const ohneFeld = preview.header.filter((name, index) => name && !Object.values(preview.mapping).includes(index));
+  const felder = (fields: Preview["fields"]) => (
+    <div className="form-grid">
+      {fields.map((field) => (
+        <Field label={field.label} hint={field.hint && field.hint} key={field.key}>
+          {(control) => (
+            <select
+              {...control}
+              value={preview.mapping[field.key] ?? ""}
+              disabled={busy}
+              onChange={(e) => onChange({ ...preview.mapping, [field.key]: e.target.value === "" ? null : Number(e.target.value) })}
+            >
+              <option value="">– nicht übernehmen –</option>
+              {preview.header.map((name, index) => (
+                <option key={index} value={index}>
+                  {name || `Spalte ${index + 1}`}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      ))}
+    </div>
+  );
   return (
     <section className="card stack" aria-labelledby="csv-mapping-heading">
       <h2 id="csv-mapping-heading">Spalten zuordnen</h2>
       <p className="small muted" style={{ margin: 0 }}>
         Erkannt: {preview.encoding}, {preview.delimiter}, {preview.header.length} Spalten. Haben schlägt die Zuordnung nach den Spaltennamen vor; ändere sie
         hier, die Vorschau rechnet neu.
+        {ohneFeld.length > 0 && ` Nicht übernommen: ${ohneFeld.join(", ")}.`}
       </p>
-      <div className="form-grid">
-        {preview.fields.map((field) => (
-          <Field label={field.label} hint={field.hint && field.hint} key={field.key}>
-            {(control) => (
-              <select
-                {...control}
-                value={preview.mapping[field.key] ?? ""}
-                disabled={busy}
-                onChange={(e) => onChange({ ...preview.mapping, [field.key]: e.target.value === "" ? null : Number(e.target.value) })}
-              >
-                <option value="">– nicht übernehmen –</option>
-                {preview.header.map((name, index) => (
-                  <option key={index} value={index}>
-                    {name || `Spalte ${index + 1}`}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-        ))}
-      </div>
+      {felder(preview.fields.filter((f) => !zugeklappt.has(f.key)))}
+      {zugeklappt.size > 0 && (
+        <EinklappAbschnitt id="csv-weitere-felder" titel="Weitere Felder" kurz={`${zugeklappt.size} ohne Spalte in der Datei`} offen={offen} onOffen={setOffen}>
+          {felder(preview.fields.filter((f) => zugeklappt.has(f.key)))}
+        </EinklappAbschnitt>
+      )}
     </section>
   );
 }

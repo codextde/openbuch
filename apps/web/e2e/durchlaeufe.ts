@@ -189,6 +189,10 @@ export const DURCHLAEUFE = {
   "belege-steuern-ueberweisungen": 135,
   // OpenBuch: Überweisungen vorbereiten, erzeugen, als Vorlage speichern
   ueberweisungen: 151,
+  // Kontakte in OpenBuch: Einmalkunde, weitere Anschriften, Sammelaktionen, Zusammenführen, Kundenkonto und Import
+  "openbuch-kontakte": 111,
+  // Angestellte vom Einstellen bis zur gebuchten Entgeltabrechnung für Januar 2027: eigene Firma ohne weitere Mitarbeiter
+  "lohn-angestellte": 139,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -274,6 +278,7 @@ export const MIT_DATEN_DATEIEN = [
   "bestaetigung.spec.ts",
   "bwa.spec.ts",
   "csp.spec.ts",
+  "darlehen-unterlagen.spec.ts",
   "dateiauswahl.spec.ts",
   "datumsfelder.spec.ts",
   "einstellungen-export.spec.ts",

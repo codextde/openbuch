@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { previewCsvImportFn } from "../server/functions/csv-import.ts";
 import { type Choice, type Choices, NameChoice } from "./CsvNameChoice.tsx";
 import { Status, type StatusLook } from "./Status.tsx";
+import { CsvAenderungen, NeueEinheiten } from "./kontakte/CsvImportZusatz.tsx";
 
 /*
  * Vorschau des CSV-Imports (docs/csv-import.md): je Zeile, was der Import damit macht, und die Wahl bei Vorschlägen aus
@@ -36,7 +37,7 @@ function visibleRows(preview: Preview): Row[] {
   return rows.filter((r) => hasChoice(r) || limited.has(r));
 }
 
-function PreviewSummary({ preview, shared }: { preview: Preview; shared: number }) {
+function PreviewSummary({ preview, shared, plural }: { preview: Preview; shared: number; plural: string }) {
   const { counts } = preview;
   const proposals = counts.zuordnen ?? 0;
   const changed = counts.geaendert ?? 0;
@@ -47,7 +48,7 @@ function PreviewSummary({ preview, shared }: { preview: Preview; shared: number 
       {unchanged > 0 && `${unchanged} unverändert, `}
       {proposals > 0 && `${proposals} ${proposals === 1 ? "Vorschlag" : "Vorschläge"} zum Bestätigen, `}
       {counts.dublette} {counts.dublette === 1 ? "Dublette" : "Dubletten"}, {counts.fehler} mit Fehlern. Übernommen werden die neuen
-      {changed > 0 && " und die geänderten Artikel"}
+      {changed > 0 && ` und die geänderten ${plural}`}
       {proposals > 0 && " und die bestätigten Vorschläge"}
       {shared > 0 && " und die gewählten"}; Dubletten und fehlerhafte Zeilen überspringt Haben.
       {shared > 0 && " Stimmt nur die E-Mail-Adresse überein, kannst du den Kontakt trotzdem anlegen."}
@@ -132,6 +133,7 @@ function PreviewTable({
             </td>
             <td className="small" style={{ overflowWrap: "anywhere" }}>
               {row.message && <span id={`csv-hint-${row.line}`}>{row.message}</span>}
+              {row.aenderungen && <CsvAenderungen aenderungen={row.aenderungen} />}
               <RowChoice row={row} value={choices.get(row.line) ?? null} busy={busy} onChange={(choice) => choose(row.line, choice)} />
             </td>
             <td className="csv-status">
@@ -153,9 +155,15 @@ export function PreviewCard({
   onImport,
   choices,
   onChoose,
+  onCreateUnits,
+  onErrors,
 }: {
   preview: Preview;
   busy: boolean;
+  /** Rechnet die Vorschau neu und legt fehlende Einheiten beim Übernehmen mit an */
+  onCreateUnits?: () => void;
+  /** Lädt die fehlerhaften Zeilen als CSV */
+  onErrors?: () => void;
   meta: { list: "/kontakte" | "/artikel" | "/anlagen"; back: string; singular: string; plural: string };
   onImport: () => void;
   choices: Choices;
@@ -173,7 +181,8 @@ export function PreviewCard({
           Schlüssel, die Rolle folgt aus dem Kontenbereich.
         </p>
       )}
-      <PreviewSummary preview={preview} shared={shared.length} />
+      <PreviewSummary preview={preview} shared={shared.length} plural={meta.plural} />
+      {onCreateUnits && <NeueEinheiten labels={preview.units} busy={busy} onAnlegen={onCreateUnits} />}
       {preview.problem && (
         <div className="banner banner-danger" role="alert">
           {preview.problem}
@@ -190,6 +199,11 @@ export function PreviewCard({
         <Link to={meta.list} className="btn">
           {meta.back}
         </Link>
+        {onErrors && preview.source === "csv" && preview.counts.fehler > 0 && (
+          <button type="button" className="btn" disabled={busy} onClick={onErrors}>
+            Fehlerhafte Zeilen als CSV
+          </button>
+        )}
         <button type="button" className="btn btn-primary" disabled={busy || taken === 0 || preview.problem !== null} onClick={onImport}>
           {taken} {taken === 1 ? meta.singular : meta.plural} übernehmen
         </button>

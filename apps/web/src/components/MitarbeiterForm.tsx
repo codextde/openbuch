@@ -1,7 +1,8 @@
 import { BESCHAEFTIGUNGSARTEN, type Beschaeftigungsart } from "@haben/core";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { type AbschnittProps, Beschaeftigung, KrankenPflege, Lohnsteuermerkmale, Meldedaten, Person } from "./MitarbeiterAbschnitte.tsx";
+import { WeiterePersonendaten } from "./lohn/MitarbeiterZusatz.tsx";
 import { auswerten, type MitarbeiterWerte, texte } from "./mitarbeiter-pruefung.ts";
 
 /*
@@ -11,12 +12,10 @@ import { auswerten, type MitarbeiterWerte, texte } from "./mitarbeiter-pruefung.
 
 /**
  * Arten der Beschäftigung, die es in der Rechtsform gibt: einen Gesellschafter-Geschäftsführer nur in GmbH und UG, im
- * Einzelunternehmen ist der Lohn des Inhabers eine Entnahme. Ein schon gespeicherter Geschäftsführer bleibt wählbar.
+ * Einzelunternehmen ist der Lohn des Inhabers eine Entnahme. Eine schon gespeicherte Art bleibt wählbar.
  */
 export function beschaeftigungsartenFor(gesellschaft: boolean, current?: Beschaeftigungsart): Beschaeftigungsart[] {
-  return (Object.keys(BESCHAEFTIGUNGSARTEN) as Beschaeftigungsart[]).filter(
-    (art) => art !== "beschaeftigt" && (art !== "ggf" || gesellschaft || art === current),
-  );
+  return (Object.keys(BESCHAEFTIGUNGSARTEN) as Beschaeftigungsart[]).filter((art) => art !== "ggf" || gesellschaft || art === current);
 }
 
 export function MitarbeiterForm({
@@ -24,20 +23,33 @@ export function MitarbeiterForm({
   arten,
   submitLabel,
   busy,
+  stand = "",
+  vorKnopf,
   onSubmit,
 }: {
   initial: MitarbeiterWerte;
   arten: readonly Beschaeftigungsart[];
   submitLabel: string;
   busy: boolean;
+  /** Ändert er sich, zeigt das Formular wieder `initial`, etwa nach dem Speichern einer Änderung, die erst später gilt */
+  stand?: string;
+  /** Abschnitt über dem Knopf, etwa ab wann die Änderungen gelten */
+  vorKnopf?: (werte: MitarbeiterWerte) => ReactNode;
   onSubmit: (werte: MitarbeiterWerte) => void;
 }) {
   const [w, setW] = useState(initial);
   const [t, setT] = useState(() => texte(initial));
+  const [geladen, setGeladen] = useState(stand);
+  if (stand !== geladen) {
+    setGeladen(stand);
+    setW(initial);
+    setT(texte(initial));
+  }
   const { werte, fehler } = auswerten(w, t);
   const pruefung = useSubmitCheck(fehler);
   const abschnitt: AbschnittProps = {
     w,
+    gelesen: werte,
     set: (key, value) => setW((alt) => ({ ...alt, [key]: value })),
     text: (key) => ({ value: t[key], onChange: (e) => setT((alt) => ({ ...alt, [key]: e.target.value })) }),
     feld: (key) => ({ value: w[key], onChange: (e) => setW((alt) => ({ ...alt, [key]: e.target.value })) }),
@@ -52,10 +64,12 @@ export function MitarbeiterForm({
   return (
     <form ref={pruefung.form} noValidate onSubmit={absenden} aria-label="Stammdaten des Mitarbeiters" className="card form-card">
       <Person {...abschnitt} />
+      <WeiterePersonendaten {...abschnitt} />
       <Beschaeftigung {...abschnitt} arten={arten} />
       <Lohnsteuermerkmale {...abschnitt} />
       <KrankenPflege {...abschnitt} />
-      {w.art === "minijob" && <Meldedaten {...abschnitt} />}
+      {w.art !== "ggf" && <Meldedaten {...abschnitt} />}
+      {vorKnopf?.(werte)}
       <div className="actions form-footer">
         <button type="submit" className="btn btn-primary" disabled={busy}>
           {submitLabel}
