@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { bestaetigen, einrichten, enterFreeText, kontaktAnlegen, searchCombobox } from "./einrichtung.ts";
 import { footerAction } from "./pick-option.ts";
@@ -6,9 +6,10 @@ import { bezeichnungFeld } from "./positionen.ts";
 import { gehe, warteAufSeite } from "./warten.ts";
 
 /*
- * Kontakte in OpenBuch (docs/kontakte.md): Rechnung an eine weitere Anschrift, Einmalkunde und sein späterer Kontakt, dazu
- * Sammelaktionen und Export aus der Liste und das Zusammenführen zweier Kontakte. Eine
- * eigene Firma ab der Einrichtung, die Tests bauen aufeinander auf. Alle Namen und Nummern sind erfunden.
+ * Kontakte in OpenBuch (docs/kontakte.md): Rechnung an eine weitere Anschrift, Einmalkunde und sein späterer Kontakt,
+ * Sammelaktionen und Export aus der Liste, das Zusammenführen zweier Kontakte, das Kundenkonto, der Import mit Personen und
+ * Aktualisierung (docs/csv-import.md) und der erkannte Lieferant am Beleg. Eine eigene Firma ab der Einrichtung, die Tests
+ * bauen aufeinander auf. Alle Namen und Nummern sind erfunden.
  */
 
 const SITZUNG = "test-results/openbuch-kontakte-sitzung.json";
@@ -130,4 +131,72 @@ test("Zwei Kontakte zusammenführen: Angaben wählen, die Rechnung zählt danach
     .first()
     .click();
   await expect(page.getByText("Zusammengeführt mit")).toBeVisible();
+});
+
+test("Kundenkonto: Rechnung mit laufendem Saldo, als CSV und als Saldenbestätigung", async ({ page }) => {
+  await gehe(page, "/kontakte");
+  await page
+    .getByRole("link", { name: /Jonas Weber/ })
+    .first()
+    .click();
+  await page.locator(".main > .page-head").getByRole("link", { name: "Kundenkonto" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Kundenkonto" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Rechnung .*238,00\s€.*238,00\s€/ })).toBeVisible();
+  await expect(page.getByText("Jonas Weber schuldet dir")).toBeVisible();
+  for (const [name, datei] of [
+    ["CSV", /\.csv$/],
+    ["Saldenbestätigung", /\.pdf$/],
+  ] as const) {
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name, exact: true }).click()]);
+    expect(download.suggestedFilename()).toMatch(datei);
+  }
+});
+
+test("Import: zwei Personen einer Firma, danach dieselbe Datei als Aktualisierung mit Vorher und Nachher", async ({ page }) => {
+  const zeilen = (ort: string) =>
+    [
+      "Lieferantennummer;Firma;Ort;Umsatzsteuer-ID;Ansprechpartner: Vorname;Ansprechpartner: Nachname",
+      `70021;Netzwerk Hosting GmbH & Co. KG;${ort};DE 987 654 328;Mara;Lind`,
+      "70021;;;;Tom;Behrens",
+    ].join("\r\n");
+  const vorschauVon = async (ort: string) => {
+    await page.getByLabel("CSV-Datei").setInputFiles([{ name: "lieferanten.csv", mimeType: "text/csv", buffer: Buffer.from(zeilen(ort)) }]);
+    await page.getByRole("button", { name: "Vorschau" }).click();
+    return page.getByRole("region", { name: "Vorschau" });
+  };
+  await gehe(page, "/csv-import?art=kontakte");
+  await (await vorschauVon("München")).getByRole("button", { name: "1 Kontakt übernehmen" }).click();
+  await expect(page.getByText(/1 Kontakt übernommen/)).toBeVisible();
+
+  await gehe(page, "/csv-import?art=kontakte");
+  await page.getByLabel("Vorhandene Kontakte").selectOption("aktualisieren");
+  const vorschau = await vorschauVon("Augsburg");
+  await expect(vorschau.getByText("Ort: München Augsburg")).toBeVisible();
+  await vorschau.getByRole("button", { name: "1 Kontakt übernehmen" }).click();
+  await expect(page.getByText(/1 Kontakt aktualisiert/)).toBeVisible();
+
+  await gehe(page, "/kontakte?rolle=lieferant");
+  await page
+    .getByRole("link", { name: /Netzwerk Hosting/ })
+    .first()
+    .click();
+  await expect(page.getByLabel("Ort", { exact: true }).first()).toHaveValue("Augsburg");
+  await expect(page.getByRole("region", { name: "Ansprechpartner" })).toContainText("Tom Behrens");
+});
+
+test("Beleg: Der Lieferant ist über die USt-IdNr. erkannt und lässt sich lösen", async ({ page }) => {
+  await gehe(page, "/belege");
+  const xml = readFileSync(new URL("../src/test-fixtures/erechnung/cii-prefixes.xml", import.meta.url));
+  await page.locator("input[type=file][multiple]").setInputFiles([{ name: "hosting.xml", mimeType: "application/xml", buffer: xml }]);
+  await page
+    .getByRole("link", { name: /Netzwerk Hosting GmbH/ })
+    .first()
+    .click();
+  await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
+  await warteAufSeite(page);
+  const lieferant = page.getByRole("combobox", { name: "Lieferant", exact: true });
+  await expect(lieferant).toHaveAccessibleDescription(/^Automatisch erkannt: Netzwerk Hosting GmbH & Co\. KG \(USt-IdNr\./);
+  await page.getByRole("button", { name: "Verknüpfung lösen" }).click();
+  await expect(page.getByRole("button", { name: "Verknüpfung lösen" })).toHaveCount(0);
+  await expect(lieferant).toHaveValue("Netzwerk Hosting GmbH");
 });

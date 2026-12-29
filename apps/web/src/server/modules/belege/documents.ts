@@ -44,6 +44,7 @@ import { auslesungFuerGirocode, girocodeAus, merkeGirocode } from "./girocode-vo
 import { applyBelegHinweis } from "./own-invoice-hint.ts";
 import { insertDocument, type UploadOptions, type UploadResult } from "./beleg-anlegen.ts";
 import { updateDocumentIn } from "./beleg-speichern.ts";
+import { lieferantVerknuepfen } from "./lieferant-verknuepfen.ts";
 import { bookDocumentIn } from "./beleg-buchen.ts";
 import { VORLAGE_NEU_AUSLESEN_TEXT, vorlagegrundlageInTx, vorlagegrundlageLautKi } from "./vorlagegrundlage.ts";
 
@@ -164,6 +165,7 @@ async function applyFields(
       })
       .where(eq(schema.documents.id, id));
   });
+  await withActor(actor, (tx) => lieferantVerknuepfen(tx, id));
 }
 
 /** Textebene eines PDFs für die Erkennung eigener Rechnungen; Fotos haben keine */

@@ -395,3 +395,4 @@ export {
   saveGbrPartner,
   saveGbrShares,
 } from "./gbr.ts";
+export { lieferantennameLernen, lieferantennameVergessen, lieferantSuchen } from "./lieferant-suchen.ts";

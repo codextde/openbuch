@@ -35,20 +35,20 @@
 // Der Geschäftspartner füllt ihn aus, deshalb nie über zwei Seiten
 #if d.antwort != none {
   let kaestchen = box(width: 3.2mm, height: 3.2mm, stroke: 0.6pt + ink, baseline: 0.4mm)
-  let linie(breite) = box(width: breite, baseline: 0.6mm, line(length: 100%, stroke: 0.4pt + ink))
+  let strich = line(length: 100%, stroke: 0.4pt + ink)
   let ankreuzen(inhalt) = grid(columns: (auto, 1fr), column-gutter: 3mm, kaestchen, inhalt)
-  block(breakable: false, width: 100%, above: 9mm, stroke: 0.6pt + rule, inset: 5mm, {
+  block(breakable: false, width: 100%, above: 7mm, stroke: 0.6pt + rule, inset: 5mm, {
     set block(spacing: 4mm)
     block(semibold(d.antwort.titel))
     block(ankreuzen(zellentext(d.antwort.stimmt)))
-    block(ankreuzen({ zellentext(d.antwort.andere); h(2mm); linie(38mm) }))
-    block(pad(left: 6.2mm, grid(columns: (auto, 1fr), column-gutter: 2mm, zellentext(d.antwort.grund), align(bottom, line(length: 100%, stroke: 0.4pt + ink)))))
-    v(8mm)
+    block(ankreuzen(grid(columns: (auto, 1fr), column-gutter: 2mm, zellentext(d.antwort.andere), align(bottom, strich))))
+    block(pad(left: 6.2mm, grid(columns: (auto, 1fr), column-gutter: 2mm, zellentext(d.antwort.grund), align(bottom, strich))))
+    v(6mm)
     grid(
       columns: (1fr, 1.6fr),
       column-gutter: 8mm,
       row-gutter: 1.5mm,
-      line(length: 100%, stroke: 0.4pt + ink), line(length: 100%, stroke: 0.4pt + ink),
+      strich, strich,
       text(size: 8pt, fill: muted, d.antwort.ort), text(size: 8pt, fill: muted, zellentext(d.antwort.unterschrift)),
     )
   })

@@ -22,6 +22,7 @@ import { type Anzahl, BLEIBT, umhaengen, WANDERT, zaehlen } from "./kontakte-umh
 import { type Stand, uebernommeneWerte, vergleich, type VergleichsFeld, type VergleichsZeile } from "./kontakte-vergleich.ts";
 import { kontaktangaben, kontaktangabenSpeichern } from "./kontaktangaben.ts";
 import { customerNumberLocked } from "./kundennummer-sperre.ts";
+import { lieferantennameLernen } from "./lieferant-suchen.ts";
 
 /*
  * Zwei Kontakte zusammenführen: Einer bleibt, der andere geht archiviert in ihm auf. Entwürfe, Ansprechpartner, Notizen und
@@ -158,6 +159,8 @@ export async function kontakteZusammenfuehren(
       .where(eq(contacts.id, zielId));
     await kontaktangabenSpeichern(tx, zielId, { person, steuernummer, gln, name: werte.name ?? ziel.name });
     await umhaengen(tx, quelleId, zielId);
+    // Rechnungen unter dem Namen, der jetzt wegfällt, gehören weiter zu diesem Lieferanten (lieferant-suchen.ts)
+    if (ziel.isSupplier || quelle.isSupplier) for (const name of [ziel.name, quelle.name]) await lieferantennameLernen(tx, zielId, name);
     await tx
       .insert(angabenTabelle)
       .values({ id: quelleId, zusammengefuehrtIn: zielId })
