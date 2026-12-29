@@ -161,7 +161,7 @@ export async function dunExternalInvoice(
   if (!checked.ok) return checked;
   // Ausgenommen lehnt auch die Wiederholung ab: Der Dienst soll das Datum erfahren, statt die alte Mahnung zu verschicken
   const hold = (await dunningHoldsFor([id], input.today)).get(id);
-  if (hold) return abgelehnt("unprocessable", dunningHoldMessage(checked.invoice.documentType, hold.until));
+  if (hold) return abgelehnt("unprocessable", dunningHoldMessage(checked.invoice.documentType, hold));
   const versenden = async (dunning: Dunning) => (input.senden ? await sendOnce(actor, dunning.id, input.today) : { status: "nicht_verlangt" as const });
   const listed = await finalInvoice(id, input.today);
   const before = await dunningOfLevel(db, listed, input.level);

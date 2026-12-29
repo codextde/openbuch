@@ -5,11 +5,14 @@ import { expect, it, vi } from "vitest";
 /* Entwurf einer Schlussrechnung mit veraltetem Abzug (#3861): Die Seite reicht den Stand an den Editor weiter */
 
 const seite = vi.hoisted(() => ({ loader: null as unknown, entwurf: null as null | Record<string, unknown> }));
-vi.mock("@tanstack/react-router", () => ({ createFileRoute: () => (options: object) => ({ ...options, useLoaderData: () => seite.loader }) }));
+vi.mock("@tanstack/react-router", () => ({
+  createFileRoute: () => (options: object) => ({ ...options, useLoaderData: () => seite.loader, useRouteContext: () => ({ user: { role: "inhaber" } }) }),
+}));
 vi.mock("../../../server/functions/invoices.ts", () => ({ getInvoiceDetail: async () => null }));
 vi.mock("../../../lib/use-action.ts", () => ({ useAction: () => ({}) }));
 vi.mock("../../../components/InvoiceAttachments.tsx", () => ({ InvoiceAttachments: () => null }));
 vi.mock("../../../components/InvoiceServiceEntries.tsx", () => ({ InvoiceServiceEntries: () => null }));
+vi.mock("../../../components/online-zahlung/RechnungOnlineZahlungCard.tsx", () => ({ RechnungOnlineZahlungCard: () => null }));
 vi.mock("./-rechnung-festgeschrieben.tsx", () => ({ FinalInvoice: () => null }));
 vi.mock("../../../components/InvoiceEditor.tsx", () => ({
   InvoiceEditor: (props: { entwurf: Record<string, unknown> }) => {

@@ -1,5 +1,6 @@
 import { createServerOnlyFn, type createCsrfMiddleware } from "@tanstack/react-start";
 import { env } from "./env.ts";
+import { istPortalApi } from "./portal-headers.ts";
 
 type CsrfOptions = NonNullable<Parameters<typeof createCsrfMiddleware>[0]>;
 
@@ -20,7 +21,11 @@ export const csrfOptions: CsrfOptions = {
   filter: ({ request, pathname }) =>
     // Wie der Router: Schrägstrich am Ende und Großschreibung führen auf dieselbe Route
     LESEN_GEPRUEFT.has(pathname.replace(/\/+$/, "").toLowerCase()) ||
-    (!SAFE_METHODS.has(request.method) && !OWN_CHECK.has(pathname) && !pathname.startsWith(API_PREFIX) && !pathname.startsWith("/api/eingang/")),
+    (!SAFE_METHODS.has(request.method) &&
+      !OWN_CHECK.has(pathname) &&
+      !pathname.startsWith(API_PREFIX) &&
+      !pathname.startsWith("/api/eingang/") &&
+      !istPortalApi(pathname)),
   // „none“ heißt eingetippte Adresse oder Lesezeichen: Keine fremde Seite hat dann ein Fenster, um die Antwort zu beobachten
   secFetchSite: (seite, { request }) => seite === "same-origin" || (seite === "none" && SAFE_METHODS.has(request.method)),
   // Nur im Server: start.ts läuft auch im Browser, und env.ts zöge dort die Konfiguration und node:fs mit (start.test.ts)

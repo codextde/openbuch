@@ -2,6 +2,7 @@ import { marke } from "../lib/produktname.ts";
 import { tabTitel } from "../lib/tab-titel.ts";
 import { HeadContent, Outlet, Scripts, createRootRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { istPortalPfad } from "../lib/portal-pfad.ts";
 import { syncThemeColor, THEME_SCRIPT } from "../lib/theme.ts";
 import { NAV_SCRIPT } from "../lib/nav-rail.ts";
 import { PRIVAT_SCRIPT } from "../lib/privatmodus.ts";
@@ -52,7 +53,8 @@ function Document({ children }: { children: ReactNode }) {
   // Service Worker fürs Installieren und für Teil-Uploads aus dem Teilen-Menü; data-bereit zeigt den E2E-Tests die Hydrierung
   useEffect(() => {
     document.documentElement.dataset.bereit = "1";
-    if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch(() => {});
+    // Kunden im Portal installieren nichts und bekommen keinen Service Worker
+    if ("serviceWorker" in navigator && !istPortalPfad(location.pathname)) void navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
   useEffect(syncThemeColor, []);
   return (
