@@ -28,7 +28,7 @@ const VERFAHREN = (w: OssWechsel) =>
     ? "deutsche Umsatzsteuer"
     : `Steuer des Ziellands, ${w.grund === "verzicht" ? "auf die Schwelle verzichtet" : "Schwelle überschritten"}`;
 
-/** Ab wann welche Steuer gilt; Haben schlägt den Tag der Rechnung vor, mit der die Schwelle überschritten ist */
+/** Ab wann welche Steuer gilt; OpenBuch schlägt den Tag der Rechnung vor, mit der die Schwelle überschritten ist */
 export function OssEinstellung({
   wechsel,
   heute,

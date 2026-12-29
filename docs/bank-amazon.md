@@ -21,7 +21,7 @@ Ein Amazon-Konto gehört zu genau einem Marktplatz; beim Anlegen ist er Pflicht,
 
 Je Bestellung entstehen der Erlös brutto und die einbehaltene Gebühr. Steht die Bestellnummer als [Bestellnummer oder eigene Auftragsnummer](rechnungen-angaben.md#referenznummern) an der Rechnung, schlägt der Bankabgleich sie vor.
 
-Wie der Erlös zu kontieren ist (Marktplatz, Lieferland, OSS), klärst du mit deiner Steuerberatung.
+Verkäufe an Privatkunden in anderen EU-Ländern buchst du im [One-Stop-Shop](one-stop-shop.md#ohne-rechnung) mit Land und Satz. Wie der Erlös sonst zu kontieren ist (Marktplatz, Lieferland), klärst du mit deiner Steuerberatung.
 
 ## Amazon.co.uk, .pl und .se
 

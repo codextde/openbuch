@@ -2,6 +2,7 @@ import {
   BAREINNAHME_BEHANDLUNGEN,
   bareinnahmeAnteil,
   istDirekteinnahmeMitSteuersatz,
+  istOss,
   istNichtSteuerbareDirekteinnahme,
   istSphaerenEinnahme,
   kategorieAnteil,
@@ -147,6 +148,16 @@ function allocationItem(row: Allocation, date: string, data: PaymentData, cancel
       basisSource: "stored",
       classification: { kind: "section4", provision: row.taxExemption.provision, ancillary: row.taxExemption.ancillary },
       label: "Steuerfreie Erlöse",
+      uncertainty: undefined,
+    };
+  }
+  if (row.kind === "kategorie" && row.category && istOss(row.category) && row.taxRate !== null) {
+    return {
+      ...item,
+      net: kategorieAnteil({ kategorie: row.category, steuersatz: row.taxRate }, row.amount).base,
+      basisSource: "derived",
+      classification: { kind: "foreign", confirmed: true },
+      label: "Direkte Einnahme mit Steuer des Ziellands",
       uncertainty: undefined,
     };
   }

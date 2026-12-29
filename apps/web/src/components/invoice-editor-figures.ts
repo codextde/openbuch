@@ -31,7 +31,7 @@ import {
   befreiungFehlt,
 } from "@haben/core";
 import { land } from "../lib/land.ts";
-import { deliveryErrors } from "./DeliveryAddressFields.tsx";
+import { deliveryAddressInput, deliveryErrors } from "./DeliveryAddressFields.tsx";
 import { empfaengerFehler } from "./kontakte/EmpfaengerFelder.tsx";
 import { abschlagPasst } from "../lib/empfaenger.ts";
 import { formatDate } from "../lib/format.ts";
@@ -179,7 +179,7 @@ function editorOss(
     rates: parsed.filter((line) => !line.kaution).map((line) => line.taxRate),
     leistungstag: editorLeistungstag(state),
     kunde,
-    lieferung: state.delivery,
+    lieferung: deliveryAddressInput(state.delivery),
     currency: state.currency.trim().toUpperCase() || "EUR",
     abschlag: state.kind === "rechnung" && state.variant !== null,
     kleinunternehmer: amLeistungstag ?? state.kleinunternehmer,

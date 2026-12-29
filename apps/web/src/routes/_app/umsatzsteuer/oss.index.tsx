@@ -44,12 +44,12 @@ function Stand({ data: { wechsel, heute, schwelle, kleinunternehmer } }: { data:
       <h2 id="oss-stand">{kleinunternehmer ? "Für Kleinunternehmer nicht unterstützt" : ossGeltung(wechsel, heute)}</h2>
       <p className="small muted" style={{ margin: 0 }}>
         {kleinunternehmer
-          ? "Bei der Kleinunternehmerregelung rechnet Haben die Umsatzsteuer anderer EU-Länder nicht. Kläre Verkäufe dorthin mit deiner Steuerberatung."
+          ? "Bei der Kleinunternehmerregelung rechnet OpenBuch die Umsatzsteuer anderer EU-Länder nicht. Kläre Verkäufe dorthin mit deiner Steuerberatung."
           : `Zur Schwelle von ${formatEuro(EU_SCHWELLE)} netto zählen ${formatEuro(schwelle.vorjahr.schwelle)} aus ${schwelle.jahr - 1} und ${formatEuro(schwelle.laufend.schwelle)} aus ${schwelle.jahr}: Ware und digitale Leistungen an Privatkunden in allen anderen EU-Ländern zusammen.`}
       </p>
       <p className="small muted" style={{ margin: 0 }}>
-        Anmelden, Erklärung abgeben und Adresse der Bundeskasse: <NewTabLink href={OSS_BZST}>One-Stop-Shop beim BZSt</NewTabLink>. Haben bereitet die Erklärung
-        vor und übermittelt sie nicht.
+        Anmelden, Erklärung abgeben und Adresse der Bundeskasse: <NewTabLink href={OSS_BZST}>One-Stop-Shop beim BZSt</NewTabLink>. OpenBuch bereitet die
+        Erklärung vor und übermittelt sie nicht.
       </p>
     </section>
   );

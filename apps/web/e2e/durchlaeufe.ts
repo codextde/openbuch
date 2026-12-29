@@ -193,6 +193,8 @@ export const DURCHLAEUFE = {
   "openbuch-kontakte": 111,
   // Angestellte vom Einstellen bis zur gebuchten Entgeltabrechnung für Januar 2027: eigene Firma ohne weitere Mitarbeiter
   "lohn-angestellte": 139,
+  // One-Stop-Shop: Der Wechsel zur Steuer des Ziellands gilt für die ganze Firma, deshalb eigene Firma
+  "one-stop-shop": 141,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

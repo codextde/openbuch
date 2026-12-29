@@ -41,6 +41,12 @@ Festschreiben lehnt OpenBuch ab, wenn etwas nicht passt, mit Grund:
 - den Satz gab es im Land am Tag der Leistung nicht
 - am Tag der Leistung gilt bei dir noch die deutsche Umsatzsteuer
 
+## Verkauf ohne Rechnung, etwa über Marktplatz oder Shop {#ohne-rechnung}
+
+Mit dem One-Stop-Shop musst du für Ware an Privatkunden in anderen EU-Ländern keine Rechnung schreiben ([§ 14a Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14a.html)). Den Verkauf buchst du dann aus dem Konto von Amazon, eBay, Etsy, Shopify oder der Bank: **Direkt buchen › Kategorie › EU: Ware an Privatkunden mit Steuer des Ziellands**, dazu Land, Satz und Leistungsdatum. Eine Erstattung an den Kunden buchst du genauso, mit dem Leistungsdatum des Verkaufs.
+
+Die Kategorien erscheinen, sobald unter One-Stop-Shop ein Tag eingetragen ist. Digitales aus einem App-Store oder über einen Marktplatz gehört meist nicht hierher: Dort schuldet in der Regel der Betreiber die Umsatzsteuer ([§ 3 Abs. 11a UStG](https://www.gesetze-im-internet.de/ustg_1980/__3.html)).
+
 ## Meldung je Quartal
 
 Jedes Quartal mit Teilnahme hat eine Seite, auch ohne Umsätze: Dann gibst du eine Nullmeldung ab. Es zählt der Tag der Leistung, nicht Rechnung oder Zahlung.
@@ -74,7 +80,7 @@ Die Überweisung ordnest du in der [Bank](bank-steuern-darlehen.md) als Steuerza
 | Steuer Ware, digital, andere | 1767, 1728, 1768 | 3817, 3798, 3818 |
 | Zahlung an das BZSt | 1729 | 3799 |
 
-- **Voranmeldung und Jahreserklärung:** nur das Netto, in Kz 45 (übrige nicht steuerbare Umsätze), auch bei Ist-Versteuerung mit der Rechnung.
+- **Voranmeldung und Jahreserklärung:** nur das Netto, in Kz 45 (übrige nicht steuerbare Umsätze), auch bei Ist-Versteuerung mit der Rechnung; ohne Rechnung mit der Zahlung.
 - **Ist-Versteuerung:** Die Steuer des Ziellands schuldest du immer mit der Leistung; § 20 UStG gilt für sie nicht.
 - **EÜR:** Die Einnahme zählt samt Steuer in Zeile 16, die Zahlung an das BZSt ist Betriebsausgabe.
 - **DATEV:** Der Buchungsstapel nennt Land und Satz in den Feldern „EU-Mitgliedstaat“ und „EU-Steuersatz (Bestimmung)“.
@@ -89,7 +95,8 @@ Zu jedem Umsatz musst du zehn Jahre lang Angaben aufbewahren und auf Anfrage ele
 - Nur Euro: Der Kurs gilt erst am Ende des Quartals ([§ 16 Abs. 6 Satz 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__16.html)).
 - Keine Abschlags- und Schlussrechnungen und keine Kleinunternehmer.
 - Nullsätze einzelner Länder, etwa für Bücher in Irland, und Sondersätze auf Korsika stehen nicht zur Auswahl. Ware nach Nordirland geht nicht.
-- Verkäufe ohne Rechnung in OpenBuch, etwa aus Kasse oder Marktplatz, fehlen in der Meldung, ebenso Rechnungen aus der Zeit vor dem Umzug. Trägst du sie im Portal nach, weicht die Erklärung vom Stand in OpenBuch ab.
+- Bareinnahmen ohne Rechnung und Rechnungen aus der Zeit vor dem Umzug fehlen in der Meldung. Trägst du sie im Portal nach, weicht die Erklärung vom Stand in OpenBuch ab.
+- Land und Steuersatz liest OpenBuch nicht aus den Abrechnungen der Marktplätze; du wählst sie je Verkauf.
 - Die Steuersätze kommen aus der [Taxes in Europe Database](https://ec.europa.eu/taxation_customs/tedb/) der EU-Kommission, Stand 29.12.2026.
 
 Mit der Steuerberatung abstimmen: Zahlung vor der Leistung über das Quartalsende hinweg und Forderungsausfälle; OpenBuch nimmt immer das Quartal der Leistung.

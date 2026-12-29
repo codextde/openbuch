@@ -312,6 +312,7 @@ function Auswahl({ z }: { z: Zuordnung }) {
           leistungsdatumFehler={error("leistungstag")}
           hilfsumsatzFehler={error("hilfsumsatz")}
           vollzahlungFehler={error("vollzahlung")}
+          ziellandFehler={error("zielland")}
           onChange={wahl.setKategorie}
         />
       )}

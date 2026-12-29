@@ -3,7 +3,7 @@ import type { OssAngaben } from "../lib/oss-editor.ts";
 import { Field } from "./Field.tsx";
 import { Select } from "./Select.tsx";
 
-const LAENDER = EU_ZIELLAENDER.map((land) => ({ value: land, label: landName(land) })).toSorted((a, b) => a.label.localeCompare(b.label, "de"));
+export const OSS_LAENDER = EU_ZIELLAENDER.map((land) => ({ value: land, label: landName(land) })).toSorted((a, b) => a.label.localeCompare(b.label, "de"));
 
 /** Land, dessen Umsatzsteuer die Rechnung ausweist; vorbelegt aus Lieferanschrift oder Anschrift des Kunden */
 export function OssLandField({
@@ -35,7 +35,7 @@ export function OssLandField({
     >
       {(control) => (
         <div className="stack" style={{ gap: 6 }}>
-          <Select {...control} name="ossLand" value={land ?? ""} options={LAENDER} placeholder="Land wählen" disabled={disabled} onChange={waehle} />
+          <Select {...control} name="ossLand" value={land ?? ""} options={OSS_LAENDER} placeholder="Land wählen" disabled={disabled} onChange={waehle} />
           {!disabled && ziel && land && ziel !== land && treatment !== "oss_dienst" && (
             <button type="button" className="btn secondary" style={{ justifySelf: "start" }} onClick={() => waehle(ziel)}>
               {landName(ziel)} übernehmen

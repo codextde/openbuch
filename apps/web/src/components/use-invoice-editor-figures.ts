@@ -13,7 +13,7 @@ import { steuerBeiKundenwechsel, vorgewaehlterAnsprechpartner } from "../lib/inv
 import type { ContactChoice } from "./ContactCombobox.tsx";
 import type { SavedContact } from "./ContactForm.tsx";
 import { steuerVorgabeHinweis } from "./ContactSteuerVorgabe.tsx";
-import { deliveryNachKundenwechsel } from "./DeliveryAddressFields.tsx";
+import { deliveryAddressInput, deliveryNachKundenwechsel } from "./DeliveryAddressFields.tsx";
 import { toSkontoRows } from "./SkontoFields.tsx";
 import type { ContactOption } from "./invoice-editor-types.ts";
 import { abschnitteFuerFelder } from "./invoice-editor-abschnitte.ts";
@@ -231,7 +231,7 @@ function editorChoices(state: InvoiceEditorState, schluss: boolean, lastschrift:
     // Fragt der neue Kunde nach Privatkunde und Leistung, soll man es im sonst zugeklappten Abschnitt sehen (#3656)
     const kunde = chosen && { land: chosen.land ?? "", plz: chosen.plz, vatTerritory: chosen.vatTerritory };
     const lieferung = deliveryNachKundenwechsel(delivery, contacts.find((c) => c.id === chosen?.id)?.lieferanschriften);
-    const steuer = neu ?? { taxTreatment, taxDetails: mitOssZielland(taxTreatment, ohneEuKunde(taxDetails), kunde, lieferung) };
+    const steuer = neu ?? { taxTreatment, taxDetails: mitOssZielland(taxTreatment, ohneEuKunde(taxDetails), kunde, deliveryAddressInput(lieferung)) };
     if (kind === "rechnung" && euFrage({ treatment: steuer.taxTreatment, details: steuer.taxDetails, kunde, kleinunternehmer })) aufklappen(["steuer"]);
     if (!neu) return setTaxDetails(steuer.taxDetails);
     setTaxTreatment(neu.taxTreatment);

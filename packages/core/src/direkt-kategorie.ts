@@ -3,6 +3,8 @@ import { kontoImBuchungsjahr } from "./kontenaenderungen.ts";
 import { taxIncluded, type BasisPoints, type Cents } from "./money.ts";
 import { LAND_DE } from "./laenderpaket.ts";
 import { NULLSATZ_KATEGORIE, nullsatzFehler } from "./nullsatz.ts";
+import { istOss } from "./oss-behandlungen.ts";
+import { OSS_EINNAHMEN, type OssDirekt, ossDirektFehler, ossDirektText } from "./oss-direkt.ts";
 import { outgoingTaxIssues } from "./outgoing-tax-policy.ts";
 import {
   ACCOUNT_NAMES,
@@ -65,6 +67,7 @@ export const EINNAHME_KATEGORIEN = {
     label: "Sonstige betriebliche Erträge",
     hint: "Steuerpflichtige Erträge außerhalb der Umsatzerlöse, z. B. eine gelegentliche Dienstleistung neben dem Hauptgeschäft",
   },
+  ...OSS_EINNAHMEN,
 } as const;
 
 export type EinnahmeKategorie = keyof typeof EINNAHME_KATEGORIEN;
@@ -104,6 +107,8 @@ export interface KategorieAngabe {
   steuersatz: BasisPoints;
   exemption?: Section4Provision | null;
   ancillary?: boolean | null;
+  /** Land der Umsatzsteuer und Tag der Leistung, nur bei Erlösen mit der Steuer des Ziellands (One-Stop-Shop) */
+  oss?: OssDirekt | null;
   /**
    * Das eigene Konto, dessen Nummer die Aufwands- (#270) oder Erlöszeile (#1281) trägt. Leer heißt Konto der Kategorie.
    * Nicht steuerbare Einnahmen und die Aufladung eines Guthabens tragen keines.
@@ -217,6 +222,7 @@ export function kategorieFehler(angabe: KategorieAngabe, kleinunternehmer: boole
     return angabe.steuersatz === 0 ? null : "Eine nicht steuerbare Einnahme hat keine Umsatzsteuer.";
   }
   if (angabe.kategorie === "nullsatz") return nullsatzFehler(angabe.steuersatz, kleinunternehmer);
+  if (istOss(angabe.kategorie)) return ossDirektFehler({ ...angabe, kategorie: angabe.kategorie }, kleinunternehmer);
   if (kleinunternehmer && angabe.kategorie === "sonstigeErtraege") {
     return "Als Kleinunternehmer lassen sich sonstige betriebliche Erträge hier nicht buchen.";
   }
@@ -271,6 +277,9 @@ export function kategoriePosting(
     lines.push(erfolg(accounts.sonstigeErtraege, amount, false, null));
   } else if (angabe.kategorie === "steuerfrei") {
     lines.push(erfolg(eigenes ?? accounts.erloeseSonder.steuerfrei, amount, false, "Steuerfrei"));
+  } else if (istOss(angabe.kategorie)) {
+    const { base, tax } = kategorieAnteil(angabe, amount);
+    lines.push(erfolg(accounts.erloeseSonder[angabe.kategorie], base, false, "OSS"), side(accounts.ustOss[angabe.kategorie], tax, false, "OSS"));
   } else if (angabe.steuersatz === 0) {
     const nullsatz = angabe.kategorie === "nullsatz";
     lines.push(erfolg(eigenes ?? (nullsatz ? accounts.erloeseNullsatz : accounts.erloeseSonder.kleinunternehmer), amount, false, nullsatz ? "USt0" : "KU"));
@@ -294,6 +303,7 @@ export function kategorieText(angabe: KategorieAngabe): string {
     const vorschrift = angabe.exemption;
     return vorschrift ? `Steuerfreie Erlöse (§ 4 Nr. ${vorschrift.number}${vorschrift.letter ? ` ${vorschrift.letter}` : ""})` : "Steuerfreie Erlöse";
   }
+  if (istOss(angabe.kategorie) && angabe.oss) return ossDirektText(angabe.oss, angabe.steuersatz);
   const label = EINNAHME_KATEGORIEN[angabe.kategorie].label;
   if (angabe.kategorie === "kartenCashback" || angabe.kategorie === "nullsatz" || istSphaerenEinnahme(angabe.kategorie)) return label;
   return angabe.steuersatz === 0 ? `${label} (Kleinunternehmer)` : `${label} ${angabe.steuersatz / 100} %`;

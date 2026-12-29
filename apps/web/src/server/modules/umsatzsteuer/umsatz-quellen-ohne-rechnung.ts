@@ -1,4 +1,4 @@
-import { bareinnahmeAnteil, istNichtSteuerbareDirekteinnahme, istSphaerenEinnahme, kategorieAnteil, kategorieArt, section4Note } from "@haben/core";
+import { bareinnahmeAnteil, istNichtSteuerbareDirekteinnahme, istOss, istSphaerenEinnahme, kategorieAnteil, kategorieArt, section4Note } from "@haben/core";
 import { and, eq, gte, lt, sql } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { RevenueSource } from "./vat-figures.ts";
@@ -35,7 +35,13 @@ export async function direktKategorieQuellen(q: Db | Tx, start: string, end: str
       transactionId: r.transactionId,
       number: "Direkt gebucht",
       customer: r.counterparty,
-      treatment: r.category === "steuerfrei" ? "steuerfrei" : r.taxRate === 0 && r.category !== "nullsatz" ? "kleinunternehmer" : "regulaer",
+      treatment: istOss(r.category)
+        ? r.category
+        : r.category === "steuerfrei"
+          ? "steuerfrei"
+          : r.taxRate === 0 && r.category !== "nullsatz"
+            ? "kleinunternehmer"
+            : "regulaer",
       ...(r.taxExemption && {
         exemptionProvision: r.taxExemption.provision,
         ancillary: r.taxExemption.ancillary,

@@ -11,7 +11,7 @@ const TYPEN = "urn:ec.europa.eu:taxud:tedb:services:v1:IVatRetrievalService";
 const AKTION = "urn:ec.europa.eu:taxud:tedb:services:v1:VatRetrievalService/RetrieveVatRates";
 
 /**
- * Sätze des Dienstes, die in Haben fehlen dürfen, in Basispunkten: 7 % auf den Kanaren (außerhalb der EU-Umsatzsteuer),
+ * Sätze des Dienstes, die in OpenBuch fehlen dürfen, in Basispunkten: 7 % auf den Kanaren (außerhalb der EU-Umsatzsteuer),
  * 1,05 % und 8,5 % in den französischen Überseegebieten (ebenso), 0,9 % und 13 % auf Korsika nur für Schlachttiere, Theater,
  * Mineralöl und Ähnliches
  */

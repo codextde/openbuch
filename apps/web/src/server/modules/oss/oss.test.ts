@@ -31,8 +31,10 @@ describe.skipIf(!testDatabaseUrl)("One-Stop-Shop (Postgres)", { timeout: 60_000 
   });
 
   async function firma(kontenrahmen: "SKR03" | "SKR04" = "SKR03", versteuerung: "ist" | "soll" = "ist") {
-    await leeren(sql)`truncate openbuch_oss_wechsel, openbuch_oss_meldungen, openbuch_oss_meldung_ruecknahmen, write_offs, allocations, bank_transactions,
-      bank_imports, bank_accounts, journal_lines, journal_entries, invoice_lines, invoices, invoice_number_counters, contact_versions, contacts, company cascade`;
+    await leeren(
+      sql,
+    )`truncate openbuch_oss_wechsel, openbuch_oss_meldungen, openbuch_oss_meldung_ruecknahmen, openbuch_oss_einnahmen, write_offs, allocations, bank_transactions,
+      bank_imports, bank_accounts, journal_lines, journal_entries, invoice_lines, invoices, invoice_number_counters, contact_versions, contacts, recurring_invoices, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, telefon, steuernummer, ust_id, bundesland, iban, versteuerung, kontenrahmen)
       values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '+49 941 1', '198/113/10010',
               'DE123456789', 'BY', 'DE89370400440532013000', ${versteuerung}, ${kontenrahmen})`;
@@ -191,6 +193,80 @@ describe.skipIf(!testDatabaseUrl)("One-Stop-Shop (Postgres)", { timeout: 60_000 
     await bank.allocate(actor, { kind: "steuer", transactionId: umsaetze[1]!.id, amount: -1_900, steuer: { art: "oss", jahr: 2026, posten: "steuer" } });
     expect(await oss.ossZahlungen()).toEqual([{ jahr: 2026, erklaert: 1_900, gezahlt: 1_900 }]);
     expect(await sql`select account, debit::int as debit from journal_lines where account = '1729'`).toMatchObject([{ debit: 1_900 }]);
+  });
+
+  it("Zahlung vom Marktplatz ohne Rechnung steht mit Land und Leistungstag in der Meldung, aufgehoben nicht mehr", async () => {
+    const kopf = `"Girokonto";"DE12 1203 0000 1234 5678 90"\n""\n"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"\n`;
+    const zeile = ["02.10.26", "02.10.26", "Gebucht", "Marktplatz", "Testfirma", "Bestellung 4711", "Eingang", "DE02100100100006820101", "121,00", "", "", ""];
+    await bank.importStatement(actor, { bytes: new TextEncoder().encode(`${kopf}${zeile.map((c) => `"${c}"`).join(";")}\n`), filename: "umsaetze.csv" }, null);
+    const [umsatz] = await sql`select id from bank_transactions`;
+    const buche = (kategorie: object) =>
+      bank.allocate(actor, {
+        kind: "kategorie",
+        transactionId: umsatz!.id,
+        amount: 12_100,
+        kategorie: { kategorie: "oss_ware", steuersatz: 2100, ...kategorie },
+      } as never);
+    await expect(buche({})).rejects.toThrow("Wähle das Land");
+    await expect(buche({ oss: { land: "NL", leistungstag: "2026-05-03" } })).rejects.toThrow("trag den Wechsel");
+    await expect(buche({ steuersatz: 2000, oss: { land: "NL", leistungstag: "2026-09-29" } })).rejects.toThrow("20 % gab es in Niederlande");
+    await expect(buche({ oss: { land: "NL", leistungstag: "2062-09-29" } })).rejects.toThrow("zu weit nach der Zahlung");
+    await buche({ oss: { land: "NL", leistungstag: "2026-09-29" } });
+    expect(await sql`select account, credit::int as credit, tax_code from journal_lines where credit > 0 order by credit desc`).toMatchObject([
+      { account: "8320", credit: 10_000, tax_code: "OSS" },
+      { account: "1767", credit: 2_100, tax_code: "OSS" },
+    ]);
+    const meldung = (await oss.ossMeldung(Q3, HEUTE))!;
+    expect(meldung.zeilen).toMatchObject([{ land: "NL", satz: 2_100, netto: 10_000, steuer: 2_100 }]);
+    expect(meldung.belege).toMatchObject([{ art: "zahlung", transactionId: umsatz!.id, nummer: "02.10.2026" }]);
+    const zahlen = await umsatzsteuer.computeVatFigures({ year: 2026, month: 44 });
+    expect(zahlen).toMatchObject({ kz45: 10_000, kz81: 0 });
+    expect(zahlen.revenue).toMatchObject([{ treatment: "oss_ware", base: 10_000, tax: 2_100 }]);
+    expect((await oss.ossAufzeichnungen(2026)).inhalt).toContain("Zahlung vom");
+
+    const [zuordnung] = await sql`select id from allocations`;
+    await bank.reverseAllocation(actor, zuordnung!.id, "2026-10-05");
+    expect((await oss.ossMeldung(Q3, HEUTE))!.zeilen).toEqual([]);
+  });
+
+  it("Vorlage mit deutscher Steuer fällt nach dem Wechsel auf und lässt sich mit einem Klick umstellen", async () => {
+    const vorlage = await rechnungen.createRecurring(actor, {
+      name: "Musterabo Lyon",
+      active: true,
+      contactId: await kunde(),
+      format: "zugferd",
+      paymentTermDays: 14,
+      note: "",
+      taxTreatment: "regulaer",
+      taxDetails: {
+        exemption: null,
+        ancillary: null,
+        foreignPlace: null,
+        assetDisposal: false,
+        euConsumer: { isPrivateCustomer: true, supplyKind: "electronic_or_distance" },
+      },
+      exemptionReason: "",
+      lines: [{ description: "Zugang", quantity: 1000, unit: "Psch.", unitPrice: 1_000, taxRate: 1900 }],
+      recurrence: "P1M",
+      nextDate: "2026-09-01",
+      endDate: null,
+      servicePeriod: "laufend",
+      mode: "entwurf",
+    } as never);
+    expect(await rechnungen.ossUnpassend("2026-08-20")).toMatchObject([
+      {
+        art: "vorlage",
+        id: vorlage.id,
+        problem: expect.stringContaining("gilt hier die Steuer des Ziellands"),
+        uebernahme: ["oss_ware", "oss_digital"],
+        land: "FR",
+      },
+    ]);
+    await rechnungen.uebernehmeOss(actor, vorlage.id, "oss_digital");
+    expect(
+      await sql`select tax_treatment, tax_details->'foreignPlace'->>'country' as land, lines->0->'taxRate' as satz, lines->0->'unitPrice' as preis from recurring_invoices`,
+    ).toMatchObject([{ tax_treatment: "oss_digital", land: "FR", satz: 2000, preis: 1000 }]);
+    expect(await rechnungen.ossUnpassend("2026-08-20")).toEqual([]);
   });
 
   it("Der Wechsel lässt sich nicht zurücknehmen, solange Rechnungen darauf beruhen", async () => {

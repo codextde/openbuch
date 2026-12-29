@@ -23,7 +23,14 @@ import { OssError } from "./teilnahme.ts";
 import { ossUmsaetze } from "./umsaetze.ts";
 
 const LEISTUNG: Record<OssBehandlung, string> = { oss_ware: "Ware", oss_digital: "Digitale Leistung", oss_dienst: "Andere Leistung" };
-const ART = { rechnung: "Rechnung", storno: "Storno", korrektur: "Korrektur", skonto: "Skonto", forderungsausfall: "Forderungsausfall" } as const;
+const ART = {
+  rechnung: "Rechnung",
+  storno: "Storno",
+  korrektur: "Korrektur",
+  skonto: "Skonto",
+  forderungsausfall: "Forderungsausfall",
+  zahlung: "Zahlung vom",
+} as const;
 
 const rechts = (titel: string, breite: `${number}em`) => ({ titel, rechts: true, breite });
 
@@ -82,8 +89,8 @@ export function ossBericht(m: OssMeldungAnsicht, firma: string): Bericht {
           ]
         : []),
       {
-        titel: "Rechnungen",
-        leer: "Keine Rechnungen.",
+        titel: "Belege",
+        leer: "Keine Umsätze.",
         spalten: [
           { titel: "Beleg" },
           { titel: "Leistung", breite: "6em" },
@@ -143,7 +150,7 @@ const anschrift = (a: { name?: string; strasse?: string; plz?: string; ort?: str
  */
 export async function ossAufzeichnungen(jahr: number, q: Db | Tx = db): Promise<{ inhalt: string; filename: string }> {
   const umsaetze = (await ossUmsaetze(q)).filter((u) => u.quartal.jahr === jahr);
-  const ids = [...new Set(umsaetze.flatMap((u) => [u.invoiceId, u.ursprungId]))];
+  const ids = [...new Set(umsaetze.flatMap((u) => (u.invoiceId ? [u.invoiceId, u.ursprungId] : [])))];
   const i = schema.invoices;
   const l = schema.invoiceLines;
   const rechnungen =
@@ -158,31 +165,31 @@ export async function ossAufzeichnungen(jahr: number, q: Db | Tx = db): Promise<
           .orderBy(asc(l.position));
   const je = new Map(rechnungen.map((r) => [r.id, r]));
   const zahlungen = new Map<string, string>();
-  for (const u of umsaetze.filter((x) => x.art === "rechnung")) {
-    if (zahlungen.has(u.invoiceId)) continue;
+  for (const u of umsaetze) {
+    if (u.art !== "rechnung" || !u.invoiceId || zahlungen.has(u.invoiceId)) continue;
     const liste = (await rechnungZahlungen(u.invoiceId)).filter((z) => z.kind === "bank" || z.kind === "kasse");
     zahlungen.set(u.invoiceId, liste.map((z) => `${formatDate(z.date)}: ${formatEuro(z.amount)}`).join("; "));
   }
   const reihen = umsaetze.map((u) => {
-    const ursprung = je.get(u.ursprungId)!;
+    const ursprung = je.get(u.ursprungId);
     const eigene = zeilen.filter((z) => z.invoiceId === u.invoiceId && z.taxRate === u.satz);
     const ausbuchung = u.art === "skonto" || u.art === "forderungsausfall";
     return [
       ART[u.art],
       u.nummer,
-      u.art === "rechnung" ? "" : (ursprung.number ?? ""),
+      u.art === "rechnung" ? "" : (ursprung?.number ?? ""),
       u.datum,
       u.tag,
       LEISTUNG[u.behandlung],
       ausbuchung ? "" : eigene.map((z) => `${z.quantity / 1000} ${z.unit} ${z.description}`).join("; "),
       u.land,
       u.behandlung === "oss_ware" ? "DE" : "",
-      anschrift(u.behandlung === "oss_ware" && ursprung.delivery ? ursprung.delivery : ursprung.buyer),
+      ursprung ? anschrift(u.behandlung === "oss_ware" && ursprung.delivery ? ursprung.delivery : ursprung.buyer) : u.kunde,
       u.satz,
       u.netto,
       u.steuer,
       "EUR",
-      u.art === "rechnung" ? (zahlungen.get(u.invoiceId) ?? "") : "",
+      u.art === "zahlung" ? `${formatDate(u.datum)}: ${formatEuro(u.netto + u.steuer)}` : u.art === "rechnung" ? (zahlungen.get(u.ursprungId) ?? "") : "",
     ];
   });
   return { inhalt: toCsv([AUFZEICHNUNG, ...reihen]), filename: `OSS-Aufzeichnungen-${jahr}.csv` };

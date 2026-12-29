@@ -240,6 +240,7 @@ export * from "./eu-schwelle.ts";
 export * from "./eu-steuersaetze.ts";
 export * from "./oss.ts";
 export * from "./oss-behandlungen.ts";
+export * from "./oss-direkt.ts";
 export * from "./leistung.ts";
 export {
   advanceVatPlan,

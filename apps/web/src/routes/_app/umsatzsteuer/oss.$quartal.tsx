@@ -21,7 +21,14 @@ export const Route = createFileRoute("/_app/umsatzsteuer/oss/$quartal")({
 
 type Meldung = Awaited<ReturnType<typeof getOssMeldung>>["meldung"] & object;
 
-const BELEG = { rechnung: "", storno: "Storno ", korrektur: "Korrektur ", skonto: "Skonto zu ", forderungsausfall: "Ausfall zu " } as const;
+const BELEG = {
+  rechnung: "",
+  storno: "Storno ",
+  korrektur: "Korrektur ",
+  skonto: "Skonto zu ",
+  forderungsausfall: "Ausfall zu ",
+  zahlung: "Zahlung vom ",
+} as const;
 
 /** Erklärung eines Kalendervierteljahrs: Zeilen wie im Portal, Berichtigungen früherer Quartale, Dateien und der Vermerk der Abgabe */
 function OssQuartalPage() {
@@ -206,9 +213,15 @@ function Belege({ meldung: { belege, meldung, bis } }: { meldung: Meldung }) {
             <tr key={i}>
               <th scope="row">
                 {BELEG[b.art]}
-                <Link to="/rechnungen/$id" params={{ id: b.invoiceId }}>
-                  {b.nummer}
-                </Link>
+                {b.invoiceId ? (
+                  <Link to="/rechnungen/$id" params={{ id: b.invoiceId }}>
+                    {b.nummer}
+                  </Link>
+                ) : (
+                  <Link to="/bank" search={{ umsatz: b.transactionId, konto: "alle", filter: "alle" }}>
+                    {b.nummer}
+                  </Link>
+                )}
               </th>
               <td>{formatDate(b.tag)}</td>
               <td>

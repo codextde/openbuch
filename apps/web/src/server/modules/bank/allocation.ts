@@ -34,6 +34,7 @@ import { kontierungSteuerzahlung, sperreSteuerrueckstellung, steuerangabeSchema,
 import { darlehenBuchung, loanPartSchema } from "./darlehen.ts";
 import { ueberzahlungBuchung } from "./ueberzahlung.ts";
 import { aufladungBuchung, eigenesKontoSchema, kategorieAngabeSchema, kategoriebuchung } from "./direkt-kategorie.ts";
+import { merkeOssEinnahme } from "./oss-einnahme.ts";
 import { direktbuchung, sperreKontierung } from "./direktbuchung.ts";
 import {
   type Buchungsoptionen,
@@ -314,6 +315,7 @@ export async function bookPart(
     gbrPartnerNumber,
     lines: onLedger(lines, company.kontenrahmen, bank),
   });
+  if (part.kind === "kategorie") await merkeOssEinnahme(tx, allocation!.id, part.kategorie);
   if (part.note?.trim()) await addNote(tx, { id: allocation!.id, kind, ...target }, part.note);
   // Zahlung vor der Ausführung (#693): Die vorausdatierte Freigabe zurücknehmen, den Rest wieder festschreiben —
   // nach der Buchung, damit der gezogene Anteil im Journal steht und der Saldo den Rest zeigt

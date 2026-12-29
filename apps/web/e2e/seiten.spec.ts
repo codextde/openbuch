@@ -74,6 +74,8 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["kontenblatt", `/konten/1200?jahr=${YEAR}`],
     ["umsatzsteuer", "/umsatzsteuer"],
     ["zusammenfassende-meldung", `/umsatzsteuer/zm/${YEAR + 1}-Q1`],
+    ["one-stop-shop", "/umsatzsteuer/oss"],
+    ["one-stop-shop-quartal", `/umsatzsteuer/oss/${YEAR + 1}-Q1`],
     ["jahreserklaerung", `/jahreserklaerung/${YEAR - 1}`],
     ["finanzamt", "/finanzamt"],
     ["fristen", "/fristen"],

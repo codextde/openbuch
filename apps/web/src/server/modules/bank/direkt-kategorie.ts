@@ -3,6 +3,7 @@ import {
   aufladungFehler,
   aufladungPosting,
   direktElternkategorie,
+  istOss,
   istSphaerenEinnahme,
   kategorieFehler,
   nullsatzTagFehler,
@@ -26,6 +27,7 @@ import { UserError } from "../../errors.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { loadOwnAccount, ownAccountAssignmentProblem } from "../eigene-konten/index.ts";
 import { kleinunternehmerForMonth } from "../stammdaten/index.ts";
+import { pruefeOssEinnahme } from "./oss-einnahme.ts";
 
 /*
  * „Direkt buchen“ auf eine Einnahme- oder Ausgabekategorie mit Steuersatz (Roadmap Platz 1, #324): Kontierung und Buchung
@@ -56,6 +58,7 @@ export const kategorieAngabeSchema = z.object({
   ancillary: z.boolean().nullish(),
   serviceDate: z.iso.date().nullish(),
   fullPaymentAmount: z.number().int().positive().nullish(),
+  oss: z.object({ land: z.string().regex(/^[A-Z]{2}$/), leistungstag: z.iso.date() }).nullish(),
   ownAccountId: eigenesKontoSchema,
 });
 
@@ -117,6 +120,7 @@ export async function kategoriebuchung(
     exemption: eingabe.exemption,
     ancillary: eingabe.ancillary,
     ownAccount: eigenes,
+    oss: istOss(kategorie) ? eingabe.oss : null,
   };
   // Bei steuerfreien Erlösen zählt für die Umsatzsteuer der Leistungstag (Abschn. 19.7 Abs. 1 UStAE, USt 1 E Zeile 23),
   // sonst der Zahlungstag, wie die Voranmeldung ihn liest (computeVatFigures)
@@ -124,6 +128,7 @@ export async function kategoriebuchung(
   const kleinunternehmer = await kleinunternehmerForMonth(kalenderjahr(stichtag), Number(stichtag.slice(5, 7)), tx);
   const fehler = kategorieFehler(angabe, kleinunternehmer) ?? (angabe.kategorie === "nullsatz" ? nullsatzTagFehler(bank.bookingDate) : null);
   if (fehler) throw new KategorieError(fehler);
+  if (istOss(kategorie)) await pruefeOssEinnahme(tx, { ...angabe, kategorie }, bank.bookingDate);
   const target: Kategoriebuchung["target"] = { category: angabe.kategorie, taxRate: angabe.steuersatz, ownAccountId };
   if (angabe.kategorie === "steuerfrei") {
     // Bank/EÜR am Zahlungstag; steuerfreie Umsätze für Kz 48 am Leistungstag (USt 1 E 2026, Zeile 23).
