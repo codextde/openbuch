@@ -9,6 +9,7 @@ import {
   kategorieArt,
   kategorieFehler,
   kategoriePosting,
+  nullsatzTagFehler,
   kategorieAnzeige,
   kategorienMitKonto,
   kategorieText,
@@ -59,6 +60,19 @@ describe("kategorieFehler", () => {
       expect(kategorieFehler({ kategorie, steuersatz: 0 }, true)).toBeNull();
       expect(kategorieFehler({ kategorie, steuersatz: 1900 }, true)).toMatch(/keine Umsatzsteuer/);
     }
+  });
+
+  it("Erlöse zu 0 % für Photovoltaik: nur mit 0 %, nicht als Kleinunternehmer, erst ab 2023 (ST-065)", () => {
+    expect(kategorieFehler({ kategorie: "nullsatz", steuersatz: 0 }, false)).toBeNull();
+    expect(kategorieFehler({ kategorie: "nullsatz", steuersatz: 1900 }, false)).toMatch(/0 %/);
+    expect(kategorieFehler({ kategorie: "nullsatz", steuersatz: 0 }, true)).toMatch(/Kleinunternehmer/);
+    expect([nullsatzTagFehler("2022-12-31"), nullsatzTagFehler("2023-01-01")]).toEqual([expect.stringContaining("01.01.2023"), null]);
+    expect(kategoriePosting({ kategorie: "nullsatz", steuersatz: 0 }, -200_00, "SKR04")[1]).toEqual({
+      account: "4290",
+      debit: 200_00,
+      credit: 0,
+      taxCode: "USt0",
+    });
   });
 
   it("Steuerfreie Einnahme braucht die einschlägige Vorschrift und hat keine Umsatzsteuer (#1216)", () => {

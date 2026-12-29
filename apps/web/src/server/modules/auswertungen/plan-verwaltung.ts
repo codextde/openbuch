@@ -32,7 +32,7 @@ export async function planKopieren(
   const ziel = planbareJahre(await loadCompany(), today()).find((w) => w.jahr === jahr);
   if (!ziel) throw new PlanError("Kopieren geht nur in das letzte, das laufende und das nächste Wirtschaftsjahr.");
   const { basis, verteilung, regler, reglerJeKostenart, monate, zeilen } = plan;
-  const vorlage = `Kopie von „${plan.name}“ ${plan.jahr}${veraenderung === 0 ? "" : `, Veränderung ${formatPercent(veraenderung)}`}`;
+  const vorlage = `Kopie von „${plan.name}“ ${plan.jahr}${veraenderung === 0 ? "" : `, Veränderung ${formatPercent(veraenderung).replace("-", "−")}`}`;
   return planAnlegen(
     actor,
     jahr,

@@ -16,7 +16,9 @@ const zeile = (page: Page, name: RegExp) => page.getByRole("table").first().getB
 
 test("EÜR mit Vorjahr: Zeile öffnen bis zur Rechnung und herunterladen", async ({ page }) => {
   await gehe(page, `/auswertungen?jahr=${YEAR}`);
-  const gewinn = (await zeile(page, /^(Gewinn|Verlust)/)
+  const gewinn = (await page
+    .getByRole("table", { name: /^Einnahmen-Überschuss-Rechnung / })
+    .getByRole("row", { name: /^(Gewinn|Verlust)/ })
     .getByRole("cell")
     .first()
     .textContent())!;
