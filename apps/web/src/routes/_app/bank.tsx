@@ -207,7 +207,7 @@ function BankPage() {
   const nameKonto = data.accounts.find((a) => a.id === nameFuer);
   const { vonHand, mehr, dialoge } = useKontoDialoge(data);
   const zuVerbindungen = () => void navigate({ to: "/einstellungen", search: { bereich: "bank" } });
-  // „Alle abrufen“ ruft Enable Banking, FinTS und Zahlungsdienstleister ab; die Stores holen ihre Berichte selbst (#2900)
+  // „Alle abrufen“ ruft Enable Banking, FinTS, Vivid und Zahlungsdienstleister ab; die Stores holen ihre Berichte selbst (#2900)
   const hatVerbindungen = data.karten.karten.some((k) => abrufZugang(k.zugang));
   const aktionen = (k: Kontokarte | "alle") =>
     kartenAktionen(k, {

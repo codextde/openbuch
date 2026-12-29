@@ -7,7 +7,7 @@ description: >-
 
 # Umsätze zuordnen
 
-Die Grundlagen stehen unter [Bankimport und Abgleich](bank.md#zuordnen). Diese Seite beschreibt, was OpenBuch darüber hinaus kann.
+Die Grundlagen stehen unter [Zuordnen](bank-zuordnen.md). Diese Seite beschreibt, was OpenBuch darüber hinaus kann.
 
 ## Offenen Posten suchen
 
@@ -19,7 +19,7 @@ Zahlt ein Kunde mehrere Rechnungen auf einmal, hakst du alle an. Unter der Liste
 
 Jeder offene Umsatz lässt sich markieren. Über der Liste stehen dann Zahl und Summe und was du tun kannst:
 
-- **… bestätigen** bucht die Vorschläge der markierten Umsätze, soweit sie [bestätigbar](bank.md#vorschläge-bestätigen) sind.
+- **… bestätigen** bucht die Vorschläge der markierten Umsätze, soweit sie [bestätigbar](bank-umsatzliste.md#vorschläge-bestätigen) sind.
 - **Kategorie …** bucht alle auf dieselbe Kategorie, etwa zwölf Abbuchungen der Bank auf Gebühren. Vorher siehst du die Summe je Konto. Eingänge und Ausgänge gehen nicht zusammen.
 - **⋯ › Als privat buchen …** bucht sie als Entnahme oder Einlage, auf einem privaten Konto kennzeichnet es sie als privat.
 - **⋯ › Ausblenden …** nimmt sie [mit Grund aus der Liste](#umsätze-ausblenden).
@@ -37,7 +37,7 @@ Unter **Bank › ⋯ › Regeln für Umsätze** legst du fest, wie Umsätze ohne
 - Eine passende Rechnung oder ein passender Beleg geht jeder Regel vor.
 - Passen mehrere Regeln, gilt die mit den meisten Merkmalen.
 - Ausgaben bucht eine Regel **ohne Vorsteuer**. Die gibt es nur mit der Rechnung (§ 15 Abs. 1 Satz 1 Nr. 1 UStG).
-- **Neue Umsätze ohne Klick buchen** gilt nach jedem Abruf und Import. Nicht von selbst bucht OpenBuch Umsätze in schon gemeldeten oder geschlossenen Monaten, Umsätze, die schon einmal zugeordnet waren, und solche einer [externen Quelle](bank.md#externe-quelle).
+- **Neue Umsätze ohne Klick buchen** gilt nach jedem Abruf und Import. Nicht von selbst bucht OpenBuch Umsätze in schon gemeldeten oder geschlossenen Monaten, Umsätze, die schon einmal zugeordnet waren, und solche einer [externen Quelle](bank-verbinden.md#externe-quelle).
 
 Hast du dieselbe Gegenpartei dreimal gleich gebucht, bietet der Umsatz **Regel anlegen …** an. Was ohne Klick gebucht ist, zeigt der Filter **Automatisch zugeordnet**.
 
@@ -77,7 +77,7 @@ Manches in der Liste braucht keine Buchung, etwa ein doppelt vorhandener Umsatz 
 
 - **Wo sie bleiben:** Unter dem Suchfeld stehen Zahl und Summe, der Klick darauf und der Filter **Ausgeblendet** zeigen sie. Am Umsatz stehen Grund und Tag, dort und im Menü der Auswahl geht **Wieder einblenden**.
 - **Was sich ändert:** Der Umsatz steht nicht mehr unter „Offen“ und bekommt keine Vorschläge. Gebucht wird nichts. Ordnest du ihn doch zu, gilt er als zugeordnet.
-- **Was du besser buchst:** Jeder Umsatz eines Geschäftskontos ist ein Geschäftsvorfall ([§ 146 Abs. 1 AO](https://www.gesetze-im-internet.de/ao_1977/__146.html)). Eine private Zahlung buchst du als [Entnahme oder Einlage](bank.md#zuordnen), eine Rückbuchung [verrechnest](bank.md) du. Die Vorprüfung eines Monats, einer Voranmeldung und des Jahres nennt ausgeblendete Umsätze der Geschäftskonten deshalb mit Summe und Grund. Eingänge zählen weiter zum Gesamtumsatz der [Kleinunternehmergrenze](einrichtung.md#kleinunternehmer).
+- **Was du besser buchst:** Jeder Umsatz eines Geschäftskontos ist ein Geschäftsvorfall ([§ 146 Abs. 1 AO](https://www.gesetze-im-internet.de/ao_1977/__146.html)). Eine private Zahlung buchst du als [Entnahme oder Einlage](bank-direkt-buchen.md), eine Rückbuchung [verrechnest](bank-aufheben.md#gegenläufige-umsätze-verrechnen) du. Die Vorprüfung eines Monats, einer Voranmeldung und des Jahres nennt ausgeblendete Umsätze der Geschäftskonten deshalb mit Summe und Grund. Eingänge zählen weiter zum Gesamtumsatz der [Kleinunternehmergrenze](einrichtung-kleinunternehmer.md#kleinunternehmer).
 
 ## Beginn der Buchhaltung
 
