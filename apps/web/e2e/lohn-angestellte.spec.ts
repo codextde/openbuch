@@ -202,3 +202,34 @@ test("Elternzeit: eintragen, Aufgaben des Monats, eine Meldung als nicht nötig 
   await ohneAxeVerstoesse(page, ["/sv-meldeportal?jahr=2027&monat=3"], { unten: true });
   expect(pageErrors).toEqual([]);
 });
+
+test("Umstieg: Schritt abhaken, früheren Arbeitgeber eintragen, abgerechnete Monate bleiben gesperrt", async () => {
+  await go("/lohn");
+  await page.getByRole("link", { name: "Schritte für den Umstieg" }).click();
+  await expect(page.getByRole("heading", { name: "Umstieg beim Lohn", level: 1 })).toBeVisible();
+  const schritt = page.getByRole("checkbox", { name: /^Unterlagen sichern/ });
+  await schritt.click();
+  await expect(schritt).toBeChecked();
+  await expect(page.getByRole("listitem").filter({ hasText: "Lena Sommer" })).toContainText("Nicht nötig");
+
+  await page.getByRole("listitem").getByRole("link", { name: "Lena Sommer" }).click();
+  const vortraege = page.getByRole("region", { name: "Vorträge" });
+  await vortraege.getByRole("button", { name: "Früherer Arbeitgeber 2027" }).click();
+  const frueher = page.getByRole("dialog", { name: /Früherer Arbeitgeber/ });
+  await frueher.getByRole("textbox").first().fill("1.200,00");
+  await frueher.getByRole("button", { name: "Speichern" }).click();
+  await expect(vortraege.getByRole("listitem")).toContainText("1.200,00");
+
+  // Ein Monat, den OpenBuch schon abgerechnet hat, lässt sich nicht noch einmal vortragen
+  await vortraege.getByRole("button", { name: "Werte aus dem bisherigen Programm" }).click();
+  const dialog = page.getByRole("dialog", { name: "Werte aus dem bisherigen Programm" });
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog.getByLabel(/^Bruttoarbeitslohn/)).toHaveAttribute("aria-invalid", "true");
+  await dialog.getByLabel(/^Bruttoarbeitslohn/).fill("3.500,00");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog.getByText(/Für Januar 2027 gibt es hier schon eine Abrechnung/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(dialog).toBeHidden();
+  await ohneAxeVerstoesse(page, ["/lohn/umstieg"], { unten: true });
+  expect(pageErrors).toEqual([]);
+});

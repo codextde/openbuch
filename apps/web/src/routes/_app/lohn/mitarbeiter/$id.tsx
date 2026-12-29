@@ -6,6 +6,7 @@ import { useState } from "react";
 import { aenderungen } from "../../../../components/lohn/lohnwerte-text.ts";
 import { GiltAb, LohndatenVerlauf, MitarbeiterAktionen, vorgeschlageneGeltung } from "../../../../components/lohn/MitarbeiterVerlauf.tsx";
 import { Bezuege } from "../../../../components/lohn/Bezuege.tsx";
+import { Vortraege } from "../../../../components/lohn/Vortraege.tsx";
 import { LohnVermerke } from "../../../../components/LohnVermerke.tsx";
 import { beschaeftigungsartenFor, MitarbeiterForm } from "../../../../components/MitarbeiterForm.tsx";
 import { NoticeBanner } from "../../../../components/NoticeBanner.tsx";
@@ -101,7 +102,8 @@ function MitarbeiterPage() {
           />
         </section>
         <LohndatenVerlauf m={m} aktion={aktion} neuLaden={neuLaden} />
-        <LohnVermerke id={m.id} vermerke={m.lohnVermerke} />
+        <Vortraege person={{ ...m, name: `${m.vorname} ${m.nachname}`, privat: m.krankenversicherung === "privat" }} vortraege={m.vortraege} />
+        <LohnVermerke key={JSON.stringify(m.lohnVermerke)} id={m.id} vermerke={m.lohnVermerke} />
       </div>
     </>
   );

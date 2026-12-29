@@ -252,6 +252,9 @@ function MitarbeiterListe({ data }: { data: Data }) {
           </Link>
         </div>
       </div>
+      <p className="small muted" style={{ margin: 0 }}>
+        Bisher woanders abgerechnet? <Link to="/lohn/umstieg">Schritte für den Umstieg</Link>
+      </p>
       {data.employees.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
           Noch keine Mitarbeiter. Den ersten legst du mit „Mitarbeiter anlegen“ an, danach rechnest du jeden Monat mit „Monat abrechnen“ ab. Haben rechnet{" "}

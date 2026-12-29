@@ -19,7 +19,7 @@ export {
   type GeschaetzteAbrechnung,
   type Zeilenbetraege,
 } from "./beitragsnachweis.ts";
-export { meldungGegenstand, vollerEuro, type DeuevMeldung, type MeldungArt, type MeldungenEingabe } from "./abschnitte.ts";
+export { meldungGegenstand, vollerEuro, type DeuevMeldung, type MeldungArt, type MeldungenEingabe, type SvVortrag } from "./abschnitte.ts";
 export { BETRIEBSDATEN_GEGENSTAND, betriebsdatenAbschnitte, type Betriebsdaten } from "./betriebsdaten.ts";
 export { abmeldung, anmeldung, jahresmeldung, meldungen, sofortmeldung } from "./meldungen.ts";
 export { abmeldungFrist, anmeldungFrist, bankarbeitstagVor, beitragstermine, istBankarbeitstag, jahresmeldungFrist, type Beitragstermine } from "./termine.ts";

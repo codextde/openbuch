@@ -51,6 +51,8 @@ Wer ausgeschieden ist, steht in der Liste unter **Frühere Mitarbeiter**.
 
 ## Kein Lohn in Haben
 
+Kommst du von einem anderen Lohnprogramm, trägst du stattdessen die [Werte seit Jahresbeginn](lohn-umstieg.md#werte-seit-jahresbeginn) ein; der Vermerk entsteht dabei von selbst.
+
 Rechnet Haben für eine Person einige Monate nicht ab, vermerkst du das auf ihrer Seite unter **Kein Lohn in Haben**: je Zeitraum den Grund, den ersten Monat und den letzten oder **Ohne Ende**; die Zeiträume dürfen sich nicht überschneiden.
 
 - **Extern abgerechnet** gilt etwa nach dem Wechsel zur Kanzlei.

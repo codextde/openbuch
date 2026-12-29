@@ -1,15 +1,15 @@
 ---
-title: "CSV-Import für Kontakte, Artikel und Anlagen"
+title: "CSV-Import für Kontakte, Artikel, Anlagen und Mitarbeiter"
 description: >-
-  Kontakte, Artikel und Anlagen aus einer CSV-Datei übernehmen, etwa aus Lexware Office oder Excel – mit
-  Spaltenzuordnung und Vorschau.
+  Kontakte, Artikel, Anlagen und Mitarbeiter aus einer CSV-Datei übernehmen, etwa aus Lexware Office oder Excel –
+  mit Spaltenzuordnung und Vorschau.
 ---
 
 # CSV-Import
 
-Kontakte, Artikel und Anlagen übernimmst du aus einer CSV-Datei, etwa aus einem Export von Lexware Office, einer anderen Buchhaltung oder einer Excel-Liste.
+Kontakte, Artikel, Anlagen und [Mitarbeiter](lohn-umstieg.md#mitarbeiter-aus-einer-csv-datei) übernimmst du aus einer CSV-Datei, etwa aus einem Export von Lexware Office, einer anderen Buchhaltung oder einer Excel-Liste.
 
-Den Import öffnest du unter **Einstellungen › Import**: Wähle unter **Was importieren?** Kontakte, Artikel oder Anlagen und klicke **CSV importieren**; die Reiter oben auf der Seite wechseln zwischen den drei Arten.
+Den Import öffnest du unter **Einstellungen › Import**: Wähle unter **Was importieren?** die Art und klicke **CSV importieren**; die Reiter oben auf der Seite wechseln zwischen den Arten.
 
 In den Listen **Kontakte**, **Artikel** und **Anlagen** öffnet **⋯ › CSV importieren** im Seitenkopf direkt den Import der jeweiligen Art.
 

@@ -48,6 +48,8 @@ export interface VortragWerte {
   kvArbeitnehmer?: Cents;
   pvArbeitnehmer?: Cents;
   avArbeitnehmer?: Cents;
+  /** Basisbeiträge zur privaten Kranken- und Pflegeversicherung */
+  pkvBasis?: Cents;
   /** Davon Einmalzahlungen */
   einmalig?: Cents;
   /** Beitragspflichtiges Entgelt je Grenze und die Sozialversicherungstage */
@@ -57,8 +59,12 @@ export interface VortragWerte {
   svRvAv?: Cents;
   /** Zusatzbeitrag im letzten Monat, für die Märzklausel */
   zusatzbeitrag?: BasisPoints;
-  /** Genommener Urlaub in Zehnteltagen */
+  /** Entgelt zur Unfallversicherung und Arbeitsstunden in Hundertsteln, für die UV-Jahresmeldung */
+  uvEntgelt?: Cents;
+  uvStunden?: number;
+  /** Genommener Urlaub und Resturlaub aus dem Vorjahr in Zehnteltagen */
   urlaubGenommen?: number;
+  resturlaub?: number;
 }
 
 export const lohnVortraege = pgTable(

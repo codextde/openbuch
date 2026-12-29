@@ -31,6 +31,8 @@ Der Gesellschafter-Geschäftsführer ohne Sozialversicherung hat keine Beiträge
 
 Die Identifikation läuft über die Steuer-ID; die eTIN gibt es seit 2023 nicht mehr (§ 41b Abs. 2 EStG). Als Personalnummer steht die Personalnummer aus Haben auf der Bescheinigung.
 
+Hat ein anderes Programm einen Teil des Jahres abgerechnet, kommen die [Werte seit Jahresbeginn](lohn-umstieg.md#werte-seit-jahresbeginn) dazu; an der Karte steht, bis zu welchem Monat.
+
 **Wann sie fertig ist:** Für jeden Monat der Beschäftigung im Jahr braucht es eine festgeschriebene Abrechnung, bearbeitbare Entwürfe dürfen keine mehr offen sein, und das Lohnkonto muss abgeschlossen sein: nach dem 31. Dezember oder nach dem Austritt. Bis dahin steht der Grund an der Karte des Mitarbeiters.
 
 | Stand | Bedeutung |

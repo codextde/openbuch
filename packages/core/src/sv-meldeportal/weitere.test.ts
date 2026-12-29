@@ -71,7 +71,7 @@ function eingabe(monate: number[], anlaesse: SvAnlass[], lohn: Partial<LohnStamm
 const feld = (m: DeuevMeldung, name: string) => m.abschnitte.flatMap((a) => a.felder).find((f) => f.name === name)?.wert;
 const zeitraum = (m: DeuevMeldung) => [feld(m, "Beschäftigungszeit von"), feld(m, "Beschäftigungszeit bis")];
 const mitGrund = (liste: DeuevMeldung[], grund: string) => liste.filter((m) => m.grund === grund);
-const alle = (e: ReturnType<typeof eingabe>, jahr = 2026) => [...meldungen(e, jahr), ...weitereMeldungen(e, jahr)];
+const alle = (e: Parameters<typeof weitereMeldungen>[0], jahr = 2026) => [...meldungen(e, jahr), ...weitereMeldungen(e, jahr)];
 
 describe("Unterbrechungsmeldung (§ 9 DEÜV)", () => {
   it("meldet Mutterschaftsgeld und Elternzeit zusammen einmal, mit dem Entgelt bis zum letzten bezahlten Tag, und danach keine Jahresmeldung", () => {
@@ -185,6 +185,21 @@ describe("UV-Jahresmeldung (§ 28a Abs. 2a SGB IV)", () => {
     expect(zeitraum(m!)).toEqual(["01.01.2026", "31.12.2026"]);
     expect(feld(m!, "Beitragspflichtiges Entgelt zur Unfallversicherung in Euro")).toBe("40000");
     expect(feld(m!, "Arbeitsstunden")).toBe("1900");
+  });
+
+  it("nimmt nach einem Programmwechsel die Werte der Monate davor dazu, auch in die Jahresmeldung", () => {
+    const e = { ...eingabe([7, 8, 9, 10, 11, 12], []), ruht: () => false, uv: { ...UV, hoechstbetrag: null } };
+    const mit = (uvStunden: number | null) => alle({ ...e, vortrag: () => ({ bisMonat: 6, rvEntgelt: 24_000_00, uvEntgelt: 10_000_00, uvStunden }) });
+    expect(mitGrund(alle(e), "92")[0]).toMatchObject({ vollstaendig: false });
+    const [m] = mitGrund(mit(1_000_00), "92");
+    expect(m).toMatchObject({ vollstaendig: true });
+    expect(feld(m!, "Beitragspflichtiges Entgelt zur Unfallversicherung in Euro")).toBe("34000");
+    expect(feld(m!, "Arbeitsstunden")).toBe("2900");
+    expect(mitGrund(mit(null), "92")[0]).toMatchObject({ vollstaendig: false });
+
+    const jahr = mitGrund(mit(null), "50").at(-1)!;
+    expect(zeitraum(jahr)).toEqual(["01.01.2026", "31.12.2026"]);
+    expect(feld(jahr, "Beitragspflichtiges Bruttoarbeitsentgelt in Euro")).toBe("48000");
   });
 });
 

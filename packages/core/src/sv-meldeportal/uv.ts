@@ -29,7 +29,7 @@ export interface UvAngaben {
 
 export interface WeitereEingabe extends MeldungenEingabe {
   uv: UvAngaben;
-  /** Arbeitsstunden des Jahres in Hundertsteln; null, wenn sie nicht feststehen */
+  /** Arbeitsstunden der hier abgerechneten Monate in Hundertsteln; null, wenn sie nicht feststehen */
   stunden: (jahr: number) => number | null;
 }
 
@@ -42,18 +42,21 @@ export function uvMeldungen(e: WeitereEingabe): DeuevMeldung[] {
     const { letzter } = monatsgrenzen(jahr, 12);
     const abrechnungen = e.abrechnungen.filter((a) => a.jahr === jahr && a.person.lohn.art !== "ggf");
     if (abrechnungen.length === 0) return [];
+    const vortrag = e.vortrag?.(jahr) ?? null;
+    const vorgetragen = vortrag !== null && vortrag.uvEntgelt !== null ? vortrag.bisMonat : 0;
     const ohne = zeitraeume(e, letzter).flatMap((z) =>
       Array.from({ length: 12 }, (_, i) => i + 1).filter((m) => {
         const g = monatsgrenzen(jahr, m);
-        return z.von <= g.letzter && (z.bis === null || z.bis >= g.erster) && !abrechnungen.some((a) => a.monat === m) && !e.ruht?.(jahr, m);
+        return m > vorgetragen && z.von <= g.letzter && (z.bis === null || z.bis >= g.erster) && !abrechnungen.some((a) => a.monat === m) && !e.ruht?.(jahr, m);
       }),
     );
     const p = personAm(e, e.person.lohn.austritt && e.person.lohn.austritt < letzter ? e.person.lohn.austritt : letzter);
     const entgelt = Math.min(
-      abrechnungen.reduce((s, a) => s + a.svBrutto, 0),
+      abrechnungen.reduce((s, a) => s + a.svBrutto, vortrag?.uvEntgelt ?? 0),
       e.uv.hoechstbetrag ?? Number.POSITIVE_INFINITY,
     );
-    const stunden = e.stunden(jahr);
+    const eigene = e.stunden(jahr);
+    const stunden = eigene === null || (vortrag !== null && vortrag.uvStunden === null) ? null : eigene + (vortrag?.uvStunden ?? 0);
     const offen = ohne.length > 0;
     const einstellung = "fehlt unter Einstellungen › Lohn";
     return [
@@ -81,7 +84,11 @@ export function uvMeldungen(e: WeitereEingabe): DeuevMeldung[] {
                   ? pflicht("Beitragspflichtiges Entgelt zur Unfallversicherung in Euro", "", "siehe Hinweise")
                   : feld("Beitragspflichtiges Entgelt zur Unfallversicherung in Euro", vollerEuro(entgelt), { hinweis: "volle Euro" }),
                 stunden === null
-                  ? pflicht("Arbeitsstunden", "", "Die Arbeitszeit je Wochentag fehlt in den Stammdaten")
+                  ? pflicht(
+                      "Arbeitsstunden",
+                      "",
+                      eigene === null ? "Die Arbeitszeit je Wochentag fehlt in den Stammdaten" : "Die Stunden aus dem bisherigen Programm fehlen",
+                    )
                   : feld("Arbeitsstunden", stundenText(stunden), {
                       hinweis: "geleistete Stunden: hier aus der vereinbarten Arbeitszeit ohne Feiertage und Urlaub. Hast du Aufzeichnungen, nimm die",
                     }),
@@ -91,6 +98,7 @@ export function uvMeldungen(e: WeitereEingabe): DeuevMeldung[] {
         },
         [
           "Der Zeitraum ist immer das ganze Kalenderjahr, auch bei Eintritt oder Austritt im Jahr. Schließt der Betrieb oder endet die letzte Beschäftigung, ist die Meldung schon mit der nächsten Abrechnung fällig.",
+          ...(vorgetragen > 0 ? [`Mit den Werten des bisherigen Programms bis ${String(vorgetragen).padStart(2, "0")}/${jahr}.`] : []),
           ...(offen ? [`Ohne festgeschriebene Abrechnung: ${ohne.map((m) => `${String(m).padStart(2, "0")}/${jahr}`).join(", ")}.`] : []),
           ...(e.uv.hoechstbetrag === null ? ["Ein Höchstentgelt deiner Berufsgenossenschaft ist nicht hinterlegt; das Entgelt steht ungekürzt da."] : []),
         ],

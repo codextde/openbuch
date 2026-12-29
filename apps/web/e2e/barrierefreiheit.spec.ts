@@ -92,6 +92,7 @@ const PAGES = [
   "/lohn",
   "/lohn/mitarbeiter/neu",
   "/lohn/krankenkassen",
+  "/lohn/umstieg",
   "/lohn/krankenkassen/neu",
   "/lohn/lohnarten",
   "/lohn/buchungen",

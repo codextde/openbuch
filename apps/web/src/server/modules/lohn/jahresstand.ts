@@ -110,6 +110,11 @@ export async function jahresstandVor(
 ): Promise<{ jahresstand: Jahresstand; vorarbeitgeber?: number; vorjahr?: Vorjahresstand }> {
   const [abrechnungen, vortraege] = [await abrechnungenVor(q, e.id, year, month), await vortraegeVon(q, e.id, year - 1)];
   const vortrag = vortraege.find((v) => v.jahr === year && v.art === "system");
+  if (vortrag && e.art === "beschaeftigt" && [vortrag.werte.svTage, vortrag.werte.svKv, vortrag.werte.svRvAv].includes(undefined)) {
+    throw new LohnError(
+      "Für die Einmalzahlung fehlen im Vortrag aus dem bisherigen Programm die Sozialversicherungstage oder das beitragspflichtige Entgelt. Ergänze sie auf der Seite der Person unter „Vorträge“.",
+    );
+  }
   const fehlend = fehlendeMonate(e, year, month - 1, abrechnungen, vortrag, vermerk);
   if (fehlend.length > 0) {
     throw new LohnError(

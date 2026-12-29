@@ -17,6 +17,7 @@ import { fehlendeAngaben, payslipMitarbeiter } from "./employees.ts";
 import type { Employee } from "./lohndaten.ts";
 import { ladeLohndaten } from "./lohndaten.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
+import { umstieg } from "./umstieg.ts";
 import { berechneMonat, vermerkImMonat } from "./berechnung.ts";
 import { beschaeftigteImMonat, ENTWURF_MIT_VERMERK, payslipsImMonat, veraltet } from "./payroll.ts";
 
@@ -163,6 +164,8 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
     }).map((p) => ({ ...p, ...wer(e) }));
   });
   const punkte = (await Promise.all(jePerson)).flat();
+  const wechsel = await umstieg();
+  const ohneVortrag = wechsel.jahr === year && wechsel.bisMonat < month ? wechsel.personen.filter((p) => p.status === "fehlt") : [];
   const firma: Pruefpunkt[] = [
     ...(await externerLauf(year, month)),
     ...(company.bundesland
@@ -185,6 +188,14 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
             link: "/einstellungen?bereich=lohn",
           },
         ]),
+    ...offen
+      .filter((e) => ohneVortrag.some((p) => p.id === e.id))
+      .map((e) => ({
+        schwere: "offen" as const,
+        wer: `${e.vorname} ${e.nachname}`,
+        text: `Die Werte bis ${monatsname(year, wechsel.bisMonat)} aus dem bisherigen Programm fehlen; davon hängen Einmalzahlungen und die Lohnsteuerbescheinigung ab.`,
+        link: "/lohn/umstieg",
+      })),
   ];
   return [...firma, ...trotzVermerk, ...punkte].sort((a, b) => RANG[a.schwere] - RANG[b.schwere]);
 }

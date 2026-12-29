@@ -267,3 +267,53 @@ describe("lstbKmId", () => {
     expect(id.length).toBeLessThanOrEqual(100);
   });
 });
+
+describe("Wechsel aus einem anderen Programm im laufenden Jahr", () => {
+  const ab = (mehr: Partial<LstbEingabe>) =>
+    lohnsteuerbescheinigung(eingabe(ANGESTELLT, { abrechnungen: monate(7, 12).map((m) => abrechnung(ANGESTELLT, m)), ...mehr }));
+  const werte = {
+    arbeitslohn: 24_000_00,
+    lohnsteuer: 2_900_00,
+    soli: 0,
+    rvArbeitgeber: 2_232_00,
+    rvArbeitnehmer: 2_232_00,
+    kvArbeitnehmer: 2_124_00,
+    pvArbeitnehmer: 432_00,
+    avArbeitnehmer: 312_00,
+  };
+  const nur = (() => {
+    const r = ab({ vortrag: { bisMonat: 6, bescheinigung: "getrennt", werte } });
+    if (r.status !== "bereit") throw new Error(r.meldung);
+    return r.werte;
+  })();
+
+  it("fehlen ohne Vortrag die Monate davor", () => {
+    expect(ab({})).toMatchObject({ status: "offen", meldung: expect.stringContaining("Januar, Februar, März, April, Mai, Juni") });
+  });
+
+  it("gibt eine gemeinsame Bescheinigung für das ganze Jahr mit den vorgetragenen Werten", () => {
+    expect(ab({ vortrag: { bisMonat: 6, bescheinigung: "gemeinsam", werte } })).toMatchObject({
+      status: "bereit",
+      werte: {
+        von: "2026-01-01",
+        bis: "2026-12-31",
+        bruttoarbeitslohn: 48_000_00,
+        lohnsteuer: nur.lohnsteuer + 2_900_00,
+        rvArbeitnehmer: nur.rvArbeitnehmer + 2_232_00,
+        kvArbeitnehmer: nur.kvArbeitnehmer + 2_124_00,
+        merkmale: [{ gueltigAb: "2026-01-01" }],
+      },
+    });
+  });
+
+  it("beginnt bei zwei Bescheinigungen mit dem ersten hier abgerechneten Monat", () => {
+    expect(nur).toMatchObject({ von: "2026-07-01", bis: "2026-12-31", bruttoarbeitslohn: 24_000_00, merkmale: [{ gueltigAb: "2026-07-01" }] });
+  });
+
+  it("zählt einen Monat nicht doppelt", () => {
+    expect(ab({ vortrag: { bisMonat: 7, bescheinigung: "gemeinsam", werte } })).toMatchObject({
+      status: "offen",
+      meldung: "Für Juli gibt es eine Abrechnung und einen Vortrag aus dem bisherigen Programm.",
+    });
+  });
+});

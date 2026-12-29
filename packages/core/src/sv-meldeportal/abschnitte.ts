@@ -1,3 +1,4 @@
+import { monatsgrenzen } from "../lohnabrechnung/kalender.ts";
 import type { Cents } from "../money.ts";
 import { einzugsstelle } from "./beitragsnachweis.ts";
 import { type Abschnitt, datumText, type Feld, type SvAbrechnung, type SvAnlass, type SvPerson } from "./typen.ts";
@@ -62,6 +63,16 @@ export interface DeuevMeldung {
   vollstaendig: boolean;
 }
 
+/** Monate des Jahres, die das bisherige Programm abgerechnet hat; ein Betrag ist null, solange er nicht eingetragen ist */
+export interface SvVortrag {
+  bisMonat: number;
+  /** Beitragspflichtiges Entgelt zur Rentenversicherung */
+  rvEntgelt: Cents | null;
+  uvEntgelt: Cents | null;
+  /** Arbeitsstunden in Hundertsteln */
+  uvStunden: number | null;
+}
+
 export interface MeldungenEingabe {
   employeeId: string;
   /** Aktuelle Stammdaten */
@@ -81,6 +92,7 @@ export interface MeldungenEingabe {
   gemeldet?: (gegenstand: string) => boolean;
   /** Gehört die Firma zu einem Wirtschaftsbereich mit Sofortmeldung? Ohne Angabe steht sie zur Auswahl da */
   sofortmeldung?: boolean | null;
+  vortrag?: (jahr: number) => SvVortrag | null;
 }
 
 export const meldungGegenstand = (art: MeldungArt, employeeId: string, anlass: string): string => `${art}:${employeeId}:${anlass}`;
@@ -141,6 +153,14 @@ export function ohneNummerAbschnitt(p: SvPerson): Abschnitt[] {
 /** Was nach der Märzklausel zum Vorjahr gehört und mit Grund 54 gemeldet wird */
 const vorjahrTeil = (a: SvAbrechnung) => (a.sv.einmalig?.vorjahr ? a.sv.einmalig.rvAv : 0);
 
+/** Vortrag des Jahres, wenn der Zeitraum mit der Beschäftigung im Jahr beginnt und alle vorgetragenen Monate enthält */
+function vorgetragen(e: MeldungenEingabe, von: string, bis: string): SvVortrag | null {
+  const jahr = Number(von.slice(0, 4));
+  const vortrag = e.vortrag?.(jahr) ?? null;
+  const beginn = [e.person.lohn.eintritt, `${jahr}-01-01`].sort()[1]!;
+  return vortrag !== null && vortrag.rvEntgelt !== null && von === beginn && bis >= monatsgrenzen(jahr, vortrag.bisMonat).letzter ? vortrag : null;
+}
+
 /**
  * Entgelt des Meldezeitraums: das in der Rentenversicherung beitragspflichtige Arbeitsentgelt (§ 28a Abs. 3 Satz 2
  * Nr. 2 b SGB IV), im Übergangsbereich die reduzierte beitragspflichtige Einnahme mit Kennzeichen und zusätzlich das
@@ -150,7 +170,10 @@ const vorjahrTeil = (a: SvAbrechnung) => (a.sv.einmalig?.vorjahr ? a.sv.einmalig
 export function entgeltAbschnitt(e: MeldungenEingabe, p: SvPerson, von: string, bis: string): { von: string | null; abschnitt: Abschnitt; hinweise: string[] } {
   const zeitraum = monate(von, bis);
   const imZeitraum = zeitraum.map(([j, m]) => e.abrechnungen.find((a) => a.jahr === j && a.monat === m));
-  const fehlend = zeitraum.filter(([j, m], i) => !imZeitraum[i] && !e.ruht?.(j, m)).map(([j, m]) => `${String(m).padStart(2, "0")}/${j}`);
+  const davor = vorgetragen(e, von, bis);
+  const fehlend = zeitraum
+    .filter(([j, m], i) => m > (davor?.bisMonat ?? 0) && !imZeitraum[i] && !e.ruht?.(j, m))
+    .map(([j, m]) => `${String(m).padStart(2, "0")}/${j}`);
   const vorhanden = imZeitraum.filter((a): a is SvAbrechnung => a !== undefined);
   const anders = vorhanden.filter((a) => merkmale(a.person) !== merkmale(p)).map((a) => `${String(a.monat).padStart(2, "0")}/${a.jahr}`);
   const widerspruch = anders.length > 0;
@@ -173,8 +196,15 @@ export function entgeltAbschnitt(e: MeldungenEingabe, p: SvPerson, von: string, 
   const offen = widerspruch || fehlend.length > 0 || mindestbemessung.length > 0;
   const uebergang = vorhanden.filter((a) => a.sv.bemessung.arbeitnehmer !== null).length;
   const kennzeichen = uebergang === 0 ? "0" : uebergang === zeitraum.length ? "1" : "2";
-  const beitragspflichtig = vorhanden.reduce((s, a) => s + a.sv.bemessung.rvAv - vorjahrTeil(a), 0);
-  const rentenberechnung = vorhanden.reduce((s, a) => s + (a.sv.bemessung.arbeitnehmer !== null ? a.svBrutto : a.sv.bemessung.rvAv - vorjahrTeil(a)), 0);
+  if (davor)
+    hinweise.push(
+      `Mit dem Entgelt aus dem bisherigen Programm bis ${String(davor.bisMonat).padStart(2, "0")}/${von.slice(0, 4)}.${uebergang > 0 ? " Lag es dort im Übergangsbereich, prüfe Kennzeichen und Entgelt Rentenberechnung." : ""}`,
+    );
+  const beitragspflichtig = vorhanden.reduce((s, a) => s + a.sv.bemessung.rvAv - vorjahrTeil(a), davor?.rvEntgelt ?? 0);
+  const rentenberechnung = vorhanden.reduce(
+    (s, a) => s + (a.sv.bemessung.arbeitnehmer !== null ? a.svBrutto : a.sv.bemessung.rvAv - vorjahrTeil(a)),
+    davor?.rvEntgelt ?? 0,
+  );
   const betrag = (cents: Cents) =>
     offen ? feld("", "", { fehlt: true, hinweis: "siehe Hinweise" }) : feld("", vollerEuro(cents), { hinweis: "volle Euro (§ 5 Abs. 4 DEÜV)" });
   const felder: Feld[] = [

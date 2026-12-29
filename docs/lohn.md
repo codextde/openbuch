@@ -61,6 +61,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Stundenlohn, Überstunden, Weihnachtsgeld, Vorschuss.
 
+- :material-swap-horizontal: **[Umstieg](lohn-umstieg.md)**
+
+    Schritte beim Wechsel, Mitarbeiter per CSV, Werte seit Jahresbeginn.
+
 - :material-receipt-text-outline: **[SV-Meldeportal](lohn-sv.md)**
 
     Beitragsnachweise und Meldungen.

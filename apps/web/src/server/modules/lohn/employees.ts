@@ -164,7 +164,7 @@ export const saveOptionenSchema = z.object({
 });
 
 /** Beim Stundenlohn folgt der übliche Monatslohn aus der vereinbarten Arbeitszeit; nach ihm richten sich Minijob, Midijob und Schätzung */
-function mitUeblichemMonat<T extends Pick<Employee, "stundenlohn" | "arbeitszeit" | "monatsgehalt" | "art">>(data: T): T {
+export function mitUeblichemMonat<T extends Pick<Employee, "stundenlohn" | "arbeitszeit" | "monatsgehalt" | "art">>(data: T): T {
   if (data.stundenlohn === null) return data;
   if (data.art === "ggf") throw new LohnError("Einen Stundenlohn gibt es für Gesellschafter-Geschäftsführer nicht.");
   const wochenstunden = data.arbeitszeit.reduce((s, n) => s + n, 0);
@@ -200,18 +200,24 @@ export async function saveEmployee(actor: string, id: string | null, input: Empl
       if (angaben) await speichereAngaben(tx, id, angaben);
       return id;
     }
-    // Personalnummern fortlaufend; nacheinander, damit zwei gleichzeitige Anlagen nicht dieselbe ziehen
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('haben.personalnummer'))`);
-    const [last] = await tx.select({ n: sql<number>`coalesce(max(${schema.employees.personalnummer}), 0)::int` }).from(schema.employees);
-    const [row] = await tx
-      .insert(schema.employees)
-      .values({ ...spalten(data), ...pflegeImMonat(data, angaben, year, month), personalnummer: (last?.n ?? 0) + 1 })
-      .returning();
-    await speichereLohndaten(tx, row!, werteVon(data), null);
-    await kasseAusLohndaten(tx, data, beginn);
-    if (angaben) await speichereAngaben(tx, row!.id, angaben);
-    return row!.id;
+    return legeAn(tx, data, angaben);
   });
+}
+
+/** Neue Zeile mit der ersten Fassung ihrer Lohndaten; ohne `nummer` die nächste freie Personalnummer */
+export async function legeAn(tx: Tx, data: z.output<typeof employeeSchema>, angaben: PersonAngaben | null, nummer: number | null = null): Promise<string> {
+  const { year, month } = currentMonth();
+  // Nacheinander, damit zwei gleichzeitige Anlagen nicht dieselbe Nummer ziehen
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('haben.personalnummer'))`);
+  const [last] = await tx.select({ n: sql<number>`coalesce(max(${schema.employees.personalnummer}), 0)::int` }).from(schema.employees);
+  const [row] = await tx
+    .insert(schema.employees)
+    .values({ ...spalten(data), ...pflegeImMonat(data, angaben, year, month), personalnummer: nummer ?? (last?.n ?? 0) + 1 })
+    .returning();
+  await speichereLohndaten(tx, row!, werteVon(data), null);
+  await kasseAusLohndaten(tx, data, `${data.eintritt.slice(0, 7)}-01`);
+  if (angaben) await speichereAngaben(tx, row!.id, angaben);
+  return row!.id;
 }
 
 /** Letzte festgeschriebene, nicht stornierte Abrechnung */

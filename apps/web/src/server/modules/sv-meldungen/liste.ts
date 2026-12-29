@@ -211,6 +211,7 @@ export function alleMeldungen(d: ListenDaten, bisJahr: number): (DeuevMeldung & 
       gemeldet: (gegenstand: string) => d.gemeldet.has(gegenstand) || d.verzichte.has(gegenstand),
       uv: d.uv,
       stunden: m.stunden,
+      vortrag: m.vortrag,
     };
     return [...meldungen(eingabe, bisJahr), ...weitereMeldungen(eingabe, bisJahr)]
       .filter((x) => m.ohneLohn(kalenderjahr(x.anlass), Number(x.anlass.slice(5, 7))) !== "extern")
