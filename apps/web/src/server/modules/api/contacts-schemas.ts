@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ANSCHRIFT_ARTEN } from "../../../lib/empfaenger.ts";
 import { land } from "../../../lib/land.ts";
 import { contactReferenceSchema, contactSchema as contactInputSchema } from "../stammdaten/index.ts";
+import { kontaktvorgabenAusgabe, kontaktvorgabenEingabe } from "./openbuch/kontaktvorgaben.ts";
 import { stammdatenFilter } from "./openbuch/listen.ts";
 import { page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
 
@@ -30,6 +31,7 @@ const referencePair = {
 export const contactCreateSchema = z
   .object({
     ...contactApiInputSchema.partial().shape,
+    ...kontaktvorgabenEingabe,
     name: contactFields.name,
     kundennummer: contactFields.kundennummer.optional().describe("Leer: Haben vergibt die nächste Kundennummer, wenn ein Format eingestellt ist"),
     land: contactFields.land.optional().describe(`Ländercode nach ISO 3166-1, Vorgabe ${land.inland}`),
@@ -45,6 +47,7 @@ export const contactCreateSchema = z
 export const contactPatchSchema = z
   .object({
     ...contactApiInputSchema.partial().shape,
+    ...kontaktvorgabenEingabe,
     externalSource: contactReferenceFields.externalSource.nullable().optional(),
     externalId: contactReferenceFields.externalId.nullable().optional(),
     archived: z.boolean().optional().describe("true archiviert den Kontakt, false holt ihn zurück; seine Belege bleiben"),
@@ -117,6 +120,7 @@ export const contactSchema = z
       .int()
       .nullable()
       .describe("Zahlungsziel in Tagen für neue Rechnungen und Vorlagen an diesen Kunden (#2585); null: wie in den Firmendaten"),
+    ...kontaktvorgabenAusgabe,
     taxTreatment: z
       .enum(TAX_TREATMENT_KEYS)
       .nullable()

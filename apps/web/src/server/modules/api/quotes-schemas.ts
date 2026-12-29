@@ -2,6 +2,7 @@ import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import { inCents, inMillis, KUNDENART_KEYS, QUOTE_LINE_KINDS, QUOTE_VALID_DAYS, type QuoteListStatus } from "@haben/core";
 import { z } from "zod";
 import { arbeitsanteilIssues, externalReferenceSchema, quoteDraftSchema } from "../rechnungen/index.ts";
+import { angebotsangabenAusgabe, angebotsangabenEingabe, articleId } from "./openbuch/belegangaben.ts";
 import { createUnits } from "./openbuch/einheiten.ts";
 import { belegFilter } from "./openbuch/listen.ts";
 import { discountInputSchema, discountOut } from "./rabatt-schema.ts";
@@ -38,6 +39,7 @@ const quoteLineInputSchema = lineInputSchema
     kind: quoteFields.lines.element.shape.kind.describe(
       "optional = optionale Position, alternative = Alternative zur Hauptposition direkt darüber; beide zählen nicht zur Summe. Fehlt = normale Position",
     ),
+    articleId: articleId.optional(),
     recurring: quoteFields.lines.element.shape.recurring.describe(
       "true = laufende Position: zählt nicht zu net und gross, wird zur wiederkehrenden Rechnung; verlangt recurrence und Euro",
     ),
@@ -60,6 +62,7 @@ const quoteDraftApiFields = {
   letterheadProfileId: quoteFields.letterheadProfileId
     .unwrap()
     .describe("Markenprofil aus /markenprofile, Vorgabe das des Kunden, sonst das Standardprofil; null = Standardprofil"),
+  ...angebotsangabenEingabe,
   discount: discountInputSchema.nullable().describe("Gesamtrabatt auf die Summe der Positionen, höchstens so hoch wie sie; null = keiner"),
   issueDate: quoteFields.issueDate.describe("Angebotsdatum JJJJ-MM-TT, Vorgabe heute"),
   validUntil: quoteFields.validUntil.describe(`Gültig bis einschließlich, JJJJ-MM-TT; Vorgabe ${QUOTE_VALID_DAYS} Tage nach dem Angebotsdatum`),
@@ -151,6 +154,7 @@ export const quoteListSchema = page(quoteSummarySchema).register(responseSchemas
 const quoteLineSchema = lineSchema.extend({
   kind: z.enum(QUOTE_LINE_KINDS).nullable().describe("optional oder alternative zur Hauptposition davor: zählt nicht zur Summe; null = normale Position"),
   recurring: z.boolean().describe("Laufende Position: zählt nicht zu net und gross, sondern je recurrence"),
+  articleId: z.uuid().nullable().describe("Artikel, zu dem die Position gehört"),
 });
 const answeredLineSchema = quoteLineSchema.extend({
   confirmed: inMillis(z.number().int()).describe("Menge in Tausendsteln, die Auftragsbestätigungen zum Angebot schon bestätigen; kann über quantity liegen"),
@@ -167,6 +171,7 @@ export const quoteSchema = z
       .describe("Kundenart des Kontakts beim Festschreiben (#781); null im Entwurf und bei Angeboten, die vorher festgeschrieben sind"),
     contactPersonId: invoiceFields.contactPersonId,
     letterheadProfileId: invoiceFields.letterheadProfileId,
+    ...angebotsangabenAusgabe,
     discount: discountOut,
     serviceFrom: isoDate.nullable(),
     serviceTo: isoDate.nullable(),

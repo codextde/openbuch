@@ -1,5 +1,6 @@
 import { inCents, inMillis } from "@haben/core";
 import { z } from "zod";
+import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import { fileResponse } from "../../file-response.ts";
 import {
   confirmationDeliveryState,
@@ -13,6 +14,7 @@ import {
   orderConfirmationInputSchema,
 } from "../rechnungen/index.ts";
 import { notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
+import { articleId, mitArtikelstand } from "./openbuch/belegangaben.ts";
 import { ALLE, belegFilter, brauchtOrdnung, ordneBelege } from "./openbuch/listen.ts";
 import type { ApiRoute } from "./routes.ts";
 import { CENTS, isoDate, page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
@@ -22,7 +24,16 @@ const scopes = { read: "auftragsbestaetigungen:lesen", create: "auftragsbestaeti
 const tag = "Auftragsbestätigungen" as const;
 const { externalSource, externalId } = externalReferenceSchema.shape;
 const inputSchema = z
-  .union([directConfirmationSchema.extend(externalReferenceSchema.shape), confirmationFromQuoteSchema.extend(externalReferenceSchema.shape)])
+  .union([
+    directConfirmationSchema.extend({
+      ...externalReferenceSchema.shape,
+      lines: z
+        .array(directConfirmationSchema.shape.lines.element.omit({ articleState: true }).extend({ articleId: articleId.optional() }))
+        .min(1)
+        .max(BELEG_POSITIONEN_MAX),
+    }),
+    confirmationFromQuoteSchema.extend(externalReferenceSchema.shape),
+  ])
   .register(requestSchemas, { id: "OrderConfirmationCreate" });
 
 const confirmationSchema = z
@@ -117,6 +128,9 @@ async function create(request: ApiRequest): Promise<ApiResult> {
   const parsed = validate(inputSchema, request.body);
   if ("failure" in parsed) return parsed.failure;
   const { externalSource, externalId, ...input } = parsed.data;
+  // Einen unbekannten Artikel nennt die Antwort am Feld; den Stand hält eine Bestätigung nicht fest
+  const positionen = "contactId" in input ? await mitArtikelstand(input.lines, "de") : null;
+  if (positionen && "failure" in positionen) return positionen.failure;
   const { confirmation, created } = await createOrderConfirmation(request.actor, orderConfirmationInputSchema.parse(input), request.today, {
     reference: { externalSource, externalId },
   });

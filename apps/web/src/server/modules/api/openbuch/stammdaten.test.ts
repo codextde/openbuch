@@ -28,8 +28,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Stammdaten und Listen (Postgres)", 
     expect(JSON.stringify(firma.json)).not.toMatch(/198\/113|DE8937/);
     const nurKontakte = await t.token(["kontakte:lesen"]);
     for (const path of ["/firma", "/markenprofile", "/zahlungsbedingungen"]) expect((await t.call(nurKontakte, "GET", path)).status, path).toBe(403);
-    for (const path of ["/token", "/laender", "/kategorien", "/steuersaetze", "/einheiten"])
-      expect((await t.call(nurKontakte, "GET", path)).status, path).toBe(200);
+    for (const path of ["/token", "/laender", "/kategorien", "/steuersaetze"]) expect((await t.call(nurKontakte, "GET", path)).status, path).toBe(200);
     // Der Zugang für das Adressbuch und den KI-Assistenten liest die REST-API nicht, auch nicht zum Nachschlagen
     for (const recht of ["adressbuch:lesen", "haben:lesen"] as const) expect((await t.call(await t.token([recht]), "GET", "/laender")).status, recht).toBe(403);
   });

@@ -80,7 +80,9 @@ describe("OpenAPI-Beschreibung der REST-API", () => {
       post: {
         security: [{ token: ["artikel:schreiben"] }],
         requestBody: { content: { "application/json": { schema: { $ref: "#/components/schemas/ArticleCreate" } } } },
-        responses: { 422: { description: "Die Einheit ist in Haben nicht bekannt, oder Pflichtfelder stehen ohne Artikelnummer da" } },
+        responses: {
+          422: { description: "Die Artikelnummer ist schon vergeben, die Einheit ist in Haben nicht bekannt, oder Pflichtfelder stehen ohne Artikelnummer da" },
+        },
       },
     });
     expect(doc.paths["/artikel/{id}"]).toMatchObject({
@@ -91,7 +93,7 @@ describe("OpenAPI-Beschreibung der REST-API", () => {
         responses: {
           422: {
             description:
-              "Die Einheit ist in Haben nicht bekannt, der neue Einzelpreis liegt unter einem festen Kundenrabatt, oder Pflichtfelder stehen ohne Artikelnummer da",
+              "Die Artikelnummer ist schon vergeben, die Einheit ist in Haben nicht bekannt, der neue Einzelpreis liegt unter einem festen Kundenrabatt, oder Pflichtfelder stehen ohne Artikelnummer da",
           },
         },
       },

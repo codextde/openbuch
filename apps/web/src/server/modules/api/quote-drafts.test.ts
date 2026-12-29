@@ -446,7 +446,8 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Angebotsentwürfe anlegen, ändern 
 
     const created = (await call(t, "POST", "/angebote", { contactId, issueDate: "2027-03-01", lines: [line()] })).json!;
     expect(await rejected({ issueDate: "2027-05-01" }, "PATCH", `/angebote/${created.id}`)).toEqual(["validUntil"]);
-    await rejected({ contactPersonId: crypto.randomUUID() }, "PATCH", `/angebote/${created.id}`);
+    const fremd = await call(t, "PATCH", `/angebote/${created.id}`, { contactPersonId: crypto.randomUUID() });
+    expect([fremd.status, fremd.json!.error!.message]).toEqual([422, "Ansprechpartner nicht gefunden."]);
   });
 
   it("verlangt angebote:entwuerfe zum Schreiben; es schließt angebote:lesen ein, Rechnungsrechte reichen nicht", async () => {

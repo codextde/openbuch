@@ -9,6 +9,7 @@ import {
   kalenderjahr,
   LAENDER,
   landName,
+  PRICE_MODES,
   TAX_RATE_TABLE,
   taxRatesOn,
   UNITS,
@@ -22,7 +23,9 @@ import { TOKEN_SCOPES, type TokenScope } from "../../mcp/index.ts";
 import {
   createUnit,
   kleinunternehmerForYear,
+  firmenPreisart,
   listMarkenprofile,
+  listZahlungsbedingungen,
   listUnits,
   loadCompany,
   loadEinrichtung,
@@ -42,6 +45,8 @@ import { isoDate, requestSchemas, responseSchemas, timestamp } from "../schemas.
 const REST_RECHTE = TOKEN_SCOPES.filter((scope) => !scope.startsWith("haben:") && scope !== "adressbuch:lesen");
 const JEDES_RECHT = { scope: "stammdaten:lesen" as TokenScope, alternativeScopes: REST_RECHTE.filter((scope) => scope !== "stammdaten:lesen") };
 const JEDES_HINWEIS = "Liest jedes Token mit einem Recht der REST-API.";
+/** Eigene Einheiten sieht, wer mit Positionen arbeitet; rechnungen:extern sieht fremde Rechnungen auch sonst nicht */
+const POSITIONEN_RECHTE = REST_RECHTE.filter((scope) => /^(rechnungen|angebote|auftragsbestaetigungen|lieferscheine|artikel):(?!extern)/.test(scope));
 
 const companySchema = z
   .object({
@@ -55,12 +60,14 @@ const companySchema = z
     kleinunternehmer: z.boolean().describe("Umsätze im laufenden Jahr nach § 19 UStG steuerfrei"),
     versteuerung: z.enum(["soll", "ist"]).describe("soll = nach vereinbarten, ist = nach vereinnahmten Entgelten (§§ 16, 20 UStG)"),
     kontenrahmen: z.enum(["SKR03", "SKR04"]),
+    priceMode: z.enum(PRICE_MODES).describe("Preisart, mit der der Editor neue Belege öffnet; Entwürfe über die API nehmen ohne priceMode immer netto"),
     areas: z.array(z.object({ id: z.string(), active: z.boolean() })).describe("Bereiche von OpenBuch; active = im Menü gezeigt"),
   })
   .register(responseSchemas, { id: "Company" });
 
 const tokenSchema = z
   .object({
+    id: z.uuid().describe("Kennung des Tokens, auch in den Ereignissen token.laeuft_ab und token.widerrufen"),
     name: z.string(),
     scopes: z.array(z.string()),
     source: z.string().nullable().describe("Externe Quelle, für die Festschreiben, Mahnen und Stornieren gelten; * = alle, null = keins dieser Rechte"),
@@ -109,11 +116,16 @@ const unitInput = z
   .register(requestSchemas, { id: "UnitCreate" });
 
 const termSchema = z.object({
-  id: z.uuid().nullable().describe("null = Zahlungsziel und Skonto aus den Firmendaten"),
+  id: z
+    .uuid()
+    .nullable()
+    .describe("Für paymentTermId an Rechnungen, Angeboten, Vorlagen und Kontakten; null = Zahlungsziel und Skonto aus den Firmendaten ohne Namen"),
   name: z.string(),
   paymentTermDays: z.number().int(),
   skonto: z.array(z.object({ days: z.number().int(), percent: inBasisPoints(z.number().int()) })),
-  default: z.boolean(),
+  textDe: z.string().describe("Eigener Satz auf dem Beleg mit Platzhaltern; leer = der übliche"),
+  textEn: z.string().describe("Eigener Satz auf Englisch; leer = der übliche"),
+  default: z.boolean().describe("Gilt für Kunden ohne eigene Angaben"),
 });
 z.object({ data: z.array(termSchema) }).register(responseSchemas, { id: "PaymentTermList" });
 
@@ -145,15 +157,17 @@ async function company(request: ApiRequest): Promise<ApiResult> {
     kleinunternehmer,
     versteuerung,
     kontenrahmen: firma.kontenrahmen,
+    priceMode: await firmenPreisart(),
     areas: BEREICHE.map(({ id }) => ({ id, active: antwortNachAusblendung(id, ausgeblendet) !== false })),
   } satisfies z.output<typeof companySchema>);
 }
 
 async function token(request: ApiRequest): Promise<ApiResult> {
   const t = schema.mcpTokens;
-  const [row] = await db.select({ name: t.name, expiresAt: t.expiresAt }).from(t).where(eq(t.id, request.tokenId));
+  const [row] = await db.select({ id: t.id, name: t.name, expiresAt: t.expiresAt }).from(t).where(eq(t.id, request.tokenId));
   if (!row) return notFound("Token nicht gefunden.");
   return ok({
+    id: row.id,
     name: row.name,
     scopes: [...request.scopes],
     source: request.finalizeSource,
@@ -212,10 +226,20 @@ async function addUnit(request: ApiRequest): Promise<ApiResult> {
 }
 
 async function paymentTerms(): Promise<ApiResult> {
-  const { paymentTermDays, skonto } = await loadCompany();
-  return ok({
-    data: [{ id: null, name: "Standard aus den Firmendaten", paymentTermDays, skonto: skonto.map(({ days, percent }) => ({ days, percent })), default: true }],
-  });
+  const [{ paymentTermDays, skonto }, terms] = await Promise.all([loadCompany(), listZahlungsbedingungen()]);
+  const stufen = (liste: typeof skonto) => liste.map(({ days, percent }) => ({ days, percent }));
+  const benannt = terms.map((term) => ({
+    id: term.id,
+    name: term.name,
+    paymentTermDays: term.paymentTermDays,
+    skonto: stufen(term.skonto),
+    textDe: term.textDe,
+    textEn: term.textEn,
+    default: term.isDefault,
+  }));
+  // Trägt keine Bedingung den Standard, gelten für neue Belege die Firmendaten; sie stehen dann als Eintrag ohne id vorn
+  const ohneNamen = { id: null, name: "Standard aus den Firmendaten", paymentTermDays, skonto: stufen(skonto), textDe: "", textEn: "", default: true };
+  return ok({ data: benannt.some((term) => term.default) ? benannt : [ohneNamen, ...benannt] });
 }
 
 async function brands(): Promise<ApiResult> {
@@ -246,7 +270,10 @@ export const STAMMDATEN_ROUTES: ApiRoute[] = [
   }),
   liste("/kategorien", "Kategorien für Belege und Einnahmen", "CategoryList", categories, { description: JEDES_HINWEIS }),
   liste("/steuersaetze", "Umsatzsteuersätze mit Gültigkeit", "TaxRateList", taxRates, { query: rateQuery, description: JEDES_HINWEIS }),
-  liste("/einheiten", "Einheiten für Positionen", "UnitList", units, { description: `Eingebaute und eigene Einheiten. ${JEDES_HINWEIS}` }),
+  liste("/einheiten", "Einheiten für Positionen", "UnitList", units, {
+    alternativeScopes: POSITIONEN_RECHTE,
+    description: "Eingebaute und eigene Einheiten. Reicht auch ein Recht für Artikel, Angebote, Auftragsbestätigungen, Lieferscheine oder Rechnungen.",
+  }),
   {
     method: "POST",
     path: "/einheiten",

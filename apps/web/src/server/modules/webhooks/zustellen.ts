@@ -118,15 +118,15 @@ export const eigenerWiderruf = (objectId: string) => sql`(${eingeschaltet()} and
  * Wann ein Webhook Zustellungen bekommt; geprüft beim Vormerken, beim Übernehmen und vor jedem Senden, denn zwischen
  * Vormerken und Senden kann der Zugang für die API ausgehen, das Token ungültig werden oder der Webhook pausieren (auch
  * durch 410 im selben Lauf). Ein über die API angelegter Webhook gilt nur, solange die API sein Token annimmt: dieselben
- * Bedingungen wie authenticateMcp in mcp/tokens.ts, auch der aktuelle Verantwortliche.
+ * Bedingungen wie authenticateMcp in mcp/tokens.ts, auch der aktuelle Verantwortliche. Bei einer App per OAuth zählt die
+ * Verbindung, nicht ihr Access-Token: Das gilt nur eine Stunde, und die App erneuert es erst, wenn sie selbst etwas will.
  */
 export async function zustellbar(q: Pick<Tx, "select">) {
   const inhaber = [...(await currentTokenOwners(q))];
   return sql`${eingeschaltet()}
   and (webhooks.token_id is null or exists (
     select 1 from mcp_tokens t where t.id = webhooks.token_id and t.revoked_at is null and t.disabled_at is null
-      and t.expires_at > now() and (t.access_expires_at is null or t.access_expires_at > now())
-      and t.responsible_id = any(${sql.param(inhaber)}::text[])))`;
+      and t.expires_at > now() and t.responsible_id = any(${sql.param(inhaber)}::text[])))`;
 }
 
 type Faellig = { id: string; webhookId: string; eventId: string; type: string; objectId: string; occurredAt: Date; attempts: number };

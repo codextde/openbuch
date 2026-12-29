@@ -176,8 +176,10 @@ CREATE TRIGGER kapest_submissions_openbuch_gesendet AFTER INSERT ON kapest_submi
   WHEN (NEW.kind = 'send' AND NEW.ok) EXECUTE FUNCTION haben_openbuch_webhook_vormerken('elster.gesendet');
 CREATE TRIGGER lsta_submissions_openbuch_gesendet AFTER INSERT ON lsta_submissions FOR EACH ROW
   WHEN (NEW.kind = 'send' AND NEW.ok) EXECUTE FUNCTION haben_openbuch_webhook_vormerken('elster.gesendet');
+CREATE TRIGGER lstb_submissions_openbuch_gesendet AFTER INSERT ON lstb_submissions FOR EACH ROW
+  WHEN (NEW.kind = 'send' AND NEW.ok) EXECUTE FUNCTION haben_openbuch_webhook_vormerken('elster.gesendet');
 CREATE TRIGGER elster_messages_openbuch_gesendet AFTER INSERT ON elster_messages FOR EACH ROW
   WHEN (NEW.kind = 'send' AND NEW.ok) EXECUTE FUNCTION haben_openbuch_webhook_vormerken('elster.gesendet');
 
 CREATE TRIGGER token_events_openbuch_widerrufen AFTER INSERT ON token_events FOR EACH ROW
-  WHEN (NEW.kind = 'api' AND NEW.action = 'widerrufen') EXECUTE FUNCTION haben_openbuch_webhook_vormerken('token.widerrufen', 'token_id');
+  WHEN (NEW.kind = 'api' AND NEW.action LIKE 'widerrufen%') EXECUTE FUNCTION haben_openbuch_webhook_vormerken('token.widerrufen', 'token_id');

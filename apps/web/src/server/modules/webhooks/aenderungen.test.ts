@@ -141,8 +141,8 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: jede Änderung (Postgres)", () => {
 
   it("meldet neue Bankumsätze der letzten 30 Tage, ältere nicht, und nur erfolgreiche Übermittlungen", async () => {
     const [konto] = await t.sql`insert into bank_accounts (name, iban) values ('Girokonto', 'DE89370400440532013000') returning id`;
-    const [imp] = await t.sql`insert into bank_imports (bank_account_id, filename, format, sha256, size, content, total, added, duplicates)
-      values (${konto!.id}, 'a.csv', 'test', 'x', 1, 'x', 2, 2, 0) returning id`;
+    const [imp] = await t.sql`insert into bank_imports (bank_account_id, filename, format, sha256, added, skipped)
+      values (${konto!.id}, 'a.csv', 'test', 'x', 2, 0) returning id`;
     const umsatz = async (tage: number, hash: string) =>
       (
         await t.sql`insert into bank_transactions (bank_account_id, import_id, booking_date, amount, dedup_hash)

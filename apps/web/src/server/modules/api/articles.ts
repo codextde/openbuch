@@ -4,13 +4,15 @@ import {
   articleInputSchema,
   articlePatchSchema,
   createArticle,
+  deleteArticles,
   getArticle,
   listArticles,
   patchArticle,
   setArticleArchived,
   type Article,
 } from "../stammdaten/index.ts";
-import { notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
+import { fail, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
+import type { ApiRoute } from "./routes.ts";
 import { createUnits, mitNeuenEinheiten } from "./openbuch/einheiten.ts";
 import { ordne, stammdatenFilter } from "./openbuch/listen.ts";
 import { page, pageQuery, requestSchemas, responseSchemas, timestamp, UNIT_PRICE_EXACT } from "./schemas.ts";
@@ -71,10 +73,12 @@ const articleSchema = articleInputSchema
   .register(responseSchemas, { id: "Article" });
 page(articleSchema).register(responseSchemas, { id: "ArticleList" });
 
-export const articleQuerySchema = z
+const articleQuerySchema = z
   .object({
     q: z.string().trim().max(200).optional().describe("Sucht in Artikelnummer und Bezeichnung, unabhängig von Großschreibung und Akzenten"),
     archived: z.enum(["true", "false"]).default("false").describe("true: auch archivierte Artikel"),
+    kind: kind.optional().describe("Nur Produkte oder nur Dienstleistungen"),
+    gtin: z.string().trim().max(14).optional().describe("Genau diese GTIN"),
     ...stammdatenFilter,
     ...pageQuery,
   })
@@ -104,21 +108,23 @@ function articleOut(article: Article): z.output<typeof articleSchema> {
   };
 }
 
-export async function listArticlesHandler(request: ApiRequest): Promise<ApiResult> {
+async function listArticlesHandler(request: ApiRequest): Promise<ApiResult> {
   const query = validate(articleQuerySchema, request.query);
   if ("failure" in query) return query.failure;
   const { q, archived, limit, offset } = query.data;
-  const gefunden = await listArticles({ q, archived: archived === "true" });
+  const gefunden = (await listArticles({ q, archived: archived === "true" })).filter(
+    (a) => (!query.data.kind || a.kind === query.data.kind) && (!query.data.gtin || a.gtin === query.data.gtin),
+  );
   const articles = ordne(gefunden, query.data, (a) => ({ id: a.id, number: a.number, name: a.description, gross: a.unitPrice, updatedAt: a.updatedAt }));
   return ok({ data: articles.slice(offset, offset + limit).map(articleOut), total: articles.length, limit, offset });
 }
 
-export async function getArticleHandler(request: ApiRequest): Promise<ApiResult> {
+async function getArticleHandler(request: ApiRequest): Promise<ApiResult> {
   const article = await getArticle(request.params.id!);
   return article ? ok(articleOut(article)) : notFound("Artikel nicht gefunden.");
 }
 
-export const createArticleHandler = mitNeuenEinheiten(create);
+const createArticleHandler = mitNeuenEinheiten(create);
 
 async function create(request: ApiRequest): Promise<ApiResult> {
   const input = validate(articleCreateSchema, request.body);
@@ -127,7 +133,7 @@ async function create(request: ApiRequest): Promise<ApiResult> {
   return ok(articleOut(article), 201, { Location: `/api/v1/artikel/${article.id}` });
 }
 
-export const updateArticleHandler = mitNeuenEinheiten(update);
+const updateArticleHandler = mitNeuenEinheiten(update);
 
 async function update(request: ApiRequest): Promise<ApiResult> {
   const input = validate(articleUpdateSchema, request.body);
@@ -142,3 +148,73 @@ async function update(request: ApiRequest): Promise<ApiResult> {
   const article = wechselt ? await getArticle(id) : geaendert;
   return article ? ok(articleOut(article)) : notFound("Artikel nicht gefunden.");
 }
+
+/** Löscht einen Artikel, der nirgends steht; ein benutzter bleibt und lässt sich nur archivieren */
+async function deleteArticleHandler(request: ApiRequest): Promise<ApiResult> {
+  const id = request.params.id!;
+  if (!(await getArticle(id))) return notFound("Artikel nicht gefunden.");
+  const { benutzt } = await deleteArticles(request.actor, [id]);
+  if (benutzt === 0) return noContent();
+  return fail("conflict", "Der Artikel steht auf einem Beleg, in einer Vorlage oder in der Zeiterfassung. Archiviere ihn mit archived: true.");
+}
+
+export const ARTICLE_ROUTES: ApiRoute[] = [
+  {
+    method: "GET",
+    path: "/artikel",
+    scope: "artikel:lesen",
+    tag: "Artikel",
+    summary: "Katalogartikel auflisten",
+    description: "Nach Artikelnummer und Bezeichnung sortiert. Standardmäßig sind nur aktive Artikel enthalten.",
+    query: articleQuerySchema,
+    responses: { 200: { schema: "ArticleList", description: "Eine Seite Artikel" } },
+    handler: listArticlesHandler,
+  },
+  {
+    method: "POST",
+    path: "/artikel",
+    scope: "artikel:schreiben",
+    tag: "Artikel",
+    summary: "Katalogartikel anlegen",
+    description:
+      "Jeder erfolgreiche Aufruf legt einen Artikel an; eine Artikelnummer gibt es nur einmal, eine schon vergebene ist 422. Der Einzelpreis enthält bei priceIncludesTax = true die Umsatzsteuer.",
+    requestBody: "ArticleCreate",
+    responses: { 201: { schema: "Article", description: "Angelegt. Location zeigt auf den Artikel." } },
+    errors: { 422: "Die Artikelnummer ist schon vergeben, die Einheit ist in Haben nicht bekannt, oder Pflichtfelder stehen ohne Artikelnummer da" },
+    handler: createArticleHandler,
+  },
+  {
+    method: "GET",
+    path: "/artikel/{id}",
+    scope: "artikel:lesen",
+    tag: "Artikel",
+    summary: "Katalogartikel lesen",
+    responses: { 200: { schema: "Article", description: "Der Artikel" } },
+    handler: getArticleHandler,
+  },
+  {
+    method: "PATCH",
+    path: "/artikel/{id}",
+    scope: "artikel:schreiben",
+    tag: "Artikel",
+    summary: "Katalogartikel ändern",
+    description: "Nur die genannten Felder ändern sich. Ein leeres Objekt gibt den Artikel zurück.",
+    requestBody: "ArticlePatch",
+    responses: { 200: { schema: "Article", description: "Der Artikel nach der Änderung" } },
+    errors: {
+      422: "Die Artikelnummer ist schon vergeben, die Einheit ist in Haben nicht bekannt, der neue Einzelpreis liegt unter einem festen Kundenrabatt, oder Pflichtfelder stehen ohne Artikelnummer da",
+    },
+    handler: updateArticleHandler,
+  },
+  {
+    method: "DELETE",
+    path: "/artikel/{id}",
+    scope: "artikel:schreiben",
+    tag: "Artikel",
+    summary: "Katalogartikel löschen",
+    description: "Nur, solange er auf keinem Beleg, in keiner Vorlage und in keinem Zeiteintrag steht, sonst archivieren.",
+    responses: { 204: { schema: null, description: "Gelöscht" } },
+    errors: { 409: "Der Artikel ist in Benutzung" },
+    handler: deleteArticleHandler,
+  },
+];

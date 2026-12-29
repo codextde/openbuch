@@ -2,7 +2,9 @@ import { ohneEuKunde } from "../../../lib/eu-kunde.ts";
 import { arbeitskostenFelder, discountFromColumns, mitFestemSatz } from "@haben/core";
 import type { z } from "zod";
 import { kontaktReferenzen, referenzWerte } from "../../../lib/referenzen.ts";
+import { db } from "../../db/index.ts";
 import {
+  angebotsangaben,
   confirmedQuantities,
   createQuoteDraft,
   deleteQuoteDraft,
@@ -23,6 +25,7 @@ import { fail, issuesOnlyAt, noContent, notFound, ok, validate, type ApiRequest,
 import { contactProblem } from "./invoices.ts";
 import { kundenSteuer } from "./kontakt-steuer.ts";
 import { vorgabenNachKundenwechsel, gewaehlt } from "./kontakt-vorgaben.ts";
+import { angabenAus, angebotsangabenOut, mitArtikelstand } from "./openbuch/belegangaben.ts";
 import { mitNeuenEinheiten } from "./openbuch/einheiten.ts";
 import { ordneBelege } from "./openbuch/listen.ts";
 import { deliveryAddressOf } from "./schemas.ts";
@@ -59,9 +62,15 @@ function summaryOut(row: ListRow, baseUrl: string): z.output<typeof quoteSummary
   };
 }
 
-function quoteOut(row: ListRow, { quote, lines, choices }: Detail, confirmed: Map<number, number>, baseUrl: string): z.output<typeof quoteSchema> {
+function quoteOut(
+  row: ListRow,
+  { quote, lines, choices, angaben }: Detail & { angaben: Awaited<ReturnType<typeof angebotsangaben>> },
+  confirmed: Map<number, number>,
+  baseUrl: string,
+): z.output<typeof quoteSchema> {
   return {
     ...summaryOut(row, baseUrl),
+    ...angebotsangabenOut(angaben),
     externalSource: quote.externalSource,
     externalId: quote.externalId,
     kundenart: quote.buyer?.kundenart ?? null,
@@ -99,6 +108,7 @@ function quoteOut(row: ListRow, { quote, lines, choices }: Detail, confirmed: Ma
         net,
         kind,
         recurring,
+        articleId,
         heading,
         textAfter,
         subtotalAfter,
@@ -120,6 +130,7 @@ function quoteOut(row: ListRow, { quote, lines, choices }: Detail, confirmed: Ma
         discount: discountFromColumns(discountPercent, discountAmount),
         kind,
         recurring: recurring ?? false,
+        articleId,
         ...arbeitskostenFelder(kosten),
         heading,
         textAfter: textAfter ?? "",
@@ -137,9 +148,9 @@ function quoteOut(row: ListRow, { quote, lines, choices }: Detail, confirmed: Ma
 
 /** Das Angebot, wie GET /angebote/{id} es liefert */
 export async function respondWith(id: string, request: ApiRequest, status = 200, headers: Record<string, string> = {}): Promise<ApiResult> {
-  const [detail, [row]] = await Promise.all([getQuote(id), listQuotes(request.today, id)]);
+  const [detail, [row], angaben] = await Promise.all([getQuote(id), listQuotes(request.today, id), angebotsangaben(db, id)]);
   if (!detail || !row) return notFound(QUOTE_NOT_FOUND);
-  return ok(quoteOut(row, detail, await confirmedQuantities(id), request.baseUrl), status, headers);
+  return ok(quoteOut(row, { ...detail, angaben }, await confirmedQuantities(id), request.baseUrl), status, headers);
 }
 
 export async function listQuotesHandler(request: ApiRequest): Promise<ApiResult> {
@@ -176,11 +187,17 @@ async function createQuote(request: ApiRequest): Promise<ApiResult> {
   const contact = shape.data.contactId ? (await getContact(shape.data.contactId))?.contact : undefined;
   const defaults = await newQuoteDefaults(shape.data.issueDate ?? request.today, contact?.letterheadProfileId);
   const steuer = await kundenSteuer(contact, request.body);
+  const angaben = await angabenAus(shape.data);
+  if ("failure" in angaben) return angaben.failure;
+  const positionen = await mitArtikelstand(shape.data.lines, shape.data.language ?? contact?.language ?? "de");
+  if ("failure" in positionen) return positionen.failure;
   const merged = {
     ...defaults,
     ...(contact ? { language: contact.language, ...kontaktReferenzen(contact) } : {}),
     ...steuer,
     ...(request.body as Record<string, unknown>),
+    ...positionen,
+    extras: angaben.extras,
   };
   const input = validate(quoteDraftSchema, merged);
   if ("failure" in input) return input.failure;
@@ -234,7 +251,11 @@ async function updateQuote(request: ApiRequest): Promise<ApiResult | null> {
   if (typeof body.contactId === "string") body.contactId = body.contactId.toLowerCase();
   const neuerKunde = "contactId" in body && body.contactId !== quote.contactId;
   const vomKunden = neuerKunde ? await vorgabenNachKundenwechsel("angebot", quote, body.contactId as string | null) : {};
-  const merged = { ...quoteDraftInputOf(quote, lines), ...vomKunden, ...body };
+  const angaben = await angabenAus(shape.data);
+  if ("failure" in angaben) return angaben.failure;
+  const positionen = shape.data.lines ? await mitArtikelstand(shape.data.lines, shape.data.language ?? quote.language) : null;
+  if (positionen && "failure" in positionen) return positionen.failure;
+  const merged = { ...quoteDraftInputOf(quote, lines), ...vomKunden, ...body, ...positionen, extras: angaben.extras };
   // Ein Ansprechpartner gehört zu genau einem Kunden (#424): Wechselt der Kunde, entfällt die Person, die jemand in Haben gewählt hat
   // Ebenso die Bankverbindung (#1887): Ohne Angabe gilt dann die Vorgabe des neuen Kunden (bankverbindungFuerEntwurf)
   // und das Markenprofil (#245, markenprofilFuerEntwurf)

@@ -45,6 +45,12 @@ Auch ein Kontakt kann eine externe Referenz tragen, damit ein Dienst, etwa eine 
 
 Ist eine Skontostufe des Kunden länger als sein Zahlungsziel, antwortet die API mit `422` und nennt die Stufe, auch wenn du nur eins von beiden änderst.
 
+## Zahlungsbedingung, Preisart und QR-Codes am Kontakt
+
+`paymentTermId` wählt eine [Zahlungsbedingung](zahlungsbedingungen.md) aus `GET /zahlungsbedingungen` und schreibt ihr Zahlungsziel und Skonto an den Kontakt; zusammen mit `paymentTermDays` kommt `422`. Änderst du das Zahlungsziel später selbst, löst sich die Bedingung.
+
+`giroCode` und `paymentLink` schalten die QR-Codes auf neuen Rechnungen an diesen Kunden ab. `priceMode` ist die Preisart, mit der der Editor neue Belege öffnet; Entwürfe über die API bleiben ohne Angabe netto.
+
 ## Vermerk zur E-Rechnung am Kontakt
 
 `eInvoiceExemption` hält fest, warum ein Lieferant [Rechnungen ohne E-Rechnung](belege-e-rechnung.md#rechnungen-ohne-e-rechnung-ab-2027) schicken darf: `uebergang_2027`, `kleinunternehmer` oder `null` für „nichts vermerkt“. `PATCH /kontakte/{id}` ohne das Feld lässt ihn stehen.

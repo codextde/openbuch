@@ -16,9 +16,15 @@ Anlegen, Felder je Position, Ändern und Löschen: [Beispiele](api-beispiele.md#
 - **Rabatt je Position:** `discount` an einer Zeile, in derselben Form wie der [Gesamtrabatt](api-abschlaege.md#gesamtrabatt).
 - **Ansprechpartner:** `contactPersonId` nennt eine Person aus `GET /kontakte/{id}/ansprechpartner`; sie muss zum Kunden gehören. `null` nimmt sie weg.
 - **Markenprofil:** `letterheadProfileId` aus `GET /markenprofile` bestimmt Logo und Farben, `null` nimmt die Firmendaten ([Marken](beleggestaltung-marken.md)).
+- **Zahlungsbedingung:** `paymentTermId` aus `GET /zahlungsbedingungen` setzt Zahlungsziel und Skonto und druckt den [eigenen Satz](zahlungsbedingungen.md). Zusammen mit `paymentTermDays` oder `skonto` kommt `422`; änderst du später eins davon, löst sich die Bedingung. Ohne Angabe gilt die des Kunden, sonst die Standardbedingung, `null` nimmt keine.
+- **Titel und Datum:** `title` ersetzt „Rechnung“, etwa durch „Honorarrechnung“ ([Eigener Titel](belegtitel.md)). `dateKind` nennt das Datum der Leistung `lieferung` oder `rechnungsdatum`, `null` lässt „Leistungsdatum“ stehen.
+- **QR-Codes:** `giroCode: false` und `paymentLink: false` lassen den [GiroCode oder den Zahlungslink](zahlungsbedingungen.md#ohne-qr-code) auf dieser Rechnung weg.
+- **Artikel:** `articleId` an einer Position verknüpft sie mit dem Artikel; seine GTIN steht in der E-Rechnung. Texte und Preis nennst du weiter selbst.
+- **Genauer Preis:** `unitPriceExact` nennt den Einzelpreis in Zehntausendsteln (0,0185 € = `185`), `unitPrice` dazu denselben auf Cent gerundet.
+- **Netto oder brutto:** `priceMode` gilt für alle Positionen, ohne Angabe `netto`. Die Preisart, die du für Kunden oder Firma eingestellt hast, nimmt nur der Editor; `GET /kontakte/{id}` und `GET /firma` nennen sie.
 - **Neue Einheiten:** `createUnits: true` legt Einheiten, die OpenBuch noch nicht kennt, dabei an ([Stammdaten](api-stammdaten.md)); braucht `stammdaten:schreiben`.
 
-Die ersten drei gibt es auch an Angeboten.
+An Angeboten gibt es alles außer den QR-Codes, an wiederkehrenden Rechnungen Zahlungsbedingung, Titel und QR-Codes.
 
 ## Bereits bezahlte Rechnungen
 

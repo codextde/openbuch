@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import type { TokenScope } from "../mcp/index.ts";
-import { articleQuerySchema, createArticleHandler, getArticleHandler, listArticlesHandler, updateArticleHandler } from "./articles.ts";
+import { ARTICLE_ROUTES } from "./articles.ts";
 import { BANK_ROUTES } from "./bankimporte.ts";
 import { BANK_TRANSACTION_ROUTES } from "./bankumsaetze.ts";
 import { createContactHandler, getContactHandler, listContactsHandler, updateContactHandler } from "./contacts.ts";
@@ -33,7 +33,7 @@ import { OPENBUCH_ROUTES } from "./openbuch/routen.ts";
 import { OVERVIEW_ROUTES } from "./uebersicht.ts";
 import { DOCUMENT_MEDIA_TYPES, documentQuerySchema } from "./belege-schemas.ts";
 import { contactQuerySchema } from "./contacts-schemas.ts";
-import { invoiceQuerySchema } from "./schemas.ts";
+import { invoiceQuerySchema } from "./invoice-query.ts";
 
 // Dieselben Routen bestimmen Rechte und Handler in router.ts sowie die API-Beschreibung in openapi.ts.
 // Im Nur-Lese-Modus lässt der Router nur GET zu.
@@ -339,52 +339,7 @@ export const API_ROUTES: ApiRoute[] = [
   ...DOCUMENT_EDIT_ROUTES,
   ...ASSET_ROUTES,
   IST_KOSTEN_ROUTE,
-  {
-    method: "GET",
-    path: "/artikel",
-    scope: "artikel:lesen",
-    tag: "Artikel",
-    summary: "Katalogartikel auflisten",
-    description: "Nach Artikelnummer und Bezeichnung sortiert. Standardmäßig sind nur aktive Artikel enthalten.",
-    query: articleQuerySchema,
-    responses: { 200: { schema: "ArticleList", description: "Eine Seite Artikel" } },
-    handler: listArticlesHandler,
-  },
-  {
-    method: "POST",
-    path: "/artikel",
-    scope: "artikel:schreiben",
-    tag: "Artikel",
-    summary: "Katalogartikel anlegen",
-    description: "Jeder erfolgreiche Aufruf legt einen Artikel an. Der Einzelpreis enthält bei priceIncludesTax = true die Umsatzsteuer.",
-    requestBody: "ArticleCreate",
-    responses: { 201: { schema: "Article", description: "Angelegt. Location zeigt auf den Artikel." } },
-    errors: { 422: "Die Einheit ist in Haben nicht bekannt, oder Pflichtfelder stehen ohne Artikelnummer da" },
-    handler: createArticleHandler,
-  },
-  {
-    method: "GET",
-    path: "/artikel/{id}",
-    scope: "artikel:lesen",
-    tag: "Artikel",
-    summary: "Katalogartikel lesen",
-    responses: { 200: { schema: "Article", description: "Der Artikel" } },
-    handler: getArticleHandler,
-  },
-  {
-    method: "PATCH",
-    path: "/artikel/{id}",
-    scope: "artikel:schreiben",
-    tag: "Artikel",
-    summary: "Katalogartikel ändern",
-    description: "Nur die genannten Felder ändern sich. Ein leeres Objekt gibt den Artikel zurück.",
-    requestBody: "ArticlePatch",
-    responses: { 200: { schema: "Article", description: "Der Artikel nach der Änderung" } },
-    errors: {
-      422: "Die Einheit ist in Haben nicht bekannt, der neue Einzelpreis liegt unter einem festen Kundenrabatt, oder Pflichtfelder stehen ohne Artikelnummer da",
-    },
-    handler: updateArticleHandler,
-  },
+  ...ARTICLE_ROUTES,
   ...SERVICE_ENTRY_ROUTES,
   ...BANK_ROUTES,
   ...BANK_TRANSACTION_ROUTES,

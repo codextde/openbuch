@@ -1,6 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import type { EreignisArt } from "../webhooks/arten.ts";
 import { empfaengerStarten, type Empfaenger } from "../webhooks/test-empfaenger.ts";
 
 /** Webhooks über die REST-API: ein Token verwaltet nur seine eigenen und abonniert nur, was es lesen darf */
@@ -147,8 +148,10 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1/webhooks (Postgres)", () => 
     const { TOKEN_SCOPES } = await import("../mcp/tokens.ts");
     const { WEBHOOK_EREIGNISSE } = await import("../webhooks/index.ts");
     // Sonst zeigt data.url ins Leere oder kein Token darf die Art abonnieren
-    for (const [art, { pfad, recht }] of Object.entries(WEBHOOK_EREIGNISSE)) {
-      expect.soft(API_ROUTES.find((r) => r.method === "GET" && r.path === `/${pfad}/{id}`)?.scope, art).toBe(recht);
+    for (const [art, { pfad, recht, ohneId }] of Object.entries<EreignisArt>(WEBHOOK_EREIGNISSE)) {
+      // Das eigene Token liest jedes Recht
+      const route = API_ROUTES.find((r) => r.method === "GET" && r.path === (ohneId ? `/${pfad}` : `/${pfad}/{id}`));
+      expect.soft(ohneId ? route?.alternativeScopes : route && [route.scope], art).toContain(recht);
       expect.soft(TOKEN_SCOPES, art).toContain(recht);
     }
   });

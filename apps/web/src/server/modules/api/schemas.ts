@@ -13,8 +13,8 @@ import {
 import type { DeliveryAddress } from "@haben/dokumente";
 import { z } from "zod";
 import { customFieldsSchema, mitCustomFields } from "./custom-fields-schema.ts";
+import { articleId, rechnungsangabenAusgabe, rechnungsangabenEingabe } from "./openbuch/belegangaben.ts";
 import { createUnits } from "./openbuch/einheiten.ts";
-import { belegFilter } from "./openbuch/listen.ts";
 import { discountInputSchema, discountOut } from "./rabatt-schema.ts";
 import { referenzAusgabe, referenzEingabe } from "./referenzen-schemas.ts";
 import { paymentsSchema } from "./zahlungen-schema.ts";
@@ -88,8 +88,7 @@ export const page = <T extends z.ZodType>(item: T) =>
 // ── Rechnungen ────────────────────────────────────────────────────────────────
 
 const draftFields = draftSchema.shape;
-// Kostenstellen bleiben der Oberfläche vorbehalten
-// Eine Kaution (#1664) nehmen nur Rechnungsentwürfe an (invoiceDraftLineInputSchema)
+// Kostenstellen bleiben der Oberfläche vorbehalten. Eine Kaution (#1664) nehmen nur Rechnungsentwürfe an (invoiceDraftLineInputSchema)
 // Den Bezug zur Auftragsbestätigung setzt nur POST /auftragsbestaetigungen/{id}/rechnung (#2828), den zum Lieferschein nur die Oberfläche (#3546)
 const lineFields = draftFields.lines.element.omit({
   kaution: true,
@@ -147,6 +146,7 @@ export const lineInputSchema = z
 /** Position eines Rechnungsentwurfs; eine Kaution (#1664) gibt es in Angeboten und wiederkehrenden Rechnungen nicht */
 const invoiceDraftLineInputSchema = lineInputSchema
   .extend({
+    articleId: articleId.optional(),
     kaution: draftFields.lines.element.shape.kaution.describe(
       "Kaution: zählt nur zum Gesamtbetrag und bucht auf „Erhaltene Kautionen“ statt auf Erlöse. Nur auf normalen Rechnungen in Euro, mit taxRate 0 und unitPrice über 0, ohne arbeitskosten und Skonto (`skonto: []`). Fehlt = nein",
     ),
@@ -168,6 +168,7 @@ const draftApiFields = {
   serviceFrom: draftFields.serviceFrom,
   serviceTo: draftFields.serviceTo,
   replacesInvoiceId: draftFields.replacesInvoiceId.describe("Rechnungsaustausch: UUID der bereits stornierten Rechnung; null entfernt den Bezug"),
+  ...rechnungsangabenEingabe,
   paymentTermDays: draftFields.paymentTermDays.describe("Zahlungsziel in Tagen, Vorgabe vom Kontakt, sonst aus den Firmendaten"),
   paymentMethod: z
     .enum(INVOICE_PAYMENT_METHODS)
@@ -344,6 +345,7 @@ export const invoiceSchema = z
   .object({
     ...invoiceSummaryShape,
     contactPersonId: z.uuid().nullable().describe("Gewählter Ansprechpartner"),
+    ...rechnungsangabenAusgabe,
     letterheadProfileId: z.uuid().nullable().describe("Markenprofil des Entwurfs; nach dem Festschreiben null, der Briefkopf steht dann fest"),
     correctsId: z.uuid().nullable().describe("Storno und Korrektur: die ursprüngliche Rechnung"),
     replacesInvoiceId: z.uuid().nullable().describe("Rechnungsaustausch: die ersetzte Rechnung"),
@@ -382,6 +384,7 @@ export const invoiceSchema = z
     lines: z.array(
       lineSchema.extend({
         kaution: z.boolean().describe("Kaution: steckt nur in gross, nicht in net und tax der Rechnung"),
+        articleId: z.uuid().nullable().describe("Artikel, zu dem die Position gehört"),
         deductionOf: z
           .uuid()
           .nullable()
@@ -394,19 +397,3 @@ export const invoiceSchema = z
     payments: paymentsSchema,
   })
   .register(responseSchemas, { id: "Invoice" });
-
-export const invoiceQuerySchema = z
-  .object({
-    status: z.enum(["draft", "final"]).optional(),
-    kind: z.enum(["rechnung", "storno", "korrektur"]).optional(),
-    contactId: z.uuid().optional(),
-    externalSource: z.string().trim().min(1).max(40).optional().describe("Nur Rechnungen dieser Plattform"),
-    externalId: externalReferenceSchema.shape.externalId
-      .optional()
-      .describe("Mit externalSource: die Rechnung zu dieser Bestellung, nach einem Storno die jüngste"),
-    recurringId: z.uuid().optional().describe("Nur Rechnungen aus dieser Vorlage, auch mit anderen zusammengefasste"),
-    ...belegFilter,
-    overdue: z.enum(["true", "false"]).optional().describe("true: nur überfällige, false: ohne sie"),
-    ...pageQuery,
-  })
-  .strict();

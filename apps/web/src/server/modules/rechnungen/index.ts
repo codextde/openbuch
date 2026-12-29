@@ -169,7 +169,16 @@ export { abschlagLinks, abzugVeraltet, anzahlungsAbzuege, deductedRefs, deductio
 export { applyPublishedRatesToDrafts } from "./draft-rate.ts";
 export { arbeitsanteilIssues, invoiceDraftLineSchema } from "./draft-line.ts";
 export { offeneAngebote, offeneBestaetigungen, offeneLieferscheine } from "./offene-vorgaenge.ts";
-export { angebotsangaben, mitGemerktenQrCodes, rechnungsangaben, vorlagenangaben } from "./belegangaben.ts";
+export {
+  angebotsangaben,
+  type Angebotsangaben,
+  mitGemerktenQrCodes,
+  rechnungsangaben,
+  type Rechnungsangaben,
+  vorlagenangaben,
+  type Vorlagenangaben,
+} from "./belegangaben.ts";
+export { angebotsangabenSchema, rechnungsangabenSchema } from "./belegangaben-schema.ts";
 export { correctionSelectionSchema, draftSchema, paidIssues, type CorrectionSelection, type DraftInput } from "./draft-schema.ts";
 export { correctionDetails } from "./correction-remainder.ts";
 export { cancelInvoice, createCorrection } from "./invoice-cancellation.ts";

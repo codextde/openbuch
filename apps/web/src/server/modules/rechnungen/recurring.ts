@@ -24,7 +24,7 @@ import { contactPersonProblem, contactRoleProblem, laufkundschaftId, markenprofi
 import { effectivePriceMode } from "./draft-schema.ts";
 import { removeFiles, unusedFiles } from "./attachment-store.ts";
 import { recurringAttachmentFiles } from "./recurring-attachments.ts";
-import { speichereVorlagenangaben } from "./belegangaben.ts";
+import { speichereVorlagenangaben, type Vorlagenangaben } from "./belegangaben.ts";
 import { RecurringConflict, RecurringError } from "./recurring-error.ts";
 import { outgoingTaxColumns } from "./tax-details.ts";
 
@@ -166,7 +166,7 @@ export async function updateRecurring(actor: string, id: string, input: Recurrin
   return updated;
 }
 
-export function patchPausedRecurring(actor: string, id: string, input: z.output<typeof recurringPatchSchema>) {
+export function patchPausedRecurring(actor: string, id: string, input: z.output<typeof recurringPatchSchema>, angaben?: Partial<Vorlagenangaben>) {
   return saveRecurringUpdate(actor, id, async (previous, tx) => {
     if (previous.active) throw new RecurringConflict("Aktivierte Vorlagen lassen sich nur in Haben ändern.");
     if (input.lines && hatKostenstellenwahl(previous.lines)) {
@@ -183,6 +183,7 @@ export function patchPausedRecurring(actor: string, id: string, input: z.output<
     const patched = { ...previous, ...vomKunden, ...input };
     if (input.nextDate !== undefined || input.recurrence !== undefined || input.servicePeriod !== undefined) checkCalendar(patched);
     if (input.nextDate !== undefined || input.paymentTermDays !== undefined) checkDueDate(patched);
+    await speichereVorlagenangaben(tx, id, angaben);
     return {
       ...input,
       ...(neuerKunde || REFERENZ_FELDER.some((feld) => input[feld] !== undefined) ? savedReferences(patched) : {}),
