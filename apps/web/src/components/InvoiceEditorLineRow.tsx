@@ -15,7 +15,7 @@ import { LineActions, LineHeader } from "./LineHeader.tsx";
 import { ConfirmationHint, DeliveryNoteHint, confirmationHintId, confirmationOverrun, ZeroHint, zeroHintId } from "./LineErrors.tsx";
 import { Select } from "./Select.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
-import { useVertrieb } from "../lib/use-rolle.tsx";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 
 // Eine Position im Editor von Rechnung und Angebot: Bezeichnung mit Artikelsuche, Beschreibung, Zahlen und Knöpfe
 
@@ -265,7 +265,7 @@ function LineTitle({
 function InvoiceLineActions(props: { editor: InvoiceEditorModel; line: LineState; index: number; nummer: string; p: InvoiceEditorModel["parsed"][number] }) {
   const { editor, line, index, nummer, p } = props;
   const { articles, busy, grossPrices, language, lines, pruefePosition, quote, setDirty, setLines, storeAsArticle, updateLine } = editor;
-  const vertrieb = useVertrieb();
+  const pflegt = useRecht("kontakte");
   // Verglichen mit den Texten, die der Artikel in der Sprache des Belegs einfügt (#2150)
   const inCatalog = articles.some((a) => wieArtikel(p, a, language) && a.unitPrice === p.unitPrice && a.unit === p.unit && a.priceIncludesTax === grossPrices);
   return (
@@ -285,7 +285,7 @@ function InvoiceLineActions(props: { editor: InvoiceEditorModel; line: LineState
         }),
         ...(quote ? lineImageActions(line, (patch) => updateLine(line.key, patch)) : []),
         ...(quote ? kindActions(editor, index, positionNumbers(lines, quote, editor.groupedNumbering)) : kautionActions(editor, line)),
-        ...(inCatalog || vertrieb
+        ...(inCatalog || !pflegt
           ? []
           : [
               {

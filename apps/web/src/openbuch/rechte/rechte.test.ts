@@ -144,6 +144,18 @@ describe("Seiten", () => {
     expect(seitenAnsicht({ role: "mitarbeiter", rechte: { belege: "lesen" } }, "/belege")).toEqual({ ansicht: "steuerberatung", nurLesen: true });
     expect(seitenAnsicht({ role: "mitarbeiter", rechte: { belege: "bearbeiten" } }, "/lohn")).toBeNull();
   });
+
+  it("eine Vorlage, die ein zweites Recht bearbeitet, nennt sich ohne dieses eine Seite zum Ansehen", () => {
+    const id = "0b8f6a52-6d3e-4d43-9a43-3b0c5d1e2f10";
+    for (const [seite, liest, bearbeitet] of [
+      [`/dauerbelege/${id}`, "belege", "buchen"],
+      [`/rechnungen/wiederkehrend/${id}`, "verkauf", "festschreiben"],
+    ] as const) {
+      expect(seitenAnsicht({ role: "mitarbeiter", rechte: { [liest]: "bearbeiten" } }, seite)).toEqual({ ansicht: "inhaber", nurLesen: true });
+      expect(seitenAnsicht({ role: "mitarbeiter", rechte: { [liest]: "bearbeiten", [bearbeitet]: "bearbeiten" } }, seite)?.nurLesen).toBe(false);
+      expect(seitenAnsicht({ role: "inhaber" }, seite)?.nurLesen).toBe(false);
+    }
+  });
 });
 
 describe("SSO-Gruppen", () => {

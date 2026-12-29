@@ -19,6 +19,7 @@ import type { InvoiceEditorProps, LieferscheinBezug } from "./invoice-editor-typ
 import { useInvoiceEditor } from "./use-invoice-editor.ts";
 import { VerlassenNachfragen } from "./VerlassenNachfragen.tsx";
 import { useVertrieb } from "../lib/use-rolle.tsx";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 
 export type { AbschlagOption, EditorInitial, QuoteOption } from "./invoice-editor-types.ts";
 export { previewNumber } from "./invoice-editor-number.ts";
@@ -42,8 +43,9 @@ export function InvoiceEditor(props: InvoiceEditorProps) {
   const profil = editor.markenprofile.find((p) => p.id === editor.letterheadProfileId);
   const designDraft = useDesignDraft(profil?.design ?? seller.design);
   const [logo, setLogo] = useLoadedState(profil ? profil.logo : (seller.logo ?? null));
-  // Gestaltung, Logo und Lieferscheine sind nicht Sache von „vertrieb“ (#607)
+  // Lieferscheine sind nicht Sache von „vertrieb“ (#607)
   const vertrieb = useVertrieb();
+  const gestalten = useRecht("einstellungen");
 
   return (
     <>
@@ -54,7 +56,7 @@ export function InvoiceEditor(props: InvoiceEditorProps) {
       <PreviewLayout
         preview={preview}
         design={
-          vertrieb
+          !gestalten
             ? undefined
             : {
                 panel: (

@@ -1,7 +1,7 @@
 import { tabTitel } from "../../../../lib/tab-titel.ts";
 import { computeInvoiceTotals, formatEuro, recurrenceLabel, TAX_TREATMENTS } from "@haben/core";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
-import { RechtLink } from "../../../../openbuch/rechte/use-recht.tsx";
+import { RechtLink, useRecht } from "../../../../openbuch/rechte/use-recht.tsx";
 import { InvoiceTabs } from "../../../../components/InvoiceTabs.tsx";
 import { useServerFn } from "@tanstack/react-start";
 import { formatDate } from "../../../../lib/format.ts";
@@ -21,6 +21,7 @@ function RecurringPage() {
   const router = useRouter();
   const runNow = useServerFn(runRecurringNow);
   const { busy, notice, setNotice, run } = useAction();
+  const abschliessen = useRecht("festschreiben");
   const due = items.filter(({ recurring }) => recurring.active && recurring.nextDate <= today).length;
 
   const onRun = () =>
@@ -41,7 +42,7 @@ function RecurringPage() {
           <h1>Wiederkehrende Rechnungen</h1>
         </div>
         <div className="actions">
-          {due > 0 && (
+          {abschliessen && due > 0 && (
             <button type="button" className="btn" onClick={onRun} disabled={busy}>
               {due} fällige jetzt anlegen
             </button>

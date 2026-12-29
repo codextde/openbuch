@@ -67,7 +67,9 @@ it.each(["vorlage", "vorlage-naechste"])("%s: „vertrieb“ hängt nichts an un
 
 it("Standardanhänge ändert, wer „Einstellungen“ hat; Anhänge an Belegen verlangen „Verkauf“", async () => {
   for (const name of ["uploadInvoiceAttachments", "removeInvoiceAttachmentFn"])
-    expect(freigeben({ role: "mitarbeiter", rechte: { einstellungen: "bearbeiten" } }, "verkauf", FUNKTIONEN[`invoice-attachments:${name}`], "bearbeiten")).toEqual({
+    expect(
+      freigeben({ role: "mitarbeiter", rechte: { einstellungen: "bearbeiten" } }, "verkauf", FUNKTIONEN[`invoice-attachments:${name}`], "bearbeiten"),
+    ).toEqual({
       ansicht: "inhaber",
       nurLesen: false,
     });

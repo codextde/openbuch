@@ -365,7 +365,7 @@ function SettingsPage() {
               <ExportCard years={archivJahre} />
               {inhaber && <SettingsExportCard />}
               <DatevKarten years={datevJahre} archivJahre={archivJahre} numbers={datev} anpassung={datevAnpassung} empfehlung={kanzlei} />
-              {ablage && <ArchiveTargetCard data={ablage} />}
+              {inhaber && ablage && <ArchiveTargetCard data={ablage} />}
               {/* Bis #2116 stand das hier; ältere Prüfwert-Mails verlinken weiter ?bereich=export */}
               <p className="small muted" style={{ margin: 0 }} hidden={!inhaber}>
                 Änderungsprotokoll, Backup, Version, Datenbankzugriff und Verfahrensdokumentation stehen unter{" "}

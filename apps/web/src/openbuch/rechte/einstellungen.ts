@@ -14,7 +14,7 @@ import { type Bereich, reicht } from "./bereiche.ts";
 import type { KontextKonto } from "./navigation.ts";
 
 /** Bereiche der Einstellungen, die nicht nur der Inhaber öffnet, mit dem Recht dafür */
-const RECHT_JE_BEREICH: Partial<Record<SettingsArea, Bereich>> = {
+export const RECHT_JE_BEREICH: Partial<Record<SettingsArea, Bereich>> = {
   firma: "einstellungen",
   rechnungen: "einstellungen",
   belegtexte: "einstellungen",

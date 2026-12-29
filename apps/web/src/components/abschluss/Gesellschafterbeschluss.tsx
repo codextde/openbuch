@@ -16,6 +16,7 @@ import { NoticeBanner } from "../NoticeBanner.tsx";
 import { Status } from "../Status.tsx";
 import { DatumFeld } from "../DatumFeld.tsx";
 import { NewTabLink } from "../NewTabLink.tsx";
+import { useIstInhaber } from "../../openbuch/rechte/use-recht.tsx";
 
 type Stand = Awaited<ReturnType<typeof beschlussStand>>;
 type Props = { year: number; stichtag: string; stand: Stand; report: Abschluss; kontenrahmen: Kontenrahmen; blockiert: string | null };
@@ -23,6 +24,7 @@ const dateiUrl = (id: string, art: "vorlage" | "unterschrift") => `/api/gesellsc
 
 /** Beschlussfassung bleibt eine Handlung des Gesellschafters; ein erzeugtes PDF ist nur eine Vorlage. */
 export function Gesellschafterbeschluss(props: Props) {
+  const inhaber = useIstInhaber();
   const [offen, setOffen] = useState(false);
   const grund = props.blockiert || props.stand.hinweis;
   return (
@@ -39,11 +41,13 @@ export function Gesellschafterbeschluss(props: Props) {
           {grund}
         </p>
       ) : (
-        <div className="actions">
-          <button type="button" className="btn" onClick={() => setOffen(true)}>
-            Beschlussvorlage erstellen
-          </button>
-        </div>
+        inhaber && (
+          <div className="actions">
+            <button type="button" className="btn" onClick={() => setOffen(true)}>
+              Beschlussvorlage erstellen
+            </button>
+          </div>
+        )
       )}
       <FormDialog open={offen} title={`Beschlussvorlage ${props.year}`} onClose={() => setOffen(false)}>
         <BeschlussForm {...props} onClose={() => setOffen(false)} />
@@ -129,6 +133,7 @@ function BeschlussForm({ year, stichtag, stand, report, kontenrahmen, onClose }:
 }
 
 function BeschlussVerlauf({ vorlage: v, blockiert }: { vorlage: Stand["vorlagen"][number]; blockiert: string | null }) {
+  const inhaber = useIstInhaber();
   const [offen, setOffen] = useState(false);
   return (
     <div className="stack" style={{ borderTop: "1px solid var(--line)", paddingTop: 16 }}>
@@ -145,7 +150,7 @@ function BeschlussVerlauf({ vorlage: v, blockiert }: { vorlage: Stand["vorlagen"
         <NewTabLink className="btn" href={dateiUrl(v.id, "vorlage")}>
           Vorlage als PDF öffnen
         </NewTabLink>
-        {!blockiert && (
+        {inhaber && !blockiert && (
           <button type="button" className="btn" onClick={() => setOffen(true)}>
             {v.dateien.length ? "Weitere Fassung ablegen" : "Unterschriebenes Protokoll ablegen"}
           </button>

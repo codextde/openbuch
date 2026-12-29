@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { RECHT_FEHLT } from "../../openbuch/rechte/freigabe.ts";
 import { belegSeitenAngaben, belegSeitentext, belegSuche } from "../modules/belege/index.ts";
 import { getBelegSeiten, getBelegSeitentext, sucheImBeleg } from "./belegseiten.ts";
 
@@ -60,4 +61,17 @@ it("sucht ohne Archivquelle in der Belegablage", async () => {
   const aufruf = { data: { id, text: "Summe" }, context: { user: { id: "nutzer-2597", role: "inhaber" as const } } };
   await sucheImBeleg(aufruf);
   expect(belegSuche).toHaveBeenLastCalledWith("nutzer-2597", id, "Summe", undefined);
+});
+
+it("verlangt ohne Archivquelle das Recht „Belege“, mit „Buchhaltung“ allein öffnet sich nur das Archiv", async () => {
+  vi.mocked(belegSuche).mockClear();
+  const mit = (rechte: object) => ({
+    data: { id: "25970000-0000-4000-8000-000000000004", text: "Summe" },
+    context: { user: { id: "u", role: "inhaber" as const, konto: "mitarbeiter" as const, rechte } },
+  });
+  await expect((async () => sucheImBeleg(mit({ buchhaltung: "bearbeiten" })))()).rejects.toThrow(RECHT_FEHLT);
+  expect(belegSuche).not.toHaveBeenCalled();
+  await sucheImBeleg(mit({ belege: "lesen" }));
+  await sucheImBeleg({ ...mit({}), context: { user: { id: "u", role: "steuerberatung" as const, konto: "steuerberatung" as const, rechte: {} } } });
+  expect(belegSuche).toHaveBeenCalledTimes(2);
 });

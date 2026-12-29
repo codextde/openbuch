@@ -89,7 +89,9 @@ describe.skipIf(!testDatabaseUrl)("Austausch mit der Steuerberatung (Postgres)",
     await expect(sql`update openbuch_rueckfrage_nachrichten set text = 'Anders'`).rejects.toThrow(/darf nur ergänzt werden/);
     await expect(sql`delete from openbuch_rueckfrage_nachrichten`).rejects.toThrow(/darf nur ergänzt werden/);
     await (await import("../zugang/index.ts")).removeAccount("max", "kanzlei");
-    expect(await sql`select von, name, text from openbuch_rueckfrage_nachrichten`).toEqual([{ von: "kanzlei", name: "Kanzlei Weber", text: "Wofür ist der Betrag?" }]);
+    expect(await sql`select von, name, text from openbuch_rueckfrage_nachrichten`).toEqual([
+      { von: "kanzlei", name: "Kanzlei Weber", text: "Wofür ist der Betrag?" },
+    ]);
   });
 
   it("eine Frage zu einem fehlenden Vorgang oder einem Rechnungsentwurf entsteht nicht", async () => {

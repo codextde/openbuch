@@ -4,12 +4,20 @@ import { vorgangZumBeleg } from "../../components/Ledger.tsx";
 import { PdfVorschau } from "../../components/PdfVorschau.tsx";
 import { PreviewDialog } from "../../components/PreviewDialog.tsx";
 import type { Allocation } from "./-bank-daten.ts";
+import { useRecht } from "../../openbuch/rechte/use-recht.tsx";
 
 /** Was die Vorschau zeigt: das gespeicherte PDF einer Rechnung oder die Datei eines Belegs */
 export type VorschauZiel = { art: "rechnung"; id: string } | { art: "beleg"; id: string; mimeType: string; filename: string };
 
 /** Offene Vorschau: ihr Ziel, der Titel und der Knopf, der den Fokus zurückbekommt */
 export type OffeneVorschau = { ziel: VorschauZiel; titel: string; knopf: HTMLButtonElement };
+
+/** Ob das Konto das Ziel ansehen darf: Wer nur die Bank hat, öffnet weder Rechnung noch Beleg */
+export function useVorschauRecht(): (ziel: VorschauZiel) => boolean {
+  const verkauf = useRecht("verkauf", "lesen");
+  const belege = useRecht("belege", "lesen");
+  return ({ art }) => (art === "rechnung" ? verkauf : belege);
+}
 
 /** Rechnung oder Beleg einer Zuordnung; null, wenn sie keines von beiden hat */
 export function vorschauZiel(a: Allocation): VorschauZiel | null {
@@ -25,8 +33,9 @@ export function vorschauZiel(a: Allocation): VorschauZiel | null {
  * damit „Aufheben“ in allen Zeilen an derselben Stelle steht und kein Tipp aufs Auge ihn trifft
  */
 export function VorschauKnopf({ a, titel, onOpen }: { a: Allocation; titel: string; onOpen: (offen: OffeneVorschau) => void }) {
+  const darf = useVorschauRecht();
   const ziel = vorschauZiel(a);
-  if (!ziel) return <span className="btn-icon btn-sm" aria-hidden="true" />;
+  if (!ziel || !darf(ziel)) return <span className="btn-icon btn-sm" aria-hidden="true" />;
   return (
     <button
       type="button"

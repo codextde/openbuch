@@ -72,7 +72,8 @@ describe("Ersetzte Sperren und Prüfungen aus Haben", () => {
   it("jede eigene Migration, die etwas aus Haben entfernt, steht in der Liste", () => {
     for (const { name, sql } of sqlAus(eigene))
       for (const [, objekt] of sql.matchAll(/DROP (?:CONSTRAINT|TRIGGER) (?:IF EXISTS )?"?(\w+)/gi))
-        if (inHaben.some((datei) => new RegExp(`\\b${objekt}\\b`).test(datei.sql))) expect({ objekt, unsere: ERSETZT[objekt!]?.[1] }).toEqual({ objekt, unsere: name });
+        if (inHaben.some((datei) => new RegExp(`\\b${objekt}\\b`).test(datei.sql)))
+          expect({ objekt, unsere: ERSETZT[objekt!]?.[1] }).toEqual({ objekt, unsere: name });
   });
 });
 

@@ -13,5 +13,8 @@ const TEXTE: Record<EinladbareRolle, { titel: string; text: string }> = {
 /** Was der Zugang darf, damit die eingeladene Person weiß, was sie anlegt */
 export const einladungstext = (role: EinladbareRolle, bearbeitet: boolean) =>
   role === "steuerberatung" && bearbeitet
-    ? { ...TEXTE.steuerberatung, text: "Der Zugang kann die Buchhaltung ansehen und herunterladen. Was er darin auch bearbeitet, hat ein Inhaber für dich festgelegt." }
+    ? {
+        ...TEXTE.steuerberatung,
+        text: "Der Zugang kann die Buchhaltung ansehen und herunterladen. Was er darin auch bearbeitet, hat ein Inhaber für dich festgelegt.",
+      }
     : TEXTE[role];

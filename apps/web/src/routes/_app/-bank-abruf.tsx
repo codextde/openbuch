@@ -12,6 +12,7 @@ import type { Notice } from "../../lib/use-action.ts";
 import type { Data } from "./-bank-daten.ts";
 import type { VonHandAktion } from "./-bank-kartenleiste.tsx";
 import { useEnableBankingAbruf } from "./-bank-verbindung.tsx";
+import { useIstInhaber } from "../../openbuch/rechte/use-recht.tsx";
 
 /*
  * Abruf der Konten für Bankseite und Seite Verbindungen (#1951): eine Stelle, die zu einer Karte die Verbindung findet
@@ -208,7 +209,10 @@ export function LoesungKnopf({
   beschreibung?: string;
 }) {
   const navigate = useNavigate();
+  const inhaber = useIstInhaber();
   const loesung: Loesung | null = loesungFuer(karte);
+  // Alles andere ändert das Konto oder seinen Zugang
+  if (!inhaber && loesung && !["klaeren", "datei", "von-hand", "abrufen"].includes(loesung.art)) return null;
   if (!loesung || (loesung.art === "datei" && !dateiFuer) || (loesung.art === "von-hand" && !vonHand?.konten.has(karte.id))) return null;
   // Neutral, auch bei einem Fehlschlag: Die Dringlichkeit zeigt der Status bzw. die Fläche des Hinweises, und die
   // Hauptaktion der Seite steht im Kopf (DESIGN.md, Knöpfe in Zeilen und Hinweisen)
@@ -265,15 +269,18 @@ export function KontoHinweis({
   vonHand: VonHandAktion;
   zuVerbindungen: () => void;
 }) {
+  const inhaber = useIstInhaber();
   if (alle) {
     const satz = sammelHinweis(alle);
     if (!satz) return null;
     return (
       <div className="banner banner-warn banner-aktion konto-hinweis" role="status">
         <span>{satz}</span>
-        <button type="button" className="btn btn-sm" onClick={zuVerbindungen}>
-          Zu den Verbindungen
-        </button>
+        {inhaber && (
+          <button type="button" className="btn btn-sm" onClick={zuVerbindungen}>
+            Zu den Verbindungen
+          </button>
+        )}
       </div>
     );
   }

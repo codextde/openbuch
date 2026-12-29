@@ -102,9 +102,16 @@ describe("Zuordnung der Server Functions und Routen zu Bereichen", () => {
       "wiso-gobd:",
       "sevdesk-export:",
     ];
-    // Ja oder nein für die Bankseite, und die Auswahl mit Namen und IBAN, die ohnehin auf jeder Rechnung steht
-    const ohneGeheimnis = new Set(["amazon:amazonSpEingerichtetFn", "bankverbindungen:getBankverbindungAuswahl"]);
-    const zugangsdaten = angabenVon(FUNKTIONEN, [...nurInhaber, ...dazu]).filter(([id]) => !ohneGeheimnis.has(id) && !id.startsWith("inbox:getInboxOutgoing"));
+    // Ja oder nein für die Bankseite, Abrufe über eine bestehende Verbindung, und die Auswahl mit Namen und IBAN, die ohnehin
+    // auf jeder Rechnung steht
+    const ohneGeheimnis = [
+      /^amazon:amazon(SpEingerichtet|Datenabruf)/,
+      /^zahlungsdienstleister:syncPspNow$/,
+      /^stores:takeOverStorePayoutFn$/,
+      /^bankverbindungen:getBankverbindungAuswahl$/,
+      /^inbox:getInboxOutgoing/,
+    ];
+    const zugangsdaten = angabenVon(FUNKTIONEN, [...nurInhaber, ...dazu]).filter(([id]) => !ohneGeheimnis.some((muster) => muster.test(id)));
     for (const [id, angabe] of zugangsdaten) expect(angabe, id).toBe("inhaber");
     for (const id of ["fints:connectFints", "bank:connectBank", "bank:saveEnableBanking", "vivid:connectVivid", "documents:saveExtractionKeyFn"])
       expect(FUNKTIONEN[id], id).toBe("inhaber");

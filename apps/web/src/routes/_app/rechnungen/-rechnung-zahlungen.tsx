@@ -16,6 +16,7 @@ import { Field } from "../../../components/Field.tsx";
 import { KeineZahlung, ZahlungZeilen } from "../../../components/Zahlungen.tsx";
 import { DatumFeld } from "../../../components/DatumFeld.tsx";
 import { PrivatZahlung } from "../../../openbuch/rechnungen/PrivatZahlung.tsx";
+import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 
 const appRoute = getRouteApi("/_app");
 
@@ -45,19 +46,20 @@ export function Payments({
 }) {
   // Die Steuerberatung sieht die Rechnung, aber nicht die Bank
   const rolle = appRoute.useRouteContext().user.role;
+  const privatMoeglich = useRecht("bank") && privat;
   return (
     <section className="card" aria-labelledby="payments-heading">
       <h2 id="payments-heading">Zahlungen</h2>
       {payments.length === 0 && <KeineZahlung rolle={rolle} />}
       <ZahlungZeilen zahlungen={payments} rolle={rolle} />
-      {(open > 0 || (open < 0 && privat)) && (
+      {(open > 0 || (open < 0 && privatMoeglich)) && (
         <div className="actions">
           {open > 0 && cashable && (
             <Link className="btn" to="/kasse" search={{ rechnung: invoiceId }}>
               Barzahlung in der Kasse erfassen
             </Link>
           )}
-          {privat && <PrivatZahlung invoiceId={invoiceId} offen={open} />}
+          {privatMoeglich && <PrivatZahlung invoiceId={invoiceId} offen={open} />}
           {open > 0 && zahlungVonHand && (
             <Link className="btn" to="/bank" search={{ rechnung: invoiceId }}>
               Zahlung von Hand eintragen
@@ -120,6 +122,7 @@ export function Ausbuchungen({
 function WriteOffRows({ writeOffs, busy, run }: { writeOffs: WriteOffRow[]; busy: boolean; run: ReturnType<typeof useAction>["run"] }) {
   const router = useRouter();
   const reverseFn = useServerFn(reverseWriteOffFn);
+  const bank = useRecht("bank");
   const [reversing, setReversing] = useState<WriteOffRow | null>(null);
   return (
     <>
@@ -156,15 +159,15 @@ function WriteOffRows({ writeOffs, busy, run }: { writeOffs: WriteOffRow[]; busy
           <span className="small muted">
             {w.reversed ? "aufgehoben" : formatEuro(w.amount)}{" "}
             {!w.reversed &&
-              (w.transactionId ? (
-                "· mit der Zahlung im Bankabgleich aufheben"
-              ) : w.cashEntryId ? (
-                "· mit der Bareinnahme im Kassenbuch stornieren"
-              ) : (
-                <button type="button" className="link-button" disabled={busy} onClick={() => setReversing(w)}>
-                  Aufheben
-                </button>
-              ))}
+              (w.transactionId
+                ? "· mit der Zahlung im Bankabgleich aufheben"
+                : w.cashEntryId
+                  ? "· mit der Bareinnahme im Kassenbuch stornieren"
+                  : bank && (
+                      <button type="button" className="link-button" disabled={busy} onClick={() => setReversing(w)}>
+                        Aufheben
+                      </button>
+                    ))}
           </span>
         </div>
       ))}
