@@ -22,6 +22,7 @@ import {
   type Zeitraum,
 } from "@haben/core";
 import { and, asc, between, eq, isNotNull, isNull, not, notInArray, or, sql } from "drizzle-orm";
+import { imBestand } from "../buchhaltung/index.ts";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { darlehenZahlungen } from "../bank/index.ts";
@@ -303,7 +304,7 @@ async function ausAnlagen({ jahr, imPlanjahr }: QuellenVorgaben, q: Db | Tx): Pr
   const anlagen = await q
     .select({ id: a.id, name: a.name })
     .from(a)
-    .where(notInArray(a.method, ["gwg", "digital"]))
+    .where(and(notInArray(a.method, ["gwg", "digital"]), imBestand))
     .orderBy(asc(a.acquisitionDate), asc(a.name), asc(a.id));
   return anlagen.map(({ id, name }) => ({
     ...{ herkunft: "afa", id, bezeichnung: name, termine: [], ende: "Anlage abgeschrieben oder ausgeschieden" },

@@ -64,6 +64,7 @@ describe("Buchungstexte zum Lohn", () => {
       .map((pfad) => relative(modules, pfad));
     // Sie schreiben eine Gegenbuchung, vergleichen den Text oder lesen nur Buchungen zu Rechnungen, Belegen und Privatkonten
     const ohneLohn = [
+      "archiv/openbuch/weitere-dateien.ts",
       "auswertungen/kostenstellen-datum.ts",
       "bank/allocation-reversal.ts",
       "bank/document-allocations.ts",

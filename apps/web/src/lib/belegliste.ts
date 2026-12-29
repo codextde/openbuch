@@ -201,9 +201,11 @@ export function filterBelege<
     abgelegtAm?: string | Date | null;
     inVorlage?: boolean | null;
     weiterberechnungOffen?: boolean;
+    archiviert?: boolean;
   },
 >(documents: T[], filter: BelegFilter | undefined): T[] {
   if (!filter || filter === "alle") return documents;
+  if (filter === "archiviert") return documents.filter((doc) => doc.archiviert === true);
   if (filter === "in-vorlage") return documents.filter((doc) => belegZustand(doc) === "in_vorlage");
   if (filter === "abgelegt") return documents.filter((doc) => belegZustand(doc) === "abgelegt");
   if (filter === "kein-beleg") return documents.filter((doc) => belegZustand(doc) === "neu" && doc.keinBeleg === true);
@@ -212,7 +214,7 @@ export function filterBelege<
   if (filter === "unvollstaendig") return documents.filter((doc) => doc.status !== "gebucht" && !doc.abgelegtAm && !doc.inVorlage);
   return documents.filter((doc) => {
     const zustand = belegZustand(doc);
-    return zustand === "gebucht" || zustand === "wartend";
+    return (zustand === "gebucht" && !doc.archiviert) || zustand === "wartend";
   });
 }
 

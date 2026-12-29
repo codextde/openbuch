@@ -93,7 +93,7 @@ async function kontoFuerEintrag(tx: Tx, accountId: string) {
 }
 
 /** Import und Umsatz anlegen; der Hash nennt den Eintrag, damit zwei gleiche echte Zahlungen am selben Tag beide stehen */
-async function umsatzAnlegen(
+export async function umsatzAnlegen(
   tx: Tx,
   entryId: string,
   accountId: string,

@@ -58,6 +58,7 @@ export function FinalInvoice({ data }: { data: Detail }) {
     setMailNotice({ tone: "ok", text: message, fokus: true });
   };
   const cancelled = correctedBy.find((c) => c.kind === "storno" && c.status === "final");
+  const privat = invoice.kind !== "storno" && !cancelled && invoice.currency === "EUR";
   const canAmend = inhaber && invoice.kind === "rechnung" && !cancelled;
   // Die Steuerberatung hat keinen nächsten Schritt: Sie sendet und mahnt nicht
   const schritt = inhaber
@@ -111,7 +112,7 @@ export function FinalInvoice({ data }: { data: Detail }) {
             onMailDone={mailDone}
           />
 
-          {inhaber && zeigtZahlungskarte(invoice.kind, data.payments.length, data.open) && (
+          {inhaber && (zeigtZahlungskarte(invoice.kind, data.payments.length, data.open) || (privat && data.open < 0)) && (
             <Payments
               invoiceId={invoice.id}
               payments={data.payments}
@@ -119,6 +120,7 @@ export function FinalInvoice({ data }: { data: Detail }) {
               cashable={kasse && invoice.kind !== "storno" && invoice.currency === "EUR"}
               zahlungVonHand={data.zahlungVonHand}
               ratenMoeglich={data.ratenMoeglich}
+              privat={privat}
             />
           )}
 

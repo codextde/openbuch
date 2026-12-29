@@ -8,6 +8,7 @@ import { JOURNAL_SOURCE } from "../../../lib/journal-herkunft.ts";
 import { formatDate } from "../../../lib/format.ts";
 import type { useAction } from "../../../lib/use-action.ts";
 import { useZielzeile, zielzeile } from "../../../lib/use-zielzeile.ts";
+import { BuchungDateien } from "../../../openbuch/buchungen/BuchungDateien.tsx";
 import { StornoGrundFeld } from "../../../openbuch/protokoll/StornoGrund.tsx";
 import { type getJournal, reverseManualEntryFn } from "../../../server/functions/journal.ts";
 
@@ -232,6 +233,14 @@ function BuchungZeilen({
         </td>
       </tr>
       {isOpen && e.lines.map((l) => <BuchungsZeile key={l.id} line={l} period={period} />)}
+      {isOpen && !e.reversal && (e.sourceType === "manuell" || e.sourceType === "eroeffnung") && (
+        <tr className="lines-row">
+          <td />
+          <td colSpan={7}>
+            <BuchungDateien entryId={e.id} text={e.description} inhaber={rolle === "inhaber"} />
+          </td>
+        </tr>
+      )}
       {stornierbar && (
         <tr className="lines-row">
           <td colSpan={8} style={{ textAlign: "right" }}>

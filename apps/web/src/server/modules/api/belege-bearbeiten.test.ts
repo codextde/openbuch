@@ -1220,8 +1220,8 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Belege ändern und buchen (#439, Po
           { altbestand: "update documents set private_share = 20" },
         ],
         [
-          "Aufteilung mit Plus und Minus im selben Satz",
-          { ...netto(5_000), positions: [position("software", 7_000), position("buero", -2_000)] },
+          "Aufteilung mit Plus und Minus in einem Satz, den der Beleg nicht hat",
+          { ...netto(5_000, 700), positions: [position("software", 7_000), position("buero", -7_000), position("literatur", 5_000, { taxRate: 700 })] },
           [["lines", /^Aufteilung 19\s%: Zeilen mit Plus und Minus/]],
         ],
         // Einfuhrumsatzsteuer und Erstattung

@@ -11,7 +11,9 @@ import { type DauerbelegValues, leererDauerbeleg } from "../../../lib/dauerbeleg
 import { formatDate } from "../../../lib/format.ts";
 import { textInAdresse } from "../../../lib/text-in-adresse.ts";
 import { useAction } from "../../../lib/use-action.ts";
+import { DokumentWahl, GleichBuchenKarte, ohneUploadText, useNeuerDauerbeleg } from "../../../openbuch/belege/DauerbelegZusatz.tsx";
 import { getDauerbelegForm, pruefeVorlagegrundlagen, saveDauerbeleg } from "../../../server/functions/dauerbelege.ts";
+import { createDauerbelegOhneUpload, saveGleichBuchen } from "../../../server/functions/openbuch-dauerbelege.ts";
 
 export const Route = createFileRoute("/_app/dauerbelege/neu")({
   /**
@@ -30,18 +32,21 @@ export const Route = createFileRoute("/_app/dauerbelege/neu")({
 });
 
 function NewDauerbelegPage() {
-  const { suppliers, categories, ownAccounts, kostenstellen, kleinunternehmer, today, vorlage, ausUmsatz } = Route.useLoaderData();
+  const { suppliers, categories, ownAccounts, kostenstellen, kleinunternehmer, today, vorlage, ausUmsatz, ausBeleg } = Route.useLoaderData();
   const { rechtsform } = Route.useRouteContext();
   const navigate = useNavigate();
   const save = useServerFn(saveDauerbeleg);
   const pruefeVorlage = useServerFn(pruefeVorlagegrundlagen);
+  const ohneUpload = useServerFn(createDauerbelegOhneUpload);
+  const gleich = useServerFn(saveGleichBuchen);
   const { busy, notice, run } = useAction();
+  const { dokument, setDokument, gleichBuchen, setGleichBuchen } = useNeuerDauerbeleg();
   // Anfangswerte aus dem Beleg (#3298), sonst das leere Formular; die Datei des Belegs wird nicht hochgeladen
-  const initial: DauerbelegValues = vorlage?.initial ?? ausUmsatz?.initial ?? leererDauerbeleg(today);
+  const initial: DauerbelegValues = vorlage?.initial ?? ausUmsatz?.initial ?? ausBeleg?.initial ?? leererDauerbeleg(today);
   // Oben und am Handy in der Leiste unten (DESIGN.md, Beleg-Editoren)
   const anlegen = (
     <button type="submit" form={DAUERBELEG_FORM_ID} className="btn btn-primary" disabled={busy}>
-      Dauerbeleg anlegen
+      {dokument === "spaeter" ? "Als Entwurf speichern" : "Dauerbeleg anlegen"}
     </button>
   );
   return (
@@ -72,11 +77,24 @@ function NewDauerbelegPage() {
         </div>
       )}
       {!vorlage && ausUmsatz && <AusAbbuchung beleg={ausUmsatz.beleg} liegtZurueck={ausUmsatz.initial.nextDate < today} />}
+      {ausBeleg && <AusBeleg {...ausBeleg} />}
       <DauerbelegForm
-        key={vorlage?.belegId ?? ausUmsatz?.transactionId ?? "neu"}
+        key={vorlage?.belegId ?? ausUmsatz?.transactionId ?? ausBeleg?.belegId ?? "neu"}
         initial={initial}
         stammdaten={{ suppliers, categories, ownAccounts, kostenstellen, kleinunternehmer, rechtsform }}
-        vorlage={{ isNew: true, ...(vorlage ? { datei: vorlage.datei, satzOffen: vorlage.hinweis !== null } : {}) }}
+        vorlage={{
+          isNew: true,
+          laeuft: dokument !== "spaeter",
+          ...(vorlage
+            ? { datei: vorlage.datei, satzOffen: vorlage.hinweis !== null }
+            : {
+                dokumentWahl: {
+                  auswahl: <DokumentWahl wert={dokument} onChange={setDokument} mitBeleg={Boolean(ausBeleg)} />,
+                  statt: ohneUploadText(dokument, ausBeleg?.datei ?? null),
+                },
+              }),
+        }}
+        seite={<GleichBuchenKarte an={gleichBuchen} busy={busy} onChange={setGleichBuchen} />}
         busy={busy}
         run={run}
         // Sichtcheck vor dem Sperren (#3386): aus dem Beleg oder aus der gewählten Datei, gespeichert wird dabei nichts
@@ -88,12 +106,32 @@ function NewDauerbelegPage() {
           return (await pruefeVorlage({ data: daten })).treffer;
         }}
         onSubmit={async (values, file) => {
-          const result = await save({ data: dauerbelegFormData(null, values, file, vorlage?.belegId ?? null) });
+          const herkunft = dokument === "beleg" ? { art: dokument, belegId: ausBeleg!.belegId } : dokument === "datei" ? null : { art: dokument };
+          const result = herkunft
+            ? await ohneUpload({ data: { vorlage: values, herkunft, gleichBuchen } })
+            : await save({ data: dauerbelegFormData(null, values, file, vorlage?.belegId ?? null) });
+          if (!herkunft && gleichBuchen) await gleich({ data: { id: result.id, an: true } });
           await navigate({ to: "/dauerbelege/$id", params: { id: result.id } });
         }}
       />
       <ActionBar>{anlegen}</ActionBar>
     </>
+  );
+}
+
+/** Vorbelegt aus einem Beleg, der selbst bleibt, wie er ist */
+function AusBeleg({ belegId, ausBelegen, initial }: { belegId: string; ausBelegen: number | null; initial: DauerbelegValues }) {
+  return (
+    <p className="small" style={{ margin: 0 }}>
+      Vorbelegt aus dem{" "}
+      <Link to="/belege/$id" params={{ id: belegId }}>
+        Beleg
+      </Link>
+      , der bleibt, wie er ist.{" "}
+      {ausBelegen === null
+        ? "Das Intervall ließ sich nicht erkennen und steht auf monatlich."
+        : `${ausBelegen} Belege kamen in diesem Abstand; der nächste ist am ${formatDate(initial.nextDate)}.`}
+    </p>
   );
 }
 

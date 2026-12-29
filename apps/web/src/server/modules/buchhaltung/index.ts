@@ -21,6 +21,9 @@ export {
   type Asset,
   updateAsset,
 } from "./assets.ts";
+export { imBestand } from "./openbuch/anlagen-bestand.ts";
+export { anlagenangabenUebernehmen } from "./openbuch/anlagen-nachfolge.ts";
+export { anlagenStornieren, anlagenStornoIssues } from "./openbuch/anlagen-storno.ts";
 export { documentInputVat } from "./asset-entnahme.ts";
 export { kleinunternehmerInYear } from "./asset-kleinunternehmer.ts";
 export { validTripLogPosting } from "./trip-log-postings.ts";
@@ -134,4 +137,5 @@ export {
   iabZuordnungen,
   iabZuordnungZuruecknehmen,
 } from "./iab.ts";
+export { buchungDateien, buchungDateienAnhaengen, buchungDateienAnhaengenIn, buchungDateiLaden } from "./openbuch/buchung-dateien.ts";
 export { stornoGrundFesthalten, stornoGrundSchema, stornoGruende } from "./stornogrund.ts";

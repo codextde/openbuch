@@ -355,12 +355,21 @@ describe.skipIf(!testDatabaseUrl)("Übernahme offener Belege mit einer Kategorie
     });
   });
 
-  it("Plus und Minus verschiedener Kategorien im selben Satz sperren, dieselbe Kategorie wird verrechnet", async () => {
-    await sevdesk("P-13", [
-      ["buero", 19, 10_000, 1_900],
-      ["bewirtung", 19, -1_000, -190],
+  it("Plus und Minus im selben Satz: verschiedene Kategorien bleiben einzeln, dieselbe wird verrechnet", async () => {
+    const abzug = await takeOver(
+      await sevdesk("P-13", [
+        ["buero", 19, 10_000, 1_900],
+        ["bewirtung", 19, -1_000, -190],
+      ]),
+    );
+    expect(await splits(abzug.id)).toEqual([
+      ["buero", 1900, 10_000, 1_900],
+      ["bewirtung", 1900, -1_000, -190],
     ]);
-    expect((await legacy.openLegacyItems(CUTOFF))[0]!.blocker).toMatch(/^Kategorien der Positionen passen nicht/);
+    await pay(abzug.id, 10_710, "15.01.26");
+    // −10,00 € Bewirtung: 70 % mindern die abziehbare, 30 % die nicht abziehbare
+    expect(await euer()).toMatchObject({ vorsteuer: 1_710, buero: 10_000, bewirtung: -700, bewirtungNicht: -300 });
+    await ohneAbweichung();
     const positions: Position[] = [
       ["buero", 19, 10_000, 1_900],
       ["literatur", 19, 2_000, 380],

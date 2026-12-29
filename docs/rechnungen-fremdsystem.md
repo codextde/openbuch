@@ -11,6 +11,8 @@ Schreibt ein anderes Programm deine Rechnungen, etwa ein Kundenportal oder eine 
 > [!WARNING]
 > Übernimm eine Rechnung nur, wenn sie in keinem anderen Programm mehr verbucht wird: Der Erlös steht dann in Haben.
 
+Gibt es gar keine Rechnung, erfasst du eine [Einnahme ohne Rechnung](rechnungen-ohne-rechnung.md).
+
 Mehr dazu: [Sammelkontakt und erhaltene Gutschrift](rechnungen-fremdsystem-kunden.md), [Storno und Korrektur](rechnungen-fremdsystem-storno.md).
 
 ## Eine Rechnung übernehmen

@@ -1,5 +1,5 @@
 import { type Rolle, siehtSeite, steuerberatungSieht, STEUERBERATUNG_START, VERTRIEB_START } from "../../lib/rollen.ts";
-import type { Rechte } from "./bereiche.ts";
+import { type Bereich, type Rechte, reicht, wirksameRechte } from "./bereiche.ts";
 import { type Freigabe, freigeben } from "./freigabe.ts";
 
 /*
@@ -45,6 +45,8 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/bank/verbindungen": "inhaber",
   "/belege": "belege",
   "/belege/$id": "belege",
+  "/belege/$id/seiten": "belege:bearbeiten",
+  "/belege/ohne-datei": "belege:bearbeiten",
   "/buchungen": "buchhaltung",
   "/buchungen/neu": "buchhaltung:bearbeiten",
   "/csv-import": "inhaber",
@@ -75,7 +77,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/kontakte/zusammenfuehren": "kontakte:bearbeiten",
   "/kontakte/$id": "kontakte",
   "/kontakte/$id/konto": "kontakte",
-  "/kontakte/$id/offene-rechnungen": "verkauf kontakte",
+  "/kontakte/$id/offene-rechnungen": "verkauf",
   "/konten": "buchhaltung",
   "/konten/$konto": "buchhaltung",
   "/lastschriften": "zahlungen",
@@ -96,6 +98,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/rechnungen/neu": "verkauf:bearbeiten",
   "/rechnungen/$id": "verkauf",
   "/rechnungen/$id/raten": "festschreiben",
+  "/rechnungen/einnahme": "festschreiben",
   "/rechnungen/freigeben": "festschreiben",
   "/rechnungen/gutschrift": "festschreiben",
   "/rechnungen/mahnwesen": "festschreiben",
@@ -115,6 +118,12 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/zugang": "konto",
 };
 
+/** Seiten, die ein Bereich öffnet und ein anderer bearbeitet: Ohne den zweiten sagt ein Hinweis, dass man nur liest */
+export const BEARBEITEN: Readonly<Record<string, Bereich>> = {
+  "/dauerbelege/$id": "buchen",
+  "/rechnungen/wiederkehrend/$id": "festschreiben",
+};
+
 export interface SeitenKonto {
   role: Rolle;
   rechte?: Rechte;
@@ -123,13 +132,18 @@ export interface SeitenKonto {
 const teile = (pfad: string) => pfad.split("/").filter(Boolean);
 const MUSTER = Object.keys(SEITEN).map((seite) => ({ seite, teile: teile(seite), feste: teile(seite).filter((teil) => !teil.startsWith("$")).length }));
 
-/** Angabe der Seite zu einem Pfad; der Treffer mit den meisten festen Teilen gewinnt */
-export function bereichDerSeite(pathname: string): string | undefined {
+/** Seite zu einem Pfad; der Treffer mit den meisten festen Teilen gewinnt */
+function seiteZu(pathname: string): string | undefined {
   const pfad = teile(pathname);
   const [treffer] = MUSTER.filter((m) => m.teile.length === pfad.length && m.teile.every((teil, i) => teil.startsWith("$") || teil === pfad[i])).sort(
     (a, b) => b.feste - a.feste,
   );
-  return treffer && SEITEN[treffer.seite];
+  return treffer?.seite;
+}
+
+export function bereichDerSeite(pathname: string): string | undefined {
+  const seite = seiteZu(pathname);
+  return seite && SEITEN[seite];
 }
 
 /** Links des Betreibers sieht jeder Zugang */
@@ -142,7 +156,10 @@ const BETREIBER_SEITE = /^\/seiten\/betreiber-[1-9]\d*$/;
 export function seitenAnsicht(konto: SeitenKonto, pathname: string): Freigabe | null {
   if (konto.role === "vertrieb") return siehtSeite(konto.role, pathname) ? { ansicht: konto.role, nurLesen: false } : null;
   if (konto.role === "mitarbeiter" && BETREIBER_SEITE.test(pathname)) return { ansicht: konto.role, nurLesen: false };
-  return freigeben(konto, steuerberatungSieht(pathname) ? "lesen" : "inhaber", bereichDerSeite(pathname), "lesen");
+  const frei = freigeben(konto, steuerberatungSieht(pathname) ? "lesen" : "inhaber", bereichDerSeite(pathname), "lesen");
+  const bearbeitet = BEARBEITEN[seiteZu(pathname) ?? ""];
+  if (!frei || !bearbeitet || konto.role === "inhaber" || reicht(wirksameRechte(konto.role, konto.rechte ?? {}), bearbeitet, "bearbeiten")) return frei;
+  return { ...frei, nurLesen: true };
 }
 
 const REIHENFOLGE = [

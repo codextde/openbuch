@@ -81,7 +81,12 @@ export async function karteAufAbrechnung(q: Db | Tx = db): Promise<boolean> {
  * Bucht eine manuelle Buchung. Eine freie Buchung (Einzelunternehmen oder mit Steuerschlüssel) liegt nicht in einem
  * gemeldeten Zeitraum.
  */
-export async function createManualEntry(actor: string, input: ManualEntryInput, today: string): Promise<string> {
+export async function createManualEntry(
+  actor: string,
+  input: ManualEntryInput,
+  today: string,
+  danach?: (tx: Tx, entryId: string) => Promise<void>,
+): Promise<string> {
   const parsed = manualEntrySchema.parse(input);
   if (parsed.date > today) throw new ManualEntryError("Das Datum liegt in der Zukunft.");
   return withActor(actor, async (tx) => {
@@ -105,7 +110,7 @@ export async function createManualEntry(actor: string, input: ManualEntryInput, 
     }
     if (issues.length > 0) throw new ManualEntryError(`${issues.join(". ")}.`);
     const lines = mitSchluessel ? freieBuchungPosting(parsed.lines, books.kontenrahmen) : manualPosting(parsed.lines);
-    return post(tx, books, {
+    const id = await post(tx, books, {
       date: parsed.date,
       description: parsed.description,
       sourceType: parsed.kind === "eroeffnung" ? "eroeffnung" : "manuell",
@@ -113,6 +118,8 @@ export async function createManualEntry(actor: string, input: ManualEntryInput, 
       gbrPartnerNumber: await gbrPartnerWahl(tx, gbrPrivatZeilen(books, lines), parsed.partnerNumber),
       lines,
     });
+    await danach?.(tx, id);
+    return id;
   });
 }
 

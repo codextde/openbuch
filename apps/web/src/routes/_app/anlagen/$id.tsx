@@ -38,7 +38,7 @@ export const Route = createFileRoute("/_app/anlagen/$id")({
 });
 
 function AssetPage() {
-  const { asset, bookedYears, privateUseDate, documentInputVat, kleinunternehmer, costCenters } = Route.useLoaderData();
+  const { asset, storniert, bookedYears, privateUseDate, documentInputVat, kleinunternehmer, costCenters } = Route.useLoaderData();
   const { rechtsform, wirtschaftsjahrBeginn } = Route.useRouteContext();
   const wjahr = (date: string) => wirtschaftsjahrNummer(date, wirtschaftsjahrBeginn);
   const router = useRouter();
@@ -72,68 +72,73 @@ function AssetPage() {
         {!booked && !withDocument && <DeleteAsset asset={asset} busy={busy} run={run} />}
       </div>
       <NoticeBanner notice={notice} />
+      {storniert && (
+        <div className="banner banner-info">Der Beleg zu dieser Anlage ist storniert. Sie zählt in keiner Auswertung mehr und steht nur noch hier.</div>
+      )}
 
-      <div className="grid-main">
+      <div className={storniert ? "stack" : "grid-main"}>
         <DepreciationPlan />
-        <section className="card stack" aria-labelledby="edit-heading">
-          <h2 id="edit-heading">Angaben</h2>
-          {(booked || withDocument) && (
-            <p className="small muted" style={{ margin: 0 }}>
-              {booked
-                ? "Es ist schon gebucht; änderbar sind Bezeichnung und Notiz sowie für ungebuchte Jahre Abgang samt Entnahme, Sonder-AfA und der Wechsel von degressiver zu linearer AfA."
-                : !fromDocument
-                  ? "Mit nachträglichen Anschaffungskosten aus einem gebuchten Beleg stehen Art, Datum und Kosten fest; bis zur ersten AfA lassen sich Abschreibung und Nutzungsdauer ändern."
-                  : "Art, Datum und Kosten kommen aus dem gebuchten Beleg; bis zur ersten AfA lassen sich Abschreibung und Nutzungsdauer ändern."}
-            </p>
-          )}
-          {(asset.method === "linear" || asset.method === "degressiv") && (
-            <SpecialDepreciationForm
-              key={`${asset.id}-${firstYear}-${lastBooked}`}
-              firstYear={firstYear}
-              specialDepreciation={asset.specialDepreciation}
-              lastBooked={lastBooked}
-              nurSteuerlich={nutztHandelsplan(rechtsform)}
+        {storniert ? null : (
+          <section className="card stack" aria-labelledby="edit-heading">
+            <h2 id="edit-heading">Angaben</h2>
+            {(booked || withDocument) && (
+              <p className="small muted" style={{ margin: 0 }}>
+                {booked
+                  ? "Es ist schon gebucht; änderbar sind Bezeichnung und Notiz sowie für ungebuchte Jahre Abgang samt Entnahme, Sonder-AfA und der Wechsel von degressiver zu linearer AfA."
+                  : !fromDocument
+                    ? "Mit nachträglichen Anschaffungskosten aus einem gebuchten Beleg stehen Art, Datum und Kosten fest; bis zur ersten AfA lassen sich Abschreibung und Nutzungsdauer ändern."
+                    : "Art, Datum und Kosten kommen aus dem gebuchten Beleg; bis zur ersten AfA lassen sich Abschreibung und Nutzungsdauer ändern."}
+              </p>
+            )}
+            {(asset.method === "linear" || asset.method === "degressiv") && (
+              <SpecialDepreciationForm
+                key={`${asset.id}-${firstYear}-${lastBooked}`}
+                firstYear={firstYear}
+                specialDepreciation={asset.specialDepreciation}
+                lastBooked={lastBooked}
+                nurSteuerlich={nutztHandelsplan(rechtsform)}
+                busy={busy}
+                onSave={(specialDepreciation) =>
+                  run(async () => {
+                    await update({ data: { id: asset.id, asset: { name: asset.name, specialDepreciation } } });
+                    await router.invalidate({ sync: true });
+                  }, "Sonder-AfA gespeichert.")
+                }
+              />
+            )}
+            <AssetForm
+              key={JSON.stringify([asset.id, initial, privateUseDate, formVersion])}
+              initial={initial}
+              sperren={{
+                locked: booked || withDocument,
+                privateUseLocked: booked,
+                disposalLocked,
+                lifeEditable: !booked,
+                switchEditable,
+                costCenterLocked: booked,
+              }}
+              privateUseAvailable={!isKapitalgesellschaft(rechtsform)}
+              elektroOffered={elektroAvailable(rechtsform)}
+              kleinunternehmer={kleinunternehmer}
+              privateUseDate={privateUseDate}
+              inputVatDefault={documentInputVat ?? false}
+              showOpening={!fromDocument}
+              costCenters={costCenters}
+              submitLabel="Speichern"
               busy={busy}
-              onSave={(specialDepreciation) =>
+              onSubmit={(values) =>
                 run(async () => {
-                  await update({ data: { id: asset.id, asset: { name: asset.name, specialDepreciation } } });
+                  const { openingDate, openingBookValue, ...rest } = values;
+                  await update({
+                    data: { id: asset.id, asset: withDocument ? rest : { ...rest, openingDate, openingBookValue } },
+                  });
                   await router.invalidate({ sync: true });
-                }, "Sonder-AfA gespeichert.")
+                  setFormVersion((version) => version + 1);
+                }, "Gespeichert.")
               }
             />
-          )}
-          <AssetForm
-            key={JSON.stringify([asset.id, initial, privateUseDate, formVersion])}
-            initial={initial}
-            sperren={{
-              locked: booked || withDocument,
-              privateUseLocked: booked,
-              disposalLocked,
-              lifeEditable: !booked,
-              switchEditable,
-              costCenterLocked: booked,
-            }}
-            privateUseAvailable={!isKapitalgesellschaft(rechtsform)}
-            elektroOffered={elektroAvailable(rechtsform)}
-            kleinunternehmer={kleinunternehmer}
-            privateUseDate={privateUseDate}
-            inputVatDefault={documentInputVat ?? false}
-            showOpening={!fromDocument}
-            costCenters={costCenters}
-            submitLabel="Speichern"
-            busy={busy}
-            onSubmit={(values) =>
-              run(async () => {
-                const { openingDate, openingBookValue, ...rest } = values;
-                await update({
-                  data: { id: asset.id, asset: withDocument ? rest : { ...rest, openingDate, openingBookValue } },
-                });
-                await router.invalidate({ sync: true });
-                setFormVersion((version) => version + 1);
-              }, "Gespeichert.")
-            }
-          />
-        </section>
+          </section>
+        )}
       </div>
     </>
   );

@@ -1,5 +1,6 @@
 import { ACCOUNTS, buchungsbetrag, type Kontenrahmen, PAUSCHALE_LABEL, type PauschaleArt, parseDateSearch, parseEuroSearchRange } from "@haben/core";
 import { type SQL, type SQLWrapper, and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { imBestand } from "./openbuch/anlagen-bestand.ts";
 import { amountIn, inEinerVon, likePattern, numberRank, unaccentIlike } from "../../../lib/search.ts";
 import { db, schema } from "../../db/index.ts";
 import { firstHits, partsFor, runSearchParts, searchPart } from "../../db/search-parts.ts";
@@ -227,7 +228,7 @@ function assetsPart(query: string, limit: number) {
       db
         .select(fields)
         .from(a)
-        .where(or(unaccentIlike(a.name, pattern), unaccentIlike(a.account, pattern), unaccentIlike(a.note, pattern)))
+        .where(and(or(unaccentIlike(a.name, pattern), unaccentIlike(a.account, pattern), unaccentIlike(a.note, pattern)), imBestand))
         .orderBy(asc(a.name))
         .limit(limit + 1),
     (rows): { hits: AssetHit[]; more: boolean } => firstHits(rows, limit),

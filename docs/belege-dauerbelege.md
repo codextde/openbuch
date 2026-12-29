@@ -7,7 +7,9 @@ description: >-
 
 # Dauerbelege
 
-Für Ausgaben, die in festen Abständen mit gleichem Betrag anfallen, etwa Büromiete, Versicherung, Leasing oder Abos, legst du unter **Dauerbelege** (Menü **Ausgaben**) einmal eine Vorlage mit dem Vertrag an. Haben legt daraus zu jedem Termin einen Beleg an und schlägt ihn im [Bankabgleich](bank-dauerbelege.md) vor; gebucht wird nichts von selbst.
+Für Ausgaben, die in festen Abständen mit gleichem Betrag anfallen, etwa Büromiete, Versicherung, Leasing oder Abos, legst du unter **Dauerbelege** (Menü **Ausgaben**) einmal eine Vorlage mit dem Vertrag an. Haben legt daraus zu jedem Termin einen Beleg an und schlägt ihn im [Bankabgleich](bank-dauerbelege.md) vor. Du buchst ihn dort oder lässt ihn [gleich buchen](#gleich-buchen).
+
+Miete, die du selbst bekommst, trägst du als [wiederkehrende Einnahme](rechnungen-ohne-rechnung.md#wiederkehrende-einnahmen) ein.
 
 ## Anlegen
 
@@ -15,7 +17,7 @@ Für Ausgaben, die in festen Abständen mit gleichem Betrag anfallen, etwa Büro
 2. Unter **Vorlagedaten** eintragen:
     - **Bezeichnung**, **Lieferant** (aus den Kontakten oder frei) und **Bezahlung**,
     - unter **Umsatzsteuer im Dokument**, was das Dokument zur Steuer sagt ([unten](#vorsteuer-nur-mit-steuerausweis-oder-als-kleinbetragsrechnung)),
-    - den **Vertrag oder die Dauerrechnung** (wie einen Beleg, bis 20 MB),
+    - unter **Dokument** den **Vertrag oder die Dauerrechnung** (wie einen Beleg, bis 20 MB) oder was gilt, wenn du [noch keins hast](#ohne-dokument),
     - optional die **Vertrags- oder Kundennummer**.
 3. Unter **Termine** wählen: **Erster Beleg am**, **Intervall** (wöchentlich, alle 2 oder 4 Wochen, monatlich, alle 2 Monate, vierteljährlich, halbjährlich, jährlich) und **Ankertag**.
     - Optional: **Vertragsbeginn (gilt ab)** und **Endet nach dem**.
@@ -25,6 +27,26 @@ Für Ausgaben, die in festen Abständen mit gleichem Betrag anfallen, etwa Büro
 6. **Dauerbeleg anlegen**.
 
 Erkennt Haben im Bankabgleich eine [regelmäßige Abbuchung](bank-dauerbelege.md#regelmäßige-abbuchung-dauerbeleg-vorschlagen) ohne Dauerbeleg, öffnest du dort dasselbe Formular schon ausgefüllt.
+
+### Aus einem Beleg
+
+An jedem Beleg, auch am gebuchten, legt **⋯ › Dauerbeleg daraus anlegen** eine Vorlage an. Lieferant, Beträge, Kategorien und Zahlungsziel kommen aus dem Beleg. Das Intervall erkennt OpenBuch an früheren Belegen desselben Lieferanten mit ähnlichem Betrag (höchstens 10 % Unterschied); findet es keins, steht es auf monatlich. Der erste Termin liegt nach dem jüngsten dieser Belege.
+
+Der Beleg selbst bleibt, wie er ist. Mit **Datei des Belegs** hängt seine Datei auch an jedem Termin. Das geht nur, wenn sie für alle Termine gilt: Aus der Rechnung für März ziehst du für April keine Vorsteuer ab.
+
+### Ohne Dokument
+
+- **Später ergänzen** speichert einen **Entwurf**. Er legt keine Belege an, bis du das Dokument hochlädst und **⋯ › Fortsetzen** wählst; Termine davor entstehen nicht.
+- **Es gibt keins** lässt OpenBuch einen Eigenbeleg schreiben, der an jedem Termin liegt. Vorsteuer ziehst du daraus nicht ab, auch nicht, wenn du die Vorlage später änderst.
+
+### Gleich buchen
+
+Mit **Belege gleich buchen** ist jeder Beleg zu seinem Termin sofort gebucht und steht als offener Posten im Bankabgleich. Ab Werk ist es aus, dann wartet jeder Beleg unter **Zu prüfen**.
+
+Der nächste Beleg bleibt zum Prüfen liegen, und der Dauerbeleg nennt den Grund, wenn
+
+- die Bank zuletzt einen anderen Betrag abgebucht hat, als die Vorlage nennt. Ist der neue Betrag in der Vorlage eingetragen oder die Abweichung am Umsatz ganz zugeordnet, geht es von selbst weiter.
+- er sich nicht buchen lässt, etwa weil der Zeitraum abgeschlossen ist oder in der Kasse Geld fehlt.
 
 ## Felder der Vorlage
 
@@ -78,7 +100,7 @@ Haben prüft stündlich, ob ein Termin fällig ist. Verpasste Termine, etwa weil
 
 Zu jedem Termin entsteht:
 
-- **Ein Beleg „Zu prüfen“** mit Lieferant, Vertragsnummer, Termin als Belegdatum, Fälligkeit, Bezahlung und den Positionen der Vorlage. In der Liste steht er mit „Dauerbeleg“. Du buchst ihn wie jeden Beleg, auch im Bankabgleich mit **Buchen und zuordnen**.
+- **Ein Beleg „Zu prüfen“** mit Lieferant, Vertragsnummer, Termin als Belegdatum, Fälligkeit, Bezahlung und den Positionen der Vorlage. In der Liste steht er mit „Dauerbeleg“. Du buchst ihn wie jeden Beleg, auch im Bankabgleich mit **Buchen und zuordnen**, oder er ist schon [gebucht](#gleich-buchen).
 - **Der Vertrag als Datei des Belegs.** Die GoBD verlangen zu jeder Buchung einen Beleg; bei Miete ersetzt der Mietvertrag die monatliche Rechnung. Im [Jahresarchiv](exporte-jahresarchiv.md) liegt er bei jedem Beleg.
 - **Höchstens ein Beleg je Termin**, bei Monaten je Monat, auch nach einem Neustart.
 

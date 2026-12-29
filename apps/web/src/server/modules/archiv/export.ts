@@ -14,6 +14,7 @@ import { auditCsv, pruefwertText } from "./export-audit.ts";
 import { bankFiles } from "./export-bank.ts";
 import { bookingFiles } from "./export-bookings.ts";
 import { tripLogFiles, tripLogPostingsFile } from "./export-fahrtenbuch.ts";
+import { dateienDerBuchungen } from "./openbuch/weitere-dateien.ts";
 import { documentFiles } from "./export-documents.ts";
 import { invoiceFiles, quoteFiles } from "./export-invoices.ts";
 import { legacyFiles, orderFiles } from "./export-legacy.ts";
@@ -124,6 +125,7 @@ async function* yearFiles(year: number, now: Date, problems: string[], sicht: Si
   yield* deliveryNoteFiles(year, problems);
   const documentPaths = yield* documentFiles(year, company, problems, invoiceNumbers);
   yield* bookingFiles(year, company?.rechtsform === "gbr", problems, today(now), sicht);
+  yield* dateienDerBuchungen(year, problems);
   yield* tripLogFiles(year, problems, today(now));
   const tripLogPostings = await tripLogPostingsFile(year);
   if (tripLogPostings) yield tripLogPostings;
