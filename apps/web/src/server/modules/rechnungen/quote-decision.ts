@@ -30,20 +30,23 @@ async function deliveredNote(tx: Tx, quoteId: string): Promise<string | null> {
  * Auftrag schon ein Lieferschein festgeschrieben, bleibt „angenommen“ (#2479).
  */
 export async function setQuoteDecision(actor: string, id: string, decision: "angenommen" | "abgelehnt" | null, choices: number[] | null = null): Promise<void> {
-  await withActor(actor, async (tx) => {
-    const quote = await lockQuote(tx, id);
-    const problem = quoteDecisionProblem(quote, decision);
-    if (problem) throw new QuoteError(problem);
-    if (quote.decision === "angenommen" && decision !== "angenommen") {
-      const note = await deliveredNote(tx, id);
-      if (note) throw new QuoteError(`Zum Auftrag ist Lieferschein ${note} festgeschrieben; die Antwort „angenommen“ bleibt deshalb.`);
-    }
-    await tx
-      .update(schema.quotes)
-      .set({ decision, decidedAt: decision ? new Date() : null, updatedAt: new Date() })
-      .where(eq(schema.quotes.id, id));
-    if (decision !== "angenommen") await storeQuoteChoices(tx, id, []);
-    else if (choices) await storeQuoteChoices(tx, id, choices);
-    if (decision && decision !== quote.decision) await melden(tx, decision === "angenommen" ? "angebot.angenommen" : "angebot.abgelehnt", id);
-  });
+  await withActor(actor, (tx) => decideInTx(tx, id, decision, choices));
+}
+
+/** Wie setQuoteDecision in der Transaktion des Aufrufers, für die Antwort im Kundenportal */
+export async function decideInTx(tx: Tx, id: string, decision: "angenommen" | "abgelehnt" | null, choices: number[] | null = null): Promise<void> {
+  const quote = await lockQuote(tx, id);
+  const problem = quoteDecisionProblem(quote, decision);
+  if (problem) throw new QuoteError(problem);
+  if (quote.decision === "angenommen" && decision !== "angenommen") {
+    const note = await deliveredNote(tx, id);
+    if (note) throw new QuoteError(`Zum Auftrag ist Lieferschein ${note} festgeschrieben; die Antwort „angenommen“ bleibt deshalb.`);
+  }
+  await tx
+    .update(schema.quotes)
+    .set({ decision, decidedAt: decision ? new Date() : null, updatedAt: new Date() })
+    .where(eq(schema.quotes.id, id));
+  if (decision !== "angenommen") await storeQuoteChoices(tx, id, []);
+  else if (choices) await storeQuoteChoices(tx, id, choices);
+  if (decision && decision !== quote.decision) await melden(tx, decision === "angenommen" ? "angebot.angenommen" : "angebot.abgelehnt", id);
 }

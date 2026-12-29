@@ -7,6 +7,7 @@ import { BankverbindungenCard } from "../../components/BankverbindungenCard.tsx"
 import { BereicheCard } from "../../components/BereicheCard.tsx";
 import { ArchiveSearchCard } from "../../components/ArchiveSearchCard.tsx";
 import { ImportBereich } from "../../components/ImportBereich.tsx";
+import { NachDemVersandCards } from "../../components/kundenportal/NachDemVersandCards.tsx";
 import { getMigration } from "../../server/functions/archive.ts";
 import archiveStyles from "../../styles/archiv.css?url";
 import { ArchiveTargetCard } from "../../components/ArchiveTargetCard.tsx";
@@ -24,7 +25,6 @@ import { ProcedureDocCard } from "../../components/ProcedureDocCard.tsx";
 import { CustomerNumberCard } from "../../components/CustomerNumberCard.tsx";
 import { NumberFormatCard } from "../../components/NumberFormatCard.tsx";
 import { NumberingCard } from "../../components/NumberingCard.tsx";
-import { QuoteReminderCard } from "../../components/QuoteReminderCard.tsx";
 import { InvoiceAttachments } from "../../components/InvoiceAttachments.tsx";
 import { RechnungsvorgabenKarten } from "../../openbuch/belegangaben/ZahlungsbedingungenCard.tsx";
 import { getQuoteDefaultAttachments } from "../../server/functions/invoice-attachments.ts";
@@ -308,7 +308,7 @@ function SettingsPage() {
               <NumberFormatCard company={company} date={numbering.invoice.date} />
               <RechnungsvorgabenKarten zahlungsplaene={company.paymentPlanTemplates} />
               <InvoiceAttachments kind="standard" attachments={quoteDefaultAttachments} editable />
-              <QuoteReminderCard days={company.quoteReminderDays} />
+              <NachDemVersandCards reminderDays={company.quoteReminderDays} />
             </>
           )}
           {bereich === "belegtexte" && <BelegtexteCard texte={company.belegtexte} markenprofile={markenprofile} />}

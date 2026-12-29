@@ -14,6 +14,7 @@ import { InvoiceAttachments } from "../../../components/InvoiceAttachments.tsx";
 import { InvoiceEditor } from "../../../components/InvoiceEditor.tsx";
 import { InvoiceRecharges } from "../../../components/InvoiceRecharges.tsx";
 import { InvoiceServiceEntries } from "../../../components/InvoiceServiceEntries.tsx";
+import { RechnungOnlineZahlungCard } from "../../../components/online-zahlung/RechnungOnlineZahlungCard.tsx";
 import { referenzWerte } from "../../../lib/referenzen.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { getInvoiceDetail } from "../../../server/functions/invoices.ts";
@@ -39,6 +40,7 @@ type Detail = Awaited<ReturnType<typeof getInvoiceDetail>>;
 function InvoicePage() {
   const data = Route.useLoaderData();
   const { invoice } = data;
+  const { user } = Route.useRouteContext();
   const draftAction = useAction();
   if (invoice.status === "draft") {
     return (
@@ -78,6 +80,7 @@ function InvoicePage() {
           // Bei älteren Korrekturentwürfen bleiben übernommene Abzüge außerhalb der Grundlage des Gesamtrabatts
           keptDeductions={keptDeductions(data, invoice)}
         />
+        {user.role === "inhaber" && invoice.kind === "rechnung" && <RechnungOnlineZahlungCard id={invoice.id} entwurf />}
         <Leistungsnachweis data={data} />
         <InvoiceRecharges recharges={data.recharges} />
       </>

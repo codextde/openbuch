@@ -49,6 +49,8 @@ export const FILE_REFERENCES: readonly FileReference[] = [
   { table: "loan_files", column: "sha256", nameColumn: "filename", label: "Unterlage am Darlehen" },
   { table: "fastbill_receipts", column: "sha256", nameColumn: "filename", label: "Ausgabenbeleg aus FastBill vor dem Archivieren" },
   { table: "inbox_outgoing", column: "sha256", nameColumn: "filename", label: "Ausgangsrechnung zum Übernehmen" },
+  { table: "openbuch_legal_texts", column: "sha256", nameColumn: "filename", label: "AGB oder Widerrufsbelehrung im Kundenportal" },
+  { table: "openbuch_quote_answers", column: "sha256", nameColumn: "filename", label: "Angenommenes Angebot" },
   // Erzeugte Dokumente (#2835); ohne eigenen Dateinamen steht die Nummer oder das Datum im Befund
   { table: "invoices", column: "pdf_sha256", nameColumn: "number", label: "PDF einer Rechnung", inlineColumn: "pdf" },
   { table: "quotes", column: "pdf_sha256", nameColumn: "number", label: "PDF eines Angebots", inlineColumn: "pdf" },

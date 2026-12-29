@@ -30,6 +30,7 @@ export const quoteExtras = pgTable("openbuch_quote_extras", {
 export const rechnungstitelSpalte = sql`(select title from openbuch_invoice_extras where id = invoices.id)` as SQL<string | null>;
 export const angebotstitelSpalte = sql`(select title from openbuch_quote_extras where id = quotes.id)` as SQL<string | null>;
 
+export const rechnungsspalten = { ...getTableColumns(schema.invoices), title: rechnungstitelSpalte };
 export const angebotsspalten = { ...getTableColumns(schema.quotes), title: angebotstitelSpalte };
 
 export const recurringExtras = pgTable("recurring_invoices", {

@@ -11,7 +11,8 @@ export const SETTINGS_AREAS = [
     gruppe: "haeufig",
     label: "Rechnungen",
     hint: "Nummern, Zahlungsbedingungen, Anhänge",
-    keywords: "Zahlungsziel Skonto Vorkasse Zahlungsplan Netto Brutto ablaufende Angebote nachfassen Erinnerung",
+    keywords:
+      "Zahlungsziel Skonto Vorkasse Zahlungsplan Netto Brutto ablaufende Angebote nachfassen Erinnerung Kundenportal Kundenlink online annehmen AGB Widerrufsbelehrung online bezahlen Stripe Mollie PayPal Zahlung",
   },
   { id: "belegtexte", gruppe: "haeufig", label: "Belegtexte", hint: "Zahlungs- und Angebotstexte auf Deutsch und Englisch" },
   { id: "gestaltung", gruppe: "haeufig", label: "Beleggestaltung", hint: "Logo, Briefpapier, Farbe, Fußzeile" },

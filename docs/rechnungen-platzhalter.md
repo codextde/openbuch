@@ -43,6 +43,7 @@ In Einleitung und Schluss einer Mahnung gelten `{ansprechpartner}` und `{kundenn
 | `{iban}`, `{bic}` | IBAN und BIC des [Zahlungskontos](rechnungen-zahlungswege.md#zahlungskonto) der Rechnung | Textbaustein |
 | `{zahlbar}` | „, zahlbar bis zum …“ samt Skontofristen bei Rechnungen mit positivem Betrag und Zahlungsart Überweisung; bei Lastschrift und „Bereits bezahlt“ leer | E-Mail |
 | `{zahlungslink}` | [Zahlungslink](rechnungen-zahlungswege.md#zahlungslink) mit eingesetztem Betrag, [siehe unten](#zahlungslink). | E-Mail (Rechnung, Mahnung) |
+| `{kundenlink}` | Link ins [Kundenportal](kundenportal.md#links) zu diesem Beleg, entsteht erst beim Senden; leer, solange das Kundenportal aus ist | E-Mail |
 | `{absender}` | Name der Person, die das Versandformular öffnet. Bei automatischem Versand, ohne Namen oder mit einer E-Mail-Adresse als Namen bleibt der Wert leer. | E-Mail |
 | `{stufe}`, `{frist}` | Mahnstufe und neue Zahlungsfrist (nur Mahnungen) | E-Mail |
 | `{anzahl}` | Anzahl der offenen Rechnungen (Übersicht offener Rechnungen) bzw. der Raten ([Ratenzahlung](rechnungen-raten.md#ratenzahlung)) | E-Mail |
@@ -64,6 +65,8 @@ Ist dort oder an der gewählten Person keine eingetragen, steht „Guten Tag“;
 ## Zahlungslink
 
 `{zahlungslink}` ist immer der gerade in den Firmendaten eingetragene. Er bleibt leer, wo es [keinen gibt](rechnungen-zahlungswege.md#zahlungslink), und in der Rechnungsmail bei Lastschrift, „Bereits bezahlt“, Storno, Korrektur und Abtretung.
+
+Lässt sich die Rechnung [online bezahlen](kundenportal-bezahlen.md), steht hier der Kundenlink, in Mahnungen nur ohne eigenen Zahlungslink.
 
 ## Beispiel
 

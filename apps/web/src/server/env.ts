@@ -221,6 +221,7 @@ export const envSchema = z
     ETSY_TOKEN_URL: testAdresse,
     ETSY_AUTH_URL: testAdresse,
     PAYPAL_API_URL: testAdresse,
+    MOLLIE_API_URL: testAdresse,
     EBAY_API_URL: testAdresse,
     EBAY_TOKEN_URL: testAdresse,
     EBAY_AUTH_URL: testAdresse,

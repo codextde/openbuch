@@ -113,7 +113,13 @@ const VERKAUF_ROUTEN = [
 ];
 
 /** Ohne Anmeldung: Zustand für Anmelde- und Einrichtungsseite, Prüfung eines Einladungslinks oder Links für ein neues Passwort, ob es die OAuth-Zustimmung gibt. Alle lesen nur. */
-const OEFFENTLICH = ["oauth.ts:getOAuthAvailable", "setup.ts:getAuthState", "zugang.ts:checkInvitation", "zugang.ts:checkPasswordLink"];
+const OEFFENTLICH = [
+  "kundenportal.ts:getPortalSeite",
+  "oauth.ts:getOAuthAvailable",
+  "setup.ts:getAuthState",
+  "zugang.ts:checkInvitation",
+  "zugang.ts:checkPasswordLink",
+];
 
 /**
  * API-Routen mit Sitzung, die auch die Steuerberatung abrufen darf (nur GET, Dateien und Exporte). Ihr Handler steht in
@@ -157,8 +163,18 @@ const OHNE_SITZUNG = [
   "auth/$.ts",
   "carddav/$.ts",
   "eingang/ebay-kontoloeschung.ts",
+  "eingang/zahlung.$provider.ts",
   "fristen/kalender.ts",
   "health.ts",
+  // Kundenportal: Zugang nur über das Cookie des Links (kundenportal/zugang.ts), nie über die Sitzung
+  "k/$token.ablehnen.ts",
+  "k/$token.annehmen.ts",
+  "k/$token.bezahlen.ts",
+  "k/$token.code.ts",
+  "k/$token.datei.$key.ts",
+  "k/$token.oeffnen.ts",
+  "k/$token.summe.ts",
+  "k/$token.widerrufen.ts",
   "mcp.ts",
   "metrics.ts",
   "oauth/register.ts",

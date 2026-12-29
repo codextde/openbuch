@@ -255,6 +255,15 @@ export const nav: Nav = [
         ],
       },
       {
+        label: "Kundenportal",
+        collapsed: true,
+        items: [
+          ["kundenportal", "Links und Schutz"],
+          ["kundenportal-angebote", "Online annehmen"],
+          ["kundenportal-bezahlen", "Online bezahlen"],
+        ],
+      },
+      {
         label: "Kontakte",
         collapsed: true,
         items: [

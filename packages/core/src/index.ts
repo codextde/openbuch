@@ -263,6 +263,8 @@ export * from "./external-settlements.ts";
 export * from "./leistungsdatum.ts";
 export * from "./e-rechnung-pflicht.ts";
 export * from "./kundenart.ts";
+export { KUNDENLINK_PLATZHALTER } from "./kundenlink.ts";
+export * from "./online-zahlung.ts";
 export * from "./steuer13b-anteile.ts";
 export * from "./steuer13b-teilleistungen.ts";
 export * from "./paragraph4.ts";

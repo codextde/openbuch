@@ -54,7 +54,7 @@ Das XML darf höchstens 10 MB groß werden, so viel nimmt die Plattform des Bund
 Mit einem E-Mail-Zugang ([Einstellungen › E-Mail › E-Mail-Versand](einrichtung-email.md)) verschickt Haben festgeschriebene Rechnungen, Stornos, Korrekturen, Mahnungen und Vereinbarungen über [Raten](rechnungen-raten.md#ratenzahlung), vom Kontakt aus auch [Übersichten offener Rechnungen](rechnungen-raten.md#offene-rechnungen-senden). Auf der Seite der Rechnung unter **Per E-Mail**:
 
 1. **Rechnung senden** (nach einem Versand **Erneut senden**) öffnet das Formular.
-2. Empfänger, Betreff und Text prüfen. Vorbelegt sind der Empfänger aus dem Kontakt (die Adressen der Stufe für die Belegart, siehe [Kontakte](kontakte-felder.md#e-mail)) und Betreff und Text aus der Vorlage.
+2. Empfänger, Betreff und Text prüfen. Vorbelegt sind der Empfänger aus dem Kontakt (die Adressen der Stufe für die Belegart, siehe [Kontakte](kontakte-felder.md#e-mail)) und Betreff und Text aus der Vorlage. Der Platzhalter `{kundenlink}` setzt einen Link ins [Kundenportal](kundenportal.md) ein.
 3. Unter **Zusätzliche Anhänge mitsenden** abhaken, was nicht mitgehen soll.
 4. Bei Bedarf **Kopie an …** und **Blindkopie an mich** wählen.
 5. **Jetzt senden** verschickt die Mail sofort, **Später senden …** [zu einem gewählten Zeitpunkt](#später-senden).
