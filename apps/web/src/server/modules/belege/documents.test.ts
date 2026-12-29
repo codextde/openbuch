@@ -153,10 +153,20 @@ describe.skipIf(!testDatabaseUrl)("Belege (Postgres)", () => {
         amounts: [{ taxRate: 1900, net: 1_000, tax: 190 }],
       }),
     );
-    // Die Auslesung (Mock) liefert „Telekom Deutschland GmbH“: der Beleg zeigt nicht mehr auf Hetzner
+    // Die Auslesung (Mock) liefert wieder „Telekom Deutschland GmbH“: Diesen Namen hat die Wahl von Hand Hetzner zugeordnet (BE-051)
+    await (await documents.queueExtraction(actor, [id], { first: true })).work;
+    const gleich = (await documents.getDocument(id))!.document;
+    expect([gleich.supplierName, gleich.supplierContactId]).toEqual(["Telekom Deutschland GmbH", hetzner.id]);
+    // Ein anderer Name: der Beleg zeigt nicht mehr auf Hetzner
+    const extraction = await import("./extraction.ts");
+    const { fields } = await extraction.extractDocument(JPEG, "jpeg");
+    vi.mocked(extraction.extractDocument).mockResolvedValueOnce({
+      extraction: { quelle: "test" } as never,
+      fields: { ...fields, supplierName: "Stadtwerke Musterstadt" },
+    });
     await (await documents.queueExtraction(actor, [id], { first: true })).work;
     const { document } = (await documents.getDocument(id))!;
-    expect(document.supplierName).toBe("Telekom Deutschland GmbH");
+    expect(document.supplierName).toBe("Stadtwerke Musterstadt");
     expect(document.supplierContactId).toBeNull();
   });
 

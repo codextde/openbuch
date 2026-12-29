@@ -63,6 +63,7 @@ import {
 } from "../stammdaten/index.ts";
 import { deductedRefs } from "./advance-deductions.ts";
 import { withDeliveryNoteText } from "./delivery-note-text.ts";
+import { empfaengerSchema } from "./beleg-empfaenger.ts";
 import { vorschauKaeufer } from "./beleg-kaeufer.ts";
 import { draftSeller, lineLayoutOf } from "./invoice-document.ts";
 import { directDebitFor } from "./lastschrift.ts";
@@ -111,6 +112,7 @@ export const documentPreviewSchema = z.object({
   ...referenceFieldsSchema,
   // Unfertige Lieferanschrift beim Tippen: Die Vorschau zeigt sie erst, wenn sie vollständig ist
   deliveryAddress: deliveryAddressSchema.nullable().catch(null).default(null),
+  empfaenger: empfaengerSchema.nullable().catch(null).optional(),
   lines: z
     .array(
       z.object({

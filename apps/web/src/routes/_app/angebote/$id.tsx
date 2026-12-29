@@ -46,6 +46,7 @@ function QuotePage() {
           note: quote.note,
           ...referenzWerte(quote),
           deliveryAddress: quote.deliveryAddress,
+          empfaenger: data.empfaenger,
           taxTreatment: quote.taxTreatment,
           taxDetails: quote.taxDetails,
           exemptionReason: quote.exemptionReason,

@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../db/index.ts";
 import { authMiddleware } from "../middleware.ts";
-import { geaenderteVorlagen, vorlagenAngleichen } from "../modules/rechnungen/index.ts";
+import { empfaengerVon, geaenderteVorlagen, vorlagenAngleichen } from "../modules/rechnungen/index.ts";
 import { kontaktaenderungen } from "../modules/stammdaten/index.ts";
 
 // Was sich an Artikeln und Kunden geändert hat, seit ein Entwurf oder eine Vorlage sie übernommen hat
@@ -17,7 +17,11 @@ export const getKontaktaenderungen = createServerFn({ method: "GET" })
   .handler(async ({ data: { art, id } }) => {
     const beleg = TABELLEN[art];
     const [stand] = await db.select({ contactId: beleg.contactId, updatedAt: beleg.updatedAt }).from(beleg).where(eq(beleg.id, id));
-    return stand?.contactId ? { contactId: stand.contactId, aenderungen: await kontaktaenderungen(stand.contactId, stand.updatedAt) } : null;
+    if (!stand?.contactId) return null;
+    const aenderungen = await kontaktaenderungen(stand.contactId, stand.updatedAt);
+    // Mit eigenem Empfänger stehen Name und Anschrift des Kontakts nicht auf dem Beleg
+    const eigener = art !== "vorlage" && (await empfaengerVon(art === "rechnung" ? { invoiceId: id } : { quoteId: id }));
+    return { contactId: stand.contactId, aenderungen: eigener ? aenderungen.filter(({ feld }) => feld === "payment_term_days") : aenderungen };
   });
 
 export const getGeaenderteVorlagen = createServerFn({ method: "GET" })

@@ -9,6 +9,7 @@ import { empfaengerMitQuelle } from "./mail-empfaenger.ts";
 import { belegVersand, mailChoices, markenAbsender } from "./mail-vorlagen.ts";
 import { uebersichtValues } from "./mail-werte.ts";
 import { offeneRechnungenZumSenden, type OffeneRechnungenUebersicht, uebersichtBlatt } from "./offene-rechnungen.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Übersicht offener Rechnungen per E-Mail (#4060), auf demselben Weg wie Rechnung und Mahnung (invoice-mail.ts): Vorlage der
@@ -98,7 +99,7 @@ export async function sendOffeneRechnungenMail(actor: string, contactId: string,
 
 /** Ob dieser Kunde schon eine Übersicht bekam, ein gescheiterter Versand zählt nicht: Dann führt der Kontakt zum Protokoll, auch wenn nichts mehr offen ist */
 export async function uebersichtGesendet(contactId: string): Promise<boolean> {
-  return (await db.$count(schema.mailLog, and(eq(schema.mailLog.contactId, contactId), schema.mailLog.ok))) > 0;
+  return (await db.$count(schema.mailLog, and(eq(heutigerKontakt(schema.mailLog.id, schema.mailLog.contactId), contactId), schema.mailLog.ok))) > 0;
 }
 
 /** Versand der Übersicht an diesen Kunden, neueste zuerst */
@@ -116,6 +117,6 @@ export async function mailsForContact(contactId: string) {
       createdAt: schema.mailLog.createdAt,
     })
     .from(schema.mailLog)
-    .where(eq(schema.mailLog.contactId, contactId))
+    .where(eq(heutigerKontakt(schema.mailLog.id, schema.mailLog.contactId), contactId))
     .orderBy(desc(schema.mailLog.createdAt));
 }

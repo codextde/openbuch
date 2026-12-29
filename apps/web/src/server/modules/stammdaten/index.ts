@@ -9,11 +9,13 @@
 export {
   applyArticleUpdateImport,
   insertImportedArticles,
-  insertImportedContacts,
   planArticleImport,
   planArticleUpdateImport,
   planContactImport,
 } from "./csv-import.ts";
+export { gepruefteKontakte, importierteKontakteAnlegen } from "./kontakt-import.ts";
+export { applyContactUpdateImport, planContactUpdateImport } from "./kontakt-import-aktualisieren.ts";
+export { einheitenAnlegen } from "./einheiten-import.ts";
 export { applyDatevContactImport, planDatevContactImport, type DatevContactImportPlan } from "./datev-kontakte-import.ts";
 export { assertKnownUnit, createUnit, listUnits, loadUnitCodes, setUnitArchived, UnitError, type Unit } from "./units.ts";
 export {
@@ -92,7 +94,7 @@ export {
 export { lockContacts } from "./contact-sperre.ts";
 export { kommunikationSchema } from "./kommunikation.ts";
 export { extractionLimitsSchema, saveExtractionLimits, setExtractionPaused, type ExtractionLimitsInput } from "./ki-grenzen.ts";
-export { type Kontaktaenderung, kontaktaenderungen } from "./kontakt-aenderungen.ts";
+export { type Kontaktaenderung, kontaktaenderungen } from "./kontakt-stand.ts";
 export { activeUnitLabels, articleOptions, belegvorgaben, editorArticles, editorContext, gestaltungFuerEditor, kontaktFuerRolle } from "./editor-context.ts";
 export {
   bankverbindungAuswahl,
@@ -124,6 +126,24 @@ export {
   type ContactRole,
   type UstIdMatch,
 } from "./contacts.ts";
+export {
+  alleKontaktangaben,
+  gleicherKontakt,
+  glnSchema,
+  heutigeKontaktId,
+  heutigerKontaktVon,
+  kontaktangaben,
+  laufkundschaftId,
+  OHNE_ANGABEN,
+  personennameSchema,
+  type Kontaktangaben,
+} from "./kontaktangaben.ts";
+export { laufkundschaftFuerBeleg } from "./laufkundschaft.ts";
+export { kontaktDubletten, kontaktHinweise, type DublettenPaar } from "./kontakt-dubletten.ts";
+export { exportZeilen, kontakteFuerExport, type KontaktFuerExport } from "./kontakte-export.ts";
+export { kontakteSammelaktion, sammelaktionSchema, type Sammelaktion, type SammelErgebnis } from "./kontakt-sammelaktionen.ts";
+export { VERGLEICHS_FELDER, type VergleichsFeld, type VergleichsZeile } from "./kontakte-vergleich.ts";
+export { kontakteZusammenfuehren, zusammenfuehrenVorschau, type ZusammenfuehrenSeite } from "./kontakte-zusammenfuehren.ts";
 export { contactReferenceSchema, createContactForReference, findContactByReference, type ContactReference } from "./contact-reference.ts";
 export {
   contactsLastUsed,
@@ -386,3 +406,4 @@ export {
   speichereZahlungsbedingung,
   ZahlungsbedingungError,
 } from "./zahlungsbedingungen.ts";
+export { lieferantennameLernen, lieferantennameVergessen, lieferantSuchen } from "./lieferant-suchen.ts";

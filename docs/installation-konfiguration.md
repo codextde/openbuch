@@ -38,7 +38,7 @@ Neue Installationen verwenden die beiden Verbindungen aus den Vorlagen. [`create
 
 Die App prüft ihre Variablen beim Start und meldet Fehler im Log von `haben-app`.
 
-Für die automatisierte Einrichtung findest du im [GitHub-Release](https://github.com/Speicherstadt/haben/releases) die Datei `manifest.json`. Unter `env` beschreibt ein JSON Schema die öffentlichen Variablen, die der Server beim Start prüft. `ebene` unterscheidet gemeinsame Vorgaben (`betreiber`), Angaben je `instanz` und automatisch erzeugte Werte (`auto`).
+Für die automatisierte Einrichtung findest du im [GitHub-Release](https://github.com/codextde/openbuch/releases) die Datei `manifest.json`. Unter `env` beschreibt ein JSON Schema die öffentlichen Variablen, die der Server beim Start prüft. `ebene` unterscheidet gemeinsame Vorgaben (`betreiber`), Angaben je `instanz` und automatisch erzeugte Werte (`auto`).
 
 Werte mit `geheim: true` verschlüsselt speichern und nie anzeigen. Die Schalter `HABEN_SCHEDULER`, `HABEN_UPDATE_CHECK` und `HABEN_EVATR` sowie reine Einstellungen für Migrationen, Containerstart und Backup liegen außerhalb des Schemas.
 
@@ -110,7 +110,7 @@ Lass optionale Variablen ohne eigene Vorgabe weg. So bleiben im Container die Pf
 | `ENABLE_BANKING_APP_ID` | nein | Application ID der Enable-Banking-Anwendung. Schaltet zusammen mit dem Schlüssel den automatischen Kontoabruf ein. Einfacher: unter Einstellungen › Bank hochladen; das geht dann vor | `0b7c3f1e-…` |
 | `ENABLE_BANKING_KEY_FILE` | nein | Pfad zum privaten Schlüssel (PEM) der Anwendung. Bei Compose und Quadlets fest `/run/secrets/enablebanking.pem` | `/run/secrets/enablebanking.pem` |
 | `ENABLE_BANKING_KEY` | nein | Alternativ der Schlüssel selbst; Zeilenumbrüche als `\n` erlaubt | `-----BEGIN PRIVATE KEY-----\n…` |
-| `FINTS_PRODUKT_ID` | nein | Eigene Registrierungsnummer der Deutschen Kreditwirtschaft für den Kontoabruf über FinTS, bis 25 Buchstaben und Ziffern. Nur für einen eigenen Build nötig: Das offizielle Image bringt eine mit, eine hier gesetzte geht ihr vor ([Eigene Nummer](installation-fints.md#eigene-nummer)) | `<Registrierungsnummer>` |
+| `FINTS_PRODUKT_ID` | nein | Eigene Registrierungsnummer der Deutschen Kreditwirtschaft für den Kontoabruf über FinTS, bis 25 Buchstaben und Ziffern. Ohne sie bleibt FinTS aus ([Eigene Nummer](installation-fints.md#eigene-nummer)) | `<Registrierungsnummer>` |
 | `EBAY_DELETION_URL` | nein | Exakte öffentliche HTTPS-Adresse des optionalen [Kontolöschungs-Empfangs](bank-ebay-kontoloeschungen.md), ohne Query, Fragment oder Zugangsdaten. Im Normalbetrieb gemeinsam mit Prüf-Token und eindeutig zugeordneter eBay-Verbindung. | `https://meldungen.example.de/api/eingang/ebay-kontoloeschung` |
 | `EBAY_DELETION_TOKEN` | nein | Derselbe Prüf-Token wie im eBay Developer Portal: 32–80 Buchstaben, Ziffern, `_` oder `-`. Geheim halten. | Ausgabe von `openssl rand -hex 32` |
 | `EBAY_DELETION_SETUP` | nein | Nur für den Erstaufbau einer neuen Production-App: Mit `true`, URL und Prüf-Token ausschließlich die Challenge beantworten. POST bleibt im Einrichtungsmodus 404. Nach Aktivierung des Keysets und Einrichtung der Verbindung wieder entfernen. Standard `false`. | `true` |
@@ -134,7 +134,7 @@ Mit `HABEN_AOT=ja` startet der Container den Server fertig in Maschinencode übe
 
 Zurück geht es genauso, ohne die Zeile in `.env` bzw. `haben.env`.
 
-Bun nennt das Verfahren selbst [experimentell](https://bun.com/docs/compiler/aot) und beschreibt [Unterschiede im Verhalten](https://bun.com/docs/compiler/compatibility). Startet Haben damit nicht oder verhält sich anders als sonst, nimm die Einstellung heraus und [melde es](https://github.com/Speicherstadt/haben/issues).
+Bun nennt das Verfahren selbst [experimentell](https://bun.com/docs/compiler/aot) und beschreibt [Unterschiede im Verhalten](https://bun.com/docs/compiler/compatibility). Startet Haben damit nicht oder verhält sich anders als sonst, nimm die Einstellung heraus und [melde es](https://github.com/codextde/openbuch/issues).
 
 ### E-Mail-Zugang der Instanz
 
@@ -241,7 +241,7 @@ Bei einer neuen Installation setzt du den Schlüssel vor dem ersten Start, dann 
       --secret haben-encryption-key,type=env,target=HABEN_ENCRYPTION_KEY \
       --secret haben-storage-key,type=env,target=STORAGE_ENCRYPTION_KEY \
       -e STORAGE_ENCRYPTION_KEY_OLD -v haben-belege:/var/lib/haben/belege \
-      --entrypoint haben docker.io/tristanteu/haben:latest dateien-umstellen
+      --entrypoint haben ghcr.io/codextde/openbuch:latest dateien-umstellen
     ```
 
     Mit Single Sign-on (`OIDC_ONLY=true`) kommt `--secret haben-oidc-client-secret,type=env,target=OIDC_CLIENT_SECRET` dazu, sonst startet der Befehl nicht.

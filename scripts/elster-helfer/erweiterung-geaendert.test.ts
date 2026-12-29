@@ -21,7 +21,7 @@ const GIT_UMGEBUNG = {
 
 // Liest den echten Block aus der Workflow-Datei, damit der Test nicht gegen eine Kopie läuft
 const vergleichSkript = (): string => {
-  const zeilen = readFileSync(new URL("../../.github/workflows/release.yml", import.meta.url), "utf8").split("\n");
+  const zeilen = readFileSync(new URL("../../.github/workflows-haben/release.yml", import.meta.url), "utf8").split("\n");
   const start = zeilen.findIndex((z) => z.trim() === "- id: vergleich") + 2;
   const einzug = zeilen[start]!.length - zeilen[start]!.trimStart().length;
   const ende = zeilen.findIndex((z, i) => i >= start && z.trim() !== "" && z.length - z.trimStart().length < einzug);

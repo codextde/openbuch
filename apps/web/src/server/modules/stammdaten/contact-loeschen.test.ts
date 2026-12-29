@@ -211,7 +211,14 @@ describe.skipIf(!testDatabaseUrl)("Kontakte löschen (Postgres, #3830)", () => {
       where c.contype = 'f' and c.confrelid = 'contacts'::regclass`;
     const geprueft = loeschen.CONTACT_REFERENCES.flatMap(({ columns }) => columns.map((column) => `${getTableName(column.table)}.${column.name}`));
     // Diese löscht Haben mit
-    const mitgeloescht = ["contact_notes.contact_id", "contact_persons.contact_id", "contact_tags.contact_id"];
+    const mitgeloescht = [
+      "contact_notes.contact_id",
+      "contact_persons.contact_id",
+      "contact_tags.contact_id",
+      "openbuch_kontaktangaben.id",
+      "openbuch_kontakt_aliase.contact_id",
+      "openbuch_lieferanten_erkennung.contact_id",
+    ];
     expect([...geprueft, ...mitgeloescht].sort()).toEqual(rows.map((row) => `${row.tabelle}.${row.spalte}`).sort());
   });
 

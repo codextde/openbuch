@@ -17,10 +17,11 @@ Rechnungen, Belege und Buchungen gehen nicht per CSV, sondern über den [Umzug n
 
 ## So gehst du vor
 
-1. **Datei wählen.** Bis 5 MB und 5.000 Zeilen; die erste nicht leere Zeile enthält die Spaltennamen. Trennzeichen und Kodierung erkennt Haben selbst, du kannst sie aber festlegen.
-2. **Vorschau.** Haben ordnet die Spalten nach ihren Namen den Feldern zu und prüft jede Zeile. Änderst du danach Trennzeichen, Kodierung oder den ersten Tag in Haben, verschwindet die Vorschau; übernommen wird nur, was eine Vorschau gezeigt hat.
-3. **Spalten zuordnen.** Passt eine Zuordnung nicht, wählst du je Feld die richtige Spalte oder „nicht übernehmen“. Die Vorschau rechnet nach jeder Änderung neu.
-4. **Übernehmen.** Der Knopf nennt, wie viele Datensätze neu angelegt werden, bei [Kontakten aus DATEV](csv-import-datev.md#kontakte-aus-datev) samt den bestätigten Vorschlägen. Danach steht da, wie viele übernommen und wie viele übersprungen wurden.
+1. **Datei vorbereiten.** Fängst du neu an, lädst du unter **Datei** eine leere Vorlage oder eine mit Beispielen und füllst sie in Excel oder LibreOffice aus.
+2. **Datei wählen.** Bis 5 MB und 5.000 Zeilen; die erste nicht leere Zeile enthält die Spaltennamen. Trennzeichen und Kodierung erkennt Haben selbst, du kannst sie aber festlegen.
+3. **Vorschau.** Haben ordnet die Spalten nach ihren Namen den Feldern zu und prüft jede Zeile. Änderst du danach Trennzeichen, Kodierung oder den ersten Tag in Haben, verschwindet die Vorschau; übernommen wird nur, was eine Vorschau gezeigt hat.
+4. **Spalten zuordnen.** Passt eine Zuordnung nicht, wählst du je Feld die richtige Spalte oder „nicht übernehmen“. Bei Kontakten stehen Felder, zu denen die Datei keine Spalte hat, zugeklappt unter **Weitere Felder**; Spalten ohne Feld nennt OpenBuch darüber. Die Vorschau rechnet nach jeder Änderung neu.
+5. **Übernehmen.** Der Knopf nennt, wie viele Datensätze neu angelegt werden, bei [Kontakten aus DATEV](csv-import-datev.md#kontakte-aus-datev) samt den bestätigten Vorschlägen. Danach steht da, wie viele übernommen und wie viele übersprungen wurden.
 
 ## Datei
 
@@ -47,13 +48,15 @@ Haben übernimmt solche Zeilen nicht und nennt das Feld; entferne das Zeichen am
 
 ## Dubletten und Fehler
 
-Haben legt nichts doppelt an. Bei Artikeln kannst du zusätzlich wählen, ob vorhandene Artikel aktualisiert werden sollen:
+Haben legt nichts doppelt an. Bei Kontakten und Artikeln kannst du zusätzlich wählen, ob vorhandene [aktualisiert](csv-import-kontakte.md#vorhandene-kontakte-aktualisieren) werden sollen:
 
 - **Dublette:** Gibt es den Datensatz schon in Haben (auch archiviert) oder steht er weiter oben in derselben Datei, überspringt Haben die Zeile. Die Vorschau nennt das Merkmal, etwa „Gibt es schon (Kundennummer 10001)“ oder „Wie Zeile 3 (E-Mail …)“.
 - **Trotzdem anlegen:** Teilt ein Kontakt nur die E-Mail-Adresse mit einem anderen, etwa zwei Firmen derselben Person, wählst du ihn in der Vorschau mit **Trotzdem anlegen**, einzeln oder alle auf einmal.
 
     Stimmt noch etwas überein, auch mit einer neuen Zeile weiter unten, nennt die Vorschau dieses Merkmal, und die Zeile bleibt übersprungen.
-- **Fehler:** Zeilen mit Fehlern übernimmt Haben nicht; die Vorschau nennt jeden Fehler mit dem Feld. Korrigiere die Datei und lade sie noch einmal: Was schon übernommen ist, zählt dann als Dublette.
+- **Fehler:** Zeilen mit Fehlern übernimmt Haben nicht; die Vorschau nennt jeden Fehler mit dem Feld.
+
+    **Fehlerhafte Zeilen als CSV** lädt nur diese Zeilen herunter, mit dem Grund in einer Spalte am Ende. Korrigiere sie dort oder in der ganzen Datei und lade sie noch einmal: Was schon übernommen ist, zählt dann als Dublette.
 - **Alles oder nichts:** Alle neuen Zeilen entstehen in einer Transaktion. Scheitert eine beim Speichern, wird keine angelegt.
 - Die Vorschau zeigt bis zu 200 Zeilen, Fehler und Dubletten zuerst, dann neue Zeilen mit einem Hinweis; Vorschläge aus [DATEV-Stammdaten](csv-import-datev.md#kontakte-aus-datev) und Kontakte, die du trotzdem anlegen kannst, stehen immer alle darin.
 - Jede angelegte Zeile steht wie beim Anlegen von Hand im Änderungsprotokoll.

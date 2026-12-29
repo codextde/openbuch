@@ -17,10 +17,10 @@ import {
 import { invoiceTitle as titelNachArt } from "../../../lib/invoice.ts";
 import { land } from "../../../lib/land.ts";
 import type { Buyer, DirectDebit, InvoiceDocument, InvoiceDocumentLine, InvoiceFormat, Seller } from "@haben/dokumente";
-import { eq } from "drizzle-orm";
 import type { z } from "zod";
-import { schema, type Db, type Tx } from "../../db/index.ts";
-import { loadBankverbindung, markenprofilFuerBeleg, type Company, type Contact, type ProfilFuerBeleg } from "../stammdaten/index.ts";
+import type { Db, Tx } from "../../db/index.ts";
+import { heutigerKontaktVon, loadBankverbindung, markenprofilFuerBeleg, type Company, type Contact, type ProfilFuerBeleg } from "../stammdaten/index.ts";
+import type { Belegkontakt } from "./beleg-empfaenger.ts";
 import type { invoiceDraftLineSchema } from "./draft-line.ts";
 import type { Invoice, InvoiceLine } from "./invoices.ts";
 import { paidPaymentOf } from "./lastschrift.ts";
@@ -66,6 +66,7 @@ export function sellerFrom(company: Company, bank: SellerBank | null = null): Se
     ...(company.steuernummer ? { steuernummer: company.steuernummer } : {}),
     ...(company.ustId ? { ustId: company.ustId } : {}),
     ...(company.weeeNummer ? { weeeNummer: company.weeeNummer } : {}),
+    ...(company.gln ? { gln: company.gln } : {}),
     ...(iban ? { iban } : {}),
     ...(bic ? { bic } : {}),
     ...(bankName ? { bank: bankName } : {}),
@@ -145,15 +146,17 @@ export function withCurrentSeller(seller: Seller, company: Company): Seller {
  * des Belegs. Die Kundenart (#781) hält nur das Angebot fest.
  */
 export async function withCurrentBuyer(q: Db | Tx, { kundenart: _kundenart, ...buyer }: Buyer, contactId: string | null): Promise<Buyer> {
-  const [contact] = contactId ? await q.select().from(schema.contacts).where(eq(schema.contacts.id, contactId)) : [];
-  if (!contact) return buyer;
-  const { name, adresszusatz, strasse, plz, ort, land, vatTerritory, anrede } = contact;
+  const contact = contactId ? await heutigerKontaktVon(contactId, q) : null;
+  // An einen eigenen Empfänger statt der Anschrift am Kontakt geht auch der neue Brief
+  if (!contact || buyer.eigenerEmpfaenger) return buyer;
+  const { name, adresszusatz, strasse, plz, ort, land, vatTerritory, anrede, person } = contact;
   // Der Zusatz vom Festschreiben gehört zur alten Anschrift, die Anrede zum alten Namen; beide fallen mit ihnen weg
-  const { adresszusatz: _damals, vatTerritory: _gebietDamals, anrede: _anredeDamals, ...ohneZusatz } = buyer;
+  const { adresszusatz: _damals, vatTerritory: _gebietDamals, anrede: _anredeDamals, person: _personDamals, ...ohneZusatz } = buyer;
   return {
     ...ohneZusatz,
     name,
     ...(anrede ? { anrede } : {}),
+    ...(person ? { person } : {}),
     ...(adresszusatz ? { adresszusatz } : {}),
     strasse,
     plz,
@@ -164,7 +167,7 @@ export async function withCurrentBuyer(q: Db | Tx, { kundenart: _kundenart, ...b
 }
 
 /** Käufer eines Belegs aus dem Kontakt; mit Ansprechpartner (Stand der Person beim Festschreiben, #424) */
-export function buyerFrom(contact: Contact, ansprechpartner?: Buyer["ansprechpartner"]): Buyer {
+export function buyerFrom(contact: Belegkontakt, ansprechpartner?: Buyer["ansprechpartner"]): Buyer {
   const adressen = einvoiceAdressen(kontaktwege(contact));
   return {
     name: contact.name,
@@ -182,6 +185,9 @@ export function buyerFrom(contact: Contact, ansprechpartner?: Buyer["ansprechpar
     ...(contact.kundennummer ? { kundennummer: contact.kundennummer } : {}),
     ...(contact.unsereLieferantennummer ? { unsereLieferantennummer: contact.unsereLieferantennummer } : {}),
     ...(contact.anrede ? { anrede: contact.anrede } : {}),
+    ...(contact.person ? { person: contact.person } : {}),
+    ...(contact.gln ? { gln: contact.gln } : {}),
+    ...(contact.eigenerEmpfaenger ? { eigenerEmpfaenger: true } : {}),
     ...(ansprechpartner ? { ansprechpartner } : {}),
   };
 }

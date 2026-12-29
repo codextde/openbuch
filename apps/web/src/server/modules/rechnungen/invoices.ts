@@ -6,8 +6,10 @@ import { rechnungSuchbetraege } from "../../db/suchbetraege.ts";
 import { invoiceDocumentTotals } from "./invoice-taxes.ts";
 import { paperCancellationIds } from "./advance-payment-group.ts";
 import { cancelledIds, cancelledIdsUpTo } from "./cancelled-invoices.ts";
+import { empfaengerVon, kontaktZumBeleg } from "./beleg-empfaenger.ts";
 import { mitRaten, ratenplaeneFor } from "./ratenzahlung.ts";
 import { invoiceLastSettledOn, invoiceLosses, invoicePayments } from "./zahlungsstand.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /* Rechnungen lesen: eine Rechnung mit Positionen und Bezügen, die Rechnungsliste mit Status und die Kennzahlen der Übersicht */
 
@@ -15,14 +17,15 @@ export type Invoice = typeof schema.invoices.$inferSelect;
 export type InvoiceLine = typeof schema.invoiceLines.$inferSelect & LineExtras;
 
 export async function getInvoice(id: string, q: Db | Tx = db) {
-  const [invoice] = await q.select().from(schema.invoices).where(eq(schema.invoices.id, id));
-  if (!invoice) return null;
+  const [row] = await q.select().from(schema.invoices).where(eq(schema.invoices.id, id));
+  if (!row) return null;
   const lines = await q
     .select(rechnungspositionen)
     .from(schema.invoiceLines)
     .where(eq(schema.invoiceLines.invoiceId, id))
     .orderBy(asc(schema.invoiceLines.position));
-  const [contact] = invoice.contactId ? await q.select().from(schema.contacts).where(eq(schema.contacts.id, invoice.contactId)) : [];
+  const contact = await kontaktZumBeleg({ invoiceId: id, contactId: row.contactId }, q);
+  const invoice = { ...row, contactId: contact?.id ?? null };
   const [importSource] = invoice.lexofficeVoucherId
     ? await q
         .select({
@@ -61,7 +64,8 @@ export async function getInvoice(id: string, q: Db | Tx = db) {
   return {
     invoice,
     lines,
-    contact: contact ?? null,
+    contact,
+    empfaenger: await empfaengerVon({ invoiceId: id }, q),
     importSource: importSource ?? null,
     corrects: corrects ? { ...corrects, finalInvoiceGross } : null,
     correctedBy,
@@ -101,7 +105,7 @@ export function listInvoices(today: string, id?: string, q: Db | Tx = db, bis?: 
 
 /** Die Rechnungen eines Kunden, je Zeile wie in der Liste */
 export function listInvoicesOfContact(today: string, contactId: string, q: Db | Tx = db) {
-  return selectInvoiceList(today, eq(schema.invoices.contactId, contactId), q);
+  return selectInvoiceList(today, eq(heutigerKontakt(schema.invoices.id, schema.invoices.contactId), contactId), q);
 }
 
 /** Spalten der Rechnungsliste; die Schnellsuche liest dieselben (search.ts) */
@@ -120,7 +124,7 @@ export const invoiceListFields = {
   net: schema.invoices.net,
   tax: schema.invoices.tax,
   correctsId: schema.invoices.correctsId,
-  contactId: schema.invoices.contactId,
+  contactId: heutigerKontakt(schema.invoices.id, schema.invoices.contactId),
   externalSource: schema.invoices.externalSource,
   externalId: schema.invoices.externalId,
   recurringId: schema.invoices.recurringId,
@@ -146,7 +150,7 @@ export function invoiceListQuery(fields: typeof invoiceListFields, filter: SQL |
   return q
     .select(fields)
     .from(schema.invoices)
-    .leftJoin(schema.contacts, eq(schema.contacts.id, schema.invoices.contactId))
+    .leftJoin(schema.contacts, eq(schema.contacts.id, heutigerKontakt(schema.invoices.id, schema.invoices.contactId)))
     .where(filter)
     .orderBy(
       ...(rank ? [rank] : []),

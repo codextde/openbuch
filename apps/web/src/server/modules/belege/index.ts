@@ -82,6 +82,7 @@ export { loadExtractionLimits, nextExtractionAttempt, queueOverview, type QueueO
 export { girocodeVorschlag } from "./girocode-vorschlag.ts";
 export { kiIbanAbweichung, type KiIbanAbweichung } from "./ki-iban-abgleich.ts";
 export { supplierSuggestion, type SupplierSuggestion } from "./lieferantenvorschlag.ts";
+export { lieferantHinweis } from "./lieferant-verknuepfen.ts";
 export {
   belegKategorie,
   einzigePosition,

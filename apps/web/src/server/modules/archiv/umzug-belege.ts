@@ -29,6 +29,7 @@ import { loadSevdeskAccountCategories, sevdeskCategories, sevdeskPositionAccount
 import { accountingTypeDecidable, accountingTypeIssue } from "./sevdesk-kontoart.ts";
 import { legacyTagsOf } from "./sevdesk-zusatzdaten.ts";
 import { yearEnd, yearStart } from "./jahr.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /** Buchung ohne Beleg aus der Sicherung der Web-Oberfläche: hat keine Datei und braucht keine */
 export const WITHOUT_RECEIPT = sql<boolean>`coalesce((lexoffice_vouchers.raw->>'ohneBeleg')::boolean, false)`;
@@ -109,7 +110,7 @@ export async function legacyVoucherDetail(id: string) {
       serviceFrom: schema.lexofficeVouchers.serviceFrom,
       serviceTo: schema.lexofficeVouchers.serviceTo,
       status: effectiveStatus("lexoffice_vouchers"),
-      contactId: schema.lexofficeVouchers.contactId,
+      contactId: heutigerKontakt(schema.lexofficeVouchers.id, schema.lexofficeVouchers.contactId),
       contactName: effectiveContactName("lexoffice_vouchers"),
       currency: schema.lexofficeVouchers.currency,
       net: effectiveAmount("lexoffice_vouchers", "net"),

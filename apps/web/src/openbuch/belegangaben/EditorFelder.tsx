@@ -26,7 +26,8 @@ export function InvoiceBedingung({ editor }: { editor: InvoiceEditorModel }) {
 
 /** GiroCode und Zahlungslink für diese Rechnung weglassen; die Wahl merkt sich der Kunde */
 export function ZahlungscodesFelder({ editor }: { editor: InvoiceEditorModel }) {
-  const { alreadyPaid, angaben, factoring, foreign, kind, lastschrift, letterheadProfileId, markenprofile, seller, setAngaben, touch, vorgaben } = editor;
+  const { alreadyPaid, angaben, contact, factoring, foreign, kind, lastschrift, letterheadProfileId, markenprofile, seller, setAngaben, touch, vorgaben } =
+    editor;
   if (kind !== "rechnung" || alreadyPaid || lastschrift) return null;
   const gestaltung = markenprofile.find((p) => (letterheadProfileId ? p.id === letterheadProfileId : p.isDefault))?.design ?? seller.design;
   const girocode = !foreign && gestaltung?.giroCode !== false;
@@ -34,7 +35,11 @@ export function ZahlungscodesFelder({ editor }: { editor: InvoiceEditorModel }) 
   if (!girocode && !link) return null;
   const setze = touch(setAngaben);
   return (
-    <FieldGroup label="Bezahlen per QR-Code" hint="Vorgabe ist die letzte Wahl für diesen Kunden." style={{ gridColumn: "1 / -1" }}>
+    <FieldGroup
+      label="Bezahlen per QR-Code"
+      hint={contact?.systemkontakt ? undefined : "Vorgabe ist die letzte Wahl für diesen Kunden."}
+      style={{ gridColumn: "1 / -1" }}
+    >
       <div className="stack" style={{ gap: 0 }}>
         {girocode && (
           <label className="checkbox">

@@ -8,7 +8,7 @@ describe.skipIf(!testDatabaseUrl)("Geänderte Artikel und Kunden (Postgres)", ()
   let angleichen: typeof import("./serien-angleichen.ts");
   let articles: typeof import("../stammdaten/articles.ts");
   let contacts: typeof import("../stammdaten/contacts.ts");
-  let kontakt: typeof import("../stammdaten/kontakt-aenderungen.ts");
+  let kontakt: typeof import("../stammdaten/kontakt-stand.ts");
   let sql: postgres.Sql;
   let contactId: string;
   const actor = "test-user";
@@ -32,7 +32,7 @@ describe.skipIf(!testDatabaseUrl)("Geänderte Artikel und Kunden (Postgres)", ()
     angleichen = await import("./serien-angleichen.ts");
     articles = await import("../stammdaten/articles.ts");
     contacts = await import("../stammdaten/contacts.ts");
-    kontakt = await import("../stammdaten/kontakt-aenderungen.ts");
+    kontakt = await import("../stammdaten/kontakt-stand.ts");
   }, 30_000);
   afterAll(async () => {
     await sql?.end();

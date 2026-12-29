@@ -40,6 +40,10 @@ import { getUstIdBestaetigungen } from "../../../server/functions/ustid-bestaeti
 import { getOpenRecharges } from "../../../server/functions/weiterberechnung.ts";
 import chartStyles from "../../../styles/auswertungen.css?url";
 import styles from "../../../styles/kontakte.css?url";
+import { KontaktHinweise } from "../../../components/kontakte/KontaktHinweise.tsx";
+import { holeKontaktHinweise } from "../../../server/functions/kontakte-liste.ts";
+import { KontaktZahlen } from "../../../components/kontakte/KontaktZahlen.tsx";
+import { holeKontaktKennzahlen } from "../../../server/functions/kontaktkonto.ts";
 
 export const Route = createFileRoute("/_app/kontakte/$id")({
   validateSearch: z.object({
@@ -66,6 +70,8 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       markenprofile,
       recharges,
       belegvorgaben,
+      hinweise,
+      kennzahlen,
     ] = await Promise.all([
       getContactDetail({ data: params.id }),
       getMandates({ data: params.id }),
@@ -82,6 +88,8 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       getMarkenprofilAuswahl(),
       getOpenRecharges({ data: params.id }),
       getKontaktBelegvorgaben({ data: params.id }),
+      holeKontaktHinweise({ data: params.id }),
+      holeKontaktKennzahlen({ data: params.id }),
     ]);
     return {
       ...detail,
@@ -99,6 +107,8 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       markenprofile,
       recharges,
       belegvorgaben,
+      hinweise,
+      kennzahlen,
     };
   },
   head: ({ loaderData }) => ({
@@ -113,7 +123,7 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
 });
 
 function ContactPage() {
-  const { contact, notes, tags, allTags, history, bankverbindungen, markenprofile, kleinunternehmer, firmenZahlungsziel, belegvorgaben } =
+  const { contact, notes, tags, allTags, history, bankverbindungen, markenprofile, kleinunternehmer, firmenZahlungsziel, belegvorgaben, hinweise, kennzahlen } =
     Route.useLoaderData();
   const { bestaetigen } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -135,6 +145,8 @@ function ContactPage() {
     <>
       <ContactHead busy={busy} run={run} setNotice={setNotice} />
       <NoticeBanner notice={notice} />
+      <KontaktHinweise id={contact.id} {...hinweise} />
+      <KontaktZahlen zahlen={kennzahlen} />
       <div className="grid-main">
         <ContactForm
           key={`${contact.id}-${formStand}`}
@@ -191,9 +203,14 @@ function ContactHead({ busy, run, setNotice }: Pick<ReturnType<typeof useAction>
             Weiterberechnungen · {formatEuro(rechargeAmounts(recharges))} offen
           </button>
         )}
-        {(offeneRechnungen || uebersichtVerschickt) && (
+        {(offeneRechnungen || uebersichtVerschickt) && !contact.systemkontakt && (
           <Link to="/kontakte/$id/offene-rechnungen" params={{ id: contact.id }} className="btn">
             {offeneRechnungen ? "Offene Rechnungen senden" : "Gesendete Übersichten"}
+          </Link>
+        )}
+        {(contact.isCustomer || contact.isSupplier) && (
+          <Link to="/kontakte/$id/konto" params={{ id: contact.id }} className="btn">
+            {contact.isCustomer ? "Kundenkonto" : "Lieferantenkonto"}
           </Link>
         )}
         {schreiben && (

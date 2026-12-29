@@ -53,6 +53,7 @@ import { QuoteError } from "./quote-error.ts";
 import { lockDraft, lockQuote } from "./quote-lock.ts";
 import { assertDraftVersion, DRAFT_CHANGED, draftVersion } from "./draft-version.ts";
 import { getQuote, quoteBilling } from "./quotes-read.ts";
+import { geltenderEmpfaenger, kontaktZumBeleg } from "./beleg-empfaenger.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { withLineDetails } from "./quote-line-details.ts";
 import { quoteCurrencyIssues } from "./quote-currency.ts";
@@ -169,7 +170,7 @@ export async function finalizeQuote(actor: string, id: string, version?: string)
     await assertDraftVersion(tx, "angebot", id, version, (message) => new QuoteError(message));
     const company = await loadCompany(tx);
     const lines = await tx.select(angebotspositionen).from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, id)).orderBy(asc(schema.quoteLines.position));
-    const [contact] = await tx.select().from(schema.contacts).where(eq(schema.contacts.id, quote.contactId!));
+    const contact = await kontaktZumBeleg({ quoteId: id, contactId: quote.contactId }, tx);
     const seller = await draftSeller(tx, company, quote);
     // Mit der Kundenart (#781): Die festgeschriebene Fassung behält sie, auch wenn der Kontakt sich ändert
     const buyer = { ...buyerFrom(contact!, await ansprechpartnerSnapshot(tx, quote.contactPersonId)), kundenart: contact!.kundenart };
@@ -283,7 +284,7 @@ export async function quoteToInvoice(
     const planned = variant === "abschlag" && options.planLines ? await options.planLines(tx, locked, allLines, choices) : null;
     const advances =
       variant === "schluss"
-        ? (await openAbschlaege(null, tx)).filter((a) => a.quoteId === id && a.contactId === locked.contactId && a.taxTreatment === locked.taxTreatment)
+        ? (await openAbschlaege(null, tx)).filter((a) => a.quoteId === id && a.contactId === (contact?.id ?? null) && a.taxTreatment === locked.taxTreatment)
         : [];
     const deducts = advances.map((a) => a.id);
     // Angebotsdaten sind geplant, keine bestätigte Schlussleistung. Neue Schlussrechnungen schlagen heute vor;
@@ -369,6 +370,7 @@ export async function copyQuote(actor: string, id: string, today: string, revisi
     priceMode: quote.priceMode,
     groupedNumbering: quote.groupedNumbering,
     deliveryAddress: quote.deliveryAddress,
+    empfaenger: await geltenderEmpfaenger({ quoteId: id }),
     language: quote.language,
     currency: quote.currency,
     discount: discountFromColumns(quote.discountPercent, quote.discountAmount),

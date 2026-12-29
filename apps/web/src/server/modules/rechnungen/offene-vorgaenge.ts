@@ -1,5 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { quoteBilledProblem } from "./confirmation-invoice.ts";
 import { billableDeliveryNotes } from "./delivery-note-billable.ts";
 import { confirmationDeliveryState } from "./delivery-notes-read.ts";
@@ -42,7 +43,7 @@ export async function offeneBestaetigungen(contactId: string) {
   const rows = await db
     .select({ id: c.id, number: c.number, issueDate: c.issueDate, quoteId: c.quoteId })
     .from(c)
-    .where(eq(c.contactId, contactId))
+    .where(eq(heutigerKontakt(c.id, c.contactId), contactId))
     .orderBy(desc(c.issueDate), desc(c.number))
     .limit(BESTAETIGUNGEN);
   const offen = await Promise.all(

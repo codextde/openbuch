@@ -43,5 +43,5 @@ export async function pruefeBelegUngebucht(tx: Tx, outgoingId: string): Promise<
     .where(and(eq(schema.documents.sha256, row.sha256), or(ne(schema.documents.status, "neu"), isNotNull(schema.documents.lockedAt)), documentNotCancelled()))
     .limit(1);
   if (beleg)
-    throw new DocumentError("Der Beleg wurde inzwischen gebucht; die Gutschrift lässt sich nicht als Ausgangsrechnung übernehmen. Storniere den Beleg zuerst.");
+    throw new DocumentError("Der Beleg wurde inzwischen gebucht; die Datei lässt sich nicht als Ausgangsrechnung übernehmen. Storniere den Beleg zuerst.");
 }

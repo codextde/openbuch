@@ -143,6 +143,13 @@ describe.skipIf(!testDatabaseUrl)("Angaben neben dem Beleg (Postgres)", () => {
       expect((await angaben(id)).noGiroCode).toBe(true);
     });
 
+    it("merkt sich an der Laufkundschaft nichts, sie steht für viele Kunden", async () => {
+      const { id } = await stamm.laufkundschaftFuerBeleg(actor);
+      const extras = { paymentTerm: null, noGiroCode: true, noPaymentLink: false, title: null, dateKind: null };
+      await r.mitGemerktenQrCodes(actor, null, { contactId: id, extras }, async () => null);
+      expect((await stamm.kontaktVorgaben(db, id)).noGiroCode).toBe(false);
+    });
+
     it("Storno und Korrektur bekommen ihre Standardtexte", async () => {
       for (const standardFuer of ["storno", "korrektur"] as const) {
         const text = {
@@ -267,5 +274,16 @@ describe.skipIf(!testDatabaseUrl)("Angaben neben dem Beleg (Postgres)", () => {
     expect(await r.offeneBestaetigungen(contactId)).toEqual([]);
     await quotes.quoteToInvoice(actor, einfach.id, heute);
     expect((await r.offeneAngebote(contactId, heute)).map(({ id }) => id)).toEqual([mitWahl.id]);
+  });
+
+  it("beim Zusammenführen bekommt der bleibende Kontakt fehlende Vorgaben und die offenen Vorgänge des anderen", async () => {
+    const term = await stamm.speichereZahlungsbedingung(actor, null, bedingung());
+    await stamm.updateContact(actor, contactId, { ...kontakt(), paymentTermDays: 30, skonto: [{ days: 8, percent: 200 }] });
+    await stamm.speichereKontaktVorgaben(actor, contactId, { paymentTermId: term.id, priceMode: "brutto", noGiroCode: true, noPaymentLink: false });
+    const confirmation = await bestaetige({ contactId, issueDate: heute, lines: [line()] });
+    const { id: ziel } = await stamm.createContact(actor, kontakt({ name: "Nordwerk Software GmbH" }));
+    await stamm.kontakteZusammenfuehren(actor, { ziel, quelle: contactId });
+    expect(await stamm.kontaktVorgaben(db, ziel)).toEqual({ paymentTermId: term.id, priceMode: "brutto", noGiroCode: true, noPaymentLink: false });
+    expect(await r.offeneBestaetigungen(ziel)).toMatchObject([{ id: confirmation.id }]);
   });
 });

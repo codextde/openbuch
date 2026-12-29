@@ -81,7 +81,7 @@ Nur diese Funktion wird aus der Liste auf `main` und den angemeldeten Namen sort
 Die **Migrationsprüfung der CI** kannst du lokal auf dem zusammengeführten Stand gegen den aktuellen Zielbranch wiederholen. Verwende wie beim Abgleich nur vertrauten Code und eine separate Testinstanz mit dem Recht `CREATEDB`. Der Befehl liest auch neue Dateien im Arbeitsverzeichnis. Er verändert den Checkout nicht.
 
 ```sh
-git fetch --no-tags https://github.com/Speicherstadt/haben.git refs/heads/main &&
+git fetch --no-tags https://github.com/codextde/openbuch.git refs/heads/main &&
   TEST_DATABASE_URL=postgres://haben:haben@localhost:5432/haben_test bun run db:check-migrations FETCH_HEAD
 ```
 
@@ -133,3 +133,12 @@ SELECT haben_migration_check();
 ```
 
 Der Abgleich braucht jede Spalte, deren Werte in Dokumenten stehen ([bausteine#48](https://github.com/Speicherstadt/bausteine/issues/48)). Solange es Siegel eines Formats gibt, bleiben das Format und seine Dokumentfunktion erhalten.
+
+## Eigene Migrationen von OpenBuch
+
+OpenBuch ist ein Fork von Haben und übernimmt dessen Migrationen unverändert. Eigene liegen in `apps/web/drizzle-openbuch/` und laufen immer danach:
+
+- Eine Migration ist eine SQL-Datei `<bereich>_<nummer>_<name>.sql` mit einem Eintrag am Ende von `liste.json`. Eine angewendete änderst du nie. Tabellen heißen `openbuch_…`, Datenbankfunktionen `haben_openbuch_…`.
+- Nach jeder Änderung schreibt `bun run db:openbuch-sollbestand` den Sollbestand der Sperrtrigger neu.
+- Änderst du eine Funktion aus Haben, kommt die ganze neue Fassung nach `drizzle-openbuch/funktionen/<name>.sql`, mit `-- Grundlage: <Migration aus Haben>` am Anfang. Sie läuft nach jeder Migration, denn eine spätere Migration aus Haben ersetzt die Funktion sonst wieder. Ändert Haben sein Original, schlägt `openbuch-funktionen.test.ts` an, und du übernimmst die Änderung.
+- `haben_audited_append_only_tables()` ergänzt der Migrationslauf selbst um eigene Tabellen mit `haben_append_only()`.

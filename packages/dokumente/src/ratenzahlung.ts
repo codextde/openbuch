@@ -1,4 +1,4 @@
-import type { Cents, InvoiceDocumentType, Rate } from "@haben/core";
+import { anredeText, type Cents, type InvoiceDocumentType, type Rate } from "@haben/core";
 import { authorData, recipientLines, senderLine } from "./anschrift.ts";
 import { companyFilename } from "./dateiname.ts";
 import { accountHolder, formatIban } from "./format.ts";
@@ -86,7 +86,7 @@ export function ratenzahlungPdfData(doc: RatenzahlungDocument) {
     ],
     labels: templateLabels(t),
     columns: [...l.columns],
-    salutation: buyer.anrede?.trim() ? `${buyer.anrede.trim().replace(/,$/, "")},` : l.salutation,
+    salutation: anredeText(buyer, language) ? `${anredeText(buyer, language).replace(/,$/, "")},` : l.salutation,
     intro: l.intro(beleg, t.date(rechnung.issueDate), summe),
     rows: installments.map((r, i) => ({ label: l.row(i + 1, installments.length), due: t.date(r.dueDate), amount: geld(r.amount) })),
     total: { label: l.total, value: summe },

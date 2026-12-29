@@ -1,14 +1,17 @@
 import { deliveredPeriod, type Delivery, exactField, keepLayout, LINE_DETAIL_MAX, type UnitLabel } from "@haben/core";
-import { texts } from "@haben/dokumente";
+import { type Buyer, texts } from "@haben/dokumente";
 import { and, eq, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { belegKontakte } from "../../db/openbuch/kontakte.ts";
 import { contactPersonProblem, loadCompany, standardTexte } from "../stammdaten/index.ts";
 import { zahlungAus } from "./belegangaben.ts";
 import { uebernommeneBankverbindung } from "./beleg-bankverbindung.ts";
+import { geltenderEmpfaenger } from "./beleg-empfaenger.ts";
 import { uebernommenesMarkenprofil } from "./beleg-markenprofil.ts";
 import { mitVorlage } from "./beleg-platzhalter.ts";
 import { fortgefuehrteTexte, hinweisMitBezug } from "./texte-fortfuehren.ts";
+import { empfaengerAusKaeufer, kontaktIdZumBeleg } from "./beleg-zuordnen.ts";
 import { cancelledIds } from "./cancelled-invoices.ts";
 import { invoicedByPosition } from "./confirmation-invoiced.ts";
 import { billsConfirmation, lockConfirmationBilling } from "./delivery-note-billed.ts";
@@ -186,12 +189,20 @@ async function lockedQuote(tx: Tx, quoteId: string | null, confirmationId: strin
   return quote ?? null;
 }
 
+/** An wen die Rechnung geht: wie das Angebot, ohne Angebot wie die Bestätigung; null = wie am Kontakt */
+async function empfaengerDerBestaetigung(tx: Tx, confirmation: { id: string; quoteId: string | null; document: { buyer: Buyer } }) {
+  const [zugeordnet] = await tx.select({ id: belegKontakte.id }).from(belegKontakte).where(eq(belegKontakte.id, confirmation.id));
+  if (zugeordnet) return null;
+  return confirmation.quoteId ? geltenderEmpfaenger({ quoteId: confirmation.quoteId }, tx) : empfaengerAusKaeufer(confirmation.document.buyer);
+}
+
 /** Rechnungsentwurf zur Auftragsbestätigung; die Bestätigung bleibt, wie sie ist */
 export async function confirmationToInvoice(actor: string, confirmationId: string, today: string, options: ConfirmationInvoiceOptions = {}): Promise<Invoice> {
   return withActor(actor, async (tx) => {
     // ponytail: eine Sperre für alle Bestätigungen, Rechnungen dazu entstehen selten gleichzeitig
     await lockConfirmationBilling(tx);
-    const { confirmation, order } = await orderState(tx, confirmationId);
+    const { confirmation: gespeichert, order } = await orderState(tx, confirmationId);
+    const confirmation = { ...gespeichert, contactId: await kontaktIdZumBeleg(gespeichert, tx) };
     const quote = await lockedQuote(tx, confirmation.quoteId, confirmationId);
     const invoiced = await invoicedByPosition(tx, confirmationId);
     // Menge und Zeitraum aus denselben Zeilen, sonst passten sie nach einem gleichzeitigen Storno nicht zusammen
@@ -225,6 +236,7 @@ export async function confirmationToInvoice(actor: string, confirmationId: strin
     const { extras, ...zahlung } = zahlungAus(doc.paymentTerm, company, contact);
     const input: DraftInput = {
       contactId: confirmation.contactId,
+      empfaenger: await empfaengerDerBestaetigung(tx, gespeichert),
       contactPersonId,
       ...(quote ? { bankverbindungId: await uebernommeneBankverbindung(tx, quote) } : {}),
       letterheadProfileId,

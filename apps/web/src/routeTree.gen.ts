@@ -89,6 +89,7 @@ import { Route as AppKasseZaehlenRouteImport } from './routes/_app/kasse_.zaehle
 import { Route as AppKontakteIndexRouteImport } from './routes/_app/kontakte/index'
 import { Route as AppKontakteIdRouteImport } from './routes/_app/kontakte/$id'
 import { Route as AppKontakteNeuRouteImport } from './routes/_app/kontakte/neu'
+import { Route as AppKontakteZusammenfuehrenRouteImport } from './routes/_app/kontakte/zusammenfuehren'
 import { Route as AppKontenIndexRouteImport } from './routes/_app/konten/index'
 import { Route as AppKontenKontoRouteImport } from './routes/_app/konten/$konto'
 import { Route as AppLieferscheineIndexRouteImport } from './routes/_app/lieferscheine/index'
@@ -132,6 +133,7 @@ import { Route as ApiFahrtenbuchFormatRouteImport } from './routes/api/fahrtenbu
 import { Route as ApiFristenKalenderRouteImport } from './routes/api/fristen/kalender'
 import { Route as ApiGesellschafterbeschlussIdRouteImport } from './routes/api/gesellschafterbeschluss/$id'
 import { Route as ApiHinterlegungJahrRouteImport } from './routes/api/hinterlegung/$jahr'
+import { Route as ApiImportVorlageDateiRouteImport } from './routes/api/import-vorlage/$datei'
 import { Route as ApiKasseFormatRouteImport } from './routes/api/kasse/$format'
 import { Route as ApiKassenbelegIdRouteImport } from './routes/api/kassenbeleg/$id'
 import { Route as ApiKontenJahrRouteImport } from './routes/api/konten/$jahr'
@@ -161,6 +163,7 @@ import { Route as AppArchivAuftragIdRouteImport } from './routes/_app/archiv/auf
 import { Route as AppArchivBelegIdRouteImport } from './routes/_app/archiv/beleg.$id'
 import { Route as AppAuswertungenLiquiditaetRueckblickRouteImport } from './routes/_app/auswertungen_.liquiditaet_.rueckblick'
 import { Route as AppBankVerbindenAnbieterRouteImport } from './routes/_app/bank_.verbinden.$anbieter'
+import { Route as AppKontakteIdKontoRouteImport } from './routes/_app/kontakte/$id_.konto'
 import { Route as AppKontakteIdOffeneRechnungenRouteImport } from './routes/_app/kontakte/$id_.offene-rechnungen'
 import { Route as AppLohnAnmeldungIndexRouteImport } from './routes/_app/lohn/anmeldung.index'
 import { Route as AppLohnAnmeldungZeitraumRouteImport } from './routes/_app/lohn/anmeldung.$zeitraum'
@@ -187,6 +190,7 @@ import { Route as ApiEntwurfAngebotIdRouteImport } from './routes/api/entwurf/an
 import { Route as ApiEntwurfRechnungIdRouteImport } from './routes/api/entwurf/rechnung.$id'
 import { Route as ApiEntwurfStundennachweisIdRouteImport } from './routes/api/entwurf/stundennachweis.$id'
 import { Route as ApiJahreserklaerungArbeitszimmerJahrRouteImport } from './routes/api/jahreserklaerung/arbeitszimmer.$jahr'
+import { Route as ApiKontaktkontoIdFormatRouteImport } from './routes/api/kontaktkonto/$id.$format'
 import { Route as ApiLohnAbrechnungIdRouteImport } from './routes/api/lohn/abrechnung.$id'
 import { Route as ApiRechnungIdDateiRouteImport } from './routes/api/rechnung/$id.$datei'
 import { Route as ApiSteuerbescheinigungIdNrRouteImport } from './routes/api/steuerbescheinigung/$id.$nr'
@@ -606,6 +610,12 @@ const AppKontakteNeuRoute = AppKontakteNeuRouteImport.update({
   path: '/kontakte/neu',
   getParentRoute: () => AppRoute,
 } as any)
+const AppKontakteZusammenfuehrenRoute =
+  AppKontakteZusammenfuehrenRouteImport.update({
+    id: '/kontakte/zusammenfuehren',
+    path: '/kontakte/zusammenfuehren',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppKontenIndexRoute = AppKontenIndexRouteImport.update({
   id: '/konten/',
   path: '/konten/',
@@ -824,6 +834,11 @@ const ApiHinterlegungJahrRoute = ApiHinterlegungJahrRouteImport.update({
   path: '/api/hinterlegung/$jahr',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiImportVorlageDateiRoute = ApiImportVorlageDateiRouteImport.update({
+  id: '/api/import-vorlage/$datei',
+  path: '/api/import-vorlage/$datei',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiKasseFormatRoute = ApiKasseFormatRouteImport.update({
   id: '/api/kasse/$format',
   path: '/api/kasse/$format',
@@ -972,6 +987,11 @@ const AppBankVerbindenAnbieterRoute =
     path: '/bank/verbinden/$anbieter',
     getParentRoute: () => AppRoute,
   } as any)
+const AppKontakteIdKontoRoute = AppKontakteIdKontoRouteImport.update({
+  id: '/kontakte/$id_/konto',
+  path: '/kontakte/$id/konto',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppKontakteIdOffeneRechnungenRoute =
   AppKontakteIdOffeneRechnungenRouteImport.update({
     id: '/kontakte/$id_/offene-rechnungen',
@@ -1120,6 +1140,11 @@ const ApiJahreserklaerungArbeitszimmerJahrRoute =
     path: '/api/jahreserklaerung/arbeitszimmer/$jahr',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiKontaktkontoIdFormatRoute = ApiKontaktkontoIdFormatRouteImport.update({
+  id: '/api/kontaktkonto/$id/$format',
+  path: '/api/kontaktkonto/$id/$format',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLohnAbrechnungIdRoute = ApiLohnAbrechnungIdRouteImport.update({
   id: '/api/lohn/abrechnung/$id',
   path: '/api/lohn/abrechnung/$id',
@@ -1229,6 +1254,7 @@ export interface FileRoutesByFullPath {
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
   '/kontakte/$id': typeof AppKontakteIdRoute
   '/kontakte/neu': typeof AppKontakteNeuRoute
+  '/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/konten/$konto': typeof AppKontenKontoRoute
   '/lieferscheine/$id': typeof AppLieferscheineIdRoute
   '/rechnungen/$id': typeof AppRechnungenIdRoute
@@ -1266,6 +1292,7 @@ export interface FileRoutesByFullPath {
   '/api/fristen/kalender': typeof ApiFristenKalenderRoute
   '/api/gesellschafterbeschluss/$id': typeof ApiGesellschafterbeschlussIdRoute
   '/api/hinterlegung/$jahr': typeof ApiHinterlegungJahrRoute
+  '/api/import-vorlage/$datei': typeof ApiImportVorlageDateiRoute
   '/api/kasse/$format': typeof ApiKasseFormatRoute
   '/api/kassenbeleg/$id': typeof ApiKassenbelegIdRoute
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
@@ -1312,6 +1339,7 @@ export interface FileRoutesByFullPath {
   '/archiv/beleg/$id': typeof AppArchivBelegIdRoute
   '/auswertungen/liquiditaet/rueckblick': typeof AppAuswertungenLiquiditaetRueckblickRoute
   '/bank/verbinden/$anbieter': typeof AppBankVerbindenAnbieterRoute
+  '/kontakte/$id/konto': typeof AppKontakteIdKontoRoute
   '/kontakte/$id/offene-rechnungen': typeof AppKontakteIdOffeneRechnungenRoute
   '/lohn/anmeldung/$zeitraum': typeof AppLohnAnmeldungZeitraumRoute
   '/lohn/bescheinigung/$jahr': typeof AppLohnBescheinigungJahrRoute
@@ -1335,6 +1363,7 @@ export interface FileRoutesByFullPath {
   '/api/entwurf/rechnung/$id': typeof ApiEntwurfRechnungIdRoute
   '/api/entwurf/stundennachweis/$id': typeof ApiEntwurfStundennachweisIdRoute
   '/api/jahreserklaerung/arbeitszimmer/$jahr': typeof ApiJahreserklaerungArbeitszimmerJahrRoute
+  '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
   '/api/steuerbescheinigung/$id/$nr': typeof ApiSteuerbescheinigungIdNrRoute
@@ -1415,6 +1444,7 @@ export interface FileRoutesByTo {
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
   '/kontakte/$id': typeof AppKontakteIdRoute
   '/kontakte/neu': typeof AppKontakteNeuRoute
+  '/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/konten/$konto': typeof AppKontenKontoRoute
   '/lieferscheine/$id': typeof AppLieferscheineIdRoute
   '/rechnungen/$id': typeof AppRechnungenIdRoute
@@ -1452,6 +1482,7 @@ export interface FileRoutesByTo {
   '/api/fristen/kalender': typeof ApiFristenKalenderRoute
   '/api/gesellschafterbeschluss/$id': typeof ApiGesellschafterbeschlussIdRoute
   '/api/hinterlegung/$jahr': typeof ApiHinterlegungJahrRoute
+  '/api/import-vorlage/$datei': typeof ApiImportVorlageDateiRoute
   '/api/kasse/$format': typeof ApiKasseFormatRoute
   '/api/kassenbeleg/$id': typeof ApiKassenbelegIdRoute
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
@@ -1498,6 +1529,7 @@ export interface FileRoutesByTo {
   '/archiv/beleg/$id': typeof AppArchivBelegIdRoute
   '/auswertungen/liquiditaet/rueckblick': typeof AppAuswertungenLiquiditaetRueckblickRoute
   '/bank/verbinden/$anbieter': typeof AppBankVerbindenAnbieterRoute
+  '/kontakte/$id/konto': typeof AppKontakteIdKontoRoute
   '/kontakte/$id/offene-rechnungen': typeof AppKontakteIdOffeneRechnungenRoute
   '/lohn/anmeldung/$zeitraum': typeof AppLohnAnmeldungZeitraumRoute
   '/lohn/bescheinigung/$jahr': typeof AppLohnBescheinigungJahrRoute
@@ -1521,6 +1553,7 @@ export interface FileRoutesByTo {
   '/api/entwurf/rechnung/$id': typeof ApiEntwurfRechnungIdRoute
   '/api/entwurf/stundennachweis/$id': typeof ApiEntwurfStundennachweisIdRoute
   '/api/jahreserklaerung/arbeitszimmer/$jahr': typeof ApiJahreserklaerungArbeitszimmerJahrRoute
+  '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
   '/api/steuerbescheinigung/$id/$nr': typeof ApiSteuerbescheinigungIdNrRoute
@@ -1603,6 +1636,7 @@ export interface FileRoutesById {
   '/_app/kasse_/zaehlen': typeof AppKasseZaehlenRoute
   '/_app/kontakte/$id': typeof AppKontakteIdRoute
   '/_app/kontakte/neu': typeof AppKontakteNeuRoute
+  '/_app/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/_app/konten/$konto': typeof AppKontenKontoRoute
   '/_app/lieferscheine/$id': typeof AppLieferscheineIdRoute
   '/_app/rechnungen/$id': typeof AppRechnungenIdRoute
@@ -1640,6 +1674,7 @@ export interface FileRoutesById {
   '/api/fristen/kalender': typeof ApiFristenKalenderRoute
   '/api/gesellschafterbeschluss/$id': typeof ApiGesellschafterbeschlussIdRoute
   '/api/hinterlegung/$jahr': typeof ApiHinterlegungJahrRoute
+  '/api/import-vorlage/$datei': typeof ApiImportVorlageDateiRoute
   '/api/kasse/$format': typeof ApiKasseFormatRoute
   '/api/kassenbeleg/$id': typeof ApiKassenbelegIdRoute
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
@@ -1686,6 +1721,7 @@ export interface FileRoutesById {
   '/_app/archiv/beleg/$id': typeof AppArchivBelegIdRoute
   '/_app/auswertungen_/liquiditaet_/rueckblick': typeof AppAuswertungenLiquiditaetRueckblickRoute
   '/_app/bank_/verbinden/$anbieter': typeof AppBankVerbindenAnbieterRoute
+  '/_app/kontakte/$id_/konto': typeof AppKontakteIdKontoRoute
   '/_app/kontakte/$id_/offene-rechnungen': typeof AppKontakteIdOffeneRechnungenRoute
   '/_app/lohn/anmeldung/$zeitraum': typeof AppLohnAnmeldungZeitraumRoute
   '/_app/lohn/bescheinigung/$jahr': typeof AppLohnBescheinigungJahrRoute
@@ -1709,6 +1745,7 @@ export interface FileRoutesById {
   '/api/entwurf/rechnung/$id': typeof ApiEntwurfRechnungIdRoute
   '/api/entwurf/stundennachweis/$id': typeof ApiEntwurfStundennachweisIdRoute
   '/api/jahreserklaerung/arbeitszimmer/$jahr': typeof ApiJahreserklaerungArbeitszimmerJahrRoute
+  '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
   '/api/steuerbescheinigung/$id/$nr': typeof ApiSteuerbescheinigungIdNrRoute
@@ -1791,6 +1828,7 @@ export interface FileRouteTypes {
     | '/kasse/zaehlen'
     | '/kontakte/$id'
     | '/kontakte/neu'
+    | '/kontakte/zusammenfuehren'
     | '/konten/$konto'
     | '/lieferscheine/$id'
     | '/rechnungen/$id'
@@ -1828,6 +1866,7 @@ export interface FileRouteTypes {
     | '/api/fristen/kalender'
     | '/api/gesellschafterbeschluss/$id'
     | '/api/hinterlegung/$jahr'
+    | '/api/import-vorlage/$datei'
     | '/api/kasse/$format'
     | '/api/kassenbeleg/$id'
     | '/api/konten/$jahr'
@@ -1874,6 +1913,7 @@ export interface FileRouteTypes {
     | '/archiv/beleg/$id'
     | '/auswertungen/liquiditaet/rueckblick'
     | '/bank/verbinden/$anbieter'
+    | '/kontakte/$id/konto'
     | '/kontakte/$id/offene-rechnungen'
     | '/lohn/anmeldung/$zeitraum'
     | '/lohn/bescheinigung/$jahr'
@@ -1897,6 +1937,7 @@ export interface FileRouteTypes {
     | '/api/entwurf/rechnung/$id'
     | '/api/entwurf/stundennachweis/$id'
     | '/api/jahreserklaerung/arbeitszimmer/$jahr'
+    | '/api/kontaktkonto/$id/$format'
     | '/api/lohn/abrechnung/$id'
     | '/api/rechnung/$id/$datei'
     | '/api/steuerbescheinigung/$id/$nr'
@@ -1977,6 +2018,7 @@ export interface FileRouteTypes {
     | '/kasse/zaehlen'
     | '/kontakte/$id'
     | '/kontakte/neu'
+    | '/kontakte/zusammenfuehren'
     | '/konten/$konto'
     | '/lieferscheine/$id'
     | '/rechnungen/$id'
@@ -2014,6 +2056,7 @@ export interface FileRouteTypes {
     | '/api/fristen/kalender'
     | '/api/gesellschafterbeschluss/$id'
     | '/api/hinterlegung/$jahr'
+    | '/api/import-vorlage/$datei'
     | '/api/kasse/$format'
     | '/api/kassenbeleg/$id'
     | '/api/konten/$jahr'
@@ -2060,6 +2103,7 @@ export interface FileRouteTypes {
     | '/archiv/beleg/$id'
     | '/auswertungen/liquiditaet/rueckblick'
     | '/bank/verbinden/$anbieter'
+    | '/kontakte/$id/konto'
     | '/kontakte/$id/offene-rechnungen'
     | '/lohn/anmeldung/$zeitraum'
     | '/lohn/bescheinigung/$jahr'
@@ -2083,6 +2127,7 @@ export interface FileRouteTypes {
     | '/api/entwurf/rechnung/$id'
     | '/api/entwurf/stundennachweis/$id'
     | '/api/jahreserklaerung/arbeitszimmer/$jahr'
+    | '/api/kontaktkonto/$id/$format'
     | '/api/lohn/abrechnung/$id'
     | '/api/rechnung/$id/$datei'
     | '/api/steuerbescheinigung/$id/$nr'
@@ -2164,6 +2209,7 @@ export interface FileRouteTypes {
     | '/_app/kasse_/zaehlen'
     | '/_app/kontakte/$id'
     | '/_app/kontakte/neu'
+    | '/_app/kontakte/zusammenfuehren'
     | '/_app/konten/$konto'
     | '/_app/lieferscheine/$id'
     | '/_app/rechnungen/$id'
@@ -2201,6 +2247,7 @@ export interface FileRouteTypes {
     | '/api/fristen/kalender'
     | '/api/gesellschafterbeschluss/$id'
     | '/api/hinterlegung/$jahr'
+    | '/api/import-vorlage/$datei'
     | '/api/kasse/$format'
     | '/api/kassenbeleg/$id'
     | '/api/konten/$jahr'
@@ -2247,6 +2294,7 @@ export interface FileRouteTypes {
     | '/_app/archiv/beleg/$id'
     | '/_app/auswertungen_/liquiditaet_/rueckblick'
     | '/_app/bank_/verbinden/$anbieter'
+    | '/_app/kontakte/$id_/konto'
     | '/_app/kontakte/$id_/offene-rechnungen'
     | '/_app/lohn/anmeldung/$zeitraum'
     | '/_app/lohn/bescheinigung/$jahr'
@@ -2270,6 +2318,7 @@ export interface FileRouteTypes {
     | '/api/entwurf/rechnung/$id'
     | '/api/entwurf/stundennachweis/$id'
     | '/api/jahreserklaerung/arbeitszimmer/$jahr'
+    | '/api/kontaktkonto/$id/$format'
     | '/api/lohn/abrechnung/$id'
     | '/api/rechnung/$id/$datei'
     | '/api/steuerbescheinigung/$id/$nr'
@@ -2334,6 +2383,7 @@ export interface RootRouteChildren {
   ApiFristenKalenderRoute: typeof ApiFristenKalenderRoute
   ApiGesellschafterbeschlussIdRoute: typeof ApiGesellschafterbeschlussIdRoute
   ApiHinterlegungJahrRoute: typeof ApiHinterlegungJahrRoute
+  ApiImportVorlageDateiRoute: typeof ApiImportVorlageDateiRoute
   ApiKasseFormatRoute: typeof ApiKasseFormatRoute
   ApiKassenbelegIdRoute: typeof ApiKassenbelegIdRoute
   ApiKontenJahrRoute: typeof ApiKontenJahrRoute
@@ -2369,6 +2419,7 @@ export interface RootRouteChildren {
   ApiEntwurfRechnungIdRoute: typeof ApiEntwurfRechnungIdRoute
   ApiEntwurfStundennachweisIdRoute: typeof ApiEntwurfStundennachweisIdRoute
   ApiJahreserklaerungArbeitszimmerJahrRoute: typeof ApiJahreserklaerungArbeitszimmerJahrRoute
+  ApiKontaktkontoIdFormatRoute: typeof ApiKontaktkontoIdFormatRoute
   ApiLohnAbrechnungIdRoute: typeof ApiLohnAbrechnungIdRoute
   ApiRechnungIdDateiRoute: typeof ApiRechnungIdDateiRoute
   ApiSteuerbescheinigungIdNrRoute: typeof ApiSteuerbescheinigungIdNrRoute
@@ -2940,6 +2991,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppKontakteNeuRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/kontakte/zusammenfuehren': {
+      id: '/_app/kontakte/zusammenfuehren'
+      path: '/kontakte/zusammenfuehren'
+      fullPath: '/kontakte/zusammenfuehren'
+      preLoaderRoute: typeof AppKontakteZusammenfuehrenRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/konten/': {
       id: '/_app/konten/'
       path: '/konten'
@@ -3241,6 +3299,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHinterlegungJahrRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/import-vorlage/$datei': {
+      id: '/api/import-vorlage/$datei'
+      path: '/api/import-vorlage/$datei'
+      fullPath: '/api/import-vorlage/$datei'
+      preLoaderRoute: typeof ApiImportVorlageDateiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/kasse/$format': {
       id: '/api/kasse/$format'
       path: '/api/kasse/$format'
@@ -3444,6 +3509,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBankVerbindenAnbieterRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/kontakte/$id_/konto': {
+      id: '/_app/kontakte/$id_/konto'
+      path: '/kontakte/$id/konto'
+      fullPath: '/kontakte/$id/konto'
+      preLoaderRoute: typeof AppKontakteIdKontoRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/kontakte/$id_/offene-rechnungen': {
       id: '/_app/kontakte/$id_/offene-rechnungen'
       path: '/kontakte/$id/offene-rechnungen'
@@ -3626,6 +3698,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiJahreserklaerungArbeitszimmerJahrRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/kontaktkonto/$id/$format': {
+      id: '/api/kontaktkonto/$id/$format'
+      path: '/api/kontaktkonto/$id/$format'
+      fullPath: '/api/kontaktkonto/$id/$format'
+      preLoaderRoute: typeof ApiKontaktkontoIdFormatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/lohn/abrechnung/$id': {
       id: '/api/lohn/abrechnung/$id'
       path: '/api/lohn/abrechnung/$id'
@@ -3725,6 +3804,7 @@ interface AppRouteChildren {
   AppKasseZaehlenRoute: typeof AppKasseZaehlenRoute
   AppKontakteIdRoute: typeof AppKontakteIdRoute
   AppKontakteNeuRoute: typeof AppKontakteNeuRoute
+  AppKontakteZusammenfuehrenRoute: typeof AppKontakteZusammenfuehrenRoute
   AppKontenKontoRoute: typeof AppKontenKontoRoute
   AppLieferscheineIdRoute: typeof AppLieferscheineIdRoute
   AppRechnungenIdRoute: typeof AppRechnungenIdRoute
@@ -3756,6 +3836,7 @@ interface AppRouteChildren {
   AppArchivBelegIdRoute: typeof AppArchivBelegIdRoute
   AppAuswertungenLiquiditaetRueckblickRoute: typeof AppAuswertungenLiquiditaetRueckblickRoute
   AppBankVerbindenAnbieterRoute: typeof AppBankVerbindenAnbieterRoute
+  AppKontakteIdKontoRoute: typeof AppKontakteIdKontoRoute
   AppKontakteIdOffeneRechnungenRoute: typeof AppKontakteIdOffeneRechnungenRoute
   AppLohnAnmeldungZeitraumRoute: typeof AppLohnAnmeldungZeitraumRoute
   AppLohnBescheinigungJahrRoute: typeof AppLohnBescheinigungJahrRoute
@@ -3820,6 +3901,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppKasseZaehlenRoute: AppKasseZaehlenRoute,
   AppKontakteIdRoute: AppKontakteIdRoute,
   AppKontakteNeuRoute: AppKontakteNeuRoute,
+  AppKontakteZusammenfuehrenRoute: AppKontakteZusammenfuehrenRoute,
   AppKontenKontoRoute: AppKontenKontoRoute,
   AppLieferscheineIdRoute: AppLieferscheineIdRoute,
   AppRechnungenIdRoute: AppRechnungenIdRoute,
@@ -3852,6 +3934,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAuswertungenLiquiditaetRueckblickRoute:
     AppAuswertungenLiquiditaetRueckblickRoute,
   AppBankVerbindenAnbieterRoute: AppBankVerbindenAnbieterRoute,
+  AppKontakteIdKontoRoute: AppKontakteIdKontoRoute,
   AppKontakteIdOffeneRechnungenRoute: AppKontakteIdOffeneRechnungenRoute,
   AppLohnAnmeldungZeitraumRoute: AppLohnAnmeldungZeitraumRoute,
   AppLohnBescheinigungJahrRoute: AppLohnBescheinigungJahrRoute,
@@ -3939,6 +4022,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFristenKalenderRoute: ApiFristenKalenderRoute,
   ApiGesellschafterbeschlussIdRoute: ApiGesellschafterbeschlussIdRoute,
   ApiHinterlegungJahrRoute: ApiHinterlegungJahrRoute,
+  ApiImportVorlageDateiRoute: ApiImportVorlageDateiRoute,
   ApiKasseFormatRoute: ApiKasseFormatRoute,
   ApiKassenbelegIdRoute: ApiKassenbelegIdRoute,
   ApiKontenJahrRoute: ApiKontenJahrRoute,
@@ -3976,6 +4060,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiEntwurfStundennachweisIdRoute: ApiEntwurfStundennachweisIdRoute,
   ApiJahreserklaerungArbeitszimmerJahrRoute:
     ApiJahreserklaerungArbeitszimmerJahrRoute,
+  ApiKontaktkontoIdFormatRoute: ApiKontaktkontoIdFormatRoute,
   ApiLohnAbrechnungIdRoute: ApiLohnAbrechnungIdRoute,
   ApiRechnungIdDateiRoute: ApiRechnungIdDateiRoute,
   ApiSteuerbescheinigungIdNrRoute: ApiSteuerbescheinigungIdNrRoute,

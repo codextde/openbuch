@@ -25,6 +25,7 @@ import { lineInputOf, lockDraft } from "./invoice-drafts.ts";
 import { correctionRecalculation, storeCorrectionRecalculation } from "./korrektur-neuberechnung.ts";
 import { deliveryNoteProblems, lockForNotes } from "./delivery-note-check.ts";
 import { withDeliveryNoteText } from "./delivery-note-text.ts";
+import { kontaktZumBeleg } from "./beleg-empfaenger.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { assertDraftVersion } from "./draft-version.ts";
 import { kleinunternehmerAmLeistungstag } from "./kleinunternehmer-leistung.ts";
@@ -217,7 +218,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
     .from(schema.invoiceLines)
     .where(eq(schema.invoiceLines.invoiceId, id))
     .orderBy(asc(schema.invoiceLines.position));
-  const [contact] = await tx.select().from(schema.contacts).where(eq(schema.contacts.id, invoice.contactId!));
+  const contact = await kontaktZumBeleg({ invoiceId: id, contactId: invoice.contactId }, tx);
 
   const { corrects, replacement, prepared } = await prepareReferences(tx, invoice, lines, company);
   invoice = prepared;

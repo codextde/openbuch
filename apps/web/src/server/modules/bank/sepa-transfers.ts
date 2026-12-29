@@ -18,6 +18,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { lockContacts } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
 import { auftraggeber, newId, schreibeUeberweisungsdatei } from "./sepa-datei.ts";
@@ -234,7 +235,7 @@ async function assertZieleGelten(tx: Tx, geplant: { documentId: string; supplier
   const { documents } = schema;
   const ids = geplant.map((p) => p.documentId);
   const belege = await tx
-    .select({ lieferant: documents.supplierContactId })
+    .select({ lieferant: heutigerKontakt(documents.id, documents.supplierContactId) })
     .from(documents)
     .where(inArray(documents.id, ids))
     .orderBy(documents.id)

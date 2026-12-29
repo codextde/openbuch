@@ -219,6 +219,7 @@ export function draftInput(editor: InvoiceEditorFigures): DraftInput {
     attachmentsInEInvoice: !quote && attachmentsInEInvoice,
     ...references,
     deliveryAddress: deliveryAddressInput(delivery),
+    empfaenger: editor.empfaenger,
     taxTreatment,
     taxDetails,
     exemptionReason: special ? taxNote : "",

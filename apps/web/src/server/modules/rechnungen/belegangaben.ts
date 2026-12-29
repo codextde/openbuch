@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { type Db, db, type Tx } from "../../db/index.ts";
 import { invoiceExtras, quoteExtras, recurringExtras } from "../../db/openbuch/belegangaben.ts";
-import { bedingungFuerKunden, type Company, kontaktVorgaben, setzeKontaktVorgaben } from "../stammdaten/index.ts";
+import { bedingungFuerKunden, type Company, kontaktangaben, kontaktVorgaben, setzeKontaktVorgaben } from "../stammdaten/index.ts";
 import type { DraftInput } from "./draft-schema.ts";
 import type { Invoice } from "./invoices.ts";
 import type { Quote } from "./quote-draft-schema.ts";
@@ -128,7 +128,7 @@ export const bestaetigungsangaben = ({ paymentTerm, dateKind }: Pick<Angebotsang
 
 /**
  * Speichert im Editor und merkt sich am Kunden, wenn dabei jemand GiroCode oder Zahlungslink an- oder abgeschaltet hat; eine Kopie
- * oder die API ändert die Vorgabe nicht
+ * oder die API ändert die Vorgabe nicht. An der Laufkundschaft gälte sie für fremde Kunden
  */
 export async function mitGemerktenQrCodes<T>(
   actor: string,
@@ -141,6 +141,7 @@ export async function mitGemerktenQrCodes<T>(
   const gespeichert = await speichern();
   const wahl = (feld: "noGiroCode" | "noPaymentLink") => (extras?.[feld] === vorher[feld] ? undefined : extras?.[feld]);
   const geaendert = { noGiroCode: wahl("noGiroCode"), noPaymentLink: wahl("noPaymentLink") };
-  if (contactId && Object.values(geaendert).some((wert) => wert !== undefined)) await withActor(actor, (tx) => setzeKontaktVorgaben(tx, contactId, geaendert));
+  if (contactId && Object.values(geaendert).some((wert) => wert !== undefined) && !(await kontaktangaben(contactId)).systemkontakt)
+    await withActor(actor, (tx) => setzeKontaktVorgaben(tx, contactId, geaendert));
   return gespeichert;
 }

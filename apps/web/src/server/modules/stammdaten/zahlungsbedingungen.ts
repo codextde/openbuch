@@ -126,6 +126,20 @@ export async function setzeKontaktVorgaben(
   if (Object.keys(gesetzt).length > 0) await tx.update(contactDefaults).set(gesetzt).where(eq(contactDefaults.id, contactId));
 }
 
+/**
+ * Beim Zusammenführen füllt `quelle`, was am bleibenden Kontakt fehlt. Passt ihre Bedingung nicht zu dessen Zahlungsziel und Skonto,
+ * lässt die Datenbank sie weg.
+ */
+export async function vorgabenUebernehmen(tx: Tx, zielId: string, quelleId: string): Promise<void> {
+  const [ziel, quelle] = [await kontaktVorgaben(tx, zielId), await kontaktVorgaben(tx, quelleId)];
+  await setzeKontaktVorgaben(tx, zielId, {
+    paymentTermId: ziel.paymentTermId ?? quelle.paymentTermId,
+    priceMode: ziel.priceMode ?? quelle.priceMode,
+    noGiroCode: ziel.noGiroCode || quelle.noGiroCode,
+    noPaymentLink: ziel.noPaymentLink || quelle.noPaymentLink,
+  });
+}
+
 export const kontaktVorgabenSchema = z.object({
   paymentTermId: z.uuid().nullable(),
   priceMode: z.enum(PRICE_MODES).nullable(),

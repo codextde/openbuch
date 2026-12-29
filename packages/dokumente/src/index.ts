@@ -94,6 +94,14 @@ export {
   type Zahlkonto,
   zeilenHinweise,
 } from "./offene-rechnungen.ts";
+export {
+  buildKontoauszugPdf,
+  buildSaldenbestaetigungPdf,
+  kontoDateiname,
+  type KontoSeite,
+  type KontoauszugDocument,
+  type SaldenbestaetigungDocument,
+} from "./kontokorrent.ts";
 export { buildEroeffnungsbilanzPdf, eroeffnungsbilanzPdfData } from "./eroeffnungsbilanz.ts";
 export { buildHinterlegungPdf, hinterlegungPdfData } from "./hinterlegung.ts";
 export { buildUstidBestaetigungPdf, ustidBestaetigungPdfData, type UstidBestaetigungDocument } from "./ustid-bestaetigung.ts";

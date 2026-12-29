@@ -1,5 +1,6 @@
 import {
   arbeitskostenFelder,
+  type BelegEmpfaenger,
   convertArbeitsanteil,
   convertUnitPrice,
   exactField,
@@ -16,13 +17,15 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { articleDiscount } from "../../../lib/artikel-position.ts";
 import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import { ohneEuKunde } from "../../../lib/eu-kunde.ts";
+import { gleicherEinmalkunde } from "../../../lib/empfaenger.ts";
 import { vorgewaehlterAnsprechpartner } from "../../../lib/invoice.ts";
 import { LIEFERSCHEINE_JE_RECHNUNG } from "../../../lib/lieferscheine-abrechnen.ts";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
-import { contactPersonProblem, loadCompany, markenprofilFuerBeleg, standardTexte } from "../stammdaten/index.ts";
+import { contactPersonProblem, laufkundschaftId, loadCompany, markenprofilFuerBeleg, standardTexte } from "../stammdaten/index.ts";
 import { uebernommeneBankverbindung } from "./beleg-bankverbindung.ts";
 import { uebernommenesMarkenprofil } from "./beleg-markenprofil.ts";
+import { empfaengerAusKaeufer } from "./beleg-zuordnen.ts";
 import { quoteBilledProblem } from "./confirmation-invoice.ts";
 import { overlappingConfirmations } from "./confirmation-selection.ts";
 import { type BillingNote, billingProblems, notesById } from "./delivery-note-billable.ts";
@@ -268,6 +271,21 @@ async function selectedNotes(tx: Tx, ids: string[]): Promise<{ notes: BillingNot
   return { notes, contactId };
 }
 
+/**
+ * An wen die Rechnung geht, wenn nicht an die Anschrift am Kontakt: an den Empfänger der Lieferscheine. Hinter der Laufkundschaft
+ * stehen viele Kunden, dort muss es auf allen derselbe sein. Freie Lieferscheine nennen keinen; dann gilt die Vorgabe am Kontakt.
+ */
+async function empfaengerOf(tx: Tx, notes: BillingNote[], contactId: string): Promise<BelegEmpfaenger | null | undefined> {
+  const alle = notes.map((note) => (note.zugeordnet ? null : empfaengerAusKaeufer(note.document.buyer)));
+  const eigene = alle.filter((empfaenger) => empfaenger !== null);
+  const [erster] = eigene;
+  const teilweise = eigene.length < alle.length && contactId === (await laufkundschaftId(tx));
+  if (erster && (teilweise || eigene.some((empfaenger) => !gleicherEinmalkunde(empfaenger, erster)))) {
+    throw new InvoiceError("Die Lieferscheine gehen an verschiedene Empfänger. Rechne sie getrennt ab.");
+  }
+  return erster ?? (notes.every((note) => note.confirmationId) ? null : undefined);
+}
+
 /** Bestätigungen der Lieferscheine; ihre Angebote sind gesperrt und weder am Angebot noch über eine andere Fassung abgerechnet */
 async function lockedConfirmations(tx: Tx, notes: BillingNote[]): Promise<Confirmation[]> {
   const ids = [...new Set(notes.flatMap((note) => note.confirmationId ?? []))];
@@ -344,6 +362,7 @@ export async function deliveryNotesToInvoice(actor: string, noteIds: string[], t
     const format: InvoiceFormat = contact!.defaultFormat ?? (contact!.leitwegId ? "xrechnung-cii" : company.defaultFormat);
     const input: DraftInput = {
       contactId,
+      empfaenger: await empfaengerOf(tx, notes, contactId),
       ...(await agreedOf(tx, quotes, free.length > 0, contactId)),
       letterheadProfileId,
       issueDate: today,

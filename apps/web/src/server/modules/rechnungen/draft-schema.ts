@@ -19,6 +19,7 @@ import { today } from "../../today.ts";
 import { rechnungsangabenSchema } from "./belegangaben-schema.ts";
 import { arbeitsanteilIssues, invoiceDraftLineSchema } from "./draft-line.ts";
 import { referenceFieldsSchema } from "./order-references.ts";
+import { empfaengerField } from "./beleg-empfaenger.ts";
 import { deliveryAddressField } from "./delivery-address.ts";
 import { factoringPaymentProblem, factoringSchema } from "./factoring.ts";
 import { draftSkontoSchema } from "./skonto.ts";
@@ -60,6 +61,7 @@ export const draftSchema = z
     ...referenceFieldsSchema,
     /** Abweichende Lieferanschrift (#913); null = wie die Anschrift des Kunden */
     ...deliveryAddressField,
+    ...empfaengerField,
     taxTreatment: z.enum(TAX_TREATMENT_KEYS).default("regulaer"),
     exemptionReason: z.string().trim().max(300).default(""),
     taxDetails: outgoingTaxDetailsSchema,

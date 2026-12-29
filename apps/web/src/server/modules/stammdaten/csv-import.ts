@@ -2,8 +2,6 @@ import {
   ARTICLE_FIELDS,
   articleCandidates,
   articleStockKeys,
-  CONTACT_FIELDS,
-  contactCandidates,
   contactKeys,
   planContacts,
   planRows,
@@ -22,7 +20,8 @@ import { ArticleError, articleInputSchema, insertArticle, updateImportedArticle 
 import type { Article, ArticleInput, articlePatchSchema } from "./articles.ts";
 import { lockLedgerAccounts, markReservedPlan } from "./reserved-ledger-accounts.ts";
 import { listUnits } from "./units.ts";
-import { type ContactInput, contactSchema, insertContact } from "./contacts.ts";
+import { type ContactInput, insertContact } from "./contacts.ts";
+import type { GepruefteZeile, ImportKontakt } from "./kontakt-import.ts";
 
 /*
  * CSV-Import von Kontakten und Artikeln (docs/csv-import.md): Die Zeilen liest und prüft @haben/import, hier kommen die
@@ -31,7 +30,7 @@ import { type ContactInput, contactSchema, insertContact } from "./contacts.ts";
  */
 
 /** Meldungen eines Schemas mit dem Namen des Felds davor, wie in der Vorschau je Zeile */
-function schemaErrors(error: z.ZodError, fields: readonly ImportField[]): string[] {
+export function schemaErrors(error: z.ZodError, fields: readonly ImportField[]): string[] {
   return error.issues.map((issue) => {
     const key = String(issue.path[0] ?? "");
     const label = fields.find((f) => f.key === key)?.label ?? (key === "name" ? "Name" : key);
@@ -66,10 +65,7 @@ async function contactKeysInStock(q: Db | Tx) {
   return rows.flatMap(contactKeys);
 }
 
-export async function planContactImport(q: Db | Tx, table: CsvTable, mapping: ColumnMapping): Promise<PlannedRow<z.output<typeof contactSchema>>[]> {
-  const candidates = contactCandidates(table, mapping).map((row) =>
-    validated(row, (c) => contactSchema.safeParse({ ...c, defaultFormat: null, language: "de" }), CONTACT_FIELDS),
-  );
+export async function planContactImport(q: Db | Tx, candidates: readonly GepruefteZeile[]): Promise<PlannedRow<ImportKontakt>[]> {
   // Erst Dubletten, dann freigehaltene Nummern: Eine Zeile zu einem vorhandenen Kontakt bleibt eine Dublette
   return markReservedPlan(q, planContacts(candidates, await contactKeysInStock(q)));
 }
@@ -78,13 +74,14 @@ export async function planContactImport(q: Db | Tx, table: CsvTable, mapping: Co
  * Erst die Kontakte mit eigener Kundennummer, dann die ohne: Die automatische Vergabe überspringt nur Nummern, die
  * schon in der Tabelle stehen, und nähme sonst eine Nummer, die weiter unten in der Datei steht.
  */
-export async function insertImportedContacts(tx: Tx, contacts: readonly ContactInput[]): Promise<number> {
+export async function insertImportedContacts(tx: Tx, contacts: readonly ContactInput[]): Promise<ReadonlyMap<ContactInput, string>> {
   // Vor dem ersten Kontakt, nicht erst an dem mit Personenkonto (lockLedgerAccounts)
   if (contacts.some((c) => c.debitorNr != null || c.kreditorNr != null)) await lockLedgerAccounts(tx);
   const own = contacts.filter((c) => c.kundennummer.trim());
   const numberless = contacts.filter((c) => !c.kundennummer.trim());
-  for (const contact of [...own, ...numberless]) await insertContact(tx, contact);
-  return contacts.length;
+  const ids = new Map<ContactInput, string>();
+  for (const contact of [...own, ...numberless]) ids.set(contact, (await insertContact(tx, contact)).id);
+  return ids;
 }
 
 async function articlesInStock(q: Db | Tx) {
@@ -97,8 +94,14 @@ async function articleKeysInStock(q: Db | Tx) {
   return rows.flatMap(articleStockKeys);
 }
 
-export async function planArticleImport(q: Db | Tx, table: CsvTable, mapping: ColumnMapping): Promise<PlannedRow<z.output<typeof articleInputSchema>>[]> {
-  const units = (await listUnits(q)).filter((unit) => !unit.archivedAt).map((unit) => unit.label);
+/** `neueEinheiten` legt der Import mit an (einheiten-import.ts); für die Prüfung gelten sie schon */
+export async function planArticleImport(
+  q: Db | Tx,
+  table: CsvTable,
+  mapping: ColumnMapping,
+  neueEinheiten: readonly string[] = [],
+): Promise<PlannedRow<z.output<typeof articleInputSchema>>[]> {
+  const units = [...(await listUnits(q)).filter((unit) => !unit.archivedAt).map((unit) => unit.label), ...neueEinheiten];
   const candidates = articleCandidates(table, mapping, units).map((row) => validated(row, (a) => articleInputSchema.safeParse(a), ARTICLE_FIELDS));
   return planRows(candidates, await articleKeysInStock(q));
 }
@@ -170,8 +173,13 @@ function importedArticleNumber(row: Pick<RowCandidate<unknown>, "keys">): string
  * Im Aktualisieren-Modus ist allein die Artikelnummer die Zuordnung. Nummernlose Zeilen folgen weiter der bisherigen
  * Dublettenregel über die Bezeichnung; doppelte Nummern in einer Datei bleiben ohne Seiteneffekt fehlerhaft.
  */
-export async function planArticleUpdateImport(q: Db | Tx, table: CsvTable, mapping: ColumnMapping): Promise<ArticleImportRow[]> {
-  const units = (await listUnits(q)).filter((unit) => !unit.archivedAt).map((unit) => unit.label);
+export async function planArticleUpdateImport(
+  q: Db | Tx,
+  table: CsvTable,
+  mapping: ColumnMapping,
+  neueEinheiten: readonly string[] = [],
+): Promise<ArticleImportRow[]> {
+  const units = [...(await listUnits(q)).filter((unit) => !unit.archivedAt).map((unit) => unit.label), ...neueEinheiten];
   const candidates = articleCandidates(table, mapping, units).map((row) => validated(row, (a) => articleInputSchema.safeParse(a), ARTICLE_FIELDS));
   const duplicates = new Set<string>();
   const seen = new Set<string>();

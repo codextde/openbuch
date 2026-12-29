@@ -27,6 +27,7 @@ import { today as germanToday } from "../../today.ts";
 import {
   bedingungFuerKunden,
   contactRoleProblem,
+  heutigerKontaktVon,
   loadCompany,
   loadLetterhead,
   loadUnitCodes,
@@ -34,6 +35,7 @@ import {
   standardTexte,
   withCustomLayout,
   type Company,
+  heutigeKontaktId,
 } from "../stammdaten/index.ts";
 import { angebotsangaben, bestaetigungsangaben } from "./belegangaben.ts";
 import { bestaetigungMitPlatzhaltern } from "./beleg-platzhalter.ts";
@@ -114,7 +116,7 @@ async function directContent(tx: Tx, company: Company, standard: { kopf: string;
   checkLines(input);
   const problem = await contactRoleProblem(tx, input.contactId, "kunde");
   if (problem) throw new OrderConfirmationError(problem);
-  const [contact] = await tx.select().from(schema.contacts).where(eq(schema.contacts.id, input.contactId));
+  const contact = await heutigerKontaktVon(input.contactId, tx);
   if (!contact) throw new OrderConfirmationError("Kontakt nicht gefunden.");
   const customUnits = await loadUnitCodes(tx);
   const unknown = input.lines.find((line) => !Object.hasOwn(UNITS, line.unit) && !Object.hasOwn(customUnits, line.unit));
@@ -257,7 +259,7 @@ export async function createOrderConfirmationInTransaction(
       ? await quoteContent(tx, company, input, issueDate, "reference" in key ? undefined : key.selection)
       : {
           ...(await directDocument(tx, company, input, "id" in key ? key.paymentTerm : undefined)),
-          contactId: input.contactId,
+          contactId: await heutigeKontaktId(input.contactId, tx),
           quotePositions: undefined,
         };
   if (content.lines.length === 0) throw new OrderConfirmationError("Keine Positionen bestätigt.");

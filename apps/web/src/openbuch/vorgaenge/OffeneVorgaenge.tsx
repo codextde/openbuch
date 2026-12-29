@@ -11,7 +11,7 @@ import { invoiceFromConfirmation } from "../../server/functions/order-confirmati
 import { invoiceFromQuote } from "../../server/functions/quotes.ts";
 import { aufzaehlung, zeigtVorgaenge } from "./vorgaenge.ts";
 
-type Vorgaenge = Awaited<ReturnType<typeof getOffeneVorgaenge>>;
+type Vorgaenge = NonNullable<Awaited<ReturnType<typeof getOffeneVorgaenge>>>;
 
 /**
  * Nach der Wahl des Kunden in einer neuen, noch leeren Rechnung: was sich an ihn berechnen lässt. „Übernehmen“ legt den Entwurf auf
@@ -27,7 +27,7 @@ export function OffeneVorgaenge({ editor }: { editor: InvoiceEditorModel }) {
     if (!zeigen) return;
     const abbruch = new AbortController();
     laden({ data: contactId }).then(
-      (vorgaenge) => abbruch.signal.aborted || setStand({ contactId, vorgaenge }),
+      (vorgaenge) => abbruch.signal.aborted || setStand(vorgaenge && { contactId, vorgaenge }),
       () => {},
     );
     return () => abbruch.abort();

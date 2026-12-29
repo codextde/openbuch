@@ -126,11 +126,11 @@ describe("update mit Auswahl", () => {
     t.docker.z.versionen.set("b", "11.1.1");
     const r = await t.lauf("update", "a", "--version", "10.1.0");
     expect(r.status, r.stderr).toBe(0);
-    expect(datei("a")).toContain("tristanteu/haben:10.1.0");
+    expect(datei("a")).toContain("ghcr.io/codextde/openbuch:10.1.0");
     expect(datei("b")).toBe(vorher);
-    expect(t.docker.z.gestartet.get("a")).toBe("tristanteu/haben:10.1.0");
+    expect(t.docker.z.gestartet.get("a")).toBe("ghcr.io/codextde/openbuch:10.1.0");
     expect(t.docker.aufrufe.every((aufruf) => aufruf.startsWith("a "))).toBe(true);
-    expect(t.docker.z.beimBackup.get("a")).toBe("tristanteu/haben:9.9.9");
+    expect(t.docker.z.beimBackup.get("a")).toBe("ghcr.io/codextde/openbuch:9.9.9");
   });
   it("fasst jede ausgewählte Instanz nur einmal an", async () => {
     expect((await t.lauf("update", "a", "c", "a", "--neueste")).status).toBe(0);

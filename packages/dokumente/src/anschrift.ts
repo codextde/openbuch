@@ -1,3 +1,4 @@
+import { anschriftAnrede } from "@haben/core";
 import { countryName } from "./format.ts";
 import { TEXTS, type Texts } from "./i18n.ts";
 import type { MetaZeile } from "./format.ts";
@@ -49,10 +50,12 @@ export function senderData(seller: Seller) {
  */
 export function recipientLines(buyer: Buyer, inland: string, t: Texts = TEXTS.de): string[] {
   const person = buyer.ansprechpartner;
+  const sprache = t.countryLocale.startsWith("en") ? "en" : "de";
+  const mitAnrede = (wer: Pick<Buyer, "name" | "person">) => [anschriftAnrede(wer.person, sprache), wer.name].filter(Boolean).join(" ");
   const zeilen = (anschrift: Address) => [
-    buyer.name,
+    mitAnrede(buyer),
     ...(person?.abteilung ? [person.abteilung] : []),
-    ...(person ? [t.attention(person.name)] : []),
+    ...(person ? [t.attention(mitAnrede(person))] : []),
     ...addressLines(anschrift, inland, t),
   ];
   const alle = zeilen(buyer);

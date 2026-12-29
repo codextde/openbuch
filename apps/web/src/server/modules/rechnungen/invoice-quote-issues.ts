@@ -5,6 +5,7 @@ import { cancelledIds } from "./cancelled-invoices.ts";
 import type { Invoice, InvoiceLine } from "./invoices.ts";
 import { billsWholeQuote } from "./quote-billing.ts";
 import { einmaligSql, replacedBySql } from "./quotes-read.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /** Was gegen das gewählte Angebot spricht: Stand, Kunde, Entscheidung, schon abgerechnet, offene Abschläge */
 export async function quoteIssues(invoice: Invoice, quoteId: string, lines: InvoiceLine[], q: Db | Tx): Promise<string[]> {
@@ -13,7 +14,7 @@ export async function quoteIssues(invoice: Invoice, quoteId: string, lines: Invo
     .select({
       number: schema.quotes.number,
       status: schema.quotes.status,
-      contactId: schema.quotes.contactId,
+      contactId: heutigerKontakt(schema.quotes.id, schema.quotes.contactId),
       decision: schema.quotes.decision,
       nurLaufend: einmaligSql.nurLaufend,
       replacedBy: replacedBySql,

@@ -54,6 +54,8 @@ export function quoteDraftInputOf(quote: Quote, lines: QuoteLine[]): QuoteDraftI
     priceMode: quote.priceMode,
     groupedNumbering: quote.groupedNumbering,
     deliveryAddress: quote.deliveryAddress,
+    // Steht nicht am Angebot (beleg-empfaenger.ts); ungenannt bleibt er
+    empfaenger: undefined,
     language: quote.language,
     currency: quote.currency,
     discount: discountFromColumns(quote.discountPercent, quote.discountAmount),

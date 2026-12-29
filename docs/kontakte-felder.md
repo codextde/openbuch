@@ -12,7 +12,7 @@ Diese Felder hat ein [Kontakt](kontakte.md). Die selteneren stehen unter [Weiter
 
 ### Name oder Firma
 
-Pflicht.
+Pflicht, bei einer Person auch [Anrede, Titel, Vor- und Nachname](kontakte-ansprechpartner.md#personen-mit-anrede-und-titel).
 
 ### Rolle
 
@@ -77,6 +77,12 @@ Beim Speichern prüft Haben den Aufbau:
 Eine gespeicherte, die nicht passt, hält das Speichern anderer Felder nicht auf; erst wer die Nummer ändert, braucht eine passende.
 
 Gibt es sie schon bei einem anderen Kontakt, weist Haben mit Link darauf hin; gespeichert wird trotzdem. Die Nummer eines anderen EU-Mitgliedstaats oder Nordirlands (`XI`) [bestätigt das BZSt](kontakte-ust-idnr.md).
+
+### Steuernummer, GLN
+
+Unter **Steuer und Zahlung** nimmt ein Kontakt eine **Steuernummer** (frei, sie wird nicht geprüft) und eine **GLN**.
+
+Die Global Location Number hat 13 Ziffern, geprüft wird die letzte. Handelsketten und Industriekunden verlangen sie in der E-Rechnung: die deine aus **Einstellungen › Firmendaten** als Verkäuferkennung (BT-29), die des Kunden als Käuferkennung (BT-46) statt der Kundennummer und die der Lieferanschrift am Lieferort (BT-71), jeweils mit dem Schema 0088. Im PDF steht sie nicht.
 
 ### IBAN
 

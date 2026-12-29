@@ -1,6 +1,7 @@
 import { and, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { cancelledIds } from "./cancelled-invoices.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Welche Rechnung einen Lieferschein abrechnet (#3546). Der Bezug steht je Position in invoice_lines.delivery_note_id.
@@ -104,7 +105,7 @@ export async function invoicesNaming(
 ): Promise<Map<string, BilledOn>> {
   if (notes.length === 0) return new Map();
   const rows = await q
-    .select({ named: inv.despatchAdviceReference, contactId: inv.contactId, id: inv.id, number: inv.number })
+    .select({ named: inv.despatchAdviceReference, contactId: heutigerKontakt(inv.id, inv.contactId), id: inv.id, number: inv.number })
     .from(inv)
     .where(
       and(
