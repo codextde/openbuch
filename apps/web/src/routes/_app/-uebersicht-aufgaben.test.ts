@@ -17,8 +17,15 @@ vi.mock("../../server/functions/vat.ts", () => ({}));
 vi.mock("../../server/functions/zahlungserinnerung.ts", () => ({}));
 vi.mock("../../server/functions/liquiditaet.ts", () => ({}));
 vi.mock("../../server/functions/quotes.ts", () => ({}));
-vi.mock("../../server/functions/uebersicht.ts", () => ({}));
-vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("../../server/functions/uebersicht.ts", () => ({
+  getOverviewCards: () => undefined,
+  saveOverviewCardsFn: () => undefined,
+  getGeschaeftsentwicklung: () => undefined,
+  saveEntwicklungAnsichtFn: () => undefined,
+  getLaufendeVoranmeldung: () => undefined,
+  aktualisiereKonten: () => undefined,
+}));
+vi.mock("@tanstack/react-start", async (original) => ({ ...(await original<object>()), useServerFn: (fn: unknown) => fn }));
 vi.mock("../../server/functions/finanzamt.ts", () => ({ markPostfachDocument: () => undefined }));
 vi.mock("@tanstack/react-router", () => ({
   useRouteContext: () => ({ ausgeblendet: state.ausgeblendet }),
@@ -116,6 +123,14 @@ function fixture() {
       bank: [] as unknown[],
       payables: { total: 0, count: 0, overdueCount: 0, nextDue: null },
       revenuePreviousMonth: 0,
+      arbeit: {
+        rechnungsentwuerfe: 0,
+        angebotsentwuerfe: 0,
+        angebote: { anzahl: 0, summe: 0 },
+        faellig: { anzahl: 0, summe: 0 },
+        ueberfaellig: { anzahl: 0, summe: 0, seit: null },
+        zuZahlen: { anzahl: 0, summe: 0, naechste: null },
+      },
       failedMails: [] as { kind: "rechnung" | "angebot"; id: string; number: string; customer: string; label: string; note: string; unresolved: boolean }[],
     },
     backup: { failed: [] as unknown[], overdue: false, state: "ok", lastBackup: null as { at: string } | null },
@@ -174,7 +189,7 @@ describe("Übersicht: Angebote vor dem Ablauf (#4052)", () => {
   });
 
   it("ohne Angebote oder mit ausgeblendetem Bereich keine Aufgabe", () => {
-    expect(render()).not.toContain("Angebot");
+    expect(titel(render()).join()).not.toContain("Angebot");
     data.angebote = [angebot(1, 3)];
     state.ausgeblendet = ["/angebote"];
     expect(render()).not.toContain("Angebot");
@@ -676,7 +691,8 @@ describe("Übersicht: Aufgaben zur Bank", () => {
     data.invoices.bank = [konto({ id: "p1", name: "PayPal", purpose: "zahlungsdienstleister", openCount: 3, staleOpenCount: 2 })];
     bankSuchen.length = 0;
     render();
-    expect(bankSuchen).toEqual([{ konto: "p1" }, { konto: "alle" }]);
+    // Danach folgt die Karte „Konten“
+    expect(bankSuchen.slice(0, 2)).toEqual([{ konto: "p1" }, { konto: "alle" }]);
   });
 
   it("ein offener Umsatz in der Einzahl; ein gedecktes Steuerkonto meldet nichts", () => {

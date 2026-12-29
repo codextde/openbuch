@@ -67,7 +67,9 @@ function Formular({ initial, branchen }: { initial: Lohnbetrieb; branchen: Recor
             {(control) => <input {...control} {...text("betriebsnummer")} inputMode="numeric" className="mono" autoComplete="off" />}
           </Field>
           <Field label="Eigene Steuernummer für die Lohnsteuer" hint="Nur wenn das Finanzamt der Betriebsstätte eine andere vergeben hat">
-            {(control) => <input {...control} {...text("lohnsteuernummer")} className="mono" maxLength={20} autoComplete="off" />}
+            {(control) => (
+              <input {...control} {...text("lohnsteuernummer")} className="mono" maxLength={20} autoComplete="off" autoCapitalize="off" spellCheck={false} />
+            )}
           </Field>
         </div>
         <Field
