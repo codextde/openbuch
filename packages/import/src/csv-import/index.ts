@@ -1,14 +1,17 @@
 import { ARTICLE_FIELDS } from "./articles.ts";
 import { ASSET_FIELDS } from "./assets.ts";
 import { CONTACT_FIELDS } from "./contacts.ts";
-export { KONTAKT_SPALTEN, type KontaktSpalte } from "./kontakt-felder.ts";
 import type { ImportField } from "./mapping.ts";
 
 export { ARTICLE_FIELDS, articleCandidates, articleKeys, articleStockKeys, type ArticleRow } from "./articles.ts";
 export { ASSET_FIELDS, assetCandidates, assetKeys, assetKindFromText, takeoverProblems, type AssetRow } from "./assets.ts";
-export { CONTACT_FIELDS, contactCandidates, contactKeys, planContacts, ustIdImportProblem, type ContactRow } from "./contacts.ts";
+export { CONTACT_FIELDS, contactCandidates, contactKeys, planContacts, ustIdImportProblem, type ContactRow, type KontaktZeile } from "./contacts.ts";
+export type { ImportAnschrift, ImportPerson, KontaktZusatz } from "./kontakt-werte.ts";
+export { KONTAKT_SPALTEN, type KontaktSpalte } from "./kontakt-felder.ts";
 export { datevContactCandidates, planDatevContacts, type DatevContactCandidate, type DatevContactPlan, type DatevStockContact } from "./datev-kontakte.ts";
 export { mappingProblem, normalizeColumnName, suggestMapping, type ColumnMapping, type ImportField } from "./mapping.ts";
+export { neueEinheiten } from "./einheiten.ts";
+export { importVorlage } from "./vorlage.ts";
 export { duplicateKey, planCounts, planRows, type DuplicateKey, type PlannedRow, type RowCandidate } from "./plan.ts";
 export {
   CSV_DELIMITER_LABEL,

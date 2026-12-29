@@ -15,10 +15,11 @@ Rechnungen, Belege und Buchungen gehen nicht per CSV, sondern über den [Umzug n
 
 ## So gehst du vor
 
-1. **Datei wählen.** Bis 5 MB und 5.000 Zeilen; die erste nicht leere Zeile enthält die Spaltennamen. Trennzeichen und Kodierung erkennt Haben selbst, du kannst sie aber festlegen.
-2. **Vorschau.** Haben ordnet die Spalten nach ihren Namen den Feldern zu und prüft jede Zeile. Änderst du danach Trennzeichen, Kodierung oder den ersten Tag in Haben, verschwindet die Vorschau; übernommen wird nur, was eine Vorschau gezeigt hat.
-3. **Spalten zuordnen.** Passt eine Zuordnung nicht, wählst du je Feld die richtige Spalte oder „nicht übernehmen“. Die Vorschau rechnet nach jeder Änderung neu.
-4. **Übernehmen.** Der Knopf nennt, wie viele Datensätze neu angelegt werden, bei [Kontakten aus DATEV](#kontakte-aus-datev) samt den bestätigten Vorschlägen. Danach steht da, wie viele übernommen und wie viele übersprungen wurden.
+1. **Datei vorbereiten.** Fängst du neu an, lädst du unter **Datei** eine leere Vorlage oder eine mit Beispielen und füllst sie in Excel oder LibreOffice aus.
+2. **Datei wählen.** Bis 5 MB und 5.000 Zeilen; die erste nicht leere Zeile enthält die Spaltennamen. Trennzeichen und Kodierung erkennt Haben selbst, du kannst sie aber festlegen.
+3. **Vorschau.** Haben ordnet die Spalten nach ihren Namen den Feldern zu und prüft jede Zeile. Änderst du danach Trennzeichen, Kodierung oder den ersten Tag in Haben, verschwindet die Vorschau; übernommen wird nur, was eine Vorschau gezeigt hat.
+4. **Spalten zuordnen.** Passt eine Zuordnung nicht, wählst du je Feld die richtige Spalte oder „nicht übernehmen“. Bei Kontakten stehen Felder, zu denen die Datei keine Spalte hat, zugeklappt unter **Weitere Felder**; Spalten ohne Feld nennt OpenBuch darüber. Die Vorschau rechnet nach jeder Änderung neu.
+5. **Übernehmen.** Der Knopf nennt, wie viele Datensätze neu angelegt werden, bei [Kontakten aus DATEV](#kontakte-aus-datev) samt den bestätigten Vorschlägen. Danach steht da, wie viele übernommen und wie viele übersprungen wurden.
 
 ## Datei
 
@@ -43,11 +44,11 @@ Ein Text, der mit `=` oder `@` beginnt, oder mit `+` oder `-` und danach nicht n
 
 ## Dubletten und Fehler
 
-Haben legt nichts doppelt an. Bei Artikeln kannst du zusätzlich wählen, ob vorhandene Artikel aktualisiert werden sollen:
+Haben legt nichts doppelt an. Bei Kontakten und Artikeln kannst du zusätzlich wählen, ob vorhandene [aktualisiert](#vorhandene-kontakte-aktualisieren) werden sollen:
 
 - **Dublette:** Gibt es den Datensatz schon in Haben (auch archiviert) oder steht er weiter oben in derselben Datei, überspringt Haben die Zeile. Die Vorschau nennt das Merkmal, etwa „Gibt es schon (Kundennummer 10001)“ oder „Wie Zeile 3 (E-Mail …)“.
 - **Trotzdem anlegen:** Teilt ein Kontakt nur die E-Mail-Adresse mit einem anderen, etwa zwei Firmen derselben Person, wählst du ihn in der Vorschau mit **Trotzdem anlegen**, einzeln oder alle auf einmal. Stimmt noch etwas überein, auch mit einer neuen Zeile weiter unten, nennt die Vorschau dieses Merkmal, und die Zeile bleibt übersprungen.
-- **Fehler:** Zeilen mit Fehlern übernimmt Haben nicht; die Vorschau nennt jeden Fehler mit dem Feld. Korrigiere die Datei und lade sie noch einmal: Was schon übernommen ist, zählt dann als Dublette.
+- **Fehler:** Zeilen mit Fehlern übernimmt Haben nicht; die Vorschau nennt jeden Fehler mit dem Feld. **Fehlerhafte Zeilen als CSV** lädt nur diese Zeilen herunter, mit dem Grund in einer Spalte am Ende. Korrigiere sie dort oder in der ganzen Datei und lade sie noch einmal: Was schon übernommen ist, zählt dann als Dublette.
 - **Alles oder nichts:** Alle neuen Zeilen entstehen in einer Transaktion. Scheitert eine beim Speichern, wird keine angelegt.
 - Die Vorschau zeigt bis zu 200 Zeilen, Fehler und Dubletten zuerst, dann neue Zeilen mit einem Hinweis; Vorschläge aus [DATEV-Stammdaten](#kontakte-aus-datev) und Kontakte, die du trotzdem anlegen kannst, stehen immer alle darin.
 - Jede angelegte Zeile steht wie beim Anlegen von Hand im Änderungsprotokoll.
@@ -73,7 +74,7 @@ Bei Kontakten zählt auch der Name, wie beim [Abruf im Umzug](umzug.md#schritt-2
 | Kreditor | Kreditorennummer, Kreditor, Kreditorenkonto | DATEV-Personenkonto, nur Ziffern, 70000 bis 99999; macht wie die Lieferantennummer zum Lieferanten |
 | Firma | Firmenname, Firma, Unternehmen, Name | Fehlt sie, gilt „Vorname Nachname“; ohne beides ist die Zeile fehlerhaft |
 | Vorname, Nachname | Vorname, Nachname | |
-| Adresszusatz, Straße, PLZ, Ort, Land | Adresszusatz, Zusatz, Straße, PLZ, Ort, Land, auch „Straße (Rechnungsadresse)“ … und „Straße 1“ … wie bei Lexware Office | In Deutschland, also auch bei leerem Land, hat die PLZ fünf Ziffern, wie im Formular; sonst ist die Zeile fehlerhaft. Land siehe [Werte](#werte). Die Lieferadresse („… (Lieferadresse)“, „Straße 2“ …) übernimmt Haben nicht |
+| Adresszusatz, Straße, PLZ, Ort, Land | Adresszusatz, Zusatz, Straße, PLZ, Ort, Land, auch „Straße (Rechnungsadresse)“ … und „Straße 1“ … wie bei Lexware Office | In Deutschland, also auch bei leerem Land, hat die PLZ fünf Ziffern, wie im Formular; sonst ist die Zeile fehlerhaft. Land siehe [Werte](#werte). Die Lieferadresse („… (Lieferadresse)“, „Straße 2“ …) wird eine [weitere Anschrift](#weitere-angaben) |
 | E-Mail | E-Mail, Email, E-Mail-Adresse, Geschäftlich (E-Mail), E-Mail 1 | Mehrere Adressen mit Komma oder Semikolon, höchstens fünf; die Adressen bekommen den Zweck **Allgemein** (wie das Feld `email` der API) |
 | Telefon | Telefon, Telefonnummer, Rufnummer, Geschäftlich (Rufnummer), Telefon 1 | Ziffern, Leerzeichen und `+ ( ) / - .`, wie im Formular; ein `'` am Anfang, mit dem die Exporte von Haben und sevDesk Telefonnummern als Text kennzeichnen, fällt weg |
 | USt-IdNr. | USt-IdNr., USt-ID, Umsatzsteuer-ID, Umsatzsteuer ID, Umsatzsteuernummer | Form wie `DE123456789`; die deutsche auch mit Prüfziffer (ISO 7064) und ohne 0 nach `DE`. Ob sie erteilt ist, bestätigt das BZSt auf der [Detailseite des Kontakts](kontakte.md#ust-idnr-beim-bzst-bestätigen); der Import fragt nicht an |
@@ -81,6 +82,36 @@ Bei Kontakten zählt auch der Name, wie beim [Abruf im Umzug](umzug.md#schritt-2
 | Leitweg-ID | Leitweg-ID | |
 | Rolle | Rolle, Typ, Kontaktart | „Kunde“, „Lieferant“ oder beides. Ohne Spalte: Lieferant, wenn nur eine Lieferantennummer oder ein Kreditor dasteht, beides bei Nummern für beide Rollen, sonst Kunde. Hat die Datei eine Spalte Lieferantennummer, aber keine Kundennummer (Lieferanten-Vorlage von Lexware Office), ist auch eine Zeile ohne Nummer ein Lieferant |
 | Tags | Tags, Tag, Schlagwörter | Mehrere mit Komma getrennt, wie in `stammdaten/kontakte.csv` im [Jahresexport](exporte.md#jahresexport). Fehlende [Tags](kontakte.md#tags) legt Haben an. Einen Namen über 40 Zeichen kürzt Haben, mit Hinweis in der Vorschau |
+
+### Weitere Angaben
+
+Diese Spalten liest OpenBuch zusätzlich, auch unter den Namen aus anderen Programmen:
+
+| Angabe | Spalten der Vorlage | Ergebnis |
+| --- | --- | --- |
+| Privatperson | Anrede, Titel, Vorname, Nachname ohne Firma | Kontakt mit Namen in Teilen, für die [Anrede](kontakte.md) in Texten |
+| Kennungen | Steuernummer, GLN | wie im Formular geprüft; die GLN hat 13 Ziffern und eine Prüfziffer |
+| Weitere E-Mail und Telefon | E-Mail (Büro), E-Mail (privat), Weitere E-Mail, Mobiltelefon, Telefon (Büro), Telefon (privat), Weiteres Telefon, Fax | Kontaktwege; Telefonnummern mit ihrem Zweck, E-Mail-Adressen mit dem Zweck **Allgemein** (siehe unten) |
+| Webseite | Webseite | Kontaktweg |
+| Lieferanschrift | Lieferanschrift: Empfänger, Zusatz, Straße, PLZ, Ort, Land | weitere Anschrift für die Lieferung; ohne Empfänger gilt der Name des Kontakts |
+| Bank | IBAN, BIC, Kontoinhaber, Bank | Bankverbindung; ohne IBAN bleiben die übrigen weg, mit Hinweis |
+| Zahlungsziel | Zahlungsziel in Tagen | Vorgabe für neue Rechnungen an den Kontakt |
+| Notiz | Notiz | Notiz am Kontakt |
+| Ansprechpartner | Ansprechpartner: Anrede, Titel, Vorname, Nachname, Funktion, Telefon, E-Mail | Person an der Firma |
+
+**Mehrere Ansprechpartner:** Gib jeder Person eine eigene Zeile mit derselben Kunden- oder Lieferantennummer oder derselben Firma. OpenBuch fasst die Zeilen zu einem Kontakt zusammen; die Vorschau nennt die Personen.
+
+**E-Mail ohne Zweck:** Alle Adressen aus der Datei bekommen den Zweck **Allgemein**, und an ihn gehen Rechnungen und Angebote. Soll nur eine Adresse Belege bekommen, setz ihr nach dem Import am Kontakt den Zweck **Rechnungen**.
+
+### Vorhandene Kontakte aktualisieren
+
+Mit **Vorhandene Kontakte: Vorhandene aktualisieren** ändert der Import auch, was es schon gibt. Die Vorschau zeigt je Zeile, was vorher am Kontakt stand und was danach.
+
+- **Gefunden** wird ein Kontakt an Kunden-, Lieferanten-, Debitoren- oder Kreditorennummer, dann an der USt-IdNr., zuletzt am genau gleichen Namen. Passen mehrere, ist die Zeile ein Fehler.
+- **Leere Zellen ändern nichts.** Eine gefüllte ersetzt den alten Wert.
+- **Nummern bleiben:** Kundennummer, Lieferantennummer und Personenkonten eines vorhandenen Kontakts ändert der Import nie.
+- **Dazu statt ersetzt:** Rollen, Tags, weitere Anschriften und Ansprechpartner kommen nur hinzu. Eine andere IBAN wird eine weitere Bankverbindung; bevorzugt bleibt die bisherige.
+- **Zweimal dieselbe Datei** ändert beim zweiten Mal nichts.
 
 Rechnungsformat, Sprache und Skonto übernimmt Haben nicht; sie stehen wie bei einem neuen Kontakt auf „wie in den Einstellungen“, Deutsch und der Vorgabe aus den Firmendaten.
 
@@ -132,7 +163,7 @@ Liegt der neue Einzelpreis unter einem festen [Kundenrabatt](rechnungen-texte.md
 | Beschreibung | Beschreibung, Langtext | Mehrzeilig, bis 2000 Zeichen; der Text zur Position |
 | Bezeichnung englisch | Bezeichnung englisch, Bezeichnung EN, Englische Bezeichnung | Für [Rechnungen auf Englisch](rechnungen.md#rechnungen-auf-englisch); leer ist die deutsche |
 | Beschreibung englisch | Beschreibung englisch, Beschreibung EN, Englische Beschreibung | Mehrzeilig, bis 2000 Zeichen; leer ist die deutsche |
-| Einheit | Einheit, Mengeneinheit | Std., Tag, Monat, Stk., Psch. oder km, auch ausgeschrieben („Stunde“, „Stück“, „pauschal“), oder eine [eigene Einheit](rechnungen-texte.md#eigene-einheiten) mit ihrer Bezeichnung; eine neue legst du vor dem Import an. Leer ist Stück |
+| Einheit | Einheit, Mengeneinheit | Std., Tag, Monat, Stk., Psch. oder km, auch ausgeschrieben („Stunde“, „Stück“, „pauschal“), oder eine [eigene Einheit](rechnungen-texte.md#eigene-einheiten) mit ihrer Bezeichnung. Kommen neue vor, fragt die Vorschau einmal, ob der Import sie anlegen soll. Leer ist Stück |
 | Nettopreis | Nettopreis, Preis netto, Einzelpreis, Preis | |
 | Bruttopreis | Bruttopreis, Preis brutto | Nur ohne Nettopreis: dann ein Artikel mit Endpreis |
 | Steuersatz | Umsatzsteuer, Steuersatz, Steuerart, USt, MwSt | Pflicht, ohne stille Vorgabe: Kleinunternehmer brauchen 0 %, alle anderen meist 19 % |

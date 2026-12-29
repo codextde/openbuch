@@ -1,20 +1,25 @@
 import {
+  anzeigename,
+  emailText,
   fitTagName,
   isValidGermanUstId,
   isValidIban,
-  joinEmails,
+  istPersonenname,
+  kommunikationAusText,
   normalizeUstId,
   parsePersonenkonto,
   plzProblem,
   splitEmails,
   TAG_NAME_MAX,
   tagName,
+  telefonText,
 } from "@haben/core";
 import { KONTAKT_ZUSATZFELDER } from "./kontakt-felder.ts";
+import { ansprechpartner, type ImportPerson, kontaktZusatz, type KontaktZusatz } from "./kontakt-werte.ts";
 import { type ColumnMapping, type ImportField, rowReader } from "./mapping.ts";
 import { type DuplicateKey, duplicateKey, type PlannedRow, planRows, type RowCandidate } from "./plan.ts";
 import type { CsvTable } from "./read.ts";
-import { parseImportCountry, parseImportTelefon } from "./values.ts";
+import { parseImportCountry } from "./values.ts";
 
 /**
  * Kontakte aus CSV. Die Spaltennamen folgen der Mustervorlage von Lexware Office („Kundennummer“, „Firmenname“,
@@ -23,7 +28,7 @@ import { parseImportCountry, parseImportTelefon } from "./values.ts";
  * Kontakt-Export („Straße 1“, „E-Mail 1“, „Umsatzsteuernummer“ …, Lexware-Hilfe „Kontakte beim Account-Wechsel
  * übertragen“: https://help.lexware.de/de-form/articles/548116-kontakte-beim-account-wechsel-ubertragen-export-und-import-in-lexware-office)
  * und den Feldern der Lexware-API (companyName, firstName …), dazu den üblichen Namen aus Excel-Listen. Von zwei
- * Adressen gilt die Rechnungsadresse (Vorlage) bzw. Adresse 1 (Export); die Lieferadresse übernimmt Haben nicht.
+ * Adressen gilt die Rechnungsadresse (Vorlage) bzw. Adresse 1 (Export); die Lieferadresse liest kontakt-werte.ts.
  */
 export const CONTACT_FIELDS = [
   {
@@ -55,8 +60,8 @@ export const CONTACT_FIELDS = [
     hint: "Fehlt sie, wird der Name aus Vor- und Nachname gebildet",
     aliases: ["Firmenname", "Firma", "Unternehmen", "Unternehmensname", "Name des Unternehmens", "Organisation", "Name", "companyName"],
   },
-  { key: "vorname", label: "Vorname", aliases: ["Vorname", "Vorname Ansprechpartner", "firstName"] },
-  { key: "nachname", label: "Nachname", aliases: ["Nachname", "Nachname Ansprechpartner", "Familienname", "lastName"] },
+  { key: "vorname", label: "Vorname", aliases: ["Vorname", "firstName"] },
+  { key: "nachname", label: "Nachname", aliases: ["Nachname", "Familienname", "lastName"] },
   {
     key: "strasse",
     label: "Straße",
@@ -188,81 +193,124 @@ const readAddress = (text: (key: string) => string) => ({
   ort: text("ort"),
 });
 
-export function contactCandidates(table: CsvTable, mapping: ColumnMapping): RowCandidate<ContactRow>[] {
-  const supplierFile = mapping.lieferantennummer != null && mapping.kundennummer == null;
-  return table.rows.map((row) => {
-    const read = rowReader(row, mapping, CONTACT_FIELDS, table.header.length);
-    const { errors } = read;
-    const firma = read.text("firma");
-    const person = [read.text("vorname"), read.text("nachname")].filter(Boolean).join(" ");
-    const name = firma || person;
-    if (!name) errors.push("Name fehlt (Firma oder Vor- und Nachname)");
-    const kundennummer = read.text("kundennummer");
-    const lieferantennummer = read.text("lieferantennummer");
-    const land = parseImportCountry(read.raw("land"));
-    if (!land.ok) errors.push(land.error);
-    const plzFehler = land.ok ? plzProblem(land.value, read.text("plz")) : null;
-    if (plzFehler) errors.push(`PLZ: ${plzFehler}`);
-    const rawUstId = read.raw("ustId");
-    const ustProblem = rawUstId ? ustIdImportProblem(rawUstId) : null;
-    if (ustProblem) errors.push(ustProblem);
-    const rawIban = read.raw("iban");
-    if (rawIban && !isValidIban(rawIban)) errors.push(`IBAN: „${rawIban}“ ist ungültig (Prüfziffer oder Länge)`);
-    const telefon = parseImportTelefon(read.raw("telefon"));
-    if (!telefon.ok) errors.push(telefon.error);
-    const debitor = parsePersonenkonto("debitor", read.text("debitorNr"));
-    if (!debitor.ok) errors.push(debitor.error);
-    const kreditor = parsePersonenkonto("kreditor", read.text("kreditorNr"));
-    if (!kreditor.ok) errors.push(kreditor.error);
-    // Ein Debitor macht zum Kunden, ein Kreditor zum Lieferanten, wie die Kunden- bzw. Lieferantennummer
-    const role = roles(
-      read.raw("rolle"),
-      kundennummer || (debitor.ok && debitor.value ? String(debitor.value) : ""),
-      lieferantennummer || (kreditor.ok && kreditor.value ? String(kreditor.value) : ""),
-      supplierFile,
-    );
-    if (typeof role === "string") errors.push(role);
-    // Mehrere Adressen in einer Zelle getrennt mit Komma oder Semikolon, gespeichert wie im Formular mit „, “
-    const emails = joinEmails(splitEmails(read.text("email")));
-    const ustId = rawUstId ? normalizeUstId(rawUstId) : "";
-    // Alle Texte vor der Entscheidung lesen: auch eine Formel in der Straße macht die Zeile fehlerhaft
-    const address = { ...readAddress(read.text), leitwegId: read.text("leitwegId") };
-    const { tags, hint } = parseTags(read.text("tags"));
-    const value: ContactRow | null =
-      errors.length > 0 || typeof role === "string" || !land.ok || !telefon.ok || !debitor.ok || !kreditor.ok
+/** Zeile eines Kontakts mit allem, was contactSchema nicht kennt; `lines` nennt auch die Zeilen seiner weiteren Personen */
+export interface KontaktZeile extends RowCandidate<ContactRow> {
+  lines: number[];
+  zusatz: KontaktZusatz;
+  personen: ImportPerson[];
+  /** Die Person dieser Zeile und ob sie sonst keinen Namen nennt: Dann gehört sie zu einem Kontakt mit derselben Nummer */
+  person: ImportPerson | null;
+  ohneNamen: boolean;
+  /** Felder mit einem Wert in der Zeile; nur sie ändern beim Aktualisieren etwas */
+  gefuellt: ReadonlySet<string>;
+}
+
+function kontaktZeile(row: CsvTable["rows"][number], mapping: ColumnMapping, width: number, supplierFile: boolean): KontaktZeile {
+  const read = rowReader(row, mapping, CONTACT_FIELDS, width);
+  const { errors } = read;
+  const firma = read.text("firma");
+  const person = { anrede: read.text("anrede"), titel: read.text("titel"), vorname: read.text("vorname"), nachname: read.text("nachname") };
+  const wer = ansprechpartner(read, firma, person);
+  const ohneNamen = !firma && !istPersonenname(person);
+  // Eine Zeile, die nur einen Ansprechpartner nennt, ist für sich allein diese Privatperson
+  const privat = firma ? null : ohneNamen ? (wer?.person ?? null) : person;
+  const name = firma || (privat ? anzeigename(privat) : "");
+  if (!name) errors.push(NAME_FEHLT);
+  const kundennummer = read.text("kundennummer");
+  const lieferantennummer = read.text("lieferantennummer");
+  const land = parseImportCountry(read.raw("land"));
+  if (!land.ok) errors.push(land.error);
+  const plzFehler = land.ok ? plzProblem(land.value, read.text("plz")) : null;
+  if (plzFehler) errors.push(`PLZ: ${plzFehler}`);
+  const rawUstId = read.raw("ustId");
+  const ustProblem = rawUstId ? ustIdImportProblem(rawUstId) : null;
+  if (ustProblem) errors.push(ustProblem);
+  const rawIban = read.raw("iban");
+  if (rawIban && !isValidIban(rawIban)) errors.push(`IBAN: „${rawIban}“ ist ungültig (Prüfziffer oder Länge)`);
+  const debitor = parsePersonenkonto("debitor", read.text("debitorNr"));
+  if (!debitor.ok) errors.push(debitor.error);
+  const kreditor = parsePersonenkonto("kreditor", read.text("kreditorNr"));
+  if (!kreditor.ok) errors.push(kreditor.error);
+  // Ein Debitor macht zum Kunden, ein Kreditor zum Lieferanten, wie die Kunden- bzw. Lieferantennummer
+  const role = roles(
+    read.raw("rolle"),
+    kundennummer || (debitor.ok && debitor.value ? String(debitor.value) : ""),
+    lieferantennummer || (kreditor.ok && kreditor.value ? String(kreditor.value) : ""),
+    supplierFile,
+  );
+  if (typeof role === "string") errors.push(role);
+  const ustId = rawUstId ? normalizeUstId(rawUstId) : "";
+  const iban = rawIban.replace(/\s+/g, "").toUpperCase();
+  // Alle Texte vor der Entscheidung lesen: auch eine Formel in der Straße macht die Zeile fehlerhaft
+  const address = readAddress(read.text);
+  const leitwegId = read.text("leitwegId");
+  const { tags, hint } = parseTags(read.text("tags"));
+  const hinweise = hint ? [hint] : [];
+  const zusatz = kontaktZusatz(read, { name, person: privat, iban, anschrift: { ...address, land: land.ok ? land.value : "" } }, hinweise);
+  if (ohneNamen && wer && zusatz.kommunikation.length === 0) zusatz.kommunikation = kommunikationAusText(wer);
+  const email = emailText(zusatz.kommunikation);
+  const nummern = { kundennummer, lieferantennummer, debitorNr: debitor.ok ? debitor.value : null, kreditorNr: kreditor.ok ? kreditor.value : null };
+  return {
+    line: row.line,
+    lines: [row.line],
+    title: name || "(ohne Name)",
+    value:
+      errors.length > 0 || typeof role === "string" || !land.ok
         ? null
-        : {
-            kundennummer,
-            lieferantennummer,
-            name,
-            ...address,
-            land: land.value,
-            email: emails,
-            telefon: telefon.value,
-            ustId,
-            iban: rawIban.replace(/\s+/g, "").toUpperCase(),
-            ...role,
-            debitorNr: debitor.value,
-            kreditorNr: kreditor.value,
-            tags,
-          };
-    return {
-      line: row.line,
-      title: name || "(ohne Name)",
-      value,
-      errors,
-      hint,
-      keys: contactKeys({
-        kundennummer,
-        lieferantennummer,
-        name,
-        email: emails,
-        ustId,
-        debitorNr: debitor.ok ? debitor.value : null,
-        kreditorNr: kreditor.ok ? kreditor.value : null,
-      }),
-    };
-  });
+        : { ...nummern, name, ...address, leitwegId, land: land.value, email, telefon: telefonText(zusatz.kommunikation), ustId, iban, ...role, tags },
+    errors,
+    hint: hinweise.join("; ") || null,
+    keys: contactKeys({ ...nummern, name, email, ustId }),
+    zusatz,
+    personen: wer && !ohneNamen ? [wer] : [],
+    person: wer,
+    ohneNamen,
+    gefuellt: new Set(CONTACT_FIELDS.map((f) => f.key).filter((key) => read.raw(key) !== "")),
+  };
+}
+
+const NAME_FEHLT = "Name fehlt (Firma oder Vor- und Nachname)";
+
+/** Woran eine weitere Zeile desselben Kontakts zu erkennen ist: an einer Nummer, ohne eine am Namen */
+const zeilenSchluessel = ({ keys }: KontaktZeile) => {
+  const nummer = keys.find((k) => k.label.endsWith("nummer") || k.label === "Debitor" || k.label === "Kreditor");
+  const key = nummer ?? keys.find((k) => k.label === "Name");
+  return key && `${key.label} ${key.value}`;
+};
+
+/**
+ * Eine Zeile je Kontakt. Eine weitere Zeile mit derselben Nummer (ohne Nummer demselben Namen) und einem Ansprechpartner
+ * bringt dem Kontakt nur diese Person; ihr Name darf dann fehlen.
+ */
+export function contactCandidates(table: CsvTable, mapping: ColumnMapping): KontaktZeile[] {
+  const supplierFile = mapping.lieferantennummer != null && mapping.kundennummer == null;
+  const jeSchluessel = new Map<string, KontaktZeile>();
+  const kontakte: KontaktZeile[] = [];
+  for (const row of table.rows) {
+    const zeile = kontaktZeile(row, mapping, table.header.length, supplierFile);
+    const schluessel = zeilenSchluessel(zeile);
+    const erste = schluessel === undefined ? undefined : jeSchluessel.get(schluessel);
+    const { person } = zeile;
+    const gleicherName = zeile.ohneNamen || zeile.title.toLowerCase() === erste?.title.toLowerCase();
+    if (erste && person && gleicherName && zeile.errors.length === 0) {
+      if (erste.errors.length > 0) kontakte.push({ ...zeile, title: erste.title, value: null, errors: [`Gehört zu Zeile ${erste.line}, die fehlerhaft ist`] });
+      else weiterePerson(erste, person, row.line);
+    } else {
+      kontakte.push(zeile);
+      if (schluessel !== undefined && !erste) jeSchluessel.set(schluessel, zeile);
+    }
+  }
+  return kontakte;
+}
+
+const personenSchluessel = ({ person }: ImportPerson) => anzeigename(person).toLowerCase();
+
+function weiterePerson(kontakt: KontaktZeile, person: ImportPerson, line: number) {
+  kontakt.lines.push(line);
+  if (kontakt.personen.some((p) => personenSchluessel(p) === personenSchluessel(person))) return;
+  kontakt.personen.push(person);
+  const ohneZahl = (kontakt.hint ?? "").split("; ").filter((h) => h && !/^\d+ Ansprechpartner$/.test(h));
+  kontakt.hint = [...ohneZahl, `${kontakt.personen.length} Ansprechpartner`].join("; ");
 }
 
 const EMAIL_KEY = "E-Mail";

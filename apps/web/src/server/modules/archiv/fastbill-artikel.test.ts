@@ -84,6 +84,8 @@ describe.skipIf(!testDatabaseUrl)("Artikel aus FastBill (Postgres)", () => {
       confirm: [],
       createNew: [],
       existingArticles: "ueberspringen",
+      existingContacts: "ueberspringen",
+      createUnits: false,
     });
 
   it("verlangt hinterlegte Zugangsdaten", async () => {

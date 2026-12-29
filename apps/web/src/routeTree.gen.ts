@@ -130,6 +130,7 @@ import { Route as ApiFahrtenbuchFormatRouteImport } from './routes/api/fahrtenbu
 import { Route as ApiFristenKalenderRouteImport } from './routes/api/fristen/kalender'
 import { Route as ApiGesellschafterbeschlussIdRouteImport } from './routes/api/gesellschafterbeschluss/$id'
 import { Route as ApiHinterlegungJahrRouteImport } from './routes/api/hinterlegung/$jahr'
+import { Route as ApiImportVorlageDateiRouteImport } from './routes/api/import-vorlage/$datei'
 import { Route as ApiKasseFormatRouteImport } from './routes/api/kasse/$format'
 import { Route as ApiKassenbelegIdRouteImport } from './routes/api/kassenbeleg/$id'
 import { Route as ApiKontenJahrRouteImport } from './routes/api/konten/$jahr'
@@ -815,6 +816,11 @@ const ApiHinterlegungJahrRoute = ApiHinterlegungJahrRouteImport.update({
   path: '/api/hinterlegung/$jahr',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiImportVorlageDateiRoute = ApiImportVorlageDateiRouteImport.update({
+  id: '/api/import-vorlage/$datei',
+  path: '/api/import-vorlage/$datei',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiKasseFormatRoute = ApiKasseFormatRouteImport.update({
   id: '/api/kasse/$format',
   path: '/api/kasse/$format',
@@ -1265,6 +1271,7 @@ export interface FileRoutesByFullPath {
   '/api/fristen/kalender': typeof ApiFristenKalenderRoute
   '/api/gesellschafterbeschluss/$id': typeof ApiGesellschafterbeschlussIdRoute
   '/api/hinterlegung/$jahr': typeof ApiHinterlegungJahrRoute
+  '/api/import-vorlage/$datei': typeof ApiImportVorlageDateiRoute
   '/api/kasse/$format': typeof ApiKasseFormatRoute
   '/api/kassenbeleg/$id': typeof ApiKassenbelegIdRoute
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
@@ -1451,6 +1458,7 @@ export interface FileRoutesByTo {
   '/api/fristen/kalender': typeof ApiFristenKalenderRoute
   '/api/gesellschafterbeschluss/$id': typeof ApiGesellschafterbeschlussIdRoute
   '/api/hinterlegung/$jahr': typeof ApiHinterlegungJahrRoute
+  '/api/import-vorlage/$datei': typeof ApiImportVorlageDateiRoute
   '/api/kasse/$format': typeof ApiKasseFormatRoute
   '/api/kassenbeleg/$id': typeof ApiKassenbelegIdRoute
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
@@ -1639,6 +1647,7 @@ export interface FileRoutesById {
   '/api/fristen/kalender': typeof ApiFristenKalenderRoute
   '/api/gesellschafterbeschluss/$id': typeof ApiGesellschafterbeschlussIdRoute
   '/api/hinterlegung/$jahr': typeof ApiHinterlegungJahrRoute
+  '/api/import-vorlage/$datei': typeof ApiImportVorlageDateiRoute
   '/api/kasse/$format': typeof ApiKasseFormatRoute
   '/api/kassenbeleg/$id': typeof ApiKassenbelegIdRoute
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
@@ -1827,6 +1836,7 @@ export interface FileRouteTypes {
     | '/api/fristen/kalender'
     | '/api/gesellschafterbeschluss/$id'
     | '/api/hinterlegung/$jahr'
+    | '/api/import-vorlage/$datei'
     | '/api/kasse/$format'
     | '/api/kassenbeleg/$id'
     | '/api/konten/$jahr'
@@ -2013,6 +2023,7 @@ export interface FileRouteTypes {
     | '/api/fristen/kalender'
     | '/api/gesellschafterbeschluss/$id'
     | '/api/hinterlegung/$jahr'
+    | '/api/import-vorlage/$datei'
     | '/api/kasse/$format'
     | '/api/kassenbeleg/$id'
     | '/api/konten/$jahr'
@@ -2200,6 +2211,7 @@ export interface FileRouteTypes {
     | '/api/fristen/kalender'
     | '/api/gesellschafterbeschluss/$id'
     | '/api/hinterlegung/$jahr'
+    | '/api/import-vorlage/$datei'
     | '/api/kasse/$format'
     | '/api/kassenbeleg/$id'
     | '/api/konten/$jahr'
@@ -2333,6 +2345,7 @@ export interface RootRouteChildren {
   ApiFristenKalenderRoute: typeof ApiFristenKalenderRoute
   ApiGesellschafterbeschlussIdRoute: typeof ApiGesellschafterbeschlussIdRoute
   ApiHinterlegungJahrRoute: typeof ApiHinterlegungJahrRoute
+  ApiImportVorlageDateiRoute: typeof ApiImportVorlageDateiRoute
   ApiKasseFormatRoute: typeof ApiKasseFormatRoute
   ApiKassenbelegIdRoute: typeof ApiKassenbelegIdRoute
   ApiKontenJahrRoute: typeof ApiKontenJahrRoute
@@ -3227,6 +3240,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHinterlegungJahrRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/import-vorlage/$datei': {
+      id: '/api/import-vorlage/$datei'
+      path: '/api/import-vorlage/$datei'
+      fullPath: '/api/import-vorlage/$datei'
+      preLoaderRoute: typeof ApiImportVorlageDateiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/kasse/$format': {
       id: '/api/kasse/$format'
       path: '/api/kasse/$format'
@@ -3939,6 +3959,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFristenKalenderRoute: ApiFristenKalenderRoute,
   ApiGesellschafterbeschlussIdRoute: ApiGesellschafterbeschlussIdRoute,
   ApiHinterlegungJahrRoute: ApiHinterlegungJahrRoute,
+  ApiImportVorlageDateiRoute: ApiImportVorlageDateiRoute,
   ApiKasseFormatRoute: ApiKasseFormatRoute,
   ApiKassenbelegIdRoute: ApiKassenbelegIdRoute,
   ApiKontenJahrRoute: ApiKontenJahrRoute,

@@ -9,11 +9,13 @@
 export {
   applyArticleUpdateImport,
   insertImportedArticles,
-  insertImportedContacts,
   planArticleImport,
   planArticleUpdateImport,
   planContactImport,
 } from "./csv-import.ts";
+export { gepruefteKontakte, importierteKontakteAnlegen } from "./kontakt-import.ts";
+export { applyContactUpdateImport, planContactUpdateImport } from "./kontakt-import-aktualisieren.ts";
+export { einheitenAnlegen } from "./einheiten-import.ts";
 export { applyDatevContactImport, planDatevContactImport, type DatevContactImportPlan } from "./datev-kontakte-import.ts";
 export { assertKnownUnit, createUnit, listUnits, loadUnitCodes, setUnitArchived, UnitError, type Unit } from "./units.ts";
 export {
