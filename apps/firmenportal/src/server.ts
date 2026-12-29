@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { type PortalZeile, portalFirmenFuer, ssoEinstieg } from "@haben/core";
+import { type PortalZeile, portalFirmenFuer, siehtPortalFirma, ssoEinstieg } from "@haben/core";
 import type { PortalConfig } from "./env.ts";
 import type { Firmenstand } from "./firmenliste.ts";
 import { type Begrenzer, begrenzer, clientAdresse } from "./grenze.ts";
@@ -25,8 +25,8 @@ import {
 } from "./sitzung.ts";
 
 /*
- * Das Firmenportal (#504, Stufe 2): Anmeldung per SSO, danach die Firmen, in deren Inhaber-Gruppe die Person ist, als Links
- * auf ihre Instanzen. Keine Datenbank, keine Buchhaltungsdaten, kein Proxy: Die Instanz meldet beim selben
+ * Das Firmenportal (#504, Stufe 2): Anmeldung per SSO, danach die Firmen, in deren Gruppe der Inhaber oder der Steuerberatung die Person
+ * ist, als Links auf ihre Instanzen. Keine Datenbank, keine Buchhaltungsdaten, kein Proxy: Die Instanz meldet beim selben
  * Anmeldedienst selbst an.
  */
 
@@ -111,7 +111,7 @@ async function callback(config: PortalConfig, request: Request, jetzt: number): 
   const meta = await entdecken(config, jetzt);
   const { sub, gruppen, anzeige, idToken } = await abschliessen(config, meta, url.search, gespeichert.ablauf);
   const eigene = new Set(gruppen);
-  const auswahl = auswahlAus(config.firmen.map((firma) => eigene.has(firma.gruppe)));
+  const auswahl = auswahlAus(config.firmen.map((firma) => siehtPortalFirma(eigene, firma)));
   const sitzung = signieren(config.secret, { typ: "sitzung", sitzung: { sub, anzeige, auswahl, liste: listenAbdruck(config.firmen) } }, jetzt + SITZUNG_MS);
   const cookies = [...ohneAblauf, cookieSetzen(SITZUNG_COOKIE, sitzung, SITZUNG_MS)];
   // Ein Cookie trägt höchstens 4096 Byte; ein größeres ID-Token (viele Gruppen) geht nicht mit, dann ohne id_token_hint
