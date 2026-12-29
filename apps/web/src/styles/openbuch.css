@@ -41,6 +41,85 @@
 .lohn-verlauf p { margin: 0; }
 .lohn-verlauf li li { color: var(--ink-2); overflow-wrap: anywhere; }
 @media (max-width: 640px) { .lohn-woche { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Lohnbuchung (components/lohnbuero): eine Zeile je Summe; die Feldnamen stehen nur an der ersten Zeile, wie Spaltenköpfe */
+.lohndatei { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.lohndatei > p { flex: 1 1 280px; }
+.lohnblock > p { margin: -8px 0 0; }
+.lohnzeilen { display: flex; flex-direction: column; gap: 8px; }
+.lohnzeile { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 140px var(--control-h); gap: 8px; align-items: start; }
+.lohnzeile.mit-kost { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 140px var(--control-h); }
+.lohnzeile .field { margin: 0; }
+.lohnzeile .lohnzeile-betrag input { text-align: right; }
+.lohnzeile:first-child > .btn-icon { margin-top: calc(1.5em + 4px); }
+.lohnzeile:not(:first-child) > .field > .field-label, .lohnzeile:not(:first-child) .lohnzeile-kost .field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lohnzeile-kost { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lohnzeile-ust { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; max-width: 480px; }
+.lohnzeile-ust > p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; }
+.lohnblock-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.lohnblock-summe { margin: 0 calc(var(--control-h) + 8px) 0 auto; font-size: 14px; }
+.lohnbuchung-ende { display: flex; flex-direction: column; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--line); }
+.lohnbuchung-ende > p { margin: 0; }
+.lohnbuchung-ende + .form-footer { border-top: 0; padding-top: 0; }
+.lohnposten-liste, .lohn-unterlagen { list-style: none; margin: 0; padding: 0; }
+.lohnposten { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.lohnposten:first-child { border-top: 0; }
+.lohnposten > p { margin: 0; }
+.lohnposten-kopf { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.lohn-offen { grid-template-columns: minmax(0, 1fr); }
+.lohn-offen > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.lohn-offen dt { color: var(--ink); font-size: 14px; }
+.lohn-zeile-info { display: block; font-weight: 400; }
+.lohn-unterlagen { display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .lohnzeilen { gap: 16px; }
+  .lohnzeile, .lohnzeile.mit-kost { grid-template-columns: minmax(0, 1fr) 120px var(--control-h); }
+  .lohnzeile > .lohnzeile-art, .lohnzeile > .lohnzeile-kost { grid-column: 1 / -1; }
+  .lohnzeile > .lohnzeile-kost:empty { display: none; }
+  .lohnbuchung-ende { padding-inline: var(--card-pad); }
+  .lohnposten { grid-template-columns: minmax(0, 1fr); }
+}
+/* Saldenliste: Schalter für leere Konten und die Liste der Kategorien */
+.konten-optionen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin: 12px 0; }
+/* „Alle Kategorien“ (components/kategorien): Suche und Knopfzeile stehen, dazwischen scrollt die Liste */
+.form-dialog:has(> .kategorie-fenster) { width: min(680px, calc(100vw - 32px)); height: min(760px, calc(100dvh - 32px)); }
+.form-dialog > .kategorie-fenster { overflow: hidden; }
+.kategorie-fenster > .field { flex: none; }
+.kategorie-liste { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; margin-inline: calc(-1 * var(--dialog-pad)); padding: 0 var(--dialog-pad) 16px; border-top: 1px solid var(--line); }
+.kategorie-liste > p { margin: 16px 0 0; }
+.kategorie-liste h3 { margin: 20px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.kategorie-liste ul { list-style: none; margin: 0; padding: 0; }
+.kategorie-eintrag { border-top: 1px solid var(--line); }
+.kategorie-eintrag:first-child { border-top: 0; }
+.kategorie-kopf { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.kategorie-kopf > svg { flex: none; margin-top: 4px; color: var(--muted); }
+.kategorie-kopf > span { display: flex; flex-direction: column; min-width: 0; }
+.kategorie-kopf:hover .kategorie-name { text-decoration: underline; text-underline-offset: 3px; }
+.kategorie-name { font-weight: 500; }
+.kategorie-mehr { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 0 0 16px 24px; }
+.kategorie-mehr dl { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 8px 16px; margin: 0; }
+.kategorie-mehr dt { color: var(--muted); }
+.kategorie-mehr dd { margin: 0; }
+.kategorie-dateien { margin-right: auto; }
+@media (max-width: 720px) {
+  .form-dialog:has(> .kategorie-fenster) { width: calc(100vw - 16px); height: calc(100dvh - 16px); }
+  .kategorie-mehr dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .kategorie-mehr dd { margin-bottom: 8px; }
+}
+/* Beleg eines Kleinunternehmers ohne Steuersatz (-beleg-ohne-satz.ts): Der Betrag nimmt dessen Platz mit ein */
+.positionen .ohne-satz .position-betrag { grid-column-end: -1; }
+/* Empfänger von Geschenken und Leistungen am Beleg (components/zuwendungen) */
+.empfaenger > p { margin: 0; }
+.empfaenger-liste { margin: 0; padding: 0; list-style: none; }
+.empfaenger-liste > li { padding: 8px 0; border-top: 1px solid var(--line); }
+.empfaenger-liste p { margin: 0; }
+.empfaenger-zeile { display: flex; align-items: center; gap: 12px; min-height: 32px; }
+.empfaenger-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.empfaenger-warnung { display: flex; gap: 8px; }
+.empfaenger-warnung > svg { flex: none; color: var(--warn-ink); }
+.empfaenger-neu { display: grid; grid-template-columns: minmax(0, 1fr) 190px auto; align-items: end; gap: 12px; }
+@media (width <= 560px) {
+  .empfaenger-neu { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* E-Rechnung lesbar neben dem Beleg und ihre Prüfung */
 .e-rechnung, .e-rechnung-pruefung { overflow-wrap: anywhere; }

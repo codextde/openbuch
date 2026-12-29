@@ -14,6 +14,7 @@ import { istERechnung } from "../auslesung-merker.ts";
 import { cancelDocumentIn } from "../cancellation.ts";
 import { stornoHindernisse } from "./storno.ts";
 import { geerbteAnteile, setzeAnteile } from "./vorsteuer.ts";
+import { copyBelegangaben } from "../zuwendungen.ts";
 import { DocumentError } from "../document-error.ts";
 import { type Document, uploadDocument } from "../documents.ts";
 import { duplicateDocument } from "../duplizieren.ts";
@@ -76,6 +77,7 @@ async function uebernehmeKontierung(tx: Tx, alt: Document, neu: Document) {
   await sperreEigeneKonten(tx, positionen);
   await sperreKostenstellen(tx, positionen);
   await schreibePositionen(tx, neu.id, positionen);
+  await copyBelegangaben(tx, alt.id, neu.id, positionen);
   await tx
     .update(schema.documents)
     .set({

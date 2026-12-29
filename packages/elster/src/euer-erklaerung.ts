@@ -257,8 +257,8 @@ function betriebsausgaben(f: EuerFigures, ausgaben: Cents): XmlNode {
       sumNode("Fremdleistung", kz("fremdleistungen"), f.fremdleistungen),
       sumNode("Personal", kz("personal"), f.personal),
       bausAfa(f),
-      // Zeile 39; im Schema zwischen AfA und den sonstigen unbeschränkt abziehbaren Betriebsausgaben
-      ["Raumkosten_u_sonst", [sumNode("Miete_Pacht", kz("miete"), f.miete)]],
+      // Zeilen 39 und 41; im Schema zwischen AfA und den sonstigen unbeschränkt abziehbaren Betriebsausgaben
+      ["Raumkosten_u_sonst", [sumNode("Miete_Pacht", kz("miete"), f.miete), sumNode("Sonst_Aufw_betr_Grund", kz("raumkosten"), f.raumkosten)]],
       sonstigeUnbeschraenkt(f),
       beschraenktAbziehbar(f),
       kfzUndFahrtkosten(f),

@@ -54,6 +54,16 @@ const CATEGORY_BY_ACCOUNT: Record<string, ExpenseCategory> = {
   "3850": "zoelle", // #3601
   "5840": "zoelle",
   "3100": "fremdleistung",
+  "3000": "rohstoffe",
+  "4228": "raumnebenkosten",
+  "4230": "heizung",
+  "4240": "stromGasWasser",
+  "4250": "reinigung",
+  "4260": "raumReparatur",
+  "4653": "aufmerksamkeiten",
+  "4760": "provisionen",
+  "4946": "personalFreiwillig",
+  "4985": "werkzeuge",
 };
 
 /** Aus dem Buchungstext grob ableiten, wenn das Konto unbekannt ist (wie legacy-open.ts für Lexoffice) */

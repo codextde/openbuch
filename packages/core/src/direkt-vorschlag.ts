@@ -12,6 +12,7 @@ export interface DirectSuggestion {
     | "mahnerloes"
     | "mahngebuehrGezahlt"
     | "verzugszinsGezahlt"
+    | "lohn"
     | "lohnsteuer"
     | "sozialversicherung"
     | "zinsertrag"

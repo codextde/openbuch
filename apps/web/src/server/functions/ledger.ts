@@ -8,6 +8,7 @@ import {
   ledgerRangeVonBis,
   ledgerVonBisSchema,
   mitGeldkontoNamen,
+  mitLeerenKonten,
   saldenliste,
   umgebuchteUst,
 } from "../modules/buchhaltung/index.ts";
@@ -20,7 +21,7 @@ import { yearSchema } from "./schemas.ts";
 
 export const getSaldenliste = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
-  .validator(z.object({ year: yearSchema, period: ledgerPeriodSchema }))
+  .validator(z.object({ year: yearSchema, period: ledgerPeriodSchema, leer: z.boolean().optional() }))
   .handler(async ({ data }) => {
     const company = await loadCompany();
     const range = ledgerRange(wirtschaftsjahrEinstellung(company), data.year, data.period);
@@ -33,7 +34,7 @@ export const getSaldenliste = createServerFn({ method: "GET" })
     return {
       ...range,
       year: data.year,
-      rows: await mitGeldkontoNamen(rows),
+      rows: await mitGeldkontoNamen(data.leer ? await mitLeerenKonten(rows, company.kontenrahmen) : rows),
       years,
       vortrag,
       kontenrahmen: company.kontenrahmen,

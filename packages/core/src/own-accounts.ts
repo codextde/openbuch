@@ -8,6 +8,7 @@ import { bereichPosten } from "./hgb.ts";
 import { GEWST_HINZURECHNUNG_STANDARDKONTEN, hinzurechnungArt, hinzurechnungText } from "./gewerbesteuer.ts";
 import { KAPG_STEUER_KONTEN } from "./koerperschaft.ts";
 import { LOHN_KONTEN } from "./lohn-buchung.ts";
+import { LOHNBUERO_KONTEN } from "./lohnbuero/arten.ts";
 import { KONTENAENDERUNGEN } from "./kontenaenderungen.ts";
 import { ledgerManagedAccounts, SACHENTNAHME_KONTEN } from "./manual.ts";
 import { PAUSCHALE_KONTEN } from "./pauschalen.ts";
@@ -69,6 +70,7 @@ const BEBUCHT = [
   PRIVATE_USE_ACCOUNTS,
   PAUSCHALE_KONTEN,
   LOHN_KONTEN,
+  LOHNBUERO_KONTEN,
   STEUER_KONTEN,
   DARLEHEN_KONTEN,
   KAPG_STEUER_KONTEN,

@@ -35,6 +35,8 @@ export const LIQUIDITAET_QUELLEN = {
   lohn: "Lohn",
   lohnsteuer: "Lohnsteuer",
   sozialversicherung: "Sozialversicherung",
+  // Zahlungen aus Lohnbuchungen eines Lohnbüros, wenn OpenBuch selbst keinen Lohn abrechnet
+  lohnbuchung: "Lohn",
   abschlag: "Abschlag",
   nachzahlung: "Nachzahlung",
   planposten: "Von Hand",
@@ -67,6 +69,7 @@ const QUELLE_PFAD: Record<LiquiditaetsQuelle, (id: string) => string> = {
   lohn: (id) => `/lohn${id ? monatSuche(id) : ""}`,
   lohnsteuer: (id) => `/lohn/anmeldung${id ? `/${id}` : ""}`,
   sozialversicherung: (id) => `/sv-meldeportal${id ? monatSuche(id) : ""}`,
+  lohnbuchung: () => "/lohn/buchungen",
   // Das Angebot mit der Karte „Zahlungsplan“: Status je Zeile und, wenn es ihn gibt, der Entwurf der Abschlagsrechnung
   abschlag: (id) => `/angebote/${id}`,
   // „ust-2025“ in die Jahreserklärung, „kst-2025“ und „gewst-2025“ in den Abschluss mit der Steuerberechnung

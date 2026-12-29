@@ -12,8 +12,8 @@ describe.skipIf(!testDatabaseUrl)("Import: Erfolgskonten ohne Zeile der EÜR (Po
   let intern: typeof import("./external-import.ts");
   let database: typeof import("../../db/index.ts");
   const actor = "ohne-zeile-import";
-  /** DATEV-Kontenrahmen 2026: SKR03 4127 „Geschäftsführergehälter“, SKR04 6827 „Abschluss- und Prüfungskosten“ */
-  const OHNE = { SKR03: "4127", SKR04: "6827" } as const;
+  /** DATEV-Kontenrahmen 2026: SKR03 4957 „Abschluss- und Prüfungskosten“, SKR04 6827 „Abschluss- und Prüfungskosten“ */
+  const OHNE = { SKR03: "4957", SKR04: "6827" } as const;
 
   beforeAll(async () => {
     sql = await setupTestDb();

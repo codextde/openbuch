@@ -40,6 +40,29 @@ describe("Kategorie aus dem Stapel von Accountable: Geschenke (#2474)", () => {
     expect(categoryFor(voucher(konto, "Zoll"))).toBe("zoelle");
   });
 
+  it.each([
+    ["4240", "stromGasWasser"],
+    ["4250", "reinigung"],
+    ["4985", "werkzeuge"],
+    ["3000", "rohstoffe"],
+  ])("Konto %s ist die Kategorie %s", (konto, kategorie) => {
+    expect(categoryFor(voucher(konto, "Stadtwerke"))).toBe(kategorie);
+  });
+
+  it.each([
+    ["Gas, Strom, Wasser", "stromGasWasser"],
+    ["Reinigung", "reinigung"],
+    ["Fahrzeugreinigung", "sonstiges"],
+    ["Reisenebenkosten", "reisenebenkosten"],
+    ["Nebenkosten des Geldverkehrs", "geldverkehr"],
+    ["Material", "rohstoffe"],
+    ["Werkzeuge und Kleingeräte", "werkzeuge"],
+    ["Verkaufsprovisionen", "provisionen"],
+    ["Energieberatung", "beratung"],
+  ])("Lexoffice-Kategorie „%s“ ist %s", (name, kategorie) => {
+    expect(lexofficeKategorie({ categoryId: "", name }, "lexoffice")).toBe(kategorie);
+  });
+
   // Entsorgung (#3301): SKR03 4969, SKR04 6859
   it.each(["4969", "6859"])("Konto %s ist die Kategorie entsorgung", (konto) => {
     expect(categoryFor(voucher(konto, "Containerdienst"))).toBe("entsorgung");

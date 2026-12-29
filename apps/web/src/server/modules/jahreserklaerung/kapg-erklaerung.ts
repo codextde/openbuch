@@ -23,6 +23,7 @@ import { companyIssuesWithField, loadCompany, missingAnnualFields, type Company,
 import { kapgErklaerungAngaben, kapgSteuernJahr, KoerperschaftError, type KapgErklaerungAngaben } from "../koerperschaft/index.ts";
 import { sammelpostenHinweise, sammelpostenMischungImJahr } from "./sammelposten-mischung.ts";
 import { jahresvermerke } from "./vermerk.ts";
+import { steuerfreieZulagen, zulagenFehler } from "./zulagen.ts";
 
 /*
  * Körperschaft- und Gewerbesteuererklärung einer GmbH oder UG über ELSTER: Werte aus der Steuerberechnung des Jahres
@@ -61,6 +62,8 @@ interface Grundlagen {
   sammelpostenMischung: Awaited<ReturnType<typeof sammelpostenMischungImJahr>>;
   iab: Awaited<ReturnType<typeof iabEuerWerte>>["figures"];
   anlagenkorrektur: number;
+  /** Steuerfreie Zulagen im Jahresüberschuss (zulagen.ts) */
+  zulagen: number;
   /**
    * Fehler aus dem Jahresabschluss (Jahr nicht vorbei, offene Belege, AfA, Kontrollen der Bilanz). Sie sperren nur ein
    * offenes Jahr; in einem abgeschlossenen bleiben nur die Kontrollen der Bilanz, und die lassen sich dort nicht mehr
@@ -74,7 +77,7 @@ interface Grundlagen {
 async function grundlagen(year: number, today: string): Promise<Grundlagen | null> {
   const company = await loadCompany();
   if (!isKapitalgesellschaft(company.rechtsform)) return null;
-  const [jahr, { angaben }, abschluss, einlagekonto, iab, anlagenkorrektur, sammelpostenMischung] = await Promise.all([
+  const [jahr, { angaben }, abschluss, einlagekonto, iab, anlagenkorrektur, sammelpostenMischung, zulagen] = await Promise.all([
     kapgSteuernJahr(year),
     kapgErklaerungAngaben(year),
     jahresabschluss(year, today),
@@ -82,6 +85,7 @@ async function grundlagen(year: number, today: string): Promise<Grundlagen | nul
     iabEuerWerte(year),
     iabAnlagenGewinn(year),
     sammelpostenMischungImJahr(year),
+    steuerfreieZulagen(year, company.kontenrahmen),
   ]);
   return {
     company,
@@ -95,6 +99,7 @@ async function grundlagen(year: number, today: string): Promise<Grundlagen | nul
     einlagekonto,
     iab: iab.figures,
     anlagenkorrektur,
+    zulagen,
     sammelpostenMischung,
     iabOffen: iab.offeneIabPruefungen > 0 || iab.offeneIabReste > 0,
   };
@@ -116,6 +121,7 @@ function issuesFor(form: KapgForm, year: number, g: Grundlagen): KapgHinweis[] {
     ...g.abschlussFehler.map((fehler) => ({ ...fehler, tone: g.closed ? ("hinweis" as const) : ("fehler" as const), link: "/abschluss" as const })),
   ];
   if (g.iabOffen) issues.push({ tone: "fehler", text: "Offene IAB-Prüfungen oder abgelaufene Restbeträge sind zu klären." });
+  issues.push(...zulagenFehler(g.zulagen));
   if (!g.steuern) issues.push({ tone: "fehler", text: "Hebesatz und Verlustvorträge fehlen; sie stehen beim Jahresabschluss.", link: "/abschluss" });
   if (form === "kst" && g.erklaerung.anteilseigner.length === 0) issues.push({ tone: "fehler", text: "Die Anteilseigner fehlen.", link: "#kapg-angaben" });
   if (form === "kst") issues.push(...sammelpostenHinweise(g.sammelpostenMischung, year));

@@ -35,6 +35,7 @@ const GRUPPE_JE_QUELLE: Record<LiquiditaetsQuelle, RueckblickGruppe> = {
   lohn: "lohn",
   lohnsteuer: "lohn",
   sozialversicherung: "lohn",
+  lohnbuchung: "lohn",
   darlehen: "darlehen",
   planposten: "andere",
   planeinnahme: "rechnungen",

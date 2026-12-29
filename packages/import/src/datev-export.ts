@@ -3,7 +3,7 @@
  * Für Bruttozeilen und selbst geschuldete Steuer gilt der Schlüssel aus datev-brutto.ts bzw. datev-export-steuer.ts.
  */
 
-import { ACCOUNTS, ertragKontenMitAutomatik, voucherField, type Cents } from "@haben/core";
+import { ACCOUNTS, ertragKontenMitAutomatik, LOHNBUERO_ART_KEYS, LOHNBUERO_KONTEN, lohnbueroArt, voucherField, type Cents } from "@haben/core";
 import { type BruttoZeile, bruttoZeilen } from "./datev-brutto.ts";
 import { bekaemeFremdeKennung, kostenstellencode } from "./datev-kost.ts";
 import { stamp } from "./datev-stempel.ts";
@@ -66,6 +66,10 @@ export interface DatevBookingRow extends MitZusatz {
   locked: boolean;
 }
 
+/** Sachbezüge der Lohnbuchung mit Umsatzsteuer (lohnbuero/arten.ts), alle vier AM */
+const sachbezugKonten = (kontenrahmen: DatevExportHeader["kontenrahmen"]) =>
+  LOHNBUERO_ART_KEYS.filter((art) => lohnbueroArt(art).ust).map((art) => LOHNBUERO_KONTEN[kontenrahmen][art]);
+
 /**
  * Erlöskonten mit Umsatzsteuer-Automatik (AM) in den DATEV-Standardkontenrahmen, die Haben bebucht: Erlöse 19 % und 7 %,
  * die Sachentnahme (Entnahme durch den Unternehmer für Zwecke außerhalb des Unternehmens (Waren) 19 % bzw. 7 % USt) und die
@@ -82,8 +86,8 @@ export interface DatevBookingRow extends MitZusatz {
  * eigene Erlöskonten (#1281). Quelle: DATEV-Kontenrahmen SKR03 Art.-Nr. 11174 und SKR04 Art.-Nr. 11175, gültig für 2026.
  */
 export const DATEV_AUTOMATIC_ACCOUNTS: Record<DatevExportHeader["kontenrahmen"], ReadonlySet<string>> = {
-  SKR03: new Set(["8400", "8300", "8910", "8915", "8921", "8820", "8801", ...ertragKontenMitAutomatik("SKR03")]),
-  SKR04: new Set(["4400", "4300", "4620", "4610", "4630", "4645", "4845", "6885", ...ertragKontenMitAutomatik("SKR04")]),
+  SKR03: new Set(["8400", "8300", "8910", "8915", "8921", "8820", "8801", ...ertragKontenMitAutomatik("SKR03"), ...sachbezugKonten("SKR03")]),
+  SKR04: new Set(["4400", "4300", "4620", "4610", "4630", "4645", "4845", "6885", ...ertragKontenMitAutomatik("SKR04"), ...sachbezugKonten("SKR04")]),
 };
 
 /** Mindestens so viel vom Buchungstext bleibt vor einer Notiz stehen */

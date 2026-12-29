@@ -1,4 +1,7 @@
 import { spawnSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sql as query } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -23,10 +26,15 @@ describe.skipIf(!testDatabaseUrl)("Prüfsumme der Sperren (Postgres)", () => {
   });
 
   const releaseSumme = () => {
-    const skript = fileURLToPath(new URL("../../../../../scripts/sollbestand/pruefsumme.ts", import.meta.url));
-    const ergebnis = spawnSync(process.execPath, [skript], { encoding: "utf8" });
-    expect(ergebnis.stderr).toBe("");
-    return ergebnis.stdout.trim();
+    // Wie veroeffentlichen.yml: erst der Bestand mit den eigenen Migrationen, dann seine Prüfsumme
+    const datei = join(mkdtempSync(join(tmpdir(), "openbuch-sollbestand-")), "sollbestand.json");
+    const skript = (pfad: string) => {
+      const ergebnis = spawnSync(process.execPath, [fileURLToPath(new URL(`../../../../../scripts/${pfad}`, import.meta.url)), datei], { encoding: "utf8" });
+      expect(ergebnis.stderr).toBe("");
+      return ergebnis.stdout.trim();
+    };
+    skript("openbuch/sollbestand.ts");
+    return skript("sollbestand/pruefsumme.ts");
   };
 
   it("ist für eine frisch migrierte Datenbank die aus den Release Notes", async () => {

@@ -258,8 +258,10 @@ describe.skipIf(!testDatabaseUrl)("E-Rechnung am Beleg (Postgres)", () => {
   it("legt einen offenen Beleg ab und übernimmt seine Kontierung", async () => {
     const altId = await laden(await xml(rechnung(10_000)));
     await sql`update document_splits set category = 'software' where document_id = ${altId}`;
+    await sql`insert into openbuch_zuwendungen (document_id, art, empfaenger, betrag) values (${altId}, 'geschenk', 'Kim Beispiel', 4000)`;
     const neuId = await belege.korrekturdatei(actor, altId, alsDatei(await xml(rechnung(9_000))));
     expect(await belege.ersetzeBeleg(actor, altId, neuId, { buchen: false, allocationIds: [] })).toMatchObject({ gebucht: false });
+    expect(await sql`select empfaenger from openbuch_zuwendungen where document_id = ${neuId}`).toEqual([{ empfaenger: "Kim Beispiel" }]);
     expect((await beleg(altId)).abgelegtAm).not.toBeNull();
     expect(await sql`select category from document_splits where document_id = ${neuId}`).toEqual([{ category: "software" }]);
   });
