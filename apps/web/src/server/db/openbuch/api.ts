@@ -1,5 +1,5 @@
-import { bigint, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { invoices, mcpTokens } from "../schema.ts";
+import { bigint, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { documents, invoices, mcpTokens } from "../schema.ts";
 
 /* Tabellen von OpenBuch zu API, Webhooks und Tokens; angelegt in drizzle-openbuch/api_*.sql */
 
@@ -52,4 +52,56 @@ export const tokenHinweise = pgTable(
     gemeldetAt: zeit("gemeldet_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.tokenId, t.ende, t.stufe] })],
+);
+
+const tokenId = () =>
+  uuid("token_id")
+    .notNull()
+    .references(() => mcpTokens.id, { onDelete: "cascade" });
+
+/** Vom KI-Assistenten vorbereitete Auftragsbestätigungen; mit derselben ID entsteht beim Festschreiben die Bestätigung */
+export const auftragEntwuerfe = pgTable(
+  "openbuch_auftrag_entwuerfe",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tokenId: tokenId(),
+    kennung: text("kennung").notNull(),
+    /** Eingabe wie beim Festschreiben (directConfirmationSchema) */
+    eingabe: jsonb("eingabe").$type<unknown>().notNull(),
+    verworfenAt: zeit("verworfen_at"),
+    createdAt: zeit("created_at").notNull().defaultNow(),
+    updatedAt: zeit("updated_at").notNull().defaultNow(),
+  },
+  (t) => [unique("openbuch_auftrag_entwuerfe_kennung").on(t.tokenId, t.kennung)],
+);
+
+/** Links zum Hochladen von Belegen ohne Anmeldung; ihr Token folgt aus der ID, gespeichert ist es nicht */
+export const uploadLinks = pgTable(
+  "openbuch_upload_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tokenId: tokenId(),
+    kennung: text("kennung").notNull(),
+    /** So viele Dateien nimmt der Link an */
+    dateien: smallint("dateien").notNull(),
+    verbraucht: smallint("verbraucht").notNull().default(0),
+    expiresAt: zeit("expires_at").notNull(),
+    createdAt: zeit("created_at").notNull().defaultNow(),
+  },
+  (t) => [unique("openbuch_upload_links_kennung").on(t.tokenId, t.kennung)],
+);
+
+/** Belege, die über einen Link kamen */
+export const uploadBelege = pgTable(
+  "openbuch_upload_belege",
+  {
+    linkId: uuid("link_id")
+      .notNull()
+      .references(() => uploadLinks.id, { onDelete: "cascade" }),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    createdAt: zeit("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.linkId, t.documentId] }), index("openbuch_upload_belege_document").on(t.documentId)],
 );

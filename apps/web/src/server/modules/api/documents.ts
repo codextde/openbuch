@@ -64,7 +64,7 @@ const location = (id: string) => `/api/v1/belege/${id}`;
 const backgroundWork = new Set<Promise<void>>();
 
 /** KI-Auslesung und Textebene laufen nach der Antwort weiter, wie beim Upload in Haben; Fehler landen am Beleg oder im Log */
-const inBackground = (work: Promise<void>) => {
+export const inBackground = (work: Promise<void>) => {
   const tracked = work.catch((error: unknown) => console.error("Belegauslesung", error)).finally(() => backgroundWork.delete(tracked));
   backgroundWork.add(tracked);
 };

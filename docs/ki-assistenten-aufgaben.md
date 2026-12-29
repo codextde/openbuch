@@ -9,7 +9,7 @@ description: >-
 
 ## Entwürfe für Rechnungen und Angebote
 
-Mit dem Recht `haben:entwuerfe` kommen vier Werkzeuge dazu, für Aufträge wie „Schreib der Nordwerk GmbH eine Rechnung über drei Stunden Wartung im Dezember zu 95 Euro“:
+Mit dem Recht `haben:entwuerfe` kommen fünf Werkzeuge dazu, für Aufträge wie „Schreib der Nordwerk GmbH eine Rechnung über drei Stunden Wartung im Dezember zu 95 Euro“:
 
 | Werkzeug | Macht |
 | --- | --- |
@@ -17,16 +17,41 @@ Mit dem Recht `haben:entwuerfe` kommen vier Werkzeuge dazu, für Aufträge wie �
 | `rechnung_entwurf_aendern` | ändert die genannten Felder eines Entwurfs, den dieser Zugang angelegt hat |
 | `angebot_entwurf_anlegen` | Angebotsentwurf, dazu mit Gültigkeit, optionalen und alternativen Positionen |
 | `angebot_entwurf_aendern` | ändert die genannten Felder eines Angebotsentwurfs, den dieser Zugang angelegt hat |
+| `festschreiben_anfragen` | nennt die offenen Punkte eines Entwurfs und einen Link, der in Haben die Rückfrage vor dem Festschreiben öffnet |
 
 Der Entwurf ist derselbe wie aus der [REST-API](api.md): Besteuerung, Zahlungsziel, Skonto und Format kommen vom Kunden oder aus den Firmendaten. [Bestell- und Vertragsnummer](kontakte-rechnungen.md#bestellung-und-vertrag) nimmt er vom Kunden mit.
 
-Die Antwort nennt die Summen, was bis zum Festschreiben noch fehlt, und den Link auf den Entwurf. Was die Werkzeuge nicht kennen, etwa Rabatt, Währung oder Zahlungsart, stellst du im Editor ein.
+Die Antwort nennt die Summen, was bis zum Festschreiben noch fehlt, den Link auf den Entwurf und den auf seine Vorschau als PDF; beide öffnen sich nur mit deiner Anmeldung. Was die Werkzeuge nicht kennen, etwa Rabatt, Währung oder Zahlungsart, stellst du im Editor ein.
 
 - **Nichts doppelt:** Der Assistent gibt jedem Entwurf eine Kennung. Wiederholt er den Aufruf, etwa nach einem Verbindungsabbruch, bekommt er den vorhandenen Entwurf zurück.
 - **Nur eigene Entwürfe:** Ein Zugang ändert nur, was er selbst angelegt hat, auch wenn du den Entwurf danach überarbeitet hast. Nach einem neuen Token oder einer neuen Verbindung änderst du ältere Entwürfe in Haben.
 - **Leistungszeitraum:** Nennt der Assistent beim Ändern nur den Beginn, gilt er als einzelner Leistungstag, und ein bisheriges Ende entfällt.
 - **Fremde Währung:** Der Assistent nennt Preise in Euro. Stellst du einen Entwurf auf eine andere Währung um, änderst du die Positionen nur noch in Haben. Texte, Daten und Kunden ändert er weiter.
 - **Kundenwechsel:** Setzt der Assistent beim Ändern einen anderen Kunden, bleiben Besteuerung, Zahlungsziel und Format wie vorher. Mit einem neuen Entwurf gelten die Vorgaben des neuen Kunden.
+
+- **Festschreiben mit deinem Klick:** „Schreib sie fest“ führt zu einem Link. Er öffnet den Entwurf mit der Rückfrage, die du auch über den Knopf bekommst; ohne deine Bestätigung passiert nichts.
+
+## Kontakte, Artikel, Aufträge und Belege
+
+Jede Gruppe hat ihr eigenes Recht, ab Werk sind alle aus. Du erlaubst sie beim Anlegen des Tokens unter **Weitere Rechte** oder beim Verbinden auf der Zustimmungsseite.
+
+| Recht | Werkzeug | Macht |
+| --- | --- | --- |
+| `haben:kontakte` | `kontakt_anlegen` | Kunde oder Lieferant mit Name, Anschrift, E-Mail, Telefon und USt-IdNr.; gibt es den Namen schon, fragt der Assistent nach |
+| | `kontakt_aendern` | ändert die genannten dieser Felder |
+| `haben:artikel` | `artikel_anlegen` | Artikel oder Leistung mit Nummer, Bezeichnung, Einheit, Preis und Steuersatz |
+| | `artikel_aendern` | ändert die genannten Felder, gefunden über die Artikelnummer |
+| `haben:auftraege` | `auftragsbestaetigungen` | sucht Auftragsbestätigungen und zeigt je Position, was bestellt, geliefert und offen ist |
+| | `auftragsbestaetigung_vorbereiten` | füllt das Formular einer neuen Auftragsbestätigung aus |
+| | `lieferschein_entwurf_anlegen` | Entwurf zu einer Auftragsbestätigung, zu einer Rechnung oder frei für einen Kunden |
+| | `lieferschein_entwurf_aendern` | ändert einen Lieferscheinentwurf, den dieser Zugang angelegt hat |
+| `haben:belege` | `beleg_ergaenzen` | trägt an einem ungebuchten Beleg Kategorie, Notiz, Lieferant, Nummer, Daten oder Positionen ein |
+| | `beleg_upload_link` | erstellt einen Link, über den du Belege hochlädst |
+
+- **Auftragsbestätigungen prüfst du zuerst.** Haben kennt für sie keinen Entwurf mit Nummer. Der Vorschlag steht deshalb unter **Auftragsbestätigungen** im Abschnitt **Vom KI-Assistenten vorbereitet**: **Prüfen** öffnet das ausgefüllte Formular, **Verwerfen** nimmt ihn weg. Nummer und PDF gibt es erst mit **Festschreiben**.
+- **Kein Zugriff auf Geld und Steuer der Kontakte:** Bankverbindung, Steuernummer, Besteuerung und Zahlungsziel ändert der Assistent nicht. Festgeschriebene Belege behalten die Angaben von damals.
+- **Belege bucht er nicht.** Wechselt nur die Kategorie, bleiben Netto und Steuer laut Beleg, wie sie sind. Reverse Charge, Vorsteueranteil, Anlagen und eigene Konten stellst du in Haben ein.
+- **Der Link zum Hochladen** gilt 30 Minuten und für höchstens 20 Dateien, ohne Vorgabe für 10. Er braucht keine Anmeldung: Wer ihn hat, kann hochladen, sieht aber nichts aus deiner Buchhaltung. Die Belege landen unter **Belege** als „Zu prüfen“. Widerrufst du das Token, gilt auch der Link nicht mehr.
 
 ## Bankabgleich im Gespräch
 

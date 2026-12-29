@@ -44,4 +44,6 @@ Ab Werk liest der Assistent nur. Buchen, Festschreiben, Stornieren, Löschen, Ma
 
 Listen kommen in Seiten: `offene_posten`, `liquiditaet` (die Posten), `rechnungen`, `lieferscheine`, `belege`, `bankumsaetze_ohne_zuordnung`, `kontakte`, `artikel`, `kunden`, `lohn` (die Mitarbeiter), `sv_meldungen`, `archiv_auftragsdokumente`, `lexoffice_belege` und `lexoffice_buchungen` nehmen `limit` (Standard 50, höchstens 200) und `offset` wie die [REST-API](api-grundlagen.md) und nennen mit `total` die Zahl aller Treffer.
 
+Mit weiteren Rechten kommen Werkzeuge dazu, die etwas anlegen oder ändern: [Entwürfe](ki-assistenten-aufgaben.md#entwürfe-für-rechnungen-und-angebote), [Bankabruf](ki-assistenten-aufgaben.md#bankabgleich-im-gespräch) und [Kontakte, Artikel, Aufträge und Belege](ki-assistenten-aufgaben.md#kontakte-artikel-aufträge-und-belege).
+
 Beträge kommen in Euro, Datumsangaben als JJJJ-MM-TT. Steht ein Entwurf in fremder Währung, gelten Einzelpreis und Netto seiner Positionen in dieser, bei Angeboten auch die Summen.

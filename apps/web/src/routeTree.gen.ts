@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as HochladenRouteImport } from './routes/hochladen'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as SetupRouteImport } from './routes/setup'
@@ -37,6 +38,7 @@ import { Route as AppSteuerberatungRouteImport } from './routes/_app/steuerberat
 import { Route as AppSvMeldeportalRouteImport } from './routes/_app/sv-meldeportal'
 import { Route as AppUeberweisungenRouteImport } from './routes/_app/ueberweisungen'
 import { Route as AppZugangRouteImport } from './routes/_app/zugang'
+import { Route as ApiBelegUploadRouteImport } from './routes/api/beleg-upload'
 import { Route as ApiBelegeZipRouteImport } from './routes/api/belege-zip'
 import { Route as ApiBelegvorlagenRouteImport } from './routes/api/belegvorlagen'
 import { Route as ApiBriefpapierRouteImport } from './routes/api/briefpapier'
@@ -244,6 +246,11 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HochladenRoute = HochladenRouteImport.update({
+  id: '/hochladen',
+  path: '/hochladen',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -380,6 +387,11 @@ const AppZugangRoute = AppZugangRouteImport.update({
   id: '/zugang',
   path: '/zugang',
   getParentRoute: () => AppRoute,
+} as any)
+const ApiBelegUploadRoute = ApiBelegUploadRouteImport.update({
+  id: '/api/beleg-upload',
+  path: '/api/beleg-upload',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBelegeZipRoute = ApiBelegeZipRouteImport.update({
   id: '/api/belege-zip',
@@ -1442,6 +1454,7 @@ const ApiLohnLohnkontoIdJahrFormatRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/hochladen': typeof HochladenRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/setup': typeof SetupRoute
@@ -1468,6 +1481,7 @@ export interface FileRoutesByFullPath {
   '/sv-meldeportal': typeof AppSvMeldeportalRoute
   '/ueberweisungen': typeof AppUeberweisungenRoute
   '/zugang': typeof AppZugangRoute
+  '/api/beleg-upload': typeof ApiBelegUploadRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
@@ -1672,6 +1686,7 @@ export interface FileRoutesByFullPath {
   '/api/lohn/lohnkonto/$id/$jahr/$format': typeof ApiLohnLohnkontoIdJahrFormatRoute
 }
 export interface FileRoutesByTo {
+  '/hochladen': typeof HochladenRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/setup': typeof SetupRoute
@@ -1698,6 +1713,7 @@ export interface FileRoutesByTo {
   '/sv-meldeportal': typeof AppSvMeldeportalRoute
   '/ueberweisungen': typeof AppUeberweisungenRoute
   '/zugang': typeof AppZugangRoute
+  '/api/beleg-upload': typeof ApiBelegUploadRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
@@ -1905,6 +1921,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/hochladen': typeof HochladenRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/setup': typeof SetupRoute
@@ -1931,6 +1948,7 @@ export interface FileRoutesById {
   '/_app/sv-meldeportal': typeof AppSvMeldeportalRoute
   '/_app/ueberweisungen': typeof AppUeberweisungenRoute
   '/_app/zugang': typeof AppZugangRoute
+  '/api/beleg-upload': typeof ApiBelegUploadRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
@@ -2139,6 +2157,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/hochladen'
     | '/login'
     | '/manifest.webmanifest'
     | '/setup'
@@ -2165,6 +2184,7 @@ export interface FileRouteTypes {
     | '/sv-meldeportal'
     | '/ueberweisungen'
     | '/zugang'
+    | '/api/beleg-upload'
     | '/api/belege-zip'
     | '/api/belegvorlagen'
     | '/api/briefpapier'
@@ -2369,6 +2389,7 @@ export interface FileRouteTypes {
     | '/api/lohn/lohnkonto/$id/$jahr/$format'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/hochladen'
     | '/login'
     | '/manifest.webmanifest'
     | '/setup'
@@ -2395,6 +2416,7 @@ export interface FileRouteTypes {
     | '/sv-meldeportal'
     | '/ueberweisungen'
     | '/zugang'
+    | '/api/beleg-upload'
     | '/api/belege-zip'
     | '/api/belegvorlagen'
     | '/api/briefpapier'
@@ -2601,6 +2623,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/hochladen'
     | '/login'
     | '/manifest.webmanifest'
     | '/setup'
@@ -2627,6 +2650,7 @@ export interface FileRouteTypes {
     | '/_app/sv-meldeportal'
     | '/_app/ueberweisungen'
     | '/_app/zugang'
+    | '/api/beleg-upload'
     | '/api/belege-zip'
     | '/api/belegvorlagen'
     | '/api/briefpapier'
@@ -2834,6 +2858,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  HochladenRoute: typeof HochladenRoute
   LoginRoute: typeof LoginRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   SetupRoute: typeof SetupRoute
@@ -2841,6 +2866,7 @@ export interface RootRouteChildren {
   DotwellKnownCarddavRoute: typeof DotwellKnownCarddavRoute
   DotwellKnownOauthAuthorizationServerRoute: typeof DotwellKnownOauthAuthorizationServerRoute
   DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  ApiBelegUploadRoute: typeof ApiBelegUploadRoute
   ApiBelegeZipRoute: typeof ApiBelegeZipRoute
   ApiBelegvorlagenRoute: typeof ApiBelegvorlagenRoute
   ApiBriefpapierRoute: typeof ApiBriefpapierRoute
@@ -2964,6 +2990,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hochladen': {
+      id: '/hochladen'
+      path: '/hochladen'
+      fullPath: '/hochladen'
+      preLoaderRoute: typeof HochladenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -3154,6 +3187,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/zugang'
       preLoaderRoute: typeof AppZugangRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/beleg-upload': {
+      id: '/api/beleg-upload'
+      path: '/api/beleg-upload'
+      fullPath: '/api/beleg-upload'
+      preLoaderRoute: typeof ApiBelegUploadRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/belege-zip': {
       id: '/api/belege-zip'
@@ -4813,6 +4853,7 @@ const DotwellKnownOauthProtectedResourceRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  HochladenRoute: HochladenRoute,
   LoginRoute: LoginRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   SetupRoute: SetupRoute,
@@ -4822,6 +4863,7 @@ const rootRouteChildren: RootRouteChildren = {
     DotwellKnownOauthAuthorizationServerRoute,
   DotwellKnownOauthProtectedResourceRoute:
     DotwellKnownOauthProtectedResourceRouteWithChildren,
+  ApiBelegUploadRoute: ApiBelegUploadRoute,
   ApiBelegeZipRoute: ApiBelegeZipRoute,
   ApiBelegvorlagenRoute: ApiBelegvorlagenRoute,
   ApiBriefpapierRoute: ApiBriefpapierRoute,

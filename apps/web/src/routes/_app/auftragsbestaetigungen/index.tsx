@@ -1,9 +1,11 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
+import { AuftragEntwuerfe } from "../../../components/AuftragEntwuerfe.tsx";
 import { FilterLeiste, FilterSuche, useTextInAdresse, zaehlerText } from "../../../components/ListenFilter.tsx";
 import { textInAdresse } from "../../../lib/text-in-adresse.ts";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
+import { getAuftragEntwuerfe } from "../../../server/functions/auftrag-entwuerfe.ts";
 import { getOrderConfirmations } from "../../../server/functions/order-confirmations.ts";
 import { ConfirmationTable } from "./-bestaetigung-tabelle.tsx";
 import aktionenStyles from "../../../styles/zeilen-aktionen.css?url";
@@ -14,13 +16,16 @@ export const Route = createFileRoute("/_app/auftragsbestaetigungen/")({
     seite: z.optional(z.int().check(z.minimum(1), z.maximum(10_000_000))),
   }),
   loaderDeps: ({ search }) => ({ suche: search.suche?.trim().slice(0, 100) || undefined, seite: search.seite }),
-  loader: ({ deps }) => getOrderConfirmations({ data: { search: deps.suche, page: deps.seite } }),
+  loader: async ({ deps }) => {
+    const [liste, entwuerfe] = await Promise.all([getOrderConfirmations({ data: { search: deps.suche, page: deps.seite } }), getAuftragEntwuerfe()]);
+    return { ...liste, entwuerfe };
+  },
   head: () => ({ meta: [{ title: tabTitel("Auftragsbestätigungen") }], links: [{ rel: "stylesheet", href: aktionenStyles }] }),
   component: OrderConfirmationsPage,
 });
 
 function OrderConfirmationsPage() {
-  const { data, total, alle, limit, offset } = Route.useLoaderData();
+  const { data, total, alle, limit, offset, entwuerfe } = Route.useLoaderData();
   const { suche, seite = 1 } = Route.useSearch();
   const navigate = Route.useNavigate();
   // Gesucht wird mit dem gekürzten Text, nicht mit dem rohen aus der Adresse
@@ -40,6 +45,7 @@ function OrderConfirmationsPage() {
           </Link>
         </div>
       </div>
+      <AuftragEntwuerfe entwuerfe={entwuerfe} />
       {alle > 0 && (
         <FilterLeiste
           label="Auftragsbestätigungen filtern"

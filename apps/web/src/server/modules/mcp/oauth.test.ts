@@ -287,7 +287,7 @@ describe.skipIf(!testDatabaseUrl)("OAuth für Connectors (Postgres)", () => {
     const abruf = "haben:lesen haben:bankabruf";
     expect(await verbinde(["haben:bankabruf"])).toEqual({ rechte: [abruf, abruf], schreibend: 1, gespeichert: ["haben:lesen", "haben:bankabruf"] });
     // Ein Client erfährt, dass es das Recht gibt; der Hinweis bei 401 nennt weiter nur das Lesen
-    expect(mcp.authorizationServerMetadata()).toMatchObject({ scopes_supported: ["haben:lesen", "haben:entwuerfe", "haben:bankabruf"] });
+    expect(mcp.authorizationServerMetadata()).toMatchObject({ scopes_supported: ["haben:lesen", ...mcp.OAUTH_EXTRA_SCOPES] });
     expect((await rpc("hba_unbekannt")).headers.get("www-authenticate")).not.toMatch(/entwuerfe|bankabruf/);
   });
 

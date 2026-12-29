@@ -223,6 +223,8 @@ const tokenRechte = (t: InstanzStand["tokens"][number]) =>
     )
     .join(", ");
 
+const VORBEREITENDE_RECHTE = ["haben:kontakte", "haben:artikel", "haben:auftraege", "haben:belege"];
+
 export function zugaenge(s: InstanzStand): VerfahrensdokuAbschnitt {
   return abschnitt("5. Betriebsdokumentation: Zugänge und Rechte", {
     absaetze: [
@@ -241,6 +243,11 @@ export function zugaenge(s: InstanzStand): VerfahrensdokuAbschnitt {
       ...(s.company?.mcpEnabled && s.tokens.some((t) => t.scopes.includes("haben:bankabruf"))
         ? [
             "Bankabruf vom KI-Assistenten: Ein Token mit haben:bankabruf startet denselben Abruf wie „Jetzt abrufen“ unter Bank. Selbst ordnet es nichts zu und bucht nichts; sind die automatische Zuordnung von Zahlungseingängen und Rücklastschriften oder das automatische Buchen der PayPal-Gebühren eingeschaltet, laufen sie danach wie nach jedem Abruf. TANs und Zugangsdaten gibt nur der Inhaber in Haben ein. Jeder Abruf steht im Abrufprotokoll und mit dem Token als Akteur im Änderungsprotokoll.",
+          ]
+        : []),
+      ...(s.company?.mcpEnabled && s.tokens.some((t) => VORBEREITENDE_RECHTE.some((scope) => t.scopes.includes(scope)))
+        ? [
+            "Kontakte, Artikel, Aufträge und Belege vom KI-Assistenten: Mit haben:kontakte und haben:artikel ändert ein Token Stammdaten ohne Bankverbindung und Steuerangaben. Mit haben:auftraege bereitet es Auftragsbestätigungen und Lieferscheine vor, mit haben:belege ergänzt es ungebuchte Belege und erstellt befristete Links zum Hochladen. Festschreiben und Buchen bleiben beim Inhaber.",
           ]
         : []),
       ...(s.company?.mcpEnabled && s.tokens.some((t) => t.scopes.includes("rechnungen:festschreiben"))

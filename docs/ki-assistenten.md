@@ -13,6 +13,8 @@ Der Assistent arbeitet dabei über Werkzeuge, die Haben nach dem [Model Context 
 
 Ab Werk kann der Zugang **nur lesen**. Mit dem Recht `haben:entwuerfe` legt der Assistent auch [Entwürfe für Rechnungen und Angebote](ki-assistenten-aufgaben.md#entwürfe-für-rechnungen-und-angebote) an, mit `haben:bankabruf` holt er [neue Bankumsätze](ki-assistenten-aufgaben.md#bankabgleich-im-gespräch).
 
+Vier weitere Rechte, ebenfalls ab Werk aus, lassen ihn [Kontakte, Artikel, Aufträge und Belege](ki-assistenten-aufgaben.md#kontakte-artikel-aufträge-und-belege) vorbereiten.
+
 Buchen, Festschreiben, Stornieren, Löschen, Mails versenden und alles, was an ELSTER geht, machst du immer selbst in Haben. Die Antworten der Werkzeuge enthalten dafür Links auf die passende Seite.
 
 ## Datenschutz
@@ -25,7 +27,7 @@ Ganz lokal bleibt es nur mit einem lokalen Modell (etwa LM Studio oder Open WebU
 
 - Der Zugang ist standardmäßig aus und wird ausdrücklich eingeschaltet.
 - Kein Werkzeug gibt ELSTER-Zertifikat, PIN, Passwörter, API-Schlüssel oder die Steuer-ID heraus.
-- `kontakte` gibt Name und Anschrift deiner Kunden und Lieferanten heraus, auch von Privatpersonen. E-Mail, Telefon, IBAN und Ansprechpartner liefert es nicht.
+- `kontakte` gibt Name und Anschrift deiner Kunden und Lieferanten heraus, auch von Privatpersonen. E-Mail, Telefon, IBAN und Ansprechpartner liefert es nicht. Nennst du dem Assistenten für einen neuen Kontakt E-Mail und Telefon, kennt er sie aus dem Gespräch; die Antwort wiederholt sie nicht.
 - `kunden` nennt deine Kunden mit Namen, auch Privatpersonen, dazu je Kunde Umsatz mit Anteil und Vorjahr, Zahl der Rechnungen, Status, letzte Rechnung, Zahlungsdauer, Mahnungen, ausgebuchte Beträge und den Link zum Kontakt.
 - `lohn`, `sv_meldungen`, `fristen` und `uebersicht` nennen deine Mitarbeiter mit Namen:
     - `lohn` gibt je Mitarbeiter Name, Personalnummer und den Stand der Abrechnung heraus, `sv_meldungen`, `fristen` und `uebersicht` im Titel einer Meldung zur Sozialversicherung den Namen und Beginn oder Ende der Beschäftigung.

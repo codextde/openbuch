@@ -1,7 +1,7 @@
 /* Was ein API-Token darf: alle Rechte mit Beschreibung, was sie einschließen und welche an eine Quelle gebunden sind */
 
 /**
- * Rechte eines Tokens. haben:lesen, haben:entwuerfe und haben:bankabruf gelten für die Werkzeuge über MCP, adressbuch:lesen für das Adressbuch per CardDAV, die
+ * Rechte eines Tokens. haben:lesen und die übrigen mit haben: gelten für die Werkzeuge über MCP, adressbuch:lesen für das Adressbuch per CardDAV, die
  * übrigen für die REST-API. Gebucht wird über ein Token nur mit eigenen Rechten: rechnungen:festschreiben schreibt
  * Entwürfe der einen externen Quelle fest, die beim Anlegen in Haben gewählt wird, samt Buchung, und versendet sie
  * (#1918), bereits bezahlte und mit dem Schalter finalizeUnpaid auch unbezahlte; lieferscheine:festschreiben vergibt für
@@ -13,6 +13,10 @@ export const TOKEN_SCOPES = [
   "haben:lesen",
   "haben:entwuerfe",
   "haben:bankabruf",
+  "haben:kontakte",
+  "haben:artikel",
+  "haben:auftraege",
+  "haben:belege",
   "stammdaten:lesen",
   "stammdaten:schreiben",
   "kontakte:lesen",
@@ -65,6 +69,12 @@ export const TOKEN_SCOPE_LABELS: Record<TokenScope, string> = {
   "haben:entwuerfe":
     "KI-Assistent (MCP): Buchhaltung lesen, Entwürfe für Rechnungen und Angebote anlegen und die selbst angelegten ändern; Festschreiben, Versenden und Löschen bleiben in Haben",
   "haben:bankabruf": "KI-Assistent (MCP): Buchhaltung lesen und den Abruf der Bankumsätze starten; TAN, Zuordnen und Buchen bleiben in Haben",
+  "haben:kontakte":
+    "KI-Assistent (MCP): Buchhaltung lesen, Kontakte anlegen und Name, Anschrift, E-Mail, Telefon und USt-IdNr. ändern; Bankverbindung, Steuer und Zahlungsziel bleiben in OpenBuch",
+  "haben:artikel": "KI-Assistent (MCP): Buchhaltung lesen, Katalogartikel anlegen und ändern",
+  "haben:auftraege":
+    "KI-Assistent (MCP): Buchhaltung und Auftragsbestätigungen lesen, Auftragsbestätigungen vorbereiten, Entwürfe für Lieferscheine anlegen und die selbst angelegten ändern; Festschreiben bleibt in OpenBuch",
+  "haben:belege": "KI-Assistent (MCP): Buchhaltung lesen, ungebuchte Belege ergänzen und Links zum Hochladen von Belegen erstellen; Buchen bleibt in OpenBuch",
   "stammdaten:lesen": "API: Firma, Bereiche und Markenprofile lesen, ohne Bankdaten und Steuernummer",
   "stammdaten:schreiben": "API: Stammdaten lesen und eigene Einheiten anlegen",
   "kontakte:lesen": "API: Kontakte und Ansprechpartner lesen",
@@ -119,6 +129,10 @@ export const TOKEN_SCOPE_LABELS: Record<TokenScope, string> = {
 const IMPLIED: Partial<Record<TokenScope, TokenScope>> = {
   "haben:entwuerfe": "haben:lesen",
   "haben:bankabruf": "haben:lesen",
+  "haben:kontakte": "haben:lesen",
+  "haben:artikel": "haben:lesen",
+  "haben:auftraege": "haben:lesen",
+  "haben:belege": "haben:lesen",
   "stammdaten:schreiben": "stammdaten:lesen",
   "kontakte:schreiben": "kontakte:lesen",
   "mandate:schreiben": "mandate:lesen",

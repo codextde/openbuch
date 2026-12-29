@@ -120,7 +120,7 @@ async function create(request: ApiRequest): Promise<ApiResult> {
   const parsed = validate(createSchema, request.body);
   if ("failure" in parsed) return parsed.failure;
   const { orderConfirmationId, invoiceId, contactId, recipient, externalSource, externalId, lines, ...input } = parsed.data;
-  const reference = externalSource !== undefined && externalId !== undefined ? { externalSource, externalId } : undefined;
+  const reference = request.reference ?? (externalSource !== undefined && externalId !== undefined ? { externalSource, externalId } : undefined);
   if (invoiceId !== undefined) return createFromInvoice(request, invoiceId, { orderConfirmationId, contactId, recipient, lines, ...input }, reference);
   if (orderConfirmationId === undefined) return createFree(request, { contactId, recipient, lines, ...input }, reference);
   const fremd = [...(contactId === undefined ? [] : ["contactId"]), ...(recipient === undefined ? [] : ["recipient"])];

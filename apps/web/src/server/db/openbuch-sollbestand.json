@@ -241,6 +241,20 @@
         "function": "public.haben_openbuch_webhook_vormerken()"
       },
       {
+        "table": "public.openbuch_auftrag_entwuerfe",
+        "name": "openbuch_auftrag_entwuerfe_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_auftrag_entwuerfe_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_auftrag_entwuerfe FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_auftrag_entwuerfe",
+        "name": "openbuch_auftrag_entwuerfe_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_auftrag_entwuerfe_no_truncate BEFORE TRUNCATE ON public.openbuch_auftrag_entwuerfe FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_bank_regeln",
         "name": "openbuch_bank_regeln_audit",
         "enabled": "O",
@@ -1113,6 +1127,20 @@
         "name": "openbuch_umsatz_ausgeblendet_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_umsatz_ausgeblendet_no_truncate BEFORE TRUNCATE ON public.openbuch_umsatz_ausgeblendet FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_upload_links",
+        "name": "openbuch_upload_links_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_upload_links_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_upload_links FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_upload_links",
+        "name": "openbuch_upload_links_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_upload_links_no_truncate BEFORE TRUNCATE ON public.openbuch_upload_links FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {

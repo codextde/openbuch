@@ -185,6 +185,22 @@ const ZUSATZRECHTE: readonly { scope: OAuthExtraScope; label: string; hint: stri
     label: "Bankabruf starten",
     hint: "Holt neue Umsätze wie „Jetzt abrufen“ unter Bank. TANs gibst du nur in Haben ein. Umsätze, die schon in Haben stehen, liest er auch ohne diesen Haken.",
   },
+  {
+    scope: "haben:kontakte",
+    label: "Kontakte anlegen und ändern",
+    hint: "Name, Anschrift, E-Mail, Telefon und USt-IdNr. Bankverbindung, Steuer und Zahlungsziel ändert er nicht.",
+  },
+  { scope: "haben:artikel", label: "Artikel anlegen und ändern", hint: "Bezeichnung, Einheit, Preis und Steuersatz im Katalog." },
+  {
+    scope: "haben:auftraege",
+    label: "Aufträge vorbereiten",
+    hint: "Auftragsbestätigungen zum Prüfen und Entwürfe für Lieferscheine. Festschreiben kannst nur du.",
+  },
+  {
+    scope: "haben:belege",
+    label: "Belege ergänzen",
+    hint: "Kategorie, Notiz und Positionen ungebuchter Belege, dazu Links zum Hochladen neuer. Buchen kannst nur du.",
+  },
 ];
 
 /** Was die Verbindung über das Lesen hinaus darf, jedes Recht einzeln */

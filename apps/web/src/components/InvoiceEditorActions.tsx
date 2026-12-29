@@ -4,6 +4,7 @@ import { ActionBarPreviewButton } from "./PreviewButton.tsx";
 import { FINALIZE_HINT, FINALIZE_HINT_ID } from "./InvoiceEditorHinweise.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "./MoreActionsMenu.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
+import { useFestschreibenAdresse } from "../lib/use-festschreiben-adresse.ts";
 import { useVertrieb } from "../lib/use-rolle.tsx";
 
 // Leiste unten im Editor: Weitere Aktionen, Vorschau, Speichern und Festschreiben
@@ -43,6 +44,7 @@ export function entwurfMenue(editor: InvoiceEditorModel, onCopy: (() => void) | 
 export function InvoiceEditorActions({ editor, preview, onCopy }: { editor: InvoiceEditorModel; preview: DocumentPreview; onCopy: (() => void) | null }) {
   const { busy, dirty, onFinalize, quote } = editor;
   const darfFestschreiben = !useVertrieb() || quote;
+  useFestschreibenAdresse();
   return (
     <ActionBar>
       <MoreActionsMenu items={entwurfMenue(editor, onCopy)} />
@@ -51,7 +53,15 @@ export function InvoiceEditorActions({ editor, preview, onCopy }: { editor: Invo
         Speichern
       </button>
       {darfFestschreiben && (
-        <button type="button" className="btn btn-primary" title={FINALIZE_HINT} aria-describedby={FINALIZE_HINT_ID} disabled={busy} onClick={onFinalize}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          data-festschreiben
+          title={FINALIZE_HINT}
+          aria-describedby={FINALIZE_HINT_ID}
+          disabled={busy}
+          onClick={onFinalize}
+        >
           Festschreiben
         </button>
       )}
