@@ -269,6 +269,7 @@ type Blattvorlage =
   | "lohnsteuerbescheinigung.typ"
   | "bericht.typ"
   | "bwa.typ"
+  | "kategorien.typ"
   | "kassenbuch.typ"
   | "fahrtenbuch.typ"
   | "kostenstellen.typ"

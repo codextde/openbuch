@@ -10,7 +10,6 @@ import { openBooks, periodReported, post } from "../buchhaltung/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { anteileGegenBetriebe, betriebeDerPositionen } from "./beleg-betriebe.ts";
 import { belegZeilen } from "./belegbuchung.ts";
-import { copyHospitality } from "./bewirtung.ts";
 import { pruefeOhneSpaetereZahlung } from "./spaetere-zahlung.ts";
 import { belegZahlungStornieren } from "./belegzahlung.ts";
 import { freigabeStornieren, PARKKONTEN } from "../umsatzsteuer/index.ts";
@@ -30,6 +29,7 @@ import {
 } from "./positionen.ts";
 import { cancellationInputSchema, type CancellationInput } from "./cancellation-input.ts";
 import { objectionDate, objectionReason, selfBillingNumber } from "./self-billing-lookup.ts";
+import { copyBelegangaben } from "./zuwendungen.ts";
 
 /*
  * Storno gebuchter Belege (#237), nach dem Muster der Stornorechnung: Die Belegbuchung wird mit vertauschten Seiten
@@ -388,7 +388,7 @@ export async function reenterDocument(actor: string, id: string): Promise<string
         );
       }
       await schreibePositionen(tx, created!.id, ohnePlatz(positionen));
-      await copyHospitality(tx, id, created!.id, positionen);
+      await copyBelegangaben(tx, id, created!.id, positionen);
       return created!.id;
     });
   } catch (error) {

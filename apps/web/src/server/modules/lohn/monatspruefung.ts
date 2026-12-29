@@ -2,6 +2,7 @@ import { type Bestandteil, type Cents, formatEuro, formatHundredths, mindestlohn
 import { db } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { laufendesEntgelt } from "./einmalzahlung.ts";
+import { externerLauf } from "./externer-lauf.ts";
 import { fehlendeAngaben, payslipMitarbeiter } from "./employees.ts";
 import type { Employee } from "./lohndaten.ts";
 import { ladeLohndaten } from "./lohndaten.ts";
@@ -150,6 +151,7 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
     }).map((p) => ({ ...p, ...wer(e) }));
   });
   const firma: Pruefpunkt[] = [
+    ...(await externerLauf(year, month)),
     ...(company.bundesland
       ? []
       : [

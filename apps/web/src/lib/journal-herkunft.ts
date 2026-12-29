@@ -18,6 +18,7 @@ export const JOURNAL_SOURCE = {
   eroeffnung: "Eröffnung",
   ausschuettung: "Ausschüttung",
   lohn: "Lohn",
+  lohnbuero: "Lohnbüro",
   import: "Import",
   verrechnung: "Verrechnung",
 } as const;

@@ -39,6 +39,7 @@ const SOURCE_LABELS: Record<JournalSource, string> = {
   eroeffnung: "Eröffnung",
   ausschuettung: "Ausschüttung",
   lohn: "Lohn",
+  lohnbuero: "Lohnbüro",
   import: "Import",
   verrechnung: "Verrechnung",
 };
