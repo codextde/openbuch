@@ -146,10 +146,15 @@ const initial = {
 const editorZustand = useInvoiceEditorState;
 const editorZahlen = useInvoiceEditorFigures;
 
-function render(mehr: { kleinunternehmer?: boolean; kleinunternehmerStand?: object; initial?: object; id?: string; kind?: string } = {}) {
+function render(mehr: { kleinunternehmer?: boolean; kleinunternehmerStand?: object; initial?: object; id?: string; kind?: string; vorgaben?: object } = {}) {
   laufzeit.beginne();
   const state = editorZustand({
-    kontext: { ...kontext, kleinunternehmer: mehr.kleinunternehmer ?? false, kleinunternehmerStand: mehr.kleinunternehmerStand },
+    kontext: {
+      ...kontext,
+      ...(mehr.vorgaben ? { vorgaben: mehr.vorgaben } : {}),
+      kleinunternehmer: mehr.kleinunternehmer ?? false,
+      kleinunternehmerStand: mehr.kleinunternehmerStand,
+    },
     kind: mehr.kind ?? "rechnung",
     ...(mehr.id ? { entwurf: { id: mehr.id } } : {}),
     initial: { ...initial, ...mehr.initial },
@@ -399,5 +404,43 @@ describe("Rechnungseditor: Zahlungsziel beim Kundenwechsel (#2585)", () => {
 
   it("ein Angebot hat kein Zahlungsziel und bekommt keins", () => {
     expect(entwurf({ kind: "angebot", initial: { paymentTermDays: 0 } }).waehle("lang")).toEqual({ ziel: "0", fristen: [] });
+  });
+});
+
+describe("Rechnungseditor: selbst gewählte Zahlungsbedingung beim Kundenwechsel", () => {
+  const bedingung = (id: string, paymentTermDays: number, skonto: object[] = []) => ({ id, name: id, paymentTermDays, skonto, textDe: "", textEn: "" });
+  const projekt = bedingung("projekt", 45, [stufe(10, 300)]);
+  const vorgaben = {
+    bedingungen: [
+      { ...bedingung("standard", 14, [stufe(10, 200)]), isDefault: true },
+      { ...projekt, isDefault: false },
+    ],
+    kunden: {},
+    priceMode: "netto",
+    zahlungslink: false,
+  };
+  const mit = { initial: { skonto: [stufe(10, 200)], extras: { paymentTerm: bedingung("standard", 14, [stufe(10, 200)]) } }, vorgaben };
+  function schritt(tun: (editor: ReturnType<typeof render>) => void) {
+    tun(render(mit));
+    laufzeit.anwenden();
+    return render(mit);
+  }
+
+  beforeEach(() => {
+    laufzeit.slots.length = 0;
+  });
+
+  it("bleibt mit Ziel und Skonto, auch wenn der Kunde eigenes hat", () => {
+    schritt((e) => e.waehleBedingung(projekt as never));
+    const editor = schritt((e) => e.chooseContact("lang"));
+    expect(editor.bedingung?.id).toBe("projekt");
+    expect([editor.term, editor.skonto.stufen]).toEqual([45, [stufe(10, 300)]]);
+  });
+
+  it("weicht dem Ziel des Kunden, wenn sie nur der Standard ist", () => {
+    schritt((e) => e.waehleBedingung(projekt as never));
+    schritt((e) => e.waehleBedingung(vorgaben.bedingungen[0] as never));
+    const editor = schritt((e) => e.chooseContact("kurz"));
+    expect([editor.bedingung, editor.term]).toEqual([null, 7]);
   });
 });

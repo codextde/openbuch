@@ -53,9 +53,9 @@ export function pricedAmount(quantity: Millis, price: UnitPrice): Cents {
   return roundHalfAwayFromZero((quantity * unitPriceExact) / 100_000);
 }
 
-/** Wie convertPrice (invoice.ts); ein feiner Preis behält auch umgerechnet vier Nachkommastellen */
+/** Wie convertPrice (invoice.ts); ein feiner Preis behält auch umgerechnet vier Nachkommastellen. Wer ihn nicht mitliest, fällt hier auf. */
 export function convertUnitPrice(
-  price: UnitPrice,
+  price: { unitPrice: Cents; unitPriceExact: ExactPrice | null | undefined },
   taxRate: BasisPoints,
   from: PriceMode,
   to: PriceMode,

@@ -4,6 +4,7 @@ import { and, eq, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { belegKontakte } from "../../db/openbuch/kontakte.ts";
+import { artikelbezugVon } from "../../db/openbuch/positionen.ts";
 import { contactPersonProblem, loadCompany, standardTexte } from "../stammdaten/index.ts";
 import { zahlungAus } from "./belegangaben.ts";
 import { uebernommeneBankverbindung } from "./beleg-bankverbindung.ts";
@@ -268,6 +269,7 @@ export async function confirmationToInvoice(actor: string, confirmationId: strin
         unit: line.unit as UnitLabel,
         unitPrice: line.unitPrice,
         ...exactField(line),
+        ...artikelbezugVon(line),
         taxRate: line.taxRate as 1900 | 700 | 0,
         discount: line.discount ?? null,
         arbeitskosten: line.arbeitskosten ?? false,

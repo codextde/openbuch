@@ -22,6 +22,7 @@ const NOTEBOOK: ArticleOption = {
   detailEn: "",
   unit: "Stk.",
   unitPrice: 149900,
+  unitPriceExact: null,
   priceIncludesTax: false,
   taxRate: 1900,
   arbeitskosten: false,

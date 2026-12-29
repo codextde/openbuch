@@ -88,6 +88,7 @@ export function InvoiceEditorLines({ editor }: { editor: InvoiceEditorModel }) {
     articles,
     units: editor.units,
     quote: editor.quote,
+    mode: artikelKontext.mode,
     aktiv: editable,
   });
   // Seltenes steht als stiller Knopf da, bis es gebraucht wird; was einen Wert hat, bleibt stehen (DESIGN.md, Positionen im Editor)

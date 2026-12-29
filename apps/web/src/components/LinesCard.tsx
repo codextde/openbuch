@@ -136,6 +136,7 @@ export function LinesCard(props: LinesCardProps) {
     articles: props.catalog.articles,
     units: props.units,
     quote: false,
+    mode: priceMode,
   });
   const artikelKontext = { lines, aendern: setLines, articles: props.catalog.articles, language: props.catalog.language, mode: priceMode, currency: "EUR" };
   const artikel = useArtikelAnPosition(artikelKontext);

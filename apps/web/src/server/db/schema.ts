@@ -2806,9 +2806,9 @@ export const quotes = pgTable(
   ],
 );
 
-/** Gespeicherte Bestätigung; `quotePosition` je Zeile aus dem Angebot (#3182), fehlt ohne Angebot und bei älteren */
+/** Gespeicherte Bestätigung; `quotePosition` je Zeile aus dem Angebot (#3182), fehlt ohne Angebot und bei älteren; `articleId` und `gtin` für die Rechnung */
 export type StoredConfirmation = Omit<NumberedConfirmationDocument, "lines"> & {
-  lines: (NumberedConfirmationDocument["lines"][number] & { quotePosition?: number })[];
+  lines: (NumberedConfirmationDocument["lines"][number] & { quotePosition?: number; articleId?: string })[];
   /** Übernommene Zahlungsbedingung für die Rechnung daraus; auf dem Blatt steht `paymentTerms` */
   paymentTerm?: Belegbedingung;
 };

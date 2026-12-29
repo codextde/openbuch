@@ -92,13 +92,13 @@ export const lineInputOf = (line: InvoiceLine): LineInput => ({
 /** Positionen und Steuerzeilen eines Entwurfs speichern, wie sie draftValues berechnet hat */
 async function storeLines(
   tx: Tx,
-  invoice: Pick<Invoice, "id" | "orderConfirmationId" | "kind">,
+  invoice: Pick<Invoice, "id" | "orderConfirmationId" | "kind" | "correctsId">,
   lines: LineInput[],
   { lineNets }: InvoiceCalculation,
   taxes: ReturnType<typeof euroTaxes>,
 ) {
   await tx.delete(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, invoice.id));
-  if (lines.length > 0) await insertInvoiceLines(tx, lineRows(invoice, lines, lineNets), lines);
+  if (lines.length > 0) await insertInvoiceLines(tx, lineRows(invoice, lines, lineNets), lines, invoice.correctsId);
   await storeInvoiceTaxes(tx, invoice.id, taxes);
 }
 

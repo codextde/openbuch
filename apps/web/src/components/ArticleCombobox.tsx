@@ -18,7 +18,7 @@ export interface ArticleOption {
   kind?: ArticleKind | undefined;
   unitPrice: number;
   /** Preis mit mehr als zwei Nachkommastellen (exact-price.ts), sonst null */
-  unitPriceExact?: ExactPrice | null | undefined;
+  unitPriceExact: ExactPrice | null;
   taxRate: number;
   /** Preis inklusive Umsatzsteuer */
   priceIncludesTax: boolean;

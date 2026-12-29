@@ -16,16 +16,16 @@ const BESTAETIGUNGEN = 25;
 
 /** `ohneWahl`: Der Kunde muss nichts mehr wählen und es gibt keinen Zahlungsplan, dann reicht ein Klick */
 export async function offeneAngebote(contactId: string, today: string) {
-  const { quotes, quoteLines, orderConfirmations, invoices } = schema;
+  const { quotes, quoteLines, orderConfirmations } = schema;
   const offen = (await listQuotes(today)).filter(
     (q) => q.contactId === contactId && (q.listStatus === "offen" || q.listStatus === "angenommen") && !q.nurLaufend,
   );
   return (
     await Promise.all(
       offen.map(async ({ id, number, issueDate, gross, currency }) => {
-        const [[bestaetigt], [berechnet], [quote], lines] = await Promise.all([
+        const [[bestaetigt], berechnet, [quote], lines] = await Promise.all([
           db.select({ id: orderConfirmations.id }).from(orderConfirmations).where(eq(orderConfirmations.quoteId, id)).limit(1),
-          db.select({ id: invoices.id }).from(invoices).where(eq(invoices.quoteId, id)).limit(1),
+          quoteBilledProblem(id),
           db.select({ plan: quotes.paymentPlan, recurrence: quotes.recurrence }).from(quotes).where(eq(quotes.id, id)),
           db.select({ kind: quoteLines.kind }).from(quoteLines).where(eq(quoteLines.quoteId, id)),
         ]);

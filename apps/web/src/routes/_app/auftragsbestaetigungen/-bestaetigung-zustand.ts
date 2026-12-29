@@ -5,7 +5,7 @@ import { type FormEvent, useRef, useState } from "react";
 import type { ContactChoice } from "../../../components/ContactCombobox.tsx";
 import { newLine } from "../../../components/RecurringLines.tsx";
 import { useAbschnitte } from "../../../components/use-abschnitte.ts";
-import { parseLine, positionenFehler } from "../../../lib/editor-lines.ts";
+import { ohnePreise, parseLine, positionenFehler } from "../../../lib/editor-lines.ts";
 import { ERSTES_DATUM, LETZTES_DATUM } from "../../../lib/jahre.ts";
 import { newRequestId } from "../../../lib/request-id.ts";
 import { useAction } from "../../../lib/use-action.ts";
@@ -43,7 +43,7 @@ function useDirectFields(direct: NewConfirmation["direct"]) {
     contacts.find((contact) => contact.id === contactId),
   ).paymentTerm;
   const setContactId = (id: string) => {
-    if (priceMode === preisartFuer(vorgaben, contactId)) setPriceMode(preisartFuer(vorgaben, id));
+    if (ohnePreise(lines) && priceMode === preisartFuer(vorgaben, contactId)) setPriceMode(preisartFuer(vorgaben, id));
     setContact(id);
   };
   return {

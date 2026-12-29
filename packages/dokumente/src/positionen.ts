@@ -24,7 +24,7 @@ function lineDiscountText(line: InvoiceDocumentLine, t: Texts): string | null {
 }
 
 /** Einzelpreis auf dem Blatt: wie jeder Betrag, feine Preise mit bis zu vier Nachkommastellen („0,0185 €“) */
-const unitPriceOnSheet = (line: InvoiceDocumentLine, t: Texts) =>
+export const unitPriceOnSheet = (line: Pick<InvoiceDocumentLine, "unitPrice" | "unitPriceExact">, t: Texts) =>
   line.unitPriceExact === undefined ? t.money(line.unitPrice) : t.exactMoney(line.unitPriceExact);
 
 /** Betrag der Position, wie ihn die letzte Spalte zeigt: nach Positionsrabatt, bei Bruttopreisen brutto */

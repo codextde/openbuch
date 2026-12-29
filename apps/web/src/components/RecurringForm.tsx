@@ -20,7 +20,7 @@ import {
 } from "@haben/core";
 import { land } from "../lib/land.ts";
 import { type FormEvent, type ReactNode, useState } from "react";
-import { positionenFehler } from "../lib/editor-lines.ts";
+import { ohnePreise, positionenFehler } from "../lib/editor-lines.ts";
 import { formatDate } from "../lib/format.ts";
 import { pflichtfelderDerVorlage } from "../lib/pflichtfelder-editor.ts";
 import { kostenstellenDesProfils, type ProfilKostenstellen } from "../lib/marken-kostenstellen.ts";
@@ -172,9 +172,10 @@ export function RecurringForm({
     setLines,
   });
 
-  /** Netto oder brutto folgt in einer neuen Vorlage dem Kunden, solange dort seine Vorgabe steht */
+  /** Netto oder brutto folgt in einer neuen Vorlage dem Kunden, solange dort seine Vorgabe und noch kein Preis steht */
   const kundeWaehlen: typeof chooseContact = (contactId, ...rest) => {
-    if (!initial.contactId && v.priceMode === preisartFuer(vorgaben, v.contactId)) set({ priceMode: preisartFuer(vorgaben, contactId) });
+    const folgt = !initial.contactId && ohnePreise(lines) && v.priceMode === preisartFuer(vorgaben, v.contactId);
+    if (folgt) set({ priceMode: preisartFuer(vorgaben, contactId) });
     chooseContact(contactId, ...rest);
   };
 
@@ -252,8 +253,8 @@ export function RecurringForm({
         <NewContactDialog
           rolle="kunde"
           name={newContactName}
-          onSaved={(saved) => chooseContact(saved.id, saved)}
-          onPickExisting={(contactId) => chooseContact(contactId)}
+          onSaved={(saved) => kundeWaehlen(saved.id, saved)}
+          onPickExisting={(contactId) => kundeWaehlen(contactId)}
           onClose={() => setNewContactName(null)}
         />
       </div>

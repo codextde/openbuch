@@ -179,6 +179,30 @@ describe.skipIf(!testDatabaseUrl)("Genaue Einzelpreise (Postgres)", () => {
     expect((await gemerkt(copy.id))[0]).toEqual([article.id, articleState]);
   });
 
+  it("Auftragsbestätigung und Lieferschein tragen Artikel und GTIN in die Rechnung; Storno und Korrektur nennen die der Rechnung", async () => {
+    const [ALT, NEU] = ["4006381333931", "4006381333948"];
+    const article = await articles.createArticle(actor, { ...stunde, detail: "", gtin: ALT });
+    const input = orders.directConfirmationSchema.parse({ contactId, issueDate: "2026-11-02", lines: [{ ...stunde, quantity: 3000, articleId: article.id }] });
+    const { confirmation } = await orders.createOrderConfirmation(actor, input, "2026-11-02", { id: crypto.randomUUID() });
+    await articles.patchArticle(actor, article.id, { gtin: NEU });
+    const lieferung = await invoices.createDeliveryNoteDraft(actor, confirmation.id, "2026-11-03", {
+      ...{ deliveryDate: "2026-11-03", lines: [{ position: 1, quantity: 1000 }] },
+    } as never);
+    const lieferschein = await invoices.finalizeDeliveryNote(actor, lieferung.id);
+    const bezug = async (id: string) => (await invoices.getInvoice(id))!.lines.map((line) => [line.articleId, line.gtin]);
+    const ausLieferschein = await invoices.deliveryNotesToInvoice(actor, [lieferschein.id], "2026-11-04");
+    const ausBestaetigung = await invoices.confirmationToInvoice(actor, confirmation.id, "2026-11-04", { quantities: [{ position: 1, quantity: 2000 }] });
+    for (const { id } of [ausLieferschein, ausBestaetigung]) expect(await bezug(id)).toEqual([[article.id, ALT]]);
+
+    const final = await invoices.finalizeInvoice(actor, ausBestaetigung.id, kleinunternehmerStand);
+    const korrektur = await invoices.createCorrection(actor, final.id, "2026-11-05");
+    expect(await bezug(korrektur.id)).toEqual([[article.id, ALT]]);
+    await invoices.deleteDraft(actor, korrektur.id);
+    const storno = await invoices.cancelInvoice(actor, final.id, "2026-11-05");
+    expect(storno.xml).toContain(`<ram:GlobalID schemeID="0160">${ALT}</ram:GlobalID>`);
+    expect(storno.xml).not.toContain(NEU);
+  }, 90_000);
+
   describe("Artikel", () => {
     const eingabe = { description: "Klicks", unit: "Stk.", unitPrice: 2, unitPriceExact: 185, taxRate: 1900 as const };
 

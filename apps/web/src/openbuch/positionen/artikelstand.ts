@@ -42,7 +42,7 @@ export function artikelDer<A extends Pick<Artikel, "id" | "number">>(
 /** Preis des Artikels in der Preisart des Belegs; ohne ausgewiesene Umsatzsteuer (mode null) wie am Artikel */
 function preisImBeleg(preis: UnitPrice, article: Pick<Artikel, "taxRate">, brutto: boolean, mode: PriceMode | null): UnitPrice {
   const from = brutto ? "brutto" : "netto";
-  return convertUnitPrice(preis, article.taxRate, from, mode ?? from);
+  return convertUnitPrice(storedUnitPrice(preis), article.taxRate, from, mode ?? from);
 }
 
 export interface Angleichung {
@@ -139,7 +139,7 @@ export const standInSprache = (
 /** Preisfelder für den Artikel aus dem Preis im Beleg, in der Preisart des Artikels */
 export const preisFuerArtikel = (preis: UnitPrice, article: Pick<Artikel, "taxRate" | "priceIncludesTax">, mode: PriceMode | null) => {
   const ziel = article.priceIncludesTax ? "brutto" : "netto";
-  return storedUnitPrice(convertUnitPrice(preis, article.taxRate, mode ?? ziel, ziel));
+  return convertUnitPrice(storedUnitPrice(preis), article.taxRate, mode ?? ziel, ziel);
 };
 
 export const preisText = (preis: UnitPrice, currency = "EUR") => formatUnitPrice(preis, currency);

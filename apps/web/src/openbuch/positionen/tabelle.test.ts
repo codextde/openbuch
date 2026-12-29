@@ -1,3 +1,4 @@
+import type { PriceMode } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import type { ArticleOption } from "../../components/ArticleCombobox.tsx";
 import { emptyLine, type LineState } from "../../lib/editor-lines.ts";
@@ -6,7 +7,8 @@ import { istTabelle, positionenAusTabelle, tabellenzellen } from "./tabelle.ts";
 
 const EINHEITEN = ["Std.", "Stk.", "m"];
 const artikel = { id: "a", number: "S-6", description: "Schraube M6", detail: "verzinkt", unit: "Stk.", unitPrice: 2, unitPriceExact: 185 } as ArticleOption;
-const lesen = (text: string, articles: ArticleOption[] = []) => positionenAusTabelle(text, EINHEITEN, articles);
+const lesen = (text: string, articles: ArticleOption[] = [], mode: PriceMode | null = "netto") =>
+  positionenAusTabelle(text, EINHEITEN, articles, { mode, taxRate: 1900 });
 
 describe("Zellen einer kopierten Tabelle", () => {
   it("trennt an Tab und Umbruch und liest Anführungszeichen wie die Tabellenprogramme", () => {
@@ -31,12 +33,22 @@ describe("Zellen einer kopierten Tabelle", () => {
 describe("Positionen aus einer Tabelle", () => {
   it("liest benannte Spalten in jeder Reihenfolge", () => {
     expect(lesen("Menge\tBezeichnung\tEinheit\tEinzelpreis\tUSt\tGesamt\n3\tMontage\tstd\t85,00 €\t19 %\t255,00 €")).toEqual([
-      { itemNumber: "", description: "Montage", detail: "", quantity: "3", unit: "Std.", unitPrice: "85,00", taxRate: 1900, article: null },
+      {
+        itemNumber: "",
+        description: "Montage",
+        detail: "",
+        quantity: "3",
+        unit: "Std.",
+        unitPrice: "85,00",
+        taxRate: 1900,
+        umgerechnetAus: null,
+        article: null,
+      },
     ]);
   });
 
   it("erkennt die Spalten ohne Kopfzeile am Inhalt und übergeht laufende Nummern", () => {
-    expect(lesen("1\tKabel\tNYM 3x1,5\t25\tm\t0,8950\n2\tDose\ttief\t10\tStk.\t1,20").map(({ article: _a, ...zeile }) => zeile)).toEqual([
+    expect(lesen("1\tKabel\tNYM 3x1,5\t25\tm\t0,8950\n2\tDose\ttief\t10\tStk.\t1,20").map(({ article: _a, umgerechnetAus: _u, ...zeile }) => zeile)).toEqual([
       { itemNumber: "", description: "Kabel", detail: "NYM 3x1,5", quantity: "25", unit: "m", unitPrice: "0,8950", taxRate: null },
       { itemNumber: "", description: "Dose", detail: "tief", quantity: "10", unit: "Stk.", unitPrice: "1,20", taxRate: null },
     ]);
@@ -51,6 +63,20 @@ describe("Positionen aus einer Tabelle", () => {
       ["2", ""],
       ["1", ""],
     ]);
+  });
+
+  it("rechnet Preise um, deren Spalte eine andere Preisart als der Beleg nennt", () => {
+    const tabelle = (spalte: string) => `Bezeichnung\t${spalte}\tUSt\nMontage\t119,00\t19 %\nBuch\t10,70\t7 %\nAnfahrt\t11,90\t`;
+    const preise = (spalte: string, mode: PriceMode | null) => lesen(tabelle(spalte), [], mode).map((zeile) => zeile.unitPrice);
+    expect(preise("Bruttopreis", "netto")).toEqual(["100,00", "10,00", "10,00"]);
+    expect(preise("Einzelpreis netto (€)", "brutto")).toEqual(["141,61", "11,45", "14,16"]);
+    for (const [spalte, mode] of [
+      ["Nettopreis", "netto"],
+      ["Einzelpreis", "brutto"],
+      ["Bruttopreis", null],
+    ] as const)
+      expect(preise(spalte, mode)).toEqual(["119,00", "10,70", "11,90"]);
+    expect(lesen(tabelle("Bruttopreis"))[0]?.umgerechnetAus).toBe("brutto");
   });
 
   it("findet Artikel an Nummer oder Bezeichnung", () => {

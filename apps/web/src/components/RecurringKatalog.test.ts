@@ -76,6 +76,7 @@ const artikel: ArticleOption = {
   detailEn: "",
   unit: "Std.",
   unitPrice: 20_000,
+  unitPriceExact: null,
   taxRate: 1900,
   priceIncludesTax: false,
   arbeitskosten: true,

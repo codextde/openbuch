@@ -295,6 +295,9 @@ export function parseLine(eingabe: LineState): ParsedLine {
   };
 }
 
+/** In keiner Position steht ein Preis: Nur dann wechseln netto und brutto mit dem Kunden, sonst hieße ein eingetippter Preis etwas anderes */
+export const ohnePreise = (lines: readonly LineState[]) => lines.every((line) => !line.unitPrice.trim() || exactOf(parseLine(line)) === 0);
+
 /** Felder einer Position mit eigener Prüfung, in der Reihenfolge der Tabelle */
 export const POSITIONS_FELDER = ["bezeichnung", "arbeitsanteil", "menge", "einzelpreis", "rabatt"] as const;
 export type PositionsFeld = (typeof POSITIONS_FELDER)[number];

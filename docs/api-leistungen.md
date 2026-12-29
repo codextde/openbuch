@@ -31,7 +31,7 @@ Der Eintrag gehört einem Kunden (`contactId`), hat einen Arbeitstag (`workedOn`
 
 Der Kontakt muss ein Kunde und darf nicht archiviert sein, sonst `422`. Ohne Stundensatz nimmt Haben den des Kunden; er bleibt als Kopie am Eintrag. Den Satz am Kunden setzt `PATCH /kontakte/{id}` mit `hourlyRateCents`.
 
-Mit `articleId` hängt der Eintrag an einem [Artikel](leistungen.md#sätze-aus-artikeln) mit der Einheit Std. oder einer eigenen Einheit mit dem Code `HUR` (IDs aus `GET /artikel`): `hourlyRateCents` ist dann sein Nettopreis (ohne Umsatzsteuer der Preis am Artikel) und darf nicht zusammen mit `articleId` mitkommen.
+Mit `articleId` hängt der Eintrag an einem [Artikel](leistungen.md#sätze-aus-artikeln) mit der Einheit Std. oder einer eigenen Einheit mit dem Code `HUR` (IDs aus `GET /artikel`): `hourlyRateCents` ist dann sein Nettopreis (ohne Umsatzsteuer der Preis am Artikel) und darf nicht zusammen mit `articleId` mitkommen. Hat der Artikel mehr als zwei Nachkommastellen, steht der genaue Satz in `hourlyRateExact`.
 
 Unbekannte, archivierte und nicht in Stunden rechnende Artikel lehnt Haben mit `422` ab. `articleId: null` nimmt den Artikel vom Eintrag, dann gilt der mitgeschickte Stundensatz, sonst der des Kunden; ohne Angabe bleibt der Artikel. Hat der Eintrag schon einen Artikel und fehlt `articleId`, übergeht Haben `hourlyRateCents` und übernimmt den Rest.
 

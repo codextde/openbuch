@@ -38,6 +38,12 @@ export interface LineExtras {
   gtin?: string | null;
 }
 
+/** Artikel an der Zeile eines gespeicherten Belegs; leere Angaben fehlen */
+export interface Artikelbezug {
+  articleId?: string;
+  gtin?: string;
+}
+
 type Extras = { [K in keyof LineExtras]?: LineExtras[K] | undefined };
 
 /**
@@ -56,6 +62,16 @@ export const invoiceLineExtraFields = {
 /** Spalten für `select(…).from(schema.invoiceLines)` */
 export const rechnungspositionen = { ...getTableColumns(schema.invoiceLines), ...invoiceLineExtraFields };
 
+/**
+ * Genauer Satz, zu dem ein Zeiteintrag mit Artikel auf seiner Rechnung steht, für `select(…).from(service_entries)`. Am Eintrag steht er
+ * nur in Cent (billed_rate_cents); wer den Preis der Position ändert, ändert auch ihn.
+ */
+export const abgerechneterSatz = sql`(
+  select x.unit_price_exact from invoice_lines l join openbuch_invoice_line_extras x on x.id = l.id
+  where l.invoice_id = service_entries.invoice_id and x.article_id = service_entries.article_id and l.unit_price = service_entries.billed_rate_cents
+  order by l.position limit 1
+)`.mapWith(Number) as SQL<ExactPrice | null>;
+
 /** Die Positionen einer Rechnung in ihrer Folge */
 export const positionenDerRechnung = (tx: Tx, invoiceId: string) =>
   tx.select(rechnungspositionen).from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, invoiceId)).orderBy(asc(schema.invoiceLines.position));
@@ -71,12 +87,33 @@ export const angebotspositionen = {
   articleState: extra(quoteLineExtras, quoteLineExtras.articleState, schema.quoteLines.id) as SQL<Artikelstand | null>,
 };
 
-/** Speichert Rechnungspositionen samt ihren Angaben; `rows` und `lines` stehen in derselben Folge */
-export async function insertInvoiceLines(tx: Tx, rows: (typeof schema.invoiceLines.$inferInsert)[], lines: readonly Extras[]): Promise<void> {
+/**
+ * Speichert Rechnungspositionen samt ihren Angaben; `rows` und `lines` stehen in derselben Folge. Storno und Korrektur nennen die
+ * GTIN ihrer Rechnung, auch wenn der Artikel inzwischen eine andere hat.
+ */
+export async function insertInvoiceLines(
+  tx: Tx,
+  rows: (typeof schema.invoiceLines.$inferInsert)[],
+  lines: readonly Extras[],
+  correctsId: string | null,
+): Promise<void> {
   const l = schema.invoiceLines;
   const stored = await tx.insert(l).values(rows).returning({ id: l.id, position: l.position });
-  await storeLineExtras(tx, invoiceLineExtras, stored, lines);
+  const original = new Map(correctsId ? (await positionenDerRechnung(tx, correctsId)).map((line) => [line.articleId, line.gtin]) : []);
+  const mitGtin = lines.map((line) => (line.articleId && original.has(line.articleId) ? { ...line, gtin: original.get(line.articleId) } : line));
+  await storeLineExtras(tx, invoiceLineExtras, stored, mitGtin);
 }
+
+/** Der Artikel einer Zeile mit seiner heutigen GTIN, wie ihn die Auftragsbestätigung für die Rechnung daraus festhält */
+export async function artikelbezuege(tx: Tx, lines: readonly Extras[]): Promise<Artikelbezug[]> {
+  const known = await knownArticles(tx, lines);
+  return lines.map(({ articleId }) => artikelbezugVon(articleId && known.has(articleId) ? { articleId, gtin: known.get(articleId) } : {}));
+}
+
+export const artikelbezugVon = ({ articleId, gtin }: { articleId?: string | undefined; gtin?: string | undefined }): Artikelbezug => ({
+  ...(articleId ? { articleId } : {}),
+  ...(gtin ? { gtin } : {}),
+});
 
 /** Nach dem Einfügen der Positionen: ihre Angaben, Zeilen nur wo es welche gibt. `stored` und `lines` hängen über die Nummer zusammen */
 export async function storeLineExtras(

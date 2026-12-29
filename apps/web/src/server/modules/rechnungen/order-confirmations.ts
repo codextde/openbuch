@@ -22,6 +22,7 @@ import { formatDate } from "../../../lib/format.ts";
 import { datumImBereich } from "../../../lib/jahre.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { artikelbezuege } from "../../db/openbuch/positionen.ts";
 import { UserError } from "../../errors.ts";
 import { today as germanToday } from "../../today.ts";
 import {
@@ -194,13 +195,14 @@ async function quoteContent(tx: Tx, company: Company, input: FromQuoteInput, iss
   } = await confirmationQuoteDocument(tx, { ...accepted, quote }, company, quantities);
   // Die Zeilen folgen der Reihenfolge des Angebots, also in derselben Reihenfolge wie die bestätigten Positionen
   const confirmed = new Set(quantities?.map((q) => q.position));
-  const quotePositions = ordered.filter((line) => !quantities || confirmed.has(line.position)).map((line) => line.position);
+  const bestaetigt = ordered.filter((line) => !quantities || confirmed.has(line.position));
   const { paymentTerm } = await angebotsangaben(tx, accepted.quote.id);
   return {
     contactId: accepted.quote.contactId,
     paymentTerm,
     content: { ...content, quoteReference: { number, issueDate: quoteDate } } satisfies ConfirmationContent,
-    quotePositions,
+    quotePositions: bestaetigt.map((line) => line.position),
+    artikel: await artikelbezuege(tx, bestaetigt),
   };
 }
 
@@ -254,13 +256,14 @@ export async function createOrderConfirmationInTransaction(
   const company = await loadCompany(tx);
   const issues = sellerIssues(company, false);
   if (issues.length > 0) throw new OrderConfirmationError(`Firmendaten: ${issues.join(" · ")}.`);
-  const { content, contactId, quotePositions, paymentTerm } =
+  const { content, contactId, quotePositions, paymentTerm, artikel } =
     "quoteId" in input
       ? await quoteContent(tx, company, input, issueDate, "reference" in key ? undefined : key.selection)
       : {
           ...(await directDocument(tx, company, input, "id" in key ? key.paymentTerm : undefined)),
           contactId: await heutigeKontaktId(input.contactId, tx),
           quotePositions: undefined,
+          artikel: await artikelbezuege(tx, input.lines),
         };
   if (content.lines.length === 0) throw new OrderConfirmationError("Keine Positionen bestätigt.");
   if (content.totals.gross < 0) throw new OrderConfirmationError("Die Auftragssumme darf nicht negativ sein.");
@@ -289,7 +292,7 @@ export async function createOrderConfirmationInTransaction(
       // Erst gespeichert, nicht gedruckt: Die Vorlage bekommt nur die Felder des Vertrags
       document: {
         ...document,
-        ...(quotePositions ? { lines: document.lines.map((line, i) => ({ ...line, quotePosition: quotePositions[i]! })) } : {}),
+        lines: document.lines.map((line, i) => ({ ...line, ...(quotePositions ? { quotePosition: quotePositions[i]! } : {}), ...artikel[i] })),
         ...(paymentTerm ? { paymentTerm } : {}),
       },
       pdfSha256,

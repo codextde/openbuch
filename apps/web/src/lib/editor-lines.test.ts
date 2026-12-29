@@ -171,6 +171,7 @@ describe("Arbeitsanteil einer Position (#3620)", () => {
       detailEn: "",
       unit: "Stk.",
       unitPrice: 4760,
+      unitPriceExact: null,
       taxRate: 1900,
       priceIncludesTax: true,
       arbeitskosten: true,

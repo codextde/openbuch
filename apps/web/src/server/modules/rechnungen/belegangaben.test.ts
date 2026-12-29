@@ -272,8 +272,11 @@ describe.skipIf(!testDatabaseUrl)("Angaben neben dem Beleg (Postgres)", () => {
     expect(await r.offeneBestaetigungen(contactId)).toMatchObject([{ teilweise: true }]);
     await r.confirmationToInvoice(actor, confirmation.id, heute);
     expect(await r.offeneBestaetigungen(contactId)).toEqual([]);
-    await quotes.quoteToInvoice(actor, einfach.id, heute);
+    const rechnungDazu = await quotes.quoteToInvoice(actor, einfach.id, heute);
     expect((await r.offeneAngebote(contactId, heute)).map(({ id }) => id)).toEqual([mitWahl.id]);
+    await r.finalizeInvoice(actor, rechnungDazu.id, stand);
+    await r.cancelInvoice(actor, rechnungDazu.id, heute);
+    expect((await r.offeneAngebote(contactId, heute)).map(({ id }) => id).sort()).toEqual([einfach.id, mitWahl.id].sort());
   });
 
   it("beim Zusammenführen bekommt der bleibende Kontakt fehlende Vorgaben und die offenen Vorgänge des anderen", async () => {

@@ -4,8 +4,9 @@ import { eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { type Db, db, type Tx } from "../../db/index.ts";
 import { invoiceExtras, quoteExtras, recurringExtras } from "../../db/openbuch/belegangaben.ts";
-import { bedingungFuerKunden, type Company, kontaktangaben, kontaktVorgaben, setzeKontaktVorgaben } from "../stammdaten/index.ts";
+import { bedingungFuerKunden, type Company, type Contact, kontaktangaben, kontaktVorgaben, setzeKontaktVorgaben } from "../stammdaten/index.ts";
 import type { DraftInput } from "./draft-schema.ts";
+import { InvoiceError } from "./invoice-error.ts";
 import type { Invoice } from "./invoices.ts";
 import type { Quote } from "./quote-draft-schema.ts";
 
@@ -118,6 +119,39 @@ export function zahlungAus(
 ): { paymentTermDays: number; skonto: SkontoStufe[]; extras: Partial<Rechnungsangaben> } {
   if (!bedingung) return { ...zahlungsVorgabe(company, contact), extras: {} };
   return { paymentTermDays: bedingung.paymentTermDays, skonto: sortSkonto(bedingung.skonto), extras: { paymentTerm: bedingung } };
+}
+
+interface Bestaetigung {
+  number: string;
+  document: { paymentTerm?: Belegbedingung };
+}
+
+/**
+ * Die eine Zahlungsbedingung einer Rechnung zu mehreren Auftragsbestätigungen. Wo keine vereinbart ist, gilt die Vorgabe des Kunden,
+ * auch für Lieferscheine ohne Bestätigung; verschiedene lehnt sie ab wie jeden anderen Unterschied.
+ */
+export async function gemeinsameBedingung(
+  tx: Tx,
+  bestaetigungen: readonly Bestaetigung[],
+  { ohneBestaetigung, company, contact }: { ohneBestaetigung: boolean; company: Pick<Company, "paymentTermDays" | "skonto">; contact: Contact },
+): Promise<Belegbedingung | null> {
+  const [erste, ...weitere] = bestaetigungen;
+  if (!erste) return null;
+  const vorgabe = (await bedingungFuerKunden(tx, contact.id)) ?? { ...zahlungsVorgabe<SkontoStufe>(company, contact), textDe: "", textEn: "" };
+  const inhalt = ({ paymentTermDays, skonto, textDe, textEn } = vorgabe) => JSON.stringify([paymentTermDays, sortSkonto(skonto), textDe, textEn]);
+  const vereinbart = inhalt(erste.document.paymentTerm);
+  const andere = weitere.find((bestaetigung) => inhalt(bestaetigung.document.paymentTerm) !== vereinbart);
+  if (andere) {
+    throw new InvoiceError(
+      `Die Auftragsbestätigungen ${erste.number} und ${andere.number} unterscheiden sich (Zahlungsbedingung). Rechne ihre Lieferscheine getrennt ab.`,
+    );
+  }
+  if (ohneBestaetigung && inhalt() !== vereinbart) {
+    throw new InvoiceError(
+      `Für Lieferscheine ohne Auftragsbestätigung gilt bei diesem Kunden eine andere Zahlungsbedingung als in der Auftragsbestätigung ${erste.number}. Rechne sie getrennt ab.`,
+    );
+  }
+  return erste.document.paymentTerm ?? null;
 }
 
 /** Zahlungsbedingungen und Datumsart auf der Auftragsbestätigung; einen Titel wie „Kostenvoranschlag“ übernimmt sie nicht */

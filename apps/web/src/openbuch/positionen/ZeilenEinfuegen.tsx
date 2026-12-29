@@ -1,3 +1,4 @@
+import type { PriceMode } from "@haben/core";
 import { type ClipboardEvent, type FormEvent, useState } from "react";
 import type { ArticleOption } from "../../components/ArticleCombobox.tsx";
 import { Field } from "../../components/Field.tsx";
@@ -28,6 +29,8 @@ export interface EinfuegenProps {
   articles: ArticleOption[];
   units: readonly string[];
   quote: boolean;
+  /** Preisart des Belegs; null ohne Umsatzsteuer */
+  mode: PriceMode | null;
   aktiv?: boolean;
 }
 
@@ -40,10 +43,12 @@ function positionVon(element: Element | null): number | null {
   return key === undefined ? null : Number(key);
 }
 
-export function useZeilenEinfuegen({ lines, aendern, neueZeile, uebernehmen, articles, units, quote, aktiv = true }: EinfuegenProps) {
+export function useZeilenEinfuegen({ lines, aendern, neueZeile, uebernehmen, articles, units, quote, mode, aktiv = true }: EinfuegenProps) {
   const [dialog, setDialog] = useState<{ key: number | null; text: string } | null>(null);
   const tasten = useKuerzelText(POSITION_DARUNTER_KUERZEL);
   const frei = BELEG_POSITIONEN_MAX - lines.length;
+  /** Position, nach der sich die eingefügten bei Einheit und Steuersatz richten */
+  const vorbild = () => lines.find((line) => line.key === dialog?.key) ?? lines.at(-1);
 
   /** Neue Position unter `key`; mit Überschrift beginnt sie einen Abschnitt */
   function darunter(key: number, patch: Partial<LineState> = {}) {
@@ -90,11 +95,11 @@ export function useZeilenEinfuegen({ lines, aendern, neueZeile, uebernehmen, art
         <MehrerePositionen
           start={dialog?.text ?? ""}
           frei={frei}
-          lesen={(text) => positionenAusTabelle(text, unitOptions(units), articles)}
+          lesen={(text) => positionenAusTabelle(text, unitOptions(units), articles, { mode, taxRate: neueZeile(vorbild()).taxRate })}
           onAbbrechen={() => setDialog(null)}
           onEinfuegen={(zeilen) => {
             const key = dialog?.key ?? null;
-            const like = lines.find((line) => line.key === key) ?? lines.at(-1);
+            const like = vorbild();
             const neue =
               typeof zeilen === "number"
                 ? Array.from({ length: zeilen }, () => neueZeile(like))
@@ -171,6 +176,7 @@ const VORSCHAU_MAX = 8;
 /** Was aus der Tabelle gelesen wurde, damit eine vertauschte Spalte vor dem Einfügen auffällt */
 function Erkannt({ zeilen }: { zeilen: GeleseneZeile[] }) {
   const mehr = zeilen.length - VORSCHAU_MAX;
+  const aus = zeilen.find((zeile) => zeile.umgerechnetAus)?.umgerechnetAus;
   return (
     <ScrollBox label="Erkannte Positionen">
       <table className="positionen-erkannt" aria-label="Erkannte Positionen">
@@ -196,6 +202,11 @@ function Erkannt({ zeilen }: { zeilen: GeleseneZeile[] }) {
         </tbody>
       </table>
       {mehr > 0 && <p className="small muted">und {mehr} weitere</p>}
+      {aus && (
+        <p className="small muted">
+          {aus === "brutto" ? "Bruttopreise in Nettopreise umgerechnet, wie der Beleg." : "Nettopreise in Bruttopreise umgerechnet, wie der Beleg."}
+        </p>
+      )}
     </ScrollBox>
   );
 }

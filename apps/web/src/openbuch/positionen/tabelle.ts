@@ -1,5 +1,5 @@
 // Zeilen aus einer Tabellenkalkulation als Positionen lesen (MehrerePositionen.tsx)
-import { parseQuantity, parseUnitPrice } from "@haben/core";
+import { convertUnitPrice, parseQuantity, parseUnitPrice, type PriceMode, unitPriceText } from "@haben/core";
 import type { ArticleOption } from "../../components/ArticleCombobox.tsx";
 import { sameEntry } from "../../lib/combobox.ts";
 
@@ -13,8 +13,16 @@ export interface GeleseneZeile {
   unit: string;
   unitPrice: string;
   taxRate: 1900 | 700 | 0 | null;
+  /** Preisart der Tabelle, wenn unitPrice daraus in die des Belegs umgerechnet ist */
+  umgerechnetAus: PriceMode | null;
   /** Artikel aus dem Katalog mit dieser Nummer, sonst mit dieser Bezeichnung */
   article: ArticleOption | null;
+}
+
+/** Preisart des Belegs (null = ohne Umsatzsteuer) und der Satz für Zeilen, die keinen nennen */
+export interface Belegpreise {
+  mode: PriceMode | null;
+  taxRate: number;
 }
 
 /** Kopie aus einer Tabelle: Tab zwischen den Zellen; eine Zelle mit Umbruch oder Tab steht in Anführungszeichen, wie Excel, Numbers und LibreOffice sie kopieren */
@@ -45,6 +53,16 @@ const KOPF: readonly [Exclude<Spalte, "ohne">, RegExp][] = [
   ["preis", /^((einzel|stück|netto|brutto|verkaufs)?preis( netto| brutto)?|ep|preis je einheit)( \(?(€|eur)\)?)?$/i],
   ["steuer", /^(ust|mwst|umsatzsteuer|mehrwertsteuer|steuer(satz)?)\.?( \(?%\)?)?$/i],
 ];
+
+/** „Bruttopreis“ und „Einzelpreis netto“ nennen ihre Preisart, „Einzelpreis“ meint die des Belegs */
+const preisartAus = (kopf: string): PriceMode | null => (/brutto/i.test(kopf) ? "brutto" : /netto/i.test(kopf) ? "netto" : null);
+
+/** Preis der Tabelle in der Preisart des Belegs; Unlesbares bleibt stehen, damit der Editor es am Feld meldet */
+function preisImBeleg(preis: string, from: PriceMode | null, to: PriceMode | null, taxRate: number): Pick<GeleseneZeile, "unitPrice" | "umgerechnetAus"> {
+  const gelesen = from && to && from !== to ? parseUnitPrice(preis) : null;
+  if (!gelesen) return { unitPrice: preis, umgerechnetAus: null };
+  return { unitPrice: unitPriceText(convertUnitPrice(gelesen, taxRate, from!, to!)), umgerechnetAus: from };
+}
 
 /** Spalten aus einer Kopfzeile; null, wenn die erste Zeile keine ist */
 function ausKopf(erste: readonly string[]): Spalte[] | null {
@@ -88,13 +106,14 @@ function ausInhalt(zeilen: readonly string[][], einheiten: readonly string[], ar
 }
 
 /** Die Zeilen als Positionen; `einheiten` sind die festen und eigenen, unbekannte bleiben leer und bekommen beim Einfügen die übliche */
-export function positionenAusTabelle(text: string, einheiten: readonly string[], articles: readonly ArticleOption[]): GeleseneZeile[] {
+export function positionenAusTabelle(text: string, einheiten: readonly string[], articles: readonly ArticleOption[], beleg: Belegpreise): GeleseneZeile[] {
   const zellen = tabellenzellen(text);
   if (zellen.length === 0) return [];
   const kopf = ausKopf(zellen[0]!);
   const zeilen = kopf ? zellen.slice(1) : zellen;
   if (zeilen.length === 0) return [];
   const spalten = kopf ?? ausInhalt(zeilen, einheiten, articles);
+  const preisart = kopf && preisartAus(zellen[0]![kopf.indexOf("preis")] ?? "");
   return zeilen.flatMap((zeile) => {
     const wert = (spalte: Spalte) => zeile[spalten.indexOf(spalte)] ?? "";
     const name = wert("bezeichnung").replace(/\s*\n\s*/g, " ");
@@ -105,7 +124,7 @@ export function positionenAusTabelle(text: string, einheiten: readonly string[],
     const article = articles.find((a) => (nummer === "" ? sameEntry(a.description, bezeichnung) : a.number === nummer));
     const satz = SATZ.exec(wert("steuer").replace(/^(\d+(?:[.,]\d+)?)$/, "$1 %"));
     const menge = zahl(wert("menge"));
-    const preis = zahl(wert("preis"));
+    const taxRate = satz ? ((Number(satz[1]) * 100) as 1900 | 700 | 0) : null;
     return [
       {
         itemNumber: nummer,
@@ -114,8 +133,8 @@ export function positionenAusTabelle(text: string, einheiten: readonly string[],
         // Unlesbares bleibt stehen, damit der Editor es am Feld meldet
         quantity: menge === "" ? "" : parseQuantity(menge) === null ? wert("menge") : menge,
         unit: einheitAus(wert("einheit"), einheiten) ?? "",
-        unitPrice: preis,
-        taxRate: satz ? ((Number(satz[1]) * 100) as 1900 | 700 | 0) : null,
+        ...preisImBeleg(zahl(wert("preis")), preisart, beleg.mode, taxRate ?? article?.taxRate ?? beleg.taxRate),
+        taxRate,
         article: article ?? null,
       },
     ];
