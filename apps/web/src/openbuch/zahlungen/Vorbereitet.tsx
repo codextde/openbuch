@@ -14,19 +14,21 @@ import { formatDate } from "../../lib/format.ts";
 import { meldungMitFokus } from "../../lib/fokus-woanders.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { erzeugeUeberweisungenFn, getGirocode, type getVorbereitet, loescheVorbereiteteFn } from "../../server/functions/zahlungen.ts";
+import type { getSenden } from "../../server/functions/zahlungsauftraege.ts";
 import type { Zahlungsgirocode, Zahlungszeile } from "../../server/modules/zahlungen/index.ts";
 import { zeilenName } from "./art.ts";
 import { BelegbetragDialog } from "./BelegbetragDialog.tsx";
 import { ErzeugteDateien } from "./ErzeugteDateien.tsx";
 import { GirocodeDialog } from "./Girocode.tsx";
 import { UeberweisungenKopf } from "./Kopf.tsx";
+import { SendenDialog, type Sendeauswahl } from "./SendenDialog.tsx";
 import { LEERE_UEBERWEISUNG, UeberweisungDialog, type UeberweisungEingabe } from "./UeberweisungDialog.tsx";
 import { UmbuchungDialog, type UmbuchungEingabe } from "./UmbuchungDialog.tsx";
 import { VorbereitetFilter, type VorbereitetSuche, gefiltert } from "./VorbereitetFilter.tsx";
 import { VorlageDialog, vorlageAus } from "./VorlageDialog.tsx";
 import { ZahlungZeile } from "./ZahlungZeile.tsx";
 
-type Data = Awaited<ReturnType<typeof getVorbereitet>>;
+type Data = Awaited<ReturnType<typeof getVorbereitet>> & { senden: Awaited<ReturnType<typeof getSenden>> };
 
 type Dialog =
   | { art: "frei"; vorgabe: UeberweisungEingabe }
@@ -81,6 +83,7 @@ export function Vorbereitet({ data, filter }: { data: Data; filter: VorbereitetS
           </li>
           <li>Datei erzeugen: OpenBuch legt sie im SEPA-Format (pain.001) an und lädt sie herunter.</li>
           <li>Die Datei im Online-Banking hochladen. Erst dort geht das Geld raus.</li>
+          {Object.keys(data.senden.arten).length > 0 && <li>Oder ohne Datei: „An die Bank senden“ und mit PIN und TAN freigeben.</li>}
         </ol>
         <p style={{ margin: 0 }}>
           Gebucht wird dabei nichts: Bezahlt ist ein Beleg erst, wenn der <Link to="/bank">Bankabgleich</Link> die Abbuchung zuordnet. Die Referenz jeder
@@ -88,6 +91,12 @@ export function Vorbereitet({ data, filter }: { data: Data; filter: VorbereitetS
         </p>
       </div>
       <NoticeBanner notice={fehler ?? notice} />
+      {data.senden.offen > 0 && (
+        <div className="banner banner-warn">
+          {data.senden.offen === 1 ? "Ein Auftrag an die Bank ist" : `${data.senden.offen} Aufträge an die Bank sind`} noch offen.{" "}
+          <Link to="/ueberweisungen/bank">Ansehen</Link>
+        </div>
+      )}
       <Auswahlformular data={data} filter={filter} onDialog={setDialog} />
       <ErzeugteDateien transfers={data.transfers} />
       {dialog?.art === "frei" && (
@@ -161,13 +170,22 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
   const [konto, setKonto] = useState(data.accounts.find((a) => a.purpose === "geschaeft")?.id ?? data.accounts[0]?.id ?? "");
   const [datum, setDatum] = useState(data.today);
   const [jeTermin, setJeTermin] = useState(false);
-  const [rueckfrage, setRueckfrage] = useState(false);
+  const [rueckfrage, setRueckfrage] = useState<"datei" | "senden" | null>(null);
+  const [senden, setSenden] = useState<Sendeauswahl | null>(null);
   const angebot = (z: Zahlungszeile) => (z.beleg?.documentDate ? skontoOffer(z.beleg.skontoTerms, z.beleg.documentDate, datum, z.beleg.offen) : null);
   const betragVon = (z: Zahlungszeile) => z.betrag - (skonto.has(z.key) ? (angebot(z)?.amount ?? 0) : 0);
   const gezeigt = gefiltert(data.zeilen, filter, data.today);
   const auswahl = data.zeilen.filter((z) => z.problem === null && gewaehlt.has(z.key));
   const summe = auswahl.reduce((s, z) => s + betragVon(z), 0);
   const doppelt = auswahl.filter(schonUnterwegs);
+  const arten = data.senden.arten[konto] ?? [];
+  const eingabe = (trotzdem: boolean): Sendeauswahl => ({
+    bankAccountId: konto,
+    executionDate: datum,
+    terminJeZahlung: jeTermin,
+    trotzdem,
+    items: auswahl.map((z) => ({ key: z.key, skonto: skonto.has(z.key) && angebot(z) !== null })),
+  });
 
   function waehlen(z: Zahlungszeile, an: boolean) {
     setGewaehlt(umgeschaltet(gewaehlt, z.key, an));
@@ -178,9 +196,9 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
   async function absenden(trotzdem: boolean) {
     const knopf = document.activeElement;
     const erzeugt: { datei?: { id: string; filename: string } } = {};
-    const items = auswahl.map((z) => ({ key: z.key, skonto: skonto.has(z.key) && angebot(z) !== null }));
+    const data = eingabe(trotzdem);
     const ok = await run(async () => {
-      erzeugt.datei = await erzeugen({ data: { bankAccountId: konto, executionDate: datum, terminJeZahlung: jeTermin, trotzdem, items } });
+      erzeugt.datei = await erzeugen({ data });
     });
     if (!ok || !erzeugt.datei) return;
     const { id, filename } = erzeugt.datei;
@@ -189,7 +207,8 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
     setSkonto(new Set());
     await router.invalidate();
     // Ohne Auswahl bleibt der Knopf gesperrt: Der Fokus geht auf die Meldung (DESIGN.md, Gesperrte Knöpfe)
-    setNotice(meldungMitFokus(`${filename} erzeugt: ${items.length} Überweisung${items.length === 1 ? "" : "en"} über ${formatEuro(summe)}.`, knopf));
+    const { length } = data.items;
+    setNotice(meldungMitFokus(`${filename} erzeugt: ${length} Überweisung${length === 1 ? "" : "en"} über ${formatEuro(summe)}.`, knopf));
   }
 
   if (data.accounts.length === 0) {
@@ -209,7 +228,7 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
       aria-label="SEPA-Überweisung erzeugen"
       onSubmit={nachPruefung((event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (doppelt.length > 0) setRueckfrage(true);
+        if (doppelt.length > 0) setRueckfrage("datei");
         else void absenden(false);
       })}
     >
@@ -295,12 +314,46 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
             {auswahl.length} ausgewählt · {formatEuro(summe)}
           </span>
         </div>
-        <button type="submit" className="btn btn-primary" disabled={busy || auswahl.length === 0}>
-          SEPA-Datei erzeugen
-        </button>
+        <div className="actions">
+          <button type="submit" className={arten.length > 0 ? "btn" : "btn btn-primary"} disabled={busy || auswahl.length === 0}>
+            SEPA-Datei erzeugen
+          </button>
+          {arten.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy || auswahl.length === 0}
+              onClick={() => (doppelt.length > 0 ? setRueckfrage("senden") : setSenden(eingabe(false)))}
+            >
+              An die Bank senden …
+            </button>
+          )}
+        </div>
       </div>
       <NoticeBanner notice={notice} />
-      <DoppeltRueckfrage open={rueckfrage} doppelt={doppelt} onConfirm={() => void absenden(true)} onClose={() => setRueckfrage(false)} />
+      <DoppeltRueckfrage
+        open={rueckfrage !== null}
+        doppelt={doppelt}
+        onConfirm={() => (rueckfrage === "senden" ? setSenden(eingabe(true)) : void absenden(true))}
+        onClose={() => setRueckfrage(null)}
+      />
+      {senden && (
+        <SendenDialog
+          auswahl={senden}
+          summe={summe}
+          kontoName={data.accounts.find((a) => a.id === konto)?.name ?? ""}
+          arten={arten}
+          heute={data.today}
+          ich={data.senden.ich}
+          onClose={(angelegt) => {
+            setSenden(null);
+            if (!angelegt) return;
+            setGewaehlt(new Set());
+            setSkonto(new Set());
+            void router.invalidate();
+          }}
+        />
+      )}
     </form>
   );
 }
@@ -322,15 +375,15 @@ function DoppeltRueckfrage({
     <ConfirmDialog
       open={open}
       title={doppelt.length === 1 ? "Noch einmal überweisen?" : `${doppelt.length} Belege noch einmal überweisen?`}
-      confirmLabel="Trotzdem erzeugen"
+      confirmLabel="Trotzdem weiter"
       danger
       facts={doppelt.slice(0, 8).map((z) => ({ label: zeilenName(z), value: `${formatEuro(z.beleg?.unterwegs ?? 0)} unterwegs` }))}
       onConfirm={onConfirm}
       onClose={onClose}
     >
       <p>
-        Dazu ist schon eine Überweisung erzeugt{letzte ? `, zuletzt am ${formatDate(letzte.erzeugtAm)}` : ""}. Lädst du beide Dateien hoch, geht das Geld
-        doppelt raus. Hast du die erste nie hochgeladen, vermerke das unter „Erzeugt“ als „Nicht ausgeführt“.
+        Dazu gibt es schon eine Überweisung{letzte ? `, zuletzt vom ${formatDate(letzte.erzeugtAm)}` : ""}. Führt die Bank beide aus, geht das Geld doppelt
+        raus. Hast du die erste Datei nie hochgeladen, vermerke das unter „Erzeugt“ als „Nicht ausgeführt“.
       </p>
     </ConfirmDialog>
   );

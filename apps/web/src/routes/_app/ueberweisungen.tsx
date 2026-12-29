@@ -4,6 +4,7 @@ import { tabTitel } from "../../lib/tab-titel.ts";
 import { textInAdresse } from "../../lib/text-in-adresse.ts";
 import { Vorbereitet } from "../../openbuch/zahlungen/Vorbereitet.tsx";
 import { getVorbereitet } from "../../server/functions/zahlungen.ts";
+import { getSenden } from "../../server/functions/zahlungsauftraege.ts";
 import styles from "../../styles/zahlungen.css?url";
 
 const searchSchema = z.object({
@@ -14,7 +15,10 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/_app/ueberweisungen")({
   validateSearch: searchSchema,
-  loader: () => getVorbereitet(),
+  loader: async () => {
+    const [vorbereitet, senden] = await Promise.all([getVorbereitet(), getSenden()]);
+    return { ...vorbereitet, senden };
+  },
   head: () => ({ meta: [{ title: tabTitel("Überweisungen") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: VorbereitetSeite,
 });

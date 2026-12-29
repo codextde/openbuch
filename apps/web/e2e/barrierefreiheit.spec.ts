@@ -46,6 +46,7 @@ const PAGES = [
   "/dauerbelege/neu",
   "/ueberweisungen",
   "/ueberweisungen/erzeugt",
+  "/ueberweisungen/bank",
   "/ueberweisungen/vorlagen",
   "/ueberweisungen/einstellungen",
   "/lastschriften",

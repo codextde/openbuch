@@ -142,6 +142,9 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `openbuch_ueberweisungsvorlagen` | Vorlagen für Überweisungen | Audit |
 | `openbuch_iban_sperren` | IBANs, an die OpenBuch nichts überweist | Audit |
 | `openbuch_zahlungskonten` | Einstellungen zum Bezahlen je Bankkonto | Audit |
+| `openbuch_zahlungsverkehr` | Schalter für das Senden über FinTS (ohne Zeile aus) und Betrag, ab dem eine zweite Person sendet | Audit |
+| `openbuch_zahlungsauftraege` | Aufträge an die Bank: Überweisungsdatei oder Dauerauftrag, Art, Summe, Ausführungstag; je Datei höchstens einer | nur anhängen, Audit |
+| `openbuch_zahlungsauftrag_schritte` | Was mit einem Auftrag geschah, der letzte Schritt gilt. Ein Trigger prüft die Reihenfolge, ein eindeutiger Index lässt den Auftrag höchstens einmal hinausgehen | nur anhängen, Audit |
 | `openbuch_steuerwege` | Zahlungsweg je Steuer: Lastschrift oder Überweisung mit Empfänger, Kennung und Vorauszahlung je Termin | Audit |
 | `openbuch_ust_aenderung_vermerke` | „Erledigt mit Begründung“ zu einer Buchung nach der Voranmeldung; der letzte Vermerk gilt | nur anhängen, Audit |
 | `openbuch_ust_ersetzt` | Für den falschen Zeitraum gesendete Voranmeldungen; der letzte Eintrag gilt | nur anhängen, Audit |

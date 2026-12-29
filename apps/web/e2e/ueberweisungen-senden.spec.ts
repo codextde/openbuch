@@ -1,0 +1,122 @@
+import { type FintsTestbank, startFintsTestbank } from "@haben/import/fints-testbank";
+import { expect, type Page, test } from "@playwright/test";
+import { FINTS_PRODUKT_E2E, FINTS_SENDEN_PORT } from "./durchlaeufe.ts";
+import { axeVerstoesse, bankVerbinden, einrichten, ohneAxeVerstoesse } from "./einrichtung.ts";
+import { gehe, warteAufSeite } from "./warten.ts";
+
+/**
+ * Überweisung über FinTS an die nachgebaute Bank (@haben/import/fints-testbank): Bank ohne gespeicherte PIN verbinden, Stand
+ * bei der Bank sehen, Senden einschalten, eine Überweisung mit abweichendem Namen erst nach dem Hinweis und der Freigabe in
+ * der App senden und einen Auftrag ohne Antwort als unklar sehen.
+ */
+
+const GIRO = "DE02120300000000202051";
+const BERTA = "DE34200505501234567890";
+const ANNA = "DE23750500000000123456";
+
+async function verbinden(page: Page, bank: FintsTestbank) {
+  await gehe(page, "/einstellungen?bereich=bank");
+  await bankVerbinden(page, "FinTS (PIN/TAN)");
+  const form = page.getByRole("form", { name: "Über FinTS verbinden" });
+  await form.getByLabel("Bankleitzahl").fill("12030000");
+  await form.getByLabel("FinTS-Adresse der Bank").fill(bank.url);
+  await form.getByLabel("Anmeldename").fill("max");
+  await form.getByLabel("PIN").fill("12345");
+  await form.getByRole("checkbox", { name: /Für den täglichen Abruf speichern/ }).uncheck();
+  await form.getByRole("button", { name: "Verbinden" }).click();
+  const freigabe = page.getByRole("form", { name: "Freigabe bei der Bank" });
+  await freigabe.getByLabel("TAN-Verfahren").selectOption({ label: "pushTAN 2.0" });
+  await freigabe.getByRole("button", { name: "Weiter" }).click();
+  await expect(page.getByText(/Testbank verbunden/)).toBeVisible();
+}
+
+async function vorbereiten(page: Page, empfaenger: string, iban: string, betrag: string) {
+  await page.getByRole("button", { name: "Überweisung vorbereiten" }).click();
+  await page.getByRole("menuitem", { name: "An einen Empfänger" }).click();
+  const dialog = page.getByRole("dialog", { name: "Überweisung vorbereiten" });
+  await dialog.getByLabel("Empfänger").fill(empfaenger);
+  await dialog.getByLabel("IBAN").fill(iban);
+  await dialog.getByLabel("Betrag in €").fill(betrag);
+  await dialog.getByLabel("Verwendungszweck").fill("Rechnung 17");
+  await dialog.getByRole("button", { name: "Vorbereiten" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+test("sendet eine Überweisung über FinTS: PIN, Namensabgleich, Freigabe, Antwort der Bank", async ({ page }) => {
+  const bank = await startFintsTestbank({
+    produktId: FINTS_PRODUKT_E2E,
+    bankname: "Testbank",
+    port: FINTS_SENDEN_PORT,
+    konten: [{ iban: GIRO, nummer: "0000202051", name: "Girokonto" }],
+    salden: { [GIRO]: { gebucht: "100,00", vorgemerkt: "-20,00", kreditlinie: "5000,00", verfuegbar: "5080,00" } },
+    zahlungen: { auftraege: ["HKCCS", "HKCSE", "HKCCM", "HKCDB"], abgleich: { [BERTA]: { code: "RVMC", name: "Berta Handels GmbH" } } },
+  });
+  try {
+    await einrichten(page);
+    await verbinden(page, bank);
+    await gehe(page, "/einstellungen?bereich=bank");
+    const stand = page.getByRole("region", { name: "Stand und Zugang" });
+    await expect(stand).toContainText("5.080,00 €");
+    await expect(stand).toContainText("Nimmt über FinTS an: Überweisungen, mit Termin, Sammelaufträge");
+    await expect(stand).toContainText("PIN nicht gespeichert");
+
+    // Aus, bis der Inhaber es einschaltet
+    await gehe(page, "/ueberweisungen");
+    await vorbereiten(page, "Berta", BERTA, "119");
+    await vorbereiten(page, "Anna Meier", ANNA, "50");
+    const formular = page.getByRole("form", { name: "SEPA-Überweisung erzeugen" });
+    await expect(formular.getByRole("button", { name: "An die Bank senden …" })).toHaveCount(0);
+    await gehe(page, "/ueberweisungen/einstellungen");
+    const schalter = page.getByRole("form", { name: "Direkt an die Bank senden" });
+    await schalter.getByRole("checkbox", { name: "Überweisungen über FinTS senden" }).check();
+    await schalter.getByRole("button", { name: "Speichern" }).click();
+    await expect(schalter.getByText(/Bestätige es, sonst bleibt das Senden aus/)).toBeVisible();
+    await schalter.getByRole("checkbox", { name: "Ich betreibe OpenBuch für mein eigenes Unternehmen" }).check();
+    await schalter.getByRole("button", { name: "Speichern" }).click();
+    await expect(schalter.getByText("Gespeichert.")).toBeVisible();
+
+    await gehe(page, "/ueberweisungen");
+    await formular.getByRole("checkbox", { name: "Berta, Rechnung 17 überweisen" }).check();
+    await formular.getByRole("button", { name: "An die Bank senden …" }).click();
+    const dialog = page.getByRole("dialog", { name: "An die Bank senden" });
+    await dialog.getByRole("button", { name: "Jetzt senden" }).click();
+    await dialog.getByLabel("PIN", { exact: true }).fill("12345");
+    await dialog.getByRole("button", { name: "Weiter" }).click();
+    await expect(dialog).toContainText("Berta Handels GmbH");
+    await expect(dialog.getByRole("button", { name: "Diesen Namen übernehmen" })).toBeVisible();
+    expect(bank.zustand.zahlungen.ausgefuehrt).toHaveLength(0);
+    expect(await axeVerstoesse(page)).toEqual([]);
+    await dialog.getByRole("button", { name: "Trotzdem senden" }).click();
+    await dialog.getByRole("button", { name: "Freigegeben, weiter" }).click();
+    await expect(dialog).toContainText("Noch nicht freigegeben.");
+    bank.zustand.freigegeben = true;
+    await dialog.getByRole("button", { name: "Freigegeben, weiter" }).click();
+    await expect(dialog).toContainText("Die Bank hat den Auftrag angenommen.");
+    expect(bank.zustand.zahlungen.ausgefuehrt).toMatchObject([{ iban: GIRO, zahlungen: [{ iban: BERTA, betrag: "119.00" }] }]);
+    await dialog.getByRole("button", { name: "Schließen" }).click();
+    await expect(formular).not.toContainText("Berta");
+
+    // Bricht die Verbindung nach dem Senden ab, bleibt der Auftrag unklar und geht nicht noch einmal hinaus
+    await formular.getByRole("checkbox", { name: "Anna Meier, Rechnung 17 überweisen" }).check();
+    await formular.getByRole("button", { name: "An die Bank senden …" }).click();
+    bank.zustand.zahlungen.naechsteAntwortVerlieren = "auftrag";
+    await dialog.getByRole("button", { name: "Jetzt senden" }).click();
+    await dialog.getByLabel("PIN", { exact: true }).fill("12345");
+    await dialog.getByRole("button", { name: "Weiter" }).click();
+    await expect(dialog).toContainText("Unklar, ob die Bank ausführt.");
+    await dialog.getByRole("button", { name: "Schließen" }).click();
+    await page.getByRole("navigation", { name: "Bereiche der Überweisungen" }).getByRole("link", { name: "An die Bank" }).click();
+    await warteAufSeite(page);
+    const auftraege = page.getByRole("region", { name: "Aufträge", exact: true });
+    await expect(auftraege.locator(".table-row", { hasText: "Berta" })).toContainText("Von der Bank angenommen");
+    await auftraege.locator(".table-row", { hasText: "Anna Meier" }).getByRole("button", { name: "Klären …" }).click();
+    const klaeren = page.getByRole("dialog", { name: "Hat die Bank ausgeführt?" });
+    await klaeren.getByRole("button", { name: "Nicht ausgeführt" }).click();
+    await expect(klaeren).toContainText("Warte mindestens 15 Minuten");
+    await page.keyboard.press("Escape");
+    expect(bank.zustand.zahlungen.ausgefuehrt).toHaveLength(2);
+    await ohneAxeVerstoesse(page, ["/ueberweisungen/bank", "/ueberweisungen/einstellungen"]);
+  } finally {
+    await bank.schliessen();
+  }
+});

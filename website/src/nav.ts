@@ -344,6 +344,7 @@ export const nav: Nav = [
           ["belege-bezahlen", "Bezahlung festlegen"],
           ["belege-ueberweisen", "Überweisen"],
           ["ueberweisungen", "Überweisungen ohne Beleg"],
+          ["ueberweisungen-senden", "An die Bank senden"],
           ["belege-iban", "Abweichende IBAN"],
           ["belege-verrechnen", "Verrechnen"],
         ],

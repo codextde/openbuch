@@ -336,6 +336,12 @@ export async function createSepaTransfer(actor: string, input: SepaTransferInput
   );
 }
 
+/**
+ * An die Bank gesendet (modules/zahlungen/auftrag-anlegen.ts): Die Datei noch einmal hochzuladen, überwiese doppelt. Mit
+ * Tabellennamen, weil Drizzle sie in einer Abfrage ohne Join weglässt
+ */
+const alsAuftrag = sql<boolean>`exists (select 1 from openbuch_zahlungsauftraege a where a.transfer_id = sepa_transfers.id)`;
+
 /** Erzeugte Dateien, neueste zuerst */
 export async function listSepaTransfers(limit = 50) {
   return db
@@ -352,17 +358,18 @@ export async function listSepaTransfers(limit = 50) {
     })
     .from(schema.sepaTransfers)
     .innerJoin(schema.bankAccounts, eq(schema.bankAccounts.id, schema.sepaTransfers.bankAccountId))
+    .where(sql`not ${alsAuftrag}`)
     .orderBy(desc(schema.sepaTransfers.createdAt))
     .limit(limit);
 }
 
 /** Die Datei zum erneuten Herunterladen */
-export async function sepaTransferFile(id: string): Promise<{ xml: string; filename: string } | null> {
+export async function sepaTransferFile(id: string): Promise<{ xml: string; filename: string; gesendet: boolean } | null> {
   const [row] = await db
-    .select({ xml: schema.sepaTransfers.xml, messageId: schema.sepaTransfers.messageId })
+    .select({ xml: schema.sepaTransfers.xml, messageId: schema.sepaTransfers.messageId, gesendet: alsAuftrag })
     .from(schema.sepaTransfers)
     .where(eq(schema.sepaTransfers.id, id));
-  return row ? { xml: row.xml, filename: `${row.messageId}.xml` } : null;
+  return row ? { xml: row.xml, filename: `${row.messageId}.xml`, gesendet: row.gesendet } : null;
 }
 
 /** Vermerk am Beleg: wann für ihn eine Überweisung erzeugt wurde */

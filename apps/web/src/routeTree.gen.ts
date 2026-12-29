@@ -102,6 +102,7 @@ import { Route as AppRechnungenGutschriftRouteImport } from './routes/_app/rechn
 import { Route as AppRechnungenNeuRouteImport } from './routes/_app/rechnungen/neu'
 import { Route as AppSeitenIdRouteImport } from './routes/_app/seiten/$id'
 import { Route as AppTextbausteineIndexRouteImport } from './routes/_app/textbausteine/index'
+import { Route as AppUeberweisungenBankRouteImport } from './routes/_app/ueberweisungen_.bank'
 import { Route as AppUeberweisungenEinstellungenRouteImport } from './routes/_app/ueberweisungen_.einstellungen'
 import { Route as AppUeberweisungenErzeugtRouteImport } from './routes/_app/ueberweisungen_.erzeugt'
 import { Route as AppUeberweisungenVorlagenRouteImport } from './routes/_app/ueberweisungen_.vorlagen'
@@ -677,6 +678,11 @@ const AppSeitenIdRoute = AppSeitenIdRouteImport.update({
 const AppTextbausteineIndexRoute = AppTextbausteineIndexRouteImport.update({
   id: '/textbausteine/',
   path: '/textbausteine/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUeberweisungenBankRoute = AppUeberweisungenBankRouteImport.update({
+  id: '/ueberweisungen_/bank',
+  path: '/ueberweisungen/bank',
   getParentRoute: () => AppRoute,
 } as any)
 const AppUeberweisungenEinstellungenRoute =
@@ -1284,6 +1290,7 @@ export interface FileRoutesByFullPath {
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
   '/seiten/$id': typeof AppSeitenIdRoute
+  '/ueberweisungen/bank': typeof AppUeberweisungenBankRoute
   '/ueberweisungen/einstellungen': typeof AppUeberweisungenEinstellungenRoute
   '/ueberweisungen/erzeugt': typeof AppUeberweisungenErzeugtRoute
   '/ueberweisungen/vorlagen': typeof AppUeberweisungenVorlagenRoute
@@ -1477,6 +1484,7 @@ export interface FileRoutesByTo {
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
   '/seiten/$id': typeof AppSeitenIdRoute
+  '/ueberweisungen/bank': typeof AppUeberweisungenBankRoute
   '/ueberweisungen/einstellungen': typeof AppUeberweisungenEinstellungenRoute
   '/ueberweisungen/erzeugt': typeof AppUeberweisungenErzeugtRoute
   '/ueberweisungen/vorlagen': typeof AppUeberweisungenVorlagenRoute
@@ -1672,6 +1680,7 @@ export interface FileRoutesById {
   '/_app/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/_app/rechnungen/neu': typeof AppRechnungenNeuRoute
   '/_app/seiten/$id': typeof AppSeitenIdRoute
+  '/_app/ueberweisungen_/bank': typeof AppUeberweisungenBankRoute
   '/_app/ueberweisungen_/einstellungen': typeof AppUeberweisungenEinstellungenRoute
   '/_app/ueberweisungen_/erzeugt': typeof AppUeberweisungenErzeugtRoute
   '/_app/ueberweisungen_/vorlagen': typeof AppUeberweisungenVorlagenRoute
@@ -1867,6 +1876,7 @@ export interface FileRouteTypes {
     | '/rechnungen/gutschrift'
     | '/rechnungen/neu'
     | '/seiten/$id'
+    | '/ueberweisungen/bank'
     | '/ueberweisungen/einstellungen'
     | '/ueberweisungen/erzeugt'
     | '/ueberweisungen/vorlagen'
@@ -2060,6 +2070,7 @@ export interface FileRouteTypes {
     | '/rechnungen/gutschrift'
     | '/rechnungen/neu'
     | '/seiten/$id'
+    | '/ueberweisungen/bank'
     | '/ueberweisungen/einstellungen'
     | '/ueberweisungen/erzeugt'
     | '/ueberweisungen/vorlagen'
@@ -2254,6 +2265,7 @@ export interface FileRouteTypes {
     | '/_app/rechnungen/gutschrift'
     | '/_app/rechnungen/neu'
     | '/_app/seiten/$id'
+    | '/_app/ueberweisungen_/bank'
     | '/_app/ueberweisungen_/einstellungen'
     | '/_app/ueberweisungen_/erzeugt'
     | '/_app/ueberweisungen_/vorlagen'
@@ -3121,6 +3133,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTextbausteineIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/ueberweisungen_/bank': {
+      id: '/_app/ueberweisungen_/bank'
+      path: '/ueberweisungen/bank'
+      fullPath: '/ueberweisungen/bank'
+      preLoaderRoute: typeof AppUeberweisungenBankRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/ueberweisungen_/einstellungen': {
       id: '/_app/ueberweisungen_/einstellungen'
       path: '/ueberweisungen/einstellungen'
@@ -3872,6 +3891,7 @@ interface AppRouteChildren {
   AppRechnungenGutschriftRoute: typeof AppRechnungenGutschriftRoute
   AppRechnungenNeuRoute: typeof AppRechnungenNeuRoute
   AppSeitenIdRoute: typeof AppSeitenIdRoute
+  AppUeberweisungenBankRoute: typeof AppUeberweisungenBankRoute
   AppUeberweisungenEinstellungenRoute: typeof AppUeberweisungenEinstellungenRoute
   AppUeberweisungenErzeugtRoute: typeof AppUeberweisungenErzeugtRoute
   AppUeberweisungenVorlagenRoute: typeof AppUeberweisungenVorlagenRoute
@@ -3973,6 +3993,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRechnungenGutschriftRoute: AppRechnungenGutschriftRoute,
   AppRechnungenNeuRoute: AppRechnungenNeuRoute,
   AppSeitenIdRoute: AppSeitenIdRoute,
+  AppUeberweisungenBankRoute: AppUeberweisungenBankRoute,
   AppUeberweisungenEinstellungenRoute: AppUeberweisungenEinstellungenRoute,
   AppUeberweisungenErzeugtRoute: AppUeberweisungenErzeugtRoute,
   AppUeberweisungenVorlagenRoute: AppUeberweisungenVorlagenRoute,

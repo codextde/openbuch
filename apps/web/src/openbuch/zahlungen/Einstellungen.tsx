@@ -11,10 +11,12 @@ import { formatDate } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { entsperreIbanFn, type getZahlungseinstellungen, leseSperrenFn, setzeSammelbuchungFn, sperreIbanFn } from "../../server/functions/zahlungen.ts";
+import type { getSendeneinstellung } from "../../server/functions/zahlungsauftraege.ts";
 import { UeberweisungenKopf } from "./Kopf.tsx";
+import { Sendeeinstellung } from "./Sendeeinstellung.tsx";
 import { Steuerwege } from "./Steuerwege.tsx";
 
-type Data = Awaited<ReturnType<typeof getZahlungseinstellungen>>;
+type Data = Awaited<ReturnType<typeof getZahlungseinstellungen>> & { senden: Awaited<ReturnType<typeof getSendeneinstellung>> };
 
 export function Zahlungseinstellungen({ data }: { data: Data }) {
   return (
@@ -22,6 +24,7 @@ export function Zahlungseinstellungen({ data }: { data: Data }) {
       <UeberweisungenKopf />
       <Steuerwege steuern={data.steuern} />
       <Sammelbuchung konten={data.konten} />
+      <Sendeeinstellung data={data.senden} />
       <Sperrliste sperren={data.sperren} />
     </>
   );

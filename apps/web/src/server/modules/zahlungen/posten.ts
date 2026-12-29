@@ -2,6 +2,7 @@ import type { Cents } from "@haben/core";
 import { type SQL, sql } from "drizzle-orm";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import type { UeberweisungArt } from "../../db/openbuch/zahlungen.ts";
+import type { AuftragStand } from "../../db/openbuch/zahlungsauftraege.ts";
 
 /*
  * Die einzelnen Überweisungen aller Dateien: seit OpenBuch in openbuch_ueberweisung_posten, davor nur je Beleg und je
@@ -37,6 +38,8 @@ export interface UeberweisungPosten {
   transactionId: string | null;
   /** Der Umsatz ist im Bankabgleich zugeordnet; dann zählt die Zahlung schon beim Beleg */
   zugeordnet: boolean;
+  /** Letzter Stand des Auftrags, mit dem OpenBuch sie an die Bank gesendet hat; null bei einer Datei zum Hochladen */
+  auftrag: AuftragStand | null;
 }
 
 const alle = sql`(
@@ -61,7 +64,9 @@ export async function ueberweisungPosten(bedingung: SQL, { limit = 1000, q = db 
            (exists (select 1 from allocations z where z.transaction_id = b.id and z.reverses_id is null
               and not exists (select 1 from allocations r where r.reverses_id = z.id)))::text as zugeordnet,
            (select v.nicht_ausgefuehrt from openbuch_ueberweisung_vermerke v
-             where v.end_to_end_id = u.end_to_end_id order by v.created_at desc limit 1)::text as nicht_ausgefuehrt
+             where v.end_to_end_id = u.end_to_end_id order by v.created_at desc limit 1)::text as nicht_ausgefuehrt,
+           (select s.stand from openbuch_zahlungsauftraege o join openbuch_zahlungsauftrag_schritte s on s.auftrag_id = o.id
+             where o.transfer_id = t.id order by s.nr desc limit 1) as auftrag
       from ${alle} u
       join sepa_transfers t on t.id = u.transfer_id
       join bank_accounts a on a.id = t.bank_account_id
@@ -96,6 +101,7 @@ export async function ueberweisungPosten(bedingung: SQL, { limit = 1000, q = db 
     gebuchtAm: z.gebucht_am!,
     transactionId: z.transaction_id!,
     zugeordnet: z.zugeordnet === "true",
+    auftrag: z.auftrag as AuftragStand | null,
   }));
 }
 

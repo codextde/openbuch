@@ -5,6 +5,7 @@ import { menueGruppe } from "../../lib/menue-gruppe.ts";
 const TABS = [
   { to: "/ueberweisungen", label: "Vorbereitet" },
   { to: "/ueberweisungen/erzeugt", label: "Erzeugt" },
+  { to: "/ueberweisungen/bank", label: "An die Bank" },
   { to: "/ueberweisungen/vorlagen", label: "Vorlagen" },
   { to: "/ueberweisungen/einstellungen", label: "Einstellungen" },
 ] as const;

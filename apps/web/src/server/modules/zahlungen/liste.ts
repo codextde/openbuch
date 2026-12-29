@@ -34,11 +34,15 @@ export function terminFuer(faellig: string | null, heute: string): string | null
   return termin < heute ? targetTagAb(heute) : termin;
 }
 
+const SCHON_BEAUFTRAGT = "Dazu gibt es schon einen Auftrag an die Bank. Hat sie ihn nicht ausgeführt, vermerke das unter „An die Bank“ oder „Erzeugt“.";
+
 function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPosten[], eigene: Vorbereitete | undefined, heute: string): Zahlungszeile {
   const aufDemWeg = Math.min(unterwegs(posten), c.open);
   const rest = c.open - aufDemWeg;
   const faellig = eigene?.faellig ?? c.dueDate;
   const betrag = Math.min(eigene?.betrag ?? (rest || c.open), c.open);
+  // Bei einer Datei weiß nur die Person, ob sie hochgeladen ist, und bestätigt eine zweite. Einen Auftrag an die Bank kennt OpenBuch
+  const beimAuftrag = aufDemWeg + betrag > c.open && posten.some((p) => p.auftrag !== null && p.stand !== "nicht_ausgefuehrt" && !p.zugeordnet);
   const [letzte] = posten;
   const hinweise = [
     ...(c.warning ? [{ text: c.warning, ernst: false }] : []),
@@ -60,7 +64,7 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
     faellig,
     ausfuehrung: terminFuer(faellig, heute),
     betrag,
-    problem: c.problem,
+    problem: c.problem ?? (beimAuftrag ? SCHON_BEAUFTRAGT : null),
     hinweise,
     vonKonto: null,
     nachKontoId: null,

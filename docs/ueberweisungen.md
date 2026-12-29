@@ -7,14 +7,15 @@ description: >-
 
 # Überweisungen
 
-Unter **Überweisungen** (Menü **Ausgaben**) steht alles, was zu überweisen ist. Daraus erzeugst du eine SEPA-Datei fürs Online-Banking. OpenBuch bucht dabei nichts: Bezahlt ist etwas erst, wenn der [Bankabgleich](bank-lastschriften.md#überweisungen-aus-haben) die Abbuchung zuordnet.
+Unter **Überweisungen** (Menü **Ausgaben**) steht alles, was zu überweisen ist. Daraus erzeugst du eine SEPA-Datei fürs Online-Banking oder [sendest sie über FinTS an deine Bank](ueberweisungen-senden.md). OpenBuch bucht dabei nichts: Bezahlt ist etwas erst, wenn der [Bankabgleich](bank-lastschriften.md#überweisungen-aus-haben) die Abbuchung zuordnet.
 
 | Reiter | Inhalt |
 | --- | --- |
 | **Vorbereitet** | Offene Belege, festgeschriebene Löhne dieses und des vorigen Monats, [Steuern](#steuern) und was du selbst vorbereitet hast |
 | **Erzeugt** | Jede einzelne Überweisung aus den Dateien mit ihrem Stand |
+| **An die Bank** | [Gesendete Aufträge und Daueraufträge](ueberweisungen-senden.md), wenn du das Senden einschaltest |
 | **Vorlagen** | Was du immer wieder überweist |
-| **Einstellungen** | Zahlungsweg je Steuer, Sammelbuchung je Konto und Sperrliste |
+| **Einstellungen** | Zahlungsweg je Steuer, Sammelbuchung je Konto, Senden an die Bank und Sperrliste |
 
 Wie Belege in die Liste kommen, welche IBAN gilt und wie Skonto abgezogen wird, steht unter [Belege überweisen](belege-ueberweisen.md).
 
@@ -47,6 +48,7 @@ Die Datei enthält je Datum einen Block. Manche Banken nehmen nur einen Termin j
 | Stand unter **Erzeugt** | Bedeutung |
 | --- | --- |
 | **Erzeugt** | Steht in einer Datei. Ob du sie hochgeladen hast, weiß OpenBuch nicht |
+| **Von der Bank angenommen**, **Unklar** | Nur bei [gesendeten Aufträgen](ueberweisungen-senden.md) |
 | **Im Kontoauszug** | Die Referenz der Überweisung steht in einem Umsatz des Kontos, die Bank hat sie ausgeführt |
 | **Nicht ausgeführt** | Von dir vermerkt, etwa weil du die Datei nie hochgeladen hast. Der Betrag ist wieder zu überweisen |
 

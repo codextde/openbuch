@@ -78,7 +78,7 @@ Haben nimmt CAMT, wenn die Bank es für das Konto anbietet, sonst MT940. Manche 
 
 Was an die Bank geht: Produktnummer und Version von Haben, Anmeldename und PIN und danach Abrufe von Umsätzen der Konten, über TLS direkt zur Bank.
 
-Die PIN speichert Haben verschlüsselt in der Datenbank wie das SMTP-Passwort, damit der tägliche Abruf ohne dich läuft; im Audit-Log steht sie nicht. Eine TAN speichert Haben nie. Zahlungen auslösen kann Haben über FinTS nicht.
+Die PIN speichert Haben verschlüsselt in der Datenbank wie das SMTP-Passwort, damit der tägliche Abruf ohne dich läuft; im Audit-Log steht sie nicht. Eine TAN speichert Haben nie. Zahlungen sendet OpenBuch über FinTS nur, wenn du es [einschaltest](ueberweisungen-senden.md) und jeden Auftrag freigibst.
 
 ### PIN nicht speichern und eigener Zugang
 

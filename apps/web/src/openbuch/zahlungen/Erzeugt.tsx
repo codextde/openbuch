@@ -61,8 +61,8 @@ export function Erzeugt({ data, filter }: { data: Data; filter: ErzeugtSuche }) 
     return [
       { key: "nochmal", label: "Noch einmal überweisen …", onSelect: () => setWiederholen(nochmal(p)) },
       { key: "vorlage", label: "Als Vorlage speichern …", onSelect: () => setVorlage(vorlageAus(p)) },
-      { key: "datei", label: "Datei herunterladen", href: `/api/ueberweisung/${p.transferId}` },
-      ...(p.stand === "gefunden"
+      ...(p.auftrag ? [] : [{ key: "datei", label: "Datei herunterladen", href: `/api/ueberweisung/${p.transferId}` }]),
+      ...(p.stand === "gefunden" || (p.auftrag && p.auftrag !== "angenommen" && p.auftrag !== "ausgefuehrt")
         ? []
         : [
             {

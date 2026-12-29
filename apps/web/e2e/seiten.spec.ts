@@ -48,6 +48,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["dauerbeleg", details.dauerbeleg],
     ["ueberweisungen", "/ueberweisungen"],
     ["ueberweisungen-erzeugt", "/ueberweisungen/erzeugt"],
+    ["ueberweisungen-bank", "/ueberweisungen/bank"],
     ["ueberweisungen-vorlagen", "/ueberweisungen/vorlagen"],
     ["ueberweisungen-einstellungen", "/ueberweisungen/einstellungen"],
     ["pauschalen", "/pauschalen"],

@@ -3,6 +3,15 @@
 .zahlung-vorlage-cols { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 120px 150px; padding-top: 8px; padding-bottom: 8px; }
 .zahlung-sperre-cols { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 100px 110px; padding-top: 8px; padding-bottom: 8px; }
 .zahlung-steuer-cols { grid-template-columns: 180px minmax(0, 1fr) auto; padding-top: 8px; padding-bottom: 8px; }
+.zahlung-auftrag-cols { grid-template-columns: 132px minmax(0, 1.4fr) minmax(0, 1.1fr) 120px 190px; padding-top: 8px; padding-bottom: 8px; }
+.zahlung-auftrag-knoepfe { justify-content: flex-end; }
+.zahlung-auftrag-wer { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.zahlung-auftrag { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-radius: calc(var(--card-radius) * 2 / 3); background: var(--ground); }
+.zahlung-auftrag-summe { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+.zahlung-auftrag-summe strong { font-size: 20px; }
+.zahlung-abgleich-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-top: 8px; padding-bottom: 8px; }
+.zahlung-dauer-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.zahlung-dauer-cols { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 120px 110px; padding-top: 8px; padding-bottom: 8px; }
 .zahlung-wer { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .zahlung-menue { justify-self: end; }
 .zahlung-stand { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 12px 16px; border-radius: calc(var(--card-radius) * 2 / 3); background: var(--ground); }
@@ -36,5 +45,18 @@
   .zahlung-stand { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .zahlung-steuer-cols { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
   .zahlung-steuer-cols > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
-  .table-row.head.zahlung-erzeugt-cols, .table-row.head.zahlung-vorlage-cols, .table-row.head.zahlung-sperre-cols { display: none; }
+  .zahlung-auftrag-cols { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; }
+  .zahlung-auftrag-cols > :nth-child(1) { display: none; }
+  .zahlung-auftrag-cols > :nth-child(2) { grid-column: 1; grid-row: 1; }
+  .zahlung-auftrag-cols > :nth-child(3) { grid-column: 1 / -1; grid-row: 2; }
+  .zahlung-auftrag-cols > :nth-child(4) { grid-column: 2; grid-row: 1; }
+  .zahlung-auftrag-cols > :nth-child(5) { grid-column: 1 / -1; }
+  .zahlung-auftrag-cols > :nth-child(5):empty { display: none; }
+  .zahlung-auftrag-knoepfe { justify-content: flex-start; }
+  .zahlung-dauer-cols { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; }
+  .zahlung-dauer-cols > :nth-child(2) { grid-column: 1; grid-row: 2; }
+  .zahlung-dauer-cols > :nth-child(3) { grid-column: 2; grid-row: 1; }
+  .zahlung-dauer-cols > :nth-child(4) { grid-column: 2; grid-row: 2; }
+  .zahlung-abgleich-cols { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+  .table-row.head.zahlung-auftrag-cols, .table-row.head.zahlung-erzeugt-cols, .table-row.head.zahlung-vorlage-cols, .table-row.head.zahlung-sperre-cols { display: none; }
 }

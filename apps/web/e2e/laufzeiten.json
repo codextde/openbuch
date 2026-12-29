@@ -107,6 +107,7 @@
     "stores-abruf": { "arbeit": 58.8, "spanne": 59.5 },
     "stripe-abruf": { "arbeit": 75.3, "spanne": 76.3 },
     "ueberweisungen": { "arbeit": 15.4, "spanne": 15.4 },
+    "ueberweisungen-senden": { "arbeit": 20.7, "spanne": 20.7 },
     "ueberweisungen-steuern": { "arbeit": 21.7, "spanne": 21.7 },
     "ueberzahlung": { "arbeit": 18, "spanne": 18 },
     "umstellung": { "arbeit": 2.1, "spanne": 2.1 },

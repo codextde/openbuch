@@ -1,6 +1,6 @@
 import { compactIban, isEwrIban, isValidIban, SEPA_AUSSERHALB_EWR } from "@haben/core";
 import { FINTS_BANKEN } from "../../lib/fints-banken.ts";
-import type { UeberweisungPosten, Zahlungszeile } from "../../server/modules/zahlungen/index.ts";
+import type { AuftragZeile, RHYTHMEN, UeberweisungPosten, Zahlungszeile } from "../../server/modules/zahlungen/index.ts";
 
 export const ART_TEXT: Record<Zahlungszeile["art"], string> = {
   beleg: "Belege",
@@ -35,4 +35,34 @@ export const standText = (p: UeberweisungPosten): { text: string; tone: "ok" | "
     ? { text: "Im Kontoauszug", tone: "ok" }
     : p.stand === "nicht_ausgefuehrt"
       ? { text: "Nicht ausgeführt", tone: "neutral" }
-      : { text: "Erzeugt", tone: "warn" };
+      : p.auftrag === "angenommen" || p.auftrag === "ausgefuehrt"
+        ? { text: "Von der Bank angenommen", tone: "ok" }
+        : p.auftrag === "unklar"
+          ? { text: "Unklar", tone: "warn" }
+          : { text: "Erzeugt", tone: "warn" };
+
+/** Was ein Auftrag an die Bank ist: „3 Überweisungen in Echtzeit“ */
+export function auftragsartText({ art, anzahl }: Pick<AuftragZeile, "art" | "anzahl">): string {
+  if (art === "dauerauftrag") return "Dauerauftrag einrichten";
+  if (art === "dauerauftrag_loeschen") return "Dauerauftrag löschen";
+  const was = anzahl === 1 ? "Überweisung" : `${anzahl} Überweisungen`;
+  return `${was}${art.endsWith("echtzeit") ? " in Echtzeit" : art.endsWith("termin") ? " mit Termin" : ""}`;
+}
+
+export const RHYTHMUS_TEXT: Record<(typeof RHYTHMEN)[number], string> = {
+  monatlich: "Jeden Monat",
+  vierteljaehrlich: "Alle drei Monate",
+  halbjaehrlich: "Alle sechs Monate",
+  jaehrlich: "Jedes Jahr",
+  woechentlich: "Jede Woche",
+};
+
+const MONATE: Record<number, string> = { 1: "Jeden Monat", 3: "Alle drei Monate", 6: "Alle sechs Monate", 12: "Jedes Jahr" };
+const WOCHENTAGE = ["montags", "dienstags", "mittwochs", "donnerstags", "freitags", "samstags", "sonntags"];
+
+/** „Jeden Monat am 1.“; 97 bis 99 zählt vom Monatsende (FinTS Data Dictionary, Ausführungstage pro Monat) */
+export function planText({ einheit, turnus, tag }: { einheit: "M" | "W"; turnus: number; tag: number }): string {
+  if (einheit === "W") return `${turnus === 1 ? "Jede Woche" : `Alle ${turnus} Wochen`} ${WOCHENTAGE[tag - 1] ?? ""}`.trim();
+  const am = tag === 99 ? "am Monatsletzten" : tag > 31 ? `${99 - tag} Tage vor dem Monatsletzten` : `am ${tag}.`;
+  return `${MONATE[turnus] ?? `Alle ${turnus} Monate`} ${am}`;
+}

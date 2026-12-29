@@ -48,6 +48,13 @@ export async function auftraggeber(bankAccountId: string, executionDate: string,
   };
 }
 
+/** Was an einem Auftrag über FinTS anders ist als an einer Datei zum Hochladen (modules/zahlungen/auftrag-anlegen.ts) */
+export interface Auftragsform {
+  /** null: ohne Angabe zur Sammelbuchung, bei einer einzelnen Überweisung */
+  batchBooking: boolean | null;
+  instant: boolean;
+}
+
 /**
  * Erzeugt die pain.001-Datei und hält sie in `sepa_transfers` fest; `positionen` schreibt in derselben Transaktion, wofür
  * die Überweisungen sind. Gebucht wird nichts.
@@ -59,6 +66,7 @@ export async function schreibeUeberweisungsdatei(
   now: Date,
   positionen: (tx: Tx, transferId: string) => Promise<unknown>,
   vorher?: (tx: Tx) => Promise<void>,
+  form: Auftragsform = { batchBooking: auftrag.sammelbuchung, instant: false },
 ): Promise<{ id: string; filename: string }> {
   const messageId = newId();
   const result = pain001({
@@ -68,7 +76,7 @@ export async function schreibeUeberweisungsdatei(
     executionDate: auftrag.executionDate,
     debtor: auftrag.debtor,
     transactions,
-    batchBooking: auftrag.sammelbuchung,
+    ...form,
   });
   if (!result.ok) throw new BankError(result.problems.join("; "));
 

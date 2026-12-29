@@ -191,6 +191,8 @@ export const DURCHLAEUFE = {
   ueberweisungen: 151,
   // OpenBuch: Umsatzsteuer überweisen, Änderungen nach der Voranmeldung und falscher Zeitraum
   "ueberweisungen-steuern": 152,
+  // OpenBuch: Überweisung über FinTS an die nachgebaute Bank senden
+  "ueberweisungen-senden": 153,
   // Kontakte in OpenBuch: Einmalkunde, weitere Anschriften, Sammelaktionen, Zusammenführen, Kundenkonto und Import
   "openbuch-kontakte": 111,
   // Angestellte vom Einstellen bis zur gebuchten Entgeltabrechnung für Januar 2027: eigene Firma ohne weitere Mitarbeiter
@@ -402,6 +404,9 @@ export const ENABLE_BANKING_PORT = PORT + 9;
 
 /** Nachgebaute FinTS-Bank in fints-abruf.spec.ts (@haben/import/fints-testbank) */
 export const FINTS_BANK_PORT = PORT + 31;
+
+/** Nachgebaute FinTS-Bank in ueberweisungen-senden.spec.ts */
+export const FINTS_SENDEN_PORT = PORT + 154;
 
 /** Nachgebaute Etsy-API mit Anmeldung in etsy-abruf.spec.ts (ETSY_API_URL, ETSY_TOKEN_URL, ETSY_AUTH_URL) */
 export const ETSY_PORT = PORT + 33;
