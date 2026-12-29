@@ -10,7 +10,8 @@ import { ContactERechnung, eRechnungKurz } from "./ContactERechnung.tsx";
 import { Field } from "./Field.tsx";
 import { KontaktReferenzFelder } from "./KontaktReferenzFelder.tsx";
 import { Select } from "./Select.tsx";
-import { parseSkontoRows, SkontoFields, type SkontoRow } from "./SkontoFields.tsx";
+import { KontaktBelegvorgaben, type KontaktBelegvorgabenDaten } from "../openbuch/belegangaben/KontaktBelegvorgaben.tsx";
+import { parseSkontoRows, SkontoFields, type SkontoRow, toSkontoRows } from "./SkontoFields.tsx";
 import { ContactPersonenkonten, type PersonenkontenStand, personenkontenKurz, personenkontoEingaben } from "./ContactPersonenkonten.tsx";
 import { ContactZahlungserinnerung } from "./ContactZahlungserinnerung.tsx";
 import { WeitereAngaben } from "./WeitereAngaben.tsx";
@@ -167,6 +168,7 @@ export function ContactWeitereAngaben({
   markenprofile = [],
   kleinunternehmer,
   firmenZahlungsziel,
+  belegvorgaben,
   onGeaendert: melden,
   personenkonten = { rollen: { debitor: initial.isCustomer ?? true, kreditor: initial.isSupplier ?? false }, naechste: null, fehler: null },
 }: {
@@ -185,6 +187,8 @@ export function ContactWeitereAngaben({
   kleinunternehmer?: boolean | undefined;
   /** Zahlungsziel aus den Einstellungen (#2585) für den Text am Feld und den Hinweis zum Skonto; ohne nennt das Feld keine Zahl */
   firmenZahlungsziel?: number | undefined;
+  /** Zahlungsbedingung, netto oder brutto und QR-Codes neuer Belege; ohne bleibt alles, wie es ist */
+  belegvorgaben?: KontaktBelegvorgabenDaten | undefined;
   /** Eine Änderung ohne `input`-Ereignis, etwa an der Auswahl „Umsatzsteuer“: zählt für „Ohne Speichern verlassen?“ (#2550) */
   onGeaendert?: (() => void) | undefined;
   /** Rollen, nächste freie Nummern und Fehler der DATEV-Personenkonten (#1439, usePersonenkonten) */
@@ -247,6 +251,19 @@ export function ContactWeitereAngaben({
             </select>
           )}
         </Field>
+        {belegvorgaben && istKunde && (
+          <KontaktBelegvorgaben
+            daten={belegvorgaben}
+            zahlungsziel={gueltigesZahlungsziel(zahlungsziel) ? Number(zahlungsziel) : null}
+            skonto={ownSkonto ? stufen : null}
+            onBedingung={(bedingung) => {
+              setZahlungsziel(String(bedingung?.paymentTermDays ?? ""));
+              onOwnSkonto(bedingung !== null);
+              onSkontoRows(toSkontoRows(bedingung?.skonto ?? []));
+            }}
+            onGeaendert={melden}
+          />
+        )}
         <ZahlungszielFeld value={zahlungsziel} onChange={setZahlungsziel} firmenZahlungsziel={firmenZahlungsziel} />
         <Field label="Skonto">
           {(control) => (

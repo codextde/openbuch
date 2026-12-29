@@ -8,6 +8,8 @@ import type { EuSchwelleBestaetigung, FestschreibBestaetigung } from "../lib/fes
 import type { UmsatzgrenzeBestaetigung } from "../lib/kleinunternehmer.ts";
 import { referenzWerte } from "../lib/referenzen.ts";
 import { type LineState, linesInLanguage, toLineState, updateEditorLine } from "../lib/editor-lines.ts";
+import { useBelegangaben } from "../openbuch/belegangaben/use-belegangaben.ts";
+import { standInSprache } from "../openbuch/positionen/artikelstand.ts";
 import { useArbeitskostenSchalter } from "./ArbeitskostenField.tsx";
 import type { ArticlePrefill } from "./ArticleForm.tsx";
 import { deliveryValues } from "./DeliveryAddressFields.tsx";
@@ -39,6 +41,7 @@ export function useInvoiceEditorState(props: InvoiceEditorProps) {
   const steuer = useSteuerFelder(initial, initialId !== null);
   const zahlung = useZahlungFelder(initial);
   const { setLines } = zahlung;
+  const belegangaben = useBelegangaben(props);
   const [attempted, setAttempted] = useState(false);
   const ownAction = useAction();
   const { busy, notice, setNotice, run: runAction } = sharedAction ?? ownAction;
@@ -64,7 +67,7 @@ export function useInvoiceEditorState(props: InvoiceEditorProps) {
 
   /** Sprache wechseln, über das Feld oder mit dem Kunden; Positionen aus dem Katalog wechseln mit (#2150) */
   function setLanguage(next: "de" | "en") {
-    setLines((prev) => linesInLanguage(prev, kontext.articles, steuer.language, next));
+    setLines((prev) => standInSprache(linesInLanguage(prev, kontext.articles, steuer.language, next), kontext.articles, next));
     steuer.setLanguage(next);
   }
 
@@ -88,6 +91,7 @@ export function useInvoiceEditorState(props: InvoiceEditorProps) {
     ...steuer,
     setLanguage,
     ...zahlung,
+    ...belegangaben,
     id,
     initialId,
     shownVersion,

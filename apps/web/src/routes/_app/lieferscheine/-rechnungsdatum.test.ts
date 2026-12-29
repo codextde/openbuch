@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import { invoiceDateHint } from "./-freier-entwurf.tsx";
 
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => ({}), useRouter: () => ({}), Link: () => null }));
+vi.mock("../../../openbuch/positionen/ArtikelAnPosition.tsx", () => ({ useArtikelAnPosition: () => ({ aktionen: () => [], dialoge: null }) }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => () => {} }));
 vi.mock("../../../server/functions/delivery-notes.ts", () => ({}));
 vi.mock("../../../components/EditContactDialog.tsx", () => ({ EditContactDialog: () => null }));

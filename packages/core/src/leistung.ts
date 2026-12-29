@@ -1,3 +1,4 @@
+import { type ExactPrice, exactField, exactOf } from "./exact-price.ts";
 import { lineAmount, type Millis, type UnitLabel } from "./invoice.ts";
 import { roundHalfAwayFromZero, type Cents } from "./money.ts";
 import { type Discount, discountedLineAmount } from "./rabatt.ts";
@@ -62,9 +63,19 @@ export function minutesToMillis(minutes: number): Millis {
   return roundHalfAwayFromZero((minutes * 1000) / 60);
 }
 
+/** Stundensatz in Cent und, wenn der Preis des Artikels feiner ist, genau (exact-price.ts) */
+export interface Stundensatz {
+  hourlyRateCents: Cents | null;
+  hourlyRateExact?: ExactPrice | null | undefined;
+}
+
+/** Der Stundensatz als Einzelpreis der Position; null, solange einer fehlt */
+export const satzAlsPreis = ({ hourlyRateCents, hourlyRateExact }: Stundensatz) =>
+  hourlyRateCents === null ? null : { unitPrice: hourlyRateCents, ...exactField({ unitPriceExact: hourlyRateExact }) };
+
 /** Minuten mal Stundensatz (Cent je Stunde) auf ganze Cent; ein halber Cent rundet weg von null */
-export function serviceAmount(minutes: number, hourlyRateCents: Cents): Cents {
-  return roundHalfAwayFromZero((minutes * hourlyRateCents) / 60);
+export function serviceAmount(minutes: number, hourlyRateCents: Cents, hourlyRateExact?: ExactPrice | null): Cents {
+  return roundHalfAwayFromZero((minutes * exactOf({ unitPrice: hourlyRateCents, unitPriceExact: hourlyRateExact })) / 6000);
 }
 
 /** Was ein Eintrag für die Rechnung hergibt: Dauer, abrechenbare Dauer und Kennzeichen (Stundensatz fehlt = Betrag 0, der Satz wird beim Abrechnen verlangt) */
@@ -81,14 +92,13 @@ export function billableMinutes(entry: Abrechenbar): number {
 }
 
 /** Abrechenbarer Betrag in Cent; ohne Stundensatz 0 */
-export function billableAmount(entry: Abrechenbar & { hourlyRateCents: Cents | null }): Cents {
-  return entry.hourlyRateCents === null ? 0 : serviceAmount(billableMinutes(entry), entry.hourlyRateCents);
+export function billableAmount(entry: Abrechenbar & Stundensatz): Cents {
+  return entry.hourlyRateCents === null ? 0 : serviceAmount(billableMinutes(entry), entry.hourlyRateCents, entry.hourlyRateExact);
 }
 
 /** Offener Eintrag, wie ihn „Abrechnen“ zu Positionen zusammenfasst */
-export interface OffeneLeistung extends Abrechenbar {
+export interface OffeneLeistung extends Abrechenbar, Stundensatz {
   workedOn: string;
-  hourlyRateCents: Cents | null;
   project: string;
   /** Artikel des Eintrags (#2920); hourlyRateCents ist dann sein Preis in der Preisart des Belegs */
   articleId?: string | null;
@@ -100,6 +110,8 @@ export interface OffeneLeistung extends Abrechenbar {
 export interface BillingLine {
   articleId?: string;
   rateCents: Cents;
+  /** Genauer Satz, nur wenn Cent nicht reichen */
+  rateExact?: ExactPrice;
   /** Rabatt der Position; ein fester Betrag gilt für die ganze Zeile */
   discount?: Discount;
   /** Abrechenbare Minuten */
@@ -122,7 +134,7 @@ export interface BillingPreview {
 }
 
 /** Einträge ohne Artikel und je Artikel getrennt, darin je Stundensatz */
-const groupKey = (articleId: string | null | undefined, rateCents: Cents) => `${articleId ?? ""} ${rateCents}`;
+const groupKey = (articleId: string | null | undefined, rate: ExactPrice) => `${articleId ?? ""} ${rate}`;
 
 /** Ein fester Rabatt je Stunde gilt in der Position für die ganze Zeile, wie beim Einfügen aus dem Katalog */
 function positionDiscount(discount: Discount | null | undefined, quantity: Millis): Discount | null {
@@ -139,27 +151,29 @@ function positionDiscount(discount: Discount | null | undefined, quantity: Milli
  * Stundensatz.
  */
 export function billingPreview(entries: OffeneLeistung[]): BillingPreview {
-  const groups = new Map<string, { rateCents: Cents; entries: OffeneLeistung[] }>();
+  const groups = new Map<string, { preis: NonNullable<ReturnType<typeof satzAlsPreis>>; entries: OffeneLeistung[] }>();
   for (const entry of entries) {
-    if (entry.hourlyRateCents === null) continue;
-    const key = groupKey(entry.articleId, entry.hourlyRateCents);
-    const group = groups.get(key) ?? { rateCents: entry.hourlyRateCents, entries: [] };
+    const preis = satzAlsPreis(entry);
+    if (preis === null) continue;
+    const key = groupKey(entry.articleId, exactOf(preis));
+    const group = groups.get(key) ?? { preis, entries: [] };
     group.entries.push(entry);
     groups.set(key, group);
   }
   const lines = [...groups.values()]
-    .sort((a, b) => a.rateCents - b.rateCents)
-    .map(({ rateCents, entries: group }): BillingLine => {
+    .sort((a, b) => exactOf(a.preis) - exactOf(b.preis))
+    .map(({ preis, entries: group }): BillingLine => {
       const minutes = group.reduce((sum, e) => sum + billableMinutes(e), 0);
       const quantity = minutesToMillis(minutes);
       const discount = positionDiscount(group[0]!.discount, quantity);
       return {
         ...(group[0]!.articleId ? { articleId: group[0]!.articleId } : {}),
-        rateCents,
+        rateCents: preis.unitPrice,
+        ...(preis.unitPriceExact === undefined ? {} : { rateExact: preis.unitPriceExact }),
         ...(discount ? { discount } : {}),
         minutes,
         quantity,
-        net: discountedLineAmount({ quantity, unitPrice: rateCents, discount }),
+        net: discountedLineAmount({ quantity, ...preis, discount }),
         projects: [...new Set(group.map((e) => e.project).filter((p) => p !== ""))],
       };
     });

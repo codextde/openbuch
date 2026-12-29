@@ -27,6 +27,7 @@ import { quoteReminderProblemOf } from "./quote-reminder.ts";
 import { replacedByNumber } from "./quote-revision.ts";
 import { gemahnteFaelligkeit } from "./ratenzahlung.ts";
 import { type MailDocument, type SeenMail, sendByHand } from "./scheduled-mail.ts";
+import { angebotsspalten, rechnungsspalten } from "../../db/openbuch/belegangaben.ts";
 import { quoteFilename } from "./quotes.ts";
 import { ansprechpartnerEmailOf, empfaengerMitQuelle } from "./mail-empfaenger.ts";
 import { generatedPdf, generatedPdfAttachment } from "../../erzeugtes-pdf.ts";
@@ -111,14 +112,14 @@ export function blindCopy({ copyToMe }: { copyToMe: boolean }, settings: Paramet
 const choosable = (list: { id: string; filename: string; size: number }[]) => list.map(({ id, filename, size }) => ({ id, filename, size }));
 
 export async function loadInvoice(id: string) {
-  const [invoice] = await db.select().from(schema.invoices).where(eq(schema.invoices.id, id));
+  const [invoice] = await db.select(rechnungsspalten).from(schema.invoices).where(eq(schema.invoices.id, id));
   if (!invoice) throw new MailError("Rechnung nicht gefunden.");
   if (invoice.status !== "final" || !invoice.number) throw new MailError("Nur festgeschriebene Rechnungen lassen sich versenden.");
   return { ...invoice, number: invoice.number };
 }
 
 /** PDF und bei XRechnung das XML; nur für festgeschriebene Rechnungen (loadInvoice), die eine Nummer haben */
-export async function invoiceAttachments(invoice: typeof schema.invoices.$inferSelect & { number: string }) {
+export async function invoiceAttachments(invoice: typeof schema.invoices.$inferSelect & { number: string; title?: string | null }) {
   const attachments: { filename: string; content: Buffer | string; contentType: string }[] = [];
   const pdf = await generatedPdf(invoice.pdf, invoice.pdfSha256);
   if (pdf) attachments.push({ filename: invoiceFilename(invoice, "pdf"), content: pdf, contentType: "application/pdf" });
@@ -303,7 +304,7 @@ export async function invoicesSentByMail(): Promise<Set<string>> {
 export type QuoteMailKind = "angebot" | "nachfassen";
 
 async function loadQuote(id: string, kind: QuoteMailKind = "angebot", today = serverToday()) {
-  const [quote] = await db.select().from(schema.quotes).where(eq(schema.quotes.id, id));
+  const [quote] = await db.select(angebotsspalten).from(schema.quotes).where(eq(schema.quotes.id, id));
   if (!quote) throw new MailError("Angebot nicht gefunden.");
   if (quote.status !== "final" || !quote.number || !(quote.pdf || quote.pdfSha256)) throw new MailError("Nur festgeschriebene Angebote lassen sich versenden.");
   // Nur die jüngste Fassung geht hinaus, sonst bekäme der Kunde einen veralteten Preis (#1570)

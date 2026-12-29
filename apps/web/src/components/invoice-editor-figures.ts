@@ -29,6 +29,7 @@ import {
   type UnitLabel,
   usesCustomerNumber,
   befreiungFehlt,
+  exactOf,
 } from "@haben/core";
 import { land } from "../lib/land.ts";
 import { deliveryErrors } from "./DeliveryAddressFields.tsx";
@@ -38,6 +39,7 @@ import { formatDate } from "../lib/format.ts";
 import { parseEditorDiscount, parseLine, positionenFehler, positionsSchluessel } from "../lib/editor-lines.ts";
 import { mitPassendemErloeskonto } from "../lib/erloeskonten.ts";
 import { pflichtfeldFehler } from "../lib/pflichtfelder-editor.ts";
+import { titelProblem } from "../lib/belegtitel.ts";
 import { gueltigesZahlungsziel, invoiceTitle } from "../lib/invoice.ts";
 import type { ContactOption } from "./invoice-editor-types.ts";
 import { parsePlanRows } from "./PaymentPlanFields.tsx";
@@ -50,7 +52,7 @@ import type { InvoiceEditorState } from "./use-invoice-editor-state.ts";
 
 /** Gelesene Positionen, gewählte Abschläge und ihre Abzugspositionen, Steuer- und Preisart, Währung, Titel */
 export function editorLines(state: InvoiceEditorState) {
-  const { abschlaege, contactId, currency, deducts, keptDeductions, kind, lines, priceMode, quotes, taxTreatment, variant } = state;
+  const { abschlaege, angaben, contactId, currency, deducts, keptDeductions, kind, lines, priceMode, quotes, taxTreatment, variant } = state;
   const parsed = lines.map((line) => mitPassendemErloeskonto(parseLine(line), state.erloeskonten, state));
   const schluss = kind === "rechnung" && variant === "schluss";
   /** Abschlagsrechnungen des gewählten Kunden in derselben Währung (#516); schon gewählte bleiben sichtbar */
@@ -84,7 +86,8 @@ export function editorLines(state: InvoiceEditorState) {
     ),
     ...keptDeductions.map((line) => ({ ...line, valid: true })),
   ];
-  const title = invoiceTitle(kind, variant);
+  const standardTitel = invoiceTitle(kind, variant);
+  const title = angaben.title?.trim() || standardTitel;
   return {
     parsed,
     schluss,
@@ -100,6 +103,7 @@ export function editorLines(state: InvoiceEditorState) {
     amountLabel,
     deductionPreview,
     title,
+    standardTitel,
   };
 }
 
@@ -256,7 +260,7 @@ export function editorFieldErrors(
   { validUntilOk, termValid }: ReturnType<typeof editorNumber>,
   payment: ReturnType<typeof editorPayment>,
 ): Record<string, string | null> {
-  const { advanceType, contactId, delivery, issueDate, kind, lines, paidOn, paidVia, quote, serviceFrom, taxTreatment, variant } = state;
+  const { advanceType, angaben, contactId, delivery, issueDate, kind, lines, paidOn, paidVia, quote, serviceFrom, taxTreatment, variant } = state;
   const { alreadyPaid, skontoIssue, discountIssue, kaution, kindIssue, planIssue, taxIssues, taxNote } = payment;
   const kautionAn = (feld: KautionBefund["feld"]) => (kaution?.feld === feld ? `${kaution.text}.` : null);
   const positionen = positionenFehler(lines);
@@ -279,6 +283,7 @@ export function editorFieldErrors(
     skonto: skontoIssue,
     discount: discountIssue,
     kind: kindIssue,
+    title: titelProblem(quote ? "angebot" : "rechnung", angaben.title),
     plan: planIssue ? "Zahlungsplan" : null,
     currency: kautionAn("currency"),
     tax: taxIssues[0] ?? kautionAn("tax"),
@@ -292,7 +297,7 @@ export function editorFieldErrors(
 /** Was an der Kaution selbst nicht geht, steht an ihrem Einzelpreis, bei mehreren an der ersten ohne Betrag über 0 */
 function kautionspreisFehler(lines: InvoiceEditorState["lines"], positionen: Record<string, string | null>, meldung: string | null) {
   const kautionen = meldung ? lines.filter((line) => line.kaution) : [];
-  const line = kautionen.find((l) => parseLine(l).unitPrice <= 0) ?? kautionen[0];
+  const line = kautionen.find((l) => exactOf(parseLine(l)) <= 0) ?? kautionen[0];
   if (!line) return {};
   const feld = positionsSchluessel(line.key, "einzelpreis");
   return { [feld]: positionen[feld] ?? meldung };

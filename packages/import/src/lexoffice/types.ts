@@ -137,6 +137,7 @@ export const lexArticleSchema = z.looseObject({
   description: str,
   type: str,
   articleNumber: str,
+  gtin: str,
   note: str,
   unitName: str,
   archived: bool,

@@ -11,6 +11,7 @@ import { LinesCard } from "../../../components/LinesCard.tsx";
 import { BELEG_NAMEN, BESTAETIGUNG_PLATZHALTER } from "../../../components/beleg-platzhalter-werte.ts";
 import { LETZTES_DATUM } from "../../../lib/jahre.ts";
 import { referenzWerte } from "../../../lib/referenzen.ts";
+import { BedingungFeld } from "../../../openbuch/belegangaben/BedingungFeld.tsx";
 import type { ConfirmationFormState, NewConfirmation } from "./-bestaetigung-zustand.ts";
 
 // Karten der neuen Auftragsbestätigung wie im Rechnungseditor (DESIGN.md, Beleg-Editoren): Auftragsdaten, Positionen und das
@@ -19,8 +20,8 @@ import type { ConfirmationFormState, NewConfirmation } from "./-bestaetigung-zus
 export const CONFIRMATION_FORM_ID = "confirmation-form";
 
 /** Anker-ID der Überschrift je eingeklapptem Abschnitt und die Felder darin (useAbschnitte) */
-export const CONFIRMATION_ABSCHNITT_ID = { bestellung: "bestaetigung-bestellung" } as const;
-export const CONFIRMATION_FELDER = { bestellung: /^buyerOrderReference$/ };
+export const CONFIRMATION_ABSCHNITT_ID = { zahlung: "bestaetigung-zahlung", bestellung: "bestaetigung-bestellung" } as const;
+export const CONFIRMATION_FELDER = { zahlung: /^paymentTerm$/, bestellung: /^buyerOrderReference$/ };
 
 /** Wer und wann: Kunde oder das Angebot, Belegdatum, bei der direkten Bestätigung die Leistung */
 export function ConfirmationDetails({ form }: { form: ConfirmationFormState }) {
@@ -104,13 +105,24 @@ export function ConfirmationLines({ form, direct }: { form: ConfirmationFormStat
   );
 }
 
-/** Was selten gebraucht wird, eingeklappt: die Bestellnummer des Kunden */
+/** Was selten gebraucht wird, eingeklappt: Zahlungsbedingung ohne Angebot (sonst gilt dessen) und die Bestellnummer des Kunden */
 export function ConfirmationAbschnitte({ form }: { form: ConfirmationFormState }) {
   const { abschnitt, nachlauf } = useAbschnitteHalten(form.abschnitt, CONFIRMATION_ABSCHNITT_ID);
   // Aus dem Angebot mit dessen Bestellnummer vorbelegt, je Bestätigung änderbar (#3182)
   const [orderNumber, setOrderNumber] = form.quote ? [form.selection.orderNumber, form.selection.setOrderNumber] : [form.orderNumber, form.setOrderNumber];
   return (
     <Accordion style={nachlauf ? { marginBottom: nachlauf } : undefined}>
+      {form.direct && (
+        <EinklappAbschnitt titel="Zahlung" kurz={form.paymentTerm?.name ?? ""} ebene={2} {...abschnitt("zahlung")}>
+          <BedingungFeld
+            bedingungen={form.direct.vorgaben.bedingungen}
+            value={form.paymentTerm}
+            ohne={{ label: "Nicht nennen", description: "Auf der Auftragsbestätigung steht nichts zur Zahlung." }}
+            hint="Steht unter der Summe und geht in die Rechnungen aus der Bestätigung über."
+            onChange={form.setPaymentTerm}
+          />
+        </EinklappAbschnitt>
+      )}
       <EinklappAbschnitt
         titel="Bestellung"
         kurz={bezugKurz({ ...referenzWerte({ buyerOrderReference: orderNumber }), delivery: false })}

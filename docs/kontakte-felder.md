@@ -154,6 +154,10 @@ Freitext, etwa „Sehr geehrte Frau Muster“, praktisch bei Einzelunternehmen o
 
 Sonst steht sie weder im PDF noch in der E-Rechnung.
 
+### Zahlungsbedingung
+
+Eine [gespeicherte Bedingung](zahlungsbedingungen.md) füllt Zahlungsziel und Skonto. Änderst du eins davon hier, löst sie sich.
+
 ### Zahlungsziel in Tagen
 
 Ganze Tage von 0 bis 120, leer gilt das Ziel aus den Einstellungen. Neue Rechnungen und neue wiederkehrende Rechnungen an diesen Kunden beginnen damit (siehe [Zahlungsziel vom Kunden](rechnungen-zahlung.md#zahlungsziel-vom-kunden)).
@@ -169,6 +173,14 @@ Ganze Tage von 0 bis 120, leer gilt das Ziel aus den Einstellungen. Neue Rechnun
 „Schadensersatz oder Mahnkosten“ betrifft einen einzelnen Vorgang und steht hier gesperrt, den Grund bei „Steuerfrei mit Vorsteuerabzug“ wählst du im Beleg.
 
 Neue Rechnungen, Angebote und wiederkehrende Rechnungen an diesen Kunden beginnen damit (siehe [Umsatzsteuer vom Kunden](rechnungen-umsatzsteuer.md#umsatzsteuer-vom-kunden)).
+
+### Preise auf Belegen
+
+**Netto**, **Brutto** oder wie in den Einstellungen: womit neue Rechnungen, Angebote und Vorlagen an diesen Kunden beginnen.
+
+### Bezahlen per QR-Code
+
+Ob GiroCode und Zahlungslink auf neuen Rechnungen an diesen Kunden stehen. Schaltest du sie in einer Rechnung ab, merkt OpenBuch sich das hier.
 
 ### Bevorzugtes Zahlungskonto
 

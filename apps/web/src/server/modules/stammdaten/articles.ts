@@ -1,5 +1,7 @@
 import { UserError } from "../../errors.ts";
 import {
+  ARTICLE_KINDS,
+  artikelartNachEinheit,
   type Arbeitsanteil,
   arbeitsanteilColumns,
   arbeitsanteilProblem,
@@ -13,7 +15,12 @@ import {
   ITEM_NUMBER_MAX,
   LINE_DETAIL_MAX,
   UNIT_LABEL_MAX,
+  exactOf,
+  gtinProblem,
   inCents,
+  inExactPrice,
+  unitPriceFields,
+  unitPriceProblem,
   inBasisPoints,
 } from "@haben/core";
 import { and, asc, eq, getTableColumns, gt, inArray, isNull, or } from "drizzle-orm";
@@ -22,14 +29,16 @@ import { PFLICHTFELDER_MAX, pflichtfeldNameFehler } from "../../../lib/pflichtfe
 import { likePattern, unaccentIlike } from "../../../lib/search.ts";
 import { withActor } from "../../db/actor.ts";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
+import { type Article, aendereArtikel, artikelspalten, legeArtikelAn } from "../../db/openbuch/artikel.ts";
 import { removeFiles, unusedFiles } from "../../datei-entfernen.ts";
 import { type ArticleImageChange, checkArticleImage, storeArticleImage } from "./article-image.ts";
+import { assertArtikelnummerFrei, gleicheArtikelnummer } from "./artikelnummer.ts";
 import { contactRoleProblem } from "./contacts.ts";
 import { assertKnownUnit } from "./units.ts";
 
 /** Artikel- und Leistungskatalog: Vorlagen für Positionen in Rechnungen und Angeboten */
 
-export type Article = typeof schema.articles.$inferSelect;
+export type { Article };
 
 export class ArticleError extends UserError {}
 
@@ -46,6 +55,17 @@ const requiredFields = z
 export const articleInputSchema = z.object({
   number: z.string().trim().max(ITEM_NUMBER_MAX).default(""),
   description: z.string().trim().min(1, "Bezeichnung fehlt").max(500),
+  /** Lieferung oder sonstige Leistung; ohne Angabe nach der Einheit */
+  kind: z.enum(ARTICLE_KINDS).optional(),
+  /** GTIN (EAN) für die E-Rechnung (BT-157); leer = keine */
+  gtin: z
+    .string()
+    .trim()
+    .superRefine((wert, ctx) => {
+      const message = gtinProblem(wert);
+      if (message) ctx.addIssue({ code: "custom", message });
+    })
+    .default(""),
   /** Text unter der Bezeichnung, mehrzeilig; geht beim Einfügen in den Text der Position */
   detail: z.string().trim().max(LINE_DETAIL_MAX).default(""),
   /** Texte für Belege auf Englisch (#2150); leer = die deutschen */
@@ -54,6 +74,8 @@ export const articleInputSchema = z.object({
   /** Feste oder eigene Einheit (#748); ob es sie gibt, prüft assertKnownUnit beim Speichern */
   unit: z.string().trim().min(1, "Einheit fehlt").max(UNIT_LABEL_MAX),
   unitPrice: inCents(z.int()),
+  /** Preis mit mehr als zwei Nachkommastellen in Zehntausendsteln (exact-price.ts); unitPrice ist dann der gerundete */
+  unitPriceExact: z.nullable(inExactPrice(z.int())).optional(),
   taxRate: inBasisPoints(z.union([z.literal(1900), z.literal(700), z.literal(0)])),
   /** Preis inklusive Umsatzsteuer; beim Einfügen in eine Rechnung mit anderem Preismodus umgerechnet */
   priceIncludesTax: z.boolean().default(false),
@@ -63,6 +85,8 @@ export const articleInputSchema = z.object({
   arbeitsanteil: z.nullable(arbeitsanteilSchema).default(null),
   /** Namen der Pflichtfelder (#1142): Jede Rechnungsposition mit dem Artikel braucht dazu einen Wert (lib/pflichtfelder.ts) */
   requiredFields: requiredFields.default([]),
+  /** Einkaufspreis netto je Einheit in Zehntausendsteln (exact-price.ts); nur intern, für die Marge */
+  purchasePriceExact: z.nullable(inExactPrice(z.int().min(0, "Der Einkaufspreis ist nie negativ"))).default(null),
   note: z.string().trim().max(1000).default(""),
 });
 
@@ -73,6 +97,7 @@ const articleFields = articleInputSchema.shape;
 export const articlePatchSchema = articleInputSchema
   .extend({
     number: articleFields.number.unwrap(),
+    gtin: articleFields.gtin.unwrap(),
     detail: articleFields.detail.unwrap(),
     descriptionEn: articleFields.descriptionEn.unwrap(),
     detailEn: articleFields.detailEn.unwrap(),
@@ -80,6 +105,7 @@ export const articlePatchSchema = articleInputSchema
     arbeitskosten: articleFields.arbeitskosten.unwrap(),
     arbeitsanteil: articleFields.arbeitsanteil.unwrap(),
     requiredFields: articleFields.requiredFields.unwrap(),
+    purchasePriceExact: articleFields.purchasePriceExact.unwrap(),
     note: articleFields.note.unwrap(),
   })
   .partial()
@@ -91,7 +117,7 @@ export async function listArticles({ archived = false, q }: { archived?: boolean
   const pattern = q ? likePattern(q) : undefined;
   const search = pattern ? or(unaccentIlike(articles.number, pattern), unaccentIlike(articles.description, pattern)) : undefined;
   return db
-    .select()
+    .select(artikelspalten)
     .from(articles)
     .where(and(archived ? undefined : isNull(articles.archivedAt), search))
     .orderBy(asc(articles.number), asc(articles.description), asc(articles.id));
@@ -102,7 +128,7 @@ export async function activeArticlesByNumber(q: Db | Tx, numbers: readonly strin
   const gesucht = [...new Set(numbers)].filter(Boolean);
   if (gesucht.length === 0) return [];
   return q
-    .select()
+    .select(artikelspalten)
     .from(schema.articles)
     .where(and(inArray(schema.articles.number, gesucht), isNull(schema.articles.archivedAt)))
     .orderBy(asc(schema.articles.createdAt), asc(schema.articles.id));
@@ -117,7 +143,7 @@ function checkRequiredFields(article: Article): Article {
 }
 
 export async function getArticle(id: string): Promise<Article | null> {
-  const [row] = await db.select().from(schema.articles).where(eq(schema.articles.id, id));
+  const [row] = await db.select(artikelspalten).from(schema.articles).where(eq(schema.articles.id, id));
   return row ?? null;
 }
 
@@ -129,7 +155,9 @@ export async function createArticle(
 ): Promise<Article> {
   if (image) await checkArticleImage(image);
   return withActor(actor, async (tx) => {
-    const row = await insertArticle(tx, input, await storeArticleImage(tx, image));
+    const column = await storeArticleImage(tx, image);
+    await assertArtikelnummerFrei(tx, input.number);
+    const row = await insertArticle(tx, input, column);
     if (discounts.length) await saveDiscounts(tx, row, discounts);
     return row;
   });
@@ -148,12 +176,26 @@ function bisherigerAnteil(values: z.output<typeof articlePatchSchema>, before: A
   return { kind: "betrag", value: Math.max(1, value) };
 }
 
+/** Beide Preisfelder einer Eingabe: Wer nur den in Cent nennt, meint ihn genau; aus dem genauen allein folgt der in Cent */
+function priceValues<T extends { unitPrice?: number | undefined; unitPriceExact?: number | null | undefined }>(values: T): T {
+  const { unitPrice, unitPriceExact } = values;
+  if (unitPrice === undefined) return unitPriceExact ? { ...values, ...unitPriceFields(unitPriceExact) } : values;
+  const problem = unitPriceProblem({ unitPrice, unitPriceExact });
+  if (problem) throw new ArticleError(`${problem}.`, { felder: ["unitPrice"] });
+  return { ...values, ...unitPriceFields(unitPriceExact ?? unitPrice * 100) };
+}
+
 /** Spalten für Kennzeichen und Arbeitsanteil nach der Änderung. Der Anteil muss auch zu einem neuen Preis passen. */
 function kostenColumns(values: z.output<typeof articlePatchSchema>, before?: Article) {
   const arbeitskosten = values.arbeitskosten ?? before?.arbeitskosten ?? false;
   // Das Kennzeichen abzuschalten nimmt den bisherigen Anteil mit
   const arbeitsanteil = values.arbeitsanteil === undefined && arbeitskosten && before ? bisherigerAnteil(values, before) : values.arbeitsanteil;
-  const problem = arbeitsanteilProblem({ unitPrice: values.unitPrice ?? before?.unitPrice ?? 0, arbeitskosten, arbeitsanteil });
+  const problem = arbeitsanteilProblem({
+    ...(values.unitPrice === undefined ? before : values),
+    unitPrice: values.unitPrice ?? before?.unitPrice ?? 0,
+    arbeitskosten,
+    arbeitsanteil,
+  });
   if (problem) throw new ArticleError(`${problem}.`);
   return { arbeitskosten, ...arbeitsanteilColumns(arbeitsanteil) };
 }
@@ -163,13 +205,11 @@ type ImageColumn = { imageSha256?: string | null };
 
 /** Legt einen Artikel in der laufenden Transaktion an; auch für den CSV-Import */
 export async function insertArticle(tx: Tx, input: ArticleInput, image: ImageColumn = {}): Promise<Article> {
-  const { arbeitsanteil, ...values } = articleInputSchema.parse(input);
+  const { arbeitsanteil, ...eingabe } = articleInputSchema.parse(input);
+  const values = priceValues(eingabe);
   await assertKnownUnit(values.unit, tx);
-  const [row] = await tx
-    .insert(schema.articles)
-    .values({ ...values, ...image, ...kostenColumns({ ...values, arbeitsanteil }) })
-    .returning();
-  return checkRequiredFields(row!);
+  const kind = values.kind ?? artikelartNachEinheit(values.unit);
+  return checkRequiredFields(await legeArtikelAn(tx, { ...values, ...image, ...kostenColumns({ ...values, arbeitsanteil }), kind }));
 }
 
 async function writeArticle(actor: string, id: string, values: z.output<typeof articlePatchSchema>): Promise<Article | null> {
@@ -179,26 +219,22 @@ async function writeArticle(actor: string, id: string, values: z.output<typeof a
 async function writeArticleInTransaction(
   tx: Tx,
   id: string,
-  { arbeitsanteil, ...values }: z.output<typeof articlePatchSchema> & ImageColumn,
+  { arbeitsanteil, ...eingabe }: z.output<typeof articlePatchSchema> & ImageColumn,
   discounts?: CustomerDiscount[],
 ): Promise<Article | null> {
+  const values = priceValues(eingabe);
   if (values.unit !== undefined) await assertKnownUnit(values.unit, tx);
-  const [before] = await tx.select().from(schema.articles).where(eq(schema.articles.id, id)).for("update");
+  const [before] = await tx.select(artikelspalten).from(schema.articles).where(eq(schema.articles.id, id)).for("update");
   if (!before) return null;
-  const [row] = await tx
-    .update(schema.articles)
-    .set({ ...values, ...kostenColumns({ ...values, arbeitsanteil }, before), updatedAt: new Date() })
-    .where(eq(schema.articles.id, id))
-    .returning();
-  if (!row) throw new ArticleError("Artikel nicht gefunden.");
-  checkRequiredFields(row);
+  if (values.number !== undefined && !gleicheArtikelnummer(values.number, before.number)) await assertArtikelnummerFrei(tx, values.number, id);
+  const row = checkRequiredFields(await aendereArtikel(tx, id, { ...values, ...kostenColumns({ ...values, arbeitsanteil }, before) }));
   if (discounts) await saveDiscounts(tx, row, discounts);
   else if (values.unitPrice !== undefined) {
     // PATCH und CSV ändern keine Rabatte. Nach dem Sperren des Artikels die bisherigen Beträge prüfen.
     const [zuHoch] = await tx
       .select({ id: rabatte.id })
       .from(rabatte)
-      .where(and(eq(rabatte.articleId, id), gt(rabatte.discountAmount, row.unitPrice)))
+      .where(and(eq(rabatte.articleId, id), gt(rabatte.discountAmount, Math.floor(exactOf(row) / 100))))
       .limit(1);
     if (zuHoch) throw new ArticleError("Ein Kundenrabatt ist höher als der neue Einzelpreis.");
   }
@@ -298,7 +334,7 @@ async function saveDiscounts(tx: Tx, article: Article, input: CustomerDiscount[]
     if (seen.has(contactId)) throw new ArticleError("Jeder Kunde darf nur einmal einen Rabatt auf diesen Artikel bekommen.");
     seen.add(contactId);
     if (discount.value <= 0) throw new ArticleError("Der Rabatt muss positiv sein.");
-    if (discount.kind === "betrag" && discount.value > article.unitPrice) throw new ArticleError("Der Rabatt ist höher als der Einzelpreis.");
+    if (discount.kind === "betrag" && discount.value * 100 > exactOf(article)) throw new ArticleError("Der Rabatt ist höher als der Einzelpreis.");
     const old = existing.get(contactId);
     const values = discountColumns(discount);
     if (old && old.discountPercent === values.discountPercent && old.discountAmount === values.discountAmount) continue;

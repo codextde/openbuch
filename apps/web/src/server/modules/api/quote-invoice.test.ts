@@ -328,12 +328,12 @@ describe.skipIf(!testDatabaseUrl)("REST-API POST /angebote/{id}/rechnung (Postgr
     expect((await rechnungen.getQuote(quote.id))!.quote).toMatchObject({ invoiceId: null });
   });
 
-  it("lehnt Zusatzzeilen ab, mit denen die Rechnung mehr als 200 Positionen hätte wie im Editor", async () => {
+  it("lehnt Zusatzzeilen ab, mit denen die Rechnung mehr als 300 Positionen hätte wie im Editor", async () => {
     const quote = await finalQuote();
-    const lines = Array.from({ length: 199 }, (_, i) => serial(`B-${i}`));
+    const lines = Array.from({ length: 299 }, (_, i) => serial(`B-${i}`));
     const response = await call(entwuerfe, `/angebote/${quote.id}/rechnung`, { lines });
     expect(response.status).toBe(422);
-    expect((await response.json()).error.message).toContain("200 Positionen");
+    expect((await response.json()).error.message).toContain("300 Positionen");
     expect((await rechnungen.getQuote(quote.id))!.quote).toMatchObject({ invoiceId: null });
     expect((await call(entwuerfe, `/angebote/${quote.id}/rechnung`, { lines: lines.slice(1) })).status).toBe(201);
   });

@@ -269,6 +269,7 @@ export const MIT_DATEN_DATEIEN = [
   "anmelden.spec.ts",
   "anmeldestatus.spec.ts",
   "archiv-seitenansicht.spec.ts",
+  "artikelstamm.spec.ts",
   "austausch-dateien.spec.ts",
   "austausch.spec.ts",
   "auswahl-blatt.spec.ts",
@@ -327,6 +328,7 @@ export const MIT_DATEN_DATEIEN = [
   "planung.spec.ts",
   "planungen.spec.ts",
   "platzhalter.spec.ts",
+  "positionen-einfuegen.spec.ts",
   "protokoll.spec.ts",
   "rechte.spec.ts",
   "rechtsform.spec.ts",
@@ -349,6 +351,7 @@ export const MIT_DATEN_DATEIEN = [
   "vorschau-breite.spec.ts",
   "vorschau.spec.ts",
   "webhooks.spec.ts",
+  "zahlungsbedingungen.spec.ts",
   "zahlungsziel-vorlagen.spec.ts",
   "zz-doku-screenshots.spec.ts",
 ];

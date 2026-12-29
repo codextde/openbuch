@@ -1,6 +1,7 @@
 import { quoteStatus as coreQuoteStatus, type QuoteListStatus, totalsFromTaxes } from "@haben/core";
 import { and, asc, desc, eq, or, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { angebotspositionen } from "../../db/openbuch/positionen.ts";
 import { angebotSuchbetraege } from "../../db/suchbetraege.ts";
 import { empfaengerVon, kontaktZumBeleg } from "./beleg-empfaenger.ts";
 import { cancelledIds } from "./cancelled-invoices.ts";
@@ -66,7 +67,7 @@ export async function getQuote(id: string, q: Db | Tx = db) {
     .where(eq(schema.quotes.id, id));
   const contact = await kontaktZumBeleg({ quoteId: id, contactId: row.contactId }, q);
   const quote = { ...row, contactId: contact?.id ?? null, ...recurring!, replacedBy: revisions.next?.status === "final" ? revisions.next.number : null };
-  const lines = await q.select().from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, id)).orderBy(asc(schema.quoteLines.position));
+  const lines = await q.select(angebotspositionen).from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, id)).orderBy(asc(schema.quoteLines.position));
   const [invoice] = quote.invoiceId
     ? await q
         .select({ id: schema.invoices.id, number: schema.invoices.number, status: schema.invoices.status })

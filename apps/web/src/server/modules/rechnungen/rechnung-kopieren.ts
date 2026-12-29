@@ -10,6 +10,7 @@ import { assertCustomer, insertDraft } from "./invoice-drafts.ts";
 import { replacementProblem } from "./invoice-replacement.ts";
 import { getInvoice, type Invoice } from "./invoices.ts";
 import { ohneAlteErloeskonten } from "./rechnungs-erloeskonten.ts";
+import { rechnungsangaben } from "./belegangaben.ts";
 import { uebernommeneBankverbindung } from "./beleg-bankverbindung.ts";
 import { uebernommenesMarkenprofil } from "./beleg-markenprofil.ts";
 import { ohneWertePflichtfelder } from "./pflichtfeld-pruefung.ts";
@@ -48,6 +49,7 @@ export async function copyInvoice(actor: string, id: string, today: string, { re
     const input = draftSchema.parse({
       ...vorlage,
       ...ohneLieferscheine,
+      extras: await rechnungsangaben(tx, id),
       empfaenger: await geltenderEmpfaenger({ invoiceId: id }, tx),
       // Mit Platzhaltern, wie im Entwurf des Originals, nicht mit dessen Werten (#1334)
       ...mitVorlage(invoice),

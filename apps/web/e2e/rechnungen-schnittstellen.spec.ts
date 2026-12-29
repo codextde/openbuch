@@ -762,8 +762,10 @@ test("CSV-Import: Kontakte, Artikel und Anlagen mit Vorschau, Zuordnung und Dubl
   const mapping = page.getByRole("region", { name: "Spalten zuordnen" });
   await expect(mapping).toContainText("Erkannt: Windows-1252, Semikolon, 8 Spalten");
   await expect(mapping.getByLabel("Firma")).toHaveValue("1");
-  await expect(mapping.getByLabel("E-Mail")).toHaveValue("");
-  await mapping.getByLabel("E-Mail").selectOption({ label: "Elektronische Post" });
+  // Felder ohne Spalte stehen zugeklappt darunter
+  await mapping.locator("summary", { hasText: "Weitere Felder" }).click();
+  await expect(mapping.getByLabel("E-Mail", { exact: true })).toHaveValue("");
+  await mapping.getByLabel("E-Mail", { exact: true }).selectOption({ label: "Elektronische Post" });
   const preview = page.getByRole("region", { name: "Vorschau" });
   await expect(preview).toContainText("2 neu, 1 Dublette, 1 mit Fehlern");
   await expect(preview).toContainText("Gibt es schon (Name nordwerk software gmbh)");

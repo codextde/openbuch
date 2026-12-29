@@ -19,6 +19,7 @@ const editor = (language: "de" | "en", kind: "rechnung" | "angebot" = "rechnung"
     serviceFrom: "2026-10-01",
     serviceTo: "2026-10-31",
     previewGross: 119_000,
+    angaben: { title: null },
     currencyCode: "EUR",
     contact: { name: "Musterhof Ltd" },
     contactPersons: [

@@ -8,6 +8,7 @@
   "archiv/auftragsdatei/$id": "buchhaltung",
   "archiv/mahnungsdatei/$id": "buchhaltung",
   "archiv/voranmeldungsdatei/$id": "buchhaltung",
+  "artikel/csv": "kontakte",
   "artikelbild/$sha256": "kontakte verkauf",
   "auftragsbestaetigung/$id": "verkauf",
   "austausch/$id": "austausch",

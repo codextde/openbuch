@@ -16,6 +16,7 @@ import {
 } from "@haben/core";
 import { z } from "zod";
 import { today } from "../../today.ts";
+import { rechnungsangabenSchema } from "./belegangaben-schema.ts";
 import { arbeitsanteilIssues, invoiceDraftLineSchema } from "./draft-line.ts";
 import { referenceFieldsSchema } from "./order-references.ts";
 import { empfaengerField } from "./beleg-empfaenger.ts";
@@ -33,7 +34,7 @@ export const currencyFieldSchema = z.string().trim().toUpperCase().regex(CURRENC
 
 /** Die Auswahl nennt nur Zeilen der Originalrechnung. Beträge und Rabatte ermittelt der Server. */
 export const correctionSelectionSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("positionen"), lineIds: z.array(z.uuid()).min(1).max(200) }),
+  z.object({ kind: z.literal("positionen"), lineIds: z.array(z.uuid()).min(1).max(BELEG_POSITIONEN_MAX) }),
   z.object({ kind: z.literal("rest") }),
 ]);
 export type CorrectionSelection = z.infer<typeof correctionSelectionSchema>;
@@ -119,6 +120,8 @@ export const draftSchema = z
     bankverbindungId: z.uuid().nullable().optional(),
     /** Markenprofil (#245); null = Standardprofil, fehlt = bisheriges bzw. das des Kontakts (markenprofilFuerEntwurf) */
     letterheadProfileId: z.uuid().nullable().optional(),
+    /** Zahlungsbedingung, Titel und weitere Angaben von OpenBuch (belegangaben.ts); fehlt = Vorgabe des Kunden bzw. bisherige */
+    extras: rechnungsangabenSchema.optional(),
   })
   .refine((d) => !d.serviceFrom || !d.serviceTo || d.serviceFrom <= d.serviceTo, {
     message: "Leistungszeitraum endet vor seinem Beginn",
@@ -148,7 +151,7 @@ export const draftSchema = z
 
 export type DraftInput = z.input<typeof draftSchema>;
 
-export type LineInput = DraftInput["lines"][number] & { deductionOf?: string };
+export type LineInput = DraftInput["lines"][number] & { deductionOf?: string; gtin?: string };
 
 /** Bereits bezahlt braucht Zahlungsweg und ein Zahlungsdatum, das nicht in der Zukunft liegt; auch für POST /auftragsbestaetigungen/{id}/rechnung */
 export function paidIssues(d: { paidVia?: string | null; paidOn?: string | null }, ctx: z.RefinementCtx) {

@@ -48,6 +48,9 @@ describe("Ersetzte Sperren und Prüfungen aus Haben", () => {
     employees_stufe_c: ["0507_lohn_stufe_c_bestand.sql", "lohn-kern_0001_stammdaten.sql"],
     payslips_stufe_c: ["0507_lohn_stufe_c_bestand.sql", "lohn-kern_0001_stammdaten.sql"],
     payslip_cancellations_stufe_c: ["0507_lohn_stufe_c_bestand.sql", "lohn-kern_0001_stammdaten.sql"],
+    text_blocks_kind: ["0085_textbausteine.sql", "editor_0002_positionen.sql"],
+    text_blocks_standard_fuer: ["0317_standard_je_mahnstufe.sql", "editor_0003_belegangaben.sql"],
+    text_blocks_standard_passt: ["0313_standard_textbaustein.sql", "editor_0003_belegangaben.sql"],
   };
   const sqlAus = (ordner: string) =>
     readdirSync(ordner)

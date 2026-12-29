@@ -8,6 +8,8 @@ type FormDialogProps = {
   onClose: () => void;
   /** Escape schließt nicht, solange das Formular speichert: Sonst sähe niemand einen Fehler, und „Abbrechen“ ist auch gesperrt */
   gesperrt?: boolean;
+  /** Am rechten Rand über die ganze Höhe, damit der Beleg daneben zu sehen bleibt */
+  seitlich?: boolean;
   children: ReactNode;
 };
 
@@ -21,7 +23,7 @@ export function FormDialog({ open, ...props }: FormDialogProps & { open: boolean
   return createPortal(<OpenFormDialog {...props} />, document.body);
 }
 
-function OpenFormDialog({ title, onClose, gesperrt = false, children }: FormDialogProps) {
+function OpenFormDialog({ title, onClose, gesperrt = false, seitlich = false, children }: FormDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   // Eigene ID je Dialog: Öffnet ein Dialog einen zweiten (Nachricht aus „Alle Nachrichten“), nennt sonst der Name des
   // ersten auch den zweiten
@@ -55,7 +57,7 @@ function OpenFormDialog({ title, onClose, gesperrt = false, children }: FormDial
   return (
     <dialog
       ref={ref}
-      className="form-dialog"
+      className={seitlich ? "form-dialog form-dialog-seite" : "form-dialog"}
       aria-labelledby={titleId}
       closedby={gesperrt ? "none" : undefined}
       // Für Browser ohne `closedby`; allein genügt es nicht, Chrome schließt beim zweiten Escape trotzdem

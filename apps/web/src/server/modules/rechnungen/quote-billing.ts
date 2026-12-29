@@ -179,10 +179,10 @@ export async function otherBillingPathIssues(invoice: { id: string; kind: string
 }
 
 /** Angebot einer Rechnung: über invoices.quote_id oder (ältere Rechnungen aus dem Angebot) über quotes.invoice_id */
-export async function quoteOfInvoice(invoiceId: string, quoteId: string | null): Promise<{ id: string; number: string | null } | null> {
+export async function quoteOfInvoice(invoiceId: string, quoteId: string | null): Promise<{ id: string; number: string | null; intro: string } | null> {
   const [quote] = await db
-    .select({ id: schema.quotes.id, number: schema.quotes.number })
+    .select({ id: schema.quotes.id, number: schema.quotes.number, intro: schema.quotes.intro, introVorlage: schema.quotes.introVorlage })
     .from(schema.quotes)
     .where(quoteId ? or(eq(schema.quotes.id, quoteId), eq(schema.quotes.invoiceId, invoiceId)) : eq(schema.quotes.invoiceId, invoiceId));
-  return quote ?? null;
+  return quote ? { id: quote.id, number: quote.number, intro: quote.introVorlage || quote.intro } : null;
 }

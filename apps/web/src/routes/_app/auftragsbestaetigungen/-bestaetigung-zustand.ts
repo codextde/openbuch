@@ -1,16 +1,17 @@
-import type { PriceMode } from "@haben/core";
+import type { Belegbedingung, PriceMode } from "@haben/core";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useRef, useState } from "react";
 import type { ContactChoice } from "../../../components/ContactCombobox.tsx";
 import { newLine } from "../../../components/RecurringLines.tsx";
 import { useAbschnitte } from "../../../components/use-abschnitte.ts";
-import { parseLine, positionenFehler } from "../../../lib/editor-lines.ts";
+import { ohnePreise, parseLine, positionenFehler } from "../../../lib/editor-lines.ts";
 import { ERSTES_DATUM, LETZTES_DATUM } from "../../../lib/jahre.ts";
 import { newRequestId } from "../../../lib/request-id.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { datumFehler, useSubmitCheck } from "../../../lib/use-submit-check.ts";
 import { finalizeOrderConfirmation, type getNewOrderConfirmation } from "../../../server/functions/order-confirmations.ts";
+import { angabenFuerKunden, OHNE_VORGABEN, preisartFuer } from "../../../openbuch/belegangaben/vorgaben.ts";
 import { useUnsaved } from "../lieferscheine/-ungespeichert.ts";
 import { useQuoteSelection } from "./-bestaetigung-angebot.tsx";
 import { CONFIRMATION_ABSCHNITT_ID, CONFIRMATION_FELDER, CONFIRMATION_FORM_ID } from "./-bestaetigung-karten.tsx";
@@ -19,13 +20,16 @@ export type NewConfirmation = Awaited<ReturnType<typeof getNewOrderConfirmation>
 
 /** Felder der direkten Bestätigung; beim Formular zum Angebot bleiben sie ungenutzt */
 function useDirectFields(direct: NewConfirmation["direct"]) {
-  const [contactId, setContactId] = useState("");
+  const vorgaben = direct?.vorgaben ?? OHNE_VORGABEN;
+  const [contactId, setContact] = useState("");
+  /** undefined = nicht angefasst, dann gilt die Vorgabe des Kunden, wie auf dem Server */
+  const [gewaehlteBedingung, setPaymentTerm] = useState<Belegbedingung | null>();
   const [newName, setNewName] = useState<string | null>(null);
   const [newContact, setNewContact] = useState<ContactChoice | null>(null);
   const [serviceFrom, setServiceFrom] = useState("");
   const [serviceTo, setServiceTo] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
-  const [priceMode, setPriceMode] = useState<PriceMode>("netto");
+  const [priceMode, setPriceMode] = useState<PriceMode>(() => preisartFuer(vorgaben, null));
   const [intro, setIntro] = useState(direct?.texts.kopf ?? "");
   const [note, setNote] = useState(direct?.texts.fuss ?? "");
   const [lines, setLines] = useState(() => [newLine(undefined)]);
@@ -33,9 +37,21 @@ function useDirectFields(direct: NewConfirmation["direct"]) {
   const parsed = lines.map((line) => parseLine(special ? { ...line, taxRate: 0 } : line));
   const contacts = direct?.contacts ?? [];
   const allContacts = newContact && !contacts.some((contact) => contact.id === newContact.id) ? [...contacts, newContact] : contacts;
+  const vorgabe = angabenFuerKunden(
+    vorgaben,
+    contactId,
+    contacts.find((contact) => contact.id === contactId),
+  ).paymentTerm;
+  const setContactId = (id: string) => {
+    if (ohnePreise(lines) && priceMode === preisartFuer(vorgaben, contactId)) setPriceMode(preisartFuer(vorgaben, id));
+    setContact(id);
+  };
   return {
     contactId,
     setContactId,
+    paymentTerm: gewaehlteBedingung === undefined ? vorgabe : gewaehlteBedingung,
+    gewaehlteBedingung,
+    setPaymentTerm,
     newName,
     setNewName,
     setNewContact,
@@ -116,7 +132,9 @@ export function useConfirmation(data: NewConfirmation) {
     const input = quote ? { quoteId: quote.id, issueDate, ...selection.input() } : directInput(fields, issueDate);
     void abschnitte.run(async () => {
       requestId.current ??= newRequestId();
-      const confirmation = await finalize({ data: { requestId: requestId.current, input, selection: quote?.selection } });
+      const confirmation = await finalize({
+        data: { requestId: requestId.current, input, selection: quote?.selection, paymentTerm: quote ? undefined : fields.gewaehlteBedingung },
+      });
       // Festgeschrieben, `geaendert` ist hier noch wahr (VerlassenNachfragen)
       await navigate({ to: "/auftragsbestaetigungen", search: { suche: confirmation.number }, ignoreBlocker: true });
     });

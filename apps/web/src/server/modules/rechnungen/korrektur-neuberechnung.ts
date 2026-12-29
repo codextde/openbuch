@@ -1,6 +1,7 @@
 import { totalsFromTaxes, type InvoiceTotals } from "@haben/core";
 import { asc, eq } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
+import { rechnungspositionen } from "../../db/openbuch/positionen.ts";
 import { reductionProblem } from "./correction-checks.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { type correctionTaxes, sameTaxRows, storeInvoiceTaxes } from "./invoice-taxes.ts";
@@ -47,7 +48,11 @@ export const withRecalculatedNets = (rows: InvoiceLine[], recalculated: Correcti
  * unbezahlte ganz aufheben.
  */
 export async function storeCorrectionRecalculation(tx: Tx, invoice: Invoice, original: Invoice, recalculated: CorrectionRecalculation): Promise<void> {
-  const rows = await tx.select().from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, invoice.id)).orderBy(asc(schema.invoiceLines.position));
+  const rows = await tx
+    .select(rechnungspositionen)
+    .from(schema.invoiceLines)
+    .where(eq(schema.invoiceLines.invoiceId, invoice.id))
+    .orderBy(asc(schema.invoiceLines.position));
   for (const [i, line] of rows.entries()) {
     const net = recalculated.lineNets[i]!;
     if (line.net !== net) await tx.update(schema.invoiceLines).set({ net }).where(eq(schema.invoiceLines.id, line.id));

@@ -1,6 +1,7 @@
+import { exactOf } from "@haben/core";
 import { listArticles } from "../stammdaten/index.ts";
 import { limitSchema, offsetSchema, seite, suchbegriff } from "./seite.ts";
-import { euro, link, type McpTool, tool } from "./werkzeug.ts";
+import { link, type McpTool, tool } from "./werkzeug.ts";
 
 /*
  * Werkzeug artikel (#3885): der Katalog, damit Bezeichnung, Einheit und Preis in einem Entwurf stimmen. Die interne Notiz
@@ -31,7 +32,7 @@ export const ARTIKEL_TOOLS: McpTool[] = [
           bezeichnung: artikel.description,
           beschreibung: artikel.detail || null,
           einheit: artikel.unit,
-          einzelpreis: euro(artikel.unitPrice),
+          einzelpreis: exactOf(artikel) / 10_000,
           preise: artikel.priceIncludesTax ? "brutto" : "netto",
           steuersatz: artikel.taxRate / 100,
           pflichtfelder: artikel.requiredFields,

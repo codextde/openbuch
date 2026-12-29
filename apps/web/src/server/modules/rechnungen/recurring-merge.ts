@@ -41,6 +41,7 @@ export function zusammenSchluessel({ rechnung: r }: Teil): string {
     r.taxDetails,
     r.priceMode,
     r.letterheadProfileId ?? null,
+    r.extras,
     referenzWerte(r),
     leistungstag(r).slice(0, 7),
   ]);

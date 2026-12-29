@@ -10,6 +10,7 @@ import {
   TAX_TREATMENTS,
   type TaxTreatment,
 } from "@haben/core";
+import { leistungsZeile, type Belegkopf } from "./belegkopf.ts";
 import { texts, type Language, type Texts } from "./i18n.ts";
 import { asDraft, documentPdfData, draftFilename, renderQuotePdfData, showsCustomerNumber, showsGrossPrices, type DraftPdf } from "./pdf.ts";
 import { type MetaZeile, referenceMeta } from "./format.ts";
@@ -28,7 +29,7 @@ export interface QuoteDocumentLine extends InvoiceDocumentLine {
 }
 
 /** Angebot: wie eine Rechnung aufgebaut, aber ohne Zahlungsaufforderung und ohne E-Rechnungs-XML */
-export interface QuoteDocument extends Letterhead {
+export interface QuoteDocument extends Letterhead, Belegkopf {
   number: string;
   /** ISO-Datum */
   issueDate: string;
@@ -51,6 +52,8 @@ export interface QuoteDocument extends Letterhead {
   note?: string;
   /** Eigener Schlusssatz aus den Firmendaten (#1211), Platzhalter eingesetzt; statt „Dieses Angebot gilt bis …“ */
   closingText?: string;
+  /** Zahlungsbedingungen als fertige Zeile (zahlungsbedingung.ts); fehlt = keine Angabe */
+  paymentTerms?: string;
   taxTreatment?: TaxTreatment;
   exemptionReason?: string;
   /** Fehlt = Nettopreise */
@@ -69,11 +72,8 @@ export interface QuoteDocument extends Letterhead {
 /** Leistungszeitraum, Kundennummer und Referenzen; auch für die Auftragsbestätigung */
 export function quoteDetails(doc: PricedOrderDocument, t: Texts): MetaZeile[] {
   const meta: MetaZeile[] = [];
-  if (doc.serviceFrom && doc.serviceTo && doc.serviceFrom !== doc.serviceTo) {
-    meta.push({ label: t.servicePeriod, value: t.period(doc.serviceFrom, doc.serviceTo) });
-  } else if (doc.serviceFrom ?? doc.serviceTo) {
-    meta.push({ label: t.serviceDate, value: t.date((doc.serviceFrom ?? doc.serviceTo)!) });
-  }
+  const leistung = leistungsZeile(doc, t);
+  if (leistung) meta.push(leistung);
   if (showsCustomerNumber(doc)) meta.push({ label: t.customerNumber, value: doc.buyer.kundennummer! });
   meta.push(...referenceMeta(doc.references, t));
   meta.push(...deliveryAddressData(doc.deliveryAddress, doc.seller.land, t).meta);
@@ -180,17 +180,21 @@ export function quotePdfData(doc: QuoteDocument) {
     // Nur laufende Positionen (#4218): keine Angebotssumme über 0,00 €
     totals: doc.recurring && doc.lines.every((l) => l.kind || l.recurring) ? null : body.totals,
     lines: body.lines.map((line, i) => (namen[i] ? { ...line, image: namen[i] } : line)),
-    docTitle: `${t.titles.angebot} ${doc.number}`,
-    title: t.titles.angebot,
+    docTitle: `${doc.title ?? t.titles.angebot} ${doc.number}`,
+    title: doc.title ?? t.titles.angebot,
     meta: [
       { label: t.quoteNumber, value: doc.number },
       { label: t.quoteDate, value: t.date(doc.issueDate) },
       { label: t.validUntil, value: t.date(doc.validUntil) },
       ...quoteDetails(doc, t),
     ],
-    payment: doc.closingText ?? t.quoteValid(t.date(doc.validUntil)),
+    payment: mitZahlungsbedingungen(doc, doc.closingText ?? t.quoteValid(t.date(doc.validUntil))),
   };
 }
+
+/** Zahlungsbedingungen über dem Schlusssatz, je in einer eigenen Zeile */
+export const mitZahlungsbedingungen = (doc: Pick<PricedOrderDocument, "paymentTerms">, schluss: string): string =>
+  [doc.paymentTerms, schluss].filter(Boolean).join("\n");
 
 /** Briefkopf des Angebots mit den Bildern seiner Positionen */
 const mitBildern = (doc: Omit<QuoteDocument, "number">): Letterhead => {
