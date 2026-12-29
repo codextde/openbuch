@@ -78,7 +78,7 @@ function Quartale({ data: { quartale, heute } }: { data: Data }) {
         <tbody>
           {quartale.map((q) => (
             <tr key={ossQuartalKey(q)}>
-              <th scope="row">
+              <th scope="row" style={{ whiteSpace: "nowrap" }}>
                 <Link to="/umsatzsteuer/oss/$quartal" params={{ quartal: ossQuartalKey(q) }}>
                   {ossQuartalText(q)}
                 </Link>
@@ -131,7 +131,7 @@ function Zahlungen({ zahlungen }: { zahlungen: Data["zahlungen"] }) {
         <tbody>
           {zahlungen.map(({ jahr, erklaert, gezahlt }) => (
             <tr key={jahr}>
-              <th scope="row">{jahr}</th>
+              <th scope="row" style={{ whiteSpace: "nowrap" }}>{jahr}</th>
               <td className="num">{formatEuro(erklaert)}</td>
               <td className="num">{formatEuro(gezahlt)}</td>
               <td className="num">{formatEuro(erklaert - gezahlt)}</td>
