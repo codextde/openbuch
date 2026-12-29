@@ -236,8 +236,8 @@ describe.skipIf(!testDatabaseUrl)("BWA nach Zufluss und Abfluss (Postgres, #1380
 
   it("ein eigenes Sachkonto zählt in der Zeile seiner Elternkategorie, nicht nach seiner Nummer (#270)", async () => {
     await reset("ist", "SKR03");
-    // 4250 liegt bei den Raumkosten des Kontenrahmens, die Elternkategorie Software bei den verschiedenen Kosten
-    const ownAccountId = await konten.createOwnAccount(actor, { account: "4250", name: "Cloud-Dienste", parentCategory: "software" });
+    // 4270 liegt bei den Raumkosten des Kontenrahmens, die Elternkategorie Software bei den verschiedenen Kosten
+    const ownAccountId = await konten.createOwnAccount(actor, { account: "4270", name: "Cloud-Dienste", parentCategory: "software" });
     await beleg("2027-03-01", 5_000, "software", "privat", ownAccountId);
     const bericht = await bwa.bwaBericht(bwaZeitraum("monat", 2027, 3, WIRTSCHAFTSJAHR_KALENDERJAHR), "keiner");
     expect(zeile(bericht, "raum").betrag).toBe(0);

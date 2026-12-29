@@ -1,0 +1,19 @@
+import { type Cents, formatEuro, type LohnZahlung } from "@haben/core";
+import { BankError } from "./bank-error.ts";
+
+const OFFEN_ERST: Partial<Record<LohnZahlung, string>> = {
+  lohnVorschuss: "Ein Vorschuss kommt nur zurück, wenn er vorher ausgezahlt wurde.",
+  aagErstattung: "Die Erstattung steht erst dort, wenn die Lohnbuchung sie als offen enthält (Personal › Lohnbuchungen).",
+};
+
+/**
+ * Vorschuss an Mitarbeiter und Erstattung der Krankenkasse sind Forderungen: Ein Vorschuss entsteht erst mit der Auszahlung,
+ * zurück kommt höchstens der offene Betrag. true, wenn die Zahlung passt; false, wenn die Regeln der Verbindlichkeiten gelten.
+ */
+export function lohnforderungPasst(kind: LohnZahlung, amount: Cents, offen: Cents, konto: string): boolean {
+  const hinweis = OFFEN_ERST[kind];
+  if (!hinweis) return false;
+  if (amount < 0) return kind === "lohnVorschuss";
+  if (amount <= -offen) return true;
+  throw new BankError(offen < 0 ? `Auf Konto ${konto} sind nur ${formatEuro(-offen)} offen.` : `Auf Konto ${konto} ist nichts offen. ${hinweis}`);
+}

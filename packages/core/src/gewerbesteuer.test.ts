@@ -135,6 +135,14 @@ describe("Hinzurechnung aus der EÜR (#2542)", () => {
     expect(ausEuer).toEqual(ausSalden);
   });
 
+  it("Elektroautos und Fahrräder zu einem Zehntel, obwohl sie in der EÜR getrennt stehen", () => {
+    const leasing = [
+      { key: "ausgabe:elektroLeasing" as const, amount: 100_000 },
+      { key: "ausgabe:fahrradLeasing" as const, amount: 50_000 },
+    ];
+    expect(hinzurechnungAusEuer("SKR04", 2025, leasing).map((g) => [g.art, g.brutto, g.betrag])).toEqual([["elektro", 150_000, 15_000]]);
+  });
+
   it("ohne passende Ausgaben keine Gruppe", () => {
     expect(hinzurechnungAusEuer("SKR04", 2025, [{ key: "ausgabe:buero", amount: 100 }])).toEqual([]);
   });

@@ -195,6 +195,8 @@ export const DURCHLAEUFE = {
   "openbuch-kontakte": 111,
   // Angestellte vom Einstellen bis zur gebuchten Entgeltabrechnung für Januar 2027: eigene Firma ohne weitere Mitarbeiter
   "lohn-angestellte": 139,
+  // Lohn aus der Abrechnung eines Lohnbüros: buchen, zahlen, korrigieren; der Lohn verschöbe die Zahlen der übrigen Durchläufe
+  lohnbuero: 148,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

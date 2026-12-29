@@ -193,7 +193,25 @@ describe("Form 43 bleibt für Kategorien und Pauschalen, wie sie vor der Form 01
     "ausgabe:beitraege": "steuernVersicherungenBeitraege",
     "ausgabe:berufsgenossenschaft": "personal",
     "ausgabe:versorgungskassen": "personal",
+    // Lohnzahlungen ohne Lohnbuchung (lohnbuero/arten.ts)
+    "ausgabe:loehneDirekt": "personal",
     "ausgabe:sonstiges": "verschiedeneKosten",
+    // Weitere Kategorien (kategorien/weitere.ts), jede nach der Kontengruppe ihres Kontos
+    "ausgabe:raumnebenkosten": "raum",
+    "ausgabe:heizung": "raum",
+    "ausgabe:stromGasWasser": "raum",
+    "ausgabe:reinigung": "raum",
+    "ausgabe:raumReparatur": "raum",
+    "ausgabe:raumSonstige": "raum",
+    "ausgabe:werkzeuge": "verschiedeneKosten",
+    "ausgabe:reisenebenkosten": "werbeReise",
+    "ausgabe:reiseMitarbeiter": "werbeReise",
+    "ausgabe:provisionen": "warenabgabe",
+    "ausgabe:aufmerksamkeiten": "werbeReise",
+    "ausgabe:rohstoffe": "material",
+    "ausgabe:elektroLeasing": "kfz",
+    "ausgabe:fahrradLeasing": "kfz",
+    "ausgabe:personalFreiwillig": "verschiedeneKosten",
     // Neu mit #2918: Konten 47xx und 67xx, Kostenart „Kosten der Warenabgabe“ (bwa-kostenart.ts)
     // Neu mit #3374: 3800/5800 liegen im Materialaufwand, die Kostenart ist wie beim Wareneinkauf
     "ausgabe:bezugsnebenkosten": "material",

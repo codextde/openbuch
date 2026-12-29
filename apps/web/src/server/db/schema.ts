@@ -3528,6 +3528,8 @@ export const journalEntries = pgTable(
         "fahrzeug",
         // Privatanteil nach dem Fahrtenbuch (#1092), Quelle ist das Fahrzeug; die Zeile dazu steht in trip_log_postings
         "fahrtenbuch",
+        // Lohn aus der Abrechnung eines Lohnbüros oder einer Kanzlei (openbuch_lohnbuchungen)
+        "lohnbuero",
       ],
     }).notNull(),
     sourceId: uuid("source_id").notNull(),
@@ -5120,6 +5122,11 @@ export const allocationKindEnum = pgEnum("allocation_kind", [
   "lohn",
   "lohnsteuer",
   "sozialversicherung",
+  // Weitere Posten der Lohnbuchung aus dem Lohnbüro (drizzle-openbuch/lohn-extern_0001_zahlungsarten.sql)
+  "vermoegensbildung",
+  "lohnEinbehalt",
+  "lohnVorschuss",
+  "aagErstattung",
   // Steuerzahlungen mit Steuerart, Bezugsjahr und Teil; betriebliche Zinserträge (Roadmap Platz 13)
   "steuer",
   "zinsertrag",

@@ -21,7 +21,7 @@ describe("Lohn in der Vorschau: Karte (#1381)", () => {
     expect(html).toContain('<option value="auto">Automatisch (jetzt aus)</option>');
     expect(html).toContain('<option value="an" selected="">An</option>');
     expect(html).toContain('<option value="aus">Aus</option>');
-    expect(html).toContain("automatisch an, sobald eine Abrechnung in Haben festgeschrieben ist");
+    expect(html).toContain("automatisch an, sobald eine Abrechnung in Haben festgeschrieben oder der Lohn aus dem Lohnbüro gebucht ist");
   });
 
   it("übersetzt Einstellung und Wahl in beide Richtungen", () => {

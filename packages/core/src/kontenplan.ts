@@ -1,4 +1,5 @@
 import { INPUT_TAX_2020_ACCOUNTS } from "./input-tax-2020.ts";
+import { WEITERE_KATEGORIEN } from "./kategorien/weitere.ts";
 
 /*
  * Kontenrahmen, die bebuchten Konten je Rahmen, die Ausgabenkategorien und die Kontenbezeichnungen. Teil von
@@ -219,7 +220,7 @@ export const ACCOUNTS = {
  */
 export type KategorieEigenschaft = "aufwand" | "direkt" | "eigenesKonto" | "dauerbeleg";
 
-interface Kategoriesteckbrief {
+export interface Kategoriesteckbrief {
   label: string;
   SKR03: string;
   SKR04: string;
@@ -303,11 +304,15 @@ export const EXPENSE_CATEGORIES = {
   kfzSonstige: { label: "Kfz: sonstige Kosten", SKR03: "4580", SKR04: "6570", nicht: [] },
   versicherung: { label: "Versicherungen", SKR03: "4360", SKR04: "6400", nicht: [] },
   beitraege: { label: "Beiträge", SKR03: "4380", SKR04: "6420", nicht: [] },
+  // Kurzer Weg bei EÜR ohne Lohnbuchung (lohnbuero/arten.ts): Auszahlung, Lohnsteuer und Beiträge sind erst mit der Zahlung
+  // Ausgabe (§ 11 Abs. 2 Satz 1 EStG) und stehen alle in der Zeile Personal
+  loehneDirekt: { label: "Löhne und Abgaben vom Lohnbüro (ohne Lohnbuchung)", SKR03: "4120", SKR04: "6020", nicht: ["eigenesKonto", "dauerbeleg"] },
   // Personalaufwand (soziale Abgaben, § 275 Abs. 2 Nr. 6b HGB), DATEV „Beiträge zur Berufsgenossenschaft“ (#312)
   berufsgenossenschaft: { label: "Beiträge zur Berufsgenossenschaft", SKR03: "4138", SKR04: "6120", nicht: [] },
   // DATEV „Versorgungskassen“: betriebliche Altersversorgung der Arbeitnehmer (§ 4c EStG). Die eigene Vorsorge des
   // Inhabers ist keine Betriebsausgabe (§ 12 Nr. 1 EStG), sie ist eine Entnahme (#312)
   versorgungskassen: { label: "Versorgungskassen (Altersversorgung der Arbeitnehmer)", SKR03: "4160", SKR04: "6150", nicht: [] },
+  ...WEITERE_KATEGORIEN,
   sonstiges: { label: "Sonstiger Aufwand", SKR03: "4900", SKR04: "6300", nicht: [] },
   // Kein Aufwand: gebucht wird auf das Anlagekonto der Anlage, abgeschrieben über das Anlagenverzeichnis
   anlage: {

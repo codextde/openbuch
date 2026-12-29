@@ -12,7 +12,8 @@ import type { JournalZeile } from "./journal-kennzahlen.ts";
 import { heutigesKonto } from "./kontenaenderungen.ts";
 import { kontoart } from "./ledger.ts";
 import { isSachentnahmeKonto } from "./manual.ts";
-import { LOHN_KONTEN } from "./lohn-buchung.ts";
+import { foerderungKonto } from "./foerderung.ts";
+import { lohnbueroEuer } from "./lohnbuero/arten.ts";
 import { roundHalfAwayFromZero, type Cents } from "./money.ts";
 import { type OwnAccountParent, resolveOwnAccount } from "./elternkonto.ts";
 import { pauschaleArtDesKontos } from "./pauschalen.ts";
@@ -157,8 +158,8 @@ function kontoZuordnung(
   if (account === a.erloese[0] || account === a.erloeseNullsatz || Object.values(a.erloeseSonder).includes(account as never)) return steuerfrei;
   if (account === a.mahnerloes) return steuerfrei;
   // Echter Schadenersatz, nicht steuerbar (UStAE 1.3 Abs. 1): Anleitung EÜR 2025, Zeile 16 „nicht umsatzsteuerbare
-  // Betriebseinnahmen (zum Beispiel Entschädigungen …)“, bei KU Zeile 12
-  if (account === a.schadenersatz) return steuerfrei;
+  // Betriebseinnahmen (zum Beispiel Entschädigungen, öffentliche Zuschüsse …)“, bei KU Zeile 12
+  if (account === a.schadenersatz || account === foerderungKonto(kontenrahmen, "investitionszuschuss")) return steuerfrei;
   // Direkt als sonstiger betrieblicher Ertrag mit Umsatzsteuer gebucht (#2347); andere Buchungen auf dem Konto bleiben
   if (account === a.sonstigeErtraege && herkunft === "sonstigeErtraege") return "einnahmenSteuerpflichtig";
   // Das Konto für sonstige betriebliche Erträge allein belegt keine nicht steuerbare Einnahme (Cashback, Spende, Zuschuss).
@@ -188,9 +189,10 @@ function kontoZuordnung(
   if (account === darlehen.zinsenAnlagevermoegen) return "schuldzinsenAnlage";
   if (account === darlehen.gebuehren) return herkunft === "darlehenAnlagevermoegen" ? "schuldzinsenAnlage" : "schuldzinsen";
   if (account === darlehen.zinsenKurzfristig || account === darlehen.zinsenLangfristig) return "schuldzinsen";
-  // Personal: Aufwand der Lohnabrechnung und, bei der Zahlung, die Verbindlichkeiten daraus
-  const lohn = LOHN_KONTEN[kontenrahmen];
-  if (Object.values(lohn).includes(account as never)) return "personal";
+  // Personal: Aufwand der Lohnabrechnung und der Lohnbuchung und, bei der Zahlung, die Verbindlichkeiten daraus. Sachbezüge
+  // und Erstattungen der Krankenkasse sind Einnahmen
+  const lohn = lohnbueroEuer(kontenrahmen, account);
+  if (lohn) return lohn === "personal" ? "personal" : lohn === "steuerpflichtig" ? "einnahmenSteuerpflichtig" : steuerfrei;
   // Aufwand je Kategorie; Anlagegut und Einfuhrumsatzsteuer oben bzw. ohne Wirkung
   for (const [kategorie, konten] of Object.entries(EXPENSE_CATEGORIES) as [ExpenseCategory, (typeof EXPENSE_CATEGORIES)[ExpenseCategory]][]) {
     if (!hatEigenschaft(kategorie, "aufwand")) continue;

@@ -176,15 +176,12 @@ type StandardAufwand = { SKR03: string; SKR04: string } & ({ kategorie: ExpenseC
 
 /**
  * Aufwandskonten, die sevDesk als Standardkonto anbietet und für die Haben keine eigene Ausgabenkategorie hat (Echtlauf
- * #472). Mit Kategorie: die mit derselben Zeile der Anlage EÜR (Abschluss- und Prüfungskosten wie Buchführung, Roh-,
- * Hilfs- und Betriebsstoffe wie Waren, Garagenmiete wie die übrigen Kfz-Kosten, Werkzeuge und Kleingeräte wie
- * Betriebsbedarf). Ohne: „Sonstiger Aufwand“ unter dem Namen des DATEV-Kontos. SKR03 2309 / SKR04 6969 („Sonstige
+ * #472). Mit Kategorie: die mit derselben Zeile der Anlage EÜR (Abschluss- und Prüfungskosten wie Buchführung,
+ * Garagenmiete wie die übrigen Kfz-Kosten). Ohne: „Sonstiger Aufwand“ unter dem Namen des DATEV-Kontos. SKR03 2309 / SKR04 6969 („Sonstige
  * Aufwendungen unregelmäßig“) fehlt: DATEV führt es seit 2026 als freies Konto, die Nummer sagt nichts mehr.
  */
 const STANDARD_AUFWAND: Record<string, StandardAufwand> = {
   abschluss: { SKR03: "4957", SKR04: "6827", kategorie: "buchfuehrung" },
-  werkzeuge: { SKR03: "4985", SKR04: "6845", kategorie: "betriebsbedarf" },
-  rohstoffe: { SKR03: "3000", SKR04: "5100", kategorie: "wareneinkauf" },
   garage: { SKR03: "4550", SKR04: "6550", kategorie: "kfzSonstige" },
   // Der nicht abziehbare Teil einer Bewirtung: Haben führt die ganze Bewirtung in einer Kategorie und teilt sie in der EÜR
   bewirtungNichtAbziehbar: { SKR03: "4654", SKR04: "6644", kategorie: "bewirtung", nichtAbziehbar: true },

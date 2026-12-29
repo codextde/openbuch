@@ -6,6 +6,18 @@ import { kette } from "../../../../../scripts/migrationen/kette.ts";
 import { BESTAND, DRIZZLE, JOURNAL, snapshot } from "../../../../../scripts/migrationen/regel.ts";
 import { migrationswege } from "./migrationswege.ts";
 
+/** Neuer Wert eines Aufzählungstyps von Haben, den eine Migration in drizzle-openbuch/ anlegt */
+function eigenerAufzaehlungswert(befehl: string): boolean {
+  const [, typ, wert] = /^\s*ALTER TYPE "public"\."(\w+)" ADD VALUE '(\w+)'[^;]*;\s*$/.exec(befehl) ?? [];
+  const ordner = resolve("apps/web/drizzle-openbuch");
+  return (
+    wert !== undefined &&
+    readdirSync(ordner).some(
+      (name) => name.endsWith(".sql") && readFileSync(join(ordner, name), "utf8").includes(`ALTER TYPE ${typ} ADD VALUE IF NOT EXISTS '${wert}'`),
+    )
+  );
+}
+
 // Auch eine reine Schemaänderung ohne passende Migration muss auffallen. Drizzle darf nur in der Kopie schreiben.
 function schema(ordner: string, letzter: string) {
   const ziel = join(ordner, "schema");
@@ -24,7 +36,8 @@ function schema(ordner: string, letzter: string) {
   const probe = readdirSync(ziel)
     .filter((name) => name.endsWith(".sql"))
     .flatMap((name) => readFileSync(join(ziel, name), "utf8").split("--> statement-breakpoint"));
-  const nurEigene = probe.length > 0 && probe.every((befehl) => /^\s*ALTER TABLE "\w+" ADD COLUMN "openbuch_\w+" [^;]*;\s*$/.test(befehl));
+  const nurEigene =
+    probe.length > 0 && probe.every((befehl) => /^\s*ALTER TABLE "\w+" ADD COLUMN "openbuch_\w+" [^;]*;\s*$/.test(befehl) || eigenerAufzaehlungswert(befehl));
   if (lauf.status !== 0 || lauf.stderr || !(nurEigene || lauf.stdout.includes("No schema changes")))
     throw new Error(
       `apps/web/src/server/db/schema.ts: Schema und letzter Snapshot stimmen nicht überein. Bitte db:generate prüfen.\n${lauf.stderr || lauf.stdout.slice(-400)}`,

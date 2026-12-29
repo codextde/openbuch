@@ -402,6 +402,97 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_lohnbuchung_dateien",
+        "name": "openbuch_lohnbuchung_dateien_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_dateien_append_only BEFORE DELETE OR UPDATE ON public.openbuch_lohnbuchung_dateien FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_dateien",
+        "name": "openbuch_lohnbuchung_dateien_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_dateien_audit AFTER INSERT ON public.openbuch_lohnbuchung_dateien FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_dateien",
+        "name": "openbuch_lohnbuchung_dateien_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_dateien_no_truncate BEFORE TRUNCATE ON public.openbuch_lohnbuchung_dateien FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_stornos",
+        "name": "openbuch_lohnbuchung_stornos_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_stornos_append_only BEFORE DELETE OR UPDATE ON public.openbuch_lohnbuchung_stornos FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_stornos",
+        "name": "openbuch_lohnbuchung_stornos_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_stornos_audit AFTER INSERT ON public.openbuch_lohnbuchung_stornos FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_stornos",
+        "name": "openbuch_lohnbuchung_stornos_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_stornos_no_truncate BEFORE TRUNCATE ON public.openbuch_lohnbuchung_stornos FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_zeilen",
+        "name": "openbuch_lohnbuchung_zeilen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_zeilen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_lohnbuchung_zeilen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_zeilen",
+        "name": "openbuch_lohnbuchung_zeilen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_zeilen_audit AFTER INSERT ON public.openbuch_lohnbuchung_zeilen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_zeilen",
+        "name": "openbuch_lohnbuchung_zeilen_geschlossen",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_zeilen_geschlossen BEFORE INSERT ON public.openbuch_lohnbuchung_zeilen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_lohnbuchung_zeile_geschlossen()",
+        "function": "public.haben_openbuch_lohnbuchung_zeile_geschlossen()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchung_zeilen",
+        "name": "openbuch_lohnbuchung_zeilen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchung_zeilen_no_truncate BEFORE TRUNCATE ON public.openbuch_lohnbuchung_zeilen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchungen",
+        "name": "openbuch_lohnbuchungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_lohnbuchungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchungen",
+        "name": "openbuch_lohnbuchungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchungen_audit AFTER INSERT ON public.openbuch_lohnbuchungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohnbuchungen",
+        "name": "openbuch_lohnbuchungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnbuchungen_no_truncate BEFORE TRUNCATE ON public.openbuch_lohnbuchungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_mitarbeiter",
         "name": "openbuch_mitarbeiter_audit",
         "enabled": "O",
@@ -694,6 +785,20 @@
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_zm_wechsel_no_truncate BEFORE TRUNCATE ON public.openbuch_zm_wechsel FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_zuwendungen",
+        "name": "openbuch_zuwendungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zuwendungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_zuwendungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_zuwendungen",
+        "name": "openbuch_zuwendungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zuwendungen_no_truncate BEFORE TRUNCATE ON public.openbuch_zuwendungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
       }
     ]
   },
@@ -705,8 +810,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "851f28abf23c957792cdff4161285f0e3771afad00b48e4b8ba979a8d0779b0a",
-        "definitionHash": "33a8a6b980397c6b83ba3864142382a76d48b16e8d0cd6a47da42f2f36ebf63b"
+        "sourceHash": "99d3dbe0229b9d1d7edc7e470d66fc87f81a09fea9dad6873fab9dd3bf4ed57d",
+        "definitionHash": "115f76a677d374f203fee2cb34a0022c2914aa1cc0ba50bfe9354e4727c2d8fa"
       },
       {
         "name": "public.haben_check_payslip()",
@@ -779,6 +884,14 @@
         "securityDefiner": false,
         "sourceHash": "d7c8171224404d8bf13181ba244610287658ba177e76213267b463dcba35f9ca",
         "definitionHash": "7bda54fbd9f318a67753e4dd113a29fb02977d56f08901e911ee233585715315"
+      },
+      {
+        "name": "public.haben_openbuch_lohnbuchung_zeile_geschlossen()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "4b98e4fb79824af5740a7e7f5ef16b9427b25f93975956ca55979998e5d7442a",
+        "definitionHash": "f6c17243ef2c3de30115c405488dc4a728305415a2384d6361844ae495fd7260"
       },
       {
         "name": "public.haben_openbuch_payment_request_fixed()",

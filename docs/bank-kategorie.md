@@ -11,7 +11,7 @@ Eine Einnahme ohne Rechnung, etwa die Zahlung eines Privatkunden, oder eine klei
 
 ## So füllst du aus
 
-- **Kategorie:** in einem Suchfeld wählen; die Nummer des Kontos („Telefon (6805)“ in SKR04), die Bezeichnung, die Gruppe oder ein Stichwort („Karton“ für Verpackungsmaterial) finden sie.
+- **Kategorie:** in einem Suchfeld wählen; die Nummer des Kontos („Telefon (6805)“ in SKR04), die Bezeichnung, die Gruppe oder ein Stichwort („Karton“ für Verpackungsmaterial, „Benzin“ für Tanken) finden sie. **Alle Kategorien mit Erklärung** öffnet die [Übersicht](belege-kategorien.md).
 - **Steuersatz:** bei Erlösen und sonstigen betrieblichen Erträgen außerdem 19 % oder 7 %.
 - **Eigenes Konto:** Hast du zur Kategorie ein [eigenes Konto](buchhaltung-eigene-konten.md) angelegt, bei Erlösen zu ihrem Steuersatz, wählst du es hier; leer heißt das Konto der Kategorie. In EÜR, BWA und Voranmeldung zählt es wie seine Kategorie.
 
@@ -27,6 +27,8 @@ Gebucht wird nur auf eine Kategorie, nicht frei auf ein Konto mit Steuerschlüss
 | Sonstige betriebliche Erträge 19 % / 7 % | 8603, Steuer 1776 / 1771 | 4830, Steuer 3806 / 3801 | Kz 81 / 86 im Monat der Zahlung, bei Ist und Soll | Einnahme netto, Steuer als vereinnahmte Umsatzsteuer |
 | Erlöse zu 0 % (Photovoltaik, § 12 Abs. 3 UStG) | 8290 | 4290 | Kz 87 im Monat der Zahlung, bei Ist und Soll | Umsatzsteuerfreie Betriebseinnahme |
 | Steuerfreie Erlöse (§ 4 Nr. 8–29 UStG) | 8100 | 4100 | Kz 48 im Leistungszeitraum | Umsatzsteuerfreie Betriebseinnahme im Zahlungsjahr |
+| Investitionszuschuss | 2743 | 4975 | – | Nicht steuerbare Betriebseinnahme, siehe [Förderung einer Anschaffung](#förderung-einer-anschaffung) |
+| Investitionszulage | 2744 | 4980 | – | nur bei Bilanzierung |
 | Nicht steuerbare Einnahme (z. B. Schadenersatz) | 2742 | 4970 | – | [Nicht steuerbare Betriebseinnahme](auswertungen-euer.md#einnahmen-ohne-gesonderte-umsatzsteuer) |
 | Karten-Cashback | [8603](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11174%20SKR03%20BilrUg.pdf#page=27) | [4830](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11175%20SKR04%20BilrUg.pdf#page=17) | – | [Nicht steuerbare Betriebseinnahme](auswertungen-euer.md#einnahmen-ohne-gesonderte-umsatzsteuer) |
 | Spende (erhalten), Zuschuss (ohne Gegenleistung), nur mit [Sphären](buchhaltung-sphaeren.md) | 8603 | 4830 | – | entfällt (GmbH und UG) |
@@ -87,6 +89,13 @@ An der Zuordnung stehen, gesperrt und versiegelt:
 
 Bei einer Aufhebung übernimmt die Gegenzeile diese Angaben. Direkt auf Erlöse oder sonstige betriebliche Erträge gebuchte Umsätze erscheinen in den Quellen der [Voranmeldung](umsatzsteuer-rundung.md#quellen-aufklappen) als „Direktbuchung“.
 
+## Förderung einer Anschaffung
+
+Geld vom Staat oder einer Förderbank für eine Maschine, ein Fahrzeug oder einen Umbau, ohne dass du dafür etwas leistest. Es ist kein Umsatz und steht nicht in der Voranmeldung ([UStAE 10.2 Abs. 7](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/Umsatzsteuer-Anwendungserlass-aktuell.pdf?__blob=publicationFile&v=57#page=445)).
+
+- **Investitionszuschuss:** zählt als Betriebseinnahme im Jahr der Zahlung. Du darfst ihn stattdessen von den Anschaffungskosten abziehen, dann schreibst du weniger ab ([R 6.5 Abs. 2 EStR](https://esth.bundesfinanzministerium.de/esth/2025/A-Einkommensteuergesetz/II-Einkommen-2-24b/3-Gewinn-4-7i/Paragraf-6/r-6-5.html)). Diese Wahl bucht OpenBuch nicht; sprich sie vorher mit der Steuerberatung ab.
+- **Investitionszulage:** ist steuerfrei. OpenBuch bucht sie nur bei Bilanzierung, denn in der EÜR müsste es sie in einer eigenen Zeile wieder vom Gewinn abziehen. Auch die Körperschaft- und die Gewerbesteuererklärung sendet es mit einer gebuchten Zulage nicht: Kläre die Kürzung mit der Steuerberatung.
+
 ## Spende und Zuschuss
 
 Für eine steuerbegünstigte GmbH oder UG mit eingeschalteten [Sphären](buchhaltung-sphaeren.md) stehen unter **Einnahme oder Ausgabe (Kategorie, Steuersatz)** zwei weitere Kategorien:
@@ -100,7 +109,7 @@ Nicht hierher gehören:
 
 - **Sponsoring mit Gegenleistung**, etwa Werbung auf dem Plakat: Schreibe eine [Rechnung](rechnungen.md) oder buche Erlöse.
 - **Zuschüsse als Bezahlung** für eine Leistung an den Geldgeber oder an andere, etwa ein Betrag je Teilnehmer, der den Kurspreis senkt ([UStAE 10.2 Abs. 2 bis 6](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/Umsatzsteuer-Anwendungserlass-aktuell.pdf?__blob=publicationFile&v=57#page=442)): ebenso.
-- **Investitionszuschüsse** für eine Anschaffung: Kläre die Buchung mit der Steuerberatung.
+- **Investitionszuschüsse** für eine Anschaffung: siehe [Förderung einer Anschaffung](#förderung-einer-anschaffung).
 - **Rückzahlbare Mittel:** Sie sind ein [Darlehen](bank-darlehen.md).
 
 Gebucht wird auf „Sonstige betriebliche Erträge“ (SKR03 8603, SKR04 4830). Diese Konten sind eine Vorgabe von Haben, stimme sie mit deiner Steuerberatung ab. Die Art steht vorn im Buchungstext, auch im DATEV-Export. Unter **Auswertungen** nennt die [Berechnungsgrundlage](auswertungen-gesamtumsatz.md#gesamtumsatz-nach--19-ustg) jede Spende und jeden Zuschuss getrennt von Schadenersatz und Erlösen; du findest sie dort mit **Einordnung** „Ausgenommen“.

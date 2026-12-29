@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../stammdaten/index.ts", () => ({}));
 vi.mock("../ausschuettung/index.ts", () => ({}));
 vi.mock("../lohn/index.ts", () => ({}));
+vi.mock("../lohnbuero/index.ts", () => ({}));
 vi.mock("../umsatzsteuer/index.ts", () => ({}));
 vi.mock("../sv-meldungen/index.ts", () => ({}));
 
