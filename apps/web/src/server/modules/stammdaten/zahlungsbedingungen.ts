@@ -171,11 +171,7 @@ export async function bedingungFuerKunden(q: Db | Tx, contactId: string | null):
   return term ? belegbedingung(term) : null;
 }
 
-/** Netto- oder Bruttopreise für einen neuen Beleg: Vorgabe des Kunden, sonst die der Firma */
-export async function preisartFuerKunden(q: Db | Tx, contactId: string | null): Promise<PriceMode> {
-  return (await kontaktVorgaben(q, contactId)).priceMode ?? (await firmenPreisart(q));
-}
-
+/** Netto- oder Bruttopreise für neue Belege, wenn der Kunde nichts anderes vorgibt */
 export async function firmenPreisart(q: Db | Tx = db): Promise<PriceMode> {
   const [row] = await q.select({ priceMode: companyDefaults.priceMode }).from(companyDefaults).where(eq(companyDefaults.id, 1));
   return row?.priceMode ?? "netto";
