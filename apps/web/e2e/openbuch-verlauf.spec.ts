@@ -7,7 +7,8 @@ import { gehe } from "./warten.ts";
 /*
  * Zeitleiste, Aufgaben, Kommentare und Unterlagen (docs/kontakte-verlauf.md, docs/aufgaben.md): am Kontakt eine Aufgabe
  * anlegen, taggen, kommentieren und abhaken, auf der Seite Aufgaben und der Übersicht wiederfinden, der Verlauf neben dem
- * Rechnungseditor, mehrere Dateien auf einmal und das Teilen aus einer anderen App. Eigene Kontakte, am Ende archiviert.
+ * Rechnungseditor, mehrere Dateien auf einmal, das Teilen aus einer anderen App und die Wahl der Benachrichtigungen. Eigene
+ * Kontakte, am Ende archiviert.
  */
 
 test.use({ storageState: SESSION });
@@ -141,4 +142,29 @@ test("Mehrere Dateien am Kontakt ablegen und aus einer anderen App teilen", asyn
   await expect(page.getByRole("region", { name: "Unterlagen", exact: true }).getByRole("link", { name: /^Lageplan \(/ })).toBeVisible();
   await page.getByRole("button", { name: "Archivieren" }).click();
   await expect(page.getByRole("button", { name: "Wiederherstellen" })).toBeVisible();
+});
+
+test("Benachrichtigungen: Beträge, Wege und Ruhezeit bleiben gespeichert", async ({ page }) => {
+  await gehe(page, "/benachrichtigungen");
+  const wahl = page.getByRole("region", { name: "Was du erfahren willst" });
+  const speichern = wahl.getByRole("button", { name: "Speichern" });
+  await wahl.getByLabel("Zahlungseingang ab").fill("viel");
+  await speichern.click();
+  await expect(wahl.getByText("Trag einen Betrag ab 0 € ein")).toBeVisible();
+  await wahl.getByLabel("Zahlungseingang ab").fill("250");
+  await wahl.getByLabel("Kontostand unter").fill("-100");
+  await wahl.getByRole("group", { name: "Zahlungseingang", exact: true }).getByRole("checkbox", { name: "E-Mail" }).check();
+  await wahl.getByRole("checkbox", { name: /^Ruhezeit/ }).check();
+  await speichern.click();
+  await expect(wahl.getByText("Gespeichert.")).toBeVisible();
+
+  await gehe(page, "/benachrichtigungen");
+  await expect(wahl.getByLabel("Zahlungseingang ab")).toHaveValue("250,00");
+  await expect(wahl.getByLabel("Kontostand unter")).toHaveValue("-100,00");
+  await expect(wahl.getByRole("group", { name: "Zahlungseingang", exact: true }).getByRole("checkbox", { name: "E-Mail" })).toBeChecked();
+  await wahl.getByRole("group", { name: "Zahlungseingang", exact: true }).getByRole("checkbox", { name: "E-Mail" }).uncheck();
+  await wahl.getByRole("checkbox", { name: /^Ruhezeit/ }).uncheck();
+  await wahl.getByLabel("Kontostand unter").fill("");
+  await speichern.click();
+  await expect(wahl.getByText("Gespeichert.")).toBeVisible();
 });

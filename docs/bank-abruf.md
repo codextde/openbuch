@@ -7,7 +7,7 @@ description: >-
 
 # Welche Umsätze abgerufen werden
 
-Jeder Abruf wird wie eine Datei als Import gespeichert, mit Zeitraum und Kontostand. Die Bank zählt jeden Zugriff ohne dich; deshalb ruft Haben im Hintergrund höchstens einmal in 20 Stunden ab, auch nach einem Fehler.
+Jeder Abruf wird wie eine Datei als Import gespeichert, mit Zeitraum und Kontostand. Die Bank zählt jeden Zugriff ohne dich; deshalb ruft Haben im Hintergrund höchstens einmal in 20 Stunden ab, auch nach einem Fehler, oder so oft, wie du es [einstellst](bank-verbinden.md#täglicher-abruf).
 
 ## Ab welchem Tag
 

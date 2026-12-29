@@ -21,6 +21,7 @@ export const JOBS = [
   "psp_sync",
   "online_payments",
   "notifications",
+  "money_notifications",
   "notification_cleanup",
   "elster_mailbox",
   "exchange_rates",

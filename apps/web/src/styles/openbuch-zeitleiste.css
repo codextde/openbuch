@@ -106,6 +106,10 @@
 #wahl { scroll-margin-top: calc(var(--below-head) + 12px); }
 @media (max-width: 480px) { .wahl-zeile { grid-template-columns: minmax(0, 1fr) repeat(3, 52px); } .wahl-kopf { font-size: 11px; } }
 
+#umsatz-panel { scroll-margin-top: calc(var(--below-head) + 12px); }
+.abruf-takt > .field { max-width: 440px; }
+.wahl-betraege { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+
 /* Dateien im Versandformular und am Kontakt */
 .mail-zusatz > p { margin: 0; }
 .mail-zusatz > legend { margin-bottom: 4px; font-weight: 400; }

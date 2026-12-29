@@ -1,7 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
-import { ladeBenachrichtigungen, setzeGelesen, speichereWahl, ungelesen, wahlFuerFormular, wahlSchema } from "../modules/benachrichtigung/index.ts";
+import {
+  aboSchema,
+  ladeBenachrichtigungen,
+  ladeGeraete,
+  schalteAus,
+  schalteEin,
+  sendeProbe,
+  setzeGelesen,
+  speichereWahl,
+  ungelesen,
+  wahlFuerFormular,
+  wahlSchema,
+} from "../modules/benachrichtigung/index.ts";
 import { loadMailSettings } from "../modules/mail/index.ts";
 import { ssoOnly } from "../sso-policy.ts";
 
@@ -9,8 +21,13 @@ import { ssoOnly } from "../sso-policy.ts";
 export const holeBenachrichtigungen = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    const [liste, wahl, mailZugang] = await Promise.all([ladeBenachrichtigungen(context.user.id), wahlFuerFormular(context.user.id), loadMailSettings()]);
-    return { liste, wahl, adresse: context.user.email, mail: ssoOnly() ? ("sso" as const) : mailZugang ? ("ja" as const) : ("fehlt" as const) };
+    const [liste, wahl, push, mailZugang] = await Promise.all([
+      ladeBenachrichtigungen(context.user.id),
+      wahlFuerFormular(context.user.id),
+      ladeGeraete(context.user.id),
+      loadMailSettings(),
+    ]);
+    return { liste, wahl, push, adresse: context.user.email, mail: ssoOnly() ? ("sso" as const) : mailZugang ? ("ja" as const) : ("fehlt" as const) };
   });
 
 export const zaehleUngelesene = createServerFn({ method: "GET" })
@@ -30,5 +47,29 @@ export const speichereBenachrichtigungWahl = createServerFn({ method: "POST" })
   .validator(wahlSchema)
   .handler(async ({ data, context }) => {
     await speichereWahl(context.user.id, data);
+    return { ok: true };
+  });
+
+/** Mitteilungen auf dem Gerät, von dem der Aufruf kommt */
+export const schalteGeraetEin = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(aboSchema)
+  .handler(async ({ data, context }) => {
+    await schalteEin(context.user.id, data);
+    return { ok: true };
+  });
+
+export const schalteGeraetAus = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid() }))
+  .handler(async ({ data, context }) => {
+    await schalteAus(context.user.id, data.id);
+    return { ok: true };
+  });
+
+export const probiereGeraete = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    await sendeProbe(context.user.id);
     return { ok: true };
   });

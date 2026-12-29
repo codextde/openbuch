@@ -44,6 +44,8 @@ Was auf deiner Installation nicht eingerichtet ist, steht ausgegraut mit dem, wa
 
 Danach ruft Haben jede Verbindung einmal täglich ab, im Hintergrund und ohne dass du angemeldet sein musst. **Jetzt abrufen** holt die Umsätze sofort; mit eigenem Recht startet auch ein [KI-Assistent](ki-assistenten-aufgaben.md#bankabgleich-im-gespräch) den Abruf.
 
+Unter den Verbindungen stellst du mit **Von selbst abrufen** auf zwei- oder viermal am Tag um. Öfter geben Banken Umsätze ohne dich nicht heraus ([Art. 36 Abs. 5 der Delegierten Verordnung (EU) 2018/389](https://eur-lex.europa.eu/eli/reg_del/2018/389/oj?locale=de)). Bei FinTS geht es so oft, wie die Bank keine TAN verlangt. Was angekommen ist, sagt dir auf Wunsch eine [Benachrichtigung](benachrichtigungen.md#von-den-konten).
+
 Je Bankverbindung läuft immer nur ein Abruf.
 
 Läuft schon einer oder wartet der einer anderen Person auf die Freigabe der Bank, sagt dir **Jetzt abrufen** das, und der tägliche Abruf versucht es beim nächsten stündlichen Lauf wieder. Wartet dein eigener, beendet **Jetzt abrufen** ihn und beginnt neu.

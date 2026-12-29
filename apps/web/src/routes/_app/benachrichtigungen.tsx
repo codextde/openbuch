@@ -5,6 +5,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { formatDateTime } from "../../lib/format.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { useAction } from "../../lib/use-action.ts";
+import { GeraetKarte } from "../../openbuch/benachrichtigung/GeraetKarte.tsx";
 import { setzeUngelesen } from "../../openbuch/benachrichtigung/ungelesen.ts";
 import { WahlKarte } from "../../openbuch/benachrichtigung/WahlKarte.tsx";
 import { PfadLink } from "../../openbuch/PfadLink.tsx";
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/_app/benachrichtigungen")({
 });
 
 function BenachrichtigungenPage() {
-  const { liste, wahl, adresse, mail } = Route.useLoaderData();
+  const { liste, wahl, adresse, mail, push } = Route.useLoaderData();
   const router = useRouter();
   const { busy, notice, run } = useAction();
   const markiere = useServerFn(markiereGelesen);
@@ -49,7 +50,7 @@ function BenachrichtigungenPage() {
           <NoticeBanner notice={notice} />
           {liste.length === 0 ? (
             <p className="muted" style={{ margin: 0 }}>
-              Noch nichts. Hier steht, wenn dir jemand eine Aufgabe gibt, dich in einem Kommentar nennt oder ein Kunde antwortet.
+              Noch nichts. Hier steht, wenn Geld eingeht, ein Kunde antwortet oder dir jemand eine Aufgabe gibt.
             </p>
           ) : (
             <ul className="benachrichtigungen">
@@ -68,7 +69,10 @@ function BenachrichtigungenPage() {
             </ul>
           )}
         </section>
-        <WahlKarte key={JSON.stringify(wahl)} wahl={wahl} adresse={adresse} mail={mail} />
+        <div className="stack">
+          <WahlKarte key={JSON.stringify(wahl)} wahl={wahl} adresse={adresse} mail={mail} />
+          <GeraetKarte push={push} />
+        </div>
       </div>
     </>
   );

@@ -4,15 +4,16 @@ import { type FormEvent, useState } from "react";
 import { Field } from "../../components/Field.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { Select } from "../../components/Select.tsx";
-import { nachPruefung } from "../../lib/felder-pruefen.ts";
 import { useAction } from "../../lib/use-action.ts";
+import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { type holeBenachrichtigungen, speichereBenachrichtigungWahl } from "../../server/functions/benachrichtigungen.ts";
 import { BENACHRICHTIGUNGEN, type BenachrichtigungArt, WEG_LABEL, WEGE, type Wege } from "./arten.ts";
+import { GeldFelder, grenzeFehler, grenzenAus, grenzenText } from "./GeldFelder.tsx";
 
 type Daten = Awaited<ReturnType<typeof holeBenachrichtigungen>>;
 type Wahl = Daten["wahl"];
 
-const GRUPPEN = { arbeit: "Zusammenarbeit" } as const;
+const GRUPPEN = { arbeit: "Zusammenarbeit", geld: "Konten" } as const;
 const STUNDEN = Array.from({ length: 24 }, (_, stunde) => ({ value: String(stunde), label: `${stunde} Uhr` }));
 const MAIL_HINWEIS = {
   ja: null,
@@ -26,24 +27,33 @@ export function WahlKarte({ wahl: gespeichert, adresse, mail }: Pick<Daten, "wah
   const { busy, notice, run } = useAction();
   const speichere = useServerFn(speichereBenachrichtigungWahl);
   const [wahl, setWahl] = useState(gespeichert);
+  const [grenzen, setGrenzen] = useState(() => grenzenText(gespeichert));
+  const { form, error, check } = useSubmitCheck({
+    eingangAb: grenzeFehler("eingangAb", grenzen.eingangAb),
+    ausgangAb: grenzeFehler("ausgangAb", grenzen.ausgangAb),
+    standUnter: grenzeFehler("standUnter", grenzen.standUnter),
+    ruheBis: wahl.ruheVon !== null && wahl.ruheVon === wahl.ruheBis ? "Anfang und Ende sind gleich." : null,
+  });
   const setze = (neu: Partial<Wahl>) => setWahl((alt) => ({ ...alt, ...neu }));
   function absenden(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!check()) return;
     void run(async () => {
-      await speichere({ data: wahl });
+      await speichere({ data: { ...wahl, ...grenzenAus(grenzen) } });
       await router.invalidate({ sync: true });
     }, "Gespeichert.");
   }
   return (
     <section className="card" id="wahl" aria-labelledby="wahl-heading">
       <h2 id="wahl-heading">Was du erfahren willst</h2>
-      <form noValidate className="stack" onSubmit={nachPruefung(absenden)}>
+      <form ref={form} noValidate className="stack" onSubmit={absenden}>
         <fieldset className="fieldset-plain stack" disabled={busy}>
           {(Object.keys(GRUPPEN) as (keyof typeof GRUPPEN)[]).map((gruppe) => (
             <Gruppe key={gruppe} gruppe={gruppe} wahl={wahl} onWege={(art, wege) => setze({ wege: { ...wahl.wege, [art]: wege } })} />
           ))}
+          <GeldFelder text={grenzen} onText={setGrenzen} fehler={error} />
           <MailFelder wahl={wahl} setze={setze} adresse={adresse} hinweis={MAIL_HINWEIS[mail]} />
-          <Ruhezeit wahl={wahl} setze={setze} />
+          <Ruhezeit wahl={wahl} setze={setze} fehler={error("ruheBis")} />
         </fieldset>
         <NoticeBanner notice={notice} />
         <div className="actions">
@@ -120,7 +130,7 @@ function MailFelder({ wahl, setze, adresse, hinweis }: FelderProps & { adresse: 
 const ABEND = 20;
 const MORGEN = 7;
 
-function Ruhezeit({ wahl: { ruheVon, ruheBis }, setze }: FelderProps) {
+function Ruhezeit({ wahl: { ruheVon, ruheBis }, setze, fehler }: FelderProps & { fehler: string | undefined }) {
   const an = ruheVon !== null && ruheBis !== null;
   return (
     <div className="stack-klein">
@@ -137,7 +147,7 @@ function Ruhezeit({ wahl: { ruheVon, ruheBis }, setze }: FelderProps) {
           <Field label="Von">
             {(control) => <Select {...control} value={String(ruheVon)} options={STUNDEN} onChange={(stunde) => setze({ ruheVon: Number(stunde) })} />}
           </Field>
-          <Field label="Bis" error={ruheVon === ruheBis ? "Anfang und Ende sind gleich." : undefined}>
+          <Field label="Bis" error={fehler}>
             {(control) => <Select {...control} value={String(ruheBis)} options={STUNDEN} onChange={(stunde) => setze({ ruheBis: Number(stunde) })} />}
           </Field>
         </div>

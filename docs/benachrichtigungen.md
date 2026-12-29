@@ -1,8 +1,8 @@
 ---
 title: "Benachrichtigungen: was du erfährst und wie"
 description: >-
-  Aufgaben, Kommentare und Antworten aus dem Kundenportal als Glocke in OpenBuch oder per E-Mail, für jede Person getrennt gewählt,
-  mit Ruhezeit.
+  Aufgaben, Kommentare, Zahlungseingänge, große Abbuchungen und Kartenzahlungen ohne Beleg: als Glocke in OpenBuch, per E-Mail
+  oder als Mitteilung auf Handy und Rechner, für jede Person getrennt gewählt, mit Ruhezeit.
 ---
 
 # Benachrichtigungen
@@ -22,10 +22,37 @@ Unter der Liste wählt jede Person für sich, was sie auf welchem Weg erfährt:
 
 Was du selbst tust, meldet OpenBuch dir nicht.
 
+### Von den Konten
+
+| Anlass | Wann |
+| --- | --- |
+| Zahlungseingang | Geld kommt an, ab dem Betrag, den du einträgst |
+| Größere Abbuchung | Mehr als dein Betrag geht ab; ab Werk 1.000 € |
+| Kartenzahlung ohne Beleg | Es liegt noch kein freier Beleg über den Betrag da. Ein Tipp öffnet den Umsatz, dort nimmst du den Beleg gleich mit der Kamera auf |
+| Rücklastschrift | Die Bank hat eine Lastschrift zurückgegeben, mit dem Grund, wenn sie ihn nennt |
+| Niedriger Kontostand | Ein Geschäftskonto fällt unter deinen Betrag, einmal bis zur Erholung |
+| Kontoabruf gestört | Eine Verbindung liefert seit zwei Tagen keine Umsätze oder will eine Freigabe |
+
+OpenBuch sieht stündlich nach neuen Umsätzen; schneller als der [Abruf der Bank](bank-verbinden.md#täglicher-abruf) ist es damit nicht. Mehr als drei gleiche Meldungen auf einmal stehen in einer Zeile. Umsätze, die älter als zehn Tage sind, etwa aus einem hochgeladenen Kontoauszug, meldet es nicht, ebenso wenig private Konten und Umbuchungen zwischen deinen Konten.
+
+**Löhne** bleiben außen vor: Zahlungen an Mitarbeiter und alles, was nach Lohn oder Gehalt aussieht, meldet OpenBuch niemandem, auch nicht als größere Abbuchung.
+
 ## Per E-Mail
 
 Dafür muss der [E-Mail-Versand](einrichtung-email.md) eingerichtet sein. Die Mails gehen an die Adresse, mit der du dich anmeldest. **Gleich** schickt höchstens eine E-Mail je Viertelstunde, **Einmal am Tag** alles zusammen zur gewählten Stunde. Bei [zentraler Anmeldung](installation-sso.md) verschickt OpenBuch keine Benachrichtigungen per E-Mail.
 
-In der **Ruhezeit** bleibt es still; was in ihr geschieht, kommt danach. In der Liste steht es sofort.
+## Als Mitteilung auf dem Gerät
+
+Unter **Mitteilungen auf deinen Geräten** schaltest du sie auf jedem Gerät einzeln ein; der Browser fragt dabei um Erlaubnis. Danach erscheinen sie auch, wenn OpenBuch zu ist. **Ausprobieren** schickt eine zur Probe.
+
+- **iPhone und iPad:** Es geht erst, wenn OpenBuch auf dem Home-Bildschirm liegt und du es von dort öffnest, siehe [Als App installieren](einrichtung-oberflaeche.md#als-app-installieren).
+- **Eigener Server:** Er braucht HTTPS und muss den Dienst des Browsers erreichen (Google, Mozilla, Apple oder Microsoft).
+- **Abmelden:** Damit endet es auf diesem Gerät. Ein verlorenes Gerät schaltest du von einem anderen aus.
+
+Der Text geht verschlüsselt an das Gerät. Der Dienst des Browsers, der ihn zustellt, sieht nur, wann etwas kommt und von welcher Adresse, nicht was.
+
+## Ruhezeit
+
+In der **Ruhezeit** bleibt es still; was in ihr geschieht, kommt danach, vieles davon in einer Mitteilung. In der Liste steht es sofort.
 
 Steuerfristen und Vertragsfristen erinnern unabhängig davon, siehe [Fristen](fristen.md#erinnerungen-per-e-mail).

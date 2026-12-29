@@ -24,6 +24,7 @@ import { startseite, siehtSeite } from "../lib/rollen.ts";
 import { modeForRedirect } from "../lib/theme.ts";
 import { anzeigeStand } from "../lib/anmeldestatus.ts";
 import { merkeSsoKonto, vergissSsoKonto } from "../lib/sso-erneuerung.ts";
+import { meldeGeraetAb } from "../openbuch/benachrichtigung/geraet.ts";
 import { Glocke } from "../openbuch/benachrichtigung/Glocke.tsx";
 import { SsoErneuerungStatus } from "../components/SsoErneuerungStatus.tsx";
 
@@ -241,6 +242,7 @@ function AppLayout() {
   async function signOut() {
     // Erst beim Abmelden laden: der Auth-Client bringt den Passkey-Code mit, den nur Anmeldung und Einstellungen brauchen
     const { authClient } = await import("../lib/auth-client.ts");
+    await meldeGeraetAb();
     await authClient.signOut();
     // Vorgeladene Seiten und der Anmeldestatus gehören zur beendeten Sitzung
     angezeigterStand.vergessen();

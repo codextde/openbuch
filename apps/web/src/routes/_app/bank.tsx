@@ -376,7 +376,7 @@ function UmsatzListe({
           </p>
         )}
       </section>
-      <div ref={panel} className="tx-panel">
+      <div ref={panel} id="umsatz-panel" className="tx-panel">
         {detail ? (
           <AllocationPanel
             key={`${detail.transaction.id}-${detail.transaction.open}`}

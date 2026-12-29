@@ -5,7 +5,8 @@ import { abrufLaeuft, einzelnerAbruf } from "./abruf-sperre.ts";
 import { zuordnenNachImport } from "./auto-zuordnung.ts";
 import { BankError } from "./bank-error.ts";
 import { storeStatement } from "./statement-import.ts";
-import { AUTO_SYNC_INTERVAL_MS, BANK_SYNC_ACTOR } from "./bank-sync.ts";
+import { BANK_SYNC_ACTOR } from "./bank-sync.ts";
+import { abrufAbstandMs } from "./openbuch/abruftakt.ts";
 import { syncStart } from "./abruf-beginn.ts";
 import { mitAbrufstand } from "./konto-uebernahme.ts";
 import { fintsGeheimnisLesen, fintsGeheimnisVerschluesseln } from "./fints-geheim.ts";
@@ -285,13 +286,14 @@ export async function fintsAbrufenOhneTan(actor: string, id: string, today = tod
 }
 
 /**
- * Abruf im Hintergrund (Scheduler, je Verbindung höchstens alle 20 Stunden): aktive Verbindungen, deren letzter Versuch lange genug her ist. Ein Fehlschlag zählt als Versuch,
+ * Abruf im Hintergrund (Scheduler, je Verbindung höchstens im eingestellten Takt): aktive Verbindungen, deren letzter Versuch lange genug her ist. Ein Fehlschlag zählt als Versuch,
  * damit der nächste erst am nächsten Tag kommt; nach „tan“ oder „fehler“ wartet die Verbindung auf die Person.
  */
 export async function runDueFintsSyncs(now = new Date()): Promise<{ synced: number; added: number; errors: string[] }> {
   const summary = { synced: 0, added: 0, errors: [] as string[] };
   if (!fintsConfigured()) return summary;
   const { id, bankName, lastSyncAt, status } = schema.fintsConnections;
+  const abstand = await abrufAbstandMs();
   const aktive = await db.select({ id }).from(schema.fintsConnections).where(eq(status, "aktiv"));
   for (const aktiv of aktive) {
     // Vor jedem Abruf neu lesen: Hat jemand inzwischen von Hand abgerufen und die Bank die PIN abgelehnt, zählte sie noch einmal als Fehlversuch
@@ -300,7 +302,7 @@ export async function runDueFintsSyncs(now = new Date()): Promise<{ synced: numb
       .from(schema.fintsConnections)
       .where(and(eq(id, aktiv.id), eq(status, "aktiv")));
     if (!row) continue;
-    if (row.lastSyncAt && now.getTime() - row.lastSyncAt.getTime() < AUTO_SYNC_INTERVAL_MS) continue;
+    if (row.lastSyncAt && now.getTime() - row.lastSyncAt.getTime() < abstand) continue;
     // Zählt nicht als Versuch: Der nächste stündliche Lauf nimmt die Verbindung wieder
     if (abrufLaeuft(row.id) || vorgangWartet(row.id)) continue;
     try {

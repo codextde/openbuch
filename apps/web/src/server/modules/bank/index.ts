@@ -273,6 +273,7 @@ export { runExistingDuplicateCheck } from "./duplicate-scan.ts";
 export { gezahlteSteuern, letzteVorauszahlungen } from "./gezahlte-steuern.ts";
 
 export { kontoStandAm } from "./kontostand.ts";
+export { ladeAbruftakt, speichereAbruftakt } from "./openbuch/abruftakt.ts";
 export { insertAllocation } from "./settlement-store.ts";
 // Erweiterungen von OpenBuch
 export { mitPostenauswahl, type Postentreffer, suchePosten } from "./posten-suche.ts";
