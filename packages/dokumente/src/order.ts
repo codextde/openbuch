@@ -14,7 +14,7 @@ import {
   templateLabels,
 } from "./pdf.ts";
 import { headingField, lineNumbers, textAfterFields } from "./positionen.ts";
-import { pricedOrderPdfData, quoteDetails, type PricedOrderDocument, type QuoteDocument } from "./quote.ts";
+import { mitZahlungsbedingungen, pricedOrderPdfData, quoteDetails, type PricedOrderDocument, type QuoteDocument } from "./quote.ts";
 import { type MetaZeile, referenceMeta } from "./format.ts";
 import type { Buyer, DeliveryAddress, InvoiceDocumentLine, Letterhead, OrderReferences, Seller } from "./types.ts";
 
@@ -43,8 +43,8 @@ function confirmationData(doc: PricedOrderDocument, date: string, quote: Numbere
   const base = pricedOrderPdfData(doc);
   return {
     ...base,
-    docTitle: `${t.confirmation} ${doc.number}`,
-    title: t.confirmation,
+    docTitle: `${doc.title ?? t.confirmation} ${doc.number}`,
+    title: doc.title ?? t.confirmation,
     meta: [
       ...(numbered ? [{ label: t.confirmationNumber, value: doc.number }] : []),
       { label: t.date_, value: t.date(date) },
@@ -52,7 +52,7 @@ function confirmationData(doc: PricedOrderDocument, date: string, quote: Numbere
       ...quoteDetails(doc, t),
     ],
     totals: { ...base.totals, gross: { ...base.totals.gross, label: showsGrossPrices(doc) ? t.inclVat(t.orderTotal) : t.orderTotal } },
-    payment: t.confirmationText,
+    payment: mitZahlungsbedingungen(doc, t.confirmationText),
   };
 }
 
@@ -81,6 +81,8 @@ export interface DeliveryNoteDocument extends Letterhead {
   lines: Pick<InvoiceDocumentLine, "position" | "itemNumber" | "description" | "detail" | "quantity" | "unit" | "heading" | "textAfter" | "subtotalAfter">[];
   /** Nummern wie auf Angebot bzw. Rechnung (#2259); fehlt = durchgehend */
   groupedNumbering?: boolean;
+  /** Einleitung über den Positionen */
+  intro?: string;
   note?: string;
   language?: Language;
   /** Referenzen aus Rechnung, Angebot oder Bestätigung (#389, #688); am Lieferschein ohne die Lieferscheinnummer */
@@ -151,6 +153,7 @@ export function deliveryNotePdfData(doc: DeliveryNoteDocument) {
     signature: { text: t.received, label: t.signature },
     qr: null,
     taxNote: null,
+    ...(doc.intro ? belegText("intro", doc.intro) : {}),
     ...belegText("note", doc.note),
     ...footerData(seller, t, doc),
   };

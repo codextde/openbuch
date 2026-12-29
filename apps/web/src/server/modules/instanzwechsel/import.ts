@@ -27,6 +27,7 @@ import { procedureDetailsSchema, putProcedureDetails } from "../verfahrensdoku/i
 import { kontaktangabenUebernehmen } from "./kontaktangaben.ts";
 import { readSettingsZip, type SettingsFile } from "./lesen.ts";
 import { nichtNeuMeldung, schonAngelegt } from "./neu.ts";
+import { zahlungsvorgabenUebernehmen } from "./zahlungsvorgaben.ts";
 
 /*
  * Einstellungsdatei in eine neue Instanz übernehmen (#488): Datei lesen und prüfen, dann alles in einer Transaktion,
@@ -120,6 +121,7 @@ async function uebernehmen(tx: Tx, actor: string, datei: SettingsFile, today: st
   await artikelUebernehmen(tx, datei.articles);
   await kontakteUebernehmen(tx, actor, datei.contacts, datei.contactPersons, profile);
   await kontaktangabenUebernehmen(tx, datei);
+  await zahlungsvorgabenUebernehmen(tx, datei);
   await notizenUebernehmen(tx, actor, datei.contactNotes);
   await textbausteineUebernehmen(tx, datei.textBlocks, datei.version, profile);
   if (datei.company) await alteStandardEinleitungen(tx, datei.company);

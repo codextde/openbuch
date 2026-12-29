@@ -95,3 +95,16 @@ export function quelltextUmbenennen(code: string, datei: string, parse: (code: s
   const ergebnis = code.slice(0, stellen[0]?.start ?? code.length) + stuecke.join("");
   return ergebnis === code ? null : ergebnis;
 }
+
+/** Farbe ab Werk: Haben nimmt Wald, OpenBuch Ozean. Der Quelltext behält Wald, damit die Tests des Originals gelten */
+const STANDARDFARBE = [
+  { datei: "/web/src/lib/theme.ts", original: 'DEFAULT_THEME: ThemeId = "wald"', eigen: 'DEFAULT_THEME: ThemeId = "ozean"' },
+  { datei: "/web/src/routes/__root.tsx", original: 'name: "theme-color", content: "#16211C"', eigen: 'name: "theme-color", content: "#131C2B"' },
+];
+
+export function standardfarbe(code: string, datei: string): string {
+  const stelle = STANDARDFARBE.find((eintrag) => datei.endsWith(eintrag.datei));
+  if (!stelle) return code;
+  if (!code.includes(stelle.original)) throw new Error(`${datei}: „${stelle.original}“ fehlt, die Farbe ab Werk steht dort nicht mehr (openbuch/marke.ts)`);
+  return code.replace(stelle.original, stelle.eigen);
+}

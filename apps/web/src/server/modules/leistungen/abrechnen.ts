@@ -3,20 +3,22 @@ import {
   type BillingPreview,
   billingPreview,
   convertArbeitsanteil,
+  exactField,
   mitFestemSatz,
   type OffeneLeistung,
   SERVICE_LINE_TITLE,
   SERVICE_UNIT,
 } from "@haben/core";
-import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { articleTexts } from "../../../lib/editor-lines.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { type Article, artikelspalten } from "../../db/openbuch/artikel.ts";
 import { assertCustomer, customerDraft, type DraftInput, insertDraft } from "../rechnungen/index.ts";
 import { UserError } from "../../errors.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { type ArticlePriceMode, articleHourPrice, articlePreisart, assertStillHourly, contactPriceMode, hourDiscount, priceModeFor } from "./artikel.ts";
+import { type ArticlePriceMode, articlePreisart, articleRate, assertStillHourly, contactPriceMode, hourDiscount, priceModeFor } from "./artikel.ts";
 import { onActiveInvoice, ServiceEntryError } from "./service-entries.ts";
 
 /*
@@ -38,7 +40,6 @@ export const billingSchema = z.object({
 
 export type BillingInput = z.input<typeof billingSchema>;
 
-type Article = typeof schema.articles.$inferSelect;
 type OpenEntry = OffeneLeistung & { id: string; article: Article | null };
 
 export type { BillingLine, BillingPreview } from "@haben/core";
@@ -53,7 +54,7 @@ async function openEntries(q: typeof db | Tx, input: z.infer<typeof billingSchem
       nonBillable: schema.serviceEntries.nonBillable,
       hourlyRateCents: schema.serviceEntries.hourlyRateCents,
       project: schema.serviceEntries.project,
-      article: getTableColumns(schema.articles),
+      article: artikelspalten,
       discountPercent: schema.articleDiscounts.discountPercent,
       discountAmount: schema.articleDiscounts.discountAmount,
       taxTreatment: schema.contacts.taxTreatment,
@@ -101,7 +102,7 @@ function withArticlePrice<T extends { article: Article | null; discountPercent: 
   return {
     ...entry,
     articleId: article.id,
-    hourlyRateCents: articleHourPrice(article, mode),
+    ...articleRate(article, mode),
     discount: hourDiscount(article, discountPercent, discountAmount, mode),
   };
 }
@@ -148,6 +149,8 @@ function billingLines(preview: BillingPreview, articles: Map<string, Article>, l
       quantity: line.quantity,
       unit: SERVICE_UNIT,
       unitPrice: line.rateCents,
+      ...exactField({ unitPriceExact: line.rateExact }),
+      articleId: article?.id ?? null,
       taxRate: article ? (article.taxRate as TaxRate) : taxRate,
       discount: line.discount ?? null,
     };

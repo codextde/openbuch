@@ -1072,7 +1072,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
       }
       expect((await call(schreiben, "GET", path)).json).toMatchObject({ description: artikel.description, detail });
 
-      const legacy = await stammdaten.createArticle(actor, { ...artikel, description: zweizeilig });
+      const legacy = await stammdaten.createArticle(actor, { ...artikel, number: "M-02", description: zweizeilig });
       const patched = await call(schreiben, "PATCH", `/artikel/${legacy.id}`, { note: "Regal B" });
       expect(patched).toMatchObject({ status: 200, json: { description: zweizeilig, note: "Regal B" } });
     });
@@ -1090,7 +1090,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
         json: { descriptionEn: "", detailEn: "Beech wood\nspare parts" },
       });
       // Ohne englische Texte wie bisher
-      expect((await call(schreiben, "POST", "/artikel", artikel)).json).toMatchObject({ descriptionEn: "", detailEn: "" });
+      expect((await call(schreiben, "POST", "/artikel", { ...artikel, number: "M-02" })).json).toMatchObject({ descriptionEn: "", detailEn: "" });
     });
 
     it("prüft Artikelrechte und ungültige Daten vor dem Schreiben", async () => {

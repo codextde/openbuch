@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { lesend } from "../../../server/lese-route.ts";
 import { db, schema } from "../../../server/db/index.ts";
+import { rechnungstitelSpalte } from "../../../server/db/openbuch/belegangaben.ts";
 import { fileResponse } from "../../../server/file-response.ts";
 import { generatedPdf } from "../../../server/erzeugtes-pdf.ts";
 
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/api/rechnung/$id/$datei")({
         const [row] = await db
           .select({
             number: schema.invoices.number,
+            title: rechnungstitelSpalte,
             kind: schema.invoices.kind,
             variant: schema.invoices.variant,
             documentType: schema.invoices.documentType,

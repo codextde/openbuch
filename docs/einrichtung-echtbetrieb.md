@@ -13,6 +13,7 @@ Für den Echtbetrieb beginnst du deshalb mit einer frischen Datenbank und nimmst
 
 - Firmendaten mit Mahnwesen, Privatanteilen, DATEV-Nummern und dem Schalter [Debitor und Kreditor aus Kunden- und Lieferantennummer](exporte-personenkonten.md#personenkonten), persönliche Angaben, ausgeblendete Bereiche, den [Voranmeldungszeitraum](umsatzsteuer-zeitraum.md#voranmeldungszeitraum) sowie den [Mindestbestand](liquiditaet-mindestbestand.md), den Prozentsatz der [Steuer-Rücklage](liquiditaet-ruecklage.md#steuer-rücklage), den Schalter für Löhne und den Schalter für das Zahlungsverhalten der Liquiditätsvorschau
 - Beleggestaltung mit Logo, Briefpapier, eigenen Layouts und [eigenen Schriften](belegvorlagen-hochladen.md#eigene-schriften), je [Markenprofil](beleggestaltung-marken.md#markenprofile) auch mit Absender, E-Mail-Vorlagen, Signatur und Belegtexten
+- [Zahlungsbedingungen](zahlungsbedingungen.md), Netto- oder Bruttopreise und was davon am Kunden abweicht
 - Format und nächste Kundennummer, Nummernformate, Vorlagen für den Zahlungsplan, Standardanhänge für Angebote
 - Bei einem eigenen gespeicherten E-Mail-Zugang auch Absender, Antwortadresse, Vorlagen, Signatur und [Erinnerungen an Fristen](fristen.md#erinnerungen-per-e-mail). Gibt nur die Instanz den Zugang vor, fehlen diese Einstellungen im ZIP, die der Markenprofile sind trotzdem dabei.
 - Textbausteine, eigene Konten, eigene Seiten und die Angaben zur Verfahrensdokumentation
@@ -36,6 +37,6 @@ Eine neuere Version kann Werte speichern, die eine ältere beim Übernehmen nich
     Schon eingetragene Firmendaten und Gestaltung ersetzt das ZIP, ein Markenprofil gleichen Namens ebenso. Kämen dabei mehr als zehn [Markenprofile](beleggestaltung-marken.md#markenprofile) zusammen, bricht Haben ab und ändert nichts; lösche hier zuerst Profile.
 3. Braucht ein eigenes Layout Pakete, unter **Einstellungen › Beleggestaltung** **Pakete neu laden**; bis dahin lässt sich mit dem Layout nichts erzeugen.
 
-Übernehmen geht nur, solange die Instanz neu ist: noch keine Stammdaten (Kontakte, Artikel, Textbausteine, eigene Konten, Layouts oder Seiten) und keine Vorgänge (Angebote, Rechnungen, Belege, Buchungen, Bankumsätze, Kasse, Anlagen, Mitarbeiter, Leistungen).
+Übernehmen geht nur, solange die Instanz neu ist: noch keine Stammdaten (Kontakte, Artikel, Zahlungsbedingungen, Textbausteine, eigene Konten, Layouts oder Seiten) und keine Vorgänge (Angebote, Rechnungen, Belege, Buchungen, Bankumsätze, Kasse, Anlagen, Mitarbeiter, Leistungen).
 
 Danach verschwindet die Karte. Anlagen per [CSV-Import](csv-import-anlagen.md#anlagen) und einen Umzug ins Archiv, der Kontakte anlegt, machst du deshalb erst danach. Die Nummern aller Belegarten beginnen bei 1; die nächste Nummer stellst du unter [Rechnungsnummern](einrichtung-nummern.md#rechnungsnummern) ein.

@@ -1,6 +1,7 @@
 import { and, asc, isNull, or } from "drizzle-orm";
 import { likePattern, numberRank, unaccentIlike } from "../../../lib/search.ts";
 import { db, schema } from "../../db/index.ts";
+import { articleExtras } from "../../db/openbuch/artikel.ts";
 import { firstHits, partsFor, runSearchParts, searchPart } from "../../db/search-parts.ts";
 import { contactsPart } from "./contact-search.ts";
 
@@ -10,6 +11,7 @@ export interface ArticleHit {
   description: string;
   unit: string;
   unitPrice: number;
+  unitPriceExact: number | null;
 }
 
 /** Artikel für die Befehlspalette (#617): Nummer und Bezeichnung */
@@ -17,7 +19,7 @@ function articlesPart(query: string, limit: number) {
   const a = schema.articles;
   const pattern = likePattern(query);
   return searchPart(
-    { id: a.id, number: a.number, description: a.description, unit: a.unit, unitPrice: a.unitPrice },
+    { id: a.id, number: a.number, description: a.description, unit: a.unit, unitPrice: a.unitPrice, unitPriceExact: articleExtras.unitPriceExact },
     (fields) =>
       db
         .select(fields)
@@ -32,7 +34,7 @@ function articlesPart(query: string, limit: number) {
 export interface TextBlockHit {
   id: string;
   name: string;
-  kind: "kopf" | "fuss";
+  kind: "kopf" | "fuss" | "zeile";
 }
 
 /** Textbausteine für die Befehlspalette (#617): Name und Text */

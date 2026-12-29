@@ -11,7 +11,8 @@
     "./i18n": "./src/i18n.ts",
     "./qr": "./src/qr.ts",
     "./samples": "./src/samples.ts",
-    "./testschrift": "./src/testschrift.ts"
+    "./testschrift": "./src/testschrift.ts",
+    "./zahlungsbedingung": "./src/zahlungsbedingung.ts"
   },
   "scripts": {
     "typecheck": "bun check --no-script -p .",

@@ -65,7 +65,8 @@ test("Festschreiben direkt nach „Speichern“: erst nach dem Neuladen, der Dia
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: "Festschreiben", exact: true })).toBeVisible();
   expect(neuGeladen).toBe(true);
-  await page.unroute(ladeEntwurf);
+  // Auch die Abfrage nach geänderten Kundendaten nennt den Entwurf und kann noch unterwegs sein
+  await page.unrouteAll({ behavior: "wait" });
 
   // Nicht festschreiben: die Nummern der übrigen Tests bleiben, wie sie sind
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
@@ -147,7 +148,7 @@ async function eingabeNachDemSpeichern(bereich: "rechnungen" | "angebote") {
   await beschreibung.fill("Beim zweiten Speichern getippt");
   await expect(page.getByText("Entwurf gespeichert.")).toBeVisible();
   await expect(beschreibung).toHaveValue("Beim zweiten Speichern getippt");
-  await page.unroute(abfrage);
+  await page.unrouteAll({ behavior: "wait" });
 
   // Nicht festschreiben: die Nummern der übrigen Tests bleiben, wie sie sind
   await editorMenue(page, "Entwurf löschen");
@@ -411,9 +412,10 @@ test("Artikel-API: Token, Anlegen, Suchen und Ändern im Katalog (#297)", async 
 
   await go("/artikel");
   const list = page.getByRole("region", { name: "Artikelliste" });
-  const row = list.locator(".article-cols").filter({ hasText: changes.description });
+  const row = list.locator(".artikel-zeile").filter({ hasText: changes.description });
   await expect(row).toContainText("75,50\u00a0€ brutto je Std.");
-  await row.getByRole("button", { name: "Archivieren", exact: true }).click();
+  await row.getByRole("button", { name: `Weitere Aktionen zu ${changes.description}` }).click();
+  await page.getByRole("menuitem", { name: "Archivieren" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Artikel archiviert." })).toBeVisible();
   const active = await request.get(path, { headers: writer, params: { q: changes.description } });
   expect(await active.json()).toMatchObject({ data: [], total: 0 });

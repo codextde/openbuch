@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ContactInput } from "../server/modules/stammdaten/index.ts";
 import { ContactWeitereAngaben } from "./ContactWeitereAngaben.tsx";
 import { InvoicePaymentFields } from "./InvoiceEditorFields.tsx";
+import { OHNE_VORGABEN } from "../openbuch/belegangaben/vorgaben.ts";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 
 // Die Kontaktauswahl im Editor lädt über Server-Funktionen, die ohne Env-Variablen beim Laden scheitern
@@ -11,6 +12,7 @@ vi.mock("../server/functions/contacts.ts", () => ({ saveContact: vi.fn(), findCo
 vi.mock("../server/functions/bankverbindungen.ts", () => ({ getBankverbindungAuswahl: vi.fn() }));
 vi.mock("../server/functions/markenprofile.ts", () => ({ getMarkenprofilAuswahl: vi.fn() }));
 vi.mock("../server/functions/company.ts", () => ({ getKontaktVorgaben: vi.fn() }));
+vi.mock("../server/functions/openbuch-zahlungsbedingungen.ts", () => ({ saveZahlungsbedingung: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({ useRouter: () => ({ invalidate: vi.fn() }), Link: () => null }));
 
@@ -69,6 +71,7 @@ describe("„Standard“ im Feld Zahlungskonto mit Markenprofil (#245)", () => {
       markenprofile: profile,
       letterheadProfileId: "studio",
       setBankverbindungId: () => {},
+      vorgaben: OHNE_VORGABEN,
       touch: (f: unknown) => f,
       error: () => undefined,
     } as unknown as InvoiceEditorModel;

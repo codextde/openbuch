@@ -22,6 +22,7 @@ const notebook: ArticleOption = {
   detailEn: "16 GB RAM",
   unit: "Stk.",
   unitPrice: 149_900,
+  unitPriceExact: null,
   taxRate: 1900,
   priceIncludesTax: false,
   arbeitskosten: false,

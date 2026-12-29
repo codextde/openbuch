@@ -1,4 +1,4 @@
-import { TAX_TREATMENTS } from "@haben/core";
+import { TAX_TREATMENTS, exactOf } from "@haben/core";
 import type { z } from "zod";
 import { env } from "../../env.ts";
 import { assistantReference, createdByAssistant, euro, link, McpError, tokenActor, writeTool, type McpWriteTool, type WriteToolContext } from "../mcp/index.ts";
@@ -111,7 +111,7 @@ async function ergebnis(art: Beleg, beleg: Antwort, extra: Record<string, unknow
       bezeichnung: line.description,
       menge: line.quantity / 1000,
       einheit: line.unit,
-      einzelpreis: euro(line.unitPrice),
+      einzelpreis: exactOf(line) / 10_000,
       steuersatz: line.taxRate / 100,
       ...("kind" in line && line.kind ? { art: line.kind } : {}),
       netto: euro(line.net),

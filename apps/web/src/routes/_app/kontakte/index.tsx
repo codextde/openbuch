@@ -251,14 +251,14 @@ function ContactsPage() {
           <h1>Kontakte</h1>
         </div>
         <div className="actions">
-          <Link to="/kontakte/neu" className="btn btn-primary">
-            Neuer Kontakt
-          </Link>
           {contacts.length > 0 && !auswahl.an && (
             <button type="button" className="btn" onClick={() => auswahl.schalten(true)}>
               Auswählen
             </button>
           )}
+          <Link to="/kontakte/neu" className="btn btn-primary">
+            Neuer Kontakt
+          </Link>
           <MoreActionsMenu
             label="Aktionen für Kontakte"
             items={[

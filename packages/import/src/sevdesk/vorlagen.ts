@@ -1,5 +1,6 @@
 import {
   type Cents,
+  type ExactPrice,
   invoiceServicePeriod,
   type Millis,
   parseRecurrence,
@@ -10,7 +11,7 @@ import {
   type TaxTreatment,
   kalenderjahr,
 } from "@haben/core";
-import { lexDate, lexToBasisPoints, lexToCents } from "../lexoffice/map.ts";
+import { lexDate, lexToBasisPoints, lexToUnitPrice } from "../lexoffice/map.ts";
 import { sevNumber } from "./map.ts";
 import type { SevDocumentPos, SevInvoice } from "./types.ts";
 
@@ -33,6 +34,7 @@ export interface SevRecurringLine {
   unit: "Stk.";
   /** Netto oder brutto nach priceMode */
   unitPrice: Cents;
+  unitPriceExact?: ExactPrice | null | undefined;
   /** Basispunkte */
   taxRate: (typeof TAX_RATES)[number];
 }
@@ -202,7 +204,7 @@ function vorlagenPositionen(positions: SevDocumentPos[], priceMode: "brutto" | "
       quantity,
       // sevDesk nennt die Einheit nur als ID (Unity); die Bezeichnung ist nicht abgerufen
       unit: "Stk.",
-      unitPrice: lexToCents(sevNumber(price)),
+      ...lexToUnitPrice(sevNumber(price)),
       taxRate: taxRate as (typeof TAX_RATES)[number],
     });
   }

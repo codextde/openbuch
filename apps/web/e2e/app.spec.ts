@@ -134,7 +134,7 @@ test("Einrichtung: Konto, Firmendaten und Rechnungsnummer", async () => {
   await expect(akzent.getByLabel("Hex-Wert")).toHaveValue("#1D4ED8");
   // Das Zeichen in der Navigation hängt nicht an der Beleggestaltung (#504): das „H“ bleibt in der Farbe des Themes
   const marke = nav.locator(".brand-mark");
-  await expect(marke).toHaveCSS("background-color", "rgb(74, 144, 217)");
+  await expect(marke).toHaveCSS("background-color", "rgb(63, 162, 132)");
   // Das „H“ des Themes hebt sich ohnehin ab und hat keine Innenkante
   await expect(marke).toHaveCSS("box-shadow", "none");
   // Die Vorschau im Editor übernimmt Akzentfarbe und Grautöne (#222): Text #191F27 statt des grünlichen #16211C
@@ -207,7 +207,7 @@ test("Einrichtung: Konto, Firmendaten und Rechnungsnummer", async () => {
   // Zurück zum „H“ des Themes; die eigene Farbe bleibt für später gespeichert, die übrigen Tests rechnen mit dem Standard
   await zeichen.getByLabel("„H“ in der Farbe des Themes").check();
   await zeichenSpeichern();
-  await expect(marke).toHaveCSS("background-color", "rgb(74, 144, 217)");
+  await expect(marke).toHaveCSS("background-color", "rgb(63, 162, 132)");
   await expect(logoZeichen).toHaveCount(0);
 });
 

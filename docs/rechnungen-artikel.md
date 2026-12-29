@@ -12,21 +12,21 @@ Was hier steht, gilt für [Rechnungen](rechnungen.md) und [Angebote](angebote.md
 
 Unter **Artikel** (Bereich Verkauf) legst du Positionen an, die du oft brauchst: Stundensatz, Tagessatz, Wartungspauschale. Den Menüpunkt **Artikel** blendest du unter [Einstellungen › Bereiche](einrichtung-fragen.md#bereiche-ausblenden) ein oder aus.
 
-- **Grundangaben:** Ein Artikel hat Bezeichnung, Einheit, Preis und Steuersatz. Unter **Preis ist** wählst du netto oder brutto.
-- **Optional:** ein **Text zur Position**, eine Artikelnummer und eine interne Notiz.
+- **Grundangaben:** Ein Artikel hat Bezeichnung, Einheit, Preis und Steuersatz, dazu [Art, Nummer, GTIN und Einkaufspreis](artikel.md#angaben-am-artikel). Unter **Preis ist** wählst du netto oder brutto.
+- **Optional:** ein **Text zur Position** und eine interne Notiz.
 - **Englisch:** **Auf Englisch** und **Englischer Text**, siehe [Rechnungen auf Englisch](rechnungen-ausland.md#rechnungen-auf-englisch).
 - **§ 35a:** die Vorgabe **Kosten für § 35a EStG** ([Arbeits-, Maschinen- und Fahrtkosten](rechnungen-steuerhinweise.md#arbeits--maschinen--und-fahrtkosten--35a-estg)).
 - Passt der Preis nicht zum Preismodus des Belegs, rechnet Haben ihn beim Einfügen um: 9,80 € brutto werden in einer Netto-Rechnung zu 8,24 €. Ohne Steuerausweis bleibt der Preis, der Steuersatz wird 0 %.
 - **Aus dem Katalog einfügen** im Editor sucht nach Bezeichnung und Artikelnummer und fügt den Artikel mit Menge 1 ein.
 - Ein Klick in die Bezeichnung einer Position zeigt den Katalog. Wählst du einen Treffer, übernimmt die Position Text, Artikelnummer, Einheit, Preis und Steuersatz; die Menge bleibt. Ohne Auswahl bleibt die Bezeichnung freier Text.
 - Unten in der Liste legst du mit **Neuen Artikel anlegen** bzw. **„…“ als neuen Artikel anlegen** einen Artikel an, ohne den Entwurf zu verlassen.
-- **Als Artikel speichern** im Menü `⋯` einer Position legt sie im Katalog an.
+- **Als Artikel speichern** im Menü `⋯` einer Position legt sie im Katalog an. Kommt sie aus dem Katalog, stehen dort **Artikel öffnen** und **In den Artikel übernehmen** ([Artikel hinter einer Position](rechnungen-positionen-einfuegen.md#artikel-hinter-einer-position)).
 - **Einstellungen › Import** übernimmt Artikel aus einer Datei (**Was importieren?** „Artikel“), etwa aus Lexware Office ([CSV-Import](csv-import-artikel.md#artikel)).
 
 ### Ändern und archivieren
 
-- Änderungen am Katalog wirken nur auf neue Positionen; offene [Zeiteinträge mit Artikel](leistungen.md#sätze-aus-artikeln) rechnen mit dem aktuellen Stand ab.
-- Nicht mehr gebrauchte Artikel archivierst du. Über der Liste suchst du nach Bezeichnung, Nummer oder Text. **Archiviert** zeigt die abgelegten Artikel.
+- Änderungen am Katalog wirken nur auf neue Positionen, Entwürfe und Vorlagen [weisen beim Öffnen darauf hin](rechnungen-positionen-einfuegen.md#wenn-sich-artikel-oder-kunde-geändert-haben); offene [Zeiteinträge mit Artikel](leistungen.md#sätze-aus-artikeln) rechnen mit dem aktuellen Stand ab.
+- Nicht mehr gebrauchte Artikel archivierst du. Suchen, kopieren, mehrere auf einmal löschen und als CSV ausgeben: [Artikel verwalten](artikel.md#die-liste).
 
 In der Vorlage einer [wiederkehrenden Rechnung](rechnungen-wiederkehrend.md#wiederkehrende-rechnungen) wählst du Artikel genauso. Neue Artikel legst du dort nicht an.
 

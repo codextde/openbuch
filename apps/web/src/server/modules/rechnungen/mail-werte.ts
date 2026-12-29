@@ -38,7 +38,7 @@ type MailValues<G extends keyof typeof MAIL_PLACEHOLDERS> = Record<
 
 /** `gross` in der Währung der Rechnung (documentGross), `linkVorlage` ist der Zahlungslink aus den Firmendaten (#1912) */
 export function invoiceValues(
-  invoice: typeof schema.invoices.$inferSelect,
+  invoice: typeof schema.invoices.$inferSelect & { title?: string | null },
   gross: Cents,
   linkVorlage: string,
   language = invoice.language,
@@ -53,7 +53,7 @@ export function invoiceValues(
     const t = texts("en");
     const discounts = skonto.map((s) => ` or by ${t.date(s.until)} less ${t.percent(s.percent)} cash discount`).join("");
     return {
-      art: invoiceKindTitle(t, invoice),
+      art: invoice.title || invoiceKindTitle(t, invoice),
       nummer: invoice.number ?? "",
       datum: t.date(invoice.issueDate),
       betrag,
@@ -64,7 +64,7 @@ export function invoiceValues(
     };
   }
   return {
-    art: invoiceTitle(invoice),
+    art: invoice.title || invoiceTitle(invoice),
     nummer: invoice.number ?? "",
     datum: datumDeutsch(invoice.issueDate),
     betrag,
@@ -107,10 +107,11 @@ const intervall = (recurrence: string, t: ReturnType<typeof texts>) => {
   return t.recurring.interval(weeks, months);
 };
 
-export function quoteValues(quote: typeof schema.quotes.$inferSelect): MailValues<"angebot"> {
+export function quoteValues(quote: typeof schema.quotes.$inferSelect & { title?: string | null }): MailValues<"angebot"> {
   const t = texts(quote.language, quote.currency);
   const date = quote.language === "en" ? t.date : datumDeutsch;
   return {
+    art: quote.title || t.titles.angebot,
     nummer: quote.number ?? "",
     datum: date(quote.issueDate),
     gueltig: date(quote.validUntil),

@@ -96,7 +96,15 @@ describe("Fehler am Hinweis zur Steuerbefreiung im Editor (#2883)", () => {
   const leer = { name: "", strasse: "", plz: "", ort: "", land: "DE", adresszusatz: "" };
   const fehler = (taxTreatment: string, taxNote: string) =>
     editorFieldErrors(
-      { lines: [], delivery: { art: "kunde", ...leer }, kind: "rechnung", taxTreatment, contactId: "k", issueDate: "2026-09-25" } as never,
+      {
+        angaben: { title: null },
+        lines: [],
+        delivery: { art: "kunde", ...leer },
+        kind: "rechnung",
+        taxTreatment,
+        contactId: "k",
+        issueDate: "2026-09-25",
+      } as never,
       { validUntilOk: true, termValid: true } as never,
       { taxIssues: [], taxNote } as never,
     ).exemption;
@@ -119,6 +127,7 @@ describe("Fehler einer Kaution stehen am Feld, das sie auslöst (#1664)", () => 
   const fehler = (feld: string) =>
     editorFieldErrors(
       {
+        angaben: { title: null },
         lines: [zeile],
         articles: [],
         delivery: { art: "kunde", ...leer },

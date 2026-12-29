@@ -324,7 +324,6 @@ function NavSearch({ onOpen }: { onOpen: () => void }) {
       <span className="nav-search-label">Suche</span>
       <NavTip>Suche</NavTip>
       <Kuerzel tasten={PALETTE_KUERZEL} className="nav-kbd" aria-hidden="true" />
-      <Kuerzel tasten={PALETTE_ALT_KUERZEL} className="nav-kbd" aria-hidden="true" />
     </button>
   );
 }
