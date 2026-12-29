@@ -126,7 +126,8 @@ export async function zustellbar(q: Pick<Tx, "select">) {
   return sql`${eingeschaltet()}
   and (webhooks.token_id is null or exists (
     select 1 from mcp_tokens t where t.id = webhooks.token_id and t.revoked_at is null and t.disabled_at is null
-      and t.expires_at > now() and t.responsible_id = any(${sql.param(inhaber)}::text[])))`;
+      and t.expires_at > now() and (t.access_expires_at is null or t.access_expires_at > now() or t.refresh_hash is not null)
+      and t.responsible_id = any(${sql.param(inhaber)}::text[])))`;
 }
 
 type Faellig = { id: string; webhookId: string; eventId: string; type: string; objectId: string; occurredAt: Date; attempts: number };

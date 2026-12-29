@@ -123,10 +123,11 @@ describe.skipIf(!testDatabaseUrl)("OAuth für Apps an der REST-API (Postgres)", 
     expect(alt.body.error).toBe("invalid_grant");
     expect((await t.call(neu.access_token!, "GET", "/kontakte")).status).toBe(200);
     expect(await mcp.listMcpTokens()).toHaveLength(1);
-    expect((await t.sql`select action from token_events order by id`).slice(-3).map((z) => z.action)).toEqual([
+    expect((await t.sql`select action from token_events order by id`).slice(-4).map((z) => z.action)).toEqual([
       "App eingetragen",
       "verbunden",
       "neu verbunden",
+      "unbezahlt-freigegeben",
     ]);
   }, 60_000);
 

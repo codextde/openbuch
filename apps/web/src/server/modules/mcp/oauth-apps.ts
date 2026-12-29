@@ -92,6 +92,10 @@ type TokenSpalten = Pick<typeof t.$inferInsert, "tokenHash" | "accessExpiresAt" 
  * Änderungsprotokoll hängen an ihr, und die alten Tokens gelten sofort nicht mehr.
  */
 export async function verbindeApp(tx: Tx, client: { id: string; name: string }, userId: string, erteilt: Erteilt, spalten: TokenSpalten, now: Date) {
+  // Dasselbe Ereignis wie beim Anlegen eines Tokens (createMcpToken)
+  const unbezahlt = async (id: string) => {
+    if (erteilt.finalizeUnpaid) await tokenEvent(tx, userId, "api", id, "unbezahlt-freigegeben", userId);
+  };
   const [bisher] = await tx.select({ id: t.id, responsibleId: t.responsibleId }).from(t).where(verbindung(client.id, now)).for("update").limit(1);
   if (bisher) {
     await tx
@@ -99,13 +103,14 @@ export async function verbindeApp(tx: Tx, client: { id: string; name: string }, 
       .set({ ...erteilt, ...spalten, previousRefreshHash: null, responsibleId: userId })
       .where(eq(t.id, bisher.id));
     await tokenEvent(tx, userId, "api", bisher.id, "neu verbunden", userId, bisher.responsibleId);
-    return;
+    return unbezahlt(bisher.id);
   }
   const [created] = await tx
     .insert(t)
     .values({ name: client.name, oauthClientId: client.id, createdBy: userId, responsibleId: userId, prefix: "OAuth", createdAt: now, ...erteilt, ...spalten })
     .returning({ id: t.id });
   await tokenEvent(tx, userId, "api", created!.id, "verbunden", userId);
+  await unbezahlt(created!.id);
 }
 
 /* ---------- Apps in den Einstellungen ---------- */
