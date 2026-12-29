@@ -1,6 +1,9 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { parseSync } from "vite";
-import { quelltextUmbenennen, textUmbenennen, unberuehrt } from "./marke.ts";
+import { quelltextUmbenennen, standardfarbe, textUmbenennen, unberuehrt } from "./marke.ts";
 
 const parse = (code: string) => parseSync("x.tsx", code).program;
 
@@ -46,4 +49,13 @@ test("ausgenommen sind nur Austauschformate, Tests und eigene Dateien", () => {
   expect(unberuehrt("/srv/openbuch/packages/core/src/index.ts")).toBe(false);
   for (const datei of ["web/src/openbuch/Herkunft.tsx", "web/openbuch/marke.ts", "web/src/server/modules/archiv/export-readme.ts", "web/src/lib/x.test.ts"])
     expect(unberuehrt(`/srv/openbuch/apps/${datei}`)).toBe(true);
+});
+
+test("die Farbe ab Werk ist Ozean, im Quelltext steht weiter Wald", async () => {
+  const web = fileURLToPath(new URL("../", import.meta.url));
+  const gebaut = async (datei: string) => standardfarbe(await readFile(join(web, datei), "utf8"), `/srv/openbuch/apps/web/${datei}`);
+  expect(await gebaut("src/lib/theme.ts")).toContain('DEFAULT_THEME: ThemeId = "ozean"');
+  expect(await gebaut("src/routes/__root.tsx")).toContain("#131C2B");
+  expect(standardfarbe("x", "/srv/openbuch/apps/web/src/lib/x.ts")).toBe("x");
+  expect(() => standardfarbe("x", "/srv/openbuch/apps/web/src/lib/theme.ts")).toThrow("Farbe ab Werk");
 });
