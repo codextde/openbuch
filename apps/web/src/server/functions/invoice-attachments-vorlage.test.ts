@@ -1,8 +1,10 @@
 import { expect, it, vi } from "vitest";
+import { freigeben, RECHT_FEHLT } from "../../openbuch/rechte/freigabe.ts";
 import { RecurringError } from "../modules/rechnungen/recurring-error.ts";
+import { FUNKTIONEN } from "../rechte/zuordnung.ts";
 import { removeInvoiceAttachmentFn, uploadInvoiceAttachments } from "./invoice-attachments.ts";
 
-const { always, once, remove } = vi.hoisted(() => ({ always: vi.fn(), once: vi.fn(), remove: vi.fn() }));
+const { always, once, remove, standard } = vi.hoisted(() => ({ always: vi.fn(), once: vi.fn(), remove: vi.fn(), standard: vi.fn() }));
 
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
@@ -23,7 +25,7 @@ vi.mock("../modules/rechnungen/index.ts", async () => {
     addRecurringAttachment: always,
     addNextInvoiceAttachment: once,
     addQuoteAttachment: unused,
-    addQuoteDefaultAttachment: unused,
+    addQuoteDefaultAttachment: standard,
     attachDeliveryNoteToInvoice: unused,
     deliveryNotesForInvoice: unused,
     listQuoteDefaultAttachments: unused,
@@ -61,4 +63,21 @@ it.each(["vorlage", "vorlage-naechste"])("%s: „vertrieb“ hängt nichts an un
   await expect(aufruf(uploadInvoiceAttachments, { files: [new File(["x"], "fremd.pdf")] })).rejects.toThrow("Anhänge an Vorlagen ändert der Inhaber.");
   await expect(aufruf(removeInvoiceAttachmentFn, { id: "agb" })).rejects.toThrow("Anhänge an Vorlagen ändert der Inhaber.");
   for (const aktion of [always, once, remove]) expect(aktion).not.toHaveBeenCalled();
+});
+
+it("Standardanhänge ändert, wer „Einstellungen“ hat; Anhänge an Belegen verlangen „Verkauf“", async () => {
+  for (const name of ["uploadInvoiceAttachments", "removeInvoiceAttachmentFn"])
+    expect(freigeben({ role: "mitarbeiter", rechte: { einstellungen: "bearbeiten" } }, "vertrieb", FUNKTIONEN[`invoice-attachments:${name}`], "bearbeiten")).toEqual({
+      ansicht: "inhaber",
+      nurLesen: false,
+    });
+  standard.mockResolvedValue({ id: "neu" });
+  const context = { user: { id: "u", role: "inhaber", konto: "mitarbeiter", rechte: { einstellungen: "bearbeiten" } } };
+  const hochladen = (kind: string) =>
+    (uploadInvoiceAttachments as unknown as (input: unknown) => Promise<unknown>)({
+      data: { kind, ownerId: "beleg-1", files: [new File(["x"], "AGB.pdf")] },
+      context,
+    });
+  expect(await hochladen("standard")).toMatchObject({ results: [{ filename: "AGB.pdf", id: "neu" }] });
+  for (const kind of ["rechnung", "angebot", "vorlage"]) await expect(hochladen(kind), kind).rejects.toThrow(RECHT_FEHLT);
 });

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { UserError } from "../errors.ts";
 import { formDateien } from "../teil-upload.ts";
 import { authMiddleware, verkaufMiddleware } from "../middleware.ts";
-import { hatRecht } from "../rechte/konto.ts";
+import { hatRecht, verlangeRecht } from "../rechte/konto.ts";
 import type { SessionUser } from "../rollen.ts";
 import { draftVersionSchema } from "./schemas.ts";
 import { deliverSoon } from "../modules/ablage/index.ts";
@@ -67,6 +67,8 @@ const ACTIONS: Record<AttachmentKind, Actions> = {
 /** „vertrieb“ (#607): Anhänge an Angeboten und Rechnungsentwürfen; Standardanhänge sind eine Einstellung, Vorlagen ändert der Inhaber */
 async function pruefeAnhang(user: SessionUser, kind: AttachmentKind, ownerId: string) {
   if (kind === "standard" && hatRecht(user, "einstellungen")) return;
+  // Die Funktionen lassen auch „Einstellungen“ zu, aber nur für die Standardanhänge
+  if (kind !== "standard" && (user.konto ?? user.role) !== "vertrieb") verlangeRecht(user, "verkauf");
   if (kind !== "standard" && hatRecht(user, "festschreiben")) return;
   if (kind === "standard") throw new UserError("Standardanhänge ändert der Inhaber.");
   if (kind === "vorlage" || kind === "vorlage-naechste") throw new UserError("Anhänge an Vorlagen ändert der Inhaber.");

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { BEREICHE } from "../../openbuch/rechte/bereiche.ts";
 import { angabeLesen, FESTE_ANGABEN, freigeben } from "../../openbuch/rechte/freigabe.ts";
 import { SEITEN } from "../../openbuch/rechte/seiten.ts";
+import { darfHochladen } from "./konto.ts";
 import { bereichDerFunktion, bereichDerRoute, FUNKTIONEN, ROUTEN } from "./zuordnung.ts";
 
 /*
@@ -123,6 +124,32 @@ describe("Zuordnung der Server Functions und Routen zu Bereichen", () => {
     expect(sendet.length).toBeGreaterThan(8);
     for (const [id, angabe] of sendet)
       for (const gruppe of angabe.split(" ")) expect(gruppe === "inhaber" || gruppe.split("+").includes("elster"), `${id}: ${angabe}`).toBe(true);
+  });
+
+  it("wer ein Formular mit Dateien abschicken darf, darf sie auch über /api/hochladen in Teilen hochladen", () => {
+    // Dateien prüft jede Funktion selbst oder mit einem Helfer aus server/functions
+    const codes = readdirSync(join(server, "functions"))
+      .filter((datei) => datei.endsWith(".ts") && !datei.endsWith(".test.ts"))
+      .map((datei) => ({ datei: datei.replace(/\.ts$/, ""), code: readFileSync(join(server, "functions", datei), "utf8") }));
+    const helfer = codes.flatMap(({ code }) =>
+      code
+        .split(/\n(?=(?:export )?(?:async )?(?:function|const) )/)
+        .filter((teil) => teil.includes("instanceof FormData") && !teil.includes("createServerFn("))
+        .map((teil) => teil.match(/(?:function|const) (\w+)/)![1]!),
+    );
+    const mitDateien = codes.flatMap(({ datei, code }) =>
+      [...code.matchAll(/export const (\w+) = createServerFn\(([\s\S]*?)\.handler\(/g)]
+        .filter(([, , kette]) => kette!.includes("instanceof FormData") || helfer.some((name) => new RegExp(`\\b${name}\\b`).test(kette!)))
+        .map(([, name]) => `${datei}:${name}`),
+    );
+    expect(mitDateien.length).toBeGreaterThan(35);
+    expect(mitDateien).toContain("lohnbuero:lohnbuchungBuchenFn");
+    for (const id of mitDateien.filter((id) => FUNKTIONEN[id] !== "inhaber"))
+      for (const gruppe of angabeLesen(FUNKTIONEN[id]!)!) {
+        const konto = { role: "mitarbeiter" as const, rechte: Object.fromEntries(gruppe.map(({ bereich }) => [bereich, "bearbeiten" as const])) };
+        expect(freigeben(konto, "inhaber", ROUTEN.hochladen, "bearbeiten"), `${id} mit ${JSON.stringify(konto.rechte)}`).not.toBeNull();
+        expect(darfHochladen(konto), id).toBe(true);
+      }
   });
 
   it("was bucht, verlangt „buchen“, nicht nur „belege“", () => {
