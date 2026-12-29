@@ -2,6 +2,7 @@ import { quoteEditProblem } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import type { Quote } from "./quote-draft-schema.ts";
+import { kontaktIdZumBeleg } from "./beleg-zuordnen.ts";
 import { QuoteError } from "./quote-error.ts";
 import { einmaligSql, recurringIdSql, replacedBySql } from "./quotes-read.ts";
 
@@ -22,7 +23,8 @@ export async function lockDraft(tx: Tx, id: string): Promise<Quote> {
 /**
  * Sperrt ein Angebot, mit der Nummer der Revision, die es ersetzt (#1570). Die Revision sperrt beim Festschreiben die
  * ersetzte Fassung (quote-revision.ts). replacedBy kommt aus einer eigenen Anweisung nach der Sperre: Unter READ COMMITTED
- * sieht erst sie eine Revision, die festgeschrieben wurde, während diese Transaktion auf die Sperre wartete.
+ * sieht erst sie eine Revision, die festgeschrieben wurde, während diese Transaktion auf die Sperre wartete. contactId ist der
+ * Kontakt, zu dem das Angebot heute gehört.
  */
 export async function lockQuote(
   tx: Tx,
@@ -36,6 +38,7 @@ export async function lockQuote(
     .where(eq(schema.quotes.id, id));
   return {
     ...quote,
+    contactId: await kontaktIdZumBeleg(quote, tx),
     replacedBy: next?.replacedBy ?? null,
     recurringId: next?.recurringId ?? null,
     nurLaufend: next?.nurLaufend ?? false,

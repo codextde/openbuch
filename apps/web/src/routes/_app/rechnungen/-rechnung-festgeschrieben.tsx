@@ -22,6 +22,7 @@ import { RechnungKopf } from "./-rechnung-kopf.tsx";
 import { RechnungAngaben } from "./-rechnung-angaben.tsx";
 import { RechnungWeiteres } from "./-rechnung-weiteres.tsx";
 import { Mahnverlauf } from "./-rechnung-mahnungen.tsx";
+import { AlsKontaktSpeichern } from "../../../components/kontakte/AlsKontaktSpeichern.tsx";
 import { Ratenzahlung } from "./-rechnung-raten.tsx";
 
 const route = getRouteApi("/_app/rechnungen/$id");
@@ -68,6 +69,7 @@ export function FinalInvoice({ data }: { data: Detail }) {
         <PdfVorschau src={`/api/rechnung/${invoice.id}/pdf`} title={`PDF der ${belegartWorte(invoice.documentType).wort} ${invoice.number}`} />
         <div className="stack">
           <RechnungAngaben data={data} cancelled={cancelled} />
+          {inhaber && data.contact?.systemkontakt && data.empfaenger && <AlsKontaktSpeichern art="rechnung" id={invoice.id} empfaenger={data.empfaenger} />}
 
           <MailKarte
             data={data}

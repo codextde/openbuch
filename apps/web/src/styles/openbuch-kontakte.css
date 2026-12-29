@@ -1,0 +1,36 @@
+/* Kontakte in OpenBuch: Auswahl in der Liste, Zusammenführen, Kundenkonto */
+.kontakt-auswahl { gap: 12px; }
+.kontakt-auswahl-leiste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+/* Umgebrochen am Handy bleibt die Aktion rechts: Ihr Menü klappt nach links auf */
+.kontakt-auswahl-leiste > .actions { margin-left: auto; }
+.kontakt-ausgelassen { display: grid; gap: 4px; }
+label.table-row.contact-cols { cursor: pointer; }
+label.table-row.contact-cols:hover { background: var(--ground); }
+.contact-cols.mit-wahl { grid-template-columns: 28px minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) 200px; }
+@media (max-width: 720px) {
+  .contact-cols.mit-wahl { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .contact-cols.mit-wahl > :nth-child(2) { display: block; }
+  .contact-cols.mit-wahl > :nth-child(3), .contact-cols.mit-wahl > :nth-child(5) { display: none; }
+}
+.dubletten-zeile { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr); padding-block: 8px; }
+.kontakt-paar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.kontakt-seite { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: var(--control-radius); cursor: pointer; }
+.kontakt-seite:has(:checked) { border-color: var(--accent); }
+.kontakt-seite > span { display: grid; gap: 4px; min-width: 0; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+.vergleich-zeile { grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr); padding-block: 8px; }
+.vergleich-zeile .checkbox { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .dubletten-zeile, .kontakt-paar, .vergleich-zeile { grid-template-columns: minmax(0, 1fr); }
+  .dubletten-zeile, .vergleich-zeile { gap: 4px; }
+}
+.konto-seiten { margin-bottom: 16px; }
+/* Am Handy stehen Beginn und Ende nebeneinander, die Bewegungen darunter */
+@media (max-width: 720px) {
+  .konto-kacheln > .card:last-child:nth-child(odd) { grid-column: auto; }
+}
+.konto-summen { gap: 4px 12px; font-size: 16px; }
+.csv-vorlage { margin: 0; }
+.csv-aenderungen { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.csv-aenderungen del { color: var(--muted); }
+.csv-aenderungen ins { text-decoration: none; font-weight: 500; }
+.csv-einheiten { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }

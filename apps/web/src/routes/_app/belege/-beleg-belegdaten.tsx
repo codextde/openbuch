@@ -9,6 +9,7 @@ import type { DocumentFormState } from "./-beleg-zustand.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 import { Leistung } from "./-beleg-weitere-angaben.tsx";
 import { Bezahlung } from "./-beleg-bezahlung.tsx";
+import { lieferantHinweis } from "./-beleg-lieferant.tsx";
 import { BelegUmsaetze } from "./-beleg-umsaetze.tsx";
 import type { UmsatzAmBeleg } from "./-beleg-umsatz.ts";
 import { BelegUmsatzsteuer } from "../../../components/BelegUmsatzsteuer.tsx";
@@ -162,7 +163,7 @@ function Lieferant({ f, data }: { f: DocumentFormState; data: Detail }) {
           </>
         }
         className="bd-lieferant"
-        hint={supplierContactId ? "Aus den Kontakten gewählt." : undefined}
+        hint={lieferantHinweis(f, data)}
       >
         {(control) => (
           // Ohne eigene Box im Raster: nur die Marke für die Fundstelle (#2028)

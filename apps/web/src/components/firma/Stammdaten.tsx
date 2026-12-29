@@ -64,6 +64,9 @@ export function Unternehmen({
       >
         {(control) => <input {...control} name="weeeNummer" defaultValue={company.weeeNummer} placeholder="DE 12345678" maxLength={40} />}
       </Field>
+      <Field label="GLN" hint="Globale Lokationsnummer mit 13 Ziffern, falls ein Kunde sie verlangt. Steht nur in der E-Rechnung (BT-29).">
+        {(control) => <input {...control} name="gln" defaultValue={company.gln} inputMode="numeric" maxLength={20} />}
+      </Field>
       <Field
         label="Gründungsdatum"
         hint="Datum, an dem du deine unternehmerische Tätigkeit aufgenommen hast. War eine GmbH oder UG als Vorgesellschaft schon ab der Beurkundung nach außen tätig, der Tag der Beurkundung."

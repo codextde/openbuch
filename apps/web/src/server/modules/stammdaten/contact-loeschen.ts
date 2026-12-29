@@ -3,6 +3,7 @@ import type { PgColumn } from "drizzle-orm/pg-core";
 import { withActor } from "../../db/actor.ts";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
 import { dauereinnahmen } from "../../db/openbuch/belege.ts";
+import { belegKontakte, kontaktangaben } from "../../db/openbuch/kontakte.ts";
 import { ContactError } from "./contact-feldpruefung.ts";
 
 /*
@@ -30,6 +31,8 @@ export const CONTACT_REFERENCES: { label: string; columns: PgColumn[] }[] = [
   { label: "DATEV-Export", columns: [schema.datevPersonenkonten.contactId] },
   { label: "E-Mails", columns: [schema.mailLog.contactId] },
   { label: "Altbestand", columns: [schema.legacyOrderDocuments.contactId, schema.legacyDunnings.contactId, schema.lexofficeVouchers.contactId] },
+  { label: "Belege an die Laufkundschaft", columns: [belegKontakte.contactId] },
+  { label: "zusammengeführte Kontakte", columns: [kontaktangaben.zusammengefuehrtIn, kontaktangaben.datevKontakt] },
 ];
 
 /** Verweise in JSON, ohne Fremdschlüssel: die Store-Gesellschaft einer App-Store-Anbindung und der Kunde einer Ausgangsrechnung, die noch zum Übernehmen wartet */
@@ -67,10 +70,15 @@ export async function deleteContact(actor: string, id: string): Promise<void> {
     if (!contact) throw new ContactError("Kontakt nicht gefunden.");
     const usage = await contactUsage(id, tx);
     if (usage.length > 0) throw new ContactError(`„${contact.name}“ lässt sich nur archivieren, denn darauf verweisen: ${usage.join(", ")}.`);
-    await tx.delete(schema.contactPersons).where(eq(schema.contactPersons.contactId, id));
-    await tx.delete(schema.contactNotes).where(eq(schema.contactNotes.contactId, id));
-    await tx.delete(schema.contacts).where(eq(schema.contacts.id, id));
+    await kontaktEntfernen(tx, id);
   });
+}
+
+/** Der Kontakt und was mit ihm geht; ob er sich löschen lässt, prüft der Aufrufer (contactUsage) */
+export async function kontaktEntfernen(tx: Tx, id: string): Promise<void> {
+  await tx.delete(schema.contactPersons).where(eq(schema.contactPersons.contactId, id));
+  await tx.delete(schema.contactNotes).where(eq(schema.contactNotes.contactId, id));
+  await tx.delete(schema.contacts).where(eq(schema.contacts.id, id));
 }
 
 /**

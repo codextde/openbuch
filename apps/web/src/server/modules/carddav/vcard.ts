@@ -1,4 +1,4 @@
-import { faltZeile, textWert, type KommunikationEintrag } from "@haben/core";
+import { faltZeile, textWert, type KommunikationEintrag, type Personenname } from "@haben/core";
 import { nurXmlZeichen } from "./dav-xml.ts";
 
 /*
@@ -9,6 +9,8 @@ import { nurXmlZeichen } from "./dav-xml.ts";
 export interface KontaktFuerKarte {
   id: string;
   name: string;
+  /** Name in Teilen: Die Karte steht dann für eine Person statt für eine Firma */
+  person?: Personenname | null;
   kundennummer: string | null;
   adresszusatz: string;
   strasse: string;
@@ -21,6 +23,7 @@ export interface KontaktFuerKarte {
 export interface PersonFuerKarte {
   id: string;
   name: string;
+  person?: Personenname | null;
   email: string;
   telefon: string;
   funktion: string;
@@ -65,6 +68,9 @@ function anschrift(kontakt: KontaktFuerKarte): string | null {
   return `ADR;TYPE=WORK:${teile.map((teil) => textWert(teil.trim())).join(";")}`;
 }
 
+/** Nachname; Vorname; weitere Vornamen; Präfix; Suffix (RFC 2426, 3.1.2) */
+const namensZeile = ({ titel, vorname, nachname }: Personenname) => `N:${textWert(nachname)};${textWert(vorname)};;${textWert(titel)};`;
+
 /**
  * Karte eines Kontakts. Haben führt den Namen in einem Feld, ohne Vor- und Nachname; als Firma (ORG mit
  * X-ABShowAs:COMPANY) zeigt das Handy ihn so, wie er in Haben steht. X-ABShowAs ist keine RFC, sondern die Kennzeichnung,
@@ -75,9 +81,7 @@ export function kontaktKarte(kontakt: KontaktFuerKarte): string {
   return karte([
     `UID:${kontakt.id}`,
     `FN:${name}`,
-    "N:;;;;",
-    `ORG:${name}`,
-    "X-ABShowAs:COMPANY",
+    ...(kontakt.person ? [namensZeile(kontakt.person)] : ["N:;;;;", `ORG:${name}`, "X-ABShowAs:COMPANY"]),
     ...kontaktwegZeilen(kontakt.kommunikation),
     anschrift(kontakt),
     kontakt.kundennummer?.trim() ? `NOTE:${textWert(`Kundennummer ${kontakt.kundennummer.trim()}`)}` : null,
@@ -100,12 +104,11 @@ function namensTeile(name: string): { nachname: string; vorname: string } {
 /** Karte eines Ansprechpartners: die Person mit der Firma als ORG, damit ein Anruf Name und Firma zeigt */
 export function personKarte(person: PersonFuerKarte): string {
   const name = textWert(person.name.trim());
-  const { nachname, vorname } = namensTeile(person.name);
+  const teile = person.person ?? { anrede: "", titel: "", ...namensTeile(person.name) };
   return karte([
     `UID:${person.id}`,
     `FN:${name}`,
-    // Nachname; Vorname; weitere Vornamen; Präfix; Suffix (RFC 2426, 3.1.2)
-    `N:${textWert(nachname)};${textWert(vorname)};;;`,
+    namensZeile(teile),
     `ORG:${textWert(person.firma.trim())}`,
     person.funktion.trim() ? `TITLE:${textWert(person.funktion.trim())}` : null,
     person.telefon.trim() ? `TEL;TYPE=WORK,VOICE:${einzeilig(person.telefon)}` : null,

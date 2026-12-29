@@ -275,6 +275,7 @@ type Blattvorlage =
   | "zaehlprotokoll-kasse.typ"
   | "stundennachweis.typ"
   | "offene-rechnungen.typ"
+  | "kontokorrent.typ"
   | "ratenzahlung.typ"
   | "openbuch-blatt.typ";
 

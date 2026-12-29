@@ -3,6 +3,7 @@ import { and, asc, gte, lt } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { contactNameOf } from "../stammdaten/index.ts";
 import { csv, iso, json } from "./csv.ts";
+import { kontaktangabenFiles } from "./export-kontaktangaben.ts";
 import type { ArchiveFile } from "./export-zip.ts";
 import { berlinStart } from "./jahr.ts";
 
@@ -48,6 +49,7 @@ export async function* kontaktFiles(year: number): AsyncGenerator<ArchiveFile> {
     ),
     compress: true,
   };
+  yield* kontaktangabenFiles();
   yield* bankverbindungFiles();
   yield* ustIdBestaetigungFiles(year);
 }

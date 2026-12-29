@@ -1,4 +1,4 @@
-import { fixedRate, type OutgoingTaxDetails, type TaxTreatment, zahlungsVorgabe } from "@haben/core";
+import { fixedRate, mitEmpfaenger, type OutgoingTaxDetails, type TaxTreatment, zahlungsVorgabe } from "@haben/core";
 import { useMemo } from "react";
 import { flushSync } from "react-dom";
 import { POSITIONS_FELDER, positionsSchluessel } from "../lib/editor-lines.ts";
@@ -7,6 +7,7 @@ import { kostenNachWechsel, kostenstellenDesProfils } from "../lib/marken-kosten
 import { referenzenNachKundenwechsel } from "../lib/referenzen.ts";
 import { texteImProfil } from "../lib/standard-texte.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
+import { abschlagPasst, rechnungsVorgabe } from "../lib/empfaenger.ts";
 import { steuerBeiKundenwechsel, vorgewaehlterAnsprechpartner } from "../lib/invoice.ts";
 import type { ContactChoice } from "./ContactCombobox.tsx";
 import type { SavedContact } from "./ContactForm.tsx";
@@ -22,7 +23,9 @@ import type { InvoiceEditorState } from "./use-invoice-editor-state.ts";
 
 export function useInvoiceEditorFigures(state: InvoiceEditorState) {
   const { aufklappen, contactId, contacts, setAttempted } = state;
-  const contact = contacts.find((c) => c.id === contactId) ?? null;
+  // Mit eigenem Empfänger rechnen Steuer, Kleinbetrag und Prüfungen mit dessen Anschrift
+  const stammkontakt = contacts.find((c) => c.id === contactId) ?? null;
+  const contact = stammkontakt && mitEmpfaenger(stammkontakt, state.empfaenger);
   const contactChoices: ContactChoice[] = useMemo(
     () =>
       contacts.map((c) => ({
@@ -73,6 +76,7 @@ export function useInvoiceEditorFigures(state: InvoiceEditorState) {
 
   return {
     contact,
+    stammkontakt,
     contactChoices,
     vorgabeHinweis,
     euKunde,
@@ -193,8 +197,10 @@ function editorChoices(state: InvoiceEditorState, schluss: boolean, lastschrift:
   } = state;
   const { choosePaymentTerm, zahlungNachKunde } = zahlungszielChoices(state, zahlungsziel);
   /** Schlussrechnung zu einem Angebot: dessen Abschläge vorschlagen, sonst alle offenen des Kunden */
-  const suggestedDeducts = (forQuote: string, forContact = contactId) =>
-    abschlaege.filter((a) => a.contactId === forContact && (!forQuote || a.quoteId === forQuote)).map((a) => a.id);
+  const suggestedDeducts = (forQuote: string, forContact = contactId) => {
+    const beleg = { contactId: forContact, quoteId: forQuote, empfaenger: forContact === contactId ? state.empfaenger : null };
+    return abschlaege.filter((a) => abschlagPasst(a, beleg) && (!forQuote || a.quoteId === forQuote)).map((a) => a.id);
+  };
 
   function chooseTreatment(value: TaxTreatment) {
     setSteuerFest(true);
@@ -249,6 +255,7 @@ function editorChoices(state: InvoiceEditorState, schluss: boolean, lastschrift:
     }
     // Lieferanschrift (#913)
     if (value !== contactId) setDelivery(deliveryNachKundenwechsel(delivery, contacts.find((c) => c.id === value)?.lieferanschriften));
+    if (value !== contactId) state.setEmpfaenger(rechnungsVorgabe(contacts.find((c) => c.id === value)?.lieferanschriften));
     if (chosen?.defaultFormat) setFormat(chosen.defaultFormat);
     else if (chosen?.leitwegId) setFormat("xrechnung-cii");
     if (chosen) setLanguage(chosen.language ?? "de");

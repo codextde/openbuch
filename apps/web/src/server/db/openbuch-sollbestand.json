@@ -52,6 +52,34 @@
         "function": "public.haben_openbuch_beleg_dateien_schutz()"
       },
       {
+        "table": "public.openbuch_beleg_empfaenger",
+        "name": "openbuch_beleg_empfaenger_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_beleg_empfaenger_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_beleg_empfaenger FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_beleg_empfaenger",
+        "name": "openbuch_beleg_empfaenger_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_beleg_empfaenger_no_truncate BEFORE TRUNCATE ON public.openbuch_beleg_empfaenger FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_beleg_kontakte",
+        "name": "openbuch_beleg_kontakte_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_beleg_kontakte_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_beleg_kontakte FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_beleg_kontakte",
+        "name": "openbuch_beleg_kontakte_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_beleg_kontakte_no_truncate BEFORE TRUNCATE ON public.openbuch_beleg_kontakte FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_beleg_seiten",
         "name": "openbuch_beleg_seiten_audit",
         "enabled": "O",
@@ -127,6 +155,62 @@
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_e_rechnung_pruefungen_no_truncate BEFORE TRUNCATE ON public.openbuch_e_rechnung_pruefungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_kontakt_aliase",
+        "name": "openbuch_kontakt_aliase_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kontakt_aliase_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_kontakt_aliase FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_kontakt_aliase",
+        "name": "openbuch_kontakt_aliase_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kontakt_aliase_no_truncate BEFORE TRUNCATE ON public.openbuch_kontakt_aliase FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_kontaktangaben",
+        "name": "openbuch_kontaktangaben_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kontaktangaben_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_kontaktangaben FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_kontaktangaben",
+        "name": "openbuch_kontaktangaben_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kontaktangaben_no_truncate BEFORE TRUNCATE ON public.openbuch_kontaktangaben FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_lieferanten_erkennung",
+        "name": "openbuch_lieferanten_erkennung_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lieferanten_erkennung_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_lieferanten_erkennung FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lieferanten_erkennung",
+        "name": "openbuch_lieferanten_erkennung_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lieferanten_erkennung_no_truncate BEFORE TRUNCATE ON public.openbuch_lieferanten_erkennung FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_personenangaben",
+        "name": "openbuch_personenangaben_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personenangaben_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_personenangaben FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_personenangaben",
+        "name": "openbuch_personenangaben_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personenangaben_no_truncate BEFORE TRUNCATE ON public.openbuch_personenangaben FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
       }
     ]
   },
@@ -148,6 +232,22 @@
         "securityDefiner": false,
         "sourceHash": "fee93b1ec6547cb61773a0fe8f16880cc3a1ceaf196dbb9abb5b9e21460817b4",
         "definitionHash": "f8feb106ee94c12ed4597966454cf2afdadb6249e6853a4a203044ecd4f9c365"
+      },
+      {
+        "name": "public.haben_openbuch_datev_kontakt(kontakt uuid, konto_rolle text)",
+        "config": [],
+        "language": "sql",
+        "securityDefiner": false,
+        "sourceHash": "ee15d138f3368a8e14a955f06defa8e7fc00666cd70a1e0abcc3035cdaf68a9f",
+        "definitionHash": "ae8488bbc5995fdb3ec39aeafef444318981db36272c202d9f5fa159352cf9ff"
+      },
+      {
+        "name": "public.haben_openbuch_kontakt(beleg uuid, kontakt uuid)",
+        "config": [],
+        "language": "sql",
+        "securityDefiner": false,
+        "sourceHash": "d7c8171224404d8bf13181ba244610287658ba177e76213267b463dcba35f9ca",
+        "definitionHash": "7bda54fbd9f318a67753e4dd113a29fb02977d56f08901e911ee233585715315"
       }
     ]
   },
