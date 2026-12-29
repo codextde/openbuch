@@ -7,7 +7,8 @@
 #   bash deploy/tests/einrichten.sh <präfix> <tag>    etwa ghcr.io/codextde 0.20.0-amd64
 #
 # Images und Vorlagen kommen aus einer eigenen Registry und einem Ordner, wie sonst von ghcr.io und GitHub. Projektname,
-# Volumes und Ordner sind eigene; am Ende ist alles davon wieder weg. BEHALTEN=ja lässt die Installation stehen.
+# Volumes und Ordner sind eigene; am Ende ist alles davon wieder weg, bis auf ein leeres Volume ohne Namen, das das
+# PostgreSQL-Image anlegt. BEHALTEN=ja lässt die Installation stehen.
 set -euo pipefail
 praefix="$1" tag="$2"
 deploy="$(cd "$(dirname "$0")/.." && pwd)"
