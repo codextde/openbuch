@@ -1,14 +1,16 @@
+import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import {
   arbeitsanteilProblem,
+  type Belegbedingung,
   computeInvoice,
   documentDiscountProblem,
   formatEuro,
   groupedQuoteLineNumbers,
   inMillis,
   LINE_QUANTITY_MAX,
-  lineAmount,
   lineDiscountProblem,
   outgoingTaxIssues,
+  pricedAmount,
   treatmentIssues,
   UNITS,
 } from "@haben/core";
@@ -20,9 +22,11 @@ import { formatDate } from "../../../lib/format.ts";
 import { datumImBereich } from "../../../lib/jahre.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { artikelbezuege } from "../../db/openbuch/positionen.ts";
 import { UserError } from "../../errors.ts";
 import { today as germanToday } from "../../today.ts";
 import {
+  bedingungFuerKunden,
   contactRoleProblem,
   heutigerKontaktVon,
   loadCompany,
@@ -34,6 +38,7 @@ import {
   type Company,
   heutigeKontaktId,
 } from "../stammdaten/index.ts";
+import { angebotsangaben, bestaetigungsangaben } from "./belegangaben.ts";
 import { bestaetigungMitPlatzhaltern } from "./beleg-platzhalter.ts";
 import { invoiceDraftLineSchema } from "./draft-line.ts";
 import { effectivePriceMode } from "./draft-schema.ts";
@@ -58,7 +63,7 @@ export const directConfirmationSchema = z.strictObject({
   lines: z
     .array(invoiceDraftLineSchema.omit({ kost1Id: true, kost2Id: true, ownAccountId: true }).strict())
     .min(1, "Mindestens eine Position eintragen.")
-    .max(200),
+    .max(BELEG_POSITIONEN_MAX),
   serviceFrom: fields.serviceFrom.optional(),
   serviceTo: fields.serviceTo.optional(),
   buyerOrderReference: fields.buyerOrderReference,
@@ -74,7 +79,7 @@ export const directConfirmationSchema = z.strictObject({
 });
 
 const selectedQuantitySchema = z.strictObject({
-  position: z.int().min(1).max(200).describe("Nummer der Position im Angebot"),
+  position: z.int().min(1).max(BELEG_POSITIONEN_MAX).describe("Nummer der Position im Angebot"),
   quantity: inMillis(z.int().min(1).max(LINE_QUANTITY_MAX)).describe("Bestätigte Menge in Tausendsteln: 1 Stück = 1000"),
 });
 export const confirmationFromQuoteSchema = z.strictObject({
@@ -83,7 +88,7 @@ export const confirmationFromQuoteSchema = z.strictObject({
   lines: z
     .array(selectedQuantitySchema)
     .min(1, "Mindestens eine Position bestätigen.")
-    .max(200)
+    .max(BELEG_POSITIONEN_MAX)
     .optional()
     .describe("Nur diese Positionen mit dieser Menge; fehlt = alle gewählten in voller Menge"),
   buyerOrderReference: z.string().trim().max(100, "Höchstens 100 Zeichen").optional().describe("Bestellnummer des Kunden (BT-13); fehlt = die des Angebots"),
@@ -99,7 +104,7 @@ function checkLines(input: DirectInput) {
   if (input.serviceFrom && input.serviceTo && input.serviceFrom > input.serviceTo) {
     throw new OrderConfirmationError("Der Leistungszeitraum endet vor seinem Beginn.");
   }
-  const absoluteSum = input.lines.reduce((sum, line) => sum + Math.abs(lineAmount(line.quantity, line.unitPrice)), 0);
+  const absoluteSum = input.lines.reduce((sum, line) => sum + Math.abs(pricedAmount(line.quantity, line)), 0);
   if (absoluteSum > 2_000_000_000) throw new OrderConfirmationError(`Die Zeilenbeträge dürfen zusammen höchstens ${formatEuro(2_000_000_000)} betragen.`);
   for (const [index, line] of input.lines.entries()) {
     const problem = lineDiscountProblem(line) ?? arbeitsanteilProblem(line);
@@ -167,6 +172,13 @@ async function directContent(tx: Tx, company: Company, standard: { kopf: string;
   };
 }
 
+/** Ohne Angebot: Zahlungsbedingung aus der Eingabe, sonst die Vorgabe des Kunden */
+async function directDocument(tx: Tx, company: Company, input: DirectInput, gewaehlt: Belegbedingung | null | undefined) {
+  const content = await directContent(tx, company, await standardTexte("auftragsbestaetigung", null, tx), input);
+  const paymentTerm = gewaehlt === undefined ? await bedingungFuerKunden(tx, input.contactId) : gewaehlt;
+  return { content: { ...content, ...bestaetigungsangaben({ paymentTerm, dateKind: null }, content.language) }, paymentTerm };
+}
+
 async function quoteContent(tx: Tx, company: Company, input: FromQuoteInput, issueDate: string, selection?: number[]) {
   const accepted = await acceptedQuote(input.quoteId, tx);
   const decidedOn = germanToday(accepted.quote.decidedAt);
@@ -189,13 +201,19 @@ async function quoteContent(tx: Tx, company: Company, input: FromQuoteInput, iss
   } = await confirmationQuoteDocument(tx, { ...accepted, quote }, company, quantities);
   // Die Zeilen folgen der Reihenfolge des Angebots, also in derselben Reihenfolge wie die bestätigten Positionen
   const confirmed = new Set(quantities?.map((q) => q.position));
-  const quotePositions = ordered.filter((line) => !quantities || confirmed.has(line.position)).map((line) => line.position);
+  const bestaetigt = ordered.filter((line) => !quantities || confirmed.has(line.position));
+  const { paymentTerm } = await angebotsangaben(tx, accepted.quote.id);
   return {
     contactId: accepted.quote.contactId,
+    paymentTerm,
     content: { ...content, quoteReference: { number, issueDate: quoteDate } } satisfies ConfirmationContent,
-    quotePositions,
+    quotePositions: bestaetigt.map((line) => line.position),
+    artikel: await artikelbezuege(tx, bestaetigt),
   };
 }
+
+/** `paymentTerm` nennt das Formular ohne Angebot; fehlt = Vorgabe des Kunden */
+type Schluessel = { reference: ExternalReference } | { id: string; selection?: number[]; paymentTerm?: Belegbedingung | null | undefined };
 
 const table = schema.orderConfirmations;
 const summaryColumns = {
@@ -222,12 +240,7 @@ function byReference(reference: ExternalReference) {
  * Nummer und PDF werden gemeinsam abgelegt. Die Sperre der Bestätigungen schützt Wiederholungen, die Nummer kommt wie bei
  * Rechnungen aus dem Nummernkreis (number-counter.ts, #3610): erst gelesen, dann das PDF, dann verbraucht.
  */
-export async function createOrderConfirmation(
-  actor: string,
-  input: OrderConfirmationInput,
-  today: string,
-  key: { reference: ExternalReference } | { id: string; selection?: number[] },
-) {
+export async function createOrderConfirmation(actor: string, input: OrderConfirmationInput, today: string, key: Schluessel) {
   return withActor(actor, (tx) => createOrderConfirmationInTransaction(tx, input, today, key));
 }
 
@@ -236,7 +249,7 @@ export async function createOrderConfirmationInTransaction(
   tx: Tx,
   input: OrderConfirmationInput,
   today: string,
-  key: { reference: ExternalReference } | { id: string; selection?: number[] },
+  key: Schluessel,
   archivedQuote?: ConfirmationContent["quoteReference"],
 ) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext('haben.auftragsbestaetigungen'))`);
@@ -249,13 +262,14 @@ export async function createOrderConfirmationInTransaction(
   const company = await loadCompany(tx);
   const issues = sellerIssues(company, false);
   if (issues.length > 0) throw new OrderConfirmationError(`Firmendaten: ${issues.join(" · ")}.`);
-  const { content, contactId, quotePositions } =
+  const { content, contactId, quotePositions, paymentTerm, artikel } =
     "quoteId" in input
       ? await quoteContent(tx, company, input, issueDate, "reference" in key ? undefined : key.selection)
       : {
-          content: await directContent(tx, company, await standardTexte("auftragsbestaetigung", null, tx), input),
+          ...(await directDocument(tx, company, input, "id" in key ? key.paymentTerm : undefined)),
           contactId: await heutigeKontaktId(input.contactId, tx),
           quotePositions: undefined,
+          artikel: await artikelbezuege(tx, input.lines),
         };
   if (content.lines.length === 0) throw new OrderConfirmationError("Keine Positionen bestätigt.");
   if (content.totals.gross < 0) throw new OrderConfirmationError("Die Auftragssumme darf nicht negativ sein.");
@@ -282,7 +296,11 @@ export async function createOrderConfirmationInTransaction(
       contactId,
       quoteId,
       // Erst gespeichert, nicht gedruckt: Die Vorlage bekommt nur die Felder des Vertrags
-      document: quotePositions ? { ...document, lines: document.lines.map((line, i) => ({ ...line, quotePosition: quotePositions[i]! })) } : document,
+      document: {
+        ...document,
+        lines: document.lines.map((line, i) => ({ ...line, ...(quotePositions ? { quotePosition: quotePositions[i]! } : {}), ...artikel[i] })),
+        ...(paymentTerm ? { paymentTerm } : {}),
+      },
       pdfSha256,
     })
     .returning(summaryColumns);

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ArticlePrefill } from "./ArticleForm.tsx";
 
-vi.mock("../server/functions/articles.ts", () => ({ saveArticle: () => undefined }));
+vi.mock("../server/functions/articles.ts", () => ({ saveArticle: () => undefined, getArticleNumber: () => undefined }));
 vi.mock("@tanstack/react-router", async (original) => ({ ...(await original<typeof import("@tanstack/react-router")>()), useRouter: () => ({}) }));
 vi.mock("@tanstack/react-start", async (original) => ({ ...(await original<typeof import("@tanstack/react-start")>()), useServerFn: () => vi.fn() }));
 

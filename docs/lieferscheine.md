@@ -14,7 +14,7 @@ Lieferscheine legst du an einer festgeschriebenen Auftragsbestätigung an, belie
 
 Entwürfe legt auch eine Integration über die [REST-API](api-lieferscheine.md#lieferscheine) an; die zu einer Rechnung schreibt sie mit eigenem Recht auch [fest](api-lieferscheine.md#lieferschein-zur-rechnung):
 
-- **Entwurf:** Er übernimmt die Positionen mit der noch offenen Menge und als Fußtext den [Standard-Textbaustein](rechnungen-texte.md#standard-je-belegart).
+- **Entwurf:** Er übernimmt die Positionen mit der noch offenen Menge und als Kopf- und Fußtext den [Standard-Textbaustein](rechnungen-texte.md#standard-je-belegart).
 
     Überschriften und Textzeilen der Bestätigung kommen mit; du siehst sie in der Vorschau und änderst sie hier nicht.
 
@@ -124,8 +124,8 @@ An eine Rechnung an denselben Kunden hängst du sein PDF im Entwurf mit [Liefers
 
 Getrennt abrechnen musst du Lieferscheine
 
-- deren Bestätigungen sich in Währung, Preisart, Umsatzsteuer, Art der Leistung an [Privatkunden in anderen EU-Ländern](rechnungen-eu-privatkunden.md), Sprache oder Gesamtrabatt unterscheiden;
-- ohne Bestätigung neben einer mit Gesamtrabatt oder mit einer anderen Umsatzsteuer, als eine neue Rechnung an den Kunden [vorschlägt](rechnungen-umsatzsteuer.md#umsatzsteuer-vom-kunden);
+- deren Bestätigungen sich in Währung, Preisart, Umsatzsteuer, Art der Leistung an [Privatkunden in anderen EU-Ländern](rechnungen-eu-privatkunden.md), Sprache, Gesamtrabatt oder [Zahlungsbedingung](zahlungsbedingungen.md) unterscheiden;
+- ohne Bestätigung neben einer mit Gesamtrabatt oder mit einer anderen Umsatzsteuer oder Zahlungsbedingung, als eine neue Rechnung an den Kunden [vorschlägt](rechnungen-umsatzsteuer.md#umsatzsteuer-vom-kunden);
 - mit verschiedenen [Markenprofilen](beleggestaltung-marken.md#markenprofile);
 - bei [Soll-Versteuerung](umsatzsteuer-kennzahlen.md#leistungstag-bei-soll-versteuerung) aus verschiedenen [Voranmeldungszeiträumen](umsatzsteuer-zeitraum.md#voranmeldungszeitraum), ohne Voranmeldung aus verschiedenen Jahren: Die Steuer entsteht mit Ablauf des Zeitraums, in dem du lieferst ([§ 13 Abs. 1 Nr. 1 Buchst. a UStG](https://www.gesetze-im-internet.de/ustg_1980/__13.html)). Als Kleinunternehmer entfällt das;
 - aus einem Jahr als Kleinunternehmer und einem mit Regelbesteuerung.

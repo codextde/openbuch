@@ -240,6 +240,7 @@ export function draftInput(editor: InvoiceEditorFigures): DraftInput {
     paidOn: alreadyPaid ? paidOn || null : null,
     // Unvollständige Positionen fallen weg, ihre Überschrift und Zwischensumme gehen an die Nachbarn (#2084)
     // Bilder der Artikel gibt es nur im Angebot (#3342)
+    extras: { ...editor.angaben, paymentTerm: editor.bedingung },
     lines: keepLayout(parsed, (l) => l.valid).map(
       ({ valid: _valid, discountError: _error, kind: _kind, imageSha256: _bild, hideImage: _ohneBild, ...line }) => line,
     ),
@@ -264,6 +265,7 @@ export function quoteDraftInput(editor: InvoiceEditorFigures) {
     propertyRetention: _propertyRetention,
     defaultKost1Id: _kost1,
     defaultKost2Id: _kost2,
+    extras: _angaben,
     ...common
   } = draftInput(editor);
   const quoteLines = keepLayout(parsed, (l) => l.valid).map(
@@ -275,5 +277,7 @@ export function quoteDraftInput(editor: InvoiceEditorFigures) {
     TAX_TREATMENTS[common.taxTreatment ?? "regulaer"].vatPayable &&
     parsed.some((line) => line.valid && countsInTotal({ kind: line.kind ?? null, recurring: line.recurring }) && line.taxRate > 0);
   const rows = common.currency === "EUR" || !germanVat ? plan.rows : [];
-  return { ...common, ...laufzeit, lines: quoteLines, validUntil, paymentPlan: rows, paymentPlanInConfirmation: rows.length > 0 && planInConfirmation };
+  const { title, dateKind } = editor.angaben;
+  const extras = { paymentTerm: editor.bedingung, title, dateKind };
+  return { ...common, ...laufzeit, extras, lines: quoteLines, validUntil, paymentPlan: rows, paymentPlanInConfirmation: rows.length > 0 && planInConfirmation };
 }

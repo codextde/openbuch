@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type postgres from "postgres";
 import { testClient } from "./test-db-client.ts";
-import { captureVorlage, parseFastLeeren, readVorlageStand, tryFastReset } from "./test-db-vorlage.ts";
+import { captureVorlage, mitOpenbuchTabellen, parseFastLeeren, readVorlageStand, tryFastReset } from "./test-db-vorlage.ts";
 import { databaseName, setTestEnv, testDatabaseUrl, withDatabase, workerDocumentsPath } from "./test-umgebung.ts";
 
 export { testDatabaseUrl };
@@ -145,8 +145,8 @@ export async function setupTestDb(options: SetupTestDbOptions = {}): Promise<pos
 export function leeren(sql: postgres.Sql) {
   return async (strings: TemplateStringsArray, ...values: never[]): Promise<void> => {
     if (!/^\s*truncate\s/i.test(strings[0] ?? "")) throw new Error("leeren ist nur für TRUNCATE gedacht");
-    const raw = strings.join("");
     const vorlage = values.length === 0 ? readVorlageStand() : null;
+    const raw = vorlage ? mitOpenbuchTabellen(strings.join(""), vorlage) : strings.join("");
     const fast = vorlage ? parseFastLeeren(raw, vorlage) : null;
     await sql.begin(async (tx) => {
       await tx`set local session_replication_role = replica`;
@@ -158,9 +158,8 @@ export function leeren(sql: postgres.Sql) {
             if (seq.ownedTable && tableSet.has(seq.ownedTable)) await tx`select setval(${`public."${seq.name}"`}, ${seq.startValue}::bigint, false)`;
           }
         }
-      } else {
-        await tx(strings, ...values);
-      }
+      } else if (vorlage) await tx.unsafe(raw);
+      else await tx(strings, ...values);
       const hasChain = fast ? fast.tables.includes("audit_chain") : /\baudit_chain\b/.test(raw);
       const hasLog = fast ? fast.tables.includes("audit_log") : /\baudit_log\b/.test(raw);
       if (hasChain) await tx`insert into audit_chain (id, seq, hash) values (1, 0, haben_audit_genesis())`;

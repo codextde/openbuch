@@ -164,7 +164,7 @@ function MailKarte({
   return (
     <section className="card" aria-labelledby="mail-heading">
       <h2 id="mail-heading">Per E-Mail</h2>
-      <MailVerlauf mails={data.mails} titel={(m) => (m.kind === "rechnung" ? titleOf(invoice) : m.kind === "mahnung" ? "Mahnung" : "Ratenzahlung")} />
+      <MailVerlauf mails={data.mails} titel={(m) => (m.kind === "rechnung" ? titleOf(data) : m.kind === "mahnung" ? "Mahnung" : "Ratenzahlung")} />
       <NoticeBanner notice={notice} />
       {scheduledMail && !formOffen && (
         <ScheduledMailEntry
@@ -191,7 +191,7 @@ function MailKarte({
       ) : isOpen(scheduledMail) ? null : (
         <div className="actions">
           <button type="button" id={OPEN_MAIL_ID} className={primaer ? "btn btn-primary" : "btn"} onClick={onSend}>
-            {versendet(data.mails) ? "Erneut senden" : `${titleOf(invoice)} senden`}
+            {versendet(data.mails) ? "Erneut senden" : `${titleOf(data)} senden`}
           </button>
         </div>
       )}

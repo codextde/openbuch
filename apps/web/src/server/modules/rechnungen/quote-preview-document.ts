@@ -1,4 +1,4 @@
-import { arbeitskostenImBeleg, orderRateAmounts, planSchedule, type UnitLabel } from "@haben/core";
+import { arbeitskostenImBeleg, exactField, orderRateAmounts, planSchedule, type UnitLabel } from "@haben/core";
 import type { Buyer, Letterhead, QuoteDocument, Seller } from "@haben/dokumente";
 import { db } from "../../db/index.ts";
 import { documentDeliveryAddress } from "./delivery-address.ts";
@@ -32,6 +32,7 @@ export async function quotePreviewDocument(input: PreviewInput, seller: Seller, 
       quantity: line.quantity,
       unit: line.unit as UnitLabel,
       unitPrice: line.unitPrice,
+      ...exactField(line),
       taxRate: line.taxRate,
       net: calc.lineNets[index]!,
       ...(line.discount ? { discount: line.discount } : {}),

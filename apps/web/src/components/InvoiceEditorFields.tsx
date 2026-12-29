@@ -14,6 +14,7 @@ import { OutgoingTaxFields } from "./OutgoingTaxFields.tsx";
 import { OHNE_RECHNUNGSDATUM, PaymentMethodFields, PaymentTermField } from "./PaymentMethodFields.tsx";
 import { Select } from "./Select.tsx";
 import { SkontoFields } from "./SkontoFields.tsx";
+import { InvoiceBedingung, ZahlungscodesFelder } from "../openbuch/belegangaben/EditorFelder.tsx";
 import type { ContactOption } from "./invoice-editor-types.ts";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 
@@ -168,6 +169,7 @@ export function InvoicePaymentFields({ editor }: { editor: InvoiceEditorModel })
   const vertrieb = useVertrieb();
   return (
     <>
+      <InvoiceBedingung editor={editor} />
       {!quote && !alreadyPaid && (
         <PaymentTermField
           value={paymentTermDays}
@@ -193,6 +195,7 @@ export function InvoicePaymentFields({ editor }: { editor: InvoiceEditorModel })
           }}
         />
       )}
+      <ZahlungscodesFelder editor={editor} />
     </>
   );
 }

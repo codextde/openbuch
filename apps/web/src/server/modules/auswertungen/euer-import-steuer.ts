@@ -66,9 +66,7 @@ export function jedesSteuerkontoZaehlt(b: Buchung): boolean {
  * aus. In übernommenen Journalen bleibt der Empfänger offen (docs/auswertungen-uebernahme.md).
  */
 export const istOssZahlung = ({ kontenrahmen: kr, sourceType, zeilen }: Buchung): boolean =>
-  sourceType !== "import" &&
-  zeilen.some((z) => z.account === ACCOUNTS[kr].ossZahlung) &&
-  saldo(zeilen.filter((z) => erfolgOderZahlung(kr, z.account))) !== 0;
+  sourceType !== "import" && zeilen.some((z) => z.account === ACCOUNTS[kr].ossZahlung) && saldo(zeilen.filter((z) => erfolgOderZahlung(kr, z.account))) !== 0;
 
 /** Saldenvortrag mit Umsatzsteuer, die erst eine Umbuchung zählt, und das Jahr, ab dem er bezahlt ist */
 interface Vortrag {

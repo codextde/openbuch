@@ -1,6 +1,7 @@
-import { discountedLineAmount, discountFromColumns } from "@haben/core";
+import { discountedLineAmount, discountFromColumns, exactOf, type ExactPrice } from "@haben/core";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
+import { invoiceLineExtraFields } from "../../db/openbuch/positionen.ts";
 import { cancelledIds } from "./cancelled-invoices.ts";
 import { billsConfirmation, confirmationOfLine } from "./delivery-note-billed.ts";
 import { momentOf } from "./predecessors.ts";
@@ -29,6 +30,7 @@ type Zeile = {
   unit: string;
   quantity: number;
   unitPrice: number;
+  unitPriceExact: ExactPrice | null;
   discountPercent: number | null;
   discountAmount: number | null;
   /** Abzug eines Abschlags: zählt nicht zur Grundlage des Gesamtrabatts */
@@ -37,7 +39,12 @@ type Zeile = {
 
 /** Zeilenbetrag nach Positionsrabatt im Preismodus des Belegs */
 const betrag = (z: Zeile) =>
-  discountedLineAmount({ quantity: z.quantity, unitPrice: z.unitPrice, discount: discountFromColumns(z.discountPercent, z.discountAmount) });
+  discountedLineAmount({
+    quantity: z.quantity,
+    unitPrice: z.unitPrice,
+    unitPriceExact: z.unitPriceExact,
+    discount: discountFromColumns(z.discountPercent, z.discountAmount),
+  });
 
 interface Mengenaenderung {
   invoiceId: string;
@@ -54,7 +61,7 @@ function nachGesamtrabatt(beleg: Beleg, zeilen: Zeile[]): number {
   return beleg.discountAmount !== null && summe !== 0 ? 1 - Math.abs(beleg.discountAmount / summe) : 1;
 }
 
-const vorzeichen = (z: Zeile) => Math.sign(z.quantity * z.unitPrice);
+const vorzeichen = (z: Zeile) => Math.sign(z.quantity * exactOf(z));
 
 /** Von Hand ergänzt und berechnet: eine Zeile einer Korrektur, die nichts zurücknimmt */
 const istNeu = (z: Zeile) => z.confirmationPosition === null && !z.deductionOf && vorzeichen(z) > 0;
@@ -140,6 +147,7 @@ export async function correctedQuantities(q: Db | Tx, confirmationId: string, lo
       unit: l.unit,
       quantity: l.quantity,
       unitPrice: l.unitPrice,
+      unitPriceExact: invoiceLineExtraFields.unitPriceExact,
       discountPercent: l.discountPercent,
       discountAmount: l.discountAmount,
       deductionOf: l.deductionOf,

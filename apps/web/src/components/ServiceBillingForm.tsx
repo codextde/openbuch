@@ -1,4 +1,4 @@
-import { discountLabel, formatDuration, formatEuro, formatQuantity } from "@haben/core";
+import { discountLabel, formatDuration, formatEuro, formatQuantity, formatUnitPrice } from "@haben/core";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -102,9 +102,9 @@ export function ServiceBillingForm({
             netto
           </div>
           {result.lines.map((line) => (
-            <div key={`${line.articleId ?? ""} ${line.rateCents}`} className="small muted">
+            <div key={`${line.articleId ?? ""} ${line.rateExact ?? line.rateCents}`} className="small muted">
               Position: {line.articleId && `${articles.find((a) => a.id === line.articleId)?.description}, `}
-              {formatQuantity(line.quantity)} Std. zu {formatEuro(line.rateCents)}
+              {formatQuantity(line.quantity)} Std. zu {formatUnitPrice({ unitPrice: line.rateCents, unitPriceExact: line.rateExact })}
               {line.discount && `, Rabatt ${discountLabel(line.discount)}`}
               {line.projects.length > 0 && ` · ${line.projects.join(", ")}`}
             </div>

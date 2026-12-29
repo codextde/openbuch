@@ -21,7 +21,7 @@ import {
 } from "@haben/core";
 import { land } from "../lib/land.ts";
 import { type FormEvent, type ReactNode, useState } from "react";
-import { positionenFehler } from "../lib/editor-lines.ts";
+import { ohnePreise, positionenFehler } from "../lib/editor-lines.ts";
 import { formatDate } from "../lib/format.ts";
 import { pflichtfelderDerVorlage } from "../lib/pflichtfelder-editor.ts";
 import { kostenstellenDesProfils, type ProfilKostenstellen } from "../lib/marken-kostenstellen.ts";
@@ -41,12 +41,15 @@ import { type FormState, RecurringDetails, RecurringPreview, RecurringSchedule }
 import { type LineState, lineState, type ParsedLine, parseLine, type RecurringLine } from "./RecurringLines.tsx";
 import { useArbeitskostenSchalter } from "./ArbeitskostenField.tsx";
 import { SerienKostenstellen } from "./RecurringKostenstellen.tsx";
+import { KontaktAenderungen } from "../openbuch/positionen/KontaktAenderungen.tsx";
 import { RecurringLinesCard } from "./RecurringLinesCard.tsx";
 import { RecurringSheet } from "./RecurringSheet.tsx";
 import type { KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
 import type { TextBlockOption } from "./TextBlockField.tsx";
 import type { MarkenprofilOption } from "./ContactWeitereAngaben.tsx";
 import { useAbschnitte } from "./use-abschnitte.ts";
+import { type Belegvorgaben, OHNE_VORGABEN, preisartFuer, VORLAGE_WIE_KUNDE, type Vorlagenangaben } from "../openbuch/belegangaben/vorgaben.ts";
+import { titelProblem } from "../lib/belegtitel.ts";
 import { useVorlageSteuer, vorlageZuTun, type VorlageVorgaben } from "./use-vorlage-steuer.ts";
 
 export type RecurringValues = {
@@ -79,6 +82,8 @@ export type RecurringValues = {
   contactPersonId: string | null;
   /** Laufzeit und Kündigung des Vertrags (#4050), alles freiwillig */
   laufzeit: Vertragslaufzeit;
+  /** Eigene Zahlungsbedingung, Titel und QR-Codes; fehlt = wie beim Kunden */
+  extras?: Vorlagenangaben;
 } & ReferenzWerte;
 
 /** ID des Formulars: Speichern steht im Seitenkopf (`form`) */
@@ -107,6 +112,8 @@ type RecurringFormProps = {
   kleinunternehmer: boolean;
   /** Ab wann die Steuer des Ziellands gilt (One-Stop-Shop) */
   ossWechsel?: readonly OssWechsel[];
+  /** Zahlungsbedingungen zur Auswahl und Vorgaben je Kunde */
+  vorgaben?: Belegvorgaben;
   busy: boolean;
   run: Aktion;
   /** Vorschau der nächsten Rechnung (#3829); ihr Knopf steht im Seitenkopf */
@@ -138,6 +145,7 @@ export function RecurringForm({
   markenprofile = [],
   kleinunternehmer,
   ossWechsel,
+  vorgaben = OHNE_VORGABEN,
   busy,
   run,
   preview,
@@ -169,6 +177,13 @@ export function RecurringForm({
     setLines,
   });
 
+  /** Netto oder brutto folgt in einer neuen Vorlage dem Kunden, solange dort seine Vorgabe und noch kein Preis steht */
+  const kundeWaehlen: typeof chooseContact = (contactId, ...rest) => {
+    const folgt = !initial.contactId && ohnePreise(lines) && v.priceMode === preisartFuer(vorgaben, v.contactId);
+    if (folgt) set({ priceMode: preisartFuer(vorgaben, contactId) });
+    chooseContact(contactId, ...rest);
+  };
+
   const kunde = contacts.find((c) => c.id === v.contactId);
   const stand = vorlageStand(v, lines, articles, kleinunternehmer, { kunde, wechsel: ossWechsel });
   const { zeroRateOnly, oss, ossSaetze, grossPrices, parsed, taxNote, fehler, valid, werte, termin, beendetAm } = stand;
@@ -196,13 +211,16 @@ export function RecurringForm({
           {/* Gesperrt, solange gespeichert wird: Danach baut die Seite das Formular mit dem neuen `updatedAt` im `key` neu auf,
               und was man bis dahin tippt, ginge verloren (#1793) */}
           <fieldset className="stack fieldset-plain" disabled={busy}>
+            {anhaenge && (
+              <KontaktAenderungen art="vorlage" id={anhaenge.id} contactId={v.contactId} onZahlungsziel={(paymentTermDays) => set({ paymentTermDays })} />
+            )}
             <RecurringDetails
               v={v}
               set={set}
               error={error}
               contacts={contacts}
               contactHint={vorgabeHinweis}
-              onChooseContact={chooseContact}
+              onChooseContact={kundeWaehlen}
               onCreateContact={setNewContactName}
               contactPersons={contactPersons}
               markenprofile={markenprofile}
@@ -230,6 +248,7 @@ export function RecurringForm({
               abschnitt={abschnitte.abschnitt}
               arbeitskosten={arbeitskosten}
               setArbeitskosten={setArbeitskosten}
+              bedingungen={vorgaben.bedingungen}
               anhaenge={anhaenge}
               kostenstellen={<SerienKostenstellen v={v} kostenstellen={kostenstellen} lines={lines} setLines={setLines} vorgabe={vorgabe} />}
             />
@@ -242,8 +261,8 @@ export function RecurringForm({
         <NewContactDialog
           rolle="kunde"
           name={newContactName}
-          onSaved={(saved) => chooseContact(saved.id, saved)}
-          onPickExisting={(contactId) => chooseContact(contactId)}
+          onSaved={(saved) => kundeWaehlen(saved.id, saved)}
+          onPickExisting={(contactId) => kundeWaehlen(contactId)}
           onClose={() => setNewContactName(null)}
         />
       </div>
@@ -278,11 +297,8 @@ function vorlageStand(v: FormState, lines: LineState[], articles: ArticleOption[
   const parsed = lines.map((line) => parseLine(line, zeroRateOnly, ossSaetze));
   const oss = vorlageOss(v, parsed, kleinunternehmer, ossQuelle);
   const taxNote = v.taxTreatment === "steuerfrei" ? (section4Note(v.taxDetails?.exemption) ?? v.exemptionReason) : v.exemptionReason;
-  const {
-    recurrence,
-    schedule,
-    fehler: feldFehler,
-  } = recurringScheduleState(v, lines, [...outgoingTaxIssues(v.taxTreatment, v.taxDetails, kleinunternehmer, land.inland), ...oss.probleme], taxNote);
+  const steuerfehler = [...outgoingTaxIssues(v.taxTreatment, v.taxDetails, kleinunternehmer, land.inland), ...oss.probleme];
+  const { recurrence, schedule, fehler: feldFehler } = recurringScheduleState(v, lines, steuerfehler, taxNote);
   const fehler = { ...feldFehler, ...pflichtfelderDerVorlage(v, lines, articles) };
   const valid = parsed.length > 0 && parsed.every((l) => l.valid) && Object.values(fehler).every((e) => e === null);
   const werte = recurrence === null ? null : vorlageWerte(v, { recurrence, parsed, taxNote, grossPrices });
@@ -321,6 +337,7 @@ function formState({ lines: _lines, recurrence, ...values }: RecurringValues): F
   const preset = isRecurrence(recurrence);
   return {
     ...values,
+    extras: values.extras ?? VORLAGE_WIE_KUNDE,
     paymentTermDays: String(values.paymentTermDays),
     endDate: values.endDate ?? "",
     taxDetails: values.taxDetails ?? null,
@@ -360,6 +377,7 @@ function recurringErrors(v: FormState, lines: LineState[], taxIssues: string[], 
     term: !validTerm ? ZAHLUNGSZIEL_FEHLER : validDate && !invoiceRecurrenceDueDate(v.nextDate, term, null) ? RECURRING_DUE_DATE_ERROR : null,
     tax: taxIssues[0] ?? null,
     exemption: befreiungFehlt(v.taxTreatment, taxNote),
+    title: titelProblem("rechnung", v.extras.title),
     ...laufzeitErrors(v.laufzeit),
   };
 }

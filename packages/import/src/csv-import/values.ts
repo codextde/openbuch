@@ -1,4 +1,4 @@
-import { amountError, type Cents, normalizeTelefon, parseEuro, telefonProblem, UNITS, type UnitLabel } from "@haben/core";
+import { amountError, type Cents, normalizeTelefon, parseEuro, parseUnitPrice, telefonProblem, type UnitPrice, UNITS, type UnitLabel } from "@haben/core";
 import { parseDate } from "../text.ts";
 
 /**
@@ -23,6 +23,14 @@ export function parseImportAmount(raw: string, label: string): Parsed<Cents> {
     return fail(`${label}: „${raw}“ ist mehrdeutig; bitte mit Dezimalkomma schreiben wie 1.234,00`);
   }
   return ok(cents);
+}
+
+/** Einzelpreis wie parseImportAmount, dazu bis zu vier Nachkommastellen: „0,0185“ */
+export function parseImportPrice(raw: string, label: string): Parsed<UnitPrice> {
+  const price = parseUnitPrice(raw);
+  if (price?.unitPriceExact) return ok(price);
+  const cents = parseImportAmount(raw, label);
+  return cents.ok ? ok({ unitPrice: cents.value }) : cents;
 }
 
 /** Datum als TT.MM.JJJJ oder JJJJ-MM-TT; zweistellige Jahre sind bei Anschaffungen von 1999 oder 2099 nicht eindeutig */

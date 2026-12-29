@@ -39,6 +39,7 @@ import {
 } from "../modules/stammdaten/index.ts";
 import { LIEFERSCHEINE_JE_RECHNUNG } from "../../lib/lieferscheine-abrechnen.ts";
 import { db } from "../db/index.ts";
+import { lieferscheinEinleitung } from "../db/openbuch/lieferscheine.ts";
 import { today } from "../today.ts";
 import { detailId, draftVersionSchema } from "./schemas.ts";
 
@@ -69,6 +70,7 @@ export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
     const contact = contactId ? await getContact(contactId) : null;
     return {
       ...note,
+      intro: note.status === "draft" ? await lieferscheinEinleitung(db, data) : "",
       /** Stand des Entwurfs fürs Festschreiben (draft-version.ts) */
       version: note.status === "draft" ? version : null,
       lieferanschriften: contact?.contact.lieferanschriften ?? [],
@@ -80,11 +82,11 @@ export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
       // Kunde des Entwurfs, auch zur Auftragsbestätigung: Seine Textbausteine stehen im Fußtext zuerst
       customerContactId: contactId ?? null,
       freeChoices: note.status === "draft" && !note.confirmation ? await freeDraftChoices() : null,
-      // Bausteine für den Fußtext des Entwurfs (Kopftext hat der Lieferschein nicht)
+      // Bausteine für Kopf- und Fußtext des Entwurfs
       textBlocks:
         note.status === "draft"
           ? (await listTextBlocks())
-              .filter((block) => block.kind === "fuss")
+              .filter((block) => block.kind !== "zeile")
               .map(({ id, name, kind, text, contactId }) => ({ id, name, kind, text, contactId }))
           : [],
     };

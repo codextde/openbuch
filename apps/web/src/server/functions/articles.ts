@@ -5,11 +5,13 @@ import {
   articleInputSchema,
   createArticle,
   customerDiscountsSchema,
+  deleteArticles,
   discountsForContact,
   listCatalogArticles,
   listContactChoices,
-  setArticleArchived,
+  setArticlesArchived,
   updateArticle,
+  vorschlagArtikelnummer,
 } from "../modules/stammdaten/index.ts";
 import { authMiddleware, verkaufMiddleware } from "../middleware.ts";
 import { detailId } from "./schemas.ts";
@@ -50,10 +52,20 @@ export const saveArticle = createServerFn({ method: "POST" })
     return { id: row.id, imageSha256: row.imageSha256 };
   });
 
-export const archiveArticle = createServerFn({ method: "POST" })
+/** Vorschlag für die Nummer eines neuen Artikels, null ohne Nummernreihe */
+export const getArticleNumber = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .validator(z.object({ id: z.uuid(), archived: z.boolean() }))
-  .handler(async ({ data, context }) => {
-    await setArticleArchived(context.user.id, data.id, data.archived);
-    return { ok: true };
-  });
+  .handler(async () => ({ nummer: await vorschlagArtikelnummer() }));
+
+const auswahl = z.array(z.uuid()).min(1).max(5000);
+
+export const archiveArticles = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ ids: auswahl, archived: z.boolean() }))
+  .handler(async ({ data, context }) => ({ anzahl: await setArticlesArchived(context.user.id, data.ids, data.archived) }));
+
+/** Nur Artikel, die auf keinem Beleg stehen; die übrigen zählt `benutzt` */
+export const removeArticles = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ ids: auswahl }))
+  .handler(({ data, context }) => deleteArticles(context.user.id, data.ids));

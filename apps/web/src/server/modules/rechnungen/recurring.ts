@@ -24,6 +24,7 @@ import { contactPersonProblem, contactRoleProblem, laufkundschaftId, markenprofi
 import { effectivePriceMode } from "./draft-schema.ts";
 import { removeFiles, unusedFiles } from "./attachment-store.ts";
 import { recurringAttachmentFiles } from "./recurring-attachments.ts";
+import { speichereVorlagenangaben } from "./belegangaben.ts";
 import { RecurringConflict, RecurringError } from "./recurring-error.ts";
 import { outgoingTaxColumns } from "./tax-details.ts";
 
@@ -55,7 +56,7 @@ function checkDueDate({ nextDate, paymentTermDays }: Pick<RecurringInput, "nextD
 }
 
 function values(raw: RecurringInput) {
-  const { laufzeit, ...input } = recurringInputSchema.parse(raw);
+  const { laufzeit, extras: _angaben, ...input } = recurringInputSchema.parse(raw);
   checkDates(input.nextDate, input.endDate);
   checkCalendar(input);
   checkDueDate(input);
@@ -149,6 +150,7 @@ export async function createRecurring(actor: string, input: RecurringInput): Pro
       .insert(schema.recurringInvoices)
       .values({ ...row, ...ausAngebot })
       .returning();
+    await speichereVorlagenangaben(tx, created!.id, input.extras);
     return created!;
   });
 }
@@ -156,7 +158,10 @@ export async function createRecurring(actor: string, input: RecurringInput): Pro
 export async function updateRecurring(actor: string, id: string, input: RecurringInput): Promise<RecurringInvoice> {
   // Der Verweis auf das Angebot entsteht nur beim Anlegen
   const { quoteId: _, ...row } = { ...values(input), lastError: null };
-  const updated = await saveRecurringUpdate(actor, id, () => row);
+  const updated = await saveRecurringUpdate(actor, id, async (_previous, tx) => {
+    await speichereVorlagenangaben(tx, id, input.extras);
+    return row;
+  });
   if (!updated) throw new RecurringError("Vorlage nicht gefunden.");
   return updated;
 }

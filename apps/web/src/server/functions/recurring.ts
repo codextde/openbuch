@@ -2,6 +2,7 @@ import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
+  belegvorgaben,
   contactPersonOptions,
   contactsLastUsed,
   editorArticles,
@@ -29,16 +30,18 @@ import {
   runDueRecurring,
   updateRecurring,
   quoteTemplate,
+  vorlagenangaben,
 } from "../modules/rechnungen/index.ts";
 import { fastbillRecurringOrigin, mocoRecurringOrigin, sevdeskRecurringOrigin } from "../modules/archiv/index.ts";
 import { kleinunternehmerStand } from "../modules/auswertungen/index.ts";
 import { kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
+import { db } from "../db/index.ts";
 import { today } from "../today.ts";
 import { kuendigungAbhakenSchema } from "../../lib/vertragslaufzeit-eingabe.ts";
 import { detailId } from "./schemas.ts";
 
 async function formContext() {
-  const [company, textBlocks, units, contacts, lastUsed, kostenstellen, articles, markenprofile, contactPersons] = await Promise.all([
+  const [company, textBlocks, units, contacts, lastUsed, kostenstellen, articles, markenprofile, contactPersons, vorgaben] = await Promise.all([
     loadCompany(),
     listTextBlocks(),
     listUnits(),
@@ -48,10 +51,12 @@ async function formContext() {
     editorArticles(),
     markenprofileFuerEditor(),
     contactPersonOptions(),
+    belegvorgaben(),
   ]);
   return {
     /** Katalog wie im Rechnungseditor, mit den Rabatten je Kunde (#3826) */
     articles,
+    vorgaben,
     kostenstellen,
     /** Markenprofile (#245); die Auswahl erst ab dem zweiten */
     markenprofile: markenprofile.map(({ design: _design, logo: _logo, background: _background, ...profil }) => profil),
@@ -112,6 +117,7 @@ export const getRecurringDetail = createServerFn({ method: "GET" })
     const { contactId } = result.recurring;
     return {
       ...result,
+      extras: await vorlagenangaben(db, data),
       /** Auch archiviert, dann fehlt er in contacts */
       gespeicherterKunde: { id: contactId, ...kontaktReferenzen((await getContact(contactId))?.contact) },
       attachments: (await listRecurringAttachments(data)).map(({ id, filename, size, nextOnly }) => ({ id, filename, size, nextOnly })),

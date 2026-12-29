@@ -1,3 +1,4 @@
+import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import {
   fixedRate,
   ITEM_NUMBER_MAX,
@@ -7,6 +8,7 @@ import {
   LINE_UNIT_PRICE_MAX,
   QUOTE_LINE_KINDS,
   type TaxTreatment,
+  unitPriceFields,
 } from "@haben/core";
 import { z } from "zod";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -42,7 +44,7 @@ const positionFelder = {
     .refine((menge) => menge > 0 && menge <= LINE_QUANTITY_MAX / 1000, "Menge größer als 0")
     .describe("Menge, etwa 1.5"),
   einheit: z.string().trim().min(1).max(10).describe("Std., Tag, Monat, Stk., Psch., km oder eine eigene Einheit aus Haben"),
-  einzelpreis: dezimal(2, "Einzelpreis in Euro mit höchstens zwei Nachkommastellen")
+  einzelpreis: dezimal(4, "Einzelpreis in Euro mit höchstens vier Nachkommastellen")
     .refine((preis) => Math.abs(preis) <= LINE_UNIT_PRICE_MAX / 100, "Einzelpreis zu groß")
     .describe("Einzelpreis in Euro, netto oder brutto nach „preise“; ein Nachlass als Position mit negativem Preis"),
   steuersatz: z
@@ -51,7 +53,7 @@ const positionFelder = {
     .describe("Umsatzsteuer in Prozent. Ohne Angabe wie im Editor: 19, bei Kleinunternehmern und Kunden mit fester Besteuerung (etwa Reverse Charge) 0"),
 };
 
-const positionen = z.array(z.strictObject(positionFelder)).min(1).max(200);
+const positionen = z.array(z.strictObject(positionFelder)).min(1).max(BELEG_POSITIONEN_MAX);
 const angebotspositionen = z
   .array(
     z.strictObject({
@@ -63,7 +65,7 @@ const angebotspositionen = z
     }),
   )
   .min(1)
-  .max(200);
+  .max(BELEG_POSITIONEN_MAX);
 
 const felder = {
   kundeId: z.uuid().nullable().optional().describe("ID des Kunden aus dem Werkzeug „kontakte“. Fehlt er, bleibt der Entwurf ohne Kunde"),
@@ -144,7 +146,7 @@ export async function apiBody(entwurf: Entwurf, treatment?: TaxTreatment): Promi
         itemNumber: position.artikelnummer,
         quantity: festkomma(position.menge, 3),
         unit: position.einheit,
-        unitPrice: festkomma(position.einzelpreis, 2),
+        ...unitPriceFields(festkomma(position.einzelpreis, 4)!),
         taxRate: position.steuersatz === undefined ? satz : STEUERSAETZE[position.steuersatz],
         kind: position.art,
       }),

@@ -63,6 +63,8 @@ const eingaben = (recurring: Vorlage) => ({
 function RecurringDetailPage() {
   const {
     recurring,
+    extras,
+    vorgaben,
     attachments,
     gespeicherterKunde,
     invoices,
@@ -135,7 +137,7 @@ function RecurringDetailPage() {
       <RecurringForm
         // Mit Millisekunden: String(Date) endet bei der Sekunde, zwei Aktionen in derselben Sekunde ließen das Formular stehen
         key={recurring.updatedAt.toISOString()}
-        initial={eingaben(recurring)}
+        initial={{ ...eingaben(recurring), extras }}
         gespeicherterKunde={gespeicherterKunde}
         contacts={contacts}
         contactPersons={contactPersons}
@@ -146,6 +148,7 @@ function RecurringDetailPage() {
         markenprofile={markenprofile}
         kleinunternehmer={defaults.kleinunternehmer}
         ossWechsel={defaults.ossWechsel}
+        vorgaben={vorgaben}
         busy={busy}
         run={run}
         preview={preview}

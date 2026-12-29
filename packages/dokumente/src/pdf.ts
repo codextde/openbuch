@@ -13,8 +13,9 @@ import {
   pdfPaymentText,
   referenceMeta,
 } from "./format.ts";
+import { rechnungsleistung, rechnungstitel } from "./belegkopf.ts";
 import { mitZielland, ossHinweis } from "./oss-hinweis.ts";
-import { correctedTexts, invoiceKindTitle, texts, TEXTS, type Texts } from "./i18n.ts";
+import { correctedTexts, texts, TEXTS, type Texts } from "./i18n.ts";
 import { columnAmount, discountText, sheetLines } from "./positionen.ts";
 import { asDraft, draftFilename, type DraftPdf } from "./entwurf.ts";
 import { renderBilder, vorlagenBilder } from "./positionsbilder.ts";
@@ -156,18 +157,13 @@ export function documentPdfData<L extends InvoiceDocumentLine>(
 export function pdfData(doc: InvoiceDocument) {
   const { buyer } = doc;
   const t = texts(doc.language, doc.currency);
-  const title = invoiceKindTitle(t, doc);
+  const { title, art } = rechnungstitel(doc, t);
 
   const meta: ReturnType<typeof referenceMeta> = [
     { label: t.invoiceNumber, value: doc.number },
     { label: t.invoiceDate, value: t.date(doc.issueDate) },
   ];
-  if (doc.serviceFrom && doc.serviceTo && doc.serviceFrom !== doc.serviceTo) {
-    meta.push({ label: t.servicePeriod, value: t.period(doc.serviceFrom, doc.serviceTo) });
-  } else {
-    // Ohne eigenes Leistungsdatum gilt das Rechnungsdatum, wie im XML; ausgeschrieben, damit es auf dem Blatt steht
-    meta.push({ label: t.serviceDate, value: t.date(doc.serviceFrom ?? doc.serviceTo ?? doc.issueDate) });
-  }
+  meta.push(rechnungsleistung(doc, t));
   if (showsCustomerNumber(doc)) meta.push({ label: t.customerNumber, value: buyer.kundennummer! });
   if (buyer.unsereLieferantennummer) meta.push({ label: t.supplierNumber, value: buyer.unsereLieferantennummer });
   meta.push(...referenceMeta(doc.references, t));
@@ -199,6 +195,7 @@ export function pdfData(doc: InvoiceDocument) {
     doc.totals.gross > 0 &&
     account.iban &&
     doc.options?.giroCode !== false &&
+    !doc.noGiroCode &&
     !paid &&
     !collectedByDirectDebit(doc)
       ? girocodeSvg({
@@ -215,7 +212,7 @@ export function pdfData(doc: InvoiceDocument) {
     taxNote: [body.taxNote, doc.propertyRetention ? t.propertyRetention : null].filter(Boolean).join("\n") || null,
     docTitle: `${title} ${doc.number}`,
     title,
-    reference: doc.corrects ? correctedTexts(t, doc.corrects).reference(doc.corrects.number, t.date(doc.corrects.issueDate)) : null,
+    reference: doc.corrects ? correctedTexts(t, doc.corrects).reference(doc.corrects.number, t.date(doc.corrects.issueDate)) : art,
     meta,
     totals: { rows: totalRows, gross: { label: grossLabel(t.totalGross), value: t.money(doc.totals.gross) }, included, euroTax },
     payment: pdfPaymentText(doc, t),

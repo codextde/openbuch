@@ -39,13 +39,17 @@ Suche nach Name, Kundennummer oder Ort. Fehlt er, legst du ihn unten in der List
 
 Format, Zahlungsziel und Skonto kommen vom Kontakt, soweit dort eingetragen; hat er eine Leitweg-ID und kein Standardformat, stellt Haben auf XRechnung 3.0 (CII) um. Mit mehreren [Markenprofilen](beleggestaltung-marken.md#markenprofile) steht darunter **Markenprofil**, vorbelegt mit dem Profil des Kunden.
 
+Darunter nennt **Noch nicht berechnet** offene Angebote, Auftragsbestätigungen, Lieferscheine und Zeiteinträge des Kunden, solange der Entwurf leer ist. **Übernehmen** macht die Rechnung daraus.
+
 ### Datum und Leistungszeitraum
 
 **Rechnungsdatum** eintragen, optional **Leistung von** und **Leistung bis**. Sind beide leer, gilt das Rechnungsdatum als Leistungsdatum. Bei einer Zahlung vor der Leistung zählt der eingetragene Tag, siehe [Vorauszahlung](rechnungen-abschlaege.md#vorauszahlung-auf-normale-rechnungen).
 
+Wie das Datum auf dem Beleg heißt, etwa Lieferdatum, wählst du [darunter](belegtitel.md#leistungsdatum-oder-lieferdatum).
+
 ### Positionen
 
-**Position hinzufügen** übernimmt Einheit und Steuersatz der letzten Zeile. Rechts über den Positionen wählst du **Netto** oder **Brutto** (siehe [Netto- oder Bruttopreise](rechnungen-gliederung.md#nettopreise-oder-bruttopreise)); Vorgabe ist netto.
+**Position hinzufügen** übernimmt Einheit und Steuersatz der letzten Zeile. Weitere fügst du [mitten in der Liste oder aus einer Tabelle](rechnungen-positionen-einfuegen.md) ein. Rechts über den Positionen wählst du **Netto** oder **Brutto** (siehe [Netto- oder Bruttopreise](rechnungen-gliederung.md#nettopreise-oder-bruttopreise)); Vorgabe ist netto.
 
 Unter den Positionen fügen **Überschrift**, **Textzeile**, **Zwischensumme** und **Gesamtrabatt** die [Gliederung](rechnungen-gliederung.md#überschriften-textzeilen-zwischensummen-und-paketpreise) und den [Gesamtrabatt](rechnungen-gliederung.md#rabatte) an. Darunter stehen die Summen wie auf dem Blatt: Summe netto, Umsatzsteuer je Satz und Gesamtbetrag.
 
@@ -59,7 +63,7 @@ Was eine Vorgabe hat, steht unter den Positionen eingeklappt; die Überschrift n
 
 ### Zahlung
 
-**Zahlungsziel in Tagen** (ganze Tage von 0 bis 120, [vom Kunden](rechnungen-zahlung.md#zahlungsziel-vom-kunden) oder aus den Firmendaten) mit der [Fälligkeit](rechnungen-zahlung.md#fälligkeit), Zahlungsart, [Zahlungskonto](rechnungen-zahlungswege.md#zahlungskonto) und [Skonto](rechnungen-zahlung.md#skonto).
+Eine [Zahlungsbedingung](zahlungsbedingungen.md) füllt Ziel und Skonto auf einmal. Sonst **Zahlungsziel in Tagen** (ganze Tage von 0 bis 120, [vom Kunden](rechnungen-zahlung.md#zahlungsziel-vom-kunden) oder aus den Firmendaten) mit der [Fälligkeit](rechnungen-zahlung.md#fälligkeit), Zahlungsart, [Zahlungskonto](rechnungen-zahlungswege.md#zahlungskonto) und [Skonto](rechnungen-zahlung.md#skonto).
 
 Bei ungültigem Zahlungsziel bleibt die Fälligkeit auch in der Blattvorschau leer, bis du den Wert korrigierst.
 
@@ -73,7 +77,7 @@ Die [Umsatzsteuer](rechnungen-umsatzsteuer.md), im Normalfall „Regulär“, di
 
 ### Rechnungsart, E-Rechnung und Sprache
 
-**Rechnungsart** ([Abschlags- und Schlussrechnung](rechnungen-abschlaege.md#abschlags--und-schlussrechnung)), **E-Rechnungsformat** ([Format wählen](#format-wählen)), [Anhänge in die E-Rechnung](rechnungen-versenden.md#anhänge-in-der-e-rechnung) und **Sprache** ([Rechnungen auf Englisch](rechnungen-ausland.md#rechnungen-auf-englisch)).
+Ein [eigener Titel](belegtitel.md#eigener-titel) wie „Honorarnote“, **Rechnungsart** ([Abschlags- und Schlussrechnung](rechnungen-abschlaege.md#abschlags--und-schlussrechnung)), **E-Rechnungsformat** ([Format wählen](#format-wählen)), [Anhänge in die E-Rechnung](rechnungen-versenden.md#anhänge-in-der-e-rechnung) und **Sprache** ([Rechnungen auf Englisch](rechnungen-ausland.md#rechnungen-auf-englisch)).
 
 ## Format wählen
 
@@ -137,4 +141,4 @@ Haben prüft seine E-Rechnungen mit dem offiziellen KoSIT-Validator.
 
 </div>
 
-Außerdem: [Entwurf und Vorschau](rechnungen-entwurf.md), [Referenznummern und Lieferanschrift](rechnungen-angaben.md), [Fremdwährung und Englisch](rechnungen-ausland.md), [Entwürfe gemeinsam freigeben](rechnungen-freigeben.md), [Gutschrift an Lieferanten](rechnungen-gutschrift.md), [Artikel und Einheiten](rechnungen-artikel.md), [Textbausteine](rechnungen-texte.md), [Platzhalter](rechnungen-platzhalter.md), [Grenzen](rechnungen-grenzen.md).
+Außerdem: [Entwurf und Vorschau](rechnungen-entwurf.md), [Referenznummern und Lieferanschrift](rechnungen-angaben.md), [Fremdwährung und Englisch](rechnungen-ausland.md), [Entwürfe gemeinsam freigeben](rechnungen-freigeben.md), [Gutschrift an Lieferanten](rechnungen-gutschrift.md), [Artikel und Einheiten](rechnungen-artikel.md), [Artikel verwalten](artikel.md), [Titel und Leistungsdatum](belegtitel.md), [Zahlungsbedingungen](zahlungsbedingungen.md), [Textbausteine](rechnungen-texte.md), [Platzhalter](rechnungen-platzhalter.md), [Grenzen](rechnungen-grenzen.md).

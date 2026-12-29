@@ -1,4 +1,4 @@
-import { formatEuro, formatQuantityWithUnit } from "@haben/core";
+import { formatUnitPrice, formatQuantityWithUnit } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { formatDate } from "../lib/format.ts";
 import type { LineState } from "../lib/editor-lines.ts";
@@ -14,10 +14,10 @@ export const zeroHintId = (key: number) => `pos-null-${key}`;
 export const discountHintId = (key: number) => `pos-rabatt-${key}`;
 
 /** Hinweis unter einer Position der wiederkehrenden Rechnung: Sie hat kein Feld für den Rabatt je Kunde (`rabattNichtUebernommen`) */
-export function DiscountHint({ lineKey, rabatt, einzelpreis }: { lineKey: number } & RabattHinweis) {
+export function DiscountHint({ lineKey, rabatt, einzelpreis, unitPriceExact }: { lineKey: number } & RabattHinweis) {
   return (
     <p id={discountHintId(lineKey)} className="line-note small muted">
-      {`Für diesen Kunden gilt am Artikel ein Rabatt von ${rabatt}. Wiederkehrende Rechnungen ziehen ihn nicht ab: Soll er gelten, trag ${formatEuro(einzelpreis)} als Einzelpreis ein.`}
+      {`Für diesen Kunden gilt am Artikel ein Rabatt von ${rabatt}. Wiederkehrende Rechnungen ziehen ihn nicht ab: Soll er gelten, trag ${formatUnitPrice({ unitPrice: einzelpreis, unitPriceExact })} als Einzelpreis ein.`}
     </p>
   );
 }

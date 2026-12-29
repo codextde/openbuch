@@ -14,6 +14,7 @@ import {
   kalenderjahr,
   datumDeutsch,
 } from "@haben/core";
+import { exactMoney } from "./genauer-betrag.ts";
 import { LAUFEND } from "./i18n-laufend.ts";
 import { REFERENZ_TEXTE } from "./i18n-referenzen.ts";
 import type { InvoiceKind, InvoiceVariant } from "./types.ts";
@@ -32,9 +33,8 @@ const EN_UNITS: Record<UnitLabel, [string, string]> = {
   km: ["km", "km"],
 };
 
-/** Englischer Standardhinweis; null, wo die Behandlung keinen Hinweis hat (`note` in TAX_TREATMENTS) */
-const EN_NOTES: Record<TaxTreatment, string | null> = {
-  regulaer: null,
+/** Englischer Standardhinweis; Behandlungen ohne Hinweis (`note` in TAX_TREATMENTS) fehlen */
+const EN_NOTES: Record<Exclude<TaxTreatment, "regulaer" | `oss_${string}`>, string> = {
   reverse_charge: "Reverse charge: VAT liability of the recipient (Art. 196 VAT Directive).",
   bauleistung_13b: "Reverse charge: VAT liability of the recipient for construction services (§ 13b(2) No. 4, (5) UStG).",
   drittland: "Not taxable in Germany (place of supply outside the EU).",
@@ -44,9 +44,6 @@ const EN_NOTES: Record<TaxTreatment, string | null> = {
   steuerfrei: "VAT exempt under § 4 UStG.",
   steuerfrei_vorsteuer: "VAT exempt with input tax deduction under § 4 Nos. 2 to 7 UStG.",
   kleinunternehmer: "No VAT is charged under § 19 UStG (small business).",
-  oss_ware: null,
-  oss_digital: null,
-  oss_dienst: null,
   nicht_steuerbar: "Not taxable: genuine damages or documented dunning costs; no exchange of services (§ 1.3 German VAT Application Decree).",
 };
 
@@ -197,6 +194,8 @@ export const TEXTS = {
       return `${tag(from)}${monat(from)}${kalenderjahr(from)} – ${ende}`;
     },
     money: (cents: Cents) => formatEuro(cents),
+    /** Einzelpreis in Zehntausendsteln mit bis zu vier Nachkommastellen (exact-price.ts) */
+    exactMoney: exactMoney("de", "EUR"),
     rate: (rate: number) => formatRate(rate),
     quantity: (quantity: Millis, unit: string) => `${formatQuantity(quantity)} ${unit}`,
     note: (treatment: TaxTreatment, reason?: string | null) => treatmentNote(treatment, reason),
@@ -347,6 +346,7 @@ export const TEXTS = {
       return `${full[0]} – ${full[1]}`;
     },
     money: (cents: Cents) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" }).format(cents / 100),
+    exactMoney: exactMoney("en", "EUR"),
     rate: (rate: number) => `${rate / 100} %`,
     quantity: (quantity: Millis, unit: string) => {
       const value = quantity / 1000;
@@ -354,7 +354,8 @@ export const TEXTS = {
       const [one, many] = Object.hasOwn(EN_UNITS, unit) ? EN_UNITS[unit as UnitLabel] : [unit, unit];
       return `${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 3 }).format(value)} ${value === 1 ? one : many}`;
     },
-    note: (treatment: TaxTreatment, reason?: string | null) => (TAX_TREATMENTS[treatment].note === null ? null : reason?.trim() || EN_NOTES[treatment]),
+    note: (treatment: TaxTreatment, reason?: string | null) =>
+      TAX_TREATMENTS[treatment].note === null ? null : reason?.trim() || EN_NOTES[treatment as keyof typeof EN_NOTES],
     arbeitskosten: (amount: string, inclVat: boolean, beforeDeductions: boolean) =>
       `${beforeDeductions ? "The total work before deducting the advance invoices includes" : "This includes"} labour, machinery and travel costs of ${amount}${inclVat ? " incl. VAT" : ""} (§ 35a EStG).`,
     arbeitskostenRest: (abschlaege: string, rest: string) => `Of this, ${abschlaege} relates to the advance invoices and ${rest} to this invoice.`,
@@ -389,5 +390,10 @@ export function texts(language: Language | undefined, currency = "EUR"): Texts &
   if (currency === "EUR") return { ...base, euro: base.money };
   const format = new Intl.NumberFormat(language === "en" ? "en-GB" : "de-DE", { style: "currency", currency, currencyDisplay: "code" });
   // Geschütztes Leerzeichen wie bei formatEuro, damit der Code nicht allein in die nächste Zeile rutscht
-  return { ...base, euro: base.money, money: (cents: Cents) => format.format(cents / 100).replace(/\s/g, "\u00a0") };
+  return {
+    ...base,
+    euro: base.money,
+    money: (cents: Cents) => format.format(cents / 100).replace(/\s/g, "\u00a0"),
+    exactMoney: exactMoney(language, currency),
+  };
 }

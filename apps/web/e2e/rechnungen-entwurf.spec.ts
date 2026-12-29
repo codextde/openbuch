@@ -276,7 +276,7 @@ test("Gliederung: Überschrift, ausgeblendeter Preis und Zwischensumme über das
   // Zurücknehmen geht über den Mülleimer an der Zeile selbst, das Menü bietet es nicht mehr an
   await page.getByRole("button", { name: "Mehr zu Position 1" }).click();
   await expect(page.getByRole("menuitem", { name: "Preis einblenden" })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: /^(Überschrift|Zwischensumme)/ })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: /^(Überschrift darüber|Zwischensumme)/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Überschrift über Position 1 entfernen", exact: true }).click();
   await page.getByRole("button", { name: "Zwischensumme nach Position 1 entfernen", exact: true }).click();

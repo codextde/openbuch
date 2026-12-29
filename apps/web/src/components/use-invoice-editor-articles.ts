@@ -1,4 +1,4 @@
-import { parseEuro, TAX_RATES } from "@haben/core";
+import { exactOf, parseUnitPrice, storedUnitPrice, TAX_RATES } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { insertCatalogLine, lineWithArticle } from "../lib/artikel-position.ts";
 import { emptyLine, type LineState, type ParsedLine } from "../lib/editor-lines.ts";
@@ -25,7 +25,7 @@ export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
 
   /** Neuer Artikel aus der Trefferliste: vorgefüllt mit dem getippten Text und dem, was in der Position schon steht */
   function openNewArticle(line: LineState, description: string) {
-    const price = parseEuro(line.unitPrice);
+    const price = parseUnitPrice(line.unitPrice);
     setNewArticle({
       lineKey: line.key,
       prefill: {
@@ -37,23 +37,25 @@ export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
         priceIncludesTax: grossPrices,
         arbeitskosten: line.arbeitskosten,
         arbeitsanteil: line.arbeitsanteil,
-        ...(price === null ? {} : { unitPrice: price }),
+        ...(price === null ? {} : price),
       },
     });
   }
 
-  /** Position als Artikel in den Katalog übernehmen; die Position selbst bleibt unverändert */
-  function storeAsArticle(p: ParsedLine) {
+  /** Position als Artikel in den Katalog übernehmen; sie bleibt, wie sie ist, und gehört danach zu ihm */
+  function storeAsArticle(p: ParsedLine, key?: number) {
     void run(async () => {
-      await storeArticle({
+      const { detail, requiredFields } = artikelAusPosition(p, editor.articles);
+      const { id } = await storeArticle({
         data: {
           id: null,
           article: {
             number: p.itemNumber,
             description: p.description,
-            ...artikelAusPosition(p, editor.articles),
+            detail,
+            requiredFields,
             unit: p.unit,
-            unitPrice: p.unitPrice,
+            ...storedUnitPrice(p),
             taxRate: TAX_RATES.find((satz) => satz === p.taxRate) ?? 1900,
             priceIncludesTax: grossPrices,
             arbeitskosten: p.arbeitskosten,
@@ -61,6 +63,13 @@ export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
           },
         },
       });
+      setLines((prev) =>
+        prev.map((line) =>
+          line.key === key
+            ? { ...line, articleId: id, articleState: { price: exactOf(p), priceIncludesTax: grossPrices, description: p.description, detail } }
+            : line,
+        ),
+      );
       await reload();
     }, `„${p.description}“ ist jetzt im Artikelkatalog.`);
   }
@@ -71,5 +80,5 @@ export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
     setDirty(true);
   }
 
-  return { insertArticle, openNewArticle, pickArticle, storeAsArticle };
+  return { articleIntoLine: uebernehmen, insertArticle, openNewArticle, pickArticle, storeAsArticle };
 }

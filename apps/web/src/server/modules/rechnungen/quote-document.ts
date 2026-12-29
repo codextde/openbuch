@@ -1,4 +1,4 @@
-import { arbeitskostenFelder, arbeitskostenImBeleg, discountFromColumns, orderRateAmounts, planSchedule, type UnitLabel } from "@haben/core";
+import { arbeitskostenFelder, arbeitskostenImBeleg, discountFromColumns, exactField, orderRateAmounts, planSchedule, type UnitLabel } from "@haben/core";
 import type { QuoteDocument, QuoteDocumentLine } from "@haben/dokumente";
 import { lineDiscountOf, lineLayoutOf } from "./invoice-document.ts";
 import { documentReferences } from "./order-references.ts";
@@ -46,6 +46,7 @@ export function quoteDocumentFor(
         quantity: line.quantity,
         unit: line.unit as UnitLabel,
         unitPrice: line.unitPrice,
+        ...exactField(line),
         taxRate: line.taxRate,
         net: calc.lineNets[i]!,
         ...lineDiscountOf(line),

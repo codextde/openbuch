@@ -1,4 +1,4 @@
-import { arbeitskostenFelder, discountFromColumns, type UnitLabel } from "@haben/core";
+import { arbeitskostenFelder, discountFromColumns, exactField, type UnitLabel } from "@haben/core";
 import { referenzWerte } from "../../../lib/referenzen.ts";
 import { lineLayout } from "./draft-line.ts";
 import { lineDiscountOf } from "./invoice-document.ts";
@@ -13,6 +13,9 @@ export const positionAus = (line: Omit<QuoteLine, "net">) => ({
   quantity: line.quantity,
   unit: line.unit as UnitLabel,
   unitPrice: line.unitPrice,
+  ...exactField(line),
+  articleId: line.articleId,
+  articleState: line.articleState,
   taxRate: line.taxRate as 1900 | 700 | 0,
   ...lineDiscountOf(line),
   ...arbeitskostenFelder(line),
@@ -61,6 +64,8 @@ export function quoteDraftInputOf(quote: Quote, lines: QuoteLine[]): QuoteDraftI
     recurrence: quote.recurrence,
     minTermMonths: quote.minTermMonths,
     noticePeriod: quote.noticePeriod,
+    // Fehlt = der Entwurf behält Zahlungsbedingung, Titel und Datumsart (belegangaben.ts)
+    extras: undefined,
     lines: lines.map(angebotspositionAus),
   };
 }

@@ -1,3 +1,4 @@
+import { standInSprache } from "../openbuch/positionen/artikelstand.ts";
 import { type KontaktSteuer, type OutgoingTaxDetails, type TaxTreatment, type VatTerritory, zahlungsVorgabe } from "@haben/core";
 import { type Dispatch, type SetStateAction, useState } from "react";
 import { linesInLanguage } from "../lib/editor-lines.ts";
@@ -102,7 +103,7 @@ export function useVorlageSteuer({
     if (contactId === v.contactId) return;
     const sprache = chosen?.language ?? "de";
     // Aus der jeweils anderen Sprache: Nach dem Bearbeiten des Kunden können die Texte noch in der alten stehen
-    setLines((prev) => linesInLanguage(prev, articles, sprache === "en" ? "de" : "en", sprache));
+    setLines((prev) => standInSprache(linesInLanguage(prev, articles, sprache === "en" ? "de" : "en", sprache), articles, sprache));
     setGewaehlt(chosen);
     const firma = { paymentTermDays: firmenZahlungsziel, skonto: [] };
     const ziel = zielFest ? {} : { paymentTermDays: String(zahlungsVorgabe(firma, { ...chosen, skonto: null }).paymentTermDays) };

@@ -60,7 +60,7 @@ Ein nicht abrechenbarer Eintrag hat keinen Betrag.
 
 Wer verschiedene Leistungen zu verschiedenen Sätzen abrechnet, etwa Beratung und Entwicklung, legt sie als [Artikel](rechnungen-artikel.md#artikelkatalog) mit der Einheit Std. an und wählt den Artikel am Eintrag. Der Eintrag hat dann keinen eigenen Satz:
 
-Es gilt der Nettopreis des Artikels, auf Rechnungen ohne Umsatzsteuer (etwa Kleinunternehmer oder § 13b) sein Preis unverändert.
+Es gilt der Nettopreis des Artikels mit allen Nachkommastellen, auf Rechnungen ohne Umsatzsteuer (etwa Kleinunternehmer oder § 13b) sein Preis unverändert.
 
 - **Preis ändern:** Anders als beim Satz des Kunden zählt er **beim Abrechnen**. Offene Einträge ändern sich mit, abgerechnete behalten ihren Satz.
 - **Artikel archivieren:** Für neue Einträge steht er nicht mehr zur Wahl, offene rechnen weiter mit seinem letzten Preis ab.

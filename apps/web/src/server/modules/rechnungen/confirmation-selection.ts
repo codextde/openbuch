@@ -1,6 +1,7 @@
-import { alternativeMain, formatEuro, keepLayout, lineAmount, type QuoteLineKind } from "@haben/core";
+import { alternativeMain, exactOf, formatEuro, keepLayout, pricedAmount, type ExactPrice, type QuoteLineKind } from "@haben/core";
 import { asc, eq } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { angebotspositionen } from "../../db/openbuch/positionen.ts";
 import { invoicedByPosition } from "./confirmation-invoiced.ts";
 import type { Quote, QuoteLine } from "./quote-draft-schema.ts";
 
@@ -41,7 +42,7 @@ export function selectionProblem(order: QuoteLine[], selection: SelectedQuantity
   if (quote.discountAmount !== null && isPartial(order, selection)) {
     return "Das Angebot hat einen festen Gesamtrabatt; es lässt sich nur mit allen Positionen und Mengen bestätigen.";
   }
-  const sum = selection.reduce((total, s) => total + Math.abs(lineAmount(s.quantity, byPosition.get(s.position)!.unitPrice)), 0);
+  const sum = selection.reduce((total, s) => total + Math.abs(pricedAmount(s.quantity, byPosition.get(s.position)!)), 0);
   return sum > ROW_LIMIT ? `Die Zeilenbeträge dürfen zusammen höchstens ${formatEuro(ROW_LIMIT)} betragen.` : null;
 }
 
@@ -57,6 +58,7 @@ interface ConfirmedLine {
   description: string;
   unit: string;
   unitPrice: number;
+  unitPriceExact?: ExactPrice | null;
   quantity: number;
 }
 
@@ -66,12 +68,13 @@ interface QuotedLine {
   description: string;
   unit: string;
   unitPrice: number;
+  unitPriceExact?: ExactPrice | null;
   quantity: number;
 }
 
 /** Womit eine Bestätigung von vor #3182 ihre Zeile übernahm: Bezeichnung, Einheit, Preis und die volle Menge */
 const sameContent = (a: Omit<QuotedLine, "position" | "kind">, b: Omit<QuotedLine, "position" | "kind">) =>
-  a.description === b.description && a.unit === b.unit && a.unitPrice === b.unitPrice && a.quantity === b.quantity;
+  a.description === b.description && a.unit === b.unit && exactOf(a) === exactOf(b) && a.quantity === b.quantity;
 
 /** Feste Position ohne Alternative: stand auf jeder Bestätigung von vor #3182 */
 const alwaysConfirmed = (quoted: QuotedLine[], line: QuotedLine) =>
@@ -105,7 +108,7 @@ function quotePositions(lines: ConfirmedLine[], quoted: QuotedLine[]): { positio
 export async function confirmedByQuote(quoteId: string, q: Db | Tx = db) {
   const lines = schema.quoteLines;
   const table = schema.orderConfirmations;
-  const quoted = await q.select().from(lines).where(eq(lines.quoteId, quoteId)).orderBy(asc(lines.position));
+  const quoted = await q.select(angebotspositionen).from(lines).where(eq(lines.quoteId, quoteId)).orderBy(asc(lines.position));
   const rows = await q.select({ id: table.id, document: table.document }).from(table).where(eq(table.quoteId, quoteId));
   const confirmations = rows.map(({ id, document }) => {
     const { positions, ambiguous } = quotePositions(document.lines, quoted);

@@ -1,4 +1,4 @@
-import { discountedLineAmount, formatCurrency } from "@haben/core";
+import { discountedLineAmount, formatCurrency, exactOf } from "@haben/core";
 import type { ReactNode } from "react";
 import { type LineState, newLineKey, nullPosition, type PositionsFeld, positionsSchluessel, wieArtikel } from "../lib/editor-lines.ts";
 import { type OssSatz, ossSatzOptionen } from "../lib/oss-editor.ts";
@@ -14,6 +14,7 @@ import { duplizierenAktionen, lineLayoutActions, PREIS_AUSBLENDEN_HINWEIS } from
 import { LineImage, lineImageActions } from "./LineImage.tsx";
 import { LineActions, LineHeader } from "./LineHeader.tsx";
 import { ConfirmationHint, DeliveryNoteHint, confirmationHintId, confirmationOverrun, ZeroHint, zeroHintId } from "./LineErrors.tsx";
+import type { ActionMenuItem } from "./MoreActionsMenu.tsx";
 import { Select } from "./Select.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 import { useVertrieb } from "../lib/use-rolle.tsx";
@@ -42,8 +43,18 @@ const zellenFehler =
  * Eine Position: vorn Bezeichnung, Beschreibung und die Knöpfe zum Ergänzen, dahinter die Zahlen und Knöpfe. Ob beides
  * nebeneinander, untereinander oder die Zahlen in zwei Reihen stehen, entscheidet die Breite der Karte (styles.css, #358)
  */
-export function EditorLineRow(props: { editor: InvoiceEditorModel; line: LineState; index: number; nummer: string; griff: ReactNode }) {
-  const { editor, line, index, nummer, griff } = props;
+export function EditorLineRow(props: {
+  editor: InvoiceEditorModel;
+  line: LineState;
+  index: number;
+  nummer: string;
+  griff: ReactNode;
+  /** Punkte zum Einfügen darunter, vorn im Menü ⋯ */
+  einfuegen?: ActionMenuItem[];
+  /** Punkte zum Artikel der Position, hinten im Menü ⋯ */
+  artikel?: ActionMenuItem[];
+}) {
+  const { editor, line, index, nummer, griff, einfuegen = [], artikel = [] } = props;
   const { editable, quote, updateLine } = editor;
   const zelle = zellenFehler(editor, line);
   const overrun = confirmationOverrun(editor, line);
@@ -64,7 +75,9 @@ export function EditorLineRow(props: { editor: InvoiceEditorModel; line: LineSta
             recurring={quote && line.recurring}
           />
         }
-        aktionen={<InvoiceLineActions editor={editor} line={line} index={index} nummer={nummer} p={editor.parsed[index]!} />}
+        aktionen={
+          <InvoiceLineActions editor={editor} line={line} index={index} nummer={nummer} p={editor.parsed[index]!} einfuegen={einfuegen} artikel={artikel} />
+        }
       />
       <div className="line-main">
         {/* Beschreibung und ihr Knopf stehen unter der Bezeichnung, bündig mit deren Feld */}
@@ -267,18 +280,27 @@ function LineTitle({
  * „Als Artikel speichern“; stimmt sie nicht, meldet der Knopf die Fehler an ihren Feldern. An der einzigen Position fehlt
  * „Entfernen“ (DESIGN.md, Gesperrte Knöpfe)
  */
-function InvoiceLineActions(props: { editor: InvoiceEditorModel; line: LineState; index: number; nummer: string; p: InvoiceEditorModel["parsed"][number] }) {
+function InvoiceLineActions(props: {
+  editor: InvoiceEditorModel;
+  line: LineState;
+  index: number;
+  nummer: string;
+  p: InvoiceEditorModel["parsed"][number];
+  einfuegen: ActionMenuItem[];
+  artikel: ActionMenuItem[];
+}) {
   const { editor, line, index, nummer, p } = props;
   const { articles, busy, grossPrices, language, lines, pruefePosition, quote, setDirty, setLines, storeAsArticle, updateLine } = editor;
   const vertrieb = useVertrieb();
   // Verglichen mit den Texten, die der Artikel in der Sprache des Belegs einfügt (#2150)
-  const inCatalog = articles.some((a) => wieArtikel(p, a, language) && a.unitPrice === p.unitPrice && a.unit === p.unit && a.priceIncludesTax === grossPrices);
+  const inCatalog = articles.some((a) => wieArtikel(p, a, language) && exactOf(a) === exactOf(p) && a.unit === p.unit && a.priceIncludesTax === grossPrices);
   return (
     <LineActions
       art="Position"
       nummer={nummer}
       // Einfügen, dann wie die Position auf dem Blatt steht, zuletzt was außerhalb des Belegs wirkt (Katalog), #355
       menue={[
+        ...props.einfuegen,
         ...duplizierenAktionen(lines.length, () => {
           const key = newLineKey();
           // Nur die Rechnung fragt die Pflichtfelder ab, im Angebot bleibt die Zeile stehen
@@ -290,7 +312,8 @@ function InvoiceLineActions(props: { editor: InvoiceEditorModel; line: LineState
         }),
         ...(quote ? lineImageActions(line, (patch) => updateLine(line.key, patch)) : []),
         ...(quote ? kindActions(editor, index, positionNumbers(lines, quote, editor.groupedNumbering)) : kautionActions(editor, line)),
-        ...(inCatalog || vertrieb
+        ...props.artikel,
+        ...(inCatalog || vertrieb || props.artikel.length > 0
           ? []
           : [
               {
@@ -299,7 +322,7 @@ function InvoiceLineActions(props: { editor: InvoiceEditorModel; line: LineState
                 trenner: true,
                 disabled: busy || line.kaution === true,
                 ...(line.kaution ? { hinweis: "Artikel kennen keine Kaution" } : {}),
-                onSelect: () => pruefePosition(line.key) && storeAsArticle(p),
+                onSelect: () => pruefePosition(line.key) && storeAsArticle(p, line.key),
               },
             ]),
       ]}

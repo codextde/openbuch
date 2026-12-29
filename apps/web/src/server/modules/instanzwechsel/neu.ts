@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { paymentTerms } from "../../db/openbuch/zahlungsbedingungen.ts";
 
 /*
  * Übernommen wird nur in eine neue Instanz (#488, Vorgabe des Maintainers im Issue): Es gibt noch keine Stammdaten, die
@@ -13,6 +14,7 @@ const BELEGT: readonly [string, PgTable][] = [
   ["Artikel", schema.articles],
   ["eigene Einheiten", schema.units],
   ["weitere Zahlungskonten", schema.bankverbindungen],
+  ["Zahlungsbedingungen", paymentTerms],
   ["Textbausteine", schema.textBlocks],
   ["eigene Konten", schema.ownAccounts],
   ["eigene Layouts", schema.belegLayouts],

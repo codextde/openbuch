@@ -15,11 +15,11 @@ Adresse, Fehler und Grenzen: [Grundlagen](api-grundlagen.md). Rechte: [Einrichte
 
 Für `POST /artikel` brauchst du eine einzeilige Bezeichnung (`description`), Einheit (`unit`), Einzelpreis in Cent (`unitPrice`) und Steuersatz in Basispunkten (`taxRate`). Die Einheit muss in Haben vorhanden sein. Mit `priceIncludesTax: true` gibst du einen Bruttopreis an.
 
-Du kannst Artikelnummer (`number`), Positionstext (`detail`), Bezeichnung und Text auf Englisch (`descriptionEn`, einzeilig, und `detailEn`), die Vorgaben `arbeitskosten` und `arbeitsanteil` für § 35a EStG, [Pflichtfelder](rechnungen-artikel.md#pflichtfelder) (`requiredFields`, etwa `["Seriennummer"]`, nur mit Artikelnummer) und interne Notiz (`note`) mitsenden.
+Du kannst Artikelnummer (`number`, je Artikel nur einmal, sonst `422`), Art (`kind`: `produkt` oder `dienstleistung`, ohne Angabe nach der Einheit), GTIN (`gtin`, mit richtiger Prüfziffer), Einkaufspreis netto in Zehntausendsteln (`purchasePriceExact`), einen genaueren Preis (`unitPriceExact`, siehe [Positionen](api-beispiele.md)), Positionstext (`detail`), Bezeichnung und Text auf Englisch (`descriptionEn`, einzeilig, und `detailEn`), die Vorgaben `arbeitskosten` und `arbeitsanteil` für § 35a EStG, [Pflichtfelder](rechnungen-artikel.md#pflichtfelder) (`requiredFields`, etwa `["Seriennummer"]`, nur mit Artikelnummer) und interne Notiz (`note`) mitsenden.
 
-Bei Erfolg liefert Haben `201`, den angelegten Artikel und seinen API-Pfad im Header `Location`. Auch bei gleicher Artikelnummer legt `POST` einen neuen Artikel an.
+Bei Erfolg liefert Haben `201`, den angelegten Artikel und seinen API-Pfad im Header `Location`.
 
-`PATCH /artikel/{id}` speichert die gesendeten Felder und liefert den Artikel mit `200` zurück. Für eine Preisänderung genügt etwa `{"unitPrice": 2380}`. Liegt der neue Einzelpreis unter einem festen [Kundenrabatt](rechnungen-artikel.md#rabatte-je-kunde) oder einem festen `arbeitsanteil`, antwortet Haben mit `422`.
+`PATCH /artikel/{id}` speichert die gesendeten Felder und liefert den Artikel mit `200` zurück. Für eine Preisänderung genügt etwa `{"unitPrice": 2380}`; ein vorher genauerer Preis (`unitPriceExact`) fällt damit weg. Liegt der neue Einzelpreis unter einem festen [Kundenrabatt](rechnungen-artikel.md#rabatte-je-kunde) oder einem festen `arbeitsanteil`, antwortet Haben mit `422`.
 
 Änderst du mit einem anderen `unitPrice` auch `priceIncludesTax`, behält ein gespeicherter Betrag seinen Anteil am Preis (24,00 € von 40,00 € werden 28,56 € von 47,60 €), wenn du keinen neuen `arbeitsanteil` angibst. Speichere für spätere Änderungen die `id` des Artikels. Zum Archivieren öffnest du den [Artikelkatalog](rechnungen-artikel.md#artikelkatalog) in Haben.
 
@@ -31,7 +31,7 @@ Der Eintrag gehört einem Kunden (`contactId`), hat einen Arbeitstag (`workedOn`
 
 Der Kontakt muss ein Kunde und darf nicht archiviert sein, sonst `422`. Ohne Stundensatz nimmt Haben den des Kunden; er bleibt als Kopie am Eintrag. Den Satz am Kunden setzt `PATCH /kontakte/{id}` mit `hourlyRateCents`.
 
-Mit `articleId` hängt der Eintrag an einem [Artikel](leistungen.md#sätze-aus-artikeln) mit der Einheit Std. oder einer eigenen Einheit mit dem Code `HUR` (IDs aus `GET /artikel`): `hourlyRateCents` ist dann sein Nettopreis (ohne Umsatzsteuer der Preis am Artikel) und darf nicht zusammen mit `articleId` mitkommen.
+Mit `articleId` hängt der Eintrag an einem [Artikel](leistungen.md#sätze-aus-artikeln) mit der Einheit Std. oder einer eigenen Einheit mit dem Code `HUR` (IDs aus `GET /artikel`): `hourlyRateCents` ist dann sein Nettopreis (ohne Umsatzsteuer der Preis am Artikel) und darf nicht zusammen mit `articleId` mitkommen. Hat der Artikel mehr als zwei Nachkommastellen, steht der genaue Satz in `hourlyRateExact`.
 
 Unbekannte, archivierte und nicht in Stunden rechnende Artikel lehnt Haben mit `422` ab. `articleId: null` nimmt den Artikel vom Eintrag, dann gilt der mitgeschickte Stundensatz, sonst der des Kunden; ohne Angabe bleibt der Artikel. Hat der Eintrag schon einen Artikel und fehlt `articleId`, übergeht Haben `hourlyRateCents` und übernimmt den Rest.
 

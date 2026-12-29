@@ -2,7 +2,6 @@ import {
   addDays,
   countsInTotal,
   discountFromColumns,
-  documentDiscountProblem,
   planProblem,
   quoteLineKindProblem,
   QUOTE_VALID_DAYS,
@@ -10,7 +9,6 @@ import {
   quoteInvoiceProblem,
   finalAbschlaege,
   treatmentIssues,
-  zahlungsVorgabe,
 } from "@haben/core";
 import { buildQuotePdf, companyFilename, texts } from "@haben/dokumente";
 import { asc, eq } from "drizzle-orm";
@@ -29,11 +27,15 @@ import {
 import { withActor } from "../../db/actor.ts";
 import { lockFilesFirst } from "../../datei-entfernen.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { angebotsspalten } from "../../db/openbuch/belegangaben.ts";
+import { angebotspositionen } from "../../db/openbuch/positionen.ts";
 import { melden } from "../webhooks/index.ts";
 import { assertNumberingCurrent, circleContact, circleFor, customerNumberConflict, documentNumber, peekNumber, takeNumber } from "./number-counter.ts";
 import { openAbschlaege } from "./advance-deductions.ts";
 import type { DraftInput } from "./draft-schema.ts";
 import { uebernommeneBankverbindung } from "./beleg-bankverbindung.ts";
+import { angabenAusAngebot, pruefePositionen } from "./angebot-in-rechnung.ts";
+import { angebotsangaben } from "./belegangaben.ts";
 import { belegSaetze, uebernommenesMarkenprofil } from "./beleg-markenprofil.ts";
 import type { ExternalReference } from "./external-reference.ts";
 import { buyerFrom, buyerIssues, draftSeller, invoiceDiscountOf } from "./invoice-document.ts";
@@ -166,7 +168,7 @@ export async function finalizeQuote(actor: string, id: string, version?: string)
     const quote = await lockDraft(tx, id);
     await assertDraftVersion(tx, "angebot", id, version, (message) => new QuoteError(message));
     const company = await loadCompany(tx);
-    const lines = await tx.select().from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, id)).orderBy(asc(schema.quoteLines.position));
+    const lines = await tx.select(angebotspositionen).from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, id)).orderBy(asc(schema.quoteLines.position));
     const contact = await kontaktZumBeleg({ quoteId: id, contactId: quote.contactId }, tx);
     const seller = await draftSeller(tx, company, quote);
     // Mit der Kundenart (#781): Die festgeschriebene Fassung behält sie, auch wenn der Kontakt sich ändert
@@ -177,6 +179,7 @@ export async function finalizeQuote(actor: string, id: string, version?: string)
     const doc = angebotMitPlatzhaltern(
       await withLineImages(tx, quoteDocumentFor(quote, lines, seller, buyer, number), lines),
       await belegSaetze(tx, company, { seller }),
+      await angebotsangaben(tx, id),
     );
     const briefkopf = await loadLetterhead(tx, quote.letterheadProfileId);
     const pdf = await withCustomLayout("angebot", briefkopf, (letterhead) => buildQuotePdf({ ...doc, ...letterhead }), tx);
@@ -290,11 +293,9 @@ export async function quoteToInvoice(
     const contactPersonId =
       locked.contactPersonId && (await contactPersonProblem(tx, locked.contactId, locked.contactPersonId)) === null ? locked.contactPersonId : null;
     const invoiceLines: DraftInput["lines"] = [...lines.map(positionAus), ...(options.extraLines ?? [])];
-    // Zusatzzeilen der API (#2432) wie draftSchema prüfen (höchstens 200 Positionen, Gesamtrabatt); ohne sie hat finalizeQuote schon geprüft
+    // Zusatzzeilen der API (#2432) wie draftSchema prüfen (Zahl der Positionen, Gesamtrabatt); ohne sie hat finalizeQuote schon geprüft
     if (options.extraLines?.length && variant !== "abschlag") {
-      if (invoiceLines.length > 200) throw new InvoiceError("Höchstens 200 Positionen je Rechnung, mit den Positionen des Angebots.");
-      const discountProblem = documentDiscountProblem(invoiceLines, invoiceDiscountOf(locked).discount);
-      if (discountProblem) throw new InvoiceError(discountProblem);
+      pruefePositionen(invoiceLines, invoiceDiscountOf(locked).discount);
     }
     const invoice = await insertDraft(
       tx,
@@ -306,10 +307,8 @@ export async function quoteToInvoice(
         issueDate: today,
         serviceFrom: newFinal ? today : locked.serviceFrom,
         serviceTo: newFinal ? null : locked.serviceTo,
-        ...zahlungsVorgabe(company, contact),
+        ...(await angabenAusAngebot(tx, locked, { intro: mitVorlage(locked).intro, company, contact, letterheadProfileId })),
         format: contact?.defaultFormat ?? (contact?.leitwegId ? "xrechnung-cii" : company.defaultFormat),
-        intro: mitVorlage(locked).intro,
-        note: texts(locked.language).fromQuote(locked.number ?? "", texts(locked.language).date(locked.issueDate)),
         ...referencesFromQuote(locked),
         taxTreatment: locked.taxTreatment,
         exemptionReason: locked.exemptionReason,
@@ -360,6 +359,7 @@ export async function copyQuote(actor: string, id: string, today: string, revisi
     serviceTo: revision ? quote.serviceTo : null,
     // Mit Platzhaltern, wie im Entwurf des Originals, nicht mit dessen Werten (#1334)
     ...mitVorlage(quote),
+    extras: await angebotsangaben(db, id),
     ...referenzWerte(quote),
     taxTreatment: quote.taxTreatment,
     exemptionReason: quote.exemptionReason,
@@ -388,11 +388,11 @@ export async function copyQuote(actor: string, id: string, today: string, revisi
 }
 
 /** Dateiname des Angebots in Download, REST-API und E-Mail, der Betrieb wie auf dem Angebot (#2535) */
-export const quoteFilename = (quote: Pick<typeof schema.quotes.$inferSelect, "number" | "seller">) =>
-  companyFilename(`Angebot-${quote.number}`, quote.seller?.name, "pdf");
+export const quoteFilename = (quote: Pick<typeof schema.quotes.$inferSelect, "number" | "seller"> & { title?: string | null }) =>
+  companyFilename(`${quote.title || "Angebot"}-${quote.number}`, quote.seller?.name, "pdf");
 
 export async function loadQuotePdf(id: string) {
-  const [row] = await db.select().from(schema.quotes).where(eq(schema.quotes.id, id));
+  const [row] = await db.select(angebotsspalten).from(schema.quotes).where(eq(schema.quotes.id, id));
   const pdf = row && (await generatedPdf(row.pdf, row.pdfSha256));
   if (!pdf || !row.number) return null;
   return { pdf, filename: quoteFilename(row) };

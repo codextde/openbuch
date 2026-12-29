@@ -16,6 +16,9 @@ import { OutgoingTaxFields } from "./OutgoingTaxFields.tsx";
 import { PaymentMethodField, PaymentTermField } from "./PaymentMethodFields.tsx";
 import { PropertyRetentionField } from "./PropertyRetentionField.tsx";
 import type { FormState, TeilProps } from "./RecurringFormParts.tsx";
+import { BedingungFeld } from "../openbuch/belegangaben/BedingungFeld.tsx";
+import { TitelFeld } from "../openbuch/belegangaben/Kopffelder.tsx";
+import type { Belegvorgaben } from "../openbuch/belegangaben/vorgaben.ts";
 import { Select } from "./Select.tsx";
 import { LAUFZEIT_FELDER, LAUFZEIT_TITEL, VertragslaufzeitFelder } from "./VertragslaufzeitFelder.tsx";
 
@@ -40,10 +43,10 @@ export const RECURRING_ABSCHNITT_ID: Record<RecurringAbschnitt, string> = {
 
 /** Die Felder je Abschnitt: Schlüssel der Prüfung im Browser (RecurringForm) und Namen am Fehler des Servers */
 export const RECURRING_FELDER: Record<RecurringAbschnitt, RegExp> = {
-  zahlung: /^(term|paymentTermDays|paymentMethod)$/,
+  zahlung: /^(term|paymentTerm|paymentTermDays|paymentMethod)$/,
   steuer: /^(tax|taxTreatment|taxDetails|exemption\w*|propertyRetention|arbeitskosten\w*)$/,
   bezug: new RegExp(`^(${REFERENZ_FELDER.join("|")})$`),
-  format: /^format$/,
+  format: /^(format|title)$/,
   termin: /^(mode|sendByMail|active)$/,
   laufzeit: LAUFZEIT_FELDER,
   // Die Anhänge haben kein Feld im Formular: Sie sind mit der Auswahl gespeichert, ihre Fehler stehen bei ihnen
@@ -98,6 +101,7 @@ export function RecurringAbschnitte(
     arbeitskosten: boolean;
     setArbeitskosten: (an: boolean) => void;
     kostenstellen?: ReactNode;
+    bedingungen: Belegvorgaben["bedingungen"];
     /** Nur an der gespeicherten Vorlage */
     anhaenge?: RecurringAnhaenge | undefined;
   },
@@ -113,6 +117,16 @@ export function RecurringAbschnitte(
         {...abschnitt("zahlung")}
       >
         <Raster>
+          {(props.bedingungen.length > 0 || v.extras.paymentTerm) && (
+            <BedingungFeld
+              bedingungen={props.bedingungen}
+              value={v.extras.paymentTerm?.paymentTermDays === Number(v.paymentTermDays) ? v.extras.paymentTerm : null}
+              ohne={{ label: "Wie beim Kunden", description: "Zahlungsziel aus dieser Vorlage, Skonto vom Kunden." }}
+              onChange={(paymentTerm) =>
+                set({ extras: { ...v.extras, paymentTerm }, ...(paymentTerm ? { paymentTermDays: String(paymentTerm.paymentTermDays) } : {}) })
+              }
+            />
+          )}
           <PaymentTermField
             name="paymentTermDays"
             value={v.paymentTermDays}
@@ -167,8 +181,22 @@ export function RecurringAbschnitte(
         <ArbeitskostenField checked={props.arbeitskosten} onChange={props.setArbeitskosten} />
       </EinklappAbschnitt>
       <ReferenzAbschnitt v={v} set={set} aufklappen={abschnitt("bezug")} />
-      <EinklappAbschnitt titel="E-Rechnung" kurz={FORMAT_KURZ[v.format]} ebene={2} {...abschnitt("format")}>
-        <InvoiceFormatField value={v.format} onChange={(format) => set({ format })} />
+      <EinklappAbschnitt
+        titel="Titel und E-Rechnung"
+        kurz={[v.extras.title, FORMAT_KURZ[v.format]].filter(Boolean).join(", ")}
+        ebene={2}
+        {...abschnitt("format")}
+      >
+        <Raster>
+          <TitelFeld
+            art="rechnung"
+            standard="Rechnung"
+            value={v.extras.title ?? ""}
+            error={error("title")}
+            onChange={(title) => set({ extras: { ...v.extras, title: title || null } })}
+          />
+          <InvoiceFormatField value={v.format} onChange={(format) => set({ format })} style={{ gridColumn: "1 / -1" }} />
+        </Raster>
       </EinklappAbschnitt>
       {props.kostenstellen}
       <EinklappAbschnitt titel="Am Termin" kurz={terminKurz(v)} ebene={2} {...abschnitt("termin")}>

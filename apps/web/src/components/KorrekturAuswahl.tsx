@@ -5,7 +5,7 @@ import { FormDialog } from "./FormDialog.tsx";
 
 export type KorrekturPosition = Pick<
   InvoiceLine,
-  "id" | "description" | "quantity" | "unit" | "unitPrice" | "taxRate" | "discountAmount" | "discountPercent"
+  "id" | "description" | "quantity" | "unit" | "unitPrice" | "unitPriceExact" | "taxRate" | "discountAmount" | "discountPercent"
 > & { nummer: string };
 
 function Positionsangabe({ zeile, waehrung }: { zeile: KorrekturPosition; waehrung: string }) {

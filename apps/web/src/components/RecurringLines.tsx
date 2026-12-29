@@ -1,4 +1,4 @@
-import { type Arbeitsanteil, type BasisPoints, type Discount, parseEuro, parseQuantity } from "@haben/core";
+import { type Arbeitsanteil, type Artikelstand, type BasisPoints, type Discount, parseQuantity, parseUnitPrice, type ExactPrice } from "@haben/core";
 import type { ReactNode } from "react";
 import { emptyLine, type LineState, nullPosition, parseArbeitskosten, type PositionsFeld, type PositionsZuordnung, toLineState } from "../lib/editor-lines.ts";
 import { type OssSatz, satzDerPosition } from "../lib/oss-editor.ts";
@@ -25,6 +25,7 @@ export type RecurringLine = PositionsZuordnung & {
   quantity: number;
   unit: string;
   unitPrice: number;
+  unitPriceExact?: ExactPrice | null;
   taxRate: BasisPoints;
   /** § 35a EStG (#712); fehlt bei Vorlagen von vor dem Feld */
   arbeitskosten?: boolean;
@@ -35,6 +36,8 @@ export type RecurringLine = PositionsZuordnung & {
   textAfter?: string;
   subtotalAfter?: boolean;
   hidePrice?: boolean;
+  articleId?: string | null;
+  articleState?: Artikelstand | null;
 };
 
 export const lineState = (line: RecurringLine): LineState => toLineState(line);
@@ -57,7 +60,7 @@ export type ParsedLine = RecurringLine & {
 /** Position mit gelesenen Zahlen; special: die Behandlung lässt nur 0 % zu (`fixedRate`), dann immer 0 % */
 export function parseLine(line: LineState, special: boolean, oss: OssSatz = null): ParsedLine {
   const quantity = parseQuantity(line.quantity);
-  const unitPrice = parseEuro(line.unitPrice);
+  const price = parseUnitPrice(line.unitPrice);
   const { fehler: anteilFehler, ...kosten } = parseArbeitskosten(line);
   return {
     description: line.description.trim(),
@@ -65,7 +68,7 @@ export function parseLine(line: LineState, special: boolean, oss: OssSatz = null
     itemNumber: line.itemNumber.trim(),
     quantity: quantity ?? 0,
     unit: line.unit,
-    unitPrice: unitPrice ?? 0,
+    ...(price ?? { unitPrice: 0, unitPriceExact: null }),
     taxRate: special ? 0 : satzDerPosition(line, oss),
     ...kosten,
     heading: line.heading?.trim() ?? "",
@@ -74,7 +77,8 @@ export function parseLine(line: LineState, special: boolean, oss: OssSatz = null
     hidePrice: line.hidePrice,
     ...(line.kost1Id === undefined ? {} : { kost1Id: line.kost1Id }),
     ...(line.kost2Id === undefined ? {} : { kost2Id: line.kost2Id }),
-    valid: quantity !== null && quantity > 0 && unitPrice !== null && line.description.trim() !== "" && anteilFehler === null,
+    ...(line.articleId ? { articleId: line.articleId, articleState: line.articleState ?? null } : {}),
+    valid: quantity !== null && quantity > 0 && price !== null && line.description.trim() !== "" && anteilFehler === null,
   };
 }
 
@@ -102,6 +106,10 @@ type RowProps = {
     /** Ohne weitere Position fehlt „Entfernen“, eine Vorlage braucht eine (DESIGN.md, Gesperrte Knöpfe) */
     remove: (() => void) | null;
     duplicateActions?: ActionMenuItem[];
+    /** Punkte zum Einfügen darunter, vorn im Menü ⋯ */
+    einfuegen?: ActionMenuItem[];
+    /** Punkte zum Artikel der Position, hinten im Menü ⋯ */
+    artikel?: ActionMenuItem[];
   };
   catalog: LineCatalog;
   special: boolean;
@@ -127,7 +135,7 @@ type RowProps = {
 export function RecurringLineRow(props: RowProps) {
   const {
     zeile: { line, nummer, meldung, griff, parsed },
-    aktionen: { update, remove, duplicateActions = [] },
+    aktionen: { update, remove, duplicateActions = [], einfuegen = [], artikel = [] },
     catalog,
   } = props;
   const { rabattHinweis } = catalog;
@@ -142,7 +150,7 @@ export function RecurringLineRow(props: RowProps) {
           <LineActions
             art="Position"
             nummer={nummer}
-            menue={[...duplicateActions, ...lineLayoutActions(line, update, line.hidePrice ? undefined : props.preisHinweis)]}
+            menue={[...einfuegen, ...duplicateActions, ...lineLayoutActions(line, update, line.hidePrice ? undefined : props.preisHinweis), ...artikel]}
             entfernen={remove}
           />
         }

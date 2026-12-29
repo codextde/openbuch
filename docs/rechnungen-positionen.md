@@ -6,7 +6,7 @@ description: >-
 
 # Positionen und Kaution
 
-Positionen erfasst du im [Rechnungseditor](rechnungen.md#so-gehst-du-vor). **Position hinzufügen** übernimmt Einheit und Steuersatz der letzten Zeile.
+Positionen erfasst du im [Rechnungseditor](rechnungen.md#so-gehst-du-vor). **Position hinzufügen** übernimmt Einheit und Steuersatz der letzten Zeile. Mitten in der Liste, mehrere auf einmal oder aus Excel: [Positionen einfügen](rechnungen-positionen-einfuegen.md).
 
 ## Felder einer Position
 
@@ -17,7 +17,7 @@ Positionen erfasst du im [Rechnungseditor](rechnungen.md#so-gehst-du-vor). **Pos
 | Art.-Nr. | Optional, bis 50 Zeichen, kommt aus dem [Artikelkatalog](rechnungen-artikel.md#artikelkatalog) mit. [Anzeige im PDF](#artikelnummer-im-pdf). |
 | Menge | Bis zu drei Nachkommastellen, z. B. `0,5` oder `152`. Größer als null. |
 | Einheit | `Std.`, `Tag`, `Monat`, `Stk.`, `Psch.`, `km` und die [eigenen Einheiten](rechnungen-artikel.md#eigene-einheiten) |
-| Einzelpreis | z. B. `95,00`. Für einen Nachlass nimm den [Rabatt](rechnungen-gliederung.md#rabatte). [Preis 0,00](#preis-000). |
+| Einzelpreis | z. B. `95,00`, mit bis zu vier Nachkommastellen auch `0,0185`. Für einen Nachlass nimm den [Rabatt](rechnungen-gliederung.md#rabatte). [Preis 0,00](#preis-000). |
 | Rabatt | Optional, als Prozent (`5 %`) oder Betrag (`30`). |
 | Steuersatz | 19 %, 7 % oder 0 % |
 | Kosten für § 35a EStG | Nur mit Haken, siehe [Kosten für § 35a](#kosten-für--35a-estg). |
