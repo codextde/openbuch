@@ -141,7 +141,11 @@ function TageseinnahmeSeite() {
     void run(async () => {
       await buche({ data: upload });
       await router.invalidate();
-      await navigate({ to: "/kasse", ignoreBlocker: true });
+      // Ohne Umsatz steht nichts im Kassenbuch: Hier bleiben, wo der Z-Bon aufgeführt ist
+      if (tag.umsaetze.length > 0) return navigate({ to: "/kasse", ignoreBlocker: true });
+      setze({ ...LEER, kasse: tag.kasse, zNummer: String(tag.zNummer! + 1) });
+      z.setUmsatz({});
+      setNotice({ tone: "ok", text: `Z ${tag.zNummer} ohne Umsatz eingetragen.` });
     });
   }
 
