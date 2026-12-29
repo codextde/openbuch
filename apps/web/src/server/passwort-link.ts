@@ -5,6 +5,7 @@ import { invitationHash } from "./anmeldung.ts";
 import { withActor } from "./db/actor.ts";
 import { db, schema, type Db, type Tx } from "./db/index.ts";
 import { UserError } from "./errors.ts";
+import { alleLinksVerfallenLassen } from "./konto-link-verfall.ts";
 import { verlangeNeuesPasswort } from "./passwort-pruefung.ts";
 import { ssoOnly } from "./sso-policy.ts";
 import { vertrauenBeenden } from "./vertrauter-browser.ts";
@@ -80,6 +81,7 @@ export async function redeemPasswordLink(token: string, password: string): Promi
     await tx.update(schema.user).set({ passwordLoginDisabledAt: null }).where(eq(schema.user.id, link.userId));
     await tx.delete(schema.session).where(eq(schema.session.userId, link.userId));
     await vertrauenBeenden(tx, link.userId);
+    await alleLinksVerfallenLassen(tx, link.userId);
     await tx.insert(schema.passwordChanges).values({ userId: link.userId });
     return true;
   });

@@ -5,6 +5,7 @@ import { invitationHash } from "./anmeldung.ts";
 import { withActor } from "./db/actor.ts";
 import { db, schema, type Db, type Tx } from "./db/index.ts";
 import { type KontoLinkArt, openbuchKontoLinks as links } from "./db/openbuch/konto.ts";
+import { alleLinksVerfallenLassen, verfallenLassen } from "./konto-link-verfall.ts";
 import { setCredentialPassword } from "./passwort-link.ts";
 import { verlangeNeuesPasswort } from "./passwort-pruefung.ts";
 import { vertrauenBeenden } from "./vertrauter-browser.ts";
@@ -24,15 +25,6 @@ export async function neuerKontoLink(tx: Tx, userId: string, art: KontoLinkArt, 
   if (art !== "email-zurueck") await verfallenLassen(tx, userId, art);
   await tx.insert(links).values({ tokenHash: invitationHash(token), userId, art, email, ablaufAt: sql`now() + ${`${minuten} minutes`}::interval` });
   return token;
-}
-
-/** Offene Links einer Art gelten nicht mehr; mit `nach` nur die später angelegten */
-export async function verfallenLassen(tx: Tx, userId: string, art: KontoLinkArt, nach?: Date): Promise<void> {
-  const spaeter = nach && gt(links.erstelltAt, nach);
-  await tx
-    .update(links)
-    .set({ ablaufAt: sql`now()` })
-    .where(and(eq(links.userId, userId), eq(links.art, art), isNull(links.eingeloestAt), gt(links.ablaufAt, sql`now()`), spaeter));
 }
 
 /** Der Link zu `token`, solange er gilt und der Zugang sich anmelden darf */
@@ -100,6 +92,7 @@ export async function passwortMitKontoLink(token: string, password: string): Pro
     (await loeseEin(token, ["passwort"], async (tx, link) => {
       if (link.nurPasskey) return false;
       await setCredentialPassword(tx, link.userId, hash);
+      await alleLinksVerfallenLassen(tx, link.userId);
       await ueberallAbmelden(tx, link.userId);
       await tx.insert(schema.passwordChanges).values({ userId: link.userId });
       return true;

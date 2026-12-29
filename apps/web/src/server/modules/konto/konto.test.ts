@@ -165,14 +165,63 @@ describe.skipIf(!testDatabaseUrl)("Eigenes Konto (Postgres)", () => {
   it("zweite Adresse gilt nach der Bestätigung und lässt sich entfernen; ein Passwort-Link gilt nur für das Passwort", async () => {
     await konto.beantrageZweitadresse(max, "privat@example.de");
     expect((await konto.meineAdressen("max")).zweite).toBeNull();
-    await konto.loeseKontoLinkEin(token(post[0], "konto-link"));
+    await konto.loeseKontoLinkEin(token(an("privat@example.de")[0], "konto-link"));
     expect(await konto.meineAdressen("max")).toMatchObject({ zweite: "privat@example.de", offeneZweite: null });
     await konto.entferneZweitadresse("max");
     expect((await konto.meineAdressen("max")).zweite).toBeNull();
+    await vi.waitFor(() => expect(an(max.email)).toHaveLength(1), WARTEN);
     post = [];
     await intern.sendeLink(max.email);
     expect(await konto.kontoLinkAnsicht(token(post[0], "passwort-neu"))).toBeNull();
     expect(await konto.loeseKontoLinkEin(token(post[0], "passwort-neu"))).toBeNull();
+  });
+
+  it.each(["Passwort ändern", "Passwort vergessen", "Link eines Inhabers", "Sperren"])(
+    "%s: vorher beantragte Adressen und Links gelten danach nicht mehr",
+    async (weg) => {
+      const { createPasswordLink, lockAccount, unlockAccount } = await import("../zugang/index.ts");
+      const buero = { id: "buero", email: "buero@example.de" };
+      const cookie = cookieOf((await anmelden(ALT, buero.email)).headers);
+      await konto.beantrageAdresse(buero, "fremd@example.de");
+      await konto.beantrageZweitadresse(buero, "fremd2@example.de");
+      await intern.sendeLink(buero.email);
+      await vi.waitFor(() => expect(post).toHaveLength(5), WARTEN);
+      const links = [token(an("fremd@example.de")[0], "konto-link"), token(an("fremd2@example.de")[0], "konto-link")];
+      const passwort = token(
+        post.find(({ subject }) => subject === "OpenBuch: Neues Passwort"),
+        "passwort-neu",
+      );
+      const zurueck = token(
+        post.find(({ subject }) => subject.includes("soll sich ändern")),
+        "konto-link",
+      );
+      for (const link of [...links, zurueck]) expect(await konto.kontoLinkAnsicht(link)).not.toBeNull();
+
+      if (weg === "Passwort ändern")
+        expect((await request("/change-password", { currentPassword: ALT, newPassword: NEU, revokeOtherSessions: true }, { cookie })).status).toBe(200);
+      if (weg === "Passwort vergessen") expect((await setzePasswort(passwort)).status).toBe(200);
+      if (weg === "Link eines Inhabers") {
+        const { token: vomInhaber } = await createPasswordLink("max", buero.id);
+        expect((await setzePasswort(vomInhaber)).status).toBe(200);
+      }
+      if (weg === "Sperren") {
+        await lockAccount("max", buero.id);
+        await unlockAccount("max", buero.id);
+      }
+      for (const link of links) expect(await konto.loeseKontoLinkEin(link)).toBeNull();
+      expect((await setzePasswort(passwort, "noch-ein-anderes-boot")).status).toBe(400);
+      expect(await konto.meineAdressen(buero.id)).toMatchObject({ offeneAdresse: null, offeneZweite: null, zweite: null });
+      // Der Weg zurück bleibt: Sonst nähme ein Fremder ihn mit einem neuen Passwort weg
+      expect(await konto.kontoLinkAnsicht(zurueck)).not.toBeNull();
+    },
+  );
+
+  it("Zweite Adresse beantragt: Die Anmeldeadresse erfährt es gleich", async () => {
+    await konto.beantrageZweitadresse(max, "fremd@example.de");
+    await vi.waitFor(() => expect(an(max.email)).toHaveLength(1), WARTEN);
+    expect(an(max.email)[0]!.subject).toBe("OpenBuch: Zweite Adresse eingetragen");
+    expect(an(max.email)[0]!.text).toContain("fremd@example.de");
+    expect(an(max.email)[0]!.text).not.toContain("/konto-link/");
   });
 
   it("Sicherheitshinweise: neues Gerät, Passwort und Bankverbindung, jede einmal und an die Richtigen", async () => {

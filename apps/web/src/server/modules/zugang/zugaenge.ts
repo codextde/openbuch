@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, isNotNull, isNull, max, or, sql } from "drizzle-orm";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { alleLinksVerfallenLassen } from "../../konto-link-verfall.ts";
 import { disableResponsibleTokens } from "../../token-responsibility.ts";
 import { vertrauenBeenden } from "../../vertrauter-browser.ts";
 import { lockInvitedAccount, lockLocalAccount, withManagement, ZugangError } from "./verwaltung.ts";
@@ -92,6 +93,7 @@ export async function lockAccount(actor: string, userId: string): Promise<void> 
       await tx.update(schema.user).set({ lockedAt: new Date() }).where(eq(schema.user.id, userId));
       await tx.delete(schema.session).where(eq(schema.session.userId, userId));
       await vertrauenBeenden(tx, userId);
+      await alleLinksVerfallenLassen(tx, userId);
     },
     { konto: userId },
   );

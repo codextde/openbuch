@@ -4,7 +4,8 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { openbuchKontoLinks as links, openbuchZweitadressen as zweitadressen } from "../../db/openbuch/konto.ts";
 import { UserError } from "../../errors.ts";
-import { loeseEin, neuerKontoLink, offenerKontoLink, ueberallAbmelden, verfallenLassen } from "../../konto-link.ts";
+import { alleLinksVerfallenLassen, verfallenLassen } from "../../konto-link-verfall.ts";
+import { loeseEin, neuerKontoLink, offenerKontoLink, ueberallAbmelden } from "../../konto-link.ts";
 import { ssoOnly } from "../../sso-policy.ts";
 import { LINK_MINUTEN, postBereit, schicke, schickeNebenbei, seite } from "./post.ts";
 
@@ -82,6 +83,14 @@ export async function beantrageZweitadresse(person: Person, email: string): Prom
     seite(`/konto-link/${token}`),
     "Sagt dir das nichts, musst du nichts tun.",
   ]);
+  schickeNebenbei(() =>
+    schicke(person.email, "OpenBuch: Zweite Adresse eingetragen", [
+      "Hallo,",
+      `für deinen Zugang zu OpenBuch wurde eine zweite Adresse eingetragen: ${email}. Sobald sie dort bestätigt ist, bekommt sie Sicherheitshinweise und den Link für ein neues Passwort.`,
+      "Warst du das nicht? Dann ändere gleich dein Passwort. Der Antrag gilt danach nicht mehr, und alle Sitzungen enden:",
+      seite("/zugang"),
+    ]),
+  );
 }
 
 export async function entferneZweitadresse(userId: string): Promise<void> {
@@ -123,7 +132,7 @@ export async function loeseKontoLinkEin(token: string): Promise<{ art: "email" |
       if (await vergeben(tx, link.email, link.userId)) throw new UserError("Deine bisherige Adresse gehört inzwischen zu einem anderen Zugang.");
       await tx.update(schema.user).set({ email: link.email, updatedAt: new Date() }).where(eq(schema.user.id, link.userId));
     }
-    for (const art of ["email", "zweitadresse", "passwort"] as const) await verfallenLassen(tx, link.userId, art);
+    await alleLinksVerfallenLassen(tx, link.userId);
     await verfallenLassen(tx, link.userId, "email-zurueck", link.erstelltAt);
     // Eine zweite Adresse aus der Zeit nach dem Antrag kann von derselben fremden Hand stammen
     await tx

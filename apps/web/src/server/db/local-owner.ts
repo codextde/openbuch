@@ -77,6 +77,8 @@ export async function prepareLocalOwner(client: postgres.Sql, request: LocalOwne
     if (passwordHash) {
       await tx`update "user" set password_login_disabled_at=null, two_factor_enabled=false where id=${request.userId}`;
       await tx`delete from two_factor where user_id=${request.userId}`;
+      // Wie alleLinksVerfallenLassen (konto-link-verfall.ts)
+      await tx`update openbuch_konto_links set ablauf_at=now() where user_id=${request.userId} and art<>'email-zurueck' and eingeloest_at is null and ablauf_at>now()`;
     }
     if (request.lockOthers)
       await lockOwners(

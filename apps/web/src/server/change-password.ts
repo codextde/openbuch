@@ -4,6 +4,7 @@ import type { auth } from "./auth.ts";
 import { runPasswordChange } from "./auth-transaction.ts";
 import { withActor } from "./db/actor.ts";
 import { schema } from "./db/index.ts";
+import { alleLinksVerfallenLassen } from "./konto-link-verfall.ts";
 import { vertrauenBeenden } from "./vertrauter-browser.ts";
 
 /** Passwort, Sitzungswiderruf und Protokolleintrag werden gemeinsam festgeschrieben. */
@@ -22,6 +23,7 @@ export async function changePasswordRequest(authentication: ReturnType<typeof au
       // Auch die Ersatzsitzung widerrufen und kein neues Sitzungscookie oder Token ausgeben.
       await tx.delete(schema.session).where(eq(schema.session.userId, userId));
       await vertrauenBeenden(tx, userId);
+      await alleLinksVerfallenLassen(tx, userId);
       await tx.insert(schema.passwordChanges).values({ userId });
       return Response.json({ token: null, user: current.user }, { headers: { "cache-control": "no-store" } });
     });
