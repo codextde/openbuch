@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "../errors.ts";
 import { archiveTargetOverview } from "../modules/ablage/index.ts";
 import { archivJahre, exportYears } from "../modules/archiv/index.ts";
-import { datevNumbers } from "../modules/auswertungen/index.ts";
+import { datevAnpassung, datevNumbers } from "../modules/auswertungen/index.ts";
 import { importSettings, MAX_SETTINGS_FILE_BYTES, schonAngelegt } from "../modules/instanzwechsel/index.ts";
 import { authMiddleware } from "../middleware.ts";
 import { today } from "../today.ts";
@@ -18,6 +18,7 @@ export const getExportArea = createServerFn({ method: "GET" })
       archivJahre: jahre,
       datevJahre,
       datev: await datevNumbers(),
+      datevAnpassung: await datevAnpassung(),
       // Ziel und Zugang der Ablage richtet nur der Inhaber ein
       ablage: (context.user.konto ?? context.user.role) === "inhaber" ? await archiveTargetOverview() : null,
       kanzlei: await ladeKanzlei(),

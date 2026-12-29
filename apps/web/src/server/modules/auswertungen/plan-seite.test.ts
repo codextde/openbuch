@@ -38,7 +38,10 @@ describe.skipIf(!testDatabaseUrl)("Planungsseite (Postgres, #1611)", () => {
       jahre: [2026, 2027, 2028],
       form: "form43",
       planbar: true,
+      planbareJahre: [2026, 2027, 2028],
       plan: null,
+      plaene: [],
+      konten: [],
       vorschlag: { basis: null, zeilen: [], andereGewinnermittlung: false },
       steuerregeln: { kleinunternehmer: false, ohneVorsteuerabzug: false },
     });

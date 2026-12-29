@@ -3,12 +3,12 @@ import { datevSteuerstapel } from "@haben/import";
 import type { Kontenrahmen } from "@haben/core";
 import { and, asc, gte, inArray, lt } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
-import { UserError } from "../../errors.ts";
 import { datevZeilen } from "../buchhaltung/index.ts";
+import { DatevExportError } from "./datev-fehler.ts";
 import { datevVorgaenge } from "./datev-vorgaenge.ts";
 import { direktbuchungsNotizen, sonstigeErtragsZuordnungen } from "./datev-zuordnungen.ts";
 
-export class DatevExportError extends UserError {}
+export { DatevExportError };
 
 /** Gemeinsame Grundlage für den Download und die Sicherung, ohne Vergabe oder Festschreibung von Personenkonten. */
 export async function datevJournal(year: number, start: string, end: string, standard: Kontenrahmen) {
@@ -32,6 +32,8 @@ export async function datevJournal(year: number, start: string, end: string, sta
     const vorgang = vorgaenge.get(e.sourceId);
     return {
       id: e.id,
+      sourceType: e.sourceType,
+      sourceId: e.sourceId,
       reversesId: e.reversesId,
       storniert: storniert.has(e.id),
       // Die Eröffnung und offene Posten, die nur in ihr stehen, bleiben auf dem Sammelkonto (#452)

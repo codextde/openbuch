@@ -132,13 +132,17 @@ async function euerPosten(jahre: readonly number[], q: Db | Tx): Promise<BwaEuer
 const jahreAus = (zeitraeume: readonly (Zeitraum | null)[], einstellung: WirtschaftsjahrEinstellung) =>
   [...new Set(zeitraeume.flatMap((z) => (z ? jahreVon(z, einstellung) : [])))].sort();
 
-/** Die Anteile an den Zeilen der Form 43 in allen Jahren, die einer der Zeiträume berührt, die AfA anteilig */
-export async function anteile(zeitraeume: readonly (Zeitraum | null)[], q: Db | Tx, anlagen?: BwaAnlagenJahr[]): Promise<Form43Anteil[]> {
+/** Die Wirkung aller Buchungen in der EÜR in allen Jahren, die einer der Zeiträume berührt, die AfA anteilig */
+export async function euerPostenMitAnlagen(zeitraeume: readonly (Zeitraum | null)[], q: Db | Tx, anlagen?: BwaAnlagenJahr[]): Promise<BwaEuerPosten[]> {
   const company = await loadCompany(q);
   const { kontenrahmen } = company;
   const jahre = jahreAus(zeitraeume, wirtschaftsjahrEinstellung(company));
-  const posten = mitAnlagenverzeichnis(await euerPosten(jahre, q), anlagen ?? (await anlagenFuerBwa(jahre, q)), kontenrahmen, await fahrzeugeFuerBwa(jahre, q));
-  return posten.flatMap(form43Anteile);
+  return mitAnlagenverzeichnis(await euerPosten(jahre, q), anlagen ?? (await anlagenFuerBwa(jahre, q)), kontenrahmen, await fahrzeugeFuerBwa(jahre, q));
+}
+
+/** Die Anteile an den Zeilen der Form 43 in allen Jahren, die einer der Zeiträume berührt */
+export async function anteile(zeitraeume: readonly (Zeitraum | null)[], q: Db | Tx, anlagen?: BwaAnlagenJahr[]): Promise<Form43Anteil[]> {
+  return (await euerPostenMitAnlagen(zeitraeume, q, anlagen)).flatMap(form43Anteile);
 }
 
 /** Die Zeilen einer Form mit den Beträgen und Anteilen je Spalte und ihre Kennzahlen; ohne Vergleich null */
@@ -254,8 +258,12 @@ function gruppenKonto(kontenrahmen: Kontenrahmen, gruppe: BwaGruppe): string | n
 }
 
 /** Was in einer Zeile der Form 43 im Zeitraum steht: je Zeile der EÜR die Buchungen, mit Rechnung bzw. Beleg */
-export async function bwaZeileDetails(zeitraum: Zeitraum, zeile: Form43Zeile, q: Db | Tx = db): Promise<BwaGruppe[]> {
-  const treffer = (await anteile([zeitraum], q)).filter((a) => a.zeile === zeile && imZeitraum(zeitraum, a.datum));
+export const bwaZeileDetails = (zeitraum: Zeitraum, zeile: Form43Zeile, q: Db | Tx = db): Promise<BwaGruppe[]> =>
+  vorgaengeJeEuerZeile(zeitraum, (a) => a.zeile === zeile, q);
+
+/** Die Buchungen hinter den gewählten Anteilen, je Zeile der EÜR gruppiert */
+export async function vorgaengeJeEuerZeile(zeitraum: Zeitraum, passt: (a: Form43Anteil) => boolean, q: Db | Tx = db): Promise<BwaGruppe[]> {
+  const treffer = (await anteile([zeitraum], q)).filter((a) => passt(a) && imZeitraum(zeitraum, a.datum));
   const angaben = await quellenAngaben(treffer, q);
   const gruppen = new Map<string, BwaGruppe>();
   const rahmen = new Map<BwaGruppe, Kontenrahmen>();

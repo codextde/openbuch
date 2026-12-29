@@ -17,10 +17,11 @@ describe("Kalenderjahr als Meldezeitraum (§ 18a Abs. 9 UStG)", () => {
     expect(periodKey(jahr(2026))).toBe("2026");
   });
 
-  it("liest Quartal und Jahr, aber keinen Monat; die Voranmeldung kennt kein Jahr", () => {
+  it("liest Quartal, Jahr und Monat; die Voranmeldung kennt kein Jahr", () => {
     expect(parseZmKey("2026")).toEqual(jahr(2026));
     expect(parseZmKey("2026-Q3")).toEqual({ year: 2026, month: 43 });
-    for (const key of ["2026-03", "1999", "2101", "2026-Q5", "26", ""]) expect(parseZmKey(key)).toBeNull();
+    expect(parseZmKey("2026-03")).toEqual({ year: 2026, month: 3 });
+    for (const key of ["2026-13", "1999", "2101", "2026-Q5", "26", ""]) expect(parseZmKey(key)).toBeNull();
     expect(parsePeriodKey("2026")).toBeNull();
   });
 

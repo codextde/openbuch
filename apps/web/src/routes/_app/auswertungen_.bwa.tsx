@@ -4,7 +4,6 @@ import {
   FORM01_ZEILEN,
   FORM43_ZEILEN,
   bwaZeitraumText,
-  formatEuro,
   type Form01Zeile,
   type Form43Zeile,
   type Vergleich,
@@ -12,7 +11,7 @@ import {
   type Zeitraum,
 } from "@haben/core";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { BwaAnsichtWechsel } from "../../components/BwaAnsichten.tsx";
 import { BwaKonten, Form01Hinweis } from "../../components/BwaForm01.tsx";
 import { BwaKennzahlen } from "../../components/BwaKennzahlen.tsx";
 import { BwaTabelle } from "../../components/BwaTabelle.tsx";
@@ -21,16 +20,13 @@ import { BwaWarum } from "../../components/BwaWarum.tsx";
 import { Field } from "../../components/Field.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { zeitraeume } from "../../components/Ledger.tsx";
-import { ScrollTable } from "../../components/ScrollTable.tsx";
-import { formatDate } from "../../lib/format.ts";
 import { siehtSeite } from "../../lib/rollen.ts";
 import { artZuCode, codeZuArt, laufendesJahr, naheJahre, zeitraumSchritt } from "../../lib/jahre.ts";
 import { auswahl, bwaExportAdresse, bwaJahr, bwaSuche, type BwaSuche as Suche, type BwaWahl } from "../../lib/bwa-auswahl.ts";
 import { JahrAuswahl, ZeitraumAuswahl, Zeitraumwahl } from "../../components/Zeitraumwahl.tsx";
 import { getBwa, getBwaKonten, getBwaWarum, getBwaZeile } from "../../server/functions/bwa.ts";
-import type { BwaGruppe } from "../../server/modules/auswertungen/index.ts";
 import styles from "../../styles/auswertungen.css?url";
-import { BwaVorgangLink } from "./-bwa-vorgang.tsx";
+import { ZeileDetails } from "./-bwa-vorgang.tsx";
 import { FreierZeitraum } from "../../components/FreierZeitraum.tsx";
 import { InAustauschLegen } from "../../openbuch/austausch/InAustauschLegen.tsx";
 
@@ -104,6 +100,13 @@ function BwaPage() {
         />
       </div>
 
+      <BwaAnsichtWechsel
+        aktiv={null}
+        form={bericht.kapitalgesellschaft ? "form01" : "form43"}
+        jahr={jahr}
+        zeitraum={art === "frei" ? `m${Number(zeitraum.bis.slice(5, 7))}` : art}
+        leer={suche.leer}
+      />
       {art === "frei" && (
         <FreierZeitraum zeitraum={zeitraum} onChange={(z) => neu({ von: z.von, bis: z.bis, jahr: bwaJahr(z.bis, wirtschaftsjahrBeginn), zeile: undefined })} />
       )}
@@ -267,53 +270,5 @@ function Export({ wahl, leer }: { wahl: BwaWahl; leer: boolean }) {
       </a>
       <InAustauschLegen url={bwaExportAdresse("pdf", wahl, leer)} filename="BWA.pdf" text="PDF in den Austausch" />
     </>
-  );
-}
-
-/** Die Monate einer Anlage im Drilldown (#1635), „Feb–Dez 2025“: am Handy umbrechen nur vor dem Jahr, nicht am Strich */
-const monateText = (monate: Zeitraum) => bwaZeitraumText(monate, true).replace("–", "–\u2060");
-
-function ZeileDetails({ titel, jahr, gruppen, rolle, children }: { titel: string; jahr: number; gruppen: BwaGruppe[]; rolle: string; children?: ReactNode }) {
-  return (
-    <section className="card bwa-details" id="details" aria-labelledby="details-titel">
-      <h2 id="details-titel">{titel}</h2>
-      {children}
-      {gruppen.length === 0 && <p className="muted">Keine Beträge im Zeitraum.</p>}
-      {gruppen.map((g) => (
-        <ScrollTable key={g.euerZeile} className="report-table">
-          <caption>
-            {g.konto && (
-              <>
-                <Link to="/konten/$konto" params={{ konto: g.konto }} search={{ jahr }} title="Kontenblatt, nach Buchungsdatum">
-                  {g.konto}
-                </Link>{" "}
-                ·{" "}
-              </>
-            )}
-            {g.label}: <span className="amount">{formatEuro(g.betrag)}</span>
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Datum</th>
-              <th scope="col">Vorgang</th>
-              <th scope="col" className="num">
-                Betrag
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {g.vorgaenge.map((v, i) => (
-              <tr key={`${v.sourceId}-${i}`}>
-                <td>{v.monate ? monateText(v.monate) : formatDate(v.datum)}</td>
-                <td>
-                  <BwaVorgangLink v={v} rolle={rolle} />
-                </td>
-                <td className="num">{formatEuro(v.betrag)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </ScrollTable>
-      ))}
-    </section>
   );
 }

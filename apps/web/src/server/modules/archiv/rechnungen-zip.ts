@@ -5,7 +5,7 @@ import { generatedPdf } from "../../erzeugtes-pdf.ts";
 import { today } from "../../today.ts";
 import { rechnungstreffer } from "../rechnungen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { type ListenDatei, type ListenZip, listeAlsZip } from "./listen-zip.ts";
+import { type ListenDatei, type ListenEintrag, type ListenZip, listeAlsZip } from "./listen-zip.ts";
 
 /** PDF einer festgeschriebenen Rechnung, bei XRechnung dazu das XML; im ZUGFeRD-PDF steckt es schon */
 async function rechnungsdateien(id: string): Promise<ListenDatei[]> {
@@ -21,20 +21,23 @@ async function rechnungsdateien(id: string): Promise<ListenDatei[]> {
   ];
 }
 
+type Rechnung = Awaited<ReturnType<typeof rechnungstreffer>>[number];
+
+export const rechnungAlsEintrag = (r: Rechnung): ListenEintrag => ({
+  nummer: r.number,
+  datum: r.issueDate,
+  name: r.customer,
+  net: r.net,
+  tax: r.tax,
+  gross: r.gross,
+  dateien: () => rechnungsdateien(r.id),
+});
+
 /**
  * Die Rechnungen, die zum Filter der Liste passen, als ZIP (#4059): gleiche Suche und gleicher Filter wie die Seite,
  * nur ohne Entwürfe
  */
 export async function rechnungenZip(auswahl: RechnungenAuswahl, now: Date, grenze?: number): Promise<ListenZip> {
   const [treffer, company] = await Promise.all([rechnungstreffer(auswahl, today(now)), loadCompany()]);
-  const eintraege = treffer.map((r) => ({
-    nummer: r.number,
-    datum: r.issueDate,
-    name: r.customer,
-    net: r.net,
-    tax: r.tax,
-    gross: r.gross,
-    dateien: () => rechnungsdateien(r.id),
-  }));
-  return listeAlsZip(eintraege, { art: "Rechnungen", firma: company.name, now, grenze });
+  return listeAlsZip(treffer.map(rechnungAlsEintrag), { art: "Rechnungen", firma: company.name, now, grenze });
 }

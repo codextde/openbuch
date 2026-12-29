@@ -10,6 +10,7 @@ import {
   inCents,
   istSphaerenEinnahme,
   kalenderjahr,
+  nullsatzTagFehler,
   sphaerenAktiv,
   sphaerenEinnahmeFehler,
 } from "@haben/core";
@@ -92,7 +93,11 @@ export async function bookCashIncome(
   const { date, amount, text, angabe, kostenstellen } = input;
   // Stand am Ende des Monats der Bareinnahme, wie die Voranmeldung ihn liest (computeVatFigures)
   const kleinunternehmer = await kleinunternehmerForMonth(kalenderjahr(date), Number(date.slice(5, 7)), tx);
-  const fehler = sphaerenEinnahmeFehler(angabe.behandlung, sphaerenAktiv(books)) ?? bareinnahmeFehler(angabe, kleinunternehmer);
+  const mitNullsatz = angabe.behandlung === "regulaer" && angabe.steuersatz === 0;
+  const fehler =
+    sphaerenEinnahmeFehler(angabe.behandlung, sphaerenAktiv(books)) ??
+    bareinnahmeFehler(angabe, kleinunternehmer) ??
+    (mitNullsatz ? nullsatzTagFehler(date) : null);
   if (fehler) throw new CashError(fehler);
   const id = crypto.randomUUID();
   const journalEntryId = await post(tx, books, {

@@ -185,7 +185,7 @@ export function MoreActionsMenu({
     }
   };
 
-  if (items.length === 0) return null;
+  if (items.length === 0 && alle.length > 0) return null;
   return (
     <div ref={container} className="more-actions-menu">
       <button

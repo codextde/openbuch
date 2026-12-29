@@ -174,6 +174,9 @@ function Exporte({ years }: { years: number[] }) {
           Saldenliste (CSV)
         </a>
       </div>
+      <p className="small" style={{ margin: 0 }}>
+        Für einen Monat, ein Quartal oder freie Tage, dazu Bankumsätze, Listen und Kontenblätter: <Link to="/exporte">Exporte für einen Zeitraum</Link>
+      </p>
       <NoticeBanner notice={notice} />
       <DatevExportStand year={year} period="jahr" exporte={exporte} />
     </section>

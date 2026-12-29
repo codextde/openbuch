@@ -45,7 +45,7 @@ it.each([
   used.mockRejectedValueOnce(new RecurringError("bild.png: kein PDF.")).mockResolvedValueOnce({ id: "neu", duplicate: false });
   const files = ["bild.png", "Nachweis.pdf"].map((name) => new File(["x"], name));
   const upload = uploadInvoiceAttachments as unknown as (input: unknown) => Promise<{ results: unknown[] }>;
-  const { results } = await upload({ data: { kind, ownerId: "vorlage-1", files }, context: { user: { id: "inhaber" } } });
+  const { results } = await upload({ data: { kind, ownerId: "vorlage-1", files }, context: { user: { id: "inhaber", role: "inhaber" } } });
   expect(results).toEqual([
     { filename: "bild.png", error: "bild.png: kein PDF." },
     { filename: "Nachweis.pdf", id: "neu", duplicate: false },

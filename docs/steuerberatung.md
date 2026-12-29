@@ -25,7 +25,7 @@ Soll sie mitarbeiten, gibst du ihr [Rechte für einzelne Bereiche](rechte.md#ste
 
 Die Steuerberatung sieht:
 
-- **Auswertungen** (EÜR, BWA, Kunden, Liquiditätsvorschau, Kostenstellen, Sphären, Betriebe, offene Posten, Monatsverlauf, Planung, Verträge, [Vorprüfung](umsatzsteuer-abgeben.md#vorprüfung) je Monat) sowie die CSV-Dateien von EÜR, BWA, Kostenstellen und Kunden und die PDFs von BWA und Kostenstellen
+- **Auswertungen** (EÜR, BWA, Kunden, Liquiditätsvorschau, Kostenstellen, Sphären, Betriebe, offene Posten samt [Liste zum Stichtag](auswertungen-posten-liste.md), Monatsverlauf, Planung, Verträge, [Vorprüfung](umsatzsteuer-abgeben.md#vorprüfung) je Monat) sowie die CSV-Dateien von EÜR, BWA, Kostenstellen, Kunden, Planung und offenen Posten, die PDFs von BWA, Kostenstellen, Planung und offenen Posten und alles unter [Exporte](exporte-zeitraum.md)
 - **Buchungen** (Journal) und **Konten** (Saldenliste, Kontenblätter) mit CSV
 - **Belege** mit Originaldatei
 - **Rechnungen**, nur festgeschriebene, mit PDF, XML und Anhängen, dazu ihre Mahnungen

@@ -90,10 +90,10 @@ export function kategorieWahlFuer(options: KategorieOptionen, amount: number): K
 
 /**
  * Die Kategorien zur Auswahl: erst die Einnahmen, dann die Ausgaben in ihren Gruppen. Kleinunternehmer bekommen die sonstigen
- * betrieblichen Erträge nicht angeboten (#2347); eine schon gewählte bleibt sichtbar, den Tag der Zahlung prüft der Server.
+ * betrieblichen Erträge (#2347) und Erlöse zu 0 % nach § 12 Abs. 3 UStG nicht angeboten; eine schon gewählte bleibt sichtbar, den Tag der Zahlung prüft der Server.
  */
 export function kategorieAngebot({ kategorien: alle, kleinunternehmer }: KategorieOptionen, gewaehlt?: string): { value: string; label: string }[] {
-  const kategorien = alle.filter((k) => !(kleinunternehmer && k.value === "sonstigeErtraege" && gewaehlt !== k.value));
+  const kategorien = alle.filter((k) => !(kleinunternehmer && (k.value === "sonstigeErtraege" || k.value === "nullsatz") && gewaehlt !== k.value));
   const ausgaben = kategorien.filter((k) => k.art === "ausgabe").sort((a, b) => kategorieRang(a.value) - kategorieRang(b.value));
   return [...kategorien.filter((k) => k.art === "einnahme"), ...ausgaben];
 }
@@ -181,6 +181,8 @@ export function KategorieFelder(props: KategorieFelderProps) {
           `Gebucht als Einnahme ohne Umsatzsteuer, nicht in der Voranmeldung. ${SPHAEREN_EINNAHMEN[value.kategorie].hint}`
         ) : nichtSteuerbar ? (
           "Gebucht als Einnahme ohne Umsatzsteuer, nicht in der Voranmeldung. Prüfe anhand der Abrechnung, ob die Gutschrift ohne Leistungsaustausch erfolgt."
+        ) : value.kategorie === "nullsatz" ? (
+          "Gebucht als Erlös zu 0 %, in der Voranmeldung Kennzahl 87. Nur für Photovoltaik nach § 12 Abs. 3 UStG, nicht für steuerfreie Umsätze oder die Einspeisevergütung."
         ) : steuerfrei ? (
           "Bankbuchung und EÜR folgen der Zahlung. Für Kennzahl 48 zählt der Tag der Leistung."
         ) : ohneSteuer ? (

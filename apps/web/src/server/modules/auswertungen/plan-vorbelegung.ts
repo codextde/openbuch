@@ -8,17 +8,23 @@ import {
   form01Betrag,
   form01KostenartZeile,
   form01Zeile,
+  PLAN_KOSTENARTEN,
   planBasis,
   planKostenartForm43,
   planMonate,
+  planVeraenderung,
   planVorbelegung,
   resolveOwnAccount,
+  stichtagVerschoben,
   wirtschaftsjahr,
   addDays,
   compactIban,
   imZeitraum,
+  type BasisPoints,
+  type Cents,
   type Kontenrahmen,
   type PlanIst,
+  type PlanKostenart,
   type PlanPartner,
   type PlanQuellePosten,
   type PlanVorgaben,
@@ -44,10 +50,20 @@ import { planbareJahre, PlanError } from "./plan-speicher.ts";
  * Darlehenszinsen des Planjahres kommen aus plan-quellen.ts. Rechnet nur; gespeichert wird mit planAnlegen.
  */
 
+export interface PlanEntwicklung {
+  kostenart: PlanKostenart;
+  /** Alle Buchungen der Kostenart in den zwölf Monaten der Basis und in den zwölf davor */
+  zuletzt: Cents;
+  davor: Cents;
+  rate: BasisPoints | null;
+}
+
 export interface PlanVorschlag {
   /** Zeitraum der Istbeträge; null ohne vollen Monat, dann ist der Plan leer */
   basis: (Zeitraum & { art: "vorjahr" | "letzteMonate" }) | null;
   zeilen: PlanZeile[];
+  /** Geschätzte Kostenarten mit dem Jahr davor und der Veränderung dazwischen (AU-055); fehlt ohne volles Jahr davor */
+  veraenderung?: PlanEntwicklung[];
   /** Im Zeitraum der Basis galt ganz oder zum Teil die andere Gewinnermittlung (#418): Beträge stehen womöglich in einem anderen Monat */
   andereGewinnermittlung: boolean;
 }
@@ -62,7 +78,8 @@ export async function planVorschlagen(
   const planjahr = planbareJahre(company, heute).find((w) => w.jahr === jahr);
   if (!planjahr) throw new PlanError("Einen Plan gibt es nur für das letzte, das laufende und das nächste Wirtschaftsjahr.");
   const vorjahr = wirtschaftsjahr(jahr - 1, { ...wirtschaftsjahrEinstellung(company), gruendung: company.foundedOn });
-  const basis = planBasis(vorjahr, heute, await beginnDerBuchungen(q));
+  const beginn = await beginnDerBuchungen(q);
+  const basis = planBasis(vorjahr, heute, beginn);
   if (!basis) return { basis: null, zeilen: [], andereGewinnermittlung: false };
   const teile = teileNachGewinnermittlung(company, basis);
   // Gewechselt wird zum Beginn eines Wirtschaftsjahres: Das Planjahr hat nur einen Teil
@@ -84,11 +101,31 @@ export async function planVorschlagen(
     }),
   );
   const quellen = bekannt.quellen.map((v) => ({ ...v, partner: schluesselDer(v.id) }));
+  const zeilen = planVorbelegung(ist, { ...vorgaben, basis, jahr: planjahr }, quellen);
+  const davor = jahrDavor(basis, beginn!);
+  const davorIst = davor && (await Promise.all(teileNachGewinnermittlung(company, davor).map(istBetraege))).flat();
   return {
     basis,
-    zeilen: planVorbelegung(ist, { ...vorgaben, basis, jahr: planjahr }, quellen),
+    zeilen,
+    ...(davorIst ? { veraenderung: entwicklung(zeilen, betraege, davorIst) } : {}),
     andereGewinnermittlung: teile.some((t) => t.art !== art),
   };
+}
+
+/** Die zwölf Monate vor einer Basis aus zwölf Monaten; null, wenn Haben sie nicht ganz kennt */
+function jahrDavor(basis: Zeitraum, beginn: string): Zeitraum | null {
+  const bis = addDays(basis.von, -1);
+  const von = addDays(stichtagVerschoben(bis, -1), 1);
+  return planMonate(basis).length === 12 && `${beginn.slice(0, 7)}-01` <= von ? { von, bis } : null;
+}
+
+/** Je Kostenart, in der etwas geschätzt ist: Nur dort wirkt eine Veränderung */
+function entwicklung(zeilen: readonly PlanZeile[], zuletzt: readonly IstBetrag[], davor: readonly IstBetrag[]): PlanEntwicklung[] {
+  const summe = (betraege: readonly IstBetrag[], kostenart: PlanKostenart) => betraege.reduce((s, b) => (b.kostenart === kostenart ? s + b.betrag : s), 0);
+  return PLAN_KOSTENARTEN.filter((k) => zeilen.some((z) => z.kostenart === k && z.herkunft === "vorjahr" && z.ausgenommen === null)).map((kostenart) => {
+    const [jetzt, vorher] = [summe(zuletzt, kostenart), summe(davor, kostenart)];
+    return { kostenart, zuletzt: jetzt, davor: vorher, rate: planVeraenderung(jetzt, vorher) };
+  });
 }
 
 /**

@@ -24,16 +24,17 @@ export const Route = createFileRoute("/_app/austausch")({
 
 function AustauschPage() {
   const { seite, dateien, geparkt } = Route.useLoaderData();
+  const inhaber = seite === "firma";
   return (
     <>
       <div className="page-head">
         <div>
-          <div className="eyebrow">{seite === "firma" ? menueGruppe("/austausch") : "Steuerberatung"}</div>
+          <div className="eyebrow">{menueGruppe("/austausch", inhaber)}</div>
           <h1>Austausch</h1>
         </div>
       </div>
       <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
-        {seite === "firma" ? "Fragen und Dateien zwischen dir und deiner Steuerberatung." : "Fragen und Dateien zwischen dir und deinem Mandanten."}
+        {inhaber ? "Fragen und Dateien zwischen dir und deiner Steuerberatung." : "Fragen und Dateien zwischen dir und deinem Mandanten."}
       </p>
       <Fragen />
       <DateienCard stand={dateien} seite={seite} />

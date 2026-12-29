@@ -9,6 +9,7 @@ import { currentYear, type WirtschaftsjahrEinstellung } from "@haben/core";
 import { CommandPalette } from "../components/CommandPalette.tsx";
 import { TastenkuerzelDialog } from "../components/TastenkuerzelDialog.tsx";
 import { Kuerzel } from "../components/Kuerzel.tsx";
+import { PrivatSchalter } from "../components/PrivatSchalter.tsx";
 import { isDialogOpen } from "../components/ConfirmDialog.tsx";
 import { ariaKuerzel } from "../lib/tastatur.ts";
 import { PALETTE_ALT_KUERZEL, PALETTE_KUERZEL } from "../lib/tastenkuerzel.ts";
@@ -264,7 +265,10 @@ function AppLayout() {
         </a>
         <nav className={`nav${menuOpen ? " open" : ""}`} aria-label="Hauptnavigation" onKeyDown={symbolWechseln}>
           <NavMarke />
-          {suche && <NavSearch onOpen={() => setPaletteOpen(true)} />}
+          <div className="nav-werkzeuge">
+            {suche && <NavSearch onOpen={() => setPaletteOpen(true)} />}
+            <PrivatSchalter />
+          </div>
           <button
             ref={toggle}
             type="button"

@@ -1,4 +1,4 @@
-import { isZmJahr, normalizeUstId, type Cents, type TaxTreatment, type VatPeriod, type ZmArt } from "@haben/core";
+import { isZmJahr, istZmMonat, normalizeUstId, quarterOfMonth, zmMeldet, type Cents, type TaxTreatment, type VatPeriod, type ZmArt } from "@haben/core";
 import { inArray } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { computeVatFigures, vatFiguresContext, type RevenueSource } from "./vat-figures.ts";
@@ -33,9 +33,18 @@ async function umsaetze(period: VatPeriod, q: Db | Tx, context = vatFiguresConte
 export const istZmUmsatz = (r: RevenueSource): r is RevenueSource & { type: "invoice" | "ausbuchung" } =>
   r.treatment in ZM_ARTEN && (r.type === "invoice" || r.type === "ausbuchung");
 
+/** Umsätze eines Monats: seine Lieferungen und im letzten Monat des Quartals dessen sonstige Leistungen (§ 18a Abs. 2 Satz 2 UStG) */
+async function umsaetzeDesMonats(monat: VatPeriod, q: Db | Tx, context: ReturnType<typeof vatFiguresContext>) {
+  const art = (r: RevenueSource) => ZM_ARTEN[r.treatment];
+  const lieferungen = (await umsaetze(monat, q, context)).filter((r) => art(r) !== "S");
+  if (!zmMeldet(monat, "S")) return lieferungen;
+  const leistungen = (await umsaetze({ year: monat.year, month: quarterOfMonth(monat.month) }, q, context)).filter((r) => art(r) === "S");
+  return [...lieferungen, ...leistungen];
+}
+
 /** Umsätze eines Meldezeitraums; das Kalenderjahr sind seine vier Quartale, damit beides dieselben Umsätze meldet */
 export async function zmQuellen(period: VatPeriod, q: Db | Tx, context = vatFiguresContext(q)): Promise<ZmQuelle[]> {
-  const revenue = (await umsaetze(period, q, context)).filter(istZmUmsatz);
+  const revenue = (await (istZmMonat(period) ? umsaetzeDesMonats(period, q, context) : umsaetze(period, q, context))).filter(istZmUmsatz);
   const ids = [...new Set(revenue.map((r) => r.invoiceId))];
   const buyers = ids.length
     ? await q.select({ id: schema.invoices.id, buyer: schema.invoices.buyer }).from(schema.invoices).where(inArray(schema.invoices.id, ids))

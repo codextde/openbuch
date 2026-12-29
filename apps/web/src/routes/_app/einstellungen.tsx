@@ -10,7 +10,7 @@ import { ImportBereich } from "../../components/ImportBereich.tsx";
 import { getMigration } from "../../server/functions/archive.ts";
 import archiveStyles from "../../styles/archiv.css?url";
 import { ArchiveTargetCard } from "../../components/ArchiveTargetCard.tsx";
-import { DatevCard } from "../../components/DatevCard.tsx";
+import { DatevKarten } from "../../components/datev/DatevKarten.tsx";
 import { KontoabrufKarten } from "../../components/FintsCard.tsx";
 import { ExchangeRatesCard } from "../../components/ExchangeRatesCard.tsx";
 import { ExportCard } from "../../components/ExportCard.tsx";
@@ -247,6 +247,7 @@ function SettingsPage() {
     archivJahre,
     datevJahre,
     datev,
+    datevAnpassung,
     chainHead,
     appVersions,
     databaseAccess,
@@ -363,7 +364,7 @@ function SettingsPage() {
               {inhaber && <SettingsImportCard neueInstanz={neueInstanz} />}
               <ExportCard years={archivJahre} />
               {inhaber && <SettingsExportCard />}
-              <DatevCard years={datevJahre} numbers={datev} empfehlung={kanzlei} />
+              <DatevKarten years={datevJahre} archivJahre={archivJahre} numbers={datev} anpassung={datevAnpassung} empfehlung={kanzlei} />
               {ablage && <ArchiveTargetCard data={ablage} />}
               {/* Bis #2116 stand das hier; ältere Prüfwert-Mails verlinken weiter ?bereich=export */}
               <p className="small muted" style={{ margin: 0 }} hidden={!inhaber}>

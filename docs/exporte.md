@@ -11,6 +11,8 @@ Unter **Einstellungen › Export** lädst du die Buchungen als DATEV-Buchungssta
 
 Die EÜR als CSV steht unter [Auswertungen](auswertungen-euer.md#eür-als-csv), gefilterte [Rechnungen](rechnungen-liste.md#liste-als-zip) und [Belege](belege-liste.md) als ZIP lädst du über ihrer Liste herunter. Hat die Steuerberatung einen Zugang, legt **In den Austausch legen** daneben dieselbe Datei in den [Dateiaustausch](austausch.md#dateien).
 
+Alles für einen Monat, ein Quartal, ein Jahr oder freie Tage liegt auf der Seite [Exporte](exporte-zeitraum.md), auch Bankumsätze, Listen und Daten für die Betriebsprüfung.
+
 ## So übergibst du an die Steuerberatung
 
 1. Ordne alle Bankumsätze zu und buche alle Belege.
@@ -40,4 +42,4 @@ Die EÜR als CSV steht unter [Auswertungen](auswertungen-euer.md#eür-als-csv), 
 
 </div>
 
-Außerdem: [Aufbau des Stapels](exporte-datev-aufbau.md), [Kostenstellen im Stapel](exporte-datev-kostenstellen.md), [Inhalt des Archivs](exporte-inhalt.md), [CSV-Format](exporte-inhalt.md#csv-format).
+Außerdem: [Belegbilder und Anpassungen für DATEV](exporte-datev-belegbilder.md), [Aufbau des Stapels](exporte-datev-aufbau.md), [Kostenstellen im Stapel](exporte-datev-kostenstellen.md), [Inhalt des Archivs](exporte-inhalt.md), [CSV-Format](exporte-inhalt.md#csv-format).

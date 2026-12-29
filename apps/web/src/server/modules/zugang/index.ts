@@ -20,4 +20,4 @@ export { allowPasswordLogin, listAccounts, listSsoAccounts, lockAccount, recentL
 export { createPasswordLink, openPasswordLinks, PASSWORT_LINK_GUELTIG_STUNDEN, revokePasswordLink } from "./passwort-links.ts";
 export { aendereRechte, rechteInputSchema, rechteSchema, rechteUebersicht } from "./rechte.ts";
 export { changesSince, changesSinceLastVisit, type Aenderungen } from "./aenderungen.ts";
-export { loadOverviewCards, overviewCardsSchema, saveOverviewCards } from "./uebersicht-karten.ts";
+export { loadOverviewCards, overviewCardsSchema, saveEntwicklungAnsicht, saveOverviewCards } from "./uebersicht-karten.ts";

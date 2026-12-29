@@ -1,6 +1,6 @@
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
-import { assistantName } from "../modules/mcp/index.ts";
+import { assistantName, kontenAbrufbar } from "../modules/mcp/index.ts";
 import { hoechstensRaten, istErtragEltern, previousMonthKey } from "@haben/core";
 import { notFound } from "@tanstack/react-router";
 import {
@@ -21,9 +21,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { bankkontoStand } from "../../lib/kontenkarten.ts";
-import { ausbuchbarerRest, invoicePaymentList, listAccounts, listWriteOffs, zahlungVonHandMoeglich } from "../modules/bank/index.ts";
+import { ausbuchbarerRest, invoicePaymentList, kassenstand, listAccounts, listWriteOffs, zahlungVonHandMoeglich } from "../modules/bank/index.ts";
 import { buchungenZu, stornoGrundSchema, stornoGruende } from "../modules/buchhaltung/index.ts";
-import { openPositions, umsatzImMonat } from "../modules/auswertungen/index.ts";
+import { offeneArbeit, openPositions, umsatzImMonat } from "../modules/auswertungen/index.ts";
 import { deliverSoon, deliveryForInvoice } from "../modules/ablage/index.ts";
 import { serviceEntriesOfInvoice } from "../modules/leistungen/index.ts";
 import { rechargesOfInvoice } from "../modules/weiterberechnung/index.ts";
@@ -62,7 +62,15 @@ import {
   updateDraft,
 } from "../modules/rechnungen/index.ts";
 import { db, schema } from "../db/index.ts";
-import { dunningHoldsFor, dunningsFor, invoiceEditorQuotes, invoiceWithVersion, quoteOfInvoice, schonGemahnt } from "../modules/rechnungen/index.ts";
+import {
+  dunningHoldsFor,
+  dunningsFor,
+  invoiceEditorQuotes,
+  invoiceWithVersion,
+  listQuotes,
+  quoteOfInvoice,
+  schonGemahnt,
+} from "../modules/rechnungen/index.ts";
 import { today } from "../today.ts";
 import { detailId, draftVersionSchema, gezeigterAbzugSchema, textSucheSchema } from "./schemas.ts";
 
@@ -96,16 +104,23 @@ export const getInvoiceSummary = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const now = today();
-    const [accounts, open, summary, failedMails, revenuePreviousMonth] = await Promise.all([
+    const [accounts, open, summary, failedMails, revenuePreviousMonth, angebote, kasse, abrufbar] = await Promise.all([
       listAccounts(),
       openPositions(now),
       invoiceSummary(now),
       failedScheduledMails(),
       // Umsatzerlöse des Vormonats aus dem Journal, auch aus Buchungen ohne Rechnung in Haben, etwa aus dem Datenimport
       umsatzImMonat(previousMonthKey(now)),
+      listQuotes(now),
+      kassenstand(),
+      kontenAbrufbar(),
     ]);
     return {
       ...summary,
+      arbeit: offeneArbeit(open, angebote, summary.drafts),
+      kasse,
+      /** Ob mindestens ein Konto eine Verbindung zur Bank hat */
+      abrufbar,
       failedMails,
       revenuePreviousMonth,
       // Offene Verbindlichkeiten wie in den Auswertungen: gebuchte, über die Bank zu zahlende Belege
@@ -124,6 +139,8 @@ export const getInvoiceSummary = createServerFn({ method: "GET" })
         // Ein Zahlungsdienstleister steht hier weiter ohne Stand; ein Bankkonto wie auf seiner Karte (#2735)
         balance: a.purpose === "zahlungsdienstleister" ? (a.lastImport?.closingBalance ?? null) : bankkontoStand(a),
         balanceDate: a.lastImport?.periodTo ?? null,
+        /** Letzter Abruf oder Import, UTC */
+        abgerufenAm: a.lastImport?.createdAt.toISOString() ?? null,
         /** Der Stand ist kein Endsaldo eines Imports, sondern Anfangsbestand plus Umsätze (#2735) */
         balanceFromOpening: a.lastImport?.closingBalance == null && a.providerOpening !== null,
       })),

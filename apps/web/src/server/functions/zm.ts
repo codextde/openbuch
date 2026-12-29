@@ -1,10 +1,12 @@
-import { zmNachbar } from "@haben/core";
+import { isZmJahr, monthsOfPeriod, zmMonatlichAb, zmNachbar, zmZeitraumDesMonats } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { elsterClient, elsterMode, loadActiveCertificate, SPERRE, starteAuftrag, unklareUebermittlung } from "../modules/elster/index.ts";
 import {
   bestaetigeZmNummern,
+  ladeZmWechsel,
   loadFrequencies,
+  speichereZmWechsel,
   submitZm,
   VatError,
   vermerkeZmAbgabe,
@@ -19,14 +21,20 @@ import { UserError } from "../errors.ts";
 import { MAX_DOCUMENT_SIZE } from "../grenzen.ts";
 import { authMiddleware } from "../middleware.ts";
 
-/** Meldezeitraum der Zusammenfassenden Meldung: ein Kalendervierteljahr (41–44 wie in der Voranmeldung) oder das Kalenderjahr (45) */
-const zmPeriodSchema = z.object({ year: z.number().int().min(2000).max(2100), month: z.number().int().min(41).max(45) });
+/** Meldezeitraum der Zusammenfassenden Meldung: ein Monat (1–12), ein Kalendervierteljahr (41–44 wie in der Voranmeldung) oder das Kalenderjahr (45) */
+const zmPeriodSchema = z.object({
+  year: z.number().int().min(2000).max(2100),
+  month: z
+    .number()
+    .int()
+    .refine((m) => (m >= 1 && m <= 12) || (m >= 41 && m <= 45)),
+});
 
 export const getZm = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(zmPeriodSchema)
   .handler(async ({ data: period }) => {
-    const [overview, submissions, vermerk, zeitraeume, settings, certificate, unklar] = await Promise.all([
+    const [overview, submissions, vermerk, zeitraeume, settings, certificate, unklar, wechsel] = await Promise.all([
       zmOverview(period),
       zmSubmissions(period),
       zmVermerk(period),
@@ -34,6 +42,7 @@ export const getZm = createServerFn({ method: "GET" })
       loadFrequencies(),
       loadActiveCertificate(),
       unklareUebermittlung(SPERRE.zm(period)),
+      ladeZmWechsel(),
     ]);
     return {
       ...overview,
@@ -41,15 +50,27 @@ export const getZm = createServerFn({ method: "GET" })
       unklar,
       /** Abgabe außerhalb von Haben, falls vermerkt (#2727) */
       vermerk,
+      /** Seit wann im Quartal monatlich gemeldet wird, sonst null */
+      monatlichAb: isZmJahr(period) ? null : zmMonatlichAb(wechsel, period),
+      jaehrlich: isZmJahr(zmZeitraumDesMonats(settings, monthsOfPeriod(period)[0]!, wechsel)),
       /** Quartale bzw. Kalenderjahre mit Umsätzen für die Meldung, zur Auswahl */
       zeitraeume,
       /** Meldezeitraum davor und danach nach der Einstellung, zum Blättern */
-      zurueck: zmNachbar(settings, period, -1),
-      vor: zmNachbar(settings, period, 1),
+      zurueck: zmNachbar(settings, period, -1, wechsel),
+      vor: zmNachbar(settings, period, 1, wechsel),
       certificate: certificate ? { filename: certificate.filename, validUntil: certificate.validUntil } : null,
       mode: elsterMode(),
       herstellerIdConfigured: Boolean(env().ELSTER_HERSTELLER_ID) && elsterMode() === "eric",
     };
+  });
+
+/** Monatlich oder wieder je Quartal melden, ab einem Monat (§ 18a Abs. 1 UStG) */
+export const speichereZmWechselFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ year: z.number().int().min(2000).max(2100), month: z.number().int().min(1).max(12), monatlich: z.boolean() }))
+  .handler(async ({ data, context }) => {
+    await speichereZmWechsel(context.user.id, data);
+    return { ok: true };
   });
 
 /** Zusammenfassende Meldung eines Zeitraums prüfen oder übermitteln; nach der ersten Übermittlung als Berichtigung */

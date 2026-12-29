@@ -5,11 +5,18 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { holeDatei } from "../../lib/download.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { uploadExchangeFilesFn } from "../../server/functions/austausch-dateien.ts";
-import { useRecht } from "../rechte/use-recht.tsx";
+import { useIstKanzlei, useRecht } from "../rechte/use-recht.tsx";
+
+/** Ob die Firma Exporte in den Austausch legt: mit einem Zugang der Steuerberatung und dem Recht darauf; die Kanzlei selbst lädt sie herunter */
+export function useKannAblegen(): boolean {
+  const darf = useRecht("austausch");
+  const kanzlei = useIstKanzlei();
+  return useRouteContext({ from: "/_app" }).mitKanzlei && darf && !kanzlei;
+}
 
 /**
- * Knopf neben einem Export: legt genau die Datei, die der Download liefert, in den Austausch mit der Steuerberatung. Fehlt
- * ohne Zugang der Steuerberatung und ohne das Recht auf den Austausch.
+ * Knopf neben einem Export: legt genau die Datei, die der Download liefert, in den Austausch mit der Steuerberatung. Fehlt,
+ * wo `useKannAblegen` nein sagt.
  */
 export function InAustauschLegen({
   url,
@@ -27,13 +34,12 @@ export function InAustauschLegen({
   className?: string;
   onFertig?: () => void;
 }) {
-  const darf = useRecht("austausch");
-  const { mitKanzlei } = useRouteContext({ from: "/_app" });
+  const kann = useKannAblegen();
   const hochladen = useServerFn(uploadExchangeFilesFn);
   const { busy, notice, run } = useAction();
   /** Adresse, die schon dort liegt; ein anderes Jahr oder ein anderer Filter ist wieder eine neue Datei */
   const [abgelegt, setAbgelegt] = useState<string | null>(null);
-  if (!darf || !mitKanzlei) return null;
+  if (!kann) return null;
 
   const ablegen = () =>
     void run(async () => {

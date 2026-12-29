@@ -1,7 +1,7 @@
 import { ergebnisOhneUst, FORM43, form43KostenartZeile } from "./bwa.ts";
 import { FORM01, form01KostenartZeile } from "./bwa-form01.ts";
 import type { BwaForm } from "./bwa-kennzahlen.ts";
-import { istPlanbar, planForm01, planForm43, type PlanKostenart } from "./bwa-plan.ts";
+import { istPlanbar, PLAN_KOSTENARTEN, planForm01, planForm43, type PlanKostenart } from "./bwa-plan.ts";
 import { planWerte, type PlanHerkunft, type PlanZeile } from "./bwa-plan-zeilen.ts";
 import type { Cents } from "./money.ts";
 
@@ -25,8 +25,12 @@ const ERGEBNIS_43 = { key: "ergebnis", label: "Ergebnis ohne Umsatzsteuer", art:
 
 const zeileDer = (form: BwaForm, kostenart: PlanKostenart): string => (form === "form43" ? form43KostenartZeile(kostenart) : form01KostenartZeile(kostenart));
 
-/** Die planbaren Zeilen der Form in ihrer Reihenfolge; Zeilen ohne Planbetrag fehlen, Summen und Ergebnis stehen immer */
-export function planAnsicht(form: BwaForm, zeilen: readonly PlanZeile[], monate: readonly string[]): PlanAnsichtZeile[] {
+/** Die Kostenarten, die eine Zeile der Form zusammenfasst; leer bei Summen */
+export const planKostenartenDerZeile = (form: BwaForm, key: string): PlanKostenart[] =>
+  PLAN_KOSTENARTEN.filter((kostenart) => zeileDer(form, kostenart) === key);
+
+/** Die planbaren Zeilen der Form in ihrer Reihenfolge; Zeilen ohne Planbetrag nur mit `mitLeeren`, Summen und Ergebnis stehen immer */
+export function planAnsicht(form: BwaForm, zeilen: readonly PlanZeile[], monate: readonly string[], mitLeeren = false): PlanAnsichtZeile[] {
   const werte = planWerte(zeilen, monate);
   const betraege = (von: string, bis: string): Record<string, Cents> => {
     if (form === "form01") return planForm01(werte, { von, bis });
@@ -38,7 +42,7 @@ export function planAnsicht(form: BwaForm, zeilen: readonly PlanZeile[], monate:
   const definitionen = form === "form43" ? [...FORM43.filter((d) => istPlanbar(form, d.key)), ERGEBNIS_43] : FORM01.filter((d) => istPlanbar(form, d.key));
   return definitionen.flatMap(({ key, label, art }) => {
     const geplant = werte.filter((w) => zeileDer(form, w.kostenart) === key);
-    if (art === "zeile" && geplant.length === 0) return [];
+    if (art === "zeile" && geplant.length === 0 && !(mitLeeren && planKostenartenDerZeile(form, key).length > 0)) return [];
     return [{ key, label, art, jahr: jahr[key]!, monate: jeMonat.map((m) => m[key]!), herkuenfte: [...new Set(geplant.flatMap((w) => w.herkuenfte))] }];
   });
 }
@@ -90,7 +94,7 @@ export const VON_HAND_AUSGENOMMEN = "Von Hand ausgenommen";
  * Betriebs- und Periodenfremdes und Beendetes, das als einzige Quelle einen Betrag des Vorjahres trägt. Der Rest des Vorjahres nicht.
  */
 export function einzelnUebernommen({ kostenart, herkunft, herkunftId, basis, ausgenommen }: PlanZeile): boolean {
-  if (ausgenommen !== null || herkunft === "hand") return false;
+  if (ausgenommen !== null || herkunft === "hand" || herkunft === "position") return false;
   if (herkunft !== "vorjahr") return basis !== null;
   return herkunftId !== null || kostenart === "neutralAufwand" || kostenart === "neutralErtrag";
 }

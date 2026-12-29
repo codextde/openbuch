@@ -6,3 +6,34 @@
 .karten-anpassen li:first-child { border-top: 0; }
 .karten-anpassen li > :first-child { flex: 1; min-width: 0; }
 @media (min-width: 641px) { .karten-anpassen > .actions > :first-child { margin-right: auto; } }
+
+/* Karten der Übersicht (components/uebersicht) */
+.karten-kopf { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.karten-kopf > .btn { margin-block: -4px; }
+.karten-zeile { display: flex; flex-direction: column; min-width: 0; }
+.karten-betrag { display: flex; align-items: center; gap: 12px; }
+.karten-summe { font-weight: 600; }
+.voranmeldung-bisher { white-space: nowrap; }
+.schnellupload { display: flex; flex-direction: column; gap: 8px; }
+.schnellupload .banner { margin: 0; }
+
+/* Eine einzelne Karte am Ende nimmt die ganze Breite */
+.uebersicht-listen > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+.entwicklung-summen { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 40px; margin: 0; }
+.entwicklung-summen dt { font-size: 13px; color: var(--muted); }
+.entwicklung-summen .swatch { margin-right: 4px; vertical-align: -1px; }
+.entwicklung-summen dd { margin: 0; }
+.entwicklung-summen dt:not(.visually-hidden) + dd { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.entwicklung-stand { margin-left: auto; }
+/* So hoch wie Beträge und Diagramm, damit die Karten darunter beim Nachladen stehen bleiben */
+.entwicklung-leer { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 324px; margin: 0; }
+.entwicklung-leer p { margin: 0; }
+.entwicklung-fuss { display: flex; align-items: flex-end; gap: 12px 20px; flex-wrap: wrap; }
+.entwicklung-fuss > .field { width: 340px; max-width: 100%; }
+.entwicklung-fuss > p { flex: 1 1 280px; margin: 0; }
+@media (max-width: 640px) {
+  .entwicklung-summen { gap: 12px 24px; }
+  .entwicklung-stand { margin-left: 0; }
+  .entwicklung-fuss > .field, .entwicklung-fuss > .btn { width: 100%; }
+}
