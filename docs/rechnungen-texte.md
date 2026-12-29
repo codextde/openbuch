@@ -13,14 +13,14 @@ Was hier steht, gilt für [Rechnungen](rechnungen.md), [Angebote](angebote.md) u
 
 Den Menüpunkt **Artikel** blendest du unter [Einstellungen › Bereiche](einrichtung.md#bereiche-ausblenden) ein oder aus. Unter **Artikel** (Bereich Verkauf) legst du Positionen an, die du oft brauchst: Stundensatz, Tagessatz, Wartungspauschale.
 
-- Ein Artikel hat Bezeichnung, Einheit, Preis und Steuersatz, optional einen **Text zur Position**, englische Texte (**Auf Englisch**, **Englischer Text**, siehe [Rechnungen auf Englisch](rechnungen.md#rechnungen-auf-englisch)), eine Artikelnummer, die Vorgabe **Kosten für § 35a EStG** ([Arbeits-, Maschinen- und Fahrtkosten](rechnungen-umsatzsteuer.md#arbeits--maschinen--und-fahrtkosten--35a-estg)) und eine interne Notiz. Unter **Preis ist** wählst du netto oder brutto.
+- Ein Artikel hat Bezeichnung, Einheit, Preis und Steuersatz, optional einen **Text zur Position**, englische Texte (**Auf Englisch**, **Englischer Text**, siehe [Rechnungen auf Englisch](rechnungen.md#rechnungen-auf-englisch)), eine Artikelnummer, die Vorgabe **Kosten für § 35a EStG** ([Arbeits-, Maschinen- und Fahrtkosten](rechnungen-umsatzsteuer.md#arbeits--maschinen--und-fahrtkosten--35a-estg)) und eine interne Notiz. Der Preis hat bis zu vier Nachkommastellen. Unter **Preis ist** wählst du netto oder brutto.
 - Passt der Preis nicht zum Preismodus des Belegs, rechnet Haben ihn beim Einfügen um: 9,80 € brutto werden in einer Netto-Rechnung zu 8,24 €. Ohne Steuerausweis bleibt der Preis, der Steuersatz wird 0 %.
 - **Aus dem Katalog einfügen** im Editor sucht nach Bezeichnung und Artikelnummer und fügt den Artikel mit Menge 1 ein.
 - Ein Klick in die Bezeichnung einer Position zeigt den Katalog. Wählst du einen Treffer, übernimmt die Position Text, Artikelnummer, Einheit, Preis und Steuersatz; die Menge bleibt. Ohne Auswahl bleibt die Bezeichnung freier Text.
 - Unten in der Liste legst du mit **Neuen Artikel anlegen** bzw. **„…“ als neuen Artikel anlegen** einen Artikel an, ohne den Entwurf zu verlassen.
-- **Als Artikel speichern** im Menü `⋯` einer Position legt sie im Katalog an.
+- **Als Artikel speichern** im Menü `⋯` einer Position legt sie im Katalog an. Kommt sie aus dem Katalog, stehen dort **Artikel öffnen** und **In den Artikel übernehmen** ([Artikel hinter einer Position](rechnungen.md#artikel-hinter-einer-position)).
 - **Einstellungen › Import** übernimmt Artikel aus einer Datei (**Was importieren?** „Artikel“), etwa aus Lexware Office ([CSV-Import](csv-import.md#artikel)).
-- Änderungen am Katalog wirken nur auf neue Positionen; offene [Zeiteinträge mit Artikel](leistungen.md#sätze-aus-artikeln) rechnen mit dem aktuellen Stand ab. Nicht mehr gebrauchte Artikel archivierst du. Über der Liste suchst du nach Bezeichnung, Nummer oder Text. **Archiviert** zeigt die abgelegten Artikel.
+- Änderungen am Katalog wirken nur auf neue Positionen, Entwürfe und Vorlagen weisen beim Öffnen darauf hin; offene [Zeiteinträge mit Artikel](leistungen.md#sätze-aus-artikeln) rechnen mit dem aktuellen Stand ab. Nicht mehr gebrauchte Artikel archivierst du. Über der Liste suchst du nach Bezeichnung, Nummer oder Text. **Archiviert** zeigt die abgelegten Artikel.
 
 In der Vorlage einer [wiederkehrenden Rechnung](rechnungen.md#wiederkehrende-rechnungen) wählst du Artikel genauso. Neue Artikel legst du dort nicht an.
 
@@ -83,9 +83,9 @@ Im Kopftext, im Text zu einer Position, in einer [Textzeile](rechnungen.md#über
 
 ## Textbausteine
 
-Den Menüpunkt **Textbausteine** blendest du unter [Einstellungen › Bereiche](einrichtung.md#bereiche-ausblenden) ein oder aus. Unter **Textbausteine** (Bereich Verkauf) legst du Kopf- und Fußtexte an, etwa Pflichtangaben eines Kunden, eine Einleitung je Projekt oder einen Dank.
+Den Menüpunkt **Textbausteine** blendest du unter [Einstellungen › Bereiche](einrichtung.md#bereiche-ausblenden) ein oder aus. Unter **Textbausteine** (Bereich Verkauf) legst du Kopftexte, Fußtexte und Textzeilen an, etwa Pflichtangaben eines Kunden, eine Einleitung je Projekt oder einen Dank.
 
-- Ein Baustein hat eine **Bezeichnung** (nur für die Auswahl), eine **Art** und den **Text**. Ein **Kopftext** steht als Einleitung über den Positionen, ein **Fußtext** als Hinweis unter den Summen.
+- Ein Baustein hat eine **Bezeichnung** (nur für die Auswahl), eine **Art** und den **Text**. Ein **Kopftext** steht als Einleitung über den Positionen, ein **Fußtext** als Hinweis unter den Summen, eine **Textzeile** zwischen den Positionen. Textzeilen fügst du unter dem Feld **Textzeile** einer Position ein; ein Standard können sie nicht sein.
 - Optional ordnest du ihn einem **Kunden** zu. Bei Belegen an diesen Kunden steht er in der Auswahl oben unter „Für diesen Kunden“.
 - **Textbaustein einfügen** in Rechnung, Angebot und wiederkehrender Rechnung fügt eine **Kopie** ein: Du kannst sie im Beleg anpassen, spätere Änderungen am Baustein ändern keinen Beleg.
 - Die Liste durchsucht Bezeichnung und Text. **Archiviert** zeigt die abgelegten Bausteine. **Löschen** nimmt einen Baustein nach einer Rückfrage endgültig weg; Belege behalten ihren Text.

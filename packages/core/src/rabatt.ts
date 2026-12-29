@@ -1,5 +1,6 @@
 import { z } from "zod/mini";
 import { inBasisPoints, inCents } from "./einheit-schema.ts";
+import { pricedAmount, type ExactPrice } from "./exact-price.ts";
 import type { InvoiceTotals, Millis, PriceMode } from "./invoice.ts";
 import { formatEuro, parseEuro, roundHalfAwayFromZero, taxIncluded, type BasisPoints, type Cents } from "./money.ts";
 import { formatPercent, parsePercent } from "./skonto.ts";
@@ -99,11 +100,12 @@ export function lineDiscountAmount(amount: Cents, discount: Discount | null | un
 export interface DiscountableLine {
   quantity: Millis;
   unitPrice: Cents;
+  unitPriceExact?: ExactPrice | null | undefined;
   discount?: Discount | null | undefined;
 }
 
 /** Menge × Einzelpreis, kaufmännisch gerundet; dieselbe Rechnung wie lineAmount in invoice.ts */
-const grossLineAmount = (line: DiscountableLine) => roundHalfAwayFromZero((line.quantity * line.unitPrice) / 1000);
+const grossLineAmount = (line: DiscountableLine) => pricedAmount(line.quantity, line);
 
 /** Zeilenbetrag nach Positionsrabatt, netto oder brutto wie der Einzelpreis */
 export function discountedLineAmount(line: DiscountableLine): Cents {

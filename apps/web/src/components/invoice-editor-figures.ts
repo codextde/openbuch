@@ -29,6 +29,7 @@ import {
   type UnitLabel,
   usesCustomerNumber,
   befreiungFehlt,
+  exactOf,
 } from "@haben/core";
 import { land } from "../lib/land.ts";
 import { deliveryErrors } from "./DeliveryAddressFields.tsx";
@@ -289,7 +290,7 @@ export function editorFieldErrors(
 /** Was an der Kaution selbst nicht geht, steht an ihrem Einzelpreis, bei mehreren an der ersten ohne Betrag über 0 */
 function kautionspreisFehler(lines: InvoiceEditorState["lines"], positionen: Record<string, string | null>, meldung: string | null) {
   const kautionen = meldung ? lines.filter((line) => line.kaution) : [];
-  const line = kautionen.find((l) => parseLine(l).unitPrice <= 0) ?? kautionen[0];
+  const line = kautionen.find((l) => exactOf(parseLine(l)) <= 0) ?? kautionen[0];
   if (!line) return {};
   const feld = positionsSchluessel(line.key, "einzelpreis");
   return { [feld]: positionen[feld] ?? meldung };

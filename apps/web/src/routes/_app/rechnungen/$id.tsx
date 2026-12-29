@@ -7,6 +7,7 @@ import {
   formatExchangeRate,
   istTabellenkurs,
   type UnitLabel,
+  exactField,
 } from "@haben/core";
 import { createFileRoute } from "@tanstack/react-router";
 import { InvoiceAttachments } from "../../../components/InvoiceAttachments.tsx";
@@ -149,6 +150,9 @@ function draftInitial(data: Detail, invoice: Detail["invoice"]): InvoiceEditorPr
         quantity: line.quantity,
         unit: line.unit as UnitLabel,
         unitPrice: line.unitPrice,
+        ...exactField(line),
+        articleId: line.articleId,
+        articleState: line.articleState,
         taxRate: line.taxRate as 1900 | 700 | 0,
         kost1Id: line.kost1Id,
         kost2Id: line.kost2Id,

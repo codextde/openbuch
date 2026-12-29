@@ -1,7 +1,8 @@
 import {
   arbeitskostenFelder,
   convertArbeitsanteil,
-  convertPrice,
+  convertUnitPrice,
+  exactField,
   formatQuantity,
   kontaktSteuerFelder,
   mitFestemSatz,
@@ -180,6 +181,7 @@ function confirmedLines(note: BillingNote, confirmation: Confirmation): LineInpu
     return {
       ...textOf(line),
       unitPrice: order.unitPrice,
+      ...exactField(order),
       taxRate: order.taxRate as 1900 | 700 | 0,
       discount: order.discount ?? null,
       arbeitskosten: order.arbeitskosten ?? false,
@@ -239,7 +241,8 @@ function freeNoteLines(note: BillingNote, contactId: string, article: Awaited<Re
     const { arbeitskosten, arbeitsanteil } = arbeitskostenFelder(match);
     return {
       ...textOf(line),
-      unitPrice: convertPrice(match.unitPrice, match.taxRate, preisart, terms.priceMode),
+      ...convertUnitPrice(match, match.taxRate, preisart, terms.priceMode),
+      articleId: match.id,
       taxRate: match.taxRate as 1900 | 700 | 0,
       discount: parsed === "ungültig" ? null : parsed,
       arbeitskosten,

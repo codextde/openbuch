@@ -15,6 +15,7 @@ import {
 import { SortableBlock, SortableList, type SortableListBlock, useSortableList } from "../lib/use-sortable-list.tsx";
 import { LineHeader, RemoveButton } from "./LineHeader.tsx";
 import { LineHeading, LineSubtotal, LineText } from "./LineLayout.tsx";
+import { TextzeilenBaustein } from "../openbuch/positionen/TextzeilenBaustein.tsx";
 import { LineHandle } from "./LineHandle.tsx";
 
 /*
@@ -189,6 +190,7 @@ function TextRow({ line, nummer, update }: { line: Position; nummer: string; upd
   return (
     <div className={line.kind === "alternative" ? "line-row line-text-row line-alternative" : "line-row line-text-row"}>
       <LineText nummer={nummer} lineKey={line.key} value={line.textAfter} onChange={(text) => update(line.key, text)} />
+      <TextzeilenBaustein nummer={nummer} value={line.textAfter} onChange={(text) => update(line.key, text)} />
       <RemoveButton name={`Textzeile nach Position ${nummer} entfernen`} tip="Textzeile entfernen" onClick={() => update(line.key, null)} />
     </div>
   );

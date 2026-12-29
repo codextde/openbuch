@@ -13,9 +13,11 @@ import {
   type PlannedRow,
   type RowCandidate,
 } from "@haben/import";
+import { exactOf, storedUnitPrice } from "@haben/core";
 import type { z } from "zod";
 import type { Db, Tx } from "../../db/index.ts";
 import { schema } from "../../db/index.ts";
+import { artikelspalten } from "../../db/openbuch/artikel.ts";
 import { ArticleError, articleInputSchema, insertArticle, updateImportedArticle } from "./articles.ts";
 import type { Article, ArticleInput, articlePatchSchema } from "./articles.ts";
 import { lockLedgerAccounts, markReservedPlan } from "./reserved-ledger-accounts.ts";
@@ -86,7 +88,7 @@ export async function insertImportedContacts(tx: Tx, contacts: readonly ContactI
 }
 
 async function articlesInStock(q: Db | Tx) {
-  const rows = await q.select().from(schema.articles);
+  const rows = await q.select(artikelspalten).from(schema.articles);
   return rows;
 }
 
@@ -126,11 +128,13 @@ function articleUpdateInput(input: z.output<typeof articleInputSchema>, mapping:
     ...(mapped("descriptionEn") ? { descriptionEn: input.descriptionEn } : {}),
     ...(mapped("detailEn") ? { detailEn: input.detailEn } : {}),
     ...(mapped("unit") ? { unit: input.unit } : {}),
-    ...(mapped("netPrice") || mapped("grossPrice") ? { unitPrice: input.unitPrice, priceIncludesTax: input.priceIncludesTax } : {}),
+    ...(mapped("netPrice") || mapped("grossPrice") ? { ...storedUnitPrice(input), priceIncludesTax: input.priceIncludesTax } : {}),
     taxRate: input.taxRate,
     ...(mapped("note") ? { note: input.note } : {}),
   };
 }
+
+const samePrice = (input: z.output<typeof articlePatchSchema>, article: Article) => exactOf({ unitPrice: 0, ...input }) === exactOf(article);
 
 function changedArticleFields(input: z.output<typeof articlePatchSchema>, article: Article): string[] {
   return [
@@ -139,11 +143,9 @@ function changedArticleFields(input: z.output<typeof articlePatchSchema>, articl
     input.descriptionEn !== undefined && input.descriptionEn !== article.descriptionEn && "Bezeichnung englisch",
     input.detailEn !== undefined && input.detailEn !== article.detailEn && "Beschreibung englisch",
     input.unit !== undefined && input.unit !== article.unit && "Einheit",
-    input.unitPrice !== undefined &&
-      input.unitPrice !== article.unitPrice &&
-      (input.priceIncludesTax === article.priceIncludesTax ? "Preis" : "Preisart und Preis"),
+    input.unitPrice !== undefined && !samePrice(input, article) && (input.priceIncludesTax === article.priceIncludesTax ? "Preis" : "Preisart und Preis"),
     input.taxRate !== undefined && input.taxRate !== article.taxRate && "Steuersatz",
-    input.priceIncludesTax !== undefined && input.priceIncludesTax !== article.priceIncludesTax && input.unitPrice === article.unitPrice && "Preisart",
+    input.priceIncludesTax !== undefined && input.priceIncludesTax !== article.priceIncludesTax && samePrice(input, article) && "Preisart",
     input.note !== undefined && input.note !== article.note && "Notiz",
   ].filter((field): field is string => Boolean(field));
 }

@@ -17,6 +17,7 @@ import {
 } from "@haben/core";
 import { z } from "zod";
 import type { schema } from "../../db/index.ts";
+import type { LineExtras } from "../../db/openbuch/positionen.ts";
 import { arbeitsanteilIssues, quoteDraftLineSchema } from "./draft-line.ts";
 import { currencyFieldSchema, effectivePriceMode } from "./draft-schema.ts";
 import { quotePlanCurrencyIssue } from "./quote-currency.ts";
@@ -27,7 +28,7 @@ import { outgoingTaxDetailsSchema } from "./tax-details.ts";
 /* Angebot und Positionen, wie sie gespeichert sind, und das Eingabeschema eines Angebotsentwurfs */
 
 export type Quote = typeof schema.quotes.$inferSelect;
-export type QuoteLine = typeof schema.quoteLines.$inferSelect;
+export type QuoteLine = typeof schema.quoteLines.$inferSelect & LineExtras;
 
 const isoDate = z.iso.date();
 

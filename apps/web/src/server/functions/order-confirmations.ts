@@ -1,3 +1,4 @@
+import { BELEG_POSITIONEN_MAX } from "../../lib/belegpositionsgrenze.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
@@ -57,7 +58,13 @@ export const getNewOrderConfirmation = createServerFn({ method: "GET" })
 
 export const finalizeOrderConfirmation = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ requestId: z.uuid(), input: orderConfirmationInputSchema, selection: z.array(z.int().min(1).max(200)).max(200).optional() }))
+  .validator(
+    z.object({
+      requestId: z.uuid(),
+      input: orderConfirmationInputSchema,
+      selection: z.array(z.int().min(1).max(BELEG_POSITIONEN_MAX)).max(BELEG_POSITIONEN_MAX).optional(),
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { confirmation } = await createOrderConfirmation(context.user.id, data.input, today(), { id: data.requestId, selection: data.selection });
     return { id: confirmation.id, number: confirmation.number };

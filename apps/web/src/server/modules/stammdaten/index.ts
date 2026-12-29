@@ -90,6 +90,7 @@ export {
 export { lockContacts } from "./contact-sperre.ts";
 export { kommunikationSchema } from "./kommunikation.ts";
 export { extractionLimitsSchema, saveExtractionLimits, setExtractionPaused, type ExtractionLimitsInput } from "./ki-grenzen.ts";
+export { type Kontaktaenderung, kontaktaenderungen } from "./kontakt-aenderungen.ts";
 export { activeUnitLabels, articleOptions, editorArticles, editorContext, gestaltungFuerEditor, kontaktFuerRolle } from "./editor-context.ts";
 export {
   bankverbindungAuswahl,

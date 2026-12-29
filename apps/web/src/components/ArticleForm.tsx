@@ -1,5 +1,16 @@
 import { ANTEIL_PLATZHALTER, ARBEITSKOSTEN_OPTIONEN, kostenPatch, type Kosten, type KostenWahl, kostenWahl } from "./ArbeitskostenField.tsx";
-import { type Arbeitsanteil, arbeitskostenFelder, discountInput, amountError, formatDecimal, ITEM_NUMBER_MAX, LINE_DETAIL_MAX, parseEuro } from "@haben/core";
+import {
+  type Arbeitsanteil,
+  arbeitskostenFelder,
+  discountInput,
+  amountError,
+  ITEM_NUMBER_MAX,
+  LINE_DETAIL_MAX,
+  parseUnitPrice,
+  storedUnitPrice,
+  unitPriceText,
+  type UnitPrice,
+} from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type ComponentProps, type Dispatch, type FormEvent, type SetStateAction } from "react";
@@ -23,7 +34,7 @@ type Article = Awaited<ReturnType<typeof getArticles>>[number];
 
 /** Vorbelegung eines neuen Artikels, wenn er aus einer Position entsteht */
 export type ArticlePrefill = Partial<
-  Pick<Article, "description" | "detail" | "number" | "unit" | "unitPrice" | "taxRate" | "priceIncludesTax" | "requiredFields"> & Kosten
+  Pick<Article, "description" | "detail" | "number" | "unit" | "unitPrice" | "unitPriceExact" | "taxRate" | "priceIncludesTax" | "requiredFields"> & Kosten
 >;
 
 const RATES = [
@@ -32,7 +43,7 @@ const RATES = [
   [0, "0 %"],
 ] as const;
 
-function articleValues(form: FormData, price: number, kosten: { arbeitskosten: boolean; arbeitsanteil: Arbeitsanteil | null }, requiredFields: string[]) {
+function articleValues(form: FormData, price: UnitPrice, kosten: { arbeitskosten: boolean; arbeitsanteil: Arbeitsanteil | null }, requiredFields: string[]) {
   const text = (name: string) => String(form.get(name) ?? "").trim();
   return {
     number: text("number"),
@@ -41,7 +52,7 @@ function articleValues(form: FormData, price: number, kosten: { arbeitskosten: b
     descriptionEn: text("descriptionEn"),
     detailEn: text("detailEn"),
     unit: text("unit"),
-    unitPrice: price,
+    ...storedUnitPrice(price),
     taxRate: Number(text("taxRate")) as 1900 | 700 | 0,
     priceIncludesTax: text("priceMode") === "brutto",
     ...kosten,
@@ -81,8 +92,8 @@ export function ArticleForm({
   const [open, setOpen] = useState({ pflichtfelder: required.length > 0, rabatte: rows.length > 0 });
   const [number, setNumber] = useState(initial?.number ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
-  const [priceText, setPriceText] = useState(initial?.unitPrice === undefined ? "" : formatDecimal(initial.unitPrice));
-  const price = parseEuro(priceText);
+  const [priceText, setPriceText] = useState(initial?.unitPrice === undefined ? "" : unitPriceText({ unitPrice: 0, ...initial }));
+  const price = parseUnitPrice(priceText);
   const { discounts, errors } = parseArticleDiscounts(rows, price);
   const { requiredFields, errors: requiredErrors } = parseRequiredFields(required);
   const mitPflichtfeldern = required.length > 0;

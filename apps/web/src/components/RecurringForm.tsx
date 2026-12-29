@@ -39,6 +39,7 @@ import { type FormState, RecurringDetails, RecurringPreview, RecurringSchedule }
 import { type LineState, lineState, type ParsedLine, parseLine, type RecurringLine } from "./RecurringLines.tsx";
 import { useArbeitskostenSchalter } from "./ArbeitskostenField.tsx";
 import { SerienKostenstellen } from "./RecurringKostenstellen.tsx";
+import { KontaktAenderungen } from "../openbuch/positionen/KontaktAenderungen.tsx";
 import { RecurringLinesCard } from "./RecurringLinesCard.tsx";
 import { RecurringSheet } from "./RecurringSheet.tsx";
 import type { KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
@@ -189,6 +190,9 @@ export function RecurringForm({
           {/* Gesperrt, solange gespeichert wird: Danach baut die Seite das Formular mit dem neuen `updatedAt` im `key` neu auf,
               und was man bis dahin tippt, ginge verloren (#1793) */}
           <fieldset className="stack fieldset-plain" disabled={busy}>
+            {anhaenge && (
+              <KontaktAenderungen art="vorlage" id={anhaenge.id} contactId={v.contactId} onZahlungsziel={(paymentTermDays) => set({ paymentTermDays })} />
+            )}
             <RecurringDetails
               v={v}
               set={set}

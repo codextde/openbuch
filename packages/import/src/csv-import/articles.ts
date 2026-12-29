@@ -1,8 +1,8 @@
-import type { BasisPoints, Cents } from "@haben/core";
+import { convertUnitPrice, exactOf, type BasisPoints, type Cents, type ExactPrice, type UnitPrice } from "@haben/core";
 import { type ColumnMapping, type ImportField, rowReader } from "./mapping.ts";
 import { duplicateKey, type RowCandidate } from "./plan.ts";
 import type { CsvTable } from "./read.ts";
-import { parseImportAmount, parseImportTaxRate, parseImportUnit } from "./values.ts";
+import { parseImportPrice, parseImportTaxRate, parseImportUnit } from "./values.ts";
 
 /**
  * Artikel aus CSV, Spaltennamen wie in der Mustervorlage von Lexware Office für Produkte und Services (Artikelnummer,
@@ -74,30 +74,33 @@ export interface ArticleRow {
   detailEn: string;
   unit: string;
   unitPrice: Cents;
+  /** Nur bei mehr als zwei Nachkommastellen */
+  unitPriceExact?: ExactPrice | null | undefined;
   taxRate: 0 | 700 | 1900;
   priceIncludesTax: boolean;
   note: string;
 }
 
-/** Brutto aus Netto, kaufmännisch gerundet */
-const grossOf = (net: Cents, rate: BasisPoints) => Math.round((net * (10_000 + rate)) / 10_000);
+/** Abstand zwischen Bruttopreis und Netto samt Steuer in Cent */
+const grossGap = (net: UnitPrice, gross: UnitPrice, rate: BasisPoints) =>
+  Math.abs(exactOf(convertUnitPrice({ ...net, unitPriceExact: exactOf(net) }, rate, "netto", "brutto")) - exactOf(gross)) / 100;
 
 /**
  * Preis: Nettopreis, sonst Bruttopreis (Artikel mit Endpreis). Stehen beide da wie im Export von Lexware Office, gilt
  * der Nettopreis, und der Bruttopreis muss auf den Cent dazu passen; sonst wäre unklar, welcher stimmt.
  */
-function price(net: string, gross: string, rate: BasisPoints | null): { unitPrice: Cents; priceIncludesTax: boolean } | string {
-  const parsedNet = net ? parseImportAmount(net, "Nettopreis") : null;
-  const parsedGross = gross ? parseImportAmount(gross, "Bruttopreis") : null;
+function price(net: string, gross: string, rate: BasisPoints | null): (UnitPrice & { priceIncludesTax: boolean }) | string {
+  const parsedNet = net ? parseImportPrice(net, "Nettopreis") : null;
+  const parsedGross = gross ? parseImportPrice(gross, "Bruttopreis") : null;
   if (parsedNet && !parsedNet.ok) return parsedNet.error;
   if (parsedGross && !parsedGross.ok) return parsedGross.error;
   if (parsedNet?.ok) {
-    if (parsedGross?.ok && rate !== null && Math.abs(grossOf(parsedNet.value, rate) - parsedGross.value) > 1) {
+    if (parsedGross?.ok && rate !== null && grossGap(parsedNet.value, parsedGross.value, rate) >= 1.5) {
       return `Nettopreis ${net} und Bruttopreis ${gross} passen nicht zum Steuersatz`;
     }
-    return { unitPrice: parsedNet.value, priceIncludesTax: false };
+    return { ...parsedNet.value, priceIncludesTax: false };
   }
-  if (parsedGross?.ok) return { unitPrice: parsedGross.value, priceIncludesTax: true };
+  if (parsedGross?.ok) return { ...parsedGross.value, priceIncludesTax: true };
   return "Preis fehlt (Netto- oder Bruttopreis)";
 }
 

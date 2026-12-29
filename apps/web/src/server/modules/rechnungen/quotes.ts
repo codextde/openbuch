@@ -1,3 +1,4 @@
+import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import {
   addDays,
   countsInTotal,
@@ -30,6 +31,7 @@ import {
 import { withActor } from "../../db/actor.ts";
 import { lockFilesFirst } from "../../datei-entfernen.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { angebotspositionen } from "../../db/openbuch/positionen.ts";
 import { melden } from "../webhooks/index.ts";
 import { assertNumberingCurrent, circleContact, circleFor, customerNumberConflict, documentNumber, peekNumber, takeNumber } from "./number-counter.ts";
 import { openAbschlaege } from "./advance-deductions.ts";
@@ -165,7 +167,7 @@ export async function finalizeQuote(actor: string, id: string, version?: string)
     const quote = await lockDraft(tx, id);
     await assertDraftVersion(tx, "angebot", id, version, (message) => new QuoteError(message));
     const company = await loadCompany(tx);
-    const lines = await tx.select().from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, id)).orderBy(asc(schema.quoteLines.position));
+    const lines = await tx.select(angebotspositionen).from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, id)).orderBy(asc(schema.quoteLines.position));
     const [contact] = await tx.select().from(schema.contacts).where(eq(schema.contacts.id, quote.contactId!));
     const seller = await draftSeller(tx, company, quote);
     // Mit der Kundenart (#781): Die festgeschriebene Fassung behält sie, auch wenn der Kontakt sich ändert
@@ -289,9 +291,10 @@ export async function quoteToInvoice(
     const contactPersonId =
       locked.contactPersonId && (await contactPersonProblem(tx, locked.contactId, locked.contactPersonId)) === null ? locked.contactPersonId : null;
     const invoiceLines: DraftInput["lines"] = [...lines.map(positionAus), ...(options.extraLines ?? [])];
-    // Zusatzzeilen der API (#2432) wie draftSchema prüfen (höchstens 200 Positionen, Gesamtrabatt); ohne sie hat finalizeQuote schon geprüft
+    // Zusatzzeilen der API (#2432) wie draftSchema prüfen (Zahl der Positionen, Gesamtrabatt); ohne sie hat finalizeQuote schon geprüft
     if (options.extraLines?.length && variant !== "abschlag") {
-      if (invoiceLines.length > 200) throw new InvoiceError("Höchstens 200 Positionen je Rechnung, mit den Positionen des Angebots.");
+      if (invoiceLines.length > BELEG_POSITIONEN_MAX)
+        throw new InvoiceError(`Höchstens ${BELEG_POSITIONEN_MAX} Positionen je Rechnung, mit den Positionen des Angebots.`);
       const discountProblem = documentDiscountProblem(invoiceLines, invoiceDiscountOf(locked).discount);
       if (discountProblem) throw new InvoiceError(discountProblem);
     }

@@ -1,7 +1,6 @@
 import {
   fillPlaceholders,
   formatEuro,
-  lineAmount,
   type OutgoingTaxDetails,
   type PaymentMethod,
   type PriceMode,
@@ -15,6 +14,7 @@ import {
   type ServicePeriodMode,
   type TaxTreatment,
   treatmentNote,
+  pricedAmount,
 } from "@haben/core";
 import { formatDate } from "../lib/format.ts";
 import type { InvoiceFormat } from "../lib/invoice.ts";
@@ -253,7 +253,7 @@ export function RecurringPreview(props: {
   const { period } = props;
   /** Woraus die Platzhalter kommen: der Leistungszeitraum, ohne ihn das Rechnungsdatum */
   const reference = period ?? { from: props.nextDate, to: props.nextDate };
-  const sum = props.parsed.reduce((s, l) => s + (l.valid ? lineAmount(l.quantity, l.unitPrice) : 0), 0);
+  const sum = props.parsed.reduce((s, l) => s + (l.valid ? pricedAmount(l.quantity, l) : 0), 0);
   const taxNote = treatmentNote(props.taxTreatment, props.taxNote);
   return (
     <section className="card stack" aria-label="Nächste Rechnung">

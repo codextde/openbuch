@@ -1,4 +1,4 @@
-import { keepLayout } from "@haben/core";
+import { keepLayout, exactField } from "@haben/core";
 import { referenzWerte } from "../lib/referenzen.ts";
 import type { RecurringPreviewInput } from "../server/modules/rechnungen/index.ts";
 import type { RecurringValues } from "./RecurringForm.tsx";
@@ -34,6 +34,7 @@ export function recurringPreviewInput(values: RecurringValues, parsed: readonly 
       quantity: line.quantity,
       unit: line.unit,
       unitPrice: line.unitPrice,
+      ...exactField(line),
       taxRate: line.taxRate,
       arbeitskosten: line.arbeitskosten,
       heading: line.heading,

@@ -8,15 +8,21 @@ import { NoticeBanner } from "../../../../components/NoticeBanner.tsx";
 import { useAction } from "../../../../lib/use-action.ts";
 import { getRecurringList, runRecurringNow } from "../../../../server/functions/recurring.ts";
 import { RecurringInvoiceStatus } from "../../../../components/RecurringStatus.tsx";
+import { Trait } from "../../../../components/Status.tsx";
+import { aenderungsMerkmal, SerienAngleichen } from "../../../../openbuch/positionen/SerienAngleichen.tsx";
+import { getGeaenderteVorlagen } from "../../../../server/functions/openbuch-belegstand.ts";
 
 export const Route = createFileRoute("/_app/rechnungen/wiederkehrend/")({
-  loader: () => getRecurringList(),
+  loader: async () => {
+    const [liste, geaendert] = await Promise.all([getRecurringList(), getGeaenderteVorlagen()]);
+    return { ...liste, geaendert };
+  },
   head: () => ({ meta: [{ title: tabTitel("Wiederkehrende Rechnungen") }] }),
   component: RecurringPage,
 });
 
 function RecurringPage() {
-  const { items, today } = Route.useLoaderData();
+  const { items, today, geaendert } = Route.useLoaderData();
   const router = useRouter();
   const runNow = useServerFn(runRecurringNow);
   const { busy, notice, setNotice, run } = useAction();
@@ -52,6 +58,7 @@ function RecurringPage() {
       </div>
       <InvoiceTabs />
       <NoticeBanner notice={notice} />
+      <SerienAngleichen vorlagen={geaendert} onDone={setNotice} />
       <section className="card" aria-label="Vorlagen">
         {items.length === 0 ? (
           <>
@@ -79,7 +86,12 @@ function RecurringPage() {
                 className="table-row recurring-cols recurring-invoice-cols"
               >
                 <div>
-                  {recurring.name} <RecurringInvoiceStatus active={recurring.active} lastError={recurring.lastError} />
+                  {recurring.name} <RecurringInvoiceStatus active={recurring.active} lastError={recurring.lastError} />{" "}
+                  {geaendert
+                    .filter(({ id }) => id === recurring.id)
+                    .map((vorlage) => (
+                      <Trait key={vorlage.id}>{aenderungsMerkmal(vorlage)}</Trait>
+                    ))}
                   <div className="small muted">
                     {recurring.mode === "festschreiben" ? (recurring.sendByMail ? "wird festgeschrieben und gemailt" : "wird festgeschrieben") : "als Entwurf"}
                   </div>

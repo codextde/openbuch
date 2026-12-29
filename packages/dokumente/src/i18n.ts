@@ -13,6 +13,7 @@ import {
   type UnitLabel,
   kalenderjahr,
   datumDeutsch,
+  type ExactPrice,
 } from "@haben/core";
 import { LAUFEND } from "./i18n-laufend.ts";
 import { REFERENZ_TEXTE } from "./i18n-referenzen.ts";
@@ -194,6 +195,8 @@ export const TEXTS = {
       return `${tag(from)}${monat(from)}${kalenderjahr(from)} – ${ende}`;
     },
     money: (cents: Cents) => formatEuro(cents),
+    /** Einzelpreis in Zehntausendsteln mit bis zu vier Nachkommastellen (exact-price.ts) */
+    exactMoney: (exact: ExactPrice) => exactMoney("de", "EUR")(exact),
     rate: (rate: number) => formatRate(rate),
     quantity: (quantity: Millis, unit: string) => `${formatQuantity(quantity)} ${unit}`,
     note: (treatment: TaxTreatment, reason?: string | null) => treatmentNote(treatment, reason),
@@ -344,6 +347,7 @@ export const TEXTS = {
       return `${full[0]} – ${full[1]}`;
     },
     money: (cents: Cents) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" }).format(cents / 100),
+    exactMoney: (exact: ExactPrice) => exactMoney("en", "EUR")(exact),
     rate: (rate: number) => `${rate / 100} %`,
     quantity: (quantity: Millis, unit: string) => {
       const value = quantity / 1000;
@@ -362,6 +366,16 @@ export const TEXTS = {
 } as const;
 
 export type Texts = (typeof TEXTS)[Language];
+
+function exactMoney(language: Language | undefined, currency: string) {
+  const format = new Intl.NumberFormat(language === "en" ? "en-GB" : "de-DE", {
+    style: "currency",
+    currency,
+    currencyDisplay: currency === "EUR" ? "symbol" : "code",
+    maximumFractionDigits: 4,
+  });
+  return (exact: ExactPrice) => format.format(exact / 10_000).replace(/\s/g, "\u00a0");
+}
 
 /** Belegart einer Rechnung wie im Kopf des PDFs: erhaltene Gutschrift, Abschlags- und Schlussrechnung vor der Art */
 export function invoiceKindTitle(
@@ -386,5 +400,10 @@ export function texts(language: Language | undefined, currency = "EUR"): Texts &
   if (currency === "EUR") return { ...base, euro: base.money };
   const format = new Intl.NumberFormat(language === "en" ? "en-GB" : "de-DE", { style: "currency", currency, currencyDisplay: "code" });
   // Geschütztes Leerzeichen wie bei formatEuro, damit der Code nicht allein in die nächste Zeile rutscht
-  return { ...base, euro: base.money, money: (cents: Cents) => format.format(cents / 100).replace(/\s/g, "\u00a0") };
+  return {
+    ...base,
+    euro: base.money,
+    money: (cents: Cents) => format.format(cents / 100).replace(/\s/g, "\u00a0"),
+    exactMoney: exactMoney(language, currency),
+  };
 }

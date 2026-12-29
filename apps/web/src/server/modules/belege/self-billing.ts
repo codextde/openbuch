@@ -1,3 +1,4 @@
+import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import { isDeepStrictEqual } from "node:util";
 import {
   addDays,
@@ -68,7 +69,7 @@ export const selfBillingInputSchema = z.strictObject({
   lines: z
     .array(invoiceDraftLineSchema.omit({ kost1Id: true, kost2Id: true }).strict())
     .min(1, "Mindestens eine Position eintragen.")
-    .max(200),
+    .max(BELEG_POSITIONEN_MAX),
 });
 type SelfBillingInput = z.output<typeof selfBillingInputSchema>;
 

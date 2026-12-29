@@ -1,5 +1,5 @@
 import { buildEInvoice } from "@haben/dokumente";
-import type { schema, Tx } from "../../db/index.ts";
+import type { Tx } from "../../db/index.ts";
 import type { openBooks } from "../buchhaltung/index.ts";
 import { loadLetterhead, loadUnitCodes, withCustomLayout } from "../stammdaten/index.ts";
 import { deductedRefs } from "./advance-deductions.ts";
@@ -11,7 +11,7 @@ import { eRechnungUnterlagen } from "./e-rechnung-unterlagen.ts";
 import { documentFor } from "./invoice-document.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { invoiceDocumentTotals } from "./invoice-taxes.ts";
-import type { Invoice } from "./invoices.ts";
+import type { Invoice, InvoiceLine } from "./invoices.ts";
 import { type correctionRecalculation, withRecalculatedNets } from "./korrektur-neuberechnung.ts";
 import { directDebitFor } from "./lastschrift.ts";
 import { renderTimesheet, storeTimesheet } from "./stundennachweis.ts";
@@ -27,7 +27,7 @@ type DocumentArgs = Parameters<typeof documentFor>;
 export async function renderFinal(
   tx: Tx,
   invoice: Invoice,
-  lines: (typeof schema.invoiceLines.$inferSelect)[],
+  lines: InvoiceLine[],
   recalculated: Awaited<ReturnType<typeof correctionRecalculation>>,
   totals: DocumentArgs[3],
   parts: { seller: DocumentArgs[4]; buyer: DocumentArgs[5]; number: string; reference: DocumentArgs[7]; company: Awaited<ReturnType<typeof openBooks>> },

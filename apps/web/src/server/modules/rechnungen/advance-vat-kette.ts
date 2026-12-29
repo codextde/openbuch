@@ -1,10 +1,11 @@
 import type { AdvanceVatChange, InvoiceTotals } from "@haben/core";
 import { inArray, sql } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
+import type { LineExtras } from "../../db/openbuch/positionen.ts";
 import { invoiceTotalsById } from "./invoice-taxes.ts";
 
 type Invoice = typeof schema.invoices.$inferSelect;
-type InvoiceLine = typeof schema.invoiceLines.$inferSelect;
+type InvoiceLine = typeof schema.invoiceLines.$inferSelect & LineExtras;
 
 /** Festgeschriebene Korrektur- und Stornokette, ohne irgendeinen alten Beleg zu verändern. */
 export async function family(originalId: string, q: Db | Tx): Promise<Invoice[]> {

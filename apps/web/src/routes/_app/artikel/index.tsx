@@ -1,5 +1,5 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
-import { formatEuro } from "@haben/core";
+import { formatUnitPrice } from "@haben/core";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -197,7 +197,7 @@ function ArtikelTabelle({
             )}
           </div>
           <div className="num">
-            {formatEuro(a.unitPrice)}
+            {formatUnitPrice(a)}
             {a.priceIncludesTax ? " brutto" : ""} je {a.unit}
           </div>
           <div className="small muted">{a.taxRate / 100} %</div>

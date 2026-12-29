@@ -32,7 +32,7 @@ export const currencyFieldSchema = z.string().trim().toUpperCase().regex(CURRENC
 
 /** Die Auswahl nennt nur Zeilen der Originalrechnung. Beträge und Rabatte ermittelt der Server. */
 export const correctionSelectionSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("positionen"), lineIds: z.array(z.uuid()).min(1).max(200) }),
+  z.object({ kind: z.literal("positionen"), lineIds: z.array(z.uuid()).min(1).max(BELEG_POSITIONEN_MAX) }),
   z.object({ kind: z.literal("rest") }),
 ]);
 export type CorrectionSelection = z.infer<typeof correctionSelectionSchema>;

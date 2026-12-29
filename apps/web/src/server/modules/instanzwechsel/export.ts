@@ -2,6 +2,7 @@ import { asc, ne } from "drizzle-orm";
 import { ausblendungLesen } from "../../../lib/bereiche.ts";
 import { readAppVersion } from "../../db/app-version.ts";
 import { db, schema } from "../../db/index.ts";
+import { artikelzusatz } from "../../db/openbuch/artikel.ts";
 import { loadFile } from "../../storage.ts";
 import { today } from "../../today.ts";
 import { tagsOfContacts } from "../tags/index.ts";
@@ -52,7 +53,10 @@ export async function exportSettings(now = new Date()) {
       const schriften = await tx.select(auswahl(f.customFonts)).from(schema.customFonts).orderBy(asc(schema.customFonts.filename), asc(schema.customFonts.id));
       const layouts = await tx.select(auswahl(f.belegLayouts)).from(schema.belegLayouts).orderBy(asc(schema.belegLayouts.name));
       const units = await tx.select(auswahl(f.units)).from(schema.units).orderBy(asc(schema.units.label));
-      const articles = await tx.select(auswahl(f.articles)).from(schema.articles).orderBy(asc(schema.articles.description), asc(schema.articles.id));
+      const articles = await tx
+        .select({ ...auswahl(f.articles), ...artikelzusatz })
+        .from(schema.articles)
+        .orderBy(asc(schema.articles.description), asc(schema.articles.id));
       const bankverbindungen = await tx
         .select(auswahl(f.bankverbindungen))
         .from(schema.bankverbindungen)

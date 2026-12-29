@@ -271,6 +271,7 @@ export {
 } from "./recurring-attachments.ts";
 export { recurringPreview, type RecurringPreviewInput, recurringPreviewSchema } from "./recurring-preview.ts";
 export { recurringKuendigungAbhaken, recurringKuendigungOeffnen } from "./recurring-kuendigung.ts";
+export { geaenderteVorlagen, vorlagenAngleichen } from "./serien-angleichen.ts";
 export { recurringInputSchema, recurringPatchSchema } from "./recurring-schema.ts";
 export { referenceFieldsSchema } from "./order-references.ts";
 export { referenzenFuerNeuenKunden } from "./kontakt-referenzen.ts";

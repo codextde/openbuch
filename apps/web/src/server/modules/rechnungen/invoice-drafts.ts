@@ -5,6 +5,7 @@ import {
   discountColumns,
   discountFromColumns,
   documentDiscountProblem,
+  exactField,
   invoiceDueDate,
   invoiceEditProblem,
   sortSkonto,
@@ -18,6 +19,7 @@ import {
 import { asc, eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
+import { invoiceLineExtras, rechnungspositionen, storeLineExtras } from "../../db/openbuch/positionen.ts";
 import {
   bankverbindungNachIban,
   contactPersonProblem,
@@ -61,7 +63,11 @@ import { outgoingTaxColumns } from "./tax-details.ts";
  * Speichern. So bleiben sie wie in der Schlussrechnung außerhalb der Grundlage des Gesamtrabatts (discountBasis).
  */
 async function keptDeductions(tx: Tx, invoiceId: string): Promise<LineInput[]> {
-  const rows = await tx.select().from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, invoiceId)).orderBy(asc(schema.invoiceLines.position));
+  const rows = await tx
+    .select(rechnungspositionen)
+    .from(schema.invoiceLines)
+    .where(eq(schema.invoiceLines.invoiceId, invoiceId))
+    .orderBy(asc(schema.invoiceLines.position));
   return rows.flatMap((line) => (line.deductionOf ? [{ ...lineInputOf(line), deductionOf: line.deductionOf }] : []));
 }
 
@@ -73,6 +79,9 @@ export const lineInputOf = (line: InvoiceLine): LineInput => ({
   quantity: line.quantity,
   unit: line.unit as UnitLabel,
   unitPrice: line.unitPrice,
+  ...exactField(line),
+  articleId: line.articleId,
+  articleState: line.articleState,
   taxRate: line.taxRate as 1900 | 700 | 0,
   kost1Id: line.kost1Id,
   kost2Id: line.kost2Id,
@@ -95,7 +104,14 @@ async function storeLines(
 ) {
   const invoiceId = invoice.id;
   await tx.delete(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, invoiceId));
-  if (lines.length > 0) await tx.insert(schema.invoiceLines).values(lineRows(invoice, lines, lineNets));
+  if (lines.length > 0) {
+    const l = schema.invoiceLines;
+    const stored = await tx
+      .insert(l)
+      .values(lineRows(invoice, lines, lineNets))
+      .returning({ id: l.id, position: l.position });
+    await storeLineExtras(tx, invoiceLineExtras, stored, lines);
+  }
   await storeInvoiceTaxes(tx, invoiceId, taxes);
 }
 
@@ -287,7 +303,7 @@ export async function updateDraft(actor: string, id: string, proposed: DraftInpu
     const quoteId = await lockDraftReferences(tx, { ...proposed, replacesInvoiceId }, id, draft.kind);
     const positionen =
       api === "beibehalten"
-        ? await tx.select().from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, id)).orderBy(asc(schema.invoiceLines.position))
+        ? await tx.select(rechnungspositionen).from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, id)).orderBy(asc(schema.invoiceLines.position))
         : undefined;
     const letterheadProfileId = await rechnungsentwurfMarkenprofil(tx, proposed, proposed.letterheadProfileId, draft);
     const eingabe = {

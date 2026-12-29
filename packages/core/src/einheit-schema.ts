@@ -1,4 +1,5 @@
 import type * as zc from "zod/v4/core";
+import type { ExactPrice } from "./exact-price.ts";
 import type { Millis } from "./invoice.ts";
 import type { BasisPoints, Cents, Prozent } from "./money.ts";
 
@@ -22,5 +23,9 @@ export function inMillis<T extends zc.$ZodType<number, number>>(schema: T): T & 
 }
 
 export function inProzent<T extends zc.$ZodType<number, number>>(schema: T): T & zc.$ZodType<Prozent, number> {
+  return schema;
+}
+
+export function inExactPrice<T extends zc.$ZodType<number, number>>(schema: T): T & zc.$ZodType<ExactPrice, number> {
   return schema;
 }

@@ -28,6 +28,7 @@ export const STANDARD_LABEL = {
   mahnstufe_2: `Mahnungen: ${DUNNING_LEVELS[2].label}`,
   mahnstufe_3: `Mahnungen: ${DUNNING_LEVELS[3].label}`,
 } as const;
+const ARTEN = ["kopf", "fuss", "zeile"] as const;
 const STANDARD_WERTE = Object.keys(STANDARD_LABEL) as (keyof typeof STANDARD_LABEL)[];
 
 /** Baustein anlegen oder bearbeiten */
@@ -48,7 +49,10 @@ export function TextBlockForm({
   const [error, setError] = useState<string | null>(null);
   /** Kunde, für den der Baustein gilt; leer = für alle Kunden */
   const [contactId, setContactId] = useState(block?.contactId ?? "");
+  const [kind, setKind] = useState<Block["kind"]>(block?.kind ?? "kopf");
   const [standardFuer, setStandardFuer] = useState(block?.standardFuer ?? null);
+  // Standard sind nur Kopf- und Fußtexte; die Wahl kommt wieder, wenn die Art zurückwechselt
+  const standard = kind === "zeile" ? null : standardFuer;
   /** Markenprofil (#245), für dessen Belege der Standard gilt; null = für alle Marken */
   const [profil, setProfil] = useState(block?.letterheadProfileId ?? null);
 
@@ -64,11 +68,11 @@ export function TextBlockForm({
           id: block?.id ?? null,
           block: {
             name: value("name"),
-            kind: value("kind") === "fuss" ? "fuss" : "kopf",
+            kind,
             text: value("text"),
             contactId: contactId || null,
-            standardFuer,
-            letterheadProfileId: standardFuer && profil,
+            standardFuer: standard,
+            letterheadProfileId: standard && profil,
           },
         },
       });
@@ -101,9 +105,10 @@ export function TextBlockForm({
         </Field>
         <Field label="Art">
           {(control) => (
-            <select {...control} name="kind" defaultValue={block?.kind ?? "kopf"}>
+            <select {...control} name="kind" value={kind} onChange={(e) => setKind(ARTEN.find((art) => art === e.target.value) ?? "kopf")}>
               <option value="kopf">Kopftext (Einleitung über den Positionen)</option>
               <option value="fuss">Fußtext (Hinweis unter den Summen)</option>
+              <option value="zeile">Textzeile (zwischen den Positionen)</option>
             </select>
           )}
         </Field>
@@ -120,23 +125,25 @@ export function TextBlockForm({
             <ContactCombobox {...control} rolle="kunde" contacts={contacts} contactId={contactId} placeholder="Für alle Kunden" onChoose={setContactId} />
           )}
         </Field>
-        <Field
-          label="Standard für"
-          hint="Füllt neue Belege dieser Art vor: ein Kopftext die Einleitung, ein Fußtext den Hinweis (bei der Mahnung den Schlusstext, je Stufe eigens; beim Lieferschein nur ein Fußtext). Ein neuer Standard löst den bisherigen derselben Art ab; ein Standard gilt für alle Kunden."
-          style={{ gridColumn: "1 / -1" }}
-        >
-          {(control) => (
-            <select {...control} value={standardFuer ?? ""} onChange={(e) => setStandardFuer(STANDARD_WERTE.find((w) => w === e.target.value) ?? null)}>
-              <option value="">Kein Standard</option>
-              {STANDARD_WERTE.map((w) => (
-                <option key={w} value={w}>
-                  {STANDARD_LABEL[w]}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        {standardFuer && (markenprofile.length > 1 || profil) && (
+        {kind !== "zeile" && (
+          <Field
+            label="Standard für"
+            hint="Füllt neue Belege dieser Art vor: ein Kopftext die Einleitung, ein Fußtext den Hinweis (bei der Mahnung den Schlusstext, je Stufe eigens; beim Lieferschein nur ein Fußtext). Ein neuer Standard löst den bisherigen derselben Art ab; ein Standard gilt für alle Kunden."
+            style={{ gridColumn: "1 / -1" }}
+          >
+            {(control) => (
+              <select {...control} value={standardFuer ?? ""} onChange={(e) => setStandardFuer(STANDARD_WERTE.find((w) => w === e.target.value) ?? null)}>
+                <option value="">Kein Standard</option>
+                {STANDARD_WERTE.map((w) => (
+                  <option key={w} value={w}>
+                    {STANDARD_LABEL[w]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        )}
+        {standard && (markenprofile.length > 1 || profil) && (
           <MarkenprofilWahl
             profile={markenprofile}
             value={profil}

@@ -1,6 +1,6 @@
-import { type Cents, ITEM_NUMBER_MAX, LINE_DETAIL_MAX, TAX_RATES, type TaxRate } from "@haben/core";
+import { type Cents, type ExactPrice, ITEM_NUMBER_MAX, LINE_DETAIL_MAX, TAX_RATES, type TaxRate } from "@haben/core";
 import { parseImportUnit } from "../csv-import/values.ts";
-import { lexToBasisPoints, lexToCents } from "./map.ts";
+import { lexToBasisPoints, lexToUnitPrice } from "./map.ts";
 import type { LexArticle } from "./types.ts";
 
 /*
@@ -20,6 +20,7 @@ export interface ImportedArticle {
   detail: string;
   unit: string;
   unitPrice: Cents;
+  unitPriceExact?: ExactPrice | null | undefined;
   taxRate: TaxRate;
   priceIncludesTax: boolean;
   note: string;
@@ -62,7 +63,7 @@ export function mapLexArticle(raw: LexArticle, ownUnits: readonly string[] = [])
       description,
       detail,
       unit: unit.value,
-      unitPrice: lexToCents(price),
+      ...lexToUnitPrice(price),
       taxRate: rate as TaxRate,
       priceIncludesTax,
       note,

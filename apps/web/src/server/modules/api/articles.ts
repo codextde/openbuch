@@ -1,8 +1,8 @@
-import { arbeitskostenFelder } from "@haben/core";
+import { arbeitskostenFelder, inExactPrice, storedUnitPrice } from "@haben/core";
 import { z } from "zod";
 import { articleInputSchema, articlePatchSchema, createArticle, getArticle, listArticles, patchArticle, type Article } from "../stammdaten/index.ts";
 import { notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
-import { page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
+import { page, pageQuery, requestSchemas, responseSchemas, timestamp, UNIT_PRICE_EXACT } from "./schemas.ts";
 
 // Ohne Pflicht-Zeilenumbrüche nach UAX #14 (BK, CR, LF, NL), an denen Typst im PDF umbricht
 const articleDescription = articleInputSchema.shape.description.regex(/^[^\n\v\f\r\u0085\u2028\u2029]+$/, "Die Bezeichnung muss in einer Zeile stehen.");
@@ -27,6 +27,7 @@ const articleSchema = articleInputSchema
     id: z.uuid(),
     requiredFields,
     taxRate: z.number().int().describe("Steuersatz in Basispunkten"),
+    unitPriceExact: inExactPrice(z.number().int()).nullable().describe(UNIT_PRICE_EXACT),
     archived: z.boolean(),
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -51,7 +52,7 @@ function articleOut(article: Article): z.output<typeof articleSchema> {
     descriptionEn: article.descriptionEn,
     detailEn: article.detailEn,
     unit: article.unit,
-    unitPrice: article.unitPrice,
+    ...storedUnitPrice(article),
     taxRate: article.taxRate,
     priceIncludesTax: article.priceIncludesTax,
     ...arbeitskostenFelder(article),

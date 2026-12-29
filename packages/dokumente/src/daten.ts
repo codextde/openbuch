@@ -1,4 +1,14 @@
-import { documentAllowances, lineAmount, netOf, plainFormattedText, SELF_BILLED_INVOICE, TAX_TREATMENTS, treatmentNote, type Cents } from "@haben/core";
+import {
+  documentAllowances,
+  netOf,
+  plainFormattedText,
+  SELF_BILLED_INVOICE,
+  TAX_TREATMENTS,
+  treatmentNote,
+  type Cents,
+  pricedAmount,
+  unitPriceAmount,
+} from "@haben/core";
 import { arbeitskostenHinweis } from "./arbeitskosten-hinweis.ts";
 import { unitCodeOf } from "./einheit-code.ts";
 import { activeFactoring, isCreditNote, paidInvoicePayment } from "./format.ts";
@@ -20,7 +30,7 @@ function invoiceLine(line: EInvoiceLine, sign: number, grossPrices: boolean, cur
   // Preise sind nie negativ (BR-27); ein Vorzeichen trägt die Menge
   const qty = Math.sign(net || 1) * Math.abs(line.quantity);
   // Netto vor dem Positionsrabatt; der Rabatt ist die Differenz zum Zeilennetto (BT-131 = Menge × Preis − BT-136)
-  const before = line.discount ? netOf(lineAmount(line.quantity, line.unitPrice), line.taxRate, priceMode) : line.net;
+  const before = line.discount ? netOf(pricedAmount(line.quantity, line), line.taxRate, priceMode) : line.net;
   const allowance = lineAllowance(line.discount, sign * (before - line.net), sign * before, grossPrices, currency);
   // Eine Pauschale (#2084) bringt ihre Beschreibung schon als reinen Text mit
   const description = line.plainDetail ?? (line.detail?.trim() ? plainFormattedText(line.detail.trim()) : "");
@@ -43,7 +53,7 @@ function invoiceLine(line: EInvoiceLine, sign: number, grossPrices: boolean, cur
     },
     "cac:Price": {
       // Bei Bruttopreisen steht im XML der Nettopreis (BT-146), mit mehr Nachkommastellen
-      "cbc:PriceAmount": grossPrices ? netUnitPrice(before, line.quantity) : amount(Math.abs(line.unitPrice)),
+      "cbc:PriceAmount": grossPrices ? netUnitPrice(before, line.quantity) : unitPriceAmount(line),
       "cbc:PriceAmount@currencyID": currency,
     },
   };

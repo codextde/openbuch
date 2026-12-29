@@ -1,17 +1,18 @@
 import {
   arbeitskostenFelder,
   arbeitskostenImBeleg,
+  type Cents,
   customerNumberProblem,
   describeExchangeRate,
   discountFromColumns,
   effectiveCustomerNumber,
   einvoiceAdressen,
+  exactField,
+  type InvoiceTotals,
   kontaktwege,
   legalInfo,
   UNITS,
   usesCustomerNumber,
-  type Cents,
-  type InvoiceTotals,
 } from "@haben/core";
 import { invoiceTitle as titelNachArt } from "../../../lib/invoice.ts";
 import { land } from "../../../lib/land.ts";
@@ -234,6 +235,7 @@ export function documentFor(
       unit: line.unit,
       ...(!Object.hasOwn(UNITS, line.unit) && unitCodes[line.unit] ? { unitCode: unitCodes[line.unit] } : {}),
       unitPrice: line.unitPrice,
+      ...exactField(line),
       taxRate: line.taxRate,
       net: line.net,
       ...lineDiscountOf(line),
@@ -295,6 +297,7 @@ export function enteredLines(
     quantity: line.quantity,
     unit: line.unit,
     unitPrice: line.unitPrice,
+    ...exactField(line),
     taxRate: line.taxRate,
     net: nets[index]!,
     ...(line.discount ? { discount: line.discount } : {}),

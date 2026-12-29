@@ -91,6 +91,14 @@ export const BELEG_BUCHEN_GRUPPE = {
   kuerzel: { buchen: { tasten: [BUCHEN_KUERZEL], text: "Beleg buchen", imFeld: true } },
 } as const satisfies KuerzelGruppe;
 
+/** Neue Position unter der, in der der Fokus steht: in den Editoren mit Positionen, auch aus einem Feld (ZeilenEinfuegen.tsx) */
+export const POSITION_DARUNTER_KUERZEL: readonly Taste[] = ["mod", "Enter"];
+export const POSITIONEN_GRUPPE = {
+  titel: "Positionen eines Belegs",
+  doku: "[Positionen eines Belegs]",
+  kuerzel: { darunter: { tasten: [POSITION_DARUNTER_KUERZEL], text: "Position darunter einfügen", imFeld: true } },
+} as const satisfies KuerzelGruppe;
+
 /** Textfelder mit Auszeichnung (Belegtexte, Artikel, Textbausteine, Fußzeile) melden sie an, solange eines auf der Seite steht */
 export const TEXTFELD_GRUPPE = {
   titel: "In Textfeldern mit F, K, U",
@@ -153,6 +161,7 @@ export const KUERZEL_GRUPPEN: readonly KuerzelGruppe[] = [
   BANK_MARKIEREN_GRUPPE,
   BELEG_WECHSEL_GRUPPE,
   BELEG_BUCHEN_GRUPPE,
+  POSITIONEN_GRUPPE,
   TEXTFELD_GRUPPE,
   SEITENANSICHT_GRUPPE,
   WORT_GRUPPE,

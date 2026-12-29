@@ -1,8 +1,9 @@
-import { belegartWorte, discountedSelection, discountFromColumns, KORREKTUR_MIT_KAUTION, negateDiscount } from "@haben/core";
+import { belegartWorte, discountedSelection, discountFromColumns, KORREKTUR_MIT_KAUTION, negateDiscount, negateUnitPrice } from "@haben/core";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { sperreEigeneKonten } from "../../db/eigene-konten-sperre.ts";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
+import { rechnungspositionen } from "../../db/openbuch/positionen.ts";
 import { prepareCostCenterCodes } from "../kostenstellen/index.ts";
 import { melden } from "../webhooks/index.ts";
 import { lockInvoice } from "./advance-vat.ts";
@@ -40,7 +41,7 @@ async function finalOriginal(tx: Tx, id: string) {
 function negatedLines(lines: InvoiceLine[]): LineInput[] {
   return lines.map((line) => ({
     ...lineInputOf(line),
-    unitPrice: -line.unitPrice,
+    ...negateUnitPrice(line),
     discount: negateDiscount(discountFromColumns(line.discountPercent, line.discountAmount)),
     ...(line.deductionOf ? { deductionOf: line.deductionOf } : {}),
   }));
@@ -133,7 +134,7 @@ export async function cancelInvoice(actor: string, id: string, today: string): P
     // Alle Kostenstellen der Kette vor dem ersten Audit-Eintrag sperren, auch die später stornierten Korrekturen.
     const correctionLines = corrections.length
       ? await tx
-          .select()
+          .select(rechnungspositionen)
           .from(schema.invoiceLines)
           .where(
             inArray(

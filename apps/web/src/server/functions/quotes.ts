@@ -1,3 +1,4 @@
+import { BELEG_POSITIONEN_MAX } from "../../lib/belegpositionsgrenze.ts";
 import { calcLines, recurringCalculation } from "../modules/rechnungen/index.ts";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
@@ -128,7 +129,7 @@ export const finalizeQuoteDraft = createServerFn({ method: "POST" })
   });
 
 /** Gewählte optionale und alternative Positionen (Positionsnummern); null = Auswahl unverändert */
-const choicesSchema = z.array(z.number().int().min(1).max(200)).max(200).nullable().default(null);
+const choicesSchema = z.array(z.number().int().min(1).max(BELEG_POSITIONEN_MAX)).max(BELEG_POSITIONEN_MAX).nullable().default(null);
 
 export const decideQuote = createServerFn({ method: "POST" })
   .middleware([verkaufMiddleware])

@@ -1,6 +1,87 @@
 {
-  "triggers": { "ohne": [], "dazu": [] },
-  "functions": { "ohne": [], "dazu": [] },
+  "triggers": {
+    "ohne": [],
+    "dazu": [
+      {
+        "table": "public.articles",
+        "name": "openbuch_articles_price",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_articles_price BEFORE INSERT OR UPDATE ON public.articles FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_article_price()",
+        "function": "public.haben_openbuch_article_price()"
+      },
+      {
+        "table": "public.openbuch_invoice_line_extras",
+        "name": "openbuch_invoice_line_extras_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_invoice_line_extras_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_invoice_line_extras FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_invoice_line_extras",
+        "name": "openbuch_invoice_line_extras_locked",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_invoice_line_extras_locked BEFORE INSERT OR DELETE OR UPDATE ON public.openbuch_invoice_line_extras FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_invoice_line_extra_guard()",
+        "function": "public.haben_openbuch_invoice_line_extra_guard()"
+      },
+      {
+        "table": "public.openbuch_invoice_line_extras",
+        "name": "openbuch_invoice_line_extras_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_invoice_line_extras_no_truncate BEFORE TRUNCATE ON public.openbuch_invoice_line_extras FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_quote_line_extras",
+        "name": "openbuch_quote_line_extras_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_quote_line_extras_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_quote_line_extras FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_quote_line_extras",
+        "name": "openbuch_quote_line_extras_locked",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_quote_line_extras_locked BEFORE INSERT OR DELETE OR UPDATE ON public.openbuch_quote_line_extras FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_quote_line_extra_guard()",
+        "function": "public.haben_openbuch_quote_line_extra_guard()"
+      },
+      {
+        "table": "public.openbuch_quote_line_extras",
+        "name": "openbuch_quote_line_extras_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_quote_line_extras_no_truncate BEFORE TRUNCATE ON public.openbuch_quote_line_extras FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      }
+    ]
+  },
+  "functions": {
+    "ohne": [],
+    "dazu": [
+      {
+        "name": "public.haben_openbuch_article_price()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "0353eb0503fbc6d858c6aaebd50915c8df1665da0f98ea06ae583591b2018de3",
+        "definitionHash": "1195a140a864f1963c68e531a1364be0d13cfbd45cca85704921c0e235565f20"
+      },
+      {
+        "name": "public.haben_openbuch_invoice_line_extra_guard()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "f105cb3b235454add84b109784191059f8dcb1d5b0dbfcc85c6b6f52d2fb46a0",
+        "definitionHash": "4be4b15a38218a7271cb53086acd92bf0a89a3c776ba695dbe251f83bbdef14f"
+      },
+      {
+        "name": "public.haben_openbuch_quote_line_extra_guard()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "78b7e25e4868d7d7d52de9816ec5ec8af4002f0e590d3e08684446ad793f25bc",
+        "definitionHash": "b43318a49d757cc4c9b353ee928822f8257147a32b086a1d42dfebd888845939"
+      }
+    ]
+  },
   "defaults": { "ohne": [], "dazu": [] },
   "sealedTables": { "ohne": [], "dazu": [] }
 }

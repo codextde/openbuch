@@ -23,6 +23,8 @@ export * from "./steuernummer.ts";
 export * from "./ustva.ts";
 export * from "./berichtigung-15a.ts";
 export * from "./invoice.ts";
+export * from "./artikelstand.ts";
+export * from "./exact-price.ts";
 export * from "./kaution.ts";
 export * from "./korrektur-steuer.ts";
 export * from "./rabatt.ts";

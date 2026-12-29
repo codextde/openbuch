@@ -5,11 +5,11 @@ import { Field } from "./Field.tsx";
 import { PlaceholderField } from "./PlaceholderField.tsx";
 import { Select } from "./Select.tsx";
 
-/** Textbaustein zum Einfügen: Kopftext (Einleitung) oder Fußtext (Hinweis) */
+/** Textbaustein zum Einfügen: Kopftext (Einleitung), Fußtext (Hinweis) oder Textzeile zwischen den Positionen */
 export interface TextBlockOption {
   id: string;
   name: string;
-  kind: "kopf" | "fuss";
+  kind: "kopf" | "fuss" | "zeile";
   text: string;
   /** Kunde, zu dem der Baustein gehört; null = für alle */
   contactId: string | null;

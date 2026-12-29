@@ -104,7 +104,7 @@ import {
   SERVICE_PERIOD_KEYS,
   type TaxRate,
 } from "@haben/core";
-import type { DauerbelegBetrag, LstbWerte, Rate } from "@haben/core";
+import type { Artikelstand, DauerbelegBetrag, ExactPrice, LstbWerte, Rate } from "@haben/core";
 import { geprueftesJsonb, gespeichertesMahnwesen, pauschalenDetails } from "./jsonb.ts";
 import { freitexte, positionsText, suchformSpalte, textebeneVektor } from "./volltext.ts";
 
@@ -3287,7 +3287,8 @@ export const articleDiscounts = pgTable(
   ],
 );
 
-export const textBlockKinds = ["kopf", "fuss"] as const;
+/** „zeile“ für Textzeilen zwischen den Positionen kommt aus drizzle-openbuch (editor_0002) */
+export const textBlockKinds = ["kopf", "fuss", "zeile"] as const;
 export type TextBlockKind = (typeof textBlockKinds)[number];
 /** Belegarten, für die ein Textbaustein Standard sein kann (#1494), die Mahnung je Stufe (#1678, mahnstufeStandard) */
 export const textBlockStandards = ["rechnung", "angebot", "auftragsbestaetigung", "lieferschein", "mahnstufe_1", "mahnstufe_2", "mahnstufe_3"] as const;
@@ -7207,6 +7208,10 @@ export const recurringInvoices = pgTable(
           quantity: Millis;
           unit: string;
           unitPrice: Cents;
+          /** OpenBuch: genauer Einzelpreis und Artikel wie an der Rechnungsposition (db/openbuch/positionen.ts) */
+          unitPriceExact?: ExactPrice | null;
+          articleId?: string | null;
+          articleState?: Artikelstand | null;
           taxRate: BasisPoints;
           /** § 35a EStG (#712); fehlt bei Vorlagen von vor dem Feld */
           arbeitskosten?: boolean;

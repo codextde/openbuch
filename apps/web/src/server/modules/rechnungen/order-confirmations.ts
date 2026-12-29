@@ -1,3 +1,4 @@
+import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import {
   arbeitsanteilProblem,
   computeInvoice,
@@ -6,9 +7,9 @@ import {
   groupedQuoteLineNumbers,
   inMillis,
   LINE_QUANTITY_MAX,
-  lineAmount,
   lineDiscountProblem,
   outgoingTaxIssues,
+  pricedAmount,
   treatmentIssues,
   UNITS,
 } from "@haben/core";
@@ -55,7 +56,7 @@ export const directConfirmationSchema = z.strictObject({
   lines: z
     .array(invoiceDraftLineSchema.omit({ kost1Id: true, kost2Id: true, ownAccountId: true }).strict())
     .min(1, "Mindestens eine Position eintragen.")
-    .max(200),
+    .max(BELEG_POSITIONEN_MAX),
   serviceFrom: fields.serviceFrom.optional(),
   serviceTo: fields.serviceTo.optional(),
   buyerOrderReference: fields.buyerOrderReference,
@@ -71,7 +72,7 @@ export const directConfirmationSchema = z.strictObject({
 });
 
 const selectedQuantitySchema = z.strictObject({
-  position: z.int().min(1).max(200).describe("Nummer der Position im Angebot"),
+  position: z.int().min(1).max(BELEG_POSITIONEN_MAX).describe("Nummer der Position im Angebot"),
   quantity: inMillis(z.int().min(1).max(LINE_QUANTITY_MAX)).describe("Bestätigte Menge in Tausendsteln: 1 Stück = 1000"),
 });
 export const confirmationFromQuoteSchema = z.strictObject({
@@ -80,7 +81,7 @@ export const confirmationFromQuoteSchema = z.strictObject({
   lines: z
     .array(selectedQuantitySchema)
     .min(1, "Mindestens eine Position bestätigen.")
-    .max(200)
+    .max(BELEG_POSITIONEN_MAX)
     .optional()
     .describe("Nur diese Positionen mit dieser Menge; fehlt = alle gewählten in voller Menge"),
   buyerOrderReference: z.string().trim().max(100, "Höchstens 100 Zeichen").optional().describe("Bestellnummer des Kunden (BT-13); fehlt = die des Angebots"),
@@ -96,7 +97,7 @@ function checkLines(input: DirectInput) {
   if (input.serviceFrom && input.serviceTo && input.serviceFrom > input.serviceTo) {
     throw new OrderConfirmationError("Der Leistungszeitraum endet vor seinem Beginn.");
   }
-  const absoluteSum = input.lines.reduce((sum, line) => sum + Math.abs(lineAmount(line.quantity, line.unitPrice)), 0);
+  const absoluteSum = input.lines.reduce((sum, line) => sum + Math.abs(pricedAmount(line.quantity, line)), 0);
   if (absoluteSum > 2_000_000_000) throw new OrderConfirmationError(`Die Zeilenbeträge dürfen zusammen höchstens ${formatEuro(2_000_000_000)} betragen.`);
   for (const [index, line] of input.lines.entries()) {
     const problem = lineDiscountProblem(line) ?? arbeitsanteilProblem(line);

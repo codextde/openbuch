@@ -1,4 +1,4 @@
-import { deliveredPeriod, type Delivery, keepLayout, LINE_DETAIL_MAX, type UnitLabel, zahlungsVorgabe } from "@haben/core";
+import { deliveredPeriod, type Delivery, exactField, keepLayout, LINE_DETAIL_MAX, type UnitLabel, zahlungsVorgabe } from "@haben/core";
 import { texts } from "@haben/dokumente";
 import { and, eq, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
@@ -249,6 +249,7 @@ export async function confirmationToInvoice(actor: string, confirmationId: strin
         quantity: chosen.get(line.position)!,
         unit: line.unit as UnitLabel,
         unitPrice: line.unitPrice,
+        ...exactField(line),
         taxRate: line.taxRate as 1900 | 700 | 0,
         discount: line.discount ?? null,
         arbeitskosten: line.arbeitskosten ?? false,

@@ -15,6 +15,7 @@ import type {
   TaxTreatment,
   VatTerritory,
   Zahlungslink,
+  ExactPrice,
 } from "@haben/core";
 
 /** Rechnung, Stornorechnung oder Rechnungskorrektur (Gutschrift) */
@@ -150,6 +151,8 @@ export interface InvoiceDocumentLine {
   unitCode?: string;
   /** Wie eingegeben: netto, bei Bruttopreisen brutto; bei Storno und Korrektur negativ */
   unitPrice: Cents;
+  /** Einzelpreis mit mehr als zwei Nachkommastellen in Zehntausendsteln (BT-146), unitPrice ist dann der gerundete; fehlt sonst */
+  unitPriceExact?: ExactPrice;
   taxRate: BasisPoints;
   /** Zeilennetto nach Positionsrabatt (BT-131), bei Bruttopreisen der Anteil am Netto des Satzes; bei Storno und Korrektur negativ */
   net: Cents;

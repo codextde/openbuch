@@ -1,4 +1,4 @@
-import { fillPlaceholders, invoiceServicePeriod, type ServicePeriodMode, type SkontoStufe, type UnitLabel } from "@haben/core";
+import { exactField, fillPlaceholders, invoiceServicePeriod, type ServicePeriodMode, type SkontoStufe, type UnitLabel } from "@haben/core";
 import { referenzWerte } from "../../../lib/referenzen.ts";
 import { lineLayout } from "./draft-line.ts";
 import type { ReferenceColumns } from "./order-references.ts";
@@ -70,6 +70,9 @@ export function invoiceForDate(
       quantity: line.quantity,
       unit: line.unit as UnitLabel,
       unitPrice: line.unitPrice,
+      ...exactField(line),
+      articleId: line.articleId ?? null,
+      articleState: line.articleState ?? null,
       taxRate: line.taxRate as 1900 | 700 | 0,
       // Vorlagen von vor den Feldern haben kein Kennzeichen und keinen Anteil
       arbeitskosten: line.arbeitskosten ?? false,

@@ -1,5 +1,5 @@
 import { useId, useRef } from "react";
-import { type Discount, parseDiscount } from "@haben/core";
+import { type Discount, parseDiscount, exactOf, type UnitPrice } from "@haben/core";
 import type { FieldErrors } from "../lib/use-submit-check.ts";
 import { ContactCombobox, type ContactChoice } from "./ContactCombobox.tsx";
 import { Field } from "./Field.tsx";
@@ -13,7 +13,7 @@ export interface DiscountRow {
   inactiveName?: string;
 }
 
-export function parseArticleDiscounts(rows: DiscountRow[], price: number | null) {
+export function parseArticleDiscounts(rows: DiscountRow[], price: UnitPrice | null) {
   const seen = new Set<string>();
   const errors: FieldErrors<string> = {};
   const discounts: { contactId: string; discount: Discount }[] = [];
@@ -23,7 +23,8 @@ export function parseArticleDiscounts(rows: DiscountRow[], price: number | null)
     seen.add(contactId);
     const discount = parseDiscount(text);
     if (!discount || discount === "ungültig") errors[`rabatt-${key}`] = "Gib einen Prozentsatz bis 100 % oder einen positiven Betrag ein.";
-    else if (discount.kind === "betrag" && price !== null && discount.value > price) errors[`rabatt-${key}`] = "Der Rabatt ist höher als der Einzelpreis.";
+    else if (discount.kind === "betrag" && price !== null && discount.value * 100 > exactOf(price))
+      errors[`rabatt-${key}`] = "Der Rabatt ist höher als der Einzelpreis.";
     else discounts.push({ contactId, discount });
   }
   return { discounts, errors };

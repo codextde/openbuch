@@ -4,7 +4,11 @@ import { useCallback, useState } from "react";
 import type { LineState } from "../lib/editor-lines.ts";
 import { useWidthStep } from "../lib/use-width-step.ts";
 import { CatalogCombobox } from "./ArticleCombobox.tsx";
-import { AddAlternative, appendLine, AddLine, positionNumbers } from "./QuoteLines.tsx";
+import { ArtikelAenderungen } from "../openbuch/positionen/ArtikelAenderungen.tsx";
+import { useArtikelAnPosition } from "../openbuch/positionen/ArtikelAnPosition.tsx";
+import { TextzeilenBausteine } from "../openbuch/positionen/TextzeilenBaustein.tsx";
+import { useZeilenEinfuegen } from "../openbuch/positionen/ZeilenEinfuegen.tsx";
+import { AddAlternative, appendLine, AddLine, newLine, positionNumbers } from "./QuoteLines.tsx";
 import { LaufendeLeistung } from "./InvoiceEditorLaufend.tsx";
 import { ABSCHNITT_ID } from "./invoice-editor-abschnitte.ts";
 import { InvoiceEditorErloeskonten } from "./InvoiceEditorErloeskonten.tsx";
@@ -18,6 +22,7 @@ import { AddTextLine, Belegpositionsgrenze, GroupedNumberingField } from "./Line
 import { RemoveButton } from "./LineHeader.tsx";
 import { LineRows } from "./LineRows.tsx";
 import { TotalsTable } from "./TotalsTable.tsx";
+import type { ActionMenuItem } from "./MoreActionsMenu.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 import { BELEG_NAMEN, belegPlatzhalter } from "./beleg-platzhalter-werte.ts";
 
@@ -67,6 +72,23 @@ export function InvoiceEditorLines({ editor }: { editor: InvoiceEditorModel }) {
     touch,
   } = editor;
   const rahmen = usePositionenBreite(arbeitskostenAusweisen ? EINZEILIG_AB_MIT_ARBEITSKOSTEN : EINZEILIG_AB);
+  const aendern = (update: (prev: LineState[]) => LineState[]) => {
+    editor.setLines(update);
+    editor.setDirty(true);
+  };
+  const { articles, language, currencyCode: currency } = editor;
+  const artikelKontext = { lines, aendern, articles, language, mode: showsVat ? priceMode : null, currency };
+  const artikel = useArtikelAnPosition(artikelKontext);
+  const einfuegen = useZeilenEinfuegen({
+    lines,
+    aendern,
+    neueZeile: (like) => newLine(editor, null, like),
+    uebernehmen: editor.articleIntoLine,
+    articles,
+    units: editor.units,
+    quote: editor.quote,
+    aktiv: editable,
+  });
   // Seltenes steht als stiller Knopf da, bis es gebraucht wird; was einen Wert hat, bleibt stehen (DESIGN.md, Positionen im Editor)
   const belegt = { einleitung: intro.trim() !== "", hinweis: note.trim() !== "" };
   const [zeigt, setZeigt] = useState(belegt);
@@ -92,16 +114,21 @@ export function InvoiceEditorLines({ editor }: { editor: InvoiceEditorModel }) {
         )}
       </div>
       <EditorText editor={editor} art="kopf" offen={zeigt.einleitung} onOeffnen={() => oeffnen("einleitung")} />
-      <div className="positionen-beleg-rahmen" ref={rahmen.ref} data-breite={rahmen.step}>
+      <div className="positionen-beleg-rahmen" ref={rahmen.ref} data-breite={rahmen.step} onPaste={einfuegen.onPaste}>
         {/* Kein Spaltenkopf: Jedes Feld nennt seinen Namen darüber, wie im Beleg (#355) */}
-        <SortierbarePositionen editor={editor} />
+        <ArtikelAenderungen {...artikelKontext} nummern={positionNumbers(lines, editor.quote, groupedNumbering)} />
+        <TextzeilenBausteine value={{ blocks: editor.textBlocks, contactId: editor.contactId || null }}>
+          <SortierbarePositionen editor={editor} einfuegen={einfuegen.aktionen} artikel={artikel.aktionen} />
+        </TextzeilenBausteine>
         {kindIssue && (
           <p className="field-error" role="alert" style={{ margin: 0 }}>
             {kindIssue}.
           </p>
         )}
         <Belegpositionsgrenze anzahl={lines.length} />
-        <PositionenAktionen editor={editor} rabatt={!rabattOffen} onRabatt={() => rabattZeile.onOffen(true)} />
+        {einfuegen.dialog}
+        {artikel.dialoge}
+        <PositionenAktionen editor={editor} weitere={einfuegen.mehrere()} rabatt={!rabattOffen} onRabatt={() => rabattZeile.onOffen(true)} />
         <InvoiceEditorKostenstellen editor={editor} />
         <InvoiceEditorErloeskonten editor={editor} />
         <GroupedNumberingField lines={lines} checked={groupedNumbering} onChange={setGroupedNumbering} />
@@ -142,12 +169,13 @@ function PositionenSummen({ editor, rabattOffen, onRabattZu }: { editor: Invoice
 }
 
 /** Unter den Positionen: neue Position, Artikel aus dem Katalog, Überschrift, Zwischensumme und Gesamtrabatt */
-function PositionenAktionen({ editor, rabatt, onRabatt }: { editor: InvoiceEditorModel; rabatt: boolean; onRabatt: () => void }) {
+function PositionenAktionen(props: { editor: InvoiceEditorModel; weitere: ActionMenuItem[]; rabatt: boolean; onRabatt: () => void }) {
+  const { editor, weitere, rabatt, onRabatt } = props;
   const { articles, editable, insertArticle, lines, updateLine } = editor;
   return (
     // Linie darüber schließt die letzte Position ab: Die Knöpfe gehören zur Liste, nicht zu ihr (#355)
     <div className="actions positionen-aktionen">
-      <AddLine editor={editor} />
+      <AddLine editor={editor} weitere={weitere} />
       {articles.length > 0 && <CatalogCombobox articles={articles} onPick={insertArticle} />}
       {editable && (
         <>
@@ -306,7 +334,12 @@ const angebotsBlock = (list: LineState[], i: number) =>
   );
 
 /** Die Positionen, mit Griff zum Verschieben; Überschrift und Zwischensumme als eigene Zeilen (LineRows) */
-function SortierbarePositionen({ editor }: { editor: InvoiceEditorModel }) {
+function SortierbarePositionen(props: {
+  editor: InvoiceEditorModel;
+  einfuegen: (key: number) => ActionMenuItem[];
+  artikel: (line: LineState) => ActionMenuItem[];
+}) {
+  const { editor, einfuegen, artikel } = props;
   const { currencyCode, groupedNumbering, lines, parsed, quote, setDirty, setLines, updateLine } = editor;
   // Zwischensummen wie auf dem Blatt (#2084); eine unvollständige Position zählt wie in der Summe noch nicht mit
   const subtotals = lineSubtotals(
@@ -331,7 +364,18 @@ function SortierbarePositionen({ editor }: { editor: InvoiceEditorModel }) {
       updateHeading={(key, heading) => updateLine(key, { heading })}
       updateTextAfter={(key, textAfter) => updateLine(key, { textAfter })}
       removeLayout={(key, was) => updateLine(key, was === "ueberschrift" ? { heading: null } : { subtotalAfter: false })}
-      renderLine={(line, index, griff) => <EditorLineRow key={line.key} editor={editor} line={line} index={index} nummer={nummern[index]!} griff={griff} />}
+      renderLine={(line, index, griff) => (
+        <EditorLineRow
+          key={line.key}
+          editor={editor}
+          line={line}
+          index={index}
+          nummer={nummern[index]!}
+          griff={griff}
+          einfuegen={einfuegen(line.key)}
+          artikel={artikel(line)}
+        />
+      )}
       // Unter der letzten Alternative einer normalen Position (#358)
       unterBlock={(index) =>
         quote &&

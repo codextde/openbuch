@@ -1,4 +1,4 @@
-import { type Arbeitsanteil, type Discount, formatEuro } from "@haben/core";
+import { type Arbeitsanteil, type Discount, formatUnitPrice, type ExactPrice } from "@haben/core";
 import { useState } from "react";
 import { sameEntry, searchOptions } from "../lib/combobox.ts";
 import { Combobox, type ComboboxOption } from "./Combobox.tsx";
@@ -15,6 +15,8 @@ export interface ArticleOption {
   detailEn: string;
   unit: string;
   unitPrice: number;
+  /** Preis mit mehr als zwei Nachkommastellen (exact-price.ts), sonst null */
+  unitPriceExact?: ExactPrice | null | undefined;
   taxRate: number;
   /** Preis inklusive Umsatzsteuer */
   priceIncludesTax: boolean;
@@ -32,7 +34,7 @@ export interface ArticleOption {
 const articleFields = (a: ArticleOption) => [a.description, a.number];
 
 function describeArticle(a: ArticleOption): ComboboxOption {
-  const price = `${formatEuro(a.unitPrice)} ${a.priceIncludesTax ? "brutto" : "netto"} je ${a.unit}`;
+  const price = `${formatUnitPrice(a)} ${a.priceIncludesTax ? "brutto" : "netto"} je ${a.unit}`;
   return { key: a.id, label: a.description, meta: a.number ? `${a.number} · ${price}` : price };
 }
 

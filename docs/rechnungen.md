@@ -109,16 +109,31 @@ Hast du [eigene Erlöskonten](buchhaltung.md#eigene-erlöskonten) angelegt, wäh
 | Art.-Nr. | Optional, bis 50 Zeichen, kommt aus dem [Artikelkatalog](rechnungen-texte.md#artikelkatalog) mit. Im PDF als eigene Spalte, wenn eine Position eine Nummer hat; der Schalter **Artikelnummer** unter [Gestaltung](beleggestaltung.md#logo-und-blatt) blendet sie aus. |
 | Menge | Bis zu drei Nachkommastellen, z. B. `0,5` oder `152`. Größer als null. |
 | Einheit | `Std.`, `Tag`, `Monat`, `Stk.`, `Psch.`, `km` und die [eigenen Einheiten](rechnungen-texte.md#eigene-einheiten) |
-| Einzelpreis | z. B. `95,00`. Auch `0,00` geht, etwa für eine kostenlose Lieferung; der Editor weist darauf hin, falls der Preis vergessen ist. Für einen Nachlass nimm den [Rabatt](#rabatte). |
+| Einzelpreis | z. B. `95,00`, mit bis zu vier Nachkommastellen auch `0,0185`, etwa für Klicks, Strom oder Schrauben. Auch `0,00` geht, etwa für eine kostenlose Lieferung; der Editor weist darauf hin, falls der Preis vergessen ist. Für einen Nachlass nimm den [Rabatt](#rabatte). |
 | Rabatt | Optional, als Prozent (`5 %`) oder Betrag (`30`). |
 | Steuersatz | 19 %, 7 % oder 0 % |
 | Kosten für § 35a EStG | Nur mit dem Haken **Anteil der Arbeits-, Maschinen- und Fahrtkosten ausweisen**; bei **Teils Arbeit** mit dem Anteil in Prozent oder als Betrag, siehe [§ 35a EStG](rechnungen-umsatzsteuer.md#arbeits--maschinen--und-fahrtkosten--35a-estg). |
+
+Webadressen in Beschreibung, Textzeile, Kopf- und Fußtext sind im PDF anklickbar, wenn sie mit `https://`, `http://` oder `mailto:` beginnen.
 
 Der Zeilenbetrag ist Menge mal Einzelpreis, kaufmännisch auf Cent gerundet. Er steht schon, solange die Bezeichnung fehlt, aber blass: Erst eine vollständige Position zählt zur Summe. Die Umsatzsteuer rechnet Haben nach EN 16931 je Steuersatz auf die Summe der Zeilen, nicht je Zeile.
 
 Über jeder Position steht eine Linie mit ihrer Nummer. Die Reihenfolge änderst du am Griff davor: ziehen oder anklicken und **Nach oben** bzw. **Nach unten** wählen. Am Ende der Linie stehen das Menü `⋯` und der Mülleimer.
 
 In einer Rechnung, einem Angebot, einer Auftragsbestätigung, einer Vorlage für wiederkehrende Rechnungen und einem Lieferschein ohne Auftragsbestätigung kopierst du eine Position über **⋯ → Duplizieren**. Die Kopie lässt sich getrennt bearbeiten. Alternativen bleiben bei ihrer Hauptposition. Endet die ursprüngliche Position mit einer Zwischensumme, steht die Kopie dahinter.
+
+#### Positionen einfügen
+
+- **Mitten in der Liste:** `⋯` → **Position darunter einfügen** oder `Strg+Enter` (am Mac `⌘+Enter`) in einem Feld der Position. Der Cursor steht danach in der neuen Bezeichnung, dort wählst du auch einen Artikel. **Überschrift darunter einfügen** beginnt einen neuen Abschnitt. Im Angebot steht die neue Position hinter den Alternativen.
+- **Mehrere auf einmal:** Der Pfeil neben **Position hinzufügen** öffnet **Mehrere Positionen einfügen**. Dort gibst du an, wie viele leere Positionen du brauchst (1 bis 10), oder fügst Zeilen aus Excel, Numbers oder LibreOffice ein.
+- **Aus einer Tabelle:** Kopierst du Zeilen in ein Feld der Positionen, öffnet sich derselbe Dialog mit einer Vorschau. OpenBuch erkennt die Spalten an ihren Namen (Bezeichnung, Beschreibung, Menge, Einheit, Einzelpreis, USt, Art.-Nr.), ohne Kopfzeile am Inhalt. Passt eine Artikelnummer oder Bezeichnung zum Katalog, kommen fehlende Angaben vom Artikel.
+
+#### Artikel hinter einer Position
+
+- `⋯` → **Artikel öffnen** zeigt den ganzen Artikel am Rand, mit interner Notiz und Rabatten je Kunde. Du änderst und speicherst ihn, ohne den Beleg zu verlassen.
+- Weichen Preis, Bezeichnung oder Text der Position vom Artikel ab, bietet `⋯` **In den Artikel übernehmen** an. OpenBuch zeigt alt und neu und fragt, was der Artikel bekommt. Von allein ändert eine Position ihren Artikel nie.
+- Hat sich der Artikel geändert, seit er im Entwurf steht, nennt ein Hinweis über den Positionen alten und neuen Wert. Du übernimmst alles, einen Teil oder nichts. Von Hand geänderte Positionen sind nicht angehakt. Danach meldet sich der Hinweis erst bei der nächsten Änderung wieder.
+- Haben sich Name, Anschrift, Kennungen oder Zahlungsziel des Kunden seit dem letzten Speichern geändert, steht das oben im Entwurf.
 
 ### Kaution
 
@@ -367,6 +382,10 @@ Bezug ist der Leistungszeitraum, sonst das Rechnungsdatum: „Wartung {monat} {j
 - Scheitert das Festschreiben, etwa weil die IBAN oder die Angabe zu einem neuen [Pflichtfeld](rechnungen-texte.md#pflichtfelder) fehlt, bleibt ein Entwurf. Scheitert nur der Versand, ist die Rechnung festgeschrieben und du schickst sie von Hand. Die Vorlage zeigt den Fehler.
 - Eine Vorlage mit erzeugten Rechnungen kannst du deaktivieren, eine ohne löschen (**⋯ › Vorlage löschen**).
 - Vorlagen aus sevDesk, FastBill und MOCO kommen pausiert an ([sevDesk](sevdesk.md#wiederkehrende-rechnungen), [FastBill](fastbill.md#wiederkehrende-rechnungen), [MOCO](moco.md#wiederkehrende-zusatzleistungen)).
+
+### Geänderte Artikel in Vorlagen
+
+Ändert sich der Preis oder Text eines Artikels, den eine Vorlage nennt, steht in der Liste **Preise geändert** bzw. **Artikel geändert** an ihr. Über der Liste öffnest du **Ansehen und übernehmen**: OpenBuch zeigt je Position alt und neu und gleicht alle gewählten Vorlagen auf einmal an. Von Hand geänderte Positionen bleiben; über sie entscheidest du in der Vorlage selbst.
 
 ### Vorlagen mit demselben Termin
 
@@ -708,7 +727,7 @@ Offene Rechnungen, die du beim Umzug als offene Posten übernimmst ([Schritt 3](
 - Bauleistung (§ 13b UStG) nicht als Abschlags- und Schlussrechnung: Bei Anzahlungen entsteht die Steuer des Kunden schon mit der Zahlung (§ 13b Abs. 4 Satz 2 UStG).
 - Skonto nur vom ganzen Rechnungsbetrag, höchstens drei Stufen, nur in Euro. Keine Zuschläge auf Belegebene; Abschläge auf Belegebene nur als [Gesamtrabatt](#rabatte).
 - [Kautionen](#kaution): Rückzahlung und Verrechnung mit einem Schaden bucht Haben noch nicht.
-- Höchstens 200 Positionen je Rechnung.
+- Höchstens 300 Positionen je Rechnung.
 - Je Art eine [Referenznummer](#referenznummern) für die ganze Rechnung, keine je Position. Wiederkehrende Rechnungen ohne Lieferanschrift und Rabatte. Anhänge einer Vorlage hängst du nur in Haben an, nicht über die REST-API, und in die E-Rechnung kommen sie nur, wenn du das am Entwurf einschaltest.
 - Das Rechnungsdatum ersetzt keinen Leistungsnachweis, auch wenn bar bei der Leistung bezahlt und die Rechnung später ausgestellt wurde: Trag den Leistungstag vor dem Festschreiben ein (siehe [Vorauszahlung](#vorauszahlung-auf-normale-rechnungen)).
 - Rechnungen gehen per E-Mail über deinen SMTP-Zugang oder über [Microsoft 365](einrichtung-email.md#e-mail-über-microsoft-365), nicht über Peppol oder die Portale öffentlicher Auftraggeber (ZRE, OZG-RE). Über Microsoft 365 gehen Anhänge nur bis 2,5 MB zusammen.

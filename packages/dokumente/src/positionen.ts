@@ -2,12 +2,12 @@ import {
   type Discount,
   discountedLineAmount,
   groupNumber,
-  lineAmount,
   lineDiscountAmount,
   lineSubtotals,
   positionNumbers,
   TAX_TREATMENTS,
   type TaxTreatment,
+  pricedAmount,
 } from "@haben/core";
 import { belegText } from "./format.ts";
 import type { Texts } from "./i18n.ts";
@@ -19,9 +19,13 @@ export const discountText = (discount: Discount, t: Texts) => (discount.kind ===
 /** „abzüglich 10 % Rabatt (1.444,00 €)“ unter der Bezeichnung; null ohne Positionsrabatt */
 function lineDiscountText(line: InvoiceDocumentLine, t: Texts): string | null {
   if (!line.discount) return null;
-  const amount = Math.abs(lineDiscountAmount(lineAmount(line.quantity, line.unitPrice), line.discount));
+  const amount = Math.abs(lineDiscountAmount(pricedAmount(line.quantity, line), line.discount));
   return t.lineDiscount(discountText(line.discount, t), line.discount.kind === "prozent" ? t.money(amount) : null);
 }
+
+/** Einzelpreis auf dem Blatt: wie jeder Betrag, feine Preise mit bis zu vier Nachkommastellen („0,0185 €“) */
+const unitPriceOnSheet = (line: InvoiceDocumentLine, t: Texts) =>
+  line.unitPriceExact === undefined ? t.money(line.unitPrice) : t.exactMoney(line.unitPriceExact);
 
 /** Betrag der Position, wie ihn die letzte Spalte zeigt: nach Positionsrabatt, bei Bruttopreisen brutto */
 export const columnAmount = (line: InvoiceDocumentLine, gross: boolean) => (gross ? discountedLineAmount(line) : line.net);
@@ -76,7 +80,7 @@ export function sheetLines<L extends InvoiceDocumentLine>(
       description: line.description,
       ...belegText("detail", line.detail),
       quantity: t.quantity(line.quantity, line.unit),
-      unitPrice: line.hidePrice ? "" : t.money(line.unitPrice),
+      unitPrice: line.hidePrice ? "" : unitPriceOnSheet(line, t),
       rate: TAX_TREATMENTS[treatment].showsVat && !line.kaution ? t.rate(line.taxRate) : "–",
       net: line.hidePrice ? "" : t.money(columnAmount(line, gross)),
       discount: line.hidePrice ? null : lineDiscountText(line, t),

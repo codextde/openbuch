@@ -14,6 +14,7 @@ import { InvoiceEditorDetails } from "./InvoiceEditorDetails.tsx";
 import { InvoiceDeductsCard } from "./InvoiceDeductsCard.tsx";
 import { InvoiceEditorDialogs } from "./InvoiceEditorDialogs.tsx";
 import { InvoiceEditorHead } from "./InvoiceEditorHead.tsx";
+import { KontaktAenderungen } from "../openbuch/positionen/KontaktAenderungen.tsx";
 import { InvoiceEditorLines } from "./InvoiceEditorLines.tsx";
 import type { InvoiceEditorProps, LieferscheinBezug } from "./invoice-editor-types.ts";
 import { useInvoiceEditor } from "./use-invoice-editor.ts";
@@ -81,6 +82,14 @@ export function InvoiceEditor(props: InvoiceEditorProps) {
               beim ersten Speichern auf der Adresse des Entwurfs, sonst mit dem neuen `updatedAt` im `key`. Was man bis dahin
               tippt, ginge verloren (#1148) */}
           <fieldset className="stack fieldset-plain" disabled={busy}>
+            {editor.initialId && (
+              <KontaktAenderungen
+                art={quote ? "angebot" : "rechnung"}
+                id={editor.initialId}
+                contactId={editor.contactId}
+                onZahlungsziel={quote ? undefined : editor.touch(editor.setPaymentTermDays)}
+              />
+            )}
             <InvoiceEditorDetails editor={editor} />
 
             {schluss && <InvoiceDeductsCard editor={editor} />}

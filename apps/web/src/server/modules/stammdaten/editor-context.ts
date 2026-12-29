@@ -20,7 +20,7 @@ import { listUnits, type Unit } from "./units.ts";
 /** Artikel für die Auswahl in den Positionen: in Editoren von Rechnung und Angebot und im freien Lieferschein (#390) */
 export const articleOptions = (articles: Article[]) =>
   articles.map(
-    ({ id, number, description, detail, descriptionEn, detailEn, unit, unitPrice, taxRate, priceIncludesTax, requiredFields, imageSha256, ...kosten }) => ({
+    ({
       id,
       number,
       description,
@@ -29,6 +29,22 @@ export const articleOptions = (articles: Article[]) =>
       detailEn,
       unit,
       unitPrice,
+      unitPriceExact,
+      taxRate,
+      priceIncludesTax,
+      requiredFields,
+      imageSha256,
+      ...kosten
+    }) => ({
+      id,
+      number,
+      description,
+      detail,
+      descriptionEn,
+      detailEn,
+      unit,
+      unitPrice,
+      unitPriceExact,
       taxRate,
       priceIncludesTax,
       ...arbeitskostenFelder(kosten),
