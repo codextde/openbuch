@@ -39,7 +39,7 @@ describe("buildUstvaXml", () => {
     expect(tag(xml, "Kompression")).toBe("GZIP");
     expect(xml).toContain("<TransportSchluessel></TransportSchluessel>");
     expect(xml).toContain('<NutzdatenHeader version="11">');
-    expect(tag(xml, "ProduktName")).toBe("Haben");
+    expect(tag(xml, "ProduktName")).toBe("OpenBuch");
     expect(tag(xml, "ProduktVersion")).toBe("0.1.0");
     expect(xml).toContain('version="2026"');
     expect(xml).not.toContain('art="UStVA"');
