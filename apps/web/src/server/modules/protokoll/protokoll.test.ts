@@ -149,6 +149,8 @@ describe.skipIf(!testDatabaseUrl)("Änderungsprotokoll (Postgres)", () => {
       [gegen]: "Falsches Konto",
     });
     expect((await sql`select distinct von from openbuch_stornogruende`).map(({ von }) => von)).toEqual(["max"]);
+    await expect(sql`update openbuch_stornogruende set grund = 'Anders'`).rejects.toThrow(/darf nur ergänzt werden/);
+    await expect(sql`delete from openbuch_stornogruende`).rejects.toThrow(/darf nur ergänzt werden/);
     expect((await seite({ bereich: "buchhaltung" })).filter(({ was }) => was === "Grund eines Stornos")).toHaveLength(2);
   });
 

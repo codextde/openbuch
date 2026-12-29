@@ -20,8 +20,8 @@ CREATE TABLE openbuch_rueckfrage_nachrichten (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   rueckfrage_id uuid NOT NULL REFERENCES openbuch_rueckfragen(id),
   seite text NOT NULL CHECK (seite IN ('firma', 'kanzlei')),
-  von text REFERENCES "user"(id) ON DELETE SET NULL,
-  -- Bleibt lesbar, wenn der Zugang entfernt ist
+  -- Kennung und Name bleiben stehen, wenn der Zugang entfernt ist
+  von text NOT NULL,
   name text NOT NULL,
   text text NOT NULL CHECK (length(btrim(text)) BETWEEN 1 AND 2000),
   erstellt_at timestamptz NOT NULL DEFAULT clock_timestamp()
@@ -59,7 +59,9 @@ CREATE TRIGGER openbuch_rueckfragen_audit AFTER INSERT OR UPDATE OR DELETE ON op
   FOR EACH ROW EXECUTE FUNCTION haben_audit();
 CREATE TRIGGER openbuch_rueckfragen_truncate BEFORE TRUNCATE ON openbuch_rueckfragen
   FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate();
-CREATE TRIGGER openbuch_rueckfrage_nachrichten_audit AFTER INSERT OR UPDATE OR DELETE ON openbuch_rueckfrage_nachrichten
+CREATE TRIGGER openbuch_rueckfrage_nachrichten_append_only BEFORE UPDATE OR DELETE ON openbuch_rueckfrage_nachrichten
+  FOR EACH ROW EXECUTE FUNCTION haben_append_only();
+CREATE TRIGGER openbuch_rueckfrage_nachrichten_audit AFTER INSERT ON openbuch_rueckfrage_nachrichten
   FOR EACH ROW EXECUTE FUNCTION haben_audit();
 CREATE TRIGGER openbuch_rueckfrage_nachrichten_truncate BEFORE TRUNCATE ON openbuch_rueckfrage_nachrichten
   FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate();

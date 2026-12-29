@@ -7,7 +7,9 @@ CREATE TABLE openbuch_stornogruende (
   von text NOT NULL,
   erstellt_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE TRIGGER openbuch_stornogruende_audit AFTER INSERT OR UPDATE OR DELETE ON openbuch_stornogruende
+CREATE TRIGGER openbuch_stornogruende_append_only BEFORE UPDATE OR DELETE ON openbuch_stornogruende
+  FOR EACH ROW EXECUTE FUNCTION haben_append_only();
+CREATE TRIGGER openbuch_stornogruende_audit AFTER INSERT ON openbuch_stornogruende
   FOR EACH ROW EXECUTE FUNCTION haben_audit();
 CREATE TRIGGER openbuch_stornogruende_truncate BEFORE TRUNCATE ON openbuch_stornogruende
   FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate();

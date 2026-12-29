@@ -83,6 +83,14 @@ describe.skipIf(!testDatabaseUrl)("Austausch mit der Steuerberatung (Postgres)",
     expect(aktionen.map(({ actor, action }) => `${actor} ${action}`)).toEqual(["kanzlei INSERT", "kanzlei UPDATE", "max UPDATE"]);
   });
 
+  it("eine Nachricht lässt sich nicht ändern oder löschen und bleibt mit Namen stehen, wenn der Zugang entfernt ist", async () => {
+    await austausch.stelleRueckfrage(kanzlei, { bezug: null, text: "Wofür ist der Betrag?" });
+    await expect(sql`update openbuch_rueckfrage_nachrichten set text = 'Anders'`).rejects.toThrow(/darf nur ergänzt werden/);
+    await expect(sql`delete from openbuch_rueckfrage_nachrichten`).rejects.toThrow(/darf nur ergänzt werden/);
+    await (await import("../zugang/index.ts")).removeAccount("max", "kanzlei");
+    expect(await sql`select von, name, text from openbuch_rueckfrage_nachrichten`).toEqual([{ von: "kanzlei", name: "Kanzlei Weber", text: "Wofür ist der Betrag?" }]);
+  });
+
   it("eine Frage zu einem fehlenden Vorgang oder einem Rechnungsentwurf entsteht nicht", async () => {
     const [entwurf] = await sql`insert into invoices (status, issue_date, buyer, seller, format, payment_term_days, due_date)
       values ('draft', '2026-11-01', '{"name": "Kunde"}', '{}', 'zugferd', 14, '2026-11-15') returning id`;

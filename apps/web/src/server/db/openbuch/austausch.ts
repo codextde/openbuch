@@ -20,7 +20,7 @@ export const openbuchRueckfrageNachrichten = pgTable("openbuch_rueckfrage_nachri
   id: uuid("id").primaryKey().defaultRandom(),
   rueckfrageId: uuid("rueckfrage_id").notNull(),
   seite: text("seite").$type<Seite>().notNull(),
-  von: text("von"),
+  von: text("von").notNull(),
   name: text("name").notNull(),
   text: text("text").notNull(),
   erstelltAt: timestamp("erstellt_at", { withTimezone: true }).notNull().defaultNow(),
@@ -63,7 +63,7 @@ export const openbuchAustauschDateien = pgTable("openbuch_austausch_dateien", {
   size: integer("size").notNull(),
   ordner: text("ordner").notNull().default(""),
   notiz: text("notiz").notNull().default(""),
-  von: text("von"),
+  von: text("von").notNull(),
   name: text("name").notNull(),
   hochgeladenAt: timestamp("hochgeladen_at", { withTimezone: true }).notNull().defaultNow(),
   /** Wann die andere Seite sie zum ersten Mal geöffnet hat; bis dahin ist sie dort neu */
