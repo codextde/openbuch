@@ -45,6 +45,6 @@ export async function lohnPostenLaden(k: Kontext): Promise<{ posten: Liquiditaet
   const abgaben = lohnAbgabenPosten(eingabe);
   const posten = [...lohn.posten, ...abgaben.posten];
   // Ohne eigene Mitarbeiter führen Lohnsteuer-Anmeldung und SV-Meldeportal ins Leere
-  const ziele = stand.mitarbeiter ? posten : posten.map((p) => ({ ...p, quelle: { art: "lohnbuchung" as const, id: p.quelle.id } }));
+  const ziele = stand.mitarbeiter || !buero ? posten : posten.map((p) => ({ ...p, quelle: { art: "lohnbuchung" as const, id: p.quelle.id } }));
   return { posten: ziele, hinweise: [...new Set([...lohn.hinweise, ...abgaben.hinweise])], schalter };
 }
