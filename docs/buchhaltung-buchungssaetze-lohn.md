@@ -16,7 +16,7 @@ Die Konten stehen so im DATEV-Kontenrahmen 2026 (SKR03 Art.-Nr. 11174, SKR04 Art
 | Konto SKR03 | Konto SKR04 | Soll | Haben |
 | --- | --- | --- | --- |
 | 4120 Gehälter, 4124 Geschäftsführergehälter der GmbH-Gesellschafter bzw. 4195 Löhne für Minijobs | 6020, 6024 bzw. 6035 | Brutto | |
-| 4130 Gesetzliche soziale Aufwendungen bzw. im Minijob 4144 Soziale Abgaben für Minijobber | 6110 bzw. 6171 | Anteile des Arbeitgebers, Umlagen U1, U2, Insolvenzgeld | |
+| 4130 Gesetzliche soziale Aufwendungen bzw. im Minijob 4144 Soziale Abgaben für Minijobber | 6110 bzw. 6171 | Anteile des Arbeitgebers, Umlagen U1, U2, Insolvenzgeld, Zuschuss zur privaten Kranken- und Pflegeversicherung | |
 | 4194 Pauschale Steuer für Minijobber | 6036 | Pauschsteuer 2 % | |
 | 1740 Verbindlichkeiten aus Lohn und Gehalt | 3720 | | Auszahlung |
 | 1741 Verbindlichkeiten aus Lohn- und Kirchensteuer | 3730 | | Lohnsteuer, Soli, Kirchensteuer |
@@ -24,7 +24,7 @@ Die Konten stehen so im DATEV-Kontenrahmen 2026 (SKR03 Art.-Nr. 11174, SKR04 Art
 
 ## Beispiel
 
-Nachbuchung einer früheren Abrechnung eines sozialversicherungspflichtig Beschäftigten mit 4.000,00 € im Oktober 2026, SKR04. Angenommen sind Steuerklasse I ohne Kinderfreibetrag, vier Kinder unter 25 in der Pflegeversicherung, Zusatzbeitrag 3,1 % und Umlagen 1,6 % und 0,44 %.
+Abrechnung eines sozialversicherungspflichtig Beschäftigten mit 4.000,00 € im Oktober 2026, SKR04. Angenommen sind Steuerklasse I ohne Kinderfreibetrag, vier Kinder unter 25 in der Pflegeversicherung, Zusatzbeitrag 3,1 % und Umlagen 1,6 % und 0,44 %.
 
 | Konto | Soll | Haben |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ Nachbuchung einer früheren Abrechnung eines sozialversicherungspflichtig Besch�
 
 ## Storno und Zahlung
 
-Bei Geschäftsführern und Minijobs ist ein Storno der Abrechnung eine Gegenbuchung am selben Tag. Bezahlt werden die Verbindlichkeiten im [Bankabgleich](buchhaltung-buchungssaetze-bank.md).
+Ein Storno der Abrechnung ist eine Gegenbuchung am selben Tag. Bezahlt werden die Verbindlichkeiten im [Bankabgleich](buchhaltung-buchungssaetze-bank.md).
 
 ## Minijobs und Berufsgenossenschaft
 

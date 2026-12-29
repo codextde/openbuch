@@ -51,6 +51,7 @@ import { ABRUF_ANBIETER, ABRUF_ERGEBNISSE } from "../../lib/abrufprotokoll.ts";
 import { COMPANY_FIELD_LABEL, type CompanyField } from "../../lib/company-fields.ts";
 import { isoDatum } from "../../lib/listen-zeitraum.ts";
 import { hatAbsender, hatSignatur, hatVorlagen } from "../../lib/marken-versand.ts";
+import { LohnbetriebCard } from "../../components/lohn/LohnbetriebCard.tsx";
 import { SETTINGS_AREAS, settingsAreas, type SettingsArea } from "../../lib/settings-areas.ts";
 import { getCompany, getExchangeRates } from "../../server/functions/company.ts";
 import reportStyles from "../../styles/auswertungen.css?url";
@@ -357,6 +358,7 @@ function SettingsPage() {
           )}
           {bereich === "stammdaten" && <StammdatenBereich tags={tags} units={units} />}
           {bereich === "seiten" && <EigeneSeitenCard pages={eigeneSeiten} />}
+          {bereich === "lohn" && <LohnbetriebCard />}
           {bereich === "waehrung" && (
             <>
               <TageskursCard tageskurs={company.tageskurs} />

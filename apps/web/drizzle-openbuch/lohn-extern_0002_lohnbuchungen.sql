@@ -52,17 +52,12 @@ DO $$
 DECLARE
   tabelle text;
   tabellen text[] := ARRAY['openbuch_lohnbuchungen', 'openbuch_lohnbuchung_zeilen', 'openbuch_lohnbuchung_stornos', 'openbuch_lohnbuchung_dateien'];
-  alle text[];
 BEGIN
   FOREACH tabelle IN ARRAY tabellen LOOP
     EXECUTE format('CREATE TRIGGER %1$s_append_only BEFORE UPDATE OR DELETE ON %1$I FOR EACH ROW EXECUTE FUNCTION haben_append_only()', tabelle);
     EXECUTE format('CREATE TRIGGER %1$s_audit AFTER INSERT ON %1$I FOR EACH ROW EXECUTE FUNCTION haben_audit()', tabelle);
     EXECUTE format('CREATE TRIGGER %1$s_no_truncate BEFORE TRUNCATE ON %1$I FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate()', tabelle);
   END LOOP;
-  -- Die Liste ergänzen statt ersetzen: Auch andere eigene Migrationen tragen hier Tabellen ein
-  SELECT array_agg(DISTINCT t ORDER BY t) INTO alle FROM unnest(haben_audited_append_only_tables() || tabellen) t;
-  EXECUTE format('CREATE OR REPLACE FUNCTION haben_audited_append_only_tables() RETURNS text[] LANGUAGE sql IMMUTABLE AS %L',
-    'SELECT ' || quote_literal(alle::text) || '::text[]');
 END $$;
 
 -- Zeilen gehören zu ihrer Buchung: Nach deren Transaktion kommt keine mehr dazu

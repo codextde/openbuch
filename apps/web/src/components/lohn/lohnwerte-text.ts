@@ -1,0 +1,63 @@
+import { BESCHAEFTIGUNGSARTEN, formatEuro, formatHundredths, formatPercent, KONFESSIONEN } from "@haben/core";
+import type { LohnWerte } from "../../server/db/openbuch/lohn.ts";
+import { wochenstunden } from "./mitarbeiter-zusatz.ts";
+
+/* Lohndaten in Worten: welche sich zwischen zwei Fassungen geändert haben und wie sie heißen */
+
+type Feld = { [K in keyof LohnWerte]: [name: string, wert: (w: LohnWerte[K]) => string] };
+
+const jaNein = (w: boolean) => (w ? "ja" : "nein");
+const text = (w: string) => w || "leer";
+const zahl = (w: number) => w.toLocaleString("de-DE");
+const STEUERKLASSEN = ["I", "II", "III", "IV", "V", "VI"];
+
+const FELDER: Feld = {
+  art: ["Beschäftigung", (w) => BESCHAEFTIGUNGSARTEN[w]],
+  monatsgehalt: ["Monatsgehalt", formatEuro],
+  sonderzahlungen: ["Sonderzahlungen im Jahr", formatEuro],
+  steuerklasse: ["Steuerklasse", (w) => STEUERKLASSEN[w - 1] ?? String(w)],
+  faktor: ["Faktor", (w) => zahl(w / 1000)],
+  kinderfreibetraege: ["Kinderfreibeträge", (w) => zahl(w / 1000)],
+  konfession: ["Kirchensteuermerkmal", (w) => (w ? KONFESSIONEN[w] : "keine Kirchensteuer")],
+  freibetrag: ["Freibetrag", formatEuro],
+  hinzurechnung: ["Hinzurechnungsbetrag", formatEuro],
+  krankenversicherung: ["Krankenversicherung", (w) => w],
+  kvFreiwillig: ["Freiwillig versichert", jaNein],
+  krankenkasse: ["Krankenkasse", text],
+  krankenkasseBetriebsnummer: ["Betriebsnummer der Krankenkasse", text],
+  zusatzbeitrag: ["Zusatzbeitrag", formatPercent],
+  pkvBasisbeitrag: ["Basisbeitrag der privaten Versicherung", formatEuro],
+  pkvZuschuss: ["Zuschuss zur privaten Versicherung", formatEuro],
+  pkvBeitragKv: ["Beitrag zur privaten Krankenversicherung", formatEuro],
+  pkvBeitragPv: ["Beitrag zur privaten Pflegeversicherung", formatEuro],
+  kinderlosenzuschlag: ["Zuschlag für Kinderlose", jaNein],
+  kinderUnter25: ["Kinder unter 25", String],
+  u1Satz: ["Umlage U1", (w) => (w === null ? "keine Teilnahme" : formatPercent(w))],
+  u2Satz: ["Umlage U2", formatPercent],
+  uebergangsbereich: ["Übergangsbereich", jaNein],
+  rvBefreit: ["Von der Rentenversicherung befreit", jaNein],
+  pauschsteuer: ["Pauschsteuer 2 %", jaNein],
+  personengruppe: ["Personengruppe", text],
+  beitragsgruppen: ["Beitragsgruppenschlüssel", text],
+  schluesselNotiz: ["Grund für andere Schlüssel", text],
+  taetigkeitsschluessel: ["Tätigkeitsschlüssel", text],
+  statusfeststellung: ["Statusfeststellung", (w) => w || "noch nicht beantragt"],
+  arbeitszeit: ["Arbeitszeit", (w) => (w.length ? `${formatHundredths(wochenstunden(w))} Stunden in der Woche` : "leer")],
+  arbeitetFeiertags: ["Arbeitet an Feiertagen", jaNein],
+  urlaubstage: ["Urlaubstage", (w) => (w === null ? "leer" : zahl(w / 10))],
+};
+
+export interface Aenderung {
+  name: string;
+  vorher: string;
+  nachher: string;
+}
+
+export function aenderungen(vorher: LohnWerte, nachher: LohnWerte): Aenderung[] {
+  return (Object.keys(FELDER) as (keyof LohnWerte)[])
+    .filter((k) => JSON.stringify(vorher[k]) !== JSON.stringify(nachher[k]))
+    .map((k) => {
+      const [name, wert] = FELDER[k] as [string, (w: LohnWerte[typeof k]) => string];
+      return { name, vorher: wert(vorher[k]), nachher: wert(nachher[k]) };
+    });
+}

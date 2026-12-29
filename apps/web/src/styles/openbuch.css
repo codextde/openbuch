@@ -2,6 +2,17 @@
 .openbuch-herkunft { margin: 4px 12px 0; font-size: 12px; line-height: 1.5; color: var(--nav-ink); }
 .openbuch-herkunft a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .openbuch-herkunft a:hover { color: var(--nav-ink-strong, #fff); }
+/* Lohn: Arbeitszeit je Wochentag und Verlauf der Lohndaten */
+.lohn-woche { display: grid; grid-template-columns: repeat(7, minmax(0, 72px)); gap: 8px; }
+.lohn-woche label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.lohn-woche input { width: 100%; text-align: center; padding-inline: 4px; }
+.lohn-verlauf, .lohn-verlauf ul { list-style: none; margin: 0; padding: 0; }
+.lohn-verlauf > li { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.lohn-verlauf > li:first-child { border-top: 0; padding-top: 0; }
+.lohn-verlauf > li > :not(:first-child) { flex: none; }
+.lohn-verlauf p { margin: 0; }
+.lohn-verlauf li li { color: var(--ink-2); overflow-wrap: anywhere; }
+@media (max-width: 640px) { .lohn-woche { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* Lohnbuchung (components/lohnbuero): eine Zeile je Summe; die Feldnamen stehen nur an der ersten Zeile, wie Spaltenköpfe */
 .lohndatei { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .lohndatei > p { flex: 1 1 280px; }

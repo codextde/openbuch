@@ -15,7 +15,7 @@ Wenn die Steuerberatung den Abschluss freigegeben hat, schließt der Knopf **‹
 
 - Die AfA aller Anlagen ist gebucht und jeder Abschreibungsplan berechenbar. Fällt für das Jahr keine Steuer an, kann der Abschluss sie [mitbuchen](#fehlende-afa-mit-dem-abschluss-buchen).
 - Jeder Beleg mit Datum im Jahr ist gebucht.
-- Für jeden Monat, den **Monat abrechnen** rechnen kann, liegt ab dem ersten festgeschriebenen Monat eine gültige, festgeschriebene und gebuchte Lohnabrechnung vor. Bearbeitbare Entwürfe sperren immer.
+- Für jeden Monat, den **Monat abrechnen** rechnen kann, liegt ab dem ersten festgeschriebenen Monat eine gültige, festgeschriebene und gebuchte Lohnabrechnung vor; Entwürfe sperren immer.
 - Die Vortragskonten sind ausgeglichen, die Saldenvortragskonten 9000 bis 9009 zusammen.
 - Jedes Konto mit Saldo ist der Bilanz oder GuV zugeordnet, und Aktiva und Passiva stimmen überein.
 
