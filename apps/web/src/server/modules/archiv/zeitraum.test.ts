@@ -165,4 +165,22 @@ describe.skipIf(!testDatabaseUrl)("Exporte für einen Zeitraum (Postgres)", () =
       rmSync(ordner, { recursive: true });
     }
   });
+
+  it("Rechnungen: Nach einem Ersatz steht die Zahlung nur bei der letzten Rechnung", async () => {
+    const { createDraft, cancelInvoice, finalizeInvoice } = await import("../rechnungen/index.ts");
+    const { kleinunternehmerStand } = await import("../auswertungen/test-umsatz-stand.ts");
+    const [alt] = await sql<{ contact_id: string }[]>`select contact_id from invoices where id = ${ids.rechnungId}`;
+    await cancelInvoice("test-user", ids.rechnungId, "2026-07-01");
+    const entwurf = await createDraft("test-user", {
+      ...{ contactId: alt!.contact_id, issueDate: "2026-07-02", serviceFrom: "2026-02-01", serviceTo: "2026-02-28", paymentTermDays: 14 },
+      ...{ format: "zugferd", note: "", replacesInvoiceId: ids.rechnungId },
+      lines: [{ description: "Wartung", quantity: 1000, unit: "Psch.", unitPrice: 100_000, taxRate: 1900 }],
+    });
+    const ersatz = await finalizeInvoice("test-user", entwurf.id, kleinunternehmerStand);
+    const bezahlt = async (abfrage: ExportAbfrage) =>
+      (await zeilen("rechnungen", abfrage)).filter((r) => r["Bezahlt (EUR)"] !== "0,00").map((r) => [r.Nummer, r["Bezahlt (EUR)"]]);
+    expect(await bezahlt(JAHR)).toEqual([[ersatz.number, "1190,00"]]);
+    expect(await bezahlt({ ...MAI, nach: "zahlung" })).toEqual([[ersatz.number, "1190,00"]]);
+    expect(await bezahlt({ von: "2026-03-01", bis: "2026-03-31" })).toEqual([]);
+  });
 });

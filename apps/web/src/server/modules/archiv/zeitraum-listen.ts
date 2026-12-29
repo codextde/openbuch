@@ -4,7 +4,7 @@ import { belegZustand } from "../../../lib/belegliste.ts";
 import { istGeld } from "../../../lib/offene-posten-auswahl.ts";
 import { db, schema } from "../../db/index.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
-import { belegZahlungen, type PostenZahlung, rechnungsZahlungen } from "../auswertungen/index.ts";
+import { belegZahlungen, type PostenZahlung, zahlungenDerLetztenRechnung } from "../auswertungen/index.ts";
 import { belegtreffer } from "../belege/index.ts";
 import { rechnungstreffer } from "../rechnungen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -36,10 +36,7 @@ const zahltage = (z: Zeitraum, zahlungen: readonly PostenZahlung[] = []) => zahl
 
 async function rechnungen(z: Zeitraum, nach: ListenBasis, heute: string) {
   const alle = await rechnungstreffer(nach === "beleg" ? z : {}, heute);
-  const zahlungen = await rechnungsZahlungen(
-    alle.map((r) => r.id),
-    undefined,
-  );
+  const zahlungen = await zahlungenDerLetztenRechnung(alle.map((r) => r.id));
   return { liste: nach === "beleg" ? alle : alle.filter((r) => zahltage(z, zahlungen.get(r.id))), zahlungen };
 }
 

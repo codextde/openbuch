@@ -1,6 +1,6 @@
 import type { WriteOffKind } from "@haben/core";
-import { sql } from "drizzle-orm";
-import { db } from "../../db/index.ts";
+import { and, eq, sql } from "drizzle-orm";
+import { db, schema } from "../../db/index.ts";
 import { invoicePaymentGroups } from "../rechnungen/index.ts";
 
 export interface PostenZahlung {
@@ -55,7 +55,23 @@ export const belegZahlungen = (ids: string[], bis: string | undefined) => zeilen
 
 /** Zahlungen einer Rechnung können an ihren Vorgängern hängen (advance-payment-group.ts) */
 export async function rechnungsZahlungen(ids: string[], bis: string | undefined): Promise<Map<string, PostenZahlung[]>> {
-  const gruppen = await invoicePaymentGroups(ids, db, true);
+  return zahlungenDerGruppen(await invoicePaymentGroups(ids, db, true), bis);
+}
+
+async function zahlungenDerGruppen(gruppen: ReadonlyMap<string, string[]>, bis: string | undefined): Promise<Map<string, PostenZahlung[]>> {
   const je = await zeilenJeZiel("invoice_id", [...new Set([...gruppen.values()].flat())], bis);
   return new Map([...gruppen].map(([id, gruppe]) => [id, gruppe.flatMap((ziel) => je.get(ziel) ?? []).sort((a, b) => a.datum.localeCompare(b.datum))]));
+}
+
+/** Für Listen mit ersetzten Rechnungen: Jede Zahlung steht nur bei der letzten Rechnung ihrer Kette, sonst zählte die Summe sie mehrfach */
+export async function zahlungenDerLetztenRechnung(ids: string[]): Promise<Map<string, PostenZahlung[]>> {
+  if (ids.length === 0) return new Map();
+  const { invoices: i } = schema;
+  const gruppen = await invoicePaymentGroups(ids, db, true);
+  const ersetzt = await db
+    .select({ id: i.replacesInvoiceId, durch: i.id })
+    .from(i)
+    .where(and(eq(i.status, "final"), sql`${i.replacesInvoiceId} ${inIds(ids)}`));
+  for (const { id, durch } of ersetzt) if (gruppen.get(id!)?.includes(durch)) gruppen.set(id!, []);
+  return zahlungenDerGruppen(gruppen, undefined);
 }
