@@ -1,8 +1,8 @@
 ---
 title: "Austausch mit der Steuerberatung"
 description: >-
-  Fragen zu Belegen, Umsätzen und Rechnungen in OpenBuch stellen und beantworten, die Angaben zur Kanzlei pflegen
-  und den Export so vorwählen, wie die Steuerberatung ihn haben möchte.
+  Fragen zu Belegen, Umsätzen und Rechnungen in OpenBuch stellen und beantworten, Dateien mit der Steuerberatung
+  austauschen, die Angaben zur Kanzlei pflegen und den Export so vorwählen, wie sie ihn haben möchte.
 ---
 
 # Austausch mit der Steuerberatung
@@ -17,6 +17,18 @@ Statt E-Mails mit Belegkopien stehen Fragen dort, wo sie hingehören: am Beleg, 
 Unter **Austausch** stehen alle offenen Fragen und die letzten 50 erledigten. An jeder steht, wer als Nächstes dran ist. **Erledigt** schließt eine Frage, eine neue Nachricht öffnet sie wieder. Fragen, die auf dich warten, stehen auch auf der **Übersicht** unter „Zu erledigen“, die der Steuerberatung auf ihrer Startseite.
 
 Eine Frage lässt sich nicht löschen oder nachträglich ändern. Sie bleibt mit Namen und Zeit stehen, auch wenn der Zugang später entfernt wird, und jede Änderung steht im [Änderungsprotokoll](aenderungsprotokoll.md). An der Buchung ändert eine Frage nichts.
+
+## Dateien
+
+Was kein Beleg ist, etwa Lohnabrechnungen, Verträge, Bescheide oder Exporte, legt ihr unter **Austausch › Dateien** ab: **Dateien hochladen** oder hineinziehen, auf Wunsch mit Ordner („Lohn 2026“) und Notiz. Beide Seiten sehen alle Dateien, mit Größe, Zeit und wer sie abgelegt hat.
+
+- **Bis 100 MB je Datei**, beliebig viele. Erlaubt sind PDF, Office- und Textdateien, Tabellen, Bilder, E-Mails, XML, DATEV-Dateien und ZIP; Programme und Office-Dateien mit Makros nicht.
+- **Neu** steht an einer Datei der anderen Seite, bis sie dort jemand öffnet. An deinen eigenen siehst du, ob und wann das war. Neue Dateien stehen auch auf der **Übersicht** und auf der Startseite der Steuerberatung.
+- **Exporte direkt ablegen:** Neben dem DATEV-Buchungsstapel, dem Jahresarchiv, dem ZIP der Belege oder Rechnungen und der BWA steht **In den Austausch legen**, sobald die Steuerberatung einen Zugang hat.
+- **Ein Beleg ist dabei?** Im Menü der Datei auf **Zu den Belegen verschieben**. Er liegt danach unter **Belege** und nicht mehr im Austausch. Das geht mit dem Recht auf Belege.
+- **Löschen** kann die Firma jede Datei, die Steuerberatung ihre eigenen. Die Datei ist dann für beide weg; Name und Zeit bleiben im [Änderungsprotokoll](aenderungsprotokoll.md). OpenBuch prüft keine Aufbewahrungsfrist: Lade vorher herunter, was du aufbewahren musst ([§ 147 AO](https://www.gesetze-im-internet.de/ao_1977/__147.html)).
+
+Die Dateien liegen auf deinem Server neben den Belegen, sind im [Backup](installation-backup.md) und mit `STORAGE_ENCRYPTION_KEY` [verschlüsselt](installation-konfiguration.md#belegdateien-verschlüsseln). Das Jahresarchiv enthält sie nicht.
 
 ## Zu klären
 

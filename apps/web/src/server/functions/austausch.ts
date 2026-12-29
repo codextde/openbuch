@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { seiteVon } from "../../openbuch/austausch/begriffe.ts";
 import { authMiddleware } from "../middleware.ts";
 import {
   antworte,
@@ -12,7 +11,7 @@ import {
   ladeKanzlei,
   ladeRueckfragen,
   mailsAn,
-  type Person,
+  neueDateien,
   rueckfragenStand,
   rueckfragenZu,
   setzeErledigt,
@@ -24,11 +23,9 @@ import {
   zuKlaerenStand,
 } from "../modules/austausch/index.ts";
 import { loadMailSettings } from "../modules/mail/index.ts";
-import type { SessionUser } from "../rollen.ts";
+import { person } from "./austausch-person.ts";
 
 /* Austausch mit der Steuerberatung: beide Seiten rufen dieselben Funktionen, die Seite folgt aus der Rolle des Zugangs */
-
-const person = ({ id, name, konto, role }: SessionUser): Person => ({ id, name, seite: seiteVon(konto ?? role) });
 
 /** Seite „Austausch“: Fragen, geparkte Umsätze und ob E-Mails zu Neuem an gehen */
 export const getRueckfragen = createServerFn({ method: "GET" })
@@ -49,7 +46,10 @@ export const getRueckfragenZu = createServerFn({ method: "GET" })
 /** Für die Startseiten beider Seiten */
 export const getAustauschStand = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async ({ context }) => ({ ...(await rueckfragenStand(person(context.user).seite)), zuKlaeren: (await zuKlaerenStand()).anzahl }));
+  .handler(async ({ context }) => {
+    const { seite } = person(context.user);
+    return { ...(await rueckfragenStand(seite)), neueDateien: await neueDateien(seite), zuKlaeren: (await zuKlaerenStand()).anzahl };
+  });
 
 export const askFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

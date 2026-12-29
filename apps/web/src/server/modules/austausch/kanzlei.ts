@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   EMPFEHLUNG_STEUER,
@@ -9,7 +9,7 @@ import {
   type EmpfehlungZeitraum,
 } from "../../../openbuch/austausch/begriffe.ts";
 import { withActor } from "../../db/actor.ts";
-import { db } from "../../db/index.ts";
+import { db, schema } from "../../db/index.ts";
 import { openbuchKanzlei as kanzlei } from "../../db/openbuch/austausch.ts";
 
 /* Einstellungen › Meine Steuerberatung: Kontaktdaten und Zusammenarbeit trägt die Firma ein, die Empfehlung die Kanzlei */
@@ -80,4 +80,15 @@ export async function speichereEmpfehlung(actor: string, { empfehlung, zeitraum,
     empfehlungNotiz: empfehlung ? notiz : "",
     empfehlungAt: empfehlung ? sql`now()` : null,
   } as Partial<typeof kanzlei.$inferInsert>);
+}
+
+/** Ob es einen Zugang der Steuerberatung gibt; ohne ihn liest niemand, was die Firma in den Austausch legt */
+export async function hatKanzleiZugang(): Promise<boolean> {
+  const { user } = schema;
+  const [zugang] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(and(eq(user.role, "steuerberatung"), isNull(user.lockedAt)))
+    .limit(1);
+  return zugang !== undefined;
 }

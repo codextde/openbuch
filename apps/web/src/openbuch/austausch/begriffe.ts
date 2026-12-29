@@ -33,3 +33,25 @@ export type EmpfehlungZeitraum = keyof typeof EMPFEHLUNG_ZEITRAEUME;
 /** Umsatzsteuer im Buchungsstapel, wie im Download */
 export const EMPFEHLUNG_STEUER = { getrennt: "Steuer in getrennten Zeilen", schluessel: "mit Steuerschlüssel" } as const;
 export type EmpfehlungSteuer = keyof typeof EMPFEHLUNG_STEUER;
+
+/** Größte Datei im Austausch */
+export const DATEI_MAX = 100 * 1024 * 1024;
+export const DATEIEN_JE_UPLOAD = 50;
+export const ORDNER_MAX = 60;
+export const NOTIZ_MAX = 500;
+
+/** Was in den Austausch darf: Dokumente, Tabellen, Bilder, E-Mails, Exporte. Programme und Office-Dateien mit Makros nicht */
+export const DATEIENDUNGEN = [
+  "pdf",
+  "doc docx odt rtf pages txt md",
+  "xls xlsx ods csv tsv numbers",
+  "ppt pptx odp key",
+  "jpg jpeg png webp heic heif tif tiff gif bmp",
+  "xml json zip 7z eml msg ics vcf",
+  // Übergabedateien von DATEV, ELSTER und Banken
+  "dat dtvf p7m p7s elster sta mta 940",
+].flatMap((zeile) => zeile.split(" "));
+
+const VORSCHAU = /\.(pdf|jpe?g|png|webp)$/i;
+/** Ob der Browser die Datei selbst zeigt; alles andere lädt er herunter */
+export const zeigtBrowser = (filename: string): boolean => VORSCHAU.test(filename);

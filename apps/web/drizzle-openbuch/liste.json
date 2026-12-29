@@ -1,1 +1,9 @@
-["0001_openbuch", "rechte_0001_rechte", "rechte_0002_steuerberatung", "rechte_0003_zu_klaeren", "rechte_0004_protokoll", "rechte_0005_anmeldung"]
+[
+  "0001_openbuch",
+  "rechte_0001_rechte",
+  "rechte_0002_steuerberatung",
+  "rechte_0003_zu_klaeren",
+  "rechte_0004_protokoll",
+  "rechte_0005_anmeldung",
+  "rechte_0006_austausch_dateien"
+]

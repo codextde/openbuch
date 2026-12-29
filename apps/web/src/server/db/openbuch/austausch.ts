@@ -52,3 +52,20 @@ export const openbuchAustauschMails = pgTable("openbuch_austausch_mails", {
   ausstehend: boolean("ausstehend").notNull().default(false),
   zuletztAt: timestamp("zuletzt_at", { withTimezone: true }),
 });
+
+/** Dateiaustausch (drizzle-openbuch/rechte_0006_austausch_dateien.sql) */
+export const openbuchAustauschDateien = pgTable("openbuch_austausch_dateien", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** Wer sie abgelegt hat */
+  seite: text("seite").$type<Seite>().notNull(),
+  sha256: text("sha256").notNull(),
+  filename: text("filename").notNull(),
+  size: integer("size").notNull(),
+  ordner: text("ordner").notNull().default(""),
+  notiz: text("notiz").notNull().default(""),
+  von: text("von"),
+  name: text("name").notNull(),
+  hochgeladenAt: timestamp("hochgeladen_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Wann die andere Seite sie zum ersten Mal geöffnet hat; bis dahin ist sie dort neu */
+  geoeffnetAt: timestamp("geoeffnet_at", { withTimezone: true }),
+});

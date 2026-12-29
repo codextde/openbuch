@@ -6,6 +6,10 @@
 .rueckfrage-titel { margin: 0; font-size: 16px; }
 .rueckfrage-faden { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .rueckfrage-faden p { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; max-width: 72ch; }
+/* Dateien im Austausch (openbuch/austausch/DateienCard.tsx) */
+.austausch-dateien.dragging { border-color: var(--accent); }
+.austausch-datei { display: flex; flex: 1 1 0; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.austausch-ordner { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
 /* Rechte je Bereich (openbuch/rechte/RechteFelder.tsx): Name und Bedeutung links, die Wahl rechts in einer Spalte */
 .rechte-liste { gap: 0; }
 .rechte-zeile { display: flex; justify-content: space-between; align-items: center; gap: 4px 16px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--line-soft); }

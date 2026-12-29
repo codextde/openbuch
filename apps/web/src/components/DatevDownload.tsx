@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useId, useState, type MouseEvent } from "react";
 import { datevVorgabe, type KanzleiEmpfehlung } from "../openbuch/austausch/empfehlung.ts";
 import { EmpfehlungHinweis } from "../openbuch/austausch/EmpfehlungHinweis.tsx";
+import { InAustauschLegen } from "../openbuch/austausch/InAustauschLegen.tsx";
 import { datevZeitraumZuArt } from "../lib/datev-zeitraum.ts";
 import { EXPORT_HEADER, downloadFrom } from "../lib/download.ts";
 import { fokusWoanders } from "../lib/fokus-woanders.ts";
@@ -80,6 +81,7 @@ export function DatevDownload({
         <a className="btn btn-primary" href={url} download={filename} onClick={onDownload}>
           Buchungsstapel herunterladen
         </a>
+        <InAustauschLegen url={url} filename={filename} headers={{ [EXPORT_HEADER]: "1" }} onFertig={() => setExporte((n) => n + 1)} />
       </div>
     );
   }

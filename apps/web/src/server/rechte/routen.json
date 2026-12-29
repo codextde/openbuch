@@ -9,6 +9,7 @@
   "archiv/voranmeldungsdatei/$id": "buchhaltung",
   "artikelbild/$sha256": "kontakte verkauf",
   "auftragsbestaetigung/$id": "verkauf",
+  "austausch/$id": "austausch",
   "auswertungen/$jahr": "buchhaltung",
   "auswertungen/bwa/$format": "buchhaltung",
   "auswertungen/kostenstellen/$format": "buchhaltung",

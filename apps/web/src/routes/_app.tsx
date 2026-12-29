@@ -49,6 +49,7 @@ function appKontext(state: AuthState, user: SeitenUser) {
     kontenrahmen: state.kontenrahmen ?? "SKR03",
     eigeneSeiten: state.eigeneSeiten,
     hatMitarbeiter: state.hatMitarbeiter,
+    mitKanzlei: state.mitKanzlei,
     ausgeblendet: state.ausgeblendet,
     einrichtung: state.einrichtung,
     firma: state.firma,

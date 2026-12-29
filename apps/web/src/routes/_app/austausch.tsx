@@ -6,19 +6,24 @@ import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { type Frage, Faden, Textformular } from "../../openbuch/austausch/Faden.tsx";
+import { DateienCard } from "../../openbuch/austausch/DateienCard.tsx";
 import { ZuKlaerenCard } from "../../openbuch/austausch/ZuKlaerenCard.tsx";
 import { siehtPfad } from "../../openbuch/rechte/navigation.ts";
+import { getExchangeFiles } from "../../server/functions/austausch-dateien.ts";
 import { askFn, getRueckfragen, setExchangeMailsFn } from "../../server/functions/austausch.ts";
 
 /** Fragen und Dateien zwischen Firma und Steuerberatung; beide Seiten sehen dieselbe Seite */
 export const Route = createFileRoute("/_app/austausch")({
-  loader: () => getRueckfragen(),
+  loader: async () => {
+    const [rueckfragen, dateien] = await Promise.all([getRueckfragen(), getExchangeFiles()]);
+    return { ...rueckfragen, dateien };
+  },
   head: () => ({ meta: [{ title: tabTitel("Austausch") }] }),
   component: AustauschPage,
 });
 
 function AustauschPage() {
-  const { seite } = Route.useLoaderData();
+  const { seite, dateien, geparkt } = Route.useLoaderData();
   return (
     <>
       <div className="page-head">
@@ -28,10 +33,11 @@ function AustauschPage() {
         </div>
       </div>
       <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
-        {seite === "firma" ? "Fragen an deine Steuerberatung und ihre Fragen an dich." : "Fragen an deinen Mandanten und seine Fragen an dich."}
+        {seite === "firma" ? "Fragen und Dateien zwischen dir und deiner Steuerberatung." : "Fragen und Dateien zwischen dir und deinem Mandanten."}
       </p>
       <Fragen />
-      <ZuKlaerenCard umsaetze={Route.useLoaderData().geparkt} />
+      <DateienCard stand={dateien} seite={seite} />
+      <ZuKlaerenCard umsaetze={geparkt} />
       <Mails />
     </>
   );
