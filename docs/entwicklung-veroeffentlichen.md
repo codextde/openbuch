@@ -34,7 +34,7 @@ Dasselbe ohne GitHub: die drei Images mit einem eigenen Namen bauen, dann `bash 
 Das Original einmal je Klon als `upstream` eintragen, ohne seine Tags: `v0.19.1` und die übrigen stünden sonst neben unseren, und ein `git push --tags` legte sie in unser Repository.
 
 ```sh
-git remote add upstream https://github.com/Speicherstadt/haben.git
+git remote add upstream https://github.com/Speicherstadt/haben
 git config remote.upstream.tagOpt --no-tags
 git remote set-url --push upstream DISABLED
 git fetch upstream
