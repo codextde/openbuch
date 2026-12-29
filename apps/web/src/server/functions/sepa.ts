@@ -5,7 +5,6 @@ import {
   createLohnTransfer,
   lohnTransferSchema,
   lohnZahlungen,
-  createSepaTransfer,
   directDebitCandidates,
   directDebitFileSchema,
   listDirectDebitFiles,
@@ -14,9 +13,9 @@ import {
   listAccounts,
   listSepaTransfers,
   saveDocumentIban,
-  sepaTransferSchema,
   transferCandidates,
 } from "../modules/bank/index.ts";
+import { lohnOhneAuftragPruefen } from "../modules/zahlungen/index.ts";
 import { gesehenerKontaktSchema, neueBankverbindungSchema } from "../modules/stammdaten/index.ts";
 import { authMiddleware } from "../middleware.ts";
 import { today } from "../today.ts";
@@ -38,11 +37,6 @@ export const getTransferPage = createServerFn({ method: "GET" })
     today: today(),
   }));
 
-export const createSepaTransferFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(sepaTransferSchema)
-  .handler(async ({ data, context }) => createSepaTransfer(context.user.id, data));
-
 /** Lohnabrechnungen eines Monats zum Überweisen (#2889) */
 export const getLohnTransfer = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
@@ -56,7 +50,10 @@ export const getLohnTransfer = createServerFn({ method: "GET" })
 export const createLohnTransferFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(lohnTransferSchema)
-  .handler(async ({ data, context }) => createLohnTransfer(context.user.id, data));
+  .handler(async ({ data, context }) => {
+    await lohnOhneAuftragPruefen(data.payslipIds);
+    return createLohnTransfer(context.user.id, data);
+  });
 
 /** Welche IBAN für einen Beleg gilt, wenn die E-Rechnung eine andere nennt als der Kontakt (#410) */
 export const decideDocumentIbanFn = createServerFn({ method: "POST" })

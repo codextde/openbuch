@@ -124,11 +124,31 @@ export async function ueberweisungenJeBeleg(ids: readonly string[], q: Db | Tx =
   return jeBeleg;
 }
 
-/** Überweisungen zu Lohnabrechnungen, die noch gelten, also ohne die nie ausgeführten */
-export async function ueberwieseneLoehne(payslipIds: readonly string[], q: Db | Tx = db): Promise<Set<string>> {
-  if (payslipIds.length === 0) return new Set();
-  const posten = await ueberweisungPosten(sql`u.payslip_id in ${[...payslipIds]}`, { q });
-  return new Set(posten.flatMap((p) => (p.payslipId && p.stand !== "nicht_ausgefuehrt" ? [p.payslipId] : [])));
+export interface UeberwiesenerLohn {
+  betrag: Cents;
+  /** Die Überweisung gehört zu dieser Abrechnung, nicht zu einer stornierten derselben Person für denselben Monat */
+  selbst: boolean;
+  /** OpenBuch hat sie an die Bank gesendet oder ist dabei */
+  auftrag: boolean;
+}
+
+/** Was je Lohnabrechnung schon überwiesen ist, ohne die nie ausgeführten Überweisungen; ohne Überweisung fehlt die Abrechnung */
+export async function ueberwieseneLoehne(payslipIds: readonly string[], q: Db | Tx = db): Promise<Map<string, UeberwiesenerLohn>> {
+  const loehne = new Map<string, UeberwiesenerLohn>();
+  if (payslipIds.length === 0) return loehne;
+  const paare = await q.execute<{ id: string; davor: string }>(sql`
+    select p.id, d.id as davor from payslips p
+      join payslips d on d.employee_id = p.employee_id and d.year = p.year and d.month = p.month
+     where p.id in ${[...payslipIds]} and (d.id = p.id or exists (select 1 from payslip_cancellations c where c.payslip_id = d.id))`);
+  if (paare.length === 0) return loehne;
+  for (const p of await ueberweisungPosten(sql`u.payslip_id in ${paare.map((x) => x.davor)}`, { q })) {
+    if (p.stand === "nicht_ausgefuehrt") continue;
+    for (const { id } of paare.filter((x) => x.davor === p.payslipId)) {
+      const bisher = loehne.get(id) ?? { betrag: 0, selbst: false, auftrag: false };
+      loehne.set(id, { betrag: bisher.betrag + p.betrag, selbst: bisher.selbst || p.payslipId === id, auftrag: bisher.auftrag || p.auftrag !== null });
+    }
+  }
+  return loehne;
 }
 
 /** Was schon auf dem Weg ist: erzeugt, nicht als „nicht ausgeführt“ vermerkt und im Bankabgleich noch nicht zugeordnet */

@@ -16,7 +16,8 @@ import { today } from "../../today.ts";
 import { lohnZahlungen, transferCandidates, type TransferCandidate } from "../bank/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { juengsteIbanWechsel } from "./iban-wechsel.ts";
-import { ueberweisungenJeBeleg, ueberwieseneLoehne, unterwegs, type UeberweisungPosten } from "./posten.ts";
+import { ZahlungError } from "./zahlung-error.ts";
+import { ueberweisungenJeBeleg, type UeberwiesenerLohn, ueberwieseneLoehne, unterwegs, type UeberweisungPosten } from "./posten.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
 import { vorbereitete, type Vorbereitete } from "./vorbereiten.ts";
 import { steuerzeilen } from "./steuerzeilen.ts";
@@ -108,6 +109,17 @@ async function belegzeilen(eigene: Vorbereitete[], heute: string): Promise<Zahlu
   );
 }
 
+const lohnProblem = (schon: UeberwiesenerLohn | undefined): string | null =>
+  schon
+    ? `Zur stornierten Abrechnung des Monats sind schon ${formatEuro(schon.betrag)} überwiesen. Fehlt noch etwas, bereite den Unterschied als eigene Überweisung vor. Hat die Bank nicht ausgeführt, vermerke das unter „Erzeugt“.`
+    : null;
+
+/** Eine Datei von der Seite Lohn geht nicht zusätzlich zu einem Auftrag an die Bank hinaus */
+export async function lohnOhneAuftragPruefen(payslipIds: readonly string[]): Promise<void> {
+  const schon = await ueberwieseneLoehne(payslipIds);
+  if ([...schon.values()].some((l) => l.auftrag)) throw new ZahlungError(SCHON_BEAUFTRAGT);
+}
+
 /** Lohnabrechnungen dieses und des vorigen Monats, zu denen noch keine Überweisung erzeugt ist */
 async function lohnzeilen(heute: string): Promise<Zahlungszeile[]> {
   const monate = [addDays(`${heute.slice(0, 7)}-01`, -1), heute].map((d) => ({ year: kalenderjahr(d), month: Number(d.slice(5, 7)) }));
@@ -117,7 +129,7 @@ async function lohnzeilen(heute: string): Promise<Zahlungszeile[]> {
     .filter((s) => s.nurNochOffen !== 0)
     .flatMap(({ abrechnungen, nurNochOffen }) =>
       abrechnungen
-        .filter((a) => !schonDa.has(a.payslipId))
+        .filter((a) => !schonDa.get(a.payslipId)?.selbst)
         .map((a) => ({
           key: `lohn:${a.payslipId}`,
           art: "lohn" as const,
@@ -132,7 +144,7 @@ async function lohnzeilen(heute: string): Promise<Zahlungszeile[]> {
           faellig: a.zahltag,
           ausfuehrung: terminFuer(a.zahltag, heute),
           betrag: a.amount,
-          problem: a.problem,
+          problem: a.problem ?? lohnProblem(schonDa.get(a.payslipId)),
           hinweise: [
             ...(a.warning ? [{ text: a.warning, ernst: true }] : []),
             ...(nurNochOffen === null ? [] : [{ text: `Laut Buchhaltung sind für den Monat nur noch ${formatEuro(nurNochOffen)} offen`, ernst: true }]),

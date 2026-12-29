@@ -243,6 +243,52 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen an die Bank senden (Postgres, 
     expect(await z.auftraegeAnlegen(ACTOR, eingabe([(await zeile()).key]))).toHaveLength(1);
   });
 
+  it("Lohn geht nicht zweimal hinaus, auch nicht nach Storno und neuer Abrechnung oder als Datei von der Seite Lohn", async () => {
+    const lohn = await import("../lohn/index.ts");
+    const now = new Date("2026-10-28T08:00:00Z");
+    await lohn.saveEmployee(ACTOR, null, {
+      vorname: "Mia",
+      nachname: "Aushilfe",
+      strasse: "Lindenweg 1",
+      plz: "93047",
+      ort: "Regensburg",
+      geburtsdatum: "1990-04-12",
+      steuerId: "57549285017",
+      steuerklasse: 1,
+      art: "minijob",
+      monatsgehalt: 500_00,
+      krankenversicherung: "gesetzlich",
+      zusatzbeitrag: 290,
+      eintritt: "2024-01-01",
+      iban: ANNA,
+      svNummer: "12120480m123",
+      personengruppe: "109",
+      beitragsgruppen: "6500",
+      u1Satz: 80,
+      u2Satz: 22,
+      rvBefreit: true,
+    });
+    const abrechnen = async () => {
+      await lohn.abrechnen(ACTOR, { year: 2026, month: 10, zahltag: "2026-10-28" });
+      const [entwurf] = await sql<{ id: string }[]>`select id from payslips where locked_at is null`;
+      await lohn.festschreiben(ACTOR, { id: entwurf!.id }, "2026-10-28");
+      return entwurf!.id;
+    };
+    const zeile = async () => (await z.vorbereiteteZahlungen(now)).find((x) => x.art === "lohn");
+    const erste = await abrechnen();
+    expect(await zeile()).toMatchObject({ key: `lohn:${erste}`, betrag: 500_00, problem: null });
+    await z.lohnOhneAuftragPruefen([erste]);
+    await z.auftraegeAnlegen(ACTOR, eingabe([`lohn:${erste}`], { executionDate: "2026-10-28" }), now);
+    expect(await zeile()).toBeUndefined();
+    await expect(z.lohnOhneAuftragPruefen([erste])).rejects.toThrow("schon einen Auftrag an die Bank");
+
+    await lohn.stornieren(ACTOR, { id: erste, grund: "Test" }, "2026-10-28");
+    const zweite = await abrechnen();
+    expect((await zeile())!.problem).toMatch(/Zur stornierten Abrechnung des Monats sind schon 500,00\s€ überwiesen/);
+    await expect(z.auftraegeAnlegen(ACTOR, eingabe([`lohn:${zweite}`], { executionDate: "2026-10-28", trotzdem: true }), now)).rejects.toThrow("schon 500,00");
+    await expect(z.lohnOhneAuftragPruefen([zweite])).rejects.toThrow("schon einen Auftrag an die Bank");
+  });
+
   it("eine Ablehnung nennt die Antwort der Bank und öffnet die Überweisung wieder", async () => {
     const id = await anlegen("Anna Meier", ANNA);
     bank.zustand.zahlungen.naechsterAuftrag = { code: 9110, text: "Limit überschritten" };

@@ -7,7 +7,7 @@
  */
 export { ueberweisungsdateiErzeugen } from "./datei.ts";
 export { auswahlSchema } from "./plan.ts";
-export { vorbereiteteZahlungen, type Zahlungszeile } from "./liste.ts";
+export { lohnOhneAuftragPruefen, vorbereiteteZahlungen, type Zahlungszeile } from "./liste.ts";
 export {
   belegzahlungSchema,
   belegzahlungSpeichern,
