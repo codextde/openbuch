@@ -190,6 +190,7 @@ describe("Struktur der Module", () => {
         "passwort-link.ts",
         "passwort-liste.ts",
         "passwort-pruefung.ts",
+        "konto-link-verfall.ts",
         "konto-link.ts",
         "vertrauter-browser.ts",
         "oidc.ts",
