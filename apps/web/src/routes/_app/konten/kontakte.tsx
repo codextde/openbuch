@@ -28,14 +28,14 @@ type Suche = z.infer<typeof search>;
 
 export const Route = createFileRoute("/_app/konten/kontakte")({
   validateSearch: search,
-  loaderDeps: ({ search: { jahr, zeitraum, art, leere } }) => ({ jahr, zeitraum, art, leere }),
+  loaderDeps: ({ search: { jahr, zeitraum, art, leer } }) => ({ jahr, zeitraum, art, leer }),
   loader: ({ deps, context }) =>
     getPersonensalden({
       data: {
         year: deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn),
         period: deps.zeitraum ?? "jahr",
         art: deps.art ?? "kunden",
-        leere: deps.leere === "ja",
+        leer: deps.leer === "ja",
       },
     }),
   head: () => ({ meta: [{ title: tabTitel("Salden je Kontakt") }], links: [{ rel: "stylesheet", href: styles }] }),
@@ -93,7 +93,7 @@ function PersonenPage() {
         </div>
         <div className="actions">
           <ZeitraumImKopf jahr={year} zeitraum={zeitraum} jahre={jahre} wj={wirtschaftsjahr} suche={suche} />
-          <DateiKnoepfe adresse={(format) => personenAdresse(format, year, zeitraum, art, suche.leere)} />
+          <DateiKnoepfe adresse={(format) => personenAdresse(format, year, zeitraum, art, suche.leer)} />
         </div>
       </div>
       <KontenAnsicht jahr={suche.jahr} zeitraum={suche.zeitraum} art={art} />
@@ -108,10 +108,10 @@ function PersonenPage() {
           </Field>
         </div>
         <SaldenOptionen
-          leere={suche.leere}
+          leer={suche.leer}
           kumuliert={suche.kumuliert}
           ganzesJahr={zeitraum === "jahr"}
-          leereText={art === "kunden" ? "Kunden ohne Buchungen" : "Lieferanten ohne Buchungen"}
+          leerText={art === "kunden" ? "Kunden ohne Buchungen" : "Lieferanten ohne Buchungen"}
         />
         {gezeigt.length === 0 ? (
           <p className="muted" style={{ margin: 0 }}>

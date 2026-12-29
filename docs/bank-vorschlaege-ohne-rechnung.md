@@ -16,6 +16,7 @@ Gibt es keinen passenden offenen Posten oder steht er schon bei einem anderen Um
     - Nennt er außerdem die Sondervorauszahlung („Sondervorauszahlung“, „SVZ“, „1/11“), schlägt Haben stattdessen Sondervorauszahlung bei Dauerfristverlängerung (Zahlung oder Erstattung) vor.
     - Nennt er eine andere Steuer oder gar keine, gibt es keinen Vorschlag: Auf dem Steuerkonto liegt oft auch die Rücklage für die private Einkommensteuer. Auf anderen Konten schlägt Haben die Umsatzsteuer nie vor.
 - **Abbuchung der Minijob-Zentrale** (Knappschaft-Bahn-See), höchstens über die offenen SV-Beiträge aus den festgeschriebenen Lohnabrechnungen: SV-Beiträge an Krankenkasse oder Minijob-Zentrale. In der Liste ohne Markierfeld.
+- **Zahlung aus einer [Lohnbuchung](lohnbuero.md)**: Finanzamt oder Krankenkasse mit genau dem Betrag der Buchung, Nettolöhne bis zum offenen Betrag, wenn der Verwendungszweck Lohn oder Gehalt nennt.
 - **Einzahlung auf das Stammkapital** einer GmbH oder UG, solange die [gebuchte Einlage](gmbh.md#stammkapital-und-eröffnungsbilanz) offen ist: ein Eingang genau über den offenen Betrag, ein kleinerer nur, wenn der Verwendungszweck die Einlage nennt („Stammkapital“, „Stammeinlage“, „Einlage“). Gebucht wird gegen das Gesellschafter-Verrechnungskonto.
 
 ## Geldtransit zwischen eigenen Konten

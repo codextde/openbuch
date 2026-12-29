@@ -4,7 +4,7 @@ import { z } from "zod/mini";
 
 export const kontenOptionen = {
   /** Auch Konten ohne Buchung im Zeitraum */
-  leere: z.optional(z.literal("ja")),
+  leer: z.optional(z.literal("ja")),
   /** Verkehrszahlen ab Jahresbeginn neben denen des Zeitraums */
   kumuliert: z.optional(z.literal("ja")),
 };
@@ -18,11 +18,11 @@ const mitAbfrage = (pfad: string, werte: Record<string, string | undefined>) => 
   return params.size > 0 ? `${pfad}?${params}` : pfad;
 };
 
-export const saldenAdresse = (format: "csv" | "pdf", jahr: number, zeitraum: string, leere?: "ja") =>
-  mitAbfrage(`/api/konten/${jahr}`, { zeitraum, leere, format: format === "pdf" ? "pdf" : undefined });
+export const saldenAdresse = (format: "csv" | "pdf", jahr: number, zeitraum: string, leer?: "ja") =>
+  mitAbfrage(`/api/konten/${jahr}`, { zeitraum, leer, format: format === "pdf" ? "pdf" : undefined });
 
-export const personenAdresse = (format: "csv" | "pdf", jahr: number, zeitraum: string, art: PersonenArt, leere?: "ja") =>
-  mitAbfrage(`/api/konten/${jahr}`, { zeitraum, art, leere, format: format === "pdf" ? "pdf" : undefined });
+export const personenAdresse = (format: "csv" | "pdf", jahr: number, zeitraum: string, art: PersonenArt, leer?: "ja") =>
+  mitAbfrage(`/api/konten/${jahr}`, { zeitraum, art, leer, format: format === "pdf" ? "pdf" : undefined });
 
 export const kontenblattAdresse = (format: "csv" | "pdf", jahr: number, konto: string, zeitraum: string, vonBis: { von: string; bis: string } | null) =>
   mitAbfrage(`/api/konten/${jahr}`, { ...(vonBis ?? { zeitraum }), konto, format: format === "pdf" ? "pdf" : undefined });

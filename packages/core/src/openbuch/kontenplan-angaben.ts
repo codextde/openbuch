@@ -4,10 +4,12 @@ import { DARLEHEN_KONTEN } from "../darlehen.ts";
 import { ownAccountParentInfo } from "../elternkonto.ts";
 import { fruehereKonten } from "../kontenaenderungen.ts";
 import { KAPG_STEUER_KONTEN } from "../koerperschaft.ts";
+import { KATEGORIE_HILFE } from "../kategorien/index.ts";
 import { type Kontoart, kontenklasse, kontoart } from "../ledger.ts";
 import { LOHN_KONTEN } from "../lohn-buchung.ts";
 import { SACHENTNAHME_KONTEN } from "../manual.ts";
 import { PAUSCHALE_KONTEN } from "../pauschalen.ts";
+import { LOHNBUERO_ARTEN, LOHNBUERO_GRUPPEN, type LohnbueroArtInfo } from "../lohnbuero/index.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, type ExpenseCategory, hatEigenschaft, type Kontenrahmen } from "../posting.ts";
 import { PRIVATE_USE_ACCOUNTS } from "../private-use.ts";
 import { STEUER_KONTEN } from "../steuerzahlung.ts";
@@ -33,53 +35,8 @@ interface Text {
   steuer?: string;
 }
 
-const KATEGORIE_TEXT: Record<ExpenseCategory, string> = {
-  software: "Programme, Lizenzen und Abos für Software",
-  edv: "Webspace, Server, Domains, Cloud und Betreuung der IT",
-  reparatur: "Reparatur und Wartung von Einrichtung und Geräten",
-  miete: "Büro, Laden, Lager, Werkstatt und ihre Nebenkosten",
-  arbeitszimmer: "Abziehbarer Teil der Kosten eines häuslichen Arbeitszimmers",
-  geraeteMiete: "Gemietete Geräte, Möbel und Maschinen",
-  geraeteLeasing: "Geleaste Geräte, Möbel und Maschinen",
-  hardware: "Selbstständig nutzbare Geräte bis 800 € netto, im Jahr des Kaufs abgezogen",
-  telefon: "Festnetz und Mobilfunk",
-  internet: "Internetanschluss",
-  buero: "Papier, Stifte, Toner und anderes Büromaterial",
-  betriebsbedarf: "Verbrauchsmaterial, das weder Ware noch Büromaterial ist",
-  entsorgung: "Müllabfuhr, Container, Aktenvernichtung",
-  literatur: "Fachbücher, Fachzeitschriften und ihre digitalen Ausgaben",
-  fortbildung: "Kurse, Seminare, Tagungen und Prüfungen für den Beruf",
-  fahrtkosten: "Bahn, Taxi, Flug und Mietwagen auf Geschäftsreisen, Kilometer mit dem eigenen Auto",
-  uebernachtung: "Hotel und Unterkunft auf Geschäftsreisen",
-  porto: "Briefmarken und Versand der Verwaltung",
-  verpackung: "Kartons, Füllmaterial und Klebeband für die Ware",
-  ausgangsfrachten: "Versand der Ware an Kunden",
-  werbung: "Anzeigen, Website, Drucksachen und Messen",
-  bewirtung: "Essen mit Geschäftspartnern; 70 % mindern den Gewinn, die Vorsteuer zählt voll",
-  geschenke: "Geschenke an Geschäftspartner, die im Jahr je Person bis 50 € kosten",
-  geschenkeNichtAbziehbar: "Geschenke über 50 € je Person und Jahr; sie mindern den Gewinn nicht",
-  beratung: "Anwalt, Notar, Gutachten und Unternehmensberatung",
-  buchfuehrung: "Steuerberatung, Jahresabschluss, Lohn- und Finanzbuchführung",
-  wareneinkauf: "Ware, die du weiterverkaufst",
-  bezugsnebenkosten: "Fracht und Versand für eingekaufte Ware",
-  zoelle: "Zoll und Einfuhrabgaben auf eingekaufte Ware, ohne Einfuhrumsatzsteuer",
-  fremdleistung: "Arbeit von Subunternehmern für deine Aufträge",
-  geldverkehr: "Kontoführung, Buchungsentgelte und Gebühren von Zahlungsdiensten",
-  kfzBetrieb: "Strom, Kraftstoff, Wäsche und Wartung",
-  kfzVersicherung: "Haftpflicht und Kasko der Betriebsfahrzeuge",
-  kfzSteuer: "Kfz-Steuer der Betriebsfahrzeuge",
-  kfzReparatur: "Werkstatt und Ersatzteile",
-  kfzLeasing: "Leasingraten der Betriebsfahrzeuge",
-  kfzSonstige: "Parken, Maut, Zulassung und was sonst am Fahrzeug anfällt",
-  versicherung: "Betriebliche Versicherungen, etwa Haftpflicht oder Inhalt",
-  beitraege: "Kammern, Verbände und Berufsvereine",
-  berufsgenossenschaft: "Gesetzliche Unfallversicherung der Mitarbeiter",
-  versorgungskassen: "Betriebliche Altersversorgung der Mitarbeiter",
-  sonstiges: "Betriebsausgaben, für die keine andere Kategorie passt",
-  anlage: "Gekaufte Gegenstände, die über Jahre abgeschrieben werden",
-  einfuhrumsatzsteuer: "Einfuhrumsatzsteuer aus dem Bescheid des Zolls, abziehbar als Vorsteuer",
-  privatentnahme: "Geld und Kosten, die aus dem Betrieb ins Private gehen",
-};
+/** Wie im Fenster „Alle Kategorien“, ohne den Punkt am Satzende */
+const kategorieText = (kategorie: ExpenseCategory) => KATEGORIE_HILFE[kategorie].was.replace(/\.$/, "");
 
 /** Texte zu den Rollen in ACCOUNTS; der Schlüssel ist der Weg zur Kontonummer */
 const ROLLEN: Record<string, Text> = {
@@ -129,7 +86,7 @@ const ROLLEN: Record<string, Text> = {
   geldtransit: { wofuer: "Geld auf dem Weg zwischen zwei eigenen Konten; am Ende steht hier nichts" },
   ustVorauszahlung: { wofuer: "Zahlungen aus den Umsatzsteuer-Voranmeldungen des Jahres" },
   sondervorauszahlung: { wofuer: "Sondervorauszahlung für die Dauerfristverlängerung" },
-  nebenkostenGeldverkehr: { wofuer: KATEGORIE_TEXT.geldverkehr },
+  nebenkostenGeldverkehr: { wofuer: kategorieText("geldverkehr") },
   saldenvortrag: { wofuer: "Gegenkonto für Anfangsbestände" },
   mahnerloes: { wofuer: "Zinsen auf Guthaben, bezahlte Mahngebühren und Verzugszinsen", steuer: "nicht steuerbar" },
   zinsertraege: { wofuer: "Zinsen auf Guthaben, bezahlte Mahngebühren und Verzugszinsen", steuer: "nicht steuerbar" },
@@ -150,7 +107,7 @@ const ANLAGEN: Record<string, Text> = {
   "anlage.transport": { wofuer: "Fahrräder, Anhänger und andere Transportmittel, zum Buchwert" },
   "anlage.edv": { wofuer: "Computer, Möbel und Büroeinrichtung, zum Buchwert" },
   "anlage.sonstiges": { wofuer: "Werkzeuge, Maschinen und übrige Ausstattung, zum Buchwert" },
-  gwg: { wofuer: KATEGORIE_TEXT.hardware },
+  gwg: { wofuer: kategorieText("hardware") },
   sammelposten: { wofuer: "Gegenstände von 250 bis 1.000 € netto, zusammen über fünf Jahre abgeschrieben" },
   afa: { wofuer: "Jährliche Abschreibung aus dem Anlagenverzeichnis" },
   afaKfz: { wofuer: "Jährliche Abschreibung der Fahrzeuge" },
@@ -229,7 +186,11 @@ function eintraege(konten: unknown, texte: Record<string, Text>): [string, Text]
 function texte(kr: Kontenrahmen): ReadonlyMap<string, Text> {
   const kategorien = Object.entries(EXPENSE_CATEGORIES).map(([key, k]): [string, Text] => [
     k[kr],
-    { wofuer: KATEGORIE_TEXT[key as ExpenseCategory], ...(hatEigenschaft(key, "aufwand") ? { steuer: "wie der Beleg" } : {}) },
+    { wofuer: kategorieText(key as ExpenseCategory), ...(hatEigenschaft(key, "aufwand") ? { steuer: "wie der Beleg" } : {}) },
+  ]);
+  const lohnbuero = Object.values<LohnbueroArtInfo>(LOHNBUERO_ARTEN).map((art): [string, Text] => [
+    art[kr],
+    { wofuer: `${LOHNBUERO_GRUPPEN[art.gruppe].titel}: ${art.label}`, ...(art.ust ? { steuer: `${art.ust / 100} %` } : {}) },
   ]);
   const vortrag = VORTRAG_ACCOUNTS[kr];
   const alle: [string, Text][] = [
@@ -246,6 +207,7 @@ function texte(kr: Kontenrahmen): ReadonlyMap<string, Text> {
     [SACHENTNAHME_KONTEN[kr][700], { wofuer: "Ware, die du privat entnimmst", steuer: "7 %" }],
     [vortrag.gewinn, { wofuer: "Gewinne früherer Jahre, über die noch nicht beschlossen ist" }],
     [vortrag.verlust, { wofuer: "Verluste früherer Jahre" }],
+    ...lohnbuero,
   ];
   return new Map(alle.toReversed());
 }

@@ -23,9 +23,9 @@ const search = z.object({
 
 export const Route = createFileRoute("/_app/konten/")({
   validateSearch: search,
-  loaderDeps: ({ search: { jahr, zeitraum, leere } }) => ({ jahr, zeitraum, leere }),
+  loaderDeps: ({ search: { jahr, zeitraum, leer } }) => ({ jahr, zeitraum, leer }),
   loader: ({ deps, context }) =>
-    getSaldenliste({ data: { year: deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn), period: deps.zeitraum ?? "jahr", leere: deps.leere === "ja" } }),
+    getSaldenliste({ data: { year: deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn), period: deps.zeitraum ?? "jahr", leer: deps.leer === "ja" } }),
   head: () => ({ meta: [{ title: tabTitel("Konten") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: KontenPage,
 });
@@ -49,7 +49,9 @@ function Kpi({ label, value, hint, children }: { label: string; value: number; h
  * Zeitraum und Jahr im Seitenkopf; die Pfeile blättern um den gewählten Zeitraum, ein Jahr, ein Quartal oder einen Monat,
  * auch über den Jahreswechsel
  */
-function ZeitraumImKopf({ jahr, zeitraum, jahre, wj }: { jahr: number; zeitraum: string; jahre: number[]; wj: WirtschaftsjahrEinstellung }) {
+function ZeitraumImKopf(props: { jahr: number; zeitraum: string; leer?: "ja"; kumuliert?: "ja"; jahre: number[]; wj: WirtschaftsjahrEinstellung }) {
+  const { jahr, zeitraum, jahre, wj } = props;
+  const optionen = { leer: props.leer, kumuliert: props.kumuliert };
   const navigate = useNavigate();
   const jetzt = { jahr, code: artZuCode(zeitraum) };
   const zurueck = zeitraumSchritt(jetzt, -1, wj);
@@ -57,16 +59,20 @@ function ZeitraumImKopf({ jahr, zeitraum, jahre, wj }: { jahr: number; zeitraum:
   return (
     <Zeitraumwahl
       label="Zeitraum wählen"
-      zurueck={zurueck ? { label: zurueck.label, link: { to: "/konten", search: { jahr: zurueck.ziel.jahr, zeitraum: codeZuArt(zurueck.ziel.code) } } } : null}
-      vor={vor ? { label: vor.label, link: { to: "/konten", search: { jahr: vor.ziel.jahr, zeitraum: codeZuArt(vor.ziel.code) } } } : null}
+      zurueck={
+        zurueck
+          ? { label: zurueck.label, link: { to: "/konten", search: { jahr: zurueck.ziel.jahr, zeitraum: codeZuArt(zurueck.ziel.code), ...optionen } } }
+          : null
+      }
+      vor={vor ? { label: vor.label, link: { to: "/konten", search: { jahr: vor.ziel.jahr, zeitraum: codeZuArt(vor.ziel.code), ...optionen } } } : null}
     >
       <ZeitraumAuswahl
         label="Zeitraum"
         wert={zeitraum}
         optionen={zeitraeume(jahr, wj.beginnMonat)}
-        onWahl={(z) => void navigate({ to: "/konten", search: { jahr, zeitraum: z } })}
+        onWahl={(z) => void navigate({ to: "/konten", search: { jahr, zeitraum: z, ...optionen } })}
       />
-      <JahrAuswahl jahr={jahr} jahre={jahre} wj={wj} onWahl={(j) => void navigate({ to: "/konten", search: { jahr: j, zeitraum } })} />
+      <JahrAuswahl jahr={jahr} jahre={jahre} wj={wj} onWahl={(j) => void navigate({ to: "/konten", search: { jahr: j, zeitraum, ...optionen } })} />
     </Zeitraumwahl>
   );
 }
@@ -107,8 +113,8 @@ function KontenPage() {
           <h1>Konten {jahrText(year, wirtschaftsjahr)}</h1>
         </div>
         <div className="actions">
-          <ZeitraumImKopf jahr={year} zeitraum={zeitraum} jahre={years} wj={wirtschaftsjahr} />
-          <DateiKnoepfe adresse={(format) => saldenAdresse(format, year, zeitraum, deps.leere)} />
+          <ZeitraumImKopf jahr={year} zeitraum={zeitraum} leer={deps.leer} kumuliert={deps.kumuliert} jahre={years} wj={wirtschaftsjahr} />
+          <DateiKnoepfe adresse={(format) => saldenAdresse(format, year, zeitraum, deps.leer)} />
           <Link to="/kontenplan" className="btn">
             Kontenplan
           </Link>
@@ -135,7 +141,12 @@ function KontenPage() {
             {(control) => <input {...control} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nummer oder Name" />}
           </Field>
         </div>
-        <SaldenOptionen leere={deps.leere} kumuliert={deps.kumuliert} ganzesJahr={zeitraum === "jahr"} leereText="Konten ohne Buchungen" />
+        <div className="konten-optionen">
+          <SaldenOptionen leer={deps.leer} kumuliert={deps.kumuliert} ganzesJahr={zeitraum === "jahr"} leerText="Auch Konten ohne Buchung zeigen" />
+          <span className="small muted">
+            Welche Kategorie auf welches Konto bucht: <a href="/api/kategorien/pdf">PDF</a> oder <a href="/api/kategorien/csv">CSV</a>
+          </span>
+        </div>
         <Saldentabelle groups={groups} rows={data.rows} year={year} zeitraum={zeitraum} kumuliert={deps.kumuliert === "ja" && zeitraum !== "jahr"} />
       </section>
     </>

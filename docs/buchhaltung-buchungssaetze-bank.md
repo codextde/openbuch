@@ -39,6 +39,10 @@ Auf einem Konto mit dem Zweck **privat** bucht die Umsatzsteuer gegen die Privat
 | Lohn/Gehalt an Mitarbeiter | 1740 Verbindlichkeiten aus Lohn und Gehalt | 3720 | Verbindlichkeit an Bank | Bank an Verbindlichkeit (Rückzahlung) |
 | Lohnsteuer-Anmeldung (Zahlung oder Erstattung) | 1741 Verbindlichkeiten aus Lohn- und Kirchensteuer | 3730 | Verbindlichkeit an Bank | Bank an Verbindlichkeit (Erstattung) |
 | SV-Beiträge an Krankenkasse oder Minijob-Zentrale | 1742 Verbindlichkeiten im Rahmen der sozialen Sicherheit | 3740 | Verbindlichkeit an Bank | Bank an Verbindlichkeit (Erstattung) |
+| Vermögensbildung für Mitarbeiter | 1750 Verbindlichkeiten aus Vermögensbildung | 3770 | Verbindlichkeit an Bank | Bank an Verbindlichkeit |
+| Einbehalte vom Lohn an Dritte | 1748 Verbindlichkeiten für Einbehaltungen von Arbeitnehmern | 3725 | Verbindlichkeit an Bank | Bank an Verbindlichkeit |
+| Vorschuss an Mitarbeiter | 1530 Forderungen gegen Personal aus Lohn- und Gehaltsabrechnung | 1340 | Forderung an Bank | Bank an Forderung, höchstens der offene Vorschuss |
+| Erstattung der Krankenkasse (U1, U2) | 1520 Forderungen gegenüber Krankenkassen aus Aufwendungsausgleichsgesetz | 1369 | – | Bank an Forderung |
 
 ### Einnahme oder Ausgabe mit Kategorie
 

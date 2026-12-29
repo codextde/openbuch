@@ -74,6 +74,8 @@ export interface EuerFigures {
   kfzSonstige?: Cents;
   /** Zeile 39 (Kz 150) und Zeile 48 (Kz 225) */
   miete?: Cents;
+  /** Zeile 41 (Kz 151): übrige Kosten betrieblich genutzter Räume und Grundstücke, ohne Schuldzinsen und AfA */
+  raumkosten?: Cents;
   /** Kz 222: Miete und Leasing beweglicher Wirtschaftsgüter ohne Kraftfahrzeuge */
   mieteLeasing?: Cents;
   erhaltung?: Cents;
@@ -107,6 +109,7 @@ export const EUER_AUSGABEN = [
   "sammelposten",
   "restbuchwert",
   "miete",
+  "raumkosten",
   "telekommunikation",
   "reisekosten",
   "fortbildung",
@@ -211,6 +214,10 @@ export const EUER_FIELDS: Record<
   // Schema E77-2023 bis E77-2025 im Dokumentationspaket von ERiC 44.3.6.0: /EUER/BAus/Raumkosten_u_sonst/Miete_Pacht/Sum/E6003201
   // (Zeile 39, Kz 150) und /EUER/BAus/Sonst_unbeschraenkt/Erhaltungsaufwand/Sum/E6004313 (Zeile 48, Kz 225)
   miete: { kz: "E6003201", label: "Miete/Pacht für Geschäftsräume und betrieblich genutzte Grundstücke" },
+  // /EUER/BAus/Raumkosten_u_sonst/Sonst_Aufw_betr_Grund/Sum/E6003301, Kz 151: Zeile 41 (2025). Kennung und Pfad aus den
+  // Formularen 2023 bis 2025 von EasyCash&Tax und aus finamt; den Teilbetrag der Erhaltungsaufwendungen (Zeile 42) sendet
+  // OpenBuch nicht
+  raumkosten: { kz: "E6003301", label: "Sonstige Aufwendungen für betrieblich genutzte Grundstücke (ohne Schuldzinsen und AfA)" },
   // Schema E77-2023 bis E77-2026 im Dokumentationspaket von ERiC 45.2.6.0: /EUER/BAus/Sonst_unbeschraenkt/Miete_Leasing_bewegl_WG/Sum/E6004304,
   // Kz 222; Zeile 45 (2023), 47 (2024, 2025) und 48 (2026) laut Jahresdokumentation E77
   mieteLeasing: { kz: "E6004304", label: "Miete/Leasing für bewegliche Wirtschaftsgüter (ohne Kfz)" },

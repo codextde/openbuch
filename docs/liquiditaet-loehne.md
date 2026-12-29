@@ -17,9 +17,9 @@ Rate und Intervall kennt Haben am Darlehen nicht. Dabei gilt:
 
 ## Löhne in der Vorschau einschalten
 
-Unten auf der Seite stellst du unter **Lohn in der Vorschau** ein, ob Löhne zählen: **Automatisch** heißt an, sobald eine Abrechnung in Haben festgeschrieben ist, **An** oder **Aus** gilt immer.
+Unten auf der Seite stellst du unter **Lohn in der Vorschau** ein, ob Löhne zählen: **Automatisch** heißt an, sobald eine Abrechnung in Haben festgeschrieben oder der [Lohn eines Lohnbüros](lohnbuero.md) gebucht ist, **An** oder **Aus** gilt immer.
 
-Rechnest du den Lohn extern ab und buchst ihn als Beleg, stell **Aus** ein, sonst zählt er doppelt; ändern kann den Schalter nur der Inhaber.
+Buchst du extern abgerechneten Lohn als Beleg statt als [Lohnbuchung](lohnbuero.md), stell **Aus** ein, sonst zählt er doppelt; ändern kann den Schalter nur der Inhaber.
 
 ## Auszahlung der Löhne
 
@@ -30,6 +30,7 @@ Es zählt die Auszahlung an die Beschäftigten (SKR03 1740, SKR04 3720).
 - **Schon Bezahltes** sieht Haben am Saldo der Lohnverbindlichkeit. Ist ein Zahltag vorbei, steht der offene Teil überfällig (nur nach dem ersten Bankumsatz).
 
     Älteres Offenes, etwa aus der Eröffnung, steht als „Löhne aus früheren Zeiträumen“ heute.
+- Lohnbuchungen eines Lohnbüros zählen mit ihrem Zahltag und ihren Beträgen. Den letzten regelmäßigen Lauf schreibt die Vorschau fort, bis drei Monate lang keiner mehr kommt.
 - Ein Monat ohne Abrechnung, dessen Zahltag vorbei ist, fällt weg.
 - Ein Eintritt oder Austritt im Lauf eines Monats und ein Monat, den Haben weder rechnen noch fortschreiben kann, stehen als Hinweis oben statt als Posten.
 - Sonderzahlungen zählen erst, wenn sie abgerechnet sind. Gab es im selben Monat des Vorjahres eine (mehr als das Monatsgehalt), nennt ein Hinweis oben den Monat.

@@ -22,7 +22,7 @@ import { yearSchema } from "./schemas.ts";
 
 export const getSaldenliste = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
-  .validator(z.object({ year: yearSchema, period: ledgerPeriodSchema, leere: z.boolean().optional() }))
+  .validator(z.object({ year: yearSchema, period: ledgerPeriodSchema, leer: z.boolean().optional() }))
   .handler(async ({ data }) => {
     const company = await loadCompany();
     const range = ledgerRange(wirtschaftsjahrEinstellung(company), data.year, data.period);
@@ -36,7 +36,7 @@ export const getSaldenliste = createServerFn({ method: "GET" })
     return {
       ...range,
       year: data.year,
-      rows: data.leere ? await mitLeerenKonten(benannt, company.kontenrahmen) : benannt,
+      rows: data.leer ? await mitLeerenKonten(benannt, company.kontenrahmen) : benannt,
       years,
       vortrag,
       kontenrahmen: company.kontenrahmen,
@@ -48,10 +48,10 @@ export const getSaldenliste = createServerFn({ method: "GET" })
 /** Salden je Kunde bzw. Lieferant hinter den Sammelkonten Forderungen und Verbindlichkeiten */
 export const getPersonensalden = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
-  .validator(z.object({ year: yearSchema, period: ledgerPeriodSchema, art: z.enum(PERSONEN_ARTEN), leere: z.boolean().optional() }))
+  .validator(z.object({ year: yearSchema, period: ledgerPeriodSchema, art: z.enum(PERSONEN_ARTEN), leer: z.boolean().optional() }))
   .handler(async ({ data }) => {
     const range = ledgerRange(wirtschaftsjahrEinstellung(await loadCompany()), data.year, data.period);
-    const [salden, years] = await Promise.all([personensalden(data.art, range, today(), data.leere), reportYears()]);
+    const [salden, years] = await Promise.all([personensalden(data.art, range, today(), data.leer), reportYears()]);
     return { ...range, year: data.year, years, ...salden };
   });
 

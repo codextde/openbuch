@@ -75,7 +75,7 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 | B | Minijob im gewerblichen Bereich mit Pauschsteuer | Der Arbeitgeber zahlt Pauschalen zur Kranken- und Rentenversicherung, 2 % Pauschsteuer und die Umlagen einschließlich Insolvenzgeldumlage. Ohne Befreiung gehen 3,6 % für die Rentenversicherung vom Lohn ab, bei weniger als 175 € kann der [Mindestbeitrag](https://www.minijob-zentrale.de/DE/die-minijobs/rentenversicherungspflicht/detailseite.html) den Eigenanteil erhöhen. Haben rundet wie der Minijob-Rechner der Minijob-Zentrale. |
 | C | Sozialversicherungspflichtig [Angestellte](lohn-angestellte.md) mit festem Monatsgehalt | Lohnsteuer mit Freibetrag, Hinzurechnungsbetrag und Faktor, dazu Kranken-, Pflege-, Renten- und Arbeitslosenversicherung, Umlagen und der Zuschuss zur privaten Versicherung |
 
-**Stufe C ist zum Gegenprüfen:** Vergleiche die Beträge mit einem Lohnprogramm oder der Steuerberatung und bestätige das beim Festschreiben ([warum](lohn-angestellte.md#gegenprüfen)). Lässt du lieber extern abrechnen, vermerkst du den Zeitraum unter [Kein Lohn in Haben](lohn-mitarbeiter.md#kein-lohn-in-haben). Der Vermerk allein bucht keinen Lohn.
+**Stufe C ist zum Gegenprüfen:** Vergleiche die Beträge mit einem Lohnprogramm oder der Steuerberatung und bestätige das beim Festschreiben ([warum](lohn-angestellte.md#gegenprüfen)). Lässt du lieber extern abrechnen, vermerkst du den Zeitraum unter [Kein Lohn in Haben](lohn-mitarbeiter.md#kein-lohn-in-haben). Der Vermerk allein bucht keinen Lohn: Die Summen aus der Abrechnung buchst du unter [Lohnbuchungen](lohnbuero.md).
 
 Nicht unterstützt sind:
 

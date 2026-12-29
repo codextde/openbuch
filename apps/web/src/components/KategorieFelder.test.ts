@@ -45,6 +45,14 @@ describe("KategorieFelder", () => {
     expect(html).toContain("Gutschrift ohne Leistungsaustausch");
   });
 
+  it("erklärt Zuschuss und Zulage für Investitionen, ohne Steuersatz", () => {
+    const zuschuss = render(false, { kategorie: "investitionszuschuss", steuersatz: 0 });
+    expect(zuschuss).toContain('value="Investitionszuschuss (steuerpflichtig)"');
+    expect(zuschuss).toContain("Rückzahlbare Mittel sind ein Darlehen");
+    expect(zuschuss).not.toContain("Steuersatz");
+    expect(render(false, { kategorie: "investitionszulage", steuersatz: 0 })).toContain("Nur mit Bilanz");
+  });
+
   it.each([
     ["spendeErhalten", "Spende (erhalten)", /Sponsoring/],
     ["zuschuss", "Zuschuss (ohne Gegenleistung)", /Investitionszuschüsse.*rückzahlbare Mittel/],

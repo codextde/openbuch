@@ -41,6 +41,7 @@ const STEUERBERATUNG_LIEST = [
   "gewinn.ts:getGewinnrechnung",
   "invoices.ts:getInvoiceSettlements",
   "journal.ts:getJournal",
+  "kategorien.ts:getEuerZeilen",
   "kostenstellen.ts:getCostCenters",
   "kostenstellen.ts:getBetriebe",
   "kontenplan.ts:getKontenplan",
@@ -64,6 +65,8 @@ const STEUERBERATUNG_LIEST = [
   "search.ts:searchCommandPalette",
   "search.ts:getRecentPaletteItems",
   "zugang.ts:getSteuerberatungStart",
+  // Empfänger am Beleg, den die Steuerberatung ohnehin öffnet; eintragen und entfernen nur der Inhaber
+  "zuwendungen.ts:getZuwendungen",
 ];
 
 /** Lesen aus dem Verkauf für Steuerberatung und „vertrieb“; nur GET, Zahlungsdaten lässt der Handler für „vertrieb“ weg */
@@ -146,6 +149,7 @@ const STEUERBERATUNG_LAEDT = [
   "export/$jahr.ts",
   "exporte/$art.ts",
   "jahreserklaerung/arbeitszimmer.$jahr.ts",
+  "kategorien/$format.ts",
   "kennzeichen.ts",
   "konten/$jahr.ts",
   "mahnung/$id.ts",

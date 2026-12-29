@@ -37,6 +37,8 @@ Bank, Forderungen, Verbindlichkeiten und Umsatzsteuer beginnen mit [Saldenvortra
 
 Sie zeigt jedes bebuchte Konto des Jahres, Quartals oder Monats mit Soll, Haben und Saldo. ‹ und › im Kopf blättern um den gewählten Zeitraum, auch über den Jahreswechsel, ebenso im Kontenblatt.
 
+- **Konten ohne Buchung:** Mit **Auch Konten ohne Buchung zeigen** stehen auch alle übrigen Konten darin, auf die OpenBuch buchen kann, mit deinen eigenen. Die CSV enthält sie dann auch.
+- **Kategorie zu Konto:** Welche Ausgabenkategorie auf welches Konto bucht, gibt es daneben als PDF und CSV ([Kategorien](belege-kategorien.md)).
 - **Gruppierung:** Die Konten stehen nach Kontenklasse, also nach der ersten Ziffer der Kontonummer. Im SKR03 sind das etwa 1 Finanz- und Privatkonten, 4 Betriebliche Aufwendungen und 8 Erlöskonten. Jede Klasse hat eine Zwischensumme und lässt sich einklappen.
 - **Eröffnung:** der Saldo ab Jahresbeginn bis zum Beginn des gewählten Zeitraums, bei Bilanzierung dazu der Saldenvortrag aus den Vorjahren und die Eröffnungsbuchungen. Die Spalte erscheint nur, wenn es einen solchen Betrag gibt.
 - **Generalumkehr:** Eine Gegenbuchung zieht den Betrag auf der ursprünglichen Seite ab.

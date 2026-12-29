@@ -208,6 +208,7 @@ const UNTERSEITEN: readonly { unter: string; to: string; label: string; keywords
   { unter: "/konten", to: "/konten/kontakte", label: "Salden je Kunde und Lieferant", keywords: "Debitoren Kreditoren Personenkonten Saldenliste" },
   { unter: "/konten", to: "/kontenplan", label: "Kontenplan", keywords: "Kontenrahmen SKR03 SKR04 Kontonummer Sachkonto Konto" },
   { unter: "/auswertungen", to: "/auswertungen/planung", label: "Planung", keywords: "Plan Jahresplan Budget Soll-Ist" },
+  { unter: "/lohn", to: "/lohn/buchungen", label: "Lohnbuchungen", keywords: "Lohnbüro Steuerberater Lohnjournal Buchungsbeleg DATEV Lohn buchen Gehälter" },
 ];
 
 /** Navigation der Steuerberatung: nur lesen */

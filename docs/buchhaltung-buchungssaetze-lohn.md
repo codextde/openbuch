@@ -50,3 +50,19 @@ Beiträge zur Berufsgenossenschaft (4138 bzw. 6120) bucht die Lohnabrechnung nic
 ## In der EÜR
 
 In der EÜR eines Einzelunternehmens zählt nicht diese Buchung, sondern die Zahlung: Lohn, Lohnsteuer und Beiträge sind am Tag der Zuordnung im Bankabgleich „Ausgaben für eigenes Personal“ (Anlage EÜR, Kennzahl E6001801).
+
+### Lohnbuchung aus einem Lohnbüro
+
+Eine [Lohnbuchung](lohnbuero.md) steht am letzten Tag des Abrechnungsmonats, Beschreibung `Lohn <Monat> · Lohnbüro`, je Konto und Kostenstelle eine Zeile. Beispiel im SKR04: Gehalt 4.080 €, darin ein Firmenwagen mit 580 € brutto:
+
+| Konto | Soll | Haben |
+| --- | --- | --- |
+| 6020 Gehälter | 4.080,00 | |
+| 6110 Gesetzliche soziale Aufwendungen | 864,00 | |
+| 3730 Verbindlichkeiten aus Lohn- und Kirchensteuer | | 612,00 |
+| 3740 Verbindlichkeiten im Rahmen der sozialen Sicherheit | | 1.718,00 |
+| 4947 Verrechnete sonstige Sachbezüge aus Fahrzeug-Gestellung 19 % USt | | 487,39 |
+| 3806 Umsatzsteuer 19 % | | 92,61 |
+| 3720 Verbindlichkeiten aus Lohn und Gehalt | | 2.034,00 |
+
+Das Storno ist die Gegenbuchung am selben Tag, eine Korrektur Storno und neue Buchung in einem Schritt.

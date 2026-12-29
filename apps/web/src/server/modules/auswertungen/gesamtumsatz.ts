@@ -6,6 +6,7 @@ import { legacyTurnoverItems } from "./gesamtumsatz-altbestand.ts";
 import { journalTurnoverItems } from "./gesamtumsatz-journal.ts";
 import { privateUseForMonth, vehiclePrivateUseForMonth } from "../buchhaltung/index.ts";
 import { tripLogPrivateUseByMonth } from "../fahrtenbuch/index.ts";
+import { sachbezugItems } from "./gesamtumsatz-sachbezug.ts";
 
 export type { GesamtumsatzItem, GesamtumsatzResult } from "./gesamtumsatz-quellen.ts";
 
@@ -36,7 +37,13 @@ async function privateUseItems(year: number, q: Db | Tx): Promise<GesamtumsatzIt
 
 export async function gesamtumsatzForYear(year: number, q: Db | Tx = db, throughDate?: string): Promise<GesamtumsatzResult> {
   turnoverForYear(year, [], throughDate);
-  const groups = await Promise.all([nativeTurnoverItems(year, q), legacyTurnoverItems(year, q), journalTurnoverItems(year, q), privateUseItems(year, q)]);
+  const groups = await Promise.all([
+    nativeTurnoverItems(year, q),
+    legacyTurnoverItems(year, q),
+    journalTurnoverItems(year, q),
+    privateUseItems(year, q),
+    sachbezugItems(year, q),
+  ]);
   const items = groups.flat();
   const result = turnoverForYear(year, items, throughDate);
   return {

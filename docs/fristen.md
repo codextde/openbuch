@@ -27,6 +27,8 @@ Unter **Fristen** sammelt Haben alle steuerlichen Termine an einem Ort und erinn
 | [Beitragsnachweis](lohn-sv.md#beitragsnachweis) je Monat und Einzugsstelle | Tag vor dem fünftletzten Bankarbeitstag des Monats (§ 23 Abs. 1 und § 28f Abs. 3 SGB IV) | im Portal vermerkt |
 | [An-, Ab- und Jahresmeldung](lohn-sv.md#meldungen) zur Sozialversicherung | Zahltag der nächsten Abrechnung, spätestens sechs Wochen nach Beginn oder Ende bzw. am 15. Februar (§§ 6, 8 und 10 DEÜV) | im Portal vermerkt |
 
+Aus [Lohnbuchungen](lohnbuero.md) eines Lohnbüros kommen nur die Zahlungen von Lohnsteuer und Beiträgen, erledigt mit der Zuordnung im Bankabgleich; Anmeldungen und Nachweise gibt das Büro ab.
+
 Ausnahmen und Einzelheiten:
 
 - **Beginn:** Voranmeldungen ab dem ersten Buchungsmonat, Jahreserklärungen ab dem ersten Buchungsjahr, die zum Gewinn ab dem Jahr, in dem dessen erstes Wirtschaftsjahr endet.

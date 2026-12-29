@@ -36,24 +36,24 @@ export function KontenAnsicht({ jahr, zeitraum, art }: { jahr: number | undefine
 
 /** Im ganzen Jahr gleichen die kumulierten Zahlen denen des Zeitraums, dann fehlt der Schalter */
 export function SaldenOptionen({
-  leere,
+  leer,
   kumuliert,
   ganzesJahr,
-  leereText,
+  leerText,
 }: {
-  leere: "ja" | undefined;
+  leer: "ja" | undefined;
   kumuliert: "ja" | undefined;
   ganzesJahr: boolean;
-  leereText: string;
+  leerText: string;
 }) {
   const navigate = useNavigate();
-  const setze = (feld: "leere" | "kumuliert", an: boolean) =>
+  const setze = (feld: "leer" | "kumuliert", an: boolean) =>
     void navigate({ to: ".", search: (prev) => ({ ...prev, [feld]: an ? "ja" : undefined }), resetScroll: false });
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 20px" }}>
       <label className="checkbox">
-        <input type="checkbox" checked={leere === "ja"} onChange={(e) => setze("leere", e.target.checked)} />
-        {leereText}
+        <input type="checkbox" checked={leer === "ja"} onChange={(e) => setze("leer", e.target.checked)} />
+        {leerText}
       </label>
       {!ganzesJahr && (
         <label className="checkbox">

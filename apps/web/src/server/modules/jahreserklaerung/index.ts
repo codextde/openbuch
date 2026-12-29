@@ -16,6 +16,7 @@ export {
   arbeitszimmerAufstellungVorhanden,
 } from "./arbeitszimmer-aufstellung.ts";
 export { berichtigung15aSchema, loescheBerichtigung15a, speichereBerichtigung15a } from "./berichtigung-15a.ts";
+export { euerZeilenDerKategorien } from "./euer-kategorien.ts";
 export { euerVordruckDatei } from "./euer-vordruck.ts";
 export { type Kontenplan, kontenplan, kontenplanDatei, type KontenplanZeile } from "./kontenplan-liste.ts";
 export { euerZeilen, euerZeilenFuerListe, type EuerZeile, type EuerZeilenListe } from "./euer-zeilen.ts";

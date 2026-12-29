@@ -78,7 +78,7 @@ Eine aufgehobene Zuordnung hebt die Zahlung in derselben EÜR-Position auf, auch
 
 ## Konten ohne eigene Zeile
 
-Eine Kanzlei bucht auch auf Erfolgskonten, die Haben selbst nicht bebucht, etwa SKR03 4127 „Geschäftsführergehälter“.
+Eine Kanzlei bucht auch auf Erfolgskonten, die Haben selbst nicht bebucht, etwa SKR03 4957 „Abschluss- und Prüfungskosten“.
 
 - **GmbH und UG:** Übernimmt der [Datenimport](belegimport.md#zahlungen-journal-und-eür) solche Buchungen, zählen die Auswertungen sie nach dem GuV-Posten des Kontos im DATEV-Kontenrahmen bei den Einnahmen bzw. Ausgaben; eine Erstattung auf ein Aufwandskonto mindert die Ausgaben.
 - **Einzelunternehmen und GbR:** Der Import lehnt sie ab; was vorher übernommen wurde, nennt der [Abgleich](buchhaltung-abgleich.md).

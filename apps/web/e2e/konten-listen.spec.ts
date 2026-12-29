@@ -41,8 +41,8 @@ test("Kontenplan: suchen, bebuchte Konten, Kontenblatt und Datei mit derselben A
 test("Konten: Kunden und Lieferanten, kumuliert und als PDF", async ({ page }) => {
   await gehe(page, `/konten?jahr=${YEAR}&zeitraum=q1`);
   // Die Adresse setzt den Haken, deshalb `click` statt `check`
-  await page.getByRole("checkbox", { name: "Konten ohne Buchungen" }).click();
-  await expect(page).toHaveURL(/leere=ja/);
+  await page.getByRole("checkbox", { name: "Auch Konten ohne Buchung zeigen" }).click();
+  await expect(page).toHaveURL(/leer=ja/);
   await page.getByRole("checkbox", { name: "Kumuliert ab Jahresbeginn" }).click();
   await expect(page.getByRole("columnheader", { name: "Soll kumuliert" })).toBeVisible();
   await page.getByRole("link", { name: "Kunden", exact: true }).click();

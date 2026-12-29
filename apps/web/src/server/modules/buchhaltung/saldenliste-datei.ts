@@ -1,24 +1,14 @@
-import { addDays, type Bericht, type Kontenrahmen, kontenklasse, type SaldenZeile, saldoSeite, zeitraumImDateinamen } from "@haben/core";
+import { addDays, type Bericht, kontenklasse, type SaldenZeile, saldoSeite, zeitraumImDateinamen } from "@haben/core";
 import { buildBerichtPdf, companyFilename } from "@haben/dokumente";
 import { formatDate } from "../../../lib/format.ts";
 import { JOURNAL_SOURCE, type JournalSource } from "../../../lib/journal-herkunft.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { mitGeldkontoNamen } from "./geldkonto-namen.ts";
-import { geldkontoBezeichnung, kontenZurAuswahl } from "./journal.ts";
+import { geldkontoBezeichnung } from "./journal.ts";
 import { kontenblatt, type LedgerRange, saldenliste } from "./ledger.ts";
+import { mitLeerenKonten } from "./leere-konten.ts";
 
 /* Saldenliste und Kontenblatt als PDF; die CSV kommt aus @haben/core (saldenlisteToCsv, kontenblattToCsv) */
-
-const LEER = { eroeffnung: 0, vortrag: 0, soll: 0, haben: 0, sollJahr: 0, habenJahr: 0, saldo: 0 };
-
-/** Die Saldenliste und dazu jedes Konto des Kontenrahmens, auf dem im Zeitraum nichts steht */
-export async function mitLeerenKonten(rows: SaldenZeile[], kontenrahmen: Kontenrahmen): Promise<SaldenZeile[]> {
-  const da = new Set(rows.filter((r) => r.kontenrahmen === kontenrahmen).map((r) => r.account));
-  const leere = Object.entries(await kontenZurAuswahl(kontenrahmen))
-    .filter(([account]) => /^\d{4}$/.test(account) && !da.has(account))
-    .map(([account, name]) => ({ kontenrahmen, account, name, ...LEER }));
-  return [...rows, ...leere].sort((a, b) => a.account.localeCompare(b.account));
-}
 
 /** Zeitraum und Stand über der Tabelle */
 export const zeitraumKopf = ({ from, to }: LedgerRange, heute: string): [string, string][] => [
@@ -33,10 +23,10 @@ const betrag = (cents: number) => (cents === 0 ? "" : cents);
 export const saldoZellen = (saldo: number) => [Math.abs(saldo), saldoSeite(saldo)] as const;
 const rechts = (titel: string, breite: `${number}em` = "7em") => ({ titel, rechts: true, breite });
 
-export async function saldenlistePdf(range: LedgerRange, leere: boolean, heute: string) {
+export async function saldenlistePdf(range: LedgerRange, leer: boolean, heute: string) {
   const { name: firma, kontenrahmen } = await loadCompany();
   const gebucht = await mitGeldkontoNamen(await saldenliste(range));
-  const rows = leere ? await mitLeerenKonten(gebucht, kontenrahmen) : gebucht;
+  const rows = leer ? await mitLeerenKonten(gebucht, kontenrahmen) : gebucht;
   const klassen = [...new Set(rows.map((r) => `${r.account.charAt(0)} · ${kontenklasse(r.kontenrahmen, r.account)}`))];
   const summen = (liste: readonly SaldenZeile[]) => (["soll", "haben", "sollJahr", "habenJahr"] as const).map((feld) => liste.reduce((s, r) => s + r[feld], 0));
   const bericht: Bericht = {

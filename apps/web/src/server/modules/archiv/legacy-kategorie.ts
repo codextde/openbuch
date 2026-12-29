@@ -10,6 +10,15 @@ const CATEGORY_HINTS: [RegExp, ExpenseCategory][] = [
   // Nur abziehbare Geschenke; „Geschenke über 50 €“ bzw. „nicht abzugsfähig“ sind nicht abziehbar (#2474)
   [new RegExp(`^(?!.*(${UEBER}|nicht abz)).*geschenk`, "iu"), "geschenke"],
   [/geschenk/i, "geschenkeNichtAbziehbar"],
+  // Vor den allgemeinen Wörtern: „Nebenkosten des Geldverkehrs“, „Reisenebenkosten“ und „Betriebsstoffe“ treffen sonst andere
+  [/reisenebenkosten/i, "reisenebenkosten"],
+  [/roh-,? hilfs|rohstoff|\bmaterial\b/i, "rohstoffe"],
+  [/(?<!kfz.?|fahrzeug)reinigung/i, "reinigung"],
+  [/heizung/i, "heizung"],
+  [/\bstrom\b|\bgas\b|energiekosten/i, "stromGasWasser"],
+  [/werkzeug|kleingerät/i, "werkzeuge"],
+  [/aufmerksamkeit/i, "aufmerksamkeiten"],
+  [/provision/i, "provisionen"],
   [/software|lizenz/i, "software"],
   [/hosting|server|cloud|edv|it-/i, "edv"],
   [/hardware|gwg|geringwertig/i, "hardware"],

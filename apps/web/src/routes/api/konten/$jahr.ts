@@ -29,7 +29,7 @@ const pdfDatei = ({ pdf, filename }: { pdf: Uint8Array; filename: string }) => f
 
 /**
  * Saldenliste bzw. mit ?konto= das Kontenblatt eines Zeitraums als CSV, auch mit ?von=&bis= im Jahr; ?art=kunden oder lieferanten für die
- * Salden je Kontakt, ?format=pdf zum Drucken, ?leere=ja mit Konten ohne Buchungen
+ * Salden je Kontakt, ?format=pdf zum Drucken, ?leer=ja mit Konten ohne Buchungen
  */
 export const Route = createFileRoute("/api/konten/$jahr")({
   server: {
@@ -55,16 +55,16 @@ export const Route = createFileRoute("/api/konten/$jahr")({
         }
         const range = vonBis?.success ? ledgerRangeVonBis(einstellung, vonBis.data) : ledgerRange(einstellung, year.data, period.data);
         const pdf = url.searchParams.get("format") === "pdf";
-        const leere = url.searchParams.get("leere") === "ja";
+        const leer = url.searchParams.get("leer") === "ja";
         const art = PERSONEN_ARTEN.find((a) => a === url.searchParams.get("art"));
         if (art) {
-          const datei = await personensaldenDatei(art, range, leere, pdf ? "pdf" : "csv", today());
+          const datei = await personensaldenDatei(art, range, leer, pdf ? "pdf" : "csv", today());
           return datei.format === "csv" ? csvResponse(datei.csv, datei.filename) : pdfDatei(datei);
         }
-        if (pdf) return pdfDatei(konto ? await kontenblattPdf(konto, range, today()) : await saldenlistePdf(range, leere, today()));
+        if (pdf) return pdfDatei(konto ? await kontenblattPdf(konto, range, today()) : await saldenlistePdf(range, leer, today()));
         if (!konto) {
           const rows = await saldenliste(range);
-          const alle = leere ? await mitLeerenKonten(rows, company.kontenrahmen) : rows;
+          const alle = leer ? await mitLeerenKonten(rows, company.kontenrahmen) : rows;
           return csvResponse(saldenlisteToCsv(alle), dateiname("Saldenliste", range, company.name));
         }
         const blatt = await kontenblatt(konto, range);
