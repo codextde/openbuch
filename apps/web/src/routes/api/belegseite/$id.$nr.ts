@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ARCHIV_SEITENQUELLEN, BILDBREITEN, SEITEN_HOECHSTENS } from "../../../lib/belegseiten.ts";
 import { lesend } from "../../../server/lese-route.ts";
 import { belegSeitenbild, seitenbildAntwort } from "../../../server/modules/belege/index.ts";
+import { ansichtIn } from "../../../server/rechte/konto.ts";
 
 const eingabe = z.object({
   id: z.uuid(),
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/api/belegseite/$id/$nr")({
         const angaben = eingabe.safeParse({ ...params, breite: suche.get("breite") ?? BILDBREITEN[0], archiv: suche.get("archiv") ?? undefined });
         if (!angaben.success) return nichtGefunden();
         const { id, nr, breite, archiv } = angaben.data;
-        const bild = await belegSeitenbild(user.id, id, nr, breite, archiv ? { quelle: archiv, rolle: user.role } : undefined);
+        const bild = await belegSeitenbild(user.id, id, nr, breite, archiv ? { quelle: archiv, rolle: ansichtIn(user, "buchhaltung", "lesen") } : undefined);
         return seitenbildAntwort(bild);
       }),
     },

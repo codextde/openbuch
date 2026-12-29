@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 const firma = { bank: "DKB", iban: "DE02120300000000202051", bic: "BYLADEM1001", kontoinhaber: "", glaeubigerId: "", zahlungslink: "" };
 vi.mock("./company.ts", () => ({ loadCompany: async () => firma }));
-const { zahlungsdatenNurVomInhaber } = await import("./zahlungsdaten.ts");
+// Eine weitere Bankverbindung der Firma, vom Inhaber eingetragen
+vi.mock("../../db/index.ts", () => ({
+  schema: {},
+  db: { select: () => ({ from: async () => [{ iban: "AT611904300234573201" }] }) },
+}));
+const { keineFremdeIban, zahlungsdatenNurVomInhaber } = await import("./zahlungsdaten.ts");
 
 const mitarbeiter = { konto: "mitarbeiter", rechte: { einstellungen: "bearbeiten" } } as const;
 
@@ -21,5 +26,28 @@ describe("Zahlungsdaten der Firma", () => {
   ])("ändert nur ein Inhaber: %o", async (neu) => {
     await expect(zahlungsdatenNurVomInhaber(mitarbeiter, { ...firma, ...neu })).rejects.toThrow("ändert nur ein Inhaber");
     await expect(zahlungsdatenNurVomInhaber({ konto: "inhaber" }, { ...firma, ...neu })).resolves.toBeUndefined();
+  });
+});
+
+describe("IBAN in Texten und Gestaltung", () => {
+  const text = (de: string) => ({ slug: "zahlungssatz", sprache: "de", text: de });
+
+  it.each([
+    "Bitte überweise auf DE89 3704 0044 0532 0130 00.",
+    "Neue Bank: DE89370400440532013000",
+    "de89-3704-0044-0532-0130-00 ab sofort",
+    "Konto DE89\n3704 0044\u00a00532\u200b0130 00",
+    "IBAN: NL91 ABNA 0417 1643 00",
+  ])("trägt ohne Inhaber zu sein niemand ein: %s", async (satz) => {
+    await expect(keineFremdeIban(mitarbeiter, text(satz))).rejects.toThrow("trägt nur ein Inhaber ein");
+    await expect(keineFremdeIban({ konto: "inhaber" }, text(satz))).resolves.toBeUndefined();
+  });
+
+  it.each([
+    "Zahlbar bis {faellig} auf DE02 1203 0000 0000 2020 51 oder AT61 1904 3002 3457 3201.",
+    "Gültig bis Ende 2026, danach gilt Angebot 2026-0012345678901234567.",
+    "Zahlbar innerhalb von 14 Tagen ohne Abzug.",
+  ])("erlaubt eigene Konten und andere Texte: %s", async (satz) => {
+    await expect(keineFremdeIban(mitarbeiter, text(satz))).resolves.toBeUndefined();
   });
 });

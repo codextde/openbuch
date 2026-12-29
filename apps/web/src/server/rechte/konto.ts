@@ -47,5 +47,6 @@ export function verlangeRecht(user: Konto, bereich: Bereich, stufe: Stufe = "bea
 export const darfHochladen = (user: Konto): boolean =>
   (user.konto ?? user.role) === "inhaber" || Object.values(wirksameRechte(user.konto ?? user.role, user.rechte ?? {})).includes("bearbeiten");
 
-/** Rolle, mit der ein Handler einen zweiten Bereich zeigt: „inhaber“ nur, wenn das Konto auch dort bearbeiten darf */
-export const ansichtIn = (user: Konto, bereich: Bereich): Rolle => (hatRecht(user, bereich) ? "inhaber" : user.role === "inhaber" ? "mitarbeiter" : user.role);
+/** Rolle, mit der ein Handler einen zweiten Bereich zeigt: „inhaber“ nur, wenn das Konto auch dort bearbeiten (oder mit `stufe` lesen) darf */
+export const ansichtIn = (user: Konto, bereich: Bereich, stufe?: Stufe): Rolle =>
+  hatRecht(user, bereich, stufe) ? "inhaber" : user.role === "inhaber" ? "mitarbeiter" : user.role;

@@ -1,8 +1,9 @@
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { umfasst } from "./umfang.ts";
 import { steuerberatungSieht, vertriebSieht } from "../../lib/rollen.ts";
-import { BEREICH_LISTE, BEREICHE, moeglicheBereiche, rechteLesen, reicht, VORLAGEN, VORLAGEN_STEUERBERATUNG, vorlagenName } from "./bereiche.ts";
+import { BEREICH_LISTE, BEREICHE, moeglicheBereiche, type Rechte, rechteLesen, reicht, VORLAGEN, VORLAGEN_STEUERBERATUNG, vorlagenName } from "./bereiche.ts";
 import { angabeLesen, FESTE_ANGABEN, freigeben } from "./freigabe.ts";
 import { gruppenrechteLesen, rechteAusGruppen } from "./gruppen.ts";
 import { bereichDerSeite, SEITEN, seitenAnsicht, startseiteFuer } from "./seiten.ts";
@@ -28,6 +29,14 @@ describe("Rechte", () => {
   it("die Steuerberatung bekommt nie Einstellungen, Zugänge, Zahlungen oder das Versenden von Rechnungen", () => {
     const moeglich = moeglicheBereiche("steuerberatung");
     for (const nie of ["einstellungen", "zugaenge", "zahlungen", "verkauf", "festschreiben"] as const) expect(moeglich).not.toContain(nie);
+  });
+
+  it("die Steuerberatung einladen kann nur, wer auch den Austausch hat, den sie immer bekommt", () => {
+    const liest: Rechte = { belege: "lesen", verkauf: "lesen", buchhaltung: "lesen", exporte: "lesen", zugaenge: "bearbeiten" };
+    expect(umfasst(liest, "steuerberatung", {})).toBe(false);
+    expect(umfasst({ ...liest, austausch: "lesen" }, "steuerberatung", {})).toBe(false);
+    expect(umfasst({ ...liest, austausch: "bearbeiten" }, "steuerberatung", {})).toBe(true);
+    expect(umfasst({ ...liest, austausch: "bearbeiten" }, "steuerberatung", { bank: "lesen" })).toBe(false);
   });
 
   it("jede Vorlage besteht nur aus gültigen Rechten; Lohn sieht nur, wer die Vorlage Lohn hat", () => {

@@ -5,6 +5,7 @@ import { UserError } from "../errors.ts";
 import { applyPublishedRates, wartendeKurse } from "../modules/belege/index.ts";
 import { applyPublishedRatesToDrafts, saveNumberFormats } from "../modules/rechnungen/index.ts";
 import {
+  type Company,
   companySchema,
   belegtextSchema,
   resetBelegtext,
@@ -26,19 +27,26 @@ import {
   setTageskurs,
   taxNumberIssue,
   storeExchangeRates,
+  keineFremdeIban,
   zahlungsdatenNurVomInhaber,
 } from "../modules/stammdaten/index.ts";
 import { authMiddleware } from "../middleware.ts";
+import { sichtDerAnfrage } from "../rechte/sicht.ts";
 import { saveCompany as saveCompanySettings, settingsLocks } from "../modules/auswertungen/index.ts";
 import { customerNumbering, saveCustomerNumbering, savePlanTemplates, saveTaxpayer, taxpayerSchema } from "../modules/stammdaten/index.ts";
 import { today } from "../today.ts";
+
+/** Steuer-ID und Geburtsdatum stehen unter „Persönliche Angaben“, die nur ein Inhaber öffnet; der Hash des Kalender-Abos geht niemanden etwas an */
+function ohneGeheimes(company: Company): Company {
+  return { ...company, calendarTokenHash: null, taxpayer: sichtDerAnfrage()("inhaber") ? company.taxpayer : {} };
+}
 
 export const getCompany = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const company = await loadCompany();
     return {
-      company,
+      company: ohneGeheimes(company),
       // Was ELSTER braucht: leere Felder, auch die der Jahreserklärung, und eine Steuernummer, die nicht passt (Hinweis über den Firmendaten)
       missingFields: [...missingCompanyFields(company), ...missingAnnualFields(company)],
       taxNumberIssue: taxNumberIssue(company),
@@ -61,6 +69,7 @@ export const saveCompany = createServerFn({ method: "POST" })
   .validator(companySchema)
   .handler(async ({ data, context }) => {
     await zahlungsdatenNurVomInhaber(context.user, data);
+    await keineFremdeIban(context.user, data);
     await saveCompanySettings(context.user.id, data, today());
     return { ok: true };
   });
@@ -72,6 +81,7 @@ export const saveBelegtext = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(belegtextSchema.extend({ profil: markenprofil }))
   .handler(async ({ data: { profil, ...belegtext }, context }) => {
+    await keineFremdeIban(context.user, belegtext);
     await saveBelegtextValue(context.user.id, belegtext, profil);
     return { ok: true };
   });

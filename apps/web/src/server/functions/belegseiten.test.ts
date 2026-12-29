@@ -35,6 +35,26 @@ it.each(["inhaber", "steuerberatung"] as const)("reicht Archivquelle und Sitzung
   expect(belegSuche).toHaveBeenLastCalledWith("nutzer-2597", id, "Summe", archiv);
 });
 
+it("gibt Dateien aus dem Archiv nur mit dem Recht „Buchhaltung“ weiter, nicht schon mit „Belege“", async () => {
+  const id = "25970000-0000-4000-8000-000000000003";
+  const mit = (rechte: object) => ({
+    data: { id, archiv: "altbeleg" as const, seite: 1, text: "Summe" },
+    context: { user: { id: "u", role: "inhaber" as const, konto: "mitarbeiter" as const, rechte } },
+  });
+  for (const [rechte, rolle] of [
+    [{ belege: "bearbeiten" }, "mitarbeiter"],
+    [{ belege: "lesen", buchhaltung: "lesen" }, "inhaber"],
+  ] as const) {
+    await getBelegSeiten(mit(rechte));
+    await getBelegSeitentext(mit(rechte));
+    await sucheImBeleg(mit(rechte));
+    const archiv = { quelle: "altbeleg", rolle };
+    expect(belegSeitenAngaben).toHaveBeenLastCalledWith("u", id, archiv);
+    expect(belegSeitentext).toHaveBeenLastCalledWith("u", id, 1, archiv);
+    expect(belegSuche).toHaveBeenLastCalledWith("u", id, "Summe", archiv);
+  }
+});
+
 it("sucht ohne Archivquelle in der Belegablage", async () => {
   const id = "25970000-0000-4000-8000-000000000002";
   const aufruf = { data: { id, text: "Summe" }, context: { user: { id: "nutzer-2597", role: "inhaber" as const } } };

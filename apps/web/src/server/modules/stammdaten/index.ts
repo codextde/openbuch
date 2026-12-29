@@ -385,4 +385,4 @@ export {
   saveGbrShares,
 } from "./gbr.ts";
 export { lieferantennameLernen, lieferantennameVergessen, lieferantSuchen } from "./lieferant-suchen.ts";
-export { zahlungsdatenNurVomInhaber } from "./zahlungsdaten.ts";
+export { keineFremdeIban, zahlungsdatenNurVomInhaber } from "./zahlungsdaten.ts";
