@@ -99,8 +99,9 @@ export const KATEGORIE_HILFE: Record<ExpenseCategory, KategorieHilfe> = {
   },
   hardware: {
     was: "Selbständig nutzbare Geräte bis 800 € netto je Stück, sofort abziehbar (§ 6 Abs. 2 EStG).",
-    beispiele: ["Monitor", "Schreibtischstuhl"],
-    nicht: "Teurere Geräte sind ein Anlagegut und werden abgeschrieben.",
+    beispiele: ["Notebook", "Schreibtischstuhl"],
+    nicht:
+      "Monitor, Tastatur und Drucker arbeiten nur mit einem Computer und sind keine geringwertigen Wirtschaftsgüter (H 6.13 EStH): Buche sie wie teurere Geräte als „Anlagegut“, meist mit einem Jahr Nutzungsdauer.",
     ust: NEUNZEHN,
   },
   telefon: {
@@ -300,13 +301,19 @@ export const KATEGORIE_HILFE: Record<ExpenseCategory, KategorieHilfe> = {
   kfzLeasing: {
     was: "Leasingraten für Autos und Transporter.",
     beispiele: ["Monatliche Leasingrate", "Sonderzahlung zu Beginn"],
-    nicht: "Reine Elektrofahrzeuge und Fahrräder haben eine eigene Kategorie, weil bei der Gewerbesteuer weniger hinzugerechnet wird.",
+    nicht: "Elektroautos, begünstigte Plug-in-Hybride und Fahrräder haben eigene Kategorien, weil bei der Gewerbesteuer weniger hinzugerechnet wird.",
     ust: "19 %",
   },
   elektroLeasing: {
-    was: "Leasingraten für reine Elektroautos und Fahrräder.",
-    beispiele: ["Leasing eines Elektroautos", "Dienstrad für einen Mitarbeiter"],
-    nicht: "Verbrenner und Hybride gehören zu „Kfz: Leasing“.",
+    was: "Leasingraten für Elektroautos und für Plug-in-Hybride bis 50 g CO2 je Kilometer oder ab 80 km elektrischer Reichweite (Verträge vor 2025: ab 60 km).",
+    beispiele: ["Leasing eines Elektroautos", "Plug-in-Hybrid mit 90 km elektrischer Reichweite"],
+    nicht: "Verbrenner und andere Hybride gehören zu „Kfz: Leasing“, Fahrräder zu „Leasing Fahrrad und E-Bike“.",
+    ust: "19 %",
+  },
+  fahrradLeasing: {
+    was: "Leasingraten für Fahrräder und E-Bikes, die keine Kraftfahrzeuge sind.",
+    beispiele: ["Dienstrad für einen Mitarbeiter", "Lastenrad mit Motor bis 25 km/h"],
+    nicht: "S-Pedelecs bis 45 km/h sind Kraftfahrzeuge und gehören zu „Kfz: Leasing Elektroauto“.",
     ust: "19 %",
   },
   kfzSonstige: {
@@ -347,7 +354,8 @@ export const KATEGORIE_HILFE: Record<ExpenseCategory, KategorieHilfe> = {
   personalFreiwillig: {
     was: "Freiwillige Leistungen an deine Mitarbeiter neben dem Lohn.",
     beispiele: ["Gutschein bis 50 € im Monat (§ 8 Abs. 2 Satz 11 EStG)", "Weihnachtsfeier"],
-    nicht: "Getränke im Büro gehören zu „Bewirtung und Aufmerksamkeiten für Mitarbeiter“. Was über den Freibetrag geht, gehört in die Lohnabrechnung.",
+    nicht:
+      "Getränke im Büro gehören zu „Bewirtung und Aufmerksamkeiten für Mitarbeiter“. Die 50 € sind eine Freigrenze: Ist es mehr, gehört der ganze Betrag in die Lohnabrechnung.",
     ust: "wie auf der Rechnung; bei Sachgeschenken an Mitarbeiter meist ohne Vorsteuerabzug",
   },
   sonstiges: {

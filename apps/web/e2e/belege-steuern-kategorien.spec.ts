@@ -511,7 +511,7 @@ test("Beleg prüfen: Kategorien stehen in Gruppen, ein Beispiel hilft bei der Wa
   // Seit #2391 mit dem häuslichen Arbeitszimmer eine Kategorie mehr, seit #2474 zusätzlich
   // „Geschenke über 50 EUR (nicht abziehbar)“, seit #2918 Verpackungsmaterial und Ausgangsfrachten, seit #3301 Entsorgung, seit #3374 Bezugsnebenkosten, seit #3601 Zölle und Einfuhrabgaben
   // Dazu die Löhne direkt aus der Abrechnung und die weiteren Kategorien (packages/core/src/kategorien/weitere.ts)
-  await expect(liste).toHaveCount(60);
+  await expect(liste).toHaveCount(61);
   await expect(liste.filter({ hasText: "Waren und Fremdleistungen" })).toHaveText([
     /Wareneinkauf/,
     /Rohstoffe und Material/,
@@ -522,7 +522,7 @@ test("Beleg prüfen: Kategorien stehen in Gruppen, ein Beispiel hilft bei der Wa
     /Ausgangsfrachten/,
   ]);
   await expect(liste.last()).toContainText(/^Privatentnahme \([0-9]{4}\)Privat$/);
-  await expect(liste.filter({ hasText: "Fahrzeug" })).toHaveCount(7);
+  await expect(liste.filter({ hasText: "Fahrzeug" })).toHaveCount(8);
   await expect(liste.filter({ hasText: "Räume und Ausstattung" })).toHaveText([
     /Miete für Geschäftsräume/,
     /Nebenkosten der Geschäftsräume/,

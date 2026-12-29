@@ -26,6 +26,8 @@ export const EUER_CATEGORY_FIELDS: Record<Exclude<Aufwandskategorie, "geschenkeN
   // Anlage EÜR 2025, Zeile 47 (Kz 222) „Miete/Leasing für bewegliche Wirtschaftsgüter (ohne Kfz)“ (#2363)
   geraeteMiete: "mieteLeasing",
   geraeteLeasing: "mieteLeasing",
+  // Fahrräder und Pedelecs sind keine Kraftfahrzeuge (§ 1 Abs. 2 und 3 StVG)
+  fahrradLeasing: "mieteLeasing",
   hardware: "gwg",
   telefon: "telekommunikation",
   internet: "telekommunikation",

@@ -25,7 +25,10 @@ export const KATEGORIE_GRUPPEN: { label: string; kategorien: readonly ExpenseCat
     ],
   },
   { label: "Reisen", kategorien: ["fahrtkosten", "uebernachtung", "reisenebenkosten", "reiseMitarbeiter"] },
-  { label: "Fahrzeug", kategorien: ["kfzBetrieb", "kfzReparatur", "kfzVersicherung", "kfzSteuer", "kfzLeasing", "elektroLeasing", "kfzSonstige"] },
+  {
+    label: "Fahrzeug",
+    kategorien: ["kfzBetrieb", "kfzReparatur", "kfzVersicherung", "kfzSteuer", "kfzLeasing", "elektroLeasing", "fahrradLeasing", "kfzSonstige"],
+  },
   { label: "Werbung und Bewirtung", kategorien: ["werbung", "provisionen", "bewirtung", "geschenke", "geschenkeNichtAbziehbar"] },
   { label: "Beratung und Weiterbildung", kategorien: ["beratung", "buchfuehrung", "fortbildung", "literatur"] },
   { label: "Versicherungen und Beiträge", kategorien: ["versicherung", "beitraege"] },

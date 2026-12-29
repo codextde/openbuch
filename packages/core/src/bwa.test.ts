@@ -210,6 +210,7 @@ describe("Form 43 bleibt für Kategorien und Pauschalen, wie sie vor der Form 01
     "ausgabe:aufmerksamkeiten": "werbeReise",
     "ausgabe:rohstoffe": "material",
     "ausgabe:elektroLeasing": "kfz",
+    "ausgabe:fahrradLeasing": "kfz",
     "ausgabe:personalFreiwillig": "verschiedeneKosten",
     // Neu mit #2918: Konten 47xx und 67xx, Kostenart „Kosten der Warenabgabe“ (bwa-kostenart.ts)
     // Neu mit #3374: 3800/5800 liegen im Materialaufwand, die Kostenart ist wie beim Wareneinkauf

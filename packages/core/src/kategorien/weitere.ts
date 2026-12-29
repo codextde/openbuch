@@ -26,8 +26,10 @@ export const WEITERE_KATEGORIEN = {
   aufmerksamkeiten: { label: "Bewirtung und Aufmerksamkeiten für Mitarbeiter", SKR03: "4653", SKR04: "6643", nicht: [] },
   // DATEV „Einkauf Roh-, Hilfs- und Betriebsstoffe“: was verarbeitet oder für Aufträge verbraucht wird
   rohstoffe: { gegenstand: true, label: "Rohstoffe und Material", SKR03: "3000", SKR04: "5100", nicht: ["eigenesKonto"] },
-  // DATEV „Mietleasingaufwendungen für Elektrofahrzeuge und Fahrräder“: Hinzurechnung zur Hälfte (§ 8 Nr. 1 Buchst. d GewStG)
-  elektroLeasing: { label: "Kfz: Leasing Elektroauto und Fahrrad", SKR03: "4575", SKR04: "6565", nicht: ["eigenesKonto"] },
+  // DATEV „Mietleasingaufwendungen für Elektrofahrzeuge und Fahrräder“: Hinzurechnung zur Hälfte (§ 8 Nr. 1 Buchst. d Satz 2 GewStG).
+  // Fahrräder sind keine Kraftfahrzeuge und stehen in der EÜR unter Kz 222, nicht bei den Fahrzeugkosten; deshalb das nächste Konto des Bereichs
+  elektroLeasing: { label: "Kfz: Leasing Elektroauto", SKR03: "4575", SKR04: "6565", nicht: ["eigenesKonto"] },
+  fahrradLeasing: { label: "Leasing Fahrrad und E-Bike", SKR03: "4576", SKR04: "6566", nicht: ["eigenesKonto"] },
   // DATEV „Freiwillige Sozialleistungen“: Leistungen neben dem Lohn, etwa der Gutschein nach § 8 Abs. 2 Satz 11 EStG
   personalFreiwillig: { label: "Freiwillige Leistungen an Mitarbeiter", SKR03: "4946", SKR04: "6822", nicht: [] },
 } as const satisfies Record<string, Kategoriesteckbrief>;

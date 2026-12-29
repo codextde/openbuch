@@ -27,7 +27,7 @@ Summen und Gewinn können von den Auswertungen abweichen, etwa um die ausgeschlo
 | Reisekosten: Mitarbeiter, Freiwillige Leistungen an Mitarbeiter | Ausgaben für eigenes Personal; Reisen von Arbeitnehmern gehören laut [Anleitung zur Anlage EÜR 2025](https://www.elster.de/eportal/helpGlobal?themaGlobal=help_euer_ufa_77_2025) nicht zu den Reisekosten |
 | Reisekosten: Fahrten, Kfz: Laden, Tanken, Wartung, Reparaturen, sonstige Kosten | Sonstige tatsächliche Fahrtkosten |
 | Kfz: Versicherung, Steuer | Steuern, Versicherungen und Maut für Kraftfahrzeuge |
-| Kfz: Leasing, auch Elektroauto und Fahrrad | Leasingkosten für Kraftfahrzeuge |
+| Kfz: Leasing, auch Elektroauto | Leasingkosten für Kraftfahrzeuge |
 | Rechts- und Beratungskosten, Buchführung und Steuerberatung | Rechts- und Steuerberatung, Buchführung |
 | Versicherungen, Beiträge | Beiträge, Gebühren, Abgaben und Versicherungen |
 | Werbung | Werbekosten |
@@ -41,7 +41,7 @@ Summen und Gewinn können von den Auswertungen abweichen, etwa um die ausgeschlo
 | Miete für Geschäftsräume, Nebenkosten der Geschäftsräume | Miete/Pacht für Geschäftsräume und betrieblich genutzte Grundstücke (Kz 150) |
 | Heizung, Strom, Gas und Wasser, Reinigung, Instandhaltung der Geschäftsräume, Sonstige Raumkosten | Sonstige Aufwendungen für betrieblich genutzte Grundstücke (Kz 151, E6003301). Die Zeile darunter, „in Zeile 41 enthaltene Erhaltungsaufwendungen“, füllt OpenBuch nicht |
 | Arbeitszimmer (Belege und [Jahrespauschale](pauschalen-arbeitszimmer.md#arbeitszimmer-jahrespauschale)) | Aufwendungen für ein häusliches Arbeitszimmer (Kz E6003101). Belege neben der Jahrespauschale: Spalte „nicht abziehbar“ (Kz 162, E6005102), mindern den Gewinn nicht |
-| Miete für Geräte und Ausstattung, Leasing für Geräte und Ausstattung | Miete/Leasing für bewegliche Wirtschaftsgüter, ohne Kfz (Kz 222) |
+| Miete für Geräte und Ausstattung, Leasing für Geräte und Ausstattung, Leasing Fahrrad und E-Bike | Miete/Leasing für bewegliche Wirtschaftsgüter, ohne Kfz (Kz 222) |
 | Reparatur und Instandhaltung (Ausstattung, ohne EDV und Kfz) | Erhaltungsaufwendungen, ohne solche für Gebäude und Kfz (Kz 225) |
 | Beiträge zur Berufsgenossenschaft, Versorgungskassen | Ausgaben für eigenes Personal (Gehälter, Löhne und Versicherungsbeiträge für Arbeitnehmer) |
 

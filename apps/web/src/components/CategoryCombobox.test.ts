@@ -63,7 +63,7 @@ describe("Suche nach Nummer, Bezeichnung und Gruppe", () => {
       ["Parken", "reisenebenkosten"],
       ["Hotel", "uebernachtung"],
       ["Kaffee", "aufmerksamkeiten"],
-      ["Jobrad", "elektroLeasing"],
+      ["Jobrad", "fahrradLeasing"],
       ["Gutschein", "personalFreiwillig"],
       ["Holz", "rohstoffe"],
       ["Bohrer", "werkzeuge"],

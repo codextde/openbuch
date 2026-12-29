@@ -63,7 +63,8 @@ Für viele Kategorien kannst du [eigene Konten](buchhaltung-eigene-konten.md) an
 | Provisionen und Verkaufsgebühren | 4760 Verkaufsprovisionen | 6770 |
 | Reisekosten: Nebenkosten | 4670 Reisekosten Unternehmer | 6670 |
 | Reisekosten: Mitarbeiter | 4660 Reisekosten Arbeitnehmer | 6650 |
-| Kfz: Leasing Elektroauto und Fahrrad | 4575 | 6565 |
+| Kfz: Leasing Elektroauto | 4575 | 6565 |
+| Leasing Fahrrad und E-Bike | 4576 | 6566 |
 | Bewirtung und Aufmerksamkeiten für Mitarbeiter | 4653 Aufmerksamkeiten | 6643 |
 | Freiwillige Leistungen an Mitarbeiter | 4946 Freiwillige Sozialleistungen | 6822 |
 | Entsorgung | 4969 Aufwendungen für Abraum- und Abfallbeseitigung | 6859 |
@@ -91,14 +92,17 @@ Aus dem DATEV-Kontenrahmen 2026 (SKR03 Art.-Nr. 11174, SKR04 Art.-Nr. 11175) sta
 - **Miete:** bei Miete und Pacht für unbewegliche Wirtschaftsgüter; **Miete für Geräte** bei Miete und Pacht für bewegliche Wirtschaftsgüter.
 - **Heizung, Strom, Gas und Wasser:** in der E-Bilanz bei den Energiekosten. **Rohstoffe und Material:** beim Materialaufwand.
 - **Reparatur:** bei den Instandhaltungen. **Sonstige Kfz-Kosten:** bei den Fahrzeugkosten.
-- **Kfz: Leasing und Leasing für Geräte:** in der E-Bilanz beim Leasing für bewegliche Wirtschaftsgüter, nicht beim Fuhrpark. Die Taxonomie nimmt das Leasing beim Fuhrpark ausdrücklich aus.
+- **Kfz: Leasing, Leasing für Geräte und für Fahrräder:** in der E-Bilanz beim Leasing für bewegliche Wirtschaftsgüter, nicht beim Fuhrpark. Die Taxonomie nimmt das Leasing beim Fuhrpark ausdrücklich aus.
 
 ### Gewerbesteuer bei GmbH
 
 Bei einer GmbH rechnet die Gewerbesteuer einen Teil der Miete hinzu (siehe [Körperschaft- und Gewerbesteuer](gmbh-abschluss-steuern.md#körperschaft--und-gewerbesteuer-gmbh-und-ug)):
 
 - Miete auf 4210 bzw. 6310 zur Hälfte (§ 8 Nr. 1 Buchst. e GewStG),
-- Miete und Leasing für Geräte zu einem Fünftel (Buchst. d).
+- Miete und Leasing für Geräte zu einem Fünftel (Buchst. d),
+- Leasing für Fahrräder, Elektroautos und Plug-in-Hybride bis 50 g CO2 je Kilometer oder ab 80 km elektrischer Reichweite zu einem Zehntel ([Buchst. d Satz 2](https://www.gesetze-im-internet.de/gewstg/__8.html)); bei Verträgen vor 2025 reichen 60 km, vor 2020 gilt das volle Fünftel ([§ 36 Abs. 3 GewStG](https://www.gesetze-im-internet.de/gewstg/__36.html)).
+
+Das DATEV-Konto 4575 bzw. 6565 gilt für Elektrofahrzeuge und Fahrräder. OpenBuch bucht Fahrräder auf die Nummer danach, weil sie in der EÜR nicht bei den Fahrzeugkosten stehen; die Hinzurechnung ist dieselbe.
 
 ### Hardware und Anlagen
 

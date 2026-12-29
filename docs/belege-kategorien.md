@@ -77,7 +77,8 @@ Die Kategorie bestimmt das Aufwandskonto.
 | Kfz: Steuer | 4510 | 7685 |
 | Kfz: Reparaturen | 4540 | 6540 |
 | Kfz: Leasing | 4570 | 6560 |
-| Kfz: Leasing Elektroauto und Fahrrad | 4575 | 6565 |
+| Kfz: Leasing Elektroauto | 4575 | 6565 |
+| Leasing Fahrrad und E-Bike | 4576 | 6566 |
 | Kfz: sonstige Kosten (was nicht Laden, Tanken, Versicherung, Steuer, Reparatur oder Leasing ist) | 4580 | 6570 |
 | Anlagegut (wird abgeschrieben) | Anlagekonto je Art | Anlagekonto je Art |
 | Einfuhrumsatzsteuer (Bescheid des Zolls), kein Aufwand, siehe [Einfuhrumsatzsteuer](belege-einfuhr.md) | 1588 | 1433 |
@@ -181,4 +182,4 @@ Was mit mehreren Kategorien nicht geht, steht unter [Grenzen](#grenzen).
     - Mehrere Anlagegüter auf einem Beleg [gehen](anlagen-beleg.md#mehrere-anlagegüter-auf-einer-rechnung).
     - Die Steuerbehandlung gilt für den ganzen Beleg, nicht je Position.
 - **Nicht abziehbare Geschenke:** auf demselben Beleg zum selben Steuersatz über 0 % keine andere Position mit Vorsteuerabzug außer einer Privatentnahme. Kein § 13b oder innergemeinschaftlicher Erwerb, keine Pauschalsteuer nach [§ 37b EStG](https://www.gesetze-im-internet.de/estg/__37b.html).
-- **Hardware** ist für geringwertige Wirtschaftsgüter gedacht; was über mehrere Jahre abgeschrieben wird, buchst du als **Anlagegut** (siehe [Anlagen und AfA](anlagen.md)).
+- **Hardware** ist für geringwertige Wirtschaftsgüter gedacht; was über mehrere Jahre abgeschrieben wird, buchst du als **Anlagegut** (siehe [Anlagen und AfA](anlagen.md)). Ebenso Monitor, Tastatur und Drucker: Sie sind nicht selbständig nutzbar und deshalb kein GWG ([H 6.13 EStH](https://esth.bundesfinanzministerium.de/esth/2023/A-Einkommensteuergesetz/II-Einkommen/3-Gewinn/Paragraf-6/inhalt.html)).

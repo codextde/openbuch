@@ -27,6 +27,16 @@ describe("Erklärung der Kategorien", () => {
     }
   });
 
+  it("nennt die Grenzen, wie sie im Gesetz stehen", () => {
+    // § 8 Nr. 1 Buchst. d Satz 2 Doppelbuchst. bb, § 36 Abs. 3 GewStG
+    expect(KATEGORIE_HILFE.elektroLeasing.was).toMatch(/Plug-in-Hybride bis 50 g CO2 je Kilometer oder ab 80 km/);
+    // H 6.13 EStH: Peripheriegeräte sind nicht selbständig nutzbar
+    expect(KATEGORIE_HILFE.hardware.beispiele).not.toContain("Monitor");
+    expect(KATEGORIE_STICHWORTE.anlage).toContain("Monitor");
+    // § 8 Abs. 2 Satz 11 EStG: „nicht übersteigen“ ist eine Freigrenze
+    expect(KATEGORIE_HILFE.personalFreiwillig.nicht).toMatch(/Freigrenze: Ist es mehr, gehört der ganze Betrag/);
+  });
+
   it("führt jedes Stichwort nur bei einer Kategorie", () => {
     const woerter = Object.values(KATEGORIE_STICHWORTE).flatMap((liste) => liste.map((wort) => wort.toLowerCase()));
     expect(woerter.filter((wort, i) => woerter.indexOf(wort) !== i)).toEqual([]);

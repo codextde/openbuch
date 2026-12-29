@@ -101,6 +101,7 @@ describe.skipIf(!testDatabaseUrl)("Weitere Kategorien (Postgres)", () => {
       personal: 200_00, // Reisen und freiwillige Leistungen für Mitarbeiter
       waren: 100_00,
       kfzLeasing: 100_00,
+      mieteLeasing: 100_00, // Fahrräder sind keine Kraftfahrzeuge
       uebrige: 300_00, // Werkzeuge, Provisionen, Aufmerksamkeiten
     });
     expect(anlage.gewinn).toBe(euer.gewinn);

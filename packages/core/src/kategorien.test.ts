@@ -49,6 +49,7 @@ const NEU: [ExpenseCategory, string, string, "sonstigeAufwendungen" | "personala
   ["aufmerksamkeiten", "4653", "6643", "sonstigeAufwendungen", `${OC}.staffRelated`],
   ["rohstoffe", "3000", "5100", "materialaufwand", `${MAT}.material.rawMatConsSup.unknownVAT`],
   ["elektroLeasing", "4575", "6565", "sonstigeAufwendungen", `${OC}.leasingAll.moveable.other`],
+  ["fahrradLeasing", "4576", "6566", "sonstigeAufwendungen", `${OC}.leasingAll.moveable.other`],
   ["personalFreiwillig", "4946", "6822", "sonstigeAufwendungen", `${OC}.staffRelated`],
 ];
 

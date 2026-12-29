@@ -59,6 +59,7 @@ describe("Steckbrief der Ausgabenkategorien", () => {
       "reiseMitarbeiter", // Konto der Lohnbuchung
       "rohstoffe",
       "elektroLeasing",
+      "fahrradLeasing",
     );
     expect(kategorienMit("eigenesKonto")).toEqual(bisher);
     for (const kontenrahmen of ["SKR03", "SKR04"] as const) {

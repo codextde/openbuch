@@ -86,6 +86,7 @@ export const KATEGORIEN: Record<Exclude<Aufwandskategorie, "hardware">, string> 
   // Leasing, nicht Fuhrpark: die Taxonomie zählt Kfz-Leasing zum Leasing beweglicher Wirtschaftsgüter (ebilanz-hinzurechnung.ts)
   kfzLeasing: `${OC}.leasingAll.moveable.other`,
   elektroLeasing: `${OC}.leasingAll.moveable.other`,
+  fahrradLeasing: `${OC}.leasingAll.moveable.other`,
   kfzSonstige: `${OC}.vehicles`,
   kfzSteuer: "is.netIncome.otherTaxes.other",
   versicherung: `${OC}.insurance`,
