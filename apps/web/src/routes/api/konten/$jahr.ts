@@ -19,7 +19,7 @@ import { loadCompany, wirtschaftsjahrEinstellung } from "../../../server/modules
 const dateiname = (stamm: string, { from, to }: LedgerRange, firma: string) =>
   companyFilename(`${stamm}-${zeitraumImDateinamen({ von: from, bis: addDays(to, -1) })}`, firma, "csv");
 
-/** Saldenliste bzw. mit ?konto= das Kontenblatt eines Zeitraums als CSV; das Kontenblatt auch mit ?von=&bis= im Jahr */
+/** Saldenliste bzw. mit ?konto= das Kontenblatt eines Zeitraums als CSV, auch mit ?von=&bis= im Jahr */
 export const Route = createFileRoute("/api/konten/$jahr")({
   server: {
     handlers: {
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/api/konten/$jahr")({
           !year.success ||
           !period.success ||
           (konto !== null && !/^\d{4,8}$/.test(konto)) ||
-          (vonBis && (!vonBis.success || konto === null || !imJahr(vonBis.data.von) || !imJahr(vonBis.data.bis)))
+          (vonBis && (!vonBis.success || !imJahr(vonBis.data.von) || !imJahr(vonBis.data.bis)))
         ) {
           return new Response("Nicht gefunden", { status: 404 });
         }

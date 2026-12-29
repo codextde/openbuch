@@ -19,4 +19,4 @@ export { requireFreshForOwner, requireLocalManagement, ZugangError } from "./ver
 export { allowPasswordLogin, listAccounts, listSsoAccounts, lockAccount, recentLogins, removeAccount, unlockAccount } from "./zugaenge.ts";
 export { createPasswordLink, openPasswordLinks, PASSWORT_LINK_GUELTIG_STUNDEN, revokePasswordLink } from "./passwort-links.ts";
 export { changesSince, changesSinceLastVisit, type Aenderungen } from "./aenderungen.ts";
-export { loadOverviewCards, overviewCardsSchema, saveOverviewCards } from "./uebersicht-karten.ts";
+export { loadOverviewCards, overviewCardsSchema, saveEntwicklungAnsicht, saveOverviewCards } from "./uebersicht-karten.ts";

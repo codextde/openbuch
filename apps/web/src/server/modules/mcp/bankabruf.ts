@@ -184,14 +184,20 @@ async function einzeln<T>(abruf: () => Promise<T>): Promise<T> {
   }
 }
 
-async function bankumsaetzeAbrufen(kontoId: string | undefined, actor: string) {
+/** Verbindungen mit mindestens einem Konto, das abgerufen werden darf */
+async function abrufbareVerbindungen(): Promise<Verbindung[]> {
   const ohneAbruf = await kontenOhneAbruf();
   // Reihenfolge wie „Alle abrufen“: FinTS zuletzt
   const verbindungen = (await Promise.all([enableBanking(), vivid(), zahlungsdienstleister(), fints()])).flat();
-  const alle = verbindungen.flatMap((v) => {
+  return verbindungen.flatMap((v) => {
     const konten = v.konten.filter((k) => !ohneAbruf.has(k.id));
     return konten.length === 0 && v.konten.length > 0 ? [] : [{ ...v, konten }];
   });
+}
+
+export const kontenAbrufbar = async (): Promise<boolean> => (await abrufbareVerbindungen()).length > 0;
+
+async function bankumsaetzeAbrufen(kontoId: string | undefined, actor: string, alle: Verbindung[]) {
   const gewaehlt = kontoId ? alle.filter((v) => v.konten.some((k) => k.id === kontoId)) : alle;
   if (gewaehlt.length === 0)
     throw new McpError(
@@ -211,6 +217,16 @@ async function bankumsaetzeAbrufen(kontoId: string | undefined, actor: string) {
   return { neu: ergebnisse.reduce((summe, e) => summe + e.neu, 0), verbindungen: ergebnisse };
 }
 
+/** „Aktualisieren“ an der Karte Konten der Übersicht: derselbe Lauf ohne Rückfragen der Bank. Die Person ist da, die Tagesgrenze entfällt */
+export const alleKontenAbrufen = (actor: string) =>
+  einzeln(async () =>
+    bankumsaetzeAbrufen(
+      undefined,
+      actor,
+      (await abrufbareVerbindungen()).map(({ hoechstensAmTag: _grenze, ...verbindung }) => verbindung),
+    ),
+  );
+
 /** Von der Route übergeben, wie die Werkzeuge für Entwürfe */
 export const BANKABRUF_TOOLS = [
   writeTool({
@@ -226,6 +242,6 @@ export const BANKABRUF_TOOLS = [
     schreibt: "anlegen",
     fremdsystem: true,
     input: { kontoId: z.uuid().optional().describe("Konto, dessen Verbindung abgerufen wird; ohne Angabe alle") },
-    run: ({ kontoId }, { access }) => einzeln(() => bankumsaetzeAbrufen(kontoId, tokenActor(access))),
+    run: ({ kontoId }, { access }) => einzeln(async () => bankumsaetzeAbrufen(kontoId, tokenActor(access), await abrufbareVerbindungen())),
   }),
 ];

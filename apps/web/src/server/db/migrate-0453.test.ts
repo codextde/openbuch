@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../test-db.ts";
+import { openbuchMigrieren } from "./openbuch-migrationen.ts";
 import { kopiereMigrationen } from "./test-migrationen-kopie.ts";
 
 const MIGRATIONS = fileURLToPath(new URL("../../../drizzle", import.meta.url));
@@ -53,6 +54,7 @@ describe.skipIf(!testDatabaseUrl)("Migration 0453: Cent-Spalten als bigint (Post
       kette: [...(await sql<{ seq: number; row_hash: string }[]>`select seq, row_hash from audit_log order by seq`)],
     };
     await migrate(drizzle(sql), { migrationsFolder: MIGRATIONS });
+    await openbuchMigrieren(sql, fileURLToPath(new URL("../../../drizzle-openbuch", import.meta.url)));
   }, 180_000);
 
   afterAll(async () => {

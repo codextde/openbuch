@@ -11,6 +11,7 @@ import { ACCOUNTS, side, type Kontenrahmen, type PostingLine } from "./posting.t
  *   wie „Direkt buchen“ im Bankabgleich (direkt-kategorie.ts): Ohne Rechnung kennt Haben keinen anderen Zeitpunkt, und
  *   beim Barverkauf fallen Leistung und Zahlung zusammen.
  * - Regulär mit 19 % oder 7 % (§ 12 Abs. 1 und 2 UStG): Kasse an Erlöse und fällige Umsatzsteuer, Kz 81 bzw. 86.
+ * - Regulär mit 0 %: nur Photovoltaik (§ 12 Abs. 3 UStG), Kz 87 wie bei einer Rechnung zu 0 % (ST-065).
  * - Kleinunternehmer (§ 19 UStG): ohne Umsatzsteuer auf das Erlöskonto für Kleinunternehmer.
  * - Steuerfrei: nur Umsätze nach § 4 Nr. 8 bis 29 UStG ohne Vorsteuerabzug (etwa Heilbehandlung, Unterricht), Kz 48 wie
  *   bei einer Rechnung mit der Behandlung „steuerfrei“. Innergemeinschaftliche Lieferungen und Ausfuhren (§ 4 Nr. 1 UStG)
@@ -20,7 +21,7 @@ import { ACCOUNTS, side, type Kontenrahmen, type PostingLine } from "./posting.t
  */
 
 export const BAREINNAHME_BEHANDLUNGEN = {
-  regulaer: "Regulär besteuert (19 % oder 7 %)",
+  regulaer: "Regulär besteuert (19 %, 7 % oder 0 %)",
   kleinunternehmer: "Kleinunternehmer (§ 19 UStG)",
   steuerfrei: "Steuerfrei nach § 4 Nr. 8 bis 29 UStG",
   spendeErhalten: SPHAEREN_EINNAHMEN.spendeErhalten.label,
@@ -34,12 +35,12 @@ export const BAREINNAHME_BEHANDLUNG_KEYS = Object.keys(BAREINNAHME_BEHANDLUNGEN)
 /** Behandlung und Steuersatz einer Bareinnahme; gespeichert an der Zeile im Kassenbuch (tax_treatment, tax_rate) */
 export interface BareinnahmeAngabe {
   behandlung: BareinnahmeBehandlung;
-  /** Basispunkte: 1900 oder 700 bei „regulaer“, sonst 0 */
+  /** Basispunkte: 1900, 700 oder 0 (Photovoltaik) bei „regulaer“, sonst 0 */
   steuersatz: BasisPoints;
 }
 
-// Eigene Behandlungen und Sätze (19 % oder 7 %, ohne 0 %), nicht die Eigenschaften aus TAX_TREATMENTS (#2557)
-const SAETZE = [1900, 700] as const;
+// Eigene Behandlungen und Sätze, nicht die Eigenschaften aus TAX_TREATMENTS (#2557)
+const SAETZE = [1900, 700, 0] as const;
 
 /** Was die Bareinnahme verhindert; null = buchbar. kleinunternehmer: Stand am Tag der Bareinnahme */
 export function bareinnahmeFehler(angabe: BareinnahmeAngabe, kleinunternehmer: boolean): string | null {
@@ -54,7 +55,7 @@ export function bareinnahmeFehler(angabe: BareinnahmeAngabe, kleinunternehmer: b
     return null;
   }
   if (kleinunternehmer) return "Als Kleinunternehmer weist du keine Umsatzsteuer aus (§ 19 UStG); bitte „Kleinunternehmer“ wählen.";
-  if (!(SAETZE as readonly number[]).includes(angabe.steuersatz)) return "Der Steuersatz muss 19 % oder 7 % sein.";
+  if (!(SAETZE as readonly number[]).includes(angabe.steuersatz)) return "Der Steuersatz muss 19 %, 7 % oder 0 % (Photovoltaik) sein.";
   return null;
 }
 
@@ -94,8 +95,10 @@ export function bareinnahmePosting(
     lines.push(erloes(accounts.erloeseSonder.steuerfrei, amount, false, "Steuerfrei"));
   } else if (istSphaerenEinnahme(angabe.behandlung)) {
     lines.push(erloes(accounts.sonstigeErtraege, amount, false, null));
+  } else if (angabe.steuersatz === 0) {
+    lines.push(erloes(accounts.erloeseNullsatz, amount, false, "USt0"));
   } else {
-    const rate = angabe.steuersatz as (typeof SAETZE)[number];
+    const rate = angabe.steuersatz as Exclude<(typeof SAETZE)[number], 0>;
     const { base, tax } = bareinnahmeAnteil(angabe, amount);
     const code = rate === 1900 ? "USt19" : "USt7";
     const steuerKost1 = kostenstellen?.kost1 ? { kost1: kostenstellen.kost1 } : {};
@@ -109,5 +112,5 @@ export function bareinnahmeText(angabe: BareinnahmeAngabe): string {
   if (angabe.behandlung === "kleinunternehmer") return "Kleinunternehmer (§ 19 UStG)";
   if (angabe.behandlung === "steuerfrei") return "steuerfrei (§ 4 Nr. 8 bis 29 UStG)";
   if (istSphaerenEinnahme(angabe.behandlung)) return BAREINNAHME_BEHANDLUNGEN[angabe.behandlung];
-  return `${angabe.steuersatz / 100} %`;
+  return angabe.steuersatz === 0 ? "0 % (Photovoltaik, § 12 Abs. 3 UStG)" : `${angabe.steuersatz / 100} %`;
 }

@@ -155,8 +155,8 @@ describe.skipIf(!testDatabaseUrl)("Bareinnahme ohne Rechnung (Postgres, #276)", 
       cash.createCashIncome(actor, { date: "2026-11-28", amount: 50_00, text: "Markt", steuer: { behandlung: "kleinunternehmer", steuersatz: 0 } }, today),
     ).rejects.toThrow(/nicht Kleinunternehmer/);
     await expect(
-      cash.createCashIncome(actor, { date: "2026-11-28", amount: 50_00, text: "Markt", steuer: { behandlung: "regulaer", steuersatz: 0 } }, today),
-    ).rejects.toThrow(/19 % oder 7 %/);
+      cash.createCashIncome(actor, { date: "2026-11-28", amount: 50_00, text: "Markt", steuer: { behandlung: "regulaer", steuersatz: 1600 } }, today),
+    ).rejects.toThrow(/19 %, 7 % oder 0 %/);
     await expect(cash.createCashIncome(actor, { date: "2026-12-16", amount: 50_00, text: "Markt", steuer }, today)).rejects.toThrow(/Zukunft/);
     await expect(cash.createCashIncome(actor, { date: "2026-11-28", amount: 50_00, text: " ", steuer }, today)).rejects.toThrow(/Notiz/);
     expect(await sql`select count(*)::int as n from cash_entries`).toEqual([{ n: 0 }]);

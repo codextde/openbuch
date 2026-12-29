@@ -4,6 +4,7 @@ import { HeadContent, Outlet, Scripts, createRootRoute, useRouter } from "@tanst
 import { useEffect, type ReactNode } from "react";
 import { syncThemeColor, THEME_SCRIPT } from "../lib/theme.ts";
 import { NAV_SCRIPT } from "../lib/nav-rail.ts";
+import { PRIVAT_SCRIPT } from "../lib/privatmodus.ts";
 import pdfViewerStyles from "@speicherstadt/pdf/viewer.css?url";
 import firmaStile from "../styles/firma-wechseln.css?url";
 import markenStile from "../styles/marke.css?url";
@@ -60,7 +61,7 @@ function Document({ children }: { children: ReactNode }) {
       <head>
         {/* Theme und Seitenleisten-Breite vor dem ersten Zeichnen setzen, sonst blitzt oder springt die Oberfläche */}
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: feste Skripte aus dem Quelltext, keine Eingaben */}
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + NAV_SCRIPT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + NAV_SCRIPT + PRIVAT_SCRIPT }} />
         <HeadContent />
       </head>
       <body>

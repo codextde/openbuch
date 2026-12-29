@@ -2,6 +2,7 @@ import { classifyTurnover, type Section4Provision } from "./gesamtumsatz.ts";
 import { kontoImBuchungsjahr } from "./kontenaenderungen.ts";
 import { taxIncluded, type BasisPoints, type Cents } from "./money.ts";
 import { LAND_DE } from "./laenderpaket.ts";
+import { NULLSATZ_KATEGORIE, nullsatzFehler } from "./nullsatz.ts";
 import { outgoingTaxIssues } from "./outgoing-tax-policy.ts";
 import {
   ACCOUNT_NAMES,
@@ -59,6 +60,7 @@ export const EINNAHME_KATEGORIEN = {
     label: "Steuerfreie Erlöse (§ 4 Nr. 8–29 UStG)",
     hint: "Inländische steuerfreie Umsätze ohne Vorsteuerabzug, z. B. Heilbehandlung oder Unterricht",
   },
+  nullsatz: NULLSATZ_KATEGORIE,
   sonstigeErtraege: {
     label: "Sonstige betriebliche Erträge",
     hint: "Steuerpflichtige Erträge außerhalb der Umsatzerlöse, z. B. eine gelegentliche Dienstleistung neben dem Hauptgeschäft",
@@ -214,6 +216,7 @@ export function kategorieFehler(angabe: KategorieAngabe, kleinunternehmer: boole
   if (istNichtSteuerbareDirekteinnahme(angabe.kategorie)) {
     return angabe.steuersatz === 0 ? null : "Eine nicht steuerbare Einnahme hat keine Umsatzsteuer.";
   }
+  if (angabe.kategorie === "nullsatz") return nullsatzFehler(angabe.steuersatz, kleinunternehmer);
   if (kleinunternehmer && angabe.kategorie === "sonstigeErtraege") {
     return "Als Kleinunternehmer lassen sich sonstige betriebliche Erträge hier nicht buchen.";
   }
@@ -269,7 +272,8 @@ export function kategoriePosting(
   } else if (angabe.kategorie === "steuerfrei") {
     lines.push(erfolg(eigenes ?? accounts.erloeseSonder.steuerfrei, amount, false, "Steuerfrei"));
   } else if (angabe.steuersatz === 0) {
-    lines.push(erfolg(eigenes ?? accounts.erloeseSonder.kleinunternehmer, amount, false, "KU"));
+    const nullsatz = angabe.kategorie === "nullsatz";
+    lines.push(erfolg(eigenes ?? (nullsatz ? accounts.erloeseNullsatz : accounts.erloeseSonder.kleinunternehmer), amount, false, nullsatz ? "USt0" : "KU"));
   } else {
     const rate = angabe.steuersatz as (typeof DIREKT_STEUERSAETZE)[number];
     const { base, tax } = kategorieAnteil(angabe, amount);
@@ -291,7 +295,7 @@ export function kategorieText(angabe: KategorieAngabe): string {
     return vorschrift ? `Steuerfreie Erlöse (§ 4 Nr. ${vorschrift.number}${vorschrift.letter ? ` ${vorschrift.letter}` : ""})` : "Steuerfreie Erlöse";
   }
   const label = EINNAHME_KATEGORIEN[angabe.kategorie].label;
-  if (angabe.kategorie === "kartenCashback" || istSphaerenEinnahme(angabe.kategorie)) return label;
+  if (angabe.kategorie === "kartenCashback" || angabe.kategorie === "nullsatz" || istSphaerenEinnahme(angabe.kategorie)) return label;
   return angabe.steuersatz === 0 ? `${label} (Kleinunternehmer)` : `${label} ${angabe.steuersatz / 100} %`;
 }
 
@@ -370,7 +374,7 @@ export interface VorschlagZeile {
   steuer: string;
 }
 
-const STEUER_ANZEIGE: Partial<Record<string, string>> = { USt19: "19 %", USt7: "7 %" };
+const STEUER_ANZEIGE: Partial<Record<string, string>> = { USt19: "19 %", USt7: "7 %", USt0: "0 %" };
 
 /**
  * Was Direkt buchen auf eine Kategorie bucht, als Zeilen für die Oberfläche; die Umsatzsteuer steht als eigene Zeile. Mit

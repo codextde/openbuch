@@ -29,7 +29,7 @@ export {
 } from "./tokens.ts";
 export { recentMcpCalls, recordMcpCall } from "./aufrufe.ts";
 export { assistantName, assistantReference, createdByAssistant } from "./entwurf-herkunft.ts";
-export { BANKABRUF_TOOLS } from "./bankabruf.ts";
+export { alleKontenAbrufen, BANKABRUF_TOOLS, kontenAbrufbar } from "./bankabruf.ts";
 export { MCP_TOOLS } from "./tools.ts";
 export { euro, link, type McpWriteTool, writeTool, type WriteToolContext } from "./werkzeug.ts";
 export {

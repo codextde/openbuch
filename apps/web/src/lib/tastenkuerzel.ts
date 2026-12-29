@@ -13,6 +13,8 @@ export const PALETTE_KUERZEL: readonly Taste[] = ["mod", "K"];
 export const PALETTE_ALT_KUERZEL: readonly Taste[] = ["/"];
 /** Seitenleiste ein- und ausklappen, wie in VS Code; B liegt auf ISO-DE ohne Umschalt */
 export const EINKLAPP_KUERZEL: readonly Taste[] = ["mod", "B"];
+/** Beträge ausblenden und wieder zeigen (lib/privatmodus.ts) */
+export const PRIVAT_KUERZEL: readonly Taste[] = ["mod", "."];
 /** Bucht den Beleg, auch aus einem Eingabefeld */
 export const BUCHEN_KUERZEL: readonly Taste[] = ["mod", "Enter"];
 /**
@@ -145,6 +147,11 @@ export const SEITENLEISTE_GRUPPE = {
   kuerzel: { einklappen: { tasten: [EINKLAPP_KUERZEL], text: "Seitenleiste ein- und ausklappen" } },
 } as const satisfies KuerzelGruppe;
 
+export const PRIVAT_GRUPPE = {
+  titel: GLOBAL,
+  kuerzel: { umschalten: { tasten: [PRIVAT_KUERZEL], text: "Beträge ausblenden und wieder zeigen", imFeld: true, imDialog: true } },
+} as const satisfies KuerzelGruppe;
+
 export const UEBERSICHT_GRUPPE = {
   titel: GLOBAL,
   kuerzel: { zeigen: { tasten: [UEBERSICHT_KUERZEL], text: "Tastenkürzel anzeigen" } },
@@ -167,6 +174,7 @@ export const KUERZEL_GRUPPEN: readonly KuerzelGruppe[] = [
   WORT_GRUPPE,
   SUCHE_GRUPPE,
   SEITENLEISTE_GRUPPE,
+  PRIVAT_GRUPPE,
   UEBERSICHT_GRUPPE,
 ];
 
