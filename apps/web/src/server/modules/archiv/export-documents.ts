@@ -13,6 +13,7 @@ import { RECHNUNGSVERRECHNUNGEN_HEADER, rechnungsVerrechnungenFuerArchiv, VERREC
 import type { ArchiveFile } from "./export-zip.ts";
 import { groupBy } from "./group-by.ts";
 import { yearEnd, yearStart } from "./jahr.ts";
+import { weitereBelegdateien } from "./openbuch/weitere-dateien.ts";
 
 // Belege des Jahresarchivs und die Verrechnungen von Belegen und Rechnungen
 
@@ -110,6 +111,7 @@ export async function* documentFiles(
     compress: true,
   };
   yield* hospitalityFiles(imArchiv, problems);
+  yield* weitereBelegdateien(imArchiv, problems);
   yield* settlementFiles(year, documentPaths, invoiceNumbers);
   return documentPaths;
 }

@@ -3,7 +3,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { footerAction, pickOption } from "./pick-option.ts";
 import { bestaetigen, fristenOeffnen, umzugSchritt } from "./einrichtung.ts";
 import { editorAbschnittOeffnen } from "./editor-abschnitte.ts";
-import { ANONYMOUS, chunks, currentYear, fakeEigeneSeite, firstLink, SESSION, USER } from "./daten.ts";
+import { ANONYMOUS, BELEG_GRUNDBESTAND, chunks, currentYear, fakeEigeneSeite, firstLink, SESSION, USER } from "./daten.ts";
 import { warteAufHydrierung } from "./warten.ts";
 
 /**
@@ -408,6 +408,14 @@ for (const theme of THEMES) {
     expect(await axe(page), "Offene Rechnungen").toEqual([]);
   });
 }
+
+// Gebuchter Beleg aus dem Grundbestand: Seine Seiten stehen fest; den Editor prüft openbuch-belege.spec.ts
+test("Seiten eines Belegs ohne axe-Verstöße", async ({ page }) => {
+  await withTheme(page, "wald");
+  const id = (await firstLink(page, BELEG_GRUNDBESTAND, /^\/belege\/[0-9a-f-]{36}$/))?.split("/").at(-1);
+  await open(page, `/belege/${id}/seiten`);
+  expect(await axe(page)).toEqual([]);
+});
 
 // Dauerbeleg aus dem Grundbestand mit angelegtem Beleg
 test("Dauerbeleg ohne axe-Verstöße", async ({ page }) => {

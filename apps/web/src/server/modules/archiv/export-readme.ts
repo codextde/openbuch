@@ -82,6 +82,9 @@ belege/bewirtung/        Nur wenn vorhanden: Bewirtungsbelege als PDF, Angaben u
 belege/bewirtung.csv     Nur wenn vorhanden: jede Fassung der Angaben zur Bewirtung
                          mit Anlass, Teilnehmern, Ort, Tag, Höhe und Trinkgeld,
                          dazu Person, Zeitpunkt und ob sie nach dem Buchen kam.
+belege/weitere/          Nur wenn vorhanden: weitere Dateien an Belegen und die
+                         Originale von Belegen, deren Seiten bearbeitet wurden;
+                         weitere-dateien.csv nennt Beleg, Art, Zeitpunkt und SHA-256.
 belege/verrechnungen.csv Nur wenn vorhanden: Verrechnungen zweier Eingangsbelege ohne
                          Zahlung (etwa eine Gutschrift gegen eine Rechnung), je
                          Verrechnung beide Seiten mit Datum, Betrag und Grund;
@@ -92,6 +95,8 @@ buchungen/journal.csv    Journal, eine Zeile je Buchungszeile (Konto, Soll, Habe
                          Steuerschlüssel, Bemessungsgrundlage bei Ist-Versteuerung an
                          der Zahlung, KOST1 und KOST2, an Steuerzeilen nur KOST1);
                          Stornos verweisen auf die Ursprungsbuchung.
+buchungen/dateien.csv    Nur wenn vorhanden: Dateien an Buchungen von Hand, die
+                         daneben im Ordner liegen, mit Buchungstext und SHA-256.
 anlagen/anlagenverzeichnis.csv
                          Anlagenverzeichnis des Jahres: Anschaffung, Buchwert am
                          Jahresanfang, Zugang, AfA, Abgang und Buchwert am Jahresende,

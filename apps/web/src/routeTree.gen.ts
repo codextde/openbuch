@@ -116,6 +116,7 @@ import { Route as ApiBankCallbackRouteImport } from './routes/api/bank/callback'
 import { Route as ApiBankauszugIdRouteImport } from './routes/api/bankauszug/$id'
 import { Route as ApiBankbelegIdRouteImport } from './routes/api/bankbeleg/$id'
 import { Route as ApiBelegIdRouteImport } from './routes/api/beleg/$id'
+import { Route as ApiBelegdateiIdRouteImport } from './routes/api/belegdatei/$id'
 import { Route as ApiBelegeTeilenRouteImport } from './routes/api/belege/teilen'
 import { Route as ApiBetreiberDateiRouteImport } from './routes/api/betreiber.$datei'
 import { Route as ApiBewirtungsbelegIdRouteImport } from './routes/api/bewirtungsbeleg/$id'
@@ -162,6 +163,7 @@ import { Route as AppArchivAuftragIdRouteImport } from './routes/_app/archiv/auf
 import { Route as AppArchivBelegIdRouteImport } from './routes/_app/archiv/beleg.$id'
 import { Route as AppAuswertungenLiquiditaetRueckblickRouteImport } from './routes/_app/auswertungen_.liquiditaet_.rueckblick'
 import { Route as AppBankVerbindenAnbieterRouteImport } from './routes/_app/bank_.verbinden.$anbieter'
+import { Route as AppBelegeIdSeitenRouteImport } from './routes/_app/belege/$id_.seiten'
 import { Route as AppKontakteIdOffeneRechnungenRouteImport } from './routes/_app/kontakte/$id_.offene-rechnungen'
 import { Route as AppLohnAnmeldungIndexRouteImport } from './routes/_app/lohn/anmeldung.index'
 import { Route as AppLohnAnmeldungZeitraumRouteImport } from './routes/_app/lohn/anmeldung.$zeitraum'
@@ -743,6 +745,11 @@ const ApiBelegIdRoute = ApiBelegIdRouteImport.update({
   path: '/api/beleg/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBelegdateiIdRoute = ApiBelegdateiIdRouteImport.update({
+  id: '/api/belegdatei/$id',
+  path: '/api/belegdatei/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBelegeTeilenRoute = ApiBelegeTeilenRouteImport.update({
   id: '/api/belege/teilen',
   path: '/api/belege/teilen',
@@ -978,6 +985,11 @@ const AppBankVerbindenAnbieterRoute =
     path: '/bank/verbinden/$anbieter',
     getParentRoute: () => AppRoute,
   } as any)
+const AppBelegeIdSeitenRoute = AppBelegeIdSeitenRouteImport.update({
+  id: '/belege/$id_/seiten',
+  path: '/belege/$id/seiten',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppKontakteIdOffeneRechnungenRoute =
   AppKontakteIdOffeneRechnungenRouteImport.update({
     id: '/kontakte/$id_/offene-rechnungen',
@@ -1256,6 +1268,7 @@ export interface FileRoutesByFullPath {
   '/api/bankauszug/$id': typeof ApiBankauszugIdRoute
   '/api/bankbeleg/$id': typeof ApiBankbelegIdRoute
   '/api/beleg/$id': typeof ApiBelegIdRoute
+  '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
@@ -1319,6 +1332,7 @@ export interface FileRoutesByFullPath {
   '/archiv/beleg/$id': typeof AppArchivBelegIdRoute
   '/auswertungen/liquiditaet/rueckblick': typeof AppAuswertungenLiquiditaetRueckblickRoute
   '/bank/verbinden/$anbieter': typeof AppBankVerbindenAnbieterRoute
+  '/belege/$id/seiten': typeof AppBelegeIdSeitenRoute
   '/kontakte/$id/offene-rechnungen': typeof AppKontakteIdOffeneRechnungenRoute
   '/lohn/anmeldung/$zeitraum': typeof AppLohnAnmeldungZeitraumRoute
   '/lohn/bescheinigung/$jahr': typeof AppLohnBescheinigungJahrRoute
@@ -1443,6 +1457,7 @@ export interface FileRoutesByTo {
   '/api/bankauszug/$id': typeof ApiBankauszugIdRoute
   '/api/bankbeleg/$id': typeof ApiBankbelegIdRoute
   '/api/beleg/$id': typeof ApiBelegIdRoute
+  '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
@@ -1506,6 +1521,7 @@ export interface FileRoutesByTo {
   '/archiv/beleg/$id': typeof AppArchivBelegIdRoute
   '/auswertungen/liquiditaet/rueckblick': typeof AppAuswertungenLiquiditaetRueckblickRoute
   '/bank/verbinden/$anbieter': typeof AppBankVerbindenAnbieterRoute
+  '/belege/$id/seiten': typeof AppBelegeIdSeitenRoute
   '/kontakte/$id/offene-rechnungen': typeof AppKontakteIdOffeneRechnungenRoute
   '/lohn/anmeldung/$zeitraum': typeof AppLohnAnmeldungZeitraumRoute
   '/lohn/bescheinigung/$jahr': typeof AppLohnBescheinigungJahrRoute
@@ -1632,6 +1648,7 @@ export interface FileRoutesById {
   '/api/bankauszug/$id': typeof ApiBankauszugIdRoute
   '/api/bankbeleg/$id': typeof ApiBankbelegIdRoute
   '/api/beleg/$id': typeof ApiBelegIdRoute
+  '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
@@ -1695,6 +1712,7 @@ export interface FileRoutesById {
   '/_app/archiv/beleg/$id': typeof AppArchivBelegIdRoute
   '/_app/auswertungen_/liquiditaet_/rueckblick': typeof AppAuswertungenLiquiditaetRueckblickRoute
   '/_app/bank_/verbinden/$anbieter': typeof AppBankVerbindenAnbieterRoute
+  '/_app/belege/$id_/seiten': typeof AppBelegeIdSeitenRoute
   '/_app/kontakte/$id_/offene-rechnungen': typeof AppKontakteIdOffeneRechnungenRoute
   '/_app/lohn/anmeldung/$zeitraum': typeof AppLohnAnmeldungZeitraumRoute
   '/_app/lohn/bescheinigung/$jahr': typeof AppLohnBescheinigungJahrRoute
@@ -1821,6 +1839,7 @@ export interface FileRouteTypes {
     | '/api/bankauszug/$id'
     | '/api/bankbeleg/$id'
     | '/api/beleg/$id'
+    | '/api/belegdatei/$id'
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
@@ -1884,6 +1903,7 @@ export interface FileRouteTypes {
     | '/archiv/beleg/$id'
     | '/auswertungen/liquiditaet/rueckblick'
     | '/bank/verbinden/$anbieter'
+    | '/belege/$id/seiten'
     | '/kontakte/$id/offene-rechnungen'
     | '/lohn/anmeldung/$zeitraum'
     | '/lohn/bescheinigung/$jahr'
@@ -2008,6 +2028,7 @@ export interface FileRouteTypes {
     | '/api/bankauszug/$id'
     | '/api/bankbeleg/$id'
     | '/api/beleg/$id'
+    | '/api/belegdatei/$id'
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
@@ -2071,6 +2092,7 @@ export interface FileRouteTypes {
     | '/archiv/beleg/$id'
     | '/auswertungen/liquiditaet/rueckblick'
     | '/bank/verbinden/$anbieter'
+    | '/belege/$id/seiten'
     | '/kontakte/$id/offene-rechnungen'
     | '/lohn/anmeldung/$zeitraum'
     | '/lohn/bescheinigung/$jahr'
@@ -2196,6 +2218,7 @@ export interface FileRouteTypes {
     | '/api/bankauszug/$id'
     | '/api/bankbeleg/$id'
     | '/api/beleg/$id'
+    | '/api/belegdatei/$id'
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
@@ -2259,6 +2282,7 @@ export interface FileRouteTypes {
     | '/_app/archiv/beleg/$id'
     | '/_app/auswertungen_/liquiditaet_/rueckblick'
     | '/_app/bank_/verbinden/$anbieter'
+    | '/_app/belege/$id_/seiten'
     | '/_app/kontakte/$id_/offene-rechnungen'
     | '/_app/lohn/anmeldung/$zeitraum'
     | '/_app/lohn/bescheinigung/$jahr'
@@ -2329,6 +2353,7 @@ export interface RootRouteChildren {
   ApiBankauszugIdRoute: typeof ApiBankauszugIdRoute
   ApiBankbelegIdRoute: typeof ApiBankbelegIdRoute
   ApiBelegIdRoute: typeof ApiBelegIdRoute
+  ApiBelegdateiIdRoute: typeof ApiBelegdateiIdRoute
   ApiBelegeTeilenRoute: typeof ApiBelegeTeilenRoute
   ApiBetreiberDateiRoute: typeof ApiBetreiberDateiRoute
   ApiBewirtungsbelegIdRoute: typeof ApiBewirtungsbelegIdRoute
@@ -3141,6 +3166,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBelegIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/belegdatei/$id': {
+      id: '/api/belegdatei/$id'
+      path: '/api/belegdatei/$id'
+      fullPath: '/api/belegdatei/$id'
+      preLoaderRoute: typeof ApiBelegdateiIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/belege/teilen': {
       id: '/api/belege/teilen'
       path: '/api/belege/teilen'
@@ -3463,6 +3495,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBankVerbindenAnbieterRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/belege/$id_/seiten': {
+      id: '/_app/belege/$id_/seiten'
+      path: '/belege/$id/seiten'
+      fullPath: '/belege/$id/seiten'
+      preLoaderRoute: typeof AppBelegeIdSeitenRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/kontakte/$id_/offene-rechnungen': {
       id: '/_app/kontakte/$id_/offene-rechnungen'
       path: '/kontakte/$id/offene-rechnungen'
@@ -3776,6 +3815,7 @@ interface AppRouteChildren {
   AppArchivBelegIdRoute: typeof AppArchivBelegIdRoute
   AppAuswertungenLiquiditaetRueckblickRoute: typeof AppAuswertungenLiquiditaetRueckblickRoute
   AppBankVerbindenAnbieterRoute: typeof AppBankVerbindenAnbieterRoute
+  AppBelegeIdSeitenRoute: typeof AppBelegeIdSeitenRoute
   AppKontakteIdOffeneRechnungenRoute: typeof AppKontakteIdOffeneRechnungenRoute
   AppLohnAnmeldungZeitraumRoute: typeof AppLohnAnmeldungZeitraumRoute
   AppLohnBescheinigungJahrRoute: typeof AppLohnBescheinigungJahrRoute
@@ -3873,6 +3913,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAuswertungenLiquiditaetRueckblickRoute:
     AppAuswertungenLiquiditaetRueckblickRoute,
   AppBankVerbindenAnbieterRoute: AppBankVerbindenAnbieterRoute,
+  AppBelegeIdSeitenRoute: AppBelegeIdSeitenRoute,
   AppKontakteIdOffeneRechnungenRoute: AppKontakteIdOffeneRechnungenRoute,
   AppLohnAnmeldungZeitraumRoute: AppLohnAnmeldungZeitraumRoute,
   AppLohnBescheinigungJahrRoute: AppLohnBescheinigungJahrRoute,
@@ -3943,6 +3984,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBankauszugIdRoute: ApiBankauszugIdRoute,
   ApiBankbelegIdRoute: ApiBankbelegIdRoute,
   ApiBelegIdRoute: ApiBelegIdRoute,
+  ApiBelegdateiIdRoute: ApiBelegdateiIdRoute,
   ApiBelegeTeilenRoute: ApiBelegeTeilenRoute,
   ApiBetreiberDateiRoute: ApiBetreiberDateiRoute,
   ApiBewirtungsbelegIdRoute: ApiBewirtungsbelegIdRoute,

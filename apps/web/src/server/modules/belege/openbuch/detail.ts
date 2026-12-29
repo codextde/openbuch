@@ -2,6 +2,8 @@ import type { schema } from "../../../db/index.ts";
 import { type ERechnungAmBeleg, eRechnungAmBeleg } from "./e-rechnung.ts";
 import { moeglicherVorgaenger } from "./ersetzen.ts";
 import { anforderungen } from "./korrektur-anfordern.ts";
+import { belegOriginale, seitenHindernis } from "./seiten.ts";
+import { weitereDateien } from "./weitere-dateien.ts";
 
 /** Was OpenBuch auf der Belegseite dazulegt. Eine Datei, die sich nicht lesen lässt, hält die Seite nicht auf. */
 export async function belegZusatz(doc: typeof schema.documents.$inferSelect) {
@@ -12,5 +14,8 @@ export async function belegZusatz(doc: typeof schema.documents.$inferSelect) {
     }),
     anforderungen: await anforderungen(doc.id),
     vorgaenger: await moeglicherVorgaenger(doc),
+    dateien: await weitereDateien(doc.id),
+    originale: await belegOriginale(doc.id),
+    seitenBearbeitbar: seitenHindernis(doc) === null && (doc.mimeType === "application/pdf" || doc.mimeType.startsWith("image/")),
   };
 }

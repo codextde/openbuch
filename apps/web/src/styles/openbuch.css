@@ -30,3 +30,25 @@
 /* Dateien an einer Buchung von Hand */
 .buchung-dateien { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .buchung-dateien ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+
+/* Weitere Dateien am Beleg */
+.beleg-dateien { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-size: 14px; }
+.beleg-dateien > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.beleg-dateien > li:first-child { border-top: 0; padding-top: 0; }
+.beleg-dateien > li > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+
+/* Seiten eines Belegs ordnen */
+.seiten-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.seiten-kopf h2 { margin: 0; }
+.seiten-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); gap: 24px 16px; }
+.seiten-raster > li { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.seiten-raster:not(.seiten-raster-weg) > li { cursor: grab; }
+.seiten-bild { display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: var(--line-soft); }
+.seiten-bild img { max-width: 92%; max-height: 92%; object-fit: contain; background: #fff; }
+.seiten-raster-weg .seiten-bild { opacity: 0.55; }
+.seiten-name { text-align: center; overflow-wrap: anywhere; }
+.seiten-knoepfe { display: flex; }
+@media (max-width: 480px) { .seiten-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Aktionen für markierte Belege, am oberen Rand sichtbar, solange die Liste rollt */
+.sammelleiste { position: sticky; top: calc(var(--below-head) + 8px); z-index: 3; }

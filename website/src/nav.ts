@@ -110,6 +110,7 @@ export const nav: Nav = [
         items: [
           ["belege-hochladen", "Hochladen und REST-API"],
           ["belege-ohne-rechnung", "Ohne Rechnung"],
+          ["belege-dateien", "Dateien und Seiten"],
           ["belege-email", "Per E-Mail"],
           ["belege-e-rechnung", "E-Rechnung und GiroCode"],
           ["belege-ki", "KI-Auslesung"],

@@ -22,6 +22,7 @@ import { getDocumentTextHits, getDocuments } from "../../../server/functions/doc
 import belegeStyles from "../../../styles/belege.css?url";
 import styles from "../../../styles/dokument-vorschau.css?url";
 import { auslesungAktiv } from "./-auslesung-aktiv.ts";
+import { Sammelleiste } from "../../../openbuch/belege/Sammelleiste.tsx";
 import { AuslesungLeiste, useAuslesung } from "./-belege-auslesung.tsx";
 import { BelegTabelle } from "./-belege-tabelle.tsx";
 
@@ -159,7 +160,6 @@ function DocumentsPage() {
   const treffer = imBrowser ? shown.length : anzahl.treffer;
   // Neu auslesen in der Reihenfolge, die die Liste gerade zeigt (#1735)
   const auslesung = useAuslesung(shown);
-  const markieren = inhaber && aiAvailable;
   useAuffrischen(auslesungAktiv(queue, documents));
   // Sortierung ist kein Filter und bleibt; was im Feld steht und noch nicht in der Adresse, leert der Klick
   const zuruecksetzen = (
@@ -220,7 +220,17 @@ function DocumentsPage() {
           />
         </FilterLeiste>
       )}
-      {markieren && <AuslesungLeiste queue={queue} a={auslesung} />}
+      {inhaber && aiAvailable && <AuslesungLeiste queue={queue} a={auslesung} />}
+      {inhaber && (
+        <Sammelleiste
+          belege={shown}
+          marked={auslesung.marked}
+          leeren={() => auslesung.markieren([])}
+          alle={() => auslesung.markieren(auslesung.markierbar)}
+          kontenrahmen={kontenrahmen}
+          neuAuslesen={aiAvailable && auslesung.lesbarMarkiert.length > 0 ? () => void auslesung.neuAuslesen(auslesung.lesbarMarkiert) : null}
+        />
+      )}
       <section className="card" aria-label="Belegliste">
         {anzahl.alle === 0 ? (
           <BelegeLeer filter={undefined} inhaber={inhaber} hatPostfach={Boolean(inbox)} />
@@ -235,7 +245,7 @@ function DocumentsPage() {
             Kein Beleg passt zu „{imBrowser ? query : geladeneSuche}“{filter ? ` unter „${filterName(filter)}“` : ""}. {zuruecksetzen}
           </p>
         ) : (
-          <BelegTabelle belege={shown} sort={sort} dir={dir ?? "ab"} kontenrahmen={kontenrahmen} auslesung={markieren ? auslesung : null} rolle={user.role} />
+          <BelegTabelle belege={shown} sort={sort} dir={dir ?? "ab"} kontenrahmen={kontenrahmen} auslesung={inhaber ? auslesung : null} rolle={user.role} />
         )}
         {shown.length > 0 && documents.length < anzahl.treffer && (
           <p className="muted small" style={{ margin: "12px 0 0" }}>

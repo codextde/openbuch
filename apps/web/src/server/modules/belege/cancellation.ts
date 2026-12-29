@@ -28,6 +28,7 @@ import {
   type Belegposition,
 } from "./positionen.ts";
 import { cancellationInputSchema, type CancellationInput } from "./cancellation-input.ts";
+import { weitereDateienUebernehmen } from "./openbuch/weitere-dateien.ts";
 import { objectionDate, objectionReason, selfBillingNumber } from "./self-billing-lookup.ts";
 
 /*
@@ -390,6 +391,7 @@ export async function reenterDocument(actor: string, id: string): Promise<string
       }
       await schreibePositionen(tx, created!.id, ohnePlatz(positionen));
       await copyHospitality(tx, id, created!.id, positionen);
+      await weitereDateienUebernehmen(tx, id, { id: created!.id, sha256: d.sha256 });
       return created!.id;
     });
   } catch (error) {

@@ -11,6 +11,7 @@ import type { DocumentInput } from "./beleg-schema.ts";
 import { updateDocumentIn } from "./beleg-speichern.ts";
 import { findDocumentByReference, type DocumentReference } from "./external-reference.ts";
 import { vorgabePosition } from "./kostenstellen-vorgabe.ts";
+import { belegMitWeitererDatei } from "./openbuch/weitere-dateien.ts";
 import { schreibePositionen, sperreKostenstellen } from "./positionen.ts";
 
 /**
@@ -24,7 +25,7 @@ async function latestWithFile(tx: Tx, sha256: string): Promise<string | null> {
     .where(and(eq(schema.documents.sha256, sha256), isNull(schema.documents.recurringDocumentId)))
     .orderBy(desc(schema.documents.uploadedAt))
     .limit(1);
-  return row?.id ?? null;
+  return row?.id ?? belegMitWeitererDatei(tx, sha256);
 }
 
 export interface UploadResult {

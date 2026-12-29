@@ -44,6 +44,20 @@ Ohne Wahl öffnet die Liste mit **Zu prüfen**, solange dort Belege warten, sons
 
 Filter, Suche, Zeitraum und Sortierung stehen in der Adresse; ein Link zeigt dieselbe Liste.
 
+## Mehrere Belege auf einmal
+
+Markierst du Belege über das Kästchen am Zeilenanfang, erscheint über der Liste eine Leiste:
+
+| Aktion | gilt für |
+| --- | --- |
+| **Neu auslesen** | offene Belege, die die [KI](belege-ki.md) lesen kann |
+| **Kategorie setzen** | offene Belege mit Betrag, die nicht auf mehrere Kategorien verteilt sind |
+| **Zusammenlegen** | offene Belege, siehe [Belege zusammenlegen](belege-dateien.md#belege-zusammenlegen) |
+| **Ablegen** | offene Belege, die kein Buchungsbeleg sind |
+| **Löschen** | ungebuchte Belege |
+
+Was nicht geht, bleibt unverändert; die Meldung nennt den Beleg und den Grund.
+
 ## Als ZIP herunterladen
 
 **Als ZIP herunterladen (14)** über der Liste packt alle Belege, die der Filter gerade findet, etwa die eines Lieferanten aus einem Quartal für einen Förderantrag.
@@ -53,7 +67,7 @@ Filter, Suche, Zeitraum und Sortierung stehen in der Adresse; ein Link zeigt die
 - **Ohne Steuer und Betrag:** Bei § 13b und innergemeinschaftlichem Erwerb steht dort wie auf dem Beleg keine Steuer; abgelegte Belege und Verträge stehen ohne Betrag da.
 - **Ungebuchte** kommen mit; ohne Belegdatum beginnt der Name mit `ohne-Datum`.
 
-Mit **Original herunterladen** im Menü **⋯** bekommst du die Datei so zurück, wie du sie hochgeladen hast. Für XML und HEIC zeigt Haben keine Vorschau, sondern einen Link zum Öffnen der Datei.
+Mit **Original herunterladen** im Menü **⋯** bekommst du die Datei so zurück, wie du sie hochgeladen hast. Hat ein Beleg [weitere Dateien](belege-dateien.md), liegen sie als `Anlage-1`, `Anlage-2` daneben.
 
 ## Status
 

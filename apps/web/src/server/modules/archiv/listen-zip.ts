@@ -14,6 +14,8 @@ import { type ArchiveFile, toReadableStream, zipArchive } from "./export-zip.ts"
 export interface ListenDatei {
   endung: string;
   inhalt: Uint8Array;
+  /** Hinter dem Namen des Eintrags, wo mehrere Dateien dieselbe Endung haben, etwa „Anlage-1“ */
+  zusatz?: string;
 }
 
 export interface ListenEintrag {
@@ -64,7 +66,7 @@ async function* listenDateien(eintraege: readonly ListenEintrag[], csvName: stri
     const dateien = await lies(eintrag);
     // Frei ist der Name für alle Endungen zugleich, damit PDF und XML einer Rechnung gleich heißen
     const stamm = dateien?.length ? uniquePath(vergeben, dateiname(eintrag)).slice(0, -".pdf".length) : "";
-    const benannt = (dateien ?? []).map((datei) => ({ ...datei, path: `${stamm}.${datei.endung}` }));
+    const benannt = (dateien ?? []).map((datei) => ({ ...datei, path: `${stamm}${datei.zusatz ? `-${datei.zusatz}` : ""}.${datei.endung}` }));
     for (const { path, inhalt, endung } of benannt) yield { path, content: inhalt, compress: endung === "xml" };
     const vermerk = dateien === null ? "Datei nicht lesbar" : benannt.map((datei) => datei.path).join(" | ") || "keine Datei";
     zeilen.push([eintrag.nummer, eintrag.datum, eintrag.name, money(eintrag.net), money(eintrag.tax), money(eintrag.gross), vermerk]);
