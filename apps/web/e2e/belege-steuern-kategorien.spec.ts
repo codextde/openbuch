@@ -77,7 +77,9 @@ test("Beleg prüfen: Kategorie per Suche wählen, auch ohne Umlaute, mit Tastatu
   // Stichwörter, die nicht im Namen stehen („Karton“, „Eingangsfracht“, „Einfuhrzoll“, „Müll“), prüft CategoryCombobox.test.ts
   // Mehrere Wörter in beliebiger Reihenfolge, gewählt per Klick
   await kategorie.fill("leasing kfz");
-  await trefferliste(page).getByRole("option", { name: "Kfz: Leasing" }).click();
+  await trefferliste(page)
+    .getByRole("option", { name: /^Kfz: Leasing \(/ })
+    .click();
   await expect(kategorie).toHaveValue(kategorieName("kfzLeasing"));
   // Ohne Treffer sagt die Liste es; wer die Eingabe stehen lässt, behält die bisherige Kategorie
   await kategorie.fill("xyz");

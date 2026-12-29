@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { axeVerstoesse, dkb, durchlaufSeite, einrichten } from "./einrichtung.ts";
 import { currentDay } from "./daten.ts";
-import { umsatzWaehlen } from "./bank-panel.ts";
+import { direktBuchen, umsatzWaehlen } from "./bank-panel.ts";
 import { HANDY } from "./kopfzeile.ts";
 import { pickOption } from "./pick-option.ts";
 import { gehe, mitServerAufrufen } from "./warten.ts";
@@ -86,10 +86,14 @@ test("Bankabgleich schlägt die Zahlung ans Finanzamt vor", async () => {
     .join(";");
   const auszug = `\uFEFF"Girokonto";"DE12 1203 0000 1234 5678 90"\n""\n${spalten}\n${lastschrift}\n`;
   await page.getByLabel("Kontoauszugsdateien").setInputFiles({ name: "auszug.csv", mimeType: "text/csv", buffer: Buffer.from(auszug) });
-  const umsatz = page.getByRole("button", { name: /Finanzamt Regensburg/ }).first();
+  const umsatz = page.locator(".tx-row").filter({ hasText: "Finanzamt Regensburg" });
   await expect(umsatz).toBeVisible();
   await umsatzWaehlen(umsatz);
-  await mitServerAufrufen(page, () => page.getByRole("button", { name: "Buchen", exact: true }).click());
+  // „Direkt buchen“ ist mit der Lohnsteuer aus der Buchung vorbelegt
+  const panel = page.getByRole("complementary", { name: "Zuordnung" });
+  await direktBuchen(panel);
+  await expect(panel.getByLabel("Buchen als")).toHaveValue("lohnsteuer");
+  await mitServerAufrufen(page, () => panel.getByRole("button", { name: "Buchen", exact: true }).click());
   await gehe(page, "/lohn/buchungen");
   await page.getByRole("link", { name: titel(vormonat) }).click();
   await expect(page.getByRole("region", { name: "Zu zahlen" }).getByRole("row", { name: /Lohnsteuer/ })).toContainText("Bezahlt");
@@ -143,7 +147,7 @@ test("Kategorien mit Erklärung: finden, übernehmen, als Liste laden", async ()
   await page.getByRole("button", { name: "Alle Kategorien mit Erklärung" }).click();
   const fenster = page.getByRole("dialog", { name: "Alle Kategorien" });
   await fenster.getByRole("searchbox", { name: "Kategorien durchsuchen" }).fill("Benzin");
-  const tanken = fenster.getByRole("button", { name: /Laden, Tanken, Wartung/ });
+  const tanken = fenster.locator(".kategorie-kopf").filter({ hasText: "Laden, Tanken, Wartung" });
   await tanken.click();
   await expect(tanken).toHaveAttribute("aria-expanded", "true");
   await expect(fenster.getByText("SKR03 4530 · SKR04 6530")).toBeVisible();
