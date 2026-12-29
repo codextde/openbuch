@@ -1,5 +1,5 @@
 import { invoiceListStatus, invoiceOpen, legacyReferencedInvoiceId, type InvoiceListStatus } from "@haben/core";
-import { and, asc, desc, eq, lte, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte, sql, type SQL } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { rechnungSuchbetraege } from "../../db/suchbetraege.ts";
 import { invoiceDocumentTotals } from "./invoice-taxes.ts";
@@ -102,6 +102,9 @@ export function listInvoices(today: string, id?: string, q: Db | Tx = db, bis?: 
 export function listInvoicesOfContact(today: string, contactId: string, q: Db | Tx = db) {
   return selectInvoiceList(today, eq(heutigerKontakt(schema.invoices.id, schema.invoices.contactId), contactId), q);
 }
+
+/** Einzelne Rechnungen mit dem Stand der Liste, etwa für eine Seite der Zeitleiste am Kontakt */
+export const listInvoicesByIds = (today: string, ids: readonly string[]) => selectInvoiceList(today, inArray(schema.invoices.id, [...ids]));
 
 /** Spalten der Rechnungsliste; die Schnellsuche liest dieselben (search.ts) */
 export const invoiceListFields = {

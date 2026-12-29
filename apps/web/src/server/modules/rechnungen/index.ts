@@ -197,7 +197,16 @@ export { dunExternalInvoice, dunningStatus, type ExternalDunningInput, type ZuMa
 export { contactNumbering, numbering, setNextNumber } from "./invoice-numbering.ts";
 export { empfaengerVon, type EmpfaengerEingabe } from "./beleg-empfaenger.ts";
 export { belegKontaktZuordnen } from "./beleg-zuordnen.ts";
-export { getInvoice, invoiceSummary, listInvoices, listInvoicesOfContact, type Invoice, type InvoiceLine, type InvoiceListStatus } from "./invoices.ts";
+export {
+  getInvoice,
+  invoiceSummary,
+  listInvoices,
+  listInvoicesByIds,
+  listInvoicesOfContact,
+  type Invoice,
+  type InvoiceLine,
+  type InvoiceListStatus,
+} from "./invoices.ts";
 export { confirmationPdf, OrderDocumentError } from "./order-documents.ts";
 export { DeliveryNoteError, DeliveryNoteLockedError } from "./delivery-note-error.ts";
 export { cancelDeliveryNote, correctDeliveryNote } from "./delivery-note-changes.ts";
@@ -245,6 +254,7 @@ export { lockQuote } from "./quote-lock.ts";
 export { quoteDraftSchema } from "./quote-draft-schema.ts";
 export { createQuoteDraft, createQuoteDraftInTransaction, deleteQuoteDraft, newQuoteDefaults, updateQuoteDraft } from "./quote-drafts.ts";
 export { QuoteError } from "./quote-error.ts";
+export { angebotsStaende } from "./angebots-staende.ts";
 export { expiringQuotes, quoteReminderProblemOf } from "./quote-reminder.ts";
 export { findQuoteIdByReference, getQuote, invoiceEditorQuotes, listQuotes, quoteStatus, type QuoteListStatus } from "./quotes-read.ts";
 export { copyQuote, finalizeQuote, loadQuotePdf, quoteIssues, quoteToInvoice } from "./quotes.ts";

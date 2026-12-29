@@ -3,6 +3,7 @@ import type { PgColumn } from "drizzle-orm/pg-core";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { dauereinnahmen } from "../../db/openbuch/belege.ts";
 import { belegKontakte, kontaktAliase, kontaktangaben, lieferantenErkennung } from "../../db/openbuch/kontakte.ts";
+import { aufgaben } from "../../db/openbuch/kontaktpflege.ts";
 
 /*
  * Was beim Zusammenführen zweier Kontakte zum bleibenden wandert (kontakte-zusammenfuehren.ts) und was stehen bleibt:
@@ -37,6 +38,7 @@ export const WANDERT: Verweis[] = [
   { label: "Weiterberechnungen", spalte: schema.documentRecharges.contactId, nur: nichtAbgerechnet(schema.documentRecharges.invoiceId) },
   { label: "Ansprechpartner", spalte: schema.contactPersons.contactId },
   { label: "Notizen", spalte: schema.contactNotes.contactId },
+  { label: "Aufgaben", spalte: aufgaben.contactId },
   { label: "Unterlagen", spalte: schema.contactFiles.contactId, jeKontaktEinmal: schema.contactFiles.sha256 },
   { label: "Tags", spalte: schema.contactTags.contactId, jeKontaktEinmal: schema.contactTags.tagId },
   { label: "Textbausteine", spalte: schema.textBlocks.contactId },

@@ -10,6 +10,34 @@
         "function": "public.haben_openbuch_ruecknahme_bleibt()"
       },
       {
+        "table": "public.openbuch_aufgaben",
+        "name": "openbuch_aufgaben_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_aufgaben_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_aufgaben FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_aufgaben",
+        "name": "openbuch_aufgaben_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_aufgaben_no_truncate BEFORE TRUNCATE ON public.openbuch_aufgaben FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_aufgaben_verworfen",
+        "name": "openbuch_aufgaben_verworfen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_aufgaben_verworfen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_aufgaben_verworfen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_aufgaben_verworfen",
+        "name": "openbuch_aufgaben_verworfen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_aufgaben_verworfen_no_truncate BEFORE TRUNCATE ON public.openbuch_aufgaben_verworfen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_bank_regeln",
         "name": "openbuch_bank_regeln_audit",
         "enabled": "O",
@@ -21,6 +49,20 @@
         "name": "openbuch_bank_regeln_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_bank_regeln_no_truncate BEFORE TRUNCATE ON public.openbuch_bank_regeln FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_bankabruf",
+        "name": "openbuch_bankabruf_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_bankabruf_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_bankabruf FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_bankabruf",
+        "name": "openbuch_bankabruf_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_bankabruf_no_truncate BEFORE TRUNCATE ON public.openbuch_bankabruf FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -423,6 +465,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_kommentare",
+        "name": "openbuch_kommentare_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kommentare_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_kommentare FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_kommentare",
+        "name": "openbuch_kommentare_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kommentare_no_truncate BEFORE TRUNCATE ON public.openbuch_kommentare FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_kontakt_aliase",
         "name": "openbuch_kontakt_aliase_audit",
         "enabled": "O",
@@ -721,6 +777,20 @@
         "name": "openbuch_quote_withdrawals_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_quote_withdrawals_no_truncate BEFORE TRUNCATE ON public.openbuch_quote_withdrawals FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_tag_links",
+        "name": "openbuch_tag_links_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_tag_links_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_tag_links FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_tag_links",
+        "name": "openbuch_tag_links_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_tag_links_no_truncate BEFORE TRUNCATE ON public.openbuch_tag_links FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {

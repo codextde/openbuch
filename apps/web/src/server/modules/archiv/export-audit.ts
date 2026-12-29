@@ -15,14 +15,16 @@ const UNTERLAGE = ["label", "filename", "sha256", "size"] as const;
 
 /**
  * Die Steuerberatung lädt das Archiv herunter und sieht Notizen am Kontakt (#2378), Unterlagen an Kontakt (#4066) und
- * Darlehen (#325) und die Angaben zu Mitarbeitern und ihren Kindern nicht; was darin steht, bleibt im Audit-Log. Auch
- * Prüfsumme und Größe der Datei fehlen.
+ * Darlehen (#325), interne Kommentare, Aufgaben und die Angaben zu Mitarbeitern und ihren Kindern nicht; was darin steht,
+ * bleibt im Audit-Log. Auch Prüfsumme und Größe der Datei fehlen.
  */
 const OWNER_ONLY: Record<string, readonly string[]> = {
   contact_notes: ["text"],
   contact_files: UNTERLAGE,
   loan_files: UNTERLAGE,
   openbuch_mitarbeiter: ["angaben"],
+  openbuch_kommentare: ["text"],
+  openbuch_aufgaben: ["titel", "text"],
 };
 
 function withoutSecrets(table: string, value: unknown): unknown {
