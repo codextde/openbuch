@@ -86,7 +86,7 @@ export function BelegHochladen() {
       )}
       <div role="status">
         {meldungen.length > 0 && (
-          <ul className="upload-messages">
+          <ul className="upload-messages" style={{ paddingLeft: 0 }}>
             {meldungen.map((m, i) => (
               <li key={i} className={`banner banner-${m.ok ? "ok" : "danger"}`}>
                 {m.text}

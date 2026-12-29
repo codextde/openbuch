@@ -322,6 +322,7 @@ export const MIT_DATEN_DATEIEN = [
   "nav-einfahrbar.spec.ts",
   "offene-posten.spec.ts",
   "openbuch-belege.spec.ts",
+  "openbuch-zugaenge.spec.ts",
   "planung.spec.ts",
   "planungen.spec.ts",
   "platzhalter.spec.ts",
