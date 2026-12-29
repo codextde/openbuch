@@ -12,11 +12,17 @@ export function codeAusLink(hash: string): string {
 export function useEinrichtungslink(uebernehmen: (code: string) => void): boolean {
   const [ausLink, setAusLink] = useState(false);
   useEffect(() => {
-    const code = codeAusLink(window.location.hash);
-    if (!code) return;
-    uebernehmen(code);
-    setAusLink(true);
-    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    const lesen = () => {
+      const code = codeAusLink(window.location.hash);
+      if (!code) return;
+      uebernehmen(code);
+      setAusLink(true);
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    };
+    lesen();
+    // Ist die Seite schon offen, lädt der Browser sie für einen Link mit anderem # nicht neu
+    window.addEventListener("hashchange", lesen);
+    return () => window.removeEventListener("hashchange", lesen);
   }, [uebernehmen]);
   return ausLink;
 }
