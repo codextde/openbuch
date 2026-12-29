@@ -8,6 +8,7 @@ description: >-
 
 Hier stellst du ein, bis wann dein Kunde zahlen soll. Weiter geht es mit:
 
+- [Zahlungsbedingungen mit Namen](zahlungsbedingungen.md)
 - [Zahlungskonto, GiroCode und Zahlungslink](rechnungen-zahlungswege.md)
 - [Per Lastschrift einziehen](rechnungen-lastschrift.md)
 - [Offene Posten senden und Raten vereinbaren](rechnungen-raten.md)

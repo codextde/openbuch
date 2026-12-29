@@ -12,7 +12,7 @@ import type { Detail } from "./-finales-angebot.tsx";
  * festschreiben, der Grund steht dann neben dem Link, über den man den Entwurf löscht.
  */
 export function QuoteHead({ data, busy, onCopy }: { data: Detail; busy: boolean; onCopy: (revision: boolean) => void }) {
-  const { quote, invoice, listStatus, revisions, billing, orderConfirmations } = data;
+  const { quote, extras, invoice, listStatus, revisions, billing, orderConfirmations } = data;
   const nextDraft = revisions.next?.status === "draft" ? revisions.next : null;
   const followUps = { invoice: billing.some((b) => !b.cancelled), orderConfirmation: orderConfirmations.length > 0 };
   const revisionProblem = quoteRevisionProblem(quote, followUps);
@@ -25,7 +25,9 @@ export function QuoteHead({ data, busy, onCopy }: { data: Detail; busy: boolean;
         </div>
         {/* Status neben der Überschrift wie bei der Rechnung: bleibt mit dem stehenden Kopf sichtbar */}
         <div className="title-with-status">
-          <h1>Angebot {quote.number}</h1>
+          <h1>
+            {extras.title || "Angebot"} {quote.number}
+          </h1>
           {/* Ohne replacedBy: Wodurch ersetzt, sagt der Link darunter */}
           <QuoteStatus quote={{ listStatus, validUntil: quote.validUntil, invoiceNumber: invoice?.number ?? null }} />
         </div>

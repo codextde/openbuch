@@ -36,6 +36,8 @@ export {
   type Article,
   type ArticleInput,
 } from "./articles.ts";
+export { artikelDatei, deleteArticles, setArticlesArchived } from "./artikel-liste.ts";
+export { vorschlagArtikelnummer } from "./artikelnummer.ts";
 export { ArticleImageError, checkArticleImage, knownArticleImages, loadArticleImage } from "./article-image.ts";
 export { searchStammdaten, type ArticleHit, type TextBlockHit } from "./search-catalog.ts";
 export {
@@ -92,7 +94,8 @@ export {
 export { lockContacts } from "./contact-sperre.ts";
 export { kommunikationSchema } from "./kommunikation.ts";
 export { extractionLimitsSchema, saveExtractionLimits, setExtractionPaused, type ExtractionLimitsInput } from "./ki-grenzen.ts";
-export { activeUnitLabels, articleOptions, editorArticles, editorContext, gestaltungFuerEditor, kontaktFuerRolle } from "./editor-context.ts";
+export { type Kontaktaenderung, kontaktaenderungen } from "./kontakt-stand.ts";
+export { activeUnitLabels, articleOptions, belegvorgaben, editorArticles, editorContext, gestaltungFuerEditor, kontaktFuerRolle } from "./editor-context.ts";
 export {
   bankverbindungAuswahl,
   bankverbindungNachIban,
@@ -146,6 +149,7 @@ export {
   contactsLastUsed,
   eInvoiceSupplier,
   listContactChoices,
+  listCustomerChoicesWithTerms,
   listCustomerChoicesWithCountry,
   listCustomerChoicesWithDelivery,
   listSupplierChoicesWithEInvoice,
@@ -384,4 +388,8 @@ export {
   saveGbrPartner,
   saveGbrShares,
 } from "./gbr.ts";
+export { archiviereZahlungsbedingung, belegbedingung, kontakteJeBedingung, listZahlungsbedingungen } from "./zahlungsbedingungen.ts";
+export { bedingungFuerKunden, setzeStandardbedingung, speichereZahlungsbedingung } from "./zahlungsbedingungen.ts";
+export { firmenPreisart, setzeFirmenPreisart } from "./zahlungsbedingungen.ts";
+export { alleKontaktVorgaben, kontaktVorgaben, kontaktVorgabenSchema, setzeKontaktVorgaben, speichereKontaktVorgaben } from "./zahlungsbedingungen.ts";
 export { lieferantennameLernen, lieferantennameVergessen, lieferantSuchen } from "./lieferant-suchen.ts";

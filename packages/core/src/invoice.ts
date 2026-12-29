@@ -1,6 +1,7 @@
 import { z } from "zod/mini";
 import type { Einheit } from "./einheit.ts";
-import { inBasisPoints, inCents, inMillis } from "./einheit-schema.ts";
+import type { ExactPrice } from "./exact-price.ts";
+import { inBasisPoints, inCents, inExactPrice, inMillis } from "./einheit-schema.ts";
 import { roundHalfAwayFromZero, taxIncluded, taxOf, type BasisPoints, type Cents } from "./money.ts";
 import { discountBasis, discountedLineAmount, netOf, splitDocumentDiscount, type Discount, type DocumentAllowance } from "./rabatt.ts";
 
@@ -34,6 +35,8 @@ export const invoiceLineInputSchema = z.object({
   // Feste (UNITS) oder eigene Einheit (#748); ob es die eigene gibt, prüft der Server
   unit: z.string().check(z.trim(), z.minLength(1, "Einheit fehlt"), z.maxLength(10, "Einheit höchstens 10 Zeichen")),
   unitPrice: inCents(z.int().check(z.minimum(-LINE_UNIT_PRICE_MAX), z.maximum(LINE_UNIT_PRICE_MAX))),
+  // Mehr als zwei Nachkommastellen (exact-price.ts); unitPrice ist dann der gerundete Preis
+  unitPriceExact: z.optional(z.nullable(inExactPrice(z.int()))),
   taxRate: inBasisPoints(z.literal(TAX_RATES)),
 });
 
@@ -102,6 +105,7 @@ export interface InvoiceCalculation {
 }
 
 type CalculationLine = { quantity: Millis; unitPrice: Cents; taxRate: BasisPoints } & {
+  unitPriceExact?: ExactPrice | null | undefined;
   discount?: Discount | null | undefined;
   /** Abzugsposition einer Schlussrechnung: vom Gesamtrabatt ausgenommen */
   deductionOf?: string | null | undefined;

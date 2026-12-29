@@ -52,6 +52,7 @@ curl -s -X POST "$HABEN/rechnungen" -H "Authorization: Bearer $TOKEN" -H "Conten
 Felder je Position, alle optional:
 
 - `detail`: Text unter der Bezeichnung (BT-154); `itemNumber`: Artikelnummer (BT-155, bis 50 Zeichen).
+- `unitPriceExact`: Einzelpreis in Zehntausendsteln der Währung, wenn ganze Cent nicht reichen: 0,0185 € sind `185`. `unitPrice` steht daneben in Cent gerundet, hier `2`; passen beide nicht zusammen, antwortet OpenBuch mit `400`. Ohne Feld oder mit `null` gilt `unitPrice`. Der Zeilenbetrag wird erst am Ende einmal auf Cent gerundet: 10.000 × 0,0185 € sind 185,00 €. Das Feld gibt es auch an Angeboten, wiederkehrenden Rechnungen und Artikeln.
 - `customFields`: Angaben zu den [Pflichtfeldern](rechnungen-artikel.md#pflichtfelder) des Artikels mit genau dieser `itemNumber`, auch in Groß- und Kleinschreibung, etwa `{"Seriennummer": "ABC123"}`, je Wert eine Zeile bis 500 Zeichen. Haben schreibt sie als Zeile „Seriennummer: ABC123“ ans Ende von `detail` und liefert sie dort zurück; eine Zeile, die du selbst in `detail` schreibst, zählt genauso.
 
   Fehlt eine Angabe, entsteht der Entwurf trotzdem, das [Festschreiben](api-festschreiben.md#festschreiben-und-versenden) antwortet mit `422` und nennt Position und Feld.

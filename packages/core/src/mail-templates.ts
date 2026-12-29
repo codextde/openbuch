@@ -42,8 +42,7 @@ type MailTemplateGroup = (typeof MAIL_TEMPLATE_KINDS)[MailTemplateKind]["group"]
 
 /**
  * Platzhalter in Betreff und Text je Gruppe, wie der Versand sie füllt (invoiceValues, quoteValues, dunningValues, uebersichtValues
- * und ratenzahlungValues in apps/web, rechnungen/mail-werte.ts); deren Rückgabetyp nimmt die Namen von hier, so bleiben beide gleich. Ein Angebot
- * kennt kein {art}.
+ * und ratenzahlungValues in apps/web, rechnungen/mail-werte.ts); deren Rückgabetyp nimmt die Namen von hier, so bleiben beide gleich.
  */
 const BELEG = "Beleg";
 const PARTEIEN = "Kunde und Firma";
@@ -75,6 +74,7 @@ const RECHNUNG_MAIL_PLACEHOLDERS = {
 } as const satisfies PlaceholderCatalog;
 
 const ANGEBOT_MAIL_PLACEHOLDERS = {
+  art: { label: "Art des Belegs", group: BELEG, description: "Angebot oder dein eigener Titel, etwa Kostenvoranschlag" },
   nummer: { label: "Nummer", group: BELEG },
   datum: { label: "Angebotsdatum", group: BELEG },
   gueltig: { label: "Gültig bis", group: BELEG },
@@ -184,7 +184,7 @@ Kind regards
   },
   angebot: {
     de: {
-      subject: "Angebot {nummer} von {firma}",
+      subject: "{art} {nummer} von {firma}",
       body: `Guten Tag,
 
 anbei erhalten Sie unser Angebot {nummer} vom {datum} über {betrag}. Es gilt bis zum {gueltig}.
@@ -195,7 +195,7 @@ Mit freundlichen Grüßen
 {firma}`,
     },
     en: {
-      subject: "Quote {nummer} from {firma}",
+      subject: "{art} {nummer} from {firma}",
       body: `Dear Sir or Madam,
 
 please find attached our quote {nummer} dated {datum} for {betrag}. It is valid until {gueltig}.

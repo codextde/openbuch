@@ -51,7 +51,8 @@ test("Suchknopf in der Navigation: alle Kürzel liegen im Feld (dunkel)", async 
     const kuerzel = [...el.querySelectorAll("kbd")].map((k) => k.getBoundingClientRect().right);
     return { anzahl: kuerzel.length, ragtHinaus: kuerzel.some((rechts) => rechts > rand + 0.5), abgeschnitten: el.scrollWidth > el.clientWidth };
   });
-  expect(gemessen.anzahl).toBeGreaterThan(2);
+  // Neben dem Knopf „Beträge ausblenden“ ist nur Platz für das erste Kürzel; „/“ steht in der Übersicht der Tastenkürzel
+  expect(gemessen.anzahl).toBe(2);
   expect(gemessen).toMatchObject({ ragtHinaus: false, abgeschnitten: false });
 });
 

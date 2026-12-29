@@ -4,8 +4,10 @@ import type { z } from "zod";
 import { contactPersonProblem, contactRoleProblem, loadCompany, standardTexte, heutigeKontaktId } from "../stammdaten/index.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { quoteLineExtras, storeLineExtras } from "../../db/openbuch/positionen.ts";
 import { lineLayout } from "./draft-line.ts";
 import { effectivePriceMode } from "./draft-schema.ts";
+import { speichereAngebotsangaben } from "./belegangaben.ts";
 import { bankverbindungFuerEntwurf } from "./beleg-bankverbindung.ts";
 import { markenprofilFuerEntwurf } from "./beleg-markenprofil.ts";
 import type { ExternalReference } from "./external-reference.ts";
@@ -46,6 +48,13 @@ function lineRows(quoteId: string, input: QuoteDraftInput) {
     ...lineLayout(line),
     ...lineImageColumns(line),
   }));
+}
+
+async function storeQuoteLines(tx: Tx, quoteId: string, input: QuoteDraftInput) {
+  if (input.lines.length === 0) return;
+  const l = schema.quoteLines;
+  const stored = await tx.insert(l).values(lineRows(quoteId, input)).returning({ id: l.id, position: l.position });
+  await storeLineExtras(tx, quoteLineExtras, stored, input.lines);
 }
 
 function draftValues(input: QuoteDraftInput, bankverbindungId: string | null, letterheadProfileId: string | null) {
@@ -104,7 +113,8 @@ export async function insertQuoteDraft(
     .returning();
   await empfaengerSpeichern(tx, { quoteId: quote!.id }, await empfaengerErben(tx, parsed.empfaenger, quote!.contactId));
   const lines = await withKnownImages(tx, parsed.lines);
-  if (lines.length > 0) await tx.insert(schema.quoteLines).values(lineRows(quote!.id, { ...parsed, lines }));
+  await storeQuoteLines(tx, quote!.id, { ...parsed, lines });
+  await speichereAngebotsangaben(tx, quote!, parsed.extras, { neu: true });
   return quote!;
 }
 
@@ -149,7 +159,7 @@ export async function updateQuoteDraft(actor: string, id: string, input: QuoteDr
     // Vor dem Löschen: Ein Bild kann nur noch an diesen Positionen stehen
     const lines = await withKnownImages(tx, parsed.lines);
     const before = await tx.delete(schema.quoteLines).where(eq(schema.quoteLines.quoteId, id)).returning({ imageSha256: schema.quoteLines.imageSha256 });
-    if (lines.length > 0) await tx.insert(schema.quoteLines).values(lineRows(id, { ...parsed, lines }));
+    await storeQuoteLines(tx, id, { ...parsed, lines });
     const bankverbindungId = await bankverbindungFuerEntwurf(tx, parsed.bankverbindungId, parsed.contactId, draft, (m) => new QuoteError(m));
     const letterheadProfileId = await markenprofilFuerEntwurf(tx, parsed.letterheadProfileId, parsed.contactId, draft, (m) => new QuoteError(m));
     const [updated] = await tx
@@ -157,6 +167,7 @@ export async function updateQuoteDraft(actor: string, id: string, input: QuoteDr
       .set(draftValues(parsed, bankverbindungId, letterheadProfileId))
       .where(eq(schema.quotes.id, id))
       .returning();
+    await speichereAngebotsangaben(tx, updated!, parsed.extras, { neu: false });
     await empfaengerAendern(tx, { quoteId: id }, parsed.empfaenger, parsed.contactId !== draft.contactId);
     const kept = new Set(lineImageHashes(lines));
     const dropped = lineImageHashes(before).filter((sha256) => !kept.has(sha256));

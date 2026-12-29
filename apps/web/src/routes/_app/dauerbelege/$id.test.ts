@@ -25,6 +25,7 @@ vi.mock("../../../server/functions/dauerbelege.ts", () => ({
 // Das Formular selbst zieht Kontakt- und Bankauswahl nach; gebraucht wird hier nur sein HTML
 vi.mock("../../../server/functions/contacts.ts", () => ({ getContactDetail: vi.fn(), saveContact: vi.fn() }));
 vi.mock("../../../server/functions/company.ts", () => ({ getKontaktVorgaben: vi.fn() }));
+vi.mock("../../../server/functions/openbuch-zahlungsbedingungen.ts", () => ({ saveZahlungsbedingung: vi.fn() }));
 vi.mock("../../../server/functions/bankverbindungen.ts", () => ({ getBankverbindungAuswahl: vi.fn() }));
 vi.mock("../../../server/functions/markenprofile.ts", () => ({ getMarkenprofilAuswahl: vi.fn() }));
 // Der Kopf bleibt echt; festgehalten wird, ob er vor ungespeicherten Änderungen warnt

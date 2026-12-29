@@ -427,7 +427,11 @@ test("Positionstext: Artikel mit Bezeichnung und Text, die Vorschau zeigt beides
   // Eigener Text: in der Vorschau unter der Bezeichnung, die Position ist dann nicht mehr die aus dem Katalog
   await page.getByLabel("Beschreibung zu Position 2 (optional)").fill("Nachtrag laut Bestellung 4500123456\nAbnahme am 30.09.");
   await expect(page.locator(".sheet").getByText("Nachtrag laut Bestellung 4500123456")).toBeVisible();
-  expect(await bietetArtikelAn(2)).toBe(true);
+  // Sie gehört weiter zu ihrem Artikel: Statt eines zweiten bietet das Menü an, ihn zu ändern
+  await page.getByRole("button", { name: "Mehr zu Position 2", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "In den Artikel übernehmen", exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Als Artikel speichern", exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
 });
 
 test("Positionstext: über 500 Zeichen lässt sich die Position als Artikel speichern und kommt vollständig zurück", async () => {
@@ -498,7 +502,7 @@ test("Artikel auf Englisch: Rechnung und Angebot auf Englisch nehmen die englisc
   await expect(bezeichnungFeld(page, 3)).toHaveValue("Beratung Softwarearchitektur");
 
   await go("/angebote/neu");
-  await editorAbschnittOeffnen(page, "Sprache");
+  await editorAbschnittOeffnen(page, "Titel und Sprache");
   // Der Abschnitt heißt wie das Feld: über die Rolle nur die Auswahl
   await pickOption(page.getByRole("combobox", { name: "Sprache", exact: true }), "Englisch");
   await artikelEinfuegen(page, "Schulung");

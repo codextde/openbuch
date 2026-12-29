@@ -163,7 +163,7 @@ test("Wiederkehrende Rechnung: Menü am Handy per Tastatur und Touch bedienen", 
     await preis(page, "1").fill("80,00");
     await menue(page, "1").press("Enter");
     const aktion = page.getByRole("menuitem", { name: "Duplizieren", exact: true });
-    await expect(aktion).toBeFocused();
+    await expect(page.getByRole("menuitem", { name: /^Position darunter einfügen/ })).toBeFocused();
     expect(await axeVerstoesse(page, ["aria-required-children", "aria-required-parent", "button-name"])).toEqual([]);
     await aktion.press("Enter");
     await expect(menue(page, "1")).toBeFocused();

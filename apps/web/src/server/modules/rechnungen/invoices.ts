@@ -1,6 +1,7 @@
 import { invoiceListStatus, invoiceOpen, legacyReferencedInvoiceId, type InvoiceListStatus } from "@haben/core";
 import { and, asc, desc, eq, lte, sql, type SQL } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { rechnungspositionen, type LineExtras } from "../../db/openbuch/positionen.ts";
 import { rechnungSuchbetraege } from "../../db/suchbetraege.ts";
 import { invoiceDocumentTotals } from "./invoice-taxes.ts";
 import { paperCancellationIds } from "./advance-payment-group.ts";
@@ -13,12 +14,16 @@ import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 /* Rechnungen lesen: eine Rechnung mit Positionen und Bezügen, die Rechnungsliste mit Status und die Kennzahlen der Übersicht */
 
 export type Invoice = typeof schema.invoices.$inferSelect;
-export type InvoiceLine = typeof schema.invoiceLines.$inferSelect;
+export type InvoiceLine = typeof schema.invoiceLines.$inferSelect & LineExtras;
 
 export async function getInvoice(id: string, q: Db | Tx = db) {
   const [row] = await q.select().from(schema.invoices).where(eq(schema.invoices.id, id));
   if (!row) return null;
-  const lines = await q.select().from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, id)).orderBy(asc(schema.invoiceLines.position));
+  const lines = await q
+    .select(rechnungspositionen)
+    .from(schema.invoiceLines)
+    .where(eq(schema.invoiceLines.invoiceId, id))
+    .orderBy(asc(schema.invoiceLines.position));
   const contact = await kontaktZumBeleg({ invoiceId: id, contactId: row.contactId }, q);
   const invoice = { ...row, contactId: contact?.id ?? null };
   const [importSource] = invoice.lexofficeVoucherId

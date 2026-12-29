@@ -1,4 +1,4 @@
-import { invoiceRecurrenceDueDate, invoiceRecurrenceSchedule, mitFestemSatz, zahlungsVorgabe } from "@haben/core";
+import { invoiceRecurrenceDueDate, invoiceRecurrenceSchedule, mitFestemSatz, zahlungsVorgabe, storedUnitPrice } from "@haben/core";
 import { z } from "zod";
 import { kontaktReferenzen, referenzWerte } from "../../../lib/referenzen.ts";
 import {
@@ -144,7 +144,7 @@ function recurringOut(recurring: RecurringInvoice, customer: string, baseUrl: st
       itemNumber: line.itemNumber ?? "",
       quantity: line.quantity,
       unit: line.unit,
-      unitPrice: line.unitPrice,
+      ...storedUnitPrice(line),
       taxRate: line.taxRate,
       arbeitskosten: line.arbeitskosten ?? false,
       arbeitsanteil: line.arbeitsanteil ?? null,

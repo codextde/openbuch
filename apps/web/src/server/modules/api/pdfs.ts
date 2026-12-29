@@ -1,5 +1,6 @@
 import { invoiceFilename } from "@haben/dokumente";
-import { getInvoice, getQuote, loadQuotePdf } from "../rechnungen/index.ts";
+import { db } from "../../db/index.ts";
+import { getInvoice, getQuote, loadQuotePdf, rechnungsangaben } from "../rechnungen/index.ts";
 import { fail, fileResult, notFound, type ApiRequest, type ApiResult } from "./http.ts";
 import { INVOICE_NOT_FOUND } from "./invoices.ts";
 import { QUOTE_NOT_FOUND } from "./quotes.ts";
@@ -21,7 +22,11 @@ async function invoicePdfHandler(request: ApiRequest): Promise<ApiResult> {
   if (invoice.status === "draft") return fail("conflict", "Die Rechnung ist ein Entwurf; das PDF entsteht beim Festschreiben.");
   const pdf = await generatedPdf(invoice.pdf, invoice.pdfSha256);
   if (!pdf || !invoice.number) return notFound("Zu dieser Rechnung ist kein PDF gespeichert.");
-  return fileResult(new Uint8Array(pdf), PDF, invoiceFilename({ ...invoice, number: invoice.number }, "pdf"));
+  return fileResult(
+    new Uint8Array(pdf),
+    PDF,
+    invoiceFilename({ ...invoice, number: invoice.number, title: (await rechnungsangaben(db, invoice.id)).title }, "pdf"),
+  );
 }
 
 async function quotePdfHandler(request: ApiRequest): Promise<ApiResult> {

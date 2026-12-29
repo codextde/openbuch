@@ -4,7 +4,7 @@
  */
 
 interface Baustein {
-  kind: "kopf" | "fuss";
+  kind: "kopf" | "fuss" | "zeile";
   text: string;
   letterheadProfileId: string | null;
 }

@@ -19,7 +19,7 @@ import { API_ROUTES, routeScopes, type ApiRoute, type Multipart } from "./routes
 
 export const API_PREFIX = "/api/v1";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** Größter Body; 200 Positionen mit langen Texten passen gut hinein */
+/** Größter Body; 300 Positionen mit langen Texten passen gut hinein */
 const MAX_BODY_BYTES = 1_000_000;
 const WITH_BODY = new Set(["POST", "PATCH"]);
 

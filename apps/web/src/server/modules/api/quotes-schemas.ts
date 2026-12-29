@@ -1,3 +1,4 @@
+import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import { inCents, inMillis, KUNDENART_KEYS, QUOTE_LINE_KINDS, QUOTE_VALID_DAYS, type QuoteListStatus } from "@haben/core";
 import { z } from "zod";
 import { arbeitsanteilIssues, externalReferenceSchema, quoteDraftSchema } from "../rechnungen/index.ts";
@@ -84,7 +85,7 @@ const quoteDraftApiFields = {
     .describe(
       "Währung des Angebots als ISO-4217-Code, z. B. CHF, Vorgabe EUR; Beträge und Zahlungsplan in dieser Währung. Das Angebot trägt keinen Kurs, die Rechnung daraus nimmt den USt-Umrechnungskurs des Leistungsmonats. In Fremdwährung nimmt es einen Zahlungsplan nur ohne deutsche Umsatzsteuer an",
     ),
-  lines: z.array(quoteLineInputSchema).min(1, "Mindestens eine Position").max(200).superRefine(arbeitsanteilIssues),
+  lines: z.array(quoteLineInputSchema).min(1, "Mindestens eine Position").max(BELEG_POSITIONEN_MAX).superRefine(arbeitsanteilIssues),
 };
 
 export const quoteDraftCreateSchema = z

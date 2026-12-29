@@ -277,6 +277,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Angebotsentwürfe anlegen, ändern 
   it("PATCH lässt jedes ungenannte Feld des Entwurfs stehen, auch die, die nur Haben setzt (quoteDraftInputOf)", async () => {
     const mara = await stammdaten.createContactPerson(actor, contactId, { name: "Mara Beispiel" });
     const arbeitsanteil = { kind: "betrag", value: 6_000 };
+    const genauerPreis = { unitPrice: 9_013, unitPriceExact: 901_250 };
     const created = await rechnungen.createQuoteDraft(
       actor,
       draft({
@@ -300,7 +301,14 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Angebotsentwürfe anlegen, ändern 
         ],
         paymentPlanInConfirmation: true,
         lines: [
-          line({ detail: "Vor Ort beim Kunden", itemNumber: "WS-8", arbeitskosten: true, arbeitsanteil, discount: { kind: "prozent", value: 1000 } }),
+          line({
+            detail: "Vor Ort beim Kunden",
+            itemNumber: "WS-8",
+            ...genauerPreis,
+            arbeitskosten: true,
+            arbeitsanteil,
+            discount: { kind: "prozent", value: 1000 },
+          }),
           optional,
         ],
       }) as never,

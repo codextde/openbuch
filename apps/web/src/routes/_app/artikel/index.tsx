@@ -1,25 +1,25 @@
-import { tabTitel } from "../../../lib/tab-titel.ts";
-import { formatEuro } from "@haben/core";
-import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { errorMessage } from "../../../lib/format.ts";
-import { ArticleForm } from "../../../components/ArticleForm.tsx";
-import { FormattedText } from "../../../components/FormattedText.tsx";
-import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
-import type { Notice } from "../../../lib/use-action.ts";
-import { archiveArticle, getArticleCustomers, getArticles } from "../../../server/functions/articles.ts";
-import { getUnits } from "../../../server/functions/units.ts";
-import { menueGruppe } from "../../../lib/menue-gruppe.ts";
-import { neuParam, useNeuAusAdresse } from "../../../lib/use-neu-aus-adresse.ts";
-import { FilterLeiste, FilterSuche, useTextInAdresse, zaehlerText } from "../../../components/ListenFilter.tsx";
-import { textInAdresse } from "../../../lib/text-in-adresse.ts";
 import { z } from "zod/mini";
+import { ArticleForm, type ArticlePrefill } from "../../../components/ArticleForm.tsx";
+import { useTextInAdresse } from "../../../components/ListenFilter.tsx";
 import { MoreActionsMenu } from "../../../components/MoreActionsMenu.tsx";
+import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
+import { artikelSuche, gezeigteArtikel } from "../../../lib/artikel-liste.ts";
+import { menueGruppe } from "../../../lib/menue-gruppe.ts";
+import { tabTitel } from "../../../lib/tab-titel.ts";
+import { neuParam, useNeuAusAdresse } from "../../../lib/use-neu-aus-adresse.ts";
+import { ArtikelFilter, AuswahlLeiste, KeineArtikel, LoeschenDialog } from "../../../openbuch/artikel/ArtikelLeisten.tsx";
+import { ArtikelListe } from "../../../openbuch/artikel/ArtikelListe.tsx";
+import { csvAdresse, kopie } from "../../../openbuch/artikel/kopie.ts";
+import { useArtikelAktionen } from "../../../openbuch/artikel/use-artikel-aktionen.ts";
+import { useSpalten } from "../../../openbuch/artikel/use-spalten.ts";
+import { getArticleCustomers, getArticles } from "../../../server/functions/articles.ts";
+import { getUnits } from "../../../server/functions/units.ts";
 
 export const Route = createFileRoute("/_app/artikel/")({
   // neu=1: „Neuer Artikel“ aus der Schnellsuche (#1052)
-  validateSearch: z.object({ neu: neuParam, bearbeiten: z.optional(z.uuid()), archiv: z.optional(z.boolean()), suche: z.optional(textInAdresse(z.string())) }),
+  validateSearch: z.extend(artikelSuche, { neu: neuParam, bearbeiten: z.optional(z.uuid()) }),
   loader: async () => {
     const [articles, units, customers] = await Promise.all([getArticles(), getUnits(), getArticleCustomers()]);
     return { articles, customers, units: units.filter((unit) => !unit.archivedAt).map((unit) => unit.label) };
@@ -28,42 +28,32 @@ export const Route = createFileRoute("/_app/artikel/")({
   component: ArticlesPage,
 });
 
-type Article = Awaited<ReturnType<typeof getArticles>>[number];
-
 function ArticlesPage() {
   const { articles, customers, units } = Route.useLoaderData();
-  const router = useRouter();
-  const archive = useServerFn(archiveArticle);
-  const [creating, setCreating] = useState(false);
-  const [notice, setNotice] = useState<Notice>(null);
-  const { archiv: showArchived = false, suche, bearbeiten } = Route.useSearch();
+  const aktionen = useArtikelAktionen();
+  const { gewaehlt, setGewaehlt, setNotice } = aktionen;
+  const [vorlage, setVorlage] = useState<ArticlePrefill | null>(null);
+  const [spalten, spalteUmschalten] = useSpalten();
+  const search = Route.useSearch();
+  const { archiv: showArchived = false, art, suche, bearbeiten } = search;
   const editing = articles.find((a) => a.id === bearbeiten) ?? null;
   const navigate = Route.useNavigate();
   const [query, setQuery] = useTextInAdresse(suche, (suche) => void navigate({ search: (prev) => ({ ...prev, suche }), replace: true, resetScroll: false }));
-  const needle = query.trim().toLowerCase();
-  const shown = articles.filter(
-    (a) =>
-      Boolean(a.archivedAt) === showArchived && (!needle || [a.description, a.number, a.detail, a.note].some((text) => text?.toLowerCase().includes(needle))),
-  );
+  const filter = { ...search, suche: query };
+  const shown = gezeigteArtikel(articles, filter);
+  // Was der Filter ausblendet, ist auch nicht mehr ausgewählt
+  const auswahl = shown.filter((a) => gewaehlt.has(a.id));
+  const gefiltert = Boolean(query.trim() || art);
 
-  async function toggleArchive(article: Article) {
-    try {
-      await archive({ data: { id: article.id, archived: !article.archivedAt } });
-      await router.invalidate();
-      setNotice({ tone: "ok", text: article.archivedAt ? "Artikel wieder aktiv." : "Artikel archiviert." });
-    } catch (e) {
-      setNotice({ tone: "danger", text: errorMessage(e) });
-    }
-  }
-
-  const formOpen = creating || editing !== null;
-  const neu = () => {
-    setCreating(true);
+  const formOpen = vorlage !== null || editing !== null;
+  const oeffnen = (prefill: ArticlePrefill) => {
+    if (bearbeiten) void navigate({ search: (prev) => ({ ...prev, bearbeiten: undefined }), replace: true });
+    setVorlage(prefill);
     setNotice(null);
   };
-  useNeuAusAdresse(neu, formOpen);
+  useNeuAusAdresse(() => oeffnen({}), formOpen);
   const newButton = (
-    <button type="button" className="btn btn-primary" onClick={neu}>
+    <button type="button" className="btn btn-primary" onClick={() => oeffnen({})}>
       Neuer Artikel
     </button>
   );
@@ -78,7 +68,22 @@ function ArticlesPage() {
         {!formOpen && (
           <div className="actions">
             {newButton}
-            <MoreActionsMenu label="Aktionen für Artikel" items={[{ key: "csv", label: "CSV importieren", href: "/csv-import?art=artikel" }]} />
+            <MoreActionsMenu
+              label="Aktionen für Artikel"
+              items={[
+                { key: "csv", label: "CSV importieren", href: "/csv-import?art=artikel" },
+                ...(shown.length > 0
+                  ? [
+                      {
+                        key: "export",
+                        label: `CSV exportieren (${shown.length})`,
+                        href: csvAdresse(filter),
+                        hinweis: "Mit dem Filter und den Spalten des Imports",
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           </div>
         )}
       </div>
@@ -89,130 +94,57 @@ function ArticlesPage() {
       <div className="stack" style={{ gap: 16 }}>
         {formOpen && (
           <ArticleForm
-            key={editing?.id ?? "neu"}
+            key={editing?.id ?? `neu-${vorlage?.description ?? ""}`}
             units={units}
-            article={editing}
+            article={vorlage ? null : editing}
+            {...(vorlage ? { prefill: vorlage } : {})}
             customers={customers}
             onDone={(n) => {
               if (bearbeiten) void navigate({ search: (prev) => ({ ...prev, bearbeiten: undefined }), replace: true });
-              setCreating(false);
+              setVorlage(null);
               setNotice(n);
             }}
           />
         )}
-        <NoticeBanner notice={notice} />
+        <NoticeBanner notice={aktionen.notice} />
         {articles.length > 0 && (
-          <FilterLeiste label="Artikel filtern" zaehler={zaehlerText(shown.length, articles.length, ["Artikel", "Artikel", "Artikeln"])}>
-            <FilterSuche label="Artikel durchsuchen" placeholder="Suchen: Bezeichnung, Nummer oder Text" value={query} onChange={setQuery} />
-            <nav className="chip-row" aria-label="Archivstatus">
-              {[false, true].map((archiv) => (
-                <Link
-                  key={String(archiv)}
-                  to="/artikel"
-                  search={{ bearbeiten, archiv: archiv || undefined, suche: query || undefined }}
-                  activeOptions={{ explicitUndefined: true }}
-                  className={archiv === showArchived ? "chip active" : "chip"}
-                  aria-current={archiv === showArchived ? "page" : undefined}
-                >
-                  {archiv ? "Archiviert" : "Aktiv"}
-                </Link>
-              ))}
-            </nav>
-          </FilterLeiste>
+          <ArtikelFilter
+            gezeigt={shown.length}
+            gesamt={articles.length}
+            search={search}
+            query={query}
+            onQuery={setQuery}
+            spalten={spalten}
+            onSpalte={spalteUmschalten}
+          />
         )}
+        {auswahl.length > 0 && <AuswahlLeiste auswahl={auswahl} archiviert={showArchived} aktionen={aktionen} />}
         <section className="card" aria-label="Artikelliste">
           {shown.length === 0 ? (
             <>
-              <p className="muted" style={{ margin: 0 }}>
-                {needle
-                  ? "Keine passenden Artikel."
-                  : showArchived
-                    ? "Keine archivierten Artikel."
-                    : "Hier stehen deine Artikel; neue entstehen auch beim Speichern einer Position im Rechnungseditor."}
-                {(needle || showArchived) && (
-                  <>
-                    {" "}
-                    <Link
-                      to="/artikel"
-                      search={{ bearbeiten }}
-                      onClick={(event) => {
-                        if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) setQuery("");
-                      }}
-                    >
-                      Filter zurücksetzen
-                    </Link>
-                  </>
-                )}
-              </p>
-              {!needle && !showArchived && !formOpen && <div style={{ alignSelf: "flex-start" }}>{newButton}</div>}
+              <KeineArtikel gefiltert={gefiltert} archiviert={showArchived} bearbeiten={bearbeiten} onReset={() => setQuery("")} />
+              {!gefiltert && !showArchived && !formOpen && <div style={{ alignSelf: "flex-start" }}>{newButton}</div>}
             </>
           ) : (
-            <ArtikelTabelle
+            <ArtikelListe
               articles={shown}
+              spalten={spalten}
+              suche={search}
+              gewaehlt={new Set(auswahl.map((a) => a.id))}
+              busy={aktionen.busy}
+              onWahl={setGewaehlt}
               onEdit={(a) => {
-                setCreating(false);
+                setVorlage(null);
                 void navigate({ search: (prev) => ({ ...prev, bearbeiten: a.id }) });
               }}
-              onToggleArchive={toggleArchive}
+              onCopy={(a) => oeffnen(kopie(a))}
+              onArchive={(artikel, archived) => void aktionen.archivieren(artikel, archived)}
+              onDelete={aktionen.setZuLoeschen}
             />
           )}
         </section>
       </div>
+      <LoeschenDialog aktionen={aktionen} />
     </>
-  );
-}
-
-function ArtikelTabelle({
-  articles,
-  onEdit,
-  onToggleArchive,
-}: {
-  articles: Article[];
-  onEdit: (article: Article) => void;
-  onToggleArchive: (article: Article) => Promise<void>;
-}) {
-  return (
-    <div className="table">
-      <div className="table-row head article-cols">
-        <div>Bezeichnung</div>
-        <div className="num">Preis</div>
-        <div>USt</div>
-        <div />
-      </div>
-      {articles.map((a) => (
-        <div key={a.id} className="table-row article-cols">
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 500, overflowWrap: "anywhere" }}>{a.description}</div>
-            {a.detail && (
-              <div className="small" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                <FormattedText text={a.detail} />
-              </div>
-            )}
-            {(a.number || a.note) && (
-              <div className="small muted">
-                {a.number && <span className="mono">{a.number}</span>}
-                {a.number && a.note ? " · " : ""}
-                {a.note}
-              </div>
-            )}
-          </div>
-          <div className="num">
-            {formatEuro(a.unitPrice)}
-            {a.priceIncludesTax ? " brutto" : ""} je {a.unit}
-          </div>
-          <div className="small muted">{a.taxRate / 100} %</div>
-          <div className="actions" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
-            {!a.archivedAt && (
-              <button type="button" className="btn btn-sm" onClick={() => onEdit(a)} aria-label={`${a.description} bearbeiten`}>
-                Bearbeiten
-              </button>
-            )}
-            <button type="button" className="btn btn-sm" onClick={() => void onToggleArchive(a)}>
-              {a.archivedAt ? "Wiederherstellen" : "Archivieren"}
-            </button>
-          </div>
-        </div>
-      ))}
-    </div>
   );
 }
