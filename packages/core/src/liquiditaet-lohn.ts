@@ -1,6 +1,7 @@
 import { addDays, freieTageInFolge, naechsterWerktag, vorigerWerktag } from "./holidays.ts";
 import type { LiquiditaetsPosten, Sicherheit } from "./liquiditaet.ts";
 import { nachBankdatenBeginn } from "./liquiditaet-steuern.ts";
+import { mitMinderungen } from "./lohnbuero/minderungen.ts";
 import { monatsname } from "./lohnabrechnung/index.ts";
 import type { Cents } from "./money.ts";
 import { MONTHS } from "./period.ts";
@@ -169,11 +170,11 @@ export function kuenftigerZahltag(laeufe: readonly LohnLauf[], jahr: number, mon
 
 /**
  * Offener Teil je Abrechnung, die jüngste zuerst: Der Saldo deckt sie der Reihe nach, bis er aufgebraucht ist. `rest` ist,
- * was nach allen übrig bleibt. Ein überzahlter Saldo (negativ) lässt nichts offen.
+ * was nach allen übrig bleibt. Ein überzahlter Saldo (negativ) lässt nichts offen; ein negativer Betrag mindert die älteren.
  */
 export function offenVonNeu(saldo: Cents, betraege: readonly Cents[]): { offen: Cents[]; rest: Cents } {
   let rest = Math.max(0, saldo);
-  const offen = betraege.map((betrag) => {
+  const offen = mitMinderungen(betraege).map((betrag) => {
     const teil = Math.min(rest, betrag);
     rest -= teil;
     return teil;

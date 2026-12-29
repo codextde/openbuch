@@ -29,6 +29,7 @@ export const SCHICHTEN = [
   "umsatzsteuer",
   "oss",
   "lohn",
+  "lohnbuero",
   "jahresabschluss",
   "bank",
   "belege",

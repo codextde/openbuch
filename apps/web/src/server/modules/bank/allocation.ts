@@ -9,6 +9,7 @@ import {
   type Kontenrahmen,
   type Cents,
   formatEuro,
+  LOHN_ZAHLUNGEN,
   type LohnZahlung,
   lohnZahlungKonto,
   directPosting,
@@ -36,6 +37,7 @@ import { ueberzahlungBuchung } from "./ueberzahlung.ts";
 import { aufladungBuchung, eigenesKontoSchema, kategorieAngabeSchema, kategoriebuchung } from "./direkt-kategorie.ts";
 import { merkeOssEinnahme } from "./oss-einnahme.ts";
 import { direktbuchung, sperreKontierung } from "./direktbuchung.ts";
+import { lohnforderungPasst } from "./lohnforderung.ts";
 import {
   type Buchungsoptionen,
   documentBooking,
@@ -72,9 +74,7 @@ const DIRECT_KINDS = [
   "mahngebuehrGezahlt",
   "verzugszinsGezahlt",
   "kapest",
-  "lohn",
-  "lohnsteuer",
-  "sozialversicherung",
+  ...LOHN_ZAHLUNGEN,
   "zinsertrag",
 ] as const;
 
@@ -95,6 +95,7 @@ const AUFLADUNG_KIND = "aufladung" as const;
 async function assertLohnOffen(tx: Tx, kind: LohnZahlung, amount: Cents, kontenrahmen: Kontenrahmen): Promise<void> {
   const konto = lohnZahlungKonto(kind, kontenrahmen);
   const offen = await offeneLohnverbindlichkeit(tx, konto, kontenrahmen);
+  if (lohnforderungPasst(kind, amount, offen, konto)) return;
   if (Math.sign(-amount) === Math.sign(offen) && Math.abs(amount) <= Math.abs(offen)) return;
   if (amount > 0) {
     throw new BankError(
@@ -105,7 +106,7 @@ async function assertLohnOffen(tx: Tx, kind: LohnZahlung, amount: Cents, kontenr
   }
   if (offen > 0) throw new BankError(`Auf Konto ${konto} ist nur noch ${formatEuro(offen)} offen.`);
   throw new BankError(
-    `Auf Konto ${konto} ist nichts offen. Lohnzahlungen lassen sich erst zuordnen, wenn eine Lohnabrechnung festgeschrieben ist (Personal › Lohn).`,
+    `Auf Konto ${konto} ist nichts offen. Lohnzahlungen lassen sich erst zuordnen, wenn eine Lohnabrechnung festgeschrieben ist (Personal › Lohn) oder der Lohn vom Lohnbüro gebucht ist (Personal › Lohnbuchungen).`,
   );
 }
 

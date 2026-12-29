@@ -11,6 +11,7 @@ import { Icon } from "../../../components/Icon.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { BuchungLinks } from "../../../components/Ledger.tsx";
 import { UstIdVorBuchen } from "../../../components/UstIdVorFestschreiben.tsx";
+import { BelegEmpfaenger } from "../../../components/zuwendungen/BelegEmpfaenger.tsx";
 import { ablegenRuecknehmbar, alsRechnungUebernommen, gleicheNummerText, kursMonatKurz, wartendHinweis } from "../../../lib/belegliste.ts";
 import { formatDate, formatDateTime, mitPunkt } from "../../../lib/format.ts";
 import { checkSameInvoiceNumber } from "../../../server/functions/documents.ts";
@@ -97,6 +98,12 @@ export function DocumentForm({
         <Positionen f={f} data={data} />
       )}
       <Bewirtung f={f} data={data} inhaber={inhaber} />
+      <BelegEmpfaenger
+        documentId={data.document.id}
+        kategorien={f.positionen.map((p) => p.category)}
+        gebucht={f.locked}
+        readOnly={!inhaber || data.zustand === "abgelegt" || data.cancellation !== null}
+      />
       {/* Seltenes eingeklappt in einer Karte unter den Positionen, wie in Rechnung und Angebot (#355) */}
       <Accordion>
         <SteuerUndWaehrung f={f} data={data} />

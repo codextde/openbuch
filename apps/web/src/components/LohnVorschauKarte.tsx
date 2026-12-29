@@ -27,7 +27,7 @@ export function lohnMeldung(einstellung: boolean | null, automatisch: boolean): 
 
 /**
  * Schalter „Lohn in der Vorschau“ (#1381): Der Inhaber wählt Automatisch, An oder Aus, die Steuerberatung sieht die Wahl.
- * Steht nur da, wenn es Mitarbeiter gibt oder der Schalter gesetzt ist.
+ * Steht nur da, wenn es Mitarbeiter oder Lohnbuchungen gibt oder der Schalter gesetzt ist.
  */
 export function LohnVorschauKarte({ schalter, aendern }: { schalter: LohnSchalter; aendern: boolean }) {
   if (!schalter.mitarbeiter && schalter.einstellung === null) return null;
@@ -35,7 +35,7 @@ export function LohnVorschauKarte({ schalter, aendern }: { schalter: LohnSchalte
     <section className="card" aria-labelledby="liq-lohn-titel">
       <h2 id="liq-lohn-titel">Lohn in der Vorschau</h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Auszahlungen am Zahltag; automatisch an, sobald eine Abrechnung in Haben festgeschrieben ist.
+        Auszahlungen am Zahltag; automatisch an, sobald eine Abrechnung in Haben festgeschrieben oder der Lohn aus dem Lohnbüro gebucht ist.
       </p>
       {aendern ? <LohnForm schalter={schalter} /> : <p style={{ margin: 0 }}>{wahlText(wahlAus(schalter.einstellung), schalter.automatisch)}</p>}
     </section>

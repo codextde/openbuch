@@ -11,8 +11,8 @@ const kat = (skr03: string | null, skr04: string | null) => sevAccountCategory([
 describe("sevAccountCategory: Standardkonten ohne eigene Kategorie", () => {
   it.each([
     ["4957", "6827", "buchfuehrung"],
-    ["4985", "6845", "betriebsbedarf"],
-    ["3000", "5100", "wareneinkauf"],
+    ["4985", "6845", "werkzeuge"],
+    ["3000", "5100", "rohstoffe"],
     ["4550", "6550", "kfzSonstige"],
     // Kosten der Warenabgabe (#2918)
     ["4730", "6740", "ausgangsfrachten"],

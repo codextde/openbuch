@@ -4,6 +4,8 @@ import {
   aufladungPosting,
   direktElternkategorie,
   istOss,
+  foerderungFehler,
+  gewinnermittlungAmTag,
   istSphaerenEinnahme,
   kategorieFehler,
   nullsatzTagFehler,
@@ -14,7 +16,7 @@ import {
   type KategorieAngabe,
   type Kontenrahmen,
   type PostingLine,
-  type Rechtsform,
+  type Gewinnermittlungsbeginn,
   type Section4Provision,
   inBasisPoints,
   kalenderjahr,
@@ -26,6 +28,7 @@ import { z } from "zod";
 import { UserError } from "../../errors.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { loadOwnAccount, ownAccountAssignmentProblem } from "../eigene-konten/index.ts";
+import { direktlohnFehler } from "../lohnbuero/index.ts";
 import { kleinunternehmerForMonth } from "../stammdaten/index.ts";
 import { pruefeOssEinnahme } from "./oss-einnahme.ts";
 
@@ -99,7 +102,7 @@ async function pruefeLeistungsjahr(tx: Tx, tag: string) {
 /** Buchung eines Teils eines Umsatzes auf eine Kategorie; lehnt ab, was ohne Beleg nicht richtig zu buchen ist */
 export async function kategoriebuchung(
   tx: Tx,
-  company: { kontenrahmen: Kontenrahmen; rechtsform: Rechtsform; sphaeren: boolean },
+  company: Gewinnermittlungsbeginn & { kontenrahmen: Kontenrahmen; wirtschaftsjahrBeginn: number; sphaeren: boolean },
   bank: { bookingDate: string; counterpartyName: string },
   eingabe: z.infer<typeof kategorieAngabeSchema>,
   amount: Cents,
@@ -107,6 +110,10 @@ export async function kategoriebuchung(
 ): Promise<Kategoriebuchung> {
   const ohneSphaeren = sphaerenEinnahmeFehler(eingabe.kategorie, sphaerenAktiv(company));
   if (ohneSphaeren) throw new KategorieError(ohneSphaeren);
+  const foerderung = foerderungFehler(eingabe.kategorie, gewinnermittlungAmTag(company, bank.bookingDate));
+  if (foerderung) throw new KategorieError(foerderung);
+  const direktlohn = eingabe.kategorie === "loehneDirekt" ? await direktlohnFehler(tx, company, bank.bookingDate) : null;
+  if (direktlohn) throw new KategorieError(direktlohn);
   // Eigenes Konto (#270, #1281): geprüft an einer Stelle (Kontenrahmen, Elternkategorie, Archivstand), dann aufgelöst —
   // ohne stilles Zurückfallen auf das Konto der Kategorie
   const kategorie = eingabe.kategorie as DirektKategorie;

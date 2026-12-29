@@ -131,7 +131,9 @@ function Zahlungen({ zahlungen }: { zahlungen: Data["zahlungen"] }) {
         <tbody>
           {zahlungen.map(({ jahr, erklaert, gezahlt }) => (
             <tr key={jahr}>
-              <th scope="row" style={{ whiteSpace: "nowrap" }}>{jahr}</th>
+              <th scope="row" style={{ whiteSpace: "nowrap" }}>
+                {jahr}
+              </th>
               <td className="num">{formatEuro(erklaert)}</td>
               <td className="num">{formatEuro(gezahlt)}</td>
               <td className="num">{formatEuro(erklaert - gezahlt)}</td>

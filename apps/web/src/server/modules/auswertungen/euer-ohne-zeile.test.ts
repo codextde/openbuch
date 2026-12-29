@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 
 // Umzug mit dem Journal der Kanzlei (#2650): Die Kanzlei bucht auf Erfolgskonten, die Haben selbst nie bebucht, etwa
-// SKR03 4127 „Geschäftsführergehälter“ oder SKR04 6827 „Abschluss- und Prüfungskosten“. Bei GmbH und UG zählt die Übersicht
+// SKR03 4957 „Abschluss- und Prüfungskosten“ oder SKR04 6827 „Abschluss- und Prüfungskosten“. Bei GmbH und UG zählt die Übersicht
 // nach Zahlung sie als sonstige Ausgaben; was im Einzelunternehmen schon übernommen ist, nennt der Abgleich. Alle Beträge
 // sind erfunden.
 describe.skipIf(!testDatabaseUrl)("Erfolgskonten ohne Zeile der EÜR aus dem Import (Postgres)", () => {
@@ -14,7 +14,7 @@ describe.skipIf(!testDatabaseUrl)("Erfolgskonten ohne Zeile der EÜR aus dem Imp
   let abgleich: typeof import("./abgleich.ts");
   let database: typeof import("../../db/index.ts");
   const actor = "ohne-zeile-pruefung";
-  const OHNE = { SKR03: "4127", SKR04: "6827" } as const;
+  const OHNE = { SKR03: "4957", SKR04: "6827" } as const;
 
   beforeAll(async () => {
     sql = await setupTestDb();
@@ -93,7 +93,7 @@ describe.skipIf(!testDatabaseUrl)("Erfolgskonten ohne Zeile der EÜR aus dem Imp
       ]);
     }, 30_000);
 
-  it("SKR03/soll, GmbH: „4127 an Verbindlichkeiten“ zählt mit der zugeordneten Zahlung im Monat der Zahlung", async () => {
+  it("SKR03/soll, GmbH: „4957 an Verbindlichkeiten“ zählt mit der zugeordneten Zahlung im Monat der Zahlung", async () => {
     await reset("SKR03", "soll");
     const a = ACCOUNTS.SKR03;
     await importieren("SKR03", "kanzlei-jahr", [

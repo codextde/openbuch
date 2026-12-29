@@ -17,6 +17,9 @@
   "bankabgleich_0003_umsatz_ausblenden",
   "bankabgleich_0004_belegzahlung",
   "bankabgleich_0005_kasse_laden",
+  "lohn-extern_0001_zahlungsarten",
+  "lohn-extern_0002_lohnbuchungen",
+  "lohn-extern_0003_zuwendungen",
   "oss_0001_one_stop_shop",
   "oss_0002_zahlung_ohne_rechnung"
 ]

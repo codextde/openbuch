@@ -26,6 +26,7 @@ import {
 import { type kleinunternehmerHistory, lastDayOfMonth, type loadCompany } from "../stammdaten/index.ts";
 import { kapestAnmeldungen } from "../ausschuettung/index.ts";
 import { lohnlaufFristen, lstaZeitraeume, lstbJahre } from "../lohn/index.ts";
+import { lohnbueroFristen } from "../lohnbuero/index.ts";
 import { ladeZmWechsel, type loadDauerfrist, type loadFrequencies, voranmeldungenAb, zmZeitraeume } from "../umsatzsteuer/index.ts";
 import { ossQuartale } from "../oss/index.ts";
 import { svFristen } from "../sv-meldungen/index.ts";
@@ -292,6 +293,11 @@ export async function lohnFristen(c: Kontext): Promise<Frist[]> {
   // Erinnerung an den Lohnlauf, wenn unter Einstellungen › Lohn ein Tag steht
   for (const { erledigt, ...f } of await lohnlaufFristen(c.today)) {
     if (c.relevant(f.datum, !erledigt)) fristen.push({ ...f, art: "lohn", status: erledigt ? "erledigt" : "offen" });
+  }
+
+  // Lohnsteuer und Beiträge aus Lohnbuchungen eines Lohnbüros: nur die Zahlung, erledigt mit der Zuordnung im Bankabgleich
+  for (const { offen, lohnbuchungId, ...f } of await lohnbueroFristen(c.bundesland)) {
+    if (c.relevant(f.datum, offen)) fristen.push({ ...f, status: offen ? "offen" : "erledigt", link: `/lohn/buchungen/${lohnbuchungId}` });
   }
   return fristen;
 }

@@ -62,6 +62,13 @@ export const AKTIONEN: readonly Aktion[] = [
     woerter: "bank umsatz kontoauszug csv camt datei hochladen importieren",
   },
   { key: "buchung", label: "Buchung erfassen", seite: "/buchungen", to: "/buchungen/neu", woerter: `buchungssatz umbuchung ${NEU}` },
+  {
+    key: "lohnbuchung",
+    label: "Lohn buchen",
+    seite: "/lohn",
+    to: "/lohn/buchungen/neu",
+    woerter: `lohnbuero steuerberater lohnjournal gehalt datev ${NEU}`,
+  },
   { key: "mitarbeiter", label: "Mitarbeiter anlegen", seite: "/lohn", to: "/lohn/mitarbeiter/neu", woerter: `mitarbeiter minijob personal ${NEU}` },
 ];
 
