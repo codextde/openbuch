@@ -49,7 +49,8 @@ describe("Buchung mit Steuer des Ziellands", () => {
     expect(euerZuordnung(kr, erloes)).toBe("einnahmenSteuerfrei");
     expect(euerZuordnung(kr, steuer, "sonst", false, "OSS")).toBe("einnahmenSteuerfrei");
     expect(istEuerSteueranteil(kr, { account: steuer, taxCode: "OSS" }, "sonst")).toBe(true);
-    expect(euerZuordnung(kr, zahlung)).toBe("sonstigeAusgaben");
+    expect(euerZuordnung(kr, zahlung, "ossZahlung")).toBe("sonstigeAusgaben");
+    expect(euerZuordnung(kr, zahlung)).toBeNull();
   });
 });
 
