@@ -82,10 +82,10 @@ test("Januar 2027: abrechnen, prüfen, festschreiben und buchen, PDF und was dan
   await page.waitForURL(/\/einstellungen\?bereich=lohn/);
   await warteAufSeite(page);
   const betrieb = page.getByRole("form", { name: "Lohn", exact: true });
-  await betrieb.getByLabel("Betriebsnummer").fill("1234");
+  await betrieb.getByLabel("Betriebsnummer", { exact: true }).fill("1234");
   await betrieb.getByRole("button", { name: "Speichern" }).click();
-  await expect(betrieb.getByLabel("Betriebsnummer")).toHaveAttribute("aria-invalid", "true");
-  await betrieb.getByLabel("Betriebsnummer").fill("12345674");
+  await expect(betrieb.getByLabel("Betriebsnummer", { exact: true })).toHaveAttribute("aria-invalid", "true");
+  await betrieb.getByLabel("Betriebsnummer", { exact: true }).fill("12345674");
   await pickOption(betrieb.getByRole("combobox", { name: "Wirtschaftszweig" }), "Gaststätten und Beherbergung");
   await betrieb.getByLabel("Lohn abrechnen bis zum").fill("20");
   await betrieb.getByRole("button", { name: "Speichern" }).click();
@@ -167,5 +167,29 @@ test("Bonus im Februar: als Einmalzahlung neben dem Gehalt gerechnet", async () 
   // Rentenversicherung 9,3 %, Kranken 8,75 %, Pflege 2,7 %, Arbeitslosen 1,3 % aus 1.000 €
   await expect(abrechnung.getByRole("row", { name: /^Sozialversicherung/ })).toContainText("-992,25");
   await ohneAxeVerstoesse(page, ["/lohn?jahr=2027&monat=2"], { unten: true });
+  expect(pageErrors).toEqual([]);
+});
+
+test("Elternzeit: eintragen, Aufgaben des Monats, eine Meldung als nicht nötig vermerken", async () => {
+  await go("/sv-meldeportal?jahr=2027&monat=3");
+  await page.getByRole("button", { name: "Anlass eintragen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Anlass eintragen" });
+  await dialog.getByLabel("Anlass", { exact: true }).click();
+  await page.getByRole("option", { name: "Elternzeit", exact: true }).click();
+  await dialog.getByLabel("Erster Tag").fill("01.03.2027");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+  const aufgaben = page.getByRole("region", { name: "Aufgaben im März 2027" });
+  await expect(aufgaben.getByRole("link", { name: "Beginn der Elternzeit Lena Sommer (01.03.2027)" })).toBeVisible();
+
+  const karte = page.getByRole("region", { name: "Unterbrechung Lena Sommer (ab 01.03.2027)" });
+  await expect(karte.getByRole("button", { name: "Beschäftigungszeit bis: 28.02.2027 kopieren" })).toBeVisible();
+  await karte.getByRole("button", { name: "Nicht nötig" }).click();
+  const grund = page.getByRole("dialog", { name: /^Nicht nötig/ });
+  await grund.getByLabel("Grund").fill("Meldet das Lohnbüro");
+  await grund.getByRole("button", { name: "Als nicht nötig vermerken" }).click();
+  await expect(karte.getByText(/als nicht nötig vermerkt: Meldet das Lohnbüro/)).toBeVisible();
+  await expect(aufgaben.getByRole("listitem").filter({ hasText: "Unterbrechung" })).toContainText("Nicht nötig");
+  await ohneAxeVerstoesse(page, ["/sv-meldeportal?jahr=2027&monat=3"], { unten: true });
   expect(pageErrors).toEqual([]);
 });

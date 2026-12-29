@@ -4,7 +4,9 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useId } from "react";
 import { z } from "zod/mini";
 import { Formular } from "../../components/sv-meldeportal/Formular.tsx";
-import { Vermerk } from "../../components/sv-meldeportal/Vermerk.tsx";
+import { Anlaesse } from "../../components/sv-meldeportal/Anlaesse.tsx";
+import { Aufgaben, sprungziel } from "../../components/sv-meldeportal/Aufgaben.tsx";
+import { Vermerk, type VermerkWorte } from "../../components/sv-meldeportal/Vermerk.tsx";
 import { getSvMeldeportal } from "../../server/functions/sv-meldungen.ts";
 import styles from "../../styles/auswertungen.css?url";
 import { JahrAuswahl, MonatAuswahl, Zeitraumwahl } from "../../components/Zeitraumwahl.tsx";
@@ -68,7 +70,14 @@ function Hinweise({ hinweise }: { hinweise: string[] }) {
   );
 }
 
-function AbgabeStatus({ abgegeben, geaendert }: { abgegeben: boolean; geaendert: boolean }) {
+/** Zwei Prüfungen ohne Abgabe: Die Kasse bestätigt, der Betrieb vergleicht */
+const WORTE: Partial<Record<Meldung["art"], VermerkWorte>> = {
+  mitgliedschaft: { tag: "Bestätigt am", knopf: "Mitgliedschaft bestätigt", erledigt: "Bestätigt" },
+  kinder: { tag: "Geprüft am", knopf: "Geprüft", erledigt: "Geprüft" },
+};
+
+function AbgabeStatus({ stand, geaendert, erledigt = "Abgegeben" }: { stand: Meldung["stand"]; geaendert: boolean; erledigt?: string }) {
+  if (stand.verzicht) return <Status tone="neutral">Nicht nötig</Status>;
   // Seit der Abgabe geändert: Die Meldung im Portal stimmt nicht mehr
   if (geaendert)
     return (
@@ -76,8 +85,8 @@ function AbgabeStatus({ abgegeben, geaendert }: { abgegeben: boolean; geaendert:
         Geändert seit Abgabe
       </Status>
     );
-  return abgegeben ? (
-    <Status tone="ok">Abgegeben</Status>
+  return stand.abgegeben ? (
+    <Status tone="ok">{erledigt}</Status>
   ) : (
     <Status tone="warn" emphasis="notice">
       Offen
@@ -88,7 +97,7 @@ function AbgabeStatus({ abgegeben, geaendert }: { abgegeben: boolean; geaendert:
 /** Ein Nachweis nennt voraussichtliche Beiträge; ein Unterschied danach ist der Regelfall und kein Fehler */
 function NachweisStatus({ b }: { b: Nachweis }) {
   if (b.stand.abgegeben && b.stand.geaendert) return <Status tone="ok">Abgegeben, seither geändert</Status>;
-  return <AbgabeStatus abgegeben={b.stand.abgegeben} geaendert={false} />;
+  return <AbgabeStatus stand={b.stand} geaendert={false} />;
 }
 
 function unterschiedText(b: Nachweis): string {
@@ -101,7 +110,7 @@ function unterschiedText(b: Nachweis): string {
 function NachweisKarte({ b, heute }: { b: Nachweis; heute: string }) {
   const headingId = useId();
   return (
-    <section className="card stack" aria-labelledby={headingId}>
+    <section id={sprungziel(b.gegenstand)} className="card stack" aria-labelledby={headingId}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "baseline" }}>
         <h3 id={headingId} style={{ margin: 0 }}>
           {b.titel}
@@ -127,21 +136,43 @@ function NachweisKarte({ b, heute }: { b: Nachweis; heute: string }) {
 
 function MeldungKarte({ m, heute }: { m: Meldung; heute: string }) {
   const headingId = useId();
+  const worte = WORTE[m.art];
   return (
-    <section className="card stack" aria-labelledby={headingId}>
+    <section id={sprungziel(m.gegenstand)} className="card stack" aria-labelledby={headingId}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "baseline" }}>
         <h3 id={headingId} style={{ margin: 0 }}>
           {m.titel}
         </h3>
-        <AbgabeStatus abgegeben={m.stand.abgegeben} geaendert={m.stand.geaendert} />
+        <AbgabeStatus stand={m.stand} geaendert={m.stand.geaendert} erledigt={worte?.erledigt} />
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        Im Portal: {m.formular}.{m.frist ? ` Frist: ${datumText(m.frist)}.` : ""}
+        {m.art === "kinder" ? `${m.formular}.` : `Im Portal: ${m.formular}.`}
+        {m.frist ? ` Frist: ${datumText(m.frist)}.` : ""}
         {!m.vollstaendig && " Es fehlen Pflichtangaben. Bitte prüfe die Hinweise und die leeren Felder."}
       </p>
       <Hinweise hinweise={m.hinweise} />
       <Formular abschnitte={m.abschnitte} />
-      <Vermerk gegenstand={m.gegenstand} titel={m.titel} stand={m.stand} heute={heute} />
+      <Vermerk gegenstand={m.gegenstand} titel={m.titel} stand={m.stand} heute={heute} worte={worte} />
+    </section>
+  );
+}
+
+function BetriebsdatenKarte({ data }: { data: Data }) {
+  const b = data.betriebsdaten;
+  return (
+    <section className="card stack" aria-labelledby="betriebsdaten-heading">
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "baseline" }}>
+        <h2 id="betriebsdaten-heading" style={{ margin: 0 }}>
+          Betriebsdaten
+        </h2>
+        {b.stand.abgegeben && <AbgabeStatus stand={b.stand} geaendert={b.stand.geaendert} />}
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>
+        Nur nach einer Änderung, etwa einem Umzug oder neuen Ansprechpartner: Die Bundesagentur für Arbeit muss sie mit der nächsten Abrechnung erfahren,
+        spätestens nach sechs Wochen (§ 18i Abs. 4 SGB IV). Im Portal: {b.formular}.
+      </p>
+      <Formular abschnitte={b.abschnitte} />
+      <Vermerk gegenstand={b.gegenstand} titel={b.titel} stand={b.stand} heute={data.heute} />
     </section>
   );
 }
@@ -261,7 +292,9 @@ function SvMeldeportalPage() {
             Ohne Meldungen und Beitragsnachweis: {data.ohneSv.join(", ")} (Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht).
           </p>
         )}
+        <Aufgaben data={data} />
         <OffenAnderswo data={data} />
+        <Anlaesse data={data} />
         <section className="stack" aria-labelledby="nachweis-heading">
           <h2 id="nachweis-heading" style={{ margin: 0 }}>
             Beitragsnachweise {data.name}
@@ -280,12 +313,13 @@ function SvMeldeportalPage() {
           </h2>
           {data.meldungen.length === 0 ? (
             <p className="muted" style={{ margin: 0 }}>
-              Keine An-, Ab- oder Jahresmeldung mit Anlass in diesem Monat.
+              Keine Meldung mit Anlass in diesem Monat.
             </p>
           ) : (
             data.meldungen.map((m) => <MeldungKarte key={m.gegenstand} m={m} heute={data.heute} />)
           )}
         </section>
+        <BetriebsdatenKarte data={data} />
         <FruehereVermerke data={data} />
       </div>
     </>

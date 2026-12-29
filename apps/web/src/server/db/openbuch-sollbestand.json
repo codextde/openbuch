@@ -647,6 +647,41 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_sv_anlaesse",
+        "name": "openbuch_sv_anlaesse_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sv_anlaesse_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_sv_anlaesse FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_sv_anlaesse",
+        "name": "openbuch_sv_anlaesse_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sv_anlaesse_no_truncate BEFORE TRUNCATE ON public.openbuch_sv_anlaesse FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_sv_verzichte",
+        "name": "openbuch_sv_verzichte_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sv_verzichte_append_only BEFORE DELETE OR UPDATE ON public.openbuch_sv_verzichte FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_sv_verzichte",
+        "name": "openbuch_sv_verzichte_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sv_verzichte_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_sv_verzichte FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_sv_verzichte",
+        "name": "openbuch_sv_verzichte_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sv_verzichte_no_truncate BEFORE TRUNCATE ON public.openbuch_sv_verzichte FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_tageseinnahme_zeilen",
         "name": "openbuch_tageseinnahme_zeilen_append_only",
         "enabled": "O",
@@ -761,8 +796,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "99d3dbe0229b9d1d7edc7e470d66fc87f81a09fea9dad6873fab9dd3bf4ed57d",
-        "definitionHash": "115f76a677d374f203fee2cb34a0022c2914aa1cc0ba50bfe9354e4727c2d8fa"
+        "sourceHash": "44509b394cac0ca0656ca3d686b283719ac4d042d309a5c7237e2634e4c68f7b",
+        "definitionHash": "31b13de4ccf6a1087575efffb05af4be4478f8d2575b1bc2b892582218a0295d"
       },
       {
         "name": "public.haben_check_payslip()",

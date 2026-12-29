@@ -79,7 +79,9 @@ describe.skipIf(!testDatabaseUrl)("SV-Meldeportal (Postgres)", () => {
   });
 
   beforeEach(async () => {
-    await leeren(sql)`truncate sv_portal_filings, payslip_cancellations, payslips, payroll_runs, employees, journal_lines, journal_entries, company cascade`;
+    await leeren(
+      sql,
+    )`truncate openbuch_sv_verzichte, sv_portal_filings, payslip_cancellations, payslips, payroll_runs, employees, journal_lines, journal_entries, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, kontenrahmen, versteuerung, rechtsform)
       values (1, 'Nordlicht Software GmbH', 'Hafenallee 3', '28217', 'Bremen', 'rechnung@example.com', '60/145/12345', 'HB', 'SKR04', 'soll', 'gmbh')`;
   });
@@ -235,6 +237,59 @@ describe.skipIf(!testDatabaseUrl)("SV-Meldeportal (Postgres)", () => {
     // Jahresmeldung 2026 mit Frist am 15. Februar, keine Frist für die Sofortmeldung
     expect(sv_.find((f) => f.titel === "Jahresmeldung 2026 Max Beispiel")).toMatchObject({ datum: "2027-02-15" });
     expect(sv_.some((f) => f.titel.startsWith("Sofortmeldung"))).toBe(false);
+  });
+
+  it("macht aus einer Elternzeit Meldungen, erledigt sie mit „nicht nötig“ und zeigt alles als Aufgabe des Monats", async () => {
+    const { angestellt } = await oktoberFestgeschrieben();
+    const elternzeit = { employeeId: angestellt, art: "elternzeit" as const, von: "2026-11-01", bis: null };
+    await expect(sv.saveAnlass(actor, { ...elternzeit, von: "2020-01-01" })).rejects.toThrow("außerhalb der Beschäftigung");
+    const id = await sv.saveAnlass(actor, elternzeit);
+    await expect(sv.saveAnlass(actor, { ...elternzeit, von: "2026-12-01" })).rejects.toThrow("schon eingetragen");
+    const november = async () => (await sv.ausfuellliste(2026, 11, heute)).aufgaben.filter((a) => a.gegenstand.includes(angestellt));
+    // Erster voller Monat ohne Lohn ist der November, die Unterbrechung ist zwei Wochen danach fällig
+    expect(await november()).toMatchObject([
+      { gegenstand: `elternzeit:${angestellt}:17:2026-11-01`, abgegeben: false, verzicht: false },
+      { gegenstand: `unterbrechung:${angestellt}:2026-11-01`, frist: "2026-12-14", abgegeben: false },
+    ]);
+
+    await sv.verzichten(actor, { gegenstand: `unterbrechung:${angestellt}:2026-11-01`, grund: "Meldet das Lohnbüro" }, heute);
+    expect((await november())[1]).toMatchObject({ verzicht: true });
+    const frist = async () => (await sv.svFristen(heute, "2026-12-31")).find((f) => f.id === `sv-unterbrechung:${angestellt}:2026-11-01`);
+    expect(await frist()).toMatchObject({ erledigt: true });
+    const [v] = await sql<{ id: string }[]>`select id from openbuch_sv_verzichte`;
+    await expect(sql`update openbuch_sv_verzichte set grund = 'anders'`).rejects.toThrow();
+    await sv.verzichtZuruecknehmen(actor, v!.id, heute);
+    expect(await frist()).toMatchObject({ erledigt: false });
+
+    await sv.loescheAnlass(actor, id);
+    expect(await november()).toEqual([]);
+
+    // Ein Anlass im nächsten Jahr steht schon auf der Seite und lässt sich dort genauso erledigen
+    await sv.saveAnlass(actor, { ...elternzeit, von: "2027-03-01" });
+    await sv.verzichten(actor, { gegenstand: `unterbrechung:${angestellt}:2027-03-01`, grund: "Meldet das Lohnbüro" }, heute);
+    expect((await sv.ausfuellliste(2027, 3, heute)).aufgaben.find((a) => a.gegenstand === `unterbrechung:${angestellt}:2027-03-01`)).toMatchObject({
+      verzicht: true,
+    });
+  });
+
+  it("nennt in der UV-Jahresmeldung die Stunden aus der Arbeitszeit ohne Feiertage", async () => {
+    const { angestellt } = await oktoberFestgeschrieben();
+    await lohn.saveLohnbetrieb(actor, { uvBetriebsnummer: "15250094", uvUnternehmensnummer: "123456789012345", uvTarifstelle: "900" });
+    const uv = async () => (await sv.ausfuellliste(2026, 12, heute)).meldungen.find((m) => m.gegenstand === `uv:${angestellt}:2026`)!;
+    const wert = async (name: string) => (await uv()).abschnitte.flatMap((a) => a.felder).find((f) => f.name === name);
+    expect(await wert("Arbeitsstunden")).toMatchObject({ fehlt: true });
+    await sql`update openbuch_mitarbeiter_versionen set werte = werte || '{"arbeitszeit": [800, 800, 800, 800, 800, 0, 0]}'::jsonb where employee_id = ${angestellt}`;
+    // Oktober 2026: 22 Wochentage, der Reformationstag ist ein Samstag
+    expect((await wert("Arbeitsstunden"))!.wert).toBe("176");
+  });
+
+  it("hält eine Änderung der Betriebsdaten nach der Abgabe fest", async () => {
+    await oktoberFestgeschrieben();
+    await sv.vermerken(actor, { gegenstand: "betriebsdaten", datum: heute }, heute);
+    const stand = async () => (await sv.ausfuellliste(2026, 10, heute)).betriebsdaten.stand;
+    expect(await stand()).toMatchObject({ abgegeben: true, geaendert: false });
+    await lohn.saveLohnbetrieb(actor, { ansprechpartner: "Erika Muster" });
+    expect(await stand()).toMatchObject({ abgegeben: true, geaendert: true });
   });
 
   it("meldet den Gesellschafter-Geschäftsführer ohne SV-Pflicht nicht", async () => {

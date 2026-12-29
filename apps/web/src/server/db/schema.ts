@@ -89,6 +89,7 @@ import {
   type Konfession,
   type LohnStammdaten,
   type LstaKennzahlen,
+  type MeldungArt,
   type SvBeitraege,
   type BasisPoints,
   type CashPieces,
@@ -7836,7 +7837,7 @@ export const svPortalFilings = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     /** Was abgegeben ist, z. B. `beitragsnachweis:2026-11:15027365` oder `anmeldung:<Mitarbeiter>:2026-11-01` */
     gegenstand: text("gegenstand").notNull(),
-    art: text("art", { enum: ["beitragsnachweis", "anmeldung", "sofortmeldung", "abmeldung", "jahresmeldung"] }).notNull(),
+    art: text("art").$type<"beitragsnachweis" | MeldungArt>().notNull(),
     titel: text("titel").notNull(),
     employeeId: uuid("employee_id").references(() => employees.id),
     /** Tag der Abgabe im Portal; bei einer Rücknahme der Tag der Rücknahme */

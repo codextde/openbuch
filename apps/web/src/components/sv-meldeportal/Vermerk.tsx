@@ -12,6 +12,7 @@ import { Status } from "../Status.tsx";
 import { DatumFeld } from "../DatumFeld.tsx";
 import { nachPruefung } from "../../lib/felder-pruefen.ts";
 import { NewTabLink } from "../NewTabLink.tsx";
+import { VerzichtKnopf, VerzichtZeile } from "./Verzicht.tsx";
 
 export interface VermerkStandDaten {
   vermerke: {
@@ -25,8 +26,21 @@ export interface VermerkStandDaten {
   }[];
   zurueckgenommen: { id: string; datum: string; grund: string; abgegebenAm: string }[];
   abgegeben: boolean;
+  verzicht: { id: string; datum: string; grund: string } | null;
   geaendert: boolean;
 }
+
+/** Wie der Vermerk heißt; ohne Angabe eine Abgabe im Portal */
+export interface VermerkWorte {
+  /** „Bestätigt am“ */
+  tag: string;
+  /** „Bestätigung vermerken“ */
+  knopf: string;
+  /** „Bestätigt“ */
+  erledigt: string;
+}
+
+const ABGABE: VermerkWorte = { tag: "Abgegeben am", knopf: "Im Portal abgegeben", erledigt: "Im Portal abgegeben" };
 
 /**
  * Vermerk „im Portal abgegeben“ zu einem Beitragsnachweis oder einer Meldung: Tag, optional das Protokoll des Portals
@@ -38,6 +52,7 @@ export function Vermerk({
   stand,
   heute,
   geaendertText,
+  worte = ABGABE,
 }: {
   gegenstand: string;
   titel: string;
@@ -45,6 +60,7 @@ export function Vermerk({
   heute: string;
   /** Was ein geänderter Stand bedeutet, wo er keine Berichtigung verlangt */
   geaendertText?: string;
+  worte?: VermerkWorte;
 }) {
   const router = useRouter();
   const vermerken = useServerFn(vermerkenFn);
@@ -57,24 +73,28 @@ export function Vermerk({
 
   function absenden(event: FormEvent) {
     event.preventDefault();
-    void run(async () => {
-      const form = new FormData();
-      form.append("gegenstand", gegenstand);
-      form.append("datum", datum);
-      form.append("notiz", notiz);
-      const file = datei.current?.files?.[0];
-      if (file) form.append("protokoll", file);
-      await vermerken({ data: form });
-      setNotiz("");
-      setVermerkt((n) => n + 1);
-      await router.invalidate();
-    }, "Vermerkt: im Portal abgegeben.");
+    void run(
+      async () => {
+        const form = new FormData();
+        form.append("gegenstand", gegenstand);
+        form.append("datum", datum);
+        form.append("notiz", notiz);
+        const file = datei.current?.files?.[0];
+        if (file) form.append("protokoll", file);
+        await vermerken({ data: form });
+        setNotiz("");
+        setVermerkt((n) => n + 1);
+        await router.invalidate();
+      },
+      `Vermerkt: ${worte.erledigt[0]!.toLowerCase()}${worte.erledigt.slice(1)}.`,
+    );
   }
+  if (stand.verzicht) return <VerzichtZeile verzicht={stand.verzicht} />;
 
   return (
     <div className="stack" style={{ gap: 8 }}>
       {stand.vermerke.map((v) => (
-        <VermerkZeile key={v.id} v={v} titel={titel} melden={setNotice} />
+        <VermerkZeile key={v.id} v={v} titel={titel} erledigt={worte.erledigt} melden={setNotice} />
       ))}
       {stand.zurueckgenommen.map((z) => (
         <p key={z.id} className="small muted" style={{ margin: 0 }}>
@@ -93,15 +113,16 @@ export function Vermerk({
         onSubmit={nachPruefung(absenden)}
         aria-label={`Abgabe vermerken: ${titel}`}
       >
-        <Field label="Abgegeben am">{(control) => <DatumFeld {...control} value={datum} max={heute} onChange={(wert) => setDatum(wert)} required />}</Field>
+        <Field label={worte.tag}>{(control) => <DatumFeld {...control} value={datum} max={heute} onChange={(wert) => setDatum(wert)} required />}</Field>
         <Field label="Protokoll (PDF oder Bild, optional)">
           {(control) => <FilePicker key={vermerkt} {...control} inputRef={datei} accept="application/pdf,image/png,image/jpeg" />}
         </Field>
         <Field label="Notiz (optional)">
           {(control) => <input {...control} type="text" value={notiz} maxLength={500} onChange={(e) => setNotiz(e.target.value)} />}
         </Field>
+        {!stand.abgegeben && <VerzichtKnopf gegenstand={gegenstand} titel={titel} />}
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {stand.abgegeben ? "Erneut abgegeben" : "Im Portal abgegeben"}
+          {stand.abgegeben ? (worte === ABGABE ? "Erneut abgegeben" : "Erneut vermerken") : worte.knopf}
         </button>
       </form>
       <NoticeBanner notice={notice} />
@@ -112,10 +133,12 @@ export function Vermerk({
 function VermerkZeile({
   v,
   titel,
+  erledigt,
   melden,
 }: {
   v: VermerkStandDaten["vermerke"][number];
   titel: string;
+  erledigt: string;
   /** Mit dem Vermerk verschwindet die Zeile, die Meldung steht unter dem Formular */
   melden: (meldung: Notice) => void;
 }) {
@@ -140,7 +163,7 @@ function VermerkZeile({
     <div className="stack" style={{ gap: 4 }}>
       <p style={{ margin: 0 }}>
         <Status tone="ok" inline detail={`am ${formatDate(v.datum)}`}>
-          Im Portal abgegeben
+          {erledigt}
         </Status>
         {v.notiz && <span className="muted"> · {v.notiz}</span>}
         {v.protokollDateiname && (

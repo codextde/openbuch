@@ -22,6 +22,28 @@ export interface SvPerson {
   lohn: LohnStammdaten;
   /** Angaben, die eine Meldung ohne Versicherungsnummer braucht (§ 5 Abs. 7 DEÜV) */
   angaben?: { geschlecht: string; geburtsname: string; geburtsort: string; geburtsland: string; staatsangehoerigkeit: string };
+  /** Einzeln erfasste Kinder; ohne Angabe gelten die Merkmale der Pflegeversicherung in `lohn` */
+  kinder?: readonly { vorname: string; geburtsdatum: string; nachweisAm: string | null }[] | null;
+}
+
+/** Was eine Meldung auslöst und in Stammdaten und Abrechnungen nicht steht */
+export type AnlassArt = "leistung" | "elternzeit" | "dienst" | "unbezahlt" | "systemwechsel" | "a1";
+
+export interface SvAnlass {
+  id: string;
+  art: AnlassArt;
+  /** Erster Tag; beim Wechsel des Programms der erste Tag im neuen */
+  von: string;
+  /** Letzter Tag; null, solange er nicht feststeht */
+  bis: string | null;
+  angaben: {
+    /** Elternzeit mit mehr als geringfügiger Teilzeit im selben Betrieb */
+    arbeitet?: boolean;
+    /** Entsendung: Staat, Einsatzort mit Anschrift */
+    staat?: string;
+    stelle?: string;
+    anschrift?: string;
+  };
 }
 
 /** Eine festgeschriebene, nicht stornierte Abrechnung mit dem Stand der Stammdaten, mit dem sie gerechnet ist */

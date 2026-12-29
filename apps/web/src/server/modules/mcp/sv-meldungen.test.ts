@@ -182,6 +182,7 @@ describe.skipIf(!testDatabaseUrl)("MCP: SV-Meldungen (Postgres, #1517)", () => {
       ["2026-11", "beitragsnachweis", "offen", false],
       ["2026-12", "beitragsnachweis", "offen", false],
       ["2026-12", "jahresmeldung", "offen", false],
+      ["2026-12", "uv", "offen", false],
     ]);
     expect(a.hinweis).toContain("ab Oktober 2026");
     expect(a.link).toBe("http://localhost:3000/sv-meldeportal?jahr=2026");

@@ -19,17 +19,21 @@ export {
   type GeschaetzteAbrechnung,
   type Zeilenbetraege,
 } from "./beitragsnachweis.ts";
-export {
-  abmeldung,
-  anmeldung,
-  jahresmeldung,
-  meldungen,
-  meldungGegenstand,
-  sofortmeldung,
-  vollerEuro,
-  type DeuevMeldung,
-  type MeldungArt,
-  type MeldungenEingabe,
-} from "./meldungen.ts";
+export { meldungGegenstand, vollerEuro, type DeuevMeldung, type MeldungArt, type MeldungenEingabe } from "./abschnitte.ts";
+export { BETRIEBSDATEN_GEGENSTAND, betriebsdatenAbschnitte, type Betriebsdaten } from "./betriebsdaten.ts";
+export { abmeldung, anmeldung, jahresmeldung, meldungen, sofortmeldung } from "./meldungen.ts";
 export { abmeldungFrist, anmeldungFrist, beitragstermine, istBankarbeitstag, jahresmeldungFrist, type Beitragstermine } from "./termine.ts";
-export { betragText, datumText, type Abschnitt, type Einzugsstelle, type Feld, type SvAbrechnung, type SvPerson } from "./typen.ts";
+export { endeErsterVollerMonat, vollerKalendermonat } from "./unterbrechungen.ts";
+export type { UvAngaben } from "./uv.ts";
+export { weitereMeldungen } from "./weitere.ts";
+export {
+  betragText,
+  datumText,
+  type Abschnitt,
+  type Einzugsstelle,
+  type Feld,
+  type AnlassArt,
+  type SvAbrechnung,
+  type SvAnlass,
+  type SvPerson,
+} from "./typen.ts";

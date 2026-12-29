@@ -2,6 +2,9 @@ import {
   type AbgegebenerMonat,
   type Beitragsnachweis,
   beitragsnachweis,
+  BETRIEBSDATEN_GEGENSTAND,
+  type Betriebsdaten,
+  betriebsdatenAbschnitte,
   type DeuevMeldung,
   type Einzugsstelle,
   einzugsstelle,
@@ -11,6 +14,8 @@ import {
   monatsname,
   type SvPerson,
   unterschiedVormonate,
+  type UvAngaben,
+  weitereMeldungen,
   type Zeilenbetraege,
   zeilenbetraege,
 } from "@haben/core";
@@ -26,7 +31,8 @@ import {
   svLohnDaten,
 } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { asc, eq } from "drizzle-orm";
+import { listAnlaesse, listVerzichte, type SvAnlassZeile, type Verzicht } from "./anlaesse.ts";
+import { asc } from "drizzle-orm";
 
 /*
  * Ausfüllliste für das SV-Meldeportal (docs/lohn-sv.md): je Monat die Beitragsnachweise je Einzugsstelle und je
@@ -42,22 +48,64 @@ export interface ListenDaten extends SvLohnDaten {
   sofortmeldung: boolean | null;
   /** Je Beitragsnachweis, was zuletzt abgegeben ist; ohne zurückgenommene Vermerke */
   abgegeben: Map<string, Zeilenbetraege>;
+  /** Gegenstände mit gültigem Vermerk „abgegeben“ */
+  gemeldet: ReadonlySet<string>;
+  /** Gegenstände, die bewusst nicht abgegeben werden */
+  verzichte: ReadonlyMap<string, Verzicht>;
+  anlaesse: SvAnlassZeile[];
+  uv: UvAngaben;
+  betriebsdaten: Betriebsdaten;
 }
 
 export async function listenDaten(q: Db | Tx = db): Promise<ListenDaten> {
-  const [lohn, company, betrieb, abgegeben] = await Promise.all([svLohnDaten(q), loadCompany(q), loadLohnbetrieb(q), abgegebeneNachweise(q)]);
-  return { ...lohn, steuernummer: company.steuernummer, betrieb, sofortmeldung: sofortmeldungPflicht(betrieb), abgegeben };
+  const [lohn, company, betrieb, abgaben, verzichte, anlaesse] = await Promise.all([
+    svLohnDaten(q),
+    loadCompany(q),
+    loadLohnbetrieb(q),
+    gueltigeAbgaben(q),
+    listVerzichte(q),
+    listAnlaesse(q),
+  ]);
+  return {
+    ...lohn,
+    ...abgaben,
+    verzichte,
+    anlaesse,
+    steuernummer: company.steuernummer,
+    betrieb,
+    sofortmeldung: sofortmeldungPflicht(betrieb),
+    uv: {
+      betriebsnummer: betrieb.uvBetriebsnummer,
+      unternehmensnummer: betrieb.uvUnternehmensnummer,
+      tarifstelle: betrieb.uvTarifstelle,
+      hoechstbetrag: betrieb.uvHoechstbetrag,
+    },
+    betriebsdaten: {
+      betriebsnummer: betrieb.betriebsnummer,
+      name: company.name,
+      strasse: company.strasse,
+      plz: company.plz,
+      ort: company.ort,
+      unternehmensnummer: betrieb.uvUnternehmensnummer,
+      ansprechpartner: betrieb.ansprechpartner,
+      telefon: betrieb.telefon,
+      email: company.email,
+    },
+  };
 }
 
-async function abgegebeneNachweise(q: Db | Tx): Promise<Map<string, Zeilenbetraege>> {
+async function gueltigeAbgaben(q: Db | Tx): Promise<Pick<ListenDaten, "abgegeben" | "gemeldet">> {
   const f = schema.svPortalFilings;
   const zeilen = await q
-    .select({ id: f.id, gegenstand: f.gegenstand, werte: f.werte, revokesId: f.revokesId })
+    .select({ id: f.id, art: f.art, gegenstand: f.gegenstand, werte: f.werte, revokesId: f.revokesId })
     .from(f)
-    .where(eq(f.art, "beitragsnachweis"))
     .orderBy(asc(f.createdAt), asc(f.id));
   const zurueckgenommen = new Set(zeilen.map((z) => z.revokesId));
-  return new Map(zeilen.filter((z) => !z.revokesId && !zurueckgenommen.has(z.id)).map((z) => [z.gegenstand, zeilenbetraege(z.werte)]));
+  const gueltig = zeilen.filter((z) => !z.revokesId && !zurueckgenommen.has(z.id));
+  return {
+    abgegeben: new Map(gueltig.filter((z) => z.art === "beitragsnachweis").map((z) => [z.gegenstand, zeilenbetraege(z.werte)])),
+    gemeldet: new Set(gueltig.map((z) => z.gegenstand)),
+  };
 }
 
 const imMonat = (p: SvPerson, jahr: number, monat: number) => {
@@ -150,24 +198,34 @@ export function alleMeldungen(d: ListenDaten, bisJahr: number): (DeuevMeldung & 
   return d.mitarbeiter.flatMap((m) => {
     const ruht = (jahr: number, monat: number) => m.ohneLohn(jahr, monat) === "ruhend";
     const ruhtDasJahr = (jahr: number) => Array.from({ length: 12 }, (_, i) => i + 1).every((monat) => !imMonat(m.person, jahr, monat) || ruht(jahr, monat));
-    return meldungen(
-      {
-        employeeId: m.id,
-        person: m.person,
-        personImMonat: m.imMonat,
-        abrechnungen: d.abrechnungen.filter((a) => a.employeeId === m.id),
-        zahltage: d.zahltage,
-        steuernummer: d.steuernummer,
-        sofortmeldung: d.sofortmeldung,
-        ruht,
-      },
-      bisJahr,
-    )
+    const eingabe = {
+      employeeId: m.id,
+      person: m.person,
+      personImMonat: m.imMonat,
+      abrechnungen: d.abrechnungen.filter((a) => a.employeeId === m.id),
+      zahltage: d.zahltage,
+      steuernummer: d.steuernummer,
+      sofortmeldung: d.sofortmeldung,
+      ruht,
+      anlaesse: d.anlaesse.filter((a) => a.employeeId === m.id),
+      gemeldet: (gegenstand: string) => d.gemeldet.has(gegenstand) || d.verzichte.has(gegenstand),
+      uv: d.uv,
+      stunden: m.stunden,
+    };
+    return [...meldungen(eingabe, bisJahr), ...weitereMeldungen(eingabe, bisJahr)]
       .filter((x) => m.ohneLohn(kalenderjahr(x.anlass), Number(x.anlass.slice(5, 7))) !== "extern")
       .filter((x) => x.art !== "jahresmeldung" || !ruhtDasJahr(kalenderjahr(x.anlass)))
       .map((meldung) => ({ ...meldung, employeeId: m.id }));
   });
 }
+
+/** Angaben des Betriebs, wie sie die Bundesagentur für Arbeit führt; nur zu melden, wenn sich etwas geändert hat */
+export const betriebsdatenListe = (d: ListenDaten) => ({
+  gegenstand: BETRIEBSDATEN_GEGENSTAND,
+  titel: "Betriebsdaten bei der Bundesagentur für Arbeit",
+  formular: "Betriebsdaten › Änderung der Betriebsdaten",
+  abschnitte: betriebsdatenAbschnitte(d.betriebsdaten),
+});
 
 /** Gesellschafter-Geschäftsführer ohne SV-Pflicht: keine Meldungen, kein Beitragsnachweis */
 export const ohneSozialversicherung = (d: ListenDaten): string[] => d.mitarbeiter.filter((m) => !einzugsstelle(m.person)).map((m) => nameVon(m.person));

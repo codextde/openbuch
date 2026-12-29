@@ -2,6 +2,8 @@ import { currentMonth, type SvAbrechnung, type SvPerson } from "@haben/core";
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk } from "../../db/schema.ts";
+import { loadCompany } from "../stammdaten/index.ts";
+import { stundenImMonat } from "./arbeitsstunden.ts";
 import { vermerkImMonat } from "./berechnung.ts";
 import { payslipMitarbeiter } from "./employees.ts";
 import { type EmployeeRow, ladeLohndaten } from "./lohndaten.ts";
@@ -19,6 +21,8 @@ export interface SvMitarbeiter {
   imMonat: (jahr: number, monat: number) => SvPerson;
   /** Warum der Monat keinen Lohn in Haben hat: extern abgerechnet oder ruhend; null mit Lohn */
   ohneLohn: (jahr: number, monat: number) => LohnVermerk["grund"] | null;
+  /** Arbeitsstunden aus den festgeschriebenen Abrechnungen des Jahres in Hundertsteln; null ohne Arbeitszeit */
+  stunden: (jahr: number) => number | null;
 }
 
 export interface SvLohnDaten {
@@ -30,7 +34,8 @@ export interface SvLohnDaten {
 }
 
 export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
-  const [employees, payslips, runs] = await Promise.all([
+  const [{ bundesland }, employees, payslips, runs] = await Promise.all([
+    loadCompany(q),
     q.select().from(schema.employees).orderBy(asc(schema.employees.personalnummer)),
     q
       // Ohne PDF: nur die Spalten, die die Liste braucht
@@ -41,6 +46,7 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
         mitarbeiter: schema.payslips.mitarbeiter,
         svBrutto: schema.payslips.svBrutto,
         sv: schema.payslips.sv,
+        bestandteile: schema.payslips.bestandteile,
       })
       .from(schema.payslips)
       .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, schema.payslips.id))
@@ -57,14 +63,21 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
     (e: EmployeeRow) =>
     (jahr: number, monat: number): SvPerson => {
       const angaben = daten.angaben(e.id);
-      return { ...payslipMitarbeiter(daten.imMonat(e, jahr, monat)), ...(angaben ? { angaben } : {}) };
+      return { ...payslipMitarbeiter(daten.imMonat(e, jahr, monat)), ...(angaben ? { angaben, kinder: angaben.kinder } : {}) };
     };
+  const stunden = (e: EmployeeRow) => (jahr: number) => {
+    const monate = payslips
+      .filter((p) => p.employeeId === e.id && p.year === jahr)
+      .map((p) => stundenImMonat({ jahr, monat: p.month, bestandteile: p.bestandteile, e: daten.imMonat(e, jahr, p.month) }, bundesland));
+    return monate.reduce<number | null>((s, m) => (s === null || m === null ? null : s + m), 0);
+  };
   return {
     mitarbeiter: employees.map((e) => ({
       id: e.id,
       person: person(e)(year, month),
       imMonat: person(e),
       ohneLohn: (jahr, monat) => vermerkImMonat(e, jahr, monat)?.grund ?? null,
+      stunden: stunden(e),
     })),
     abrechnungen: payslips.map((p) => ({
       employeeId: p.employeeId,

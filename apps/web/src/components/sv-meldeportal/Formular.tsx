@@ -1,10 +1,11 @@
 import type { Abschnitt } from "@haben/core";
 import { useId } from "react";
 import { Status } from "../Status.tsx";
+import { KopierWert } from "./KopierWert.tsx";
 
 /**
  * Ein Formular der Ausfüllliste, Abschnitt für Abschnitt in der Reihenfolge des SV-Meldeportals: links das Feld, in der
- * Mitte der Wert zum Abtippen, rechts der Hinweis. Fehlt eine Pflichtangabe, steht das am Feld.
+ * Mitte der Wert zum Abtippen, ein Klick kopiert ihn, rechts der Hinweis. Fehlt eine Pflichtangabe, steht das am Feld.
  */
 export function Formular({ abschnitte }: { abschnitte: Abschnitt[] }) {
   return (
@@ -39,14 +40,15 @@ function AbschnittTabelle({ abschnitt }: { abschnitt: Abschnitt }) {
                 {f.schluessel && <span className="small muted"> ({f.schluessel})</span>}
               </th>
               <td data-label="Eintragen" style={{ fontVariantNumeric: "tabular-nums", fontWeight: 600, overflowWrap: "anywhere" }}>
-                {f.wert ||
-                  (f.fehlt ? (
-                    <Status tone="warn" emphasis="notice">
-                      Fehlt
-                    </Status>
-                  ) : (
-                    <span className="muted">–</span>
-                  ))}
+                {f.wert ? (
+                  <KopierWert name={f.name} wert={f.wert} />
+                ) : f.fehlt ? (
+                  <Status tone="warn" emphasis="notice">
+                    Fehlt
+                  </Status>
+                ) : (
+                  <span className="muted">–</span>
+                )}
               </td>
               <td data-label="Hinweis" className="small muted">
                 {f.hinweis ?? ""}

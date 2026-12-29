@@ -122,6 +122,12 @@ export interface Lohnbetrieb {
   erinnerungstag: number | null;
   /** Wie das Gehalt bei Eintritt oder Austritt im Monat anteilig wird */
   teilmonat: TeilmonatMethode;
+  /** Unfallversicherung: Betriebsnummer der Berufsgenossenschaft, Unternehmensnummer mit 15 Ziffern und Gefahrtarifstelle */
+  uvBetriebsnummer: string;
+  uvUnternehmensnummer: string;
+  uvTarifstelle: string;
+  /** Höchstes Entgelt je Person und Jahr nach der Satzung der Berufsgenossenschaft */
+  uvHoechstbetrag: Cents | null;
 }
 
 /** Tabelle aus 0001_openbuch.sql, je Bereich eine Zeile; `id` nur für das Audit-Log */
