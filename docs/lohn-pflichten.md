@@ -10,6 +10,7 @@ description: >-
 ## Womit Haben rechnet
 
 - **Rechnen geht ohne Zertifizierung:** Lohnsteuer, Soli und Kirchensteuer nach dem Programmablaufplan (PAP) des BMF, SV-Beiträge nach Rechengrößen und Beitragssätzen, Buchungen ins Journal.
+- **Geprüft gegen amtliche Fälle:** 162 der 221 Prüffälle des BMF für 2026 stimmen auf den Cent. Die übrigen brauchen sonstige Bezüge, Versorgungsbezüge oder Vermögensbeteiligungen und werden abgelehnt (`packages/core/src/lohnsteuer/pap-221.test.ts`).
 - **Finanzamt über ERiC:** Lohnsteuer-Anmeldung wie UStVA und KapEStA mit der vorhandenen Hersteller-ID. Die Lohnsteuerbescheinigung geht ab dem Jahr 2026 als LSTMitteilung über ElsterKMV, deren Schnittstelle nicht im ERiC-Paket liegt ([Übermitteln](lohn-bescheinigung.md#übermitteln)).
 
 ## Pflichten einer Lohnsoftware

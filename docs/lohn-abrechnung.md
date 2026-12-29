@@ -1,29 +1,29 @@
 ---
 title: "Lohn abrechnen, festschreiben und stornieren"
 description: >-
-  Den Monat abrechnen, Entwurf prüfen, festschreiben und stornieren, mit Entgeltabrechnung als PDF und
-  Lohnkonto je Jahr.
+  Den Monat abrechnen, prüfen, zusammen festschreiben und stornieren, mit Entgeltabrechnung als PDF und Lohnkonto
+  je Jahr.
 ---
 
 # Monat abrechnen
 
-Schon vor dem Abrechnen steht bei [Stufe A und B](lohn.md#was-haben-abrechnet), was voraussichtlich brutto und netto herauskommt.
+Schon vor dem Abrechnen steht an jeder Person, was voraussichtlich brutto und netto herauskommt.
 
 1. Monat und Jahr rechts im Kopf wählen (‹ und › blättern nach Monaten).
 2. Den **Zahltag** eintragen.
 3. **Monat abrechnen** klicken.
 
-Für jeden Mitarbeiter der Stufen A und B, der im ganzen Monat beschäftigt ist und noch keine Abrechnung hat, entsteht ein Entwurf. Ein geänderter Zahltag gilt auch für die bearbeitbaren Entwürfe des Monats.
+Für jeden Mitarbeiter, der im ganzen Monat beschäftigt ist, keine Abrechnung und keinen [Vermerk](lohn-mitarbeiter.md#kein-lohn-in-haben) hat, entsteht ein Entwurf. Ein geänderter Zahltag gilt auch für die Entwürfe des Monats, festgeschriebene Abrechnungen behalten ihren.
 
-Frühere Entwürfe sozialversicherungspflichtig Beschäftigter und festgeschriebene Abrechnungen behalten ihren Zahltag. Wer sich nicht rechnen lässt, bekommt keinen Entwurf; der Grund steht an seinem Namen:
+Wer sich nicht rechnen lässt, bekommt keinen Entwurf; der Grund steht an seinem Namen:
 
 | Grund | Bedeutung |
 | --- | --- |
-| nicht hinterlegt | Für das Jahr fehlen Programmablaufplan oder Werte für Minijobs |
+| nicht hinterlegt | Für das Jahr fehlen Programmablaufplan oder Werte der Sozialversicherung |
 | nicht unterstützt | Ein Fall, den Haben [nicht unterstützt](lohn.md#was-haben-abrechnet), etwa ein Teilmonat |
 | ungültig | Eine Angabe passt nicht, etwa ein Minijob über der Verdienstgrenze des jeweiligen Jahres oder ein Monat außerhalb der Beschäftigung |
 
-Im Entwurf kannst du für diesen Monat ein anderes Entgelt eintragen und **Neu berechnen**.
+Im Entwurf kannst du für diesen Monat ein anderes Entgelt eintragen und **Neu berechnen**. Über die Minijob-Grenze geht es nur mit einem unvorhergesehenen Grund, etwa einer Krankheitsvertretung, bis zum Doppelten der Grenze und höchstens zweimal in zwölf Monaten (§ 8 Abs. 1b SGB IV).
 
 ## Prüfen und festschreiben
 
@@ -31,25 +31,38 @@ Der Entwurf zeigt Brutto, Steuern, den Anteil zur Sozialversicherung, Netto, Aus
 
 Ändern sich danach die Stammdaten, rechnest du den Entwurf neu; ein Entwurf lässt sich nach einer Rückfrage auch löschen.
 
+Die Karte **Prüfen und festschreiben** sieht vor dem Festschreiben den ganzen Monat durch und verlinkt jede Stelle:
+
+- **Fehlt:** verhindert das Festschreiben, etwa eine fehlende Anschrift, Steuer-ID oder Krankenkasse, ein Entwurf, der älter ist als die Stammdaten, oder ein Fall, den Haben nicht rechnet. Auch ein Entwurf für einen Monat, der als extern abgerechnet oder ruhend vermerkt ist, wird nicht festgeschrieben.
+- **Prüfen:** ein Lohn unter dem Mindestlohn (13,90 € ab 2026, 14,60 € ab 2027 je Stunde, gerechnet aus der Arbeitszeit der Woche mal 52 durch 12) und ein Brutto oder Netto, das um mindestens 5 % vom Vormonat abweicht.
+- **Offen:** hat Zeit, etwa die Versicherungsnummer, die Arbeitszeit oder die Betriebsnummer der Firma.
+
+Darunter schreibst du alle Entwürfe zusammen fest. Scheitert einer, bleiben die anderen festgeschrieben, und der Grund steht da.
+
 **Festschreiben** (mit einer Rückfrage im Dialog) setzt das PDF, speichert es mit der Abrechnung und sperrt beides. Haben lehnt das Festschreiben ab,
 
-- solange Anschrift oder Steuer-ID fehlen, im Minijob zusätzlich Versicherungsnummer, Personengruppe oder Beitragsgruppen,
-- wenn die Stammdaten seit dem Entwurf geändert sind;
+- solange Anschrift oder Steuer-ID fehlen, in Stufe C zusätzlich die Krankenkasse mit Betriebsnummer,
+- solange du in Stufe C das [Gegenprüfen](lohn-angestellte.md#gegenprüfen) nicht bestätigt hast,
+- wenn die Stammdaten seit dem Entwurf geändert sind,
 - wenn die Rechnung jetzt ein anderes Ergebnis ergäbe, etwa weil sich das Bundesland in den Firmendaten geändert hat (Kirchensteuersatz, Pflegeversicherung in Sachsen).
 
-Im letzten Fall rechnest du den Entwurf neu.
+Im letzten Fall rechnest du den Entwurf neu. Eine fehlende Versicherungsnummer sperrt nicht, sie steht als Hinweis an der Abrechnung: Bei neuen Beschäftigten kommt sie oft erst später.
 
 Mit dem Festschreiben bucht Haben die Abrechnung ins Journal (siehe [Buchung](lohn-buchung.md#buchung)). Lässt sie sich nicht buchen, etwa weil das Jahr abgeschlossen ist, bleibt sie ein Entwurf.
 
 Festgeschriebene Abrechnungen sind wie Rechnungen und Buchungen in der Datenbank gesperrt und versiegelt; jede Änderung an Stammdaten, Lohnlauf und Abrechnung steht im Änderungsprotokoll (siehe [GoBD](buchhaltung-unveraenderbar.md)).
 
+## Was danach ansteht
+
+Sobald eine Abrechnung des Monats festgeschrieben ist, zeigt **Was jetzt ansteht** die Termine mit Betrag und Stand: Löhne überweisen, je Kasse den Beitragsnachweis und die Beiträge, neue Meldungen und die Lohnsteuer-Anmeldung.
+
 ## Storno und Korrektur
 
-Eine festgeschriebene Abrechnung der Stufe A oder B korrigierst du mit **Stornieren**. Haben
+Eine festgeschriebene Abrechnung korrigierst du mit **Stornieren**. Haben
 
 - hält das Storno mit Tag und Grund in einer eigenen, versiegelten Zeile fest und lässt die Abrechnung selbst unverändert,
 - bucht gegen,
-- legt einen neuen Entwurf für denselben Monat an, wenn sich der Lohn mit den aktuellen Stammdaten berechnen lässt. Der neue Entwurf verweist auf die stornierte Abrechnung; gebucht wird er erst, wenn du ihn festschreibst.
+- legt einen neuen Entwurf für denselben Monat an, wenn sich der Lohn mit den Stammdaten des Monats berechnen lässt. Der neue Entwurf verweist auf die stornierte Abrechnung; gebucht wird er erst, wenn du ihn festschreibst.
 
 ## Entgeltabrechnung
 

@@ -1,8 +1,8 @@
 ---
 title: "SV-Meldeportal: Beitragsnachweis und Meldungen"
 description: >-
-  Minijobs im SV-Meldeportal melden: Ausfüllliste je Monat für Beitragsnachweis und DEÜV-Meldungen, Fristen
-  und Vermerk der Abgabe.
+  Angestellte und Minijobs im SV-Meldeportal melden: Ausfüllliste je Monat für Beitragsnachweis und DEÜV-Meldungen,
+  Fristen und Vermerk der Abgabe.
 ---
 
 # SV-Meldeportal
@@ -11,20 +11,22 @@ Meldungen und Beitragsnachweise an die Sozialversicherung gehen nur aus systemge
 
 Haben ist keines davon und übermittelt nichts. Das Portal kennt keinen Datei-Import und verbietet, seine Formulare durch andere Programme zu füllen: „Das SV-Meldeportal darf ausschließlich und ohne jede Ausnahme nur händisch mit Daten gefüllt werden“ (Fragen und Antworten 9.7).
 
-**Personal › SV-Meldeportal** zeigt deshalb für Minijobs je Monat jedes Feld zum Abtippen, in der Reihenfolge der Formulare (Benutzerhandbuch, Kap. 4.1 und 4.2), mit Hinweisen und dem, was fehlt.
+**Personal › SV-Meldeportal** zeigt deshalb je Monat jedes Feld zum Abtippen, in der Reihenfolge der Formulare (Benutzerhandbuch, Kap. 4.1 und 4.2), mit Hinweisen und dem, was fehlt.
 
 Den Menüpunkt gibt es erst, wenn unter **Personal › Lohn** ein Mitarbeiter angelegt ist; ausgetretene zählen mit, weil ihre Ab- und Jahresmeldungen noch anstehen können. Vorher verweist die Seite auf Lohn.
 
 > [!TIP]
-> Mit aktiviertem Online-Speicher legst du Firma und Mitarbeiter einmal im Portal an. Der Stammdaten-Assistent übernimmt dann Name, Anschrift und Versicherungsnummer ins Formular, und du tippst je Monat nur die Beträge. Die Betriebsnummer deiner Firma nimmt das Portal aus deinen Firmen-Basisdaten; in Haben steht sie deshalb nicht.
+> Mit aktiviertem Online-Speicher legst du Firma und Mitarbeiter einmal im Portal an. Der Stammdaten-Assistent übernimmt dann Name, Anschrift und Versicherungsnummer ins Formular, und du tippst je Monat nur die Beträge. Die Betriebsnummer deiner Firma nimmt das Portal aus deinen Firmen-Basisdaten; zum Eintragen steht sie auf der Seite, wenn du sie unter [Einstellungen › Lohn](lohn-betrieb.md) hinterlegt hast.
 
-Unter **Weitere Abgaben** findest du im Monat der Abgabe auch frühere Vermerke und ihre Protokolle, etwa zu sozialversicherungspflichtig Beschäftigten. Sie bleiben lesbar, wenn es dazu keine Ausfüllliste mehr gibt.
+Unter **Weitere Abgaben** findest du im Monat der Abgabe auch frühere Vermerke und ihre Protokolle. Sie bleiben lesbar, wenn es dazu keine Ausfüllliste mehr gibt.
 
 ## Beitragsnachweis
 
-Für bereits abgerechnete Monate zählt die Beschäftigungsart der Festschreibung. Ein späterer Wechsel zum Minijob erzeugt für einen früheren Monat mit sozialversicherungspflichtiger Abrechnung weder einen Beitragsnachweis noch eine Minijob-Meldung.
+Für bereits abgerechnete Monate zählt die Beschäftigungsart der Festschreibung.
 
-Der Beitragsnachweis für die Minijob-Zentrale (Betriebsnummer 98000006, Formular „Beitragsnachweis geringfügig Beschäftigte“) summiert die festgeschriebenen, nicht stornierten Minijob-Abrechnungen des Monats.
+Je **Krankenkasse** entsteht ein Beitragsnachweis mit den Gruppen 1000, 3000, 0100, 0010 und 0001, den Umlagen und der Insolvenzgeldumlage. Beiträge freiwilliger Mitglieder stehen in eigenen Feldern.
+
+Der Beitragsnachweis für die **Minijob-Zentrale** (Betriebsnummer 98000006, Formular „Beitragsnachweis geringfügig Beschäftigte“) summiert die festgeschriebenen, nicht stornierten Minijob-Abrechnungen des Monats.
 
 - 6000 Pauschalbeiträge zur Krankenversicherung
 - 0100 Rentenversicherung, voller Beitrag, oder 0500 Pauschalbeiträge bei Befreiung
@@ -34,7 +36,7 @@ Der Beitragsnachweis für die Minijob-Zentrale (Betriebsnummer 98000006, Formula
 Dazu die Gesamtsumme, den Zeitraum und die Termine. Hinweise am Nachweis:
 
 - Wer im Monat einen Minijob hat, aber noch keine festgeschriebene Abrechnung, fehlt in der Summe.
-- Beitragsgruppen- oder Personengruppenschlüssel in den Stammdaten passen nicht zu dem, womit Haben gerechnet hat (6100, 6500, 0100 oder 0500 und 109 im Minijob). Haben ändert die Schlüssel nicht selbst.
+- Beitragsgruppen- oder Personengruppenschlüssel in den Stammdaten passen nicht zu dem, womit Haben gerechnet hat (6100, 6500, 0100 oder 0500 und 109 im Minijob, 1111, 9111 oder 0110 und 101 in [Stufe C](lohn.md#was-haben-abrechnet)). Haben ändert die Schlüssel nicht selbst.
 
 **Termine:** Fälligkeit der Beiträge und Frist des Nachweises stehen unter [Fristen](fristen.md#welche-fristen).
 
@@ -42,21 +44,22 @@ Den Sitz der Kasse kennt Haben nicht und nimmt die Feiertage aller Länder; der 
 
 ## Meldungen
 
-Die Liste zeigt für jeden Minijob die DEÜV-Meldungen im Monat ihres Anlasses.
+Die Liste zeigt für jede Beschäftigung mit Sozialversicherung die DEÜV-Meldungen im Monat ihres Anlasses.
 
 | Meldung | Meldegrund | Frist (der frühere Termin) |
 | --- | --- | --- |
 | Anmeldung | 10 | Zahltag der ersten Abrechnung ab Beginn, spätestens sechs Wochen nach Beginn (§ 6 DEÜV) |
 | Abmeldung | 30 | nächster Zahltag nach dem Ende, spätestens sechs Wochen nach dem Ende (§ 8 DEÜV) |
+| Abmeldung und Anmeldung beim Wechsel | 31 und 11 bei neuer Krankenkasse, 32 und 12 bei anderer Beitragsgruppe oder Personengruppe | wie Ab- und Anmeldung (§ 12 Abs. 1 DEÜV) |
 | Jahresmeldung | 50 | erster Zahltag im neuen Jahr, spätestens 15. Februar (§ 10 DEÜV); entfällt bei Abmeldung zum 31. Dezember |
-| Sofortmeldung | 20 | spätestens bei Aufnahme der Beschäftigung, nur in den Branchen nach § 28a Abs. 4 SGB IV (Bau, Gastronomie, Transport, Gebäudereinigung, Friseure und weitere); Haben kennt die Branche nicht und führt keine Frist |
+| Sofortmeldung | 20 | spätestens bei Aufnahme der Beschäftigung, nur in den Branchen nach § 28a Abs. 4 SGB IV (Bau, Gastronomie, Transport, Gebäudereinigung, Friseure und weitere). Mit Frist, wenn der [Wirtschaftszweig](lohn-betrieb.md) eingetragen ist, sonst zur Auswahl |
 
 - **An-, Ab- und Jahresmeldung** zeigen Einzugsstelle, Versicherungsnummer, Name, Anschrift, Zeitraum, Personengruppe, Beitragsgruppe und Tätigkeitsschlüssel aus den Stammdaten.
 - **Ab- und Jahresmeldung** zeigen das in der Rentenversicherung beitragspflichtige Entgelt des Kalenderjahres in vollen Euro (§ 5 Abs. 4 DEÜV), die Steuer-ID, die Steuernummer der Firma und die Art der Besteuerung.
 
     Das Entgelt bleibt leer, wenn eine Abrechnung fehlt oder der Lohn in einem Monat unter der Mindestbemessungsgrundlage für die Rentenversicherung lag und Haben deshalb mit dem Mindestbeitrag gerechnet hat.
-- Enthält der Meldezeitraum eine Festschreibung für eine andere Beschäftigungsart, lässt Haben den Beginn und das Entgelt offen. Kläre beides mit der Minijob-Zentrale.
-- Bei der **Anmeldung** wählst du die Staatsangehörigkeit im Portal.
+- Enthält der Meldezeitraum eine Festschreibung für eine andere Beschäftigungsart, lässt Haben den Beginn und das Entgelt offen. Kläre beides mit der Einzugsstelle.
+- Fehlt die Versicherungsnummer, nennt die **Anmeldung** stattdessen Geschlecht, Geburtsname, Geburtsort und Staatsangehörigkeit, soweit du sie eingetragen hast. Die Nummer kannst du auch bei der Datenstelle der Rentenversicherung abfragen (§ 28a Abs. 3a SGB IV).
 
 Den Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht meldet Haben nicht.
 

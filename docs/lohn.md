@@ -1,15 +1,15 @@
 ---
-title: "Lohnabrechnung: Lohnsteuer, Minijob, Geschäftsführer"
+title: "Lohnabrechnung: Lohnsteuer, Sozialversicherung, Minijob"
 description: >-
-  Was Haben beim Lohn abrechnet und was nicht, für Gesellschafter-Geschäftsführer und Minijobs, und wo du zu
-  jedem Schritt die Anleitung findest.
+  Was Haben beim Lohn abrechnet und was nicht, für Angestellte, Minijobs und Gesellschafter-Geschäftsführer, und
+  wo du zu jedem Schritt die Anleitung findest.
 ---
 
 # Lohn
 
 Unter **Personal › Lohn** legst du Mitarbeiter an, rechnest jeden Monat ab und schreibst die Abrechnung fest. Haben
 
-- rechnet Lohnsteuer, Solidaritätszuschlag, Kirchensteuer und die Abgaben für Minijobs,
+- rechnet Lohnsteuer, Solidaritätszuschlag, Kirchensteuer und Sozialversicherung, auch für Minijobs und im Übergangsbereich (Midijob),
 - erzeugt die Entgeltabrechnung als PDF und bucht die Abrechnung ins Journal,
 - führt das Lohnkonto je Mitarbeiter und Jahr,
 - übermittelt die [Lohnsteuer-Anmeldung](lohn-steueranmeldung.md#lohnsteuer-anmeldung) über ELSTER und erstellt die [Lohnsteuerbescheinigung](lohn-bescheinigung.md#lohnsteuerbescheinigung).
@@ -17,7 +17,7 @@ Unter **Personal › Lohn** legst du Mitarbeiter an, rechnest jeden Monat ab und
 Den Stand der Abrechnungen, Anmeldungen und Meldungen liest auch ein KI-Assistent, über die Werkzeuge `lohn` und `sv_meldungen` ([KI-Assistenten](ki-assistenten.md#datenschutz)).
 
 > [!IMPORTANT]
-> Haben übermittelt nicht an die Sozialversicherung. Beitragsnachweise und Meldungen für Minijobs gibst du selbst im SV-Meldeportal ab; Haben liefert die Werte dafür Feld für Feld. Die [Lohnsteuerbescheinigung](lohn-bescheinigung.md#lohnsteuerbescheinigung) übermittelst du ab 2026 in Mein ELSTER.
+> Haben übermittelt nicht an die Sozialversicherung. Beitragsnachweise und Meldungen gibst du selbst im SV-Meldeportal ab; Haben liefert die Werte dafür Feld für Feld. Die [Lohnsteuerbescheinigung](lohn-bescheinigung.md#lohnsteuerbescheinigung) übermittelst du ab 2026 in Mein ELSTER.
 
 Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet es nicht still falsch; der Lohn wird dann außerhalb von Haben abgerechnet.
 
@@ -27,11 +27,23 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
 - :material-domain: **[Mitarbeiter anlegen](lohn-mitarbeiter.md)**
 
-    Auch Geschäftsführer und externe Abrechnung.
+    Auch Gehaltserhöhung, Austritt und externe Abrechnung.
+
+- :material-account-cash-outline: **[Angestellte](lohn-angestellte.md)**
+
+    Midijob, Pflege, private Versicherung.
 
 - :material-file-document-edit-outline: **[Monat abrechnen](lohn-abrechnung.md)**
 
     Festschreiben, Storno, Lohnkonto.
+
+- :material-server-outline: **[Angaben zum Betrieb](lohn-betrieb.md)**
+
+    Betriebsnummer, Steuernummer, Erinnerung.
+
+- :material-chart-box-outline: **[Jahreswerte und Jahreswechsel](lohn-jahreswerte.md)**
+
+    Vorläufige Werte 2027, Checkliste.
 
 - :material-book-edit-outline: **[Buchen und zahlen](lohn-buchung.md)**
 
@@ -61,20 +73,20 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 | --- | --- | --- |
 | A | Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht | Lohnsteuer, Soli und Kirchensteuer ohne Renten- und Arbeitslosenversicherung; freiwillig gesetzlich oder privat versichert, ohne Zuschuss des Arbeitgebers |
 | B | Minijob im gewerblichen Bereich mit Pauschsteuer | Der Arbeitgeber zahlt Pauschalen zur Kranken- und Rentenversicherung, 2 % Pauschsteuer und die Umlagen einschließlich Insolvenzgeldumlage. Ohne Befreiung gehen 3,6 % für die Rentenversicherung vom Lohn ab, bei weniger als 175 € kann der [Mindestbeitrag](https://www.minijob-zentrale.de/DE/die-minijobs/rentenversicherungspflicht/detailseite.html) den Eigenanteil erhöhen. Haben rundet wie der Minijob-Rechner der Minijob-Zentrale. |
+| C | Sozialversicherungspflichtig [Angestellte](lohn-angestellte.md) mit festem Monatsgehalt | Lohnsteuer mit Freibetrag, Hinzurechnungsbetrag und Faktor, dazu Kranken-, Pflege-, Renten- und Arbeitslosenversicherung, Umlagen und der Zuschuss zur privaten Versicherung |
 
-**Sozialversicherungspflichtig Beschäftigte** lässt du von einem Lohnbüro oder mit einem systemgeprüften Programm abrechnen. Für bereits angelegte Personen kannst du den Zeitraum unter [Kein Lohn in Haben](lohn-mitarbeiter.md#kein-lohn-in-haben) vermerken. Der Vermerk allein bucht keinen Lohn.
-
-Hast du solche Beschäftigten früher in Haben abgerechnet, bleiben ihre Stammdaten, PDFs, Lohnkonten, Steueranmeldungen, Bescheinigungen und Buchungen erhalten. Eine festgeschriebene Abrechnung kannst du noch nachbuchen, wenn die Buchung fehlt. Stornieren kannst du sie nicht mehr. Auch alte Entwürfe bleiben lesbar. Du kannst sie weder neu berechnen noch festschreiben oder löschen. Sie zählen im Jahresabschluss nicht als offene Abrechnungen.
+**Stufe C ist zum Gegenprüfen:** Vergleiche die Beträge mit einem Lohnprogramm oder der Steuerberatung und bestätige das beim Festschreiben ([warum](lohn-angestellte.md#gegenprüfen)). Lässt du lieber extern abrechnen, vermerkst du den Zeitraum unter [Kein Lohn in Haben](lohn-mitarbeiter.md#kein-lohn-in-haben). Der Vermerk allein bucht keinen Lohn.
 
 Nicht unterstützt sind:
 
 - Stundenlohn (Haben rechnet mit dem Monatsgehalt),
 - sonstige Bezüge (Einmalzahlungen, Abfindungen), Sachbezüge und Dienstwagen, Betriebsrente,
 - Kurzarbeit, Pfändungen, Teilmonate (Eintritt oder Austritt im Monat), Mehrfachbeschäftigung,
-- Steuerklasse VI, das Faktorverfahren, Freibeträge aus den ELStAM,
+- Steuerklasse VI,
+- Auszubildende, Werkstudenten, Beschäftigte mit Altersrente und kurzfristige Beschäftigung,
 - ein Zuschuss zur privaten Krankenversicherung des Geschäftsführers,
 - Minijobs mit Lohnsteuer nach den ELStAM und im Privathaushalt.
 
 Kirchensteuer rechnet Haben für die Merkmale ev, rk, lt, rf und ak, mit 8 % in Baden-Württemberg und Bayern, sonst 9 %; maßgeblich ist das Bundesland in den [Firmendaten](einrichtung-firmendaten.md#firmendaten).
 
-Du kannst auch Monate aus **2025** nachholen und [buchen](lohn-buchung.md#buchung). Haben rechnet mit dem [Programmablaufplan des BMF](https://www.bmf-steuerrechner.de/interface/pseudocodes.xhtml) und den Minijob-Werten des jeweiligen Jahres. Für 2025 gelten [556 € im Monat](https://www.bundesanzeiger.de/pub/publication/PmjQpsETXHxRXIbrk8c/content/PmjQpsETXHxRXIbrk8c/BAnz%20AT%2007.12.2023%20B1.pdf?inline+=) und [1,10 % U1](https://magazin.minijob-zentrale.de/minijob-abgaben-2025/). Fehlen die [Jahreswerte](entwicklung-jahreswerte.md#jahreswerte), bleibt die Abrechnung gesperrt.
+Du kannst auch Monate aus **2025** nachholen und [buchen](lohn-buchung.md#buchung). Haben rechnet mit dem [Programmablaufplan des BMF](https://www.bmf-steuerrechner.de/interface/pseudocodes.xhtml) und den Werten der Sozialversicherung des jeweiligen Jahres. Für 2025 gibt es nur die der Stufen A und B; im Minijob gelten [556 € im Monat](https://www.bundesanzeiger.de/pub/publication/PmjQpsETXHxRXIbrk8c/content/PmjQpsETXHxRXIbrk8c/BAnz%20AT%2007.12.2023%20B1.pdf?inline+=) und [1,10 % U1](https://magazin.minijob-zentrale.de/minijob-abgaben-2025/). Fehlen die [Jahreswerte](entwicklung-jahreswerte.md#jahreswerte), bleibt die Abrechnung gesperrt.
