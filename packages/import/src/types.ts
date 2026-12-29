@@ -30,6 +30,8 @@ export type StatementFormat =
   | "fints"
   /** Abruf über die Vivid Business API, #1393 */
   | "vivid"
+  /** Abruf über die Qonto-API (openbuch/qonto.ts), kein Dateiimport */
+  | "qonto"
   /** Kontobewegungen aus dem Accountable-Export (Daten.xlsx, Sheet „Kontobewegungen“) */
   | "accountable-xlsx"
   | "paypal-csv"

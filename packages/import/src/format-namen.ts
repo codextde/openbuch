@@ -23,6 +23,7 @@ export const FORMAT_NAMEN: Record<StatementFormat, string> = {
   enablebanking: "Bankabruf",
   fints: "FinTS-Abruf",
   vivid: "Vivid-Abruf",
+  qonto: "Qonto-Abruf",
   "accountable-xlsx": "Accountable",
   "paypal-csv": "PayPal",
   "paypal-api": "PayPal (Abruf)",

@@ -299,6 +299,19 @@ export { kartenUnterwegs, offeneKartenzahlungen } from "./kartenzahlungen-lesen.
 export { type Kartenauszahlung, kartenauszahlungSchema, kartenauszahlungZu, ordneKartenauszahlungZu } from "./kartenzahlungen.ts";
 export { privatOffen, privatZahlen, privatZahlungSchema, PRIVATES_KONTO } from "./openbuch/privat-zahlung.ts";
 export { bucheGebuehrenbelegIn, offeneGebuehren } from "./openbuch/gebuehrenbeleg.ts";
+export {
+  holeQontoUmsaetze,
+  qontoClients,
+  qontoClientVon,
+  type QontoEingabe,
+  qontoSchema,
+  type QontoVerbindung,
+  qontoVerbindung,
+  speichereQonto,
+  trenneQonto,
+  umsatzZuQonto,
+} from "./openbuch/qonto.ts";
+export { einzelnerAbruf } from "./abruf-sperre.ts";
 export { andereAbbuchung } from "./openbuch/dauerbeleg-abweichung.ts";
 export { zahlungsangabenUebernehmen } from "./openbuch/zahlungsangaben-uebernehmen.ts";
 export {

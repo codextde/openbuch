@@ -79,6 +79,7 @@ import { Route as AppAuswertungenPlanungRouteImport } from './routes/_app/auswer
 import { Route as AppAuswertungenVertraegeRouteImport } from './routes/_app/auswertungen_.vertraege'
 import { Route as AppAuswertungenVorpruefungRouteImport } from './routes/_app/auswertungen_.vorpruefung'
 import { Route as AppBankAuszuegeRouteImport } from './routes/_app/bank_.auszuege'
+import { Route as AppBankQontoRouteImport } from './routes/_app/bank_.qonto'
 import { Route as AppBankRegelnRouteImport } from './routes/_app/bank_.regeln'
 import { Route as AppBankToepfeRouteImport } from './routes/_app/bank_.toepfe'
 import { Route as AppBankVerbindungenRouteImport } from './routes/_app/bank_.verbindungen'
@@ -606,6 +607,11 @@ const AppAuswertungenVorpruefungRoute =
 const AppBankAuszuegeRoute = AppBankAuszuegeRouteImport.update({
   id: '/bank_/auszuege',
   path: '/bank/auszuege',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBankQontoRoute = AppBankQontoRouteImport.update({
+  id: '/bank_/qonto',
+  path: '/bank/qonto',
   getParentRoute: () => AppRoute,
 } as any)
 const AppBankRegelnRoute = AppBankRegelnRouteImport.update({
@@ -1558,6 +1564,7 @@ export interface FileRoutesByFullPath {
   '/auswertungen/vertraege': typeof AppAuswertungenVertraegeRoute
   '/auswertungen/vorpruefung': typeof AppAuswertungenVorpruefungRoute
   '/bank/auszuege': typeof AppBankAuszuegeRoute
+  '/bank/qonto': typeof AppBankQontoRoute
   '/bank/regeln': typeof AppBankRegelnRoute
   '/bank/toepfe': typeof AppBankToepfeRoute
   '/bank/verbindungen': typeof AppBankVerbindungenRoute
@@ -1798,6 +1805,7 @@ export interface FileRoutesByTo {
   '/auswertungen/vertraege': typeof AppAuswertungenVertraegeRoute
   '/auswertungen/vorpruefung': typeof AppAuswertungenVorpruefungRoute
   '/bank/auszuege': typeof AppBankAuszuegeRoute
+  '/bank/qonto': typeof AppBankQontoRoute
   '/bank/regeln': typeof AppBankRegelnRoute
   '/bank/toepfe': typeof AppBankToepfeRoute
   '/bank/verbindungen': typeof AppBankVerbindungenRoute
@@ -2040,6 +2048,7 @@ export interface FileRoutesById {
   '/_app/auswertungen_/vertraege': typeof AppAuswertungenVertraegeRoute
   '/_app/auswertungen_/vorpruefung': typeof AppAuswertungenVorpruefungRoute
   '/_app/bank_/auszuege': typeof AppBankAuszuegeRoute
+  '/_app/bank_/qonto': typeof AppBankQontoRoute
   '/_app/bank_/regeln': typeof AppBankRegelnRoute
   '/_app/bank_/toepfe': typeof AppBankToepfeRoute
   '/_app/bank_/verbindungen': typeof AppBankVerbindungenRoute
@@ -2282,6 +2291,7 @@ export interface FileRouteTypes {
     | '/auswertungen/vertraege'
     | '/auswertungen/vorpruefung'
     | '/bank/auszuege'
+    | '/bank/qonto'
     | '/bank/regeln'
     | '/bank/toepfe'
     | '/bank/verbindungen'
@@ -2522,6 +2532,7 @@ export interface FileRouteTypes {
     | '/auswertungen/vertraege'
     | '/auswertungen/vorpruefung'
     | '/bank/auszuege'
+    | '/bank/qonto'
     | '/bank/regeln'
     | '/bank/toepfe'
     | '/bank/verbindungen'
@@ -2763,6 +2774,7 @@ export interface FileRouteTypes {
     | '/_app/auswertungen_/vertraege'
     | '/_app/auswertungen_/vorpruefung'
     | '/_app/bank_/auszuege'
+    | '/_app/bank_/qonto'
     | '/_app/bank_/regeln'
     | '/_app/bank_/toepfe'
     | '/_app/bank_/verbindungen'
@@ -3559,6 +3571,13 @@ declare module '@tanstack/react-router' {
       path: '/bank/auszuege'
       fullPath: '/bank/auszuege'
       preLoaderRoute: typeof AppBankAuszuegeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bank_/qonto': {
+      id: '/_app/bank_/qonto'
+      path: '/bank/qonto'
+      fullPath: '/bank/qonto'
+      preLoaderRoute: typeof AppBankQontoRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/bank_/regeln': {
@@ -4785,6 +4804,7 @@ interface AppRouteChildren {
   AppAuswertungenVertraegeRoute: typeof AppAuswertungenVertraegeRoute
   AppAuswertungenVorpruefungRoute: typeof AppAuswertungenVorpruefungRoute
   AppBankAuszuegeRoute: typeof AppBankAuszuegeRoute
+  AppBankQontoRoute: typeof AppBankQontoRoute
   AppBankRegelnRoute: typeof AppBankRegelnRoute
   AppBankToepfeRoute: typeof AppBankToepfeRoute
   AppBankVerbindungenRoute: typeof AppBankVerbindungenRoute
@@ -4900,6 +4920,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAuswertungenVertraegeRoute: AppAuswertungenVertraegeRoute,
   AppAuswertungenVorpruefungRoute: AppAuswertungenVorpruefungRoute,
   AppBankAuszuegeRoute: AppBankAuszuegeRoute,
+  AppBankQontoRoute: AppBankQontoRoute,
   AppBankRegelnRoute: AppBankRegelnRoute,
   AppBankToepfeRoute: AppBankToepfeRoute,
   AppBankVerbindungenRoute: AppBankVerbindungenRoute,

@@ -22,6 +22,7 @@ Unter **Einstellungen › Bank** öffnet **Konten hinzufügen** bei **Verbindung
 - **FinTS (PIN/TAN):** vor allem für Sparkassen, Volks- und Raiffeisenbanken; nur mit eigener Registrierungsnummer, siehe [FinTS und Vivid](#fints-und-vivid).
 - **Kontoauszüge als Datei (CSV/CAMT):** geht immer; **Weiter** öffnet das Formular für ein Konto ohne Abruf, die Umsätze importierst du danach ([So gehst du vor](bank-import.md#so-gehst-du-vor)).
 - **Vivid Business:** mit einem API-Schlüssel, ohne Zugang zu Enable Banking ([Vivid einrichten](installation-fints.md#kontoabruf-über-vivid)).
+- **Qonto:** mit einem API-Schlüssel, für die Belege aus der Qonto-App und auf Wunsch die Umsätze ([Qonto verbinden](bank-qonto.md)).
 
 Was auf deiner Installation nicht eingerichtet ist, steht ausgegraut mit dem, was fehlt.
 

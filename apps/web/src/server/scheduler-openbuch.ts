@@ -13,10 +13,20 @@ export interface ScheduledJob {
 interface Module {
   runDueMonatsAfa: () => Promise<{ gebucht: number }>;
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
+  runDueQonto: () => Promise<{ ok: boolean; meldung: string } | null>;
 }
 
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
-export const openbuchJobs = ({ runDueOnlineZahlungen, runDueMonatsAfa }: Module): ScheduledJob[] => [
+export const openbuchJobs = ({ runDueOnlineZahlungen, runDueMonatsAfa, runDueQonto }: Module): ScheduledJob[] => [
+  {
+    task: "qonto_sync",
+    label: "Qonto-Abruf",
+    run: async () => {
+      const ergebnis = await runDueQonto();
+      if (ergebnis) (ergebnis.ok ? console.log : console.warn)(ergebnis.meldung);
+      return ergebnis?.ok !== false;
+    },
+  },
   {
     // Die Umsätze der Zahlungsdienstleister sind da schon abgerufen (psp_sync), bezahlte Rechnungen werden gleich gebucht
     task: "online_payments",

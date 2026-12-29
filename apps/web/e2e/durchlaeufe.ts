@@ -322,6 +322,7 @@ export const MIT_DATEN_DATEIEN = [
   "nav-einfahrbar.spec.ts",
   "anlagen-storno.spec.ts",
   "bankwechsel.spec.ts",
+  "konto-apps.spec.ts",
   "toepfe.spec.ts",
   "konten-listen.spec.ts",
   "offene-posten.spec.ts",
@@ -425,6 +426,9 @@ export const ETSY_PORT = PORT + 33;
 
 /** Nachgebaute Stripe-API in stripe-abruf.spec.ts (STRIPE_API_URL) */
 export const STRIPE_PORT = PORT + 41;
+
+/** Nachgebaute Schnittstellen von Qonto und SumUp in konto-apps.spec.ts (QONTO_API_URL, SUMUP_API_URL); sonst fragt sie niemand */
+export const KONTO_APPS_PORT = PORT + 114;
 
 /** Nachgebaute Zahlungsdienstleister für „Online bezahlen“ in kundenportal.spec.ts (STRIPE_API_URL) */
 export const ONLINE_ZAHLUNG_PORT = PORT + 112;

@@ -32,6 +32,7 @@ type Detected =
         | "enablebanking"
         | "fints"
         | "vivid"
+        | "qonto"
         | "googleplay-earnings"
         | "appstore-finance"
         | "store-payout"

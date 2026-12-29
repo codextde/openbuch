@@ -20,7 +20,7 @@ import {
 import { inBloecken, ZEILEN_JE_BLOCK } from "../../db/in-bloecken.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { keineExterneQuelle } from "./abruf-bindung.ts";
-import { connectedRanges, cutoverFor, otherRanges } from "./andere-importe.ts";
+import { abrufFormat, connectedRanges, cutoverFor, otherRanges } from "./andere-importe.ts";
 import { type ImportResult, insertStatement, prepareStatement, statementResult } from "./statement-import.ts";
 import { BankError } from "./bank-error.ts";
 import { paypalDateiabgleich, paypalVerdachtSpeichern } from "./paypal-dateiabgleich.ts";
@@ -307,7 +307,7 @@ export async function storeBatch(tx: Tx, input: StoreBatchInput, accountId: stri
     tx,
     binding,
     account.id,
-    () => cutoverFor(tx, account.id, windowFrom, input.fetchFrom, statement.format === "vivid" ? "vivid" : "enablebanking"),
+    () => cutoverFor(tx, account.id, windowFrom, input.fetchFrom, abrufFormat(statement.format)),
     async () => {
       // Beim ersten Vertragsabruf wird die Quellenbindung selbst auditiert. Mögliche alte Umsätze vorher sperren; PayPal
       // erkennt sie an der Kennung, auch an einem anderen Buchungstag.

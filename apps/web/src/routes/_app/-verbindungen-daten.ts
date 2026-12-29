@@ -3,6 +3,7 @@ import { getEtsySettings } from "../../server/functions/etsy.ts";
 import { getAmazonSpSettings } from "../../server/functions/amazon.ts";
 import { getStoreConnections } from "../../server/functions/stores.ts";
 import { getEbayLoeschmeldungen } from "../../server/functions/ebay-loeschung.ts";
+import { getQonto } from "../../server/functions/qonto.ts";
 import { getAbrufprotokoll } from "../../server/functions/abrufprotokoll.ts";
 import { getBankVerbindungen } from "../../server/functions/bank-verbindungen.ts";
 import ebayLoeschStyles from "../../styles/ebay-loeschmeldungen.css?url";
@@ -14,16 +15,17 @@ export const ERSTE_SEITE = 25;
 
 /** Daten des Bereichs, geladen mit den übrigen Einstellungen; das Protokoll filtert der Server nach der Adresse (#2874) */
 export async function ladeVerbindungen(filter: VerbindungenSuche = {}) {
-  const [seite, quellen, stores, etsy, amazon, ebayLoeschungen, protokoll] = await Promise.all([
+  const [seite, quellen, stores, etsy, amazon, ebayLoeschungen, qonto, protokoll] = await Promise.all([
     getBankVerbindungen(),
     getExternalBankSources(),
     getStoreConnections(),
     getEtsySettings(),
     getAmazonSpSettings(),
     getEbayLoeschmeldungen(),
+    getQonto(),
     getAbrufprotokoll({ data: { limit: ERSTE_SEITE, anbieter: filter.anbieter, ergebnis: filter.ergebnis, von: filter.von, bis: filter.bis } }),
   ]);
-  return { ...seite, ...quellen, stores, etsy, amazon, ebayLoeschungen, protokoll };
+  return { ...seite, ...quellen, stores, etsy, amazon, ebayLoeschungen, qonto, protokoll };
 }
 
 export const verbindungenStyles = [bankStyles, ebayLoeschStyles];

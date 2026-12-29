@@ -37,6 +37,7 @@ vi.mock("./modules/belege/index.ts", () => ({
   applyPublishedRates: vi.fn(async () => 0),
   runDueDauerbelege: vi.fn(async () => ({ created: 0, errors: [] })),
   runDueInboxFetch: jobs.runDueInboxFetch,
+  runDueQonto: vi.fn(async () => null),
 }));
 vi.mock(import("./modules/textebene/index.ts"), async (importOriginal) => ({ ...(await importOriginal()), runDueTextebene: jobs.runDueTextebene }));
 // Nur der Job ist ersetzt; Schemas wie gbrPartnerNumberSchema brauchen andere Module schon beim Laden (#2540)

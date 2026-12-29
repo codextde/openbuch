@@ -59,12 +59,16 @@ function nummernkreis(name: string, format: string, laufend: boolean, jeKunde: b
   return `${name}: Format „${format}“, ${neustart}${kreis}`;
 }
 
+const qontoUmsaetze = (s: InstanzStand) => s.qontoabruf.some((q) => q.konten.some((k) => k.umsaetze));
+
 function bank(s: InstanzStand): string[] {
   if (s.bankkonten.length === 0) return ["Es ist kein Bankkonto angelegt."];
   return [
-    "Kontoumsätze kommen aus importierten Kontoauszugsdateien (deren SHA-256 Haben festhält) oder aus dem Kontoabruf über Enable Banking, FinTS oder die Vivid Business API und sind ab dem Import unveränderlich. Jeder Umsatz wird einer Rechnung, einem Beleg oder einer Buchung ohne Beleg zugeordnet; aufgehobene Zuordnungen bleiben als Gegenzeile erhalten.",
+    "Kontoumsätze kommen aus importierten Kontoauszugsdateien (deren SHA-256 Haben festhält) oder aus dem Kontoabruf über Enable Banking, FinTS, die Vivid Business API oder Qonto und sind ab dem Import unveränderlich. Jeder Umsatz wird einer Rechnung, einem Beleg oder einer Buchung ohne Beleg zugeordnet; aufgehobene Zuordnungen bleiben als Gegenzeile erhalten.",
     "Kontoauszüge können zusätzlich als Datei zu ihren Umsätzen hochgeladen werden; festgeschrieben sind sie samt Datei und Umsätzen gesperrt und versiegelt, ein Fehler wird nur durch Storno aufgehoben.",
-    s.bankabruf.length || s.fintsabruf.length || s.vividabruf.length ? "" : "Ein Kontoabruf über Enable Banking, FinTS oder Vivid ist nicht eingerichtet.",
+    s.bankabruf.length || s.fintsabruf.length || s.vividabruf.length || qontoUmsaetze(s)
+      ? ""
+      : "Ein Kontoabruf über Enable Banking, FinTS, Vivid oder Qonto ist nicht eingerichtet.",
     automatischeZuordnung(s),
     automatischeRuecklastschriften(s),
     automatischeUmbuchungen(s),
@@ -192,6 +196,10 @@ export function anwender(s: InstanzStand, angaben: ProcedureDetails): Verfahrens
       ...s.fintsabruf.map(
         (b) =>
           `Kontoabruf über FinTS bei ${b.bankName}: ${b.status === "tan" ? "wartet auf TAN" : b.status}${b.lastSyncAt ? `, zuletzt abgerufen ${zeit(b.lastSyncAt)}` : ""}`,
+      ),
+      ...s.qontoabruf.map(
+        (b) =>
+          `Abruf bei Qonto über die API: ${[b.belege && "Belegdateien", qontoUmsaetze(s) && "Umsätze"].filter(Boolean).join(" und ")}${b.lastSyncAt ? `, zuletzt abgerufen ${zeit(b.lastSyncAt)}` : ""}`,
       ),
       ...s.vividabruf.map((b) => `Kontoabruf über die Vivid Business API: ${b.status}${b.lastSyncAt ? `, zuletzt abgerufen ${zeit(b.lastSyncAt)}` : ""}`),
     ],

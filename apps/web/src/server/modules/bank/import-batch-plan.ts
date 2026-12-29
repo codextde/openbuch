@@ -70,7 +70,7 @@ async function planFallbackRows(tx: Tx, accountId: string, rows: Row[], stableId
  * (#2413), bei Zahlungsdienstleistern nur Tage davor; ihre Dubletten klärt der Nutzer als Verdachtspaar.
  */
 function dateiAbgleichbar(provider: string, windowFrom: string | undefined): (m: ImportMovement) => boolean {
-  const bankAbruf = provider === "enablebanking" || provider === "vivid";
+  const bankAbruf = ["enablebanking", "vivid", "qonto"].includes(provider);
   return (m) => bankAbruf || (windowFrom !== undefined && m.bookingDate < windowFrom);
 }
 

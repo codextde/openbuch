@@ -920,6 +920,34 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_qonto",
+        "name": "openbuch_qonto_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_qonto_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_qonto FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_qonto",
+        "name": "openbuch_qonto_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_qonto_no_truncate BEFORE TRUNCATE ON public.openbuch_qonto FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_qonto_belege",
+        "name": "openbuch_qonto_belege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_qonto_belege_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_qonto_belege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_qonto_belege",
+        "name": "openbuch_qonto_belege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_qonto_belege_no_truncate BEFORE TRUNCATE ON public.openbuch_qonto_belege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_quote_answers",
         "name": "openbuch_quote_answers_append_only",
         "enabled": "O",

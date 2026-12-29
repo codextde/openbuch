@@ -59,4 +59,5 @@ export { gocardlessBewegungen, gocardlessClient, type GocardlessClient } from ".
 export { mollieBewegungen, mollieClient, type MollieClient } from "./openbuch/mollie.ts";
 export { PspApiError, type PspOptionen } from "./openbuch/psp-abfrage.ts";
 export { type PspBewegung, pspLieferung } from "./openbuch/psp-lieferung.ts";
+export { qontoAbruf, qontoBetrag, qontoClient, type QontoClient, QontoDateiZuGross, type QontoKonto, qontoTag, type QontoUmsatz } from "./openbuch/qonto.ts";
 export { sumupBewegungen, sumupClient, type SumupClient } from "./openbuch/sumup.ts";

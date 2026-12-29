@@ -10,7 +10,7 @@ import { withLogComponent } from "./log-kontext.ts";
 import { recordJobRun } from "./metriken.ts";
 import { openbuchJobs, type ScheduledJob } from "./scheduler-openbuch.ts";
 import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
-import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch } from "./modules/belege/index.ts";
+import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch, runDueQonto } from "./modules/belege/index.ts";
 import { runDueTextebene } from "./modules/textebene/index.ts";
 import { runDueExchangeRates } from "./modules/stammdaten/index.ts";
 import { runDueFristenMails, runDuePostfachFetch } from "./modules/finanzamt/index.ts";
@@ -317,7 +317,7 @@ const JOBS: ScheduledJob[] = [
       return warnAll(result.fehler);
     },
   },
-  ...openbuchJobs({ runDueOnlineZahlungen, runDueMonatsAfa: () => runDueMonatsAfa(today()) }),
+  ...openbuchJobs({ runDueOnlineZahlungen, runDueQonto, runDueMonatsAfa: () => runDueMonatsAfa(today()) }),
 ];
 
 /** Ein Lauf auf einmal */

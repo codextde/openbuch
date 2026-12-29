@@ -472,6 +472,7 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["bank-verbinden", "Bank verbinden"],
+          ["bank-qonto", "Qonto"],
           ["bank-abruf", "Abruf und Konflikte"],
           ["bank-import", "Datei importieren"],
           ["bank-spaltenzuordnung", "Andere Banken"],

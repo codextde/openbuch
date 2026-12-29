@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import type { BankConnectionAccount } from "../../db/schema.ts";
 import { keineExterneQuelle } from "./abruf-bindung.ts";
+import { qonto } from "../../db/openbuch/qonto.ts";
+import { qontoUmsaetzeAbgeben } from "./openbuch/qonto-konten.ts";
 import { sitzungVon } from "./eb-verbindungen.ts";
 
 /**
@@ -9,7 +11,7 @@ import { sitzungVon } from "./eb-verbindungen.ts";
  * die Hash-Kette, und wer erst danach eine Verbindung sperrt, verklemmt sich mit einem Abruf, der gerade abschließt.
  */
 export async function verbindungenSperren(tx: Tx): Promise<void> {
-  for (const tabelle of [schema.fintsConnections, schema.vividConnections, schema.bankConnections])
+  for (const tabelle of [schema.fintsConnections, schema.vividConnections, schema.bankConnections, qonto])
     await tx.select({ id: tabelle.id }).from(tabelle).orderBy(tabelle.id).for("update");
 }
 
@@ -46,6 +48,7 @@ export async function kontenUebernehmen(tx: Tx, bankAccountIds: Set<string>, aus
     if (bleiben.length > 0) await tx.update(schema.vividConnections).set({ accounts: bleiben }).where(eq(schema.vividConnections.id, v.id));
     else await tx.delete(schema.vividConnections).where(eq(schema.vividConnections.id, v.id));
   }
+  await qontoUmsaetzeAbgeben(tx, bankAccountIds);
   return ausZustimmungenNehmen(tx, bankAccountIds, { ausser });
 }
 

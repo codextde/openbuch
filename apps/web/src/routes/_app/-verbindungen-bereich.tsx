@@ -12,6 +12,7 @@ import { EinklappAbschnitt } from "../../components/firma/EinklappAbschnitt.tsx"
 import { QuelleFreigebenDialog } from "../../components/ExterneQuelle.tsx";
 import { useFintsZustand } from "../../components/FintsAbruf.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
+import { QontoHinweis } from "../../openbuch/qonto/QontoHinweis.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { StoreReportsCard } from "../../components/StoreReportsCard.tsx";
 import { errorMessage } from "../../lib/format.ts";
@@ -108,6 +109,7 @@ export function VerbindungenBereich({ data, search }: { data: VerbindungenDaten;
   const bankWeg = (weg: Exclude<BankWeg, "datei">) => {
     if (weg === "enablebanking") setConnecting(true);
     else if (weg === "fints") fintsZustand.neuVerbinden();
+    else if (weg === "qonto") void navigate({ to: "/bank/qonto" });
     else abruf.vivid.verbinden();
   };
   const weitereSichtbar = useWeitereSichtbar(data, anker);
@@ -136,6 +138,7 @@ export function VerbindungenBereich({ data, search }: { data: VerbindungenDaten;
         {ausschlussLaeuft ? AUSSCHLUSS_HINWEIS : ""}
       </span>
       <VerbindungsListen gruppe={gruppe} weitereSichtbar={weitereSichtbar} onVerbinden={setVerbinden} />
+      <QontoHinweis qonto={data.qonto} />
       <EbayLoeschmeldungen stand={data.ebayLoeschungen} />
       {weitereSichtbar && (
         <StoresUndMarktplaetze
