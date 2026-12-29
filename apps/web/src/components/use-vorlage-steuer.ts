@@ -3,6 +3,7 @@ import { type Dispatch, type SetStateAction, useState } from "react";
 import { linesInLanguage } from "../lib/editor-lines.ts";
 import { euFrage, nurEuKundeGeaendert, ohneEuKunde } from "../lib/eu-kunde.ts";
 import { steuerBeiKundenwechsel, vorgewaehlterAnsprechpartner } from "../lib/invoice.ts";
+import { mitOssZielland } from "../lib/oss-editor.ts";
 import { type KontaktReferenzQuelle, referenzenNachKundenwechsel } from "../lib/referenzen.ts";
 import type { ContactPersonOption } from "./ContactPersonField.tsx";
 import { steuerVorgabeHinweis } from "./ContactSteuerVorgabe.tsx";
@@ -113,7 +114,12 @@ export function useVorlageSteuer({
     };
     // Die Sätze der Positionen bleiben: 0 % setzt erst das Lesen (parseLine), danach gilt wieder der Satz des Artikels
     const { lines: _lines, ...vorgabe } = steuerBeiKundenwechsel(chosen, kleinunternehmer, v.taxTreatment, []);
-    const steuer = steuerFest ? { taxTreatment: v.taxTreatment, taxDetails: ohneEuKunde(v.taxDetails) } : vorgabe;
+    const steuer = steuerFest
+      ? {
+          taxTreatment: v.taxTreatment,
+          taxDetails: mitOssZielland(v.taxTreatment, ohneEuKunde(v.taxDetails), chosen && { ...chosen, land: chosen.land ?? "" }),
+        }
+      : vorgabe;
     if (vorlageEuFrage(chosen, steuer, kleinunternehmer)) steuerAufklappen();
     set({ ...neu, ...steuer });
   }

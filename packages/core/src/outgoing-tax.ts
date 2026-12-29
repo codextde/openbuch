@@ -85,6 +85,11 @@ export function outgoingTaxClassification(treatment: TaxTreatment, details: Outg
       return { kind: "section4", provision: { number: "1", letter: "a" }, ancillary: null };
     case "ig_lieferung":
       return { kind: "section4", provision: { number: "1", letter: "b" }, ancillary: null };
+    // Mit der Steuer des Ziellands liegt der Leistungsort im Ausland (§ 3a Abs. 5, § 3c Abs. 1 UStG)
+    case "oss_ware":
+    case "oss_digital":
+    case "oss_dienst":
+      return { kind: "foreign", confirmed: Boolean(details?.foreignPlace?.country) };
     case "regulaer":
     case "bauleistung_13b":
     case "kleinunternehmer":

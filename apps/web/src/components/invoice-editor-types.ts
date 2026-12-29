@@ -15,6 +15,7 @@ import type {
   OutgoingTaxDetails,
   TaxBreakdown,
   VatTerritory,
+  OssWechsel,
 } from "@haben/core";
 import type { ReactNode, RefObject } from "react";
 import type { useAction } from "../lib/use-action.ts";
@@ -170,6 +171,8 @@ type EditorKontext = {
   kleinunternehmer: boolean;
   /** Verlauf der Kleinunternehmerregelung, damit eine Rechnung nach dem Wechsel § 19 für frühere Leistungen wählt (#2014) */
   kleinunternehmerStand?: KleinunternehmerStand;
+  /** Ab wann die Steuer des Ziellands gilt (One-Stop-Shop) */
+  ossWechsel?: readonly OssWechsel[];
   /** Artikelkatalog zum Einfügen von Positionen */
   articles: ArticleOption[];
   kostenstellen?: readonly KostenstellenWahlwert[];

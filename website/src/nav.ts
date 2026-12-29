@@ -547,6 +547,7 @@ export const nav: Nav = [
           ["umsatzsteuer-zahlung", "Zahlen"],
           ["umsatzsteuer-kennzahlen", "Kennzahlen"],
           ["umsatzsteuer-ohne-steuer", "Umsätze ohne Steuer"],
+          ["one-stop-shop", "One-Stop-Shop"],
           ["umsatzsteuer-vorsteuer", "Vorsteuer und § 13b"],
           ["umsatzsteuer-rundung", "Rundung und Übernahmen"],
           ["umsatzsteuer-zm", "Zusammenfassende Meldung"],

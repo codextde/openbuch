@@ -113,6 +113,10 @@ function steuerZahlung(s: Sammlung, p: Netted & { kind: "steuer" }, month: numbe
       s.add(steuerfrei, p.sum);
       s.monthlyIn[month]! += p.sum;
       break;
+    case "ausgabe":
+      s.add("sonstigeAusgaben", -p.sum);
+      s.monthlyOut[month]! -= p.sum;
+      break;
     case "nebenleistung":
       s.add("steuerNebenleistungen", -p.sum);
       s.monthlyOut[month]! -= p.sum;

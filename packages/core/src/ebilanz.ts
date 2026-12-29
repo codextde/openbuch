@@ -233,6 +233,8 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
       ...Object.values(a.ust),
       a.ustRc,
       ...Object.values(a.ustIge),
+      ...Object.values(a.ustOss),
+      a.ossZahlung,
       // Zwischenkonto einer Gutschrift „erstattet bereits Bezahltes“: sonstige Vermögensgegenstände aus Umsatzsteuer,
       // mit Haben-Saldo (die Berichtigung ist noch nicht gezogen) Verbindlichkeiten aus Umsatzsteuer. Die
       // Auffangposition des Kontenbereichs (aktiva.B bzw. passiva.C) nennt es nur „nicht zuordenbar“.

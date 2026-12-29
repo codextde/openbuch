@@ -41,6 +41,7 @@ import type { ExternalReference } from "./external-reference.ts";
 import { buyerFrom, draftSeller, enteredLines } from "./invoice-document.ts";
 import { confirmedQuantities, positionsWithOtherVariant, selectionProblem, type SelectedQuantity } from "./confirmation-selection.ts";
 import { orderLines } from "./quote-calculation.ts";
+import { ossIssues } from "./oss-pruefung.ts";
 import { acceptedQuote, confirmationQuoteDocument } from "./order-documents.ts";
 import { documentReferences } from "./order-references.ts";
 import { peekDocumentNumber, takeDocumentNumber } from "./number-counter.ts";
@@ -123,6 +124,11 @@ async function directContent(tx: Tx, company: Company, standard: { kopf: string;
   });
   const issues = [
     ...outgoingTaxIssues(taxTreatment, taxDetails, company.kleinunternehmer, land.inland),
+    ...(await ossIssues(
+      { treatment: taxTreatment, taxDetails, leistungstag: germanToday(), kunde: contact, currency: "EUR", kleinunternehmer: company.kleinunternehmer },
+      input.lines,
+      tx,
+    )),
     ...treatmentIssues(
       taxTreatment,
       {

@@ -1,4 +1,4 @@
-import { parseEuro } from "@haben/core";
+import { parseEuro, TAX_RATES } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { insertCatalogLine, lineWithArticle } from "../lib/artikel-position.ts";
 import { emptyLine, type LineState, type ParsedLine } from "../lib/editor-lines.ts";
@@ -54,7 +54,7 @@ export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
             ...artikelAusPosition(p, editor.articles),
             unit: p.unit,
             unitPrice: p.unitPrice,
-            taxRate: p.taxRate,
+            taxRate: TAX_RATES.find((satz) => satz === p.taxRate) ?? 1900,
             priceIncludesTax: grossPrices,
             arbeitskosten: p.arbeitskosten,
             arbeitsanteil: p.arbeitsanteil,

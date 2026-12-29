@@ -70,6 +70,7 @@ export {
   type CompanyInput,
 } from "./company.ts";
 export { loadFrequencies } from "./voranmeldungszeitraum.ts";
+export { ladeOssWechsel } from "./oss-wechsel.ts";
 export {
   kleinunternehmerForMonth,
   kleinunternehmerForYear,

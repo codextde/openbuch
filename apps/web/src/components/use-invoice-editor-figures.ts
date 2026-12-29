@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { flushSync } from "react-dom";
 import { POSITIONS_FELDER, positionsSchluessel } from "../lib/editor-lines.ts";
 import { euFrage, nurEuKundeGeaendert, ohneEuKunde } from "../lib/eu-kunde.ts";
+import { mitOssZielland } from "../lib/oss-editor.ts";
 import { kostenNachWechsel, kostenstellenDesProfils } from "../lib/marken-kostenstellen.ts";
 import { referenzenNachKundenwechsel } from "../lib/referenzen.ts";
 import { texteImProfil } from "../lib/standard-texte.ts";
@@ -43,7 +44,7 @@ export function useInvoiceEditorFigures(state: InvoiceEditorState) {
   const lineFigures = editorLines(state);
   const { kind, kleinunternehmer, taxDetails: details, taxTreatment: treatment } = state;
   const number = editorNumber(state, contact);
-  const payment = editorPayment(state, lineFigures, number.term, number.termValid);
+  const payment = editorPayment(state, lineFigures, number.term, number.termValid, contact);
   const fehler = editorFieldErrors(state, number, payment);
   const { form, error, check, checkNur } = useSubmitCheck(fehler);
   /**
@@ -229,7 +230,8 @@ function editorChoices(state: InvoiceEditorState, schluss: boolean, lastschrift:
     const neu = steuerFest ? null : steuerBeiKundenwechsel(chosen, kleinunternehmer, taxTreatment, lines);
     // Fragt der neue Kunde nach Privatkunde und Leistung, soll man es im sonst zugeklappten Abschnitt sehen (#3656)
     const kunde = chosen && { land: chosen.land ?? "", plz: chosen.plz, vatTerritory: chosen.vatTerritory };
-    const steuer = neu ?? { taxTreatment, taxDetails: ohneEuKunde(taxDetails) };
+    const lieferung = deliveryNachKundenwechsel(delivery, contacts.find((c) => c.id === chosen?.id)?.lieferanschriften);
+    const steuer = neu ?? { taxTreatment, taxDetails: mitOssZielland(taxTreatment, ohneEuKunde(taxDetails), kunde, lieferung) };
     if (kind === "rechnung" && euFrage({ treatment: steuer.taxTreatment, details: steuer.taxDetails, kunde, kleinunternehmer })) aufklappen(["steuer"]);
     if (!neu) return setTaxDetails(steuer.taxDetails);
     setTaxTreatment(neu.taxTreatment);

@@ -4,6 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import type { ConfirmFact } from "./ConfirmDialog.tsx";
 
 // Der Dialog hängt in einem Portal und rendert auf dem Server nichts; hier zählt sein Inhalt
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ to, children }: { to: string; children: unknown }) => createElement("a", { href: to }, children as never),
+}));
 vi.mock("./ConfirmDialog.tsx", () => ({
   ConfirmDialog: ({ title, facts, children }: { title: string; facts: ConfirmFact[]; children: unknown }) =>
     createElement("section", null, title, ...facts.map((f) => ` ${f.label} ${f.value} `), children as never),

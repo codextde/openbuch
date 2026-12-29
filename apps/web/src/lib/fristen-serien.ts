@@ -7,7 +7,7 @@ export type Serie<T> = { titel: string; fristen: T[] };
 const SERIE_AB = 3;
 
 /** Arten, die je Monat oder Quartal wiederkehren; andere Titel enden auch auf ein Jahr, gehören aber nicht zusammen */
-const WIEDERKEHREND = new Set(["ustva", "lsta", "zm"]);
+const WIEDERKEHREND = new Set(["ustva", "lsta", "zm", "oss"]);
 
 /** „Lohnsteuer-Anmeldung Januar 2027“, „Zusammenfassende Meldung 1. Quartal 2027“: Name, Monat oder Quartal, Jahr */
 const TITEL = /^(.+?) (\d\. Quartal|\p{Lu}\p{Ll}+) (\d{4})$/u;

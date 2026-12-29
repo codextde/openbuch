@@ -65,9 +65,9 @@ Rechne Digitales und Ware an Privatkunden aus diesen Rechnungen selbst dazu.
 
 ## Über der Schwelle
 
-Über der Schwelle fragt Haben [vor dem Festschreiben nach](rechnungen-festschreiben.md#privatkunden-in-der-eu). Ausländische Steuersätze rechnet Haben noch nicht aus.
+Über der Schwelle fragt Haben [vor dem Festschreiben nach](rechnungen-festschreiben.md#privatkunden-in-der-eu). Rechnungen mit dem Satz im Land des Kunden schreibst du, sobald eingetragen ist, [ab wann er gilt](one-stop-shop.md#eintragen-ab-wann-sie-gilt).
 
-Die Steuer meldest du in jedem Land einzeln oder gesammelt über den One-Stop-Shop ([§ 18j UStG](https://www.gesetze-im-internet.de/ustg_1980/__18j.html)).
+Die Steuer meldest du in jedem Land einzeln oder gesammelt über den [One-Stop-Shop](one-stop-shop.md) ([§ 18j UStG](https://www.gesetze-im-internet.de/ustg_1980/__18j.html)).
 
 Damit er schon ab der ersten Rechnung über der Schwelle oder dem ersten Live-Angebot gilt, meldest du dich [beim BZSt](https://www.bzst.de/DE/Unternehmen/Umsatzsteuer/One-Stop-Shop_EU/one_stop_shop_eu_node.html) bis zum 10. des Monats nach dieser Leistung an; sonst gilt er ab dem nächsten Quartal.
 
@@ -81,7 +81,7 @@ Summen und Rechnungen zeigt die Seite [Umsatzsteuer](umsatzsteuer.md#privatkunde
 - Live online bis Ende 2025: Das Finanzamt beanstandet nicht, wenn du dich noch auf das BMF-Schreiben vom 29.04.2024 berufst ([BMF-Schreiben vom 08.08.2025](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/2025-08-08-online-veranstaltungsdienstleistungen.html), Rn. 18).
 - **Verzicht auf die Schwelle** ([§ 3a Abs. 5 Satz 4 und 5 UStG](https://www.gesetze-im-internet.de/ustg_1980/__3a.html)): Dann gilt für mindestens zwei Jahre von Anfang an die Umsatzsteuer im Land des Kunden.
 
-    Das BZSt wertet schon die [Anmeldung zum One-Stop-Shop](https://www.bzst.de/DE/Unternehmen/Umsatzsteuer/One-Stop-Shop_EU/one_stop_shop_eu_node.html) als Verzicht. Haben kennt weder den Verzicht noch die Anmeldung und zeigt weiter „Deutsche Umsatzsteuer gilt“.
+    Das BZSt wertet schon die [Anmeldung zum One-Stop-Shop](https://www.bzst.de/DE/Unternehmen/Umsatzsteuer/One-Stop-Shop_EU/one_stop_shop_eu_node.html) als Verzicht. Trag den Verzicht unter [One-Stop-Shop](one-stop-shop.md#eintragen-ab-wann-sie-gilt) ein.
 - Sitz oder Betriebsstätte in mehr als einem EU-Land: Dann gibt es keine Schwelle.
 - Anzahlung, Storno, Korrektur, Skonto und Forderungsausfall: In welchem Jahr sie zählen und ob sie den gezählten Umsatz mindern, ist eine Annahme; uns ist keine Aussage der Verwaltung dazu bekannt.
 - Nordirland: Nach Kunden dort fragt Haben nicht und zählt sie nicht mit. Bei Lieferungen gehört Nordirland zum Gemeinschaftsgebiet ([§ 30 Abs. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__30.html)); für Ware dorthin könnte die Schwelle deshalb gelten.

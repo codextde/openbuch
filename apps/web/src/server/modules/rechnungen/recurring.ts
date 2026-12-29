@@ -192,7 +192,11 @@ export function patchPausedRecurring(actor: string, id: string, input: z.output<
 
 type VorlagenAenderung = Partial<typeof schema.recurringInvoices.$inferInsert>;
 
-async function saveRecurringUpdate(actor: string, id: string, changes: (previous: RecurringInvoice, tx: Tx) => VorlagenAenderung | Promise<VorlagenAenderung>) {
+export async function saveRecurringUpdate(
+  actor: string,
+  id: string,
+  changes: (previous: RecurringInvoice, tx: Tx) => VorlagenAenderung | Promise<VorlagenAenderung>,
+) {
   return withActor(actor, async (tx) => {
     const [previous] = await tx.select().from(schema.recurringInvoices).where(eq(schema.recurringInvoices.id, id)).for("update");
     if (!previous) return null;

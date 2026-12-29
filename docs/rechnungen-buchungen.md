@@ -38,6 +38,8 @@ Rechnungen zu 0 %, die schon auf 8200 bzw. 4200 mit `frei` stehen, bleiben so; i
 
 Storno und Rechnungskorrektur haben negative Beträge; dabei tauschen Soll und Haben die Seiten.
 
+Rechnungen mit der Steuer eines anderen EU-Landes haben [eigene Konten](one-stop-shop.md#buchung-und-deutsche-steuer) und den Schlüssel `OSS`.
+
 ## Ohne Steuerausweis
 
 Rechnungen ohne Steuerausweis gehen ohne Steuerzeile auf eigene Erlöskonten:

@@ -6,6 +6,7 @@ import {
   contactsLastUsed,
   editorArticles,
   getContact,
+  ladeOssWechsel,
   listContacts,
   listTextBlocks,
   listUnits,
@@ -84,7 +85,12 @@ async function formContext() {
       language: c.language,
       lastUsed: lastUsed.get(c.id) ?? null,
     })),
-    defaults: { paymentTermDays: company.paymentTermDays, format: company.defaultFormat, kleinunternehmer: company.kleinunternehmer },
+    defaults: {
+      paymentTermDays: company.paymentTermDays,
+      format: company.defaultFormat,
+      kleinunternehmer: company.kleinunternehmer,
+      ossWechsel: await ladeOssWechsel(),
+    },
     today: today(),
   };
 }

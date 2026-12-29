@@ -36,6 +36,7 @@ import { empfaengerFehler } from "./kontakte/EmpfaengerFelder.tsx";
 import { abschlagPasst } from "../lib/empfaenger.ts";
 import { formatDate } from "../lib/format.ts";
 import { parseEditorDiscount, parseLine, positionenFehler, positionsSchluessel } from "../lib/editor-lines.ts";
+import { ossAngaben, ossSatz, satzDerPosition } from "../lib/oss-editor.ts";
 import { mitPassendemErloeskonto } from "../lib/erloeskonten.ts";
 import { pflichtfeldFehler } from "../lib/pflichtfelder-editor.ts";
 import { gueltigesZahlungsziel, invoiceTitle } from "../lib/invoice.ts";
@@ -48,10 +49,18 @@ import type { InvoiceEditorState } from "./use-invoice-editor-state.ts";
 // Aus dem Eingabestand des Editors gerechnet, ohne React: Positionen und Abzüge, Nummer und Fälligkeit, Zahlung und Summen,
 // Fehler je Feld (useInvoiceEditorFigures)
 
+/** Tag der Leistung; ein Ersatz ohne eigenen Zeitraum hat den des Originals */
+const editorLeistungstag = ({ replaces, issueDate, serviceFrom, serviceTo }: InvoiceEditorState) =>
+  leistungsdatum({ belegdatum: replaces?.leistungstag ?? issueDate, leistungVon: serviceFrom || null, leistungBis: serviceTo || null });
+
+/** Storno und Korrektur übernehmen Behandlung und Sätze ihrer Rechnung */
+const eigenerBeleg = (kind: InvoiceEditorState["kind"]) => kind === "rechnung" || kind === "angebot";
+
 /** Gelesene Positionen, gewählte Abschläge und ihre Abzugspositionen, Steuer- und Preisart, Währung, Titel */
 export function editorLines(state: InvoiceEditorState) {
   const { abschlaege, contactId, currency, deducts, keptDeductions, kind, lines, priceMode, quotes, taxTreatment, variant } = state;
-  const parsed = lines.map((line) => mitPassendemErloeskonto(parseLine(line), state.erloeskonten, state));
+  const ossLandUndTag = ossSatz(taxTreatment, state.taxDetails, editorLeistungstag(state));
+  const parsed = lines.map((line) => mitPassendemErloeskonto(parseLine({ ...line, taxRate: satzDerPosition(line, ossLandUndTag) }), state.erloeskonten, state));
   const schluss = kind === "rechnung" && variant === "schluss";
   /** Abschlagsrechnungen des gewählten Kunden in derselben Währung (#516); schon gewählte bleiben sichtbar */
   const customerAbschlaege = abschlaege.filter((a) => abschlagPasst(a, state) && a.currency === currency.trim().toUpperCase());
@@ -94,6 +103,7 @@ export function editorLines(state: InvoiceEditorState) {
     special,
     showsVat,
     fixedRate: lineRate,
+    ossSatz: ossLandUndTag,
     grossPrices,
     currencyCode,
     foreign,
@@ -156,12 +166,34 @@ export function previewTotalsOf(
   return (correctionBasis ? correctionCalculation(own, lines, priceMode, correctionBasis) : own).totals;
 }
 
+/** Was der Steuer des Ziellands fehlt (One-Stop-Shop) */
+function editorOss(
+  state: InvoiceEditorState,
+  parsed: ReturnType<typeof editorLines>["parsed"],
+  kunde: ContactOption | null,
+  amLeistungstag: boolean | undefined,
+) {
+  return ossAngaben({
+    treatment: state.taxTreatment,
+    taxDetails: state.taxDetails,
+    rates: parsed.filter((line) => !line.kaution).map((line) => line.taxRate),
+    leistungstag: editorLeistungstag(state),
+    kunde,
+    lieferung: state.delivery,
+    currency: state.currency.trim().toUpperCase() || "EUR",
+    abschlag: state.kind === "rechnung" && state.variant !== null,
+    kleinunternehmer: amLeistungstag ?? state.kleinunternehmer,
+    wechsel: state.ossWechsel,
+  });
+}
+
 /** Zahlungsweg, Skonto, Rabatt, Summen, Zahlungsplan und Steuerhinweis */
 export function editorPayment(
   state: InvoiceEditorState,
   { parsed, deductionPreview, grossPrices, foreign }: ReturnType<typeof editorLines>,
   term: number,
   termValid: boolean,
+  contact: ContactOption | null = null,
 ) {
   const {
     correctionBasis,
@@ -222,8 +254,14 @@ export function editorPayment(
     kind === "rechnung" && kleinunternehmerStand
       ? kleinunternehmerNachWechsel(kleinunternehmerStand, { belegdatum, leistungVon: serviceFrom || null, leistungBis: serviceTo || null })
       : undefined;
-  const leistungstag = leistungsdatum({ belegdatum, leistungVon: serviceFrom || null, leistungBis: serviceTo || null });
-  const taxIssues = editable ? outgoingTaxIssues(taxTreatment, taxDetails, kleinunternehmer, land.inland, kleinunternehmerAmLeistungstag) : [];
+  const leistungstag = editorLeistungstag(state);
+  const oss = editorOss(state, parsed, contact, kleinunternehmerAmLeistungstag);
+  const taxIssues = editable
+    ? [
+        ...outgoingTaxIssues(taxTreatment, taxDetails, kleinunternehmer, land.inland, kleinunternehmerAmLeistungstag),
+        ...(eigenerBeleg(kind) ? oss.probleme : []),
+      ]
+    : [];
   return {
     lastschrift,
     alreadyPaid,
@@ -246,6 +284,7 @@ export function editorPayment(
     taxNote,
     kleinunternehmerAmLeistungstag,
     leistungstag,
+    oss,
     taxIssues,
   };
 }

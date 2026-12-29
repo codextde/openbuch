@@ -1,5 +1,6 @@
 import { z } from "zod/mini";
 import type { Einheit } from "./einheit.ts";
+import { EU_STEUERSAETZE } from "./eu-steuersaetze.ts";
 import { inBasisPoints, inCents, inMillis } from "./einheit-schema.ts";
 import { roundHalfAwayFromZero, taxIncluded, taxOf, type BasisPoints, type Cents } from "./money.ts";
 import { discountBasis, discountedLineAmount, netOf, splitDocumentDiscount, type Discount, type DocumentAllowance } from "./rabatt.ts";
@@ -34,7 +35,8 @@ export const invoiceLineInputSchema = z.object({
   // Feste (UNITS) oder eigene Einheit (#748); ob es die eigene gibt, prüft der Server
   unit: z.string().check(z.trim(), z.minLength(1, "Einheit fehlt"), z.maxLength(10, "Einheit höchstens 10 Zeichen")),
   unitPrice: inCents(z.int().check(z.minimum(-LINE_UNIT_PRICE_MAX), z.maximum(LINE_UNIT_PRICE_MAX))),
-  taxRate: inBasisPoints(z.literal(TAX_RATES)),
+  // Die Sätze der übrigen Mitgliedstaaten nur mit einer OSS-Behandlung (ossSatzProblem)
+  taxRate: inBasisPoints(z.literal([...new Set<number>([...TAX_RATES, ...EU_STEUERSAETZE.map((s) => s.satz)])])),
 });
 
 export type InvoiceLineInput = z.infer<typeof invoiceLineInputSchema>;

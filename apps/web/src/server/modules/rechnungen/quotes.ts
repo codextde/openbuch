@@ -40,6 +40,7 @@ import type { ExternalReference } from "./external-reference.ts";
 import { buyerFrom, buyerIssues, draftSeller, invoiceDiscountOf } from "./invoice-document.ts";
 import { insertDraft } from "./invoice-drafts.ts";
 import { calcLines, orderCalculation, orderLines, recurringCalculation } from "./quote-calculation.ts";
+import { ossIssues } from "./oss-pruefung.ts";
 import { quoteDocumentFor } from "./quote-document.ts";
 import { angebotspositionAus, positionAus } from "./quote-draft-input.ts";
 import { lineImageFiles, withLineImages } from "./quote-images.ts";
@@ -86,6 +87,8 @@ export async function quoteIssues(id: string): Promise<string[]> {
   const company = await loadCompany();
   const issues = sellerIssues(company, true, false).map((issue) => `Firmendaten: ${issue}`);
   issues.push(...outgoingTaxIssues(quote.taxTreatment, quote.taxDetails, company.kleinunternehmer, land.inland));
+  const ossBeleg = { ...quote, treatment: quote.taxTreatment, leistungstag: quote.issueDate, kunde: contact, lieferung: quote.deliveryAddress };
+  issues.push(...(await ossIssues({ ...ossBeleg, kleinunternehmer: company.kleinunternehmer }, lines)));
   issues.push(
     ...treatmentIssues(
       quote.taxTreatment,

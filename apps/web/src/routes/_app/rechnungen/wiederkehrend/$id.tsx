@@ -145,6 +145,7 @@ function RecurringDetailPage() {
         kostenstellen={kostenstellen}
         markenprofile={markenprofile}
         kleinunternehmer={defaults.kleinunternehmer}
+        ossWechsel={defaults.ossWechsel}
         busy={busy}
         run={run}
         preview={preview}

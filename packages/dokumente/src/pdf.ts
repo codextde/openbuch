@@ -13,6 +13,7 @@ import {
   pdfPaymentText,
   referenceMeta,
 } from "./format.ts";
+import { mitZielland, ossHinweis } from "./oss-hinweis.ts";
 import { correctedTexts, invoiceKindTitle, texts, TEXTS, type Texts } from "./i18n.ts";
 import { columnAmount, discountText, sheetLines } from "./positionen.ts";
 import { asDraft, draftFilename, type DraftPdf } from "./entwurf.ts";
@@ -98,6 +99,8 @@ export function documentPdfData<L extends InvoiceDocumentLine>(
     | "deliveryAddress"
     | "totals"
     | "taxTreatment"
+    | "foreignPlace"
+    | "language"
     | "exemptionReason"
     | "intro"
     | "note"
@@ -119,13 +122,13 @@ export function documentPdfData<L extends InvoiceDocumentLine>(
   // Ohne Steuerausweis (Kleinunternehmer, Reverse Charge usw.) keine Zeile „Umsatzsteuer 0 %“
   const taxes = TAX_TREATMENTS[treatment].showsVat ? doc.totals.taxes : [];
   const taxRows = taxes.map((tax) => ({
-    label: t.vat(t.rate(tax.rate), multipleRates ? t.money(tax.base) : undefined),
+    label: t.vat(mitZielland(doc, t.rate(tax.rate)), multipleRates ? t.money(tax.base) : undefined),
     value: t.money(tax.tax),
   }));
   // Bruttopreise: unter dem Gesamtbetrag „darin enthalten“ Netto und Umsatzsteuer je Satz (§ 14 Abs. 4 Nr. 7 und 8 UStG)
   const includedRows = taxes.flatMap((tax) => [
     { label: t.includedNet(multipleRates ? t.rate(tax.rate) : undefined), value: t.money(tax.base) },
-    { label: t.vat(t.rate(tax.rate)), value: t.money(tax.tax) },
+    { label: t.vat(mitZielland(doc, t.rate(tax.rate))), value: t.money(tax.tax) },
   ]);
   // Die Kaution steht zwischen Umsatzsteuer und Gesamtbetrag, bei Bruttopreisen unter „darin enthalten“
   const depositRows = doc.totals.kaution ? [{ label: t.deposit, value: t.money(doc.totals.kaution) }] : [];
@@ -141,7 +144,7 @@ export function documentPdfData<L extends InvoiceDocumentLine>(
     totalRows: [...documentDiscountRows(doc, gross, t), ...(gross ? [] : [{ label: t.totalNet, value: t.money(doc.totals.net) }, ...taxRows, ...depositRows])],
     included: gross ? { label: t.included, rows: [...includedRows, ...depositRows] } : null,
     grossLabel: (label: string) => (gross ? t.inclVat(label) : label),
-    taxNote: mitArbeitskostenHinweis(t.note(treatment, doc.exemptionReason), doc, t),
+    taxNote: mitArbeitskostenHinweis(ossHinweis(doc) ?? t.note(treatment, doc.exemptionReason), doc, t),
     hideVatColumn: !showsVatColumn(doc.options?.vatColumn ?? true, TAX_TREATMENTS[treatment].showsVat ? distinctVatRates(doc.lines) : doc.totals.taxes.length),
     ...belegText("intro", doc.intro),
     ...belegText("note", doc.note),

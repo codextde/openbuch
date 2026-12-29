@@ -164,6 +164,7 @@ export { unbilledAdvanceRequest } from "./advance-invoice.ts";
 export { InvoiceError } from "./invoice-error.ts";
 export { UmsatzgrenzeError, type UmsatzStand } from "./umsatzgrenze.ts";
 export { NullsatzError } from "./nullsatz.ts";
+export { type OssUnpassend, ossUnpassend, uebernehmeOss } from "./oss-vorlagen.ts";
 export { EuSchwelleError, euSchwelleLaufendesJahr, euSchwellenStand, type EuSchwellenStandMitRechnungen } from "./eu-schwelle.ts";
 export { abschlagLinks, abzugVeraltet, anzahlungsAbzuege, deductedRefs, deductionIds, type GezeigterAbzug, openAbschlaege } from "./advance-deductions.ts";
 export { applyPublishedRatesToDrafts } from "./draft-rate.ts";

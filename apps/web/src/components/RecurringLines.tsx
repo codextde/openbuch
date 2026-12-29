@@ -1,6 +1,7 @@
-import { type Arbeitsanteil, type Discount, parseEuro, parseQuantity } from "@haben/core";
+import { type Arbeitsanteil, type BasisPoints, type Discount, parseEuro, parseQuantity } from "@haben/core";
 import type { ReactNode } from "react";
 import { emptyLine, type LineState, nullPosition, parseArbeitskosten, type PositionsFeld, type PositionsZuordnung, toLineState } from "../lib/editor-lines.ts";
+import { type OssSatz, satzDerPosition } from "../lib/oss-editor.ts";
 import type { RabattHinweis } from "../lib/serien-artikel.ts";
 import { ArbeitskostenZelle } from "./ArbeitskostenField.tsx";
 import type { ArticleOption } from "./ArticleCombobox.tsx";
@@ -17,8 +18,6 @@ import { KindTag } from "./QuoteLines.tsx";
 export type { LineState } from "../lib/editor-lines.ts";
 
 // Serie und direkte Auftragsbestätigung teilen die Position. Einen Positionsrabatt gibt es nur im Auftrag.
-export type Rate = 1900 | 700 | 0;
-
 export type RecurringLine = PositionsZuordnung & {
   description: string;
   detail: string;
@@ -26,7 +25,7 @@ export type RecurringLine = PositionsZuordnung & {
   quantity: number;
   unit: string;
   unitPrice: number;
-  taxRate: Rate;
+  taxRate: BasisPoints;
   /** § 35a EStG (#712); fehlt bei Vorlagen von vor dem Feld */
   arbeitskosten?: boolean;
   /** Teil davon (#3620); fehlt bei Vorlagen von vor dem Feld */
@@ -56,7 +55,7 @@ export type ParsedLine = RecurringLine & {
 };
 
 /** Position mit gelesenen Zahlen; special: die Behandlung lässt nur 0 % zu (`fixedRate`), dann immer 0 % */
-export function parseLine(line: LineState, special: boolean): ParsedLine {
+export function parseLine(line: LineState, special: boolean, oss: OssSatz = null): ParsedLine {
   const quantity = parseQuantity(line.quantity);
   const unitPrice = parseEuro(line.unitPrice);
   const { fehler: anteilFehler, ...kosten } = parseArbeitskosten(line);
@@ -67,7 +66,7 @@ export function parseLine(line: LineState, special: boolean): ParsedLine {
     quantity: quantity ?? 0,
     unit: line.unit,
     unitPrice: unitPrice ?? 0,
-    taxRate: special ? (0 as Rate) : line.taxRate,
+    taxRate: special ? 0 : satzDerPosition(line, oss),
     ...kosten,
     heading: line.heading?.trim() ?? "",
     textAfter: line.textAfter?.trim() ?? "",
@@ -106,6 +105,7 @@ type RowProps = {
   };
   catalog: LineCatalog;
   special: boolean;
+  ossSatz?: OssSatz | undefined;
   /** Einzelpreise brutto (Name über dem Preis) */
   grossPrices: boolean;
   /** Name über dem Betrag: „Gesamt netto“ oder „Gesamt brutto“ */
@@ -185,6 +185,7 @@ export function RecurringLineRow(props: RowProps) {
         currencyCode="EUR"
         grossPrices={props.grossPrices}
         fixedRate={props.special ? 0 : null}
+        ossSatz={props.ossSatz}
         mitRabatt={catalog.mitRabatt}
         preisHinweisId={rabattHinweis ? discountHintId(line.key) : undefined}
         update={update}

@@ -27,6 +27,7 @@ export const SCHICHTEN = [
   "weiterberechnung",
   "vollstaendigkeit",
   "umsatzsteuer",
+  "oss",
   "lohn",
   "jahresabschluss",
   "bank",

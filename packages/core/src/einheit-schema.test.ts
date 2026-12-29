@@ -47,7 +47,7 @@ describe("Zod-Schemas mit Einheit", () => {
     expectTypeOf<z.output<typeof invoiceLineInputSchema>["unitPrice"]>().toEqualTypeOf<Cents>();
     expectTypeOf<z.output<typeof invoiceLineInputSchema>["quantity"]>().toEqualTypeOf<Millis>();
     expectTypeOf<z.input<typeof invoiceLineInputSchema>["quantity"]>().toEqualTypeOf<number>();
-    expectTypeOf<z.output<typeof invoiceLineInputSchema>["taxRate"]>().toEqualTypeOf<TaxRate & BasisPoints>();
+    expectTypeOf<z.output<typeof invoiceLineInputSchema>["taxRate"]>().toEqualTypeOf<BasisPoints>();
     expectTypeOf<z.output<typeof skontoStufeSchema>["percent"]>().toEqualTypeOf<BasisPoints>();
     expectTypeOf<z.output<typeof discountSchema>>().toEqualTypeOf<{ kind: "prozent"; value: BasisPoints } | { kind: "betrag"; value: Cents }>();
     expectTypeOf<z.output<ReturnType<typeof nullbar>>>().toEqualTypeOf<Cents | null>();

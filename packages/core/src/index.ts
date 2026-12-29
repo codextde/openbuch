@@ -237,6 +237,9 @@ export * from "./kleinunternehmer-stand.ts";
 export * from "./kleinbetragsrechnung.ts";
 export * from "./kleinunternehmer-umsatz.ts";
 export * from "./eu-schwelle.ts";
+export * from "./eu-steuersaetze.ts";
+export * from "./oss.ts";
+export * from "./oss-behandlungen.ts";
 export * from "./leistung.ts";
 export {
   advanceVatPlan,

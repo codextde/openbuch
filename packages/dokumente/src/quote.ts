@@ -4,6 +4,7 @@ import {
   recurrenceParts,
   type Discount,
   type InvoiceTotals,
+  type OutgoingTaxDetails,
   type PriceMode,
   type QuoteLineKind,
   type ScheduledRow,
@@ -52,6 +53,8 @@ export interface QuoteDocument extends Letterhead {
   /** Eigener Schlusssatz aus den Firmendaten (#1211), Platzhalter eingesetzt; statt „Dieses Angebot gilt bis …“ */
   closingText?: string;
   taxTreatment?: TaxTreatment;
+  /** Land, dessen Umsatzsteuer das Angebot mit One-Stop-Shop ausweist */
+  foreignPlace?: OutgoingTaxDetails["foreignPlace"];
   exemptionReason?: string;
   /** Fehlt = Nettopreise */
   priceMode?: PriceMode;

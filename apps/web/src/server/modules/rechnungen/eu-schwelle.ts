@@ -13,8 +13,10 @@ import {
   kalenderjahrZeitraum,
   kleinunternehmerRegelnGelten,
   leistungsdatum,
+  istOss,
+  OSS_BEHANDLUNG_KEYS,
 } from "@haben/core";
-import { and, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import type { EuSchwelleBestaetigung } from "../../../lib/festschreib-bestaetigung.ts";
 import { land } from "../../../lib/land.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
@@ -28,7 +30,7 @@ import { kleinunternehmerAmLeistungstag } from "./kleinunternehmer-leistung.ts";
  */
 
 /** Behandlungen, die hier zählen können. § 19 UStG steht für Jahre vor einem Wechsel zur Regelbesteuerung dabei: ungeklärt */
-const BEHANDLUNGEN = ["regulaer", "eu_sonstige", "steuerfrei", "kleinunternehmer"] as const;
+const BEHANDLUNGEN = ["regulaer", "eu_sonstige", "steuerfrei", "kleinunternehmer", ...OSS_BEHANDLUNG_KEYS] as const;
 
 /** Folgt tax-details.ts (§ 19 UStG), copyInvoice (Abschlags- und Schlussrechnungen) und replacementProblem (Korrektur) */
 function ohneErsatz(rechnung: Pick<Invoice, "taxTreatment" | "variant"> & { korrigiert: boolean }): EuRechnung["ohneErsatz"] {
@@ -74,7 +76,7 @@ export async function euSchwellenStand(jahr: number, q: Db | Tx = db): Promise<E
         gte(leistungstag, kalenderjahrZeitraum(jahr - 1).von),
         lte(leistungstag, kalenderjahrZeitraum(jahr).bis),
         // Das Inland gleich in der Datenbank weglassen; ob das Land zählt, entscheidet euLand
-        sql`(${i.buyer} ->> 'land' <> ${land.inland} or ${i.taxTreatment} = 'eu_sonstige')`,
+        or(sql`${i.buyer} ->> 'land' <> ${land.inland}`, inArray(i.taxTreatment, ["eu_sonstige", ...OSS_BEHANDLUNG_KEYS])),
       ),
     );
   const rechnungen = zeilen
@@ -114,8 +116,8 @@ export class EuSchwelleError extends InvoiceError {
   ) {
     super(
       vorjahr > EU_SCHWELLE
-        ? `Deine Umsätze an Privatkunden in anderen EU-Ländern lagen ${jahr - 1} über ${formatEuro(EU_SCHWELLE)}. Prüfe die ausländische Umsatzsteuer und schreibe die Rechnung von Hand fest.`
-        : `Mit dieser Rechnung liegen deine Umsätze an Privatkunden in anderen EU-Ländern ${jahr} über ${formatEuro(EU_SCHWELLE)}. Prüfe die ausländische Umsatzsteuer und schreibe die Rechnung von Hand fest.`,
+        ? `Deine Umsätze an Privatkunden in anderen EU-Ländern lagen ${jahr - 1} über ${formatEuro(EU_SCHWELLE)}. Darüber gilt die Umsatzsteuer im Land des Kunden: Trag den Wechsel unter Umsatzsteuer › One-Stop-Shop ein und wähle in der Rechnung die Steuer des Ziellands.`
+        : `Mit dieser Rechnung liegen deine Umsätze an Privatkunden in anderen EU-Ländern ${jahr} über ${formatEuro(EU_SCHWELLE)}. Darüber gilt die Umsatzsteuer im Land des Kunden: Trag den Wechsel unter Umsatzsteuer › One-Stop-Shop ein und wähle in der Rechnung die Steuer des Ziellands.`,
     );
     this.name = "EuSchwelleError";
   }
@@ -135,6 +137,8 @@ export async function pruefeEuSchwelle(
   bestaetigt?: EuSchwelleBestaetigung,
 ): Promise<void> {
   if (invoice.kind !== "rechnung" || rechnung <= 0) return;
+  // Weist schon die Steuer des Ziellands aus
+  if (istOss(invoice.taxTreatment)) return;
   // Der Leistungstag, den das Festschreiben einfriert; beim Rechnungsaustausch der des Vorgängers
   const tag = invoice.serviceDate ?? leistungsdatum({ belegdatum: invoice.issueDate, leistungVon: invoice.serviceFrom, leistungBis: invoice.serviceTo });
   if (!euLand(invoice.taxTreatment, invoice.taxDetails, kunde, land.inland)) return;

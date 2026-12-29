@@ -112,6 +112,8 @@ function zuordnungMitHinweis(
     const steuer = importSteuer(kr, konto, kleinunternehmer);
     if (steuer) return steuer;
   }
+  // Umsatzsteuer eines anderen EU-Landes gehört zum im Inland nicht steuerbaren Entgelt (Anleitung EÜR 2025, Zeilen 12 und 16)
+  if (taxCode === "OSS" && istEuUstKonto(kr, konto)) return { zuordnung: kleinunternehmer ? "einnahmenKleinunternehmer" : "einnahmenSteuerfrei", euUst: true };
   return { zuordnung: kontoZuordnung(kr, konto, herkunft, kleinunternehmer, taxCode) };
 }
 
@@ -143,6 +145,9 @@ function kontoZuordnung(
   // Vorauszahlungen und Abschlusszahlungen, auch über „Umsatzsteuer laufendes Jahr“ (#2647): vom bzw. an das Finanzamt
   // gezahlte und ggf. verrechnete Umsatzsteuer (Anleitung EÜR 2025, Zeilen 18 und 58)
   if (ustVerrechnungskonten(kontenrahmen).includes(account)) return "ustZahlung";
+  // One-Stop-Shop: an das Bundeszentralamt für andere Länder gezahlt, keine Umsatzsteuer im Sinne der Zeilen 18 und 58; in
+  // übernommenen Journalen bleibt der Zahlungspartner offen (docs/auswertungen-uebernahme.md)
+  if (account === a.ossZahlung && herkunft !== "importZahlung") return "sonstigeAusgaben";
   // Anleitung EÜR 2025, Zeile 12: auch eigene Befreiungen und nicht steuerbare Leistungen sind KU-Einnahmen.
   // https://www.elster.de/eportal/helpGlobal?themaGlobal=help_euer_ufa_77_2025
   const steuerfrei = kleinunternehmer ? "einnahmenKleinunternehmer" : "einnahmenSteuerfrei";

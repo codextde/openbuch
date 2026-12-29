@@ -1,6 +1,7 @@
 import { discountedLineAmount, formatCurrency } from "@haben/core";
 import type { ReactNode } from "react";
 import { type LineState, newLineKey, nullPosition, type PositionsFeld, positionsSchluessel, wieArtikel } from "../lib/editor-lines.ts";
+import { type OssSatz, ossSatzOptionen } from "../lib/oss-editor.ts";
 import { duplizierePositionOhneWerte } from "../lib/pflichtfelder-editor.ts";
 import { canRemoveLine, KindTag, kautionActions, kindActions, mainNumberOf, positionNumbers, removeLine } from "./QuoteLines.tsx";
 import { ArbeitskostenZelle } from "./ArbeitskostenField.tsx";
@@ -93,6 +94,7 @@ export function EditorLineRow(props: { editor: InvoiceEditorModel; line: LineSta
         currencyCode={editor.currencyCode}
         grossPrices={editor.grossPrices}
         fixedRate={line.kaution ? 0 : editor.fixedRate}
+        ossSatz={editor.ossSatz}
         mitRabatt
         mengeHinweisId={overrun ? confirmationHintId(line.key) : undefined}
         update={(patch) => updateLine(line.key, patch)}
@@ -115,6 +117,7 @@ export function LineZahlen({
   currencyCode,
   grossPrices,
   fixedRate,
+  ossSatz,
   mitRabatt,
   preisHinweisId,
   mengeHinweisId,
@@ -122,13 +125,15 @@ export function LineZahlen({
 }: {
   line: LineState;
   nummer: string;
-  parsed: Parameters<typeof discountedLineAmount>[0] & { valid: boolean };
+  parsed: Parameters<typeof discountedLineAmount>[0] & { valid: boolean; taxRate: LineState["taxRate"] };
   zelle: (feld: PositionsFeld) => string | undefined;
   units: readonly string[];
   amountLabel: string;
   currencyCode: string;
   grossPrices: boolean;
   fixedRate: LineState["taxRate"] | null;
+  /** Sätze des Ziellands statt der deutschen (One-Stop-Shop) */
+  ossSatz?: OssSatz | undefined;
   mitRabatt: boolean;
   /** Id eines Hinweises zum Einzelpreis unter der Position */
   preisHinweisId?: string | undefined;
@@ -181,10 +186,10 @@ export function LineZahlen({
           <Select
             {...control}
             label={`Steuersatz Position ${nummer}`}
-            value={String(fixedRate ?? line.taxRate)}
-            options={STEUERSAETZE}
+            value={String(fixedRate ?? p.taxRate)}
+            options={ossSatz ? ossSatzOptionen(ossSatz) : STEUERSAETZE}
             disabled={fixedRate !== null}
-            onChange={(rate) => update({ taxRate: Number(rate) as 1900 | 700 | 0 })}
+            onChange={(rate) => update({ taxRate: Number(rate), satzLand: ossSatz?.land })}
           />
         )}
       </Field>

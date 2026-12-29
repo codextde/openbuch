@@ -1,4 +1,4 @@
-import { leistungsdatum } from "@haben/core";
+import { istOss, leistungsdatum, ossLand } from "@haben/core";
 import type { DatevZusatz } from "@haben/import";
 import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
@@ -117,6 +117,8 @@ export async function datevZusaetze(buchungen: readonly Buchung[], wahl: ZusatzW
             bis: invoices.serviceTo,
             buyer: invoices.buyer,
             behandlung: invoices.taxTreatment,
+            details: invoices.taxDetails,
+            einzigerSatz: sql<number | null>`(select case when count(*) = 1 then min(t.rate) end from invoice_taxes t where t.invoice_id = invoices.id)`,
           })
           .from(invoices)
           .where(inArray(invoices.id, rechnungen))
@@ -141,6 +143,7 @@ export async function datevZusaetze(buchungen: readonly Buchung[], wahl: ZusatzW
     ergaenze(r.id, {
       leistungsdatum: wahl.leistungsdatum ? leistungsdatum({ belegdatum: r.datum, leistungVon: r.von, leistungBis: r.bis ?? r.tag }) : null,
       ustId: wahl.ustId && MIT_USTID.has(r.behandlung) ? r.buyer?.ustId || null : null,
+      ...(istOss(r.behandlung) ? { euLand: ossLand(r.behandlung, r.details), euSatz: r.einzigerSatz } : {}),
     });
   }
   for (const b of belegzeilen) {

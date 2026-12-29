@@ -44,6 +44,9 @@ const EN_NOTES: Record<TaxTreatment, string | null> = {
   steuerfrei: "VAT exempt under § 4 UStG.",
   steuerfrei_vorsteuer: "VAT exempt with input tax deduction under § 4 Nos. 2 to 7 UStG.",
   kleinunternehmer: "No VAT is charged under § 19 UStG (small business).",
+  oss_ware: null,
+  oss_digital: null,
+  oss_dienst: null,
   nicht_steuerbar: "Not taxable: genuine damages or documented dunning costs; no exchange of services (§ 1.3 German VAT Application Decree).",
 };
 
