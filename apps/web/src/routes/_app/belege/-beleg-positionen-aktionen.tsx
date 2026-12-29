@@ -4,6 +4,7 @@ import { LineActions } from "../../../components/LineHeader.tsx";
 import type { ActionMenuItem } from "../../../components/MoreActionsMenu.tsx";
 import { abspaltenPunkt } from "./-beleg-davon-privat.tsx";
 import { flaechePunkt } from "./-beleg-flaeche-zeile.tsx";
+import { nurUmsatzsteuerPunkt } from "./-beleg-nur-umsatzsteuer.ts";
 import { istHandy, type PositionBlattSteuerung, usePositionBlatt } from "./-beleg-positionen-handy.tsx";
 import { istAnteil, type PositionState } from "./-beleg-positionen.ts";
 import { neuePositionenWieVorige } from "./-beleg-positionen-vorige.ts";
@@ -78,13 +79,13 @@ export function entfernenUndFokus(f: DocumentFormState, blatt: PositionBlattSteu
 
 /**
  * ⋯ und Mülleimer am Ende der Linie (`LineActions`): im Menü „Position darunter einfügen“, nach einer Linie „Privatanteil
- * abspalten“ und bei Räumen „nach Fläche“. Der Mülleimer fehlt an der einzigen Position (DESIGN.md, Gesperrte Knöpfe)
+ * abspalten“, bei Räumen „nach Fläche“ und „Nur Umsatzsteuer“. Der Mülleimer fehlt an der einzigen Position (DESIGN.md, Gesperrte Knöpfe)
  */
 export function PositionAktionen({ f, data, p, nummer }: { f: DocumentFormState; data: Detail; p: PositionState; nummer: number }) {
   const blatt = usePositionBlatt();
   const betrieblich = f.positionen.filter((x) => !istAnteil(x)).length;
   if (f.readOnly) return null;
-  const privat = [abspaltenPunkt(f, data, p), flaechePunkt(f, data, p)].filter((item): item is ActionMenuItem => item !== null);
+  const privat = [abspaltenPunkt(f, data, p), flaechePunkt(f, data, p), nurUmsatzsteuerPunkt(f, p)].filter((item): item is ActionMenuItem => item !== null);
   return (
     <LineActions
       art="Position"

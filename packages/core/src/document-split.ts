@@ -112,12 +112,11 @@ export function steuerBeiPlusUndMinus(zeilen: readonly { net: Cents; tax?: Cents
  * anteilig nach Netto. Eine Entnahme mit eigener Steuer (vom Brutto abgespalten, #1975) behält sie, sonst trägt sie ihren
  * Anteil nach Netto (entnahmeAnteil); der Betrieb trägt den Rest. So hängt der abziehbare Teil nicht davon ab, wo die
  * Entnahme steht, und übersteigt nie die Steuer des Belegs (#1976); die Summe je Satz bleibt exakt die Steuer des Belegs.
- * Stimmt das Netto der Zeilen (noch) nicht, wird nach ihrem eigenen Netto verteilt; ohne Netto bleibt die Steuer bei 0,
- * das meldet splitIssues.
+ * Stimmt das Netto der Zeilen (noch) nicht, wird nach ihrem eigenen Netto verteilt; ohne Netto trägt die erste Zeile des
+ * Satzes seine Steuer.
  *
- * Plus und Minus im selben Satz rechnet steuerBeiPlusUndMinus. Buchen lässt sich so ein Satz nicht (satzIssues), außer
- * als Aufstellung einer Abrechnung über einen Zeitraum, die ihre Steuer selbst rechnet (positionenDerAbrechnung). Die
- * Steuer je Zeile braucht der Entwurf, damit er seine Beträge brutto wieder so zeigt, wie sie eingegeben sind (#3608).
+ * Plus und Minus im selben Satz rechnet steuerBeiPlusUndMinus; was sich davon buchen lässt, sagt satzIssues. Die Steuer je
+ * Zeile braucht auch der Entwurf, damit er seine Beträge brutto wieder so zeigt, wie sie eingegeben sind (#3608).
  * Weist der Beleg für den Satz keine Steuer aus, bekommt auch keine Zeile eine. Mit Entnahme gilt das nicht: 0 € an jeder
  * Zeile hielte das Formular beim Öffnen für einen Entwurf von vor #3608 und rechnete die Steuer nach.
  */
@@ -136,7 +135,12 @@ export function allocateSplitTax(lines: DocumentSplitLine[], amounts: DocumentRa
       continue;
     }
     const base = sum(nettos);
-    if (base === 0) continue;
+    if (base === 0) {
+      // Nur Umsatzsteuer, kein Netto: Der Lieferant hat sie zu einer früheren Rechnung nachberechnet (§ 31 Abs. 5 UStDV)
+      const [erste] = indexes;
+      if (erste !== undefined) result[erste]!.tax = amount.tax;
+      continue;
+    }
     const betrieb = indexes.filter((i) => !istEntnahmezeile(lines[i]!));
     const entnahme = indexes.filter((i) => istEntnahmezeile(lines[i]!));
     const { fest, frei, steuer: entnahmeSteuer } = entnahmeAnteil(lines, entnahme, amount.tax, base, sum(betrieb.map((i) => lines[i]!.net)));
@@ -162,8 +166,7 @@ const percent = (rate: BasisPoints) => `${rate / 100} %`;
 
 /**
  * Was gegen die Aufteilung spricht; leere Liste = sie passt zum Beleg. Geprüft wird je Steuersatz: Netto der Zeilen
- * gleich Netto des Belegs, die verteilte Vorsteuer gleich der Vorsteuer des Belegs, und jede Zeile mit demselben
- * Vorzeichen wie der Beleg (eine Gutschrift hat nur negative Zeilen).
+ * gleich Netto des Belegs und die verteilte Vorsteuer gleich der Vorsteuer des Belegs (satzIssues).
  */
 export function splitIssues(lines: AllocatedSplitLine[], amounts: DocumentRateAmount[]): string[] {
   const issues: string[] = [];
@@ -174,14 +177,27 @@ export function splitIssues(lines: AllocatedSplitLine[], amounts: DocumentRateAm
   // Mehrere Anlagegüter bucht ein Beleg (#1469), neben laufenden Ausgaben nicht: Die EÜR nimmt den ganzen Beleg als Anlage
   if (lines.some((line) => line.category === "anlage") && !lines.every((line) => line.category === "anlage"))
     issues.push("Anlagegüter lassen sich nicht neben anderen Kategorien buchen; erfasse sie als eigenen Beleg");
-  if (lines.some((line) => line.net === 0)) issues.push("Jede Zeile der Aufteilung braucht einen Nettobetrag");
+  if (lines.some((line) => line.net === 0 && line.tax === 0)) issues.push("Jede Zeile der Aufteilung braucht einen Nettobetrag");
   return [...issues, ...satzIssues(lines, amounts)];
 }
 
 /**
- * Passen die Positionen je Satz zu den Beträgen des Belegs? Netto und Steuer der Positionen gleich denen des Satzes, und
- * keine Plus- und Minuszeilen gemischt. Für jeden Beleg, auch mit einer Kategorie (#1975); splitIssues prüft dazu, was nur
- * eine Aufteilung braucht.
+ * Warum sich Plus und Minus in diesem Satz nicht buchen lassen; null, wenn es geht. Ein Abzug auf einer anderen Kategorie
+ * steht auf vielen Rechnungen, jede Zeile trägt die Steuer ihres Nettos (steuerBeiPlusUndMinus).
+ */
+function plusMinusHindernis(zeilen: readonly AllocatedSplitLine[], netto: Cents): string | null {
+  if (!gemischteVorzeichen(zeilen.map((zeile) => zeile.net))) return null;
+  // In einem Satz, den der Beleg nicht hat, wanderte sonst Aufwand ohne Beleg zwischen Kategorien
+  if (netto === 0) return "zusammen ergeben sie 0 €, dafür nennt der Beleg keinen Betrag";
+  if (zeilen.some(istEntnahmezeile)) return "neben einer Privatentnahme geht das nicht, kürze stattdessen die Position";
+  if (zeilen.some((zeile) => zeile.category === "anlage")) return "zieh den Abzug vom Betrag des Anlageguts ab";
+  return null;
+}
+
+/**
+ * Passen die Positionen je Satz zu den Beträgen des Belegs? Netto und Steuer der Positionen gleich denen des Satzes;
+ * Plus und Minus im selben Satz nur, wo plusMinusHindernis nichts findet. Für jeden Beleg, auch mit einer Kategorie
+ * (#1975); splitIssues prüft dazu, was nur eine Aufteilung braucht.
  */
 export function satzIssues(lines: readonly AllocatedSplitLine[], amounts: readonly DocumentRateAmount[]): string[] {
   const issues: string[] = [];
@@ -196,10 +212,8 @@ export function satzIssues(lines: readonly AllocatedSplitLine[], amounts: readon
     }
     const tax = sum(own.map((line) => line.tax));
     if (tax !== amount.tax) issues.push(`Aufteilung ${percent(rate)}: Vorsteuer der Zeilen ${formatEuro(tax)}, Beleg ${formatEuro(amount.tax)}`);
-    // Nicht am Vorzeichen des Belegs gemessen: In einem Satz, den der Beleg nicht hat (Netto 0), höben sich +x und −x sonst auf
-    if (gemischteVorzeichen(own.map((line) => line.net))) {
-      issues.push(`Aufteilung ${percent(rate)}: Zeilen mit Plus und Minus gemischt; eine Gutschrift hat nur negative Zeilen`);
-    }
+    const hindernis = plusMinusHindernis(own, net);
+    if (hindernis) issues.push(`Aufteilung ${percent(rate)}: Zeilen mit Plus und Minus gemischt; ${hindernis}`);
   }
   return issues;
 }

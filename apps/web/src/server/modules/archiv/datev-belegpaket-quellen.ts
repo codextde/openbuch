@@ -5,8 +5,10 @@ import { inVorlageSql } from "../../db/vorlagegrundlage.ts";
 import { generatedPdf } from "../../erzeugtes-pdf.ts";
 import { fileSize, loadFile } from "../../storage.ts";
 import { type BelegbildQuelle, belegbildQuellenImZeitraum, DATEV_BILDTYPEN } from "../auswertungen/index.ts";
+import { weitereDateienVon } from "../belege/index.ts";
 import { ledgerRangeDerFirma } from "../buchhaltung/index.ts";
 import { EXTENSIONS } from "./export-paths.ts";
+import { groupBy } from "./group-by.ts";
 
 /*
  * Woher die Dateien des DATEV-Belegpakets kommen: zum Buchungsstapel die Quellen seiner Buchungen, ohne Stapel alle Belege
@@ -109,12 +111,13 @@ async function belege(ids: string[]): Promise<Omit<PaketBeleg, "art">[]> {
     })
     .from(documents)
     .where(inArray(documents.id, ids));
+  const weitere = groupBy(await weitereDateienVon(ids), (d) => d.documentId);
   return zeilen.map((d) => ({
     id: d.id,
     datum: d.datum,
     nummer: d.nummer,
     name: d.name || d.filename,
-    dateien: [datei(d.mimeType, d.sha256, d.size)],
+    dateien: [d, ...(weitere.get(d.id) ?? [])].map(({ mimeType, sha256, size }) => datei(mimeType, sha256, size)),
   }));
 }
 

@@ -73,6 +73,8 @@ export interface VorlageAngaben {
   vertrag?: { href: string; name: string; groesse: string } | null;
   /** Die Datei eines Belegs (#3298): Sie steht fest und wird nicht hochgeladen; die Vorlage hängt danach an derselben Datei */
   datei?: { href: string; name: string; groesse: string } | null;
+  /** Woher das Dokument kommt; mit `statt` gibt es keinen Upload, und keine Datei ist nötig (openbuch/belege/DauerbelegZusatz.tsx) */
+  dokumentWahl?: { auswahl: ReactNode; statt: ReactNode };
   /**
    * Ob die Vorlage aktiv ist. Pausiert oder beendet entsteht am nächsten Termin kein Beleg, Fortsetzen macht beim ersten
    * Termin ab heute weiter: Die Karte „Nächster Beleg“ fehlt dann, statt einen Termin zu nennen, an dem nichts entsteht
@@ -90,7 +92,7 @@ export interface VorlageAngaben {
 export function DauerbelegForm({
   initial,
   stammdaten: { suppliers, categories, ownAccounts, kostenstellen, kleinunternehmer, rechtsform },
-  vorlage: { isNew, withoutFile = false, vertrag = null, datei = null, laeuft = true, satzOffen = false },
+  vorlage: { isNew, withoutFile = false, vertrag = null, datei = null, laeuft = true, satzOffen = false, dokumentWahl },
   busy,
   run,
   erfolg,
@@ -144,7 +146,7 @@ export function DauerbelegForm({
   // Eine Fläche an der Entnahme teilt ihren Betrag (#2812): die Entnahme folgt dem Satz, die Position behält den Rest
   const sums = dauerbelegSummen(flaechenBetraege(parsed, amounts).betraege);
   const ungueltig = parsed.some((a, i) => amounts[i]!.flaeche === undefined && !a.valid);
-  const ohneSatzwahl = dauerbelegErrors(v, amounts, nachweis, ungueltig, sums.gross, isNew && !hasFile && !datei);
+  const ohneSatzwahl = dauerbelegErrors(v, amounts, nachweis, ungueltig, sums.gross, isNew && !hasFile && !datei && !dokumentWahl?.statt);
   const fehler = satzOffen ? mitSatzWahl(ohneSatzwahl, amounts, nachweis, sums.tax) : ohneSatzwahl;
   const { form, error, check } = useSubmitCheck(fehler);
   const abschnitte = useAbschnitte({ ids: DAUERBELEG_ABSCHNITT_ID, felder: DAUERBELEG_FELDER, formId: DAUERBELEG_FORM_ID, busy, runAction: run });
@@ -178,7 +180,7 @@ export function DauerbelegForm({
             pickSupplier={pickSupplier}
             onCreateSupplier={setNewSupplierName}
             platzhalter={platzhalter}
-            dokument={{ isNew, withoutFile, datei, fileRef, setHasFile, nachweis, chooseNachweis, kleinunternehmer, aktuell: vertrag }}
+            dokument={{ isNew, withoutFile, datei, dokumentWahl, fileRef, setHasFile, nachweis, chooseNachweis, kleinunternehmer, aktuell: vertrag }}
           />
           <DauerbelegTermine
             v={v}

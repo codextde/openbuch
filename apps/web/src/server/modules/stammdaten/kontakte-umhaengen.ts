@@ -1,6 +1,7 @@
 import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { dauereinnahmen } from "../../db/openbuch/belege.ts";
 import { belegKontakte, kontaktAliase, kontaktangaben, lieferantenErkennung } from "../../db/openbuch/kontakte.ts";
 
 /*
@@ -31,6 +32,7 @@ export const WANDERT: Verweis[] = [
   { label: "Lieferscheinentwürfe", spalte: schema.deliveryNoteDrafts.contactId },
   { label: "Wiederkehrende Rechnungen", spalte: schema.recurringInvoices.contactId },
   { label: "Dauerbelege", spalte: schema.recurringDocuments.supplierContactId },
+  { label: "Wiederkehrende Einnahmen", spalte: dauereinnahmen.kontaktId },
   { label: "Zeiteinträge", spalte: schema.serviceEntries.contactId, nur: nichtAbgerechnet(schema.serviceEntries.invoiceId) },
   { label: "Weiterberechnungen", spalte: schema.documentRecharges.contactId, nur: nichtAbgerechnet(schema.documentRecharges.invoiceId) },
   { label: "Ansprechpartner", spalte: schema.contactPersons.contactId },

@@ -298,3 +298,6 @@ export { bucheTageseinnahme, storniereTageseinnahme, tageseinnahmeSchema, tagesS
 export { letzteTagesdifferenz, tagesUebersicht, tageseinnahmeZuZeilen } from "./tageseinnahme-lesen.ts";
 export { kartenUnterwegs, offeneKartenzahlungen } from "./kartenzahlungen-lesen.ts";
 export { type Kartenauszahlung, kartenauszahlungSchema, kartenauszahlungZu, ordneKartenauszahlungZu } from "./kartenzahlungen.ts";
+export { privatOffen, privatZahlen, privatZahlungSchema, PRIVATES_KONTO } from "./openbuch/privat-zahlung.ts";
+export { andereAbbuchung } from "./openbuch/dauerbeleg-abweichung.ts";
+export { zahlungsangabenUebernehmen } from "./openbuch/zahlungsangaben-uebernehmen.ts";

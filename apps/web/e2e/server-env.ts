@@ -19,6 +19,7 @@ export function serverEnvironment(environment: NodeJS.ProcessEnv): NodeJS.Proces
     E2E_APP_DATABASE_URL: "",
     PDF_WORKER_PATH: PDF_WORKER,
     GIROCODE_WORKER_PATH: fileURLToPath(new URL("../src/server/modules/belege/girocode-worker.ts", import.meta.url)),
+    SEITEN_WORKER_PATH: fileURLToPath(new URL("../src/server/modules/belege/openbuch/seiten-worker.ts", import.meta.url)),
     BRIEFPAPIER_PDF_WORKER_PATH: BRIEFPAPIER_PDF_WORKER,
   };
 }

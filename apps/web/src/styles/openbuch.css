@@ -136,3 +136,62 @@
 @media (width <= 560px) {
   .empfaenger-neu { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* E-Rechnung lesbar neben dem Beleg und ihre Prüfung */
+.e-rechnung, .e-rechnung-pruefung { overflow-wrap: anywhere; }
+.e-rechnung-pruefung .banner-aktion { flex-wrap: wrap; }
+.e-rechnung-pruefung .banner-aktion > span { flex-basis: 220px; }
+.e-rechnung h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 500; }
+.e-rechnung p, .e-rechnung-befunde p { margin: 4px 0 0; }
+.e-rechnung-hinweis { white-space: pre-line; }
+.e-rechnung-parteien { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px 24px; }
+.e-rechnung-angaben, .e-rechnung-summen { margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.e-rechnung-angaben > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; }
+.e-rechnung-angaben dt { color: var(--muted); }
+.e-rechnung-angaben dd { margin: 0; white-space: pre-line; }
+.e-rechnung-summen { border-top: 1px solid var(--line); padding-top: 12px; }
+.e-rechnung-summen > div { display: flex; justify-content: space-between; gap: 16px; }
+.e-rechnung-summen dt { color: var(--muted); }
+.e-rechnung-summen dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.e-rechnung-summe-stark :is(dt, dd) { color: var(--ink); font-weight: 600; }
+.e-rechnung-positionen, .e-rechnung-anhaenge, .e-rechnung-befunde { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.e-rechnung-positionen { font-size: 14px; }
+.e-rechnung-positionen > li { padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.e-rechnung-position { display: flex; justify-content: space-between; gap: 16px; }
+.e-rechnung-position .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.e-rechnung-anhaenge { gap: 8px; font-size: 14px; }
+.e-rechnung-befunde { gap: 16px; font-size: 14px; }
+.e-rechnung-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+
+/* Dateien an einer Buchung von Hand */
+.buchung-dateien { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.buchung-dateien ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+
+/* Weitere Dateien am Beleg */
+.beleg-dateien { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-size: 14px; }
+.beleg-dateien > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.beleg-dateien > li:first-child { border-top: 0; padding-top: 0; }
+.beleg-dateien > li > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.beleg-dateien > li > .beleg-dateien-knoepfe { flex-direction: row; flex: none; }
+
+/* Seiten eines Belegs ordnen */
+.seiten-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.seiten-kopf h2 { margin: 0; }
+.seiten-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); gap: 24px 16px; }
+.seiten-raster > li { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.seiten-raster:not(.seiten-raster-weg) > li { cursor: grab; }
+.seiten-bild { display: grid; grid-template: 100% / 100%; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: var(--small-radius); background: var(--line-soft); }
+.seiten-bild img { max-width: 92%; max-height: 92%; object-fit: contain; background: #fff; }
+.seiten-raster-weg .seiten-bild { opacity: 0.55; }
+.seiten-name { text-align: center; overflow-wrap: anywhere; }
+.seiten-knoepfe { display: flex; }
+@media (max-width: 480px) { .seiten-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Aktionen für markierte Belege, am oberen Rand sichtbar, solange die Liste rollt */
+.sammelleiste { position: sticky; top: calc(var(--below-head) + 8px); z-index: 3; }
+
+/* Wiederkehrende Einnahmen unter den Dauerbelegen */
+.dauereinnahmen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.dauereinnahmen > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.dauereinnahmen > li:first-child { border-top: 0; padding-top: 0; }
+.dauereinnahmen > li > span:first-child { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }

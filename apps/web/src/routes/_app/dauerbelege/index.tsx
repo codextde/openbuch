@@ -7,6 +7,7 @@ import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { getDauerbelegList, runDauerbelegeNow } from "../../../server/functions/dauerbelege.ts";
+import { Dauereinnahmen } from "../../../openbuch/rechnungen/Dauereinnahmen.tsx";
 import { RecurringDocumentStatus } from "../../../components/RecurringStatus.tsx";
 import { kategorienDerVorlage, zeitraumText } from "../../../lib/dauerbeleg.ts";
 import { kontenDerVorlage } from "../../../lib/dauerbeleg-werte.ts";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/_app/dauerbelege/")({
 });
 
 function DauerbelegePage() {
-  const { items, categories, ownAccounts, today } = Route.useLoaderData();
+  const { items, einnahmen, categories, ownAccounts, today } = Route.useLoaderData();
   const router = useRouter();
   const runNow = useServerFn(runDauerbelegeNow);
   const { busy, notice, setNotice, run } = useAction();
@@ -37,7 +38,7 @@ function DauerbelegePage() {
     run(async () => {
       const result = await runNow();
       await router.invalidate();
-      const text = `${result.created} ${result.created === 1 ? "Beleg" : "Belege"} zum Prüfen angelegt.`;
+      const text = `${result.created} ${result.created === 1 ? "Beleg" : "Belege"} angelegt.`;
       setNotice(result.errors.length ? { tone: "danger", text: `${text} ${result.errors.join(" ")}` } : { tone: "ok", text });
     });
 
@@ -56,8 +57,8 @@ function DauerbelegePage() {
         </div>
       </div>
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
-        Wiederkehrende Ausgaben legst du einmal mit Betrag und Intervall an; Haben macht zu jedem Termin einen Beleg zum Prüfen daraus und schlägt ihn im
-        Bankabgleich vor.
+        Wiederkehrende Ausgaben legst du einmal mit Betrag und Intervall an; Haben macht zu jedem Termin einen Beleg daraus, zum Prüfen oder gleich gebucht, und
+        schlägt ihn im Bankabgleich vor.
       </p>
       <FaelligeRueckfrage open={rueckfrage} uebersicht={faellig} onConfirm={onRun} onClose={() => setRueckfrage(false)} />
       <NoticeBanner notice={notice} />
@@ -86,7 +87,7 @@ function DauerbelegePage() {
               return (
                 <Link key={vorlage.id} to="/dauerbelege/$id" params={{ id: vorlage.id }} className="table-row recurring-cols">
                   <div>
-                    {vorlage.name} <RecurringDocumentStatus status={vorlage.status} lastError={vorlage.lastError} />
+                    {vorlage.name} <RecurringDocumentStatus status={vorlage.status} lastError={vorlage.lastError} entwurf={!vorlage.sha256} />
                     <div className="small muted">
                       {vorlage.supplierName} · {belege} {belege === 1 ? "Beleg" : "Belege"}
                       {zuPruefen > 0 ? `, ${zuPruefen} zu prüfen` : ""}
@@ -106,9 +107,8 @@ function DauerbelegePage() {
           </div>
         )}
       </section>
-      <p className="small muted">
-        Haben prüft stündlich, ob ein Termin fällig ist, und holt verpasste Termine mit ihrem Datum nach. Gebucht wird erst, wenn du den Beleg prüfst.
-      </p>
+      <Dauereinnahmen einnahmen={einnahmen} />
+      <p className="small muted">Haben prüft stündlich, ob ein Termin fällig ist, und holt verpasste Termine mit ihrem Datum nach.</p>
     </>
   );
 }

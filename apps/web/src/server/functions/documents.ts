@@ -1,6 +1,6 @@
 import { notFound } from "@tanstack/react-router";
 import { BELEGKATEGORIEN, betriebeAktiv, kategorieMitKonto, kursUeberfaellig, PRIVATENTNAHME, privatZulaessig } from "@haben/core";
-import { belegKursMonat, buchungsvorschau, kursAusstehend, lautBelegGelesen, loadInboxSettings } from "../modules/belege/index.ts";
+import { belegKursMonat, belegZusatz, buchungsvorschau, kursAusstehend, lautBelegGelesen, loadInboxSettings } from "../modules/belege/index.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { deliveryForDocument } from "../modules/ablage/index.ts";
 import { z } from "zod";
@@ -13,7 +13,7 @@ import {
   bookDocumentWithTransaction,
   cancelDocument,
   cancellationInputSchema,
-  cancellationIssues,
+  stornoHindernisse,
   deleteDocument,
   deleteExtractionKey,
   detailVorlage,
@@ -120,6 +120,7 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
     const betriebe = result.document.lockedAt ? null : await betriebeDerPositionen(db, result.positionen, company);
     return {
       document,
+      openbuch: await belegZusatz(result.document),
       ...vorlage,
       // Laut KI gar kein Beleg (#2353), aus der Rohantwort, die auf dem Server bleibt
       ...(await belegErkennung(data)),
@@ -164,7 +165,7 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       // Bestätigter Umfang einschließlich ganzer Aufteilungen; der Storno prüft ihn erneut in seiner Transaktion.
       cancellationAllocations: result.document.lockedAt && !cancellation && result.document.payment === "bank" ? await documentBankAllocations(data) : [],
       // Was gegen einen Storno spricht; Bankzuordnungen werden nach ausdrücklicher Bestätigung mit aufgehoben.
-      cancellationIssues: result.document.lockedAt && !cancellation ? cancellationIssues(result.document, result.positionen) : [],
+      cancellationIssues: result.document.lockedAt && !cancellation ? await stornoHindernisse(result.document, today()) : [],
       // Datum, das ein Storno heute bekäme: im noch offenen Zeitraum der Belegbuchung oder heute
       cancellationDate: result.document.lockedAt && !cancellation ? await plannedCancellationDate(data, today()) : null,
       today: today(),

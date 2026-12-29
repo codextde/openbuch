@@ -13,6 +13,7 @@ import { ohneFremdeKonten } from "../../../lib/dauerbeleg-werte.ts";
 import { formatDate, formatDateTime, formatSize } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { laufzeitAus } from "../../../lib/vertragslaufzeit.ts";
+import { DauerbelegZusatz } from "../../../openbuch/belege/DauerbelegZusatz.tsx";
 import { getDauerbelegDetail, pruefeVorlagegrundlagen, saveDauerbeleg } from "../../../server/functions/dauerbelege.ts";
 import { BeendetFormular } from "./-beendet-formular.tsx";
 import { DauerbelegHinweise } from "./-dauerbeleg-hinweise.tsx";
@@ -28,13 +29,13 @@ export const Route = createFileRoute("/_app/dauerbelege/$id")({
 });
 
 const STATUS_TEXT = {
-  aktiv: "Aktiv: Haben legt zu jedem Termin einen Beleg zum Prüfen an.",
+  aktiv: "Aktiv: Haben legt zu jedem Termin einen Beleg an.",
   pausiert: "Pausiert: Bis zum Fortsetzen entstehen keine Belege. Termine, die in die Pause fallen, legt Haben auch danach nicht an.",
   beendet: "Beendet: Es entstehen keine Belege mehr. Die angelegten bleiben, wie sie sind. Fortsetzen nimmt die Vorlage wieder auf.",
 } as const;
 
 function DauerbelegDetailPage() {
-  const { vorlage, belege, sevdesk, suppliers, categories, ownAccounts, kostenstellen, kleinunternehmer, today } = Route.useLoaderData();
+  const { vorlage, belege, sevdesk, suppliers, categories, ownAccounts, kostenstellen, kleinunternehmer, today, gleichBuchen } = Route.useLoaderData();
   const { rechtsform } = Route.useRouteContext();
   const { betrag } = Route.useSearch();
   const router = useRouter();
@@ -58,6 +59,7 @@ function DauerbelegDetailPage() {
 
   const seite = (
     <>
+      <DauerbelegZusatz vorlage={vorlage} gleichBuchen={gleichBuchen} busy={busy} run={run} />
       <DauerbelegKuendigung vorlage={vorlage} heute={today} busy={busy} run={run} />
       {sevdesk && (
         <section className="card stack" aria-labelledby="sevdesk-heading">
@@ -110,7 +112,9 @@ function DauerbelegDetailPage() {
       <NoticeBanner notice={notice} />
       <DauerbelegHinweise vorlage={vorlage} ownAccounts={ownAccounts} neuerBetrag={neuerBetrag} />
       <p className="small" style={{ margin: 0 }}>
-        {STATUS_TEXT[vorlage.status]}
+        {vorlage.status === "pausiert" && !vorlage.sha256
+          ? "Entwurf: Belege entstehen erst, wenn das Dokument da ist und du fortsetzt."
+          : STATUS_TEXT[vorlage.status]}
       </p>
       {vorlage.status === "beendet" ? (
         <div className="editor-grid serie-grid">
