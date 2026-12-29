@@ -55,6 +55,11 @@ describe("Steckbrief der Ausgabenkategorien", () => {
       "privatentnahme",
       "geschenkeNichtAbziehbar",
       "arbeitszimmer",
+      "loehneDirekt", // Konto der Lohnabrechnung
+      "reiseMitarbeiter", // Konto der Lohnbuchung
+      "rohstoffe",
+      "elektroLeasing",
+      "fahrradLeasing",
     );
     expect(kategorienMit("eigenesKonto")).toEqual(bisher);
     for (const kontenrahmen of ["SKR03", "SKR04"] as const) {
@@ -63,7 +68,7 @@ describe("Steckbrief der Ausgabenkategorien", () => {
   });
 
   it("bietet für Dauerbelege alle Kategorien außer dem Anlagegut an wie bisher, nicht abziehbare Geschenke auch nicht (#2474)", () => {
-    expect(kategorienMit("dauerbeleg")).toEqual(ohne("anlage", "privatentnahme", "geschenkeNichtAbziehbar"));
+    expect(kategorienMit("dauerbeleg")).toEqual(ohne("anlage", "privatentnahme", "geschenkeNichtAbziehbar", "loehneDirekt"));
   });
 
   it("kennt für eine unbekannte Kategorie keine Eigenschaft", () => {

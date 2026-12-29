@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,22 +25,16 @@ describe.skipIf(!testDatabaseUrl)("Prüfsumme der Sperren (Postgres)", () => {
     await sql?.end();
   });
 
-  const skript = (name: string, datei: string) => {
-    const pfad = fileURLToPath(new URL(`../../../../../scripts/${name}`, import.meta.url));
-    const ergebnis = spawnSync(process.execPath, [pfad, datei], { encoding: "utf8" });
-    expect(ergebnis.stderr).toBe("");
-    return ergebnis.stdout.trim();
-  };
-  /** Wie der Release-Workflow: Sollbestand mit den eigenen Migrationen schreiben, davon die Prüfsumme */
   const releaseSumme = () => {
-    const ordner = mkdtempSync(join(tmpdir(), "sollbestand-"));
-    const datei = join(ordner, "sollbestand.json");
-    try {
-      skript("openbuch/sollbestand.ts", datei);
-      return skript("sollbestand/pruefsumme.ts", datei);
-    } finally {
-      rmSync(ordner, { recursive: true });
-    }
+    // Wie veroeffentlichen.yml: erst der Bestand mit den eigenen Migrationen, dann seine Prüfsumme
+    const datei = join(mkdtempSync(join(tmpdir(), "openbuch-sollbestand-")), "sollbestand.json");
+    const skript = (pfad: string) => {
+      const ergebnis = spawnSync(process.execPath, [fileURLToPath(new URL(`../../../../../scripts/${pfad}`, import.meta.url)), datei], { encoding: "utf8" });
+      expect(ergebnis.stderr).toBe("");
+      return ergebnis.stdout.trim();
+    };
+    skript("openbuch/sollbestand.ts");
+    return skript("sollbestand/pruefsumme.ts");
   };
 
   it("ist für eine frisch migrierte Datenbank die aus den Release Notes", async () => {
@@ -48,8 +42,7 @@ describe.skipIf(!testDatabaseUrl)("Prüfsumme der Sperren (Postgres)", () => {
     const { problems, checksum } = await checkTriggerInventory(drizzle(sql));
     expect(problems).toEqual([]);
     expect(checksum.own).toMatch(/^[0-9a-f]{64}$/);
-    const summe = releaseSumme();
-    expect(checksum, `PostgreSQL ${server!.version}`).toEqual({ own: summe, shipped: summe });
+    expect(checksum, `PostgreSQL ${server!.version}`).toEqual({ own: releaseSumme(), shipped: releaseSumme() });
   });
 
   it("ändert sich mit einem abgeschalteten Trigger", async () => {

@@ -491,6 +491,16 @@ describe("Anlage EÜR (E77) mit AVEÜR", () => {
     expect(buildEuerXml({ ...base, allgemein, figures, anlagen: [] })).not.toContain("Raumkosten_u_sonst");
   });
 
+  it("übermittelt übrige Raumkosten (Zeile 41) nach der Miete", () => {
+    const mitRaum = { ...figures, miete: 1_200_00, raumkosten: 345_67 };
+    const xml = buildEuerXml({ ...base, allgemein, figures: mitRaum, anlagen: [] });
+    expect(checkXml(xml)).toBeUndefined();
+    expect(xml).toMatch(
+      /<\/Miete_Pacht>\s*<Sonst_Aufw_betr_Grund>\s*<Sum>\s*<E6003301>345,67<\/E6003301>\s*<\/Sum>\s*<\/Sonst_Aufw_betr_Grund>\s*<\/Raumkosten_u_sonst>/,
+    );
+    expect(euerTotals(mitRaum).ausgaben).toBe(euerTotals({ ...mitRaum, raumkosten: 0 }).ausgaben + 345_67);
+  });
+
   it("übermittelt Miete und Leasing beweglicher Wirtschaftsgüter (Kz 222) zwischen Rechtsberatung und Erhaltungsaufwand (#2363)", () => {
     // Schema E77-2023 bis E77-2026 (ERiC 45.2.6.0): /EUER/BAus/Sonst_unbeschraenkt/Miete_Leasing_bewegl_WG/Sum/E6004304
     const mitLeasing = { ...figures, beratung: 50_00, mieteLeasing: 1_234_56, erhaltung: 300_00 };

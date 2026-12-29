@@ -207,6 +207,7 @@ const UNTERSEITEN: readonly { unter: string; to: string; label: string; keywords
   { unter: "/auswertungen", to: "/auswertungen/gewinn", label: "EÜR und GuV", keywords: "Gewinn Verlust Überschuss Einnahmen Ausgaben Vorjahr" },
   { unter: "/auswertungen", to: "/auswertungen/offene-posten", label: "Offene Posten", keywords: "Forderungen Verbindlichkeiten OP-Liste fällig überfällig" },
   { unter: "/auswertungen", to: "/auswertungen/planung", label: "Planung", keywords: "Plan Jahresplan Budget Soll-Ist" },
+  { unter: "/lohn", to: "/lohn/buchungen", label: "Lohnbuchungen", keywords: "Lohnbüro Steuerberater Lohnjournal Buchungsbeleg DATEV Lohn buchen Gehälter" },
 ];
 
 /** Navigation der Steuerberatung: nur lesen */

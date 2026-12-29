@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../test-db.ts";
 import { siegelFormate } from "./test-siegel-formate.ts";
 import { kopiereMigrationen } from "./test-migrationen-kopie.ts";
+import { openbuchMigrieren } from "./openbuch-migrationen.ts";
 
 const MIGRATIONS = fileURLToPath(new URL("../../../drizzle", import.meta.url));
 
@@ -153,6 +154,7 @@ describe.skipIf(!testDatabaseUrl)("Migration des Anzahlungs-Bilanzverfahrens: Al
       await expect(sql`update journal_lines set credit=1 where entry_id=${entryId} and account='8400'`).rejects.toThrow(/festgeschrieben/);
       expect(await sql`select bilanz_ab_jahr,bilanz_einstieg from company order by id`).toEqual([{ bilanz_ab_jahr: null, bilanz_einstieg: null }]);
       expect(await snapshot()).toEqual(old);
+      await openbuchMigrieren(sql, fileURLToPath(new URL("../../../drizzle-openbuch", import.meta.url)));
 
       ({ closeDatabase: closeAppDatabase } = await import("./index.ts"));
       const bank = await import("../modules/bank/index.ts");

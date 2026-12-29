@@ -36,7 +36,7 @@ const UNBERUEHRT = [
 ];
 
 const KONTOSEITE = /(?:\b(?:Soll|S)\b[\s,/:–-]*(?:und|oder|an|minus|bzw\.)?\s*|\b(?:im|ins|vom|zum) |X-)$/;
-const KONTOSEITE_DANACH = /^(?:-(?:Saldo|Seite|Kz|Kennzeichen|Buchung|Betrag|Konto\b(?=\s+\d))| und Soll|\/Soll)/;
+const KONTOSEITE_DANACH = /^(?:-(?:Saldo|Seite|Kz|Kennzeichen|Buchung|Betrag|Konto\b(?=\s+\d))| und Soll|\/Soll| \((?:EUR|Eingänge)\)| kumuliert \()/;
 
 export function unberuehrt(datei: string): boolean {
   return UNBERUEHRT.some((muster) => muster.test(datei));

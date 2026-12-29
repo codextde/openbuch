@@ -33,6 +33,7 @@ import {
 import type { Tx } from "../../db/index.ts";
 import { periodReported } from "../buchhaltung/index.ts";
 import { documentOwnAccountProblems } from "../eigene-konten/index.ts";
+import { direktlohnFehler } from "../lohnbuero/index.ts";
 import type { Company } from "../stammdaten/index.ts";
 import { today } from "../../today.ts";
 import { belegOhneSphaere } from "./beleg-sphaeren.ts";
@@ -380,6 +381,10 @@ export async function pruefeBuchungsreife(
   amFeld("positions", ...konten.map((p) => p.replace(/.$/, "")));
   const sphaeren = await belegOhneSphaere(tx, company, positionen);
   if (sphaeren) amFeld("positions", sphaeren);
+  if (positionen.some((p) => p.category === "loehneDirekt")) {
+    const lohn = await direktlohnFehler(tx, company, buchungstag ?? today());
+    if (lohn) amFeld("positions", lohn.replace(/\.$/, ""));
+  }
   // Jeder Grund mit seinem Feld, damit die Seite es zeigen und die REST-API die Gründe einzeln nennen kann
   if (issues.length > 0) throw new DocumentError(`Noch nicht bereit: ${issues.map((issue) => issue.text).join(", ")}.`, { hinweise: issues });
 }

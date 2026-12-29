@@ -16,12 +16,16 @@ import { artZuCode, codeZuArt, jahrText, laufendesJahr, zeitraumSchritt } from "
 const search = z.object({
   jahr: z.optional(z.int()),
   zeitraum: z.optional(z.string().check(z.regex(/^(jahr|q[1-4]|m([1-9]|1[0-2]))$/))),
+  leer: z.optional(z.literal("ja")),
 });
 
 export const Route = createFileRoute("/_app/konten/")({
   validateSearch: search,
   loaderDeps: ({ search }) => search,
-  loader: ({ deps, context }) => getSaldenliste({ data: { year: deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn), period: deps.zeitraum ?? "jahr" } }),
+  loader: ({ deps, context }) =>
+    getSaldenliste({
+      data: { year: deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn), period: deps.zeitraum ?? "jahr", leer: deps.leer === "ja" },
+    }),
   head: () => ({ meta: [{ title: tabTitel("Konten") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: KontenPage,
 });
@@ -45,7 +49,8 @@ function Kpi({ label, value, hint, children }: { label: string; value: number; h
  * Zeitraum und Jahr im Seitenkopf; die Pfeile blättern um den gewählten Zeitraum, ein Jahr, ein Quartal oder einen Monat,
  * auch über den Jahreswechsel
  */
-function ZeitraumImKopf({ jahr, zeitraum, jahre, wj }: { jahr: number; zeitraum: string; jahre: number[]; wj: WirtschaftsjahrEinstellung }) {
+function ZeitraumImKopf(props: { jahr: number; zeitraum: string; leer?: "ja"; jahre: number[]; wj: WirtschaftsjahrEinstellung }) {
+  const { jahr, zeitraum, leer, jahre, wj } = props;
   const navigate = useNavigate();
   const jetzt = { jahr, code: artZuCode(zeitraum) };
   const zurueck = zeitraumSchritt(jetzt, -1, wj);
@@ -53,16 +58,18 @@ function ZeitraumImKopf({ jahr, zeitraum, jahre, wj }: { jahr: number; zeitraum:
   return (
     <Zeitraumwahl
       label="Zeitraum wählen"
-      zurueck={zurueck ? { label: zurueck.label, link: { to: "/konten", search: { jahr: zurueck.ziel.jahr, zeitraum: codeZuArt(zurueck.ziel.code) } } } : null}
-      vor={vor ? { label: vor.label, link: { to: "/konten", search: { jahr: vor.ziel.jahr, zeitraum: codeZuArt(vor.ziel.code) } } } : null}
+      zurueck={
+        zurueck ? { label: zurueck.label, link: { to: "/konten", search: { jahr: zurueck.ziel.jahr, zeitraum: codeZuArt(zurueck.ziel.code), leer } } } : null
+      }
+      vor={vor ? { label: vor.label, link: { to: "/konten", search: { jahr: vor.ziel.jahr, zeitraum: codeZuArt(vor.ziel.code), leer } } } : null}
     >
       <ZeitraumAuswahl
         label="Zeitraum"
         wert={zeitraum}
         optionen={zeitraeume(jahr, wj.beginnMonat)}
-        onWahl={(z) => void navigate({ to: "/konten", search: { jahr, zeitraum: z } })}
+        onWahl={(z) => void navigate({ to: "/konten", search: { jahr, zeitraum: z, leer } })}
       />
-      <JahrAuswahl jahr={jahr} jahre={jahre} wj={wj} onWahl={(j) => void navigate({ to: "/konten", search: { jahr: j, zeitraum } })} />
+      <JahrAuswahl jahr={jahr} jahre={jahre} wj={wj} onWahl={(j) => void navigate({ to: "/konten", search: { jahr: j, zeitraum, leer } })} />
     </Zeitraumwahl>
   );
 }
@@ -72,6 +79,7 @@ function KontenPage() {
   const { user, wirtschaftsjahrBeginn, wirtschaftsjahr } = Route.useRouteContext();
   const inhaber = user.role === "inhaber";
   const deps = Route.useSearch();
+  const navigate = useNavigate();
   const year = data.year;
   const zeitraum = deps.zeitraum ?? "jahr";
   const [query, setQuery] = useState("");
@@ -103,8 +111,8 @@ function KontenPage() {
           <h1>Konten {jahrText(year, wirtschaftsjahr)}</h1>
         </div>
         <div className="actions">
-          <ZeitraumImKopf jahr={year} zeitraum={zeitraum} jahre={years} wj={wirtschaftsjahr} />
-          <a className="btn" href={`/api/konten/${year}?zeitraum=${zeitraum}`}>
+          <ZeitraumImKopf jahr={year} zeitraum={zeitraum} leer={deps.leer} jahre={years} wj={wirtschaftsjahr} />
+          <a className="btn" href={`/api/konten/${year}?zeitraum=${zeitraum}${deps.leer ? "&leer=ja" : ""}`}>
             CSV
           </a>
         </div>
@@ -127,6 +135,19 @@ function KontenPage() {
           <Field label="Konto suchen" style={{ minWidth: 240 }}>
             {(control) => <input {...control} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nummer oder Name" />}
           </Field>
+        </div>
+        <div className="konten-optionen">
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={deps.leer === "ja"}
+              onChange={(e) => void navigate({ to: "/konten", search: { ...deps, leer: e.target.checked ? "ja" : undefined }, resetScroll: false })}
+            />
+            Auch Konten ohne Buchung zeigen
+          </label>
+          <span className="small muted">
+            Welche Kategorie auf welches Konto bucht: <a href="/api/kategorien/pdf">PDF</a> oder <a href="/api/kategorien/csv">CSV</a>
+          </span>
         </div>
         <Saldentabelle groups={groups} rows={data.rows} year={year} zeitraum={zeitraum} />
       </section>

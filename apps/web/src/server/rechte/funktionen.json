@@ -224,6 +224,7 @@
   "kasse:bucheTageseinnahmeFn": "kasse",
   "kasse:storniereTageseinnahmeFn": "kasse",
   "kasse:ordneKartenauszahlungZuFn": "bank",
+  "kategorien:getEuerZeilen": "alle-rechte",
   "kundenportal:getPortalSeite": "oeffentlich",
   "kundenportal:getPortalEinstellungen": "einstellungen",
   "kundenportal:savePortalEinstellungen": "einstellungen",
@@ -237,6 +238,15 @@
   "kundenportal:getAngebotVorOrt": "verkauf:bearbeiten",
   "kundenportal:getAuftragNachAuswahl": "verkauf:bearbeiten",
   "kundenportal:unterschreibenVorOrt": "verkauf",
+  "lohnbuero:getLohnbuchungen": "lohn",
+  "lohnbuero:getLohnbuchung": "lohn",
+  "lohnbuero:getLohnbuchungFormular": "lohn",
+  "lohnbuero:zahltagFuerFn": "lohn",
+  "lohnbuero:lohnbuchungBuchenFn": "lohn",
+  "lohnbuero:lohnbuchungStornierenFn": "lohn",
+  "lohnbuero:lohnbuchungDateienFn": "lohn",
+  "lohnbuero:lohnbueroDateiFn": "lohn",
+  "lohnbuero:lohnbueroZuordnungFn": "lohn",
   "online-zahlung:getOnlineZahlung": "inhaber",
   "online-zahlung:saveOnlineZahlung": "inhaber",
   "online-zahlung:saveZahlungszugang": "inhaber",
@@ -823,5 +833,8 @@
   "protokoll:getProtokoll": "inhaber",
   "protokoll:getAnmeldungen": "inhaber",
   "protokoll:setIpSpeichernFn": "inhaber",
-  "zugang:setPasswortOnlineFn": "inhaber"
+  "zugang:setPasswortOnlineFn": "inhaber",
+  "zuwendungen:getZuwendungen": "belege",
+  "zuwendungen:addZuwendung": "belege",
+  "zuwendungen:removeZuwendung": "belege"
 }
