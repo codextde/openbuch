@@ -185,6 +185,11 @@ function DocumentsPage() {
         Hier stehen Eingangsrechnungen und Quittungen, von der Prüfung bis zur Buchung.
       </p>
       {inhaber && <DocumentUpload aiAvailable={aiAvailable} kompakt={anzahl.alle > 0} knopfRef={hochladen} />}
+      {inhaber && (
+        <p className="small muted" style={{ margin: 0 }}>
+          Keine Rechnung bekommen? <Link to="/belege/ohne-datei">Ausgabe ohne Rechnung erfassen</Link>
+        </p>
+      )}
       <PostfachHinweise inbox={inbox} inhaber={inhaber} leer={anzahl.alle === 0} />
       {anzahl.alle > 0 && (
         <FilterLeiste

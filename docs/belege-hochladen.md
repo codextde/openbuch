@@ -16,6 +16,8 @@ description: >-
 | E-Mail | Anhänge aus einem eigenen Postfach, siehe [Belege per E-Mail](belege-email.md). |
 | REST-API | Eigene Werkzeuge, Dokumentenarchive und Skripte, siehe [Belege aus der REST-API](#belege-aus-der-rest-api). |
 
+Hast du keine Datei, weil es keine Rechnung gibt, erfasst du eine [Ausgabe ohne Rechnung](belege-ohne-rechnung.md).
+
 Teilst du über das Teilen-Menü genau eine Datei, öffnet Haben danach gleich den Beleg, sonst die Liste.
 
 ## Formate und doppelte Dateien

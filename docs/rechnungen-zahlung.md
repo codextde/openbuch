@@ -100,6 +100,8 @@ Wähle im Rechnungseditor unter **Zahlungsart** **Bereits bezahlt**. Trag unter 
 
 Das PDF nennt die erfolgte Zahlung und enthält weder Zahlungsfrist noch Bankverbindung oder GiroCode; die E-Rechnung weist den Betrag als bezahlt aus. **Der Vermerk bucht keinen Zahlungseingang.** Die Rechnung bleibt offen, bis du die Zahlung im [Bankabgleich](bank.md) oder [Kassenbuch](kasse.md) zuordnest.
 
+Kam das Geld später auf ein privates Konto, buchst du es an der Rechnung mit [Privat erhalten](rechnungen-ohne-rechnung.md#privat-erhalten-oder-zurückgezahlt).
+
 ## Lastschrift
 
 Statt auf die Überweisung zu warten, ziehst du den Betrag per SEPA-Lastschrift ein. Dafür braucht es die Gläubiger-ID in den [Firmendaten](einrichtung.md#firmendaten) und ein gültiges [Mandat des Kunden](kontakte.md#sepa-lastschriftmandate), seine Einzugsermächtigung.

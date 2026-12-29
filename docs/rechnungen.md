@@ -570,6 +570,8 @@ Noch nicht möglich: Entwürfe, Versand aus Haben, eigenes Nummernformat, XRechn
 
 ## Rechnungen aus einem Fremdsystem
 
+Gibt es gar keine Rechnung, erfasst du eine [Einnahme ohne Rechnung](rechnungen-ohne-rechnung.md).
+
 Schreibt ein anderes Programm deine Rechnungen, etwa ein Kundenportal oder eine Praxissoftware, übernimmst du sie laufend nach Haben. Übernimm eine Rechnung nur, wenn sie in keinem anderen Programm mehr verbucht wird: Der Erlös steht dann in Haben.
 
 1. Auf der Seite **Rechnungen** **Ausgangsrechnung hochladen** wählen (nur der Inhaber) und das PDF wählen. Oder die Datei kommt von selbst unter **Zu übernehmen** an: per E-Mail aus dem [Ordner für Ausgangsrechnungen](belege-email.md) oder über die [REST-API](api.md#ausgangsrechnungen-aus-einem-fremdsystem).
@@ -670,6 +672,8 @@ Die Korrektur folgt der Steuerbehandlung der Rechnung, auch nach einem Wechsel z
 - sie die Rechnung unter 0 oder unter einen als Forderungsausfall ausgebuchten Teil mindert,
 - sie zusammen mit früheren Korrekturen eine unbezahlte Rechnung ganz aufhebt: Das ist ein Storno; storniere die Rechnung in Haben,
 - die Rechnung storniert ist.
+
+Ist die Korrektur keine E-Rechnung, erfasst du sie als [Einnahmenminderung](rechnungen-ohne-rechnung.md#einnahmenminderung) zur Rechnung.
 
 ### Storno oder Korrektur zu einer Rechnung vor dem Start
 

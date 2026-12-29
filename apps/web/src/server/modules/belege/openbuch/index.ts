@@ -3,4 +3,6 @@ export { eRechnungAmBeleg, eRechnungAnhang, eRechnungXmlDatei, type ERechnungAmB
 export { anforderungen, anforderungEntwurf, anforderungSchema, korrekturAnfordern, pruefbericht } from "./korrektur-anfordern.ts";
 export { ersatzAngaben, type ErsatzAngaben, ersetzeBeleg, korrekturdatei, moeglicherVorgaenger, type Ersatz, type Vorgaenger } from "./ersetzen.ts";
 export { belegZusatz } from "./detail.ts";
+export { eigenbelegErfassen, type EigenbelegInput, eigenbelegSchema, type EigenbelegErgebnis } from "./eigenbeleg.ts";
 export { ohneVorsteuer } from "./vorsteuer.ts";
+export { belegdateiAlsPdf } from "./dateien.ts";

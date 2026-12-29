@@ -110,3 +110,4 @@ export { eRechnungAnhaenge, eRechnungAnsicht, type ERechnungAnsicht } from "./op
 export { type Befund, PRUEFUNG_FASSUNG, pruefeERechnung } from "./openbuch/e-rechnung-pruefung.ts";
 export { readEInvoiceXml } from "@speicherstadt/einvoice/read-pdf";
 export { type Blatt, blattPdf } from "./openbuch/blatt.ts";
+export { SeitenFehler, type SeiteAusQuelle, type Seitenquelle, seitenZusammenstellen } from "./openbuch/seiten.ts";

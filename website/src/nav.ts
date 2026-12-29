@@ -90,6 +90,7 @@ export const nav: Nav = [
           ["rechnungen-umsatzsteuer", "Umsatzsteuer und Buchung"],
           ["rechnungen-zahlung", "Zahlung und Mahnung"],
           ["rechnungen-korrigieren", "Stornieren und korrigieren"],
+          ["rechnungen-ohne-rechnung", "Einnahme ohne Rechnung"],
           ["rechnungen-texte", "Artikel und Textbausteine"],
         ],
       },
@@ -108,6 +109,7 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["belege-hochladen", "Hochladen und REST-API"],
+          ["belege-ohne-rechnung", "Ohne Rechnung"],
           ["belege-email", "Per E-Mail"],
           ["belege-e-rechnung", "E-Rechnung und GiroCode"],
           ["belege-ki", "KI-Auslesung"],

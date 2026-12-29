@@ -74,6 +74,7 @@ import { Route as AppBankAuszuegeRouteImport } from './routes/_app/bank_.auszueg
 import { Route as AppBankVerbindungenRouteImport } from './routes/_app/bank_.verbindungen'
 import { Route as AppBelegeIndexRouteImport } from './routes/_app/belege/index'
 import { Route as AppBelegeIdRouteImport } from './routes/_app/belege/$id'
+import { Route as AppBelegeOhneDateiRouteImport } from './routes/_app/belege/ohne-datei'
 import { Route as AppBuchungenIndexRouteImport } from './routes/_app/buchungen/index'
 import { Route as AppBuchungenNeuRouteImport } from './routes/_app/buchungen/neu'
 import { Route as AppDauerbelegeIndexRouteImport } from './routes/_app/dauerbelege/index'
@@ -95,6 +96,7 @@ import { Route as AppLieferscheineIdRouteImport } from './routes/_app/liefersche
 import { Route as AppLohnIndexRouteImport } from './routes/_app/lohn/index'
 import { Route as AppRechnungenIndexRouteImport } from './routes/_app/rechnungen/index'
 import { Route as AppRechnungenIdRouteImport } from './routes/_app/rechnungen/$id'
+import { Route as AppRechnungenEinnahmeRouteImport } from './routes/_app/rechnungen/einnahme'
 import { Route as AppRechnungenFreigebenRouteImport } from './routes/_app/rechnungen/freigeben'
 import { Route as AppRechnungenGutschriftRouteImport } from './routes/_app/rechnungen/gutschrift'
 import { Route as AppRechnungenNeuRouteImport } from './routes/_app/rechnungen/neu'
@@ -117,6 +119,7 @@ import { Route as ApiBelegIdRouteImport } from './routes/api/beleg/$id'
 import { Route as ApiBelegeTeilenRouteImport } from './routes/api/belege/teilen'
 import { Route as ApiBetreiberDateiRouteImport } from './routes/api/betreiber.$datei'
 import { Route as ApiBewirtungsbelegIdRouteImport } from './routes/api/bewirtungsbeleg/$id'
+import { Route as ApiBuchungsdateiIdRouteImport } from './routes/api/buchungsdatei/$id'
 import { Route as ApiCarddavSplatRouteImport } from './routes/api/carddav/$'
 import { Route as ApiDatevJahrRouteImport } from './routes/api/datev/$jahr'
 import { Route as ApiDauerbelegIdRouteImport } from './routes/api/dauerbeleg/$id'
@@ -526,6 +529,11 @@ const AppBelegeIdRoute = AppBelegeIdRouteImport.update({
   path: '/belege/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBelegeOhneDateiRoute = AppBelegeOhneDateiRouteImport.update({
+  id: '/belege/ohne-datei',
+  path: '/belege/ohne-datei',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppBuchungenIndexRoute = AppBuchungenIndexRouteImport.update({
   id: '/buchungen/',
   path: '/buchungen/',
@@ -632,6 +640,11 @@ const AppRechnungenIndexRoute = AppRechnungenIndexRouteImport.update({
 const AppRechnungenIdRoute = AppRechnungenIdRouteImport.update({
   id: '/rechnungen/$id',
   path: '/rechnungen/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRechnungenEinnahmeRoute = AppRechnungenEinnahmeRouteImport.update({
+  id: '/rechnungen/einnahme',
+  path: '/rechnungen/einnahme',
   getParentRoute: () => AppRoute,
 } as any)
 const AppRechnungenFreigebenRoute = AppRechnungenFreigebenRouteImport.update({
@@ -743,6 +756,11 @@ const ApiBetreiberDateiRoute = ApiBetreiberDateiRouteImport.update({
 const ApiBewirtungsbelegIdRoute = ApiBewirtungsbelegIdRouteImport.update({
   id: '/api/bewirtungsbeleg/$id',
   path: '/api/bewirtungsbeleg/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBuchungsdateiIdRoute = ApiBuchungsdateiIdRouteImport.update({
+  id: '/api/buchungsdatei/$id',
+  path: '/api/buchungsdatei/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCarddavSplatRoute = ApiCarddavSplatRouteImport.update({
@@ -1206,6 +1224,7 @@ export interface FileRoutesByFullPath {
   '/bank/auszuege': typeof AppBankAuszuegeRoute
   '/bank/verbindungen': typeof AppBankVerbindungenRoute
   '/belege/$id': typeof AppBelegeIdRoute
+  '/belege/ohne-datei': typeof AppBelegeOhneDateiRoute
   '/buchungen/neu': typeof AppBuchungenNeuRoute
   '/dauerbelege/$id': typeof AppDauerbelegeIdRoute
   '/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
@@ -1219,6 +1238,7 @@ export interface FileRoutesByFullPath {
   '/konten/$konto': typeof AppKontenKontoRoute
   '/lieferscheine/$id': typeof AppLieferscheineIdRoute
   '/rechnungen/$id': typeof AppRechnungenIdRoute
+  '/rechnungen/einnahme': typeof AppRechnungenEinnahmeRoute
   '/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
@@ -1239,6 +1259,7 @@ export interface FileRoutesByFullPath {
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
+  '/api/buchungsdatei/$id': typeof ApiBuchungsdateiIdRoute
   '/api/carddav/$': typeof ApiCarddavSplatRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
@@ -1390,6 +1411,7 @@ export interface FileRoutesByTo {
   '/bank/auszuege': typeof AppBankAuszuegeRoute
   '/bank/verbindungen': typeof AppBankVerbindungenRoute
   '/belege/$id': typeof AppBelegeIdRoute
+  '/belege/ohne-datei': typeof AppBelegeOhneDateiRoute
   '/buchungen/neu': typeof AppBuchungenNeuRoute
   '/dauerbelege/$id': typeof AppDauerbelegeIdRoute
   '/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
@@ -1403,6 +1425,7 @@ export interface FileRoutesByTo {
   '/konten/$konto': typeof AppKontenKontoRoute
   '/lieferscheine/$id': typeof AppLieferscheineIdRoute
   '/rechnungen/$id': typeof AppRechnungenIdRoute
+  '/rechnungen/einnahme': typeof AppRechnungenEinnahmeRoute
   '/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
@@ -1423,6 +1446,7 @@ export interface FileRoutesByTo {
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
+  '/api/buchungsdatei/$id': typeof ApiBuchungsdateiIdRoute
   '/api/carddav/$': typeof ApiCarddavSplatRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
@@ -1576,6 +1600,7 @@ export interface FileRoutesById {
   '/_app/bank_/auszuege': typeof AppBankAuszuegeRoute
   '/_app/bank_/verbindungen': typeof AppBankVerbindungenRoute
   '/_app/belege/$id': typeof AppBelegeIdRoute
+  '/_app/belege/ohne-datei': typeof AppBelegeOhneDateiRoute
   '/_app/buchungen/neu': typeof AppBuchungenNeuRoute
   '/_app/dauerbelege/$id': typeof AppDauerbelegeIdRoute
   '/_app/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
@@ -1589,6 +1614,7 @@ export interface FileRoutesById {
   '/_app/konten/$konto': typeof AppKontenKontoRoute
   '/_app/lieferscheine/$id': typeof AppLieferscheineIdRoute
   '/_app/rechnungen/$id': typeof AppRechnungenIdRoute
+  '/_app/rechnungen/einnahme': typeof AppRechnungenEinnahmeRoute
   '/_app/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
   '/_app/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/_app/rechnungen/neu': typeof AppRechnungenNeuRoute
@@ -1609,6 +1635,7 @@ export interface FileRoutesById {
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
+  '/api/buchungsdatei/$id': typeof ApiBuchungsdateiIdRoute
   '/api/carddav/$': typeof ApiCarddavSplatRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
@@ -1762,6 +1789,7 @@ export interface FileRouteTypes {
     | '/bank/auszuege'
     | '/bank/verbindungen'
     | '/belege/$id'
+    | '/belege/ohne-datei'
     | '/buchungen/neu'
     | '/dauerbelege/$id'
     | '/dauerbelege/neu'
@@ -1775,6 +1803,7 @@ export interface FileRouteTypes {
     | '/konten/$konto'
     | '/lieferscheine/$id'
     | '/rechnungen/$id'
+    | '/rechnungen/einnahme'
     | '/rechnungen/freigeben'
     | '/rechnungen/gutschrift'
     | '/rechnungen/neu'
@@ -1795,6 +1824,7 @@ export interface FileRouteTypes {
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
+    | '/api/buchungsdatei/$id'
     | '/api/carddav/$'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
@@ -1946,6 +1976,7 @@ export interface FileRouteTypes {
     | '/bank/auszuege'
     | '/bank/verbindungen'
     | '/belege/$id'
+    | '/belege/ohne-datei'
     | '/buchungen/neu'
     | '/dauerbelege/$id'
     | '/dauerbelege/neu'
@@ -1959,6 +1990,7 @@ export interface FileRouteTypes {
     | '/konten/$konto'
     | '/lieferscheine/$id'
     | '/rechnungen/$id'
+    | '/rechnungen/einnahme'
     | '/rechnungen/freigeben'
     | '/rechnungen/gutschrift'
     | '/rechnungen/neu'
@@ -1979,6 +2011,7 @@ export interface FileRouteTypes {
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
+    | '/api/buchungsdatei/$id'
     | '/api/carddav/$'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
@@ -2131,6 +2164,7 @@ export interface FileRouteTypes {
     | '/_app/bank_/auszuege'
     | '/_app/bank_/verbindungen'
     | '/_app/belege/$id'
+    | '/_app/belege/ohne-datei'
     | '/_app/buchungen/neu'
     | '/_app/dauerbelege/$id'
     | '/_app/dauerbelege/neu'
@@ -2144,6 +2178,7 @@ export interface FileRouteTypes {
     | '/_app/konten/$konto'
     | '/_app/lieferscheine/$id'
     | '/_app/rechnungen/$id'
+    | '/_app/rechnungen/einnahme'
     | '/_app/rechnungen/freigeben'
     | '/_app/rechnungen/gutschrift'
     | '/_app/rechnungen/neu'
@@ -2164,6 +2199,7 @@ export interface FileRouteTypes {
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
+    | '/api/buchungsdatei/$id'
     | '/api/carddav/$'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
@@ -2296,6 +2332,7 @@ export interface RootRouteChildren {
   ApiBelegeTeilenRoute: typeof ApiBelegeTeilenRoute
   ApiBetreiberDateiRoute: typeof ApiBetreiberDateiRoute
   ApiBewirtungsbelegIdRoute: typeof ApiBewirtungsbelegIdRoute
+  ApiBuchungsdateiIdRoute: typeof ApiBuchungsdateiIdRoute
   ApiCarddavSplatRoute: typeof ApiCarddavSplatRoute
   ApiDatevJahrRoute: typeof ApiDatevJahrRoute
   ApiDauerbelegIdRoute: typeof ApiDauerbelegIdRoute
@@ -2810,6 +2847,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBelegeIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/belege/ohne-datei': {
+      id: '/_app/belege/ohne-datei'
+      path: '/belege/ohne-datei'
+      fullPath: '/belege/ohne-datei'
+      preLoaderRoute: typeof AppBelegeOhneDateiRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/buchungen/': {
       id: '/_app/buchungen/'
       path: '/buchungen'
@@ -2955,6 +2999,13 @@ declare module '@tanstack/react-router' {
       path: '/rechnungen/$id'
       fullPath: '/rechnungen/$id'
       preLoaderRoute: typeof AppRechnungenIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rechnungen/einnahme': {
+      id: '/_app/rechnungen/einnahme'
+      path: '/rechnungen/einnahme'
+      fullPath: '/rechnungen/einnahme'
+      preLoaderRoute: typeof AppRechnungenEinnahmeRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/rechnungen/freigeben': {
@@ -3109,6 +3160,13 @@ declare module '@tanstack/react-router' {
       path: '/api/bewirtungsbeleg/$id'
       fullPath: '/api/bewirtungsbeleg/$id'
       preLoaderRoute: typeof ApiBewirtungsbelegIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/buchungsdatei/$id': {
+      id: '/api/buchungsdatei/$id'
+      path: '/api/buchungsdatei/$id'
+      fullPath: '/api/buchungsdatei/$id'
+      preLoaderRoute: typeof ApiBuchungsdateiIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/carddav/$': {
@@ -3675,6 +3733,7 @@ interface AppRouteChildren {
   AppBankAuszuegeRoute: typeof AppBankAuszuegeRoute
   AppBankVerbindungenRoute: typeof AppBankVerbindungenRoute
   AppBelegeIdRoute: typeof AppBelegeIdRoute
+  AppBelegeOhneDateiRoute: typeof AppBelegeOhneDateiRoute
   AppBuchungenNeuRoute: typeof AppBuchungenNeuRoute
   AppDauerbelegeIdRoute: typeof AppDauerbelegeIdRoute
   AppDauerbelegeNeuRoute: typeof AppDauerbelegeNeuRoute
@@ -3688,6 +3747,7 @@ interface AppRouteChildren {
   AppKontenKontoRoute: typeof AppKontenKontoRoute
   AppLieferscheineIdRoute: typeof AppLieferscheineIdRoute
   AppRechnungenIdRoute: typeof AppRechnungenIdRoute
+  AppRechnungenEinnahmeRoute: typeof AppRechnungenEinnahmeRoute
   AppRechnungenFreigebenRoute: typeof AppRechnungenFreigebenRoute
   AppRechnungenGutschriftRoute: typeof AppRechnungenGutschriftRoute
   AppRechnungenNeuRoute: typeof AppRechnungenNeuRoute
@@ -3768,6 +3828,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBankAuszuegeRoute: AppBankAuszuegeRoute,
   AppBankVerbindungenRoute: AppBankVerbindungenRoute,
   AppBelegeIdRoute: AppBelegeIdRoute,
+  AppBelegeOhneDateiRoute: AppBelegeOhneDateiRoute,
   AppBuchungenNeuRoute: AppBuchungenNeuRoute,
   AppDauerbelegeIdRoute: AppDauerbelegeIdRoute,
   AppDauerbelegeNeuRoute: AppDauerbelegeNeuRoute,
@@ -3782,6 +3843,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppKontenKontoRoute: AppKontenKontoRoute,
   AppLieferscheineIdRoute: AppLieferscheineIdRoute,
   AppRechnungenIdRoute: AppRechnungenIdRoute,
+  AppRechnungenEinnahmeRoute: AppRechnungenEinnahmeRoute,
   AppRechnungenFreigebenRoute: AppRechnungenFreigebenRoute,
   AppRechnungenGutschriftRoute: AppRechnungenGutschriftRoute,
   AppRechnungenNeuRoute: AppRechnungenNeuRoute,
@@ -3884,6 +3946,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBelegeTeilenRoute: ApiBelegeTeilenRoute,
   ApiBetreiberDateiRoute: ApiBetreiberDateiRoute,
   ApiBewirtungsbelegIdRoute: ApiBewirtungsbelegIdRoute,
+  ApiBuchungsdateiIdRoute: ApiBuchungsdateiIdRoute,
   ApiCarddavSplatRoute: ApiCarddavSplatRoute,
   ApiDatevJahrRoute: ApiDatevJahrRoute,
   ApiDauerbelegIdRoute: ApiDauerbelegIdRoute,

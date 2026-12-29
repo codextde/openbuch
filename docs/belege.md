@@ -32,7 +32,7 @@ Direkt zu: [Hochladen](belege-hochladen.md) · [Per E-Mail](belege-email.md) · 
 
     Hochladen, E-Mail-Postfach, E-Rechnung, KI-Auslesung und Anhänge ohne Beleg.
 
-    [E-Mail](belege-email.md) · [E-Rechnung](belege-e-rechnung.md) · [KI](belege-ki.md) · [Anhänge ohne Beleg](belege-vertraege.md)
+    [E-Mail](belege-email.md) · [E-Rechnung](belege-e-rechnung.md) · [KI](belege-ki.md) · [Ohne Rechnung](belege-ohne-rechnung.md) · [Anhänge ohne Beleg](belege-vertraege.md)
 
 - :material-file-document-edit-outline:{ .lg .middle } **[Prüfen und buchen](belege-pruefen.md)**
 

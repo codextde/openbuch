@@ -169,6 +169,9 @@ export const rechnungsUmsatzgrenze =
       input.bestaetigt,
     );
 
+/** Ändert Texte und Erlöskonto vor dem Anlegen, etwa an einer Einnahme ohne Rechnung (openbuch/einnahme.ts) */
+export type Anpassen = (tx: Tx, vorbereitet: { beleg: TakenOverInvoice; description: string }) => Promise<{ beleg: TakenOverInvoice; description: string }>;
+
 /**
  * Legt die Rechnung festgeschrieben an und bucht sie wie beim Festschreiben einer eigenen Rechnung.
  * Mit `xml` (eingebettetes ZUGFeRD oder XRechnung des Originals) bleibt auch die maschinenlesbare Fassung erhalten.
@@ -181,13 +184,14 @@ export async function adoptForeignInvoice(
   umsatzStand: UmsatzStand,
   xml: string | null = null,
   danach?: NachDemBuchen,
+  anpassen: Anpassen = async (_tx, vorbereitet) => vorbereitet,
 ): Promise<{ id: string }> {
   const angaben = rechnungsAngaben(raw, pdf);
   const { input, totals } = angaben;
   try {
     return await postForeignInvoice(actor, pdf, async (tx) => {
       const umsatzgrenze = rechnungsUmsatzgrenze(tx, angaben, umsatzStand);
-      const { beleg, description } = await bereiteRechnungVor(tx, angaben, { xml, umsatzgrenze, sperren: true });
+      const { beleg, description } = await anpassen(tx, await bereiteRechnungVor(tx, angaben, { xml, umsatzgrenze, sperren: true }));
       // Vor dem ersten Schreiben: erst der Nummernkreis, dann die Hash-Kette (#2569)
       const numbering = await raiseCounterForForeignNumber(tx, input.number, input.issueDate);
       const invoice = await createTakenOverInvoice(tx, beleg);
