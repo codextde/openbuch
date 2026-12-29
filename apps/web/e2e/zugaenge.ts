@@ -21,7 +21,13 @@ export async function anmelden(page: Page, { email, password }: Omit<Person, "na
   await page.getByRole("button", { name: "Mit Passwort anmelden" }).click();
 }
 
-export const angemeldet = (page: Page) => page.waitForURL((adresse) => !adresse.pathname.startsWith("/login"));
+/** Gleichzeitige Tests teilen sich die Adresse und damit die Bremse des Servers; dann nach der Wartezeit noch einmal */
+export async function angemeldet(page: Page): Promise<void> {
+  await expect(async () => {
+    if (await page.getByText("Zu viele Versuche. Bitte warte etwas.").isVisible()) await page.getByRole("button", { name: "Mit Passwort anmelden" }).click();
+    await page.waitForURL((adresse) => !adresse.pathname.startsWith("/login"), { timeout: 8_000 });
+  }).toPass({ intervals: [11_000] });
+}
 
 /** Der frisch angemeldete `owner` lädt einen weiteren Inhaber ein; liefert dessen Einladungslink */
 export async function inhaberEinladen(owner: Page, name: string): Promise<string> {
