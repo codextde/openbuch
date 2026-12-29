@@ -8,6 +8,7 @@ vi.mock("../lohn/index.ts", () => ({}));
 vi.mock("../stammdaten/index.ts", () => ({}));
 vi.mock("./accounts.ts", () => ({}));
 vi.mock("./allocation-reassignment.ts", () => ({}));
+vi.mock("./eigene-regeln.ts", () => ({}));
 vi.mock("./learned-suggestions.ts", () => ({}));
 vi.mock("./offene-posten.ts", () => ({}));
 vi.mock("./transaction-list.ts", () => ({}));
