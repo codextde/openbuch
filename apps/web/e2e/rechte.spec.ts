@@ -17,6 +17,15 @@ const person = (name: string): Person => ({
   password: "mitarbeiter-passwort-e2e",
 });
 
+/** Sammelt Anfragen, die der Server ablehnt oder an denen er scheitert */
+function verweigerteAnfragen(page: Page): string[] {
+  const verweigert: string[] = [];
+  page.on("response", (antwort) => {
+    if ([401, 403, 500].includes(antwort.status())) verweigert.push(`${new URL(page.url()).pathname}: ${antwort.status()} ${antwort.url().slice(0, 160)}`);
+  });
+  return verweigert;
+}
+
 /** Adressen im Menü der Seite */
 async function menue(page: Page) {
   const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
@@ -31,7 +40,8 @@ const VORLAGEN = [
   { vorlage: "Büro", sieht: ["/rechnungen", "/belege", "/kontakte"], nicht: ["/bank", "/lohn", "/einstellungen", "/auswertungen"] },
   { vorlage: "Buchhaltung", sieht: ["/rechnungen", "/belege", "/bank", "/kasse", "/auswertungen", "/umsatzsteuer"], nicht: ["/lohn", "/lastschriften"] },
   { vorlage: "Nur lesen", sieht: ["/rechnungen", "/belege", "/bank", "/auswertungen"], nicht: ["/lohn"] },
-  { vorlage: "Lohn", sieht: ["/lohn"], nicht: ["/rechnungen", "/belege", "/bank", "/auswertungen", "/einstellungen"] },
+  // Die Einstellungen zeigen dem Lohn nur seine eigenen Karten
+  { vorlage: "Lohn", sieht: ["/lohn", "/einstellungen"], nicht: ["/rechnungen", "/belege", "/bank", "/auswertungen"] },
 ];
 
 for (const { vorlage, sieht, nicht } of VORLAGEN)
@@ -39,16 +49,14 @@ for (const { vorlage, sieht, nicht } of VORLAGEN)
     test.setTimeout(300_000);
     const wer = person(`Vorlage ${vorlage}`);
     const { context, page } = await zugangMitRechten(owner, browser, wer, "Mitarbeiter", vorlage);
-    const verweigert: string[] = [];
-    page.on("response", (antwort) => {
-      if ([401, 403, 500].includes(antwort.status())) verweigert.push(`${new URL(page.url()).pathname}: ${antwort.status()} ${antwort.url().slice(0, 160)}`);
-    });
+    const verweigert = verweigerteAnfragen(page);
     const seiten = await menue(page);
     expect(seiten).toEqual(expect.arrayContaining(sieht));
     for (const seite of nicht) expect(seiten, seite).not.toContain(seite);
     for (const seite of seiten) {
       await page.goto(seite, { waitUntil: "networkidle" });
-      expect(new URL(page.url()).pathname, seite).toBe(seite);
+      // Die Umsatzsteuer führt weiter in den fälligen Zeitraum
+      expect(`${new URL(page.url()).pathname}/`, seite).toMatch(new RegExp(`^${seite}/`));
       await expect(page.getByRole("heading", { level: 1 }).first(), seite).toBeVisible();
       await expect(page.getByText("Dafür fehlt deinem Zugang das Recht"), seite).toHaveCount(0);
     }
@@ -74,8 +82,14 @@ test("Rechte einzeln ändern: gilt sofort, beendet die Sitzung", async ({ page: 
   await zugangAktion(owner, kim.name, "Rechte ändern");
   const dialog = owner.getByRole("dialog", { name: `Rechte von ${kim.name}` });
   await expect(dialog.getByRole("combobox", { name: "Rechte", exact: true })).toHaveText("Belege einreichen");
-  await dialog.getByRole("combobox", { name: "Bank", exact: true }).click();
-  await owner.getByRole("option", { name: "Ansehen" }).click();
+  for (const [bereich, stufe] of [
+    ["Bank", "Ansehen"],
+    ["Einstellungen", "Bearbeiten"],
+    ["Zugänge verwalten", "Erlaubt"],
+  ] as const) {
+    await dialog.getByRole("combobox", { name: bereich, exact: true }).click();
+    await owner.getByRole("option", { name: stufe, exact: true }).click();
+  }
   await expect(dialog.getByRole("combobox", { name: "Rechte", exact: true })).toHaveText("Einzeln festlegen");
   await dialog.getByRole("button", { name: "Rechte speichern" }).click();
   await expect(owner.getByText(`Rechte von ${kim.name} geändert.`)).toBeVisible();
@@ -87,6 +101,17 @@ test("Rechte einzeln ändern: gilt sofort, beendet die Sitzung", async ({ page: 
   await angemeldet(page);
   await gehe(page, "/bank");
   await expect(page.getByText("Du kannst diese Seite nur ansehen.")).toBeVisible();
+
+  // Jeder Bereich der Einstellungen, den er öffnen darf, lädt ohne verweigerte Anfrage
+  const verweigert = verweigerteAnfragen(page);
+  await gehe(page, "/einstellungen");
+  const bereiche = await page.locator(".settings-nav a").evaluateAll((alle) => alle.map((a) => (a as HTMLAnchorElement).getAttribute("href")!));
+  expect(bereiche).toEqual(expect.arrayContaining(["/einstellungen?bereich=rechnungen", "/einstellungen?bereich=sicherheit"]));
+  for (const bereich of bereiche) {
+    await page.goto(bereich, { waitUntil: "networkidle" });
+    await expect(page.locator(".settings-content .card").first(), bereich).toBeVisible();
+  }
+  expect(verweigert).toEqual([]);
   await context.close();
   await zugangEntfernen(owner, kim.name);
 });

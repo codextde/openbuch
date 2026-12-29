@@ -19,6 +19,9 @@ export const KontoKontext = ({ konto, children }: { konto: Konto; children: Reac
 /** Steuerberatung mit ihrem Lesezugang, der einzelne Hinweise zeigt, die Mitarbeiter nur mit einem Recht sehen */
 export const useIstKanzlei = () => useContext(RechteContext).konto === "steuerberatung";
 
+/** Ob es ein Inhaber ist, für Angaben, die auch mit dem Recht auf den Bereich nur er ändert */
+export const useIstInhaber = () => useContext(RechteContext).konto === "inhaber";
+
 /** Ob das Konto ein Recht hat. Nur für die Oberfläche; der Server prüft jede Anfrage selbst */
 export function useRecht(bereich: Bereich, stufe: Stufe = "bearbeiten"): boolean {
   const { konto, rechte } = useContext(RechteContext);

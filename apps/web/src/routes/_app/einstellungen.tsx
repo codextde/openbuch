@@ -236,7 +236,7 @@ function useAlterFremdwaehrungsAnker() {
 
 function SettingsPage() {
   useAlterFremdwaehrungsAnker();
-  const { oidc, ausgeblendet, eigeneSeiten, user } = Route.useRouteContext();
+  const { oidc, ausgeblendet, eigeneSeiten, user, rechtsform } = Route.useRouteContext();
   const {
     company,
     numbering,
@@ -275,7 +275,7 @@ function SettingsPage() {
   const bereich = search.bereich ?? "firma";
   // Ohne ?bereich zeigt das Handy nur die Liste der Bereiche, der Desktop daneben die Firma
   const uebersicht = search.bereich === undefined;
-  const { areas, area, inhaber } = bereicheFuer(user, oidc.only, company.rechtsform, bereich);
+  const { areas, area, inhaber } = bereicheFuer(user, oidc.only, rechtsform, bereich);
   return (
     <>
       <SettingsHead area={area} uebersicht={uebersicht} />

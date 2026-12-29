@@ -1,11 +1,11 @@
 import { formatDate, formatDateTime, formatSize } from "../../lib/format.ts";
-import type { getMigration } from "../../server/functions/archive.ts";
+import type { getArchivUebersicht } from "../../server/functions/archive.ts";
 import { ArchiveUpload } from "./ArchiveUpload.tsx";
 import { NewTabLink } from "../NewTabLink.tsx";
 
-type MigrationData = Awaited<ReturnType<typeof getMigration>>;
+type Archiv = Awaited<ReturnType<typeof getArchivUebersicht>>;
 
-export function ArchiveFiles({ files, kinds }: { files: MigrationData["files"]; kinds: MigrationData["kinds"] }) {
+export function ArchiveFiles({ files, kinds }: Pick<Archiv, "files" | "kinds">) {
   const label = Object.fromEntries(kinds.map((k) => [k.value, k.label]));
   return (
     <div className="stack">

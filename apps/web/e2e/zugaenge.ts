@@ -80,8 +80,15 @@ export async function zugangMitRechten(owner: Page, browser: Browser, { name, em
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("E-Mail").fill(email);
   await page.getByLabel("Passwort").fill(password);
-  await page.getByRole("button", { name: "Zugang anlegen" }).click();
-  await page.getByRole("link", { name: "Später" }).click();
+  // Drei neue Konten in zehn Sekunden je Adresse, dann bremst der Server; gleichzeitige Tests teilen sich die Adresse
+  const spaeter = page.getByRole("link", { name: "Später" });
+  const gebremst = page.getByText("Zu viele Versuche. Bitte warte etwas.");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Zugang anlegen" }).click();
+    await expect(spaeter.or(gebremst)).toBeVisible();
+    await expect(gebremst).toHaveCount(0, { timeout: 1 });
+  }).toPass({ intervals: [11_000] });
+  await spaeter.click();
   await page.waitForURL((adresse) => !adresse.pathname.startsWith("/einladung"));
   return { context, page };
 }

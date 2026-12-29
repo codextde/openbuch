@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { direktBuchen } from "./bank-panel.ts";
-import { currentDay, SESSION } from "./daten.ts";
+import { direktBuchen, umsatzWaehlen } from "./bank-panel.ts";
+import { SESSION } from "./daten.ts";
 import { gehe } from "./warten.ts";
 import { waehle } from "./zugaenge.ts";
 
@@ -12,40 +12,32 @@ import { waehle } from "./zugaenge.ts";
 test.use({ storageState: SESSION });
 
 test("„Zu klären“ buchen, unter Austausch finden und neu zuordnen", async ({ page }) => {
+  // Der Umsatz, den der Grundbestand offen lässt; am Ende ist er es wieder
   await gehe(page, "/bank?filter=alle");
-  await page.getByRole("button", { name: "Aktionen für Girokonto" }).click();
-  await page.getByRole("menuitem", { name: "Umsatz eintragen …" }).click();
-  const dialog = page.getByRole("dialog", { name: /Umsatz eintragen/ });
-  await dialog.getByLabel("Buchungstag").fill(currentDay());
-  await dialog.getByLabel("Betrag in €").fill("23,45");
-  await dialog.getByLabel("Gegenpartei", { exact: true }).fill("Rätsel GmbH");
-  await dialog.getByLabel("Verwendungszweck").fill("Kd 4711");
-  await dialog.getByRole("button", { name: "Eintragen" }).click();
-  await expect(dialog).toBeHidden();
-
+  await umsatzWaehlen(page.locator(".tx-row", { hasText: "Rheinpixel GmbH" }));
   const panel = page.getByRole("complementary", { name: "Zuordnung" });
-  await expect(panel).toContainText("Rätsel GmbH");
+  await expect(panel).toContainText("Rheinpixel GmbH");
   await direktBuchen(panel);
   await panel.getByLabel("Buchen als").selectOption("zuKlaeren");
-  await expect(panel.getByText(/Durchlaufende Posten/)).toBeVisible();
+  await expect(panel.getByText(/fehlt aber in Gewinn und Umsatzsteuer/)).toBeVisible();
   await panel.getByRole("button", { name: "Buchen", exact: true }).click();
   await expect(panel.getByRole("button", { name: "Aufheben" })).toBeVisible();
 
   await gehe(page, "/austausch");
-  const zeile = page.getByRole("region", { name: "Zu klären" }).getByRole("article", { name: /^Rätsel GmbH vom/ });
-  await expect(zeile).toContainText("23,45");
+  const zeile = page.getByRole("region", { name: "Zu klären" }).getByRole("article", { name: /^Rheinpixel GmbH vom/ });
+  await expect(zeile).toContainText("1.725,50");
   await zeile.getByRole("button", { name: "Neu zuordnen" }).click();
   await page.waitForURL(/\/bank\?.*umsatz=/);
-  await expect(panel).toContainText("Rätsel GmbH");
+  await expect(panel).toContainText("Rheinpixel GmbH");
   await gehe(page, "/austausch");
-  await expect(page.getByRole("article", { name: /^Rätsel GmbH vom/ })).toHaveCount(0);
+  await expect(page.getByRole("article", { name: /^Rheinpixel GmbH vom/ })).toHaveCount(0);
 });
 
 test("Grund eines Stornos und Anmeldung im Änderungsprotokoll", async ({ page }) => {
   await gehe(page, "/kasse");
   const formular = page.getByRole("form", { name: "Kassenbuchung eintragen" });
   await formular.getByLabel("Betrag (€)").fill("12,00");
-  await formular.getByRole("button", { name: "Eintragen" }).click();
+  await formular.getByRole("button", { name: "Buchen" }).click();
   await page
     .getByRole("button", { name: /^Nr\. \d+ stornieren$/ })
     .first()
@@ -76,8 +68,9 @@ test("Grund eines Stornos und Anmeldung im Änderungsprotokoll", async ({ page }
   await page.getByRole("link", { name: "Anmeldungen" }).click();
   await expect(page.getByRole("row", { name: /Max Mustermann/ }).first()).toBeVisible();
   const schalter = page.getByRole("checkbox", { name: /IP-Adresse jeder Anmeldung speichern/ });
-  await schalter.check();
+  // Der Haken folgt erst der Antwort des Servers
+  await schalter.click();
   await expect(page.getByRole("columnheader", { name: "IP-Adresse" })).toBeVisible();
-  await schalter.uncheck();
+  await schalter.click();
   await expect(page.getByRole("columnheader", { name: "IP-Adresse" })).toHaveCount(0);
 });

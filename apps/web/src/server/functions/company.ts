@@ -30,6 +30,7 @@ import {
 import { authMiddleware } from "../middleware.ts";
 import { saveCompany as saveCompanySettings, settingsLocks } from "../modules/auswertungen/index.ts";
 import { customerNumbering, saveCustomerNumbering, savePlanTemplates, saveTaxpayer, taxpayerSchema } from "../modules/stammdaten/index.ts";
+import { zahlungsdatenNurVomInhaber } from "../rechte/zahlungsdaten.ts";
 import { today } from "../today.ts";
 
 export const getCompany = createServerFn({ method: "GET" })
@@ -59,6 +60,7 @@ export const saveCompany = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(companySchema)
   .handler(async ({ data, context }) => {
+    await zahlungsdatenNurVomInhaber(context.user, data);
     await saveCompanySettings(context.user.id, data, today());
     return { ok: true };
   });

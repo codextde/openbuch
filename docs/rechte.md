@@ -49,7 +49,7 @@ Je Bereich wählst du **Kein Zugriff**, **Ansehen** oder **Bearbeiten**. Was sic
 
 Seiten ohne Recht stehen nicht im Menü und öffnen sich nicht; die Schnellsuche findet nur, was der Zugang sehen darf. Entscheidend ist der Server: Er prüft jede Anfrage.
 
-**Nur für Inhaber** bleiben Bankkonten und Bankverbindungen, die Anbieter für [Online-Zahlungen](kundenportal-bezahlen.md), das ELSTER-Zertifikat, der Mailversand, Schnittstellen und Tokens, Import, Backup und Betrieb, Ausschüttungen und andere Inhaber.
+**Nur für Inhaber** bleiben Bankkonten und Bankverbindungen samt IBAN und Zahlungslink auf den Rechnungen, die Anbieter für [Online-Zahlungen](kundenportal-bezahlen.md), das ELSTER-Zertifikat, der Mailversand, Schnittstellen und Tokens, Import, Backup und Betrieb, Ausschüttungen und andere Inhaber.
 
 ## Steuerberatung
 

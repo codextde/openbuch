@@ -2,7 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { angabeLesen, FESTE_ANGABEN } from "../../openbuch/rechte/freigabe.ts";
+import { BEREICHE } from "../../openbuch/rechte/bereiche.ts";
+import { angabeLesen, FESTE_ANGABEN, freigeben } from "../../openbuch/rechte/freigabe.ts";
+import { SEITEN } from "../../openbuch/rechte/seiten.ts";
 import { bereichDerFunktion, bereichDerRoute, FUNKTIONEN, ROUTEN } from "./zuordnung.ts";
 
 /*
@@ -133,6 +135,49 @@ describe("Zuordnung der Server Functions und Routen zu Bereichen", () => {
       expect(FUNKTIONEN[id], id).toBe("buchen");
     for (const { id, method } of funktionen.filter(({ id }) => id.startsWith("dauerbelege:")))
       expect(FUNKTIONEN[id], id).toBe(method === "GET" ? "belege" : "buchen");
+  });
+});
+
+describe("Seiten und ihre Abfragen", () => {
+  const seiten = fileURLToPath(new URL("../../routes/_app", import.meta.url));
+  const angaben = new Map(Object.entries(FUNKTIONEN).map(([id, angabe]) => [id.split(":")[1]!, angabe]));
+  // Die Einstellungen laden für Mitarbeiter je Bereich etwas anderes (openbuch/rechte/einstellungen.ts)
+  const ohne = new Set(["/einstellungen"]);
+
+  it("was der Loader einer Seite abruft, darf jeder, der die Seite öffnet", () => {
+    let geprueft = 0;
+    for (const datei of walk(seiten).filter((pfad) => pfad.endsWith(".tsx"))) {
+      const code = readFileSync(datei, "utf8");
+      const adresse = code.match(/createFileRoute\("\/_app([^"]*)"\)/)?.[1];
+      const angabe = adresse && SEITEN[adresse.replaceAll(/_(?=\/)/g, "").replace(/(.)\/$/, "$1")];
+      if (!angabe || ohne.has(adresse) || !angabeLesen(angabe)) continue;
+      const loader = code.match(/\n {2}loader:([\s\S]*?)\n {2}\w/)?.[1] ?? "";
+      const abfragen = [...new Set([...loader.matchAll(/\b(\w+)\(/g)].map(([, name]) => name!))].filter((name) => angaben.has(name));
+      for (const gruppe of angabeLesen(angabe)!) {
+        // Mit der kleinsten Stufe, die es für den Bereich gibt
+        const rechte = Object.fromEntries(gruppe.map(({ bereich, fest }) => [bereich, fest ?? BEREICHE[bereich].stufen[0]]));
+        for (const name of abfragen) {
+          expect(
+            freigeben({ role: "mitarbeiter", rechte }, "inhaber", angaben.get(name), "lesen"),
+            `${adresse} mit ${JSON.stringify(rechte)}: ${name}`,
+          ).not.toBeNull();
+          geprueft += 1;
+        }
+      }
+    }
+    expect(geprueft).toBeGreaterThan(80);
+  });
+
+  it("die Einstellungen laden mit dem Recht „Einstellungen“ allein", () => {
+    const code = ["../../openbuch/rechte/einstellungen.ts", "../../routes/_app/-einstellungen-gestaltung.ts", "../../routes/_app/-stammdaten-daten.ts"]
+      .map((datei) =>
+        readFileSync(new URL(datei, import.meta.url), "utf8").replace(/^[\s\S]*?async function lade(FuerMitarbeiter[\s\S]*?async function ladeE)?/, ""),
+      )
+      .join("\n");
+    const abfragen = [...new Set([...code.matchAll(/\b(\w+)\(/g)].map(([, name]) => name!))].filter((name) => angaben.has(name));
+    expect(abfragen.length).toBeGreaterThan(12);
+    for (const name of abfragen)
+      expect(freigeben({ role: "mitarbeiter", rechte: { einstellungen: "lesen" } }, "inhaber", angaben.get(name), "lesen"), name).not.toBeNull();
   });
 });
 

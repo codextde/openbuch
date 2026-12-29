@@ -4,6 +4,7 @@ import { type ReactNode, useState, type FormEvent } from "react";
 import { AuthKarte, ZurAnmeldung } from "../components/AuthKarte.tsx";
 import { addSuggestedPasskey, KontoFelder, kontoFehler, LEERES_KONTO, PasskeyAngebot } from "../components/KontoFelder.tsx";
 import { authClient } from "../lib/auth-client.ts";
+import { authFehlertext } from "../lib/auth-fehler.ts";
 import { errorMessage, formatDateTime } from "../lib/format.ts";
 import { type EinladbareRolle, ROLLEN_LABEL, startseite } from "../lib/rollen.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
@@ -55,7 +56,7 @@ function InvitationPage() {
         password: konto.password,
         fetchOptions: { headers: { "x-haben-einladung": token } },
       });
-      if (error) setError(error.message ?? "Der Zugang konnte nicht angelegt werden.");
+      if (error) setError(authFehlertext(error, "Der Zugang konnte nicht angelegt werden."));
       else setAccepted(true);
     } catch (e) {
       setError(errorMessage(e));
