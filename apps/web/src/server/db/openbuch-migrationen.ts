@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type postgres from "postgres";
 import liste from "../../../drizzle-openbuch/liste.json";
@@ -9,6 +9,9 @@ import liste from "../../../drizzle-openbuch/liste.json";
  * eigenes Verzeichnis und Protokoll, damit neue Migrationen aus Haben sich ohne Umnummerieren übernehmen lassen.
  * Eine neue Migration ist eine SQL-Datei in drizzle-openbuch/ mit einem Eintrag am Ende von liste.json; eine
  * angewendete ändert man nie.
+ *
+ * Migrationen aus Haben ersetzen manche Datenbankfunktion ganz. Was OpenBuch daran geändert hat, stellt habenErgaenzen
+ * deshalb nach jedem Lauf wieder her.
  */
 
 const fingerabdruck = (sql: string) => createHash("sha256").update(sql).digest("hex");
@@ -32,8 +35,37 @@ export async function openbuchMigrieren(client: postgres.Sql, ordner: string): P
     });
     neu.push(name);
   }
+  await habenErgaenzen(client, ordner);
   return neu;
 }
+
+/**
+ * Setzt die geänderten Fassungen aus drizzle-openbuch/funktionen/ ein und nimmt die eigenen, nur anhängbaren Tabellen in die
+ * Liste auf, die „Kette prüfen“ mit dem Audit-Log vergleicht: alle mit haben_append_only und ohne Siegel, wie pruefliste.ts.
+ */
+async function habenErgaenzen(client: postgres.Sql, ordner: string): Promise<void> {
+  const funktionen = join(ordner, "funktionen");
+  const dateien = existsSync(funktionen) ? readdirSync(funktionen).filter((name) => name.endsWith(".sql")) : [];
+  await client.begin(async (tx) => {
+    for (const datei of dateien.sort()) await tx.unsafe(readFileSync(join(funktionen, datei), "utf8")).simple();
+    await tx.unsafe(LISTE_ERGAENZEN).simple();
+  });
+}
+
+const LISTE_ERGAENZEN = `do $do$
+declare fehlend text[];
+begin
+  if to_regprocedure('public.haben_audited_append_only_tables()') is null then return; end if;
+  select array_agg(distinct c.relname::text order by c.relname::text) into fehlend
+    from pg_trigger t join pg_class c on c.oid = t.tgrelid
+   where not t.tgisinternal and c.relnamespace = 'public'::regnamespace and c.relname like 'openbuch\\_%'
+     and t.tgfoid = 'public.haben_append_only()'::regprocedure
+     and c.relname <> all (public.haben_audited_append_only_tables())
+     and not exists (select 1 from pg_trigger s join pg_proc p on p.oid = s.tgfoid where s.tgrelid = c.oid and p.proname like 'haben\\_seal%');
+  if fehlend is null then return; end if;
+  execute format('create or replace function public.haben_audited_append_only_tables() returns text[] language sql immutable as %L',
+    format('select %L::text[]', public.haben_audited_append_only_tables() || fehlend));
+end $do$`;
 
 /** Ob die letzte eigene Migration angewendet ist; ohne eigene Migrationen immer */
 export async function openbuchMigriert(client: postgres.Sql, signal: AbortSignal): Promise<boolean> {
