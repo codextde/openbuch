@@ -65,7 +65,8 @@ test("Festschreiben direkt nach „Speichern“: erst nach dem Neuladen, der Dia
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: "Festschreiben", exact: true })).toBeVisible();
   expect(neuGeladen).toBe(true);
-  await page.unroute(ladeEntwurf);
+  // Auch die Abfrage nach geänderten Kundendaten nennt den Entwurf und kann noch unterwegs sein
+  await page.unrouteAll({ behavior: "wait" });
 
   // Nicht festschreiben: die Nummern der übrigen Tests bleiben, wie sie sind
   await dialog.getByRole("button", { name: "Abbrechen" }).click();

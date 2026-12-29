@@ -181,7 +181,7 @@ const zuklappen = (name: string) => editorAbschnittZuklappen(page, name);
 
 /** Die eingeklappten Abschnitte unter den Positionen (#355) */
 const RECHNUNG_ABSCHNITTE = ["Zahlung", "Steuer und Währung", "Bestellung und Lieferung", "Rechnungsart, E-Rechnung und Sprache"];
-const ANGEBOT_ABSCHNITTE = ["Steuer und Währung", "Bestellung und Lieferung", "Sprache"];
+const ANGEBOT_ABSCHNITTE = ["Zahlung", "Steuer und Währung", "Bestellung und Lieferung", "Titel und Sprache"];
 
 async function einePositionAusfuellen() {
   await kundeWaehlen(page);

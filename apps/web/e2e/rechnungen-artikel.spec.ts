@@ -427,7 +427,11 @@ test("Positionstext: Artikel mit Bezeichnung und Text, die Vorschau zeigt beides
   // Eigener Text: in der Vorschau unter der Bezeichnung, die Position ist dann nicht mehr die aus dem Katalog
   await page.getByLabel("Beschreibung zu Position 2 (optional)").fill("Nachtrag laut Bestellung 4500123456\nAbnahme am 30.09.");
   await expect(page.locator(".sheet").getByText("Nachtrag laut Bestellung 4500123456")).toBeVisible();
-  expect(await bietetArtikelAn(2)).toBe(true);
+  // Sie gehört weiter zu ihrem Artikel: Statt eines zweiten bietet das Menü an, ihn zu ändern
+  await page.getByRole("button", { name: "Mehr zu Position 2", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "In den Artikel übernehmen", exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Als Artikel speichern", exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
 });
 
 test("Positionstext: über 500 Zeichen lässt sich die Position als Artikel speichern und kommt vollständig zurück", async () => {
