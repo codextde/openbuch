@@ -30,6 +30,9 @@ Aufruf: sh einrichten.sh [Optionen]
   --ordner PFAD     Ordner der Installation (sonst ~/openbuch, als root /opt/openbuch)
   --version x.y.z   feste Version statt der neuesten
   --ohne-fragen     nichts fragen, auch nicht nach Docker und dem Notfallblatt
+
+Ohne Terminal, etwa in einem Protokoll, stehen Schlüssel und Einrichtungslink nicht in der Ausgabe. Beides zeigen
+./openbuch.sh notfallblatt und ./openbuch.sh link im Ordner der Installation.
 E
 }
 
@@ -84,9 +87,9 @@ docker_pruefen() {
     $DOCKER info > /dev/null 2>&1 || fehler "Docker ist installiert, antwortet aber nicht. Starte es und ruf diesen Befehl noch einmal auf."
   fi
   compose=$($DOCKER compose version --short 2> /dev/null) || fehler "Docker Compose fehlt: https://docs.docker.com/compose/install/"
-  # Ab 2.23.1 steht eine Konfiguration direkt in compose.yml
-  printf '%s' "${compose#v}" | awk -F '[.]' '{ exit !($1 > 2 || ($1 == 2 && ($2 > 23 || ($2 == 23 && $3 + 0 >= 1)))) }' ||
-    fehler "Docker Compose $compose ist zu alt, nötig ist 2.23.1 oder neuer."
+  # Ab 2.24.4 kennt Compose !override (compose.netz.yml)
+  printf '%s' "${compose#v}" | awk -F '[.]' '{ exit !($1 > 2 || ($1 == 2 && ($2 > 24 || ($2 == 24 && $3 + 0 >= 4)))) }' ||
+    fehler "Docker Compose $compose ist zu alt, nötig ist 2.24.4 oder neuer."
 }
 
 # Kleinbuchstaben, ohne https:// und ohne Schrägstrich am Ende
@@ -105,6 +108,26 @@ rechnername() {
   if command -v scutil > /dev/null 2>&1; then n=$(scutil --get LocalHostName 2> /dev/null || true); fi
   [ -n "$n" ] || n=$(hostname 2> /dev/null || uname -n)
   printf '%s.local' "$(printf '%s' "${n%%.*}" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-')"
+}
+
+# Die IPv4-Adresse, mit der dieser Rechner nach außen spricht. Fragt nur die Routen ab, es geht nichts ins Netz
+eigene_ipv4() {
+  if command -v ip > /dev/null 2>&1; then
+    ip -4 route get 1.1.1.1 2> /dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1
+  else
+    ipconfig getifaddr "$(route -n get default 2> /dev/null | sed -n 's/.*interface: //p')" 2> /dev/null || true
+  fi
+}
+
+# Privat (RFC 1918), hinter dem NAT des Anbieters (RFC 6598), link-local oder unbekannt: nicht aus dem Internet erreichbar
+netz_pruefen() {
+  ip=$(eigene_ipv4)
+  case "$ip" in
+    '' | 10.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].* | 127.* | 169.254.*) return 0 ;;
+    100.6[4-9].* | 100.[7-9][0-9].* | 100.1[01][0-9].* | 100.12[0-7].*) return 0 ;;
+  esac
+  fehler "Dieser Rechner steht mit $ip direkt im Internet, „nur in meinem Netz“ gibt es hier nicht: Jeder käme auf die Seite.
+Nimm eine Domain (--domain buch.firma.de) oder einen Rechner hinter deinem Router."
 }
 
 wo_laufen() {
@@ -133,20 +156,21 @@ E
     netz) [ -n "$NAME" ] || NAME=$(rechnername) ;;
   esac
   [ "$ART" = lokal ] || name_pruefen "$NAME"
+  [ "$ART" != netz ] || netz_pruefen
 }
 
-# Antwortet auf 127.0.0.1 schon etwas? curl meldet 7, wenn niemand annimmt
+# Antwortet auf 127.0.0.1 schon etwas? curl meldet 7, wenn niemand annimmt. Ohne --noproxy antwortete ein Proxy aus der Shell
 port_belegt() {
   rc=0
-  curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$1" || rc=$?
+  curl -s -o /dev/null --noproxy '*' --max-time 2 "http://127.0.0.1:$1" || rc=$?
   [ "$rc" != 7 ]
 }
 
 ports_pruefen() {
   if [ "$ART" = lokal ]; then
     PORT=${OPENBUCH_PORT:-3000}
-    [ -n "${OPENBUCH_PORT:-}" ] || while port_belegt "$PORT"; do PORT=$((PORT + 1)); done
-    port_belegt "$PORT" && fehler "Port $PORT ist belegt."
+    [ -n "${OPENBUCH_PORT:-}" ] || while [ "$PORT" -lt 3050 ] && port_belegt "$PORT"; do PORT=$((PORT + 1)); done
+    port_belegt "$PORT" && fehler "Port $PORT ist belegt. Einen freien vorgeben: OPENBUCH_PORT=4000 vor den Aufruf setzen."
     return 0
   fi
   PORT=
@@ -196,7 +220,7 @@ DB_PASSWORD=$(hex 24)
 DATABASE_URL=postgres://haben_app:$(hex 24)@db:5432/haben
 MIGRATION_DATABASE_URL=postgres://haben:\${DB_PASSWORD}@db:5432/haben
 
-# Diese drei stehen auf dem Notfallblatt (./openbuch.sh notfallblatt). Nie ändern
+# Diese Schlüssel stehen auf dem Notfallblatt (./openbuch.sh notfallblatt). Nie ändern
 ENCRYPTION_KEY=$(base64_32)
 AUTH_SECRET=$(base64_32)
 RESTIC_PASSWORD=$(base64_32)
@@ -222,19 +246,23 @@ vorlagen_laden() {
   rm -rf .neu
 }
 
+# Zeigt die Schlüssel nur auf einem Terminal, nie in einem Protokoll
 notfallblatt() {
-  grep -q '^OPENBUCH_NOTFALLBLATT=$' .env || return 0
-  ./openbuch.sh notfallblatt
-  kann_fragen || { sag "Bewahre das Notfallblatt auf. Noch einmal zeigen: ./openbuch.sh notfallblatt"; return 0; }
-  while :; do
-    frage "Sind die drei Schlüssel außerhalb dieses Rechners gespeichert? [ja/später]"
-    case "$ANTWORT" in
-      ja) break ;;
-      '' | später | spaeter | nein) sag "Dann bald: ./openbuch.sh notfallblatt zeigt sie wieder."; return 0 ;;
-    esac
-  done
-  sed "s/^OPENBUCH_NOTFALLBLATT=\$/OPENBUCH_NOTFALLBLATT=$(date +%Y-%m-%d)/" .env > .env.neu
-  mv .env.neu .env
+  if [ ! -t 1 ]; then
+    sag "Die Schlüssel, ohne die kein Backup lesbar ist, stehen in $ORDNER/.env. Speichere sie außerhalb dieses Rechners: $ORDNER/openbuch.sh notfallblatt"
+  elif kann_fragen; then
+    ./openbuch.sh notfallblatt < /dev/tty
+  else
+    ./openbuch.sh notfallblatt < /dev/null
+  fi
+}
+
+# Nur mit den Werten aus .env, nie mit gleichnamigen aus der Shell (compose in openbuch.sh)
+images_laden() {
+  env -i PATH="$PATH" HOME="${HOME:-/}" ${SSH_AUTH_SOCK:+"SSH_AUTH_SOCK=$SSH_AUTH_SOCK"} \
+    ${DOCKER_HOST:+"DOCKER_HOST=$DOCKER_HOST"} ${DOCKER_CONTEXT:+"DOCKER_CONTEXT=$DOCKER_CONTEXT"} \
+    ${DOCKER_CONFIG:+"DOCKER_CONFIG=$DOCKER_CONFIG"} ${DOCKER_CERT_PATH:+"DOCKER_CERT_PATH=$DOCKER_CERT_PATH"} \
+    ${DOCKER_TLS_VERIFY:+"DOCKER_TLS_VERIFY=$DOCKER_TLS_VERIFY"} $DOCKER compose pull < /dev/null
 }
 
 # Domain: Kommt die Seite auch von außen an? Das Zertifikat braucht beim ersten Mal bis zu einer Minute
@@ -289,9 +317,9 @@ services: {}
 E
   [ -f .env ] || env_schreiben
 
-  notfallblatt
+  [ -n "$(sed -n 's/^OPENBUCH_NOTFALLBLATT=//p' .env)" ] || notfallblatt
   schritt "Lade die Images (beim ersten Mal etwa 1 GB)"
-  $DOCKER compose pull < /dev/null || fehler "Die Images lassen sich nicht laden. Ruf den Befehl noch einmal auf; steht oben „denied“, hilft vorher: docker logout ghcr.io"
+  images_laden || fehler "Die Images lassen sich nicht laden. Ruf den Befehl noch einmal auf; steht oben „denied“, hilft vorher: docker logout ghcr.io"
   ./openbuch.sh start < /dev/null
   von_aussen_pruefen
   if [ "$ART" = netz ] && [ "$(uname -s)" = Linux ] && [ "${NAME%.local}" != "$NAME" ] && ! command -v avahi-daemon > /dev/null 2>&1; then

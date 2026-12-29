@@ -1,7 +1,9 @@
 # „Nur in meinem Netz“ (deploy/einrichten.sh): HTTPS ohne Domain. Passkeys brauchen HTTPS mit einem Zertifikat, dem der
 # Browser vertraut, und einen Namen statt einer IP-Adresse. Deshalb bekommt das Netz eine eigene Zertifizierungsstelle,
-# deren Zertifikat jedes Gerät einmal installiert (docs/schnellstart.md). Sie darf nur für diesen einen Namen ausstellen
-# (nameConstraints, RFC 5280, 4.2.1.10): Käme ihr Schlüssel abhanden, ließe sich damit keine andere Seite fälschen.
+# deren Zertifikat jedes Gerät einmal installiert (docs/schnellstart.md). Sie gilt nur für Server unter diesem Namen und
+# den Namen darunter, für keine andere Domain und keine IP-Adresse (nameConstraints und extendedKeyUsage, RFC 5280,
+# 4.2.1.10 und 4.2.1.12). Durchsetzen muss das jedes Gerät selbst; ihr Schlüssel bleibt deshalb geheim: Er liegt nur im
+# Volume caddy und ist nicht im Backup.
 services:
   zertifikat:
     image: ${OPENBUCH_REGISTRY:-ghcr.io/codextde}/openbuch-backup:${OPENBUCH_VERSION:?OPENBUCH_VERSION fehlt in .env}
@@ -25,7 +27,8 @@ services:
           -subj "/O=OpenBuch/CN=OpenBuch $$NAME" \
           -addext "basicConstraints=critical,CA:TRUE,pathlen:1" \
           -addext "keyUsage=critical,keyCertSign,cRLSign" \
-          -addext "nameConstraints=critical,permitted;DNS:$$NAME" \
+          -addext "extendedKeyUsage=serverAuth" \
+          -addext "nameConstraints=critical,permitted;DNS:$$NAME,excluded;IP:0.0.0.0/0.0.0.0,excluded;IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0" \
           -keyout neu/stelle.key -out neu/stelle.crt 2> /dev/null
         rm -f name
         mv neu/stelle.key neu/stelle.crt .
@@ -34,6 +37,11 @@ services:
         printf '%s' "$$NAME" > name
 
   caddy:
+    # Nur IPv4: Mit IPv6 hätte der Rechner oft eine Adresse, die aus dem Internet erreichbar ist
+    ports: !override
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
+      - "0.0.0.0:443:443/udp"
     depends_on:
       zertifikat:
         condition: service_completed_successfully

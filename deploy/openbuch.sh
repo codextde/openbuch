@@ -23,7 +23,8 @@ Aufruf: ./openbuch.sh <Befehl>
   update [x.y.z]      Backup, neue Version laden, starten, prüfen; klappt es nicht, von selbst zurück
   zurueck             das letzte Update zurücknehmen, mit den Daten von davor
   wiederherstellen    Datenbank und Belege aus dem letzten Backup holen, oder aus einem bestimmten (Kennung dahinter)
-  notfallblatt        die drei Schlüssel zeigen, ohne die kein Backup lesbar ist
+  link                den Link zeigen, unter dem du das erste Konto anlegst
+  notfallblatt        die Schlüssel zeigen, ohne die kein Backup lesbar ist
 E
 }
 
@@ -45,8 +46,17 @@ docker_finden() {
   fi
   fehler "Docker antwortet nicht. Läuft es? Auf dem Mac Docker Desktop oder OrbStack starten, auf dem Server: sudo systemctl start docker"
 }
+# Compose gibt Variablen aus der Shell Vorrang vor der .env: Ein exportiertes ANTHROPIC_API_KEY, RESTIC_PASSWORD oder
+# COMPOSE_FILE gälte sonst statt der Einstellungen hier. Durch kommt nur, was den Docker-Client selbst betrifft, wie in
+# deploy/instanzen/ausfuehren.ts. Eigene Werte gehören in .env.
+compose() {
+  env -i PATH="$PATH" HOME="${HOME:-/}" ${TERM:+"TERM=$TERM"} ${SSH_AUTH_SOCK:+"SSH_AUTH_SOCK=$SSH_AUTH_SOCK"} \
+    ${DOCKER_HOST:+"DOCKER_HOST=$DOCKER_HOST"} ${DOCKER_CONTEXT:+"DOCKER_CONTEXT=$DOCKER_CONTEXT"} \
+    ${DOCKER_CONFIG:+"DOCKER_CONFIG=$DOCKER_CONFIG"} ${DOCKER_CERT_PATH:+"DOCKER_CERT_PATH=$DOCKER_CERT_PATH"} \
+    ${DOCKER_TLS_VERIFY:+"DOCKER_TLS_VERIFY=$DOCKER_TLS_VERIFY"} $DOCKER compose "$@"
+}
 # Ohne Eingabe: exec und run läsen sonst die Antworten mit, die für eine spätere Rückfrage gedacht sind
-dc() { $DOCKER compose --progress quiet "$@" < /dev/null; }
+dc() { compose --progress quiet "$@" < /dev/null; }
 
 # wert NAME [Datei]: eine Zeile aus .env; $ steht dort nur in MIGRATION_DATABASE_URL, das Compose selbst auflöst
 wert() { sed -n "s/^$1=//p" "${2:-.env}" | tail -n 1; }
@@ -98,7 +108,7 @@ rolle_anlegen() {
   passwort=${url#postgres://haben_app:}
   passwort=${passwort%%@*}
   case "$passwort" in *[!0-9A-Za-z]* | '') fehler "Das Passwort in DATABASE_URL (.env) darf nur Buchstaben und Ziffern haben." ;; esac
-  $DOCKER compose exec -T db psql -X -q -U haben -d haben -v ON_ERROR_STOP=1 > /dev/null <<E
+  compose exec -T db psql -X -q -U haben -d haben -v ON_ERROR_STOP=1 > /dev/null <<E
 SET log_min_error_statement = panic;
 SELECT 'CREATE ROLE haben_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE'
   WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'haben_app') \gexec
@@ -131,13 +141,22 @@ willkommen() {
   sag ""
   if konto_da; then
     sag "OpenBuch läuft: $(adresse)"
-  else
+  elif [ -t 1 ]; then
     sag "OpenBuch läuft. Öffne diesen Link und lege dein Konto an:"
-    sag ""
-    sag "  $(adresse)/setup#code=$(wert HABEN_SETUP_CODE)"
-    sag ""
-    sag "Der Link gilt, bis es das erste Konto gibt. Gib ihn nicht weiter."
+    link_zeigen
+  else
+    # Ohne Terminal landet die Ausgabe oft in einem Protokoll, und mit dem Code legt jeder das erste Konto an
+    sag "OpenBuch läuft: $(adresse)"
+    sag "Den Link, unter dem du dein Konto anlegst, zeigt: $(pwd)/openbuch.sh link"
   fi
+  blatt_bestaetigt || blatt_hinweis
+}
+
+link_zeigen() {
+  sag ""
+  sag "  $(adresse)/setup#code=$(wert HABEN_SETUP_CODE)"
+  sag ""
+  sag "Der Link gilt, bis es das erste Konto gibt. Gib ihn nicht weiter."
 }
 
 netz_hinweis() {
@@ -149,6 +168,12 @@ netz_hinweis() {
 }
 
 starten() {
+  # Die alte Version darf nicht mit den Daten der neuen starten: erst den Weg zurück zu Ende gehen
+  if rueckweg_offen; then
+    zuruecknehmen
+    return 0
+  fi
+  mkdir -p sicherung
   # Ein Update, das beim Austausch der Dateien abbrach, erst zu Ende bringen
   if [ -f .vorher/offen ] && [ -f .neu/.env ]; then vorlagen_einsetzen .neu; fi
   schritt "Starte OpenBuch $(wert OPENBUCH_VERSION)"
@@ -171,8 +196,12 @@ status() {
   sag "Adresse:         $(adresse)"
   stand=$(letztes_backup)
   sag "Letztes Backup:  ${stand:-noch keines} (Ordner sicherung)"
-  [ -n "$(wert OPENBUCH_NOTFALLBLATT)" ] || sag "Notfallblatt:    noch nicht bestätigt, siehe ./openbuch.sh notfallblatt"
-  [ ! -f .vorher/offen ] || sag "Update:          unterbrochen, weiter mit ./openbuch.sh start oder zurück mit ./openbuch.sh zurueck"
+  blatt_bestaetigt || sag "Notfallblatt:    für die heutigen Schlüssel nicht bestätigt, siehe ./openbuch.sh notfallblatt"
+  if rueckweg_offen; then
+    sag "Update:          Der Weg zurück ist nicht fertig, weiter mit ./openbuch.sh zurueck"
+  elif [ -f .vorher/offen ]; then
+    sag "Update:          unterbrochen, weiter mit ./openbuch.sh start oder zurück mit ./openbuch.sh zurueck"
+  fi
   sag ""
   dc ps -a --format 'table {{.Service}}\t{{.Status}}'
 }
@@ -185,13 +214,22 @@ sicherung() {
   [ -n "$kennung" ] || { sag "$ausgabe" >&2; return 1; }
 }
 
+# Was restic im Ordner sicherung als root anlegt, gehört danach wieder dem Besitzer des Ordners (deploy/backup/besitz)
+besitz() { dc exec -T backup /opt/haben-backup/besitz > /dev/null 2>&1 || true; }
+
+# staende TAG: Kennungen dieser Installation, die älteste zuerst. Ein Repository können sich mehrere teilen
+staende() {
+  # shellcheck disable=SC2016 # BACKUP_HOST steht im Container
+  dc exec -T backup sh -c 'restic snapshots --host "$BACKUP_HOST" --tag "$1" --json' sh "$1" | kennungen
+}
 kennungen() { tr '{' '\n' | sed -n 's/.*"short_id":"\([0-9a-f]*\)".*/\1/p'; }
 
 # Das Aufräumen nach jedem Backup behält je Tag und Tag-Gruppe nur den letzten Stand: Ohne eigenen Tag wäre der Stand vor
 # dem Update nach dem nächsten Backup desselben Tages weg. restic vergibt dabei eine neue Kennung
 vor_update_kennzeichnen() {
   dc exec -T backup restic tag --add haben-vor-update "$kennung" > /dev/null || return 1
-  kennung=$(dc exec -T backup restic snapshots --tag haben-vor-update --json | kennungen | tail -n 1)
+  kennung=$(staende haben-vor-update | tail -n 1)
+  besitz
   [ -n "$kennung" ]
 }
 
@@ -229,18 +267,37 @@ vorlagen_laden() {
 vorlagen_einsetzen() {
   for f in "$1"/*.yml "$1"/*.sh "$1"/.env; do
     ziel=${f##*/}
-    [ "$ziel" = compose.override.yml ] || { cp -p "$f" "$ziel.einsatz" && mv "$ziel.einsatz" "$ziel"; }
+    [ "$ziel" = compose.override.yml ] || { cp -p "$f" "$ziel.einsatz" && mv "$ziel.einsatz" "$ziel"; } || return 1
   done
 }
 
-# Dateien und Daten von vor dem Update. Der Stand stammt von der angehaltenen App, dazwischen ging nichts verloren
+# Dateien und Daten von vor dem Update. Der Stand stammt von der angehaltenen App, dazwischen ging nichts verloren.
+# .vorher/zurueck (die Version, von der es zurückgeht) steht vom ersten bis zum letzten Schritt da: So lange liegen
+# womöglich alte Dateien neben neuen Daten, und start geht erst diesen Weg zu Ende
 zurueckholen() {
+  rueckweg_offen || { wert OPENBUCH_VERSION > .vorher/zurueck.neu && mv .vorher/zurueck.neu .vorher/zurueck; } || return 1
+  rm -rf .neu
   dc stop app > /dev/null 2>&1 || true
-  vorlagen_einsetzen .vorher
-  datenbank_bereit || return 1
-  printf 'ja\n' | $DOCKER compose --progress quiet run --rm -T restore "$(cat .vorher/stand)" || return 1
+  vorlagen_einsetzen .vorher && datenbank_bereit || return 1
+  printf 'ja\n' | compose --progress quiet run --rm -T restore "$(cat .vorher/stand)" || return 1
+  neuere_datenbanken_entfernen || return 1
   hochfahren || return 1
-  rm -rf .vorher
+  rm -rf .vorher.weg && mv .vorher .vorher.weg && rm -rf .vorher.weg
+}
+rueckweg_offen() { [ -e .vorher/zurueck ]; }
+
+# Brachte das Update ein neueres PostgreSQL mit, liegt dessen Bestand noch im Volume, je Version unter <Version>/docker
+# (deploy/db/entrypoint.sh). Das nächste Update startete damit statt mit den Daten von jetzt
+neuere_datenbanken_entfernen() {
+  # shellcheck disable=SC2016 # alles läuft im Container
+  dc exec -T db bash -euc '
+    hier=$(psql -X -At -U haben -d haben -c "SHOW data_directory")
+    case "$hier" in */[0-9]*/docker) hier=${hier%/docker} ;; *) exit 0 ;; esac
+    for d in "${hier%/*}"/[0-9]*/docker; do
+      d=${d%/docker}
+      case "${d##*/}" in *[!0-9]*) continue ;; esac
+      [ "${d##*/}" -le "${hier##*/}" ] || rm -rf "$d"
+    done'
 }
 
 aktualisieren() {
@@ -262,7 +319,7 @@ aktualisieren() {
 
   schritt "Lade OpenBuch $neu"
   vorlagen_laden "$neu"
-  (cd .neu && $DOCKER compose pull < /dev/null) || fehler "Die Images von $neu lassen sich nicht laden. Es ist nichts geändert, $alt läuft weiter."
+  (cd .neu && compose pull < /dev/null) || fehler "Die Images von $neu lassen sich nicht laden. Es ist nichts geändert, $alt läuft weiter."
 
   schritt "Sichere den Stand von $alt (OpenBuch ist bis zum Ende des Updates nicht erreichbar)"
   dc stop app
@@ -299,7 +356,6 @@ aktualisieren() {
   sag ""
   tail -n 15 update-fehler.log
   schritt "OpenBuch $neu startet nicht. Zurück zu $alt mit den Daten von eben"
-  rm -rf .neu
   zurueckholen || fehler "Der Weg zurück ist auch fehlgeschlagen. Das Backup $(cat .vorher/stand) liegt im Ordner sicherung, nichts davon ist verloren. Noch einmal: ./openbuch.sh zurueck"
   sag ""
   sag "OpenBuch $alt läuft wieder, mit allen Daten. Das Update auf $neu hat nicht geklappt."
@@ -323,28 +379,47 @@ zuruecknehmen() {
   [ -s .vorher/stand ] || fehler "Hier gibt es kein Update, das sich zurücknehmen lässt."
   alt=$(cat .vorher/version)
   stand=$(cat .vorher/stand)
-  sag "Zurück zu OpenBuch $alt mit den Daten von vor dem Update (Backup $stand)."
-  sag "Alles, was du seitdem erfasst hast, fehlt danach. Vorher sichere ich den heutigen Stand, wenn es geht."
-  ja_tippen "Weiter? [ja/nein]" || fehler "Abgebrochen, nichts geändert."
-
-  dc stop app > /dev/null 2>&1 || true
-  if sicherung -e BACKUP_EXPORT=false -e RESTORE_CHECK_DAYS=0; then
-    sag "Heutiger Stand gesichert: Backup $kennung"
+  if rueckweg_offen; then
+    schritt "Der Weg zurück zu OpenBuch $alt wurde unterbrochen, ich gehe ihn zu Ende (Backup $stand)"
   else
-    ja_tippen "Der heutige Stand lässt sich nicht sichern. Trotzdem zurück? [ja/nein]" || { dc up -d; fehler "Abgebrochen, die Daten sind unverändert."; }
+    sag "Zurück zu OpenBuch $alt mit den Daten von vor dem Update (Backup $stand)."
+    sag "Alles, was du seitdem erfasst hast, fehlt danach. Vorher sichere ich den heutigen Stand, wenn es geht."
+    ja_tippen "Weiter? [ja/nein]" || fehler "Abgebrochen, nichts geändert."
+
+    dc stop app > /dev/null 2>&1 || true
+    if sicherung -e BACKUP_EXPORT=false -e RESTORE_CHECK_DAYS=0; then
+      sag "Der heutige Stand ist gesichert."
+    else
+      ja_tippen "Der heutige Stand lässt sich nicht sichern. Trotzdem zurück? [ja/nein]" || { dc up -d; fehler "Abgebrochen, die Daten sind unverändert."; }
+    fi
   fi
-  zurueckholen || fehler "Der Weg zurück ist fehlgeschlagen. Backup $stand liegt im Ordner sicherung. Noch einmal: ./openbuch.sh zurueck"
+  von=$(cat .vorher/zurueck 2> /dev/null || wert OPENBUCH_VERSION)
+  zurueckholen || fehler "Der Weg zurück ist fehlgeschlagen, OpenBuch bleibt so lange aus. Backup $stand liegt im Ordner sicherung. Noch einmal: ./openbuch.sh zurueck"
   verworfene_kennzeichnen "$stand"
   sag ""
   sag "OpenBuch $alt läuft wieder unter $(adresse)"
+  if [ -n "$verworfen" ]; then
+    sag "Der Stand von vor dem Zurücknehmen ist Backup $verworfen. Doch wieder dorthin:"
+    sag "  ./openbuch.sh update $von && ./openbuch.sh wiederherstellen $verworfen"
+  fi
 }
 
 # Stände nach dem eingespielten passen nicht mehr zur Hash-Kette der Datenbank und bekommen den Tag haben-verworfen, sonst
-# meldet jeder Test-Restore eine Abweichung (docs/installation-backup.md, „Wenn der Vergleich abweicht“)
+# meldet jeder Test-Restore eine Abweichung (docs/installation-backup.md, „Wenn der Vergleich abweicht“). restic vergibt
+# dabei neue Kennungen; $verworfen ist danach die des jüngsten
 verworfene_kennzeichnen() {
-  spaeter=$(dc exec -T backup restic snapshots --tag haben --json 2> /dev/null | kennungen | awk -v s="$1" 'da { print } $0 == s { da = 1 }') || true
+  verworfen=
+  spaeter=$(staende haben 2> /dev/null | awk -v s="$1" 'da { print } $0 == s { da = 1 }') || true
+  [ -n "$spaeter" ] || return 0
   # shellcheck disable=SC2086 # eine Kennung je Wort
-  [ -z "$spaeter" ] || dc exec -T backup restic tag --set haben-verworfen $spaeter > /dev/null || true
+  dc exec -T backup restic tag --remove haben --add haben-verworfen $spaeter > /dev/null || return 0
+  verworfen=$(staende haben-verworfen | tail -n 1)
+  # War der Stand vor dem letzten Update dabei, gilt für zurueck seine neue Kennung
+  if [ -s .vorher/stand ]; then
+    staende haben-vor-update | tail -n 1 > .vorher/stand.neu
+    [ ! -s .vorher/stand.neu ] || mv .vorher/stand.neu .vorher/stand
+  fi
+  besitz
 }
 
 wiederherstellen() {
@@ -352,9 +427,42 @@ wiederherstellen() {
   dc stop app > /dev/null 2>&1 || true
   datenbank_bereit || fehler "Die Datenbank startet nicht."
   if [ -t 0 ]; then ohne_terminal=; else ohne_terminal=-T; fi
-  $DOCKER compose --progress quiet run --rm $ohne_terminal restore "${1:-latest}" || fehler "Nicht wiederhergestellt. Weiter mit dem bisherigen Stand: ./openbuch.sh start"
+  compose --progress quiet run --rm $ohne_terminal restore "${1:-latest}" || fehler "Nicht wiederhergestellt. Weiter mit dem bisherigen Stand: ./openbuch.sh start"
   starten
-  [ -z "${1:-}" ] || verworfene_kennzeichnen "$1"
+  [ -n "${1:-}" ] || return 0
+  verworfene_kennzeichnen "$1"
+  if [ -n "$verworfen" ]; then
+    sag ""
+    sag "Spätere Backups zählen ab jetzt nicht mehr mit, das jüngste davon ist $verworfen. Doch wieder dorthin:"
+    sag "  ./openbuch.sh wiederherstellen $verworfen"
+  fi
+}
+
+# schluessel NAME DIENST VARIABLE: aus .env oder, als Secret eingebunden (compose.override.example.yml, „Secrets als
+# Dateien“), aus der Datei im Container
+schluessel() {
+  w=$(wert "$1")
+  if [ -z "$w" ] && grep -Eq "^[^#]*$3_FILE:" compose.override.yml 2> /dev/null; then
+    w=$( (docker_finden && dc exec -T "$2" sh -c "cat \"\$$3_FILE\"") 2> /dev/null) || w="(steht in der Datei zu $3_FILE, siehe compose.override.yml)"
+  fi
+  printf '%s' "$w"
+}
+
+schluesselzeilen() {
+  printf ' ENCRYPTION_KEY=%s\n' "$(schluessel ENCRYPTION_KEY app HABEN_ENCRYPTION_KEY)"
+  printf ' AUTH_SECRET=%s\n' "$(schluessel AUTH_SECRET app BETTER_AUTH_SECRET)"
+  printf ' RESTIC_PASSWORD=%s\n' "$(schluessel RESTIC_PASSWORD backup RESTIC_PASSWORD)"
+  belegschluessel=$(schluessel STORAGE_ENCRYPTION_KEY app STORAGE_ENCRYPTION_KEY)
+  [ -z "$belegschluessel" ] || printf ' STORAGE_ENCRYPTION_KEY=%s\n' "$belegschluessel"
+}
+
+# OPENBUCH_NOTFALLBLATT in .env: Tag der Bestätigung und Prüfsumme der Schlüssel darauf. Kommt später einer dazu, etwa
+# STORAGE_ENCRYPTION_KEY, passt sie nicht mehr, und start und status erinnern wieder
+blatt_summe() { schluesselzeilen | cksum | cut -d ' ' -f 1; }
+blatt_bestaetigt() { [ "$(wert OPENBUCH_NOTFALLBLATT | sed 's/.*_//')" = "$(blatt_summe)" ]; }
+blatt_hinweis() {
+  sag ""
+  sag "Dass du die Schlüssel deiner Backups gespeichert hast, ist noch nicht bestätigt. Das geht mit: $(pwd)/openbuch.sh notfallblatt"
 }
 
 notfallblatt() {
@@ -368,27 +476,39 @@ notfallblatt() {
  Ordner:    $(pwd)
  Version:   $(wert OPENBUCH_VERSION)
 
- ENCRYPTION_KEY=$(wert ENCRYPTION_KEY)
- AUTH_SECRET=$(wert AUTH_SECRET)
- RESTIC_PASSWORD=$(wert RESTIC_PASSWORD)
+$(schluesselzeilen)
 
- Ohne diese drei Schlüssel ist jedes Backup wertlos. Bewahre
- sie außerhalb dieses Rechners auf: im Passwortmanager oder
+ Ohne diese Schlüssel ist jedes Backup wertlos. Bewahre sie
+ außerhalb dieses Rechners auf: im Passwortmanager oder
  ausgedruckt bei deinen Unterlagen. Niemand kann sie ersetzen.
 
  Neuer Rechner: OpenBuch unter derselben Adresse einrichten,
- diese drei Werte in die Datei .env eintragen, den gesicherten
+ diese Werte in die Datei .env eintragen, den gesicherten
  Ordner sicherung an die Stelle des neuen legen, dann
  ./openbuch.sh wiederherstellen
 ============================================================
 E
+  { [ -t 0 ] && [ -t 1 ] && ! blatt_bestaetigt; } || return 0
+  while :; do
+    printf 'Sind die Schlüssel außerhalb dieses Rechners gespeichert? [ja/später] '
+    antwort=
+    read -r antwort || true
+    case "$antwort" in
+      ja) break ;;
+      '' | später | spaeter | nein) return 0 ;;
+    esac
+  done
+  setzen OPENBUCH_NOTFALLBLATT "$(date +%Y-%m-%d)_$(blatt_summe)"
 }
 
 [ -f .env ] && [ -f compose.yml ] || fehler "Hier liegt keine Installation von OpenBuch ($(pwd)). Neu einrichten: $DOKU/schnellstart.md"
 
 case "${1:-}" in
   start | stop | sichern | update | zurueck | wiederherstellen) docker_finden && sperren ;;
-  status) docker_finden ;;
+  status | link) docker_finden ;;
+esac
+case "${1:-}" in
+  sichern | update | wiederherstellen) ! rueckweg_offen || fehler "Der Weg zurück zur Version vor dem Update ist nicht fertig. Erst: ./openbuch.sh zurueck" ;;
 esac
 case "${1:-}" in
   start) starten ;;
@@ -402,6 +522,7 @@ case "${1:-}" in
   update) aktualisieren "${2:-}" ;;
   zurueck) zuruecknehmen ;;
   wiederherstellen) wiederherstellen "${2:-}" ;;
+  link) if konto_da; then sag "Es gibt schon ein Konto: $(adresse)"; else link_zeigen; fi ;;
   notfallblatt) notfallblatt ;;
   *) hilfe ;;
 esac

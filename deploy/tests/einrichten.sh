@@ -1,6 +1,8 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # deploy/einrichten.sh und deploy/openbuch.sh mit echten Containern: einrichten, noch einmal aufrufen, sichern, Update,
 # ein Update, das nach der Migration scheitert, mit dem Weg zurück, Zurücknehmen und Umzug auf einen „neuen Rechner“.
+# Läuft als normaler Benutzer, der docker aufrufen darf: Als root fiele nicht auf, wenn er den Ordner sicherung nicht lesen
+# kann.
 #
 #   bash deploy/tests/einrichten.sh <präfix> <tag>    etwa ghcr.io/codextde 0.20.0-amd64
 #
@@ -28,8 +30,7 @@ aufraeumen() {
   fi
   docker rm -fv "$projekt-registry" > /dev/null 2>&1 || true
   docker images --format '{{.Repository}}:{{.Tag}}' | grep "^$registry/" | xargs docker image rm > /dev/null 2>&1 || true
-  # Die Sicherung schreibt der Container als root
-  rm -rf "$arbeit" 2> /dev/null || docker run --rm -v "$arbeit:/arbeit" --entrypoint sh "$praefix/openbuch-backup:$tag" -c 'rm -rf /arbeit/*' || true
+  rm -rf "$arbeit"
 }
 trap aufraeumen EXIT
 
@@ -65,17 +66,37 @@ for v in 1.0.0 1.1.0 1.2.0; do
 done
 docker images --format '{{.Repository}}:{{.Tag}}' | grep "^$registry/" | xargs docker image rm > /dev/null
 
+# grep ohne -q hinter openbuch.sh: -q hört beim ersten Treffer auf, und das Skript bräche an der geschlossenen Pipe ab
+
+# Was jemand in seiner Shell stehen hat, gilt nie für die Installation: Docker Compose zöge es der .env vor
+export ANTHROPIC_API_KEY=aus-der-shell AWS_ACCESS_KEY_ID=aus-der-shell RESTIC_PASSWORD=aus-der-shell ENCRYPTION_KEY=aus-der-shell
+export OPENBUCH_VERSION=0.0.1 COMPOSE_PROFILES=restore
+compose_env() { sed -n "s/^$1=//p" .env; }
+
 export OPENBUCH_QUELLE="file://$arbeit/quelle" OPENBUCH_REGISTRY="$registry" OPENBUCH_PROJEKT="$projekt" OPENBUCH_PORT="$port"
 einrichten() { sh -s -- --lokal --version 1.0.0 --ohne-fragen "$@" < "$deploy/einrichten.sh"; }
 
 einrichten --ordner "$installation" | tee "$arbeit/erster-lauf.txt"
 cd "$installation"
 gesund
-grep -Eq "^  http://localhost:$port/setup#code=[0-9a-f]{24}$" "$arbeit/erster-lauf.txt"
-test "$(grep -Ec '^ (ENCRYPTION_KEY|AUTH_SECRET|RESTIC_PASSWORD)=.{44}$' "$arbeit/erster-lauf.txt")" = 3
+# Die Ausgabe hier ist kein Terminal: keine Schlüssel und kein Einrichtungscode, nur wie man sie bekommt
+for s in ENCRYPTION_KEY AUTH_SECRET RESTIC_PASSWORD HABEN_SETUP_CODE; do
+  wert="$(compose_env "$s")"
+  test -n "$wert"
+  if grep -qF "$wert" "$arbeit/erster-lauf.txt"; then exit 1; fi
+done
+grep -q "openbuch.sh link" "$arbeit/erster-lauf.txt"
+./openbuch.sh link | grep -E "^  http://localhost:$port/setup#code=[0-9a-f]{24}$" > /dev/null
+test "$(./openbuch.sh notfallblatt | grep -Ec '^ (ENCRYPTION_KEY|AUTH_SECRET|RESTIC_PASSWORD)=.{44}$')" = 3
 test "$(sql "SELECT rolsuper OR rolcreatedb OR rolcreaterole FROM pg_roles WHERE rolname = 'haben_app'")" = f
 docker compose exec -T app sh -c 'case "$DATABASE_URL" in postgres://haben_app:*) ;; *) exit 1 ;; esac' < /dev/null
 pruefe "eingerichtet, gesund, mit Link, Notfallblatt und eingeschränkter Datenbankrolle"
+
+test -z "$(docker compose exec -T app printenv ANTHROPIC_API_KEY < /dev/null)"
+test -z "$(docker compose exec -T backup printenv AWS_ACCESS_KEY_ID < /dev/null)"
+test "$(docker compose exec -T backup printenv RESTIC_PASSWORD < /dev/null)" = "$(compose_env RESTIC_PASSWORD)"
+test "$(docker compose exec -T app printenv HABEN_ENCRYPTION_KEY < /dev/null)" = "$(compose_env ENCRYPTION_KEY)"
+pruefe "nichts aus der Shell kommt in die Container"
 
 cp .env "$arbeit/env-vorher"
 einrichten --ordner "$installation" > /dev/null
@@ -91,12 +112,13 @@ sql "CREATE TABLE probe (n int); INSERT INTO probe VALUES (1); GRANT SELECT ON p
 docker compose exec -T app sh -c 'echo Beleg > /var/lib/haben/belege/probe.txt' < /dev/null
 ./openbuch.sh sichern
 test -s sicherung/config
-pruefe "Backup im Ordner sicherung"
+test -z "$(find sicherung ! -user "$(id -un)")"
+pruefe "Backup im Ordner sicherung, lesbar für den Besitzer"
 
 ./openbuch.sh update 1.1.0
 gesund
 test "$(version)" = 1.1.0
-tail -n 1 compose.yml | grep -qx '# Vorlage 1.1.0'
+test "$(tail -n 1 compose.yml)" = '# Vorlage 1.1.0'
 test "$(docker inspect -f '{{.Config.Image}}' "$(docker compose ps -q app)")" = "$registry/openbuch:1.1.0"
 test "$(sql 'SELECT n FROM probe')" = 1
 pruefe "Update auf 1.1.0"
@@ -113,7 +135,7 @@ cat "$arbeit/kaputt.txt"
 grep -q "OpenBuch 1.1.0 läuft wieder, mit allen Daten" "$arbeit/kaputt.txt"
 gesund
 test "$(version)" = 1.1.0
-tail -n 1 compose.yml | grep -qx '# Vorlage 1.1.0'
+test "$(tail -n 1 compose.yml)" = '# Vorlage 1.1.0'
 test "$(sql 'SELECT string_agg(n::text, $$,$$ ORDER BY n) FROM probe')" = 1,2
 test "$(sql "SELECT to_regclass('kaputt') IS NULL")" = t
 test "$(docker compose exec -T app cat /var/lib/haben/belege/probe.txt < /dev/null)" = Beleg
@@ -129,13 +151,51 @@ sql "INSERT INTO probe VALUES (3)" > /dev/null
 ./openbuch.sh sichern > /dev/null
 if printf 'nein\n' | ./openbuch.sh zurueck > /dev/null 2>&1; then exit 1; fi
 gesund
-printf 'ja\n' | ./openbuch.sh zurueck
+# Der Bestand eines neueren PostgreSQL, wie ihn ein Update hinterlässt
+neueres=/var/lib/postgresql/data/99
+docker compose exec -T db sh -c "mkdir -p $neueres/docker && echo 99 > $neueres/docker/PG_VERSION" < /dev/null
+# Das Einspielen scheitert: Die alte Version darf mit den neuen Daten nicht starten, auch nicht auf Zuruf
+cp .vorher/stand "$arbeit/stand"
+echo 00000000 > .vorher/stand
+if printf 'ja\n' | ./openbuch.sh zurueck > "$arbeit/rueckweg.txt" 2>&1; then exit 1; fi
+for befehl in start sichern "update 1.2.0"; do
+  # shellcheck disable=SC2086 # Befehl und Version
+  if ./openbuch.sh $befehl > "$arbeit/$befehl.txt" 2>&1; then exit 1; fi
+done
+if einrichten --ordner "$installation" > /dev/null 2>&1; then exit 1; fi
+if gesund 2> /dev/null; then exit 1; fi
+./openbuch.sh status | grep "Der Weg zurück ist nicht fertig, weiter mit ./openbuch.sh zurueck" > /dev/null
+cp "$arbeit/stand" .vorher/stand
+pruefe "Weg zurück gescheitert: OpenBuch bleibt aus, bis er zu Ende ist"
+
+./openbuch.sh start | tee "$arbeit/zurueck.txt"
 gesund
+test ! -e .vorher
+docker compose exec -T db test ! -e "$neueres" < /dev/null
 test "$(version)" = 1.0.0
 test "$(sql 'SELECT string_agg(n::text, $$,$$ ORDER BY n) FROM probe')" = 1,2
 test "$(docker compose exec -T backup restic snapshots --tag haben-verworfen --json < /dev/null | jq length)" = 1
+spaeter="$(sed -n 's/.*update 1.1.0 && .*wiederherstellen \([0-9a-f]*\)$/\1/p' "$arbeit/zurueck.txt")"
+docker compose exec -T backup restic cat snapshot "$spaeter" < /dev/null > /dev/null
 docker compose exec -T backup restore-check.sh < /dev/null
-pruefe "Update zurückgenommen, der spätere Stand ist aussortiert, Test-Restore besteht"
+test -z "$(find sicherung ! -user "$(id -un)")"
+pruefe "Update zurückgenommen, der spätere Stand ist aussortiert und auffindbar, Test-Restore besteht"
+
+./openbuch.sh update 1.1.0 > /dev/null
+printf 'ja\n' | ./openbuch.sh wiederherstellen "$spaeter" > /dev/null
+test "$(sql 'SELECT string_agg(n::text, $$,$$ ORDER BY n) FROM probe')" = 1,2,3
+printf 'ja\n' | ./openbuch.sh zurueck > /dev/null
+test "$(version) $(sql 'SELECT string_agg(n::text, $$,$$ ORDER BY n) FROM probe')" = "1.0.0 1,2"
+pruefe "mit den angezeigten Befehlen wieder zum späteren Stand und noch einmal zurück"
+
+# Belegdateien verschlüsseln: Der Schlüssel kommt auf das Notfallblatt, und start erinnert daran
+sed -i.alt "s/^OPENBUCH_NOTFALLBLATT=.*/OPENBUCH_NOTFALLBLATT=2026-01-01_1/" .env && rm .env.alt
+echo "STORAGE_ENCRYPTION_KEY=$(head -c 32 /dev/urandom | base64)" >> .env
+./openbuch.sh start | grep "openbuch.sh notfallblatt" > /dev/null
+./openbuch.sh notfallblatt | grep -xF " STORAGE_ENCRYPTION_KEY=$(compose_env STORAGE_ENCRYPTION_KEY)" > /dev/null
+sed -i.alt "/^STORAGE_ENCRYPTION_KEY=/d" .env && rm .env.alt
+./openbuch.sh start > /dev/null
+pruefe "neuer Schlüssel für Belegdateien steht auf dem Notfallblatt"
 ./openbuch.sh status
 docker compose down > /dev/null 2>&1
 
