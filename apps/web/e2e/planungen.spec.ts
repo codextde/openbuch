@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
-import { SESSION, YEAR } from "./daten.ts";
+import { currentDay, SESSION, YEAR } from "./daten.ts";
 import { axeVerstoesse } from "./einrichtung.ts";
 import { HANDY } from "./kopfzeile.ts";
 import { pickOption } from "./pick-option.ts";
@@ -91,14 +91,49 @@ test("Planung von Hand: leer beginnen, Jahresbetrag verteilen, eigene Position, 
   await expect(page.getByRole("button", { name: "Leer beginnen" })).toBeVisible();
 });
 
+/** Bucht einen Kursverlust im letzten vollen Monat, übernimmt ihn in den Vorschlag und storniert danach: Der Grundbestand hat nichts Geschätztes */
+async function mitGeschaetztem(page: Page, arbeit: () => Promise<void>) {
+  const text = "Kursdifferenz für die Veränderung je Kostenart";
+  const [jahr, monat] = currentDay().split("-").map(Number) as [number, number];
+  await gehe(page, "/buchungen/neu");
+  const form = page.getByRole("form", { name: "Manuelle Buchung" });
+  await form.getByLabel("Datum").fill(new Date(Date.UTC(jahr, monat - 2, 15)).toISOString().slice(0, 10));
+  await form.getByLabel("Buchungstext").fill(text);
+  await form.getByLabel("Konto Zeile 1").fill("2150");
+  await form.getByLabel("Soll Zeile 1").fill("120,00");
+  await form.getByLabel("Konto Zeile 2").fill("2660");
+  await form.getByLabel("Haben Zeile 2").fill("120,00");
+  await form.getByRole("button", { name: "Buchen" }).click();
+  await expect(page.getByRole("row", { name: new RegExp(text) })).toBeVisible();
+  const buchung = page.url();
+  try {
+    await gehe(page, `/auswertungen/planung?jahr=${JAHR}`);
+    await page.getByRole("button", { name: "Sonstiger neutraler Aufwand übernehmen" }).click();
+    await arbeit();
+  } finally {
+    await gehe(page, buchung);
+    await page
+      .getByRole("row", { name: new RegExp(text) })
+      .getByRole("button", { name: "Buchungszeilen anzeigen" })
+      .click();
+    await page.getByRole("button", { name: `${text} stornieren` }).click();
+    await mitServerAufrufen(page, () => page.getByRole("dialog").getByRole("button", { name: "Stornieren" }).click());
+  }
+}
+
 test("Planung: Veränderung je Kostenart eintragen und zurücksetzen", async ({ page }) => {
-  await gehe(page, `/auswertungen/planung?jahr=${JAHR}`);
-  await page.getByText("Veränderung je Kostenart", { exact: true }).first().click();
-  const feld = page.getByRole("textbox", { name: /^Veränderung .+ in %$/ }).first();
-  await feld.fill("12,5");
-  await mitServerAufrufen(page, () => feld.press("Enter"));
-  await expect(page).toHaveURL(/raten=/);
-  await expect(feld).toHaveValue("12,5");
-  await mitServerAufrufen(page, () => page.getByRole("button", { name: "Zurücksetzen" }).click());
-  await expect(feld).toHaveValue("");
+  await mitGeschaetztem(page, async () => {
+    const zeile = page.getByRole("table", { name: `Vorschlag ${JAHR}`, exact: true }).getByRole("row", { name: /^Zinsen und sonstige Aufwendungen/ });
+    await expect(zeile).toContainText("120,00 €");
+    await page.getByRole("heading", { name: "Veränderung je Kostenart" }).click();
+    const feld = page.getByRole("textbox", { name: "Veränderung Sonstiger neutraler Aufwand in %" });
+    await feld.fill("12,5");
+    await mitServerAufrufen(page, () => feld.press("Enter"));
+    await expect(page).toHaveURL(/raten=/);
+    await expect(feld).toHaveValue("12,5");
+    await expect(zeile).toContainText("135,00 €");
+    await mitServerAufrufen(page, () => page.getByRole("button", { name: "Zurücksetzen" }).click());
+    await expect(feld).toHaveValue("");
+    await expect(zeile).toContainText("120,00 €");
+  });
 });

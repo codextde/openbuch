@@ -9,13 +9,13 @@ import {
   kategorieArt,
   kategorieFehler,
   kategoriePosting,
-  nullsatzTagFehler,
   kategorieAnzeige,
   kategorienMitKonto,
   kategorieText,
   kategorieVorschlag,
   type KategorieAngabe,
 } from "./direkt-kategorie.ts";
+import { nullsatzTagFehler } from "./nullsatz.ts";
 
 /*
  * Direkt buchen mit Kategorie und Steuersatz (Roadmap Platz 1, #324): ein Bankumsatz ohne Beleg auf eine Einnahme- oder

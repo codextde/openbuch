@@ -2,6 +2,7 @@ import { classifyTurnover, type Section4Provision } from "./gesamtumsatz.ts";
 import { kontoImBuchungsjahr } from "./kontenaenderungen.ts";
 import { taxIncluded, type BasisPoints, type Cents } from "./money.ts";
 import { LAND_DE } from "./laenderpaket.ts";
+import { NULLSATZ_KATEGORIE, nullsatzFehler } from "./nullsatz.ts";
 import { outgoingTaxIssues } from "./outgoing-tax-policy.ts";
 import {
   ACCOUNT_NAMES,
@@ -32,8 +33,6 @@ import { istSphaerenEinnahme, SPHAEREN_EINNAHMEN, type SphaerenEinnahme } from "
  * - Für steuerfreie Umsätze nach § 4 Nr. 8–29 besteht die Rechnungspflicht nach § 14 Abs. 2 Satz 2 UStG nicht.
  *   https://www.gesetze-im-internet.de/ustg_1980/__14.html
  *   Bei der Direktbuchung nur inländische steuerfreie Umsätze ohne Vorsteuerabzug, dafür die Vorschrift ausdrücklich erfassen.
- * - Erlöse zu 0 % (ST-065): Lieferung und Installation von Photovoltaikanlagen (§ 12 Abs. 3 UStG), Kz 87 wie bei einer Rechnung zu
- *   0 %; den Satz gibt es für Leistungen ab 2023. Eine eigene Kategorie, weil „Erlöse“ zu 0 % die der Kleinunternehmer sind.
  * - Sonstige betriebliche Erträge (#2347): steuerpflichtige Erträge außerhalb der Umsatzerlöse. Steuer wie bei „Erlöse“,
  *   gebucht auf SKR03 8603 bzw. SKR04 4830. Als Kleinunternehmer nicht angeboten.
  * - Nicht steuerbare Einnahme (#1131): Echter Schadenersatz ist kein Entgelt, es fehlt am Leistungsaustausch (UStAE 1.3
@@ -61,10 +60,7 @@ export const EINNAHME_KATEGORIEN = {
     label: "Steuerfreie Erlöse (§ 4 Nr. 8–29 UStG)",
     hint: "Inländische steuerfreie Umsätze ohne Vorsteuerabzug, z. B. Heilbehandlung oder Unterricht",
   },
-  nullsatz: {
-    label: "Erlöse zu 0 % (Photovoltaik, § 12 Abs. 3 UStG)",
-    hint: "Lieferung oder Installation einer Photovoltaikanlage samt Speicher an den Betreiber",
-  },
+  nullsatz: NULLSATZ_KATEGORIE,
   sonstigeErtraege: {
     label: "Sonstige betriebliche Erträge",
     hint: "Steuerpflichtige Erträge außerhalb der Umsatzerlöse, z. B. eine gelegentliche Dienstleistung neben dem Hauptgeschäft",
@@ -220,10 +216,7 @@ export function kategorieFehler(angabe: KategorieAngabe, kleinunternehmer: boole
   if (istNichtSteuerbareDirekteinnahme(angabe.kategorie)) {
     return angabe.steuersatz === 0 ? null : "Eine nicht steuerbare Einnahme hat keine Umsatzsteuer.";
   }
-  if (angabe.kategorie === "nullsatz") {
-    if (kleinunternehmer) return "Als Kleinunternehmer buchst du auch Photovoltaik als „Erlöse“ ohne Steuer (§ 19 UStG).";
-    return angabe.steuersatz === 0 ? null : "Erlöse nach § 12 Abs. 3 UStG haben den Steuersatz 0 %.";
-  }
+  if (angabe.kategorie === "nullsatz") return nullsatzFehler(angabe.steuersatz, kleinunternehmer);
   if (kleinunternehmer && angabe.kategorie === "sonstigeErtraege") {
     return "Als Kleinunternehmer lassen sich sonstige betriebliche Erträge hier nicht buchen.";
   }
@@ -233,11 +226,6 @@ export function kategorieFehler(angabe: KategorieAngabe, kleinunternehmer: boole
   }
   if (!(DIREKT_STEUERSAETZE as readonly number[]).includes(angabe.steuersatz)) return "Der Steuersatz muss 19 % oder 7 % sein.";
   return null;
-}
-
-/** Den Steuersatz 0 % nach § 12 Abs. 3 UStG gibt es erst für Leistungen ab 2023; null = passt */
-export function nullsatzTagFehler(tag: string): string | null {
-  return tag < "2023-01-01" ? "Den Steuersatz 0 % für Photovoltaik gibt es erst seit dem 01.01.2023 (§ 12 Abs. 3 UStG)." : null;
 }
 
 /** Netto und Steuer im Betrag (Vorzeichen wie auf dem Konto); Ausgaben und Kleinunternehmer ohne Steuer */
@@ -283,10 +271,9 @@ export function kategoriePosting(
     lines.push(erfolg(accounts.sonstigeErtraege, amount, false, null));
   } else if (angabe.kategorie === "steuerfrei") {
     lines.push(erfolg(eigenes ?? accounts.erloeseSonder.steuerfrei, amount, false, "Steuerfrei"));
-  } else if (angabe.kategorie === "nullsatz") {
-    lines.push(erfolg(accounts.erloeseNullsatz, amount, false, "USt0"));
   } else if (angabe.steuersatz === 0) {
-    lines.push(erfolg(eigenes ?? accounts.erloeseSonder.kleinunternehmer, amount, false, "KU"));
+    const nullsatz = angabe.kategorie === "nullsatz";
+    lines.push(erfolg(eigenes ?? (nullsatz ? accounts.erloeseNullsatz : accounts.erloeseSonder.kleinunternehmer), amount, false, nullsatz ? "USt0" : "KU"));
   } else {
     const rate = angabe.steuersatz as (typeof DIREKT_STEUERSAETZE)[number];
     const { base, tax } = kategorieAnteil(angabe, amount);
@@ -307,9 +294,8 @@ export function kategorieText(angabe: KategorieAngabe): string {
     const vorschrift = angabe.exemption;
     return vorschrift ? `Steuerfreie Erlöse (§ 4 Nr. ${vorschrift.number}${vorschrift.letter ? ` ${vorschrift.letter}` : ""})` : "Steuerfreie Erlöse";
   }
-  if (angabe.kategorie === "nullsatz") return "Erlöse 0 % (§ 12 Abs. 3 UStG)";
   const label = EINNAHME_KATEGORIEN[angabe.kategorie].label;
-  if (angabe.kategorie === "kartenCashback" || istSphaerenEinnahme(angabe.kategorie)) return label;
+  if (angabe.kategorie === "kartenCashback" || angabe.kategorie === "nullsatz" || istSphaerenEinnahme(angabe.kategorie)) return label;
   return angabe.steuersatz === 0 ? `${label} (Kleinunternehmer)` : `${label} ${angabe.steuersatz / 100} %`;
 }
 
