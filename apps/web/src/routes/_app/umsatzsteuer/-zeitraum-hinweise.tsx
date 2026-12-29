@@ -1,4 +1,4 @@
-import { isZmJahr, periodKey } from "@haben/core";
+import { istZmMonat, isZmJahr, periodKey } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { EricHinweis } from "../../../components/EricHinweis.tsx";
@@ -33,7 +33,7 @@ export function ZeitraumHinweise({ data }: { data: PageData }) {
       inhalt: (
         <>
           {data.figures.kz41 !== 0 ? "Leistungen und Lieferungen ins EU-Ausland (Kz 21, 41)" : "Leistungen ins EU-Ausland (Kz 21)"} meldest du{" "}
-          {isZmJahr(data.zmZeitraum) ? "einmal im Jahr" : "je Quartal"} zusätzlich dem BZSt.{" "}
+          {isZmJahr(data.zmZeitraum) ? "einmal im Jahr" : istZmMonat(data.zmZeitraum) ? "monatlich" : "je Quartal"} zusätzlich dem BZSt.{" "}
           <Link to="/umsatzsteuer/zm/$quartal" params={{ quartal: periodKey(data.zmZeitraum) }}>
             Zur Zusammenfassenden Meldung
           </Link>
