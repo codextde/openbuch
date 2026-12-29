@@ -234,7 +234,7 @@ async function lohnlauf(tx: Tx, year: number, month: number, zahltag: string): P
 export async function abrechnen(actor: string, input: z.input<typeof abrechnenSchema>) {
   const { year, month, zahltag } = abrechnenSchema.parse(input);
   return withActor(actor, async (tx) => {
-    // Zuerst die Zeilen sperren, dann schreiben (Reihenfolge der Sperren, docs/architektur.md)
+    // Zuerst die Zeilen sperren, dann schreiben (Reihenfolge der Sperren, docs/architektur-ablauf.md)
     const employees = await beschaeftigteImMonat(year, month, tx, true);
     const land = await bundesland(tx);
     const payslips = await payslipsImMonat(year, month, tx);
