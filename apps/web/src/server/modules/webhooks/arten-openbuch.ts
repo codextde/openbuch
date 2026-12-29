@@ -46,6 +46,6 @@ export const OPENBUCH_EREIGNISSE = {
   },
   "bank.umsatz_neu": { label: "Neuer Bankumsatz", gruppe: "Bank", pfad: "bankumsaetze", recht: "bank:lesen" },
   "elster.gesendet": { label: "An ELSTER übermittelt", gruppe: "Steuern", pfad: "elster", recht: "elster:lesen" },
-  "token.laeuft_ab": { label: "API-Token läuft in 30 oder 7 Tagen ab", gruppe: "API-Tokens", pfad: "token", recht: "webhooks:verwalten", ohneId: true },
-  "token.widerrufen": { label: "API-Token widerrufen", gruppe: "API-Tokens", pfad: "token", recht: "webhooks:verwalten", ohneId: true },
+  "token.laeuft_ab": { label: "API-Token läuft in 30 oder 7 Tagen ab", gruppe: "Token", pfad: "token", recht: "webhooks:verwalten", ohneId: true },
+  "token.widerrufen": { label: "API-Token widerrufen", gruppe: "Token", pfad: "token", recht: "webhooks:verwalten", ohneId: true },
 } as const;
