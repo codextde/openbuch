@@ -24,7 +24,8 @@ const GEFRAGT_BEI: readonly { durch: string; funktion: RegExp; recht: Bereich | 
   { durch: "useInvoiceEditorArticles", funktion: /^articles:/, recht: "kontakte", bei: "components/InvoiceEditorLineRow.tsx" },
   { durch: "useInvoiceEditorFinalize", funktion: /^invoice-finalize:/, recht: "festschreiben", bei: "components/InvoiceEditorActions.tsx" },
   { durch: "useVoranmeldungAktionen", funktion: /^vat:submit/, recht: "elster", bei: "components/ElsterSubmit.tsx" },
-  { durch: "AbbuchungsreihenKarte", funktion: /^dauerbelege:dismiss/, recht: "buchen", bei: "components/Abbuchungsreihe.tsx" },
+  { durch: "AllocationPanel", funktion: /^dauerbelege:bookAndAllocate/, recht: "buchen", bei: "openbuch/rechte/umsatz-detail.ts" },
+  { durch: "useAblehnen", funktion: /^dauerbelege:dismiss/, recht: "buchen", bei: "components/Abbuchungsreihe.tsx" },
   { durch: "ZuordnungVorschau", funktion: /^(belegseiten|openbuch-belege:getERechnung)/, recht: "belege", bei: "routes/_app/-bank-zuordnung-vorschau.tsx" },
   // Trennen, neu verbinden und Konten wählen stehen im Menü des Kontos
   {

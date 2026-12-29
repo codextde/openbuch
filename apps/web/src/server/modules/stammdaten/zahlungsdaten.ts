@@ -1,5 +1,6 @@
 import { compactIban, isValidIban } from "@haben/core";
 import { db, schema } from "../../db/index.ts";
+import { paymentTerms } from "../../db/openbuch/zahlungsbedingungen.ts";
 import { UserError } from "../../errors.ts";
 import type { KontoRechte } from "../../rechte/konto.ts";
 import { type CompanyInput, loadCompany } from "./company.ts";
@@ -36,12 +37,14 @@ function ibansIn(wert: unknown): Set<string> {
 
 /**
  * Texte und Gestaltung, die auf jeder Rechnung stehen: Ohne Inhaber zu sein trägt niemand dort eine IBAN ein, die nicht schon in
- * den Firmendaten, einem Markenprofil oder den weiteren Bankverbindungen steht. Sonst wäre die Sperre oben mit einem Satz umgangen.
+ * den Firmendaten, einem Markenprofil, den weiteren Bankverbindungen oder einem dieser Texte steht. Sonst wäre die Sperre oben mit
+ * einem Satz umgangen.
  */
 export async function keineFremdeIban(user: KontoRechte, eingabe: unknown): Promise<void> {
   if (user.konto === "inhaber") return;
   const neu = ibansIn(eingabe);
   if (neu.size === 0) return;
-  const bekannt = ibansIn([await loadCompany(), await db.select().from(schema.letterheadProfiles), await db.select().from(schema.bankverbindungen)]);
+  const tabellen = [schema.letterheadProfiles, schema.bankverbindungen, schema.textBlocks, paymentTerms];
+  const bekannt = ibansIn([await loadCompany(), ...(await Promise.all(tabellen.map((tabelle) => db.select().from(tabelle))))]);
   if ([...neu].some((iban) => !bekannt.has(iban))) throw new UserError("Eine andere IBAN trägt nur ein Inhaber ein, auch in Texten.");
 }

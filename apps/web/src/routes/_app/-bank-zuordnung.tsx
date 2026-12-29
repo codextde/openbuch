@@ -37,13 +37,11 @@ import { type Gebuehr, type Optionen, useEnterOrdnetZu, useZuordnung, type Zuord
 import { aktiveKontovorgabe, BankKostenstellenWahl, mitKostenstellenWahl } from "./-bank-kostenstellen.tsx";
 import { DocumentThumbnail, linkedDocument } from "./-bank-zuordnung-miniatur.tsx";
 import { HauptAktion, useFokusImPanel, useWege } from "./-bank-zuordnung-wege.tsx";
-import { useRecht } from "../../openbuch/rechte/use-recht.tsx";
-import { useMemo } from "react";
 
 const bankRoute = getRouteApi("/_app/bank");
 
 export function AllocationPanel({
-  detail: geladen,
+  detail,
   nextOpenId,
   gebuehr,
   naechster,
@@ -56,9 +54,6 @@ export function AllocationPanel({
   naechster: (() => void) | null;
   laedt: boolean;
 }) {
-  // Der Vorschlag aus einem Dauerbeleg bucht den Beleg gleich mit
-  const bucht = useRecht("buchen");
-  const detail = useMemo(() => (bucht ? geladen : { ...geladen, dauerbelege: [] }), [bucht, geladen]);
   const { accounts, kostenstellen, allAccounts } = bankRoute.useLoaderData();
   const konto = accounts.find((a) => a.id === detail.transaction.bankAccountId);
   const z = useZuordnung(detail, { ...optionen, kostenstellen, kostenVorgabe: aktiveKontovorgabe(kostenstellen, konto) }, nextOpenId, gebuehr, laedt);

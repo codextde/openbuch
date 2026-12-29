@@ -55,7 +55,7 @@ Was jemand verdient, sieht nur, wer das Recht **Lohn** hat. Ohne es fehlt in Buc
 
 > Bankumsätze zeigen, was die Bank geliefert hat. Steht ein Name im Verwendungszweck einer Gehaltsüberweisung, sieht ihn jeder mit dem Recht „Bank“.
 
-**Nur für Inhaber** bleiben Bankkonten und Bankverbindungen samt IBAN und Zahlungslink auf den Rechnungen, eigene Layouts und Briefpapier als Datei, die persönlichen Steuerdaten, Beschlussvorlagen, das Kalenderabo der Fristen, die Anbieter für [Online-Zahlungen](kundenportal-bezahlen.md), das ELSTER-Zertifikat, der Mailversand, Schnittstellen und Tokens, Import, Backup und Betrieb, Ausschüttungen und andere Inhaber. Texte auf Rechnungen darf ändern, wer „Einstellungen“ hat, dort aber keine andere IBAN eintragen als die aus den Firmendaten.
+**Nur für Inhaber** bleiben Bankkonten und Bankverbindungen samt IBAN und Zahlungslink auf den Rechnungen, eigene Layouts und Briefpapier als Datei, die persönlichen Steuerdaten, Beschlussvorlagen, das Kalenderabo der Fristen, die Anbieter für [Online-Zahlungen](kundenportal-bezahlen.md), das ELSTER-Zertifikat, der Mailversand, Schnittstellen und Tokens, Import, Backup und Betrieb, Ausschüttungen und andere Inhaber. In Belegtexte, Fußzeile, Zahlungsbedingungen und Textbausteine trägt sonst niemand eine IBAN ein, die ein Inhaber nicht schon hinterlegt hat.
 
 ## Steuerberatung
 

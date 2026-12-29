@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { FUNKTIONEN } from "../../rechte/zuordnung.ts";
 
 const firma = { bank: "DKB", iban: "DE02120300000000202051", bic: "BYLADEM1001", kontoinhaber: "", glaeubigerId: "", zahlungslink: "" };
 vi.mock("./company.ts", () => ({ loadCompany: async () => firma }));
@@ -49,5 +51,22 @@ describe("IBAN in Texten und Gestaltung", () => {
     "Zahlbar innerhalb von 14 Tagen ohne Abzug.",
   ])("erlaubt eigene Konten und andere Texte: %s", async (satz) => {
     await expect(keineFremdeIban(mitarbeiter, text(satz))).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ["company", "saveCompany"],
+    ["company", "saveBelegtext"],
+    ["logo", "saveLetterheadDesign"],
+    ["markenprofile", "createMarkenprofil"],
+    ["markenprofile", "updateMarkenprofil"],
+    ["openbuch-zahlungsbedingungen", "saveZahlungsbedingung"],
+    ["text-blocks", "saveTextBlock"],
+  ])("prüft jede Funktion, deren Text auf neuen Rechnungen steht: %s:%s", (datei, name) => {
+    const code = readFileSync(new URL(`../../functions/${datei}.ts`, import.meta.url), "utf8");
+    expect(code.match(new RegExp(`export const ${name} = [\\s\\S]*?\\n {2}\\}\\);`))?.[0]).toContain("await keineFremdeIban(context.user, ");
+  });
+
+  it("Dateien, in denen niemand eine IBAN prüft, lädt nur ein Inhaber hoch", () => {
+    for (const id of ["layouts:uploadLayout", "layouts:replaceLayout", "logo:uploadBackground"]) expect(FUNKTIONEN[id], id).toBe("inhaber");
   });
 });
