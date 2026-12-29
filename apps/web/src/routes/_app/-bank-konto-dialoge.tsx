@@ -5,7 +5,7 @@ import type { Data } from "./-bank-daten.ts";
 import { ImporteDialog } from "./-bank-importe.tsx";
 import { useVonHand } from "./-bank-von-hand.tsx";
 
-/** Aktionen am Konto mit eigenem Dialog: Umsatz von Hand, importierte Dateien, Beginn der Buchhaltung; dazu der Weg zu den Regeln */
+/** Aktionen am Konto mit eigenem Dialog: Umsatz von Hand, importierte Dateien, Beginn der Buchhaltung; dazu der Weg zu den Regeln und Töpfen */
 export function useKontoDialoge(data: Data) {
   const navigate = useNavigate({ from: "/bank" });
   const { vonHand, eintragenDialog } = useVonHand(data);
@@ -15,7 +15,12 @@ export function useKontoDialoge(data: Data) {
   const beginnKonto = data.accounts.find((a) => a.id === beginnFuer);
   return {
     vonHand,
-    mehr: { zuRegeln: () => void navigate({ to: "/bank/regeln" }), importe: setImporteFuer, beginn: setBeginnFuer },
+    mehr: {
+      zuRegeln: () => void navigate({ to: "/bank/regeln" }),
+      zuToepfen: () => void navigate({ to: "/bank/toepfe" }),
+      importe: setImporteFuer,
+      beginn: setBeginnFuer,
+    },
     dialoge: (
       <>
         {eintragenDialog}

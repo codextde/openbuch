@@ -37,6 +37,7 @@ import { getMindestbestandWarnung } from "../../server/functions/liquiditaet.ts"
 import { getZahlungshinweise } from "../../server/functions/beleg-zahlung.ts";
 import { getExpiringQuotes } from "../../server/functions/quotes.ts";
 import { getLaufendeVoranmeldung, getOverviewCards } from "../../server/functions/uebersicht.ts";
+import { getFreiesGeld } from "../../server/functions/toepfe.ts";
 import { getOverview } from "../../server/functions/vat.ts";
 import { getErinnerungenAnzahl } from "../../server/functions/zahlungserinnerung.ts";
 import { Zahlungshinweise } from "../../components/Zahlungshinweise.tsx";
@@ -49,7 +50,7 @@ import styles from "../../styles/uebersicht.css?url";
 
 export const Route = createFileRoute("/_app/")({
   loader: async () => {
-    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, laufend, zahlungshinweise] = await Promise.all([
+    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, laufend, zahlungshinweise, frei] = await Promise.all([
       getOverview(),
       getInvoiceSummary(),
       getBackupStatus(),
@@ -60,8 +61,9 @@ export const Route = createFileRoute("/_app/")({
       getErinnerungenAnzahl(),
       getLaufendeVoranmeldung(),
       getZahlungshinweise(),
+      getFreiesGeld(),
     ]);
-    return { ...vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, laufend, zahlungshinweise };
+    return { ...vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, laufend, zahlungshinweise, frei };
   },
   head: () => ({ meta: [{ title: tabTitel("Übersicht") }], links: [diagramm, styles].map((href) => ({ rel: "stylesheet", href })) }),
   component: OverviewPage,
@@ -274,7 +276,9 @@ function OverviewPage() {
   const inhalt: KartenInhalt = {
     geschaeftsentwicklung: leer ? null : <Geschaeftsentwicklung gespeichert={data.karten.find(({ id }) => id === "geschaeftsentwicklung")?.ansicht ?? "bwa"} />,
     kennzahlen: leer ? null : <UebersichtKennzahlen data={data} stand={stand} mitKonto={!kontenSichtbar} />,
-    konten: ohneKonten(data.invoices) ? null : <KontenKarte bank={data.invoices.bank} kasse={data.invoices.kasse} abrufbar={data.invoices.abrufbar} />,
+    konten: ohneKonten(data.invoices) ? null : (
+      <KontenKarte bank={data.invoices.bank} kasse={data.invoices.kasse} abrufbar={data.invoices.abrufbar} frei={data.frei} />
+    ),
     arbeit: nichtsOffen(data.invoices.arbeit, angebote) ? null : <OffeneArbeitKarte arbeit={data.invoices.arbeit} angebote={angebote} mahnwesen={mahnwesen} />,
     voranmeldungen: vatRequired || data.recent.length > 0 ? <LetzteVoranmeldungen data={data} elsterHinweise={elsterHinweise} laufend={data.laufend} /> : null,
     rechnungen: <LetzteRechnungen recent={data.invoices.recent} schreiben={schreiben} />,

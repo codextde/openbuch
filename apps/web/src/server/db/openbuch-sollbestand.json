@@ -738,6 +738,48 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_toepfe",
+        "name": "openbuch_toepfe_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_toepfe_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_toepfe FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_toepfe",
+        "name": "openbuch_toepfe_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_toepfe_no_truncate BEFORE TRUNCATE ON public.openbuch_toepfe FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_topf_bewegungen",
+        "name": "openbuch_topf_bewegungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_topf_bewegungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_topf_bewegungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_topf_bewegungen",
+        "name": "openbuch_topf_bewegungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_topf_bewegungen_no_truncate BEFORE TRUNCATE ON public.openbuch_topf_bewegungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_topf_regeln",
+        "name": "openbuch_topf_regeln_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_topf_regeln_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_topf_regeln FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_topf_regeln",
+        "name": "openbuch_topf_regeln_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_topf_regeln_no_truncate BEFORE TRUNCATE ON public.openbuch_topf_regeln FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_umsatz_ausgeblendet",
         "name": "openbuch_umsatz_ausgeblendet_append_only",
         "enabled": "O",

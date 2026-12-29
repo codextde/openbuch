@@ -56,6 +56,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["bank", "/bank"],
     ["bank-auszuege", "/bank/auszuege"],
     ["bank-regeln", "/bank/regeln"],
+    ["bank-toepfe", "/bank/toepfe"],
     ["bank-verbinden", "/bank/verbinden/stripe"],
     ["bank-verbindungen-weiterleitung", "/bank/verbindungen"],
     ["anlagen", "/anlagen"],

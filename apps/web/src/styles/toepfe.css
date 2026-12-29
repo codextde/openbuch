@@ -1,0 +1,22 @@
+/* Seite „Töpfe“: Karten nebeneinander, der Stand groß */
+.topf-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; align-items: start; }
+.topf { gap: 8px; }
+.topf p { margin: 0; }
+.topf .btn-sm { align-self: flex-start; }
+.topf-stand { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.topf progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.topf-verlauf { list-style: none; margin: 4px 0 0; padding: 0; border-top: 1px solid var(--line-soft); }
+.topf-verlauf li { display: flex; align-items: center; gap: 8px; min-height: 36px; border-bottom: 1px solid var(--line-soft); }
+.topf-verlauf li:last-child { border-bottom: 0; }
+.topf-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topf-verlauf .num { white-space: nowrap; }
+.topf-vorlage { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.topf-vorlage:hover { border-color: var(--accent); }
+.topf-summe { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0; }
+.topf-summe > div { display: flex; flex-direction: column; }
+.topf-summe dd { margin: 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.topf-ueberweisung { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+.topf-ueberweisung .girocode { width: 180px; padding: 12px; background: #fff; border-radius: 8px; }
+.topf-ueberweisung dl { margin: 0; }
+.topf-ueberweisung dt { color: var(--muted); }
+.topf-ueberweisung dd { margin: 0 0 8px; }

@@ -213,6 +213,7 @@ export function kartenAktionen(
     zuAuszuegen,
     zuVerbindungen,
     zuRegeln,
+    zuToepfen,
     importe,
     beginn,
     zuStore,
@@ -229,6 +230,7 @@ export function kartenAktionen(
     zuAuszuegen: (id: string) => void;
     zuVerbindungen: () => void;
     zuRegeln?: () => void;
+    zuToepfen?: () => void;
     /** Importierte Dateien eines Kontos ansehen und zurücknehmen */
     importe?: (id: string) => void;
     /** Tag, ab dem das Konto mit OpenBuch gebucht wird */
@@ -240,7 +242,10 @@ export function kartenAktionen(
     amazon: { konten: Set<string>; starten: (wo: "abschnitt" | "seite") => void; laeuft: boolean } | null;
   },
 ): ActionMenuItem[] {
-  const regeln: ActionMenuItem[] = zuRegeln ? [{ key: "regeln", label: "Regeln für Umsätze", onSelect: zuRegeln }] : [];
+  const regeln: ActionMenuItem[] = [
+    ...(zuRegeln ? [{ key: "regeln", label: "Regeln für Umsätze", onSelect: zuRegeln }] : []),
+    ...(zuToepfen ? [{ key: "toepfe", label: "Töpfe für Steuern und Rücklagen", onSelect: zuToepfen }] : []),
+  ];
   const alle: ActionMenuItem = { key: "verbindungen", label: "Alle Verbindungen", trenner: true, onSelect: zuVerbindungen };
   if (karte === "alle")
     return [

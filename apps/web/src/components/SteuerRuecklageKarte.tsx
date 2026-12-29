@@ -35,6 +35,12 @@ export function SteuerRuecklageKarte({ bericht, heute, rolle }: { bericht: Steue
       <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
         Was du ungefähr für die Steuer zurücklegen solltest: dein Prozentsatz vom Gewinn, abzüglich gezahlter Vorauszahlungen, dazu die offene Umsatzsteuer.
         Eine Schätzung, kein Steuerbescheid: Haben berechnet die Einkommensteuer nicht und bucht hier nichts.
+        {siehtSeite(rolle, "/bank/toepfe") && (
+          <>
+            {" "}
+            Von jeder Einnahme gleich etwas beiseitelegen: <Link to="/bank/toepfe">Töpfe</Link>
+          </>
+        )}
       </p>
       {ergebnis && satz !== null && (
         <>
