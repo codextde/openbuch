@@ -1,4 +1,4 @@
-import { type Arbeitsanteil, type Discount, formatUnitPrice, type ExactPrice } from "@haben/core";
+import { type Arbeitsanteil, type ArticleKind, type Discount, formatUnitPrice, type ExactPrice } from "@haben/core";
 import { useState } from "react";
 import { sameEntry, searchOptions } from "../lib/combobox.ts";
 import { Combobox, type ComboboxOption } from "./Combobox.tsx";
@@ -14,6 +14,8 @@ export interface ArticleOption {
   descriptionEn: string;
   detailEn: string;
   unit: string;
+  /** Lieferung oder sonstige Leistung, für den Hinweis zur Umsatzsteuer bei Kunden im Ausland */
+  kind?: ArticleKind | undefined;
   unitPrice: number;
   /** Preis mit mehr als zwei Nachkommastellen (exact-price.ts), sonst null */
   unitPriceExact?: ExactPrice | null | undefined;

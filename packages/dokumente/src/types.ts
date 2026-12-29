@@ -145,6 +145,8 @@ export interface InvoiceDocumentLine {
   detail?: string;
   /** Artikelnummer des Verkäufers (BT-155), aus dem Artikel übernommen; leer = keine */
   itemNumber?: string;
+  /** GTIN des Artikels (BT-157), nur in der E-Rechnung; leer = keine */
+  gtin?: string;
   quantity: Millis;
   /** Bezeichnung der Einheit auf dem Blatt: fest (UNITS) oder eigene (#748) */
   unit: string;

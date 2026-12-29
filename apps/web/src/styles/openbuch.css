@@ -35,3 +35,23 @@
 .vorgaenge li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; overflow-wrap: anywhere; }
 .vorgaenge li + li { border-top: 1px solid var(--line); }
 .vorgaenge li > .btn { flex: none; }
+
+/* Artikelliste: Die Spalten neben der Bezeichnung wählt man, ihre Breiten kommen aus --artikel-spur */
+.artikel-zeile { grid-template-columns: var(--artikel-spur); padding-block: 8px; }
+.artikel-zeile.head { padding-block: 0; }
+.artikel-zeile > .row-check { margin: 0; }
+.artikel-kopf { display: flex; gap: 16px; }
+.artikel-name { min-width: 0; overflow-wrap: anywhere; }
+.artikel-wert { min-width: 0; overflow-wrap: anywhere; }
+.artikel-aktionen { justify-content: flex-end; flex-wrap: nowrap; }
+.artikel-auswahl { padding-block: 12px; flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.artikel-auswahl > p { margin: 0; }
+@media (max-width: 900px) {
+  .artikel-zeile { grid-template-columns: var(--check-spalte) minmax(0, 1fr) auto; row-gap: 4px; align-items: start; }
+  .artikel-zeile.head > :not(.row-check, .artikel-kopf) { display: none; }
+  .artikel-zeile > .artikel-name, .artikel-zeile > .artikel-wert { grid-column: 2; }
+  .artikel-zeile > .artikel-wert { font-size: 13px; text-align: left; }
+  .artikel-zeile > .artikel-wert::before { content: attr(data-label) ": "; color: var(--muted); }
+  .artikel-zeile > .artikel-wert.leer { display: none; }
+  .artikel-zeile > .artikel-aktionen { grid-column: 3; grid-row: 1; }
+}

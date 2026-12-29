@@ -78,7 +78,7 @@ describe("mapSevPart", () => {
 
   it("nennt Angaben ohne Feld in Haben", () => {
     const result = mapSevPart(part({ pricePurchase: "50.00", stockEnabled: "1", stock: "12" }), piece, []);
-    expect(result).toMatchObject({ ok: true, ignored: ["Einkaufspreis", "Lagerbestand"] });
+    expect(result).toMatchObject({ ok: true, article: { purchasePriceExact: 500_000 }, ignored: ["Lagerbestand"] });
   });
 
   it("verlangt eine Bezeichnung und hält die Längen des Formulars ein", () => {

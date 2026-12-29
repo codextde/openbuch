@@ -231,6 +231,7 @@ export function documentFor(
       description: line.description,
       ...(line.detail ? { detail: line.detail } : {}),
       ...(line.itemNumber ? { itemNumber: line.itemNumber } : {}),
+      ...(line.gtin ? { gtin: line.gtin } : {}),
       quantity: line.quantity,
       unit: line.unit,
       ...(!Object.hasOwn(UNITS, line.unit) && unitCodes[line.unit] ? { unitCode: unitCodes[line.unit] } : {}),

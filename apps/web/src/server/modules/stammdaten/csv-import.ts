@@ -123,6 +123,8 @@ export type ArticleImportRow =
 function articleUpdateInput(input: z.output<typeof articleInputSchema>, mapping: ColumnMapping): z.input<typeof articlePatchSchema> {
   const mapped = (field: string) => mapping[field] !== null && mapping[field] !== undefined;
   return {
+    ...(mapped("gtin") ? { gtin: input.gtin } : {}),
+    ...(mapped("kind") && input.kind ? { kind: input.kind } : {}),
     description: input.description,
     ...(mapped("detail") ? { detail: input.detail } : {}),
     ...(mapped("descriptionEn") ? { descriptionEn: input.descriptionEn } : {}),
@@ -130,6 +132,7 @@ function articleUpdateInput(input: z.output<typeof articleInputSchema>, mapping:
     ...(mapped("unit") ? { unit: input.unit } : {}),
     ...(mapped("netPrice") || mapped("grossPrice") ? { ...storedUnitPrice(input), priceIncludesTax: input.priceIncludesTax } : {}),
     taxRate: input.taxRate,
+    ...(mapped("purchasePrice") ? { purchasePriceExact: input.purchasePriceExact } : {}),
     ...(mapped("note") ? { note: input.note } : {}),
   };
 }
@@ -138,6 +141,8 @@ const samePrice = (input: z.output<typeof articlePatchSchema>, article: Article)
 
 function changedArticleFields(input: z.output<typeof articlePatchSchema>, article: Article): string[] {
   return [
+    input.gtin !== undefined && input.gtin !== article.gtin && "GTIN",
+    input.kind !== undefined && input.kind !== article.kind && "Art",
     input.description !== undefined && input.description !== article.description && "Bezeichnung",
     input.detail !== undefined && input.detail !== article.detail && "Beschreibung",
     input.descriptionEn !== undefined && input.descriptionEn !== article.descriptionEn && "Bezeichnung englisch",
@@ -146,6 +151,7 @@ function changedArticleFields(input: z.output<typeof articlePatchSchema>, articl
     input.unitPrice !== undefined && !samePrice(input, article) && (input.priceIncludesTax === article.priceIncludesTax ? "Preis" : "Preisart und Preis"),
     input.taxRate !== undefined && input.taxRate !== article.taxRate && "Steuersatz",
     input.priceIncludesTax !== undefined && input.priceIncludesTax !== article.priceIncludesTax && samePrice(input, article) && "Preisart",
+    input.purchasePriceExact !== undefined && input.purchasePriceExact !== article.purchasePriceExact && "Einkaufspreis",
     input.note !== undefined && input.note !== article.note && "Notiz",
   ].filter((field): field is string => Boolean(field));
 }

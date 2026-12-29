@@ -1,5 +1,8 @@
 import { ciiXml } from "@speicherstadt/einvoice/cii";
 import { toEInvoiceData } from "./daten.ts";
+import { mitGtin } from "./gtin-xml.ts";
+import { texts } from "./i18n.ts";
+import { eInvoiceLines } from "./paketpositionen.ts";
 import { renderInvoicePdf } from "./pdf.ts";
 import { renderSelfBillingPdf } from "./self-billing.ts";
 import type { InvoiceDocument } from "./types.ts";
@@ -21,12 +24,13 @@ export async function buildEInvoice(doc: InvoiceDocument): Promise<{ xml: string
     throw new Error(`Rechnung ${doc.number} unvollständig: ${problems.join("; ")}`);
   }
   const data = toEInvoiceData(doc);
+  const lines = eInvoiceLines(doc.lines, texts(doc.language), doc.groupedNumbering);
   const visual = doc.selfBilledBy ? renderSelfBillingPdf(doc) : renderInvoicePdf(doc);
 
   if (doc.format === "zugferd") {
-    const xml = ciiXml(data, "factur-x");
+    const xml = mitGtin(ciiXml(data, "factur-x"), lines);
     return { xml, pdf: await embedFacturX(visual, xml, doc.issueDate) };
   }
-  if (doc.format === "xrechnung-cii") return { xml: ciiXml(data, "xrechnung"), pdf: visual };
-  return { xml: ublXml(data), pdf: visual };
+  if (doc.format === "xrechnung-cii") return { xml: mitGtin(ciiXml(data, "xrechnung"), lines), pdf: visual };
+  return { xml: mitGtin(ublXml(data), lines), pdf: visual };
 }

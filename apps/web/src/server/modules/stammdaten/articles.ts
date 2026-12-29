@@ -1,5 +1,7 @@
 import { UserError } from "../../errors.ts";
 import {
+  ARTICLE_KINDS,
+  artikelartNachEinheit,
   type Arbeitsanteil,
   arbeitsanteilColumns,
   arbeitsanteilProblem,
@@ -14,6 +16,7 @@ import {
   LINE_DETAIL_MAX,
   UNIT_LABEL_MAX,
   exactOf,
+  gtinProblem,
   inCents,
   inExactPrice,
   unitPriceFields,
@@ -29,6 +32,7 @@ import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { type Article, artikelspalten, storeArticleExtras } from "../../db/openbuch/artikel.ts";
 import { removeFiles, unusedFiles } from "../../datei-entfernen.ts";
 import { type ArticleImageChange, checkArticleImage, storeArticleImage } from "./article-image.ts";
+import { assertArtikelnummerFrei, gleicheArtikelnummer } from "./artikelnummer.ts";
 import { contactRoleProblem } from "./contacts.ts";
 import { assertKnownUnit } from "./units.ts";
 
@@ -51,6 +55,17 @@ const requiredFields = z
 export const articleInputSchema = z.object({
   number: z.string().trim().max(ITEM_NUMBER_MAX).default(""),
   description: z.string().trim().min(1, "Bezeichnung fehlt").max(500),
+  /** Lieferung oder sonstige Leistung; ohne Angabe nach der Einheit */
+  kind: z.enum(ARTICLE_KINDS).optional(),
+  /** GTIN (EAN) für die E-Rechnung (BT-157); leer = keine */
+  gtin: z
+    .string()
+    .trim()
+    .superRefine((wert, ctx) => {
+      const message = gtinProblem(wert);
+      if (message) ctx.addIssue({ code: "custom", message });
+    })
+    .default(""),
   /** Text unter der Bezeichnung, mehrzeilig; geht beim Einfügen in den Text der Position */
   detail: z.string().trim().max(LINE_DETAIL_MAX).default(""),
   /** Texte für Belege auf Englisch (#2150); leer = die deutschen */
@@ -70,6 +85,8 @@ export const articleInputSchema = z.object({
   arbeitsanteil: z.nullable(arbeitsanteilSchema).default(null),
   /** Namen der Pflichtfelder (#1142): Jede Rechnungsposition mit dem Artikel braucht dazu einen Wert (lib/pflichtfelder.ts) */
   requiredFields: requiredFields.default([]),
+  /** Einkaufspreis netto je Einheit in Zehntausendsteln (exact-price.ts); nur intern, für die Marge */
+  purchasePriceExact: z.nullable(inExactPrice(z.int().min(0, "Der Einkaufspreis ist nie negativ"))).default(null),
   note: z.string().trim().max(1000).default(""),
 });
 
@@ -80,6 +97,7 @@ const articleFields = articleInputSchema.shape;
 export const articlePatchSchema = articleInputSchema
   .extend({
     number: articleFields.number.unwrap(),
+    gtin: articleFields.gtin.unwrap(),
     detail: articleFields.detail.unwrap(),
     descriptionEn: articleFields.descriptionEn.unwrap(),
     detailEn: articleFields.detailEn.unwrap(),
@@ -87,6 +105,7 @@ export const articlePatchSchema = articleInputSchema
     arbeitskosten: articleFields.arbeitskosten.unwrap(),
     arbeitsanteil: articleFields.arbeitsanteil.unwrap(),
     requiredFields: articleFields.requiredFields.unwrap(),
+    purchasePriceExact: articleFields.purchasePriceExact.unwrap(),
     note: articleFields.note.unwrap(),
   })
   .partial()
@@ -136,7 +155,9 @@ export async function createArticle(
 ): Promise<Article> {
   if (image) await checkArticleImage(image);
   return withActor(actor, async (tx) => {
-    const row = await insertArticle(tx, input, await storeArticleImage(tx, image));
+    const column = await storeArticleImage(tx, image);
+    await assertArtikelnummerFrei(tx, input.number);
+    const row = await insertArticle(tx, input, column);
     if (discounts.length) await saveDiscounts(tx, row, discounts);
     return row;
   });
@@ -191,7 +212,7 @@ export async function insertArticle(tx: Tx, input: ArticleInput, image: ImageCol
     .insert(schema.articles)
     .values({ ...values, ...image, ...kostenColumns({ ...values, arbeitsanteil }) })
     .returning();
-  return checkRequiredFields(await storeArticleExtras(tx, row!.id, values));
+  return checkRequiredFields(await storeArticleExtras(tx, row!.id, { ...values, kind: values.kind ?? artikelartNachEinheit(values.unit) }));
 }
 
 async function writeArticle(actor: string, id: string, values: z.output<typeof articlePatchSchema>): Promise<Article | null> {
@@ -208,6 +229,7 @@ async function writeArticleInTransaction(
   if (values.unit !== undefined) await assertKnownUnit(values.unit, tx);
   const [before] = await tx.select(artikelspalten).from(schema.articles).where(eq(schema.articles.id, id)).for("update");
   if (!before) return null;
+  if (values.number !== undefined && !gleicheArtikelnummer(values.number, before.number)) await assertArtikelnummerFrei(tx, values.number, id);
   await tx
     .update(schema.articles)
     .set({ ...values, ...kostenColumns({ ...values, arbeitsanteil }, before), updatedAt: new Date() })

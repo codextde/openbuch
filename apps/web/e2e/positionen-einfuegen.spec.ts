@@ -77,6 +77,9 @@ test("Positionen einfügen und Änderungen am Artikel übernehmen", async ({ pag
   await bestaetigen(page, "Entwurf löschen");
   await page.waitForURL(/\/rechnungen$/);
   await gehe(page, "/artikel");
-  await page.locator(".table-row", { hasText: "Klick Farbseite" }).getByRole("button", { name: "Archivieren" }).click();
+  await page.getByRole("button", { name: "Weitere Aktionen zu Klick Farbseite" }).click();
+  await page.getByRole("menuitem", { name: "Löschen" }).click();
+  await bestaetigen(page, "Löschen");
+  await expect(page.getByText("1 Artikel gelöscht.")).toBeVisible();
   await expect(page.getByText("Klick Farbseite")).toHaveCount(0);
 });

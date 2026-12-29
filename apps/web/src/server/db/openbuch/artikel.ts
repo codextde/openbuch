@@ -1,6 +1,6 @@
-import type { ExactPrice } from "@haben/core";
+import type { ArticleKind, ExactPrice } from "@haben/core";
 import { eq, getTableColumns } from "drizzle-orm";
-import { bigint, pgTable, uuid } from "drizzle-orm/pg-core";
+import { bigint, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import type { Tx } from "../index.ts";
 import * as schema from "../schema.ts";
 
@@ -12,6 +12,12 @@ export const articleExtras = pgTable("articles", {
   id: uuid("id").primaryKey(),
   /** Genauer Einzelpreis (exact-price.ts); ändert jemand nur unit_price, leert ihn die Datenbank */
   unitPriceExact: bigint("unit_price_exact", { mode: "number" }).$type<ExactPrice>(),
+  /** Lieferung oder sonstige Leistung */
+  kind: text("kind").$type<ArticleKind>().notNull(),
+  /** GTIN (EAN) mit geprüfter Prüfziffer; leer = keine */
+  gtin: text("gtin").notNull(),
+  /** Einkaufspreis netto je Einheit in Zehntausendsteln, nur intern */
+  purchasePriceExact: bigint("purchase_price_exact", { mode: "number" }).$type<ExactPrice>(),
 });
 
 const { id: _id, ...extraColumns } = getTableColumns(articleExtras);

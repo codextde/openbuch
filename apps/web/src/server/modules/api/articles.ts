@@ -14,18 +14,40 @@ const requiredFields = articleInputSchema.shape.requiredFields
   .describe(
     'Namen der Pflichtfelder, etwa ["Seriennummer"]: Eine Rechnung lässt sich erst festschreiben, wenn jede Position mit der Artikelnummer dazu einen Wert nennt (customFields). Nur mit number; [] = keine',
   );
+const kind = articleInputSchema.shape.kind.unwrap().describe("Lieferung (produkt) oder sonstige Leistung (dienstleistung); ohne Angabe nach der Einheit");
+const gtin = articleInputSchema.shape.gtin.unwrap().describe("GTIN (EAN) mit 8, 12, 13 oder 14 Ziffern und richtiger Prüfziffer; leer = keine");
+const purchasePriceExact = articleInputSchema.shape.purchasePriceExact
+  .unwrap()
+  .describe("Einkaufspreis netto je Einheit in Zehntausendsteln, nur intern; null = keiner");
 const articleCreateSchema = articleInputSchema
-  .extend({ description: articleDescription, descriptionEn: articleDescriptionEn.default(""), requiredFields: requiredFields.default([]) })
+  .extend({
+    description: articleDescription,
+    descriptionEn: articleDescriptionEn.default(""),
+    requiredFields: requiredFields.default([]),
+    kind: kind.optional(),
+    gtin: gtin.default(""),
+    purchasePriceExact: purchasePriceExact.default(null),
+  })
   .strict()
   .register(requestSchemas, { id: "ArticleCreate" });
 const articleUpdateSchema = articlePatchSchema
-  .extend({ description: articleDescription.optional(), descriptionEn: articleDescriptionEn.optional(), requiredFields: requiredFields.optional() })
+  .extend({
+    description: articleDescription.optional(),
+    descriptionEn: articleDescriptionEn.optional(),
+    requiredFields: requiredFields.optional(),
+    kind: kind.optional(),
+    gtin: gtin.optional(),
+    purchasePriceExact: purchasePriceExact.optional(),
+  })
   .register(requestSchemas, { id: "ArticlePatch" });
 
 const articleSchema = articleInputSchema
   .extend({
     id: z.uuid(),
     requiredFields,
+    kind,
+    gtin,
+    purchasePriceExact,
     taxRate: z.number().int().describe("Steuersatz in Basispunkten"),
     unitPriceExact: inExactPrice(z.number().int()).nullable().describe(UNIT_PRICE_EXACT),
     archived: z.boolean(),
@@ -47,6 +69,8 @@ function articleOut(article: Article): z.output<typeof articleSchema> {
   return {
     id: article.id,
     number: article.number,
+    kind: article.kind,
+    gtin: article.gtin,
     description: article.description,
     detail: article.detail,
     descriptionEn: article.descriptionEn,
@@ -56,6 +80,7 @@ function articleOut(article: Article): z.output<typeof articleSchema> {
     taxRate: article.taxRate,
     priceIncludesTax: article.priceIncludesTax,
     ...arbeitskostenFelder(article),
+    purchasePriceExact: article.purchasePriceExact,
     requiredFields: article.requiredFields,
     note: article.note,
     archived: article.archivedAt !== null,

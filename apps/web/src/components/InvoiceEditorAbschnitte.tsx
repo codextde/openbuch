@@ -12,6 +12,7 @@ import { AttachmentsInEInvoiceField, InvoiceCurrencyFields, InvoiceVariantFields
 import { InvoicePaymentFields, InvoiceTaxFields } from "./InvoiceEditorFields.tsx";
 import { InvoiceFormatField } from "./InvoiceFormatField.tsx";
 import { OrderReferenceFields } from "./OrderReferenceFields.tsx";
+import { SteuerNachArt } from "../openbuch/artikel/SteuerNachArt.tsx";
 import { EditorTitel } from "../openbuch/belegangaben/Kopffelder.tsx";
 import { PropertyRetentionField } from "./PropertyRetentionField.tsx";
 import { Select } from "./Select.tsx";
@@ -44,6 +45,7 @@ export function InvoiceEditorAbschnitte({ editor, anhaenge }: { editor: InvoiceE
       <EinklappAbschnitt titel={kind === "rechnung" || quote ? "Steuer und Währung" : "Steuer"} kurz={kurz.steuer} ebene={2} {...abschnitt("steuer")}>
         <Raster>
           <InvoiceTaxFields editor={editor} territoryDescription={territoryDescription} />
+          <SteuerNachArt editor={editor} />
           {(kind === "rechnung" || quote) && <InvoiceCurrencyFields editor={editor} />}
         </Raster>
         {!quote && <PropertyRetentionField checked={propertyRetention} onChange={touch(setPropertyRetention)} inherited={!editable} />}

@@ -1,4 +1,14 @@
-import { type Cents, type ExactPrice, ITEM_NUMBER_MAX, LINE_DETAIL_MAX, TAX_RATES, type TaxRate } from "@haben/core";
+import {
+  type ArticleKind,
+  type Cents,
+  type ExactPrice,
+  gtinProblem,
+  ITEM_NUMBER_MAX,
+  kompakteGtin,
+  LINE_DETAIL_MAX,
+  TAX_RATES,
+  type TaxRate,
+} from "@haben/core";
 import { parseImportUnit } from "../csv-import/values.ts";
 import { lexToBasisPoints, lexToUnitPrice } from "./map.ts";
 import type { LexArticle } from "./types.ts";
@@ -16,6 +26,10 @@ const NOTE_MAX = 1000;
 export interface ImportedArticle {
   externalId: string;
   number: string;
+  /** Produkt oder Dienstleistung; fehlt sie, gilt die Einheit */
+  kind?: ArticleKind;
+  /** Nur eine mit richtiger Prüfziffer */
+  gtin?: string;
   description: string;
   detail: string;
   unit: string;
@@ -55,11 +69,14 @@ export function mapLexArticle(raw: LexArticle, ownUnits: readonly string[] = [])
     return fail(`Einheit „${raw.unitName?.trim()}“ gibt es in Haben nicht; unter Einstellungen › Stammdaten › Einheiten anlegen und erneut übernehmen`);
   }
 
+  const gtin = kompakteGtin(raw.gtin ?? "");
   return {
     ok: true,
     article: {
       externalId: raw.id,
       number,
+      ...(raw.type === "PRODUCT" ? { kind: "produkt" as const } : raw.type === "SERVICE" ? { kind: "dienstleistung" as const } : {}),
+      ...(gtin && gtinProblem(gtin) === null ? { gtin } : {}),
       description,
       detail,
       unit: unit.value,

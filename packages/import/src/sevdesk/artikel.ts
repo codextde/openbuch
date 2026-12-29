@@ -1,4 +1,4 @@
-import { type Cents, type ExactPrice, ITEM_NUMBER_MAX, LINE_DETAIL_MAX, TAX_RATES, UNITS, type TaxRate } from "@haben/core";
+import { type Cents, exactOf, type ExactPrice, ITEM_NUMBER_MAX, LINE_DETAIL_MAX, TAX_RATES, UNITS, type TaxRate } from "@haben/core";
 import { parseImportUnit } from "../csv-import/values.ts";
 import { lexToBasisPoints, lexToUnitPrice } from "../lexoffice/map.ts";
 import { sevNumber } from "./map.ts";
@@ -32,13 +32,15 @@ export interface SevArticle {
   unitPriceExact?: ExactPrice | null | undefined;
   taxRate: TaxRate;
   priceIncludesTax: boolean;
+  /** Einkaufspreis netto in Zehntausendsteln, wenn sevDesk einen hat */
+  purchasePriceExact?: ExactPrice;
   note: string;
   /** status 50 in sevDesk: in Haben archiviert */
   archived: boolean;
 }
 
 export type SevArticleResult =
-  | { ok: true; article: SevArticle /** Angaben aus sevDesk ohne Feld in Haben, z. B. „Einkaufspreis“ */; ignored: string[] }
+  | { ok: true; article: SevArticle /** Angaben aus sevDesk ohne Feld in Haben, z. B. „Lagerbestand“ */; ignored: string[] }
   | { ok: false; reason: string };
 
 /**
@@ -98,7 +100,6 @@ export function mapSevPart(raw: SevPart, unity: SevUnity | undefined, own: reado
   const unitPrice = lexToUnitPrice(sevNumber(priceIncludesTax ? raw.priceGross : net));
 
   const ignored: string[] = [];
-  if (sevNumber(raw.pricePurchase) !== 0) ignored.push("Einkaufspreis");
   if (isSet(raw.stockEnabled)) ignored.push("Lagerbestand");
   if (isSet(raw.image)) ignored.push("Bild");
 
@@ -113,6 +114,7 @@ export function mapSevPart(raw: SevPart, unity: SevUnity | undefined, own: reado
       ...unitPrice,
       taxRate: rate as TaxRate,
       priceIncludesTax,
+      ...(sevNumber(raw.pricePurchase) > 0 ? { purchasePriceExact: exactOf(lexToUnitPrice(sevNumber(raw.pricePurchase))) } : {}),
       note,
       archived: sevNumber(raw.status) === 50,
     },

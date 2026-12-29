@@ -349,6 +349,14 @@ export const BEISPIELRECHNUNGEN: Record<string, InvoiceDocument> = {
       }),
     ),
   ),
+  // GTIN (BT-157) an der ersten Position
+  ...Object.fromEntries(
+    (["zugferd", "xrechnung-cii", "xrechnung-ubl"] as const).map((format) => {
+      const doc = sampleDocument({ format });
+      doc.lines[0]!.gtin = "4006381333931";
+      return [`gtin-${format}`, doc];
+    }),
+  ),
   ...PAKETPREISE,
   ...KAUTIONEN,
   ...NULLPOSITIONEN,

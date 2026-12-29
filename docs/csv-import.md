@@ -128,6 +128,8 @@ Liegt der neue Einzelpreis unter einem festen [Kundenrabatt](rechnungen-texte.md
 | Feld | Spaltennamen, die Haben vorschlägt | Prüfung |
 | --- | --- | --- |
 | Artikelnummer | Artikelnummer, Art.-Nr., Produktnummer | |
+| GTIN | GTIN, EAN, Barcode | 8, 12, 13 oder 14 Ziffern mit richtiger Prüfziffer. Eine Tabelle, die sie zu `4,00638E+12` kürzt, hat die Nummer verloren: Formatiere die Spalte vorher als Text |
+| Art | Art, Artikelart, Typ | Produkt oder Dienstleistung; leer = nach der Einheit |
 | Bezeichnung | Bezeichnung, Titel, Artikelname, Name | Pflicht |
 | Beschreibung | Beschreibung, Langtext | Mehrzeilig, bis 2000 Zeichen; der Text zur Position |
 | Bezeichnung englisch | Bezeichnung englisch, Bezeichnung EN, Englische Bezeichnung | Für [Rechnungen auf Englisch](rechnungen.md#rechnungen-auf-englisch); leer ist die deutsche |
@@ -136,7 +138,10 @@ Liegt der neue Einzelpreis unter einem festen [Kundenrabatt](rechnungen-texte.md
 | Nettopreis | Nettopreis, Preis netto, Einzelpreis, Preis | bis zu vier Nachkommastellen, etwa `0,0185` |
 | Bruttopreis | Bruttopreis, Preis brutto | Nur ohne Nettopreis: dann ein Artikel mit Endpreis |
 | Steuersatz | Umsatzsteuer, Steuersatz, Steuerart, USt, MwSt | Pflicht, ohne stille Vorgabe: Kleinunternehmer brauchen 0 %, alle anderen meist 19 % |
+| Einkaufspreis | Einkaufspreis, EK | Netto je Einheit, nur intern, bis zu vier Nachkommastellen |
 | Notiz | Notiz, Bemerkung | |
+
+Dieselben Spalten schreibt **CSV exportieren** in der [Artikelliste](rechnungen-texte.md#artikelkatalog); die Datei lässt sich geändert wieder einlesen.
 
 Die Vorgabe **Kosten für § 35a EStG** kennt der Import nicht; importierte Artikel kommen als „Material und Sonstiges“ an. Arbeit, Maschinen und Fahrt oder einen Arbeitsanteil stellst du danach im Artikel ein ([Arbeits-, Maschinen- und Fahrtkosten](rechnungen-umsatzsteuer.md#arbeits--maschinen--und-fahrtkosten--35a-estg)).
 

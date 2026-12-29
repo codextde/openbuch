@@ -4,7 +4,6 @@ import {
   arbeitskostenFelder,
   discountInput,
   amountError,
-  ITEM_NUMBER_MAX,
   LINE_DETAIL_MAX,
   parseUnitPrice,
   storedUnitPrice,
@@ -13,12 +12,14 @@ import {
 } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState, type ComponentProps, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { useState, type ComponentProps, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from "react";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 import { parseArbeitskosten } from "../lib/editor-lines.ts";
 import { errorMessage } from "../lib/format.ts";
 import type { Notice } from "../lib/use-action.ts";
+import { ArtikelartFeld, ArtikelnummerFeld, EinkaufspreisFeld, GtinFeld } from "../openbuch/artikel/Artikelfelder.tsx";
+import { type Stammfelder, useStammfelder } from "../openbuch/artikel/stammfelder.ts";
 import { saveArticle, type getArticles } from "../server/functions/articles.ts";
 import type { ArticleOption } from "./ArticleCombobox.tsx";
 import { FormattedTextarea } from "./FormattedTextarea.tsx";
@@ -34,7 +35,9 @@ type Article = Awaited<ReturnType<typeof getArticles>>[number];
 
 /** Vorbelegung eines neuen Artikels, wenn er aus einer Position entsteht */
 export type ArticlePrefill = Partial<
-  Pick<Article, "description" | "detail" | "number" | "unit" | "unitPrice" | "unitPriceExact" | "taxRate" | "priceIncludesTax" | "requiredFields"> & Kosten
+  Pick<Article, "description" | "detail" | "number" | "unit" | "unitPrice" | "unitPriceExact" | "taxRate" | "priceIncludesTax" | "requiredFields"> &
+    Pick<Article, "descriptionEn" | "detailEn" | "note" | "kind" | "gtin" | "purchasePriceExact"> &
+    Kosten
 >;
 
 const RATES = [
@@ -59,6 +62,12 @@ function articleValues(form: FormData, price: UnitPrice, kosten: { arbeitskosten
     note: text("note"),
     requiredFields,
   };
+}
+
+function startKosten(article: Article | null, prefill: ArticlePrefill | undefined): Kosten {
+  if (!article) return { arbeitskosten: prefill?.arbeitskosten ?? false, arbeitsanteil: prefill?.arbeitsanteil ?? null };
+  const { arbeitskosten, arbeitsanteil } = arbeitskostenFelder(article);
+  return { arbeitskosten, arbeitsanteil: arbeitsanteil && discountInput(arbeitsanteil) };
 }
 
 export function ArticleForm({
@@ -94,14 +103,12 @@ export function ArticleForm({
   const [description, setDescription] = useState(initial?.description ?? "");
   const [priceText, setPriceText] = useState(initial?.unitPrice === undefined ? "" : unitPriceText({ unitPrice: 0, ...initial }));
   const price = parseUnitPrice(priceText);
+  const stamm = useStammfelder(initial);
+  const [steuer, setSteuer] = useState({ taxRate: initial?.taxRate ?? 1900, brutto: initial?.priceIncludesTax ?? false });
   const { discounts, errors } = parseArticleDiscounts(rows, price);
   const { requiredFields, errors: requiredErrors } = parseRequiredFields(required);
   const mitPflichtfeldern = required.length > 0;
-  const [kosten, setKosten] = useState<Kosten>(() => {
-    if (!article) return { arbeitskosten: prefill?.arbeitskosten ?? false, arbeitsanteil: prefill?.arbeitsanteil ?? null };
-    const { arbeitskosten, arbeitsanteil } = arbeitskostenFelder(article);
-    return { arbeitskosten, arbeitsanteil: arbeitsanteil && discountInput(arbeitsanteil) };
-  });
+  const [kosten, setKosten] = useState<Kosten>(() => startKosten(article, prefill));
   const [image, setImage] = useState<ArticleImageDraft>({ entfernt: false, fehler: null });
   const { fehler: anteilFehler, ...kostenWerte } = parseArbeitskosten({ ...kosten, unitPrice: priceText });
   const check = useSubmitCheck<string>({
@@ -109,6 +116,8 @@ export function ArticleForm({
     price: price === null ? amountError("den Preis", 12_050) : null,
     number: mitPflichtfeldern && !number.trim() ? "Gib eine Artikelnummer ein: An ihr erkennt Haben die Positionen, die nach den Pflichtfeldern fragen." : null,
     ...requiredErrors,
+    gtin: stamm.fehler.gtin,
+    einkauf: stamm.fehler.einkauf,
     arbeitsanteil: anteilFehler,
     image: image.fehler,
     ...errors,
@@ -126,7 +135,7 @@ export function ArticleForm({
     if (!check.check() || price === null) return;
     setBusy(true);
     try {
-      const values = articleValues(form, price, kostenWerte, requiredFields);
+      const values = { ...articleValues(form, price, kostenWerte, requiredFields), ...stamm.werte };
       const saved = await save({ data: { id: article?.id ?? null, article: values, discounts, image: imageInput(image) } });
       await router.invalidate();
       onDone({ tone: "ok", text: article ? "Artikel gespeichert." : "Artikel angelegt." }, { ...values, ...saved });
@@ -140,24 +149,26 @@ export function ArticleForm({
   const fields = (
     <fieldset className="fieldset-plain stack" disabled={busy}>
       <div className="form-row cols-2">
-        <ArticleTextFields initial={initial} article={article} description={description} onDescription={setDescription} error={check.error("description")} />
-        <Field label={mitPflichtfeldern ? "Artikelnummer" : "Artikelnummer (optional)"} error={check.error("number")}>
-          {(control) => (
-            <input
-              {...control}
-              name="number"
-              value={number}
-              onChange={(e) => setNumber(e.target.value)}
-              maxLength={ITEM_NUMBER_MAX}
-              required={mitPflichtfeldern}
-            />
-          )}
-        </Field>
-        <ArticlePriceFields initial={initial} units={units} priceText={priceText} onPrice={setPriceText} error={check.error("price")} />
+        <ArtikelartFeld felder={stamm} />
+        <ArticleTextFields initial={initial} description={description} onDescription={setDescription} error={check.error("description")} />
+        <ArtikelnummerFeld value={number} onChange={setNumber} neu={!article} pflicht={mitPflichtfeldern} error={check.error("number")} />
+        <GtinFeld felder={stamm} error={check.error("gtin")} />
+        <ArticlePriceFields
+          initial={initial}
+          units={units}
+          stamm={stamm}
+          steuer={steuer}
+          onSteuer={setSteuer}
+          priceText={priceText}
+          onPrice={setPriceText}
+          error={check.error("price")}
+        >
+          <EinkaufspreisFeld felder={stamm} preis={price} steuer={steuer.taxRate} brutto={steuer.brutto} error={check.error("einkauf")} />
+        </ArticlePriceFields>
         <ArticleKosten kosten={kosten} onChange={setKosten} error={check.error("arbeitsanteil")} />
         <ArticleImageField sha256={article?.imageSha256 ?? null} draft={image} onChange={setImage} error={check.error("image")} />
         <Field label="Interne Notiz (optional)" style={{ gridColumn: "1 / -1" }}>
-          {(control) => <input {...control} name="note" defaultValue={article?.note ?? ""} maxLength={1000} />}
+          {(control) => <input {...control} name="note" defaultValue={initial?.note ?? ""} maxLength={1000} />}
         </Field>
       </div>
       <ArticleAbschnitte
@@ -277,13 +288,11 @@ function ArticleKosten({ kosten, onChange, error }: { kosten: Kosten; onChange: 
 /** Bezeichnung und Text der Position, dazu beides für Belege auf Englisch (#2150) */
 function ArticleTextFields({
   initial,
-  article,
   description,
   onDescription,
   error,
 }: {
   initial: ArticlePrefill | Article | null | undefined;
-  article: Article | null;
   description: string;
   onDescription: (value: string) => void;
   error: string | undefined;
@@ -307,10 +316,10 @@ function ArticleTextFields({
         {(control) => <FormattedTextarea {...control} name="detail" rows={3} defaultValue={initial?.detail ?? ""} maxLength={LINE_DETAIL_MAX} />}
       </Field>
       <Field label="Auf Englisch (optional)" hint="Bezeichnung in Rechnungen und Angeboten auf Englisch. Leer: die deutsche." style={{ gridColumn: "1 / -1" }}>
-        {(control) => <input {...control} name="descriptionEn" lang="en" defaultValue={article?.descriptionEn ?? ""} maxLength={500} />}
+        {(control) => <input {...control} name="descriptionEn" lang="en" defaultValue={initial?.descriptionEn ?? ""} maxLength={500} />}
       </Field>
       <Field label="Englischer Text (optional)" hint="Leer: der deutsche Text zur Position." style={{ gridColumn: "1 / -1" }}>
-        {(control) => <FormattedTextarea {...control} name="detailEn" lang="en" rows={3} defaultValue={article?.detailEn ?? ""} maxLength={LINE_DETAIL_MAX} />}
+        {(control) => <FormattedTextarea {...control} name="detailEn" lang="en" rows={3} defaultValue={initial?.detailEn ?? ""} maxLength={LINE_DETAIL_MAX} />}
       </Field>
     </>
   );
@@ -320,21 +329,30 @@ function ArticleTextFields({
 function ArticlePriceFields({
   initial,
   units,
+  stamm,
+  steuer,
+  onSteuer,
   priceText,
   onPrice,
   error,
+  children,
 }: {
   initial: ArticlePrefill | Article | null | undefined;
   units: readonly string[];
+  stamm: Stammfelder;
+  steuer: { taxRate: number; brutto: boolean };
+  onSteuer: (steuer: { taxRate: number; brutto: boolean }) => void;
   priceText: string;
   onPrice: (value: string) => void;
   error: string | undefined;
+  /** Einkaufspreis neben dem Steuersatz */
+  children: ReactNode;
 }) {
   return (
     <>
       <Field label="Einheit">
         {(control) => (
-          <select {...control} name="unit" defaultValue={initial?.unit ?? "Std."}>
+          <select {...control} name="unit" value={stamm.unit} onChange={(e) => stamm.setEinheit(e.target.value)}>
             {unitOptions(units, initial?.unit).map((u) => (
               <option key={u}>{u}</option>
             ))}
@@ -348,7 +366,7 @@ function ArticlePriceFields({
       </Field>
       <Field label="Umsatzsteuer">
         {(control) => (
-          <select {...control} name="taxRate" defaultValue={String(initial?.taxRate ?? 1900)}>
+          <select {...control} name="taxRate" value={String(steuer.taxRate)} onChange={(e) => onSteuer({ ...steuer, taxRate: Number(e.target.value) })}>
             {RATES.map(([rate, label]) => (
               <option key={rate} value={rate}>
                 {label}
@@ -357,9 +375,15 @@ function ArticlePriceFields({
           </select>
         )}
       </Field>
+      {children}
       <Field label="Preis ist" hint="Passt das nicht zur Rechnung, rechnet Haben den Preis beim Einfügen um." style={{ gridColumn: "1 / -1" }}>
         {(control) => (
-          <select {...control} name="priceMode" defaultValue={initial?.priceIncludesTax ? "brutto" : "netto"}>
+          <select
+            {...control}
+            name="priceMode"
+            value={steuer.brutto ? "brutto" : "netto"}
+            onChange={(e) => onSteuer({ ...steuer, brutto: e.target.value === "brutto" })}
+          >
             <option value="netto">netto, zuzüglich Umsatzsteuer</option>
             <option value="brutto">brutto, inklusive Umsatzsteuer</option>
           </select>

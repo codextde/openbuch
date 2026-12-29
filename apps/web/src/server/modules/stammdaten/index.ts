@@ -34,6 +34,8 @@ export {
   type Article,
   type ArticleInput,
 } from "./articles.ts";
+export { artikelDatei, deleteArticles, setArticlesArchived } from "./artikel-liste.ts";
+export { vorschlagArtikelnummer } from "./artikelnummer.ts";
 export { ArticleImageError, checkArticleImage, knownArticleImages, loadArticleImage } from "./article-image.ts";
 export { searchStammdaten, type ArticleHit, type TextBlockHit } from "./search-catalog.ts";
 export {
