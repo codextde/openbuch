@@ -49,24 +49,30 @@ export async function aendereRechte(actor: { id: string; signedInAt: Date }, ein
         await tx.update(schema.user).set({ role }).where(eq(schema.user.id, userId));
         await schreibeRechte(tx, userId, {}, neu);
       }
-      if (alt.zugaenge && !neu.zugaenge) await zieheEinladungenZurueck(tx, userId);
+      // Wer den alten Link für sein Passwort kennt, käme sonst mit den neuen Rechten herein
+      await zieheZurueck(tx, { zugang: userId });
+      if (alt.zugaenge && (konto.role !== role || kommtDazu(neu, alt))) await zieheZurueck(tx, { von: userId });
       return { geaendert: true };
     },
     { konto: userId, vergibt: { role, rechte: neu } },
   );
 }
 
-/** Wer keine Zugänge mehr verwaltet, soll auch über früher erzeugte Links niemanden mehr hereinlassen */
-async function zieheEinladungenZurueck(tx: Tx, createdBy: string) {
+/**
+ * Zieht offene Links zurück: den für das Passwort eines Zugangs oder, wenn jemand, der Zugänge verwaltet, Rechte verliert, alles,
+ * was er erzeugt hat. Damit ließe er sonst jemanden mit Rechten herein, die er selbst nicht mehr hat.
+ */
+async function zieheZurueck(tx: Tx, wessen: { zugang: string } | { von: string }) {
   const { invitations: i, passwordResetLinks: l } = schema;
-  await tx
-    .update(i)
-    .set({ revokedAt: sql`now()` })
-    .where(and(eq(i.createdBy, createdBy), isNull(i.acceptedAt), isNull(i.revokedAt)));
+  if ("von" in wessen)
+    await tx
+      .update(i)
+      .set({ revokedAt: sql`now()` })
+      .where(and(eq(i.createdBy, wessen.von), isNull(i.acceptedAt), isNull(i.revokedAt)));
   await tx
     .update(l)
     .set({ revokedAt: sql`now()` })
-    .where(and(eq(l.createdBy, createdBy), isNull(l.redeemedAt), isNull(l.revokedAt)));
+    .where(and("von" in wessen ? eq(l.createdBy, wessen.von) : eq(l.userId, wessen.zugang), isNull(l.redeemedAt), isNull(l.revokedAt)));
 }
 
 /** Rechte aller Konten und offenen Einladungen, für die Karte Zugänge */
