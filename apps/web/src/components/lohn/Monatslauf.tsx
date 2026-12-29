@@ -99,7 +99,10 @@ export function MonatPruefen({ data }: { data: Lohn }) {
         onConfirm={absenden}
         onClose={() => setFragen(false)}
       >
-        <p>Schreibt {anzahl} fest und bucht sie. Danach geht eine Korrektur nur mit Storno.</p>
+        <p>
+          {entwuerfe.length === 1 ? "Schreibt den Entwurf fest und bucht ihn." : `Schreibt ${anzahl} fest und bucht sie.`} Danach geht eine Korrektur nur mit
+          Storno.
+        </p>
       </ConfirmDialog>
     </section>
   );
