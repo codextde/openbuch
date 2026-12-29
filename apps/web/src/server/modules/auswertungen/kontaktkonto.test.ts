@@ -188,6 +188,21 @@ describe.skipIf(!testDatabaseUrl)("Konto eines Kontakts (Postgres)", () => {
     expect((await konten.kontaktKennzahlen(lieferant, heute)).ausgaben).toEqual({ jahr: 2026, aktuell: 12_000, vorjahr: 0 });
   });
 
+  it("führt später bar oder privat bezahlte Belege mit ihrer Zahlung", async () => {
+    const lieferant = await anlegen("Papier Kern", { isCustomer: false, isSupplier: true });
+    const id = await beleg(lieferant, 10_000, "bank", "2026-05-02");
+    await bank.createCashEntry(actor, { kind: "einlage", date: "2026-05-01", amount: 5_000 }, heute);
+    await bank.erfasseBelegzahlung(actor, { documentId: id, weg: "kasse", date: "2026-05-10", amount: 1_900 }, heute);
+    await bank.erfasseBelegzahlung(actor, { documentId: id, weg: "privat", date: "2026-05-11", amount: 4_000 }, heute);
+    const auszug = (await konten.kontaktkonto(lieferant, null, jahr, heute))!;
+    expect(kurz(auszug)).toEqual([
+      ["2026-05-02", "Rechnung", -11_900, -11_900],
+      ["2026-05-10", "Barzahlung", 1_900, -10_000],
+      ["2026-05-11", "Privat bezahlt", 4_000, -6_000],
+    ]);
+    expect(auszug.offen).toMatchObject([{ beleg: "R-10000", offen: -6_000 }]);
+  });
+
   async function angebot(netto: number, extra: Record<string, unknown> = {}) {
     const entwurf = await rechnungen.createQuoteDraft(actor, {
       contactId: kunde,

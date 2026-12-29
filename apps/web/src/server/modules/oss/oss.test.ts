@@ -227,6 +227,12 @@ describe.skipIf(!testDatabaseUrl)("One-Stop-Shop (Postgres)", { timeout: 60_000 
     const [zuordnung] = await sql`select id from allocations`;
     await bank.reverseAllocation(actor, zuordnung!.id, "2026-10-05");
     expect((await oss.ossMeldung(Q3, HEUTE))!.zeilen).toEqual([]);
+
+    // In der Sammelaktion gilt je Umsatz der Tag der Zahlung
+    const kategorie = { kategorie: "oss_ware", steuersatz: 2100, oss: { land: "NL", leistungstag: "2026-09-29" } } as const;
+    const { fehler } = await bank.kategorisiereUmsaetze(actor, { transactionIds: [umsatz!.id], kategorie: kategorie as never });
+    expect(fehler).toEqual([]);
+    expect((await oss.ossMeldung({ jahr: 2026, quartal: 4 }, HEUTE))!.belege).toMatchObject([{ art: "zahlung", tag: "2026-10-02", netto: 10_000 }]);
   });
 
   it("Vorlage mit deutscher Steuer fällt nach dem Wechsel auf und lässt sich mit einem Klick umstellen", async () => {

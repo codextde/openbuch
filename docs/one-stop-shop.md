@@ -45,6 +45,8 @@ Festschreiben lehnt OpenBuch ab, wenn etwas nicht passt, mit Grund:
 
 Mit dem One-Stop-Shop musst du für Ware an Privatkunden in anderen EU-Ländern keine Rechnung schreiben ([§ 14a Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14a.html)). Den Verkauf buchst du dann aus dem Konto von Amazon, eBay, Etsy, Shopify oder der Bank: **Direkt buchen › Kategorie › EU: Ware an Privatkunden mit Steuer des Ziellands**, dazu Land, Satz und Leistungsdatum. Eine Erstattung an den Kunden buchst du genauso, mit dem Leistungsdatum des Verkaufs.
 
+Mehrere Verkäufe in dasselbe Land markierst du in der Umsatzliste und buchst sie zusammen auf die Kategorie. Als Leistungsdatum gilt dann je Umsatz der Tag der Zahlung; hast du in einem anderen Quartal geliefert, buche ihn einzeln.
+
 Die Kategorien erscheinen, sobald unter One-Stop-Shop ein Tag eingetragen ist. Digitales aus einem App-Store oder über einen Marktplatz gehört meist nicht hierher: Dort schuldet in der Regel der Betreiber die Umsatzsteuer ([§ 3 Abs. 11a UStG](https://www.gesetze-im-internet.de/ustg_1980/__3.html)).
 
 ## Meldung je Quartal

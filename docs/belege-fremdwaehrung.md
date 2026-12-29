@@ -23,6 +23,8 @@ Beispiel: 100,00 USD netto zu 19 % bei 1 EUR = 1,0812 USD ergibt 92,49 € netto
 > [!NOTE]
 > Das BMF veröffentlicht die Kurse eines Monats [regelmäßig am ersten Werktag des Folgemonats](https://www.bundesfinanzministerium.de/Datenportal/Daten/offene-daten/steuern-zoelle/umsatzsteuer-umrechnungskurse/umsatzsteuer-umrechnungskurse.html). Ein vorläufig von Hand eingetragener Tabellenkurs rechnet wartende Belege um, bucht sie aber nicht. Erst ein abgerufener oder hochgeladener BMF-Kurs löst die automatische Buchung aus. Einen gebuchten Beleg ändert ein später abgerufener oder geänderter Kurs nicht.
 
+Hat die Bank schon abgebucht, bucht **Buchen und zuordnen** Beleg und Umsatz in einem Schritt, siehe [Beleg in Fremdwährung](bank-abgleich.md#beleg-in-fremdwährung).
+
 ## Wenn der Kurs noch fehlt
 
 - **Kurs fehlt noch:** Buchst du den Beleg, prüft Haben alles andere und setzt ihn auf **Wartend** (blauer Punkt, darunter „Kurs 11/26“).

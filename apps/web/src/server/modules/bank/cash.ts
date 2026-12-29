@@ -1,6 +1,7 @@
 import { insertCashEntry } from "./settlement-store.ts";
 import { storeCashFile } from "./cash-files.ts";
 import { lockCash } from "./cash-lock.ts";
+import { assertKeineTageseinnahme } from "./tageseinnahme-lesen.ts";
 import type { BankDatei } from "./datei-pruefen.ts";
 import { UserError } from "../../errors.ts";
 import {
@@ -64,8 +65,9 @@ async function cashByDay(q: Db | Tx): Promise<Map<string, Cents>> {
   return days;
 }
 
-/** Bestand laut Kassenbuch über alle Zeilen, wie „Bestand heute“ auf der Seite Kasse */
-export const cashBalance = async (q: Db | Tx = db): Promise<Cents> => [...(await cashByDay(q)).values()].reduce((sum, amount) => sum + amount, 0);
+/** Bestand laut Kassenbuch über alle Zeilen, wie „Bestand heute“ auf der Seite Kasse; mit `bis` am Ende dieses Tages */
+export const cashBalance = async (q: Db | Tx = db, bis?: string): Promise<Cents> =>
+  [...(await cashByDay(q))].reduce((sum, [day, amount]) => (bis === undefined || day <= bis ? sum + amount : sum), 0);
 
 /** Bestand für die Übersicht; null, solange das Kassenbuch leer ist */
 export async function kassenstand(): Promise<Cents | null> {
@@ -94,7 +96,7 @@ export async function kassenbestandProblem(q: Db | Tx, date: string, amount: Cen
   return null;
 }
 
-async function assertNeverNegative(tx: Tx, date: string, amount: Cents) {
+export async function assertNeverNegative(tx: Tx, date: string, amount: Cents) {
   const problem = await kassenbestandProblem(tx, date, amount);
   if (problem) throw new CashError(problem);
 }
@@ -195,21 +197,27 @@ async function postCash(
 
 /** Einlage, Entnahme, Abhebung von der Bank oder Einzahlung auf die Bank, auf Wunsch gleich mit ihrem Beleg (#3377) */
 export async function createCashEntry(actor: string, input: CashInput, today: string, file?: BankDatei): Promise<CashEntry> {
+  return withActor(actor, async (tx) => {
+    await lockCash(tx);
+    const row = await createCashEntryIn(tx, input, today, file);
+    await assertNeverNegative(tx, row.date, 0);
+    return row;
+  });
+}
+
+/** Wie createCashEntry, nach lockCash und ohne Blick auf den Bestand: Den prüft, wer mehrere Zeilen schreibt, am Ende */
+export async function createCashEntryIn(tx: Tx, input: CashInput, today: string, file?: BankDatei): Promise<CashEntry> {
   const parsed = cashInputSchema.parse(input);
   if (parsed.date > today) throw new CashError("Das Datum liegt in der Zukunft.");
   const booking = CASH_BOOKINGS[parsed.kind];
   const amount = booking.sign * parsed.amount;
   const text = parsed.text || booking.label;
-  return withActor(actor, async (tx) => {
-    await lockCash(tx);
-    await assertNeverNegative(tx, parsed.date, amount);
-    const stored = file && (await storeCashFile(tx, file));
-    const id = crypto.randomUUID();
-    const journalEntryId = await postCash(tx, { id, date: parsed.date, amount, kind: parsed.kind, text, partnerNumber: parsed.partnerNumber });
-    const [row] = await insertCashEntry(tx, { id, number: await nextNumber(tx), date: parsed.date, amount, kind: parsed.kind, text, journalEntryId });
-    if (stored) await tx.insert(schema.cashEntryFiles).values({ cashEntryId: id, ...stored });
-    return row!;
-  });
+  const stored = file && (await storeCashFile(tx, file));
+  const id = crypto.randomUUID();
+  const journalEntryId = await postCash(tx, { id, date: parsed.date, amount, kind: parsed.kind, text, partnerNumber: parsed.partnerNumber });
+  const [row] = await insertCashEntry(tx, { id, number: await nextNumber(tx), date: parsed.date, amount, kind: parsed.kind, text, journalEntryId });
+  if (stored) await tx.insert(schema.cashEntryFiles).values({ cashEntryId: id, ...stored });
+  return row!;
 }
 
 /**
@@ -219,38 +227,46 @@ export async function createCashEntry(actor: string, input: CashInput, today: st
 export async function reverseCashEntry(actor: string, id: string, today: string): Promise<CashEntry> {
   return withActor(actor, async (tx) => {
     await lockCash(tx);
-    const [original] = await tx.select().from(schema.cashEntries).where(eq(schema.cashEntries.id, id));
-    if (!original || original.reversesId) throw new CashError("Kassenbuchung nicht gefunden.");
-    if (original.kind === "import")
-      throw new CashError("Diese Kassenbewegung wurde mit fremden Originalbuchungen übernommen. Eine Korrektur muss zuerst mit diesen abgestimmt werden.");
-    if (original.kind === "beleg") throw new CashError("Bar bezahlte Belege sind gebucht und lassen sich hier nicht stornieren.");
-    const [already] = await tx.select({ id: schema.cashEntries.id }).from(schema.cashEntries).where(eq(schema.cashEntries.reversesId, id));
-    if (already) throw new CashError("Die Kassenbuchung ist bereits storniert.");
-    const date = today < original.date ? original.date : today;
-    await assertNeverNegative(tx, date, -original.amount);
-    if (original.kind === "rechnung" || original.kind === "einnahme") return reverseBookedCashEntry(tx, original, date);
-    const reversalId = crypto.randomUUID();
-    const text = `Storno Nr. ${original.number}: ${original.text}`;
-    const journalEntryId = await postCash(tx, {
-      id: reversalId,
-      date,
-      amount: -original.amount,
-      kind: original.kind as CashBooking,
-      text,
-      reversesId: original.journalEntryId,
-    });
-    const [row] = await insertCashEntry(tx, {
-      id: reversalId,
-      number: await nextNumber(tx),
-      date,
-      amount: -original.amount,
-      kind: original.kind,
-      text,
-      reversesId: original.id,
-      journalEntryId,
-    });
-    return row!;
+    const row = await reverseCashEntryIn(tx, id, today);
+    await assertNeverNegative(tx, row.date, 0);
+    return row;
   });
+}
+
+/** Wie reverseCashEntry, nach lockCash und ohne Blick auf den Bestand; am Tag `am`, nie vor der Buchung, mit dem Grund im Text */
+export async function reverseCashEntryIn(tx: Tx, id: string, am: string, { grund = "", ganzerTag = false } = {}): Promise<CashEntry> {
+  const [original] = await tx.select().from(schema.cashEntries).where(eq(schema.cashEntries.id, id));
+  if (!original || original.reversesId) throw new CashError("Kassenbuchung nicht gefunden.");
+  if (original.kind === "import")
+    throw new CashError("Diese Kassenbewegung wurde mit fremden Originalbuchungen übernommen. Eine Korrektur muss zuerst mit diesen abgestimmt werden.");
+  if (original.kind === "beleg") throw new CashError("Bar bezahlte Belege sind gebucht und lassen sich hier nicht stornieren.");
+  if (!ganzerTag) await assertKeineTageseinnahme(tx, id);
+  const [already] = await tx.select({ id: schema.cashEntries.id }).from(schema.cashEntries).where(eq(schema.cashEntries.reversesId, id));
+  if (already) throw new CashError("Die Kassenbuchung ist bereits storniert.");
+  const date = am < original.date ? original.date : am;
+  const zusatz = grund && ` (${grund})`;
+  if (!Object.hasOwn(CASH_BOOKINGS, original.kind)) return reverseBookedCashEntry(tx, original, date, zusatz);
+  const reversalId = crypto.randomUUID();
+  const text = `Storno Nr. ${original.number}: ${original.text}${zusatz}`;
+  const journalEntryId = await postCash(tx, {
+    id: reversalId,
+    date,
+    amount: -original.amount,
+    kind: original.kind as CashBooking,
+    text,
+    reversesId: original.journalEntryId,
+  });
+  const [row] = await insertCashEntry(tx, {
+    id: reversalId,
+    number: await nextNumber(tx),
+    date,
+    amount: -original.amount,
+    kind: original.kind,
+    text,
+    reversesId: original.id,
+    journalEntryId,
+  });
+  return row!;
 }
 
 /**
@@ -285,7 +301,7 @@ async function cashLinesWieHeute(tx: Tx, original: CashEntry, kontenrahmen: Kont
  * Steueranteil geht genau zurück. Ein mit der Bareinnahme als Skonto ausgebuchter Rest wird am selben Tag mit aufgehoben,
  * wie beim Aufheben einer Zuordnung im Bankabgleich; ohne die Zahlung wäre er falsch.
  */
-async function reverseBookedCashEntry(tx: Tx, original: CashEntry, date: string): Promise<CashEntry> {
+async function reverseBookedCashEntry(tx: Tx, original: CashEntry, date: string, zusatz: string): Promise<CashEntry> {
   if (original.invoiceId) await lockInvoice(tx, original.invoiceId);
   if (!original.journalEntryId) throw new CashError("Zur Bareinnahme gibt es keine Buchung.");
   // Vor der Zahlung, wie beim Aufheben im Bankabgleich (reverseAllocationIn)
@@ -297,7 +313,7 @@ async function reverseBookedCashEntry(tx: Tx, original: CashEntry, date: string)
   for (const writeOff of linked) await reverseWriteOffRow(tx, writeOff, date);
   const reversalId = crypto.randomUUID();
   const storno = `Storno Nr. ${original.number}:`;
-  const text = `${storno} ${original.text}`;
+  const text = `${storno} ${original.text}${zusatz}`;
   const lines = await tx.select().from(schema.journalLines).where(eq(schema.journalLines.entryId, original.journalEntryId));
   const [entry] = await tx
     .select({ kontenrahmen: schema.journalEntries.kontenrahmen })

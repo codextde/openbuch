@@ -72,6 +72,7 @@ const detail = (d: object) =>
     duplicateReviews: [],
     suggestions: [],
     candidates: [],
+    posten: { treffer: [], gesamt: 0 },
     splitCandidates: [],
     dauerbelege: [],
     dauerbelegPreise: [],
@@ -85,6 +86,10 @@ const detail = (d: object) =>
     vonHand: null,
     privat: false,
     privatKonto: false,
+    ausgeblendet: null,
+    offeneBelege: [],
+    zurueckgenommen: null,
+    regelAngebot: null,
     ...d,
   }) as unknown as Detail;
 const optionen = {

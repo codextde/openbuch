@@ -9,7 +9,20 @@ import {
   kategorienMitKonto,
   sphaerenAktiv,
 } from "@haben/core";
-import { auszugZumUmsatz, dauerbelegReiheZu, klaerungView, neutralizationView, type transactionDetail, vonHand } from "../modules/bank/index.ts";
+import { db } from "../db/index.ts";
+import {
+  auszugZumUmsatz,
+  ausZurueckgenommenem,
+  dauerbelegReiheZu,
+  kartenauszahlungZu,
+  klaerungView,
+  mitPostenauswahl,
+  neutralizationView,
+  regelAngebot,
+  type transactionDetail,
+  vonHand,
+} from "../modules/bank/index.ts";
+import { offeneBelegeZumUmsatz } from "../modules/belege/index.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { ladeOssWechsel, loadCompany } from "../modules/stammdaten/index.ts";
 import { storePayoutView } from "../modules/stores/index.ts";
@@ -35,7 +48,7 @@ export async function umsatzZuordnung(detail: Awaited<ReturnType<typeof transact
   return {
     detail: detail
       ? {
-          ...detail,
+          ...(await mitPostenauswahl(detail)),
           neutralization: await neutralizationView(detail.transaction.id),
           storePayout: detail.duplicateReviews.every((review) => review.decision === "distinct") ? await storePayoutView(detail.transaction.id) : null,
           /** Bezug zu einem Umsatz aus der Klärung eines Konflikts im Abruf (#306) */
@@ -46,6 +59,14 @@ export async function umsatzZuordnung(detail: Awaited<ReturnType<typeof transact
           auszug: await auszugZumUmsatz(detail.transaction.id),
           /** Regelmäßige Abbuchung, zu der es noch keinen Dauerbeleg gibt (#4063) */
           abbuchungsreihe: await dauerbelegReiheZu(detail.transaction.id, today()),
+          /** Zu diesem Umsatz hochgeladen und noch nicht gebucht */
+          offeneBelege: detail.transaction.open === 0 ? [] : await offeneBelegeZumUmsatz(detail.transaction.id),
+          /** Aus einem zurückgenommenen Import oder dessen Gegenzeile: Die Verrechnung bleibt */
+          zurueckgenommen: await ausZurueckgenommenem(db, detail.transaction.id),
+          /** Kartenzahlungen aus der Kasse, die der Anbieter noch auszahlen muss */
+          karten: await kartenauszahlungZu(detail.transaction),
+          /** Mehrmals gleich gebucht und noch ohne eigene Regel */
+          regelAngebot: await regelAngebot(detail),
         }
       : null,
     // Auf einem privaten Konto entfallen Angebote (#873), bei einem Zahlungsdienstleister bleiben die Gebühren (#2864)

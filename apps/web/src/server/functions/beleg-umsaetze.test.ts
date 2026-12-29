@@ -7,7 +7,7 @@ vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => ({ middleware: () => ({ validator: () => ({ handler: (handler: unknown) => handler }) }) }),
 }));
 vi.mock("../middleware.ts", () => ({ readMiddleware: {} }));
-vi.mock("../modules/bank/index.ts", () => ({ umsaetzeZumBeleg: vi.fn(), umsaetzeZumGespeichertenBeleg: vi.fn() }));
+vi.mock("../modules/bank/index.ts", () => ({ mitHochgeladenem: vi.fn(), umsaetzeZumBeleg: vi.fn(), umsaetzeZumGespeichertenBeleg: vi.fn() }));
 
 const data = {
   ...{ id: "38760000-0000-4000-8000-000000000001", supplierName: "Fachbuch Musterstadt", supplierContactId: null, invoiceNumber: "F-2001" },

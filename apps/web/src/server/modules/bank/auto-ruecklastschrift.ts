@@ -9,7 +9,7 @@ import {
 } from "@haben/core";
 import { and, asc, eq, gt, isNull, lt, lte, ne, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { bankDuplicateProposalEligibleSql, bankOpenAmountSql } from "../../db/bank-open.ts";
+import { bankAusgeblendetSql, bankDuplicateProposalEligibleSql, bankOpenAmountSql } from "../../db/bank-open.ts";
 import { db, schema } from "../../db/index.ts";
 import { periodReported } from "../buchhaltung/index.ts";
 import { type AutoLauf, type Meldung, zeitraumGemeldet } from "./auto-meldungen.ts";
@@ -48,6 +48,7 @@ async function offeneAbgaenge() {
         lt(t.amount, 0),
         eq(t.currency, "EUR"),
         sql`${bankOpenAmountSql} = ${t.amount}`,
+        sql`not ${bankAusgeblendetSql}`,
         bankDuplicateProposalEligibleSql,
         notExists(db.select({ id: schema.allocations.id }).from(schema.allocations).where(eq(schema.allocations.transactionId, t.id))),
       ),

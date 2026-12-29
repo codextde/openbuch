@@ -65,6 +65,9 @@ function AutomatikFeld({ dienstleister, checked, onChange }: { dienstleister: bo
             </span>
             Andere Eingänge und Rücklastschriften bleiben ein Vorschlag, ebenso Umsätze aus einer externen Quelle der REST-API und alles nach dem Stilllegen des
             Kontos. Die IBAN des Zahlers hinterlegt Haben dabei nicht am Kontakt.
+            <span style={{ display: "block" }}>
+              Eine Überweisung aus OpenBuch bucht der Haken auf ihren Beleg, wenn die Abbuchung ihre Referenz und genau ihren Betrag nennt.
+            </span>
           </>
         )}{" "}
         Jede Zuordnung steht im Änderungsprotokoll und lässt sich aufheben.

@@ -25,7 +25,16 @@ import { UmsatzFilter } from "./-bank-filter.tsx";
 const konto = { id: "k", openCount: 9, hasTransactions: true, transactionCount: 12, transactionTotal: 700 };
 const zeige = (search: Record<string, unknown>, zeilen: number, mehr: Partial<Data> = {}) => {
   adresse.wert = search;
-  const data = { allAccounts: false, accountId: "k", accounts: [konto], transactions: [], vormerkungen: [], grenze: null, ...mehr } as unknown as Data;
+  const data = {
+    allAccounts: false,
+    accountId: "k",
+    accounts: [konto],
+    transactions: [],
+    vormerkungen: [],
+    ausgeblendet: { anzahl: 0, summe: 0 },
+    grenze: null,
+    ...mehr,
+  } as unknown as Data;
   return renderToStaticMarkup(createElement(UmsatzFilter, { data, zeilen }));
 };
 const punkt = (label: RegExp) => menue.items.find((i) => label.test(i.label))!;
@@ -56,6 +65,8 @@ describe("Filter der Umsätze in einem Menü (#2589)", () => {
       ["Offen · 9", false],
       ["Zugeordnet", true],
       ["Mit Vorschlag", false],
+      ["Automatisch zugeordnet", false],
+      ["Ausgeblendet", false],
       ["Alle", false],
     ]);
     expect(nachKlick(/^Alle$/)).toMatchObject({ filter: "alle", bewegung: "zugang", umsatz: undefined });

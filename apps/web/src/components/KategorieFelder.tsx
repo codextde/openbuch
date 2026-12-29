@@ -118,6 +118,8 @@ interface KategorieFelderProps {
   hilfsumsatzFehler?: string;
   vollzahlungFehler?: string;
   ziellandFehler?: string;
+  /** Mehrere Umsätze auf einmal: Als Leistungsdatum gilt je Umsatz der Tag der Zahlung */
+  jeUmsatz?: boolean;
   onChange: (wahl: KategorieWahl) => void;
 }
 
@@ -173,7 +175,7 @@ export function KategorieFelder(props: KategorieFelderProps) {
         )}
       </div>
       {steuerfrei && <SteuerfreieEinnahmeFelder {...props} />}
-      {oss && <OssZahlungFelder value={value} buchungstag={props.buchungstag} fehler={props.ziellandFehler} onChange={onChange} />}
+      {oss && <OssZahlungFelder value={value} buchungstag={props.buchungstag} fehler={props.ziellandFehler} jeUmsatz={props.jeUmsatz} onChange={onChange} />}
       <EigenesKontoWahl
         accounts={options.ownAccounts ?? []}
         category={eltern ?? ""}

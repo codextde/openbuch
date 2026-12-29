@@ -10,11 +10,14 @@ import { Select } from "./Select.tsx";
 export function OssZahlungFelder({
   value,
   buchungstag = "",
+  jeUmsatz = false,
   fehler,
   onChange,
 }: {
   value: KategorieWahl;
   buchungstag?: string | undefined;
+  /** Mehrere Umsätze auf einmal, ohne eigenes Feld für das Leistungsdatum */
+  jeUmsatz?: boolean | undefined;
   fehler?: string | undefined;
   onChange: (wahl: KategorieWahl) => void;
 }) {
@@ -27,7 +30,7 @@ export function OssZahlungFelder({
   const fehlerAn = !land ? "land" : !leistungstag ? "tag" : "satz";
   const zu = (feld: typeof fehlerAn) => (feld === fehlerAn ? fehler : undefined);
   return (
-    <div className="form-row cols-3">
+    <div className={`form-row ${jeUmsatz ? "cols-2" : "cols-3"}`}>
       <Field label="Land der Umsatzsteuer" error={zu("land")}>
         {(control) => (
           <Select {...control} value={land} options={OSS_LAENDER} placeholder="Land wählen" onChange={(neu) => setze({ land: neu, leistungstag })} />
@@ -45,9 +48,15 @@ export function OssZahlungFelder({
           />
         )}
       </Field>
-      <Field label="Leistungsdatum" error={zu("tag")}>
-        {(control) => <DatumFeld {...control} value={leistungstag} required onChange={(tag) => setze({ land, leistungstag: tag || "" })} />}
-      </Field>
+      {jeUmsatz ? (
+        <span className="small muted" style={{ gridColumn: "1 / -1" }}>
+          Als Leistungsdatum gilt je Umsatz der Tag der Zahlung. Hast du in einem anderen Quartal geliefert, buche den Umsatz einzeln.
+        </span>
+      ) : (
+        <Field label="Leistungsdatum" error={zu("tag")}>
+          {(control) => <DatumFeld {...control} value={leistungstag} required onChange={(tag) => setze({ land, leistungstag: tag || "" })} />}
+        </Field>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { importGilt } from "./openbuch/bankabgleich.ts";
 import * as schema from "./schema.ts";
 
 /**
@@ -58,8 +59,18 @@ export const bankPrivateMarkedSql = sql<boolean>`(exists (select 1 from ${schema
   and exists (select 1 from bank_accounts pa where pa.id = ${schema.bankTransactions}.bank_account_id and pa.purpose = 'privat')
   and ${bankOpenAmountSql} = ${schema.bankTransactions}.amount)`;
 
-/** Gegenteil von `bankPrivateMarkedSql`: Ein gekennzeichneter Umsatz zählt weder im Bankabgleich noch in der Vorprüfung als offen */
-export const bankNotPrivateMarkedSql = sql<boolean>`not ${bankPrivateMarkedSql}`;
+/**
+ * Für Abfragen auf `bank_transactions`: Der Umsatz ist ausgeblendet (OpenBuch) oder liegt vor „Buchhaltung ab“ seines Kontos.
+ * Wirkt wie die private Kennzeichnung nur, solange er ganz offen ist; von Hand eingeblendet gilt er trotz des Datums
+ */
+export const bankAusgeblendetSql = sql<boolean>`(coalesce(
+    (select h.ausgeblendet from openbuch_umsatz_ausgeblendet h where h.transaction_id = ${schema.bankTransactions}.id order by h.lfd desc limit 1),
+    ${schema.bankTransactions}.booking_date < (select ka.openbuch_buchhaltung_ab from bank_accounts ka where ka.id = ${schema.bankTransactions}.bank_account_id),
+    false)
+  and ${bankOpenAmountSql} = ${schema.bankTransactions}.amount)`;
+
+/** Weder als privat gekennzeichnet noch ausgeblendet: Nur so zählt ein Umsatz im Bankabgleich und in der Vorprüfung als offen */
+export const bankNotPrivateMarkedSql = sql<boolean>`(not ${bankPrivateMarkedSql} and not ${bankAusgeblendetSql})`;
 
 /** Die Originalimporte und spätere Wiederbeobachtungen gelten als gleichwertiger Abrufnachweis. */
 export const separateDuplicateFetchesSql = sql<boolean>`not haben_bank_shared_fetch(dupe.transaction_id, dupe.original_transaction_id)`;
@@ -80,4 +91,5 @@ export const bankDuplicateProposalEligibleSql = sql<boolean>`not (${bankDuplicat
  * der Eintrag zu einem Umsatz, den Haben nach einem Konflikt übernommen hat (`resolveConflict`): ohne Zeitraum und Salden.
  */
 export const echterImport = sql`not (${schema.bankImports.periodTo} is null and ${schema.bankImports.added} = 0 and ${schema.bankImports.skipped} = 0)
-  and not exists (select 1 from import_resolutions r join bank_transactions t on t.id = r.transaction_id where t.import_id = ${schema.bankImports.id})`;
+  and not exists (select 1 from import_resolutions r join bank_transactions t on t.id = r.transaction_id where t.import_id = ${schema.bankImports.id})
+  and ${importGilt}`;

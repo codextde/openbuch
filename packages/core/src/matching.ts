@@ -13,6 +13,7 @@ import { kompakteNummer, kompakterZweck, tageszahl, tageZumPosten, woerterDesPos
 import { formatEuro, type Cents } from "./money.ts";
 import type { VatPeriod } from "./period.ts";
 import { formatPercent, skontoGezogen, type SkontoZahlfrist } from "./skonto.ts";
+import { belegSkontoGezogen, PUNKTE_SKONTO_VERMUTET, type GezogenesSkonto } from "./matching-skonto.ts";
 import { purposeNamesPeriod, saeumnisMonate, saeumniszuschlag } from "./ustva-posten.ts";
 import { compact, istLangeBestellnummer, purposeContainsNumber, words } from "./matching-text.ts";
 import { trefferRang, vergleicheRang } from "./matching-verteilen.ts";
@@ -73,8 +74,10 @@ export interface OpenItem {
    * dem Vorzeichen der Erstattung). Zahlt der Kunde „Rechnung minus Korrektur“, gehört der Rest dorthin, nicht in eine Ausbuchung nach § 17 Abs. 1 UStG (#1398).
    */
   openCorrections?: OffeneKorrektur[];
-  /** Nur bei eigenen, noch ganz offenen Rechnungen in Euro: das angebotene Skonto je Stufe */
+  /** Nur bei noch ganz offenen Rechnungen und Belegen in Euro: das Skonto je Stufe */
   skonto?: SkontoZahlfrist[];
+  /** Beleg ohne Skontobedingungen, auf den Skonto möglich ist: Ein üblicher Satz genügt mit einem weiteren Hinweis */
+  skontoVermutbar?: true;
   /**
    * Nur bei ganz offenen Rechnungen in Euro mit offenen Korrekturen: das Skonto je Stufe auf den Betrag nach allen
    * offenen Korrekturen. Das Skonto mindert das schon geminderte Entgelt, nicht den Betrag der Rechnung (#1398).
@@ -162,7 +165,8 @@ export interface Suggestion {
 }
 
 /** Stufe, um deren Skonto die Zahlung gekürzt ist (skontoGezogen) */
-function skontoTaken(tx: Pick<MatchTransaction, "amount" | "bookingDate">, item: OpenItem): SkontoZahlfrist | undefined {
+function skontoTaken(tx: Pick<MatchTransaction, "amount" | "bookingDate">, item: OpenItem): GezogenesSkonto | undefined {
+  if (item.type === "document") return belegSkontoGezogen(tx, item);
   return skontoGezogen(item.skonto, tx.bookingDate, tx.amount);
 }
 
@@ -233,7 +237,7 @@ function betragsPunkte(tx: MatchTransaction, item: OpenItem) {
 function betragsHinweis(
   tx: MatchTransaction,
   item: OpenItem,
-  { exact, korrektur, skonto, nearRate }: { exact: boolean; korrektur?: ZahlungMitKorrektur; skonto?: SkontoZahlfrist; nearRate: boolean },
+  { exact, korrektur, skonto, nearRate }: { exact: boolean; korrektur?: ZahlungMitKorrektur; skonto?: GezogenesSkonto; nearRate: boolean },
 ): Hinweis[] {
   if (exact) return [{ score: 50, reason: GRUND_BETRAG_EXAKT }];
   if (korrektur) {
@@ -243,6 +247,8 @@ function betragsHinweis(
     const reason = korrektur.stufe ? `${text} und ${formatPercent(korrektur.stufe.percent)} Skonto (${formatEuro(korrektur.skonto)}), in der Frist` : text;
     return [{ score: 50, reason }];
   }
+  if (skonto?.vermutet)
+    return [{ score: PUNKTE_SKONTO_VERMUTET, reason: `Betrag passt mit ${formatPercent(skonto.percent)} Skonto (${formatEuro(skonto.amount)})` }];
   if (skonto) return [{ score: 50, reason: `Betrag stimmt mit ${formatPercent(skonto.percent)} Skonto (${formatEuro(skonto.amount)}), in der Frist` }];
   if (nearRate) return [{ score: 30, reason: `Betrag passt bis auf eine Kursdifferenz (${item.currency})` }];
   return wenn(Math.abs(tx.amount) < Math.abs(item.open), 5, "Teilbetrag des offenen Betrags");

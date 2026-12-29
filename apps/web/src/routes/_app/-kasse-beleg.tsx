@@ -57,15 +57,20 @@ export function KassenzeileDateien({ files }: { files: { id: string; filename: s
 type Zeile = { id: string; number: number; date: string; amount: number; text: string };
 
 /** ⋯ am Ende der Zeile */
-export function KassenzeileMenue({ zeile, onAnhaengen }: { zeile: Zeile; onAnhaengen: () => void }) {
+export function KassenzeileMenue({ zeile, onAnhaengen, onAendern }: { zeile: Zeile; onAnhaengen: (() => void) | null; onAendern: (() => void) | null }) {
   return (
     <MoreActionsMenu
       ghost
       schwebend
       label={`Aktionen für Nr. ${zeile.number}`}
       items={[
-        { key: "beleg", label: "Beleg anhängen", icon: "upload", onSelect: onAnhaengen },
-        { key: "eigenbeleg", label: "Eigenbeleg herunterladen (PDF)", icon: "download", href: `/api/eigenbeleg/${zeile.id}` },
+        ...(onAendern ? [{ key: "aendern", label: "Ändern …", icon: "pencil" as const, onSelect: onAendern }] : []),
+        ...(onAnhaengen
+          ? [
+              { key: "beleg", label: "Beleg anhängen", icon: "upload" as const, onSelect: onAnhaengen },
+              { key: "eigenbeleg", label: "Eigenbeleg herunterladen (PDF)", icon: "download" as const, href: `/api/eigenbeleg/${zeile.id}` },
+            ]
+          : []),
       ]}
     />
   );
