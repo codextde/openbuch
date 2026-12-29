@@ -48,7 +48,7 @@ export function VorgabenCard({ daten: { settings: gespeichert, https } }: { date
           <input
             type="checkbox"
             checked={settings.printCode}
-            disabled={busy || !https}
+            disabled={busy || !(https || settings.printCode)}
             aria-describedby="online-code-hint"
             onChange={(e) => void setze({ printCode: e.target.checked })}
           />
