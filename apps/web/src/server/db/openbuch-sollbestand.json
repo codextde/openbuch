@@ -1,5 +1,51 @@
 {
-  "triggers": { "ohne": [], "dazu": [] },
+  "triggers": {
+    "ohne": [],
+    "dazu": [
+      {
+        "table": "public.openbuch_datev_buchungstexte",
+        "name": "openbuch_datev_buchungstexte_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_datev_buchungstexte_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_datev_buchungstexte FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_datev_buchungstexte",
+        "name": "openbuch_datev_buchungstexte_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_datev_buchungstexte_no_truncate BEFORE TRUNCATE ON public.openbuch_datev_buchungstexte FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_datev_konten",
+        "name": "openbuch_datev_konten_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_datev_konten_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_datev_konten FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_datev_konten",
+        "name": "openbuch_datev_konten_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_datev_konten_no_truncate BEFORE TRUNCATE ON public.openbuch_datev_konten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_datev_optionen",
+        "name": "openbuch_datev_optionen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_datev_optionen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_datev_optionen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_datev_optionen",
+        "name": "openbuch_datev_optionen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_datev_optionen_no_truncate BEFORE TRUNCATE ON public.openbuch_datev_optionen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      }
+    ]
+  },
   "functions": { "ohne": [], "dazu": [] },
   "defaults": { "ohne": [], "dazu": [] },
   "sealedTables": { "ohne": [], "dazu": [] }

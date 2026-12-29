@@ -273,6 +273,7 @@ export const MIT_DATEN_DATEIEN = [
   "bwa.spec.ts",
   "csp.spec.ts",
   "dateiauswahl.spec.ts",
+  "datev-paket.spec.ts",
   "datumsfelder.spec.ts",
   "einstellungen-export.spec.ts",
   "erloeskonten.spec.ts",

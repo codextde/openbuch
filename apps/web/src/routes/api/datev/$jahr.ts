@@ -20,7 +20,8 @@ export const Route = createFileRoute("/api/datev/$jahr")({
         try {
           // Mit Personenkonten hält der Export die geschriebenen Nummern fest, im Namen des Benutzers; neue nur der Inhaber
           const exporteur = { id: user.id, role: user.role, festhalten: request.headers.has(EXPORT_HEADER) };
-          const { bytes, filename, warnings } = await datevExport(year, new Date(), exporteur, zeitraum, steuerStand);
+          const wahl = { belege: searchParams.has("belege"), nachbuchungen: searchParams.has("nachbuchungen") };
+          const { bytes, filename, warnings } = await datevExport(year, new Date(), exporteur, zeitraum, steuerStand, wahl);
           return new Response(new Uint8Array(bytes), {
             headers: {
               "Content-Type": "text/csv; charset=windows-1252",

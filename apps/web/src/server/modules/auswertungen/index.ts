@@ -18,6 +18,27 @@ export {
   saveDatevNumbers,
 } from "./datev-export.ts";
 export { DATEV_STAND_HOECHSTENS, datevExportStand, type DatevStand } from "./datev-stand.ts";
+export type { DatevWahl } from "./datev-grundlage.ts";
+export { type DatevOffenes, datevOffenes } from "./datev-offen.ts";
+export {
+  datevAnpassung,
+  type DatevKontoZuordnung,
+  datevKontoSchema,
+  type DatevOptionen,
+  datevOptionenSchema,
+  ladeDatevKonten,
+  ladeDatevOptionen,
+  speichereDatevKonto,
+  speichereDatevOptionen,
+} from "./datev-optionen.ts";
+export {
+  type BelegbildQuelle,
+  belegbildQuellenImZeitraum,
+  BUCHUNGSTEXT_HOECHSTENS,
+  DATEV_BILDTYPEN,
+  kanzleiBuchungstext,
+  speichereKanzleiBuchungstext,
+} from "./datev-zusatzangaben.ts";
 export {
   chainHead,
   checkIntegrity,

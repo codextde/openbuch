@@ -6,6 +6,7 @@
 import { ACCOUNTS, ertragKontenMitAutomatik, voucherField, type Cents } from "@haben/core";
 import { type BruttoZeile, bruttoZeilen } from "./datev-brutto.ts";
 import { bekaemeFremdeKennung, kostenstellencode } from "./datev-kost.ts";
+import { datevKonto, type DatevKontenangaben, kontenlaengeVon, type MitZusatz, zusatzFelder } from "./datev-zusatz.ts";
 
 export interface DatevExportLine {
   account: string;
@@ -16,7 +17,7 @@ export interface DatevExportLine {
   kost2?: string | null;
 }
 
-export interface DatevExportEntry {
+export interface DatevExportEntry extends MitZusatz {
   /** Verweis der Gegenbuchung auf die Ursprungsbuchung */
   reversesId?: string | null;
   /** JJJJ-MM-TT */
@@ -35,7 +36,7 @@ export interface DatevExportEntry {
   anlage?: boolean;
 }
 
-export interface DatevExportHeader {
+export interface DatevExportHeader extends DatevKontenangaben {
   beraterNr: string;
   mandantNr: string;
   /** JJJJ-MM-TT */
@@ -48,7 +49,7 @@ export interface DatevExportHeader {
   createdAt: Date;
 }
 
-export interface DatevBookingRow {
+export interface DatevBookingRow extends MitZusatz {
   generalReversal: boolean;
   amount: Cents;
   side: "S" | "H";
@@ -120,7 +121,7 @@ function buchungssatz(
     kost2: kostenstellencode("KOST2", debit.kost2, credit.kost2, entry.description),
     date: entry.date,
     voucher: entry.voucher,
-    text: buchungstext(entry.description, entry.note),
+    text: buchungstext(entry.zusatz?.buchungstext || entry.description, entry.note),
     locked: entry.locked,
     generalReversal: entry.reversesId != null,
   };
@@ -300,7 +301,7 @@ function headerLine(h: DatevExportHeader): string {
     h.beraterNr,
     h.mandantNr,
     compact(h.fiscalYearStart),
-    4,
+    kontenlaengeVon(h),
     compact(h.dateFrom),
     compact(h.dateTo),
     text(h.description.slice(0, 30)),
@@ -325,7 +326,7 @@ function headerLine(h: DatevExportHeader): string {
 /** Buchungstext im DATEV-Stapel: Das Feld fasst 60 Zeichen; gekürzt wird am Ende, der Anfang bleibt stehen (#1356) */
 const BUCHUNGSTEXT_LENGTH = 60;
 
-function bookingLine(row: DatevBookingRow): string {
+function bookingLine(row: DatevBookingRow, konten: DatevKontenangaben): string {
   const fields: string[] = new Array(DATEV_COLUMNS.length).fill("");
   const set = (column: (typeof DATEV_COLUMNS)[number], value: string) => {
     fields[DATEV_COLUMNS.indexOf(column)] = value;
@@ -333,8 +334,8 @@ function bookingLine(row: DatevBookingRow): string {
   set("Umsatz (ohne Soll/Haben-Kz)", amount(row.amount));
   set("Soll/Haben-Kennzeichen", text(row.side));
   set("WKZ Umsatz", text("EUR"));
-  set("Konto", row.account);
-  set("Gegenkonto (ohne BU-Schlüssel)", row.contraAccount);
+  set("Konto", datevKonto(row.account, konten));
+  set("Gegenkonto (ohne BU-Schlüssel)", datevKonto(row.contraAccount, konten));
   set("BU-Schlüssel", row.buKey ? text(row.buKey) : "");
   set("Belegdatum", `${row.date.slice(8, 10)}${row.date.slice(5, 7)}`);
   set("Belegfeld 1", text(voucherField(row.voucher)));
@@ -344,6 +345,7 @@ function bookingLine(row: DatevBookingRow): string {
   set("Festschreibung", row.locked ? "1" : "0");
   // DATEV-Format, Buchungsstapel, Feld 118: Kennzeichen zur bereits getauschten Buchungsrichtung (#2582, Kanzleistapel in #2602).
   if (row.generalReversal) set("Generalumkehr (GU)", text("1"));
+  for (const [spalte, wert] of zusatzFelder(row)) if (wert) set(spalte, wert);
   return fields.join(";");
 }
 
@@ -392,7 +394,7 @@ export function buildDatevBuchungsstapel(
 ): { bytes: Uint8Array; rows: DatevBookingRow[]; warnings: string[] } {
   if (!/^\d{4,7}$/.test(header.beraterNr)) throw new Error("Die Beraternummer hat 4 bis 7 Ziffern.");
   if (!/^\d{1,5}$/.test(header.mandantNr)) throw new Error("Die Mandantennummer hat 1 bis 5 Ziffern.");
-  const rows = entries.flatMap((entry) => splitEntry(entry, header.kontenrahmen));
-  const lines = [headerLine(header), DATEV_COLUMNS.map(text).join(";"), ...rows.map(bookingLine)];
+  const rows = entries.flatMap((entry) => splitEntry(entry, header.kontenrahmen).map((row) => ({ ...row, zusatz: entry.zusatz })));
+  const lines = [headerLine(header), DATEV_COLUMNS.map(text).join(";"), ...rows.map((row) => bookingLine(row, header))];
   return { bytes: encodeCp1252(`${lines.join("\r\n")}\r\n`), rows, warnings: voucherWarnings(rows) };
 }

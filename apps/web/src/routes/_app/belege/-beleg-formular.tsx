@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { type Ref, useEffect, useState } from "react";
 import { Accordion } from "../../../components/Accordion.tsx";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
+import { KanzleiBuchungstext } from "../../../components/datev/KanzleiBuchungstext.tsx";
 import { Field } from "../../../components/Field.tsx";
 import { GbrPartnerSelect } from "../../../components/GbrPartnerSelect.tsx";
 import { Icon } from "../../../components/Icon.tsx";
@@ -100,6 +101,7 @@ export function DocumentForm({
       <Accordion>
         <SteuerUndWaehrung f={f} data={data} />
         <Notiz f={f} />
+        {!data.cancellation && <KanzleiBuchungstext documentId={data.document.id} nurLesen={!inhaber} />}
         {/* Am gebuchten Beleg führt der Link zur Buchung ins Journal */}
         {!readOnly && !f.locked && <SoWirdGebucht f={f} data={data} aufgeklappt={soWirdGebucht} />}
       </Accordion>

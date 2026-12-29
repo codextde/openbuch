@@ -118,6 +118,7 @@ import { Route as ApiBelegeTeilenRouteImport } from './routes/api/belege/teilen'
 import { Route as ApiBetreiberDateiRouteImport } from './routes/api/betreiber.$datei'
 import { Route as ApiBewirtungsbelegIdRouteImport } from './routes/api/bewirtungsbeleg/$id'
 import { Route as ApiCarddavSplatRouteImport } from './routes/api/carddav/$'
+import { Route as ApiDatevBelegeJahrRouteImport } from './routes/api/datev-belege/$jahr'
 import { Route as ApiDatevJahrRouteImport } from './routes/api/datev/$jahr'
 import { Route as ApiDauerbelegIdRouteImport } from './routes/api/dauerbeleg/$id'
 import { Route as ApiEigenbelegIdRouteImport } from './routes/api/eigenbeleg/$id'
@@ -749,6 +750,11 @@ const ApiCarddavSplatRoute = ApiCarddavSplatRouteImport.update({
   path: '/api/carddav/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDatevBelegeJahrRoute = ApiDatevBelegeJahrRouteImport.update({
+  id: '/api/datev-belege/$jahr',
+  path: '/api/datev-belege/$jahr',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDatevJahrRoute = ApiDatevJahrRouteImport.update({
   id: '/api/datev/$jahr',
   path: '/api/datev/$jahr',
@@ -1234,6 +1240,7 @@ export interface FileRoutesByFullPath {
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
   '/api/carddav/$': typeof ApiCarddavSplatRoute
+  '/api/datev-belege/$jahr': typeof ApiDatevBelegeJahrRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
   '/api/eigenbeleg/$id': typeof ApiEigenbelegIdRoute
@@ -1417,6 +1424,7 @@ export interface FileRoutesByTo {
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
   '/api/carddav/$': typeof ApiCarddavSplatRoute
+  '/api/datev-belege/$jahr': typeof ApiDatevBelegeJahrRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
   '/api/eigenbeleg/$id': typeof ApiEigenbelegIdRoute
@@ -1602,6 +1610,7 @@ export interface FileRoutesById {
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
   '/api/carddav/$': typeof ApiCarddavSplatRoute
+  '/api/datev-belege/$jahr': typeof ApiDatevBelegeJahrRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
   '/api/eigenbeleg/$id': typeof ApiEigenbelegIdRoute
@@ -1787,6 +1796,7 @@ export interface FileRouteTypes {
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
     | '/api/carddav/$'
+    | '/api/datev-belege/$jahr'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
     | '/api/eigenbeleg/$id'
@@ -1970,6 +1980,7 @@ export interface FileRouteTypes {
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
     | '/api/carddav/$'
+    | '/api/datev-belege/$jahr'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
     | '/api/eigenbeleg/$id'
@@ -2154,6 +2165,7 @@ export interface FileRouteTypes {
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
     | '/api/carddav/$'
+    | '/api/datev-belege/$jahr'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
     | '/api/eigenbeleg/$id'
@@ -2285,6 +2297,7 @@ export interface RootRouteChildren {
   ApiBetreiberDateiRoute: typeof ApiBetreiberDateiRoute
   ApiBewirtungsbelegIdRoute: typeof ApiBewirtungsbelegIdRoute
   ApiCarddavSplatRoute: typeof ApiCarddavSplatRoute
+  ApiDatevBelegeJahrRoute: typeof ApiDatevBelegeJahrRoute
   ApiDatevJahrRoute: typeof ApiDatevJahrRoute
   ApiDauerbelegIdRoute: typeof ApiDauerbelegIdRoute
   ApiEigenbelegIdRoute: typeof ApiEigenbelegIdRoute
@@ -3105,6 +3118,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCarddavSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/datev-belege/$jahr': {
+      id: '/api/datev-belege/$jahr'
+      path: '/api/datev-belege/$jahr'
+      fullPath: '/api/datev-belege/$jahr'
+      preLoaderRoute: typeof ApiDatevBelegeJahrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/datev/$jahr': {
       id: '/api/datev/$jahr'
       path: '/api/datev/$jahr'
@@ -3865,6 +3885,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBetreiberDateiRoute: ApiBetreiberDateiRoute,
   ApiBewirtungsbelegIdRoute: ApiBewirtungsbelegIdRoute,
   ApiCarddavSplatRoute: ApiCarddavSplatRoute,
+  ApiDatevBelegeJahrRoute: ApiDatevBelegeJahrRoute,
   ApiDatevJahrRoute: ApiDatevJahrRoute,
   ApiDauerbelegIdRoute: ApiDauerbelegIdRoute,
   ApiEigenbelegIdRoute: ApiEigenbelegIdRoute,
