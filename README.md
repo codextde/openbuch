@@ -76,7 +76,7 @@ Daran bauen wir gerade; es ist noch nicht in OpenBuch enthalten:
 | Lohnmeldungen an Krankenkassen und Rentenversicherung (DEÜV, Beitragsnachweise) | Das dürfen nur Programme mit Systemprüfung der ITSG (§ 95b SGB IV) | Die Werte aus OpenBuch ins [SV-Meldeportal](https://info.sv-meldeportal.de/) eintragen, oder ein Lohnbüro |
 | Ladenkasse | Eine elektronische Kasse braucht eine zertifizierte technische Sicherheitseinrichtung (TSE, § 146a AO). OpenBuch führt nur ein Kassenbuch | Ein Kassensystem; seine Tagesabschlüsse buchst du |
 | Geschäftskonto, Karten, Zahlungen annehmen | Dafür braucht es eine Erlaubnis der BaFin | Deine Bank; OpenBuch liest ihre Umsätze |
-| Kontoabruf über FinTS ohne eigene Anmeldung | Die Deutsche Kreditwirtschaft registriert jedes Programm einzeln, OpenBuch hat noch keine Nummer | Enable Banking, Kontoauszüge, oder [selbst registrieren](docs/installation-anbindungen.md#eigene-nummer) |
+| Kontoabruf über FinTS ohne eigene Anmeldung | Die Deutsche Kreditwirtschaft registriert jedes Programm einzeln, OpenBuch hat noch keine Nummer | Enable Banking, Kontoauszüge, oder [selbst registrieren](docs/installation-fints.md#eigene-nummer) |
 | Direkt mit DATEV verbinden (DATEV Unternehmen online, Rechnungsdatenservice) | Das geht nur als Partner von DATEV mit Vertrag | Buchungsstapel im DATEV-Format, Lesezugang für die Steuerberatung |
 | ELSTER ohne eigene Anmeldung | Direkt senden darf nur, wer eine [Hersteller-ID](docs/einrichtung-elster.md) der Finanzverwaltung hat; die Bibliothek ERiC dürfen wir nicht mitliefern | Antrag stellen (dauert Tage bis Wochen) oder über Mein ELSTER abgeben |
 

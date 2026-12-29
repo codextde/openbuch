@@ -175,7 +175,7 @@ ports_pruefen() {
   fi
   PORT=
   for p in 80 443; do
-    port_belegt "$p" && fehler "Port $p ist auf diesem Rechner schon belegt. Läuft hier ein Webserver oder Reverse Proxy, richte OpenBuch dahinter ein: $DOKU/installation.md#eigener-reverse-proxy"
+    port_belegt "$p" && fehler "Port $p ist auf diesem Rechner schon belegt. Läuft hier ein Webserver oder Reverse Proxy, richte OpenBuch dahinter ein: $DOKU/installation-reverse-proxy.md#eigener-reverse-proxy"
   done
   return 0
 }

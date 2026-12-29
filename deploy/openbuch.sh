@@ -405,7 +405,7 @@ zuruecknehmen() {
 }
 
 # Stände nach dem eingespielten passen nicht mehr zur Hash-Kette der Datenbank und bekommen den Tag haben-verworfen, sonst
-# meldet jeder Test-Restore eine Abweichung (docs/installation-backup.md, „Wenn der Vergleich abweicht“). restic vergibt
+# meldet jeder Test-Restore eine Abweichung (docs/installation-wiederherstellen.md, „Wenn der Vergleich abweicht“). restic vergibt
 # dabei neue Kennungen; $verworfen ist danach die des jüngsten
 verworfene_kennzeichnen() {
   verworfen=
@@ -517,7 +517,7 @@ case "${1:-}" in
   sichern)
     schritt "Sichere Datenbank und Belege"
     sicherung || fehler "Das Backup ist fehlgeschlagen."
-    sag "Backup $kennung im Ordner $(pwd)/sicherung. Auf einem zweiten Gerät ist es sicherer: $DOKU/installation-backup.md#repository-auf-einem-zweiten-system"
+    sag "Backup $kennung im Ordner $(pwd)/sicherung. Auf einem zweiten Gerät ist es sicherer: $DOKU/installation-backup-ziel.md#repository-auf-einem-zweiten-system"
     ;;
   update) aktualisieren "${2:-}" ;;
   zurueck) zuruecknehmen ;;

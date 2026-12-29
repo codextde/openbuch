@@ -11,7 +11,7 @@ OpenBuch gibt es nur zum Selbst-Betreiben. Wir hosten es nicht und nehmen keine 
 
 - **Kein Server, aber ein Mac:** Der [Schnellstart](schnellstart.md) richtet OpenBuch nur auf diesem Rechner ein, ohne Domain und ohne Internetzugang von außen.
 - **Ein kleiner Server** reicht für eine Firma, etwa ein NAS ([Synology](synology.md), [TrueNAS](truenas.md), [Unraid](unraid.md)) oder ein gemieteter Linux-Server. Einrichten geht mit einem Befehl.
-- **Jemand richtet es dir ein:** Gib deinem IT-Dienstleister die Seite [Installation](installation.md). Betreibt er OpenBuch für dich, gilt für ihn [Für andere betreiben](installation-instanzen.md#für-andere-betreiben).
+- **Jemand richtet es dir ein:** Gib deinem IT-Dienstleister die Seite [Installation](installation.md). Betreibt er OpenBuch für dich, gilt für ihn [Für andere betreiben](installation-fuer-andere.md#für-andere-betreiben).
 
 <a id="haben-cloud"></a><a id="haben-gehostet"></a><a id="hosting-der-maintainer"></a><a id="partnerprogramm"></a><a id="mit-einem-it-partner"></a><a id="kein-lock-in"></a><a id="wechseln"></a>
 

@@ -3,7 +3,7 @@ name: OpenBuch veröffentlichen
 # Ein Tag vX.Y.Z oder vX.Y.Z-rc.N baut die Images von OpenBuch für amd64 und arm64 nach ghcr.io/codextde, richtet damit
 # auf beiden eine echte Installation ein (deploy/tests/einrichten.sh) und gibt sie erst danach unter :x.y.z, :x.y und
 # :latest frei, ein Release Candidate nur unter :next. Zum Schluss entsteht das GitHub-Release, das einrichten.sh und
-# openbuch.sh update als neueste Version finden. Braucht nur GITHUB_TOKEN (docs/entwicklung.md, „Veröffentlichen“).
+# openbuch.sh update als neueste Version finden. Braucht nur GITHUB_TOKEN (docs/entwicklung-veroeffentlichen.md).
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+"]
