@@ -197,6 +197,8 @@ export const DURCHLAEUFE = {
   "lohn-angestellte": 139,
   // Lohn aus der Abrechnung eines Lohnbüros: buchen, zahlen, korrigieren; der Lohn verschöbe die Zahlen der übrigen Durchläufe
   lohnbuero: 148,
+  // Mahnlauf: Mahnplan der Firma und des Kunden, freigeben, zurücknehmen; der Plan gälte für alle Rechnungen der übrigen Durchläufe
+  mahnlauf: 181,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

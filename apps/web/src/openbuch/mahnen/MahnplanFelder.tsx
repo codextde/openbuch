@@ -164,7 +164,7 @@ function StufenFelder({
               </p>
             ) : (
               <FieldGroup label="Dazu verlangen" hint="Die Pauschale gibt es nur gegenüber Unternehmen, die Gebühr wird darauf angerechnet.">
-                <div className="stack" style={{ gap: 0 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", columnGap: 24 }}>
                   <label className="checkbox">
                     <input type="checkbox" checked={werte.zinsen} onChange={(e) => onChange({ zinsen: e.target.checked })} />
                     Verzugszinsen

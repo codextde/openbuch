@@ -116,7 +116,7 @@ describe("Zahlungserinnerungen freigeben (#4064)", () => {
       expect(zeilenHinweise(erinnerung(1), auswahl)).toEqual([]);
       const zusammen = [mahnung, erinnerung(3, { gruppe: "k2", automatisch: true })];
       expect(text(zeilenHinweise(zusammen[0]!, zusammen))).toEqual([
-        "1. Mahnung: offen 200,00 €, Pauschale 40,00 €, Zinsen 2,34 €",
+        "Offen 200,00 €, Pauschale 40,00 €, Zinsen 2,34 €",
         "In einer E-Mail mit 2026-003",
       ]);
       expect(zeilenHinweise(zusammen[1]!, zusammen)).toEqual(["In einer E-Mail mit 2026-002", "Geht beim nächsten Lauf von selbst hinaus"]);

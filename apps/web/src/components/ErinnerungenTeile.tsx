@@ -1,4 +1,4 @@
-import { formatEuro } from "@haben/core";
+import { DUNNING_LEVELS, formatEuro } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { bestaetigung, type Erinnerung, erinnerungenText, gemeinsameFrist, jeEmail, mitMahnung, wartendText, zeilenHinweise } from "../lib/erinnerungen.ts";
@@ -51,8 +51,8 @@ export function ErinnerungenTabelle({ auswahl: { liste, auswahl, alle, umschalte
             <Link to="/rechnungen/$id" params={{ id: e.id }}>
               {e.customer}
             </Link>
-            <span className="small muted mono" style={{ display: "block" }}>
-              {e.number}
+            <span className="small muted" style={{ display: "block" }}>
+              <span className="mono">{e.number}</span> · {DUNNING_LEVELS[e.level].label}
             </span>
           </div>
           <div className="small">{e.empfaenger}</div>

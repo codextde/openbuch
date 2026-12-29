@@ -1,4 +1,4 @@
-import { DUNNING_LEVELS, formatEuro, MAHNUNGEN_JE_MAIL } from "@haben/core";
+import { formatEuro, MAHNUNGEN_JE_MAIL } from "@haben/core";
 import type { getErinnerungen, getErinnerungenAnzahl, runErinnerungen } from "../server/functions/zahlungserinnerung.ts";
 import { abschlussText, FREIGEBEN_JE_AUFRUF } from "./freigabe.ts";
 import { arbeiteInPaketen, type Steuerung } from "./freigabe-ablauf.ts";
@@ -48,12 +48,12 @@ const kosten = ({ fee, flatFee, interest }: Erinnerung) =>
     { wort: "Zinsen", betrag: interest },
   ].filter(({ betrag }) => betrag > 0);
 
-/** Was unter einer Zeile steht: die Stufe mit ihren Kosten, die gemeinsame E-Mail und ob sie von selbst hinausgeht */
+/** Was unter einer Zeile steht: woraus sich die Summe ergibt, die gemeinsame E-Mail und ob sie von selbst hinausgeht */
 export function zeilenHinweise(e: Erinnerung, liste: readonly Erinnerung[]): string[] {
   const mit = liste.filter((andere) => andere.id !== e.id && andere.gruppe === e.gruppe).map((andere) => andere.number);
-  const summe = [`offen ${formatEuro(e.open)}`, ...kosten(e).map(({ wort, betrag }) => `${wort} ${formatEuro(betrag)}`)];
+  const dazu = kosten(e).map(({ wort, betrag }) => `${wort}\u00a0${formatEuro(betrag)}`);
   return [
-    e.level > 1 && `${DUNNING_LEVELS[e.level].label}: ${summe.join(", ")}`,
+    dazu.length > 0 && [`Offen\u00a0${formatEuro(e.open)}`, ...dazu].join(", "),
     mit.length > 0 && `In einer E-Mail mit ${mit.slice(0, 3).join(", ")}${mit.length > 3 ? ` und ${mit.length - 3} weiteren` : ""}`,
     e.automatisch && "Geht beim nächsten Lauf von selbst hinaus",
   ].filter((t) => t !== false);

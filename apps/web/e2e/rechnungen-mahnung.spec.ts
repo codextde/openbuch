@@ -487,7 +487,7 @@ test("Zahlungserinnerung vorbereiten lassen: am Kunden einschalten, freigeben, g
   // Haben hat die Rechnung nicht gesendet und kennt das Konto nicht: angehalten mit Grund statt vorbereitet
   await go("/rechnungen/mahnwesen/freigeben");
   const vorbereitet = page.getByRole("region", { name: /^Vorbereitet/ });
-  await expect(vorbereitet).toContainText("Zurzeit wartet keine Zahlungserinnerung auf deine Freigabe.");
+  await expect(vorbereitet).toContainText("Zurzeit wartet keine Mahnung auf deine Freigabe.");
   await expect(page.getByRole("region", { name: "Angehalten (1)" })).toContainText("Kaiwerk Logistik GmbH");
 
   // Der Durchlauf hat weder Mailserver noch Bank: gesendete Rechnung und Abruf von heute stehen nur in der Datenbank
@@ -518,7 +518,7 @@ test("Zahlungserinnerung vorbereiten lassen: am Kunden einschalten, freigeben, g
   await expect(page.getByText("Keine Zahlungserinnerung gesendet. 1 nicht gesendet.").first()).toBeVisible();
   await go(adresse);
   // Eine Mahnung, beide Versuche im Protokoll
-  await expect(page.getByRole("region", { name: "Mahnungen" }).getByText("von Haben vorbereitet")).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Mahnungen" }).getByText("von OpenBuch vorbereitet")).toHaveCount(1);
   await expect(page.getByRole("region", { name: "Per E-Mail" }).getByText("von Haben vorbereitet")).toHaveCount(2);
 });
 

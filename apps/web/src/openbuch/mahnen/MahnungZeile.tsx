@@ -54,7 +54,7 @@ export function MahnungZeile({
       </div>
       <span className="small muted">
         {withdrawnAt ? <s>{formatEuro(mahnung.total)}</s> : `${formatEuro(mahnung.total)} bis ${formatDate(mahnung.dueDate)}`}
-        {mahnung.prepared && " · von Haben vorbereitet"}{" "}
+        {mahnung.prepared && " · von OpenBuch vorbereitet"}{" "}
         <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 12 }}>
           {bedienbar && withdrawnAt && (
             <button type="button" className="link-button" onClick={() => onMail("ruecknahme")}>
