@@ -98,21 +98,23 @@ Grundlage ist dieselbe Rechnung wie unter [Auswertungen](auswertungen.md): Zuflu
 | Bürobedarf, Fachliteratur, Porto | Arbeitsmittel |
 | Verpackungsmaterial, Ausgangsfrachten | Kosten für Verpackung und Transport ([Kz 227](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2026-09-01-anlage-EUER-2026.pdf?__blob=publicationFile&v=3#page=4)) |
 | Fortbildung | Fortbildungskosten |
-| Reisekosten: Übernachtung | Übernachtungs- und Reisenebenkosten |
+| Reisekosten: Übernachtung, Nebenkosten | Übernachtungs- und Reisenebenkosten |
+| Reisekosten: Mitarbeiter, Freiwillige Leistungen an Mitarbeiter | Ausgaben für eigenes Personal; Reisen von Arbeitnehmern gehören laut [Anleitung zur Anlage EÜR 2025](https://www.elster.de/eportal/helpGlobal?themaGlobal=help_euer_ufa_77_2025) nicht zu den Reisekosten |
 | Reisekosten: Fahrten, Kfz: Laden, Tanken, Wartung, Reparaturen, sonstige Kosten | Sonstige tatsächliche Fahrtkosten |
 | Kfz: Versicherung, Steuer | Steuern, Versicherungen und Maut für Kraftfahrzeuge |
-| Kfz: Leasing | Leasingkosten für Kraftfahrzeuge |
+| Kfz: Leasing, auch Elektroauto und Fahrrad | Leasingkosten für Kraftfahrzeuge |
 | Rechts- und Beratungskosten, Buchführung und Steuerberatung | Rechts- und Steuerberatung, Buchführung |
 | Versicherungen, Beiträge | Beiträge, Gebühren, Abgaben und Versicherungen |
 | Werbung | Werbekosten |
 | Geschenke an Geschäftspartner (bis 50 €) | Geschenke (beschränkt abziehbar, Spalte „abziehbar“) |
 | Geschenke an Geschäftspartner (über 50 €, nicht abziehbar) | Geschenke, Spalte „nicht abziehbar“ (Kz 164), brutto mit der Umsatzsteuer; mindert den Gewinn nicht |
 | Bewirtung von Geschäftspartnern | Bewirtungsaufwendungen: 70 % „abziehbar“, 30 % „nicht abziehbar“. Die Vorsteuer bleibt voll abziehbar. |
-| Wareneinkauf (Handelsware), Bezugsnebenkosten, Zölle und Einfuhrabgaben | Waren, Rohstoffe und Hilfsstoffe einschließlich der Nebenkosten |
+| Wareneinkauf (Handelsware), Rohstoffe und Material, Bezugsnebenkosten, Zölle und Einfuhrabgaben | Waren, Rohstoffe und Hilfsstoffe einschließlich der Nebenkosten |
 | Fremdleistungen | Bezogene Fremdleistungen |
 | Lohn, Lohnsteuer und SV-Beiträge aus dem Bankabgleich ([Lohn](lohn.md#buchung)) | Ausgaben für eigenes Personal (Gehälter, Löhne und Versicherungsbeiträge). Lohnzahlungen zwischen 22. Dezember und 10. Januar zeigt die Vorprüfung als Hinweis (§ 11 Abs. 2 Satz 2 EStG) |
-| Kontoführung und Gebühren, Sonstiger Aufwand, Sonstiger Betriebsbedarf, Entsorgung | Übrige Betriebsausgaben |
-| Miete für Geschäftsräume | Miete/Pacht für Geschäftsräume und betrieblich genutzte Grundstücke (Kz 150) |
+| Kontoführung und Gebühren, Sonstiger Aufwand, Sonstiger Betriebsbedarf, Werkzeuge und Kleingeräte, Provisionen, Aufmerksamkeiten für Mitarbeiter, Entsorgung | Übrige Betriebsausgaben |
+| Miete für Geschäftsräume, Nebenkosten der Geschäftsräume | Miete/Pacht für Geschäftsräume und betrieblich genutzte Grundstücke (Kz 150) |
+| Heizung, Strom, Gas und Wasser, Reinigung, Instandhaltung der Geschäftsräume, Sonstige Raumkosten | Sonstige Aufwendungen für betrieblich genutzte Grundstücke (Kz 151, E6003301). Die Zeile darunter, „in Zeile 41 enthaltene Erhaltungsaufwendungen“, füllt OpenBuch nicht |
 | Arbeitszimmer (Belege und [Jahrespauschale](pauschalen.md#arbeitszimmer-jahrespauschale)) | Aufwendungen für ein häusliches Arbeitszimmer (Kz E6003101). Belege neben der Jahrespauschale: Spalte „nicht abziehbar“ (Kz 162, E6005102), mindern den Gewinn nicht |
 | Miete für Geräte und Ausstattung, Leasing für Geräte und Ausstattung | Miete/Leasing für bewegliche Wirtschaftsgüter, ohne Kfz (Kz 222) |
 | Reparatur und Instandhaltung (Ausstattung, ohne EDV und Kfz) | Erhaltungsaufwendungen, ohne solche für Gebäude und Kfz (Kz 225) |

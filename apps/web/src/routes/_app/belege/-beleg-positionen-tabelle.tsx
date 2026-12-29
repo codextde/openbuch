@@ -14,6 +14,7 @@ import { taxRateDate } from "../../../lib/tax-rate-field.ts";
 import { SortableBlock, SortableList, useSortableList } from "../../../lib/use-sortable-list.tsx";
 import { useWidthStep } from "../../../lib/use-width-step.ts";
 import { AnlageFelder, AnlagegutWahl } from "./-beleg-anlage.tsx";
+import { ohneSteuersatz } from "./-beleg-ohne-satz.ts";
 import { BelegSummen } from "./-beleg-summen.tsx";
 import { type Basis, istAnteil, type PositionState } from "./-beleg-positionen.ts";
 import { entfernenUndFokus, PositionAktionen, positionHinzufuegen } from "./-beleg-positionen-aktionen.tsx";
@@ -75,6 +76,11 @@ export function Positionen({ f, data }: { f: DocumentFormState; data: Detail }) 
         )}
       </legend>
       <KategorieHinweis f={f} data={data} />
+      {!readOnly && ohneSteuersatz(f, data) && (
+        <p className="small muted">
+          Als Kleinunternehmer buchst du den Bruttobetrag, ein Steuersatz ist nicht nötig. Nennt der Beleg nur Nettobeträge, stell oben auf „Netto“.
+        </p>
+      )}
       {f.locked && !data.cancellation && data.cancellationIssues.length === 0 && (
         // Ein gebuchter Beleg ist gesperrt; statt die Felder stillschweigend zu sperren, sagt die Seite warum (#1112). Nur, wenn
         // er sich stornieren lässt: Bei einem Anlagegut oder einem übernommenen Beleg nennt die Seite den Grund
@@ -289,10 +295,11 @@ function PositionsZeile({
   const kategorie = zelle(f, p.key, "kategorie");
   const betrag = zelle(f, p.key, "betrag");
   const satz = zelle(f, p.key, "satz");
+  const ohneSatz = ohneSteuersatz(f, data);
   // Höchstens ein eigener Satz je Beleg (#696): Trägt eine andere Position schon einen, steht er zur Wahl, ein neuer nicht
   const eigeneSaetze = [...new Set(positionen.filter((x) => x.key !== p.key && isCustomRate(x.taxRate, taxRateDate(f))).map((x) => x.taxRate))];
   return (
-    <div className="position-row" data-position={p.key} data-fund={`position-${nummer}`}>
+    <div className={ohneSatz ? "position-row ohne-satz" : "position-row"} data-position={p.key} data-fund={`position-${nummer}`}>
       <LineHeader griff={griff} nummer={String(nummer)} pos aktionen={<PositionAktionen f={f} data={data} p={p} nummer={nummer} />} />
       <div className="position-felder">
         <Field id={kategorie.id} className="position-kategorie" label="Kategorie" error={kategorie.meldung}>
@@ -348,22 +355,24 @@ function PositionsZeile({
             </span>
           )}
         </Field>
-        <TaxRateField
-          // Vorgelesen „Satz Position 2“
-          label={
-            <>
-              Satz<span className="visually-hidden"> Position {nummer}</span>
-            </>
-          }
-          className="position-satz"
-          value={p.taxRate}
-          date={taxRateDate(f)}
-          onChange={(taxRate) => updatePosition(p.key, { taxRate })}
-          error={satz.meldung}
-          withoutZero={Boolean(reverseCharge)}
-          allowCustom={!reverseCharge && !foreign && eigeneSaetze.length === 0}
-          extra={eigeneSaetze}
-        />
+        {!ohneSatz && (
+          <TaxRateField
+            // Vorgelesen „Satz Position 2“
+            label={
+              <>
+                Satz<span className="visually-hidden"> Position {nummer}</span>
+              </>
+            }
+            className="position-satz"
+            value={p.taxRate}
+            date={taxRateDate(f)}
+            onChange={(taxRate) => updatePosition(p.key, { taxRate })}
+            error={satz.meldung}
+            withoutZero={Boolean(reverseCharge)}
+            allowCustom={!reverseCharge && !foreign && eigeneSaetze.length === 0}
+            extra={eigeneSaetze}
+          />
+        )}
       </div>
       <AnlagegutWahl f={f} p={p} nummer={nummer} />
       {p.category === PRIVATENTNAHME && (

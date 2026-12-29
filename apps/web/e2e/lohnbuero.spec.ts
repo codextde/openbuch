@@ -135,3 +135,35 @@ test("übernimmt einen DATEV-Buchungsstapel und korrigiert die Buchung", async (
   await page.getByRole("link", { name: "stornierte Buchung" }).click();
   await expect(page.getByText("Storniert: Lohnsteuer berichtigt")).toBeVisible();
 });
+
+test("Kategorien mit Erklärung: finden, übernehmen, als Liste laden", async () => {
+  await gehe(page, "/dauerbelege/neu");
+  const kategorie = page.getByRole("combobox", { name: "Kategorie Position 1" });
+  await kategorie.click();
+  await page.getByRole("button", { name: "Alle Kategorien mit Erklärung" }).click();
+  const fenster = page.getByRole("dialog", { name: "Alle Kategorien" });
+  await fenster.getByRole("searchbox", { name: "Kategorien durchsuchen" }).fill("Benzin");
+  const tanken = fenster.getByRole("button", { name: /Laden, Tanken, Wartung/ });
+  await tanken.click();
+  await expect(tanken).toHaveAttribute("aria-expanded", "true");
+  await expect(fenster.getByText("SKR03 4530 · SKR04 6530")).toBeVisible();
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await fenster.getByRole("button", { name: /übernehmen$/ }).click();
+  await expect(fenster).toBeHidden();
+  await expect(kategorie).toHaveValue(/Laden, Tanken, Wartung/);
+
+  // Dieselbe Liste und die leeren Konten unter „Konten“
+  await gehe(page, "/konten");
+  const heizung = page.getByRole("row", { name: /4230 Heizung/ });
+  await expect(heizung).toBeHidden();
+  await page.getByLabel("Auch Konten ohne Buchung zeigen").check();
+  await expect(heizung).toBeVisible();
+  for (const [format, typ] of [
+    ["pdf", "application/pdf"],
+    ["csv", "text/csv"],
+  ] as const) {
+    const antwort = await page.request.get(`/api/kategorien/${format}`);
+    expect(antwort.status()).toBe(200);
+    expect(antwort.headers()["content-type"]).toContain(typ);
+  }
+});

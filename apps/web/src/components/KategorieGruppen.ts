@@ -7,15 +7,33 @@ import type { ExpenseCategory } from "@haben/core";
  * dass jede Kategorie in genau einer Gruppe steht.
  */
 export const KATEGORIE_GRUPPEN: { label: string; kategorien: readonly ExpenseCategory[] }[] = [
-  { label: "Büro und IT", kategorien: ["buero", "porto", "telefon", "internet", "software", "edv", "hardware", "betriebsbedarf"] },
-  { label: "Räume und Ausstattung", kategorien: ["miete", "arbeitszimmer", "geraeteMiete", "geraeteLeasing", "reparatur"] },
-  { label: "Reisen", kategorien: ["fahrtkosten", "uebernachtung"] },
-  { label: "Fahrzeug", kategorien: ["kfzBetrieb", "kfzReparatur", "kfzVersicherung", "kfzSteuer", "kfzLeasing", "kfzSonstige"] },
-  { label: "Werbung und Bewirtung", kategorien: ["werbung", "bewirtung", "geschenke", "geschenkeNichtAbziehbar"] },
+  { label: "Büro und IT", kategorien: ["buero", "porto", "telefon", "internet", "software", "edv", "hardware", "betriebsbedarf", "werkzeuge"] },
+  {
+    label: "Räume und Ausstattung",
+    kategorien: [
+      "miete",
+      "raumnebenkosten",
+      "stromGasWasser",
+      "heizung",
+      "reinigung",
+      "raumReparatur",
+      "raumSonstige",
+      "arbeitszimmer",
+      "geraeteMiete",
+      "geraeteLeasing",
+      "reparatur",
+    ],
+  },
+  { label: "Reisen", kategorien: ["fahrtkosten", "uebernachtung", "reisenebenkosten", "reiseMitarbeiter"] },
+  { label: "Fahrzeug", kategorien: ["kfzBetrieb", "kfzReparatur", "kfzVersicherung", "kfzSteuer", "kfzLeasing", "elektroLeasing", "kfzSonstige"] },
+  { label: "Werbung und Bewirtung", kategorien: ["werbung", "provisionen", "bewirtung", "geschenke", "geschenkeNichtAbziehbar"] },
   { label: "Beratung und Weiterbildung", kategorien: ["beratung", "buchfuehrung", "fortbildung", "literatur"] },
   { label: "Versicherungen und Beiträge", kategorien: ["versicherung", "beitraege"] },
-  { label: "Personal", kategorien: ["loehneDirekt", "berufsgenossenschaft", "versorgungskassen"] },
-  { label: "Waren und Fremdleistungen", kategorien: ["wareneinkauf", "bezugsnebenkosten", "zoelle", "fremdleistung", "verpackung", "ausgangsfrachten"] },
+  { label: "Personal", kategorien: ["loehneDirekt", "aufmerksamkeiten", "personalFreiwillig", "berufsgenossenschaft", "versorgungskassen"] },
+  {
+    label: "Waren und Fremdleistungen",
+    kategorien: ["wareneinkauf", "rohstoffe", "bezugsnebenkosten", "zoelle", "fremdleistung", "verpackung", "ausgangsfrachten"],
+  },
   { label: "Sonstiges", kategorien: ["geldverkehr", "entsorgung", "sonstiges"] },
   { label: "Anlagegut und Zoll", kategorien: ["anlage", "einfuhrumsatzsteuer"] },
   // Nur in einer Aufteilung wählbar: die Entnahme entsteht beim Abspalten eines Privatanteils (#1975)

@@ -39,3 +39,32 @@
   .lohnbuchung-ende { padding-inline: var(--card-pad); }
   .lohnposten { grid-template-columns: minmax(0, 1fr); }
 }
+/* Saldenliste: Schalter für leere Konten und die Liste der Kategorien */
+.konten-optionen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin: 12px 0; }
+/* „Alle Kategorien“ (components/kategorien): Suche und Knopfzeile stehen, dazwischen scrollt die Liste */
+.form-dialog:has(> .kategorie-fenster) { width: min(680px, calc(100vw - 32px)); height: min(760px, calc(100dvh - 32px)); }
+.form-dialog > .kategorie-fenster { overflow: hidden; }
+.kategorie-fenster > .field { flex: none; }
+.kategorie-liste { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; margin-inline: calc(-1 * var(--dialog-pad)); padding: 0 var(--dialog-pad) 16px; border-top: 1px solid var(--line); }
+.kategorie-liste > p { margin: 16px 0 0; }
+.kategorie-liste h3 { margin: 20px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.kategorie-liste ul { list-style: none; margin: 0; padding: 0; }
+.kategorie-eintrag { border-top: 1px solid var(--line); }
+.kategorie-eintrag:first-child { border-top: 0; }
+.kategorie-kopf { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.kategorie-kopf > svg { flex: none; margin-top: 4px; color: var(--muted); }
+.kategorie-kopf > span { display: flex; flex-direction: column; min-width: 0; }
+.kategorie-kopf:hover .kategorie-name { text-decoration: underline; text-underline-offset: 3px; }
+.kategorie-name { font-weight: 500; }
+.kategorie-mehr { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 0 0 16px 24px; }
+.kategorie-mehr dl { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 8px 16px; margin: 0; }
+.kategorie-mehr dt { color: var(--muted); }
+.kategorie-mehr dd { margin: 0; }
+.kategorie-dateien { margin-right: auto; }
+@media (max-width: 720px) {
+  .form-dialog:has(> .kategorie-fenster) { width: calc(100vw - 16px); height: calc(100dvh - 16px); }
+  .kategorie-mehr dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .kategorie-mehr dd { margin-bottom: 8px; }
+}
+/* Beleg eines Kleinunternehmers ohne Steuersatz (-beleg-ohne-satz.ts): Der Betrag nimmt dessen Platz mit ein */
+.positionen .ohne-satz .position-betrag { grid-column-end: -1; }

@@ -4,6 +4,7 @@ import { erloesZiele } from "./ebilanz-erloese.ts";
 import { bankSachkonten } from "./bank-sachkonto.ts";
 import { postenForSaldo, type Posten } from "./hgb.ts";
 import { LOHN_KONTEN } from "./lohn-buchung.ts";
+import { foerderungKonto } from "./foerderung.ts";
 import { LOHNBUERO_ART_KEYS, LOHNBUERO_ARTEN } from "./lohnbuero/arten.ts";
 import type { Cents } from "./money.ts";
 import { mitFrueherenKonten } from "./kontenaenderungen.ts";
@@ -256,6 +257,8 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
     // Nicht steuerbare Einnahme (#1131), DATEV „Versicherungsentschädigungen und Schadenersatzleistungen“: Mussfeld der
     // Taxonomie; die Auffangposition nur, wenn die Buchführung den Sachverhalt nicht trennt (BMF 28.09.2011, Rz. 19)
     [a.schadenersatz, [`${IS}.otherOpRevenue.insuranceRefunds`]],
+    [foerderungKonto(kontenrahmen, "investitionszuschuss"), [`${IS}.otherOpRevenue.subsidies.other`]],
+    [foerderungKonto(kontenrahmen, "investitionszulage"), [`${IS}.otherOpRevenue.subsidies.taxExempt`]],
     // Karten-Cashback (#2374), DATEV „Sonstige betriebliche Erträge“ (SKR03 2026 Art.-Nr. 11174 S. 27 Konto 8603,
     // SKR04 2026 Art.-Nr. 11175 S. 17 Konto 4830): HGB-Taxonomien 6.9/6.10 „übrige sonstige betriebliche Erträge“ statt Auffangposition
     [a.kartenCashback, [`${IS}.otherOpRevenue.miscellaneous`]],

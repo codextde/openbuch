@@ -57,7 +57,8 @@ Kategorie und Zahlungsstatus kommen aus dem Sheet „Ausgaben“ in `Daten.xlsx`
 | 4964 | Software-Abo | Software und Lizenzen |
 | 4969, 6859 | | Entsorgung |
 | 4970 | Bankgebühren | Kontoführung und Gebühren |
-| 4985 | Werkzeuge und Kleingeräte | gibt es in Haben nicht: auf 4980 (Sonstiger Betriebsbedarf) umbuchen |
+| 4985 | Werkzeuge und Kleingeräte | Werkzeuge und Kleingeräte |
+| 3000, 4228, 4230, 4240, 4250, 4260, 4653, 4760, 4946 | | die Kategorie mit diesem Konto ([Liste](belege-kategorien.md#alle-kategorien)) |
 | anderer Code | | Sonstiger Aufwand, der Code als Hinweis am Lauf |
 
 „Nicht bezahlt“ heißt offener Posten über den Bruttobetrag. Fehlt `Daten.xlsx`, gilt jeder Beleg als bezahlt.

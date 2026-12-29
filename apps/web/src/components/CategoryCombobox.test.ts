@@ -1,8 +1,8 @@
 import { EXPENSE_CATEGORY_KEYS, kategorieMitKonto } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { searchOptions } from "../lib/combobox.ts";
-import { kategorieSuchfelder } from "./CategoryCombobox.tsx";
 import { gruppeVon, kategorieRang } from "./KategorieGruppen.ts";
+import { kategorieSuchfelder } from "./kategorien/suche.ts";
 
 /* Suche in der Kategorieauswahl mit der Nummer des Kontos hinter der Bezeichnung (#1438) */
 
@@ -46,11 +46,32 @@ describe("Suche nach Nummer, Bezeichnung und Gruppe", () => {
     expect(suche("SKR04", "Zoll")[0]).toBe("zoelle");
     expect(suche("SKR03", "3850")).toEqual(["zoelle"]);
     expect(suche("SKR03", "karton")).toEqual(["verpackung"]);
-    expect(kategorieSuchfelder("Verpackungsmaterial (6710)", "Waren und Fremdleistungen", "verpackung")).toEqual([
+    expect(kategorieSuchfelder("Verpackungsmaterial (6710)", "Waren und Fremdleistungen", "verpackung").slice(0, 3)).toEqual([
       "Verpackungsmaterial (6710)",
       "Waren und Fremdleistungen",
       "Karton",
     ]);
+  });
+
+  it("findet Alltagswörter und Anbieter zuerst", () => {
+    for (const [wort, kategorie] of [
+      ["Benzin", "kfzBetrieb"],
+      ["Aral", "kfzBetrieb"],
+      ["Zoom", "software"],
+      ["Strom", "stromGasWasser"],
+      ["Putzfrau", "reinigung"],
+      ["Parken", "reisenebenkosten"],
+      ["Hotel", "uebernachtung"],
+      ["Kaffee", "aufmerksamkeiten"],
+      ["Jobrad", "elektroLeasing"],
+      ["Gutschein", "personalFreiwillig"],
+      ["Holz", "rohstoffe"],
+      ["Bohrer", "werkzeuge"],
+      ["Bahn", "fahrtkosten"],
+      ["Briefmarke", "porto"],
+      ["IHK", "beitraege"],
+    ] as const)
+      expect(suche("SKR04", wort)[0], wort).toBe(kategorie);
   });
 
   it("findet Entsorgung über Müll, Abfall und Container (#3301)", () => {

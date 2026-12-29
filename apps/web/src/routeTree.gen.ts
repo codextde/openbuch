@@ -131,6 +131,7 @@ import { Route as ApiGesellschafterbeschlussIdRouteImport } from './routes/api/g
 import { Route as ApiHinterlegungJahrRouteImport } from './routes/api/hinterlegung/$jahr'
 import { Route as ApiKasseFormatRouteImport } from './routes/api/kasse/$format'
 import { Route as ApiKassenbelegIdRouteImport } from './routes/api/kassenbeleg/$id'
+import { Route as ApiKategorienFormatRouteImport } from './routes/api/kategorien/$format'
 import { Route as ApiKontenJahrRouteImport } from './routes/api/konten/$jahr'
 import { Route as ApiLastschriftIdRouteImport } from './routes/api/lastschrift/$id'
 import { Route as ApiMahnungIdRouteImport } from './routes/api/mahnung/$id'
@@ -820,6 +821,11 @@ const ApiKassenbelegIdRoute = ApiKassenbelegIdRouteImport.update({
   path: '/api/kassenbeleg/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiKategorienFormatRoute = ApiKategorienFormatRouteImport.update({
+  id: '/api/kategorien/$format',
+  path: '/api/kategorien/$format',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiKontenJahrRoute = ApiKontenJahrRouteImport.update({
   id: '/api/konten/$jahr',
   path: '/api/konten/$jahr',
@@ -1271,6 +1277,7 @@ export interface FileRoutesByFullPath {
   '/api/hinterlegung/$jahr': typeof ApiHinterlegungJahrRoute
   '/api/kasse/$format': typeof ApiKasseFormatRoute
   '/api/kassenbeleg/$id': typeof ApiKassenbelegIdRoute
+  '/api/kategorien/$format': typeof ApiKategorienFormatRoute
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
   '/api/lastschrift/$id': typeof ApiLastschriftIdRoute
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
@@ -1458,6 +1465,7 @@ export interface FileRoutesByTo {
   '/api/hinterlegung/$jahr': typeof ApiHinterlegungJahrRoute
   '/api/kasse/$format': typeof ApiKasseFormatRoute
   '/api/kassenbeleg/$id': typeof ApiKassenbelegIdRoute
+  '/api/kategorien/$format': typeof ApiKategorienFormatRoute
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
   '/api/lastschrift/$id': typeof ApiLastschriftIdRoute
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
@@ -1647,6 +1655,7 @@ export interface FileRoutesById {
   '/api/hinterlegung/$jahr': typeof ApiHinterlegungJahrRoute
   '/api/kasse/$format': typeof ApiKasseFormatRoute
   '/api/kassenbeleg/$id': typeof ApiKassenbelegIdRoute
+  '/api/kategorien/$format': typeof ApiKategorienFormatRoute
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
   '/api/lastschrift/$id': typeof ApiLastschriftIdRoute
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
@@ -1836,6 +1845,7 @@ export interface FileRouteTypes {
     | '/api/hinterlegung/$jahr'
     | '/api/kasse/$format'
     | '/api/kassenbeleg/$id'
+    | '/api/kategorien/$format'
     | '/api/konten/$jahr'
     | '/api/lastschrift/$id'
     | '/api/mahnung/$id'
@@ -2023,6 +2033,7 @@ export interface FileRouteTypes {
     | '/api/hinterlegung/$jahr'
     | '/api/kasse/$format'
     | '/api/kassenbeleg/$id'
+    | '/api/kategorien/$format'
     | '/api/konten/$jahr'
     | '/api/lastschrift/$id'
     | '/api/mahnung/$id'
@@ -2211,6 +2222,7 @@ export interface FileRouteTypes {
     | '/api/hinterlegung/$jahr'
     | '/api/kasse/$format'
     | '/api/kassenbeleg/$id'
+    | '/api/kategorien/$format'
     | '/api/konten/$jahr'
     | '/api/lastschrift/$id'
     | '/api/mahnung/$id'
@@ -2346,6 +2358,7 @@ export interface RootRouteChildren {
   ApiHinterlegungJahrRoute: typeof ApiHinterlegungJahrRoute
   ApiKasseFormatRoute: typeof ApiKasseFormatRoute
   ApiKassenbelegIdRoute: typeof ApiKassenbelegIdRoute
+  ApiKategorienFormatRoute: typeof ApiKategorienFormatRoute
   ApiKontenJahrRoute: typeof ApiKontenJahrRoute
   ApiLastschriftIdRoute: typeof ApiLastschriftIdRoute
   ApiMahnungIdRoute: typeof ApiMahnungIdRoute
@@ -3245,6 +3258,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiKassenbelegIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/kategorien/$format': {
+      id: '/api/kategorien/$format'
+      path: '/api/kategorien/$format'
+      fullPath: '/api/kategorien/$format'
+      preLoaderRoute: typeof ApiKategorienFormatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/konten/$jahr': {
       id: '/api/konten/$jahr'
       path: '/api/konten/$jahr'
@@ -3961,6 +3981,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHinterlegungJahrRoute: ApiHinterlegungJahrRoute,
   ApiKasseFormatRoute: ApiKasseFormatRoute,
   ApiKassenbelegIdRoute: ApiKassenbelegIdRoute,
+  ApiKategorienFormatRoute: ApiKategorienFormatRoute,
   ApiKontenJahrRoute: ApiKontenJahrRoute,
   ApiLastschriftIdRoute: ApiLastschriftIdRoute,
   ApiMahnungIdRoute: ApiMahnungIdRoute,

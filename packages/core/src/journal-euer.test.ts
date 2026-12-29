@@ -78,12 +78,15 @@ describe.each(KONTENRAHMEN)("EÜR-Zeilen aus dem Journal wie computeEuer (%s)", 
 
   describe("Belege, voll bezahlt", () => {
     // Die Privatentnahme bucht nur als Zeile einer Aufteilung und steht nie als Ausgabe in der EÜR (#1975)
-    // loehneDirekt steht auf dem Gehaltskonto und läuft deshalb mit der Lohnabrechnung in die Zeile Personal
-    const KATEGORIEN = EXPENSE_CATEGORY_KEYS.filter((k) => k !== "anlage" && k !== "einfuhrumsatzsteuer" && k !== "privatentnahme" && k !== "loehneDirekt");
+    // loehneDirekt und reiseMitarbeiter stehen auf Konten der Lohnbuchung und laufen mit ihr in die Zeile Personal
+    const KATEGORIEN = EXPENSE_CATEGORY_KEYS.filter(
+      (k) => k !== "anlage" && k !== "einfuhrumsatzsteuer" && k !== "privatentnahme" && k !== "loehneDirekt" && k !== "reiseMitarbeiter",
+    );
 
-    it("Löhne ohne Lohnbuchung stehen in der Zeile Personal", () => {
+    it("Löhne ohne Lohnbuchung und Reisekosten der Mitarbeiter stehen in der Zeile Personal", () => {
       const t = totals({ rate: 0, base: 250_000 });
-      expect(ausJournal(kr, documentPosting(t, "loehneDirekt", kr, "einzelunternehmen", "bank")).zeilen).toEqual({ personal: 250_000 });
+      for (const kategorie of ["loehneDirekt", "reiseMitarbeiter"] as const)
+        expect(ausJournal(kr, documentPosting(t, kategorie, kr, "einzelunternehmen", "bank")).zeilen).toEqual({ personal: 250_000 });
     });
 
     it.each(KATEGORIEN)("%s mit Vorsteuer", (category) => {

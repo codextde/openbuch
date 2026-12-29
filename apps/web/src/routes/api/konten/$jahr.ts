@@ -11,6 +11,7 @@ import {
   ledgerRange,
   ledgerRangeVonBis,
   ledgerVonBisSchema,
+  mitLeerenKonten,
   saldenliste,
 } from "../../../server/modules/buchhaltung/index.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../../../server/modules/stammdaten/index.ts";
@@ -43,7 +44,11 @@ export const Route = createFileRoute("/api/konten/$jahr")({
           return new Response("Nicht gefunden", { status: 404 });
         }
         const range = vonBis?.success ? ledgerRangeVonBis(einstellung, vonBis.data) : ledgerRange(einstellung, year.data, period.data);
-        if (!konto) return csvResponse(saldenlisteToCsv(await saldenliste(range)), dateiname("Saldenliste", range, company.name));
+        if (!konto) {
+          const rows = await saldenliste(range);
+          const zeilen = url.searchParams.get("leer") === "ja" ? await mitLeerenKonten(rows, company.kontenrahmen) : rows;
+          return csvResponse(saldenlisteToCsv(zeilen), dateiname("Saldenliste", range, company.name));
+        }
         const blatt = await kontenblatt(konto, range);
         return csvResponse(kontenblattToCsv(blatt.eroeffnung, blatt.zeilen), dateiname(`Kontenblatt-${konto}`, range, company.name));
       }),

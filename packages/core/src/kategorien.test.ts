@@ -35,6 +35,21 @@ const NEU: [ExpenseCategory, string, string, "sonstigeAufwendungen" | "personala
   ["kfzSonstige", "4580", "6570", "sonstigeAufwendungen", `${OC}.vehicles`],
   ["berufsgenossenschaft", "4138", "6120", "personalaufwand", `${SOCIAL}.socExp.other`],
   ["versorgungskassen", "4160", "6150", "personalaufwand", `${SOCIAL}.pensions.other`],
+  // Weitere Kategorien (kategorien/weitere.ts)
+  ["raumnebenkosten", "4228", "6318", "sonstigeAufwendungen", `${OC}.leaseFix.other`],
+  ["heizung", "4230", "6320", "sonstigeAufwendungen", `${OC}.energyCost`],
+  ["stromGasWasser", "4240", "6325", "sonstigeAufwendungen", `${OC}.energyCost`],
+  ["reinigung", "4250", "6330", "sonstigeAufwendungen", `${OC}.miscellaneous`],
+  ["raumReparatur", "4260", "6335", "sonstigeAufwendungen", `${OC}.fixingLandBuildings`],
+  ["raumSonstige", "4280", "6345", "sonstigeAufwendungen", `${OC}.miscellaneous`],
+  ["werkzeuge", "4985", "6845", "sonstigeAufwendungen", `${OC}.miscellaneous`],
+  ["reisenebenkosten", "4670", "6670", "sonstigeAufwendungen", `${OC}.miscellaneous`],
+  ["reiseMitarbeiter", "4660", "6650", "sonstigeAufwendungen", `${OC}.employee`],
+  ["provisionen", "4760", "6770", "sonstigeAufwendungen", `${OC}.fees`],
+  ["aufmerksamkeiten", "4653", "6643", "sonstigeAufwendungen", `${OC}.staffRelated`],
+  ["rohstoffe", "3000", "5100", "materialaufwand", `${MAT}.material.rawMatConsSup.unknownVAT`],
+  ["elektroLeasing", "4575", "6565", "sonstigeAufwendungen", `${OC}.leasingAll.moveable.other`],
+  ["personalFreiwillig", "4946", "6822", "sonstigeAufwendungen", `${OC}.staffRelated`],
 ];
 
 describe.each(NEU)("Kategorie %s", (kategorie, skr03, skr04, posten, ebilanz) => {

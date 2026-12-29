@@ -56,6 +56,9 @@ describe("Steckbrief der Ausgabenkategorien", () => {
       "geschenkeNichtAbziehbar",
       "arbeitszimmer",
       "loehneDirekt", // Konto der Lohnabrechnung
+      "reiseMitarbeiter", // Konto der Lohnbuchung
+      "rohstoffe",
+      "elektroLeasing",
     );
     expect(kategorienMit("eigenesKonto")).toEqual(bisher);
     for (const kontenrahmen of ["SKR03", "SKR04"] as const) {

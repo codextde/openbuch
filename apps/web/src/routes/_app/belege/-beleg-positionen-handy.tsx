@@ -8,6 +8,7 @@ import { useKeyboardInset } from "../../../lib/use-keyboard-inset.ts";
 import { useSwipeToClose } from "../../../lib/use-swipe-to-close.ts";
 import { anlageDerPosition } from "./-beleg-anlagen.ts";
 import { istAnteil, type PositionState } from "./-beleg-positionen.ts";
+import { ohneSteuersatz } from "./-beleg-ohne-satz.ts";
 import { mitWaehrung } from "./-beleg-positionen-zellen.tsx";
 import { entnahmeVon, nettoSteuer, prozentAnzeige, wieGespeichert } from "./-beleg-privatanteil.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
@@ -65,7 +66,7 @@ export function knopfInhalt(f: DocumentFormState, data: Detail, p: PositionState
     kategorie,
     beschreibung: p.description.trim(),
     betrag: summe ? mitWaehrung(f, basis === "brutto" ? summe.net + summe.tax : summe.net) : null,
-    satz: formatTaxRate(p.taxRate),
+    satz: ohneSteuersatz(f, data) ? "" : formatTaxRate(p.taxRate),
     kost,
     // Bei mehreren Anlagegütern (#1469), zu welchem die Position gehört
     anlagegut: f.category === "anlage" && f.anlagen.length > 1 ? `Anlagegut ${f.anlagen.indexOf(anlageDerPosition(p, f.anlagen)!) + 1}` : null,
@@ -95,7 +96,7 @@ function Inhalt({ inhalt, betragKopf }: { inhalt: ReturnType<typeof knopfInhalt>
       {(inhalt.beschreibung || inhalt.kost || inhalt.anlagegut) && (
         <span className="knopf-text small muted">{[inhalt.beschreibung, inhalt.kost, inhalt.anlagegut].filter(Boolean).join(", ")}</span>
       )}
-      <span className="knopf-satz small muted">{inhalt.satz}</span>
+      {inhalt.satz && <span className="knopf-satz small muted">{inhalt.satz}</span>}
       {inhalt.privat && (
         <>
           <span className="knopf-text small muted">{inhalt.privat}</span>

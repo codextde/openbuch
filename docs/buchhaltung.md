@@ -253,6 +253,7 @@ Hintergrund: [Entscheidung zum Kontenrahmen je Jahr](adr/kontenrahmen-ausgaben.m
 | Kreditkartenabrechnung, wenn eine [Karte](bank.md#kreditkarte) sie nutzt | 1730 | 3610 |
 | Nebenkosten des Geldverkehrs | 4970 | 6855 |
 | Versicherungsentschädigungen und Schadenersatzleistungen ([nicht steuerbare Einnahme](bank.md#auf-eine-kategorie-buchen)) | 2742 | 4970 |
+| Investitionszuschüsse und Investitionszulagen ([Förderung einer Anschaffung](bank.md#förderung-einer-anschaffung)) | 2743, 2744 | 4975, 4980 |
 | [Sonstige betriebliche Erträge](bank.md#auf-eine-kategorie-buchen), auch Karten-Cashback, [Spende und Zuschuss](bank.md#spende-und-zuschuss) | 8603 | 4830 |
 | Gewährte Skonti | 8730 | 4730 |
 | Erhaltene Skonti | 3730 | 5730 |
@@ -305,10 +306,24 @@ Jeder Beleg bekommt eine Kategorie. Sie bestimmt das Aufwandskonto und die Zeile
 | Beiträge | 4380 | 6420 |
 | Sonstiger Aufwand | 4900 | 6300 |
 | Miete für Geschäftsräume | 4210 Miete (unbewegliche Wirtschaftsgüter) | 6310 |
+| Nebenkosten der Geschäftsräume | 4228 Miet- und Pachtnebenkosten, gewerbesteuerlich nicht hinzuzurechnen | 6318 |
+| Heizung | 4230 | 6320 |
+| Strom, Gas und Wasser | 4240 | 6325 |
+| Reinigung | 4250 | 6330 |
+| Instandhaltung der Geschäftsräume | 4260 Instandhaltung betrieblicher Räume | 6335 |
+| Sonstige Raumkosten | 4280 | 6345 |
 | Arbeitszimmer (häuslich) | 4288 Aufwendungen für ein häusliches Arbeitszimmer (abziehbarer Anteil) | 6348 |
 | Miete für Geräte und Ausstattung (ohne Kfz) | 4960 Mieten für Einrichtungen (bewegliche Wirtschaftsgüter) | 6835 |
 | Leasing für Geräte und Ausstattung (ohne Kfz) | 4965 Mietleasing bewegliche Wirtschaftsgüter für Betriebs- und Geschäftsausstattung | 6840 |
 | Sonstiger Betriebsbedarf | 4980 | 6850 |
+| Werkzeuge und Kleingeräte | 4985 | 6845 |
+| Rohstoffe und Material | 3000 Einkauf Roh-, Hilfs- und Betriebsstoffe | 5100 |
+| Provisionen und Verkaufsgebühren | 4760 Verkaufsprovisionen | 6770 |
+| Reisekosten: Nebenkosten | 4670 Reisekosten Unternehmer | 6670 |
+| Reisekosten: Mitarbeiter | 4660 Reisekosten Arbeitnehmer | 6650 |
+| Kfz: Leasing Elektroauto und Fahrrad | 4575 | 6565 |
+| Bewirtung und Aufmerksamkeiten für Mitarbeiter | 4653 Aufmerksamkeiten | 6643 |
+| Freiwillige Leistungen an Mitarbeiter | 4946 Freiwillige Sozialleistungen | 6822 |
 | Entsorgung | 4969 Aufwendungen für Abraum- und Abfallbeseitigung | 6859 |
 | Reparatur und Instandhaltung (Ausstattung, ohne EDV und Kfz) | 4805 Reparaturen und Instandhaltung von anderen Anlagen und Betriebs- und Geschäftsausstattung | 6470 |
 | Kfz: sonstige Kosten | 4580 Sonstige Fahrzeugkosten | 6570 |
@@ -317,7 +332,7 @@ Jeder Beleg bekommt eine Kategorie. Sie bestimmt das Aufwandskonto und die Zeile
 | Anlagegut (wird abgeschrieben), kein Aufwand: Anlagekonto der [Anlage](anlagen.md#art-und-abschreibung) | 0490 (je nach Art) | 0690 (je nach Art) |
 | Einfuhrumsatzsteuer (Bescheid des Zolls, auch als Position eines Sammelbelegs), kein Aufwand: Vorsteuer Kz 62 | 1588 Entstandene Einfuhrumsatzsteuer | 1433 |
 
-Die Konten der Kategorien Miete, Miete und Leasing für Geräte, Betriebsbedarf, Entsorgung, Reparatur, sonstige Kfz-Kosten, Berufsgenossenschaft und Versorgungskassen sind dem DATEV-Kontenrahmen 2026 entnommen (SKR03 Art.-Nr. 11174, SKR04 Art.-Nr. 11175).
+Die Konten der Kategorien Miete und übrige Raumkosten, Miete und Leasing für Geräte, Betriebsbedarf, Werkzeuge, Material, Provisionen, Nebenkosten und Mitarbeiter bei Reisen, Leistungen an Mitarbeiter, Entsorgung, Reparatur, sonstige Kfz-Kosten, Berufsgenossenschaft und Versorgungskassen sind dem DATEV-Kontenrahmen 2026 entnommen (SKR03 Art.-Nr. 11174, SKR04 Art.-Nr. 11175).
 
 Berufsgenossenschaft und Versorgungskassen stehen in der GuV und der E-Bilanz bei den sozialen Abgaben bzw. der Altersversorgung (§ 275 Abs. 2 Nr. 6 Buchst. b HGB), Miete bei Miete und Pacht für unbewegliche Wirtschaftsgüter, Reparatur bei den Instandhaltungen, sonstige Kfz-Kosten bei den Fahrzeugkosten.
 
@@ -727,6 +742,8 @@ Womit Bank, Forderungen, Verbindlichkeiten und Umsatzsteuer beginnen, hängt von
 
 Darunter steht die **Saldenliste**: jedes bebuchte Konto des Jahres, Quartals oder Monats mit Soll, Haben und Saldo. ‹ und › im Kopf blättern um den gewählten Zeitraum, auch über den Jahreswechsel, ebenso im Kontenblatt.
 
+- **Konten ohne Buchung:** Mit **Auch Konten ohne Buchung zeigen** stehen auch alle übrigen Konten darin, auf die OpenBuch buchen kann, mit deinen eigenen. Die CSV enthält sie dann auch.
+- **Kategorie zu Konto:** Welche Ausgabenkategorie auf welches Konto bucht, gibt es daneben als PDF und CSV ([Kategorien](belege-kategorien.md)).
 - **Gruppierung:** Die Konten stehen nach Kontenklasse, also nach der ersten Ziffer der Kontonummer. Im SKR03 sind das etwa 1 Finanz- und Privatkonten, 4 Betriebliche Aufwendungen und 8 Erlöskonten. Jede Klasse hat eine Zwischensumme und lässt sich einklappen.
 - **Eröffnung:** Sie ist der Saldo ab Jahresbeginn bis zum Beginn des gewählten Zeitraums, bei Bilanzierung dazu der Saldenvortrag aus den Vorjahren und die Eröffnungsbuchungen. Die Spalte erscheint nur, wenn es einen solchen Betrag gibt.
 - **Generalumkehr:** Eine Gegenbuchung zieht den Betrag auf der ursprünglichen Seite ab. Fallen Buchung und Storno in denselben Monat, heben sich ihre Umsätze auf. Bei einem späteren Storno steht der Abzug im Stornomonat. So rechnen auch die Verkehrszahlen ab Jahresbeginn in der CSV.
