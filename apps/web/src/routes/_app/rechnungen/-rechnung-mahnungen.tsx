@@ -1,5 +1,6 @@
 import { DUNNING_LEVELS, formatEuro, type DunningLevel } from "@haben/core";
-import { Link, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
+import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { MahnsperreDialog } from "../../../components/MahnsperreDialog.tsx";
@@ -98,9 +99,9 @@ export function Mahnverlauf({
       )}
       {mahnbar && (
         <div className="actions">
-          <Link to="/rechnungen/mahnwesen/$id" params={{ id: data.invoice.id }} className={primaer ? "btn btn-primary" : "btn"}>
+          <RechtLink to="/rechnungen/mahnwesen/$id" params={{ id: data.invoice.id }} className={primaer ? "btn btn-primary" : "btn"}>
             {data.gemahnt ? "Nächste Mahnstufe" : "Zahlungserinnerung erstellen"}
-          </Link>
+          </RechtLink>
           <button type="button" className="btn" onClick={() => setHolding(true)}>
             Nicht mahnen bis …
           </button>

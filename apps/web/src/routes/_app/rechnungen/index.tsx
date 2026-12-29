@@ -1,5 +1,6 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { z } from "zod/mini";
@@ -177,14 +178,14 @@ function InvoicesPage() {
               </button>
             )}
             {inhaber && schreiben && (
-              <Link to="/rechnungen/gutschrift" className="btn">
+              <RechtLink to="/rechnungen/gutschrift" className="btn">
                 Gutschrift an Lieferanten
-              </Link>
+              </RechtLink>
             )}
             {schreiben && (
-              <Link to="/rechnungen/neu" className="btn btn-primary">
+              <RechtLink to="/rechnungen/neu" className="btn btn-primary">
                 Neue Rechnung
-              </Link>
+              </RechtLink>
             )}
           </div>
         )}
@@ -202,9 +203,9 @@ function InvoicesPage() {
               {eigenesMenue && schreiben ? "Hier stehen die Rechnungen, die du an Kunden schreibst." : "Hier stehen die Rechnungen an Kunden."}
             </p>
             {eigenesMenue && schreiben && (
-              <Link to="/rechnungen/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
+              <RechtLink to="/rechnungen/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
                 Neue Rechnung
-              </Link>
+              </RechtLink>
             )}
           </>
         ) : gezeigt.length === 0 && liste.veraltet ? (

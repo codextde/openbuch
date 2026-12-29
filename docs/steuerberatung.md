@@ -8,14 +8,15 @@ description: >-
 
 # Zugang für die Steuerberatung
 
-Deine Steuerberatung kann mit einem eigenen Zugang direkt in Haben nachsehen, statt auf den nächsten Export zu warten. Der Zugang kann nur lesen: Er sieht Auswertungen, Journal, Kontenblätter, Belege und Rechnungen und lädt Dateien, den DATEV-Export und das Jahresarchiv herunter. Buchen, Festschreiben, Ändern, Löschen und Senden an ELSTER bleiben bei dir; der Server lehnt alles Schreibende der Steuerberatung ab, auch eine von Hand gestellte Anfrage.
+Deine Steuerberatung kann mit einem eigenen Zugang direkt in Haben nachsehen, statt auf den nächsten Export zu warten. Ohne weitere Rechte kann der Zugang nur lesen: Er sieht Auswertungen, Journal, Kontenblätter, Belege und Rechnungen und lädt Dateien, den DATEV-Export und das Jahresarchiv herunter. Buchen, Festschreiben, Ändern, Löschen und Senden an ELSTER bleiben bei dir; der Server lehnt alles Schreibende der Steuerberatung ab, auch eine von Hand gestellte Anfrage. Soll sie mitarbeiten, gibst du ihr [Rechte für einzelne Bereiche](rechte.md#steuerberatung). [Fragen](austausch.md) stellt und beantwortet jeder Zugang der Steuerberatung.
 
 ## Rollen
 
 | Rolle | Wer | Was |
 | --- | --- | --- |
 | **Inhaber** | Das Konto aus der [Einrichtung](einrichtung.md#konto-anlegen) und [weitere](#weitere-inhaber) per Einladung; im SSO-Modus jedes Mitglied der Inhaber-Gruppe | Alles |
-| **Steuerberatung** | Weitere Konten, nur per Einladung; im SSO-Modus jedes Mitglied der Steuerberatungs-Gruppe | Nur lesen |
+| **Steuerberatung** | Weitere Konten, nur per Einladung; im SSO-Modus jedes Mitglied der Steuerberatungs-Gruppe | Lesen, dazu [Rechte](rechte.md#steuerberatung), die du gibst |
+| **Mitarbeiter** | Weitere Konten, nur per Einladung; im SSO-Modus jedes Mitglied der Gruppen aus `OIDC_GROUP_RECHTE` | Nur, was du [je Bereich](rechte.md) erlaubst |
 | **Angebote und Rechnungen** | Weitere Konten, nur per Einladung; im SSO-Modus jedes Mitglied der optionalen Gruppe `OIDC_GROUP_VERTRIEB` | [Angebote und Rechnungsentwürfe](#angebote-und-rechnungen) |
 
 Die Steuerberatung sieht:
@@ -28,9 +29,9 @@ Die Steuerberatung sieht:
 - die gefilterten [Rechnungen](rechnungen.md#liste-als-zip) und [Belege](belege-liste.md) als ZIP
 - **Exporte**: Jahresarchiv (ZIP), DATEV-Buchungsstapel, Saldenliste; mit [Personenkonten](exporte.md#personenkonten) lädt der Inhaber einen Stapel mit neuen Debitoren oder Kreditoren einmal selbst herunter. Darunter steht, was [nach dem letzten DATEV-Export](exporte.md#änderungen-nach-dem-export) des Inhabers dazugekommen ist
 
-Nicht für die Steuerberatung sind:
+Ohne weitere [Rechte](rechte.md#steuerberatung) sind nicht für die Steuerberatung:
 
-- alles Schreibende: buchen, festschreiben, stornieren, ändern, löschen, hochladen, senden an ELSTER oder per E-Mail
+- alles Schreibende außer [Fragen und Empfehlung](austausch.md): buchen, festschreiben, stornieren, ändern, löschen, hochladen, senden an ELSTER oder per E-Mail
 - Einstellungen, ELSTER-Zertifikat und PIN, Bankzugang, SEPA-Überweisungen, API-Tokens und die Verwaltung der Zugänge
 - Angebote, Auftragsbestätigungen, Bank, Kasse, Anlagen, Lohn, Umsatzsteuer, Jahreserklärungen, Finanzamt, Jahresabschluss und das Archiv aus dem Umzug; was davon für die Steuerberatung zählt, steht im Jahresarchiv
 
@@ -60,7 +61,7 @@ An wen Fristerinnerungen gehen, stellst du unter [E-Mail](einrichtung-email.md) 
 
 Einladungen gibt es im Standardmodus. Im SSO-Modus entsteht der Zugang ohne Einladung, siehe [Im SSO-Modus](#im-sso-modus).
 
-1. Unter **Einstellungen › Sicherheit › Zugänge** die Rolle wählen, eine Bezeichnung eintragen, etwa den Namen der Person oder der Kanzlei, und **Einladungslink erzeugen**. Das geht nur in den ersten fünf Minuten nach deiner Anmeldung; danach meldest du dich ab und wieder an.
+1. Unter **Einstellungen › Sicherheit › Zugänge** die Rolle und bei Mitarbeitern und Steuerberatung die [Rechte](rechte.md) wählen, eine Bezeichnung eintragen, etwa den Namen der Person oder der Kanzlei, und **Einladungslink erzeugen**. Das geht nur in den ersten fünf Minuten nach deiner Anmeldung; danach meldest du dich ab und wieder an.
 2. Den Link kopieren und der eingeladenen Person auf einem sicheren Weg schicken. Haben zeigt ihn nur dieses eine Mal; gespeichert ist nur ein Hash.
 3. Die eingeladene Person öffnet den Link, trägt Name, E-Mail und ein Passwort mit mindestens 12 Zeichen ein und legt den Zugang an. Danach kann sie einen Passkey hinzufügen und meldet sich künftig damit an. Ist im Browser noch jemand angemeldet, etwa du beim Ausprobieren des Links, bietet die Seite erst **Abmelden** an.
 
@@ -68,7 +69,7 @@ Ein Link gilt **einmal** und **72 Stunden**. Ist er abgelaufen oder verloren, er
 
 ## Was sich geändert hat
 
-Nach der Anmeldung landet die Steuerberatung auf ihrer Startseite **Steuerberatung**. Dort steht, was seit ihrem letzten Besuch dazugekommen ist: neue und gebuchte Belege, festgeschriebene Rechnungen und Buchungen. Tragen neue Buchungen ein Datum vor dem letzten Besuch, weist Haben darauf hin, weil sie einen Zeitraum ändern, den die Steuerberatung vielleicht schon angesehen hat. Darunter stehen die Exporte je Jahr, die eigenen Passkeys und die [Authenticator-App](einrichtung.md#anmeldung-mit-authenticator-app) zum Absichern der Passwort-Anmeldung; ab zwei Passkeys schaltet sie dort mit **Nur mit Passkey anmelden** die Anmeldung mit Passwort ab ([Konto anlegen](einrichtung.md#konto-anlegen)), zurücksetzen kann es dann nur der Inhaber.
+Nach der Anmeldung landet die Steuerberatung auf ihrer Startseite **Steuerberatung**. Dort stehen offene [Fragen](austausch.md) und was seit ihrem letzten Besuch dazugekommen ist: neue und gebuchte Belege, festgeschriebene Rechnungen und Buchungen. Tragen neue Buchungen ein Datum vor dem letzten Besuch, weist Haben darauf hin, weil sie einen Zeitraum ändern, den die Steuerberatung vielleicht schon angesehen hat. Darunter stehen die Exporte je Jahr, die eigenen Passkeys und die [Authenticator-App](einrichtung.md#anmeldung-mit-authenticator-app) zum Absichern der Passwort-Anmeldung; ab zwei Passkeys schaltet sie dort mit **Nur mit Passkey anmelden** die Anmeldung mit Passwort ab ([Konto anlegen](einrichtung.md#konto-anlegen)), zurücksetzen kann es dann nur der Inhaber.
 
 Das gewählte Jahr gilt für alle Exporte. Zur Auswahl steht jedes Jahr, zu dem es ein [Jahresarchiv](exporte.md#jahresexport) mit Inhalt gibt; ohne Buchungen in diesem Jahr ist der DATEV-Buchungsstapel leer, und die Saldenliste enthält höchstens Saldenvorträge.
 
@@ -105,7 +106,7 @@ Der Link gilt **einmal** und **72 Stunden**. Ein neuer Link macht den vorigen un
 
 Jede Anmeldung mit ihrer Art, jede Einladung, jeder Link für ein neues Passwort, jedes Sperren und Entfernen und im SSO-Modus jede Änderung der Rolle stehen mit dem handelnden Konto im [Änderungsprotokoll](buchhaltung.md#manipulationserkennung-hash-kette-und-siegel). Passwörter, Sitzungen, Authenticator-Schlüssel und Wiederherstellungscodes stehen nicht darin.
 
-<a id="sicherheit"></a>Zertifikat, PIN, Zugangsdaten und API-Tokens liefert Haben an die Steuerberatung nicht aus. Einladen können nur Inhaber; die Rolle legt die Einladung fest, die eingeladene Person kann sie nicht ändern. Anmeldeversuche sind wie beim Inhaber begrenzt ([Anmeldung](architektur-anmeldung.md#anmeldung)).
+<a id="sicherheit"></a>Zertifikat, PIN, Zugangsdaten und API-Tokens liefert Haben an die Steuerberatung nicht aus. Einladen können Inhaber und Mitarbeiter mit dem Recht [Zugänge verwalten](rechte.md#rechte-ändern); Rolle und Rechte legt die Einladung fest, die eingeladene Person kann sie nicht ändern. Anmeldeversuche sind wie beim Inhaber begrenzt ([Anmeldung](architektur-anmeldung.md#anmeldung)).
 
 ## Im SSO-Modus
 

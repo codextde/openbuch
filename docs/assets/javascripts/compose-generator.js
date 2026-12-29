@@ -118,6 +118,7 @@ const oidcVariables = (cfg) => {
     ["OIDC_GROUP_INHABER", sso(cfg.oidcGroupInhaber)],
     ["OIDC_GROUP_STEUERBERATUNG", sso(cfg.oidcGroupSteuerberatung)],
     ["OIDC_GROUP_VERTRIEB", sso(cfg.oidcGroupVertrieb ?? "")],
+    ["OIDC_GROUP_RECHTE", ""],
     ["HABEN_FIRMENPORTAL_URL", ""],
   ];
 };

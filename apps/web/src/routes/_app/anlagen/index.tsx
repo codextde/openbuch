@@ -1,6 +1,7 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { ASSET_KINDS, ASSET_METHODS, formatEuro, gewinnermittlungImJahr, nutztHandelsplan, isKapitalgesellschaft, sichtbareAnlagen } from "@haben/core";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { z } from "zod/mini";
 import { Icon } from "../../../components/Icon.tsx";
 import { formatDate } from "../../../lib/format.ts";
@@ -68,9 +69,9 @@ function AssetsPage() {
           >
             <JahrAuswahl jahr={year} jahre={years} wj={wirtschaftsjahr} onWahl={(jahr) => void navigate({ to: "/anlagen", search: { jahr } })} />
           </Zeitraumwahl>
-          <Link to="/anlagen/neu" className="btn">
+          <RechtLink to="/anlagen/neu" className="btn">
             Anlage übernehmen
-          </Link>
+          </RechtLink>
           {/* Ohne offene Abschreibung kein Knopf, der nur gesperrt herumsteht */}
           {offen > 0 && (
             <button type="button" className="btn btn-primary" onClick={afa.oeffnen} disabled={afa.busy || !data.canBook}>
@@ -105,9 +106,9 @@ function AssetsPage() {
             <p className="muted" style={{ margin: 0 }}>
               Keine Anlagen in {jahrText(year, wirtschaftsjahr)}; neue entstehen beim Buchen eines Belegs mit der Kategorie „Anlagegut“.
             </p>
-            <Link to="/anlagen/neu" className="btn" style={{ alignSelf: "flex-start" }}>
+            <RechtLink to="/anlagen/neu" className="btn" style={{ alignSelf: "flex-start" }}>
               Anlage übernehmen
-            </Link>
+            </RechtLink>
           </>
         ) : (
           <div className="table asset-liste">

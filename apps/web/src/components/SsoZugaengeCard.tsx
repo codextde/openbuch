@@ -1,5 +1,7 @@
 import { formatDateTime } from "../lib/format.ts";
-import { ROLLEN_LABEL, type Rolle } from "../lib/rollen.ts";
+import type { Rolle } from "../lib/rollen.ts";
+import { zugangLabel } from "../openbuch/rechte/auswahl.ts";
+import type { Rechte } from "../openbuch/rechte/bereiche.ts";
 import { STEUERBERATUNG_DOCS } from "./ZugaengeCard.tsx";
 import { Status, Trait } from "./Status.tsx";
 import { NewTabLink } from "./NewTabLink.tsx";
@@ -17,7 +19,13 @@ interface SsoAccount {
  * Einstellungen → Zugänge im SSO-Modus: nur ansehen. Welche Konten sich schon angemeldet haben, mit der zuletzt
  * bestätigten Rolle; Gruppen und Konten verwaltet der Anmeldedienst. Kein Abbild seines Verzeichnisses.
  */
-export function SsoZugaengeCard({ accounts, providerName }: { accounts: SsoAccount[]; providerName: string }) {
+export function SsoZugaengeCard({
+  data: { ssoAccounts: accounts, rechte },
+  providerName,
+}: {
+  data: { ssoAccounts: SsoAccount[]; rechte: { konten: Record<string, Rechte> } };
+  providerName: string;
+}) {
   return (
     <section className="card" aria-labelledby="zugaenge-heading">
       <h2 id="zugaenge-heading">Zugänge</h2>
@@ -33,7 +41,7 @@ export function SsoZugaengeCard({ accounts, providerName }: { accounts: SsoAccou
             <span style={{ fontWeight: 500, overflowWrap: "anywhere" }}>
               {account.name}{" "}
               {account.role ? (
-                <Trait>{ROLLEN_LABEL[account.role]}</Trait>
+                <Trait>{zugangLabel(account.role, rechte.konten[account.id])}</Trait>
               ) : (
                 <Status tone="warn" emphasis="notice" inline>
                   Kein Zugang

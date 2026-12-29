@@ -16,6 +16,7 @@ export const SCHICHTEN = [
   "elster",
   "betrieb",
   "mail",
+  "austausch",
   "buchhaltung",
   "fahrtenbuch",
   "textebene",

@@ -53,7 +53,7 @@ export function lesend<P extends string = never>(
     const user = await pruefeZugriff(args.request, zugriff);
     if (user instanceof Response) return user;
     const hinweis = nurLeseHinweis();
-    if (user.role !== "steuerberatung" && !hinweis) return handler(args, user);
+    if (user.role !== "steuerberatung" && !user.nurLesen && !hinweis) return handler(args, user);
     try {
       return await runReadOnly(async () => imRahmen(await handler(args, user)));
     } catch (error) {

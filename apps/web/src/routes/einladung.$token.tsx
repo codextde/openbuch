@@ -24,6 +24,7 @@ export const Route = createFileRoute("/einladung/$token")({
 const ZUGANG: Record<EinladbareRolle, { titel: string; text: string }> = {
   steuerberatung: { titel: "Zugang für die Steuerberatung", text: "Der Zugang kann alles ansehen und herunterladen, aber nichts ändern." },
   vertrieb: { titel: `Zugang „${ROLLEN_LABEL.vertrieb}“`, text: "Der Zugang schreibt Angebote und bereitet Rechnungen als Entwurf vor." },
+  mitarbeiter: { titel: "Zugang für Mitarbeiter", text: "Was der Zugang sieht und ändert, hat ein Inhaber für dich festgelegt." },
   inhaber: {
     titel: "Zugang als Inhaber",
     text: "Mit diesem Zugang hast du alle Rechte: Du buchst, schreibst Rechnungen fest, sendest an ELSTER, änderst Einstellungen und verwaltest die Zugänge.",

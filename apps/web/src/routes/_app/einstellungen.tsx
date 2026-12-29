@@ -1,4 +1,4 @@
-import { currentFilingPeriod, isEinzelunternehmen, legalInfo } from "@haben/core";
+import { currentFilingPeriod, legalInfo } from "@haben/core";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { Link, redirect, createFileRoute, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
@@ -51,7 +51,7 @@ import { ABRUF_ANBIETER, ABRUF_ERGEBNISSE } from "../../lib/abrufprotokoll.ts";
 import { COMPANY_FIELD_LABEL, type CompanyField } from "../../lib/company-fields.ts";
 import { isoDatum } from "../../lib/listen-zeitraum.ts";
 import { hatAbsender, hatSignatur, hatVorlagen } from "../../lib/marken-versand.ts";
-import { SETTINGS_AREAS, settingsAreas, type SettingsArea } from "../../lib/settings-areas.ts";
+import { SETTINGS_AREAS, type SettingsArea } from "../../lib/settings-areas.ts";
 import { getCompany, getExchangeRates } from "../../server/functions/company.ts";
 import reportStyles from "../../styles/auswertungen.css?url";
 import { getEricStatus } from "../../server/functions/eric.ts";
@@ -79,6 +79,8 @@ import { CertificateForm, EricCard } from "./-einstellungen-elster.tsx";
 import { ElsterMeldungenCard } from "../../components/ElsterMeldungenCard.tsx";
 import { VerbindungenBereich } from "./-verbindungen-bereich.tsx";
 import { ladeVerbindungen, verbindungenStyles, type VerbindungenSuche } from "./-verbindungen-daten.ts";
+import { SteuerberatungBereich } from "../../openbuch/austausch/SteuerberatungBereich.tsx";
+import { bereicheFuer, ladeFuerMitarbeiter, zumErlaubtenBereich } from "../../openbuch/rechte/einstellungen.ts";
 import { loadGestaltung } from "./-einstellungen-gestaltung.ts";
 import { GestaltungBereich } from "./-einstellungen-gestaltung-bereich.tsx";
 
@@ -94,6 +96,7 @@ export const Route = createFileRoute("/_app/einstellungen")({
     if (search.stichtag) throw redirect({ to: "/einstellungen/umzug", search: { stichtag: search.stichtag, schritt: "offene-posten" }, replace: true });
     if (context.oidc.only && search.bereich === "sicherheit") throw redirect({ to: "/einstellungen", search: { bereich: "zugaenge" }, replace: true });
     if (!context.oidc.only && search.bereich === "zugaenge") throw redirect({ to: "/einstellungen", search: { bereich: "sicherheit" }, replace: true });
+    zumErlaubtenBereich(context, search.bereich);
   },
   // Nur Bank und Import laden mehr; ein Wechsel zwischen anderen Bereichen ändert nur die Suche und fragt nichts neu ab (#2250)
   loaderDeps: ({ search }) => ({
@@ -106,7 +109,8 @@ export const Route = createFileRoute("/_app/einstellungen")({
     // Markenprofil der Beleggestaltung (#245)
     profil: search.bereich === "gestaltung" ? search.profil : undefined,
   }),
-  loader: async ({ deps }) => {
+  loader: async ({ deps, context }) => {
+    if (context.user.konto !== "inhaber") return (await ladeFuerMitarbeiter(context.user, deps.profil)) as never;
     const [
       company,
       vat,
@@ -234,7 +238,7 @@ function useAlterFremdwaehrungsAnker() {
 
 function SettingsPage() {
   useAlterFremdwaehrungsAnker();
-  const { oidc, ausgeblendet, eigeneSeiten } = Route.useRouteContext();
+  const { oidc, ausgeblendet, eigeneSeiten, user } = Route.useRouteContext();
   const {
     company,
     numbering,
@@ -266,16 +270,13 @@ function SettingsPage() {
     neueInstanz,
     migration,
     tags,
+    kanzlei,
   } = Route.useLoaderData();
   const search = Route.useSearch();
   const bereich = search.bereich ?? "firma";
   // Ohne ?bereich zeigt das Handy nur die Liste der Bereiche, der Desktop daneben die Firma
   const uebersicht = search.bereich === undefined;
-  // Eine GmbH oder UG zahlt keine Einkommensteuer; die persönlichen Angaben braucht ELSTER dort für Nachrichten und Postfach
-  const areas = settingsAreas(oidc.only).map((a) =>
-    a.id === "persoenlich" && !isEinzelunternehmen(company.rechtsform) ? { ...a, hint: "Für Nachrichten an das Finanzamt" } : a,
-  );
-  const area = areas.find((a) => a.id === bereich)!;
+  const { areas, area, inhaber } = bereicheFuer(user, oidc.only, company.rechtsform, bereich);
   return (
     <>
       <SettingsHead area={area} uebersicht={uebersicht} />
@@ -285,7 +286,7 @@ function SettingsPage() {
           {bereich === "firma" && (
             <>
               <CompanyForm />
-              <BankverbindungenCard bankverbindungen={bankverbindungen} />
+              {inhaber && <BankverbindungenCard bankverbindungen={bankverbindungen} />}
               <NavMarkCard color={company.navColor} logo={company.navLogo} logoSha256={logo?.sha256 ?? null} />
             </>
           )}
@@ -333,7 +334,7 @@ function SettingsPage() {
               <KontoabrufKarten data={enableBanking} />
             </>
           )}
-          {bereich === "zugaenge" && zugaenge.mode === "sso" && <SsoZugaengeCard accounts={zugaenge.ssoAccounts} providerName={oidc.name} />}
+          {bereich === "zugaenge" && zugaenge.mode === "sso" && <SsoZugaengeCard data={zugaenge} providerName={oidc.name} />}
           {bereich === "sicherheit" && zugaenge.mode === "lokal" && (
             <>
               <PasskeysCard />
@@ -342,6 +343,7 @@ function SettingsPage() {
               <ZugaengeCard data={zugaenge} />
             </>
           )}
+          {bereich === "steuerberatung" && <SteuerberatungBereich kanzlei={kanzlei} datev={datev} zugaenge={zugaenge} />}
           {bereich === "ki" && (
             <>
               <McpCard data={mcp} />
@@ -366,13 +368,13 @@ function SettingsPage() {
           {bereich === "import" && <ImportBereich migration={migration} />}
           {bereich === "export" && (
             <>
-              <SettingsImportCard neueInstanz={neueInstanz} />
+              {inhaber && <SettingsImportCard neueInstanz={neueInstanz} />}
               <ExportCard years={archivJahre} />
-              <SettingsExportCard />
-              <DatevCard years={datevJahre} numbers={datev} />
-              <ArchiveTargetCard data={ablage} />
+              {inhaber && <SettingsExportCard />}
+              <DatevCard years={datevJahre} numbers={datev} empfehlung={kanzlei} />
+              {ablage && <ArchiveTargetCard data={ablage} />}
               {/* Bis #2116 stand das hier; ältere Prüfwert-Mails verlinken weiter ?bereich=export */}
-              <p className="small muted" style={{ margin: 0 }}>
+              <p className="small muted" style={{ margin: 0 }} hidden={!inhaber}>
                 Änderungsprotokoll, Backup, Version, Datenbankzugriff und Verfahrensdokumentation stehen unter{" "}
                 <Link to="/einstellungen" search={{ bereich: "betrieb" }}>
                   Prüfung und Betrieb

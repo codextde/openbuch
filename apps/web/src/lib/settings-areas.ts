@@ -14,6 +14,13 @@ export const SETTINGS_AREAS = [
   { id: "bank", gruppe: "haeufig", label: "Bank", hint: "Verbindungen der Konten, Abruf über Enable Banking und FinTS" },
   { id: "sicherheit", gruppe: "haeufig", label: "Sicherheit", hint: "Passkeys, Authenticator, Passwort, Zugänge" },
   {
+    id: "steuerberatung",
+    gruppe: "haeufig",
+    label: "Meine Steuerberatung",
+    hint: "Kanzlei, Zusammenarbeit, Empfehlung zum Export",
+    keywords: "Steuerberater Kanzlei Beraternummer Mandantennummer Steuerberaterverzeichnis",
+  },
+  {
     id: "bereiche",
     gruppe: "erweitert",
     label: "Bereiche",

@@ -1,6 +1,7 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { discountLabel, formatDuration, formatEuro, kontaktBankverbindungen } from "@haben/core";
 import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { z } from "zod/mini";
@@ -177,9 +178,9 @@ function ContactHead({ busy, run, setNotice }: Pick<ReturnType<typeof useAction>
           </Link>
         )}
         {schreiben && (
-          <Link to="/rechnungen/neu" search={contact.isCustomer && !contact.archivedAt ? { kunde: contact.id } : {}} className="btn">
+          <RechtLink to="/rechnungen/neu" search={contact.isCustomer && !contact.archivedAt ? { kunde: contact.id } : {}} className="btn">
             Rechnung schreiben
-          </Link>
+          </RechtLink>
         )}
         <button
           type="button"

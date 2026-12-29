@@ -1,5 +1,6 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { Link, createFileRoute, useRouterState } from "@tanstack/react-router";
+import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { z } from "zod/mini";
 import { FORMAT_LABEL, type InvoiceFormat } from "../../../lib/invoice.ts";
 import { getContacts } from "../../../server/functions/contacts.ts";
@@ -210,9 +211,9 @@ function KontakteLeer({ gesamt }: { gesamt: number }) {
       <p className="muted" style={{ margin: 0 }}>
         Hier stehen deine Kunden und Lieferanten.
       </p>
-      <Link to="/kontakte/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
+      <RechtLink to="/kontakte/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
         Neuer Kontakt
-      </Link>
+      </RechtLink>
     </>
   );
 }
@@ -227,9 +228,9 @@ function ContactsPage() {
           <h1>Kontakte</h1>
         </div>
         <div className="actions">
-          <Link to="/kontakte/neu" className="btn btn-primary">
+          <RechtLink to="/kontakte/neu" className="btn btn-primary">
             Neuer Kontakt
-          </Link>
+          </RechtLink>
           <MoreActionsMenu label="Aktionen für Kontakte" items={[{ key: "csv", label: "CSV importieren", href: "/csv-import?art=kontakte" }]} />
         </div>
       </div>

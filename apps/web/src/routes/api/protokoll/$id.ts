@@ -6,6 +6,7 @@ import { loadKapEStProtocol } from "../../../server/modules/ausschuettung/index.
 import { loadAnnualProtocol } from "../../../server/modules/jahreserklaerung/index.ts";
 import { loadLstaProtocol } from "../../../server/modules/lohn/index.ts";
 import { loadDauerfristProtocol, loadFilingProtocol, loadZmProtocol, loadZmVermerkProtocol } from "../../../server/modules/umsatzsteuer/index.ts";
+import { hatRecht } from "../../../server/rechte/konto.ts";
 import { requireUser } from "../../../server/rollen.ts";
 import { db, schema } from "../../../server/db/index.ts";
 import { fileResponse } from "../../../server/file-response.ts";
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/api/protokoll/$id")({
             (await loadKapEStProtocol(id.data)) ??
             (await loadDauerfristProtocol(id.data)) ??
             (await loadZmProtocol(id.data)) ??
-            (await loadLstaProtocol(id.data)) ??
+            (hatRecht(user, "lohn", "lesen") ? await loadLstaProtocol(id.data) : null) ??
             (await loadFilingProtocol(id.data)) ??
             (await loadZmVermerkProtocol(id.data));
           if (!other) return new Response("Nicht gefunden", { status: 404 });

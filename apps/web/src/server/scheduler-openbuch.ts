@@ -1,0 +1,25 @@
+import type { Job } from "./metriken.ts";
+
+/**
+ * Ein Hintergrundjob: `label` steht im Log, `run` gibt false zurück, wenn er Fehler gemeldet hat, ohne zu werfen
+ * (etwa eine abgelaufene Bankverbindung). Beides zählt in /api/metrics als gescheiterter Lauf.
+ */
+export interface ScheduledJob {
+  task: Job;
+  label: string;
+  run: () => Promise<boolean>;
+}
+
+/** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
+export const openbuchJobs = ({ versendeAusstehende }: { versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }> }): ScheduledJob[] => [
+  {
+    task: "exchange_mails",
+    label: "E-Mails zum Austausch",
+    run: async () => {
+      const { gesendet, fehler } = await versendeAusstehende();
+      if (gesendet > 0) console.log(`E-Mails zum Austausch: ${gesendet} gesendet`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
+];

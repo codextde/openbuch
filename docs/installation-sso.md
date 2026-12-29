@@ -39,10 +39,12 @@ OIDC_GROUPS_CLAIM=groups
 OIDC_GROUP_INHABER=haben-inhaber
 OIDC_GROUP_STEUERBERATUNG=haben-steuerberatung
 OIDC_GROUP_VERTRIEB=haben-vertrieb
+OIDC_GROUP_RECHTE=haben-buero=buero,haben-belege=belege
 ```
 
-- **Pflicht:** Mit `OIDC_ONLY=true` sind Issuer, Client-ID, Clientsecret und die Gruppen für Inhaber und Steuerberatung Pflicht (`OIDC_GROUP_VERTRIEB` ist optional); fehlt etwas, startet Haben nicht.
+- **Pflicht:** Mit `OIDC_ONLY=true` sind Issuer, Client-ID, Clientsecret und die Gruppen für Inhaber und Steuerberatung Pflicht (`OIDC_GROUP_VERTRIEB` und `OIDC_GROUP_RECHTE` sind optional); fehlt etwas, startet Haben nicht.
 - **Gruppen:** Sie müssen verschieden sein und werden exakt verglichen (Groß-/Kleinschreibung zählt, keine Leerzeichen am Rand).
+- **Rechte für Mitarbeiter:** `OIDC_GROUP_RECHTE` ordnet Gruppen einer Vorlage der [Rechte](rechte.md) zu, als Liste aus `Gruppe=Vorlage`, durch Komma getrennt. Vorlagen: `belege`, `buero`, `buchhaltung`, `lesen`, `lohn`. Wer in mehreren Gruppen ist, bekommt die Rechte aller; wer zugleich in der Gruppe einer anderen Rolle ist, wird abgewiesen. Eine Änderung der Gruppen wirkt spätestens nach 15 Minuten.
 - `OIDC_GROUPS_CLAIM` nennt einen einzelnen Claim auf oberster Ebene, etwa `groups`, `roles` oder `https://haben.example.de/groups`. Haben liest den Namen wörtlich und wertet keine Pfade oder Ausdrücke aus.
 - **Adresse:** `BETTER_AUTH_URL` muss der öffentlichen Adresse im Browser entsprechen, einschließlich eines Ports.
 

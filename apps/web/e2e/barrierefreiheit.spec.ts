@@ -119,6 +119,7 @@ const PAGES = [
   "/steuerberatung",
   // „Mein Zugang“ von „vertrieb“; die Rolle selbst prüft vertrieb.spec.ts
   "/zugang",
+  "/austausch",
   // Link für ein neues Passwort, hier ungültig; das Formular prüft passwort.spec.ts (#2300)
   "/passwort-neu/ungueltig",
   "/sso/erneuern?v=123e4567-e89b-42d3-a456-426614174000",

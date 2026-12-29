@@ -54,6 +54,7 @@ export async function prepareLocalOwner(client: postgres.Sql, request: LocalOwne
     const [user] = await tx`select id, role from "user" where id=${request.userId} for update`;
     if (!user) throw new Error("Das ausgewählte Konto gibt es nicht.");
     if (user.role === "steuerberatung") throw new Error("Aus einem Konto der Steuerberatung wird kein Inhaber.");
+    if (user.role === "mitarbeiter") throw new Error("Aus einem Konto für Mitarbeiter wird kein Inhaber.");
     if (user.role === "vertrieb") throw new Error("Aus einem Konto für Angebote und Rechnungen wird kein Inhaber.");
     // Ein vorhandener Inhaber lässt sich auch neben weiteren wiederherstellen (#3937), ein reines SSO-Konto wird nur der erste
     const [other] = await tx`select id from "user" where role='inhaber' and id<>${request.userId}`;

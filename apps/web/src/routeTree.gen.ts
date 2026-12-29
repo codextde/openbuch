@@ -18,6 +18,7 @@ import { Route as DotwellKnownOauthAuthorizationServerRouteImport } from './rout
 import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAusschuettungenRouteImport } from './routes/_app/ausschuettungen'
+import { Route as AppAustauschRouteImport } from './routes/_app/austausch'
 import { Route as AppAuswertungenRouteImport } from './routes/_app/auswertungen'
 import { Route as AppBankRouteImport } from './routes/_app/bank'
 import { Route as AppCsvImportRouteImport } from './routes/_app/csv-import'
@@ -236,6 +237,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppAusschuettungenRoute = AppAusschuettungenRouteImport.update({
   id: '/ausschuettungen',
   path: '/ausschuettungen',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAustauschRoute = AppAustauschRouteImport.update({
+  id: '/austausch',
+  path: '/austausch',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAuswertungenRoute = AppAuswertungenRouteImport.update({
@@ -1151,6 +1157,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/ausschuettungen': typeof AppAusschuettungenRoute
+  '/austausch': typeof AppAustauschRoute
   '/auswertungen': typeof AppAuswertungenRoute
   '/bank': typeof AppBankRoute
   '/csv-import': typeof AppCsvImportRoute
@@ -1333,6 +1340,7 @@ export interface FileRoutesByTo {
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/ausschuettungen': typeof AppAusschuettungenRoute
+  '/austausch': typeof AppAustauschRoute
   '/auswertungen': typeof AppAuswertungenRoute
   '/bank': typeof AppBankRoute
   '/csv-import': typeof AppCsvImportRoute
@@ -1518,6 +1526,7 @@ export interface FileRoutesById {
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/_app/ausschuettungen': typeof AppAusschuettungenRoute
+  '/_app/austausch': typeof AppAustauschRoute
   '/_app/auswertungen': typeof AppAuswertungenRoute
   '/_app/bank': typeof AppBankRoute
   '/_app/csv-import': typeof AppCsvImportRoute
@@ -1704,6 +1713,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
     | '/ausschuettungen'
+    | '/austausch'
     | '/auswertungen'
     | '/bank'
     | '/csv-import'
@@ -1886,6 +1896,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
     | '/ausschuettungen'
+    | '/austausch'
     | '/auswertungen'
     | '/bank'
     | '/csv-import'
@@ -2070,6 +2081,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
     | '/_app/ausschuettungen'
+    | '/_app/austausch'
     | '/_app/auswertungen'
     | '/_app/bank'
     | '/_app/csv-import'
@@ -2403,6 +2415,13 @@ declare module '@tanstack/react-router' {
       path: '/ausschuettungen'
       fullPath: '/ausschuettungen'
       preLoaderRoute: typeof AppAusschuettungenRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/austausch': {
+      id: '/_app/austausch'
+      path: '/austausch'
+      fullPath: '/austausch'
+      preLoaderRoute: typeof AppAustauschRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/auswertungen': {
@@ -3621,6 +3640,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAusschuettungenRoute: typeof AppAusschuettungenRoute
+  AppAustauschRoute: typeof AppAustauschRoute
   AppAuswertungenRoute: typeof AppAuswertungenRoute
   AppBankRoute: typeof AppBankRoute
   AppCsvImportRoute: typeof AppCsvImportRoute
@@ -3714,6 +3734,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAusschuettungenRoute: AppAusschuettungenRoute,
+  AppAustauschRoute: AppAustauschRoute,
   AppAuswertungenRoute: AppAuswertungenRoute,
   AppBankRoute: AppBankRoute,
   AppCsvImportRoute: AppCsvImportRoute,

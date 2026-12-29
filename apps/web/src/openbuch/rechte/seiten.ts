@@ -1,0 +1,154 @@
+import { type Rolle, siehtSeite, steuerberatungSieht, STEUERBERATUNG_START, VERTRIEB_START } from "../../lib/rollen.ts";
+import type { Rechte } from "./bereiche.ts";
+import { type Freigabe, freigeben } from "./freigabe.ts";
+
+/*
+ * Bereich je Seite, für Navigation, Links und Umleitung (Angaben wie in freigabe.ts). Der Server prüft jede Anfrage
+ * unabhängig davon. Eine neue Seite trägt ihre Zeile hier ein; seiten.test.ts meldet, wenn sie fehlt.
+ */
+export const SEITEN: Readonly<Record<string, string>> = {
+  "/": "inhaber",
+  "/abschluss": "buchhaltung",
+  "/abschluss/$jahr": "buchhaltung",
+  "/angebote": "verkauf",
+  "/angebote/neu": "verkauf:bearbeiten",
+  "/angebote/$id": "verkauf",
+  "/anlagen": "anlagen",
+  "/anlagen/neu": "anlagen:bearbeiten",
+  "/anlagen/$id": "anlagen",
+  "/anlagen/fahrzeuge/neu": "anlagen:bearbeiten",
+  "/anlagen/fahrzeuge/$id": "anlagen",
+  "/archiv": "buchhaltung",
+  "/archiv/auftrag/$id": "buchhaltung",
+  "/archiv/beleg/$id": "buchhaltung",
+  "/artikel": "kontakte",
+  "/auftragsbestaetigungen": "verkauf",
+  "/auftragsbestaetigungen/neu": "verkauf:bearbeiten",
+  "/auftragsbestaetigungen/$id": "verkauf",
+  "/ausschuettungen": "inhaber",
+  "/austausch": "austausch",
+  "/auswertungen": "buchhaltung",
+  "/auswertungen/bwa": "buchhaltung",
+  "/auswertungen/kunden": "buchhaltung",
+  "/auswertungen/liquiditaet": "buchhaltung",
+  "/auswertungen/liquiditaet/rueckblick": "buchhaltung",
+  "/auswertungen/planung": "buchhaltung",
+  "/auswertungen/vertraege": "buchhaltung",
+  "/auswertungen/vorpruefung": "buchhaltung",
+  "/bank": "bank",
+  "/bank/auszuege": "bank",
+  "/bank/verbinden/$anbieter": "inhaber",
+  "/bank/verbindungen": "inhaber",
+  "/belege": "belege",
+  "/belege/$id": "belege",
+  "/buchungen": "buchhaltung",
+  "/buchungen/neu": "buchhaltung:bearbeiten",
+  "/csv-import": "inhaber",
+  "/darlehen": "anlagen",
+  "/dauerbelege": "belege",
+  "/dauerbelege/neu": "buchen",
+  "/dauerbelege/$id": "belege",
+  "/einrichtung": "inhaber",
+  "/einstellungen": "einstellungen zugaenge exporte",
+  "/einstellungen/gewinnermittlung": "inhaber",
+  "/einstellungen/umzug": "inhaber",
+  "/einstellungen/verfahrensdokumentation": "inhaber",
+  "/fahrtenbuch": "anlagen",
+  "/finanzamt": "steuern",
+  "/fristen": "steuern",
+  "/jahreserklaerung": "steuern",
+  "/jahreserklaerung/$jahr": "steuern",
+  "/kasse": "kasse",
+  "/kasse/zaehlen": "kasse:bearbeiten",
+  "/kontakte": "kontakte",
+  "/kontakte/neu": "kontakte:bearbeiten",
+  "/kontakte/$id": "kontakte",
+  "/kontakte/$id/offene-rechnungen": "verkauf kontakte",
+  "/konten": "buchhaltung",
+  "/konten/$konto": "buchhaltung",
+  "/lastschriften": "zahlungen",
+  "/leistungen": "verkauf",
+  "/lieferscheine": "verkauf",
+  "/lieferscheine/$id": "verkauf",
+  "/lohn": "lohn",
+  "/lohn/anmeldung": "lohn",
+  "/lohn/anmeldung/$zeitraum": "lohn",
+  "/lohn/bescheinigung/$jahr": "lohn",
+  "/lohn/mitarbeiter/neu": "lohn:bearbeiten",
+  "/lohn/mitarbeiter/$id": "lohn",
+  "/pauschalen": "buchhaltung",
+  "/rechnungen": "verkauf",
+  "/rechnungen/neu": "verkauf:bearbeiten",
+  "/rechnungen/$id": "verkauf",
+  "/rechnungen/$id/raten": "festschreiben",
+  "/rechnungen/freigeben": "festschreiben",
+  "/rechnungen/gutschrift": "festschreiben",
+  "/rechnungen/mahnwesen": "festschreiben",
+  "/rechnungen/mahnwesen/$id": "festschreiben",
+  "/rechnungen/mahnwesen/freigeben": "festschreiben",
+  "/rechnungen/wiederkehrend": "verkauf",
+  "/rechnungen/wiederkehrend/neu": "festschreiben",
+  "/rechnungen/wiederkehrend/$id": "verkauf",
+  "/seiten/$id": "inhaber",
+  "/steuerberatung": "inhaber",
+  "/sv-meldeportal": "lohn",
+  "/textbausteine": "kontakte",
+  "/ueberweisungen": "zahlungen",
+  "/umsatzsteuer": "steuern",
+  "/umsatzsteuer/$zeitraum": "steuern",
+  "/umsatzsteuer/zm/$quartal": "steuern",
+  "/zugang": "konto",
+};
+
+export interface SeitenKonto {
+  role: Rolle;
+  rechte?: Rechte;
+}
+
+const teile = (pfad: string) => pfad.split("/").filter(Boolean);
+const MUSTER = Object.keys(SEITEN).map((seite) => ({ seite, teile: teile(seite), feste: teile(seite).filter((teil) => !teil.startsWith("$")).length }));
+
+/** Angabe der Seite zu einem Pfad; der Treffer mit den meisten festen Teilen gewinnt */
+export function bereichDerSeite(pathname: string): string | undefined {
+  const pfad = teile(pathname);
+  const [treffer] = MUSTER.filter((m) => m.teile.length === pfad.length && m.teile.every((teil, i) => teil.startsWith("$") || teil === pfad[i])).sort(
+    (a, b) => b.feste - a.feste,
+  );
+  return treffer && SEITEN[treffer.seite];
+}
+
+/** Links des Betreibers sieht jeder Zugang */
+const BETREIBER_SEITE = /^\/seiten\/betreiber-[1-9]\d*$/;
+
+/**
+ * Ob und in welcher Ansicht ein Zugang die Seite öffnet; null leitet auf seine Startseite um. Wer dort bearbeiten darf,
+ * sieht sie wie der Inhaber. Seiten mit eigener Leseansicht zeigen Lesenden die der Steuerberatung.
+ */
+export function seitenAnsicht(konto: SeitenKonto, pathname: string): Freigabe | null {
+  if (konto.role === "vertrieb") return siehtSeite(konto.role, pathname) ? { ansicht: konto.role, nurLesen: false } : null;
+  if (konto.role === "mitarbeiter" && BETREIBER_SEITE.test(pathname)) return { ansicht: konto.role, nurLesen: false };
+  return freigeben(konto, steuerberatungSieht(pathname) ? "lesen" : "inhaber", bereichDerSeite(pathname), "lesen");
+}
+
+const REIHENFOLGE = [
+  "/belege",
+  "/rechnungen",
+  "/bank",
+  "/kasse",
+  "/lohn",
+  "/auswertungen",
+  "/umsatzsteuer",
+  "/austausch",
+  "/kontakte",
+  "/anlagen",
+  "/ueberweisungen",
+  "/einstellungen",
+] as const;
+
+/** Startseite eines Zugangs: bei Mitarbeitern die erste Seite, die sie öffnen dürfen */
+export function startseiteFuer(konto: SeitenKonto): "/" | "/zugang" | typeof STEUERBERATUNG_START | typeof VERTRIEB_START | (typeof REIHENFOLGE)[number] {
+  if (konto.role === "inhaber") return "/";
+  if (konto.role === "steuerberatung") return STEUERBERATUNG_START;
+  if (konto.role === "vertrieb") return VERTRIEB_START;
+  return REIHENFOLGE.find((seite) => seitenAnsicht(konto, seite)) ?? "/zugang";
+}

@@ -28,6 +28,7 @@ async function initialized(): Promise<boolean> {
 function einrichtungFuerNavigation(
   company: Company | null,
   einrichtung: Awaited<ReturnType<typeof loadEinrichtung>>,
+  inhaber: boolean,
 ): { ausgeblendet: string[]; einrichtung: { fehlt: boolean; offen: OffeneFrage[] } | null } {
   if (!company) return { ausgeblendet: [], einrichtung: null };
   const fehlt = fragenFehlen({
@@ -35,7 +36,7 @@ function einrichtungFuerNavigation(
     firmendatenGespeichert: company.companySavedAt !== null,
     firmenname: company.name,
   });
-  return { ausgeblendet: ausblendungLesen(einrichtung?.ausgeblendeteBereiche ?? []), einrichtung: { fehlt, offen: einrichtung?.offen ?? [] } };
+  return { ausgeblendet: ausblendungLesen(einrichtung?.ausgeblendeteBereiche ?? []), einrichtung: inhaber ? { fehlt, offen: einrichtung?.offen ?? [] } : null };
 }
 
 /** Öffentlich: Betriebsart, ob Haben schon eingerichtet ist und ob jemand angemeldet ist. */
@@ -43,12 +44,14 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
   const headers = getRequestHeaders();
   const [user, init] = await Promise.all([sessionUser(headers), initialized()]);
   const inhaber = user?.role === "inhaber";
+  // Mit einzelnen Rechten gilt die Navigation der Firma, gekürzt auf die Seiten des Zugangs
+  const mitNavigation = inhaber || Object.keys(user?.rechte ?? {}).length > 0;
   const [company, eigeneSeiten, hatMitarbeiter, einrichtung] = user
     ? await Promise.all([
         loadCompany(),
         inhaber ? listCustomPages() : Promise.resolve([]),
-        inhaber ? hasEmployees() : Promise.resolve(false),
-        inhaber ? loadEinrichtung() : Promise.resolve(null),
+        mitNavigation ? hasEmployees() : Promise.resolve(false),
+        mitNavigation ? loadEinrichtung() : Promise.resolve(null),
       ])
     : [null, [], false, null];
   const logo = company?.navLogo ? await logoInfo() : null;
@@ -64,6 +67,8 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
           name: user.name,
           email: user.email,
           role: user.role,
+          rechte: user.rechte ?? {},
+          schwach: user.schwach ?? false,
           nurPasskey: user.nurPasskey,
           mitPasskey: user.mitPasskey,
           ssoExpiresAt: user.ssoExpiresAt,
@@ -92,7 +97,7 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
     // Menüpunkt SV-Meldeportal erst mit dem ersten Mitarbeiter; die Steuerberatung hat ihre eigene Navigation
     hatMitarbeiter,
     // Bereiche ohne Menüpunkt und Erinnerung an die Fragen zur Einrichtung (#266); die Steuerberatung hat ihre eigene Navigation
-    ...einrichtungFuerNavigation(inhaber ? company : null, einrichtung),
+    ...einrichtungFuerNavigation(mitNavigation ? company : null, einrichtung, inhaber),
     // Firma wechseln (#504): die Instanzen der anderen Firmen, nur für den Inhaber; die übrigen Einträge aus HABEN_FIRMEN
     // verlassen den Server nicht (#3918)
     firmen: user ? andereFirmen(env().HABEN_FIRMEN, env().BETTER_AUTH_URL, user.role, user.ssoCompanies) : [],

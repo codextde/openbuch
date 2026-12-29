@@ -1,0 +1,72 @@
+---
+title: "Rechte je Person: Mitarbeiter und Steuerberatung"
+description: >-
+  Mitarbeitern und der Steuerberatung einzelne Rechte geben: Vorlagen wie „Belege einreichen“ oder „Büro“,
+  Rechte je Bereich, was sie auslösen und was nur Inhaber dürfen.
+---
+
+# Rechte je Person
+
+Nicht jeder in der Firma braucht alles. Unter **Einstellungen › Sicherheit › Zugänge** gibst du Mitarbeitern und der Steuerberatung genau die Rechte, die sie für ihre Arbeit brauchen. Wie du einlädst, steht unter [Zugang für die Steuerberatung](steuerberatung.md#einladen).
+
+## Vorlagen
+
+Beim Einladen wählst du die Rolle und eine Vorlage. **Einzeln festlegen** zeigt darunter jeden Bereich.
+
+| Rolle | Vorlage | Was der Zugang darf |
+| --- | --- | --- |
+| Mitarbeiter | **Belege einreichen** | Belege hochladen und ausfüllen. Bucht nichts, sieht keine Zahlen. |
+| Mitarbeiter | **Büro** | Angebote und Rechnungen schreiben, abschließen und mahnen, Kontakte pflegen, Belege erfassen |
+| Mitarbeiter | **Buchhaltung** | Dazu Belege buchen, Bank, Kasse, Anlagen, Auswertungen, Steuern vorbereiten, Exporte. Ohne Lohn, Zahlungen, Senden an das Finanzamt und Einstellungen |
+| Mitarbeiter | **Nur lesen** | Alles außer Lohn, Einstellungen und Zugängen ansehen |
+| Mitarbeiter | **Lohn** | Mitarbeiter und Abrechnungen, sonst nichts |
+| Steuerberatung | **Liest nur** | Der [Lesezugang](steuerberatung.md) wie bisher |
+| Steuerberatung | **Arbeitet mit** | Dazu Belege buchen, Bankumsätze zuordnen, Kasse, Anlagen, freie Buchungen und Steuern vorbereiten |
+
+## Bereiche
+
+Je Bereich wählst du **Kein Zugriff**, **Ansehen** oder **Bearbeiten**. Was sich nur ganz erlauben lässt, etwa Rechnungen abschließen, steht als **Erlaubt**.
+
+| Bereich | Bearbeiten heißt |
+| --- | --- |
+| Angebote und Rechnungen | Angebote, Rechnungsentwürfe, Lieferscheine und Zeiteinträge |
+| Rechnungen abschließen | Rechnungen festschreiben, versenden, stornieren und mahnen |
+| Kontakte und Artikel | Kunden, Lieferanten, Artikel und Textbausteine |
+| Belege erfassen | Belege hochladen, ausfüllen und als Entwurf ablegen |
+| Belege buchen | Belege buchen, stornieren und verrechnen, Dauerbelege |
+| Bank | Umsätze abrufen und zuordnen |
+| Kasse | Einnahmen und Ausgaben, Kassensturz |
+| Überweisungen und Lastschriften | Zahlungsdateien für die Bank erstellen |
+| Anlagen und Fahrtenbuch | Anlagen, Abschreibungen, Fahrten und Darlehen |
+| Buchhaltung und Auswertungen | Freie Buchungen, Planung, Jahresabschluss |
+| Steuern vorbereiten | Umsatzsteuer, Jahreserklärungen, Finanzamt und Fristen |
+| An das Finanzamt senden | Meldungen mit dem Zertifikat der Firma über ELSTER senden |
+| Lohn | Mitarbeiter, Abrechnungen und Meldungen |
+| Exporte | DATEV-Export und Jahresarchiv herunterladen |
+| Austausch mit der Steuerberatung | [Rückfragen](austausch.md) stellen und beantworten |
+| Einstellungen | Firma, Gestaltung, Texte und Nummern |
+| Zugänge verwalten | Mitarbeiter und Steuerberatung einladen, Rechte ändern, sperren |
+
+Seiten ohne Recht stehen nicht im Menü und öffnen sich nicht; die Schnellsuche findet nur, was der Zugang sehen darf. Entscheidend ist der Server: Er prüft jede Anfrage.
+
+**Nur für Inhaber** bleiben Bankkonten und Bankverbindungen, das ELSTER-Zertifikat, der Mailversand, Schnittstellen und Tokens, Import, Backup und Betrieb, Ausschüttungen und andere Inhaber.
+
+## Steuerberatung
+
+Der Lesezugang der Steuerberatung gilt immer, die Rechte kommen dazu. Bearbeiten kann sie erst, wenn sie sich mit einem Passkey oder mit Passwort und Authenticator-App anmeldet; sonst liest sie auch in diesen Bereichen nur. Einstellungen, Zahlungen, Rechnungen und Zugänge kann sie nicht bekommen. Lohn und das Senden an das Finanzamt schaltest du einzeln dazu.
+
+## Rechte ändern
+
+Im Menü **⋯** des Zugangs **Rechte ändern** wählen. Die Änderung gilt sofort und beendet die laufenden Sitzungen der Person. Dazugeben kannst du Rechte nur in den ersten fünf Minuten nach deiner Anmeldung, wegnehmen jederzeit. Jede Änderung steht mit altem und neuem Stand im [Änderungsprotokoll](buchhaltung.md#manipulationserkennung-hash-kette-und-siegel).
+
+Auch die Rolle lässt sich so wechseln, etwa von **Angebote und Rechnungen** zu Mitarbeiter. Zum Inhaber wird ein Zugang nur per Einladung, und ein Inhaber verliert seine Rechte nicht: Ihn kann ein anderer sperren oder entfernen, den letzten niemand.
+
+Wer **Zugänge verwalten** darf, gibt und nimmt nur, was er selbst darf, und kommt an keinen Zugang mit mehr Rechten heran. Verliert er das Recht, gelten seine offenen Einladungen nicht mehr.
+
+## Im SSO-Modus
+
+Mit `OIDC_GROUP_RECHTE` ordnest du Gruppen des Anmeldedienstes einer Vorlage zu, siehe [SSO](installation-sso.md). Rechte einzeln festlegen geht dort nicht.
+
+## Bestehende Zugänge
+
+Inhaber, Steuerberatung und **Angebote und Rechnungen** behalten genau den Zugang, den sie hatten. Neue Rechte bekommen sie nur, wenn du sie gibst.

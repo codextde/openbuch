@@ -53,6 +53,7 @@ vi.mock("./modules/rechnungen/index.ts", () => ({
   runDueScheduledMails: jobs.runDueScheduledMails,
 }));
 vi.mock("./modules/stores/index.ts", () => ({ runDueStoreSyncs: vi.fn(async () => ({ synced: 0, added: 0, errors: [] })) }));
+vi.mock("./modules/austausch/index.ts", () => ({ versendeAusstehende: vi.fn(async () => ({ gesendet: 0, fehler: [] })) }));
 vi.mock("./modules/ablage/index.ts", () => ({ runDueArchiveDeliveries: vi.fn(async () => null) }));
 vi.mock("./modules/etsy/index.ts", () => ({ runDueEtsySyncs: vi.fn(async () => ({ added: 0, errors: [] })) }));
 vi.mock("./modules/umsatzsteuer/index.ts", () => ({

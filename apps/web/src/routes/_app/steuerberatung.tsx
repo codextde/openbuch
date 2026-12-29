@@ -10,13 +10,20 @@ import { PasskeysCard } from "../../components/PasskeysCard.tsx";
 import { EXPORT_HEADER, downloadFrom } from "../../lib/download.ts";
 import { formatDateTime } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
+import { EmpfehlungCard } from "../../openbuch/austausch/EmpfehlungCard.tsx";
+import { OffeneFragen } from "../../openbuch/austausch/OffeneFragen.tsx";
+import { hatEinzelrechte } from "../../openbuch/rechte/navigation.ts";
+import { getAustauschStand, getKanzlei } from "../../server/functions/austausch.ts";
 import { getSteuerberatungStart } from "../../server/functions/zugang.ts";
 import { Field } from "../../components/Field.tsx";
 import { jahrText } from "../../lib/jahre.ts";
 
 /** Startseite der Steuerberatung: was sich seit dem letzten Besuch geändert hat, Exporte, eigener Zugang */
 export const Route = createFileRoute("/_app/steuerberatung")({
-  loader: () => getSteuerberatungStart(),
+  loader: async () => {
+    const [start, austausch, kanzlei] = await Promise.all([getSteuerberatungStart(), getAustauschStand(), getKanzlei()]);
+    return { ...start, austausch, kanzlei };
+  },
   head: () => ({ meta: [{ title: tabTitel("Steuerberatung") }] }),
   component: SteuerberatungPage,
 });
@@ -24,13 +31,13 @@ export const Route = createFileRoute("/_app/steuerberatung")({
 type Data = Awaited<ReturnType<typeof getSteuerberatungStart>>;
 
 function SteuerberatungPage() {
-  const { aenderungen, years } = Route.useLoaderData();
+  const { aenderungen, years, austausch, kanzlei } = Route.useLoaderData();
   const { user, oidc } = Route.useRouteContext();
   return (
     <>
       <div className="page-head">
         <div>
-          <div className="eyebrow">Zugang für die Steuerberatung · nur lesen</div>
+          <div className="eyebrow">Zugang für die Steuerberatung{hatEinzelrechte(user) ? "" : " · nur lesen"}</div>
           <h1>Steuerberatung</h1>
         </div>
       </div>
@@ -43,8 +50,10 @@ function SteuerberatungPage() {
           .
         </p>
       )}
+      <OffeneFragen stand={austausch} />
       <Aenderungen data={aenderungen} />
       <Exporte years={years} />
+      <EmpfehlungCard kanzlei={kanzlei} />
       {!oidc.only && (
         <>
           <PasskeysCard />

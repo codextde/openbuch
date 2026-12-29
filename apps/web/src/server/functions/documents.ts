@@ -64,6 +64,7 @@ import {
   zahlungVonHandMoeglich,
 } from "../modules/bank/index.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
+import { ansichtIn } from "../rechte/konto.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { listBetriebe, kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
 import {
@@ -148,9 +149,9 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       // Ohne Zahlung erledigt, etwa mit einer Gutschrift oder einer Aufladung verrechnet: Dann fehlt keine Zahlung mehr
       ausgeglichen: result.document.payment === "bank" && (await openAmount(data)) === 0,
       // GiroCode zum Überweisen, solange der Beleg über die Bank offen ist; bezahlen kann nur der Inhaber (#1967)
-      girocode: await belegGirocodeFuer(context.user.role, data, today()),
+      girocode: await belegGirocodeFuer(ansichtIn(context.user, "zahlungen"), data, today()),
       // „Zahlung von Hand eintragen“ (#1867), solange der Beleg über das Konto offen ist und ein Konto dafür da ist
-      zahlungVonHand: await zahlungVonHandMoeglich(context.user.role, { kind: "document", documentId: data }),
+      zahlungVonHand: await zahlungVonHandMoeglich(ansichtIn(context.user, "bank"), { kind: "document", documentId: data }),
       // IBAN der E-Rechnung gegen die des Kontakts (#410)
       ibanCheck: await documentIbanCheck(data),
       lieferantBank: await lieferantBank(data),

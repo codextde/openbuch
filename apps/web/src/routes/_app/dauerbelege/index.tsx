@@ -1,6 +1,7 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { dauerbelegSummen, formatEuro, recurrenceLabel } from "@haben/core";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
+import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
@@ -50,9 +51,9 @@ function DauerbelegePage() {
         </div>
         <div className="actions">
           <FaelligeJetztAnlegen anzahl={faellig.belege} busy={busy} onRun={() => setRueckfrage(true)} />
-          <Link to="/dauerbelege/neu" className="btn btn-primary">
+          <RechtLink to="/dauerbelege/neu" className="btn btn-primary">
             Neuer Dauerbeleg
-          </Link>
+          </RechtLink>
         </div>
       </div>
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
@@ -67,9 +68,9 @@ function DauerbelegePage() {
             <p className="muted" style={{ margin: 0 }}>
               Hier stehen deine Dauerbelege, etwa für Miete, Versicherung, Leasing oder Abos.
             </p>
-            <Link to="/dauerbelege/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
+            <RechtLink to="/dauerbelege/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
               Neuer Dauerbeleg
-            </Link>
+            </RechtLink>
           </>
         ) : (
           <div className="table">

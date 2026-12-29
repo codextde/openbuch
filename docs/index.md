@@ -246,7 +246,8 @@ Unter jeder Kennzahl die Belege dahinter, das Journal
 <div markdown>
 **🤝 Mit deiner Steuerberatung**
 
-[Eigener Zugang](steuerberatung.md), der nur lesen kann, oder
+[Eigener Zugang](steuerberatung.md) zum Lesen oder [mit Rechten zum Buchen](rechte.md),
+[Fragen direkt am Beleg](austausch.md) oder
 [DATEV-Export](exporte.md#datev-export-für-die-steuerberatung) in SKR03 oder SKR04.
 </div>
 </div>

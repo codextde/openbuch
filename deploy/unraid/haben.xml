@@ -45,5 +45,6 @@
   <Config Name="SSO: Gruppe Inhaber" Target="OIDC_GROUP_INHABER" Default="" Mode="" Description="z. B. haben-inhaber" Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="SSO: Gruppe Steuerberatung" Target="OIDC_GROUP_STEUERBERATUNG" Default="" Mode="" Description="z. B. haben-steuerberatung" Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="SSO: Gruppe Angebote und Rechnungen" Target="OIDC_GROUP_VERTRIEB" Default="" Mode="" Description="Optional, z. B. haben-vertrieb" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="SSO: Gruppen für Mitarbeiter" Target="OIDC_GROUP_RECHTE" Default="" Mode="" Description="Optional, Gruppe=Vorlage durch Komma getrennt, z. B. haben-buero=buero,haben-belege=belege" Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="SSO: Firmenportal" Target="HABEN_FIRMENPORTAL_URL" Default="" Mode="" Description="Nur mit SSO und mehreren Firmen: Adresse des Firmenportals, in das „Zum Firmenportal“ in der Navigation führt, z. B. https://firmenportal.example.de. Siehe https://haben.app/installation-instanzen.html#firmenportal" Type="Variable" Display="advanced" Required="false" Mask="false"/>
 </Container>

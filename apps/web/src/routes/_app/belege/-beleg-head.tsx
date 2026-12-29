@@ -13,6 +13,7 @@ import { useKuerzelText } from "../../../lib/tastatur.ts";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
 import { freeCost } from "../../../lib/weiterberechnung.ts";
 import { BUCHEN_KUERZEL } from "../../../lib/tastenkuerzel.ts";
+import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import type { BelegFormApi } from "./-beleg-aktionen.tsx";
 import type { Detail } from "./-beleg-vorschau.tsx";
 
@@ -45,7 +46,7 @@ export function BelegHead({
 }) {
   const { document: doc, navigation } = data;
   const offen = istOffen(data, headState.inhaber);
-  const vorlage = istVorlagegrundlage(data.zustand);
+  const ohneBuchen = !useRecht("buchen") || istVorlagegrundlage(data.zustand);
   const bookTitle = useKuerzelText(BUCHEN_KUERZEL);
   const gesperrt = headState.busy || laeuft(doc);
   return (
@@ -78,7 +79,7 @@ export function BelegHead({
               Speichern
             </button>
             {/* Eine Vorlagegrundlage wird nie selbst gebucht (#3298, #3386): Der Knopf fehlt ganz, statt gesperrt dazustehen */}
-            {!vorlage && (
+            {!ohneBuchen && (
               <button type="button" className="btn btn-primary" disabled={gesperrt} title={bookTitle} onClick={() => headState.api.current?.book()}>
                 Buchen
               </button>
@@ -96,7 +97,7 @@ export function BelegHead({
 export function BelegActionBar({ data, headState, preview }: { data: Detail; headState: BelegHeadState; preview: DocumentPreview }) {
   const barPreviewBtn = useRef<HTMLButtonElement>(null);
   const gesperrt = headState.busy || laeuft(data.document);
-  const vorlage = istVorlagegrundlage(data.zustand);
+  const ohneBuchen = !useRecht("buchen") || istVorlagegrundlage(data.zustand);
   return (
     <ActionBar>
       <BelegMenu data={data} headState={headState} />
@@ -117,7 +118,7 @@ export function BelegActionBar({ data, headState, preview }: { data: Detail; hea
           <button type="submit" form="beleg-form" className="btn" disabled={gesperrt || !headState.dirty}>
             Speichern
           </button>
-          {!vorlage && (
+          {!ohneBuchen && (
             <button type="button" className="btn btn-primary" disabled={gesperrt} onClick={() => headState.api.current?.book()}>
               Buchen
             </button>
@@ -131,7 +132,7 @@ export function BelegActionBar({ data, headState, preview }: { data: Detail; hea
 /** `⋯` mit allem Seltenen: Anlage, Weiterberechnen, Original, Duplizieren, neu Auslesen und Löschen */
 function BelegMenu({ data, headState }: { data: Detail; headState: BelegHeadState }) {
   const navigate = useNavigate();
-  const dauerbelege = useBereichAktiv("/dauerbelege");
+  const dauerbelege = [useBereichAktiv("/dauerbelege"), useRecht("buchen")].every(Boolean);
   return (
     <MoreActionsMenu
       items={belegMenuItems(

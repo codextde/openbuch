@@ -1,5 +1,7 @@
-import { expect, type Page } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
+import { ANONYMOUS } from "./daten.ts";
 import { bestaetigen } from "./einrichtung.ts";
+import { sitzungAuffrischen } from "./frische-sitzung.ts";
 import { gehe } from "./warten.ts";
 
 /* Ein weiterer Inhaber mit eigenem Konto (#3937): anmelden, einladen, anlegen und wieder entfernen */
@@ -55,4 +57,31 @@ export async function zugangEntfernen(owner: Page, name: string): Promise<void> 
   await zugangAktion(owner, name, "Entfernen");
   await bestaetigen(owner, "Entfernen");
   await expect(owner.getByRole("button", { name: `Aktionen für ${name}` })).toHaveCount(0);
+}
+
+export async function waehle(page: Page, feld: string, option: string): Promise<void> {
+  await page.getByRole("combobox", { name: feld, exact: true }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
+
+/** Lädt mit einer Vorlage ein und legt den Zugang in einem eigenen Browser an */
+export async function zugangMitRechten(owner: Page, browser: Browser, { name, email, password }: Person, rolle: string, vorlage: string) {
+  await gehe(owner, "/einstellungen?bereich=sicherheit");
+  await waehle(owner, "Rolle", rolle);
+  await waehle(owner, "Rechte", vorlage);
+  await owner.getByLabel("Bezeichnung").fill(name);
+  await sitzungAuffrischen();
+  await owner.getByRole("button", { name: "Einladungslink erzeugen" }).click();
+  const link = owner.getByRole("textbox", { name: new RegExp(`^Einladungslink für „${name}“`) });
+  await expect(link).toHaveValue(/\/einladung\//);
+  const context = await browser.newContext(ANONYMOUS);
+  const page = await context.newPage();
+  await gehe(page, await link.inputValue());
+  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("E-Mail").fill(email);
+  await page.getByLabel("Passwort").fill(password);
+  await page.getByRole("button", { name: "Zugang anlegen" }).click();
+  await page.getByRole("link", { name: "Später" }).click();
+  await page.waitForURL((adresse) => !adresse.pathname.startsWith("/einladung"));
+  return { context, page };
 }

@@ -75,6 +75,10 @@ export const envSchema = z
     OIDC_GROUP_INHABER: z.string().optional().meta({ ebene: "instanz", benoetigt: SSO, description: "Gruppe mit Inhaberrechten." }),
     OIDC_GROUP_STEUERBERATUNG: z.string().optional().meta({ ebene: "instanz", benoetigt: SSO, description: "Eigene Gruppe für den Lesezugang." }),
     OIDC_GROUP_VERTRIEB: z.string().optional().meta({ ebene: "instanz", benoetigt: SSO, description: "Optionale Gruppe für Angebote und Rechnungsentwürfe." }),
+    OIDC_GROUP_RECHTE: z
+      .string()
+      .optional()
+      .meta({ ebene: "instanz", benoetigt: SSO, description: "Gruppen für Mitarbeiter, etwa firma-buero=buero,firma-lohn=lohn." }),
     BETTER_AUTH_SECRET: z.string(pflicht("BETTER_AUTH_SECRET", "AUTH_SECRET")).min(32).meta({
       ebene: "auto",
       geheim: true,

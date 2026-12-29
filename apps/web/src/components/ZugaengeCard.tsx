@@ -2,7 +2,11 @@ import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { formatDateTime } from "../lib/format.ts";
-import { EINLADBARE_ROLLEN, type EinladbareRolle, ROLLEN_LABEL } from "../lib/rollen.ts";
+import { type EinladbareRolle, ROLLEN_LABEL } from "../lib/rollen.ts";
+import { ersteRechte, type Grenze, vergebbareRollen, zugangLabel } from "../openbuch/rechte/auswahl.ts";
+import { type Rechte, rechteLesen } from "../openbuch/rechte/bereiche.ts";
+import { RechteDialog } from "../openbuch/rechte/RechteDialog.tsx";
+import { RechteFelder } from "../openbuch/rechte/RechteFelder.tsx";
 import { Select } from "./Select.tsx";
 import { useAction } from "../lib/use-action.ts";
 import { NoticeBanner } from "./NoticeBanner.tsx";
@@ -25,8 +29,9 @@ const INVITATION_STATUS: Record<"offen" | "eingeloest" | "zurueckgezogen" | "abg
 
 /** Was der Zugang je Rolle darf, am Feld, an dem die Wahl fällt */
 const ROLLEN_HINWEIS: Record<EinladbareRolle, string> = {
+  mitarbeiter: "Ein Mitarbeiter sieht und ändert nur, was du ihm unter Rechte gibst.",
   steuerberatung:
-    "Die Steuerberatung liest nur: Auswertungen, Journal, Kontenblätter, Belege und Rechnungen ansehen, Dateien, DATEV-Export und Jahresarchiv herunterladen.",
+    "Die Steuerberatung liest Auswertungen, Journal, Kontenblätter, Belege und Rechnungen und lädt Dateien, DATEV-Export und Jahresarchiv herunter. Bearbeiten darf sie, was du ihr unter Rechte dazugibst.",
   vertrieb: "Mitarbeiter schreiben und versenden Angebote und bereiten Rechnungen als Entwurf vor, ohne Zahlungen und Buchhaltung.",
   inhaber: "Ein Inhaber hat dieselben Rechte wie du: buchen, festschreiben, an ELSTER senden, Einstellungen ändern, auch deinen Zugang sperren oder entfernen.",
 };
@@ -40,7 +45,9 @@ export function ZugaengeCard({ data }: { data: Data }) {
   const router = useRouter();
   const change = useServerFn(changeAccountFn);
   const { user } = app.useRouteContext();
-  const { busy, notice, run } = useAction();
+  const grenze: Grenze = user.konto === "inhaber" ? null : user.rechte;
+  const { busy, notice, setNotice, run } = useAction();
+  const [rechteVon, setRechteVon] = useState<Account | null>(null);
   /** Wonach der Dialog gerade fragt: Entfernen immer, Sperren nur bei einem Inhaber, dessen Tokens dabei enden */
   const [question, setQuestion] = useState<{ account: Account; action: "sperren" | "entfernen" } | null>(null);
 
@@ -57,8 +64,8 @@ export function ZugaengeCard({ data }: { data: Data }) {
     <section className="card" aria-labelledby="zugaenge-heading">
       <h2 id="zugaenge-heading">Zugänge</h2>
       <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
-        Steuerberatung, Mitarbeiter und weitere Inhaber bekommen per Einladungslink einen eigenen Zugang; was er darf, bestimmt die Rolle. Jede Anmeldung steht
-        im Änderungsprotokoll. <NewTabLink href={STEUERBERATUNG_DOCS}>Mehr dazu</NewTabLink>
+        Steuerberatung, Mitarbeiter und weitere Inhaber bekommen per Einladungslink einen eigenen Zugang; was er darf, bestimmen Rolle und Rechte. Jede
+        Anmeldung steht im Änderungsprotokoll. <NewTabLink href={STEUERBERATUNG_DOCS}>Mehr dazu</NewTabLink>
       </p>
 
       {data.accounts.map((account) => (
@@ -73,8 +80,21 @@ export function ZugaengeCard({ data }: { data: Data }) {
           act={act}
           onLock={() => (account.role === "inhaber" ? setQuestion({ account, action: "sperren" }) : lock(account))}
           onRemove={() => setQuestion({ account, action: "entfernen" })}
+          rechte={data.rechte.konten[account.id]}
+          onRechte={() => setRechteVon(account)}
         />
       ))}
+      {rechteVon?.role && rechteVon.role !== "inhaber" && (
+        <RechteDialog
+          konto={{ id: rechteVon.id, name: rechteVon.name, role: rechteVon.role, rechte: rechteLesen(rechteVon.role, data.rechte.konten[rechteVon.id] ?? {}) }}
+          grenze={grenze}
+          onClose={() => setRechteVon(null)}
+          onDone={(text) => {
+            setRechteVon(null);
+            setNotice({ tone: "ok", text });
+          }}
+        />
+      )}
 
       <ConfirmDialog
         open={question?.action === "sperren"}
@@ -98,7 +118,7 @@ export function ZugaengeCard({ data }: { data: Data }) {
         {question?.account.role === "inhaber" && <InhaberFolgen />}
       </ConfirmDialog>
 
-      <Einladungen data={data} busy={busy} run={run} />
+      <Einladungen data={data} grenze={grenze} busy={busy} run={run} />
       <NoticeBanner notice={notice} />
     </section>
   );
@@ -112,7 +132,7 @@ const InhaberFolgen = () => (
   </p>
 );
 
-type NeuerLink = { label: string; role: EinladbareRolle; url: string; expiresAt: Date };
+type NeuerLink = { label: string; role: EinladbareRolle; rechte: Rechte; url: string; expiresAt: Date };
 
 /** Der eben erzeugte Einladungslink mit seiner Rolle; Haben zeigt ihn nur jetzt */
 function ErzeugterLink({ link, gueltigStunden }: { link: NeuerLink; gueltigStunden: number }) {
@@ -122,7 +142,7 @@ function ErzeugterLink({ link, gueltigStunden }: { link: NeuerLink; gueltigStund
       <Field
         label={
           <>
-            Einladungslink für „{link.label}“ · {ROLLEN_LABEL[link.role]} (wird nur jetzt angezeigt, gültig bis {formatDateTime(link.expiresAt)})
+            Einladungslink für „{link.label}“ · {zugangLabel(link.role, link.rechte)} (wird nur jetzt angezeigt, gültig bis {formatDateTime(link.expiresAt)})
           </>
         }
       >
@@ -142,23 +162,30 @@ function ErzeugterLink({ link, gueltigStunden }: { link: NeuerLink; gueltigStund
 }
 
 /** Einladen: Rolle wählen, Link erzeugen und einmal zeigen, offene zurückziehen, frühere Einladungen */
-function Einladungen({ data, busy, run }: { data: Data; busy: boolean; run: ReturnType<typeof useAction>["run"] }) {
+function Einladungen({ data, grenze, busy, run }: { data: Data; grenze: Grenze; busy: boolean; run: ReturnType<typeof useAction>["run"] }) {
   const router = useRouter();
   const create = useServerFn(createInvitationFn);
   const revoke = useServerFn(revokeInvitationFn);
   const [created, setCreated] = useState<NeuerLink | null>(null);
-  const [role, setRole] = useState<EinladbareRolle>("steuerberatung");
+  const rollen = vergebbareRollen(grenze);
+  const vorgabe = rollen.includes("steuerberatung") ? "steuerberatung" : "mitarbeiter";
+  const [role, setRole] = useState<EinladbareRolle>(vorgabe);
+  const [wahl, setWahl] = useState({ rechte: ersteRechte(vorgabe, grenze), einzeln: false });
+  const waehleRolle = (rolle: EinladbareRolle) => {
+    setRole(rolle);
+    setWahl({ rechte: ersteRechte(rolle, grenze), einzeln: false });
+  };
 
   function onInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const label = String(new FormData(form).get("label") ?? "").trim();
     void run(async () => {
-      const { url, expiresAt } = await create({ data: { label, role } });
-      setCreated({ label, role, url, expiresAt: new Date(expiresAt) });
+      const { url, expiresAt } = await create({ data: { label, role, rechte: wahl.rechte } });
+      setCreated({ label, role, rechte: wahl.rechte, url, expiresAt: new Date(expiresAt) });
       form.reset();
       // Die nächste Einladung bekommt alle Rechte nur mit neuer Wahl
-      setRole("steuerberatung");
+      waehleRolle(vorgabe);
       await router.invalidate();
     });
   }
@@ -173,7 +200,7 @@ function Einladungen({ data, busy, run }: { data: Data; busy: boolean; run: Retu
       {open.map((invitation) => (
         <div key={invitation.id} className="history-row">
           <span className="small" style={{ overflowWrap: "anywhere" }}>
-            {invitation.label} · {ROLLEN_LABEL[invitation.role]}{" "}
+            {invitation.label} · {zugangLabel(invitation.role, data.rechte.einladungen[invitation.id]?.rechte)}{" "}
             <Status tone={INVITATION_STATUS.offen.tone} inline>
               {INVITATION_STATUS.offen.text}
             </Status>
@@ -202,14 +229,15 @@ function Einladungen({ data, busy, run }: { data: Data; busy: boolean; run: Retu
             <Select
               {...control}
               value={role}
-              options={EINLADBARE_ROLLEN.map((rolle) => ({ value: rolle, label: ROLLEN_LABEL[rolle] }))}
-              onChange={(value) => setRole(value as EinladbareRolle)}
+              options={rollen.map((rolle) => ({ value: rolle, label: ROLLEN_LABEL[rolle] }))}
+              onChange={(value) => waehleRolle(value as EinladbareRolle)}
             />
           )}
         </Field>
         <Field label="Bezeichnung">
           {(control) => <input {...control} name="label" required maxLength={80} placeholder={role === "steuerberatung" ? "Kanzlei Muster" : "Erika Muster"} />}
         </Field>
+        <RechteFelder role={role} {...wahl} grenze={grenze} onChange={(rechte, einzeln) => setWahl({ rechte, einzeln })} />
         <div className="actions" style={{ alignSelf: "end" }}>
           <button type="submit" className="btn btn-primary" disabled={busy}>
             Einladungslink erzeugen

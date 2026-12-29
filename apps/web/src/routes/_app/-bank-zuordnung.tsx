@@ -1,3 +1,4 @@
+import { RueckfragenKarte } from "../../openbuch/austausch/RueckfragenKarte.tsx";
 import { getRouteApi } from "@tanstack/react-router";
 import { formatDecimal, NOTIZ_MAX_ZEICHEN, wirtschaftsjahrZu } from "@haben/core";
 import { AbbuchungsreiheAmUmsatz } from "../../components/Abbuchungsreihe.tsx";
@@ -122,6 +123,7 @@ export function AllocationPanel({
         )}
         {vonHand.bereich}
         <AbbuchungsreiheAmUmsatz key={tx.id} reihe={detail.abbuchungsreihe} />
+        <RueckfragenKarte bezug={{ art: "umsatz", id: tx.id }} className="stack rueckfragen-panel" />
       </div>
       {(beleg || belegPlatz) && <DocumentThumbnail key={beleg?.ziel.id} preview={beleg} />}
     </aside>

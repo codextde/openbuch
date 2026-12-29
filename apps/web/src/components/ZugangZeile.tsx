@@ -3,7 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { formatDateTime } from "../lib/format.ts";
 import { copyText } from "../lib/zwischenablage.ts";
-import { ROLLEN_LABEL } from "../lib/rollen.ts";
+import { zugangLabel } from "../openbuch/rechte/auswahl.ts";
+import type { Rechte } from "../openbuch/rechte/bereiche.ts";
 import { createPasswordLinkFn, revokePasswordLinkFn, type getZugaenge } from "../server/functions/zugang.ts";
 import { Field } from "./Field.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "./MoreActionsMenu.tsx";
@@ -71,8 +72,12 @@ export function ZugangZeile({
   act,
   onLock,
   onRemove,
+  rechte,
+  onRechte,
 }: {
   account: Account;
+  rechte?: Rechte | undefined;
+  onRechte?: () => void;
   /** Der Zugang, mit dem man gerade angemeldet ist */
   eigener: boolean;
   /** Offener Link für ein neues Passwort, sofern es einen gibt */
@@ -96,7 +101,7 @@ export function ZugangZeile({
 
   return (
     <div className="history-row">
-      <Angaben account={account} zulassenId={zulassenId} />
+      <Angaben account={account} rechte={rechte} zulassenId={zulassenId} />
       {!eigener && (
         <Aktionen
           account={account}
@@ -108,6 +113,7 @@ export function ZugangZeile({
           act={act}
           onLock={onLock}
           onRemove={onRemove}
+          onRechte={onRechte}
         />
       )}
       {offen && (
@@ -129,11 +135,11 @@ export function ZugangZeile({
 }
 
 /** Name, Rolle, Merkmale und letzte Anmeldung; bei „nur Passkey“ der Satz, wann welcher Punkt hilft. Schrumpft, damit `⋯` auch am Handy daneben bleibt */
-function Angaben({ account, zulassenId }: { account: Account; zulassenId: string }) {
+function Angaben({ account, rechte, zulassenId }: { account: Account; rechte: Rechte | undefined; zulassenId: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0, flex: "1 1 0" }}>
       <span style={{ fontWeight: 500, overflowWrap: "anywhere" }}>
-        {account.name} {account.role && <Trait>{ROLLEN_LABEL[account.role]}</Trait>} {account.passwordLoginDisabledAt && <Trait>nur Passkey</Trait>}{" "}
+        {account.name} {account.role && <Trait>{zugangLabel(account.role, rechte)}</Trait>} {account.passwordLoginDisabledAt && <Trait>nur Passkey</Trait>}{" "}
         {account.lockedAt && (
           <Status tone="warn" emphasis="notice" inline>
             Gesperrt
@@ -146,8 +152,8 @@ function Angaben({ account, zulassenId }: { account: Account; zulassenId: string
       {account.role !== "inhaber" && account.passwordLoginDisabledAt && (
         // Zwei Knöpfe mit ähnlicher Folge: ein Satz sagt, wann welcher hilft (DESIGN.md, Knöpfe)
         <span id={zulassenId} className="small muted">
-          Passwort zulassen gibt das bisherige Passwort wieder frei; weiß die {account.role === "vertrieb" ? "Person" : "Steuerberatung"} es nicht mehr, schick
-          ihr einen Link für ein neues.
+          Passwort zulassen gibt das bisherige Passwort wieder frei; weiß die {account.role === "steuerberatung" ? "Steuerberatung" : "Person"} es nicht mehr,
+          schick ihr einen Link für ein neues.
         </span>
       )}
     </div>
@@ -170,6 +176,7 @@ function Aktionen({
   act,
   onLock,
   onRemove,
+  onRechte,
 }: {
   account: Account;
   busy: boolean;
@@ -180,6 +187,7 @@ function Aktionen({
   act: Aktion;
   onLock: () => void;
   onRemove: () => void;
+  onRechte: (() => void) | undefined;
 }) {
   const items = menuPunkte(account, busy, beschreibung, {
     zulassen: onZulassen,
@@ -188,6 +196,7 @@ function Aktionen({
     freigeben: () => act(account.id, "entsperren", `${account.name} wieder freigegeben.`),
     entfernen: onRemove,
   });
+  if (onRechte && account.role !== "inhaber") items.unshift({ key: "rechte", label: "Rechte ändern", disabled: busy, onSelect: onRechte });
   return <MoreActionsMenu label={`Aktionen für ${account.name}`} ghost triggerRef={menuKnopf} items={items} />;
 }
 

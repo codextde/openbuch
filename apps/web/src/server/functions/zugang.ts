@@ -6,6 +6,7 @@ import { env } from "../env.ts";
 import { requireFreshLogin } from "../frische-anmeldung.ts";
 import { archivJahre } from "../modules/archiv/index.ts";
 import {
+  aendereRechte,
   allowPasswordLogin,
   changesSinceLastVisit,
   createInvitation,
@@ -18,6 +19,8 @@ import {
   lockAccount,
   openPasswordLinks,
   PASSWORT_LINK_GUELTIG_STUNDEN,
+  rechteInputSchema,
+  rechteUebersicht,
   removeAccount,
   requireFreshForOwner,
   revokeInvitation,
@@ -34,13 +37,14 @@ import { ssoOnly } from "../sso-policy.ts";
 export const getZugaenge = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
-    if (ssoOnly()) return { mode: "sso" as const, ssoAccounts: await listSsoAccounts(env().OIDC_ISSUER!) };
-    const [accounts, invitations, passwordLinks] = await Promise.all([listAccounts(), listInvitations(), openPasswordLinks()]);
+    if (ssoOnly()) return { mode: "sso" as const, ssoAccounts: await listSsoAccounts(env().OIDC_ISSUER!), rechte: await rechteUebersicht() };
+    const [accounts, invitations, passwordLinks, rechte] = await Promise.all([listAccounts(), listInvitations(), openPasswordLinks(), rechteUebersicht()]);
     return {
       mode: "lokal" as const,
       accounts,
       invitations,
       passwordLinks,
+      rechte,
       gueltigStunden: EINLADUNG_GUELTIG_STUNDEN,
       linkGueltigStunden: PASSWORT_LINK_GUELTIG_STUNDEN,
     };
@@ -98,6 +102,12 @@ export const changeAccountFn = createServerFn({ method: "POST" })
     await run(context.user.id, data.userId);
     return { ok: true };
   });
+
+/** Rolle und Rechte eines anderen Zugangs ändern; seine Sitzungen enden dabei */
+export const changeRightsFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(rechteInputSchema)
+  .handler(({ data, context }) => aendereRechte(context.user, data));
 
 /**
  * Öffentlich für die Seite /einladung/<token>: ob der Link noch gilt, ohne etwas zu verändern. Im SSO-Modus gibt es

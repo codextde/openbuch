@@ -31,6 +31,7 @@ import { rechnungenAuswahl } from "../../lib/rechnungsliste.ts";
 import { siehtPruefhinweise, siehtRechnung } from "../../lib/rollen.ts";
 import { editorContext, kontaktFuerRolle } from "../modules/stammdaten/index.ts";
 import { authMiddleware, readMiddleware, verkaufMiddleware, verkaufLesenMiddleware } from "../middleware.ts";
+import { ansichtIn, hatRecht } from "../rechte/konto.ts";
 import {
   cancelInvoice,
   copyInvoice,
@@ -245,10 +246,14 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
       /** Zahlungen über die Bank und bar im Kassenbuch */
       payments: result.invoice.status === "final" ? await invoicePaymentList(data) : [],
       /** „Zahlung von Hand eintragen“ (#1867): offen über das Konto, mit einem Konto für Umsätze von Hand */
-      zahlungVonHand: result.invoice.status === "final" && (await zahlungVonHandMoeglich(context.user.role, { kind: "invoice", invoiceId: data })),
+      zahlungVonHand:
+        result.invoice.status === "final" && (await zahlungVonHandMoeglich(ansichtIn(context.user, "bank"), { kind: "invoice", invoiceId: data })),
       /** Leistungen, aus denen die Rechnung entstanden ist (Nachweis); die Steuerberatung sieht sie nicht, wie die Seite Leistungen */
       serviceEntries: context.user.role !== "steuerberatung" ? await serviceEntriesOfInvoice(data) : [],
-      recharges: context.user.role !== "vertrieb" ? await rechargesOfInvoice(data) : [], // „vertrieb“ sieht keine Belege (#1519)
+      recharges:
+        context.user.role !== "vertrieb" && (context.user.role !== "inhaber" || hatRecht(context.user, "belege", "lesen"))
+          ? await rechargesOfInvoice(data)
+          : [], // „vertrieb“ sieht keine Belege (#1519)
       ...(await abschlagLinks(data)),
       kontext: await invoiceEditorContext(context.user.role, result.invoice.status),
       confirmationFrame: await confirmationFrame(data),

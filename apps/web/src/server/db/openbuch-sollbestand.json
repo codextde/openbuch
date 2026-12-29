@@ -1,6 +1,128 @@
 {
-  "triggers": { "ohne": [], "dazu": [] },
-  "functions": { "ohne": [], "dazu": [] },
+  "triggers": {
+    "ohne": ["public.\"user\" user_role_fixed"],
+    "dazu": [
+      {
+        "table": "public.openbuch_einladungen",
+        "name": "openbuch_einladungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_einladungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_einladungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_einladungen",
+        "name": "openbuch_einladungen_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_einladungen_truncate BEFORE TRUNCATE ON public.openbuch_einladungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_kanzlei",
+        "name": "openbuch_kanzlei_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kanzlei_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_kanzlei FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_kanzlei",
+        "name": "openbuch_kanzlei_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kanzlei_truncate BEFORE TRUNCATE ON public.openbuch_kanzlei FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_rechte",
+        "name": "openbuch_rechte_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_rechte_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_rechte FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_rechte",
+        "name": "openbuch_rechte_rolle",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_rechte_rolle BEFORE INSERT OR UPDATE ON public.openbuch_rechte FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_rechte_rolle()",
+        "function": "public.haben_openbuch_rechte_rolle()"
+      },
+      {
+        "table": "public.openbuch_rechte",
+        "name": "openbuch_rechte_sitzungen",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_rechte_sitzungen AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_rechte FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_rechte_sitzungen()",
+        "function": "public.haben_openbuch_rechte_sitzungen()"
+      },
+      {
+        "table": "public.openbuch_rechte",
+        "name": "openbuch_rechte_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_rechte_truncate BEFORE TRUNCATE ON public.openbuch_rechte FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_rueckfrage_nachrichten",
+        "name": "openbuch_rueckfrage_nachrichten_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_rueckfrage_nachrichten_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_rueckfrage_nachrichten FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_rueckfrage_nachrichten",
+        "name": "openbuch_rueckfrage_nachrichten_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_rueckfrage_nachrichten_truncate BEFORE TRUNCATE ON public.openbuch_rueckfrage_nachrichten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_rueckfragen",
+        "name": "openbuch_rueckfragen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_rueckfragen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_rueckfragen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_rueckfragen",
+        "name": "openbuch_rueckfragen_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_rueckfragen_truncate BEFORE TRUNCATE ON public.openbuch_rueckfragen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.\"user\"",
+        "name": "user_openbuch_rolle_sitzungen",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER user_openbuch_rolle_sitzungen AFTER UPDATE OF role ON public.\"user\" FOR EACH ROW WHEN ((old.role IS DISTINCT FROM new.role)) EXECUTE FUNCTION public.haben_openbuch_rechte_sitzungen()",
+        "function": "public.haben_openbuch_rechte_sitzungen()"
+      },
+      {
+        "table": "public.\"user\"",
+        "name": "user_role_fixed",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER user_role_fixed BEFORE UPDATE ON public.\"user\" FOR EACH ROW WHEN ((NOT COALESCE(((old.role = ANY (ARRAY['steuerberatung'::text, 'vertrieb'::text, 'mitarbeiter'::text])) AND (new.role = ANY (ARRAY['steuerberatung'::text, 'vertrieb'::text, 'mitarbeiter'::text]))), false))) EXECUTE FUNCTION public.haben_user_role_fixed()",
+        "function": "public.haben_user_role_fixed()"
+      }
+    ]
+  },
+  "functions": {
+    "ohne": [],
+    "dazu": [
+      {
+        "name": "public.haben_openbuch_rechte_rolle()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "06bb816304b14d4c4a54dde0e95df90cff63d16115de8f8cb9651f985a8887f6",
+        "definitionHash": "587c20aefbf1c69626fb732b45072463f0065f394c10a17c90e8470258232f52"
+      },
+      {
+        "name": "public.haben_openbuch_rechte_sitzungen()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "27bf241231e2f05120d9dfb72a293a2d60b88f3d4a0e6e66c25f61a8f6786cc2",
+        "definitionHash": "f7bce50a27804216f3f13fec07f67a737494a3c377925e08b812ee995c42fd26"
+      }
+    ]
+  },
   "defaults": { "ohne": [], "dazu": [] },
   "sealedTables": { "ohne": [], "dazu": [] }
 }

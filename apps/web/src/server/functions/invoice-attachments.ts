@@ -3,6 +3,8 @@ import { z } from "zod";
 import { UserError } from "../errors.ts";
 import { formDateien } from "../teil-upload.ts";
 import { authMiddleware, verkaufMiddleware } from "../middleware.ts";
+import { hatRecht } from "../rechte/konto.ts";
+import type { SessionUser } from "../rollen.ts";
 import { draftVersionSchema } from "./schemas.ts";
 import { deliverSoon } from "../modules/ablage/index.ts";
 import { MAX_DOCUMENT_SIZE } from "../modules/belege/index.ts";
@@ -63,8 +65,9 @@ const ACTIONS: Record<AttachmentKind, Actions> = {
 };
 
 /** „vertrieb“ (#607): Anhänge an Angeboten und Rechnungsentwürfen; Standardanhänge sind eine Einstellung, Vorlagen ändert der Inhaber */
-async function pruefeAnhang(role: string, kind: AttachmentKind, ownerId: string) {
-  if (role !== "vertrieb") return;
+async function pruefeAnhang(user: SessionUser, kind: AttachmentKind, ownerId: string) {
+  if (kind === "standard" && hatRecht(user, "einstellungen")) return;
+  if (kind !== "standard" && hatRecht(user, "festschreiben")) return;
   if (kind === "standard") throw new UserError("Standardanhänge ändert der Inhaber.");
   if (kind === "vorlage" || kind === "vorlage-naechste") throw new UserError("Anhänge an Vorlagen ändert der Inhaber.");
   if (kind === "rechnung") await nurEntwurf(ownerId);
@@ -92,9 +95,9 @@ export const uploadInvoiceAttachments = createServerFn({ method: "POST" })
     return { kind: kind.data, ownerId: ownerId.data, files, basis: parsedBasis?.data };
   })
   .handler(async ({ data, context }) => {
-    await pruefeAnhang(context.user.role, data.kind, data.ownerId);
+    await pruefeAnhang(context.user, data.kind, data.ownerId);
     // „vertrieb“ (#607) nur an den gesperrten Entwurf: uploadInvoiceAttachment reichte an einer eben festgeschriebenen nach
-    const nurAnEntwurf = context.user.role === "vertrieb" && data.kind === "rechnung";
+    const nurAnEntwurf = !hatRecht(context.user, "festschreiben") && data.kind === "rechnung";
     const add = nurAnEntwurf ? addInvoiceAttachment : ACTIONS[data.kind].add;
     const results: { filename: string; id?: string; duplicate?: boolean; error?: string }[] = [];
     // let: Stand des Entwurfs von Datei zu Datei weiterreichen; einmal null, bleibt er es
@@ -128,7 +131,7 @@ export const removeInvoiceAttachmentFn = createServerFn({ method: "POST" })
       .refine((d) => !ACTIONS[d.kind].owned || d.ownerId, { message: "Beleg fehlt." }),
   )
   .handler(async ({ data, context }) => {
-    await pruefeAnhang(context.user.role, data.kind, data.ownerId ?? NO_OWNER);
+    await pruefeAnhang(context.user, data.kind, data.ownerId ?? NO_OWNER);
     const removed = await ACTIONS[data.kind].remove(context.user.id, data.ownerId ?? NO_OWNER, data.id, data.basis);
     return { ok: true, version: removed.version };
   });

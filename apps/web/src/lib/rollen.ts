@@ -4,13 +4,18 @@
  */
 
 /** Inhaber (alle Rechte, mindestens einer), die Steuerberatung (nur lesen) und „vertrieb“ (Angebote und Rechnungsentwürfe, #607) */
-export const ROLLEN = ["inhaber", "steuerberatung", "vertrieb"] as const;
+export const ROLLEN = ["inhaber", "steuerberatung", "vertrieb", "mitarbeiter"] as const;
 export type Rolle = (typeof ROLLEN)[number];
 
-export const ROLLEN_LABEL: Record<Rolle, string> = { inhaber: "Inhaber", steuerberatung: "Steuerberatung", vertrieb: "Angebote und Rechnungen" };
+export const ROLLEN_LABEL: Record<Rolle, string> = {
+  inhaber: "Inhaber",
+  steuerberatung: "Steuerberatung",
+  vertrieb: "Angebote und Rechnungen",
+  mitarbeiter: "Mitarbeiter",
+};
 
 /** Rollen für eine Einladung. Der erste Inhaber entsteht bei der Einrichtung, weitere so (#3937) */
-export const EINLADBARE_ROLLEN = ["steuerberatung", "vertrieb", "inhaber"] as const;
+export const EINLADBARE_ROLLEN = ["mitarbeiter", "steuerberatung", "vertrieb", "inhaber"] as const;
 export type EinladbareRolle = (typeof EINLADBARE_ROLLEN)[number];
 
 /**
@@ -25,6 +30,8 @@ export const isRolle = (value: unknown): value is Rolle => typeof value === "str
 const ZUGRIFFE: Record<Exclude<Rolle, "inhaber">, readonly Zugriff[]> = {
   steuerberatung: ["lesen", "verkauf-lesen"],
   vertrieb: ["verkauf", "verkauf-lesen"],
+  // Hat nichts aus der Rolle, nur einzelne Rechte (openbuch/rechte/bereiche.ts)
+  mitarbeiter: [],
 };
 
 /** Ob eine Rolle den Zugriff hat. Unbekannte Rollen haben gar keinen. */

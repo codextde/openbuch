@@ -74,6 +74,12 @@
         "description": "Optionale Gruppe für Angebote und Rechnungsentwürfe.",
         "type": "string"
       },
+      "OIDC_GROUP_RECHTE": {
+        "ebene": "instanz",
+        "benoetigt": { "OIDC_ONLY": "true" },
+        "description": "Gruppen für Mitarbeiter, etwa firma-buero=buero,firma-lohn=lohn.",
+        "type": "string"
+      },
       "BETTER_AUTH_SECRET": {
         "type": "string",
         "minLength": 32,

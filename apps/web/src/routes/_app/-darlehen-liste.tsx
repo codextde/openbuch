@@ -1,5 +1,6 @@
 import { formatEuro } from "@haben/core";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { RechtLink } from "../../openbuch/rechte/use-recht.tsx";
 import { useEffect, useRef, useState } from "react";
 import { DatumFeld } from "../../components/DatumFeld.tsx";
 import { Field } from "../../components/Field.tsx";
@@ -159,9 +160,9 @@ export function DarlehenListe({ data }: { data: Data }) {
       {data.abweichungen.map((text) => (
         <div key={text} className="banner banner-warn banner-aktion" role="note">
           <span>{text}</span>
-          <Link to="/buchungen/neu" className="btn btn-sm">
+          <RechtLink to="/buchungen/neu" className="btn btn-sm">
             Buchung erfassen
-          </Link>
+          </RechtLink>
         </div>
       ))}
       {aendern && <VorgabenDialog loan={aendern} kostenstellen={data.kostenstellen} accounts={data.ownAccounts} onClose={() => setAendern(null)} />}

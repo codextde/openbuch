@@ -27,7 +27,7 @@ Den Rundgang in Bildern gibt die [Startseite](index.md). Hier der Einstieg je Be
 
     Konto und Passkey, Firmendaten, Ist oder Soll, Kontenrahmen und Nummernkreise; Bedienung mit Schnellsuche und Tastatur.
 
-    [ELSTER einrichten](einrichtung-elster.md) · [E-Mail-Versand](einrichtung-email.md) · [Steuerberatung](steuerberatung.md) · [Suchen](suche.md)
+    [ELSTER einrichten](einrichtung-elster.md) · [E-Mail-Versand](einrichtung-email.md) · [Steuerberatung](steuerberatung.md) · [Rechte je Person](rechte.md) · [Suchen](suche.md)
 
 - :material-truck-outline:{ .lg .middle } **[Umzug und Import](umzug.md)**
 

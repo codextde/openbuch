@@ -46,6 +46,8 @@ export const nav: Nav = [
       ["einrichtung-email", "E-Mail-Versand"],
       ["beleggestaltung", "Beleggestaltung"],
       ["steuerberatung", "Zugang für die Steuerberatung"],
+      ["rechte", "Rechte je Person"],
+      ["austausch", "Austausch mit der Steuerberatung"],
       ["einrichtung-echtbetrieb", "Von der Testinstanz in den Echtbetrieb"],
       {
         label: "Bedienung",

@@ -24,6 +24,7 @@ import { enforceMode, LOCAL_AUTH_PATHS, ssoOnly } from "./sso-policy.ts";
 import { SESSION_NOT_FRESH } from "../lib/auth-fehler.ts";
 import { passkeyNameError } from "../lib/passkey-name.ts";
 import { PASSWORT_LINK_PFAD, PASSWORT_MAX, PASSWORT_MIN } from "../lib/passwort.ts";
+import { uebernehmeEinladungsrechte } from "./rechte/schreiben.ts";
 import { sessionHooks } from "./auth-session.ts";
 import { prepareTwoFactor, twoFactorAuthRequest } from "./two-factor-request.ts";
 
@@ -191,7 +192,9 @@ function authHooks(sso: boolean): Pick<BetterAuthOptions, "hooks" | "databaseHoo
           },
           after: async (user, ctx) => {
             const invitation = !sso && ctx?.headers?.get(INVITATION_HEADER);
-            if (invitation) await linkInvitation(invitation, user.id);
+            if (!invitation) return;
+            await linkInvitation(invitation, user.id);
+            await uebernehmeEinladungsrechte(invitation, user.id);
           },
         },
       },

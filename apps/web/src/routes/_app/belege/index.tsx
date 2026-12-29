@@ -185,7 +185,7 @@ function DocumentsPage() {
         Hier stehen Eingangsrechnungen und Quittungen, von der Prüfung bis zur Buchung.
       </p>
       {inhaber && <DocumentUpload aiAvailable={aiAvailable} kompakt={anzahl.alle > 0} knopfRef={hochladen} />}
-      <PostfachHinweise inbox={inbox} inhaber={inhaber} leer={anzahl.alle === 0} />
+      <PostfachHinweise inbox={inbox} inhaber={user.konto === "inhaber"} leer={anzahl.alle === 0} />
       {anzahl.alle > 0 && (
         <FilterLeiste
           label="Belege filtern"

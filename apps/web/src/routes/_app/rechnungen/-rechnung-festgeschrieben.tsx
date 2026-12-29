@@ -1,3 +1,5 @@
+import { RueckfragenKarte } from "../../../openbuch/austausch/RueckfragenKarte.tsx";
+import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { belegartWorte, formatEuro, KORREKTUR_MIT_KAUTION, positionNumbers } from "@haben/core";
 import { useNavigate, useRouter, getRouteApi } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -31,7 +33,7 @@ type Versandart = "rechnung" | "mahnung" | "ratenzahlung";
 export function FinalInvoice({ data }: { data: Detail }) {
   const { invoice, correctedBy } = data;
   // Die Steuerberatung sieht die Rechnung, ändert und versendet aber nichts
-  const inhaber = route.useRouteContext().user.role === "inhaber";
+  const inhaber = [route.useRouteContext().user.role === "inhaber", useRecht("festschreiben")].every(Boolean);
   const mahnwesen = useBereichAktiv("mahnwesen");
   // Ohne Kasse im Menü auch kein Weg zur Barzahlung; gebuchte Barzahlungen bleiben in der Liste
   const kasse = useBereichAktiv("/kasse");
@@ -117,6 +119,8 @@ export function FinalInvoice({ data }: { data: Detail }) {
           {invoice.status === "final" && invoice.kind !== "storno" && (
             <RechnungVerrechnung invoiceId={invoice.id} art={invoice.documentType ?? data.corrects?.documentType} readOnly={!inhaber} />
           )}
+
+          <RueckfragenKarte bezug={{ art: "rechnung", id: invoice.id }} />
 
           <RechnungWeiteres data={data} inhaber={inhaber} ausbuchen={ausbuchen} />
 
