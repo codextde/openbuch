@@ -149,6 +149,7 @@ export {
   type Anfangsbestand,
   type EroeffnungAusSevdesk,
 } from "./bank-anfangsbestand.ts";
+export { csv, type CsvValue } from "./csv.ts";
 export { gewerbesteuerCsv } from "./gbr-gewst-csv.ts";
 export { feststellungCsv } from "./feststellung.ts";
 export { archivQuoteWork, confirmArchivQuote, copyArchivQuote, decideArchivQuote, listImportedQuotes } from "./quote-continuation.ts";

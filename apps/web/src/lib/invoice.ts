@@ -1,4 +1,5 @@
 import {
+  type BelegEmpfaenger,
   belegartWorte,
   fixedRate,
   type InvoiceDocumentType,
@@ -10,6 +11,7 @@ import {
   zahlungsVorgabe,
 } from "@haben/core";
 import type { DeliveryAddress } from "@haben/dokumente";
+import { fuerLieferung, lieferanschriftFuerBeleg, rechnungsVorgabe, type WeitereAnschrift } from "./empfaenger.ts";
 import { type KontaktReferenzen, type KontaktReferenzQuelle, kontaktReferenzen } from "./referenzen.ts";
 import type { DraftInput } from "../server/modules/rechnungen/index.ts";
 
@@ -80,7 +82,7 @@ interface DraftContact<S, L> extends KontaktReferenzQuelle {
   bankverbindungId?: string | null;
   /** Markenprofil des Kunden (#245); null = Standardprofil */
   letterheadProfileId?: string | null;
-  lieferanschriften?: readonly (DeliveryAddress & { vorgabe: boolean })[];
+  lieferanschriften?: readonly WeitereAnschrift[];
   /** Umsatzsteuer-Vorgabe (#2512); fehlt = keine */
   taxTreatment?: KontaktSteuer["taxTreatment"];
   taxExemption?: KontaktSteuer["taxExemption"];
@@ -111,10 +113,8 @@ export const MAX_LIEFERANSCHRIFTEN = 50;
 
 /** Die gespeicherte Lieferanschrift, die Vorgabe des Kunden ist (#913), als Kopie für den Beleg; sonst null */
 export function lieferVorgabe(saved: DraftContact<unknown, unknown>["lieferanschriften"]): DeliveryAddress | null {
-  const vorgabe = saved?.find((s) => s.vorgabe);
-  if (!vorgabe) return null;
-  const { vorgabe: _vorgabe, ...address } = vorgabe;
-  return address;
+  const vorgabe = saved?.find((s) => s.vorgabe && fuerLieferung(s));
+  return vorgabe ? lieferanschriftFuerBeleg(vorgabe) : null;
 }
 
 /**
@@ -142,6 +142,7 @@ export function customerDraft<S extends { days: number }, L, D extends { format:
       bankverbindungId: string | null;
       letterheadProfileId: string | null;
       deliveryAddress: DeliveryAddress | null;
+      empfaenger: BelegEmpfaenger | null;
     } & KontaktReferenzen &
       Partial<NonNullable<ReturnType<typeof kontaktSteuerFelder>>>)
   | null {
@@ -159,6 +160,7 @@ export function customerDraft<S extends { days: number }, L, D extends { format:
     // Das Profil gibt es immer: Mit ihm gelöscht, steht am Kontakt null (#245)
     letterheadProfileId: contact.letterheadProfileId ?? null,
     deliveryAddress: lieferVorgabe(contact.lieferanschriften),
+    empfaenger: rechnungsVorgabe(contact.lieferanschriften),
     ...kontaktReferenzen(contact),
     ...steuerNachKunde(draft, contact, kleinunternehmer),
   };

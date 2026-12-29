@@ -190,7 +190,9 @@ export {
 } from "./zahlungserinnerung.ts";
 export { dunExternalInvoice, dunningStatus, type ExternalDunningInput, type ZuMahnendeRechnung } from "./external-dunning.ts";
 export { contactNumbering, numbering, setNextNumber } from "./invoice-numbering.ts";
-export { getInvoice, invoiceSummary, listInvoices, type Invoice, type InvoiceLine, type InvoiceListStatus } from "./invoices.ts";
+export { empfaengerVon, type EmpfaengerEingabe } from "./beleg-empfaenger.ts";
+export { belegKontaktZuordnen } from "./beleg-zuordnen.ts";
+export { getInvoice, invoiceSummary, listInvoices, listInvoicesOfContact, type Invoice, type InvoiceLine, type InvoiceListStatus } from "./invoices.ts";
 export { confirmationPdf, OrderDocumentError } from "./order-documents.ts";
 export { DeliveryNoteError, DeliveryNoteLockedError } from "./delivery-note-error.ts";
 export { cancelDeliveryNote, correctDeliveryNote } from "./delivery-note-changes.ts";
@@ -243,6 +245,7 @@ export { copyQuote, finalizeQuote, loadQuotePdf, quoteIssues, quoteToInvoice } f
 export { LineDetailError } from "./quote-line-details.ts";
 export { ConfirmationInvoiceError, confirmationFrame, confirmationToInvoice, quoteBilledProblem } from "./confirmation-invoice.ts";
 export { invoicedByPosition } from "./confirmation-invoiced.ts";
+export { auftragsbestand, type Auftragsbestand } from "./auftragsbestand.ts";
 export { confirmationInvoiceOfQuote, quoteOfInvoice } from "./quote-billing.ts";
 export { searchInvoices, searchQuotes, searchRechnungen, type DeliveryNoteHit, type InvoiceHit, type QuoteHit, type RecurringInvoiceHit } from "./search.ts";
 export { invoiceIdsByText, quoteIdsByText } from "./search-volltext.ts";

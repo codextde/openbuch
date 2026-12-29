@@ -53,7 +53,7 @@ describe("neu --quadlets", () => {
   it("übernimmt die Härtung der Vorlage und lässt keinen Namen der einzelnen Installation stehen", async () => {
     await neu();
     const app = t.unit("haben-firma1-app");
-    for (const zeile of ["ReadOnly=true", "DropCapability=ALL", "NoNewPrivileges=true", "Image=docker.io/tristanteu/haben:9.0.0"])
+    for (const zeile of ["ReadOnly=true", "DropCapability=ALL", "NoNewPrivileges=true", "Image=ghcr.io/codextde/openbuch:9.0.0"])
       expect(app.split("\n")).toContain(zeile);
     expect(app).toMatch(/^Secret=haben-firma1-migration-database-url,/m);
     expect(app).toContain("target=haben-smtp");
@@ -230,7 +230,7 @@ describe("Betrieb", () => {
 
   it("sichert vor dem Update mit der alten Version und startet dann die neue", async () => {
     expect((await t.lauf("update", "firma1", "--version", "9.1.0")).status).toBe(0);
-    expect(t.beimBackup).toEqual(["docker.io/tristanteu/haben:9.0.0"]);
+    expect(t.beimBackup).toEqual(["ghcr.io/codextde/openbuch:9.0.0"]);
     for (const d of ["app", "db", "backup"]) expect(t.unit(`haben-firma1-${d}`)).toMatch(/^Image=\S+:9\.1\.0$/m);
     expect(t.unit("haben-firma2-app")).toContain(":9.0.0");
     expect(t.z.versionen.get("firma1")).toBe("9.1.0");

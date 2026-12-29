@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ladeAdressbuch, vergissAdressbuchFuerTests } from "./adressbuch.ts";
 
-const stammdaten = vi.hoisted(() => ({ listContacts: vi.fn(), listAllContactPersons: vi.fn(), listDeletedContactIds: vi.fn() }));
+const stammdaten = vi.hoisted(() => ({
+  listContacts: vi.fn(),
+  listAllContactPersons: vi.fn(),
+  listDeletedContactIds: vi.fn(),
+  alleKontaktangaben: vi.fn(async () => new Map()),
+}));
 vi.mock("../stammdaten/index.ts", () => stammdaten);
 
 describe("Zwischenspeicher des Adressbuchs", () => {

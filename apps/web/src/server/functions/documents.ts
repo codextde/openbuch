@@ -48,6 +48,7 @@ import {
   positionsvorschlaege,
   supplierCategory,
   supplierPayment,
+  lieferantHinweis,
   supplierSuggestion,
   updateDocument,
   zeigtZahlungen,
@@ -217,6 +218,8 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       betriebe: betriebeAktiv(company) ? await listBetriebe() : null,
       // Vorschlag für „Neuen Lieferanten anlegen“ aus E-Rechnung oder Auslesung; die IBAN nur zum ausdrücklichen Übernehmen (#329)
       supplierSuggestion: result.document.lockedAt ? null : await supplierSuggestion(data),
+      // Vom Auslesen erkannter Lieferant (BE-051) oder Kontakte, die in Frage kommen
+      lieferantHinweis: result.document.lockedAt ? null : await lieferantHinweis(result.document),
       suppliers: await listSupplierChoicesWithEInvoice(),
       belegLieferant: result.document.lockedAt ? null : await eInvoiceSupplier(result.document.supplierContactId),
       // Aus einem Dauerbeleg angelegt: Name der Vorlage für den Verweis

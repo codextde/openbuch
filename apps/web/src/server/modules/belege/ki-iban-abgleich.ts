@@ -4,6 +4,7 @@ import { db, schema } from "../../db/index.ts";
 import { belegMitAuslesung } from "./auslesung-merker.ts";
 import { girocodeAus } from "./girocode-vorschlag.ts";
 import { supplierSuggestion } from "./lieferantenvorschlag.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /** IBAN aus KI oder GiroCode, die der Kontakt nicht kennt; alle ohne Leerzeichen */
 export interface KiIbanAbweichung {
@@ -25,7 +26,7 @@ export async function kiIbanAbweichung(documentId: string): Promise<KiIbanAbweic
   const [kontakt] = await db
     .select({ iban: schema.contacts.iban, bankverbindungen: schema.contacts.bankverbindungen })
     .from(schema.documents)
-    .innerJoin(schema.contacts, eq(schema.contacts.id, schema.documents.supplierContactId))
+    .innerJoin(schema.contacts, eq(schema.contacts.id, heutigerKontakt(schema.documents.id, schema.documents.supplierContactId)))
     .where(eq(schema.documents.id, documentId));
   const kontaktIbans = bekannteIbans(kontakt ?? {});
   if (kontaktIbans.length === 0) return null;

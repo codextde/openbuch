@@ -275,3 +275,4 @@ export * from "./ertragsteuer-konten.ts";
 export { einzelKapitalZuordnung } from "./ebilanz-privatkapital.ts";
 export * from "./tags.ts";
 export * from "./textzeilen.ts";
+export * from "./openbuch/kontakte.ts";

@@ -195,4 +195,17 @@ describe.skipIf(!testDatabaseUrl)("DATEV-Stapel mit Belegpaket und Optionen (Pos
     expect(new Set(spalten(stapel.bytes).zeilen.map((z) => z.link))).toEqual(new Set([`BEDI "${guid(beleg.offen)}"`]));
     expect((await datev.datevOffenes(2026)).nachgebucht).toEqual([]);
   });
+
+  it("schlägt nach dem Zusammenführen das Personenkonto des bleibenden Kontakts vor, wie im Stapel", async () => {
+    const { createContact, kontakteZusammenfuehren } = await import("../stammdaten/index.ts");
+    const { belegsaetzeDerRechnungen, belegsatzVorgaben } = await import("./datev-belegsatz.ts");
+    const [alt] = await sql<{ id: string }[]>`select contact_id as id from invoices where id = ${beleg.rechnung}`;
+    const bleibt = await createContact(actor, {
+      ...{ kundennummer: "10007", name: "Nord & Süd Holding B.V.", strasse: "Kade 5", plz: "1011", ort: "Amsterdam", land: "NL", debitorNr: 10007 },
+      ...{ email: "", ustId: "", iban: "", leitwegId: "", defaultFormat: null },
+    });
+    await kontakteZusammenfuehren(actor, { ziel: bleibt.id, quelle: alt!.id });
+    const saetze = await belegsaetzeDerRechnungen([beleg.rechnung], { ...(await belegsatzVorgaben(2026)), personenkonten: true });
+    expect(saetze.get(beleg.rechnung)?.partner.personenkonto).toBe("10007");
+  });
 });

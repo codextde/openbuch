@@ -44,7 +44,7 @@ Für neue Issues gibt es Formulare unter **Issues › New issue** (`.github/ISSU
 | Wohin | Wofür |
 | --- | --- |
 | [Discord](https://discord.gg/CT2GQytSYH) | Schnelle Hilfe und lockerer Austausch, etwa eine kurze Rückfrage zur Einrichtung. Flüchtig, nicht über Suchmaschinen auffindbar. |
-| [GitHub Discussions](https://github.com/Speicherstadt/haben/discussions) | Fragen und Ideen, deren Antwort bleiben soll: durchsuchbar, verlinkbar, eine Antwort lässt sich als Lösung markieren. Dazu Ankündigungen und Meinungsbilder. |
+| [GitHub Discussions](https://github.com/codextde/openbuch/issues) | Fragen und Ideen, deren Antwort bleiben soll: durchsuchbar, verlinkbar, eine Antwort lässt sich als Lösung markieren. Dazu Ankündigungen und Meinungsbilder. |
 | Issues | Bestätigte Fehler und konkrete Wünsche; sie kommen ins [Board](https://github.com/orgs/Speicherstadt/projects/3). Entschieden wird im Issue, auch über Ideen aus Discord oder Discussions. |
 
 Stellt sich eine Frage als Fehler heraus, wird aus der Discussion ein Issue; ein Issue, das eigentlich eine Frage ist, wird zur Discussion.
@@ -149,7 +149,7 @@ Das [Project „Roadmap Haben“](https://github.com/orgs/Speicherstadt/projects
 
 - Fehlt danach etwas, kommt es in ein neues Issue mit Verweis auf das alte.
 - Die Workflows brauchen das Secret `PROJECT_TOKEN` (klassisches Token mit Scope `project`). Board und Link auf „Etwas übernehmen“ stehen in `.github/werkbank.json` (`board`, `uebernehmen`); ein Fork trägt dort seine ein (das Project muss einer Organisation gehören). Die Variable `BOARD_NUMMER` (am Repository, nicht an der Organisation) geht für eine Übergangszeit vor.
-- Was die Automatik nicht sieht, also neue Issues einordnen, offene Gespräche und Übernahme-Wünsche finden und aufräumen, erledigt der Skill [`board-pflegen`](https://github.com/Speicherstadt/haben/blob/main/.agents/skills/board-pflegen/SKILL.md); jedes Issue bekommt dabei einen kurzen Kommentar mit dem Ergebnis.
+- Was die Automatik nicht sieht, also neue Issues einordnen, offene Gespräche und Übernahme-Wünsche finden und aufräumen, erledigt der Skill [`board-pflegen`](https://github.com/codextde/openbuch/blob/main/.agents/skills/board-pflegen/SKILL.md); jedes Issue bekommt dabei einen kurzen Kommentar mit dem Ergebnis.
 
 ## Was in einen Pull Request gehört
 
@@ -164,7 +164,7 @@ Das [Project „Roadmap Haben“](https://github.com/orgs/Speicherstadt/projects
 - **Schema:** Änderungen mit erzeugter Migration; Trigger in einer eigenen SQL-Migration.
 - **Texte in der Oberfläche** auf Deutsch.
 - **Aussehen:** Screenshots vorher und nachher in der Beschreibung, hell und dunkel, wo es darauf ankommt auch am Handy; die Bilder für „vorher“ entstehen vor der ersten Änderung.
-    - Wer in [`Speicherstadt/haben-bilder`](https://github.com/Speicherstadt/haben-bilder) schreiben darf (Maintainer, Collaborators), legt sie dort ab, je Pull Request ein Ordner `pr-<n>/`; alle anderen hängen sie als Anhang an, nie als Branch im Haupt-Repository (Skill [`pr-screenshots`](https://github.com/Speicherstadt/haben/blob/main/.agents/skills/pr-screenshots/SKILL.md)).
+    - Wer in [`Speicherstadt/haben-bilder`](https://github.com/Speicherstadt/haben-bilder) schreiben darf (Maintainer, Collaborators), legt sie dort ab, je Pull Request ein Ordner `pr-<n>/`; alle anderen hängen sie als Anhang an, nie als Branch im Haupt-Repository (Skill [`pr-screenshots`](https://github.com/codextde/openbuch/blob/main/.agents/skills/pr-screenshots/SKILL.md)).
     - Die Bilder in README und Doku erneuert danach [Update screenshots](entwicklung-e2e.md#bilder-für-readme-und-doku).
 
 ## Prüfen vor dem Push
@@ -242,7 +242,7 @@ Mit KI-Agenten zu arbeiten ist ausdrücklich in Ordnung; ein großer Teil von Ha
 
 Das ändert nichts am Review. Verantwortlich für den Inhalt bleibt, wer den Pull Request einreicht. Weitere Angaben, etwa ein Link zur Session, sind erlaubt, aber nicht nötig.
 
-Die Regeln für Agenten stehen in [`AGENTS.md`](https://github.com/Speicherstadt/haben/blob/main/AGENTS.md) und [`CLAUDE.md`](https://github.com/Speicherstadt/haben/blob/main/CLAUDE.md), die Schritte in den Skills unter `.agents/skills/` (`.claude/skills` verweist dorthin). Skills aus der [Werkbank](https://github.com/Speicherstadt/werkbank) nennt `.agents/skills/.werkbank.json`; Änderungen daran gehören in die Werkbank, Haben-spezifische Ergänzungen liegen optional in `projekt.md` neben `SKILL.md` und bleiben beim Sync erhalten.
+Die Regeln für Agenten stehen in [`AGENTS.md`](https://github.com/codextde/openbuch/blob/main/AGENTS.md) und [`CLAUDE.md`](https://github.com/codextde/openbuch/blob/main/CLAUDE.md), die Schritte in den Skills unter `.agents/skills/` (`.claude/skills` verweist dorthin). Skills aus der [Werkbank](https://github.com/Speicherstadt/werkbank) nennt `.agents/skills/.werkbank.json`; Änderungen daran gehören in die Werkbank, Haben-spezifische Ergänzungen liegen optional in `projekt.md` neben `SKILL.md` und bleiben beim Sync erhalten.
 
 <a id="leitplanken-für-agenten"></a>Warum dem Ergebnis trotzdem zu trauen ist und wie der Ablauf an einem Beispiel aussieht, steht unter [Agentic Engineering](agentic-engineering.md#leitplanken-für-agenten).
 
@@ -266,7 +266,7 @@ Bevor ein Pull Request ins [Review](#review) geht, egal von wem, beantwortet ein
     - Wer den Verlauf des Autors nicht kennt, versteht den Code in einem Durchgang. Eine Regel für alle Wege steht an der Stelle, durch die alle laufen. Befund ist das, wenn sich die einfachere Lösung oder die gemeinsame Stelle konkret benennen lässt.
     - Wäre ein anderer Weg besser, auch wenn er nicht kürzer ist? Er nutzt, was es in Haben schon gibt (Funktion, Komponente, Muster), behebt die Ursache statt einer Stelle, an der sie sich zeigt, und bedenkt die Randfälle und die Bedienung, die Nutzer erwarten. Befund ist auch das nur mit konkret benanntem Weg; ohne Beleg ist es ein Vorschlag.
     - Ersetzt ein Fix oder Umbau einen Weg, fällt der alte weg. Eine Weiche, ein Alias oder ein Rückfall für den alten Weg braucht einen benannten Grund: eine Schnittstelle, auf die sich jemand verlässt (REST-API, MCP, Exporte, Feldvertrag der Belegvorlagen), vorhandene Daten beim Update oder eine Sicherheitsgrenze. Ein Test, der den alten Weg prüft, ist kein solcher Grund.
-4. **Nach unseren Regeln?** [Konventionen](entwicklung.md#konventionen), diese Seite und [`DESIGN.md`](https://github.com/Speicherstadt/haben/blob/main/DESIGN.md). Was ein Skript prüft, meldet „PR-Regeln“; der Rest von Hand.
+4. **Nach unseren Regeln?** [Konventionen](entwicklung.md#konventionen), diese Seite und [`DESIGN.md`](https://github.com/codextde/openbuch/blob/main/DESIGN.md). Was ein Skript prüft, meldet „PR-Regeln“; der Rest von Hand.
 
 **Selbstprüfung:**
 
@@ -282,7 +282,7 @@ Bevor ein Pull Request ins [Review](#review) geht, egal von wem, beantwortet ein
 - Gewollt, aber unvollständig: Kleinigkeiten ergänzen wir selbst; fehlt mehr, darf der Beitragende zwei Tage lang selbst nachbessern, danach machen wir es fertig.
 - Dann Review und Merge bei grüner CI; fachlich heikle Änderungen (auch Migrationen auf bestehenden Daten) erst nach einem „OK“ des Maintainers auf eine kurze Zusammenfassung mit Quelle und Gegenrechnung.
 
-Rückmeldungen folgen dem [Verhaltenskodex](https://github.com/Speicherstadt/haben/blob/main/CODE_OF_CONDUCT.md) und trennen, was vor dem Merge nötig ist, von Vorschlägen. Mit Claude Code führt der Skill `beitrag-pruefen` durch. Alle offenen Pull Requests nacheinander, vom einfachsten Merge an, arbeitet der Skill `prs-abarbeiten` ab.
+Rückmeldungen folgen dem [Verhaltenskodex](https://github.com/codextde/openbuch/blob/main/CODE_OF_CONDUCT.md) und trennen, was vor dem Merge nötig ist, von Vorschlägen. Mit Claude Code führt der Skill `beitrag-pruefen` durch. Alle offenen Pull Requests nacheinander, vom einfachsten Merge an, arbeitet der Skill `prs-abarbeiten` ab.
 
 ### Review
 

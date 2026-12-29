@@ -1,7 +1,7 @@
 ---
-title: "Ansprechpartner und Lieferanschriften"
+title: "Ansprechpartner und Anschriften"
 description: >-
-  Personen beim Kunden und abweichende Lieferanschriften am Kontakt pflegen, mit Anrede, Standard, Versionen und externer Referenz.
+  Personen beim Kunden sowie weitere Anschriften für Rechnung und Lieferung am Kontakt pflegen, mit Anrede, Titel, Standard und GLN.
 ---
 
 # Ansprechpartner und Anschriften
@@ -40,12 +40,21 @@ Gleich ausgewählt ist der Standard, ohne Standard der einzige aktive Ansprechpa
 - **Umzug:** Aus [FastBill](fastbill.md), [MOCO](moco.md) und [Papierkram](papierkram.md) kommen Ansprechpartner mit, ohne Standard.
 - **Nicht dabei:** die REST-API.
 
-## Lieferanschriften
+## Personen mit Anrede und Titel
 
-Geht Ware oder Leistung an ein Lager, eine Filiale oder eine Baustelle, legst du dafür eine Lieferanschrift an: auf der Detailseite des Kunden in der Karte **Lieferanschriften**.
+Bei einer Privatperson oder einem Ansprechpartner trägst du statt eines Namensfelds Anrede, Titel, Vor- und Nachname ein: **Als Person mit Vor- und Nachname** unter dem Feld. Bei einem Namen, der schon dasteht, siehst du die Aufteilung als Vorschlag und speicherst sie erst nach dem Prüfen; **Name in einem Feld** führt zurück.
 
-- **Felder:** Empfänger, Adresszusatz, Straße, PLZ, Ort und Land. Höchstens 50 Anschriften.
-- **Vorgabe für neue Belege** ist höchstens eine. Die erste ist es gleich; den Haken nimmst du bei Bedarf heraus.
-- **Im Entwurf** von Rechnung und Angebot wählst du sie unter **Lieferanschrift** › **Gespeicherte Anschrift**; der Beleg speichert eine Kopie, Ändern oder Löschen hier berührt ihn nicht ([Lieferanschrift](rechnungen-angaben.md#lieferanschrift)).
-- **Löschen** fragt nach.
-- **Umzug und API:** Aus Lexware Office kommen die Lieferadressen eines Kontakts als gespeicherte Lieferanschriften, ohne Vorgabe ([Lexoffice](lexoffice-api.md#schritt-1-und-2-über-die-public-api)). Über die [REST-API](api-kontakte.md) lassen sie sich lesen und setzen.
+- **Anrede:** Frau, Herr, Familie oder frei bis 25 Zeichen. „Frau“ und „Herr“ stehen im Anschriftfeld vor dem Namen, sonst nirgends; eine andere Anrede wie „Familie“ gehört zum Namen.
+- **Name auf dem Beleg:** Titel, Vor- und Nachname, auch in Listen, Suche, E-Rechnung und im [Adressbuch am Handy](adressbuch.md).
+- **Briefanrede:** `{anrede}` bildet daraus „Sehr geehrte Frau Dr. Muster“, solange im Feld **Anrede** unter **Rechnungen** nichts anderes steht.
+
+<a id="lieferanschriften"></a>
+
+## Weitere Anschriften
+
+Geht Ware an ein Lager oder eine Baustelle, oder soll die Rechnung an eine andere Stelle als den Sitz, legst du auf der Detailseite eines Kunden in der Karte **Weitere Anschriften** eine oder mehrere an, höchstens 50. **Gilt für** entscheidet, wo eine Anschrift zur Wahl steht: **Lieferung**, **Rechnung** oder beides. Dazu kommen auf Wunsch eine kurze **Bezeichnung** für die Auswahl, eine [GLN](kontakte-felder.md#steuernummer-gln) und bei Rechnungsanschriften eine **E-Mail**, an die der Beleg statt an die Adressen des Kontakts geht.
+
+- **Vorgabe:** Je Verwendung ist höchstens eine **Vorgabe für neue Belege**; die erste ist es gleich, den Haken nimmst du bei Bedarf heraus. Eine Rechnungsanschrift als Vorgabe gilt auch für Rechnungen aus einer Vorlage, aus Zeiteinträgen und über die REST-API. Ohne Vorgabe gilt die Anschrift des Kontakts.
+- **Im Entwurf** wählst du die Lieferanschrift unter **Lieferanschrift** › **Gespeicherte Anschrift** ([Lieferanschrift](rechnungen-angaben.md#lieferanschrift)) und die andere direkt unter dem Kunden im Feld **Rechnungsanschrift**, dort auch eine nur für diesen Beleg. Das Feld fehlt, solange der Kunde keine weitere Rechnungsanschrift hat.
+- **Der Beleg speichert eine Kopie.** Ändern oder Löschen hier berührt ihn nicht; Mahnung, Storno und Lieferschein gehen an dieselbe Anschrift wie die Rechnung.
+- **Umzug und API:** Aus Lexware Office kommen die Lieferadressen eines Kontakts mit, ohne Vorgabe ([Lexoffice](lexoffice-api.md#schritt-1-und-2-über-die-public-api)). Die [REST-API](api-kontakte.md) liest sie und nimmt am Entwurf `deliveryAddress` und `empfaenger`.

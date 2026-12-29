@@ -3,6 +3,7 @@ import { advanceReceivables, gewinnermittlungAmTag, type DeferredSettlement, wir
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { advancePayments } from "./advance-payments.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /** Nur der Nettoanteil der Zahlung erhöht vor Leistung die erhaltenen Anzahlungen. */
 async function settlementsAt(ids: string[], cutoff: string, q: Db | Tx): Promise<DeferredSettlement[]> {
@@ -54,7 +55,7 @@ export async function advanceReceivablesAt(cutoff: string, q: Db | Tx = db, incl
       gross: i.gross,
     })
     .from(i)
-    .leftJoin(schema.contacts, eq(schema.contacts.id, i.contactId))
+    .leftJoin(schema.contacts, eq(schema.contacts.id, heutigerKontakt(i.id, i.contactId)))
     .where(inArray(i.id, scope))
     .orderBy(asc(i.createdAt), asc(i.id));
   const alle = rows.map(({ serviceDate, serviceTo, serviceFrom, ...invoice }) => ({

@@ -52,6 +52,7 @@ export function firmaDaten({
     // Auch beim Abschicken mit Enter formatieren, bevor das Feld verlassen wurde.
     ustId: land.eigeneUstId.formatieren(text("ustId")),
     weeeNummer: text("weeeNummer"),
+    gln: text("gln"),
     finanzamt: text("finanzamt"),
     bundesland: (text("bundesland") || null) as Bundesland | null,
     versteuerung: text("versteuerung") === "soll" ? "soll" : "ist",

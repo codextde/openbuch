@@ -10,13 +10,51 @@ search:
 
 # Veröffentlichen
 
+## OpenBuch
+
+Die Versionen von OpenBuch beginnen bei 1.0.0, weil es die Tags bis `v0.19.1` im Original schon gibt. Ein Tag `vX.Y.Z` oder `vX.Y.Z-rc.N` auf `main` veröffentlicht eine Version über `.github/workflows/veroeffentlichen.yml`:
+
+1. Der Tag muss zu `version` in der `package.json` im Wurzelverzeichnis passen; Lint und Typecheck laufen.
+2. Die Images `openbuch`, `openbuch-db`, `openbuch-backup` und `openbuch-firmenportal` werden für amd64 und arm64 gebaut und gehen als `:x.y.z-amd64` und `:x.y.z-arm64` nach `ghcr.io/codextde`.
+3. Auf beiden Architekturen richtet `deploy/tests/einrichten.sh` damit eine echte Installation ein, aktualisiert sie, lässt ein Update scheitern und holt ein Backup zurück.
+4. Erst danach zeigen `:x.y.z`, `:x.y` und `:latest` auf die neuen Images (ein Release Candidate nur auf `:next`), und das GitHub-Release entsteht. Daran hängen die [Erweiterung](elster-mit-erweiterung.md#ohne-store) für Chrome und Firefox, der [Sollbestand der Sperren](buchhaltung-siegel.md) als `openbuch-sollbestand-X.Y.Z.json`, die [Beschreibung der API](api.md) als `openbuch-openapi-X.Y.Z.json` und `manifest.json`. Der [Schnellstart](schnellstart.md) und `openbuch.sh update` nehmen das neueste Release.
+
+Vor dem ersten Release:
+
+- Ein Ruleset für Tags `v*` anlegen (*Settings › Rules › Rulesets*), nach dem nur Maintainer sie anlegen, verschieben und löschen: Jeder solche Tag veröffentlicht Images, die Installationen beim nächsten Update laden. In einem privaten Repository braucht das GitHub Pro oder Team.
+- GitHub Actions einschalten. Sie sind im Repository zurzeit abgeschaltet; ohne sie veröffentlicht ein Tag nichts.
+- Nach dem ersten Lauf die vier Pakete unter *Packages › Package settings* auf öffentlich stellen, sonst kann sie niemand laden.
+
+Ein eigenes Secret braucht es nicht. Optional ist `FINTS_PRODUKT_ID`, sobald OpenBuch eine eigene [Registrierungsnummer](installation-fints.md#registrierungsnummer) hat.
+
+Dasselbe ohne GitHub: die drei Images mit einem eigenen Namen bauen, dann `bash deploy/tests/einrichten.sh <präfix> <tag>` als normaler Benutzer.
+
+### Änderungen aus Haben übernehmen
+
+Das Original einmal je Klon als `upstream` eintragen, ohne seine Tags: `v0.19.1` und die übrigen stünden sonst neben unseren, und ein `git push --tags` legte sie in unser Repository.
+
+```sh
+git remote add upstream https://github.com/Speicherstadt/haben
+git config remote.upstream.tagOpt --no-tags
+git remote set-url --push upstream DISABLED
+git fetch upstream
+```
+
+Nach jedem Merge stellt `bun scripts/openbuch/bezug.ts` neue Verweise auf Images und Downloads des Originals um; ein Test meldet, was fehlt. `version` in der `package.json` bleibt unsere.
+
+Die Workflows des Originals liegen in `.github/workflows-haben/` und laufen dort nicht: Board, Discord, Docker Hub, Browser-Stores, Website, Jahreswerte. So kommen Änderungen daran ohne Konflikt an.
+
+## Haben
+
+Ab hier beschreibt die Seite das Original und seine Workflows.
+
 Warum alles auf `main` bleibt und wann es welche Version gibt, steht unter [Releases](releases.md).
 
-Ein Tag `vX.Y.Z` veröffentlicht eine Version über `.github/workflows/release.yml`:
+Ein Tag `vX.Y.Z` veröffentlicht eine Version über `release.yml`:
 
 1. Der Tag muss zu `version` in der `package.json` im Wurzelverzeichnis passen.
 2. Die reguläre CI (`ci.yml`) läuft, außer die CI auf `main` hat denselben Code schon geprüft; die Vollprüfung (`ci-voll.yml`) läuft vor jedem Release immer.
-3. Das Image geht für `linux/amd64` und `linux/arm64` als `:x.y.z`, `:x.y` und `:latest` nach Docker Hub (`tristanteu/haben`) und GHCR (`ghcr.io/speicherstadt/haben`).
+3. Das Image geht für `linux/amd64` und `linux/arm64` als `:x.y.z`, `:x.y` und `:latest` nach Docker Hub und GHCR.
 4. Danach entsteht das GitHub-Release mit erzeugten Notizen und der Erweiterung „Haben für Mein ELSTER“ als ZIP für Chrome und für Firefox ([Erweiterung in den Stores](#erweiterung-in-den-stores)). Der Job `sollbestand` hängt den Sollbestand der Sperren als `haben-sollbestand-X.Y.Z.json` an und schreibt seine Prüfsumme in die Notizen ([Manipulationserkennung](buchhaltung-siegel.md)).
 
     Derselbe Job hängt die OpenAPI-Beschreibung als `haben-openapi-X.Y.Z.json` an ([REST-API](api.md)). Über die Notizen kommen von Hand die [Hinweise für das Release](mitwirken.md#branches-titel-und-commits) aus den Pull Requests. Eine fertige Version schließt die umgesetzten Issues (siehe [Branches, Titel und Commits](mitwirken.md#branches-titel-und-commits)).
@@ -31,7 +69,7 @@ Secrets im Environment `release` (*Settings › Environments*), nicht unter den 
 
 Tags `v*` dürfen laut Ruleset nur der Maintainer und der Deploy Key anlegen, verschieben und löschen, sonst käme jeder mit einem eigenen Tag an die Secrets. Die Jobs aus firsttris/workflows laufen im Environment; die Workflows hier übergeben die Secrets trotzdem mit Namen, sonst sind sie dort leer ([firsttris/workflows](https://github.com/firsttris/workflows#secrets-in-the-environment-release)).
 
-- `DOCKER_PAT`: Docker-Hub-Token mit Schreibrecht für `tristanteu/haben`. Für GHCR reicht `GITHUB_TOKEN`, das Paket muss nach dem ersten Push einmal auf öffentlich gestellt werden.
+- `DOCKER_PAT`: Docker-Hub-Token mit Schreibrecht für das Image. Für GHCR reicht `GITHUB_TOKEN`, das Paket muss nach dem ersten Push einmal auf öffentlich gestellt werden.
 - `BUMP_DEPLOY_KEY`: privater Schlüssel des Deploy Keys mit Schreibrecht, für *Bump version* und *Update screenshots*.
 
 Unter den Secrets des Repositorys:
@@ -44,7 +82,7 @@ Unter den Secrets des Repositorys:
 
 Eine fertige Version, die `apps/elster-helfer` (ohne `store/`) oder `scripts/elster-helfer/paket.ts` seit der vorigen fertigen Version geändert hat, lädt die Erweiterung nach dem GitHub-Release mit [`browser-extension-stores.yml`](https://github.com/firsttris/workflows#browser-extension-stores) hoch: in den **Chrome Web Store** als Entwurf, den man im Dashboard zur Prüfung einreicht, zu **Mozilla Add-ons** mit dem Quellarchiv des Tags und zu **Microsoft Edge Add-ons** mit dem Paket für Chrome. Die Stores prüfen jede Version, deshalb nur dann.
 
-Die Variable `EXTENSION_STORES` des Repositorys nennt die Stores, etwa `chrome firefox edge`; ohne sie geht nichts hin. Ein Store kommt dazu, sobald sein Eintrag besteht: Die erste Version reicht der Maintainer im Dashboard ein, mit Texten und Bildern aus [`apps/elster-helfer/store/`](https://github.com/Speicherstadt/haben/tree/main/apps/elster-helfer/store); daher stammen die IDs für die Secrets.
+Die Variable `EXTENSION_STORES` des Repositorys nennt die Stores, etwa `chrome firefox edge`; ohne sie geht nichts hin. Ein Store kommt dazu, sobald sein Eintrag besteht: Die erste Version reicht der Maintainer im Dashboard ein, mit Texten und Bildern aus [`apps/elster-helfer/store/`](https://github.com/codextde/openbuch/tree/main/apps/elster-helfer/store); daher stammen die IDs für die Secrets.
 
 | Store | Secrets | Woher |
 | --- | --- | --- |
@@ -64,7 +102,7 @@ Größere Änderungen, etwa Migrationen oder Änderungen an Festschreibung, Audi
 2. Fehler gefunden: fixen, dann *Bump version* → `prerelease` → `v0.2.0-rc.2`.
 3. Läuft stabil: *Bump version* → `patch` → `v0.2.0`, jetzt auch `:latest`.
 
-Zwischen RC und fertiger Version nur Fixes mergen, sonst geht Ungetestetes mit raus. RCs nur mit Backup testen: Eine Migration aus einem RC ist danach schon auf den Testinstanzen angewendet und wird nicht mehr geändert. Ausgelöst wird ein Release nur auf Freigabe des Maintainers; die Schritte stehen im Skill [`release`](https://github.com/Speicherstadt/haben/blob/main/.agents/skills/release/SKILL.md).
+Zwischen RC und fertiger Version nur Fixes mergen, sonst geht Ungetestetes mit raus. RCs nur mit Backup testen: Eine Migration aus einem RC ist danach schon auf den Testinstanzen angewendet und wird nicht mehr geändert. Ausgelöst wird ein Release nur auf Freigabe des Maintainers; die Schritte stehen im Skill [`release`](https://github.com/codextde/openbuch/blob/main/.agents/skills/release/SKILL.md).
 
 ## Fix für die fertige Version
 

@@ -8,6 +8,7 @@ import { einzeln } from "./einzeln.ts";
 import type { Freigabe } from "./entwuerfe-freigeben.ts";
 import { createOnce, ratenbetraege, sendOnce, type ZuMahnendeRechnung } from "./external-dunning.ts";
 import { mahnTexte } from "./mahnung-texte.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Vorbereitete Zahlungserinnerungen (#4064). Haben stellt zusammen, welche überfälligen Rechnungen eingeschalteter Kunden eine
@@ -71,7 +72,7 @@ async function rechnungenMitSchalter(today: string, ids?: readonly string[]) {
         order by ${m.createdAt} desc limit 1)`,
     })
     .from(i)
-    .innerJoin(c, eq(c.id, i.contactId))
+    .innerJoin(c, eq(c.id, heutigerKontakt(i.id, i.contactId)))
     .where(
       and(
         eq(c.paymentReminders, true),

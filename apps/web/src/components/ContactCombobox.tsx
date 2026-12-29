@@ -110,6 +110,14 @@ function createAction(rolle: ContactRole, typed: string, run: () => void): Optio
   return { key: "create", icon: "plus", label: typed ? text.createNamed(typed) : text.createEmpty, run };
 }
 
+/** Die Aktion daneben: ein Kunde, der nur an diesem Beleg steht */
+const einmaligAction = (typed: string, run: () => void): OptionAction => ({
+  key: "einmalig",
+  icon: "invoice",
+  label: typed ? `„${typed}“ nur für diesen Beleg` : "Kunde nur für diesen Beleg",
+  run,
+});
+
 /**
  * Kontakt suchen und wählen: der Kunde im Rechnungs- und Angebotsentwurf, der Lieferant am Beleg und im Dauerbeleg,
  * suchbar nach Name, Nummer und Ort. Zur Auswahl stehen die Kontakte der Rolle (Kunde oder Lieferant); ein
@@ -130,6 +138,7 @@ export function ContactCombobox({
   placeholder,
   onChoose,
   onCreate,
+  onEinmalig,
   freitext,
   icons = [],
   onContactSaved,
@@ -147,6 +156,8 @@ export function ContactCombobox({
   onChoose: (contactId: string) => void;
   /** Dialog für den neuen Kontakt, mit dem getippten Namen */
   onCreate?: (name: string) => void;
+  /** Kunde nur für diesen Beleg, mit dem getippten Namen; er wird kein Kontakt */
+  onEinmalig?: (name: string) => void;
   freitext?: { value: string; onInput: (text: string) => void };
   /** Weitere Symbolknöpfe im Feld (`FieldIcon`), vor dem Stift */
   icons?: ReactNode[];
@@ -193,7 +204,14 @@ export function ContactCombobox({
     setQuery(null);
     onCreate?.(name);
   };
-  const actions = onCreate && !vertrieb ? [createAction(rolle, typed, () => create(typed))] : [];
+  const einmalig = () => {
+    setQuery(null);
+    onEinmalig?.(typed);
+  };
+  const actions = [
+    ...(onCreate && !vertrieb ? [createAction(rolle, typed, () => create(typed))] : []),
+    ...(onEinmalig ? [einmaligAction(typed, einmalig)] : []),
+  ];
   // Der Stift braucht einen gewählten Kontakt; solange getippt wird, gilt der noch nicht (DESIGN.md, Symbole im Feld)
   const pencil = chosen && !disabled && !vertrieb && (freitext || query === null) && (
     <FieldIcon key="edit" label={`${chosen.name} bearbeiten`} icon="pencil" busy={loading} onClick={() => setEditing(chosen.id)} />

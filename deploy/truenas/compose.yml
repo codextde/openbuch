@@ -10,7 +10,7 @@
 # Compose-Datei im Container haben-backup läuft (docs/truenas.md, Backup).
 
 x-backup: &backup
-  image: tristanteu/haben-backup:latest
+  image: ghcr.io/codextde/openbuch-backup:latest
   depends_on:
     db:
       condition: service_healthy
@@ -35,7 +35,7 @@ x-backup: &backup
 services:
   # Erzeugt beim ersten Start die Schlüssel und zeigt bei jedem Start die beiden, die du sichern musst
   schluessel:
-    image: tristanteu/haben-backup:latest
+    image: ghcr.io/codextde/openbuch-backup:latest
     container_name: haben-schluessel
     restart: "no"
     volumes:
@@ -66,7 +66,7 @@ services:
 
   db:
     # postgres mit automatischem Upgrade älterer Bestände beim Start (deploy/db)
-    image: tristanteu/haben-db:latest
+    image: ghcr.io/codextde/openbuch-db:latest
     container_name: haben-db
     restart: unless-stopped
     depends_on:
@@ -86,7 +86,7 @@ services:
       start_period: 10m
 
   app:
-    image: tristanteu/haben:latest
+    image: ghcr.io/codextde/openbuch:latest
     container_name: haben-app
     restart: unless-stopped
     depends_on:
@@ -121,8 +121,8 @@ services:
       ERIC_AUTO_INSTALL: ""
       # Optional: eigene Hersteller-ID, erst nach erfolgreicher Testübermittlung
       ELSTER_HERSTELLER_ID: ""
-      # Kontoabruf über FinTS: eigene Registrierungsnummer der Deutschen Kreditwirtschaft, nur als Ersatz für die
-      # Nummer, die das Image mitbringt
+      # Kontoabruf über FinTS: eigene Registrierungsnummer der Deutschen Kreditwirtschaft;
+      # ohne sie bleibt FinTS aus
       FINTS_PRODUKT_ID: ""
       HABEN_CSP: "report-only"
       FILE_CHECK_TIME: ""

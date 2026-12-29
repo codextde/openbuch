@@ -79,5 +79,5 @@ export async function applyDatevContactImport(
       .returning({ id: schema.contacts.id });
     if (updated.length === 0) throw new ContactError(`Zeile ${p.line}: Der Kontakt hat inzwischen ein Personenkonto. Lade die Vorschau neu.`);
   }
-  return { created, assigned: zuordnen.length };
+  return { created: created.size, assigned: zuordnen.length };
 }

@@ -12,6 +12,7 @@ import {
   zahlungsartText,
 } from "../../../lib/offene-posten-auswahl.ts";
 import { db, schema } from "../../db/index.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { dunningsFor, importedDunnings } from "../rechnungen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { belegZahlungen, type PostenZahlung, rechnungsZahlungen } from "./offene-posten-zahlungen.ts";
@@ -50,7 +51,7 @@ async function kunden(ids: string[]): Promise<Partner> {
   const zeilen = await db
     .select({ id: invoices.id, contactId: contacts.id, nummer: contacts.kundennummer })
     .from(invoices)
-    .leftJoin(contacts, eq(contacts.id, invoices.contactId))
+    .leftJoin(contacts, eq(contacts.id, heutigerKontakt(invoices.id, invoices.contactId)))
     .where(inArray(invoices.id, ids));
   return new Map(zeilen.map((z) => [z.id, z]));
 }
@@ -61,7 +62,7 @@ async function lieferanten(ids: string[]): Promise<Partner> {
   const zeilen = await db
     .select({ id: documents.id, contactId: contacts.id, nummer: contacts.lieferantennummer })
     .from(documents)
-    .leftJoin(contacts, eq(contacts.id, documents.supplierContactId))
+    .leftJoin(contacts, eq(contacts.id, heutigerKontakt(documents.id, documents.supplierContactId)))
     .where(inArray(documents.id, ids));
   return new Map(zeilen.map((z) => [z.id, z]));
 }

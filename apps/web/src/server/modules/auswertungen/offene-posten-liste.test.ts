@@ -173,4 +173,16 @@ describe.skipIf(!testDatabaseUrl)("Offene-Posten-Liste (Postgres)", () => {
     const pdf = await liste.offenePostenDatei("pdf", { art: "kunden", stand: "2025-12-31" }, "2026-03-01");
     expect(new TextDecoder("latin1").decode(pdf.pdf!.subarray(0, 5))).toBe("%PDF-");
   });
+
+  it("führt eine Rechnung nach dem Zusammenführen unter dem bleibenden Kontakt", async () => {
+    const { kontakteZusammenfuehren } = await import("../stammdaten/index.ts");
+    const [alt] = await sql<{ id: string }[]>`select contact_id as id from invoices where id = ${rechnungId}`;
+    const bleibt = await contacts.createContact(actor, {
+      ...{ kundennummer: "10002", name: "Nordwerk GmbH", strasse: "Hafenstraße 5", plz: "20457", ort: "Hamburg", land: "DE" },
+      ...{ email: "", ustId: "", iban: "", leitwegId: "", defaultFormat: null },
+    });
+    await kontakteZusammenfuehren(actor, { ziel: bleibt.id, quelle: alt!.id });
+    const { posten } = await liste.offenePosten("kunden", undefined, "2026-03-01");
+    expect(posten).toEqual([expect.objectContaining({ number: nummer, contactId: bleibt.id, partnerNummer: "10002" })]);
+  });
 });

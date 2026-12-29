@@ -14,7 +14,7 @@ import { UstIdVorBuchen } from "../../../components/UstIdVorFestschreiben.tsx";
 import { ablegenRuecknehmbar, alsRechnungUebernommen, gleicheNummerText, kursMonatKurz, wartendHinweis } from "../../../lib/belegliste.ts";
 import { formatDate, formatDateTime, mitPunkt } from "../../../lib/format.ts";
 import { checkSameInvoiceNumber } from "../../../server/functions/documents.ts";
-import { type BelegFormApi, useBelegAktionen, useBelegFormApi } from "./-beleg-aktionen.tsx";
+import { type BelegFormApi, uebernehmenText, useBelegAktionen, useBelegFormApi } from "./-beleg-aktionen.tsx";
 import { AusleseHinweis } from "./-beleg-auslese-hinweis.tsx";
 import { steuerSaetze } from "./-beleg-wort.ts";
 import { Belegdaten } from "./-beleg-belegdaten.tsx";
@@ -210,18 +210,19 @@ export function DocumentForm({
   );
 }
 
-/** Rückfrage vor „Als Gutschrift übernehmen“ (#2584) */
+/** Rückfrage vor „Als Gutschrift übernehmen“ (#2584) und „Zu den Rechnungen“ */
 function GutschriftRueckfrage({ gutschrift }: { gutschrift: ReturnType<typeof useBelegAktionen>["gutschrift"] }) {
   return (
     <ConfirmDialog
       open={gutschrift.offen}
-      title="Als Gutschrift übernehmen?"
+      title={gutschrift.art === "gutschrift" ? "Als Gutschrift übernehmen?" : "Zu den Rechnungen übernehmen?"}
       confirmLabel="Übernehmen"
       onConfirm={gutschrift.now}
       onClose={gutschrift.schliessen}
     >
       <p>
         Der Beleg bleibt als Original erhalten. Die Datei geht als wartende Ausgangsrechnung nach Rechnungen; dort prüfst du die Angaben und übernimmst sie.
+        {gutschrift.art === "rechnung" && " Steht die Rechnung dort schon mit gleicher Nummer und gleichem Betrag, wird nur der Beleg abgelegt."}
       </p>
     </ConfirmDialog>
   );
@@ -245,8 +246,9 @@ function BelegHinweise({
   onGutschrift: () => void;
 }) {
   const doc = data.document;
-  // Erhaltene Gutschrift (#2584): Der Hinweis bietet die Übernahme als Ausgangsrechnung direkt an; nur der Inhaber handelt
-  const gutschrift = data.gutschrift && doc.status === "neu" && !doc.abgelegtAm && !data.inVorlage && doc.mimeType === "application/pdf";
+  // Erhaltene Gutschrift (#2584) oder eigene Rechnung: Der Hinweis bietet die Übernahme direkt an; nur der Inhaber handelt
+  const gutschrift =
+    (data.gutschrift || data.eigeneRechnung) && doc.status === "neu" && !doc.abgelegtAm && !data.inVorlage && doc.mimeType === "application/pdf";
   return (
     <>
       {running && (
@@ -268,7 +270,7 @@ function BelegHinweise({
           aktion={
             gutschrift && inhaber ? (
               <button type="button" className="btn btn-sm" disabled={gesperrt} onClick={onGutschrift}>
-                Als Gutschrift übernehmen
+                {uebernehmenText(data)}
               </button>
             ) : null
           }

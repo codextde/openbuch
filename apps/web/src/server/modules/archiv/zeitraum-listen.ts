@@ -3,6 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { belegZustand } from "../../../lib/belegliste.ts";
 import { istGeld } from "../../../lib/offene-posten-auswahl.ts";
 import { db, schema } from "../../db/index.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { belegZahlungen, type PostenZahlung, rechnungsZahlungen } from "../auswertungen/index.ts";
 import { belegtreffer } from "../belege/index.ts";
 import { rechnungstreffer } from "../rechnungen/index.ts";
@@ -64,7 +65,7 @@ async function belege(z: Zeitraum, nach: ListenBasis) {
           nummer: k.lieferantennummer,
         })
         .from(d)
-        .leftJoin(k, eq(k.id, d.supplierContactId))
+        .leftJoin(k, eq(k.id, heutigerKontakt(d.id, d.supplierContactId)))
         .where(inArray(d.id, ids))
     : [];
   const je = new Map(angaben.map((a) => [a.id, a]));
@@ -87,7 +88,7 @@ export async function rechnungenCsv(z: Zeitraum, nach: ListenBasis, heute: strin
     ? await db
         .select({ id: i.id, von: i.serviceFrom, bis: i.serviceTo, buyer: i.buyer, currency: i.currency, nummer: k.kundennummer })
         .from(i)
-        .leftJoin(k, eq(k.id, i.contactId))
+        .leftJoin(k, eq(k.id, heutigerKontakt(i.id, i.contactId)))
         .where(
           inArray(
             i.id,

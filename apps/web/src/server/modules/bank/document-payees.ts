@@ -2,6 +2,7 @@ import { aktiveBankverbindungen, compactIban, geltendeIban, type IbanEntscheidun
 import { eq, inArray, sql } from "drizzle-orm";
 import { zugangName } from "../../zugang-name.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /** Woher Haben das Konto eines Lieferanten kennt */
 export interface DocumentPayee {
@@ -40,7 +41,7 @@ export async function documentPayees(ids: string[], q: Db | Tx = db): Promise<Ma
       >`case when ${schema.documents.extractedBy} in ('zugferd', 'xrechnung') then ${schema.documents.extraction} ->> 'paymentTerms' end`,
     })
     .from(schema.documents)
-    .leftJoin(schema.contacts, eq(schema.contacts.id, schema.documents.supplierContactId))
+    .leftJoin(schema.contacts, eq(schema.contacts.id, heutigerKontakt(schema.documents.id, schema.documents.supplierContactId)))
     .where(inArray(schema.documents.id, ids));
   const items = await q
     .select({ documentId: schema.sepaTransferItems.documentId, endToEndId: schema.sepaTransferItems.endToEndId, iban: schema.sepaTransferItems.creditorIban })

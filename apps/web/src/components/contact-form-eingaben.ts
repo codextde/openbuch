@@ -14,6 +14,7 @@ import { gueltigesZahlungsziel, ZAHLUNGSZIEL_FEHLER } from "../lib/invoice.ts";
 import { land as installationsland } from "../lib/land.ts";
 import type { ContactInput } from "../server/modules/stammdaten/index.ts";
 import { feldFehler } from "./ContactWeitereAngaben.tsx";
+import { personAusEingaben } from "./kontakte/PersonennameFelder.tsx";
 import { parseSkontoRows, type SkontoRow } from "./SkontoFields.tsx";
 
 // Auswertung des Kontaktformulars (ContactForm) beim Speichern
@@ -80,6 +81,10 @@ export function kontaktEingaben(
     ...(form.has("eInvoiceExemption") ? { eInvoiceExemption: (text("eInvoiceExemption") || null) as ContactInput["eInvoiceExemption"] } : {}),
     // Und der Schalter für Zahlungserinnerungen (#4064), der nur bei Kunden steht
     ...(form.has("paymentReminders") ? { paymentReminders: text("paymentReminders") === "ja" } : {}),
+    // Ebenso Steuernummer und GLN; der Name in Teilen gehört zum Namen und geht immer mit
+    ...(form.has("steuernummer") ? { steuernummer: text("steuernummer") } : {}),
+    ...(form.has("gln") ? { gln: text("gln") } : {}),
+    person: personAusEingaben(form),
     ...(form.has("tags") ? { tags: JSON.parse(text("tags")) as string[] } : {}),
   } satisfies ContactInput;
 }

@@ -11,7 +11,7 @@ it("zeigt jenseits der 200 Zeilen jeden Kontakt, der sich trotzdem anlegen läss
     const line = i + 2;
     return { line, lines: [line], title: `Firma ${line}`, status: "dublette", message: "Gibt es schon", canCreate: i >= 250 };
   });
-  const datei = { encoding: "UTF-8", delimiter: "Semikolon", header: [], fields: [], mapping: {}, problem: null };
+  const datei = { encoding: "UTF-8", delimiter: "Semikolon", header: [], fields: [], mapping: {}, problem: null, units: [] };
   const preview: Preview = { kind: "kontakte", source: "csv", ...datei, counts: { neu: 0, dublette: 451, fehler: 0 }, rows };
   const meta = { list: "/kontakte", back: "", singular: "Kontakt", plural: "Kontakte" } as const;
   const html = renderToStaticMarkup(createElement(PreviewCard, { preview, busy: false, meta, onImport: () => {}, choices: new Map(), onChoose: () => {} }));

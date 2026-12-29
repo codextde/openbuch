@@ -15,6 +15,7 @@ import {
 import { type DatevBelegsatz, type DatevBelegsatzZeile, datevKonto, type DatevKontenangaben } from "@haben/import";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { datevDebitor, datevKreditor } from "../../db/openbuch/kontakte.ts";
 import { ladeDatevKonten, ladeDatevOptionen } from "../auswertungen/index.ts";
 import { type Belegposition, positionenJeBeleg } from "../belege/index.ts";
 import { loadOwnAccountNumbers } from "../eigene-konten/index.ts";
@@ -117,7 +118,7 @@ export async function belegsaetzeDerBelege(ids: string[], vorgaben: Vorgaben): P
     db
       .select({ beleg: documents, ort: contacts.ort, kreditorNr: contacts.kreditorNr })
       .from(documents)
-      .leftJoin(contacts, eq(contacts.id, documents.supplierContactId))
+      .leftJoin(contacts, eq(contacts.id, datevKreditor))
       .where(inArray(documents.id, ids)),
     db.select().from(documentAmounts).where(inArray(documentAmounts.documentId, ids)),
     positionenJeBeleg(ids),
@@ -180,7 +181,7 @@ export async function belegsaetzeDerRechnungen(ids: string[], vorgaben: Vorgaben
         debitorNr: contacts.debitorNr,
       })
       .from(invoices)
-      .leftJoin(contacts, eq(contacts.id, invoices.contactId))
+      .leftJoin(contacts, eq(contacts.id, datevDebitor))
       .where(inArray(invoices.id, ids)),
     db.select().from(invoiceTaxes).where(inArray(invoiceTaxes.invoiceId, ids)),
     erloeseJeRechnung(ids),

@@ -11,8 +11,8 @@ search:
 # Lokale Umgebung
 
 ```sh
-git clone https://github.com/Speicherstadt/haben.git
-cd haben
+git clone https://github.com/codextde/openbuch.git
+cd openbuch
 bun install
 cp apps/web/.env.example apps/web/.env
 ```
@@ -68,12 +68,12 @@ Gemessen wird mit der gebauten App (`bun run build`, dann `bun apps/web/.output/
 Ohne Bun und PostgreSQL auf dem eigenen Rechner startet `compose.yml` im Hauptordner die ganze Entwicklungsumgebung:
 
 ```sh
-git clone https://github.com/Speicherstadt/haben.git
-cd haben
+git clone https://github.com/codextde/openbuch.git
+cd openbuch
 docker compose up   # http://localhost:3000
 ```
 
-Compose startet PostgreSQL 19 (dasselbe Image `tristanteu/haben-db` wie im Betrieb), installiert die Abhängigkeiten, wendet die Migrationen an und startet den Dev-Server. Der Projektordner ist in den Container eingehängt; Änderungen am Code lädt der Dev-Server beim Speichern neu.
+Compose startet PostgreSQL 19 (dasselbe Image `ghcr.io/codextde/openbuch-db` wie im Betrieb), installiert die Abhängigkeiten, wendet die Migrationen an und startet den Dev-Server. Der Projektordner ist in den Container eingehängt; Änderungen am Code lädt der Dev-Server beim Speichern neu.
 
 Nach einer Änderung an `bun.lock` reicht ein Neustart (`docker compose restart app`); nach einer Änderung an `deploy/dev/` oder einer neuen Bun-Version baut `docker compose up --build` den Container neu. Den Einrichtungscode für das erste Konto zeigt das Log (`docker compose logs app`). [Testdaten](#testdaten) statt der Einrichtung legt im laufenden Container an, mit den Schlüsseln aus dem Volume:
 
