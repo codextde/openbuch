@@ -90,7 +90,7 @@
 .nav .nav-glocke { position: relative; text-decoration: none; }
 /* Neben der Glocke hat das Kürzel im Suchknopf keinen Platz („Strg K“); es gilt weiter und steht in der Liste der Tastenkürzel */
 .nav-werkzeuge:has(> .nav-glocke) .nav-kbd { display: none; }
-.nav-glocke-zahl { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--brand); color: var(--nav); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+.nav-glocke-zahl { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--brand); color: var(--nav); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
 .benachrichtigungen { margin: 0; padding: 0; list-style: none; }
 .benachrichtigungen > li { position: relative; display: grid; gap: 4px; padding: 12px 0 12px 16px; border-top: 1px solid var(--line-soft); }
 .benachrichtigungen > li:first-child { border-top: 0; }

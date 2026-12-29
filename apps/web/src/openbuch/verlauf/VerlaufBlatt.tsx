@@ -9,7 +9,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { fokusZurueck } from "../../lib/fokus-zurueck.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { holeKontaktpflege } from "../../server/functions/kontaktpflege.ts";
-import { useInhaber } from "../use-inhaber.ts";
+import { useInhaber } from "../inhaber.ts";
 import { type Kontaktpflege, KontaktVerlauf } from "./KontaktVerlauf.tsx";
 
 /*

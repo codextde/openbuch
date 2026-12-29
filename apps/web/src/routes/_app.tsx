@@ -24,6 +24,7 @@ import { startseite, siehtSeite } from "../lib/rollen.ts";
 import { modeForRedirect } from "../lib/theme.ts";
 import { anzeigeStand } from "../lib/anmeldestatus.ts";
 import { merkeSsoKonto, vergissSsoKonto } from "../lib/sso-erneuerung.ts";
+import { InhaberKontext } from "../openbuch/inhaber.ts";
 import { meldeGeraetAb } from "../openbuch/benachrichtigung/geraet.ts";
 import { Glocke } from "../openbuch/benachrichtigung/Glocke.tsx";
 import { SsoErneuerungStatus } from "../components/SsoErneuerungStatus.tsx";
@@ -289,7 +290,9 @@ function AppLayout() {
         <main className="main" id="inhalt" ref={main} tabIndex={-1}>
           <NurLeseHinweis />
           <SsoErneuerungStatus />
-          <ImAppLayout.Provider value>{wechseltSeite ? <SeitenLaden /> : <Outlet />}</ImAppLayout.Provider>
+          <InhaberKontext.Provider value={inhaber}>
+            <ImAppLayout.Provider value>{wechseltSeite ? <SeitenLaden /> : <Outlet />}</ImAppLayout.Provider>
+          </InhaberKontext.Provider>
         </main>
         {suche && (
           <CommandPalette

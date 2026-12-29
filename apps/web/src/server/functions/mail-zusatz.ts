@@ -4,7 +4,7 @@ import { pdfOderBildPruefen } from "../datei-pruefen.ts";
 import { verkaufMiddleware } from "../middleware.ts";
 import { MailError, type VersandDatei } from "../modules/mail/index.ts";
 import { geplanteUnterlagenZu, mitUnterlagen, planeMitUnterlagen, unterlagenFuerMail } from "../modules/rechnungen/index.ts";
-import { darf } from "../rollen.ts";
+import { darf } from "../../lib/rollen.ts";
 import { fertigerUpload, uploadsEntfernen } from "../teil-upload.ts";
 import { planDocumentMail, sendDocumentMail } from "./invoice-mail.ts";
 

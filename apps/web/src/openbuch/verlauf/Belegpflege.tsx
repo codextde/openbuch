@@ -6,7 +6,7 @@ import { useAction } from "../../lib/use-action.ts";
 import { holeBelegpflege } from "../../server/functions/kontaktpflege.ts";
 import { AufgabeDialog } from "../aufgaben/AufgabeDialog.tsx";
 import { AufgabenListe } from "../aufgaben/AufgabenListe.tsx";
-import { useInhaber } from "../use-inhaber.ts";
+import { useInhaber } from "../inhaber.ts";
 import type { Bezug } from "./arten.ts";
 import { Kommentare } from "./Kommentare.tsx";
 

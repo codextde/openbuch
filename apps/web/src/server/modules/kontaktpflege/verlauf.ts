@@ -16,6 +16,8 @@ import { bezugAngaben } from "./bezug.ts";
 import { type Beschreibung, beschreibe, type Daten, type EintragArt } from "./verlauf-texte.ts";
 import { eintraegeCte } from "./verlauf-quellen.ts";
 
+export type { EintragArt, VerlaufStatus } from "./verlauf-texte.ts";
+
 /*
  * Zeitleiste eines Kontakts: Belege, Zahlungen, E-Mails, Kundenportal, Notizen, Dateien, erledigte Aufgaben und Kommentare in
  * einer Reihenfolge, seitenweise. Nur lesend; geschrieben wird über die Module, denen die Einträge gehören.

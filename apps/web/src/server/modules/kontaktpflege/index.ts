@@ -31,7 +31,6 @@ export {
   loescheKommentar,
   schreibeKommentar,
 } from "./kommentare.ts";
-export { istStelle, ladeVerlauf, type Verlauf, type VerlaufEintrag, type VerlaufFilter } from "./verlauf.ts";
+export { type EintragArt, istStelle, ladeVerlauf, type Verlauf, type VerlaufEintrag, type VerlaufFilter, type VerlaufStatus } from "./verlauf.ts";
 export { eintragTagsSchema, setzeEintragTags } from "./tags.ts";
 export { nachfassVorschlaege, verwerfeVorschlag, type Vorschlag } from "./vorschlaege.ts";
-export type { EintragArt, VerlaufStatus } from "./verlauf-texte.ts";
