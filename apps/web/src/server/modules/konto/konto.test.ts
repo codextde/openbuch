@@ -285,6 +285,24 @@ describe.skipIf(!testDatabaseUrl)("Eigenes Konto (Postgres)", () => {
     expect(await offen(zweite.url)).toMatchObject({ label: "Kanzlei", role: "steuerberatung" });
   });
 
+  it("Einladung ändern: scheitert die neue, gilt der alte Link weiter; ist die alte eingelöst, entsteht keine neue", async () => {
+    const { openInvitation } = await import("../../anmeldung.ts");
+    const offen = (url: string) => openInvitation(url.split("/").at(-1)!);
+    await sql`insert into openbuch_rechte (user_id, bereich, stufe) values ('buero', 'zugaenge', 'bearbeiten'), ('buero', 'belege', 'bearbeiten')`;
+    const einladung = { ...konto.einladungSchema.parse({ role: "mitarbeiter", label: "Aushilfe" }), rechte: { belege: "lesen" as const } };
+    const erste = await konto.ladeEin("buero", einladung);
+    const [alt] = await sql`select id from invitations`;
+    const mehr = { ...einladung, rechte: { belege: "lesen" as const, lohn: "bearbeiten" as const } };
+    await expect(konto.ladeEin("buero", { ...mehr, ersetzt: alt!.id })).rejects.toThrow(/nicht mehr dürfen als du/);
+    expect(await offen(erste.url)).toMatchObject({ label: "Aushilfe" });
+
+    const zweite = await konto.ladeEin("max", { ...mehr, ersetzt: alt!.id });
+    expect(await offen(erste.url)).toBeNull();
+    expect(await offen(zweite.url)).toMatchObject({ label: "Aushilfe" });
+    await expect(konto.ladeEin("max", { ...mehr, ersetzt: alt!.id })).rejects.toThrow(/schon eingelöst oder zurückgezogen/);
+    expect(await sql`select 1 from invitations`).toHaveLength(2);
+  });
+
   it("Sitzungen: eigene beenden, fremde nicht; überall abmelden", async () => {
     await anmelden(ALT);
     await anmelden(ALT, max.email, SAFARI);

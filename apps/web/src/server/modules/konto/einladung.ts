@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { openbuchEinladungen } from "../../db/openbuch/rechte.ts";
-import { createInvitation, invitationInputSchema, revokeInvitation } from "../zugang/index.ts";
+import { createInvitation, invitationInputSchema } from "../zugang/index.ts";
 import { adresseSchema } from "./adressen.ts";
 import { schicke, seite } from "./post.ts";
 
@@ -24,8 +24,7 @@ export async function ladeEin(
   actor: string,
   { email, nachricht, ersetzt, ...einladung }: z.output<typeof einladungSchema>,
 ): Promise<{ url: string; expiresAt: Date; gesendetAn: string | null; fehler: string | null }> {
-  if (ersetzt) await revokeInvitation(actor, ersetzt);
-  const { id, token, expiresAt } = await createInvitation(actor, einladung);
+  const { id, token, expiresAt } = await createInvitation(actor, einladung, new Date(), ersetzt);
   const url = seite(`/einladung/${token}`);
   if (!email) return { url, expiresAt, gesendetAn: null, fehler: null };
   const { ok, error } = await schicke(
