@@ -72,6 +72,7 @@ const detail = (d: object) =>
     duplicateReviews: [],
     suggestions: [],
     candidates: [],
+    posten: { treffer: [], gesamt: 0 },
     splitCandidates: [],
     dauerbelege: [],
     dauerbelegPreise: [],

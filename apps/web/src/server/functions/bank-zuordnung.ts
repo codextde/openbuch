@@ -8,7 +8,15 @@ import {
   kategorienMitKonto,
   sphaerenAktiv,
 } from "@haben/core";
-import { auszugZumUmsatz, dauerbelegReiheZu, klaerungView, neutralizationView, type transactionDetail, vonHand } from "../modules/bank/index.ts";
+import {
+  auszugZumUmsatz,
+  dauerbelegReiheZu,
+  klaerungView,
+  mitPostenauswahl,
+  neutralizationView,
+  type transactionDetail,
+  vonHand,
+} from "../modules/bank/index.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { loadCompany } from "../modules/stammdaten/index.ts";
 import { storePayoutView } from "../modules/stores/index.ts";
@@ -31,7 +39,7 @@ export async function umsatzZuordnung(detail: Awaited<ReturnType<typeof transact
   return {
     detail: detail
       ? {
-          ...detail,
+          ...(await mitPostenauswahl(detail)),
           neutralization: await neutralizationView(detail.transaction.id),
           storePayout: detail.duplicateReviews.every((review) => review.decision === "distinct") ? await storePayoutView(detail.transaction.id) : null,
           /** Bezug zu einem Umsatz aus der Klärung eines Konflikts im Abruf (#306) */

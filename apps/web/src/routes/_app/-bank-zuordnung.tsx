@@ -1,5 +1,5 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { formatDecimal, NOTIZ_MAX_ZEICHEN, wirtschaftsjahrZu } from "@haben/core";
+import { NOTIZ_MAX_ZEICHEN, wirtschaftsjahrZu } from "@haben/core";
 import { AbbuchungsreiheAmUmsatz } from "../../components/Abbuchungsreihe.tsx";
 import { DirektkontoWahl } from "./-bank-eigenes-konto.tsx";
 import { BankDuplicateNotice } from "../../components/BankDuplicateNotice.tsx";
@@ -23,7 +23,8 @@ import { ZahlerIbanAngebot } from "../../components/ZahlerIbanAngebot.tsx";
 import { ZuordnungAufheben } from "../../components/ZuordnungAufheben.tsx";
 import { type Detail, korrekturText, zuAufhebendeZuordnung } from "./-bank-daten.ts";
 import { Aufteilen } from "./-bank-aufteilen.tsx";
-import { BuchungsartWahl, Gesellschafter, KandidatWahl } from "./-bank-zuordnung-wahl.tsx";
+import { BuchungsartWahl, Gesellschafter } from "./-bank-zuordnung-wahl.tsx";
+import { PostenAuswahl } from "./-bank-posten-wahl.tsx";
 import { istStorno, useVonHandAktionen } from "./-bank-von-hand.tsx";
 import { buchungstag, ReassignmentField } from "./-bank-wiederzuordnung.tsx";
 import { FreieGegenbuchungKarte } from "./-bank-zuordnung-gegenbuchung.tsx";
@@ -265,17 +266,7 @@ function Auswahl({ z }: { z: Zuordnung }) {
   const { wirtschaftsjahrBeginn: beginnMonat } = bankRoute.useRouteContext();
   return (
     <>
-      {mode === "other" && (
-        <KandidatWahl
-          candidates={z.detail.candidates}
-          value={wahl.candidate}
-          error={error("candidate")}
-          onChange={(value, c) => {
-            wahl.setCandidate(value);
-            if (c) wahl.setAmount(formatDecimal(Math.min(Math.abs(c.open), Math.abs(tx.open))));
-          }}
-        />
-      )}
+      {mode === "other" && <PostenAuswahl z={z} />}
       {mode === "direct" && (
         <BuchungsartWahl
           directKinds={optionen.directKinds}
@@ -360,14 +351,16 @@ function Knoepfe({ z, punkte }: { z: Zuordnung; punkte: ActionMenuItem[] }) {
           )}
         </Field>
       )}
-      <ReassignmentField
-        detail={z.detail}
-        amount={wahl.signedAmount}
-        value={z.reassignment}
-        error={z.error("reassignment")}
-        gesellschaft={z.gesellschaft}
-        onChange={z.setReassignment}
-      />
+      {!z.sammel && (
+        <ReassignmentField
+          detail={z.detail}
+          amount={wahl.signedAmount}
+          value={z.reassignment}
+          error={z.error("reassignment")}
+          gesellschaft={z.gesellschaft}
+          onChange={z.setReassignment}
+        />
+      )}
       {z.gebuehr && z.gebuehrWahl.moeglich && <GebuehrWahl gebuehr={z.gebuehr} wahl={z.gebuehrWahl} belege={z.detail.splitCandidates} busy={busy} />}
       <HauptAktion punkte={punkte}>
         <button
@@ -382,12 +375,14 @@ function Knoepfe({ z, punkte }: { z: Zuordnung; punkte: ActionMenuItem[] }) {
           }
           onClick={() => void z.submitAllocation()}
         >
-          {zuordnenText({
-            direkt: mode === "direct",
-            skontoRest,
-            gebuehrMitbuchen: z.gebuehrWahl.mitbuchen,
-            korrekturen: z.korrekturTreffer && korrekturText(z.korrekturTreffer.corrections),
-          })}
+          {z.sammel
+            ? z.posten.knopf
+            : zuordnenText({
+                direkt: mode === "direct",
+                skontoRest,
+                gebuehrMitbuchen: z.gebuehrWahl.mitbuchen,
+                korrekturen: z.korrekturTreffer && korrekturText(z.korrekturTreffer.corrections),
+              })}
         </button>
       </HauptAktion>
     </>

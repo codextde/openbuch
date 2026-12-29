@@ -74,7 +74,7 @@ export const BANK_BESTAETIGEN_GRUPPE = {
 
 export const BANK_MARKIEREN_GRUPPE = {
   ...BANK,
-  kuerzel: { markieren: { tasten: [["Leertaste"]], text: "Umsatz mit bestätigbarem Vorschlag zum gemeinsamen Bestätigen markieren" } },
+  kuerzel: { markieren: { tasten: [["Leertaste"]], text: "Offenen Umsatz markieren" } },
 } as const satisfies KuerzelGruppe;
 
 export const BELEG_WECHSEL_GRUPPE = {

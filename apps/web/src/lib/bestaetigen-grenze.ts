@@ -32,8 +32,8 @@ export function fokusNachBuchen({ id, vorher }: Gebucht, markierbar: readonly st
   return [...vorher.slice(index + 1), ...vorher.slice(0, index)].find((v) => markierbar.includes(v)) ?? "meldung";
 }
 
-/** Text am Kästchen „alle markieren“: bei einem Vorschlag in der Einzahl, über der Grenze nur die ersten (#2108) */
+/** Text am Kästchen „alle markieren“: bei einem Umsatz in der Einzahl, über der Grenze nur die ersten (#2108) */
 export function markierenText(anzahl: number): string {
-  if (anzahl > BESTAETIGEN_HOECHSTENS) return `Die ersten ${BESTAETIGEN_HOECHSTENS} von ${anzahl} Vorschlägen markieren`;
-  return anzahl === 1 ? "Den Vorschlag markieren" : `Alle ${anzahl} Vorschläge markieren`;
+  if (anzahl > BESTAETIGEN_HOECHSTENS) return `Die ersten ${BESTAETIGEN_HOECHSTENS} von ${anzahl} Umsätzen markieren`;
+  return anzahl === 1 ? "Den Umsatz markieren" : `Alle ${anzahl} Umsätze markieren`;
 }
