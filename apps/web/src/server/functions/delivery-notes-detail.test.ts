@@ -8,6 +8,7 @@ vi.mock("@tanstack/react-start", () => {
   const chain = { middleware: () => chain, validator: () => chain, handler: (h: unknown) => h };
   return { createServerFn: () => chain };
 });
+vi.mock("../db/openbuch/lieferscheine.ts", () => ({ lieferscheinEinleitung: vi.fn(async () => "Wir liefern:") }));
 vi.mock("../middleware.ts", () => ({ authMiddleware: {} }));
 vi.mock("../modules/rechnungen/index.ts", () => ({
   getDeliveryNote: vi.fn(),
@@ -25,6 +26,7 @@ vi.mock("../modules/stammdaten/index.ts", () => ({
   listTextBlocks: vi.fn(async () => [
     { id: "b1", name: "Kopf", kind: "kopf", text: "Hallo", contactId: null, archivedAt: null },
     { id: "b2", name: "Fuß Kunde", kind: "fuss", text: "Danke", contactId: "k-77", archivedAt: null },
+    { id: "b3", name: "Zwischenzeile", kind: "zeile", text: "Teil 2", contactId: null, archivedAt: null },
   ]),
   listCustomerChoicesWithDelivery: vi.fn(async () => []),
   listUnits: vi.fn(async () => []),
@@ -38,12 +40,16 @@ const id = "31190000-0000-4000-8000-000000000001";
 
 beforeEach(() => vi.clearAllMocks());
 
-it("liefert im Entwurf zur Auftragsbestätigung deren Kunden und nur Fußtext-Bausteine", async () => {
+it("liefert im Entwurf zur Auftragsbestätigung deren Kunden, die Einleitung und Bausteine für Kopf- und Fußtext", async () => {
   vi.mocked(getDeliveryNote).mockResolvedValue({ status: "draft", confirmation: { id: "ab-1" }, contactId: null } as never);
   vi.mocked(getOrderConfirmation).mockResolvedValue({ contactId: "k-77" } as never);
   const r = await detail({ data: { id } });
   expect(r.customerContactId).toBe("k-77");
-  expect(r.textBlocks).toEqual([{ id: "b2", name: "Fuß Kunde", kind: "fuss", text: "Danke", contactId: "k-77" }]);
+  expect(r.intro).toBe("Wir liefern:");
+  expect(r.textBlocks).toEqual([
+    { id: "b1", name: "Kopf", kind: "kopf", text: "Hallo", contactId: null },
+    { id: "b2", name: "Fuß Kunde", kind: "fuss", text: "Danke", contactId: "k-77" },
+  ]);
   expect(getContact).toHaveBeenCalledWith("k-77");
   // Mit diesem Stand schreibt das Formular fest (draft-version.ts)
   expect(r.version).toBe("stand-1");

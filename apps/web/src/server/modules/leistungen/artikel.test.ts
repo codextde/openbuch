@@ -211,8 +211,8 @@ describe.skipIf(!testDatabaseUrl)("Zeiteinträge mit Artikel (Postgres, #2920)",
     expect((await abrechnen.serviceEntriesOfInvoice(invoiceId)).map((e) => e.hourlyRateCents)).toEqual([9_500]);
     const { listHourArticles } = await import("./artikel.ts");
     expect(await listHourArticles()).toMatchObject([
-      { id: beratung, rateCents: 12_000, archived: false },
-      { id: software, rateCents: 20_000, archived: true },
+      { id: beratung, rate: { unitPrice: 12_000 }, archived: false },
+      { id: software, rate: { unitPrice: 20_000 }, archived: true },
     ]);
     expect((await listHourArticles()).map((a) => a.id)).not.toContain(lizenz);
   });
@@ -287,6 +287,26 @@ describe.skipIf(!testDatabaseUrl)("Zeiteinträge mit Artikel (Postgres, #2920)",
     const { listHourArticles } = await import("./artikel.ts");
     expect((await entries.listServiceEntries({ contactId: kunde }))[0]).toMatchObject({ hourlyRateCents: 11_900 });
     expect((await entries.listEntryCustomers())[0]).toMatchObject({ ohneUmsatzsteuer: true });
-    expect((await listHourArticles()).find((a) => a.id === id)).toMatchObject({ rateCents: 10_000, unitPriceCents: 11_900 });
+    expect((await listHourArticles()).find((a) => a.id === id)).toMatchObject({ rate: { unitPrice: 10_000 }, listPrice: { unitPrice: 11_900 } });
+  });
+
+  it("rechnet und zeigt den genauen Satz des Artikels, auch im Stundennachweis", async () => {
+    const id = await artikel({ description: "Wartung", unitPrice: 7_213, unitPriceExact: 721_250 });
+    const entry = await eintrag({ articleId: id, minutes: 1_200 });
+    const satz = { hourlyRateCents: 7_213, hourlyRateExact: 721_250 };
+    expect(await entries.getServiceEntry(entry)).toMatchObject(satz);
+    const preview = await abrechnen.previewBilling({ contactId: kunde, entryIds: [entry] });
+    expect(preview).toMatchObject({ net: 144_250, lines: [{ rateCents: 7_213, rateExact: 721_250 }] });
+    const invoiceId = await abrechnen_();
+    expect((await invoices.getInvoice(invoiceId))!).toMatchObject({
+      invoice: { net: 144_250 },
+      lines: [{ unitPrice: 7_213, unitPriceExact: 721_250, articleId: id }],
+    });
+    // Danach gilt der Satz der Rechnung, nicht der neue am Artikel
+    await articles.patchArticle(actor, id, { unitPriceExact: 801_250 });
+    expect(await entries.getServiceEntry(entry)).toMatchObject(satz);
+    const { timesheetEntries } = await import("../rechnungen/stundennachweis.ts");
+    expect(await timesheetEntries((await import("../../db/index.ts")).db, invoiceId)).toMatchObject([satz]);
+    expect(await invoices.finalizeIssues(invoiceId)).toEqual([]);
   });
 });

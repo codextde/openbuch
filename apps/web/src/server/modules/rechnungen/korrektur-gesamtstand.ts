@@ -1,6 +1,7 @@
 import { computeInvoice, discountFromColumns } from "@haben/core";
 import { asc, eq } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
+import { rechnungspositionen } from "../../db/openbuch/positionen.ts";
 import { lineInputOf } from "./invoice-drafts.ts";
 import { correctionBasis, correctionTaxes, type CorrectionBasis } from "./invoice-taxes.ts";
 import type { Invoice, InvoiceLine } from "./invoices.ts";
@@ -12,7 +13,12 @@ import type { Invoice, InvoiceLine } from "./invoices.ts";
  */
 export async function korrekturAusGesamtstand(q: Db | Tx, invoice: Invoice, rows?: InvoiceLine[]) {
   const positionen =
-    rows ?? (await q.select().from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, invoice.id)).orderBy(asc(schema.invoiceLines.position)));
+    rows ??
+    (await q
+      .select(rechnungspositionen)
+      .from(schema.invoiceLines)
+      .where(eq(schema.invoiceLines.invoiceId, invoice.id))
+      .orderBy(asc(schema.invoiceLines.position)));
   const lines = positionen.map((line) => ({ ...lineInputOf(line), ...(line.deductionOf ? { deductionOf: line.deductionOf } : {}) }));
   const own = computeInvoice(lines, invoice.priceMode, discountFromColumns(invoice.discountPercent, invoice.discountAmount));
   const basis: CorrectionBasis = await correctionBasis(q, invoice.correctsId!, invoice.id);

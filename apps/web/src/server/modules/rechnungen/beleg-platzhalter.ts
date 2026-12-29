@@ -1,6 +1,8 @@
 import type { BELEG_PLATZHALTER } from "@haben/core";
 import { anredeVon, gruppierteIban } from "@haben/core";
 import {
+  bedingungAufAngebot,
+  bedingungAufRechnung,
   type BelegtextSlug,
   type BelegtextSprache,
   type Buyer,
@@ -14,6 +16,7 @@ import {
 } from "@haben/dokumente";
 import { collectedByDirectDebit, invoiceSkonto, paidInvoicePayment } from "@haben/dokumente";
 import type { Company } from "../stammdaten/index.ts";
+import { OHNE_ANGABEN, type Angebotsangaben, type Rechnungsangaben } from "./belegangaben.ts";
 
 export { fillTemplate };
 
@@ -54,7 +57,7 @@ export function rechnungsWerte(doc: InvoiceDocument): Werte {
   return {
     ...gemeinsameWerte(doc, t),
     ...(doc.factoring ? { iban: gruppierteIban(doc.factoring.iban), bic: "" } : {}),
-    art: invoiceKindTitle(t, doc),
+    art: doc.title ?? invoiceKindTitle(t, doc),
     betrag: parseBelegtextPlatzhalter("betrag", doc.totals.gross, doc.language ?? "de", doc.currency),
     faellig: doc.dueDate ? parseBelegtextPlatzhalter("faellig", doc.dueDate, doc.language ?? "de", doc.currency) : "",
     gueltig: "",
@@ -66,7 +69,7 @@ export function angebotsWerte(doc: QuoteDocument): Werte {
   const t = texts(doc.language, doc.currency);
   return {
     ...gemeinsameWerte(doc, t),
-    art: t.titles.angebot,
+    art: doc.title ?? t.titles.angebot,
     betrag: parseBelegtextPlatzhalter("betrag", doc.totals.gross, doc.language ?? "de", doc.currency),
     faellig: "",
     gueltig: parseBelegtextPlatzhalter("gueltig", doc.validUntil, doc.language ?? "de", doc.currency),
@@ -87,7 +90,7 @@ export function bestaetigungMitPlatzhaltern(doc: NumberedConfirmationDocument): 
   const t = texts(doc.language, doc.currency);
   return mitPlatzhaltern(doc, {
     ...gemeinsameWerte(doc, t),
-    art: t.confirmation,
+    art: doc.title ?? t.confirmation,
     betrag: parseBelegtextPlatzhalter("betrag", doc.totals.gross, doc.language ?? "de", doc.currency),
     faellig: "",
     gueltig: "",
@@ -112,8 +115,12 @@ export function zahlungslinkAus(firma: Partial<Pick<Company, "zahlungslink" | "z
   return firma.zahlungslink ? { paymentLink: { vorlage: firma.zahlungslink, text: firma.zahlungslinkText ?? "" } } : {};
 }
 
-/** Rechnung mit aufgelösten Platzhaltern in Einleitung, Hinweis und dem eigenen Zahlungssatz, dazu der Zahlungslink */
-export function rechnungMitPlatzhaltern(doc: InvoiceDocument, saetze: Saetze): InvoiceDocument {
+/**
+ * Rechnung mit aufgelösten Platzhaltern in Einleitung, Hinweis und dem eigenen Zahlungssatz, dazu der Zahlungslink. Mit `angaben`
+ * Titel, Bezeichnung des Datums und Zahlungsbedingung des Belegs (belegangaben.ts); deren Satz geht dem aus den Firmendaten vor
+ */
+export function rechnungMitPlatzhaltern(rechnung: InvoiceDocument, saetze: Saetze, angaben: Rechnungsangaben = OHNE_ANGABEN): InvoiceDocument {
+  const doc = { ...rechnung, ...kopfAus(angaben), ...(angaben.noGiroCode ? { noGiroCode: true } : {}) };
   const werte = rechnungsWerte(doc);
   const sprache = doc.language ?? "de";
   const t = texts(sprache, doc.currency);
@@ -144,10 +151,12 @@ export function rechnungMitPlatzhaltern(doc: InvoiceDocument, saetze: Saetze): I
       };
     return { slug: undefined, zusaetzlich: {} };
   })();
-  const { paymentText, statusPaymentText, skontoTexts } = (() => {
+  const { paymentText, statusPaymentText, skontoTexts } = ((): Pick<InvoiceDocument, "paymentText" | "statusPaymentText" | "skontoTexts"> => {
     if (slug) return { statusPaymentText: eigenerBelegtext(saetze, slug, sprache, { ...werte, ...zusaetzlich }) };
     if (doc.factoring) return {};
-    const paymentText = eigenerBelegtext(saetze, "rechnung.zahlung.ueberweisung", sprache, werte);
+    const bedingung = bedingungAufRechnung(doc, angaben.paymentTerm);
+    const paymentText = bedingung?.paymentText ?? eigenerBelegtext(saetze, "rechnung.zahlung.ueberweisung", sprache, werte);
+    if (bedingung?.skontoTexts) return bedingung;
     const skonto = invoiceSkonto(doc);
     const eigeneSkontoSaetze = skonto.map((stufe) =>
       eigenerBelegtext(saetze, "rechnung.zahlung.skonto", sprache, {
@@ -171,16 +180,20 @@ export function rechnungMitPlatzhaltern(doc: InvoiceDocument, saetze: Saetze): I
     ...(paymentText ? { paymentText } : {}),
     ...(statusPaymentText ? { statusPaymentText } : {}),
     ...(skontoTexts ? { skontoTexts } : {}),
-    ...zahlungslinkAus(saetze),
+    ...(angaben.noPaymentLink ? {} : zahlungslinkAus(saetze)),
   };
 }
 
 /** Angebot mit aufgelösten Platzhaltern in Einleitung, Hinweis und dem eigenen Schlusssatz */
-export function angebotMitPlatzhaltern(doc: QuoteDocument, saetze: Saetze): QuoteDocument {
+export function angebotMitPlatzhaltern(angebot: QuoteDocument, saetze: Saetze, angaben?: Angebotsangaben): QuoteDocument {
+  const zeile = angaben?.paymentTerm && bedingungAufAngebot(angaben.paymentTerm, angebot.language ?? "de");
+  const doc = { ...angebot, ...(angaben ? kopfAus(angaben) : {}), ...(zeile ? { paymentTerms: zeile } : {}) };
   const werte = angebotsWerte(doc);
   const closingText = eigenerBelegtext(saetze, "angebot.schlusssatz", doc.language ?? "de", werte);
   return { ...mitPlatzhaltern(doc, werte), ...(closingText ? { closingText } : {}) };
 }
+
+const kopfAus = ({ title, dateKind }: Pick<Rechnungsangaben, "title" | "dateKind">) => ({ ...(title ? { title } : {}), ...(dateKind ? { dateKind } : {}) });
 
 type Texte = { intro: string; note: string; introVorlage: string; noteVorlage: string };
 

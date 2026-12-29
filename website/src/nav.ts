@@ -217,8 +217,10 @@ export const nav: Nav = [
         items: [
           ["rechnungen", "Schreiben und E-Rechnung"],
           ["rechnungen-positionen", "Positionen und Kaution"],
+          ["rechnungen-positionen-einfuegen", "Positionen einfügen"],
           ["rechnungen-gliederung", "Gliedern und Rabatte"],
           ["rechnungen-angaben", "Referenz und Lieferanschrift"],
+          ["belegtitel", "Titel und Leistungsdatum"],
           ["rechnungen-entwurf", "Entwurf und Vorschau"],
           ["rechnungen-festschreiben", "Festschreiben"],
           ["rechnungen-versenden", "Versenden und Anhänge"],
@@ -234,6 +236,7 @@ export const nav: Nav = [
         items: [
           ["rechnungen-zahlung", "Fälligkeit und Skonto"],
           ["rechnungen-zahlungswege", "Konto, GiroCode, Link"],
+          ["zahlungsbedingungen", "Zahlungsbedingungen"],
           ["rechnungen-lastschrift", "Lastschrift"],
           ["rechnungen-raten", "Offene Posten und Raten"],
           ["rechnungen-mahnen", "Mahnen"],
@@ -288,6 +291,7 @@ export const nav: Nav = [
           ["leistungen", "Zeiteinträge"],
           ["leistungen-abrechnen", "Zeit abrechnen"],
           ["rechnungen-artikel", "Artikel und Einheiten"],
+          ["artikel", "Artikel verwalten"],
           ["rechnungen-texte", "Textbausteine"],
           ["rechnungen-platzhalter", "Platzhalter"],
           {

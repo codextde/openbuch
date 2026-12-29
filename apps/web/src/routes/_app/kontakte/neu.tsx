@@ -4,25 +4,27 @@ import { ContactForm } from "../../../components/ContactForm.tsx";
 import { getBankverbindungAuswahl } from "../../../server/functions/bankverbindungen.ts";
 import { getMarkenprofilAuswahl } from "../../../server/functions/markenprofile.ts";
 import { getCustomerNumbering, getKontaktVorgaben } from "../../../server/functions/company.ts";
+import { getKontaktBelegvorgaben } from "../../../server/functions/openbuch-zahlungsbedingungen.ts";
 import { getTags } from "../../../server/functions/tags.ts";
 
 export const Route = createFileRoute("/_app/kontakte/neu")({
   loader: async () => {
-    const [numbering, bankverbindungen, markenprofile, vorgaben, tags] = await Promise.all([
+    const [numbering, bankverbindungen, markenprofile, vorgaben, tags, belegvorgaben] = await Promise.all([
       getCustomerNumbering(),
       getBankverbindungAuswahl(),
       getMarkenprofilAuswahl(),
       getKontaktVorgaben(),
       getTags(),
+      getKontaktBelegvorgaben({ data: null }),
     ]);
-    return { ...numbering, bankverbindungen, markenprofile, ...vorgaben, tags };
+    return { ...numbering, bankverbindungen, markenprofile, ...vorgaben, tags, belegvorgaben };
   },
   head: () => ({ meta: [{ title: tabTitel("Neuer Kontakt") }] }),
   component: NewContactPage,
 });
 
 function NewContactPage() {
-  const { preview, bankverbindungen, markenprofile, kleinunternehmer, firmenZahlungsziel, tags } = Route.useLoaderData();
+  const { preview, bankverbindungen, markenprofile, kleinunternehmer, firmenZahlungsziel, tags, belegvorgaben } = Route.useLoaderData();
   return (
     <>
       <div className="page-head">
@@ -38,6 +40,7 @@ function NewContactPage() {
         markenprofile={markenprofile}
         kleinunternehmer={kleinunternehmer}
         firmenZahlungsziel={firmenZahlungsziel}
+        belegvorgaben={belegvorgaben}
         tags={{ options: tags, initial: [] }}
       />
     </>

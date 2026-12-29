@@ -21,6 +21,7 @@ describe("mapLexArticle", () => {
       article: {
         externalId: "a1",
         number: "L-1",
+        kind: "dienstleistung",
         description: "Beratung",
         detail: "Erste Zeile\nZweite Zeile",
         unit: "Std.",
@@ -39,6 +40,11 @@ describe("mapLexArticle", () => {
       ok: true,
       article: { unitPrice: 900, priceIncludesTax: true, taxRate: 700, unit: "UE", archived: true },
     });
+  });
+
+  it("übernimmt die Art und nur eine GTIN mit richtiger Prüfziffer", () => {
+    expect(mapLexArticle(article({ type: "PRODUCT", gtin: "4006381333931" }))).toMatchObject({ article: { kind: "produkt", gtin: "4006381333931" } });
+    expect(mapLexArticle(article({ gtin: "4006381333932" }))).not.toHaveProperty("article.gtin");
   });
 
   it.each([

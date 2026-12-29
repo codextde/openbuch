@@ -2,6 +2,7 @@ import { billableMinutes, formatEuro, formatQuantity, type InvoicedHours, timesh
 import { type InvoiceDocument, type Letterhead, type TimesheetEntry, timesheetPdf } from "@haben/dokumente";
 import { asc, eq } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
+import { abgerechneterSatz } from "../../db/openbuch/positionen.ts";
 import { MAX_INVOICE_ATTACHMENTS } from "./attachment-limit.ts";
 import { attachStoredToInvoice, listInvoiceAttachments, storeAttachmentFile } from "./attachments.ts";
 
@@ -32,6 +33,7 @@ export async function timesheetEntries(q: Db | Tx, invoiceId: string, lock = fal
       hourlyRateCents: schema.serviceEntries.hourlyRateCents,
       articleId: schema.serviceEntries.articleId,
       billedRateCents: schema.serviceEntries.billedRateCents,
+      billedRateExact: abgerechneterSatz,
       billedDescription: schema.serviceEntries.billedDescription,
     })
     .from(schema.serviceEntries)
@@ -48,6 +50,7 @@ export async function timesheetEntries(q: Db | Tx, invoiceId: string, lock = fal
     project: e.project,
     // Ein Eintrag mit Artikel hat keinen eigenen Satz (#2920): es gilt der beim Abrechnen
     hourlyRateCents: e.billedRateCents ?? e.hourlyRateCents,
+    hourlyRateExact: e.billedRateExact,
     position: e.billedDescription,
     articleId: e.articleId,
   }));

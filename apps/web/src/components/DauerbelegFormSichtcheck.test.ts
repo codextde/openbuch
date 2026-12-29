@@ -14,6 +14,7 @@ vi.mock("../server/functions/contacts.ts", () => ({ getContactDetail: vi.fn(), s
 vi.mock("../server/functions/bankverbindungen.ts", () => ({ getBankverbindungAuswahl: vi.fn() }));
 vi.mock("../server/functions/markenprofile.ts", () => ({ getMarkenprofilAuswahl: vi.fn() }));
 vi.mock("../server/functions/company.ts", () => ({ getKontaktVorgaben: vi.fn() }));
+vi.mock("../server/functions/openbuch-zahlungsbedingungen.ts", () => ({ saveZahlungsbedingung: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({
   useRouter: () => ({ invalidate: async () => {} }),

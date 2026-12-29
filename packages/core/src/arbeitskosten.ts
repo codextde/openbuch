@@ -1,5 +1,6 @@
 import { z } from "zod/mini";
 import { inBasisPoints, inCents } from "./einheit-schema.ts";
+import { exactOf } from "./exact-price.ts";
 import { convertPrice, type PriceMode } from "./invoice.ts";
 import { roundHalfAwayFromZero, taxOf, type BasisPoints, type Cents } from "./money.ts";
 import {
@@ -77,14 +78,16 @@ function arbeitDerPosition(line: ArbeitskostenLine): Cents {
   const summe = discountedLineAmount(line);
   if (!line.arbeitsanteil) return summe;
   if (line.arbeitsanteil.kind === "prozent") return roundHalfAwayFromZero((summe * line.arbeitsanteil.value) / 10_000);
-  return arbeitskostenTeil(summe, { anteil: line.arbeitsanteil.value, summe: Math.abs(line.unitPrice) });
+  return arbeitskostenTeil(summe, { anteil: line.arbeitsanteil.value * 100, summe: Math.abs(exactOf(line)) });
 }
 
 /** Ein Arbeitsanteil braucht das Kennzeichen und als Betrag Platz im Einzelpreis; null = in Ordnung */
-export function arbeitsanteilProblem(line: Pick<ArbeitskostenLine, "unitPrice" | "arbeitskosten" | "arbeitsanteil">): string | null {
+export function arbeitsanteilProblem(line: Pick<ArbeitskostenLine, "unitPrice" | "unitPriceExact" | "arbeitskosten" | "arbeitsanteil">): string | null {
   if (!line.arbeitsanteil) return null;
   if (!line.arbeitskosten) return "Ein Arbeitsanteil braucht das Kennzeichen für Arbeit, Maschinen und Fahrt";
-  return line.arbeitsanteil.kind === "betrag" && line.arbeitsanteil.value > Math.abs(line.unitPrice) ? "Der Arbeitsanteil ist höher als der Einzelpreis" : null;
+  return line.arbeitsanteil.kind === "betrag" && line.arbeitsanteil.value * 100 > Math.abs(exactOf(line))
+    ? "Der Arbeitsanteil ist höher als der Einzelpreis"
+    : null;
 }
 
 /** Arbeitsanteil eines Artikels in der Preisart des Belegs: Ein Betrag rechnet sich um wie der Einzelpreis, ein Prozentsatz bleibt */

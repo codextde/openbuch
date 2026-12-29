@@ -11,6 +11,8 @@ export interface RebuiltInvoice {
     quantity: number;
     unit: "Psch.";
     unitPrice: number;
+    /** Storno einer Rechnung mit Preisen unter einem Cent; nachgebildete Positionen haben keinen */
+    unitPriceExact?: number;
     taxRate: 1900 | 700 | 0;
     net: number;
     /** Kostenstellen aus dem Formular oder von der Rechnung, die Storno und Korrektur mindern (#3806) */

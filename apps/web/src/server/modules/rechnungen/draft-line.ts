@@ -7,6 +7,8 @@ import {
   LINE_DESCRIPTION_MAX,
   LINE_DETAIL_MAX,
   QUOTE_LINE_KINDS,
+  unitPriceProblem,
+  type UnitPrice,
 } from "@haben/core";
 import { z } from "zod";
 
@@ -32,13 +34,22 @@ export const draftLineSchema = z.object({
   subtotalAfter: z.boolean().default(false),
   /** Einzelpreis, Betrag und Rabatt auf dem Blatt leer; die E-Rechnung nennt die Position in einer Pauschale (#2084) */
   hidePrice: z.boolean().default(false),
+  /** Artikel, aus dem die Position kommt; so findet sie ihn wieder. Einen gelöschten lässt das Speichern weg (storeLineExtras) */
+  articleId: z.uuid().nullable().optional(),
+  /** Preis und Texte des Artikels beim Übernehmen (Artikelstand), damit eine spätere Änderung am Artikel auffällt */
+  articleState: z
+    .object({ price: z.int(), priceIncludesTax: z.boolean(), description: z.string().max(500), detail: z.string().max(LINE_DETAIL_MAX) })
+    .nullable()
+    .optional(),
 });
 
-/** An der Liste der Positionen (superRefine): je Position ein Arbeitsanteil, der nicht zu Kennzeichen oder Einzelpreis passt */
-export function arbeitsanteilIssues(lines: readonly Parameters<typeof arbeitsanteilProblem>[0][], ctx: z.RefinementCtx) {
+/** An der Liste der Positionen (superRefine): je Position ein Arbeitsanteil, der nicht zu Kennzeichen oder Einzelpreis passt, und zwei Einzelpreise, die nicht zueinander passen */
+export function arbeitsanteilIssues(lines: readonly (Parameters<typeof arbeitsanteilProblem>[0] & UnitPrice)[], ctx: z.RefinementCtx) {
   lines.forEach((line, i) => {
     const problem = arbeitsanteilProblem(line);
     if (problem) ctx.addIssue({ code: "custom", message: `Position ${i + 1}: ${problem}`, path: [i, "arbeitsanteil"] });
+    const preis = unitPriceProblem(line);
+    if (preis) ctx.addIssue({ code: "custom", message: `Position ${i + 1}: ${preis}`, path: [i, "unitPriceExact"] });
   });
 }
 

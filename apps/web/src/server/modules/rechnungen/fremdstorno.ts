@@ -1,4 +1,4 @@
-import { belegartWorte } from "@haben/core";
+import { belegartWorte, negateUnitPrice } from "@haben/core";
 import { readEInvoice, type IncomingInvoice } from "@haben/dokumente";
 import { cancellationMismatch, hebtGanzAuf } from "./fremdstorno-pruefung.ts";
 import { and, eq, inArray } from "drizzle-orm";
@@ -183,7 +183,7 @@ export async function bereiteStornoVor(
       description: l.description,
       quantity: l.quantity,
       unit: l.unit,
-      unitPrice: -l.unitPrice,
+      ...negateUnitPrice(l),
       taxRate: l.taxRate,
       net: -l.net,
       kost1Id: l.kost1Id,

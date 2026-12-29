@@ -1,7 +1,7 @@
-import { fixedRate, mitEmpfaenger, type OutgoingTaxDetails, type TaxTreatment, zahlungsVorgabe } from "@haben/core";
+import { type Belegbedingung, fixedRate, mitEmpfaenger, type OutgoingTaxDetails, type TaxTreatment, zahlungsVorgabe } from "@haben/core";
 import { useMemo } from "react";
 import { flushSync } from "react-dom";
-import { POSITIONS_FELDER, positionsSchluessel } from "../lib/editor-lines.ts";
+import { ohnePreise, POSITIONS_FELDER, positionsSchluessel } from "../lib/editor-lines.ts";
 import { euFrage, nurEuKundeGeaendert, ohneEuKunde } from "../lib/eu-kunde.ts";
 import { kostenNachWechsel, kostenstellenDesProfils } from "../lib/marken-kostenstellen.ts";
 import { referenzenNachKundenwechsel } from "../lib/referenzen.ts";
@@ -9,6 +9,7 @@ import { texteImProfil } from "../lib/standard-texte.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { abschlagPasst, rechnungsVorgabe } from "../lib/empfaenger.ts";
 import { steuerBeiKundenwechsel, vorgewaehlterAnsprechpartner } from "../lib/invoice.ts";
+import { angabenFuerKunden, angabenNachKundenwechsel, bedingungAmBeleg, preisartFuer } from "../openbuch/belegangaben/vorgaben.ts";
 import type { ContactChoice } from "./ContactCombobox.tsx";
 import type { SavedContact } from "./ContactForm.tsx";
 import { steuerVorgabeHinweis } from "./ContactSteuerVorgabe.tsx";
@@ -44,6 +45,7 @@ export function useInvoiceEditorFigures(state: InvoiceEditorState) {
   const { kind, kleinunternehmer, taxDetails: details, taxTreatment: treatment } = state;
   const number = editorNumber(state, contact);
   const payment = editorPayment(state, lineFigures, number.term, number.termValid);
+  const bedingung = bedingungAmBeleg(state.angaben, kind === "angebot" ? null : { paymentTermDays: number.term, skonto: payment.skonto.stufen });
   const fehler = editorFieldErrors(state, number, payment);
   const { form, error, check, checkNur } = useSubmitCheck(fehler);
   /**
@@ -65,7 +67,7 @@ export function useInvoiceEditorFigures(state: InvoiceEditorState) {
     document.querySelector<HTMLElement>(`[data-line-key="${key}"] [aria-invalid="true"]`)?.focus();
     return false;
   };
-  const choices = editorChoices(state, lineFigures.schluss, payment.lastschrift, number);
+  const choices = editorChoices(state, lineFigures.schluss, payment.lastschrift, { ...number, bedingung });
 
   /** Unter „Kunde“: Seine Vorgabe passt nicht mehr zur Kleinunternehmerregelung (#3502); nicht, wenn die Umsatzsteuer feststeht */
   const vorgabeHinweis = state.steuerFest ? undefined : steuerVorgabeHinweis(contact?.taxTreatment, state.kleinunternehmer);
@@ -83,6 +85,7 @@ export function useInvoiceEditorFigures(state: InvoiceEditorState) {
     ...lineFigures,
     ...number,
     ...payment,
+    bedingung,
     form,
     error,
     pruefe,
@@ -94,9 +97,23 @@ export function useInvoiceEditorFigures(state: InvoiceEditorState) {
 
 export type InvoiceEditorFigures = InvoiceEditorState & ReturnType<typeof useInvoiceEditorFigures>;
 
+interface Zahlungsziel {
+  term: number;
+  termValid: boolean;
+  bedingung: Belegbedingung | null;
+}
+
 /** Zahlungsziel: selbst eingetragen oder vom Kunden (#2585), dann mit seinem Skonto */
-function zahlungszielChoices(state: InvoiceEditorState, { term, termValid }: { term: number; termValid: boolean }) {
-  const { companyPaymentTermDays, companySkonto, setPaymentTermDays, setSkontoRows, setZielFest, touch, zielFest } = state;
+function zahlungszielChoices(state: InvoiceEditorState, { term, termValid, bedingung: geltend }: Zahlungsziel) {
+  const { angaben, companyPaymentTermDays, companySkonto, setAngaben, setPaymentTermDays, setSkontoRows, setZielFest, touch, vorgaben, zielFest } = state;
+  const bisher = angabenFuerKunden(
+    vorgaben,
+    state.contactId,
+    state.contacts.find((c) => c.id === state.contactId),
+  );
+  const istVorgabe = (bedingung: Belegbedingung) => bedingung.id === bisher.paymentTerm?.id;
+  /** Andere Bedingung als die des Kunden: Sie bleibt samt Ziel und Skonto auch beim nächsten Kunden */
+  const gewaehlt = state.kind !== "angebot" && zielFest && geltend && !istVorgabe(geltend) ? geltend : null;
 
   /** Eigene Eingabe: Das Zahlungsziel folgt danach nicht mehr dem Kunden */
   function choosePaymentTerm(value: string) {
@@ -109,6 +126,7 @@ function zahlungszielChoices(state: InvoiceEditorState, { term, termValid }: { t
    * geleertes Kundenfeld bringt beides aus den Firmendaten zurück: Stufen des alten Kunden wären länger als deren Ziel.
    */
   function zahlungNachKunde(chosen: ContactOption | SavedContact | undefined) {
+    if (gewaehlt) return;
     // Ein ungültig eingetragenes Ziel filtert nicht; „Zahlungsziel“ zeigt dann den Fehler
     const festes = zielFest ? (termValid ? term : Number.POSITIVE_INFINITY) : undefined;
     const firma = { paymentTermDays: companyPaymentTermDays, skonto: companySkonto };
@@ -117,7 +135,24 @@ function zahlungszielChoices(state: InvoiceEditorState, { term, termValid }: { t
     if (chosen || !zielFest) setSkontoRows(toSkontoRows(vorgabe.skonto));
   }
 
-  return { choosePaymentTerm, zahlungNachKunde };
+  /** Bedingung gewählt: auf der Rechnung samt Zahlungsziel und Skonto; ohne bleiben beide stehen */
+  function waehleBedingung(bedingung: Belegbedingung | null) {
+    touch(setAngaben)({ ...angaben, paymentTerm: bedingung });
+    if (!bedingung || state.kind === "angebot") return;
+    setZielFest(!istVorgabe(bedingung));
+    setPaymentTermDays(String(bedingung.paymentTermDays));
+    setSkontoRows(toSkontoRows(bedingung.skonto));
+  }
+
+  /** Bedingung, netto oder brutto und QR-Codes des neuen Kunden, solange niemand etwas anderes gewählt hat */
+  function angabenNachKunde(value: string, chosen: ContactOption | SavedContact | undefined) {
+    const { lines, setPriceMode } = state;
+    const neu = angabenFuerKunden(vorgaben, value, chosen);
+    setAngaben((prev) => angabenNachKundenwechsel(prev, bisher, gewaehlt ? { ...neu, paymentTerm: gewaehlt } : neu));
+    if (!state.corrects && ohnePreise(lines)) setPriceMode(preisartFuer(vorgaben, value));
+  }
+
+  return { angabenNachKunde, choosePaymentTerm, waehleBedingung, zahlungNachKunde };
 }
 
 /**
@@ -174,7 +209,7 @@ function referenzenWechseln({ contactId, contacts, initial, setReferences }: Inv
 }
 
 /** Auswahl, die weitere Felder mitsetzt: Steuer, Kunde, Art, Angebot und abgezogene Abschläge */
-function editorChoices(state: InvoiceEditorState, schluss: boolean, lastschrift: boolean, zahlungsziel: { term: number; termValid: boolean }) {
+function editorChoices(state: InvoiceEditorState, schluss: boolean, lastschrift: boolean, zahlungsziel: Zahlungsziel) {
   const { abschlaege, bankverbindungen, contactId, contactPersons, contacts, deducts, delivery, kind, mandates, quoteId, quotes, touch } = state;
   const { markenprofile } = state;
   const chooseMarkenprofil = markenprofilWahl(state);
@@ -195,7 +230,7 @@ function editorChoices(state: InvoiceEditorState, schluss: boolean, lastschrift:
     setTaxDetails,
     setTaxTreatment,
   } = state;
-  const { choosePaymentTerm, zahlungNachKunde } = zahlungszielChoices(state, zahlungsziel);
+  const { angabenNachKunde, choosePaymentTerm, waehleBedingung, zahlungNachKunde } = zahlungszielChoices(state, zahlungsziel);
   /** Schlussrechnung zu einem Angebot: dessen Abschläge vorschlagen, sonst alle offenen des Kunden */
   const suggestedDeducts = (forQuote: string, forContact = contactId) => {
     const beleg = { contactId: forContact, quoteId: forQuote, empfaenger: forContact === contactId ? state.empfaenger : null };
@@ -261,6 +296,7 @@ function editorChoices(state: InvoiceEditorState, schluss: boolean, lastschrift:
     if (chosen) setLanguage(chosen.language ?? "de");
     if (value !== contactId) steuerNachKunde(chosen);
     if (value !== contactId) referenzenWechseln(state, chosen);
+    if (value !== contactId) angabenNachKunde(value, chosen);
     if (kind === "rechnung") zahlungNachKunde(chosen);
     // Ein Mandat gehört zu genau einem Kunden: das jüngste gültige des neuen
     if (lastschrift) setMandateId(mandates.find((m) => m.contactId === value)?.id ?? "");
@@ -290,5 +326,6 @@ function editorChoices(state: InvoiceEditorState, schluss: boolean, lastschrift:
     chooseTaxDetails,
     chooseTreatment,
     toggleDeduct,
+    waehleBedingung,
   };
 }

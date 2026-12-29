@@ -6,6 +6,9 @@ import type { DocumentPreview } from "./DocumentPreview.tsx";
 
 /* Privatkunde im EU-Ausland (#3656) in einer gespeicherten Vorlage: was beim Öffnen zu sehen ist */
 
+vi.mock("../openbuch/positionen/ArtikelAnPosition.tsx", () => ({ useArtikelAnPosition: () => ({ aktionen: () => [], dialoge: null }) }));
+vi.mock("../server/functions/openbuch-belegstand.ts", () => ({ getKontaktaenderungen: vi.fn() }));
+vi.mock("../server/functions/openbuch-zahlungsbedingungen.ts", () => ({ saveZahlungsbedingung: vi.fn() }));
 vi.mock("../server/functions/contacts.ts", () => ({ getContactDetail: vi.fn(), saveContact: vi.fn() }));
 vi.mock("../server/functions/bankverbindungen.ts", () => ({ getBankverbindungAuswahl: vi.fn() }));
 vi.mock("../server/functions/company.ts", () => ({ getKontaktVorgaben: vi.fn() }));

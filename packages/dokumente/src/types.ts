@@ -1,3 +1,4 @@
+import type { Belegkopf } from "./belegkopf.ts";
 import type {
   Arbeitsanteil,
   BasisPoints,
@@ -16,6 +17,7 @@ import type {
   TaxTreatment,
   VatTerritory,
   Zahlungslink,
+  ExactPrice,
   Personenname,
 } from "@haben/core";
 
@@ -157,6 +159,8 @@ export interface InvoiceDocumentLine {
   detail?: string;
   /** Artikelnummer des Verkäufers (BT-155), aus dem Artikel übernommen; leer = keine */
   itemNumber?: string;
+  /** GTIN des Artikels (BT-157), nur in der E-Rechnung; leer = keine */
+  gtin?: string;
   quantity: Millis;
   /** Bezeichnung der Einheit auf dem Blatt: fest (UNITS) oder eigene (#748) */
   unit: string;
@@ -164,6 +168,8 @@ export interface InvoiceDocumentLine {
   unitCode?: string;
   /** Wie eingegeben: netto, bei Bruttopreisen brutto; bei Storno und Korrektur negativ */
   unitPrice: Cents;
+  /** Einzelpreis mit mehr als zwei Nachkommastellen in Zehntausendsteln (BT-146), unitPrice ist dann der gerundete; fehlt sonst */
+  unitPriceExact?: ExactPrice;
   taxRate: BasisPoints;
   /** Zeilennetto nach Positionsrabatt (BT-131), bei Bruttopreisen der Anteil am Netto des Satzes; bei Storno und Korrektur negativ */
   net: Cents;
@@ -254,7 +260,7 @@ export interface PdfRequest {
  * Alles, was für PDF und XML einer festgeschriebenen Rechnung nötig ist.
  * Beträge sind wie gespeichert vorzeichenbehaftet (Storno negativ).
  */
-export interface InvoiceDocument extends Letterhead {
+export interface InvoiceDocument extends Letterhead, Belegkopf {
   kind: InvoiceKind;
   format: InvoiceFormat;
   number: string;
@@ -299,6 +305,8 @@ export interface InvoiceDocument extends Letterhead {
   statusPaymentText?: string;
   /** Eigene Skontosätze je Stufe; fehlt = vorhandener Standard je Stufe. */
   skontoTexts?: string[];
+  /** Kein GiroCode auf diesem Beleg, auch wenn das Layout ihn vorsieht */
+  noGiroCode?: boolean;
   /** Positionen gegliedert nummeriert (#2259): 1, 2.1, 2.2 ab Überschriften; fehlt = durchgehend */
   groupedNumbering?: boolean;
   /** Fester Aufbewahrungshinweis für private Grundstücksleistungen (§ 14 Abs. 4 Nr. 9, § 14b Abs. 1 Satz 5 UStG); fehlt = aus */

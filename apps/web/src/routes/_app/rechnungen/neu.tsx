@@ -7,6 +7,7 @@ import { abschlagPasst } from "../../../lib/empfaenger.ts";
 import { customerDraft } from "../../../lib/invoice.ts";
 import { kostenstellenDesProfils } from "../../../lib/marken-kostenstellen.ts";
 import { texteImProfil } from "../../../lib/standard-texte.ts";
+import { preisartFuer } from "../../../openbuch/belegangaben/vorgaben.ts";
 import { getNewInvoice } from "../../../server/functions/invoices.ts";
 
 export const Route = createFileRoute("/_app/rechnungen/neu")({
@@ -32,7 +33,8 @@ function NewInvoicePage() {
     kontext.kleinunternehmer,
   );
   // Der leere Entwurf trägt die Texte des Standardprofils; mit dem Kunden kommen die seines Markenprofils (#245)
-  const withContact = fuerKunde && { ...fuerKunde, ...texteImProfil(fuerKunde, kontext, "rechnung", null, fuerKunde.letterheadProfileId) };
+  const priceMode = preisartFuer(kontext.vorgaben, kunde);
+  const withContact = fuerKunde && { ...fuerKunde, priceMode, ...texteImProfil(fuerKunde, kontext, "rechnung", null, fuerKunde.letterheadProfileId) };
   // Von einer Abschlagsrechnung aus: dazu Steuer, Preismodus, Referenzen und Angebot; abgezogen werden die offenen
   // Abschläge dieses Angebots, ohne Angebot alle offenen Abschläge des Kunden
   const start =
