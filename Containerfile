@@ -58,6 +58,7 @@ COPY --from=build /laufzeit ./
 COPY deploy/entrypoint.sh /usr/local/bin/haben-entrypoint
 # haben status [--json]: Version, ERiC, letzte Sicherung und Speicher, etwa für deploy/instanzen
 COPY deploy/haben.sh /usr/local/bin/haben
+COPY LICENSE NOTICE /usr/share/licenses/openbuch/
 RUN mkdir -m 700 /run/haben-export && chown bun:bun /run/haben-export \
  && mkdir -p /var/lib/haben/eric-log /var/lib/haben/eric /var/lib/haben/belege && chown -R bun:bun /var/lib/haben
 # Commit des Builds (#887) für haben status und als OCI-Label, etwa --build-arg HABEN_COMMIT="$(git rev-parse HEAD)".

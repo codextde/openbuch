@@ -58,6 +58,13 @@ test("Ersteinrichtung leer abgeschickt: Fehler an jedem Feld statt der Blase des
   await expect(page).toHaveURL(/\/setup$/);
 });
 
+test("Der Link aus deploy/einrichten.sh bringt den Code mit und lässt ihn nicht in der Adresse stehen", async () => {
+  await gehe(page, `/setup#code=${SETUP_CODE}`);
+  await expect(page.getByLabel("Einrichtungscode")).toHaveValue(SETUP_CODE);
+  await expect(page.getByLabel("Einrichtungscode")).toHaveAccessibleDescription("Aus dem Link übernommen.");
+  await expect(page).toHaveURL(/\/setup$/);
+});
+
 test("Ersteinrichtung fragt Rechtsform und Bereiche, „weiß ich nicht“ erinnert auf der Übersicht", async () => {
   await gehe(page, "/");
   // Der Hinweis am Code sagt, wer ihn hat, und führt zur Anleitung

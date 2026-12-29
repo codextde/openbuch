@@ -21,7 +21,7 @@ hide:
 <p class="showcase-claim">Rechnungen, Belege und Steuern auf deinem eigenen Server, von der E-Rechnung bis
 zur Voranmeldung an ELSTER. Ohne Abo, für alle, die lieber arbeiten als buchen.</p>
 
-[Installieren](installation.md){ .md-button .md-button--primary } [Ohne eigenen Server](https://haben.cloud/){ .md-button }
+[Installieren](schnellstart.md){ .md-button .md-button--primary } [Ohne eigenen Server](gehostet.md){ .md-button }
 
 <p class="showcase-hinweis" markdown><strong>Beta:</strong> vor jedem Update ein Backup. [Alle Funktionen im Detail](ueberblick.md)</p>
 
@@ -285,10 +285,10 @@ Wer nicht selbst installieren will, gibt Claude Code oder einem anderen Agenten 
 und die [Installationsanleitung](installation.md).
 </div>
 <div markdown>
-**☁️ Oder gehostet**
+**⌨️ Oder mit einem Befehl**
 
-[Haben Cloud](https://haben.cloud/): deine Instanz auf Servern in Deutschland, mit
-Updates, Backups und Hersteller-ID für ELSTER. [Ohne eigenen Server](gehostet.md)
+Auf einem Linux-Server oder Mac mit Docker: fragt nur nach der Domain, geht auch nur im eigenen
+Netz oder auf einem Rechner. [Schnellstart](schnellstart.md)
 </div>
 </div>
 
@@ -299,6 +299,6 @@ Updates, Backups und Hersteller-ID für ELSTER. [Ohne eigenen Server](gehostet.m
 <p class="showcase-claim">Gemacht für Freiberufler, Selbstständige, Kleinunternehmer und kleine GmbHs
 und UGs.</p>
 
-[Installieren](installation.md){ .md-button .md-button--primary } [Mitwirken](mitwirken.md){ .md-button } [Quellcode auf GitHub](https://github.com/Speicherstadt/haben){ .md-button }
+[Installieren](schnellstart.md){ .md-button .md-button--primary } [Mitwirken](mitwirken.md){ .md-button } [Quellcode auf GitHub](https://github.com/codextde/openbuch){ .md-button }
 
 </div>
