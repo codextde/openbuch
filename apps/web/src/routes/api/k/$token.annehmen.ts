@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { belegOf } from "../../../server/modules/kundenlinks/index.ts";
-import { anfrageIp, annahmeSchema, annehmen, PORTAL_ACTOR, VeraltetError, portalAnfrage } from "../../../server/modules/kundenportal/index.ts";
+import { anfrageIp, belegOf } from "../../../server/modules/kundenlinks/index.ts";
+import { annahmeSchema, annehmen, PORTAL_ACTOR, VeraltetError, portalAnfrage } from "../../../server/modules/kundenportal/index.ts";
 
 /** Verbindliche Annahme eines Angebots durch den Kunden */
 export const Route = createFileRoute("/api/k/$token/annehmen")({

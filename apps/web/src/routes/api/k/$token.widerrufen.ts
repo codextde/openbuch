@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { belegOf } from "../../../server/modules/kundenlinks/index.ts";
-import { anfrageIp, PORTAL_ACTOR, VeraltetError, widerrufen, widerrufSchema, portalAnfrage } from "../../../server/modules/kundenportal/index.ts";
+import { anfrageIp, belegOf } from "../../../server/modules/kundenlinks/index.ts";
+import { PORTAL_ACTOR, VeraltetError, widerrufen, widerrufSchema, portalAnfrage } from "../../../server/modules/kundenportal/index.ts";
 
 /** Widerruf eines online geschlossenen Vertrags (§ 356a BGB) */
 export const Route = createFileRoute("/api/k/$token/widerrufen")({

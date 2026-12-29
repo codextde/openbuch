@@ -17,7 +17,16 @@ export {
 } from "./bezahlen.ts";
 export { loadPortalSettings, PortalError, portalOrigin, type PortalSettings, portalSettingsSchema, savePortalSettings } from "./einstellungen.ts";
 export { type Challenge, challengeOf, gleich, plzNormal, portalHmac, tokenHash } from "./geheim.ts";
-export * from "./grenzen.ts";
+export {
+  GRENZE_ANTWORT,
+  GRENZE_BERECHNEN,
+  GRENZE_CODE_IP,
+  GRENZE_CODE_LINK,
+  GRENZE_IP,
+  GRENZE_LINK,
+  GRENZE_LINK_GESAMT,
+  GRENZE_MELDUNG,
+} from "./grenzen.ts";
 export {
   belegOf,
   createLink,

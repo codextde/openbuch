@@ -11,5 +11,4 @@ export { musterWiderruf, type MusterArt } from "./muster-widerruf.ts";
 export { geltendeRechtstexte, rechtstext, rechtstextDatei, rechtstextSchema, rechtstextStand, saveLegalFile, saveLegalText } from "./rechtstexte.ts";
 export { auftragNachAuswahl, portalBezahlen, portalDatei, portalSeite } from "./seite.ts";
 export { widerrufen } from "./widerruf.ts";
-export { anfrageIp } from "../kundenlinks/index.ts";
 export { codeAnfordern, type Freigabe, freigabe, freigabeCookies, linkOeffnen, PORTAL_ACTOR } from "./zugang.ts";
