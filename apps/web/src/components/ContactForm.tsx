@@ -1,7 +1,7 @@
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { land as installationsland } from "../lib/land.ts";
 import { useServerFn } from "@tanstack/react-start";
-import { evatrPruefbar, gespeicherteKontaktVorgabe, type KommunikationEintrag } from "@haben/core";
+import { evatrPruefbar, gespeicherteKontaktVorgabe, glnProblem, type KommunikationEintrag } from "@haben/core";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { UstIdHinweis } from "./UstIdHinweis.tsx";
 import { ibanAnzeige } from "./IbanInput.tsx";
@@ -154,7 +154,8 @@ export function ContactForm({
   const address = useContactAddress(initial, contact, () => setAndereGeaendert(true));
   const onOrt = (ort: string) => setOrtGeaendert(ort !== initial.ort);
   const [iban, setIban] = useState(ibanAnzeige(initial.iban ?? ""));
-  const pruefung = useKontaktPruefung(contact, address, ustId, bankInKarte ? null : iban);
+  const [gln, setGln] = useState(initial.gln ?? "");
+  const pruefung = useKontaktPruefung(contact, address, { ustId, iban: bankInKarte ? null : iban, gln });
   const { busy, notice, versucht, form, onSubmit } = useKontaktSpeichern({
     contact,
     onSaved,
@@ -208,8 +209,11 @@ export function ContactForm({
           bestaetigungsFehler={pruefung.error("vatTerritory")}
         />
         <ContactTax
+          initial={initial}
           ustId={ustId}
           onUstId={setUstId}
+          gln={gln}
+          onGln={setGln}
           iban={bankInKarte ? null : { value: iban, onChange: setIban, suggestion: ibanSuggestion }}
           error={pruefung.error}
         />
@@ -244,13 +248,14 @@ export function ContactForm({
 }
 
 /** Die Prüfungen vor dem Absenden, deren Meldung am Feld steht; `iban` ist null, wenn das Formular keine zeigt (#915) */
-function useKontaktPruefung(contact: Parameters<typeof plzFehler>[0], address: ReturnType<typeof useContactAddress>, ustId: string, iban: string | null) {
+function useKontaktPruefung(contact: Contact | null, address: ReturnType<typeof useContactAddress>, nr: { ustId: string; iban: string | null; gln: string }) {
   return useSubmitCheck(
     {
       plz: plzFehler(contact, address.land, address.plz),
       vatTerritory: address.bestaetigungsProblem,
-      ustId: ustIdFehler(contact, ustId),
-      iban: iban === null ? null : ibanFehler(contact, iban),
+      ustId: ustIdFehler(contact, nr.ustId),
+      iban: nr.iban === null ? null : ibanFehler(contact, nr.iban),
+      gln: glnProblem(nr.gln),
     },
     { feldregeln: true },
   );

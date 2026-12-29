@@ -19,6 +19,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { melden } from "../webhooks/index.ts";
 import { assertIban, ContactError } from "./contact-feldpruefung.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /** Eine Bankverbindung; die Prüfziffer prüft erst das Speichern, damit eine alte IBAN andere Angaben nicht aufhält (#914) */
 const bankverbindungSchema = z.object({
@@ -52,7 +53,7 @@ export async function gesperrteBankverbindungen(contactId: string, q: Db | Tx = 
     .selectDistinct({ iban: sepaTransferItems.creditorIban })
     .from(sepaTransferItems)
     .innerJoin(documents, eq(documents.id, sepaTransferItems.documentId))
-    .where(eq(documents.supplierContactId, contactId));
+    .where(eq(heutigerKontakt(documents.id, documents.supplierContactId), contactId));
   return rows.map((row) => compactIban(row.iban));
 }
 

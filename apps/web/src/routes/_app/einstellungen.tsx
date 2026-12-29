@@ -7,7 +7,7 @@ import { BankverbindungenCard } from "../../components/BankverbindungenCard.tsx"
 import { BereicheCard } from "../../components/BereicheCard.tsx";
 import { ArchiveSearchCard } from "../../components/ArchiveSearchCard.tsx";
 import { ImportBereich } from "../../components/ImportBereich.tsx";
-import { KundenportalLinkCard } from "../../components/kundenportal/KundenportalLinkCard.tsx";
+import { NachDemVersandCards } from "../../components/kundenportal/NachDemVersandCards.tsx";
 import { getMigration } from "../../server/functions/archive.ts";
 import archiveStyles from "../../styles/archiv.css?url";
 import { ArchiveTargetCard } from "../../components/ArchiveTargetCard.tsx";
@@ -26,7 +26,6 @@ import { CustomerNumberCard } from "../../components/CustomerNumberCard.tsx";
 import { NumberFormatCard } from "../../components/NumberFormatCard.tsx";
 import { NumberingCard } from "../../components/NumberingCard.tsx";
 import { PlanTemplatesCard } from "../../components/PlanTemplatesCard.tsx";
-import { QuoteReminderCard } from "../../components/QuoteReminderCard.tsx";
 import { InvoiceAttachments } from "../../components/InvoiceAttachments.tsx";
 import { getQuoteDefaultAttachments } from "../../server/functions/invoice-attachments.ts";
 import { MailCard } from "../../components/MailCard.tsx";
@@ -52,6 +51,7 @@ import { ABRUF_ANBIETER, ABRUF_ERGEBNISSE } from "../../lib/abrufprotokoll.ts";
 import { COMPANY_FIELD_LABEL, type CompanyField } from "../../lib/company-fields.ts";
 import { isoDatum } from "../../lib/listen-zeitraum.ts";
 import { hatAbsender, hatSignatur, hatVorlagen } from "../../lib/marken-versand.ts";
+import { LohnbetriebCard } from "../../components/lohn/LohnbetriebCard.tsx";
 import { SETTINGS_AREAS, settingsAreas, type SettingsArea } from "../../lib/settings-areas.ts";
 import { getCompany, getExchangeRates } from "../../server/functions/company.ts";
 import reportStyles from "../../styles/auswertungen.css?url";
@@ -307,8 +307,7 @@ function SettingsPage() {
               <NumberFormatCard company={company} date={numbering.invoice.date} />
               <PlanTemplatesCard templates={company.paymentPlanTemplates} />
               <InvoiceAttachments kind="standard" attachments={quoteDefaultAttachments} editable />
-              <QuoteReminderCard days={company.quoteReminderDays} />
-              <KundenportalLinkCard />
+              <NachDemVersandCards reminderDays={company.quoteReminderDays} />
             </>
           )}
           {bereich === "belegtexte" && <BelegtexteCard texte={company.belegtexte} markenprofile={markenprofile} />}
@@ -359,6 +358,7 @@ function SettingsPage() {
           )}
           {bereich === "stammdaten" && <StammdatenBereich tags={tags} units={units} />}
           {bereich === "seiten" && <EigeneSeitenCard pages={eigeneSeiten} />}
+          {bereich === "lohn" && <LohnbetriebCard />}
           {bereich === "waehrung" && (
             <>
               <TageskursCard tageskurs={company.tageskurs} />

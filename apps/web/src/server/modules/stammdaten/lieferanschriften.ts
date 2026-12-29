@@ -1,11 +1,13 @@
 import { plzProblem } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { ANSCHRIFT_ARTEN, fuerLieferung, fuerRechnung } from "../../../lib/empfaenger.ts";
 import { MAX_LIEFERANSCHRIFTEN } from "../../../lib/invoice.ts";
 import { withActor } from "../../db/actor.ts";
 import { schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { melden } from "../webhooks/index.ts";
+import { glnSchema } from "./kontaktangaben.ts";
 
 /*
  * Lieferanschriften (#913): am Beleg als Kopie (`delivery_address` an Rechnung und Angebot, Schema hier, weil der Kontakt
@@ -23,6 +25,8 @@ export const deliveryAddressSchema = z
       .string()
       .trim()
       .regex(/^[A-Z]{2}$/, "Ländercode wie DE"),
+    /** GLN des Lieferorts, in der E-Rechnung BT-71 */
+    gln: glnSchema.optional(),
   })
   .superRefine((address, ctx) => {
     const problem = plzProblem(address.land, address.plz);
@@ -30,9 +34,19 @@ export const deliveryAddressSchema = z
   });
 
 export const lieferanschriftenSchema = z
-  .array(deliveryAddressSchema.extend({ vorgabe: z.boolean() }))
-  .max(MAX_LIEFERANSCHRIFTEN, `Höchstens ${MAX_LIEFERANSCHRIFTEN} Lieferanschriften je Kontakt`)
-  .refine((list) => list.filter((a) => a.vorgabe).length <= 1, "Höchstens eine Lieferanschrift ist Vorgabe");
+  .array(
+    deliveryAddressSchema.extend({
+      vorgabe: z.boolean(),
+      bezeichnung: z.string().trim().max(60).optional(),
+      /** Wofür sie gilt; ohne Angabe für die Lieferung */
+      art: z.enum(ANSCHRIFT_ARTEN).optional(),
+      /** Bei Rechnungen an diese Anschrift statt der Adressen am Kontakt */
+      email: z.union([z.literal(""), z.email("E-Mail-Adresse der Anschrift ist ungültig")]).optional(),
+    }),
+  )
+  .max(MAX_LIEFERANSCHRIFTEN, `Höchstens ${MAX_LIEFERANSCHRIFTEN} Anschriften je Kontakt`)
+  .refine((list) => list.filter((a) => a.vorgabe && fuerLieferung(a)).length <= 1, "Höchstens eine Lieferanschrift ist Vorgabe")
+  .refine((list) => list.filter((a) => a.vorgabe && fuerRechnung(a)).length <= 1, "Höchstens eine Rechnungsanschrift ist Vorgabe");
 
 export type Lieferanschrift = z.output<typeof lieferanschriftenSchema>[number];
 

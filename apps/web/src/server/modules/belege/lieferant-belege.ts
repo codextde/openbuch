@@ -1,6 +1,7 @@
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { belegAufteilungSql, belegKategorieSql } from "../../db/beleg-kategorie.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /**
  * Gebuchte Belege eines Lieferanten für die Kontaktseite (#587), über die Kontakt-ID, nie über den Namen. Ein
@@ -21,6 +22,7 @@ export async function supplierDocuments(contactId: string) {
       splitCount: belegAufteilungSql(schema.documents.id),
       net: schema.documents.net,
       gross: schema.documents.gross,
+      payment: schema.documents.payment,
       cancelledOn: schema.documentCancellations.date,
     })
     .from(schema.documents)
@@ -29,10 +31,10 @@ export async function supplierDocuments(contactId: string) {
       and(
         eq(schema.documents.status, "gebucht"),
         or(
-          eq(schema.documents.supplierContactId, contactId),
+          eq(heutigerKontakt(schema.documents.id, schema.documents.supplierContactId), contactId),
           and(
             isNull(schema.documents.supplierContactId),
-            sql`${schema.documents.lexofficeVoucherId} in (select v.id from lexoffice_vouchers v where v.contact_id = ${contactId})`,
+            sql`${schema.documents.lexofficeVoucherId} in (select v.id from lexoffice_vouchers v where haben_openbuch_kontakt(v.id, v.contact_id) = ${contactId})`,
           ),
         ),
       ),

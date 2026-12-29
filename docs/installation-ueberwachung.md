@@ -56,7 +56,7 @@ scrape_configs:
       - targets: ["haben.example.de"]
 ```
 
-Alarmregeln stehen in [`deploy/helm/files/prometheus-regeln.yml`](https://github.com/Speicherstadt/haben/blob/main/deploy/helm/files/prometheus-regeln.yml), zum Laden mit `rule_files` in `prometheus.yml`:
+Alarmregeln stehen in [`deploy/helm/files/prometheus-regeln.yml`](https://github.com/codextde/openbuch/blob/main/deploy/helm/files/prometheus-regeln.yml), zum Laden mit `rule_files` in `prometheus.yml`:
 
 - `HabenNichtBereit`: `haben_up` seit 5 Minuten `0`.
 - `HabenJobOhneErfolg`: ein Job seit über 24 Stunden ohne Erfolg, etwa weil er bei jedem Lauf wirft, auch wenn er seit einem Neustart nie gelang.
@@ -66,4 +66,4 @@ Ob Prometheus Haben überhaupt erreicht, meldet sein eigenes `up` (in kube-prome
 
 In Kubernetes legt das Helm-Chart daraus eine `PrometheusRule` an, siehe [Kubernetes › Metriken](kubernetes.md#metriken).
 
-Ein Grafana-Dashboard liegt in [`deploy/grafana/haben.json`](https://github.com/Speicherstadt/haben/blob/main/deploy/grafana/haben.json): unter **Dashboards › New › Import** hochladen, Datenquelle und Instanz wählt man oben im Dashboard. Es zeigt, ob Haben bereit ist, die Version, je Job die Zeit seit dem letzten Erfolg und die Fehler der letzten 24 Stunden sowie die Antworten von ERiC.
+Ein Grafana-Dashboard liegt in [`deploy/grafana/haben.json`](https://github.com/codextde/openbuch/blob/main/deploy/grafana/haben.json): unter **Dashboards › New › Import** hochladen, Datenquelle und Instanz wählt man oben im Dashboard. Es zeigt, ob Haben bereit ist, die Version, je Job die Zeit seit dem letzten Erfolg und die Fehler der letzten 24 Stunden sowie die Antworten von ERiC.

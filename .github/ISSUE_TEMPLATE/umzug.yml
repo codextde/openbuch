@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Danke fürs Testen mit echten Beständen. Bitte **nur anonymisierte** Auszüge posten: Namen, IBANs, Steuernummern, Adressen und Beträge ersetzen. Mehr zum Ablauf: [Umzug aus Lexware Office](https://haben.app/lexoffice.html), [Umzug aus sevDesk](https://haben.app/sevdesk.html).
+        Danke fürs Testen mit echten Beständen. Bitte **nur anonymisierte** Auszüge posten: Namen, IBANs, Steuernummern, Adressen und Beträge ersetzen. Mehr zum Ablauf: [Umzug aus Lexware Office](https://github.com/codextde/openbuch/blob/main/docs/lexoffice.md), [Umzug aus sevDesk](https://github.com/codextde/openbuch/blob/main/docs/sevdesk.md).
   - type: dropdown
     id: quelle
     attributes:

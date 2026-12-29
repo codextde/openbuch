@@ -7,7 +7,9 @@ description: >-
 
 # Installation
 
-Was du nach der Installation in der Oberfläche einrichtest, steht in [Erste Schritte](einrichtung.md). Keinen eigenen Server oder keine eigene IT? Dann hosten wir es für dich bei [Haben Cloud](gehostet.md#haben-cloud), oder ein IT-Dienstleister aus dem [Partnerprogramm](gehostet.md#partnerprogramm) richtet es dir ein.
+Am schnellsten geht es mit einem Befehl, siehe [Schnellstart](schnellstart.md): Er fragt nur nach der Domain und richtet alles ein, auch ohne Domain im eigenen Netz oder auf einem einzelnen Rechner. Diese Seite ist für alle, die Docker Compose oder Podman selbst in die Hand nehmen, etwa hinter einem vorhandenen Reverse Proxy.
+
+Was du nach der Installation in der Oberfläche einrichtest, steht in [Erste Schritte](einrichtung.md).
 
 ## Überblick
 
@@ -15,15 +17,16 @@ Haben läuft als vier Container in einem eigenen Netz:
 
 | Container (Compose / Quadlet) | Image | Aufgabe |
 | --- | --- | --- |
-| `db` / `haben-db` | `tristanteu/haben-db:latest` | Datenbank (`postgres:19`, hebt ältere Bestände beim Start selbst an, siehe [PostgreSQL-Update](installation-updates.md#postgresql-update)), Volume `db` bzw. `haben-db` |
-| `app` / `haben-app` | `tristanteu/haben:latest` | Die App auf Port 3000, Belegdateien im Volume `belege` bzw. `haben-belege`, ERiC im Volume `eric` bzw. `haben-eric`, ERiC-Logs im Volume `eric-log` bzw. `haben-eric-log` |
-| `backup` / `haben-backup` | `tristanteu/haben-backup:latest` | Tägliches Backup von Datenbank und Belegen mit restic, Repository im Volume `backups` bzw. `haben-backups` oder auf einem zweiten System, siehe [Repository auf einem zweiten System](installation-backup-ziel.md#repository-auf-einem-zweiten-system) |
+| `db` / `haben-db` | `ghcr.io/codextde/openbuch-db:latest` | Datenbank (`postgres:19`, hebt ältere Bestände beim Start selbst an, siehe [PostgreSQL-Update](installation-updates.md#postgresql-update)), Volume `db` bzw. `haben-db` |
+| `app` / `haben-app` | `ghcr.io/codextde/openbuch:latest` | Die App auf Port 3000, Belegdateien im Volume `belege` bzw. `haben-belege`, ERiC im Volume `eric` bzw. `haben-eric`, ERiC-Logs im Volume `eric-log` bzw. `haben-eric-log` |
+| `backup` / `haben-backup` | `ghcr.io/codextde/openbuch-backup:latest` | Tägliches Backup von Datenbank und Belegen mit restic, Repository im Volume `backups` bzw. `haben-backups` oder auf einem zweiten System, siehe [Repository auf einem zweiten System](installation-backup-ziel.md#repository-auf-einem-zweiten-system) |
 | `caddy` / `haben-caddy` | `caddy:2` | TLS und Reverse Proxy auf Port 80/443, Zertifikate im Volume `caddy` bzw. `haben-caddy`. Läuft bei dir schon ein Reverse Proxy, entfällt er, siehe [Eigener Reverse Proxy](installation-reverse-proxy.md#eigener-reverse-proxy) |
 
 ### Welcher Weg passt?
 
 | Du hast | Nimm |
 | --- | --- |
+| Einen Server oder Mac und wenig Zeit | Den [Schnellstart](schnellstart.md) mit einem Befehl |
 | Einen eigenen Linux-Server oder VPS | **[Podman Quadlets](installation-quadlets.md#podman-quadlets)** (empfohlen) |
 | Ein NAS oder ein Panel | Die Vorlage für [Synology](synology.md), [TrueNAS SCALE](truenas.md), [Unraid](unraid.md), [Coolify](coolify.md) oder die Anleitung für [Plesk](plesk.md) |
 | Mehrere Instanzen auf einem Server | Das [Werkzeug für Instanzen](installation-instanzen-werkzeug.md#mit-dem-werkzeug), mit Docker Compose oder [Podman Quadlets](installation-instanzen-werkzeug.md#mit-podman-quadlets) |
@@ -73,25 +76,23 @@ Compose und Quadlets holen die Dateien per `curl`; das Repository brauchst du nu
 
 ## Image
 
-Das fertige Image gibt es für amd64 und arm64 auf Docker Hub und in der GitHub Container Registry:
+Das fertige Image gibt es für amd64 und arm64 in der GitHub Container Registry:
 
 | Image | Inhalt |
 | --- | --- |
-| `docker.io/tristanteu/haben:latest` | Letzte veröffentlichte Version (Standard in Compose und Quadlet) |
-| `docker.io/tristanteu/haben:x.y` | Neuester Patch der Version `x.y` |
-| `docker.io/tristanteu/haben:x.y.z` | Feste Version, wenn du Updates selbst steuern willst |
-| `docker.io/tristanteu/haben:next` | Neuester Release Candidate (`:x.y.z-rc.1` usw.) zum Testen, nur mit Backup |
-| `docker.io/tristanteu/haben:edge` | Stand von `main`, nur zum Ausprobieren |
-| `ghcr.io/speicherstadt/haben:…` | Dieselben Tags bei GitHub |
-| `docker.io/tristanteu/haben-backup:…` / `ghcr.io/speicherstadt/haben-backup:…` | Backup-Container, dieselben Tags wie die App |
-| `docker.io/tristanteu/haben-db:…` / `ghcr.io/speicherstadt/haben-db:…` | Datenbank-Container, dieselben Tags wie die App |
+| `ghcr.io/codextde/openbuch:latest` | Letzte veröffentlichte Version (Standard in Compose und Quadlet) |
+| `ghcr.io/codextde/openbuch:x.y` | Neuester Patch der Version `x.y` |
+| `ghcr.io/codextde/openbuch:x.y.z` | Feste Version, wenn du Updates selbst steuern willst |
+| `ghcr.io/codextde/openbuch:next` | Neuester Release Candidate (`:x.y.z-rc.1` usw.) zum Testen, nur mit Backup |
+| `ghcr.io/codextde/openbuch-backup:…` | Backup-Container, dieselben Tags wie die App |
+| `ghcr.io/codextde/openbuch-db:…` | Datenbank-Container, dieselben Tags wie die App |
 
 ERiC ist nicht enthalten, weil es nicht weitergegeben werden darf. Haben lädt es auf deinen Wunsch direkt von der Finanzverwaltung in das Volume `eric` (siehe [ERiC einbinden](installation-eric.md#eric-einbinden)), oder du mountest es selbst. ERiC gibt es nur für Linux x86_64: Auf arm64 (z. B. Raspberry Pi) läuft alles außer der ELSTER-Übermittlung.
 
 Selbst bauen geht auch, zum Beispiel für einen eigenen Stand. Dafür brauchst du das Repository; danach in `compose.override.yml` beim Dienst `app` (mit Secrets als Dateien auch bei `migrate`) `image: haben` bzw. in `haben-app.container` `Image=localhost/haben:latest` eintragen:
 
 ```sh
-git clone https://github.com/Speicherstadt/haben.git && cd haben
+git clone https://github.com/codextde/openbuch.git && cd openbuch
 podman build -t haben -f Containerfile --build-arg HABEN_COMMIT="$(git rev-parse HEAD)" .   # oder docker build
 ```
 

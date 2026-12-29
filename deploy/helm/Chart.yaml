@@ -7,4 +7,4 @@ version: 0.1.0
 home: https://haben.app/
 sources:
   - https://github.com/Speicherstadt/haben
-icon: https://raw.githubusercontent.com/Speicherstadt/haben/main/apps/web/public/favicon.svg
+icon: https://raw.githubusercontent.com/codextde/openbuch/main/apps/web/public/favicon.svg

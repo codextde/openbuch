@@ -12,6 +12,7 @@ export const nav: Nav = [
   {
     label: "Installation",
     items: [
+      ["schnellstart", "Schnellstart"],
       {
         label: "Installation",
         collapsed: true,
@@ -269,6 +270,9 @@ export const nav: Nav = [
           ["kontakte-notizen", "Notizen und Unterlagen"],
           ["kontakte-ust-idnr", "USt-IdNr. bestätigen"],
           ["kontakte-rechnungen", "Rechnungen am Kontakt"],
+          ["kontakte-konto", "Zahlen und Konto"],
+          ["kontakte-einmalkunde", "Kunden ohne Kontakt"],
+          ["kontakte-aufraeumen", "Kontakte aufräumen"],
           ["adressbuch", "Adressbuch am Handy"],
         ],
       },
@@ -666,12 +670,15 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["lohn", "Lohn und Gehalt"],
+          ["lohn-betrieb", "Angaben zum Betrieb"],
           ["lohn-mitarbeiter", "Mitarbeiter anlegen"],
+          ["lohn-angestellte", "Angestellte"],
           ["lohn-abrechnung", "Monat abrechnen"],
           ["lohn-buchung", "Buchung und Zahlung"],
           ["lohn-steueranmeldung", "Lohnsteuer-Anmeldung"],
           ["lohn-sv", "SV-Meldeportal"],
           ["lohn-bescheinigung", "Lohnsteuerbescheinigung"],
+          ["lohn-jahreswerte", "Jahreswerte und Jahreswechsel"],
           ["lohn-pflichten", "Pflichten und Quellen"],
         ],
       },

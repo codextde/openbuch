@@ -46,22 +46,22 @@ test("Lieferanschriften am Kontakt: anlegen mit Vorgabe, im Entwurf wählen, als
   await go("/kontakte");
   const kontakt = (await page.getByRole("link", { name: "Rheinpixel GmbH" }).first().getAttribute("href"))!;
   await go(kontakt);
-  const karte = page.getByRole("region", { name: "Lieferanschriften" });
-  await expect(karte).toContainText("Noch keine Lieferanschrift.");
+  const karte = page.getByRole("region", { name: "Weitere Anschriften" });
+  await expect(karte).toContainText("Noch keine weitere Anschrift.");
 
   // Ungespeicherte Eingaben im Kontaktformular bleiben stehen, wenn die Karte daneben speichert
   await page.getByRole("button", { name: "Telefonnummer hinzufügen" }).click();
   const telefon = page.getByLabel("Telefonnummer 1", { exact: true });
   await telefon.fill("+49 221 987654");
   // Abbrechen gibt den Fokus an den Knopf zurück, Öffnen setzt ihn ins erste Feld
-  const hinzufuegen = karte.getByRole("button", { name: "Lieferanschrift hinzufügen" });
+  const hinzufuegen = karte.getByRole("button", { name: "Anschrift hinzufügen" });
   await hinzufuegen.click();
   await expect(karte.getByLabel("Empfänger")).toBeFocused();
   await karte.getByRole("button", { name: "Abbrechen" }).click();
   await expect(hinzufuegen).toBeFocused();
   // Ohne Angaben nennt das Formular die fehlenden Felder und setzt den Fokus auf das erste
   await hinzufuegen.click();
-  await karte.getByRole("button", { name: "Lieferanschrift anlegen" }).click();
+  await karte.getByRole("button", { name: "Anschrift anlegen" }).click();
   await expect(karte.getByLabel("Empfänger")).toBeFocused();
   await expect(karte.getByText("Trag den Ort der Lieferanschrift ein.")).toBeVisible();
   expect(await axeVerstoesse(page)).toEqual([]);
@@ -72,8 +72,8 @@ test("Lieferanschriften am Kontakt: anlegen mit Vorgabe, im Entwurf wählen, als
   await karte.getByLabel("Straße und Hausnummer").fill("Deutz-Mülheimer Str. 9");
   await karte.getByLabel("PLZ").fill("51063");
   await karte.getByLabel("Ort").fill("Köln");
-  await karte.getByRole("button", { name: "Lieferanschrift anlegen" }).click();
-  await expect(karte.getByText("Lieferanschrift „Rheinpixel GmbH, Lager Deutz“ angelegt.")).toBeVisible();
+  await karte.getByRole("button", { name: "Anschrift anlegen" }).click();
+  await expect(karte.getByText("Anschrift „Rheinpixel GmbH, Lager Deutz“ angelegt.")).toBeVisible();
   await expect(hinzufuegen).toBeFocused();
   await expect(telefon).toHaveValue("+49 221 987654");
   await telefon.fill("");
@@ -83,8 +83,8 @@ test("Lieferanschriften am Kontakt: anlegen mit Vorgabe, im Entwurf wählen, als
   await karte.getByLabel("Straße und Hausnummer").fill("Harry-Blum-Platz 2");
   await karte.getByLabel("PLZ").fill("50678");
   await karte.getByLabel("Ort").fill("Köln");
-  await karte.getByRole("button", { name: "Lieferanschrift anlegen" }).click();
-  await expect(karte.getByText("Lieferanschrift „Baustelle Rheinauhafen“ angelegt.")).toBeVisible();
+  await karte.getByRole("button", { name: "Anschrift anlegen" }).click();
+  await expect(karte.getByText("Anschrift „Baustelle Rheinauhafen“ angelegt.")).toBeVisible();
   await expect(karte.getByText("Vorgabe", { exact: true })).toHaveCount(1);
 
   // Rechnung schreiben: die Vorgabe steht drin, die andere gespeicherte ist wählbar und geht in die Vorschau
@@ -133,7 +133,7 @@ test("Lieferanschriften am Kontakt: anlegen mit Vorgabe, im Entwurf wählen, als
   await expect(strasse).toBeInViewport();
   await strasse.fill("Harry-Blum-Platz 4");
   await karte.getByRole("button", { name: "Speichern" }).click();
-  await expect(karte.getByText("Lieferanschrift „Baustelle Rheinauhafen“ gespeichert.")).toBeVisible();
+  await expect(karte.getByText("Anschrift „Baustelle Rheinauhafen“ gespeichert.")).toBeVisible();
   await expect(aendern).toBeFocused();
   await go(entwurf);
   await editorAbschnittOeffnen(page, "Bestellung und Lieferung");
@@ -143,15 +143,15 @@ test("Lieferanschriften am Kontakt: anlegen mit Vorgabe, im Entwurf wählen, als
   await bestaetigen(page, "Entwurf löschen");
   await page.waitForURL(/\/rechnungen$/);
 
-  // Löschen fragt nach; danach steht wieder „Noch keine Lieferanschrift.“
+  // Löschen fragt nach; danach steht wieder „Noch keine weitere Anschrift.“
   await go(kontakt);
   for (const name of ["Rheinpixel GmbH, Lager Deutz", "Baustelle Rheinauhafen"]) {
     await karte.getByRole("button", { name: `${name} löschen` }).click();
     await bestaetigen(page, "Löschen");
-    await expect(karte.getByText(`Lieferanschrift „${name}“ gelöscht.`)).toBeVisible();
+    await expect(karte.getByText(`Anschrift „${name}“ gelöscht.`)).toBeVisible();
     await expect(hinzufuegen).toBeFocused();
   }
-  await expect(karte).toContainText("Noch keine Lieferanschrift.");
+  await expect(karte).toContainText("Noch keine weitere Anschrift.");
   await page.setViewportSize(desktop);
 });
 

@@ -13,6 +13,10 @@ import { TagList } from "../../../components/TagList.tsx";
 import { TagCombobox } from "../../../components/TagCombobox.tsx";
 import { suchziel } from "../../../lib/suchziel.ts";
 import { tagIds, tagNames } from "../../../lib/tag-combobox.ts";
+import { KontaktAuswahlLeiste } from "../../../components/kontakte/KontaktAuswahlLeiste.tsx";
+import { type KontaktAuswahl, useKontaktAuswahl } from "../../../components/kontakte/use-kontakt-auswahl.ts";
+import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
+import styles from "../../../styles/openbuch-kontakte.css?url";
 
 /** Tags in der Adresse: `?tags=<id>,<id>`; was keine id ist, fällt weg */
 const idsInAdresse = (tags: string | undefined) => (tags ?? "").split(",").filter((id) => /^[0-9a-f-]{36}$/i.test(id));
@@ -35,7 +39,7 @@ export const Route = createFileRoute("/_app/kontakte/")({
     tags: idsInAdresse(search.tags).slice(0, 50),
   }),
   loader: ({ deps }) => getContacts({ data: deps }),
-  head: () => ({ meta: [{ title: tabTitel("Kontakte") }] }),
+  head: () => ({ meta: [{ title: tabTitel("Kontakte") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: ContactsPage,
 });
 
@@ -51,7 +55,32 @@ const ROLE_FILTERS = [
   { label: "Lieferanten", role: "lieferant" },
 ] as const;
 
-function KontaktTabelle() {
+type KontaktZeile = Awaited<ReturnType<typeof getContacts>>["contacts"][number];
+
+function KontaktZellen({ contact }: { contact: KontaktZeile }) {
+  return (
+    <>
+      <div style={{ minWidth: 0 }}>
+        <span className="row-title">{contact.name}</span> {contact.isSupplier && <Trait>{contact.isCustomer ? "Kunde und Lieferant" : "Lieferant"}</Trait>}{" "}
+        {contact.archivedAt && <Trait>archiviert</Trait>}
+        <TagList tags={contact.tags} row />
+        {contact.kundennummer && (
+          <span className="small muted mono" style={{ display: "block" }}>
+            {contact.kundennummer}
+          </span>
+        )}
+      </div>
+      <div className="small muted ellipsis">
+        {contact.email || "–"}
+        {contact.telefon && <span style={{ display: "block" }}>{contact.telefon}</span>}
+      </div>
+      <div className="muted">{[contact.plz, contact.ort].filter(Boolean).join(" ") || "–"}</div>
+      <div className="small muted">{formatText(contact)}</div>
+    </>
+  );
+}
+
+function KontaktTabelle({ auswahl }: { auswahl: KontaktAuswahl }) {
   const { contacts } = Route.useLoaderData();
   // Spaltenkopf sortiert: Ohne Auswahl nach Name aufsteigend, ein anderer Kopf aufsteigend, derselbe Kopf nochmal dreht die Richtung (#1112)
   const { sort = "name", dir = "auf" } = Route.useSearch();
@@ -84,32 +113,25 @@ function KontaktTabelle() {
   };
   return (
     <div className="table">
-      <div className="table-row head contact-cols">
+      <div className={auswahl.an ? "table-row head contact-cols mit-wahl" : "table-row head contact-cols"}>
+        {auswahl.an && <span />}
         {kopf("name", "Name")}
         {kopf("email", "E-Mail")}
         {kopf("ort", "Ort")}
         {kopf("format", "Rechnungsformat")}
       </div>
-      {sorted.map((contact) => (
-        <Link key={contact.id} to="/kontakte/$id" params={{ id: contact.id }} className="table-row contact-cols">
-          <div style={{ minWidth: 0 }}>
-            <span className="row-title">{contact.name}</span> {contact.isSupplier && <Trait>{contact.isCustomer ? "Kunde und Lieferant" : "Lieferant"}</Trait>}{" "}
-            {contact.archivedAt && <Trait>archiviert</Trait>}
-            <TagList tags={contact.tags} row />
-            {contact.kundennummer && (
-              <span className="small muted mono" style={{ display: "block" }}>
-                {contact.kundennummer}
-              </span>
-            )}
-          </div>
-          <div className="small muted ellipsis">
-            {contact.email || "–"}
-            {contact.telefon && <span style={{ display: "block" }}>{contact.telefon}</span>}
-          </div>
-          <div className="muted">{[contact.plz, contact.ort].filter(Boolean).join(" ") || "–"}</div>
-          <div className="small muted">{formatText(contact)}</div>
-        </Link>
-      ))}
+      {sorted.map((contact) =>
+        auswahl.an ? (
+          <label key={contact.id} className="table-row contact-cols mit-wahl">
+            <input type="checkbox" className="row-check" checked={auswahl.ids.includes(contact.id)} onChange={() => auswahl.umschalten(contact.id)} />
+            <KontaktZellen contact={contact} />
+          </label>
+        ) : (
+          <Link key={contact.id} to="/kontakte/$id" params={{ id: contact.id }} className="table-row contact-cols">
+            <KontaktZellen contact={contact} />
+          </Link>
+        ),
+      )}
     </div>
   );
 }
@@ -218,7 +240,9 @@ function KontakteLeer({ gesamt }: { gesamt: number }) {
 }
 
 function ContactsPage() {
-  const { contacts, gesamt } = Route.useLoaderData();
+  const { contacts, gesamt, tags } = Route.useLoaderData();
+  const auswahl = useKontaktAuswahl(contacts);
+  const gefiltert = contacts.length < gesamt;
   return (
     <>
       <div className="page-head">
@@ -230,12 +254,36 @@ function ContactsPage() {
           <Link to="/kontakte/neu" className="btn btn-primary">
             Neuer Kontakt
           </Link>
-          <MoreActionsMenu label="Aktionen für Kontakte" items={[{ key: "csv", label: "CSV importieren", href: "/csv-import?art=kontakte" }]} />
+          {contacts.length > 0 && !auswahl.an && (
+            <button type="button" className="btn" onClick={() => auswahl.schalten(true)}>
+              Auswählen
+            </button>
+          )}
+          <MoreActionsMenu
+            label="Aktionen für Kontakte"
+            items={[
+              { key: "csv", label: "CSV importieren", icon: "upload", href: "/csv-import?art=kontakte" },
+              ...(["csv", "vcf"] as const).map((format) => ({
+                key: `export-${format}`,
+                label: format === "csv" ? "Als CSV speichern" : "Als vCard speichern",
+                icon: "download" as const,
+                hinweis: gefiltert ? `${contacts.length} von ${gesamt}, wie gefiltert` : undefined,
+                disabled: auswahl.busy || contacts.length === 0,
+                onSelect: () =>
+                  auswahl.exportieren(
+                    format,
+                    contacts.map(({ id }) => id),
+                  ),
+              })),
+              { key: "dubletten", label: "Dubletten zusammenführen", icon: "contacts", href: "/kontakte/zusammenfuehren" },
+            ]}
+          />
         </div>
       </div>
       {gesamt > 0 && <KontaktFilter />}
       <section className="card" aria-label="Kontaktliste">
-        {contacts.length === 0 ? <KontakteLeer gesamt={gesamt} /> : <KontaktTabelle />}
+        {auswahl.an ? <KontaktAuswahlLeiste auswahl={auswahl} sichtbar={contacts} tags={tags} /> : <NoticeBanner notice={auswahl.notice} />}
+        {contacts.length === 0 ? <KontakteLeer gesamt={gesamt} /> : <KontaktTabelle auswahl={auswahl} />}
       </section>
     </>
   );

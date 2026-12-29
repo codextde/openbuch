@@ -4,17 +4,20 @@ import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-r
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type FormEvent } from "react";
 import { z } from "zod/mini";
+import { Accordion } from "../../../components/Accordion.tsx";
 import { AbrechnungKarte } from "../../../components/lohn/AbrechnungKarte.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { abrechnenFn, getLohn } from "../../../server/functions/lohn.ts";
 import { getLohnTransfer } from "../../../server/functions/sepa.ts";
+import { Jahreswechsel, MonatPruefen, WasAnsteht } from "../../../components/lohn/Monatslauf.tsx";
 import { LohnZahlungen } from "../../../components/lohn/LohnZahlungen.tsx";
 import styles from "../../../styles/auswertungen.css?url";
 import { Field } from "../../../components/Field.tsx";
 import { JahrAuswahl, MonatAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
 import { IM_KALENDERJAHR, naheJahre, zeitraumSchritt } from "../../../lib/jahre.ts";
+import { EinklappAbschnitt } from "../../../components/firma/EinklappAbschnitt.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 import { DatumFeld } from "../../../components/DatumFeld.tsx";
@@ -70,10 +73,9 @@ function Abrechnen({ data }: { data: Data }) {
   const { busy, notice, setNotice, run } = useAction();
   const { year, month } = data.monat;
   const [zahltag, setZahltag] = useState(data.monat.zahltag ?? monatsgrenzen(year, month).letzter);
-  const intern = data.monat.zeilen.filter((z) => z.employee.art !== "beschaeftigt");
-  const offen = intern.filter((z) => !z.hatAktiveAbrechnung).length;
-
-  if (!intern.length && data.monat.zeilen.length) return null;
+  // Mit Vermerk (extern abgerechnet, ruhend) legt der Lauf nichts an
+  const zeilen = data.monat.zeilen.filter((z) => !z.vermerk);
+  const offen = zeilen.filter((z) => !z.payslips.some((p) => !p.storno)).length;
 
   function absenden(event: FormEvent) {
     event.preventDefault();
@@ -114,8 +116,8 @@ function Abrechnen({ data }: { data: Data }) {
         </button>
       </form>
       <p className="small muted" style={{ margin: 0 }}>
-        {offen > 0 ? `${offen} von ${intern.length} ohne Abrechnung. ` : ""}
-        Legt die fehlenden Entwürfe für die interne Abrechnung an. Prüfe jeden Entwurf, sieh dir das PDF an und schreib ihn fest.
+        {offen > 0 ? `${offen} von ${zeilen.length} ohne Abrechnung. ` : ""}
+        Legt für jeden Mitarbeiter ohne Abrechnung in diesem Monat einen Entwurf an. Prüfe ihn, sieh dir das PDF an und schreib ihn fest.
       </p>
       <NoticeBanner notice={notice} />
     </section>
@@ -124,7 +126,7 @@ function Abrechnen({ data }: { data: Data }) {
 
 function MitarbeiterMonat({ zeile }: { zeile: Zeile }) {
   const headingId = useId();
-  const { employee, payslips, vorschau } = zeile;
+  const { employee, payslips, vorschau, vermerk } = zeile;
   return (
     <section className="card stack" aria-labelledby={headingId}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "baseline" }}>
@@ -135,13 +137,12 @@ function MitarbeiterMonat({ zeile }: { zeile: Zeile }) {
           Nr. {employee.personalnummer} · {BESCHAEFTIGUNGSARTEN[employee.art]}
         </span>
       </div>
-      {employee.art === "beschaeftigt" && !payslips.some((p) => p.lockedAt && !p.storno) && (
-        <p className="banner banner-info" role="note">
-          Bitte extern abrechnen lassen. Unter{" "}
+      {vermerk && (
+        <p className="small muted" style={{ margin: 0 }}>
+          {vermerk === "extern" ? "Extern abgerechnet, hier entsteht keine Abrechnung." : "Ruht in diesem Monat ohne Lohn."}{" "}
           <Link to="/lohn/mitarbeiter/$id" params={{ id: employee.id }}>
-            Kein Lohn in Haben
-          </Link>{" "}
-          kannst du den Zeitraum vermerken.
+            Vermerk ansehen
+          </Link>
         </p>
       )}
       {vorschau && !vorschau.ok && (
@@ -161,10 +162,58 @@ function MitarbeiterMonat({ zeile }: { zeile: Zeile }) {
   );
 }
 
+function MitarbeiterTabelle({ employees, jahr }: { employees: Data["employees"]; jahr: number }) {
+  return (
+    <table className="report-table stack-table">
+      <thead>
+        <tr>
+          <th scope="col">Nr.</th>
+          <th scope="col">Name</th>
+          <th scope="col">Beschäftigung</th>
+          <th scope="col" className="num">
+            Monatsgehalt
+          </th>
+          <th scope="col">Zeitraum</th>
+          <th scope="col">Lohnkonto {jahr}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {employees.map((e) => (
+          <tr key={e.id}>
+            <td data-label="Nr.">{e.personalnummer}</td>
+            <th scope="row" data-label="Name">
+              <Link to="/lohn/mitarbeiter/$id" params={{ id: e.id }}>
+                {e.name}
+              </Link>
+            </th>
+            <td data-label="Beschäftigung">{BESCHAEFTIGUNGSARTEN[e.art]}</td>
+            <td className="num" data-label="Monatsgehalt">
+              {formatEuro(e.monatsgehalt)}
+            </td>
+            <td data-label="Zeitraum">{e.austritt ? `${formatDate(e.eintritt)} – ${formatDate(e.austritt)}` : `seit ${formatDate(e.eintritt)}`}</td>
+            <td data-label={`Lohnkonto ${jahr}`}>
+              <a href={`/api/lohn/lohnkonto/${e.id}/${jahr}/pdf`} aria-label={`Lohnkonto ${jahr} von ${e.name} als PDF`}>
+                PDF
+              </a>{" "}
+              ·{" "}
+              <a href={`/api/lohn/lohnkonto/${e.id}/${jahr}/csv`} aria-label={`Lohnkonto ${jahr} von ${e.name} als CSV`}>
+                CSV
+              </a>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function MitarbeiterListe({ data }: { data: Data }) {
   // Einen Gesellschafter-Geschäftsführer gibt es nur in GmbH und UG
   const gesellschaft = isKapitalgesellschaft(Route.useRouteContext().rechtsform);
   const jahr = data.monat.year;
+  const [offen, setOffen] = useState(false);
+  const aktive = data.employees.filter((e) => !e.austritt || e.austritt >= data.today);
+  const fruehere = data.employees.filter((e) => e.austritt && e.austritt < data.today);
   return (
     <section className="card stack" aria-labelledby="mitarbeiter-heading">
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
@@ -183,50 +232,25 @@ function MitarbeiterListe({ data }: { data: Data }) {
       {data.employees.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
           Noch keine Mitarbeiter. Den ersten legst du mit „Mitarbeiter anlegen“ an, danach rechnest du jeden Monat mit „Monat abrechnen“ ab. Haben rechnet{" "}
-          Minijobs mit Pauschsteuer{gesellschaft && " und Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht"}. Lass sozialversicherungspflichtig
-          Beschäftigte extern abrechnen.
+          {gesellschaft && "Gesellschafter-Geschäftsführer ohne Sozialversicherung, "}Minijobs mit Pauschsteuer und, als Entwurf zum Gegenprüfen, Angestellte
+          mit festem Monatsgehalt und Sozialversicherung. Beispiel: eine Aushilfe im Minijob oder eine Angestellte mit 3.000 € brutto im Monat.
         </p>
       ) : (
-        <table className="report-table stack-table">
-          <thead>
-            <tr>
-              <th scope="col">Nr.</th>
-              <th scope="col">Name</th>
-              <th scope="col">Beschäftigung</th>
-              <th scope="col" className="num">
-                Monatsgehalt
-              </th>
-              <th scope="col">Zeitraum</th>
-              <th scope="col">Lohnkonto {jahr}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.employees.map((e) => (
-              <tr key={e.id}>
-                <td data-label="Nr.">{e.personalnummer}</td>
-                <th scope="row" data-label="Name">
-                  <Link to="/lohn/mitarbeiter/$id" params={{ id: e.id }}>
-                    {e.name}
-                  </Link>
-                </th>
-                <td data-label="Beschäftigung">{BESCHAEFTIGUNGSARTEN[e.art]}</td>
-                <td className="num" data-label="Monatsgehalt">
-                  {formatEuro(e.monatsgehalt)}
-                </td>
-                <td data-label="Zeitraum">{e.austritt ? `${formatDate(e.eintritt)} – ${formatDate(e.austritt)}` : `seit ${formatDate(e.eintritt)}`}</td>
-                <td data-label={`Lohnkonto ${jahr}`}>
-                  <a href={`/api/lohn/lohnkonto/${e.id}/${jahr}/pdf`} aria-label={`Lohnkonto ${jahr} von ${e.name} als PDF`}>
-                    PDF
-                  </a>{" "}
-                  ·{" "}
-                  <a href={`/api/lohn/lohnkonto/${e.id}/${jahr}/csv`} aria-label={`Lohnkonto ${jahr} von ${e.name} als CSV`}>
-                    CSV
-                  </a>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <>
+          {aktive.length > 0 && <MitarbeiterTabelle employees={aktive} jahr={jahr} />}
+          {aktive.length === 0 && (
+            <p className="muted" style={{ margin: 0 }}>
+              Zurzeit ist niemand beschäftigt.
+            </p>
+          )}
+          {fruehere.length > 0 && (
+            <Accordion inKarte>
+              <EinklappAbschnitt id="fruehere-mitarbeiter" titel="Frühere Mitarbeiter" kurz={String(fruehere.length)} offen={offen} onOffen={setOffen}>
+                <MitarbeiterTabelle employees={fruehere} jahr={jahr} />
+              </EinklappAbschnitt>
+            </Accordion>
+          )}
+        </>
       )}
     </section>
   );
@@ -249,7 +273,10 @@ function LohnPage() {
           und Lohnkonto aus. Die <Link to="/lohn/anmeldung">Lohnsteuer-Anmeldung</Link> geht über ELSTER ans Finanzamt. Die Zahlungen ordnest du im{" "}
           <Link to="/bank">Bankabgleich</Link> zu (Lohn/Gehalt, Lohnsteuer, SV-Beiträge). Meldungen an die Sozialversicherung übermittelt Haben nicht.
         </p>
+        <Jahreswechsel data={data} />
         <Abrechnen data={data} />
+        <MonatPruefen key={`pruefen-${data.monat.year}-${data.monat.month}`} data={data} />
+        <WasAnsteht data={data} />
         {data.monat.zeilen.map((z) => (
           <MitarbeiterMonat key={z.employee.id} zeile={z} />
         ))}

@@ -2,8 +2,8 @@ import { lohnsteuerbescheinigung, lstbFrist, lstbWerteGleich, type LstbAbrechnun
 import { lstbOhneSchnittstelle } from "@haben/elster";
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
-import { companyIssueSentences, loadCompany } from "../stammdaten/index.ts";
-import { ohneAlteEntwuerfe } from "./payroll.ts";
+import { companyIssueSentences, type loadCompany } from "../stammdaten/index.ts";
+import { lohnsteuerFirma } from "./lohnbetrieb.ts";
 
 /*
  * Stand der Lohnsteuerbescheinigungen (bescheinigung.ts): je Mitarbeiter und Jahr die Werte aus den festgeschriebenen
@@ -33,7 +33,7 @@ async function abrechnungenDesJahres(year: number, q: Db | Tx) {
     })
     .from(p)
     .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
-    .where(and(eq(p.year, year), isNull(schema.payslipCancellations.id), ohneAlteEntwuerfe()))
+    .where(and(eq(p.year, year), isNull(schema.payslipCancellations.id)))
     .orderBy(asc(p.month), asc(p.createdAt));
 }
 
@@ -128,7 +128,7 @@ export function firmenfehler(company: Awaited<ReturnType<typeof loadCompany>>): 
 
 /** Ein Jahr: Frist, ob ERiC es kann, was in den Firmendaten fehlt, und je Mitarbeiter der Stand */
 export async function lstbUebersicht(year: number, heute: string) {
-  const [company, mitarbeiter] = await Promise.all([loadCompany(), lstbMitarbeiter(year, heute)]);
+  const [company, mitarbeiter] = await Promise.all([lohnsteuerFirma(), lstbMitarbeiter(year, heute)]);
   return { year, frist: lstbFrist(year, company.bundesland), ohneSchnittstelle: lstbOhneSchnittstelle(year), firmenfehler: firmenfehler(company), mitarbeiter };
 }
 

@@ -1,1 +1,12 @@
-["0001_openbuch", "kundenportal_0001_links", "kundenportal_0002_annahme", "kundenportal_0003_online_zahlung"]
+[
+  "0001_openbuch",
+  "kontakte_0001_kontaktangaben",
+  "kontakte_0002_lieferanten",
+  "kontakte_0003_vorgang",
+  "kontakte_0004_datev_kontakt",
+  "lohn-kern_0001_stammdaten",
+  "lohn-kern_0002_einstellungen_audit",
+  "kundenportal_0001_links",
+  "kundenportal_0002_annahme",
+  "kundenportal_0003_online_zahlung"
+]

@@ -34,7 +34,7 @@ Wechsle im Checkout zum letzten Release-Tag, danach bringt `update` die Instanze
 
 ```sh
 cd ~/haben-werkzeug
-RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/Speicherstadt/haben/releases/latest)
+RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/codextde/openbuch/releases/latest)
 TAG=${RELEASE##*/}
 git fetch --depth 1 origin "refs/tags/$TAG" && git switch --detach FETCH_HEAD
 ```

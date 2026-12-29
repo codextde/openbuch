@@ -1,4 +1,4 @@
-import type { Cents, InvoiceDocumentType } from "@haben/core";
+import { anredeText, type Cents, type InvoiceDocumentType } from "@haben/core";
 import { authorData, recipientLines, senderLine } from "./anschrift.ts";
 import { companyFilename } from "./dateiname.ts";
 import { accountHolder, formatIban } from "./format.ts";
@@ -183,7 +183,7 @@ export function offeneRechnungenPdfData(doc: OffeneRechnungenDocument) {
     meta: [{ label: t.date_, value: datum }, ...(showsCustomerNumber(doc) ? [{ label: t.customerNumber, value: buyer.kundennummer! }] : [])],
     labels: templateLabels(t),
     columns: [...l.columns],
-    salutation: buyer.anrede?.trim() ? `${buyer.anrede.trim().replace(/,$/, "")},` : l.salutation,
+    salutation: anredeText(buyer, language) ? `${anredeText(buyer, language).replace(/,$/, "")},` : l.salutation,
     intro: l.intro(datum),
     rows: rechnungen.map((r) => ({
       label: `${invoiceKindTitle(t, r)} ${r.number}`,

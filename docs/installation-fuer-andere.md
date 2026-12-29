@@ -73,7 +73,7 @@ podman run --rm --network haben --env-file ~/.config/haben/haben.env \
   --secret haben-auth-secret,type=env,target=BETTER_AUTH_SECRET \
   --secret haben-encryption-key,type=env,target=HABEN_ENCRYPTION_KEY \
   -v haben-belege:/var/lib/haben/belege -v "$PWD/export:/export:Z" \
-  --entrypoint haben docker.io/tristanteu/haben:latest export /export
+  --entrypoint haben ghcr.io/codextde/openbuch:latest export /export
 podman unshare chown -R 0:0 export
 ```
 

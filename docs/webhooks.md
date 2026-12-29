@@ -32,7 +32,7 @@ Keine Ereignisse melden: Rechnungen und Belege aus einem Import oder Umzug, übe
 
 Wird eine übernommene Rechnung später in Haben bezahlt, meldet Haben `rechnung.zahlung` und `rechnung.bezahlt`, bei einem übernommenen offenen Beleg `beleg.bezahlt`.
 
-Änderst du die [Tags](kontakte.md#tags) an einem Kontakt und speicherst ihn, meldet Haben `kontakt.geaendert`. Einen Tag in den Einstellungen umzubenennen, zusammenzuführen oder zu löschen, meldet nichts. Brauchst du das, schreib ein [Issue](https://github.com/Speicherstadt/haben/issues).
+Änderst du die [Tags](kontakte.md#tags) an einem Kontakt und speicherst ihn, meldet Haben `kontakt.geaendert`. Einen Tag in den Einstellungen umzubenennen, zusammenzuführen oder zu löschen, meldet nichts. Brauchst du das, schreib ein [Issue](https://github.com/codextde/openbuch/issues).
 
 Innerhalb von `v1` kommen Ereignisse und Felder nur dazu: Namen, Felder und `data.url` ändern sich nicht. Ein Empfänger übergeht Arten und Felder, die er nicht kennt. Welche Arten deine Version kennt, steht in `/api/v1/openapi.json` beim Anlegen eines Webhooks.
 

@@ -7,7 +7,7 @@ description: >-
 
 # Erste Schritte
 
-Wie du Haben auf dem Server installierst, steht in [Installation](installation.md).
+Wie du Haben auf dem Server installierst, steht im [Schnellstart](schnellstart.md) und, von Hand, in [Installation](installation.md).
 
 ## Checkliste
 

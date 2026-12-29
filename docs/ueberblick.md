@@ -17,9 +17,9 @@ Den Rundgang in Bildern gibt die [Startseite](index.md). Hier der Einstieg je Be
 
     ---
 
-    Ohne eigenen Server oder selbst gehostet mit Docker Compose, auf Synology, Unraid und anderen Plattformen.
+    Mit einem Befehl, mit Docker Compose von Hand, auf Synology, Unraid und anderen Plattformen.
 
-    [Ohne eigenen Server](gehostet.md) · [Compose-Generator](compose-generator.md) · [Konfiguration](installation-konfiguration.md)
+    [Schnellstart](schnellstart.md) · [Compose-Generator](compose-generator.md) · [Konfiguration](installation-konfiguration.md)
 
 - :material-rocket-launch-outline:{ .lg .middle } **[Erste Schritte](einrichtung.md)**
 

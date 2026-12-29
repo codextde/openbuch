@@ -2,7 +2,7 @@ import { type Bundesland, MONTHS, monatsgrenzen, monthOfDate, monthsBetween, kal
 import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk } from "../../db/schema.ts";
-import { berechne, gebuchteAbrechnungen, ohneAlteEntwuerfe, type Employee } from "../lohn/index.ts";
+import { berechne, gebuchteAbrechnungen, ladeLohndaten, type Employee, type EmployeeRow, type Lohndaten, vermerkImMonat } from "../lohn/index.ts";
 import type { AbschlussHinweis } from "./abschluss.ts";
 
 type Abrechnung = { year: number; month: number; lockedAt: Date | null; storno: string | null; gebucht: boolean };
@@ -16,7 +16,8 @@ function rechenbar(e: Employee, year: number, month: number, land: Bundesland | 
   const { erster, letzter } = monatsgrenzen(year, month);
   if (e.eintritt > letzter || (e.austritt && e.austritt < erster)) return { ok: false, meldung: "Im Monat nicht beschäftigt." };
   if (!land) return { ok: false, meldung: "In den Firmendaten fehlt das Bundesland." };
-  const r = berechne(e, year, month, land);
+  // Die offene Frage nach Kindern ist schnell beantwortet und macht den Monat nicht extern
+  const r = berechne({ ...e, kinderUngeklaert: false }, year, month, land);
   return r.ok ? { ok: true } : { ok: false, meldung: r.meldung };
 }
 
@@ -36,7 +37,7 @@ function vermerkHinweis(name: string, v: LohnVermerk, monate: string[]): Abschlu
  * Entscheidung in #2120: https://github.com/Speicherstadt/haben/issues/2120#issuecomment-7258177268. Geprüft werden die
  * Monate des Wirtschaftsjahres (#2880); beim Kalenderjahr heißen sie „Monat 01“ bis „Monat 12“, sonst mit Jahr.
  */
-function hinweiseProPerson(e: Employee, wj: Wirtschaftsjahr, land: Bundesland | null, slips: Abrechnung[]): AbschlussHinweis[] {
+function hinweiseProPerson(e: EmployeeRow, wj: Wirtschaftsjahr, land: Bundesland | null, slips: Abrechnung[], daten: Lohndaten): AbschlussHinweis[] {
   // Auch stornierte Festschreibungen markieren den Beginn; ein Storno macht frühere Haben-Monate nicht extern.
   const beginn = Math.min(...slips.filter((p) => p.lockedAt).map(zeitraum));
   const fehlend: string[] = [];
@@ -50,16 +51,15 @@ function hinweiseProPerson(e: Employee, wj: Wirtschaftsjahr, land: Bundesland | 
   const imKalenderjahr = monate[0]?.month === 1;
   for (const { year, month } of monate) {
     const mm = imKalenderjahr ? String(month).padStart(2, "0") : `${String(month).padStart(2, "0")}/${year}`;
-    const monat = `${year}-${String(month).padStart(2, "0")}`;
     // Ohne gültige Haben-Abrechnung im Monat ersetzt der Vermerk die Sperre; Entwürfe und Ungebuchtes sperren weiter.
-    const vermerk = e.lohnVermerke.find((v) => v.von <= monat && (v.bis === null || monat <= v.bis));
+    const vermerk = vermerkImMonat(e, year, month);
     const vorhanden = slips.filter((p) => p.year === year && p.month === month);
     if (vorhanden.length) {
       const aktuell = vorhanden.filter((p) => !p.storno);
       if (aktuell.length === 0 && vermerk) vermerken(vermerk, mm);
       else if (aktuell.length === 0) {
         // Storno ohne Ersatz: sperrt nur, solange Haben den Monat rechnen kann (Entscheidung des Maintainers zu #2100)
-        const r = rechenbar(e, year, month, land);
+        const r = rechenbar(daten.imMonat(e, year, month), year, month, land);
         if (r.ok) fehlend.push(mm);
         else issues.push({ tone: "hinweis", text: `${name}, Monat ${mm}: storniert ohne Ersatz. ${r.meldung} Externe Abrechnung prüfen.` });
       } else if (aktuell.length !== 1 || !aktuell[0]?.lockedAt) fehlend.push(mm);
@@ -76,7 +76,7 @@ function hinweiseProPerson(e: Employee, wj: Wirtschaftsjahr, land: Bundesland | 
       extern.push(mm);
       continue;
     }
-    const r = rechenbar(e, year, month, land);
+    const r = rechenbar(daten.imMonat(e, year, month), year, month, land);
     if (r.ok) fehlend.push(mm);
     else issues.push({ tone: "hinweis", text: `${name}, Monat ${mm}: ${r.meldung} Externe Abrechnung prüfen.` });
   }
@@ -123,7 +123,6 @@ export async function lohnAbschlussHinweise(wj: Wirtschaftsjahr, land: Bundeslan
     .where(
       and(
         lte(p.year, kalenderjahr(wj.bis)),
-        ohneAlteEntwuerfe(),
         inArray(
           p.employeeId,
           employees.map((e) => e.id),
@@ -135,12 +134,17 @@ export async function lohnAbschlussHinweise(wj: Wirtschaftsjahr, land: Bundeslan
     slips.map((p) => p.id),
     q,
   );
+  const daten = await ladeLohndaten(
+    q,
+    employees.map((e) => e.id),
+  );
   return employees.flatMap((e) =>
     hinweiseProPerson(
       e,
       wj,
       land,
       slips.filter((p) => p.employeeId === e.id).map((p) => ({ ...p, gebucht: gebucht.has(p.id) })),
+      daten,
     ),
   );
 }

@@ -24,6 +24,7 @@ import {
 } from "../stammdaten/index.ts";
 import { saveFrequencyIn } from "../umsatzsteuer/index.ts";
 import { procedureDetailsSchema, putProcedureDetails } from "../verfahrensdoku/index.ts";
+import { kontaktangabenUebernehmen } from "./kontaktangaben.ts";
 import { readSettingsZip, type SettingsFile } from "./lesen.ts";
 import { nichtNeuMeldung, schonAngelegt } from "./neu.ts";
 
@@ -118,6 +119,7 @@ async function uebernehmen(tx: Tx, actor: string, datei: SettingsFile, today: st
   await einheitenUebernehmen(tx, datei.units);
   await artikelUebernehmen(tx, datei.articles);
   await kontakteUebernehmen(tx, actor, datei.contacts, datei.contactPersons, profile);
+  await kontaktangabenUebernehmen(tx, datei);
   await notizenUebernehmen(tx, actor, datei.contactNotes);
   await textbausteineUebernehmen(tx, datei.textBlocks, datei.version, profile);
   if (datei.company) await alteStandardEinleitungen(tx, datei.company);
