@@ -6,20 +6,32 @@
 /* Positionen: Hinweis auf geänderte Artikel, Artikel am Rand, Textbaustein unter einer Textzeile */
 .artikel-aenderungen { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
 .artikel-aenderungen > p { margin: 0; }
-.artikel-aenderungen > ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.artikel-aenderungen li { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.artikel-aenderungen > ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.artikel-aenderungen li { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .artikel-aenderungen > .actions { justify-content: flex-end; }
-.artikel-unterschiede { display: flex; flex-direction: column; gap: 2px; padding-left: 26px; overflow-wrap: anywhere; }
+.artikel-unterschiede { display: flex; flex-direction: column; gap: 4px; padding-left: 28px; overflow-wrap: anywhere; }
 .artikel-unterschiede s { color: var(--muted); }
-.artikel-unterschiede summary { cursor: pointer; }
 .artikel-text { white-space: pre-line; }
 .artikel-fassungen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 4px; }
 .artikel-fassungen > span { display: flex; flex-direction: column; }
-.artikel-feld { display: flex; flex-direction: column; gap: 2px; }
+.artikel-feld { display: flex; flex-direction: column; gap: 4px; }
 .form-dialog-seite { width: min(520px, 100vw); height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; border-width: 0 0 0 1px; border-radius: 0; }
 .artikel-notiz { flex: none; display: flex; flex-direction: column; margin: 0; padding: 12px var(--dialog-pad); border-bottom: 1px solid var(--line); white-space: pre-line; overflow-wrap: anywhere; }
 .line-row.line-text-row > .textzeile-baustein { grid-area: 2 / 1; justify-self: start; max-width: 100%; margin-top: 8px; }
 .serien-angleichen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .serien-auswahl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
-.serien-auswahl li, .serien-auswahl li > div { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
-.serien-position { padding-left: 26px; }
+.serien-auswahl li, .serien-auswahl li > div { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.serien-position { padding-left: 28px; }
+
+/* Zahlungsbedingungen und weitere Angaben zum Beleg */
+.bedingungen-liste { list-style: none; margin: 0; padding: 0; }
+.bedingungen-liste > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.bedingungen-liste > li:first-child { border-top: 0; }
+.bedingungen-liste > li > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.bedingung-beispiel { display: flex; flex-direction: column; gap: 4px; }
+.bedingung-beispiel b { font-weight: 500; }
+.vorgaenge > h2 { margin: 0; font-size: 14px; }
+.vorgaenge > ul { list-style: none; margin: 0; padding: 0; }
+.vorgaenge li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; overflow-wrap: anywhere; }
+.vorgaenge li + li { border-top: 1px solid var(--line); }
+.vorgaenge li > .btn { flex: none; }

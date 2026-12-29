@@ -12,6 +12,7 @@ export function Unterschiede({
   ...angleichung
 }: { alt: string; neu: string; currency: string } & Pick<Angleichung, "preis" | "bezeichnung" | "text">) {
   const { preis, bezeichnung, text } = angleichung;
+  const [textOffen, setTextOffen] = useState(false);
   return (
     <span className="artikel-unterschiede small">
       {preis && (
@@ -25,19 +26,24 @@ export function Unterschiede({
         </span>
       )}
       {text && (
-        <details>
-          <summary>Text geändert</summary>
-          <span className="artikel-fassungen">
-            <span>
-              <span className="muted">{alt}</span>
-              <span className="artikel-text">{text.alt || "ohne Text"}</span>
-            </span>
-            <span>
-              <span className="muted">{neu}</span>
-              <span className="artikel-text">{text.neu || "ohne Text"}</span>
-            </span>
+        <span>
+          Text geändert.{" "}
+          <button type="button" className="link-button" aria-expanded={textOffen} onClick={() => setTextOffen(!textOffen)}>
+            {textOffen ? "Fassungen ausblenden" : "Fassungen vergleichen"}
+          </button>
+        </span>
+      )}
+      {text && textOffen && (
+        <span className="artikel-fassungen">
+          <span>
+            <span className="muted">{alt}</span>
+            <span className="artikel-text">{text.alt || "ohne Text"}</span>
           </span>
-        </details>
+          <span>
+            <span className="muted">{neu}</span>
+            <span className="artikel-text">{text.neu || "ohne Text"}</span>
+          </span>
+        </span>
       )}
     </span>
   );

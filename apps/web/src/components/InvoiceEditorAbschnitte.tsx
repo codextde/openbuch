@@ -12,6 +12,7 @@ import { AttachmentsInEInvoiceField, InvoiceCurrencyFields, InvoiceVariantFields
 import { InvoicePaymentFields, InvoiceTaxFields } from "./InvoiceEditorFields.tsx";
 import { InvoiceFormatField } from "./InvoiceFormatField.tsx";
 import { OrderReferenceFields } from "./OrderReferenceFields.tsx";
+import { EditorTitel } from "../openbuch/belegangaben/Kopffelder.tsx";
 import { PropertyRetentionField } from "./PropertyRetentionField.tsx";
 import { Select } from "./Select.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
@@ -32,7 +33,7 @@ export function InvoiceEditorAbschnitte({ editor, anhaenge }: { editor: InvoiceE
   const kurz = abschnitteKurz(editor);
   return (
     <Accordion style={nachlauf ? { marginBottom: nachlauf } : undefined}>
-      {(!quote || bankverbindungen.length > 0) && (
+      {(!quote || editable || bankverbindungen.length > 0) && (
         <EinklappAbschnitt titel="Zahlung" kurz={kurz.zahlung} ebene={2} {...abschnitt("zahlung")}>
           <Raster>
             <InvoicePaymentFields editor={editor} />
@@ -61,8 +62,9 @@ export function InvoiceEditorAbschnitte({ editor, anhaenge }: { editor: InvoiceE
           />
         </Raster>
       </EinklappAbschnitt>
-      <EinklappAbschnitt titel={quote ? "Sprache" : "Rechnungsart, E-Rechnung und Sprache"} kurz={kurz.dokument} ebene={2} {...abschnitt("dokument")}>
+      <EinklappAbschnitt titel={quote ? "Titel und Sprache" : "Rechnungsart, E-Rechnung und Sprache"} kurz={kurz.dokument} ebene={2} {...abschnitt("dokument")}>
         <Raster>
+          <EditorTitel editor={editor} />
           <InvoiceVariantFields editor={editor} />
           {!quote && <InvoiceFormatField value={format} onChange={touch(setFormat)} style={{ gridColumn: "1 / -1" }} />}
           {!quote && <AttachmentsInEInvoiceField checked={attachmentsInEInvoice} onChange={touch(setAttachmentsInEInvoice)} />}
@@ -106,6 +108,7 @@ function abschnitteKurz(editor: InvoiceEditorModel): Record<Exclude<Abschnitt, "
       faellig: hasIssueDate ? dueDate : null,
       skonto: skonto.stufen.length > 0,
       factoring: paymentMethod === "ueberweisung" && !!editor.factoring,
+      bedingung: editor.bedingung,
     }),
     steuer: steuerKurz({
       behandlung: TAX_TREATMENTS[taxTreatment].kurz,
@@ -117,6 +120,7 @@ function abschnitteKurz(editor: InvoiceEditorModel): Record<Exclude<Abschnitt, "
     }),
     bezug: bezugKurz({ ...references, delivery: delivery.art !== "kunde" }),
     dokument: dokumentKurz({
+      titel: editor.angaben.title,
       art: kind === "rechnung" ? (variant ? VARIANT_TITLE[variant] : "Rechnung") : null,
       format: quote ? null : format,
       anhaengeImXml: !quote && attachmentsInEInvoice,

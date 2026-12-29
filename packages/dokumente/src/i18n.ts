@@ -13,8 +13,8 @@ import {
   type UnitLabel,
   kalenderjahr,
   datumDeutsch,
-  type ExactPrice,
 } from "@haben/core";
+import { exactMoney } from "./genauer-betrag.ts";
 import { LAUFEND } from "./i18n-laufend.ts";
 import { REFERENZ_TEXTE } from "./i18n-referenzen.ts";
 import type { InvoiceKind, InvoiceVariant } from "./types.ts";
@@ -196,7 +196,7 @@ export const TEXTS = {
     },
     money: (cents: Cents) => formatEuro(cents),
     /** Einzelpreis in Zehntausendsteln mit bis zu vier Nachkommastellen (exact-price.ts) */
-    exactMoney: (exact: ExactPrice) => exactMoney("de", "EUR")(exact),
+    exactMoney: exactMoney("de", "EUR"),
     rate: (rate: number) => formatRate(rate),
     quantity: (quantity: Millis, unit: string) => `${formatQuantity(quantity)} ${unit}`,
     note: (treatment: TaxTreatment, reason?: string | null) => treatmentNote(treatment, reason),
@@ -347,7 +347,7 @@ export const TEXTS = {
       return `${full[0]} – ${full[1]}`;
     },
     money: (cents: Cents) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" }).format(cents / 100),
-    exactMoney: (exact: ExactPrice) => exactMoney("en", "EUR")(exact),
+    exactMoney: exactMoney("en", "EUR"),
     rate: (rate: number) => `${rate / 100} %`,
     quantity: (quantity: Millis, unit: string) => {
       const value = quantity / 1000;
@@ -366,16 +366,6 @@ export const TEXTS = {
 } as const;
 
 export type Texts = (typeof TEXTS)[Language];
-
-function exactMoney(language: Language | undefined, currency: string) {
-  const format = new Intl.NumberFormat(language === "en" ? "en-GB" : "de-DE", {
-    style: "currency",
-    currency,
-    currencyDisplay: currency === "EUR" ? "symbol" : "code",
-    maximumFractionDigits: 4,
-  });
-  return (exact: ExactPrice) => format.format(exact / 10_000).replace(/\s/g, "\u00a0");
-}
 
 /** Belegart einer Rechnung wie im Kopf des PDFs: erhaltene Gutschrift, Abschlags- und Schlussrechnung vor der Art */
 export function invoiceKindTitle(

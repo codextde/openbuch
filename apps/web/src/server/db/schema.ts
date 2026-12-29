@@ -104,7 +104,7 @@ import {
   SERVICE_PERIOD_KEYS,
   type TaxRate,
 } from "@haben/core";
-import type { Artikelstand, DauerbelegBetrag, ExactPrice, LstbWerte, Rate } from "@haben/core";
+import type { Artikelstand, Belegbedingung, DauerbelegBetrag, ExactPrice, LstbWerte, Rate } from "@haben/core";
 import { geprueftesJsonb, gespeichertesMahnwesen, pauschalenDetails } from "./jsonb.ts";
 import { freitexte, positionsText, suchformSpalte, textebeneVektor } from "./volltext.ts";
 
@@ -2801,6 +2801,8 @@ export const quotes = pgTable(
 /** Gespeicherte Bestätigung; `quotePosition` je Zeile aus dem Angebot (#3182), fehlt ohne Angebot und bei älteren */
 export type StoredConfirmation = Omit<NumberedConfirmationDocument, "lines"> & {
   lines: (NumberedConfirmationDocument["lines"][number] & { quotePosition?: number })[];
+  /** Übernommene Zahlungsbedingung für die Rechnung daraus; auf dem Blatt steht `paymentTerms` */
+  paymentTerm?: Belegbedingung;
 };
 
 /**
@@ -3291,7 +3293,18 @@ export const articleDiscounts = pgTable(
 export const textBlockKinds = ["kopf", "fuss", "zeile"] as const;
 export type TextBlockKind = (typeof textBlockKinds)[number];
 /** Belegarten, für die ein Textbaustein Standard sein kann (#1494), die Mahnung je Stufe (#1678, mahnstufeStandard) */
-export const textBlockStandards = ["rechnung", "angebot", "auftragsbestaetigung", "lieferschein", "mahnstufe_1", "mahnstufe_2", "mahnstufe_3"] as const;
+/** „korrektur“, „storno“ und der Kopftext am Lieferschein kommen aus drizzle-openbuch (editor_0003) */
+export const textBlockStandards = [
+  "rechnung",
+  "angebot",
+  "auftragsbestaetigung",
+  "lieferschein",
+  "korrektur",
+  "storno",
+  "mahnstufe_1",
+  "mahnstufe_2",
+  "mahnstufe_3",
+] as const;
 export type TextBlockStandard = (typeof textBlockStandards)[number];
 
 /**

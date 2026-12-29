@@ -5,7 +5,6 @@ import {
   discountColumns,
   discountFromColumns,
   documentDiscountProblem,
-  exactField,
   invoiceDueDate,
   invoiceEditProblem,
   sortSkonto,
@@ -16,10 +15,10 @@ import {
   type UnitLabel,
   zahlungsVorgabe,
 } from "@haben/core";
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
-import { invoiceLineExtras, rechnungspositionen, storeLineExtras } from "../../db/openbuch/positionen.ts";
+import { insertInvoiceLines, lineExtrasOf, positionenDerRechnung } from "../../db/openbuch/positionen.ts";
 import {
   bankverbindungNachIban,
   contactPersonProblem,
@@ -32,6 +31,7 @@ import {
 import { allLines, assertDeductionsCovered, type DeductionOptions, type GezeigterAbzug } from "./advance-deductions.ts";
 import { lockInvoice, lockInvoices } from "./advance-vat.ts";
 import { attachmentFiles, removeFiles, unusedFiles } from "./attachments.ts";
+import { speichereRechnungsangaben } from "./belegangaben.ts";
 import { bankverbindungFuerEntwurf } from "./beleg-bankverbindung.ts";
 import { rechnungsentwurfMarkenprofil } from "./beleg-markenprofil.ts";
 import { draftRate, MAX_EURO_CENTS } from "./draft-rate.ts";
@@ -63,11 +63,7 @@ import { outgoingTaxColumns } from "./tax-details.ts";
  * Speichern. So bleiben sie wie in der Schlussrechnung außerhalb der Grundlage des Gesamtrabatts (discountBasis).
  */
 async function keptDeductions(tx: Tx, invoiceId: string): Promise<LineInput[]> {
-  const rows = await tx
-    .select(rechnungspositionen)
-    .from(schema.invoiceLines)
-    .where(eq(schema.invoiceLines.invoiceId, invoiceId))
-    .orderBy(asc(schema.invoiceLines.position));
+  const rows = await positionenDerRechnung(tx, invoiceId);
   return rows.flatMap((line) => (line.deductionOf ? [{ ...lineInputOf(line), deductionOf: line.deductionOf }] : []));
 }
 
@@ -79,9 +75,7 @@ export const lineInputOf = (line: InvoiceLine): LineInput => ({
   quantity: line.quantity,
   unit: line.unit as UnitLabel,
   unitPrice: line.unitPrice,
-  ...exactField(line),
-  articleId: line.articleId,
-  articleState: line.articleState,
+  ...lineExtrasOf(line),
   taxRate: line.taxRate as 1900 | 700 | 0,
   kost1Id: line.kost1Id,
   kost2Id: line.kost2Id,
@@ -104,14 +98,7 @@ async function storeLines(
 ) {
   const invoiceId = invoice.id;
   await tx.delete(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, invoiceId));
-  if (lines.length > 0) {
-    const l = schema.invoiceLines;
-    const stored = await tx
-      .insert(l)
-      .values(lineRows(invoice, lines, lineNets))
-      .returning({ id: l.id, position: l.position });
-    await storeLineExtras(tx, invoiceLineExtras, stored, lines);
-  }
+  if (lines.length > 0) await insertInvoiceLines(tx, lineRows(invoice, lines, lineNets), lines);
   await storeInvoiceTaxes(tx, invoiceId, taxes);
 }
 
@@ -269,6 +256,7 @@ export async function insertDraft(tx: Tx, draft: DraftInput, extra: DraftExtra =
     .returning();
   if (options.checkDeductions) assertDeductionsCovered({ variant: invoice!.variant, gross: calculation.totals.gross }, lines);
   await storeLines(tx, invoice!, lines, calculation, taxes);
+  await speichereRechnungsangaben(tx, invoice!, draft.extras, { neu: true });
   await syncQuoteBilling(tx, [invoice!.quoteId]);
   return invoice!;
 }
@@ -301,10 +289,7 @@ export async function updateDraft(actor: string, id: string, proposed: DraftInpu
     if (api === "ersetzen") await pruefeApiPositionen(tx, draft, replacesInvoiceId);
     await assertQuotesLocked(tx, quoteIds, [id, replacesInvoiceId], [proposed.quoteId]);
     const quoteId = await lockDraftReferences(tx, { ...proposed, replacesInvoiceId }, id, draft.kind);
-    const positionen =
-      api === "beibehalten"
-        ? await tx.select(rechnungspositionen).from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, id)).orderBy(asc(schema.invoiceLines.position))
-        : undefined;
+    const positionen = api === "beibehalten" ? await positionenDerRechnung(tx, id) : undefined;
     const letterheadProfileId = await rechnungsentwurfMarkenprofil(tx, proposed, proposed.letterheadProfileId, draft);
     const eingabe = {
       ...proposed,
@@ -361,6 +346,7 @@ export async function updateDraft(actor: string, id: string, proposed: DraftInpu
       .returning();
     if (apiAenderung) assertDeductionsCovered({ variant: updated!.variant, gross: calculation.totals.gross }, lines);
     await storeLines(tx, updated!, lines, calculation, taxes);
+    await speichereRechnungsangaben(tx, updated!, proposed.extras, { neu: false });
     // Bezug oder Rechnungsart geändert: das bisherige und das neue Angebot neu bewerten
     await syncQuoteBilling(tx, quoteIds);
     return { ...updated!, version: (await draftVersion(tx, "rechnung", id))! };

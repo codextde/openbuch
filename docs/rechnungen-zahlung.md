@@ -25,6 +25,16 @@ Das Zahlungsziel aus den [Firmendaten](einrichtung.md) gilt für Kunden ohne eig
 - **Im Entwurf änderbar:** Hast du das Zahlungsziel selbst eingetragen, bleibt es, wenn du danach den Kunden wechselst. Gespeicherte Entwürfe, Kopien und gespeicherte wiederkehrende Rechnungen behalten ihres. Soll eine gespeicherte Vorlage das neue Ziel bekommen, trägst du es dort ein; bis dahin misst Haben auch das Skonto an ihrem alten. Änderst du den Kontakt über den Stift im Entwurf, bleibt der Entwurf, wie er ist.
 - **Skonto des Kunden:** Hat der Kunde ein eigenes Zahlungsziel, darf keine seiner Skontostufen länger sein; Speichern nennt sonst die Stufe. Hat er keins, zeigt der Kontakt einen Hinweis, wenn eine Stufe länger ist als das Ziel aus den Einstellungen, denn dann entfällt sie auf neuen Rechnungen.
 
+### Zahlungsbedingungen mit Namen
+
+Unter **Einstellungen › Rechnungen › Zahlungsbedingungen** legst du Zahlungsziel, Skonto und auf Wunsch einen eigenen Satz unter einem Namen an, etwa „30 Tage netto, 8 Tage 2 %“. Du wählst sie am [Kontakt](kontakte.md), im Angebot, in der Auftragsbestätigung, in der Rechnung und in der Vorlage einer wiederkehrenden Rechnung; Zahlungsziel und Skonto füllen sich dann von selbst.
+
+- **Eigener Satz:** ersetzt auf dem Beleg den üblichen Zahlungssatz, je Sprache. Platzhalter wie das Datum der Fälligkeit fügst du unter dem Feld ein, darunter siehst du ein Beispiel. In der E-Rechnung bleiben Fälligkeit und Skonto maschinenlesbar, wie sie sind.
+- **Standard:** Eine Bedingung gilt für alle Kunden ohne eigene Angaben. Sie schreibt Zahlungsziel und Skonto in die Firmendaten; änderst du sie dort, gibt es keinen Standard mehr.
+- **Ändern:** Kontakte und Firmendaten mit dieser Bedingung ziehen mit. Belege und Vorlagen behalten, was sie übernommen haben. Trägst du im Beleg ein anderes Zahlungsziel oder Skonto ein, löst sich die Bedingung und mit ihr der eigene Satz.
+- **Archivieren:** Die Bedingung verschwindet aus der Auswahl. Kunden behalten Zahlungsziel und Skonto.
+- **Im Angebot** steht die Bedingung unter den Positionen, damit der Kunde sie vor dem Auftrag kennt. Rechnungen aus dem Angebot nehmen sie mit.
+
 ## Skonto
 
 Skonto ist ein Abzug, den der Kunde machen darf, wenn er früh zahlt, etwa 2 % bei Zahlung innerhalb von 10 Tagen. Im Rechnungseditor stehen unter dem Zahlungsziel bis zu drei **Skontostufen**, je mit **Skonto in %** (bis zu zwei Nachkommastellen) und **Frist in Tagen**. Neben jeder Stufe zeigt der Editor das Datum, den Skontobetrag und den Zahlbetrag. Mit **Skontostufe hinzufügen** kommt eine weitere Stufe dazu, das Kreuz entfernt eine; ohne Stufe hat die Rechnung kein Skonto.
@@ -71,6 +81,8 @@ Neben der Zahlungsaufforderung druckt Haben einen GiroCode, also einen EPC-QR-Co
 Läuft dein Konto nicht auf den Firmennamen, z. B. auf dich als Person, trag unter **Einstellungen › Firma** den **Kontoinhaber** ein. Die Bank deines Kunden vergleicht den Empfängernamen bei der Überweisung mit dem Inhaber des Kontos (Empfängerüberprüfung, seit Oktober 2025) und warnt sonst. Der Kontoinhaber steht auch in der Bankspalte der Fußzeile und in der E-Rechnung.
 
 Der Code steht nur auf Rechnungen in Euro mit Zahlbetrag und einer IBAN zum gewählten Zahlungskonto oder zum abweichenden Zahlungsempfänger. Stornorechnungen und Korrekturen bekommen keinen, Rechnungen per [Lastschrift](#lastschrift) auch nicht. Mahnungen tragen den Code über den offenen Gesamtbetrag samt Gebühren und Zinsen. Im [Entwurfs-PDF](rechnungen.md#entwurf-als-pdf) steht an seiner Stelle ein Platzhalter.
+
+**Ohne QR-Code:** Unter **Zahlung** im Editor schaltest du **GiroCode für die Banking-App** und **Zahlungslink aus den Firmendaten** für eine Rechnung ab. OpenBuch merkt sich die Wahl für den nächsten Beleg an diesen Kunden; sie steht auch am [Kontakt](kontakte.md) unter **Weitere Angaben**.
 
 ## Zahlungslink
 

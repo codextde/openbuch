@@ -21,7 +21,9 @@ import { documentDeliveryAddress } from "./delivery-address.ts";
 import { documentReferences, type ReferenceColumns } from "./order-references.ts";
 import type { SelectedQuantity } from "./confirmation-selection.ts";
 import { quoteDocumentFor } from "./quote-document.ts";
+import { fortgefuehrteTexte } from "./texte-fortfuehren.ts";
 import { today } from "../../today.ts";
+import { angebotsangaben, bestaetigungsangaben } from "./belegangaben.ts";
 import { belegSaetze } from "./beleg-markenprofil.ts";
 import { angebotMitPlatzhaltern, mitVorlage } from "./beleg-platzhalter.ts";
 
@@ -63,14 +65,15 @@ function confirmationSeller(seller: Seller, company: Company): Seller {
  */
 export async function confirmationQuoteDocument(q: Db | Tx, { quote, lines, choices }: AcceptedQuote, company: Company, selection?: SelectedQuantity[]) {
   const standard = await standardTexte("auftragsbestaetigung", quote.seller.profil?.id, q);
-  const texte = mitVorlage(quote);
+  const texte = await fortgefuehrteTexte(mitVorlage(quote), "auftragsbestaetigung", quote.seller.profil?.id, q);
   const mitStandard = { intro: texte.intro || standard.kopf, note: texte.note || standard.fuss };
   const buyer = await withCurrentBuyer(q, quote.buyer, quote.contactId);
-  return quoteDocumentFor({ ...quote, ...mitStandard }, lines, confirmationSeller(quote.seller, company), buyer, quote.number, {
+  const doc = quoteDocumentFor({ ...quote, ...mitStandard }, lines, confirmationSeller(quote.seller, company), buyer, quote.number, {
     choices,
     withPlan: quote.paymentPlanInConfirmation,
     selection,
   });
+  return { ...doc, ...bestaetigungsangaben(await angebotsangaben(q, quote.id), quote.language) };
 }
 
 /** Auftragsbestätigung auf Abruf zum angenommenen Angebot, datiert auf die Annahme */

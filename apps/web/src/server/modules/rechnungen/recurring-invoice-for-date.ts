@@ -1,5 +1,6 @@
 import { exactField, fillPlaceholders, invoiceServicePeriod, type ServicePeriodMode, type SkontoStufe, type UnitLabel } from "@haben/core";
 import { referenzWerte } from "../../../lib/referenzen.ts";
+import { geregelteAngaben, type Vorlagenangaben } from "./belegangaben.ts";
 import { lineLayout } from "./draft-line.ts";
 import type { ReferenceColumns } from "./order-references.ts";
 import type { RecurringInvoice } from "./recurring.ts";
@@ -24,7 +25,13 @@ export type RechnungsVorlage = Pick<
   | "lines"
   | "recurrence"
   | "servicePeriod"
-> & { contactId: string | null };
+> & {
+  contactId: string | null;
+  /** Fehlt in der Vorschau, solange die Vorlage nicht gespeichert ist */
+  id?: string;
+  /** Aus dem Formular; sonst gelten die gespeicherten */
+  extras?: Partial<Vorlagenangaben> | undefined;
+};
 
 /**
  * Rechnung zu einem Termin: Leistungszeitraum und Platzhalter aus der Vorlage. Sprache und Skonto kommen wie beim
@@ -57,6 +64,7 @@ export function invoiceForDate(
     exemptionReason: recurring.exemptionReason,
     taxDetails: recurring.taxDetails,
     priceMode: recurring.priceMode,
+    extras: geregelteAngaben(recurring.extras ?? {}),
     language,
     paymentMethod: recurring.paymentMethod,
     sepaMandateId,

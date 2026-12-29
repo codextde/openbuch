@@ -405,7 +405,7 @@ test("Rechnungseditor: Kunde und Datum stehen schon vor der Hydrierung richtig, 
 test("Angebotseditor: Abschnitte und Zahlungsplan stehen zu, der Gesamtrabatt in den Summen, die Überschrift nennt das Gesetzte (#2457, #355)", async () => {
   await go("/angebote/neu");
   for (const name of [...ANGEBOT_ABSCHNITTE, "Zahlungsplan"]) await abschnittOffen(name, false);
-  await expect(editorAbschnittKopf(page, "Sprache")).toContainText("Deutsch");
+  await expect(editorAbschnittKopf(page, "Titel und Sprache")).toContainText("Deutsch");
   await expect(editorAbschnittKopf(page, "Steuer und Währung")).toContainText("Inland: Regulär (19 %, 7 % oder 0 %)");
   // Ein Angebot hat weder E-Rechnungsformat noch Rechnungsart; EUR als Vorgabe steht nicht in der Überschrift
   for (const name of ANGEBOT_ABSCHNITTE) await expect(editorAbschnittKopf(page, name)).not.toContainText(/EUR|ZUGFeRD|Rechnung/);

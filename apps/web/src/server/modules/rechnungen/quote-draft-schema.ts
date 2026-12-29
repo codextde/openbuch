@@ -18,6 +18,7 @@ import {
 import { z } from "zod";
 import type { schema } from "../../db/index.ts";
 import type { LineExtras } from "../../db/openbuch/positionen.ts";
+import { angebotsangabenSchema } from "./belegangaben-schema.ts";
 import { arbeitsanteilIssues, quoteDraftLineSchema } from "./draft-line.ts";
 import { currencyFieldSchema, effectivePriceMode } from "./draft-schema.ts";
 import { quotePlanCurrencyIssue } from "./quote-currency.ts";
@@ -41,6 +42,8 @@ export const quoteDraftSchema = z
     bankverbindungId: z.uuid().nullable().optional(),
     /** Markenprofil (#245); null = Standardprofil, fehlt = bisheriges bzw. das des Kontakts (markenprofilFuerEntwurf) */
     letterheadProfileId: z.uuid().nullable().optional(),
+    /** Zahlungsbedingung, Titel und weitere Angaben von OpenBuch (belegangaben.ts); fehlt = Vorgabe des Kunden bzw. bisherige */
+    extras: angebotsangabenSchema.optional(),
     issueDate: isoDate,
     validUntil: isoDate,
     serviceFrom: isoDate.nullable(),

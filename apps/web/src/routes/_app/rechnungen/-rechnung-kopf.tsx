@@ -26,12 +26,12 @@ export function RechnungKopf({
       <div className="page-head">
         <div>
           <div className="eyebrow">
-            <Link to="/rechnungen">Rechnungen</Link> › {titleOf(invoice)}
+            <Link to="/rechnungen">Rechnungen</Link> › {titleOf(data)}
           </div>
           {/* Status neben, nicht in der Überschrift: der Titel bleibt „Rechnung 2026-001“ */}
           <div className="title-with-status">
             <h1>
-              {titleOf(invoice)} {invoice.number}
+              {titleOf(data)} {invoice.number}
             </h1>
             {data.statusFacts && <InvoiceStatus invoice={data.statusFacts} />}
           </div>

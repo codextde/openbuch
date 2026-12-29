@@ -15,6 +15,7 @@ import { withActor } from "../../db/actor.ts";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { DeliveryNoteLineRef } from "../../db/schema.ts";
 import { assertKnownUnit, deliveryAddressSchema, loadCompany, standardTexte, UnitError } from "../stammdaten/index.ts";
+import { setzeLieferscheinEinleitung } from "../../db/openbuch/lieferscheine.ts";
 import { DeliveryNoteError } from "./delivery-note-error.ts";
 import { vorhandenZurReferenz } from "./delivery-note-reference.ts";
 import type { ExternalReference } from "./external-reference.ts";
@@ -55,6 +56,8 @@ export const freeDeliveryNoteDraftSchema = z
     issueDate: date,
     deliveryDate: date,
     note: z.string().max(DELIVERY_NOTE_FOOTER_MAX),
+    /** Einleitung über den Positionen; fehlt = bleibt */
+    intro: z.string().max(DELIVERY_NOTE_FOOTER_MAX).optional(),
     /** null = die des Empfängers */
     deliveryAddress: deliveryAddressSchema.nullable(),
     /** Kunde aus den Kontakten oder `recipient`; beide null, solange noch keiner gewählt ist */
@@ -157,7 +160,7 @@ export async function createInvoiceDeliveryNoteDraft(
       (await tx.select().from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, invoiceId)).orderBy(asc(schema.invoiceLines.position))).filter(
         (line) => !line.deductionOf,
       );
-    const { fuss } = await standardTexte("lieferschein", invoice.seller.profil?.id, tx);
+    const { kopf, fuss } = await standardTexte("lieferschein", invoice.seller.profil?.id, tx);
     const [row] = await tx
       .insert(schema.deliveryNoteDrafts)
       .values({
@@ -171,6 +174,7 @@ export async function createInvoiceDeliveryNoteDraft(
         ...(reference ?? {}),
       })
       .returning({ id: schema.deliveryNoteDrafts.id });
+    await setzeLieferscheinEinleitung(tx, row!.id, kopf);
     return { id: row!.id, created: true };
   });
 }

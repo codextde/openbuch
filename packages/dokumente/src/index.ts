@@ -16,6 +16,7 @@ export {
   type BelegtextSlug,
   type BelegtextSprache,
 } from "./belegtexte.ts";
+export { bedingungAufAngebot, bedingungAufRechnung, bedingungBeispiel } from "./zahlungsbedingung.ts";
 export { companyFilename, invoiceFilename, namePart, type InvoiceFileFacts } from "./dateiname.ts";
 export { embedsInPdf } from "./typst-compiler.ts";
 export { isPrintable } from "./printable-text.ts";

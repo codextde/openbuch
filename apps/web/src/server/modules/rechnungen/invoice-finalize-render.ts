@@ -4,6 +4,7 @@ import type { openBooks } from "../buchhaltung/index.ts";
 import { loadLetterhead, loadUnitCodes, withCustomLayout } from "../stammdaten/index.ts";
 import { deductedRefs } from "./advance-deductions.ts";
 import { belegSaetze } from "./beleg-markenprofil.ts";
+import { rechnungsangaben } from "./belegangaben.ts";
 import { rechnungMitPlatzhaltern } from "./beleg-platzhalter.ts";
 import { withDeliveryNoteText } from "./delivery-note-text.ts";
 import { eRechnungZuGross } from "./e-rechnung-groesse.ts";
@@ -48,6 +49,7 @@ export async function renderFinal(
       await loadUnitCodes(tx),
     ),
     await belegSaetze(tx, company, { ...invoice, seller }),
+    await rechnungsangaben(tx, invoice.id),
   );
   // Gestaltung des Markenprofils, das der Verkäufer nennt (#245)
   const letterhead = await loadLetterhead(tx, seller.profil?.id ?? invoice.letterheadProfileId);

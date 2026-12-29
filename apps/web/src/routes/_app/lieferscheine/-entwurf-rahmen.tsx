@@ -45,13 +45,14 @@ export function useDraftHeader(data: Detail) {
   const [issueDate, setIssueDate] = useState(data.issueDate);
   const [deliveryDate, setDeliveryDate] = useState(data.deliveryDate);
   const [note, setNote] = useState(data.note);
+  const [intro, setIntro] = useState(data.intro);
   return {
-    ...{ issueDate, setIssueDate, deliveryDate, setDeliveryDate, note, setNote },
+    ...{ issueDate, setIssueDate, deliveryDate, setDeliveryDate, note, setNote, intro, setIntro },
     errors: {
       issueDate: datumFehler(issueDate, ERSTES_DATUM, LETZTES_DATUM),
       deliveryDate: datumFehler(deliveryDate, ERSTES_DATUM, LETZTES_DATUM),
     } satisfies Record<HeaderKey, string | null>,
-    values: () => ({ issueDate, deliveryDate, note }),
+    values: () => ({ issueDate, deliveryDate, note, intro }),
   };
 }
 
@@ -295,6 +296,7 @@ export function DraftFrame<K extends string>(props: {
 function DraftCards<K extends string>(props: Parameters<typeof DraftFrame<K>>[0]) {
   const { data, header, check } = props;
   const [footerOpen, setFooterOpen] = useState(header.note !== "");
+  const [introOpen, setIntroOpen] = useState(header.intro !== "");
   return (
     <>
       <section className="card" aria-labelledby="lieferscheindaten">
@@ -314,8 +316,19 @@ function DraftCards<K extends string>(props: Parameters<typeof DraftFrame<K>>[0]
       </section>
       <section className="card" aria-labelledby="lieferschein-positionen">
         <h2 id="lieferschein-positionen">Positionen</h2>
+        {/* Einleitung und Fußtext wie in Rechnung und Auftragsbestätigung, nur ohne Platzhalter */}
+        <BelegText
+          art="kopf"
+          offen={introOpen}
+          onOeffnen={() => setIntroOpen(true)}
+          value={header.intro}
+          onChange={header.setIntro}
+          blocks={data.textBlocks}
+          contactId={props.contactId}
+          placeholders={[]}
+          maxLength={DELIVERY_NOTE_FOOTER_MAX}
+        />
         {props.lines}
-        {/* Fußtext wie in Rechnung und Auftragsbestätigung; einen Kopftext hat der Lieferschein nicht, Platzhalter auch nicht */}
         <BelegText
           art="fuss"
           label="Fußtext unter den Positionen"

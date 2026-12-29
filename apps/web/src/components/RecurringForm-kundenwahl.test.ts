@@ -25,6 +25,8 @@ const laufzeit = vi.hoisted(() => {
     },
   };
 });
+vi.mock("../openbuch/positionen/ArtikelAnPosition.tsx", () => ({ useArtikelAnPosition: () => ({ aktionen: () => [], dialoge: null }) }));
+vi.mock("../server/functions/openbuch-belegstand.ts", () => ({ getKontaktaenderungen: vi.fn() }));
 vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
   useState: laufzeit.useState,
@@ -40,6 +42,7 @@ vi.mock("../server/functions/bankverbindungen.ts", () => ({ getBankverbindungAus
 vi.mock("../server/functions/company.ts", () => ({ getKontaktVorgaben: vi.fn() }));
 vi.mock("../server/functions/markenprofile.ts", () => ({ getMarkenprofilAuswahl: vi.fn() }));
 vi.mock("./InvoiceAttachments.tsx", () => ({ InvoiceAttachments: () => null }));
+vi.mock("../server/functions/openbuch-zahlungsbedingungen.ts", () => ({ saveZahlungsbedingung: vi.fn() }));
 vi.mock("../server/functions/recurring.ts", () => ({ renderRecurringPreview: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({ useRouter: () => ({ invalidate: async () => {} }), Link: () => null }));

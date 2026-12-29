@@ -498,7 +498,7 @@ test("Artikel auf Englisch: Rechnung und Angebot auf Englisch nehmen die englisc
   await expect(bezeichnungFeld(page, 3)).toHaveValue("Beratung Softwarearchitektur");
 
   await go("/angebote/neu");
-  await editorAbschnittOeffnen(page, "Sprache");
+  await editorAbschnittOeffnen(page, "Titel und Sprache");
   // Der Abschnitt heißt wie das Feld: über die Rolle nur die Auswahl
   await pickOption(page.getByRole("combobox", { name: "Sprache", exact: true }), "Englisch");
   await artikelEinfuegen(page, "Schulung");

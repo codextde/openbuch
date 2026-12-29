@@ -16,6 +16,7 @@ import {
 } from "@haben/core";
 import { z } from "zod";
 import { today } from "../../today.ts";
+import { rechnungsangabenSchema } from "./belegangaben-schema.ts";
 import { arbeitsanteilIssues, invoiceDraftLineSchema } from "./draft-line.ts";
 import { referenceFieldsSchema } from "./order-references.ts";
 import { deliveryAddressField } from "./delivery-address.ts";
@@ -117,6 +118,8 @@ export const draftSchema = z
     bankverbindungId: z.uuid().nullable().optional(),
     /** Markenprofil (#245); null = Standardprofil, fehlt = bisheriges bzw. das des Kontakts (markenprofilFuerEntwurf) */
     letterheadProfileId: z.uuid().nullable().optional(),
+    /** Zahlungsbedingung, Titel und weitere Angaben von OpenBuch (belegangaben.ts); fehlt = Vorgabe des Kunden bzw. bisherige */
+    extras: rechnungsangabenSchema.optional(),
   })
   .refine((d) => !d.serviceFrom || !d.serviceTo || d.serviceFrom <= d.serviceTo, {
     message: "Leistungszeitraum endet vor seinem Beginn",

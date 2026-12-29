@@ -5,6 +5,7 @@ import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { rechnungspositionen } from "../../db/openbuch/positionen.ts";
 import { prepareCostCenterCodes } from "../kostenstellen/index.ts";
+import { standardTexte } from "../stammdaten/index.ts";
 import { melden } from "../webhooks/index.ts";
 import { lockInvoice } from "./advance-vat.ts";
 import { remainingLines } from "./correction-remainder.ts";
@@ -148,6 +149,7 @@ export async function cancelInvoice(actor: string, id: string, today: string): P
     // Alle Konten vor dem ersten Storno: Ab dessen Audit-Eintrag sperrte das zweite Konto zu spät (#4361)
     await sperreEigeneKonten(tx, [...lines, ...correctionLines]);
     const stornoOf = async (target: Invoice, targetLines: InvoiceLine[]) => {
+      const { kopf: intro, fuss: note } = await standardTexte("storno", target.seller?.profil?.id, tx);
       const draft = await insertDraft(
         tx,
         {
@@ -157,7 +159,8 @@ export async function cancelInvoice(actor: string, id: string, today: string): P
           serviceTo: target.serviceTo,
           paymentTermDays: 0,
           format: target.format,
-          note: "",
+          intro,
+          note,
           propertyRetention: target.propertyRetention,
           groupedNumbering: target.groupedNumbering,
           // Storno und Korrektur beziehen sich auf dieselbe Bestellung und Lieferung wie die Rechnung (#389, #913)
@@ -206,6 +209,7 @@ export async function createCorrection(actor: string, id: string, today: string,
     if (lines.some((line) => line.kaution)) throw new InvoiceError(`${KORREKTUR_MIT_KAUTION}.`);
     const items =
       selection?.kind === "rest" ? { lines: await remainingLines(invoice, tx), discount: null } : correctionItems(invoice, lines, selection?.lineIds);
+    const { kopf: intro, fuss: note } = await standardTexte("korrektur", invoice.seller?.profil?.id, tx);
     const draft = await insertDraft(
       tx,
       {
@@ -215,7 +219,8 @@ export async function createCorrection(actor: string, id: string, today: string,
         serviceTo: invoice.serviceTo,
         paymentTermDays: 0,
         format: invoice.format,
-        note: "",
+        intro,
+        note,
         propertyRetention: invoice.propertyRetention,
         groupedNumbering: invoice.groupedNumbering,
         // Die Anhänge kommen mit, ob sie ins XML gehen, auch

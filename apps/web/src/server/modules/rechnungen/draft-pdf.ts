@@ -15,6 +15,7 @@ import { timesheetEntries } from "./stundennachweis.ts";
 import { quoteDocumentFor } from "./quote-document.ts";
 import { withLineImages } from "./quote-images.ts";
 import { getQuote } from "./quotes-read.ts";
+import { angebotsangaben, rechnungsangaben } from "./belegangaben.ts";
 import { belegSaetze } from "./beleg-markenprofil.ts";
 import { angebotMitPlatzhaltern, rechnungMitPlatzhaltern } from "./beleg-platzhalter.ts";
 
@@ -63,6 +64,7 @@ export async function invoiceDraftPdf(id: string, optionen: { ibanGekuerzt?: boo
       await loadUnitCodes(),
     ),
     await belegSaetze(db, company, invoice),
+    await rechnungsangaben(db, invoice.id),
   );
   return withCustomLayout("rechnung", await loadLetterhead(db, invoice.letterheadProfileId), (letterhead) => renderInvoiceDraftPdf({ ...doc, ...letterhead }));
 }
@@ -105,6 +107,7 @@ export async function quoteDraftPdf(id: string): Promise<DraftPdf | null> {
       data.lines,
     ),
     await belegSaetze(db, company, data.quote),
+    await angebotsangaben(db, id),
   );
   return withCustomLayout("angebot", await loadLetterhead(db, data.quote.letterheadProfileId), (letterhead) => buildQuoteDraftPdf({ ...doc, ...letterhead }));
 }

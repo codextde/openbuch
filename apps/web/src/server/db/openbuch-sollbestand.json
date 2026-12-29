@@ -10,6 +10,41 @@
         "function": "public.haben_openbuch_article_price()"
       },
       {
+        "table": "public.company",
+        "name": "openbuch_company_payment_term",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_company_payment_term AFTER UPDATE OF payment_term_days, skonto ON public.company FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_company_payment_term()",
+        "function": "public.haben_openbuch_company_payment_term()"
+      },
+      {
+        "table": "public.contacts",
+        "name": "openbuch_contacts_payment_term",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_contacts_payment_term BEFORE INSERT OR UPDATE ON public.contacts FOR EACH ROW WHEN ((new.payment_term_id IS NOT NULL)) EXECUTE FUNCTION public.haben_openbuch_contact_payment_term()",
+        "function": "public.haben_openbuch_contact_payment_term()"
+      },
+      {
+        "table": "public.openbuch_invoice_extras",
+        "name": "openbuch_invoice_extras_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_invoice_extras_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_invoice_extras FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_invoice_extras",
+        "name": "openbuch_invoice_extras_locked",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_invoice_extras_locked BEFORE INSERT OR DELETE OR UPDATE ON public.openbuch_invoice_extras FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_invoice_extra_guard()",
+        "function": "public.haben_openbuch_invoice_extra_guard()"
+      },
+      {
+        "table": "public.openbuch_invoice_extras",
+        "name": "openbuch_invoice_extras_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_invoice_extras_no_truncate BEFORE TRUNCATE ON public.openbuch_invoice_extras FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_invoice_line_extras",
         "name": "openbuch_invoice_line_extras_audit",
         "enabled": "O",
@@ -28,6 +63,41 @@
         "name": "openbuch_invoice_line_extras_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_invoice_line_extras_no_truncate BEFORE TRUNCATE ON public.openbuch_invoice_line_extras FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_payment_terms",
+        "name": "openbuch_payment_terms_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_payment_terms_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_payment_terms FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_payment_terms",
+        "name": "openbuch_payment_terms_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_payment_terms_no_truncate BEFORE TRUNCATE ON public.openbuch_payment_terms FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_quote_extras",
+        "name": "openbuch_quote_extras_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_quote_extras_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_quote_extras FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_quote_extras",
+        "name": "openbuch_quote_extras_locked",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_quote_extras_locked BEFORE INSERT OR DELETE OR UPDATE ON public.openbuch_quote_extras FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_quote_extra_guard()",
+        "function": "public.haben_openbuch_quote_extra_guard()"
+      },
+      {
+        "table": "public.openbuch_quote_extras",
+        "name": "openbuch_quote_extras_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_quote_extras_no_truncate BEFORE TRUNCATE ON public.openbuch_quote_extras FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -65,12 +135,44 @@
         "definitionHash": "1195a140a864f1963c68e531a1364be0d13cfbd45cca85704921c0e235565f20"
       },
       {
+        "name": "public.haben_openbuch_company_payment_term()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "6a8ca23735c3a35753663f9d207577fb44c8e8970ce9344c78461c3db256aee3",
+        "definitionHash": "aa42b02760d276a07ee212f41a6cf767e0465f16cf74b25f37ef6f23ea8f4b31"
+      },
+      {
+        "name": "public.haben_openbuch_contact_payment_term()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "0f46e898e6717144dcff7d8fcfaada98a35bb9e0a9da2328ac838675bad65101",
+        "definitionHash": "931f14396f7f17290e1c6ccfd0fa5bc716a0ba5a1be04ddb63e88be5083dc7fb"
+      },
+      {
+        "name": "public.haben_openbuch_invoice_extra_guard()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "375a1ff442c52fd769bb46702cfee56c0c91b78d8cbcd83d14050f4844efd4fa",
+        "definitionHash": "e4117d1b17fedc3a2cd16d56427bb0c8b29e8ef2d42aa4dadb7c84309f80423c"
+      },
+      {
         "name": "public.haben_openbuch_invoice_line_extra_guard()",
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
         "sourceHash": "f105cb3b235454add84b109784191059f8dcb1d5b0dbfcc85c6b6f52d2fb46a0",
         "definitionHash": "4be4b15a38218a7271cb53086acd92bf0a89a3c776ba695dbe251f83bbdef14f"
+      },
+      {
+        "name": "public.haben_openbuch_quote_extra_guard()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "57c9686499e4642c005bbd6128a3ff4d8689ce1fc22a16f94a5b52a51470dc59",
+        "definitionHash": "b05527c9ec76b22584198affb2d80a1295d48fcce05c4bab154486e2bcb5ae29"
       },
       {
         "name": "public.haben_openbuch_quote_line_extra_guard()",

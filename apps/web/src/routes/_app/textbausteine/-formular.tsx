@@ -24,6 +24,8 @@ export const STANDARD_LABEL = {
   angebot: "Angebote",
   auftragsbestaetigung: "Auftragsbestätigungen",
   lieferschein: "Lieferscheine",
+  korrektur: "Rechnungskorrekturen",
+  storno: "Stornorechnungen",
   mahnstufe_1: `Mahnungen: ${DUNNING_LEVELS[1].label}`,
   mahnstufe_2: `Mahnungen: ${DUNNING_LEVELS[2].label}`,
   mahnstufe_3: `Mahnungen: ${DUNNING_LEVELS[3].label}`,
@@ -115,7 +117,7 @@ export function TextBlockForm({
         <PlaceholderField
           label="Text"
           placeholders={PLACEHOLDERS}
-          hint="In Rechnung und Angebot siehst du die Werte in der Vorschau. In Mahnungen gelten {ansprechpartner} und {kundennummer}, in wiederkehrenden Rechnungen gibt es zusätzliche Platzhalter."
+          hint="In Rechnung und Angebot siehst du die Werte in der Vorschau. In Mahnungen gelten {ansprechpartner} und {kundennummer}, im Lieferschein keine Platzhalter, in wiederkehrenden Rechnungen gibt es zusätzliche."
           style={{ gridColumn: "1 / -1" }}
         >
           {(control) => <FormattedTextarea {...control} name="text" rows={5} defaultValue={block?.text ?? ""} maxLength={2000} required />}
@@ -128,7 +130,7 @@ export function TextBlockForm({
         {kind !== "zeile" && (
           <Field
             label="Standard für"
-            hint="Füllt neue Belege dieser Art vor: ein Kopftext die Einleitung, ein Fußtext den Hinweis (bei der Mahnung den Schlusstext, je Stufe eigens; beim Lieferschein nur ein Fußtext). Ein neuer Standard löst den bisherigen derselben Art ab; ein Standard gilt für alle Kunden."
+            hint="Füllt neue Belege dieser Art vor: ein Kopftext die Einleitung, ein Fußtext den Hinweis (bei der Mahnung den Schlusstext, je Stufe eigens). Ein neuer Standard löst den bisherigen derselben Art ab; ein Standard gilt für alle Kunden."
             style={{ gridColumn: "1 / -1" }}
           >
             {(control) => (

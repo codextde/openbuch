@@ -1,4 +1,5 @@
 import { BELEG_POSITIONEN_MAX } from "../../lib/belegpositionsgrenze.ts";
+import { belegbedingungSchema } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
@@ -16,7 +17,15 @@ import {
   orderConfirmationCount,
   orderConfirmationInputSchema,
 } from "../modules/rechnungen/index.ts";
-import { editorArticles, listContactChoices, listTextBlocks, listUnits, loadCompany, standardTexte } from "../modules/stammdaten/index.ts";
+import {
+  belegvorgaben,
+  editorArticles,
+  listCustomerChoicesWithTerms,
+  listTextBlocks,
+  listUnits,
+  loadCompany,
+  standardTexte,
+} from "../modules/stammdaten/index.ts";
 import { today } from "../today.ts";
 import { detailId } from "./schemas.ts";
 
@@ -40,19 +49,20 @@ export const getNewOrderConfirmation = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const base = { issueDate: today() };
     if (data) return { ...base, quote: await confirmationQuotePreview(data), direct: null };
-    const [contacts, units, { kleinunternehmer }, texts, textBlocks, articles] = await Promise.all([
-      listContactChoices("kunde"),
+    const [contacts, units, { kleinunternehmer }, texts, textBlocks, articles, vorgaben] = await Promise.all([
+      listCustomerChoicesWithTerms(),
       listUnits(),
       loadCompany(),
       // Ohne Angebot gilt das Standardprofil (#245), wie beim Festschreiben
       standardTexte("auftragsbestaetigung", null),
       listTextBlocks(),
       editorArticles(),
+      belegvorgaben(),
     ]);
     return {
       ...base,
       quote: null,
-      direct: { contacts, articles, units: units.filter((u) => !u.archivedAt).map((u) => u.label), kleinunternehmer, texts, textBlocks },
+      direct: { contacts, articles, units: units.filter((u) => !u.archivedAt).map((u) => u.label), kleinunternehmer, texts, textBlocks, vorgaben },
     };
   });
 
@@ -63,10 +73,12 @@ export const finalizeOrderConfirmation = createServerFn({ method: "POST" })
       requestId: z.uuid(),
       input: orderConfirmationInputSchema,
       selection: z.array(z.int().min(1).max(BELEG_POSITIONEN_MAX)).max(BELEG_POSITIONEN_MAX).optional(),
+      /** Nur ohne Angebot; fehlt = Vorgabe des Kunden */
+      paymentTerm: z.nullable(belegbedingungSchema).optional(),
     }),
   )
-  .handler(async ({ data, context }) => {
-    const { confirmation } = await createOrderConfirmation(context.user.id, data.input, today(), { id: data.requestId, selection: data.selection });
+  .handler(async ({ data: { requestId: id, input, ...wahl }, context }) => {
+    const { confirmation } = await createOrderConfirmation(context.user.id, input, today(), { id, ...wahl });
     return { id: confirmation.id, number: confirmation.number };
   });
 

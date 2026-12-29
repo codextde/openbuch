@@ -182,7 +182,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           datei="$RUNNER_TEMP/haben-sollbestand-${TAG#v}.json"
-          cp apps/web/src/server/db/trigger-inventory.json "$datei"
+          bun scripts/sollbestand/pruefsumme.ts --bestand > "$datei"
           summe="$(bun scripts/sollbestand/pruefsumme.ts "$datei")"
           test "${#summe}" = 64
           gh release upload "$TAG" "$datei" deploy/manifest.json --clobber

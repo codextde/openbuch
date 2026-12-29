@@ -34,6 +34,7 @@ export * from "./lieferung.ts";
 export * from "./gliederung.ts";
 export * from "./positionsgruppen.ts";
 export * from "./reihenfolge.ts";
+export * from "./zahlungsbedingungen.ts";
 export * from "./zahlungsplan.ts";
 export * from "./posting.ts";
 export * from "./bank-sachkonto.ts";

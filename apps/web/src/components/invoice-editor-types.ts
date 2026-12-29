@@ -24,6 +24,7 @@ import type { KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
 import type { KIND_TITLE } from "../lib/invoice.ts";
 import type { KontaktReferenzQuelle } from "../lib/referenzen.ts";
 import type { OwnTaxNumbers } from "./InvoiceEditorHinweise.tsx";
+import type { Belegangaben, Belegvorgaben } from "../openbuch/belegangaben/vorgaben.ts";
 import type { DraftInput } from "../server/modules/rechnungen/index.ts";
 import type { Lieferanschrift, MandateOption } from "../server/modules/stammdaten/index.ts";
 import type { ArticleOption } from "./ArticleCombobox.tsx";
@@ -99,7 +100,9 @@ export interface QuoteOption {
 }
 
 /** Werte beim Öffnen; beim Angebot zusätzlich Gültigkeit und Zahlungsplan */
-export type EditorInitial = Omit<DraftInput, "lines"> & {
+export type EditorInitial = Omit<DraftInput, "lines" | "extras"> & {
+  /** Fehlt bei einem neuen Beleg: Dann gelten die Vorgaben des Kunden */
+  extras?: Belegangaben | undefined;
   lines: EditorLine[];
   validUntil?: string;
   /** Laufende Positionen (#4218) */
@@ -110,6 +113,8 @@ export type EditorInitial = Omit<DraftInput, "lines"> & {
   paymentPlanInConfirmation?: boolean;
   /** Kunde des gespeicherten Entwurfs mit seinen Vorgaben (#688): Archiviert fehlt er in der Auswahl */
   gespeicherterKunde?: ({ id: string } & KontaktReferenzQuelle) | null;
+  /** Angebot, aus dem die Rechnung entstand: Ihre Einleitung sagt dazu, woher sie kommt */
+  fromQuote?: { number: string | null; intro: string } | null;
 };
 
 /**
@@ -195,6 +200,8 @@ type EditorKontext = {
   markenprofile?: EditorMarkenprofil[];
   /** IBAN der Standard-Bankverbindung aus den Firmendaten, für die Auswahl */
   standardIban: string;
+  /** Zahlungsbedingungen und weitere Vorgaben für neue Belege (openbuch/belegangaben) */
+  vorgaben?: Belegvorgaben;
 };
 
 /** Nur ein bereits gespeicherter Entwurf hat eine Version, Prüfhinweise und gegebenenfalls Korrekturbezüge. */

@@ -91,7 +91,7 @@ export { lockContacts } from "./contact-sperre.ts";
 export { kommunikationSchema } from "./kommunikation.ts";
 export { extractionLimitsSchema, saveExtractionLimits, setExtractionPaused, type ExtractionLimitsInput } from "./ki-grenzen.ts";
 export { type Kontaktaenderung, kontaktaenderungen } from "./kontakt-aenderungen.ts";
-export { activeUnitLabels, articleOptions, editorArticles, editorContext, gestaltungFuerEditor, kontaktFuerRolle } from "./editor-context.ts";
+export { activeUnitLabels, articleOptions, belegvorgaben, editorArticles, editorContext, gestaltungFuerEditor, kontaktFuerRolle } from "./editor-context.ts";
 export {
   bankverbindungAuswahl,
   bankverbindungNachIban,
@@ -127,6 +127,7 @@ export {
   contactsLastUsed,
   eInvoiceSupplier,
   listContactChoices,
+  listCustomerChoicesWithTerms,
   listCustomerChoicesWithCountry,
   listCustomerChoicesWithDelivery,
   listSupplierChoicesWithEInvoice,
@@ -376,3 +377,21 @@ export {
   saveGbrPartner,
   saveGbrShares,
 } from "./gbr.ts";
+export {
+  alleKontaktVorgaben,
+  archiviereZahlungsbedingung,
+  bedingungFuerKunden,
+  belegbedingung,
+  firmenPreisart,
+  kontaktVorgaben,
+  kontaktVorgabenSchema,
+  kontakteJeBedingung,
+  listZahlungsbedingungen,
+  preisartFuerKunden,
+  setzeFirmenPreisart,
+  setzeKontaktVorgaben,
+  setzeStandardbedingung,
+  speichereKontaktVorgaben,
+  speichereZahlungsbedingung,
+  ZahlungsbedingungError,
+} from "./zahlungsbedingungen.ts";

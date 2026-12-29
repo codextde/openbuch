@@ -24,6 +24,7 @@ import { LineRows } from "./LineRows.tsx";
 import { TotalsTable } from "./TotalsTable.tsx";
 import type { ActionMenuItem } from "./MoreActionsMenu.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
+import { einleitungHinweis } from "../openbuch/belegangaben/herkunft.ts";
 import { BELEG_NAMEN, belegPlatzhalter } from "./beleg-platzhalter-werte.ts";
 
 // Karte „Positionen“: Einleitung, je Zeile eine Position, Gesamtrabatt und Hinweis
@@ -223,7 +224,7 @@ function EditorText({ editor, art, offen, onOeffnen }: { editor: InvoiceEditorMo
       art={art}
       offen={offen}
       onOeffnen={onOeffnen}
-      hint={editable ? PLATZHALTER_HINWEIS : undefined}
+      hint={editable ? (art === "kopf" && einleitungHinweis(editor)) || PLATZHALTER_HINWEIS : undefined}
       value={art === "kopf" ? intro : note}
       onChange={touch(art === "kopf" ? setIntro : setNote)}
       blocks={textBlocks}

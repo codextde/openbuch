@@ -5,6 +5,7 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { deliveryAddressSchema, loadLetterhead, standardTexte, withCustomLayout } from "../stammdaten/index.ts";
+import { lieferscheinEinleitung, setzeLieferscheinEinleitung } from "../../db/openbuch/lieferscheine.ts";
 import { lockDeliveryNotes } from "./delivery-note-billed.ts";
 import { activeDeliveryNote, changeableNote } from "./delivery-note-changes.ts";
 import { vorhandenZurReferenz } from "./delivery-note-reference.ts";
@@ -39,6 +40,8 @@ export const deliveryNoteDraftSchema = z.strictObject({
   issueDate: date,
   deliveryDate: date,
   note: z.string().max(DELIVERY_NOTE_FOOTER_MAX),
+  /** Einleitung über den Positionen; fehlt = bleibt */
+  intro: z.string().max(DELIVERY_NOTE_FOOTER_MAX).optional(),
   /** fehlt = bleibt, null = die des Kunden */
   deliveryAddress: deliveryAddressSchema.nullable().optional(),
   lines: z.array(lineSchema).max(500),
@@ -158,7 +161,7 @@ export async function createDeliveryNoteDraft(
     if (existing) return { id: existing, created: false };
     const { confirmation, order } = await orderState(tx, confirmationId);
     if (input.lines) checkLines(order, input.lines);
-    const { fuss } = await standardTexte("lieferschein", confirmation.document.seller.profil?.id, tx);
+    const { kopf, fuss } = await standardTexte("lieferschein", confirmation.document.seller.profil?.id, tx);
     const doc = confirmation.document;
     const [row] = await tx
       .insert(drafts)
@@ -172,6 +175,7 @@ export async function createDeliveryNoteDraft(
         ...(reference ?? {}),
       })
       .returning({ id: drafts.id });
+    await setzeLieferscheinEinleitung(tx, row!.id, kopf);
     return { id: row!.id, created: true };
   });
 }
@@ -181,7 +185,7 @@ export async function createDeliveryNoteDraft(
  * Entwurf noch auf diesem Stand ist (Speichern vor dem Festschreiben, draft-version.ts)
  */
 export async function updateDeliveryNoteDraft(actor: string, id: string, input: DeliveryNoteDraftInput, basis?: string): Promise<{ version: string }> {
-  const values = deliveryNoteDraftSchema.parse(input);
+  const { intro, ...values } = deliveryNoteDraftSchema.parse(input);
   return withActor(actor, async (tx) => {
     const draft = await lockDraft(tx, id);
     await assertDraftVersion(tx, "lieferschein", id, basis, (message) => new DeliveryNoteError(message));
@@ -192,6 +196,7 @@ export async function updateDeliveryNoteDraft(actor: string, id: string, input: 
       .update(drafts)
       .set({ ...values, updatedAt: new Date() })
       .where(eq(drafts.id, id));
+    await setzeLieferscheinEinleitung(tx, id, intro);
     return { version: (await draftVersion(tx, "lieferschein", id))! };
   });
 }
@@ -215,11 +220,12 @@ export async function createFreeDeliveryNoteDraft(
   return withActor(actor, async (tx) => {
     const existing = await vorhandenZurReferenz(tx, reference);
     if (existing) return { id: existing, created: false };
-    const { fuss } = await standardTexte("lieferschein", null, tx);
-    const { lines, ...values } = freeDeliveryNoteDraftSchema.parse({
+    const { kopf, fuss } = await standardTexte("lieferschein", null, tx);
+    const { lines, intro, ...values } = freeDeliveryNoteDraftSchema.parse({
       issueDate: today,
       deliveryDate: today,
       note: fuss,
+      intro: kopf,
       deliveryAddress: null,
       contactId: null,
       recipient: null,
@@ -231,13 +237,14 @@ export async function createFreeDeliveryNoteDraft(
       .insert(drafts)
       .values({ ...values, lines: await freeLines(tx, lines), ...(reference ?? {}) })
       .returning({ id: drafts.id });
+    await setzeLieferscheinEinleitung(tx, row!.id, intro);
     return { id: row!.id, created: true };
   });
 }
 
 /** Freien Entwurf speichern (#390): Empfänger, Positionen und Angaben; ein Kontakt muss es geben. `basis` wie beim Entwurf zur Bestätigung */
 export async function updateFreeDeliveryNoteDraft(actor: string, id: string, input: FreeDeliveryNoteDraftInput, basis?: string): Promise<{ version: string }> {
-  const { lines, ...values } = freeDeliveryNoteDraftSchema.parse(input);
+  const { lines, intro, ...values } = freeDeliveryNoteDraftSchema.parse(input);
   return withActor(actor, async (tx) => {
     const draft = await lockDraft(tx, id);
     await assertDraftVersion(tx, "lieferschein", id, basis, (message) => new DeliveryNoteError(message));
@@ -247,6 +254,7 @@ export async function updateFreeDeliveryNoteDraft(actor: string, id: string, inp
       .update(drafts)
       .set({ ...values, lines: await freeLines(tx, lines), updatedAt: new Date() })
       .where(eq(drafts.id, id));
+    await setzeLieferscheinEinleitung(tx, id, intro);
     return { version: (await draftVersion(tx, "lieferschein", id))! };
   });
 }
@@ -258,12 +266,16 @@ export async function deleteDeliveryNoteDraft(actor: string, id: string): Promis
   });
 }
 
-type Draft = typeof drafts.$inferSelect;
+type Draft = typeof drafts.$inferSelect & {
+  /** Aus der Vorschau; sonst gilt die gespeicherte Einleitung */
+  intro?: string | undefined;
+};
 
 /** Inhalt des Lieferscheins aus dem Entwurf: Positionen der Bestätigung mit ihrer Nummer bzw. die eigenen (#390), ohne die ohne Menge */
 export async function draftContent(q: Db | Tx, draft: Draft) {
   const replaces = await noteReference(q, draft.replacesId);
-  const replacesInfo = replaces ? { replaces: { number: replaces.number, date: replaces.issueDate } } : {};
+  const intro = draft.intro ?? (await lieferscheinEinleitung(q, draft.id));
+  const replacesInfo = { ...(replaces ? { replaces: { number: replaces.number, date: replaces.issueDate } } : {}), ...(intro.trim() ? { intro } : {}) };
   if (!draft.orderConfirmationId) {
     const content = await freeDraftContent(q, draft);
     if (!content) throw new DeliveryNoteError("Wähle einen Kontakt oder trage den Empfänger ein.");

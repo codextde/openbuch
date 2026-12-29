@@ -1,3 +1,4 @@
+import type { Belegkopf } from "./belegkopf.ts";
 import type {
   Arbeitsanteil,
   BasisPoints,
@@ -241,7 +242,7 @@ export interface PdfRequest {
  * Alles, was für PDF und XML einer festgeschriebenen Rechnung nötig ist.
  * Beträge sind wie gespeichert vorzeichenbehaftet (Storno negativ).
  */
-export interface InvoiceDocument extends Letterhead {
+export interface InvoiceDocument extends Letterhead, Belegkopf {
   kind: InvoiceKind;
   format: InvoiceFormat;
   number: string;
@@ -286,6 +287,8 @@ export interface InvoiceDocument extends Letterhead {
   statusPaymentText?: string;
   /** Eigene Skontosätze je Stufe; fehlt = vorhandener Standard je Stufe. */
   skontoTexts?: string[];
+  /** Kein GiroCode auf diesem Beleg, auch wenn das Layout ihn vorsieht */
+  noGiroCode?: boolean;
   /** Positionen gegliedert nummeriert (#2259): 1, 2.1, 2.2 ab Überschriften; fehlt = durchgehend */
   groupedNumbering?: boolean;
   /** Fester Aufbewahrungshinweis für private Grundstücksleistungen (§ 14 Abs. 4 Nr. 9, § 14b Abs. 1 Satz 5 UStG); fehlt = aus */

@@ -22,6 +22,7 @@ import { ibanFehler, plzFehler, ustIdFehler } from "./contact-form-pruefung.ts";
 import { kontaktEingaben, personenkontenZuVergeben } from "./contact-form-eingaben.ts";
 import { useKommunikation } from "./use-kommunikation.ts";
 import { usePersonenkonten } from "./use-personenkonten.ts";
+import { belegvorgabenAus, type KontaktBelegvorgabenDaten } from "../openbuch/belegangaben/KontaktBelegvorgaben.tsx";
 import type { TagChoice } from "./TagCombobox.tsx";
 
 const EMPTY: ContactInput = {
@@ -105,6 +106,7 @@ interface ContactFormProps {
   kleinunternehmer?: boolean;
   /** Zahlungsziel aus den Einstellungen (#2585), das ohne eigenes am Kontakt gilt; ohne Angabe kein Hinweis auf zu lange Skontostufen */
   firmenZahlungsziel?: number;
+  belegvorgaben?: KontaktBelegvorgabenDaten;
   /** Text des Knopfs beim Anlegen; der Dialog nimmt seinen Titel auf („Kunden anlegen“) */
   anlegenText?: string;
   /** Vorhandene Tags und die des Kontakts (#2377); ohne steht kein Feld „Tags“ da */
@@ -133,6 +135,7 @@ export function ContactForm({
   markenprofile,
   kleinunternehmer,
   firmenZahlungsziel,
+  belegvorgaben,
   anlegenText = "Kontakt anlegen",
   tags,
   bankInKarte = false,
@@ -227,6 +230,7 @@ export function ContactForm({
           {...(markenprofile ? { markenprofile } : {})}
           kleinunternehmer={kleinunternehmer}
           firmenZahlungsziel={firmenZahlungsziel}
+          belegvorgaben={belegvorgaben}
           personenkonten={personenkonten.stand}
         />
       </fieldset>
@@ -365,7 +369,9 @@ function useKontaktSpeichern({
     }
     void run(async () => {
       try {
-        const result = await save({ data: { id: contact?.id ?? null, contact: eingaben, personenkonten: personenkontenZuVergeben(daten) } });
+        const result = await save({
+          data: { id: contact?.id ?? null, contact: eingaben, personenkonten: personenkontenZuVergeben(daten), belegvorgaben: belegvorgabenAus(daten) },
+        });
         setGeaendert(false);
         if (onSaved) {
           onSaved({ ...eingaben, id: result.id });

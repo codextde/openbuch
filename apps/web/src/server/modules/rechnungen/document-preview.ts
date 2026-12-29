@@ -6,6 +6,7 @@ import {
   DEFAULT_OPTIONS,
   discountSchema,
   exactField,
+  geltendeBedingung,
   inBasisPoints,
   inCents,
   inExactPrice,
@@ -70,6 +71,8 @@ import { sha256Schema } from "./draft-line.ts";
 import { quotePreviewDocument } from "./quote-preview-document.ts";
 import { factoringSchema } from "./factoring.ts";
 import { outgoingTaxColumns, outgoingTaxDetailsSchema } from "./tax-details.ts";
+import { vorschauangabenSchema } from "./belegangaben-schema.ts";
+import { OHNE_ANGABEN } from "./belegangaben.ts";
 import { belegSaetze } from "./beleg-markenprofil.ts";
 import { angebotMitPlatzhaltern, rechnungMitPlatzhaltern } from "./beleg-platzhalter.ts";
 
@@ -176,6 +179,7 @@ export const documentPreviewSchema = z.object({
   sepaMandateId: z.uuid().nullable(),
   paidPayment: z.object({ paidVia: z.string().trim().min(1).max(120), paidOn: z.iso.date() }).optional(),
   design: letterheadDesignInputSchema,
+  extras: vorschauangabenSchema.optional().catch(undefined),
 });
 
 export type DocumentPreviewInput = z.input<typeof documentPreviewSchema>;
@@ -264,6 +268,10 @@ function invoiceDocument(
   };
 }
 
+/** Auf einer Rechnung nur, solange Zahlungsziel und Skonto noch ihre sind, wie beim Speichern */
+const vorschauBedingung = ({ kind, extras, paymentTermDays, skonto }: PreviewInput) =>
+  kind === "angebot" ? (extras?.paymentTerm ?? null) : geltendeBedingung(extras?.paymentTerm, { paymentTermDays, skonto });
+
 /** Das Blatt als SVG samt Text für Screenreader; statt der QR-Codes Platzhalter, damit niemand eine Vorschau bezahlt */
 export async function documentPreview(input: PreviewInput, { vertrieb = false } = {}): Promise<DocumentPreview> {
   const [company, stored] = await Promise.all([loadCompany(), loadLetterhead(db, input.letterheadProfileId)]);
@@ -296,10 +304,11 @@ export async function documentPreview(input: PreviewInput, { vertrieb = false } 
   const t = texts(input.language, input.currency);
   // Lieferscheine führt der Inhaber; „vertrieb“ (#607) bekommt über eine geratene id auch keine Nummer
   const mitLieferscheinen = vertrieb ? input : { ...input, lines: await withDeliveryNoteText(db, input.lines, input.language) };
+  const angaben = { ...OHNE_ANGABEN, ...input.extras, paymentTerm: vorschauBedingung(input) };
   const angebot = input.kind === "angebot" ? await quotePreviewDocument(input, seller, buyer, letterhead) : null;
   const data = angebot
-    ? quotePdfData(angebotMitPlatzhaltern(angebot, saetze))
-    : pdfData(rechnungMitPlatzhaltern(invoiceDocument(mitLieferscheinen, seller, buyer, letterhead, directDebit, deducted), saetze));
+    ? quotePdfData(angebotMitPlatzhaltern(angebot, saetze, angaben))
+    : pdfData(rechnungMitPlatzhaltern(invoiceDocument(mitLieferscheinen, seller, buyer, letterhead, directDebit, deducted), saetze, angaben));
   const { draft: _noMark, ...sheet } = asDraft(data, t);
   return renderPreview(
     input.kind === "angebot" ? "angebot" : "rechnung",

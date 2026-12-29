@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyLine, parseLine } from "../lib/editor-lines.ts";
 import type { InvoiceEditorFigures } from "./use-invoice-editor-figures.ts";
 
-const { saveArticle } = vi.hoisted(() => ({ saveArticle: vi.fn() }));
+const { saveArticle } = vi.hoisted(() => ({ saveArticle: vi.fn(async () => ({ id: "artikel-neu" })) }));
 vi.mock("../server/functions/articles.ts", () => ({ saveArticle }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 

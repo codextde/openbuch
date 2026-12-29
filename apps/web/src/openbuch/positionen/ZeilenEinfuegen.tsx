@@ -3,6 +3,7 @@ import type { ArticleOption } from "../../components/ArticleCombobox.tsx";
 import { Field } from "../../components/Field.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import type { ActionMenuItem } from "../../components/MoreActionsMenu.tsx";
+import { ScrollBox } from "../../components/ScrollTable.tsx";
 import { BELEG_POSITIONEN_MAX } from "../../lib/belegpositionsgrenze.ts";
 import type { LineState } from "../../lib/editor-lines.ts";
 import { useKuerzelText } from "../../lib/tastatur.ts";
@@ -171,9 +172,8 @@ const VORSCHAU_MAX = 8;
 function Erkannt({ zeilen }: { zeilen: GeleseneZeile[] }) {
   const mehr = zeilen.length - VORSCHAU_MAX;
   return (
-    <div className="table-wrap">
-      <table>
-        <caption className="sr-only">Erkannte Positionen</caption>
+    <ScrollBox label="Erkannte Positionen">
+      <table className="data-table" aria-label="Erkannte Positionen">
         <thead>
           <tr>
             <th>Art.-Nr.</th>
@@ -196,6 +196,6 @@ function Erkannt({ zeilen }: { zeilen: GeleseneZeile[] }) {
         </tbody>
       </table>
       {mehr > 0 && <p className="small muted">und {mehr} weitere</p>}
-    </div>
+    </ScrollBox>
   );
 }

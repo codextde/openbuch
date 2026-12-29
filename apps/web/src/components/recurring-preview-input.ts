@@ -20,6 +20,7 @@ export function recurringPreviewInput(values: RecurringValues, parsed: readonly 
     servicePeriod: values.servicePeriod,
     intro: values.intro,
     note: values.note,
+    extras: values.extras,
     propertyRetention: values.propertyRetention,
     ...referenzWerte(values),
     groupedNumbering: values.groupedNumbering,

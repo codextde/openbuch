@@ -1,6 +1,7 @@
 import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import {
   arbeitsanteilProblem,
+  type Belegbedingung,
   computeInvoice,
   documentDiscountProblem,
   formatEuro,
@@ -24,6 +25,7 @@ import { db, schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { today as germanToday } from "../../today.ts";
 import {
+  bedingungFuerKunden,
   contactRoleProblem,
   loadCompany,
   loadLetterhead,
@@ -33,6 +35,7 @@ import {
   withCustomLayout,
   type Company,
 } from "../stammdaten/index.ts";
+import { angebotsangaben, bestaetigungsangaben } from "./belegangaben.ts";
 import { bestaetigungMitPlatzhaltern } from "./beleg-platzhalter.ts";
 import { invoiceDraftLineSchema } from "./draft-line.ts";
 import { effectivePriceMode } from "./draft-schema.ts";
@@ -160,6 +163,13 @@ async function directContent(tx: Tx, company: Company, standard: { kopf: string;
   };
 }
 
+/** Ohne Angebot: Zahlungsbedingung aus der Eingabe, sonst die Vorgabe des Kunden */
+async function directDocument(tx: Tx, company: Company, input: DirectInput, gewaehlt: Belegbedingung | null | undefined) {
+  const content = await directContent(tx, company, await standardTexte("auftragsbestaetigung", null, tx), input);
+  const paymentTerm = gewaehlt === undefined ? await bedingungFuerKunden(tx, input.contactId) : gewaehlt;
+  return { content: { ...content, ...bestaetigungsangaben({ paymentTerm, dateKind: null }, content.language) }, paymentTerm };
+}
+
 async function quoteContent(tx: Tx, company: Company, input: FromQuoteInput, issueDate: string, selection?: number[]) {
   const accepted = await acceptedQuote(input.quoteId, tx);
   const decidedOn = germanToday(accepted.quote.decidedAt);
@@ -183,12 +193,17 @@ async function quoteContent(tx: Tx, company: Company, input: FromQuoteInput, iss
   // Die Zeilen folgen der Reihenfolge des Angebots, also in derselben Reihenfolge wie die bestätigten Positionen
   const confirmed = new Set(quantities?.map((q) => q.position));
   const quotePositions = ordered.filter((line) => !quantities || confirmed.has(line.position)).map((line) => line.position);
+  const { paymentTerm } = await angebotsangaben(tx, accepted.quote.id);
   return {
     contactId: accepted.quote.contactId,
+    paymentTerm,
     content: { ...content, quoteReference: { number, issueDate: quoteDate } } satisfies ConfirmationContent,
     quotePositions,
   };
 }
+
+/** `paymentTerm` nennt das Formular ohne Angebot; fehlt = Vorgabe des Kunden */
+type Schluessel = { reference: ExternalReference } | { id: string; selection?: number[]; paymentTerm?: Belegbedingung | null | undefined };
 
 const table = schema.orderConfirmations;
 const summaryColumns = {
@@ -215,12 +230,7 @@ function byReference(reference: ExternalReference) {
  * Nummer und PDF werden gemeinsam abgelegt. Die Sperre der Bestätigungen schützt Wiederholungen, die Nummer kommt wie bei
  * Rechnungen aus dem Nummernkreis (number-counter.ts, #3610): erst gelesen, dann das PDF, dann verbraucht.
  */
-export async function createOrderConfirmation(
-  actor: string,
-  input: OrderConfirmationInput,
-  today: string,
-  key: { reference: ExternalReference } | { id: string; selection?: number[] },
-) {
+export async function createOrderConfirmation(actor: string, input: OrderConfirmationInput, today: string, key: Schluessel) {
   return withActor(actor, (tx) => createOrderConfirmationInTransaction(tx, input, today, key));
 }
 
@@ -229,7 +239,7 @@ export async function createOrderConfirmationInTransaction(
   tx: Tx,
   input: OrderConfirmationInput,
   today: string,
-  key: { reference: ExternalReference } | { id: string; selection?: number[] },
+  key: Schluessel,
   archivedQuote?: ConfirmationContent["quoteReference"],
 ) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext('haben.auftragsbestaetigungen'))`);
@@ -242,11 +252,11 @@ export async function createOrderConfirmationInTransaction(
   const company = await loadCompany(tx);
   const issues = sellerIssues(company, false);
   if (issues.length > 0) throw new OrderConfirmationError(`Firmendaten: ${issues.join(" · ")}.`);
-  const { content, contactId, quotePositions } =
+  const { content, contactId, quotePositions, paymentTerm } =
     "quoteId" in input
       ? await quoteContent(tx, company, input, issueDate, "reference" in key ? undefined : key.selection)
       : {
-          content: await directContent(tx, company, await standardTexte("auftragsbestaetigung", null, tx), input),
+          ...(await directDocument(tx, company, input, "id" in key ? key.paymentTerm : undefined)),
           contactId: input.contactId,
           quotePositions: undefined,
         };
@@ -275,7 +285,11 @@ export async function createOrderConfirmationInTransaction(
       contactId,
       quoteId,
       // Erst gespeichert, nicht gedruckt: Die Vorlage bekommt nur die Felder des Vertrags
-      document: quotePositions ? { ...document, lines: document.lines.map((line, i) => ({ ...line, quotePosition: quotePositions[i]! })) } : document,
+      document: {
+        ...document,
+        ...(quotePositions ? { lines: document.lines.map((line, i) => ({ ...line, quotePosition: quotePositions[i]! })) } : {}),
+        ...(paymentTerm ? { paymentTerm } : {}),
+      },
       pdfSha256,
     })
     .returning(summaryColumns);

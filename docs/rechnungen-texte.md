@@ -92,7 +92,7 @@ Den Menüpunkt **Textbausteine** blendest du unter [Einstellungen › Bereiche](
 
 ### Standard je Belegart
 
-Unter **Standard für** machst du einen Baustein zum Standard einer Belegart. Er füllt neue Belege dieser Art vor, auch Entwürfe aus der [REST-API](api.md) und aus **Leistungen abrechnen**. Rechnungen aus einem Angebot, aus einer wiederkehrenden Rechnung und Abrechnungen eines Shops behalten ihre eigenen Texte. Bestehende Belege ändern sich nicht.
+Unter **Standard für** machst du einen Baustein zum Standard einer Belegart. Er füllt neue Belege dieser Art vor, auch Entwürfe aus der [REST-API](api.md) und aus **Leistungen abrechnen**. Rechnungen aus einer wiederkehrenden Rechnung und Abrechnungen eines Shops behalten ihre eigenen Texte. Bestehende Belege ändern sich nicht.
 
 | Belegart | Kopftext | Fußtext |
 | --- | --- | --- |
@@ -104,6 +104,9 @@ Unter **Standard für** machst du einen Baustein zum Standard einer Belegart. Er
 - Je Belegart und Art gibt es einen Standard, bei der Mahnung je Stufe. Ein neuer Standard löst den bisherigen ab; ein archivierter Baustein ist keiner mehr.
 - Mit mehreren [Markenprofilen](beleggestaltung.md#markenprofile) wählst du unter **Markenprofil**, ob der Standard für alle Marken oder nur für ein Profil gilt. Der eines Profils geht vor. Lieferscheine und Auftragsbestätigungen nehmen das Profil ihrer Rechnung oder ihres Angebots, sonst das Standardprofil.
 - Ein Standard gilt für alle Kunden; ein Baustein für einen bestimmten Kunden kann keiner sein.
+- **Aus einem Beleg wird der nächste:** Steht im Angebot unverändert der Standardtext, bekommt die Auftragsbestätigung, die Rechnung oder der Lieferschein daraus den Standard der eigenen Belegart. Einen selbst geschriebenen Text nimmt OpenBuch mit, ebenso den Text des Angebots, wenn die neue Belegart keinen Standard hat. Unter dem Kopftext der Rechnung steht, was gilt.
+- **Rechnungskorrektur** und **Storno** haben eigene Standards. Ohne sie bleiben die Belege ohne Einleitung und Fußtext.
+- Der **Lieferschein** hat auch einen Kopftext.
 - Die Auftragsbestätigung auf Abruf nimmt den Standard bei jedem Erzeugen.
 
 ### Platzhalter

@@ -7,6 +7,7 @@ import { db, schema, type Tx } from "../../db/index.ts";
 import { quoteLineExtras, storeLineExtras } from "../../db/openbuch/positionen.ts";
 import { lineLayout } from "./draft-line.ts";
 import { effectivePriceMode } from "./draft-schema.ts";
+import { speichereAngebotsangaben } from "./belegangaben.ts";
 import { bankverbindungFuerEntwurf } from "./beleg-bankverbindung.ts";
 import { markenprofilFuerEntwurf } from "./beleg-markenprofil.ts";
 import type { ExternalReference } from "./external-reference.ts";
@@ -110,6 +111,7 @@ export async function insertQuoteDraft(
     .returning();
   const lines = await withKnownImages(tx, parsed.lines);
   await storeQuoteLines(tx, quote!.id, { ...parsed, lines });
+  await speichereAngebotsangaben(tx, quote!, parsed.extras, { neu: true });
   return quote!;
 }
 
@@ -162,6 +164,7 @@ export async function updateQuoteDraft(actor: string, id: string, input: QuoteDr
       .set(draftValues(parsed, bankverbindungId, letterheadProfileId))
       .where(eq(schema.quotes.id, id))
       .returning();
+    await speichereAngebotsangaben(tx, updated!, parsed.extras, { neu: false });
     const kept = new Set(lineImageHashes(lines));
     const dropped = lineImageHashes(before).filter((sha256) => !kept.has(sha256));
     return { ...updated!, version: (await draftVersion(tx, "angebot", id))!, unused: await unusedFiles(tx, dropped) };

@@ -75,7 +75,7 @@ const ISO_TAG = /^\d{4}-\d{2}-\d{2}$/;
 const tag = (value: string) => (ISO_TAG.test(value) ? value : null);
 
 /** Was der Hinweis zum Leistungszeitraum liest: ISO-Tage, leer oder ungültig als "" */
-export type ServiceDates = { issueDate: string; serviceFrom: string; serviceTo: string };
+export type ServiceDates = { issueDate: string; serviceFrom: string; serviceTo: string; dateKind?: "lieferung" | "rechnungsdatum" | null };
 
 /**
  * Text je Feld (#355): statt der Regel das Datum, das gerade gilt, eine Zeile unter den Feldern. Leer gilt das Rechnungsdatum
@@ -91,11 +91,12 @@ export function serviceHintText(state: ServiceHintState, dates: ServiceDates): {
   const bis = tag(dates.serviceTo);
   const beleg = tag(dates.issueDate);
   const normal = state === "normal";
+  const art = dates.dateKind === "lieferung" ? "Liefer" : "Leistungs";
   const teile =
     !von && !bis
       ? [`Leer gilt das Rechnungsdatum${beleg ? ` (${formatDate(beleg)})` : ""}.`, normal && "Erst mit Leistungstag erkennt Haben eine Vorauszahlung."]
       : [
-          von && bis && von !== bis ? `Leistungszeitraum ${formatDate(von)} bis ${formatDate(bis)}.` : `Leistungsdatum ${formatDate((von ?? bis) as string)}.`,
+          von && bis && von !== bis ? `${art}zeitraum ${formatDate(von)} bis ${formatDate(bis)}.` : `${art}datum ${formatDate((von ?? bis) as string)}.`,
           normal &&
             `Zahlungen vor dem ${formatDate(leistungsdatum({ belegdatum: beleg ?? "", leistungVon: von, leistungBis: bis }))} gelten als Vorauszahlung.`,
         ];

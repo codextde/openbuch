@@ -27,6 +27,7 @@ import { NumberingCard } from "../../components/NumberingCard.tsx";
 import { PlanTemplatesCard } from "../../components/PlanTemplatesCard.tsx";
 import { QuoteReminderCard } from "../../components/QuoteReminderCard.tsx";
 import { InvoiceAttachments } from "../../components/InvoiceAttachments.tsx";
+import { RechnungsvorgabenKarten } from "../../openbuch/belegangaben/ZahlungsbedingungenCard.tsx";
 import { getQuoteDefaultAttachments } from "../../server/functions/invoice-attachments.ts";
 import { MailCard } from "../../components/MailCard.tsx";
 import { MailTemplatesCard } from "../../components/MailTemplatesCard.tsx";
@@ -304,6 +305,7 @@ function SettingsPage() {
                 <NumberingCard key={kreis.kind} numbering={kreis} />
               ))}
               <NumberFormatCard company={company} date={numbering.invoice.date} />
+              <RechnungsvorgabenKarten />
               <PlanTemplatesCard templates={company.paymentPlanTemplates} />
               <InvoiceAttachments kind="standard" attachments={quoteDefaultAttachments} editable />
               <QuoteReminderCard days={company.quoteReminderDays} />

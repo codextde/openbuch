@@ -27,6 +27,7 @@ import { rechargeAmounts } from "../../../lib/weiterberechnung.ts";
 import { getArticleDiscounts } from "../../../server/functions/articles.ts";
 import { getBankverbindungAuswahl } from "../../../server/functions/bankverbindungen.ts";
 import { getMarkenprofilAuswahl } from "../../../server/functions/markenprofile.ts";
+import { getKontaktBelegvorgaben } from "../../../server/functions/openbuch-zahlungsbedingungen.ts";
 import { getKontaktVorgaben } from "../../../server/functions/company.ts";
 import { archiveContact, getContactDetail, getContactHistory } from "../../../server/functions/contacts.ts";
 import { getContactFiles } from "../../../server/functions/contact-files.ts";
@@ -49,23 +50,39 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
   }),
   loaderDeps: ({ search }) => ({ jahr: search.jahr }),
   loader: async ({ params, deps }) => {
-    const [detail, mandates, personen, notizen, unterlagen, history, ustid, kreise, service, bankverbindungen, rabatte, vorgaben, markenprofile, recharges] =
-      await Promise.all([
-        getContactDetail({ data: params.id }),
-        getMandates({ data: params.id }),
-        getContactPersons({ data: params.id }),
-        getContactNotes({ data: params.id }),
-        getContactFiles({ data: params.id }),
-        getContactHistory({ data: { id: params.id, year: deps.jahr } }),
-        getUstIdBestaetigungen({ data: params.id }),
-        getCustomerNumbering({ data: { contactId: params.id } }),
-        getContactServiceSummary({ data: params.id }),
-        getBankverbindungAuswahl(),
-        getArticleDiscounts({ data: params.id }),
-        getKontaktVorgaben(),
-        getMarkenprofilAuswahl(),
-        getOpenRecharges({ data: params.id }),
-      ]);
+    const [
+      detail,
+      mandates,
+      personen,
+      notizen,
+      unterlagen,
+      history,
+      ustid,
+      kreise,
+      service,
+      bankverbindungen,
+      rabatte,
+      vorgaben,
+      markenprofile,
+      recharges,
+      belegvorgaben,
+    ] = await Promise.all([
+      getContactDetail({ data: params.id }),
+      getMandates({ data: params.id }),
+      getContactPersons({ data: params.id }),
+      getContactNotes({ data: params.id }),
+      getContactFiles({ data: params.id }),
+      getContactHistory({ data: { id: params.id, year: deps.jahr } }),
+      getUstIdBestaetigungen({ data: params.id }),
+      getCustomerNumbering({ data: { contactId: params.id } }),
+      getContactServiceSummary({ data: params.id }),
+      getBankverbindungAuswahl(),
+      getArticleDiscounts({ data: params.id }),
+      getKontaktVorgaben(),
+      getMarkenprofilAuswahl(),
+      getOpenRecharges({ data: params.id }),
+      getKontaktBelegvorgaben({ data: params.id }),
+    ]);
     return {
       ...detail,
       ...mandates,
@@ -81,6 +98,7 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       ...vorgaben,
       markenprofile,
       recharges,
+      belegvorgaben,
     };
   },
   head: ({ loaderData }) => ({
@@ -95,7 +113,8 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
 });
 
 function ContactPage() {
-  const { contact, notes, tags, allTags, history, bankverbindungen, markenprofile, kleinunternehmer, firmenZahlungsziel } = Route.useLoaderData();
+  const { contact, notes, tags, allTags, history, bankverbindungen, markenprofile, kleinunternehmer, firmenZahlungsziel, belegvorgaben } =
+    Route.useLoaderData();
   const { bestaetigen } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const { busy, notice, setNotice, run } = useAction();
@@ -125,6 +144,7 @@ function ContactPage() {
           markenprofile={markenprofile}
           kleinunternehmer={kleinunternehmer}
           firmenZahlungsziel={firmenZahlungsziel}
+          belegvorgaben={belegvorgaben}
           tags={{ options: allTags, initial: tags.map((tag) => tag.name) }}
           bankInKarte
           onUpdated={() => {

@@ -14,6 +14,7 @@ import { InvoiceEditorDetails } from "./InvoiceEditorDetails.tsx";
 import { InvoiceDeductsCard } from "./InvoiceDeductsCard.tsx";
 import { InvoiceEditorDialogs } from "./InvoiceEditorDialogs.tsx";
 import { InvoiceEditorHead } from "./InvoiceEditorHead.tsx";
+import { OffeneVorgaenge } from "../openbuch/vorgaenge/OffeneVorgaenge.tsx";
 import { KontaktAenderungen } from "../openbuch/positionen/KontaktAenderungen.tsx";
 import { InvoiceEditorLines } from "./InvoiceEditorLines.tsx";
 import type { InvoiceEditorProps, LieferscheinBezug } from "./invoice-editor-types.ts";
@@ -91,6 +92,7 @@ export function InvoiceEditor(props: InvoiceEditorProps) {
               />
             )}
             <InvoiceEditorDetails editor={editor} />
+            <OffeneVorgaenge editor={editor} />
 
             {schluss && <InvoiceDeductsCard editor={editor} />}
 

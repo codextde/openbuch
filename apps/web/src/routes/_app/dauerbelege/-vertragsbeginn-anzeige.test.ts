@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
 }));
 
 // Die Seite zieht die Server Functions nach; hier wird nur ihre Anzeige geprüft
+vi.mock("../../../server/functions/openbuch-zahlungsbedingungen.ts", () => ({ saveZahlungsbedingung: vi.fn() }));
 vi.mock("../../../server/functions/dauerbelege.ts", () => ({
   getDauerbelegDetail: vi.fn(),
   getDauerbelegList: vi.fn(),

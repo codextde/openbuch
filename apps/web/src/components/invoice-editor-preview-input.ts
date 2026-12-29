@@ -89,5 +89,6 @@ export function previewInput(editor: InvoiceEditorModel): ComponentProps<typeof 
     skonto: hasIssueDate ? skonto.stufen : [],
     sepaMandateId: lastschrift ? mandateId || null : null,
     ...(paidPayment ? { paidPayment } : {}),
+    extras: { ...editor.angaben, paymentTerm: editor.bedingung },
   };
 }

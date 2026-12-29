@@ -1,11 +1,12 @@
 import { arbeitskostenFelder, circleKey, legalInfo } from "@haben/core";
 import { legalLine } from "@haben/dokumente";
+import type { Belegvorgaben } from "../../../openbuch/belegangaben/vorgaben.ts";
 import { db, schema } from "../../db/index.ts";
 import { today } from "../../today.ts";
 import { type Article, listCatalogArticles } from "./articles.ts";
 import { listBankverbindungen } from "./bankverbindungen.ts";
 import { backgroundInfo } from "./background.ts";
-import { letterIssues, loadCompany, sellerIssues } from "./company.ts";
+import { type Company, letterIssues, loadCompany, sellerIssues } from "./company.ts";
 import { contactPersonOptions } from "./contact-persons.ts";
 import { listContacts } from "./contacts.ts";
 import { contactsLastUsed } from "./contact-choices.ts";
@@ -16,6 +17,7 @@ import { markenprofileFuerEditor } from "./markenprofile.ts";
 import { mandateOptions } from "./sepa-mandate.ts";
 import { listTextBlocks } from "./text-blocks.ts";
 import { listUnits, type Unit } from "./units.ts";
+import { alleKontaktVorgaben, belegbedingung, firmenPreisart, listZahlungsbedingungen } from "./zahlungsbedingungen.ts";
 
 /** Artikel für die Auswahl in den Positionen: in Editoren von Rechnung und Angebot und im freien Lieferschein (#390) */
 export const articleOptions = (articles: Article[]) =>
@@ -80,6 +82,22 @@ export async function gestaltungFuerEditor(profil?: string | null) {
   return { design, logo: logo?.sha256 ?? null, background: background?.sha256 ?? null };
 }
 
+/** Zahlungsbedingungen, netto oder brutto und QR-Codes, mit denen ein neuer Beleg beginnt (openbuch/belegangaben/vorgaben.ts) */
+export async function belegvorgaben(company?: Pick<Company, "zahlungslink">): Promise<Belegvorgaben> {
+  const [bedingungen, kunden, priceMode, firma] = await Promise.all([
+    listZahlungsbedingungen(),
+    alleKontaktVorgaben(),
+    firmenPreisart(),
+    company ?? loadCompany(),
+  ]);
+  return {
+    bedingungen: bedingungen.map((b) => ({ ...belegbedingung(b), isDefault: b.isDefault })),
+    kunden: Object.fromEntries(kunden),
+    priceMode,
+    zahlungslink: Boolean(firma.zahlungslink),
+  };
+}
+
 /** Gemeinsame Daten für den Rechnungs- und den Angebotseditor, mit der letzten vergebenen Nummer je Jahr */
 /** `role` „vertrieb“ (#607): nur Kunden, ohne ihre Bankdaten und Nummern aus der Buchhaltung */
 export async function editorContext(kind: "rechnung" | "angebot", status: "draft" | "final", role = "inhaber") {
@@ -102,7 +120,9 @@ export async function editorContext(kind: "rechnung" | "angebot", status: "draft
     ]);
   const { name, strasse, plz, ort, email, telefon, steuernummer, ustId, iban, bic, bank, kontoinhaber } = company;
   const vertrieb = role === "vertrieb";
+  const vorgaben = await belegvorgaben(company);
   return {
+    vorgaben,
     /** Mit dem Zeitpunkt der letzten Rechnung oder des letzten Angebots für „Zuletzt verwendet“ in der Kundenauswahl */
     contacts: (vertrieb ? contacts.filter((contact) => contact.isCustomer) : contacts).map((contact) => ({
       ...kontaktFuerRolle(contact, role),

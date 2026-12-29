@@ -1,5 +1,5 @@
-import type { Artikelstand, ExactPrice } from "@haben/core";
-import { getTableColumns, inArray, sql, type SQL } from "drizzle-orm";
+import { type Artikelstand, exactField, type ExactPrice } from "@haben/core";
+import { asc, eq, getTableColumns, inArray, sql, type SQL } from "drizzle-orm";
 import { bigint, jsonb, pgTable, uuid, type AnyPgColumn, type AnyPgTable } from "drizzle-orm/pg-core";
 import type { Tx } from "../index.ts";
 import * as schema from "../schema.ts";
@@ -50,6 +50,13 @@ export const invoiceLineExtraFields = {
 /** Spalten für `select(…).from(schema.invoiceLines)` */
 export const rechnungspositionen = { ...getTableColumns(schema.invoiceLines), ...invoiceLineExtraFields };
 
+/** Die Positionen einer Rechnung in ihrer Folge */
+export const positionenDerRechnung = (tx: Tx, invoiceId: string) =>
+  tx.select(rechnungspositionen).from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, invoiceId)).orderBy(asc(schema.invoiceLines.position));
+
+/** Was eine gespeicherte Position als Eingabe mitnimmt */
+export const lineExtrasOf = (line: LineExtras) => ({ ...exactField(line), articleId: line.articleId, articleState: line.articleState });
+
 /** Spalten für `select(…).from(schema.quoteLines)` */
 export const angebotspositionen = {
   ...getTableColumns(schema.quoteLines),
@@ -57,6 +64,13 @@ export const angebotspositionen = {
   articleId: extra(quoteLineExtras, quoteLineExtras.articleId, schema.quoteLines.id) as SQL<string | null>,
   articleState: extra(quoteLineExtras, quoteLineExtras.articleState, schema.quoteLines.id) as SQL<Artikelstand | null>,
 };
+
+/** Speichert Rechnungspositionen samt ihren Angaben; `rows` und `lines` stehen in derselben Folge */
+export async function insertInvoiceLines(tx: Tx, rows: (typeof schema.invoiceLines.$inferInsert)[], lines: readonly Extras[]): Promise<void> {
+  const l = schema.invoiceLines;
+  const stored = await tx.insert(l).values(rows).returning({ id: l.id, position: l.position });
+  await storeLineExtras(tx, invoiceLineExtras, stored, lines);
+}
 
 /** Nach dem Einfügen der Positionen: ihre Angaben, Zeilen nur wo es welche gibt. `stored` und `lines` hängen über die Nummer zusammen */
 export async function storeLineExtras(

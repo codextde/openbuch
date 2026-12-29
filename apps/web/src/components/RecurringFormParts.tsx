@@ -27,6 +27,7 @@ import { DatumFeld } from "./DatumFeld.tsx";
 import { EditorHeaderGrid } from "./EditorHeaderGrid.tsx";
 import { Field } from "./Field.tsx";
 import { FormattedText } from "./FormattedText.tsx";
+import type { Vorlagenangaben } from "../openbuch/belegangaben/vorgaben.ts";
 import type { ParsedLine } from "./RecurringLines.tsx";
 import { Select } from "./Select.tsx";
 
@@ -65,6 +66,7 @@ export type FormState = {
   /** Ansprechpartner des Kunden (#3465); leer = keiner */
   contactPersonId: string;
   laufzeit: LaufzeitState;
+  extras: Vorlagenangaben;
 } & ReferenzWerte;
 
 export type TeilProps = { v: FormState; set: (patch: Partial<FormState>) => void; error: Fehler };

@@ -62,6 +62,8 @@ export function quoteDraftInputOf(quote: Quote, lines: QuoteLine[]): QuoteDraftI
     recurrence: quote.recurrence,
     minTermMonths: quote.minTermMonths,
     noticePeriod: quote.noticePeriod,
+    // Fehlt = der Entwurf behält Zahlungsbedingung, Titel und Datumsart (belegangaben.ts)
+    extras: undefined,
     lines: lines.map(angebotspositionAus),
   };
 }
