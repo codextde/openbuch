@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, relative, resolve } from "node:path";
 import { kette } from "../../../../../scripts/migrationen/kette.ts";
@@ -20,7 +20,12 @@ function schema(ordner: string, letzter: string) {
     { cwd, encoding: "utf8" },
   );
   if (lauf.error) throw lauf.error;
-  if (lauf.status !== 0 || lauf.stderr || !lauf.stdout.includes("No schema changes"))
+  // Spalten openbuch_… an Tabellen aus Haben legt drizzle-openbuch/ an, sie fehlen im Snapshot mit Absicht
+  const probe = readdirSync(ziel)
+    .filter((name) => name.endsWith(".sql"))
+    .flatMap((name) => readFileSync(join(ziel, name), "utf8").split("--> statement-breakpoint"));
+  const nurEigene = probe.length > 0 && probe.every((befehl) => /^\s*ALTER TABLE "\w+" ADD COLUMN "openbuch_\w+" [^;]*;\s*$/.test(befehl));
+  if (lauf.status !== 0 || lauf.stderr || !(nurEigene || lauf.stdout.includes("No schema changes")))
     throw new Error(
       `apps/web/src/server/db/schema.ts: Schema und letzter Snapshot stimmen nicht überein. Bitte db:generate prüfen.\n${lauf.stderr || lauf.stdout.slice(-400)}`,
     );
