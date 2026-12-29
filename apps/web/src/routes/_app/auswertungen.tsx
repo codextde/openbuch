@@ -216,6 +216,9 @@ function BerichtSeite({ bericht }: { bericht: Awaited<ReturnType<typeof getRepor
           </Zeitraumwahl>
           {stichtagMoeglich && <StandSchalter year={year} stichtag={stichtag} ende={stichtagText(year, wirtschaftsjahr)} />}
           <AnsichtenLinks year={year} bilanz={bilanz} sphaeren={Boolean(bericht.sphaeren)} betriebe={Boolean(bericht.betriebe)} planung={bericht.planung} />
+          <Link className="btn" to="/exporte" search={{ jahr: year, zeitraum: "jahr" }}>
+            Exporte
+          </Link>
           {!bilanz && (
             <a className="btn btn-primary" href={`/api/auswertungen/${year}`} download>
               EÜR als CSV

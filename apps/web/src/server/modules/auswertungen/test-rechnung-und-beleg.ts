@@ -1,5 +1,4 @@
 import type postgres from "postgres";
-import { mitKontierung } from "../belege/test-kontierung.ts";
 import { kleinunternehmerStand } from "./test-umsatz-stand.ts";
 
 const actor = "test-user";
@@ -21,8 +20,8 @@ export async function rechnungUndBeleg(
 ) {
   const bank = await import("../bank/index.ts");
   const rechnungen = await import("../rechnungen/index.ts");
-  const contacts = await import("../stammdaten/contacts.ts");
-  const documents = await import("../belege/documents.ts");
+  const contacts = await import("../stammdaten/index.ts");
+  const documents = await import("../belege/index.ts");
   await sql`insert into company (id, name, strasse, plz, ort, email, telefon, steuernummer, ust_id, bundesland, iban, versteuerung, kontenrahmen, rechtsform)
     values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '+49 941 1', '198/113/10010',
             'DE123456789', 'BY', 'DE89370400440532013000', ${versteuerung}, ${kontenrahmen}, ${rechtsform})`;
@@ -51,21 +50,17 @@ export async function rechnungUndBeleg(
   });
   const rechnung = await rechnungen.finalizeInvoice(actor, entwurf.id, kleinunternehmerStand);
   const { id: belegId } = await documents.uploadDocument(actor, { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 9]), filename: "beleg.jpg" });
-  await documents.updateDocument(
-    actor,
-    belegId,
-    mitKontierung({
-      supplierName: "Hafenwerft",
-      supplierUstId: "",
-      invoiceNumber: "B-1",
-      documentDate: "2026-04-10",
-      dueDate: null,
-      category: "software",
-      payment: "bank",
-      note: "",
-      amounts: [{ taxRate: 1900, net: 20_000, tax: 3_800 }],
-    }),
-  );
+  await documents.updateDocument(actor, belegId, {
+    supplierName: "Hafenwerft",
+    supplierUstId: "",
+    invoiceNumber: "B-1",
+    documentDate: "2026-04-10",
+    dueDate: null,
+    payment: "bank",
+    note: "",
+    amounts: [{ taxRate: 1900, net: 20_000, tax: 3_800 }],
+    positions: [{ category: "software", taxRate: 1900, net: 20_000 }],
+  });
   await documents.bookDocument(actor, belegId);
   await bank.importStatement(
     actor,

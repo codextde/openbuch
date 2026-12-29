@@ -24,6 +24,7 @@ export { buildDatevBuchungsstapel, DATEV_AUTOMATIC_ACCOUNTS, splitEntry, type Da
 export { datevSteuerstapel } from "./datev-export-steuer.ts";
 export { KONTENLAENGE_HOECHSTENS, KONTENLAENGE_STANDARD, datevKonto, type DatevKontenangaben, type DatevZusatz } from "./datev-zusatz.ts";
 export * from "./datev-belege.ts";
+export { datevKontoumsaetze } from "./datev-bank-export.ts";
 export { aufSammelkreditor, type PersonenkontoBezug, personenkontenEinsetzen } from "./datev-personenkonten.ts";
 export type { DatevHeader, DatevBooking, DatevStack, DatevYearSums } from "./datev.ts";
 export { isDatevStammdaten, parseDatevStammdaten, type DatevGpRow, type DatevStammdatenResult } from "./datev-stammdaten.ts";

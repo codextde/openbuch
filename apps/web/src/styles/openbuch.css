@@ -26,3 +26,6 @@
 ::highlight(privat) { color: transparent; background-color: color-mix(in srgb, var(--muted) 32%, transparent); }
 [data-privat="sucht"] .main { visibility: hidden; }
 [data-privat] .chart .tick[style*="end"] { fill: transparent; }
+
+/* Karten der Seite „Exporte“, zwei nebeneinander, wo Platz ist */
+.exporte-karten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; align-items: start; }

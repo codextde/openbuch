@@ -1,4 +1,5 @@
 import {
+  addDays,
   type BasisPoints,
   type Bericht,
   berichtCsv,
@@ -15,12 +16,14 @@ import {
   form43,
   gewinnermittlungImZeitraum,
   istPlanbar,
+  kalenderjahr,
   kumuliert,
   monatsendeVon,
   planForm01,
   planForm43,
   planMonate,
   roundHalfAwayFromZero,
+  stichtagVerschoben,
   type WirtschaftsjahrEinstellung,
   type Zeitraum,
   zeitraumImDateinamen,
@@ -124,16 +127,12 @@ const monate = (z: Zeitraum): Zeitraum[] => planMonate(z).map((erster, i) => ({ 
 const quartale = (z: Zeitraum): Zeitraum[] => monate(z).flatMap((m, i, alle) => (i % 3 === 0 ? [{ von: m.von, bis: (alle[i + 2] ?? alle.at(-1)!).bis }] : []));
 
 /** Zwölf Monate bzw. vier Quartale bis zum Ende des Zeitraums */
-function zurueck({ bis }: Zeitraum): Zeitraum {
-  const [jahr, monat] = bis.split("-").map(Number) as [number, number];
-  const von = monat === 12 ? `${jahr}-01-01` : `${jahr - 1}-${String(monat + 1).padStart(2, "0")}-01`;
-  return { von, bis };
-}
+const zurueck = ({ bis }: Zeitraum): Zeitraum => ({ von: addDays(stichtagVerschoben(bis, -1), 1), bis });
 
 /** Monate oder Quartale nebeneinander mit ihrer Summe */
 async function nebeneinander(gesamt: Zeitraum, raster: "monat" | "quartal", form: BwaForm, einstellung: WirtschaftsjahrEinstellung, q: Db | Tx) {
   const spalten = raster === "quartal" ? quartale(gesamt) : monate(gesamt);
-  const einJahr = gesamt.von.slice(0, 4) === gesamt.bis.slice(0, 4);
+  const einJahr = kalenderjahr(gesamt.von) === kalenderjahr(gesamt.bis);
   const ohneJahr = (titel: string) => titel.replace(/ \d{4}$/, "");
   const werte = await werteJe([...spalten, gesamt], form, einstellung, q);
   return {

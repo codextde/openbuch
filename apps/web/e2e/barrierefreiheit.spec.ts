@@ -80,6 +80,7 @@ const PAGES = [
   "/auswertungen/bwa/ansichten?ansicht=jahr&zeitraum=jahr",
   "/auswertungen/gewinn?position=einnahmenSteuerpflichtig",
   "/auswertungen/bwa/ansichten?ansicht=plan&zeitraum=jahr",
+  "/exporte?zeitraum=frei&von=2026-01-01&bis=2026-02-15",
   "/buchungen",
   "/buchungen/neu",
   `/abschluss/${YEAR - 1}`,

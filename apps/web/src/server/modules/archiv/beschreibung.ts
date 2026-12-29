@@ -1,5 +1,6 @@
 import { beschreibungXml, csvKopfzeile, DTD_DATEI, mitKopfzeile, type SpaltenTyp } from "@speicherstadt/gobd-kern/beschreibung";
 import type { ArchiveFile } from "./export-zip.ts";
+import { GDPDU_DTD } from "./gdpdu-dtd.ts";
 
 export { csvKopfzeile, DTD_DATEI, type SpaltenTyp };
 
@@ -9,14 +10,15 @@ export { csvKopfzeile, DTD_DATEI, type SpaltenTyp };
  * Handarbeit ein (Datenträgerüberlassung, Z3, § 147 Abs. 6 AO). Je CSV eine Table mit Pfad, Zeichensatz, Trennern, der
  * übersprungenen Kopfzeile und den Spalten. Die Annahme durch eine Prüfsoftware ist ungeprüft.
  *
- * Die DTD (gdpdu-01-03-2019.dtd) darf nicht verändert werden und liegt dem Archiv nicht bei: Haben hat keine
- * Originalfassung; die Prüfsoftware oder die Prüfung stellt sie, siehe docs/auswertungen.md. Das XML schreibt
+ * Die DTD (gdpdu-01-03-2019.dtd) liegt unverändert daneben, wie der Standard es verlangt (gdpdu-dtd.ts). Das XML schreibt
  * @speicherstadt/gobd-kern; hier steht, was nur Haben weiß: welche Spalten Beträge und Daten sind und welche Dateien Originale.
  */
 
 const TEXT: SpaltenTyp = { art: "text" };
 const BETRAG: SpaltenTyp = { art: "zahl", nachkommastellen: 2 };
 const DATUM: SpaltenTyp = { art: "datum" };
+/** Menge mit drei Nachkommastellen, wie Haben sie rechnet */
+const MENGE: SpaltenTyp = { art: "zahl", nachkommastellen: 3 };
 
 /**
  * Spalten, die das Archiv immer als Betrag („1234,56“) oder als Datum („JJJJ-MM-TT“) schreibt, je Datei. Alles andere ist
@@ -24,8 +26,9 @@ const DATUM: SpaltenTyp = { art: "datum" };
  * im Sinne des Standards. Neue Spalten sind Text, bis sie hier stehen; ein Test prüft die Werte jeder Spalte, die hier
  * steht, gegen das erzeugte Archiv.
  */
-const TYPEN: { pfad: RegExp; zahlen: string[]; daten: string[] }[] = [
+const TYPEN: { pfad: RegExp; zahlen: string[]; daten: string[]; mengen?: string[] }[] = [
   { pfad: /^rechnungen\/rechnungen\.csv$/, zahlen: ["Netto", "USt", "Brutto"], daten: ["Datum", "Fällig", "Leistung von", "Leistung bis"] },
+  { pfad: /^rechnungen\/positionen\.csv$/, zahlen: ["Einzelpreis", "Steuersatz", "Netto"], daten: [], mengen: ["Menge"] },
   { pfad: /^auftragsbestaetigungen\/auftragsbestaetigungen\.csv$/, zahlen: ["Netto", "USt", "Brutto"], daten: ["Datum"] },
   { pfad: /^lieferscheine\/lieferscheine\.csv$/, zahlen: [], daten: ["Datum", "Lieferdatum", "Storniert"] },
   { pfad: /^papierkram\/auftraege\.csv$/, zahlen: ["Netto", "Steuer", "Brutto"], daten: ["Datum"] },
@@ -36,6 +39,7 @@ const TYPEN: { pfad: RegExp; zahlen: string[]; daten: string[] }[] = [
   },
   { pfad: /^belege\/bewirtung\.csv$/, zahlen: ["Höhe", "Trinkgeld"], daten: ["Tag"] },
   { pfad: /^buchungen\/journal\.csv$/, zahlen: ["Soll", "Haben", "Bemessungsgrundlage"], daten: ["Datum"] },
+  { pfad: /^buchungen\/salden\.csv$/, zahlen: ["Eröffnung", "Soll", "Haben", "Saldo"], daten: [] },
   { pfad: /^bank\/[^/]+\/umsaetze\.csv$/, zahlen: ["Betrag", "Zugeordnet", "Offen"], daten: ["Buchungsdatum", "Wertstellung"] },
   { pfad: /^bank\/zuordnungen\.csv$/, zahlen: ["Betrag"], daten: ["Buchungsdatum"] },
   { pfad: /^bank\/kontoauszuege\.csv$/, zahlen: ["Anfangssaldo", "Endsaldo"], daten: ["Von", "Bis"] },
@@ -93,6 +97,7 @@ export function spaltenTyp(path: string, spalte: string): SpaltenTyp {
     if (!t.pfad.test(path)) continue;
     if (t.zahlen.includes(spalte)) return BETRAG;
     if (t.daten.includes(spalte)) return DATUM;
+    if (t.mengen?.includes(spalte)) return MENGE;
   }
   return TEXT;
 }
@@ -108,21 +113,24 @@ export interface IndexInfo {
   ort: string;
   jahr: number;
   version: string;
+  /** Name des Datenbestands; ohne Angabe „Jahresarchiv <jahr>“ */
+  titel?: string;
 }
 
 /** Die index.xml: je CSV eine Table, nach Pfad sortiert, damit gleiche Daten gleiche Datei ergeben */
 export function indexXml(info: IndexInfo & { tabellen: Tabelle[] }): string {
+  const { titel = `Jahresarchiv ${info.jahr}` } = info;
   return beschreibungXml({
     lieferant: {
       name: info.name,
       ort: info.ort,
-      kommentar: `Jahresarchiv ${info.jahr} aus Haben ${info.version}, Beschreibung nach dem Beschreibungsstandard der Finanzverwaltung (GDPdU, Version 1.6). Die Annahme durch eine Prüfsoftware ist ungeprüft.`,
+      kommentar: `${titel} aus Haben ${info.version}, Beschreibung nach dem Beschreibungsstandard der Finanzverwaltung (GDPdU, Version 1.6). Die Annahme durch eine Prüfsoftware ist ungeprüft.`,
     },
-    medium: `Jahresarchiv ${info.jahr}`,
+    medium: titel,
     tabellen: info.tabellen.map((t) => ({
       path: t.path,
       name: t.path.replace(/\.csv$/, ""),
-      beschreibung: `Jahresarchiv ${info.jahr}: ${t.path}`,
+      beschreibung: `${titel}: ${t.path}`,
       spalten: t.spalten.map((name) => ({ name, typ: spaltenTyp(t.path, name) })),
     })),
   });
@@ -142,7 +150,7 @@ const ORIGINALE = [
 
 const istEigeneCsv = (path: string) => path.endsWith(".csv") && !ORIGINALE.some((muster) => muster.test(path));
 
-/** Reicht die Dateien des Archivs unverändert durch und hängt die index.xml aller CSVs hinten an (vor den Prüfsummen) */
+/** Reicht die Dateien des Archivs unverändert durch und hängt die index.xml aller CSVs mit ihrer DTD hinten an (vor den Prüfsummen) */
 export async function* mitIndexXml(files: AsyncIterable<ArchiveFile>, info: IndexInfo): AsyncGenerator<ArchiveFile> {
   const tabellen: Tabelle[] = [];
   for await (const file of files) {
@@ -159,5 +167,6 @@ export async function* mitIndexXml(files: AsyncIterable<ArchiveFile>, info: Inde
       yield { ...file, content: mitKopfzeile(file.content, (spalten) => (tabelle.spalten = spalten)) };
     }
   }
+  yield { path: DTD_DATEI, content: new TextEncoder().encode(GDPDU_DTD), compress: true };
   yield { path: "index.xml", content: new TextEncoder().encode(indexXml({ ...info, tabellen })), compress: true };
 }

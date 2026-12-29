@@ -25,6 +25,7 @@ export { toReadableStream } from "./export-zip.ts";
 export { datevPaket, type DatevPaketPlan, datevPaketPlan } from "./datev-belegpaket.ts";
 export { belegeZip } from "./belege-zip.ts";
 export { rechnungenZip } from "./rechnungen-zip.ts";
+export { zeitraumExport } from "./zeitraum.ts";
 export { archivJahre } from "./vollexport-jahre.ts";
 export { openItemsOverview, openLegacyItems, takeOverAll, takeOverLegacyItem } from "./legacy-open.ts";
 export { legacyVouchersForContact } from "./kontakt-altbestand.ts";

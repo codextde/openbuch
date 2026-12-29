@@ -111,8 +111,10 @@ async function umsatzsteuer(z: Zeitraum, q: Db | Tx): Promise<{ faellig: Cents; 
     .groupBy(e.id, l.account);
   const je = new Map<string, typeof rows>();
   for (const r of rows) je.set(r.buchung, [...(je.get(r.buchung) ?? []), r]);
-  let faellig = 0; // let: Summe über die Buchungen
-  let nichtFaellig = 0; // let: Summe über die Buchungen
+  // let: Summe über die Buchungen
+  let faellig = 0;
+  // let: Summe über die Buchungen
+  let nichtFaellig = 0;
   for (const zeilen of je.values()) {
     const { kontenrahmen, datum } = zeilen[0]!;
     const konten = UST_KONTEN.find((k) => k.kr === kontenrahmen)!;
