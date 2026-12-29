@@ -188,7 +188,7 @@ export const DURCHLAEUFE = {
   // IBAN aus der E-Rechnung, Überweisungen und Sammelrechnung aus belege-steuern-bank getrennt, damit beide unter 240 s bleiben (e2e/dauern.ts)
   "belege-steuern-ueberweisungen": 135,
   // Kontakte in OpenBuch: Einmalkunde, weitere Anschriften, Sammelaktionen, Zusammenführen, Kundenkonto und Import
-  "openbuch-kontakte": 160,
+  "openbuch-kontakte": 111,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

@@ -24,8 +24,9 @@ label.table-row.contact-cols:hover { background: var(--ground); }
   .dubletten-zeile, .vergleich-zeile { gap: 4px; }
 }
 .konto-seiten { margin-bottom: 16px; }
+/* Am Handy stehen Beginn und Ende nebeneinander, die Bewegungen darunter */
 @media (max-width: 720px) {
-  .konto-kacheln > .kpi-wide { order: 1; }
+  .konto-kacheln > .card:last-child:nth-child(odd) { grid-column: auto; }
 }
 .konto-summen { gap: 4px 12px; font-size: 16px; }
 .csv-vorlage { margin: 0; }
