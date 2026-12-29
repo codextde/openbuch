@@ -21,11 +21,11 @@ test("Zahlungsbedingung, Titel und Datumsart in einer Rechnung", async ({ page }
   await expect(dialog.getByLabel("Name", { exact: true })).toBeFocused();
   await dialog.getByLabel("Name", { exact: true }).fill("Probe 21 Tage");
   await dialog.getByLabel("Zahlungsziel in Tagen", { exact: true }).fill("21");
-  await dialog.getByLabel("Eigener Satz (Deutsch)").fill("Zahlbar in drei Wochen, spätestens am {faellig}.");
+  await dialog.getByRole("textbox", { name: "Eigener Satz (Deutsch)" }).fill("Zahlbar in drei Wochen, spätestens am {faellig}.");
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog).toHaveCount(0);
   const karte = page.getByRole("region", { name: "Zahlungsbedingungen" });
-  await expect(karte.getByText("Probe 21 Tage")).toBeVisible();
+  await expect(karte.getByRole("button", { name: "Probe 21 Tage", exact: true })).toBeVisible();
 
   await gehe(page, "/rechnungen/neu");
   await kundeWaehlen(page, "Nordwerk Software GmbH · Hamburg");
@@ -38,6 +38,7 @@ test("Zahlungsbedingung, Titel und Datumsart in einer Rechnung", async ({ page }
   await zahlung.getByRole("checkbox", { name: "GiroCode für die Banking-App" }).uncheck();
   const art = await editorAbschnittOeffnen(page, "Rechnungsart, E-Rechnung und Sprache");
   await art.getByLabel("Titel (optional)").fill("Gutschrift");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(art.getByText("Eine Rechnung darf nicht Gutschrift heißen")).toBeVisible();
   await art.getByLabel("Titel (optional)").fill("Honorarnote");
   await expect(art.getByText("Darunter steht zusätzlich „Rechnung“")).toBeVisible();

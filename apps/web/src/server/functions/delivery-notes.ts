@@ -82,11 +82,11 @@ export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
       // Kunde des Entwurfs, auch zur Auftragsbestätigung: Seine Textbausteine stehen im Fußtext zuerst
       customerContactId: contactId ?? null,
       freeChoices: note.status === "draft" && !note.confirmation ? await freeDraftChoices() : null,
-      // Bausteine für den Fußtext des Entwurfs (Kopftext hat der Lieferschein nicht)
+      // Bausteine für Kopf- und Fußtext des Entwurfs
       textBlocks:
         note.status === "draft"
           ? (await listTextBlocks())
-              .filter((block) => block.kind === "fuss")
+              .filter((block) => block.kind !== "zeile")
               .map(({ id, name, kind, text, contactId }) => ({ id, name, kind, text, contactId }))
           : [],
     };

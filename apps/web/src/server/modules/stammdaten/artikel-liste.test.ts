@@ -44,8 +44,8 @@ describe.skipIf(!testDatabaseUrl)("Artikelstamm (Postgres)", () => {
       sql,
     )`truncate article_discounts, service_entries, articles, delivery_note_drafts, delivery_notes, order_confirmations, recurring_invoices, quote_lines, quotes,
       quote_number_counters, journal_lines, journal_entries, invoice_lines, invoices, invoice_number_counters, contacts, company cascade`;
-    await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, payment_term_days)
-      values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '198/113/10010', 'BY', 14)`;
+    await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, iban, payment_term_days)
+      values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '198/113/10010', 'BY', 'DE02120300000000202051', 14)`;
   });
 
   it("vergibt eine Artikelnummer nur einmal, auch neben archivierten, und schlägt die nächste vor", async () => {

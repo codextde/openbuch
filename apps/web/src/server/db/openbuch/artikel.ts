@@ -1,12 +1,12 @@
 import type { ArticleKind, ExactPrice } from "@haben/core";
-import { eq, getTableColumns } from "drizzle-orm";
+import { type Column, eq, getTableColumns, sql } from "drizzle-orm";
 import { bigint, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import type { Tx } from "../index.ts";
 import * as schema from "../schema.ts";
 
 /*
  * Spalten, die OpenBuch an articles ergänzt. Dieselbe Tabelle ein zweites Mal beschrieben, damit schema.ts bleibt, wie sie ist:
- * Gelesen werden sie mit dem Artikel über artikelspalten, geschrieben direkt nach ihm mit storeArticleExtras.
+ * Gelesen werden sie mit dem Artikel über artikelspalten, geschrieben mit ihm in einer Anweisung, damit im Audit-Log ein Eintrag steht.
  */
 export const articleExtras = pgTable("articles", {
   id: uuid("id").primaryKey(),
@@ -29,15 +29,31 @@ export const artikelspalten = { ...getTableColumns(schema.articles), ...extraCol
 export type ArticleExtras = Omit<typeof articleExtras.$inferSelect, "id">;
 export type Article = typeof schema.articles.$inferSelect & ArticleExtras;
 
-/** Schreibt die genannten Zusatzspalten und liefert den ganzen Artikel, wie er danach gespeichert ist */
-export async function storeArticleExtras(tx: Tx, id: string, values: { [K in keyof ArticleExtras]?: ArticleExtras[K] | undefined }): Promise<Article> {
-  const read = async () => (await tx.select(artikelspalten).from(schema.articles).where(eq(schema.articles.id, id)))[0]!;
-  const before = await read();
-  const keys = (Object.keys(extraColumns) as (keyof ArticleExtras)[]).filter((key) => values[key] !== undefined && values[key] !== before[key]);
-  if (keys.length === 0) return before;
-  await tx
-    .update(articleExtras)
-    .set(Object.fromEntries(keys.map((key) => [key, values[key]])))
-    .where(eq(articleExtras.id, id));
-  return read();
+type Artikelwerte = { [K in keyof Omit<Article, "id">]?: Article[K] | undefined };
+
+const spalten: Record<string, Column> = artikelspalten;
+/** Die genannten Spalten mit ihren Werten, umgewandelt wie Drizzle es je Spalte tut */
+const gesetzt = (werte: Artikelwerte) =>
+  Object.entries(werte).flatMap(([key, wert]) => {
+    const spalte = spalten[key];
+    return spalte && wert !== undefined ? [{ name: sql.identifier(spalte.name), wert: sql`${sql.param(wert, spalte)}` }] : [];
+  });
+const liste = (teile: Parameters<typeof sql.join>[0]) => sql.join(teile, sql`, `);
+
+const leseArtikel = async (tx: Tx, id: string): Promise<Article> =>
+  (await tx.select(artikelspalten).from(schema.articles).where(eq(schema.articles.id, id)))[0]!;
+
+export async function legeArtikelAn(tx: Tx, werte: Artikelwerte): Promise<Article> {
+  const teile = gesetzt(werte);
+  const [row] = await tx.execute<{ id: string }>(
+    sql`insert into ${schema.articles} (${liste(teile.map(({ name }) => name))}) values (${liste(teile.map(({ wert }) => wert))}) returning id`,
+  );
+  return leseArtikel(tx, row!.id);
+}
+
+/** Schreibt die genannten Spalten und liefert den ganzen Artikel, wie er danach gespeichert ist */
+export async function aendereArtikel(tx: Tx, id: string, werte: Artikelwerte): Promise<Article> {
+  const teile = gesetzt({ ...werte, updatedAt: new Date() });
+  await tx.execute(sql`update ${schema.articles} set ${liste(teile.map(({ name, wert }) => sql`${name} = ${wert}`))} where id = ${id}`);
+  return leseArtikel(tx, id);
 }

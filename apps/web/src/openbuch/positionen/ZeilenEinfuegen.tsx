@@ -173,7 +173,7 @@ function Erkannt({ zeilen }: { zeilen: GeleseneZeile[] }) {
   const mehr = zeilen.length - VORSCHAU_MAX;
   return (
     <ScrollBox label="Erkannte Positionen">
-      <table className="data-table" aria-label="Erkannte Positionen">
+      <table className="positionen-erkannt" aria-label="Erkannte Positionen">
         <thead>
           <tr>
             <th>Art.-Nr.</th>

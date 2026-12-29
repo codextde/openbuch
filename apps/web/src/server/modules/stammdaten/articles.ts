@@ -29,7 +29,7 @@ import { PFLICHTFELDER_MAX, pflichtfeldNameFehler } from "../../../lib/pflichtfe
 import { likePattern, unaccentIlike } from "../../../lib/search.ts";
 import { withActor } from "../../db/actor.ts";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
-import { type Article, artikelspalten, storeArticleExtras } from "../../db/openbuch/artikel.ts";
+import { type Article, aendereArtikel, artikelspalten, legeArtikelAn } from "../../db/openbuch/artikel.ts";
 import { removeFiles, unusedFiles } from "../../datei-entfernen.ts";
 import { type ArticleImageChange, checkArticleImage, storeArticleImage } from "./article-image.ts";
 import { assertArtikelnummerFrei, gleicheArtikelnummer } from "./artikelnummer.ts";
@@ -208,11 +208,8 @@ export async function insertArticle(tx: Tx, input: ArticleInput, image: ImageCol
   const { arbeitsanteil, ...eingabe } = articleInputSchema.parse(input);
   const values = priceValues(eingabe);
   await assertKnownUnit(values.unit, tx);
-  const [row] = await tx
-    .insert(schema.articles)
-    .values({ ...values, ...image, ...kostenColumns({ ...values, arbeitsanteil }) })
-    .returning();
-  return checkRequiredFields(await storeArticleExtras(tx, row!.id, { ...values, kind: values.kind ?? artikelartNachEinheit(values.unit) }));
+  const kind = values.kind ?? artikelartNachEinheit(values.unit);
+  return checkRequiredFields(await legeArtikelAn(tx, { ...values, ...image, ...kostenColumns({ ...values, arbeitsanteil }), kind }));
 }
 
 async function writeArticle(actor: string, id: string, values: z.output<typeof articlePatchSchema>): Promise<Article | null> {
@@ -230,11 +227,7 @@ async function writeArticleInTransaction(
   const [before] = await tx.select(artikelspalten).from(schema.articles).where(eq(schema.articles.id, id)).for("update");
   if (!before) return null;
   if (values.number !== undefined && !gleicheArtikelnummer(values.number, before.number)) await assertArtikelnummerFrei(tx, values.number, id);
-  await tx
-    .update(schema.articles)
-    .set({ ...values, ...kostenColumns({ ...values, arbeitsanteil }, before), updatedAt: new Date() })
-    .where(eq(schema.articles.id, id));
-  const row = checkRequiredFields(await storeArticleExtras(tx, id, values));
+  const row = checkRequiredFields(await aendereArtikel(tx, id, { ...values, ...kostenColumns({ ...values, arbeitsanteil }, before) }));
   if (discounts) await saveDiscounts(tx, row, discounts);
   else if (values.unitPrice !== undefined) {
     // PATCH und CSV ändern keine Rabatte. Nach dem Sperren des Artikels die bisherigen Beträge prüfen.

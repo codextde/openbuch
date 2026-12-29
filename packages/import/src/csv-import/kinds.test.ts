@@ -433,6 +433,9 @@ describe("Artikel", () => {
     const rows = articleCandidates(t, mapping);
     expect(rows[0]!.value).toEqual({
       number: "A-1",
+      // Ohne ihre Spalten: keine GTIN, kein Einkaufspreis, die Art folgt der Einheit
+      gtin: "",
+      purchasePriceExact: null,
       description: "Beratung",
       detail: "Vor Ort,\nmit Anfahrt",
       // Ohne englische Spalten bleiben die englischen Texte leer (#2150)

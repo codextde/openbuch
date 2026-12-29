@@ -23,6 +23,13 @@
 .serien-auswahl li, .serien-auswahl li > div { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
 .serien-position { padding-left: 28px; }
 
+/* Vorschau der Zeilen aus einer Tabelle */
+.positionen-erkannt { width: 100%; border-collapse: collapse; font-size: 13px; }
+.positionen-erkannt th { text-align: left; font-weight: 500; color: var(--muted); padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.positionen-erkannt td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line-soft); overflow-wrap: anywhere; }
+.positionen-erkannt .num { text-align: right; white-space: nowrap; }
+.positionen-erkannt :is(th, td):last-child { padding-right: 0; }
+
 /* Zahlungsbedingungen und weitere Angaben zum Beleg */
 .bedingungen-liste { list-style: none; margin: 0; padding: 0; }
 .bedingungen-liste > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }

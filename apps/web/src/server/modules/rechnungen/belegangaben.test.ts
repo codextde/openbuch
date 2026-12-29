@@ -88,7 +88,7 @@ describe.skipIf(!testDatabaseUrl)("Angaben neben dem Beleg (Postgres)", () => {
       expect((await stamm.getContact(contactId))!.contact.paymentTermDays).toBe(45);
       expect((await stamm.kontaktVorgaben(db, contactId)).paymentTermId).toBe(term.id);
       expect(await stamm.preisartFuerKunden(db, contactId)).toBe("brutto");
-      await stamm.updateContact(actor, contactId, { ...kontakt(), paymentTermDays: 7 });
+      await stamm.updateContact(actor, contactId, { ...kontakt(), paymentTermDays: 7, skonto: [] });
       expect(await stamm.kontaktVorgaben(db, contactId)).toMatchObject({ paymentTermId: null, priceMode: "brutto" });
     });
 
