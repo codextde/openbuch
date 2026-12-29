@@ -3,6 +3,7 @@ import type { Seite } from "../../../openbuch/austausch/begriffe.ts";
 import { db, schema } from "../../db/index.ts";
 import { openbuchAustauschMails as mails } from "../../db/openbuch/austausch.ts";
 import { openbuchRechte } from "../../db/openbuch/rechte.ts";
+import { ssoOnly } from "../../sso-policy.ts";
 import { baseUrl, errorCause, escapeHtml, loadMailSettings, logFailure, MAIL_ACTOR, send } from "../mail/index.ts";
 
 /*
@@ -13,8 +14,8 @@ import { baseUrl, errorCause, escapeHtml, loadMailSettings, logFailure, MAIL_ACT
 
 const ABSTAND = sql`interval '1 hour'`;
 
-/** Zugänge einer Seite, die sich anmelden können */
-async function personenDer(seite: Seite): Promise<string[]> {
+/** Zugänge einer Seite, die sich anmelden und den Austausch öffnen können */
+function personenDer(seite: Seite) {
   const { user } = schema;
   const rolle =
     seite === "kanzlei"
@@ -31,12 +32,11 @@ async function personenDer(seite: Seite): Promise<string[]> {
             ),
           ),
         );
-  const rows = await db
-    .select({ id: user.id })
-    .from(user)
-    .where(and(rolle, isNull(user.lockedAt)));
-  return rows.map(({ id }) => id);
+  return and(rolle, isNull(user.lockedAt));
 }
+
+/** Ob es E-Mails zu Neuem überhaupt gibt; sonst zeigt die Seite keinen Schalter */
+export const mailsMoeglich = async (): Promise<boolean> => !ssoOnly() && (await loadMailSettings()) !== null;
 
 /** Merkt der anderen Seite etwas Neues vor und schickt, was gerade geht; hält die Anfrage nicht auf */
 export function meldeNeues(seite: Seite): void {
@@ -46,11 +46,11 @@ export function meldeNeues(seite: Seite): void {
 }
 
 export async function merkeVor(seite: Seite): Promise<void> {
-  const ids = await personenDer(seite);
-  if (ids.length === 0) return;
+  const personen = await db.select({ id: schema.user.id }).from(schema.user).where(personenDer(seite));
+  if (personen.length === 0) return;
   await db
     .insert(mails)
-    .values(ids.map((id) => ({ id, ausstehend: true })))
+    .values(personen.map(({ id }) => ({ id, ausstehend: true })))
     .onConflictDoUpdate({ target: mails.id, set: { ausstehend: true } });
 }
 
@@ -63,6 +63,7 @@ export async function versendeAusstehende(): Promise<{ gesendet: number; fehler:
     .where(and(mails.an, mails.ausstehend, or(isNull(mails.zuletztAt), lt(mails.zuletztAt, sql`now() - ${ABSTAND}`))))
     .returning({ id: mails.id });
   if (faellig.length === 0) return { gesendet: 0, fehler: [] };
+  // Wer seit dem Vormerken gesperrt ist oder das Recht verloren hat, bekommt nichts mehr
   const empfaenger = await db
     .select({ id: schema.user.id, email: schema.user.email, name: schema.user.name, role: schema.user.role })
     .from(schema.user)
@@ -72,7 +73,7 @@ export async function versendeAusstehende(): Promise<{ gesendet: number; fehler:
           schema.user.id,
           faellig.map(({ id }) => id),
         ),
-        isNull(schema.user.lockedAt),
+        or(personenDer("firma"), personenDer("kanzlei")),
       ),
     );
   const fehler: string[] = [];

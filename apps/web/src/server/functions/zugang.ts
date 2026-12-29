@@ -138,7 +138,13 @@ export const checkInvitation = createServerFn({ method: "GET" })
     if (ssoOnly()) return { valid: false as const, unavailable: true as const };
     const invitation = await openInvitation(data);
     return invitation
-      ? { valid: true as const, role: invitation.role, label: invitation.label, expiresAt: invitation.expiresAt }
+      ? {
+          valid: true as const,
+          role: invitation.role,
+          label: invitation.label,
+          expiresAt: invitation.expiresAt,
+          bearbeitet: invitation.bearbeitet,
+        }
       : { valid: false as const, unavailable: false as const };
   });
 

@@ -32,6 +32,6 @@ export {
   nimmDateiHeraus,
   oeffneDatei,
 } from "./dateien.ts";
-export { mailsAn, setzeMails, versendeAusstehende } from "./benachrichtigung.ts";
+export { mailsAn, mailsMoeglich, setzeMails, versendeAusstehende } from "./benachrichtigung.ts";
 export { type ZuKlaeren, zuKlaeren, zuKlaerenHinweis, zuKlaerenStand, zuKlaerenVorAbschluss } from "./zu-klaeren.ts";
 export { empfehlungSchema, hatKanzleiZugang, kanzleiSchema, ladeKanzlei, speichereEmpfehlung, speichereKanzlei } from "./kanzlei.ts";

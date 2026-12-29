@@ -3,6 +3,7 @@ import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cookieOf } from "../../sso-test-provider.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { VORLAGEN_STEUERBERATUNG } from "../../../openbuch/rechte/bereiche.ts";
 import type { OutgoingMail } from "../mail/transport.ts";
 
 /* Passwort vergessen, Adressen mit Rückweg, Sicherheitshinweise und Einladung per E-Mail, gegen die echte Anmeldung */
@@ -301,6 +302,18 @@ describe.skipIf(!testDatabaseUrl)("Eigenes Konto (Postgres)", () => {
     expect(await offen(zweite.url)).toMatchObject({ label: "Aushilfe" });
     await expect(konto.ladeEin("max", { ...mehr, ersetzt: alt!.id })).rejects.toThrow(/schon eingelöst oder zurückgezogen/);
     expect(await sql`select 1 from invitations`).toHaveLength(2);
+  });
+
+  it("die Einladung der Steuerberatung sagt, ob sie nur liest oder mitarbeitet", async () => {
+    const { einladungstext } = await import("../../../openbuch/zugang/einladungstext.ts");
+    const { openInvitation } = await import("../../anmeldung.ts");
+    for (const { rechte } of VORLAGEN_STEUERBERATUNG) {
+      const { url } = await konto.ladeEin("max", { ...konto.einladungSchema.parse({ role: "steuerberatung", label: "Kanzlei" }), rechte });
+      const einladung = (await openInvitation(url.split("/").at(-1)!))!;
+      const nurLesen = Object.keys(rechte).length === 0;
+      expect(einladung.bearbeitet).toBe(!nurLesen);
+      expect(einladungstext(einladung.role, einladung.bearbeitet).text).toMatch(nurLesen ? /aber nichts ändern/ : /auch bearbeitet/);
+    }
   });
 
   it("Sitzungen: eigene beenden, fremde nicht; überall abmelden", async () => {

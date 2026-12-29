@@ -1,6 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OutgoingMail } from "../mail/transport.ts";
+import { env } from "../../env.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 
 /* Rückfragen zwischen Firma und Steuerberatung, die E-Mails dazu und die Empfehlung der Kanzlei */
@@ -128,6 +129,29 @@ describe.skipIf(!testDatabaseUrl)("Austausch mit der Steuerberatung (Postgres)",
     await austausch.stelleRueckfrage(kanzlei, { bezug: null, text: "Noch eine Frage" });
     await vi.waitFor(() => expect(gesendet.map(({ to }) => to)).toEqual(["max@example.de", "tom@example.de"]), WARTEN);
     expect([await austausch.mailsAn("max"), await austausch.mailsAn("tom")]).toEqual([false, true]);
+  });
+
+  it("wer das Recht verliert, bevor die Stunde um ist, bekommt keine vorgemerkte E-Mail mehr", async () => {
+    await zugang();
+    await sql`insert into openbuch_rechte (user_id, bereich, stufe) values ('tom', 'austausch', 'lesen')`;
+    await sql`insert into openbuch_austausch_mails (id, ausstehend) values ('tom', true), ('kanzlei', true)`;
+    await sql`delete from openbuch_rechte where user_id = 'tom'`;
+    expect(await austausch.versendeAusstehende()).toEqual({ gesendet: 1, fehler: [] });
+    expect(gesendet.map(({ to }) => to)).toEqual(["weber@example.de"]);
+    expect(await mails("tom")).toEqual({ an: true, ausstehend: false });
+  });
+
+  it("den Schalter für E-Mails gibt es nur mit Postausgang und nicht im SSO-Modus", async () => {
+    expect(await austausch.mailsMoeglich()).toBe(false);
+    await zugang();
+    expect(await austausch.mailsMoeglich()).toBe(true);
+    const werte = env();
+    werte.OIDC_ONLY = true;
+    try {
+      expect(await austausch.mailsMoeglich()).toBe(false);
+    } finally {
+      werte.OIDC_ONLY = false;
+    }
   });
 
   it("ein gescheiterter Versand bleibt vorgemerkt", async () => {

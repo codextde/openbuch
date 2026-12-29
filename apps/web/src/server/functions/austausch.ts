@@ -11,6 +11,7 @@ import {
   ladeKanzlei,
   ladeRueckfragen,
   mailsAn,
+  mailsMoeglich,
   neueDateien,
   rueckfragenStand,
   rueckfragenZu,
@@ -22,7 +23,6 @@ import {
   zuKlaeren,
   zuKlaerenStand,
 } from "../modules/austausch/index.ts";
-import { loadMailSettings } from "../modules/mail/index.ts";
 import { person } from "./austausch-person.ts";
 
 /* Austausch mit der Steuerberatung: beide Seiten rufen dieselben Funktionen, die Seite folgt aus der Rolle des Zugangs */
@@ -34,7 +34,7 @@ export const getRueckfragen = createServerFn({ method: "GET" })
     seite: person(context.user).seite,
     fragen: await ladeRueckfragen(),
     geparkt: await zuKlaeren(),
-    mails: { an: await mailsAn(context.user.id), moeglich: (await loadMailSettings()) !== null },
+    mails: { an: await mailsAn(context.user.id), moeglich: await mailsMoeglich() },
   }));
 
 /** Fragen zu einem Beleg, Umsatz oder einer Rechnung */

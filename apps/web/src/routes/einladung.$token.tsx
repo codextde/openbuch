@@ -6,8 +6,9 @@ import { addSuggestedPasskey, KontoFelder, kontoFehler, LEERES_KONTO, PasskeyAng
 import { authClient } from "../lib/auth-client.ts";
 import { authFehlertext } from "../lib/auth-fehler.ts";
 import { errorMessage, formatDateTime } from "../lib/format.ts";
-import { type EinladbareRolle, ROLLEN_LABEL, startseite } from "../lib/rollen.ts";
+import { startseite } from "../lib/rollen.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
+import { einladungstext } from "../openbuch/zugang/einladungstext.ts";
 import { getAuthState } from "../server/functions/setup.ts";
 import { checkInvitation } from "../server/functions/zugang.ts";
 
@@ -20,17 +21,6 @@ export const Route = createFileRoute("/einladung/$token")({
   head: () => ({ meta: [{ title: tabTitel("Einladung") }] }),
   component: InvitationPage,
 });
-
-/** Was der Zugang je Rolle darf, damit die eingeladene Person weiß, was sie anlegt */
-const ZUGANG: Record<EinladbareRolle, { titel: string; text: string }> = {
-  steuerberatung: { titel: "Zugang für die Steuerberatung", text: "Der Zugang kann alles ansehen und herunterladen, aber nichts ändern." },
-  vertrieb: { titel: `Zugang „${ROLLEN_LABEL.vertrieb}“`, text: "Der Zugang schreibt Angebote und bereitet Rechnungen als Entwurf vor." },
-  mitarbeiter: { titel: "Zugang für Mitarbeiter", text: "Was der Zugang sieht und ändert, hat ein Inhaber für dich festgelegt." },
-  inhaber: {
-    titel: "Zugang als Inhaber",
-    text: "Mit diesem Zugang hast du alle Rechte: Du buchst, schreibst Rechnungen fest, sendest an ELSTER, änderst Einstellungen und verwaltest die Zugänge.",
-  },
-};
 
 function InvitationPage() {
   const { state, invitation } = Route.useRouteContext();
@@ -144,11 +134,12 @@ function InvitationPage() {
       </>,
     );
   }
+  const { titel, text } = einladungstext(invitation.role, invitation.bearbeitet);
   return karte(
-    ZUGANG[invitation.role].titel,
+    titel,
     <form ref={form} className="stack" onSubmit={createAccount} noValidate>
       <p className="muted">
-        Einladung „{invitation.label}“, gültig bis {formatDateTime(invitation.expiresAt)}. {ZUGANG[invitation.role].text}
+        Einladung „{invitation.label}“, gültig bis {formatDateTime(invitation.expiresAt)}. {text}
       </p>
       <KontoFelder konto={konto} onChange={setKonto} error={fieldError} />
       <button type="submit" className="btn btn-primary" disabled={busy}>
