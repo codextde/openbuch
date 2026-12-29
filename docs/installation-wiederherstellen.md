@@ -122,7 +122,7 @@ podman run --rm -it --network haben --env-file ~/.config/haben/backup.env -e PGH
   --secret haben-db-password,type=env,target=PGPASSWORD \
   --secret haben-restic-password,type=env,target=RESTIC_PASSWORD \
   -v haben-belege:/belege -v haben-backups:/backups \
-  docker.io/tristanteu/haben-backup:latest restore.sh latest   # ohne latest: Stände anzeigen
+  ghcr.io/codextde/openbuch-backup:latest restore.sh latest   # ohne latest: Stände anzeigen
 systemctl --user start haben-app
 ```
 

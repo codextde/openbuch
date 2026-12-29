@@ -1,0 +1,7 @@
+#!/bin/bash
+# Liegt das Repository in einem Ordner des Hosts (deploy/compose.openbuch.yml), legt restic darin alles als root und nur
+# für root lesbar an; dann ließe sich der Ordner nicht als normaler Benutzer auf ein zweites Gerät kopieren. Danach
+# gehört es wieder dem Besitzer des Ordners. Ein Volume gehört root, dort ändert sich nichts.
+set -euo pipefail
+[ -d /backups ] && [ "$(stat -c %u /backups)" != 0 ] || exit 0
+find /backups -uid 0 -exec chown -h --reference=/backups {} +

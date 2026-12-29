@@ -1,1 +1,10 @@
-["0001_openbuch", "lohn-extern_0001_zahlungsarten", "lohn-extern_0002_lohnbuchungen", "lohn-extern_0003_zuwendungen"]
+[
+  "0001_openbuch",
+  "kontakte_0001_kontaktangaben",
+  "kontakte_0002_lieferanten",
+  "kontakte_0003_vorgang",
+  "kontakte_0004_datev_kontakt",
+  "lohn-extern_0001_zahlungsarten",
+  "lohn-extern_0002_lohnbuchungen",
+  "lohn-extern_0003_zuwendungen"
+]

@@ -47,6 +47,8 @@ import { kostenstellenNachApiAenderung, mitMarkenKostenstellen, pruefeApiPositio
 import { customerChangeProblem } from "./leistungen-kunde.ts";
 import { lineLayout } from "./draft-line.ts";
 import { lineRows } from "./draft-line-rows.ts";
+import { empfaengerAendern, empfaengerErben, empfaengerSpeichern } from "./beleg-empfaenger.ts";
+import { kundeDesFolgebelegs } from "./beleg-zuordnen.ts";
 import { deliveryAddressColumn } from "./delivery-address.ts";
 import { referenceColumns } from "./order-references.ts";
 import { assertQuotesLocked, checkQuote, lockQuotes, quotesTouching, syncQuoteBilling } from "./quote-billing.ts";
@@ -225,9 +227,10 @@ export async function insertDraft(tx: Tx, draft: DraftInput, extra: DraftExtra =
   // Storno und Korrektur belegen keinen Lieferschein; der Storno hält hier schon die Rechnung und wartete sonst verkehrt herum
   if (kind === "rechnung") await lockForNotes(tx, null, draft.lines);
   await lockQuotes(tx, await quotesTouching(tx, [draft.replacesInvoiceId], [draft.quoteId]));
-  const quoteId = await lockDraftReferences(tx, draft, null, kind, extra.correctsId);
+  const quelle = { quoteId: await lockDraftReferences(tx, draft, null, kind, extra.correctsId), invoiceId: extra.correctsId ?? draft.replacesInvoiceId };
+  const bezug = { quoteId: quelle.quoteId, contactId: await kundeDesFolgebelegs(tx, draft.contactId, quelle) };
   const letterheadProfileId = await rechnungsentwurfMarkenprofil(tx, draft, draft.letterheadProfileId, null, extra.correctsId);
-  const input = await mitMarkenKostenstellen(tx, { ...draft, quoteId }, letterheadProfileId, extra.correctsId);
+  const input = await mitMarkenKostenstellen(tx, { ...draft, ...bezug }, letterheadProfileId, extra.correctsId);
   const { bundesland } = await loadCompany(tx);
   await checkQuote(tx, input.quoteId);
   const lines = await allLines(tx, null, input, options.gezeigt);
@@ -251,6 +254,7 @@ export async function insertDraft(tx: Tx, draft: DraftInput, extra: DraftExtra =
     .insert(schema.invoices)
     .values({ ...values, ...columns, bankverbindungId, letterheadProfileId, replacesInvoiceId: input.replacesInvoiceId ?? null })
     .returning();
+  await empfaengerSpeichern(tx, { invoiceId: invoice!.id }, await empfaengerErben(tx, input.empfaenger, invoice!.contactId, quelle));
   if (options.checkDeductions) assertDeductionsCovered({ variant: invoice!.variant, gross: calculation.totals.gross }, lines);
   await storeLines(tx, invoice!, lines, calculation, taxes);
   await syncQuoteBilling(tx, [invoice!.quoteId]);
@@ -343,6 +347,7 @@ export async function updateDraft(actor: string, id: string, proposed: DraftInpu
       .set({ ...values, bankverbindungId, letterheadProfileId, replacesInvoiceId, ...(keepsPlanRow ? {} : { paymentPlanRow: null }) })
       .where(eq(schema.invoices.id, id))
       .returning();
+    await empfaengerAendern(tx, { invoiceId: id }, input.empfaenger, input.contactId !== draft.contactId);
     if (apiAenderung) assertDeductionsCovered({ variant: updated!.variant, gross: calculation.totals.gross }, lines);
     await storeLines(tx, updated!, lines, calculation, taxes);
     // Bezug oder Rechnungsart geändert: das bisherige und das neue Angebot neu bewerten

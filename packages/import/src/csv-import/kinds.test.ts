@@ -63,7 +63,9 @@ describe("Kontakte", () => {
     const header = table(`Kundennummer;${LEXWARE_VORLAGE}\n10001;A GmbH\n`).header;
     const mapping = suggestMapping(header, CONTACT_FIELDS);
     const column = (key: string) => (mapping[key] === null || mapping[key] === undefined ? null : header[mapping[key]!]);
-    expect(Object.fromEntries(CONTACT_FIELDS.map((f) => [f.key, column(f.key)]))).toEqual({
+    // Keine Spalte der Vorlage bleibt liegen
+    expect(CONTACT_FIELDS.flatMap((f) => column(f.key) ?? []).sort()).toEqual([...header].sort());
+    expect(Object.fromEntries(CONTACT_FIELDS.map((f) => [f.key, column(f.key)]))).toMatchObject({
       kundennummer: "Kundennummer",
       lieferantennummer: null,
       debitorNr: null,
@@ -83,6 +85,11 @@ describe("Kontakte", () => {
       leitwegId: null,
       rolle: null,
       tags: null,
+      steuernummer: "Steuernummer",
+      mobil: "Mobil (Rufnummer)",
+      emailPrivat: "Privat (E-Mail)",
+      lieferStrasse: "Straße (Lieferadresse)",
+      apNachname: "Nachname (Ansprechpartner)",
     });
   });
 

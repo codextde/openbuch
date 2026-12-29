@@ -1,3 +1,4 @@
+import { useEinmalkunde } from "./kontakte/use-einmalkunde.ts";
 import { useInvoiceEditorArticles } from "./use-invoice-editor-articles.ts";
 import { useInvoiceEditorFigures } from "./use-invoice-editor-figures.ts";
 import { useInvoiceEditorPersist } from "./use-invoice-editor-persist.ts";
@@ -9,7 +10,8 @@ import type { InvoiceEditorProps } from "./invoice-editor-types.ts";
 export function useInvoiceEditor(props: InvoiceEditorProps) {
   const state = useInvoiceEditorState(props);
   const figures = { ...state, ...useInvoiceEditorFigures(state) };
-  return { ...figures, ...useInvoiceEditorArticles(figures), ...useInvoiceEditorPersist(figures) };
+  const chooseEinmalkunde = useEinmalkunde(figures);
+  return { ...figures, chooseEinmalkunde, ...useInvoiceEditorArticles(figures), ...useInvoiceEditorPersist(figures) };
 }
 
 export type InvoiceEditorModel = ReturnType<typeof useInvoiceEditor>;

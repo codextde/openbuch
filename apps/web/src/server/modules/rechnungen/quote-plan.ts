@@ -24,6 +24,7 @@ import { calcLines, orderCalculation, orderLines } from "./quote-calculation.ts"
 import type { Quote, QuoteLine } from "./quote-draft-schema.ts";
 import { getQuote } from "./quotes-read.ts";
 import { quoteToInvoice, type AbschlagPlanLines } from "./quotes.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Abschläge aus dem Zahlungsplan eines Angebots: je Zeile eine Abschlagsrechnung mit Kunde, Preismodus und
@@ -182,10 +183,10 @@ export async function acceptedQuotePlans(today: string) {
       currency: q.currency,
       decidedAt: q.decidedAt,
       serviceTo: q.serviceTo,
-      contactId: q.contactId,
+      contactId: heutigerKontakt(q.id, q.contactId),
       customer: sql<string>`coalesce(${q.buyer} ->> 'name', (select c.name from contacts c where c.id = ${q.contactId}), '')`,
       /** Eigenes Zahlungsziel des Kunden (#2585); null = wie in den Firmendaten */
-      customerTermDays: sql<number | null>`(select c.payment_term_days from contacts c where c.id = ${q.contactId})`,
+      customerTermDays: sql<number | null>`(select c.payment_term_days from contacts c where c.id = ${heutigerKontakt(q.id, q.contactId)})`,
     })
     .from(q)
     .where(

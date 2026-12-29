@@ -8,6 +8,7 @@ import {
   parseDatevStammdaten,
   type ColumnMapping,
   mappingProblem,
+  neueEinheiten,
   type PlannedRow,
   readCsvTable,
   suggestMapping,
@@ -18,23 +19,29 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
+import { csv } from "../archiv/index.ts";
 import { assetImportStichtagProblem, insertImportedAssets, planAssetImport } from "../buchhaltung/index.ts";
 import {
+  applyContactUpdateImport,
   applyDatevContactImport,
   applyArticleUpdateImport,
   insertImportedArticles,
-  insertImportedContacts,
+  einheitenAnlegen,
+  gepruefteKontakte,
+  importierteKontakteAnlegen,
+  listUnits,
   planArticleImport,
   planArticleUpdateImport,
   planContactImport,
+  planContactUpdateImport,
   planDatevContactImport,
 } from "../stammdaten/index.ts";
 
 /*
  * CSV-Import von Kontakten, Artikeln und Anlagen (docs/csv-import.md). Vorschau und Import lesen dieselbe Datei mit
  * denselben Einstellungen; der Import plant in seiner Transaktion neu, damit zwischen Vorschau und Klick angelegte
- * Datensätze als Dubletten zählen. Übernommen werden nur neue Zeilen, alle in einer Transaktion: Scheitert eine, bleibt
- * nichts angelegt. Eine DATEV-Datei „Debitoren/Kreditoren“ (EXTF Kategorie 16) erkennt der Import am Kopf und liest sie
+ * Datensätze als Dubletten zählen. Übernommen werden neue Zeilen und auf Wunsch Änderungen an vorhandenen Kontakten und
+ * Artikeln, alle in einer Transaktion: Scheitert eine, bleibt nichts angelegt. Eine DATEV-Datei „Debitoren/Kreditoren“ (EXTF Kategorie 16) erkennt der Import am Kopf und liest sie
  * nach dem DATEV-Format statt mit Spaltenzuordnung; ihre Vorschläge an vorhandene Kontakte gelten nur, wenn `confirm`
  * ihre Zeile nennt. Die Vorschau rechnet immer ohne die gewählten Zeilen und sagt je Zeile, ob es eine Wahl gibt.
  */
@@ -58,6 +65,10 @@ export const csvImportOptionsSchema = z.object({
   createNew: z.array(z.int().min(1)).max(5000).default([]),
   /** Nur Artikel: vorhandene Nummern wie bisher überspringen oder ihre Importfelder aktualisieren */
   existingArticles: z.enum(["ueberspringen", "aktualisieren"]).default("ueberspringen"),
+  /** Nur Kontakte: vorhandene überspringen oder mit den gefüllten Zellen aktualisieren */
+  existingContacts: z.enum(["ueberspringen", "aktualisieren"]).default("ueberspringen"),
+  /** Nur Artikel: Einheiten der Datei, die es noch nicht gibt, mit anlegen */
+  createUnits: z.boolean().default(false),
 });
 
 export type CsvImportOptions = z.output<typeof csvImportOptionsSchema>;
@@ -102,12 +113,25 @@ const articleCounts = (rows: readonly { status: PreviewStatus }[]) => ({
 });
 const counted = (rows: readonly { status: PreviewStatus }[]) => ({ ...importCounts(rows), zuordnen: rows.filter((r) => r.status === "zuordnen").length });
 
+/** Ob vorhandene Datensätze sich ändern statt übersprungen zu werden */
+const aktualisiert = ({ kind, existingArticles, existingContacts }: CsvImportOptions) =>
+  (kind === "artikel" && existingArticles === "aktualisieren") || (kind === "kontakte" && existingContacts === "aktualisieren");
+
 /** DATEV-Stammdaten lesen; nur Kontakte haben Debitoren und Kreditoren */
 function readDatev(bytes: Uint8Array, options: CsvImportOptions) {
   if (options.kind !== "kontakte") throw new CsvImportError("Das ist eine DATEV-Datei „Debitoren/Kreditoren“; sie gehört zu den Kontakten.");
   const result = parseDatevStammdaten(bytes, options.encoding);
   if (!result.ok) throw new CsvImportError(result.error);
   return result;
+}
+
+interface PlanRow {
+  status: PreviewStatus;
+  line: number;
+  title: string;
+  message: string | null;
+  createAnyway?: unknown;
+  aenderungen?: { feld: string; vorher: string; nachher: string }[];
 }
 
 /**
@@ -120,21 +144,42 @@ async function plan(
   mapping: ColumnMapping,
   options: CsvImportOptions,
 ): Promise<{
-  rows: readonly { status: PreviewStatus; line: number; title: string; message: string | null; createAnyway?: unknown }[];
+  rows: readonly PlanRow[];
   problem: string | null;
-  apply: (tx: Tx) => Promise<{ created: number; updated?: number }>;
+  apply: (tx: Tx, actor: string) => Promise<{ created: number; updated?: number }>;
+  /** Zeilen der Datei je Kontakt, wenn es mehrere sind */
+  lines?: ReadonlyMap<number, number[]>;
+  /** Einheiten der Datei, die es noch nicht gibt */
+  units?: string[];
 }> {
   if (options.kind === "kontakte") {
-    const rows = withChosen(await planContactImport(q, table, mapping), new Set(options.createNew));
-    return { rows, problem: null, apply: async (tx) => ({ created: await insertImportedContacts(tx, fresh(rows)) }) };
+    const zeilen = gepruefteKontakte(table, mapping);
+    const lines = new Map(zeilen.map((zeile) => [zeile.line, zeile.lines]));
+    const chosen = new Set(options.createNew);
+    if (options.existingContacts === "aktualisieren") {
+      const rows = (await planContactUpdateImport(q, zeilen)).map((row) => (row.status === "dublette" ? withChosen([row], chosen)[0]! : row));
+      return { rows, problem: null, lines, apply: (tx, actor) => applyContactUpdateImport(tx, actor, rows) };
+    }
+    const rows = withChosen(await planContactImport(q, zeilen), chosen);
+    return { rows, problem: null, lines, apply: async (tx, actor) => ({ created: await importierteKontakteAnlegen(tx, actor, fresh(rows)) }) };
   }
   if (options.kind === "artikel") {
+    const units = neueEinheiten(
+      table,
+      mapping,
+      (await listUnits(q)).map((unit) => unit.label),
+    );
+    const dazu = options.createUnits ? units : [];
+    const mitEinheiten = (artikel: (tx: Tx) => Promise<{ created: number; updated?: number }>) => async (tx: Tx) => {
+      await einheitenAnlegen(tx, dazu);
+      return artikel(tx);
+    };
     if (options.existingArticles === "aktualisieren") {
-      const rows = await planArticleUpdateImport(q, table, mapping);
-      return { rows, problem: null, apply: (tx) => applyArticleUpdateImport(tx, rows) };
+      const rows = await planArticleUpdateImport(q, table, mapping, dazu);
+      return { rows, problem: null, units, apply: mitEinheiten((tx) => applyArticleUpdateImport(tx, rows)) };
     }
-    const rows = await planArticleImport(q, table, mapping);
-    return { rows, problem: null, apply: async (tx) => ({ created: await insertImportedArticles(tx, fresh(rows)) }) };
+    const rows = await planArticleImport(q, table, mapping, dazu);
+    return { rows, problem: null, units, apply: mitEinheiten(async (tx) => ({ created: await insertImportedArticles(tx, fresh(rows)) })) };
   }
   if (!options.stichtag) throw new CsvImportError("Für Anlagen fehlt der erste Tag in Haben.");
   // Vor den Zeilen: Der Plan der degressiven AfA rechnet schon mit dem Jahr des Stichtags (#3804)
@@ -161,6 +206,7 @@ export async function previewCsvImport(bytes: Uint8Array, options: CsvImportOpti
       fields: [] as { key: string; label: string; hint: string | null }[],
       mapping: {} as ColumnMapping,
       problem: null as string | null,
+      units: [] as string[],
       counts: counted(rows) as PreviewCounts,
       rows: rows.map((r) => ({
         line: r.line,
@@ -169,12 +215,13 @@ export async function previewCsvImport(bytes: Uint8Array, options: CsvImportOpti
         status: r.status as PreviewStatus,
         message: r.message,
         canCreate: r.status === "zuordnen" && r.orNew !== null,
+        aenderungen: undefined as PlanRow["aenderungen"],
       })),
     };
   }
   const table = readTable(bytes, options);
   const mapping = mappingFor(table, options);
-  const { rows, problem } = await plan(db, table, mapping, { ...options, createNew: [] });
+  const { rows, problem, lines, units = [] } = await plan(db, table, mapping, { ...options, createNew: [] });
   return {
     kind: options.kind,
     source: "csv" as "csv" | "datev",
@@ -184,19 +231,32 @@ export async function previewCsvImport(bytes: Uint8Array, options: CsvImportOpti
     fields: CSV_IMPORT_FIELDS[options.kind].map(({ key, label, hint }) => ({ key, label, hint: hint ?? null })),
     mapping,
     problem,
-    counts: (options.kind === "artikel" && options.existingArticles === "aktualisieren" ? articleCounts(rows) : importCounts(rows)) as PreviewCounts,
-    rows: rows.map(({ line, title, status, message, createAnyway }) => ({
+    counts: (aktualisiert(options) ? articleCounts(rows) : importCounts(rows)) as PreviewCounts,
+    units: options.createUnits ? [] : units,
+    rows: rows.map(({ line, title, status, message, createAnyway, aenderungen }) => ({
       line,
-      lines: [line],
+      lines: lines?.get(line) ?? [line],
       title,
       status: status as PreviewStatus,
       message,
       canCreate: createAnyway !== undefined,
+      ...(aenderungen?.length ? { aenderungen } : {}),
     })),
   };
 }
 
 export type CsvImportPreview = Awaited<ReturnType<typeof previewCsvImport>>;
+
+/** Die fehlerhaften Zeilen, wie sie in der Datei stehen, mit dem Grund in der letzten Spalte: zum Ausbessern und Wiedereinlesen */
+export async function csvImportFehler(bytes: Uint8Array, options: CsvImportOptions): Promise<Uint8Array> {
+  const table = readTable(bytes, options);
+  const { rows } = await plan(db, table, mappingFor(table, options), options);
+  const fehler = new Map(rows.filter((r) => r.status === "fehler").map((r) => [r.line, r.message]));
+  return csv(
+    [...table.header, "Fehler"],
+    table.rows.flatMap(({ line, cells }) => (fehler.has(line) ? [[...table.header.map((_, i) => cells[i] ?? ""), fehler.get(line)]] : [])),
+  );
+}
 
 export interface CsvImportResult {
   created: number;
@@ -220,7 +280,7 @@ export async function runCsvImport(actor: string, bytes: Uint8Array, options: Cs
     if (problem) throw new CsvImportError(problem);
     const counts = articleCounts(rows);
     if (counts.neu + counts.geaendert === 0) throw new CsvImportError(NOTHING);
-    const result = await apply(tx);
+    const result = await apply(tx, actor);
     return { ...result, duplicates: counts.dublette, failed: counts.fehler };
   });
 }

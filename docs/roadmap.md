@@ -22,9 +22,9 @@ Die Reihenfolge: zuerst Fehler bei Steuer und Buchung, dann kleine Wünsche aus 
 Freiberuflern und kleinen GmbHs beim Buchen am meisten fehlt.
 
 Wünsche kommen als
-[Issue](https://github.com/Speicherstadt/haben/issues/new/choose); beim Einordnen bekommt jedes Issue einen kurzen
+[Issue](https://github.com/codextde/openbuch/issues/new/choose); beim Einordnen bekommt jedes Issue einen kurzen
 Kommentar, ob und wo es ins Board kommt, oder eine Rückfrage; was umgesetzt ist, steht im jeweiligen
-Kapitel der Doku und in den [Releases](https://github.com/Speicherstadt/haben/releases).
+Kapitel der Doku und in den [Releases](https://github.com/codextde/openbuch/releases).
 
 ## Offen beim Lohn
 

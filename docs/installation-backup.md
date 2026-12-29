@@ -27,7 +27,7 @@ description: >-
 
 ## Backup und Wiederherstellen
 
-Ein Update lässt sich nicht einfach zurücknehmen: Migrationen ändern die Datenbank und laufen nicht rückwärts. Zurück geht es nur mit dem alten Image **und** dem Backup von vor dem Update. Das Backup läuft im Container `tristanteu/haben-backup`:
+Ein Update lässt sich nicht einfach zurücknehmen: Migrationen ändern die Datenbank und laufen nicht rückwärts. Zurück geht es nur mit dem alten Image **und** dem Backup von vor dem Update. Das Backup läuft im Container `ghcr.io/codextde/openbuch-backup`:
 
 | | Compose | Quadlets |
 | --- | --- | --- |

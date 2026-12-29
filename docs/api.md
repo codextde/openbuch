@@ -40,7 +40,7 @@ Storno, Korrektur und alles, was an ELSTER geht, bleiben ein Klick in Haben. Ein
 | Übersicht | [Stand auf einen Blick und offene Posten](api-uebersicht.md) lesen, für die Anzeige in eigenen Programmen |
 | Webhooks | [Ereignisse melden](webhooks.md), etwa „Rechnung bezahlt“ an n8n; eigene Webhooks anlegen, lesen und löschen |
 
-Die vollständige Beschreibung als OpenAPI 3.1 liefert Haben selbst unter `https://<deine Adresse>/api/v1/openapi.json`, ohne Token. Werkzeuge wie Swagger UI, Bruno oder Postman lesen sie ein. Ab dem ersten Release nach Version 0.19.1 hängt sie auch an jedem [GitHub-Release](https://github.com/Speicherstadt/haben/releases), als Datei `haben-openapi-X.Y.Z.json`.
+Die vollständige Beschreibung als OpenAPI 3.1 liefert Haben selbst unter `https://<deine Adresse>/api/v1/openapi.json`, ohne Token. Werkzeuge wie Swagger UI, Bruno oder Postman lesen sie ein. Sie hängt auch an jedem [GitHub-Release](https://github.com/codextde/openbuch/releases), als Datei `openbuch-openapi-X.Y.Z.json`.
 
 ## Wobei brauchst du Hilfe?
 

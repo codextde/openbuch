@@ -2,11 +2,13 @@ import { quoteStatus as coreQuoteStatus, type QuoteListStatus, totalsFromTaxes }
 import { and, asc, desc, eq, or, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { angebotSuchbetraege } from "../../db/suchbetraege.ts";
+import { empfaengerVon, kontaktZumBeleg } from "./beleg-empfaenger.ts";
 import { cancelledIds } from "./cancelled-invoices.ts";
 import type { ExternalReference } from "./external-reference.ts";
 import { correctionBases, invoiceDocumentTotalsById } from "./invoice-taxes.ts";
 import { quoteChoices } from "./quote-choices.ts";
 import type { Quote } from "./quote-draft-schema.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Angebote lesen: eines mit Positionen, Kontakt und Rechnungen, die Liste und die Suche über die externe Referenz. quoteBilling
@@ -42,7 +44,13 @@ export const recurringIdSql = sql<string | null>`(select t.id from recurring_inv
 /** Vorige und nächste Fassung eines Angebots (#1570); die nächste auch als Entwurf */
 async function quoteRevisions(quote: Quote, q: Db | Tx) {
   const { quotes } = schema;
-  const columns = { id: quotes.id, number: quotes.number, status: quotes.status, revision: quotes.revision, contactId: quotes.contactId };
+  const columns = {
+    id: quotes.id,
+    number: quotes.number,
+    status: quotes.status,
+    revision: quotes.revision,
+    contactId: heutigerKontakt(quotes.id, quotes.contactId),
+  };
   const [next] = await q.select(columns).from(quotes).where(eq(quotes.replacesQuoteId, quote.id));
   const [previous] = quote.replacesQuoteId ? await q.select(columns).from(quotes).where(eq(quotes.id, quote.replacesQuoteId)) : [];
   return { previous: previous ?? null, next: next ?? null };
@@ -56,9 +64,9 @@ export async function getQuote(id: string, q: Db | Tx = db) {
     .select({ recurringId: recurringIdSql, ...einmaligSql })
     .from(schema.quotes)
     .where(eq(schema.quotes.id, id));
-  const quote = { ...row, ...recurring!, replacedBy: revisions.next?.status === "final" ? revisions.next.number : null };
+  const contact = await kontaktZumBeleg({ quoteId: id, contactId: row.contactId }, q);
+  const quote = { ...row, contactId: contact?.id ?? null, ...recurring!, replacedBy: revisions.next?.status === "final" ? revisions.next.number : null };
   const lines = await q.select().from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, id)).orderBy(asc(schema.quoteLines.position));
-  const [contact] = quote.contactId ? await q.select().from(schema.contacts).where(eq(schema.contacts.id, quote.contactId)) : [];
   const [invoice] = quote.invoiceId
     ? await q
         .select({ id: schema.invoices.id, number: schema.invoices.number, status: schema.invoices.status })
@@ -69,7 +77,8 @@ export async function getQuote(id: string, q: Db | Tx = db) {
     quote,
     revisions,
     lines,
-    contact: contact ?? null,
+    contact,
+    empfaenger: await empfaengerVon({ quoteId: id }, q),
     invoice: invoice ?? null,
     billing: await quoteBilling(id, quote.invoiceId, q),
     choices: await quoteChoices(id, q),
@@ -139,7 +148,7 @@ export async function listQuotes(today: string, id?: string) {
       id: schema.quotes.id,
       status: schema.quotes.status,
       number: schema.quotes.number,
-      contactId: schema.quotes.contactId,
+      contactId: heutigerKontakt(schema.quotes.id, schema.quotes.contactId),
       issueDate: schema.quotes.issueDate,
       validUntil: schema.quotes.validUntil,
       net: schema.quotes.net,
@@ -157,7 +166,7 @@ export async function listQuotes(today: string, id?: string) {
       buyerName: sql<string | null>`${schema.quotes.buyer} ->> 'name'`,
     })
     .from(schema.quotes)
-    .leftJoin(schema.contacts, eq(schema.contacts.id, schema.quotes.contactId))
+    .leftJoin(schema.contacts, eq(schema.contacts.id, heutigerKontakt(schema.quotes.id, schema.quotes.contactId)))
     .where(id ? eq(schema.quotes.id, id) : undefined)
     .orderBy(sql`${schema.quotes.number} desc nulls first`, desc(schema.quotes.createdAt));
   return rows.map((row) => ({ ...row, customer: row.buyerName ?? row.contactName ?? "–", listStatus: quoteStatus(row, today) }));
@@ -166,7 +175,12 @@ export async function listQuotes(today: string, id?: string) {
 /** Angebote, auf die sich eine Rechnung im Editor beziehen kann: festgeschrieben und nicht durch eine Revision ersetzt */
 export async function invoiceEditorQuotes() {
   return db
-    .select({ id: schema.quotes.id, contactId: schema.quotes.contactId, number: schema.quotes.number, issueDate: schema.quotes.issueDate })
+    .select({
+      id: schema.quotes.id,
+      contactId: heutigerKontakt(schema.quotes.id, schema.quotes.contactId),
+      number: schema.quotes.number,
+      issueDate: schema.quotes.issueDate,
+    })
     .from(schema.quotes)
     .where(and(eq(schema.quotes.status, "final"), sql`${replacedBySql} is null`))
     .orderBy(asc(schema.quotes.issueDate));
