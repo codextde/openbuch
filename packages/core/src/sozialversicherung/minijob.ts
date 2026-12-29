@@ -1,5 +1,5 @@
 import { beitrag } from "./rechnen.ts";
-import { KEINE, type Minijob, mitSummen, type SvBeitraege } from "./typen.ts";
+import { einmalanteil, KEINE, type Minijob, mitSummen, type SvBeitraege } from "./typen.ts";
 import type { SvJahreswerte } from "./werte.ts";
 import type { Cents } from "../money.ts";
 
@@ -27,23 +27,33 @@ function rente(e: Minijob, w: SvJahreswerte): { bemessung: Cents; an: Cents; ag:
 /**
  * Gewerblicher Minijob: Pauschalen an die Minijob-Zentrale, Umlagen U1/U2 zu deren Sätzen, Insolvenzgeldumlage,
  * keine Beiträge zur Pflege- und Arbeitslosenversicherung. Bemessung ist das tatsächliche Entgelt; die
- * Mindestbemessung von 175 € gilt nur für den Rentenbeitrag.
+ * Mindestbemessung von 175 € gilt nur für den Rentenbeitrag. Eine Einmalzahlung zählt überall mit, nur nicht für die
+ * Umlagen U1 und U2 (§ 7 Abs. 2 Satz 2 AAG).
  */
 export function minijob(e: Minijob, w: SvJahreswerte): SvBeitraege {
-  const rv = rente(e, w);
+  const gesamt = e.entgelt + (e.einmalzahlung?.betrag ?? 0);
+  const mit = beitraege({ ...e, entgelt: gesamt }, w);
   return mitSummen({
     personengruppe: "minijob",
+    ...mit,
+    umlagen: {
+      u1: e.u1 ? beitrag(e.entgelt, w.minijobU1) : 0,
+      u2: beitrag(e.entgelt, w.minijobU2),
+      insolvenzgeld: beitrag(gesamt, w.insolvenzgeld),
+    },
+    pauschsteuer: e.pauschsteuer ? beitrag(gesamt, w.minijobPauschsteuer) : 0,
+    ...(e.einmalzahlung ? { einmalig: einmalanteil(mit, beitraege(e, w)) } : {}),
+  });
+}
+
+function beitraege(e: Minijob, w: SvJahreswerte) {
+  const rv = rente(e, w);
+  return {
     bemessung: { kvPv: e.entgelt, rvAv: rv.bemessung, arbeitnehmer: null },
     kv: { an: 0, ag: e.gesetzlichKrankenversichert ? beitrag(e.entgelt, w.minijobKv) : 0 },
     kvZusatz: KEINE,
     pv: KEINE,
     rv: { an: rv.an, ag: rv.ag },
     av: KEINE,
-    umlagen: {
-      u1: e.u1 ? beitrag(e.entgelt, w.minijobU1) : 0,
-      u2: beitrag(e.entgelt, w.minijobU2),
-      insolvenzgeld: beitrag(e.entgelt, w.insolvenzgeld),
-    },
-    pauschsteuer: e.pauschsteuer ? beitrag(e.entgelt, w.minijobPauschsteuer) : 0,
-  });
+  };
 }

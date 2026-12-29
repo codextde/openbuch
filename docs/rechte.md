@@ -19,7 +19,7 @@ Beim Einladen wählst du die Rolle und eine Vorlage. **Einzeln festlegen** zeigt
 | Mitarbeiter | **Büro** | Angebote und Rechnungen schreiben, abschließen und mahnen, Kontakte pflegen, Belege erfassen |
 | Mitarbeiter | **Buchhaltung** | Dazu Belege buchen, Bank, Kasse, Anlagen, Auswertungen, Steuern vorbereiten, Exporte. Ohne Lohn, Zahlungen, Senden an das Finanzamt und Einstellungen |
 | Mitarbeiter | **Nur lesen** | Alles außer Lohn, Einstellungen und Zugängen ansehen |
-| Mitarbeiter | **Lohn** | Mitarbeiter und Abrechnungen, sonst nichts |
+| Mitarbeiter | **Lohn** | Mitarbeiter, Abrechnungen und die Angaben zum Lohn in den Einstellungen, sonst nichts |
 | Steuerberatung | **Liest nur** | Der [Lesezugang](steuerberatung.md) wie bisher |
 | Steuerberatung | **Arbeitet mit** | Dazu Belege buchen, Bankumsätze zuordnen, Kasse, Anlagen, freie Buchungen und Steuern vorbereiten |
 

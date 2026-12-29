@@ -1,4 +1,7 @@
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sql as query } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -22,11 +25,22 @@ describe.skipIf(!testDatabaseUrl)("Prüfsumme der Sperren (Postgres)", () => {
     await sql?.end();
   });
 
-  const releaseSumme = () => {
-    const skript = fileURLToPath(new URL("../../../../../scripts/sollbestand/pruefsumme.ts", import.meta.url));
-    const ergebnis = spawnSync(process.execPath, [skript], { encoding: "utf8" });
+  const skript = (name: string, datei: string) => {
+    const pfad = fileURLToPath(new URL(`../../../../../scripts/${name}`, import.meta.url));
+    const ergebnis = spawnSync(process.execPath, [pfad, datei], { encoding: "utf8" });
     expect(ergebnis.stderr).toBe("");
     return ergebnis.stdout.trim();
+  };
+  /** Wie der Release-Workflow: Sollbestand mit den eigenen Migrationen schreiben, davon die Prüfsumme */
+  const releaseSumme = () => {
+    const ordner = mkdtempSync(join(tmpdir(), "sollbestand-"));
+    const datei = join(ordner, "sollbestand.json");
+    try {
+      skript("openbuch/sollbestand.ts", datei);
+      return skript("sollbestand/pruefsumme.ts", datei);
+    } finally {
+      rmSync(ordner, { recursive: true });
+    }
   };
 
   it("ist für eine frisch migrierte Datenbank die aus den Release Notes", async () => {
@@ -34,7 +48,8 @@ describe.skipIf(!testDatabaseUrl)("Prüfsumme der Sperren (Postgres)", () => {
     const { problems, checksum } = await checkTriggerInventory(drizzle(sql));
     expect(problems).toEqual([]);
     expect(checksum.own).toMatch(/^[0-9a-f]{64}$/);
-    expect(checksum, `PostgreSQL ${server!.version}`).toEqual({ own: releaseSumme(), shipped: releaseSumme() });
+    const summe = releaseSumme();
+    expect(checksum, `PostgreSQL ${server!.version}`).toEqual({ own: summe, shipped: summe });
   });
 
   it("ändert sich mit einem abgeschalteten Trigger", async () => {

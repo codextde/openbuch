@@ -50,7 +50,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/dauerbelege/neu": "buchen",
   "/dauerbelege/$id": "belege",
   "/einrichtung": "inhaber",
-  "/einstellungen": "einstellungen zugaenge exporte",
+  "/einstellungen": "einstellungen zugaenge exporte lohn",
   "/einstellungen/gewinnermittlung": "inhaber",
   "/einstellungen/protokoll": "inhaber",
   "/einstellungen/umzug": "inhaber",

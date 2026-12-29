@@ -25,6 +25,7 @@ const RECHT_JE_BEREICH: Partial<Record<SettingsArea, Bereich>> = {
   sicherheit: "zugaenge",
   zugaenge: "zugaenge",
   export: "exporte",
+  lohn: "lohn",
 };
 
 export const oeffnetEinstellung = ({ konto, rechte }: KontextKonto, area: SettingsArea): boolean => {

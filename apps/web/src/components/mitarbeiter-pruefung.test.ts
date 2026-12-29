@@ -4,7 +4,7 @@ import { auswerten, type MitarbeiterWerte, NEUER_MITARBEITER, type Texte, texte 
 
 const gut: MitarbeiterWerte = {
   ...NEUER_MITARBEITER,
-  art: "minijob",
+  art: "beschaeftigt",
   vorname: "Lena",
   nachname: "Beispiel",
   geburtsdatum: "1990-05-12",
@@ -44,7 +44,7 @@ describe("Prüfung des Mitarbeiterformulars", () => {
   it("meldet einen ungültigen Betrag wie jedes Betragsfeld (#1242)", () => {
     expect(pruefen({}, { monatsgehalt: "viel" }).fehler.monatsgehalt).toBe("Trag den Betrag ein, etwa 1.234,56.");
     expect(pruefen({}, { monatsgehalt: "3.000 Euro" }).fehler.monatsgehalt).toBe("Trag den Betrag ein, etwa 1.234,56.");
-    expect(pruefen({ krankenversicherung: "privat" }, { pkvZuschuss: "3€00" }).fehler.pkvZuschuss).toBe(
+    expect(pruefen({ art: "ggf", krankenversicherung: "privat" }, { pkvZuschuss: "3€00" }).fehler.pkvZuschuss).toBe(
       "Trag den Betrag ein, etwa 1.234,56, oder lass das Feld leer.",
     );
   });
@@ -57,7 +57,7 @@ describe("Prüfung des Mitarbeiterformulars", () => {
   });
 
   it("Beiträge der privaten Versicherung dürfen leer bleiben, nicht negativ, bis 10.000.000,00", () => {
-    const privat = { krankenversicherung: "privat" as const };
+    const privat = { art: "ggf" as const, krankenversicherung: "privat" as const };
     expect(pruefen(privat, { pkvBasisbeitrag: "", pkvZuschuss: "" }).werte).toMatchObject({ pkvBasisbeitrag: 0, pkvZuschuss: 0 });
     expect(pruefen(privat, { pkvBasisbeitrag: "-5" }).fehler.pkvBasisbeitrag).toBe(
       "Trag einen Betrag von 0 bis 10.000.000,00 ein, etwa 1.234,56, oder lass das Feld leer.",
@@ -65,22 +65,25 @@ describe("Prüfung des Mitarbeiterformulars", () => {
     expect(pruefen(privat, { pkvZuschuss: "10.000.000,01" }).fehler.pkvZuschuss).not.toBeNull();
   });
 
-  it("liest den Zusatzbeitrag wie jedes Prozentfeld, auch mit „%“ (#1222)", () => {
-    const { werte } = pruefen({}, { zusatzbeitrag: "2,9 %" });
-    expect(werte.zusatzbeitrag).toBe(290);
-    expect(pruefen({}, { zusatzbeitrag: "0.24" }).werte.zusatzbeitrag).toBe(24);
+  it("liest Zusatzbeitrag und Umlage wie jedes Prozentfeld, auch mit „%“ (#1222)", () => {
+    const { werte } = pruefen({}, { zusatzbeitrag: "2,9 %", u2Satz: "0.24" });
+    expect([werte.zusatzbeitrag, werte.u2Satz]).toEqual([290, 24]);
   });
 
   it("nennt bei einem ungültigen Satz die Grenze des Servers, nicht einen Betrag", () => {
     expect(pruefen({}, { zusatzbeitrag: "2,9 €" }).fehler.zusatzbeitrag).toBe("Trag einen Satz von 0 bis 100 Prozent ein, etwa 2,9.");
+    expect(pruefen({}, { u2Satz: "100,01" }).fehler.u2Satz).toBe("Trag einen Satz von 0 bis 100 Prozent ein, etwa 0,44.");
+    expect(pruefen({}, { u1Satz: "-1" }).fehler.u1Satz).toBe("Trag einen Satz von 0 bis 100 Prozent ein, etwa 1,6, oder lass das Feld leer.");
     expect(pruefen({}, { zusatzbeitrag: "100" }).werte.zusatzbeitrag).toBe(10_000);
+    expect(pruefen({}, { u1Satz: "" }).werte.u1Satz).toBeNull();
   });
 
   it("prüft nur Felder, die zu sehen sind; ausgeblendete behalten ihren Wert", () => {
     // Privat versichert: kein Zusatzbeitrag; Minijob: keine Umlagesätze und keine Krankenkasse
     const privat = pruefen({ krankenversicherung: "privat", zusatzbeitrag: 250 }, { zusatzbeitrag: "viel" });
     expect([privat.fehler.zusatzbeitrag, privat.werte.zusatzbeitrag]).toEqual([null, 250]);
-    for (const u1Satz of [0, null]) expect(pruefen({ u1Satz, u2Satz: 24 }).werte).toMatchObject({ u1Satz, u2Satz: 24 });
+    const minijob = pruefen({ art: "minijob", u2Satz: 24, u1Satz: 0 }, { u2Satz: "x", u1Satz: "x" });
+    expect([minijob.fehler.u2Satz, minijob.fehler.u1Satz, minijob.werte.u2Satz, minijob.werte.u1Satz]).toEqual([null, null, 24, 0]);
     expect(fehlerVon({ art: "minijob", krankenkasseBetriebsnummer: "12" })).toEqual({});
     // Gesellschafter-Geschäftsführer ohne SV-Pflicht: keine Meldedaten
     expect(fehlerVon({ art: "ggf", personengruppe: "1", svNummer: "x" })).toEqual({});
@@ -134,19 +137,22 @@ describe("Prüfung des Mitarbeiterformulars", () => {
   it("Schlüssel und Nummern der Sozialversicherung in der Form des Servers oder leer", () => {
     expect(
       fehlerVon({
+        krankenkasseBetriebsnummer: "1234567",
         personengruppe: "10",
         beitragsgruppen: "11111",
         taetigkeitsschluessel: "51222000",
         svNummer: "65150301123",
       }),
     ).toEqual({
-      personengruppe: "Trag den Schlüssel mit 3 Ziffern ein, etwa 109, oder lass das Feld leer.",
-      beitragsgruppen: "Trag den Schlüssel mit 4 Ziffern ein, etwa 6500, oder lass das Feld leer.",
+      krankenkasseBetriebsnummer: "Trag die Betriebsnummer mit 8 Ziffern ein, oder lass das Feld leer.",
+      personengruppe: "Trag den Schlüssel mit 3 Ziffern ein, etwa 101, oder lass das Feld leer.",
+      beitragsgruppen: "Trag den Schlüssel mit 4 Ziffern ein, etwa 1111, oder lass das Feld leer.",
       taetigkeitsschluessel: "Trag den Schlüssel mit 9 Ziffern ein, oder lass das Feld leer.",
       svNummer: "Trag die Versicherungsnummer mit 12 Stellen ein (8 Ziffern, Buchstabe, 3 Ziffern), oder lass das Feld leer.",
     });
     expect(
       fehlerVon({
+        krankenkasseBetriebsnummer: "12345678",
         personengruppe: "101",
         beitragsgruppen: "1111",
         taetigkeitsschluessel: "512220000",
