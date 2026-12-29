@@ -31,7 +31,7 @@ function monatsEintraege(liste: Liste, monat: string, today: string) {
       status,
       abgegebenAm: e.stand.vermerke.at(-1)?.datum ?? null,
       ueberfaellig: status !== "abgegeben" && frist !== null && frist < today,
-      ...(art === "sofortmeldung" ? { hinweis: NUR_MANCHE_BRANCHEN } : {}),
+      ...(art === "sofortmeldung" && frist === null ? { hinweis: NUR_MANCHE_BRANCHEN } : {}),
       link: seitenLink,
     };
   };

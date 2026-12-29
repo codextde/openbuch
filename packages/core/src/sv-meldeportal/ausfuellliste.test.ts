@@ -309,6 +309,14 @@ describe("DEÜV-Meldungen", () => {
     ]);
     expect(meldungen(eingabe({ ...ANGESTELLT, lohn: { ...LOHN, art: "ggf" } }), 2026)).toEqual([]);
   });
+
+  it("Sofortmeldung nach Wirtschaftszweig: mit Frist zum ersten Arbeitstag oder gar nicht (§ 28a Abs. 4 SGB IV)", () => {
+    const p = { ...ANGESTELLT, lohn: { ...LOHN, eintritt: "2025-07-01" } };
+    const mit = (sofort: boolean | null) => meldungen({ ...eingabe(p), sofortmeldung: sofort }, 2025).filter((m) => m.art === "sofortmeldung");
+    expect(mit(true).map((m) => m.frist)).toEqual(["2025-07-01"]);
+    expect(mit(null).map((m) => m.frist)).toEqual([null]);
+    expect(mit(false)).toEqual([]);
+  });
 });
 
 const felders = (felder: Feld[]) => felder.map((f) => f.name);

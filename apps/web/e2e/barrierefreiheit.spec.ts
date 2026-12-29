@@ -103,6 +103,7 @@ const PAGES = [
   "/einstellungen?bereich=rechnungen",
   "/einstellungen?bereich=gestaltung",
   "/einstellungen?bereich=elster",
+  "/einstellungen?bereich=lohn",
   "/einstellungen?bereich=email",
   "/einstellungen?bereich=bank",
   "/einstellungen?bereich=ki",

@@ -19,9 +19,10 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { type Abgabeart, ericKennt, PRODUKT_VERSION, protokollSpalten, SPERRE, uebermitteln, type ElsterVorgang } from "../elster/index.ts";
-import { companyIssueSentences, loadCompany } from "../stammdaten/index.ts";
+import { companyIssueSentences } from "../stammdaten/index.ts";
 import { turnusDesJahres } from "./anmeldung-turnus.ts";
 import { LohnError } from "./employees.ts";
+import { lohnsteuerFirma } from "./lohnbetrieb.ts";
 
 export { type TurnusStand, turnusDesJahres } from "./anmeldung-turnus.ts";
 
@@ -122,7 +123,7 @@ export interface LstaIssue {
 export async function lstaOverview(zeitraum: LstaZeitraum, today: string, q: Db | Tx = db) {
   const { start, end } = lstaBereich(zeitraum);
   const [company, turnus, abrechnungen, meldungen, entwuerfe] = await Promise.all([
-    loadCompany(q),
+    lohnsteuerFirma(q),
     turnusDesJahres(zeitraum.year, q),
     abrechnungenImBereich(start, end, q),
     gesendete(q, zeitraum.year, zeitraum.zeitraum),
@@ -253,7 +254,7 @@ async function xmlAngaben(zeitraum: LstaZeitraum, kind: ElsterVorgang | "liste",
       `Das geladene ERiC kennt die Lohnsteuer-Anmeldung ${zeitraum.year} noch nicht; unter Einstellungen › ELSTER eine neuere Version laden.`,
     );
   }
-  const company = await loadCompany();
+  const company = await lohnsteuerFirma();
   return {
     zeitraum,
     steuernummer13: toElsterSteuernummer(company.steuernummer, company.bundesland!),

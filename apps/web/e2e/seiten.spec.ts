@@ -99,6 +99,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["einrichtung", "/einrichtung"],
     ["einstellungen-gestaltung", "/einstellungen?bereich=gestaltung"],
     ["einstellungen-elster", "/einstellungen?bereich=elster"],
+    ["einstellungen-lohn", "/einstellungen?bereich=lohn"],
     ["einstellungen-email", "/einstellungen?bereich=email"],
     ["einstellungen-bank", "/einstellungen?bereich=bank"],
     ["einstellungen-ki", "/einstellungen?bereich=ki"],

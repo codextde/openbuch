@@ -238,6 +238,8 @@ export function AbrechnungKarte({ p, nummer, name }: { p: Abrechnung; nummer: nu
   const aktion = useAction();
   const s = status(p);
   const titel = `${nummer}. Abrechnung ${STUFE[p.stufe]}, Zahltag ${formatDate(p.zahltag)}`;
+  // Die Aufforderung zum Gegenprüfen gilt nur bis zum Festschreiben
+  const hinweise = p.lockedAt ? p.hinweise.filter((h) => !h.startsWith("Gegenprüfen:")) : p.hinweise;
   return (
     <section className="stack" style={{ gap: 10 }} aria-label={`${titel}, ${[s.text, s.detail].filter(Boolean).join(" ")}`}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
@@ -247,7 +249,7 @@ export function AbrechnungKarte({ p, nummer, name }: { p: Abrechnung; nummer: nu
         </Status>
       </div>
       <Betraege p={p} />
-      {p.hinweise.map((h) => (
+      {hinweise.map((h) => (
         <div key={h} className="banner banner-info" role="note">
           {h}
         </div>

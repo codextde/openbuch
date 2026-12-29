@@ -6,5 +6,6 @@
  * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
+export { type Folge, monatsfolgen } from "./folgen.ts";
 export { ausfuellliste, svFristen, type SvFrist } from "./seite.ts";
 export { loadProtokoll, ruecknahmeSchema, SvMeldungError, vermerken, vermerkSchema, zuruecknehmen, type Protokoll } from "./vermerke.ts";

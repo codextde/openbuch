@@ -4,12 +4,14 @@ import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-r
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type FormEvent } from "react";
 import { z } from "zod/mini";
+import { Accordion } from "../../../components/Accordion.tsx";
 import { AbrechnungKarte } from "../../../components/lohn/AbrechnungKarte.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { abrechnenFn, getLohn } from "../../../server/functions/lohn.ts";
 import { getLohnTransfer } from "../../../server/functions/sepa.ts";
+import { Jahreswechsel, MonatPruefen, WasAnsteht } from "../../../components/lohn/Monatslauf.tsx";
 import { LohnZahlungen } from "../../../components/lohn/LohnZahlungen.tsx";
 import styles from "../../../styles/auswertungen.css?url";
 import { Field } from "../../../components/Field.tsx";
@@ -243,11 +245,11 @@ function MitarbeiterListe({ data }: { data: Data }) {
             </p>
           )}
           {fruehere.length > 0 && (
-            <div className="plain-sections">
+            <Accordion inKarte>
               <EinklappAbschnitt id="fruehere-mitarbeiter" titel="Frühere Mitarbeiter" kurz={String(fruehere.length)} offen={offen} onOffen={setOffen}>
                 <MitarbeiterTabelle employees={fruehere} jahr={jahr} />
               </EinklappAbschnitt>
-            </div>
+            </Accordion>
           )}
         </>
       )}
@@ -272,7 +274,10 @@ function LohnPage() {
           und Lohnkonto aus. Die <Link to="/lohn/anmeldung">Lohnsteuer-Anmeldung</Link> geht über ELSTER ans Finanzamt. Die Zahlungen ordnest du im{" "}
           <Link to="/bank">Bankabgleich</Link> zu (Lohn/Gehalt, Lohnsteuer, SV-Beiträge). Meldungen an die Sozialversicherung übermittelt Haben nicht.
         </p>
+        <Jahreswechsel data={data} />
         <Abrechnen data={data} />
+        <MonatPruefen key={`pruefen-${data.monat.year}-${data.monat.month}`} data={data} />
+        <WasAnsteht data={data} />
         {data.monat.zeilen.map((z) => (
           <MitarbeiterMonat key={z.employee.id} zeile={z} />
         ))}

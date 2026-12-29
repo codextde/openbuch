@@ -221,6 +221,22 @@ function SvMeldeportalPage() {
           Versicherungsnummer, und du tippst je Monat nur noch die Beträge. Die Betriebsnummer deiner Firma nimmt das Portal aus deinen Firmen-Basisdaten.
           Grundlage sind die festgeschriebenen Abrechnungen unter <Link to="/lohn">Lohn</Link>.
         </p>
+        <p className="small muted" style={{ margin: 0 }}>
+          {data.betrieb.betriebsnummer ? (
+            <>
+              Betriebsnummer der Firma: <span className="mono">{data.betrieb.betriebsnummer}</span>
+              {data.betrieb.ansprechpartner && `, Ansprechpartner ${[data.betrieb.ansprechpartner, data.betrieb.telefon].filter(Boolean).join(", Telefon ")}`}
+            </>
+          ) : (
+            <>
+              Das Portal fragt nach der Betriebsnummer der Firma. Trag sie unter{" "}
+              <Link to="/einstellungen" search={{ bereich: "lohn" }}>
+                Einstellungen › Lohn
+              </Link>{" "}
+              ein, dann steht sie hier.
+            </>
+          )}
+        </p>
         {data.ohneSv.length > 0 && (
           <p className="small muted" style={{ margin: 0 }}>
             Ohne Meldungen und Beitragsnachweis: {data.ohneSv.join(", ")} (Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht).

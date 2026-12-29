@@ -13,21 +13,30 @@ import {
   fassungLoeschenSchema,
   festschreiben,
   festschreibenSchema,
+  jahreswechsel,
   listEmployees,
+  loadLohnbetrieb,
   loescheLohndaten,
   loescheMitarbeiter,
+  lohnbetriebSchema,
   lohnVermerkeSchema,
   mitarbeiterSeite,
+  monatFestschreiben,
+  monatFestschreibenSchema,
+  monatspruefung,
   monatsuebersicht,
   nachbuchen,
   saveEmployee,
+  saveLohnbetrieb,
   saveLohnVermerke,
   saveOptionenSchema,
+  SOFORTMELDUNG_BRANCHEN,
   stornieren,
   stornoSchema,
   wiedereinstellen,
   wiedereinstellenSchema,
 } from "../modules/lohn/index.ts";
+import { monatsfolgen } from "../modules/sv-meldungen/index.ts";
 import { today } from "../today.ts";
 import { detailId } from "./schemas.ts";
 
@@ -38,9 +47,20 @@ export const getLohn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(monatSchema)
   .handler(async ({ data }) => {
-    const [monat, employees] = await Promise.all([monatsuebersicht(data.year, data.month), listEmployees()]);
+    const { year, month } = data;
+    const [monat, employees, pruefung, folgen, wechsel] = await Promise.all([
+      monatsuebersicht(year, month),
+      listEmployees(),
+      monatspruefung(year, month),
+      monatsfolgen(year, month, today()),
+      // Im Dezember für das nächste, im Januar für das begonnene Jahr
+      month === 12 || month === 1 ? jahreswechsel(month === 12 ? year + 1 : year) : [],
+    ]);
     return {
       monat,
+      pruefung,
+      folgen,
+      wechsel,
       employees: employees.map((e) => ({
         id: e.id,
         personalnummer: e.personalnummer,
@@ -132,6 +152,24 @@ export const festschreibenFn = createServerFn({ method: "POST" })
   .validator(festschreibenSchema)
   .handler(async ({ data, context }) => {
     await festschreiben(context.user.id, data, today());
+    return { ok: true };
+  });
+
+/** Schreibt alle Entwürfe eines Monats fest; was scheitert, steht mit dem Grund in `fehler` */
+export const monatFestschreibenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(monatFestschreibenSchema)
+  .handler(({ data, context }) => monatFestschreiben(context.user.id, data, today()));
+
+export const getLohnbetrieb = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async () => ({ werte: await loadLohnbetrieb(), branchen: SOFORTMELDUNG_BRANCHEN }));
+
+export const saveLohnbetriebFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(lohnbetriebSchema)
+  .handler(async ({ data, context }) => {
+    await saveLohnbetrieb(context.user.id, data);
     return { ok: true };
   });
 

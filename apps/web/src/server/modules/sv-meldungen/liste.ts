@@ -11,7 +11,7 @@ import {
 } from "@haben/core";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import type { SvPortalWert } from "../../db/schema.ts";
-import { type SvLohnDaten, svLohnDaten } from "../lohn/index.ts";
+import { type Lohnbetrieb, loadLohnbetrieb, sofortmeldungPflicht, type SvLohnDaten, svLohnDaten } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 
 /*
@@ -22,11 +22,15 @@ import { loadCompany } from "../stammdaten/index.ts";
 
 export interface ListenDaten extends SvLohnDaten {
   steuernummer: string;
+  /** Angaben aus Einstellungen › Lohn für die Firmendaten im Portal */
+  betrieb: Pick<Lohnbetrieb, "betriebsnummer" | "ansprechpartner" | "telefon">;
+  /** Ob die Sofortmeldung Pflicht ist; null, solange der Wirtschaftszweig nicht angegeben ist */
+  sofortmeldung: boolean | null;
 }
 
 export async function listenDaten(q: Db | Tx = db): Promise<ListenDaten> {
-  const [lohn, company] = await Promise.all([svLohnDaten(q), loadCompany(q)]);
-  return { ...lohn, steuernummer: company.steuernummer };
+  const [lohn, company, betrieb] = await Promise.all([svLohnDaten(q), loadCompany(q), loadLohnbetrieb(q)]);
+  return { ...lohn, steuernummer: company.steuernummer, betrieb, sofortmeldung: sofortmeldungPflicht(betrieb) };
 }
 
 const imMonat = (p: SvPerson, jahr: number, monat: number) => {
@@ -74,6 +78,7 @@ export function alleMeldungen(d: ListenDaten, bisJahr: number): (DeuevMeldung & 
         abrechnungen: d.abrechnungen.filter((a) => a.employeeId === m.id),
         zahltage: d.zahltage,
         steuernummer: d.steuernummer,
+        sofortmeldung: d.sofortmeldung,
       },
       bisJahr,
     ).map((meldung) => ({ ...meldung, employeeId: m.id })),

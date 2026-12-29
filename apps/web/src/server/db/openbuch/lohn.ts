@@ -1,5 +1,5 @@
 import type { Cents } from "@haben/core";
-import { date, jsonb, pgTable, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { date, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { employees } from "../schema.ts";
 
 /* Eigene Tabellen zum Lohn (drizzle-openbuch/lohn-kern_*.sql) */
@@ -106,3 +106,24 @@ export const mitarbeiterVersionen = pgTable(
   },
   (t) => [unique().on(t.employeeId, t.gueltigAb)],
 );
+
+/** Betriebsdaten für den Lohn, Bereich `lohn` in `openbuch_einstellungen` */
+export interface Lohnbetrieb {
+  /** Betriebsnummer des Arbeitgebers (Bundesagentur für Arbeit) */
+  betriebsnummer: string;
+  /** Wirtschaftszweig mit Sofortmeldung, „keiner“, wenn keiner zutrifft, leer ohne Angabe */
+  branche: string;
+  /** Eigene Steuernummer der Betriebsstätte für die Lohnsteuer; leer gilt die der Firma */
+  lohnsteuernummer: string;
+  ansprechpartner: string;
+  telefon: string;
+  /** Tag im Monat, bis zu dem der Lohn gerechnet sein soll; null ohne Erinnerung */
+  erinnerungstag: number | null;
+}
+
+/** Tabelle aus 0001_openbuch.sql, je Bereich eine Zeile */
+export const openbuchEinstellungen = pgTable("openbuch_einstellungen", {
+  bereich: text("bereich").primaryKey(),
+  werte: jsonb("werte").notNull(),
+  geaendertAt: timestamp("geaendert_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -37,6 +37,7 @@ Die Kommentare im Code verweisen auf diese Schritte:
 | PR 1 | Lohnsteuer nach PAP mit Kirchensteuer | `packages/core/src/lohnsteuer/` |
 | PR 2 | Beiträge und Abgaben je Monat, Übergangsbereich, Merkmale der Pflegeversicherung | `packages/core/src/sozialversicherung/` |
 | PR 3 | Mitarbeiter und Lohnabrechnung, Fassungen der Lohndaten (`lohndaten.ts`) | Modul `lohn`, [Lohn](lohn.md) |
+| | Betriebsdaten, Prüfung und Festschreiben des Monats, Jahreswechsel, Erinnerung | `lohnbetrieb.ts`, `monatspruefung.ts`, `monatsabschluss.ts`, `jahreswechsel.ts`, `lohnlauf-frist.ts` im Modul `lohn`, [Abrechnen](lohn.md#abrechnen) |
 | PR 4 | Buchung der Abrechnung, EÜR nach Zahlung | `packages/core/src/lohn-buchung.ts`, [Buchung](lohn.md#buchung) |
 | PR 5 | Lohnsteuer-Anmeldung über ERiC | `packages/elster/src/lsta.ts`, [Lohnsteuer-Anmeldung](lohn.md#lohnsteuer-anmeldung) |
 | PR 6 | Ausfüllliste für SV-Meldeportal und Minijob-Zentrale | Modul `sv-meldungen`, [SV-Meldeportal](lohn.md#sv-meldeportal) |

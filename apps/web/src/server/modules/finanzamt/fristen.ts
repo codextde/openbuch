@@ -20,7 +20,20 @@ import {
   zmFristen,
 } from "./fristen-arten.ts";
 
-export type FristArt = "ustva" | "zm" | "kapest" | "lsta" | "lstb" | "erklaerung" | "vorauszahlung" | "einspruch" | "zertifikat" | "sv" | "zugang" | "vertrag";
+export type FristArt =
+  | "ustva"
+  | "zm"
+  | "kapest"
+  | "lsta"
+  | "lstb"
+  | "erklaerung"
+  | "vorauszahlung"
+  | "einspruch"
+  | "zertifikat"
+  | "sv"
+  | "lohn"
+  | "zugang"
+  | "vertrag";
 
 export interface Frist {
   /** stabil je Dokument (Bereitstellung), nicht je Steuerfall; dient auch als UID im Kalender */
@@ -115,7 +128,7 @@ export async function listFristen(today: string): Promise<Frist[]> {
 }
 
 /** Vertragsfristen und Freigaben zum Kontoabruf sind keine Steuerfristen; danach heißen Kalender und Mail */
-export const istSteuerfrist = (frist: Frist) => frist.art !== "vertrag" && frist.art !== "zugang";
+export const istSteuerfrist = (frist: Frist) => frist.art !== "vertrag" && frist.art !== "zugang" && frist.art !== "lohn";
 
 /**
  * Überfällige Fristen für „Zu erledigen“ auf der Übersicht (#2103), wie auf der Seite Fristen (`fristUeberfaellig`), ohne

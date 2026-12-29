@@ -10,6 +10,7 @@
 .lohn-verlauf, .lohn-verlauf ul { list-style: none; margin: 0; padding: 0; }
 .lohn-verlauf > li { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
 .lohn-verlauf > li:first-child { border-top: 0; padding-top: 0; }
+.lohn-verlauf > li > :not(:first-child) { flex: none; }
 .lohn-verlauf p { margin: 0; }
 .lohn-verlauf li li { color: var(--ink-2); overflow-wrap: anywhere; }
 @media (max-width: 640px) { .lohn-woche { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

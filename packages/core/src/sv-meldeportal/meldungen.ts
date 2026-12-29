@@ -54,6 +54,8 @@ export interface MeldungenEingabe {
   /** Zahltage aller Lohnläufe: die Abrechnung, mit der eine Meldung spätestens fällig ist */
   zahltage: string[];
   steuernummer: string;
+  /** Gehört die Firma zu einem Wirtschaftsbereich mit Sofortmeldung? Ohne Angabe steht sie zur Auswahl da */
+  sofortmeldung?: boolean | null;
 }
 
 export const meldungGegenstand = (art: MeldungArt, employeeId: string, anlass: string): string => `${art}:${employeeId}:${anlass}`;
@@ -268,7 +270,7 @@ export function anmeldung(e: MeldungenEingabe): DeuevMeldung {
 
 /**
  * Sofortmeldung an die Datenstelle der Rentenversicherung, spätestens bei Aufnahme der Beschäftigung, nur in den
- * Wirtschaftsbereichen nach § 28a Abs. 4 SGB IV. Ob die Firma dazugehört, weiß Haben nicht; daher ohne Frist.
+ * Wirtschaftsbereichen nach § 28a Abs. 4 SGB IV. Ist nicht angegeben, ob die Firma dazugehört, steht sie ohne Frist da.
  */
 export function sofortmeldung(e: MeldungenEingabe): DeuevMeldung {
   const p = e.person;
@@ -281,14 +283,19 @@ export function sofortmeldung(e: MeldungenEingabe): DeuevMeldung {
       titel: `Sofortmeldung ${nameVon(p)} (Beginn ${datumText(beginn)})`,
       formular: FORMULAR.sofortmeldung,
       anlass: beginn,
-      frist: null,
+      frist: e.sofortmeldung ? beginn : null,
       abschnitte: [
         personAbschnitt(p),
         { titel: "Meldung", felder: [feld("Meldegrund", GRUND.sofortmeldung), feld("Tag der Beschäftigungsaufnahme", datumText(beginn))] },
       ],
     },
     [
-      "Nur nötig im Bau-, Gaststätten-, Beherbergungs-, Personenbeförderungs-, Speditions-, Transport- und Logistik-, Schausteller-, Gebäudereinigungs-, Messebau-, Fleisch-, Prostitutions-, Wach- und Sicherheits-, Friseur- und Kosmetikgewerbe (§ 28a Abs. 4 SGB IV), dann spätestens bei Aufnahme der Beschäftigung. Sie ersetzt die Anmeldung nicht.",
+      ...(e.sofortmeldung ? ["Vor der ersten Arbeitsstunde abgeben (§ 28a Abs. 4 SGB IV). Sie ersetzt die Anmeldung nicht."] : []),
+      ...(e.sofortmeldung
+        ? []
+        : [
+            "Nur nötig im Bau-, Gaststätten-, Beherbergungs-, Personenbeförderungs-, Speditions-, Transport- und Logistik-, Schausteller-, Gebäudereinigungs-, Messebau-, Fleisch-, Prostitutions-, Wach- und Sicherheits-, Friseur- und Kosmetikgewerbe (§ 28a Abs. 4 SGB IV), dann spätestens bei Aufnahme der Beschäftigung. Sie ersetzt die Anmeldung nicht.",
+          ]),
     ],
   );
 }
@@ -361,7 +368,7 @@ export function jahresmeldung(e: MeldungenEingabe, jahr: number): DeuevMeldung {
 export function meldungen(e: MeldungenEingabe, bisJahr: number): DeuevMeldung[] {
   const { lohn } = e.person;
   if (lohn.art === "ggf") return [];
-  const liste = [anmeldung(e), sofortmeldung(e)];
+  const liste = e.sofortmeldung === false ? [anmeldung(e)] : [anmeldung(e), sofortmeldung(e)];
   const ab = abmeldung(e);
   const erstes = Number(lohn.eintritt.slice(0, 4));
   const jahre = Array.from({ length: bisJahr - erstes + 1 }, (_, i) => erstes + i);

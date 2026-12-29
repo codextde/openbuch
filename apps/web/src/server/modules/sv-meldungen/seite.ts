@@ -55,6 +55,7 @@ export async function ausfuellliste(jahr: number, monat: number, heute: string) 
     fruehereVermerke,
     offenAnderswo,
     ohneSv: ohneSozialversicherung(d),
+    betrieb: { betriebsnummer: d.betrieb.betriebsnummer, ansprechpartner: d.betrieb.ansprechpartner, telefon: d.betrieb.telefon },
     start,
   };
 }
@@ -89,7 +90,7 @@ function beitragsnachweisFristen(d: ListenDaten, vermerke: Vermerk[], start: str
 
 /**
  * Fristen für Beitragsnachweise und DEÜV-Meldungen ab dem ersten Lohnlauf in Haben (sonst ab dem laufenden Monat) bis
- * `bis`. Die Sofortmeldung fehlt: Ob sie nötig ist, hängt am Wirtschaftszweig, den Haben nicht kennt.
+ * `bis`. Die Sofortmeldung steht nur dabei, wenn der Wirtschaftszweig unter Einstellungen › Lohn sie verlangt.
  */
 export async function svFristen(heute: string, bis = addDays(heute, 365)): Promise<SvFrist[]> {
   const [d, vermerke] = await Promise.all([listenDaten(), listVermerke()]);

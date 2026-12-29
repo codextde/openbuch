@@ -66,6 +66,17 @@ Für 2027 steht noch nicht alles fest. Mit diesen Werten wird gerechnet, sie sin
 
 Den Zuschlag und die Grenze bringt das Pflegereformgesetz, das Ende 2026 noch nicht verkündet war. Fest stehen für Minijobs 633 € im Monat, 17,5 % Pauschalbeitrag zur Krankenversicherung und 0,12 % Insolvenzgeldumlage. Ändert sich ein vorläufiger Wert, rechnest du die Monate neu: [stornieren](#storno-und-korrektur) und den neuen Entwurf festschreiben. Welche Fassung der Werte eine Abrechnung verwendet, ist mit ihr gespeichert.
 
+## Angaben zum Betrieb
+
+Unter **Einstellungen › Lohn** stehen Angaben, die Abrechnung und Meldungen brauchen:
+
+| Angabe | Wofür |
+| --- | --- |
+| Betriebsnummer, Ansprechpartner, Telefon | Stehen auf der Seite [SV-Meldeportal](#sv-meldeportal) bereit, wenn das Portal danach fragt |
+| Wirtschaftszweig | In den Branchen nach § 28a Abs. 4 SGB IV führt Haben die Sofortmeldung mit Frist zum ersten Arbeitstag, in allen anderen gar nicht |
+| Eigene Steuernummer für die Lohnsteuer | Gilt für die [Lohnsteuer-Anmeldung](#lohnsteuer-anmeldung), wenn das Finanzamt der Betriebsstätte eine andere vergeben hat |
+| Lohn abrechnen bis zum | Tag von 1 bis 28. Haben führt ihn unter [Fristen](fristen.md) und erinnert per E-Mail, bis der Monat festgeschrieben ist |
+
 ## Mitarbeiter anlegen
 
 **Mitarbeiter anlegen** fragt ab, was Abrechnung, Entgeltbescheinigung und Lohnkonto brauchen:
@@ -135,6 +146,14 @@ Im Entwurf kannst du für diesen Monat ein anderes Entgelt eintragen und **Neu b
 
 Der Entwurf zeigt Brutto, Steuern, den Anteil zur Sozialversicherung, Netto, Auszahlung und was der Arbeitgeber zusätzlich trägt. **Entwurf ansehen (PDF)** zeigt die Entgeltabrechnung mit dem Vermerk „Entwurf“ im Kopf und groß und schräg über jeder Seite, wie bei [Rechnungsentwürfen](rechnungen.md#entwurf-als-pdf). Ändern sich danach die Stammdaten, rechnest du den Entwurf neu; ein Entwurf lässt sich nach einer Rückfrage auch löschen.
 
+Die Karte **Prüfen und festschreiben** sieht vor dem Festschreiben den ganzen Monat durch und verlinkt jede Stelle:
+
+- **Fehlt:** verhindert das Festschreiben, etwa eine fehlende Anschrift, Steuer-ID oder Krankenkasse, ein Entwurf, der älter ist als die Stammdaten, oder ein Fall, den Haben nicht rechnet. Auch ein Entwurf für einen Monat, der als extern abgerechnet oder ruhend vermerkt ist, wird nicht festgeschrieben.
+- **Prüfen:** ein Lohn unter dem Mindestlohn (13,90 € ab 2026, 14,60 € ab 2027 je Stunde, gerechnet aus der Arbeitszeit der Woche mal 52 durch 12) und ein Brutto oder Netto, das um mindestens 5 % vom Vormonat abweicht.
+- **Offen:** hat Zeit, etwa die Versicherungsnummer, die Arbeitszeit oder die Betriebsnummer der Firma.
+
+Darunter schreibst du alle Entwürfe zusammen fest. Scheitert einer, bleiben die anderen festgeschrieben, und der Grund steht da.
+
 **Festschreiben** (mit einer Rückfrage im Dialog) setzt das PDF, speichert es mit der Abrechnung und sperrt beides. Haben lehnt das Festschreiben ab,
 
 - solange Anschrift oder Steuer-ID fehlen, in Stufe C zusätzlich die Krankenkasse mit Betriebsnummer,
@@ -147,6 +166,20 @@ Im letzten Fall rechnest du den Entwurf neu. Eine fehlende Versicherungsnummer s
 Mit dem Festschreiben bucht Haben die Abrechnung ins Journal (siehe [Buchung](#buchung)). Lässt sie sich nicht buchen, etwa weil das Jahr abgeschlossen ist, bleibt sie ein Entwurf.
 
 Festgeschriebene Abrechnungen sind wie Rechnungen und Buchungen in der Datenbank gesperrt und versiegelt; jede Änderung an Stammdaten, Lohnlauf und Abrechnung steht im Änderungsprotokoll (siehe [GoBD](buchhaltung.md#gobd-unveränderbarkeit-in-der-datenbank)).
+
+### Was danach ansteht
+
+Sobald eine Abrechnung des Monats festgeschrieben ist, zeigt **Was jetzt ansteht** die Termine mit Betrag und Stand: Löhne überweisen, je Kasse den Beitragsnachweis und die Beiträge, neue Meldungen und die Lohnsteuer-Anmeldung.
+
+### Jahreswechsel
+
+Im Dezember und Januar steht oben eine Checkliste für das neue Jahr:
+
+- welche Werte hinterlegt und welche vorläufig sind,
+- wer die Jahresarbeitsentgeltgrenze über- oder unterschreitet (6.450 € im Monat 2026, 7.012,50 € 2027) und damit versicherungsfrei oder versicherungspflichtig wird,
+- wer mit der neuen Grenze zum Minijobber wird und wer unter dem neuen Mindestlohn liegt,
+- die Sätze jeder Krankenkasse zum Abgleichen,
+- Anmeldungszeitraum, Jahresmeldungen und Lohnsteuerbescheinigungen.
 
 ## Storno und Korrektur
 
@@ -244,7 +277,7 @@ Haben meldet diese Fälle als Fehler, statt falsch anzumelden:
 - Pauschale Lohnsteuer (Kz 41, 44), pauschale Kirchensteuer (Kz 47), der Förderbetrag zur betrieblichen Altersversorgung (Kz 45, 90) und die Kürzung für Handelsschiffe (Kz 33): Solche Bezüge rechnet Haben nicht ab.
 - Echt senden vor Ablauf des Zeitraums.
 
-Die Steuernummer ist die aus den Firmendaten; meldet das Finanzamt die Lohnsteuer unter einer eigenen Steuernummer der Betriebsstätte an, gibst du in Mein ELSTER ab.
+Die Steuernummer ist die aus den Firmendaten; eine eigene Steuernummer der Betriebsstätte trägst du unter [Einstellungen › Lohn](#angaben-zum-betrieb) ein.
 
 ### Ohne Hersteller-ID: Mein ELSTER
 
@@ -296,7 +329,7 @@ Meldungen und Beitragsnachweise an die Sozialversicherung gehen nur aus systemge
 Den Menüpunkt gibt es erst, wenn unter **Personal › Lohn** ein Mitarbeiter angelegt ist; ausgetretene zählen mit, weil ihre Ab- und Jahresmeldungen noch anstehen können. Vorher verweist die Seite auf Lohn.
 
 > [!TIP]
-> Mit aktiviertem Online-Speicher legst du Firma und Mitarbeiter einmal im Portal an. Der Stammdaten-Assistent übernimmt dann Name, Anschrift und Versicherungsnummer ins Formular, und du tippst je Monat nur die Beträge. Die Betriebsnummer deiner Firma nimmt das Portal aus deinen Firmen-Basisdaten; in Haben steht sie deshalb nicht.
+> Mit aktiviertem Online-Speicher legst du Firma und Mitarbeiter einmal im Portal an. Der Stammdaten-Assistent übernimmt dann Name, Anschrift und Versicherungsnummer ins Formular, und du tippst je Monat nur die Beträge. Die Betriebsnummer deiner Firma nimmt das Portal aus deinen Firmen-Basisdaten; zum Eintragen steht sie auf der Seite, wenn du sie unter [Einstellungen › Lohn](#angaben-zum-betrieb) hinterlegt hast.
 
 Unter **Weitere Abgaben** findest du im Monat der Abgabe auch frühere Vermerke und ihre Protokolle. Sie bleiben lesbar, wenn es dazu keine Ausfüllliste mehr gibt.
 
@@ -330,7 +363,7 @@ Die Liste zeigt für jede Beschäftigung mit Sozialversicherung die DEÜV-Meldun
 | Abmeldung | 30 | nächster Zahltag nach dem Ende, spätestens sechs Wochen nach dem Ende (§ 8 DEÜV) |
 | Abmeldung und Anmeldung beim Wechsel | 31 und 11 bei neuer Krankenkasse, 32 und 12 bei anderer Beitragsgruppe oder Personengruppe | wie Ab- und Anmeldung (§ 12 Abs. 1 DEÜV) |
 | Jahresmeldung | 50 | erster Zahltag im neuen Jahr, spätestens 15. Februar (§ 10 DEÜV); entfällt bei Abmeldung zum 31. Dezember |
-| Sofortmeldung | 20 | spätestens bei Aufnahme der Beschäftigung, nur in den Branchen nach § 28a Abs. 4 SGB IV (Bau, Gastronomie, Transport, Gebäudereinigung, Friseure und weitere); Haben kennt die Branche nicht und führt keine Frist |
+| Sofortmeldung | 20 | spätestens bei Aufnahme der Beschäftigung, nur in den Branchen nach § 28a Abs. 4 SGB IV (Bau, Gastronomie, Transport, Gebäudereinigung, Friseure und weitere). Mit Frist, wenn der [Wirtschaftszweig](#angaben-zum-betrieb) eingetragen ist, sonst zur Auswahl |
 
 - **An-, Ab- und Jahresmeldung** zeigen Einzugsstelle, Versicherungsnummer, Name, Anschrift, Zeitraum, Personengruppe, Beitragsgruppe und Tätigkeitsschlüssel aus den Stammdaten.
 - **Ab- und Jahresmeldung** zeigen das in der Rentenversicherung beitragspflichtige Entgelt des Kalenderjahres in vollen Euro (§ 5 Abs. 4 DEÜV), die Steuer-ID, die Steuernummer der Firma und die Art der Besteuerung. Das Entgelt bleibt leer, wenn eine Abrechnung fehlt oder der Lohn in einem Monat unter der Mindestbemessungsgrundlage für die Rentenversicherung lag und Haben deshalb mit dem Mindestbeitrag gerechnet hat.

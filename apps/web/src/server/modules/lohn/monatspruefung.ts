@@ -1,0 +1,148 @@
+import { type Cents, formatEuro, formatHundredths, mindestlohn, mindestlohnImMonat, monatsgrenzen, monatsname } from "@haben/core";
+import { db } from "../../db/index.ts";
+import { loadCompany } from "../stammdaten/index.ts";
+import { fehlendeAngaben, payslipMitarbeiter } from "./employees.ts";
+import type { Employee } from "./lohndaten.ts";
+import { ladeLohndaten } from "./lohndaten.ts";
+import { loadLohnbetrieb } from "./lohnbetrieb.ts";
+import { berechne, beschaeftigteImMonat, ENTWURF_MIT_VERMERK, payslipsImMonat, veraltet, vermerkImMonat } from "./payroll.ts";
+
+/*
+ * Prüfung eines Monats vor dem Festschreiben: was die Abrechnung falsch machte (sperrt), was auffällt und was noch fehlt.
+ * Jeder Punkt führt zu der Stelle, an der er sich beheben lässt.
+ */
+
+export interface Pruefpunkt {
+  /** „sperrt“ macht das Ergebnis falsch oder verhindert das Festschreiben, „auffaellig“ ist zu klären, „offen“ kann warten */
+  schwere: "sperrt" | "auffaellig" | "offen";
+  /** Name der Person; leer für die Firma */
+  wer: string;
+  text: string;
+  link: string;
+}
+
+/** Ab dieser Abweichung vom Vormonat fällt ein Brutto oder Netto auf, in Prozent */
+const SCHWELLE = 5;
+
+interface Betraege {
+  brutto: Cents;
+  netto: Cents;
+}
+
+const abweichung = (jetzt: Cents, vorher: Cents) => (vorher === 0 ? 0 : (Math.abs(jetzt - vorher) * 100) / vorher);
+
+/** Lohn unter dem Mindestlohn für die vereinbarte Arbeitszeit (§ 1 MiLoG) */
+export function mindestlohnPunkt(e: Pick<Employee, "art" | "arbeitszeit">, brutto: Cents, jahr: number): string | null {
+  if (e.art === "ggf") return null;
+  const woche = e.arbeitszeit.reduce((s, n) => s + n, 0);
+  const noetig = mindestlohnImMonat(jahr, woche);
+  if (noetig === null || brutto >= noetig) return null;
+  return `${formatEuro(brutto)} liegen unter dem Mindestlohn: ${formatHundredths(woche)} Stunden in der Woche zu ${formatEuro(mindestlohn(jahr)!)} sind ${formatEuro(noetig)} im Monat.`;
+}
+
+/** Sprung gegenüber dem Vormonat; ein gleiches Brutto mit anderem Netto liegt an Steuer oder Beiträgen */
+export function sprungPunkt(jetzt: Betraege, vormonat: Betraege | null, name: string): string | null {
+  if (!vormonat) return null;
+  if (abweichung(jetzt.brutto, vormonat.brutto) >= SCHWELLE) return `Brutto ${formatEuro(jetzt.brutto)} statt ${formatEuro(vormonat.brutto)} im ${name}.`;
+  if (abweichung(jetzt.netto, vormonat.netto) >= SCHWELLE) {
+    return `Netto ${formatEuro(jetzt.netto)} statt ${formatEuro(vormonat.netto)} im ${name}, bei fast gleichem Brutto.`;
+  }
+  return null;
+}
+
+function personPunkte(
+  e: Employee,
+  d: { year: number; month: number; jetzt: Betraege | null; vormonat: Betraege | null; kinderOffen: boolean; fehler: string | null },
+): Omit<Pruefpunkt, "wer" | "link">[] {
+  const { year, month, jetzt, vormonat } = d;
+  const fehlend = fehlendeAngaben(payslipMitarbeiter(e));
+  const zweiMonate = monatsgrenzen(month <= 2 ? year - 1 : year, month <= 2 ? month + 10 : month - 2).letzter;
+  const mindest = jetzt && mindestlohnPunkt(e, jetzt.brutto, year);
+  const sprung = jetzt && sprungPunkt(jetzt, vormonat, month === 1 ? monatsname(year - 1, 12) : monatsname(year, month - 1));
+  const ohneStunden = e.art !== "ggf" && e.arbeitszeit.length === 0;
+  return [
+    ...(d.fehler ? [{ schwere: "sperrt" as const, text: d.fehler }] : []),
+    ...(fehlend.length > 0 ? [{ schwere: "sperrt" as const, text: `${fehlend.join(", ")} ${fehlend.length === 1 ? "fehlt" : "fehlen"}.` }] : []),
+    ...(mindest ? [{ schwere: "auffaellig" as const, text: mindest }] : []),
+    ...(sprung ? [{ schwere: "auffaellig" as const, text: sprung }] : []),
+    ...(e.art !== "ggf" && !e.svNummer
+      ? [
+          {
+            schwere: "offen" as const,
+            text: e.eintritt <= zweiMonate ? "Die Versicherungsnummer fehlt seit mehr als zwei Monaten." : "Die Versicherungsnummer fehlt noch.",
+          },
+        ]
+      : []),
+    ...(ohneStunden ? [{ schwere: "offen" as const, text: "Die Arbeitszeit fehlt, der Mindestlohn ist nicht geprüft." }] : []),
+    ...(d.kinderOffen
+      ? [{ schwere: "offen" as const, text: "Die Kinder stehen nur als Zahl da; mit Geburtsdatum endet der Abschlag im richtigen Monat." }]
+      : []),
+  ];
+}
+
+const RANG = { sperrt: 0, auffaellig: 1, offen: 2 } as const;
+
+/** Punkte zu allen, die im Monat abzurechnen und noch nicht festgeschrieben sind, und zur Firma; das Wichtigste zuerst */
+export async function monatspruefung(year: number, month: number): Promise<Pruefpunkt[]> {
+  const vor = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
+  const [company, betrieb, alle, payslips, vormonat] = await Promise.all([
+    loadCompany(),
+    loadLohnbetrieb(),
+    beschaeftigteImMonat(year, month, db),
+    payslipsImMonat(year, month, db),
+    payslipsImMonat(vor.year, vor.month, db),
+  ]);
+  const abrechnung = (liste: typeof payslips, id: string) => liste.find((p) => p.employeeId === id && !p.storno) ?? null;
+  const wer = (e: Employee) => ({ wer: `${e.vorname} ${e.nachname}`, link: `/lohn/mitarbeiter/${e.id}` });
+  const ohneLauf = alle.filter((e) => vermerkImMonat(e, year, month));
+  const trotzVermerk = ohneLauf
+    .filter((e) => abrechnung(payslips, e.id)?.lockedAt === null)
+    .map((e): Pruefpunkt => ({ schwere: "sperrt", text: ENTWURF_MIT_VERMERK, ...wer(e) }));
+  const offen = alle.filter((e) => !ohneLauf.includes(e) && !abrechnung(payslips, e.id)?.lockedAt);
+  if (offen.length === 0) return trotzVermerk;
+  const daten = await ladeLohndaten(
+    db,
+    offen.map((e) => e.id),
+  );
+  const punkte = offen.flatMap((e): Pruefpunkt[] => {
+    const entwurf = abrechnung(payslips, e.id);
+    const vorschau = entwurf || !company.bundesland ? null : berechne(e, year, month, company.bundesland);
+    const alt = entwurf !== null && veraltet(entwurf, e);
+    const jetzt = alt ? null : (entwurf ?? (vorschau?.ok ? vorschau : null));
+    return personPunkte(e, {
+      year,
+      month,
+      jetzt,
+      vormonat: abrechnung(vormonat, e.id),
+      kinderOffen: !daten.angaben(e.id)?.kinder && e.kinderUnter25 > 0,
+      fehler: alt
+        ? "Die Stammdaten haben sich seit dem Entwurf geändert. Den Entwurf unten neu berechnen."
+        : vorschau && !vorschau.ok
+          ? vorschau.meldung
+          : null,
+    }).map((p) => ({ ...p, ...wer(e) }));
+  });
+  const firma: Pruefpunkt[] = [
+    ...(company.bundesland
+      ? []
+      : [
+          {
+            schwere: "sperrt" as const,
+            wer: "",
+            text: "In den Firmendaten fehlt das Bundesland; davon hängen Kirchensteuer und Pflegeversicherung ab.",
+            link: "/einstellungen?bereich=firma",
+          },
+        ]),
+    ...(betrieb.betriebsnummer || offen.every((e) => e.art === "ggf")
+      ? []
+      : [
+          {
+            schwere: "offen" as const,
+            wer: "",
+            text: "Die Betriebsnummer der Firma fehlt; das SV-Meldeportal fragt danach.",
+            link: "/einstellungen?bereich=lohn",
+          },
+        ]),
+  ];
+  return [...firma, ...trotzVermerk, ...punkte].sort((a, b) => RANG[a.schwere] - RANG[b.schwere]);
+}
