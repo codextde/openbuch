@@ -1,6 +1,6 @@
 import { notFound } from "@tanstack/react-router";
 import { BELEGKATEGORIEN, betriebeAktiv, kategorieMitKonto, kursUeberfaellig, PRIVATENTNAHME, privatZulaessig } from "@haben/core";
-import { belegKursMonat, buchungsvorschau, kursAusstehend, lautBelegGelesen, loadInboxSettings } from "../modules/belege/index.ts";
+import { belegKursMonat, belegZusatz, buchungsvorschau, kursAusstehend, lautBelegGelesen, loadInboxSettings } from "../modules/belege/index.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { deliveryForDocument } from "../modules/ablage/index.ts";
 import { z } from "zod";
@@ -118,6 +118,7 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
     const betriebe = result.document.lockedAt ? null : await betriebeDerPositionen(db, result.positionen, company);
     return {
       document,
+      openbuch: await belegZusatz(result.document),
       ...vorlage,
       // Laut KI gar kein Beleg (#2353), aus der Rohantwort, die auf dem Server bleibt
       ...(await belegErkennung(data)),

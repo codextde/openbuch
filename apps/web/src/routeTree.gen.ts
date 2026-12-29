@@ -120,6 +120,7 @@ import { Route as ApiBewirtungsbelegIdRouteImport } from './routes/api/bewirtung
 import { Route as ApiCarddavSplatRouteImport } from './routes/api/carddav/$'
 import { Route as ApiDatevJahrRouteImport } from './routes/api/datev/$jahr'
 import { Route as ApiDauerbelegIdRouteImport } from './routes/api/dauerbeleg/$id'
+import { Route as ApiERechnungIdRouteImport } from './routes/api/e-rechnung/$id'
 import { Route as ApiEigenbelegIdRouteImport } from './routes/api/eigenbeleg/$id'
 import { Route as ApiEingangEbayKontoloeschungRouteImport } from './routes/api/eingang/ebay-kontoloeschung'
 import { Route as ApiEinstellungenExportRouteImport } from './routes/api/einstellungen/export'
@@ -759,6 +760,11 @@ const ApiDauerbelegIdRoute = ApiDauerbelegIdRouteImport.update({
   path: '/api/dauerbeleg/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiERechnungIdRoute = ApiERechnungIdRouteImport.update({
+  id: '/api/e-rechnung/$id',
+  path: '/api/e-rechnung/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiEigenbelegIdRoute = ApiEigenbelegIdRouteImport.update({
   id: '/api/eigenbeleg/$id',
   path: '/api/eigenbeleg/$id',
@@ -1236,6 +1242,7 @@ export interface FileRoutesByFullPath {
   '/api/carddav/$': typeof ApiCarddavSplatRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
+  '/api/e-rechnung/$id': typeof ApiERechnungIdRoute
   '/api/eigenbeleg/$id': typeof ApiEigenbelegIdRoute
   '/api/eingang/ebay-kontoloeschung': typeof ApiEingangEbayKontoloeschungRoute
   '/api/einstellungen/export': typeof ApiEinstellungenExportRoute
@@ -1419,6 +1426,7 @@ export interface FileRoutesByTo {
   '/api/carddav/$': typeof ApiCarddavSplatRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
+  '/api/e-rechnung/$id': typeof ApiERechnungIdRoute
   '/api/eigenbeleg/$id': typeof ApiEigenbelegIdRoute
   '/api/eingang/ebay-kontoloeschung': typeof ApiEingangEbayKontoloeschungRoute
   '/api/einstellungen/export': typeof ApiEinstellungenExportRoute
@@ -1604,6 +1612,7 @@ export interface FileRoutesById {
   '/api/carddav/$': typeof ApiCarddavSplatRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
+  '/api/e-rechnung/$id': typeof ApiERechnungIdRoute
   '/api/eigenbeleg/$id': typeof ApiEigenbelegIdRoute
   '/api/eingang/ebay-kontoloeschung': typeof ApiEingangEbayKontoloeschungRoute
   '/api/einstellungen/export': typeof ApiEinstellungenExportRoute
@@ -1789,6 +1798,7 @@ export interface FileRouteTypes {
     | '/api/carddav/$'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
+    | '/api/e-rechnung/$id'
     | '/api/eigenbeleg/$id'
     | '/api/eingang/ebay-kontoloeschung'
     | '/api/einstellungen/export'
@@ -1972,6 +1982,7 @@ export interface FileRouteTypes {
     | '/api/carddav/$'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
+    | '/api/e-rechnung/$id'
     | '/api/eigenbeleg/$id'
     | '/api/eingang/ebay-kontoloeschung'
     | '/api/einstellungen/export'
@@ -2156,6 +2167,7 @@ export interface FileRouteTypes {
     | '/api/carddav/$'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
+    | '/api/e-rechnung/$id'
     | '/api/eigenbeleg/$id'
     | '/api/eingang/ebay-kontoloeschung'
     | '/api/einstellungen/export'
@@ -2287,6 +2299,7 @@ export interface RootRouteChildren {
   ApiCarddavSplatRoute: typeof ApiCarddavSplatRoute
   ApiDatevJahrRoute: typeof ApiDatevJahrRoute
   ApiDauerbelegIdRoute: typeof ApiDauerbelegIdRoute
+  ApiERechnungIdRoute: typeof ApiERechnungIdRoute
   ApiEigenbelegIdRoute: typeof ApiEigenbelegIdRoute
   ApiEingangEbayKontoloeschungRoute: typeof ApiEingangEbayKontoloeschungRoute
   ApiEinstellungenExportRoute: typeof ApiEinstellungenExportRoute
@@ -3119,6 +3132,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDauerbelegIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/e-rechnung/$id': {
+      id: '/api/e-rechnung/$id'
+      path: '/api/e-rechnung/$id'
+      fullPath: '/api/e-rechnung/$id'
+      preLoaderRoute: typeof ApiERechnungIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/eigenbeleg/$id': {
       id: '/api/eigenbeleg/$id'
       path: '/api/eigenbeleg/$id'
@@ -3867,6 +3887,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCarddavSplatRoute: ApiCarddavSplatRoute,
   ApiDatevJahrRoute: ApiDatevJahrRoute,
   ApiDauerbelegIdRoute: ApiDauerbelegIdRoute,
+  ApiERechnungIdRoute: ApiERechnungIdRoute,
   ApiEigenbelegIdRoute: ApiEigenbelegIdRoute,
   ApiEingangEbayKontoloeschungRoute: ApiEingangEbayKontoloeschungRoute,
   ApiEinstellungenExportRoute: ApiEinstellungenExportRoute,
@@ -3926,11 +3947,15 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
+
 import type { startInstance } from './start.ts'
+
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
+
     router: Awaited<ReturnType<typeof getRouter>>
+
     config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

@@ -1,8 +1,8 @@
 ---
 title: "E-Rechnungen und GiroCode auslesen"
 description: >-
-  Welche E-Rechnungen Haben liest (ZUGFeRD, XRechnung), was es übernimmt, wann ab 2027 ein Hinweis erscheint und wie
-  ein GiroCode hilft.
+  Welche E-Rechnungen Haben liest (ZUGFeRD, XRechnung), wie du sie prüfst, eine Korrektur anforderst und den Beleg
+  ersetzt, wann ab 2027 ein Hinweis erscheint und wie ein GiroCode hilft.
 ---
 
 # E-Rechnungen und GiroCode
@@ -32,6 +32,51 @@ Haben liest diese Formate:
 - Fremdwährung als Originalbeträge, umgerechnet mit dem Umsatzsteuer-Umrechnungskurs des Monats ([Fremdwährung](belege-fremdwaehrung.md)).
 
 Lässt sich eine hochgeladene XML-Datei nicht als E-Rechnung lesen, steht der Fehler am Beleg. Bei einem PDF, dessen eingebettetes XML nicht lesbar ist, geht Haben weiter zur KI-Auslesung. Eine E-Rechnung bringt keine Kategorie mit; Kategorie und Bezahlung kommen aus den [Vorschlägen aus früheren Belegen](belege-ki.md#vorschläge-aus-früheren-belegen).
+
+## E-Rechnung ansehen
+
+Eine XML-Datei steht neben dem Formular als lesbare Rechnung: Absender und Empfänger, Positionen, Steuern, Zahlungsangaben, Hinweise und Anhänge. Bei einem ZUGFeRD-PDF schaltest du über dem Beleg zwischen **PDF** und **Daten** um; weichen beide voneinander ab, gelten die Daten.
+
+Den XML-Teil allein lädst du über `⋯` › **E-Rechnung (XML) herunterladen**.
+
+## E-Rechnung prüfen
+
+OpenBuch prüft jede E-Rechnung beim ersten Öffnen und hält das Ergebnis am Beleg fest. Die Karte **Prüfung der E-Rechnung** ordnet es in vier Gruppen:
+
+| Gruppe | Was geprüft wird |
+| --- | --- |
+| Format der Datei | Datei lesbar, Profil reicht als E-Rechnung; bei ZUGFeRD: Nummer, Gesamtbetrag und IBAN im PDF wie in den Daten |
+| Pflichtangaben | Angaben nach EN 16931 und [§ 14 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html), bis 250 € nach [§ 33 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__33.html) |
+| Beträge | Positionen, Nachlässe, Steuer je Satz und Summen rechnen auf |
+| Codes und Schreibweisen | Rechnungsart, Währung, Länder, Einheiten, Steuerkategorien, IBAN und die deutschen Regeln der XRechnung |
+
+Jeder Befund nennt die Angabe, den Wert, die Regel (etwa `BR-CO-15`) und was zu tun ist. **Prüfbericht (PDF)** fasst alles zusammen.
+
+- **Eigene Prüfung:** Die Regeln sind nachgebaut und tragen die Kürzel der Norm. Das amtliche Prüfwerkzeug der KoSIT kennt mehr Regeln, vor allem zur Schreibweise der XML-Datei.
+- **Vorsteuer:** Fehlt eine Pflichtangabe nach § 14 Abs. 4 UStG, ist der Vorsteuerabzug unsicher. Mit **Ohne Vorsteuer buchen** lässt du ihn vorerst weg, mit **Vorsteuer doch abziehen** kommt er zurück. Ein Fehler nur im Format ändert daran nichts.
+- **Buchen** kannst du trotz Befunden.
+
+## Korrektur anfordern
+
+**Korrektur anfordern** (in der Karte oder unter `⋯`) öffnet eine E-Mail an den Lieferanten. Der Text nennt die Fehler, angehängt sind die Rechnung und der Prüfbericht. Du kannst alles ändern, bevor du sendest; dafür braucht es den [E-Mail-Versand](einrichtung-email.md).
+
+Am Beleg steht danach, wann und bei wem du die Korrektur angefordert hast. Nach 14 Tagen ohne neue Rechnung erinnert der Hinweis daran, und du kannst erneut anfordern.
+
+Das geht auch bei Rechnungen als PDF oder Foto; dort trägst du selbst ein, was fehlt.
+
+## Durch eine korrigierte Rechnung ersetzen
+
+Unter `⋯` › **Durch korrigierte Datei ersetzen** wählst du die neue Rechnung. Der Dialog zeigt beide nebeneinander und die Zahlungen des alten Belegs.
+
+| Alter Beleg | Was passiert |
+| --- | --- |
+| noch nicht gebucht | Er wird [abgelegt](belege-pruefen.md), der neue übernimmt Kategorie, Kostenstellen, Bezahlung und Notiz. |
+| gebucht | Er wird [storniert](belege-stornieren.md), der neue übernimmt die Kontierung. **Ersetzen und buchen** bucht ihn gleich und ordnet ihm die Zahlung zu. |
+
+- **Andere Summe:** Ist die neue Rechnung niedriger, bleibt der Rest der Zahlung im [Bankabgleich](bank.md) offen; ist sie höher, ist der Unterschied noch zu zahlen.
+- **PDF ohne Rechnungsdaten:** Der neue Beleg bekommt zuerst die Beträge des alten. Prüfe und buche ihn selbst.
+- **Schon da:** Kommt die korrigierte Rechnung über das Postfach, schlägt OpenBuch das Ersetzen von selbst vor: wenn sie die alte Nummer nennt, oder wenn Lieferant und Betrag gleich sind und du eine Korrektur angefordert hast.
+- **Scheitert etwas**, etwa weil eine Angabe zum Buchen fehlt, bleibt der alte Beleg gebucht und bezahlt.
 
 ## Bestell- und Lieferscheinnummer
 

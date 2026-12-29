@@ -16,6 +16,8 @@ Ein gebuchter Beleg lässt sich nicht mehr ändern oder löschen (GoBD). Hast du
     - Du korrigierst ihn und buchst ihn wie jeden anderen. Gibt es den Entwurf schon, führt **Zur Neuerfassung** dorthin.
     - Bei einer [Gutschrift an einen Lieferanten](rechnungen.md#gutschrift-an-einen-lieferanten) gibt es stattdessen **Neue Gutschrift**; dort steht auch, welches Datum ein Widerspruch setzt.
 
+Hat dir der Lieferant eine korrigierte Rechnung geschickt, geht beides in einem Schritt: [Durch eine korrigierte Rechnung ersetzen](belege-e-rechnung.md#durch-eine-korrigierte-rechnung-ersetzen).
+
 ## Was beim Storno passiert
 
 - **Gegenbuchung im richtigen Zeitraum.** Welches Datum sie bekommt, nennt der Hinweis vor dem Stornieren:
