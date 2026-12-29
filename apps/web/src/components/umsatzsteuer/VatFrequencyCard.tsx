@@ -92,7 +92,7 @@ function Vorschlag({ overview }: { overview: FrequencyOverviewData }) {
  * Voranmeldungszeitraum eines Jahres (§ 18 Abs. 2 UStG), wie ihn das Finanzamt festgelegt hat, mit dem Vorschlag aus der
  * Steuer des Vorjahres. Ein Wechsel im Jahr geht nur ab einem Quartal.
  */
-export function VatFrequencyCard({ frequency: overview }: { frequency: FrequencyOverviewData }) {
+export function VatFrequencyCard({ frequency: overview, onGespeichert }: { frequency: FrequencyOverviewData; onGespeichert?: () => void }) {
   const router = useRouter();
   const save = useServerFn(saveVatFrequency);
   const { busy, notice, run, setNotice } = useAction();
@@ -115,6 +115,8 @@ export function VatFrequencyCard({ frequency: overview }: { frequency: Frequency
     void run(async () => {
       const result = await save({ data: { year, fromMonth, frequency, ersetzen, ...(zmWaehlbar && { zmJaehrlich }) } });
       if (result.unpassend) return setUnpassend(result.unpassend);
+      // Passt der Zeitraum jetzt, klappte die Seite den Bereich sonst samt der Meldung zu
+      onGespeichert?.();
       await router.invalidate();
       const orphaned =
         result.orphanedDrafts.length > 0 ? ` Entwürfe, die nicht mehr dazu passen und sich nicht senden lassen: ${result.orphanedDrafts.join(", ")}.` : "";
