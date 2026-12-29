@@ -1,4 +1,4 @@
-import { type Cents, type Kontenrahmen, type LohnbueroArt, LOHNBUERO_KONTEN, offenVonNeu } from "@haben/core";
+import { type Cents, type Kontenrahmen, type LohnbueroArt, LOHNBUERO_KONTEN, mitMinderungen, offenVonNeu } from "@haben/core";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 
@@ -20,6 +20,8 @@ export interface OffeneLohnposten {
   forderungen: Record<Forderung, Cents>;
   /** Offener Teil einer Lohnbuchung oder Lohnabrechnung */
   von: (sourceId: string, art: ZuZahlen) => Cents;
+  /** Was sie zu zahlen gibt, gemindert um spätere Nachberechnungen mit Minus */
+  betrag: (sourceId: string, art: ZuZahlen) => Cents;
 }
 
 export async function offeneLohnposten(kontenrahmen: Kontenrahmen, q: Db | Tx = db): Promise<OffeneLohnposten> {
@@ -61,20 +63,19 @@ export async function offeneLohnposten(kontenrahmen: Kontenrahmen, q: Db | Tx = 
     )
     .groupBy(l.account, e.sourceId, e.date)
     .orderBy(desc(e.date), desc(e.sourceId));
-  const offen = new Map<string, Cents>();
+  const offen = new Map<string, { offen: Cents; betrag: Cents }>();
   for (const art of ZU_ZAHLEN) {
     const eigene = buchungen.filter((b) => b.account === konten[art] && b.betrag !== 0);
-    const verteilt = offenVonNeu(
-      salden.get(konten[art]) ?? 0,
-      eigene.map((b) => b.betrag),
-    );
+    const betraege = mitMinderungen(eigene.map((b) => b.betrag));
+    const verteilt = offenVonNeu(salden.get(konten[art]) ?? 0, betraege);
     eigene.forEach((b, i) => {
-      offen.set(`${b.sourceId}|${art}`, Math.max(0, verteilt.offen[i]!));
+      offen.set(`${b.sourceId}|${art}`, { offen: verteilt.offen[i]!, betrag: betraege[i]! });
     });
   }
   return {
     gesamt: Object.fromEntries(ZU_ZAHLEN.map((art) => [art, salden.get(konten[art]) ?? 0])) as Record<ZuZahlen, Cents>,
     forderungen: Object.fromEntries(FORDERUNGEN.map((art) => [art, -(salden.get(konten[art]) ?? 0) || 0])) as Record<Forderung, Cents>,
-    von: (sourceId, art) => offen.get(`${sourceId}|${art}`) ?? 0,
+    von: (sourceId, art) => offen.get(`${sourceId}|${art}`)?.offen ?? 0,
+    betrag: (sourceId, art) => offen.get(`${sourceId}|${art}`)?.betrag ?? 0,
   };
 }

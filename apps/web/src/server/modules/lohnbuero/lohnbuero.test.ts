@@ -74,7 +74,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnbuchung aus dem Lohnbüro (Postgres)", ()
   ) {
     await leeren(sql)`truncate openbuch_lohnbuchung_dateien, openbuch_lohnbuchung_stornos, openbuch_lohnbuchung_zeilen, openbuch_lohnbuchungen,
       openbuch_einstellungen, allocations, bank_transactions, bank_imports, bank_accounts, journal_lines, journal_entries, year_closings, vat_returns,
-      own_accounts, cost_centers, kleinunternehmer_changes, payslip_cancellations, payslips, payroll_runs, employees, company, audit_log, audit_chain cascade`;
+      document_cancellations, document_splits, document_amounts, documents, own_accounts, cost_centers, kleinunternehmer_changes, payslip_cancellations, payslips, payroll_runs, employees, company, audit_log, audit_chain cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, kontenrahmen, versteuerung, rechtsform, kleinunternehmer)
       values (1, 'Nordlicht Software', 'Hafenallee 3', '28217', 'Bremen', 'rechnung@example.com', '60/145/12345', 'HB',
               ${kontenrahmen}, ${versteuerung}, ${rechtsform}, ${kleinunternehmer})`;
@@ -222,10 +222,55 @@ describe.skipIf(!testDatabaseUrl)("Lohnbuchung aus dem Lohnbüro (Postgres)", ()
     expect((await gesamtumsatzForYear(2026)).items.map((i) => [i.source, i.net])).toEqual([["journal", 336_13 + 33_61]]);
   });
 
-  it("warnt, wenn die Umsatzsteuer des Monats schon gemeldet ist", async () => {
+  it("warnt vor Buchung, Storno und Korrektur, wenn sie eine gemeldete Umsatzsteuer ändern", async () => {
     await firma("gmbh", "SKR04");
     await sql`insert into vat_returns (year, month, status, sent_at) values (2026, 11, 'sent', '2026-12-10')`;
     expect(await buero.lohnbuchungBuchen(actor, november())).toMatchObject({ ok: false, hinweise: [{ art: "gemeldet" }] });
+    const id = await buchen(november({ gesehen: ["gemeldet"] }));
+    const storno = { id, grund: "falsche Abrechnung" };
+    expect(await buero.lohnbuchungStornieren(actor, storno)).toMatchObject({
+      ok: false,
+      hinweise: [{ art: "gemeldet", text: expect.stringContaining("berichtigte Voranmeldung") }],
+    });
+    expect(await journal(id)).toHaveLength(1);
+    // Ohne den Firmenwagen fällt Umsatzsteuer weg, mit ihm bleibt sie gleich
+    const korrektur = { id, grund: "Netto geändert" };
+    const ohneWagen = november({ korrektur });
+    ohneWagen.zeilen = ohneWagen.zeilen.filter((z) => z.art !== "sachbezugKfz").map((z) => (z.art === "netto" ? { ...z, betrag: 2614_00 } : z));
+    expect(await buero.lohnbuchungBuchen(actor, ohneWagen)).toMatchObject({ ok: false, hinweise: [{ art: "gemeldet" }] });
+    const neu = await buchen(november({ korrektur }));
+    expect(await buero.lohnbuchungStornieren(actor, { ...storno, id: neu, gesehen: ["gemeldet"] })).toEqual({ ok: true });
+  });
+
+  it("verweist nach dem Jahresabschluss auf eine Nachberechnung in einem offenen Monat, die den offenen Betrag mindert", async () => {
+    await firma("gmbh", "SKR04");
+    const id = await buchen(november());
+    await sql`insert into year_closings (year) values (2026)`;
+    const weg = /2026 ist abgeschlossen.*neue Lohnbuchung in einem offenen Monat.*mit Minus/;
+    await expect(buero.lohnbuchungStornieren(actor, { id, grund: "falsche Abrechnung" })).rejects.toThrow(weg);
+    await expect(buchen(november({ korrektur: { id, grund: "Netto geändert" } }))).rejects.toThrow(weg);
+    expect(await journal(id)).toHaveLength(1);
+    const nach = await buchen(
+      november({
+        monat: "2027-01",
+        zahltag: "2027-01-29",
+        bezeichnung: "Nachberechnung",
+        zeilen: [
+          { art: "gehaelter", betrag: -100_00 },
+          { art: "lohnsteuer", betrag: -12_00 },
+          { art: "netto", betrag: -88_00 },
+        ],
+      }),
+    );
+    expect(await buero.lohnbuchungDetail(id)).toMatchObject({ offen: { netto: 1946_00, lohnsteuer: 600_00, sozialversicherung: 1718_00 } });
+    expect(await buero.lohnbuchungDetail(nach)).toMatchObject({ offen: { netto: 0, lohnsteuer: 0 } });
+    // Überwiesen wird der geminderte Betrag; danach ist auch die ältere Buchung bezahlt
+    await bank.importStatement(actor, dkbCsv([["10.02.27", "Finanzamt Bremen", -600_00]]), null);
+    expect((await buero.offeneLohnzahlungen()).filter((z) => z.art === "lohnsteuer").map((z) => z.betrag)).toEqual([600_00]);
+    const [umsatz] = await sql`select id from bank_transactions`;
+    await bank.allocate(actor, { kind: "lohnsteuer", transactionId: umsatz!.id as string, amount: -600_00 });
+    expect(await buero.lohnbuchungDetail(id)).toMatchObject({ offen: { lohnsteuer: 0 } });
+    expect((await buero.lohnbuchungenListe()).gesamt.lohnsteuer).toBe(0);
   });
 
   it.each(["SKR03", "SKR04"] as const)("Einzelunternehmen, %s, Ist: Zahlungen gleichen die Posten aus, die EÜR zählt sie mit der Zahlung", async (kr) => {
@@ -289,21 +334,65 @@ describe.skipIf(!testDatabaseUrl)("Lohnbuchung aus dem Lohnbüro (Postgres)", ()
     await direkt(-2034_00);
     expect(await buero.lohnbuchungBuchen(actor, november())).toMatchObject({
       ok: false,
-      hinweise: [{ art: "direkt", text: expect.stringMatching(/4120 stehen im selben Monat schon 2\.034,00.€/) }],
+      hinweise: [{ art: "direkt", text: expect.stringMatching(/4120 stehen im selben und im folgenden Monat schon 2\.034,00.€/) }],
     });
     await buchen(november({ gesehen: ["direkt"] }));
     await expect(direkt(-612_00)).rejects.toThrow("Für November 2026 gibt es eine Lohnbuchung.");
+  });
+
+  it("findet direkten Lohn auch im Folgemonat und am Beleg und lässt ihn mit Bilanz nicht zu", async () => {
+    const documents = await import("../belege/documents.ts");
+    const beleg = async (documentDate: string) => {
+      const { id } = await documents.uploadDocument(actor, {
+        bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, Number(documentDate.slice(8)), Number(documentDate.slice(5, 7))]),
+        filename: "lohn.jpg",
+      });
+      await documents.updateDocument(actor, id, {
+        supplierName: "Erika Beispiel",
+        supplierUstId: "",
+        invoiceNumber: "",
+        documentDate,
+        dueDate: null,
+        payment: "privat",
+        note: "",
+        reverseCharge: null,
+        asset: null,
+        amounts: [{ taxRate: 0, net: 2034_00, tax: 0 }],
+        positions: [{ category: "loehneDirekt", taxRate: 0, net: 2034_00, ownAccountId: null, kost1Id: null, kost2Id: null, parentId: null }],
+      } as never);
+      return documents.bookDocument(actor, id);
+    };
+    await firma("einzelunternehmen", "SKR04", "ist");
+    await beleg("2026-12-01");
+    expect(await buero.lohnbuchungBuchen(actor, november())).toMatchObject({ ok: false, hinweise: [{ art: "direkt" }] });
+    await buchen(november({ gesehen: ["direkt"] }));
+    await expect(beleg("2026-12-02")).rejects.toThrow("Für November 2026 gibt es eine Lohnbuchung.");
+    await firma("gmbh", "SKR04");
+    await expect(beleg("2026-12-03")).rejects.toThrow(/Mit Bilanz zählt Lohn im Monat der Arbeit/);
   });
 
   it("bucht als Kleinunternehmer keinen Sachbezug mit Umsatzsteuer", async () => {
     await firma("einzelunternehmen", "SKR04", "ist", true);
     await expect(buchen(november())).rejects.toThrow(/Kleinunternehmer/);
     const eingabe = november();
-    eingabe.zeilen = eingabe.zeilen.map((z) => (z.art === "sachbezugKfz" ? { ...z, art: "sachbezugFrei" } : z));
-    await buchen(eingabe);
+    // Der Gutschein ist kein Umsatz, der Firmenwagen zählt zur Umsatzgrenze (§ 19 Abs. 2 UStG)
+    eingabe.zeilen = eingabe.zeilen.flatMap((z) =>
+      z.art === "sachbezugKfz"
+        ? [
+            { ...z, art: "sachbezugKleinunternehmer" as const, betrag: 530_00 },
+            { ...z, art: "sachbezugFrei" as const, betrag: 50_00 },
+          ]
+        : [z],
+    );
+    const id = await buchen(eingabe);
     const euer = await reports.euerForYear(2026);
     expect(euer.totalEinnahmen).toBe(580_00);
     expect(euer.totalEinnahmen - euer.totalAusgaben).toBe(0);
+    const { gesamtumsatzForYear } = await import("../auswertungen/gesamtumsatz.ts");
+    expect(await gesamtumsatzForYear(2026)).toMatchObject({ items: [{ net: 530_00, decision: "included" }] });
+    expect(await abweichungen("2026-12-15")).toEqual([]);
+    await buero.lohnbuchungStornieren(actor, { id, grund: "falscher Monat" });
+    expect((await gesamtumsatzForYear(2026)).items.reduce((s, i) => s + i.net!, 0)).toBe(0);
   });
 
   it("schlägt den nächsten Monat mit den letzten Zeilen vor", async () => {

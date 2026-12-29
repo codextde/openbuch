@@ -15,7 +15,7 @@ import { UploadButton } from "../UploadButton.tsx";
 import { DateiDialog, type Lohndatei } from "./DateiDialog.tsx";
 import { monatTitel } from "./posten.ts";
 import { type FormularDaten, type LohnbuchungFormular, useLohnbuchung } from "./use-lohnbuchung.ts";
-import { formFehler } from "./zeilen.ts";
+import { firmaImMonat, formFehler } from "./zeilen.ts";
 import { ZeilenBlock } from "./ZeilenBlock.tsx";
 
 /*
@@ -135,7 +135,8 @@ export function LohnbuchungForm({ data }: { data: FormularDaten }) {
   const [hinweise, setHinweise] = useState<Hinweis[]>([]);
   const knopf = useRef<HTMLButtonElement>(null);
   const gleichstandId = useId();
-  const { felder, buchung } = formFehler(f.zeilen, data.firma);
+  const firma = firmaImMonat(data.firma, f.monat || data.vorlage.monat);
+  const { felder, buchung } = formFehler(f.zeilen, firma);
   const korrektur = data.ersetzt !== null;
   const { form, error, check } = useSubmitCheck<string>({
     monat: f.monat ? null : "Wähle den Monat.",
@@ -164,7 +165,7 @@ export function LohnbuchungForm({ data }: { data: FormularDaten }) {
     // Fehlt nur der Gleichstand, hat kein Feld einen Fehler: Der Fokus geht auf den Satz, der den Unterschied nennt
     else if (buchung && f.monat && f.zahltag) document.getElementById(gleichstandId)?.focus();
   };
-  const block = { zeilen: f.zeilen, firma: data.firma, stellen: data.kostenstellen, aendern: f.aendern, entfernen: f.entfernen, meldung: error };
+  const block = { zeilen: f.zeilen, firma, stellen: data.kostenstellen, aendern: f.aendern, entfernen: f.entfernen, meldung: error };
 
   return (
     <form ref={form} className="card form-card" onSubmit={onSubmit} noValidate aria-label={korrektur ? "Lohnbuchung korrigieren" : "Lohn buchen"}>
@@ -221,7 +222,7 @@ export function LohnbuchungForm({ data }: { data: FormularDaten }) {
         <DateiDialog
           file={datei.gelesen.file}
           start={datei.gelesen.datei}
-          firma={data.firma}
+          firma={firma}
           gemerkt={data.zuordnung}
           monat={f.monat}
           onClose={datei.schliessen}

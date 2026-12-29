@@ -15,7 +15,7 @@ import {
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { lohnbuchungen, lohnbuchungStornos, lohnbuchungZeilen, type LohnbuchungQuelle } from "../../db/openbuch/lohnbuero.ts";
-import { kleinunternehmerHistory, loadCompany } from "../stammdaten/index.ts";
+import { kleinunternehmerStand, loadCompany } from "../stammdaten/index.ts";
 import { dateienDer } from "./dateien.ts";
 import { type Forderung, offeneLohnposten, ZU_ZAHLEN, type ZuZahlen } from "./offen.ts";
 
@@ -195,10 +195,10 @@ export async function zahltagFuer(monat: string): Promise<string> {
   return zahltagVorschlag(`${monat}-01`, await regelmaessigeLaeufe(), bundesland);
 }
 
-/** Was das Formular über die Firma wissen muss */
-export async function lohnbueroFirma(heute: string) {
+/** Was das Formular über die Firma wissen muss; ob sie Kleinunternehmer ist, hängt am Monat der Abrechnung */
+export async function lohnbueroFirma() {
   const { kontenrahmen, rechtsform } = await loadCompany();
-  return { kontenrahmen, rechtsform, kleinunternehmer: (await kleinunternehmerHistory())(heute) };
+  return { kontenrahmen, rechtsform, kleinunternehmerStand: await kleinunternehmerStand() };
 }
 
 export async function gibtEsLohnbuchungen(q: Db | Tx = db): Promise<boolean> {
@@ -216,13 +216,14 @@ export async function offeneLohnzahlungen(): Promise<LohnbueroZahlung[]> {
     .sort((a, b) => b.monat.localeCompare(a.monat))
     .flatMap((lauf) => {
       const monat = monatsname(kalenderjahr(lauf.monat), Number(lauf.monat.slice(5, 7)));
-      const summe = (art: ZuZahlen, name: string | null = null) =>
-        zeilen.get(lauf.id)!.reduce((s, z) => s + (z.art === art && (name === null || (z.text ?? "") === name) ? z.betrag : 0), 0);
-      const kassen = [...new Set(zeilen.get(lauf.id)!.flatMap((z) => (z.art === "sozialversicherung" ? [z.text ?? ""] : [])))];
+      const kassen = new Map<string, Cents>();
+      for (const z of zeilen.get(lauf.id)!) if (z.art === "sozialversicherung") kassen.set(z.text ?? "", (kassen.get(z.text ?? "") ?? 0) + z.betrag);
+      // Welche Kasse eine Nachberechnung mindert, sagt das Konto nur, wenn es eine ist
+      const beitrag = (betrag: Cents) => (kassen.size === 1 ? offen.betrag(lauf.id, "sozialversicherung") : betrag);
       return [
         { art: "netto" as const, betrag: offen.von(lauf.id, "netto"), name: null, monat },
-        { art: "lohnsteuer" as const, betrag: summe("lohnsteuer"), name: null, monat },
-        ...kassen.map((name) => ({ art: "sozialversicherung" as const, betrag: summe("sozialversicherung", name), name: name || null, monat })),
+        { art: "lohnsteuer" as const, betrag: offen.betrag(lauf.id, "lohnsteuer"), name: null, monat },
+        ...[...kassen].map(([name, betrag]) => ({ art: "sozialversicherung" as const, betrag: beitrag(betrag), name: name || null, monat })),
       ].filter((z) => z.betrag > 0 && offen.von(lauf.id, z.art) >= z.betrag);
     });
 }

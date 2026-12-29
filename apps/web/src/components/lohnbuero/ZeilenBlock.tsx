@@ -18,23 +18,27 @@ const mitKostenstelle = (art: LohnbueroArt) => !OHNE_KOSTENSTELLE.includes(lohnb
 type Aendern = (key: number, patch: Partial<FormZeile>) => void;
 type Meldung = (schluessel: string) => string | undefined;
 
-/** Umsatzsteuer, die in einem Sachbezug steckt; ein Elektroauto oder Dienstrad hat für sie einen höheren Wert als für die Lohnsteuer */
+/**
+ * Umsatzsteuer, die in einem Sachbezug steckt; ein Elektroauto oder Dienstrad hat für sie einen höheren Wert als für die Lohnsteuer.
+ * Bei Kleinunternehmern (Satz 0) zählt der Wert zur Umsatzgrenze
+ */
 function UstZeile({ z, satz, aendern, meldung }: { z: FormZeile; satz: number; aendern: Aendern; meldung: Meldung }) {
   const [offen, setOffen] = useState(z.ustBrutto !== "");
   const steuer = lohnbueroUst({ art: z.art as LohnbueroArt, betrag: centsAus(z.betrag), ustBrutto: z.ustBrutto ? parseEuro(z.ustBrutto) : null });
+  const zweck = satz === 0 ? "Umsatzgrenze" : "Umsatzsteuer";
   return (
     <div className="lohnzeile-ust">
       <p className="small muted">
-        Darin {formatEuro(steuer)} Umsatzsteuer ({formatPercent(satz)})
+        {satz === 0 ? "Zählt zur Umsatzgrenze der Kleinunternehmer" : `Darin ${formatEuro(steuer)} Umsatzsteuer (${formatPercent(satz)})`}
         {!offen && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOffen(true)}>
-            Anderer Wert für die Umsatzsteuer
+            Anderer Wert für die {zweck}
           </button>
         )}
       </p>
       {offen && (
         <Field
-          label="Bruttowert für die Umsatzsteuer"
+          label={`Bruttowert für die ${zweck}`}
           hint="Bei Elektroauto und Dienstrad 1 % vom vollen Listenpreis, nicht der ermäßigte Wert der Lohnsteuer. Leer: wie der Betrag"
           error={meldung(`${z.key}.ustBrutto`)}
         >
@@ -111,7 +115,7 @@ function Zeile(props: {
       <button type="button" className="btn btn-ghost btn-icon btn-danger" aria-label={`Zeile ${nummer} entfernen`} onClick={() => entfernen(z.key)}>
         <Icon name="trash" size={16} />
       </button>
-      {satz && <UstZeile z={z} satz={satz} aendern={aendern} meldung={meldung} />}
+      {satz !== undefined && <UstZeile z={z} satz={satz} aendern={aendern} meldung={meldung} />}
     </div>
   );
 }

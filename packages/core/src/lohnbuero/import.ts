@@ -75,8 +75,11 @@ const STICHWORTE: readonly [RegExp, soll: LohnbueroArt | null, haben: LohnbueroA
   [/pausch.*direktvers/, "pauschsteuerVersicherung", "lohnsteuer"],
   [/pausch.*(steuer|lst)/, "pauschsteuerBezuege", "lohnsteuer"],
   [/lohnsteuer|kirchensteuer|solidarit|finanzamt/, null, "lohnsteuer"],
-  [/(erstattung|aufwendungsausgleich|lohnfortzahlung).*(kasse|u1|u2|aag|gesetz)|^(aag|u1|u2)\b/, "aagForderung", "aagErstattung"],
-  [/minijob.*(abgab|beitr|sozial)|(abgab|beitr|sozial).*minijob|knappschaft/, "minijobSozial", "sozialversicherung"],
+  [/(erstattung|aufwendungsausgleich|lohnfortzahlung).*(kasse|u1|u2|aag|gesetz)/, "aagForderung", "aagErstattung"],
+  [/minijob.*(abgab|beitr|sozial|umlage)|(abgab|beitr|sozial|umlage).*minijob|knappschaft/, "minijobSozial", "sozialversicherung"],
+  // Die Umlagen U1, U2 und für das Insolvenzgeld zahlt der Arbeitgeber (§ 7 AAG, § 358 SGB III); im Haben ohne „Umlage“ ist es die Erstattung
+  [/umlage|insolvenzgeld/, "sozial", "sozialversicherung"],
+  [/^(aag|u1|u2)\b/, "sozial", "aagErstattung"],
   [/minijob|geringf/, "minijob", null],
   [
     /krankenkasse|sozialvers|sozial.*(aufwend|abgab|beitr|sicherheit)|(ag|arbeitgeber)-?\s?anteil|\b(aok|barmer|dak|tk|ikk|bkk)\b/,

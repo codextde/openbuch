@@ -15,11 +15,15 @@ export interface LohnbueroZeile {
   betrag: Cents;
   /** Wozu die Zeile gehört, etwa der Name der Krankenkasse */
   text?: string | null;
-  /** Bruttowert für die Umsatzsteuer, wenn er vom Betrag abweicht (Elektrofahrzeug, steuerfreies Dienstrad) */
+  /** Bruttowert des Umsatzes, wenn er vom Betrag abweicht (Elektrofahrzeug, steuerfreies Dienstrad) */
   ustBrutto?: Cents | null;
   kost1?: string | null;
   kost2?: string | null;
 }
+
+/** Höchster Betrag einer Zeile und einer Seite: Journal und Lohnbuchung führen Cent als 32-Bit-Zahl */
+export const LOHNBUERO_HOECHSTBETRAG: Cents = 20_000_000_00;
+const HOECHSTBETRAG_TEXT = "Höchstens 20.000.000 €.";
 
 export interface LohnbueroFirma {
   kontenrahmen: Kontenrahmen;
@@ -61,11 +65,18 @@ function zeilenProbleme(z: LohnbueroZeile, zeile: number, firma: LohnbueroFirma)
     probleme.push({ zeile, feld: "art", text: `${info.label} gibt es ${info.nur === "kapg" ? "nur in GmbH und UG" : "nur im Einzelunternehmen"}.` });
   }
   if (info.ust && firma.kleinunternehmer) {
-    probleme.push({ zeile, feld: "art", text: "Als Kleinunternehmer berechnest du keine Umsatzsteuer. Nimm „Sachbezüge ohne Umsatzsteuer“." });
+    const { label } = lohnbueroArt("sachbezugKleinunternehmer");
+    probleme.push({ zeile, feld: "art", text: `Als Kleinunternehmer berechnest du keine Umsatzsteuer. Nimm „${label}“.` });
+  }
+  if (info.ust === 0 && !firma.kleinunternehmer) {
+    probleme.push({ zeile, feld: "art", text: "Diese Art gibt es nur für Kleinunternehmer. Nimm einen Sachbezug mit Umsatzsteuer." });
+  }
+  for (const feld of ["betrag", "ustBrutto"] as const) {
+    if (Math.abs(z[feld] ?? 0) > LOHNBUERO_HOECHSTBETRAG) probleme.push({ zeile, feld, text: HOECHSTBETRAG_TEXT });
   }
   if (!Number.isSafeInteger(z.betrag) || (z.betrag === 0 && !z.ustBrutto)) probleme.push({ zeile, feld: "betrag", text: "Trage einen Betrag ein." });
-  if (z.ustBrutto != null && !info.ust)
-    probleme.push({ zeile, feld: "ustBrutto", text: "Einen Wert für die Umsatzsteuer gibt es nur bei Sachbezügen mit Umsatzsteuer." });
+  if (z.ustBrutto != null && info.ust === undefined)
+    probleme.push({ zeile, feld: "ustBrutto", text: "Einen Wert für die Umsatzsteuer gibt es nur bei steuerbaren Sachbezügen." });
   return probleme;
 }
 
@@ -78,6 +89,10 @@ export function lohnbueroProbleme(zeilen: readonly LohnbueroZeile[], firma: Lohn
     const seite = differenz > 0 ? "Zu zahlen und einbehalten" : "Kosten";
     probleme.push({ text: `Unter „${seite}“ fehlen ${formatEuro(Math.abs(differenz))}. Buchen geht erst, wenn beide Seiten gleich sind.` });
   }
+  // Ein Betrag mit Minus steht auf der anderen Seite; eine ausgeglichene Buchung hat auf jeder Seite die Hälfte aller Beträge
+  if (probleme.length === 0 && zeilen.reduce((s, z) => s + Math.abs(z.betrag), 0) > 2 * LOHNBUERO_HOECHSTBETRAG) {
+    probleme.push({ text: "Je Lohnbuchung gehen höchstens 20.000.000 €. Teile die Abrechnung auf." });
+  }
   return probleme;
 }
 
@@ -87,17 +102,18 @@ interface HabenZeile extends Pick<PostingLine, "account" | "taxCode" | "kost1" |
   basis: Cents;
 }
 
+const STEUERSCHLUESSEL = { 1900: "USt19", 700: "USt7", 0: "KU" } as const;
+
 function habenZeilen(z: LohnbueroZeile, kontenrahmen: Kontenrahmen): HabenZeile[] {
   const info = lohnbueroArt(z.art);
   const haben = lohnbueroSeite(z.art) === "haben" ? z.betrag : -z.betrag;
   const kost = { kost1: z.kost1 ?? null, kost2: z.kost2 ?? null };
-  if (!info.ust) return [{ account: info[kontenrahmen], taxCode: null, haben, basis: 0, ...kost }];
+  if (info.ust === undefined) return [{ account: info[kontenrahmen], taxCode: null, haben, basis: 0, ...kost }];
   const steuer = lohnbueroUst(z);
-  const taxCode = info.ust === 1900 ? ("USt19" as const) : ("USt7" as const);
-  return [
-    { account: info[kontenrahmen], taxCode, haben: haben - steuer, basis: (z.ustBrutto ?? z.betrag) - steuer, ...kost },
-    { account: ACCOUNTS[kontenrahmen].ust[info.ust], taxCode, haben: steuer, basis: 0, kost1: null, kost2: null },
-  ];
+  const taxCode = STEUERSCHLUESSEL[info.ust];
+  const erloes: HabenZeile = { account: info[kontenrahmen], taxCode, haben: haben - steuer, basis: (z.ustBrutto ?? z.betrag) - steuer, ...kost };
+  if (info.ust === 0) return [erloes];
+  return [erloes, { account: ACCOUNTS[kontenrahmen].ust[info.ust], taxCode, haben: steuer, basis: 0, kost1: null, kost2: null }];
 }
 
 /**

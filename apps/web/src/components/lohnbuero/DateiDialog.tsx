@@ -2,13 +2,11 @@ import {
   formatEuro,
   LOHNBUERO_ART_KEYS,
   LOHNBUERO_GRUPPEN,
-  type LohnbueroArt,
   lohnbueroArt,
   lohnbueroAusImport,
   type LohnbueroFirma,
   type LohnbueroGruppe,
   type LohnbueroPosten,
-  lohnbueroArtErlaubt,
   lohnbueroUstKonto,
   lohnbueroVorschlag,
   type LohnbueroZeile,
@@ -25,6 +23,7 @@ import { FormDialog } from "../FormDialog.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { Select, type SelectGroup } from "../Select.tsx";
 import { monatTitel } from "./posten.ts";
+import { passtZurFirma } from "./zeilen.ts";
 
 /*
  * Vorschau einer Datei des Lohnbüros: Jede Summe bekommt eine Zeilenart, bei einer CSV vorher die Spalten ihre Bedeutung. Erst
@@ -45,7 +44,7 @@ const zielGruppen = (firma: LohnbueroFirma): SelectGroup[] => [
   { title: "Ohne Buchung", options: [{ value: "weglassen", label: "Nicht übernehmen" }] },
   ...(Object.keys(LOHNBUERO_GRUPPEN) as LohnbueroGruppe[]).map((gruppe) => ({
     title: LOHNBUERO_GRUPPEN[gruppe].titel,
-    options: LOHNBUERO_ART_KEYS.filter((art) => lohnbueroArt(art).gruppe === gruppe && lohnbueroArtErlaubt(art, firma.rechtsform)).map((art) => ({
+    options: LOHNBUERO_ART_KEYS.filter((art) => lohnbueroArt(art).gruppe === gruppe && passtZurFirma(art, firma)).map((art) => ({
       value: art,
       label: lohnbueroArt(art).label,
     })),
@@ -121,9 +120,14 @@ function PostenZeile(props: {
   );
 }
 
-/** Vorschlag, den es in der Rechtsform gibt; ein Ehegattengehalt in der GmbH wählt der Mensch neu */
-const passend = (ziel: LohnbueroZiel | null, firma: LohnbueroFirma) =>
-  ziel === null || ziel === "weglassen" || lohnbueroArtErlaubt(ziel as LohnbueroArt, firma.rechtsform) ? ziel : null;
+/**
+ * Vorschlag, den es in der Firma gibt; ein Ehegattengehalt in der GmbH wählt der Mensch neu. Ebenso bei Kleinunternehmern, ob ein
+ * Sachbezug zur Umsatzgrenze zählt: Das Konto ist für Firmenwagen und Gutschein dasselbe
+ */
+function passend(ziel: LohnbueroZiel | null, firma: LohnbueroFirma, gewaehlt: boolean): LohnbueroZiel | null {
+  if (ziel === null || ziel === "weglassen") return ziel;
+  return passtZurFirma(ziel, firma) && (gewaehlt || !firma.kleinunternehmer || ziel !== "sachbezugFrei") ? ziel : null;
+}
 
 export function DateiDialog(props: {
   file: File;
@@ -145,7 +149,7 @@ export function DateiDialog(props: {
   const [monat, setMonat] = useState(monate.includes(props.monat) ? props.monat : (monate.at(-1) ?? null));
   const posten = datei.art === "datev" ? (datei.monate.find((m) => m.monat === monat)?.posten ?? []) : datei.posten;
   const zuordnung = { ...gemerkt, ...wahl };
-  const ziel = (p: LohnbueroPosten) => passend(lohnbueroVorschlag(p, datei.kontenrahmen, zuordnung), firma);
+  const ziel = (p: LohnbueroPosten) => passend(lohnbueroVorschlag(p, datei.kontenrahmen, zuordnung), firma, p.schluessel in zuordnung);
   const imSachbezug = (p: LohnbueroPosten) => lohnbueroUstKonto(datei.kontenrahmen, p.konto) !== null && !zuordnung[p.schluessel];
   const { form, error, check } = useSubmitCheck<string>(
     Object.fromEntries(posten.map((p) => [p.schluessel, imSachbezug(p) || ziel(p) ? null : "Wähle, wofür die Summe steht, oder „Nicht übernehmen“."])),

@@ -115,6 +115,24 @@ describe("CSV eines Lohnbüros", () => {
     ]);
   });
 
+  it("hält einen Beitrag nicht für eine Summe und nennt, was es überspringt", () => {
+    const { ergebnis } = csv([
+      "Bezeichnung;Soll;Haben",
+      "Gehälter;3.500,00;",
+      "Gesamtsozialversicherungsbeitrag;;1.440,00",
+      "Gesamt-SV-Beitrag Barmer;;60,00",
+      "Gesamt;3.500,00;1.500,00",
+      "Summe Haben:;;1.500,00",
+    ]);
+    const { posten, hinweise } = ergebnis();
+    expect(posten.map((p) => [p.bezeichnung, p.saldo])).toEqual([
+      ["Gehälter", 350_000],
+      ["Gesamtsozialversicherungsbeitrag", -144_000],
+      ["Gesamt-SV-Beitrag Barmer", -6_000],
+    ]);
+    expect(hinweise).toEqual(["Als Summe übersprungen: „Gesamt“, „Summe Haben:“."]);
+  });
+
   it("liest einen Betrag mit Kennzeichen und Gegenkonto", () => {
     const { ergebnis } = csv(["Umsatz,S/H,Konto,Gegenkonto,Buchungstext", "3500.00,S,412000,174000,Gehalt", "480.00,H,174100,174000,Lohnsteuer"]);
     expect(ergebnis().posten.map((p) => [p.konto, p.saldo])).toEqual([

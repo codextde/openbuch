@@ -101,6 +101,36 @@ describe("Lohnbuchung aus dem Lohnbüro", () => {
     ]);
   });
 
+  it("lehnt Beträge ab, die das Journal nicht fasst", () => {
+    const beide = (betrag: number): LohnbueroZeile[] => [
+      { art: "gehaelter", betrag },
+      { art: "netto", betrag },
+    ];
+    expect(lohnbueroProbleme(beide(20_000_000_00), gmbh)).toEqual([]);
+    expect(lohnbueroProbleme(beide(20_000_000_01), gmbh)).toMatchObject([
+      { zeile: 0, feld: "betrag", text: "Höchstens 20.000.000 €." },
+      { zeile: 1, feld: "betrag" },
+    ]);
+    // Zwei Zeilen desselben Kontos stehen im Journal als eine
+    expect(lohnbueroProbleme([...beide(15_000_000_00), ...beide(15_000_000_00)], gmbh)).toEqual([{ text: expect.stringContaining("höchstens 20.000.000") }]);
+  });
+
+  it("hält bei Kleinunternehmern fest, welcher Sachbezug ein Umsatz ist", () => {
+    const klein = { ...einzel, kleinunternehmer: true };
+    const zeilen: LohnbueroZeile[] = [
+      { art: "gehaelter", betrag: 63_000 },
+      { art: "sachbezugKleinunternehmer", betrag: 58_000 },
+      { art: "sachbezugFrei", betrag: 5_000 },
+    ];
+    expect(lohnbueroProbleme(zeilen, klein)).toEqual([]);
+    expect(lohnbueroPosting(zeilen, "SKR04").filter((z) => z.account === "4949")).toMatchObject([
+      { credit: 58_000, taxCode: "KU" },
+      { credit: 5_000, taxCode: null },
+    ]);
+    expect(kennzahlenAusJournal("SKR04", "ist", [journal(zeilen)])).toMatchObject({ kz81: 0, tax81: 0 });
+    expect(lohnbueroProbleme(zeilen, einzel)).toMatchObject([{ zeile: 1, feld: "art" }]);
+  });
+
   it("lehnt Arten ab, die es in der Firma nicht gibt", () => {
     const texte = (zeilen: LohnbueroZeile[], firma: LohnbueroFirma) => lohnbueroProbleme(zeilen, firma).map((p) => p.text);
     expect(

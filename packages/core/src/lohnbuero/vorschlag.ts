@@ -19,7 +19,8 @@ export interface LohnbueroZahlung {
 }
 
 const KRANKENKASSE = /krankenkasse|knappschaft|minijob|\b(aok|barmer|dak|tk|ikk|bkk|hkk|kkh|hek)\b|techniker/i;
-const LOHNZWECK = /\b(lohn|löhne|gehalt|gehälter|gehaltszahlung|lohnzahlung|bezüge|entgelt|vergütung)\b/i;
+/** „Entgelt“ und „Vergütung“ schreiben auch Lieferanten und freie Mitarbeiter; dort zählt nur der genaue Betrag */
+const LOHNZWECK = /\b(lohn|löhne|gehalt|gehälter|gehaltszahlung|lohnzahlung|bezüge)\b/i;
 
 /** Kommt das erste Wort des Namens in der Gegenpartei vor? „AOK Bremen“ passt zu „AOK Bremen/Bremerhaven“ */
 const nenntKasse = (gegenpartei: string, name: string | null) => {

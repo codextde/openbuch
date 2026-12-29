@@ -64,7 +64,8 @@ export function lohnbueroCsvFehlt(mapping: ColumnMapping): string | null {
   return null;
 }
 
-const SUMMENZEILE = /^(summe|gesamt|total|saldo|kontrollsumme|übertrag)/i;
+/** Nur ganze Wörter: „Gesamtsozialversicherungsbeitrag“ ist ein Beitrag, keine Summe */
+const SUMMENZEILE = /^(summen?|gesamt|gesamtsumme|zwischensumme|endsumme|total|saldo|kontrollsumme|übertrag)(?![\p{L}\d-])/iu;
 
 /** Betrag einer Zeile als Soll − Haben; null = kein lesbarer Betrag */
 function saldoAus(feld: (key: LohnbueroCsvFeld) => string, mapping: ColumnMapping): Cents | null {
@@ -100,7 +101,9 @@ export function lohnbueroCsv(table: CsvTable, mapping: ColumnMapping, kontenrahm
     return index == null ? "" : (row.cells[index] ?? "").trim();
   };
   const zeilen = table.rows.map((row) => ({ line: row.line, feld: zelle(row) })).filter(({ feld }) => feld("konto") !== "" || feld("bezeichnung") !== "");
-  const ohneSummen = zeilen.filter(({ feld }) => ![feld("konto"), feld("bezeichnung")].some((wert) => SUMMENZEILE.test(wert)));
+  const summenText = ({ feld }: (typeof zeilen)[number]) => [feld("bezeichnung"), feld("konto")].find((wert) => SUMMENZEILE.test(wert));
+  const summen = zeilen.flatMap((z) => summenText(z) ?? []);
+  const ohneSummen = zeilen.filter((z) => summenText(z) === undefined);
   const kurz = kuerzer(ohneSummen.flatMap(({ feld }) => [feld("konto"), feld("gegenkonto")]).filter((k) => k !== ""));
   const unlesbar: number[] = [];
   const teile = ohneSummen.flatMap(({ line, feld }) => {
@@ -113,9 +116,11 @@ export function lohnbueroCsv(table: CsvTable, mapping: ColumnMapping, kontenrahm
     const konto = { ...teil, konto: feld("konto") ? kurz(feld("konto")) : null, saldo };
     return feld("gegenkonto") ? [konto, { ...teil, konto: kurz(feld("gegenkonto")), saldo: -saldo }] : [konto];
   });
-  const hinweise =
-    unlesbar.length > 0
+  const hinweise = [
+    ...(unlesbar.length > 0
       ? [`Kein lesbarer Betrag in ${unlesbar.length === 1 ? "Zeile" : "den Zeilen"} ${unlesbar.join(", ")}; dort übernommen ist nichts.`]
-      : [];
+      : []),
+    ...(summen.length > 0 ? [`Als Summe übersprungen: ${[...new Set(summen)].map((wert) => `„${wert}“`).join(", ")}.`] : []),
+  ];
   return { posten: lohnbueroPosten(teile, kontenrahmen), hinweise };
 }

@@ -41,8 +41,8 @@ export interface LohnbueroArtInfo {
   /** Position der E-Bilanz (HGB-Taxonomie 6.9 und 6.10); zwei Einträge: bei Soll- und bei Haben-Saldo */
   ebilanz: readonly [string] | readonly [string, string];
   euer: LohnbueroEuer;
-  /** Umsatzsteuer, die im Betrag steckt, in Basispunkten */
-  ust?: 1900 | 700;
+  /** Umsatzsteuer, die im Betrag steckt, in Basispunkten; 0 = steuerbar ohne Umsatzsteuer (§ 19 Abs. 1 UStG). Fehlt sie, zählt die Zeile nicht als Umsatz */
+  ust?: 1900 | 700 | 0;
   /** Nur in dieser Rechtsform: Kapitalgesellschaft oder Einzelunternehmen */
   nur?: "kapg" | "einzel";
   /** Die Zeile steht im Soll statt auf der Seite ihrer Gruppe */
@@ -268,7 +268,18 @@ export const LOHNBUERO_ARTEN = {
     "8614",
     "4949",
     `${REVENUE}.ownConsumption.nonCashBenefitsOther`,
-    { euer: "steuerfrei", hilfe: "Etwa Gutscheine, eine Unterkunft oder alle Sachbezüge bei Kleinunternehmern" },
+    { euer: "steuerfrei", hilfe: "Etwa Gutscheine oder eine Unterkunft" },
+  ),
+  // Dasselbe Konto wie ohne Umsatzsteuer. Der Schlüssel KU hält fest, dass der Umsatz zum Gesamtumsatz zählt (§ 19 Abs. 2 UStG); ein
+  // Gutschein ist kein Umsatz des Arbeitgebers, eine Unterkunft nach § 19 Abs. 2 Satz 1 Nr. 1 UStG ausgenommen
+  sachbezugKleinunternehmer: zeile(
+    "sachbezug",
+    "Firmenwagen, Waren und Nutzung (Kleinunternehmer)",
+    "Verrechnete sonstige Sachbezüge ohne Umsatzsteuer",
+    "8614",
+    "4949",
+    `${REVENUE}.ownConsumption.nonCashBenefitsOther`,
+    { euer: "steuerfrei", ust: 0, hilfe: "Zählt zur Umsatzgrenze der Kleinunternehmer, Gutscheine nicht" },
   ),
   aagErstattung: zeile(
     "erstattung",

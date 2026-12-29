@@ -78,6 +78,13 @@ describe("Zeilen der Lohnbuchung aus einer Datei", () => {
     ["Verrechnete Sachbezüge Kfz", -1, "sachbezugKfz"],
     ["Pfändung", -1, "einbehalt"],
     ["Erstattung Krankenkasse U1", -1, "aagErstattung"],
+    ["Erstattung Krankenkasse U1", 1, "aagForderung"],
+    ["Umlage U1", 1, "sozial"],
+    ["U2-Umlage", -1, "sozialversicherung"],
+    ["U1 Arbeitgeber", 1, "sozial"],
+    ["Insolvenzgeldumlage", 1, "sozial"],
+    ["Umlagen Minijob", 1, "minijobSozial"],
+    ["Gesamtsozialversicherungsbeitrag", -1, "sozialversicherung"],
     ["Rundung", 1, null],
   ] as const)("erkennt „%s“", (bezeichnung, saldo, art) => {
     expect(lohnbueroVorschlag(text(bezeichnung, saldo), "SKR04")).toBe(art);

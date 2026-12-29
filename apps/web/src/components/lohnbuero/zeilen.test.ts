@@ -1,6 +1,6 @@
 import type { LohnbueroFirma } from "@haben/core";
 import { describe, expect, it } from "vitest";
-import { artGruppen, ausZeilen, type FormZeile, formFehler, leereZeile, startZeilen, zuBuchen } from "./zeilen.ts";
+import { artGruppen, ausZeilen, firmaImMonat, type FormZeile, formFehler, leereZeile, startZeilen, zuBuchen } from "./zeilen.ts";
 
 const EINZEL: LohnbueroFirma = { kontenrahmen: "SKR03", rechtsform: "einzelunternehmen", kleinunternehmer: false };
 const GMBH: LohnbueroFirma = { kontenrahmen: "SKR04", rechtsform: "gmbh", kleinunternehmer: false };
@@ -66,7 +66,22 @@ describe("Zeilen der Lohnbuchung im Formular", () => {
     expect(arten({ ...GMBH, kleinunternehmer: true }, "haben")).not.toContain("sachbezugKfz");
     // Eine übernommene Zeile behält ihre Art; warum sie nicht geht, sagt der Fehler am Feld
     expect(arten({ ...GMBH, kleinunternehmer: true }, "haben", "sachbezugKfz")).toContain("sachbezugKfz");
+    expect(arten({ ...GMBH, kleinunternehmer: true }, "haben")).toContain("sachbezugKleinunternehmer");
+    expect(arten(GMBH, "haben")).not.toContain("sachbezugKleinunternehmer");
     expect(arten(GMBH, "soll")).toContain("aagForderung");
     expect(arten(GMBH, "haben")).not.toContain("aagForderung");
+  });
+
+  it("richtet sich nach dem Status im Monat der Abrechnung, nicht nach dem von heute", () => {
+    const kleinunternehmerStand = {
+      aenderungen: [
+        { date: "2025-01-01", value: true },
+        { date: "2027-01-01", value: false, ab: true },
+      ],
+      aktuell: false,
+    };
+    const firma = { kontenrahmen: "SKR04" as const, rechtsform: "gmbh" as const, kleinunternehmerStand };
+    expect(firmaImMonat(firma, "2026-12")).toEqual({ kontenrahmen: "SKR04", rechtsform: "gmbh", kleinunternehmer: true });
+    expect(firmaImMonat(firma, "2027-01").kleinunternehmer).toBe(false);
   });
 });

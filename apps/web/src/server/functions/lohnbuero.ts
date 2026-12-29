@@ -60,7 +60,7 @@ export const getLohnbuchungFormular = createServerFn({ method: "GET" })
   .validator(z.object({ korrektur: z.uuid().optional() }))
   .handler(async ({ data }) => {
     const [firma, vorlage, kostenstellen, zuordnung, ersetzt] = await Promise.all([
-      lohnbueroFirma(today()),
+      lohnbueroFirma(),
       lohnbuchungsvorlage(today()),
       kostenstellenZurWahl(),
       gemerkteZuordnung(),
@@ -86,10 +86,7 @@ export const lohnbuchungBuchenFn = createServerFn({ method: "POST" })
 export const lohnbuchungStornierenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(stornoSchema)
-  .handler(async ({ data, context }) => {
-    await lohnbuchungStornieren(context.user.id, data);
-    return { ok: true };
-  });
+  .handler(({ data, context }) => lohnbuchungStornieren(context.user.id, data));
 
 export const lohnbuchungDateienFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

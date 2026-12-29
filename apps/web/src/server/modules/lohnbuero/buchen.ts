@@ -20,8 +20,8 @@ import { loadOwnAccountParents } from "../eigene-konten/index.ts";
 import { listCostCenters, ohneSphaere } from "../kostenstellen/index.ts";
 import { type Company, kleinunternehmerHistory } from "../stammdaten/index.ts";
 import { dateienAblegen, dateienPruefen } from "./dateien.ts";
-import { type Lohnbuchung, lohnbuchungSchema, type LohnbuchungEingabe, LohnbueroError, monatsErster, stornoSchema } from "./eingabe.ts";
-import { type Hinweis, hinweiseVorDemBuchen } from "./hinweise.ts";
+import { type Lohnbuchung, lohnbuchungSchema, type LohnbuchungEingabe, LohnbueroError, monatsErster, type StornoEingabe, stornoSchema } from "./eingabe.ts";
+import { type Hinweis, hinweiseVorDemBuchen, hinweiseVorDemStorno } from "./hinweise.ts";
 
 /*
  * Lohnbuchung aus der Abrechnung eines Lohnbüros (docs/lohnbuero.md): Buchungsdatum ist der letzte Tag des Abrechnungsmonats wie bei
@@ -96,7 +96,7 @@ export async function lohnbuchungBuchen(actor: string, input: LohnbuchungEingabe
     if (vorhanden) return { ok: true, id: vorhanden.id };
     const firma = await openBooks(tx);
     const gesperrt = await datumGesperrt(tx, firma, datum);
-    if (gesperrt) throw new LohnbueroError(gesperrt);
+    if (gesperrt) throw new LohnbueroError(eingabe.korrektur ? `${gesperrt} ${NACHBERECHNUNG}` : gesperrt);
     const lines = await postingVon(tx, eingabe, firma, datum);
     const hinweise = await hinweiseVorDemBuchen(
       tx,
@@ -129,6 +129,10 @@ export async function lohnbuchungBuchen(actor: string, input: LohnbuchungEingabe
   });
 }
 
+/** Der Weg, wenn das Jahr der Buchung zu ist: Storno und Korrektur stünden in ihm */
+const NACHBERECHNUNG =
+  "Buche den Unterschied als neue Lohnbuchung in einem offenen Monat, mit einer Bezeichnung wie „Nachberechnung“; was zu viel gebucht war, trägst du mit Minus ein.";
+
 /** Die Buchung einer Lohnbuchung im Journal, nicht ihre Gegenbuchung */
 async function journalbuchung(tx: Tx, id: string) {
   const e = schema.journalEntries;
@@ -139,14 +143,23 @@ async function journalbuchung(tx: Tx, id: string) {
   return entry;
 }
 
-async function stornieren(tx: Tx, id: string, grund: string): Promise<void> {
+/** Die Buchung im Journal, wenn sie sich stornieren lässt */
+async function zuStornieren(tx: Tx, id: string) {
   const entry = await journalbuchung(tx, id);
   if (!entry) throw new LohnbueroError("Die Lohnbuchung gibt es nicht.");
   const [schon] = await tx.select({ am: lohnbuchungStornos.storniertAt }).from(lohnbuchungStornos).where(eq(lohnbuchungStornos.lohnbuchungId, id));
   if (schon) throw new LohnbueroError("Die Lohnbuchung ist schon storniert.");
+  const firma = await openBooks(tx);
+  const gesperrt = await datumGesperrt(tx, firma, entry.date);
+  if (gesperrt) throw new LohnbueroError(`${gesperrt} ${NACHBERECHNUNG}`);
+  return { entry, firma };
+}
+
+async function stornieren(tx: Tx, id: string, grund: string): Promise<void> {
+  const { entry, firma } = await zuStornieren(tx, id);
   await tx.insert(lohnbuchungStornos).values({ lohnbuchungId: id, grund });
   const lines = await tx.select().from(schema.journalLines).where(eq(schema.journalLines.entryId, entry.id));
-  await post(tx, await openBooks(tx), {
+  await post(tx, firma, {
     date: entry.date,
     description: `Storno: ${entry.description}`,
     sourceType: "lohnbuero",
@@ -166,10 +179,15 @@ async function stornieren(tx: Tx, id: string, grund: string): Promise<void> {
   });
 }
 
-export async function lohnbuchungStornieren(actor: string, input: { id: string; grund: string }): Promise<void> {
-  const { id, grund } = stornoSchema.parse(input);
-  await withActor(actor, async (tx) => {
+/** Nimmt eine Lohnbuchung zurück; fällt etwas auf, kommt es wie beim Buchen zurück und nichts ist storniert */
+export async function lohnbuchungStornieren(actor: string, input: StornoEingabe): Promise<{ ok: true } | { ok: false; hinweise: Hinweis[] }> {
+  const { id, grund, gesehen } = stornoSchema.parse(input);
+  return withActor(actor, async (tx) => {
     await sperre(tx);
+    await zuStornieren(tx, id);
+    const hinweise = await hinweiseVorDemStorno(tx, id);
+    if (hinweise.some((h) => !gesehen.includes(h.art))) return { ok: false, hinweise };
     await stornieren(tx, id, grund);
+    return { ok: true };
   });
 }

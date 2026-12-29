@@ -1,4 +1,4 @@
-import { inCents, LOHNBUERO_ART_KEYS, type LohnbueroZeile } from "@haben/core";
+import { inCents, LOHNBUERO_ART_KEYS, LOHNBUERO_HOECHSTBETRAG, type LohnbueroZeile } from "@haben/core";
 import { z } from "zod";
 import { LOHNBUCHUNG_QUELLEN } from "../../db/openbuch/lohnbuero.ts";
 import { UserError } from "../../errors.ts";
@@ -9,7 +9,7 @@ export class LohnbueroError extends UserError {}
 export const HINWEIS_ARTEN = ["doppelt", "intern", "direkt", "gemeldet", "datei"] as const;
 export type HinweisArt = (typeof HINWEIS_ARTEN)[number];
 
-const cents = inCents(z.number().int().min(-100_000_000_00).max(100_000_000_00));
+const cents = inCents(z.number().int().min(-LOHNBUERO_HOECHSTBETRAG, "Höchstens 20.000.000 €.").max(LOHNBUERO_HOECHSTBETRAG, "Höchstens 20.000.000 €."));
 const text = (max: number) =>
   z
     .string()
@@ -45,7 +45,13 @@ export const lohnbuchungSchema = z.object({
 export type LohnbuchungEingabe = z.input<typeof lohnbuchungSchema>;
 export type Lohnbuchung = z.output<typeof lohnbuchungSchema>;
 
-export const stornoSchema = z.object({ id: z.uuid(), grund: z.string().trim().min(3, "Nenne den Grund des Stornos.").max(500) });
+export const stornoSchema = z.object({
+  id: z.uuid(),
+  grund: z.string().trim().min(3, "Nenne den Grund des Stornos.").max(500),
+  gesehen: z.array(z.enum(HINWEIS_ARTEN)).default([]),
+});
+
+export type StornoEingabe = z.input<typeof stornoSchema>;
 
 /** „2026-11“ → der erste Tag, wie er in der Datenbank steht */
 export const monatsErster = (monat: string): string => `${monat}-01`;

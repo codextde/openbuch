@@ -2,6 +2,8 @@ import {
   amountError,
   type Cents,
   formatDecimal,
+  kleinunternehmerAm,
+  type KleinunternehmerStand,
   LOHNBUERO_ART_KEYS,
   LOHNBUERO_GRUPPEN,
   type LohnbueroArt,
@@ -12,6 +14,7 @@ import {
   lohnbueroProbleme,
   lohnbueroSeite,
   type LohnbueroZeile,
+  monatsgrenzen,
   parseEuro,
 } from "@haben/core";
 import type { KostenstellenWahlwert } from "../KostenstelleWahl.tsx";
@@ -76,6 +79,16 @@ export function ausZeilen(
   };
 }
 
+/** Firma am letzten Tag des Monats (JJJJ-MM), dem Buchungstag: Nach einem Wechsel zählt der Stand von damals, nicht der von heute */
+export function firmaImMonat(
+  firma: Omit<LohnbueroFirma, "kleinunternehmer"> & { kleinunternehmerStand: KleinunternehmerStand },
+  monat: string,
+): LohnbueroFirma {
+  const [jahr, monatNr] = monat.split("-").map(Number) as [number, number];
+  const { kontenrahmen, rechtsform, kleinunternehmerStand } = firma;
+  return { kontenrahmen, rechtsform, kleinunternehmer: kleinunternehmerAm(kleinunternehmerStand, monatsgrenzen(jahr, monatNr).letzter) };
+}
+
 const leer = (text: string) => text.trim() === "";
 
 /** Eine Zeile ohne Betrag wird nicht gebucht, etwa ein Einbehalt, den es in diesem Monat nicht gibt */
@@ -102,7 +115,12 @@ export function zuBuchen(zeilen: readonly FormZeile[], kostenstellen: readonly K
   );
 }
 
+/** Steuerbar, also mit einem Bruttowert für die Umsatzsteuer oder die Umsatzgrenze der Kleinunternehmer */
 const hatUst = (art: LohnbueroArt) => lohnbueroArt(art).ust !== undefined;
+
+/** Sachbezüge mit Umsatzsteuer gibt es für Kleinunternehmer nicht, ihre eigene Art nur für sie */
+export const passtZurFirma = (art: LohnbueroArt, { rechtsform, kleinunternehmer }: LohnbueroFirma) =>
+  lohnbueroArtErlaubt(art, rechtsform) && (!hatUst(art) || (lohnbueroArt(art).ust === 0) === kleinunternehmer);
 
 export interface FormFehler {
   /** Fehler je Feld unter `<key>.<feld>` */
@@ -135,10 +153,7 @@ export function formFehler(zeilen: readonly FormZeile[], firma: LohnbueroFirma):
 export function artGruppen(seite: FormZeile["seite"], firma: LohnbueroFirma, gewaehlt: string): SelectGroup[] {
   return (Object.keys(LOHNBUERO_GRUPPEN) as LohnbueroGruppe[]).flatMap((gruppe) => {
     const options = LOHNBUERO_ART_KEYS.filter(
-      (art) =>
-        lohnbueroArt(art).gruppe === gruppe &&
-        lohnbueroSeite(art) === seite &&
-        (art === gewaehlt || (lohnbueroArtErlaubt(art, firma.rechtsform) && !(firma.kleinunternehmer && hatUst(art)))),
+      (art) => lohnbueroArt(art).gruppe === gruppe && lohnbueroSeite(art) === seite && (art === gewaehlt || passtZurFirma(art, firma)),
     ).map((art) => {
       const { label, hilfe } = lohnbueroArt(art);
       return { value: art, label, ...(hilfe ? { description: hilfe } : {}) };

@@ -28,6 +28,10 @@ describe("Vorschlag für Zahlungen aus Lohnbuchungen", () => {
     expect(art(-203_400, "Erika Beispiel", "November")).toBe("lohn");
     expect(art(-150_000, "Erika Beispiel", "Miete November")).toBeNull();
     expect(art(-203_401, "Erika Beispiel", "Gehalt November")).toBeNull();
+    // So schreiben auch freie Mitarbeiter und Lieferanten
+    expect(art(-150_000, "Agentur Beispiel", "Vergütung November")).toBeNull();
+    expect(art(-150_000, "Agentur Beispiel", "Entgelt laut Vertrag")).toBeNull();
+    expect(art(-203_400, "Erika Beispiel", "Entgelt November")).toBe("lohn");
   });
 
   it("schlägt für Eingänge und ohne offene Posten nichts vor", () => {

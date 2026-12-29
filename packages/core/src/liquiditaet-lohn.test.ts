@@ -121,6 +121,12 @@ describe("offenVonNeu", () => {
   it("lässt bei Überzahlung nichts offen", () => {
     expect(offenVonNeu(-50_00, [600_00, 600_00])).toEqual({ offen: [0, 0], rest: 0 });
   });
+  it("rechnet eine Nachberechnung mit Minus auf die ältere Abrechnung an, auch wenn sie bezahlt ist", () => {
+    expect(offenVonNeu(500_00, [-100_00, 600_00])).toEqual({ offen: [0, 500_00], rest: 0 });
+    expect(offenVonNeu(0, [-100_00, 600_00])).toEqual({ offen: [0, 0], rest: 0 });
+    // Höher als die nächste: Der Rest mindert die davor
+    expect(offenVonNeu(500_00, [-700_00, 600_00, 600_00])).toEqual({ offen: [0, 0, 500_00], rest: 0 });
+  });
 });
 
 const anteil = (jahr: number, monat: number, betrag: number, herkunft: LohnAnteil["herkunft"], zahltag?: string): LohnAnteil => ({

@@ -222,17 +222,24 @@ function Unterlagen({ b }: { b: Buchung }) {
   );
 }
 
+type Hinweis = Extract<Awaited<ReturnType<typeof lohnbuchungStornierenFn>>, { ok: false }>["hinweise"][number];
+
 function StornoDialog({ b, onClose }: { b: Buchung; onClose: () => void }) {
   const router = useRouter();
   const stornieren = useServerFn(lohnbuchungStornierenFn);
   const { busy, notice, run } = useAction();
   const [grund, setGrund] = useState("");
+  const [hinweise, setHinweise] = useState<Hinweis[]>([]);
   const { form, error, check } = useSubmitCheck({ grund: grund.trim().length < 3 ? "Nenne den Grund des Stornos." : null });
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (!check()) return;
     void run(async () => {
-      await stornieren({ data: { id: b.id, grund: grund.trim() } });
+      const ergebnis = await stornieren({ data: { id: b.id, grund: grund.trim(), gesehen: hinweise.map((h) => h.art) } });
+      if (!ergebnis.ok) {
+        setHinweise(ergebnis.hinweise);
+        return;
+      }
       await router.invalidate();
       onClose();
     });
@@ -247,13 +254,18 @@ function StornoDialog({ b, onClose }: { b: Buchung; onClose: () => void }) {
         <Field label="Grund" error={error("grund")}>
           {(control) => <input {...control} value={grund} maxLength={500} onChange={(e) => setGrund(e.target.value)} required />}
         </Field>
+        {hinweise.map((h) => (
+          <p key={h.art} className="banner" role="alert">
+            {h.text}
+          </p>
+        ))}
         <NoticeBanner notice={notice} />
         <div className="actions">
           <button type="button" className="btn" onClick={onClose} disabled={busy}>
             Abbrechen
           </button>
           <button type="submit" className="btn btn-destructive" disabled={busy}>
-            Stornieren
+            {hinweise.length > 0 ? "Trotzdem stornieren" : "Stornieren"}
           </button>
         </div>
       </form>
