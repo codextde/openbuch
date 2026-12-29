@@ -92,6 +92,14 @@
     "ohne": [],
     "dazu": [
       {
+        "name": "public.haben_openbuch_datev_kontakt(kontakt uuid, konto_rolle text)",
+        "config": [],
+        "language": "sql",
+        "securityDefiner": false,
+        "sourceHash": "ee15d138f3368a8e14a955f06defa8e7fc00666cd70a1e0abcc3035cdaf68a9f",
+        "definitionHash": "ae8488bbc5995fdb3ec39aeafef444318981db36272c202d9f5fa159352cf9ff"
+      },
+      {
         "name": "public.haben_openbuch_kontakt(beleg uuid, kontakt uuid)",
         "config": [],
         "language": "sql",

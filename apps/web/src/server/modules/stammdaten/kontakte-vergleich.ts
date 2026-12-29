@@ -1,4 +1,4 @@
-import { formatEuro, formatHundredths, KUNDENARTEN, landName, type Personenname, type SkontoStufe, TAX_TREATMENTS } from "@haben/core";
+import { type EInvoiceExemption, formatEuro, formatHundredths, KUNDENARTEN, landName, type Personenname, type SkontoStufe, TAX_TREATMENTS } from "@haben/core";
 import { FORMAT_LABEL } from "../../../lib/invoice.ts";
 import type { Contact } from "./contacts.ts";
 import type { Kontaktangaben } from "./kontaktangaben.ts";
@@ -8,7 +8,7 @@ import type { Kontaktangaben } from "./kontaktangaben.ts";
  * wählt man zusammen: eine Anschrift nicht halb vom einen und halb vom anderen.
  */
 
-export type Stand = Contact & Pick<Kontaktangaben, "steuernummer" | "gln"> & { person: Personenname | null };
+export type Stand = Contact & Pick<Kontaktangaben, "steuernummer" | "gln"> & { person: Personenname | null; markenprofil: string; zahlungskonto: string };
 
 interface Feld {
   label: string;
@@ -16,6 +16,10 @@ interface Feld {
   /** Wie es dasteht; leer = nichts angegeben */
   text: (k: Stand) => string;
 }
+
+const VERMERK: Record<EInvoiceExemption, string> = { uebergang_2027: "2027 noch ohne E-Rechnung", kleinunternehmer: "Lieferant ist Kleinunternehmer" };
+const jaNein = (wert: boolean) => (wert ? "ja" : "nein");
+const nummer = (nr: number | null) => (nr === null ? "" : String(nr));
 
 const zeilen = (...teile: (string | null | undefined | false)[]) => teile.filter(Boolean).join(", ");
 
@@ -33,6 +37,7 @@ const FELDER = {
         ? zeilen(k.adresszusatz, k.strasse, [k.plz, k.ort].filter(Boolean).join(" "), k.land !== "DE" && landName(k.land), k.vatTerritory)
         : "",
   },
+  sammelkontakt: { label: "Sammelkontakt", spalten: ["isSammelkontakt"], text: (k) => jaNein(k.isSammelkontakt) },
   ustId: { label: "USt-IdNr.", spalten: ["ustId"], text: (k) => k.ustId },
   steuernummer: { label: "Steuernummer", spalten: ["steuernummer"], text: (k) => k.steuernummer },
   gln: { label: "GLN", spalten: ["gln"], text: (k) => k.gln },
@@ -55,10 +60,21 @@ const FELDER = {
   format: { label: "Rechnungsformat", spalten: ["defaultFormat"], text: (k) => (k.defaultFormat ? FORMAT_LABEL[k.defaultFormat] : "") },
   sprache: { label: "Sprache", spalten: ["language"], text: (k) => (k.language === "en" ? "Englisch" : "Deutsch") },
   stundensatz: { label: "Stundensatz", spalten: ["hourlyRateCents"], text: (k) => (k.hourlyRateCents === null ? "" : formatEuro(k.hourlyRateCents)) },
+  markenprofil: { label: "Markenprofil", spalten: ["letterheadProfileId"], text: (k) => k.markenprofil },
+  zahlungskonto: { label: "Zahlungskonto", spalten: ["bankverbindungId"], text: (k) => k.zahlungskonto },
+  erinnerungen: { label: "Zahlungserinnerungen vorbereiten", spalten: ["paymentReminders"], text: (k) => jaNein(k.paymentReminders) },
+  eRechnung: {
+    label: "Vermerk zur E-Rechnung",
+    spalten: ["eInvoiceExemption"],
+    text: (k) => (k.eInvoiceExemption ? VERMERK[k.eInvoiceExemption] : ""),
+  },
+  debitor: { label: "DATEV-Debitor", spalten: ["debitorNr"], text: (k) => nummer(k.debitorNr) },
+  kreditor: { label: "DATEV-Kreditor", spalten: ["kreditorNr"], text: (k) => nummer(k.kreditorNr) },
 } satisfies Record<string, Feld>;
 
 export type VergleichsFeld = keyof typeof FELDER;
 export const VERGLEICHS_FELDER = Object.keys(FELDER) as [VergleichsFeld, ...VergleichsFeld[]];
+export const VERGLICHENE_SPALTEN: (keyof Stand)[] = Object.values(FELDER).flatMap(({ spalten }) => [...spalten]);
 
 export interface VergleichsZeile {
   feld: VergleichsFeld;
@@ -67,16 +83,23 @@ export interface VergleichsZeile {
   b: string;
 }
 
-/** Nur, was sich unterscheidet */
-export const vergleich = (a: Stand, b: Stand): VergleichsZeile[] =>
-  VERGLEICHS_FELDER.flatMap((feld) => {
+/** Nur, was sich unterscheidet; `fest` lässt sich nicht wählen (schon exportierte Personenkonten) */
+export const vergleich = (a: Stand, b: Stand, fest: ReadonlySet<VergleichsFeld>): VergleichsZeile[] =>
+  VERGLEICHS_FELDER.filter((feld) => !fest.has(feld)).flatMap((feld) => {
     const { label, text } = FELDER[feld];
     const zeile = { feld, label, a: text(a), b: text(b) };
     return zeile.a === zeile.b ? [] : [zeile];
   });
 
 /** Werte des bleibenden Kontakts: die gewählten vom anderen; ohne Wahl füllt der andere nur, was beim bleibenden fehlt */
-export function uebernommeneWerte(ziel: Stand, quelle: Stand, vonQuelle: readonly VergleichsFeld[] | undefined): Partial<Stand> {
-  const felder = VERGLEICHS_FELDER.filter((feld) => (vonQuelle ? vonQuelle.includes(feld) : !FELDER[feld].text(ziel) && FELDER[feld].text(quelle)));
+export function uebernommeneWerte(
+  ziel: Stand,
+  quelle: Stand,
+  vonQuelle: readonly VergleichsFeld[] | undefined,
+  fest: ReadonlySet<VergleichsFeld>,
+): Partial<Stand> {
+  const felder = VERGLEICHS_FELDER.filter((feld) => !fest.has(feld)).filter((feld) =>
+    vonQuelle ? vonQuelle.includes(feld) : !FELDER[feld].text(ziel) && FELDER[feld].text(quelle),
+  );
   return Object.fromEntries(felder.flatMap((feld) => FELDER[feld].spalten.map((spalte) => [spalte, quelle[spalte]])));
 }

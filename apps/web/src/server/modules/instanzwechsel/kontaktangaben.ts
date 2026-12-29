@@ -12,6 +12,7 @@ const kontaktSchema = personSchema.extend({
   gln: z.string(),
   systemkontakt: z.enum(["laufkundschaft"]).nullable(),
   zusammengefuehrtIn: z.uuid().nullable(),
+  datevKontakt: z.uuid().nullable().default(null),
 });
 
 export async function kontaktangabenLesen(tx: Pick<Tx, "select">) {

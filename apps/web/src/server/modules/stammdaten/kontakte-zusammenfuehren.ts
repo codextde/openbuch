@@ -22,6 +22,7 @@ import { type Anzahl, BLEIBT, umhaengen, WANDERT, zaehlen } from "./kontakte-umh
 import { type Stand, uebernommeneWerte, vergleich, type VergleichsFeld, type VergleichsZeile } from "./kontakte-vergleich.ts";
 import { kontaktangaben, kontaktangabenSpeichern } from "./kontaktangaben.ts";
 import { customerNumberLocked } from "./kundennummer-sperre.ts";
+import { lockLedgerAccounts } from "./reserved-ledger-accounts.ts";
 import { lieferantennameLernen } from "./lieferant-suchen.ts";
 
 /*
@@ -38,7 +39,16 @@ async function stand(id: string, client: Db | Tx = db): Promise<Stand> {
   const angaben = await kontaktangaben(id, client);
   if (angaben.systemkontakt) throw new ContactError("Die Laufkundschaft steht für viele Kunden und lässt sich nicht zusammenführen.");
   if (angaben.zusammengefuehrtIn) throw new ContactError(`„${contact.name}“ ist schon mit einem anderen Kontakt zusammengeführt.`);
-  return { ...contact, ...angaben };
+  const { letterheadProfiles: m, bankverbindungen: k } = schema;
+  const [marke] = contact.letterheadProfileId ? await client.select({ name: m.name }).from(m).where(eq(m.id, contact.letterheadProfileId)) : [];
+  const [konto] = contact.bankverbindungId ? await client.select({ name: k.bezeichnung }).from(k).where(eq(k.id, contact.bankverbindungId)) : [];
+  return { ...contact, ...angaben, markenprofil: marke?.name ?? "", zahlungskonto: konto?.name ?? "" };
+}
+
+/** Personenkonten, die schon in einem DATEV-Export standen: Dort bleiben sie bei ihrem Kontakt, auf beiden Seiten */
+async function festePersonenkonten(ids: string[], client: Db | Tx = db): Promise<{ contactId: string; rolle: "debitor" | "kreditor"; nummer: number }[]> {
+  const p = schema.datevPersonenkonten;
+  return client.select({ contactId: p.contactId, rolle: p.rolle, nummer: p.nummer }).from(p).where(inArray(p.contactId, ids));
 }
 
 export interface ZusammenfuehrenSeite {
@@ -49,9 +59,11 @@ export interface ZusammenfuehrenSeite {
   archiviert: boolean;
   wandert: Anzahl[];
   bleibt: Anzahl[];
+  /** Schon exportiert, etwa „DATEV-Debitor 10001“; mit ihnen auch die Belege des Kontakts */
+  personenkonten: string[];
 }
 
-const seite = async (k: Stand): Promise<ZusammenfuehrenSeite> => ({
+const seite = async (k: Stand, fest: Awaited<ReturnType<typeof festePersonenkonten>>): Promise<ZusammenfuehrenSeite> => ({
   id: k.id,
   name: k.name,
   rollen: [k.isCustomer && "Kunde", k.isSupplier && "Lieferant"].filter(Boolean).join(" und "),
@@ -59,6 +71,7 @@ const seite = async (k: Stand): Promise<ZusammenfuehrenSeite> => ({
   archiviert: k.archivedAt !== null,
   wandert: await zaehlen(WANDERT, k.id),
   bleibt: await zaehlen(BLEIBT, k.id),
+  personenkonten: fest.filter((p) => p.contactId === k.id).map((p) => `DATEV-${p.rolle === "debitor" ? "Debitor" : "Kreditor"} ${p.nummer}`),
 });
 
 /** Beide Kontakte nebeneinander, ohne etwas zu ändern */
@@ -68,7 +81,8 @@ export async function zusammenfuehrenVorschau(
 ): Promise<{ a: ZusammenfuehrenSeite; b: ZusammenfuehrenSeite; unterschiede: VergleichsZeile[] }> {
   if (a === b) throw new ContactError("Wähle zwei verschiedene Kontakte.");
   const [einer, anderer] = await Promise.all([stand(a), stand(b)]);
-  return { a: await seite(einer), b: await seite(anderer), unterschiede: vergleich(einer, anderer) };
+  const fest = await festePersonenkonten([a, b]);
+  return { a: await seite(einer, fest), b: await seite(anderer, fest), unterschiede: vergleich(einer, anderer, new Set(fest.map((p) => p.rolle))) };
 }
 
 const hoechstens = (anzahl: number, max: number, was: string) => {
@@ -141,7 +155,17 @@ export async function kontakteZusammenfuehren(
       .for("update");
     const [ziel, quelle] = [await stand(zielId, tx), await stand(quelleId, tx)];
     if (ziel.archivedAt) throw new ContactError(`„${ziel.name}“ ist archiviert. Stelle den Kontakt zuerst wieder her.`);
-    const { person, steuernummer, gln, ...werte } = uebernommeneWerte(ziel, quelle, vonQuelle);
+    const fest = new Set((await festePersonenkonten([zielId, quelleId], tx)).map((p) => p.rolle));
+    const { person, steuernummer, gln, ...werte } = uebernommeneWerte(ziel, quelle, vonQuelle, fest);
+    // Eine Nummer trägt immer nur ein Kontakt: erst am alten lösen, dann am bleibenden eintragen
+    const nummern = (["debitorNr", "kreditorNr"] as const).filter((spalte) => werte[spalte] != null);
+    if (nummern.length > 0) {
+      await lockLedgerAccounts(tx, [zielId, quelleId]);
+      await tx
+        .update(contacts)
+        .set(Object.fromEntries(nummern.map((spalte) => [spalte, null])))
+        .where(eq(contacts.id, quelleId));
+    }
     const kommunikation = alleKontaktwege(ziel, quelle);
     await tx
       .update(contacts)
@@ -163,8 +187,8 @@ export async function kontakteZusammenfuehren(
     if (ziel.isSupplier || quelle.isSupplier) for (const name of [ziel.name, quelle.name]) await lieferantennameLernen(tx, zielId, name);
     await tx
       .insert(angabenTabelle)
-      .values({ id: quelleId, zusammengefuehrtIn: zielId })
-      .onConflictDoUpdate({ target: angabenTabelle.id, set: { zusammengefuehrtIn: zielId } });
+      .values({ id: quelleId, zusammengefuehrtIn: zielId, datevKontakt: zielId })
+      .onConflictDoUpdate({ target: angabenTabelle.id, set: { zusammengefuehrtIn: zielId, datevKontakt: zielId } });
     await tx
       .update(contacts)
       .set({ archivedAt: quelle.archivedAt ?? new Date() })

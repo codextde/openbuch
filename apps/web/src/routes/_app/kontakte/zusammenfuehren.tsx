@@ -156,7 +156,7 @@ function Vergleich({ paar }: { paar: Paar }) {
           <dt>Wandert zu {ziel.name}</dt>
           <dd>{aufzaehlung(quelle.wandert) || "nichts"}</dd>
           <dt>Bleibt, wie es ist</dt>
-          <dd>{aufzaehlung(quelle.bleibt) || "nichts"}</dd>
+          <dd>{[aufzaehlung(quelle.bleibt), ...quelle.personenkonten].filter(Boolean).join(", ") || "nichts"}</dd>
         </dl>
         <p className="small muted" style={{ margin: 0 }}>
           Festgeschriebene Belege behalten Name und Anschrift, mit denen sie entstanden sind, und zählen ab dann zu {ziel.name}. {quelle.name} steht danach im

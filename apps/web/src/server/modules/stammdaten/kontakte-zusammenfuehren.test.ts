@@ -1,4 +1,4 @@
-import { getTableName } from "drizzle-orm";
+import { getTableColumns, getTableName } from "drizzle-orm";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
@@ -148,6 +148,49 @@ describe.skipIf(!testDatabaseUrl)("Kontakte zusammenführen und Sammelaktionen (
       isCustomer: true,
     });
     expect((await lese(doppelt)).kundennummer).toBeNull();
+  });
+
+  it("zeigt Erinnerungen, Markenprofil, Zahlungskonto, Vermerk und Personenkonten und nimmt sie mit", async () => {
+    const [marke] = await sql`insert into letterhead_profiles (name, is_default, settings) values ('Nord', true, '{}'::jsonb) returning id`;
+    const [konto] = await sql`insert into bankverbindungen (bezeichnung, iban) values ('Projektkonto', ${IBAN.b}) returning id`;
+    const bleibt = await anlegen({ name: "Eins", debitorNr: 10001 });
+    const doppelt = await anlegen({ name: "Eins", isSupplier: true, debitorNr: 10002, kreditorNr: 70002, eInvoiceExemption: "kleinunternehmer" });
+    await sql`update contacts set payment_reminders = true, letterhead_profile_id = ${marke!.id}, bankverbindung_id = ${konto!.id} where id = ${doppelt}`;
+
+    const { unterschiede } = await s.zusammenfuehrenVorschau(bleibt, doppelt);
+    expect(unterschiede.map(({ label, a, b }) => [label, a, b])).toEqual([
+      ["Markenprofil", "", "Nord"],
+      ["Zahlungskonto", "", "Projektkonto"],
+      ["Zahlungserinnerungen vorbereiten", "nein", "ja"],
+      ["Vermerk zur E-Rechnung", "", "Lieferant ist Kleinunternehmer"],
+      ["DATEV-Debitor", "10001", "10002"],
+      ["DATEV-Kreditor", "", "70002"],
+    ]);
+    await s.kontakteZusammenfuehren(actor, {
+      ziel: bleibt,
+      quelle: doppelt,
+      vonQuelle: ["markenprofil", "zahlungskonto", "erinnerungen", "eRechnung", "debitor", "kreditor"],
+    });
+    expect(await lese(bleibt)).toMatchObject({
+      letterheadProfileId: marke!.id,
+      bankverbindungId: konto!.id,
+      paymentReminders: true,
+      eInvoiceExemption: "kleinunternehmer",
+      debitorNr: 10002,
+      kreditorNr: 70002,
+    });
+    expect(await lese(doppelt)).toMatchObject({ debitorNr: null, kreditorNr: null });
+  });
+
+  it("vergleicht jede Spalte des Kontakts oder führt sie selbst zusammen", async () => {
+    const { VERGLICHENE_SPALTEN } = await import("./kontakte-vergleich.ts");
+    const { contacts } = await import("../../db/schema.ts");
+    // Zusammengeführt statt gewählt, je Kontakt eigen oder nur Herkunft und Verwaltung
+    const selbst = ["isCustomer", "isSupplier", "kundennummer", "email", "telefon", "kommunikation", "iban", "bankverbindungen", "lieferanschriften"];
+    const herkunft = ["lexofficeId", "sevdeskId", "fastbillId", "mocoId", "papierkramId", "externalSource", "externalId"];
+    const verwaltung = ["id", "version", "archivedAt", "createdAt", "updatedAt"];
+    const eingeordnet = new Set<string>([...VERGLICHENE_SPALTEN, ...selbst, ...herkunft, ...verwaltung]);
+    expect(Object.keys(getTableColumns(contacts)).filter((spalte) => !eingeordnet.has(spalte))).toEqual([]);
   });
 
   it("folgt auch nach dem zweiten Zusammenführen bis zum letzten Kontakt", async () => {

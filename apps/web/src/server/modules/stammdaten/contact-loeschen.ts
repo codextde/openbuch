@@ -30,7 +30,7 @@ export const CONTACT_REFERENCES: { label: string; columns: PgColumn[] }[] = [
   { label: "E-Mails", columns: [schema.mailLog.contactId] },
   { label: "Altbestand", columns: [schema.legacyOrderDocuments.contactId, schema.legacyDunnings.contactId, schema.lexofficeVouchers.contactId] },
   { label: "Belege an die Laufkundschaft", columns: [belegKontakte.contactId] },
-  { label: "zusammengeführte Kontakte", columns: [kontaktangaben.zusammengefuehrtIn] },
+  { label: "zusammengeführte Kontakte", columns: [kontaktangaben.zusammengefuehrtIn, kontaktangaben.datevKontakt] },
 ];
 
 /** Verweise in JSON, ohne Fremdschlüssel: die Store-Gesellschaft einer App-Store-Anbindung und der Kunde einer Ausgangsrechnung, die noch zum Übernehmen wartet */

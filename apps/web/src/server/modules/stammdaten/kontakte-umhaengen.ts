@@ -57,7 +57,7 @@ export const BLEIBT: Verweis[] = [
   { label: "Alte Mahnungen", spalte: schema.legacyDunnings.contactId },
 ];
 
-/** Bleiben ohne Hinweis am alten Kontakt: Nummernkreise je Kunde, vergebene Personenkonten und gesendete Mails */
+/** Bleiben ohne Hinweis am alten Kontakt: Nummernkreise je Kunde, exportierte Personenkonten und gesendete Mails */
 export const BLEIBT_STILL: PgColumn[] = [
   i.numberContactId,
   q.numberContactId,
@@ -66,6 +66,7 @@ export const BLEIBT_STILL: PgColumn[] = [
   schema.orderConfirmationNumberCounters.contactId,
   schema.deliveryNoteNumberCounters.contactId,
   schema.datevPersonenkonten.contactId,
+  kontaktangaben.datevKontakt,
   schema.mailLog.contactId,
 ];
 
