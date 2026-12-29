@@ -321,6 +321,7 @@ export const MIT_DATEN_DATEIEN = [
   "mehrere-inhaber.spec.ts",
   "nav-einfahrbar.spec.ts",
   "offene-posten.spec.ts",
+  "openbuch-belege.spec.ts",
   "planung.spec.ts",
   "planungen.spec.ts",
   "platzhalter.spec.ts",

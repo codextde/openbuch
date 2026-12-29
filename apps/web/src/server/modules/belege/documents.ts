@@ -274,12 +274,20 @@ async function aufnehmen(actor: string, file: { bytes: Uint8Array; filename: str
     options.fields ?? null,
     options.kostenstellen,
   );
-  if (result.duplicate) return result;
-  const { id } = result;
+  return result.duplicate ? result : nachAnlegen(actor, result, file, options);
+}
 
+/** Was nach dem Anlegen eines Belegs mit seiner Datei geschieht: Textebene, E-Rechnung lesen und Auslesung */
+export async function nachAnlegen(
+  actor: string,
+  { id, hatOcrText }: { id: string; hatOcrText: boolean },
+  file: { bytes: Uint8Array; filename: string },
+  options: UploadOptions,
+): Promise<UploadResult> {
+  const type = sniff(file.bytes)!;
   // Textebene für die Suche (#2160), neben Auslesung und Erkennung; was hier ausfällt, holt der Nachlauf nach.
   // Mitgespeicherter OCR-Text (#1685) bleibt immer stehen, deshalb spart ein gespeicherter OCR-Text den MuPDF-Lauf.
-  if (type.kind === "pdf" && !result.hatOcrText) {
+  if (type.kind === "pdf" && !hatOcrText) {
     const text = textebeneNachUpload({ quelle: "beleg", id }, file.bytes);
     await (options.background ? options.background(text) : text);
   }

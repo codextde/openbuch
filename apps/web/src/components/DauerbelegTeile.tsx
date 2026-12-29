@@ -1,5 +1,5 @@
 import { ownerLabels, RECURRENCE_KEYS, RECURRENCES, type Recurrence, recurrenceParts, type Rechtsform } from "@haben/core";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { ContactCombobox, type ContactChoice } from "./ContactCombobox.tsx";
 import { type SteuerNachweis, SteuerNachweisFeld, VertragFeld } from "./DauerbelegDokument.tsx";
 import type { DauerbelegValues } from "../lib/dauerbeleg.ts";
@@ -59,6 +59,8 @@ export function DauerbelegDaten(
       withoutFile: boolean;
       /** Die Datei eines Belegs (#3298): steht fest, kein Hochladen */
       datei?: { href: string; name: string; groesse: string } | null;
+      /** Auswahl, woher das Dokument kommt, und der Text statt des Uploads */
+      dokumentWahl?: { auswahl: ReactNode; statt: ReactNode } | undefined;
       fileRef: RefObject<HTMLInputElement | null>;
       setHasFile: (has: boolean) => void;
       nachweis: SteuerNachweis;
@@ -121,8 +123,10 @@ export function DauerbelegDaten(
           )}
         </Field>
         <SteuerNachweisFeld nachweis={dokument.nachweis} chooseNachweis={dokument.chooseNachweis} kleinunternehmer={dokument.kleinunternehmer} />
+        {dokument.dokumentWahl?.auswahl}
         <VertragFeld
           error={error}
+          ohneUpload={dokument.dokumentWahl?.statt}
           isNew={dokument.isNew}
           withoutFile={dokument.withoutFile}
           aktuell={dokument.aktuell}

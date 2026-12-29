@@ -39,6 +39,8 @@ Die Korrektur folgt der Steuerbehandlung der Rechnung, auch nach einem Wechsel z
 - sie zusammen mit früheren Korrekturen eine unbezahlte Rechnung ganz aufhebt: Das ist ein Storno; storniere die Rechnung in Haben,
 - die Rechnung storniert ist.
 
+Ist die Korrektur keine E-Rechnung, erfasst du sie als [Einnahmenminderung](rechnungen-ohne-rechnung.md#einnahmenminderung) zur Rechnung.
+
 ## Storno oder Korrektur zu einer Rechnung vor dem Start
 
 Mindert das andere Programm nach dem Start in Haben eine Rechnung, die noch in den alten Büchern steht, übernimmst du das Storno oder die Rechnungskorrektur ebenso, voll oder teilweise.

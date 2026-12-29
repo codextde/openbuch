@@ -1,6 +1,6 @@
 import { kennzahlenAusJournal, type JournalKennzahl, type JournalZeile } from "./journal-kennzahlen.ts";
 import type { BasisPoints, Cents } from "./money.ts";
-import { ACCOUNTS, inputTaxCode, inputTaxAccount, type Kontenrahmen, type Versteuerung } from "./posting.ts";
+import { ACCOUNTS, inputTaxCode, inputTaxAccount, ownerAccount, type Kontenrahmen, type Versteuerung } from "./posting.ts";
 import { istUstVerrechnung } from "./ust-verrechnung.ts";
 
 /*
@@ -81,6 +81,15 @@ export function verprobeBuchung(kontenrahmen: Kontenrahmen, versteuerung: Verste
       .reduce((s, z) => s + z.debit - z.credit, 0);
     return { satz, bemessung, steuer, erwartet: steuerZu(bemessung, satz) };
   });
+  // Nur nachberechnete Umsatzsteuer (§ 31 Abs. 5 UStDV): Die Buchung hat keinen Aufwand, gegen den sich prüfen ließe. Eine
+  // Zeile ohne Schlüssel, die kein Gegenkonto eines Belegs ist, kann ein Aufwand mit vergessenem Schlüssel sein.
+  const gegenkonten = new Set([
+    a.verbindlichkeiten,
+    a.kasse,
+    ownerAccount(kontenrahmen, "einzelunternehmen", "einlage"),
+    ownerAccount(kontenrahmen, "gmbh", "einlage"),
+  ]);
+  const nurSteuer = zeilen.every((z) => z.taxCode !== null || steuerkonten.has(z.account) || gegenkonten.has(z.account));
   const erlaubt = toleranz(vorsteuer);
   // Nicht abziehbare Anteile oder Positionen ohne Vorsteuer, mit Vorzeichen wie die Vorsteuer (eine Gutschrift dreht beide)
   const ohneAbzug = zeilen.filter((z) => z.taxCode === "keineVSt" && !steuerkonten.has(z.account)).map((z) => z.debit - z.credit);
@@ -91,6 +100,7 @@ export function verprobeBuchung(kontenrahmen: Kontenrahmen, versteuerung: Verste
   const withCustomRate = zeilen.some((z) => z.taxCode === "VStAndere" && !steuerkonten.has(z.account));
   const anteilig = ohneAbzug.length > 0 && (withCustomRate || fuelltLuecke(ohneAbzug, luecke, erlaubt));
   for (const v of vorsteuer) {
+    if (nurSteuer && !zeilen.some((z) => z.taxCode === inputTaxCode(v.satz) && !steuerkonten.has(z.account))) continue;
     // Anteilig: dem Betrag nach höchstens die volle Steuer, mit gleichem Vorzeichen (eine Gutschrift dreht beide)
     const zuViel = Math.abs(v.steuer) - Math.abs(v.erwartet) > erlaubt || v.steuer * v.erwartet < 0;
     if (anteilig ? zuViel : Math.abs(v.steuer - v.erwartet) > erlaubt) result.push({ ...v, art: "vorsteuer" });

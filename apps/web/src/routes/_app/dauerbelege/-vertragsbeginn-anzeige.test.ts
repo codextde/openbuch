@@ -26,6 +26,12 @@ vi.mock("../../../server/functions/contacts.ts", () => ({ getContactDetail: vi.f
 vi.mock("../../../server/functions/company.ts", () => ({ getKontaktVorgaben: vi.fn() }));
 vi.mock("../../../server/functions/bankverbindungen.ts", () => ({ getBankverbindungAuswahl: vi.fn() }));
 vi.mock("../../../server/functions/markenprofile.ts", () => ({ getMarkenprofilAuswahl: vi.fn() }));
+vi.mock("../../../server/functions/openbuch-dauerbelege.ts", () => ({
+  changeDauereinnahme: vi.fn(),
+  createDauerbelegOhneUpload: vi.fn(),
+  createVorlagenEigenbeleg: vi.fn(),
+  saveGleichBuchen: vi.fn(),
+}));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({
@@ -156,6 +162,7 @@ describe("Vertragszeitraum im Seitenkopf und in der Liste (#3274)", () => {
 
   it("Liste zeigt den Vertragszeitraum der Vorlage", () => {
     state.data = {
+      einnahmen: [],
       items: [{ vorlage: vorlage({ status: "aktiv" }), belege: 2, zuPruefen: 0 }],
       ownAccounts: [],
       categories: [{ value: "miete", label: "Miete" }],
@@ -172,6 +179,7 @@ describe("Eigenes Konto in der Liste (#3673)", () => {
     const id = "11111111-1111-4111-8111-111111111111";
     const amounts = [{ taxRate: 1900, net: 20_00, tax: 3_80, category: "telefon", ownAccountId: id }] as Vorlage["amounts"];
     state.data = {
+      einnahmen: [],
       items: [{ vorlage: vorlage({ status: "aktiv", amounts }), belege: 0, zuPruefen: 0 }],
       ownAccounts: [{ id, account: "4926", name: "Mobilfunk" }],
       categories: [{ value: "telefon", label: "Telefon (4920)" }],

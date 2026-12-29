@@ -40,6 +40,11 @@ vi.mock("./-dauerbeleg-kopf.tsx", async (original) => {
     },
   };
 });
+vi.mock("../../../server/functions/openbuch-dauerbelege.ts", () => ({
+  createDauerbelegOhneUpload: vi.fn(),
+  createVorlagenEigenbeleg: vi.fn(),
+  saveGleichBuchen: vi.fn(),
+}));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({

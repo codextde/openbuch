@@ -2,10 +2,10 @@ import { inArray } from "drizzle-orm";
 import { type BelegAuswahl, belegZustand, istVorlagegrundlage } from "../../../lib/belegliste.ts";
 import { db, schema } from "../../db/index.ts";
 import { loadFile } from "../../storage.ts";
-import { belegtreffer } from "../belege/index.ts";
+import { belegtreffer, weitereDateienVon } from "../belege/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { EXTENSIONS } from "./export-paths.ts";
-import { type ListenEintrag, type ListenZip, listeAlsZip } from "./listen-zip.ts";
+import { type ListenDatei, type ListenEintrag, type ListenZip, listeAlsZip } from "./listen-zip.ts";
 
 type Beleg = Awaited<ReturnType<typeof belegtreffer>>[number];
 
@@ -27,6 +27,17 @@ async function betraegeJeBeleg(belege: readonly Beleg[]): Promise<Map<string, Be
 /** Wie in der Liste der Lieferant, vor dem Auslesen der Dateiname, hier ohne Endung */
 const nameVon = ({ supplierName, filename }: Beleg) => supplierName || filename.replace(/\.[^.]+$/, "");
 
+async function anlagenVon(id: string): Promise<ListenDatei[]> {
+  const weitere = await weitereDateienVon([id]);
+  return Promise.all(
+    weitere.map(async (datei, i) => ({
+      endung: EXTENSIONS[datei.mimeType] ?? "bin",
+      zusatz: `Anlage-${i + 1}`,
+      inhalt: new Uint8Array(await loadFile(datei.sha256)),
+    })),
+  );
+}
+
 export async function belegeAlsEintraege(belege: readonly Beleg[]): Promise<ListenEintrag[]> {
   const summen = await betraegeJeBeleg(belege);
   return belege.map((beleg) => ({
@@ -36,7 +47,10 @@ export async function belegeAlsEintraege(belege: readonly Beleg[]): Promise<List
     net: summen.get(beleg.id)?.net,
     tax: summen.get(beleg.id)?.tax,
     gross: summen.get(beleg.id)?.gross,
-    dateien: async () => [{ endung: EXTENSIONS[beleg.mimeType] ?? "bin", inhalt: new Uint8Array(await loadFile(beleg.sha256)) }],
+    dateien: async () => [
+      { endung: EXTENSIONS[beleg.mimeType] ?? "bin", inhalt: new Uint8Array(await loadFile(beleg.sha256)) },
+      ...(await anlagenVon(beleg.id)),
+    ],
   }));
 }
 

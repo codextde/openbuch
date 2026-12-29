@@ -68,10 +68,15 @@ function Aenderungen({ data }: { data: Data["aenderungen"] }) {
     );
   }
   const rows = [
-    { n: data.neueBelege, text: "neue Belege", to: "/belege" as const, search: { status: "pruefen" as const } },
-    { n: data.gebuchteBelege, text: "Belege gebucht", to: "/belege" as const, search: { status: "gebucht" as const } },
-    { n: data.rechnungen, text: "Rechnungen festgeschrieben", to: "/rechnungen" as const },
-    { n: data.buchungen, text: "Buchungen im Journal", to: "/buchungen" as const },
+    { n: data.neueBelege, text: data.neueBelege === 1 ? "neuer Beleg" : "neue Belege", to: "/belege" as const, search: { status: "pruefen" as const } },
+    {
+      n: data.gebuchteBelege,
+      text: data.gebuchteBelege === 1 ? "Beleg gebucht" : "Belege gebucht",
+      to: "/belege" as const,
+      search: { status: "gebucht" as const },
+    },
+    { n: data.rechnungen, text: data.rechnungen === 1 ? "Rechnung festgeschrieben" : "Rechnungen festgeschrieben", to: "/rechnungen" as const },
+    { n: data.buchungen, text: data.buchungen === 1 ? "Buchung im Journal" : "Buchungen im Journal", to: "/buchungen" as const },
   ];
   const nothing = rows.every((row) => row.n === 0);
   return (

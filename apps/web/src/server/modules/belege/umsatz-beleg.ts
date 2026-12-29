@@ -15,6 +15,7 @@ import { updateDocumentIn } from "./beleg-speichern.ts";
 import { bookDocumentWithTransaction } from "./beleg-zuordnen.ts";
 import { DocumentError } from "./document-error.ts";
 import { uploadDocument } from "./documents.ts";
+import { merkeEigenbeleg } from "./openbuch/eigenbeleg-steuer.ts";
 import { supplierCategory } from "./vorschlaege.ts";
 import { lieferantenKontakt } from "./vorlage-aus-umsatz.ts";
 
@@ -165,6 +166,7 @@ export async function eigenbelegZumUmsatz(user: { id: string; name: string }, in
     amounts: [],
     positions: [{ category: kategorie, ownAccountId, kost1Id, kost2Id, taxRate: 0, net: betrag, description: wofuer }],
   };
+  await withActor(user.id, (tx) => merkeEigenbeleg(tx, bytes));
   const { id } = await uploadDocument(user.id, { bytes, filename: `Eigenbeleg-${datum}.pdf` }, { fields });
   try {
     const [stand] = await db.select({ updatedAt: schema.documents.updatedAt }).from(schema.documents).where(eq(schema.documents.id, id));

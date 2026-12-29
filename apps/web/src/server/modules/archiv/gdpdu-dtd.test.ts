@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -39,7 +39,10 @@ describe("DTD des Beschreibungsstandards", () => {
           ],
         }),
       );
-      expect(() => execFileSync("xmllint", ["--noout", "--nonet", "--valid", join(ordner, "index.xml")], { stdio: "pipe" })).not.toThrow();
+      const { stderr } = spawnSync("xmllint", ["--noout", "--nonet", "--valid", join(ordner, "index.xml")], { encoding: "utf8" });
+      // libxml 2.15 bemängelt die amtliche DTD selbst (Media nicht eindeutig); die DTD bleibt Byte für Byte, wie sie veröffentlicht ist
+      const meldungen = stderr.split("\n").filter((zeile) => /error/.test(zeile) && !/Content model of Media is not deterministic/.test(zeile));
+      expect(meldungen).toEqual([]);
     } finally {
       rmSync(ordner, { recursive: true });
     }
