@@ -6,6 +6,7 @@
   "license": "AGPL-3.0-only",
   "exports": {
     ".": "./src/index.ts",
+    "./amtliche-regeln": "./src/openbuch/amtliche-regeln.ts",
     "./belegtexte": "./src/belegtexte.ts",
     "./i18n": "./src/i18n.ts",
     "./qr": "./src/qr.ts",
@@ -21,7 +22,9 @@
     "@haben/core": "workspace:*",
     "@myriaddreamin/typst-ts-node-compiler": "^0.7.0",
     "@speicherstadt/einvoice": "https://github.com/Speicherstadt/bausteine/releases/download/einvoice-v0.3.59/einvoice.tgz",
+    "fontoxpath": "3.34.0",
     "pdf-lib": "^1.17.1",
+    "slimdom": "4.3.5",
     "uqr": "0.1.3",
     "zod": "^4.6.5"
   },

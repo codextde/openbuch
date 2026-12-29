@@ -29,8 +29,10 @@ async function ablegen(page: Page, name: string, mimeType: string, buffer: Buffe
 }
 
 async function weg(page: Page): Promise<void> {
+  // Danach öffnet sich der nächste offene Beleg oder die Liste
+  const hier = new URL(page.url()).pathname;
   await belegLoeschen(page);
-  await page.waitForURL((url) => !BELEG.test(url.pathname));
+  await page.waitForURL((url) => url.pathname !== hier);
 }
 
 test("Zweite Datei anhängen, Seiten ordnen, drehen und weglassen; das Original bleibt", async ({ page, browser }) => {
@@ -109,17 +111,19 @@ test("Skonto von Hand eintragen, daraus einen Dauerbeleg ohne Dokument anlegen",
   await weg(page);
 });
 
-test("E-Rechnung mit falscher Summe: Befund, lesbare Ansicht und Text für die Bitte um Korrektur", async ({ page }) => {
+test("E-Rechnung mit falscher Summe: Befund, amtliche Regeln und Bitte um Korrektur", async ({ page }) => {
   const vorlage = readFileSync(join(import.meta.dirname, "../../../packages/dokumente/test-fixtures/e-rechnung/rechnung-19-xr-cii.xml"), "utf8");
   const xml = vorlage.replace(/(<ram:GrandTotalAmount[^>]*>)[^<]+/, "$11.00");
   await ablegen(page, "falsche-summe-e2e.xml", "application/xml", Buffer.from(xml), "Erika Mustermann");
   const pruefung = page.getByRole("region", { name: "Prüfung der E-Rechnung" });
   await expect(pruefung).toContainText("2 Fehler");
   await expect(pruefung).toContainText("BR-CO-15");
+  await expect(pruefung.getByText("auch mit den amtlichen Regeln von CEN und KoSIT")).toBeVisible({ timeout: 40_000 });
   expect(await axeVerstoesse(page), "Beleg mit Befunden").toEqual([]);
   await pruefung.getByRole("button", { name: "Korrektur anfordern" }).click();
   const dialog = page.getByRole("dialog", { name: "Korrektur anfordern" });
-  await expect(dialog.getByLabel("Text", { exact: true })).toHaveValue(/1,00/);
+  // Im Grundbestand gibt es keinen E-Mail-Zugang
+  await expect(dialog).toContainText("Für den Versand fehlt noch der E-Mail-Zugang");
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
   await weg(page);
 });

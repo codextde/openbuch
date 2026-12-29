@@ -5,6 +5,7 @@ import { z } from "zod";
 import { UserError } from "../errors.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
 import {
+  amtlichPruefen,
   anforderungEntwurf,
   anforderungSchema,
   DocumentError,
@@ -27,6 +28,16 @@ export const getERechnung = createServerFn({ method: "GET" })
     const beleg = await getDocument(data);
     if (!beleg) throw notFound();
     return eRechnungAmBeleg(beleg.document);
+  });
+
+/** Die amtlichen Regeln zu einer E-Rechnung, die sie noch nicht durchlaufen hat; zurück kommt der neue Stand */
+export const pruefeAmtlichFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.uuid())
+  .handler(async ({ data }) => {
+    await amtlichPruefen(data);
+    const beleg = await getDocument(data);
+    return beleg && eRechnungAmBeleg(beleg.document);
   });
 
 export const getKorrekturEntwurf = createServerFn({ method: "GET" })

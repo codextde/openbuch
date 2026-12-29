@@ -136,6 +136,28 @@ describe.skipIf(!testDatabaseUrl)("E-Rechnung am Beleg (Postgres)", () => {
     expect(await belege.eRechnungXmlDatei(id)).toMatchObject({ filename: "rechnung.xml", xml: expect.stringContaining("CrossIndustryInvoice") });
   });
 
+  it("lässt danach einmal die amtlichen Regeln laufen und legt ihre Befunde dazu", async () => {
+    // Ein leeres Element verbietet nur die amtliche Regel; die falsche Summe melden beide, auf Deutsch zählt
+    const text = (await xml(rechnung(10_000)))
+      .replace(/(<ram:GrandTotalAmount[^>]*>)[^<]+/, "$11.00")
+      .replace("<ram:DefinedTradeContact>", "<ram:DefinedTradeContact><ram:DepartmentName></ram:DepartmentName>");
+    const id = await laden(text);
+    const vorher = (await belege.eRechnungAmBeleg(await beleg(id)))!;
+    expect(vorher.amtlich).toBe("offen");
+    await belege.amtlichPruefen(id);
+    const { amtlich, befunde } = (await belege.eRechnungAmBeleg(await beleg(id)))!;
+    expect(amtlich).toBe("geprueft");
+    expect(befunde.slice(0, vorher.befunde.length)).toEqual(vorher.befunde);
+    expect(befunde.filter((b) => b.regel === "BR-CO-15")).toMatchObject([{ gruppe: "rechnung" }]);
+    expect(befunde).toContainEqual(
+      expect.objectContaining({ regel: "PEPPOL-EN16931-R008", gruppe: "amtlich", stufe: "fehler", feld: "DepartmentName", sprache: "en", vorsteuer: false }),
+    );
+    const spur = () => sql`select count(*)::int as n from audit_log where table_name = 'openbuch_e_rechnung_pruefungen'`;
+    const [{ n }] = (await spur()) as unknown as [{ n: number }];
+    await belege.amtlichPruefen(id);
+    expect((await spur())[0]!.n).toBe(n);
+  });
+
   it("ein PDF ohne Rechnungsdaten ist keine E-Rechnung", async () => {
     const id = await laden(await xml(rechnung(10_000)));
     expect(await belege.eRechnungAmBeleg({ ...(await beleg(id)), mimeType: "image/jpeg", extractedBy: null, extraction: null })).toBeNull();

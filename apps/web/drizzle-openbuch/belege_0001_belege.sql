@@ -5,6 +5,9 @@ CREATE TABLE openbuch_e_rechnung_pruefungen (
   pruefsumme text NOT NULL,
   fassung smallint NOT NULL,
   befunde jsonb NOT NULL,
+  -- Befunde der amtlichen Regeln von CEN und KoSIT; sie laufen in einem eigenen Prozess und kommen später dazu
+  amtlich jsonb,
+  amtlich_stand text NOT NULL DEFAULT 'offen' CHECK (amtlich_stand IN ('offen', 'geprueft', 'entfaellt', 'abgebrochen')),
   geprueft_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (document_id, pruefsumme, fassung)
 );

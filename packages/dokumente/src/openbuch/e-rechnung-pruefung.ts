@@ -7,12 +7,12 @@ import { rechenBefunde } from "./e-rechnung-regeln-rechnen.ts";
 
 /*
  * Prüfung einer eingegangenen E-Rechnung mit eigenen Regeln nach EN 16931-1 und XRechnung 3.0. Die Kürzel sind die der
- * Norm (BR-…) und der KoSIT (BR-DE-…), damit der Lieferant sie wiederfindet; die Texte sind unsere. Es ist nicht der
- * amtliche Prüflauf: Er kennt mehr Regeln, vor allem zur Schreibweise der XML-Datei.
+ * Norm (BR-…) und der KoSIT (BR-DE-…), damit der Lieferant sie wiederfindet; die Texte sind unsere. Was die amtlichen Regeln
+ * darüber hinaus finden, kommt aus amtliche-regeln.ts dazu.
  */
 
 export type BefundStufe = "fehler" | "warnung" | "hinweis";
-export type BefundGruppe = "lesbar" | "pflichtangaben" | "rechnung" | "codes";
+export type BefundGruppe = "lesbar" | "pflichtangaben" | "rechnung" | "codes" | "amtlich";
 
 export interface Befund {
   regel: string;
@@ -29,6 +29,8 @@ export interface Befund {
    * Nr. 1 UStG); ein Verstoß nur gegen das Format berührt ihn nicht.
    */
   vorsteuer: boolean;
+  /** Sprache von `text`, wenn er nicht deutsch ist: Die Regeln des CEN gibt es nur auf Englisch */
+  sprache?: "en";
 }
 
 /** Steigt mit jeder Änderung an den Regeln: Gespeicherte Ergebnisse älterer Fassungen prüft die App neu */

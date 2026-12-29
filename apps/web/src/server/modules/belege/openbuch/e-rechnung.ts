@@ -8,7 +8,8 @@ import {
   readEInvoice,
   readEInvoiceXml,
 } from "@haben/dokumente";
-import { and, desc, eq } from "drizzle-orm";
+import type { AmtlicherBefund } from "@haben/dokumente/amtliche-regeln";
+import { and, eq } from "drizzle-orm";
 import { isReadOnly, withActor } from "../../../db/actor.ts";
 import { db, schema } from "../../../db/index.ts";
 import { eRechnungPruefungen } from "../../../db/openbuch/belege.ts";
@@ -16,10 +17,12 @@ import { loadFile } from "../../../storage.ts";
 import { istERechnung } from "../auslesung-merker.ts";
 import { pdfTextLines } from "../pdf-text.ts";
 import { pdfAbweichungen } from "./e-rechnung-pdf-abgleich.ts";
+import { amtlicheBefunde } from "./seiten-prozess.ts";
 
 /*
  * E-Rechnung am Beleg: lesbare Ansicht, Prüfung nach EN 16931 und XRechnung und die Dateien darin. Geprüft wird beim ersten
  * Öffnen; das Ergebnis steht je Datei und Fassung der Regeln fest, damit man später sieht, was man wusste, als man buchte.
+ * Unsere Regeln laufen gleich mit, die amtlichen danach in einem eigenen Prozess (amtlichPruefen), weil sie Sekunden brauchen.
  */
 
 const PRUEFUNG_ACTOR = "system:e-rechnung";
@@ -31,7 +34,10 @@ export interface ERechnungAmBeleg {
   /** null, wenn sich die Datei nicht lesen lässt; warum, steht in den Befunden */
   ansicht: ERechnungAnsicht | null;
   befunde: Befund[];
+  /** Ob die amtlichen Regeln dabei sind; null, wenn sich nichts festhalten lässt (nur Lesen) */
+  amtlich: AmtlichStand | null;
 }
+type AmtlichStand = (typeof eRechnungPruefungen.$inferSelect)["amtlichStand"];
 
 /** Die Rechnungsdaten aus der Datei; ein PDF ohne eingebettetes XML ergibt null */
 export async function eRechnungXml(doc: Datei): Promise<{ xml: string; quelle: "zugferd" | "xrechnung" } | null> {
@@ -48,22 +54,67 @@ async function pruefe(doc: Datei, xml: string, quelle: "zugferd" | "xrechnung"):
   return rechnung ? [...pdfAbweichungen(rechnung.invoice, await pdfTextLines(bytes)), ...befunde] : befunde;
 }
 
-async function befundeZu(doc: Datei, xml: string, quelle: "zugferd" | "xrechnung"): Promise<Befund[]> {
-  const { documentId, pruefsumme, fassung } = eRechnungPruefungen;
-  const [bekannt] = await db
-    .select({ befunde: eRechnungPruefungen.befunde })
-    .from(eRechnungPruefungen)
-    .where(and(eq(documentId, doc.id), eq(pruefsumme, doc.sha256), eq(fassung, PRUEFUNG_FASSUNG)))
-    .orderBy(desc(eRechnungPruefungen.geprueftAt))
-    .limit(1);
-  if (bekannt) return bekannt.befunde;
+/** Die Zeile zu dieser Datei und der jetzigen Fassung der Regeln */
+const zeileZu = (doc: Datei) =>
+  and(eq(eRechnungPruefungen.documentId, doc.id), eq(eRechnungPruefungen.pruefsumme, doc.sha256), eq(eRechnungPruefungen.fassung, PRUEFUNG_FASSUNG));
+
+async function befundeZu(doc: Datei, xml: string, quelle: "zugferd" | "xrechnung"): Promise<Pick<ERechnungAmBeleg, "befunde" | "amtlich">> {
+  const { befunde: eigene, amtlich, amtlichStand } = eRechnungPruefungen;
+  const [bekannt] = await db.select({ eigene, amtlich, amtlichStand }).from(eRechnungPruefungen).where(zeileZu(doc));
+  if (bekannt) return { befunde: mitAmtlichen(bekannt.eigene, bekannt.amtlich ?? []), amtlich: bekannt.amtlichStand };
   const befunde = await pruefe(doc, xml, quelle);
-  if (!isReadOnly()) {
-    await withActor(PRUEFUNG_ACTOR, (tx) =>
-      tx.insert(eRechnungPruefungen).values({ documentId: doc.id, pruefsumme: doc.sha256, fassung: PRUEFUNG_FASSUNG, befunde }).onConflictDoNothing(),
-    );
-  }
-  return befunde;
+  if (isReadOnly()) return { befunde, amtlich: null };
+  await withActor(PRUEFUNG_ACTOR, (tx) =>
+    tx.insert(eRechnungPruefungen).values({ documentId: doc.id, pruefsumme: doc.sha256, fassung: PRUEFUNG_FASSUNG, befunde }).onConflictDoNothing(),
+  );
+  return { befunde, amtlich: "offen" };
+}
+
+/**
+ * Unsere Regel mit demselben Kürzel sagt es auf Deutsch, deshalb zählt sie. BR-CO-09 übernehmen wir nie: In Fassung 1.3.17 fehlt
+ * das griechische Kürzel EL in der Liste der Länder, obwohl der Text der Regel es nennt; unsere Prüfung kennt es.
+ */
+function mitAmtlichen(eigene: readonly Befund[], amtliche: readonly AmtlicherBefund[]): Befund[] {
+  const bekannt = new Set(["BR-CO-09", ...eigene.map((b) => b.regel)]);
+  return [...eigene, ...amtliche.filter((a) => !bekannt.has(a.regel)).map(alsBefund)];
+}
+
+const POSITION = /(?:IncludedSupplyChainTradeLineItem|InvoiceLine|CreditNoteLine)(?:\[(\d+)\])?/;
+
+function alsBefund({ regel, stufe, text, sprache, stellen, anzahl }: AmtlicherBefund): Befund {
+  const [stelle = ""] = stellen;
+  const position = POSITION.exec(stelle);
+  const name =
+    stelle
+      .split("/")
+      .at(-1)
+      ?.replace(/\[\d+\]$/, "") || "Ganze Datei";
+  return {
+    regel,
+    // Nur Fehler führen beim amtlichen Prüfwerkzeug zur Ablehnung
+    stufe: stufe === "fehler" ? "fehler" : "hinweis",
+    gruppe: "amtlich",
+    feld: position ? `Position ${position[1] ?? 1}: ${name}` : name,
+    wert: "",
+    text,
+    tun: `${anzahl > 1 ? `Betrifft ${anzahl} Stellen, die erste ist` : "Stelle in der Datei:"} ${stelle || name}.`,
+    vorsteuer: false,
+    ...(sprache === "en" && { sprache }),
+  };
+}
+
+/** Lässt die amtlichen Regeln laufen und hält das Ergebnis fest; ist es schon da, passiert nichts */
+export async function amtlichPruefen(id: string): Promise<void> {
+  const doc = await beleg(id);
+  const datei = doc && (await eRechnungXml(doc).catch(() => null));
+  if (!datei) return;
+  const offen = and(zeileZu(doc), eq(eRechnungPruefungen.amtlichStand, "offen"));
+  if ((await db.select({ id: eRechnungPruefungen.id }).from(eRechnungPruefungen).where(offen)).length === 0) return;
+  const ergebnis = await amtlicheBefunde(datei.xml).then(
+    (amtlich): { amtlich: AmtlicherBefund[] | null; amtlichStand: AmtlichStand } => ({ amtlich, amtlichStand: amtlich ? "geprueft" : "entfaellt" }),
+    () => ({ amtlich: null, amtlichStand: "abgebrochen" as const }),
+  );
+  await withActor(PRUEFUNG_ACTOR, (tx) => tx.update(eRechnungPruefungen).set(ergebnis).where(offen));
 }
 
 /** null, wenn der Beleg keine E-Rechnung ist */
@@ -71,9 +122,9 @@ export async function eRechnungAmBeleg(doc: typeof schema.documents.$inferSelect
   if (!istERechnung(doc)) return null;
   const datei = await eRechnungXml(doc).catch(() => null);
   // Eine XML-Datei in unlesbarer Kodierung ist trotzdem eine kaputte E-Rechnung, ein PDF ohne XML dagegen keine
-  if (!datei) return doc.mimeType === "application/xml" ? { quelle: "xrechnung", ansicht: null, befunde: pruefeERechnung("") } : null;
+  if (!datei) return doc.mimeType === "application/xml" ? { quelle: "xrechnung", ansicht: null, befunde: pruefeERechnung(""), amtlich: null } : null;
   const { xml, quelle } = datei;
-  return { quelle, ansicht: ansichtOderNull(xml), befunde: await befundeZu(doc, xml, quelle) };
+  return { quelle, ansicht: ansichtOderNull(xml), ...(await befundeZu(doc, xml, quelle)) };
 }
 
 function ansichtOderNull(xml: string): ERechnungAnsicht | null {

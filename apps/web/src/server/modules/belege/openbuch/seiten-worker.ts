@@ -1,4 +1,5 @@
-/* Ein Auftrag je Prozess: Fremde PDFs und Bilder verarbeitet OpenBuch außerhalb des App-Prozesses (seiten-prozess.ts). */
+/* Ein Auftrag je Prozess: Fremde PDFs, Bilder und E-Rechnungen verarbeitet OpenBuch außerhalb des App-Prozesses (seiten-prozess.ts). */
+import { pruefeAmtlich } from "@haben/dokumente/amtliche-regeln";
 import { type SeiteAusQuelle, SeitenFehler, type Seitenquelle, seitenZusammenstellen } from "@haben/dokumente";
 import type { DocumentKind } from "../../../storage.ts";
 
@@ -16,7 +17,8 @@ type Blobfaehig = { bytes(): Promise<Uint8Array> };
 export type Bildart = Exclude<DocumentKind, "pdf" | "xml">;
 export type SeitenAuftrag =
   | { aktion: "zusammenstellen"; quellen: { bytes: string; art: "pdf" | Bildart }[]; seiten: SeiteAusQuelle[] }
-  | { aktion: "bild"; bytes: string; kante: number };
+  | { aktion: "bild"; bytes: string; kante: number }
+  | { aktion: "regeln"; xml: string };
 
 const HOECHSTENS_PIXEL = 64_000_000;
 /** Längste Kante eines Fotos im PDF: bei A4 rund 300 dpi */
@@ -41,6 +43,7 @@ async function alsJpeg(bytes: Uint8Array, kante: number): Promise<Uint8Array> {
 
 async function bearbeiten(auftrag: SeitenAuftrag): Promise<Uint8Array> {
   if (auftrag.aktion === "bild") return alsJpeg(Buffer.from(auftrag.bytes, "base64"), auftrag.kante);
+  if (auftrag.aktion === "regeln") return new TextEncoder().encode(JSON.stringify(await pruefeAmtlich(auftrag.xml)));
   const quellen = await Promise.all(
     auftrag.quellen.map(async ({ bytes, art }): Promise<Seitenquelle> => {
       const roh = Buffer.from(bytes, "base64");

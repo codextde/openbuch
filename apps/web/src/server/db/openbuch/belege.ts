@@ -1,5 +1,6 @@
 import { type BasisPoints, type Cents, RECURRENCE_KEYS } from "@haben/core";
 import type { Befund } from "@haben/dokumente";
+import type { AmtlicherBefund } from "@haben/dokumente/amtliche-regeln";
 import { boolean, date, integer, jsonb, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /* Eigene Tabellen von OpenBuch zu den Belegen (drizzle-openbuch/belege_0001_belege.sql) */
@@ -13,6 +14,11 @@ export const eRechnungPruefungen = pgTable("openbuch_e_rechnung_pruefungen", {
   pruefsumme: text("pruefsumme").notNull(),
   fassung: smallint("fassung").notNull(),
   befunde: jsonb("befunde").$type<Befund[]>().notNull(),
+  amtlich: jsonb("amtlich").$type<AmtlicherBefund[]>(),
+  /** entfaellt: Für das Format gibt es keine amtlichen Regeln, etwa ZUGFeRD EXTENDED */
+  amtlichStand: text("amtlich_stand", { enum: ["offen", "geprueft", "entfaellt", "abgebrochen"] })
+    .notNull()
+    .default("offen"),
   geprueftAt: zeit("geprueft_at").notNull().defaultNow(),
 });
 

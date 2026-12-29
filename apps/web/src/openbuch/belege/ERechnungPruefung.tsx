@@ -1,7 +1,7 @@
 import type { Befund } from "@haben/dokumente";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Accordion } from "../../components/Accordion.tsx";
 import { EinklappAbschnitt } from "../../components/firma/EinklappAbschnitt.tsx";
 import { Icon } from "../../components/Icon.tsx";
@@ -11,7 +11,7 @@ import { Status } from "../../components/Status.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import type { getDocumentDetail } from "../../server/functions/documents.ts";
-import { setOhneVorsteuer } from "../../server/functions/openbuch-belege.ts";
+import { pruefeAmtlichFn, setOhneVorsteuer } from "../../server/functions/openbuch-belege.ts";
 import type { Korrektur } from "./Korrektur.tsx";
 
 type Detail = Awaited<ReturnType<typeof getDocumentDetail>>;
@@ -21,6 +21,7 @@ const GRUPPEN: { gruppe: Befund["gruppe"]; titel: string }[] = [
   { gruppe: "pflichtangaben", titel: "Pflichtangaben" },
   { gruppe: "rechnung", titel: "Beträge" },
   { gruppe: "codes", titel: "Codes und Schreibweisen" },
+  { gruppe: "amtlich", titel: "Amtliche Regeln" },
 ];
 const TON = { fehler: "danger", warnung: "warn", hinweis: "info" } as const;
 const WORT = { fehler: ["Fehler", "Fehler"], warnung: ["Warnung", "Warnungen"], hinweis: ["Hinweis", "Hinweise"] } as const;
@@ -36,11 +37,40 @@ export function befundText(befunde: readonly Befund[]): string {
     .join(", ");
 }
 
+type ERechnung = NonNullable<Detail["openbuch"]["eRechnung"]>;
+
+const EIGENE = "Geprüft nach EN 16931 und XRechnung mit Regeln von OpenBuch.";
+const GEPRUEFT: Record<NonNullable<ERechnung["amtlich"]>, string> = {
+  offen: `${EIGENE} Die amtlichen laufen noch.`,
+  geprueft: "Geprüft nach EN 16931 und XRechnung, auch mit den amtlichen Regeln von CEN und KoSIT.",
+  entfaellt: `${EIGENE} Für dieses Format gibt es keine amtlichen.`,
+  abgebrochen: `${EIGENE} Die amtlichen ließen sich nicht anwenden.`,
+};
+
+/** Die amtlichen Regeln laufen nach dem ersten Öffnen im Hintergrund; ihr Ergebnis kommt dazu, ohne das Formular neu zu laden */
+function useAmtlich({ document: { id }, openbuch }: Detail, inhaber: boolean): ERechnung | null {
+  const pruefen = useServerFn(pruefeAmtlichFn);
+  const [neu, setNeu] = useState<{ id: string; eRechnung: ERechnung } | null>(null);
+  const offen = inhaber && openbuch.eRechnung?.amtlich === "offen";
+  useEffect(() => {
+    if (!offen) return;
+    const lauf = { gilt: true };
+    pruefen({ data: id }).then(
+      (eRechnung) => lauf.gilt && eRechnung && setNeu({ id, eRechnung }),
+      () => undefined,
+    );
+    return () => {
+      lauf.gilt = false;
+    };
+  }, [id, offen, pruefen]);
+  return offen && neu?.id === id ? neu.eRechnung : openbuch.eRechnung;
+}
+
 /** Ergebnis der Prüfung einer eingegangenen E-Rechnung, was daraus für die Vorsteuer folgt und der Weg zur Korrektur */
 export function ERechnungPruefung({ data, inhaber, dirty, korrektur }: { data: Detail; inhaber: boolean; dirty: boolean; korrektur: Korrektur }) {
-  const { eRechnung } = data.openbuch;
+  const eRechnung = useAmtlich(data, inhaber);
   if (!eRechnung) return null;
-  const { befunde } = eRechnung;
+  const { befunde, amtlich } = eRechnung;
   const schlimmste = (["fehler", "warnung", "hinweis"] as const).find((stufe) => anzahl(befunde, stufe) > 0);
   // Was der Lieferant ändern müsste; ein bloßer Hinweis ist keine E-Mail wert
   const beanstandet = schlimmste === "fehler" || schlimmste === "warnung";
@@ -55,7 +85,7 @@ export function ERechnungPruefung({ data, inhaber, dirty, korrektur }: { data: D
       <Befunde key={data.document.id} befunde={befunde} />
       <Vorsteuer data={data} inhaber={inhaber} dirty={dirty} />
       <p className="small muted" style={{ margin: 0 }}>
-        Geprüft nach EN 16931 und XRechnung mit eigenen Regeln, nicht mit dem amtlichen Prüfwerkzeug.{" "}
+        <span role="status">{amtlich ? GEPRUEFT[amtlich] : EIGENE}</span>{" "}
         <NewTabLink href={`/api/e-rechnung/${data.document.id}?bericht`}>Prüfbericht (PDF)</NewTabLink>
       </p>
       {inhaber && beanstandet && data.cancellation === null && (
@@ -94,7 +124,7 @@ function Befunde({ befunde }: { befunde: Befund[] }) {
                   {b.feld}
                 </Status>
                 <p>
-                  {b.text}
+                  <span lang={b.sprache}>{b.text}</span>
                   {b.wert && (
                     <>
                       {" "}

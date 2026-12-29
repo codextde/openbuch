@@ -73,7 +73,13 @@ export async function anforderungEntwurf(id: string, ich: string) {
 }
 
 const BERICHT = "Pruefbericht.pdf";
-const GRUPPE = { lesbar: "Format der Datei", pflichtangaben: "Pflichtangaben", rechnung: "Beträge", codes: "Codes und Schreibweisen" } as const;
+const GRUPPE = {
+  lesbar: "Format der Datei",
+  pflichtangaben: "Pflichtangaben",
+  rechnung: "Beträge",
+  codes: "Codes und Schreibweisen",
+  amtlich: "Amtliche Regeln",
+} as const;
 const STUFE = { fehler: "Fehler", warnung: "Warnung", hinweis: "Hinweis" } as const;
 
 export async function pruefbericht(id: string): Promise<{ pdf: Uint8Array; filename: string } | null> {
@@ -89,7 +95,13 @@ export async function pruefbericht(id: string): Promise<{ pdf: Uint8Array; filen
       { name: "Rechnungsdatum", wert: deutsch(doc.documentDate) },
       { name: "Betrag", wert: formatEuro(doc.gross) },
       { name: "Datei", wert: doc.filename },
-      { name: "Geprüft nach", wert: "EN 16931 und XRechnung 3.0, eigene Prüfung von OpenBuch" },
+      {
+        name: "Geprüft nach",
+        wert:
+          eRechnung.amtlich === "geprueft"
+            ? "EN 16931 und XRechnung 3.0, eigene Prüfung von OpenBuch und amtliche Regeln von CEN und KoSIT"
+            : "EN 16931 und XRechnung 3.0, eigene Prüfung von OpenBuch",
+      },
     ].filter((a) => a.wert),
     abschnitte: gruppen
       .filter(({ punkte }) => punkte.length > 0)

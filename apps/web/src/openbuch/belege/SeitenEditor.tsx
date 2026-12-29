@@ -161,7 +161,7 @@ function SeitenGruppen({
                   gezogen.current = null;
                 }}
               >
-                <Seitenbild src={bildVon(blatt)} name={nameVon(blatt)} drehung={blatt.drehung} />
+                <Seitenbild src={bildVon(blatt)} drehung={blatt.drehung} />
                 <span className="small seiten-name">{nameVon(blatt)}</span>
                 <div className="seiten-knoepfe">
                   <Knopf
@@ -206,7 +206,7 @@ function SeitenGruppen({
           <ol className="seiten-raster seiten-raster-weg">
             {weg.map((blatt) => (
               <li key={blatt.key}>
-                <Seitenbild src={bildVon(blatt)} name={nameVon(blatt)} drehung={blatt.drehung} />
+                <Seitenbild src={bildVon(blatt)} drehung={blatt.drehung} />
                 <span className="small seiten-name">{nameVon(blatt)}</span>
                 <button
                   type="button"
@@ -225,10 +225,10 @@ function SeitenGruppen({
   );
 }
 
-function Seitenbild({ src, name, drehung }: { src: string; name: string; drehung: number }) {
+function Seitenbild({ src, drehung }: { src: string; drehung: number }) {
   return (
     <span className="seiten-bild">
-      <img src={src} alt={name} loading="lazy" draggable={false} style={{ rotate: `${drehung}deg` }} />
+      <img src={src} alt="" loading="lazy" draggable={false} style={{ rotate: `${drehung}deg` }} />
     </span>
   );
 }

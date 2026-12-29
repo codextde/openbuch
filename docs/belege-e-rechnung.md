@@ -41,7 +41,7 @@ Den XML-Teil allein lädst du über `⋯` › **E-Rechnung (XML) herunterladen**
 
 ## E-Rechnung prüfen
 
-OpenBuch prüft jede E-Rechnung beim ersten Öffnen und hält das Ergebnis am Beleg fest. Die Karte **Prüfung der E-Rechnung** ordnet es in vier Gruppen:
+OpenBuch prüft jede E-Rechnung beim ersten Öffnen und hält das Ergebnis am Beleg fest. Die Karte **Prüfung der E-Rechnung** ordnet es in Gruppen:
 
 | Gruppe | Was geprüft wird |
 | --- | --- |
@@ -49,10 +49,14 @@ OpenBuch prüft jede E-Rechnung beim ersten Öffnen und hält das Ergebnis am Be
 | Pflichtangaben | Angaben nach EN 16931 und [§ 14 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html), bis 250 € nach [§ 33 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__33.html) |
 | Beträge | Positionen, Nachlässe, Steuer je Satz und Summen rechnen auf |
 | Codes und Schreibweisen | Rechnungsart, Währung, Länder, Einheiten, Steuerkategorien, IBAN und die deutschen Regeln der XRechnung |
+| Amtliche Regeln | Was die Regeln von CEN und KoSIT darüber hinaus finden |
 
 Jeder Befund nennt die Angabe, den Wert, die Regel (etwa `BR-CO-15`) und was zu tun ist. **Prüfbericht (PDF)** fasst alles zusammen.
 
-- **Eigene Prüfung:** Die Regeln sind nachgebaut und tragen die Kürzel der Norm. Das amtliche Prüfwerkzeug der KoSIT kennt mehr Regeln, vor allem zur Schreibweise der XML-Datei.
+- **Unsere Regeln** laufen sofort und sagen auf Deutsch, was fehlt. Sie tragen die Kürzel der Norm.
+- **Amtliche Regeln** laufen gleich danach im Hintergrund: die des CEN zu EN 16931 (Fassung 1.3.17, Texte auf Englisch) und bei einer XRechnung die der KoSIT (2.6.0). Was beide finden, steht nur einmal da. Warnungen zählen als Hinweis, denn sie führen auch beim amtlichen Prüfwerkzeug nicht zur Ablehnung.
+    - Für ZUGFeRD im Profil EXTENDED gibt es keine; bei Rechnungen mit vielen hundert Positionen bricht OpenBuch nach 30 Sekunden ab.
+    - Nicht geprüft wird der Aufbau der Datei gegen das XML-Schema.
 - **Vorsteuer:** Fehlt eine Pflichtangabe nach § 14 Abs. 4 UStG, ist der Vorsteuerabzug unsicher. Mit **Ohne Vorsteuer buchen** lässt du ihn vorerst weg, mit **Vorsteuer doch abziehen** kommt er zurück. Ein Fehler nur im Format ändert daran nichts.
 - **Buchen** kannst du trotz Befunden.
 
