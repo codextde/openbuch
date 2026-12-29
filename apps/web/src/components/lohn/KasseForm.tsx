@@ -100,7 +100,9 @@ export function KasseForm({
             </Field>
           )}
           <Field label="IBAN der Kasse" hint="Für die Überweisung der Beiträge" error={pruefung.error("iban")}>
-            {(control) => <input {...control} {...text("iban")} className="mono uppercase" maxLength={42} autoComplete="off" spellCheck={false} />}
+            {(control) => (
+              <input {...control} {...text("iban")} className="mono uppercase" maxLength={42} autoComplete="off" autoCapitalize="off" spellCheck={false} />
+            )}
           </Field>
           <Field label="Umlagekasse" hint="Nur wenn eine andere Stelle Umlagen und Erstattungen führt">
             {(control) => <input {...control} {...text("umlagekasse")} maxLength={100} autoComplete="off" />}

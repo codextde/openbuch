@@ -48,7 +48,7 @@
 .vortrag-gruppe > legend { float: left; padding: 0; font-weight: 600; }
 .vortrag-gruppe > p { margin: -8px 0 0; }
 /* Wert zum Kopieren (components/sv-meldeportal) */
-.kopierwert { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; padding: 0 8px; margin-left: -8px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; font-variant-numeric: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.kopierwert { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; padding: 0 8px; margin-left: -8px; border: 0; border-radius: var(--item-radius); background: none; color: inherit; font: inherit; font-variant-numeric: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .kopierwert > svg { flex: none; color: var(--muted); }
 .kopierwert:hover { background: var(--hover); }
 @media (pointer: coarse) { .kopierwert { min-height: 44px; } }

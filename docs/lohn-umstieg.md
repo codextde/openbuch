@@ -59,7 +59,7 @@ Für die Monate, die das bisherige Programm im selben Jahr abgerechnet hat, trä
 - Für die eingetragenen Monate steht automatisch der Vermerk [Extern abgerechnet](lohn-mitarbeiter.md#kein-lohn-in-haben) an der Person. Monate mit einer Abrechnung in OpenBuch kann ein Vortrag nicht enthalten.
 - Steuermerkmale der vorgetragenen Monate kennt OpenBuch nicht und nimmt die der ersten eigenen Abrechnung. Haben sie sich davor geändert, prüf die Bescheinigung vor dem Übermitteln.
 
-Lassen sich die Werte nicht übernehmen, wähl **Zwei, je Programm eine**: Dann bescheinigt das bisherige Programm die Monate bis zum Wechsel, OpenBuch die danach.
+Lassen sich die Werte nicht übernehmen oder stehen im Lohnkonto Beträge zu Zeilen, die OpenBuch nicht bescheinigt (Kurzarbeitergeld, Zuschuss zum Mutterschaftsgeld, steuerfreie Reisekosten, Fahrten zur Arbeit), wähl **Zwei, je Programm eine**: Dann bescheinigt das bisherige Programm die Monate bis zum Wechsel, OpenBuch die danach.
 
 Die Werte änderst du jederzeit auf der Seite der Person unter **Vorträge**. Passt eine schon übermittelte Bescheinigung danach nicht mehr, steht sie auf „Korrektur nötig“.
 

@@ -76,7 +76,7 @@ export function VortragDialog({ person, vortrag, monat, onClose }: { person: Vor
             label="Lohnsteuerbescheinigung"
             hint={
               bescheinigung === "gemeinsam"
-                ? undefined
+                ? "Hat das bisherige Programm auch Beträge zu anderen Zeilen, etwa Kurzarbeitergeld, Mutterschaftsgeld oder Fahrtkosten, wähl zwei Bescheinigungen."
                 : `Die Monate bis ${formatMonthLabel(bis)} bescheinigt das bisherige Programm. Das geht, wenn sich die Werte nicht übernehmen lassen.`
             }
           >

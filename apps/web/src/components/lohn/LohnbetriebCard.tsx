@@ -166,7 +166,7 @@ function Formular({ initial, branchen }: { initial: Lohnbetrieb; branchen: Recor
         <legend>Lohnsteuer zahlen</legend>
         <p className="small muted">Für den Betrag aus der Lohnsteuer-Anmeldung, fällig am 10. nach dem Anmeldungszeitraum.</p>
         <Field label="IBAN des Finanzamts" hint="Steht auf Bescheiden und auf der Seite deines Finanzamts" error={pruefung.error("finanzamtIban")}>
-          {(control) => <input {...control} {...text("finanzamtIban")} className="mono" autoComplete="off" />}
+          {(control) => <input {...control} {...text("finanzamtIban")} className="mono" autoComplete="off" autoCapitalize="off" spellCheck={false} />}
         </Field>
         <label className="checkbox">
           <input type="checkbox" checked={w.finanzamtLastschrift} onChange={(e) => setW({ ...w, finanzamtLastschrift: e.target.checked })} />
