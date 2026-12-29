@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { PLAN_NAME_MAX } from "../../lib/plan-posten.ts";
 import { darf } from "../../lib/rollen.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
 import { planAendern, planAnlegen, planLaden, planLoeschen, planSchema, planSeite } from "../modules/auswertungen/index.ts";
@@ -16,13 +17,20 @@ export const getBwaPlan = createServerFn({ method: "GET" })
 /** Die Planungsseite: der Plan oder, solange es keinen gibt, für den Inhaber der Vorschlag mit diesen Vorgaben */
 export const getBwaPlanSeite = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
-  .validator(z.object({ jahr: jahr.optional(), vorgaben: planSchema.pick({ verteilung: true, regler: true, reglerJeKostenart: true }) }))
+  .validator(
+    z.object({
+      jahr: jahr.optional(),
+      vorgaben: planSchema.pick({ verteilung: true, regler: true, reglerJeKostenart: true }).extend({ plan: z.uuid().optional(), neu: z.boolean().optional() }),
+    }),
+  )
   .handler(({ data, context }) => planSeite(data.jahr, data.vorgaben, darf(context.user.role, "inhaber")));
 
 export const createBwaPlan = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ jahr, plan: planSchema }))
-  .handler(({ data, context }) => planAnlegen(context.user.id, data.jahr, data.plan));
+  .validator(z.object({ jahr, plan: planSchema, name: z.string().trim().min(1, "Gib einen Namen ein.").max(PLAN_NAME_MAX).optional() }))
+  .handler(({ data: { jahr, plan, name }, context }) =>
+    planAnlegen(context.user.id, jahr, plan, { name, vorlage: plan.zeilen.length === 0 ? "Leer begonnen" : "" }),
+  );
 
 export const updateBwaPlan = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

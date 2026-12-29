@@ -27,3 +27,11 @@
   .plan-tabelle tbody th a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 .form-row.plan-vorgaben { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 320px)); align-items: start; }
+/* Beträge von Hand: zwölf Monatsfelder und darüber eine Zeile, die sie gleichmäßig füllt */
+.plan-monatsfelder { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px; }
+.plan-verteilen { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 12px; align-items: end; }
+.plan-werkzeug { align-items: center; justify-content: space-between; margin: 0; }
+.plan-rate { width: 96px; }
+@media (max-width: 560px) {
+  .plan-verteilen { grid-template-columns: 1fr 1fr; }
+}

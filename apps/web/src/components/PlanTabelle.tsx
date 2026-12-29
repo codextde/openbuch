@@ -1,7 +1,10 @@
-import { formatEuro, MONTHS, planAnsicht, type BwaForm, type Cents, type PlanZeile } from "@haben/core";
+import { formatEuro, MONTHS, planAnsicht, planKostenartenDerZeile, type BwaForm, type Cents, type PlanKostenart, type PlanZeile } from "@haben/core";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { euroAxis } from "../lib/chart.ts";
-import { HERKUNFT_TEXT, PlanBestandteile, type PlanSteuer } from "./PlanBestandteile.tsx";
+import { HERKUNFT_TEXT } from "../lib/plan-posten.ts";
+import { PlanBestandteile, type PlanSteuer } from "./PlanBestandteile.tsx";
+import type { PlanWerteZiel } from "./PlanWerteDialog.tsx";
 import { ScrollBox } from "./ScrollTable.tsx";
 
 /*
@@ -30,11 +33,20 @@ interface PlanTabelleProps {
   onAusnehmen: ((zeile: PlanZeile, knopf: HTMLElement) => void) | undefined;
   /** Steuersätze für die Liquiditätsvorschau (#3933); fehlt am Vorschlag, der dort nicht zählt */
   steuer?: PlanSteuer | undefined;
+  /** Auch Positionen ohne Planbetrag zeigen */
+  mitLeeren?: boolean;
+  /** Schalter und Knöpfe über der Tabelle */
+  werkzeug?: ReactNode;
+  /** Beträge von Hand ändern (AU-056); fehlt am Vorschlag und wo man nur liest */
+  onAendern?: ((ziel: PlanWerteZiel) => void) | undefined;
+  /** Nimmt die Beträge von Hand einer Kostenart zurück */
+  onVerwerfen?: ((zeile: PlanZeile) => void) | undefined;
   busy: boolean;
 }
 
-export function PlanTabelle({ form, zeilen, monate, titel, herkunft, jahr, offen, onAusnehmen, steuer, busy }: PlanTabelleProps) {
-  const ansicht = planAnsicht(form, zeilen, monate);
+export function PlanTabelle(props: PlanTabelleProps) {
+  const { form, zeilen, monate, titel, herkunft, jahr, offen, onAusnehmen, steuer, mitLeeren = false, werkzeug, onAendern, onVerwerfen, busy } = props;
+  const ansicht = planAnsicht(form, zeilen, monate, mitLeeren);
   const offeneZeile = ansicht.find((z) => z.key === offen);
   return (
     <>
@@ -52,6 +64,7 @@ export function PlanTabelle({ form, zeilen, monate, titel, herkunft, jahr, offen
           Beträge ohne Umsatzsteuer<span className="plan-monat">, Monate in ganzen Euro</span>. Ein Klick auf eine Position zeigt, woraus sie besteht, und die
           Monate auf den Cent.
         </p>
+        {werkzeug}
         <ScrollBox label={`${titel} je Monat`}>
           <table className="report-table euer-table plan-tabelle">
             <caption className="visually-hidden">{titel}</caption>
@@ -107,8 +120,18 @@ export function PlanTabelle({ form, zeilen, monate, titel, herkunft, jahr, offen
             {offeneZeile.label} · {jahr}
           </h2>
           {offeneZeile.art === "zeile" && (
-            <PlanBestandteile form={form} zeilen={zeilen} zeile={offeneZeile} onAusnehmen={onAusnehmen} steuer={steuer} busy={busy} />
+            <PlanBestandteile
+              form={form}
+              zeilen={zeilen}
+              zeile={offeneZeile}
+              onAusnehmen={onAusnehmen}
+              onAendern={onAendern}
+              onVerwerfen={onVerwerfen}
+              steuer={steuer}
+              busy={busy}
+            />
           )}
+          {onAendern && offeneZeile.art === "zeile" && <Aendern kostenarten={planKostenartenDerZeile(form, offeneZeile.key)} onAendern={onAendern} />}
           <ScrollBox label="Je Monat">
             <table className="report-table plan-je-monat">
               <caption>Je Monat</caption>
@@ -125,5 +148,18 @@ export function PlanTabelle({ form, zeilen, monate, titel, herkunft, jahr, offen
         </section>
       )}
     </>
+  );
+}
+
+function Aendern({ kostenarten, onAendern }: { kostenarten: PlanKostenart[]; onAendern: (ziel: PlanWerteZiel) => void }) {
+  return (
+    <div className="actions">
+      <button type="button" className="btn" onClick={() => onAendern({ art: "kostenart", kostenarten })}>
+        Beträge ändern
+      </button>
+      <button type="button" className="btn btn-ghost" onClick={() => onAendern({ art: "position", kostenart: kostenarten[0]! })}>
+        Position hinzufügen
+      </button>
+    </div>
   );
 }

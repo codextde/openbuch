@@ -136,7 +136,10 @@ export {
   type Plan,
   type PlanEingabe,
 } from "./plan-speicher.ts";
-export { planJahre, planSeite, type PlanSeite } from "./plan-seite.ts";
+export { planJahre, planSeite, type PlanSeite, type PlanSeiteWahl } from "./plan-seite.ts";
+export { planAktivieren, type PlanEintrag, planKopieren, planUmbenennen } from "./plan-verwaltung.ts";
+export type { PlanKonto } from "./plan-konten.ts";
+export { planDatei } from "./plan-datei.ts";
 export { gezahltJeKostenart, planVorschlagen, type PlanVorschlag } from "./plan-vorbelegung.ts";
 export { vertraegeLaden } from "./plan-vertraege.ts";
 export { type OffenePosten, offenePosten, offenePostenDatei, type OffenerPosten } from "./offene-posten-liste.ts";

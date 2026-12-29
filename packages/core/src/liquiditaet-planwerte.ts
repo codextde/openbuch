@@ -69,7 +69,8 @@ export function planSteuersatz(
 }
 
 /** Ob die Zeile geschätzt ist und nicht aus einem Vertrag stammt, den die Vorschau selbst kennt; Beendetes, das man übernommen hat, ist geschätzt */
-const geschaetzt = ({ herkunft, basis }: PlanZeile): boolean => herkunft === "vorjahr" || herkunft === "hand" || basis !== null;
+export const geschaetzt = ({ herkunft, basis }: Pick<PlanZeile, "herkunft" | "basis">): boolean =>
+  herkunft === "vorjahr" || herkunft === "position" || herkunft === "hand" || basis !== null;
 
 /** Ob ein Steuersatz an der Zeile etwas bewirkt, also sich wählen lässt */
 export const planSteuersatzWaehlbar = (zeile: PlanZeile, { kleinunternehmer, ohneVorsteuerabzug }: PlanSteuerregeln): boolean => {
@@ -82,7 +83,7 @@ export const planSteuersatzWaehlbar = (zeile: PlanZeile, { kleinunternehmer, ohn
  * gehören zur Schätzung.
  */
 function eigeneVertraege(zeilen: readonly PlanZeile[]): Set<string | null> {
-  const vertraege = zeilen.filter(({ herkunft }) => herkunft !== "vorjahr" && herkunft !== "hand");
+  const vertraege = zeilen.filter(({ herkunft }) => herkunft !== "vorjahr" && herkunft !== "position" && herkunft !== "hand");
   const uebernommen = new Set(vertraege.flatMap((z) => (z.ausgenommen === null && geschaetzt(z) ? [z.herkunftId] : [])));
   return new Set(vertraege.flatMap((z) => (uebernommen.has(z.herkunftId) ? [] : [z.herkunftId])));
 }

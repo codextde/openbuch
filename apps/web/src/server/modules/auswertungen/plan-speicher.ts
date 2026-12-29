@@ -13,16 +13,17 @@ import {
   type PlanZeile,
   type Wirtschaftsjahr,
 } from "@haben/core";
-import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, ne, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { planungen } from "../../db/openbuch/planungen.ts";
 import { UserError } from "../../errors.ts";
 import { today } from "../../today.ts";
 import { loadCompany, wirtschaftsjahrEinstellung, type Company } from "../stammdaten/index.ts";
 
 /*
- * Plan für die BWA speichern (#1611): einer je Wirtschaftsjahr, mit Beträgen je Kostenart, Herkunft und Monat
+ * Plan für die BWA speichern (#1611): je Wirtschaftsjahr einer oder mehrere, davon einer aktiv (plan-verwaltung.ts), mit Beträgen je Kostenart, Herkunft und Monat
  * (packages/core/src/bwa-plan-zeilen.ts). Bucht nichts; deshalb lässt er sich ändern und löschen.
  */
 
@@ -47,7 +48,8 @@ const zeileSchema = z
     steuersatz: z.literal(TAX_RATES).nullish(),
   })
   .refine((zeile) => zeile.herkunft === "hand" || zeile.betraege.every((betrag) => betrag !== null), "Nur bei Beträgen von Hand darf ein Monat leer sein.")
-  .refine((zeile) => zeile.herkunft !== "hand" || zeile.herkunftId === null, "Ein Betrag von Hand hat keine Quelle.");
+  .refine((zeile) => zeile.herkunft !== "hand" || zeile.herkunftId === null, "Ein Betrag von Hand hat keine Quelle.")
+  .refine((zeile) => zeile.herkunft !== "position" || (zeile.herkunftId !== null && zeile.bezeichnung !== ""), "Eine Position braucht eine Bezeichnung.");
 
 export const planSchema = z.object({
   basis: z.object({ von: z.iso.date(), bis: z.iso.date() }).refine(({ von, bis }) => von <= bis, "Der Zeitraum der Vorbelegung endet vor seinem Beginn."),
@@ -62,6 +64,11 @@ export interface Plan extends z.output<typeof planSchema> {
   id: string;
   version: number;
   jahr: number;
+  name: string;
+  /** Der Plan des Jahres in BWA und Liquiditätsvorschau */
+  aktiv: boolean;
+  /** Woraus er entstanden ist, wenn nicht aus Buchungen */
+  vorlage: string;
   /** Das Wirtschaftsjahr, für das er gespeichert ist, mit seinen Monaten */
   zeitraum: { von: string; bis: string };
   monate: string[];
@@ -81,9 +88,15 @@ export function planbareJahre(company: Firma, heute: string): Wirtschaftsjahr[] 
   return [jahr - 1, jahr, jahr + 1].flatMap((j) => planjahr(company, j) ?? []);
 }
 
-export async function planLaden(jahr: number, q: Db | Tx = db): Promise<Plan | null> {
-  const [kopf] = await q.select().from(schema.businessPlans).where(eq(schema.businessPlans.fiscalYear, jahr));
+/** Der aktive Plan eines Jahres */
+export const planLaden = (jahr: number, q: Db | Tx = db): Promise<Plan | null> => planLesen(and(eq(planungen.fiscalYear, jahr), planungen.aktiv), q);
+
+export const planLadenNachId = (id: string, q: Db | Tx = db): Promise<Plan | null> => planLesen(eq(planungen.id, id), q);
+
+async function planLesen(auswahl: SQL | undefined, q: Db | Tx): Promise<Plan | null> {
+  const [kopf] = await q.select().from(planungen).where(auswahl);
   if (!kopf) return null;
+  const jahr = kopf.fiscalYear;
   const { businessPlanValues: v } = schema;
   const rows = await q.select().from(v).where(eq(v.planId, kopf.id)).orderBy(asc(v.costType), asc(v.source), asc(v.label), asc(v.id));
   const zeitraum = { von: kopf.periodFrom, bis: kopf.periodTo };
@@ -94,6 +107,9 @@ export async function planLaden(jahr: number, q: Db | Tx = db): Promise<Plan | n
     id: kopf.id,
     version: kopf.version,
     jahr,
+    name: kopf.name,
+    aktiv: kopf.aktiv,
+    vorlage: kopf.vorlage,
     zeitraum,
     monate,
     basis: { von: kopf.basisFrom, bis: kopf.basisTo },
@@ -108,27 +124,48 @@ export async function planLaden(jahr: number, q: Db | Tx = db): Promise<Plan | n
 
 /** Gespeicherte Pläne, deren Wirtschaftsjahr den Zeitraum berührt */
 export async function plaeneImZeitraum(von: string, bis: string, q: Db | Tx = db): Promise<Plan[]> {
-  const p = schema.businessPlans;
+  const p = planungen;
   const jahre = await q
     .select({ jahr: p.fiscalYear })
     .from(p)
-    .where(and(lte(p.periodFrom, bis), gte(p.periodTo, von)))
+    .where(and(p.aktiv, lte(p.periodFrom, bis), gte(p.periodTo, von)))
     .orderBy(asc(p.fiscalYear));
   return (await Promise.all(jahre.map(({ jahr }) => planLaden(jahr, q)))).flatMap((plan) => plan ?? []);
 }
 
-export async function planAnlegen(actor: string, jahr: number, eingabe: PlanEingabe): Promise<{ id: string; version: number }> {
+/** Der erste Plan eines Jahres ist aktiv; einen weiteren gibt es nur mit einem eigenen Namen */
+export async function planAnlegen(
+  actor: string,
+  jahr: number,
+  eingabe: PlanEingabe,
+  { name, vorlage = "" }: { name?: string | undefined; vorlage?: string } = {},
+): Promise<{ id: string; version: number }> {
   const plan = planSchema.parse(eingabe);
   return withActor(actor, async (tx) => {
     const wj = planbareJahre(await loadCompany(tx), today()).find((w) => w.jahr === jahr);
     if (!wj) throw new PlanError("Einen Plan gibt es nur für das letzte, das laufende und das nächste Wirtschaftsjahr.");
     pruefeZeilen(plan.zeilen, planMonate(wj).length);
+    const andere = await tx.select({ aktiv: planungen.aktiv }).from(planungen).where(eq(planungen.fiscalYear, jahr));
     const [kopf] = await tx
-      .insert(schema.businessPlans)
-      .values({ fiscalYear: jahr, periodFrom: wj.von, periodTo: wj.bis, ...kopfWerte(plan) })
+      .insert(planungen)
+      .values({
+        fiscalYear: jahr,
+        periodFrom: wj.von,
+        periodTo: wj.bis,
+        ...kopfWerte(plan),
+        name,
+        aktiv: name === undefined || !andere.some((p) => p.aktiv),
+        vorlage,
+      })
       .onConflictDoNothing()
-      .returning({ id: schema.businessPlans.id, version: schema.businessPlans.version });
-    if (!kopf) throw new PlanError("Für dieses Wirtschaftsjahr gibt es schon einen Plan. Lade die Seite neu.");
+      .returning({ id: planungen.id, version: planungen.version });
+    if (!kopf) {
+      throw new PlanError(
+        name !== undefined && andere.length > 0
+          ? `Für dieses Wirtschaftsjahr gibt es schon einen Plan „${name}“. Nimm einen anderen Namen.`
+          : "Für dieses Wirtschaftsjahr gibt es schon einen Plan. Lade die Seite neu.",
+      );
+    }
     if (plan.zeilen.length > 0) await tx.insert(schema.businessPlanValues).values(plan.zeilen.map((zeile) => alsRow(kopf.id, zeile)));
     return kopf;
   });
@@ -153,23 +190,30 @@ export async function planAendern(actor: string, id: string, version: number, ei
     }
     const naechste = kopf.version + 1;
     await tx
-      .update(schema.businessPlans)
+      .update(planungen)
       .set({ ...kopfWerte(plan), version: naechste, updatedAt: new Date() })
-      .where(eq(schema.businessPlans.id, id));
+      .where(eq(planungen.id, id));
     return { version: naechste };
   });
 }
 
 export async function planLoeschen(actor: string, id: string, version: number): Promise<void> {
   await withActor(actor, async (tx) => {
-    await sperren(tx, id, version);
+    const kopf = await sperren(tx, id, version);
+    const p = planungen;
+    const [weiterer] = await tx
+      .select({ id: p.id })
+      .from(p)
+      .where(and(eq(p.fiscalYear, kopf.fiscalYear), ne(p.id, id)))
+      .limit(1);
+    if (kopf.aktiv && weiterer) throw new PlanError("Dieser Plan ist aktiv. Setz zuerst einen anderen Plan des Jahres aktiv.");
     await tx.delete(schema.businessPlanValues).where(eq(schema.businessPlanValues.planId, id));
-    await tx.delete(schema.businessPlans).where(eq(schema.businessPlans.id, id));
+    await tx.delete(planungen).where(eq(planungen.id, id));
   });
 }
 
-async function sperren(tx: Tx, id: string, version: number) {
-  const [kopf] = await tx.select().from(schema.businessPlans).where(eq(schema.businessPlans.id, id)).for("update");
+export async function sperren(tx: Tx, id: string, version: number) {
+  const [kopf] = await tx.select().from(planungen).where(eq(planungen.id, id)).for("update");
   if (kopf?.version !== version) throw new PlanError(GEAENDERT);
   return kopf;
 }

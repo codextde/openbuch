@@ -1,64 +1,41 @@
-import {
-  FORM01,
-  FORM43,
-  formatTaxRate,
-  PLAN_HERKUENFTE,
-  PLAN_KOSTENARTEN,
-  planMonate,
-  planZeileSchluessel,
-  VON_HAND_AUSGENOMMEN,
-  wirtschaftsjahr,
-  type PlanZeile,
-  type TaxRate,
-} from "@haben/core";
+import { formatTaxRate, planMonate, planZeileSchluessel, VON_HAND_AUSGENOMMEN, wirtschaftsjahr, type PlanZeile, type TaxRate } from "@haben/core";
 import { Link, createFileRoute, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type ReactNode } from "react";
-import { z } from "zod/mini";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { Field } from "../../components/Field.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { PlanAusgenommen } from "../../components/PlanAusgenommen.tsx";
 import { PlanTabelle } from "../../components/PlanTabelle.tsx";
+import { PlanVeraenderung } from "../../components/PlanVeraenderung.tsx";
 import { PlanVorgaben, prozentText, useReglerEingabe } from "../../components/PlanVorgaben.tsx";
+import { PlanWahl, PlanWerkzeug } from "../../components/PlanWahl.tsx";
+import { PlanWerteDialog, type PlanWerteZiel } from "../../components/PlanWerteDialog.tsx";
 import { JahrAuswahl, Zeitraumwahl } from "../../components/Zeitraumwahl.tsx";
 import { formatDate } from "../../lib/format.ts";
-import { ERSTES_JAHR, jahrText, KALENDERJAHR, LETZTES_JAHR, zeitraumSchritt } from "../../lib/jahre.ts";
-import { postenName } from "../../lib/plan-posten.ts";
+import { jahrText, KALENDERJAHR, zeitraumSchritt } from "../../lib/jahre.ts";
+import { MAX_UEBERNOMMEN, planungSuche } from "../../lib/planung-suche.ts";
+import { PLAN_NAME_MAX, postenName } from "../../lib/plan-posten.ts";
 import { darf } from "../../lib/rollen.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { useAction, type Notice } from "../../lib/use-action.ts";
 import { useFokusInListe } from "../../lib/use-fokus-in-liste.ts";
 import { useFokusNachSperre } from "../../lib/use-fokus-nach-sperre.ts";
 import { createBwaPlan, deleteBwaPlan, getBwaPlanSeite, updateBwaPlan } from "../../server/functions/bwa-plan.ts";
-import type { Plan, PlanSeite, PlanVorschlag } from "../../server/modules/auswertungen/index.ts";
+import type { Plan, PlanEingabe, PlanSeite, PlanVorschlag } from "../../server/modules/auswertungen/index.ts";
 import styles from "../../styles/auswertungen.css?url";
 import planStyles from "../../styles/plan.css?url";
 
 /*
- * Planung (#1611): ein Plan je Wirtschaftsjahr. Ohne Plan zeigt die Seite den Vorschlag und legt ihn an, wie er dasteht. Jahr,
+ * Planung (#1611): ein oder mehrere Pläne je Wirtschaftsjahr, einer davon aktiv. Ohne Plan zeigt die Seite den Vorschlag und legt ihn an, wie er dasteht. Jahr,
  * Vorgaben, Übernommenes und geöffnete Zeile stehen in der Adresse.
  */
 
-/** Ein Schlüssel hat bis zu 70 Zeichen; Proxys nehmen oft nur Adressen bis 8 KB an */
-const MAX_UEBERNOMMEN = 50;
-/** `planZeileSchluessel` */
-const SCHLUESSEL = new RegExp(`^(${PLAN_KOSTENARTEN.join("|")})\\|(${PLAN_HERKUENFTE.join("|")})\\|[0-9a-f-]{0,36}$`);
-
-const search = z.object({
-  jahr: z.optional(z.int().check(z.minimum(ERSTES_JAHR), z.maximum(LETZTES_JAHR))),
-  /** Veränderung in Basispunkten, nur für den Vorschlag */
-  regler: z.optional(z.int().check(z.minimum(-10_000), z.maximum(100_000))),
-  verteilung: z.optional(z.enum(["saisonal", "gleichmaessig"])),
-  /** Im Vorschlag aus „Nicht eingeplant“ übernommen */
-  uebernommen: z.optional(z.array(z.string().check(z.regex(SCHLUESSEL))).check(z.maxLength(MAX_UEBERNOMMEN))),
-  zeile: z.optional(z.enum([...new Set([...[...FORM43, ...FORM01].map((d) => d.key), "ergebnis"])] as [string, ...string[]])),
-});
-
 export const Route = createFileRoute("/_app/auswertungen_/planung")({
-  validateSearch: search,
-  loaderDeps: ({ search: { zeile: _, uebernommen: _u, ...deps } }) => deps,
-  loader: ({ deps: { jahr, regler = 0, verteilung = "saisonal" } }) =>
-    getBwaPlanSeite({ data: { jahr, vorgaben: { regler, verteilung, reglerJeKostenart: {} } } }),
+  validateSearch: planungSuche,
+  loaderDeps: ({ search: { zeile: _, uebernommen: _u, leer: _l, ...deps } }) => deps,
+  loader: ({ deps: { jahr, regler = 0, verteilung = "saisonal", raten = {}, plan, neu } }) =>
+    getBwaPlanSeite({ data: { jahr, vorgaben: { regler, verteilung, reglerJeKostenart: raten, plan, neu: neu === 1 } } }),
   head: () => ({ meta: [{ title: tabTitel("Planung") }], links: [styles, planStyles].map((href) => ({ rel: "stylesheet", href })) }),
   component: PlanungPage,
 });
@@ -94,6 +71,7 @@ function PlanungPage() {
           <Link className="btn" to="/auswertungen/bwa" search={{ jahr }}>
             BWA
           </Link>
+          <PlanWahl key={`${jahr}-${plan?.id ?? "neu"}`} seite={seite} schreiben={schreiben} jahrName={(j) => jahrText(j, wj)} />
         </div>
       </div>
       <PlanInhalt key={jahr} seite={seite} schreiben={schreiben} />
@@ -179,16 +157,21 @@ function useUebernommen(vorschlag: readonly PlanZeile[], setNotice: Aktion["setN
   return { zeilen, planen };
 }
 
-function NeuerPlan({ seite: { jahr, form }, vorschlag, aktion: { busy, setNotice, speichern } }: Omit<PlanProps, "schreiben"> & { vorschlag: PlanVorschlag }) {
+function NeuerPlan({
+  seite: { jahr, form, plaene },
+  vorschlag,
+  aktion: { busy, setNotice, speichern },
+}: Omit<PlanProps, "schreiben"> & { vorschlag: PlanVorschlag }) {
   const { wirtschaftsjahr: wj } = Route.useRouteContext();
-  const { regler = 0, verteilung = "saisonal", zeile } = Route.useSearch();
+  const { regler = 0, verteilung = "saisonal", raten = {}, zeile } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const router = useRouter();
   const adresse = useRouterState({
     select: ({ location: { pathname, search } }) => (pathname === Route.fullPath ? ((search as { regler?: number }).regler ?? 0) : regler),
   });
   const anlegen = useServerFn(createBwaPlan);
-  const waehlen = (wahl: { regler?: number; verteilung?: typeof verteilung }) => void navigate({ search: (s) => ({ ...s, ...wahl }), resetScroll: false });
+  const waehlen = (wahl: { regler?: number; verteilung?: typeof verteilung; raten?: typeof raten }) =>
+    void navigate({ search: (s) => ({ ...s, ...wahl }), resetScroll: false });
   // Eine alte Meldung geht beim Tippen, nicht beim Verlassen des Felds: Das löst schon das Drücken auf einen Knopf aus, er rückte
   // vor dem Loslassen weg und bekäme keinen Klick
   const eingabe = useReglerEingabe(
@@ -202,13 +185,32 @@ function NeuerPlan({ seite: { jahr, form }, vorschlag, aktion: { busy, setNotice
   };
   const { zeilen, planen } = useUebernommen(vorschlag.zeilen, setNotice);
   const { basis } = vorschlag;
+  const [ratenOffen, setRatenOffen] = useState(false);
+  const [name, setName] = useState(`Plan ${plaene.length + 1}`);
+  const erfolg = `Plan ${jahrText(jahr, wj)} angelegt.`;
+  /** Ein weiterer Plan braucht einen Namen und öffnet sich danach selbst; der erste ist der des Jahres */
+  const speichernAls = async (plan: PlanEingabe) => {
+    if (plaene.length === 0) return anlegen({ data: { jahr, plan } });
+    const { id } = await anlegen({ data: { jahr, plan, name } });
+    await navigate({ search: { jahr, plan: id }, replace: true });
+  };
+  const leerBeginnen = () => {
+    const { von, bis } = wirtschaftsjahr(jahr, wj)!;
+    void speichern(() => speichernAls({ basis: { von, bis }, verteilung: "gleichmaessig", regler: 0, reglerJeKostenart: {}, zeilen: [] }), erfolg);
+  };
+  const leererPlan = (
+    <button type="button" className="btn" disabled={busy} onClick={leerBeginnen}>
+      Leer beginnen
+    </button>
+  );
   if (!basis) {
     return (
       <section className="card">
         <p className="muted">
           Ein Vorschlag braucht mindestens einen vollen gebuchten Monat. Buche zuerst <Link to="/belege">Belege</Link> und{" "}
-          <Link to="/rechnungen">Rechnungen</Link>.
+          <Link to="/rechnungen">Rechnungen</Link>, oder trag die Beträge von Hand ein.
         </p>
+        <div className="actions">{leererPlan}</div>
       </section>
     );
   }
@@ -217,12 +219,14 @@ function NeuerPlan({ seite: { jahr, form }, vorschlag, aktion: { busy, setNotice
     setNotice(null);
     if (!eingabe.pruefen()) return;
     // Gespeichert wird nur, was die Tabelle zeigt: Eine Eingabe direkt vor dem Klick muss erst gerechnet sein
-    if (!eingabe.gilt || router.state.isLoading) {
+    if (!eingabe.gilt || ratenOffen || router.state.isLoading) {
       eingabe.uebernehmen();
+      // Verlässt das Feld einer Kostenart und übernimmt es damit
+      if (ratenOffen && document.activeElement instanceof HTMLElement) document.activeElement.blur();
       return setNotice({ tone: "info", text: "Noch nicht angelegt: Die Vorgaben haben sich gerade geändert. Prüf den Vorschlag und leg ihn dann an." });
     }
-    const plan = { basis: { von: basis.von, bis: basis.bis }, verteilung, regler, reglerJeKostenart: {}, zeilen };
-    void speichern(() => anlegen({ data: { jahr, plan } }), `Plan ${jahrText(jahr, wj)} angelegt.`);
+    const plan = { basis: { von: basis.von, bis: basis.bis }, verteilung, regler, reglerJeKostenart: raten, zeilen };
+    void speichern(() => speichernAls(plan), erfolg);
   };
   return (
     <>
@@ -242,12 +246,29 @@ function NeuerPlan({ seite: { jahr, form }, vorschlag, aktion: { busy, setNotice
         {regler !== 0 &&
           !zeilen.some((z) => z.basis !== null && z.ausgenommen === null) &&
           hinweis("Nichts in diesem Vorschlag ist geschätzt, die Veränderung wirkt hier nicht.")}
+        <PlanVeraenderung
+          zeilen={zeilen}
+          entwicklung={vorschlag.veraenderung}
+          regler={regler}
+          raten={raten}
+          onRaten={(neu) => {
+            setNotice(null);
+            waehlen({ raten: neu });
+          }}
+          onOffen={setRatenOffen}
+        />
+        {plaene.length > 0 && (
+          <Field label="Name des Plans">
+            {(control) => <input {...control} required maxLength={PLAN_NAME_MAX} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />}
+          </Field>
+        )}
         <div className="actions">
           {/* Drücken verlässt das Feld nicht: Sonst könnte der neue Vorschlag schon vor dem Loslassen da sein, und der Klick speicherte ihn
               ungesehen. Was im Feld steht, übernimmt planAnlegen */}
           <button type="button" className="btn btn-primary" disabled={busy} onMouseDown={(e) => e.preventDefault()} onClick={planAnlegen}>
             Plan anlegen
           </button>
+          {leererPlan}
         </div>
       </section>
       <PlanAusgenommen form={form} zeilen={zeilen} busy={busy} onUebernehmen={(z, knopf) => planen(z, true, knopf)} />
@@ -267,22 +288,34 @@ function NeuerPlan({ seite: { jahr, form }, vorschlag, aktion: { busy, setNotice
 
 const planText = (z: PlanZeile, ja: boolean, wo: "Plan" | "Vorschlag") => `${postenName(z)} zählt im ${wo} ${ja ? "jetzt mit" : "nicht mehr"}.`;
 
-function GespeicherterPlan({ seite: { jahr, form, planbar, steuerregeln }, plan, schreiben, aktion: { busy, speichern } }: PlanProps & { plan: Plan }) {
+function GespeicherterPlan({
+  seite: { jahr, form, planbar, plaene, konten, steuerregeln },
+  plan,
+  schreiben,
+  aktion: { busy, speichern, setNotice },
+}: PlanProps & { plan: Plan }) {
   const { wirtschaftsjahr: wj } = Route.useRouteContext();
-  const { zeile } = Route.useSearch();
+  const { zeile, leer } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const router = useRouter();
   const [aendern, loeschen] = [useServerFn(updateBwaPlan), useServerFn(deleteBwaPlan)];
   const [fragt, setFragt] = useState(false);
   const { id, version, basis, verteilung, regler, reglerJeKostenart } = plan;
+  const [ziel, setZiel] = useState<PlanWerteZiel | null>(null);
   const merken = useFokusInListe(busy);
+  const zeilenSpeichern = (zeilen: PlanZeile[]) => aendern({ data: { id, version, plan: { basis, verteilung, regler, reglerJeKostenart, zeilen } } });
   const setzen = (z: PlanZeile, neu: Partial<PlanZeile>, erfolg: string) =>
-    speichern(
-      () => {
-        const zeilen = plan.zeilen.map((p) => (planZeileSchluessel(p) === planZeileSchluessel(z) ? { ...p, ...neu } : p));
-        return aendern({ data: { id, version, plan: { basis, verteilung, regler, reglerJeKostenart, zeilen } } });
-      },
-      erfolg,
-      { ruhig: true },
-    );
+    speichern(() => zeilenSpeichern(plan.zeilen.map((p) => (planZeileSchluessel(p) === planZeileSchluessel(z) ? { ...p, ...neu } : p))), erfolg, {
+      ruhig: true,
+    });
+  const verwerfen = (z: PlanZeile) =>
+    void speichern(() => zeilenSpeichern(plan.zeilen.filter((p) => p !== z)), `${postenName(z)}: Es gilt wieder der Vorschlag.`, { ruhig: true });
+  const vonHandSpeichern = async (zeilen: PlanZeile[], meldung: string) => {
+    await zeilenSpeichern(zeilen);
+    await router.invalidate({ sync: true });
+    setZiel(null);
+    setNotice({ tone: "ok", text: meldung, ruhig: true });
+  };
   const planen = (z: PlanZeile, ausgenommen: string | null, knopf: HTMLElement) => {
     merken(knopf);
     void setzen(z, { ausgenommen }, planText(z, ausgenommen === null, "Plan"));
@@ -302,16 +335,34 @@ function GespeicherterPlan({ seite: { jahr, form, planbar, steuerregeln }, plan,
         form={form}
         zeilen={plan.zeilen}
         monate={plan.monate}
-        titel={`Plan ${jahrText(jahr, wj)}`}
-        herkunft={`Angelegt aus Buchungen vom ${formatDate(basis.von)} bis ${formatDate(basis.bis)}${regler === 0 ? "" : `, Veränderung ${prozentText(regler)} %`}, ${verteilung === "saisonal" ? "verteilt wie bisher gebucht" : "gleichmäßig verteilt"}.`}
+        titel={plaene.length > 1 ? `${plan.name} ${jahrText(jahr, wj)}` : `Plan ${jahrText(jahr, wj)}`}
+        herkunft={
+          plan.vorlage
+            ? `${plan.vorlage}.`
+            : `Angelegt aus Buchungen vom ${formatDate(basis.von)} bis ${formatDate(basis.bis)}${regler === 0 ? "" : `, Veränderung ${prozentText(regler)} %`}, ${verteilung === "saisonal" ? "verteilt wie bisher gebucht" : "gleichmäßig verteilt"}.`
+        }
         jahr={jahrText(jahr, wj)}
         offen={zeile}
         busy={busy}
+        mitLeeren={leer === 1 || plan.zeilen.length === 0}
+        werkzeug={
+          <PlanWerkzeug
+            leere={plan.zeilen.length === 0 ? null : leer === 1}
+            onLeere={(an) => void navigate({ search: (alt) => ({ ...alt, leer: an ? 1 : undefined }), resetScroll: false })}
+            onPosition={schreiben ? () => setZiel({ art: "position", kostenart: "erloese" }) : undefined}
+          />
+        }
+        onAendern={schreiben ? setZiel : undefined}
+        onVerwerfen={schreiben ? verwerfen : undefined}
         steuer={plan.zeitraumGeaendert ? undefined : { regeln: steuerregeln, ab: plan.monate[0]!, onWahl: schreiben ? satzWaehlen : undefined }}
         onAusnehmen={schreiben ? (z, knopf) => planen(z, VON_HAND_AUSGENOMMEN, knopf) : undefined}
       />
       <PlanAusgenommen form={form} zeilen={plan.zeilen} busy={busy} onUebernehmen={schreiben ? (z, knopf) => planen(z, null, knopf) : undefined} />
-      {schreiben && (
+      {ziel && (
+        <PlanWerteDialog ziel={ziel} zeilen={plan.zeilen} monate={plan.monate} konten={konten} onClose={() => setZiel(null)} onSpeichern={vonHandSpeichern} />
+      )}
+      {/* Den aktiven Plan löscht man erst, wenn ein anderer aktiv ist: Sonst fehlte er in BWA und Vorschau, ohne dass es jemand merkt */}
+      {schreiben && (!plan.aktiv || plaene.length === 1) && (
         <div className="actions">
           <button type="button" className="btn btn-danger" disabled={busy} onClick={() => setFragt(true)}>
             Plan löschen
@@ -324,11 +375,21 @@ function GespeicherterPlan({ seite: { jahr, form, planbar, steuerregeln }, plan,
         confirmLabel="Plan löschen"
         danger
         onClose={() => setFragt(false)}
-        onConfirm={() => void speichern(() => loeschen({ data: { id, version } }), `Plan ${jahrText(jahr, wj)} gelöscht.`)}
+        onConfirm={() =>
+          void speichern(
+            async () => {
+              await loeschen({ data: { id, version } });
+              if (!plan.aktiv) await navigate({ search: { jahr }, replace: true });
+            },
+            `Plan ${jahrText(jahr, wj)} gelöscht.`,
+          )
+        }
       >
-        {planbar
-          ? "Buchungen sind nicht betroffen. Danach zeigt die Seite wieder den Vorschlag."
-          : `Der Plan ist danach endgültig weg: Für ${jahrText(jahr, wj)} lässt sich keiner mehr anlegen, und einen neuen Vorschlag gibt es nicht. Buchungen sind nicht betroffen.`}
+        {plaene.length > 1
+          ? "Buchungen sind nicht betroffen, der aktive Plan bleibt."
+          : planbar
+            ? "Buchungen sind nicht betroffen. Danach zeigt die Seite wieder den Vorschlag."
+            : `Der Plan ist danach endgültig weg: Für ${jahrText(jahr, wj)} lässt sich keiner mehr anlegen, und einen neuen Vorschlag gibt es nicht. Buchungen sind nicht betroffen.`}
       </ConfirmDialog>
     </>
   );
