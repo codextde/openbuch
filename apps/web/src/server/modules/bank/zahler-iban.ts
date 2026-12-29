@@ -5,6 +5,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { addKontaktBankverbindung, type GesehenerKontakt, neueBankverbindungSchema, type NeueBankverbindungInput } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /** IBAN eines Zahlungseingangs, die der Kontakt der bezahlten Rechnung noch nicht kennt (#915) */
 export interface ZahlerIban {
@@ -34,7 +35,7 @@ function bezahlteKontakte(q: Db | Tx, transactionId: string) {
     })
     .from(a)
     .innerJoin(invoices, eq(invoices.id, a.invoiceId))
-    .innerJoin(c, eq(c.id, invoices.contactId))
+    .innerJoin(c, eq(c.id, heutigerKontakt(invoices.id, invoices.contactId)))
     .where(
       and(
         eq(a.transactionId, transactionId),

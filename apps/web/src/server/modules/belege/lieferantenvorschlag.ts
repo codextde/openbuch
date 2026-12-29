@@ -1,7 +1,7 @@
 import { compactIban, isValidIban, joinEmails, MAX_EMAIL_RECIPIENTS, splitEmails } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { db, schema } from "../../db/index.ts";
+import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { auslesungFuerGirocode, girocodeAus } from "./girocode-vorschlag.ts";
 import { extractionSchema } from "./extraction-schema.ts";
 
@@ -90,13 +90,13 @@ const kiAbsender = extractionSchema
   })
   .partial();
 
-export async function supplierSuggestion(documentId: string): Promise<SupplierSuggestion> {
-  const [doc] = await db
+export async function supplierSuggestion(documentId: string, q: Db | Tx = db): Promise<SupplierSuggestion> {
+  const [doc] = await q
     .select({ extractedBy: schema.documents.extractedBy, extraction: schema.documents.extraction, replacesDocumentId: schema.documents.replacesDocumentId })
     .from(schema.documents)
     .where(eq(schema.documents.id, documentId));
   if (!doc) return { contact: {}, iban: null };
-  if (!doc.extraction) return { contact: {}, iban: ibanOf(girocodeAus(await auslesungFuerGirocode(doc))?.iban, "girocode", null) };
+  if (!doc.extraction) return { contact: {}, iban: ibanOf(girocodeAus(await auslesungFuerGirocode(doc, q))?.iban, "girocode", null) };
   if (doc.extractedBy === "zugferd" || doc.extractedBy === "xrechnung") {
     const parsed = rechnungsabsender.safeParse(doc.extraction);
     if (!parsed.success) return { contact: {}, iban: null };

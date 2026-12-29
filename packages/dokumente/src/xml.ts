@@ -1,5 +1,6 @@
 import { ciiXml } from "@speicherstadt/einvoice/cii";
 import { toEInvoiceData } from "./daten.ts";
+import { mitGln } from "./gln-xml.ts";
 import { renderInvoicePdf } from "./pdf.ts";
 import { renderSelfBillingPdf } from "./self-billing.ts";
 import type { InvoiceDocument } from "./types.ts";
@@ -24,9 +25,9 @@ export async function buildEInvoice(doc: InvoiceDocument): Promise<{ xml: string
   const visual = doc.selfBilledBy ? renderSelfBillingPdf(doc) : renderInvoicePdf(doc);
 
   if (doc.format === "zugferd") {
-    const xml = ciiXml(data, "factur-x");
+    const xml = mitGln(ciiXml(data, "factur-x"), doc);
     return { xml, pdf: await embedFacturX(visual, xml, doc.issueDate) };
   }
-  if (doc.format === "xrechnung-cii") return { xml: ciiXml(data, "xrechnung"), pdf: visual };
-  return { xml: ublXml(data), pdf: visual };
+  if (doc.format === "xrechnung-cii") return { xml: mitGln(ciiXml(data, "xrechnung"), doc), pdf: visual };
+  return { xml: mitGln(ublXml(data), doc), pdf: visual };
 }

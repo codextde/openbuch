@@ -6,7 +6,8 @@ import { IbanInput } from "./IbanInput.tsx";
 import { ContactKommunikation } from "./ContactKommunikation.tsx";
 import { ContactKundenart } from "./ContactKundenart.tsx";
 import { ContactTagsField } from "./ContactTagsField.tsx";
-import type { KommunikationEintrag } from "@haben/core";
+import type { KommunikationEintrag, Personenname } from "@haben/core";
+import { PersonennameFelder } from "./kontakte/PersonennameFelder.tsx";
 
 // Abschnitte des Kontaktformulars (ContactForm): Allgemein, Anschrift, Steuer und Zahlung, Rechnungen
 
@@ -50,9 +51,16 @@ export function ContactBasics({
   return (
     <section className="form-section" aria-labelledby="contact-basics">
       <h2 id="contact-basics">Allgemein</h2>
-      <Field label="Name oder Firma">
-        {(control) => <input {...control} name="name" defaultValue={initial.name} required autoComplete="off" placeholder="z. B. Muster GmbH" />}
-      </Field>
+      <PersonennameFelder
+        name={initial.name}
+        person={initial.person as Personenname | null | undefined}
+        onGeaendert={onGeaendert}
+        einzelfeld={(name) => (
+          <Field label="Name oder Firma">
+            {(control) => <input {...control} name="name" defaultValue={name} required autoComplete="off" placeholder="z. B. Muster GmbH" />}
+          </Field>
+        )}
+      />
       <fieldset className="field-group" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="small">Rolle</legend>
         {/* defaultChecked, nicht checked: Eine Rolle, die jemand vor der Hydration wählt, steht nicht in rollen, und das nächste
@@ -124,16 +132,22 @@ type IbanEingabe = { value: string; onChange: (iban: string) => void; suggestion
 
 /** Abschnitt „Steuer und Zahlung“: USt-IdNr. (gehört dem Formular, für den Hinweis auf gleiche Nummern) und IBAN samt Vorschlag vom Beleg */
 export function ContactTax({
+  initial,
   ustId,
   onUstId,
+  gln,
+  onGln,
   iban,
   error,
 }: {
+  initial: ContactInput;
   ustId: string;
   onUstId: (ustId: string) => void;
+  gln: string;
+  onGln: (gln: string) => void;
   /** null: Die IBANs stehen in der Karte „Bankverbindungen“ (#915) */
   iban: IbanEingabe | null;
-  error: (name: "ustId" | "iban") => string | undefined;
+  error: (name: "ustId" | "iban" | "gln") => string | undefined;
 }) {
   return (
     <section className="form-section" aria-labelledby="contact-tax">
@@ -162,6 +176,26 @@ export function ContactTax({
             IBANs stehen unter <a href="#bankverbindungen-heading">Bankverbindungen</a>.
           </p>
         )}
+      </div>
+      <div className="form-row cols-2">
+        <Field label="Steuernummer">
+          {(control) => (
+            <input
+              {...control}
+              name="steuernummer"
+              defaultValue={initial.steuernummer ?? ""}
+              maxLength={50}
+              autoComplete="off"
+              spellCheck={false}
+              autoCapitalize="off"
+            />
+          )}
+        </Field>
+        <Field label="GLN" hint="13 Ziffern, steht als Käuferkennung in der E-Rechnung." error={error("gln")}>
+          {(control) => (
+            <input {...control} name="gln" value={gln} onChange={(e) => onGln(e.target.value)} inputMode="numeric" maxLength={20} autoComplete="off" />
+          )}
+        </Field>
       </div>
     </section>
   );

@@ -51,6 +51,7 @@ export const FELDER = {
       "steuernummer",
       "ustId",
       "weeeNummer",
+      "gln",
       "finanzamt",
       "bundesland",
       "versteuerung",

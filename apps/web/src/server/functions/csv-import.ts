@@ -1,6 +1,6 @@
 import { MAX_IMPORT_BYTES } from "@haben/import";
 import { createServerFn } from "@tanstack/react-start";
-import { csvImportOptionsSchema, previewCsvImport, runCsvImport } from "../modules/datenimport/index.ts";
+import { csvImportFehler, csvImportOptionsSchema, previewCsvImport, runCsvImport } from "../modules/datenimport/index.ts";
 import { authMiddleware } from "../middleware.ts";
 import { UserError } from "../errors.ts";
 
@@ -28,3 +28,12 @@ export const runCsvImportFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(csvImportForm)
   .handler(async ({ data, context }) => runCsvImport(context.user.id, new Uint8Array(await data.file.arrayBuffer()), data.options));
+
+/** Die fehlerhaften Zeilen der Vorschau als CSV, mit dem Grund in der letzten Spalte */
+export const csvImportFehlerFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(csvImportForm)
+  .handler(async ({ data }) => {
+    const bytes = await csvImportFehler(new Uint8Array(await data.file.arrayBuffer()), data.options);
+    return { filename: `${data.file.name.replace(/\.[^.]+$/, "")}-fehler.csv`, base64: Buffer.from(bytes).toString("base64") };
+  });

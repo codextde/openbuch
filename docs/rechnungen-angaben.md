@@ -43,7 +43,7 @@ Eine [Rechnung aus mehreren Lieferscheinen](lieferscheine.md#rechnung-aus-liefer
 
 Geht die Ware nicht an die Rechnungsanschrift, sondern etwa an ein Lager oder eine Baustelle, wählst du unter **Bestellung und Lieferung** die **Lieferanschrift**:
 
-- **Gespeicherte Anschrift:** eine der [Lieferanschriften am Kontakt](kontakte-ansprechpartner.md#lieferanschriften); eine Vorgabe dort steht beim Wählen des Kunden schon drin.
+- **Gespeicherte Anschrift:** eine der [weiteren Anschriften am Kontakt](kontakte-ansprechpartner.md#weitere-anschriften); eine Vorgabe dort steht beim Wählen des Kunden schon drin.
 - **Abweichende Lieferanschrift:** Empfänger, Straße, PLZ, Ort und Land.
 
 Der Beleg speichert die Lieferanschrift als Kopie und zeigt sie im PDF und in der E-Rechnung. Storno, Korrektur, Rechnung aus einem Angebot und Lieferschein übernehmen sie.

@@ -1,10 +1,11 @@
-import { effectiveCustomerNumber, usesCustomerNumber } from "@haben/core";
+import { effectiveCustomerNumber, usesCustomerNumber, type BelegEmpfaenger } from "@haben/core";
 import type { Buyer } from "@haben/dokumente";
 import { and, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { land } from "../../../lib/land.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
-import { ansprechpartnerSnapshot, type Company, type Contact, contactPersonProblem, getContact } from "../stammdaten/index.ts";
+import { ansprechpartnerSnapshot, type Company, contactPersonProblem, getContact } from "../stammdaten/index.ts";
+import { type Belegkontakt, wirksamerKontakt } from "./beleg-empfaenger.ts";
 import { buyerFrom } from "./invoice-document.ts";
 
 /*
@@ -16,7 +17,7 @@ import { buyerFrom } from "./invoice-document.ts";
 interface Kaeuferangaben {
   /** Rechnung, die der Beleg storniert oder korrigiert */
   original: { buyer: Buyer | null } | null | undefined;
-  contact: Contact;
+  contact: Belegkontakt;
   contactPersonId: string | null;
 }
 
@@ -41,7 +42,12 @@ export async function belegKaeufer(
  */
 export async function vorschauKaeufer(
   company: Company,
-  { contactId, contactPersonId, draftId }: { contactId: string | null; contactPersonId: string | null; draftId?: string | undefined },
+  {
+    contactId,
+    contactPersonId,
+    draftId,
+    empfaenger,
+  }: { contactId: string | null; contactPersonId: string | null; draftId?: string | undefined; empfaenger?: BelegEmpfaenger | null | undefined },
   nurKunden: boolean,
 ): Promise<Buyer> {
   const contact = contactId ? (await getContact(contactId))?.contact : undefined;
@@ -49,7 +55,11 @@ export async function vorschauKaeufer(
   if (!contact || (nurKunden && !contact.isCustomer)) return { name: "[Kunde wählen]", strasse: "", plz: "", ort: "", land: land.inland };
   // Ansprechpartner wie im späteren PDF: nur eine Person dieses Kunden, sonst keine Zeile
   const person = (await contactPersonProblem(db, contact.id, contactPersonId, contactPersonId)) === null ? contactPersonId : null;
-  return belegKaeufer(db, company, { original: draftId ? await originalZumEntwurf(draftId) : null, contact, contactPersonId: person });
+  return belegKaeufer(db, company, {
+    original: draftId ? await originalZumEntwurf(draftId) : null,
+    contact: wirksamerKontakt(contact, empfaenger),
+    contactPersonId: person,
+  });
 }
 
 async function originalZumEntwurf(draftId: string): Promise<{ buyer: Buyer | null } | undefined> {

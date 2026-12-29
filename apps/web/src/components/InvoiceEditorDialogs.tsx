@@ -1,5 +1,6 @@
 import { formatDecimal, formatEuro } from "@haben/core";
 import { useState } from "react";
+import { kontaktAusEmpfaenger } from "../lib/empfaenger.ts";
 import { ArticleDialog } from "./ArticleDialog.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { EuSchwelleDialog } from "./EuSchwelleDialog.tsx";
@@ -21,6 +22,7 @@ export function InvoiceEditorDialogs({ editor }: { editor: InvoiceEditorModel })
     currencyCode,
     deleteNow,
     earlierThanLast,
+    empfaenger,
     euKunde,
     finalizeNow,
     newArticle,
@@ -88,6 +90,8 @@ export function InvoiceEditorDialogs({ editor }: { editor: InvoiceEditorModel })
       <NewContactDialog
         rolle="kunde"
         name={newContactName}
+        // Vom Einmalkunden zum Kontakt: mit den Angaben, die schon am Beleg stehen
+        {...(contact?.systemkontakt && empfaenger ? { prefill: kontaktAusEmpfaenger(empfaenger) } : {})}
         onSaved={(saved) => chooseContact(saved.id, saved)}
         onPickExisting={(id) => chooseContact(id)}
         onClose={() => setNewContactName(null)}

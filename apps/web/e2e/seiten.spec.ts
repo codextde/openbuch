@@ -86,6 +86,8 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["vorpruefung", `/auswertungen/vorpruefung?monat=${YEAR}-01`],
     ["kunden", `/auswertungen/kunden?jahr=${YEAR}`],
     ["kontakte", "/kontakte"],
+    ["kontakte-zusammenfuehren", "/kontakte/zusammenfuehren"],
+    ["kontakt-konto", details.kontakt && `/kontakte/${kontaktId}/konto`],
     ["offene-rechnungen", details.kontakt && `/kontakte/${kontaktId}/offene-rechnungen`],
     ["kontakt", details.kontakt],
     ["archiv", "/archiv"],

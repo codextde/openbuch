@@ -1,3 +1,4 @@
+import { gleicherKontakt } from "../stammdaten/index.ts";
 import { addDays, addMonthsAnchored, keepLayout, quoteRecurringProblem } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { referenzWerte } from "../../../lib/referenzen.ts";
@@ -48,7 +49,8 @@ export async function takeOverQuote(
   vorlage: { contactId: string; nextDate: string; minTermEnd?: string | null; noticePeriod?: string | null },
 ) {
   const quote = await lockQuote(tx, quoteId);
-  const problem = quoteRecurringProblem(quote) ?? (quote.contactId === vorlage.contactId ? null : "Die Vorlage geht an den Kunden des Angebots.");
+  const problem =
+    quoteRecurringProblem(quote) ?? ((await gleicherKontakt(quote.contactId, vorlage.contactId, tx)) ? null : "Die Vorlage geht an den Kunden des Angebots.");
   if (problem) throw new RecurringError(problem);
   if (quote.decision !== "angenommen") {
     await tx.update(schema.quotes).set({ decision: "angenommen", decidedAt: new Date(), updatedAt: new Date() }).where(eq(schema.quotes.id, quoteId));

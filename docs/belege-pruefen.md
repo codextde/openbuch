@@ -30,7 +30,14 @@ Der Beleg steht neben dem Formular, wenn das Fenster breit genug ist; sonst öff
 
 ## Lieferant wählen
 
-Den **Lieferanten** wählst du so:
+Steht der Lieferant schon in den Kontakten, verknüpft OpenBuch ihn nach dem Auslesen selbst. Unter dem Feld steht dann, woran es ihn erkannt hat, etwa „Automatisch erkannt (USt-IdNr., PLZ)“.
+
+- **Allein genügt:** dieselbe USt-IdNr., dieselbe IBAN, derselbe Name oder ein Name, unter dem du den Kontakt schon einmal gewählt hast.
+- **Zusammen genügen:** ein ähnlicher Name mit derselben PLZ oder E-Mail-Domain, ebenso die Steuernummer aus einer E-Rechnung.
+- **Nicht eindeutig:** Kommen mehrere Kontakte in Frage oder nennt der Beleg eine andere USt-IdNr. als der Kontakt, stehen sie unter dem Feld zur Wahl.
+- **Falsch erkannt:** **Verknüpfung lösen** oder einen anderen Kontakt wählen. Wählst du selbst, merkt sich OpenBuch den Namen vom Beleg für diesen Kontakt.
+
+Erkannt werden nur Kontakte mit der Rolle **Lieferant**, keine archivierten. Sonst wählst du den **Lieferanten** so:
 
 - **Aus den Kontakten** (Rolle **Lieferant**): Haben übernimmt Name und USt-IdNr. Der Stift im Feld öffnet den Kontakt. Gebuchte Belege stehen dann auch am [Kontakt](kontakte-rechnungen.md#rechnungen-und-belege-am-kontakt).
 - **Neu anlegen:** unten in der Liste „… als neuen Lieferanten anlegen“. Der Dialog übernimmt Name und USt-IdNr. vom Beleg.

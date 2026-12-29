@@ -21,6 +21,6 @@ export function deliveryAddressColumn(value: DeliveryAddress | null | undefined)
 export function documentDeliveryAddress(row: { deliveryAddress: DeliveryAddress | null }): { deliveryAddress?: DeliveryAddress } {
   const address = row.deliveryAddress;
   if (!address) return {};
-  const { adresszusatz, ...rest } = address;
-  return { deliveryAddress: { ...rest, ...(adresszusatz ? { adresszusatz } : {}) } };
+  const { adresszusatz, gln, ...rest } = address;
+  return { deliveryAddress: { ...rest, ...(adresszusatz ? { adresszusatz } : {}), ...(gln ? { gln } : {}) } };
 }

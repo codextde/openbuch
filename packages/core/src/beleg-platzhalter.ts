@@ -3,6 +3,7 @@
  * in Vorschau und beim Festschreiben (apps/web, rechnungen/beleg-platzhalter.ts). Die Namen sind die der E-Mail-Vorlagen.
  */
 
+import { anredeText, type Belegsprache, type Personenname } from "./openbuch/personenname.ts";
 import { pickPlaceholders, type PlaceholderCatalog } from "./placeholders.ts";
 
 /** Anrede, wenn an der gewählten Person oder ohne Person am Kunden keine hinterlegt ist (#3129): neutral, nicht aus dem Namen abgeleitet */
@@ -11,6 +12,7 @@ export const ANREDE_STANDARD = "Guten Tag";
 interface MitAnrede {
   readonly name?: string;
   readonly anrede?: string;
+  readonly person?: Personenname | null;
 }
 
 /**
@@ -18,8 +20,8 @@ interface MitAnrede {
  * ANREDE_STANDARD. Eine Person ohne Anrede bekommt nicht die des Kunden, die kann jemand anderen meinen. Der Name zählt nie;
  * „Frau“ oder „Herr“ im Namen sagen nichts über die gewünschte Anrede. Editor und Server setzen denselben Wert ein.
  */
-export function anredeVon(ansprechpartner: MitAnrede | null | undefined, kunde?: MitAnrede | null): string {
-  return (ansprechpartner ?? kunde)?.anrede?.trim() || ANREDE_STANDARD;
+export function anredeVon(ansprechpartner: MitAnrede | null | undefined, kunde?: MitAnrede | null, sprache: Belegsprache = "de"): string {
+  return anredeText(ansprechpartner ?? kunde, sprache) || ANREDE_STANDARD;
 }
 
 /** Platzhalter für die Oberfläche (PlaceholderField), in der Reihenfolge der Anzeige */

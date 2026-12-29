@@ -11,9 +11,13 @@ import {
   type UnitLabel,
 } from "@haben/core";
 import { texts } from "@haben/dokumente";
-import { and, asc, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, ne, or, sql, getTableColumns } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { abschlagPasst } from "../../../lib/empfaenger.ts";
 import { referenzWerte } from "../../../lib/referenzen.ts";
+import { laufkundschaftId } from "../stammdaten/index.ts";
+import { empfaengerVon } from "./beleg-empfaenger.ts";
+import { empfaengerAusKaeufer } from "./beleg-zuordnen.ts";
 import { cancelledIds } from "./cancelled-invoices.ts";
 import { effectivePriceMode, type DraftInput, type LineInput } from "./draft-schema.ts";
 import { DRAFT_CHANGED } from "./draft-version.ts";
@@ -21,6 +25,7 @@ import { InvoiceError } from "./invoice-error.ts";
 import { correctionBases } from "./invoice-taxes.ts";
 import type { Invoice, InvoiceLine } from "./invoices.ts";
 import { positionenMitVorgabe } from "./rechnungs-kostenstellen.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /* Abschlagsrechnungen, die eine Schlussrechnung abzieht: offene Abschläge, Abzugspositionen und ihre Prüfung */
 
@@ -55,7 +60,7 @@ export async function deductedElsewhere(abschlagIds: string[], exceptInvoiceId: 
  */
 async function nichtAbgezogene(exceptInvoiceId: string | null, q: Db | Tx) {
   const rows = await q
-    .select()
+    .select({ ...getTableColumns(schema.invoices), kunde: heutigerKontakt(schema.invoices.id, schema.invoices.contactId) })
     .from(schema.invoices)
     .where(
       and(
@@ -77,10 +82,15 @@ async function nichtAbgezogene(exceptInvoiceId: string | null, q: Db | Tx) {
     q,
     open.map((r) => r.id),
   );
+  const laufkundschaft = open.length > 0 ? await laufkundschaftId(q) : null;
+  const zugeordnet = (r: (typeof open)[number]) => r.contactId === laufkundschaft && r.kunde !== laufkundschaft;
   return open.map((r) => ({
     id: r.id,
-    contactId: r.contactId,
+    contactId: r.kunde,
     quoteId: r.quoteId,
+    laufkundschaft: laufkundschaft !== null && r.kunde === laufkundschaft,
+    /** Eigener Empfänger, an den auch die Schlussrechnung geht */
+    empfaenger: zugeordnet(r) ? null : empfaengerAusKaeufer(r.buyer),
     number: r.number!,
     issueDate: r.issueDate,
     advanceType: r.advanceType,
@@ -157,11 +167,12 @@ export async function abschlagLinks(invoiceId: string) {
 /** Prüft die gewählten Abschlagsrechnungen; leere Liste = in Ordnung. `chosen` steht wie im Editor nach Datum und Nummer */
 export async function deductionProblems(
   invoiceId: string | null,
-  input: Pick<DraftInput, "contactId" | "deducts" | "taxTreatment" | "taxDetails" | "currency">,
+  input: Pick<DraftInput, "contactId" | "quoteId" | "empfaenger" | "deducts" | "taxTreatment" | "taxDetails" | "currency">,
   q: Db | Tx = db,
 ) {
   const ids = [...new Set(input.deducts ?? [])];
   const open = await nichtAbgezogene(invoiceId, q);
+  const empfaenger = input.empfaenger === undefined && invoiceId ? await empfaengerVon({ invoiceId }, q) : (input.empfaenger ?? null);
   const problems: string[] = [];
   const chosen: OpenAbschlag[] = [];
   for (const id of ids) {
@@ -175,7 +186,7 @@ export async function deductionProblems(
           : `Abschlagsrechnung ${row?.number ?? id} ist nicht festgeschrieben oder storniert`,
       );
     } else if (abschlag.rates.length === 0) problems.push(`Abschlagsrechnung ${abschlag.number} ist vollständig berichtigt, es bleibt nichts abzuziehen`);
-    else if (abschlag.contactId !== input.contactId) problems.push(`Abschlagsrechnung ${abschlag.number} gehört zu einem anderen Kunden`);
+    else if (!abschlagPasst(abschlag, { ...input, empfaenger })) problems.push(`Abschlagsrechnung ${abschlag.number} gehört zu einem anderen Kunden`);
     // Beträge in verschiedenen Währungen lassen sich nicht gegeneinander abziehen (#516)
     else if (abschlag.currency !== (input.currency ?? "EUR")) problems.push(`Abschlagsrechnung ${abschlag.number} steht in einer anderen Währung`);
     else if (abschlag.taxTreatment !== (input.taxTreatment ?? "regulaer"))
@@ -264,8 +275,8 @@ export async function abzugVeraltet(invoice: Invoice, lines: readonly InvoiceLin
 
 /** Prüft die Abzüge einer gespeicherten Schlussrechnung vor dem Festschreiben; leere Liste = in Ordnung */
 export async function storedDeductionProblems(invoice: Invoice, lines: readonly InvoiceLine[], q: Db | Tx = db): Promise<string[]> {
-  const { contactId, taxTreatment, taxDetails, currency } = invoice;
-  const { problems, chosen } = await deductionProblems(invoice.id, { contactId, deducts: deductionIds(lines), taxTreatment, taxDetails, currency }, q);
+  const { contactId, quoteId, taxTreatment, taxDetails, currency } = invoice;
+  const { problems, chosen } = await deductionProblems(invoice.id, { contactId, quoteId, deducts: deductionIds(lines), taxTreatment, taxDetails, currency }, q);
   const veraltet = veralteteAbzuege(invoice, lines, chosen).map(
     (a) => `Abschlagsrechnung ${a.number} ist inzwischen berichtigt. Speichere den Entwurf neu, damit er den verbliebenen Betrag abzieht`,
   );

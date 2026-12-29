@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
-import { deductedRefs, hasDeliveryNoteLines, InvoiceError, openAbschlaege, type DraftInput, type InvoiceLine } from "../rechnungen/index.ts";
+import { abschlagPasst } from "../../../lib/empfaenger.ts";
+import { deductedRefs, empfaengerVon, hasDeliveryNoteLines, InvoiceError, openAbschlaege, type DraftInput, type InvoiceLine } from "../rechnungen/index.ts";
 import { fail, type ApiResult } from "./http.ts";
 
 /*
@@ -39,9 +40,10 @@ export async function returnedDeduction({ lines, deducts = [] }: Pick<DraftInput
   return problemAt(`lines.${index}`, `Position ${index + 1} ist der Abzug einer Abschlagsrechnung. Den setzt Haben selbst; nenne in lines nur die Leistung.`);
 }
 
-/** Schlussrechnung ohne `deducts`: Der Editor schlägt die offenen Abschläge vor, das Programm muss sie nennen */
-export async function missingDeducts(contactId: string | null): Promise<ApiResult | null> {
-  const open = contactId ? (await openAbschlaege()).filter((abschlag) => abschlag.contactId === contactId) : [];
+/** Schlussrechnung ohne `deducts`: Der Editor schlägt die offenen Abschläge vor, das Programm muss sie nennen; `entwurf` ist der gespeicherte */
+export async function missingDeducts(beleg: Parameters<typeof abschlagPasst>[1], entwurf?: string): Promise<ApiResult | null> {
+  const empfaenger = beleg.empfaenger === undefined && entwurf ? await empfaengerVon({ invoiceId: entwurf }) : beleg.empfaenger;
+  const open = beleg.contactId ? (await openAbschlaege()).filter((abschlag) => abschlagPasst(abschlag, { ...beleg, empfaenger })) : [];
   if (open.length === 0) return null;
   const list = open.map((abschlag) => `${abschlag.number} (ID ${abschlag.id})`).join(", ");
   return problemAt(

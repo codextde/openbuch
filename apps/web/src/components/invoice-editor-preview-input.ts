@@ -68,6 +68,7 @@ export function previewInput(editor: InvoiceEditorModel): ComponentProps<typeof 
     ...(kind === "rechnung" && editor.paymentMethod === "ueberweisung" ? { factoring: editor.factoring } : {}),
     ...references,
     deliveryAddress: deliveryAddressInput(delivery),
+    empfaenger: editor.empfaenger,
     lines: [...parsed.map(({ kost1Id: _kost1, kost2Id: _kost2, ownAccountId: _konto, ...line }) => line), ...deductionPreview],
     discount: discountIssue ? null : discount,
     plan: planIssue ? [] : plan.rows,

@@ -1,15 +1,19 @@
 import type { z } from "zod";
 import { gespeicherteKontaktVorgabe, kontaktBankverbindungen, kontaktwege } from "@haben/core";
 import {
+  alleKontaktangaben,
   contactSchema as contactInputSchema,
   createContact,
   createContactForReference,
   findContactByReference,
   getContact,
+  kontaktangaben,
   listContacts,
+  OHNE_ANGABEN,
   updateContact,
   type Contact,
   type ContactReference,
+  type Kontaktangaben,
 } from "../stammdaten/index.ts";
 import { tagsOfContacts } from "../tags/index.ts";
 import { repeatWhenDraftChanged } from "./draft-changed.ts";
@@ -23,7 +27,7 @@ import { CONTACT_DEFAULTS, contactCreateSchema, contactPatchSchema, contactQuery
 
 type ContactOut = z.output<typeof contactSchema>;
 
-export function contactOut(contact: Contact, baseUrl: string, tags: readonly { name: string }[]): ContactOut {
+export function contactOut(contact: Contact, baseUrl: string, tags: readonly { name: string }[], angaben: Kontaktangaben = OHNE_ANGABEN): ContactOut {
   return {
     id: contact.id,
     kundennummer: contact.kundennummer,
@@ -56,7 +60,10 @@ export function contactOut(contact: Contact, baseUrl: string, tags: readonly { n
     taxExemption: contact.taxExemption,
     eInvoiceExemption: contact.eInvoiceExemption,
     paymentReminders: contact.paymentReminders,
-    lieferanschriften: contact.lieferanschriften.map((address) => ({ adresszusatz: "", ...address })),
+    lieferanschriften: contact.lieferanschriften.map((address) => ({ adresszusatz: "", bezeichnung: "", art: "lieferung", email: "", gln: "", ...address })),
+    person: angaben.person,
+    steuernummer: angaben.steuernummer,
+    gln: angaben.gln,
     tags: tags.map((tag) => tag.name),
     externalSource: contact.externalSource,
     externalId: contact.externalId,
@@ -102,7 +109,7 @@ function inputOf(contact: Contact) {
 /** Ein Kontakt samt seiner Tags für die Antwort */
 async function contactWithTags(contact: Contact, baseUrl: string): Promise<ContactOut> {
   const tags = await tagsOfContacts([contact.id]);
-  return contactOut(contact, baseUrl, tags.get(contact.id) ?? []);
+  return contactOut(contact, baseUrl, tags.get(contact.id) ?? [], await kontaktangaben(contact.id));
 }
 
 const matches = (contact: Contact, needle: string) =>
@@ -121,7 +128,8 @@ export async function listContactsHandler(request: ApiRequest): Promise<ApiResul
   );
   const shown = all.slice(offset, offset + limit);
   const tags = await tagsOfContacts(shown.map((c) => c.id));
-  return ok({ data: shown.map((c) => contactOut(c, request.baseUrl, tags.get(c.id) ?? [])), total: all.length, limit, offset });
+  const angaben = await alleKontaktangaben();
+  return ok({ data: shown.map((c) => contactOut(c, request.baseUrl, tags.get(c.id) ?? [], angaben.get(c.id))), total: all.length, limit, offset });
 }
 
 export async function getContactHandler(request: ApiRequest): Promise<ApiResult> {

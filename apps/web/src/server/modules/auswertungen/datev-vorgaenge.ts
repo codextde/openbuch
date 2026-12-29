@@ -1,6 +1,7 @@
 import type { PersonenkontoBezug } from "@haben/import";
 import { inArray, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { datevDebitor, datevKreditor } from "../../db/openbuch/kontakte.ts";
 
 /*
  * Zu welcher Rechnung bzw. welchem Beleg eine Buchung gehört, für den DATEV-Export: Rechnungen, Belege und die Freigabe
@@ -112,7 +113,7 @@ async function sources(invoiceIds: string[], documentIds: string[]): Promise<Map
         .select({
           id: schema.invoices.id,
           number: schema.invoices.number,
-          contactId: schema.invoices.contactId,
+          contactId: datevDebitor,
           inEroeffnung: sql<boolean>`${schema.invoices.lexofficeVoucherId} is not null and not exists (select 1 from journal_entries j where j.source_type = 'invoice' and j.source_id = ${schema.invoices.id})`,
         })
         .from(schema.invoices)
@@ -124,7 +125,7 @@ async function sources(invoiceIds: string[], documentIds: string[]): Promise<Map
           id: schema.documents.id,
           number: schema.documents.invoiceNumber,
           filename: schema.documents.filename,
-          contactId: schema.documents.supplierContactId,
+          contactId: datevKreditor,
           inEroeffnung: sql<boolean>`${schema.documents.lexofficeVoucherId} is not null and not exists (select 1 from journal_entries j where j.source_type = 'document' and j.source_id = ${schema.documents.id})`,
         })
         .from(schema.documents)
