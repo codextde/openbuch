@@ -89,7 +89,7 @@ function useDialogBuchung(onNotice: Props["onNotice"], onClose: () => void) {
   const buche = (work: () => Promise<string>) =>
     void run(async () => {
       const text = await work();
-      await router.invalidate();
+      await router.invalidate({ sync: true });
       onClose();
       onNotice({ tone: "ok", text });
     });

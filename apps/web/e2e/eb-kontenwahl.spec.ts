@@ -72,6 +72,8 @@ async function punkt(z: Locator, name: string): Promise<Locator> {
 async function anmelden() {
   await gehe(page, "/bank");
   await bankVerbinden(page, "Online-Banking über Enable Banking (PSD2)");
+  // Die Liste der Banken lädt nach; vorher fragt „Weiter zur Bank“ nur nach der Bank
+  await page.getByLabel("Bank", { exact: true }).selectOption("Testbank");
   await page.getByRole("button", { name: "Weiter zur Bank" }).click();
   await page.getByRole("link", { name: "Freigeben" }).click();
   await page.waitForURL(/\/bank\?.*wahl=/);
@@ -94,7 +96,7 @@ test("Nach der Freigabe bei der Bank: Konten wählen, nur die gewählten legt Ha
   // Alle vorgewählt; der Name aus product, details oder name der Bank
   await expect(wahl().getByRole("group", { name: "Konten bei Testbank" })).toBeVisible();
   for (const name of ["Girokonto …9890", "Tagesgeld …2051", "Rücklage …6199"]) await expect(konto(name)).toBeChecked();
-  await expect(wahl()).toContainText("1 Konten ohne IBAN (z. B. Kreditkarten) werden nicht abgerufen.");
+  await expect(wahl()).toContainText("1 Konten ohne IBAN und Kartennummer werden nicht abgerufen.");
   await expect(wahl()).toContainText("einschränken kannst du sie nur bei der Bank");
   // Bis zur Wahl ruft Haben nichts ab
   expect(api.anfragen.filter((a) => a.startsWith("Umsätze"))).toEqual([]);

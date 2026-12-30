@@ -37,7 +37,7 @@ export function RechteDialog({
     event.preventDefault();
     void run(async () => {
       const { geaendert } = await change({ data: { userId: konto.id, role, rechte: wahl.rechte } });
-      await router.invalidate();
+      await router.invalidate({ sync: true });
       onDone(geaendert ? `Rechte von ${konto.name} geändert. Laufende Sitzungen sind beendet.` : `Die Rechte von ${konto.name} bleiben, wie sie waren.`);
     });
   }

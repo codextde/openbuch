@@ -13,7 +13,8 @@ import { SelfBillingDetails, SelfBillingLines } from "./-gutschrift-karten.tsx";
 import { useSelfBilling } from "./-gutschrift-zustand.ts";
 
 export const Route = createFileRoute("/_app/rechnungen/gutschrift")({
-  loader: () => getNewSelfBilling(),
+  // Erst mit den Steuernummern der letzten Gutschriften: Aus dem Cache fehlte die gerade festgeschriebene, und das Feld bliebe leer
+  loader: { handler: () => getNewSelfBilling(), staleReloadMode: "blocking" },
   head: () => ({ meta: [{ title: tabTitel("Gutschrift an Lieferanten") }] }),
   component: SelfBillingPage,
 });

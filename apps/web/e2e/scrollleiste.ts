@@ -1,4 +1,21 @@
-import { chromium, expect, type Page, test } from "@playwright/test";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { chromium, expect, type LaunchOptions, type Page, test } from "@playwright/test";
+
+/**
+ * Startoptionen für ein Chromium, dessen Scrollleiste Platz braucht. macOS legt sie je nach Eingabegerät über den Inhalt;
+ * „Rollbalken immer einblenden“ gilt auch als Argument im Aufruf. Playwright weist Argumente ohne „-“ ab, deshalb dort ein
+ * kleines Startskript.
+ */
+export function mitKlassischerLeiste(optionen: LaunchOptions = {}): LaunchOptions {
+  const klassisch: LaunchOptions = { ...optionen, ignoreDefaultArgs: ["--hide-scrollbars"] };
+  if (process.platform !== "darwin") return klassisch;
+  const skript = join(mkdtempSync(join(tmpdir(), "haben-e2e-chromium-")), "chromium.sh");
+  const programm = optionen.executablePath ?? chromium.executablePath();
+  writeFileSync(skript, `#!/bin/sh\nexec "${programm}" -AppleShowScrollBars Always "$@"\n`, { mode: 0o755 });
+  return { ...klassisch, executablePath: skript };
+}
 
 /**
  * Klassische Scrollleiste (Windows, Linux, macOS mit „Rollbalken immer anzeigen“, #1152): Playwright blendet Scrollleisten
@@ -7,7 +24,7 @@ import { chromium, expect, type Page, test } from "@playwright/test";
  * Angemeldet wie die übergebene Seite.
  */
 export async function mitScrollleiste(angemeldet: Page, baseURL: string | undefined, viewport: { width: number; height: number }) {
-  const browser = await chromium.launch({ ...test.info().project.use.launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  const browser = await chromium.launch(mitKlassischerLeiste(test.info().project.use.launchOptions));
   const context = await browser.newContext({ baseURL, viewport, storageState: await angemeldet.context().storageState() });
   const seite = await context.newPage();
   return {
