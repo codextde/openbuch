@@ -55,16 +55,16 @@ const RECHENGROESSEN_2026 = `Sozialversicherungsrechengrößen-Verordnung 2026 v
 const RECHENGROESSEN_2027 = "Sozialversicherungsrechengrößen-Verordnung 2027, BGBl. 2026 I Nr. 387 (https://www.recht.bund.de/bgbl/1/2026/387/VO.html)";
 const BMAS_2027 =
   "BMAS vom 21.12.2026, „Das ändert sich im neuen Jahr“ (https://www.bmas.de/DE/Service/Presse/Pressemitteilungen/2026/das-aendert-sich-im-neuen-jahr.html)";
-const PNOG = "Pflegeneuordnungsgesetz, BR-Drs. 727/26 (https://dserver.bundestag.de/brd/2026/0727-26.pdf), vom Bundesrat am 18.12.2026 gebilligt";
+const PNOG = "Pflegeneuordnungsgesetz vom 22.12.2026, BGBl. 2026 I Nr. 438 (https://www.recht.bund.de/bgbl/1/2026/438/VO.html)";
 
 /**
  * Stand der Pflegereform für 2027 und die einzige Stelle zum Umschalten: „erwartet“ rechnet mit ihr und nennt ihre Werte
  * vorläufig, „verkuendet“ rechnet gleich und lässt den Hinweis weg, „entfallen“ rechnet nach geltendem Recht. Der
  * Wechsel auf „entfallen“ gibt den Werten eine neue Fassung, damit schon festgeschriebene Monate auffallen.
  */
-const PFLEGEREFORM_2027 = "erwartet" as "erwartet" | "verkuendet" | "entfallen";
+const PFLEGEREFORM_2027 = "verkuendet" as "erwartet" | "verkuendet" | "entfallen";
 const MIT_REFORM = PFLEGEREFORM_2027 !== "entfallen";
-const REFORM_STAND = { erwartet: ", am 29.12.2026 noch nicht im Bundesgesetzblatt", verkuendet: "", entfallen: ", 2027 nicht in Kraft" }[PFLEGEREFORM_2027];
+const REFORM_STAND = { erwartet: ", noch nicht im Bundesgesetzblatt", verkuendet: "", entfallen: ", 2027 nicht in Kraft" }[PFLEGEREFORM_2027];
 /** Fassung der Werte 2027 (`SvJahr.version`) */
 export const FASSUNG_2027 = MIT_REFORM ? "2027-1" : "2027-2";
 
@@ -131,17 +131,17 @@ const SV_BESCHAEFTIGT: Readonly<Record<number, SvBeschaeftigtJahr>> = {
     },
     quellen: {
       bbgKv: `${RECHENGROESSEN_2027}: 76.500 € im Jahr, 6.375 € im Monat`,
-      bbgPv: `${PNOG}${REFORM_STAND}: Grenze der Krankenversicherung, 6.375 €. Ohne das Gesetz sind es 6.075 €`,
+      bbgPv: `§ 55 Abs. 2 SGB XI, ${PNOG}, Art. 1 Nr. 47 Buchst. b${REFORM_STAND}: Grenze der Krankenversicherung, 6.375 €. Ohne das Gesetz sind es 6.075 €`,
       bbgRvAv: `${RECHENGROESSEN_2027}: 106.200 € im Jahr, 8.850 € im Monat`,
       jaeg: `${RECHENGROESSEN_2027}: 84.150 € im Jahr (§ 6 Abs. 6 SGB V, ${GII}/sgb_5/__6.html)`,
       jaegPrivatVor2027: `${RECHENGROESSEN_2027}, § 2 Abs. 3: 80.550 € im Jahr (§ 6 Abs. 8 SGB V)`,
       kv: `§ 241 SGB V: 14,6 % (${GII}/sgb_5/__241.html)`,
       kvZusatzDurchschnitt:
         "BMG, „Zusatzbeitragssatz für 2027 festgelegt“: 2,9 % (https://www.bundesgesundheitsministerium.de/presse/pressemitteilungen/zusatzbeitragssatz-gkv-2027-festgelegt)",
-      pv: `§ 55 Abs. 1 SGB XI mit § 1 Pflege-Beitragssatz-Anpassungsverordnung 2025: weiter 3,6 % (${GII}/pbav_2025/__1.html)`,
+      pv: `§ 55 Abs. 1 Satz 1 SGB XI, ${PNOG}, Art. 1 Nr. 47 Buchst. a: 3,6 %`,
       pvAnSachsen: `§ 58 Abs. 3 SGB XI (${GII}/sgb_11/__58.html): 2,3 % wie 2026`,
       pvAgSachsen: `§ 58 Abs. 3 SGB XI (${GII}/sgb_11/__58.html): 1,3 % wie 2026`,
-      pvZuschlagKinderlos: `${PNOG}, Art. 1 Nr. 47${REFORM_STAND}: 0,9 Beitragssatzpunkte ab 1.1.2027 statt 0,6`,
+      pvZuschlagKinderlos: `§ 55 Abs. 3 Satz 1 SGB XI, ${PNOG}, Art. 1 Nr. 47 Buchst. c${REFORM_STAND}: 0,9 Beitragssatzpunkte ab 1.1.2027 statt 0,6`,
       pvAbschlagJeKind: `§ 55 Abs. 3 Satz 4 SGB XI: 0,25 Beitragssatzpunkte (${GII}/sgb_11/__55.html)`,
       pvAbschlaegeHoechstens: `§ 55 Abs. 3 Satz 4 SGB XI: zweites bis fünftes Kind (${GII}/sgb_11/__55.html)`,
       av: `§ 341 Abs. 2 SGB III: 2,6 % (${GII}/sgb_3/__341.html)`,

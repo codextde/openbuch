@@ -255,7 +255,9 @@ describe("Jahre", () => {
   it("hat Werte für 2026 und 2027; 2025 rechnet nur Minijob und Geschäftsführer", () => {
     expect(svBeschaeftigtJahr(2025)).toBeNull();
     expect(sozialversicherung(2025, ANGESTELLT)).toMatchObject({ ok: false });
-    expect(Object.keys(svBeschaeftigtJahr(2027)!.vorlaeufig ?? {}).sort()).toEqual(["bbgPv", "pvZuschlagKinderlos"]);
+    // § 55 SGB XI in der Fassung des BGBl. 2026 I Nr. 438 ist verkündet
+    expect(svBeschaeftigtJahr(2027)!.vorlaeufig).toBeUndefined();
+    expect(svBeschaeftigtJahr(2027)!.werte).toMatchObject({ pv: 360, pvZuschlagKinderlos: 90, bbgPv: 6375_00 });
   });
 
   it.each([2026, 2027])("Faktor F %i ist der Zähler geteilt durch den Gesamtsozialversicherungsbeitrag (§ 20 Abs. 2a SGB IV)", (jahr) => {
