@@ -92,11 +92,17 @@ export async function lohnZahlungen(year: number, month: number): Promise<{ abre
 export const lohnTransferSchema = z.object({
   bankAccountId: z.uuid(),
   executionDate: z.iso.date(),
-  payslipIds: z
-    .array(z.uuid())
+  abrechnungen: z
+    .array(
+      z.object({
+        payslipId: z.uuid(),
+        /** Die angezeigte IBAN: Hat sie sich seither geändert, entsteht keine Datei */
+        iban: z.string(),
+      }),
+    )
     .min(1, "Keine Abrechnung ausgewählt")
     .max(500)
-    .refine((ids) => new Set(ids).size === ids.length, "Eine Abrechnung ist doppelt ausgewählt"),
+    .refine((liste) => new Set(liste.map((a) => a.payslipId)).size === liste.length, "Eine Abrechnung ist doppelt ausgewählt"),
   /** Dass es für einen dieser Löhne schon eine Überweisung gibt, stand beim Auswählen dabei */
   trotzdem: z.boolean().optional(),
 });
@@ -168,11 +174,11 @@ export async function createLohnTransfer(
   vorher?: (tx: Tx, planned: readonly GeplanteLohnzahlung[]) => Promise<void>,
 ): Promise<{ id: string; filename: string }> {
   const auftrag = await auftraggeber(input.bankAccountId, input.executionDate, now);
-  const planned = await lohnzahlungenPlanen(input.payslipIds);
+  const planned = await lohnzahlungenPlanen(input.abrechnungen.map((a) => a.payslipId));
   return schreibeUeberweisungsdatei(
     actor,
     auftrag,
-    planned.map((p) => p.transaction),
+    planned.map(({ transaction }, i) => ({ name: transaction.creditor.name, transaction, gesehen: { iban: input.abrechnungen[i]!.iban } })),
     now,
     (tx, transferId) => lohnpositionenSpeichern(tx, transferId, planned),
     vorher && ((tx) => vorher(tx, planned)),

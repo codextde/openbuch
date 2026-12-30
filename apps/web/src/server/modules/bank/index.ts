@@ -164,13 +164,12 @@ export {
   type LohnTransferInput,
   type LohnZahlung,
 } from "./lohn-transfers.ts";
-export { auftraggeber, newId, schreibeUeberweisungsdatei, ueberweisungsdatei, ueberweisungsdateiFesthalten } from "./sepa-datei.ts";
+export { abweichungen, auftraggeber, newId, schreibeUeberweisungsdatei, ueberweisungsdatei, ueberweisungsdateiFesthalten, type Zahlung } from "./sepa-datei.ts";
 export {
   assertZieleGelten,
   belegpositionenSpeichern,
   belegzahlungenPlanen,
   createSepaTransfer,
-  type GeplanteBelegzahlung,
   documentSepaTransfers,
   listSepaTransfers,
   sepaTransferFile,
@@ -178,6 +177,7 @@ export {
   type SepaTransferInput,
   type TransferCandidate,
 } from "./sepa-transfers.ts";
+export { type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/belegzahlung.ts";
 export { belegGirocode, belegGirocodeFuer, type BelegGirocode, type GirocodeVariante } from "./beleg-girocode.ts";
 export {
   cashInvoiceCandidates,
@@ -300,7 +300,7 @@ export { abgerufeneZeitraeume } from "./abgerufene-zeitraeume.ts";
 export { freigabenBis, type StockenderAbruf, stockendeAbrufe } from "./abruf-stockt.ts";
 export { abrufbaresKonto, keineExterneQuelle, keineExterneQuelleFuerAbruf } from "./abruf-bindung.ts";
 export { runExistingDuplicateCheck } from "./duplicate-scan.ts";
-export { gezahlteSteuern, letzteVorauszahlungen } from "./gezahlte-steuern.ts";
+export { gezahlteSteuern, gezahltJeTermin, letzteVorauszahlungen } from "./gezahlte-steuern.ts";
 
 export { kontoStandAm } from "./kontostand.ts";
 export { insertAllocation } from "./settlement-store.ts";

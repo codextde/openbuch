@@ -141,7 +141,7 @@ async function vorbereiten(neu: Neu) {
   const mitTermin = art === "termin" || art === "sammler_termin";
   const datei = ueberweisungsdatei(
     { ...konto, debtor: { ...konto.debtor, bic: bic ?? undefined } },
-    positionen.map((p) => ({ ...p.transaction, executionDate: mitTermin ? datum : OHNE_TERMIN })),
+    positionen.map((p) => ({ ...p, transaction: { ...p.transaction, executionDate: mitTermin ? datum : OHNE_TERMIN } })),
     now,
     { batchBooking: positionen.length === 1 ? null : konto.sammelbuchung, instant: art === "echtzeit" || art === "sammler_echtzeit" },
   );

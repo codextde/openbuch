@@ -21,6 +21,8 @@ test("der Programmname wird ersetzt, das Haben der Buchführung bleibt", () => {
     "Haben (Eingänge)",
     "Soll an Haben auf frei gewählten Konten",
     "zu jedem Konto Soll, Haben und Saldo",
+    "Unter „Haben“ steht ",
+    " noch Eingang (etwa CRDT, H, Haben).",
     "Umsatz im Haben",
     "Guthaben",
     "X-Haben-Hinweis",

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
 import {
   actor,
@@ -11,6 +11,16 @@ import {
   umgebung,
 } from "../auswertungen/test-korrektur-ausbuchung.ts";
 import { testDatabaseUrl } from "../../test-db.ts";
+
+// Heute weist korrektur-grenzen.ts einen Satz, den die Rechnung nicht hat, beim Festschreiben ab. Ältere Bestände können ihn haben.
+const altbestand = vi.hoisted(() => ({ aktiv: false }));
+vi.mock("../rechnungen/openbuch/korrektur-grenzen.ts", async (original) => {
+  const echt = await original<typeof import("../rechnungen/openbuch/korrektur-grenzen.ts")>();
+  return { ...echt, satzProblem: (...a: Parameters<typeof echt.satzProblem>) => (altbestand.aktiv ? null : echt.satzProblem(...a)) };
+});
+afterEach(() => {
+  altbestand.aktiv = false;
+});
 
 /*
  * Ausbuchen nach einer Rechnungskorrektur (#2136): Skonto und Forderungsausfall dürfen zusammen höchstens den Bruttostand
@@ -97,6 +107,8 @@ describe.skipIf(!testDatabaseUrl)("Ausbuchen nach einer Rechnungskorrektur (Post
 
   it("eine Korrektur mit einem Satz, den die Rechnung nicht hat: Ausbuchen abgewiesen, wie Skonto nach Korrektur im Bankabgleich", async () => {
     const r = await rechnung(u, [{ netto: 10_000, satz: 1900 }]);
+    await expect(korrektur(u, r.id, [{ netto: -1_000, satz: 700 }], { datum: "2026-09-10" })).rejects.toThrow(/zum Steuersatz 7 % unter 0/);
+    altbestand.aktiv = true;
     await korrektur(u, r.id, [{ netto: -1_000, satz: 700 }], { datum: "2026-09-10" });
     await expect(u.bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: r.id, date: "2026-10-15" })).rejects.toThrow(/Steuersatz/);
     expect(await ausgebucht(r.id)).toBe(0);

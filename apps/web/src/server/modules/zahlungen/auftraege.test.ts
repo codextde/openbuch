@@ -144,7 +144,8 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen an die Bank senden (Postgres, 
     const zeile = async () => (await u.z.vorbereiteteZahlungen(now)).find((x) => x.art === "lohn");
     const erste = await u.lohnabrechnung();
     expect(await zeile()).toMatchObject({ key: `lohn:${erste}`, betrag: 500_00, problem: null });
-    const datei = (payslipId: string) => u.z.lohndateiErzeugen(ACTOR, { payslipIds: [payslipId], bankAccountId: u.konto, executionDate: "2026-10-28" }, now);
+    const datei = (payslipId: string) =>
+      u.z.lohndateiErzeugen(ACTOR, { abrechnungen: [{ payslipId, iban: ANNA }], bankAccountId: u.konto, executionDate: "2026-10-28" }, now);
     const senden = async (payslipId: string) =>
       u.z.auftraegeAnlegen(ACTOR, await u.eingabe([`lohn:${payslipId}`], { executionDate: "2026-10-28", trotzdem: true }, now), now);
     await senden(erste);

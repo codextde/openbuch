@@ -10,6 +10,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { Status } from "../../components/Status.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
+import { firmaImFormular } from "../../routes/_app/belege/-beleg-vorsteuer.ts";
 import type { getDocumentDetail } from "../../server/functions/documents.ts";
 import { pruefeAmtlichFn, setOhneVorsteuer } from "../../server/functions/openbuch-belege.ts";
 import type { Korrektur } from "./Korrektur.tsx";
@@ -154,7 +155,7 @@ function Vorsteuer({ data, inhaber, dirty }: { data: Detail; inhaber: boolean; d
   const { busy, notice, run } = useAction();
   const { document: doc } = data;
   const fehlt = data.openbuch.eRechnung?.befunde.some((b) => b.vorsteuer && b.stufe === "fehler") ?? false;
-  if (!fehlt || doc.lockedAt || doc.abgelegtAm || doc.reverseCharge || data.kleinunternehmer || data.ohneVorsteuerabzug) return null;
+  if (!fehlt || doc.lockedAt || doc.abgelegtAm || doc.reverseCharge || firmaImFormular(data, doc).kleinunternehmer || data.ohneVorsteuerabzug) return null;
   const ohne = doc.vorsteuerAnteil === 0;
   const umschalten = () =>
     void run(async () => {

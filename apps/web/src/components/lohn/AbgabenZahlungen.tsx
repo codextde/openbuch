@@ -124,7 +124,8 @@ export function AbgabenZahlungen(props: { monat: { year: number; month: number; 
     const ok = await run(async () => {
       created.file = await create({
         data: {
-          ...{ bankAccountId, executionDate, year: monat.year, month: monat.month, gegenstaende: chosen.map((a) => a.gegenstand) },
+          ...{ bankAccountId, executionDate, year: monat.year, month: monat.month },
+          abgaben: chosen.map(({ gegenstand, iban, offen }) => ({ gegenstand, iban, betrag: offen })),
           trotzdem: chosen.some((a) => a.vorbereitet),
         },
       });

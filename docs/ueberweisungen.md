@@ -101,6 +101,7 @@ Hat das Finanzamt oder die Gemeinde kein Lastschriftmandat von dir, stellst du d
 | Gewerbesteuer | 45 Tage vor dem Termin | 15. Februar, Mai, August, November (§ 19 GewStG) | mit dem Kassenzeichen der Gemeinde |
 
 - **Beträge der Vorauszahlungen** stehen im Vorauszahlungsbescheid. OpenBuch belegt sie mit der letzten zugeordneten Zahlung vor; ohne Betrag bereitet es nichts vor. Kommt ein neuer Bescheid, änderst du sie hier.
+- **Teilzahlungen:** Ordnest du zu einem Termin weniger zu, als fällig ist, steht der Rest wieder in der Liste. Eine Zahlung zählt für den Termin, der höchstens 30 Tage danach kommt, sonst für den letzten davor. Eine Zahlung im Januar für den Dezember ordnest du dem alten Jahr zu.
 - **Ausführungstag** ist der Bankarbeitstag vor der Fälligkeit. Die Steuer ist erst entrichtet, wenn sie dem Finanzamt gutgeschrieben ist (§ 224 Abs. 2 Nr. 2 AO).
 - **GiroCode** im Menü der Zeile zeigt dieselbe Überweisung zum Scannen mit der Banking-App, ebenso die Seite der [Voranmeldung](umsatzsteuer-zahlung.md).
 - **Bezahlt** ist sie, wenn du die Abbuchung im Bankabgleich zuordnest. Erstattungen überweist das Finanzamt auf das Konto, das es von dir kennt.

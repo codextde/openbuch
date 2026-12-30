@@ -491,7 +491,8 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
   it("eine Lohndatei geht nicht an eine gesperrte IBAN und nicht neben einem Auftrag her, auch nicht zugleich", async () => {
     const now = new Date("2026-10-28T08:00:00Z");
     const lohn = await u.lohnabrechnung();
-    const datei = () => u.z.lohndateiErzeugen(ACTOR, { payslipIds: [lohn], bankAccountId: u.konto, executionDate: "2026-10-28" }, now);
+    const datei = () =>
+      u.z.lohndateiErzeugen(ACTOR, { abrechnungen: [{ payslipId: lohn, iban: ANNA }], bankAccountId: u.konto, executionDate: "2026-10-28" }, now);
     const eingabe = await u.eingabe([`lohn:${lohn}`], { executionDate: "2026-10-28" }, now);
     await u.z.sperren(ACTOR, { iban: ANNA, grund: "" });
     await expect(datei()).rejects.toThrow("Sperrliste");

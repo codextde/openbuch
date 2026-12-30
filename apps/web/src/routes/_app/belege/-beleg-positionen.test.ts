@@ -440,6 +440,7 @@ describe("Ansage nach dem Verschieben (TDD-Review #2463)", () => {
         positionHints: {},
         lautBeleg: null,
         issues: [],
+        kleinunternehmerStand: { aenderungen: [], aktuell: false },
         cancellation: null,
         cancellationIssues: [],
       } as unknown as Parameters<typeof Positionen>[0]["data"];

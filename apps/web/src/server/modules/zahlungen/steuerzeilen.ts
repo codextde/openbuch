@@ -1,10 +1,15 @@
 import {
   addDays,
+  formatEuro,
   offeneVorauszahlungstermine,
   periodLabel,
+  restVorauszahlung,
   sondervorauszahlungTermin,
   STEUERARTEN,
+  type Steuerart,
   steuerAusfuehrung,
+  VORAUSZAHLUNG_TEILE,
+  zahlfenster,
   zweckSondervorauszahlung,
   zweckUmsatzsteuer,
   zahlungenUmhaengen,
@@ -13,7 +18,7 @@ import {
 } from "@haben/core";
 import { inArray, sql } from "drizzle-orm";
 import { db, type Db, type Tx } from "../../db/index.ts";
-import { letzteVorauszahlungen } from "../bank/index.ts";
+import { gezahltJeTermin, letzteVorauszahlungen } from "../bank/index.ts";
 import { angemeldeteSondervorauszahlungen } from "../liquiditaet/index.ts";
 import { type Company, loadCompany, loadFrequencies } from "../stammdaten/index.ts";
 import { ersetzteZeitraeume, ustvaPosten } from "../umsatzsteuer/index.ts";
@@ -40,6 +45,8 @@ interface Steuerposten {
   titel: string;
   faellig: string;
   betrag: Cents;
+  /** Schon gezahlt; `betrag` ist dann der Rest */
+  gezahlt?: Cents;
   zweck: string;
   weg: Steuerweg;
 }
@@ -60,7 +67,7 @@ async function umsatzsteuer(weg: Steuerweg): Promise<Steuerposten[]> {
 
 async function sondervorauszahlungen(weg: Steuerweg, company: Company, heute: string): Promise<Steuerposten[]> {
   const [angemeldet, frequencies] = await Promise.all([angemeldeteSondervorauszahlungen(heute), loadFrequencies()]);
-  return angemeldet.flatMap(({ jahr, betrag }) => {
+  return angemeldet.flatMap(({ jahr, betrag, gezahlt }) => {
     const faellig = sondervorauszahlungTermin(frequencies, jahr, company.bundesland, company.foundedOn)?.datum;
     if (!faellig || faellig < weg.ab) return [];
     return [
@@ -69,6 +76,7 @@ async function sondervorauszahlungen(weg: Steuerweg, company: Company, heute: st
         titel: `Umsatzsteuer-Sondervorauszahlung ${jahr}`,
         faellig,
         betrag,
+        gezahlt,
         zweck: zweckSondervorauszahlung(weg.kennung, jahr),
         weg,
       },
@@ -78,31 +86,39 @@ async function sondervorauszahlungen(weg: Steuerweg, company: Company, heute: st
 
 /** `seit`: ab diesem Termin, auch wenn er schon lange vorbei ist */
 async function vorauszahlungen(wege: ReadonlyMap<string, Steuerweg>, company: Company, heute: string, seit: string): Promise<Steuerposten[]> {
+  const { bundesland } = company;
   const zahlungen = await letzteVorauszahlungen(heute);
-  return (["est", "kst", "gewst"] as const).flatMap((art) => {
-    const weg = wege.get(art);
-    if (!weg) return [];
-    const betrag = { steuer: weg.betrag, soli: weg.soli, kist: weg.kist };
-    const summe = betrag.steuer + betrag.soli + betrag.kist;
-    if (summe === 0) return [];
-    const letzte = zahlungen.find((z) => z.art === art)?.datum;
-    const von = [weg.ab, seit].sort()[1]!;
-    const termine = offeneVorauszahlungstermine({
-      art,
-      von,
-      bis: addDays(heute, VORLAUF_TAGE),
-      bundesland: company.bundesland,
-      bezahltBis: letzte ? addDays(letzte, DECKT_TAGE) : null,
-    });
-    return termine.map((faellig) => ({
-      schluessel: `${art}:${faellig}`,
-      titel: `${STEUERARTEN[art]}-Vorauszahlung`,
-      faellig,
-      betrag: summe,
-      zweck: zweckVorauszahlung(art, weg.kennung, faellig, betrag),
-      weg,
-    }));
-  });
+  const jeSteuer = await Promise.all(
+    (["est", "kst", "gewst"] as const).map(async (art) => {
+      const weg = wege.get(art);
+      if (!weg) return [];
+      const letzte = zahlungen.find((z) => z.art === art)?.datum;
+      const von = [weg.ab, seit].sort()[1]!;
+      const bis = addDays(heute, VORLAUF_TAGE);
+      const ungezahlt = offeneVorauszahlungstermine({ art, von, bis, bundesland, bezahltBis: letzte ? addDays(letzte, DECKT_TAGE) : null });
+      const termine = offeneVorauszahlungstermine({ art, von, bis, bundesland, bezahltBis: null });
+      const gezahlt = await gezahltJeTermin(termine.map((termin) => ({ termin, ...zahlfenster(art, termin, bundesland) })));
+      return termine.flatMap((faellig) => {
+        const zum = (teil: Steuerart | null) => gezahlt.get(`${faellig}:${teil}`) ?? 0;
+        const { steuer, soli, kist } = VORAUSZAHLUNG_TEILE[art];
+        const schon = { steuer: zum(steuer), soli: zum(soli), kist: zum(kist) };
+        const summe = schon.steuer + schon.soli + schon.kist;
+        // Zu diesem Termin ist keine Zahlung da, aber schon eine spätere
+        if (summe === 0 && !ungezahlt.includes(faellig)) return [];
+        const rest = restVorauszahlung({ steuer: weg.betrag, soli: weg.soli, kist: weg.kist }, schon);
+        return {
+          schluessel: `${art}:${faellig}`,
+          titel: `${STEUERARTEN[art]}-Vorauszahlung`,
+          faellig,
+          betrag: rest.steuer + rest.soli + rest.kist,
+          gezahlt: summe,
+          zweck: zweckVorauszahlung(art, weg.kennung, faellig, rest),
+          weg,
+        };
+      });
+    }),
+  );
+  return jeSteuer.flat();
 }
 
 const UST = "ust:";
@@ -174,7 +190,7 @@ export async function steuerzeilen(heute: string, auftrag?: Auftragsinhalt): Pro
     ...anmeldungen.map((p) => ({ ...p, unterwegs: Math.min(aufDemWeg.get(p.schluessel) ?? 0, p.betrag) })),
     ...termine.filter((p) => !erledigt.has(p.schluessel)).map((p) => ({ ...p, unterwegs: 0 })),
   ].filter((p) => p.betrag > p.unterwegs);
-  return offen.map(({ schluessel, titel, faellig, betrag, zweck, weg, unterwegs: schon }) => ({
+  return offen.map(({ schluessel, titel, faellig, betrag, gezahlt = 0, zweck, weg, unterwegs: schon }) => ({
     key: `steuer:${schluessel}`,
     art: "steuer",
     id: null,
@@ -189,7 +205,10 @@ export async function steuerzeilen(heute: string, auftrag?: Auftragsinhalt): Pro
     ausfuehrung: steuerAusfuehrung(faellig, heute),
     betrag: betrag - schon,
     problem: null,
-    hinweise: steuerAusfuehrung(faellig, heute) >= faellig ? [{ text: "Kommt erst nach der Fälligkeit an", ernst: true }] : [],
+    hinweise: [
+      ...(gezahlt > 0 ? [{ text: `${formatEuro(gezahlt)} sind schon gezahlt, hier steht der Rest`, ernst: false }] : []),
+      ...(steuerAusfuehrung(faellig, heute) >= faellig ? [{ text: "Kommt erst nach der Fälligkeit an", ernst: true }] : []),
+    ],
     rueckfragen: [],
     lohn: false,
     seit: addDays(faellig, -ZAHLBAR_AB_TAGE),

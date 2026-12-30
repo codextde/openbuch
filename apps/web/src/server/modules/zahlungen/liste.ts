@@ -6,6 +6,7 @@ import {
   compactIban,
   formatEuro,
   kalenderjahr,
+  type KontaktBankverbindung,
   kontaktBankverbindungen,
   monatsname,
   type SepaAddress,
@@ -18,7 +19,7 @@ import { db, schema } from "../../db/index.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
-import { lohnZahlungen, transferCandidates, type TransferCandidate } from "../bank/index.ts";
+import { IBAN_UNGEPRUEFT, lohnZahlungen, transferCandidates, type TransferCandidate } from "../bank/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { erledigteSchluessel } from "./erledigt.ts";
 import { auftragLaeuft, ueberweisungenJeBeleg, type UeberwiesenerLohn, ueberwieseneLoehne, unterwegs, type UeberweisungPosten } from "./posten.ts";
@@ -221,9 +222,10 @@ async function freieZeilen(rows: Vorbereitete[], heute: string): Promise<Zahlung
     const iban = r.art === "eigen" ? (nach?.iban ?? null) : r.iban;
     // Platzhalter füllt sonst das Formular aus der Vorlage; von Hand getippte gingen ungefüllt an die Bank
     const zweck = zweckAusfuellen(r.zweck, r.faellig ?? heute, heute).slice(0, UEBERWEISUNGSZWECK_MAX);
-    const hat = (liste: readonly { iban: string }[]) => liste.some((x) => compactIban(x.iban) === iban);
-    const bekannt = kontakt ? hat(aktiveBankverbindungen(kontakt)) : true;
-    const inaktiv = !bekannt && hat(kontaktBankverbindungen(kontakt!));
+    const mitDieser = (liste: readonly KontaktBankverbindung[]) => liste.find((x) => compactIban(x.iban) === iban);
+    const verbindung = kontakt && mitDieser(aktiveBankverbindungen(kontakt));
+    const bekannt = !kontakt || verbindung !== undefined;
+    const inaktiv = !bekannt && mitDieser(kontaktBankverbindungen(kontakt!)) !== undefined;
     return {
       key: `${r.art}:${r.id}`,
       art: r.art,
@@ -238,7 +240,7 @@ async function freieZeilen(rows: Vorbereitete[], heute: string): Promise<Zahlung
       faellig: r.faellig,
       ausfuehrung: terminFuer(r.faellig, heute),
       betrag: r.betrag,
-      problem: freiesProblem({ iban, bic: r.bic }, nach, inaktiv, anschrift),
+      problem: freiesProblem({ iban, bic: r.bic }, nach, inaktiv, anschrift) ?? (verbindung?.ausZahlung ? IBAN_UNGEPRUEFT : null),
       hinweise: bekannt ? [] : [{ text: `Im Kontakt ${kontakt?.name} steht diese IBAN nicht`, ernst: true }],
       rueckfragen: [],
       lohn: r.lohn,

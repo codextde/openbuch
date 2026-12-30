@@ -60,13 +60,13 @@ const TABELLEN: Record<Art, string> = {
     Vermerk       weg          weg        weg          offen_4000  weg          -       weg        weg         -        offen_19000
   `,
   est: `
-                  nichts       storniert  neu          berichtigt  teil  betrag       abgebucht  zugeordnet  unklar   abgelehnt
-    Datei         weg          weg        weg          -           weg   weg          weg        weg         -        offen_30000
-    Auftrag       weg          weg        weg          -           weg   weg          weg        weg         weg      offen_30000
-    Termin        weg          weg        weg          -           weg   weg          weg        weg         weg      offen_30000
-    Dauerauftrag  hinweis      weg        hinweis      -           weg   offen_20000  frage      weg         hinweis  offen_30000
-    GiroCode      offen_30000  weg        offen_30000  -           weg   offen_20000  frage      weg         -        -
-    Vermerk       weg          weg        weg          -           weg   weg          weg        weg         -        offen_30000
+                  nichts       storniert  neu          berichtigt  teil         betrag       abgebucht  zugeordnet  unklar   abgelehnt
+    Datei         weg          weg        weg          -           weg          weg          weg        weg         -        offen_30000
+    Auftrag       weg          weg        weg          -           weg          weg          weg        weg         weg      offen_30000
+    Termin        weg          weg        weg          -           weg          weg          weg        weg         weg      offen_30000
+    Dauerauftrag  hinweis      weg        hinweis      -           offen_26000  offen_20000  frage      weg         hinweis  offen_30000
+    GiroCode      offen_30000  weg        offen_30000  -           offen_26000  offen_20000  frage      weg         -        -
+    Vermerk       weg          weg        weg          -           weg          weg          weg        weg         -        offen_30000
   `,
   // neu: dieselbe Überweisung noch einmal vorbereitet; berichtigt: mit anderem Zweck; betrag: mit anderem Betrag
   frei: `
@@ -206,7 +206,7 @@ describe.skipIf(!testDatabaseUrl)("Nichts geht zweimal hinaus: jeder Weg, jedes 
       if (ereignis === "abgelehnt") await nichtHochgeladen(art);
     },
     Lohnseite: async (art, s, ereignis) => {
-      await u.z.lohndateiErzeugen(ACTOR, { payslipIds: [s.id], bankAccountId: u.konto, executionDate: LOHN_AM }, zeitpunkt(art));
+      await u.z.lohndateiErzeugen(ACTOR, { abrechnungen: [{ payslipId: s.id, iban: s.iban }], bankAccountId: u.konto, executionDate: LOHN_AM }, zeitpunkt(art));
       if (ereignis === "abgelehnt") await nichtHochgeladen(art);
     },
     Auftrag: (art, s, ereignis) => auftrag(art, s.key, ereignis),
@@ -346,7 +346,7 @@ describe.skipIf(!testDatabaseUrl)("Nichts geht zweimal hinaus: jeder Weg, jedes 
     if (art === "lohn" && !geht && ausgang !== "frage") {
       // Gegen eine Datei hilft die Bestätigung, gegen Auftrag und Vermerk nicht
       const trotzdem = ["Auftrag", "Termin", "Vermerk"].includes(weg);
-      const eingabe = { payslipIds: [s.id], bankAccountId: u.konto, executionDate: LOHN_AM, trotzdem };
+      const eingabe = { abrechnungen: [{ payslipId: s.id, iban: s.iban }], bankAccountId: u.konto, executionDate: LOHN_AM, trotzdem };
       await expect(u.z.lohndateiErzeugen(ACTOR, eingabe, zeitpunkt(art))).rejects.toThrow();
       await expect(u.z.lohnBarAuszahlen(ACTOR, { payslipId: s.id, date: LOHN_AM, trotzdem }, LOHN_AM)).rejects.toThrow();
     }

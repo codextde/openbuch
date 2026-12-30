@@ -28,7 +28,7 @@ export async function ueberweisungsdateiErzeugen(actor: string, auswahl: Auswahl
   return schreibeUeberweisungsdatei(
     actor,
     auftrag,
-    plan.map((p) => p.transaction),
+    plan,
     now,
     (tx, transferId) => planSpeichern(tx, transferId, plan),
     (tx) => planPruefen(tx, plan, auswahl, now),
@@ -72,7 +72,8 @@ export const belegzahlungErfassen = (actor: string, eingabe: BelegzahlungInput, 
 /** Eine Datei von der Seite Lohn: nicht an eine gesperrte IBAN und nicht zusätzlich zu einem Auftrag an die Bank */
 export function lohndateiErzeugen(actor: string, eingabe: LohnTransferInput, now = new Date()): Promise<{ id: string; filename: string }> {
   return createLohnTransfer(actor, eingabe, now, async (tx, geplant) => {
-    await ohneAuftrag(tx, eingabe.payslipIds, eingabe.trotzdem);
+    const payslipIds = eingabe.abrechnungen.map((a) => a.payslipId);
+    await ohneAuftrag(tx, payslipIds, eingabe.trotzdem);
     await ohneGesperrte(tx, geplant);
   });
 }
@@ -85,7 +86,9 @@ export const lohnBarAuszahlen = (actor: string, eingabe: z.input<typeof lohnBarS
 export const abgabendateiErzeugen = (actor: string, eingabe: z.input<typeof abgabenTransferSchema>, heute: string, now = new Date()) =>
   createAbgabenTransfer(actor, eingabe, heute, now, async (tx, geplant) => {
     await nurEineErzeugung(tx);
-    const schon = (await lohnAbgaben(eingabe.year, eingabe.month, heute)).filter((a) => a.vorbereitet && eingabe.gegenstaende.includes(a.gegenstand));
+    const schon = (await lohnAbgaben(eingabe.year, eingabe.month, heute)).filter(
+      (a) => a.vorbereitet && eingabe.abgaben.some((x) => x.gegenstand === a.gegenstand),
+    );
     if (schon.length > 0 && !eingabe.trotzdem) throw new ZahlungError(`Für ${schon[0]!.wofuer} gibt es schon eine Überweisung. ${NEU_LADEN}`);
     await ohneGesperrte(tx, geplant);
   });

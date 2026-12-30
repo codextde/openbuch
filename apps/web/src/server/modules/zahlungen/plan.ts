@@ -1,9 +1,10 @@
-import { addDays, compactIban, formatEuro, type SepaTransaction, skontoOffer } from "@haben/core";
+import { addDays, type SepaTransaction, skontoOffer } from "@haben/core";
 import { z } from "zod";
 import type { Tx } from "../../db/index.ts";
 import { ueberweisungPosten as postenTabelle } from "../../db/openbuch/zahlungen.ts";
 import { today } from "../../today.ts";
 import {
+  abweichungen,
   assertZieleGelten,
   belegpositionenSpeichern,
   belegzahlungenPlanen,
@@ -12,6 +13,7 @@ import {
   lohnpositionenSpeichern,
   lohnzahlungenPlanen,
   newId,
+  type Zahlung,
 } from "../bank/index.ts";
 import { terminFuer, vorbereiteteZahlungen } from "./liste.ts";
 import { nurEineErzeugung } from "./posten.ts";
@@ -45,9 +47,8 @@ export const auswahlSchema = z.object({
 
 export type Auswahl = z.output<typeof auswahlSchema>;
 
-export interface PlanPosition {
+export interface PlanPosition extends Zahlung {
   zeile: Zahlungszeile;
-  transaction: SepaTransaction;
   ausfuehrung: string;
   beleg: GeplanteBelegzahlung | null;
   lohn: GeplanteLohnzahlung | null;
@@ -66,14 +67,6 @@ function hindernis(zeile: Zahlungszeile, { bankAccountId, trotzdem }: Auswahl, b
   if (zeile.problem) return zeile.problem;
   if (zeile.vonKonto && zeile.vonKonto.id !== bankAccountId) return `vorbereitet vom Konto ${zeile.vonKonto.name}, wähle es als Auftraggeberkonto`;
   return trotzdem ? null : (zeile.rueckfragen.find((frage) => !bestaetigt.includes(frage)) ?? null);
-}
-
-/** Was jetzt anders ist als in der Liste, die die Person sah; null, wenn alles gleich ist */
-function abweichung(gesehen: { iban: string; betrag: number }, { zeile, transaction }: PlanPosition): string | null {
-  const { creditor, amount } = transaction;
-  if (compactIban(creditor.iban) !== compactIban(gesehen.iban)) return `${zeile.titel}: Die IBAN hat sich geändert, sie ist jetzt ${creditor.iban}.`;
-  if (amount !== gesehen.betrag) return `${zeile.titel}: Der Betrag ist jetzt ${formatEuro(amount)} statt ${formatEuro(gesehen.betrag)}.`;
-  return null;
 }
 
 /**
@@ -112,7 +105,7 @@ export async function planen(auswahl: Auswahl, now: Date, auftrag?: Auftragsinha
     auswahl.executionDate,
   );
   const loehne = await lohnzahlungenPlanen(positionen.flatMap(({ zeile }) => (zeile.art === "lohn" ? [zeile.key.slice("lohn:".length)] : [])));
-  const plan = positionen.map(({ zeile, ausfuehrung }) => {
+  const plan = positionen.map(({ zeile, ausfuehrung }, i): PlanPosition => {
     const beleg = belege.find((b) => b.documentId === zeile.beleg?.documentId) ?? null;
     const lohn = loehne.find((l) => `lohn:${l.payslipId}` === zeile.key) ?? null;
     const eigene: SepaTransaction = {
@@ -122,9 +115,13 @@ export async function planen(auswahl: Auswahl, now: Date, auftrag?: Auftragsinha
       remittance: zeile.zweck || (zeile.art === "eigen" ? "Umbuchung" : ""),
     };
     const transaction = { ...(beleg?.transaction ?? lohn?.transaction ?? eigene), executionDate: ausfuehrung };
-    return { zeile, ausfuehrung, beleg: beleg && { ...beleg, transaction }, lohn: lohn && { ...lohn, transaction }, transaction };
+    const { iban, betrag } = auswahl.items[i]!;
+    return {
+      ...{ zeile, ausfuehrung, transaction, name: zeile.titel, gesehen: { iban, betrag } },
+      ...{ beleg: beleg && { ...beleg, transaction }, lohn: lohn && { ...lohn, transaction } },
+    };
   });
-  const anders = plan.flatMap((p, i) => abweichung(auswahl.items[i]!, p) ?? []);
+  const anders = abweichungen(plan);
   if (anders.length > 0) throw new ZahlungError([...anders, ...(auftrag ? [] : ["Lade die Seite neu und prüfe sie."])].join(" "));
   return plan;
 }

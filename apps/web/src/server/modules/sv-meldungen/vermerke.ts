@@ -10,7 +10,7 @@ import { MAX_DOCUMENT_SIZE } from "../belege/index.ts";
 import { type Verzicht, verzichtSchema, verzichtSpeichern } from "./anlaesse.ts";
 import { SvMeldungError } from "./fehler.ts";
 import { alleMeldungen, beitragsnachweisTitel, betriebsdatenListe, listenDaten, nachweiseMitSchaetzung, werteVon } from "./liste.ts";
-import { BETRIEBSDATEN_GEGENSTAND, kalenderjahr } from "@haben/core";
+import { BETRIEBSDATEN_GEGENSTAND, gekuerzterDateiname, kalenderjahr } from "@haben/core";
 
 /*
  * Vermerk „im Portal abgegeben“: Der Nutzer hält fest, dass er einen Beitragsnachweis oder eine Meldung im
@@ -36,9 +36,8 @@ export interface Protokoll {
 
 /** Dateiname ohne Pfad und Steuerzeichen */
 function dateiname(raw: string): string {
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: Steuerzeichen gehören nicht in einen Dateinamen
-  const name = (raw.split(/[\\/]/).pop() ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim();
-  return name.slice(0, 200) || "Protokoll";
+  const name = gekuerzterDateiname(raw.split(/[\\/]/).pop() ?? "");
+  return name || "Protokoll";
 }
 
 /** PDF oder Bildschirmfoto, am Inhalt erkannt, höchstens 20 MB wie Belege */
