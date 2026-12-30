@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_app/benachrichtigungen")({
 });
 
 function BenachrichtigungenPage() {
-  const { liste, arten, wahl, adresse, mail, push } = Route.useLoaderData();
+  const { liste, arten, wahl, adresse, mail, stoerung, push } = Route.useLoaderData();
   const router = useRouter();
   const { busy, notice, run } = useAction();
   const markiere = useServerFn(markiereGelesen);
@@ -70,7 +70,7 @@ function BenachrichtigungenPage() {
           )}
         </section>
         <div className="stack">
-          <WahlKarte arten={arten} wahl={wahl} adresse={adresse} mail={mail} />
+          <WahlKarte arten={arten} wahl={wahl} adresse={adresse} mail={mail} stoerung={stoerung} />
           <GeraetKarte push={push} />
         </div>
       </div>

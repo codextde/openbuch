@@ -2,10 +2,10 @@ import { addDays, type Cents, datumDeutsch, formatEuro } from "@haben/core";
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import { bankkontoStand } from "../../../lib/kontenkarten.ts";
 import { wegeVon } from "../../../openbuch/benachrichtigung/arten.ts";
-import { bankDuplicateConfirmedSql } from "../../db/bank-open.ts";
+import { bankDuplicateProposalEligibleSql } from "../../db/bank-open.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { gemeldeteKontostaende as k, geseheneUmsaetze as g } from "../../db/openbuch/benachrichtigung.ts";
-import { listAccounts, type StockenderAbruf, stockendeAbrufe } from "../bank/index.ts";
+import { eigeneUmbuchungen, listAccounts, lohnabgabenUmsatz, lohnUmsatz, type StockenderAbruf, stockendeAbrufe } from "../bank/index.ts";
 import { benachrichtige } from "./melden.ts";
 import { personen } from "./personen.ts";
 import { type NeuerUmsatz, sammelMeldung, type UmsatzArt, umsatzArten, umsatzMeldung } from "./umsatz-art.ts";
@@ -36,11 +36,7 @@ async function neueUmsaetze(tx: Tx, heute: string): Promise<(NeuerUmsatz & { kon
       kontoId: a.id,
       konto: a.name,
       kreditkarte: sql<boolean>`${a.purpose} = 'kreditkarte'`,
-      eigen: sql<boolean>`exists (select 1 from bank_accounts e where e.iban = ${t.counterpartyIban})`,
-      mitarbeiter: sql<boolean>`exists (select 1 from openbuch_krankenkassen k where k.iban <> '' and k.iban = ${t.counterpartyIban}) or exists (
-        select 1 from employees m cross join lower(replace(${t.counterpartyName} || ' ' || ${t.purpose}, ',', '')) as angaben
-        where (m.iban <> '' and m.iban = ${t.counterpartyIban})
-          or angaben like any (array['%' || lower(m.vorname || ' ' || m.nachname) || '%', '%' || lower(m.nachname || ' ' || m.vorname) || '%']))`,
+      lohn: sql<boolean>`${lohnUmsatz} or ${lohnabgabenUmsatz}`,
       offen: sql<boolean>`not exists (select 1 from allocations z where z.transaction_id = ${t.id}) and not exists (
         select 1 from documents b where b.gross = - ${t.amount} and b.document_date between ${t.bookingDate} - 10 and ${t.bookingDate}
           and not exists (select 1 from allocations z where z.document_id = b.id))`,
@@ -53,11 +49,13 @@ async function neueUmsaetze(tx: Tx, heute: string): Promise<(NeuerUmsatz & { kon
         sql`${t.bookingDate} >= ${addDays(heute, -BUCHUNG_TAGE)}`,
         sql`${a.purpose} <> 'privat' and ${a.excludedAt} is null`,
         sql`not exists (select 1 from openbuch_benachrichtigung_umsaetze s where s.id = ${t.id})`,
-        sql`not ${bankDuplicateConfirmedSql}`,
+        // Ein Umsatz, den die Bank vielleicht zweimal liefert, wartet: Meldet ihn jemand als eigenen, kommt er noch
+        bankDuplicateProposalEligibleSql,
       ),
     )
     .orderBy(t.bookingDate, t.id);
-  return zeilen;
+  const eigene = await eigeneUmbuchungen(zeilen.map(({ id }) => id));
+  return zeilen.map((zeile) => ({ ...zeile, eigen: eigene.has(zeile.id) }));
 }
 
 /** Mit Anker: Auf dem Handy steht der Umsatz mit „Foto aufnehmen“ unter der Liste */

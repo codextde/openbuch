@@ -122,8 +122,79 @@ describe.skipIf(!testDatabaseUrl)("Benachrichtigungen (Postgres)", () => {
     expect((await b.versendeMails(um(12))).fehler).toHaveLength(1);
     setMailTransportForTests(() => ({ sendMail: async (message) => void sent.push(message) }));
     await warten();
-    await b.versendeMails(um(12));
+    await b.versendeMails(um(13));
     expect(sent.map((m) => m.subject)).toEqual(["Neues aufgabe:2"]);
+  });
+
+  it("schickt die tägliche E-Mail am Ende der Ruhezeit, wenn ihre Stunde darin liegt", async () => {
+    await wahl({ mailTakt: "taeglich", mailStunde: 22, ruheVon: 21, ruheBis: 7 });
+    await melde("a");
+    for (const [stunde, tag] of [
+      [22, "2026-12-29"],
+      [23, "2026-12-29"],
+      [6, "2026-12-30"],
+    ] as const)
+      await b.versendeMails(um(stunde, tag));
+    expect(sent).toEqual([]);
+    await b.versendeMails(um(7, "2026-12-30"));
+    expect(sent.map((m) => m.subject)).toEqual(["Neues a"]);
+  });
+
+  it("wartet nach jedem Fehler länger und bringt die tägliche E-Mail noch am selben Tag", async () => {
+    await wahl({ mailTakt: "taeglich", mailStunde: 8 });
+    // let: zählt die Versuche
+    let versuche = 0;
+    setMailTransportForTests(() => ({
+      sendMail: () => {
+        versuche += 1;
+        return Promise.reject(new Error("kein Netz"));
+      },
+    }));
+    await melde("a");
+    // Ein Tag im Takt des Laufs, alle fünf Minuten
+    for (const minute of Array(12 * 12).keys()) {
+      await sql`update openbuch_benachrichtigung_wahl set mail_zuletzt_at = now() - interval '1 hour'`;
+      await b.versendeMails(new Date(um(9).getTime() + minute * 5 * 60_000));
+    }
+    expect(versuche).toBe(6);
+    expect(await b.mailStoerung(LENA, "lena@example.invalid")).toBe("wartet");
+    setMailTransportForTests(() => ({ sendMail: async (message) => void sent.push(message) }));
+    await b.versendeMails(um(23));
+    await sql`update openbuch_benachrichtigung_wahl set mail_zuletzt_at = now() - interval '1 hour', mail_naechster_at = null`;
+    await b.versendeMails(um(23));
+    expect(sent).toHaveLength(1);
+    expect(await b.mailStoerung(LENA, "lena@example.invalid")).toBeNull();
+  });
+
+  it("schreibt nicht weiter an eine Adresse, die der Mailserver ablehnt, sagt es der Person und zeigt alles unter der Glocke", async () => {
+    // let: zählt die Versuche
+    let versuche = 0;
+    const abgelehnt = Object.assign(new Error("550 5.1.1 unbekannt"), { code: "EENVELOPE", command: "RCPT TO", responseCode: 550 });
+    setMailTransportForTests(() => ({
+      sendMail: () => {
+        versuche += 1;
+        return Promise.reject(abgelehnt);
+      },
+    }));
+    await wahl({ wege: { aufgabe: { app: false, mail: true, push: false } } });
+    await melde("a");
+    expect((await b.versendeMails(um(12))).fehler[0]).toContain("abgelehnt");
+    await melde("b");
+    for (const stunde of [13, 15, 20]) {
+      await warten();
+      expect(await b.versendeMails(um(stunde))).toEqual({ mails: 0, fehler: [] });
+    }
+    expect(versuche).toBe(1);
+    expect(await b.mailStoerung(LENA, "lena@example.invalid")).toBe("abgelehnt");
+    expect((await b.ladeBenachrichtigungen(lena)).map((n) => n.titel).sort()).toEqual(["Neues a", "Neues b"]);
+    // Mit einer anderen Adresse geht es von selbst weiter
+    setMailTransportForTests(() => ({ sendMail: async (message) => void sent.push(message) }));
+    await sql`update "user" set email = 'lena.neu@example.invalid' where id = ${LENA}`;
+    expect(await b.mailStoerung(LENA, "lena.neu@example.invalid")).toBeNull();
+    await melde("c");
+    await warten();
+    await b.versendeMails(um(21));
+    expect(sent.map(({ to, subject }) => [to, subject])).toEqual([["lena.neu@example.invalid", "Neues c"]]);
   });
 
   it("verschickt ohne E-Mail-Zugang nichts und holt es auch später nicht nach", async () => {

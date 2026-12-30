@@ -1,9 +1,10 @@
-import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { type BenachrichtigungArt, wegeVon } from "../../../openbuch/benachrichtigung/arten.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { benachrichtigungen as b } from "../../db/openbuch/benachrichtigung.ts";
 import type { Betrachter } from "../../rechte/betrachter.ts";
 import { personen } from "./personen.ts";
+import { nurSichtbare } from "./sicht.ts";
 import { ladeWahl } from "./wahl.ts";
 
 export interface Meldung {
@@ -47,23 +48,23 @@ export async function benachrichtige(q: Db | Tx, empfaenger: readonly string[], 
 /** So viele zeigt die Seite; ältere als 90 Tage löscht der Lauf */
 const LISTE_MAX = 100;
 
-/** Was jemand nicht mehr öffnen darf, weil er ein Recht verloren hat, fehlt auch in der Liste */
-export async function ladeBenachrichtigungen({ id, oeffnet }: Betrachter) {
+/** Was jemand nicht mehr sehen darf, weil er ein Recht oder die Aufgabe verloren hat, fehlt auch in der Liste */
+export async function ladeBenachrichtigungen(wer: Betrachter) {
   const zeilen = await db
     .select({ id: b.id, art: b.art, titel: b.titel, text: b.text, pfad: b.pfad, erstelltAt: b.erstelltAt, gelesenAt: b.gelesenAt })
     .from(b)
-    .where(and(eq(b.userId, id), b.inApp))
+    .where(and(eq(b.userId, wer.id), b.inApp))
     .orderBy(desc(b.erstelltAt), desc(b.id))
     .limit(LISTE_MAX);
-  return zeilen.filter(({ pfad }) => oeffnet(pfad));
+  return nurSichtbare(wer, zeilen);
 }
 
-export async function ungelesen({ id, oeffnet }: Betrachter): Promise<number> {
+export async function ungelesen(wer: Betrachter): Promise<number> {
   const zeilen = await db
     .select({ pfad: b.pfad })
     .from(b)
-    .where(and(eq(b.userId, id), b.inApp, isNull(b.gelesenAt)));
-  return zeilen.filter(({ pfad }) => oeffnet(pfad)).length;
+    .where(and(eq(b.userId, wer.id), b.inApp, isNull(b.gelesenAt)));
+  return (await nurSichtbare(wer, zeilen)).length;
 }
 
 /** Eine oder alle als gelesen; nur die eigenen */
@@ -74,10 +75,17 @@ export async function setzeGelesen(userId: string, id: string | null): Promise<v
     .where(and(eq(b.userId, userId), isNull(b.gelesenAt), id ? eq(b.id, id) : undefined));
 }
 
+const beginntMit = (anfaenge: readonly string[]) => or(...anfaenge.map((anfang) => sql`starts_with(${b.schluessel}, ${anfang})`));
+
+/** Nimmt zurück, was nur noch eine Person angeht oder keine mehr; kommt es zu jemandem zurück, erfährt er es wieder */
+export async function nimmZurueck(q: Db | Tx, anfaenge: readonly string[], ausser: string | null): Promise<void> {
+  await q.delete(b).where(and(beginntMit(anfaenge), ausser === null ? undefined : ne(b.userId, ausser)));
+}
+
 /** Was sich erledigt hat, etwa mit der Aufgabe: Alles, dessen Schlüssel so beginnt, geht nicht mehr hinaus und gilt als gelesen */
 export async function erledigeMeldungen(q: Db | Tx, anfaenge: readonly string[]): Promise<void> {
   await q
     .update(b)
     .set({ gelesenAt: sql`coalesce(${b.gelesenAt}, now())`, mailOffen: false, pushOffen: false })
-    .where(or(...anfaenge.map((anfang) => sql`starts_with(${b.schluessel}, ${anfang})`)));
+    .where(beginntMit(anfaenge));
 }

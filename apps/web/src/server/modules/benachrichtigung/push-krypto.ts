@@ -27,6 +27,20 @@ export interface GeraeteSchluessel {
   auth: string;
 }
 
+/** Ob ein Schlüssel ein Punkt auf der Kurve ist, wie ihn jeder Browser nennt; mit jedem anderen scheitert das Verschlüsseln */
+export function istPunkt(p256dh: string): boolean {
+  const punkt = vonB64(p256dh);
+  if (punkt.length !== 65) return false;
+  const probe = createECDH(KURVE);
+  probe.generateKeys();
+  try {
+    probe.computeSecret(punkt);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const hkdf = (schluessel: Uint8Array, salz: Uint8Array, info: Uint8Array | string, laenge: number) =>
   Buffer.from(hkdfSync("sha256", schluessel, salz, info, laenge));
 

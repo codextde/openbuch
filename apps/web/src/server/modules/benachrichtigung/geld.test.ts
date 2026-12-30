@@ -87,11 +87,53 @@ describe.skipIf(!testDatabaseUrl)("Meldungen zu den Konten (Postgres)", () => {
     await umsatz({ betrag: -2900_00, name: "Bausparkasse Beispiel", zweck: "Vertrag 4711 Mustermann, Erika" });
     await sql`insert into openbuch_krankenkassen (name, betriebsnummer, iban) values ('Beispielkasse', '12345674', 'DE40500105175407324931')`;
     await umsatz({ betrag: -2800_00, name: "Beispielkasse", iban: "DE40500105175407324931", zweck: "Dezember" });
+    await umsatz({ betrag: -3000_00, zweck: "Monatsgehalt" });
+    await umsatz({ betrag: -2700_00, name: "Finanzamt Regensburg", zweck: "LSt 12/2026" });
     await umsatz({ betrag: 5000_00, iban: EIGEN });
     await umsatz({ betrag: 700_00, kontoId: privat!.id });
     await umsatz({ betrag: 800_00, tag: "2026-12-10" });
     await b.meldeGeld(HEUTE);
     expect(await titel()).toEqual([]);
+  });
+
+  it("schweigt über Umbuchungen zwischen eigenen Konten, auch wenn keine IBAN dabeisteht", async () => {
+    const neuesKonto = async (platz: number, name: string, zweck: string, anbieter: string | null = null) =>
+      (await sql`insert into bank_accounts (name, purpose, provider, ledger_index) values (${name}, ${zweck}, ${anbieter}, ${platz}) returning id`)[0]!
+        .id as string;
+    const karte = await neuesKonto(1, "Kreditkarte", "kreditkarte");
+    const paypal = await neuesKonto(2, "PayPal", "zahlungsdienstleister", "paypal");
+    await umsatz({ betrag: 5000_00, iban: "de89 3704 0044 0532 0130 00" });
+    // Abrechnung der Kreditkarte auf beiden Konten
+    await umsatz({ betrag: -2400_00, name: "Beispielbank", zweck: "Kreditkartenabrechnung 12/2026" });
+    await umsatz({ betrag: 2400_00, name: "", zweck: "Ausgleich Kreditkartenabrechnung", kontoId: karte });
+    await umsatz({ betrag: 1800_00, name: "PayPal Europe S.a.r.l.", zweck: "PayPal Abbuchung vom PayPal-Konto" });
+    await umsatz({ betrag: -1800_00, name: "", zweck: "Abbuchung auf Bankkonto", typ: "Auszahlung", kontoId: paypal });
+    // Eine Umbuchung, die OpenBuch überwiesen hat, nennt nur seine Referenz
+    const [ziel] = await sql`insert into bank_accounts (name, purpose, iban) values ('Rücklage', 'ruecklage', 'DE75512108001245126199') returning id`;
+    const [datei] = await sql`insert into sepa_transfers (bank_account_id, message_id, execution_date, number_of_transactions, control_sum, xml)
+      values (${konto}, 'HABEN-0000000000000001', ${HEUTE}, 1, 300000, '<x/>') returning id`;
+    await sql`insert into openbuch_ueberweisung_posten (transfer_id, end_to_end_id, art, ausfuehrung, betrag, empfaenger, iban, nach_konto_id)
+      values (${datei!.id}, 'HABEN-00000000000000A1', 'eigen', ${HEUTE}, 300000, 'Rücklage', 'DE75512108001245126199', ${ziel!.id})`;
+    await umsatz({ betrag: -3000_00, name: "Rücklage", zweck: "Steuern Q4 EREF+HABEN-00000000000000A1" });
+    // Ein Einkauf mit PayPal ist keine Umbuchung, solange PayPal keine Gegenseite zeigt
+    await umsatz({ betrag: -1500_00, name: "PayPal Europe S.a.r.l.", zweck: "Ihr Einkauf bei Beispielshop" });
+    await b.meldeGeld(HEUTE);
+    expect(await titel()).toEqual(["1.500,00 € abgebucht für PayPal Europe S.a.r.l."]);
+  });
+
+  it("meldet einen Umsatz nicht ein zweites Mal, den die Bank vielleicht doppelt liefert, bis jemand ihn bestätigt", async () => {
+    const erster = await umsatz({ betrag: 119_00, zweck: "RE-2026-0042" });
+    await b.meldeGeld(HEUTE);
+    importId = (
+      await sql`insert into bank_imports (bank_account_id, filename, sha256, format, added, skipped) values (${konto}, 'b.csv', 'sha-b', 'csv', 0, 0) returning id`
+    )[0]!.id;
+    const zweiter = await umsatz({ betrag: 119_00, zweck: "RE-2026-0042 Beispiel" });
+    const [verdacht] = await sql`insert into bank_duplicate_reviews (transaction_id, original_transaction_id) values (${zweiter}, ${erster}) returning id`;
+    await b.meldeGeld(HEUTE);
+    expect(await titel()).toHaveLength(1);
+    await sql`insert into bank_duplicate_decisions (review_id, decision) values (${verdacht!.id}, 'distinct')`;
+    await b.meldeGeld(HEUTE);
+    expect(await titel()).toHaveLength(2);
   });
 
   it("fragt nach dem Beleg einer Kartenzahlung, solange keiner über den Betrag daliegt", async () => {

@@ -36,6 +36,8 @@ export { auszugabrufSetzen, auszugsmonateOhne, type Bankzugang, bankzugangLaden 
 export { eigenenZugangAnlegen, eigenenZugangLoeschen, eigenerZugangSchema } from "./fints-eigener.ts";
 export { fintsConfigured } from "./fints-produkt.ts";
 export { listVividConnections, removeVividConnection, vividVerbinden, vividVerbindenSchema } from "./vivid.ts";
+export { eigeneUmbuchungen } from "./openbuch/eigene-umbuchungen.ts";
+export { lohnabgabenUmsatz, lohnUmsatz } from "./openbuch/lohn-umsaetze.ts";
 export { runDueVividSyncs, setVividClientFactory, vividAbrufen } from "./vivid-abruf.ts";
 export {
   type FintsSchritt,

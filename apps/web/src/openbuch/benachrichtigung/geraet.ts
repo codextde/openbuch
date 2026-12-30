@@ -18,22 +18,37 @@ export async function hashVon(adresse: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+/** Wer an diesem Browser eingeschaltet hat; nur bei ihm meldet er sich nach dem Anmelden von selbst wieder an */
+const PERSON = "openbuch-mitteilungen";
+export const merkePerson = (person: string) => localStorage.setItem(PERSON, person);
+
+function angaben(abo: PushSubscription) {
+  const { endpoint, keys } = abo.toJSON();
+  if (!endpoint || !keys?.p256dh || !keys.auth) throw new Error("Der Browser nennt keine Adresse für Mitteilungen.");
+  return { adresse: endpoint, p256dh: keys.p256dh.replace(/=+$/, ""), auth: keys.auth.replace(/=+$/, "") };
+}
+
+/** Das Abo dieses Browsers und wer es eingeschaltet hat; null, wenn hier niemand Mitteilungen will */
+export async function gemerktesAbo() {
+  const fuer = localStorage.getItem(PERSON);
+  const abo = fuer === null ? null : await aktuellesAbo();
+  return abo && fuer !== null ? { fuer, abo: angaben(abo) } : null;
+}
+
 /** Fragt nach der Erlaubnis und meldet den Browser an; null, wenn die Person ablehnt */
 export async function meldeGeraetAn(schluessel: string) {
   if ((await Notification.requestPermission()) !== "granted") return null;
   const { pushManager } = await navigator.serviceWorker.ready;
   // Eine alte Anmeldung mit einem anderen Schlüssel, etwa vor einer Wiederherstellung, stünde der neuen im Weg
   await (await pushManager.getSubscription())?.unsubscribe();
-  const abo = await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: schluessel });
-  const { endpoint, keys } = abo.toJSON();
-  if (!endpoint || !keys?.p256dh || !keys.auth) throw new Error("Der Browser nennt keine Adresse für Mitteilungen.");
-  return { adresse: endpoint, p256dh: keys.p256dh.replace(/=+$/, ""), auth: keys.auth.replace(/=+$/, "") };
+  return angaben(await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: schluessel }));
 }
 
 const ZEITLIMIT_MS = 2000;
 
 /** Nach dem Abmelden aus OpenBuch soll niemand mehr am selben Gerät mitlesen; länger als zwei Sekunden hält es nicht auf */
 export async function meldeGeraetAb(): Promise<void> {
+  localStorage.removeItem(PERSON);
   const abmelden = aktuellesAbo()
     .then((abo) => abo?.unsubscribe())
     .catch(() => false);

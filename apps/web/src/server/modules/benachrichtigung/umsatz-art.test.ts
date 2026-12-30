@@ -11,7 +11,7 @@ const umsatz = (werte: Partial<NeuerUmsatz>): NeuerUmsatz => ({
   konto: "Geschäftskonto",
   kreditkarte: false,
   eigen: false,
-  mitarbeiter: false,
+  lohn: false,
   offen: true,
   betrag: 0,
   ...werte,
@@ -36,25 +36,11 @@ describe("umsatzArten", () => {
   });
 
   it("schweigt über Löhne und eigene Umbuchungen, auch bei großen Beträgen", () => {
-    expect(arten({ betrag: -3200_00, mitarbeiter: true })).toEqual([]);
-    expect(arten({ betrag: -3200_00, zweck: "Gehalt November" })).toEqual([]);
-    expect(arten({ betrag: -3200_00, zweck: "Löhne 11/2026" })).toEqual([]);
-    expect(arten({ betrag: -3200_00, typ: "SEPA-Überweisung SALA" })).toEqual([]);
-    for (const zweck of [
-      "Pfändung J. Muster 12/2026",
-      "Vermögenswirksame Leistungen Muster",
-      "Betriebsnummer 12345678 Beitrag 12/2026",
-      "Steuernummer 1 Lohnsteuer 12/2026",
-    ])
-      expect(arten({ betrag: -3200_00, zweck }), zweck).toEqual([]);
+    expect(arten({ betrag: -3200_00, lohn: true })).toEqual([]);
+    // Auch der Lohn, den die Bank zurückgibt
+    expect(arten({ betrag: 3200_00, lohn: true, zweck: "RETURN/AC04" })).toEqual([]);
     expect(arten({ betrag: 5000_00, eigen: true })).toEqual([]);
     expect(arten({ betrag: -5000_00, eigen: true })).toEqual([]);
-  });
-
-  it("schweigt auch, wenn die Bank einen Lohn zurückgibt; eine Vergütung, die eingeht, meldet es", () => {
-    expect(arten({ betrag: 3200_00, mitarbeiter: true })).toEqual([]);
-    expect(arten({ betrag: 3200_00, zweck: "RETURN/AC04 Gehalt November" })).toEqual([]);
-    expect(arten({ betrag: 3200_00, zweck: "Vergütung Beratung RE-2026-0042" })).toEqual(["eingang"]);
   });
 
   it("meldet Rücklastschriften ohne Grenze", () => {

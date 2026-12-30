@@ -1,7 +1,7 @@
 import type { Cents } from "@haben/core";
 import { bigint, boolean, customType, jsonb, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import type { BenachrichtigungArt, Wege } from "../../../openbuch/benachrichtigung/arten.ts";
-import { bankAccounts, user } from "../schema.ts";
+import { bankAccounts, session, user } from "../schema.ts";
 
 /* Benachrichtigungen; angelegt in drizzle-openbuch/crm_0002_benachrichtigungen.sql */
 
@@ -42,6 +42,11 @@ export const benachrichtigungWahl = pgTable("openbuch_benachrichtigung_wahl", {
   mailZuletztAt: zeit("mail_zuletzt_at"),
   ruheVon: smallint("ruhe_von"),
   ruheBis: smallint("ruhe_bis"),
+  /** Gescheiterte Versuche hintereinander und wann der nächste ist */
+  mailVersuche: smallint("mail_versuche").notNull().default(0),
+  mailNaechsterAt: zeit("mail_naechster_at"),
+  /** Adresse, die der Mailserver abgelehnt hat; dorthin geht nichts mehr */
+  mailAbgelehnt: text("mail_abgelehnt"),
 });
 
 export const geseheneUmsaetze = pgTable("openbuch_benachrichtigung_umsaetze", {
@@ -68,12 +73,20 @@ export const pushSchluessel = pgTable("openbuch_push_schluessel", {
 export const pushAbos = pgTable("openbuch_push_abos", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: konto(),
+  /** Endet sie, enden auch die Mitteilungen */
+  sessionId: text("session_id")
+    .notNull()
+    .references(() => session.id, { onDelete: "cascade" }),
   adresseHash: text("adresse_hash").notNull().unique(),
   geraet: text("geraet").notNull().default(""),
   ciphertext: bytea("ciphertext").notNull(),
   erstelltAt: zeit("erstellt_at").notNull().defaultNow(),
   zuletztAt: zeit("zuletzt_at"),
+  /** Warum die letzte Mitteilung nicht ankam; leer, wenn sie ankam */
   fehler: text("fehler").notNull().default(""),
+  wartet: uuid("wartet").array().notNull().default([]),
+  versuche: smallint("versuche").notNull().default(0),
+  naechsterAt: zeit("naechster_at"),
 });
 
 export const bankabruf = pgTable("openbuch_bankabruf", {

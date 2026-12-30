@@ -5,8 +5,9 @@
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
 export { meldeGeld } from "./geld.ts";
-export { benachrichtige, erledigeMeldungen, ladeBenachrichtigungen, type Meldung, setzeGelesen, ungelesen } from "./melden.ts";
+export { benachrichtige, erledigeMeldungen, ladeBenachrichtigungen, type Meldung, nimmZurueck, setzeGelesen, ungelesen } from "./melden.ts";
 export { type Person, personen, type Zugang } from "./personen.ts";
-export { type Abo, aboSchema, type Geraet, ladeGeraete, schalteAus, schalteEin, sendeProbe, versendePush } from "./push.ts";
+export { sendeProbe, versendePush } from "./push.ts";
+export { type Abo, aboSchema, type Geraet, gibFrei, ladeGeraete, schalteAus, schalteEin } from "./push-geraete.ts";
 export { raeumeAuf, versendeMails } from "./versand.ts";
-export { artenFuer, speichereWahl, type Wahl, wahlFuerFormular, wahlSchema } from "./wahl.ts";
+export { artenFuer, mailStoerung, speichereWahl, type Wahl, wahlFuerFormular, wahlSchema } from "./wahl.ts";

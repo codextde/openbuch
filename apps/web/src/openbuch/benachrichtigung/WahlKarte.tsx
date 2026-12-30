@@ -22,8 +22,14 @@ const MAIL_HINWEIS = {
   sso: "Bei zentraler Anmeldung verschickt OpenBuch keine Benachrichtigungen per E-Mail.",
 } as const;
 
+const STOERUNG = {
+  abgelehnt: (adresse: string) =>
+    `Der Mailserver lehnt ${adresse} ab. Alles steht deshalb nur unter der Glocke. Prüf deine Adresse unter „Mein Zugang“; stimmt sie, speichere hier neu, dann versucht OpenBuch es noch einmal.`,
+  wartet: (adresse: string) => `Die letzte E-Mail an ${adresse} ging nicht hinaus. OpenBuch versucht es später noch einmal.`,
+} as const;
+
 /** Was jemand wie erfahren will; gilt nur für ihn selbst */
-export function WahlKarte({ arten, wahl: gespeichert, adresse, mail }: Pick<Daten, "arten" | "wahl" | "adresse" | "mail">) {
+export function WahlKarte({ arten, wahl: gespeichert, adresse, mail, stoerung }: Pick<Daten, "arten" | "wahl" | "adresse" | "mail" | "stoerung">) {
   const router = useRouter();
   const { busy, notice, run } = useAction();
   const speichere = useServerFn(speichereBenachrichtigungWahl);
@@ -48,6 +54,7 @@ export function WahlKarte({ arten, wahl: gespeichert, adresse, mail }: Pick<Date
   return (
     <section className="card" id="wahl" aria-labelledby="wahl-heading">
       <h2 id="wahl-heading">Was du erfahren willst</h2>
+      {mail === "ja" && stoerung && <NoticeBanner notice={{ tone: stoerung === "abgelehnt" ? "danger" : "info", text: STOERUNG[stoerung](adresse) }} />}
       <form ref={form} noValidate className="stack" onSubmit={absenden}>
         <fieldset className="fieldset-plain stack" disabled={busy}>
           {gruppen.map((gruppe) => (

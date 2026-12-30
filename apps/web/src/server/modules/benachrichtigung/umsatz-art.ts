@@ -12,10 +12,10 @@ export interface NeuerUmsatz {
   typ: string;
   konto: string;
   kreditkarte: boolean;
-  /** Die Gegenseite ist ein eigenes Konto */
+  /** Geld zwischen eigenen Konten (bank/openbuch/eigene-umbuchungen.ts) */
   eigen: boolean;
-  /** Die Gegenseite ist ein Mitarbeiter oder eine Krankenkasse, oder der Text nennt einen Mitarbeiter mit Namen */
-  mitarbeiter: boolean;
+  /** Lohn, Beiträge oder Lohnsteuer (bank/openbuch/lohn-umsaetze.ts) */
+  lohn: boolean;
   /** Noch nicht zugeordnet, und es liegt auch kein freier Beleg über denselben Betrag da */
   offen: boolean;
 }
@@ -27,15 +27,10 @@ export interface Grenzen {
 
 const RUECKGABE = /r(ü|ue)ck(lastschrift|belastung)|lastschriftr(ü|ue)ckgabe/i;
 const KARTE = /kartenzahlung|kartenumsatz|kartenverf(ü|ue)gung|girocard|debitkart|kreditkart|mastercard|maestro|\bvisa\b|\bcard payment\b/i;
-/** Lohn und Gehalt auch dann, wenn die IBAN nicht bei den Mitarbeitern steht; lieber einmal zu viel verschwiegen */
-const LOHN =
-  /\b(lohn|l(ö|oe)hne|gehalt|geh(ä|ae)lter|entgelt|vergütung|lohnabrechnung|ausbildungsverg(ü|ue)tung|minijob|pf(ä|ae)ndung|verm(ö|oe)genswirksam|verm(ö|oe)gensbildung|sozialversicherung)\w*|\bSALA\b|\bBetriebsnummer \d+ Beitrag\b/i;
 
 const text = ({ typ, zweck }: NeuerUmsatz) => `${typ} ${zweck}`;
 export const istRuecklastschrift = (u: NeuerUmsatz) =>
   RUECKGABE.test(text(u)) || (/\b(RETURN|REJECT)\b/.test(text(u).toUpperCase()) && returnReason(text(u)) !== null);
-/** Auch der Lohn, den die Bank zurückgibt. Eine „Vergütung“, die eingeht, ist dagegen meist eine bezahlte Rechnung */
-export const istLohn = (u: NeuerUmsatz) => u.mitarbeiter || ((u.betrag < 0 || istRuecklastschrift(u)) && LOHN.test(text(u)));
 const istKarte = (u: NeuerUmsatz) => u.betrag < 0 && (u.kreditkarte || KARTE.test(text(u)));
 
 /**
@@ -43,7 +38,7 @@ const istKarte = (u: NeuerUmsatz) => u.betrag < 0 && (u.kreditkarte || KARTE.tes
  * keine Neuigkeit, und Löhne nennt OpenBuch niemandem, auch nicht über Betrag oder Empfänger.
  */
 export function umsatzArten(u: NeuerUmsatz, { eingangAb, ausgangAb }: Grenzen): BenachrichtigungArt[] {
-  if (istLohn(u)) return [];
+  if (u.lohn) return [];
   if (istRuecklastschrift(u)) return ["ruecklastschrift"];
   if (u.eigen || u.betrag === 0) return [];
   if (u.betrag > 0) return u.betrag >= eingangAb ? ["eingang"] : [];

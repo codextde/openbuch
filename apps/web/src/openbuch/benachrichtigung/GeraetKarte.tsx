@@ -6,7 +6,7 @@ import { formatDate } from "../../lib/format.ts";
 import { suggestPasskeyName } from "../../lib/passkey-name.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { type holeBenachrichtigungen, probiereGeraete, schalteGeraetAus, schalteGeraetEin } from "../../server/functions/benachrichtigungen.ts";
-import { aktuellesAbo, hashVon, istAppleMobil, kannMitteilungen, meldeGeraetAb, meldeGeraetAn } from "./geraet.ts";
+import { aktuellesAbo, hashVon, istAppleMobil, kannMitteilungen, meldeGeraetAb, meldeGeraetAn, merkePerson } from "./geraet.ts";
 
 type Push = Awaited<ReturnType<typeof holeBenachrichtigungen>>["push"];
 
@@ -38,7 +38,10 @@ export function GeraetKarte({ push: { schluessel, geraete } }: { push: Push }) {
   const einschalten = () =>
     void run(async () => {
       const abo = await meldeGeraetAn(schluessel);
-      if (abo) await ein({ data: { ...abo, geraet: suggestPasskeyName() } });
+      if (abo) {
+        const { person } = await ein({ data: { abo: { ...abo, geraet: suggestPasskeyName() }, fuer: null } });
+        if (person) merkePerson(person);
+      }
       await neuLaden();
       if (!abo) setNotice({ tone: "info", text: "Dein Browser hat Mitteilungen nicht erlaubt." });
     });
@@ -53,15 +56,19 @@ export function GeraetKarte({ push: { schluessel, geraete } }: { push: Push }) {
     <section className="card stack" id="geraete" aria-labelledby="geraete-heading">
       <h2 id="geraete-heading">Mitteilungen auf deinen Geräten</h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Sie erscheinen auch, wenn OpenBuch zu ist. Was du so erfährst, wählst du unter „Gerät“.
+        Sie erscheinen auch, wenn OpenBuch zu ist, solange du hier angemeldet bist. Was du so erfährst, wählst du unter „Gerät“.
       </p>
       <NoticeBanner notice={notice} />
       {geraete.length > 0 && (
         <ul className="mail-dateien">
-          {geraete.map(({ id, geraet, erstelltAt }) => (
+          {geraete.map(({ id, geraet, erstelltAt, gestoert }) => (
             <li key={id}>
               <span>
-                {geraet || "Browser"} <span className="small muted">{id === dieses?.id ? "dieses Gerät" : `seit ${formatDate(erstelltAt)}`}</span>
+                {geraet || "Browser"}{" "}
+                <span className="small muted">
+                  {id === dieses?.id ? "dieses Gerät" : `seit ${formatDate(erstelltAt)}`}
+                  {gestoert && ", zuletzt nicht erreicht"}
+                </span>
               </span>
               <button
                 type="button"

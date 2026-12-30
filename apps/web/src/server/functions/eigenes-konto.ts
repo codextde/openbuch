@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { auth } from "../auth.ts";
 import { UserError } from "../errors.ts";
 import { requireFreshLogin } from "../frische-anmeldung.ts";
 import { authMiddleware } from "../middleware.ts";
@@ -17,6 +16,7 @@ import {
   vergissBrowser,
   verwirfAdresse,
 } from "../modules/konto/index.ts";
+import { sitzungsId } from "../sitzungs-id.ts";
 import { ssoOnly } from "../sso-policy.ts";
 import { dieserBrowser } from "../vertrauter-browser.ts";
 import { db } from "../db/index.ts";
@@ -25,11 +25,6 @@ import { db } from "../db/index.ts";
  * Das eigene Konto, für jeden Zugang unabhängig von seinen Rechten („konto“ in rechte/funktionen.json). Jede Function hier
  * ändert nur den Zugang, der sie aufruft.
  */
-
-async function sitzungsId(): Promise<string> {
-  const current = await auth().api.getSession({ headers: getRequestHeaders(), query: { disableCookieCache: true, disableRefresh: true } });
-  return current?.session.id ?? "";
-}
 
 export const getMeinKonto = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
