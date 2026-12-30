@@ -1,3 +1,4 @@
+import { gekuerzterDateiname } from "@haben/core";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { gepruefteDateiAblegen, type GepruefteDatei, type HochgeladeneDatei, pdfOderBildPruefen } from "../../datei-pruefen.ts";
 import { withActor } from "../../db/actor.ts";
@@ -21,8 +22,8 @@ function dateiPruefen(datei: HochgeladeneDatei): GepruefteDatei {
   if (/\.(csv|txt)$/i.test(datei.filename)) {
     if (datei.bytes.byteLength === 0) throw fehler(`${datei.filename}: Die Datei ist leer.`);
     if (datei.bytes.byteLength > MAX_DOCUMENT_SIZE) throw fehler(`${datei.filename}: größer als 20 MB.`);
-    const name = (datei.filename.split(/[\\/]/).pop() ?? "").replace(/\p{Cc}/gu, "").trim();
-    return { sha256: sha256Of(datei.bytes), mimeType: "text/csv", filename: name.slice(-200) };
+    const filename = gekuerzterDateiname(datei.filename.split(/[\\/]/).pop() ?? "", 200, "ende");
+    return { sha256: sha256Of(datei.bytes), mimeType: "text/csv", filename };
   }
   return pdfOderBildPruefen(datei, { art: "Lohnjournal", typen: ["pdf", "jpeg", "png", "webp"], fehler });
 }

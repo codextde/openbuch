@@ -101,7 +101,9 @@ export async function refresh(client: OAuthClient, form: URLSearchParams, now: D
     return updated;
   });
   if (!rotated) {
-    await revokeReused(row, now);
+    // Hat die App sich inzwischen neu verbunden, gehört die Zeile der neuen Verbindung; das alte Token gilt dann nur nicht mehr
+    const reused = await findReused(client, presented);
+    if (reused) await revokeReused(reused, now);
     throw new OAuthError("invalid_grant", "Refresh-Token ungültig.");
   }
   return tokens.response;
