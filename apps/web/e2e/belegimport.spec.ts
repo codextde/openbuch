@@ -175,20 +175,27 @@ test("Kleinunternehmer-Ersteinrichtung: Übersicht ohne reguläre UStVA-Aufforde
       // Noch nichts erfasst: statt Karten mit 0,00 € der Weg zur ersten Rechnung
       await expect(page.getByText("Offene Forderungen", { exact: true })).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Erste Rechnung schreiben" })).toBeVisible();
-      // Ohne „Letzte Voranmeldungen“ stehen „Konten“ und „Letzte Rechnungen“ in einer Zeile, zusammen so breit wie „Zu erledigen“
-      // darüber; am Handy nimmt jede die ganze Breite
+      // „Aufgaben“ und „Konten“ stehen in einer Zeile, zusammen so breit wie „Zu erledigen“ darüber, ohne „Letzte Voranmeldungen“
+      // „Letzte Rechnungen“ darunter allein; am Handy nimmt jede die ganze Breite
       const lage = (name: string) =>
         page.locator("section.card", { has: page.getByRole("heading", { name, exact: true }) }).evaluate((el) => {
           const { left, right, top } = el.getBoundingClientRect();
           return { links: Math.round(left), rechts: Math.round(right), oben: Math.round(top) };
         });
-      const [aufgaben, konten, rechnungen] = [await lage("Zu erledigen"), await lage("Konten"), await lage("Letzte Rechnungen")];
-      expect({ links: konten.links, rechts: rechnungen.rechts }).toEqual({ links: aufgaben.links, rechts: aufgaben.rechts });
+      const [zuErledigen, aufgaben, konten, rechnungen] = [
+        await lage("Zu erledigen"),
+        await lage("Aufgaben"),
+        await lage("Konten"),
+        await lage("Letzte Rechnungen"),
+      ];
+      const breite = { links: zuErledigen.links, rechts: zuErledigen.rechts };
+      expect({ links: aufgaben.links, rechts: konten.rechts }).toEqual(breite);
+      expect(rechnungen.oben).toBeGreaterThan(konten.oben);
       if (size.width === 1280) {
-        expect(rechnungen.oben).toBe(konten.oben);
-        expect(rechnungen.links - konten.rechts).toBeGreaterThan(0);
-        expect(rechnungen.links - konten.rechts).toBeLessThanOrEqual(24);
-      } else expect({ links: rechnungen.links, rechts: konten.rechts }).toEqual({ links: aufgaben.links, rechts: aufgaben.rechts });
+        expect(konten.oben).toBe(aufgaben.oben);
+        expect(konten.links - aufgaben.rechts).toBeGreaterThan(0);
+        expect(konten.links - aufgaben.rechts).toBeLessThanOrEqual(24);
+      } else for (const karte of [aufgaben, konten, rechnungen]) expect({ links: karte.links, rechts: karte.rechts }).toEqual(breite);
     }
   } finally {
     await page.setViewportSize(viewport);

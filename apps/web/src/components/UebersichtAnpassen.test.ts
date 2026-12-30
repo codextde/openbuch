@@ -19,7 +19,7 @@ const hinweise = (inhalt: KartenInhalt, gespeichert = KARTEN_AB_WERK) =>
     ),
   ].map((treffer) => treffer[1]);
 
-const NEUE = { geschaeftsentwicklung: "Karte", konten: "Karte", arbeit: "Karte" };
+const NEUE = { geschaeftsentwicklung: "Karte", aufgaben: "Karte", konten: "Karte", arbeit: "Karte" };
 
 it("sagt bei einer Karte ohne Inhalt, wann sie erscheint: Sonst wirkte der gesetzte Haken kaputt", () => {
   expect(hinweise({ ...NEUE, kennzahlen: "Karte", voranmeldungen: null, rechnungen: "Karte" })).toEqual(["Erscheint, sobald du Voranmeldungen abgeben musst."]);

@@ -11,6 +11,7 @@ import { Status } from "./Status.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 import { NurFuerAndere, useVertrieb } from "../lib/use-rolle.tsx";
+import { VerlaufBlatt } from "../openbuch/verlauf/VerlaufBlatt.tsx";
 
 // Kopf des Editors mit Titel und Knöpfen, darunter die Hinweise vor dem Festschreiben
 
@@ -38,6 +39,7 @@ export function InvoiceEditorHead({ editor, preview, onCopy }: { editor: Invoice
   } = editor;
   // „vertrieb“ schreibt Angebote fest, Rechnungen nicht (#607)
   const vertrieb = useVertrieb();
+  const mitVerlauf = useRecht("kontakte", "lesen");
   const darfFestschreiben = (useRecht("festschreiben") && !vertrieb) || quote;
   const currentSellerIssues = alreadyPaid || (!quote && kind !== "rechnung") ? sellerIssues.filter((i) => i !== "IBAN fehlt") : sellerIssues;
   const weitere = [
@@ -82,7 +84,7 @@ export function InvoiceEditorHead({ editor, preview, onCopy }: { editor: Invoice
               Festschreiben
             </button>
           )}
-          <MoreActionsMenu items={entwurfMenue(editor, onCopy)} />
+          <MoreActionsMenu items={entwurfMenue(editor, onCopy, mitVerlauf)} />
         </div>
       </div>
 
@@ -104,6 +106,7 @@ export function InvoiceEditorHead({ editor, preview, onCopy }: { editor: Invoice
       {quote && <QuoteTaxNumberBanner hint={quoteTaxNumberHint(seller, taxTreatment)} />}
       <LetterIssuesBanner issues={letterIssues} />
       <NoticeBanner notice={notice} />
+      <VerlaufBlatt kontakt={editor.contacts.find((c) => c.id === editor.contactId)} />
       {replaces && <InvoiceReplacementNotice reference={replaces} />}
       {assistant && <AssistantDraftBanner assistant={assistant} />}
     </>

@@ -23,6 +23,7 @@ import { OrderConfirmationsCard } from "./-auftragsbestaetigungen.tsx";
 import { DeliveryNotesCard } from "../../../components/DeliveryNotesCard.tsx";
 import { NewTabLink } from "../../../components/NewTabLink.tsx";
 import { RechnungLink, useVertrieb } from "../../../lib/use-rolle.tsx";
+import { Belegpflege } from "../../../openbuch/verlauf/Belegpflege.tsx";
 
 export type Detail = Awaited<ReturnType<typeof getQuoteDetail>>;
 
@@ -137,6 +138,7 @@ export function FinalQuote({ data }: { data: Detail }) {
           <InvoiceAttachments kind="angebot" ownerId={quote.id} attachments={data.attachments} editable={false} />
 
           {!vertrieb && <KundenlinkCard key={String(quote.decidedAt)} kind="angebot" id={quote.id} />}
+          <Belegpflege bezug={{ art: "angebot", id: quote.id }} titel={`Angebot ${quote.number}`} />
 
           <MailCard data={data} />
 

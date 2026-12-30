@@ -50,8 +50,8 @@ describe.skipIf(!testDatabaseUrl)("Tags an Kontakten (PostgreSQL, #2377)", () =>
     // Der vorhandene Tag gilt, in seiner Schreibweise
     expect(await namesOf(rhein.id)).toEqual(["stammkunde"]);
     expect(await tags.listTags()).toEqual([
-      { id: expect.any(String), name: "Messe 2026", uses: 1 },
-      { id: expect.any(String), name: "stammkunde", uses: 2 },
+      { id: expect.any(String), name: "Messe 2026", uses: 1, eintraege: 0 },
+      { id: expect.any(String), name: "stammkunde", uses: 2, eintraege: 0 },
     ]);
   });
 
@@ -108,7 +108,7 @@ describe.skipIf(!testDatabaseUrl)("Tags an Kontakten (PostgreSQL, #2377)", () =>
     await tags.mergeTags(actor, messen!.id, messe!.id);
     expect(await namesOf(beide.id)).toEqual(["Messe"]);
     expect(await namesOf(alt.id)).toEqual(["Messe"]);
-    expect(await tags.listTags()).toEqual([{ id: messe!.id, name: "Messe", uses: 2 }]);
+    expect(await tags.listTags()).toEqual([{ id: messe!.id, name: "Messe", uses: 2, eintraege: 0 }]);
     await expect(tags.mergeTags(actor, messe!.id, messe!.id)).rejects.toThrow("anderen Tag");
     const deleted = await sql`select count(*)::int as n from audit_log where table_name = 'tags' and action = 'DELETE'`;
     expect(deleted[0]!.n).toBe(1);

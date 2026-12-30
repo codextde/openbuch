@@ -53,6 +53,9 @@ async function uploadLesen(userId: string, id: unknown): Promise<Upload> {
   return { ...meta, id: gueltig.data };
 }
 
+/** Ein fertiger Upload des Kontos ohne Formular, etwa ein Anhang nur für eine E-Mail; entfernen muss ihn, wer ihn verbraucht */
+export const fertigerUpload = async (userId: string, id: string): Promise<File> => fertigeDatei(await uploadLesen(userId, id));
+
 /** Teile, die gerade geschrieben werden: Zwei Teile desselben Uploads zugleich könnten sich sonst überschreiben */
 const inArbeit = new Set<string>();
 

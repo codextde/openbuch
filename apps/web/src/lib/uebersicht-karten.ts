@@ -9,6 +9,7 @@ import type { EntwicklungAnsicht } from "./geschaeftsentwicklung.ts";
 export const KARTEN = [
   { id: "geschaeftsentwicklung", name: "Geschäftsentwicklung", breit: true, ohneInhalt: "Erscheint, sobald es Zahlen gibt." },
   { id: "kennzahlen", name: "Kennzahlen", breit: true, ohneInhalt: "Erscheint, sobald es Zahlen gibt." },
+  { id: "aufgaben", name: "Aufgaben", breit: false, ohneInhalt: "" },
   { id: "konten", name: "Konten", breit: false, ohneInhalt: "Erscheint mit dem ersten Konto oder Eintrag im Kassenbuch." },
   { id: "arbeit", name: "Offene Arbeit", breit: false, ohneInhalt: "Erscheint, sobald etwas offen ist." },
   { id: "voranmeldungen", name: "Letzte Voranmeldungen", breit: false, ohneInhalt: "Erscheint, sobald du Voranmeldungen abgeben musst." },
