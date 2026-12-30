@@ -170,6 +170,8 @@ const MARKENDATEIEN = ["betreiber.$datei.ts", MANIFEST];
 const OHNE_SITZUNG = [
   ...MARKENDATEIEN,
   "auth/$.ts",
+  // Hochladen über einen Link des KI-Assistenten: Zugang nur mit dessen Token (api/openbuch/upload-links.ts)
+  "beleg-upload.ts",
   "carddav/$.ts",
   "eingang/ebay-kontoloeschung.ts",
   "eingang/zahlung.$provider.ts",
@@ -187,6 +189,7 @@ const OHNE_SITZUNG = [
   "mcp.ts",
   "metrics.ts",
   "oauth/register.ts",
+  "oauth/revoke.ts",
   "oauth/token.ts",
   "v1/$.ts",
 ];

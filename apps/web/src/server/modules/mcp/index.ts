@@ -63,5 +63,4 @@ export {
   setAppsSelbstAnmelden,
   type AppFreigabe,
 } from "./oauth-apps.ts";
-export { tokenAblaufMelden } from "./token-ablauf.ts";
 export { copyMcpToken, kopierenSchema, renewMcpToken, verlaengernSchema } from "./token-laufzeit.ts";

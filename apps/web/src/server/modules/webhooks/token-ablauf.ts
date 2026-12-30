@@ -4,7 +4,8 @@ import { tokenStufen } from "../../../lib/token-gueltigkeit.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { tokenHinweise } from "../../db/openbuch/api.ts";
-import { melden, WEBHOOK_ACTOR } from "../webhooks/index.ts";
+import { melden } from "./ereignisse.ts";
+import { WEBHOOK_ACTOR } from "./zustellen.ts";
 
 /**
  * Abgleich für token.laeuft_ab, stündlich: meldet jedes selbst angelegte Token 30 und 7 Tage vor seinem Ende einmal, je Ende;

@@ -1,6 +1,7 @@
 import { formatCurrency } from "@haben/core";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { formatDate } from "../lib/format.ts";
 import { useAction } from "../lib/use-action.ts";
 import { auftragVerwerfenFn, type getAuftragEntwuerfe } from "../server/functions/auftrag-entwuerfe.ts";
 import { NoticeBanner } from "./NoticeBanner.tsx";
@@ -22,7 +23,7 @@ export function AuftragEntwuerfe({ entwuerfe }: { entwuerfe: Awaited<ReturnType<
           <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
             <span style={{ fontWeight: 500, overflowWrap: "anywhere" }}>{entwurf.kunde}</span>
             <span className="small muted" style={{ overflowWrap: "anywhere" }}>
-              {formatCurrency(entwurf.brutto, "EUR")} brutto · von „{entwurf.assistent}“
+              {formatCurrency(entwurf.brutto, "EUR")} brutto · {formatDate(entwurf.geaendertAm)} · von „{entwurf.assistent}“
             </span>
           </div>
           <div className="actions">
@@ -40,7 +41,7 @@ export function AuftragEntwuerfe({ entwuerfe }: { entwuerfe: Awaited<ReturnType<
             >
               Verwerfen
             </button>
-            <Link to="/auftragsbestaetigungen/neu" search={{ vorschlag: entwurf.id }} className="btn btn-primary" aria-label={`Prüfen: ${entwurf.kunde}`}>
+            <Link to="/auftragsbestaetigungen/neu" search={{ vorschlag: entwurf.id }} className="btn" aria-label={`Prüfen: ${entwurf.kunde}`}>
               Prüfen
             </Link>
           </div>

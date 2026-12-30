@@ -24,8 +24,7 @@ import {
   runDueScheduledMails,
   zahlungMelden,
 } from "./modules/rechnungen/index.ts";
-import { aenderungenMelden, aufraeumen, zustellerStarten } from "./modules/webhooks/index.ts";
-import { tokenAblaufMelden } from "./modules/mcp/index.ts";
+import { aenderungenMelden, aufraeumen, tokenAblaufMelden, zustellerStarten } from "./modules/webhooks/index.ts";
 import { runDueEtsySyncs } from "./modules/etsy/index.ts";
 import { onlineZahlungenAufraeumen, runDueOnlineZahlungen } from "./modules/online-zahlung/index.ts";
 import { runDueStoreSyncs } from "./modules/stores/index.ts";

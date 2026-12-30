@@ -40,7 +40,6 @@ import {
 import { LIEFERSCHEINE_JE_RECHNUNG } from "../../lib/lieferscheine-abrechnen.ts";
 import { db } from "../db/index.ts";
 import { lieferscheinEinleitung } from "../db/openbuch/lieferscheine.ts";
-import { assistantName } from "../modules/mcp/index.ts";
 import { today } from "../today.ts";
 import { detailId, draftVersionSchema } from "./schemas.ts";
 
@@ -77,8 +76,8 @@ export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
       lieferanschriften: contact?.contact.lieferanschriften ?? [],
       /** Rechnung oder Entwurf, der ihn abrechnet (#3546); solange es sie gibt, lässt er sich nicht stornieren oder ersetzen */
       billedOn: (await invoicesOfNotes(db, [data])).get(data) ?? null,
-      /** Der KI-Assistent, der den Entwurf angelegt hat */
-      assistant: note.status === "draft" ? await assistantName(note) : null,
+      /** Der KI-Assistent, der den Entwurf angelegt hat; das Modul mcp lädt erst, wenn es ihn geben kann */
+      assistant: note.status === "draft" && note.externalSource ? await (await import("../modules/mcp/index.ts")).assistantName(note) : null,
       billing: note.status === "final" ? await billingState(data) : null,
       // Auch für einen archivierten Kunden des freien Entwurfs, der in der Auswahl fehlt
       customerLand: contact?.contact.land ?? land.inland,

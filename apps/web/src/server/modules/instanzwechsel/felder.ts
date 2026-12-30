@@ -131,6 +131,7 @@ export const FELDER = {
       calendarTokenDisabledAt: "Gehört zum Kalender-Abo",
       calendarTokenDisabledReason: "Gehört zum Kalender-Abo",
       mcpEnabled: "Zugang für KI-Assistenten und API schaltet man in der neuen Instanz bewusst ein",
+      appsSelbstAnmelden: "Gehört zum Zugang für KI-Assistenten und API",
       extractionPaused: "Warteschlange der KI-Auslesung gehört zu den Belegen dieser Instanz",
       extractionMaxTokensPerRequest: "Grenzen gehören zum KI-Dienst, den jede Instanz in ihrer Umgebung einrichtet",
       extractionRequestsPerMinute: "Grenzen gehören zum KI-Dienst, den jede Instanz in ihrer Umgebung einrichtet",

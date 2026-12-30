@@ -78,11 +78,11 @@ describe.skipIf(!testDatabaseUrl)("Tokens verlängern, kopieren und vor dem Ende
 
     const tage = ["2027-02-20", "2027-03-02", "2027-03-03", "2027-03-25", "2027-03-26"];
     const gemeldet: number[] = [];
-    for (const tag of tage) gemeldet.push(await mcp.tokenAblaufMelden(tag));
+    for (const tag of tage) gemeldet.push(await webhooks.tokenAblaufMelden(tag));
     expect(gemeldet).toEqual([0, 1, 0, 1, 0]);
     expect(await t.sql`select webhook_id, object_id from webhook_deliveries`).toEqual([1, 2].map(() => ({ webhook_id: webhook.id, object_id: id })));
     await mcp.renewMcpToken(AKTEUR, { id, until: "2027-06-30" }, new Date("2027-03-26T08:00:00Z"));
-    expect(await mcp.tokenAblaufMelden("2027-03-27")).toBe(0);
-    expect(await mcp.tokenAblaufMelden("2027-06-01")).toBe(1);
+    expect(await webhooks.tokenAblaufMelden("2027-03-27")).toBe(0);
+    expect(await webhooks.tokenAblaufMelden("2027-06-01")).toBe(1);
   }, 60_000);
 });
