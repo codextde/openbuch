@@ -148,8 +148,9 @@ export async function ossFristen(c: Kontext): Promise<Frist[]> {
       art: "oss",
       datum: q.frist,
       titel: `One-Stop-Shop ${ossQuartalText(q)}`,
-      detail:
-        q.zeilen.length + q.berichtigungen.length > 0
+      detail: !q.teilnahme
+        ? "Umsätze mit der Steuer des Ziellands, aber keine Anmeldung beim BZSt eingetragen"
+        : q.zeilen.length + q.berichtigungen.length > 0
           ? "Umsätze an Privatkunden in der EU an das BZSt melden und die Steuer zahlen"
           : "Nullmeldung an das BZSt",
       status: q.meldung ? "erledigt" : "offen",

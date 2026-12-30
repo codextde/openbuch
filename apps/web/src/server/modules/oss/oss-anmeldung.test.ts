@@ -113,6 +113,21 @@ describe.skipIf(!testDatabaseUrl)("Anmeldung zum One-Stop-Shop (Postgres)", { ti
     expect((await rechnungen.ossMitDeutscherSteuer()).map((r) => r.id)).toEqual([sonstige.id]);
   });
 
+  it("Fristen: angemeldet auch ohne Umsätze eine Nullmeldung, mit Umsätzen ohne Anmeldung ein Hinweis darauf", async () => {
+    const { listFristen } = await import("../finanzamt/index.ts");
+    const fristen = async () => (await listFristen("2026-10-05")).filter((f) => f.art === "oss").map((f) => [f.datum, f.detail, f.status]);
+    await seit("2026-07-01");
+    expect(await fristen()).toEqual([]);
+    // Nur andere Leistungen, die nicht an der Schwelle hängen
+    await aufbau.rechnung(await aufbau.kunde(), { treatment: "oss_dienst" });
+    expect(await fristen()).toEqual([["2026-10-31", expect.stringContaining("keine Anmeldung beim BZSt eingetragen"), "offen"]]);
+    await oss.speichereOssAnmeldung(actor, { von: "2026-07-01", bis: null });
+    expect(await fristen()).toEqual([["2026-10-31", expect.stringContaining("die Steuer zahlen"), "offen"]]);
+    await aufbau.firma();
+    await oss.speichereOssAnmeldung(actor, { von: "2026-07-01", bis: null });
+    expect(await fristen()).toEqual([["2026-10-31", "Nullmeldung an das BZSt", "offen"]]);
+  });
+
   it("„EU: Sonstige“ für Digitales an Privatkunden geht nach dem Wechsel nicht mehr durch", async () => {
     await seit("2026-07-01");
     const lyon = await aufbau.kunde();

@@ -5,7 +5,10 @@ import { euRechnungen } from "./eu-schwelle.ts";
 
 /** Rechnung über Ware oder Digitales an einen Privatkunden ohne die Steuer des Ziellands, obwohl sie am Leistungstag gilt */
 export type OssDeutscheSteuer = Pick<EuRechnung, "id" | "nummer" | "kunde" | "land" | "leistungstag" | "netto" | "ohneErsatz"> & {
-  /** Weist deutsche Umsatzsteuer aus und schuldet sie bis zur Berichtigung (§ 14c Abs. 1 UStG) */
+  /**
+   * Weist deutsche statt der Steuer des Ziellands aus. An Privatkunden schuldet man die deutsche nicht nach § 14c Abs. 1 UStG
+   * (BMF 27.02.2024, III C 2 - S 7282/19/10001 :002, Rn. 5 und 9); berichtigt wird für die Voranmeldung und den Kunden
+   */
   deutscheSteuer: boolean;
 };
 
