@@ -4,13 +4,19 @@ import { z } from "zod";
 /** Teil der Adresse einer Firma (/f/<kennung>/…); dieselbe Regel hält die Datenbank (firmen_0001_firmen.sql) */
 const KENNUNG = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
-const UMLAUTE: Readonly<Record<string, string>> = { ä: "ae", ö: "oe", ü: "ue", ß: "ss" };
+/** Was sich beim Zerlegen (NFKD) nicht von selbst in Buchstabe und Zeichen darüber trennt, dazu die Umlaute */
+const BUCHSTABEN: Readonly<Record<string, string>> = { ä: "ae", ö: "oe", ü: "ue", ß: "ss", æ: "ae", œ: "oe", ø: "o", ł: "l", đ: "d", ð: "d", þ: "th", ı: "i" };
 
 /** Vorschlag aus dem Namen: „Müller Holding GmbH“ wird „mueller-holding“ */
 export function kennungAus(name: string): string {
-  const klein = name.toLowerCase().replace(/[äöüß]/g, (zeichen) => UMLAUTE[zeichen]!);
+  const klein = name
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[äöüßæœøłđðþı]/g, (zeichen) => BUCHSTABEN[zeichen]!);
   const worte = klein
     .normalize("NFKD")
+    // Der Akzent über einem Buchstaben ist jetzt ein eigenes Zeichen und trennte sonst das Wort
+    .replace(/\p{M}+/gu, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/-(gmbh|ug|gbr|ek|e-k)(-haftungsbeschraenkt)?(-co-kg)?-?$/, "");
   return worte.replace(/^-+/, "").slice(0, 40).replace(/-+$/, "") || "firma";

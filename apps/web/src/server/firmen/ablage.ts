@@ -17,6 +17,15 @@ export function datenbankName(adresse: string, nr: number): string {
   return name;
 }
 
+/** Name der Zentrale; null, wenn der Name der ersten Datenbank für weitere zu lang ist. Dann gibt es auch noch keine */
+export function zentraleName(adresse: string): string | null {
+  try {
+    return datenbankName(adresse, ZENTRALE.nr);
+  } catch {
+    return null;
+  }
+}
+
 export function datenbankAdresse(adresse: string, nr: number): string {
   if (nr === HAUPT_NR) return adresse;
   const url = new URL(adresse);

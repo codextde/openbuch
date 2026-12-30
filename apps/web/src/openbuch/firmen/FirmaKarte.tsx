@@ -97,12 +97,14 @@ export function FirmaKarte({ firma }: { firma: FirmaImUeberblick }) {
         <FirmenKachel name={firma.name} farbe={firma.farbe} />
         <div>
           <h2 id={`firma-${firma.nr}`}>{firma.name}</h2>
-          <div className="small muted">{ROLLEN_LABEL[firma.rolle]}</div>
+          <div className="small muted">{firma.rolle ? ROLLEN_LABEL[firma.rolle] : "Nicht erreichbar"}</div>
         </div>
       </div>
       {firma.zahlen === null && (
         <div role="note" className="banner">
-          Die Zahlen dieser Firma ließen sich gerade nicht lesen. Der Grund steht im Log von OpenBuch.
+          {firma.rolle
+            ? "Die Zahlen dieser Firma ließen sich gerade nicht lesen. Der Grund steht im Log von OpenBuch."
+            : "Die Datenbank dieser Firma antwortet gerade nicht. Die anderen Firmen laufen weiter, der Grund steht im Log von OpenBuch."}
         </div>
       )}
       {firma.zahlen && !ohneZahlen && <Zahlen zahlen={firma.zahlen} url={firma.url} />}

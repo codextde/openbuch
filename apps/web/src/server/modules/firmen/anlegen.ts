@@ -7,6 +7,7 @@ import { db } from "../../db/index.ts";
 import { openbuchFirmen as firmen } from "../../db/openbuch/firmen.ts";
 import { gesamteUmgebung } from "../../env.ts";
 import { UserError } from "../../errors.ts";
+import { zentraleName } from "../../firmen/ablage.ts";
 import { HAUPTFIRMA, inFirma, inZentrale, mehrereFirmen } from "../../firmen/kontext.ts";
 import { firmenNeuLaden } from "../../firmen/verzeichnis.ts";
 import { offeneFirmen } from "../../firmen/zugang.ts";
@@ -27,22 +28,50 @@ export async function firmaBestellen(userId: string, eingabe: FirmenAngaben): Pr
     const vorlage = (await offeneFirmen(userId)).find(({ nr }) => nr === angaben.vorlage);
     if (vorlage?.role !== "inhaber") throw new FirmenError("Aus dieser Firma kannst du nichts übernehmen. Das geht nur als ihr Inhaber.");
   }
-  await inZentrale(() =>
+  const hindernis = await wasFehlt();
+  if (hindernis) throw new FirmenError(hindernis);
+  // Zieht die Zentrale gerade um, steht der Auftrag sonst in einer Tabelle, die niemand mehr liest
+  if (!(await auftragEintragen(userId, angaben))) await auftragEintragen(userId, angaben);
+  void firmenAnlegen();
+}
+
+/** false, wenn das Verzeichnis beim Warten auf die Sperre in die Zentrale gewechselt ist */
+function auftragEintragen(userId: string, angaben: FirmenAngaben): Promise<boolean> {
+  const vorher = mehrereFirmen();
+  return inZentrale(() =>
     withActor(userId, async (tx) => {
       await tx.execute(sql`lock table openbuch_firmen in share row exclusive mode`);
+      if (mehrereFirmen() !== vorher) return false;
       const da = await tx.select({ nr: firmen.nr, kennung: firmen.kennung }).from(firmen);
       if (da.some(({ kennung }) => kennung === angaben.kennung)) throw new FirmenError("Das Kürzel hat schon eine andere Firma.");
       const nr = Math.max(HAUPTFIRMA.nr, ...da.map((firma) => firma.nr)) + 1;
       const { kennung, name, farbe } = angaben;
       await tx.insert(firmen).values({ nr, kennung, name, farbe, angaben, angelegtVon: userId });
+      return true;
     }),
   );
-  void firmenAnlegen();
+}
+
+/**
+ * Was vor dem Auftrag schon feststeht: Weitere Datenbanken ließen sich nie anlegen. Mit getrennten Rollen kennt die App die der
+ * Migrationen nicht; fehlt dort das Recht, steht es nach dem nächsten Start am Auftrag.
+ */
+async function wasFehlt(): Promise<string | null> {
+  if (zentraleName(gesamteUmgebung().DATABASE_URL) === null) return "Der Name der Datenbank ist zu lang für weitere Firmen, höchstens 50 Zeichen sind möglich.";
+  if (process.env.HABEN_MIGRATION || (await darfAnlegen())) return null;
+  const [rolle] = await inFirma(HAUPTFIRMA, () =>
+    db.execute<{ name: string; besitzt: boolean }>(
+      sql`select current_user as name, datdba = (select oid from pg_roles where rolname = current_user) as besitzt from pg_database where datname = current_database()`,
+    ),
+  );
+  if (!rolle?.besitzt) return null;
+  return `Die Anmeldung „${rolle.name}“ darf auf dem Datenbankserver keine Datenbanken anlegen. Gib ihr dort einmal das Recht: ALTER ROLE ${rolle.name} CREATEDB;`;
 }
 
 const LAUF = Symbol.for("openbuch.firmen.anlegen");
+const NOCHMAL = Symbol.for("openbuch.firmen.nochmal");
 /** Prozessweit: Im Build gibt es diese Datei für Seiten und Plugins je einmal */
-const prozessweit = globalThis as { [LAUF]?: Promise<void> };
+const prozessweit = globalThis as { [LAUF]?: Promise<void>; [NOCHMAL]?: boolean };
 
 /** Ob die App selbst Datenbanken anlegen darf. Mit getrennten Datenbankrollen darf das nur der Start des Containers */
 export async function darfAnlegen(): Promise<boolean> {
@@ -55,14 +84,19 @@ export async function darfAnlegen(): Promise<boolean> {
 
 export const legtAn = (): boolean => prozessweit[LAUF] !== undefined;
 
-/** Offene Aufträge ausführen; ein zweiter Aufruf wartet auf den laufenden */
+/** Offene Aufträge ausführen; kommt während eines Laufs einer dazu, folgt danach noch einer */
 export function firmenAnlegen(): Promise<void> {
-  prozessweit[LAUF] ??= anlegen()
-    .catch((error: unknown) => console.error("Neue Firma", error))
-    .finally(() => {
-      delete prozessweit[LAUF];
-    });
+  prozessweit[NOCHMAL] = true;
+  prozessweit[LAUF] ??= anlegenBisFertig().finally(() => {
+    delete prozessweit[LAUF];
+  });
   return prozessweit[LAUF];
+}
+
+async function anlegenBisFertig(): Promise<void> {
+  prozessweit[NOCHMAL] = false;
+  await anlegen().catch((error: unknown) => console.error("Neue Firma", error));
+  if (prozessweit[NOCHMAL]) await anlegenBisFertig();
 }
 
 async function anlegen(): Promise<void> {

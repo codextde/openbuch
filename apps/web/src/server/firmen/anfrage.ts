@@ -1,11 +1,16 @@
 import { gesamteUmgebung } from "../env.ts";
 import { alleFirmen, type Firma, HAUPTFIRMA, inFirma, mehrereFirmen, pfadZu, ZENTRALE } from "./kontext.ts";
+import { ALLE_FIRMEN, TEILEN_OHNE_FIRMA } from "../../openbuch/firmen/pfad.ts";
 import { firmenBereit } from "./verzeichnis.ts";
+import { firmenVon, offeneFirmen } from "./zugang.ts";
 
 /*
  * Wählt zu jeder Anfrage die Firma, nur aus der Adresse: /f/<kennung>/… Der Rest der App bekommt die Adresse ohne diesen Anfang
  * und merkt davon nichts. Ohne ihn geht es zu den Seiten der Anmeldung (Zentrale), bei Seiten auf die passende Firma und bei
  * Schnittstellen zur ersten: Ihre Adressen von früher gelten weiter. Mit nur einer Firma ändert sich keine Adresse.
+ *
+ * Welche Firmen es gibt, erfährt nur, wer hinein darf: Eine erfundene Kennung läuft durch dieselbe App wie eine Firma ohne Zugang, in
+ * der Zentrale, wo sie nichts findet. Keine Weiterleitung nennt ohne Anmeldung eine Kennung.
  */
 
 type Weiter = (request: Request) => Response | Promise<Response>;
@@ -18,10 +23,12 @@ const OHNE_FIRMA =
   /^\/(api\/auth|api\/health|api\/metrics|api\/betreiber|_serverFn|firmen|login|setup|sso|passwort-vergessen|passwort-neu|konto-link|assets|fonts|manifest\.webmanifest|robots\.txt|sw\.js|favicon\.svg|apple-touch-icon\.png)(\/|$)/;
 /** Nur unter der eigenen Adresse, nie unter der einer Firma */
 const NUR_OHNE_FIRMA = /^\/firmen(\/|$)/;
-/** Tokens in der Adresse oder im Kopf entscheiden selbst; ihre Adressen von vor der zweiten Firma gehören der ersten */
-const MIT_TOKEN = /^\/(k|api\/k|api\/v1|api\/mcp|api\/carddav|api\/eingang|api\/oauth|api\/fristen\/kalender|einladung|oauth|\.well-known)(\/|$)/;
-/** Vom Service Worker, ohne Seite dahinter: Teilen aus einer anderen App legt in der zuletzt geöffneten Firma ab */
-const VOM_SERVICE_WORKER = /^\/api\/(hochladen|belege\/teilen)$/;
+/** Tokens in der Adresse oder im Kopf entscheiden selbst; ihre Adressen von vor der zweiten Firma gehören der ersten und bleiben ohne Anfang */
+const SEITE_MIT_TOKEN = /^\/(k|einladung|oauth|hochladen)(\/|$)/;
+const MIT_TOKEN = /^\/api\/(k|v1|mcp|carddav|eingang|oauth|fristen\/kalender|beleg-upload)(\/|$)|^\/\.well-known(\/|$)/;
+/** Die App von vor der zweiten Firma teilt ohne Firma; die je Firma installierte nennt sie selbst (server/manifest.ts) */
+const TEILEN = /^\/api\/(hochladen|belege\/teilen)$/;
+const KENNUNG = /^[a-z0-9-]{1,40}$/;
 /** RFC 8414 und 9728: /.well-known/<dienst>/f/<kennung>/… */
 const WELL_KNOWN = /^(\/\.well-known\/[a-z-]+)\/f\/([^/]+)(\/.*)?$/;
 
@@ -35,17 +42,19 @@ function zerlegen(pathname: string): { kennung: string; rest: string } | null {
   return treffer ? { kennung: treffer[1]!, rest: treffer[2] || "/" } : null;
 }
 
-/** Firma der Seite, von der die Anfrage kommt; nur von der eigenen Adresse */
-function firmaDerSeite(request: Request): Firma | undefined {
+/** Pfad der Seite, von der die Anfrage kommt; nur von der eigenen Adresse */
+function pfadDerSeite(request: Request): string {
   const referer = request.headers.get("referer");
-  if (!referer || !URL.canParse(referer)) return undefined;
+  if (!referer || !URL.canParse(referer)) return "";
   const seite = new URL(referer);
   const eigene = [new URL(request.url).host, new URL(gesamteUmgebung().BETTER_AUTH_URL).host, request.headers.get("host")];
-  return eigene.includes(seite.host) ? zuKennung(zerlegen(seite.pathname)?.kennung) : undefined;
+  return eigene.includes(seite.host) ? seite.pathname : "";
 }
 
-const zuletztGeoeffnet = (request: Request): Firma | undefined =>
-  zuKennung(new RegExp(`(?:^|;\\s*)${FIRMEN_COOKIE}=([a-z0-9-]+)`).exec(request.headers.get("cookie") ?? "")?.[1]);
+const firmaDerSeite = (request: Request): Firma | undefined => zuKennung(zerlegen(pfadDerSeite(request))?.kennung);
+
+const zuletztGeoeffnet = (request: Request): string | undefined =>
+  new RegExp(`(?:^|;\\s*)${FIRMEN_COOKIE}=([a-z0-9-]+)`).exec(request.headers.get("cookie") ?? "")?.[1];
 
 /** Dieselbe Anfrage ohne den Anfang der Firma; `runtime` trägt die Verbindung für client-ip.ts */
 function ohneAnfang(request: Request, url: URL, pathname: string): Request {
@@ -104,10 +113,13 @@ const beantworten = async (firma: Firma, work: () => Response | Promise<Response
 
 const istSeite = (antwort: Response): boolean => antwort.status === 200 && (antwort.headers.get("content-type") ?? "").startsWith("text/html");
 
-function inDerFirma(antwort: Response, request: Request, anfrage: URL, firma: Firma): Response {
+/** Führt die Anfrage in der Firma aus; die Antwort behält den Anfang ihrer Adresse und merkt sich die zuletzt geöffnete */
+async function inDerFirma(firma: Firma, work: () => Response | Promise<Response>, request: Request, anfrage: URL): Promise<Response> {
+  const pfad = `/f/${firma.kennung}`;
+  const antwort = await beantworten(firma, work, pfad);
   const location = antwort.headers.get("location");
-  const neuesZiel = location && ziel(location, anfrage, pfadZu(firma));
-  const merken = istSeite(antwort) && request.headers.get("sec-fetch-dest") !== "iframe" && zuletztGeoeffnet(request)?.nr !== firma.nr;
+  const neuesZiel = location && ziel(location, anfrage, pfad);
+  const merken = istSeite(antwort) && request.headers.get("sec-fetch-dest") !== "iframe" && zuletztGeoeffnet(request) !== firma.kennung;
   if (neuesZiel === location && !merken) return antwort;
   const neu = new Response(antwort.body, antwort);
   if (neuesZiel) neu.headers.set("location", neuesZiel);
@@ -121,20 +133,52 @@ const antwortText = (status: number, text: string): Response =>
 
 const weiterleiten = (nach: string): Response => new Response(null, { status: 302, headers: { location: nach, "cache-control": "no-store" } });
 
+/** Wer angemeldet ist, noch ohne Firma. Erst bei Bedarf geladen: Der Eingang des Servers soll nicht an der Anmeldung hängen */
+const person = async (request: Request) => {
+  const { angemeldetePerson } = await import("../rollen.ts");
+  return inFirma(ZENTRALE, () => angemeldetePerson(request.headers), "");
+};
+
+/**
+ * Teilen ohne Firma: Mit genau einer ist klar, wohin der Beleg gehört. Bei mehreren entscheidet niemand für die Person, auch nicht die
+ * zuletzt geöffnete Firma; die Seite erklärt, wie jede ihren eigenen Eintrag im Teilen-Menü bekommt.
+ */
+async function teilen(request: Request, url: URL, weiter: Weiter): Promise<Response> {
+  const wer = await person(request);
+  if (!wer) return beantworten(ZENTRALE, () => weiter(request), "");
+  const [firma, ...weitere] = await offeneFirmen(wer.id);
+  if (firma && weitere.length === 0) return inDerFirma(firma, () => weiter(request), request, url);
+  if (url.pathname === "/api/hochladen") return antwortText(409, TEILEN_OHNE_FIRMA);
+  return new Response(null, { status: 303, headers: { location: `${ALLE_FIRMEN}?hinweis=teilen`, "cache-control": "no-store" } });
+}
+
+/** Seite ohne Firma, etwa ein altes Lesezeichen: weiter in die Firma, aus der der Klick kam, sonst in die erste, die Startseite in die zuletzt geöffnete */
+async function seiteFinden(request: Request, { pathname, search }: URL): Promise<Response> {
+  const wer = await person(request);
+  if (!wer) return weiterleiten(pathname === "/" ? "/login" : `/login?weiter=${encodeURIComponent(pathname + search)}`);
+  const seite = firmaDerSeite(request);
+  // Ein eigener Link ohne Firma und ohne Herkunft (neuer Tab): Welche gemeint war, weiß nur die Person
+  if (!seite && request.headers.get("sec-fetch-site") === "same-origin") return weiterleiten(ALLE_FIRMEN);
+  const wunsch = seite ?? (pathname === "/" ? zuKennung(zuletztGeoeffnet(request)) : undefined) ?? erste();
+  const eigene = await firmenVon(wer.id);
+  return weiterleiten(eigene.some(({ nr }) => nr === wunsch.nr) ? pfadZu(wunsch) + pathname + search : ALLE_FIRMEN);
+}
+
 function ohneFirma(request: Request, url: URL, weiter: Weiter): Response | Promise<Response> {
   const { pathname } = url;
+  // Auf den Seiten der ersten Firma ohne Anfang rufen auch die Server Functions ohne ihn auf
+  const vonTokenSeite = pathname.startsWith("/_serverFn/") && SEITE_MIT_TOKEN.test(pfadDerSeite(request));
+  if (vonTokenSeite || SEITE_MIT_TOKEN.test(pathname) || MIT_TOKEN.test(pathname)) return beantworten(erste(), () => weiter(request), "");
   if (OHNE_FIRMA.test(pathname)) return beantworten(ZENTRALE, () => weiter(request), "");
-  if (MIT_TOKEN.test(pathname)) return beantworten(erste(), () => weiter(request));
-  const seite = firmaDerSeite(request);
-  if (VOM_SERVICE_WORKER.test(pathname)) return beantworten(seite ?? zuletztGeoeffnet(request) ?? erste(), () => weiter(request));
+  if (TEILEN.test(pathname)) return teilen(request, url, weiter);
   if (pathname.startsWith("/api/")) {
+    const seite = firmaDerSeite(request);
     // Aus einer eigenen Seite, aber ohne deren Firma: lieber eine Meldung als die Daten der falschen
     if (!seite && request.headers.get("sec-fetch-site") === "same-origin") return antwortText(409, "In der Adresse fehlt die Firma. Lade die Seite neu.");
-    return beantworten(seite ?? erste(), () => weiter(request));
+    return beantworten(seite ?? erste(), () => weiter(request), seite && pfadZu(seite));
   }
   if (request.method !== "GET" && request.method !== "HEAD") return antwortText(404, "Nicht gefunden");
-  const firma = seite ?? (pathname === "/" ? zuletztGeoeffnet(request) : undefined) ?? erste();
-  return weiterleiten(pfadZu(firma) + pathname + url.search);
+  return seiteFinden(request, url);
 }
 
 /** Antwort der App auf die Anfrage, in der Firma aus ihrer Adresse */
@@ -150,7 +194,7 @@ export async function mitFirma(request: Request, weiter: Weiter): Promise<Respon
   const teile = zerlegen(url.pathname);
   if (!teile) return ohneFirma(request, url, weiter);
   if (NUR_OHNE_FIRMA.test(teile.rest)) return weiterleiten(teile.rest + url.search);
-  const firma = zuKennung(teile.kennung);
-  if (!firma) return antwortText(404, "Diese Firma gibt es nicht.");
-  return inDerFirma(await beantworten(firma, () => weiter(ohneAnfang(request, url, teile.rest))), request, url, firma);
+  if (!KENNUNG.test(teile.kennung)) return antwortText(404, "Nicht gefunden");
+  const firma = zuKennung(teile.kennung) ?? { ...ZENTRALE, kennung: teile.kennung };
+  return inDerFirma(firma, () => weiter(ohneAnfang(request, url, teile.rest)), request, url);
 }

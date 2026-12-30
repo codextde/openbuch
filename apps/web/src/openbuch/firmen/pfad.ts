@@ -25,3 +25,6 @@ export const firmenFetch =
 
 /** Startseite über alle Firmen; gehört zu keiner und steht deshalb nie hinter dem Anfang einer Firma */
 export const ALLE_FIRMEN = "/firmen";
+
+export const TEILEN_OHNE_FIRMA =
+  "Der Beleg ist noch nicht abgelegt, denn du hast mehrere Firmen. Öffne die richtige und installiere sie über das Menü des Browsers als eigene App. Im Teilen-Menü steht danach ihr Name.";

@@ -9,6 +9,8 @@ import { grosseDateienAuslagern } from "./lib/teil-upload-transfer.ts";
 
 const worker = self as unknown as ServiceWorkerGlobalScope;
 const TEILEN = "/api/belege/teilen";
+/** Mit mehreren Firmen steht deren Anfang davor; Teil-Uploads gehen dann in dieselbe */
+const TEILEN_PFAD = /^(\/f\/[a-z0-9-]+)?\/api\/belege\/teilen$/;
 
 /** Static Routing API (Service Workers, „addRoutes(rules)“); lib.webworker von TypeScript kennt sie noch nicht */
 interface RouterCondition {
@@ -32,12 +34,14 @@ worker.addEventListener("install", (event) => {
   void worker.skipWaiting();
   if (!statischeRouten) return;
   const teilen: RouterCondition = { urlPattern: TEILEN, requestMethod: "POST" };
+  const inFirma: RouterCondition = { urlPattern: `/f/:firma${TEILEN}`, requestMethod: "POST" };
   // Es gilt die erste passende Regel („Get Router Source“); eine leere Bedingung lehnt der Browser ab („Verify Router
   // Condition“), daher „alles andere“ über not. Den Pfad löst er gegen die URL von /sw.js auf („Parse URL Pattern“).
   // Lehnt ein älteres Chromium die Regeln ab, scheitert nur addRoutes, nicht die Installation; dann weckt jede Anfrage
   // den Handler, und er reicht alles außer dem Teilen unverändert durch.
   void (event as MitRouten).addRoutes([
     { condition: teilen, source: "fetch-event" },
+    { condition: inFirma, source: "fetch-event" },
     { condition: { not: teilen }, source: "network" },
   ]);
 });
@@ -48,7 +52,9 @@ if (statischeRouten) worker.addEventListener("fetch", teilenHochladen);
 function teilenHochladen(event: FetchEvent) {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== "POST" || url.origin !== worker.location.origin || url.pathname !== TEILEN) return;
+  const treffer = TEILEN_PFAD.exec(url.pathname);
+  if (request.method !== "POST" || url.origin !== worker.location.origin || !treffer) return;
+  const anfang = treffer[1] ?? "";
   // Keine Formulare fremder Seiten übernehmen; der Server prüft die Herkunft ebenfalls
   const site = request.headers.get("sec-fetch-site");
   if (site && site !== "same-origin" && site !== "none") return;
@@ -56,14 +62,14 @@ function teilenHochladen(event: FetchEvent) {
   event.respondWith(
     (async () => {
       const form = await request.formData();
-      await grosseDateienAuslagern(form);
+      await grosseDateienAuslagern(form, (ziel, init) => fetch(anfang + String(ziel), init));
       const headers = new Headers(request.headers);
       // fetch setzt die Boundary des neuen Formulars selbst
       headers.delete("content-type");
       headers.delete("content-length");
       return fetch(new Request(request, { headers, body: form }));
     })().catch((error: unknown) => {
-      if (error instanceof Error && "status" in error && error.status === 401) return Response.redirect(new URL("/login", url), 303);
+      if (error instanceof Error && "status" in error && error.status === 401) return Response.redirect(new URL(`${anfang}/login`, url), 303);
       return new Response(error instanceof Error ? error.message : "Hochladen fehlgeschlagen.", { status: 400 });
     }),
   );

@@ -1,4 +1,5 @@
 import { env } from "../../env.ts";
+import { GESTOERT, wennErreichbar } from "../../firmen/erreichbar.ts";
 import { alleFirmen, type Firma, inFirma, istZentrale } from "../../firmen/kontext.ts";
 import { firmenZurAdresse } from "../../firmen/zugang.ts";
 import { ssoOnly } from "../../sso-policy.ts";
@@ -21,7 +22,10 @@ export async function postBereit(): Promise<boolean> {
 }
 
 async function ersteMitVersand(firmen: readonly Firma[]): Promise<Firma | null> {
-  for (const firma of firmen) if (await inFirma(firma, loadMailSettings)) return firma;
+  for (const firma of firmen) {
+    const versand = await wennErreichbar(firma, loadMailSettings);
+    if (versand && versand !== GESTOERT) return firma;
+  }
   return null;
 }
 

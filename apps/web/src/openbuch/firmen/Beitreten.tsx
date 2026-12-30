@@ -12,7 +12,7 @@ export function Beitreten({ token, name, abmelden, gesperrt }: { token: string; 
   const beitreten = () =>
     run(async () => {
       const antwort = await annehmen({ data: token });
-      if ("passwortNeu" in antwort) setPasswortNeu(antwort.passwortNeu);
+      if (antwort.url === null) setPasswortNeu(antwort.passwortNeu);
       else window.location.assign(antwort.url);
     });
   if (passwortNeu)

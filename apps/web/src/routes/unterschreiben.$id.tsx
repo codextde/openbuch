@@ -4,6 +4,7 @@ import { VorOrtForm } from "../components/portal/VorOrtForm.tsx";
 import { AuthKarte } from "../components/AuthKarte.tsx";
 import { portalFormat, portalTexte } from "../lib/portal-texte.ts";
 import { tabTitel } from "../lib/tab-titel.ts";
+import { mitFirmenpfad } from "../openbuch/firmen/pfad.ts";
 import { seitenAnsicht } from "../openbuch/rechte/seiten.ts";
 import { getAngebotVorOrt } from "../server/functions/kundenportal.ts";
 import { getAuthState } from "../server/functions/setup.ts";
@@ -16,7 +17,7 @@ import portalStile from "../styles/portal.css?url";
 export const Route = createFileRoute("/unterschreiben/$id")({
   beforeLoad: async ({ location, params }) => {
     const { user } = await getAuthState();
-    if (!user) throw redirect({ href: `/login?weiter=${encodeURIComponent(location.href)}` });
+    if (!user) throw redirect({ href: `/login?weiter=${encodeURIComponent(mitFirmenpfad(location.href))}` });
     const angebot = seitenAnsicht(user, `/angebote/${params.id}`);
     if (angebot?.ansicht !== "inhaber" || angebot.nurLesen) throw redirect({ to: "/" });
   },
@@ -75,7 +76,7 @@ function Unterschreiben() {
         daten={daten}
         t={t}
         format={format}
-        onFertig={() => location.assign(`/unterschrieben?${new URLSearchParams({ angebot: daten.id, sprache: daten.language })}`)}
+        onFertig={() => location.assign(mitFirmenpfad(`/unterschrieben?${new URLSearchParams({ angebot: daten.id, sprache: daten.language })}`))}
       />
     </main>
   );

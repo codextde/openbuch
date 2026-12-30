@@ -59,6 +59,7 @@ export function FirmaListe({ andere, firmenportal }: FirmaListeProps) {
             <a href={firma.url} className="nav-link">
               <FirmaKachel {...firma} />
               {firma.name}
+              {firma.gestoert && <span className="small muted">nicht erreichbar</span>}
             </a>
           </li>
         ))}

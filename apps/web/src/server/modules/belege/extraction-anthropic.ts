@@ -9,13 +9,14 @@ import { pdfPageTexts } from "./pdf-seitentext.ts";
 
 type AnthropicConfig = Extract<ExtractionConfig, { provider: "anthropic" }>;
 
-let client: Anthropic | undefined;
+/** Je Schlüssel einer: Mit mehreren Firmen hat jede ihren eigenen, und in den Einstellungen lässt er sich ändern */
+const clients = new Map<string, Anthropic>();
 
 function getClient(apiKey: string): Anthropic {
-  // Der Schlüssel kommt aus der Umgebung und ändert sich zur Laufzeit nicht. Ohne Wiederholungen des SDK: Jede Anfrage
-  // geht durch das Tor der Grenzen (#1735), und bei „ausgelastet“ fragt Haben nicht sofort erneut, sondern höchstens nach
-  // der eingestellten Wartezeit über die Warteschlange (#3627)
-  client ??= new Anthropic({ apiKey, maxRetries: 0 });
+  // Ohne Wiederholungen des SDK: Jede Anfrage geht durch das Tor der Grenzen (#1735), und bei „ausgelastet“ fragt Haben
+  // nicht sofort erneut, sondern höchstens nach der eingestellten Wartezeit über die Warteschlange (#3627)
+  const client = clients.get(apiKey) ?? new Anthropic({ apiKey, maxRetries: 0 });
+  clients.set(apiKey, client);
   return client;
 }
 

@@ -1,8 +1,12 @@
 import type { AnchorHTMLAttributes, ReactNode } from "react";
+import { mitFirmenpfad } from "../openbuch/firmen/pfad.ts";
 
 export const HINWEIS = " (öffnet in neuem Tab)";
 
 type NewTabLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "target" | "rel" | "children"> & { href: string; children: ReactNode };
+
+/** Der neue Tab erfährt nicht, woher er kommt: Die Firma muss in der Adresse stehen */
+export const eigeneAdresse = (href: string): string => (/^\/(?!\/|f\/|firmen(?:\/|$))/.test(href) ? mitFirmenpfad(href) : href);
 
 /**
  * Link, der in einem neuen Tab öffnet. Der Screenreader liest „(öffnet in neuem Tab)“ mit, sichtbar bleibt nur der Text
@@ -10,11 +14,11 @@ type NewTabLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "target" | 
  * Adresse nicht. Ein Symbol wie `external` setzt die Stelle selbst in `children`. Außerhalb dieser Datei verbietet
  * `scripts/links/neuer-tab-nur-ueber-baustein.grit` ein eigenes `target="_blank"`.
  */
-export function NewTabLink({ children, "aria-label": name, ...props }: NewTabLinkProps) {
+export function NewTabLink({ children, href, "aria-label": name, ...props }: NewTabLinkProps) {
   // Ein eigener Name (aria-label) verdeckt den Inhalt: Dann gehört der Zusatz an den Namen
   return (
     // biome-ignore lint/plugin: der eine Ort für target="_blank"
-    <a {...props} aria-label={name === undefined ? undefined : `${name}${HINWEIS}`} target="_blank" rel="noopener noreferrer">
+    <a {...props} href={eigeneAdresse(href)} aria-label={name === undefined ? undefined : `${name}${HINWEIS}`} target="_blank" rel="noopener noreferrer">
       {children}
       <span className="visually-hidden">{HINWEIS}</span>
     </a>

@@ -16,7 +16,7 @@ import { type AndereFirma, andereFirmen } from "../../lib/firmen.ts";
 import { ALLE_FIRMEN } from "../../openbuch/firmen/pfad.ts";
 import { aktuelleFirma, mehrereFirmen, pfadZu } from "../firmen/kontext.ts";
 import { eintragAngleichen } from "../firmen/verzeichnis.ts";
-import { offeneFirmen } from "../firmen/zugang.ts";
+import { firmenListe } from "../firmen/zugang.ts";
 import { oidcPublicConfig } from "../oidc.ts";
 import { ssoInitialized } from "../sso-callback.ts";
 import { ssoOnly, ssoSitzungAbgelaufen } from "../sso-policy.ts";
@@ -49,8 +49,13 @@ async function weitereFirmen(userId: string, company: Company): Promise<AndereFi
   if (!mehrereFirmen()) return [];
   const { nr } = aktuelleFirma();
   await eintragAngleichen(aktuelleFirma(), { name: company.name.trim(), farbe: company.navColor });
-  const firmen = (await offeneFirmen(userId)).filter((firma) => firma.nr !== nr);
-  return firmen.map((firma) => ({ name: firma.name, url: `${pfadZu(firma)}/`, ...(firma.farbe ? { farbe: firma.farbe } : {}) }));
+  const firmen = (await firmenListe(userId)).filter((firma) => firma.nr !== nr);
+  return firmen.map((firma) => ({
+    name: firma.name,
+    url: `${pfadZu(firma)}/`,
+    ...(firma.farbe ? { farbe: firma.farbe } : {}),
+    ...(firma.role ? {} : { gestoert: true as const }),
+  }));
 }
 
 /** Öffentlich: Betriebsart, ob Haben schon eingerichtet ist und ob jemand angemeldet ist. */

@@ -16,6 +16,7 @@ import { Kuerzel } from "./Kuerzel.tsx";
 import { zeigeTastenkuerzel } from "./TastenkuerzelDialog.tsx";
 import { SUCHE_GRUPPE } from "../lib/tastenkuerzel.ts";
 import { useTastenkuerzel } from "../lib/use-tastenkuerzel.ts";
+import { eigeneAdresse } from "./NewTabLink.tsx";
 
 export interface CommandPaletteProps {
   open: boolean;
@@ -95,7 +96,7 @@ function useShortcutKey(open: boolean, openerRef: RefObject<HTMLElement | null>,
 
 function navigatePaletteItem(router: ReturnType<typeof useRouter>, item: Exclude<PaletteItem, { kind: "command" }>) {
   if (item.kind === "page") {
-    if (item.page.externalTarget) window.open(item.page.to, item.page.externalTarget, "noopener,noreferrer");
+    if (item.page.externalTarget) window.open(eigeneAdresse(item.page.to), item.page.externalTarget, "noopener,noreferrer");
     else if (item.page.settingsArea) void router.navigate({ to: "/einstellungen", search: { bereich: item.page.settingsArea } });
     else if (item.page.params) void router.navigate({ to: "/seiten/$id", params: item.page.params });
     else void router.navigate({ to: item.page.to });

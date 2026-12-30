@@ -40,14 +40,31 @@ const client = keepAcrossReloads(import.meta.hot, "pool", () =>
 );
 clients.add(client);
 
-/** Weitere Firmen (server/firmen/) haben je eine eigene Datenbank; ihre Verbindungen schließen nach einer Minute Ruhe */
-const firmaVerbinden = (nr: number) => {
-  const weitere = postgres(datenbankAdresse(hauptAdresse(), nr), { max: 10, idle_timeout: 60, connect_timeout: CLOSE_TIMEOUT_SECONDS });
-  clients.add(weitere);
-  return drizzle(weitere, { schema });
-};
+const WEITERE = Symbol.for("openbuch.dbWeitere");
+const weitere = globalThis as { [WEITERE]?: Map<number, postgres.Sql> };
 
-export const db = jeDatenbank(drizzle(client, { schema }), firmaVerbinden);
+/**
+ * Weitere Firmen (server/firmen/) und die Zentrale haben je eine eigene Datenbank auf demselben Server. Dort zählen alle Verbindungen
+ * zusammen, deshalb hat jede nur einen kleinen Pool, den sich die beiden Kopien dieser Datei teilen, und gibt ihn nach kurzer Ruhe frei
+ * (docs/mehrere-firmen.md, „Verbindungen“).
+ */
+const VERBINDUNGEN_JE_FIRMA = 5;
+
+function firmenPool(nr: number): postgres.Sql {
+  weitere[WEITERE] ??= new Map();
+  const vorhanden = weitere[WEITERE].get(nr);
+  if (vorhanden) return vorhanden;
+  const pool = postgres(datenbankAdresse(hauptAdresse(), nr), {
+    max: VERBINDUNGEN_JE_FIRMA,
+    idle_timeout: 20,
+    connect_timeout: CLOSE_TIMEOUT_SECONDS,
+  });
+  weitere[WEITERE].set(nr, pool);
+  clients.add(pool);
+  return pool;
+}
+
+export const db = jeDatenbank(drizzle(client, { schema }), (nr) => drizzle(firmenPool(nr), { schema }));
 
 /** Verbindung zur Datenbank aus DATABASE_URL, für Prüfungen des Betreibers unabhängig von einer Firma */
 export const hauptClient = client;
@@ -63,6 +80,7 @@ export type { DatabaseAccessInfo } from "./roles.ts";
 export async function closeDatabase(): Promise<void> {
   const open = [...clients];
   clients.clear();
+  weitere[WEITERE]?.clear();
   await Promise.all(open.map((c) => c.end({ timeout: CLOSE_TIMEOUT_SECONDS })));
 }
 

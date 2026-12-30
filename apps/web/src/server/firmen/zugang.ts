@@ -8,6 +8,7 @@ import { UserError } from "../errors.ts";
 import type { Rolle } from "../../lib/rollen.ts";
 import { uebernehmeEinladungsrechte } from "../rechte/schreiben.ts";
 import { alleLinksBeenden, verlangeEigenenZugang, zugangSperren } from "./eigener-zugang.ts";
+import { GESTOERT, wennErreichbar } from "./erreichbar.ts";
 import { alleFirmen, aktuelleFirma, type Firma, HAUPTFIRMA, inFirma, inZentrale, istZentrale, jeFirma, mehrereFirmen } from "./kontext.ts";
 
 /*
@@ -55,10 +56,10 @@ export async function alteSitzungenVergessen(): Promise<void> {
  */
 export async function kontoInFirma<K extends Person, S extends Sitzung>({ user, session }: { user: K; session: S }): Promise<K | null> {
   if (!mehrereFirmen()) return user;
-  if (istZentrale()) return null;
   const { role, lockedAt, name, email } = schema.user;
   const [zeile] = await db.select({ role, lockedAt, name, email }).from(schema.user).where(eq(schema.user.id, user.id));
-  if (!zeile?.role) return null;
+  // Die Rolle in der Zentrale gilt nirgends. Gefragt wird trotzdem, sonst verriete die Dauer der Antwort, welche Firmen es gibt
+  if (istZentrale() || !zeile?.role) return null;
   if (zeile.name !== user.name || zeile.email !== user.email) await personenAngleichen();
   if (!zeile.lockedAt) await alsAnmeldungZaehlen(session, user.id, zeile.role);
   return { ...user, role: zeile.role, lockedAt: zeile.lockedAt };
@@ -103,11 +104,23 @@ export interface FirmaDerPerson extends Firma {
   role: Rolle;
 }
 
-/** Firmen, die die Person öffnen kann, mit ihrer Rolle dort */
-export async function offeneFirmen(userId: string): Promise<FirmaDerPerson[]> {
-  const staende = await Promise.all((await firmenVon(userId)).map(async (firma) => ({ firma, stand: await inFirma(firma, () => accountState(userId)) })));
-  return staende.flatMap(({ firma, stand }) => (stand?.role && !stand.locked ? [{ ...firma, role: stand.role }] : []));
+type FirmaInListe = Firma & { role: Rolle | null };
+
+/**
+ * Die Firmen der Person für Umschalter und Startseite. Welche das sind, steht in der Zentrale; jede sagt selbst, ob die Person noch
+ * hinein darf. Antwortet eine nicht, bleibt sie in der Liste, ohne Rolle.
+ */
+export async function firmenListe(userId: string): Promise<FirmaInListe[]> {
+  const staende = await Promise.all((await firmenVon(userId)).map(async (firma) => ({ firma, stand: await wennErreichbar(firma, () => accountState(userId)) })));
+  return staende.flatMap<FirmaInListe>(({ firma, stand }) => {
+    if (stand === GESTOERT) return [{ ...firma, role: null }];
+    return stand?.role && !stand.locked ? [{ ...firma, role: stand.role }] : [];
+  });
 }
+
+/** Firmen, die die Person gerade öffnen kann, mit ihrer Rolle dort */
+export const offeneFirmen = async (userId: string): Promise<FirmaDerPerson[]> =>
+  (await firmenListe(userId)).flatMap(({ role, ...firma }) => (role ? [{ ...firma, role }] : []));
 
 /** Neue Firmen legt an, wer Inhaber der ersten ist: Sie trägt die Installation */
 export async function darfFirmenVerwalten(userId: string): Promise<boolean> {
@@ -167,8 +180,11 @@ export async function personEintragen(actor: string, person: Person, role: Rolle
 
 /** Firma, in der die Einladung offen ist; null, wenn der Link nirgends (mehr) gilt */
 export async function firmaDerEinladung(token: string): Promise<Firma | null> {
-  for (const firma of alleFirmen()) if (await inFirma(firma, () => openInvitation(token))) return firma;
-  return null;
+  const suche = await Promise.all(alleFirmen().map(async (firma) => ({ firma, einladung: await wennErreichbar(firma, () => openInvitation(token)) })));
+  const treffer = suche.find(({ einladung }) => einladung && einladung !== GESTOERT);
+  if (!treffer && suche.some(({ einladung }) => einladung === GESTOERT))
+    throw new UserError("Eine Datenbank antwortet gerade nicht. Versuch es in ein paar Minuten noch einmal.");
+  return treffer?.firma ?? null;
 }
 
 /** Löst die Einladung für ein bestehendes oder gerade angelegtes Konto ein; false, wenn sie nicht (mehr) gilt */
@@ -194,7 +210,8 @@ export async function einladungEinloesen(token: string, person: Person): Promise
  */
 export async function zugangAbgleichen(actor: string, userId: string): Promise<void> {
   if (!mehrereFirmen()) return;
-  const staende = await Promise.all(alleFirmen().map(async (firma) => ({ nr: firma.nr, stand: await inFirma(firma, () => accountState(userId)) })));
+  const alle = await Promise.all(alleFirmen().map(async (firma) => ({ nr: firma.nr, stand: await wennErreichbar(firma, () => accountState(userId)) })));
+  const staende = alle.flatMap(({ nr, stand }) => (stand === GESTOERT ? [] : [{ nr, stand }]));
   const mit = staende.filter(({ stand }) => stand?.role);
   const ohne = staende.filter(({ stand }) => !stand?.role).map(({ nr }) => nr);
   await inZentrale(() =>
@@ -205,7 +222,8 @@ export async function zugangAbgleichen(actor: string, userId: string): Promise<v
           .values(mit.map(({ nr }) => ({ userId, firma: nr })))
           .onConflictDoNothing();
       if (ohne.length > 0) await tx.delete(zugaenge).where(and(eq(zugaenge.userId, userId), inArray(zugaenge.firma, ohne)));
-      if (mit.some(({ stand }) => !stand!.locked)) return;
+      // Was in einer Firma ohne Antwort gilt, weiß gerade niemand; dort prüft jede Anfrage selbst
+      if (staende.length < alle.length || mit.some(({ stand }) => !stand!.locked)) return;
       await tx.delete(schema.session).where(eq(schema.session.userId, userId));
       await tx.delete(openbuchVertrauteBrowser).where(eq(openbuchVertrauteBrowser.userId, userId));
       const [rest] = await tx.select({ firma: zugaenge.firma }).from(zugaenge).where(eq(zugaenge.userId, userId)).limit(1);

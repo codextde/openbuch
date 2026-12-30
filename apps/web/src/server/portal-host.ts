@@ -1,7 +1,8 @@
 import { db } from "./db/index.ts";
 import { portalSettings } from "./db/openbuch/kundenportal.ts";
-import { env } from "./env.ts";
-import { jeFirma } from "./firmen/kontext.ts";
+import { gesamteUmgebung } from "./env.ts";
+import { wennErreichbar } from "./firmen/erreichbar.ts";
+import { alleFirmen, inFirma, jeFirma, mehrereFirmen } from "./firmen/kontext.ts";
 
 /** So lange gilt der gelesene Stand; hinter mehreren Prozessen greift eine Änderung spätestens dann überall */
 const GILT_MS = 30_000;
@@ -37,8 +38,15 @@ export function istPortalHost(host: string, portal: URL, instanz: URL): boolean 
   return eigen.name !== app.name || (eigen.port !== app.port && gefragt.port === eigen.port);
 }
 
-/** Dasselbe mit der eingestellten Adresse; ohne eigene nie */
+/**
+ * Dasselbe mit den eingestellten Adressen aller Firmen; ohne eigene nie. Anmeldung und „Alle Firmen“ gehören zu keiner Firma, und unter
+ * dem Namen der einen darf auch die Anmeldung der anderen nicht erscheinen. Antwortet eine Datenbank nicht, gilt der letzte Stand.
+ */
 export async function amEigenenNamen(host: string | null): Promise<boolean> {
-  const portal = await portalAdresse();
-  return host !== null && portal !== null && istPortalHost(host, portal, new URL(env().BETTER_AUTH_URL));
+  if (host === null) return false;
+  const portale = mehrereFirmen()
+    ? await Promise.all(alleFirmen().map(async (firma) => ((await wennErreichbar(firma, () => portalAdresse())), inFirma(firma, () => stand.portal))))
+    : [await portalAdresse()];
+  const instanz = new URL(gesamteUmgebung().BETTER_AUTH_URL);
+  return portale.some((portal) => portal !== null && istPortalHost(host, portal, instanz));
 }

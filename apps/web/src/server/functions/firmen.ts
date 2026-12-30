@@ -100,7 +100,7 @@ export const joinFirma = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     if (!mehrereFirmen()) throw new UserError("Diese Einladung legt einen neuen Zugang an. Melde dich dafür ab.");
     const passwortLink = await neuesPasswortVorher(context.person.id);
-    if (passwortLink) return { passwortNeu: `/passwort-neu/${passwortLink}` };
+    if (passwortLink) return { url: null, passwortNeu: `/passwort-neu/${passwortLink}` };
     const firma = await einladungEinloesen(data, context.person);
     if (!firma) throw new UserError("Diese Einladung gilt nicht mehr. Bitte einen Inhaber um eine neue.");
     return { url: `${pfadZu(firma)}/` };
