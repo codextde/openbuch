@@ -268,7 +268,7 @@ function Uebernehmen({ vorschau, aenderungen }: { vorschau: Vorschau; aenderunge
         onConfirm={() =>
           void run(async () => {
             await korrigieren({ data: { id: alt.id, ...aenderungen, grund, verrechnung: auszahlung === 0 ? "offen" : weg, gegengeprueft: geprueft } });
-            await router.invalidate();
+            await router.invalidate({ sync: true });
             await navigate({ to: "/lohn/korrekturen" });
           })
         }

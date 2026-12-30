@@ -1,5 +1,5 @@
 import { addDays, currentMonth, inCents, KONFESSIONEN, type Konfession, monatsgrenzen, monatsname, SteuernummerError, toElsterSteuernummer } from "@haben/core";
-import { buildElstamXml, type ElstamAuftrag, type ElstamListe, elstamSimulation, parseAenderungsliste, TEST_HERSTELLER_ID } from "@haben/elster";
+import { buildElstamXml, type ElstamAuftrag, type ElstamListe, elstamSimulation, parseAenderungsliste } from "@haben/elster";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -204,7 +204,6 @@ export async function elstamTestlauf(input: z.input<typeof elstamTestlaufSchema>
     const kopf = {
       steuernummer13: toElsterSteuernummer(company.steuernummer, company.bundesland),
       datenlieferant: `${company.name}, ${company.strasse}, ${company.plz} ${company.ort}`,
-      herstellerId: TEST_HERSTELLER_ID,
       produktVersion: PRODUKT_VERSION,
     };
     const xml = buildElstamXml(kopf, auftrag);

@@ -15,7 +15,6 @@ const xsd = process.env.ELSTAM_XSD;
 const kopf = {
   steuernummer13: "5192070000196",
   datenlieferant: "Nordlicht Software GmbH, Hafenallee 3, 28217 Bremen",
-  herstellerId: "74931",
   produktVersion: "0.1.0",
 };
 const person = { idnr: "01127645382", geburtsdatum: "1990-04-12", refDatum: "2026-03-01" };

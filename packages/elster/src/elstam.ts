@@ -1,12 +1,12 @@
 import type { Cents } from "@haben/core";
-import { checkSteuernummer13, ElsterEingabeError, elsterXml, escapeXml } from "./xml.ts";
+import { checkSteuernummer13, ElsterEingabeError, elsterXml, escapeXml, TEST_HERSTELLER_ID } from "./xml.ts";
 
 /*
  * ELStAM: Mitarbeiter bei der Steuerdatenbank an- und abmelden und deren Antwort lesen (Verfahren ElsterLohn2, § 39e EStG).
  * Nachrichten nach ArbeitnehmerAnmeldenRequest-v2.xsd und ArbeitnehmerAbmeldenRequest-v2.xsd mit den Beispielen dazu, Antwort
  * nach Aenderungsliste-v2.xsd: Bestätigung einer An- oder Abmeldung, Monatsliste und Bruttoliste haben denselben Aufbau.
  *
- * OpenBuch sendet diese Nachrichten nicht. Sie tragen immer den Testmerker 700000001 der amtlichen Beispiele und gehen nur an
+ * OpenBuch sendet diese Nachrichten nicht. Sie tragen immer Testmerker 700000001 und Test-Hersteller-ID und gehen nur an
  * die Simulation (elstam-simulation.ts); echt meldet der Arbeitgeber in Mein ELSTER an.
  */
 
@@ -29,7 +29,6 @@ export interface ElstamKopf {
   /** Steuernummer der Betriebsstätte, 13-stellig */
   steuernummer13: string;
   datenlieferant: string;
-  herstellerId: string;
   produktVersion: string;
 }
 
@@ -59,7 +58,7 @@ export function buildElstamXml(kopf: ElstamKopf, auftrag: ElstamAuftrag): string
   const [datenArt, name] = auftrag.art === "anmeldung" ? ["DUeAnmelden", "ArbeitnehmerAnmeldenRequest"] : ["DUeAbmelden", "ArbeitnehmerAbmeldenRequest"];
   const nutzdaten = [`<${name} xmlns="${NS}/${name.toLowerCase()}/v2" stnrAG="${kopf.steuernummer13}">`, person(auftrag), `</${name}>`];
   return elsterXml(
-    { verfahren: "ElsterLohn2", datenArt, testmerker: ELSTAM_TESTMERKER, herstellerId: kopf.herstellerId, datenlieferant: kopf.datenlieferant },
+    { verfahren: "ElsterLohn2", datenArt, testmerker: ELSTAM_TESTMERKER, herstellerId: TEST_HERSTELLER_ID, datenlieferant: kopf.datenlieferant },
     [{ ticket: "1", empfaenger: { id: "L", wert: "CS" }, produktVersion: kopf.produktVersion, nutzdaten }],
   );
 }

@@ -301,7 +301,7 @@
 .abwesend-kalender th[scope="row"], .abwesend-kalender thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); padding-right: 12px; white-space: nowrap; }
 .abwesend-kalender thead th { color: var(--muted); }
 .abwesend-kalender .tag { min-width: 26px; height: 28px; padding: 0; text-align: center; font-variant-numeric: tabular-nums; }
-.abwesend-kalender td.tag { border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line); }
+.abwesend-kalender td.tag { border-radius: var(--small-radius); box-shadow: inset 0 0 0 1px var(--line); }
 .abwesend-kalender td.num { padding-left: 12px; text-align: right; white-space: nowrap; }
 .abwesend-kalender td[data-ton="ausserhalb"] { box-shadow: none; }
 :is(.abwesend-kalender td, .abwesend-muster)[data-ton="frei"] { background: var(--line); }
@@ -311,7 +311,7 @@
 .abwesend-kalender td[data-ton="weg"] { background: var(--info-soft); color: var(--info-ink); }
 /* Meldung nach dem Speichern: bis dahin ohne Platz, damit der Screenreader sie trotzdem ankündigt */
 .abwesend-folge:empty { position: absolute; }
-.abwesend-muster { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; }
+.abwesend-muster { display: inline-block; width: 14px; height: 14px; border-radius: var(--small-radius); vertical-align: -2px; }
 /* Personalakte (components/personalakte) */
 .akte-auswahl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 36px; }
 .akte-tabelle th[scope="row"] { overflow-wrap: anywhere; }
