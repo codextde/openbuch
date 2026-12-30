@@ -63,7 +63,8 @@ export function AnDieBank({ data: { auftraege: a, dauerauftraege } }: { data: An
   const zu = () => setDialog(null);
   async function neuLaden() {
     await router.invalidate({ sync: true });
-    zu();
+    // Wer inzwischen den nächsten Dialog geöffnet hat, behält ihn
+    setDialog((jetzt) => (jetzt === dialog ? null : jetzt));
   }
 
   return (

@@ -68,7 +68,7 @@ export function FrischAnmelden({ anmeldung, stand }: { anmeldung: FrischeAnmeldu
   const mitPasswort = !stand.sso && !stand.nurPasskey;
   return (
     <form ref={form} noValidate onSubmit={onSubmit} aria-label="Noch einmal anmelden">
-      <p style={{ margin: 0 }}>
+      <p style={{ marginBottom: 0 }}>
         Deine Anmeldung ist einige Minuten her. Bevor Geld hinausgeht, melde dich noch einmal an. Deine Auswahl bleibt, gesendet ist noch nichts.
       </p>
       {mitPasswort && (

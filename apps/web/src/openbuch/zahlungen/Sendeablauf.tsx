@@ -165,7 +165,7 @@ export function Auftragskopf({ auftrag: a, titel }: { auftrag: AuftragZeile; tit
         {a.erstelltVon && ` · vorbereitet von ${a.erstelltVon}`}
       </span>
       {a.verschobenVon && (
-        <span className="small zahlung-posten-hinweis" role="note">
+        <span className="small" style={{ color: "var(--warn-ink)" }} role="note">
           Angelegt war er für den {formatDate(a.verschobenVon)}. Ohne Termin führt die Bank am Tag der Freigabe aus,{" "}
           {a.stand === "vorbereitet" ? "jetzt also" : "hier"} am {formatDate(a.ausfuehrung)}.
         </span>
