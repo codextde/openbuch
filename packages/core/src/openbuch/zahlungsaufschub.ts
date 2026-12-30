@@ -12,6 +12,7 @@ const FREIE_TAGE = 50;
  */
 export function zahlungsaufschubHinweis(r: { privatperson: boolean; rechnungsdatum: string; leistungstag: string; faellig: string }): string | null {
   if (!r.privatperson || r.rechnungsdatum < GILT_AB) return null;
+  // biome-ignore lint/complexity/useMathMinMax: ISO-Daten sind Zeichenketten, Math.max passt nicht
   const beginn = r.leistungstag > r.rechnungsdatum ? r.leistungstag : r.rechnungsdatum;
   if (r.faellig <= addDays(beginn, FREIE_TAGE)) return null;
   return `Für Privatpersonen sind nach der Leistung höchstens ${FREIE_TAGE} Tage Zahlungsziel frei. Darüber gelten die Regeln für Verbraucherdarlehen: Pflichtangaben, Prüfung der Kreditwürdigkeit und Widerrufsrecht (§ 506 Abs. 1 BGB).`;
