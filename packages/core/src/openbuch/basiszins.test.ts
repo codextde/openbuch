@@ -23,15 +23,26 @@ describe("verzugszinssaetze", () => {
     expect(basiszinsAktuell(veraltet, "2026-07-01")).toBe(false);
     expect(verzugszinssaetze(veraltet, "geschaeftskunde", "2026-06-01", "2026-07-01")).toEqual({ saetze: [], fehlt: expect.stringContaining("ab 01.07.2026") });
     // Was OpenBuch noch nicht kennt, gilt nach dem Abruf oder wenn es jemand in diesem Halbjahr eingetragen hat
-    expect(basiszinsAktuell({ baseRate: 177 }, "2027-01-04")).toBe(false);
-    expect(basiszinsAktuell({ baseRate: 177, baseRateSince: "2027-01" }, "2027-01-04")).toBe(true);
-    expect(basiszinsAktuell({ baseRate: 177, baseRates: { "2027-01": 177 } }, "2027-01-04")).toBe(true);
+    expect(basiszinsAktuell({ baseRate: 177 }, "2027-07-04")).toBe(false);
+    expect(basiszinsAktuell({ baseRate: 177, baseRateSince: "2027-07" }, "2027-07-04")).toBe(true);
+    expect(basiszinsAktuell({ baseRate: 177, baseRates: { "2027-07": 177 } }, "2027-07-04")).toBe(true);
+  });
+
+  it("kennt den Satz ab 1. Januar 2027 von 2,02 %", () => {
+    expect(basiszinsAktuell({ baseRate: 152 }, "2027-01-01")).toBe(false);
+    expect(verzugszinssaetze({ baseRate: 202 }, "geschaeftskunde", "2026-12-15", "2027-01-04")).toEqual({
+      saetze: [
+        { ab: "2026-07-01", satz: 1_052 },
+        { ab: "2027-01-01", satz: 1_102 },
+      ],
+      fehlt: null,
+    });
   });
 
   it("nimmt für spätere Halbjahre den gemerkten Satz und hält an, wenn er fehlt", () => {
-    const stand = { baseRate: 200, baseRateSince: "2027-07", baseRates: { "2027-01": 177 } };
-    expect(verzugszinssaetze(stand, "geschaeftskunde", "2026-12-15", "2027-08-01").saetze.map((s) => s.satz)).toEqual([1_052, 1_077, 1_100]);
-    expect(verzugszinssaetze({ ...stand, baseRates: {} }, "geschaeftskunde", "2026-12-15", "2027-08-01").fehlt).toContain("ab 01.01.2027");
+    const stand = { baseRate: 200, baseRateSince: "2028-01", baseRates: { "2027-07": 177 } };
+    expect(verzugszinssaetze(stand, "geschaeftskunde", "2026-12-15", "2028-02-01").saetze.map((s) => s.satz)).toEqual([1_052, 1_102, 1_077, 1_100]);
+    expect(verzugszinssaetze({ ...stand, baseRates: {} }, "geschaeftskunde", "2026-12-15", "2028-02-01").fehlt).toContain("ab 01.07.2027");
   });
 });
 

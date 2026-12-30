@@ -502,12 +502,12 @@ describe.skipIf(!testDatabaseUrl)("Mahnlauf (Postgres)", () => {
       expect((await liste("2027-01-15")).angehalten).toEqual([
         expect.objectContaining({ level: 2, grund: expect.stringMatching(/Basiszinssatz.*ab 01\.01\.2027/) }),
       ]);
-      const mahnwesen = { baseRate: 177, baseRateSince: "2027-01", baseRates: { "2026-07": 152 }, fees: { "1": 0, "2": 0, "3": 0 }, deadlineDays: 10 };
+      const mahnwesen = { baseRate: 202, baseRateSince: "2027-01", baseRates: { "2026-07": 152 }, fees: { "1": 0, "2": 0, "3": 0 }, deadlineDays: 10 };
       await sql`update company set dunning = ${JSON.stringify(mahnwesen)}::text::jsonb`;
-      // 90 Tage zu 10,52 % bis Silvester, danach 15 Tage zu 10,77 %
-      expect((await liste("2027-01-15")).bereit).toEqual([expect.objectContaining({ level: 2, interest: 3_087 + 527 })]);
+      // 90 Tage zu 10,52 % bis Silvester, danach 15 Tage zu 11,02 %
+      expect((await liste("2027-01-15")).bereit).toEqual([expect.objectContaining({ level: 2, interest: 3_087 + 539 })]);
       expect(await freigeben("2027-01-15")).toEqual([expect.objectContaining({ versand: { status: "gesendet" } })]);
-      expect((await mahnungen())[1]).toMatchObject({ interest: 3_614, interest_days: 105, total: 119_000 + 4_000 + 3_614 });
+      expect((await mahnungen())[1]).toMatchObject({ interest: 3_626, interest_days: 105, total: 119_000 + 4_000 + 3_626 });
     });
 
     it("hält an, bevor eine E-Mail mit leeren Platzhaltern entsteht", async () => {
