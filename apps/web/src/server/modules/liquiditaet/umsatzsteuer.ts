@@ -16,6 +16,7 @@ import {
   computedValues,
   ersterBuchungsmonat,
   ersterVoranmeldungszeitraum,
+  gezahltJeJahr,
   kleinunternehmerAmMonatsende,
   ladeSelbstGeschuldet,
   loadDauerfrist,
@@ -66,9 +67,7 @@ async function zeitraeume(k: Kontext): Promise<(UstZeitraum & { gebucht: Cents }
 async function sondervorauszahlungen(k: Kontext): Promise<(LiquiditaetsPosten & { gezahlt: Cents })[]> {
   if (k.kleinunternehmer(k.heute)) return [];
   const [frequencies, dauerfrist] = await Promise.all([loadFrequencies(), loadDauerfrist()]);
-  const gezahlt = new Map<number, Cents>();
-  for (const { date, debit } of await sondervorauszahlungsBuchungen(kalenderjahr(k.heute), db))
-    gezahlt.set(kalenderjahr(date), (gezahlt.get(kalenderjahr(date)) ?? 0) + debit);
+  const gezahlt = gezahltJeJahr(await sondervorauszahlungsBuchungen(kalenderjahr(k.heute), db));
   const { heute, bis, bundesland, bankdatenAb, foundedOn } = k;
   // Eine geschätzte ist mit jeder Zahlung erledigt, von einer angemeldeten bleibt nach einer Teilzahlung der Rest. Eine erst im
   // Januar danach fällige deckt eine Zahlung vor der ihres eigenen Jahres (#2788)
@@ -76,7 +75,7 @@ async function sondervorauszahlungen(k: Kontext): Promise<(LiquiditaetsPosten & 
     // let: jeder Topf deckt, was der vorige offen ließ
     let schon = 0;
     for (const jahr of new Set([Number(p.quelle.id), kalenderjahr(p.datum)])) {
-      const davon = Math.min(gezahlt.get(jahr) ?? 0, p.betrag - schon);
+      const davon = Math.min(Math.max(gezahlt.get(jahr) ?? 0, 0), p.betrag - schon);
       gezahlt.set(jahr, (gezahlt.get(jahr) ?? 0) - davon);
       schon += davon;
     }

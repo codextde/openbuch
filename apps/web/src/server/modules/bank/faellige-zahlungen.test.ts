@@ -8,7 +8,7 @@ import { sepaPosten } from "../../testdaten/test-sepa-posten.ts";
 
 const ACCOUNT_IBAN = "DE89370400440532013000";
 
-/** E-Rechnung vom Lieferanten: 215,63 €, 2 % Skonto in 7 Tagen ab dem 15.09.2026; zahlart = BT-81 */
+/** E-Rechnung vom Lieferanten: 215,63 €, davon noch 200,00 € zu zahlen, 2 % Skonto in 7 Tagen ab dem 15.09.2026; zahlart = BT-81 */
 const eRechnung = (nummer: string, zahlart: string) =>
   new TextEncoder().encode(
     readFileSync(new URL("../../../test-fixtures/erechnung/cii-prefixes.xml", import.meta.url), "utf8")
@@ -116,7 +116,7 @@ describe.skipIf(!testDatabaseUrl)("Fällige Zahlungen (Postgres, #4377)", () => 
     // Acht Tage vor dem Fristende noch nichts
     expect(await namen("2026-09-14")).toEqual([]);
     expect(await bank.faelligeZahlungen("2026-09-15")).toEqual([
-      { documentId: id, supplierName: "Hosting", open: 119_000, datum: "2026-09-22", skonto: { amount: 2_380, percent: 200 } },
+      { documentId: id, supplierName: "Hosting", open: 20_000, datum: "2026-09-22", skonto: { amount: 400, percent: 200 } },
     ]);
     // Frist vorbei, noch nicht fällig
     expect(await namen("2026-09-23")).toEqual([]);
@@ -258,7 +258,7 @@ describe.skipIf(!testDatabaseUrl)("Fällige Zahlungen (Postgres, #4377)", () => 
     const id = await beleg({ supplierName: "Hosting", dueDate: "2026-09-29", bytes: eRechnung("H-1", "58") });
     await morgens("2026-09-20");
     expect(sent.map((m) => m.subject)).toEqual(["Skonto läuft in 2 Tagen ab: Hosting"]);
-    expect(sent[0]!.text).toContain("Zu überweisen:\n- Hosting: 1.190,00\u00a0€, 2\u00a0% Skonto (23,80\u00a0€) bis 22.09.2026 (in 2 Tagen)");
+    expect(sent[0]!.text).toContain("Zu überweisen:\n- Hosting: 200,00\u00a0€, 2\u00a0% Skonto (4,00\u00a0€) bis 22.09.2026 (in 2 Tagen)");
     expect(sent[0]!.text).toContain(`/belege/${id}`);
     await morgens("2026-09-21");
     expect(sent).toHaveLength(1);

@@ -145,7 +145,7 @@ describe.skipIf(!testDatabaseUrl)("Karten nach einem Abruf über FinTS und Vivid
 
     it("nennt die Bank ein Konto nicht mehr, steht der Weg „Zugang ändern“ an allen Konten", async () => {
       const id = await verbinden();
-      await sql`update fints_connections set accounts = jsonb_set(accounts, '{0,iban}', '"DE75512108001245126199"')`;
+      await sql`update fints_connections set accounts = jsonb_set(accounts, '{0,uid}', '"DE75512108001245126199"')`;
       expect(await bank.fintsAbrufen(ACTOR, id)).toMatchObject({ art: "fertig", ok: false });
       const weg = "Fehlgeschlagen | Die Bank meldet das Konto …6199 nicht mehr. Wähle unter „Zugang ändern“ die Konten neu. | Zugang ändern";
       expect(await stand()).toEqual({ a: weg, b: weg });

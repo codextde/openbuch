@@ -26,12 +26,8 @@ export async function sondervorauszahlungsBuchungen(year: number, q: Db | Tx): P
     );
 }
 
-/**
- * Jahre ab dem Vorjahr von `year`, deren Sondervorauszahlung gezahlt ist, zugeordnet mit `gezahlteSondervorauszahlungen`
- * (#2788). Eine Erstattung allein ist keine Zahlung.
- */
-export async function ladeGezahlteSondervorauszahlungen(year: number, dauerfrist: readonly DauerfristSetting[], q: Db | Tx): Promise<Set<number>> {
-  const buchungen = await sondervorauszahlungsBuchungen(year, q);
+/** Gezahlt je Kalenderjahr abzüglich Erstattungen. Eine Erstattung allein ist keine Zahlung */
+export function gezahltJeJahr(buchungen: readonly { date: string; debit: Cents; credit: Cents }[]): Map<number, Cents> {
   const zahlungen = new Map<number, Cents>();
   for (const jahr of new Set(buchungen.filter((b) => b.debit > 0).map((b) => kalenderjahr(b.date)))) {
     const imJahr = buchungen.filter((b) => kalenderjahr(b.date) === jahr);
@@ -40,6 +36,15 @@ export async function ladeGezahlteSondervorauszahlungen(year: number, dauerfrist
       imJahr.reduce((summe, b) => summe + b.debit - b.credit, 0),
     );
   }
+  return zahlungen;
+}
+
+/**
+ * Jahre ab dem Vorjahr von `year`, deren Sondervorauszahlung gezahlt ist, zugeordnet mit `gezahlteSondervorauszahlungen`
+ * (#2788).
+ */
+export async function ladeGezahlteSondervorauszahlungen(year: number, dauerfrist: readonly DauerfristSetting[], q: Db | Tx): Promise<Set<number>> {
+  const zahlungen = gezahltJeJahr(await sondervorauszahlungsBuchungen(year, q));
   const { bundesland, foundedOn } = await loadCompany(q);
   return gezahlteSondervorauszahlungen({ zahlungen, dauerfrist, frequencies: await loadFrequencies(q), bundesland, foundedOn });
 }

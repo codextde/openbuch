@@ -172,8 +172,9 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1/kontoauszuege (Postgres, #38
   });
 
   it("Festschreiben, Stornieren, Ändern, Löschen und Lesen haben keine Route: Das Recht öffnet nur POST /kontoauszuege", async () => {
-    const { API_ROUTES, routeScopes } = await import("./routes.ts");
-    const mitRecht = API_ROUTES.filter((route) => routeScopes(route).includes("kontoauszuege:anlegen"));
+    const { API_ROUTES } = await import("./routes.ts");
+    // Token, Länder, Kategorien und Steuersätze stehen jedem Recht offen
+    const mitRecht = API_ROUTES.filter((route) => route.scope === "kontoauszuege:anlegen");
     expect(mitRecht.map((route) => `${route.method} ${route.path}`)).toEqual(["POST /kontoauszuege"]);
     expect(API_ROUTES.filter((route) => /auszu/i.test(route.path)).map((route) => `${route.method} ${route.path}`)).toEqual(["POST /kontoauszuege"]);
 

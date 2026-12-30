@@ -220,6 +220,20 @@ describe.skipIf(!testDatabaseUrl)("Übersprungene Anhänge aus dem Postfach (#44
     expect(await protokoll.inboxLog({ skipped: true, limit: 10 })).toMatchObject({ mails: [], total: 0 });
   });
 
+  it("zeigt und hakt Mails aus dem Ordner für Ausgangsrechnungen nur ab, wer den Verkauf sieht", async () => {
+    await sql`insert into inbox_messages (message_id, sender, subject, direction, skipped)
+      values ('ein', 'a@example.com', 'Einkauf', 'eingang', ${["a.pdf: beschädigt"]}), ('aus', 'b@example.com', 'Verkauf', 'ausgang', ${["b.pdf: beschädigt"]})`;
+    const alle = await open();
+    expect(alle.map((m) => m.subject).sort()).toEqual(["Einkauf", "Verkauf"]);
+    expect(await protokoll.openSkippedMails(true)).toMatchObject({ total: 1, mails: [{ subject: "Einkauf" }] });
+    await protokoll.dismissSkippedMails(
+      actor,
+      alle.map((m) => m.id),
+      true,
+    );
+    expect((await open()).map((m) => m.subject)).toEqual(["Verkauf"]);
+  });
+
   it("zählt über der Grenze der Belegseite weiter", async () => {
     await sql`insert into inbox_messages (message_id, sender, subject, skipped)
       select '<' || n || '@x.example>', 'a@x.example', '', array['x.pdf: kaputt'] from generate_series(1, 501) n`;
