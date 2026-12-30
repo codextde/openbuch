@@ -1,4 +1,5 @@
 import { GENOSSENSCHAFT_POSITIONEN } from "./openbuch/genossenschaft.ts";
+import { ohneVerwaltungsaufwand } from "./openbuch/ebilanz-verwaltung.ts";
 import { SKONTO_KLEINUNTERNEHMER } from "./openbuch/minderung-kleinunternehmer.ts";
 import { einzelkapitalPosition } from "./ebilanz-privatkapital.ts";
 import { anlagenKonten } from "./ebilanz-anlagen.ts";
@@ -330,7 +331,10 @@ export function ebilanzPosition(kontenrahmen: Kontenrahmen, account: string, sal
   const privatkapital = einzelunternehmen ? einzelkapitalPosition(kontenrahmen, account) : null;
   if (privatkapital) return privatkapital;
   const ziel = EBILANZ_KONTEN[kontenrahmen][account] ?? EBILANZ_KONTEN[kontenrahmen][hinzurechnungStandardkonto(kontenrahmen, account) ?? ""];
-  if (ziel) return saldo < 0 && ziel[1] ? ziel[1] : ziel[0];
+  if (ziel) {
+    const position = saldo < 0 && ziel[1] ? ziel[1] : ziel[0];
+    return einzelunternehmen ? ohneVerwaltungsaufwand(position) : position;
+  }
   const posten = postenForSaldo(kontenrahmen, account, saldo);
   return posten ? EBILANZ_AUFFANG[posten] : null;
 }

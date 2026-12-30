@@ -1,6 +1,7 @@
 import type { EbilanzZuordnung } from "../ebilanz.ts";
 import type { Cents } from "../money.ts";
 import type { Kontenrahmen } from "../posting.ts";
+import { ohneVerwaltungsaufwand } from "./ebilanz-verwaltung.ts";
 import { type GesellschafterRolle, verguetungsart } from "./gesellschafterkonten.ts";
 import { EIGENKAPITAL_STELLEN, type KapitalStelle, kapitalZuordnung, type Kontenentwicklung, vortragskonto } from "./gesellschafterkapital.ts";
 
@@ -29,9 +30,7 @@ export function gesellschaftPosition(kontenrahmen: Kontenrahmen, { account, posi
   if (art === "taetigkeit" && SOZIAL.has(account)) return `${STAFF}.social.socExp.partnersEStG15`;
   if (art === "taetigkeit" && HAFTUNG.has(account)) return `${OC}.liabilityRemunerationPartners`;
   if (art) return VERGUETUNG[art];
-  // Verwaltungsaufwand gibt es nur bei Körperschaften; Bürobedarf, Zeitschriften und Bücher nennt die Taxonomie bei den „anderen
-  // ordentlichen“ Aufwendungen (label-guidance-de 6.9 und 6.10)
-  return position === `${OC}.administration` ? `${OC}.otherOrdinary` : position;
+  return ohneVerwaltungsaufwand(position);
 }
 
 export interface Kapitalperson {
