@@ -54,7 +54,9 @@ export function WahlKarte({ arten, wahl: gespeichert, adresse, mail, stoerung }:
   return (
     <section className="card" id="wahl" aria-labelledby="wahl-heading">
       <h2 id="wahl-heading">Was du erfahren willst</h2>
-      {mail === "ja" && stoerung && <NoticeBanner notice={{ tone: stoerung === "abgelehnt" ? "danger" : "info", text: STOERUNG[stoerung](adresse) }} />}
+      {mail === "ja" && stoerung && (
+        <NoticeBanner notice={{ ruhig: true, tone: stoerung === "abgelehnt" ? "danger" : "info", text: STOERUNG[stoerung](adresse) }} />
+      )}
       <form ref={form} noValidate className="stack" onSubmit={absenden}>
         <fieldset className="fieldset-plain stack" disabled={busy}>
           {gruppen.map((gruppe) => (
