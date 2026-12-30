@@ -59,6 +59,21 @@ describe.skipIf(!testDatabaseUrl)("Bestehende OAuth-Verbindungen (Postgres)", ()
     expect((await refresh(String(second.body.refresh_token), first.clientId)).status).toBe(200);
   });
 
+  it("beendet die neue Verbindung nicht, wenn sich die App während einer Erneuerung neu verbindet", async () => {
+    const first = await connect();
+    let erneuerung: ReturnType<typeof refresh> | undefined;
+    await sql.begin(async (tx) => {
+      await tx`select id from mcp_tokens for update`;
+      erneuerung = refresh(first.refresh_token, first.clientId);
+      await expect
+        .poll(async () => (await sql`select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`).length)
+        .toBeGreaterThan(0);
+      await tx`update mcp_tokens set refresh_hash = 'neu verbunden'`;
+    });
+    expect((await erneuerung!).body.error).toBe("invalid_grant");
+    expect((await mcp.listMcpTokens())[0]!.status).not.toBe("widerrufen");
+  });
+
   it("räumt beim nächsten Verbinden die verbrauchten Tokens beendeter Verbindungen weg", async () => {
     const widerrufen = await connect();
     const abgelaufen = await connect();
