@@ -44,7 +44,8 @@ In den Einstellungen legst du einen Webhook nur in den ersten fünf Minuten nach
 | `beleg.zahlung` | eine Zahlung ist dem Beleg zugeordnet oder aufgehoben, auch Kasse und Skonto; der Beleg kann noch ungebucht sein. Die Zahlungen liest `GET /belege/{id}/zahlungen` | `belege:lesen` |
 | `artikel.angelegt`, `artikel.geaendert`, `artikel.archiviert`, `artikel.geloescht` | ein Katalogartikel ist angelegt, geändert, archiviert oder gelöscht, auch aus einem Import | `artikel:lesen` |
 | `bank.umsatz_neu` | ein neuer Bankumsatz ist da, höchstens 30 Tage alt; ältere aus einem ersten Abruf oder Import meldet OpenBuch nicht | `bank:lesen` |
-| `elster.gesendet` | ELSTER hat eine Übermittlung angenommen, keine Prüfung und keinen Test | `elster:lesen` |
+| `elster.gesendet` | ELSTER hat eine Übermittlung angenommen, keine Prüfung und keinen Test; die zum Lohn melden sich mit dem nächsten Ereignis | `elster:lesen` |
+| `elster.lohn_gesendet` | ELSTER hat eine Lohnsteuer-Anmeldung oder Lohnsteuerbescheinigung angenommen | `lohn:lesen` |
 | `token.laeuft_ab` | ein API-Token läuft in 30 oder in 7 Tagen ab | `webhooks:verwalten` |
 | `token.widerrufen` | ein API-Token ist widerrufen | `webhooks:verwalten` |
 

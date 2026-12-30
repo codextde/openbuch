@@ -194,10 +194,11 @@ Mit jedem Recht der REST-API gehen `GET /token`, `/laender`, `/kategorien` und `
 | `bank:lesen` | `GET /bankumsaetze`, `GET /bankumsaetze/{id}` |
 | `bank:importieren` | `GET /bankquellen`, `POST /bankimporte` |
 | `uebersicht:lesen` | `GET /uebersicht`, `GET /offene-posten` |
-| `elster:lesen` | `GET /elster`, `GET /elster/{id}` |
+| `elster:lesen` | `GET /elster`, `GET /elster/{id}`, ohne Übermittlungen zum Lohn |
+| `lohn:lesen` | dazu Lohnsteuer-Anmeldungen und Lohnsteuerbescheinigungen, ohne Beträge und Namen, und in `GET /uebersicht` die Fristen, die Mitarbeiter nennen |
 | `webhooks:verwalten` | eigene [Webhooks](webhooks.md) anlegen, lesen, testen und löschen; jedes Ereignis braucht dazu sein Leserecht |
 | `webhooks:intern` | Webhooks auch an Adressen im eigenen Netz und auf dem Server; nur zusammen mit `webhooks:verwalten` von Nutzen |
-| `haben:lesen`, `haben:entwuerfe`, `haben:bankabruf`, `haben:kontakte`, `haben:artikel`, `haben:auftraege`, `haben:belege` | nur die Werkzeuge über [MCP](ki-assistenten.md), nicht die REST-API |
+| `haben:lesen`, `haben:entwuerfe`, `haben:bankabruf`, `haben:kontakte`, `haben:artikel`, `haben:auftraege`, `haben:belege`, `haben:lohn` | nur die Werkzeuge über [MCP](ki-assistenten.md), nicht die REST-API |
 | `adressbuch:lesen` | nur das [Adressbuch am Handy](adressbuch.md#adressbuch-am-handy) unter `/api/carddav/`, mit dem Token als Passwort; nicht die REST-API |
 
 „Dazu“ bedeutet, dass das Recht auch die Lesezugriffe der Zeile darüber erlaubt. Ein Token ohne das nötige Recht bekommt `403`.

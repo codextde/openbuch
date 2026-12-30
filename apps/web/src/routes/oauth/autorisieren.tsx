@@ -201,6 +201,7 @@ const ZUSATZRECHTE: readonly { scope: OAuthExtraScope; label: string; hint: stri
     label: "Belege ergänzen",
     hint: "Kategorie, Notiz und Positionen ungebuchter Belege, dazu Links zum Hochladen neuer. Buchen kannst nur du.",
   },
+  { scope: "haben:lohn", label: "Lohn lesen", hint: "Mitarbeiter mit Namen und Stand ihrer Abrechnung, keine Beträge je Person." },
 ];
 
 /** Was die Verbindung über das Lesen hinaus darf, jedes Recht einzeln */

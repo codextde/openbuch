@@ -26,7 +26,7 @@ Adresse, Fehler und Grenzen: [Grundlagen](api-grundlagen.md). Rechte: [Einrichte
 
 `POST /einheiten` mit `label` und `code` (UN/ECE, ohne Angabe `C62` für Stück) legt eine eigene Einheit an und braucht `stammdaten:schreiben`. Schneller geht es mit `"createUnits": true` an einem Artikel, einem Rechnungs- oder einem Angebotsentwurf: OpenBuch legt die Einheiten an, die es noch nicht kennt. Auch dafür braucht das Token zusätzlich `stammdaten:schreiben`.
 
-Was OpenBuch an ELSTER übermittelt hat, listet `GET /elster` mit dem Recht `elster:lesen`: Formular, Zeitraum, Zeitpunkt und Transferticket, ohne Beträge und Namen. Gesendet wird über die API nichts.
+Was OpenBuch an ELSTER übermittelt hat, listet `GET /elster` mit dem Recht `elster:lesen`: Formular, Zeitraum, Zeitpunkt und Transferticket, ohne Beträge und Namen. Lohnsteuer-Anmeldungen und Lohnsteuerbescheinigungen stehen nur für Tokens mit dem Recht `lohn:lesen` darin. Gesendet wird über die API nichts.
 
 Die `id` eines Markenprofils nehmen Rechnungs- und Angebotsentwürfe als `letterheadProfileId`.
 

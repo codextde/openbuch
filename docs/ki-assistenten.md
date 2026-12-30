@@ -13,7 +13,7 @@ Der Assistent arbeitet dabei über Werkzeuge, die Haben nach dem [Model Context 
 
 Ab Werk kann der Zugang **nur lesen**. Mit dem Recht `haben:entwuerfe` legt der Assistent auch [Entwürfe für Rechnungen und Angebote](ki-assistenten-aufgaben.md#entwürfe-für-rechnungen-und-angebote) an, mit `haben:bankabruf` holt er [neue Bankumsätze](ki-assistenten-aufgaben.md#bankabgleich-im-gespräch).
 
-Vier weitere Rechte, ebenfalls ab Werk aus, lassen ihn [Kontakte, Artikel, Aufträge und Belege](ki-assistenten-aufgaben.md#kontakte-artikel-aufträge-und-belege) vorbereiten.
+Vier weitere Rechte, ebenfalls ab Werk aus, lassen ihn [Kontakte, Artikel, Aufträge und Belege](ki-assistenten-aufgaben.md#kontakte-artikel-aufträge-und-belege) vorbereiten. Den [Lohn](#datenschutz) liest er nur mit `haben:lohn`.
 
 Buchen, Festschreiben, Stornieren, Löschen, Mails versenden und alles, was an ELSTER geht, machst du immer selbst in Haben. Die Antworten der Werkzeuge enthalten dafür Links auf die passende Seite.
 
@@ -29,7 +29,7 @@ Ganz lokal bleibt es nur mit einem lokalen Modell (etwa LM Studio oder Open WebU
 - Kein Werkzeug gibt ELSTER-Zertifikat, PIN, Passwörter, API-Schlüssel oder die Steuer-ID heraus.
 - `kontakte` gibt Name und Anschrift deiner Kunden und Lieferanten heraus, auch von Privatpersonen. E-Mail, Telefon, IBAN und Ansprechpartner liefert es nicht. Nennst du dem Assistenten für einen neuen Kontakt E-Mail und Telefon, kennt er sie aus dem Gespräch; die Antwort wiederholt sie nicht.
 - `kunden` nennt deine Kunden mit Namen, auch Privatpersonen, dazu je Kunde Umsatz mit Anteil und Vorjahr, Zahl der Rechnungen, Status, letzte Rechnung, Zahlungsdauer, Mahnungen, ausgebuchte Beträge und den Link zum Kontakt.
-- `lohn`, `sv_meldungen`, `fristen` und `uebersicht` nennen deine Mitarbeiter mit Namen:
+- Nur mit dem Recht `haben:lohn`, das ab Werk aus ist, erfährt der Assistent etwas über deine Mitarbeiter. Ohne es fehlen `lohn` und `sv_meldungen`, in `fristen` und `uebersicht` die Meldungen zur Sozialversicherung und in Buchungstexten der Name. Mit ihm nennen diese Werkzeuge Mitarbeiter mit Namen:
     - `lohn` gibt je Mitarbeiter Name, Personalnummer und den Stand der Abrechnung heraus, `sv_meldungen`, `fristen` und `uebersicht` im Titel einer Meldung zur Sozialversicherung den Namen und Beginn oder Ende der Beschäftigung.
     - Beträge je Mitarbeiter, Steuer-ID, Versicherungsnummer, Geburtsdatum, Anschrift, IBAN, Krankenkasse, Steuerklasse, Kirchensteuermerkmal und Kinder geben `lohn` und `sv_meldungen` nicht heraus.
     - Beträge nennt `lohn` nur als Summen der Firma. Daraus lässt sich trotzdem der Betrag einer Person ablesen, etwa wenn nur sie Lohnsteuer zahlt (Geschäftsführer neben Minijobs), wenn nur ihr Lohn noch offen ist oder wenn sie dazukommt oder geht.

@@ -57,6 +57,14 @@ export const ERWEITERTE_RECHTE: readonly ErweitertesRecht[] = [
     hint: "Ergänzt Kategorie, Notiz, Angaben und Positionen ungebuchter Belege und erstellt Links zum Hochladen neuer. Buchen kannst nur du.",
   },
   {
+    scope: "haben:lohn",
+    label: "Lohn lesen (KI-Assistent)",
+    kurz: "Lohn (KI)",
+    zeilenLabel: "Lohn",
+    liest: "haben:lesen",
+    hint: "Mitarbeiter mit Namen und Stand ihrer Abrechnung, Meldungen zur Sozialversicherung und Namen in Fristen. Beträge je Person liest der Assistent nicht.",
+  },
+  {
     scope: "rechnungen:festschreiben",
     label: "Entwürfe festschreiben & versenden",
     kurz: "Festschreiben",
@@ -137,6 +145,14 @@ export const ERWEITERTE_RECHTE: readonly ErweitertesRecht[] = [
     kurz: "Bank-Import",
     zeilenLabel: "Bankumsätze: Importieren",
     hint: "Liefert Bankumsätze in freigegebene Quellen; liest keine Umsätze und bucht nichts.",
+  },
+  {
+    scope: "lohn:lesen",
+    label: "Meldungen zum Lohn lesen",
+    kurz: "Lohn",
+    zeilenLabel: "Lohn: Meldungen",
+    liest: "elster:lesen",
+    hint: "Lohnsteuer-Anmeldungen und Lohnsteuerbescheinigungen unter den Übermittlungen an ELSTER und die Namen von Mitarbeitern in Fristen, keine Beträge.",
   },
   {
     scope: "webhooks:verwalten",

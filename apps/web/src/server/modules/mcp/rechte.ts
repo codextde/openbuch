@@ -1,3 +1,5 @@
+import type { Sicht } from "../../rechte/sicht.ts";
+
 /* Was ein API-Token darf: alle Rechte mit Beschreibung, was sie einschließen und welche an eine Quelle gebunden sind */
 
 /**
@@ -17,6 +19,7 @@ export const TOKEN_SCOPES = [
   "haben:artikel",
   "haben:auftraege",
   "haben:belege",
+  "haben:lohn",
   "stammdaten:lesen",
   "stammdaten:schreiben",
   "kontakte:lesen",
@@ -57,6 +60,7 @@ export const TOKEN_SCOPES = [
   "bank:importieren",
   "uebersicht:lesen",
   "elster:lesen",
+  "lohn:lesen",
   "webhooks:verwalten",
   "webhooks:intern",
   "adressbuch:lesen",
@@ -75,6 +79,8 @@ export const TOKEN_SCOPE_LABELS: Record<TokenScope, string> = {
   "haben:auftraege":
     "KI-Assistent (MCP): Buchhaltung und Auftragsbestätigungen lesen, Auftragsbestätigungen vorbereiten, Entwürfe für Lieferscheine anlegen und die selbst angelegten ändern; Festschreiben bleibt in OpenBuch",
   "haben:belege": "KI-Assistent (MCP): Buchhaltung lesen, ungebuchte Belege ergänzen und Links zum Hochladen von Belegen erstellen; Buchen bleibt in OpenBuch",
+  "haben:lohn":
+    "KI-Assistent (MCP): Buchhaltung lesen samt Lohn: Mitarbeiter mit Namen und Stand ihrer Abrechnung, Meldungen zur Sozialversicherung; keine Beträge je Person",
   "stammdaten:lesen": "API: Firma, Bereiche und Markenprofile lesen, ohne Bankdaten und Steuernummer",
   "stammdaten:schreiben": "API: Stammdaten lesen und eigene Einheiten anlegen",
   "kontakte:lesen": "API: Kontakte und Ansprechpartner lesen",
@@ -119,7 +125,9 @@ export const TOKEN_SCOPE_LABELS: Record<TokenScope, string> = {
   "bank:importieren": "API: Bankumsätze in freigegebene Quellen liefern; liest keine Umsätze und bucht nichts",
   "uebersicht:lesen":
     "API: Stand auf einen Blick und offene Posten lesen: Summen, Fristen und einzelne offene Rechnungen und Belege mit Kunde oder Lieferant; keine einzelnen Bankumsätze",
-  "elster:lesen": "API: Übermittlungen an ELSTER mit Art, Zeitraum und Transferticket lesen, ohne Beträge und Namen; sendet nichts",
+  "elster:lesen": "API: Übermittlungen an ELSTER mit Art, Zeitraum und Transferticket lesen, ohne Beträge und Namen und ohne die zum Lohn; sendet nichts",
+  "lohn:lesen":
+    "API: Lohnsteuer-Anmeldungen und Lohnsteuerbescheinigungen unter den Übermittlungen an ELSTER und Namen von Mitarbeitern in Fristen lesen; keine Beträge",
   "webhooks:verwalten": "API: Eigene Webhooks anlegen, lesen, testen und löschen, nur für Ereignisse zu Daten, die das Token lesen darf",
   "webhooks:intern": "API: Webhooks auch an Adressen im eigenen Netz und auf diesem Server anlegen, etwa an n8n im selben Docker-Netz",
   "adressbuch:lesen": "Adressbuch (CardDAV): Kontakte und Ansprechpartner mit Telefon, E-Mail, Anschrift, Webseite, Kundennummer und Funktion lesen",
@@ -133,6 +141,7 @@ const IMPLIED: Partial<Record<TokenScope, TokenScope>> = {
   "haben:artikel": "haben:lesen",
   "haben:auftraege": "haben:lesen",
   "haben:belege": "haben:lesen",
+  "haben:lohn": "haben:lesen",
   "stammdaten:schreiben": "stammdaten:lesen",
   "kontakte:schreiben": "kontakte:lesen",
   "mandate:schreiben": "mandate:lesen",
@@ -152,6 +161,7 @@ const IMPLIED: Partial<Record<TokenScope, TokenScope>> = {
   "belege:stornieren": "belege:lesen",
   "artikel:schreiben": "artikel:lesen",
   "leistungen:schreiben": "leistungen:lesen",
+  "lohn:lesen": "elster:lesen",
 };
 
 /**
@@ -170,3 +180,12 @@ export const brauchtQuelle = (scopes: readonly TokenScope[]) => scopes.some((sco
 export function hasScope(granted: readonly TokenScope[], needed: TokenScope): boolean {
   return granted.some((scope) => scope === needed || IMPLIED[scope] === needed);
 }
+
+/**
+ * Was ein Token sieht, wo Zeilen mehrerer Bereiche zusammenkommen (server/rechte/sicht.ts): die Menschen hinter Lohnbuchungen
+ * und Fristen nur mit dem Recht dazu, und was allein dem Inhaber gehört, nie.
+ */
+export const sichtDesTokens =
+  (scopes: readonly TokenScope[], lohn: "haben:lohn" | "lohn:lesen"): Sicht =>
+  (was) =>
+    was === "lohn" && hasScope(scopes, lohn);

@@ -1,13 +1,14 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../../db/index.ts";
-import { notFound, ok, validate, type ApiRequest, type ApiResult } from "../http.ts";
+import { hasScope } from "../../mcp/index.ts";
+import { fail, notFound, ok, validate, type ApiRequest, type ApiResult } from "../http.ts";
 import type { ApiRoute } from "../routes.ts";
 import { page, pageQuery, responseSchemas, timestamp } from "../schemas.ts";
 
 /*
  * Was OpenBuch an ELSTER übermittelt hat: Art, Zeitraum, Zeitpunkt und Transferticket, ohne Beträge, Namen und Inhalte.
- * Gesendet wird über die API nichts, das bleibt ein Klick in OpenBuch.
+ * Was zum Lohn gehört, liest nur ein Token mit lohn:lesen. Gesendet wird über die API nichts, das bleibt ein Klick in OpenBuch.
  */
 
 const FORMULARE = {
@@ -29,6 +30,10 @@ const FORMULARE = {
 } as const;
 type Formular = keyof typeof FORMULARE;
 const FORMULAR_IDS = Object.keys(FORMULARE) as [Formular, ...Formular[]];
+const LOHN: readonly Formular[] = ["lsta", "lstb"];
+const siehtLohn = ({ scopes }: ApiRequest) => hasScope(scopes, "lohn:lesen");
+/** Ohne das Recht gibt es die Übermittlungen zum Lohn für das Token nicht, auch nicht in der Anzahl */
+const sichtbar = (request: ApiRequest) => (siehtLohn(request) ? sql`true` : sql`form not in ('lsta', 'lstb')`);
 
 const submissionSchema = z
   .object({
@@ -81,7 +86,8 @@ async function listSubmissions(request: ApiRequest): Promise<ApiResult> {
   const query = validate(querySchema, request.query);
   if ("failure" in query) return query.failure;
   const { form, limit, offset } = query.data;
-  const filter = form ? sql`where form = ${form}` : sql``;
+  if (form && LOHN.includes(form) && !siehtLohn(request)) return fail("forbidden", `Für „${form}“ braucht das Token das Recht „lohn:lesen“.`);
+  const filter = sql`where ${sichtbar(request)} ${form ? sql`and form = ${form}` : sql``}`;
   const [zeilen, anzahl] = await Promise.all([
     db.execute<Zeile>(sql`select * from ${alle} ${filter} order by gesendet desc, id limit ${limit} offset ${offset}`),
     db.execute<{ n: number }>(sql`select count(*)::int as n from ${alle} ${filter}`),
@@ -90,7 +96,7 @@ async function listSubmissions(request: ApiRequest): Promise<ApiResult> {
 }
 
 async function getSubmission(request: ApiRequest): Promise<ApiResult> {
-  const [zeile] = await db.execute<Zeile>(sql`select * from ${alle} where id = ${request.params.id!}`);
+  const [zeile] = await db.execute<Zeile>(sql`select * from ${alle} where id = ${request.params.id!} and ${sichtbar(request)}`);
   return zeile ? ok(aus(zeile)) : notFound("Übermittlung nicht gefunden.");
 }
 
@@ -101,7 +107,8 @@ export const ELSTER_ROUTES: ApiRoute[] = [
     scope: "elster:lesen",
     tag: "Stammdaten",
     summary: "Übermittlungen an ELSTER auflisten",
-    description: "Neueste zuerst. Nur was ELSTER angenommen hat; Prüfungen und Testübermittlungen nicht.",
+    description:
+      "Neueste zuerst. Nur was ELSTER angenommen hat; Prüfungen und Testübermittlungen nicht. Lohnsteuer-Anmeldungen und -bescheinigungen nur mit lohn:lesen.",
     query: querySchema,
     responses: { 200: { schema: "ElsterSubmissionList", description: "Die Übermittlungen" } },
     handler: listSubmissions,

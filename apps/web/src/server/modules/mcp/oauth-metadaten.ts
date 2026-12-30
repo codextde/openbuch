@@ -14,6 +14,7 @@ export const OAUTH_EXTRA_SCOPES = [
   "haben:artikel",
   "haben:auftraege",
   "haben:belege",
+  "haben:lohn",
 ] as const satisfies readonly TokenScope[];
 export type OAuthExtraScope = (typeof OAUTH_EXTRA_SCOPES)[number];
 export const SCOPES_SUPPORTED: readonly TokenScope[] = [OAUTH_SCOPE, ...OAUTH_EXTRA_SCOPES];

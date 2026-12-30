@@ -28,6 +28,7 @@ export {
   type TokenScope,
 } from "./tokens.ts";
 export { recentMcpCalls, recordMcpCall } from "./aufrufe.ts";
+export { sichtDesTokens } from "./rechte.ts";
 export { assistantName, assistantReference, createdByAssistant } from "./entwurf-herkunft.ts";
 export { alleKontenAbrufen, BANKABRUF_TOOLS, kontenAbrufbar } from "./bankabruf.ts";
 export { MCP_TOOLS } from "./tools.ts";
