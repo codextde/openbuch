@@ -7,8 +7,8 @@ import { bezeichnungFeld } from "./positionen.ts";
 import { gehe, warteAufSeite } from "./warten.ts";
 
 /*
- * One-Stop-Shop in eigener Firma (Durchlauf „one-stop-shop“): Verzicht auf die Schwelle eintragen, Rechnung an eine Privatkundin
- * in Frankreich mit 20 %, Meldung des Quartals prüfen, Datei laden und die Abgabe vermerken. Sätze, Konten, Berichtigungen,
+ * One-Stop-Shop in eigener Firma (Durchlauf „one-stop-shop“): Verzicht auf die Schwelle und Anmeldung eintragen, Rechnung an eine
+ * Privatkundin in Frankreich mit 20 %, Meldung des Quartals prüfen, Datei laden und die Abgabe vermerken. Sätze, Konten, Berichtigungen,
  * Dateiformat und Zahlung prüfen die Tests neben den Modulen (packages/core/src/oss*.test.ts, modules/oss).
  */
 
@@ -35,7 +35,7 @@ test.afterEach(() => {
   expect(pageErrors).toEqual([]);
 });
 
-test("Verzicht auf die Schwelle eintragen, dann eine Rechnung mit dem Satz des Ziellands festschreiben", async () => {
+test("Verzicht auf die Schwelle und Anmeldung eintragen, dann eine Rechnung mit dem Satz des Ziellands festschreiben", async () => {
   test.setTimeout(240_000);
   await einrichten(page);
   await gehe(page, "/kontakte/neu");
@@ -53,6 +53,10 @@ test("Verzicht auf die Schwelle eintragen, dann eine Rechnung mit dem Satz des Z
   await einstellung.getByLabel("Gilt für Leistungen ab").fill(tage.von);
   await einstellung.getByRole("button", { name: "Speichern" }).click();
   await expect(einstellung.getByText(/Steuer des Ziellands, auf die Schwelle verzichtet/)).toBeVisible();
+  const anmeldung = page.getByRole("form", { name: "Anmeldung beim BZSt" });
+  await anmeldung.getByLabel("Angemeldet ab").fill(tage.von);
+  await anmeldung.getByRole("button", { name: "Anmeldung eintragen" }).click();
+  await expect(anmeldung.getByText(/Angemeldet seit/)).toBeVisible();
 
   await gehe(page, "/rechnungen/neu");
   await kundeWaehlen(page, "Camille Beispiel · Lyon");

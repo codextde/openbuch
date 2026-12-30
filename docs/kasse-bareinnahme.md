@@ -26,6 +26,7 @@ Solche Einnahmen trägst du unter **Eintragen** mit der Art **Bareinnahme ohne R
 | Regulär 0 % (Photovoltaik, § 12 Abs. 3 UStG), ab 2023 | 1000 (1600) an 8290 Erlöse 0 % USt (4290) | Kz 87 | umsatzsteuerfreie Einnahme |
 | Kleinunternehmer (§ 19 UStG) | 1000 (1600) an 8192 Erlöse Kleinunternehmer (4184) | keine | Einnahme als Kleinunternehmer |
 | steuerfrei (§ 4 Nr. 8 bis 29 UStG) | 1000 (1600) an 8100 steuerfreie Umsätze (4100) | Kz 48 | umsatzsteuerfreie Einnahme |
+| EU: Ware, digitale oder andere Leistung mit Steuer des Ziellands ([One-Stop-Shop](one-stop-shop.md#ohne-rechnung)) | 1000 (1600) an 8320, 8331 oder 8339 (4320, 4331, 4339) und die Steuer des Landes 1767, 1728 oder 1768 (3817, 3798, 3818) | Kz 45, im Zeitraum der Leistung | Einnahme samt Steuer |
 | Spende (erhalten), Zuschuss (ohne Gegenleistung) | 1000 (1600) an 8603 Sonstige betriebliche Erträge (4830) | keine | entfällt (GmbH und UG) |
 
 ## Was dabei gilt
@@ -33,6 +34,7 @@ Solche Einnahmen trägst du unter **Eintragen** mit der Art **Bareinnahme ohne R
 - **Zeitpunkt:** gebucht am Tag der Bareinnahme, bei Ist- wie bei Soll-Versteuerung; beim Barverkauf fallen Leistung und Zahlung zusammen (§ 13 Abs. 1 Nr. 1 UStG).
 
     Die Umsatzsteuer ist sofort fällig, nicht erst „nicht fällig“ wie bei einer Rechnung mit Ist-Versteuerung. So bucht auch [Direkt buchen](bank-kategorie.md) im Bankabgleich eine Zahlung ohne Rechnung.
+- **Steuer des Ziellands** steht zur Wahl, sobald der [One-Stop-Shop](one-stop-shop.md) eingetragen ist. Du wählst dazu Land, Satz und Leistungsdatum; in der [Tageseinnahme](kasse-laden.md#tageseinnahme-eintragen) und beim Mehrbetrag zu einer Rechnung gibt es sie nicht.
 - **Konto der Kleinunternehmererlöse:** Für Buchungsjahre bis 2024 steht statt 8192 bzw. 4184 das Konto 8195 bzw. 4185 ([Neue Ausgabe des Kontenrahmens](buchhaltung-kontenrahmen.md#neue-ausgabe-des-kontenrahmens)).
 - **Kleinunternehmer** wählen „Kleinunternehmer“; wer es im Monat der Bareinnahme nicht ist, bekommt diese Wahl nicht und Haben lehnt sie ab, ebenso 19 %, 7 % oder 0 % (Photovoltaik) als Kleinunternehmer.
 - **Steuerfrei** gilt nur für Umsätze nach § 4 Nr. 8 bis 29 UStG, etwa Heilbehandlung oder Unterricht, ohne Vorsteuerabzug. Innergemeinschaftliche Lieferungen und Ausfuhren brauchen Rechnung und Nachweise und bleiben bei den [Rechnungen](rechnungen.md).

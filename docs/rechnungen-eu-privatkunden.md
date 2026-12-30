@@ -21,7 +21,7 @@ Die Frage kommt bei den Behandlungen „Regulär“, „Steuerfreie Leistung“ 
 ### Digital oder Versand
 
 - **Dazu gehört:** Downloads, Software, Abos, aufgezeichnete Kurse, Telekommunikation; Ware, die du in ein anderes EU-Land schickst
-- **Umsatzsteuer:** Bis zur Schwelle in Deutschland, darüber im Land des Kunden ([§ 3a Abs. 5 UStG](https://www.gesetze-im-internet.de/ustg_1980/__3a.html), [§ 3c Abs. 1 und 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__3c.html))
+- **Umsatzsteuer:** Bis zur Schwelle in Deutschland, darüber im Land des Kunden ([§ 3a Abs. 5 UStG](https://www.gesetze-im-internet.de/ustg_1980/__3a.html), [§ 3c Abs. 1 und 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__3c.html); für Leistungen ab 2027 [§ 3f UStG](https://www.recht.bund.de/bgbl/1/2026/408/VO.html))
 
 ### Live online
 
@@ -81,7 +81,7 @@ Summen und Rechnungen zeigt die Seite [Umsatzsteuer](umsatzsteuer.md#privatkunde
 - Live online bis Ende 2025: Das Finanzamt beanstandet nicht, wenn du dich noch auf das BMF-Schreiben vom 29.04.2024 berufst ([BMF-Schreiben vom 08.08.2025](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/2025-08-08-online-veranstaltungsdienstleistungen.html), Rn. 18).
 - **Verzicht auf die Schwelle** ([§ 3a Abs. 5 Satz 4 und 5 UStG](https://www.gesetze-im-internet.de/ustg_1980/__3a.html)): Dann gilt für mindestens zwei Jahre von Anfang an die Umsatzsteuer im Land des Kunden.
 
-    Das BZSt wertet schon die [Anmeldung zum One-Stop-Shop](https://www.bzst.de/DE/Unternehmen/Umsatzsteuer/One-Stop-Shop_EU/one_stop_shop_eu_node.html) als Verzicht. Trag den Verzicht unter [One-Stop-Shop](one-stop-shop.md#eintragen-ab-wann-sie-gilt) ein.
+    Das BZSt wertet schon die [Anmeldung zum One-Stop-Shop](https://www.bzst.de/DE/Unternehmen/Umsatzsteuer/One-Stop-Shop_EU/one_stop_shop_eu_node.html) als Verzicht; ab 2027 steht das im Gesetz ([§ 3f Satz 4 UStG](https://www.recht.bund.de/bgbl/1/2026/408/VO.html)). Trag Anmeldung und Verzicht unter [One-Stop-Shop](one-stop-shop.md#eintragen-ab-wann-sie-gilt) ein.
 - Sitz oder Betriebsstätte in mehr als einem EU-Land: Dann gibt es keine Schwelle.
 - Anzahlung, Storno, Korrektur, Skonto und Forderungsausfall: In welchem Jahr sie zählen und ob sie den gezählten Umsatz mindern, ist eine Annahme; uns ist keine Aussage der Verwaltung dazu bekannt.
 - Nordirland: Nach Kunden dort fragt Haben nicht und zählt sie nicht mit. Bei Lieferungen gehört Nordirland zum Gemeinschaftsgebiet ([§ 30 Abs. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__30.html)); für Ware dorthin könnte die Schwelle deshalb gelten.
