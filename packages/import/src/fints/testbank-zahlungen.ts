@@ -173,7 +173,7 @@ export type Zahlungsantwort =
 const OK = "HIRMG:{n}:2+3060::Teilweise liegen Warnungen vor.+0010::Nachricht entgegengenommen.";
 const fehler = (nr: number, text: string): Zahlungsantwort => ({
   art: "antwort",
-  segmente: [Number(text.slice(0, 4)) < 9000 ? OK : "HIRMG:{n}:2+9050::Teilweise fehlerhaft.", `HIRMS:{n}:2:${nr}+${text}`],
+  segmente: [Number.parseInt(text, 10) < 9000 ? OK : "HIRMG:{n}:2+9050::Teilweise fehlerhaft.", `HIRMS:{n}:2:${nr}+${text}`],
 });
 
 /** Eine Nachricht mit Zahlungsauftrag oder Folgefrage zum Namensabgleich */

@@ -99,6 +99,23 @@ describe.skipIf(!testDatabaseUrl)("Steuern per Überweisung (Postgres)", () => {
     expect(await zeilen()).toHaveLength(1);
   });
 
+  it("zählt eine Überweisung zur ersetzten Voranmeldung für die, die sie ersetzen", async () => {
+    await weg({ ab: "2026-08-01" });
+    // Als Quartal gesendet und überwiesen, dann stellte sich heraus: Es gelten Monate
+    const [quartal] = await sql`insert into vat_returns (year, month, kz81, kz83, status, source, sent_at, locked_at)
+      values (2026, 43, 95000, 19000, 'sent', 'manuell', '2026-10-09T08:00:00Z', '2026-10-09T08:00:00Z') returning id`;
+    await erzeugen(`steuer:ust:${quartal!.id}`);
+    await sql`insert into openbuch_ust_ersetzt (vat_return_id, ersetzt, created_by) values (${quartal!.id}, true, ${actor})`;
+    const august = await gesendet(8, 7_000, "2026-10-12T08:00:00Z");
+    const september = await gesendet(9, 15_000, "2026-10-12T08:00:00Z");
+    // 190 € sind unterwegs: Sie decken August ganz und September zum Teil
+    expect((await zeilen()).map((z) => [z.key, z.betrag])).toEqual([[`steuer:ust:${september}`, 3_000]]);
+    await expect(erzeugen(`steuer:ust:${august}`)).rejects.toThrow("nicht mehr offen");
+    const [posten] = await zahlungen.erzeugteUeberweisungen({});
+    await zahlungen.ausfuehrungVermerken(actor, { endToEndId: posten!.endToEndId, vermerk: "nicht_ausgefuehrt" });
+    expect((await zeilen()).map((z) => z.betrag).sort()).toEqual([15_000, 7_000]);
+  });
+
   it("bereitet Vorauszahlungen laut Bescheid vor, so früh, dass sie am Termin da sind", async () => {
     await weg({ steuer: "est", betrag: 120_000, soli: 6_600 });
     await weg({ steuer: "gewst", empfaenger: "Stadt Regensburg", iban: GEMEINDE, kennung: "K-77", betrag: 50_000 });

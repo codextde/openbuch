@@ -111,6 +111,21 @@ export async function auftragsumgebung() {
       await documents.bookDocument(ACTOR, id);
       return { id, kontakt: kontakt.id };
     },
+    /** Festgeschriebene Abrechnung über 500,00 € im Oktober 2026; das zweite Mal die neue nach einem Storno */
+    lohnabrechnung: async (): Promise<string> => {
+      const lohn = await import("../lohn/index.ts");
+      if ((await sql`select 1 from employees`).length === 0)
+        await lohn.saveEmployee(ACTOR, null, {
+          ...{ vorname: "Mia", nachname: "Aushilfe", strasse: "Lindenweg 1", plz: "93047", ort: "Regensburg", geburtsdatum: "1990-04-12" },
+          ...{ steuerId: "57549285017", steuerklasse: 1, art: "minijob", monatsgehalt: 500_00, krankenversicherung: "gesetzlich", zusatzbeitrag: 290 },
+          ...{ eintritt: "2024-01-01", iban: ANNA, svNummer: "12120480m123", personengruppe: "109", beitragsgruppen: "6500", u1Satz: 80, u2Satz: 22 },
+          rvBefreit: true,
+        });
+      await lohn.abrechnen(ACTOR, { year: 2026, month: 10, zahltag: "2026-10-28" });
+      const [entwurf] = await sql<{ id: string }[]>`select id from payslips where locked_at is null`;
+      await lohn.festschreiben(ACTOR, { id: entwurf!.id }, "2026-10-28");
+      return entwurf!.id;
+    },
     stand: async (id: string) => (await z.auftragszeilen({ ids: [id] }))[0]!,
     offen: async (empfaenger: string) => (await z.vorbereiteteZahlungen()).filter((x) => x.empfaenger === empfaenger).length,
     ausgefuehrt: () => bank.zustand.zahlungen.ausgefuehrt,

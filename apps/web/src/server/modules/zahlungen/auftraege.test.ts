@@ -141,36 +141,8 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen an die Bank senden (Postgres, 
   it("Lohn geht nicht zweimal hinaus, auch nicht nach Storno und neuer Abrechnung oder als Datei von der Seite Lohn", async () => {
     const lohn = await import("../lohn/index.ts");
     const now = new Date("2026-10-28T08:00:00Z");
-    await lohn.saveEmployee(ACTOR, null, {
-      vorname: "Mia",
-      nachname: "Aushilfe",
-      strasse: "Lindenweg 1",
-      plz: "93047",
-      ort: "Regensburg",
-      geburtsdatum: "1990-04-12",
-      steuerId: "57549285017",
-      steuerklasse: 1,
-      art: "minijob",
-      monatsgehalt: 500_00,
-      krankenversicherung: "gesetzlich",
-      zusatzbeitrag: 290,
-      eintritt: "2024-01-01",
-      iban: ANNA,
-      svNummer: "12120480m123",
-      personengruppe: "109",
-      beitragsgruppen: "6500",
-      u1Satz: 80,
-      u2Satz: 22,
-      rvBefreit: true,
-    });
-    const abrechnen = async () => {
-      await lohn.abrechnen(ACTOR, { year: 2026, month: 10, zahltag: "2026-10-28" });
-      const [entwurf] = await u.sql<{ id: string }[]>`select id from payslips where locked_at is null`;
-      await lohn.festschreiben(ACTOR, { id: entwurf!.id }, "2026-10-28");
-      return entwurf!.id;
-    };
     const zeile = async () => (await u.z.vorbereiteteZahlungen(now)).find((x) => x.art === "lohn");
-    const erste = await abrechnen();
+    const erste = await u.lohnabrechnung();
     expect(await zeile()).toMatchObject({ key: `lohn:${erste}`, betrag: 500_00, problem: null });
     const datei = (payslipId: string) => u.z.lohndateiErzeugen(ACTOR, { payslipIds: [payslipId], bankAccountId: u.konto, executionDate: "2026-10-28" }, now);
     const senden = async (payslipId: string) =>
@@ -180,7 +152,7 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen an die Bank senden (Postgres, 
     await expect(datei(erste)).rejects.toThrow("schon einen Auftrag an die Bank");
 
     await lohn.stornieren(ACTOR, { id: erste, grund: "Test" }, "2026-10-28");
-    const zweite = await abrechnen();
+    const zweite = await u.lohnabrechnung();
     expect((await zeile())!.problem).toMatch(/Zur stornierten Abrechnung des Monats sind schon 500,00\s€ überwiesen/);
     await expect(senden(zweite)).rejects.toThrow("schon 500,00");
     await expect(datei(zweite)).rejects.toThrow("schon einen Auftrag an die Bank");

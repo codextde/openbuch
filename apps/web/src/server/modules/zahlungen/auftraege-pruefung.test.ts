@@ -306,19 +306,10 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
   });
 
   it("eine Lohndatei geht nicht an eine gesperrte IBAN und nicht neben einem Auftrag her, auch nicht zugleich", async () => {
-    const lohn = await import("../lohn/index.ts");
     const now = new Date("2026-10-28T08:00:00Z");
-    await lohn.saveEmployee(ACTOR, null, {
-      ...{ vorname: "Mia", nachname: "Aushilfe", strasse: "Lindenweg 1", plz: "93047", ort: "Regensburg", geburtsdatum: "1990-04-12" },
-      ...{ steuerId: "57549285017", steuerklasse: 1, art: "minijob", monatsgehalt: 500_00, krankenversicherung: "gesetzlich", zusatzbeitrag: 290 },
-      ...{ eintritt: "2024-01-01", iban: ANNA, svNummer: "12120480m123", personengruppe: "109", beitragsgruppen: "6500", u1Satz: 80, u2Satz: 22 },
-      rvBefreit: true,
-    });
-    await lohn.abrechnen(ACTOR, { year: 2026, month: 10, zahltag: "2026-10-28" });
-    const [entwurf] = await u.sql<{ id: string }[]>`select id from payslips where locked_at is null`;
-    await lohn.festschreiben(ACTOR, { id: entwurf!.id }, "2026-10-28");
-    const datei = () => u.z.lohndateiErzeugen(ACTOR, { payslipIds: [entwurf!.id], bankAccountId: u.konto, executionDate: "2026-10-28" }, now);
-    const eingabe = await u.eingabe([`lohn:${entwurf!.id}`], { executionDate: "2026-10-28" }, now);
+    const lohn = await u.lohnabrechnung();
+    const datei = () => u.z.lohndateiErzeugen(ACTOR, { payslipIds: [lohn], bankAccountId: u.konto, executionDate: "2026-10-28" }, now);
+    const eingabe = await u.eingabe([`lohn:${lohn}`], { executionDate: "2026-10-28" }, now);
     await u.z.sperren(ACTOR, { iban: ANNA, grund: "" });
     await expect(datei()).rejects.toThrow("Sperrliste");
     await u.sql`delete from openbuch_iban_sperren`;
