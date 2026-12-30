@@ -369,7 +369,7 @@ function SpecialDepreciationForm({
               aria-describedby={error("confirmed") ? "sonder-afa-bestaetigung-fehler" : undefined}
             />{" "}
             Der maßgebliche Vorjahresgewinn beträgt höchstens 200.000 €. Die Anlage wird im Anschaffungsjahr und im Folgejahr vermietet oder zu mindestens 90 %
-            in einer inländischen Betriebsstätte betrieblich genutzt.
+            in einer Betriebsstätte in der EU oder im EWR betrieblich genutzt.
           </label>
           {error("confirmed") && (
             <p id="sonder-afa-bestaetigung-fehler" className="field-error">

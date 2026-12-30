@@ -93,7 +93,7 @@ Gib jedem Gesellschafter seine Bescheinigung und leg eine Kopie zu den Unterlage
 Haben speichert die Bescheinigung nicht, sondern erzeugt sie bei jedem Abruf neu, mit dem Tag des Abrufs als Ausstellungsdatum. Die Datei heißt `Steuerbescheinigung-<Zahlungstag>-<Gesellschafter>-<Firma>.pdf`, mit dem heutigen Namen aus den Firmendaten.
 
 > [!WARNING]
-> Ist eine ausgegebene Bescheinigung falsch, ersetzt die GmbH sie unverzüglich durch eine berichtigte, die als solche gekennzeichnet ist, und meldet die Berichtigung ihrem Betriebsstättenfinanzamt nach § 93c AO ([§ 45a Abs. 5 EStG](https://www.gesetze-im-internet.de/estg/__45a.html)).
+> Ist eine ausgegebene Bescheinigung falsch, ersetzt die GmbH sie unverzüglich durch eine berichtigte, die als solche gekennzeichnet ist, und meldet die Berichtigung elektronisch den Finanzbehörden, „nach amtlich vorgeschriebenem Datensatz über die amtlich bestimmte Schnittstelle“ ([§ 45a Abs. 5 EStG](https://www.gesetze-im-internet.de/estg/__45a.html), geändert durch [BGBl. 2026 I Nr. 408](https://www.recht.bund.de/bgbl/1/2026/408/VO.html)). OpenBuch übermittelt diese Meldung nicht.
 >
 > Für eine falsche Bescheinigung haftet die GmbH (§ 45a Abs. 6 EStG).
 >

@@ -59,6 +59,7 @@ const posten = (datum: string, zeilen: BwaEuerPosten["zeilen"], kr: Kontenrahmen
   zeilen,
   bewirtungNichtAbziehbar: 0,
   geschenkeNichtAbziehbar: 0,
+  barzahlungNichtAbziehbar: 0,
   gewerbesteuerNichtAbziehbar: 0,
   quelle,
   ...extra,
@@ -105,7 +106,7 @@ describe("Einnahmen-Ausgaben-BWA (DATEV-Form 43)", () => {
     // Je Zeile ein anderer Betrag, damit eine falsch zugeordnete Zeile auffällt
     const zeilen = Object.fromEntries(ALLE.map((key, i) => [key, (i + 1) * 1_001])) as Record<EuerLineKey, number>;
     for (const kr of ["SKR03", "SKR04"] as const) {
-      const nichtAbziehbar = { bewirtungNichtAbziehbar: 3_000, geschenkeNichtAbziehbar: 700, gewerbesteuerNichtAbziehbar: 500 };
+      const nichtAbziehbar = { bewirtungNichtAbziehbar: 3_000, geschenkeNichtAbziehbar: 700, barzahlungNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 500 };
       const w = form43(form43Anteile(posten("2027-05-01", zeilen, kr, nichtAbziehbar)), JAHR);
       const euer = euerErgebnis(2027, new Map(Object.entries(zeilen) as [EuerLineKey, number][]), { einnahmen: [], ausgaben: [] }, nichtAbziehbar);
       expect(w.gewinnEuer, kr).toBe(euer.gewinn);
@@ -279,7 +280,7 @@ describe("Jedes Konto aus kontenplan.ts in genau einer Zeile", () => {
   it.each(["SKR03", "SKR04"] as const)("%s: ein Konto, das in der EÜR wirkt, steht in genau einer Zeile der BWA", (kr) => {
     for (const konto of konten(kr)) {
       const zuordnung = euerZuordnung(kr, konto);
-      if (zuordnung === null) continue;
+      if (zuordnung === null || zuordnung === "barzahlung") continue;
       // Zahlungen an das bzw. Erstattungen vom Finanzamt teilt euerAusZeilen nach dem Vorzeichen; jede Richtung hat ihre Zeile
       const zeilen =
         zuordnung === "ustZahlung"

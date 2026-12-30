@@ -368,6 +368,7 @@
       "gewinn": 82866,
       "bewirtungNichtAbziehbar": 0,
       "geschenkeNichtAbziehbar": 0,
+      "barzahlungNichtAbziehbar": 0,
       "gewerbesteuerNichtAbziehbar": 0,
       "monthly": {
         "einnahmen": [0, 0, 0, 0, 0, 0, 0, 0, 61275, 19134, 0, 0],
@@ -1436,6 +1437,7 @@
       "gewinn": 82866,
       "bewirtungNichtAbziehbar": 0,
       "geschenkeNichtAbziehbar": 0,
+      "barzahlungNichtAbziehbar": 0,
       "gewerbesteuerNichtAbziehbar": 0,
       "monthly": {
         "einnahmen": [0, 0, 0, 0, 0, 0, 0, 0, 61275, 19134, 0, 0],

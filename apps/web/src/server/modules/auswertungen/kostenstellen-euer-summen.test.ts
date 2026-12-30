@@ -33,7 +33,7 @@ describe("Amtliche EÜR-Zeilen der Kostenstellenauswertung", () => {
         ["vorsteuer", 20],
       ]),
       { einnahmen: [], ausgaben: [] },
-      { bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0 },
+      { bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, barzahlungNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0 },
       { afa: 70, gwg: 0, sammelposten: 0, restbuchwert: 0 },
       { privateKfz: 60, anlagenabgang: 5, ustEntnahmen: 3 },
     );

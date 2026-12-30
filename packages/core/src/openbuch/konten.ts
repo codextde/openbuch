@@ -1,5 +1,7 @@
 import type { ExpenseCategory, Kontenrahmen } from "../kontenplan.ts";
 
+export { BARZAHLUNG_KONTO } from "./barzahlung-konto.ts";
+
 /*
  * Konten, die nur OpenBuch bebucht, mit allem, was die Auswertungen über sie wissen müssen: Name im DATEV-Kontenrahmen 2026 (am Original
  * geprüft, SKR03 Art.-Nr. 11174, SKR04 Art.-Nr. 11175), Zeile der EÜR und Position der E-Bilanz (HGB-Taxonomie 6.9 und 6.10). Eigene
@@ -128,10 +130,10 @@ export const openbuchKonto = (schluessel: OpenbuchKontoSchluessel, kontenrahmen:
 /** Angaben zu einem Konto, das nur OpenBuch bebucht, sonst undefined */
 export const openbuchKontoAngaben = (kontenrahmen: Kontenrahmen, konto: string): OpenbuchKonto | undefined => ALLE.find((k) => k[kontenrahmen] === konto);
 
-/** Ob Einzelunternehmen und GbR das Konto nicht selbst bebuchen (ohneEuerZeile); undefined: Das entscheidet die Zeile der EÜR */
-export function openbuchOhneEuerZeile(kontenrahmen: Kontenrahmen, konto: string): boolean | undefined {
+/** Ob Einzelunternehmen und GbR das Konto nicht selbst bebuchen (ohneEuerZeile); ohne eigene Angabe entscheidet die Zeile der EÜR */
+export function openbuchOhneEuerZeile(kontenrahmen: Kontenrahmen, konto: string, zeile: (kontenrahmen: Kontenrahmen, konto: string) => unknown): boolean {
   const angaben = openbuchKontoAngaben(kontenrahmen, konto);
-  return angaben?.nichtAbziehbar ? false : angaben?.nurKapitalgesellschaft;
+  return angaben?.nichtAbziehbar ? false : (angaben?.nurKapitalgesellschaft ?? zeile(kontenrahmen, konto) === null);
 }
 
 /** Nummern je Schlüssel, in beiden Rahmen gleich aufgebaut (eigene Konten, Wechsel des Kontenrahmens) */

@@ -130,7 +130,7 @@ const SV_BESCHAEFTIGT: Readonly<Record<number, SvBeschaeftigtJahr>> = {
       kv: `§ 241 SGB V: 14,6 % (${GII}/sgb_5/__241.html)`,
       kvZusatzDurchschnitt:
         "BMG, „Zusatzbeitragssatz für 2027 festgelegt“: 2,9 % (https://www.bundesgesundheitsministerium.de/presse/pressemitteilungen/zusatzbeitragssatz-gkv-2027-festgelegt)",
-      pv: `§ 55 Abs. 1 SGB XI mit § 1 Pflege-Beitragssatz-Anpassungsverordnung 2025: weiter 3,6 % (${GII}/pbav_2025/__1.html)`,
+      pv: `§ 55 Abs. 1 Satz 1 SGB XI, ${PNOG}, Art. 1 Nr. 47: weiter 3,6 %`,
       pvAnSachsen: `§ 58 Abs. 3 SGB XI (${GII}/sgb_11/__58.html): 2,3 % wie 2026`,
       pvAgSachsen: `§ 58 Abs. 3 SGB XI (${GII}/sgb_11/__58.html): 1,3 % wie 2026`,
       pvZuschlagKinderlos: `§ 55 Abs. 3 Satz 1 SGB XI, ${PNOG}, Art. 1 Nr. 47: 0,9 Beitragssatzpunkte ab 1.1.2027 statt 0,6`,

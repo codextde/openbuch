@@ -177,6 +177,7 @@ import { Route as ApiDarlehenUnterlageIdRouteImport } from './routes/api/darlehe
 import { Route as ApiDatevBelegeJahrRouteImport } from './routes/api/datev-belege/$jahr'
 import { Route as ApiDatevJahrRouteImport } from './routes/api/datev/$jahr'
 import { Route as ApiDauerbelegIdRouteImport } from './routes/api/dauerbeleg/$id'
+import { Route as ApiDlsFahrtenbuchJahrRouteImport } from './routes/api/dls-fahrtenbuch.$jahr'
 import { Route as ApiERechnungIdRouteImport } from './routes/api/e-rechnung/$id'
 import { Route as ApiEigenbelegIdRouteImport } from './routes/api/eigenbeleg/$id'
 import { Route as ApiEingangEbayKontoloeschungRouteImport } from './routes/api/eingang/ebay-kontoloeschung'
@@ -1155,6 +1156,11 @@ const ApiDauerbelegIdRoute = ApiDauerbelegIdRouteImport.update({
   path: '/api/dauerbeleg/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDlsFahrtenbuchJahrRoute = ApiDlsFahrtenbuchJahrRouteImport.update({
+  id: '/api/dls-fahrtenbuch/$jahr',
+  path: '/api/dls-fahrtenbuch/$jahr',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiERechnungIdRoute = ApiERechnungIdRouteImport.update({
   id: '/api/e-rechnung/$id',
   path: '/api/e-rechnung/$id',
@@ -1923,6 +1929,7 @@ export interface FileRoutesByFullPath {
   '/api/datev-belege/$jahr': typeof ApiDatevBelegeJahrRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
+  '/api/dls-fahrtenbuch/$jahr': typeof ApiDlsFahrtenbuchJahrRoute
   '/api/e-rechnung/$id': typeof ApiERechnungIdRoute
   '/api/eigenbeleg/$id': typeof ApiEigenbelegIdRoute
   '/api/eingang/ebay-kontoloeschung': typeof ApiEingangEbayKontoloeschungRoute
@@ -2208,6 +2215,7 @@ export interface FileRoutesByTo {
   '/api/datev-belege/$jahr': typeof ApiDatevBelegeJahrRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
+  '/api/dls-fahrtenbuch/$jahr': typeof ApiDlsFahrtenbuchJahrRoute
   '/api/e-rechnung/$id': typeof ApiERechnungIdRoute
   '/api/eigenbeleg/$id': typeof ApiEigenbelegIdRoute
   '/api/eingang/ebay-kontoloeschung': typeof ApiEingangEbayKontoloeschungRoute
@@ -2495,6 +2503,7 @@ export interface FileRoutesById {
   '/api/datev-belege/$jahr': typeof ApiDatevBelegeJahrRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
+  '/api/dls-fahrtenbuch/$jahr': typeof ApiDlsFahrtenbuchJahrRoute
   '/api/e-rechnung/$id': typeof ApiERechnungIdRoute
   '/api/eigenbeleg/$id': typeof ApiEigenbelegIdRoute
   '/api/eingang/ebay-kontoloeschung': typeof ApiEingangEbayKontoloeschungRoute
@@ -2782,6 +2791,7 @@ export interface FileRouteTypes {
     | '/api/datev-belege/$jahr'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
+    | '/api/dls-fahrtenbuch/$jahr'
     | '/api/e-rechnung/$id'
     | '/api/eigenbeleg/$id'
     | '/api/eingang/ebay-kontoloeschung'
@@ -3067,6 +3077,7 @@ export interface FileRouteTypes {
     | '/api/datev-belege/$jahr'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
+    | '/api/dls-fahrtenbuch/$jahr'
     | '/api/e-rechnung/$id'
     | '/api/eigenbeleg/$id'
     | '/api/eingang/ebay-kontoloeschung'
@@ -3353,6 +3364,7 @@ export interface FileRouteTypes {
     | '/api/datev-belege/$jahr'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
+    | '/api/dls-fahrtenbuch/$jahr'
     | '/api/e-rechnung/$id'
     | '/api/eigenbeleg/$id'
     | '/api/eingang/ebay-kontoloeschung'
@@ -3552,6 +3564,7 @@ export interface RootRouteChildren {
   ApiDatevBelegeJahrRoute: typeof ApiDatevBelegeJahrRoute
   ApiDatevJahrRoute: typeof ApiDatevJahrRoute
   ApiDauerbelegIdRoute: typeof ApiDauerbelegIdRoute
+  ApiDlsFahrtenbuchJahrRoute: typeof ApiDlsFahrtenbuchJahrRoute
   ApiERechnungIdRoute: typeof ApiERechnungIdRoute
   ApiEigenbelegIdRoute: typeof ApiEigenbelegIdRoute
   ApiEingangEbayKontoloeschungRoute: typeof ApiEingangEbayKontoloeschungRoute
@@ -4818,6 +4831,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDauerbelegIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/dls-fahrtenbuch/$jahr': {
+      id: '/api/dls-fahrtenbuch/$jahr'
+      path: '/api/dls-fahrtenbuch/$jahr'
+      fullPath: '/api/dls-fahrtenbuch/$jahr'
+      preLoaderRoute: typeof ApiDlsFahrtenbuchJahrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/e-rechnung/$id': {
       id: '/api/e-rechnung/$id'
       path: '/api/e-rechnung/$id'
@@ -5994,6 +6014,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDatevBelegeJahrRoute: ApiDatevBelegeJahrRoute,
   ApiDatevJahrRoute: ApiDatevJahrRoute,
   ApiDauerbelegIdRoute: ApiDauerbelegIdRoute,
+  ApiDlsFahrtenbuchJahrRoute: ApiDlsFahrtenbuchJahrRoute,
   ApiERechnungIdRoute: ApiERechnungIdRoute,
   ApiEigenbelegIdRoute: ApiEigenbelegIdRoute,
   ApiEingangEbayKontoloeschungRoute: ApiEingangEbayKontoloeschungRoute,

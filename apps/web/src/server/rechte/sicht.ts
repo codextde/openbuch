@@ -71,6 +71,7 @@ export const protokollBereich = (tabelle: string): boolean => !["exporte", "inha
  * übrigen mit „exporte“ steht dort nur, dass sich etwas geändert hat; für die von Haben nennt sie archiv/export-audit.ts.
  */
 export const PROTOKOLL_MIT_WERTEN = [
+  "openbuch_barzahlung_umbuchungen",
   ...["openbuch_beleg_angaben", "openbuch_beleg_dateien", "openbuch_beleg_empfaenger", "openbuch_beleg_kontakte", "openbuch_beleg_seiten"],
   ...["openbuch_beleg_umsatz", "openbuch_beleg_zahlungsangaben", "openbuch_belegzahlungen", "openbuch_buchung_dateien", "openbuch_datev_buchungstexte"],
   ...["openbuch_datev_konten", "openbuch_datev_optionen", "openbuch_e_rechnung_pruefungen", "openbuch_eigenbelege", "openbuch_import_zurueckgenommen"],

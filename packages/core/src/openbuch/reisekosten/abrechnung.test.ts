@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { auslandsorte } from "../../auslandspauschalen.ts";
 import { euerAusZeilen, euerZuordnung } from "../../journal-euer.ts";
 import { datevFormelKonto } from "../../journal-euer-formel.ts";
 import { ebilanzPosition } from "../../ebilanz.ts";
@@ -29,6 +30,11 @@ describe("Übernachtung", () => {
     expect(uebernachtungPauschale(2026, "Schweiz – Genf")).toBe(19700);
     expect(uebernachtungPauschale(2026, "Mikronesien")).toBe(uebernachtungPauschale(2026, "Philippinen"));
     expect(uebernachtungPauschale(2019, "Österreich")).toBeNull();
+  });
+
+  it.each([2023, 2024, 2025, 2026, 2027])("kennt %i jeden Ort, für den es eine Verpflegungspauschale gibt", (jahr) => {
+    expect(auslandsorte(jahr).length).toBeGreaterThan(200);
+    expect(auslandsorte(jahr).filter(({ name }) => uebernachtungPauschale(jahr, name) === null)).toEqual([]);
   });
 
   it("nur die pauschalen Nächte zählen, eine Nacht im Fahrzeug je Kalendertag", () => {

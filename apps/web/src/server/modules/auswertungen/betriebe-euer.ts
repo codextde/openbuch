@@ -61,7 +61,7 @@ export async function betriebeZuordnung(q: Db | Tx = db): Promise<BetriebeZuordn
   };
 }
 
-const NICHT_ABZIEHBAR = ["bewirtungNichtAbziehbar", "geschenkeNichtAbziehbar", "gewerbesteuerNichtAbziehbar"] as const;
+const NICHT_ABZIEHBAR = ["bewirtungNichtAbziehbar", "geschenkeNichtAbziehbar", "barzahlungNichtAbziehbar", "gewerbesteuerNichtAbziehbar"] as const;
 const istNichtAbziehbar = (key: string): key is (typeof NICHT_ABZIEHBAR)[number] => (NICHT_ABZIEHBAR as readonly string[]).includes(key);
 const ZAHLUNG: readonly string[] = ["gezahlteUst", "erstatteteUst"];
 
@@ -78,7 +78,7 @@ interface Summen {
 const leer = (): Summen => ({
   zeilen: new Map(),
   ausAnlagen: new Map(),
-  nichtAbziehbar: { bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0 },
+  nichtAbziehbar: { bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, barzahlungNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0 },
   ohneZuordnung: 0,
   ohneZuordnungAusAnlagen: 0,
 });

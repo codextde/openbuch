@@ -4,6 +4,7 @@ import {
   formatPercent,
   imZeitraum,
   isKapitalgesellschaft,
+  kalenderjahr,
   TRIP_KIND_LABEL,
   tripLogCovered,
   type TripLogSummary,
@@ -26,6 +27,7 @@ import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { WegeLink } from "../../openbuch/arbeitsweg/WegeLink.tsx";
+import { LohnsteuerPruefung } from "../../openbuch/fahrtenbuch/LohnsteuerPruefung.tsx";
 import { archiveVehicleFn, getFahrtenbuch } from "../../server/functions/fahrtenbuch.ts";
 import styles from "../../styles/auswertungen.css?url";
 import { type FahrtEingabe, fahrtAusLuecke, neueFahrt } from "./-fahrtenbuch-eingabe.ts";
@@ -296,6 +298,7 @@ function FahrtenbuchPage() {
           {privateUse && (
             <PrivatanteilKarte overview={privateUse} busy={busy} run={run} onStorniert={storniert} onBuchen={() => oeffnen({ art: "privatanteil" })} />
           )}
+          {vehicle.assignment === "betrieblich" && <LohnsteuerPruefung key={vehicle.id} fahrzeugId={vehicle.id} jahr={kalenderjahr(zeitraum.bis)} />}
           <Eintraege
             log={log}
             zeitraumText={zeitraumText}

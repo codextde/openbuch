@@ -14,7 +14,7 @@
       "url": "https://www.gesetze-im-internet.de/ustg_1980/__14.html",
       "zweck": "Pflichtangaben und Form der Rechnung, E-Rechnung",
       "stellen": ["packages/dokumente/src/pdf.ts", "packages/dokumente/src/types.ts", "apps/web/src/server/modules/stammdaten/company.ts"],
-      "sha256": "e8f798659bfc446b367b20f7a82ebe66a1a6974e6252872811bd3855e50ab8d2"
+      "sha256": "2badd21b4ef18b18dcdbd6249ceded183497a696341272ee91492ab408487091"
     },
     {
       "id": "ustg-17",
@@ -88,7 +88,7 @@
       "url": "https://www.gesetze-im-internet.de/estg/__4.html",
       "zweck": "Nicht abziehbare Betriebsausgaben (Abs. 5: Bewirtung, Geschenke, Verpflegung, Arbeitszimmer) in EÜR und Pauschalen",
       "stellen": ["packages/core/src/euer.ts", "packages/core/src/pauschalen.ts", "packages/core/src/koerperschaft.ts"],
-      "sha256": "423c5e39129be5d2985ac693e264e60cdd66ece7ef4092f15f782ffe5d473c50"
+      "sha256": "420520e8dcbc50a25ae9a78ea949984d0b43415745527a76a5a516e71e6fed15"
     },
     {
       "id": "estg-6",
@@ -96,7 +96,7 @@
       "url": "https://www.gesetze-im-internet.de/estg/__6.html",
       "zweck": "Geringwertige Wirtschaftsgüter (Abs. 2) und Sammelposten (Abs. 2a): Grenzen und Behandlung",
       "stellen": ["packages/core/src/afa.ts", "packages/elster/src/aveuer.ts"],
-      "sha256": "0f2f775eed620acbeb76eb555aa7d1d983d04c848a19a382f546b3cf312c07a9"
+      "sha256": "73df5b5105f8d498d55faae53d6a49c94e564e71d2f4c4f7285e84de64aeee50"
     },
     {
       "id": "estg-7",
@@ -112,7 +112,7 @@
       "url": "https://www.gesetze-im-internet.de/estg/__7g.html",
       "zweck": "Investitionsabzugsbetrag und Sonderabschreibung (Position der E-Bilanz)",
       "stellen": ["packages/elster/src/ebilanz/xbrl.ts"],
-      "sha256": "e676f50502d19e0ebdeafe8dc0dfd8bac1b96d4c85d04e73b56444e5b9394284"
+      "sha256": "8cf7b8da9ba395e739a1bf5a5582f11248825af53c933322aaa62140a8ef6483"
     },
     {
       "id": "estg-9",
@@ -120,7 +120,7 @@
       "url": "https://www.gesetze-im-internet.de/estg/__9.html",
       "zweck": "Verpflegungsmehraufwand (Abs. 4a) für die Pauschalen",
       "stellen": ["packages/core/src/pauschalen.ts"],
-      "sha256": "6a46501e312d4fff96c09a11e25f5b61b052ced4d6d867ee095effd07788239a"
+      "sha256": "14510728bb6b3f233e942ab35300b2c6ddc4be3e5a39866084fcd24cb863f6aa"
     },
     {
       "id": "estg-32a",
@@ -144,7 +144,7 @@
       "url": "https://www.gesetze-im-internet.de/estg/__41.html",
       "zweck": "Lohnkonto (geplante Lohnabrechnung)",
       "stellen": ["docs/lohn-pflichten.md"],
-      "sha256": "b18a84204c30d7c9b5c130bfd352f0d011f06588d03429379adef0a76bd2edcf"
+      "sha256": "c7b55b2291af4f91b518e1b9befdc495187770120d778367adef36ce6bc54369"
     },
     {
       "id": "estg-45a",
@@ -156,7 +156,7 @@
         "packages/dokumente/src/steuerbescheinigung.ts",
         "apps/web/src/server/modules/ausschuettung/index.ts"
       ],
-      "sha256": "558fd8774dea1d95eb170620e5e60cc3806f5d385ee73e9d93b823eac3fa1d7a"
+      "sha256": "38d0eca667e45289c2664ba9e1bdacbada33f78c971498335ae22516d8eb93fd"
     },
     {
       "id": "gewstg-8",
@@ -191,7 +191,7 @@
         "docs/gmbh-abschluss.md",
         "docs/gbr-gewerbesteuer.md"
       ],
-      "sha256": "38499b26399d567a30b339a8fad2242dae9cfa4681008d0e6aabc9af39bc756d"
+      "sha256": "fe59f93a39ef8a6313cb710d4de20d034d4e5243cf5212cfeda1d1219d088c80"
     },
     {
       "id": "gewstg-9",
@@ -199,7 +199,7 @@
       "url": "https://www.gesetze-im-internet.de/gewstg/__9.html",
       "zweck": "Kürzungen, Nr. 1 für Grundbesitz (ab 2025 die gebuchte Grundsteuer): Hinweis zu den Kürzungen der gewerblichen GbR",
       "stellen": ["apps/web/src/routes/_app/jahreserklaerung/-gbr-gewerbesteuer.tsx", "docs/gbr-gewerbesteuer.md"],
-      "sha256": "6422041793a5985001acd446408ede543ee2206500c329471b65f29eb0157c77"
+      "sha256": "783692720e42e162c12c31d09dd7e6f6de1b408ef43f940749f4b6f5b6e4279d"
     },
     {
       "id": "gewstg-10a",
@@ -352,6 +352,30 @@
       "zweck": "Verzugszinsen und Verzugspauschale in Mahnungen",
       "stellen": ["packages/core/src/dunning.ts"],
       "sha256": "5673f745c3c10ee04f671a37dfe4f2be64545fb30b7ca01d986a0d0c006641c3"
+    },
+    {
+      "id": "ao-122a",
+      "norm": "§ 122a AO",
+      "url": "https://www.gesetze-im-internet.de/ao_1977/__122a.html",
+      "zweck": "Elektronische Bekanntgabe von Bescheiden: Tag der Bekanntgabe für die Einspruchsfrist, Text zum ELSTER-Postfach",
+      "stellen": ["packages/core/src/einspruch.ts", "docs/finanzamt.md"],
+      "sha256": "8ced0ab766e8aeb1f66c0d7f2e179fe72e6f3fd312732efe35db97d576b491da"
+    },
+    {
+      "id": "ao-147",
+      "norm": "§ 147 AO",
+      "url": "https://www.gesetze-im-internet.de/ao_1977/__147.html",
+      "zweck": "Fristen und Form der Aufbewahrung, digitale Aufbewahrung des Jahresabschlusses, Datenzugriff",
+      "stellen": ["docs/exporte-aufbewahrung.md"],
+      "sha256": "45c233ac3b9fe8894bf371bceb6602b9252bfa5b6f4620e9c65409ef18353585"
+    },
+    {
+      "id": "bgb-506",
+      "norm": "§ 506 BGB",
+      "url": "https://www.gesetze-im-internet.de/bgb/__506.html",
+      "zweck": "Zahlungsaufschub für Verbraucher: Hinweis ab 50 Tagen Zahlungsziel, Raten ohne Entgelt",
+      "stellen": ["packages/core/src/openbuch/zahlungsaufschub.ts", "docs/rechnungen-raten.md"],
+      "sha256": "d15831d14b756f5d656808b16126ee9a93d3ff5122cdb6047c90aefb64d521e6"
     }
   ]
 }
