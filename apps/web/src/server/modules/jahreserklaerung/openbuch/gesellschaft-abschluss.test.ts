@@ -2,7 +2,7 @@ import { unzipSync } from "fflate";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../../../test-db.ts";
-import { TEST_KONTEN, type Testgesellschaft, testgesellschaft } from "../../../test-gesellschaft.ts";
+import { TEST_KONTEN, type Testgesellschaft, testgesellschaft } from "./test-gesellschaft.ts";
 
 const heute = "2028-02-01";
 const OHNE = { ergaenzungsergebnis: null, ergaenzungskapital: null, verrechenbar: null, haftungGenutzt: null, ausgeglichen: null };

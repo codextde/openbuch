@@ -5,6 +5,8 @@ import { closeYear, jahresabschluss } from "../modules/jahresabschluss/index.ts"
 import { elsterClient, elsterMode, loadActiveCertificate, SPERRE, starteAuftrag, unklareUebermittlung } from "../modules/elster/index.ts";
 import {
   abschlussVermerkSchema,
+  arbeitnehmerSchema,
+  arbeitnehmerSpeichern,
   beschlussStand,
   bilanzVermerkeFuer,
   ebilanzOverview,
@@ -121,6 +123,12 @@ export const saveRestlaufzeitenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ year: yearSchema, angaben: restlaufzeitenSchema }))
   .handler(({ data, context }) => saveRestlaufzeiten(context.user.id, data.year, data.angaben));
+
+/** Arbeitnehmer im Jahresdurchschnitt für die Größenklasse einer GmbH & Co. KG */
+export const saveArbeitnehmerFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(arbeitnehmerSchema)
+  .handler(({ context, data }) => arbeitnehmerSpeichern(context.user.id, data));
 
 const abschlussVermerkArt = z.enum(["ebilanz", "hinterlegung"]);
 

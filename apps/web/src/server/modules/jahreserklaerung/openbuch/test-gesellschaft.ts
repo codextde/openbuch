@@ -1,5 +1,5 @@
 import type postgres from "postgres";
-import { leeren } from "./test-db.ts";
+import { leeren } from "../../../test-db.ts";
 
 /** Personengesellschaft für Datenbanktests: Firma, Gesellschafter mit Einlage und Buchungen, wie sie Bank und Belege machen */
 
@@ -13,10 +13,10 @@ const actor = "test-user";
 const LEER = { street: "", postalCode: "", city: "", country: "DE", taxNumber: "", taxOffice: "", taxId: "", birthDate: null };
 
 export async function testgesellschaft(sql: postgres.Sql) {
-  const stammdaten = await import("./modules/stammdaten/index.ts");
-  const buch = await import("./modules/buchhaltung/index.ts");
-  const jahr = await import("./modules/jahreserklaerung/index.ts");
-  const { withActor } = await import("./db/actor.ts");
+  const stammdaten = await import("../../stammdaten/index.ts");
+  const buch = await import("../../buchhaltung/index.ts");
+  const jahr = await import("../index.ts");
+  const { withActor } = await import("../../../db/actor.ts");
 
   const leere = () =>
     leeren(sql)`truncate journal_lines, journal_entries, year_closings, accounting_transitions, corporate_tax_inputs, abschluss_vermerke,

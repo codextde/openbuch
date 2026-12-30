@@ -2,8 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
 import {
-  arbeitnehmerSchema,
-  arbeitnehmerSpeichern,
   aufwandskonten,
   gesellschafterSeite,
   gesellschafterSteuern,
@@ -52,8 +50,3 @@ export const bucheVerguetungFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await verguetungBuchen(context.user.id, data, today());
   });
-
-export const saveArbeitnehmerFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(arbeitnehmerSchema)
-  .handler(({ context, data }) => arbeitnehmerSpeichern(context.user.id, data));

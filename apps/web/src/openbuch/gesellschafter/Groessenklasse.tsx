@@ -7,7 +7,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { ScrollTable } from "../../components/ScrollTable.tsx";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
-import { saveArbeitnehmerFn } from "../../server/functions/gesellschafter-steuer.ts";
+import { saveArbeitnehmerFn } from "../../server/functions/abschluss.ts";
 import type { GroessenklasseStand } from "../../server/modules/jahreserklaerung/index.ts";
 
 /** Größenklasse einer GmbH & Co. KG und was aus ihr folgt (§§ 264a, 267, 267a HGB) */
