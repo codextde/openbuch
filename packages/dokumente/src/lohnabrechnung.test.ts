@@ -1,4 +1,4 @@
-import { type EinmalzahlungEingabe, lohnabrechnung, lohnkonto, type LohnStammdaten } from "@haben/core";
+import { lohnabrechnung, type LohnabrechnungEingabe, LOHNARTEN, type LohnartKey, lohnkonto, lohnposten, type LohnStammdaten } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { buildLohnabrechnungPdf, type LohnabrechnungDocument, lohnabrechnungPdfData } from "./lohnabrechnung.ts";
 import { buildLohnkontoPdf, lohnkontoPdfData } from "./lohnkonto.ts";
@@ -20,8 +20,18 @@ const GGF: LohnStammdaten = {
   minijob: { rvBefreit: false, pauschsteuer: true },
 };
 
-function dokument(stammdaten: LohnStammdaten, mehr: Partial<LohnabrechnungDocument> = {}, einmalzahlung?: EinmalzahlungEingabe): LohnabrechnungDocument {
-  const r = lohnabrechnung({ jahr: 2026, monat: 10, stammdaten, bundesland: "HB", ...(einmalzahlung ? { einmalzahlung } : {}) });
+const posten = (key: LohnartKey, betrag: number, menge: number | null = null, satz: number | null = null) => {
+  const p = lohnposten(key, LOHNARTEN[key], { betrag, menge, satz }, null);
+  if (!p.ok) throw new Error(p.meldung);
+  return p.posten;
+};
+
+function dokument(
+  stammdaten: LohnStammdaten,
+  mehr: Partial<LohnabrechnungDocument> = {},
+  bezuege: Partial<LohnabrechnungEingabe> = {},
+): LohnabrechnungDocument {
+  const r = lohnabrechnung({ jahr: 2026, monat: 10, stammdaten, bundesland: "HB", ...bezuege });
   if (!r.ok) throw new Error(r.meldung);
   return {
     arbeitgeber: { name: "Nordlicht Software GmbH", strasse: "Hafenallee 3", plz: "28217", ort: "Bremen" },
@@ -129,15 +139,15 @@ describe("Entgeltabrechnung als PDF (§ 108 GewO, EntgBV)", () => {
       umlagen: { u1: 160, u2: 44 },
     };
     const sv = { personengruppe: "101", beitragsgruppen: "1111", einzugsstelle: "TK", pflegeKennziffer: "–", uebergangsbereich: false };
-    const jahr = {
-      monate: 9,
+    const jahresstand = {
+      svTage: 270,
       arbeitslohn: 27_000_00,
       freibetrag: 0,
       hinzurechnung: 0,
       beitragspflichtig: { kv: 27_000_00, pv: 27_000_00, rvAv: 27_000_00 },
       einmalig: 0,
     };
-    const mit = dokument(angestellt, { sv }, { bezeichnung: "Urlaubsgeld", betrag: 1500_00, jahr });
+    const mit = dokument(angestellt, { sv }, { posten: [posten("urlaubsgeld", 1500_00)], jahresstand });
     const data = lohnabrechnungPdfData(mit);
     const ohne = lohnabrechnungPdfData(dokument(angestellt, { sv }));
     expect(data.bezuege[1]).toMatchObject({ label: "Urlaubsgeld", art: "einmalig" });
@@ -156,6 +166,26 @@ describe("Entgeltabrechnung als PDF (§ 108 GewO, EntgBV)", () => {
     expect(data.abzuegeEinmalig[5]!.value).toMatch(/^-139,50\s€$/);
     expect(ohne.abzuegeEinmalig).toEqual([]);
     expect(Buffer.from(buildLohnabrechnungPdf(mit)).toString("latin1").slice(0, 5)).toBe("%PDF-");
+  });
+
+  it("zeigt Stunden mit Satz, Sachbezüge und was nach dem Netto kommt", () => {
+    const d = dokument(
+      GGF,
+      {},
+      { posten: [posten("ueberstunden", 0, 10_50, 40_00), posten("sachbezug", 80_00), posten("vorschuss", 500_00), posten("nettoabzug", 30_00)] },
+    );
+    const data = lohnabrechnungPdfData(d);
+    expect(data.bezuege.map((b) => b.label.replaceAll("\u00a0", " "))).toEqual([
+      "Geschäftsführergehalt",
+      "Überstunden (10,50 Std. × 40,00 €)",
+      "Sachbezug, steuerpflichtig",
+    ]);
+    expect(data.nachNetto.map((z) => [z.label, z.value.replace(/\s€$/, "")])).toEqual([
+      ["Sachbezüge, nicht ausgezahlt", "-80,00"],
+      ["Vorschuss auszahlen", "500,00"],
+      ["Sonstiger Abzug vom Netto", "-30,00"],
+    ]);
+    expect(Buffer.from(buildLohnabrechnungPdf(d)).toString("latin1").slice(0, 5)).toBe("%PDF-");
   });
 
   it("kennzeichnet Entwürfe, in Stufe C zum Gegenprüfen", () => {

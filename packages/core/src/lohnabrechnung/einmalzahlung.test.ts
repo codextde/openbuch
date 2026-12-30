@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LOHNARTEN, type LohnartKey, lohnposten } from "../lohnarten.ts";
 import { lohnkirchensteuer, lohnsteuerSonstigerBezug } from "../lohnsteuer/index.ts";
 import { altersentlastung, regelaltersgrenze } from "./alter.ts";
 import { type Jahresstand, lohnabrechnung, type LohnabrechnungEingabe, type LohnStammdaten } from "./index.ts";
@@ -25,7 +26,7 @@ const LENA: LohnStammdaten = {
 
 /** Stand nach `monate` gleichen Monaten */
 const stand = (monate: number, entgelt: number, extra: Partial<Jahresstand> = {}): Jahresstand => ({
-  monate,
+  svTage: monate * 30,
   arbeitslohn: monate * entgelt,
   freibetrag: 0,
   hinzurechnung: 0,
@@ -33,8 +34,13 @@ const stand = (monate: number, entgelt: number, extra: Partial<Jahresstand> = {}
   einmalig: 0,
   ...extra,
 });
-const mit = (stammdaten: LohnStammdaten, monat: number, betrag: number, jahr: Jahresstand, extra: Partial<LohnabrechnungEingabe> = {}) =>
-  lohnabrechnung({ jahr: 2026, monat, stammdaten, bundesland: "NW", einmalzahlung: { bezeichnung: "Weihnachtsgeld", betrag, jahr }, ...extra });
+const posten = (key: LohnartKey, betrag: number) => {
+  const p = lohnposten(key, LOHNARTEN[key], { betrag, menge: null, satz: null }, null);
+  if (!p.ok) throw new Error(p.meldung);
+  return [p.posten];
+};
+const mit = (stammdaten: LohnStammdaten, monat: number, betrag: number, jahresstand: Jahresstand, extra: Partial<LohnabrechnungEingabe> = {}) =>
+  lohnabrechnung({ jahr: 2026, monat, stammdaten, bundesland: "NW", posten: posten("weihnachtsgeld", betrag), jahresstand, ...extra });
 function rechne(...args: Parameters<typeof mit>) {
   const r = mit(...args);
   if (!r.ok) throw new Error(r.meldung);
@@ -66,6 +72,33 @@ describe("Beiträge auf eine Einmalzahlung (§ 23a SGB IV)", () => {
     expect(mit(freiwillig, 2, 5900_01, stand(1, 5500_00)).ok).toBe(false);
     expect(rechne({ ...LENA, eintritt: "2026-01-01" }, 2, 5000_00, stand(1, 5500_00)).sv.einmalig!.kvPv).toBe(625_00);
     expect(rechne(LENA, 4, 5000_00, stand(3, 5500_00)).sv.einmalig!.kvPv).toBe(1250_00);
+  });
+
+  it("rechnet nach der Märzklausel mit Grenzen, Sätzen und Merkmalen des Vorjahres, wenn dessen Stand bekannt ist", () => {
+    const vorjahr = {
+      svTage: 360,
+      beitragspflichtig: { kv: 66000_00, pv: 66000_00, rvAv: 66000_00 },
+      zusatzbeitrag: 250,
+      pflege: { kinderlosenzuschlag: false, kinderUnter25: 1 },
+    };
+    const r = rechne(LENA, 2, 10000_00, stand(1, 5500_00), { jahr: 2027, vorjahr });
+    // Frei blieben 2026: KV 12 × 5.812,50 € − 66.000 € = 3.750 €, RV 12 × 8.450 € − 66.000 € = 35.400 €
+    expect(r.sv.einmalig).toMatchObject({ kvPv: 3750_00, rvAv: 10000_00, kv: 273_75 + 46_88, pv: 67_50, rv: 930_00, av: 130_00, vorjahr: 2026 });
+    expect(r.hinweise.join(" ")).toContain("Grund 54");
+    // Ohne die Klausel zählt sie zum Februar
+    expect(rechne(LENA, 2, 500_00, stand(1, 5500_00), { jahr: 2027, vorjahr }).sv.einmalig!.vorjahr).toBeUndefined();
+    const midi: LohnStammdaten = { ...LENA, monatsgehalt: 1900_00 };
+    expect(mit(midi, 1, 9000_00, stand(0, 0), { jahr: 2027, vorjahr })).toMatchObject({ ok: false, meldung: expect.stringContaining("Übergangsbereich") });
+  });
+
+  it("nach dem Austritt nur Einmaliges, im selben Jahr", () => {
+    const weg: LohnStammdaten = { ...LENA, austritt: "2026-08-31" };
+    const r = rechne(weg, 10, 1000_00, stand(8, 5500_00));
+    // 8 × 5.812,50 € − 44.000 € = 2.500 € frei
+    expect(r).toMatchObject({ brutto: 1000_00, svTage: 0, steuertage: 0, lohnsteuer: r.bestandteile[0]!.steuern!.lohnsteuer });
+    expect(r.sv.einmalig).toMatchObject({ kvPv: 1000_00, rvAv: 1000_00 });
+    expect(mit(weg, 10, 1, stand(8, 5500_00), { posten: [] })).toMatchObject({ ok: false, meldung: "Im Oktober 2026 besteht keine Beschäftigung." });
+    expect(mit(weg, 2, 1000_00, stand(0, 0), { jahr: 2027 })).toMatchObject({ ok: false, grund: "nicht-unterstuetzt" });
   });
 
   it("im Übergangsbereich mit dem Entgelt des Monats, U1 und U2 ohne sie (Rundschreiben vom 20.12.2022, Beispiele 26 und 27)", () => {
@@ -111,7 +144,9 @@ describe("Steuer auf eine Einmalzahlung (§ 39b Abs. 3 EStG)", () => {
       monat: 6,
       stammdaten: ggf,
       bundesland: "NW",
-      einmalzahlung: { bezeichnung: "Tantieme", betrag: 10000_00, vorarbeitgeber: 5000_00, jahr: { ...jahr, arbeitslohn: 23000_00 } },
+      posten: posten("tantieme", 10000_00),
+      vorarbeitgeber: 5000_00,
+      jahresstand: { ...jahr, arbeitslohn: 23000_00 },
     });
     expect(mitFrueherem.ok && mitFrueherem.bestandteile[1]).toMatchObject({
       bezeichnung: "Tantieme",

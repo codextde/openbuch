@@ -21,6 +21,7 @@ export function beschaeftigungsartenFor(gesellschaft: boolean, current?: Beschae
 export function MitarbeiterForm({
   initial,
   arten,
+  kassen,
   submitLabel,
   busy,
   stand = "",
@@ -29,6 +30,7 @@ export function MitarbeiterForm({
 }: {
   initial: MitarbeiterWerte;
   arten: readonly Beschaeftigungsart[];
+  kassen: AbschnittProps["kassen"];
   submitLabel: string;
   busy: boolean;
   /** Ändert er sich, zeigt das Formular wieder `initial`, etwa nach dem Speichern einer Änderung, die erst später gilt */
@@ -54,6 +56,7 @@ export function MitarbeiterForm({
     text: (key) => ({ value: t[key], onChange: (e) => setT((alt) => ({ ...alt, [key]: e.target.value })) }),
     feld: (key) => ({ value: w[key], onChange: (e) => setW((alt) => ({ ...alt, [key]: e.target.value })) }),
     error: pruefung.error,
+    kassen,
   };
 
   function absenden(event: FormEvent) {

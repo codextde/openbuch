@@ -1,15 +1,16 @@
 import { isDeepStrictEqual } from "node:util";
-import { type Bundesland, inCents, monatsgrenzen, monatsname } from "@haben/core";
+import { type Bundesland, type Fehlzeit, inCents, monatsgrenzen, monatsname } from "@haben/core";
 import { and, asc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { lohnangaben } from "../../db/openbuch/lohnbezuege.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { abrechnungPdf } from "./abrechnung-pdf.ts";
-import { berechne, einmalzahlungFuer, monatsangaben, neuGerechnet, ueberholte, vermerkImMonat } from "./berechnung.ts";
+import { berechneMonat, eigeneAngaben, type EigeneAngaben, type Rechnung, ueberholte, vermerkImMonat } from "./berechnung.ts";
+import { angabenVon, gilt, grundlohnsatzVon, monatText, stundensatzVon } from "./bezuege.ts";
 import { bucheAbrechnung, bucheStorno, gebuchteAbrechnungen } from "./buchung.ts";
 import { imMonat, ladeLohndaten } from "./lohndaten.ts";
-import { ueberschreitung } from "./ueberschreitung.ts";
 import { type Employee, fehlendeAngaben, LohnError, payslipMitarbeiter } from "./employees.ts";
 import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
 
@@ -31,15 +32,6 @@ export const entwurfSchema = z.object({
   entgelt: inCents(z.number().int().min(1, "Entgelt fehlt").max(10_000_000_00)).nullable().default(null),
   /** Minijob über der Geringfügigkeitsgrenze: der unvorhersehbare Grund (§ 8 Abs. 1b SGB IV) */
   grund: z.string().trim().max(200).default(""),
-  /** Einmalig gezahltes Entgelt neben dem laufenden, etwa Weihnachtsgeld */
-  einmalzahlung: z
-    .object({
-      bezeichnung: z.string().trim().min(1, "Nenn die Einmalzahlung, etwa Weihnachtsgeld.").max(100),
-      betrag: inCents(z.number().int().min(1, "Betrag der Einmalzahlung fehlt").max(10_000_000_00)),
-      vorarbeitgeber: inCents(z.number().int().min(0).max(10_000_000_00)).nullable().default(null),
-    })
-    .nullable()
-    .default(null),
 });
 export const festschreibenSchema = z.object({ id: z.uuid(), gegengeprueft: z.boolean().default(false) });
 export const stornoSchema = z.object({ id: z.uuid(), grund: z.string().trim().max(500).default("") });
@@ -52,7 +44,7 @@ async function bundesland(q: Db | Tx): Promise<Bundesland> {
 }
 
 /** Spalten einer Abrechnung aus dem Ergebnis der Rechnung */
-function werte(r: Extract<ReturnType<typeof berechne>, { ok: true }>) {
+function werte(r: Extract<Rechnung, { ok: true }>) {
   return {
     mitarbeiter: r.mitarbeiter,
     bestandteile: r.bestandteile,
@@ -77,13 +69,17 @@ function werte(r: Extract<ReturnType<typeof berechne>, { ok: true }>) {
   };
 }
 
+/** Ausgeschieden, aber mit etwas Einmaligem für diesen Monat, etwa einer Nachzahlung */
+const nachgezahlt = (erster: string) =>
+  sql`exists (select from ${lohnangaben} a where a.employee_id = ${schema.employees.id} and a.von = ${erster} and a.intervall = 'einmal')`;
+
 /** Mitarbeiter, die im Monat beschäftigt sind, mit den Lohndaten dieses Monats */
 export async function beschaeftigteImMonat(year: number, month: number, q: Db | Tx, forUpdate = false): Promise<Employee[]> {
   const { erster, letzter } = monatsgrenzen(year, month);
   const query = q
     .select()
     .from(schema.employees)
-    .where(and(lte(schema.employees.eintritt, letzter), or(isNull(schema.employees.austritt), gte(schema.employees.austritt, erster))))
+    .where(and(lte(schema.employees.eintritt, letzter), or(isNull(schema.employees.austritt), gte(schema.employees.austritt, erster), nachgezahlt(erster))))
     .orderBy(asc(schema.employees.personalnummer));
   return imMonat(q, await (forUpdate ? query.for("update") : query), year, month);
 }
@@ -144,31 +140,40 @@ export async function monatsuebersicht(year: number, month: number) {
     alle.map((e) => e.id),
   );
   const ueberholteIds = await ueberholte(payslips, alle, company.bundesland, (id) => daten.geaendertAm(id, year, month));
-  const zeilen = alle
-    .sort((a, b) => a.personalnummer - b.personalnummer)
-    .map((e) => {
-      const eigene = payslips.filter((p) => p.employeeId === e.id);
-      const { aktiv } = stand(eigene);
-      const vermerk = vermerkImMonat(e, year, month);
-      const vorschau = aktiv || vermerk ? null : company.bundesland ? berechne(e, year, month, company.bundesland) : null;
-      return {
-        employee: { id: e.id, personalnummer: e.personalnummer, name: `${e.vorname} ${e.nachname}`, art: e.art },
-        payslips: eigene.map((p) => ({
-          ...p,
-          pdf: undefined,
-          fehlend: fehlendeAngaben(p.mitarbeiter),
-          veraltet: !p.lockedAt && veraltet(p, e),
-          ueberholt: ueberholteIds.has(p.id),
-          gebucht: gebucht.has(p.id),
-        })),
-        vermerk: vermerk?.grund ?? null,
-        vorschau:
-          vorschau &&
-          (vorschau.ok
-            ? { ok: true as const, netto: vorschau.netto, brutto: vorschau.brutto }
-            : { ok: false as const, grund: vorschau.grund, meldung: vorschau.meldung }),
-      };
-    });
+  const angaben = await angabenVon(db, [...ids]);
+  const zeilen = await Promise.all(
+    [...alle]
+      .sort((a, b) => a.personalnummer - b.personalnummer)
+      .map(async (e) => {
+        const eigene = payslips.filter((p) => p.employeeId === e.id);
+        const { aktiv } = stand(eigene);
+        const vermerk = vermerkImMonat(e, year, month);
+        const vorschau = aktiv || vermerk ? null : company.bundesland ? await berechneMonat(db, e, year, month, company.bundesland) : null;
+        return {
+          employee: { id: e.id, personalnummer: e.personalnummer, name: `${e.vorname} ${e.nachname}`, art: e.art },
+          payslips: eigene.map((p) => ({
+            ...p,
+            pdf: undefined,
+            fehlend: fehlendeAngaben(p.mitarbeiter),
+            veraltet: !p.lockedAt && veraltet(p, e),
+            ueberholt: ueberholteIds.has(p.id),
+            eigenesEntgelt: eigeneAngaben(p, e).entgelt ?? null,
+            gebucht: gebucht.has(p.id),
+          })),
+          bezuege: angaben.filter((a) => a.employeeId === e.id && gilt(a, monatText(year, month))),
+          stundenlohn: e.stundenlohn,
+          stundensatz: stundensatzVon(e),
+          grundlohnsatz: grundlohnsatzVon(e),
+          eintritt: e.eintritt,
+          vermerk: vermerk?.grund ?? null,
+          vorschau:
+            vorschau &&
+            (vorschau.ok
+              ? { ok: true as const, netto: vorschau.netto, brutto: vorschau.brutto }
+              : { ok: false as const, grund: vorschau.grund, meldung: vorschau.meldung }),
+        };
+      }),
+  );
   return { year, month, name: monatsname(year, month), zahltag: run?.zahltag ?? null, bundesland: company.bundesland, zeilen };
 }
 
@@ -182,7 +187,7 @@ export function veraltet(p: Pick<Payslip, "mitarbeiter">, e: Employee): boolean 
  * Der Entwurf hat die Werte, die die Rechnung jetzt mit seinem Entgelt ergibt. Das Bundesland der Firma (Kirchensteuer,
  * Pflegeversicherung in Sachsen) steht nicht in der Abrechnung; ändert es sich nach dem Entwurf, fiele das sonst nicht auf.
  */
-function wieGerechnet(p: Payslip, r: Extract<ReturnType<typeof berechne>, { ok: true }>): boolean {
+function wieGerechnet(p: Payslip, r: Extract<Rechnung, { ok: true }>): boolean {
   return Object.entries(werte(r)).every(([k, v]) => isDeepStrictEqual(p[k as keyof Payslip], v));
 }
 
@@ -225,7 +230,7 @@ export async function abrechnen(actor: string, input: z.input<typeof abrechnenSc
     for (const e of employees) {
       const { aktiv, offenStorniert } = stand(payslips.filter((p) => p.employeeId === e.id));
       if (aktiv || vermerkImMonat(e, year, month)) continue;
-      const r = berechne(e, year, month, land);
+      const r = await berechneMonat(tx, e, year, month, land);
       if (!r.ok) {
         fehler.push({ name: `${e.vorname} ${e.nachname}`, meldung: r.meldung });
         continue;
@@ -251,22 +256,41 @@ async function mitarbeiterDesMonats(tx: Tx, p: Payslip): Promise<Employee> {
   return (await imMonat(tx, rows, p.year, p.month))[0]!;
 }
 
-/** Rechnet einen Entwurf mit den aktuellen Stammdaten neu, auf Wunsch mit anderem Entgelt oder einer Einmalzahlung für diesen Monat */
+/** Rechnet einen Entwurf mit den aktuellen Stammdaten neu, auf Wunsch mit anderem Entgelt für diesen Monat */
 export async function entwurfNeuBerechnen(actor: string, input: z.input<typeof entwurfSchema>): Promise<void> {
-  const { id, entgelt, grund, einmalzahlung } = entwurfSchema.parse(input);
+  const { id, entgelt, grund } = entwurfSchema.parse(input);
   await withActor(actor, async (tx) => {
     const { p, e } = await entwurfZumAendern(tx, id);
-    const r = berechne(e, p.year, p.month, await bundesland(tx), {
-      entgelt: entgelt ?? undefined,
-      ueberschreitung: await ueberschreitung(tx, e.id, p.year, p.month, grund),
-      einmalzahlung: await einmalzahlungFuer(tx, e, p.year, p.month, einmalzahlung),
-    });
-    if (!r.ok) throw new LohnError(r.meldung);
-    await tx
-      .update(schema.payslips)
-      .set({ ...werte(r), updatedAt: new Date() })
-      .where(eq(schema.payslips.id, id));
+    await speichereEntwurf(tx, p, e, { entgelt: entgelt ?? undefined, grund });
   });
+}
+
+async function speichereEntwurf(tx: Tx, p: Payslip, e: Employee, eigene: EigeneAngaben): Promise<void> {
+  const r = await berechneMonat(tx, e, p.year, p.month, await bundesland(tx), eigene);
+  if (!r.ok) throw new LohnError(r.meldung);
+  await tx
+    .update(schema.payslips)
+    .set({ ...werte(r), updatedAt: new Date() })
+    .where(eq(schema.payslips.id, p.id));
+}
+
+/** Rechnet die Entwürfe einer Person ab einem Monat (JJJJ-MM-01) neu, nachdem sich ihre Bezüge, Vorträge oder die Anlässe (davor `frueher`) geändert haben */
+export async function entwuerfeNeuRechnen(tx: Tx, employeeId: string, ab: string, frueher: readonly Fehlzeit[] = []): Promise<void> {
+  const offen = await tx
+    .select()
+    .from(schema.payslips)
+    .where(
+      and(
+        eq(schema.payslips.employeeId, employeeId),
+        isNull(schema.payslips.lockedAt),
+        sql`make_date(${schema.payslips.year}, ${schema.payslips.month}, 1) >= ${ab}::date`,
+      ),
+    )
+    .for("update");
+  for (const p of offen) {
+    const e = await mitarbeiterDesMonats(tx, p);
+    await speichereEntwurf(tx, p, e, eigeneAngaben(p, e, frueher));
+  }
 }
 
 export async function entwurfLoeschen(actor: string, id: string): Promise<void> {
@@ -287,7 +311,7 @@ export async function festschreiben(actor: string, input: z.input<typeof festsch
     const { p, e } = await entwurfZumAendern(tx, id);
     if (vermerkImMonat(e, p.year, p.month)) throw new LohnError(ENTWURF_MIT_VERMERK);
     if (veraltet(p, e)) throw new LohnError("Die Stammdaten haben sich seit dem Entwurf geändert. Den Entwurf neu berechnen und prüfen.");
-    const r = berechne(e, p.year, p.month, await bundesland(tx), await monatsangaben(tx, p, e));
+    const r = await berechneMonat(tx, e, p.year, p.month, await bundesland(tx), eigeneAngaben(p, e));
     if (!r.ok) throw new LohnError(r.meldung);
     if (!wieGerechnet(p, r)) {
       throw new LohnError(
@@ -328,7 +352,7 @@ export async function stornieren(
     const land = await bundesland(tx);
     await tx.insert(schema.payslipCancellations).values({ payslipId: id, date: heute, reason: grund });
     await bucheStorno(tx, p, heute);
-    const r = await neuGerechnet(tx, p, e, land);
+    const r = await berechneMonat(tx, e, p.year, p.month, land);
     if (!r.ok) return { entwurf: null, meldung: r.meldung };
     const [neu] = await tx
       .insert(schema.payslips)

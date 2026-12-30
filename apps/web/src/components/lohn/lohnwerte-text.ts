@@ -14,6 +14,7 @@ const STEUERKLASSEN = ["I", "II", "III", "IV", "V", "VI"];
 const FELDER: Feld = {
   art: ["Beschäftigung", (w) => BESCHAEFTIGUNGSARTEN[w]],
   monatsgehalt: ["Monatsgehalt", formatEuro],
+  stundenlohn: ["Stundenlohn", (w) => (w === null ? "nein, festes Monatsgehalt" : formatEuro(w))],
   sonderzahlungen: ["Sonderzahlungen im Jahr", formatEuro],
   steuerklasse: ["Steuerklasse", (w) => STEUERKLASSEN[w - 1] ?? String(w)],
   faktor: ["Faktor", (w) => zahl(w / 1000)],
