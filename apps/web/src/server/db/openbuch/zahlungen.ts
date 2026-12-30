@@ -1,5 +1,5 @@
 import { type Cents, STEUERWEG_ARTEN } from "@haben/core";
-import { bigint, boolean, date, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /* Tabellen zum Bezahlen (drizzle-openbuch/zahlungen_*.sql) */
 
@@ -49,6 +49,8 @@ export const ueberweisungPosten = pgTable("openbuch_ueberweisung_posten", {
   payslipId: uuid("payslip_id"),
   nachKontoId: uuid("nach_konto_id"),
   steuer: text("steuer"),
+  /** Was beim Anlegen auffiel, etwa eine frisch geänderte IBAN; die freigebende Person sieht es noch */
+  hinweise: jsonb("hinweise").$type<string[]>().notNull().default([]),
   createdAt: zeitpunkt("created_at"),
 });
 
@@ -56,6 +58,7 @@ export const ueberweisungVermerke = pgTable("openbuch_ueberweisung_vermerke", {
   id: uuid("id").primaryKey().defaultRandom(),
   endToEndId: text("end_to_end_id").notNull(),
   nichtAusgefuehrt: boolean("nicht_ausgefuehrt").notNull(),
+  ausgefuehrt: boolean("ausgefuehrt").notNull().default(false),
   createdBy: text("created_by").notNull(),
   createdAt: zeitpunkt("created_at"),
 });
@@ -69,6 +72,8 @@ export const ueberweisungsvorlagen = pgTable("openbuch_ueberweisungsvorlagen", {
   betrag: cents("betrag"),
   zweck: text("zweck").notNull().default(""),
   contactId: uuid("contact_id"),
+  /** Seit wann die IBAN gilt, wenn sie eine andere abgelöst hat */
+  ibanSeit: timestamp("iban_seit", { withTimezone: true }),
   createdBy: text("created_by").notNull(),
   createdAt: zeitpunkt("created_at"),
   updatedAt: zeitpunkt("updated_at"),
@@ -104,6 +109,19 @@ export const steuerwege = pgTable("openbuch_steuerwege", {
   betrag: cents("betrag").notNull().default(0),
   soli: cents("soli").notNull().default(0),
   kist: cents("kist").notNull().default(0),
+  ibanSeit: timestamp("iban_seit", { withTimezone: true }),
   updatedBy: text("updated_by").notNull(),
   updatedAt: zeitpunkt("updated_at"),
+});
+
+/** „Als überwiesen vermerkt“, nur anhängen; der letzte Eintrag je Schlüssel gilt */
+export const zahlungErledigt = pgTable("openbuch_zahlung_erledigt", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  schluessel: text("schluessel").notNull(),
+  erledigt: boolean("erledigt").notNull(),
+  titel: text("titel").notNull(),
+  untertitel: text("untertitel").notNull(),
+  betrag: cents("betrag").notNull(),
+  createdBy: text("created_by").notNull(),
+  createdAt: zeitpunkt("created_at"),
 });

@@ -27,6 +27,7 @@ export interface Dauerauftragsangaben {
   plan: Dauerauftragsplan;
   pain: string;
   descriptor?: string;
+  hinweise?: string[];
   /** Nummer bei der Bank; nur beim Löschen */
   auftragsnummer?: string;
 }
@@ -36,6 +37,10 @@ export const zahlungsverkehr = pgTable("openbuch_zahlungsverkehr", {
   id: integer("id").primaryKey().default(1),
   aktiv: boolean("aktiv").notNull().default(false),
   zweitePersonAb: cents("zweite_person_ab"),
+  /** Wer die Grenze anheben oder aufheben will; gilt erst mit dem Ja eines zweiten Inhabers */
+  antragVon: text("antrag_von"),
+  antragAm: timestamp("antrag_am", { withTimezone: true }),
+  antragZweitePersonAb: cents("antrag_zweite_person_ab"),
   updatedBy: text("updated_by").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

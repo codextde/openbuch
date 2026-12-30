@@ -1,7 +1,7 @@
 import { isEwrIban, isValidIban, LOHN_KONTEN, monatsname, type Cents, type SepaTransaction } from "@haben/core";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { db, schema, type Tx } from "../../db/index.ts";
+import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { lohnAuszahlungen, lohnverbindlichkeitSaldo, spaetereLohnAuszahlungen, type LohnAuszahlung } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
@@ -91,14 +91,14 @@ export interface GeplanteLohnzahlung {
 }
 
 /** Die Überweisungen zu den gewählten Abrechnungen oder warum es nicht geht */
-export async function lohnzahlungenPlanen(payslipIds: readonly string[]): Promise<GeplanteLohnzahlung[]> {
-  const rows = await db
+export async function lohnzahlungenPlanen(payslipIds: readonly string[], q: Db | Tx = db): Promise<GeplanteLohnzahlung[]> {
+  const rows = await q
     .select({ id: schema.payslips.id, year: schema.payslips.year, month: schema.payslips.month })
     .from(schema.payslips)
     .where(inArray(schema.payslips.id, [...payslipIds]));
   const monate = new Map(rows.map((r) => [`${r.year}-${r.month}`, r]));
   const offen = new Map<string, LohnAuszahlung>();
-  for (const { year, month } of monate.values()) for (const a of await lohnAuszahlungen(year, month)) offen.set(a.payslipId, a);
+  for (const { year, month } of monate.values()) for (const a of await lohnAuszahlungen(year, month, q)) offen.set(a.payslipId, a);
 
   const problems: string[] = [];
   const planned = payslipIds.flatMap((payslipId) => {
@@ -135,7 +135,13 @@ export async function lohnpositionenSpeichern(tx: Tx, transferId: string, planne
 }
 
 /** Erzeugt die pain.001-Datei für die gewählten Abrechnungen und hält sie fest (sepa_transfers, sepa_payslip_items) */
-export async function createLohnTransfer(actor: string, input: LohnTransferInput, now = new Date()): Promise<{ id: string; filename: string }> {
+export async function createLohnTransfer(
+  actor: string,
+  input: LohnTransferInput,
+  now = new Date(),
+  /** Prüft in der schreibenden Transaktion, ob die Überweisungen noch hinaus dürfen */
+  vorher?: (tx: Tx, planned: readonly GeplanteLohnzahlung[]) => Promise<void>,
+): Promise<{ id: string; filename: string }> {
   const auftrag = await auftraggeber(input.bankAccountId, input.executionDate, now);
   const planned = await lohnzahlungenPlanen(input.payslipIds);
   return schreibeUeberweisungsdatei(
@@ -144,5 +150,6 @@ export async function createLohnTransfer(actor: string, input: LohnTransferInput
     planned.map((p) => p.transaction),
     now,
     (tx, transferId) => lohnpositionenSpeichern(tx, transferId, planned),
+    vorher && ((tx) => vorher(tx, planned)),
   );
 }

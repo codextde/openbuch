@@ -1,17 +1,20 @@
 import { type FintsAuftragsart, fintsAuftragsarten, type FintsClient, fintsClient } from "@haben/import";
-import { eq, isNull } from "drizzle-orm";
+import { eq, max } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { BankError } from "./bank-error.ts";
 import { fintsGeheimnisLesen } from "./fints-geheim.ts";
 import { eigenerZugang } from "./fints-pin.ts";
 import { fintsConfigured, fintsProduktOderFehler } from "./fints-produkt.ts";
+import { fintsHost } from "./openbuch/fints-adresse.ts";
 
 /* Zugang zur Bank für Zahlungsaufträge (modules/zahlungen): derselbe wie beim Abruf, mit eigenem Anmeldenamen der Person, wenn sie einen hat */
 
 export interface Zahlungszugang {
   verbindungId: string;
   bankName: string;
+  /** Server der Bank, an den PIN und Auftrag gehen */
+  host: string;
   /** Anmeldename, mit dem sich die Person anmeldet */
   login: string;
   /** Die Person tippt die PIN ein, weil keine gespeichert ist oder sie einen eigenen Zugang hat */
@@ -51,6 +54,7 @@ export async function zahlungszugang(actor: string, bankAccountId: string): Prom
   return {
     verbindungId: c.id,
     bankName: c.bankName,
+    host: fintsHost(c.url, bankdaten),
     login,
     pinNoetig: eigener !== null || !c.pinStored,
     bic: bankdaten.upd?.bankAccounts.find((k) => k.iban === iban)?.bic ?? null,
@@ -71,21 +75,23 @@ export async function pinAbgelehnt(actor: string, verbindungId: string, meldung:
   );
 }
 
-/** Wann die Umsätze eines Kontos zuletzt ankamen, gleich über welchen Weg */
-export async function zuletztAbgerufen(bankAccountId: string): Promise<Date | null> {
-  const [fints, eb, dateien] = await Promise.all([
-    // Auch ein gescheiterter Abruf setzt den Zeitpunkt; er hinterlässt aber einen Fehler
+/** Bis zu welchem Tag die Umsätze eines Kontos da sind, gleich über welchen Weg; null: nicht bekannt */
+export async function umsaetzeBis(bankAccountId: string): Promise<string | null> {
+  const { fintsConnections: f, bankConnections: eb, bankImports: i } = schema;
+  const [fints, enableBanking, dateien] = await Promise.all([
+    db.select({ accounts: f.accounts }).from(f),
+    db.select({ accounts: eb.accounts }).from(eb),
     db
-      .select({ accounts: schema.fintsConnections.accounts, am: schema.fintsConnections.lastSyncAt })
-      .from(schema.fintsConnections)
-      .where(isNull(schema.fintsConnections.lastError)),
-    db
-      .select({ accounts: schema.bankConnections.accounts, am: schema.bankConnections.lastSyncAt })
-      .from(schema.bankConnections)
-      .where(isNull(schema.bankConnections.lastError)),
-    db.select({ am: schema.bankImports.createdAt }).from(schema.bankImports).where(eq(schema.bankImports.bankAccountId, bankAccountId)),
+      .select({ bis: max(i.periodTo) })
+      .from(i)
+      .where(eq(i.bankAccountId, bankAccountId)),
   ]);
-  const abrufe = [...fints, ...eb].filter((v) => v.accounts.some((a) => a.bankAccountId === bankAccountId));
-  const zeiten = [...abrufe, ...dateien].flatMap((v) => (v.am ? [v.am.getTime()] : []));
-  return zeiten.length === 0 ? null : new Date(Math.max(...zeiten));
+  // Der Stand je Konto rückt nur nach einem gelungenen Abruf vor
+  const abrufe = [...fints, ...enableBanking].flatMap((v) => v.accounts.filter((a) => a.bankAccountId === bankAccountId).map((a) => a.syncedTo));
+  return (
+    [...abrufe, dateien[0]?.bis]
+      .flatMap((tag) => tag ?? [])
+      .sort()
+      .at(-1) ?? null
+  );
 }

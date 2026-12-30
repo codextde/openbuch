@@ -1,6 +1,6 @@
 import type { Cents } from "@haben/core";
 import { and, asc, eq, gt, isNotNull, isNull, or } from "drizzle-orm";
-import { db, schema } from "../../db/index.ts";
+import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { gebuchteAbrechnungen } from "./buchung.ts";
 
@@ -22,9 +22,9 @@ export interface LohnAuszahlung {
 }
 
 /** Festgeschriebene, nicht stornierte Abrechnungen des Monats mit Auszahlung, nach Personalnummer (#2889) */
-export async function lohnAuszahlungen(year: number, month: number): Promise<LohnAuszahlung[]> {
-  const { kontenrahmen } = await loadCompany();
-  const rows = await db
+export async function lohnAuszahlungen(year: number, month: number, q: Db | Tx = db): Promise<LohnAuszahlung[]> {
+  const { kontenrahmen } = await loadCompany(q);
+  const rows = await q
     .select({ p: schema.payslips, e: schema.employees })
     .from(schema.payslips)
     .innerJoin(schema.employees, eq(schema.employees.id, schema.payslips.employeeId))
@@ -34,7 +34,7 @@ export async function lohnAuszahlungen(year: number, month: number): Promise<Loh
   const auszahlbar = rows.filter((r) => r.p.lockedAt && r.p.auszahlung > 0);
   const gebucht = await gebuchteAbrechnungen(
     auszahlbar.map((r) => r.p.id),
-    db,
+    q,
     kontenrahmen,
   );
   return auszahlbar.map(({ p, e }) => ({

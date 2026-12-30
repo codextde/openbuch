@@ -37,5 +37,7 @@ export function setTestEnv(): void {
     BETTER_AUTH_URL: "http://localhost:3000",
     HABEN_ENCRYPTION_KEY: process.env.HABEN_ENCRYPTION_KEY || randomBytes(32).toString("base64"),
     DOCUMENTS_DIR: workerDocumentsPath(),
+    // Die nachgebaute Bank (@haben/import/fints-testbank) läuft auf dem eigenen Rechner
+    FINTS_LOKALE_TESTBANK: "true",
   });
 }

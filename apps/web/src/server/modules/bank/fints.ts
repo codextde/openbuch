@@ -19,6 +19,9 @@ import { kontenAbrufen } from "./fints-abruf.ts";
 import { fintsGeheimnisVerschluesseln } from "./fints-geheim.ts";
 import { bankkontoAnlegen, kennungSql, kontoKennung } from "./fints-karte.ts";
 import { fintsProduktOderFehler } from "./fints-produkt.ts";
+import { fintsAdresseErlaubt, fintsAdressePruefen } from "./openbuch/fints-adresse.ts";
+import { zugangsmeldung } from "./openbuch/fints-ziel.ts";
+import { sicherheitMailen, sicherheitSchreiben } from "./openbuch/sicherheitsmeldung.ts";
 import { type FintsSchritt, imDialog, mitTan, vorgangMerken, vorgaengeBeenden } from "./fints-vorgang.ts";
 import { abzurufendeKonten, kontenOhneAbruf } from "./konto-stilllegen.ts";
 import {
@@ -34,6 +37,7 @@ import {
 import { uebernommeneVormerkungenLoeschen, verwaisteVormerkungenLoeschen } from "./vormerkungen.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { errorCause, logFailure } from "../mail/index.ts";
 import type { BankConnectionAccount } from "../../db/schema.ts";
 import { today as todayInGermany } from "../../today.ts";
 
@@ -42,22 +46,16 @@ import { today as todayInGermany } from "../../today.ts";
  * und gleich den ersten Abruf starten.
  */
 
-/** Nur https; http allein zur eigenen Maschine, auf der etwa ein Test die Bank nachbaut */
-function fintsAdresseErlaubt(url: string): boolean {
-  try {
-    const { protocol, hostname } = new URL(url);
-    return protocol === "https:" || (protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(hostname));
-  } catch {
-    return false;
-  }
-}
-
 export const fintsVerbindenSchema = z.object({
   blz: z
     .string()
     .trim()
     .regex(/^\d{8}$/, "Die Bankleitzahl hat acht Ziffern."),
-  url: z.string().trim().max(500).refine(fintsAdresseErlaubt, "Die FinTS-Adresse der Bank beginnt mit https://."),
+  url: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((adresse) => fintsAdresseErlaubt(adresse), "Die FinTS-Adresse der Bank beginnt mit https://."),
   benutzer: z.string().trim().min(1, "Der Anmeldename fehlt.").max(100),
   kundenId: z.string().trim().max(100).optional(),
   pin: z.string().min(1, "Die PIN fehlt.").max(100),
@@ -83,9 +81,11 @@ interface Verbindung {
 
 const fehler = async (meldung: string): Promise<FintsSchritt> => ({ art: "fertig", ok: false, meldung, hinweise: [], neu: 0 });
 
+/** Den Grund nennt nur das Server-Log: Aus ihm ließe sich lesen, welche Server und Ports es gibt */
 function ausfall(error: unknown): never {
   if (error instanceof BankError) throw error;
-  throw new BankError(`Die Bank ist nicht erreichbar oder antwortet unerwartet: ${error instanceof Error ? error.message : String(error)}`);
+  logFailure("Verbinden über FinTS", errorCause(error));
+  throw new BankError("Die Bank ist nicht erreichbar oder antwortet unerwartet. Prüfe die FinTS-Adresse und versuche es später noch einmal.");
 }
 
 /** Synchronisiert und geht mit dann weiter; eine TAN fragt der Browser ab */
@@ -104,6 +104,7 @@ export async function fintsVerbinden(actor: string, input: z.input<typeof fintsV
   const produkt = fintsProduktOderFehler();
   const data = fintsVerbindenSchema.parse(input);
   if (data.fetchFrom && data.fetchFrom > today) throw new BankError("Der Abruf kann nicht in der Zukunft beginnen.");
+  await fintsAdressePruefen(data.url);
   const zugang: FintsZugang = { url: data.url, blz: data.blz, benutzer: data.benutzer, kundenId: data.kundenId || null, pin: data.pin };
   const abruf = { fetchFrom: data.fetchFrom ?? null, fetchFromUnchanged: data.fetchFromUnchanged, pinSpeichern: data.pinSpeichern };
   const v: Verbindung = { actor, client: fintsClient(produkt, zugang), zugang, ...abruf, today };
@@ -267,7 +268,7 @@ async function speichern(v: Verbindung, { fremdwaehrung, ohneIban }: ReturnType<
   const info = v.client.config.bankingInformation;
   const bankName = (info.bpd?.bankName || `Bank ${v.zugang.blz}`).slice(0, 100);
   const neu: string[] = [];
-  const { id, accounts, beenden, abgewaehlt } = await withActor(v.actor, async (tx) => {
+  const { id, accounts, beenden, abgewaehlt, meldung } = await withActor(v.actor, async (tx) => {
     await verbindungenSperren(tx);
     const alle = await tx.select().from(schema.fintsConnections);
     const bisher = alle.find((o) => o.bankCode === v.zugang.blz && o.login === v.zugang.benutzer);
@@ -315,11 +316,14 @@ async function speichern(v: Verbindung, { fremdwaehrung, ohneIban }: ReturnType<
           .insert(schema.fintsConnections)
           .values({ ...werte, bankCode: v.zugang.blz, login: v.zugang.benutzer })
           .returning(zeile);
+    const meldung = bisher?.url === v.zugang.url ? null : zugangsmeldung(bankName, v.zugang.url, bisher?.url);
+    if (meldung) await sicherheitSchreiben(tx, v.actor, meldung);
     // Schon hier: Der Abruf danach kann an einer TAN hängen bleiben
     await verwaisteVormerkungenLoeschen(tx);
     await uebernommeneVormerkungenLoeschen(tx, accounts, bisher?.accounts ?? []);
-    return { id: row!.id, accounts, beenden, abgewaehlt: abgewaehlt.map((a) => a.name) };
+    return { id: row!.id, accounts, beenden, abgewaehlt: abgewaehlt.map((a) => a.name), meldung };
   });
+  if (meldung) sicherheitMailen(v.actor, meldung);
   // Ein Abruf, der noch auf eine Freigabe wartet, gilt dem alten Zugang; er sperrte „Jetzt abrufen“ sonst bis zu zehn Minuten
   vorgaengeBeenden(id);
   // Auch neben einem Abruf mit dem alten Zugang: An dessen Sperre soll „Zugang ändern“ nicht scheitern

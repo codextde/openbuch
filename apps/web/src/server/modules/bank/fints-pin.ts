@@ -21,11 +21,11 @@ export async function eigenerZugang(connectionId: string, actor: string): Promis
   return row ?? null;
 }
 
-/** Schritt für den Browser: die PIN zu diesem Anmeldenamen eintippen */
+/** Schritt für den Browser: die PIN zu diesem Anmeldenamen eintippen; er zeigt, an welchen Server sie geht */
 export function pinFragen(
   actor: string,
   verbindungId: string,
-  login: string,
+  ziel: { login: string; bank: string; host: string },
   dann: (pin: string) => Promise<unknown>,
   zahlung = false,
 ): Extract<FintsSchritt, { art: "pin" }> {
@@ -33,7 +33,7 @@ export function pinFragen(
     if (!pin) throw new BankError("Die PIN fehlt.");
     return dann(pin);
   };
-  return { art: "pin", vorgang: vorgangMerken(actor, "pin", weiter, undefined, verbindungId, zahlung), login };
+  return { art: "pin", vorgang: vorgangMerken(actor, "pin", weiter, undefined, verbindungId, zahlung), ...ziel };
 }
 
 /** Bankdaten des eigenen Zugangs nach einem Abruf; hat die Person ihn währenddessen neu angelegt, bleibt der neue */

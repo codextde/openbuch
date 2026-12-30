@@ -30,7 +30,8 @@ export type FintsSchritt =
   | { art: "fertig"; ok: boolean; meldung: string; hinweise: string[]; neu: number; verbindungId?: string }
   | { art: "verfahren"; vorgang: string; verfahren: { id: number; name: string; medien: string[] }[] }
   | { art: "konten"; vorgang: string; konten: { iban: string; name: string; gewaehlt: boolean }[] }
-  | { art: "pin"; vorgang: string; login: string }
+  /** bank und host: wohin die PIN geht */
+  | { art: "pin"; vorgang: string; login: string; bank: string; host: string }
   | { art: "tan"; vorgang: string; text: string; entkoppelt: boolean; bild: string | null; hinweis: string | null };
 
 interface Vorgang {

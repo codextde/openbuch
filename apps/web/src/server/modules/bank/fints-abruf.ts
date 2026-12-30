@@ -13,6 +13,7 @@ import { fintsGeheimnisLesen, fintsGeheimnisVerschluesseln } from "./fints-gehei
 import { istKarte, kartenAbruf, kartenbeginn, karteSpeichern, kontoKennung } from "./fints-karte.ts";
 import { type EigenerZugang, eigenerZugang, eigenerZugangNachAbruf, pinFragen } from "./fints-pin.ts";
 import { zugabenHolen } from "./fints-zugaben.ts";
+import { fintsHost } from "./openbuch/fints-adresse.ts";
 import { fintsConfigured, fintsProduktOderFehler } from "./fints-produkt.ts";
 import { type FintsSchritt, imDialog, mitTan, vorgaengeBeenden, vorgangWartet } from "./fints-vorgang.ts";
 import { speichernMitVormerkungen, verwaisteVormerkungenLoeschen } from "./vormerkungen.ts";
@@ -278,7 +279,9 @@ async function mitGespeichertemZugang(actor: string, id: string, today: string, 
   const eigener = await eigenerZugang(id, actor);
   if (eigener || !c.pinStored) {
     if (!interaktiv) throw new BankError("Die PIN dieser Verbindung ist nicht gespeichert. Rufe selbst unter Bank mit „Jetzt abrufen“ ab.");
-    return pinFragen(actor, id, eigener?.login ?? c.login, (pin) => mitZugang({ actor, c, eigener, pin, today, interaktiv, ausloeser }));
+    const { bankdaten } = fintsGeheimnisLesen((eigener ?? c).ciphertext);
+    const ziel = { login: eigener?.login ?? c.login, bank: c.bankName, host: fintsHost(c.url, bankdaten) };
+    return pinFragen(actor, id, ziel, (pin) => mitZugang({ actor, c, eigener, pin, today, interaktiv, ausloeser }));
   }
   return mitZugang({ actor, c, eigener: null, pin: null, today, interaktiv, ausloeser });
 }

@@ -157,6 +157,7 @@ function webServer(durchlauf?: Durchlauf) {
       LAYOUTS_PACKAGES_URL: `http://127.0.0.1:${LAYOUT_PAKETE_PORT}`,
       // Kontoabruf über FinTS (#654) nur in den Durchläufen „fints-abruf“ und „ueberweisungen-senden“; sonst bleibt FinTS aus wie ohne Registrierungsnummer
       FINTS_PRODUKT_ID: durchlauf === "fints-abruf" || durchlauf === "ueberweisungen-senden" ? FINTS_PRODUKT_E2E : "",
+      FINTS_LOKALE_TESTBANK: "true",
       ...storesUndMarktplaetze(durchlauf),
       // PayPal (#1512) nur im Durchlauf „paypal-abruf“ gegen die nachgebaute API; sonst die echten Hosts, die ohne
       // gespeicherten Zugang nie gefragt werden

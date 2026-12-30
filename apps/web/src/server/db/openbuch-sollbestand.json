@@ -885,6 +885,48 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_sicherheitsmeldungen",
+        "name": "openbuch_sicherheitsmeldungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_sicherheitsmeldungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_sicherheitsmeldungen",
+        "name": "openbuch_sicherheitsmeldungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_audit AFTER INSERT ON public.openbuch_sicherheitsmeldungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_sicherheitsmeldungen",
+        "name": "openbuch_sicherheitsmeldungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_no_truncate BEFORE TRUNCATE ON public.openbuch_sicherheitsmeldungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_sicherheitsmeldungen_gelesen",
+        "name": "openbuch_sicherheitsmeldungen_gelesen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_gelesen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_sicherheitsmeldungen_gelesen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_sicherheitsmeldungen_gelesen",
+        "name": "openbuch_sicherheitsmeldungen_gelesen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_gelesen_audit AFTER INSERT ON public.openbuch_sicherheitsmeldungen_gelesen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_sicherheitsmeldungen_gelesen",
+        "name": "openbuch_sicherheitsmeldungen_gelesen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_gelesen_no_truncate BEFORE TRUNCATE ON public.openbuch_sicherheitsmeldungen_gelesen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_steuerwege",
         "name": "openbuch_steuerwege_audit",
         "enabled": "O",
@@ -1095,6 +1137,27 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_zahlung_erledigt",
+        "name": "openbuch_zahlung_erledigt_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlung_erledigt_append_only BEFORE DELETE OR UPDATE ON public.openbuch_zahlung_erledigt FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_zahlung_erledigt",
+        "name": "openbuch_zahlung_erledigt_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlung_erledigt_audit AFTER INSERT ON public.openbuch_zahlung_erledigt FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_zahlung_erledigt",
+        "name": "openbuch_zahlung_erledigt_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlung_erledigt_no_truncate BEFORE TRUNCATE ON public.openbuch_zahlung_erledigt FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_zahlungsauftraege",
         "name": "openbuch_zahlungsauftraege_append_only",
         "enabled": "O",
@@ -1209,8 +1272,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "71f77f6444b74f075304ee8eec8934d913d8f4f3bf4473f01ee732ff6f166057",
-        "definitionHash": "60efc6a08970da3ef5492c1039c1575fa39bd75fea27d8c15f5c13d10a39cdc0"
+        "sourceHash": "e92e9c8cd4635e33041487c54306dd91c9785862786e4ccc2771592c529b606f",
+        "definitionHash": "befec87b500e1427f53d101e6eb22a1afedb56258076f8f7c7293469810031a7"
       },
       {
         "name": "public.haben_check_payslip()",

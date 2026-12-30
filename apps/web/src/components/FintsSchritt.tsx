@@ -105,7 +105,11 @@ export function SchrittForm({ schritt, onSchritt, onAbbrechen }: { schritt: Offe
           fehler={fehler("konten")}
         />
       ) : schritt.art === "pin" ? (
-        <Field label="PIN" error={fehler("pin")} hint={`Zum Anmeldenamen ${schritt.login}. OpenBuch vergisst sie nach dem Abruf.`}>
+        <Field
+          label="PIN"
+          error={fehler("pin")}
+          hint={`Für ${schritt.bank}, Anmeldename ${schritt.login}. Sie geht an ${schritt.host}, OpenBuch vergisst sie nach dem Abruf.`}
+        >
           {(control) => <input {...control} type="password" value={pin} onChange={(e) => setPin(e.target.value)} autoComplete="off" required autoFocus />}
         </Field>
       ) : schritt.art === "verfahren" ? (

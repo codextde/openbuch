@@ -55,19 +55,15 @@ export interface Auftragsform {
   instant: boolean;
 }
 
-/**
- * Erzeugt die pain.001-Datei und hält sie in `sepa_transfers` fest; `positionen` schreibt in derselben Transaktion, wofür
- * die Überweisungen sind. Gebucht wird nichts.
- */
-export async function schreibeUeberweisungsdatei(
-  actor: string,
-  auftrag: Awaited<ReturnType<typeof auftraggeber>>,
+type Auftraggeber = Awaited<ReturnType<typeof auftraggeber>>;
+
+/** Die pain.001-Datei, noch nicht festgehalten */
+export function ueberweisungsdatei(
+  auftrag: Auftraggeber,
   transactions: SepaTransaction[],
   now: Date,
-  positionen: (tx: Tx, transferId: string) => Promise<unknown>,
-  vorher?: (tx: Tx) => Promise<void>,
   form: Auftragsform = { batchBooking: auftrag.sammelbuchung, instant: false },
-): Promise<{ id: string; filename: string }> {
+) {
   const messageId = newId();
   const result = pain001({
     messageId,
@@ -79,22 +75,34 @@ export async function schreibeUeberweisungsdatei(
     ...form,
   });
   if (!result.ok) throw new BankError(result.problems.join("; "));
+  const { numberOfTransactions, controlSum, xml } = result;
+  return { bankAccountId: auftrag.bankAccountId, messageId, executionDate: auftrag.executionDate, numberOfTransactions, controlSum, xml };
+}
 
+/** Hält die Datei in `sepa_transfers` fest und gibt ihre Kennung zurück */
+export async function ueberweisungsdateiFesthalten(tx: Tx, datei: ReturnType<typeof ueberweisungsdatei>): Promise<string> {
+  const [transfer] = await tx.insert(schema.sepaTransfers).values(datei).returning({ id: schema.sepaTransfers.id });
+  return transfer!.id;
+}
+
+/**
+ * Erzeugt die pain.001-Datei und hält sie fest; `positionen` schreibt in derselben Transaktion, wofür die Überweisungen sind.
+ * Gebucht wird nichts.
+ */
+export async function schreibeUeberweisungsdatei(
+  actor: string,
+  auftrag: Auftraggeber,
+  transactions: SepaTransaction[],
+  now: Date,
+  positionen: (tx: Tx, transferId: string) => Promise<unknown>,
+  vorher?: (tx: Tx) => Promise<void>,
+): Promise<{ id: string; filename: string }> {
+  const datei = ueberweisungsdatei(auftrag, transactions, now);
   const id = await withActor(actor, async (tx) => {
     await vorher?.(tx);
-    const [transfer] = await tx
-      .insert(schema.sepaTransfers)
-      .values({
-        bankAccountId: auftrag.bankAccountId,
-        messageId,
-        executionDate: auftrag.executionDate,
-        numberOfTransactions: result.numberOfTransactions,
-        controlSum: result.controlSum,
-        xml: result.xml,
-      })
-      .returning({ id: schema.sepaTransfers.id });
-    await positionen(tx, transfer!.id);
-    return transfer!.id;
+    const transferId = await ueberweisungsdateiFesthalten(tx, datei);
+    await positionen(tx, transferId);
+    return transferId;
   });
-  return { id, filename: `${messageId}.xml` };
+  return { id, filename: `${datei.messageId}.xml` };
 }
