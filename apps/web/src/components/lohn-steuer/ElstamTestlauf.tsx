@@ -71,6 +71,7 @@ export function ElstamTestlauf({ data }: { data: ElstamDaten }) {
 
 function Ergebnis({ ergebnis }: { ergebnis: Awaited<ReturnType<typeof elstamTestlaufFn>> }) {
   const { liste, xml } = ergebnis;
+  const [ansehen, setAnsehen] = useState(false);
   return (
     <div className="stack" role="status">
       <strong>Antwort der Simulation</strong>
@@ -82,12 +83,13 @@ function Ergebnis({ ergebnis }: { ergebnis: Awaited<ReturnType<typeof elstamTest
           </li>
         ))}
       </ul>
-      <details>
-        <summary>Nachricht ansehen</summary>
-        <pre className="mono small" style={{ overflowX: "auto", margin: "8px 0 0" }} tabIndex={0} aria-label="Nachricht in XML">
-          {xml.replaceAll("><", ">\n<")}
-        </pre>
-      </details>
+      <Accordion inKarte>
+        <EinklappAbschnitt id="elstam-nachricht" titel="Nachricht in XML" ebene={4} offen={ansehen} onOffen={setAnsehen}>
+          <pre className="mono small" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>
+            {xml.replaceAll("><", ">\n<")}
+          </pre>
+        </EinklappAbschnitt>
+      </Accordion>
     </div>
   );
 }

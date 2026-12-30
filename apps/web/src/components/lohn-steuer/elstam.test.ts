@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { merkmaleLesen, merkmaleText, merkmalTexte } from "./elstam.ts";
 
-const WERTE = { steuerklasse: 1, faktor: 1000, kinderfreibetraege: 0, konfession: null, freibetrag: 0, freibetragJahr: 0, hinzurechnung: 0, hinzurechnungJahr: 0 };
+const WERTE = {
+  steuerklasse: 1,
+  faktor: 1000,
+  kinderfreibetraege: 0,
+  konfession: null,
+  freibetrag: 0,
+  freibetragJahr: 0,
+  hinzurechnung: 0,
+  hinzurechnungJahr: 0,
+};
 
 describe("abgerufene Merkmale lesen", () => {
   it("liest Faktor, Kinderfreibeträge und Beträge und schreibt sie genauso zurück", () => {

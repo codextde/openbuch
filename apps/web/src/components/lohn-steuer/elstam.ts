@@ -34,7 +34,8 @@ function tausendstel(text: string): number | null {
 export function merkmaleLesen(t: MerkmalTexte, privat: boolean) {
   const faktor = t.steuerklasse === 4 && t.faktor.trim() ? tausendstel(t.faktor) : 1000;
   const kinder = t.steuerklasse < 5 && t.kinder.trim() ? tausendstel(t.kinder) : 0;
-  const betraege = Object.fromEntries(BETRAEGE.map((k) => [k, t[k].trim() ? parseEuro(t[k]) : (0 as Cents)])) as Record<Betragsfeld, Cents | null>;
+  const betrag = (text: string): Cents | null => (text.trim() ? parseEuro(text) : 0);
+  const betraege = Object.fromEntries(BETRAEGE.map((k) => [k, betrag(t[k])])) as Record<Betragsfeld, Cents | null>;
   const mitFaktor = faktor !== null && faktor !== 1000;
   const ungueltig = (k: Betragsfeld) => (betraege[k] === null || betraege[k] < 0 ? amountError() : null);
   const fehltJahr = (monat: Betragsfeld, jahr: Betragsfeld) =>

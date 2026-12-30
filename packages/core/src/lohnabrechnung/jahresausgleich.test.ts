@@ -66,7 +66,11 @@ describe("Lohnsteuer-Jahresausgleich", () => {
     expect(r.auszahlung).toBe(ohne.auszahlung + 158_94 + 14_22);
     expect(r).toMatchObject({ lohnsteuer: ohne.lohnsteuer, netto: ohne.netto });
     expect(erstatteteSteuern(r.bestandteile)).toEqual({ lohnsteuer: 158_94, soli: 0, kirchensteuer: 14_22 });
-    const buchung = lohnBuchung({ ...r, art: "beschaeftigt", svArbeitnehmer: r.sv.arbeitnehmer, svArbeitgeber: r.sv.arbeitgeber, pauschsteuer: 0 }, "SKR03", "gmbh");
+    const buchung = lohnBuchung(
+      { ...r, art: "beschaeftigt", svArbeitnehmer: r.sv.arbeitnehmer, svArbeitgeber: r.sv.arbeitgeber, pauschsteuer: 0 },
+      "SKR03",
+      "gmbh",
+    );
     if (!buchung.ok) throw new Error(buchung.meldung);
     expect(buchung.lines.find((l) => l.account === "1741")?.credit).toBe(782_41 + 70_41 - 158_94 - 14_22);
     expect(buchung.lines.reduce((s, l) => s + l.debit - l.credit, 0)).toBe(0);
@@ -91,12 +95,20 @@ describe("Lohnsteuer-Jahresausgleich", () => {
     };
     const liste = monate(12).map((m) =>
       m.monat === 5
-        ? { ...m, steuerBrutto: m.steuerBrutto + 5000_00, lohnsteuer: m.lohnsteuer + 1000_00, kirchensteuer: m.kirchensteuer + 90_00, bestandteile: [...m.bestandteile, abfindung] }
+        ? {
+            ...m,
+            steuerBrutto: m.steuerBrutto + 5000_00,
+            lohnsteuer: m.lohnsteuer + 1000_00,
+            kirchensteuer: m.kirchensteuer + 90_00,
+            bestandteile: [...m.bestandteile, abfindung],
+          }
         : m,
     );
     expect(jahresausgleich(eingabe(liste))).toMatchObject({ arbeitslohn: 48_000_00, erstattung: { lohnsteuer: 158_94, kirchensteuer: 14_22 } });
     const praemie = { ...abfindung, lohnart: "praemie" };
-    expect(gruende(liste.map((m) => (m.monat === 5 ? { ...m, bestandteile: [...m.bestandteile, praemie] } : m)))).toEqual([expect.stringMatching(/andere Einmalzahlung/)]);
+    expect(gruende(liste.map((m) => (m.monat === 5 ? { ...m, bestandteile: [...m.bestandteile, praemie] } : m)))).toEqual([
+      expect.stringMatching(/andere Einmalzahlung/),
+    ]);
   });
 
   it.each([
@@ -156,7 +168,12 @@ describe("Großbuchstabe U", () => {
 describe("Steuerklasse VI und Abfindung im Minijob", () => {
   it("rechnet Steuerklasse VI nach dem BMF-Steuerrechner", () => {
     // LZZ 2, RE4 2.000 €, StKl VI, KVZ 2,9, PVZ 1: 342,33 €
-    const r = lohnabrechnung({ jahr: 2026, monat: 3, stammdaten: { ...LENA, monatsgehalt: 2000_00, steuerklasse: 6, konfession: null, uebergangsbereich: false }, bundesland: "HB" });
+    const r = lohnabrechnung({
+      jahr: 2026,
+      monat: 3,
+      stammdaten: { ...LENA, monatsgehalt: 2000_00, steuerklasse: 6, konfession: null, uebergangsbereich: false },
+      bundesland: "HB",
+    });
     expect(r).toMatchObject({ ok: true, lohnsteuer: 342_33, hinweise: expect.arrayContaining([expect.stringMatching(/Steuerklasse VI/)]) });
   });
 

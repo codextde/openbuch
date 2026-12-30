@@ -93,21 +93,21 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
   const negativ = (n: number) => -n;
   const { date } = a.storno;
   const gegenzeile = (zeile: LohnkontoZeile): LohnkontoZeile => ({
-      ...zeile,
-      zahltag: date,
-      storno: true,
-      brutto: negativ(zeile.brutto),
-      steuerBrutto: negativ(zeile.steuerBrutto),
-      steuerfrei: negativ(zeile.steuerfrei),
-      pauschalBrutto: negativ(zeile.pauschalBrutto),
-      lohnsteuer: negativ(zeile.lohnsteuer),
-      soli: negativ(zeile.soli),
-      kirchensteuer: negativ(zeile.kirchensteuer),
-      pauschsteuer: negativ(zeile.pauschsteuer),
-      svArbeitnehmer: negativ(zeile.svArbeitnehmer),
-      svArbeitgeber: negativ(zeile.svArbeitgeber),
-      netto: negativ(zeile.netto),
-      ...(zeile.einmalig ? { einmalig: { ...zeile.einmalig, betrag: negativ(zeile.einmalig.betrag) } } : {}),
+    ...zeile,
+    zahltag: date,
+    storno: true,
+    brutto: negativ(zeile.brutto),
+    steuerBrutto: negativ(zeile.steuerBrutto),
+    steuerfrei: negativ(zeile.steuerfrei),
+    pauschalBrutto: negativ(zeile.pauschalBrutto),
+    lohnsteuer: negativ(zeile.lohnsteuer),
+    soli: negativ(zeile.soli),
+    kirchensteuer: negativ(zeile.kirchensteuer),
+    pauschsteuer: negativ(zeile.pauschsteuer),
+    svArbeitnehmer: negativ(zeile.svArbeitnehmer),
+    svArbeitgeber: negativ(zeile.svArbeitgeber),
+    netto: negativ(zeile.netto),
+    ...(zeile.einmalig ? { einmalig: { ...zeile.einmalig, betrag: negativ(zeile.einmalig.betrag) } } : {}),
   });
   return [...alle, ...alle.map(gegenzeile)];
 }
@@ -119,7 +119,17 @@ function jahresausgleichZeile(a: Abrechnung, z: LohnkontoZeile): LohnkontoZeile[
   const ohne = { brutto: 0, steuerBrutto: 0, steuerfrei: 0, pauschalBrutto: 0, pauschsteuer: 0, svArbeitnehmer: 0, svArbeitgeber: 0, netto: 0 };
   const { zahltag, monat, merkmale: m } = z;
   return [
-    { zahltag, monat, merkmale: m, storno: false, art: "Lohnsteuer-Jahresausgleich", ...ohne, lohnsteuer: -s.lohnsteuer, soli: -s.soli, kirchensteuer: -s.kirchensteuer },
+    {
+      zahltag,
+      monat,
+      merkmale: m,
+      storno: false,
+      art: "Lohnsteuer-Jahresausgleich",
+      ...ohne,
+      lohnsteuer: -s.lohnsteuer,
+      soli: -s.soli,
+      kirchensteuer: -s.kirchensteuer,
+    },
   ];
 }
 

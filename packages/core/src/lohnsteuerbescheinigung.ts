@@ -256,9 +256,7 @@ function luecken(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[], erster
       meldung: `Für ${namen(fehlend)} fehlt eine festgeschriebene Abrechnung. War die Person da ganz ohne Lohn, trag den Anlass ein, etwa Krankengeld oder Elternzeit.`,
     };
   }
-  const ohneJahresbetrag = abrechnungen.filter(
-    ({ stammdaten: s }) => (s.freibetrag && !s.freibetragJahr) || (s.hinzurechnung && !s.hinzurechnungJahr),
-  );
+  const ohneJahresbetrag = abrechnungen.filter(({ stammdaten: s }) => (s.freibetrag && !s.freibetragJahr) || (s.hinzurechnung && !s.hinzurechnungJahr));
   if (ohneJahresbetrag.length > 0) {
     return {
       status: "offen",

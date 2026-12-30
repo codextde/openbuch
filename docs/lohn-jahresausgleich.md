@@ -1,0 +1,44 @@
+---
+title: "Lohnsteuer-Jahresausgleich mit dem Dezember"
+description: >-
+  Zu viel einbehaltene Lohnsteuer mit der Abrechnung für Dezember zurückgeben: wann die Firma muss, wann sie
+  nicht darf und was OpenBuch bucht.
+---
+
+# Lohnsteuer-Jahresausgleich
+
+Die Lohnsteuer jedes Monats rechnet mit dem zwölffachen Monatslohn. Schwankt der Lohn, ist das zu viel. Mit der Abrechnung für Dezember darf die Firma den Unterschied zurückgeben (§ 42b EStG). Eine Nachzahlung entsteht dabei nie.
+
+Sind am 31. Dezember mindestens **zehn Arbeitnehmer** beschäftigt, muss sie es (§ 42b Abs. 1 Satz 2 EStG); die Seite sagt dir das.
+
+## Ablauf
+
+1. Schreib die Monate Januar bis November fest.
+2. Öffne **Lohn › Jahresausgleich**. OpenBuch rechnet die Erstattung für jede Person aus oder nennt die Gründe dagegen.
+3. **Entscheiden:** Bestätige die drei Punkte, die nicht in den Abrechnungen stehen, oder schreib dazu, warum es keinen Ausgleich gibt.
+4. Rechne den Dezember ab. Die Erstattung steht als eigene Zeile nach dem Netto.
+
+Die Erstattung mindert in der Anmeldung für Dezember Lohnsteuer, Solidaritätszuschlag und Kirchensteuer, im [Journal](lohn-buchung.md) die Verbindlichkeit gegenüber dem Finanzamt und auf der [Lohnsteuerbescheinigung](lohn-bescheinigung.md) die einbehaltene Steuer. Das Lohnkonto zeigt sie in einer eigenen Zeile (§ 42b Abs. 4 Satz 1 EStG).
+
+Möglich ist der Ausgleich in OpenBuch nur mit dem Dezember. Das Gesetz erlaubt ihn bis zur Abrechnung für Februar des nächsten Jahres.
+
+## Wann es keinen gibt
+
+Diese Gründe erkennt OpenBuch selbst:
+
+- nicht das ganze Jahr bei der Firma beschäftigt oder ein Monat ohne festgeschriebene Abrechnung in OpenBuch,
+- pauschal besteuerter Lohn als Minijob (§ 40a Abs. 5 EStG),
+- Steuerklasse V oder VI, oder II, III oder IV nur für einen Teil des Jahres,
+- Freibetrag, Hinzurechnungsbetrag oder Faktor,
+- Großbuchstabe U: mindestens fünf Arbeitstage hintereinander ohne Lohn,
+- ein geänderter Zusatzbeitrag der Krankenkasse, unterschiedliche Abschläge in der Pflegeversicherung oder Beiträge nur für einen Teil des Jahres.
+
+Diese drei bestätigst du:
+
+- Die Person hat nicht beantragt, den Ausgleich zu lassen.
+- Sie bekam kein Kurzarbeitergeld, Mutterschaftsgeld, Elterngeld, keinen Zuschuss zum Mutterschaftsgeld und keine Entschädigung nach dem Infektionsschutzgesetz.
+- Sie hatte keinen nach einem Abkommen oder dem Auslandstätigkeitserlass steuerfreien Lohn.
+
+Nicht gerechnet wird der Ausgleich bei wechselnden Beiträgen zur privaten Krankenversicherung und wenn eine Abfindung oder Jubiläumszuwendung im selben Monat wie eine andere Einmalzahlung steht. Allein im Monat bleiben sie außer Ansatz (§ 42b Abs. 2 Satz 2 EStG).
+
+Wer keinen Ausgleich bekommt, holt sich zu viel gezahlte Lohnsteuer mit der Einkommensteuererklärung.

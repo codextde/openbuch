@@ -36,8 +36,9 @@ export function grossbuchstabenU(
     .sort((a, b) => a.von.localeCompare(b.von))
     .reduce<{ von: string; bis: string }[]>((liste, f) => {
       const davor = liste.at(-1);
-      if (!davor || f.von > addDays(davor.bis, 1)) return [...liste, f];
-      return [...liste.slice(0, -1), { von: davor.von, bis: davor.bis > f.bis ? davor.bis : f.bis }];
+      if (!davor || f.von > addDays(davor.bis, 1)) liste.push(f);
+      else if (f.bis > davor.bis) davor.bis = f.bis;
+      return liste;
     }, [])
     .filter((f) => arbeitstage(f.von, f.bis, woche, land) >= 5);
 }

@@ -63,7 +63,10 @@ export function lstbAusdruckPdfData({ werte: w, angaben: { arbeitnehmer: n, arbe
       { label: "Kirchensteuermerkmale", value: m.konfession ?? "--" },
       ...(ab2026
         ? [
-            { label: "Beiträge zur privaten Kranken- und Pflege-Pflichtversicherung (§ 39 Abs. 4 Nr. 4 Buchst. a EStG)", value: betrag(w.pkvZuschussbeitrag ?? 0) },
+            {
+              label: "Beiträge zur privaten Kranken- und Pflege-Pflichtversicherung (§ 39 Abs. 4 Nr. 4 Buchst. a EStG)",
+              value: betrag(w.pkvZuschussbeitrag ?? 0),
+            },
             {
               label: "Beiträge zur privaten Basiskranken- und Pflege-Pflichtversicherung (§ 39 Abs. 4 Nr. 4 Buchst. b EStG)",
               value: w.pkvBasis ? betrag(w.pkvBasis.letzterMonat) : leer,
@@ -92,7 +95,11 @@ export function lstbAusdruckPdfData({ werte: w, angaben: { arbeitnehmer: n, arbe
       zeile("7.", "Einbehaltene Kirchensteuer des Ehegatten/Lebenspartners von 3. (nur bei Konfessionsverschiedenheit)"),
       zeile("8.", "In 3. enthaltene Versorgungsbezüge"),
       zeile("9.", "Versorgungsbezüge für mehrere Kalenderjahre (in 3. enthalten)"),
-      zeile("10.", "Arbeitslohn für mehrere Kalenderjahre, Entschädigungen, z. B. Abfindungen (in 3. enthalten, ohne 9.)", ab2026 ? betrag(w.mehrjaehrig ?? 0) : leer),
+      zeile(
+        "10.",
+        "Arbeitslohn für mehrere Kalenderjahre, Entschädigungen, z. B. Abfindungen (in 3. enthalten, ohne 9.)",
+        ab2026 ? betrag(w.mehrjaehrig ?? 0) : leer,
+      ),
       zeile("11.", "unbesetzt"),
       zeile("12.", "unbesetzt"),
       zeile("13.–14.", "unbesetzt"),

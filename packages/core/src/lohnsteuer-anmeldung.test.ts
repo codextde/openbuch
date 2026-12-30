@@ -171,7 +171,11 @@ describe("Kennzahlen", () => {
   });
 
   it("Kz 92 nur, wenn der Jahresausgleich den Gesamtbetrag ins Minus bringt", () => {
-    const erstattet = lstaKennzahlen({ zeitraum: november, bundesland: "BY", abrechnungen: [ggf({ lohnsteuer: -200_00, kirchensteuer: 0, ausgleich: 1_489_33 })] });
+    const erstattet = lstaKennzahlen({
+      zeitraum: november,
+      bundesland: "BY",
+      abrechnungen: [ggf({ lohnsteuer: -200_00, kirchensteuer: 0, ausgleich: 1_489_33 })],
+    });
     expect(erstattet.ok && erstattet.kennzahlen).toMatchObject({ kz83: -200_00, kz92: true });
     const ueber0 = lstaKennzahlen({ zeitraum: november, bundesland: "BY", abrechnungen: [ggf({ ausgleich: 100_00 })] });
     expect(ueber0.ok && ueber0.kennzahlen.kz92).toBeUndefined();

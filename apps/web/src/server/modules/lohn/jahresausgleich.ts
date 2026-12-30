@@ -5,6 +5,7 @@ import {
   erstatteteSteuern,
   jahresausgleich,
   JAHRESAUSGLEICH,
+  kalenderjahrZeitraum,
   nachDemNetto,
   steuernGesamt,
 } from "@haben/core";
@@ -27,7 +28,14 @@ import { beschaeftigteImMonat, entwuerfeNeuRechnen } from "./payroll.ts";
 /** Ergebnis mit dem Dezember, wie er heute gerechnet würde, oder warum er noch nicht zu rechnen ist */
 async function vorschau(e: Employee, jahr: number, land: Bundesland): Promise<AusgleichErgebnis> {
   const monate = await monateVorDezember(db, e.id, jahr);
-  const basis = { jahr, bundesland: land, geburtsdatum: e.geburtsdatum, eintritt: e.eintritt, austritt: e.austritt, unterbrechungen: unterbrechungen(e, jahr, land) };
+  const basis = {
+    jahr,
+    bundesland: land,
+    geburtsdatum: e.geburtsdatum,
+    eintritt: e.eintritt,
+    austritt: e.austritt,
+    unterbrechungen: unterbrechungen(e, jahr, land),
+  };
   const dezember = await berechneMonat(db, e, jahr, 12, land);
   if (!dezember.ok) {
     const ohne = jahresausgleich({ ...basis, monate });
@@ -44,7 +52,8 @@ export async function ausgleichUebersicht(jahr: number) {
     beschaeftigteImMonat(jahr, 12, db),
     db.select().from(jahresausgleiche).where(eq(jahresausgleiche.jahr, jahr)),
   ]);
-  const amJahresende = alle.filter((e) => e.eintritt <= `${jahr}-12-31` && (e.austritt === null || e.austritt >= `${jahr}-12-31`));
+  const silvester = kalenderjahrZeitraum(jahr).bis;
+  const amJahresende = alle.filter((e) => e.eintritt <= silvester && (e.austritt === null || e.austritt >= silvester));
   const p = schema.payslips;
   const dezember = await db
     .select({ employeeId: p.employeeId, bestandteile: p.bestandteile })
@@ -63,7 +72,9 @@ export async function ausgleichUebersicht(jahr: number) {
         durchfuehren: zeile?.durchfuehren ?? null,
         grund: zeile?.grund ?? "",
         /** Mit dem Dezember festgeschrieben: erstatteter Betrag, 0 ohne */
-        festgeschrieben: fest ? { erstattung: steuernGesamt(erstatteteSteuern(fest.bestandteile)), mitAusgleich: fest.bestandteile.some((b) => b.lohnart === JAHRESAUSGLEICH) } : null,
+        festgeschrieben: fest
+          ? { erstattung: steuernGesamt(erstatteteSteuern(fest.bestandteile)), mitAusgleich: fest.bestandteile.some((b) => b.lohnart === JAHRESAUSGLEICH) }
+          : null,
         ergebnis: bundesland && !fest ? await vorschau(e, jahr, bundesland) : null,
       };
     }),

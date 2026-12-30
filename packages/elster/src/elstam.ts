@@ -58,9 +58,10 @@ export function buildElstamXml(kopf: ElstamKopf, auftrag: ElstamAuftrag): string
   checkSteuernummer13(kopf.steuernummer13);
   const [datenArt, name] = auftrag.art === "anmeldung" ? ["DUeAnmelden", "ArbeitnehmerAnmeldenRequest"] : ["DUeAbmelden", "ArbeitnehmerAbmeldenRequest"];
   const nutzdaten = [`<${name} xmlns="${NS}/${name.toLowerCase()}/v2" stnrAG="${kopf.steuernummer13}">`, person(auftrag), `</${name}>`];
-  return elsterXml({ verfahren: "ElsterLohn2", datenArt, testmerker: ELSTAM_TESTMERKER, herstellerId: kopf.herstellerId, datenlieferant: kopf.datenlieferant }, [
-    { ticket: "1", empfaenger: { id: "L", wert: "CS" }, produktVersion: kopf.produktVersion, nutzdaten },
-  ]);
+  return elsterXml(
+    { verfahren: "ElsterLohn2", datenArt, testmerker: ELSTAM_TESTMERKER, herstellerId: kopf.herstellerId, datenlieferant: kopf.datenlieferant },
+    [{ ticket: "1", empfaenger: { id: "L", wert: "CS" }, produktVersion: kopf.produktVersion, nutzdaten }],
+  );
 }
 
 // ------------------------------------------------------------------ Antwort
@@ -110,14 +111,17 @@ const attr = (kopf: string, name: string): string | undefined => {
 };
 /** Elemente eines Namens mit Kopf und Inhalt, mit oder ohne Präfix */
 const elemente = (xml: string, name: string) =>
-  [...xml.matchAll(new RegExp(`<(?:\\w+:)?${name}(\\s[^>]*?)?(?:/>|>([\\s\\S]*?)</(?:\\w+:)?${name}>)`, "g"))].map((m) => ({ kopf: m[1] ?? "", inhalt: m[2] ?? "" }));
+  [...xml.matchAll(new RegExp(`<(?:\\w+:)?${name}(\\s[^>]*?)?(?:/>|>([\\s\\S]*?)</(?:\\w+:)?${name}>)`, "g"))].map((m) => ({
+    kopf: m[1] ?? "",
+    inhalt: m[2] ?? "",
+  }));
 
 function pflicht(kopf: string | undefined, name: string, muster: RegExp): string {
   const wert = kopf === undefined ? undefined : attr(kopf, name);
   if (wert === undefined || !muster.test(wert)) throw new ElsterEingabeError(`In der Antwort der Steuerdatenbank fehlt „${name}“ oder ist ungültig.`);
   return wert;
 }
-const iso = (t: string) => `${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)}`;
+const iso = (t: string) => t.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
 const DATUM = /^\d{8}$/;
 const euro = (kopf: string | undefined, name: string): Cents => (kopf === undefined ? 0 : Number(pflicht(kopf, name, /^\d{1,9}$/)) * 100);
 const konfession = (kopf: string | undefined): string | null => {

@@ -39,7 +39,11 @@ function look(p: Person): StatusLook {
 
 function Auskunft({ p }: { p: Person }) {
   if (p.festgeschrieben)
-    return <p className="small muted">{p.festgeschrieben.mitAusgleich ? `${formatEuro(p.festgeschrieben.erstattung)} mit dem Dezember ausgezahlt` : "Festgeschrieben"}</p>;
+    return (
+      <p className="small muted">
+        {p.festgeschrieben.mitAusgleich ? `${formatEuro(p.festgeschrieben.erstattung)} mit dem Dezember ausgezahlt` : "Festgeschrieben"}
+      </p>
+    );
   if (p.durchfuehren === false) return <p className="small muted">{p.grund}</p>;
   if (!p.ergebnis) return <p className="small muted">In den Firmendaten fehlt das Bundesland.</p>;
   if (!p.ergebnis.ok)
@@ -54,8 +58,8 @@ function Auskunft({ p }: { p: Person }) {
   const zurueck = steuernGesamt(erstattung);
   return (
     <p className="small muted">
-      {zurueck > 0 ? `${formatEuro(zurueck)} zurück` : "Keine Erstattung"}: Jahreslohn {formatEuro(arbeitslohn)}, einbehalten {formatEuro(steuernGesamt(erhoben))}
-      , Steuer für das Jahr {formatEuro(steuernGesamt(jahressteuer))}
+      {zurueck > 0 ? `${formatEuro(zurueck)} zurück` : "Keine Erstattung"}: Jahreslohn {formatEuro(arbeitslohn)}, einbehalten{" "}
+      {formatEuro(steuernGesamt(erhoben))}, Steuer für das Jahr {formatEuro(steuernGesamt(jahressteuer))}
     </p>
   );
 }

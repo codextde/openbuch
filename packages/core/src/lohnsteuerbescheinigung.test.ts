@@ -273,8 +273,13 @@ describe("lohnsteuerbescheinigung", () => {
   });
 
   it("zählt Unterbrechungen und braucht für Monate ohne Lohn keine Abrechnung, wenn der Anlass feststeht", () => {
-    const ohneMai = monate(1, 12).filter((m) => m !== 5).map((m) => abrechnung(ANGESTELLT, m));
-    expect(lohnsteuerbescheinigung(eingabe(ANGESTELLT, { abrechnungen: ohneMai }))).toMatchObject({ status: "offen", meldung: expect.stringContaining("Anlass") });
+    const ohneMai = monate(1, 12)
+      .filter((m) => m !== 5)
+      .map((m) => abrechnung(ANGESTELLT, m));
+    expect(lohnsteuerbescheinigung(eingabe(ANGESTELLT, { abrechnungen: ohneMai }))).toMatchObject({
+      status: "offen",
+      meldung: expect.stringContaining("Anlass"),
+    });
     expect(bereit(eingabe(ANGESTELLT, { abrechnungen: ohneMai, ohneLohn: [5], unterbrechungen: 1 })).unterbrechungen).toBe(1);
   });
 

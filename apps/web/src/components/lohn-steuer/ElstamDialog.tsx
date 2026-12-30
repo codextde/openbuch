@@ -194,7 +194,7 @@ function Abmeldung({ person, daten, onClose }: DialogProps) {
 function Abruf({ person, daten, onClose }: DialogProps) {
   const { busy, notice, senden } = useEintragen(onClose);
   const [datum, setDatum] = useState(daten.heute);
-  const [ab, setAb] = useState(person.eintritt.slice(0, 7) > daten.laufend ? person.eintritt.slice(0, 7) : daten.laufend);
+  const [ab, setAb] = useState([person.eintritt.slice(0, 7), daten.laufend].sort().at(-1)!);
   const [texte, setTexte] = useState(() => merkmalTexte(person.werte));
   const { werte, fehler } = merkmaleLesen(texte, person.privat);
   const pruefung = useSubmitCheck<MerkmalFeld | "datum">({

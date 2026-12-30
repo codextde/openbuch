@@ -39,8 +39,8 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
   const merkmale = abrechnungen.reduce<LstbMerkmale[]>((liste, a) => {
     const m = merkmaleVon(a.stammdaten);
     const vorher = liste.at(-1);
-    if (vorher && gleicheMerkmale(vorher, m)) return liste;
-    return [...liste, { gueltigAb: vorher ? `${jahr}-${pad(a.monat)}-01` : dauer.von, ...m }];
+    if (!vorher || !gleicheMerkmale(vorher, m)) liste.push({ gueltigAb: vorher ? `${jahr}-${pad(a.monat)}-01` : dauer.von, ...m });
+    return liste;
   }, []);
   // LStH 2025, Anhang 23 I Nr. 6. Zeile 28 berücksichtigt die Mindestvorsorgepauschale je Lohnzahlungszeitraum.
   // https://ao.bundesfinanzministerium.de/lsth/2025/B-Anhaenge/Anhang-23/I/inhalt.html

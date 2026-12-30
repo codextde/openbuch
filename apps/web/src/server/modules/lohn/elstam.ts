@@ -18,7 +18,14 @@ import { entwuerfeNeuRechnen } from "./payroll.ts";
  * Beginn in die Lohndaten. Der Testlauf baut die amtliche Nachricht und schickt sie nur an die Simulation.
  */
 
-const cents = (label: string) => inCents(z.number({ error: `${label} fehlt` }).int().min(0, `${label} darf nicht negativ sein`).max(10_000_000_00));
+const cents = (label: string) =>
+  inCents(
+    z
+      .number({ error: `${label} fehlt` })
+      .int()
+      .min(0, `${label} darf nicht negativ sein`)
+      .max(10_000_000_00),
+  );
 const monat = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Wähle den Monat");
 const tag = z.iso.date("Wähle den Tag");
 
@@ -48,7 +55,10 @@ export const elstamWerteSchema = z
     message: "Kinderfreibeträge gibt es nur in den Steuerklassen I bis IV (§ 38b Abs. 2 EStG)",
     path: ["kinderfreibetraege"],
   })
-  .refine((w) => w.freibetrag === 0 || w.freibetragJahr > 0, { message: "Der Jahresbetrag fehlt; die Lohnsteuerbescheinigung braucht ihn", path: ["freibetragJahr"] })
+  .refine((w) => w.freibetrag === 0 || w.freibetragJahr > 0, {
+    message: "Der Jahresbetrag fehlt; die Lohnsteuerbescheinigung braucht ihn",
+    path: ["freibetragJahr"],
+  })
   .refine((w) => w.hinzurechnung === 0 || w.hinzurechnungJahr > 0, {
     message: "Der Jahresbetrag fehlt; die Lohnsteuerbescheinigung braucht ihn",
     path: ["hinzurechnungJahr"],
@@ -189,9 +199,7 @@ export async function elstamTestlauf(input: z.input<typeof elstamTestlaufSchema>
   const person = { idnr: e.steuerId, geburtsdatum: e.geburtsdatum, refDatum: anmeldung?.gueltigAb ?? e.eintritt };
   if (art === "abmeldung" && !e.austritt) throw new LohnError("Für die Abmeldung fehlt der letzte Tag der Beschäftigung.");
   const auftrag: ElstamAuftrag =
-    art === "anmeldung"
-      ? { ...person, art, beschaeftigungsbeginn: e.eintritt, hauptarbeitgeber }
-      : { ...person, art, ende: e.austritt! };
+    art === "anmeldung" ? { ...person, art, beschaeftigungsbeginn: e.eintritt, hauptarbeitgeber } : { ...person, art, ende: e.austritt! };
   try {
     const kopf = {
       steuernummer13: toElsterSteuernummer(company.steuernummer, company.bundesland),

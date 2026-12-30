@@ -43,7 +43,7 @@ Weihnachtsgeld, Urlaubsgeld, Prämie, Tantieme oder Abfindung trägst du als [Be
 - **Beiträge** bis zu den anteiligen Jahresgrenzen (§ 23a SGB IV), ohne die Umlagen U1 und U2.
 - **Märzklausel:** Geht eine Zahlung von Januar bis März über die anteilige Grenze, gehört sie mit Grenzen und Sätzen des Vorjahres zum Dezember (§ 23a Abs. 4 SGB IV). Dafür braucht OpenBuch das ganze Vorjahr: als Abrechnungen oder als [Werte aus dem bisherigen Programm](lohn-umstieg.md). Hat die Person seitdem die Kasse gewechselt, stehen diese Beiträge im Nachweis und in der Überweisung der Kasse vom Dezember.
 - **Nach dem Austritt** geht im selben Jahr nur noch Einmaliges.
-- Eine **Abfindung** für den Verlust des Arbeitsplatzes ist beitragsfrei. Die Fünftelregelung gibt es seit 2025 nur noch in der Steuererklärung.
+- Eine **Abfindung** für den Verlust des Arbeitsplatzes ist beitragsfrei. Die Fünftelregelung gibt es seit 2025 nur noch in der Steuererklärung. Im Minijob versteuert OpenBuch sie nach den Steuermerkmalen aus den Stammdaten, denn die Pauschsteuer gilt nur für beitragspflichtigen Lohn (R 40a.2 LStR); eine [Lohnsteuerbescheinigung](lohn-bescheinigung.md) gibt es dann auch.
 
 Dafür müssen alle Monate seit Januar oder dem Eintritt festgeschrieben sein; für Monate aus einem anderen Programm trägst du die [Werte seit Jahresbeginn](lohn-umstieg.md#werte-seit-jahresbeginn) ein. Begann die Beschäftigung im laufenden Jahr, trägst du den Lohn früherer Arbeitgeber aus der Lohnsteuerbescheinigung ein, ohne früheren Arbeitgeber 0.
 

@@ -12,7 +12,12 @@ import { buildElstamXml, type ElstamAuftrag, parseAenderungsliste } from "./elst
  */
 const xsd = process.env.ELSTAM_XSD;
 
-const kopf = { steuernummer13: "5192070000196", datenlieferant: "Nordlicht Software GmbH, Hafenallee 3, 28217 Bremen", herstellerId: "74931", produktVersion: "0.1.0" };
+const kopf = {
+  steuernummer13: "5192070000196",
+  datenlieferant: "Nordlicht Software GmbH, Hafenallee 3, 28217 Bremen",
+  herstellerId: "74931",
+  produktVersion: "0.1.0",
+};
 const person = { idnr: "01127645382", geburtsdatum: "1990-04-12", refDatum: "2026-03-01" };
 const anmeldung: ElstamAuftrag = { ...person, art: "anmeldung", beschaeftigungsbeginn: "2026-03-01", hauptarbeitgeber: true };
 const abmeldung: ElstamAuftrag = { ...person, art: "abmeldung", ende: "2026-08-31" };
@@ -55,7 +60,9 @@ const nutzdaten = (xml: string) => /<Nutzdaten>([\s\S]*)<\/Nutzdaten>/.exec(xml)
 describe("ELStAM", () => {
   it("meldet an und ab, immer mit dem amtlichen Testmerker", () => {
     const an = buildElstamXml(kopf, anmeldung);
-    expect(an).toContain("<Verfahren>ElsterLohn2</Verfahren>\n<DatenArt>DUeAnmelden</DatenArt>\n<Vorgang>send-Auth</Vorgang>\n<Testmerker>700000001</Testmerker>");
+    expect(an).toContain(
+      "<Verfahren>ElsterLohn2</Verfahren>\n<DatenArt>DUeAnmelden</DatenArt>\n<Vorgang>send-Auth</Vorgang>\n<Testmerker>700000001</Testmerker>",
+    );
     expect(an).toContain('<Empfaenger id="L">CS</Empfaenger>');
     expect(nutzdaten(an)).toBe(
       '<ArbeitnehmerAnmeldenRequest xmlns="http://finkonsens.de/lavendel/datenuebermittler/arbeitnehmeranmeldenrequest/v2" stnrAG="5192070000196">\n' +
@@ -78,10 +85,28 @@ describe("ELStAM", () => {
     expect(personen).toHaveLength(1);
     const [p] = personen;
     expect(p!.merkmale).toEqual([
-      expect.objectContaining({ gueltigAb: "2026-05-01", steuerklasse: 4, faktor: 932, kinderfreibetraege: 500, konfession: "ev", konfessionPartner: "rk", freibetrag: 0 }),
-      expect.objectContaining({ gueltigAb: "2026-06-01", steuerklasse: 3, faktor: 1000, kinderfreibetraege: 1000, konfession: null, freibetrag: 200_00, freibetragJahr: 1400_00 }),
+      expect.objectContaining({
+        gueltigAb: "2026-05-01",
+        steuerklasse: 4,
+        faktor: 932,
+        kinderfreibetraege: 500,
+        konfession: "ev",
+        konfessionPartner: "rk",
+        freibetrag: 0,
+      }),
+      expect.objectContaining({
+        gueltigAb: "2026-06-01",
+        steuerklasse: 3,
+        faktor: 1000,
+        kinderfreibetraege: 1000,
+        konfession: null,
+        freibetrag: 200_00,
+        freibetragJahr: 1400_00,
+      }),
     ]);
-    expect(p!.beitraege).toEqual([{ gueltigAb: "2026-01", gueltigBis: "2026-12", kvZuschuss: 612_00, kvVorsorge: 498_00, pvZuschuss: 58_00, pvVorsorge: 58_00 }]);
+    expect(p!.beitraege).toEqual([
+      { gueltigAb: "2026-01", gueltigBis: "2026-12", kvZuschuss: 612_00, kvVorsorge: 498_00, pvZuschuss: 58_00, pvVorsorge: 58_00 },
+    ]);
     expect(p!.hinweise).toEqual([{ code: "552020300", text: "Geänderte ELStAM & Beiträge", typ: "INFORMATION" }]);
     expect(() => parseAenderungsliste(LISTE.replace('nummer="4"', 'nummer="9"'))).toThrow("nummer");
     expect(() => parseAenderungsliste("<Elster/>")).toThrow("Änderungsliste");
@@ -89,7 +114,10 @@ describe("ELStAM", () => {
 
   it("die Simulation antwortet im Aufbau der Änderungsliste und nimmt keine Nachricht ohne Testmerker", () => {
     const antwort = parseAenderungsliste(elstamSimulation(buildElstamXml(kopf, anmeldung)));
-    expect(antwort).toMatchObject({ art: "ANMELDEBESTAETIGUNGSLISTE", personen: [{ idnr: "01127645382", merkmale: [{ gueltigAb: "2026-03-01", steuerklasse: 1 }] }] });
+    expect(antwort).toMatchObject({
+      art: "ANMELDEBESTAETIGUNGSLISTE",
+      personen: [{ idnr: "01127645382", merkmale: [{ gueltigAb: "2026-03-01", steuerklasse: 1 }] }],
+    });
     const neben = parseAenderungsliste(elstamSimulation(buildElstamXml(kopf, { ...anmeldung, hauptarbeitgeber: false })));
     expect(neben.personen[0]!.merkmale[0]!.steuerklasse).toBe(6);
     expect(parseAenderungsliste(elstamSimulation(buildElstamXml(kopf, abmeldung))).personen[0]!.merkmale).toEqual([]);

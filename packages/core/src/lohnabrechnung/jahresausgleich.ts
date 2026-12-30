@@ -113,10 +113,9 @@ export function jahresausgleich(e: AusgleichEingabe): AusgleichErgebnis {
   if (gruende.length > 0) return { ok: false, gruende };
   const monate = e.monate.toSorted((a, b) => a.monat - b.monat);
   const letzter = monate.at(-1)!;
-  const { arbeitslohn, erhoben } = monate.map(ohneMehrjaehriges).reduce(
-    (s, m) => ({ arbeitslohn: s.arbeitslohn + m.arbeitslohn, erhoben: plus(s.erhoben, m.steuern) }),
-    { arbeitslohn: 0, erhoben: NULL_STEUERN },
-  );
+  const { arbeitslohn, erhoben } = monate
+    .map(ohneMehrjaehriges)
+    .reduce((s, m) => ({ arbeitslohn: s.arbeitslohn + m.arbeitslohn, erhoben: plus(s.erhoben, m.steuern) }), { arbeitslohn: 0, erhoben: NULL_STEUERN });
   const lst = lohnsteuer(e.jahr, { ...lohnsteuerEingabe({ ...e, stammdaten: letzter.stammdaten }, arbeitslohn, letzter.zuschuss), LZZ: 1 });
   if (!lst.ok) return { ok: false, gruende: [lst.meldung] };
   const jahressteuer: Steuern = {
