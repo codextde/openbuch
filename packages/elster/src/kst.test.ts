@@ -66,6 +66,8 @@ describe("Erklärungen der GmbH: Prüfungen vor dem XML", () => {
 
   it("Körperschaftsteuer nur für bekannte Jahre, mit Anteilseignern, Gründung im Jahr", () => {
     expect(() => buildKstXml({ ...kst, year: 2024 })).toThrow("nicht für 2024");
+    expect(() => buildKstXml({ ...kst, year: 2027 })).toThrow("nicht für 2027");
+    expect(buildKstXml({ ...kst, year: 2026 })).toContain('kst/e30/v2026" version="2026"');
     expect(() => buildKstXml({ ...kst, anteilseigner: [] })).toThrow("Anteilseigner");
     expect(() => buildKstXml({ ...kst, gruendung: "2024-05-01" })).toThrow("nicht in 2025");
     const xml = buildKstXml({ ...kst, gruendung: "2025-03-15" });
@@ -120,6 +122,32 @@ describe("Erklärungen der GmbH: Prüfungen vor dem XML", () => {
         hinzurechnungen: { ...gewst.hinzurechnungen, rechte: 50_000, zinsen: 100_000, unbeweglich: 124_000 },
       });
       expect(gegenXsd(xml, schema)).toBe("");
+    },
+    20_000,
+  );
+
+  // Alle Anlagen: Gewinn mit nicht abziehbaren Ausgaben und IAB, Mindestbesteuerung, Ausschüttung aus dem Einlagekonto, Verträge, Gründung
+  it.skipIf(!process.env.ERIC_DOKU).each([2025, 2026])(
+    "KSt der GmbH und UG gegen das amtliche Schema %i",
+    (year) => {
+      const schema = join(process.env.ERIC_DOKU!, "Datenarten/ElsterErklaerung/KSt/Schema", String(year), `elster11_E30_${year}_extern.xsd`);
+      const gewinn: KstXmlInput = {
+        ...kst,
+        year,
+        jahresergebnis: 300_000_000,
+        iab: { iabAbzug: 2_000_000, iabHinzurechnungVorjahr: 1_500_000 },
+        hinzurechnungen: { kst: 100_000, soli: 5_500, kapest: 1_000, gewst: 90_000, sonstige: 1_200_000 },
+        verlustvortrag: 500_000_000,
+        einlagekonto: 500_000,
+        eigenkapital: 5_000_000,
+        nennkapital: 2_500_000,
+        leistungen: [{ beschluss: `${year}-04-01`, abfluss: `${year}-04-02`, brutto: 2_200_000, ausEinlagekonto: 200_000 }],
+        vertraege: [{ art: "Anstellungsvertrag Geschäftsführung", datum: "2024-01-02", partner: "Erika", verguetung: 6_000_000 }],
+      };
+      expect(gegenXsd(buildKstXml(gewinn), schema)).toBe("");
+      const verlust = { ...kst, year, rechtsform: "ug" as const, jahresergebnis: -2_000_000, verlustvortrag: 500_000, verlustruecktrag: 300_000 };
+      expect(gegenXsd(buildKstXml(verlust), schema)).toBe("");
+      expect(gegenXsd(buildKstXml({ ...kst, year, gruendung: `${year}-03-15` }), schema)).toBe("");
     },
     20_000,
   );
