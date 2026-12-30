@@ -10,10 +10,19 @@ it("weist ab dem 51. Tag nach der Leistung auf § 506 BGB hin, nur bei Privatper
   expect(zahlungsaufschubHinweis({ ...rechnung, privatperson: false })).toBeNull();
 });
 
-it("zählt ab der Leistung, wenn sie nach der Rechnung liegt, und lässt spät geschriebene Rechnungen in Ruhe", () => {
+it("zählt ab der Leistung, auch wenn sie nach der Rechnung liegt", () => {
   expect(zahlungsaufschubHinweis({ ...rechnung, leistungstag: "2027-02-10", faellig: "2027-03-31" })).toBeNull();
-  // Leistung im Oktober, 14 Tage Ziel: zinslose Stundung einer bestehenden Forderung (§ 506 Abs. 1 Satz 2 Nr. 3 BGB)
-  expect(zahlungsaufschubHinweis({ ...rechnung, leistungstag: "2026-10-01", faellig: "2027-01-24" })).toBeNull();
+  // Rechnung im Voraus: 1. April ist der 50. Tag nach der Leistung vom 10. Februar
+  expect(zahlungsaufschubHinweis({ ...rechnung, leistungstag: "2027-02-10", faellig: "2027-04-02" })).toContain("Regeln für Verbraucherdarlehen");
+});
+
+it("sagt bei einer spät geschriebenen Rechnung, dass die Rechtslage offen ist", () => {
+  // 10. Januar bis 9. Mai 2027: 21 + 28 + 31 + 30 + 9 = 119 Tage nach der Leistung, 50 Tage nach der Rechnung
+  const spaet = { ...rechnung, rechnungsdatum: "2027-03-20", faellig: "2027-05-09" };
+  expect(zahlungsaufschubHinweis(spaet)).toMatch(/^Fällig 119 Tage nach der Leistung\. .*ist offen/);
+  expect(zahlungsaufschubHinweis({ ...spaet, faellig: "2027-05-10" })).toContain("Regeln für Verbraucherdarlehen");
+  // Bis zum 50. Tag nach der Leistung, 1. März, ist auch eine spätere Rechnung frei
+  expect(zahlungsaufschubHinweis({ ...rechnung, rechnungsdatum: "2027-02-20", faellig: "2027-03-01" })).toBeNull();
 });
 
 it("gilt erst seit dem 20. November 2026; ohne Fälligkeit kein Hinweis", () => {
