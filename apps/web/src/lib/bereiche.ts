@@ -143,7 +143,17 @@ export const BEREICHE = [
  * Sie lassen sich unter Einstellungen › Bereiche ausblenden. Jeder ausblendbare Menüpunkt steht entweder hier oder in
  * einer Frage (bereiche.test.ts).
  */
-export const NUR_IN_EINSTELLUNGEN = ["/kontakte", "/finanzamt", "/fristen", "/ausschuettungen", "/auswertungen", "/buchungen", "/konten", "/archiv"] as const;
+export const NUR_IN_EINSTELLUNGEN = [
+  "/kontakte",
+  "/finanzamt",
+  "/fristen",
+  "/ausschuettungen",
+  "/auswertungen",
+  "/buchungen",
+  "/konten",
+  "/archiv",
+  "/austausch",
+] as const;
 
 export type BereichId = (typeof BEREICHE)[number]["id"];
 

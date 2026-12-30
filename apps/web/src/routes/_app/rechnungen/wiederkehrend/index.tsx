@@ -1,6 +1,7 @@
 import { tabTitel } from "../../../../lib/tab-titel.ts";
 import { computeInvoiceTotals, formatEuro, recurrenceLabel, TAX_TREATMENTS } from "@haben/core";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
+import { RechtLink, useRecht } from "../../../../openbuch/rechte/use-recht.tsx";
 import { InvoiceTabs } from "../../../../components/InvoiceTabs.tsx";
 import { useServerFn } from "@tanstack/react-start";
 import { formatDate } from "../../../../lib/format.ts";
@@ -26,6 +27,7 @@ function RecurringPage() {
   const router = useRouter();
   const runNow = useServerFn(runRecurringNow);
   const { busy, notice, setNotice, run } = useAction();
+  const abschliessen = useRecht("festschreiben");
   const due = items.filter(({ recurring }) => recurring.active && recurring.nextDate <= today).length;
 
   const onRun = () =>
@@ -46,28 +48,28 @@ function RecurringPage() {
           <h1>Wiederkehrende Rechnungen</h1>
         </div>
         <div className="actions">
-          {due > 0 && (
+          {abschliessen && due > 0 && (
             <button type="button" className="btn" onClick={onRun} disabled={busy}>
               {due} fällige jetzt anlegen
             </button>
           )}
-          <Link to="/rechnungen/wiederkehrend/neu" className="btn btn-primary">
+          <RechtLink to="/rechnungen/wiederkehrend/neu" className="btn btn-primary">
             Neue Vorlage
-          </Link>
+          </RechtLink>
         </div>
       </div>
       <InvoiceTabs />
       <NoticeBanner notice={notice} />
-      <SerienAngleichen vorlagen={geaendert} onDone={setNotice} />
+      {abschliessen && <SerienAngleichen vorlagen={geaendert} onDone={setNotice} />}
       <section className="card" aria-label="Vorlagen">
         {items.length === 0 ? (
           <>
             <p className="muted" style={{ margin: 0 }}>
               Hier stehen die Vorlagen, aus denen Haben zu jedem Termin eine Rechnung anlegt, etwa für Monatspauschalen, Wartungsverträge oder Hosting.
             </p>
-            <Link to="/rechnungen/wiederkehrend/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
+            <RechtLink to="/rechnungen/wiederkehrend/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
               Neue Vorlage
-            </Link>
+            </RechtLink>
           </>
         ) : (
           <div className="table recurring-invoice-list">

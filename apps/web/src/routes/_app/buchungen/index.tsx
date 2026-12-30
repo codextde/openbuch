@@ -1,6 +1,7 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { currentMonth, periodLabel, previousPeriod, type VatPeriod } from "@haben/core";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { z } from "zod/mini";
 import { JOURNAL_SOURCE, type JournalSource } from "../../../lib/journal-herkunft.ts";
 import { JahrAuswahl, MonatAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
@@ -47,9 +48,9 @@ function JournalLeer({ inhaber }: { inhaber: boolean }) {
         Hier stehen die festgeschriebenen Buchungen des Monats.
       </p>
       {inhaber && (
-        <Link to="/buchungen/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
+        <RechtLink to="/buchungen/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
           Buchung erfassen
-        </Link>
+        </RechtLink>
       )}
     </>
   );
@@ -92,9 +93,9 @@ function JournalPage() {
             <JahrAuswahl jahr={period.year} jahre={naheJahre(period.year)} onWahl={(jahr) => gehe(jahr, period.month)} />
           </Zeitraumwahl>
           {inhaber && (
-            <Link to="/buchungen/neu" className="btn btn-primary">
+            <RechtLink to="/buchungen/neu" className="btn btn-primary">
               Buchung erfassen
-            </Link>
+            </RechtLink>
           )}
         </div>
       </div>

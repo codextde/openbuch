@@ -5,17 +5,8 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { EINKLAPP_KUERZEL } from "../lib/tastenkuerzel.ts";
 import { jahrText, laufendesJahr } from "../lib/jahre.ts";
 import { ariaKuerzel } from "../lib/tastatur.ts";
-import {
-  NAV_GROUPS,
-  STEUERBERATUNG_NAV,
-  VERTRIEB_NAV,
-  sichtbareNavGruppen,
-  navRechtsform,
-  aktiverNavLink,
-  type EigeneSeiteNav as EigeneSeite,
-  type NavGroup,
-  type NavLink,
-} from "../lib/navigation.ts";
+import { hatEinzelrechte, navGruppen, siehtPfad } from "../openbuch/rechte/navigation.ts";
+import { sichtbareNavGruppen, navRechtsform, aktiverNavLink, type EigeneSeiteNav as EigeneSeite, type NavGroup, type NavLink } from "../lib/navigation.ts";
 import { releaseNotesUrl } from "../lib/release-notes.ts";
 import { ROLLEN_LABEL, STEUERBERATUNG_START } from "../lib/rollen.ts";
 import { BetreiberAngaben } from "./BetreiberAngaben.tsx";
@@ -172,11 +163,11 @@ function NavUser({ flyout = false }: { flyout?: boolean }) {
       <span className="nav-user-text">
         <span className="nav-user-name">{user.name}</span>
         <span className="nav-user-meta">
-          {user.role === "inhaber"
+          {user.konto === "inhaber"
             ? `Geschäftsjahr ${jahrText(laufendesJahr(wirtschaftsjahrBeginn), wirtschaftsjahr)}`
-            : user.role === "steuerberatung"
-              ? `${ROLLEN_LABEL[user.role]} · nur lesen`
-              : ROLLEN_LABEL[user.role]}
+            : user.konto === "steuerberatung" && !hatEinzelrechte(user)
+              ? `${ROLLEN_LABEL[user.konto]} · nur lesen`
+              : ROLLEN_LABEL[user.konto]}
         </span>
       </span>
     </div>
@@ -196,7 +187,7 @@ type Gruppen = { sichtbareGruppen: readonly NavGroup[] };
 
 function NavRailBody({ collapsed, onToggleCollapse, sichtbareGruppen, openFlyout, onFlyoutOpen, onFlyoutClose, onSignOut }: NavRailProps & Gruppen) {
   const { firma, firmen, firmenportal, eigeneSeiten, user } = useRouteContext({ from: "/_app" });
-  const inhaber = user.role === "inhaber";
+  const inhaber = user.konto === "inhaber";
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const flyout = (key: string) => ({
     open: openFlyout?.key === key ? openFlyout.weg : null,
@@ -219,7 +210,7 @@ function NavRailBody({ collapsed, onToggleCollapse, sichtbareGruppen, openFlyout
         )
       )}
       <EigeneSeiten seiten={eigeneSeiten} position="before" leiste={{ pathname, ...flyout("eigene-seiten-davor") }} />
-      {user.role !== "vertrieb" && (
+      {(inhaber || user.konto === "steuerberatung") && (
         <Link to={inhaber ? "/" : STEUERBERATUNG_START} className="nav-link nav-rail-link nav-tip-anker" aria-label="Übersicht" activeOptions={{ exact: true }}>
           <Icon name="overview" />
           <NavTip>Übersicht</NavTip>
@@ -242,7 +233,13 @@ function NavRailBody({ collapsed, onToggleCollapse, sichtbareGruppen, openFlyout
       <EigeneSeiten seiten={eigeneSeiten} position="after" leiste={{ pathname, ...flyout("eigene-seiten") }} />
       <div className="nav-spacer" />
       <div className="nav-foot nav-foot-rail">
-        {inhaber && (
+        {!inhaber && user.konto !== "vertrieb" && (
+          <Link to="/zugang" className="nav-link nav-rail-link nav-tip-anker" aria-label="Mein Zugang">
+            <Icon name="badge" />
+            <NavTip>Mein Zugang</NavTip>
+          </Link>
+        )}
+        {siehtPfad(user, "/einstellungen") && (
           <Link to="/einstellungen" className="nav-link nav-rail-link nav-tip-anker" aria-label="Einstellungen">
             <Icon name="settings" />
             <NavTip>Einstellungen</NavTip>
@@ -261,13 +258,13 @@ function NavRailBody({ collapsed, onToggleCollapse, sichtbareGruppen, openFlyout
 
 function NavExpandedBody({ collapsed, onToggleCollapse, sichtbareGruppen, onSignOut }: NavBodyProps & Gruppen) {
   const { firmen, firmenportal, eigeneSeiten, user } = useRouteContext({ from: "/_app" });
-  const inhaber = user.role === "inhaber";
+  const inhaber = user.konto === "inhaber";
   return (
     <>
       {/* Firma wechseln (#504) als Erstes im rollenden Menü, nur am Handy; am Desktop steht es an der Marke (NavMarke). Ohne andere Firmen, aber mit Firmenportal der Link dorthin */}
       {firmen.length > 0 ? <FirmaWechsler andere={firmen} firmenportal={firmenportal} /> : firmenportal && <ZumFirmenportal url={firmenportal} />}
       <EigeneSeiten seiten={eigeneSeiten} position="before" />
-      {user.role !== "vertrieb" && (
+      {(inhaber || user.konto === "steuerberatung") && (
         <Link to={inhaber ? "/" : STEUERBERATUNG_START} className="nav-link" activeOptions={{ exact: true }}>
           <Icon name="overview" />
           <span className="nav-collapse-label">Übersicht</span>
@@ -287,7 +284,13 @@ function NavExpandedBody({ collapsed, onToggleCollapse, sichtbareGruppen, onSign
       <div className="nav-spacer" />
       <div className="nav-foot">
         <NavUser />
-        {inhaber && (
+        {!inhaber && user.konto !== "vertrieb" && (
+          <Link to="/zugang" className="nav-link nav-foot-link">
+            <Icon name="badge" />
+            Mein Zugang
+          </Link>
+        )}
+        {siehtPfad(user, "/einstellungen") && (
           <Link to="/einstellungen" className="nav-link nav-foot-link">
             <Icon name="settings" />
             Einstellungen
@@ -323,11 +326,10 @@ export function symbolWechseln(event: KeyboardEvent<HTMLElement>) {
  * Server die eingeklappte Leiste schon fertig */
 export function NavVarianten(props: NavRailProps) {
   const kontext = useRouteContext({ from: "/_app" });
-  const inhaber = kontext.user.role === "inhaber";
-  const sichtbareGruppen = sichtbareNavGruppen(inhaber ? NAV_GROUPS : kontext.user.role === "vertrieb" ? VERTRIEB_NAV : STEUERBERATUNG_NAV, {
+  const sichtbareGruppen = sichtbareNavGruppen(navGruppen(kontext.user), {
     ...navRechtsform(kontext, currentYear()),
     hatMitarbeiter: kontext.hatMitarbeiter,
-    ausgeblendet: inhaber ? kontext.ausgeblendet : [],
+    ausgeblendet: kontext.user.konto === "inhaber" || hatEinzelrechte(kontext.user) ? kontext.ausgeblendet : [],
   });
   return (
     <>

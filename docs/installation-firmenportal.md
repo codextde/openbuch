@@ -7,7 +7,7 @@ description: >-
 
 # Firmenportal
 
-Mit [SSO](installation-sso.md) braucht der Wechsel zwischen den Firmen keine [Liste in jeder Instanz](installation-instanzen-von-hand.md#firma-wechseln): Das Firmenportal (Image `ghcr.io/codextde/openbuch-firmenportal`) läuft unter einer eigenen Adresse. Wer sich dort anmeldet, sieht die Firmen, in deren Inhaber-Gruppe er beim Anmeldedienst ist, und wechselt mit einem Klick dorthin; die Instanz meldet beim selben Anmeldedienst meist ohne Rückfrage an.
+Mit [SSO](installation-sso.md) braucht der Wechsel zwischen den Firmen keine [Liste in jeder Instanz](installation-instanzen-von-hand.md#firma-wechseln): Das Firmenportal (Image `ghcr.io/codextde/openbuch-firmenportal`) läuft unter einer eigenen Adresse. Wer sich dort anmeldet, sieht die Firmen, in deren Inhaber-Gruppe er beim Anmeldedienst ist, auf Wunsch auch die, deren [Steuerberatung](#steuerberatung-mit-mehreren-mandanten) er ist, und wechselt mit einem Klick dorthin; die Instanz meldet beim selben Anmeldedienst meist ohne Rückfrage an.
 
 In Haben steht dann in der Navigation die Zeile **Zum Firmenportal**. Nennt `HABEN_FIRMEN` andere Firmen, die die Person sehen darf, ist sie stattdessen der letzte Eintrag im [Dropdown](installation-instanzen-von-hand.md#firma-wechseln). Ob jemand eine Firma sieht, entscheiden die Gruppen beim Anmeldedienst, ohne Neustart der Instanzen.
 
@@ -33,12 +33,23 @@ PORTAL_FIRMEN='Studio Nord|https://nord.example.de|haben-nord-inhaber|#1D4ED8|no
 | Gruppe | `OIDC_GROUP_INHABER` der Instanz, beim Werkzeug `haben-<name>-inhaber`. Jede Gruppe nur einmal, sonst startet das Firmenportal nicht |
 | Farbe (optional) | `#RRGGBB`; ohne steht der Anfangsbuchstabe in der Farbe des Firmenportals |
 | Logo (optional) | Dateiname wie `nord.png` (Kleinbuchstaben, Ziffern, `-`, `_`, Endung `.png` oder `.jpg`) in `logos/`, PNG oder JPEG bis 1 MB, am besten quadratisch. Fehlt die Datei, steht der Anfangsbuchstabe da |
+| Steuerberatung (optional) | `OIDC_GROUP_STEUERBERATUNG` der Instanz |
 
 Farbe und Logo sind das [Zeichen in der Navigation](einrichtung-firmendaten.md#zeichen-in-der-navigation) der Instanz; `portal` holt beide selbst.
 
 Ohne Werkzeug nennt `docker compose exec -T app haben status --json` unter `zeichen` die Farbe und das Format des Logos, und `haben kennzeichen` schreibt das Logo nach stdout, erst in eine Zwischendatei: `docker compose exec -T app haben kennzeichen > logo.neu && mv logo.neu ../firmenportal/logos/nord.png` (Endung wie das Format).
 
 Nach einer Änderung an `PORTAL_FIRMEN` startest du das Firmenportal mit `docker compose up -d` neu (`restart` liest die `.env` nicht neu), nach neuen Logos genügt `docker compose restart`. Eine Obergrenze für die Zahl der Firmen gibt es nicht; für sehr viele eignet sich eine Datei besser, denn Linux begrenzt die Länge einer Umgebungsvariable.
+
+## Steuerberatung mit mehreren Mandanten
+
+Betreut eine Kanzlei mehrere Firmen, die OpenBuch nutzen, sieht sie im Firmenportal alle auf einer Seite. Dafür steht am Ende des Eintrags die Gruppe der Steuerberatung; Farbe und Logo dürfen davor leer bleiben. Mehrere Firmen dürfen dieselbe Gruppe nennen, wenn auch die Instanzen sie nutzen, aber nie eine Inhaber-Gruppe.
+
+```dotenv
+PORTAL_FIRMEN='Studio Nord|https://nord.example.de|haben-nord-inhaber|||kanzlei-weber;Werkstatt Süd|https://werkstatt.example.de|haben-werkstatt-inhaber|||kanzlei-weber'
+```
+
+`portal` lässt einen solchen Eintrag stehen, trägt ihn aber nicht selbst ein. Was in den Firmen offen ist, zeigt das Firmenportal nicht, weil es keine Daten der Instanzen hält; offene Fragen und neue Dateien stehen auf der Startseite der Steuerberatung in jeder Firma.
 
 ## Firmenliste aus einer Datei
 

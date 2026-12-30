@@ -9,6 +9,7 @@ import { Field } from "./Field.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
 import { Select } from "./Select.tsx";
 import { SphaerenSchalter } from "./SphaerenSchalter.tsx";
+import { useIstInhaber } from "../openbuch/rechte/use-recht.tsx";
 
 type CostCenter = Awaited<ReturnType<typeof getCostCenters>>[number];
 type Betrieb = Awaited<ReturnType<typeof getBetriebe>>[number];
@@ -35,6 +36,7 @@ export function CostCentersCard({
   betriebeAktiv?: boolean;
 }) {
   const { busy, notice, run } = useAction();
+  const inhaber = useIstInhaber();
   return (
     <section className="card stack" aria-labelledby="cost-centers-heading">
       <h2 id="cost-centers-heading" style={{ margin: 0 }}>
@@ -49,7 +51,7 @@ export function CostCentersCard({
             : " und die Kennung bleiben"}{" "}
         nach dem Anlegen fest.
       </p>
-      {gesellschaft && <SphaerenSchalter sphaeren={sphaeren} />}
+      {inhaber && gesellschaft && <SphaerenSchalter sphaeren={sphaeren} />}
       <NoticeBanner notice={notice} />
       <NewCostCenterForm busy={busy} run={run} sphaeren={gesellschaft && sphaeren} betriebe={betriebeAktiv ? betriebe : null} />
       {costCenters.length === 0 ? (

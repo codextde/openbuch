@@ -14,6 +14,7 @@ import { nachPruefung } from "../../../lib/felder-pruefen.ts";
 import { FormDialog } from "../../../components/FormDialog.tsx";
 import { type HistoryEntry, HistoryList, outcomeStatus } from "../../../components/HistoryList.tsx";
 import { ArchivAngebotAktionen } from "./-angebot-fortsetzen.tsx";
+import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 
 export const Route = createFileRoute("/_app/archiv/auftrag/$id")({
   loader: ({ params }) => getOrderDocument({ data: { id: params.id } }),
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/_app/archiv/auftrag/$id")({
 
 function OrderDocumentPage() {
   const { document, files, attempts, quoteWork } = Route.useLoaderData();
+  const verkauf = useRecht("verkauf");
   const [selected, setSelected] = useState<string | null>(null);
   const file = files.find((f) => f.id === selected) ?? files[0];
   return (
@@ -55,7 +57,7 @@ function OrderDocumentPage() {
         )}
       </div>
       <p className="banner banner-info">Unveränderliche Archivkopie ohne Buchungswirkung. Kein bearbeitbarer Haben-Entwurf.</p>
-      {quoteWork && <ArchivAngebotAktionen key={document.id} id={document.id} work={quoteWork} />}
+      {quoteWork && verkauf && <ArchivAngebotAktionen key={document.id} id={document.id} work={quoteWork} />}
       <div className="grid-main">
         <OrderFiles files={files} file={file} onSelect={setSelected} id={document.id} />
         <OrderFacts document={document} quoteWork={quoteWork} />

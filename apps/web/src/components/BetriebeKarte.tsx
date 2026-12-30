@@ -11,6 +11,7 @@ import { BetriebSteuerdaten, steuerWerteAus, steuerWerteSenden, useSteuerFehler,
 import { Field } from "./Field.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
 import { Select } from "./Select.tsx";
+import { useIstInhaber } from "../openbuch/rechte/use-recht.tsx";
 
 type Betrieb = Awaited<ReturnType<typeof getBetriebe>>[number];
 type Action = Pick<ReturnType<typeof useAction>, "busy" | "run" | "setNotice">;
@@ -57,6 +58,7 @@ export function BetriebeKarte({
   const router = useRouter();
   const save = useServerFn(saveBetriebe);
   const { busy, notice, run, setNotice } = useAction();
+  const inhaber = useIstInhaber();
   const [checked, setChecked] = useState(aktiv);
 
   async function onToggle(next: boolean) {
@@ -74,22 +76,25 @@ export function BetriebeKarte({
     if (!ok) setChecked(!next);
   }
 
+  if (!inhaber && !aktiv) return null;
   return (
     <section className="card stack" aria-labelledby="betriebe-heading">
       <h2 id="betriebe-heading" style={{ margin: 0 }}>
         Betriebe
       </h2>
-      <div className="checkbox-hinted">
-        <label className="checkbox">
-          <input type="checkbox" checked={checked} onChange={(e) => void onToggle(e.target.checked)} aria-describedby="betriebe-hint" />
-          <span>Mehrere Betriebe erfassen</span>
-        </label>
-        <span id="betriebe-hint" className="field-hint">
-          Ordnet KOST1-Kostenstellen einem Betrieb zu, etwa Photovoltaik und Lehrtätigkeit. Die Auswertung „Betriebe“ zeigt Ertrag und Aufwand je Betrieb.
-          Voranmeldung und Umsatzsteuererklärung bleiben gemeinsam, der Vorsteuerabzug richtet sich nach dem Betrieb. Je Betrieb ist eine eigene Anlage EÜR
-          abzugeben; Haben übermittelt sie je Betrieb, mit dem Namen des Betriebs als Art des Betriebs.
-        </span>
-      </div>
+      {inhaber && (
+        <div className="checkbox-hinted">
+          <label className="checkbox">
+            <input type="checkbox" checked={checked} onChange={(e) => void onToggle(e.target.checked)} aria-describedby="betriebe-hint" />
+            <span>Mehrere Betriebe erfassen</span>
+          </label>
+          <span id="betriebe-hint" className="field-hint">
+            Ordnet KOST1-Kostenstellen einem Betrieb zu, etwa Photovoltaik und Lehrtätigkeit. Die Auswertung „Betriebe“ zeigt Ertrag und Aufwand je Betrieb.
+            Voranmeldung und Umsatzsteuererklärung bleiben gemeinsam, der Vorsteuerabzug richtet sich nach dem Betrieb. Je Betrieb ist eine eigene Anlage EÜR
+            abzugeben; Haben übermittelt sie je Betrieb, mit dem Namen des Betriebs als Art des Betriebs.
+          </span>
+        </div>
+      )}
       <NoticeBanner notice={notice} />
       {aktiv && (
         <BetriebeListe

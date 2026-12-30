@@ -17,6 +17,7 @@ vi.mock("react", async (original) => ({
 }));
 vi.mock("@tanstack/react-router", () => ({ Link: () => null, useRouter: () => ({ invalidate: async () => {} }) }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (f: unknown) => f }));
+vi.mock("../../openbuch/rechte/use-recht.tsx", () => ({ useRecht: () => true }));
 vi.mock("../../server/functions/sepa.ts", () => ({ createLohnTransferFn: async () => ({}) }));
 
 type El = { type: unknown; props: Record<string, unknown> & { children?: unknown } };

@@ -14,6 +14,7 @@ vi.mock("./db/index.ts", () => ({ db: {} }));
 
 const { lesend } = await import("./lese-route.ts");
 const { ReadOnlyError, isReadOnly, withActor } = await import("./db/actor.ts");
+const { sichtDerAnfrage } = await import("./rechte/sicht.ts");
 
 const steuerberatung = { id: "stb", name: "Kanzlei", email: "k@example.de", role: "steuerberatung" as const };
 const inhaber = { id: "inhaber", name: "Inhaber", email: "i@example.de", role: "inhaber" as const };
@@ -33,7 +34,7 @@ function gestreamt(teile: number, schreibtZuletzt = false): Response {
             return;
           }
           n++;
-          controller.enqueue(new TextEncoder().encode(`${isReadOnly()};`));
+          controller.enqueue(new TextEncoder().encode(`${isReadOnly()}${sichtDerAnfrage()("lohn") ? "" : " ohne Lohn"};`));
         },
       },
       // Kein Vorrat: jeder Teil entsteht erst beim Lesen, nach dem Ende des Handlers
@@ -105,7 +106,7 @@ describe("API-Routen mit Zugriff „lesen“", () => {
     const response = await lesend(async () => gestreamt(3))(anfrage());
     expect(response.headers.get("Content-Type")).toBe("application/zip");
     expect(response.headers.get("X-Test")).toBe("1");
-    expect(await liesSpaeter(response)).toBe("true;true;true;");
+    expect(await liesSpaeter(response)).toBe("true ohne Lohn;true ohne Lohn;true ohne Lohn;");
 
     // Ein Schreibversuch erst im Stream bricht den Download ab, statt zu schreiben
     const schreibt = await lesend(async () => gestreamt(2, true))(anfrage());
@@ -122,5 +123,16 @@ describe("API-Routen mit Zugriff „lesen“", () => {
     })(anfrage());
     expect(response).toBe(antwort);
     expect(await liesSpaeter(response)).toBe("false;false;");
+  });
+
+  it("ein Export für den Austausch: ohne Lohn und Zugänge, auch wenn der Inhaber ihn ablegt", async () => {
+    pruefeZugriff.mockResolvedValue(inhaber);
+    const request = (headers: Record<string, string>) => new Request("http://localhost:3000/api/export/2026", { headers });
+    const sieht = async (headers: Record<string, string>) =>
+      (
+        await lesend(async () => new Response(String([sichtDerAnfrage()("lohn"), sichtDerAnfrage()("inhaber")])))({ request: request(headers), params: {} })
+      ).text();
+    expect(await sieht({})).toBe("true,true");
+    expect(await sieht({ "x-openbuch-austausch": "1" })).toBe("false,false");
   });
 });

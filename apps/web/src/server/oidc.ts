@@ -7,6 +7,7 @@ import { beginCallbackWrites, rejectCallback, setCallbackProof } from "./auth-tr
 import { env } from "./env.ts";
 import { decideRole, SSO_PROOF_MS } from "./sso-groups.ts";
 import { ssoOnly } from "./sso-policy.ts";
+import { gruppenrechteLesen } from "../openbuch/rechte/gruppen.ts";
 import { SSO_ERNEUERN_PATH } from "../lib/sso-vorab.ts";
 
 /*
@@ -144,6 +145,7 @@ async function verifiedUserInfo(tokens: OidcTokens) {
     inhaber: config.OIDC_GROUP_INHABER!,
     steuerberatung: config.OIDC_GROUP_STEUERBERATUNG!,
     vertrieb: config.OIDC_GROUP_VERTRIEB,
+    rechte: gruppenrechteLesen(config.OIDC_GROUP_RECHTE),
   });
   const base = { issuer, subject, accountId: identityKey(issuer, subject), checkedAt: new Date(checkedAt) };
   if (!decision.ok) {
@@ -154,7 +156,7 @@ async function verifiedUserInfo(tokens: OidcTokens) {
   // Von den Gruppen bleibt nur, zu welchen Firmen aus HABEN_FIRMEN sie gehören (#3918); andere Rollen als der Inhaber erfahren keine
   const companies = decision.role === "inhaber" ? firmenAusGruppen(config.HABEN_FIRMEN, decision.groups) : undefined;
   // Die Frist hängt am Prüfzeitpunkt, nicht an Tokens, die Haben nach dem Callback verwirft
-  setCallbackProof({ ...base, role: decision.role, expiresAt: new Date(checkedAt + SSO_PROOF_MS), companies });
+  setCallbackProof({ ...base, role: decision.role, rechte: decision.rechte, expiresAt: new Date(checkedAt + SSO_PROOF_MS), companies });
   const email = profile.email ?? claims.email;
   const emailVerified = profile.email_verified ?? claims.email_verified;
   if (!validEmail(email)) {

@@ -1,5 +1,7 @@
+import { AUSTAUSCH_HEADER } from "../lib/download.ts";
 import { nurLeseHinweis } from "./nur-lesen.ts";
 import { ReadOnlyError, runReadOnly } from "./db/actor.ts";
+import { mitSicht, type Sicht, sichtVon } from "./rechte/sicht.ts";
 import { pruefeZugriff, type SessionUser } from "./rollen.ts";
 
 /*
@@ -13,19 +15,21 @@ import { pruefeZugriff, type SessionUser } from "./rollen.ts";
  * Body, dessen Teile im Nur-Lesen-Rahmen entstehen. Ein gestreamter Body (Jahresarchiv) erzeugt sie erst, wenn der
  * Server sie abholt, also nach dem Ende des Handlers und außerhalb von dessen Rahmen. Bun ruft `pull` im Kontext auf,
  * in dem der Stream entstand, Node in dem des Lesers; mit dieser Hülle gilt der Rahmen in beiden Fällen. Der Body wird
- * dabei immer gestreamt, auch ein fertiger (ohne Content-Length).
+ * dabei immer gestreamt, auch ein fertiger (ohne Content-Length). Die Sicht der Anfrage gilt darin weiter.
  */
-function imRahmen(response: Response): Response {
+function imRahmen(response: Response, sicht: Sicht): Response {
   if (!response.body) return response;
   const reader = response.body.getReader();
   const body = new ReadableStream<Uint8Array>(
     {
       pull: (controller) =>
-        runReadOnly(async () => {
-          const { value, done } = await reader.read();
-          if (done) controller.close();
-          else controller.enqueue(value);
-        }),
+        mitSicht(sicht, () =>
+          runReadOnly(async () => {
+            const { value, done } = await reader.read();
+            if (done) controller.close();
+            else controller.enqueue(value);
+          }),
+        ),
       cancel: (reason) => runReadOnly(() => reader.cancel(reason)),
     },
     { highWaterMark: 0 },
@@ -53,9 +57,10 @@ export function lesend<P extends string = never>(
     const user = await pruefeZugriff(args.request, zugriff);
     if (user instanceof Response) return user;
     const hinweis = nurLeseHinweis();
-    if (user.role !== "steuerberatung" && !hinweis) return handler(args, user);
+    const sicht: Sicht = args.request.headers.has(AUSTAUSCH_HEADER) ? () => false : sichtVon(user);
+    if (user.role !== "steuerberatung" && !user.nurLesen && !hinweis) return mitSicht(sicht, () => handler(args, user));
     try {
-      return await runReadOnly(async () => imRahmen(await handler(args, user)));
+      return await mitSicht(sicht, () => runReadOnly(async () => imRahmen(await handler(args, user), sicht)));
     } catch (error) {
       if (error instanceof ReadOnlyError) return new Response(hinweis ?? error.message, { status: 403 });
       throw error;

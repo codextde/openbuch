@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ARCHIV_SEITENQUELLEN, SEITEN_HOECHSTENS, SUCHE_HOECHSTENS } from "../../lib/belegseiten.ts";
 import { readMiddleware } from "../middleware.ts";
 import { belegFundstellen, belegSeitenAngaben, belegSeitentext, belegSuche } from "../modules/belege/index.ts";
+import { archivZugriff } from "../rechte/archiv-zugriff.ts";
 
 const datei = z.object({ id: z.uuid(), archiv: z.enum(ARCHIV_SEITENQUELLEN).optional() });
 
@@ -12,7 +13,7 @@ export const getBelegSeiten = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
   .validator(datei)
   .handler(async ({ data, context }) => {
-    const archiv = data.archiv ? { quelle: data.archiv, rolle: context.user.role } : undefined;
+    const archiv = archivZugriff(context.user, data.archiv);
     const angaben = await belegSeitenAngaben(context.user.id, data.id, archiv);
     if (!angaben) throw notFound();
     return angaben;
@@ -23,7 +24,7 @@ export const getBelegSeitentext = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
   .validator(datei.extend({ seite: z.number().int().min(1).max(SEITEN_HOECHSTENS) }))
   .handler(({ data, context }) => {
-    const archiv = data.archiv ? { quelle: data.archiv, rolle: context.user.role } : undefined;
+    const archiv = archivZugriff(context.user, data.archiv);
     return belegSeitentext(context.user.id, data.id, data.seite, archiv);
   });
 
@@ -41,8 +42,7 @@ export const sucheImBeleg = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
   .validator(sucheImBelegSchema)
   .handler(({ data, context }) => {
-    // Archivdateien wie Seiten und Text nur für den Inhaber; die Rolle prüft das Modul
-    const archiv = data.archiv ? { quelle: data.archiv, rolle: context.user.role } : undefined;
+    const archiv = archivZugriff(context.user, data.archiv);
     return belegSuche(context.user.id, data.id, data.text, archiv);
   });
 

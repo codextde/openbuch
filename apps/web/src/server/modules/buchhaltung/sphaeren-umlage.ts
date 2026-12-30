@@ -5,6 +5,7 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
+import { buchungstext } from "../../rechte/sicht.ts";
 import { loadOwnAccountParents } from "../eigene-konten/index.ts";
 import { listCostCenters } from "../kostenstellen/index.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
@@ -76,7 +77,7 @@ export async function umlageAuswahl(ids: string[], datum: string, q: Db | Tx = d
   const kosten = (await offeneKosten(q, ids, von, datum)).filter(
     (k) => k.kost1 && pool.has(k.kost1) && guvArt(firma.kontenrahmen, resolveOwnAccount(firma.kontenrahmen, k.konto, eigene)) === "aufwand",
   );
-  return { datum, kosten: kosten.map(({ soll, haben, ...k }) => ({ ...k, betrag: soll - haben })), ziele };
+  return { datum, kosten: kosten.map(({ soll, haben, ...k }) => ({ ...k, text: buchungstext(k.text), betrag: soll - haben })), ziele };
 }
 
 type Eingabe = z.infer<typeof umlageSchema>;

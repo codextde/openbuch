@@ -15,6 +15,7 @@ const LINK_LABEL = {
   "/umsatzsteuer": "Zur Umsatzsteuer",
   "/bank": "Zur Bank",
   "/pauschalen": "Zu den Pauschalen",
+  "/austausch": "Zum Austausch",
   "/abschluss": "Zum Jahresabschluss",
   "#kapg-angaben": "Zu den Angaben",
 } as const;

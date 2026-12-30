@@ -55,9 +55,9 @@ const MIT_DATUM: readonly PaletteGroup[] = [
  * Cent oder Währung („1.190,00“, „19.99“, „89 €“, „89 EUR“) nur die mit Betrag. Eine reine Ziffernfolge bleibt in allen Gruppen,
  * denn sie kann auch Nummer, Personalnummer, Konto oder IBAN-Ende sein.
  */
-export function paletteGroups(rawQuery: string, role: Rolle): PaletteGroup[] {
+export function paletteGroups(rawQuery: string, role: Rolle, rechte?: readonly PaletteGroup[]): PaletteGroup[] {
   const query = rawQuery.trim();
-  const erlaubt = role === "inhaber" ? PALETTE_GROUPS : role === "steuerberatung" ? STEUERBERATUNG : [];
+  const erlaubt = rechte ?? (role === "inhaber" ? PALETTE_GROUPS : role === "steuerberatung" ? STEUERBERATUNG : []);
   if (query.length < 2) return [];
   if (parseDateSearch(query) !== null) return erlaubt.filter((g) => MIT_DATUM.includes(g));
   if (istBetragseingabe(query)) return erlaubt.filter((g) => MIT_BETRAG.includes(g));
