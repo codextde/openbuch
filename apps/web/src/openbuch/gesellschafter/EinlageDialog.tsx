@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import { DatumFeld } from "../../components/DatumFeld.tsx";
 import { Field } from "../../components/Field.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
+import { Icon } from "../../components/Icon.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { ScrollTable } from "../../components/ScrollTable.tsx";
 import { formatDate } from "../../lib/format.ts";
@@ -99,7 +100,7 @@ export function EinlageDialog({
                   <td className="num">
                     <button
                       type="button"
-                      className="btn btn-sm"
+                      className="btn btn-icon btn-danger"
                       disabled={busy}
                       aria-label={`Eintrag ab ${formatDate(e.validFrom)} entfernen`}
                       onClick={() =>
@@ -109,7 +110,7 @@ export function EinlageDialog({
                         }).then((gut) => gut && onClose())
                       }
                     >
-                      Entfernen
+                      <Icon name="trash" size={16} />
                     </button>
                   </td>
                 </tr>
