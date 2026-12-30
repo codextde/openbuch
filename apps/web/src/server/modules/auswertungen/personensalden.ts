@@ -2,6 +2,7 @@ import {
   ACCOUNTS,
   type Bericht,
   berichtCsv,
+  addDays,
   type Cents,
   type PersonenkontoRolle,
   PERSONENKONTO_BEREICH,
@@ -13,7 +14,7 @@ import { buildBerichtPdf } from "@haben/dokumente";
 import { sql } from "drizzle-orm";
 import { PERSONEN_TITEL, type PersonenArt } from "../../../lib/konten-auswahl.ts";
 import { db } from "../../db/index.ts";
-import { bilanzBeginn, type LedgerRange, saldoZellen, zeitraumDateiname, zeitraumKopf } from "../buchhaltung/index.ts";
+import { bilanzBeginn, kontenrahmenDesJahres, type LedgerRange, saldoZellen, zeitraumDateiname, zeitraumKopf } from "../buchhaltung/index.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 import { offenePosten } from "./offene-posten-liste.ts";
 
@@ -42,13 +43,13 @@ export interface Personensalden {
   zeilen: PersonenZeile[];
 }
 
-type Zeile = { contact_id: string | null; name: string | null; konto: string | null; nummer: string | null } & Record<
+type Zeile = { contact_id: string | null; name: string | null; beleg_name: string | null; konto: string | null; nummer: string | null } & Record<
   "eroeffnung" | "soll" | "haben" | "soll_jahr" | "haben_jahr",
   string
 >;
 
 /**
- * Buchungen auf Sammel- und Personenkonten je Kontakt. Eine Eröffnung nach dem Wechsel zur Bilanz (`wechsel`) wiederholt nur, was schon
+ * Buchungen auf Sammel- und Personenkonten je Kontakt, ohne Kontakt je Lieferant, wie ihn der Beleg nennt. Eine Eröffnung nach dem Wechsel zur Bilanz (`wechsel`) wiederholt nur, was schon
  * gebucht ist; eine Eröffnung nach einem Umzug hat keinen Kontakt und bleibt als „Ohne Kontakt“ stehen.
  */
 async function abfrage(rolle: PersonenkontoRolle, { from, to }: LedgerRange, jahresbeginn: string, wechsel: string | null): Promise<Zeile[]> {
@@ -86,17 +87,18 @@ async function abfrage(rolle: PersonenkontoRolle, { from, to }: LedgerRange, jah
         union all select id, supplier_contact_id from documents where id in (select document_id from belege)
       ) b
     )
-    select k.id as contact_id, k.name, coalesce(max(p.nummer)::text, ${nummern}::text, max(b.personenkonto)) as konto, ${nummer} as nummer,
+    select k.id as contact_id, k.name, max(b.beleg_name) as beleg_name, coalesce(max(p.nummer)::text, ${nummern}::text, max(b.personenkonto)) as konto, ${nummer} as nummer,
       sum(b.saldo) filter (where b.date < ${from}) as eroeffnung,
       sum(b.soll) filter (where b.date >= ${from}) as soll, sum(b.haben) filter (where b.date >= ${from}) as haben,
       sum(b.soll) filter (where b.date >= ${jahresbeginn}) as soll_jahr, sum(b.haben) filter (where b.date >= ${jahresbeginn}) as haben_jahr
     from (
-        select belege.*, kb.contact_id, case when belege.account ~ '^\\d{5}$' then belege.account end as personenkonto
+        select belege.*, kb.contact_id, nullif(btrim(d.supplier_name), '') as beleg_name, case when belege.account ~ '^\\d{5}$' then belege.account end as personenkonto
         from belege left join kontakt_je_beleg kb on kb.id = coalesce(belege.invoice_id, belege.document_id)
+          left join documents d on d.id = belege.document_id
       ) b
       left join contacts k on k.id = b.contact_id or (b.contact_id is null and ${nummern}::text = b.personenkonto)
       left join datev_personenkonten p on p.contact_id = k.id and p.rolle = ${rolle}
-    group by k.id, case when k.id is null then b.personenkonto end`);
+    group by k.id, case when k.id is null then b.personenkonto end, case when k.id is null and b.personenkonto is null then lower(b.beleg_name) end`);
   return [...rows];
 }
 
@@ -113,16 +115,22 @@ async function leere(rolle: PersonenkontoRolle, da: ReadonlySet<string>): Promis
     .map((k) => ({ contactId: k.id, name: k.name, konto: k.konto ?? "", nummer: k.nummer ?? "", posten: 0, ...LEER }));
 }
 
+const gleich = (name: string) => name.trim().toLowerCase();
+
 const LEER = { eroeffnung: 0, soll: 0, haben: 0, sollJahr: 0, habenJahr: 0, saldo: 0 };
 
 export async function personensalden(art: PersonenArt, range: LedgerRange, heute: string, mitLeeren = false): Promise<Personensalden> {
   const company = await loadCompany();
   const rolle = ROLLE[art];
-  const { von } = wirtschaftsjahrZu(range.from, wirtschaftsjahrEinstellung(company));
+  const { von, bis } = wirtschaftsjahrZu(range.from, wirtschaftsjahrEinstellung(company));
+  const kontenrahmen = await kontenrahmenDesJahres({ from: von, to: addDays(bis, 1) }, company.kontenrahmen);
   const beginn = bilanzBeginn(company);
   const [vorher] = beginn ? await db.execute<{ da: boolean }>(sql`select exists (select 1 from journal_entries where date < ${beginn}) as da`) : [];
   const [rows, offen] = await Promise.all([abfrage(rolle, range, von, vorher?.da ? beginn : null), offenePosten(art, undefined, heute)]);
-  const posten = (id: string | null) => (id === null ? 0 : offen.posten.filter((p) => p.contactId === id).length);
+  const posten = (r: Zeile) =>
+    r.contact_id === null && r.konto
+      ? 0
+      : offen.posten.filter((p) => p.contactId === r.contact_id && (r.contact_id !== null || gleich(p.party) === gleich(r.beleg_name || "–"))).length;
   const zeilen = rows
     .map((r): PersonenZeile => {
       const [eroeffnung, soll, haben, sollJahr, habenJahr] = [r.eroeffnung, r.soll, r.haben, r.soll_jahr, r.haben_jahr].map(Number) as [
@@ -134,7 +142,7 @@ export async function personensalden(art: PersonenArt, range: LedgerRange, heute
       ];
       return {
         contactId: r.contact_id,
-        name: r.name ?? (r.konto ? `Personenkonto ${r.konto}` : "Ohne Kontakt"),
+        name: r.name ?? (r.konto ? `Personenkonto ${r.konto}` : r.beleg_name || "Ohne Kontakt"),
         konto: r.konto ?? "",
         nummer: r.nummer ?? "",
         eroeffnung,
@@ -143,14 +151,14 @@ export async function personensalden(art: PersonenArt, range: LedgerRange, heute
         sollJahr,
         habenJahr,
         saldo: eroeffnung + soll - haben,
-        posten: posten(r.contact_id),
+        posten: posten(r),
       };
     })
     .filter((z) => mitLeeren || z.eroeffnung !== 0 || z.soll !== 0 || z.haben !== 0);
   const dazu = mitLeeren ? await leere(rolle, new Set(zeilen.flatMap((z) => (z.contactId ? [z.contactId] : [])))) : [];
   return {
     art,
-    sammelkonto: ACCOUNTS[company.kontenrahmen][art === "kunden" ? "forderungen" : "verbindlichkeiten"],
+    sammelkonto: ACCOUNTS[kontenrahmen][art === "kunden" ? "forderungen" : "verbindlichkeiten"],
     zeilen: [...zeilen, ...dazu].sort((a, b) => a.name.localeCompare(b.name, "de") || a.konto.localeCompare(b.konto)),
   };
 }

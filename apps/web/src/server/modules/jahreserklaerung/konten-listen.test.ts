@@ -136,6 +136,46 @@ describe.skipIf(!testDatabaseUrl)("Kontenplan, Salden je Kontakt, Journal und Um
     expect(zeilen).toEqual([expect.objectContaining({ eroeffnung: 0, soll: 0, haben: 29_750, saldo: -29_750 })]);
   });
 
+  it("führt Lieferanten ohne Kontakt je Name auf dem Beleg, mit ihren offenen Posten", async () => {
+    for (const [i, supplierName, net] of [
+      [1, "Bäckerei Krume", 1_000],
+      [2, "bäckerei krume ", 2_000],
+      [3, "Taxi Nord", 4_000],
+    ] as const) {
+      const { id } = await documents.uploadDocument(actor, { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 40 + i]), filename: `b${i}.jpg` });
+      await documents.updateDocument(
+        actor,
+        id,
+        mitKontierung({
+          ...{
+            supplierName,
+            supplierUstId: "",
+            invoiceNumber: `K-${i}`,
+            documentDate: "2026-01-10",
+            dueDate: null,
+            category: "software",
+            payment: "bank",
+            note: "",
+          },
+          amounts: [{ taxRate: 1900, net, tax: (net * 19) / 100 }],
+        }),
+      );
+      await documents.bookDocument(actor, id);
+    }
+    const { zeilen } = await auswertungen.personensalden("lieferanten", jahr2026, heute);
+    expect(zeilen.map((z) => [z.contactId, z.name.toLowerCase(), z.saldo, z.posten])).toEqual([
+      [null, "bäckerei krume", -3_570, 2],
+      [null, "taxi nord", -4_760, 1],
+    ]);
+  });
+
+  it("nennt bei einem früheren Jahr das Sammelkonto des Kontenrahmens, in dem es gebucht ist", async () => {
+    await rechnung((await kontakt("Nordwerk GmbH", "10001")).id, "2025-11-03", "2025-10-31", 100_000);
+    await sql`update company set kontenrahmen = 'SKR04'`;
+    expect(await auswertungen.personensalden("kunden", { from: "2025-01-01", to: "2026-01-01" }, heute)).toMatchObject({ sammelkonto: "1400" });
+    expect(await auswertungen.personensalden("kunden", jahr2026, heute)).toMatchObject({ sammelkonto: "1200", zeilen: [{ eroeffnung: 119_000 }] });
+  });
+
   it("sammelt den Kontenplan mit Zweck, Zeile, eigenen und bebuchten Konten", async () => {
     await rechnung((await kontakt("Nordwerk GmbH", "10001")).id, "2026-02-03", "2026-01-31", 10_000);
     await eigene.createOwnAccount(actor, { account: "4921", name: "Mobilfunk", parentCategory: "telefon" });

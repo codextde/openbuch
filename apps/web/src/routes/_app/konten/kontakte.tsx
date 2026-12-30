@@ -164,7 +164,7 @@ function Tabelle({ daten: { art, zeilen, year }, kumuliert, zeitraum, rolle }: {
       </thead>
       <tbody>
         {zeilen.map((z) => (
-          <tr key={z.contactId ?? `konto-${z.konto}`}>
+          <tr key={z.contactId ?? `konto-${z.konto}-${z.name}`}>
             <td className="mono" data-label="Konto">
               {z.konto || (z.nummer && <span className="muted">{z.nummer}</span>)}
             </td>
