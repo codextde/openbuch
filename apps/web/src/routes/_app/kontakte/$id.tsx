@@ -1,6 +1,7 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { discountLabel, formatDuration, formatEuro, kontaktBankverbindungen } from "@haben/core";
 import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { RechtLink, useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { z } from "zod/mini";
@@ -181,6 +182,7 @@ function ContactHead({ busy, run, setNotice }: Pick<ReturnType<typeof useAction>
   const archive = useServerFn(archiveContact);
   const schreiben = useBereichAktiv("rechnungserstellung");
   const zeiteintraege = useBereichAktiv("/leistungen");
+  const verkauf = useRecht("verkauf");
   return (
     <div className="page-head">
       <div>
@@ -198,15 +200,15 @@ function ContactHead({ busy, run, setNotice }: Pick<ReturnType<typeof useAction>
           </Link>
         )}
         {/* Offene Weiterberechnungen aus Belegen (#1519), zum Abrechnen in einem Rechnungsentwurf */}
-        {schreiben && recharges.length > 0 && (
+        {schreiben && verkauf && recharges.length > 0 && (
           <button type="button" className="btn" onClick={() => setAbrechnen(true)}>
             Weiterberechnungen · {formatEuro(rechargeAmounts(recharges))} offen
           </button>
         )}
         {(offeneRechnungen || uebersichtVerschickt) && !contact.systemkontakt && (
-          <Link to="/kontakte/$id/offene-rechnungen" params={{ id: contact.id }} className="btn">
+          <RechtLink to="/kontakte/$id/offene-rechnungen" params={{ id: contact.id }} className="btn">
             {offeneRechnungen ? "Offene Rechnungen senden" : "Gesendete Übersichten"}
-          </Link>
+          </RechtLink>
         )}
         {(contact.isCustomer || contact.isSupplier) && (
           <Link to="/kontakte/$id/konto" params={{ id: contact.id }} className="btn">
@@ -214,9 +216,9 @@ function ContactHead({ busy, run, setNotice }: Pick<ReturnType<typeof useAction>
           </Link>
         )}
         {schreiben && (
-          <Link to="/rechnungen/neu" search={contact.isCustomer && !contact.archivedAt ? { kunde: contact.id } : {}} className="btn">
+          <RechtLink to="/rechnungen/neu" search={contact.isCustomer && !contact.archivedAt ? { kunde: contact.id } : {}} className="btn">
             Rechnung schreiben
-          </Link>
+          </RechtLink>
         )}
         <button
           type="button"
@@ -242,6 +244,7 @@ function ContactHead({ busy, run, setNotice }: Pick<ReturnType<typeof useAction>
 function ContactCards({ nachSpeichern, onNachSpeichernErledigt }: { nachSpeichern: boolean; onNachSpeichernErledigt: () => void }) {
   const { contact, versions, mandates, persons, files, today, ustid, kreise, rabatte, ibansMitUeberweisung } = Route.useLoaderData();
   const artikel = useBereichAktiv("/artikel");
+  const nummernkreise = useRecht("einstellungen");
   return (
     <div className="stack">
       {/* Abgeschaltet wie vor #1385: ohne Karte, außer es gibt schon Antworten */}
@@ -291,8 +294,8 @@ function ContactCards({ nachSpeichern, onNachSpeichernErledigt }: { nachSpeicher
         today={today}
       />
       {/* Zähler je Kunde (#1426): die Karte einer Art steht nur, wenn deren Kreis läuft und der Kontakt eine Kundennummer trägt */}
-      {contact.kundennummer && kreise.invoice && <NumberingCard numbering={kreise.invoice} contactId={contact.id} />}
-      {contact.kundennummer && kreise.quote && <NumberingCard numbering={kreise.quote} contactId={contact.id} />}
+      {nummernkreise && contact.kundennummer && kreise.invoice && <NumberingCard numbering={kreise.invoice} contactId={contact.id} />}
+      {nummernkreise && contact.kundennummer && kreise.quote && <NumberingCard numbering={kreise.quote} contactId={contact.id} />}
       <section className="card" aria-labelledby="versions-heading">
         <h2 id="versions-heading">Versionen</h2>
         <p className="small muted" style={{ margin: 0 }}>

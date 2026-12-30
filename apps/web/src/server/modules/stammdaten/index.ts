@@ -394,3 +394,4 @@ export { bedingungFuerKunden, setzeStandardbedingung, speichereZahlungsbedingung
 export { firmenPreisart, setzeFirmenPreisart } from "./zahlungsbedingungen.ts";
 export { alleKontaktVorgaben, kontaktVorgaben, kontaktVorgabenSchema, setzeKontaktVorgaben, speichereKontaktVorgaben } from "./zahlungsbedingungen.ts";
 export { lieferantennameLernen, lieferantennameVergessen, lieferantSuchen } from "./lieferant-suchen.ts";
+export { keineFremdeIban, zahlungsdatenNurVomInhaber } from "./zahlungsdaten.ts";

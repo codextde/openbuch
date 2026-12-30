@@ -16,6 +16,7 @@ import {
   raeumeAuftraegeAufFn,
 } from "../../server/functions/zahlungsauftraege.ts";
 import type { AuftragZeile } from "../../server/modules/zahlungen/index.ts";
+import { useIstInhaber } from "../rechte/use-recht.tsx";
 import { auftragsartText } from "./art.ts";
 import { Dauerauftraege } from "./Dauerauftraege.tsx";
 import { UeberweisungenKopf } from "./Kopf.tsx";
@@ -47,6 +48,7 @@ export function AnDieBank({ data: { auftraege: a, dauerauftraege } }: { data: An
   const verwerfen = useServerFn(brecheAuftragAbFn);
   const aufraeumen = useServerFn(raeumeAuftraegeAufFn);
   const { busy, notice, run } = useAction();
+  const inhaber = useIstInhaber();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const laeuft = a.auftraege.some((x) => ["gesendet", "abgleich", "tan"].includes(x.stand));
 
@@ -70,8 +72,14 @@ export function AnDieBank({ data: { auftraege: a, dauerauftraege } }: { data: An
       {!a.aktiv && (
         <section className="card" aria-label="Senden ist ausgeschaltet">
           <p style={{ margin: 0, maxWidth: 760 }}>
-            OpenBuch kann Überweisungen über FinTS selbst an deine Bank senden, statt dass du eine Datei hochlädst. Das Senden ist ausgeschaltet. Du schaltest
-            es unter <Link to="/ueberweisungen/einstellungen">Einstellungen</Link> ein.
+            OpenBuch kann Überweisungen über FinTS selbst an deine Bank senden, statt dass du eine Datei hochlädst. Das Senden ist ausgeschaltet.{" "}
+            {inhaber ? (
+              <>
+                Du schaltest es unter <Link to="/ueberweisungen/einstellungen">Einstellungen</Link> ein.
+              </>
+            ) : (
+              "Einschalten kann es nur ein Inhaber."
+            )}
           </p>
         </section>
       )}
@@ -147,18 +155,15 @@ function Auftragszeile({
   const { text, ...aussehen } = a.imKontoauszug && a.stand !== "unklar" ? ({ text: "Im Kontoauszug", tone: "ok" } as const) : STAND[a.stand];
   return (
     <div className="table-row zahlung-auftrag-cols">
-      <div className="small">
-        {formatDateTime(a.erstelltAm)}
-        {a.erstelltVon && (
-          <span className="muted" style={{ display: "block" }}>
-            {a.erstelltVon}
-          </span>
-        )}
-      </div>
+      <div className="small">{formatDateTime(a.erstelltAm)}</div>
       <div className="zahlung-wer">
         <span className="zahlung-auftrag-wer">{a.empfaenger}</span>
         <span className="small muted">
           {auftragsartText(a)} · {a.kontoName} · Ausführung {formatDate(a.ausfuehrung)}
+        </span>
+        <span className="small muted">
+          Vorbereitet von {a.erstelltVon || "einem gelöschten Zugang"}
+          {a.freigegebenVon && ` · Freigegeben von ${a.freigegebenVon}`}
         </span>
         {a.auftragsnummer && <span className="small muted">Auftragsnummer der Bank {a.auftragsnummer}</span>}
       </div>

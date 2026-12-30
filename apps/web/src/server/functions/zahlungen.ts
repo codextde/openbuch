@@ -42,19 +42,21 @@ import {
   zahlungskontenListe,
   zahlungszielPruefen,
 } from "../modules/zahlungen/index.ts";
+import { hatRecht } from "../rechte/konto.ts";
 import { today } from "../today.ts";
 
 /** Seite „Überweisungen“: was zu überweisen ist, aus allen Quellen */
 export const getVorbereitet = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async () => {
+  .handler(async ({ context }) => {
     const [zeilen, erledigt, accounts, transfers] = await Promise.all([
       vorbereiteteZahlungen(),
       erledigteZahlungen(),
       zahlungskontenListe(),
       listSepaTransfers(5),
     ]);
-    return { zeilen, erledigt, accounts, transfers, today: today() };
+    const lohn = hatRecht(context.user, "lohn", "lesen");
+    return { zeilen, erledigt, accounts, transfers: transfers.filter((t) => lohn || !t.lohn), today: today() };
   });
 
 export const erzeugeUeberweisungenFn = createServerFn({ method: "POST" })

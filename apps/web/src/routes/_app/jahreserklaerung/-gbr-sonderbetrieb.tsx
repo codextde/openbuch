@@ -28,6 +28,7 @@ import { datumFehler, useSubmitCheck } from "../../../lib/use-submit-check.ts";
 import { deleteGbrSpecialItemFn, saveGbrSpecialItemFn } from "../../../server/functions/gbr.ts";
 import { BelegVerweis, type BelegWahl, belegText } from "./-gbr-sonderbetrieb-beleg.tsx";
 import { SonderbetriebHinweis } from "./-gbr-sonderbetrieb-hinweis.tsx";
+import { useIstInhaber } from "../../../openbuch/rechte/use-recht.tsx";
 
 type Report = NonNullable<Data["gbr"]>;
 type Posten = Report["sonderposten"][number];
@@ -63,6 +64,7 @@ export function Sonderbetrieb({ report }: { report: Report }) {
   const namen = new Map(report.rows.map((p) => [p.number, p.name]));
   // Zu, bis man ihn braucht: Sonderbetrieb hat nicht jede GbR, und zu tun ist darin nichts (DESIGN.md, Aufklappen)
   const [offen, setOffen] = useState(false);
+  const inhaber = useIstInhaber();
   const anzahl = report.sonderposten.length;
   return (
     <EinklappAbschnitt
@@ -75,7 +77,7 @@ export function Sonderbetrieb({ report }: { report: Report }) {
       <div className="stack">
         <SonderbetriebHinweis />
         {anzahl > 0 && <PostenTabelle posten={report.sonderposten} namen={namen} />}
-        {report.rows.length > 0 && <PostenForm year={report.year} partners={report.rows} offen={offen} />}
+        {inhaber && report.rows.length > 0 && <PostenForm year={report.year} partners={report.rows} offen={offen} />}
       </div>
     </EinklappAbschnitt>
   );
@@ -84,6 +86,7 @@ export function Sonderbetrieb({ report }: { report: Report }) {
 function PostenTabelle({ posten, namen }: { posten: readonly Posten[]; namen: ReadonlyMap<number, string> }) {
   const router = useRouter();
   const loeschen = useServerFn(deleteGbrSpecialItemFn);
+  const inhaber = useIstInhaber();
   const { run, notice, busy } = useAction();
   const [frage, setFrage] = useState<Posten | null>(null);
   return (
@@ -124,9 +127,11 @@ function PostenTabelle({ posten, namen }: { posten: readonly Posten[]; namen: Re
               </td>
               <td className="num">{formatEuro(p.amount)}</td>
               <td>
-                <button type="button" className="btn btn-sm btn-danger" disabled={busy} onClick={() => setFrage(p)}>
-                  Löschen
-                </button>
+                {inhaber && (
+                  <button type="button" className="btn btn-sm btn-danger" disabled={busy} onClick={() => setFrage(p)}>
+                    Löschen
+                  </button>
+                )}
               </td>
             </tr>
           ))}

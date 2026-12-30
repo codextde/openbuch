@@ -1,3 +1,5 @@
+import { RueckfragenKarte } from "../../../openbuch/austausch/RueckfragenKarte.tsx";
+import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { formatEuro } from "@haben/core";
 import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
@@ -56,6 +58,8 @@ function DocumentPage() {
   const { geprueft, ...duplikat } = Route.useSearch();
   const rolle = Route.useRouteContext().user.role;
   const inhaber = rolle === "inhaber";
+  const bucht = useRecht("buchen");
+  const berechnet = useRecht("verkauf");
   const { document: doc, navigation } = data;
   // Wie im Formular: Die Steuerberatung und gebuchte Belege sehen die Vorschau nur, ohne Wort-Eintragen (#2289)
   const editierbar = inhaber && doc.status !== "gebucht";
@@ -97,7 +101,15 @@ function DocumentPage() {
   // Die Steuersätze des Formulars, für die Feldwahl der Vorschau (#2289)
   const [saetze, setSaetze] = useState<number[]>([]);
   const erweiterung = useBelegErweiterung(data, { inhaber, dirty });
-  const headState: BelegHeadState = { inhaber, dirty, busy, api, duplizieren, weiterberechnen: weiterberechnen.oeffnen, weitere: erweiterung.menue };
+  const headState: BelegHeadState = {
+    inhaber,
+    dirty,
+    busy,
+    api,
+    duplizieren,
+    weiterberechnen: berechnet ? weiterberechnen.oeffnen : null,
+    weitere: erweiterung.menue,
+  };
 
   return (
     <>
@@ -159,10 +171,11 @@ function DocumentPage() {
               data={data}
             />
             <DocumentArchive ablage={data.ablage} />
-            <BelegVerrechnung documentId={doc.id} supplier={doc.supplierName} readOnly={!inhaber} />
+            <BelegVerrechnung documentId={doc.id} supplier={doc.supplierName} readOnly={!inhaber || !bucht} />
+            <RueckfragenKarte bezug={{ art: "beleg", id: doc.id }} />
             <BelegWeiterberechnung data={data} inhaber={inhaber} klick={weiterberechnen.klick} />
             {/* Außerhalb des Formulars: Enter im Feld „Grund“ speichert nicht */}
-            {inhaber && <DocumentCancellation data={data} />}
+            {inhaber && bucht && <DocumentCancellation data={data} />}
           </FundFormular>
         </PreviewLayout>
       </FundstellenAnbieter>

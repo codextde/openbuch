@@ -14,6 +14,7 @@ import {
 import { inArray } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
+import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
 import { lohnZahlungen, transferCandidates, type TransferCandidate } from "../bank/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -224,7 +225,7 @@ async function mitWarnungen(zeilen: Zahlungszeile[], now: Date): Promise<Zahlung
   });
 }
 
-/** Alles, was zu überweisen ist, nach Fälligkeit */
+/** Alles, was zu überweisen ist, nach Fälligkeit; Löhne sieht und überweist nur, wer das Recht „Lohn“ hat */
 export async function vorbereiteteZahlungen(now = new Date()): Promise<Zahlungszeile[]> {
   const heute = today(now);
   const eigene = await vorbereitete();
@@ -233,7 +234,7 @@ export async function vorbereiteteZahlungen(now = new Date()): Promise<Zahlungsz
       eigene.filter((e) => e.art === "beleg"),
       heute,
     ),
-    lohnzeilen(heute),
+    sichtDerAnfrage()("lohn") ? lohnzeilen(heute) : [],
     freieZeilen(
       eigene.filter((e) => e.art !== "beleg"),
       heute,

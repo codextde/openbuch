@@ -41,7 +41,9 @@ describe("parsePortalFirmen", () => {
 
   it.each([
     ["ohne Gruppe", "Studio Nord|https://nord.example.de", "Name|Adresse|Gruppe"],
-    ["mit sechs Teilen", `${NORD}|#1D4ED8|nord.png|mehr`, "Name|Adresse|Gruppe"],
+    ["mit sieben Teilen", `${NORD}|#1D4ED8|nord.png|kanzlei|mehr`, "Name|Adresse|Gruppe"],
+    ["mit Leerzeichen in der Gruppe der Steuerberatung", `${NORD}|||kanzlei weber`, "ohne Leerzeichen"],
+    ["mit der Inhaber-Gruppe als Steuerberatung", `${NORD}|||haben-nord-inhaber`, "schon als Inhaber-Gruppe"],
     ["mit einer Farbe ohne #", `${NORD}|1D4ED8`, "Farbe als #RRGGBB"],
     ["mit einer kurzen Farbe", `${NORD}|#1D4`, "Farbe als #RRGGBB"],
     ["mit einem Farbnamen", `${NORD}|blue`, "Farbe als #RRGGBB"],
@@ -62,6 +64,15 @@ describe("parsePortalFirmen", () => {
     const ergebnis = parsePortalFirmen(text);
     expect(ergebnis).toHaveProperty("fehler");
     expect((ergebnis as { fehler: string }).fehler).toContain(fehler);
+  });
+
+  it("liest die Gruppe der Steuerberatung, auch dieselbe in mehreren Firmen", () => {
+    const ergebnis = parsePortalFirmen(`${NORD}|||kanzlei;${SUED}|#B45309||kanzlei`);
+    if ("fehler" in ergebnis) throw new Error(ergebnis.fehler);
+    expect(ergebnis.firmen.map((firma) => firma.kanzlei)).toEqual(["kanzlei", "kanzlei"]);
+    expect(portalFirmenFuer(["kanzlei"], ergebnis.firmen).map(({ name }) => name)).toEqual(["Studio Nord", "Werkstatt Süd"]);
+    expect(portalFirmenFuer(["haben-nord-inhaber"], ergebnis.firmen).map(({ name }) => name)).toEqual(["Studio Nord"]);
+    expect(portalFirmenFuer(["kanzlei-2"], ergebnis.firmen)).toEqual([]);
   });
 
   it("lehnt eine Gruppe ab, die zwei Firmen teilen", () => {

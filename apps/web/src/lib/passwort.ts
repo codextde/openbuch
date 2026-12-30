@@ -15,8 +15,12 @@ export const PASSWORT_LINK_PFAD = "/api/auth/password-link";
  * Einlösen, deshalb steht der zuerst. Für die Seite und die Antwort des Servers.
  */
 export const PASSWORT_LINK_UNGUELTIG =
-  "Hast du mit diesem Link schon ein Passwort gesetzt? Dann melde dich damit an. Sonst ist er abgelaufen oder zurückgezogen; bitte einen Inhaber um einen neuen.";
+  "Hast du mit diesem Link schon ein Passwort gesetzt? Dann melde dich damit an. Sonst gilt er nicht mehr: Einen neuen bekommst du über „Passwort vergessen?“ auf der Anmeldeseite oder von einem Inhaber.";
 
 /** Grund, wenn die Sitzung nicht per Passkey eröffnet ist: in der Karte Passkeys und als Meldung des Servers */
 export const NUR_PASSKEY_ERST_ANMELDEN =
   "Du bist mit Passwort angemeldet. Melde dich einmal mit einem Passkey an, dann kannst du die Anmeldung mit Passwort abschalten.";
+
+/** Neues Passwort abgelehnt (server/passwort-pruefung.ts) */
+export const PASSWORT_BEKANNT = "Dieses Passwort steht in Listen bekannter Passwörter. Nimm eines, das du nirgends sonst benutzt.";
+export const PASSWORT_ERRATBAR = "Dieses Passwort ist leicht zu erraten: Es besteht fast nur aus einer Reihe, einer Wiederholung oder deinem Namen.";

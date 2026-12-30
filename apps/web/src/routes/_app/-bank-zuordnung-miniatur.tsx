@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "../../components/Icon.tsx";
 import { seitenbildUrl } from "../../lib/belegseiten.ts";
 import type { Detail } from "./-bank-daten.ts";
-import { type OffeneVorschau, type VorschauZiel, vorschauZiel, ZuordnungVorschau } from "./-bank-zuordnung-vorschau.tsx";
+import { type OffeneVorschau, useVorschauRecht, type VorschauZiel, vorschauZiel, ZuordnungVorschau } from "./-bank-zuordnung-vorschau.tsx";
 import type { Zuordnung } from "./-bank-zuordnung-zustand.ts";
 
 type Preview = { ziel: VorschauZiel; titel: string };
@@ -38,7 +38,8 @@ export function DocumentThumbnail({ preview }: { preview: Preview | null }) {
   const [versuch, setVersuch] = useState(0);
   const [offen, setOffen] = useState<(OffeneVorschau & { lauf: number }) | null>(null);
   const lauf = useRef(0);
-  const src = preview && quellen(preview.ziel)[versuch];
+  const darf = useVorschauRecht();
+  const src = preview && darf(preview.ziel) ? quellen(preview.ziel)[versuch] : null;
   // Beim schnellen Blättern ist der Server kurz ausgelastet (429): einmal neu, dann bleibt es beim Symbol
   const erneut = useRef(true);
   const gescheitert = Boolean(preview && !src);

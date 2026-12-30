@@ -3,6 +3,7 @@ import { and, desc, eq, gt, gte, inArray, lt, or } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
+import { buchungstext } from "../../rechte/sicht.ts";
 import { nichtErsetzt, ustAenderungVermerke } from "../../db/openbuch/umsatzsteuer.ts";
 import { herkunftVerweise } from "../buchhaltung/index.ts";
 import { type GesendetAbweichung, gesendeteAbweichungen } from "./gesendet-pruefen.ts";
@@ -128,7 +129,7 @@ export async function aenderungenNachMeldung(year: number, nur?: VatPeriod, q: D
         tag: b.tag,
         datum: b.datum,
         gebuchtAm: b.gebuchtAm,
-        text: b.text,
+        text: buchungstext(b.text),
         sourceType: b.sourceType,
         sourceId: b.sourceId,
         ...herkunft(b),

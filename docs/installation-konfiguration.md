@@ -61,6 +61,7 @@ Lass optionale Variablen ohne eigene Vorgabe weg. So bleiben im Container die Pf
 | `OIDC_GROUP_INHABER` | bei `OIDC_ONLY=true` | Gruppe, deren Mitglieder Inhaber sind (exakt, groß-/kleinschreibungssensitiv) | `haben-inhaber` |
 | `OIDC_GROUP_STEUERBERATUNG` | bei `OIDC_ONLY=true` | Gruppe für den Lesezugang der Steuerberatung; muss sich von der Inhaber-Gruppe unterscheiden | `haben-steuerberatung` |
 | `OIDC_GROUP_VERTRIEB` | nein | Gruppe für Angebote und Rechnungsentwürfe ([Zugänge](steuerberatung.md#angebote-und-rechnungen)); muss sich von den anderen beiden unterscheiden | `haben-vertrieb` |
+| `OIDC_GROUP_RECHTE` | nein | Gruppen für Mitarbeiter mit der Vorlage ihrer [Rechte](rechte.md), durch Komma getrennt; Vorlagen: `belege`, `buero`, `buchhaltung`, `lesen`, `lohn` | `haben-buero=buero,haben-belege=belege` |
 | `HABEN_ENCRYPTION_KEY` | ja | Genau 32 Byte, base64-kodiert. Verschlüsselt ELSTER-Zertifikat, Zugangsdaten und die API-Schlüssel für Lexoffice und sevDesk | Ausgabe von `openssl rand -base64 32` |
 | `STORAGE_ENCRYPTION_KEY` | nein | Genau 32 Byte, base64-kodiert, getrennt von `HABEN_ENCRYPTION_KEY`. Damit liegen die Belegdateien verschlüsselt im Volume ([Belegdateien verschlüsseln](#belegdateien-verschlüsseln)). Ohne den Schlüssel sind alle Belege verloren | Ausgabe von `openssl rand -base64 32` |
 | `HABEN_SETUP_CODE` | nein | Fester Einrichtungscode für das Anlegen des Kontos (mindestens 8 Zeichen). Ohne ihn erzeugt Haben bei jedem Start einen neuen und schreibt ihn ins Log, solange es kein Konto gibt | `mein-einrichtungscode` |
@@ -166,6 +167,8 @@ HABEN_MAIL_IMAP_PASSWORD=<Passwort>
 ### Systemversand
 
 Betreibst du Haben für andere, kannst du den [Versand an den Inhaber](einrichtung-email.md#versand-über-den-betreiber) einrichten. Setze in `.env` oder `haben.env` die Absenderadresse `HABEN_SYSTEM_MAIL_FROM` und `HABEN_SYSTEM_SMTP_URL` oder den Pfad `HABEN_SYSTEM_SMTP_URL_FILE` im Container. Die Datei enthält nur die URL, etwa `smtp://name%40example.org:passwort@smtp.example.org:587`. Sonderzeichen in Benutzername und Passwort URL-kodieren. `smtp://` verlangt STARTTLS (Standardport 587), `smtps://` direktes TLS (465).
+
+Solange kein eigener E-Mail-Versand eingerichtet ist, gehen auch die [E-Mails rund um den Zugang](zugang.md) über den Systemversand: Einladungen, Links für ein neues Passwort und Sicherheitshinweise. Fehlt beides, bekommst du die Links weiter unter **Einstellungen → Sicherheit** zum Kopieren.
 
 Binde die Datei bei Compose als [Secret](#secrets-als-dateien) ein. Bei Podman aktiviere die Zeile für `haben-system-smtp` in `haben-app.container` und setze `HABEN_SYSTEM_SMTP_URL_FILE=/run/secrets/system-smtp`.
 

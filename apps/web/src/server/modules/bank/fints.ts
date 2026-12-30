@@ -21,7 +21,7 @@ import { bankkontoAnlegen, kennungSql, kontoKennung } from "./fints-karte.ts";
 import { fintsProduktOderFehler } from "./fints-produkt.ts";
 import { fintsAdresseErlaubt, fintsAdressePruefen } from "./openbuch/fints-adresse.ts";
 import { zugangsmeldung } from "./openbuch/fints-ziel.ts";
-import { sicherheitMailen, sicherheitSchreiben } from "./openbuch/sicherheitsmeldung.ts";
+import { sicherheitSchreiben } from "./openbuch/sicherheitsmeldung.ts";
 import { type FintsSchritt, imDialog, mitTan, vorgangMerken, vorgaengeBeenden } from "./fints-vorgang.ts";
 import { abzurufendeKonten, kontenOhneAbruf } from "./konto-stilllegen.ts";
 import {
@@ -268,7 +268,7 @@ async function speichern(v: Verbindung, { fremdwaehrung, ohneIban }: ReturnType<
   const info = v.client.config.bankingInformation;
   const bankName = (info.bpd?.bankName || `Bank ${v.zugang.blz}`).slice(0, 100);
   const neu: string[] = [];
-  const { id, accounts, beenden, abgewaehlt, meldung } = await withActor(v.actor, async (tx) => {
+  const { id, accounts, beenden, abgewaehlt } = await withActor(v.actor, async (tx) => {
     await verbindungenSperren(tx);
     const alle = await tx.select().from(schema.fintsConnections);
     const bisher = alle.find((o) => o.bankCode === v.zugang.blz && o.login === v.zugang.benutzer);
@@ -321,9 +321,8 @@ async function speichern(v: Verbindung, { fremdwaehrung, ohneIban }: ReturnType<
     // Schon hier: Der Abruf danach kann an einer TAN hängen bleiben
     await verwaisteVormerkungenLoeschen(tx);
     await uebernommeneVormerkungenLoeschen(tx, accounts, bisher?.accounts ?? []);
-    return { id: row!.id, accounts, beenden, abgewaehlt: abgewaehlt.map((a) => a.name), meldung };
+    return { id: row!.id, accounts, beenden, abgewaehlt: abgewaehlt.map((a) => a.name) };
   });
-  if (meldung) sicherheitMailen(v.actor, meldung);
   // Ein Abruf, der noch auf eine Freigabe wartet, gilt dem alten Zugang; er sperrte „Jetzt abrufen“ sonst bis zu zehn Minuten
   vorgaengeBeenden(id);
   // Auch neben einem Abruf mit dem alten Zugang: An dessen Sperre soll „Zugang ändern“ nicht scheitern

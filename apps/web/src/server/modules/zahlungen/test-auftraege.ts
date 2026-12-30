@@ -1,7 +1,6 @@
 import { addDays, targetTagAb } from "@haben/core";
 import { type FintsTestbankOptionen, startFintsTestbank } from "@haben/import/fints-testbank";
 import { setupTestDb } from "../../test-db.ts";
-import { mitKontierung } from "../belege/test-kontierung.ts";
 import type { Dauerauftragsliste, Zahlungsschritt } from "./index.ts";
 import { auswahlAus } from "./test-auswahl.ts";
 
@@ -98,29 +97,17 @@ export async function auftragsumgebung() {
     },
     /** Gebuchter Beleg über 119,00 €, der Lieferant hat eine IBAN */
     gebuchterBeleg: async (invoiceNumber = "DL-17"): Promise<{ id: string; kontakt: string }> => {
-      const { createContact } = await import("../stammdaten/contacts.ts");
-      const documents = await import("../belege/documents.ts");
+      const { createContact } = await import("../stammdaten/index.ts");
+      const documents = await import("../belege/index.ts");
       const leer = { kundennummer: "", strasse: "", plz: "", ort: "", land: "DE", email: "", ustId: "", leitwegId: "", defaultFormat: null };
       const kontakt = await createContact(ACTOR, { ...leer, name: "Druckerei Lohse", iban: ANNA, isCustomer: false, isSupplier: true });
       const { id } = await documents.uploadDocument(ACTOR, { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ++belege]), filename: "beleg.jpg" });
-      await documents.updateDocument(
-        ACTOR,
-        id,
-        mitKontierung({
-          supplierName: "Druckerei Lohse",
-          supplierUstId: "",
-          supplierContactId: kontakt.id,
-          invoiceNumber,
-          documentDate: "2026-09-10",
-          dueDate: "2026-09-24",
-          category: "buero",
-          payment: "bank",
-          note: "",
-          currency: "EUR",
-          exchangeRate: null,
-          amounts: [{ taxRate: 1900, net: 10_000, tax: 1_900 }],
-        }),
-      );
+      const angaben = {
+        ...{ supplierName: "Druckerei Lohse", supplierUstId: "", supplierContactId: kontakt.id, invoiceNumber, documentDate: "2026-09-10" },
+        ...{ dueDate: "2026-09-24", payment: "bank", note: "", amounts: [] },
+        positions: [{ category: "buero", taxRate: 1900, net: 10_000, description: "" }],
+      };
+      await documents.updateDocument(ACTOR, id, angaben as unknown as Parameters<typeof documents.updateDocument>[2]);
       await documents.bookDocument(ACTOR, id);
       return { id, kontakt: kontakt.id };
     },

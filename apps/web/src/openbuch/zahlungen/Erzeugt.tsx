@@ -16,6 +16,7 @@ import { useAction } from "../../lib/use-action.ts";
 import { type getErzeugt, vermerkeAusfuehrungFn } from "../../server/functions/zahlungen.ts";
 import type { UeberweisungPosten } from "../../server/modules/zahlungen/index.ts";
 import { ART_TEXT, ARTEN, nochmalUeber, standText, type Vermerk, vermerke } from "./art.ts";
+import { BelegLink } from "./BelegLink.tsx";
 import { UeberweisungenKopf } from "./Kopf.tsx";
 import { UeberweisungDialog, type UeberweisungEingabe } from "./UeberweisungDialog.tsx";
 import { UmbuchungDialog, type UmbuchungEingabe } from "./UmbuchungDialog.tsx";
@@ -186,13 +187,7 @@ function PostenZeile({ posten: p, aktionen }: { posten: UeberweisungPosten; akti
     <div className="table-row zahlung-erzeugt-cols">
       <div className="small">{formatDate(p.ausfuehrung)}</div>
       <div className="zahlung-wer">
-        {p.documentId ? (
-          <Link to="/belege/$id" params={{ id: p.documentId }} className="ellipsis">
-            {p.empfaenger}
-          </Link>
-        ) : (
-          <span className="ellipsis">{p.empfaenger}</span>
-        )}
+        <BelegLink id={p.documentId ?? undefined}>{p.empfaenger}</BelegLink>
         <span className="small muted ellipsis">{p.zweck || ART_TEXT[p.art]}</span>
         <span className="small mono">{groupedIban(p.iban)}</span>
         {p.notiz && <span className="small muted">Notiz: {p.notiz}</span>}

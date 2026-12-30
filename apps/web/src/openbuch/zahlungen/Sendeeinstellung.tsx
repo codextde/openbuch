@@ -75,7 +75,7 @@ export function Sendeeinstellung({ data, ich }: { data: Data; ich: string }) {
                 label="Zweite Person ab Betrag in € (optional)"
                 hint={
                   data.personen < 2
-                    ? "Braucht einen zweiten Zugang mit der Rolle Inhaber."
+                    ? "Braucht einen zweiten Zugang, der senden darf."
                     : "Ab dieser Summe sendet jemand anderes als die Person, die den Auftrag angelegt hat. Es zählt, was eine Person in 24 Stunden anlegt; Daueraufträge immer. Anheben oder aufheben geht nur mit Zustimmung eines zweiten Inhabers. Leer: nie."
                 }
                 error={error("grenze")}
@@ -94,7 +94,8 @@ export function Sendeeinstellung({ data, ich }: { data: Data; ich: string }) {
                 )}
               </Field>
               <p className="small muted" style={{ margin: 0 }}>
-                Senden darf nur, wer die Rolle Inhaber hat und sich in den letzten 15 Minuten angemeldet hat. Was deine Bank annimmt, steht unter{" "}
+                Senden dürfen Inhaber und wer das Recht „Überweisungen und Lastschriften“ zum Bearbeiten hat, jeweils bis 15 Minuten nach der Anmeldung. Was
+                deine Bank annimmt, steht unter{" "}
                 <Link to="/einstellungen" search={{ bereich: "bank" }}>
                   Einstellungen › Bank
                 </Link>

@@ -3,7 +3,6 @@ import { z } from "zod/mini";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { textInAdresse } from "../../lib/text-in-adresse.ts";
 import { Vorbereitet } from "../../openbuch/zahlungen/Vorbereitet.tsx";
-import { getSicherheitsmeldungen } from "../../server/functions/sicherheitsmeldungen.ts";
 import { getVorbereitet } from "../../server/functions/zahlungen.ts";
 import { getSenden } from "../../server/functions/zahlungsauftraege.ts";
 import styles from "../../styles/zahlungen.css?url";
@@ -17,8 +16,8 @@ const searchSchema = z.object({
 export const Route = createFileRoute("/_app/ueberweisungen")({
   validateSearch: searchSchema,
   loader: async () => {
-    const [vorbereitet, senden, sicherheit] = await Promise.all([getVorbereitet(), getSenden(), getSicherheitsmeldungen()]);
-    return { ...vorbereitet, senden, sicherheit };
+    const [vorbereitet, senden] = await Promise.all([getVorbereitet(), getSenden()]);
+    return { ...vorbereitet, senden };
   },
   head: () => ({ meta: [{ title: tabTitel("Überweisungen") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: VorbereitetSeite,

@@ -20,7 +20,7 @@ Unter den Karten eines Kontakts steht eingeklappt der Abschnitt **Notizen und Ve
 
     Frühere Fassungen und gelöschte Notizen bleiben im [Änderungsprotokoll](buchhaltung-unveraenderbar.md#änderungsprotokoll) in der Datenbank, Haben zeigt sie nicht an.
 - **Suchen:** Die [Schnellsuche](suche.md) und die Kontaktliste finden einen Kontakt ab drei Zeichen auch über den Text seiner Notizen. Der Treffer der Schnellsuche nennt die Stelle und öffnet den Abschnitt.
-- **Wer sie sieht:** in Haben nur der Inhaber, nicht die [Steuerberatung](steuerberatung.md).
+- **Wer sie sieht:** in Haben nur Inhaber und wem du das [Recht an Kontakten](rechte.md) gibst, die [Steuerberatung](steuerberatung.md) ab Werk nicht.
 
     Im Änderungsprotokoll des [Jahresarchivs](exporte-jahresarchiv.md#jahresexport) steht, dass sich eine Notiz geändert hat, nicht ihr Text. Notizen stehen auf keinem Beleg.
 - **Ausnahme sevDesk:** Der Verlauf aus sevDesk liegt im Wortlaut im Jahresarchiv (`sevdesk/verlauf.csv`, `sevdesk/kontaktnotizen.txt`, `protokoll/audit.csv`), also auch die Notizen von dort. Das Archiv kann die Steuerberatung herunterladen.
@@ -40,7 +40,7 @@ In der Karte **Unterlagen** neben dem Formular legst du ab, was zu keinem Beleg 
 
     In älteren [Backups](installation-backup.md) bleibt sie, bis diese ablaufen.
 - **Aufbewahrung:** Für Verträge und Geschäftsbriefe gelten mindestens sechs Jahre ab Jahresende, für Buchungsbelege acht, und länger, solange sie für eine offene Steuer zählen ([§ 147 AO](https://www.gesetze-im-internet.de/ao_1977/__147.html), [Fristen](exporte-aufbewahrung.md#aufbewahrung)). Haben prüft das hier nicht.
-- **Wer sie sieht:** in Haben nur Inhaber, nicht die [Steuerberatung](steuerberatung.md) und nicht Zugänge für Angebote und Rechnungen. Unterlagen gehen mit keiner E-Mail hinaus.
+- **Wer sie sieht:** in Haben nur Inhaber und wem du das [Recht an Kontakten](rechte.md) gibst, ab Werk weder die [Steuerberatung](steuerberatung.md) noch Zugänge für Angebote und Rechnungen. Unterlagen gehen mit keiner E-Mail hinaus.
 - **Änderungsprotokoll:** Hochladen, Ändern und Löschen stehen im [Änderungsprotokoll](buchhaltung-unveraenderbar.md#änderungsprotokoll), auch Bezeichnung und Dateiname einer gelöschten Unterlage.
 
     Im [Jahresarchiv](exporte-jahresarchiv.md#jahresexport) stehen dazu Zeitpunkt, Benutzer, Kontakt, Datum und Dateityp, aber weder Bezeichnung noch Dateiname; die Dateien liegen nicht darin.

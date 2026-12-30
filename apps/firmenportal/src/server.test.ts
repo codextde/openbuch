@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { parsePortalFirmen } from "@haben/core";
 import { startTestProvider, type TestIdentity, type TestProvider } from "../../web/src/server/sso-test-provider.ts";
 import { ladeKonfiguration, type PortalConfig } from "./env.ts";
 import { cacheLeeren } from "./oidc.ts";
@@ -7,7 +8,7 @@ import { ABLAUF_COOKIE, ABMELDE_COOKIE, auswahlAus, listenAbdruck, SITZUNG_COOKI
 
 /*
  * Firmenportal (#504, Stufe 2) gegen einen echten OIDC-Anbieter auf Loopback (sso-test-provider.ts): Anmeldung, Callback,
- * Auswahl der Firmen nur aus den Inhaber-Gruppen, Ablehnungen und manipulierte Cookies.
+ * Auswahl der Firmen nur aus ihren Gruppen, Ablehnungen und manipulierte Cookies.
  */
 
 const PORTAL = "http://localhost:3116";
@@ -107,6 +108,16 @@ describe("Anmeldung", () => {
     ]);
     expect(seite).not.toContain("Atelier West");
     expect(seite).toContain("Angemeldet als inhaberin@example.de");
+  });
+
+  it("zeigt der Steuerberatung jede Firma, die ihre Gruppe nennt, auch wenn mehrere dieselbe nennen", async () => {
+    const mitKanzlei = "haben-sued-inhaber|||kanzlei-weber;Studio Nord|https://nord.example.de|haben-nord-inhaber|#1D4ED8||kanzlei-weber";
+    const geladen = parsePortalFirmen(`Werkstatt Süd|https://sued.example.de|${mitKanzlei};Atelier West|https://west.example.de|haben-west-inhaber`);
+    if ("fehler" in geladen) throw new Error(geladen.fehler);
+    config = { ...config, firmen: geladen.firmen };
+    const { handler, cookies } = await anmelden({ sub: "k", email: "weber@example.de", groups: ["kanzlei-weber", "haben-west-steuerberatung"] });
+    const seite = await (await handler(anfrage("/", cookies))).text();
+    expect(firmenAuf(seite).map(([name]) => name)).toEqual(["Studio Nord", "Werkstatt Süd"]);
   });
 
   it("escapt den Namen der Person", async () => {
@@ -286,7 +297,7 @@ describe("Sitzung", () => {
   it("zeigt mit leerer Liste den Hinweis statt immer neu anzumelden", async () => {
     config = { ...config, firmen: [] };
     const { handler, cookies } = await anmelden({ sub: "i", email: "i@example.de", groups: ["haben-nord-inhaber"] });
-    expect(await (await handler(anfrage("/", cookies))).text()).toContain("Du bist in keiner Firma als Inhaber eingetragen.");
+    expect(await (await handler(anfrage("/", cookies))).text()).toContain("Du bist in keiner Firma als Inhaber oder Steuerberatung eingetragen.");
   });
 
   // Rückmeldung in #1006: Abmelden mit id_token_hint und post_logout_redirect_uri (OpenID Connect RP-Initiated Logout

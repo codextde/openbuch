@@ -13,7 +13,6 @@ import { nachPruefung } from "../../lib/felder-pruefen.ts";
 import { meldungMitFokus } from "../../lib/fokus-woanders.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { erzeugeUeberweisungenFn, getGirocode, type getVorbereitet, loescheVorbereiteteFn, vermerkeUeberwiesenFn } from "../../server/functions/zahlungen.ts";
-import type { getSicherheitsmeldungen } from "../../server/functions/sicherheitsmeldungen.ts";
 import type { getSenden } from "../../server/functions/zahlungsauftraege.ts";
 import type { AuftragPosten, Zahlungsgirocode, Zahlungszeile } from "../../server/modules/zahlungen/index.ts";
 import { BelegbetragDialog } from "./BelegbetragDialog.tsx";
@@ -23,17 +22,13 @@ import { ErzeugteDateien } from "./ErzeugteDateien.tsx";
 import { GirocodeDialog } from "./Girocode.tsx";
 import { UeberweisungenKopf } from "./Kopf.tsx";
 import { SendenDialog, type Sendeauswahl } from "./SendenDialog.tsx";
-import { Sicherheitsmeldungen } from "./Sicherheitsmeldungen.tsx";
 import { LEERE_UEBERWEISUNG, UeberweisungDialog, type UeberweisungEingabe } from "./UeberweisungDialog.tsx";
 import { UmbuchungDialog, type UmbuchungEingabe } from "./UmbuchungDialog.tsx";
 import { VorbereitetFilter, type VorbereitetSuche, gefiltert } from "./VorbereitetFilter.tsx";
 import { VorlageDialog, vorlageAus } from "./VorlageDialog.tsx";
 import { ZahlungZeile } from "./ZahlungZeile.tsx";
 
-type Data = Awaited<ReturnType<typeof getVorbereitet>> & {
-  senden: Awaited<ReturnType<typeof getSenden>>;
-  sicherheit: Awaited<ReturnType<typeof getSicherheitsmeldungen>>;
-};
+type Data = Awaited<ReturnType<typeof getVorbereitet>> & { senden: Awaited<ReturnType<typeof getSenden>> };
 
 type Dialog =
   | { art: "frei"; vorgabe: UeberweisungEingabe }
@@ -94,7 +89,6 @@ export function Vorbereitet({ data, filter }: { data: Data; filter: VorbereitetS
           Überweisung hilft ihm dabei.
         </p>
       </div>
-      <Sicherheitsmeldungen meldungen={data.sicherheit} />
       <NoticeBanner notice={fehler ?? notice} />
       {data.senden.offen > 0 && (
         <div className="banner banner-warn">
@@ -288,8 +282,8 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
       </label>
       {data.zeilen.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
-          Nichts zu überweisen. Hier stehen offene <Link to="/belege">Belege</Link>, die per Bank zu bezahlen sind, festgeschriebene Löhne, Steuern, die du{" "}
-          <Link to="/ueberweisungen/einstellungen">überweist</Link>, und was du oben vorbereitest.
+          Nichts zu überweisen. Hier stehen offene <Link to="/belege">Belege</Link>, die per Bank zu bezahlen sind, festgeschriebene Löhne, Steuern, für die
+          unter „Einstellungen“ Überweisung gewählt ist, und was du oben vorbereitest.
         </p>
       ) : (
         <>

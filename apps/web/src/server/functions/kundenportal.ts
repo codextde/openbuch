@@ -31,6 +31,7 @@ import {
 import { loadMailSettings } from "../modules/mail/index.ts";
 import { getQuote } from "../modules/rechnungen/index.ts";
 import { loadCompany } from "../modules/stammdaten/index.ts";
+import { verlangeRecht } from "../rechte/konto.ts";
 import { formDateien } from "../teil-upload.ts";
 
 /** Öffentlich für /k/<token>: ohne das Cookie des Links für jedes Token dieselbe Antwort, ohne in der Datenbank nach ihm zu suchen */
@@ -88,7 +89,11 @@ export const getKundenlinks = createServerFn({ method: "GET" })
 export const createKundenlink = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(linkZiel)
-  .handler(({ data, context }) => createLink(context.user.id, data));
+  .handler(({ data, context }) => {
+    // Wie der Versand per E-Mail: Rechnungen und Mahnungen gehen nur mit diesem Recht an den Kunden
+    if (data.kind === "rechnung" || data.kind === "mahnung") verlangeRecht(context.user, "festschreiben");
+    return createLink(context.user.id, data);
+  });
 
 export const withdrawKundenlink = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

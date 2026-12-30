@@ -1,6 +1,7 @@
 import type { Cents, JournalKennzahl, VatPeriod } from "@haben/core";
 import { inArray } from "drizzle-orm";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
+import { buchungstext } from "../../rechte/sicht.ts";
 import { kennzahlenJeBuchung } from "./journal-je-buchung.ts";
 
 /** Buchung ohne Rechnung, Beleg, Bankumsatz oder Kasse dahinter, die eine Kennzahl trägt */
@@ -53,7 +54,7 @@ export async function freieQuellen(period: VatPeriod, q: Db | Tx = db): Promise<
     Object.entries(KENNZAHLEN).flatMap(([kz, { base, tax }]) => {
       const quellen = buchungen.flatMap((b): FreieQuelle[] => {
         const betrag = { base: base ? b.kennzahlen[base] : 0, tax: tax ? b.kennzahlen[tax] : 0 };
-        return betrag.base === 0 && betrag.tax === 0 ? [] : [{ type: "frei", entryId: b.id, date: b.tag, text: text.get(b.id) ?? "", ...betrag }];
+        return betrag.base === 0 && betrag.tax === 0 ? [] : [{ type: "frei", entryId: b.id, date: b.tag, text: buchungstext(text.get(b.id) ?? ""), ...betrag }];
       });
       return quellen.length > 0 ? [[kz, quellen]] : [];
     }),

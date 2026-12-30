@@ -2,6 +2,7 @@ import { datumDeutsch } from "@haben/core";
 import { formatEuro, monthsOfPeriod, verprobeBuchung, type Cents, type JournalZeile, type Kontenrahmen, type VatPeriod, type Versteuerung } from "@haben/core";
 import { and, eq, gte, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { buchungstext } from "../../rechte/sicht.ts";
 import { invoiceTaxReader } from "../rechnungen/index.ts";
 import { belegAusAlterVersion, belegeWieHeute, zahlungenWieHeute } from "../umsatzsteuer/index.ts";
 
@@ -77,7 +78,7 @@ export async function journalBuchungen(from: string, to: string, q: Db | Tx = db
       buchung = {
         id: r.id,
         date: r.date,
-        description: r.description,
+        description: buchungstext(r.description),
         month: Number(r.month),
         kontenrahmen: r.kontenrahmen as Kontenrahmen,
         sourceType: r.sourceType,

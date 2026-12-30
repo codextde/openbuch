@@ -4,7 +4,11 @@ import { z } from "zod";
 import { invitationHash } from "./anmeldung.ts";
 import { withActor } from "./db/actor.ts";
 import { db, schema, type Db, type Tx } from "./db/index.ts";
+import { UserError } from "./errors.ts";
+import { alleLinksVerfallenLassen } from "./konto-link-verfall.ts";
+import { verlangeNeuesPasswort } from "./passwort-pruefung.ts";
 import { ssoOnly } from "./sso-policy.ts";
+import { vertrauenBeenden } from "./vertrauter-browser.ts";
 import { PASSWORT_LINK_UNGUELTIG, PASSWORT_MAX, PASSWORT_MIN } from "../lib/passwort.ts";
 
 /*
@@ -38,7 +42,13 @@ const usable = (token: string) =>
 export async function openPasswordLink(token: string, q: Db | Tx = db) {
   if (!token) return null;
   const [row] = await q
-    .select({ id: schema.passwordResetLinks.id, userId: schema.user.id, email: schema.user.email, expiresAt: schema.passwordResetLinks.expiresAt })
+    .select({
+      id: schema.passwordResetLinks.id,
+      userId: schema.user.id,
+      name: schema.user.name,
+      email: schema.user.email,
+      expiresAt: schema.passwordResetLinks.expiresAt,
+    })
     .from(schema.passwordResetLinks)
     .innerJoin(schema.user, eq(schema.user.id, schema.passwordResetLinks.userId))
     .where(usable(token));
@@ -56,6 +66,7 @@ export async function redeemPasswordLink(token: string, password: string): Promi
   // Erst den Link prüfen, dann hashen: Ein falsches Token kostet so keine Rechenzeit für scrypt
   const link = await openPasswordLink(token);
   if (!link) return false;
+  await verlangeNeuesPasswort(password, [link.name, link.email]);
   const hash = await hashPassword(password);
   return withActor(link.userId, async (tx) => {
     await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, link.userId)).for("update");
@@ -69,13 +80,15 @@ export async function redeemPasswordLink(token: string, password: string): Promi
     await setCredentialPassword(tx, link.userId, hash);
     await tx.update(schema.user).set({ passwordLoginDisabledAt: null }).where(eq(schema.user.id, link.userId));
     await tx.delete(schema.session).where(eq(schema.session.userId, link.userId));
+    await vertrauenBeenden(tx, link.userId);
+    await alleLinksVerfallenLassen(tx, link.userId);
     await tx.insert(schema.passwordChanges).values({ userId: link.userId });
     return true;
   });
 }
 
 /** Passwort des Kontos wie Better Auth im Eintrag „credential“; jeder lokale Zugang hat ihn seit der Einladung */
-async function setCredentialPassword(tx: Tx, userId: string, hash: string): Promise<void> {
+export async function setCredentialPassword(tx: Tx, userId: string, hash: string): Promise<void> {
   const updated = await tx
     .update(schema.account)
     .set({ password: hash, updatedAt: new Date() })
@@ -85,8 +98,11 @@ async function setCredentialPassword(tx: Tx, userId: string, hash: string): Prom
   if (updated.length === 0) throw new Error("Zugang ohne Eintrag für das Passwort");
 }
 
-/** POST auf PASSWORT_LINK_PFAD mit `{ token, password }` von der Seite /passwort-neu/<token>, ohne Anmeldung; die Antwort sagt nur, ob es geklappt hat */
-export async function passwordLinkRequest(request: Request): Promise<Response> {
+/**
+ * POST auf PASSWORT_LINK_PFAD mit `{ token, password }` von der Seite /passwort-neu/<token>, ohne Anmeldung; die Antwort sagt nur, ob es geklappt hat.
+ * `perMail` löst Links aus „Passwort vergessen?“ ein (konto-link.ts).
+ */
+export async function passwordLinkRequest(request: Request, perMail: typeof redeemPasswordLink = async () => false): Promise<Response> {
   const headers = { "cache-control": "no-store" };
   if (ssoOnly()) return Response.json({ message: "Im SSO-Modus gibt es in Haben kein Passwort." }, { status: 403, headers });
   const parsed = body.safeParse(await request.json().catch(() => null));
@@ -94,7 +110,12 @@ export async function passwordLinkRequest(request: Request): Promise<Response> {
     const message = parsed.error.issues.find((issue) => issue.path[0] === "password")?.message ?? "Ungültige Anfrage.";
     return Response.json({ message }, { status: 400, headers });
   }
-  if (!(await redeemPasswordLink(parsed.data.token, parsed.data.password)))
-    return Response.json({ message: PASSWORT_LINK_UNGUELTIG }, { status: 400, headers });
-  return Response.json({ ok: true }, { headers });
+  const { token, password } = parsed.data;
+  try {
+    if ((await redeemPasswordLink(token, password)) || (await perMail(token, password))) return Response.json({ ok: true }, { headers });
+  } catch (error) {
+    if (error instanceof UserError) return Response.json({ message: error.message }, { status: 400, headers });
+    throw error;
+  }
+  return Response.json({ message: PASSWORT_LINK_UNGUELTIG }, { status: 400, headers });
 }

@@ -1,8 +1,9 @@
-import { desc, inArray, sql } from "drizzle-orm";
+import { and, desc, inArray, notLike, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { zahlungErledigt } from "../../db/openbuch/zahlungen.ts";
+import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 /*
@@ -35,7 +36,7 @@ export const erledigteZahlungen = () => {
   return db
     .select({ schluessel: e.schluessel, titel: e.titel, untertitel: e.untertitel, betrag: e.betrag, createdAt: e.createdAt })
     .from(e)
-    .where(geltend)
+    .where(sichtDerAnfrage()("lohn") ? geltend : and(geltend, notLike(e.schluessel, "lohn:%")))
     .orderBy(desc(e.createdAt))
     .limit(20);
 };

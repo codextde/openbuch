@@ -18,6 +18,7 @@ export function Postenliste({ posten }: { posten: readonly AuftragPosten[] }) {
           <span className="num">{formatEuro(p.betrag)}</span>
           <span className="small mono">{groupedIban(p.iban)}</span>
           {p.zweck && <span className="small muted">{p.zweck}</span>}
+          {p.vorbereitetVon && <span className="small muted">Vorbereitet von {p.vorbereitetVon}</span>}
           {p.hinweise.map((hinweis) => (
             <span key={hinweis} className="small zahlung-posten-hinweis" role="note">
               {hinweis}

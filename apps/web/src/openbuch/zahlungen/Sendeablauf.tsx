@@ -125,7 +125,7 @@ function Ergebnisanzeige({ kopf, ablauf, onFertig }: { kopf: ReactNode; ablauf: 
       )}
       {ergebnis?.abgleich && <Namensabgleich abgleich={ergebnis.abgleich} />}
       {!ergebnis && zweite && (
-        <div className="banner banner-info">Diesen Auftrag gibt eine zweite Person mit der Rolle Inhaber frei. Sie findet ihn unter „An die Bank“.</div>
+        <div className="banner banner-info">Diesen Auftrag gibt eine zweite Person frei, die senden darf. Sie findet ihn unter „An die Bank“.</div>
       )}
       {!ergebnis && bank.notice && (
         <div className="banner banner-danger" role="alert">
@@ -157,7 +157,7 @@ export function Auftragskopf({ auftrag: a, titel }: { auftrag: AuftragZeile; tit
       </div>
       <span className="small muted">
         {a.kontoName} · {a.plan ? dauerText(a.plan) : `Ausführung ${formatDate(a.ausfuehrung)}`}
-        {a.erstelltVon && ` · angelegt von ${a.erstelltVon}`}
+        {a.erstelltVon && ` · vorbereitet von ${a.erstelltVon}`}
       </span>
       {a.ohneAbgleich && (
         <span className="small zahlung-posten-hinweis" role="note">

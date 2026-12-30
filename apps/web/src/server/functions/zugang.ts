@@ -1,23 +1,27 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { openInvitation } from "../anmeldung.ts";
+import { offenerKontoLink } from "../konto-link.ts";
 import { openPasswordLink } from "../passwort-link.ts";
+import { prueftOnline, setzeOnlinePruefung } from "../passwort-pruefung.ts";
 import { env } from "../env.ts";
 import { requireFreshLogin } from "../frische-anmeldung.ts";
 import { archivJahre } from "../modules/archiv/index.ts";
+import { einladungSchema, ladeEin, postBereit } from "../modules/konto/index.ts";
 import {
+  aendereRechte,
   allowPasswordLogin,
   changesSinceLastVisit,
-  createInvitation,
   createPasswordLink,
   EINLADUNG_GUELTIG_STUNDEN,
-  invitationInputSchema,
   listAccounts,
   listInvitations,
   listSsoAccounts,
   lockAccount,
   openPasswordLinks,
   PASSWORT_LINK_GUELTIG_STUNDEN,
+  rechteInputSchema,
+  rechteUebersicht,
   removeAccount,
   requireFreshForOwner,
   revokeInvitation,
@@ -34,28 +38,38 @@ import { ssoOnly } from "../sso-policy.ts";
 export const getZugaenge = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
-    if (ssoOnly()) return { mode: "sso" as const, ssoAccounts: await listSsoAccounts(env().OIDC_ISSUER!) };
-    const [accounts, invitations, passwordLinks] = await Promise.all([listAccounts(), listInvitations(), openPasswordLinks()]);
+    if (ssoOnly()) return { mode: "sso" as const, ssoAccounts: await listSsoAccounts(env().OIDC_ISSUER!), rechte: await rechteUebersicht() };
+    const [accounts, invitations, passwordLinks, rechte, post, passwortOnline] = await Promise.all([
+      listAccounts(),
+      listInvitations(),
+      openPasswordLinks(),
+      rechteUebersicht(),
+      postBereit(),
+      prueftOnline(),
+    ]);
     return {
       mode: "lokal" as const,
       accounts,
       invitations,
       passwordLinks,
+      rechte,
       gueltigStunden: EINLADUNG_GUELTIG_STUNDEN,
       linkGueltigStunden: PASSWORT_LINK_GUELTIG_STUNDEN,
+      /** Einladungen lassen sich per E-Mail senden */
+      post,
+      passwortOnline,
     };
   });
 
 const baseUrl = () => env().BETTER_AUTH_URL.replace(/\/$/, "");
 
-/** Neue Einladung mit ihrer Rolle; der Link kommt nur in dieser Antwort vor */
+/** Neue Einladung mit ihrer Rolle, auf Wunsch gleich per E-Mail; der Link kommt nur in dieser Antwort vor */
 export const createInvitationFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(invitationInputSchema)
+  .validator(einladungSchema)
   .handler(async ({ data, context }) => {
     requireFreshLogin(context.user.signedInAt, "Einladungen erzeugst du");
-    const { token, expiresAt } = await createInvitation(context.user.id, data);
-    return { url: `${baseUrl()}/einladung/${token}`, expiresAt };
+    return ladeEin(context.user.id, data);
   });
 
 export const revokeInvitationFn = createServerFn({ method: "POST" })
@@ -99,6 +113,21 @@ export const changeAccountFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Neue Passwörter auch bei Have I Been Pwned nachschlagen */
+export const setPasswortOnlineFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.boolean())
+  .handler(async ({ data, context }) => {
+    await setzeOnlinePruefung(context.user.id, data);
+    return { ok: true };
+  });
+
+/** Rolle und Rechte eines anderen Zugangs ändern; seine Sitzungen enden dabei */
+export const changeRightsFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(rechteInputSchema)
+  .handler(({ data, context }) => aendereRechte(context.user, data));
+
 /**
  * Öffentlich für die Seite /einladung/<token>: ob der Link noch gilt, ohne etwas zu verändern. Im SSO-Modus gibt es
  * keine Einladungen; ob der Link je galt, verrät die Antwort dann nicht.
@@ -109,7 +138,13 @@ export const checkInvitation = createServerFn({ method: "GET" })
     if (ssoOnly()) return { valid: false as const, unavailable: true as const };
     const invitation = await openInvitation(data);
     return invitation
-      ? { valid: true as const, role: invitation.role, label: invitation.label, expiresAt: invitation.expiresAt }
+      ? {
+          valid: true as const,
+          role: invitation.role,
+          label: invitation.label,
+          expiresAt: invitation.expiresAt,
+          bearbeitet: invitation.bearbeitet,
+        }
       : { valid: false as const, unavailable: false as const };
   });
 
@@ -121,7 +156,8 @@ export const checkPasswordLink = createServerFn({ method: "GET" })
   .validator(z.string().max(200))
   .handler(async ({ data }) => {
     if (ssoOnly()) return { valid: false as const, unavailable: true as const };
-    const link = await openPasswordLink(data);
+    const perMail = await offenerKontoLink(data);
+    const link = (await openPasswordLink(data)) ?? (perMail?.art === "passwort" ? { email: perMail.anmeldeadresse, expiresAt: perMail.expiresAt } : null);
     return link ? { valid: true as const, email: link.email, expiresAt: link.expiresAt } : { valid: false as const, unavailable: false as const };
   });
 

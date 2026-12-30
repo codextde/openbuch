@@ -32,7 +32,7 @@ const schema = z.object({
   /** Öffentliche Adresse des Firmenportals */
   PORTAL_URL: z.string().refine((value) => parseOrigin(value) !== null, "nur https://domain ohne Pfad, Query und Zugangsdaten (http nur für localhost)"),
   PORTAL_SECRET: z.string().min(32, "mindestens 32 Zeichen, etwa aus openssl rand -base64 32"),
-  /** Name|https://adresse|inhaber-gruppe[|farbe|logo] je Firma, getrennt durch ; (parsePortalFirmen) */
+  /** Name|https://adresse|inhaber-gruppe[|farbe|logo|gruppe-der-steuerberatung] je Firma, getrennt durch ; (parsePortalFirmen) */
   PORTAL_FIRMEN: z.string().default(""),
   /** Datei mit einer Firma je Zeile statt PORTAL_FIRMEN, ohne Neustart änderbar (#1284) */
   PORTAL_FIRMEN_FILE: z.string().optional(),

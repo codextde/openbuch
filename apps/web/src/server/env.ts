@@ -75,6 +75,7 @@ export const envSchema = z
     OIDC_GROUP_INHABER: z.string().optional().meta({ ebene: "instanz", benoetigt: SSO, description: "Gruppe mit Inhaberrechten." }),
     OIDC_GROUP_STEUERBERATUNG: z.string().optional().meta({ ebene: "instanz", benoetigt: SSO, description: "Eigene Gruppe für den Lesezugang." }),
     OIDC_GROUP_VERTRIEB: z.string().optional().meta({ ebene: "instanz", benoetigt: SSO, description: "Optionale Gruppe für Angebote und Rechnungsentwürfe." }),
+    OIDC_GROUP_RECHTE: z.string().optional().meta({ ebene: "instanz", benoetigt: SSO, description: "Für Mitarbeiter: firma-buero=buero,firma-lohn=lohn." }),
     BETTER_AUTH_SECRET: z.string(pflicht("BETTER_AUTH_SECRET", "AUTH_SECRET")).min(32).meta({
       ebene: "auto",
       geheim: true,
@@ -214,8 +215,7 @@ export const envSchema = z
       .regex(FINTS_PRODUKT_FORM, "FINTS_PRODUKT_ID: die Registrierungsnummer der Deutschen Kreditwirtschaft, bis 25 Buchstaben und Ziffern")
       .optional()
       .meta({ ebene: "betreiber", description: "Eigene FinTS-Registrierungsnummer der Deutschen Kreditwirtschaft. Sie hat Vorrang vor der Nummer im Image." }),
-    // Nur Tests: erlaubt die nachgebaute Bank auf dem eigenen Rechner (http://127.0.0.1)
-    FINTS_LOKALE_TESTBANK: schalter.meta({ intern: true }),
+    FINTS_LOKALE_TESTBANK: schalter.meta({ intern: true }), // Nur Tests: erlaubt die nachgebaute Bank unter http://127.0.0.1
     GOOGLE_PLAY_TOKEN_URL: testAdresse,
     GOOGLE_PLAY_STORAGE_URL: testAdresse,
     APP_STORE_CONNECT_URL: testAdresse,

@@ -5,6 +5,7 @@ import { authDatabase, authTransaction } from "./auth-transaction.ts";
 import { schema } from "./db/index.ts";
 import { isRolle } from "../lib/rollen.ts";
 import { confirmSsoSession } from "./sso-callback.ts";
+import { istVertraut } from "./vertrauter-browser.ts";
 
 const forbidden = (message: string) => new APIError("FORBIDDEN", { message });
 type SessionHooks = NonNullable<NonNullable<BetterAuthOptions["databaseHooks"]>["session"]>;
@@ -27,7 +28,10 @@ export function sessionHooks(sso: boolean): SessionHooks {
         // Ein erfolgreich geprüfter Passkey schließt die Anmeldung ab; nur das Passwort benötigt einen zusätzlichen Code.
         // Entscheidung: https://github.com/Speicherstadt/haben/issues/2260#issuecomment-7286945724
         const twoFactorVerified =
-          ctx?.path === "/passkey/verify-authentication" || ctx?.path === "/two-factor/verify-totp" || ctx?.path === "/two-factor/verify-backup-code";
+          ctx?.path === "/passkey/verify-authentication" ||
+          ctx?.path === "/two-factor/verify-totp" ||
+          ctx?.path === "/two-factor/verify-backup-code" ||
+          (ctx?.path === "/sign-in/email" && (await istVertraut(authDatabase(), ctx.headers, session.userId)));
         // Art der Anmeldung (#2280): „Nur mit Passkey anmelden“ schaltet nur eine per Passkey eröffnete Sitzung ein
         return {
           data: {
@@ -51,7 +55,8 @@ export function sessionHooks(sso: boolean): SessionHooks {
           if (user?.enabled && !(session as { twoFactorVerified?: boolean }).twoFactorVerified) return;
         }
         const role = sso ? (session as { ssoRole?: string }).ssoRole : (await accountState(session.userId, authDatabase()))?.role;
-        if (isRolle(role)) await recordLogin(session.userId, role, loginMethod(ctx?.path), authTransaction());
+        const vertraut = ctx?.path === "/sign-in/email" && (session as { twoFactorVerified?: boolean }).twoFactorVerified;
+        if (isRolle(role)) await recordLogin(session.userId, role, vertraut ? "vertrauter-browser" : loginMethod(ctx?.path), authTransaction(), session);
       },
     },
   };

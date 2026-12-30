@@ -28,7 +28,6 @@ export {
   type OffeneSicherheitsmeldung,
   offeneSicherheitsmeldungen,
   sicherheitGelesen,
-  sicherheitMailen,
   sicherheitSchreiben,
   type Sicherheitsmeldung,
 } from "./openbuch/sicherheitsmeldung.ts";

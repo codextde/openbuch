@@ -1,6 +1,7 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { formatCurrency, inCentRange } from "@haben/core";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { useServerFn } from "@tanstack/react-start";
 
 import { z } from "zod/mini";
@@ -81,9 +82,9 @@ function QuotesPage() {
           <h1>Angebote</h1>
         </div>
         <div className="actions">
-          <Link to="/angebote/neu" className="btn btn-primary">
+          <RechtLink to="/angebote/neu" className="btn btn-primary">
             Neues Angebot
-          </Link>
+          </RechtLink>
         </div>
       </div>
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
@@ -106,9 +107,9 @@ function QuotesPage() {
             <p className="muted" style={{ margin: 0 }}>
               Hier stehen die Angebote, die du an Kunden schreibst.
             </p>
-            <Link to="/angebote/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
+            <RechtLink to="/angebote/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
               Neues Angebot
-            </Link>
+            </RechtLink>
           </>
         ) : shown.length === 0 ? (
           <p className="muted" style={{ margin: 0 }}>

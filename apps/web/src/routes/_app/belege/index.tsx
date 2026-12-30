@@ -190,7 +190,7 @@ function DocumentsPage() {
           Keine Rechnung bekommen? <Link to="/belege/ohne-datei">Ausgabe ohne Rechnung erfassen</Link>
         </p>
       )}
-      <PostfachHinweise inbox={inbox} inhaber={inhaber} leer={anzahl.alle === 0} />
+      <PostfachHinweise inbox={inbox} inhaber={user.konto === "inhaber"} leer={anzahl.alle === 0} />
       {anzahl.alle > 0 && (
         <FilterLeiste
           label="Belege filtern"

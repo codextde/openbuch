@@ -1,10 +1,11 @@
 import { formatEuro } from "@haben/core";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, exists, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { openbuchRechte as r } from "../../db/openbuch/rechte.ts";
 import { zahlungsverkehr } from "../../db/openbuch/zahlungsauftraege.ts";
-import { fintsConfigured, sicherheitMailen, sicherheitSchreiben, type Sicherheitsmeldung } from "../bank/index.ts";
+import { fintsConfigured, sicherheitSchreiben, type Sicherheitsmeldung } from "../bank/index.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 /*
@@ -25,14 +26,28 @@ export async function sendeneinstellung(q: Db | Tx = db): Promise<{ aktiv: boole
   return { aktiv: (row?.aktiv ?? false) && fintsConfigured(), zweitePersonAb: row?.zweitePersonAb ?? null };
 }
 
-/** Personen, die senden dürfen: Inhaber mit offenem Zugang */
-async function berechtigte(q: Db | Tx = db): Promise<number> {
+/** Offene Zugänge: wer senden darf (Inhaber und wer das Recht „Überweisungen: Bearbeiten“ hat), davon Inhaber */
+async function berechtigte(q: Db | Tx = db): Promise<{ senden: number; inhaber: number }> {
   const u = schema.user;
+  const inhaber = sql`${u.role} = 'inhaber'`;
   const [row] = await q
-    .select({ n: sql<number>`count(*)::int` })
+    .select({ senden: sql<number>`count(*)::int`, inhaber: sql<number>`(count(*) filter (where ${inhaber}))::int` })
     .from(u)
-    .where(and(eq(u.role, "inhaber"), isNull(u.lockedAt)));
-  return row!.n;
+    .where(
+      and(
+        isNull(u.lockedAt),
+        or(
+          inhaber,
+          exists(
+            q
+              .select({ id: r.userId })
+              .from(r)
+              .where(and(eq(r.userId, u.id), eq(u.role, "mitarbeiter"), eq(r.bereich, "zahlungen"), eq(r.stufe, "bearbeiten"))),
+          ),
+        ),
+      ),
+    );
+  return row!;
 }
 
 /** Für die Einstellungen: der Schalter, ob FinTS da ist und ob es eine zweite Person gibt */
@@ -43,7 +58,7 @@ export async function sendeneinstellungLaden() {
     .from(zahlungsverkehr)
     .leftJoin(schema.user, eq(schema.user.id, zahlungsverkehr.antragVon));
   const antrag = row?.von ? { von: row.von, name: row.name ?? "", am: row.am!, zweitePersonAb: row.zweitePersonAb } : null;
-  return { ...einstellung, fints: fintsConfigured(), personen, antrag };
+  return { ...einstellung, fints: fintsConfigured(), personen: personen.senden, antrag };
 }
 
 const KEIN_ANTRAG = { antragVon: null, antragAm: null, antragZweitePersonAb: null };
@@ -52,7 +67,7 @@ const grenzeText = (ab: number | null) => (ab === null ? "ohne zweite Person" : 
 
 const EINGESCHALTET: Sicherheitsmeldung = {
   titel: "Senden an die Bank eingeschaltet",
-  text: "Überweisungen gehen ab jetzt aus OpenBuch über FinTS an die Bank, sobald ein Inhaber sie mit PIN und TAN freigibt.",
+  text: "Überweisungen gehen ab jetzt aus OpenBuch über FinTS an die Bank, sobald sie jemand mit dem Recht dazu mit PIN und TAN freigibt.",
 };
 
 /** Stand vor der Änderung, für weitere Änderungen gesperrt */
@@ -81,13 +96,13 @@ export async function sendeneinstellungSpeichern(
   { aktiv, zweitePersonAb }: z.output<typeof sendeneinstellungSchema>,
 ): Promise<{ beantragt: boolean }> {
   if (aktiv && !fintsConfigured()) throw new ZahlungError("FinTS ist auf diesem Server nicht eingerichtet, OpenBuch kann nichts an die Bank senden.");
-  const { beantragt, meldungen } = await withActor(actor, async (tx) => {
+  return withActor(actor, async (tx) => {
     const personen = await berechtigte(tx);
-    if (aktiv && zweitePersonAb !== null && personen < 2)
-      throw new ZahlungError("Für die Freigabe durch eine zweite Person brauchst du einen zweiten Zugang mit der Rolle Inhaber.");
+    if (aktiv && zweitePersonAb !== null && personen.senden < 2)
+      throw new ZahlungError("Für die Freigabe durch eine zweite Person brauchst du einen zweiten Zugang, der senden darf.");
     const vorher = await gesperrterStand(tx);
     const lockern = gelockert(vorher.zweitePersonAb, zweitePersonAb);
-    const beantragt = lockern && personen > 1;
+    const beantragt = lockern && personen.inhaber > 1;
     const grenze = beantragt
       ? { zweitePersonAb: vorher.zweitePersonAb, antragVon: actor, antragAm: new Date(), antragZweitePersonAb: zweitePersonAb }
       : { zweitePersonAb, ...KEIN_ANTRAG };
@@ -104,25 +119,20 @@ export async function sendeneinstellungSpeichern(
         : []),
     ];
     for (const m of meldungen) await sicherheitSchreiben(tx, actor, m);
-    return { beantragt, meldungen };
+    return { beantragt };
   });
-  for (const m of meldungen) sicherheitMailen(actor, m);
-  return { beantragt };
 }
 
 /** Ein anderer Inhaber stimmt der beantragten Grenze zu; ablehnen oder zurückziehen darf sie jeder */
 export async function grenzeEntscheiden(actor: string, { zustimmen }: { zustimmen: boolean }): Promise<void> {
-  const meldung = await withActor(actor, async (tx) => {
+  await withActor(actor, async (tx) => {
     const { antragVon, antragZweitePersonAb, aktiv, zweitePersonAb } = await gesperrterStand(tx);
     if (antragVon === null) throw new ZahlungError("Dazu gibt es keinen Antrag mehr. Lade die Seite neu.");
     if (zustimmen && antragVon === actor) throw new ZahlungError("Zustimmen muss ein anderer Inhaber als der, der die Änderung beantragt hat.");
     const neu = zustimmen ? antragZweitePersonAb : zweitePersonAb;
     await schreiben(tx, { id: 1, aktiv, zweitePersonAb: neu, ...KEIN_ANTRAG, updatedBy: actor, updatedAt: new Date() });
-    if (!zustimmen) return null;
+    if (!zustimmen) return;
     const text = `Aufträge an die Bank gehen ab jetzt ${grenzeText(neu)} hinaus, bisher ${grenzeText(zweitePersonAb)}. Zwei Inhaber haben zugestimmt.`;
-    const geaendert = { titel: "Grenze für die zweite Person geändert", text };
-    await sicherheitSchreiben(tx, actor, geaendert);
-    return geaendert;
+    await sicherheitSchreiben(tx, actor, { titel: "Grenze für die zweite Person geändert", text });
   });
-  if (meldung) sicherheitMailen(actor, meldung);
 }

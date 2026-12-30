@@ -1,10 +1,12 @@
 import { formatEuro, type skontoOffer } from "@haben/core";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { type ActionMenuItem, MoreActionsMenu } from "../../components/MoreActionsMenu.tsx";
 import { groupedIban } from "../../components/SepaDatei.tsx";
 import { formatDate, formatDateTime } from "../../lib/format.ts";
 import type { Zahlungszeile } from "../../server/modules/zahlungen/index.ts";
+import { useIstInhaber, useRecht } from "../rechte/use-recht.tsx";
 import { zeilenName } from "./art.ts";
+import { BelegLink } from "./BelegLink.tsx";
 
 export function ZahlungZeile(props: {
   zeile: Zahlungszeile;
@@ -36,13 +38,7 @@ export function ZahlungZeile(props: {
       </div>
       <div className="small muted">{z.faellig ? formatDate(z.faellig) : z.beleg?.documentDate ? formatDate(z.beleg.documentDate) : "–"}</div>
       <div className="zahlung-wer">
-        {z.beleg ? (
-          <Link to="/belege/$id" params={{ id: z.beleg.documentId }} className="ellipsis">
-            {z.titel}
-          </Link>
-        ) : (
-          <span className="ellipsis">{z.titel}</span>
-        )}
+        <BelegLink id={z.beleg?.documentId}>{z.titel}</BelegLink>
         <span className="small muted ellipsis">{z.untertitel}</span>
         {z.art === "steuer" && <span className="small">Empfänger: {z.empfaenger}</span>}
         {z.beleg && z.empfaenger !== z.titel && <span className="small">Empfänger: {z.empfaenger}</span>}
@@ -88,9 +84,9 @@ function Zielkonto({ zeile: z, label }: { zeile: Zahlungszeile; label: string })
           {z.beleg?.ibanDecisionNeeded && (
             <>
               {" "}
-              <Link to="/belege/$id" params={{ id: z.beleg.documentId }} aria-label={`${label}: am Beleg entscheiden`}>
+              <BelegLink id={z.beleg.documentId} label={`${label}: am Beleg entscheiden`}>
                 Zum Beleg
-              </Link>
+              </BelegLink>
             </>
           )}
         </span>
@@ -132,13 +128,17 @@ function Zeilenmenue({
   onLoeschen: () => void;
 }) {
   const navigate = useNavigate();
+  const inhaber = useIstInhaber();
+  const siehtBelege = useRecht("belege", "lesen");
   const alsVorlage: ActionMenuItem = { key: "vorlage", label: "Als Vorlage speichern …", onSelect: onVorlage, disabled: z.iban === null };
   const code: ActionMenuItem = { key: "girocode", label: "GiroCode anzeigen", onSelect: onGirocode, disabled: z.problem !== null };
   const erledigt: ActionMenuItem = { key: "erledigt", label: "Als überwiesen vermerken …", onSelect: onErledigt };
   const punkte: Record<Zahlungszeile["art"], ActionMenuItem[]> = {
     beleg: [
       { key: "betrag", label: "Betrag, Termin und Zweck ändern …", onSelect: onBearbeiten },
-      { key: "oeffnen", label: "Beleg öffnen", onSelect: () => void navigate({ to: "/belege/$id", params: { id: z.beleg?.documentId ?? "" } }) },
+      ...(siehtBelege
+        ? [{ key: "oeffnen", label: "Beleg öffnen", onSelect: () => void navigate({ to: "/belege/$id", params: { id: z.beleg?.documentId ?? "" } }) }]
+        : []),
     ],
     frei: [
       { key: "aendern", label: "Ändern …", onSelect: onBearbeiten },
@@ -156,7 +156,7 @@ function Zeilenmenue({
       code,
       alsVorlage,
       erledigt,
-      { key: "zahlungsweg", label: "Zahlungsweg ändern", onSelect: () => void navigate({ to: "/ueberweisungen/einstellungen" }) },
+      ...(inhaber ? [{ key: "zahlungsweg", label: "Zahlungsweg ändern", onSelect: () => void navigate({ to: "/ueberweisungen/einstellungen" }) }] : []),
     ],
   };
   return <MoreActionsMenu label={`Aktionen für ${label}`} ghost schwebend items={punkte[z.art]} />;

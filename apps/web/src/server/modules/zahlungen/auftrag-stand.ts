@@ -1,10 +1,11 @@
 import { addDays, type Cents, targetTagAb } from "@haben/core";
 import type { Abgleich } from "@haben/import";
-import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, ne, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { ueberweisungen, ueberweisungPosten, ueberweisungVermerke } from "../../db/openbuch/zahlungen.ts";
 import { type AuftragStand, type Dauerauftragsangaben, zahlungsauftraege as a, zahlungsauftragSchritte as s } from "../../db/openbuch/zahlungsauftraege.ts";
+import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 /*
@@ -20,8 +21,20 @@ type NeuerSchritt = Pick<Auftragsschritt, "stand"> & Partial<Omit<typeof s.$infe
 /** Hier endet ein Auftrag, ohne dass Geld floss: Was darin stand, ist danach wieder offen */
 const OHNE_ZAHLUNG = new Set<AuftragStand>(["abgelehnt", "abgebrochen", "nicht_ausgefuehrt"]);
 
+/** Aufträge mit Lohn sieht und führt nur, wer das Recht „Lohn“ hat: Sie nennen Namen und Beträge */
+const sichtbar = () =>
+  sichtDerAnfrage()("lohn")
+    ? undefined
+    : sql`not exists (select 1 from openbuch_ueberweisung_posten p where p.transfer_id = ${a.transferId} and p.art = 'lohn')`;
+
 export async function auftragLaden(id: string, q: Db | Tx = db): Promise<{ auftrag: Zahlungsauftrag; schritt: Auftragsschritt }> {
-  const [row] = await q.select({ auftrag: a, schritt: s }).from(a).innerJoin(s, eq(s.auftragId, a.id)).where(eq(a.id, id)).orderBy(desc(s.nr)).limit(1);
+  const [row] = await q
+    .select({ auftrag: a, schritt: s })
+    .from(a)
+    .innerJoin(s, eq(s.auftragId, a.id))
+    .where(and(eq(a.id, id), sichtbar()))
+    .orderBy(desc(s.nr))
+    .limit(1);
   if (!row) throw new ZahlungError("Diesen Zahlungsauftrag gibt es nicht.");
   return row;
 }
@@ -104,7 +117,8 @@ export async function offeneAuftraege(): Promise<number> {
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(s)
-    .where(and(sql`${s.id} in ${letzte}`, inArray(s.stand, OFFEN)));
+    .innerJoin(a, eq(a.id, s.auftragId))
+    .where(and(sql`${s.id} in ${letzte}`, inArray(s.stand, OFFEN), sichtbar()));
   return row!.n;
 }
 
@@ -116,6 +130,8 @@ export interface AuftragPosten {
   betrag: Cents;
   zweck: string;
   hinweise: string[];
+  /** Wer die freie Überweisung vorbereitet hat, wenn es nicht die Person ist, die den Auftrag angelegt hat */
+  vorbereitetVon?: string;
 }
 
 export interface AuftragZeile {
@@ -131,6 +147,8 @@ export interface AuftragZeile {
   erstelltVon: string;
   erstelltVonId: string;
   erstelltAm: Date;
+  /** Wer ihn an die Bank gesendet und damit freigegeben hat; leer, solange nichts hinausging */
+  freigegebenVon: string;
   stand: AuftragStand;
   meldung: string;
   antworten: { code: number; text: string }[];
@@ -152,13 +170,18 @@ async function auftragsposten(transferIds: readonly string[]): Promise<Map<strin
   if (transferIds.length === 0) return new Map();
   const p = ueberweisungPosten;
   const rows = await db
-    .select()
+    .select({ posten: p, von: schema.user.name })
     .from(p)
+    .innerJoin(a, eq(a.transferId, p.transferId))
+    .leftJoin(ueberweisungen, eq(ueberweisungen.id, p.ueberweisungId))
+    .leftJoin(schema.user, and(eq(schema.user.id, ueberweisungen.createdBy), ne(ueberweisungen.createdBy, a.createdBy)))
     .where(inArray(p.transferId, [...transferIds]))
     .orderBy(asc(p.empfaenger), asc(p.endToEndId));
   const zu = new Map<string, AuftragPosten[]>();
-  for (const { transferId, endToEndId, empfaenger, iban, betrag, zweck, hinweise } of rows)
-    zu.set(transferId, [...(zu.get(transferId) ?? []), { endToEndId, empfaenger, iban, betrag, zweck, hinweise }]);
+  for (const { posten, von } of rows) {
+    const { transferId, endToEndId, empfaenger, iban, betrag, zweck, hinweise } = posten;
+    zu.set(transferId, [...(zu.get(transferId) ?? []), { endToEndId, empfaenger, iban, betrag, zweck, hinweise, ...(von && { vorbereitetVon: von }) }]);
+  }
   return zu;
 }
 
@@ -183,6 +206,9 @@ export async function auftragszeilen({ ids, limit = 100 }: { ids?: string[]; lim
       nummer: sql<
         string | null
       >`(select x.auftragsnummer from openbuch_zahlungsauftrag_schritte x where x.auftrag_id = ${a.id} and x.auftragsnummer is not null order by x.nr desc limit 1)`,
+      freigegebenVon: sql<
+        string | null
+      >`(select n.name from openbuch_zahlungsauftrag_schritte x join "user" n on n.id = x.created_by where x.auftrag_id = ${a.id} and x.stand = 'gesendet' order by x.nr limit 1)`,
       empfaenger: sql<
         string | null
       >`(select string_agg(p.empfaenger, ', ' order by p.empfaenger) from openbuch_ueberweisung_posten p where p.transfer_id = ${a.transferId})`,
@@ -193,11 +219,11 @@ export async function auftragszeilen({ ids, limit = 100 }: { ids?: string[]; lim
     .innerJoin(a, eq(a.id, s.auftragId))
     .innerJoin(schema.bankAccounts, eq(schema.bankAccounts.id, a.bankAccountId))
     .leftJoin(schema.user, eq(schema.user.id, a.createdBy))
-    .where(and(sql`${s.id} in ${letzte}`, ids && inArray(a.id, ids)))
+    .where(and(sql`${s.id} in ${letzte}`, ids && inArray(a.id, ids), sichtbar()))
     .orderBy(desc(a.createdAt))
     .limit(limit);
   const postenZu = await auftragsposten(rows.flatMap((r) => r.auftrag.transferId ?? []));
-  return rows.map(({ auftrag, schritt, kontoName, person, nummer, empfaenger, fehlen }) => ({
+  return rows.map(({ auftrag, schritt, kontoName, person, freigegebenVon, nummer, empfaenger, fehlen }) => ({
     id: auftrag.id,
     art: auftrag.art,
     kontoId: auftrag.bankAccountId,
@@ -210,6 +236,7 @@ export async function auftragszeilen({ ids, limit = 100 }: { ids?: string[]; lim
     erstelltVon: person ?? "",
     erstelltVonId: auftrag.createdBy,
     erstelltAm: auftrag.createdAt,
+    freigegebenVon: freigegebenVon ?? "",
     stand: schritt.stand,
     meldung: schritt.meldung,
     antworten: schritt.antworten,

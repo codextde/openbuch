@@ -1,5 +1,5 @@
 import { cashDifferenceText, formatEuro } from "@haben/core";
-import { Link } from "@tanstack/react-router";
+import { RechtLink } from "../../openbuch/rechte/use-recht.tsx";
 import { formatDate, formatDateTime } from "../../lib/format.ts";
 import type { getCashBook } from "../../server/functions/cash.ts";
 
@@ -17,12 +17,12 @@ export function LetzteZaehlung({ zaehlung }: { zaehlung: Data["latestCount"] }) 
         </div>
       )}
       <div className="actions">
-        <Link to="/kasse/zaehlen" className="btn btn-sm">
+        <RechtLink to="/kasse/zaehlen" className="btn btn-sm">
           Kasse zählen
-        </Link>
-        <Link to="/kasse/tageseinnahme" className="btn btn-sm">
+        </RechtLink>
+        <RechtLink to="/kasse/tageseinnahme" className="btn btn-sm">
           Tageseinnahme eintragen
-        </Link>
+        </RechtLink>
       </div>
     </>
   );

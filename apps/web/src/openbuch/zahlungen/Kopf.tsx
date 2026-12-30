@@ -1,6 +1,6 @@
-import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
+import { RechtLink } from "../rechte/use-recht.tsx";
 
 const TABS = [
   { to: "/ueberweisungen", label: "Vorbereitet" },
@@ -23,9 +23,9 @@ export function UeberweisungenKopf({ aktion }: { aktion?: ReactNode }) {
       </div>
       <nav className="tabs" aria-label="Bereiche der Überweisungen">
         {TABS.map((tab) => (
-          <Link key={tab.to} to={tab.to} className="tab" activeOptions={{ exact: true, includeSearch: false }} activeProps={{ className: "active" }}>
+          <RechtLink key={tab.to} to={tab.to} className="tab" activeOptions={{ exact: true, includeSearch: false }} activeProps={{ className: "active" }}>
             {tab.label}
-          </Link>
+          </RechtLink>
         ))}
       </nav>
     </>

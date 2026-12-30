@@ -1,7 +1,9 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
+import { geraetFesthalten, type Herkunft } from "./anmeldung-geraet.ts";
 import { withActor } from "./db/actor.ts";
 import { db, schema, type Db, type Tx } from "./db/index.ts";
+import { openbuchEinladungen } from "./db/openbuch/rechte.ts";
 import type { Rolle } from "../lib/rollen.ts";
 
 /*
@@ -24,14 +26,23 @@ const usable = (token: string) =>
     gt(schema.invitations.expiresAt, sql`now()`),
   );
 
-/** Die Einladung zu `token`, solange sie einlösbar ist; sonst null */
+/** Die Einladung zu `token`, solange sie einlösbar ist, und ob sie Rechte zum Bearbeiten mitbringt; sonst null */
 export async function openInvitation(token: string, q: Db | Tx = db) {
   if (!token) return null;
   const [row] = await q
-    .select({ id: schema.invitations.id, role: schema.invitations.role, label: schema.invitations.label, expiresAt: schema.invitations.expiresAt })
+    .select({
+      id: schema.invitations.id,
+      role: schema.invitations.role,
+      label: schema.invitations.label,
+      expiresAt: schema.invitations.expiresAt,
+      rechte: openbuchEinladungen.rechte,
+    })
     .from(schema.invitations)
+    .leftJoin(openbuchEinladungen, eq(openbuchEinladungen.id, schema.invitations.id))
     .where(usable(token));
-  return row ?? null;
+  if (!row) return null;
+  const { rechte, ...einladung } = row;
+  return { ...einladung, bearbeitet: Object.values(rechte ?? {}).includes("bearbeiten") };
 }
 
 /**
@@ -86,8 +97,11 @@ export function loginMethod(path: string | undefined): string {
 }
 
 /** Protokolliert eine Anmeldung, Akteur ist das Konto selbst; im SSO-Callback in dessen Transaktion */
-export async function recordLogin(userId: string, role: Rolle, method: string, transaction?: Tx): Promise<void> {
-  const write = (tx: Tx) => tx.insert(schema.userLogins).values({ userId, role, method });
+export async function recordLogin(userId: string, role: Rolle, method: string, transaction?: Tx, herkunft?: Herkunft): Promise<void> {
+  const write = async (tx: Tx) => {
+    const [login] = await tx.insert(schema.userLogins).values({ userId, role, method }).returning({ id: schema.userLogins.id });
+    if (login && herkunft) await geraetFesthalten(tx, login.id, userId, herkunft);
+  };
   if (!transaction) return void (await withActor(userId, write));
   await transaction.execute(sql`select set_config('haben.actor', ${userId}, true)`);
   await write(transaction);

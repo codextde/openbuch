@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { lesend } from "../../../server/lese-route.ts";
 import { ERSTES_JAHR, LETZTES_JAHR } from "../../../lib/jahre.ts";
 import { exportFilename, exportYear, toReadableStream } from "../../../server/modules/archiv/index.ts";
+import { sichtDerAnfrage } from "../../../server/rechte/sicht.ts";
 
 /** Jahresarchiv als ZIP: /api/export/<jahr>, gestreamt */
 export const Route = createFileRoute("/api/export/$jahr")({
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/api/export/$jahr")({
         if (year < ERSTES_JAHR || year > LETZTES_JAHR) return new Response("Nicht gefunden", { status: 404 });
 
         const now = new Date();
-        return new Response(toReadableStream(exportYear(year, now)), {
+        return new Response(toReadableStream(exportYear(year, now, [], sichtDerAnfrage())), {
           headers: {
             "Content-Type": "application/zip",
             "Content-Disposition": `attachment; filename="${exportFilename(year, now)}"`,

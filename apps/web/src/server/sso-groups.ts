@@ -1,5 +1,7 @@
 import { gruppenAus } from "@haben/core";
 import type { Rolle } from "../lib/rollen.ts";
+import type { Rechte } from "../openbuch/rechte/bereiche.ts";
+import { type Gruppenrechte, rechteAusGruppen } from "../openbuch/rechte/gruppen.ts";
 
 /*
  * Gruppenentscheidung im SSO-Modus, ohne Server- oder Datenbankbezug. Erwartet ein Array aus Zeichenketten, wie es etwa
@@ -12,12 +14,14 @@ export interface GroupConfig {
   inhaber: string;
   steuerberatung: string;
   vertrieb?: string;
+  /** Gruppen von Mitarbeitern mit der Vorlage ihrer Rechte (OIDC_GROUP_RECHTE) */
+  rechte?: Gruppenrechte;
 }
 
 /** fehlt: kein Claim; ungueltig: kein Array aus Zeichenketten; keine: keine passende Gruppe; beide: mehr als eine Haben-Gruppe */
 export type GroupRejection = "fehlt" | "ungueltig" | "keine" | "beide";
 
-export type GroupDecision = { ok: true; role: Rolle; groups: readonly string[] } | { ok: false; reason: GroupRejection };
+export type GroupDecision = { ok: true; role: Rolle; groups: readonly string[]; rechte?: Rechte } | { ok: false; reason: GroupRejection };
 
 /**
  * Rolle aus den Gruppen der UserInfo-Antwort: exakt und groß-/kleinschreibungssensitiv, fremde Gruppen zählen nicht.
@@ -29,7 +33,9 @@ export function decideRole(profile: Record<string, unknown>, config: GroupConfig
   if ("fehler" in ergebnis) return { ok: false, reason: ergebnis.fehler };
   const groups = ergebnis.gruppen;
   const rollen = (["inhaber", "steuerberatung", "vertrieb"] as const).filter((rolle) => config[rolle] && groups.includes(config[rolle]));
-  if (rollen.length > 1) return { ok: false, reason: "beide" };
+  const rechte = rechteAusGruppen(config.rechte, groups);
+  if (rollen.length > (rechte ? 0 : 1)) return { ok: false, reason: "beide" };
+  if (rechte) return { ok: true, role: "mitarbeiter", groups, rechte };
   return rollen[0] ? { ok: true, role: rollen[0], groups } : { ok: false, reason: "keine" };
 }
 
