@@ -7,6 +7,7 @@ import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { Field } from "../../../components/Field.tsx";
 import { bezugText, type Lohnart } from "../../../components/lohn/bezug.ts";
 import { betragZeilen } from "../../../components/lohn/AbrechnungKarte.tsx";
+import { ALT_UNGEKLAERT, AltBezahlt, altBezahlt, type AltStand } from "../../../components/lohn-steuer/AltBezahlt.tsx";
 import { AUSGLEICH_UNBESTAETIGT, AusgleichBestaetigung } from "../../../components/lohn-steuer/AusgleichBestaetigung.tsx";
 import { KorrekturBezug, type NeuerBezug } from "../../../components/lohn-steuer/KorrekturBezug.tsx";
 import { vergleich } from "../../../components/lohn-steuer/vergleich.ts";
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/_app/lohn/korrektur/$id")({
 
 type Data = Awaited<ReturnType<typeof getKorrektur>>;
 type Vorschau = Data["vorschau"];
-type Weg = "naechster_lohn" | "getrennt" | "offen";
+type Weg = "naechster_lohn" | "getrennt";
 
 const mitVorzeichen = (n: number) => `${n > 0 ? "+" : ""}${formatEuro(n)}`;
 
@@ -191,7 +192,7 @@ function Uebernehmen({ vorschau, aenderungen }: { vorschau: Vorschau; aenderunge
   const router = useRouter();
   const korrigieren = useServerFn(korrigierenFn);
   const { busy, notice, run } = useAction();
-  const { alt, verrechnenAb } = vorschau;
+  const { alt, verrechnenAb, altOffen } = vorschau;
   const auszahlung = vorschau.differenz?.auszahlung ?? 0;
   const [grund, setGrund] = useState("");
   const [weg, setWeg] = useState<Weg>(verrechnenAb ? "naechster_lohn" : "getrennt");
@@ -199,9 +200,12 @@ function Uebernehmen({ vorschau, aenderungen }: { vorschau: Vorschau; aenderunge
   const [bestaetigt, setBestaetigt] = useState(false);
   const mitAusgleich = aenderungen.jahresausgleich === true;
   const [fragen, setFragen] = useState(false);
+  const [altStand, setAltStand] = useState<AltStand>(null);
+  const nachgefragt = auszahlung !== 0 && altOffen > 0;
   const pruefung = useSubmitCheck({
     grund: grund.trim() ? null : "Nenn den Grund, etwa „Prämie vergessen“.",
     geprueft: vorschau.gegenpruefen && !geprueft ? "Vergleiche die neuen Beträge erst mit einem Lohnprogramm oder der Steuerberatung." : null,
+    alt: nachgefragt && altStand === null ? ALT_UNGEKLAERT : null,
     bestaetigt: mitAusgleich && !bestaetigt ? AUSGLEICH_UNBESTAETIGT : null,
   });
   const naechster = verrechnenAb ? formatMonthLabel(verrechnenAb.slice(0, 7)) : "";
@@ -212,15 +216,16 @@ function Uebernehmen({ vorschau, aenderungen }: { vorschau: Vorschau; aenderunge
       ...(verrechnenAb ? {} : { gesperrt: "Nach dem Austritt gibt es keinen nächsten Lohn." }),
     },
     { value: "getrennt", label: auszahlung < 0 ? "Getrennt zurückzahlen lassen" : "Getrennt überweisen" },
-    { value: "offen", label: "Der alte Betrag ist noch nicht ausgezahlt" },
   ];
+  const bleibt = nachgefragt && altStand === "offen";
+  const imAltenMonat = (betrag: number) => `${formatEuro(betrag)} stehen dann im alten Monat unter „Löhne überweisen“ und unter „Überweisungen“.`;
   const erklaerung: Record<Weg, string> = {
-    naechster_lohn: `Dort steht eine eigene Zeile „Korrektur aus ${monatsname(alt.year, alt.month)}“.${auszahlung < 0 ? " Reicht der Lohn nicht, folgt der Rest im Monat danach." : ""}`,
-    getrennt:
-      auszahlung < 0
+    naechster_lohn: `Dort steht eine eigene Zeile „Korrektur aus ${monatsname(alt.year, alt.month)}“.${auszahlung < 0 ? " Reicht der Lohn nicht, folgt der Rest im Monat danach." : ""}${bleibt ? ` Zu überweisen bleiben für den alten Monat ${formatEuro(altOffen)}.` : ""}`,
+    getrennt: bleibt
+      ? imAltenMonat(Math.max(altOffen + auszahlung, 0))
+      : auszahlung < 0
         ? "Du klärst die Rückzahlung mit der Person; sie steht bis zum Zahlungseingang auf dem Konto für Lohn und Gehalt."
-        : "Der Unterschied steht unter „Löhne überweisen“ im alten Monat.",
-    offen: "Es gilt der neue Betrag. Er steht unter „Löhne überweisen“ im alten Monat.",
+        : imAltenMonat(auszahlung),
   };
   const fehler = pruefung.error("geprueft");
   function absenden(event: FormEvent) {
@@ -248,6 +253,14 @@ function Uebernehmen({ vorschau, aenderungen }: { vorschau: Vorschau; aenderunge
             <p id="weg-erklaerung" className="small muted" style={{ margin: 0 }}>
               {erklaerung[weg]}
             </p>
+            {nachgefragt && (
+              <AltBezahlt
+                label={`OpenBuch kennt für den alten Monat keine Zahlung über ${formatEuro(altOffen)}`}
+                wahl={altStand}
+                onWahl={setAltStand}
+                fehler={pruefung.error("alt")}
+              />
+            )}
           </>
         )}
         {mitAusgleich && <AusgleichBestaetigung bestaetigt={bestaetigt} onChange={setBestaetigt} fehler={pruefung.error("bestaetigt")} />}
@@ -293,9 +306,10 @@ function Uebernehmen({ vorschau, aenderungen }: { vorschau: Vorschau; aenderunge
                 id: alt.id,
                 ...aenderungen,
                 grund,
-                verrechnung: auszahlung === 0 ? "offen" : weg,
+                verrechnung: auszahlung === 0 ? "getrennt" : weg,
                 gegengeprueft: geprueft,
                 ausgleichBestaetigt: bestaetigt,
+                ...altBezahlt(nachgefragt, altStand),
               },
             });
             await router.invalidate({ sync: true });

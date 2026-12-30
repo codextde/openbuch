@@ -54,7 +54,7 @@ Du filterst nach Person, Art, Jahr und Monat oder suchst nach Namen und Bezeichn
 
 Damit OpenBuch die Frist kennt, trägst du die letzte Betriebsprüfung unter **Einstellungen › Lohn** ein. Solange die Person beschäftigt ist oder die Prüfung aussteht, ist das Ende **noch offen**.
 
-Ist eine Frist vorbei, steht das Dokument unter **Aufbewahrung vorbei**. OpenBuch löscht nie von selbst: Du legst es in den Papierkorb und löschst es dort endgültig. Vor dem Ende der Frist geht das nur in den ersten 30 Tagen nach dem Hochladen und mit einem Grund, etwa bei einer falschen Datei. Was OpenBuch selbst erzeugt hat, lässt sich nicht löschen. In älteren [Backups](installation-backup.md) bleibt eine gelöschte Datei, bis diese ablaufen.
+Ist eine Frist vorbei, steht das Dokument unter **Aufbewahrung vorbei**. OpenBuch löscht nie von selbst: Du legst es in den Papierkorb und löschst es dort endgültig. Vor dem Ende der Frist geht das nur in den ersten 30 Tagen nach dem Hochladen und mit einem Grund, etwa bei einer falschen Datei. Änderst du Art oder Datum und wäre die Frist danach kürzer, gilt weiter die längere, außer du schreibst dazu, warum das Dokument falsch abgelegt war. Im Papierkorb ändert sich nichts mehr. Was OpenBuch selbst erzeugt hat, lässt sich nicht löschen. In älteren [Backups](installation-backup.md) bleibt eine gelöschte Datei, bis diese ablaufen.
 
 Eine Person mit Unterlagen kannst du nicht löschen, nur [beenden](lohn-mitarbeiter.md).
 

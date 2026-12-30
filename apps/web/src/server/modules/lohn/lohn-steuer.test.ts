@@ -210,7 +210,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnsteuer: ELStAM und Jahresausgleich (Postg
     await expect(lohn.korrigieren(actor, { ...ohne, grund: "U", verrechnung: "getrennt", gegengeprueft: true }, heute)).rejects.toThrow("schon übermittelt");
     await bescheinigung("storno");
 
-    await lohn.korrigieren(actor, { ...ohne, grund: "Großbuchstabe U", verrechnung: "getrennt", gegengeprueft: true }, heute);
+    await lohn.korrigieren(actor, { ...ohne, grund: "Großbuchstabe U", verrechnung: "getrennt", gegengeprueft: true, altBezahlt: true }, heute);
     expect((await zeile(12)).auszahlung).toBe(dezember.auszahlung - zurueck);
     expect((await lohn.ausgleichUebersicht(2026)).personen[0]).toMatchObject({ durchfuehren: false, grund: "Großbuchstabe U" });
     expect((await lohn.neuZuRechnen(heute)).map((o) => o.month)).toEqual([3]);

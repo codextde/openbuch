@@ -188,6 +188,10 @@ test("Festgeschriebenen Monat korrigieren: alt, neu und Unterschied, dann die Fo
   await page.getByRole("form", { name: "Entgelt ändern" }).getByRole("button").click();
   await expect(page.getByRole("region", { name: "Alt und neu" }).getByRole("row", { name: /^Brutto/ })).toContainText("+200,00");
   await page.getByLabel("Grund der Korrektur").fill("Erhöhung war vereinbart");
+  // Eine Zahlung zum alten Betrag kennt OpenBuch nicht und fragt nach
+  await page.getByRole("button", { name: "Korrektur festschreiben" }).click();
+  await expect(page.getByText("Sag dazu, ob der alte Betrag schon bezahlt ist.")).toBeVisible();
+  await page.getByRole("radio", { name: "Noch nicht bezahlt" }).check();
   await page.getByRole("checkbox", { name: /gegengeprüft/ }).check();
   await page.getByRole("button", { name: "Korrektur festschreiben" }).click();
   await bestaetigen(page, "Korrektur festschreiben");

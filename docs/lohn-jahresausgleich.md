@@ -20,7 +20,13 @@ Sind am 31. Dezember mindestens **zehn Arbeitnehmer** beschäftigt, muss sie es 
 
 Die Erstattung mindert in der Anmeldung für Dezember Lohnsteuer, Solidaritätszuschlag und Kirchensteuer, im [Journal](lohn-buchung.md) die Verbindlichkeit gegenüber dem Finanzamt und auf der [Lohnsteuerbescheinigung](lohn-bescheinigung.md) die einbehaltene Steuer. Das Lohnkonto zeigt sie in einer eigenen Zeile (§ 42b Abs. 4 Satz 1 EStG).
 
-Möglich ist der Ausgleich in OpenBuch nur mit dem Dezember. Das Gesetz erlaubt ihn bis zur Abrechnung für Februar des nächsten Jahres.
+Tritt die Person im Jahr aus der Kirche aus oder in eine ein, zählt die Kirchensteuer des Jahres nur für die Monate mit Kirchensteuer: Jahressteuer durch zwölf mal diese Monate.
+
+## Zurücknehmen
+
+Ist der Dezember festgeschrieben und stellt sich heraus, dass der Ausgleich nicht erlaubt war, etwa wegen nachgetragener Fehlzeiten, steht der Dezember unter **Lohn › Korrekturen**. In der [Korrektur](lohn-korrektur.md) wählst du **Nicht durchführen** oder holst einen vergessenen nach. Das geht bis Ende Februar des nächsten Jahres und nur, bis die Lohnsteuerbescheinigung übermittelt ist.
+
+Neu machen lässt sich der Ausgleich in OpenBuch nur mit dem Dezember. Das Gesetz erlaubt ihn auch mit der Abrechnung für Januar oder Februar (§ 42b Abs. 3 Satz 1 EStG).
 
 ## Wann es keinen gibt
 

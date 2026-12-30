@@ -1,7 +1,6 @@
 import { type Cents, monatsname, type OffeneLohnkorrektur, VERRECHNUNG } from "@haben/core";
-import { and, asc, eq, exists, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
-import { type Db, schema, type Tx } from "../../db/index.ts";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { lohnKorrekturen } from "../../db/openbuch/lohn-steuer.ts";
 import { monatText } from "./bezuege.ts";
 
@@ -38,48 +37,66 @@ export async function verrechnet(q: Db | Tx, employeeId: string, ohne?: string):
 }
 
 /**
- * Was zu korrigierten Abrechnungen noch zu überweisen ist: getrennt ausgeglichen der Unterschied, mit dem nächsten Lohn nichts.
- * Fehlt eine Abrechnung, gilt ihre ganze Auszahlung.
+ * Eine Korrektur zählt, solange die letzte Abrechnung ihrer Kette gilt: ihre neue oder die der Korrektur danach. Nach einem
+ * einfachen Storno steht der ganze Betrag wieder in der neu gerechneten Abrechnung des Monats.
  */
-export async function nurUnterschied(q: Db | Tx, payslipIds: readonly string[]): Promise<Map<string, Cents>> {
+const ZAEHLT = sql<boolean>`openbuch_lohn_korrekturen.id in (
+  with recursive kette(id, alt) as (
+    select g.id, g.alt_payslip_id from openbuch_lohn_korrekturen g
+     where g.neu_payslip_id is not null and not exists (select 1 from payslip_cancellations c where c.payslip_id = g.neu_payslip_id)
+    union select v.id, v.alt_payslip_id from openbuch_lohn_korrekturen v join kette on v.neu_payslip_id = kette.alt)
+  select id from kette)`;
+
+/**
+ * Je Person und Monat (`<Person>:JJJJ-MM`), was der Lohn eines anderen Monats verrechnet und dort zu zahlen ist. Zählt eine
+ * Korrektur nach einem Storno nicht mehr, bleibt, was davon schon verrechnet ist.
+ */
+export async function verschobeneBetraege(q: Db | Tx): Promise<Map<string, Cents>> {
   const k = lohnKorrekturen;
-  const zeilen =
-    payslipIds.length === 0
-      ? []
-      : await q
-          .select()
-          .from(k)
-          .where(inArray(k.neuPayslipId, [...payslipIds]));
-  return new Map(
-    zeilen.filter((z) => z.verrechnung !== "offen").map((z) => [z.neuPayslipId!, z.verrechnung === "getrennt" ? Math.max(z.differenz.auszahlung, 0) : 0]),
-  );
+  const zeilen = await q
+    .select({ id: k.id, employeeId: k.employeeId, jahr: k.jahr, monat: k.monat, differenz: k.differenz, zaehlt: ZAEHLT })
+    .from(k)
+    .where(eq(k.verrechnung, "naechster_lohn"));
+  const personen = [...new Set(zeilen.filter((z) => !z.zaehlt).map((z) => z.employeeId))];
+  const schon = new Map<string, Cents>();
+  for (const id of personen) for (const [korrektur, { betrag }] of await verrechnet(q, id)) schon.set(korrektur, betrag);
+  const summen = new Map<string, Cents>();
+  for (const z of zeilen) {
+    const key = `${z.employeeId}:${monatText(z.jahr, z.monat)}`;
+    summen.set(key, (summen.get(key) ?? 0) + (z.zaehlt ? z.differenz.auszahlung : (schon.get(z.id) ?? 0)));
+  }
+  return summen;
 }
 
-/** Was mit dem Lohn eines Monats zu verrechnen ist; eine Korrektur zählt nur, solange ihre neue Abrechnung gilt oder selbst korrigiert ist */
+/** Monate mit einer gültigen Korrektur, deren Unterschied nicht mit einem anderen Lohn verrechnet wird */
+export function getrennteKorrekturmonate(q: Db | Tx = db): Promise<{ year: number; month: number }[]> {
+  const k = lohnKorrekturen;
+  return q
+    .selectDistinct({ year: k.jahr, month: k.monat })
+    .from(k)
+    .where(and(inArray(k.verrechnung, ["getrennt", "offen"]), sql`(${k.differenz} ->> 'auszahlung')::bigint > 0`, ZAEHLT));
+}
+
+/** Zu viel gezahlter Lohn, den ein nächster Lohn noch abzieht: Um so viel liegt der Saldo der Lohnverbindlichkeiten zu tief */
+export async function nochAbzuziehen(q: Db | Tx): Promise<Cents> {
+  const k = lohnKorrekturen;
+  const zeilen = await q
+    .select({ id: k.id, employeeId: k.employeeId, differenz: k.differenz })
+    .from(k)
+    .where(and(eq(k.verrechnung, "naechster_lohn"), sql`(${k.differenz} ->> 'auszahlung')::bigint < 0`, ZAEHLT));
+  const schon = new Map<string, Cents>();
+  for (const id of new Set(zeilen.map((z) => z.employeeId))) for (const [korrektur, { betrag }] of await verrechnet(q, id)) schon.set(korrektur, betrag);
+  return zeilen.reduce((summe, z) => summe + Math.max((schon.get(z.id) ?? 0) - z.differenz.auszahlung, 0), 0);
+}
+
+/** Was mit dem Lohn eines Monats zu verrechnen ist */
 export async function offeneKorrekturen(q: Db | Tx, employeeId: string, jahr: number, monat: number): Promise<OffeneLohnkorrektur[]> {
   const k = lohnKorrekturen;
-  const spaeter = alias(lohnKorrekturen, "spaeter");
   const m = monatText(jahr, monat);
   const zeilen = await q
     .select({ k })
     .from(k)
-    .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, k.neuPayslipId))
-    .where(
-      and(
-        eq(k.employeeId, employeeId),
-        eq(k.verrechnung, "naechster_lohn"),
-        sql`${k.verrechnenAb} <= ${`${m}-01`}::date`,
-        or(
-          isNull(schema.payslipCancellations.id),
-          exists(
-            q
-              .select({ id: spaeter.id })
-              .from(spaeter)
-              .where(and(eq(spaeter.altPayslipId, k.neuPayslipId), ne(spaeter.id, k.id), isNotNull(spaeter.neuPayslipId))),
-          ),
-        ),
-      ),
-    )
+    .where(and(eq(k.employeeId, employeeId), eq(k.verrechnung, "naechster_lohn"), sql`${k.verrechnenAb} <= ${`${m}-01`}::date`, ZAEHLT))
     .orderBy(asc(k.jahr), asc(k.monat), asc(k.createdAt));
   if (zeilen.length === 0) return [];
   const schon = await verrechnet(q, employeeId, m);

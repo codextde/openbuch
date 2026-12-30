@@ -6,7 +6,7 @@ import { UEBERWEISUNG_ARTEN, ueberweisungVermerke, zahlungskonten } from "../../
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
 import { PRIVATES_KONTO } from "../bank/index.ts";
-import { type erledigtSchema, erledigtSchreiben } from "./erledigt.ts";
+import { type erledigtSchema, erledigteSchluessel, erledigtSchreiben } from "./erledigt.ts";
 import { abbuchungOhneReferenz, hindernisImAuszug } from "./klaerung.ts";
 import { vorbereiteteZahlungen } from "./liste.ts";
 import { nurEineErzeugung, ueberweisungenJeBeleg, ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
@@ -96,7 +96,9 @@ export async function alsUeberwiesenVermerken(actor: string, { key, betrag }: z.
     await nurEineErzeugung(tx);
     const zeile = (await vorbereiteteZahlungen(now)).find((x) => x.key === key);
     if (!zeile || zeile.betrag !== betrag) throw new ZahlungError("Diese Überweisung hat sich gerade geändert. Lade die Seite neu.");
-    await erledigtSchreiben(tx, actor, { schluessel: key, titel: zeile.titel, untertitel: zeile.untertitel, betrag });
+    // Je Schlüssel gilt der letzte Eintrag: Ein Lohn steht wieder da, wenn ein Teil anders bezahlt war und zurückging
+    const bisher = (await erledigteSchluessel([key], tx)).get(key) ?? 0;
+    await erledigtSchreiben(tx, actor, { schluessel: key, titel: zeile.titel, untertitel: zeile.untertitel, betrag: betrag + bisher });
   });
 }
 

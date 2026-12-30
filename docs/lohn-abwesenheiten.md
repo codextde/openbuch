@@ -26,9 +26,9 @@ Einen Monat ganz ohne Lohn vermerkst du zusätzlich bei der Person als [ruhend](
 Trag den ersten Tag ein, an dem die Person ganz fehlt. Ohne letzten Tag gilt sie als weiter krank. OpenBuch zählt 42 Kalendertage (§ 3 EFZG):
 
 - **Dieselbe Krankheit** noch einmal: Die Tage zählen zusammen. Neu beginnen sie nach sechs Monaten ohne diese Krankheit oder zwölf Monate nach ihrem ersten Beginn. Wähl dafür die frühere Krankheit aus. Ob es dieselbe ist, beantwortet die Krankenkasse; eine Diagnose trägst du nie ein.
-- **Eine andere Krankheit** hat eigene sechs Wochen. Beginnt sie, solange die erste noch dauert oder am Tag danach, bleibt es bei den ersten sechs Wochen. Hat die Person dazwischen gearbeitet oder hätte sie es gekonnt, lass einen Tag Abstand.
+- **Eine andere Krankheit** hat eigene sechs Wochen. Beginnt sie, solange die erste noch dauert oder am Tag danach, bleibt es bei den ersten sechs Wochen. Hat die Person dazwischen gearbeitet oder hätte sie es gekonnt, lass einen Tag Abstand. Kommt eine der beiden später wieder, zählen nur ihre eigenen Tage.
 - **Neu im Betrieb:** In den ersten vier Wochen zahlt die Krankenkasse. Diese Tage verbrauchen die sechs Wochen nicht.
-- **Austritt:** Mit der Beschäftigung endet auch die Lohnfortzahlung. Hast du wegen der Krankheit gekündigt, zahlst du bis zum Ende der sechs Wochen weiter (§ 8 EFZG).
+- **Austritt:** Mit der Beschäftigung enden Abwesenheiten, Lohnfortzahlung und Meldeanlässe; änderst du den Tag, folgen sie. Hast du wegen der Krankheit gekündigt, zahlst du bis zum Ende der sechs Wochen weiter (§ 8 EFZG).
 
 Zwei Wochen vor dem Ende der Lohnfortzahlung steht die Person unter **Zu erledigen**, damit du die [Verdienstbescheinigung](lohn-krankmeldung.md#verdienstbescheinigung) für die Krankenkasse vorbereitest. Wann du die [Krankmeldung abfragst](lohn-krankmeldung.md#krankmeldung-abfragen), steht dort ebenso.
 
@@ -47,7 +47,7 @@ Den Anspruch nimmt OpenBuch aus den Stammdaten, ohne Angabe den gesetzlichen Min
 - **Eintritt oder Austritt im Jahr:** ein Zwölftel je vollem Monat. Weniger als der gesetzliche Urlaub wird es nicht, wenn die Person sechs Monate da ist und nicht vor Juli geht (§§ 4 und 5 BUrlG).
 - **Teilzeit:** Ändern sich Arbeitstage oder Urlaubstage im Jahr, zählt jeder Monat mit seinem Wert.
 - **Genommen** sind Arbeitstage ohne Feiertage. Wer im Urlaub mit Attest krank ist, bekommt die Tage zurück.
-- **Resturlaub** aus der Zeit vor OpenBuch trägst du einmal ein, oder er kommt mit dem [Umstieg](lohn-umstieg.md).
+- **Resturlaub** aus der Zeit vor OpenBuch trägst du einmal ein, oder er kommt mit dem [Umstieg](lohn-umstieg.md). Der eingetragene Rest ersetzt den gerechneten.
 
 Ist etwas anders vereinbart, trägst du eine Korrektur mit Grund ein, etwa Zusatzurlaub bei Schwerbehinderung. Für volle Monate in Elternzeit schlägt OpenBuch die erlaubte Kürzung vor.
 
@@ -57,11 +57,11 @@ Der Stand am Monatsende steht auf der Entgeltabrechnung, sobald jemand das Konto
 
 Resturlaub verfällt am 31. März des nächsten Jahres, aber nur, wenn die Firma die Person im Urlaubsjahr aufgefordert hat, ihn zu nehmen, und vor dem Verfall gewarnt hat (BAG 9 AZR 423/16). **Hinweisen** gibt dir den Text dafür; danach vermerkst du den Tag. Ohne Hinweis kommt der Rest zum Anspruch des nächsten Jahres dazu.
 
-Wer am Stichtag krank ist, behält den Rest bis 15 Monate nach dem Ende des Urlaubsjahrs. Einen späteren Stichtag oder gar keinen wählst du unter **Einstellungen › Lohn**.
+Wer am Stichtag krank ist, behält den Rest bis 15 Monate nach dem Ende des Urlaubsjahrs. Während Mutterschutz und Elternzeit verfällt nichts: Der Rest gilt danach noch im laufenden und im nächsten Jahr (§ 24 MuSchG, § 17 Abs. 2 BEEG). Einen späteren Stichtag oder gar keinen wählst du unter **Einstellungen › Lohn**.
 
 ### Beim Austritt auszahlen
 
-Steht der Austritt in den Stammdaten und ist noch Urlaub übrig, zeigt das Konto die Tage. **Auszahlen** schlägt den Betrag vor und trägt ihn als Einmalzahlung ein (§ 7 Abs. 4 BUrlG). Löschst du den Bezug, stehen die Tage wieder auf dem Konto.
+Steht der Austritt in den Stammdaten und ist noch Urlaub übrig, zeigt das Konto die Tage. **Auszahlen** schlägt den Betrag vor, auch noch nach dem Jahreswechsel, und trägt ihn als Einmalzahlung ein (§ 7 Abs. 4 BUrlG). Löschst du den Bezug, stehen die Tage wieder auf dem Konto.
 
 ## Feiertage
 

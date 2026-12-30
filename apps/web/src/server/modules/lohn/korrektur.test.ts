@@ -95,7 +95,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnkorrektur (Postgres)", () => {
     await fest(maerz.id);
     const april = await monat(4);
     const neu = [{ lohnart: "zulage", betrag: 500_00 }];
-    const angaben = { id: maerz.id, neu, verrechnung: "naechster_lohn" as const, gegengeprueft: true };
+    const angaben = { id: maerz.id, neu, verrechnung: "naechster_lohn" as const, gegengeprueft: true, altBezahlt: true };
     await expect(lohn.korrigieren(actor, { ...angaben, grund: "" }, heute)).rejects.toThrow(/Grund/);
     const { id } = await lohn.korrigieren(actor, { ...angaben, grund: "Zulage vergessen" }, heute);
 
@@ -111,7 +111,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnkorrektur (Postgres)", () => {
     expect(aprilNeu).toMatchObject({ id: april.id, brutto: april.brutto, auszahlung: april.auszahlung + unterschied });
     expect(aprilNeu.bestandteile.at(-1)).toMatchObject({ bezeichnung: "Korrektur aus März 2026", betrag: unterschied, korrektur: id });
     // Zu überweisen ist im März nichts mehr, im April alles
-    expect(await lohn.lohnAuszahlungen(2026, 3)).toEqual([]);
+    expect((await lohn.lohnAuszahlungen(2026, 3)).map((a) => a.amount)).toEqual([0]);
     await fest(april.id);
     expect((await lohn.lohnAuszahlungen(2026, 4)).map((a) => a.amount)).toEqual([aprilNeu.auszahlung]);
     // Der alte März ist bezahlt: Offen bleibt genau, was der April auszahlt
@@ -131,7 +131,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnkorrektur (Postgres)", () => {
     const zulage = await lohn.saveLohnangabe(actor, { employeeId, lohnart: "zulage", von: "2026-01", intervall: "monatlich", betrag: 200_00 });
     for (const m of [1, 2, 3]) await fest((await monat(m)).id);
     const februar = await zeile(2);
-    const weg = { id: februar.id, entfernen: [zulage], grund: "Zulage galt nicht", gegengeprueft: true };
+    const weg = { id: februar.id, entfernen: [zulage], grund: "Zulage galt nicht", gegengeprueft: true, altBezahlt: true };
     await lohn.korrigieren(actor, { ...weg, verrechnung: "getrennt" }, heute);
     expect((await zeile(2)).brutto).toBe(3500_00);
     expect((await monat(4)).brutto).toBe(3700_00);
@@ -140,12 +140,13 @@ describe.skipIf(!testDatabaseUrl)("Lohnkorrektur (Postgres)", () => {
       { von: "2026-03-01", bis: null },
     ]);
     // Überzahlt: nichts zu überweisen
-    expect(await lohn.lohnAuszahlungen(2026, 2)).toEqual([]);
+    expect((await lohn.lohnAuszahlungen(2026, 2)).map((a) => a.amount)).toEqual([0]);
+    expect(await lohn.korrekturen()).toMatchObject([{ monat: "Februar 2026", zuZahlen: (await zeile(2)).auszahlung - februar.auszahlung }]);
 
     const maerz = await zeile(3);
     await lohn.korrigieren(
       actor,
-      { id: maerz.id, neu: [{ lohnart: "praemie", betrag: 100_00 }], grund: "Prämie", verrechnung: "getrennt", gegengeprueft: true },
+      { id: maerz.id, neu: [{ lohnart: "praemie", betrag: 100_00 }], grund: "Prämie", verrechnung: "getrennt", gegengeprueft: true, altBezahlt: true },
       heute,
     );
     const [zahlung] = await lohn.lohnAuszahlungen(2026, 3);
@@ -246,7 +247,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnkorrektur (Postgres)", () => {
     // Auslagen ändern weder Steuer noch Beiträge
     await lohn.korrigieren(
       actor,
-      { id: maerz.id, neu: [{ lohnart: "auslagen", betrag: 50_00 }], grund: "Auslagen", verrechnung: "getrennt", gegengeprueft: true },
+      { id: maerz.id, neu: [{ lohnart: "auslagen", betrag: 50_00 }], grund: "Auslagen", verrechnung: "getrennt", gegengeprueft: true, altBezahlt: true },
       im2027,
     );
     expect(await lohn.lohnAuszahlungen(2026, 3)).toMatchObject([{ amount: 50_00 }]);

@@ -7,6 +7,7 @@ import { MoreActionsMenu } from "../../../components/MoreActionsMenu.tsx";
 import { NewTabLink } from "../../../components/NewTabLink.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { Optionsfelder } from "../../../components/Optionsfelder.tsx";
+import { ALT_UNGEKLAERT, AltBezahlt, altBezahlt, type AltStand } from "../../../components/lohn-steuer/AltBezahlt.tsx";
 import { Status } from "../../../components/Status.tsx";
 import { RechtLink, useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { formatDate } from "../../../lib/format.ts";
@@ -49,9 +50,14 @@ function NeuZuRechnen({ offen }: { offen: Offen[] }) {
   const [grund, setGrund] = useState("");
   const [weg, setWeg] = useState<"naechster_lohn" | "getrennt">("naechster_lohn");
   const [geprueft, setGeprueft] = useState(false);
+  const [altStand, setAltStand] = useState<AltStand>(null);
   const auswahl = offen.filter((o) => gewaehlt.includes(o.payslipId));
   const gegenpruefen = auswahl.some((o) => o.gegenpruefen);
-  const pruefung = useSubmitCheck({ grund: grund.trim() ? null : "Nenn den Grund." });
+  const unbezahlt = auswahl.filter((o) => o.altOffen > 0 && o.differenz && o.differenz.auszahlung !== 0);
+  const pruefung = useSubmitCheck({
+    grund: grund.trim() ? null : "Nenn den Grund.",
+    alt: unbezahlt.length > 0 && altStand === null ? ALT_UNGEKLAERT : null,
+  });
   const umschalten = (id: string) => setGewaehlt((g) => (g.includes(id) ? g.filter((x) => x !== id) : [...g, id]));
   const fertig = async () => {
     await router.invalidate({ sync: true });
@@ -66,7 +72,7 @@ function NeuZuRechnen({ offen }: { offen: Offen[] }) {
       return;
     }
     void run(async () => {
-      const r = await korrigieren({ data: { ids: gewaehlt, grund, verrechnung: weg, gegengeprueft: geprueft } });
+      const r = await korrigieren({ data: { ids: gewaehlt, grund, verrechnung: weg, gegengeprueft: geprueft, ...altBezahlt(unbezahlt.length > 0, altStand) } });
       await fertig();
       const text = r.korrigiert === 1 ? "Ein Monat korrigiert." : `${r.korrigiert} Monate korrigiert.`;
       setNotice(
@@ -170,6 +176,14 @@ function NeuZuRechnen({ offen }: { offen: Offen[] }) {
             value={weg}
             onChange={setWeg}
           />
+          {unbezahlt.length > 0 && (
+            <AltBezahlt
+              label={`OpenBuch kennt keine Zahlung: ${unbezahlt.map((o) => `${monatsname(o.year, o.month)}, ${o.name}, ${formatEuro(o.altOffen)}`).join("; ")}`}
+              wahl={altStand}
+              onWahl={setAltStand}
+              fehler={pruefung.error("alt")}
+            />
+          )}
           {gegenpruefen && (
             <label className="checkbox">
               <input type="checkbox" checked={geprueft} onChange={(e) => setGeprueft(e.target.checked)} />
@@ -182,7 +196,7 @@ function NeuZuRechnen({ offen }: { offen: Offen[] }) {
               className="btn"
               disabled={busy}
               onClick={() => {
-                if (!pruefung.check()) return;
+                if (!pruefung.check(["alt"])) return;
                 void run(async () => {
                   await lassen({ data: { ids: gewaehlt, grund } });
                   await fertig();
@@ -205,8 +219,10 @@ function NeuZuRechnen({ offen }: { offen: Offen[] }) {
 function ausgleich(k: Erledigt): { text: string; tone: "ok" | "warn" | "neutral" } {
   if (k.neuPayslipId === null) return { text: "So gelassen", tone: "neutral" };
   if (k.differenz.auszahlung === 0) return { text: "Kein Unterschied in der Auszahlung", tone: "ok" };
-  if (k.verrechnung === "getrennt") return { text: "Getrennt ausgeglichen", tone: "neutral" };
-  if (k.verrechnung === "offen") return { text: "Neuer Betrag ausgezahlt", tone: "neutral" };
+  if (k.verrechnung !== "naechster_lohn") {
+    if (!k.zuZahlen) return { text: "Getrennt ausgeglichen", tone: k.zuZahlen === 0 ? "ok" : "neutral" };
+    return { text: k.zuZahlen > 0 ? `Noch ${formatEuro(k.zuZahlen)} zu überweisen` : `Noch ${formatEuro(-k.zuZahlen)} zurückzuzahlen`, tone: "warn" };
+  }
   const monate = k.verrechnetIn.map(formatMonthLabel).join(", ");
   if (k.offen === 0) return { text: `Verrechnet im ${monate}`, tone: "ok" };
   return { text: monate ? `Noch ${formatEuro(k.offen)} offen, Teil verrechnet im ${monate}` : "Wird mit dem nächsten Lohn verrechnet", tone: "warn" };

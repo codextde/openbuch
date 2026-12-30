@@ -1,7 +1,7 @@
 import { kalenderjahr, lstaZeitraumAm } from "@haben/core";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
-import { lohnAuszahlungen, lstaOverview, turnusDesJahres } from "../lohn/index.ts";
+import { lohnAuszahlungen, lstaOverview, turnusDesJahres, zahlbetrag } from "../lohn/index.ts";
 import { ausfuellliste, erledigt } from "./seite.ts";
 
 /** Was nach dem Festschreiben eines Monats ansteht, mit Termin, Betrag und Stand */
@@ -26,17 +26,22 @@ export async function monatsfolgen(jahr: number, monat: number, heute: string): 
   if (abrechnungen.length === 0) return [];
   const seite = `/sv-meldeportal?jahr=${jahr}&monat=${monat}`;
   const liste = await ausfuellliste(jahr, monat, heute);
-  // Nach einer Korrektur steht hier nur, was davon noch zu überweisen ist
   const auszahlungen = await lohnAuszahlungen(jahr, monat);
   const zahltage = [...new Set(abrechnungen.map((a) => a.zahltag))].sort();
-  const loehne = zahltage.map((zahltag) => ({
-    id: `lohn-${zahltag}`,
-    text: "Löhne überweisen",
-    bis: zahltag,
-    betrag: auszahlungen.filter((a) => a.zahltag === zahltag).reduce((s, a) => s + a.amount, 0),
-    erledigt: null,
-    link: "#zahlungen-heading",
-  }));
+  const loehne = zahltage.map((zahltag) => {
+    const eigene = auszahlungen.filter((a) => a.zahltag === zahltag);
+    // Was noch zu überweisen ist, nach einer Korrektur also nur der Unterschied; ist alles bezahlt oder in einer Datei, die Auszahlung
+    const offen = eigene.reduce((s, a) => s + a.amount, 0);
+    return {
+      id: `lohn-${zahltag}`,
+      text: "Löhne überweisen",
+      bis: zahltag,
+      betrag: offen || eigene.reduce((s, { stand }) => s + stand.soll - stand.gezahlt.abschlag, 0),
+      // Ob eine Datei hochgeladen ist, weiß nur die Person
+      erledigt: eigene.every((a) => zahlbetrag(a.stand) === null) ? true : null,
+      link: "#zahlungen-heading",
+    };
+  });
   const beitraege = liste.beitragsnachweise
     .filter((b) => b.personen.length > 0)
     .flatMap((b) => {

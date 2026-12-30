@@ -13,6 +13,7 @@ import { differenz } from "./korrektur.ts";
 import { steuerSperre } from "./korrektur-folgen.ts";
 import { verrechnet } from "./korrektur-offen.ts";
 import { ladeLohndaten } from "./lohndaten.ts";
+import { ladeLohnZahlstaende } from "./zahlstand.ts";
 
 /* Festgeschriebene Monate, die heute anders herauskämen, und die bisherigen Korrekturen (docs/lohn-korrektur.md) */
 
@@ -43,6 +44,8 @@ export interface NeuZuRechnen {
   differenz: KorrekturDifferenz | null;
   meldung: string | null;
   gegenpruefen: boolean;
+  /** Was von der festgeschriebenen Abrechnung nach allem, was OpenBuch weiß, noch nicht bezahlt ist */
+  altOffen: number;
 }
 
 /** Die Korrektur eines früheren Monats desselben Jahres nach dem Festschreiben ändert den Stand, mit dem Einmalzahlungen gerechnet sind */
@@ -67,6 +70,7 @@ export async function neuZuRechnen(heute: string): Promise<NeuZuRechnen[]> {
     db,
     payslips.map((p) => p.id),
   );
+  const staende = await ladeLohnZahlstaende();
   const monate = [...new Set(payslips.map((p) => monatText(p.year, p.month)))];
   const liste: NeuZuRechnen[] = [];
   for (const m of monate) {
@@ -103,6 +107,7 @@ export async function neuZuRechnen(heute: string): Promise<NeuZuRechnen[]> {
         differenz: d,
         meldung: r.ok ? await steuerSperre(db, p, r, heute) : r.meldung,
         gegenpruefen: r.ok && r.gegenpruefen,
+        altOffen: staende.get(p.id)?.offen ?? 0,
       });
     }
   }
@@ -122,6 +127,8 @@ export interface KorrekturZeile {
   /** Monate, deren Abrechnung den Unterschied enthält, und was noch offen ist */
   verrechnetIn: string[];
   offen: number;
+  /** Getrennt ausgeglichen: was für den Monat noch zu überweisen oder (negativ) von der Person zurückzuzahlen ist; null nach der nächsten Korrektur */
+  zuZahlen: number | null;
 }
 
 export async function korrekturen(): Promise<KorrekturZeile[]> {
@@ -132,7 +139,9 @@ export async function korrekturen(): Promise<KorrekturZeile[]> {
     .orderBy(desc(lohnKorrekturen.createdAt));
   const personen = [...new Set(zeilen.map((z) => z.k.employeeId))];
   const schon = new Map(await Promise.all(personen.map(async (id) => [id, await verrechnet(db, id)] as const)));
+  const staende = await ladeLohnZahlstaende();
   return zeilen.map(({ k, m }) => {
+    const stand = k.neuPayslipId ? staende.get(k.neuPayslipId) : undefined;
     const v = schon.get(k.employeeId)?.get(k.id);
     return {
       id: k.id,
@@ -146,6 +155,7 @@ export async function korrekturen(): Promise<KorrekturZeile[]> {
       verrechnung: k.verrechnung,
       verrechnetIn: v?.monate ?? [],
       offen: k.verrechnung === "naechster_lohn" ? k.differenz.auszahlung - (v?.betrag ?? 0) : 0,
+      zuZahlen: stand ? stand.offen - stand.ueberzahlt : null,
     };
   });
 }

@@ -1,9 +1,10 @@
-import { type Cents, inCents, kalenderjahrZeitraum, monatsgrenzen, monatsname } from "@haben/core";
+import { type Cents, formatEuro, inCents, kalenderjahrZeitraum, monatsgrenzen, monatsname } from "@haben/core";
 import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
-import { type KorrekturDifferenz, lohnKorrekturen, type Verrechnungsweg, VERRECHNUNGSWEGE } from "../../db/openbuch/lohn-steuer.ts";
+import { type KorrekturDifferenz, lohnKorrekturen, type Verrechnungsweg } from "../../db/openbuch/lohn-steuer.ts";
+import { zahlungErledigt } from "../../db/openbuch/zahlungen.ts";
 import { ausgleichWahl, schreibeWahl } from "./ausgleich-monate.ts";
 import { type EigeneAngaben, festeAngaben } from "./berechnung.ts";
 import { angabenVon, gilt, monatText } from "./bezuege.ts";
@@ -13,11 +14,13 @@ import { UserError } from "../../errors.ts";
 import { andereSteuern, folgenDer, type KorrekturFolge, steuerSperre } from "./korrektur-folgen.ts";
 import { verrechnet } from "./korrektur-offen.ts";
 import { entwuerfeNeuRechnen, festschreiben, type Payslip, stornieren } from "./payroll.ts";
+import { ladeLohnZahlstaende } from "./zahlstand.ts";
 
 /*
  * Korrektur eines festgeschriebenen Monats (docs/lohn-korrektur.md): Storno, neue Abrechnung und Festschreiben in einem Schritt.
  * Die alte Abrechnung bleibt, wie sie ist. Lohnsteuer und Beiträge gehören in den alten Monat; den Unterschied der Auszahlung
- * verrechnet der nächste Lohn, oder er geht getrennt über die Bank. Die Vorschau rechnet dasselbe und nimmt alles zurück.
+ * verrechnet der nächste Lohn, oder er geht getrennt über die Bank. Was der alte Monat dann noch zu zahlen hat, sagt
+ * zahlstand.ts. Die Vorschau rechnet dasselbe und nimmt alles zurück.
  */
 
 const bezug = lohnangabeSchema.shape;
@@ -36,10 +39,15 @@ export const aenderungenSchema = z.object({
   jahresausgleich: z.boolean().optional(),
 });
 
+/** naechster_lohn: eigene Zeile in der nächsten Abrechnung; getrennt: im alten Monat zu überweisen oder zurückzuzahlen */
+const WEGE = ["naechster_lohn", "getrennt"] as const satisfies Verrechnungsweg[];
+
 export const korrekturSchema = aenderungenSchema.extend({
   grund: z.string().trim().min(1, "Nenn den Grund der Korrektur.").max(500),
-  verrechnung: z.enum(VERRECHNUNGSWEGE),
+  verrechnung: z.enum(WEGE),
   gegengeprueft: z.boolean().default(false),
+  /** Der alte Betrag ist bezahlt, auch wenn OpenBuch die Zahlung nicht kennt; dann vermerkt es ihn als überwiesen */
+  altBezahlt: z.boolean().optional(),
   /** Keiner der Gründe gegen den Jahresausgleich, die nicht in den Abrechnungen stehen (ausgleichSchema) */
   ausgleichBestaetigt: z.boolean().default(false),
 });
@@ -110,6 +118,8 @@ export interface KorrekturVorschau {
   /** Erster Monat, dessen Lohn den Unterschied verrechnen kann */
   verrechnenAb: string | null;
   gegenpruefen: boolean;
+  /** Was von der alten Abrechnung nach allem, was OpenBuch weiß, noch nicht bezahlt ist */
+  altOffen: Cents;
   /** Es kommt etwas anderes heraus als bisher */
   geaendert: boolean;
   /** Ob der Dezember den Jahresausgleich enthalten soll; null in den übrigen Monaten */
@@ -130,6 +140,7 @@ export async function korrekturVorschau(actor: string, input: z.input<typeof aen
   const basis = {
     alt,
     verrechnenAb: await verrechnenAb(db, alt.employeeId),
+    altOffen: (await ladeLohnZahlstaende(db)).get(alt.id)?.offen ?? 0,
     ausgleich: alt.month === 12 ? (a.jahresausgleich ?? (await ausgleichWahl(db, alt.employeeId, alt.year))) : null,
   };
   try {
@@ -162,13 +173,27 @@ async function festgeschriebene(q: Db | Tx, id: string): Promise<Payslip> {
   return zeile.p;
 }
 
+/** Bezahlt, ohne dass OpenBuch die Zahlung kennt: derselbe Vermerk wie unter „Überweisungen“, dort lässt er sich zurücknehmen */
+async function alsBezahltVermerken(tx: Tx, actor: string, alt: Payslip, betrag: Cents, schonVermerkt: Cents): Promise<void> {
+  const { vorname, nachname } = alt.mitarbeiter;
+  await tx.insert(zahlungErledigt).values({
+    schluessel: `lohn:${alt.id}`,
+    erledigt: true,
+    titel: `${vorname} ${nachname}`,
+    untertitel: `Lohn ${monatsname(alt.year, alt.month)}`,
+    betrag: betrag + schonVermerkt,
+    createdBy: actor,
+  });
+}
+
 /** Korrigiert den Monat: alte Abrechnung storniert, neue festgeschrieben und gebucht, Unterschied festgehalten */
 export async function korrigieren(actor: string, input: z.input<typeof korrekturSchema>, heute: string): Promise<{ id: string }> {
-  const { grund, verrechnung, gegengeprueft, ausgleichBestaetigt, ...a } = korrekturSchema.parse(input);
+  const { grund, verrechnung, gegengeprueft, ausgleichBestaetigt, altBezahlt, ...a } = korrekturSchema.parse(input);
   if (a.jahresausgleich && !ausgleichBestaetigt) throw new LohnError("Bestätige, dass keiner der genannten Gründe gegen den Jahresausgleich spricht.");
   return withActor(actor, async (tx) => {
     const vorher = await festgeschriebene(tx, a.id);
     const ab = await verrechnenAb(tx, vorher.employeeId);
+    const stand = (await ladeLohnZahlstaende(tx)).get(a.id);
     const { alt, neu } = await rechneNeu(tx, a, grund, heute);
     const d = differenz(alt, neu);
     if (gleich(alt, neu)) throw new LohnError("Es kommt dasselbe heraus wie bisher. Ändere zuerst die Stammdaten oder die Bezüge.");
@@ -176,6 +201,13 @@ export async function korrigieren(actor: string, input: z.input<typeof korrektur
     if (sperre) throw new LohnError(sperre);
     if (verrechnung === "naechster_lohn" && ab === null)
       throw new LohnError("Nach dem Austritt gibt es keinen nächsten Lohn. Gleich den Unterschied getrennt aus.");
+    if (stand && stand.offen > 0 && d.auszahlung !== 0) {
+      if (altBezahlt) await alsBezahltVermerken(tx, actor, alt, stand.offen, stand.gezahlt.vermerk);
+      else if (altBezahlt === undefined && verrechnung === "getrennt")
+        throw new LohnError(
+          `Für ${monatsname(alt.year, alt.month)} kennt OpenBuch keine Zahlung über ${formatEuro(stand.offen)}. Sag dazu, ob der alte Betrag schon bezahlt ist.`,
+        );
+    }
     await festschreiben(tx, { id: neu.id, gegengeprueft }, heute);
     const [zeile] = await tx
       .insert(lohnKorrekturen)
@@ -199,7 +231,7 @@ export async function korrigieren(actor: string, input: z.input<typeof korrektur
 }
 
 export const mehrereSchema = korrekturSchema
-  .pick({ grund: true, verrechnung: true, gegengeprueft: true })
+  .pick({ grund: true, verrechnung: true, gegengeprueft: true, altBezahlt: true })
   .extend({ ids: z.array(z.uuid()).min(1, "Wähl mindestens einen Monat aus.").max(200) });
 
 /** Korrigiert mehrere Monate, ältere zuerst; was nicht geht, steht mit dem Grund in `fehler` und hält die übrigen nicht auf */
@@ -223,7 +255,7 @@ export async function mehrereKorrigieren(actor: string, input: z.input<typeof me
   return { korrigiert: zeilen.length - fehler.length, fehler };
 }
 
-export const wegSchema = z.object({ id: z.uuid(), verrechnung: z.enum(["naechster_lohn", "getrennt"] satisfies Verrechnungsweg[]) });
+export const wegSchema = z.object({ id: z.uuid(), verrechnung: z.enum(WEGE) });
 
 /** Ändert den Ausgleich, solange noch nichts davon in einer Abrechnung steht, etwa weil die Person inzwischen ausgeschieden ist */
 export async function wegAendern(actor: string, input: z.input<typeof wegSchema>): Promise<void> {

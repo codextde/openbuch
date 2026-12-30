@@ -23,10 +23,10 @@ import { Zahlungsauswahl } from "./Zahlungsauswahl.tsx";
 type Data = Awaited<ReturnType<typeof getLohnTransfer>>;
 type Zahlung = Data["abrechnungen"][number];
 
-const schonVorbereitet = (z: Zahlung) => z.ueberweisungen.length > 0;
+const schonVorbereitet = (z: Zahlung) => z.wiederholung;
 
 /** Lässt sich in eine Datei aufnehmen */
-const ueberweisbar = (z: Zahlung) => z.problem === null && z.bar === null;
+const ueberweisbar = (z: Zahlung) => z.problem === null && z.bar === null && z.erledigt === null;
 
 function Zeile(props: { zahlung: Zahlung; waehlbar: boolean; selected: boolean; onSelect: (on: boolean) => void; onBar: (() => void) | null }) {
   const { zahlung: z } = props;
@@ -70,7 +70,9 @@ function Zeile(props: { zahlung: Zahlung; waehlbar: boolean; selected: boolean; 
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minWidth: 0 }}>
         <div className="small" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-          {z.bar ? null : z.problem ? (
+          {z.bar ? null : z.erledigt ? (
+            <span className="muted">{z.erledigt}</span>
+          ) : z.problem ? (
             <span style={{ color: "var(--danger-ink)" }}>
               {z.problem}
               {!isValidIban(z.iban) && (
@@ -85,13 +87,13 @@ function Zeile(props: { zahlung: Zahlung; waehlbar: boolean; selected: boolean; 
           ) : (
             <span className="mono">{groupedIban(z.iban)}</span>
           )}
-          {z.warning && !z.bar && (
+          {z.warning && !z.bar && !z.erledigt && (
             <span id={warnung} style={{ display: "block", color: "var(--warn-ink)" }} role="note">
               {z.warning}
             </span>
           )}
         </div>
-        {!z.bar && z.gebucht && props.onBar && (
+        {!z.bar && !z.erledigt && z.gebucht && props.onBar && (
           <MoreActionsMenu
             ghost
             schwebend

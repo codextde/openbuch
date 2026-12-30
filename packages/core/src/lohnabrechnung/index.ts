@@ -55,6 +55,7 @@ export {
   steuernGesamt,
 } from "./jahresausgleich.ts";
 export { grossbuchstabenU } from "./unterbrechung.ts";
+export { type Lohnmonat, type Lohnumsatz, type LohnZahlstand, lohnZahlstaende, type Lohnzahlung, type LohnzahlungArt } from "./zahlstand.ts";
 export { grossbuchstabenText, lohnkonto, lohnkontoArt, lohnkontoCsv, type Lohnkonto, type LohnkontoMitarbeiter, type LohnkontoZeile } from "./lohnkonto.ts";
 
 /*

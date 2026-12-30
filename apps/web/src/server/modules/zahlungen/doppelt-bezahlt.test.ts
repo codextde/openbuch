@@ -18,10 +18,15 @@ import { ACTOR, ANNA, type Auftragsumgebung, auftragsumgebung, BERTA } from "./t
  *              eine andere Nummer hat nur ein Beleg, eine Berichtigung nur die Voranmeldung, ein neuer Lohn heißt „neu“;
  *              den Betrag geben Abrechnung und Voranmeldung vor; eine freie Überweisung wird gelöscht statt storniert und
  *              keiner Schuld zugeordnet
+ * Die letzten vier Spalten korrigieren einen festgeschriebenen Lohn: naechster verrechnet 40 € mehr mit dem nächsten Lohn, getrennt
+ * zahlt sie gleich nach, zweimal tut das zweimal, gleich trägt einen Sachbezug nach und zahlt dasselbe aus.
  */
 
 const EREIGNISSE = ["nichts", "storniert", "neu", "berichtigt", "teil", "betrag", "abgebucht", "zugeordnet", "unklar", "abgelehnt"] as const;
-type Ereignis = (typeof EREIGNISSE)[number];
+const KORREKTUREN = ["naechster", "getrennt", "zweimal", "gleich"] as const;
+type Korrektur = (typeof KORREKTUREN)[number];
+type Angabe = { lohnart: string; betrag: number };
+type Ereignis = (typeof EREIGNISSE)[number] | Korrektur;
 type Weg = "Datei" | "Lohnseite" | "Auftrag" | "Termin" | "Dauerauftrag" | "GiroCode" | "Kasse" | "Privat" | "Vermerk";
 type Art = "beleg" | "lohn" | "ust" | "est" | "frei";
 
@@ -40,15 +45,15 @@ const TABELLEN: Record<Art, string> = {
     Privat        weg          zu         zu           zu           zu          weg         weg        zu          -        offen_11900
   `,
   lohn: `
-                  nichts       storniert  neu          berichtigt  teil    betrag  abgebucht  zugeordnet  unklar   abgelehnt
-    Datei         weg          weg        sperre       -           weg     -       weg        weg         -        offen_50000
-    Lohnseite     weg          weg        sperre       -           weg     -       weg        weg         -        offen_50000
-    Auftrag       weg          weg        sperre       -           weg     -       weg        weg         weg      offen_50000
-    Termin        weg          weg        sperre       -           weg     -       weg        weg         weg      offen_50000
-    Dauerauftrag  hinweis      weg        hinweis      -           sperre  -       frage      weg         hinweis  offen_50000
-    GiroCode      offen_50000  weg        offen_50000  -           sperre  -       frage      weg         -        -
-    Kasse         weg          weg        weg          -           zu      -       weg        zu          -        offen_50000
-    Vermerk       weg          weg        sperre       -           weg     -       weg        weg         -        offen_50000
+                  nichts       storniert  neu          berichtigt  teil         betrag  abgebucht  zugeordnet  unklar   abgelehnt    naechster  getrennt    zweimal     gleich
+    Datei         weg          weg        weg          -           weg          -       weg        weg         -        offen_50000  weg        offen_4000  offen_8000  weg
+    Lohnseite     weg          weg        weg          -           weg          -       weg        weg         -        offen_50000  weg        offen_4000  offen_8000  weg
+    Auftrag       weg          weg        weg          -           weg          -       weg        weg         weg      offen_50000  weg        offen_4000  offen_8000  weg
+    Termin        weg          weg        weg          -           weg          -       weg        weg         weg      offen_50000  weg        offen_4000  offen_8000  weg
+    Dauerauftrag  hinweis      weg        hinweis      -           offen_46000  -       frage      weg         hinweis  offen_50000  weg        offen_4000  offen_8000  hinweis
+    GiroCode      offen_50000  weg        offen_50000  -           offen_46000  -       frage      weg         -        -            weg        offen_4000  offen_8000  offen_50000
+    Kasse         weg          weg        weg          -           zu           -       weg        zu          -        offen_50000  weg        offen_4000  offen_8000  weg
+    Vermerk       weg          weg        weg          -           weg          -       weg        weg         -        offen_50000  weg        offen_4000  offen_8000  weg
   `,
   ust: `
                   nichts       storniert  neu          berichtigt  teil         betrag  abgebucht  zugeordnet  unklar   abgelehnt
@@ -97,7 +102,7 @@ const zellen: Zelle[] = Object.entries(TABELLEN).flatMap(([art, tabelle]) =>
     .slice(1)
     .flatMap((zeile) => {
       const [weg, ...felder] = zeile.trim().split(/\s+/);
-      return felder.map((erwartet, i) => ({ art: art as Art, weg: weg as Weg, ereignis: EREIGNISSE[i]!, erwartet }));
+      return felder.map((erwartet, i) => ({ art: art as Art, weg: weg as Weg, ereignis: [...EREIGNISSE, ...KORREKTUREN][i]!, erwartet }));
     }),
 );
 
@@ -125,7 +130,7 @@ describe.skipIf(!testDatabaseUrl)("Nichts geht zweimal hinaus: jeder Weg, jedes 
   afterEach(() => void vi.useRealTimers());
   beforeEach(async () => {
     await leeren(u.sql)`truncate openbuch_zahlungsauftrag_schritte, openbuch_zahlungsauftraege, openbuch_ueberweisung_posten, openbuch_ueberweisung_vermerke,
-      openbuch_ueberweisungen, openbuch_zahlung_erledigt, openbuch_steuerwege, openbuch_ust_ersetzt, openbuch_belegzahlungen, openbuch_lohn_barzahlungen,
+      openbuch_ueberweisungen, openbuch_zahlung_erledigt, openbuch_lohn_korrekturen, openbuch_lohnangaben, openbuch_mitarbeiter_versionen, openbuch_steuerwege, openbuch_ust_ersetzt, openbuch_belegzahlungen, openbuch_lohn_barzahlungen,
       sepa_transfer_items, sepa_payslip_items, sepa_transfers, allocations, bank_transactions, bank_pending_transactions, cash_entries, write_offs, vat_returns, vat_items_since,
       payslip_cancellations, payslips, journal_lines, journal_entries, document_cancellations, document_amounts, documents, contact_versions, contacts cascade`;
     await u.zuruecksetzen();
@@ -264,6 +269,15 @@ describe.skipIf(!testDatabaseUrl)("Nichts geht zweimal hinaus: jeder Weg, jedes 
     if (art === "est") await estWeg(30_000, false);
   };
 
+  /** Korrigiert den Lohn; was an OpenBuch vorbei bezahlt ist, sagt die Person dazu */
+  const korrigieren = async (s: Schuld, verrechnung: "naechster_lohn" | "getrennt", neu: Angabe[], altBezahlt: boolean): Promise<Schuld> => {
+    await lohn.korrigieren(ACTOR, { id: s.id, neu, grund: "Auslagen vergessen", verrechnung, gegengeprueft: true, altBezahlt }, LOHN_AM);
+    const id = await u.lohnabrechnung();
+    expect(id).not.toBe(s.id);
+    return { ...s, id, key: `lohn:${id}` };
+  };
+  const auslagen: Angabe = { lohnart: "auslagen", betrag: TEIL };
+
   /** Gibt die Schuld zurück, wenn danach eine andere dasteht */
   const passieren: Partial<Record<Ereignis, (art: Art, s: Schuld) => Promise<Schuld | undefined>>> = {
     // Eine freie Überweisung steht danach unter neuem Schlüssel da, mit „Noch einmal überweisen“ oder von selbst, aber nur einmal
@@ -302,6 +316,10 @@ describe.skipIf(!testDatabaseUrl)("Nichts geht zweimal hinaus: jeder Weg, jedes 
     },
     abgebucht: (art, s) => abbuchung(art, s).then(() => undefined),
     zugeordnet: (art, s) => zuordnen(art, s).then(() => undefined),
+    naechster: (_, s) => korrigieren(s, "naechster_lohn", [auslagen], true),
+    getrennt: (_, s) => korrigieren(s, "getrennt", [auslagen], true),
+    zweimal: async (_, s) => korrigieren(await korrigieren(s, "getrennt", [auslagen], true), "getrennt", [auslagen], false),
+    gleich: (_, s) => korrigieren(s, "getrennt", [{ lohnart: "sachbezug", betrag: TEIL }], true),
   };
 
   /** Was bei einem zweiten Versuch geschieht; „offen“ und „hinweis“ sind hier noch nicht bezahlt */
@@ -361,7 +379,8 @@ describe.skipIf(!testDatabaseUrl)("Nichts geht zweimal hinaus: jeder Weg, jedes 
   function rechnung({ art, weg, ereignis }: Zelle, vorher: Schuld, danach: Schuld) {
     // Ein anderer Zweck oder Betrag ist eine andere freie Überweisung, eine Berichtigung schuldet den Unterschied zusätzlich
     const dazu = (art === "frei" && ["berichtigt", "betrag"].includes(ereignis)) || (art === "ust" && ereignis === "berichtigt");
-    const schuld = ereignis === "storniert" ? 0 : dazu ? vorher.betrag + danach.betrag : danach.betrag;
+    const mehr = { getrennt: TEIL, zweimal: 2 * TEIL }[ereignis as string] ?? 0;
+    const schuld = ereignis === "storniert" ? 0 : dazu ? vorher.betrag + danach.betrag : danach.betrag + mehr;
     const geflossen = (ereignis === "abgelehnt" ? 0 : vorher.betrag) + (ereignis === "teil" ? TEIL : 0);
     return { schuld, geflossen, unbemerkt: UNBEMERKT.includes(weg) };
   }
@@ -391,6 +410,6 @@ describe.skipIf(!testDatabaseUrl)("Nichts geht zweimal hinaus: jeder Weg, jedes 
 
   it("die Tabellen nennen jeden Weg und jedes Ereignis zu jeder Schuld", () => {
     expect(zellen.filter((z) => !/^(weg|sperre|frage|hinweis|offen_\d+|zu|-)$/.test(z.erwartet))).toEqual([]);
-    expect(zellen).toHaveLength((7 + 8 + 6 + 6 + 6) * EREIGNISSE.length);
+    expect(zellen).toHaveLength((7 + 8 + 6 + 6 + 6) * EREIGNISSE.length + 8 * KORREKTUREN.length);
   });
 });

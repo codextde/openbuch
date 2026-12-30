@@ -25,7 +25,7 @@ Im Minijob mit Pauschsteuer braucht es keine Anmeldung.
 
 ## Merkmale übernehmen
 
-**Merkmale eintragen** übernimmt die Werte ab ihrem Monat in die Lohndaten. Entwürfe ab diesem Monat rechnet OpenBuch neu. Festgeschriebene Monate ändern sich nicht; du korrigierst sie einzeln.
+**Merkmale eintragen** übernimmt die Werte ab ihrem Monat in die Lohndaten. Entwürfe ab diesem Monat rechnet OpenBuch neu. Gelten sie rückwirkend, zählen sie ab ihrem Monat, auch wenn sie den heutigen Werten gleichen. Festgeschriebene Monate ändern sich nicht; sie stehen mit dem Unterschied unter [**Lohn › Korrekturen**](lohn-korrektur.md#mehrere-monate-neu-rechnen).
 
 Zum Freibetrag und zum Hinzurechnungsbetrag gehört immer auch der Jahresbetrag, die [Lohnsteuerbescheinigung](lohn-bescheinigung.md) braucht ihn. Neben einem Faktor gibt es keinen Freibetrag (§ 39f Abs. 1 Satz 3 EStG).
 
