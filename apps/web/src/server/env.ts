@@ -1,4 +1,4 @@
-import { testEinstellungen } from "./env-openbuch.ts";
+import { openbuchEinstellungen } from "./env-openbuch.ts";
 import { gruppenEnv, pruefeGruppen, SSO } from "./env-gruppen.ts";
 import { systemSmtpUrl, checkMailEnv, instanceMailEnv } from "./mail-env.ts";
 import { z } from "zod";
@@ -219,7 +219,7 @@ export const envSchema = z
     ETSY_TOKEN_URL: testAdresse,
     ETSY_AUTH_URL: testAdresse,
     PAYPAL_API_URL: testAdresse,
-    ...testEinstellungen(testAdresse, schalter.meta({ intern: true })),
+    ...openbuchEinstellungen(testAdresse, schalter.meta({ intern: true })),
     EBAY_API_URL: testAdresse,
     EBAY_TOKEN_URL: testAdresse,
     EBAY_AUTH_URL: testAdresse,

@@ -86,6 +86,7 @@ Das fertige Image gibt es für amd64 und arm64 in der GitHub Container Registry:
 | `ghcr.io/codextde/openbuch:next` | Neuester Release Candidate (`:x.y.z-rc.1` usw.) zum Testen, nur mit Backup |
 | `ghcr.io/codextde/openbuch-backup:…` | Backup-Container, dieselben Tags wie die App |
 | `ghcr.io/codextde/openbuch-db:…` | Datenbank-Container, dieselben Tags wie die App |
+| `ghcr.io/codextde/openbuch-texterkennung:…` | Wahlweise [Texterkennung](belege-texterkennung.md) für Scans und Fotos, dieselben Tags wie die App |
 
 ERiC ist nicht enthalten, weil es nicht weitergegeben werden darf. Haben lädt es auf deinen Wunsch direkt von der Finanzverwaltung in das Volume `eric` (siehe [ERiC einbinden](installation-eric.md#eric-einbinden)), oder du mountest es selbst. ERiC gibt es nur für Linux x86_64: Auf arm64 (z. B. Raspberry Pi) läuft alles außer der ELSTER-Übermittlung.
 

@@ -29,7 +29,7 @@ import { loadFile, sniff } from "../../storage.ts";
 import { belegDateiname } from "./belegdatei.ts";
 import { belegHinweis, detectBeleg, partiesOfEInvoice, partiesOfExtraction } from "./own-invoice.ts";
 import { pdfTextLines, pdfTextMitSeitenzahl } from "./pdf-text.ts";
-import { ocrTextZuDatei, textebeneNachUpload } from "../textebene/index.ts";
+import { ocrTextZuDatei, textebeneNachUpload, texterkennungAnstossen } from "../textebene/index.ts";
 import { mitPositionsvorschlag, vorschlaege } from "./vorschlaege.ts";
 import { euroAmounts } from "./belegbetraege.ts";
 import { totalsOf } from "./belegbuchung.ts";
@@ -290,9 +290,9 @@ export async function nachAnlegen(
   // Textebene für die Suche (#2160), neben Auslesung und Erkennung; was hier ausfällt, holt der Nachlauf nach.
   // Mitgespeicherter OCR-Text (#1685) bleibt immer stehen, deshalb spart ein gespeicherter OCR-Text den MuPDF-Lauf.
   if (type.kind === "pdf" && !hatOcrText) {
-    const text = textebeneNachUpload({ quelle: "beleg", id }, file.bytes);
+    const text = textebeneNachUpload({ quelle: "beleg", id }, file.bytes).then(texterkennungAnstossen);
     await (options.background ? options.background(text) : text);
-  }
+  } else texterkennungAnstossen();
   if (options.fields) {
     await merkeERechnung(actor, id, { ...file, mimeType: type.mimeType });
     return { id, duplicate: false };

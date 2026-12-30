@@ -9,6 +9,7 @@ import { SEITENANSICHT_GRUPPE } from "../lib/tastenkuerzel.ts";
 import { uebernahmeQuelle } from "../lib/uebernahme-quelle.ts";
 import { useTastenkuerzel } from "../lib/use-tastenkuerzel.ts";
 import { useWidthStep } from "../lib/use-width-step.ts";
+import { RahmenEbene } from "../openbuch/belege/RahmenEbene.tsx";
 import { getBelegSeiten, getBelegSeitentext, sucheImBeleg } from "../server/functions/belegseiten.ts";
 import { FundBoxen, FundListe, FundSchalter, type FundZeigen, useSpaltenAnsicht } from "./Fundstellen.tsx";
 import { Icon } from "./Icon.tsx";
@@ -27,8 +28,8 @@ function schluesselVon(quelle: Belegquelle): string {
   return `datei:${quelle.datei.name}:${quelle.datei.size}:${quelle.datei.lastModified}`;
 }
 
-/** Klick auf ein Wort der Textebene: das Wort mit seiner Lage auf der Seite in Punkt, und die Seite (ab 1) */
-export type WortKlick = (wort: Word, seite: number) => void;
+/** Klick auf ein Wort der Textebene: das Wort mit seiner Lage auf der Seite in Punkt, und die Seite (ab 1); null: ein Rahmen ohne Text */
+export type WortKlick = (wort: Word | null, seite: number) => void;
 
 /**
  * Was die Ansicht zeigt: die Seiten eines PDF-Belegs (Bilder, Text und Suche vom Server) oder ein Bild als eine Seite. Mit
@@ -37,7 +38,12 @@ export type WortKlick = (wort: Word, seite: number) => void;
  */
 export type Belegquelle =
   | { art: "pdf"; belegId: string; archiv?: ArchivSeitenquelle }
-  | { art: "bild"; src: string /** Alternativtext des Bildes */; alt: string }
+  | {
+      art: "bild";
+      src: string /** Alternativtext des Bildes */;
+      alt: string /** Foto eines Belegs: Die Texterkennung kann seine Wörter kennen */;
+      belegId?: string;
+    }
   | { art: "datei"; datei: File };
 
 type Groesse = { width: number; height: number };
@@ -57,6 +63,7 @@ async function bildInfo(src: string): Promise<{ pages: number; sizes: Groesse[] 
 }
 
 const KEINE_TREFFER = { hits: [], truncated: false };
+const OHNE_WOERTER: PageText = { width: 595, height: 842, lines: [], truncated: false };
 
 /**
  * Woher der Viewer Seiten, Text und Treffer holt. `gemessen` bekommt die Seitenzahl und Größen, sobald sie da sind: für
@@ -64,14 +71,16 @@ const KEINE_TREFFER = { hits: [], truncated: false };
  */
 function quelleFuer(quelle: Belegquelle, gemessen: (info: { pages: number; sizes: Groesse[] }) => void, ende: AbortSignal, mitSuche: boolean): PdfViewerSource {
   if (quelle.art === "bild") {
+    const { src, belegId } = quelle;
     return {
       info: async () => {
-        const info = await bildInfo(quelle.src);
+        const info = await bildInfo(src);
         gemessen(info);
         return info;
       },
-      imageUrl: () => quelle.src,
+      imageUrl: () => src,
       imageWidths: BILDBREITEN.slice(-1),
+      ...(belegId && { text: async (seite: number) => (await geduldig(() => getBelegSeitentext({ data: { id: belegId, seite } }), ende)) ?? OHNE_WOERTER }),
     };
   }
   if (quelle.art === "datei") return uebernahmeQuelle(quelle.datei, gemessen, ende, mitSuche);
@@ -276,6 +285,8 @@ export function Belegansicht({
   oeffnen,
   onWort,
   wahl,
+  rahmen = false,
+  onText,
 }: {
   quelle: Belegquelle;
   /** Adresse der Originaldatei, für „Öffnen“ im eigenen Tab */
@@ -283,12 +294,24 @@ export function Belegansicht({
   onWort?: WortKlick;
   /** Zeile unter der Leiste über den Seiten, etwa die Wahl des Feldes für ein angeklicktes Wort */
   wahl?: ReactNode;
+  /** Statt eines Worts einen Rahmen über mehrere ziehen */
+  rahmen?: boolean;
+  /** Ob die erste Seite Wörter hat, sobald das feststeht */
+  onText?: (vorhanden: boolean) => void;
 }) {
   useTastenkuerzel(SEITENANSICHT_GRUPPE, {});
   const { ref, step } = useWidthStep(leistenBreite);
   const { flaeche, viewer, text, info, ebenen, zeigen } = useViewer(quelle, oeffnen, onWort);
   const { leiste, plaetze } = useLeiste(viewer, step);
   const { halt, knopf, gehe, holeNach, betreteMitTab } = useWortHalt(viewer, onWort ? text : null);
+  const gemeldet = useRef(onText);
+  gemeldet.current = onText;
+  useEffect(() => {
+    if (!text) return;
+    const ende = new AbortController();
+    void text(1).then(({ lines }) => ende.signal.aborted || gemeldet.current?.(lines.length > 0));
+    return () => ende.abort();
+  }, [text]);
   const mehr = info && info.pages > SEITEN_HOECHSTENS ? info.pages : null;
   return (
     <div className={step === "eng" ? "beleg-ansicht beleg-ansicht-eng" : "beleg-ansicht"} ref={ref} onBlur={holeNach}>
@@ -309,6 +332,7 @@ export function Belegansicht({
           <>
             {onWort && halt?.seite === seite && <WortHalt halt={halt} knopf={knopf} gehe={gehe} onWort={onWort} />}
             <FundBoxen seite={seite} />
+            {onWort && rahmen && text && <RahmenEbene seite={seite} lesen={text} onWort={onWort} />}
           </>,
           ebene,
           `seite-${seite}`,

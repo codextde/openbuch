@@ -338,7 +338,7 @@ describe("openbuch.sh", () => {
 });
 
 describe("Vorlagen", () => {
-  type Compose = { services: Record<string, { image?: string }> };
+  type Compose = { services: Record<string, { image?: string }>; networks?: object };
   const lesen = (datei: string) => Bun.YAML.parse(readFileSync(join(import.meta.dirname, datei), "utf8")) as Compose;
 
   test("openbuch.sh nennt die Vorlagen, die zu einer Installation gehören", () => {
@@ -351,7 +351,7 @@ describe("Vorlagen", () => {
   });
 
   // Die Images aus deploy/db und deploy/backup bauen in ihrem Ordner und sehen die Dateien im Hauptordner nicht
-  test.each(["db", "backup"])("Lizenz und Herkunft in deploy/%s sind die des Repositorys", (ordner) => {
+  test.each(["db", "backup", "texterkennung"])("Lizenz und Herkunft in deploy/%s sind die des Repositorys", (ordner) => {
     for (const datei of ["LICENSE", "NOTICE"])
       expect(readFileSync(join(import.meta.dirname, ordner, datei), "utf8")).toBe(readFileSync(join(import.meta.dirname, "..", datei), "utf8"));
   });
@@ -359,8 +359,17 @@ describe("Vorlagen", () => {
   // Fehlte ein Dienst, liefe er nach einem Update mit latest weiter statt mit der festen Version
   test("compose.openbuch.yml legt jedes unserer Images aus compose.yml fest", () => {
     const eigene = Object.entries(lesen("compose.yml").services).flatMap(([dienst, { image }]) => (image?.includes("codextde") ? [dienst] : []));
-    const { caddy: _, ...fest } = lesen("compose.openbuch.yml").services;
+    const { caddy: _, texterkennung, ...fest } = lesen("compose.openbuch.yml").services;
     expect(Object.keys(fest).sort()).toEqual(eigene.sort());
-    for (const { image } of Object.values(fest)) expect(image).toContain(":${OPENBUCH_VERSION");
+    for (const { image } of Object.values({ ...fest, texterkennung })) expect(image).toContain(":${OPENBUCH_VERSION");
+  });
+
+  test("die Texterkennung startet nur auf Wunsch und kommt weder ins Internet noch an Datenbank und Belege", () => {
+    const { services, networks } = lesen("compose.openbuch.yml");
+    expect(services.texterkennung).toMatchObject({ profiles: ["texterkennung"], networks: ["texterkennung"], read_only: true, cap_drop: ["ALL"] });
+    expect(services.texterkennung).not.toHaveProperty("volumes");
+    expect(networks).toEqual({ texterkennung: { internal: true } });
+    // Die App behält das Netz mit Datenbank und Proxy
+    expect(services.app).toMatchObject({ networks: ["default", "texterkennung"] });
   });
 });

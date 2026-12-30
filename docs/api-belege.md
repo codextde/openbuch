@@ -122,7 +122,7 @@ curl -s -X POST "$HABEN/belege" -H "Authorization: Bearer $TOKEN" -F datei=@tank
 
 ## OCR-Text mitschicken
 
-Haben hat keine eigene Texterkennung. Hat das Archiv einen Scan oder ein Foto schon erkannt, schickt es den Text im Feld `ocrText` mit:
+Hat das Archiv einen Scan oder ein Foto schon erkannt, schickt es den Text im Feld `ocrText` mit. Er gilt für Suche und Auslesung vor dem der eigenen [Texterkennung](belege-texterkennung.md):
 
 ```sh
 curl -s -X POST "$HABEN/belege" -H "Authorization: Bearer $TOKEN" -F datei=@scan.pdf -F "ocrText=<scan.txt"

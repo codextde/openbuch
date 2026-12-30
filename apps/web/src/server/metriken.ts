@@ -38,6 +38,7 @@ export const JOBS = [
   "scheduled_mails",
   "liquidity_snapshot",
   "document_texts",
+  "text_recognition",
   "amazon_reports",
   "upload_cleanup",
   "webhook_cleanup",

@@ -4,6 +4,7 @@ import { darf, type Rolle } from "../../../lib/rollen.ts";
 import { db, schema } from "../../db/index.ts";
 import { belegDateien } from "../../db/openbuch/belege.ts";
 import { loadFile } from "../../storage.ts";
+import { erkannteSuche } from "../textebene/index.ts";
 import { pdfDienst } from "./pdf-dienst.ts";
 import type { Vorschaubild } from "./vorschaubild.ts";
 
@@ -55,5 +56,7 @@ export async function belegSeitentext(nutzer: string, id: string, seite: number,
 /** Wo ein Text im PDF steht, für die Suche in der Vorschau; null: kein Beleg mit dieser ID, kein PDF oder nicht lesbar */
 export async function belegSuche(nutzer: string, id: string, text: string, archiv?: ArchivSeitenzugriff) {
   const sha256 = await pdfBeleg(id, archiv);
-  return sha256 ? seiten(nutzer).suche(sha256, () => loadFile(sha256), text) : null;
+  if (!sha256) return null;
+  const imPdf = await seiten(nutzer).suche(sha256, () => loadFile(sha256), text);
+  return archiv || imPdf === "ausgelastet" || imPdf?.hits.length ? imPdf : ((await erkannteSuche(id, text)) ?? imPdf);
 }

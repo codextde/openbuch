@@ -213,6 +213,7 @@
   "beleg-vorlage:ablegenZuruecknehmenFn": "belege",
   "beleg-zahlung:setzeZahlungsangabenFn": "buchen",
   "beleg-zahlung:setzeAbbuchungFn": "belege",
+  "beleg-zahlung:getIbanVorschlaege": "belege",
   "beleg-zahlung:getSkontoVorschlag": "belege",
   "beleg-zahlung:erfasseBelegzahlungFn": "buchen kasse",
   "beleg-zahlung:storniereBelegzahlungFn": "buchen",

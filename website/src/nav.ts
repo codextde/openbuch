@@ -349,6 +349,7 @@ export const nav: Nav = [
           ["belege-ohne-rechnung", "Ohne Rechnung"],
           ["belege-dateien", "Dateien und Seiten"],
           ["belege-ki", "KI-Auslesung"],
+          ["belege-texterkennung", "Texterkennung"],
           ["belege-vertraege", "Anhänge ohne Beleg"],
           ["belege-liste", "Liste und Status"],
         ],

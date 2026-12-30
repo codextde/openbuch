@@ -27,7 +27,7 @@ Die Dienste liegen in `apps/web/src/server/modules/`, ein Ordner je Fachbereich.
 | `mail` | Versand über SMTP oder Microsoft Graph mit Protokoll, Vorlagen und Signatur |
 | `buchhaltung` | Hauptbuch (`ledger`, einziger Schreiber des Journals), Gegenbuchungen, Anlagenverzeichnis und AfA, Pauschalen, manuelle Buchungen und Eröffnungen |
 | `fahrtenbuch` | Fahrzeuge, Fahrten und Kilometerstände, betrieblicher Anteil, Privatanteil mit den tatsächlichen Kosten, Export als CSV und PDF |
-| `textebene` | PDF-Text für die Suche in Belegen, Fremdrechnungen und dem Umzugsarchiv auslesen und nachtragen, OCR-Text aus dem API-Upload speichern |
+| `textebene` | PDF-Text für die Suche in Belegen, Fremdrechnungen und dem Umzugsarchiv auslesen und nachtragen, OCR-Text aus dem API-Upload speichern, Scans und Fotos an den Dienst zur Texterkennung geben (`openbuch/`) |
 | `rechnungen` | Rechnungen, Angebote, Auftragsbestätigungen, Lieferscheine, Mahnungen, Anhänge, Nummernkreise, E-Rechnung und Versand; dazu lesend der Zahlungsstand einer Rechnung |
 | `kundenlinks` | Geheime Links zu festgeschriebenen Belegen: Anlegen, Zurückziehen, Verlauf, Zähler für Fehlversuche, Platzhalter `{kundenlink}` |
 | `online-zahlung` | Rechnungen online bezahlen über das Konto des Nutzers bei Stripe, Mollie oder PayPal: Zugänge, Zahlungen, Meldungen der Anbieter, Buchung über den Umsatzabruf ([Online bezahlen](kundenportal-bezahlen.md)) |
