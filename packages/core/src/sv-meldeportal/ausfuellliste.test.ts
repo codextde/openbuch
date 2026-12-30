@@ -374,6 +374,36 @@ describe("DEÜV-Meldungen", () => {
     expect(m.frist).toBe("2026-03-31");
   });
 
+  it("Kurzfristig: an die Minijob-Zentrale mit Entgelt 0 und Art der Krankenversicherung, ohne Jahresmeldung (§ 28a Abs. 9 und 9a SGB IV)", () => {
+    const lohn: LohnStammdaten = {
+      ...LOHN,
+      art: "minijob",
+      monatsgehalt: 600_00,
+      eintritt: "2025-12-01",
+      austritt: "2026-02-28",
+      minijob: { rvBefreit: false, pauschsteuer: false },
+      kurzfristig: { berufsmaessig: "", landwirtschaft: false, sofort: false },
+    };
+    const person: SvPerson = { ...MINIJOBBER, personengruppe: "110", beitragsgruppen: "0000", lohn };
+    const alle = meldungen(
+      eingabe(
+        person,
+        [1, 2].map((m) => abrechnung(person, 2026, m)),
+        ["2026-03-31"],
+      ),
+      2026,
+    );
+    expect(alle.map((m) => `${m.art} ${m.anlass}`)).toEqual(["anmeldung 2025-12-01", "sofortmeldung 2025-12-01", "abmeldung 2026-02-28"]);
+    const anmeldung = alleFelder(alle[0]!);
+    expect(wert(anmeldung, "Betriebsnummer der Einzugsstelle")).toBe("98000006");
+    expect(wert(anmeldung, "Art der Krankenversicherung")).toBe("gesetzlich");
+    expect(anmeldung.some((f) => f.name === "Befreiung von der Rentenversicherungspflicht")).toBe(false);
+    expect(alle[0]!.hinweise.join(" ")).toContain("§ 13 Abs. 2 DEÜV");
+    const abmeldung = alleFelder(alle[2]!);
+    expect(wert(abmeldung, "Beitragspflichtiges Bruttoarbeitsentgelt in Euro")).toBe("0");
+    expect(wert(abmeldung, "Art der Besteuerung")).toBe("keine Pauschsteuer");
+  });
+
   it("Minijob unter der Mindestbemessung: Entgelt offen statt geraten", () => {
     const person = { ...MINIJOBBER, lohn: { ...MINIJOBBER.lohn, monatsgehalt: 150_00, eintritt: "2026-12-01" } };
     const m = jahresmeldung(eingabe(person, [abrechnung(person, 2026, 12)]), 2026);

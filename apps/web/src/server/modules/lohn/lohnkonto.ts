@@ -1,5 +1,7 @@
 import {
   BESCHAEFTIGUNGSARTEN,
+  beschaeftigungText,
+  gruppeVon,
   grossbuchstabenU,
   erstatteteSteuern,
   formatEuro,
@@ -51,7 +53,7 @@ function sozialversicherung(m: PayslipMitarbeiter): string {
   if (m.lohn.art === "ggf") return BESCHAEFTIGUNGSARTEN.ggf;
   const kasse = m.lohn.art === "minijob" ? "Minijob-Zentrale" : m.krankenkasse;
   return [
-    BESCHAEFTIGUNGSARTEN[m.lohn.art],
+    beschaeftigungText({ art: m.lohn.art, gruppe: gruppeVon(m.lohn) }),
     kasse,
     m.beitragsgruppen && `Beitragsgruppen ${m.beitragsgruppen}`,
     m.svNummer && `Versicherungsnummer ${m.svNummer}`,
@@ -66,7 +68,8 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
   const einmal = einmaligesVon(a);
   const { zuschuss } = nachDemNetto(a);
   const { p25, p30 } = pauschaleSteuern(a.bestandteile);
-  const pauschal = a.bestandteile.filter((b) => b.pauschal);
+  // Pauschal besteuerter Lohn steht schon in `pauschalBrutto`
+  const pauschal = a.bestandteile.filter((b) => b.pauschal && !b.pauschalBesteuert);
   const summe = (betraege: number[]) => betraege.reduce((s, n) => s + n, 0);
   const zeile: LohnkontoZeile = {
     zahltag: a.zahltag,

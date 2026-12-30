@@ -9,8 +9,17 @@ import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
 import { bilanziert, type Gewinnermittlungsart } from "./gewinnermittlung.ts";
 import { carriesForward } from "./vortrag.ts";
 
-/** Konten der Lohnabrechnung, die es auch ohne sie gibt: Reisekosten, Vorschüsse, Einbehalte und freiwillige Leistungen */
-const LOHN_AUCH_VON_HAND = new Set(["auslagen", "vorschuss", "einbehalt", "freiwilligFrei", "freiwilligPflichtig", "pauschsteuer"]);
+/** Konten der Lohnabrechnung, die es auch ohne sie gibt: Reisekosten, Vorschüsse, Einbehalte, freiwillige Leistungen und Aushilfen */
+const LOHN_AUCH_VON_HAND = new Set([
+  "auslagen",
+  "vorschuss",
+  "einbehalt",
+  "freiwilligFrei",
+  "freiwilligPflichtig",
+  "pauschsteuer",
+  "aushilfen",
+  "aushilfenPauschsteuer",
+]);
 
 /**
  * Manuelle Buchungen (Umbuchungen): Soll an Haben auf frei gewählten Konten, ohne Steuer. Gedacht für die Bücher einer

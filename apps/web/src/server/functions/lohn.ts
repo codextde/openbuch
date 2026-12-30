@@ -72,6 +72,7 @@ export const getLohn = createServerFn({ method: "GET" })
         personalnummer: e.personalnummer,
         name: `${e.vorname} ${e.nachname}`,
         art: e.art,
+        gruppe: e.gruppe,
         monatsgehalt: e.monatsgehalt,
         stundenlohn: e.stundenlohn,
         eintritt: e.eintritt,

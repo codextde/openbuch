@@ -23,6 +23,7 @@ import { type Employee, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } fr
 import { grundlohnVon, jahresstandVor } from "./jahresstand.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
 import type { Payslip, PayslipMitStorno } from "./payroll.ts";
+import { fruehereKurzfristige } from "./sonderfaelle.ts";
 import { minijobJahr, regelmaessigeVon } from "./regelmaessig.ts";
 import { ueberschreitung } from "./ueberschreitung.ts";
 
@@ -203,17 +204,20 @@ async function angabenDesMonats(
   const zahl = await ueberschreitung(q, e.id, year, month, grund);
   const vermerk = (jahr: number, monat: number) => vermerkImMonat(e, jahr, monat);
   const regelmaessig = await regelmaessigeVon(q, e, year, month);
+  const betrieb = await loadLohnbetrieb(q);
   return {
     fehlzeiten: e.fehlzeiten ?? [],
     ...(regelmaessig ? { regelmaessig } : {}),
-    ...(e.art === "minijob" ? { minijobJahr: await minijobJahr(q, e, year, month, vermerk, regelmaessig) } : {}),
+    ...(e.art === "minijob" && e.gruppe !== "kurzfristig" ? { minijobJahr: await minijobJahr(q, e, year, month, vermerk, regelmaessig) } : {}),
     ...(entgelt ? { entgelt } : {}),
     ...(zahl ? { ueberschreitung: zahl } : {}),
     posten,
     ...(brauchtJahresstand(posten) ? await jahresstandVor(q, e, year, month, vermerk) : {}),
     korrekturen: await offeneKorrekturen(q, e.id, year, month),
     vorschussOffen: await offenerVorschuss(q, e.id, year, month),
-    teilmonat: { methode: (await loadLohnbetrieb(q)).teilmonat, arbeitszeit: e.arbeitszeit },
+    teilmonat: { methode: betrieb.teilmonat, arbeitszeit: e.arbeitszeit },
+    ...(betrieb.kirchePauschal === "vereinfacht" ? { kirchePauschal: "vereinfacht" as const } : {}),
+    ...(e.gruppe === "kurzfristig" ? { kurzfristigVorher: await fruehereKurzfristige(q, e) } : {}),
     ...(await ausgleichImDezember(q, e, year, month, land)),
   };
 }

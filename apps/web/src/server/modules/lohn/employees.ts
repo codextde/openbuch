@@ -26,6 +26,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { anlaesseNachStammdaten } from "./abwesenheit-anlaesse.ts";
 import { type Kassendaten, kasseAusLohndaten, ladeKassen } from "./krankenkassen.ts";
 import { steuerIdEntbehrlich } from "./ersatzverfahren.ts";
+import { sonderfallRegeln, sonderfallStammdaten } from "./sonderfaelle.ts";
 import {
   type Employee,
   imLaufendenMonat,
@@ -132,6 +133,7 @@ export const employeeSchema = z
   })
   .refine((e) => e.austritt === null || e.austritt >= e.eintritt, { message: "Der Austritt liegt vor dem Eintritt", path: ["austritt"] })
   .refine((e) => e.steuerklasse === 4 || e.faktor === 1000, { message: "Einen Faktor gibt es nur in Steuerklasse IV", path: ["faktor"] })
+  .superRefine(sonderfallRegeln)
   .refine((e) => !(e.kinderlosenzuschlag && e.kinderUnter25 > 0), {
     message: "Mit Kindern fällt kein Zuschlag für Kinderlose an",
     path: ["kinderlosenzuschlag"],
@@ -248,8 +250,8 @@ export async function pruefeAustritt(q: Db | Tx, employeeId: string, austritt: s
 }
 
 /**
- * Mit erfassten Kindern zeigt das Formular ihre Folgen im laufenden Monat, mit einer hinterlegten Kasse deren Sätze; beides
- * ist keine Änderung der Fassung
+ * Mit erfassten Kindern zeigt das Formular ihre Folgen im laufenden Monat, mit einer hinterlegten Kasse deren Sätze und mit
+ * dem Tag des Antrags die Befreiung von der Rentenversicherung; nichts davon ändert die Fassung
  */
 function geaenderteWerte(
   data: z.output<typeof employeeSchema>,
@@ -257,13 +259,14 @@ function geaenderteWerte(
   vorher: Pick<LohnWerte, "krankenkasseBetriebsnummer">,
   kassen: Kassendaten,
 ): Partial<LohnWerte> {
-  const { kinderUnter25, kinderlosenzuschlag, zusatzbeitrag, u1Satz, u2Satz, ...werte } = werteVon(data);
+  const { kinderUnter25, kinderlosenzuschlag, zusatzbeitrag, u1Satz, u2Satz, rvBefreit, ...werte } = werteVon(data);
   const nummer = data.krankenkasseBetriebsnummer;
   const vonDerKasse = data.art === "beschaeftigt" && nummer === vorher.krankenkasseBetriebsnummer && kassen.saetzeAm(nummer, data.eintritt) !== null;
   const vomBetrieb = data.art === "minijob" && kassen.u1Teilnahme(currentMonth().year) !== null;
   return {
     ...werte,
     ...(angaben?.kinder ? {} : { kinderUnter25, kinderlosenzuschlag }),
+    ...(angaben?.rvAntragAm ? {} : { rvBefreit }),
     ...(vonDerKasse ? {} : { zusatzbeitrag, u2Satz, ...(vomBetrieb ? {} : { u1Satz }) }),
   };
 }
@@ -316,7 +319,6 @@ export function lohnStammdaten(e: Employee): LohnStammdaten {
     kv: krankenversicherung(e),
     pflege: { kinderlosenzuschlag: e.kinderlosenzuschlag, kinderUnter25: e.kinderUnter25 },
     umlagen: { u1: e.u1Satz, u2: e.u2Satz },
-    minijob: { rvBefreit: e.rvBefreit, pauschsteuer: e.pauschsteuer },
     ...(e.stundenlohn === null ? {} : { stundenlohn: e.stundenlohn }),
     ...(e.freibetrag ? { freibetrag: e.freibetrag } : {}),
     ...(e.hinzurechnung ? { hinzurechnung: e.hinzurechnung } : {}),
@@ -324,6 +326,7 @@ export function lohnStammdaten(e: Employee): LohnStammdaten {
     ...(e.hinzurechnungJahr ? { hinzurechnungJahr: e.hinzurechnungJahr } : {}),
     ...(e.sonderzahlungen ? { sonderzahlungen: e.sonderzahlungen } : {}),
     ...(e.uebergangsbereich ? {} : { uebergangsbereich: false }),
+    ...sonderfallStammdaten(e),
   };
 }
 

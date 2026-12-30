@@ -712,6 +712,7 @@ export const nav: Nav = [
           ["lohn-betrieb", "Angaben zum Betrieb"],
           ["lohn-mitarbeiter", "Mitarbeiter anlegen"],
           ["lohn-angestellte", "Angestellte"],
+          ["lohn-minijob", "Minijob und Aushilfen"],
           ["lohn-bezuege", "Bezüge und Abzüge"],
           ["lohn-krankenkassen", "Krankenkassen"],
           ["lohn-abwesenheiten", "Abwesenheiten und Urlaub"],

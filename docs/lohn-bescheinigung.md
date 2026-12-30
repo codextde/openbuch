@@ -39,7 +39,7 @@ Hat ein anderes Programm einen Teil des Jahres abgerechnet, kommen die [Werte se
 
 | Stand | Bedeutung |
 | --- | --- |
-| keine Bescheinigung | Nur Minijob mit Pauschsteuer: pauschal besteuerter Arbeitslohn wird nicht bescheinigt (§ 41b Abs. 6 EStG) |
+| keine Bescheinigung | Nur [pauschal besteuert](lohn-minijob.md#minijob-versteuern), etwa im Minijob mit Pauschsteuer: pauschal besteuerter Arbeitslohn wird nicht bescheinigt (§ 41b Abs. 6 EStG) |
 | noch nicht fertig | Lohnkonto noch nicht abgeschlossen, ein Monat ohne festgeschriebene Abrechnung oder ein bearbeitbarer Entwurf |
 | nicht unterstützt | Ein Fall, den Haben nicht sicher bescheinigt, siehe unten |
 | bereit zur Übermittlung | Die Werte stehen fest |
@@ -49,7 +49,7 @@ Hat ein anderes Programm einen Teil des Jahres abgerechnet, kommen die [Werte se
 
 **Nicht unterstützt** sind außer dem, was Haben schon [bei der Abrechnung](lohn.md#was-haben-abrechnet) nicht rechnet:
 
-- für 2025: privat oder freiwillig gesetzlich versicherte [Angestellte](lohn-angestellte.md), Faktor, Freibetrag und Hinzurechnungsbetrag,
+- für 2025: Minijobs nach den ELStAM, privat oder freiwillig gesetzlich versicherte [Angestellte](lohn-angestellte.md), Faktor, Freibetrag und Hinzurechnungsbetrag,
 - mehr als ein Wechsel zwischen Minijob mit Pauschsteuer und Lohnsteuer nach den ELStAM im selben Jahr,
 - Lohn, der als sonstiger Bezug eines anderen Jahres gilt, wie [bei der Anmeldung](lohn-steueranmeldung.md#nicht-unterstützt).
 

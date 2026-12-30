@@ -1,7 +1,7 @@
-import { lohnkirchensteuer } from "../lohnsteuer/index.ts";
 import { type Lohnposten, PAUSCHALSATZ, VERRECHNUNG } from "../lohnarten.ts";
 import type { Cents } from "../money.ts";
 import type { Bundesland } from "../steuernummer.ts";
+import { pauschalBesteuert, pauschaleSteuer } from "./pauschal.ts";
 import type { Bestandteil, LohnStammdaten, Steuern } from "./typen.ts";
 
 /** Aus den Posten: was neben dem Grundlohn laufend und einmalig zu versteuern und zu verbeitragen ist */
@@ -20,16 +20,9 @@ export function postenSummen(posten: readonly Lohnposten[]) {
   };
 }
 
-/**
- * Pauschale Lohnsteuer des Betriebs mit Soli und, nur für Kirchenmitglieder, Kirchensteuer zum vollen Satz (Nachweisverfahren).
- * Im Minijob kommt sie zur Pauschsteuer dazu, die nur das beitragspflichtige Entgelt erfasst (§ 40a Abs. 2 EStG).
- */
-function pauschalsteuer(p: Lohnposten, s: LohnStammdaten, land: Bundesland): Bestandteil["pauschal"] {
-  if (p.steuer !== "pauschal25" && p.steuer !== "pauschal30") return undefined;
-  const satz = PAUSCHALSATZ[p.steuer];
-  const lohnsteuer = Math.floor((p.betrag * satz) / 10_000);
-  return { satz, lohnsteuer, soli: Math.floor((lohnsteuer * 55) / 1000), kirchensteuer: s.konfession ? lohnkirchensteuer(lohnsteuer, land) : 0 };
-}
+/** Pauschale Steuer eines Postens; im Minijob kommt sie zur Pauschsteuer dazu, die nur das beitragspflichtige Entgelt erfasst (§ 40a Abs. 2 EStG) */
+const pauschalsteuer = (p: Lohnposten, s: LohnStammdaten, land: Bundesland, vereinfacht: boolean): Bestandteil["pauschal"] =>
+  p.steuer === "pauschal25" || p.steuer === "pauschal30" ? pauschaleSteuer(p.betrag, PAUSCHALSATZ[p.steuer], s, land, vereinfacht) : undefined;
 
 /** Bestandteile der Abrechnung aus den Posten; die Steuern auf alles Einmalige stehen am ersten einmaligen Posten */
 export function postenBestandteile(
@@ -37,21 +30,22 @@ export function postenBestandteile(
   s: LohnStammdaten,
   land: Bundesland,
   einmalig: { steuern: Steuern | null; vorarbeitgeber: Cents | undefined },
+  vereinfacht = false,
 ): Bestandteil[] {
-  const minijob = s.art === "minijob";
-  const erster = posten.findIndex((p) => (p.steuer === "einmalig" && !minijob) || p.steuer === "abfindung");
+  const allesPauschal = pauschalBesteuert(s);
+  const erster = posten.findIndex((p) => (p.steuer === "einmalig" && !allesPauschal) || p.steuer === "abfindung");
   return posten.map((p, i) => {
-    const pauschal = pauschalsteuer(p, s, land);
+    const pauschal = pauschalsteuer(p, s, land, vereinfacht);
     const steuerpflichtig = p.steuer === "laufend" || p.steuer === "einmalig" || p.steuer === "abfindung";
     // Eine Abfindung fällt auch im Minijob nicht unter die Pauschsteuer
-    const mitPauschsteuer = minijob && p.steuer !== "abfindung";
+    const mitPauschsteuer = allesPauschal && p.steuer !== "abfindung";
     return {
       bezeichnung: p.bezeichnung,
       betrag: p.betrag,
       laufend: p.steuer !== "einmalig" && p.steuer !== "abfindung" && p.sv !== "einmalig",
       steuerpflichtig: steuerpflichtig && !mitPauschsteuer,
       pauschalBesteuert: steuerpflichtig && mitPauschsteuer,
-      svPflichtig: p.sv !== "frei" && s.art !== "ggf",
+      svPflichtig: p.sv !== "frei" && s.art !== "ggf" && !s.kurzfristig,
       gesamtbrutto: p.wirkung === "geld" || p.wirkung === "sachbezug",
       lohnart: p.lohnart,
       ...(p.wirkung === "geld" ? {} : { wirkung: p.wirkung }),
@@ -96,15 +90,20 @@ export function nachDemNetto(p: { bestandteile: readonly Bestandteil[]; netto: C
   return { sachbezug, posten, zuschuss: p.auszahlung - p.netto + sachbezug - posten.reduce((s, b) => s + b.betrag, 0) };
 }
 
-/** Pauschale Steuern des Betriebs, getrennt nach § 40 Abs. 2 und § 37b EStG, wie sie die Lohnsteuer-Anmeldung will */
-export function pauschaleSteuern(bestandteile: readonly Bestandteil[]): { p25: Steuern; p30: Steuern } {
-  const summe = (satz: number): Steuern =>
+/**
+ * Pauschale Steuern des Betriebs, getrennt nach § 37b (`p30`) und allen übrigen Vorschriften (`p25`, auch § 40a EStG), wie sie die
+ * Lohnsteuer-Anmeldung will; `vereinfacht` ist die Kirchensteuer daraus, die für alle zum ermäßigten Satz erhoben ist (Kz 47)
+ */
+export function pauschaleSteuern(bestandteile: readonly Bestandteil[]): { p25: Steuern; p30: Steuern; vereinfacht: Cents } {
+  const summe = (nach37b: boolean): Steuern =>
     bestandteile.reduce(
       (s, { pauschal: p }) =>
-        p?.satz === satz ? { lohnsteuer: s.lohnsteuer + p.lohnsteuer, soli: s.soli + p.soli, kirchensteuer: s.kirchensteuer + p.kirchensteuer } : s,
+        p && (p.satz === PAUSCHALSATZ.pauschal30) === nach37b
+          ? { lohnsteuer: s.lohnsteuer + p.lohnsteuer, soli: s.soli + p.soli, kirchensteuer: s.kirchensteuer + p.kirchensteuer }
+          : s,
       { lohnsteuer: 0, soli: 0, kirchensteuer: 0 },
     );
-  return { p25: summe(PAUSCHALSATZ.pauschal25), p30: summe(PAUSCHALSATZ.pauschal30) };
+  return { p25: summe(false), p30: summe(true), vereinfacht: bestandteile.reduce((s, { pauschal: p }) => s + (p?.vereinfacht ? p.kirchensteuer : 0), 0) };
 }
 
 /** Steuerfreie Bezüge im Lohnkonto (§ 4 Abs. 2 Nr. 4 LStDV); Auslagenersatz und Vorschüsse sind kein Arbeitslohn */

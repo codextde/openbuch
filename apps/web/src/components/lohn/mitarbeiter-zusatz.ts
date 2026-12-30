@@ -1,7 +1,17 @@
-import { formatDecimal, formatEuro, formatHundredths, germanDay, regelmaessigesEntgelt, sozialversicherungJahr, svBeschaeftigtJahr } from "@haben/core";
+import {
+  formatDecimal,
+  formatEuro,
+  formatHundredths,
+  germanDay,
+  type Mehrfach,
+  regelmaessigesEntgelt,
+  sozialversicherungJahr,
+  svBeschaeftigtJahr,
+} from "@haben/core";
 import type { Kind, LohnZusatz, PersonAngaben } from "../../server/db/openbuch/lohn.ts";
 import type { FieldErrors } from "../../lib/use-submit-check.ts";
 import type { MitarbeiterWerte } from "../mitarbeiter-pruefung.ts";
+import { mehrfachEinordnung, type SonderfallFeld, sonderfallLesen, sonderfallPruefen } from "./sonderfaelle.ts";
 
 /*
  * Felder des Mitarbeiterformulars, die es in Habens Tabelle nicht gibt: Werte, Texte und Prüfung neben
@@ -27,6 +37,10 @@ export const NEUER_ZUSATZ: LohnZusatz = {
   arbeitetFeiertags: false,
   urlaubstage: null,
   schluesselNotiz: "",
+  gruppe: "",
+  kurzfristig: { berufsmaessig: "", landwirtschaft: false, sofort: false },
+  pauschal: 0,
+  pauschsteuerSelbst: false,
 };
 
 export const LEERE_ANGABEN: PersonAngaben = {
@@ -42,6 +56,9 @@ export const LEERE_ANGABEN: PersonAngaben = {
   kinder: [],
   austrittsgrund: "",
   vorherigeBeschaeftigungId: null,
+  weitere: [],
+  rvAntragAm: null,
+  rvAufhebungAm: null,
 };
 
 export const NEUES_KIND: Kind = { vorname: "", geburtsdatum: "", nachweisAm: null, digital: false };
@@ -50,7 +67,7 @@ export type ZusatzTexte = Record<
   "pkvBeitragKv" | "pkvBeitragPv" | "freibetrag" | "hinzurechnung" | "sonderzahlungen" | "stundenlohn" | "urlaubstage" | Tag,
   string
 >;
-export type ZusatzFeld = keyof ZusatzTexte | "schluesselNotiz" | `kind${number}` | `nachweis${number}`;
+export type ZusatzFeld = keyof ZusatzTexte | "schluesselNotiz" | `kind${number}` | `nachweis${number}` | SonderfallFeld;
 
 const tagSchluessel = WOCHENTAGE.map((_, i) => `tag${i}` as Tag);
 /** 800 → „8“, 750 → „7,5“ */
@@ -117,6 +134,7 @@ export function zusatzLesen(w: MitarbeiterWerte, t: ZusatzTexte, betragLesen: Be
     fehler[`kind${i}`] = !k.geburtsdatum ? "Wähle das Geburtsdatum." : k.geburtsdatum > germanDay(new Date()) ? "Das Geburtsdatum liegt in der Zukunft." : null;
     fehler[`nachweis${i}`] = k.nachweisAm && k.nachweisAm < k.geburtsdatum ? "Der Nachweis liegt vor der Geburt." : null;
   }
+  Object.assign(fehler, sonderfallPruefen(w));
   const zeit = tage.map((n) => n ?? 0);
   if (w.stundenlohn !== null && !tage.includes(null) && wochenstunden(zeit) === 0) {
     fehler.tag0 = "Trag die vereinbarte Arbeitszeit ein. Aus ihr folgt der übliche Monatslohn, nach dem sich Minijob und Midijob richten.";
@@ -136,6 +154,7 @@ export function zusatzLesen(w: MitarbeiterWerte, t: ZusatzTexte, betragLesen: Be
       urlaubstage,
       // Ohne Abweichung braucht es keine Begründung
       schluesselNotiz: eigeneSchluessel(w) ? w.schluesselNotiz.trim() : "",
+      ...sonderfallLesen(w),
     },
     fehler: fehler as FieldErrors<ZusatzFeld>,
   };
@@ -143,15 +162,26 @@ export function zusatzLesen(w: MitarbeiterWerte, t: ZusatzTexte, betragLesen: Be
 
 /** Schlüssel, mit denen gerechnet wird, und in Worten warum; null ohne Sozialversicherung */
 export function abgeleiteteSchluessel(
-  w: Pick<MitarbeiterWerte, "art" | "krankenversicherung" | "kvFreiwillig" | "rvBefreit">,
+  w: Pick<MitarbeiterWerte, "art" | "gruppe" | "krankenversicherung" | "kvFreiwillig" | "rvBefreit">,
+  mehrfach: Mehrfach | null = null,
 ): { personengruppe: string; beitragsgruppen: string; grund: string } | null {
   if (w.art === "ggf") return null;
   const gesetzlich = w.krankenversicherung === "gesetzlich";
+  if (w.gruppe === "kurzfristig") {
+    return { personengruppe: "110", beitragsgruppen: "0000", grund: "kurzfristig, in allen Zweigen versicherungsfrei" };
+  }
   if (w.art === "minijob") {
     return {
       personengruppe: "109",
       beitragsgruppen: `${gesetzlich ? 6 : 0}${w.rvBefreit ? 5 : 1}00`,
       grund: `Minijob, ${gesetzlich ? "gesetzlich" : "privat"} krankenversichert, ${w.rvBefreit ? "von der Rentenversicherung befreit" : "mit Rentenversicherung"}`,
+    };
+  }
+  if (mehrfach?.ohneAv) {
+    return {
+      personengruppe: "101",
+      beitragsgruppen: gesetzlich ? "1101" : "0100",
+      grund: "weiterer Minijob neben der Hauptbeschäftigung, ohne Arbeitslosenversicherung",
     };
   }
   if (!gesetzlich) return { personengruppe: "101", beitragsgruppen: "0110", grund: "privat krankenversichert, sonst versicherungspflichtig" };
@@ -179,10 +209,15 @@ export interface Einordnung {
  * Was das regelmäßige Entgelt mit den vertraglichen Sonderzahlungen bedeutet: Minijob, Übergangsbereich oder darüber
  * (§ 8 Abs. 1 und § 20 Abs. 2 SGB IV). Die Grenzen sind die des Jahres, für die späteren fehlen noch Werte.
  */
-export function einordnung(w: Pick<MitarbeiterWerte, "art" | "monatsgehalt" | "sonderzahlungen">, jahr: number): Einordnung | null {
+export function einordnung(
+  w: Pick<MitarbeiterWerte, "art" | "gruppe" | "monatsgehalt" | "sonderzahlungen">,
+  jahr: number,
+  mehrfach: Mehrfach | null = null,
+): Einordnung | null {
   const grenze = sozialversicherungJahr(jahr)?.werte.geringfuegigkeitsgrenze;
   const oben = svBeschaeftigtJahr(jahr)?.werte.uebergangsbereichBis;
-  if (w.art === "ggf" || w.monatsgehalt <= 0 || grenze === undefined || oben === undefined) return null;
+  if (w.art === "ggf" || w.gruppe === "kurzfristig" || w.monatsgehalt <= 0 || grenze === undefined || oben === undefined) return null;
+  if (mehrfach) return mehrfachEinordnung(w, mehrfach, { grenze, oben });
   const regelmaessig = regelmaessigesEntgelt(w);
   const betrag = `${formatEuro(regelmaessig)} im Monat${w.sonderzahlungen > 0 ? " mit Sonderzahlungen" : ""}`;
   if (w.art === "minijob") {

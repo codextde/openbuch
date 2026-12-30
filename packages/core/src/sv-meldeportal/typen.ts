@@ -22,6 +22,8 @@ export interface SvPerson {
   lohn: LohnStammdaten;
   /** Angaben, die eine Meldung ohne Versicherungsnummer braucht (§ 5 Abs. 7 DEÜV) */
   angaben?: { geschlecht: string; geburtsname: string; geburtsort: string; geburtsland: string; staatsangehoerigkeit: string };
+  /** Eingang des Antrags auf Befreiung von der Rentenversicherungspflicht im Minijob */
+  rvAntragAm?: string | null;
   /** Einzeln erfasste Kinder; ohne Angabe gelten die Merkmale der Pflegeversicherung in `lohn` */
   kinder?: readonly { vorname: string; geburtsdatum: string; nachweisAm: string | null }[] | null;
 }

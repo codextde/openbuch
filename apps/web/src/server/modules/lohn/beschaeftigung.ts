@@ -6,6 +6,7 @@ import { db, schema, type Tx } from "../../db/index.ts";
 import { personalakte } from "../../db/openbuch/personalakte.ts";
 import { anlaesseNachStammdaten } from "./abwesenheit-anlaesse.ts";
 import { getEmployee, letzteFestgeschriebene, LohnError, pruefeAustritt, saveEmployee } from "./employees.ts";
+import { fruehereKurzfristige, nachElstam } from "./sonderfaelle.ts";
 import { imLaufendenMonat, ladeLohndaten, loescheFassung, personAngabenSchema, speichereAngaben, werteVon } from "./lohndaten.ts";
 import { verrechnenAb } from "./korrektur.ts";
 import { offeneKorrekturen } from "./korrektur-offen.ts";
@@ -36,6 +37,8 @@ export async function mitarbeiterSeite(id: string) {
   return {
     ...e,
     lohnwerte: werteVon(e),
+    nachElstam: nachElstam(e),
+    kurzfristigVorher: e.gruppe === "kurzfristig" ? await fruehereKurzfristige(db, e) : [],
     angaben: daten.angaben(id),
     fassungen: daten.fassungen(id).map(({ id: fassung, gueltigAb, werte }) => ({ id: fassung, gueltigAb, werte })),
     letzteAbrechnung: letzte && `${letzte.year}-${String(letzte.month).padStart(2, "0")}`,

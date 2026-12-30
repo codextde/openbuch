@@ -44,7 +44,7 @@ export async function minijobJahr(
   const davor = mitLohn
     .filter((m) => m < month)
     .map((m) => abrechnungen.find((a) => a.month === m) ?? null)
-    .filter((a) => a === null || a.mitarbeiter.lohn.art === "minijob");
+    .filter((a) => a === null || (a.mitarbeiter.lohn.art === "minijob" && !a.mitarbeiter.lohn.kurzfristig));
   const rest = mitLohn.filter((m) => m > month).length;
   return {
     bisher: davor.reduce((s, a) => s + (a && !a.sv.ueberschreitung ? a.svBrutto : ueblich), 0),

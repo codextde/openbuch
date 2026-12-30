@@ -181,6 +181,23 @@ describe("Kennzahlen", () => {
     expect(ueber0.ok && ueber0.kennzahlen.kz92).toBeUndefined();
   });
 
+  it("Kz 47: pauschale Kirchensteuer im vereinfachten Verfahren zählt nur zum Gesamtbetrag", () => {
+    const ohne = lstaKennzahlen({ zeitraum: november, bundesland: "BY", abrechnungen: [ggf()] });
+    const mit = lstaKennzahlen({
+      zeitraum: november,
+      bundesland: "BY",
+      abrechnungen: [ggf(), ggf({ mitarbeiter: "b", lohnsteuer: 0, soli: 13_75, kirchensteuer: 0, kz41: 250_00, kz47: 17_50 })],
+    });
+    if (!ohne.ok || !mit.ok) throw new Error("erwartet ok");
+    expect(mit.kennzahlen).toMatchObject({
+      kz41: 250_00,
+      kz47: 17_50,
+      kz48: ohne.kennzahlen.kz48 + 250_00,
+      kz83: ohne.kennzahlen.kz83 + 250_00 + 13_75 + 17_50,
+    });
+    expect(lstaKennzahlenGleich(mit.kennzahlen, { ...mit.kennzahlen, kz47: 17_49 })).toBe(false);
+  });
+
   it("Vergleich unabhängig von der Reihenfolge der Schlüssel (jsonb)", () => {
     const r = lstaKennzahlen({ zeitraum: november, bundesland: "BY", abrechnungen: [ggf()] });
     if (!r.ok) throw new Error("erwartet ok");

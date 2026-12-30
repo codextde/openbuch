@@ -154,6 +154,8 @@ function lohnKonten(kontenrahmen: Kontenrahmen): [string, EbilanzZiel][] {
     [k.minijobPauschsteuer, [`${STAFF}.salaries.minijobs`]],
     [k.sozial, [sozial]],
     [k.minijobSozial, [sozial]],
+    [k.aushilfen, [`${STAFF}.salaries.misc`]],
+    [k.aushilfenPauschsteuer, [`${STAFF}.salaries.misc`]],
     [k.loehne, [`${STAFF}.salaries.misc`]],
     [k.tantieme, [`${STAFF}.salaries.misc`]],
     [k.freiwilligPflichtig, [`${STAFF}.salaries.voluntayBenefits`]],

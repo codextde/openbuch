@@ -143,6 +143,8 @@ const LOHN: Record<string, Text> = {
   minijobPauschsteuer: { wofuer: "Pauschale Lohnsteuer für Minijobs" },
   sozial: { wofuer: "Anteil des Arbeitgebers an der Sozialversicherung" },
   minijobSozial: { wofuer: "Pauschale Beiträge für Minijobs" },
+  aushilfen: { wofuer: "Löhne für kurzfristig Beschäftigte" },
+  aushilfenPauschsteuer: { wofuer: "Pauschale Lohnsteuer für kurzfristig Beschäftigte" },
   verbLohn: { wofuer: "Nettolöhne, die noch auszuzahlen sind" },
   verbLohnsteuer: { wofuer: "Lohnsteuer, die noch ans Finanzamt geht" },
   verbSv: { wofuer: "Beiträge, die noch an die Krankenkassen gehen" },

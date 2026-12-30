@@ -1,4 +1,4 @@
-import { type Beschaeftigungsart, type Bestandteil, JAHRESAUSGLEICH, nachDemNetto, pauschaleSteuern } from "./lohnabrechnung/index.ts";
+import { type Beschaeftigungsart, type Bestandteil, JAHRESAUSGLEICH, nachDemNetto, pauschaleSteuern, PAUSCHSTEUER_SELBST } from "./lohnabrechnung/index.ts";
 import { istStundenlohn, istZuschlag, VERRECHNUNG } from "./lohnarten.ts";
 import type { Cents } from "./money.ts";
 import type { Kontenrahmen, PostingLine } from "./posting.ts";
@@ -20,6 +20,9 @@ import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
  *   Kirchensteuer“, 1742 / 3740 „Verbindlichkeiten im Rahmen der sozialen Sicherheit“. Achtung: SKR03 3730 ist
  *   „Erhaltene Skonti“ (ACCOUNTS.skontiErhalten), nur SKR04 3730 ist die Lohnsteuer.
  *
+ * Kurzfristig Beschäftigte: 4190 / 6030 „Aushilfslöhne“ und 4199 / 6040 „Pauschale Steuer für Aushilfen“ (25 % nach § 40a Abs. 1
+ * EStG), ihre Umlagen stehen bei den gesetzlichen sozialen Aufwendungen.
+ *
  * Bezüge daneben: 4110 / 6010 „Löhne“ beim Stundenlohn, 4129 / 6029 „Tantiemen Arbeitnehmer“, 4145 / 6060 und 4140 / 6130
  * „Freiwillige soziale Aufwendungen“ lohnsteuerpflichtig und -frei, 4198 / 6039 „Pauschale Steuer für Arbeitnehmer“, 4660 / 6650
  * „Reisekosten Arbeitnehmer“ für Auslagen, 1530 / 1340 „Forderungen gegen Personal aus Lohn- und Gehaltsabrechnung“ für
@@ -39,6 +42,8 @@ export const LOHN_KONTEN = {
     minijobPauschsteuer: "4194",
     sozial: "4130",
     minijobSozial: "4144",
+    aushilfen: "4190",
+    aushilfenPauschsteuer: "4199",
     loehne: "4110",
     tantieme: "4129",
     freiwilligPflichtig: "4145",
@@ -58,6 +63,8 @@ export const LOHN_KONTEN = {
     minijobPauschsteuer: "6036",
     sozial: "6110",
     minijobSozial: "6171",
+    aushilfen: "6030",
+    aushilfenPauschsteuer: "6040",
     loehne: "6010",
     tantieme: "6029",
     freiwilligPflichtig: "6060",
@@ -80,6 +87,8 @@ export const LOHN_KONTO_NAMEN: Record<Kontenrahmen, Record<string, string>> = {
     "4144": "Soziale Abgaben für Minijobber",
     "4194": "Pauschale Steuer für Minijobber",
     "4195": "Löhne für Minijobs",
+    "4190": "Aushilfslöhne",
+    "4199": "Pauschale Steuer für Aushilfen",
     "4110": "Löhne",
     "4129": "Tantiemen Arbeitnehmer",
     "4140": "Freiwillige soziale Aufwendungen, lohnsteuerfrei",
@@ -99,6 +108,8 @@ export const LOHN_KONTO_NAMEN: Record<Kontenrahmen, Record<string, string>> = {
     "6171": "Soziale Abgaben für Minijobber",
     "6036": "Pauschale Steuer für Minijobber",
     "6035": "Löhne für Minijobs",
+    "6030": "Aushilfslöhne",
+    "6040": "Pauschale Steuer für Aushilfen",
     "6010": "Löhne",
     "6029": "Tantiemen Arbeitnehmer",
     "6130": "Freiwillige soziale Aufwendungen, lohnsteuerfrei",
@@ -116,6 +127,8 @@ export const LOHN_KONTO_NAMEN: Record<Kontenrahmen, Record<string, string>> = {
 /** Was die Buchung von einer Abrechnung braucht (Spalten von `payslips`) */
 export interface LohnBuchungsAbrechnung {
   art: Beschaeftigungsart;
+  /** Kurzfristig beschäftigt (Art `minijob`) */
+  kurzfristig?: boolean;
   /** Bezüge und Abzüge; ohne Angabe ein Gehalt in Höhe des Bruttos */
   bestandteile?: readonly Bestandteil[];
   brutto: Cents;
@@ -161,15 +174,21 @@ type LohnKonto = keyof (typeof LOHN_KONTEN)["SKR03"];
 /** Aufwandskonto eines Bezugs neben dem Konto der Beschäftigungsart */
 function aufwandskonto(b: Bestandteil, a: LohnBuchungsAbrechnung, stundenlohn: boolean): LohnKonto {
   if (a.art === "ggf") return "ggf";
-  if (a.art === "minijob") return "minijob";
-  if (b.pauschal) return "freiwilligPflichtig";
-  if (!b.steuerpflichtig && !istZuschlag(b.lohnart)) return "freiwilligFrei";
+  if (a.art === "minijob") return a.kurzfristig ? "aushilfen" : "minijob";
+  if (b.pauschal && !b.pauschalBesteuert) return "freiwilligPflichtig";
+  if (!b.steuerpflichtig && !b.pauschalBesteuert && !istZuschlag(b.lohnart)) return "freiwilligFrei";
   if (b.lohnart === "tantieme") return "tantieme";
   return stundenlohn ? "loehne" : "gehaelter";
 }
 
+/** Konto der pauschalen Steuer auf den Lohn selbst */
+const lohnpauschsteuer = (a: LohnBuchungsAbrechnung): LohnKonto =>
+  a.kurzfristig ? "aushilfenPauschsteuer" : a.art === "minijob" ? "minijobPauschsteuer" : "pauschsteuer";
+
 /** Gegenkonto eines Postens nach dem Netto */
-function nettokonto({ lohnart, betrag }: Bestandteil): LohnKonto {
+function nettokonto({ lohnart, betrag }: Bestandteil, a: LohnBuchungsAbrechnung): LohnKonto {
+  // Was die Person selbst trägt, ist kein Aufwand
+  if (lohnart === PAUSCHSTEUER_SELBST) return lohnpauschsteuer(a);
   // Der Unterschied steht seit der Korrektur auf der Verbindlichkeit des alten Monats
   if (lohnart === "abschlag" || lohnart === VERRECHNUNG.korrektur) return "verbLohn";
   // Die Erstattung ist der einbehaltenen Lohnsteuer zu entnehmen (§ 42b Abs. 3 Satz 2 EStG)
@@ -190,17 +209,22 @@ export function lohnBuchung(a: LohnBuchungsAbrechnung, kontenrahmen: Kontenrahme
   const { posten, zuschuss } = nachDemNetto({ ...a, bestandteile });
   const geld = bestandteile.filter((b) => b.gesamtbrutto && b.wirkung === undefined);
   const stundenlohn = geld.some((b) => istStundenlohn(b.lohnart));
-  const { p25, p30 } = pauschaleSteuern(bestandteile);
-  const pauschal = p25.lohnsteuer + p25.soli + p25.kirchensteuer + p30.lohnsteuer + p30.soli + p30.kirchensteuer;
+  const pauschaleSumme = (b: readonly Bestandteil[]) => {
+    const { p25, p30 } = pauschaleSteuern(b);
+    return p25.lohnsteuer + p25.soli + p25.kirchensteuer + p30.lohnsteuer + p30.soli + p30.kirchensteuer;
+  };
+  const pauschal = pauschaleSumme(bestandteile);
+  const aufLohn = pauschaleSumme(bestandteile.filter((b) => b.pauschalBesteuert));
   const minijob = a.art === "minijob";
   const bewegungen: [LohnKonto, Cents][] = [
     ...(bestandteile.length > 0
       ? geld.map((b): [LohnKonto, Cents] => [aufwandskonto(b, a, stundenlohn), b.betrag])
-      : [[a.art === "ggf" ? "ggf" : minijob ? "minijob" : "gehaelter", a.brutto] satisfies [LohnKonto, Cents]]),
-    [minijob ? "minijobSozial" : "sozial", a.svArbeitgeber - a.pauschsteuer + zuschuss],
+      : [[a.art === "ggf" ? "ggf" : minijob ? (a.kurzfristig ? "aushilfen" : "minijob") : "gehaelter", a.brutto] satisfies [LohnKonto, Cents]]),
+    [minijob && !a.kurzfristig ? "minijobSozial" : "sozial", a.svArbeitgeber - a.pauschsteuer + zuschuss],
     ["minijobPauschsteuer", a.pauschsteuer],
-    ["pauschsteuer", pauschal],
-    ...posten.map((b): [LohnKonto, Cents] => [nettokonto(b), b.betrag]),
+    ["pauschsteuer", pauschal - aufLohn],
+    [lohnpauschsteuer(a), aufLohn],
+    ...posten.map((b): [LohnKonto, Cents] => [nettokonto(b, a), b.betrag]),
     ["verbLohn", -a.auszahlung],
     ["verbLohnsteuer", -(a.lohnsteuer + a.soli + a.kirchensteuer + pauschal)],
     ["verbSv", -(a.svArbeitnehmer + a.svArbeitgeber)],

@@ -41,8 +41,9 @@ Getrennt wird nach dem Jahr, in dem der Abrechnungsmonat endet (§ 38a Abs. 1 Sa
 
 | Kz | Inhalt |
 | --- | --- |
-| 41, 44 | Pauschale Lohnsteuer mit 25 % und 30 %, auch neben einem Minijob |
+| 41, 44 | Pauschale Lohnsteuer mit 20 % und 25 % und nach § 37b EStG mit 30 %, auch neben einem Minijob |
 | 42 | Lohnsteuer, aufgeteilt nach Vorjahr und laufendem Jahr (Folgejahr bleibt leer) |
+| 47 | Kirchensteuer auf pauschale Lohnsteuer im [vereinfachten Verfahren](lohn-minijob.md#kirchensteuer-auf-pauschale-lohnsteuer) |
 | 48 | Verbleiben: Summe aus Kz 41, 42 und 44 |
 | 49 | Solidaritätszuschlag, aufgeteilt wie Kz 42 |
 | 61 | Evangelische Kirchensteuer (Merkmale ev, lt, rf) |
@@ -72,8 +73,8 @@ Haben meldet diese Fälle als Fehler, statt falsch anzumelden:
 
 - Lohn des Vorjahres mit Zahltag später als drei Wochen nach Jahresende und Lohn des Folgejahres, der im Voraus gezahlt ist: Beides ist ein sonstiger Bezug (R 39b.2 Abs. 2 Satz 2 Nr. 8 LStR), Lohn anderer Jahre ebenso.
 - Alt-katholische Kirchensteuer in Bremen, Mecklenburg-Vorpommern, Sachsen, Sachsen-Anhalt und Thüringen: Dort sieht die Anmeldung Kz 63 nicht vor.
-- Pauschale Lohnsteuer (Kz 41 und 44, etwa aus einer Betriebsveranstaltung oder einem Geschenk nach § 37b EStG) und eine Erstattung durch den Jahresausgleich (Kz 92) in Anmeldungen anderer Jahre als 2026: Für 2026 sendet OpenBuch sie über ELSTER, für andere Jahre nennt die Ausfüllliste die Beträge. Gib die Anmeldung dann [in Mein ELSTER](#ohne-hersteller-id-mein-elster) ab und vermerk sie.
-- Pauschale Kirchensteuer im vereinfachten Verfahren (Kz 47), der Förderbetrag zur betrieblichen Altersversorgung (Kz 45, 90) und die Kürzung für Handelsschiffe (Kz 33): Solche Bezüge rechnet Haben nicht ab.
+- Pauschale Lohnsteuer (Kz 41, 44 und 47, etwa aus einer Betriebsveranstaltung oder einem Geschenk nach § 37b EStG) und eine Erstattung durch den Jahresausgleich (Kz 92) in Anmeldungen anderer Jahre als 2026: Für 2026 sendet OpenBuch sie über ELSTER, für andere Jahre nennt die Ausfüllliste die Beträge. Gib die Anmeldung dann [in Mein ELSTER](#ohne-hersteller-id-mein-elster) ab und vermerk sie.
+- Der Förderbetrag zur betrieblichen Altersversorgung (Kz 45, 90) und die Kürzung für Handelsschiffe (Kz 33): Solche Bezüge rechnet Haben nicht ab.
 - Echt senden vor Ablauf des Zeitraums.
 
 Die Steuernummer ist die aus den Firmendaten; eine eigene Steuernummer der Betriebsstätte trägst du unter [Einstellungen › Lohn](lohn-betrieb.md) ein.

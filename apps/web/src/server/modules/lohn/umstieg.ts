@@ -88,6 +88,7 @@ export async function umstieg(q: Db | Tx = db) {
         id: e.id,
         name: `${e.vorname} ${e.nachname}`,
         art: e.art,
+        nachElstam: e.art !== "minijob" || !e.pauschsteuer,
         privat: e.krankenversicherung === "privat",
         eintritt: e.eintritt,
         status,

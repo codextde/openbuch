@@ -1,5 +1,6 @@
 import { naechsterWerktag } from "./holidays.ts";
 import { letzterZahltagVorjahr } from "./lohnsteuer-anmeldung.ts";
+import { pauschalBesteuert } from "./lohnabrechnung/pauschal.ts";
 import type { Konfession, LohnStammdaten } from "./lohnabrechnung/typen.ts";
 import { werteAus } from "./lohnsteuerbescheinigung-werte.ts";
 import type { Cents } from "./money.ts";
@@ -22,7 +23,7 @@ import type { Bundesland } from "./steuernummer.ts";
  *   und 26 die ganzen Beiträge und in 24a und 24c sein Zuschuss; bei privat Versicherten nur der Zuschuss in 24b und 24c
  *   (BMF-Schreiben vom 9.9.2019, https://esth.bundesfinanzministerium.de/lsth/2025/B-Anhaenge/Anhang-23/I/inhalt.html).
  *   Für 2025 bleiben diese Fälle draußen: Das XML dafür ist nicht gegen ERiC geprüft.
- * - Minijobs mit Pauschsteuer bekommen keine Bescheinigung (§ 41b Abs. 6 EStG). Wechselt die Besteuerung im Jahr, zählen nur
+ * - Pauschal besteuerter Lohn bekommt keine Bescheinigung (§ 41b Abs. 6 EStG); ein Minijob nach den ELStAM bekommt eine. Wechselt die Besteuerung im Jahr, zählen nur
  *   die Monate nach den ELStAM; eine Abfindung im Minijob steht für sich.
  * - Rechnete ein anderes Programm die ersten Monate, kommen dessen Werte als Vortrag dazu, oder die Bescheinigung beginnt erst
  *   mit dem ersten hier abgerechneten Monat.
@@ -165,10 +166,11 @@ const entwurfOffen = (monate: readonly number[]): LstbErgebnis => ({
 
 export const istMinijob = (a: LstbAbrechnung) => a.stammdaten.art === "minijob";
 /** Nur pauschal besteuert; eine Abfindung im Minijob folgt den ELStAM */
-const pauschal = (a: LstbAbrechnung) => istMinijob(a) && a.steuerBrutto === 0;
+const pauschal = (a: LstbAbrechnung) => pauschalBesteuert(a.stammdaten) && a.steuerBrutto === 0;
 
 /** Fälle, deren XML für 2025 nicht geprüft ist */
 function nurAb2026(s: LohnStammdaten): string | null {
+  if (s.art === "minijob" && !pauschalBesteuert(s)) return "Einen Minijob ohne Pauschsteuer";
   if (s.faktor !== 1000) return "Das Faktorverfahren";
   if (s.freibetrag || s.hinzurechnung) return "Einen Frei- oder Hinzurechnungsbetrag";
   if (s.kv.art === "privat" && (s.art === "beschaeftigt" || s.kv.arbeitgeberzuschuss > 0)) return "Einen Zuschuss zur privaten Krankenversicherung";
@@ -186,7 +188,6 @@ function nichtUnterstuetzt(a: LstbAbrechnung, jahr: number): string | null {
   if (a.zahltag < `${jahr}-01-01` || a.zahltag > letzterZahltagVorjahr(jahr + 1)) {
     return `Der Lohn für ${monat} ${jahr} mit Zahltag ${datumText(a.zahltag)} ist ein sonstiger Bezug des Jahres ${a.zahltag.slice(0, 4)} (R 39b.2 Abs. 2 Satz 2 Nr. 8 LStR); das bescheinigt Haben nicht.`;
   }
-  if (s.art === "minijob" && !s.minijob.pauschsteuer) return `Ein Minijob ohne Pauschsteuer (${monat}) bescheinigt Haben nicht.`;
   const spaeter = jahr < 2026 ? nurAb2026(s) : null;
   if (spaeter) return `${spaeter} (${monat}) bescheinigt OpenBuch für ${jahr} nicht. Gib die Bescheinigung in Mein ELSTER ab.`;
   // Über der BBG der KV (zugleich besondere Jahresarbeitsentgeltgrenze, § 6 Abs. 7 SGB V) kann die Versicherung freiwillig
@@ -204,8 +205,8 @@ function nichtUnterstuetzt(a: LstbAbrechnung, jahr: number): string | null {
 function zeitraum(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]): { von: string; bis: string } | null {
   const { jahr, vortrag } = e;
   const elstam = abrechnungen.filter((a) => !pauschal(a)).map((a) => a.monat);
-  // Wechselt die Besteuerung im Jahr, gehört nur die Zeit nach den ELStAM hinein; im reinen Minijob bleibt es bei der Dauer
-  const wechsel = abrechnungen.some(pauschal) && !abrechnungen.every(istMinijob);
+  // Wechselt die Besteuerung im Jahr, gehört nur die Zeit nach den ELStAM hinein; ist aller Lohn pauschal besteuert, bleibt es bei der Dauer
+  const wechsel = abrechnungen.some(pauschal) && !abrechnungen.every((a) => pauschalBesteuert(a.stammdaten));
   const [erster, letzter] = [Math.min(...elstam), Math.max(...elstam)];
   if (wechsel && abrechnungen.some((a) => pauschal(a) && a.monat > erster && a.monat < letzter)) return null;
   const beginn = [
@@ -279,7 +280,7 @@ export function lohnsteuerbescheinigung(e: LstbEingabe): LstbErgebnis {
   }
   const elstam = abrechnungen.filter((a) => !pauschal(a));
   if (elstam.length === 0) {
-    return { status: "keine", meldung: "Pauschal besteuerter Arbeitslohn (Minijob) wird nicht bescheinigt (§ 41b Abs. 6 EStG)." };
+    return { status: "keine", meldung: "Pauschal besteuerter Arbeitslohn wird nicht bescheinigt (§ 41b Abs. 6 EStG)." };
   }
   const grund = einwand(e, abrechnungen);
   if (grund) return grund;
@@ -287,7 +288,7 @@ export function lohnsteuerbescheinigung(e: LstbEingabe): LstbErgebnis {
   if (!dauer) {
     return {
       status: "nicht-unterstuetzt",
-      meldung: "Im Jahr wechselt die Besteuerung mehr als einmal zwischen Minijob und ELStAM; das bescheinigt OpenBuch nicht.",
+      meldung: "Im Jahr wechselt die Besteuerung mehr als einmal zwischen pauschal und nach ELStAM; das bescheinigt OpenBuch nicht.",
     };
   }
   const { von, bis } = dauer;

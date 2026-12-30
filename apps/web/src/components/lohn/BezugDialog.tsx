@@ -16,7 +16,8 @@ import { type Bezug, bezugLesen, bezugTexte, type Lohnart, satzVorgabe, type Stu
 export interface BezugPerson extends Stundensaetze {
   id: string;
   name: string;
-  art: "ggf" | "minijob" | "beschaeftigt";
+  /** Lohn nach den Steuermerkmalen, nicht pauschal besteuert */
+  nachElstam: boolean;
   eintritt: string;
   stundenlohn: Cents | null;
 }
@@ -58,7 +59,7 @@ export function BezugDialog({
   // Nach einem Eintritt im laufenden Jahr hängt die Steuer auf Einmaliges am Lohn davor (§ 39b Abs. 3 EStG)
   const jahr = kalenderjahr(`${t.von}-01`);
   const fragtVorarbeitgeber =
-    art !== undefined && (art.basis === "einmalig" || art.basis === "pauschal30") && person.art !== "minijob" && person.eintritt >= `${jahr}-02-01`;
+    art !== undefined && (art.basis === "einmalig" || art.basis === "pauschal30") && person.nachElstam && person.eintritt >= `${jahr}-02-01`;
   const { werte, fehler } = bezugLesen(t, art, fragtVorarbeitgeber);
   const pruefung = useSubmitCheck(fehler);
   const error = pruefung.error;

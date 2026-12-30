@@ -1,5 +1,5 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
-import { currentYear, currentMonth, BESCHAEFTIGUNGSARTEN, formatEuro, isKapitalgesellschaft, monatsgrenzen } from "@haben/core";
+import { currentYear, currentMonth, beschaeftigungText, formatEuro, isKapitalgesellschaft, monatsgrenzen } from "@haben/core";
 import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { useServerFn } from "@tanstack/react-start";
@@ -147,7 +147,7 @@ function MitarbeiterMonat({ zeile, data }: { zeile: Zeile; data: Data }) {
           {employee.name}
         </h2>
         <span className="small muted">
-          Nr. {employee.personalnummer} · {BESCHAEFTIGUNGSARTEN[employee.art]}
+          Nr. {employee.personalnummer} · {beschaeftigungText(employee)}
         </span>
       </div>
       {vermerk && (
@@ -172,7 +172,14 @@ function MitarbeiterMonat({ zeile, data }: { zeile: Zeile; data: Data }) {
       )}
       {!vermerk && (
         <Bezuege
-          person={{ ...employee, eintritt: zeile.eintritt, stundenlohn: zeile.stundenlohn, stundensatz: zeile.stundensatz, grundlohnsatz: zeile.grundlohnsatz }}
+          person={{
+            ...employee,
+            eintritt: zeile.eintritt,
+            nachElstam: zeile.nachElstam,
+            stundenlohn: zeile.stundenlohn,
+            stundensatz: zeile.stundensatz,
+            grundlohnsatz: zeile.grundlohnsatz,
+          }}
           arten={data.arten}
           bezuege={zeile.bezuege}
           monat={formatMonthValue(year, month)}
@@ -209,7 +216,7 @@ function MitarbeiterTabelle({ employees, jahr }: { employees: Data["employees"];
                 {e.name}
               </Link>
             </th>
-            <td data-label="Beschäftigung">{BESCHAEFTIGUNGSARTEN[e.art]}</td>
+            <td data-label="Beschäftigung">{beschaeftigungText(e)}</td>
             <td className="num" data-label="Monatsgehalt">
               {e.stundenlohn === null ? formatEuro(e.monatsgehalt) : `${formatEuro(e.stundenlohn)} je Stunde`}
             </td>

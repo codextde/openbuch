@@ -1,4 +1,4 @@
-import { BESCHAEFTIGUNGSARTEN, formatEuro, formatHundredths, formatPercent, KONFESSIONEN } from "@haben/core";
+import { BESCHAEFTIGUNGSARTEN, BESCHAEFTIGUNGSGRUPPEN, formatEuro, formatHundredths, formatPercent, KONFESSIONEN } from "@haben/core";
 import type { LohnWerte } from "../../server/db/openbuch/lohn.ts";
 import { wochenstunden } from "./mitarbeiter-zusatz.ts";
 
@@ -55,6 +55,20 @@ const FELDER: Feld = {
   statusfeststellung: ["Statusfeststellung", (w) => w || "noch nicht beantragt"],
   arbeitszeit: ["Arbeitszeit", (w) => (w.length ? `${formatHundredths(wochenstunden(w))} Stunden in der Woche` : "leer")],
   arbeitetFeiertags: ["Arbeitet an Feiertagen", jaNein],
+  gruppe: ["Besondere Beschäftigung", (w) => (w ? BESCHAEFTIGUNGSGRUPPEN[w] : "keine")],
+  kurzfristig: [
+    "Kurzfristige Beschäftigung",
+    (w) =>
+      [
+        w.berufsmaessig === "" ? "" : w.berufsmaessig === "ja" ? "berufsmäßig" : "nicht berufsmäßig",
+        w.landwirtschaft && "Landwirtschaft",
+        w.sofort && "sofort erforderlich",
+      ]
+        .filter(Boolean)
+        .join(", ") || "keine Angaben",
+  ],
+  pauschal: ["Pauschale Lohnsteuer", (w) => (w === 0 ? "nein" : `${w} %`)],
+  pauschsteuerSelbst: ["Pauschale Lohnsteuer selbst getragen", jaNein],
   urlaubstage: ["Urlaubstage", (w) => (w === null ? "leer" : zahl(w / 10))],
 };
 

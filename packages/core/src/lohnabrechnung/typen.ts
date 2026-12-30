@@ -4,6 +4,8 @@ import type { Lohnposten, PostenWirkung } from "../lohnarten.ts";
 import type { BasisPoints, Cents } from "../money.ts";
 import type { SvBeitraege, Ueberschreitung } from "../sozialversicherung/index.ts";
 import type { Bundesland } from "../steuernummer.ts";
+import type { Kurzfristig, KurzfristigeZeit } from "./kurzfristig.ts";
+import type { Mehrfach } from "./mehrfach.ts";
 
 /**
  * Beschäftigungsarten, die Haben abrechnet, in Stufen nach Risiko (docs/lohn.md):
@@ -87,6 +89,14 @@ export interface LohnStammdaten {
   sonderzahlungen?: Cents;
   /** false: Übergangsbereich nicht anwenden, obwohl das regelmäßige Entgelt darin liegt */
   uebergangsbereich?: boolean;
+  /** Kurzfristige Beschäftigung (§ 8 Abs. 1 Nr. 2 SGB IV); `art` ist dann „minijob“ */
+  kurzfristig?: Kurzfristig;
+  /** Pauschale Lohnsteuer auf den ganzen Lohn statt der ELStAM: 25 % nach § 40a Abs. 1, 20 % nach Abs. 2a EStG */
+  pauschal?: 20 | 25;
+  /** Die Person trägt die pauschale Steuer selbst (§ 40 Abs. 3 Satz 2 EStG) */
+  pauschsteuerSelbst?: true;
+  /** Weitere Beschäftigungen im Monat und was aus ihnen folgt */
+  mehrfach?: Mehrfach;
 }
 
 /** Bezüge, die wiederkehren und deshalb zum regelmäßigen Entgelt zählen, aus `regelmaessigeBezuege` */
@@ -155,6 +165,10 @@ export interface LohnabrechnungEingabe {
   teilmonat?: { methode: TeilmonatMethode; arbeitszeit: readonly number[] };
   /** Für Altersentlastungsbetrag und Regelaltersgrenze, JJJJ-MM-TT; ohne Angabe gilt beides als nicht erreicht */
   geburtsdatum?: string;
+  /** Frühere kurzfristige Beschäftigungen des Kalenderjahres, auch hier im Betrieb */
+  kurzfristigVorher?: readonly KurzfristigeZeit[];
+  /** Kirchensteuer auf pauschale Lohnsteuer: für alle zum ermäßigten Satz statt nur für Mitglieder zum vollen */
+  kirchePauschal?: "vereinfacht";
   /** Lohnsteuer-Jahresausgleich mit der Abrechnung für Dezember: die übrigen Monate des Jahres */
   jahresausgleich?: { monate: readonly AusgleichMonat[]; unterbrechungen: number };
 }
@@ -209,7 +223,7 @@ export interface Bestandteil {
   /** Ohne Angabe Geld im Brutto; Sachbezüge stehen im Brutto und nicht in der Auszahlung, `netto` ändert nur die Auszahlung */
   wirkung?: Exclude<PostenWirkung, "geld">;
   /** Pauschale Steuer, die der Betrieb trägt (§ 40 Abs. 2, § 37b EStG); nicht in den Steuern der Abrechnung */
-  pauschal?: Steuern & { satz: BasisPoints };
+  pauschal?: Steuern & { satz: BasisPoints /** Kirchensteuer im vereinfachten Verfahren, Kz 47 */; vereinfacht?: true };
   /** Im Lohnsteuer-Jahresausgleich erstattet (§ 42b EStG); der Betrag ist die Summe */
   erstattung?: Steuern;
   /** Korrektur eines früheren Monats, die diese Zeile verrechnet */

@@ -135,11 +135,8 @@ describe("Stufe B: Minijob mit Pauschsteuer", () => {
     expect(lohnabrechnung(eingabe(MINIJOB, { entgelt: 700_00 }))).toMatchObject({ ok: false, grund: "ungueltig" });
   });
 
-  it("Lohnsteuer nach ELStAM statt Pauschsteuer ist nicht unterstützt", () => {
-    expect(lohnabrechnung(eingabe({ ...MINIJOB, minijob: { rvBefreit: false, pauschsteuer: false } }))).toMatchObject({
-      ok: false,
-      grund: "nicht-unterstuetzt",
-    });
+  it("ohne Pauschsteuer nach den ELStAM (sonderfaelle.test.ts)", () => {
+    expect(rechne(eingabe({ ...MINIJOB, minijob: { rvBefreit: false, pauschsteuer: false } }))).toMatchObject({ steuerBrutto: 603_00, pauschalBrutto: 0 });
   });
 });
 

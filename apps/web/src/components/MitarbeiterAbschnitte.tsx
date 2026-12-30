@@ -1,10 +1,20 @@
-import { BESCHAEFTIGUNGSARTEN, formatEuro, formatHundredths, germanDay, KONFESSIONEN, monatslohn, type Beschaeftigungsart, type Konfession } from "@haben/core";
+import {
+  formatEuro,
+  formatHundredths,
+  germanDay,
+  KONFESSIONEN,
+  type KurzfristigeZeit,
+  monatslohn,
+  type Beschaeftigungsart,
+  type Konfession,
+} from "@haben/core";
 import { type ReactNode, useId } from "react";
 import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
 import { ibanAnzeige, IbanInput } from "./IbanInput.tsx";
 import { Arbeitszeit, Entgelt, Freibetraege, FreiwilligVersichert, Kinder, OhneSteuerId, PrivateBeitraege, Schluessel } from "./lohn/MitarbeiterZusatz.tsx";
 import { KasseWahl } from "./lohn/KasseWahl.tsx";
+import { ArtWahl, BesteuerungFelder, KurzfristigFelder, RvBefreiung, WeitereBeschaeftigungen } from "./lohn/Sonderfaelle.tsx";
 import { wochenstunden } from "./lohn/mitarbeiter-zusatz.ts";
 import type { MitarbeiterFeld, MitarbeiterWerte, Texte } from "./mitarbeiter-pruefung.ts";
 import type { getKassenAuswahl } from "../server/functions/krankenkassen.ts";
@@ -40,6 +50,8 @@ export interface AbschnittProps {
   error: (key: MitarbeiterFeld) => string | undefined;
   /** Hinterlegte Krankenkassen und die Teilnahme am U1-Verfahren */
   kassen: Awaited<ReturnType<typeof getKassenAuswahl>>;
+  /** Frühere kurzfristige Beschäftigungen der Person hier im Betrieb */
+  kurzfristigVorher: readonly KurzfristigeZeit[];
 }
 
 const STEUERKLASSEN = ["I", "II", "III", "IV", "V", "VI"];
@@ -104,17 +116,7 @@ export function Beschaeftigung({ arten, ...props }: AbschnittProps & { arten: re
   return (
     <Abschnitt titel="Beschäftigung">
       <div className="form-row cols-2">
-        <Field label="Art der Beschäftigung" describedBy={mitSozialversicherung ? hinweisId : undefined}>
-          {(control) => (
-            <select {...control} value={w.art} onChange={(e) => set("art", e.target.value as Beschaeftigungsart)}>
-              {arten.map((key) => (
-                <option key={key} value={key}>
-                  {BESCHAEFTIGUNGSARTEN[key]}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+        <ArtWahl w={w} set={set} arten={arten} describedBy={mitSozialversicherung ? hinweisId : undefined} />
         {w.stundenlohn === null ? (
           <Field label="Monatsgehalt brutto in Euro" error={error("monatsgehalt")}>
             {(control) => <input {...control} {...text("monatsgehalt")} inputMode="decimal" placeholder="0,00" required />}
@@ -127,7 +129,7 @@ export function Beschaeftigung({ arten, ...props }: AbschnittProps & { arten: re
         <Field label="Eintritt" error={error("eintritt")}>
           {(control) => <DatumFeld {...control} value={w.eintritt} onChange={(wert) => set("eintritt", wert)} required />}
         </Field>
-        <Field label="Austritt (optional)" error={error("austritt")}>
+        <Field label={w.gruppe === "kurzfristig" ? "Vereinbartes Ende" : "Austritt (optional)"} error={error("austritt")}>
           {(control) => <DatumFeld {...control} value={w.austritt ?? ""} onChange={(wert) => set("austritt", wert || null)} />}
         </Field>
       </div>
@@ -143,6 +145,8 @@ export function Beschaeftigung({ arten, ...props }: AbschnittProps & { arten: re
       )}
       <Entgelt {...props} />
       <Arbeitszeit {...props} />
+      <KurzfristigFelder {...props} />
+      <WeitereBeschaeftigungen {...props} />
       {w.art === "ggf" && (
         <Field label="Statusfeststellung (§ 7a SGB IV)">
           {(control) => (
@@ -167,6 +171,7 @@ export function Lohnsteuermerkmale(props: AbschnittProps) {
   const { w, set, text, feld, error } = props;
   return (
     <Abschnitt titel="Lohnsteuerabzugsmerkmale (ELStAM)">
+      <BesteuerungFelder {...props} />
       <div className="form-row cols-2">
         <Field label="Steuer-ID" error={error("steuerId")}>
           {(control) => <input {...control} {...feld("steuerId")} inputMode="numeric" className="mono" autoComplete="off" />}
@@ -267,14 +272,7 @@ export function Meldedaten(props: AbschnittProps) {
       <Schluessel {...props} />
       {minijob && (
         <>
-          <label className="checkbox">
-            <input type="checkbox" checked={w.pauschsteuer} onChange={(e) => set("pauschsteuer", e.target.checked)} />
-            Pauschsteuer 2 % (§ 40a Abs. 2 EStG), trägt der Arbeitgeber
-          </label>
-          <label className="checkbox">
-            <input type="checkbox" checked={w.rvBefreit} onChange={(e) => set("rvBefreit", e.target.checked)} />
-            Von der Rentenversicherungspflicht befreit
-          </label>
+          {w.gruppe !== "kurzfristig" && <RvBefreiung {...props} />}
           {props.kassen.u1Teilnahme === null && (
             <label className="checkbox">
               <input type="checkbox" checked={w.u1Satz !== null} onChange={(e) => set("u1Satz", e.target.checked ? 0 : null)} />

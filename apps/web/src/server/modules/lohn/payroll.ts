@@ -12,6 +12,7 @@ import { angabenVon, gilt, grundlohnsatzVon, monatText, stundensatzVon } from ".
 import { bucheAbrechnung, bucheStorno, gebuchteAbrechnungen } from "./buchung.ts";
 import { type Grundlage, ladeGrundlagen, speichereGrundlage } from "./grundlage.ts";
 import { imMonat, ladeLohndaten } from "./lohndaten.ts";
+import { nachElstam } from "./sonderfaelle.ts";
 import { type Employee, fehlendeAngaben, LohnError, payslipMitarbeiter } from "./employees.ts";
 import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
 
@@ -152,7 +153,7 @@ export async function monatsuebersicht(year: number, month: number) {
         const vermerk = vermerkImMonat(e, year, month);
         const vorschau = aktiv || vermerk ? null : company.bundesland ? await berechneMonat(db, e, year, month, company.bundesland) : null;
         return {
-          employee: { id: e.id, personalnummer: e.personalnummer, name: `${e.vorname} ${e.nachname}`, art: e.art },
+          employee: { id: e.id, personalnummer: e.personalnummer, name: `${e.vorname} ${e.nachname}`, art: e.art, gruppe: e.gruppe },
           payslips: eigene.map((p) => ({
             ...p,
             pdf: undefined,
@@ -164,6 +165,7 @@ export async function monatsuebersicht(year: number, month: number) {
           })),
           bezuege: angaben.filter((a) => a.employeeId === e.id && gilt(a, monatText(year, month))),
           stundenlohn: e.stundenlohn,
+          nachElstam: nachElstam(e),
           stundensatz: stundensatzVon(e),
           grundlohnsatz: grundlohnsatzVon(e),
           eintritt: e.eintritt,
