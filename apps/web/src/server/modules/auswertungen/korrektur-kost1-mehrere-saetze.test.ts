@@ -1,8 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
 import { paarweise } from "../../test-kombinationen.ts";
 import { FAELLE, kost1Korrektur, type Position } from "./test-kost1-korrektur.ts";
 import { umgebung } from "./test-korrektur-ausbuchung.ts";
+
+// Heute weist korrektur-grenzen.ts einen Satz, den die Rechnung nicht hat, beim Festschreiben ab. Ältere Bestände können ihn haben.
+const altbestand = vi.hoisted(() => ({ aktiv: false }));
+vi.mock("../rechnungen/openbuch/korrektur-grenzen.ts", async (original) => {
+  const echt = await original<typeof import("../rechnungen/openbuch/korrektur-grenzen.ts")>();
+  return { ...echt, satzProblem: (...a: Parameters<typeof echt.satzProblem>) => (altbestand.aktiv ? null : echt.satzProblem(...a)) };
+});
+afterEach(() => {
+  altbestand.aktiv = false;
+});
 
 /*
  * Steuer je Kostenstelle bei zwei und drei Steuersätzen (#4268). Zieht der Kunde die Korrektur ab, zählt schon vor der
@@ -63,6 +73,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnung mit mehreren Steuersätzen, Umsatzst
     // 837,62 € zu 19 %, 703,88 € zu 0 %. „LEHRE“ fehlen zu 0 % 296,12 € (47,28 €), „PV“ stehen 595,00 € − 53,50 € = 541,50 € zu (86,46 €)
     {
       was: "Nachlass bei „PV“ zu 7 %, zu denen die Rechnung nichts hat",
+      alt: true,
       zeilen: [pos("PV", 1900, 100_000), pos("LEHRE", 0, 100_000)],
       zurueck: [[pos("PV", 1900, -50_000), pos("PV", 700, -5_000)]],
       zahlt: 154_150,
@@ -71,6 +82,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnung mit mehreren Steuersätzen, Umsatzst
     // Ohne Kostenstelle gibt es nur den Nachlass: Seine 53,50 € stehen zu den 19 %, zu denen gezahlt ist (−8,54 €), „PV“ behält 1.190,00 €
     {
       was: "nur der Nachlass ohne Kostenstelle, zu 7 %",
+      alt: true,
       zeilen: [pos("PV", 1900, 100_000)],
       zurueck: [[pos(undefined, 700, -5_000)]],
       zahlt: 113_650,
@@ -79,8 +91,9 @@ describe.skipIf(!testDatabaseUrl)("Rechnung mit mehreren Steuersätzen, Umsatzst
   ];
   it.each(paarweise(FORMEN.flatMap((fall) => ABLAEUFE.map((ablauf) => ({ ...fall, ...ablauf })))))(
     "$kontenrahmen/ist, $rechtsform: $was",
-    async ({ was: _, zeilen, zurueck, zahlt, je, ...fall }) => {
+    async ({ was: _, zeilen, zurueck, zahlt, je, alt, ...fall }) => {
       await alsFirma(fall);
+      altbestand.aktiv = alt === true;
       const id = await rechnung(zeilen);
       for (const positionen of zurueck) await korrektur(id, positionen);
       await zahle(id, zahlt, "2026-09-20");
