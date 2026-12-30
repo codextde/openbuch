@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten } from "./einrichtung.ts";
 import { HANDY } from "./kopfzeile.ts";
+import { pickOption } from "./pick-option.ts";
 import { gehe, mitServerAufrufen } from "./warten.ts";
 
 /*
@@ -105,12 +106,12 @@ test("rechnet den Dienstwagen eines Mitarbeiters", async () => {
   await page.getByLabel("Fahrten in diesem Monat").fill("8");
   await expect(page.getByText(/Geldwerter Vorteil im Monat\s*594,00/)).toBeVisible();
   // Ein Plug-in-Hybrid ist nur begünstigt, wenn er weit genug elektrisch fährt
-  await page.getByLabel("Antrieb").selectOption("hybrid");
+  await pickOption(page.getByRole("combobox", { name: "Antrieb", exact: true }), "Plug-in-Hybrid");
   await page.getByLabel("Angeschafft am").fill("01.03.2025");
   await page.getByLabel("Angeschafft am").press("Tab");
   await expect(page.getByText(/Geldwerter Vorteil im Monat\s*297,00/)).toBeVisible();
   await expect(page.getByText(/mindestens 80 km rein elektrischer Reichweite/)).toBeVisible();
-  await page.getByLabel("Satz je Monat").selectOption("100");
+  await pickOption(page.getByRole("combobox", { name: "Satz je Monat" }), "1 %");
   await expect(page.getByText(/Geldwerter Vorteil im Monat\s*594,00/)).toBeVisible();
 });
 

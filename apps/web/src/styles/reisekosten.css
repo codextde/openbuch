@@ -24,7 +24,7 @@
 .reisetage.mit-land.mit-nacht.mit-mahlzeiten .reisetag-mahlzeiten { grid-column: 2 / 4; grid-row: 2; }
 .reise-summe { text-align: right; font-size: 14px; }
 .reise-form .form-section > .reise-summe { margin-right: calc(var(--control-h) + 16px); }
-.reise-dreimonate .btn { margin-left: 4px; }
+.reise-dreimonate .btn { margin: 4px 0; }
 .reisezeilen { display: flex; flex-direction: column; gap: 8px; }
 .reisezeile { display: grid; gap: 8px; align-items: start; }
 .reisezeile-fahrt { grid-template-columns: 160px minmax(0, 1fr) 200px 120px var(--control-h); }

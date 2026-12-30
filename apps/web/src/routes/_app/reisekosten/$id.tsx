@@ -59,7 +59,7 @@ function StornoDialog({ d, korrektur, onClose }: { d: Reise; korrektur: boolean;
           {korrektur && " Dieselben Angaben stehen dann als neuer Entwurf da, den du änderst und buchst."}
         </p>
         {d.gesperrt && (
-          <p className="banner" role="note">
+          <p className="banner" role="note" style={{ margin: 0 }}>
             {d.gesperrt} Die Gegenbuchung{korrektur ? " und die korrigierte Reise stehen" : " steht"} deshalb am heutigen Tag, {formatDate(d.today)}.
           </p>
         )}
