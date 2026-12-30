@@ -31,7 +31,7 @@ export function BetroffeneRechnungen({ value, error, onChange }: { value: Betrof
             <Field label={`Datum ${index + 1}`}>
               {(control) => <DatumFeld {...control} value={rechnung.issueDate} onChange={(issueDate) => setze(index, { issueDate })} />}
             </Field>
-            <button type="button" className="btn" onClick={() => onChange(value.filter((_, i) => i !== index))}>
+            <button type="button" className="btn" style={{ justifySelf: "start" }} onClick={() => onChange(value.filter((_, i) => i !== index))}>
               Entfernen
             </button>
           </div>
