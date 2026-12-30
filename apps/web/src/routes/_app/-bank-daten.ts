@@ -12,6 +12,7 @@ import { aufladungWahl, type KategorieWahl } from "../../components/KategorieFel
 import { grenzeText, zaehlerText } from "../../components/ListenFilter.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { type ListenZeitraum, zeitraumGesetzt } from "../../lib/listen-zeitraum.ts";
+import { postenFuer } from "../../openbuch/posten/PostenFelder.tsx";
 import { KONTEN_NUR_AN_DER_RECHNUNG } from "../../server/db/openbuch/konten-ohne-geld.ts";
 import type { getBankOverview } from "../../server/functions/bank.ts";
 import { today as todayInGermany } from "../../server/today.ts";
@@ -344,14 +345,14 @@ export function hatMarktplatzKonto(
   return !!marketplace && accounts.some((a) => a.provider === provider && a.marketplace === marketplace);
 }
 
-/** Die Auswahllisten für die Zuordnung aus den Loaderdaten des Kontos */
-export function zuordnungsOptionen(data: Data) {
+/** Die Auswahllisten für die Zuordnung aus den Loaderdaten des Kontos; mit `tx` nur, was zu diesem Umsatz passen kann */
+export function zuordnungsOptionen(data: Data, tx?: { amount: number; purpose: string }) {
   const { directKinds, steuerarten, steuerPosten, loans, loanParts, kategorien, kleinunternehmer, ownAccounts, gemeldeteMonate, gemeldeteUstJahre } = data;
   return {
     directKinds,
     steuerOptionen: { steuerarten, steuerPosten },
     darlehenOptionen: { loans, loanParts },
-    sonstigePosten: data.posten,
+    sonstigePosten: tx ? postenFuer(data.posten, tx) : data.posten,
     ueberzahlungOptionen: { angeboten: data.ueberzahlungAngeboten, offen: data.ueberzahlungen },
     kategorieOptionen: { kategorien, kleinunternehmer, ownAccounts, gemeldeteMonate, gemeldeteUstJahre },
   };

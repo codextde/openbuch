@@ -8,6 +8,7 @@ import {
   type belegUeberSchema,
   belegUeber,
   erfasseBelegzahlung,
+  erfasseBelegzahlungIn,
   type lohnBarSchema,
   type LohnTransferInput,
   openAmount,
@@ -67,6 +68,12 @@ async function belegOhneAuftrag(tx: Tx, { documentId, amount, skonto }: Pick<Bel
   await nurEineErzeugung(tx);
   const beauftragt = beauftragterBetrag((await ueberweisungenJeBeleg([{ id: documentId, iban: null }], tx)).get(documentId) ?? []);
   if (beauftragt > 0 && (skonto || amount + beauftragt > (await openAmount(documentId, tx)))) throw new ZahlungError(auftragLaeuftText(beauftragt));
+}
+
+/** Eine Auslage, die mit einer Reise erstattet wird, in deren Transaktion */
+export async function auslageErfassenIn(...[tx, actor, eingabe, ...rest]: Parameters<typeof erfasseBelegzahlungIn>): Promise<{ id: string }> {
+  await belegOhneAuftrag(tx, eingabe);
+  return erfasseBelegzahlungIn(tx, actor, eingabe, ...rest);
 }
 
 /** Bar oder privat bezahlt */

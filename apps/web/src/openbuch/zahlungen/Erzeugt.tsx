@@ -99,7 +99,17 @@ export function Erzeugt({ data, filter }: { data: Data; filter: ErzeugtSuche }) 
         },
       ];
     }
-    return [{ key: "nochmal", label: "Noch einmal überweisen …", onSelect: () => (p.stand === "nicht_ausgefuehrt" ? wiederholt(p) : setFrage(p)) }];
+    if (weg === "reise") {
+      const zurReise = () => void navigate({ to: "/reisekosten/$id", params: { id: p.reiseId! } });
+      return [{ key: "nochmal", label: "Zur Reise", hinweis: "Dort steht, was noch offen ist", onSelect: zurReise }];
+    }
+    return [
+      {
+        key: "nochmal",
+        label: "Noch einmal überweisen …",
+        onSelect: () => (p.stand === "nicht_ausgefuehrt" || p.stand === "zurueck" ? wiederholt(p) : setFrage(p)),
+      },
+    ];
   }
 
   const aktionen = (p: UeberweisungPosten): ActionMenuItem[] => [

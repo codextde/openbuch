@@ -37,8 +37,8 @@ export async function ladePosten(tx: Tx, id: string): Promise<Posten> {
 
 /** Lehnt eine Bewegung ab, die der Posten nicht hergibt, etwa mehr zurück als offen */
 export async function bewegungPruefen(tx: Tx, zeile: Posten, teil: PostenTeil, amount: Cents): Promise<void> {
-  const { bestand } = await postenBestand(zeile.id, tx);
-  const fehler = postenBewegungFehler(zeile.art, teil, amount, bestand);
+  const { bestand, ausgezahlt } = await postenBestand(zeile.id, tx);
+  const fehler = postenBewegungFehler(zeile.art, teil, amount, bestand, ausgezahlt);
   if (fehler) throw new PostenError(`${zeile.bezeichnung}: ${fehler}`);
 }
 

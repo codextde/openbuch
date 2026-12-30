@@ -383,7 +383,7 @@ function UmsatzListe({
           <AllocationPanel
             key={`${detail.transaction.id}-${detail.transaction.open}`}
             detail={detail}
-            {...zuordnungsOptionen(data)}
+            {...zuordnungsOptionen(data, detail.transaction)}
             nextOpenId={nextOpenAfter(sichtbar, detail.transaction.id)}
             gebuehr={zeilen.find((z) => z.umsatz.id === selectedId)?.gebuehr ?? null}
             naechster={naechster}

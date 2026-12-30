@@ -33,15 +33,17 @@ export const brauchtBic = (iban: string): boolean => isValidIban(iban) && !isEwr
 export const standText = (p: UeberweisungPosten): { text: string; tone: "ok" | "neutral" | "warn" } =>
   p.stand === "gefunden"
     ? { text: "Im Kontoauszug", tone: "ok" }
-    : p.stand === "nicht_ausgefuehrt"
-      ? { text: "Nicht ausgeführt", tone: "neutral" }
-      : p.stand === "ausgefuehrt"
-        ? { text: "Ausgeführt", tone: "ok" }
-        : p.auftrag === "angenommen" || p.auftrag === "ausgefuehrt"
-          ? { text: "Von der Bank angenommen", tone: "ok" }
-          : p.auftrag === "unklar"
-            ? { text: "Unklar", tone: "warn" }
-            : { text: "Erzeugt", tone: "warn" };
+    : p.stand === "zurueck"
+      ? { text: "Zurückgekommen", tone: "warn" }
+      : p.stand === "nicht_ausgefuehrt"
+        ? { text: "Nicht ausgeführt", tone: "neutral" }
+        : p.stand === "ausgefuehrt"
+          ? { text: "Ausgeführt", tone: "ok" }
+          : p.auftrag === "angenommen" || p.auftrag === "ausgefuehrt"
+            ? { text: "Von der Bank angenommen", tone: "ok" }
+            : p.auftrag === "unklar"
+              ? { text: "Unklar", tone: "warn" }
+              : { text: "Erzeugt", tone: "warn" };
 
 /** Ein Auftrag an die Bank, der noch läuft oder unklar ist: Über seine Überweisungen entscheidet nur er selbst */
 const auftragOffen = ({ auftrag }: UeberweisungPosten): boolean =>
@@ -54,10 +56,11 @@ const auftragOhneZahlung = ({ auftrag }: UeberweisungPosten): boolean =>
 /**
  * Wohin „Noch einmal überweisen“ führt, immer nur auf einem Weg. Belege, Löhne, Steuern und alles aus einem Auftrag ohne Zahlung
  * stehen unter „Vorbereitet“; nur dort greifen die Sperren gegen doppelte Zahlungen, eine freie Kopie käme noch dazu. Beiträge
- * und Lohnsteuer entstehen auf der Seite Lohn und gehen nur dort. null: gar nicht.
+ * und Lohnsteuer entstehen auf der Seite Lohn und gehen nur dort, die Erstattung einer Reise nur an der Reise. null: gar nicht.
  */
-export function nochmalUeber(p: UeberweisungPosten): "vorbereitet" | "frei" | "eigen" | null {
+export function nochmalUeber(p: UeberweisungPosten): "vorbereitet" | "frei" | "eigen" | "reise" | null {
   if (auftragOffen(p) || (p.art === "lohn" && p.payslipId === null)) return null;
+  if (p.reiseId && !auftragOhneZahlung(p)) return "reise";
   return (p.art === "frei" || p.art === "eigen") && !auftragOhneZahlung(p) ? p.art : "vorbereitet";
 }
 
@@ -65,7 +68,7 @@ export type Vermerk = "offen" | "ausgefuehrt" | "nicht_ausgefuehrt";
 
 /** Welche Vermerke zu einer Überweisung gehen; „offen“ nimmt den letzten zurück */
 export function vermerke(p: UeberweisungPosten): Vermerk[] {
-  if (p.stand === "gefunden" || auftragOffen(p) || auftragOhneZahlung(p)) return [];
+  if (p.stand === "gefunden" || p.stand === "zurueck" || auftragOffen(p) || auftragOhneZahlung(p)) return [];
   if (p.stand === "erzeugt") return ["ausgefuehrt", "nicht_ausgefuehrt"];
   // Mit Buchungstag stammt „ausgeführt“ aus dem Bankabgleich, nicht aus einem Vermerk
   return p.stand === "ausgefuehrt" && p.gebuchtAm !== null ? [] : ["offen"];

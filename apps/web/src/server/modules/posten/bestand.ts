@@ -65,24 +65,30 @@ export async function postenBewegungenVon(postenId: string, q: Db | Tx = db): Pr
 export interface Postenstand {
   /** Positiv: der Betrieb schuldet; negativ: er bekommt */
   bestand: Cents;
+  /** Was über Bank und Kasse schon abging, abzüglich dessen, was zurückkam */
+  ausgezahlt: Cents;
   /** Gezahlte (−) und erhaltene (+) Zinsen */
   zinsen: Cents;
   bewegungen: number;
   letzte: string | null;
 }
 
-export const LEERER_STAND: Postenstand = { bestand: 0, zinsen: 0, bewegungen: 0, letzte: null };
+export const LEERER_STAND: Postenstand = { bestand: 0, ausgezahlt: 0, zinsen: 0, bewegungen: 0, letzte: null };
 
 /** Bestand je Posten, mit `bis` bis zu diesem Tag; ohne Bewegung fehlt der Posten */
 export async function postenBestaende(q: Db | Tx = db, { bis, nur }: { bis?: string; nur?: SQL } = {}): Promise<Map<string, Postenstand>> {
   const rows = await q.execute<Record<string, string>>(sql`
     select m.posten_id, sum(m.betrag) filter (where m.teil = 'kapital') as bestand, sum(m.betrag) filter (where m.teil = 'zins') as zinsen,
+           -sum(m.betrag) filter (where m.teil = 'kapital' and m.quelle in ('bank', 'kasse')) as ausgezahlt,
            count(*) as bewegungen, max(m.datum)::text as letzte
       from ${bewegungenSql} m where ${bis ? sql`m.datum <= ${bis}` : sql`true`} and ${nur ?? sql`true`} group by m.posten_id`);
   return new Map(
     rows.map((r) => [
       r.posten_id!,
-      { bestand: Number(r.bestand ?? 0), zinsen: Number(r.zinsen ?? 0), bewegungen: Number(r.bewegungen), letzte: r.letzte ?? null },
+      {
+        ...{ bestand: Number(r.bestand ?? 0), ausgezahlt: Number(r.ausgezahlt ?? 0), zinsen: Number(r.zinsen ?? 0) },
+        ...{ bewegungen: Number(r.bewegungen), letzte: r.letzte ?? null },
+      },
     ]),
   );
 }

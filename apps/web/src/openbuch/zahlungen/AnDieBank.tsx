@@ -153,7 +153,13 @@ function Auftragszeile({
   busy: boolean;
   onAktion: (art: Dialog["art"]) => void;
 }) {
-  const { text, ...aussehen } = a.imKontoauszug && a.stand !== "unklar" ? ({ text: "Im Kontoauszug", tone: "ok" } as const) : STAND[a.stand];
+  const zurueck = a.posten.filter((p) => p.zurueck);
+  const { text, ...aussehen } =
+    zurueck.length > 0 && zurueck.length === a.posten.length
+      ? ({ text: "Zurückgekommen", tone: "warn" } as const)
+      : a.imKontoauszug && a.stand !== "unklar"
+        ? ({ text: "Im Kontoauszug", tone: "ok" } as const)
+        : STAND[a.stand];
   return (
     <div className="table-row zahlung-auftrag-cols">
       <div className="small">{formatDateTime(a.erstelltAm)}</div>
@@ -172,6 +178,12 @@ function Auftragszeile({
       <div className="zahlung-wer">
         <Status {...aussehen}>{text}</Status>
         <Bankantwort auftrag={a} />
+        {zurueck.length > 0 && (
+          <span className="small muted">
+            {zurueck.map((p) => p.empfaenger).join(", ")}: Das Geld kam zurück. Unter <Link to="/ueberweisungen/erzeugt">Erzeugt</Link> überweist du noch
+            einmal.
+          </span>
+        )}
         {a.posten
           .flatMap((p) => p.anders ?? [])
           .map((text) => (

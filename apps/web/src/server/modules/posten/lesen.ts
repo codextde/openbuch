@@ -32,6 +32,8 @@ export interface PostenZurWahl {
   betrag: Cents | null;
   /** Positiv: der Betrieb schuldet; negativ: er bekommt */
   bestand: Cents;
+  /** Schon geflossen; so viel kann bei einer Reise von der Bank zurückkommen */
+  ausgezahlt: Cents;
 }
 
 async function mitStand(bis?: string): Promise<{ p: Posten; stand: Postenstand }[]> {
@@ -42,11 +44,14 @@ async function mitStand(bis?: string): Promise<{ p: Posten; stand: Postenstand }
   return zeilen.filter((p) => postenSichtbar(p.art)).map((p) => ({ p, stand: staende.get(p.id) ?? LEERER_STAND }));
 }
 
-/** Offene Posten und solche, auf die noch nichts gebucht ist; ausgeglichene fehlen, bis auf Darlehen mit Zinsen */
+/** Offene Posten und solche, auf die noch nichts gebucht ist; ausgeglichene fehlen, bis auf bezahlte Reisen: Deren Überweisung kann zurückkommen */
 export async function postenZurWahl(): Promise<PostenZurWahl[]> {
   return (await mitStand())
-    .filter(({ p, stand }) => stand.bestand !== 0 || (stand.bewegungen === 0 && p.art !== "reisekosten"))
-    .map(({ p, stand }) => ({ id: p.id, art: p.art, bezeichnung: p.bezeichnung, partner: p.partner, betrag: p.betrag, bestand: stand.bestand }));
+    .filter(({ p, stand }) => stand.bestand !== 0 || (p.art === "reisekosten" ? stand.ausgezahlt > 0 : stand.bewegungen === 0))
+    .map(({ p, stand: { bestand, ausgezahlt } }) => ({
+      ...{ id: p.id, art: p.art, bezeichnung: p.bezeichnung, partner: p.partner, betrag: p.betrag },
+      ...{ bestand, ausgezahlt },
+    }));
 }
 
 /** Alle Posten außer Reisekosten, offene zuerst; `auffaellig` nennt, was geklärt sein will */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PostenZurWahl } from "../../server/modules/posten/index.ts";
 import { belegeZuerst, formAus, leererPosten, postenEingabe, postenFehler, uebernahme } from "./eingabe.ts";
-import { postenOption, postenWahlFuer } from "./PostenFelder.tsx";
+import { postenFuer, postenOption, postenWahlFuer } from "./PostenFelder.tsx";
 import { alter } from "./PostenListe.tsx";
 
 const HEUTE = "2026-12-01";
@@ -46,7 +46,7 @@ describe("Formular „Posten anlegen“", () => {
 
 describe("Posten zum Bankumsatz", () => {
   const posten = (id: string, rest: Partial<PostenZurWahl>): PostenZurWahl => ({
-    ...{ id, art: "kautionErhalten", bezeichnung: `Kaution ${id}`, partner: "", betrag: null, bestand: 0 },
+    ...{ id, art: "kautionErhalten", bezeichnung: `Kaution ${id}`, partner: "", betrag: null, bestand: 0, ausgezahlt: 0 },
     ...rest,
   });
   const alle = [posten("a", { bestand: 300_00 }), posten("b", { bestand: 500_00 }), posten("c", { betrag: 900_00 })];
@@ -56,6 +56,15 @@ describe("Posten zum Bankumsatz", () => {
     expect(wahl(-500_00)).toBe("b");
     expect(wahl(900_00)).toBe("c");
     expect(wahl(-400_00)).toBe("b");
+  });
+  it("bietet eine bezahlte Reise nur an, wenn ihr Geld zurückgekommen sein kann", () => {
+    const bezahlt = posten("r", { art: "reisekosten", bezeichnung: "Reisekosten RK-2026-0001", ausgezahlt: 500_00 });
+    const passend = (amount: number, purpose = "") => postenFuer([bezahlt, alle[0]!], { amount, purpose }).map((p) => p.id);
+    expect(passend(500_00)).toEqual(["r", "a"]);
+    expect([passend(-500_00), passend(497_00), passend(600_00, "RK-2026-0001")]).toEqual([["a"], ["a"], ["a"]]);
+    // Die Bank behält ihr Entgelt ein, nennt aber den Zweck
+    expect(passend(497_00, "Rückgabe Reisekosten RK-2026-0001")).toEqual(["r", "a"]);
+    expect(postenWahlFuer([alle[0]!, bezahlt], { amount: 500_00, purpose: "Rückgabe Reisekosten RK-2026-0001" }).postenId).toBe("r");
   });
   it("heißt nach dem, was es gibt", () => {
     expect(postenOption([])).toEqual([]);

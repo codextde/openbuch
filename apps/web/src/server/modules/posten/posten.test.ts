@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
 import { abweichungen, euerAbgleich, euerForYear } from "../auswertungen/index.ts";
 import { firma, umgebung, umsatz } from "../auswertungen/test-korrektur-ausbuchung.ts";
+import { postenBarBuchen } from "../reisen/index.ts";
 import { hotelbeleg, salden } from "../reisen/test-reise.ts";
 import { actor, bestand, HEUTE, neuerPosten, postenumgebung } from "./test-posten.ts";
 
@@ -83,7 +84,7 @@ describe.skipIf(!testDatabaseUrl)("Sonstige Posten (Postgres)", { timeout: 180_0
       const id = await neuerPosten(u, { art: "durchlaufend", bezeichnung: "Gerichtskosten Muster" });
       await bank(id, -363_00, "2026-03-01");
       expect((await u.p.postenListe("2026-06-02"))[0]!.auffaellig).toMatch(/^Läuft seit dem 01\.01\.2026/);
-      await u.bank.buchePostenBar(actor, { postenId: id, date: "2026-03-20", amount: 363_00 }, HEUTE);
+      await postenBarBuchen(actor, { postenId: id, date: "2026-03-20", amount: 363_00 }, HEUTE);
       expect(await bestand(u, id)).toBe(0);
       expect(await euer()).toEqual({});
       expect((await u.p.postenListe(HEUTE))[0]!.auffaellig).toBeNull();
@@ -139,6 +140,27 @@ describe.skipIf(!testDatabaseUrl)("Sonstige Posten (Postgres)", { timeout: 180_0
       const verbindlichkeiten = kontenrahmen === "SKR03" ? "1600" : "3300";
       expect(await salden(u)).toMatchObject({ [k.bank]: -100_00, [verbindlichkeiten]: -114_00 });
     });
+
+    it("Anzahlung ohne Rechnung: die Anzahlungsrechnung kommt nach, noch vor der Leistung", async () => {
+      await firma(u, { kontenrahmen, versteuerung: "soll", rechtsform: "gmbh" });
+      const id = await neuerPosten(u, { art: "anzahlung", bezeichnung: "Anzahlung Messestand" });
+      await bank(id, -1190_00, "2026-09-01");
+      const documentId = await hotelbeleg(u, {
+        ...{ documentDate: "2026-09-10", serviceFrom: "2026-11-20", serviceTo: null, amounts: [{ taxRate: 1900, net: 1000_00, tax: 190_00 }] },
+        positions: [{ category: "geleisteteAnzahlung", taxRate: 1900, net: 1000_00 }],
+      } as Parameters<typeof hotelbeleg>[1]);
+      const verrechnung = { postenId: id, documentId, date: "2026-09-10", amount: 1190_00 };
+      const { id: zahlung } = await u.bank.belegUeber(actor, verrechnung, HEUTE);
+      const [angezahlt, vorsteuer] = kontenrahmen === "SKR03" ? (["1510", "1576"] as const) : (["1180", "1406"] as const);
+      const stand = { [k.bank]: -1190_00, [angezahlt]: 1000_00, [vorsteuer]: 190_00 };
+      expect(await salden(u)).toEqual(stand);
+      // Bezahlt und berechnet, also ab jetzt abziehbar (§ 15 Abs. 1 Satz 1 Nr. 1 Satz 3 UStG)
+      const am = await u.sql`select e.date::text as tag from journal_lines l join journal_entries e on e.id = l.entry_id
+        where l.account = ${vorsteuer} group by e.date having sum(l.debit - l.credit) <> 0`;
+      expect(am.map((x) => x.tag)).toEqual(["2026-09-10"]);
+      await u.bank.storniereBelegzahlung(actor, zahlung, HEUTE);
+      expect([await bestand(u, id), await u.bank.openAmount(documentId)]).toEqual([-1190_00, 1190_00]);
+    });
   });
 
   it("Bankdarlehen: gleich an den Lieferanten ausgezahlt, in der EÜR ist der Beleg an dem Tag bezahlt", async () => {
@@ -154,6 +176,15 @@ describe.skipIf(!testDatabaseUrl)("Sonstige Posten (Postgres)", { timeout: 180_0
     const tilgung = await umsatz(u, -50_00, "2026-11-01", "Bank");
     await u.bank.allocate(actor, { transactionId: tilgung, amount: -50_00, kind: "darlehen", darlehen: { loanId, part: "tilgung" } });
     await expect(u.bank.storniereBelegzahlung(actor, zahlung.id, HEUTE)).rejects.toThrow(/schon 50,00.*getilgt/);
+  });
+
+  it("behält nichts ein, was schon zu viel zurückgezahlt ist", async () => {
+    await firma(u, { kontenrahmen: "SKR03", versteuerung: "ist" });
+    const id = await neuerPosten(u, { art: "kautionErhalten" }, { datum: "2026-01-01", betrag: 500_00 });
+    const einbehalt = (betrag: number) => u.p.vorgangBuchen(actor, { postenId: id, vorgang: "einbehalt", datum: "2026-10-01", betrag, text: "Boden" }, HEUTE);
+    await expect(einbehalt(500_01)).rejects.toThrow(/Offen sind 500,00/);
+    await bank(id, -500_00, "2026-09-01");
+    await expect(einbehalt(1)).rejects.toThrow(/Offen sind 0,00/);
   });
 
   it("legt nur an, was zur Rechtsform passt, und hält Art und Konto fest, sobald gebucht ist", async () => {

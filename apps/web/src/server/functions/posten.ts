@@ -4,7 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
 import { openPositions } from "../modules/auswertungen/index.ts";
-import { belegUeberSchema, buchePostenBar, kautionenAusRechnungen, kautionUebernehmen, postenBarSchema } from "../modules/bank/index.ts";
+import { belegUeberSchema, kautionenAusRechnungen, kautionUebernehmen, postenBarSchema } from "../modules/bank/index.ts";
 import { anzahlungenOffen } from "../modules/belege/index.ts";
 import {
   postenAendern,
@@ -23,6 +23,7 @@ import {
   vorgangStornieren,
   zinsvorschlag,
 } from "../modules/posten/index.ts";
+import { postenBarBuchen } from "../modules/reisen/index.ts";
 import { unterlageSchema } from "../modules/unterlagen/index.ts";
 import { belegUeberErfassen } from "../modules/zahlungen/index.ts";
 import { today } from "../today.ts";
@@ -110,7 +111,7 @@ export const getZinsvorschlag = createServerFn({ method: "GET" })
 export const postenBarFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(postenBarSchema)
-  .handler(async ({ data, context }) => ({ nummer: (await buchePostenBar(context.user.id, data, today())).number }));
+  .handler(async ({ data, context }) => ({ nummer: (await postenBarBuchen(context.user.id, data, today())).number }));
 
 /** Beleg, den Posten oder Darlehen bezahlt haben; aufgehoben wird die Zahlung am Beleg */
 export const belegUeberFn = createServerFn({ method: "POST" })

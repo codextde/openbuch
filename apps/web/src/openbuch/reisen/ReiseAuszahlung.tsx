@@ -22,6 +22,7 @@ const STAND = {
   gefunden: "Im Kontoauszug gefunden",
   ausgefuehrt: "Überwiesen",
   nicht_ausgefuehrt: "Nicht ausgeführt",
+  zurueck: "Zurückgekommen",
 } as const;
 
 function BarDialog({ d, onClose }: { d: Reise; onClose: () => void }) {
@@ -70,8 +71,14 @@ function Wege({ d }: { d: Reise }) {
   if (d.ueberweisung)
     return (
       <p className="small muted" style={{ margin: 0 }}>
-        {STAND[d.ueberweisung.stand]}: {formatEuro(d.ueberweisung.betrag)}. <Link to="/ueberweisungen">Zu den Überweisungen</Link>. Ist sie auf dem Konto,
-        ordnest du sie in der <Link to="/bank">Bank</Link> dieser Reise zu.
+        {d.ueberweisung.eigene ? STAND[d.ueberweisung.stand] : `${STAND[d.ueberweisung.stand]} für ${d.ueberweisung.nummer}`}:{" "}
+        {formatEuro(d.ueberweisung.betrag)}. <Link to="/ueberweisungen">Zu den Überweisungen</Link>. Ist sie auf dem Konto, ordnest du sie in der{" "}
+        <Link to="/bank">Bank</Link> dieser Reise zu.
+        {d.ueberweisung.hinweise.map((h) => (
+          <strong key={h} className="reise-hinweis">
+            {h}.
+          </strong>
+        ))}
       </p>
     );
   return (

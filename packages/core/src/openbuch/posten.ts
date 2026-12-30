@@ -205,8 +205,14 @@ export function vorgangPosting(posten: PostenKontierung, angabe: PostenVorgangAn
   return [side(postenKonto(posten, kontenrahmen), wirkung, false, null), side(gegen, wirkung, true, null)];
 }
 
-/** Warum ein Eingang (+) oder Ausgang (−) nicht zum Bestand passt; null = geht */
-export function postenBewegungFehler(art: PostenArt, teil: PostenTeil, amount: Cents, bestand: Cents): string | null {
+/** Was noch zurückzuzahlen ist, immer positiv; 0, wenn schon mehr geflossen ist als geschuldet */
+export const postenOffen = (art: PostenArt, bestand: Cents): Cents => {
+  const { seite } = POSTEN_ARTEN[art];
+  return seite === "beide" ? Math.abs(bestand) : Math.max(0, seite === "verbindlichkeit" ? bestand : -bestand);
+};
+
+/** Warum ein Eingang (+) oder Ausgang (−) nicht zum Bestand passt; null = geht. `ausgezahlt`: was für eine Reise schon geflossen ist */
+export function postenBewegungFehler(art: PostenArt, teil: PostenTeil, amount: Cents, bestand: Cents, ausgezahlt: Cents = 0): string | null {
   if (amount === 0) return "Der Betrag fehlt.";
   const { seite, zinsen } = POSTEN_ARTEN[art];
   if (teil === "zins") {
@@ -215,10 +221,14 @@ export function postenBewegungFehler(art: PostenArt, teil: PostenTeil, amount: C
   }
   if (seite === "beide") return null;
   const erhoeht = amount > 0 === (seite === "verbindlichkeit");
-  // Reisekosten entstehen nur mit der gebuchten Reise; die Zahlung tilgt sie höchstens
-  if (erhoeht && art !== "reisekosten") return null;
-  if (!erhoeht && Math.abs(amount) <= Math.abs(bestand)) return null;
-  return bestand === 0 ? "Es ist nichts mehr offen." : `Offen sind ${formatEuro(Math.abs(bestand))}.`;
+  if (erhoeht) {
+    // Reisekosten entstehen nur mit der gebuchten Reise; ein Eingang ist die Überweisung, die von der Bank zurückkommt
+    if (art !== "reisekosten" || amount <= ausgezahlt) return null;
+    return ausgezahlt > 0 ? `Ausgezahlt sind nur ${formatEuro(ausgezahlt)}.` : "Für die Reise ist noch nichts ausgezahlt, was zurückkommen könnte.";
+  }
+  const offen = postenOffen(art, bestand);
+  if (Math.abs(amount) <= offen) return null;
+  return offen === 0 ? "Es ist nichts mehr offen." : `Offen sind ${formatEuro(offen)}.`;
 }
 
 const ZINSTAGE = 365;

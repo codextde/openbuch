@@ -18,11 +18,20 @@ export const postenOption = (posten: readonly PostenZurWahl[]) =>
 
 type Umsatz = { amount: number; purpose: string };
 
-/** Der Posten, den der Verwendungszweck nennt, etwa „Reisekosten RK-2026-0001“ */
-export const genannterPosten = (posten: readonly PostenZurWahl[], { amount, purpose }: Umsatz): PostenZurWahl | undefined =>
-  posten.find((p) => Math.sign(p.bestand) === -Math.sign(amount) && purpose.toLowerCase().includes(p.bezeichnung.toLowerCase()));
+const nennt = (p: PostenZurWahl, { purpose }: Umsatz) => purpose.toLowerCase().includes(p.bezeichnung.toLowerCase());
 
-const passt = (p: PostenZurWahl, amount: number) => postenBewegungFehler(p.art, "kapital", amount, p.bestand) === null;
+/** Eine schon ausgezahlte Reise: Zuordnen lässt sich nur noch Geld, das von der Bank zurückkommt */
+const bezahlteReise = (p: PostenZurWahl) => p.art === "reisekosten" && p.bestand === 0;
+
+/** Die Posten, die zum Umsatz passen können; eine bezahlte Reise nur, wenn ihre Überweisung zurückgekommen sein kann */
+export const postenFuer = (posten: readonly PostenZurWahl[], tx: Umsatz): PostenZurWahl[] =>
+  posten.filter((p) => !bezahlteReise(p) || tx.amount === p.ausgezahlt || (tx.amount > 0 && tx.amount < p.ausgezahlt && nennt(p, tx)));
+
+/** Der Posten, den der Verwendungszweck nennt, etwa „Reisekosten RK-2026-0001“ */
+export const genannterPosten = (posten: readonly PostenZurWahl[], tx: Umsatz): PostenZurWahl | undefined =>
+  posten.find((p) => (bezahlteReise(p) ? tx.amount > 0 : Math.sign(p.bestand) === -Math.sign(tx.amount)) && nennt(p, tx));
+
+const passt = (p: PostenZurWahl, amount: number) => postenBewegungFehler(p.art, "kapital", amount, p.bestand, p.ausgezahlt) === null;
 
 /** Vorbelegung: der genannte Posten, sonst einer über genau diesen Betrag, sonst der erste, der ihn aufnimmt */
 export function postenWahlFuer(posten: readonly PostenZurWahl[], tx: Umsatz): PostenWahl {
@@ -35,7 +44,7 @@ export function postenWahlFuer(posten: readonly PostenZurWahl[], tx: Umsatz): Po
   return { postenId: passend?.id ?? "", teil: "kapital" };
 }
 
-const stand = ({ bestand }: PostenZurWahl) => (bestand === 0 ? "noch nichts gebucht" : `offen ${formatEuro(Math.abs(bestand))}`);
+const stand = (p: PostenZurWahl) => (bezahlteReise(p) ? "ausgezahlt" : p.bestand === 0 ? "noch nichts gebucht" : `offen ${formatEuro(Math.abs(p.bestand))}`);
 
 export function PostenFelder({ posten, value, onChange }: { posten: readonly PostenZurWahl[]; value: PostenWahl; onChange: (wahl: PostenWahl) => void }) {
   const gewaehlt = posten.find((p) => p.id === value.postenId);

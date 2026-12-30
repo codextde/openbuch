@@ -8,6 +8,7 @@ import {
   postenArtenFuer,
   postenBankPosting,
   postenBewegungFehler,
+  postenOffen,
   postenKassePosting,
   postenKonto,
   postenZinsen,
@@ -87,6 +88,17 @@ describe("Was auf den Posten passt", () => {
     expect(postenBewegungFehler("kautionErhalten", "kapital", -100_00, 0)).toBe("Es ist nichts mehr offen.");
     expect(postenBewegungFehler("kautionErhalten", "kapital", -50_00, 50_00)).toBeNull();
     expect(postenBewegungFehler("kautionGezahlt", "kapital", 60_00, -50_00)).toBe("Offen sind 50,00\u00a0€.");
+  });
+  it("ein überzahlter Posten ist nicht offen, auch wenn der Betrag passen würde", () => {
+    expect(postenBewegungFehler("kautionErhalten", "kapital", -30_00, -50_00)).toBe("Es ist nichts mehr offen.");
+    expect(postenBewegungFehler("kautionGezahlt", "kapital", 30_00, 50_00)).toBe("Es ist nichts mehr offen.");
+    expect([postenOffen("kautionErhalten", 50_00), postenOffen("kautionErhalten", -50_00), postenOffen("durchlaufend", -50_00)]).toEqual([50_00, 0, 50_00]);
+  });
+  it("Reisekosten kommen höchstens so weit zurück, wie sie ausgezahlt sind", () => {
+    expect(postenBewegungFehler("reisekosten", "kapital", 500_00, 0, 500_00)).toBeNull();
+    expect(postenBewegungFehler("reisekosten", "kapital", 500_01, 0, 500_00)).toBe("Ausgezahlt sind nur 500,00\u00a0€.");
+    expect(postenBewegungFehler("reisekosten", "kapital", 1, 500_00)).toContain("noch nichts ausgezahlt");
+    expect(postenBewegungFehler("reisekosten", "kapital", -1, 0, 500_00)).toBe("Es ist nichts mehr offen.");
   });
   it("durchlaufende Posten gehen in beide Richtungen", () => {
     expect(postenBewegungFehler("durchlaufend", "kapital", -100_00, 0)).toBeNull();

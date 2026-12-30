@@ -11,5 +11,5 @@ export { entwurfLoeschen, entwurfSpeichern } from "./entwurf.ts";
 export { ReisenError } from "./fehler.ts";
 export { reiseAlsEingabe, reiseDetail, type Reiselistenzeile, reisenListe, reisePdf, type Reisestand, reiseVorgaben } from "./lesen.ts";
 export { reiseKorrigieren, reiseStornieren } from "./stornieren.ts";
-export { reiseAuszahlung, reiseUeberweisen, type ReiseUeberweisung } from "./ueberweisen.ts";
+export { postenBarBuchen, reiseBarAuszahlen, reiseUeberweisen, type ReiseUeberweisung } from "./ueberweisen.ts";
 export { reiseUmfeld, umfeldSchema } from "./umfeld.ts";

@@ -5,6 +5,7 @@ import {
   inCents,
   POSTEN_ARTEN,
   POSTEN_VORGANG_KEYS,
+  postenOffen,
   vorgaengeFuer,
   vorgangBetrag,
   vorgangPosting,
@@ -41,7 +42,8 @@ export async function vorgangBuchen(actor: string, eingabe: z.input<typeof vorga
     if (!vorgaengeFuer(posten.art, bilanz).includes(a.vorgang)) throw new PostenError("Das gibt es bei dieser Art von Posten nicht.");
     if (a.vorgang === "einbehalt" && a.text.length < 3) throw new PostenError("Schreib dazu, wofür der Betrag einbehalten wird.");
     const { bestand } = await postenBestand(posten.id, tx);
-    if (a.vorgang === "einbehalt" && a.betrag > Math.abs(bestand)) throw new PostenError(`Offen sind ${formatEuro(Math.abs(bestand))}.`);
+    const offen = postenOffen(posten.art, bestand);
+    if (a.vorgang === "einbehalt" && a.betrag > offen) throw new PostenError(`Offen sind ${formatEuro(offen)}.`);
     const books = await openBooks(tx);
     const text = a.text || TEXT[a.vorgang];
     const journalEntryId = await post(tx, books, {

@@ -71,6 +71,7 @@ export async function ausfuehrungVermerken(actor: string, { endToEndId, vermerk 
   const [posten] = await ueberweisungPosten(sql`u.end_to_end_id = ${endToEndId}`);
   if (!posten || (posten.lohn && !sichtDerAnfrage()("lohn"))) throw new ZahlungError("Diese Überweisung gibt es nicht.");
   if (posten.stand === "gefunden") throw new ZahlungError("Die Überweisung steht im Kontoauszug und ist damit ausgeführt.");
+  if (posten.stand === "zurueck") throw new ZahlungError("Das Geld ist zurückgekommen, die Überweisung zählt nicht als bezahlt.");
   // Solange ein Auftrag läuft oder unklar ist, entscheidet nur sein eigener Ablauf (auftrag-abschliessen.ts)
   if (posten.auftrag && !["angenommen", "ausgefuehrt"].includes(posten.auftrag))
     throw new ZahlungError("Diese Überweisung gehört zu einem Auftrag an die Bank. Schließe ihn unter Überweisungen › An die Bank ab.");

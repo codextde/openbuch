@@ -1,11 +1,13 @@
 import { type Cents, formatEuro } from "@haben/core";
 import { type SQL, sql } from "drizzle-orm";
+import { alsLohnZugeordnet, ZURUECKGEGEBEN } from "../../db/bank-rueckgabe.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import type { UeberweisungArt } from "../../db/openbuch/zahlungen.ts";
 import type { AuftragStand } from "../../db/openbuch/zahlungsauftraege.ts";
 import { today } from "../../today.ts";
 import { nameZumVergleich, ohneUnsichtbaresSql } from "../belege/index.ts";
 import { erledigteSchluessel } from "./erledigt.ts";
+import { reiseZurueck } from "./reiseerstattung.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 /*
@@ -25,8 +27,12 @@ export async function nurEineErzeugung(tx: Tx): Promise<void> {
   await tx.execute(sql`set local lock_timeout to default`);
 }
 
-/** gefunden: über die Referenz im Kontoauszug; ausgefuehrt: über den Betrag oder von Hand vermerkt */
-export type PostenStand = "erzeugt" | "gefunden" | "ausgefuehrt" | "nicht_ausgefuehrt";
+/**
+ * gefunden: über die Referenz im Kontoauszug; ausgefuehrt: über den Betrag oder von Hand vermerkt; zurueck: ausgeführt, aber das
+ * Geld kam zurück: die Abbuchung ist gegen die Rückgabe verrechnet, oder die Rückgabe eines Lohns ist dem Lohn zugeordnet,
+ * die einer Erstattung der Reise
+ */
+export type PostenStand = "erzeugt" | "gefunden" | "ausgefuehrt" | "nicht_ausgefuehrt" | "zurueck";
 
 export interface UeberweisungPosten {
   endToEndId: string;
@@ -49,6 +55,8 @@ export interface UeberweisungPosten {
   nachKontoId: string | null;
   /** Kontakt der vorbereiteten Überweisung, wenn sie einen hat */
   contactId: string | null;
+  /** Reise, deren Kosten sie erstattet */
+  reiseId: string | null;
   kontoId: string;
   kontoName: string;
   stand: PostenStand;
@@ -85,6 +93,13 @@ export const nichtAus = (transferId: string | undefined): SQL => (transferId ? s
 
 type Zeile = Record<string, string | null> & { erzeugt_am: string };
 
+function standVon(z: Zeile): PostenStand {
+  if (z.zurueck === "true" || z.reise_zurueck === "true") return "zurueck";
+  if (z.transaction_id) return "gefunden";
+  if (z.nicht_ausgefuehrt === "true") return "nicht_ausgefuehrt";
+  return z.ausgefuehrt === "true" ? "ausgefuehrt" : "erzeugt";
+}
+
 /** Überweisungen nach `bedingung` (Spalten von `u` und `t`), neueste zuerst */
 export async function ueberweisungPosten(bedingung: SQL, { limit = 1000, q = db }: { limit?: number; q?: Db | Tx } = {}): Promise<UeberweisungPosten[]> {
   const zeilen = await q.execute<Zeile>(sql`
@@ -93,8 +108,11 @@ export async function ueberweisungPosten(bedingung: SQL, { limit = 1000, q = db 
            (exists (select 1 from allocations z where z.transaction_id = b.id and z.reverses_id is null
               and not exists (select 1 from allocations r where r.reverses_id = z.id)))::text as zugeordnet,
            v.nicht_ausgefuehrt::text, v.ausgefuehrt::text,
+           (coalesce(b.zurueck, false) or (u.payslip_id is not null and ${alsLohnZugeordnet(sql`u.end_to_end_id`, 1)} >= u.betrag))::text as zurueck,
            coalesce((select i.skonto from sepa_transfer_items i where i.end_to_end_id = u.end_to_end_id), 0) as skonto,
            (select w.contact_id from openbuch_ueberweisungen w where w.id = u.ueberweisung_id) as contact_id,
+           (select r.reise_id from openbuch_reise_ueberweisungen r where r.ueberweisung_id = u.ueberweisung_id) as reise_id,
+           ${reiseZurueck}::text as reise_zurueck,
            g.auftrag
       from ${alle} u
       join sepa_transfers t on t.id = u.transfer_id
@@ -104,10 +122,11 @@ export async function ueberweisungPosten(bedingung: SQL, { limit = 1000, q = db 
           from openbuch_zahlungsauftraege o join openbuch_zahlungsauftrag_schritte s on s.auftrag_id = o.id
          where o.transfer_id = t.id) g on true
       left join lateral (
-        select x.id, x.booking_date from bank_transactions x
+        select x.id, x.booking_date, haben_bank_neutralized(x.id) as zurueck from bank_transactions x
          where x.bank_account_id = t.bank_account_id and x.booking_date >= t.created_at::date - 1 and x.amount < 0
            and (x.end_to_end_id = u.end_to_end_id or position(u.end_to_end_id in x.purpose) > 0)
-         order by x.booking_date limit 1) b on true
+           and (not haben_bank_neutralized(x.id) or ${ZURUECKGEGEBEN})
+         order by haben_bank_neutralized(x.id), x.booking_date limit 1) b on true
       left join lateral (
         select x.nicht_ausgefuehrt, x.ausgefuehrt from openbuch_ueberweisung_vermerke x
          where x.end_to_end_id = u.end_to_end_id order by x.created_at desc limit 1) v on true
@@ -133,9 +152,10 @@ export async function ueberweisungPosten(bedingung: SQL, { limit = 1000, q = db 
     steuer: z.steuer!,
     nachKontoId: z.nach_konto_id!,
     contactId: z.contact_id!,
+    reiseId: z.reise_id!,
     kontoId: z.bank_account_id!,
     kontoName: z.konto_name!,
-    stand: z.transaction_id ? "gefunden" : z.nicht_ausgefuehrt === "true" ? "nicht_ausgefuehrt" : z.ausgefuehrt === "true" ? "ausgefuehrt" : "erzeugt",
+    stand: standVon(z),
     gebuchtAm: z.gebucht_am!,
     transactionId: z.transaction_id!,
     zugeordnet: z.zugeordnet === "true",
@@ -318,6 +338,9 @@ export async function ueberwieseneLoehne(payslipIds: readonly string[], q: Db | 
   return loehne;
 }
 
+/** Die Bank hat nicht ausgeführt, oder das Geld kam zurück: Zu zahlen ist der Betrag wieder */
+export const ohneZahlung = ({ stand }: Pick<UeberweisungPosten, "stand">): boolean => stand === "nicht_ausgefuehrt" || stand === "zurueck";
+
 const laeuft = (p: UeberweisungPosten) => p.stand === "erzeugt" || (p.stand === "gefunden" && !p.zugeordnet);
 
 /**
@@ -348,6 +371,6 @@ export async function belegZahlstand(documentId: string, gesamt: Cents, offen: C
     unterwegs: aufDemWeg - skonto,
     skonto,
     rest: offen - aufDemWeg,
-    nichtAusgefuehrt: posten.filter((p) => p.stand === "nicht_ausgefuehrt").length,
+    nichtAusgefuehrt: posten.filter(ohneZahlung).length,
   };
 }

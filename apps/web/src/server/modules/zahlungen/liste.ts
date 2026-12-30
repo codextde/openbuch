@@ -24,6 +24,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { erledigteSchluessel } from "./erledigt.ts";
 import { auftragLaeuft, ueberweisungenJeBeleg, type UeberwiesenerLohn, ueberwieseneLoehne, unterwegs, type UeberweisungPosten } from "./posten.ts";
 import { schonBezahlt } from "./schon-bezahlt.ts";
+import { reiseerstattungen } from "./reiseerstattung.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
 import { vorbereitete, type Vorbereitete } from "./vorbereiten.ts";
 import { steuerzeilen } from "./steuerzeilen.ts";
@@ -207,12 +208,13 @@ async function freieZeilen(rows: Vorbereitete[], heute: string): Promise<Zahlung
   const contactIds = rows.flatMap((r) => r.contactId ?? []);
   const c = schema.contacts;
   const b = schema.bankAccounts;
-  const [konten, kontakte, company] = await Promise.all([
+  const [konten, kontakte, company, erstattungen] = await Promise.all([
     db.select({ id: b.id, name: b.name, iban: b.iban, closedOn: b.closedOn, excludedAt: b.excludedAt }).from(b),
     contactIds.length
       ? db.select({ id: c.id, name: c.name, iban: c.iban, bankverbindungen: c.bankverbindungen }).from(c).where(inArray(c.id, contactIds))
       : Promise.resolve([]),
     loadCompany(),
+    reiseerstattungen(rows),
   ]);
   const anschrift = company.ort.trim() ? { strasse: company.strasse, plz: company.plz, ort: company.ort, land: "DE" } : undefined;
   return rows.map((r) => {
@@ -226,6 +228,7 @@ async function freieZeilen(rows: Vorbereitete[], heute: string): Promise<Zahlung
     const verbindung = kontakt && mitDieser(aktiveBankverbindungen(kontakt));
     const bekannt = !kontakt || verbindung !== undefined;
     const inaktiv = !bekannt && mitDieser(kontaktBankverbindungen(kontakt!)) !== undefined;
+    const erstattung = erstattungen.get(r.id);
     return {
       key: `${r.art}:${r.id}`,
       art: r.art,
@@ -240,8 +243,12 @@ async function freieZeilen(rows: Vorbereitete[], heute: string): Promise<Zahlung
       faellig: r.faellig,
       ausfuehrung: terminFuer(r.faellig, heute),
       betrag: r.betrag,
-      problem: freiesProblem({ iban, bic: r.bic }, nach, inaktiv, anschrift) ?? (verbindung?.ausZahlung ? IBAN_UNGEPRUEFT : null),
-      hinweise: bekannt ? [] : [{ text: `Im Kontakt ${kontakt?.name} steht diese IBAN nicht`, ernst: true }],
+      problem:
+        freiesProblem({ iban, bic: r.bic }, nach, inaktiv, anschrift) ?? (verbindung?.ausZahlung ? IBAN_UNGEPRUEFT : null) ?? erstattung?.problem ?? null,
+      hinweise: [...(bekannt ? [] : [`Im Kontakt ${kontakt?.name} steht diese IBAN nicht`]), ...(erstattung?.hinweise ?? [])].map((text) => ({
+        text,
+        ernst: true,
+      })),
       rueckfragen: [],
       lohn: r.lohn,
       seit: today(r.createdAt),

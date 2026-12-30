@@ -1,12 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
-import { buchePostenBar } from "../modules/bank/index.ts";
 import {
   entwurfLoeschen,
   entwurfSpeichern,
   reiseAlsEingabe,
-  reiseAuszahlung,
+  reiseBarAuszahlen,
   reiseBuchen,
   reiseDetail,
   reiseKorrigieren,
@@ -99,8 +98,4 @@ export const reiseUeberweisenFn = createServerFn({ method: "POST" })
 export const reiseBarFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid(), date: z.iso.date() }))
-  .handler(async ({ data, context }) => {
-    const { postenId, offen } = await reiseAuszahlung(data.id);
-    const zeile = await buchePostenBar(context.user.id, { postenId, date: data.date, amount: -offen }, today());
-    return { nummer: zeile.number };
-  });
+  .handler(async ({ data, context }) => ({ nummer: (await reiseBarAuszahlen(context.user.id, data, today())).number }));
