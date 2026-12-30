@@ -219,12 +219,14 @@ function NeuZuRechnen({ offen }: { offen: Offen[] }) {
 function ausgleich(k: Erledigt): { text: string; tone: "ok" | "warn" | "neutral" } {
   if (k.neuPayslipId === null) return { text: "So gelassen", tone: "neutral" };
   if (k.differenz.auszahlung === 0) return { text: "Kein Unterschied in der Auszahlung", tone: "ok" };
+  if (!k.gilt) return { text: "Nach dem Storno des Monats hinfällig", tone: "neutral" };
   if (k.verrechnung !== "naechster_lohn") {
     if (!k.zuZahlen) return { text: "Getrennt ausgeglichen", tone: k.zuZahlen === 0 ? "ok" : "neutral" };
     return { text: k.zuZahlen > 0 ? `Noch ${formatEuro(k.zuZahlen)} zu überweisen` : `Noch ${formatEuro(-k.zuZahlen)} zurückzuzahlen`, tone: "warn" };
   }
   const monate = k.verrechnetIn.map(formatMonthLabel).join(", ");
   if (k.offen === 0) return { text: `Verrechnet im ${monate}`, tone: "ok" };
+  if (k.ohneLohn) return { text: `Noch ${formatEuro(Math.abs(k.offen))} offen, es kommt kein Lohn mehr`, tone: "warn" };
   return { text: monate ? `Noch ${formatEuro(k.offen)} offen, Teil verrechnet im ${monate}` : "Wird mit dem nächsten Lohn verrechnet", tone: "warn" };
 }
 
@@ -232,7 +234,7 @@ function Erledigte({ erledigt }: { erledigt: Erledigt[] }) {
   const router = useRouter();
   const darf = useRecht("lohn");
   const wegAendern = useServerFn(korrekturWegFn);
-  const { notice, run } = useAction();
+  const { busy, notice, run } = useAction();
   if (erledigt.length === 0) return null;
   return (
     <section className="card stack" aria-labelledby="korrigiert">
@@ -243,8 +245,12 @@ function Erledigte({ erledigt }: { erledigt: Erledigt[] }) {
       <ul className="lohn-verlauf">
         {erledigt.map((k) => {
           const stand = ausgleich(k);
-          const umstellbar = darf && k.neuPayslipId && k.differenz.auszahlung !== 0 && k.verrechnetIn.length === 0 && k.verrechnung !== "offen";
-          const anderer = k.verrechnung === "getrennt" ? "naechster_lohn" : "getrennt";
+          const anderer = darf ? k.umstellbarAuf : null;
+          const umstellen = (verrechnung: NonNullable<typeof anderer>) =>
+            run(async () => {
+              await wegAendern({ data: { id: k.id, verrechnung } });
+              await router.invalidate({ sync: true });
+            }, "Geändert.");
           return (
             <li key={k.id}>
               <div>
@@ -263,18 +269,19 @@ function Erledigte({ erledigt }: { erledigt: Erledigt[] }) {
               </div>
               <div className="actions">
                 <Status tone={stand.tone}>{stand.text}</Status>
-                {umstellbar && (
+                {anderer && k.ohneLohn && (
+                  <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void umstellen(anderer)}>
+                    Getrennt ausgleichen
+                  </button>
+                )}
+                {anderer && !k.ohneLohn && (
                   <MoreActionsMenu
                     label={`Weitere Aktionen für ${k.monat}, ${k.name}`}
                     items={[
                       {
                         key: "weg",
                         label: anderer === "getrennt" ? "Getrennt ausgleichen" : "Mit dem nächsten Lohn verrechnen",
-                        onSelect: () =>
-                          void run(async () => {
-                            await wegAendern({ data: { id: k.id, verrechnung: anderer } });
-                            await router.invalidate({ sync: true });
-                          }, "Geändert."),
+                        onSelect: () => void umstellen(anderer),
                       },
                     ]}
                   />

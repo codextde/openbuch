@@ -4,19 +4,21 @@ import {
   anteiligesGehalt,
   brauchtJahresstand,
   type Bundesland,
+  type Cents,
   gerechneteBeitragsgruppen,
   gerechnetePersonengruppe,
   lohnabrechnung,
   type LohnabrechnungEingabe,
   type LohnabrechnungErgebnis,
   type Fehlzeit,
+  monatsgrenzen,
 } from "@haben/core";
 import { type Db, db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk, PayslipMitarbeiter } from "../../db/schema.ts";
 import { ausgleichImDezember } from "./ausgleich-monate.ts";
 import { offenerVorschuss, postenImMonat } from "./bezuege.ts";
 import { offeneKorrekturen } from "./korrektur-offen.ts";
-import { andereFehlzeiten, type Grundlage, ladeGrundlagen, mitAusgleich } from "./grundlage.ts";
+import { andereFehlzeiten, type Grundlage, imZeitraum, ladeGrundlagen, mitAusgleich } from "./grundlage.ts";
 import { type Employee, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } from "./employees.ts";
 import { grundlohnVon, jahresstandVor } from "./jahresstand.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
@@ -121,10 +123,7 @@ export async function ueberholte(
 ): Promise<Map<string, Ursache>> {
   const ids = new Map<string, Ursache>();
   if (!land) return ids;
-  const grundlagen = await ladeGrundlagen(
-    db,
-    payslips.map((p) => p.id),
-  );
+  const grundlagen = await ladeGrundlagen(db, payslips);
   for (const p of payslips) {
     const e = employees.find((x) => x.id === p.employeeId);
     if (!e || !p.lockedAt || p.storno) continue;
@@ -141,7 +140,7 @@ export async function ueberholte(
     // Ein Anlass, der nach dem Festschreiben dazukam oder wegfiel, ändert die Sozialversicherungstage oder nur das Entgelt
     const tageNeu = mitWertenVonHeute.ok && mitWertenVonHeute.svTage !== p.svTage;
     const heutige = berechne(e, p.year, p.month, land, angaben);
-    if (tageNeu || (zeitenNeu && andereBetraege(p, mitWertenVonHeute))) ids.set(p.id, "fehlzeit");
+    if (tageNeu || (zeitenNeu && (andereBetraege(p, mitWertenVonHeute) || unklaresEntgelt(p, e, grundlage) !== null))) ids.set(p.id, "fehlzeit");
     else if (datenNeu && andereBetraege(p, heutige)) ids.set(p.id, "daten");
     else if (werteNeu && andereBetraege(p, mitWertenVonHeute)) ids.set(p.id, "werte");
     else if (!heutige.ok && mitAusgleich(p)) ids.set(p.id, zeitenNeu ? "fehlzeit" : "daten");
@@ -149,28 +148,47 @@ export async function ueberholte(
   return ids;
 }
 
+type Zeiten = Pick<Employee, "arbeitszeit" | "fehlzeiten">;
+
+/** Der Grundlohn ist das Gehalt des Monats, anteilig ohne diese Fehlzeiten */
+function istGehalt(p: Payslip, arbeitszeit: Employee["arbeitszeit"], fehlzeiten: readonly Fehlzeit[]): boolean {
+  const { lohn } = p.mitarbeiter;
+  const zeitraum = abrechnungszeitraum(p.year, p.month, lohn.eintritt, lohn.austritt, fehlzeiten);
+  return (
+    zeitraum !== null &&
+    (["kalendertage", "dreissigstel", "arbeitstage"] as const).some(
+      (m) => anteiligesGehalt(lohn.monatsgehalt, zeitraum, p.year, p.month, m, arbeitszeit) === grundlohnVon(p),
+    )
+  );
+}
+
 /**
  * Entgelt einer Abrechnung, wenn es vom Gehalt des Monats abweicht, und der Grund einer Überschreitung. `frueher`: Zeiten ohne
  * Lohn, mit denen sie gerechnet ist, wenn sich die Anlässe seitdem geändert haben
  */
-export function eigeneAngaben(p: Payslip, e: Pick<Employee, "arbeitszeit" | "fehlzeiten">, frueher: readonly Fehlzeit[] = []): EigeneAngaben {
-  const { lohn } = p.mitarbeiter;
+export function eigeneAngaben(p: Payslip, e: Zeiten, frueher: readonly Fehlzeit[] = []): EigeneAngaben {
   const grundlohn = grundlohnVon(p);
-  const regulaer = [e.fehlzeiten ?? [], frueher, []].some((fehlzeiten) => {
-    const zeitraum = abrechnungszeitraum(p.year, p.month, lohn.eintritt, lohn.austritt, fehlzeiten);
-    return (
-      zeitraum !== null &&
-      (["kalendertage", "dreissigstel", "arbeitstage"] as const).some(
-        (m) => anteiligesGehalt(lohn.monatsgehalt, zeitraum, p.year, p.month, m, e.arbeitszeit) === grundlohn,
-      )
-    );
-  });
+  const regulaer = [e.fehlzeiten ?? [], frueher, []].some((fehlzeiten) => istGehalt(p, e.arbeitszeit, fehlzeiten));
   return { entgelt: grundlohn === 0 || regulaer ? undefined : grundlohn, grund: p.sv.ueberschreitung?.grund };
 }
 
-/** Angaben einer festgeschriebenen Abrechnung, wie sie gerechnet ist; ohne Grundlage erkennt sie nur der Betrag */
-export const festeAngaben = (p: Payslip, e: Pick<Employee, "arbeitszeit" | "fehlzeiten">, grundlage: Grundlage | undefined): EigeneAngaben =>
-  grundlage ? { entgelt: grundlage.entgelt ?? undefined, grund: p.sv.ueberschreitung?.grund } : eigeneAngaben(p, e);
+/** Angaben einer festgeschriebenen Abrechnung, wie sie gerechnet ist; hielt sie niemand fest, erkennt sie nur der Betrag */
+export const festeAngaben = (p: Payslip, e: Zeiten, grundlage: Grundlage | undefined): EigeneAngaben =>
+  grundlage?.entgelt === undefined
+    ? eigeneAngaben(p, e, grundlage?.fehlzeiten)
+    : { entgelt: grundlage.entgelt ?? undefined, grund: p.sv.ueberschreitung?.grund };
+
+/**
+ * Entgelt eines Monats mit Fehlzeit, das nicht zum Gehalt mit den damaligen Zeiten passt, wenn niemand festhielt, ob es von Hand
+ * eingetragen war. Dann sagt nur die Person, ob es bleibt oder aus dem Gehalt neu entsteht.
+ */
+export function unklaresEntgelt(p: Payslip, e: Zeiten, grundlage: Grundlage | undefined): Cents | null {
+  if (!grundlage || grundlage.entgelt !== undefined) return null;
+  const { erster, letzter } = monatsgrenzen(p.year, p.month);
+  const mitFehlzeit = [grundlage.fehlzeiten, e.fehlzeiten ?? []].some((zeiten) => imZeitraum(zeiten, erster, letzter).length > 0);
+  const grundlohn = grundlohnVon(p);
+  return mitFehlzeit && grundlohn !== 0 && !istGehalt(p, e.arbeitszeit, grundlage.fehlzeiten) ? grundlohn : null;
+}
 
 /** Bezüge, Abzüge und Stände des Monats, mit dem Stand des Jahres von heute; ein LohnError, wenn etwas fehlt */
 async function angabenDesMonats(

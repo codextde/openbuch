@@ -12,6 +12,7 @@ import { AUSGLEICH_UNBESTAETIGT, AusgleichBestaetigung } from "../../../componen
 import { KorrekturBezug, type NeuerBezug } from "../../../components/lohn-steuer/KorrekturBezug.tsx";
 import { vergleich } from "../../../components/lohn-steuer/vergleich.ts";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
+import { EntgeltFrage } from "../../../components/lohn-steuer/EntgeltFrage.tsx";
 import { Optionsfelder } from "../../../components/Optionsfelder.tsx";
 import { ScrollTable } from "../../../components/ScrollTable.tsx";
 import { formatMonthLabel, formatMonthValue } from "../../../lib/month-picker.ts";
@@ -100,6 +101,7 @@ function Monatsangaben(props: { data: Data; aenderungen: Aenderungen; busy: bool
         </Link>{" "}
         mit dem Monat, ab dem sie gelten. Hier trägst du nach, was nur diesen Monat betrifft.
       </p>
+      <EntgeltFrage bisher={data.vorschau.entgeltUnklar} entgelt={aenderungen.entgelt} onEntgelt={(wahl) => onAendern({ ...aenderungen, entgelt: wahl })} />
       <ul className="lohn-verlauf">
         {data.bezuege.map((b) => {
           const weg = aenderungen.entfernen.includes(b.id);

@@ -8,6 +8,7 @@ import { type AuftragStand, type Dauerauftragsangaben, zahlungsauftraege as a, z
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
 import { openAmount } from "../bank/index.ts";
+import { ueberweisungPosten as postenMitStand } from "./posten.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 /*
@@ -163,6 +164,8 @@ export interface AuftragPosten {
   hinweise: string[];
   /** Am Beleg ist inzwischen weniger offen, als diese Überweisung zahlt */
   anders?: string;
+  /** Ausgeführt, aber das Geld kam zurück */
+  zurueck?: boolean;
   /** Wer die freie Überweisung vorbereitet hat, wenn es nicht die Person ist, die den Auftrag angelegt hat */
   vorbereitetVon?: string;
 }
@@ -215,10 +218,12 @@ async function auftragsposten(transferIds: readonly string[]): Promise<Map<strin
     .leftJoin(schema.user, and(eq(schema.user.id, ueberweisungen.createdBy), ne(ueberweisungen.createdBy, a.createdBy)))
     .where(inArray(p.transferId, [...transferIds]))
     .orderBy(asc(p.empfaenger), asc(p.endToEndId));
+  const mitStand = await postenMitStand(inArray(sql`u.transfer_id`, [...transferIds]), { limit: rows.length });
+  const zurueck = new Set(mitStand.filter((x) => x.stand === "zurueck").map((x) => x.endToEndId));
   const zu = new Map<string, Belegposten[]>();
   for (const { posten, von } of rows) {
     const { transferId, endToEndId, empfaenger, iban, betrag, zweck, hinweise, documentId } = posten;
-    const zeile = { endToEndId, empfaenger, iban, betrag, zweck, hinweise, documentId, ...(von && { vorbereitetVon: von }) };
+    const zeile = { endToEndId, empfaenger, iban, betrag, zweck, hinweise, documentId, zurueck: zurueck.has(endToEndId), ...(von && { vorbereitetVon: von }) };
     zu.set(transferId, [...(zu.get(transferId) ?? []), zeile]);
   }
   return zu;

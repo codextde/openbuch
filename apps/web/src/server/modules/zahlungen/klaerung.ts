@@ -53,7 +53,8 @@ export async function hindernisImAuszug(
   now: Date,
 ): Promise<string | null> {
   const { ausfuehrung, kontoId, posten } = abbuchung;
-  if (posten.some((p) => p.stand === "gefunden")) return "Mindestens eine Überweisung steht im Kontoauszug, die Bank hat den Auftrag also ausgeführt.";
+  if (posten.some((p) => p.stand === "gefunden" || p.stand === "zurueck"))
+    return "Mindestens eine Überweisung steht im Kontoauszug, die Bank hat den Auftrag also ausgeführt.";
   if (today(now) < ausfuehrung) return `Die Bank führt erst am ${datumText(ausfuehrung)} aus. Vorher zeigt kein Umsatz, ob sie es tut.`;
   const ab = klaerbarAb(ausfuehrung);
   const bis = await umsaetzeBis(kontoId);

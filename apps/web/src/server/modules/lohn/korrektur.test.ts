@@ -252,4 +252,68 @@ describe.skipIf(!testDatabaseUrl)("Lohnkorrektur (Postgres)", () => {
     );
     expect(await lohn.lohnAuszahlungen(2026, 3)).toMatchObject([{ amount: 50_00 }]);
   });
+
+  describe("vor dem Update festgeschrieben, ohne festgehaltene Grundlage", () => {
+    /** Wie nach einem Update: Die Abrechnungen gibt es schon, ihre Grundlage nicht */
+    const ohneGrundlage = () => leeren(sql)`truncate openbuch_lohn_grundlagen`;
+
+    it("liest die Abwesenheiten von damals aus dem Protokoll und listet jede spätere Änderung", async () => {
+      const employeeId = await lohn.saveEmployee(actor, null, PERSON);
+      const unbezahlt = { employeeId, art: "unbezahlt", von: "2026-05-04", bis: "2026-05-08" } as const;
+      const { id } = await lohn.saveAbwesenheit(actor, unbezahlt);
+      for (const m of [4, 5]) await fest((await monat(m)).id);
+      await ohneGrundlage();
+      expect((await zeile(5)).brutto).toBe(2935_48);
+      expect(await lohn.neuZuRechnen(heute)).toEqual([]);
+
+      // Kürzer, ganz weg oder in einem anderen Monat dazu
+      await lohn.saveAbwesenheit(actor, { ...unbezahlt, id, bis: "2026-05-15" });
+      expect(await lohn.neuZuRechnen(heute)).toMatchObject([{ month: 5, ursache: "fehlzeit", differenz: { brutto: 2145_16 - 2935_48 } }]);
+      await lohn.loescheAbwesenheit(actor, { id: id!, employeeId });
+      expect(await lohn.neuZuRechnen(heute)).toMatchObject([{ month: 5, ursache: "fehlzeit", meldung: null, differenz: { brutto: 3500_00 - 2935_48 } }]);
+      await lohn.saveAbwesenheit(actor, { ...unbezahlt, von: "2026-04-13", bis: "2026-04-17" });
+      expect((await lohn.neuZuRechnen(heute)).map((n) => [n.month, n.ursache])).toEqual([
+        [4, "fehlzeit"],
+        [5, "fehlzeit"],
+      ]);
+      expect((await lohn.korrekturVorschau(actor, { id: (await zeile(5)).id }, heute)).neu).toMatchObject({ brutto: 3500_00 });
+    });
+
+    it("fragt, ob ein Entgelt eingetragen war, das zu keiner damaligen Abwesenheit passt", async () => {
+      const employeeId = await lohn.saveEmployee(actor, null, PERSON);
+      const { id } = await monat(5);
+      await lohn.entwurfNeuBerechnen(actor, { id, entgelt: 3000_00 });
+      await fest(id);
+      await ohneGrundlage();
+      expect(await lohn.neuZuRechnen(heute)).toEqual([]);
+      await lohn.saveAbwesenheit(actor, { employeeId, art: "unbezahlt", von: "2026-05-04", bis: "2026-05-08" });
+
+      const frage = "ob das Entgelt von 3.000,00";
+      const gleich = { ursache: "fehlzeit", meldung: expect.stringContaining(frage), differenz: { brutto: 0 } };
+      expect(await lohn.neuZuRechnen(heute)).toMatchObject([gleich]);
+      const vorschau = await lohn.korrekturVorschau(actor, { id }, heute);
+      expect(vorschau).toMatchObject({ entgeltUnklar: 3000_00, fehler: expect.stringContaining(frage) });
+      const korrektur = { grund: "unbezahlt frei", verrechnung: "naechster_lohn", gegengeprueft: true } as const;
+      await expect(lohn.korrigieren(actor, { id, ...korrektur }, heute)).rejects.toThrow(frage);
+      expect(await lohn.mehrereKorrigieren(actor, { ids: [id], ...korrektur }, heute)).toMatchObject({ korrigiert: 0 });
+
+      expect(await lohn.korrekturVorschau(actor, { id, entgelt: 3000_00 }, heute)).toMatchObject({ fehler: null, neu: { brutto: 3000_00 } });
+      await lohn.korrigieren(actor, { id, entgelt: null, ...korrektur }, heute);
+      expect(await zeile(5)).toMatchObject({ brutto: 2935_48 });
+      expect(await lohn.neuZuRechnen(heute)).toEqual([]);
+    });
+
+    it("behält ein eingetragenes Entgelt, das so hoch ist wie das volle Gehalt, trotz Abwesenheit", async () => {
+      const employeeId = await lohn.saveEmployee(actor, null, PERSON);
+      await lohn.saveAbwesenheit(actor, { employeeId, art: "unbezahlt", von: "2026-05-04", bis: "2026-05-08" });
+      const { id } = await monat(5);
+      await fest(id);
+      await lohn.korrigieren(actor, { id, entgelt: 3500_00, grund: "Voll gezahlt", verrechnung: "naechster_lohn", gegengeprueft: true }, heute);
+      const mai = await zeile(5);
+      expect(mai.brutto).toBe(3500_00);
+      expect(await lohn.neuZuRechnen(heute)).toEqual([]);
+      await ohneGrundlage();
+      expect(await lohn.korrekturVorschau(actor, { id: mai.id }, heute)).toMatchObject({ entgeltUnklar: 3500_00 });
+    });
+  });
 });

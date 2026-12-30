@@ -34,11 +34,26 @@ OpenBuch rechnet je Person und Monat: die Auszahlung der gültigen Abrechnung, o
 - als überwiesen vermerkte Löhne,
 - Abbuchungen, die im Bankabgleich dem Lohn zugeordnet sind.
 
-Die Seite Lohn, **Überweisungen**, Datei, Auftrag und Kasse nennen deshalb denselben Betrag. Eine Abbuchung ohne Referenz nennt den Monat nicht. OpenBuch gibt sie dem Monat, dessen Betrag genau passt, sonst dem mit dem nächsten Zahltag.
+Die Seite Lohn, **Überweisungen**, Datei, Auftrag und Kasse nennen deshalb denselben Betrag. Nennt eine Abbuchung die Referenz einer Überweisung aus OpenBuch, zählt sie zu diesem Lohn. Ohne Referenz entscheiden Konto und Betrag: zuerst ein Abschlag oder eine Überweisung über diesen Betrag, dann der Monat, bei dem genau so viel offen ist, sonst der mit dem nächsten Zahltag.
+
+Passt eine zugeordnete Lohnzahlung zu niemandem sicher, etwa weil die Bank kein Konto nennt und zwei Personen gleich viel bekommen, steht das bei jedem Lohn, der es gewesen sein kann. Er geht dann nur hinaus, wenn du bestätigst.
+
+### Wenn eine Überweisung zurückkommt
+
+Ein Lohn, der zurückkommt, etwa weil das Konto erloschen ist, ist danach wieder zu überweisen. Ordne dazu die Rückgabe im [Bankabgleich](bank.md) zu:
+
+- Ist die Abbuchung noch offen, [verrechne sie](bank-aufheben.md#gegenläufige-umsätze-verrechnen) mit der Rückgabe.
+- Ist die Abbuchung schon als Lohn zugeordnet und nennt die Rückgabe die Referenz der Überweisung, ordne auch die Rückgabe als „Lohn/Gehalt an Mitarbeiter“ zu. Nennt sie keine, hebe die Zuordnung der Abbuchung auf und verrechne beide.
+
+Die Überweisung steht dann unter [**Erzeugt**](ueberweisungen.md#was-die-bank-ausgeführt-hat) als **Zurückgekommen**.
 
 Kennt OpenBuch zum alten Betrag keine Zahlung, fragt die Korrektur: **Schon bezahlt** oder **Noch nicht bezahlt**? Mit „Schon bezahlt“ steht der alte Lohn als überwiesen da, und zu zahlen bleibt nur der Unterschied. Den Vermerk nimmst du unter [**Überweisungen**](ueberweisungen.md) zurück, unter der Liste.
 
-Solange noch nichts verrechnet ist, stellst du den Weg unter **Lohn › Korrekturen** um. Nach dem Austritt gibt es nur den getrennten Weg.
+Solange vom Unterschied noch nichts verrechnet, bezahlt oder zurückgezahlt ist, stellst du den Weg unter **Lohn › Korrekturen** um.
+
+### Nach dem Austritt
+
+Nach dem letzten Lohn verrechnet niemand mehr etwas. Ist von einer Korrektur dann noch etwas offen, steht das unter **Lohn › Korrekturen** und an der Person. **Getrennt ausgleichen** überweist den Rest oder lässt ihn zurückzahlen; was schon verrechnet ist, bleibt verrechnet.
 
 Zieht eine Verrechnung den Lohn unter den pfändungsfreien Betrag, steht das an der Abrechnung: Mit einer Überzahlung darf die Firma nur gegen den pfändbaren Teil aufrechnen (§ 394 BGB, § 850c ZPO). OpenBuch rechnet dabei ohne Unterhaltspflichten; mit Unterhaltspflichten bleibt mehr unpfändbar.
 
@@ -62,6 +77,8 @@ Korrekturen, die weder Lohnsteuer noch steuerpflichtigen Lohn ändern, gehen auc
 
 ## Mehrere Monate neu rechnen
 
-Kommt eine Steuerklasse, ein Beitragssatz oder eine Abwesenheit rückwirkend dazu, stehen die betroffenen Monate unter **Lohn › Korrekturen**, seit Januar des letzten Jahres. Zu jedem siehst du Ursache und Unterschied bei Lohnsteuer, Beiträgen und Auszahlung. Auch die Korrektur eines früheren Monats kann einen späteren ändern, weil Einmalzahlungen mit dem Stand des Jahres rechnen. Beim Festschreiben merkt sich OpenBuch, mit welchen Abwesenheiten gerechnet wurde und welches Entgelt du selbst eingetragen hast; dein Betrag bleibt in jeder Korrektur stehen.
+Kommt eine Steuerklasse, ein Beitragssatz oder eine Abwesenheit rückwirkend dazu, stehen die betroffenen Monate unter **Lohn › Korrekturen**, seit Januar des letzten Jahres. Zu jedem siehst du Ursache und Unterschied bei Lohnsteuer, Beiträgen und Auszahlung. Auch die Korrektur eines früheren Monats kann einen späteren ändern, weil Einmalzahlungen mit dem Stand des Jahres rechnen und ein Vorschuss danach anders getilgt ist. Beim Festschreiben merkt sich OpenBuch, mit welchen Abwesenheiten gerechnet wurde und welches Entgelt du selbst eingetragen hast; dein Betrag bleibt in jeder Korrektur stehen.
+
+Für Monate, die vor dieser Funktion festgeschrieben sind, liest OpenBuch die Abwesenheiten von damals aus dem Protokoll. Ob ein Entgelt von Hand eingetragen war, steht dort nicht. Passt es nicht zum Gehalt mit diesen Abwesenheiten, fragt die Korrektur danach; zusammen mit anderen Monaten lässt sich ein solcher Monat nicht korrigieren.
 
 Wähl die Monate aus und korrigiere sie zusammen, ältere zuerst. **So lassen** hält mit Grund fest, dass du nichts änderst; der Monat erscheint erst wieder, wenn sich der Unterschied noch einmal ändert.

@@ -24,6 +24,8 @@ type Data = Awaited<ReturnType<typeof getLohnTransfer>>;
 type Zahlung = Data["abrechnungen"][number];
 
 const schonVorbereitet = (z: Zahlung) => z.wiederholung;
+/** Geht nur mit Bestätigung hinaus: Der Hinweis an der Zeile sagt, was zu prüfen ist */
+const zuPruefen = (z: Zahlung) => schonVorbereitet(z) || z.frage !== null;
 
 /** Lässt sich in eine Datei aufnehmen */
 const ueberweisbar = (z: Zahlung) => z.problem === null && z.bar === null && z.erledigt === null;
@@ -138,7 +140,7 @@ export function LohnZahlungen({ name, data }: { name: string; data: Data }) {
     const created: { file?: { id: string; filename: string } } = {};
     const ok = await run(async () => {
       const abrechnungen = chosen.map(({ payslipId, iban }) => ({ payslipId, iban }));
-      created.file = await create({ data: { bankAccountId, executionDate, abrechnungen, trotzdem: chosen.some(schonVorbereitet) } });
+      created.file = await create({ data: { bankAccountId, executionDate, abrechnungen, trotzdem: chosen.some(zuPruefen) } });
     });
     if (!ok || !created.file) return;
     const { id, filename } = created.file;
@@ -197,7 +199,7 @@ export function LohnZahlungen({ name, data }: { name: string; data: Data }) {
         {mitKonto && (
           <Zahlungsauswahl
             waehlbar={payable.length}
-            neue={payable.filter((z) => !schonVorbereitet(z)).map((z) => z.payslipId)}
+            neue={payable.filter((z) => !zuPruefen(z)).map((z) => z.payslipId)}
             chosen={chosen.length}
             total={total}
             busy={busy}
@@ -206,7 +208,9 @@ export function LohnZahlungen({ name, data }: { name: string; data: Data }) {
         )}
         <NoticeBanner notice={notice} />
       </form>
-      {bar && <LohnBarDialog zahlung={bar} inDatei={schonVorbereitet(bar)} today={data.today} onClose={() => setBar(null)} onNotice={setNotice} />}
+      {bar && (
+        <LohnBarDialog zahlung={bar} inDatei={schonVorbereitet(bar)} frage={bar.frage} today={data.today} onClose={() => setBar(null)} onNotice={setNotice} />
+      )}
     </>
   );
 }

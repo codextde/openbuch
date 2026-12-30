@@ -121,7 +121,14 @@ export interface Lohndaten {
   geaendertAm: (id: string, jahr: number, monat: number) => Date | null;
 }
 
-/** Anlässe ohne Lohn je Mitarbeiter; wer in der Elternzeit arbeitet, wird weiter bezahlt */
+const OHNE_LOHN = ["leistung", "elternzeit", "dienst", "unbezahlt"] as const;
+type Anlass = Pick<typeof svAnlaesse.$inferSelect, "art" | "von" | "bis" | "angaben">;
+
+/** Der Anlass als Zeit ohne Lohn; wer in der Elternzeit arbeitet, wird weiter bezahlt */
+export const alsFehlzeit = ({ art, von, bis, angaben }: Anlass): Fehlzeit[] =>
+  (OHNE_LOHN as readonly string[]).includes(art) && !angaben.arbeitet ? [{ art: art as Fehlzeit["art"], von, bis }] : [];
+
+/** Anlässe ohne Lohn je Mitarbeiter */
 async function ladeFehlzeiten(q: Db | Tx, ids: readonly string[]): Promise<Map<string, Fehlzeit[]>> {
   const a = svAnlaesse;
   const zeilen =
@@ -130,11 +137,9 @@ async function ladeFehlzeiten(q: Db | Tx, ids: readonly string[]): Promise<Map<s
       : await q
           .select()
           .from(a)
-          .where(and(inArray(a.employeeId, [...ids]), inArray(a.art, ["leistung", "elternzeit", "dienst", "unbezahlt"])));
+          .where(and(inArray(a.employeeId, [...ids]), inArray(a.art, [...OHNE_LOHN])));
   const zeiten = new Map<string, Fehlzeit[]>();
-  for (const z of zeilen) {
-    if (!z.angaben.arbeitet) zeiten.set(z.employeeId, [...(zeiten.get(z.employeeId) ?? []), { art: z.art as Fehlzeit["art"], von: z.von, bis: z.bis }]);
-  }
+  for (const z of zeilen) zeiten.set(z.employeeId, [...(zeiten.get(z.employeeId) ?? []), ...alsFehlzeit(z)]);
   return zeiten;
 }
 

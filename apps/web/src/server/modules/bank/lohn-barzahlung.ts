@@ -11,9 +11,9 @@ import {
   bezahltText,
   gebuchteAbrechnungen,
   ladeLohnZahlstaende,
+  type Lohnstand,
   lohnverbindlichkeitSaldo,
   sperreLohnzahlung,
-  ueberzahlteLoehne,
   zahlbetrag,
 } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -59,9 +59,9 @@ export async function lohnBarzahlungen(payslipIds: string[], q: Db | Tx = db): P
 }
 
 /** Warum der Betrag nicht mehr auszuzahlen ist: Auf dem Verbindlichkeitskonto steht weniger offen. Was andere zu viel haben, zählt nicht dagegen */
-export async function mehrAlsOffen(q: Db | Tx, betrag: Cents, kontenrahmen: Kontenrahmen, staende: ReadonlyMap<string, LohnZahlstand>): Promise<string | null> {
+export async function mehrAlsOffen(q: Db | Tx, betrag: Cents, kontenrahmen: Kontenrahmen, { saldoAusgleich }: Lohnstand): Promise<string | null> {
   const konto = LOHN_KONTEN[kontenrahmen].verbLohn;
-  const offen = Math.max((await lohnverbindlichkeitSaldo(q, konto, kontenrahmen)) + (await ueberzahlteLoehne(q, staende)), 0);
+  const offen = Math.max((await lohnverbindlichkeitSaldo(q, konto, kontenrahmen)) + saldoAusgleich, 0);
   if (betrag <= offen) return null;
   return `Laut Buchhaltung sind auf Konto ${konto} nur noch ${formatEuro(offen)} Lohn offen, nicht ${formatEuro(betrag)}. Prüf, ob schon bezahlt ist.`;
 }
@@ -82,7 +82,7 @@ export function zahleLohnBar(actor: string, input: z.input<typeof lohnBarSchema>
     if (!(await gebuchteAbrechnungen([payslipId], tx, books.kontenrahmen)).has(payslipId))
       throw new CashError("Die Abrechnung ist noch nicht gebucht. Buche sie zuerst, sonst fehlt die Verbindlichkeit zur Auszahlung.");
     const staende = await ladeLohnZahlstaende(tx);
-    const stand = staende.get(payslipId)!;
+    const stand = staende.staende.get(payslipId)!;
     const betrag = zahlbetrag(stand);
     if (betrag === null) throw new CashError(await schonBezahlt(tx, payslipId, stand));
     const zuViel = await mehrAlsOffen(tx, betrag, books.kontenrahmen, staende);

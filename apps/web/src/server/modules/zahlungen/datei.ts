@@ -12,7 +12,7 @@ import {
   schreibeUeberweisungsdatei,
   zahleLohnBar,
 } from "../bank/index.ts";
-import { bezahltText, ladeLohnZahlstaende, zahlbetrag } from "../lohn/index.ts";
+import { bezahltText, ladeLohnZahlstaende, unklarText, zahlbetrag } from "../lohn/index.ts";
 import { type abgabenTransferSchema, createAbgabenTransfer, lohnAbgaben } from "../sv-meldungen/index.ts";
 import { type Auswahl, fruehestes, planen, planPruefen, planSpeichern } from "./plan.ts";
 import { auftragLaeuftText, beauftragterBetrag, nurEineErzeugung, ueberweisungenJeBeleg } from "./posten.ts";
@@ -49,15 +49,18 @@ async function ohneGesperrte(tx: Tx, geplant: readonly { transaction: SepaTransa
 
 /**
  * Wirft, wenn an einem dieser Löhne nichts mehr offen ist, auch wegen einer Zahlung zu einer stornierten Abrechnung des Monats.
- * Eine Datei hindert nur, wenn die Person sie nicht gesehen hat (`trotzdem`): Ob sie hochgeladen ist, weiß nur sie.
+ * Eine Datei oder eine Lohnzahlung, die niemandem zuzuordnen ist, hindert nur, wenn die Person sie nicht gesehen hat (`trotzdem`):
+ * Ob die Datei hochgeladen ist und wem die Zahlung galt, weiß nur sie.
  */
 async function nurOffeneLoehne(tx: Tx, payslipIds: readonly string[], trotzdem = false): Promise<Map<string, LohnZahlstand>> {
   await nurEineErzeugung(tx);
-  const staende = await ladeLohnZahlstaende(tx);
+  const { staende } = await ladeLohnZahlstaende(tx);
   for (const stand of payslipIds.flatMap((id) => staende.get(id) ?? [])) {
-    if (stand.offen > 0) continue;
     if (zahlbetrag(stand) === null) throw new ZahlungError(bezahltText(stand));
-    if (!trotzdem) throw new ZahlungError(`Für diesen Lohn gibt es schon eine Überweisung. ${NEU_LADEN}`);
+    if (trotzdem) continue;
+    if (stand.offen === 0) throw new ZahlungError(`Für diesen Lohn gibt es schon eine Überweisung. ${NEU_LADEN}`);
+    const frage = unklarText(stand);
+    if (frage) throw new ZahlungError(`${frage}. Lade die Seite neu, dort steht es dabei.`);
   }
   return staende;
 }

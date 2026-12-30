@@ -7,6 +7,8 @@ import { personalakte } from "../../db/openbuch/personalakte.ts";
 import { anlaesseNachStammdaten } from "./abwesenheit-anlaesse.ts";
 import { getEmployee, letzteFestgeschriebene, LohnError, pruefeAustritt, saveEmployee } from "./employees.ts";
 import { imLaufendenMonat, ladeLohndaten, loescheFassung, personAngabenSchema, speichereAngaben, werteVon } from "./lohndaten.ts";
+import { verrechnenAb } from "./korrektur.ts";
+import { offeneKorrekturen } from "./korrektur-offen.ts";
 import { ladeVortraege } from "./vortraege.ts";
 
 /*
@@ -42,6 +44,10 @@ export async function mitarbeiterSeite(id: string) {
     stundensatz: stundensatzVon(e),
     grundlohnsatz: grundlohnsatzVon(e),
     vorschuss: await offenerVorschuss(db, id, 9999, 12),
+    /** Unterschiede aus Korrekturen, die noch kein Lohn verrechnet hat */
+    korrekturen: (await offeneKorrekturen(db, id, 9999, 12)).reduce((summe, k) => summe + k.offen, 0),
+    /** Nach dem Austritt ist auch der letzte Monat abgerechnet: Es kommt kein Lohn mehr, der etwas verrechnen könnte */
+    ohneLohn: (await verrechnenAb(db, id)) === null,
     vortraege: await ladeVortraege(db, [id]),
   };
 }

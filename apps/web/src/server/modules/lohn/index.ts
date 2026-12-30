@@ -50,7 +50,7 @@ export { lohnangabeSchema, lohnartSchema, loescheLohnangabe, saveLohnangabe, sav
 export { fehlzeitenVon, imLaufendenMonat, ladeLohndaten, type EmployeeRow, type Lohndaten } from "./lohndaten.ts";
 export { getrennteKorrekturmonate } from "./korrektur-offen.ts";
 export { type LohnAuszahlung, lohnAuszahlungen, lohnsaldoOhneMonat } from "./auszahlungen.ts";
-export { bezahltText, ladeLohnZahlstaende, ueberzahlteLoehne, zahlbetrag } from "./zahlstand.ts";
+export { bezahltText, ladeLohnZahlstaende, type Lohnstand, unklarText, zahlbetrag } from "./zahlstand.ts";
 export { searchEmployees, type EmployeeHit } from "./search.ts";
 export { berechne, vermerkImMonat } from "./berechnung.ts";
 export {

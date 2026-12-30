@@ -167,7 +167,7 @@ async function lohnzeilen(heute: string, auftrag: Auftragsinhalt | undefined): P
             ...(a.warning ? [{ text: a.warning, ernst: true }] : []),
             ...(nurNochOffen === null ? [] : [{ text: `Laut Buchhaltung sind für den Monat nur noch ${formatEuro(nurNochOffen)} offen`, ernst: true }]),
           ],
-          rueckfragen: [],
+          rueckfragen: a.frage ? [a.frage] : [],
           lohn: true,
           seit: `${a.year}-${String(a.month).padStart(2, "0")}-01`,
           vonKonto: null,

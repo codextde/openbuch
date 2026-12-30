@@ -141,10 +141,7 @@ export async function monatsuebersicht(year: number, month: number) {
     alle.map((e) => e.id),
   );
   const ueberholteIds = await ueberholte(payslips, alle, company.bundesland, (id) => daten.geaendertAm(id, year, month));
-  const grundlagen = await ladeGrundlagen(
-    db,
-    payslips.map((p) => p.id),
-  );
+  const grundlagen = await ladeGrundlagen(db, payslips);
   const angaben = await angabenVon(db, [...ids]);
   const zeilen = await Promise.all(
     [...alle]
@@ -308,15 +305,16 @@ export async function entwurfLoeschen(actor: string, id: string): Promise<void> 
 /**
  * Schreibt einen Entwurf fest: mit PDF, danach gesperrt und versiegelt (Trigger aus 0127), und bucht ihn. Abgelehnt, wenn
  * Angaben für die Entgeltbescheinigung fehlen, die Stammdaten seit dem Entwurf geändert sind, Stufe C nicht als
- * gegengeprüft bestätigt ist oder sich die Abrechnung nicht buchen lässt.
+ * gegengeprüft bestätigt ist oder sich die Abrechnung nicht buchen lässt. `angaben`: Entgelt nur für den Monat, wenn es feststeht;
+ * sonst sagt es der Entwurf.
  */
-export async function festschreiben(actor: string | Tx, input: z.input<typeof festschreibenSchema>, heute: string): Promise<void> {
+export async function festschreiben(actor: string | Tx, input: z.input<typeof festschreibenSchema>, heute: string, angaben?: EigeneAngaben): Promise<void> {
   const { id, gegengeprueft } = festschreibenSchema.parse(input);
   await inTransaktion(actor, async (tx) => {
     const { p, e } = await entwurfZumAendern(tx, id);
     if (vermerkImMonat(e, p.year, p.month)) throw new LohnError(ENTWURF_MIT_VERMERK);
     if (veraltet(p, e)) throw new LohnError("Die Stammdaten haben sich seit dem Entwurf geändert. Den Entwurf neu berechnen und prüfen.");
-    const eigene = eigeneAngaben(p, e);
+    const eigene = angaben ?? eigeneAngaben(p, e);
     const r = await berechneMonat(tx, e, p.year, p.month, await bundesland(tx), eigene);
     if (!r.ok) throw new LohnError(r.meldung);
     if (!wieGerechnet(p, r)) {
@@ -362,7 +360,7 @@ export async function stornieren(
     await tx.insert(schema.payslipCancellations).values({ payslipId: id, date: heute, reason: grund });
     await bucheStorno(tx, p, heute);
     await korrektur?.vorNeu();
-    const r = await berechneMonat(tx, e, p.year, p.month, land, korrektur?.eigene(p, e, (await ladeGrundlagen(tx, [id])).get(id)));
+    const r = await berechneMonat(tx, e, p.year, p.month, land, korrektur?.eigene(p, e, (await ladeGrundlagen(tx, [p])).get(id)));
     if (!r.ok) return { entwurf: null, meldung: r.meldung };
     const [neu] = await tx
       .insert(schema.payslips)

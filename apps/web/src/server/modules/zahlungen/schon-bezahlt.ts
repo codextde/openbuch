@@ -7,7 +7,7 @@ import { today } from "../../today.ts";
 import { openAmount } from "../bank/index.ts";
 import { nameZumVergleich } from "../belege/index.ts";
 import { vermerkteFreie } from "./erledigt.ts";
-import { belegnummer, nichtAus, ueberweisungenJeBeleg, ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
+import { belegnummer, nichtAus, ohneZahlung, ueberweisungenJeBeleg, ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
 import type { Belegangaben, Zahlungszeile } from "./zeile.ts";
 
 /*
@@ -55,7 +55,7 @@ async function gleiche(zeilen: readonly Gesucht[], heute: string, ohne: string |
     vermerkteFreie(ibans, seit),
   ]);
   const erzeugt = [
-    ...posten.filter((p) => p.stand !== "nicht_ausgefuehrt" && (!p.lohn || sichtDerAnfrage()("lohn"))),
+    ...posten.filter((p) => !ohneZahlung(p) && (!p.lohn || sichtDerAnfrage()("lohn"))),
     ...vermerkte.map((v) => ({ ...v, art: "frei" as const })),
   ];
   return new Map(
@@ -185,7 +185,7 @@ async function gleicheBelege(zeilen: readonly Gesucht[], ohne: string | undefine
   for (const { key, id, nummer, storniert, brutto, bezahlt } of paare) {
     // Was OpenBuch als dieselbe Rechnung erkennt, zählt schon als unterwegs (posten.ts)
     if (spuren.has(key) || belege.find((z) => z.key === key)!.beleg!.unterwegs > 0) continue;
-    const ueberwiesen = (jeBeleg.get(id) ?? []).some((p) => p.stand !== "nicht_ausgefuehrt");
+    const ueberwiesen = (jeBeleg.get(id) ?? []).some((p) => !ohneZahlung(p));
     if (!ueberwiesen && !bezahlt && (storniert || (await openAmount(id)) >= Number(brutto))) continue;
     const text = `Sieht aus wie der ${storniert ? "stornierte " : ""}Beleg ${nummer || "ohne Nummer"}, zu dem schon ${ueberwiesen ? "eine Überweisung hinausging" : "eine Zahlung da ist"}`;
     spuren.set(key, [{ text, fragen: true }]);

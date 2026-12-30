@@ -71,6 +71,7 @@ export async function ausfuehrungVermerken(actor: string, { endToEndId, vermerk 
   const [posten] = await ueberweisungPosten(sql`u.end_to_end_id = ${endToEndId}`);
   if (!posten || (posten.lohn && !sichtDerAnfrage()("lohn"))) throw new ZahlungError("Diese Überweisung gibt es nicht.");
   if (posten.stand === "gefunden") throw new ZahlungError("Die Überweisung steht im Kontoauszug und ist damit ausgeführt.");
+  if (posten.stand === "zurueck") throw new ZahlungError("Das Geld ist zurückgekommen, die Überweisung zählt nicht als bezahlt.");
   // Solange ein Auftrag läuft oder unklar ist, entscheidet nur sein eigener Ablauf (auftrag-abschliessen.ts)
   if (posten.auftrag && !["angenommen", "ausgefuehrt"].includes(posten.auftrag))
     throw new ZahlungError("Diese Überweisung gehört zu einem Auftrag an die Bank. Schließe ihn unter Überweisungen › An die Bank ab.");
@@ -86,14 +87,14 @@ export async function ausfuehrungVermerken(actor: string, { endToEndId, vermerk 
 }
 
 /** „Als überwiesen vermerken“: nimmt eine Zahlung aus der Liste, die nie im Bankabgleich auftaucht (erledigt.ts) */
-export async function alsUeberwiesenVermerken(actor: string, { key, betrag }: z.output<typeof erledigtSchema>, now = new Date()): Promise<void> {
+export async function alsUeberwiesenVermerken(actor: string, { key, betrag, teil = betrag }: z.output<typeof erledigtSchema>, now = new Date()): Promise<void> {
   await withActor(actor, async (tx) => {
     await nurEineErzeugung(tx);
     const zeile = (await vorbereiteteZahlungen(now)).find((x) => x.key === key);
     if (!zeile || zeile.betrag !== betrag) throw new ZahlungError("Diese Überweisung hat sich gerade geändert. Lade die Seite neu.");
-    // Je Schlüssel gilt der letzte Eintrag: Ein Lohn steht wieder da, wenn ein Teil anders bezahlt war und zurückging
+    // Je Schlüssel gilt der letzte Eintrag: Ein Lohn steht wieder da, wenn erst ein Teil vermerkt ist oder ein anderer zurückging
     const bisher = (await erledigteSchluessel([key], tx)).get(key) ?? 0;
-    await erledigtSchreiben(tx, actor, { schluessel: key, titel: zeile.titel, untertitel: zeile.untertitel, betrag: betrag + bisher });
+    await erledigtSchreiben(tx, actor, { schluessel: key, titel: zeile.titel, untertitel: zeile.untertitel, betrag: teil + bisher });
   });
 }
 

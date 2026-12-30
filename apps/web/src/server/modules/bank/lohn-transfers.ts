@@ -9,6 +9,7 @@ import {
   lohnAuszahlungen,
   lohnsaldoOhneMonat,
   lohnverbindlichkeitSaldo,
+  unklarText,
   zahlbetrag,
 } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -26,6 +27,8 @@ export interface LohnZahlung extends LohnAuszahlung {
   amount: Cents;
   /** Der Betrag steht schon in einer Datei; noch einmal nur, wenn die Bank sie nicht ausgeführt hat */
   wiederholung: boolean;
+  /** Was zu klären ist, bevor der Lohn hinausgeht; dann nur mit Bestätigung */
+  frage: string | null;
   /** Warum nichts mehr zu zahlen ist, etwa weil ein Auftrag an die Bank läuft; mit `bar` steht es dort */
   erledigt: string | null;
   /** Warum die Abrechnung nicht in die Datei kann: IBAN fehlt oder ist ungültig */
@@ -66,11 +69,11 @@ async function fruehereUeberweisungen(year: number, month: number) {
 async function nurNochOffen(year: number, month: number, gebucht: Cents): Promise<Cents | null> {
   if (gebucht === 0) return null;
   const { kontenrahmen } = await loadCompany();
-  const [saldo, { spaeter, ueberzahlt }] = await Promise.all([
+  const [saldo, { spaeter, saldoAusgleich }] = await Promise.all([
     lohnverbindlichkeitSaldo(db, LOHN_KONTEN[kontenrahmen].verbLohn, kontenrahmen),
     lohnsaldoOhneMonat(year, month),
   ]);
-  const offen = saldo + ueberzahlt - spaeter;
+  const offen = saldo + saldoAusgleich - spaeter;
   return offen < gebucht ? Math.max(offen, 0) : null;
 }
 
@@ -86,7 +89,10 @@ export async function lohnZahlungen(year: number, month: number, ohne?: string):
     const { gezahlt } = stand;
     const alles = gezahlt.bar >= stand.soll;
     const schon = stand.soll - gezahlt.abschlag - stand.offen;
+    const betrag = zahlbetrag(stand);
+    const frage = betrag === null ? null : unklarText(stand);
     const warnungen = [
+      ...(frage ? [frage] : []),
       ...(a.ibanGeaendert ? ["IBAN seit der Abrechnung geändert: prüfe, ob sie von der Person stammt"] : []),
       ...(stand.offen > 0 && schon > 0
         ? [
@@ -94,11 +100,11 @@ export async function lohnZahlungen(year: number, month: number, ohne?: string):
           ]
         : []),
     ];
-    const betrag = zahlbetrag(stand);
     return {
       ...a,
       amount: betrag ?? stand.soll - gezahlt.abschlag,
       wiederholung: stand.offen === 0 && betrag !== null,
+      frage,
       erledigt: betrag === null && !alles ? bezahltText(stand) : null,
       problem: ibanProblem(a.iban),
       warning: warnungen.join(". ") || null,

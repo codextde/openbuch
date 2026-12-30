@@ -1,17 +1,17 @@
 import { kalenderjahr, monatsname } from "@haben/core";
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { type KorrekturDifferenz, lohnKorrekturen } from "../../db/openbuch/lohn-steuer.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { berechneMonat, festeAngaben, type Ursache, ueberholte } from "./berechnung.ts";
+import { berechneMonat, festeAngaben, type Ursache, ueberholte, unklaresEntgelt } from "./berechnung.ts";
 import { monatText } from "./bezuege.ts";
 import { LohnError } from "./employees.ts";
 import { ladeGrundlagen } from "./grundlage.ts";
-import { differenz } from "./korrektur.ts";
+import { andererWeg, differenz, entgeltFrage, verrechnenAb } from "./korrektur.ts";
 import { steuerSperre } from "./korrektur-folgen.ts";
-import { verrechnet } from "./korrektur-offen.ts";
+import { KORREKTUR_ZAEHLT, verrechnet } from "./korrektur-offen.ts";
 import { ladeLohndaten } from "./lohndaten.ts";
 import { ladeLohnZahlstaende } from "./zahlstand.ts";
 
@@ -48,10 +48,10 @@ export interface NeuZuRechnen {
   altOffen: number;
 }
 
-/** Die Korrektur eines früheren Monats desselben Jahres nach dem Festschreiben ändert den Stand, mit dem Einmalzahlungen gerechnet sind */
+/** Die Korrektur eines früheren Monats nach dem Festschreiben ändert den Stand, mit dem Einmalzahlungen und ein offener Vorschuss gerechnet sind */
 const vormonatKorrigiert = (korrekturen: (typeof lohnKorrekturen.$inferSelect)[], id: string, jahr: number, monat: number): Date | null =>
   korrekturen
-    .filter((k) => k.neuPayslipId && k.employeeId === id && k.jahr === jahr && k.monat < monat)
+    .filter((k) => k.neuPayslipId && k.employeeId === id && monatText(k.jahr, k.monat) < monatText(jahr, monat))
     .reduce<Date | null>((spaeteste, k) => (spaeteste && spaeteste > k.createdAt ? spaeteste : k.createdAt), null);
 
 export async function neuZuRechnen(heute: string): Promise<NeuZuRechnen[]> {
@@ -66,11 +66,8 @@ export async function neuZuRechnen(heute: string): Promise<NeuZuRechnen[]> {
     db,
     zeilen.map((e) => e.id),
   );
-  const grundlagen = await ladeGrundlagen(
-    db,
-    payslips.map((p) => p.id),
-  );
-  const staende = await ladeLohnZahlstaende();
+  const grundlagen = await ladeGrundlagen(db, payslips);
+  const { staende } = await ladeLohnZahlstaende();
   const monate = [...new Set(payslips.map((p) => monatText(p.year, p.month)))];
   const liste: NeuZuRechnen[] = [];
   for (const m of monate) {
@@ -96,6 +93,7 @@ export async function neuZuRechnen(heute: string): Promise<NeuZuRechnen[]> {
       const d = r.ok ? differenz(p, { ...r, svArbeitnehmer: r.sv.arbeitnehmer, svArbeitgeber: r.sv.arbeitgeber }) : null;
       const gelassen = korrekturen.findLast((k) => k.altPayslipId === p.id && !k.neuPayslipId);
       if (d && gelassen && Object.entries(d).every(([k, n]) => gelassen.differenz[k as keyof KorrekturDifferenz] === n)) continue;
+      const unklar = unklaresEntgelt(p, e, grundlagen.get(p.id));
       const datenAlt = (daten.geaendertAm(p.employeeId, year, month) ?? p.lockedAt!) <= p.lockedAt!;
       liste.push({
         payslipId: p.id,
@@ -105,7 +103,7 @@ export async function neuZuRechnen(heute: string): Promise<NeuZuRechnen[]> {
         month,
         ursache: ursache === "daten" && datenAlt ? "vormonat" : ursache,
         differenz: d,
-        meldung: r.ok ? await steuerSperre(db, p, r, heute) : r.meldung,
+        meldung: r.ok ? (unklar === null ? await steuerSperre(db, p, r, heute) : entgeltFrage(unklar)) : r.meldung,
         gegenpruefen: r.ok && r.gegenpruefen,
         altOffen: staende.get(p.id)?.offen ?? 0,
       });
@@ -129,33 +127,53 @@ export interface KorrekturZeile {
   offen: number;
   /** Getrennt ausgeglichen: was für den Monat noch zu überweisen oder (negativ) von der Person zurückzuzahlen ist; null nach der nächsten Korrektur */
   zuZahlen: number | null;
+  /** Nach einem Storno des Monats gilt sie nicht mehr: Alles steht in der neuen Abrechnung */
+  gilt: boolean;
+  /** Der nächste Lohn soll verrechnen, es kommt aber keiner mehr */
+  ohneLohn: boolean;
+  /** Womit sich der Unterschied statt wie bisher ausgleichen lässt */
+  umstellbarAuf: "naechster_lohn" | "getrennt" | null;
 }
 
 export async function korrekturen(): Promise<KorrekturZeile[]> {
+  const p = schema.payslips;
+  const k = lohnKorrekturen;
   const zeilen = await db
-    .select({ k: lohnKorrekturen, m: { vorname: schema.employees.vorname, nachname: schema.employees.nachname } })
-    .from(lohnKorrekturen)
-    .innerJoin(schema.employees, eq(schema.employees.id, lohnKorrekturen.employeeId))
-    .orderBy(desc(lohnKorrekturen.createdAt));
+    .select({
+      k,
+      m: { vorname: schema.employees.vorname, nachname: schema.employees.nachname },
+      gilt: KORREKTUR_ZAEHLT,
+      // Gültige Abrechnung des Monats, auch wenn seither noch einmal korrigiert ist
+      jetzt: sql<string | null>`(select p.id from ${p} p where p.employee_id = ${k.employeeId} and p.year = ${k.jahr} and p.month = ${k.monat}
+        and p.locked_at is not null and not exists (select 1 from payslip_cancellations c where c.payslip_id = p.id))`,
+    })
+    .from(k)
+    .innerJoin(schema.employees, eq(schema.employees.id, k.employeeId))
+    .orderBy(desc(k.createdAt));
   const personen = [...new Set(zeilen.map((z) => z.k.employeeId))];
-  const schon = new Map(await Promise.all(personen.map(async (id) => [id, await verrechnet(db, id)] as const)));
-  const staende = await ladeLohnZahlstaende();
-  return zeilen.map(({ k, m }) => {
-    const stand = k.neuPayslipId ? staende.get(k.neuPayslipId) : undefined;
-    const v = schon.get(k.employeeId)?.get(k.id);
+  const schon = new Map(await Promise.all(personen.map(async (id) => [id, { v: await verrechnet(db, id), ab: await verrechnenAb(db, id) }] as const)));
+  const { staende } = await ladeLohnZahlstaende();
+  return zeilen.map(({ k: z, m, gilt, jetzt }) => {
+    const stand = z.neuPayslipId ? staende.get(z.neuPayslipId) : undefined;
+    const { v, ab } = schon.get(z.employeeId)!;
+    const imLohn = v.get(z.id);
+    const offen = gilt && z.verrechnung === "naechster_lohn" ? z.differenz.auszahlung - (imLohn?.betrag ?? 0) : 0;
     return {
-      id: k.id,
+      id: z.id,
       name: name(m),
-      monat: monatsname(k.jahr, k.monat),
-      altPayslipId: k.altPayslipId,
-      neuPayslipId: k.neuPayslipId,
-      grund: k.grund,
-      datum: k.datum,
-      differenz: k.differenz,
-      verrechnung: k.verrechnung,
-      verrechnetIn: v?.monate ?? [],
-      offen: k.verrechnung === "naechster_lohn" ? k.differenz.auszahlung - (v?.betrag ?? 0) : 0,
+      monat: monatsname(z.jahr, z.monat),
+      altPayslipId: z.altPayslipId,
+      neuPayslipId: z.neuPayslipId,
+      grund: z.grund,
+      datum: z.datum,
+      differenz: z.differenz,
+      verrechnung: z.verrechnung,
+      verrechnetIn: imLohn?.monate ?? [],
+      offen,
       zuZahlen: stand ? stand.offen - stand.ueberzahlt : null,
+      gilt,
+      ohneLohn: offen !== 0 && ab === null,
+      umstellbarAuf: andererWeg(z, { gilt, verrechnet: imLohn?.betrag ?? 0, ab, monat: jetzt ? staende.get(jetzt) : undefined }),
     };
   });
 }

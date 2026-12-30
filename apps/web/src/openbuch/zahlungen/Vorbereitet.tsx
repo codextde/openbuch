@@ -115,10 +115,10 @@ export function Vorbereitet({ data, filter }: { data: Data; filter: VorbereitetS
       {dialog?.art === "erledigt" && (
         <ErledigtDialog
           zeile={dialog.zeile}
-          onConfirm={() =>
+          onConfirm={(teil) =>
             void run(async () => {
-              await vermerken({ data: { key: dialog.zeile.key, betrag: dialog.zeile.betrag } });
-              await fertig("Als überwiesen vermerkt.");
+              await vermerken({ data: { key: dialog.zeile.key, betrag: dialog.zeile.betrag, teil } });
+              await fertig(teil < dialog.zeile.betrag ? "Teil als überwiesen vermerkt, der Rest steht noch in der Liste." : "Als überwiesen vermerkt.");
             })
           }
           onClose={() => setDialog((jetzt) => (jetzt?.art === "erledigt" ? null : jetzt))}
