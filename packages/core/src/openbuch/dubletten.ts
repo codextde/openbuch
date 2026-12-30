@@ -3,6 +3,7 @@ import { nameCore } from "../own-invoice/company-match.ts";
 import { normalizeText } from "../own-invoice/terms.ts";
 import { normalizeUstId } from "../zm.ts";
 import { compactIban } from "../sepa-text.ts";
+import { ohneUnsichtbares } from "../unsichtbar.ts";
 
 /*
  * Kontakte, die wahrscheinlich dieselbe Firma oder Person meinen. Nur ein Vorschlag: Zusammenführen muss sie jemand selbst,
@@ -30,8 +31,11 @@ export interface Dublette {
   gruende: DublettenGrund[];
 }
 
-/** Name ohne Rechtsform, Umlaute und Satzzeichen, „ue“ wie „ü“: Müller GmbH und Mueller sind gleich */
-export const namensschluessel = (name: string) => (nameCore(name) || normalizeText(name)).replace(/([aou])e/g, "$1").trim();
+/** Name ohne Rechtsform, Umlaute, Satzzeichen und unsichtbare Zeichen, „ue“ wie „ü“: Müller GmbH und Mueller sind gleich */
+export function namensschluessel(name: string): string {
+  const sichtbar = ohneUnsichtbares(name);
+  return (nameCore(sichtbar) || normalizeText(sichtbar)).replace(/([aou])e/g, "$1").trim();
+}
 
 /** Zahl der Buchstaben, die man ändern, einfügen oder streichen muss (Levenshtein) */
 export function schreibabstand(a: string, b: string): number {

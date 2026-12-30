@@ -29,7 +29,7 @@ const muster = (text: string) => `%${text.replace(/[\\%_]/g, (zeichen) => `\\${z
 export async function erzeugteUeberweisungen(filter: z.output<typeof erzeugtFilterSchema>): Promise<UeberweisungPosten[]> {
   const { suche, konto, art, von, bis } = filter;
   const bedingungen: SQL[] = [
-    ...(sichtDerAnfrage()("lohn") ? [] : [sql`u.art <> 'lohn'`]),
+    ...(sichtDerAnfrage()("lohn") ? [] : [sql`not u.lohn`]),
     ...(konto ? [sql`t.bank_account_id = ${konto}`] : []),
     ...(art ? [sql`u.art = ${art}`] : []),
     ...(von ? [sql`u.ausfuehrung >= ${von}::date`] : []),
@@ -74,7 +74,7 @@ async function nichtAusgefuehrtHindernis(posten: UeberweisungPosten, now: Date):
 /** Hält fest, ob die Bank eine Überweisung ausgeführt hat, oder nimmt das zurück; was im Kontoauszug steht, ist ausgeführt */
 export async function ausfuehrungVermerken(actor: string, { endToEndId, vermerk }: z.output<typeof vermerkSchema>, now = new Date()): Promise<void> {
   const [posten] = await ueberweisungPosten(sql`u.end_to_end_id = ${endToEndId}`);
-  if (!posten || (posten.art === "lohn" && !sichtDerAnfrage()("lohn"))) throw new ZahlungError("Diese Überweisung gibt es nicht.");
+  if (!posten || (posten.lohn && !sichtDerAnfrage()("lohn"))) throw new ZahlungError("Diese Überweisung gibt es nicht.");
   if (posten.stand === "gefunden") throw new ZahlungError("Die Überweisung steht im Kontoauszug und ist damit ausgeführt.");
   // Solange ein Auftrag läuft oder unklar ist, entscheidet nur sein eigener Ablauf (auftrag-abschliessen.ts)
   if (posten.auftrag && !["angenommen", "ausgefuehrt"].includes(posten.auftrag))

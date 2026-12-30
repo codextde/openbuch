@@ -1,13 +1,25 @@
 import type { SepaTransaction } from "@haben/core";
 import type { z } from "zod";
 import type { Tx } from "../../db/index.ts";
-import { auftraggeber, createLohnTransfer, type lohnBarSchema, type LohnTransferInput, schreibeUeberweisungsdatei, zahleLohnBar } from "../bank/index.ts";
-import { type abgabenTransferSchema, createAbgabenTransfer } from "../sv-meldungen/index.ts";
+import {
+  auftraggeber,
+  type BelegzahlungInput,
+  createLohnTransfer,
+  erfasseBelegzahlung,
+  type lohnBarSchema,
+  type LohnTransferInput,
+  openAmount,
+  schreibeUeberweisungsdatei,
+  zahleLohnBar,
+} from "../bank/index.ts";
+import { type abgabenTransferSchema, createAbgabenTransfer, lohnAbgaben } from "../sv-meldungen/index.ts";
 import { SCHON_BEAUFTRAGT } from "./liste.ts";
 import { type Auswahl, fruehestes, planen, planPruefen, planSpeichern } from "./plan.ts";
-import { nurEineErzeugung, ueberwieseneLoehne } from "./posten.ts";
+import { auftragLaeuftText, beauftragterBetrag, nurEineErzeugung, ueberweisungenJeBeleg, ueberwieseneLoehne } from "./posten.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
 import { ZahlungError } from "./zahlung-error.ts";
+
+const NEU_LADEN = "Lade die Seite neu und prüfe, ob du sie hochgeladen hast.";
 
 /** Erzeugt aus der Auswahl eine pain.001-Datei fürs Online-Banking; gebucht wird nichts */
 export async function ueberweisungsdateiErzeugen(actor: string, auswahl: Auswahl, now = new Date()): Promise<{ id: string; filename: string }> {
@@ -16,10 +28,10 @@ export async function ueberweisungsdateiErzeugen(actor: string, auswahl: Auswahl
   return schreibeUeberweisungsdatei(
     actor,
     auftrag,
-    plan.map((p) => p.transaction),
+    plan,
     now,
     (tx, transferId) => planSpeichern(tx, transferId, plan),
-    (tx) => planPruefen(tx, plan, now),
+    (tx) => planPruefen(tx, plan, auswahl, now),
   );
 }
 
@@ -35,28 +47,48 @@ async function ohneGesperrte(tx: Tx, geplant: readonly { transaction: SepaTransa
   }
 }
 
-/** Wirft, wenn einer dieser Löhne schon in einem Auftrag an die Bank steht, auch zu einer stornierten Abrechnung des Monats */
-async function ohneAuftrag(tx: Tx, payslipIds: readonly string[]): Promise<void> {
+/**
+ * Wirft, wenn einer dieser Löhne in einem Auftrag an die Bank steht oder als überwiesen vermerkt ist, auch zu einer stornierten
+ * Abrechnung des Monats. Eine Datei hindert nur, wenn die Person sie nicht gesehen hat (`trotzdem`).
+ */
+async function ohneAuftrag(tx: Tx, payslipIds: readonly string[], trotzdem = false): Promise<void> {
   await nurEineErzeugung(tx);
-  const schon = await ueberwieseneLoehne(payslipIds, tx);
-  if ([...schon.values()].some((l) => l.auftrag)) throw new ZahlungError(SCHON_BEAUFTRAGT);
+  const schon = [...(await ueberwieseneLoehne(payslipIds, tx)).values()];
+  if (schon.some((l) => l.auftrag)) throw new ZahlungError(SCHON_BEAUFTRAGT);
+  if (schon.some((l) => l.vermerkt))
+    throw new ZahlungError("Dieser Lohn ist unter „Überweisungen“ als überwiesen vermerkt. Stimmt das nicht, nimm den Vermerk dort zurück.");
+  if (schon.length > 0 && !trotzdem) throw new ZahlungError(`Für diesen Lohn gibt es schon eine Überweisung. ${NEU_LADEN}`);
 }
+
+/** Bar oder privat bezahlt: nicht, solange ein Auftrag an die Bank den Betrag schon überweist */
+export const belegzahlungErfassen = (actor: string, eingabe: BelegzahlungInput, heute: string) =>
+  erfasseBelegzahlung(actor, eingabe, heute, async (tx) => {
+    await nurEineErzeugung(tx);
+    const { documentId, amount, skonto } = eingabe;
+    const beauftragt = beauftragterBetrag((await ueberweisungenJeBeleg([{ id: documentId, iban: null }], tx)).get(documentId) ?? []);
+    if (beauftragt > 0 && (skonto || amount + beauftragt > (await openAmount(documentId, tx)))) throw new ZahlungError(auftragLaeuftText(beauftragt));
+  });
 
 /** Eine Datei von der Seite Lohn: nicht an eine gesperrte IBAN und nicht zusätzlich zu einem Auftrag an die Bank */
 export function lohndateiErzeugen(actor: string, eingabe: LohnTransferInput, now = new Date()): Promise<{ id: string; filename: string }> {
   return createLohnTransfer(actor, eingabe, now, async (tx, geplant) => {
-    await ohneAuftrag(
-      tx,
-      eingabe.abrechnungen.map((a) => a.payslipId),
-    );
+    const payslipIds = eingabe.abrechnungen.map((a) => a.payslipId);
+    await ohneAuftrag(tx, payslipIds, eingabe.trotzdem);
     await ohneGesperrte(tx, geplant);
   });
 }
 
 /** Lohn aus der Kasse: nicht, wenn OpenBuch ihn schon an die Bank gesendet hat oder ein Auftrag darauf wartet */
 export const lohnBarAuszahlen = (actor: string, eingabe: z.input<typeof lohnBarSchema>, heute: string) =>
-  zahleLohnBar(actor, eingabe, heute, (tx) => ohneAuftrag(tx, [eingabe.payslipId]));
+  zahleLohnBar(actor, eingabe, heute, (tx) => ohneAuftrag(tx, [eingabe.payslipId], eingabe.trotzdem));
 
-/** Beiträge und Lohnsteuer von der Seite Lohn: nicht an eine gesperrte IBAN */
+/** Beiträge und Lohnsteuer von der Seite Lohn: nicht an eine gesperrte IBAN und nicht ungesehen ein zweites Mal */
 export const abgabendateiErzeugen = (actor: string, eingabe: z.input<typeof abgabenTransferSchema>, heute: string, now = new Date()) =>
-  createAbgabenTransfer(actor, eingabe, heute, now, ohneGesperrte);
+  createAbgabenTransfer(actor, eingabe, heute, now, async (tx, geplant) => {
+    await nurEineErzeugung(tx);
+    const schon = (await lohnAbgaben(eingabe.year, eingabe.month, heute)).filter(
+      (a) => a.vorbereitet && eingabe.abgaben.some((x) => x.gegenstand === a.gegenstand),
+    );
+    if (schon.length > 0 && !eingabe.trotzdem) throw new ZahlungError(`Für ${schon[0]!.wofuer} gibt es schon eine Überweisung. ${NEU_LADEN}`);
+    await ohneGesperrte(tx, geplant);
+  });

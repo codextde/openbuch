@@ -1,6 +1,7 @@
-import { addDays, targetTagAb } from "@haben/core";
+import { addDays, datumText, targetTagAb } from "@haben/core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { testDatabaseUrl } from "../../test-db.ts";
+import { nochmalUeber, vermerke } from "../../../openbuch/zahlungen/art.ts";
+import { leeren, testDatabaseUrl } from "../../test-db.ts";
 import { ACTOR, ANNA, type Auftragsumgebung, auftragsumgebung, BERTA, CARL, GIRO, KOLLEGIN } from "./test-auftraege.ts";
 
 const NEUE_IBAN = "AT611904300234573201";
@@ -27,22 +28,26 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
     return id;
   };
   const klaeren = (id: string, now: Date, ausgefuehrt = false) => u.z.auftragKlaeren(ACTOR, { id, ausgefuehrt }, now);
-  const abbuchung = (betrag: number, iban: string | null) => u.sql`
+  const abbuchung = (betrag: number, iban: string | null, tag = u.heute) => u.sql`
     insert into bank_transactions (bank_account_id, import_id, booking_date, amount, counterparty_name, counterparty_iban, purpose, dedup_hash)
-    values (${u.konto}, (select id from bank_imports limit 1), ${u.heute}, ${-betrag}, 'Bank', ${iban}, 'ohne Referenz', ${crypto.randomUUID()}) returning id`;
+    values (${u.konto}, (select id from bank_imports limit 1), ${tag}, ${-betrag}, 'Bank', ${iban}, 'ohne Referenz', ${crypto.randomUUID()}) returning id`;
   const nichtGesendet = { art: "fertig", stand: "vorbereitet" };
 
   describe("„Nicht ausgeführt“", () => {
-    it("geht bei einem Termin erst, wenn Umsätze bis einen Bankarbeitstag nach der Ausführung da sind", async () => {
+    it("geht bei einem Termin erst mit einem Abruf nach dem Bankarbeitstag, der auf die Ausführung folgt", async () => {
       const termin = targetTagAb(addDays(u.heute, 7));
       const id = await unklar(await u.anlegen("Anna Meier", ANNA, { executionDate: termin }));
-      const ab = targetTagAb(addDays(termin, 1));
+      const buchungstag = targetTagAb(addDays(termin, 1));
+      const ab = addDays(buchungstag, 1);
       expect(await u.stand(id)).toMatchObject({ klaerbarAb: ab });
       // Kurz nach dem Senden steht noch nichts im Auszug, die Bank führt aber noch aus
       await u.umsaetzeBis(u.klaerbar);
       await expect(klaeren(id, new Date(Date.now() + 60 * MINUTE))).rejects.toThrow("Die Bank führt erst am");
-      await u.umsaetzeBis(termin);
-      await expect(klaeren(id, new Date(`${ab}T10:00:00Z`))).rejects.toThrow("Rufe zuerst die Umsätze");
+      // Am Buchungstag selbst kann die Bank noch später buchen
+      for (const tag of [termin, buchungstag]) {
+        await u.umsaetzeBis(tag);
+        await expect(klaeren(id, new Date(`${ab}T10:00:00Z`))).rejects.toThrow(`Rufe zuerst am ${datumText(ab)} oder danach`);
+      }
       await u.umsaetzeBis(ab);
       await klaeren(id, new Date(`${ab}T10:00:00Z`));
       expect(await u.stand(id)).toMatchObject({ stand: "nicht_ausgefuehrt" });
@@ -65,6 +70,21 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
       const andere = await sammler(1_222, 3_444);
       await abbuchung(3_444, BERTA);
       await klaeren(andere, u.spaeter);
+    });
+
+    it("geht nicht, solange die Bank eine passende Abbuchung vorgemerkt hat", async () => {
+      const id = await unklar(await u.anlegen("Anna Meier", ANNA, {}, 7_321));
+      await u.umsaetzeBis(u.klaerbar);
+      const vormerken = (betrag: number, iban: string | null) => u.sql`
+        insert into bank_pending_transactions (bank_account_id, booking_date, amount, pending_counterparty_name, pending_counterparty_iban, pending_purpose)
+        values (${u.konto}, ${u.heute}, ${-betrag}, 'Anna Meier', ${iban}, 'Rechnung')`;
+      await vormerken(7_321, null);
+      await expect(klaeren(id, u.spaeter)).rejects.toThrow(/73,21\s€ vorgemerkt/);
+      // Eine andere Vormerkung hindert nicht
+      await u.sql`delete from bank_pending_transactions`;
+      await vormerken(7_321, BERTA);
+      await klaeren(id, u.spaeter);
+      await u.sql`delete from bank_pending_transactions`;
     });
 
     it("richtet sich bei einem Dauerauftrag nach der Liste der Bank", async () => {
@@ -112,12 +132,12 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
       const zweiter = await zumBeleg(id);
       const [zahlung] = await abbuchung(11_900, NEUE_IBAN);
       await u.bankmodul.allocate(ACTOR, { transactionId: zahlung!.id, offen: -11_900, kind: "document", documentId: id, amount: -11_900 });
-      expect(await senden(zweiter)).toMatch(/Offen sind nur noch 0,00\s€/);
+      expect(await senden(zweiter)).toContain("nicht mehr offen: inzwischen bezahlt");
 
       const { id: anderer } = await u.gebuchterBeleg("P-2");
       const dritter = await zumBeleg(anderer);
       await belege.cancelDocument(ACTOR, anderer, { reason: "Doppelt", allocationIds: [] }, u.heute);
-      expect(await senden(dritter)).toContain("storniert");
+      expect(await senden(dritter)).toContain("nicht mehr offen");
     });
 
     it("IBAN gesperrt oder im Kontakt deaktiviert", async () => {
@@ -142,10 +162,10 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
       const anlegen = async () => (await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([`steuer:ust:${meldung!.id}`])))[0]!;
       const erster = await anlegen();
       await u.z.steuerwegSpeichern(ACTOR, u.z.steuerwegSchema.parse({ ...weg, iban: NEUE_IBAN }));
-      expect(await senden(erster)).toContain("Die Bankverbindung hat sich seit dem Anlegen geändert");
+      expect(await senden(erster)).toContain(`Die IBAN hat sich geändert, sie ist jetzt ${NEUE_IBAN}`);
       const zweiter = await anlegen();
       await u.sql`insert into openbuch_ust_ersetzt (vat_return_id, ersetzt, created_by) values (${meldung!.id}, true, ${ACTOR})`;
-      expect(await senden(zweiter)).toMatch(/nur noch 0,00\s€ offen/);
+      expect(await senden(zweiter)).toContain("nicht mehr offen");
       await u.sql`delete from openbuch_steuerwege`;
     });
 
@@ -154,7 +174,7 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
       const lohn = `lohn:${await u.lohnabrechnung()}`;
       const [auftrag] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([lohn], { executionDate: "2026-10-28" }, now), now);
       await u.sql`update employees set iban = ${NEUE_IBAN}`;
-      expect(await senden(auftrag!, now)).toContain("Die Bankverbindung hat sich seit dem Anlegen geändert");
+      expect(await senden(auftrag!, now)).toContain(`Die IBAN hat sich geändert, sie ist jetzt ${NEUE_IBAN}`);
       await u.sql`update employees set iban = ${ANNA}`;
 
       const { id: nachKontoId } = await u.bankmodul.createAccount(ACTOR, { name: "Rücklage", iban: "DE75512108001245126199" });
@@ -162,8 +182,132 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
       const key = `eigen:${await u.z.umbuchungSpeichern(ACTOR, umbuchung)}`;
       const [um] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([key]));
       await u.sql`update bank_accounts set closed_on = ${u.heute} where id = ${nachKontoId}`;
-      expect(await senden(um!)).toContain("Das Zielkonto hat sich geändert");
+      expect(await senden(um!)).toContain("Das Zielkonto wird nicht mehr geführt");
     });
+  });
+
+  describe("sieht beim Senden dieselbe Liste wie beim Anlegen", () => {
+    const EST = "2026-11-20";
+    const zuordnen = async (betrag: number, wozu: object, tag = u.heute) => {
+      const [zahlung] = await abbuchung(betrag, ANNA, tag);
+      await u.bankmodul.allocate(ACTOR, { ...wozu, transactionId: zahlung!.id, amount: -betrag } as never);
+    };
+    const senden = async (id: string) => {
+      const schritt = await u.z.auftragSenden(ACTOR, id);
+      return "vorgang" in schritt ? u.weiter(schritt) : schritt;
+    };
+    const estWeg = (betrag: number) =>
+      u.z.steuerwegSpeichern(
+        ACTOR,
+        u.z.steuerwegSchema.parse({ steuer: "est", ueberweisung: true, ab: "2026-01-01", empfaenger: "Finanzamt", iban: ANNA, kennung: "198/113", betrag }),
+      );
+
+    it.each([
+      [
+        "schon bezahlt und zugeordnet",
+        () => zuordnen(120_000, { kind: "steuer", steuer: { art: "est", jahr: 2026, posten: "steuer" } }, EST),
+        /nicht mehr offen/,
+      ],
+      ["ein anderer Betrag im Bescheid", () => estWeg(80_000), /Der Betrag ist jetzt 800,00\s€ statt 1\.200,00\s€/],
+      ["schon abgebucht, aber nicht zugeordnet", () => abbuchung(120_000, ANNA, EST), /sind schon 1\.200,00\s€ an diese IBAN abgegangen/],
+    ] as const)("Vorauszahlung: %s", async (_, inzwischen, meldung) => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${EST}T08:00:00Z`) });
+      await leeren(u.sql)`truncate allocations, bank_transactions cascade`;
+      await estWeg(120_000);
+      const [id] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe(["steuer:est:2026-12-10"], { executionDate: EST }));
+      await inzwischen();
+      expect(await senden(id!)).toMatchObject({ ...nichtGesendet, meldung: expect.stringMatching(meldung) });
+      expect(u.ausgefuehrt()).toEqual([]);
+      await u.sql`delete from openbuch_steuerwege`;
+      await u.z.auftragAbbrechen(ACTOR, { id: id! });
+    });
+
+    it("ein Beleg, der inzwischen per Lastschrift abgebucht wird", async () => {
+      const { id: beleg } = await u.gebuchterBeleg("W-1");
+      const [id] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([`beleg:${beleg}`]));
+      await u.bankmodul.setzeAbbuchung(ACTOR, beleg, true);
+      expect(await senden(id!)).toMatchObject({ ...nichtGesendet, meldung: expect.stringContaining("nicht mehr offen") });
+      expect(u.ausgefuehrt()).toEqual([]);
+    });
+
+    it("zwei Raten, die nach einer anderen Zahlung zusammen zu viel wären: nur eine geht hinaus", async () => {
+      const { id: beleg } = await u.gebuchterBeleg("W-2");
+      await u.z.belegzahlungSpeichern(ACTOR, { documentId: beleg, betrag: 5_000, zweck: "Rate", faellig: null, notiz: "" });
+      const rate = async () => (await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([`beleg:${beleg}`])))[0]!;
+      const [erste, zweite] = [await rate(), await rate()];
+      await zuordnen(4_000, { kind: "document", documentId: beleg });
+      expect(await senden(erste)).toMatchObject({ ...nichtGesendet, meldung: expect.stringContaining("schon einen Auftrag an die Bank") });
+      await u.z.auftragAbbrechen(ACTOR, { id: erste });
+      expect(await senden(zweite)).toMatchObject({ art: "fertig", stand: "angenommen" });
+      expect(u.ausgefuehrt().flatMap((a) => a.zahlungen.map((z) => z.betrag))).toEqual(["69.00"]);
+    });
+
+    it("ein Termin, der noch kommt, ist nicht schon bezahlt, wenn vorher eine gleich hohe Rate abging", async () => {
+      const { id: beleg } = await u.gebuchterBeleg("W-3");
+      const key = `beleg:${beleg}`;
+      await u.z.belegzahlungSpeichern(ACTOR, { documentId: beleg, betrag: 5_950, zweck: "Rate 2", faellig: null, notiz: "" });
+      const termin = targetTagAb(addDays(u.heute, 20));
+      const [id] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([key], { executionDate: termin }));
+      expect(await senden(id!)).toMatchObject({ stand: "angenommen" });
+      await zuordnen(5_950, { kind: "document", documentId: beleg });
+      const zeile = (await u.z.vorbereiteteZahlungen()).find((z) => z.key === key)!;
+      expect(zeile).toMatchObject({ beleg: { offen: 5_950, unterwegs: 5_950 }, problem: expect.stringContaining("schon einen Auftrag") });
+      // Auch auf den anderen Wegen nicht, solange der Termin läuft
+      const bar = (weg: "kasse" | "privat", amount: number) => u.z.belegzahlungErfassen(ACTOR, { documentId: beleg, weg, date: u.heute, amount }, u.heute);
+      for (const weg of ["kasse", "privat"] as const) await expect(bar(weg, 100)).rejects.toThrow(/läuft schon ein Auftrag an die Bank über 59,50\s€/);
+      expect(await u.z.belegGirocodeZuZahlen("inhaber", beleg, u.heute)).toMatchObject({
+        problem: expect.stringContaining("Verwirf ihn oder kläre ihn"),
+        varianten: [],
+      });
+    });
+
+    it("sagt am Auftrag, wenn am Beleg inzwischen weniger offen ist, als er zahlt", async () => {
+      const { id: beleg } = await u.gebuchterBeleg("W-4");
+      const [id] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([`beleg:${beleg}`]));
+      expect((await u.stand(id!)).posten[0]!.anders).toBeUndefined();
+      await zuordnen(4_000, { kind: "document", documentId: beleg });
+      expect((await u.stand(id!)).posten[0]!.anders).toMatch(/nur noch 79,00\s€ offen\. Verwirf den Auftrag/);
+    });
+  });
+
+  it("ohne Termin gilt der Tag der Freigabe: Die zweite Person sendet auch am nächsten Tag, und der neue Tag steht dabei", async () => {
+    const id = await u.anlegen("Anna Meier", ANNA, {}, 8_765);
+    const morgen = addDays(u.heute, 1);
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${morgen}T09:00:00Z`) });
+    expect(await u.stand(id)).toMatchObject({ ausfuehrung: morgen, verschobenVon: u.heute });
+    u.bank.zustand.zahlungen.naechsteAntwortVerlieren = "auftrag";
+    expect(await u.z.auftragSenden(KOLLEGIN, id)).toMatchObject({ stand: "unklar" });
+    // Auch die Frist zum Klären zählt ab der Freigabe
+    const ab = addDays(targetTagAb(addDays(targetTagAb(morgen), 1)), 1);
+    expect(await u.stand(id)).toMatchObject({ ausfuehrung: morgen, verschobenVon: u.heute, klaerbarAb: ab });
+    await u.umsaetzeBis(addDays(ab, -1));
+    await expect(klaeren(id, new Date(`${ab}T10:00:00Z`))).rejects.toThrow(`Rufe zuerst am ${datumText(ab)}`);
+    await u.umsaetzeBis(ab);
+    await klaeren(id, new Date(`${ab}T10:00:00Z`));
+  });
+
+  it("ein Termin, der vorbei ist, geht nicht mehr hinaus", async () => {
+    const termin = targetTagAb(addDays(u.heute, 3));
+    const id = await u.anlegen("Anna Meier", ANNA, { executionDate: termin }, 8_766);
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${addDays(termin, 1)}T09:00:00Z`) });
+    await expect(u.z.auftragSenden(KOLLEGIN, id)).rejects.toThrow("Der Ausführungstag ist vorbei");
+  });
+
+  it.each(["abgelehnt", "abgebrochen"] as const)("eine Umbuchung steht nach „%s“ genau einmal wieder da und hat nur diesen Weg zurück", async (stand) => {
+    const { id: nachKontoId } = await u.bankmodul.createAccount(ACTOR, {
+      name: `Ziel ${stand}`,
+      iban: { abgelehnt: "DE27100777770209299700", abgebrochen: "DE12500105170648489890" }[stand],
+    });
+    const umbuchung = { id: null, vonKontoId: u.konto, nachKontoId, betrag: 700, faellig: null, zweck: "", notiz: "" };
+    const [id] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([`eigen:${await u.z.umbuchungSpeichern(ACTOR, umbuchung)}`]));
+    if (stand === "abgelehnt") {
+      u.bank.zustand.zahlungen.naechsterAuftrag = { code: 9110, text: "Limit überschritten" };
+      await u.z.auftragSenden(ACTOR, id!);
+    } else await u.z.auftragAbbrechen(ACTOR, { id: id! });
+    const posten = (await u.z.erzeugteUeberweisungen(u.z.erzeugtFilterSchema.parse({}))).find((p) => p.nachKontoId === nachKontoId)!;
+    expect(posten.auftrag).toBe(stand);
+    expect([nochmalUeber(posten), vermerke(posten)]).toEqual(["vorbereitet", []]);
+    expect((await u.z.vorbereiteteZahlungen()).filter((z) => z.nachKontoId === nachKontoId)).toHaveLength(1);
   });
 
   it("legt mehrere Ausführungstage zusammen an oder gar nicht", async () => {
@@ -230,7 +374,7 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
       ohneAbgleich: true,
       plan: null,
       posten: [
-        { empfaenger: "Anna Meier", iban: ANNA, betrag: 200, zweck: "Rechnung 17", hinweise: [] },
+        { empfaenger: "Anna Meier", iban: ANNA, betrag: 200, hinweise: [] },
         { empfaenger: "Druckerei Lohse", iban: NEUE_IBAN, betrag: 300, hinweise: [expect.stringContaining("davor eine andere")] },
       ],
     });
@@ -256,13 +400,19 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
         expect(await grenze(neu)).toEqual({ beantragt: true });
         expect(await gilt()).toBe(10_000);
         expect((await u.z.sendeneinstellungLaden()).antrag).toMatchObject({ von: ACTOR, zweitePersonAb: neu });
-        await expect(u.z.grenzeEntscheiden(ACTOR, { zustimmen: true })).rejects.toThrow("anderer Inhaber");
-        await u.z.grenzeEntscheiden(KOLLEGIN, { zustimmen: false });
-        await expect(u.z.grenzeEntscheiden(KOLLEGIN, { zustimmen: true })).rejects.toThrow("keinen Antrag");
+        await expect(u.z.grenzeEntscheiden(ACTOR, { zustimmen: true, zweitePersonAb: neu })).rejects.toThrow("anderer Inhaber");
+        await u.z.grenzeEntscheiden(KOLLEGIN, { zustimmen: false, zweitePersonAb: neu });
+        await expect(u.z.grenzeEntscheiden(KOLLEGIN, { zustimmen: true, zweitePersonAb: neu })).rejects.toThrow("keinen Antrag");
         expect(await gilt()).toBe(10_000);
       }
       await grenze(50_000);
-      await u.z.grenzeEntscheiden(KOLLEGIN, { zustimmen: true });
+      // Zugestimmt ist der Grenze, die dasteht, nicht einer, die inzwischen an ihre Stelle trat
+      const gesehen = (await u.z.sendeneinstellungLaden()).antrag!.zweitePersonAb;
+      await grenze(90_000);
+      await expect(u.z.grenzeEntscheiden(KOLLEGIN, { zustimmen: true, zweitePersonAb: gesehen })).rejects.toThrow("hat sich gerade geändert");
+      expect(await gilt()).toBe(10_000);
+      await grenze(50_000);
+      await u.z.grenzeEntscheiden(KOLLEGIN, { zustimmen: true, zweitePersonAb: 50_000 });
       expect(await gilt()).toBe(50_000);
       expect(await grenze(20_000)).toEqual({ beantragt: false });
       expect(await gilt()).toBe(20_000);

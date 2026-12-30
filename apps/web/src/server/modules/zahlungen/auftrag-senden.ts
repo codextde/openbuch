@@ -12,15 +12,16 @@ import {
   zahlungsparameter,
 } from "@haben/import";
 import { eq } from "drizzle-orm";
-import { db, schema } from "../../db/index.ts";
+import { db, schema, type Tx } from "../../db/index.ts";
 import { ueberweisungPosten } from "../../db/openbuch/zahlungen.ts";
 import { today } from "../../today.ts";
-import { BankError, fintsVorgangMerken, type Zahlungszugang, zahlungszugang } from "../bank/index.ts";
+import { assertVerbunden, BankError, fintsVorgangMerken, zahlungszugang } from "../bank/index.ts";
 import { sendenErlaubt, zweitePersonNoetig } from "./auftrag-anlegen.ts";
 import { auftragPruefen } from "./auftrag-pruefen.ts";
-import { auftragLaden, liegengebliebeneAuftraege, schrittFesthalten, type Zahlungsauftrag } from "./auftrag-stand.ts";
+import { auftragLaden, ausfuehrungstag, liegengebliebeneAuftraege, ohneBankBeenden, schrittFesthalten, type Zahlungsauftrag } from "./auftrag-stand.ts";
 import { namenUebernehmbar } from "./bankname.ts";
-import { dialogBeginnen, nichtGesendet, tanSchritt } from "./bankdialog.ts";
+import { type Dialoglauf, dialogBeginnen, nichtGesendet, solangeVerbunden, tanSchritt } from "./bankdialog.ts";
+import { sendeneinstellung } from "./senden-einstellung.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 import type { Abgleichsergebnis, Zahlungsschritt } from "./zahlungsschritt.ts";
 
@@ -40,12 +41,11 @@ interface Posten {
 }
 
 /** Ein Lauf vom Anmelden bis zur Antwort der Bank */
-interface Lauf {
-  actor: string;
+interface Lauf extends Dialoglauf {
   auftrag: Zahlungsauftrag;
-  zugang: Zahlungszugang;
   zahlung: FintsZahlung;
   posten: Posten[];
+  now: Date;
   heute: string;
 }
 
@@ -94,12 +94,13 @@ export async function auftragSenden(actor: string, id: string, now = new Date())
   const zuzweit = auftrag.zweitePerson || (await zweitePersonNoetig({ actor, art: auftrag.art, summe: auftrag.summe, vor: auftrag }, db));
   if (zuzweit && auftrag.createdBy === actor) throw new ZahlungError("Diesen Auftrag gibt eine zweite Person frei, nicht wer ihn angelegt hat.");
   const heute = today(now);
-  if (auftrag.ausfuehrung < heute && auftrag.art !== "dauerauftrag_loeschen")
+  if (ausfuehrungstag(auftrag, heute) < heute && auftrag.art !== "dauerauftrag_loeschen")
     throw new ZahlungError("Der Ausführungstag ist vorbei. Verwirf den Auftrag und lege ihn mit einem neuen Tag an.");
   if ((auftrag.art === "termin" || auftrag.art === "sammler_termin") && auftrag.ausfuehrung === heute)
     throw new ZahlungError("Der Termin ist heute, die Bank nimmt nur Termine ab morgen an. Verwirf den Auftrag und sende ihn ohne Termin.");
   const zugang = await zahlungszugang(actor, auftrag.bankAccountId);
-  const lauf: Lauf = { actor, auftrag, zugang, heute, ...(await inhalt(auftrag, zugang.bic)) };
+  const getrennt = (wer: string) => ohneBankBeenden(wer, auftrag, GETRENNT).then(() => undefined);
+  const lauf: Lauf = { actor, auftrag, zugang, getrennt, now, heute, ...(await inhalt(auftrag, zugang.bic)) };
   return dialogBeginnen(lauf, (sitzung) => einreichen(lauf, sitzung));
 }
 
@@ -112,6 +113,37 @@ function vorlaufProblem(l: Lauf, felder: readonly string[]): string | null {
   return null;
 }
 
+const GETRENNT = "Die Verbindung zur Bank wurde getrennt.";
+
+/** In der Transaktion, die „gesendet“ festhält: Zwischen zwei Schritten kann jemand die Bank trennen oder das Senden ausschalten */
+async function darfHinaus({ zugang }: Lauf, tx: Tx): Promise<void> {
+  await assertVerbunden({ id: zugang.verbindungId }, tx);
+  if (!(await sendeneinstellung(tx)).aktiv) throw new BankError("Das Senden an die Bank wurde inzwischen ausgeschaltet.");
+}
+
+/** Führt niemand mehr weiter; was daraus wird, hängt daran, ob die Bank noch auf eine Freigabe in ihrer App wartet */
+async function beenden({ actor, auftrag }: Lauf, grund: string): Promise<Zahlungsschritt> {
+  const { stand, meldung = "" } = await ohneBankBeenden(actor, auftrag, grund);
+  return { art: "fertig", stand: stand === "unklar" ? "unklar" : "abgelehnt", meldung, abgleich: null };
+}
+
+/** Eine weitere Nachricht zum eingereichten Auftrag; danach kann die Bank ausführen */
+async function weiterMit(
+  l: Lauf,
+  sitzung: FintsZahlungssitzung,
+  nachricht: "freigabe" | "bestaetigung",
+  senden: () => Promise<FintsZahlungsschritt>,
+  hinweis?: string,
+): Promise<Zahlungsschritt> {
+  try {
+    await schrittFesthalten(l.actor, l.auftrag, { stand: "gesendet", nachricht }, (tx) => darfHinaus(l, tx));
+  } catch (error) {
+    if (error instanceof BankError) return beenden(l, error.message);
+    throw error;
+  }
+  return nachAntwort(l, sitzung, await senden(), hinweis);
+}
+
 async function einreichen(l: Lauf, sitzung: FintsZahlungssitzung): Promise<Zahlungsschritt> {
   const parameter = zahlungsparameter(sitzung, l.auftrag.art);
   const problem = parameter
@@ -121,7 +153,12 @@ async function einreichen(l: Lauf, sitzung: FintsZahlungssitzung): Promise<Zahlu
     await zahlungBeenden(sitzung);
     return nichtGesendet(problem);
   }
-  const hindernis = await schrittFesthalten(l.actor, l.auftrag, { stand: "gesendet", nachricht: "auftrag" }, (tx) => auftragPruefen(tx, l.auftrag))
+  const ausfuehrung = ausfuehrungstag(l.auftrag, l.heute);
+  const gesendet = { stand: "gesendet", nachricht: "auftrag", ...(ausfuehrung !== l.auftrag.ausfuehrung && { ausfuehrung }) } as const;
+  const hindernis = await schrittFesthalten(l.actor, l.auftrag, gesendet, async (tx) => {
+    await darfHinaus(l, tx);
+    await auftragPruefen(tx, l.auftrag, ausfuehrung, l.now);
+  })
     .then(() => null)
     .catch(async (error: unknown) => {
       await zahlungBeenden(sitzung);
@@ -138,19 +175,18 @@ async function nachAntwort(l: Lauf, sitzung: FintsZahlungssitzung, e: FintsZahlu
   if (e.art === "tan") {
     const abgleich = abgleichsergebnis(e.abgleich, l.posten);
     await schrittFesthalten(actor, auftrag, { stand: "tan", abgleich: e.abgleich, entkoppelt: e.anfrage.entkoppelt });
-    return tanSchritt(l, e.anfrage, abgleich, e.anfrage.entkoppelt ? hinweis : null, async (tan) => {
-      await schrittFesthalten(actor, auftrag, { stand: "gesendet", nachricht: "freigabe" });
-      return nachAntwort(l, sitzung, await zahlungFreigeben(sitzung, tan), "Noch nicht freigegeben. Bitte in der App der Bank bestätigen und dann weiter.");
-    });
+    const nochNicht = "Noch nicht freigegeben. Bitte in der App der Bank bestätigen und dann weiter.";
+    const schritt = tanSchritt(l, e.anfrage, abgleich, e.anfrage.entkoppelt ? hinweis : null, (tan) =>
+      weiterMit(l, sitzung, "freigabe", () => zahlungFreigeben(sitzung, tan), nochNicht),
+    );
+    return solangeVerbunden(l, schritt, (grund) => beenden(l, grund));
   }
   if (e.art === "abgleich") {
     await schrittFesthalten(actor, auftrag, { stand: "abgleich", abgleich: e.abgleich });
-    const bestaetigen = async () => {
-      await schrittFesthalten(actor, auftrag, { stand: "gesendet", nachricht: "bestaetigung" });
-      return nachAntwort(l, sitzung, await zahlungBestaetigen(sitzung));
-    };
-    const vorgang = fintsVorgangMerken(actor, "abgleich", bestaetigen, undefined, l.zugang.verbindungId, true);
-    return { art: "abgleich", vorgang, abgleich: abgleichsergebnis(e.abgleich, l.posten, await namenUebernehmbar(auftrag))! };
+    const abgleich = abgleichsergebnis(e.abgleich, l.posten, await namenUebernehmbar(auftrag))!;
+    const bestaetigen = () => weiterMit(l, sitzung, "bestaetigung", () => zahlungBestaetigen(sitzung));
+    const vorgang = fintsVorgangMerken(actor, "abgleich", bestaetigen, undefined, l.zugang.verbindungId, l.getrennt);
+    return solangeVerbunden(l, { art: "abgleich" as const, vorgang, abgleich }, (grund) => beenden(l, grund));
   }
   const antworten = e.antworten.map(({ code, text }) => ({ code, text }));
   const abgleich = e.art === "angenommen" ? e.abgleich : null;

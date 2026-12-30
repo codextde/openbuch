@@ -172,11 +172,14 @@ export const abgabenTransferSchema = z.object({
   executionDate: z.iso.date(),
   year: z.number().int().min(2000).max(2100),
   month: z.number().int().min(1).max(12),
-  gegenstaende: z
-    .array(z.string().min(1).max(100))
+  /** Mit IBAN und Betrag, wie sie die Person beim Auswählen sah */
+  abgaben: z
+    .array(z.object({ gegenstand: z.string().min(1).max(100), iban: z.string().max(40), betrag: z.int() }))
     .min(1, "Nichts ausgewählt")
     .max(100)
-    .refine((g) => new Set(g).size === g.length, "Ein Betrag ist doppelt ausgewählt"),
+    .refine((liste) => new Set(liste.map((a) => a.gegenstand)).size === liste.length, "Ein Betrag ist doppelt ausgewählt"),
+  /** Dass einer dieser Beträge schon ganz in einer Datei steht, stand beim Auswählen dabei */
+  trotzdem: z.boolean().optional(),
 });
 
 /** Erzeugt die pain.001-Datei für die gewählten Beträge und hält sie fest; `vorher` prüft in der schreibenden Transaktion */
@@ -187,10 +190,10 @@ export async function createAbgabenTransfer(
   now = new Date(),
   vorher?: (tx: Tx, geplant: readonly { transaction: SepaTransaction }[]) => Promise<void>,
 ) {
-  const { bankAccountId, executionDate, year, month, gegenstaende } = abgabenTransferSchema.parse(input);
+  const { bankAccountId, executionDate, year, month, abgaben: gesehen } = abgabenTransferSchema.parse(input);
   const auftrag = await auftraggeber(bankAccountId, executionDate, now);
   const abgaben = new Map((await lohnAbgaben(year, month, heute)).map((a) => [a.gegenstand, a]));
-  const gewaehlt = gegenstaende.map((g) => abgaben.get(g) ?? null);
+  const gewaehlt = gesehen.map((g) => abgaben.get(g.gegenstand) ?? null);
   const probleme = gewaehlt.flatMap((a) => {
     if (!a) return ["Ein gewählter Betrag steht nicht mehr in der Liste."];
     if (a.lastschrift) return [`${a.empfaenger} bucht per Lastschrift ab.`];
@@ -200,14 +203,16 @@ export async function createAbgabenTransfer(
 
   const positionen = gewaehlt
     .filter((a) => a !== null)
-    .map((a) => ({
+    .map((a, i) => ({
       gegenstand: a.gegenstand,
+      name: a.empfaenger,
+      gesehen: gesehen[i]!,
       transaction: { endToEndId: newId(), amount: a.offen, creditor: { name: a.empfaenger, iban: a.iban }, remittance: a.verwendungszweck },
     }));
   const datei = await schreibeUeberweisungsdatei(
     actor,
     auftrag,
-    positionen.map((p) => p.transaction),
+    positionen,
     now,
     (tx, transferId) =>
       tx.insert(sepaAbgaben).values(

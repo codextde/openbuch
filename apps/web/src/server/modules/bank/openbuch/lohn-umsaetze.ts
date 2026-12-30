@@ -18,10 +18,10 @@ const lohnUmsatz = sql`(
   or (${t}.amount < 0 and (
     coalesce(${t}.purpose, '') ~* ${WORTE}
     or coalesce(${t}.end_to_end_id, '') in (select s.end_to_end_id from sepa_payslip_items s
-      union all select p.end_to_end_id from openbuch_ueberweisung_posten p where p.art = 'lohn')
+      union all select p.end_to_end_id from openbuch_ueberweisung_posten p where p.art = 'lohn' or p.lohn)
     or (coalesce(${t}.counterparty_iban, '') <> '' and ${iban(sql`${t}.counterparty_iban`)} in (select ${iban(sql`e.iban`)} from employees e
       union all select ${iban(sql`s.creditor_iban`)} from sepa_payslip_items s
-      union all select ${iban(sql`p.iban`)} from openbuch_ueberweisung_posten p where p.art = 'lohn'))
+      union all select ${iban(sql`p.iban`)} from openbuch_ueberweisung_posten p where p.art = 'lohn' or p.lohn))
     or lower(btrim(coalesce(${t}.counterparty_name, ''))) in (select unnest(array[
       lower(e.vorname || ' ' || e.nachname), lower(e.nachname || ' ' || e.vorname), lower(e.nachname || ', ' || e.vorname)]) from employees e)
   )))`;
