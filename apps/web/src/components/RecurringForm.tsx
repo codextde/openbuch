@@ -37,12 +37,13 @@ import type { ContactPersonOption } from "./ContactPersonField.tsx";
 import { type DocumentPreview, PreviewLayout } from "./DocumentPreview.tsx";
 import { NewContactDialog } from "./NewContactDialog.tsx";
 import { type RecurringAnhaenge, RecurringAbschnitte, RECURRING_ABSCHNITT_ID, RECURRING_FELDER } from "./RecurringAbschnitte.tsx";
-import { type FormState, RecurringDetails, RecurringPreview, RecurringSchedule } from "./RecurringFormParts.tsx";
+import { type FormState, RecurringDetails, RecurringSchedule } from "./RecurringFormParts.tsx";
 import { type LineState, lineState, type ParsedLine, parseLine, type RecurringLine } from "./RecurringLines.tsx";
 import { useArbeitskostenSchalter } from "./ArbeitskostenField.tsx";
 import { SerienKostenstellen } from "./RecurringKostenstellen.tsx";
 import { KontaktAenderungen } from "../openbuch/positionen/KontaktAenderungen.tsx";
 import { ankertag, type Mailauswahl, OHNE_AUSWAHL, type Serienangaben, serienfehler, serienstand, serienwerte } from "../openbuch/serien/angaben.ts";
+import { NaechsterTermin } from "../openbuch/serien/NaechsterTermin.tsx";
 import { SerienMail } from "../openbuch/serien/SerienMail.tsx";
 import { RecurringLinesCard } from "./RecurringLinesCard.tsx";
 import { RecurringSheet } from "./RecurringSheet.tsx";
@@ -272,23 +273,6 @@ export function RecurringForm({
         />
       </div>
     </PreviewLayout>
-  );
-}
-
-type Stand = ReturnType<typeof vorlageStand>;
-
-/** Zeitraum und Beträge der nächsten Rechnung, neben dem Formular */
-function NaechsterTermin({ v, termin, grossPrices, parsed, taxNote }: { v: FormState } & Pick<Stand, "termin" | "grossPrices" | "parsed" | "taxNote">) {
-  if (!termin) return null;
-  return (
-    <RecurringPreview
-      nextDate={v.nextDate}
-      period={termin.period}
-      amountLabel={grossPrices ? "Brutto" : "Netto"}
-      parsed={parsed}
-      taxTreatment={v.taxTreatment}
-      taxNote={taxNote}
-    />
   );
 }
 
