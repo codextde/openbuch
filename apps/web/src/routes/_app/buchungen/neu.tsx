@@ -4,6 +4,7 @@ import {
   SACHENTNAHME_KONTEN,
   freieBuchungPosting,
   type FreierSteuerschluessel,
+  gehoertGesellschafter,
   gewinnermittlungImJahr,
   isKapitalgesellschaft,
   MANUAL_MAX_LINES,
@@ -71,7 +72,8 @@ function takeOverBankBalances(eroeffnung: Data["sevdeskEroeffnung"], uebernehmen
 /** GbR (#2540): Eine Buchung auf ein Privatkonto gehört zu Einlagen oder Entnahmen eines Gesellschafters */
 function useGesellschafter(data: Data, lines: readonly ManualLine[]) {
   const [partnerNumber, setPartnerNumber] = useState<number | undefined>(undefined);
-  const noetig = data.gbrPartners !== null && lines.some((l) => privatSeite(data.kontenrahmen, l.account) !== null);
+  const noetig =
+    data.gbrPartners !== null && lines.some((l) => privatSeite(data.kontenrahmen, l.account) !== null || gehoertGesellschafter(data.kontenrahmen, l.account));
   return {
     partners: noetig ? data.gbrPartners : null,
     partnerNumber: noetig ? partnerNumber : undefined,

@@ -127,5 +127,6 @@ export const SETTINGS_EXPORT_FORMAT = "haben-einstellungen";
 // 67: Geschätzte Gewinnanteile aus Gesellschaften für die Steuer-Rücklage (gewinnanteile, #4219). Eine ältere Datei hat keine; die
 // Firma bekommt keine (taxpayerUebernahmeSchema in stammdaten/taxpayer.ts).
 // Ohne neue Nummer, weil Haben die Nummern vergibt: gln der Firma und die Abschnitte kontaktangaben, personenangaben, preisart,
-// zahlungsbedingungen, kontaktvorgaben, mahnplan, kundenmahnplaene und korrekturformat von OpenBuch. Eine Datei aus Haben hat sie nicht; die Felder sind optional (lesen.ts, companySchema in stammdaten/company.ts).
+// zahlungsbedingungen, kontaktvorgaben, mahnplan, kundenmahnplaene und korrekturformat von OpenBuch, dazu inGruendung, eingetragenAm und die
+// Angaben zur Komplementärin der Firma. Eine Datei aus Haben hat sie nicht; die Felder sind optional (lesen.ts, companySchema in stammdaten/company.ts).
 export const SETTINGS_EXPORT_VERSION = 67;

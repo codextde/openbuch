@@ -1,3 +1,4 @@
+import { isPersonengesellschaft } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -54,7 +55,7 @@ export function SubmitPanel({
   // Die Zahl der Tabelle: mit Vermerk der erklärte Betrag (der Dialog fehlt dann ohnehin)
   const ergebnis = jahresergebnisFakt(form, form === "ust" ? data.ust.anzeige.abschluss : data.euer.gewinn);
   // Die Anlage EÜR einer GbR gehört zu ihrer Feststellungserklärung; Haben sendet sie nicht und füllt sie nicht vor (#639)
-  const uebertragbar = form !== "euer" || data.rechtsform !== "gbr";
+  const uebertragbar = form !== "euer" || !isPersonengesellschaft(data.rechtsform);
 
   // Ohne eigene Hersteller-ID ist Mein ELSTER der Weg, der geht: er ist der Knopf, Senden und Vermerken stehen hinter seinem Pfeil (#2114)
   const ohneSenden = !data.herstellerIdConfigured;

@@ -1,7 +1,7 @@
 import { tabTitel } from "../../../../lib/tab-titel.ts";
 import { Link, createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { currentMonth, currentYear, formatEuro, isKapitalgesellschaft } from "@haben/core";
+import { currentMonth, currentYear, formatEuro, isGmbhOderUg } from "@haben/core";
 import { useState } from "react";
 import { aenderungen } from "../../../../components/lohn/lohnwerte-text.ts";
 import { GiltAb, LohndatenVerlauf, MitarbeiterAktionen, vorgeschlageneGeltung } from "../../../../components/lohn/MitarbeiterVerlauf.tsx";
@@ -39,7 +39,7 @@ function MitarbeiterPage() {
     await router.invalidate();
     setGespeichert((n) => n + 1);
   }
-  const gesellschaft = isKapitalgesellschaft(Route.useRouteContext().rechtsform);
+  const gesellschaft = isGmbhOderUg(Route.useRouteContext().rechtsform);
   const jahr = currentYear();
   return (
     <>

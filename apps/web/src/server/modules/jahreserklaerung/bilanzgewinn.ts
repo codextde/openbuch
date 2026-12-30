@@ -1,4 +1,4 @@
-import { abschluss, einzelunternehmenHinzurechnungen, gewinnermittlungImJahr, iabGewinnkorrektur, isEinzelunternehmen } from "@haben/core";
+import { abschluss, einzelunternehmenHinzurechnungen, gewinnermittlungImJahr, iabGewinnkorrektur, isKapitalgesellschaft } from "@haben/core";
 import { sql } from "drizzle-orm";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
@@ -6,7 +6,7 @@ import { iabEuerWerte, ledgerRange, listAssets, pendingLeasedVehicles, afaPlanFe
 import { bilanzUebergangsgewinn } from "../gewinnermittlung/index.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 
-/** Eine gemeinsame steuerliche Gewinnquelle für Anlage G/S und den SGE-Berichtsteil der E-Bilanz (#418). */
+/** Eine gemeinsame steuerliche Gewinnquelle für Anlage G/S, die Feststellung und die E-Bilanz (#418). */
 export async function einzelBilanzgewinn(year: number, q?: Db | Tx): Promise<EinzelBilanzgewinn> {
   if (!q)
     return db.transaction(async (tx) => {
@@ -14,8 +14,8 @@ export async function einzelBilanzgewinn(year: number, q?: Db | Tx): Promise<Ein
       return einzelBilanzgewinn(year, tx);
     });
   const company = await loadCompany(q);
-  if (!isEinzelunternehmen(company.rechtsform) || gewinnermittlungImJahr(company, year) !== "bilanz")
-    throw new UserError("Der steuerliche Bilanzgewinn gehört zum Bilanzjahr eines Einzelunternehmens.");
+  if (isKapitalgesellschaft(company.rechtsform) || gewinnermittlungImJahr(company, year) !== "bilanz")
+    throw new UserError("Der steuerliche Bilanzgewinn gehört zum Bilanzjahr eines Einzelunternehmens oder einer Personengesellschaft.");
   const rows = (await saldenliste(ledgerRange(wirtschaftsjahrEinstellung(company), year), { aufgeloest: true }, q)).filter(
     (r) => r.kontenrahmen === company.kontenrahmen,
   );

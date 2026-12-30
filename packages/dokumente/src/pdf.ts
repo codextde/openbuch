@@ -39,6 +39,7 @@ import {
   documentAllowances,
   distinctVatRates,
   showsVatColumn,
+  generalPartnerText,
   type LegalInfo,
 } from "@haben/core";
 import type { InvoiceDocument, InvoiceDocumentLine, Letterhead, Logo } from "./types.ts";
@@ -308,7 +309,7 @@ export function footerColumns(seller: InvoiceDocument["seller"], t: Texts = TEXT
   return [contact, bank, tax];
 }
 
-/** Pflichtangaben einer GmbH oder UG (§ 35a Abs. 1 GmbHG), je Angabe ein Text; leer ohne Angaben */
+/** Pflichtangaben für Geschäftsbriefe (PFLICHTANGABEN in @haben/core), je Angabe ein Text; leer ohne Angaben */
 export function legalLines(info: LegalInfo | undefined, t: Texts = TEXTS.de): string[] {
   if (!info) return [];
   const { legal } = t;
@@ -318,7 +319,8 @@ export function legalLines(info: LegalInfo | undefined, t: Texts = TEXTS.de): st
     info.seat ? `${info.soleTrader ? legal.establishment : legal.seat}: ${info.seat}` : "",
     // Ohne Gericht steht die Nummer für sich, z. B. „HRB 12345 HB“
     info.registerCourt ? `${legal.registerCourt}: ${register}` : register,
-    info.managingDirectors.length > 0 ? `${legal.managingDirectors}: ${info.managingDirectors.join(", ")}` : "",
+    info.generalPartner ? `${legal.generalPartner}: ${generalPartnerText(info)}` : "",
+    info.managingDirectors.length > 0 ? `${info.board ? legal.board : legal.managingDirectors}: ${info.managingDirectors.join(", ")}` : "",
     info.supervisoryBoardChair ? `${legal.supervisoryBoardChair}: ${info.supervisoryBoardChair}` : "",
   ].filter(Boolean);
 }

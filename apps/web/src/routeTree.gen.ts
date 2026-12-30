@@ -35,6 +35,7 @@ import { Route as AppExporteRouteImport } from './routes/_app/exporte'
 import { Route as AppFahrtenbuchRouteImport } from './routes/_app/fahrtenbuch'
 import { Route as AppFinanzamtRouteImport } from './routes/_app/finanzamt'
 import { Route as AppFristenRouteImport } from './routes/_app/fristen'
+import { Route as AppGesellschafterRouteImport } from './routes/_app/gesellschafter'
 import { Route as AppKasseRouteImport } from './routes/_app/kasse'
 import { Route as AppKontenplanRouteImport } from './routes/_app/kontenplan'
 import { Route as AppLastschriftenRouteImport } from './routes/_app/lastschriften'
@@ -117,6 +118,9 @@ import { Route as AppEinstellungenProtokollRouteImport } from './routes/_app/ein
 import { Route as AppEinstellungenUmzugRouteImport } from './routes/_app/einstellungen_.umzug'
 import { Route as AppEinstellungenVerfahrensdokumentationRouteImport } from './routes/_app/einstellungen_.verfahrensdokumentation'
 import { Route as AppEinstellungenWebshopsRouteImport } from './routes/_app/einstellungen_.webshops'
+import { Route as AppGesellschafterKapitalRouteImport } from './routes/_app/gesellschafter_.kapital'
+import { Route as AppGesellschafterSteuernRouteImport } from './routes/_app/gesellschafter_.steuern'
+import { Route as AppGesellschafterVerteilungRouteImport } from './routes/_app/gesellschafter_.verteilung'
 import { Route as AppJahreserklaerungIndexRouteImport } from './routes/_app/jahreserklaerung/index'
 import { Route as AppJahreserklaerungJahrRouteImport } from './routes/_app/jahreserklaerung/$jahr'
 import { Route as AppKasseTageseinnahmeRouteImport } from './routes/_app/kasse_.tageseinnahme'
@@ -280,6 +284,7 @@ import { Route as ApiEingangZahlungProviderRouteImport } from './routes/api/eing
 import { Route as ApiEntwurfAngebotIdRouteImport } from './routes/api/entwurf/angebot.$id'
 import { Route as ApiEntwurfRechnungIdRouteImport } from './routes/api/entwurf/rechnung.$id'
 import { Route as ApiEntwurfStundennachweisIdRouteImport } from './routes/api/entwurf/stundennachweis.$id'
+import { Route as ApiGesellschafterFeststellungFormatRouteImport } from './routes/api/gesellschafter/feststellung.$format'
 import { Route as ApiGesendetIdPositionRouteImport } from './routes/api/gesendet/$id.$position'
 import { Route as ApiJahreserklaerungArbeitszimmerJahrRouteImport } from './routes/api/jahreserklaerung/arbeitszimmer.$jahr'
 import { Route as ApiKTokenAblehnenRouteImport } from './routes/api/k/$token.ablehnen'
@@ -439,6 +444,11 @@ const AppFinanzamtRoute = AppFinanzamtRouteImport.update({
 const AppFristenRoute = AppFristenRouteImport.update({
   id: '/fristen',
   path: '/fristen',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGesellschafterRoute = AppGesellschafterRouteImport.update({
+  id: '/gesellschafter',
+  path: '/gesellschafter',
   getParentRoute: () => AppRoute,
 } as any)
 const AppKasseRoute = AppKasseRouteImport.update({
@@ -865,6 +875,24 @@ const AppEinstellungenWebshopsRoute =
   AppEinstellungenWebshopsRouteImport.update({
     id: '/einstellungen_/webshops',
     path: '/einstellungen/webshops',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppGesellschafterKapitalRoute =
+  AppGesellschafterKapitalRouteImport.update({
+    id: '/gesellschafter_/kapital',
+    path: '/gesellschafter/kapital',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppGesellschafterSteuernRoute =
+  AppGesellschafterSteuernRouteImport.update({
+    id: '/gesellschafter_/steuern',
+    path: '/gesellschafter/steuern',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppGesellschafterVerteilungRoute =
+  AppGesellschafterVerteilungRouteImport.update({
+    id: '/gesellschafter_/verteilung',
+    path: '/gesellschafter/verteilung',
     getParentRoute: () => AppRoute,
   } as any)
 const AppJahreserklaerungIndexRoute =
@@ -1722,6 +1750,12 @@ const ApiEntwurfStundennachweisIdRoute =
     path: '/api/entwurf/stundennachweis/$id',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiGesellschafterFeststellungFormatRoute =
+  ApiGesellschafterFeststellungFormatRouteImport.update({
+    id: '/api/gesellschafter/feststellung/$format',
+    path: '/api/gesellschafter/feststellung/$format',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiGesendetIdPositionRoute = ApiGesendetIdPositionRouteImport.update({
   id: '/api/gesendet/$id/$position',
   path: '/api/gesendet/$id/$position',
@@ -1906,6 +1940,7 @@ export interface FileRoutesByFullPath {
   '/fahrtenbuch': typeof AppFahrtenbuchRoute
   '/finanzamt': typeof AppFinanzamtRoute
   '/fristen': typeof AppFristenRoute
+  '/gesellschafter': typeof AppGesellschafterRoute
   '/kasse': typeof AppKasseRoute
   '/kontenplan': typeof AppKontenplanRoute
   '/lastschriften': typeof AppLastschriftenRoute
@@ -1979,6 +2014,9 @@ export interface FileRoutesByFullPath {
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/einstellungen/webshops': typeof AppEinstellungenWebshopsRoute
+  '/gesellschafter/kapital': typeof AppGesellschafterKapitalRoute
+  '/gesellschafter/steuern': typeof AppGesellschafterSteuernRoute
+  '/gesellschafter/verteilung': typeof AppGesellschafterVerteilungRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
   '/kasse/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
@@ -2144,6 +2182,7 @@ export interface FileRoutesByFullPath {
   '/api/entwurf/angebot/$id': typeof ApiEntwurfAngebotIdRoute
   '/api/entwurf/rechnung/$id': typeof ApiEntwurfRechnungIdRoute
   '/api/entwurf/stundennachweis/$id': typeof ApiEntwurfStundennachweisIdRoute
+  '/api/gesellschafter/feststellung/$format': typeof ApiGesellschafterFeststellungFormatRoute
   '/api/gesendet/$id/$position': typeof ApiGesendetIdPositionRoute
   '/api/jahreserklaerung/arbeitszimmer/$jahr': typeof ApiJahreserklaerungArbeitszimmerJahrRoute
   '/api/k/$token/ablehnen': typeof ApiKTokenAblehnenRoute
@@ -2206,6 +2245,7 @@ export interface FileRoutesByTo {
   '/fahrtenbuch': typeof AppFahrtenbuchRoute
   '/finanzamt': typeof AppFinanzamtRoute
   '/fristen': typeof AppFristenRoute
+  '/gesellschafter': typeof AppGesellschafterRoute
   '/kasse': typeof AppKasseRoute
   '/kontenplan': typeof AppKontenplanRoute
   '/lastschriften': typeof AppLastschriftenRoute
@@ -2280,6 +2320,9 @@ export interface FileRoutesByTo {
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/einstellungen/webshops': typeof AppEinstellungenWebshopsRoute
+  '/gesellschafter/kapital': typeof AppGesellschafterKapitalRoute
+  '/gesellschafter/steuern': typeof AppGesellschafterSteuernRoute
+  '/gesellschafter/verteilung': typeof AppGesellschafterVerteilungRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
   '/kasse/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
@@ -2445,6 +2488,7 @@ export interface FileRoutesByTo {
   '/api/entwurf/angebot/$id': typeof ApiEntwurfAngebotIdRoute
   '/api/entwurf/rechnung/$id': typeof ApiEntwurfRechnungIdRoute
   '/api/entwurf/stundennachweis/$id': typeof ApiEntwurfStundennachweisIdRoute
+  '/api/gesellschafter/feststellung/$format': typeof ApiGesellschafterFeststellungFormatRoute
   '/api/gesendet/$id/$position': typeof ApiGesendetIdPositionRoute
   '/api/jahreserklaerung/arbeitszimmer/$jahr': typeof ApiJahreserklaerungArbeitszimmerJahrRoute
   '/api/k/$token/ablehnen': typeof ApiKTokenAblehnenRoute
@@ -2509,6 +2553,7 @@ export interface FileRoutesById {
   '/_app/fahrtenbuch': typeof AppFahrtenbuchRoute
   '/_app/finanzamt': typeof AppFinanzamtRoute
   '/_app/fristen': typeof AppFristenRoute
+  '/_app/gesellschafter': typeof AppGesellschafterRoute
   '/_app/kasse': typeof AppKasseRoute
   '/_app/kontenplan': typeof AppKontenplanRoute
   '/_app/lastschriften': typeof AppLastschriftenRoute
@@ -2583,6 +2628,9 @@ export interface FileRoutesById {
   '/_app/einstellungen_/umzug': typeof AppEinstellungenUmzugRoute
   '/_app/einstellungen_/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/_app/einstellungen_/webshops': typeof AppEinstellungenWebshopsRoute
+  '/_app/gesellschafter_/kapital': typeof AppGesellschafterKapitalRoute
+  '/_app/gesellschafter_/steuern': typeof AppGesellschafterSteuernRoute
+  '/_app/gesellschafter_/verteilung': typeof AppGesellschafterVerteilungRoute
   '/_app/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
   '/_app/kasse_/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/_app/kasse_/zaehlen': typeof AppKasseZaehlenRoute
@@ -2748,6 +2796,7 @@ export interface FileRoutesById {
   '/api/entwurf/angebot/$id': typeof ApiEntwurfAngebotIdRoute
   '/api/entwurf/rechnung/$id': typeof ApiEntwurfRechnungIdRoute
   '/api/entwurf/stundennachweis/$id': typeof ApiEntwurfStundennachweisIdRoute
+  '/api/gesellschafter/feststellung/$format': typeof ApiGesellschafterFeststellungFormatRoute
   '/api/gesendet/$id/$position': typeof ApiGesendetIdPositionRoute
   '/api/jahreserklaerung/arbeitszimmer/$jahr': typeof ApiJahreserklaerungArbeitszimmerJahrRoute
   '/api/k/$token/ablehnen': typeof ApiKTokenAblehnenRoute
@@ -2813,6 +2862,7 @@ export interface FileRouteTypes {
     | '/fahrtenbuch'
     | '/finanzamt'
     | '/fristen'
+    | '/gesellschafter'
     | '/kasse'
     | '/kontenplan'
     | '/lastschriften'
@@ -2886,6 +2936,9 @@ export interface FileRouteTypes {
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
     | '/einstellungen/webshops'
+    | '/gesellschafter/kapital'
+    | '/gesellschafter/steuern'
+    | '/gesellschafter/verteilung'
     | '/jahreserklaerung/$jahr'
     | '/kasse/tageseinnahme'
     | '/kasse/zaehlen'
@@ -3051,6 +3104,7 @@ export interface FileRouteTypes {
     | '/api/entwurf/angebot/$id'
     | '/api/entwurf/rechnung/$id'
     | '/api/entwurf/stundennachweis/$id'
+    | '/api/gesellschafter/feststellung/$format'
     | '/api/gesendet/$id/$position'
     | '/api/jahreserklaerung/arbeitszimmer/$jahr'
     | '/api/k/$token/ablehnen'
@@ -3113,6 +3167,7 @@ export interface FileRouteTypes {
     | '/fahrtenbuch'
     | '/finanzamt'
     | '/fristen'
+    | '/gesellschafter'
     | '/kasse'
     | '/kontenplan'
     | '/lastschriften'
@@ -3187,6 +3242,9 @@ export interface FileRouteTypes {
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
     | '/einstellungen/webshops'
+    | '/gesellschafter/kapital'
+    | '/gesellschafter/steuern'
+    | '/gesellschafter/verteilung'
     | '/jahreserklaerung/$jahr'
     | '/kasse/tageseinnahme'
     | '/kasse/zaehlen'
@@ -3352,6 +3410,7 @@ export interface FileRouteTypes {
     | '/api/entwurf/angebot/$id'
     | '/api/entwurf/rechnung/$id'
     | '/api/entwurf/stundennachweis/$id'
+    | '/api/gesellschafter/feststellung/$format'
     | '/api/gesendet/$id/$position'
     | '/api/jahreserklaerung/arbeitszimmer/$jahr'
     | '/api/k/$token/ablehnen'
@@ -3415,6 +3474,7 @@ export interface FileRouteTypes {
     | '/_app/fahrtenbuch'
     | '/_app/finanzamt'
     | '/_app/fristen'
+    | '/_app/gesellschafter'
     | '/_app/kasse'
     | '/_app/kontenplan'
     | '/_app/lastschriften'
@@ -3489,6 +3549,9 @@ export interface FileRouteTypes {
     | '/_app/einstellungen_/umzug'
     | '/_app/einstellungen_/verfahrensdokumentation'
     | '/_app/einstellungen_/webshops'
+    | '/_app/gesellschafter_/kapital'
+    | '/_app/gesellschafter_/steuern'
+    | '/_app/gesellschafter_/verteilung'
     | '/_app/jahreserklaerung/$jahr'
     | '/_app/kasse_/tageseinnahme'
     | '/_app/kasse_/zaehlen'
@@ -3654,6 +3717,7 @@ export interface FileRouteTypes {
     | '/api/entwurf/angebot/$id'
     | '/api/entwurf/rechnung/$id'
     | '/api/entwurf/stundennachweis/$id'
+    | '/api/gesellschafter/feststellung/$format'
     | '/api/gesendet/$id/$position'
     | '/api/jahreserklaerung/arbeitszimmer/$jahr'
     | '/api/k/$token/ablehnen'
@@ -3819,6 +3883,7 @@ export interface RootRouteChildren {
   ApiEntwurfAngebotIdRoute: typeof ApiEntwurfAngebotIdRoute
   ApiEntwurfRechnungIdRoute: typeof ApiEntwurfRechnungIdRoute
   ApiEntwurfStundennachweisIdRoute: typeof ApiEntwurfStundennachweisIdRoute
+  ApiGesellschafterFeststellungFormatRoute: typeof ApiGesellschafterFeststellungFormatRoute
   ApiGesendetIdPositionRoute: typeof ApiGesendetIdPositionRoute
   ApiJahreserklaerungArbeitszimmerJahrRoute: typeof ApiJahreserklaerungArbeitszimmerJahrRoute
   ApiKTokenAblehnenRoute: typeof ApiKTokenAblehnenRoute
@@ -4032,6 +4097,13 @@ declare module '@tanstack/react-router' {
       path: '/fristen'
       fullPath: '/fristen'
       preLoaderRoute: typeof AppFristenRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/gesellschafter': {
+      id: '/_app/gesellschafter'
+      path: '/gesellschafter'
+      fullPath: '/gesellschafter'
+      preLoaderRoute: typeof AppGesellschafterRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/kasse': {
@@ -4606,6 +4678,27 @@ declare module '@tanstack/react-router' {
       path: '/einstellungen/webshops'
       fullPath: '/einstellungen/webshops'
       preLoaderRoute: typeof AppEinstellungenWebshopsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/gesellschafter_/kapital': {
+      id: '/_app/gesellschafter_/kapital'
+      path: '/gesellschafter/kapital'
+      fullPath: '/gesellschafter/kapital'
+      preLoaderRoute: typeof AppGesellschafterKapitalRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/gesellschafter_/steuern': {
+      id: '/_app/gesellschafter_/steuern'
+      path: '/gesellschafter/steuern'
+      fullPath: '/gesellschafter/steuern'
+      preLoaderRoute: typeof AppGesellschafterSteuernRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/gesellschafter_/verteilung': {
+      id: '/_app/gesellschafter_/verteilung'
+      path: '/gesellschafter/verteilung'
+      fullPath: '/gesellschafter/verteilung'
+      preLoaderRoute: typeof AppGesellschafterVerteilungRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/jahreserklaerung/': {
@@ -5749,6 +5842,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiEntwurfStundennachweisIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/gesellschafter/feststellung/$format': {
+      id: '/api/gesellschafter/feststellung/$format'
+      path: '/api/gesellschafter/feststellung/$format'
+      fullPath: '/api/gesellschafter/feststellung/$format'
+      preLoaderRoute: typeof ApiGesellschafterFeststellungFormatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/gesendet/$id/$position': {
       id: '/api/gesendet/$id/$position'
       path: '/api/gesendet/$id/$position'
@@ -5970,6 +6070,7 @@ interface AppRouteChildren {
   AppFahrtenbuchRoute: typeof AppFahrtenbuchRoute
   AppFinanzamtRoute: typeof AppFinanzamtRoute
   AppFristenRoute: typeof AppFristenRoute
+  AppGesellschafterRoute: typeof AppGesellschafterRoute
   AppKasseRoute: typeof AppKasseRoute
   AppKontenplanRoute: typeof AppKontenplanRoute
   AppLastschriftenRoute: typeof AppLastschriftenRoute
@@ -6018,6 +6119,9 @@ interface AppRouteChildren {
   AppEinstellungenUmzugRoute: typeof AppEinstellungenUmzugRoute
   AppEinstellungenVerfahrensdokumentationRoute: typeof AppEinstellungenVerfahrensdokumentationRoute
   AppEinstellungenWebshopsRoute: typeof AppEinstellungenWebshopsRoute
+  AppGesellschafterKapitalRoute: typeof AppGesellschafterKapitalRoute
+  AppGesellschafterSteuernRoute: typeof AppGesellschafterSteuernRoute
+  AppGesellschafterVerteilungRoute: typeof AppGesellschafterVerteilungRoute
   AppJahreserklaerungJahrRoute: typeof AppJahreserklaerungJahrRoute
   AppKasseTageseinnahmeRoute: typeof AppKasseTageseinnahmeRoute
   AppKasseZaehlenRoute: typeof AppKasseZaehlenRoute
@@ -6117,6 +6221,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFahrtenbuchRoute: AppFahrtenbuchRoute,
   AppFinanzamtRoute: AppFinanzamtRoute,
   AppFristenRoute: AppFristenRoute,
+  AppGesellschafterRoute: AppGesellschafterRoute,
   AppKasseRoute: AppKasseRoute,
   AppKontenplanRoute: AppKontenplanRoute,
   AppLastschriftenRoute: AppLastschriftenRoute,
@@ -6166,6 +6271,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppEinstellungenVerfahrensdokumentationRoute:
     AppEinstellungenVerfahrensdokumentationRoute,
   AppEinstellungenWebshopsRoute: AppEinstellungenWebshopsRoute,
+  AppGesellschafterKapitalRoute: AppGesellschafterKapitalRoute,
+  AppGesellschafterSteuernRoute: AppGesellschafterSteuernRoute,
+  AppGesellschafterVerteilungRoute: AppGesellschafterVerteilungRoute,
   AppJahreserklaerungJahrRoute: AppJahreserklaerungJahrRoute,
   AppKasseTageseinnahmeRoute: AppKasseTageseinnahmeRoute,
   AppKasseZaehlenRoute: AppKasseZaehlenRoute,
@@ -6399,6 +6507,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiEntwurfAngebotIdRoute: ApiEntwurfAngebotIdRoute,
   ApiEntwurfRechnungIdRoute: ApiEntwurfRechnungIdRoute,
   ApiEntwurfStundennachweisIdRoute: ApiEntwurfStundennachweisIdRoute,
+  ApiGesellschafterFeststellungFormatRoute:
+    ApiGesellschafterFeststellungFormatRoute,
   ApiGesendetIdPositionRoute: ApiGesendetIdPositionRoute,
   ApiJahreserklaerungArbeitszimmerJahrRoute:
     ApiJahreserklaerungArbeitszimmerJahrRoute,

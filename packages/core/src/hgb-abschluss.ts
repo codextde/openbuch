@@ -29,7 +29,7 @@ export interface Abschluss {
   konten: Partial<Record<Posten, AbschlussKonto[]>>;
   /** Konten ohne Posten (außer 9000 mit Saldo 0) */
   nichtZugeordnet: AbschlussKonto[];
-  /** 9000 Saldenvorträge und andere Klasse-9-Konten mit Saldo: die Eröffnung ist nicht ausgeglichen */
+  /** 9000 Saldenvorträge und andere Klasse-9-Konten ohne Posten mit Saldo: die Eröffnung ist nicht ausgeglichen */
   offeneVortraege: AbschlussKonto[];
 }
 
@@ -83,7 +83,7 @@ export function abschluss(kontenrahmen: Kontenrahmen, salden: readonly Abschluss
   };
   for (const { account, saldo } of salden) {
     if (saldo === 0) continue;
-    if (account.startsWith("9")) {
+    if (account.startsWith("9") && postenOf(kontenrahmen, account) === null) {
       offeneVortraege.push({ account, saldo });
       continue;
     }

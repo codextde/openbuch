@@ -381,10 +381,11 @@ export {
   gbrPartnerSchema,
   gbrSharesSchema,
   gleicheTeileFestschreiben,
-  listGbrPartners,
-  saveGbrPartner,
-  saveGbrShares,
 } from "./gbr.ts";
+export { listGbrPartners, saveGbrPartner, saveGbrShares, schreibeGbrShares } from "./gbr.ts";
+export { einlageAm, gbrPartnerAuswahl, type Gesellschafter, gesellschafterListe, gesellschafterRolle, gesellschafterSchema } from "./gesellschafter.ts";
+export { gesellschafterSpeichern, kommanditistenPruefen, vereinbarteEinlageSpeichern } from "./gesellschafter.ts";
+export { vereinbarteEinlageLoeschen, vereinbarteEinlageSchema } from "./gesellschafter.ts";
 export { archiviereZahlungsbedingung, belegbedingung, kontakteJeBedingung, listZahlungsbedingungen } from "./zahlungsbedingungen.ts";
 export { korrekturFormat } from "./openbuch/korrektur-format.ts";
 export { bedingungFuerKunden, firmenPreisart, setzeFirmenPreisart, setzeStandardbedingung, speichereZahlungsbedingung } from "./zahlungsbedingungen.ts";

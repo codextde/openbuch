@@ -1,4 +1,4 @@
-import { isEinzelunternehmen, kalenderjahr, kalenderjahrZeitraum, wirtschaftsjahrZu } from "@haben/core";
+import { isPersonengesellschaft, isEinzelunternehmen, kalenderjahr, kalenderjahrZeitraum, wirtschaftsjahrZu } from "@haben/core";
 import {
   abgabefrist,
   dauerfristActive,
@@ -194,7 +194,7 @@ export function erklaerungFristen(c: Kontext, sentAnnual: { form: string; year: 
     const gewinn = year >= erstesWirtschaftsjahr;
     const forms = [
       ...(ust ? (["ust"] as const) : []),
-      ...(gewinn && c.company.rechtsform === "gbr" && c.company.einkunftsart === "gewerbe" ? (["gewst"] as const) : []),
+      ...(gewinn && isPersonengesellschaft(c.company.rechtsform) && c.company.einkunftsart === "gewerbe" ? (["gewst"] as const) : []),
       ...(gewinn && kapitalgesellschaft ? (["kst", "gewst"] as const) : []),
       ...(!gewinn ? [] : bilanz ? (["ebilanz"] as const) : (["euer"] as const)),
     ];

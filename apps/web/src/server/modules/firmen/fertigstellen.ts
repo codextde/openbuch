@@ -1,3 +1,4 @@
+import { einkunftsartVorgabe } from "@haben/core";
 import { and, eq, isNull } from "drizzle-orm";
 import { FIRMENFARBEN, firmenAngabenSchema } from "../../../openbuch/firmen/angaben.ts";
 import { withActor } from "../../db/actor.ts";
@@ -39,7 +40,11 @@ async function fertigstellen(firma: Firma): Promise<void> {
     await withActor(person.id, async (tx) => {
       await loadCompany(tx);
       const { name, rechtsform, kontenrahmen, farbe } = angaben;
-      await tx.update(schema.company).set({ name, rechtsform, kontenrahmen, navColor: farbe, updatedAt: new Date() }).where(eq(schema.company.id, 1));
+      const einkunftsart = einkunftsartVorgabe(rechtsform);
+      await tx
+        .update(schema.company)
+        .set({ name, rechtsform, einkunftsart, kontenrahmen, navColor: farbe, updatedAt: new Date() })
+        .where(eq(schema.company.id, 1));
       // Der Name steht schon, die übrigen Fragen der Einrichtung bleiben als Aufgabe auf der Übersicht
       await setEinrichtung(tx, { offen: ["kleinunternehmer"] });
       if (vorlage && (await schonAngelegt(tx)).length === 0) await vorlageUebernehmen(tx, vorlage);

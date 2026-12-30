@@ -22,7 +22,7 @@ describe.skipIf(!testDatabaseUrl)("Gewinnermittlung: Datengrenzen (#418)", () =>
     [2027, "unbekannt", "einzelunternehmen"],
     [1999, "wechsel", "einzelunternehmen"],
     [2101, "direkt", "einzelunternehmen"],
-    [2027, "direkt", "gbr"],
+    [2027, "direkt", "eg"],
     [2027, "wechsel", "gmbh"],
   ])("weist unvollständige oder unzulässige Einstellung %s/%s/%s ab", async (jahr, einstieg, rechtsform) => {
     await expect(sql`update company set bilanz_ab_jahr=${jahr}, bilanz_einstieg=${einstieg}, rechtsform=${rechtsform} where id=1`).rejects.toThrow(

@@ -225,6 +225,8 @@ export const DURCHLAEUFE = {
   mahnlauf: 181,
   // E-Mails, die wirklich hinausgehen: nur dieser Server meldet sich am nachgebauten Google auf POSTFACH_PORT an
   mailversand: 182,
+  // KG vom Kapital bis zur Feststellung: Die Rechtsform steht vor der ersten Buchung fest, deshalb eigene Firma
+  gesellschaften: 173,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

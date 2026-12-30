@@ -5,6 +5,7 @@ type Steuer = Gewerbesteuer & {
   gewinn: number;
   /** Nur in der GbR (#2541) */
   sonderergebnis?: number;
+  ergaenzung?: number;
   erklaerungsgruende: GewstErklaerungsgrund[];
 };
 
@@ -38,6 +39,7 @@ export function Werteblatt({
         <tbody>
           {row(gewinnLaut, s.gewinn)}
           {Boolean(s.sonderergebnis) && row("+ Sonderergebnis der Gesellschafter (Sonderbetrieb)", s.sonderergebnis ?? 0)}
+          {Boolean(s.ergaenzung) && row("+ Ergebnis der Ergänzungsbilanzen (§ 7 Satz 1 GewStG)", s.ergaenzung ?? 0)}
           {s.hinzurechnungen.map((z) =>
             row(
               `${z.text}: ${formatEuro(z.brutto)}${z.ohneSonderverguetungen ? ` (ohne ${formatEuro(z.ohneSonderverguetungen)} Sondervergütung)` : ""}, davon`,
