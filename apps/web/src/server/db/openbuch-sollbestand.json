@@ -8,6 +8,48 @@
     ],
     "dazu": [
       {
+        "table": "public.allocations",
+        "name": "allocations_openbuch_beleg",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER allocations_openbuch_beleg AFTER INSERT ON public.allocations FOR EACH ROW WHEN ((new.document_id IS NOT NULL)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('beleg.zahlung', 'document_id')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.annual_submissions",
+        "name": "annual_submissions_openbuch_gesendet",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER annual_submissions_openbuch_gesendet AFTER INSERT ON public.annual_submissions FOR EACH ROW WHEN (((new.kind = 'send'::text) AND new.ok)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('elster.gesendet')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.articles",
+        "name": "articles_openbuch_angelegt",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER articles_openbuch_angelegt AFTER INSERT ON public.articles FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('artikel.angelegt')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.articles",
+        "name": "articles_openbuch_archiviert",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER articles_openbuch_archiviert AFTER UPDATE ON public.articles FOR EACH ROW WHEN (((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL))) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('artikel.archiviert')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.articles",
+        "name": "articles_openbuch_geaendert",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER articles_openbuch_geaendert AFTER UPDATE ON public.articles FOR EACH ROW WHEN (((new.created_at < now()) AND (old.* IS DISTINCT FROM new.*) AND (NOT ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL))))) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('artikel.geaendert')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.articles",
+        "name": "articles_openbuch_geloescht",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER articles_openbuch_geloescht AFTER DELETE ON public.articles FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('artikel.geloescht')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
         "table": "public.articles",
         "name": "openbuch_articles_price",
         "enabled": "O",
@@ -22,6 +64,20 @@
         "function": "public.haben_openbuch_ruecknahme_bleibt()"
       },
       {
+        "table": "public.bank_transactions",
+        "name": "bank_transactions_openbuch_neu",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER bank_transactions_openbuch_neu AFTER INSERT ON public.bank_transactions FOR EACH ROW WHEN ((new.booking_date > (CURRENT_DATE - 30))) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('bank.umsatz_neu')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.cash_entries",
+        "name": "cash_entries_openbuch_beleg",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER cash_entries_openbuch_beleg AFTER INSERT ON public.cash_entries FOR EACH ROW WHEN ((new.document_id IS NOT NULL)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('beleg.zahlung', 'document_id')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
         "table": "public.company",
         "name": "openbuch_company_payment_term",
         "enabled": "O",
@@ -30,10 +86,185 @@
       },
       {
         "table": "public.contacts",
+        "name": "contacts_openbuch_geloescht",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER contacts_openbuch_geloescht AFTER DELETE ON public.contacts FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('kontakt.geloescht')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.contacts",
         "name": "openbuch_contacts_payment_term",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_contacts_payment_term BEFORE INSERT OR UPDATE ON public.contacts FOR EACH ROW WHEN ((new.payment_term_id IS NOT NULL)) EXECUTE FUNCTION public.haben_openbuch_contact_payment_term()",
         "function": "public.haben_openbuch_contact_payment_term()"
+      },
+      {
+        "table": "public.delivery_note_cancellations",
+        "name": "delivery_note_cancellations_openbuch_lieferstand",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER delivery_note_cancellations_openbuch_lieferstand AFTER INSERT ON public.delivery_note_cancellations FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_lieferstorno()",
+        "function": "public.haben_openbuch_webhook_lieferstorno()"
+      },
+      {
+        "table": "public.delivery_note_cancellations",
+        "name": "delivery_note_cancellations_openbuch_storniert",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER delivery_note_cancellations_openbuch_storniert AFTER INSERT ON public.delivery_note_cancellations FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('lieferschein.storniert', 'delivery_note_id')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.delivery_note_drafts",
+        "name": "delivery_note_drafts_openbuch_angelegt",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER delivery_note_drafts_openbuch_angelegt AFTER INSERT ON public.delivery_note_drafts FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('lieferschein.angelegt')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.delivery_note_drafts",
+        "name": "delivery_note_drafts_openbuch_geaendert",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER delivery_note_drafts_openbuch_geaendert AFTER UPDATE ON public.delivery_note_drafts FOR EACH ROW WHEN (((new.created_at < now()) AND (old.* IS DISTINCT FROM new.*))) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('lieferschein.geaendert')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.delivery_note_drafts",
+        "name": "delivery_note_drafts_openbuch_geloescht",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER delivery_note_drafts_openbuch_geloescht AFTER DELETE ON public.delivery_note_drafts FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('lieferschein.geloescht')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.delivery_notes",
+        "name": "delivery_notes_openbuch_entwurf",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER delivery_notes_openbuch_entwurf AFTER INSERT ON public.delivery_notes FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_verwerfen('lieferschein.angelegt', 'lieferschein.geaendert', 'lieferschein.geloescht')",
+        "function": "public.haben_openbuch_webhook_verwerfen()"
+      },
+      {
+        "table": "public.delivery_notes",
+        "name": "delivery_notes_openbuch_festgeschrieben",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER delivery_notes_openbuch_festgeschrieben AFTER INSERT ON public.delivery_notes FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('lieferschein.festgeschrieben')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.delivery_notes",
+        "name": "delivery_notes_openbuch_lieferstand",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER delivery_notes_openbuch_lieferstand AFTER INSERT ON public.delivery_notes FOR EACH ROW WHEN ((new.order_confirmation_id IS NOT NULL)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('auftragsbestaetigung.geaendert', 'order_confirmation_id')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.document_cancellations",
+        "name": "document_cancellations_openbuch_storniert",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER document_cancellations_openbuch_storniert AFTER INSERT ON public.document_cancellations FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('beleg.storniert', 'document_id')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.documents",
+        "name": "documents_openbuch_geaendert",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER documents_openbuch_geaendert AFTER UPDATE ON public.documents FOR EACH ROW WHEN (((old.status <> 'gebucht'::public.document_status) AND (new.status <> 'gebucht'::public.document_status) AND (new.uploaded_at < now()) AND (new.extraction_status <> ALL (ARRAY['wartet'::public.extraction_status, 'laeuft'::public.extraction_status])) AND (old.* IS DISTINCT FROM new.*))) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('beleg.geaendert')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.documents",
+        "name": "documents_openbuch_gebucht",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER documents_openbuch_gebucht AFTER UPDATE ON public.documents FOR EACH ROW WHEN (((old.status <> 'gebucht'::public.document_status) AND (new.status = 'gebucht'::public.document_status))) EXECUTE FUNCTION public.haben_openbuch_webhook_verwerfen('beleg.geaendert')",
+        "function": "public.haben_openbuch_webhook_verwerfen()"
+      },
+      {
+        "table": "public.documents",
+        "name": "documents_openbuch_geloescht",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER documents_openbuch_geloescht AFTER DELETE ON public.documents FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('beleg.geloescht')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.dunnings",
+        "name": "dunnings_openbuch_erstellt",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER dunnings_openbuch_erstellt AFTER INSERT ON public.dunnings FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('mahnung.erstellt', 'invoice_id')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.elster_messages",
+        "name": "elster_messages_openbuch_gesendet",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER elster_messages_openbuch_gesendet AFTER INSERT ON public.elster_messages FOR EACH ROW WHEN (((new.kind = 'send'::text) AND new.ok)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('elster.gesendet')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.installment_plans",
+        "name": "installment_plans_openbuch_geaendert",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER installment_plans_openbuch_geaendert BEFORE UPDATE ON public.installment_plans FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ratenzahlung_geaendert()",
+        "function": "public.haben_openbuch_ratenzahlung_geaendert()"
+      },
+      {
+        "table": "public.invoices",
+        "name": "invoices_openbuch_angelegt",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER invoices_openbuch_angelegt AFTER INSERT ON public.invoices FOR EACH ROW WHEN ((new.status = 'draft'::public.invoice_status)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('rechnung.angelegt')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.invoices",
+        "name": "invoices_openbuch_festgeschrieben",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER invoices_openbuch_festgeschrieben AFTER UPDATE ON public.invoices FOR EACH ROW WHEN (((old.status = 'draft'::public.invoice_status) AND (new.status = 'final'::public.invoice_status))) EXECUTE FUNCTION public.haben_openbuch_webhook_verwerfen('rechnung.angelegt', 'rechnung.geaendert')",
+        "function": "public.haben_openbuch_webhook_verwerfen()"
+      },
+      {
+        "table": "public.invoices",
+        "name": "invoices_openbuch_geaendert",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER invoices_openbuch_geaendert AFTER UPDATE ON public.invoices FOR EACH ROW WHEN (((old.status = 'draft'::public.invoice_status) AND (new.status = 'draft'::public.invoice_status) AND (new.created_at < now()) AND (old.* IS DISTINCT FROM new.*))) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('rechnung.geaendert')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.invoices",
+        "name": "invoices_openbuch_geloescht",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER invoices_openbuch_geloescht AFTER DELETE ON public.invoices FOR EACH ROW WHEN ((old.status = 'draft'::public.invoice_status)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('rechnung.geloescht')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.kapest_submissions",
+        "name": "kapest_submissions_openbuch_gesendet",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER kapest_submissions_openbuch_gesendet AFTER INSERT ON public.kapest_submissions FOR EACH ROW WHEN (((new.kind = 'send'::text) AND new.ok)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('elster.gesendet')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.lsta_submissions",
+        "name": "lsta_submissions_openbuch_gesendet",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER lsta_submissions_openbuch_gesendet AFTER INSERT ON public.lsta_submissions FOR EACH ROW WHEN (((new.kind = 'send'::text) AND new.ok)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('elster.lohn_gesendet')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.lstb_submissions",
+        "name": "lstb_submissions_openbuch_gesendet",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER lstb_submissions_openbuch_gesendet AFTER INSERT ON public.lstb_submissions FOR EACH ROW WHEN (((new.kind = 'send'::text) AND new.ok)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('elster.lohn_gesendet')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.openbuch_auftrag_entwuerfe",
+        "name": "openbuch_auftrag_entwuerfe_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_auftrag_entwuerfe_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_auftrag_entwuerfe FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_auftrag_entwuerfe",
+        "name": "openbuch_auftrag_entwuerfe_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_auftrag_entwuerfe_no_truncate BEFORE TRUNCATE ON public.openbuch_auftrag_entwuerfe FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
       },
       {
         "table": "public.openbuch_austausch_dateien",
@@ -47,6 +278,20 @@
         "name": "openbuch_austausch_dateien_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_austausch_dateien_truncate BEFORE TRUNCATE ON public.openbuch_austausch_dateien FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_auszugabrufe",
+        "name": "openbuch_auszugabrufe_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_auszugabrufe_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_auszugabrufe FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_auszugabrufe",
+        "name": "openbuch_auszugabrufe_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_auszugabrufe_no_truncate BEFORE TRUNCATE ON public.openbuch_auszugabrufe FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -400,6 +645,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_fints_zugaenge",
+        "name": "openbuch_fints_zugaenge_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_fints_zugaenge_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_fints_zugaenge FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_fints_zugaenge",
+        "name": "openbuch_fints_zugaenge_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_fints_zugaenge_no_truncate BEFORE TRUNCATE ON public.openbuch_fints_zugaenge FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_firmen",
         "name": "openbuch_firmen_audit",
         "enabled": "O",
@@ -425,6 +684,20 @@
         "name": "openbuch_firmen_zugaenge_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_firmen_zugaenge_truncate BEFORE TRUNCATE ON public.openbuch_firmen_zugaenge FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_iban_sperren",
+        "name": "openbuch_iban_sperren_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_iban_sperren_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_iban_sperren FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_iban_sperren",
+        "name": "openbuch_iban_sperren_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_iban_sperren_no_truncate BEFORE TRUNCATE ON public.openbuch_iban_sperren FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -572,6 +845,20 @@
         "name": "openbuch_kontakt_aliase_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_kontakt_aliase_no_truncate BEFORE TRUNCATE ON public.openbuch_kontakt_aliase FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_kontakt_vorschlaege",
+        "name": "openbuch_kontakt_vorschlaege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kontakt_vorschlaege_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_kontakt_vorschlaege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_kontakt_vorschlaege",
+        "name": "openbuch_kontakt_vorschlaege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kontakt_vorschlaege_no_truncate BEFORE TRUNCATE ON public.openbuch_kontakt_vorschlaege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -1233,6 +1520,62 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_sicherheitsmeldungen",
+        "name": "openbuch_sicherheitsmeldungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_sicherheitsmeldungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_sicherheitsmeldungen",
+        "name": "openbuch_sicherheitsmeldungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_audit AFTER INSERT ON public.openbuch_sicherheitsmeldungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_sicherheitsmeldungen",
+        "name": "openbuch_sicherheitsmeldungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_no_truncate BEFORE TRUNCATE ON public.openbuch_sicherheitsmeldungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_sicherheitsmeldungen_gelesen",
+        "name": "openbuch_sicherheitsmeldungen_gelesen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_gelesen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_sicherheitsmeldungen_gelesen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_sicherheitsmeldungen_gelesen",
+        "name": "openbuch_sicherheitsmeldungen_gelesen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_gelesen_audit AFTER INSERT ON public.openbuch_sicherheitsmeldungen_gelesen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_sicherheitsmeldungen_gelesen",
+        "name": "openbuch_sicherheitsmeldungen_gelesen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_gelesen_no_truncate BEFORE TRUNCATE ON public.openbuch_sicherheitsmeldungen_gelesen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_steuerwege",
+        "name": "openbuch_steuerwege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_steuerwege_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_steuerwege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_steuerwege",
+        "name": "openbuch_steuerwege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_steuerwege_no_truncate BEFORE TRUNCATE ON public.openbuch_steuerwege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_stornogruende",
         "name": "openbuch_stornogruende_append_only",
         "enabled": "O",
@@ -1331,6 +1674,83 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_ueberweisung_posten",
+        "name": "openbuch_ueberweisung_posten_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisung_posten_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ueberweisung_posten FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ueberweisung_posten",
+        "name": "openbuch_ueberweisung_posten_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisung_posten_audit AFTER INSERT ON public.openbuch_ueberweisung_posten FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ueberweisung_posten",
+        "name": "openbuch_ueberweisung_posten_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisung_posten_no_truncate BEFORE TRUNCATE ON public.openbuch_ueberweisung_posten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ueberweisung_vermerke",
+        "name": "openbuch_ueberweisung_vermerke_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisung_vermerke_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ueberweisung_vermerke FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ueberweisung_vermerke",
+        "name": "openbuch_ueberweisung_vermerke_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisung_vermerke_audit AFTER INSERT ON public.openbuch_ueberweisung_vermerke FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ueberweisung_vermerke",
+        "name": "openbuch_ueberweisung_vermerke_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisung_vermerke_no_truncate BEFORE TRUNCATE ON public.openbuch_ueberweisung_vermerke FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ueberweisungen",
+        "name": "openbuch_ueberweisungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_ueberweisungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ueberweisungen",
+        "name": "openbuch_ueberweisungen_erzeugt",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisungen_erzeugt BEFORE DELETE OR UPDATE ON public.openbuch_ueberweisungen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_erzeugte_ueberweisung()",
+        "function": "public.haben_openbuch_erzeugte_ueberweisung()"
+      },
+      {
+        "table": "public.openbuch_ueberweisungen",
+        "name": "openbuch_ueberweisungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisungen_no_truncate BEFORE TRUNCATE ON public.openbuch_ueberweisungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ueberweisungsvorlagen",
+        "name": "openbuch_ueberweisungsvorlagen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisungsvorlagen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_ueberweisungsvorlagen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ueberweisungsvorlagen",
+        "name": "openbuch_ueberweisungsvorlagen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisungsvorlagen_no_truncate BEFORE TRUNCATE ON public.openbuch_ueberweisungsvorlagen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_umsatz_ausgeblendet",
         "name": "openbuch_umsatz_ausgeblendet_append_only",
         "enabled": "O",
@@ -1349,6 +1769,62 @@
         "name": "openbuch_umsatz_ausgeblendet_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_umsatz_ausgeblendet_no_truncate BEFORE TRUNCATE ON public.openbuch_umsatz_ausgeblendet FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_upload_links",
+        "name": "openbuch_upload_links_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_upload_links_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_upload_links FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_upload_links",
+        "name": "openbuch_upload_links_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_upload_links_no_truncate BEFORE TRUNCATE ON public.openbuch_upload_links FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ust_aenderung_vermerke",
+        "name": "openbuch_ust_aenderung_vermerke_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_aenderung_vermerke_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ust_aenderung_vermerke FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ust_aenderung_vermerke",
+        "name": "openbuch_ust_aenderung_vermerke_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_aenderung_vermerke_audit AFTER INSERT ON public.openbuch_ust_aenderung_vermerke FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ust_aenderung_vermerke",
+        "name": "openbuch_ust_aenderung_vermerke_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_aenderung_vermerke_no_truncate BEFORE TRUNCATE ON public.openbuch_ust_aenderung_vermerke FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ust_ersetzt",
+        "name": "openbuch_ust_ersetzt_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_ersetzt_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ust_ersetzt FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ust_ersetzt",
+        "name": "openbuch_ust_ersetzt_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_ersetzt_audit AFTER INSERT ON public.openbuch_ust_ersetzt FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ust_ersetzt",
+        "name": "openbuch_ust_ersetzt_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_ersetzt_no_truncate BEFORE TRUNCATE ON public.openbuch_ust_ersetzt FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -1377,6 +1853,104 @@
         "name": "openbuch_vorschlag_abgelehnt_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_vorschlag_abgelehnt_no_truncate BEFORE TRUNCATE ON public.openbuch_vorschlag_abgelehnt FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_zahlung_erledigt",
+        "name": "openbuch_zahlung_erledigt_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlung_erledigt_append_only BEFORE DELETE OR UPDATE ON public.openbuch_zahlung_erledigt FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_zahlung_erledigt",
+        "name": "openbuch_zahlung_erledigt_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlung_erledigt_audit AFTER INSERT ON public.openbuch_zahlung_erledigt FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_zahlung_erledigt",
+        "name": "openbuch_zahlung_erledigt_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlung_erledigt_no_truncate BEFORE TRUNCATE ON public.openbuch_zahlung_erledigt FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_zahlungsauftraege",
+        "name": "openbuch_zahlungsauftraege_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsauftraege_append_only BEFORE DELETE OR UPDATE ON public.openbuch_zahlungsauftraege FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_zahlungsauftraege",
+        "name": "openbuch_zahlungsauftraege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsauftraege_audit AFTER INSERT ON public.openbuch_zahlungsauftraege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_zahlungsauftraege",
+        "name": "openbuch_zahlungsauftraege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsauftraege_no_truncate BEFORE TRUNCATE ON public.openbuch_zahlungsauftraege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_zahlungsauftrag_schritte",
+        "name": "openbuch_zahlungsauftrag_schritte_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsauftrag_schritte_append_only BEFORE DELETE OR UPDATE ON public.openbuch_zahlungsauftrag_schritte FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_zahlungsauftrag_schritte",
+        "name": "openbuch_zahlungsauftrag_schritte_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsauftrag_schritte_audit AFTER INSERT ON public.openbuch_zahlungsauftrag_schritte FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_zahlungsauftrag_schritte",
+        "name": "openbuch_zahlungsauftrag_schritte_folge",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsauftrag_schritte_folge BEFORE INSERT ON public.openbuch_zahlungsauftrag_schritte FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_auftrag_schritt()",
+        "function": "public.haben_openbuch_auftrag_schritt()"
+      },
+      {
+        "table": "public.openbuch_zahlungsauftrag_schritte",
+        "name": "openbuch_zahlungsauftrag_schritte_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsauftrag_schritte_no_truncate BEFORE TRUNCATE ON public.openbuch_zahlungsauftrag_schritte FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_zahlungskonten",
+        "name": "openbuch_zahlungskonten_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungskonten_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_zahlungskonten FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_zahlungskonten",
+        "name": "openbuch_zahlungskonten_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungskonten_no_truncate BEFORE TRUNCATE ON public.openbuch_zahlungskonten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_zahlungsverkehr",
+        "name": "openbuch_zahlungsverkehr_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsverkehr_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_zahlungsverkehr FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_zahlungsverkehr",
+        "name": "openbuch_zahlungsverkehr_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsverkehr_no_truncate BEFORE TRUNCATE ON public.openbuch_zahlungsverkehr FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -1422,11 +1996,81 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.order_confirmations",
+        "name": "order_confirmations_openbuch_festgeschrieben",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER order_confirmations_openbuch_festgeschrieben AFTER INSERT ON public.order_confirmations FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('auftragsbestaetigung.festgeschrieben')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
         "table": "public.passkey",
         "name": "passkey_openbuch_audit",
         "enabled": "O",
         "definition": "CREATE TRIGGER passkey_openbuch_audit AFTER INSERT OR DELETE ON public.passkey FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
         "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.quotes",
+        "name": "quotes_openbuch_angelegt",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER quotes_openbuch_angelegt AFTER INSERT ON public.quotes FOR EACH ROW WHEN ((new.status = 'draft'::public.invoice_status)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('angebot.angelegt')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.quotes",
+        "name": "quotes_openbuch_festgeschrieben",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER quotes_openbuch_festgeschrieben AFTER UPDATE ON public.quotes FOR EACH ROW WHEN (((old.status = 'draft'::public.invoice_status) AND (new.status = 'final'::public.invoice_status))) EXECUTE FUNCTION public.haben_openbuch_webhook_verwerfen('angebot.angelegt', 'angebot.geaendert')",
+        "function": "public.haben_openbuch_webhook_verwerfen()"
+      },
+      {
+        "table": "public.quotes",
+        "name": "quotes_openbuch_geaendert",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER quotes_openbuch_geaendert AFTER UPDATE ON public.quotes FOR EACH ROW WHEN (((old.status = 'draft'::public.invoice_status) AND (new.status = 'draft'::public.invoice_status) AND (new.created_at < now()) AND (old.* IS DISTINCT FROM new.*))) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('angebot.geaendert')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.quotes",
+        "name": "quotes_openbuch_geloescht",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER quotes_openbuch_geloescht AFTER DELETE ON public.quotes FOR EACH ROW WHEN ((old.status = 'draft'::public.invoice_status)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('angebot.geloescht')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.recurring_invoices",
+        "name": "recurring_invoices_openbuch_angelegt",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER recurring_invoices_openbuch_angelegt AFTER INSERT ON public.recurring_invoices FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('vorlage.angelegt')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.recurring_invoices",
+        "name": "recurring_invoices_openbuch_fehlgeschlagen",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER recurring_invoices_openbuch_fehlgeschlagen AFTER UPDATE ON public.recurring_invoices FOR EACH ROW WHEN (((old.last_error IS NULL) AND (new.last_error IS NOT NULL))) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('vorlage.fehlgeschlagen')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.recurring_invoices",
+        "name": "recurring_invoices_openbuch_geaendert",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER recurring_invoices_openbuch_geaendert AFTER UPDATE ON public.recurring_invoices FOR EACH ROW WHEN (((new.created_at < now()) AND (NOT (old.last_run_at IS DISTINCT FROM new.last_run_at)) AND (old.* IS DISTINCT FROM new.*))) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('vorlage.geaendert')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.recurring_invoices",
+        "name": "recurring_invoices_openbuch_geloescht",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER recurring_invoices_openbuch_geloescht AFTER DELETE ON public.recurring_invoices FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('vorlage.geloescht')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.token_events",
+        "name": "token_events_openbuch_widerrufen",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER token_events_openbuch_widerrufen AFTER INSERT ON public.token_events FOR EACH ROW WHEN (((new.kind = 'api'::text) AND (new.action ~~ 'widerrufen%'::text))) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('token.widerrufen', 'token_id')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
       },
       {
         "table": "public.\"user\"",
@@ -1441,6 +2085,41 @@
         "enabled": "O",
         "definition": "CREATE TRIGGER user_role_fixed BEFORE UPDATE ON public.\"user\" FOR EACH ROW WHEN ((NOT COALESCE(((old.role = ANY (ARRAY['steuerberatung'::text, 'vertrieb'::text, 'mitarbeiter'::text])) AND (new.role = ANY (ARRAY['steuerberatung'::text, 'vertrieb'::text, 'mitarbeiter'::text]))), false))) EXECUTE FUNCTION public.haben_user_role_fixed()",
         "function": "public.haben_user_role_fixed()"
+      },
+      {
+        "table": "public.vat_extension_submissions",
+        "name": "vat_extension_submissions_openbuch_gesendet",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER vat_extension_submissions_openbuch_gesendet AFTER INSERT ON public.vat_extension_submissions FOR EACH ROW WHEN (((new.kind = 'send'::text) AND new.ok)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('elster.gesendet')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.vat_return_submissions",
+        "name": "vat_return_submissions_openbuch_gesendet",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER vat_return_submissions_openbuch_gesendet AFTER INSERT ON public.vat_return_submissions FOR EACH ROW WHEN (((new.kind = 'send'::text) AND new.ok)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('elster.gesendet')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.write_offs",
+        "name": "write_offs_openbuch_ausgebucht",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER write_offs_openbuch_ausgebucht AFTER INSERT ON public.write_offs FOR EACH ROW WHEN (((new.kind = 'forderungsausfall'::text) AND (new.invoice_id IS NOT NULL) AND (new.reverses_id IS NULL))) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('rechnung.ausgebucht', 'invoice_id')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.write_offs",
+        "name": "write_offs_openbuch_beleg",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER write_offs_openbuch_beleg AFTER INSERT ON public.write_offs FOR EACH ROW WHEN ((new.document_id IS NOT NULL)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('beleg.zahlung', 'document_id')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.zm_submissions",
+        "name": "zm_submissions_openbuch_gesendet",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER zm_submissions_openbuch_gesendet AFTER INSERT ON public.zm_submissions FOR EACH ROW WHEN (((new.kind = 'send'::text) AND new.ok)) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('elster.gesendet')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
       }
     ]
   },
@@ -1452,8 +2131,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "c6a1f37bbb87c391255fd39331a2dca8f8dcda8a268c60006e8d64bd50685cfc",
-        "definitionHash": "d8eb5b99f2230637164a95d611f3fa8c37452e4d3e6c58813f9cf7473b992412"
+        "sourceHash": "ead239eeb19cca3ebea4f03f0819bfdf035d8206eecf80a6c6b96dbd251aca53",
+        "definitionHash": "43cd3abc9bcb669e65cfd2f48e52a15d26c7b69645bd4ba1b567276c278ac011"
       },
       {
         "name": "public.haben_check_payslip()",
@@ -1470,6 +2149,14 @@
         "securityDefiner": false,
         "sourceHash": "0353eb0503fbc6d858c6aaebd50915c8df1665da0f98ea06ae583591b2018de3",
         "definitionHash": "1195a140a864f1963c68e531a1364be0d13cfbd45cca85704921c0e235565f20"
+      },
+      {
+        "name": "public.haben_openbuch_auftrag_schritt()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "673512dff3d3b466d174f4e88171347e5e09a703db3f6bce14be43dea7b318a1",
+        "definitionHash": "af6f6ed041c26873a086fa00f031d9217a250da9c585a71dc80f215ce85d5db0"
       },
       {
         "name": "public.haben_openbuch_beleg_dateien_schutz()",
@@ -1510,6 +2197,14 @@
         "securityDefiner": false,
         "sourceHash": "0051048866c5fae804629cb2add70eb0ca1c56c833dbd169dd03c2fe37c4342f",
         "definitionHash": "df5d9d30a2952f56e751005ac9ba36b32e17299947b13d812c4d2ffa26ff6291"
+      },
+      {
+        "name": "public.haben_openbuch_erzeugte_ueberweisung()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "0ad5cf105b7b8e0b8f62fa61597576f533d9b06096757295758fb214b3580633",
+        "definitionHash": "3b80ef4fbb486203ad044b34a5b603a1552eb07b33750ad0c81d4b7a9c573e9a"
       },
       {
         "name": "public.haben_openbuch_invoice_extra_guard()",
@@ -1568,6 +2263,14 @@
         "definitionHash": "b43318a49d757cc4c9b353ee928822f8257147a32b086a1d42dfebd888845939"
       },
       {
+        "name": "public.haben_openbuch_ratenzahlung_geaendert()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "5ab63860bd3299ce028b65aa3db9470fb7418e617b271ae8ed117b2da93c9d59",
+        "definitionHash": "bcfb167e6c939e2fa6a6dfe99390495f191725e12bba2811164b888897d719e4"
+      },
+      {
         "name": "public.haben_openbuch_rechte_rolle()",
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
@@ -1590,6 +2293,38 @@
         "securityDefiner": false,
         "sourceHash": "ae403a2da0e9f0fc906853c282e38eee206f0b0d725c7e5f4d733f8defd099d9",
         "definitionHash": "0b4ec37f03996433b267750e6dbdbfafaf9d0c1c5c4c295a62d1474fc0adac20"
+      },
+      {
+        "name": "public.haben_openbuch_ust_ersetzt(anmeldung uuid)",
+        "config": ["search_path=public, pg_temp"],
+        "language": "sql",
+        "securityDefiner": false,
+        "sourceHash": "d1d6bb2b5bfb8ae11d5186eb22eaa348e8f25158f03a205cb25cddcc76d378d9",
+        "definitionHash": "22c11a6f3add0f63900562c428c42e4c2444750030bc53dff680c448ef52186b"
+      },
+      {
+        "name": "public.haben_openbuch_webhook_lieferstorno()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "e7592fc995160584e7d7ca3294a568d783ad43e50e33e26a334a92096919dc17",
+        "definitionHash": "26a108defb62c2958352f62904730bb1eb63aa448f1589a1d008e1520f80530d"
+      },
+      {
+        "name": "public.haben_openbuch_webhook_verwerfen()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "fae64c3089658c88a71c8d663aa89f259a17f672fb0ec684fff3e331de7b730c",
+        "definitionHash": "05318955d03597d87d55ac3fc489fd0ed97b630e8851c1d1d967217c3ca781af"
+      },
+      {
+        "name": "public.haben_openbuch_webhook_vormerken()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "8801123589112e9eb66e6024ebe30d88df4d89ae7095bc1e5dec4c3a4e367ddb",
+        "definitionHash": "fd15bd0b88813ebeabfaa133362e6afd4b8715d9e83ee1ede6d7e7b6ccff06ea"
       }
     ]
   },

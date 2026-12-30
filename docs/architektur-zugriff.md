@@ -63,6 +63,8 @@ Der Endpunkt ist zustandslos (Streamable HTTP mit JSON-Antworten, nur POST): `au
 
 - Die lesenden Werkzeuge (`MCP_TOOLS` in `tools.ts`, Gruppen in den Dateien daneben) rufen nur die `index.ts` der Module auf und laufen in `runReadOnly`.
 - Die schreibenden für Entwürfe (`ENTWURF_TOOLS` in `server/modules/api/ki-entwuerfe.ts`, Recht `haben:entwuerfe`) rufen die Handler der REST-API auf. Weil das Modul `api` über `mcp` steht, übergibt sie die Route; ohne sie liest der Endpunkt nur.
+- Kontakte, Artikel, Aufträge und Belege (`KI_TOOLS` in `server/modules/api/openbuch/ki-tools.ts`, je ein Recht `haben:…`) gehen denselben Weg über `rufe` in `ki-aufruf.ts`. Vorbereitete Auftragsbestätigungen liegen in `openbuch_auftrag_entwuerfe`, beim Festschreiben bekommt die Bestätigung deren ID.
+- Der Link zum Hochladen (`openbuch/upload-links.ts`, Seite `/hochladen`) trägt sein Token hinter dem `#`. Es ist die ID mit einem HMAC aus `BETTER_AUTH_SECRET`; gespeichert wird es nicht, und ohne echtes Token fragt der Endpunkt die Datenbank nicht.
 - Der Bankabruf (`BANKABRUF_TOOLS` in `mcp/bankabruf.ts`, Recht `haben:bankabruf`) ruft dieselben Funktionen wie „Jetzt abrufen“ auf, FinTS ohne TAN (`fintsAbrufenOhneTan`). Auch ihn übergibt die Route.
 - Ein Entwurf des Assistenten trägt die externe Referenz `_haben-ki-assistent` mit `<Token-ID>:<Kennung>` (`mcp/entwurf-herkunft.ts`). Mit führendem Unterstrich nimmt die REST-API die Quelle nicht an, und kein Token schreibt solche Entwürfe fest oder mahnt sie.
 - Eine OAuth-Verbindung bekommt `haben:lesen` und dazu nur, was der Inhaber auf der Zustimmungsseite anhakt (`OAUTH_EXTRA_SCOPES`); welche Rechte der Client in `scope` nennt, zählt nicht.
@@ -74,6 +76,8 @@ Der Endpunkt ist zustandslos (Streamable HTTP mit JSON-Antworten, nur POST): `au
 Die REST-API unter `/api/v1` ([REST-API](api.md)) nimmt dieselben Tokens. `routes/api/v1/$.ts` reicht jede Anfrage an `handleApiRequest` (`server/modules/api/`). Welche Endpunkte es gibt, steht in einer Tabelle (`routes.ts`): Methode, Pfad, nötiges Recht, Handler und was die Beschreibung über sie sagt.
 
 Der Router ordnet den Pfad zu, prüft Token (`authenticateMcp`), Rate (dasselbe Fenster wie MCP) und Recht (`hasScope`, schreiben schließt lesen ein; nennt ein Endpunkt `alternativeScopes`, genügt eines der Rechte), liest den JSON-Body und ruft den Handler; jeder Aufruf landet ohne Inhalte in `mcp_calls`, Änderungen stehen mit dem Akteur `api:<Token-ID>:<Name des Tokens>` im Audit-Log.
+
+Jeder Handler und jedes Werkzeug läuft in der Sicht des Tokens (`sichtDesTokens` in `mcp/rechte.ts`, `server/rechte/sicht.ts`): Wer hinter Lohnbuchungen und Fristen steht, erfährt ein Token nur mit `lohn:lesen` über die REST-API und mit `haben:lohn` über MCP. Tokens legt nur ein Inhaber an, und `currentTokenOwners` lässt sie nur gelten, solange er einer ist und nicht gesperrt; ein Token darf also nie mehr als sein Inhaber. `openbuch/lohn-rechte.test.ts` ruft dafür jedes lesende Werkzeug und jede Liste auf.
 
 Der Name allein ist nicht eindeutig (frei wählbar, nach Widerruf und Neuanlage oft gleich); die ID (UUID aus `mcp_tokens`, feste Länge, vorn) macht den Akteur eindeutig und führt im selben Audit-Log über `token_events` zu Anlage, Verantwortlichem und Widerruf des Tokens. Einträge von vor dieser Änderung tragen `api:<Name des Tokens>` und bleiben so, denn das Audit-Log ist eine Hash-Kette.
 

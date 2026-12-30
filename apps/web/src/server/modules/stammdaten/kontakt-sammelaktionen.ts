@@ -5,7 +5,7 @@ import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { kontaktangaben } from "../../db/openbuch/kontakte.ts";
 import { tagsEntfernen, tagsHinzufuegen } from "../tags/index.ts";
-import { melden } from "../webhooks/index.ts";
+import { meldenAlle } from "../webhooks/index.ts";
 import { contactUsage, kontaktEntfernen } from "./contact-loeschen.ts";
 
 /*
@@ -93,8 +93,9 @@ async function anwenden(tx: Tx, aktion: Sammelaktion, ids: string[]): Promise<st
         .set({ archivedAt: aktion.art === "archivieren" ? new Date() : null })
         .where(and(unter, aktion.art === "archivieren" ? isNull(contacts.archivedAt) : isNotNull(contacts.archivedAt)))
   ).returning({ id: contacts.id });
-  for (const { id } of geaendert) await melden(tx, "kontakt.geaendert", id);
-  return geaendert.map(({ id }) => id);
+  const geaenderte = geaendert.map(({ id }) => id);
+  await meldenAlle(tx, "kontakt.geaendert", geaenderte);
+  return geaenderte;
 }
 
 export async function kontakteSammelaktion(actor: string, { ids, aktion }: z.output<typeof sammelaktionSchema>): Promise<SammelErgebnis> {

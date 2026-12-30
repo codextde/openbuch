@@ -92,7 +92,7 @@ export const serviceEntrySchemaOut = z
 
 export const serviceEntryListSchema = page(serviceEntrySchemaOut).register(responseSchemas, { id: "ServiceEntryList" });
 
-export const serviceEntryQuerySchema = z.object({
+export const serviceEntryQuerySchema = z.strictObject({
   contactId: z.uuid().optional().describe("Nur Einträge dieses Kunden"),
   articleId: z.uuid().optional().describe("Nur Einträge mit diesem Artikel"),
   from: isoDate.refine(isRealDate, "Datum ungültig").optional().describe("Arbeitstag ab einschließlich"),

@@ -16,10 +16,14 @@ const LEBENSDAUER_MS = 10 * 60 * 1000;
 
 export interface FintsEingabe {
   tan?: string;
+  /** Nur bei einer Verbindung ohne gespeicherte PIN oder mit eigenem Zugang (fints-pin.ts) */
+  pin?: string;
   verfahren?: number;
   medium?: string;
   /** IBANs der Konten, die Haben übernimmt */
   konten?: string[];
+  /** Zahlungsauftrag: trotz abweichender Namen einreichen */
+  bestaetigt?: boolean;
 }
 
 export type FintsSchritt =
@@ -27,15 +31,20 @@ export type FintsSchritt =
   | { art: "fertig"; ok: boolean; meldung: string; hinweise: string[]; neu: number; verbindungId?: string }
   | { art: "verfahren"; vorgang: string; verfahren: { id: number; name: string; medien: string[] }[] }
   | { art: "konten"; vorgang: string; konten: { iban: string; name: string; gewaehlt: boolean }[] }
+  /** bank und host: wohin die PIN geht */
+  | { art: "pin"; vorgang: string; login: string; bank: string; host: string }
   | { art: "tan"; vorgang: string; text: string; entkoppelt: boolean; bild: string | null; hinweis: string | null };
 
 interface Vorgang {
   actor: string;
-  art: "tan" | "verfahren" | "konten";
+  art: "tan" | "verfahren" | "konten" | "pin" | "abgleich";
   bis: number;
-  weiter: (eingabe: FintsEingabe) => Promise<FintsSchritt>;
+  /** Der nächste Schritt: FintsSchritt, bei einem Zahlungsauftrag ein Zahlungsschritt */
+  weiter: (eingabe: FintsEingabe) => Promise<unknown>;
   /** Die Verbindung, die der Vorgang abruft; fehlt beim Verbinden */
   verbindungId?: string;
+  /** Ein Zahlungsauftrag (modules/zahlungen): Ein Abruf bricht ihn nicht ab, auch nicht der eigene */
+  zahlung?: boolean;
 }
 
 /** Auf globalThis wie in abruf-sperre.ts: Sonst sähe `vorgangOffen` einen Abruf nach Zeitplan nicht */
@@ -65,34 +74,43 @@ export async function imDialog<T>(schritt: () => Promise<T>): Promise<T> {
 }
 
 /** Merkt sich die Fortsetzung und gibt die Kennung für den Browser zurück */
-export function vorgangMerken(actor: string, art: Vorgang["art"], weiter: Vorgang["weiter"], jetzt = Date.now(), verbindungId?: string): string {
+export function vorgangMerken(
+  actor: string,
+  art: Vorgang["art"],
+  weiter: Vorgang["weiter"],
+  jetzt = Date.now(),
+  verbindungId?: string,
+  zahlung = false,
+): string {
   aufraeumen(jetzt);
   const id = randomBytes(18).toString("base64url");
-  vorgaenge.set(id, { actor, art, bis: jetzt + LEBENSDAUER_MS, weiter, verbindungId });
+  vorgaenge.set(id, { actor, art, bis: jetzt + LEBENSDAUER_MS, weiter, verbindungId, zahlung });
   // Auch wenn niemand fortsetzt oder abbricht (Fenster geschlossen): Client und PIN gehen nach der Lebensdauer
   setTimeout(() => vorgaenge.delete(id), LEBENSDAUER_MS).unref();
   return id;
 }
 
 /** Setzt einen Vorgang fort; jede Kennung gilt einmal, ein weiterer Schritt bekommt eine neue */
-export async function vorgangFortsetzen(actor: string, id: string, eingabe: FintsEingabe, jetzt = Date.now()): Promise<FintsSchritt> {
+export async function vorgangFortsetzen<T = FintsSchritt>(actor: string, id: string, eingabe: FintsEingabe, jetzt = Date.now()): Promise<T> {
   aufraeumen(jetzt);
   const vorgang = vorgaenge.get(id);
   if (!vorgang || vorgang.actor !== actor) throw new BankError("Der Vorgang ist abgelaufen oder unbekannt. Bitte neu beginnen.");
   if (vorgang.art === "tan" && eingabe.verfahren !== undefined) throw new BankError("Hier fehlt die TAN, kein TAN-Verfahren.");
   if (vorgang.art === "verfahren" && eingabe.verfahren === undefined) throw new BankError("Bitte ein TAN-Verfahren wählen.");
+  if (vorgang.art === "pin" && !eingabe.pin) throw new BankError("Gib die PIN ein.");
+  if (vorgang.art === "abgleich" && !eingabe.bestaetigt) throw new BankError("Bestätige den Namensabgleich oder brich den Auftrag ab.");
   // Vor dem Verbrauchen: Ohne Konto bleibt der Vorgang offen, und die Person wählt noch einmal
   if (vorgang.art === "konten" && !eingabe.konten?.length) throw new BankError("Wähle mindestens ein Konto.");
   vorgaenge.delete(id);
   const { verbindungId } = vorgang;
-  const schritt = () => vorgang.weiter(eingabe);
+  const schritt = () => vorgang.weiter(eingabe) as Promise<T>;
   return imDialog(() => (verbindungId ? alsAbruf(verbindungId, schritt) : schritt()));
 }
 
 /** Wartet ein Abruf dieser Verbindung auf eine Person (außer `ausser`), etwa auf eine TAN? Höchstens, bis der Vorgang abläuft */
 export function vorgangWartet(verbindungId: string, ausser?: string, jetzt = Date.now()): boolean {
   aufraeumen(jetzt);
-  return [...vorgaenge.values()].some((v) => v.verbindungId === verbindungId && v.actor !== ausser);
+  return [...vorgaenge.values()].some((v) => v.verbindungId === verbindungId && (v.zahlung || v.actor !== ausser));
 }
 
 /**
@@ -112,9 +130,9 @@ export function vorgangVerwerfen(actor: string, id: string): void {
   if (vorgang.art === "tan") abgebrochen.set(id, vorgang.bis);
 }
 
-/** Bricht die wartenden Abrufe einer Verbindung ab, mit `actor` nur die dieser Person */
+/** Bricht die wartenden Abrufe einer Verbindung ab, mit `actor` nur die dieser Person; ein Zahlungsauftrag wartet weiter */
 export function vorgaengeBeenden(verbindungId: string, actor?: string): void {
-  for (const [id, v] of vorgaenge) if (v.verbindungId === verbindungId) vorgangVerwerfen(actor ?? v.actor, id);
+  for (const [id, v] of vorgaenge) if (v.verbindungId === verbindungId && !v.zahlung) vorgangVerwerfen(actor ?? v.actor, id);
 }
 
 /**

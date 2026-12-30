@@ -39,5 +39,15 @@
   "lohn-meldungen_0002_bezuege",
   "lohn-meldungen_0003_sv_anlaesse",
   "lohn-meldungen_0004_zahlungen",
+  "zahlungen_0001_ueberweisungen",
+  "zahlungen_0002_steuern",
+  "zahlungen_0003_bankzugang",
+  "zahlungen_0004_senden",
+  "zahlungen_0005_pruefung",
+  "api_0001_wiederholungen",
+  "api_0002_webhook_ereignisse",
+  "api_0003_tokens_und_apps",
+  "api_0004_ki_assistent",
+  "api_0005_nach_pruefung",
   "firmen_0001_firmen"
 ]

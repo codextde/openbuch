@@ -44,6 +44,7 @@ export const SCHICHTEN = [
   "umstellung",
   "finanzamt",
   "liquiditaet",
+  "zahlungen",
   "verfahrensdoku",
   "archiv",
   "protokoll",

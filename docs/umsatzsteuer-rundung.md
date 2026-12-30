@@ -32,9 +32,9 @@ Beispiel: Zahlungseingänge zu 19 % mit 2.345,67 € netto ergeben Kz 81 = 2.345
 
 ## Quellen aufklappen
 
-Unter jeder Kennzahl steht, wie viele Zahlungseingänge, Rechnungen oder Belege dahinterstehen. Ein Klick klappt die Liste auf, jeweils mit Link zur Rechnung, zum Beleg oder, bei einer „Direktbuchung“, zum Bankumsatz.
+Unter jeder Kennzahl steht, wie viele Zahlungseingänge, Rechnungen oder Belege dahinterstehen. Ein Klick klappt die Liste auf, jeweils mit Link zur Rechnung, zum Beleg, bei einer „Direktbuchung“ zum Bankumsatz und bei einer [freien Buchung](buchhaltung-manuell.md) zur Buchung im Journal.
 
-Die Beträge dort sind centgenau, also vor dem Abschneiden. [Freie Buchungen](buchhaltung-manuell.md) stehen nicht in den Quellen; sie zählen trotzdem und stehen im Journal unter der Herkunft „Manuell“.
+Die Beträge dort sind centgenau, also vor dem Abschneiden.
 
 ## Übernahmen aus Lexoffice
 

@@ -30,7 +30,7 @@ export function UebersichtKennzahlen({
   /** Kontostand des ersten Kontos; entfällt neben der Karte „Konten“ */
   mitKonto: boolean;
 }) {
-  const { showVatPeriod, sent, vatRequired, ueberfaellig, periodOpen, zahllast, zahllastOffen, steuerkontoNoetig, taxShortfall, taxAccount } = stand;
+  const { beratung, showVatPeriod, sent, vatRequired, ueberfaellig, periodOpen, zahllast, zahllastOffen, steuerkontoNoetig, taxShortfall, taxAccount } = stand;
   return (
     <div className="grid-4">
       <Link to="/auswertungen" hash="receivables" className="card card-link">
@@ -66,12 +66,14 @@ export function UebersichtKennzahlen({
           <div className="small" style={{ color: ueberfaellig ? "var(--warn-ink)" : "var(--muted)" }}>
             {sent
               ? `gesendet ${formatDate(data.current!.sentAt!)} · ${periodOpen === 0 ? "ausgeglichen" : `${periodOpen > 0 ? "offen" : "Erstattung offen"} ${formatEuro(Math.abs(periodOpen))}`}`
-              : vatRequired
-                ? // Überfällig ohne Jahr wie die Auskunft eines Status, sonst stünde die Auskunft am Handy auf drei Zeilen (DESIGN.md › Kennzahlen)
-                  ueberfaellig
-                  ? `Voranmeldung überfällig seit ${formatDayMonth(data.dueDate)}`
-                  : `Voranmeldung fällig ${formatDate(data.dueDate)}`
-                : "keine reguläre Voranmeldung"}
+              : beratung && vatRequired
+                ? `Steuerberatung, fällig ${formatDate(data.dueDate)}`
+                : vatRequired
+                  ? // Überfällig ohne Jahr wie die Auskunft eines Status, sonst stünde die Auskunft am Handy auf drei Zeilen (DESIGN.md › Kennzahlen)
+                    ueberfaellig
+                    ? `Voranmeldung überfällig seit ${formatDayMonth(data.dueDate)}`
+                    : `Voranmeldung fällig ${formatDate(data.dueDate)}`
+                  : "keine reguläre Voranmeldung"}
           </div>
         </div>
       )}

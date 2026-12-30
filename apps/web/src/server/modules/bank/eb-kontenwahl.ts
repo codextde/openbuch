@@ -1,10 +1,11 @@
-import type { EbAccount } from "@haben/import";
+import { type EbAccount, enableBankingKarte } from "@haben/import";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { externeQuellen } from "./abruf-bindung.ts";
-import { accountForIban, normalizeIban } from "./accounts.ts";
+import { normalizeIban } from "./accounts.ts";
 import { BankError } from "./bank-error.ts";
 import { ABGELAUFEN, abgelaufen } from "./eb-abrufstand.ts";
 import { sitzungVon } from "./eb-verbindungen.ts";
+import { bankkontoAnlegen, istKarte, kennungSql } from "./fints-karte.ts";
 import { accountFetchFrom, ausZustimmungenNehmen, kontenUebernehmen } from "./konto-uebernahme.ts";
 import { uebernommeneVormerkungenLoeschen, verwaisteVormerkungenLoeschen } from "./vormerkungen.ts";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
@@ -22,7 +23,8 @@ type Zustimmung = typeof schema.bankConnections.$inferSelect;
 const BISHERIGE = ["aktiv", "abgelaufen", "fehler"] as const;
 
 /**
- * Konten, die die Bank freigegeben hat und die Haben abrufen kann: in Euro und mit IBAN. Manche Banken (z. B. Finom) führen
+ * Konten, die die Bank freigegeben hat und die Haben abrufen kann: in Euro und mit IBAN, dazu Kreditkarten, die sie mit ihrer
+ * (gekürzten) Nummer nennt. Manche Banken (z. B. Finom) führen
  * ein Unterkonto in Fremdwährung unter derselben IBAN wie ein Euro-Konto; über die IBAN landete es sonst im selben Konto.
  */
 export function freigegebeneKonten(accounts: EbAccount[]): { konten: BankConnectionReleasedAccount[]; fremd: string[]; ohneIban: number } {
@@ -36,7 +38,20 @@ export function freigegebeneKonten(accounts: EbAccount[]): { konten: BankConnect
     label: (a.product || a.details || a.name || "").trim(),
   }));
   const fremd = mitIban.filter((a) => !euro(a)).map((a) => a.currency!.toUpperCase());
-  return { konten, fremd, ohneIban: accounts.length - mitIban.length };
+  const karten = accounts.flatMap((a) => {
+    const kennung = euro(a) ? enableBankingKarte(a) : null;
+    return kennung
+      ? [
+          {
+            uid: a.uid,
+            iban: kennung,
+            ...(a.identification_hash ? { identificationHash: a.identification_hash } : {}),
+            label: (a.product || a.details || "Kreditkarte").trim(),
+          },
+        ]
+      : [];
+  });
+  return { konten: [...konten, ...karten], fremd, ohneIban: accounts.length - mitIban.length - karten.length };
 }
 
 /** Name eines neu angelegten Kontos wie bei FinTS: Bank, Bezeichnung und die letzten vier Ziffern der IBAN */
@@ -75,19 +90,21 @@ export async function kontenZurWahl(tx: Tx | Db, z: Zustimmung): Promise<Kontowa
       : await tx
           .select({
             id: schema.bankAccounts.id,
-            iban: schema.bankAccounts.iban,
+            iban: kennungSql,
             excludedAt: schema.bankAccounts.excludedAt,
             closedOn: schema.bankAccounts.closedOn,
           })
           .from(schema.bankAccounts)
-          .where(inArray(schema.bankAccounts.iban, ibans));
+          .where(inArray(kennungSql, ibans));
   const konto = new Map(bekannt.map((b) => [b.iban, b]));
   const gesperrt = await externeQuellen(
     tx,
     bekannt.map((b) => b.id),
   );
   const bisher = z.status === "wahl" ? (await beiDerselbenBank(tx, z, BISHERIGE)).flatMap((c) => c.accounts) : z.accounts;
-  const vorgewaehlt = (iban: string) => (z.status === "wahl" && bisher.length === 0) || bisher.some((a) => a.iban === iban);
+  // Eine Karte hat keine IBAN; sie erkennt das Bankkonto
+  const vorgewaehlt = (iban: string) =>
+    (z.status === "wahl" && bisher.length === 0) || bisher.some((a) => a.iban === iban || a.bankAccountId === konto.get(iban)?.id);
   return z.releasedAccounts.map((k) => {
     const b = konto.get(k.iban);
     const grund = (b && gesperrt.get(b.id)) ?? null;
@@ -163,15 +180,13 @@ export async function kontenSpeichern(tx: Tx, z: Zustimmung, uids: string[]): Pr
   const neu: string[] = [];
   const accounts: BankConnectionAccount[] = [];
   for (const k of gewaehlt) {
-    const [bekannt] = await tx.select({ id: schema.bankAccounts.id }).from(schema.bankAccounts).where(eq(schema.bankAccounts.iban, k.iban));
-    const bankAccount = await accountForIban(tx, k.iban, kontoname(z.aspspName, k));
-    if (!bekannt) neu.push(bankAccount.name);
+    const bankAccount = await bankkontoAnlegen(tx, k.iban, kontoname(z.aspspName, k), neu);
     const previous = vorher.find((a) => a.bankAccountId === bankAccount.id);
     // Nennt die neue Sitzung keinen Hash, gilt der bisherige: sonst fiele ein gebundenes Konto auf den Weg ohne Vertrag
     const hash = k.identificationHash || previous?.identificationHash;
     accounts.push({
       uid: k.uid,
-      iban: k.iban,
+      iban: istKarte({ uid: k.iban }) ? "" : k.iban,
       ...(hash !== undefined ? { identificationHash: hash } : {}),
       name: bankAccount.name,
       bankAccountId: bankAccount.id,
@@ -191,7 +206,7 @@ export async function kontenSpeichern(tx: Tx, z: Zustimmung, uids: string[]): Pr
             closedOn: schema.bankAccounts.closedOn,
           })
           .from(schema.bankAccounts)
-          .where(inArray(schema.bankAccounts.iban, abgewaehlt));
+          .where(inArray(kennungSql, abgewaehlt));
   const gleicheBank = z.status === "wahl" ? await beiDerselbenBank(tx, z, BISHERIGE) : [];
   const abgerufen = new Set([...gleicheBank.flatMap((c) => c.accounts), ...z.accounts].map((a) => a.bankAccountId));
   const beenden = [

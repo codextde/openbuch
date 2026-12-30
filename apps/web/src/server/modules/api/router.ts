@@ -3,10 +3,21 @@ import { nurLeseHinweis } from "../../nur-lesen.ts";
 import { env } from "../../env.ts";
 import { readBodyLimited } from "../../body-limit.ts";
 import { reportInternalError, userMessage } from "../../errors.ts";
+import { mitSicht } from "../../rechte/sicht.ts";
 import { withLogComponent } from "../../log-kontext.ts";
 import { today } from "../../today.ts";
-import { authenticateMcp, hasScope, rateLimited, recordMcpCall, tokenActor, type McpAccess } from "../mcp/index.ts";
+import {
+  authenticateMcp,
+  hasScope,
+  protectedResourceMetadataUrl,
+  rateLimited,
+  recordMcpCall,
+  sichtDesTokens,
+  tokenActor,
+  type McpAccess,
+} from "../mcp/index.ts";
 import { fail, toResponse, type ApiRequest, type ApiResult } from "./http.ts";
+import { einmalig, fingerabdruck, SCHLUESSEL_KOPF } from "./openbuch/wiederholung.ts";
 import { openApiDocument } from "./openapi.ts";
 import { API_ROUTES, routeScopes, type ApiRoute, type Multipart } from "./routes.ts";
 
@@ -40,7 +51,8 @@ function matchPath(template: string, path: string): Record<string, string> | nul
 
 function firstValues(params: URLSearchParams): Record<string, string> {
   const query: Record<string, string> = {};
-  for (const [key, value] of params) if (!(key in query)) query[key] = value;
+  // NUL nimmt Postgres in keinem Text an; U+0001 steht in Daten ebenso wenig, gesucht findet es nichts
+  for (const [key, value] of params) if (!(key in query)) query[key] = value.replaceAll("\0", "\u0001");
   return query;
 }
 
@@ -119,20 +131,25 @@ async function authorized(route: ApiRoute, access: McpAccess, params: Record<str
   const body = await readBody(route, request);
   if ("failure" in body) return body.failure;
   const run = () =>
-    runHandler(route, {
-      actor: tokenActor(access),
-      tokenName: access.clientName,
-      params,
-      query: firstValues(url.searchParams),
-      body: body.body,
-      baseUrl: env().BETTER_AUTH_URL.replace(/\/$/, ""),
-      today: today(),
-      finalizeSource: access.finalizeSource,
-      finalizeUnpaid: access.finalizeUnpaid,
-      tokenId: access.tokenId,
-      scopes: access.scopes,
-    });
-  return hinweis ? runReadOnly(run) : run();
+    mitSicht(sichtDesTokens(access.scopes, "lohn:lesen"), () =>
+      runHandler(route, {
+        actor: tokenActor(access),
+        tokenName: access.clientName,
+        params,
+        query: firstValues(url.searchParams),
+        body: body.body,
+        baseUrl: env().BETTER_AUTH_URL.replace(/\/$/, ""),
+        today: today(),
+        finalizeSource: access.finalizeSource,
+        finalizeUnpaid: access.finalizeUnpaid,
+        tokenId: access.tokenId,
+        scopes: access.scopes,
+      }),
+    );
+  if (hinweis) return runReadOnly(run);
+  const schluessel = request.headers.get(SCHLUESSEL_KOPF);
+  if (route.method !== "POST" || schluessel === null) return run();
+  return einmalig({ tokenId: access.tokenId, schluessel, anfrage: await fingerabdruck(route.method, url.pathname, body.body) }, run);
 }
 
 async function dispatch(request: Request): Promise<ApiResult> {
@@ -156,7 +173,7 @@ async function dispatch(request: Request): Promise<ApiResult> {
       "unauthorized",
       "Kein gültiges API-Token. In Haben unter Einstellungen › KI-Assistenten und API anlegen und als Authorization: Bearer … senden.",
       {
-        headers: { "WWW-Authenticate": 'Bearer realm="haben"' },
+        headers: { "WWW-Authenticate": `Bearer realm="haben", resource_metadata="${protectedResourceMetadataUrl("/api/v1")}"` },
       },
     );
   }

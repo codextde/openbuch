@@ -5,34 +5,36 @@ import { type FormEvent, useRef, useState } from "react";
 import type { ContactChoice } from "../../../components/ContactCombobox.tsx";
 import { newLine } from "../../../components/RecurringLines.tsx";
 import { useAbschnitte } from "../../../components/use-abschnitte.ts";
-import { ohnePreise, parseLine, positionenFehler } from "../../../lib/editor-lines.ts";
+import { ohnePreise, parseLine, positionenFehler, toLineState } from "../../../lib/editor-lines.ts";
 import { ERSTES_DATUM, LETZTES_DATUM } from "../../../lib/jahre.ts";
 import { newRequestId } from "../../../lib/request-id.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { datumFehler, useSubmitCheck } from "../../../lib/use-submit-check.ts";
+import type { getAuftragEntwurf } from "../../../server/functions/auftrag-entwuerfe.ts";
 import { finalizeOrderConfirmation, type getNewOrderConfirmation } from "../../../server/functions/order-confirmations.ts";
 import { angabenFuerKunden, OHNE_VORGABEN, preisartFuer } from "../../../openbuch/belegangaben/vorgaben.ts";
 import { useUnsaved } from "../lieferscheine/-ungespeichert.ts";
 import { useQuoteSelection } from "./-bestaetigung-angebot.tsx";
 import { CONFIRMATION_ABSCHNITT_ID, CONFIRMATION_FELDER, CONFIRMATION_FORM_ID } from "./-bestaetigung-karten.tsx";
 
-export type NewConfirmation = Awaited<ReturnType<typeof getNewOrderConfirmation>>;
+type Vorschlag = NonNullable<Awaited<ReturnType<typeof getAuftragEntwurf>>>;
+export type NewConfirmation = Awaited<ReturnType<typeof getNewOrderConfirmation>> & { vorschlag?: Vorschlag | null; vorschlagErledigt?: boolean };
 
 /** Felder der direkten Bestätigung; beim Formular zum Angebot bleiben sie ungenutzt */
-function useDirectFields(direct: NewConfirmation["direct"]) {
+function useDirectFields(direct: NewConfirmation["direct"], vorschlag?: Vorschlag["eingabe"]) {
   const vorgaben = direct?.vorgaben ?? OHNE_VORGABEN;
-  const [contactId, setContact] = useState("");
+  const [contactId, setContact] = useState(vorschlag?.contactId ?? "");
   /** undefined = nicht angefasst, dann gilt die Vorgabe des Kunden, wie auf dem Server */
   const [gewaehlteBedingung, setPaymentTerm] = useState<Belegbedingung | null>();
   const [newName, setNewName] = useState<string | null>(null);
   const [newContact, setNewContact] = useState<ContactChoice | null>(null);
-  const [serviceFrom, setServiceFrom] = useState("");
-  const [serviceTo, setServiceTo] = useState("");
-  const [orderNumber, setOrderNumber] = useState("");
-  const [priceMode, setPriceMode] = useState<PriceMode>(() => preisartFuer(vorgaben, null));
-  const [intro, setIntro] = useState(direct?.texts.kopf ?? "");
-  const [note, setNote] = useState(direct?.texts.fuss ?? "");
-  const [lines, setLines] = useState(() => [newLine(undefined)]);
+  const [serviceFrom, setServiceFrom] = useState(vorschlag?.serviceFrom ?? "");
+  const [serviceTo, setServiceTo] = useState(vorschlag?.serviceTo ?? "");
+  const [orderNumber, setOrderNumber] = useState(vorschlag?.buyerOrderReference ?? "");
+  const [priceMode, setPriceMode] = useState<PriceMode>(() => vorschlag?.priceMode ?? preisartFuer(vorgaben, null));
+  const [intro, setIntro] = useState(vorschlag?.intro ?? direct?.texts.kopf ?? "");
+  const [note, setNote] = useState(vorschlag?.note ?? direct?.texts.fuss ?? "");
+  const [lines, setLines] = useState(() => vorschlag?.lines.map(toLineState) ?? [newLine(undefined)]);
   const special = direct?.kleinunternehmer ?? false;
   const parsed = lines.map((line) => parseLine(special ? { ...line, taxRate: 0 } : line));
   const contacts = direct?.contacts ?? [];
@@ -102,10 +104,11 @@ export function useConfirmation(data: NewConfirmation) {
   const { direct, quote } = data;
   const abschnitte = useAbschnitte({ ids: CONFIRMATION_ABSCHNITT_ID, felder: CONFIRMATION_FELDER, formId: CONFIRMATION_FORM_ID, busy, runAction });
   // Nach dem Neuladen der Kundenauswahl bleibt der Schlüssel für einen erneuten Schreibversuch gleich.
-  const requestId = useRef<string | null>(null);
-  const fields = useDirectFields(direct);
+  // Aus einem Vorschlag bekommt die Bestätigung dessen ID, daran erkennt ihn der Server als erledigt.
+  const requestId = useRef<string | null>(data.vorschlag?.id ?? null);
+  const fields = useDirectFields(direct, data.vorschlag?.eingabe);
   const selection = useQuoteSelection(quote);
-  const [issueDate, setIssueDate] = useState(data.issueDate);
+  const [issueDate, setIssueDate] = useState(data.vorschlag?.eingabe.issueDate ?? data.issueDate);
   const [confirming, setConfirming] = useState(false);
   // Nur die Eingaben: Was der Server liefert, etwa die Kundenauswahl, ändert sich auch ohne Zutun
   const { contactId, serviceFrom, serviceTo, orderNumber, priceMode, intro, note, lines } = fields;

@@ -91,6 +91,8 @@ function seite({ unklar = null, dauerfristUnklar = null }: { unklar?: typeof UNK
     },
     filings: [],
     submissions: [],
+    freieQuellen: {},
+    ueberweisen: [],
     recent: [],
     posten: [],
     dueDate: "2026-11-10",

@@ -83,6 +83,7 @@ describe("Umgebung je Firma", () => {
         "EXTRACTION_TIMEOUT_SECONDS",
         "FASTBILL_API_URL",
         "FILE_CHECK_TIME",
+        "FINTS_LOKALE_TESTBANK",
         "FINTS_PRODUKT_ID",
         "GIROCODE_WORKER_PATH",
         "GOOGLE_PLAY_STORAGE_URL",

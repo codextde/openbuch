@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as FirmenRouteImport } from './routes/firmen'
+import { Route as HochladenRouteImport } from './routes/hochladen'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as PasswortVergessenRouteImport } from './routes/passwort-vergessen'
@@ -41,6 +42,7 @@ import { Route as AppSvMeldeportalRouteImport } from './routes/_app/sv-meldeport
 import { Route as AppUeberweisungenRouteImport } from './routes/_app/ueberweisungen'
 import { Route as AppZugangRouteImport } from './routes/_app/zugang'
 import { Route as ApiAenderungsprotokollRouteImport } from './routes/api/aenderungsprotokoll'
+import { Route as ApiBelegUploadRouteImport } from './routes/api/beleg-upload'
 import { Route as ApiBelegeZipRouteImport } from './routes/api/belege-zip'
 import { Route as ApiBelegvorlagenRouteImport } from './routes/api/belegvorlagen'
 import { Route as ApiBriefpapierRouteImport } from './routes/api/briefpapier'
@@ -124,8 +126,13 @@ import { Route as AppRechnungenGutschriftRouteImport } from './routes/_app/rechn
 import { Route as AppRechnungenNeuRouteImport } from './routes/_app/rechnungen/neu'
 import { Route as AppSeitenIdRouteImport } from './routes/_app/seiten/$id'
 import { Route as AppTextbausteineIndexRouteImport } from './routes/_app/textbausteine/index'
+import { Route as AppUeberweisungenBankRouteImport } from './routes/_app/ueberweisungen_.bank'
+import { Route as AppUeberweisungenEinstellungenRouteImport } from './routes/_app/ueberweisungen_.einstellungen'
+import { Route as AppUeberweisungenErzeugtRouteImport } from './routes/_app/ueberweisungen_.erzeugt'
+import { Route as AppUeberweisungenVorlagenRouteImport } from './routes/_app/ueberweisungen_.vorlagen'
 import { Route as AppUmsatzsteuerIndexRouteImport } from './routes/_app/umsatzsteuer/index'
 import { Route as AppUmsatzsteuerZeitraumRouteImport } from './routes/_app/umsatzsteuer/$zeitraum'
+import { Route as AppUmsatzsteuerAenderungenRouteImport } from './routes/_app/umsatzsteuer/aenderungen'
 import { Route as ApiAltbelegIdRouteImport } from './routes/api/altbeleg/$id'
 import { Route as ApiAngebotIdRouteImport } from './routes/api/angebot/$id'
 import { Route as ApiAngebotsanhangIdRouteImport } from './routes/api/angebotsanhang/$id'
@@ -171,6 +178,7 @@ import { Route as ApiLastschriftIdRouteImport } from './routes/api/lastschrift/$
 import { Route as ApiMahnungIdRouteImport } from './routes/api/mahnung/$id'
 import { Route as ApiMandatIdRouteImport } from './routes/api/mandat/$id'
 import { Route as ApiOauthRegisterRouteImport } from './routes/api/oauth/register'
+import { Route as ApiOauthRevokeRouteImport } from './routes/api/oauth/revoke'
 import { Route as ApiOauthTokenRouteImport } from './routes/api/oauth/token'
 import { Route as ApiOffeneRechnungenIdRouteImport } from './routes/api/offene-rechnungen/$id'
 import { Route as ApiPostfachIdRouteImport } from './routes/api/postfach/$id'
@@ -264,6 +272,11 @@ const AppRoute = AppRouteImport.update({
 const FirmenRoute = FirmenRouteImport.update({
   id: '/firmen',
   path: '/firmen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HochladenRoute = HochladenRouteImport.update({
+  id: '/hochladen',
+  path: '/hochladen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -416,6 +429,11 @@ const AppZugangRoute = AppZugangRouteImport.update({
 const ApiAenderungsprotokollRoute = ApiAenderungsprotokollRouteImport.update({
   id: '/api/aenderungsprotokoll',
   path: '/api/aenderungsprotokoll',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBelegUploadRoute = ApiBelegUploadRouteImport.update({
+  id: '/api/beleg-upload',
+  path: '/api/beleg-upload',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBelegeZipRoute = ApiBelegeZipRouteImport.update({
@@ -848,6 +866,29 @@ const AppTextbausteineIndexRoute = AppTextbausteineIndexRouteImport.update({
   path: '/textbausteine/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppUeberweisungenBankRoute = AppUeberweisungenBankRouteImport.update({
+  id: '/ueberweisungen_/bank',
+  path: '/ueberweisungen/bank',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUeberweisungenEinstellungenRoute =
+  AppUeberweisungenEinstellungenRouteImport.update({
+    id: '/ueberweisungen_/einstellungen',
+    path: '/ueberweisungen/einstellungen',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppUeberweisungenErzeugtRoute =
+  AppUeberweisungenErzeugtRouteImport.update({
+    id: '/ueberweisungen_/erzeugt',
+    path: '/ueberweisungen/erzeugt',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppUeberweisungenVorlagenRoute =
+  AppUeberweisungenVorlagenRouteImport.update({
+    id: '/ueberweisungen_/vorlagen',
+    path: '/ueberweisungen/vorlagen',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppUmsatzsteuerIndexRoute = AppUmsatzsteuerIndexRouteImport.update({
   id: '/umsatzsteuer/',
   path: '/umsatzsteuer/',
@@ -858,6 +899,12 @@ const AppUmsatzsteuerZeitraumRoute = AppUmsatzsteuerZeitraumRouteImport.update({
   path: '/umsatzsteuer/$zeitraum',
   getParentRoute: () => AppRoute,
 } as any)
+const AppUmsatzsteuerAenderungenRoute =
+  AppUmsatzsteuerAenderungenRouteImport.update({
+    id: '/umsatzsteuer/aenderungen',
+    path: '/umsatzsteuer/aenderungen',
+    getParentRoute: () => AppRoute,
+  } as any)
 const ApiAltbelegIdRoute = ApiAltbelegIdRouteImport.update({
   id: '/api/altbeleg/$id',
   path: '/api/altbeleg/$id',
@@ -1084,6 +1131,11 @@ const ApiMandatIdRoute = ApiMandatIdRouteImport.update({
 const ApiOauthRegisterRoute = ApiOauthRegisterRouteImport.update({
   id: '/api/oauth/register',
   path: '/api/oauth/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOauthRevokeRoute = ApiOauthRevokeRouteImport.update({
+  id: '/api/oauth/revoke',
+  path: '/api/oauth/revoke',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiOauthTokenRoute = ApiOauthTokenRouteImport.update({
@@ -1550,6 +1602,7 @@ const ApiLohnZahlungslisteJahrMonatFormatRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/firmen': typeof FirmenRoute
+  '/hochladen': typeof HochladenRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/passwort-vergessen': typeof PasswortVergessenRoute
@@ -1579,6 +1632,7 @@ export interface FileRoutesByFullPath {
   '/ueberweisungen': typeof AppUeberweisungenRoute
   '/zugang': typeof AppZugangRoute
   '/api/aenderungsprotokoll': typeof ApiAenderungsprotokollRoute
+  '/api/beleg-upload': typeof ApiBelegUploadRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
@@ -1646,7 +1700,12 @@ export interface FileRoutesByFullPath {
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
   '/seiten/$id': typeof AppSeitenIdRoute
+  '/ueberweisungen/bank': typeof AppUeberweisungenBankRoute
+  '/ueberweisungen/einstellungen': typeof AppUeberweisungenEinstellungenRoute
+  '/ueberweisungen/erzeugt': typeof AppUeberweisungenErzeugtRoute
+  '/ueberweisungen/vorlagen': typeof AppUeberweisungenVorlagenRoute
   '/umsatzsteuer/$zeitraum': typeof AppUmsatzsteuerZeitraumRoute
+  '/umsatzsteuer/aenderungen': typeof AppUmsatzsteuerAenderungenRoute
   '/api/altbeleg/$id': typeof ApiAltbelegIdRoute
   '/api/angebot/$id': typeof ApiAngebotIdRoute
   '/api/angebotsanhang/$id': typeof ApiAngebotsanhangIdRoute
@@ -1692,6 +1751,7 @@ export interface FileRoutesByFullPath {
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
   '/api/mandat/$id': typeof ApiMandatIdRoute
   '/api/oauth/register': typeof ApiOauthRegisterRoute
+  '/api/oauth/revoke': typeof ApiOauthRevokeRoute
   '/api/oauth/token': typeof ApiOauthTokenRoute
   '/api/offene-rechnungen/$id': typeof ApiOffeneRechnungenIdRoute
   '/api/postfach/$id': typeof ApiPostfachIdRoute
@@ -1797,6 +1857,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/firmen': typeof FirmenRoute
+  '/hochladen': typeof HochladenRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/passwort-vergessen': typeof PasswortVergessenRoute
@@ -1826,6 +1887,7 @@ export interface FileRoutesByTo {
   '/ueberweisungen': typeof AppUeberweisungenRoute
   '/zugang': typeof AppZugangRoute
   '/api/aenderungsprotokoll': typeof ApiAenderungsprotokollRoute
+  '/api/beleg-upload': typeof ApiBelegUploadRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
@@ -1894,7 +1956,12 @@ export interface FileRoutesByTo {
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
   '/seiten/$id': typeof AppSeitenIdRoute
+  '/ueberweisungen/bank': typeof AppUeberweisungenBankRoute
+  '/ueberweisungen/einstellungen': typeof AppUeberweisungenEinstellungenRoute
+  '/ueberweisungen/erzeugt': typeof AppUeberweisungenErzeugtRoute
+  '/ueberweisungen/vorlagen': typeof AppUeberweisungenVorlagenRoute
   '/umsatzsteuer/$zeitraum': typeof AppUmsatzsteuerZeitraumRoute
+  '/umsatzsteuer/aenderungen': typeof AppUmsatzsteuerAenderungenRoute
   '/api/altbeleg/$id': typeof ApiAltbelegIdRoute
   '/api/angebot/$id': typeof ApiAngebotIdRoute
   '/api/angebotsanhang/$id': typeof ApiAngebotsanhangIdRoute
@@ -1940,6 +2007,7 @@ export interface FileRoutesByTo {
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
   '/api/mandat/$id': typeof ApiMandatIdRoute
   '/api/oauth/register': typeof ApiOauthRegisterRoute
+  '/api/oauth/revoke': typeof ApiOauthRevokeRoute
   '/api/oauth/token': typeof ApiOauthTokenRoute
   '/api/offene-rechnungen/$id': typeof ApiOffeneRechnungenIdRoute
   '/api/postfach/$id': typeof ApiPostfachIdRoute
@@ -2047,6 +2115,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/firmen': typeof FirmenRoute
+  '/hochladen': typeof HochladenRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/passwort-vergessen': typeof PasswortVergessenRoute
@@ -2076,6 +2145,7 @@ export interface FileRoutesById {
   '/_app/ueberweisungen': typeof AppUeberweisungenRoute
   '/_app/zugang': typeof AppZugangRoute
   '/api/aenderungsprotokoll': typeof ApiAenderungsprotokollRoute
+  '/api/beleg-upload': typeof ApiBelegUploadRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
@@ -2144,7 +2214,12 @@ export interface FileRoutesById {
   '/_app/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/_app/rechnungen/neu': typeof AppRechnungenNeuRoute
   '/_app/seiten/$id': typeof AppSeitenIdRoute
+  '/_app/ueberweisungen_/bank': typeof AppUeberweisungenBankRoute
+  '/_app/ueberweisungen_/einstellungen': typeof AppUeberweisungenEinstellungenRoute
+  '/_app/ueberweisungen_/erzeugt': typeof AppUeberweisungenErzeugtRoute
+  '/_app/ueberweisungen_/vorlagen': typeof AppUeberweisungenVorlagenRoute
   '/_app/umsatzsteuer/$zeitraum': typeof AppUmsatzsteuerZeitraumRoute
+  '/_app/umsatzsteuer/aenderungen': typeof AppUmsatzsteuerAenderungenRoute
   '/api/altbeleg/$id': typeof ApiAltbelegIdRoute
   '/api/angebot/$id': typeof ApiAngebotIdRoute
   '/api/angebotsanhang/$id': typeof ApiAngebotsanhangIdRoute
@@ -2190,6 +2265,7 @@ export interface FileRoutesById {
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
   '/api/mandat/$id': typeof ApiMandatIdRoute
   '/api/oauth/register': typeof ApiOauthRegisterRoute
+  '/api/oauth/revoke': typeof ApiOauthRevokeRoute
   '/api/oauth/token': typeof ApiOauthTokenRoute
   '/api/offene-rechnungen/$id': typeof ApiOffeneRechnungenIdRoute
   '/api/postfach/$id': typeof ApiPostfachIdRoute
@@ -2298,6 +2374,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/firmen'
+    | '/hochladen'
     | '/login'
     | '/manifest.webmanifest'
     | '/passwort-vergessen'
@@ -2327,6 +2404,7 @@ export interface FileRouteTypes {
     | '/ueberweisungen'
     | '/zugang'
     | '/api/aenderungsprotokoll'
+    | '/api/beleg-upload'
     | '/api/belege-zip'
     | '/api/belegvorlagen'
     | '/api/briefpapier'
@@ -2394,7 +2472,12 @@ export interface FileRouteTypes {
     | '/rechnungen/gutschrift'
     | '/rechnungen/neu'
     | '/seiten/$id'
+    | '/ueberweisungen/bank'
+    | '/ueberweisungen/einstellungen'
+    | '/ueberweisungen/erzeugt'
+    | '/ueberweisungen/vorlagen'
     | '/umsatzsteuer/$zeitraum'
+    | '/umsatzsteuer/aenderungen'
     | '/api/altbeleg/$id'
     | '/api/angebot/$id'
     | '/api/angebotsanhang/$id'
@@ -2440,6 +2523,7 @@ export interface FileRouteTypes {
     | '/api/mahnung/$id'
     | '/api/mandat/$id'
     | '/api/oauth/register'
+    | '/api/oauth/revoke'
     | '/api/oauth/token'
     | '/api/offene-rechnungen/$id'
     | '/api/postfach/$id'
@@ -2545,6 +2629,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/firmen'
+    | '/hochladen'
     | '/login'
     | '/manifest.webmanifest'
     | '/passwort-vergessen'
@@ -2574,6 +2659,7 @@ export interface FileRouteTypes {
     | '/ueberweisungen'
     | '/zugang'
     | '/api/aenderungsprotokoll'
+    | '/api/beleg-upload'
     | '/api/belege-zip'
     | '/api/belegvorlagen'
     | '/api/briefpapier'
@@ -2642,7 +2728,12 @@ export interface FileRouteTypes {
     | '/rechnungen/gutschrift'
     | '/rechnungen/neu'
     | '/seiten/$id'
+    | '/ueberweisungen/bank'
+    | '/ueberweisungen/einstellungen'
+    | '/ueberweisungen/erzeugt'
+    | '/ueberweisungen/vorlagen'
     | '/umsatzsteuer/$zeitraum'
+    | '/umsatzsteuer/aenderungen'
     | '/api/altbeleg/$id'
     | '/api/angebot/$id'
     | '/api/angebotsanhang/$id'
@@ -2688,6 +2779,7 @@ export interface FileRouteTypes {
     | '/api/mahnung/$id'
     | '/api/mandat/$id'
     | '/api/oauth/register'
+    | '/api/oauth/revoke'
     | '/api/oauth/token'
     | '/api/offene-rechnungen/$id'
     | '/api/postfach/$id'
@@ -2794,6 +2886,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/firmen'
+    | '/hochladen'
     | '/login'
     | '/manifest.webmanifest'
     | '/passwort-vergessen'
@@ -2823,6 +2916,7 @@ export interface FileRouteTypes {
     | '/_app/ueberweisungen'
     | '/_app/zugang'
     | '/api/aenderungsprotokoll'
+    | '/api/beleg-upload'
     | '/api/belege-zip'
     | '/api/belegvorlagen'
     | '/api/briefpapier'
@@ -2891,7 +2985,12 @@ export interface FileRouteTypes {
     | '/_app/rechnungen/gutschrift'
     | '/_app/rechnungen/neu'
     | '/_app/seiten/$id'
+    | '/_app/ueberweisungen_/bank'
+    | '/_app/ueberweisungen_/einstellungen'
+    | '/_app/ueberweisungen_/erzeugt'
+    | '/_app/ueberweisungen_/vorlagen'
     | '/_app/umsatzsteuer/$zeitraum'
+    | '/_app/umsatzsteuer/aenderungen'
     | '/api/altbeleg/$id'
     | '/api/angebot/$id'
     | '/api/angebotsanhang/$id'
@@ -2937,6 +3036,7 @@ export interface FileRouteTypes {
     | '/api/mahnung/$id'
     | '/api/mandat/$id'
     | '/api/oauth/register'
+    | '/api/oauth/revoke'
     | '/api/oauth/token'
     | '/api/offene-rechnungen/$id'
     | '/api/postfach/$id'
@@ -3044,6 +3144,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   FirmenRoute: typeof FirmenRoute
+  HochladenRoute: typeof HochladenRoute
   LoginRoute: typeof LoginRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   PasswortVergessenRoute: typeof PasswortVergessenRoute
@@ -3053,6 +3154,7 @@ export interface RootRouteChildren {
   DotwellKnownOauthAuthorizationServerRoute: typeof DotwellKnownOauthAuthorizationServerRoute
   DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   ApiAenderungsprotokollRoute: typeof ApiAenderungsprotokollRoute
+  ApiBelegUploadRoute: typeof ApiBelegUploadRoute
   ApiBelegeZipRoute: typeof ApiBelegeZipRoute
   ApiBelegvorlagenRoute: typeof ApiBelegvorlagenRoute
   ApiBriefpapierRoute: typeof ApiBriefpapierRoute
@@ -3118,6 +3220,7 @@ export interface RootRouteChildren {
   ApiMahnungIdRoute: typeof ApiMahnungIdRoute
   ApiMandatIdRoute: typeof ApiMandatIdRoute
   ApiOauthRegisterRoute: typeof ApiOauthRegisterRoute
+  ApiOauthRevokeRoute: typeof ApiOauthRevokeRoute
   ApiOauthTokenRoute: typeof ApiOauthTokenRoute
   ApiOffeneRechnungenIdRoute: typeof ApiOffeneRechnungenIdRoute
   ApiPostfachIdRoute: typeof ApiPostfachIdRoute
@@ -3189,6 +3292,13 @@ declare module '@tanstack/react-router' {
       path: '/firmen'
       fullPath: '/firmen'
       preLoaderRoute: typeof FirmenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hochladen': {
+      id: '/hochladen'
+      path: '/hochladen'
+      fullPath: '/hochladen'
+      preLoaderRoute: typeof HochladenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -3399,6 +3509,13 @@ declare module '@tanstack/react-router' {
       path: '/api/aenderungsprotokoll'
       fullPath: '/api/aenderungsprotokoll'
       preLoaderRoute: typeof ApiAenderungsprotokollRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/beleg-upload': {
+      id: '/api/beleg-upload'
+      path: '/api/beleg-upload'
+      fullPath: '/api/beleg-upload'
+      preLoaderRoute: typeof ApiBelegUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/belege-zip': {
@@ -3982,6 +4099,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTextbausteineIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/ueberweisungen_/bank': {
+      id: '/_app/ueberweisungen_/bank'
+      path: '/ueberweisungen/bank'
+      fullPath: '/ueberweisungen/bank'
+      preLoaderRoute: typeof AppUeberweisungenBankRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ueberweisungen_/einstellungen': {
+      id: '/_app/ueberweisungen_/einstellungen'
+      path: '/ueberweisungen/einstellungen'
+      fullPath: '/ueberweisungen/einstellungen'
+      preLoaderRoute: typeof AppUeberweisungenEinstellungenRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ueberweisungen_/erzeugt': {
+      id: '/_app/ueberweisungen_/erzeugt'
+      path: '/ueberweisungen/erzeugt'
+      fullPath: '/ueberweisungen/erzeugt'
+      preLoaderRoute: typeof AppUeberweisungenErzeugtRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ueberweisungen_/vorlagen': {
+      id: '/_app/ueberweisungen_/vorlagen'
+      path: '/ueberweisungen/vorlagen'
+      fullPath: '/ueberweisungen/vorlagen'
+      preLoaderRoute: typeof AppUeberweisungenVorlagenRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/umsatzsteuer/': {
       id: '/_app/umsatzsteuer/'
       path: '/umsatzsteuer'
@@ -3994,6 +4139,13 @@ declare module '@tanstack/react-router' {
       path: '/umsatzsteuer/$zeitraum'
       fullPath: '/umsatzsteuer/$zeitraum'
       preLoaderRoute: typeof AppUmsatzsteuerZeitraumRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/umsatzsteuer/aenderungen': {
+      id: '/_app/umsatzsteuer/aenderungen'
+      path: '/umsatzsteuer/aenderungen'
+      fullPath: '/umsatzsteuer/aenderungen'
+      preLoaderRoute: typeof AppUmsatzsteuerAenderungenRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/altbeleg/$id': {
@@ -4309,6 +4461,13 @@ declare module '@tanstack/react-router' {
       path: '/api/oauth/register'
       fullPath: '/api/oauth/register'
       preLoaderRoute: typeof ApiOauthRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/oauth/revoke': {
+      id: '/api/oauth/revoke'
+      path: '/api/oauth/revoke'
+      fullPath: '/api/oauth/revoke'
+      preLoaderRoute: typeof ApiOauthRevokeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/oauth/token': {
@@ -4977,7 +5136,12 @@ interface AppRouteChildren {
   AppRechnungenGutschriftRoute: typeof AppRechnungenGutschriftRoute
   AppRechnungenNeuRoute: typeof AppRechnungenNeuRoute
   AppSeitenIdRoute: typeof AppSeitenIdRoute
+  AppUeberweisungenBankRoute: typeof AppUeberweisungenBankRoute
+  AppUeberweisungenEinstellungenRoute: typeof AppUeberweisungenEinstellungenRoute
+  AppUeberweisungenErzeugtRoute: typeof AppUeberweisungenErzeugtRoute
+  AppUeberweisungenVorlagenRoute: typeof AppUeberweisungenVorlagenRoute
   AppUmsatzsteuerZeitraumRoute: typeof AppUmsatzsteuerZeitraumRoute
+  AppUmsatzsteuerAenderungenRoute: typeof AppUmsatzsteuerAenderungenRoute
   AppAbschlussIndexRoute: typeof AppAbschlussIndexRoute
   AppAngeboteIndexRoute: typeof AppAngeboteIndexRoute
   AppAnlagenIndexRoute: typeof AppAnlagenIndexRoute
@@ -5096,7 +5260,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppRechnungenGutschriftRoute: AppRechnungenGutschriftRoute,
   AppRechnungenNeuRoute: AppRechnungenNeuRoute,
   AppSeitenIdRoute: AppSeitenIdRoute,
+  AppUeberweisungenBankRoute: AppUeberweisungenBankRoute,
+  AppUeberweisungenEinstellungenRoute: AppUeberweisungenEinstellungenRoute,
+  AppUeberweisungenErzeugtRoute: AppUeberweisungenErzeugtRoute,
+  AppUeberweisungenVorlagenRoute: AppUeberweisungenVorlagenRoute,
   AppUmsatzsteuerZeitraumRoute: AppUmsatzsteuerZeitraumRoute,
+  AppUmsatzsteuerAenderungenRoute: AppUmsatzsteuerAenderungenRoute,
   AppAbschlussIndexRoute: AppAbschlussIndexRoute,
   AppAngeboteIndexRoute: AppAngeboteIndexRoute,
   AppAnlagenIndexRoute: AppAnlagenIndexRoute,
@@ -5167,6 +5336,7 @@ const DotwellKnownOauthProtectedResourceRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   FirmenRoute: FirmenRoute,
+  HochladenRoute: HochladenRoute,
   LoginRoute: LoginRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   PasswortVergessenRoute: PasswortVergessenRoute,
@@ -5178,6 +5348,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownOauthProtectedResourceRoute:
     DotwellKnownOauthProtectedResourceRouteWithChildren,
   ApiAenderungsprotokollRoute: ApiAenderungsprotokollRoute,
+  ApiBelegUploadRoute: ApiBelegUploadRoute,
   ApiBelegeZipRoute: ApiBelegeZipRoute,
   ApiBelegvorlagenRoute: ApiBelegvorlagenRoute,
   ApiBriefpapierRoute: ApiBriefpapierRoute,
@@ -5243,6 +5414,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMahnungIdRoute: ApiMahnungIdRoute,
   ApiMandatIdRoute: ApiMandatIdRoute,
   ApiOauthRegisterRoute: ApiOauthRegisterRoute,
+  ApiOauthRevokeRoute: ApiOauthRevokeRoute,
   ApiOauthTokenRoute: ApiOauthTokenRoute,
   ApiOffeneRechnungenIdRoute: ApiOffeneRechnungenIdRoute,
   ApiPostfachIdRoute: ApiPostfachIdRoute,

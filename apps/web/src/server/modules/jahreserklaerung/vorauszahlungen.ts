@@ -1,6 +1,7 @@
 import { sondervorauszahlungFor, type Cents } from "@haben/core";
 import { and, desc, eq, lte } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { nichtErsetzt } from "../../db/openbuch/umsatzsteuer.ts";
 import { loadDauerfrist } from "../umsatzsteuer/index.ts";
 
 /** Kz 83 und Kz 64 einer gesendeten oder vermerkten Voranmeldung; Kz 64 leer (vor 0495) zählt als 0 */
@@ -16,7 +17,7 @@ export async function zuletztGesendet(year: number, bis?: Date): Promise<Map<num
   const sent = await db
     .select({ month: v.month, kz83: v.kz83, kz64: v.kz64 })
     .from(v)
-    .where(and(eq(v.year, year), eq(v.status, "sent"), bis ? lte(v.sentAt, bis) : undefined))
+    .where(and(eq(v.year, year), eq(v.status, "sent"), nichtErsetzt(), bis ? lte(v.sentAt, bis) : undefined))
     .orderBy(desc(v.sentAt));
   const latest = new Map<number, GesendeteAnmeldung>();
   for (const row of sent) if (!latest.has(row.month)) latest.set(row.month, { kz83: row.kz83, kz64: row.kz64 ?? 0 });

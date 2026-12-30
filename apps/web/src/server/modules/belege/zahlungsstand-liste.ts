@@ -1,8 +1,11 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { documentListStatus } from "@haben/core";
 import type { BelegZahlung } from "../../../lib/belegliste.ts";
 import { db, schema } from "../../db/index.ts";
 import { documentLastSettledOn, paidByTarget } from "../rechnungen/index.ts";
+
+/** Bis zu so vielen Belegen liest die Abfrage nur diese */
+const SEITE = 500;
 
 /**
  * Zahlungsstand je Zeile der Belegliste (#2187): für gebuchte, nicht stornierte Belege über das Geschäftskonto, sonst null.
@@ -20,7 +23,14 @@ export async function mitZahlungsstand<T extends { id: string; status: "neu" | "
           await db
             .select({ id: schema.documents.id, dueDate: schema.documents.dueDate })
             .from(schema.documents)
-            .where(and(eq(schema.documents.status, "gebucht"), eq(schema.documents.payment, "bank")))
+            .where(
+              and(
+                eq(schema.documents.status, "gebucht"),
+                eq(schema.documents.payment, "bank"),
+                // Eine Seite der REST-API nennt ihre Belege
+                gebucht.size <= SEITE ? inArray(schema.documents.id, [...gebucht]) : undefined,
+              ),
+            )
         ).filter((b) => gebucht.has(b.id));
   const ids = bank.map((b) => b.id);
   const [erledigt, letzte] = await Promise.all([paidByTarget("document_id", ids), documentLastSettledOn(ids)]);

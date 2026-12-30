@@ -47,6 +47,7 @@ export function SchrittForm({ schritt, onSchritt, onAbbrechen }: { schritt: Offe
   const [wahl, setWahl] = useState(schritt.art === "verfahren" ? (medien[0] ?? String(schritt.verfahren[0]?.id ?? "")) : "");
   const [auswahl, setAuswahl] = useState(schritt.art === "konten" ? schritt.konten.filter((k) => k.gewaehlt).map((k) => k.iban) : []);
   const [tan, setTan] = useState("");
+  const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const {
@@ -54,6 +55,7 @@ export function SchrittForm({ schritt, onSchritt, onAbbrechen }: { schritt: Offe
     error: fehler,
     check,
   } = useSubmitCheck({
+    pin: schritt.art === "pin" && !pin ? "Die PIN fehlt." : null,
     tan: schritt.art === "tan" && !schritt.entkoppelt && !tan.trim() ? "Bitte die TAN eingeben." : null,
     konten: schritt.art === "konten" && auswahl.length === 0 ? "Wähle mindestens ein Konto." : null,
   });
@@ -63,6 +65,7 @@ export function SchrittForm({ schritt, onSchritt, onAbbrechen }: { schritt: Offe
     const { vorgang } = schritt;
     if (schritt.art === "tan") return { vorgang, tan: schritt.entkoppelt ? undefined : tan };
     if (schritt.art === "konten") return { vorgang, konten: auswahl };
+    if (schritt.art === "pin") return { vorgang, pin };
     return medien.length > 0 ? { vorgang, verfahren: schritt.verfahren[0]!.id, medium: wahl } : { vorgang, verfahren: Number(wahl) };
   }
 
@@ -91,7 +94,7 @@ export function SchrittForm({ schritt, onSchritt, onAbbrechen }: { schritt: Offe
       onSubmit={onSubmit}
       className="stack"
       style={{ gap: 12, maxWidth: 560 }}
-      aria-label={schritt.art === "konten" ? "Konten wählen" : "Freigabe bei der Bank"}
+      aria-label={schritt.art === "konten" ? "Konten wählen" : schritt.art === "pin" ? "PIN eingeben" : "Freigabe bei der Bank"}
       noValidate
     >
       {schritt.art === "konten" ? (
@@ -101,6 +104,14 @@ export function SchrittForm({ schritt, onSchritt, onAbbrechen }: { schritt: Offe
           setAuswahl={setAuswahl}
           fehler={fehler("konten")}
         />
+      ) : schritt.art === "pin" ? (
+        <Field
+          label="PIN"
+          error={fehler("pin")}
+          hint={`Für ${schritt.bank}, Anmeldename ${schritt.login}. Sie geht an ${schritt.host}, OpenBuch vergisst sie nach dem Abruf.`}
+        >
+          {(control) => <input {...control} type="password" value={pin} onChange={(e) => setPin(e.target.value)} autoComplete="off" required autoFocus />}
+        </Field>
       ) : schritt.art === "verfahren" ? (
         <Field
           label={medien.length > 0 ? "TAN-Medium" : "TAN-Verfahren"}
