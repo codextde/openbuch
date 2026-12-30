@@ -100,6 +100,10 @@ Kein eigener Befund: Anlass ist ein Gesetz, das einen Satz nach § 12 UStG ände
 3. Tests an den Grenzen (letzter alter, erster neuer Tag) in `tax-rate.test.ts` und `tax-rate-field.test.ts`, eine Buchung in SKR03 und SKR04 gegen Postgres (`average-tax-rate.test.ts`).
 4. Den Durchschnittssatz nach § 24 UStG pflegt Haben nicht als Vorgabe: Er ist ein eigener Satz mit Bestätigung.
 
+## Fahrtenbuch für die Lohnsteuer-Prüfung
+
+Kein eigener Befund: Das Bundeszentralamt für Steuern veröffentlicht die Digitale LohnSchnittstelle je Jahr neu, zuletzt 2027.1. Vor dem Jahreswechsel dort den Teil „Fahrtenbuch“ laden, Felder und Reihenfolge mit `packages/core/src/openbuch/dls-fahrtenbuch.ts` vergleichen und `DLS_FAHRTENBUCH_VERSION` anheben. Ändern sich Felder, gelten sie erst für Jahre ab der neuen Fassung.
+
 ## Abschlussbericht
 
 Issue, Pull Request, je Wert die Quelle, was offen blieb und warum. Der Workflow schließt keine Issues: Der Pull Request mit den Werten nennt neben `pap-<Jahr>` bzw. `sv-<Jahr>` auch das Issue `…-fehlt` mit `Umgesetzt #…`.
