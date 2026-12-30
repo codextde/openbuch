@@ -376,6 +376,12 @@ export const KATEGORIE_HILFE: Record<ExpenseCategory, KategorieHilfe> = {
     nicht: "Der Zoll selbst gehört zu „Zölle und Einfuhrabgaben“.",
     ust: "der ganze Betrag ist die Steuer",
   },
+  geleisteteAnzahlung: {
+    was: "Rechnung über eine Anzahlung vor der Leistung; Aufwand wird sie erst mit der Schlussrechnung.",
+    beispiele: ["Anzahlung für einen Messestand", "Abschlag vor Beginn der Arbeiten"],
+    nicht: "Nur bei GmbH und UG. Im Einzelunternehmen zählt die Zahlung sofort, also die Kategorie der Leistung wählen.",
+    ust: "wie auf der Rechnung, abziehbar mit der Zahlung",
+  },
   privatentnahme: {
     was: "Der private Teil eines Belegs; er mindert den Gewinn nicht.",
     beispiele: ["Privater Einkauf auf derselben Rechnung", "Eigene Altersvorsorge"],

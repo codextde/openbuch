@@ -11,12 +11,14 @@ export interface OpenbuchKonto {
   SKR04: string;
   name: string;
   /** „personal“: zählt wie die übrigen Kosten für Beschäftigte mit der Zahlung; null: wirkt in der EÜR nicht */
-  euer: "personal" | null;
+  euer: "personal" | "schuldzinsen" | null;
   /** Zwei Einträge: bei Soll- und bei Haben-Saldo */
   ebilanz: readonly [string] | readonly [string, string];
 }
 
 const REISE_ARBEITNEHMER = "is.netIncome.regular.operatingTC.otherCost.employee";
+const SONSTIGE_FORDERUNG = "bs.ass.currAss.receiv.other.other";
+const VERBINDLICHKEIT_GESELLSCHAFTER = "bs.eqLiab.liab.shareholders.gmbh";
 
 export const OPENBUCH_KONTEN = {
   reiseFahrtkosten: { SKR03: "4663", SKR04: "6663", name: "Reisekosten Arbeitnehmer Fahrtkosten", euer: "personal", ebilanz: [REISE_ARBEITNEHMER] },
@@ -29,6 +31,47 @@ export const OPENBUCH_KONTEN = {
     name: "Lohn- und Gehaltsverrechnungskonto",
     euer: "personal",
     ebilanz: ["bs.ass.currAss.receiv.other.employees", "bs.eqLiab.liab.other.employees"],
+  },
+  // Sonstige Posten (posten.ts): alle ohne Wirkung auf den Gewinn
+  kautionGezahlt: { SKR03: "1525", SKR04: "1350", name: "Kautionen", euer: null, ebilanz: [SONSTIGE_FORDERUNG] },
+  // Neben „Durchlaufende Posten“ (1590, 1370), über das OpenBuch Belege verrechnet
+  fremdgeld: { SKR03: "1592", SKR04: "1374", name: "Fremdgeld", euer: null, ebilanz: [SONSTIGE_FORDERUNG, "bs.eqLiab.liab.other.other"] },
+  darlehenGegeben: { SKR03: "1550", SKR04: "1360", name: "Darlehen (Forderung)", euer: null, ebilanz: [SONSTIGE_FORDERUNG] },
+  forderungGesellschafter: {
+    SKR03: "1381",
+    SKR04: "1307",
+    name: "Forderungen gegen GmbH-Gesellschafter",
+    euer: null,
+    ebilanz: ["bs.ass.currAss.receiv.shareholders.gmbh", VERBINDLICHKEIT_GESELLSCHAFTER],
+  },
+  gesellschafterdarlehenBis1: {
+    SKR03: "0731",
+    SKR04: "3511",
+    name: "Verbindlichkeiten gegenüber Gesellschaftern, Restlaufzeit bis 1 Jahr",
+    euer: null,
+    ebilanz: [VERBINDLICHKEIT_GESELLSCHAFTER],
+  },
+  gesellschafterdarlehenBis5: {
+    SKR03: "0740",
+    SKR04: "3514",
+    name: "Verbindlichkeiten gegenüber Gesellschaftern, Restlaufzeit 1 bis 5 Jahre",
+    euer: null,
+    ebilanz: [VERBINDLICHKEIT_GESELLSCHAFTER],
+  },
+  gesellschafterdarlehenUeber5: {
+    SKR03: "0750",
+    SKR04: "3517",
+    name: "Verbindlichkeiten gegenüber Gesellschaftern, Restlaufzeit größer 5 Jahre",
+    euer: null,
+    ebilanz: [VERBINDLICHKEIT_GESELLSCHAFTER],
+  },
+  // Kennzeichen K: die Zinsen rechnet die Gewerbesteuer hinzu (gewerbesteuer.ts)
+  zinsenGesellschafterdarlehen: {
+    SKR03: "2114",
+    SKR04: "7316",
+    name: "Zinsen für Gesellschafterdarlehen",
+    euer: "schuldzinsen",
+    ebilanz: ["is.netIncome.regular.fin.netInterest.expenses.regularInterest.PartnersLoans.other"],
   },
 } as const satisfies Record<string, OpenbuchKonto>;
 

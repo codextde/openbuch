@@ -259,6 +259,7 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
     ...Object.values(a.ustNichtFaellig).map((k): [string, EbilanzZiel] => [k, [VAT_RECEIVABLE, "bs.eqLiab.accruals.tax.other"]]),
     [a.gesellschafter, GESELLSCHAFTER],
     ...erloesZiele(a, GS),
+    [EXPENSE_CATEGORIES.geleisteteAnzahlung[kontenrahmen], ["bs.ass.currAss.inventory.advPaymPaid"]],
     [a.skontiGewaehrt, [`${SALES}.reductionsFromGrossSales.unknownVAT`]],
     [a.skontiErhalten, [`${MAT}.misc`]],
     [a.mahnerloes, ["is.netIncome.regular.fin.netInterest.income.other"]],

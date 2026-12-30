@@ -91,7 +91,7 @@ describe("Steckbrief der Ausgabenkategorien", () => {
   });
 
   it("lässt die Privatentnahme nicht als Kategorie eines Belegs zu (#1975)", () => {
-    expect(BELEGKATEGORIEN).toEqual(EXPENSE_CATEGORY_KEYS.filter((k) => k !== PRIVATENTNAHME));
+    expect(BELEGKATEGORIEN).toEqual(EXPENSE_CATEGORY_KEYS.filter((k) => k !== PRIVATENTNAHME && k !== "geleisteteAnzahlung"));
     expect(BELEGKATEGORIEN).not.toContain(PRIVATENTNAHME);
     expect(BELEGKATEGORIEN).toContain("anlage");
   });

@@ -62,7 +62,8 @@ type Quelle =
   | { allocationId: string }
   | { cashEntryId: string }
   | { belegzahlungId: string }
-  | { journalEntryId: string; datum: string; betrag: Cents; text: string; reversesId?: string };
+  /** Eigene Buchung, Kaution einer Ausgangsrechnung oder, ohne beides, was schon vor OpenBuch offen war */
+  | { journalEntryId?: string; invoiceId?: string; datum: string; betrag: Cents; text: string; reversesId?: string };
 
 export async function postenBewegung(tx: Tx, ziel: { postenId: string; teil?: PostenTeil }, quelle: Quelle): Promise<void> {
   await tx.insert(postenBewegungen).values({ postenId: ziel.postenId, teil: ziel.teil ?? "kapital", ...quelle });

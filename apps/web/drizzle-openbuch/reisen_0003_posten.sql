@@ -2,7 +2,8 @@
 -- eingeht oder abgeht, steht in den Bewegungen; offen ist ihre Summe (positiv: der Betrieb schuldet, negativ: er bekommt).
 CREATE TABLE openbuch_posten (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  art text NOT NULL CHECK (art IN ('reisekosten', 'kautionErhalten', 'kautionGezahlt', 'durchlaufend', 'gesellschafterdarlehen', 'darlehenGegeben', 'anzahlung')),
+  art text NOT NULL CHECK (art IN ('reisekosten', 'kautionErhalten', 'kautionGezahlt', 'durchlaufend', 'darlehenGegeben', 'gesellschafterdarlehen',
+    'gesellschafterforderung', 'anzahlung')),
   bezeichnung text NOT NULL CHECK (char_length(btrim(bezeichnung)) BETWEEN 1 AND 200),
   partner text NOT NULL DEFAULT '' CHECK (char_length(partner) <= 200),
   contact_id uuid REFERENCES contacts (id) ON DELETE SET NULL,
@@ -24,10 +25,11 @@ CREATE INDEX openbuch_posten_art ON openbuch_posten (art, beginn);
 
 -- Ein später Beleg kann auch über einen Posten bezahlt sein: vom Mitarbeiter auf einer Reise ausgelegt, vom Darlehensgeber direkt überwiesen
 ALTER TABLE openbuch_belegzahlungen DROP CONSTRAINT openbuch_belegzahlungen_weg_check;
-ALTER TABLE openbuch_belegzahlungen ADD CONSTRAINT openbuch_belegzahlungen_weg_check CHECK (weg IN ('kasse', 'privat', 'posten'));
+ALTER TABLE openbuch_belegzahlungen ADD CONSTRAINT openbuch_belegzahlungen_weg_check CHECK (weg IN ('kasse', 'privat', 'posten', 'darlehen'));
 
--- Nur anhängen. Eine Bewegung zeigt auf das, was sie gebucht hat; den Betrag trägt dessen Zeile, nur bei einer eigenen Buchung steht er hier.
--- Wird die Zuordnung, die Kassenzeile oder die Belegzahlung aufgehoben, zählt ihre Gegenzeile von selbst mit.
+-- Nur anhängen. Eine Bewegung zeigt auf das, was sie gebucht hat; den Betrag trägt dessen Zeile. Wird die Zuordnung, die Kassenzeile oder die
+-- Belegzahlung aufgehoben, zählt ihre Gegenzeile von selbst mit. Tag und Betrag stehen nur hier bei einer eigenen Buchung, bei der Kaution
+-- einer Ausgangsrechnung und ohne jeden Verweis bei dem, was schon vor OpenBuch offen war.
 CREATE TABLE openbuch_posten_bewegungen (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   posten_id uuid NOT NULL REFERENCES openbuch_posten (id),
@@ -36,14 +38,17 @@ CREATE TABLE openbuch_posten_bewegungen (
   cash_entry_id uuid UNIQUE REFERENCES cash_entries (id),
   belegzahlung_id uuid UNIQUE REFERENCES openbuch_belegzahlungen (id),
   journal_entry_id uuid UNIQUE REFERENCES journal_entries (id),
+  invoice_id uuid UNIQUE REFERENCES invoices (id),
   datum date,
   betrag bigint CHECK (betrag <> 0),
   text text NOT NULL DEFAULT '',
   reverses_id uuid UNIQUE REFERENCES openbuch_posten_bewegungen (id),
   created_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT openbuch_posten_bewegungen_quelle CHECK (num_nonnulls(allocation_id, cash_entry_id, belegzahlung_id, journal_entry_id) = 1),
-  CONSTRAINT openbuch_posten_bewegungen_eigene CHECK (num_nonnulls(journal_entry_id, datum, betrag) IN (0, 3)),
-  CONSTRAINT openbuch_posten_bewegungen_storno CHECK (reverses_id IS NULL OR journal_entry_id IS NOT NULL)
+  CONSTRAINT openbuch_posten_bewegungen_quelle CHECK (num_nonnulls(allocation_id, cash_entry_id, belegzahlung_id, journal_entry_id, invoice_id) <= 1),
+  CONSTRAINT openbuch_posten_bewegungen_betrag CHECK (
+    num_nonnulls(datum, betrag) = CASE WHEN num_nonnulls(allocation_id, cash_entry_id, belegzahlung_id) = 0 THEN 2 ELSE 0 END
+  ),
+  CONSTRAINT openbuch_posten_bewegungen_storno CHECK (reverses_id IS NULL OR num_nonnulls(allocation_id, cash_entry_id, belegzahlung_id, invoice_id) = 0)
 );
 CREATE INDEX openbuch_posten_bewegungen_posten ON openbuch_posten_bewegungen (posten_id);
 

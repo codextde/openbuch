@@ -1,13 +1,4 @@
-import {
-  belegUeberPostenPosting,
-  belegZahlungPosting,
-  type Cents,
-  documentOpen,
-  formatEuro,
-  inCents,
-  type Kontenrahmen,
-  reverseManualPosting,
-} from "@haben/core";
+import { belegZahlungPosting, type Cents, documentOpen, formatEuro, inCents, type Kontenrahmen, reverseManualPosting } from "@haben/core";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -15,12 +6,12 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { belegzahlungen } from "../../db/openbuch/belegzahlung.ts";
 import { reiseAuslagen } from "../../db/openbuch/reisen.ts";
 import { openBooks, post, reverseLinesIn } from "../buchhaltung/index.ts";
-import { ladePosten, postenBewegung, postenText } from "../posten/index.ts";
 import { gbrPartnerForPosting, gbrPartnerNumberSchema } from "../stammdaten/index.ts";
 import { parkart } from "../umsatzsteuer/index.ts";
 import { angezeigterRest, assertAngezeigterRest } from "./allocation.ts";
 import { openItems } from "./offene-posten.ts";
 import { BankError } from "./bank-error.ts";
+import { direktauszahlungAufhebbar, type Geldgeber, sperreGeldgeber, vermerkeGeldgeber } from "./beleg-geldgeber.ts";
 import { type CashEntry, kassenbestandProblem, nextNumber } from "./cash.ts";
 import { lockCash } from "./cash-lock.ts";
 import { assertNotCancelled } from "./payment-booking.ts";
@@ -69,10 +60,10 @@ async function hindernis(q: Db | Tx, doc: typeof schema.documents.$inferSelect):
 export const erfasseBelegzahlung = (actor: string, input: BelegzahlungInput, heute: string): Promise<{ id: string }> =>
   withActor(actor, (tx) => erfasseBelegzahlungIn(tx, actor, input, heute));
 
-/** Wie erfasseBelegzahlung, in einer laufenden Transaktion; mit `postenId` hat ihn ein sonstiger Posten bezahlt (Reise, Darlehen), nicht `weg` */
-export async function erfasseBelegzahlungIn(tx: Tx, actor: string, input: BelegzahlungInput, heute: string, postenId?: string): Promise<{ id: string }> {
+/** Wie erfasseBelegzahlung, in einer laufenden Transaktion; mit `geldgeber` hat ihn ein sonstiger Posten oder ein Darlehen bezahlt, nicht `weg` */
+export async function erfasseBelegzahlungIn(tx: Tx, actor: string, input: BelegzahlungInput, heute: string, geldgeber?: Geldgeber): Promise<{ id: string }> {
   const { documentId, weg: gewaehlt, date, amount, skonto, offen, partnerNumber } = belegzahlungSchema.parse(input);
-  const weg = postenId ? "posten" : gewaehlt;
+  const weg = geldgeber ? ("postenId" in geldgeber ? "posten" : "darlehen") : gewaehlt;
   if (date > heute) throw new BankError("Das Datum liegt in der Zukunft.");
   if (weg === "kasse") await lockCash(tx);
   const [doc] = await tx.select().from(schema.documents).where(eq(schema.documents.id, documentId)).for("update");
@@ -91,22 +82,22 @@ export async function erfasseBelegzahlungIn(tx: Tx, actor: string, input: Belegz
 
   const books = await openBooks(tx);
   const name = [doc.supplierName, doc.invoiceNumber].filter(Boolean).join(" · ") || doc.filename;
-  const posten = postenId ? await ladePosten(tx, postenId) : null;
-  const wie = posten ? postenText(posten) : weg === "kasse" ? "Bar bezahlt" : "Privat bezahlt";
+  const geber = geldgeber ? await sperreGeldgeber(tx, geldgeber, books.kontenrahmen, { date, amount }) : null;
+  const wie = geber ? geber.text : weg === "kasse" ? "Bar bezahlt" : "Privat bezahlt";
   const journalEntryId = await post(tx, books, {
     date,
     description: `${wie}: Beleg ${doc.invoiceNumber || doc.filename} · ${doc.supplierName}`,
     sourceType: "belegzahlung",
     sourceId: doc.id,
     gbrPartnerNumber: await gbrPartnerForPosting(tx, books.rechtsform === "gbr" && weg === "privat", partnerNumber),
-    lines: posten ? belegUeberPostenPosting(posten, amount, books.kontenrahmen) : belegZahlungPosting(amount, gewaehlt, books.kontenrahmen, books.rechtsform),
+    lines: geber ? geber.lines : belegZahlungPosting(amount, gewaehlt, books.kontenrahmen, books.rechtsform),
   });
   const cashEntryId = weg === "kasse" ? await kassenzeile(tx, { date, amount: -amount, text: name, journalEntryId }) : null;
   const [row] = await tx
     .insert(b)
     .values({ documentId: doc.id, weg, date, amount: -amount, journalEntryId, cashEntryId, createdBy: actor })
     .returning({ id: b.id });
-  if (posten) await postenBewegung(tx, { postenId: posten.id }, { belegzahlungId: row!.id });
+  if (geldgeber) await vermerkeGeldgeber(tx, geldgeber, row!.id);
   if (skonto) await bookWriteOff(tx, books, { kind: "skontoErhalten", documentId: doc.id, date, amount: amount - open, ...(cashEntryId && { cashEntryId }) });
   return row!;
 }
@@ -137,6 +128,7 @@ export async function storniereBelegzahlungIn(tx: Tx, actor: string, id: string,
   const [schon] = await tx.select({ id: b.id }).from(b).where(eq(b.reversesId, id));
   if (schon) throw new BankError("Die Zahlung ist schon storniert.");
   const date = heute < zahlung.date ? zahlung.date : heute;
+  if (zahlung.weg === "darlehen") await direktauszahlungAufhebbar(tx, id, date, -zahlung.amount);
   await skontoZurueck(tx, zahlung, date);
   const [original] = await tx.select().from(schema.journalEntries).where(eq(schema.journalEntries.id, zahlung.journalEntryId));
   const books = await openBooks(tx);
@@ -152,7 +144,7 @@ export async function storniereBelegzahlungIn(tx: Tx, actor: string, id: string,
     sourceId: zahlung.documentId,
     reversesId: original!.id,
     lines:
-      zahlung.weg === "posten"
+      zahlung.weg === "posten" || zahlung.weg === "darlehen"
         ? await gegenzeilen(tx, original!, books.kontenrahmen)
         : reverseManualPosting(belegZahlungPosting(-zahlung.amount, zahlung.weg, books.kontenrahmen, books.rechtsform)),
   });
@@ -169,7 +161,7 @@ export async function storniereBelegzahlungIn(tx: Tx, actor: string, id: string,
   });
 }
 
-/** Zahlung über einen Posten: Das Konto steht am Posten, also die gebuchten Zeilen umdrehen */
+/** Zahlung über Posten oder Darlehen: Das Konto steht dort, also die gebuchten Zeilen umdrehen */
 async function gegenzeilen(tx: Tx, entry: typeof schema.journalEntries.$inferSelect, kontenrahmen: Kontenrahmen) {
   const l = schema.journalLines;
   const lines = await tx.select({ account: l.account, debit: l.debit, credit: l.credit }).from(l).where(eq(l.entryId, entry.id));

@@ -68,7 +68,7 @@ async function auslagenBuchen(tx: Tx, actor: string, r: Reisezeile, documentIds:
       actor,
       { documentId, weg: "privat", date, amount: auslage.offen, partnerNumber },
       heute,
-      postenId ?? undefined,
+      postenId ? { postenId } : undefined,
     );
     await tx.insert(reiseAuslagen).values({ belegzahlungId: zahlung.id, reiseId: r.id });
   }

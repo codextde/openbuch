@@ -38,7 +38,7 @@ export const KATEGORIE_GRUPPEN: { label: string; kategorien: readonly ExpenseCat
     kategorien: ["wareneinkauf", "rohstoffe", "bezugsnebenkosten", "zoelle", "fremdleistung", "verpackung", "ausgangsfrachten"],
   },
   { label: "Sonstiges", kategorien: ["geldverkehr", "entsorgung", "sonstiges"] },
-  { label: "Anlagegut und Zoll", kategorien: ["anlage", "einfuhrumsatzsteuer"] },
+  { label: "Anlagegut, Anzahlung und Zoll", kategorien: ["anlage", "geleisteteAnzahlung", "einfuhrumsatzsteuer"] },
   // Nur in einer Aufteilung wählbar: die Entnahme entsteht beim Abspalten eines Privatanteils (#1975)
   { label: "Privat", kategorien: ["privatentnahme"] },
 ];

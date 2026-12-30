@@ -26,7 +26,7 @@ export const belegzahlungen = pgTable("openbuch_belegzahlungen", {
   documentId: uuid("document_id")
     .notNull()
     .references(() => documents.id),
-  weg: text("weg", { enum: ["kasse", "privat", "posten"] }).notNull(),
+  weg: text("weg", { enum: ["kasse", "privat", "posten", "darlehen"] }).notNull(),
   date: date("date", { mode: "string" }).notNull(),
   amount: bigint("amount", { mode: "number" }).$type<Cents>().notNull(),
   journalEntryId: uuid("journal_entry_id")

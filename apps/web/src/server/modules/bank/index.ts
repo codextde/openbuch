@@ -329,6 +329,8 @@ export {
   storniereBelegzahlungIn,
 } from "./beleg-bezahlen.ts";
 export { buchePostenBar, postenBarSchema } from "./posten-bar.ts";
+export { belegUeber, belegUeberSchema, type Direktauszahlung, direktauszahlungen } from "./posten-beleg.ts";
+export { kautionenAusRechnungen, kautionUebernehmen } from "./posten-rechnung.ts";
 export { setzeAbbuchung, setzeZahlungsangaben, uebernimmAbbuchung, zahlungsangabenSchema } from "./zahlungsangaben.ts";
 export { abbuchungstage, type SpaetereZahlung, zahlungshinweise, type Zahlungshinweise, type Zahlungsweg, zahlungswegAmBeleg } from "./zahlungsweg.ts";
 export { transferCandidates } from "./ueberweisbar.ts";

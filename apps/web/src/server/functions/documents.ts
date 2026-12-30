@@ -1,6 +1,24 @@
 import { notFound } from "@tanstack/react-router";
-import { BELEGKATEGORIEN, betriebeAktiv, firmaBeimBezug, kategorieMitKonto, kursUeberfaellig, PRIVATENTNAHME, privatZulaessig } from "@haben/core";
-import { belegKursMonat, belegZusatz, buchungsvorschau, kursAusstehend, lautBelegGelesen, loadInboxSettings } from "../modules/belege/index.ts";
+import {
+  BELEGKATEGORIEN,
+  betriebeAktiv,
+  firmaBeimBezug,
+  GELEISTETE_ANZAHLUNG,
+  isKapitalgesellschaft,
+  kategorieMitKonto,
+  kursUeberfaellig,
+  PRIVATENTNAHME,
+  privatZulaessig,
+} from "@haben/core";
+import {
+  anzahlungenAmBeleg,
+  belegKursMonat,
+  belegZusatz,
+  buchungsvorschau,
+  kursAusstehend,
+  lautBelegGelesen,
+  loadInboxSettings,
+} from "../modules/belege/index.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { deliveryForDocument } from "../modules/ablage/index.ts";
 import { z } from "zod";
@@ -221,7 +239,11 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
           ),
       paymentHint: result.document.lockedAt ? null : await supplierPayment(result.document),
       aiAvailable: await extractionAvailable(),
-      categories: categoryOptions(company.kontenrahmen, BELEGKATEGORIEN),
+      categories: categoryOptions(
+        company.kontenrahmen,
+        isKapitalgesellschaft(company.rechtsform) ? [...BELEGKATEGORIEN, GELEISTETE_ANZAHLUNG] : BELEGKATEGORIEN,
+      ),
+      anzahlungen: result.document.lockedAt ? [] : await anzahlungenAmBeleg(result.document, company.rechtsform),
       // Eine ganz private Position (#1975): nur im Einzelunternehmen, nur an einer Position, nicht als Kategorie des Belegs
       entnahme: privatZulaessig(company.rechtsform) ? { value: PRIVATENTNAHME, label: kategorieMitKonto(company.kontenrahmen, PRIVATENTNAHME) } : null,
       // Eigene Sachkonten (#270) zur Wahl bei der Kategorie und je Zeile der Aufteilung

@@ -208,6 +208,7 @@ export {
 } from "./openbuch/dauereinnahmen.ts";
 export { buchtGleich, setzeGleichBuchen } from "./openbuch/gleich-buchen.ts";
 export { stornoHindernisse } from "./openbuch/storno.ts";
+export { anzahlungenAmBeleg, anzahlungenOffen, type OffeneAnzahlung } from "./openbuch/anzahlung.ts";
 export { eigenbelegSchema, eigenbelegZumUmsatz, ladeBelegZumUmsatz, offeneBelegeZumUmsatz } from "./umsatz-beleg.ts";
 export { abbuchungenZumFremdbeleg, bucheFremdbelegMitUmsatz, fremdbelegBuchenSchema, fremdbelegSchema } from "./fremdbeleg.ts";
 export { belegText } from "./beleg-text.ts";

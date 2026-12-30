@@ -7,7 +7,7 @@ import { db, type Db, type Tx } from "../../db/index.ts";
  * eine Bewegung zeigt; ihre Gegenzeile zählt über den Verweis mit, sobald jemand die Zuordnung, Kassenzeile oder Zahlung aufhebt.
  */
 
-export type Bewegungsquelle = "bank" | "kasse" | "beleg" | "buchung";
+export type Bewegungsquelle = "bank" | "kasse" | "beleg" | "buchung" | "rechnung" | "uebernahme";
 
 export interface Postenbewegung {
   /** Die Bewegung selbst; bei einer Gegenzeile die, die sie aufhebt */
@@ -20,8 +20,8 @@ export interface Postenbewegung {
   text: string;
   /** Hebt eine frühere Bewegung auf */
   gegen: boolean;
-  /** Bankumsatz, Kassenzeile, Beleg oder Buchung, je nach Quelle */
-  verweis: string;
+  /** Bankumsatz, Kassenzeile, Beleg, Rechnung oder Buchung, je nach Quelle; null bei dem, was schon vor OpenBuch offen war */
+  verweis: string | null;
 }
 
 const bewegungenSql = sql`(
@@ -36,8 +36,15 @@ const bewegungenSql = sql`(
          z.reverses_id is not null, z.document_id, z.created_at
     from openbuch_posten_bewegungen b join openbuch_belegzahlungen z on coalesce(z.reverses_id, z.id) = b.belegzahlung_id join documents d on d.id = z.document_id
   union all
-  select b.id, b.posten_id, b.teil, 'buchung', b.datum, b.betrag, b.text, b.reverses_id is not null, b.journal_entry_id, b.created_at
-    from openbuch_posten_bewegungen b where b.journal_entry_id is not null)`;
+  select b.id, b.posten_id, b.teil, case when b.journal_entry_id is null then 'uebernahme' else 'buchung' end, b.datum, b.betrag, b.text,
+         b.reverses_id is not null, b.journal_entry_id, b.created_at
+    from openbuch_posten_bewegungen b where b.betrag is not null and b.invoice_id is null
+  union all
+  select b.id, b.posten_id, b.teil, 'rechnung', b.datum, b.betrag, b.text, false, b.invoice_id, b.created_at
+    from openbuch_posten_bewegungen b where b.invoice_id is not null
+  union all
+  select b.id, b.posten_id, b.teil, 'rechnung', s.issue_date, -b.betrag, s.number || ' (Storno)', true, s.id, b.created_at
+    from openbuch_posten_bewegungen b join invoices s on s.corrects_id = b.invoice_id and s.kind = 'storno' and s.status = 'final')`;
 
 /** Bewegungen in ihrer Reihenfolge; ein Darlehen hat dazu Zinsen, die seinen Bestand nicht ändern (`teil`) */
 export async function postenBewegungenVon(postenId: string, q: Db | Tx = db): Promise<Postenbewegung[]> {
@@ -51,7 +58,7 @@ export async function postenBewegungenVon(postenId: string, q: Db | Tx = db): Pr
     betrag: Number(r.betrag),
     text: String(r.text),
     gegen: r.gegen === true,
-    verweis: String(r.verweis),
+    verweis: r.verweis === null ? null : String(r.verweis),
   }));
 }
 

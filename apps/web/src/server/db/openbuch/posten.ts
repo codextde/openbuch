@@ -27,7 +27,7 @@ export const posten = pgTable("openbuch_posten", {
   updatedAt: zeit("updated_at").notNull().defaultNow(),
 });
 
-/** Was den Posten bewegt; Betrag und Tag stehen an der verwiesenen Zeile, nur bei einer eigenen Buchung hier */
+/** Was den Posten bewegt; Betrag und Tag stehen an der verwiesenen Zeile, nur ohne eine solche Zeile hier (reisen_0003_posten.sql) */
 export const postenBewegungen = pgTable("openbuch_posten_bewegungen", {
   id: uuid("id").primaryKey().defaultRandom(),
   postenId: uuid("posten_id").notNull(),
@@ -36,9 +36,33 @@ export const postenBewegungen = pgTable("openbuch_posten_bewegungen", {
   cashEntryId: uuid("cash_entry_id"),
   belegzahlungId: uuid("belegzahlung_id"),
   journalEntryId: uuid("journal_entry_id"),
+  /** Ausgangsrechnung, mit der die Kaution berechnet ist */
+  invoiceId: uuid("invoice_id"),
   datum: tag("datum"),
   betrag: cents("betrag"),
   text: text("text").notNull().default(""),
   reversesId: uuid("reverses_id"),
+  createdAt: zeit("created_at").notNull().defaultNow(),
+});
+
+/** Unterlagen am Posten, wie loan_files (drizzle-openbuch/reisen_0004_posten_unterlagen.sql) */
+export const postenDateien = pgTable("openbuch_posten_dateien", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  postenId: uuid("posten_id").notNull(),
+  label: text("label").notNull(),
+  date: tag("date").notNull(),
+  filename: text("filename").notNull(),
+  mimeType: text("mime_type").notNull(),
+  sha256: text("sha256").notNull(),
+  size: integer("size").notNull(),
+  createdBy: text("created_by").notNull(),
+  createdAt: zeit("created_at").notNull().defaultNow(),
+  auditZufall: uuid("audit_zufall").notNull().defaultRandom(),
+});
+
+/** Belegzahlungen, mit denen ein Darlehen der Bank gleich an den Lieferanten ging */
+export const darlehenAuszahlungen = pgTable("openbuch_darlehen_auszahlungen", {
+  belegzahlungId: uuid("belegzahlung_id").primaryKey(),
+  loanId: uuid("loan_id").notNull(),
   createdAt: zeit("created_at").notNull().defaultNow(),
 });
