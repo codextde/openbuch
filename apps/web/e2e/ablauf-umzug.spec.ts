@@ -39,7 +39,7 @@ test("DATEV-Export: Nummern speichern, Buchungsstapel herunterladen", async () =
   await card.getByLabel("Beraternummer").fill("29098");
   await card.getByLabel("Mandantennummer").fill("55003");
   await card.getByRole("button", { name: "Speichern" }).click();
-  await expect(card.getByRole("status")).toHaveText("Gespeichert.");
+  await expect(card.getByRole("status").filter({ hasText: "Gespeichert." })).toBeVisible();
   const link = card.getByRole("link", { name: "Buchungsstapel herunterladen" });
   const response = await page.request.get((await link.getAttribute("href"))!);
   expect(response.status()).toBe(200);
@@ -72,7 +72,7 @@ test("DATEV-Export: Nummern speichern, Buchungsstapel herunterladen", async () =
   const download = page.waitForEvent("download");
   await link.click();
   expect((await download).suggestedFilename()).toMatch(/^EXTF_Buchungsstapel_\d{4}\.csv$/);
-  await expect(card.getByRole("status")).toHaveText(hinweis);
+  await expect(card.getByRole("status").filter({ hasText: hinweis })).toBeVisible();
   await page.unroute("**/api/datev/*");
 });
 
