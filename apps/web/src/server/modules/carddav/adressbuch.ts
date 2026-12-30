@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { kontaktwege } from "@haben/core";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { alleKontaktangaben, listAllContactPersons, listContacts, listDeletedContactIds } from "../stammdaten/index.ts";
 import { kontaktKarte, personKarte } from "./vcard.ts";
 
@@ -76,7 +77,7 @@ async function baueAdressbuch(): Promise<Adressbuch> {
  * über den Inhalt, nicht über die Zeit.
  */
 const GUELTIG_MS = 10_000;
-const gebaut = new Map<"adressbuch", { seit: number; buch: Promise<Adressbuch> }>();
+const gebaut = jeFirma(() => new Map<"adressbuch", { seit: number; buch: Promise<Adressbuch> }>());
 
 export function ladeAdressbuch(now = Date.now()): Promise<Adressbuch> {
   const vorhanden = gebaut.get("adressbuch");

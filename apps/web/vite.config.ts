@@ -6,6 +6,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, defineConfig, type Plugin } from "vite";
 import { redact } from "@tanstack/redact/vite";
+import { openbuchFirmenpfad } from "./openbuch/vite-firmenpfad.ts";
 import { openbuchHilfe } from "./openbuch/vite-hilfe.ts";
 import { openbuchMarke } from "./openbuch/vite-marke.ts";
 
@@ -120,10 +121,12 @@ export default defineConfig(({ command }) => ({
   define: { __HABEN_VERSION__: JSON.stringify(VERSION) },
   plugins: [
     openbuchMarke(),
+    openbuchFirmenpfad(),
     openbuchHilfe(),
     keepNativeExternal(),
     festeSkripte(),
-    tanstackStart(),
+    // Eingang vor dem Router: wählt mit mehreren Firmen die der Adresse (src/server/firmen/anfrage.ts)
+    tanstackStart({ server: { entry: "./server/firmen/eingang.ts" } }),
     // die native Bindung löst der Server zur Laufzeit aus apps/web/node_modules auf
     // compressPublicAssets: .br/.gz neben den Assets, auch ohne komprimierenden Proxy davor;
     // preset node-server: Der Server läuft unter Bun über node:http. Nicht das Preset bun (Bun.serve), das Nitro
@@ -136,6 +139,7 @@ export default defineConfig(({ command }) => ({
       plugins: [
         "./src/server/plugins/log.ts",
         "./src/server/plugins/scheduler.ts",
+        "./src/server/plugins/firmen.ts",
         "./src/server/plugins/backup.ts",
         "./src/server/plugins/belegseiten.ts",
         "./src/server/plugins/datenbank.ts",

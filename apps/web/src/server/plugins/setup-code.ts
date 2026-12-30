@@ -1,4 +1,5 @@
 import { definePlugin } from "nitro";
+import { inZentrale } from "../firmen/kontext.ts";
 import { announceSetupCode } from "../setup-code.ts";
 import { holdAppRunningLock, modeStartupProblem } from "../sso-mode.ts";
 import { ssoOnly } from "../sso-policy.ts";
@@ -22,7 +23,7 @@ export default definePlugin(async (nitroApp) => {
       process.exit(1);
     }
     await lock.held;
-    if (!ssoOnly()) void announceSetupCode().catch((e: unknown) => console.error("Einrichtungscode", e));
+    if (!ssoOnly()) void inZentrale(announceSetupCode).catch((e: unknown) => console.error("Einrichtungscode", e));
   } catch (error) {
     // Beim Herunterfahren ist ein abgebrochener Erwerb keine gescheiterte Startprüfung
     if (closing) return;

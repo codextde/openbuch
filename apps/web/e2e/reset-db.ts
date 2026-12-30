@@ -10,9 +10,14 @@ async function resetDb() {
   // Die Datenbank des GmbH-Szenarios (playwright.config.ts) gibt es anfangs nicht; angelegt wird sie über die Datenbank postgres
   const admin = testClient(Object.assign(new URL(url), { pathname: "/postgres" }).toString(), { max: 1, onnotice: () => {} });
   try {
-    if (process.env.E2E_APP_DATABASE_URL) await createTestLogin(admin, new URL(process.env.DATABASE_URL!), new URL(url));
+    // „mehrere-firmen“ meldet sich als Betreiber an (playwright.config.ts)
+    if (process.env.E2E_APP_DATABASE_URL && process.env.DATABASE_URL !== url) await createTestLogin(admin, new URL(process.env.DATABASE_URL!), new URL(url));
     const [exists] = await admin`select 1 from pg_database where datname = ${name}`;
     if (!exists) await admin.unsafe(`create database "${name.replace(/"/g, '""')}"`);
+    // Zentrale und weitere Firmen aus einem früheren Lauf (server/firmen/ablage.ts)
+    const weitere = await admin<{ datname: string }[]>`
+      select datname from pg_database where datname = ${`${name}_zentrale`} or datname ~ ${`^${name}_firma_[0-9]+$`}`;
+    for (const { datname } of weitere) await admin.unsafe(`drop database "${datname}" with (force)`);
   } finally {
     await admin.end();
   }

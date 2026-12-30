@@ -10,6 +10,7 @@ import {
   syncConnection,
   vividAbrufen,
 } from "../bank/index.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { anlaeufeSeit, bereinigeMeldung } from "../abrufprotokoll/index.ts";
 import { abrufen as pspAbrufen, verbindungenUebersicht } from "../zahlungsdienstleister/index.ts";
 import { McpError, tokenActor } from "./tokens.ts";
@@ -171,16 +172,15 @@ async function lauf(verbindung: Verbindung, actor: string): Promise<{ abgerufen:
 }
 
 /** Zwei Aufrufe zugleich kämen beide am Mindestabstand vorbei */
-// let: gilt für den ganzen Prozess, nicht für einen Aufruf
-let laeuft = false;
+const stand = jeFirma(() => ({ laeuft: false }));
 
 async function einzeln<T>(abruf: () => Promise<T>): Promise<T> {
-  if (laeuft) throw new McpError("Haben ruft gerade schon Umsätze ab. Warte auf das Ergebnis.");
-  laeuft = true;
+  if (stand.laeuft) throw new McpError("Haben ruft gerade schon Umsätze ab. Warte auf das Ergebnis.");
+  stand.laeuft = true;
   try {
     return await abruf();
   } finally {
-    laeuft = false;
+    stand.laeuft = false;
   }
 }
 

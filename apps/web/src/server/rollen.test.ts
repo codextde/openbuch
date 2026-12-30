@@ -348,12 +348,14 @@ describe("Server Functions", () => {
     expect(ohne.sort()).toEqual([...OEFFENTLICH].sort());
     for (const fn of fns.filter((f) => f.middleware.length > 0)) {
       expect(fn.middleware, fn.id).toHaveLength(1);
-      expect(["authMiddleware", "readMiddleware", "verkaufMiddleware", "verkaufLesenMiddleware"], fn.id).toContain(fn.middleware[0]);
+      // Seiten ohne Firma (docs/mehrere-firmen.md): Rolle und Rechte prüft dort jede Funktion je Firma selbst
+      if (fn.id.startsWith("firmen.ts:")) expect(fn.middleware[0], fn.id).toBe("firmenMiddleware");
+      else expect(["authMiddleware", "readMiddleware", "verkaufMiddleware", "verkaufLesenMiddleware"], fn.id).toContain(fn.middleware[0]);
     }
   });
 
   it("jede schreibende Server Function (POST) ist nur für den Inhaber oder steht in der Liste von „vertrieb“", () => {
-    const post = fns.filter((fn) => fn.method !== "GET" && !OEFFENTLICH.includes(fn.id));
+    const post = fns.filter((fn) => fn.method !== "GET" && !OEFFENTLICH.includes(fn.id) && !fn.id.startsWith("firmen.ts:"));
     expect(post.length).toBeGreaterThan(100);
     for (const fn of post) expect(fn.middleware, fn.id).toEqual([VERTRIEB.includes(fn.id) ? "verkaufMiddleware" : "authMiddleware"]);
   });

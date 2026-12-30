@@ -10,6 +10,9 @@ import { grosseDateienAuslagern } from "./lib/teil-upload-transfer.ts";
 const worker = self as unknown as ServiceWorkerGlobalScope;
 /** Das Ziel aus dem Manifest und das frühere, das eine schon installierte App noch kennen kann */
 const TEILEN = ["/api/teilen", "/api/belege/teilen"];
+/** Mit mehreren Firmen steht deren Anfang davor; Teil-Uploads gehen dann in dieselbe */
+const FIRMA = /^\/f\/[a-z0-9-]+(?=\/)/;
+const firmaVon = (pfad: string): string => FIRMA.exec(pfad)?.[0] ?? "";
 
 /** Static Routing API (Service Workers, „addRoutes(rules)“); lib.webworker von TypeScript kennt sie noch nicht */
 interface RouterCondition {
@@ -32,7 +35,7 @@ const statischeRouten = installEvent !== undefined && "addRoutes" in installEven
 worker.addEventListener("install", (event) => {
   void worker.skipWaiting();
   if (!statischeRouten) return;
-  const teilen: RouterCondition[] = TEILEN.map((urlPattern) => ({ urlPattern, requestMethod: "POST" }));
+  const teilen: RouterCondition[] = TEILEN.flatMap((ziel) => [ziel, `/f/:firma${ziel}`]).map((urlPattern) => ({ urlPattern, requestMethod: "POST" }));
   // Es gilt die erste passende Regel („Get Router Source“); eine leere Bedingung lehnt der Browser ab („Verify Router
   // Condition“), daher „alles andere“ über not. Den Pfad löst er gegen die URL von /sw.js auf („Parse URL Pattern“).
   // Lehnt ein älteres Chromium die Regeln ab, scheitert nur addRoutes, nicht die Installation; dann weckt jede Anfrage
@@ -49,7 +52,8 @@ if (statischeRouten) worker.addEventListener("fetch", teilenHochladen);
 function teilenHochladen(event: FetchEvent) {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== "POST" || url.origin !== worker.location.origin || !TEILEN.includes(url.pathname)) return;
+  const anfang = firmaVon(url.pathname);
+  if (request.method !== "POST" || url.origin !== worker.location.origin || !TEILEN.includes(url.pathname.slice(anfang.length))) return;
   // Keine Formulare fremder Seiten übernehmen; der Server prüft die Herkunft ebenfalls
   const site = request.headers.get("sec-fetch-site");
   if (site && site !== "same-origin" && site !== "none") return;
@@ -57,14 +61,14 @@ function teilenHochladen(event: FetchEvent) {
   event.respondWith(
     (async () => {
       const form = await request.formData();
-      await grosseDateienAuslagern(form);
+      await grosseDateienAuslagern(form, (ziel, init) => fetch(anfang + String(ziel), init));
       const headers = new Headers(request.headers);
       // fetch setzt die Boundary des neuen Formulars selbst
       headers.delete("content-type");
       headers.delete("content-length");
       return fetch(new Request(request, { headers, body: form }));
     })().catch((error: unknown) => {
-      if (error instanceof Error && "status" in error && error.status === 401) return Response.redirect(new URL("/login", url), 303);
+      if (error instanceof Error && "status" in error && error.status === 401) return Response.redirect(new URL(`${anfang}/login`, url), 303);
       return new Response(error instanceof Error ? error.message : "Hochladen fehlgeschlagen.", { status: 400 });
     }),
   );
@@ -88,7 +92,9 @@ worker.addEventListener("notificationclick", (event) => {
   // Nur eigene Seiten, auch wenn einmal etwas anderes in der Mitteilung stünde
   const url = ziel.origin === worker.location.origin ? ziel.href : worker.location.origin;
   event.waitUntil(
-    worker.clients.matchAll({ type: "window" }).then(async ([offen]) => {
+    worker.clients.matchAll({ type: "window" }).then(async (fenster) => {
+      // Ein Tab bleibt in seiner Firma
+      const offen = fenster.find((tab) => firmaVon(new URL(tab.url).pathname) === firmaVon(new URL(url).pathname));
       if (!offen) return worker.clients.openWindow(url);
       await offen.focus();
       return offen.navigate(url);

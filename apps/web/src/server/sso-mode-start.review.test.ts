@@ -11,16 +11,19 @@ vi.mock("./db/index.ts", () => {
     const query = { from: () => query, where: () => query, limit: async () => rows };
     return query;
   };
+  const abfragen = <T>(antwort: T): T => {
+    if (failNext) {
+      failNext = false;
+      throw new Error("ECONNREFUSED");
+    }
+    return antwort;
+  };
   return {
     schema: { user: { id: "id", role: "role", lockedAt: "lockedAt" }, session: {}, account: {}, passkey: {} },
     db: {
-      select: () => {
-        if (failNext) {
-          failNext = false;
-          throw new Error("ECONNREFUSED");
-        }
-        return chain([]);
-      },
+      select: () => abfragen(chain([])),
+      // Die erste Frage beim Start: ob es mehrere Firmen gibt (firmen/verzeichnis.ts)
+      execute: async () => abfragen([]),
       delete: () => ({ where: async () => undefined }),
     },
   };

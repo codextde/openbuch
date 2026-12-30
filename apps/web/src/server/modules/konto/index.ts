@@ -18,6 +18,6 @@ export {
 } from "./adressen.ts";
 export { einladungSchema, ladeEin } from "./einladung.ts";
 export { passwortVergessen } from "./passwort-vergessen.ts";
-export { postBereit } from "./post.ts";
+export { postBereit, postMoeglich, systemversand } from "./post.ts";
 export { offeneHinweise, sicherheitshinweise, warneVorPostwechsel } from "./sicherheitsmails.ts";
 export { beendeSitzung, meineSitzungen, meldeUeberallAb, vergissBrowser } from "./sitzungen.ts";

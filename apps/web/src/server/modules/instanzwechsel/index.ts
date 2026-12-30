@@ -10,3 +10,4 @@ export { exportSettings, exportSettingsZip, settingsExportFilename } from "./exp
 export { importSettings } from "./import.ts";
 export { MAX_SETTINGS_FILE_BYTES } from "./lesen.ts";
 export { schonAngelegt } from "./neu.ts";
+export { type Vorlage, vorlageLesen, vorlageUebernehmen } from "./vorlage.ts";

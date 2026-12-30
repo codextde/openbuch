@@ -15,7 +15,7 @@ export {
   zahllinkFuerBlatt,
   zahllinkImEntwurf,
 } from "./bezahlen.ts";
-export { loadPortalSettings, PortalError, portalOrigin, type PortalSettings, portalSettingsSchema, savePortalSettings } from "./einstellungen.ts";
+export { loadPortalSettings, PortalError, portalBasis, portalOrigin, type PortalSettings, portalSettingsSchema, savePortalSettings } from "./einstellungen.ts";
 export { type Challenge, challengeOf, gleich, plzNormal, portalHmac, tokenHash } from "./geheim.ts";
 export {
   GRENZE_ANTWORT,

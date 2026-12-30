@@ -1,3 +1,6 @@
+import { useContext } from "react";
+import { FirmenPfad } from "../openbuch/firmen/pfad-kontext.ts";
+
 /**
  * Schalter „Heute“ / „31.12.“ über den offenen Posten der Auswertungen (#1110), in der Form von `Segmented` (#2112), aber
  * als Links mit aria-current, weil er wie das Jahr die Adresse wechselt. Absichtlich zwei <a> statt Link: Der
@@ -7,12 +10,13 @@
  */
 /** `ende`: letzter Tag des Jahres als TT.MM.JJJJ (Wirtschaftsjahr, #2881); „31.12.“ in der Adresse bleibt der Schlüssel */
 export function StandSchalter({ year, stichtag, ende }: { year: number; stichtag: string | null; ende: string }) {
+  const pfad = useContext(FirmenPfad);
   return (
     <div className="segmented" role="group" aria-label="Stand der offenen Posten">
-      <a href={`/auswertungen?jahr=${year}`} className="btn" aria-current={stichtag ? undefined : "page"}>
+      <a href={`${pfad}/auswertungen?jahr=${year}`} className="btn" aria-current={stichtag ? undefined : "page"}>
         Heute
       </a>
-      <a href={`/auswertungen?jahr=${year}&stichtag=31.12.`} className="btn" aria-current={stichtag ? "page" : undefined}>
+      <a href={`${pfad}/auswertungen?jahr=${year}&stichtag=31.12.`} className="btn" aria-current={stichtag ? "page" : undefined}>
         {ende}
       </a>
     </div>

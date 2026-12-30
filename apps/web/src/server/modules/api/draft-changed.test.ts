@@ -316,10 +316,10 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Entwurf ändert sich während des P
       const id = await zurBestaetigung();
       let patch!: ReturnType<typeof call>;
       await sql.begin(async (tx) => {
-        // Der PATCH hat den Entwurf gelesen und wartet auf die Bestätigung
+        // Der PATCH hat den Entwurf gelesen und wartet auf die Bestätigung, für die Mengen und für das Angebot dahinter
         await tx`lock table order_confirmations in access exclusive mode`;
         patch = call("PATCH", `/lieferscheine/${id}`, { note: "Danke" });
-        await wartende(1);
+        await wartende(2);
         await tx`update delivery_note_drafts set delivery_date = '2030-01-15' where id = ${id}`;
       });
       expect(await patch).toMatchObject({ status: 200, json: { note: "Danke", deliveryDate: "2030-01-15" } });

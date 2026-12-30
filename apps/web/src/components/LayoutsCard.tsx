@@ -36,7 +36,7 @@ export interface LayoutRow {
 }
 
 const ART_LABEL = { beleg: "Belege", mahnung: "Mahnungen" } as const;
-const DOWNLOAD = "/api/belegvorlagen";
+const vorlage = (abfrage: string) => `/api/belegvorlagen?${abfrage}`;
 export const LAYOUTS_DOCS = "https://haben.app/belegvorlagen.html";
 
 /** Meldung nach dem Prüfen; fehlt eine Schrift, ist sie ein Hinweis statt eines Erfolgs (#1376) */
@@ -90,16 +90,16 @@ export function LayoutsCard({
           <NewTabLink className="btn btn-sm" href={LAYOUTS_DOCS}>
             Dokumentation
           </NewTabLink>
-          <a className="btn btn-sm" href={`${DOWNLOAD}?datei=anleitung`} download>
+          <a className="btn btn-sm" href={vorlage("datei=anleitung")} download>
             Anleitung für KI-Agenten
           </a>
-          <a className="btn btn-sm" href={`${DOWNLOAD}?datei=beispiele&art=beleg`} download>
+          <a className="btn btn-sm" href={vorlage("datei=beispiele&art=beleg")} download>
             Beispieldaten Belege
           </a>
-          <a className="btn btn-sm" href={`${DOWNLOAD}?datei=beispiele&art=mahnung`} download>
+          <a className="btn btn-sm" href={vorlage("datei=beispiele&art=mahnung")} download>
             Beispieldaten Mahnung
           </a>
-          <a className="btn btn-sm" href={`${DOWNLOAD}?datei=feldvertrag`} download>
+          <a className="btn btn-sm" href={vorlage("datei=feldvertrag")} download>
             Feldvertrag (JSON Schema)
           </a>
         </div>
@@ -225,7 +225,7 @@ function OwnLayout({ layout, action, name, setName }: OwnLayoutProps) {
         </div>
       )}
       <div className="actions">
-        <a className="btn btn-sm" href={`${DOWNLOAD}?datei=layout&id=${layout.id}`} download aria-label={`${layout.name} herunterladen`}>
+        <a className="btn btn-sm" href={vorlage(`datei=layout&id=${layout.id}`)} download aria-label={`${layout.name} herunterladen`}>
           Herunterladen
         </a>
         {inhaber && <LayoutReplace layout={layout} busy={busy} setzen={setzen} setNotice={setNotice} />}

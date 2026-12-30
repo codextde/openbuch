@@ -9,6 +9,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { copyText } from "../../lib/zwischenablage.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { createFristenAbo, type getFristen, reactivateFristenAbo, revokeFristenAbo } from "../../server/functions/fristen.ts";
+import { firmenPfad } from "../../openbuch/firmen/pfad.ts";
 
 type AboDaten = Pick<Awaited<ReturnType<typeof getFristen>>, "abo" | "aboStatus">;
 type Rueckfrage = "neu" | "beenden" | "uebernehmen";
@@ -32,7 +33,7 @@ export function useKalenderAbo({ abo, aboStatus }: AboDaten) {
   const erzeugen = () =>
     void run(async () => {
       const { token, aufgaben } = await create();
-      setUrl(`${window.location.origin}/api/fristen/kalender?token=${token}`);
+      setUrl(`${window.location.origin}${firmenPfad()}/api/fristen/kalender?token=${token}`);
       setZusatz(aufgaben);
       await router.invalidate();
     });

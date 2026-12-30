@@ -1,6 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { buildRemoteSections, type PaletteItem } from "../lib/befehlspalette.ts";
+import { firmenPfad } from "../openbuch/firmen/pfad.ts";
 import { getRecentPaletteItems, type RecentPaletteItem } from "../server/functions/search.ts";
 
 const TYPES = { kontakte: "contact", rechnungen: "invoice", angebote: "quote", belege: "document" } as const;
@@ -19,7 +20,7 @@ function readRecent(key: string): RecentPaletteItem[] {
 
 export function useRecentPalette(open: boolean, inhaber: boolean): PaletteItem[] {
   const path = useRouterState({ select: (state) => state.resolvedLocation?.pathname ?? state.location.pathname });
-  const key = inhaber ? "haben-schnellsuche-inhaber" : "haben-schnellsuche-steuerberatung";
+  const key = (inhaber ? "haben-schnellsuche-inhaber" : "haben-schnellsuche-steuerberatung") + firmenPfad();
   const [result, setResult] = useState<{ key: string; items: PaletteItem[] } | null>(null);
 
   useEffect(() => {
