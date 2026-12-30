@@ -37,6 +37,10 @@ export async function freistellungBeilegen(tx: Tx, invoice: Beleg): Promise<void
   const t = schema.invoiceAttachments;
   if (andere.length > 0) await tx.delete(t).where(and(eq(t.invoiceId, invoice.id), inArray(t.sha256, andere)));
   const vorhanden = new Set((await listInvoiceAttachments(invoice.id, tx)).map((a) => a.sha256));
-  const neu = gueltig.filter((f) => !vorhanden.has(f.sha256)).map(({ filename, sha256, size }) => ({ filename, sha256, size }));
+  // Anhänge stehen nach ihrem Zeitpunkt; ohne eigenen hätten beide denselben, und die Reihenfolge wäre Zufall
+  const jetzt = Date.now();
+  const neu = gueltig
+    .filter((f) => !vorhanden.has(f.sha256))
+    .map(({ filename, sha256, size }, i) => ({ filename, sha256, size, createdAt: new Date(jetzt + i) }));
   if (neu.length > 0) await attachStoredToInvoice(tx, invoice.id, neu);
 }
