@@ -10,7 +10,7 @@ import { readHealth } from "./health.ts";
 import { checkApplicationConnection, grantApplicationAccess, readDatabaseAccess } from "./roles.ts";
 import { routeConsoleThroughLogger } from "../log.ts";
 import { MIGRATIONS_DATEI_VARIABLEN, secretsAusDateien } from "../secret-dateien.ts";
-import { firmenAdressen } from "../firmen/adressen.ts";
+import { firmenDatenbanken } from "../firmen/adressen.ts";
 import { firmenBereitstellen } from "../firmen/bereitstellen.ts";
 
 // Läuft im Container vor dem Server (deploy/entrypoint.sh): Stufe, Format und Filter wie im Server
@@ -87,7 +87,11 @@ const modus = process.env.HABEN_MIGRATION;
 if (modus && modus !== "extern" && modus !== "firmen")
   throw new Error(`HABEN_MIGRATION hat einen unbekannten Wert (${modus}); erlaubt ist nur „extern“ oder leer.`);
 if (modus === "extern") {
-  for (const adresse of await firmenAdressen(applicationUrl)) await externPruefen(adresse);
+  for (const { adresse, archiviert } of await firmenDatenbanken(applicationUrl))
+    await externPruefen(adresse).catch((error: unknown) => {
+      if (!archiviert) throw error;
+      console.error("Archivierte Firma:", error);
+    });
 } else {
   if (modus !== "firmen") await anwenden(applicationUrl);
   await weitereFirmen(applicationUrl);

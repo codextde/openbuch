@@ -23,7 +23,7 @@ it("ohne Verzeichnis oder mit leerer ConfigMap bleibt das Manifest von OpenBuch 
       start_url: "/",
       display: "standalone",
       icons: [{ src: "/icon-192.png" }, { src: "/icon-512.png" }, { src: "/icon-maskable-512.png", purpose: "maskable" }, { src: "/favicon.svg" }],
-      share_target: { action: "/api/belege/teilen" },
+      share_target: { action: "/api/teilen" },
     });
   }
 });
@@ -185,6 +185,16 @@ function mitLinks(toml: string) {
   writeFileSync(join(pfad, "betreiber.toml"), toml);
   return ladeBetreiberVerzeichnis(pfad, "https://buchhaltung.example");
 }
+
+it("startet mit einem Link auf denselben Hostnamen weiter und sperrt ihn", () => {
+  const { links } = mitLinks(
+    '[[links]]\nname = "Werkzeug"\nurl = "https://buchhaltung.example:8443"\n[[links]]\nname = "Hilfe"\nurl = "https://hilfe.example"',
+  );
+  expect(links).toEqual([
+    { id: "betreiber-1", name: "Werkzeug", url: "https://buchhaltung.example:8443/", position: "after", openMode: "new_tab", blocked: true },
+    { id: "betreiber-2", name: "Hilfe", url: "https://hilfe.example/", position: "after", openMode: "new_tab" },
+  ]);
+});
 
 it("behält die Darstellung bei Betreiberlinks und trennt öffentliche Angaben von Linkzielen (#3242)", () => {
   const { marke, links } = mitLinks(`[brand]

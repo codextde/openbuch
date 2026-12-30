@@ -52,6 +52,8 @@ export type KontoEingabe = {
   /** Ältestes Konto eines Stores: das, in das der Abruf schreibt */
   createdAt?: Date | string;
   openCount: number;
+  /** Zählt im Gesamtstand mit; fehlt die Angabe, ja */
+  inSumme?: boolean;
   /** Anfangsbestand plus Umsätze: beim Dienstleister und beim Bankkonto ohne Salden im Auszug (#2503, #2735) */
   providerBalance: number | null;
   /** Dienstleister ohne Anfangsbestand: Tag des ersten Umsatzes, ab dem der Saldo zählt (#2503) */
@@ -109,6 +111,10 @@ export function importWeg(format: string): string {
     "stripe-api": "Stripe",
     "paypal-api": "PayPal",
     "etsy-ledger": "Etsy",
+    "mollie-api": "Mollie",
+    "sumup-api": "SumUp",
+    "gocardless-api": "GoCardless",
+    qonto: "Qonto",
     "shopify-payments-api": "Shopify",
     "woocommerce-api": "WooCommerce",
     "store-payout": "Auszahlung",
@@ -158,8 +164,9 @@ export function kartenStatus(zugang: KontoZugang | undefined, konflikte: number,
  * Eine Teilsumme sähe wie der ganze Bestand aus, darum nur mit dem vollständigen Saldo jedes Kontos, auch stillgelegt. Ein
  * Privatkonto bei einem Zahlungsdienstleister führt keinen Saldo (#2864) und lässt die Summe der übrigen stehen
  */
-const summeSalden = (alle: readonly Kontokarte[], accounts: readonly KontoEingabe[]): number | null => {
-  const ohneSaldo = new Set(accounts.filter((a) => a.purpose === "privat" && a.provider).map((a) => a.id));
+const summeSalden = (alle: readonly Kontokarte[], konten: readonly KontoEingabe[]): number | null => {
+  const accounts = konten.filter((a) => a.inSumme !== false);
+  const ohneSaldo = new Set(konten.filter((a) => a.inSumme === false || (a.purpose === "privat" && a.provider)).map((a) => a.id));
   const karten = alle.filter((k) => !ohneSaldo.has(k.id));
   return karten.length === 0 || karten.some((k) => k.saldo === null) || accounts.some((a) => a.purpose === "zahlungsdienstleister" && a.providerBalanceSince)
     ? null

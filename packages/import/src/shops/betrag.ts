@@ -41,7 +41,11 @@ export function anGesamtbetrag(positionen: ShopPosition[], brutto: Cents): ShopP
 }
 
 /** Erstattete Beträge je Satz; null, wenn ein Satz fehlt oder die Summe nicht zur Erstattung passt und mehrere Sätze in Frage kommen */
-export function erstattungTeile(gesamt: Cents, erstattet: { satz: BasisPoints | null; brutto: Cents }[], positionen: ShopPosition[]): ShopErstattungTeil[] | null {
+export function erstattungTeile(
+  gesamt: Cents,
+  erstattet: { satz: BasisPoints | null; brutto: Cents }[],
+  positionen: ShopPosition[],
+): ShopErstattungTeil[] | null {
   const summe = erstattet.reduce((s, t) => s + t.brutto, 0);
   if (summe === gesamt && erstattet.every((t) => t.satz !== null)) {
     const saetze = [...new Set(erstattet.map((t) => t.satz!))].sort((a, b) => b - a);

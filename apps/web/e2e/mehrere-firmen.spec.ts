@@ -2,7 +2,9 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 import { CUSTOMERS, durchlaufSeite, einrichten, kontaktAnlegen, kontrasteInThemes, ohneAxeVerstoesse } from "./einrichtung.ts";
 import { YEAR } from "./daten.ts";
 import { gehe, warteAufSeite } from "./warten.ts";
-import { angemeldet, anmelden, waehle } from "./zugaenge.ts";
+import { PASSWORT_LINK_UNGUELTIG } from "../src/lib/passwort.ts";
+import { TEILEN_OHNE_FIRMA } from "../src/openbuch/firmen/pfad.ts";
+import { angemeldet, anmelden, waehle, zugangAktion } from "./zugaenge.ts";
 
 /*
  * Mehrere Firmen in einer Installation (Durchlauf „mehrere-firmen“, docs/mehrere-firmen.md): Aus der einen Firma heraus eine zweite
@@ -55,7 +57,8 @@ test("mit einer Firma ist nichts davon zu sehen, die Adressen haben keinen Anfan
 });
 
 test("zweite Firma anlegen: Die Anmeldung bleibt, die Übersicht zeigt beide", async () => {
-  test.setTimeout(400_000);
+  // Zwei Datenbanken mit allen Migrationen; auf einer ausgelasteten Maschine mehrere Minuten
+  test.setTimeout(700_000);
   await ohneAxeVerstoesse(page, ["/firmen/neu"]);
   await gehe(page, "/einstellungen");
   await page.getByRole("link", { name: "Neue Firma" }).click();
@@ -65,7 +68,7 @@ test("zweite Firma anlegen: Die Anmeldung bleibt, die Übersicht zeigt beide", a
   await page.getByLabel("Vorlage").selectOption({ index: 1 });
   await expect(page.getByLabel("Kürzel in der Adresse")).toHaveValue("muster-werkstatt");
   await page.getByRole("button", { name: "Firma anlegen" }).click();
-  await expect(page.getByRole("link", { name: `${ZWEITE} öffnen` })).toBeVisible({ timeout: 300_000 });
+  await expect(page.getByRole("link", { name: `${ZWEITE} öffnen` })).toBeVisible({ timeout: 600_000 });
   expect(new URL(page.url()).pathname).toBe("/firmen");
   const erste = page.getByRole("link", { name: `${ERSTE} öffnen` });
   pfadErste = (await erste.getAttribute("href"))!.replace(/\/$/, "");
@@ -89,13 +92,28 @@ test("jede Firma hat ihre Kontakte, ein Klick wechselt", async () => {
   expect(new URL(page.url()).pathname).toBe(`${pfadErste}/`);
   await gehe(page, `${pfadErste}/kontakte`);
   await kontakteSind(NUR_ERSTE.name, NUR_ZWEITE.name);
-  // Alte Lesezeichen ohne Anfang führen in die zuletzt geöffnete Firma
+  // Alte Lesezeichen ohne Anfang führen in die erste Firma
   await gehe(page, "/kontakte");
   expect(new URL(page.url()).pathname).toBe(`${pfadErste}/kontakte`);
 });
 
-async function einladen(): Promise<string> {
-  await gehe(page, `${PFAD}/einstellungen?bereich=sicherheit`);
+test("Links in neuen Tabs und das Teilen raten keine Firma", async () => {
+  await gehe(page, `${PFAD}/kontakte`);
+  const ziele = await page.locator('a[target="_blank"]').evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+  expect(ziele.filter((ziel) => /^\/(?!f\/|firmen)/.test(ziel))).toEqual([]);
+  // Die App von vor der zweiten Firma teilt ohne Firma in der Adresse; die zuletzt geöffnete entscheidet nicht
+  const geteilt = await page.request.post("/api/belege/teilen", {
+    headers: { origin: new URL(page.url()).origin },
+    multipart: { datei: { name: "beleg.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") } },
+    maxRedirects: 0,
+  });
+  expect(geteilt.status()).toBe(303);
+  await gehe(page, geteilt.headers()["location"]!);
+  await expect(page.getByText(TEILEN_OHNE_FIRMA)).toBeVisible();
+});
+
+async function einladen(pfad = PFAD): Promise<string> {
+  await gehe(page, `${pfad}/einstellungen?bereich=sicherheit`);
   await waehle(page, "Rolle", "Mitarbeiter");
   await waehle(page, "Rechte", "Büro");
   await page.getByLabel("Bezeichnung").fill(MITARBEITERIN.name);
@@ -110,9 +128,24 @@ async function neuerBrowser(browser: Browser): Promise<Page> {
   return kontext.newPage();
 }
 
+/** Was eine Person von einer Adresse sieht, ohne die Kennung selbst: Zwei Firmen ohne Zugang müssen gleich aussehen */
+async function antwortVon(seite: Page, firma: string, adresse: string) {
+  const antwort = await seite.request.get(firma + adresse, { maxRedirects: 0 });
+  const ohneKennung = (text: string) => text.replaceAll(firma.slice(3), "…");
+  const { location, "content-type": art } = antwort.headers();
+  const text = art?.startsWith("text/html") ? "" : ohneKennung(await antwort.text());
+  return { status: antwort.status(), location: location && ohneKennung(location), art, text };
+}
+
+async function verraetKeineFirma(seite: Page): Promise<void> {
+  for (const adresse of ["/", "/kontakte", "/login", "/api/logo", "/api/belege-zip", `/api/export/${YEAR}`, "/api/v1/kontakte", "/manifest.webmanifest"])
+    expect(await antwortVon(seite, pfadErste, adresse), adresse).toEqual(await antwortVon(seite, "/f/gibt-es-nicht", adresse));
+}
+
 test("wer nur in die zweite eingeladen ist, kommt in keine andere und merkt nichts davon", async ({ browser }) => {
   const link = await einladen();
   const seite = await neuerBrowser(browser);
+  await verraetKeineFirma(seite);
   await gehe(seite, link);
   await seite.getByLabel("Name").fill(MITARBEITERIN.name);
   await seite.getByLabel("E-Mail").fill(MITARBEITERIN.email);
@@ -130,6 +163,7 @@ test("wer nur in die zweite eingeladen ist, kommt in keine andere und merkt nich
     const antwort = await seite.request.get(pfadErste + adresse, { maxRedirects: 0 });
     expect(antwort.status(), adresse).toBe(401);
   }
+  await verraetKeineFirma(seite);
   await seite.context().close();
 
   const wieder = await neuerBrowser(browser);
@@ -137,6 +171,36 @@ test("wer nur in die zweite eingeladen ist, kommt in keine andere und merkt nich
   await angemeldet(wieder);
   await wieder.waitForURL((adresse) => adresse.pathname.startsWith(`${PFAD}/`));
   await wieder.context().close();
+});
+
+test("mit der zweiten Firma gehört der Zugang nur noch der Person: Ein älterer Link für ein neues Passwort endet", async ({ browser }) => {
+  await gehe(page, `${PFAD}/einstellungen?bereich=sicherheit`);
+  await zugangAktion(page, MITARBEITERIN.name, "Link für neues Passwort");
+  const feld = page.getByRole("textbox", { name: `Link für ein neues Passwort für ${MITARBEITERIN.name}` });
+  await expect(feld).toHaveValue(/\/passwort-neu\//);
+  const alterLink = await feld.inputValue();
+
+  const einladung = await einladen(pfadErste);
+  const seite = await neuerBrowser(browser);
+  await anmelden(seite, MITARBEITERIN);
+  await angemeldet(seite);
+  await seite.waitForURL((adresse) => adresse.pathname.startsWith(`${PFAD}/`));
+  await warteAufSeite(seite);
+  await gehe(seite, einladung);
+  await seite.getByRole("button", { name: "Einladung annehmen" }).click();
+  await seite.waitForURL((adresse) => adresse.pathname.startsWith(`${pfadErste}/`));
+  await expect(umschalter(seite)).toHaveAccessibleName(new RegExp(ERSTE));
+  await seite.context().close();
+
+  const fremde = await neuerBrowser(browser);
+  await gehe(fremde, alterLink);
+  await expect(fremde.getByText(PASSWORT_LINK_UNGUELTIG)).toBeVisible();
+  await fremde.context().close();
+  await gehe(page, `${PFAD}/einstellungen?bereich=sicherheit`);
+  // Die Absage nennt den Grund nicht: Von der anderen Firma soll der Inhaber hier nichts erfahren
+  await zugangAktion(page, MITARBEITERIN.name, "Link für neues Passwort");
+  await expect(page.getByText("Für diesen Zugang geht das nur über „Passwort vergessen?“ auf der Anmeldeseite.")).toBeVisible();
+  await expect(feld).toHaveCount(0);
 });
 
 test("archivieren schließt eine Firma, zurückholen öffnet sie wieder", async () => {

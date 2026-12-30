@@ -46,7 +46,11 @@ async function uebernehmen(ordner: Belegordner, quelle: Quelle, { name, groesse 
   const bytes = await quelle.lesen(name);
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   try {
-    const beleg = await uploadDocument(ORDNER_ACTOR, { bytes, filename: name }, { note: `Aus dem Belegordner „${ordner.name}“`, background: (arbeit) => void arbeit.catch((e: unknown) => console.error("KI-Auslesung", e)) });
+    const beleg = await uploadDocument(
+      ORDNER_ACTOR,
+      { bytes, filename: name },
+      { note: `Aus dem Belegordner „${ordner.name}“`, background: (arbeit) => void arbeit.catch((e: unknown) => console.error("KI-Auslesung", e)) },
+    );
     return beleg.duplicate
       ? { ergebnis: "doppelt", grund: "Diese Datei ist schon als Beleg da.", sha256, documentId: beleg.id }
       : { ergebnis: "uebernommen", grund: "", sha256, documentId: beleg.id };

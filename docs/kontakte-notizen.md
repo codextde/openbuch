@@ -13,34 +13,38 @@ Am [Kontakt](kontakte.md) legst du ab, was zu keinem Beleg gehört.
 
 ## Notizen
 
-Unter den Karten eines Kontakts steht eingeklappt der Abschnitt **Notizen und Verlauf**, in der Überschrift die Zahl der Notizen und der Tag der neuesten. Hier hältst du fest, was in kein Feld passt, etwa eine Absprache am Telefon.
+Oben im [Verlauf](kontakte-verlauf.md) eines Kontakts hältst du fest, was in kein Feld passt, etwa eine Absprache am Telefon.
 
-- **Schreiben:** Text eintragen und **Notiz speichern**. Haben merkt sich Zeit und Autor; die neueste Notiz steht oben. Höchstens 10.000 Zeichen je Notiz.
-- **Ändern und Löschen:** Eine geänderte Notiz nennt, wann und von wem. Löschen fragt nach.
+- **Schreiben:** Text eintragen und **Notieren**. Haben merkt sich Zeit und Autor; die Notiz steht im Verlauf zwischen Belegen, Zahlungen und E-Mails dieses Tages. **Notizen** über der Liste zeigt nur sie. Höchstens 10.000 Zeichen je Notiz.
+- **Ändern und Löschen:** im Menü ⋯ der Notiz. Eine geänderte Notiz nennt, wann und von wem. Löschen fragt nach.
 
     Frühere Fassungen und gelöschte Notizen bleiben im [Änderungsprotokoll](buchhaltung-unveraenderbar.md#änderungsprotokoll) in der Datenbank, Haben zeigt sie nicht an.
-- **Suchen:** Die [Schnellsuche](suche.md) und die Kontaktliste finden einen Kontakt ab drei Zeichen auch über den Text seiner Notizen. Der Treffer der Schnellsuche nennt die Stelle und öffnet den Abschnitt.
+- **Suchen:** Die [Schnellsuche](suche.md) und die Kontaktliste finden einen Kontakt ab drei Zeichen auch über den Text seiner Notizen. Der Treffer der Schnellsuche nennt die Stelle und zeigt im Verlauf nur die Notizen.
 - **Wer sie sieht:** in Haben nur Inhaber und wem du das [Recht an Kontakten](rechte.md) gibst, die [Steuerberatung](steuerberatung.md) ab Werk nicht.
 
     Im Änderungsprotokoll des [Jahresarchivs](exporte-jahresarchiv.md#jahresexport) steht, dass sich eine Notiz geändert hat, nicht ihr Text. Notizen stehen auf keinem Beleg.
 - **Ausnahme sevDesk:** Der Verlauf aus sevDesk liegt im Wortlaut im Jahresarchiv (`sevdesk/verlauf.csv`, `sevdesk/kontaktnotizen.txt`, `protokoll/audit.csv`), also auch die Notizen von dort. Das Archiv kann die Steuerberatung herunterladen.
 - **Umzug:** Aus [sevDesk](sevdesk-weiteres.md#tags-kontaktfelder-und-verlauf) kommen die Notizen der Kontakte mit. Beim [Umzug in eine neue Instanz](einrichtung-echtbetrieb.md) gehen sie mit ihrer Zeit mit, als Autor steht dort, wer sie übernommen hat.
-- **Nicht dabei:** eine Erinnerung zu einem Datum, die REST-API und der KI-Assistent.
+- **Mit Datum:** Woran du erinnert werden willst, legst du als [Aufgabe](aufgaben.md) an.
+- **Nicht dabei:** die REST-API und der KI-Assistent.
 
 ## Unterlagen
 
-In der Karte **Unterlagen** neben dem Formular legst du ab, was zu keinem Beleg gehört, etwa Vertrag, Vollmacht oder Vertrag zur Auftragsverarbeitung (AVV).
+In der Karte **Unterlagen** neben dem Verlauf legst du ab, was zu keinem Beleg gehört, etwa Vertrag, Vollmacht oder Vertrag zur Auftragsverarbeitung (AVV).
 
-- **Hinzufügen:** **Unterlage hinzufügen**, Datei wählen, Bezeichnung und Datum eintragen. Es gehen PDF und Bilder (JPEG, PNG, WebP, HEIC) bis 20 MB.
+- **Hinzufügen:** **Unterlage hinzufügen**, Datei wählen, Bezeichnung und Datum eintragen. Es gehen PDF, Bilder (JPEG, PNG, WebP, HEIC), Word, Excel und PowerPoint bis 20 MB.
 
     Als Bezeichnung schlägt Haben den Dateinamen vor, als Datum heute; die Liste zeigt das jüngste Datum zuerst. Dieselbe Datei nimmt ein Kontakt nur einmal.
-- **Ansehen und Herunterladen:** Die Bezeichnung öffnet die Datei in einem neuen Tab, **Herunterladen** speichert sie.
+- **Mehrere auf einmal:** Zieh Dateien auf den Verlauf oder die Karte, oder wähle sie mit **Mehrere ablegen** oder **Datei ablegen** unter der Notiz; am Handy geht dort auch die Kamera. Bezeichnung ist der Dateiname, Datum heute, beides änderst du danach.
+- **Aus einer anderen App:** Unter Android [teilst du](einrichtung-oberflaeche.md#als-app-installieren) Dateien direkt an einen Kontakt.
+- **Ansehen und Herunterladen:** Die Bezeichnung öffnet die Datei in einem neuen Tab, **Herunterladen** speichert sie. Word, Excel und PowerPoint gibt es nur zum Herunterladen: Haben prüft den Typ, öffnet sie aber nicht und nimmt keine mit Makros an.
+- **Per E-Mail mitsenden:** Beim [Versand](versand-dateien.md#dateien-nur-für-diese-e-mail) von Rechnung, Angebot oder Mahnung wählst du PDF, JPG und PNG unter **Aus den Unterlagen** aus.
 - **Ändern:** Bezeichnung und Datum. Die Datei selbst tauschst du nicht aus, eine neue Fassung legst du daneben ab.
 - **Löschen** fragt nach, eine Sperre gibt es nicht. Haben entfernt die Datei, außer sie liegt noch an anderer Stelle, etwa als Beleg oder an einem zweiten Kontakt.
 
     In älteren [Backups](installation-backup.md) bleibt sie, bis diese ablaufen.
 - **Aufbewahrung:** Für Verträge und Geschäftsbriefe gelten mindestens sechs Jahre ab Jahresende, für Buchungsbelege acht, und länger, solange sie für eine offene Steuer zählen ([§ 147 AO](https://www.gesetze-im-internet.de/ao_1977/__147.html), [Fristen](exporte-aufbewahrung.md#aufbewahrung)). Haben prüft das hier nicht.
-- **Wer sie sieht:** in Haben nur Inhaber und wem du das [Recht an Kontakten](rechte.md) gibst, ab Werk weder die [Steuerberatung](steuerberatung.md) noch Zugänge für Angebote und Rechnungen. Unterlagen gehen mit keiner E-Mail hinaus.
+- **Wer sie sieht:** in Haben nur Inhaber und wem du das [Recht an Kontakten](rechte.md) gibst, ab Werk weder die [Steuerberatung](steuerberatung.md) noch Zugänge für Angebote und Rechnungen. Mit einer E-Mail gehen sie nur hinaus, wenn du sie im [Versandformular](versand-dateien.md#dateien-nur-für-diese-e-mail) anhakst.
 - **Änderungsprotokoll:** Hochladen, Ändern und Löschen stehen im [Änderungsprotokoll](buchhaltung-unveraenderbar.md#änderungsprotokoll), auch Bezeichnung und Dateiname einer gelöschten Unterlage.
 
     Im [Jahresarchiv](exporte-jahresarchiv.md#jahresexport) stehen dazu Zeitpunkt, Benutzer, Kontakt, Datum und Dateityp, aber weder Bezeichnung noch Dateiname; die Dateien liegen nicht darin.

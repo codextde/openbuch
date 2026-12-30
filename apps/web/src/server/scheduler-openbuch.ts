@@ -1,17 +1,7 @@
 import { alteAdressenLoeschen } from "./anmeldung-geraet.ts";
 import { auchZentral } from "./firmen/kontext.ts";
 import { alteSitzungenVergessen } from "./firmen/zugang.ts";
-import type { Job } from "./metriken.ts";
-
-/**
- * Ein Hintergrundjob: `label` steht im Log, `run` gibt false zurück, wenn er Fehler gemeldet hat, ohne zu werfen
- * (etwa eine abgelaufene Bankverbindung). Beides zählt in /api/metrics als gescheiterter Lauf.
- */
-export interface ScheduledJob {
-  task: Job;
-  label: string;
-  run: () => Promise<boolean>;
-}
+import type { ScheduledJob } from "./scheduled-job.ts";
 
 /** Jobs von OpenBuch im Minutentakt; sie laufen neben den stündlichen */
 export const openbuchMinutenjobs = ({
@@ -59,14 +49,38 @@ export const openbuchMinutenjobs = ({
 ];
 
 interface Module {
+  runDueMonatsAfa: () => Promise<{ gebucht: number }>;
+  raeumeAuf: () => Promise<void>;
+  meldeGeld: () => Promise<void>;
   versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
+  mahnlauf: () => Promise<{ gesendet: number; fehler: string[] }>;
+  runDueQonto: () => Promise<{ ok: boolean; meldung: string } | null>;
   runDueShops: () => Promise<{ shops: number; fehler: string[] }>;
   schluesselAufraeumen: () => Promise<number>;
 }
 
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
-export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, runDueShops, schluesselAufraeumen }: Module): ScheduledJob[] => [
+export const openbuchJobs = ({
+  versendeAusstehende,
+  runDueOnlineZahlungen,
+  runDueShops,
+  mahnlauf,
+  runDueMonatsAfa,
+  runDueQonto,
+  raeumeAuf,
+  meldeGeld,
+  schluesselAufraeumen,
+}: Module): ScheduledJob[] => [
+  {
+    task: "qonto_sync",
+    label: "Qonto-Abruf",
+    run: async () => {
+      const ergebnis = await runDueQonto();
+      if (ergebnis) (ergebnis.ok ? console.log : console.warn)(ergebnis.meldung);
+      return ergebnis?.ok !== false;
+    },
+  },
   {
     // Die Umsätze der Zahlungsdienstleister sind da schon abgerufen (psp_sync), bezahlte Rechnungen werden gleich gebucht
     task: "online_payments",
@@ -86,6 +100,44 @@ export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, runDu
       const { fehler } = await runDueShops();
       for (const meldung of fehler) console.warn(meldung);
       return fehler.length === 0;
+    },
+  },
+  {
+    // Nach Kontoabruf, Zuordnung und Online-Zahlungen: Was gerade eingegangen ist, wird nicht mehr gemahnt
+    task: "dunning_run",
+    label: "Mahnlauf",
+    run: async () => {
+      const { gesendet, fehler } = await mahnlauf();
+      if (gesendet > 0) console.log(`Mahnlauf: ${gesendet} ${gesendet === 1 ? "Mahnung" : "Mahnungen"} per E-Mail gesendet`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
+  {
+    // Nur eingeschaltet, sonst sofort fertig; am Monatsletzten bucht der erste Lauf des Tages
+    task: "asset_depreciation",
+    label: "Monatliche AfA",
+    run: async () => {
+      const { gebucht } = await runDueMonatsAfa();
+      if (gebucht > 0) console.log(`Monatliche AfA: ${gebucht} Buchungen`);
+      return true;
+    },
+  },
+  {
+    // Nach allen Kontoabrufen und der automatischen Zuordnung: Was schon einen Beleg hat, fehlt niemandem mehr
+    task: "money_notifications",
+    label: "Meldungen zu den Konten",
+    run: async () => {
+      await meldeGeld();
+      return true;
+    },
+  },
+  {
+    task: "notification_cleanup",
+    label: "Alte Benachrichtigungen",
+    run: async () => {
+      await raeumeAuf();
+      return true;
     },
   },
   {
@@ -118,3 +170,24 @@ export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, runDu
     },
   },
 ];
+
+interface Minuetlich {
+  erinnereAnAufgaben: () => Promise<void>;
+  versendeMails: () => Promise<{ mails: number; fehler: string[] }>;
+  versendePush: () => Promise<number>;
+}
+
+/** Jede Minute: Erinnerungen auf die Stunde genau, danach hinaus, was vorgemerkt ist */
+export const benachrichtigungsJob = ({ erinnereAnAufgaben, versendeMails, versendePush }: Minuetlich): ScheduledJob => ({
+  task: "notifications",
+  label: "Benachrichtigungen",
+  run: async () => {
+    await erinnereAnAufgaben();
+    const geraete = await versendePush();
+    if (geraete > 0) console.log(`Benachrichtigungen: Mitteilungen an ${geraete} ${geraete === 1 ? "Gerät" : "Geräte"}`);
+    const { mails, fehler } = await versendeMails();
+    if (mails > 0) console.log(`Benachrichtigungen: ${mails} ${mails === 1 ? "E-Mail" : "E-Mails"} gesendet`);
+    for (const meldung of fehler) console.warn(meldung);
+    return fehler.length === 0;
+  },
+});

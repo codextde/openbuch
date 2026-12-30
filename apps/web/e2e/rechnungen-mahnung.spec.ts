@@ -24,7 +24,7 @@ import { gehe, warteAufSeite } from "./warten.ts";
 /**
  * Abschnitt von rechnungen (#1742) mit eigenem Server und eigener Datenbank, aus rechnungen-abrechnung geteilt,
  * damit beide unter 240 s bleiben (e2e/dauern.ts): Später senden, Angebot nachfassen, Standardanhänge,
- * wiederkehrende Rechnung mit Anhängen, „Bereits bezahlt“, Ratenzahlung, vorbereitete Zahlungserinnerung.
+ * wiederkehrende Rechnung mit Anhängen, „Bereits bezahlt“, Ratenzahlung, vorbereitete Zahlungserinnerung, unzustellbare E-Mail.
  * Beginnt mit dem Abzug nach der Einrichtung mit drei Kunden und einer festgeschriebenen Rechnung in rechnungen.spec.ts
  * (e2e/abzug.ts).
  */
@@ -487,12 +487,13 @@ test("Zahlungserinnerung vorbereiten lassen: am Kunden einschalten, freigeben, g
   // Haben hat die Rechnung nicht gesendet und kennt das Konto nicht: angehalten mit Grund statt vorbereitet
   await go("/rechnungen/mahnwesen/freigeben");
   const vorbereitet = page.getByRole("region", { name: /^Vorbereitet/ });
-  await expect(vorbereitet).toContainText("Zurzeit wartet keine Zahlungserinnerung auf deine Freigabe.");
+  await expect(vorbereitet).toContainText("Zurzeit wartet keine Mahnung auf deine Freigabe.");
   await expect(page.getByRole("region", { name: "Angehalten (1)" })).toContainText("Kaiwerk Logistik GmbH");
 
-  // Der Durchlauf hat weder Mailserver noch Bank: gesendete Rechnung und Abruf von heute stehen nur in der Datenbank
+  // Der Durchlauf hat weder Mailserver noch Bank: Adresse, gesendete Rechnung und Abruf von heute stehen nur in der Datenbank
   const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
+    await sql`update contacts set email = 'buchhaltung@kaiwerk.example', kommunikation = '[]' where name = 'Kaiwerk Logistik GmbH'`;
     await sql`insert into mail_log (kind, recipient, invoice_id, subject, ok) values ('rechnung', 'buchhaltung@kaiwerk.example', ${adresse.split("/").pop()!}, 'Rechnung', true)`;
     await sql`with konto as (insert into bank_accounts (name, iban) values ('Geschäftskonto', 'DE89370400440532013000') returning id)
       insert into bank_imports (bank_account_id, filename, sha256, format, period_from, period_to, added, skipped)
@@ -518,8 +519,48 @@ test("Zahlungserinnerung vorbereiten lassen: am Kunden einschalten, freigeben, g
   await expect(page.getByText("Keine Zahlungserinnerung gesendet. 1 nicht gesendet.").first()).toBeVisible();
   await go(adresse);
   // Eine Mahnung, beide Versuche im Protokoll
-  await expect(page.getByRole("region", { name: "Mahnungen" }).getByText("von Haben vorbereitet")).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Mahnungen" }).getByText("von OpenBuch vorbereitet")).toHaveCount(1);
   await expect(page.getByRole("region", { name: "Per E-Mail" }).getByText("von Haben vorbereitet")).toHaveCount(2);
+});
+
+test("Unzustellbare E-Mail: in den Einstellungen einschalten, Hinweis in „Zu erledigen“ und an der Rechnung abhaken (#4222)", async () => {
+  await go("/einstellungen?bereich=email");
+  const zugang = page.getByRole("form", { name: "E-Mail-Versand" });
+  const melden = zugang.getByLabel("Unzustellbare Rechnungen, Angebote und Mahnungen melden");
+  await expect(melden).not.toBeChecked();
+  await expect(melden).toHaveAccessibleDescription(/Keine Meldung heißt nicht, dass die E-Mail angekommen ist:/);
+  await melden.check();
+  await zugang.getByRole("button", { name: "Speichern" }).click();
+  await expect(zugang.getByRole("status")).toHaveText("E-Mail-Zugang gespeichert.");
+  await go("/einstellungen?bereich=email");
+  await expect(melden).toBeChecked();
+
+  // Ohne Mailserver kommt der Bericht aus der Datenbank; wie Haben ihn im Postfach findet, prüfen bounce-scan.test.ts und bounces.test.ts
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const [invoice] = await sql`select id, number from invoices where status = 'final' order by created_at limit 1`;
+  await sql`with mail as (insert into mail_log (kind, recipient, subject, ok, invoice_id)
+      values ('rechnung', 'buchhaltung@kaiwerk.example, chef@kaiwerk.example', 'Ihre Rechnung', true, ${invoice!.id}) returning id)
+    insert into mail_bounces (mail_log_id, recipient, reported_at) select id, 'chef@kaiwerk.example', now() from mail`;
+  await sql.end();
+
+  await go("/");
+  const aufgabe = page.getByRole("region", { name: "Zu erledigen" }).getByRole("link", { name: `Rechnung ${invoice!.number} nicht zugestellt` });
+  await expect(aufgabe).toContainText("Nicht erreicht: chef@kaiwerk.example, Zustellbericht vom ");
+  await aufgabe.click();
+  await page.waitForURL((url) => url.pathname === `/rechnungen/${invoice!.id}` && url.hash === "#mail-heading");
+  await warteAufSeite(page);
+  const karte = page.getByRole("region", { name: "Per E-Mail" });
+  const hinweis = karte.getByText(/Rechnung nicht zugestellt an chef@kaiwerk\.example \(Zustellbericht vom /);
+  await expect(hinweis).toBeVisible();
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await karte.getByRole("button", { name: "Abhaken" }).click();
+  const meldung = karte.getByRole("status").filter({ hasText: "Hinweis abgehakt." });
+  await expect(meldung).toBeFocused();
+  await expect(hinweis).toHaveCount(0);
+  // Der Versandstatus bleibt
+  await expect(karte.getByText("Gesendet", { exact: true })).toBeVisible();
+  await go("/");
+  await expect(aufgabe).toHaveCount(0);
 });
 
 test("Seiten mit den Daten dieses Abschnitts ohne axe-Verstöße", async () => {

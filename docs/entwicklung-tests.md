@@ -10,7 +10,7 @@ search:
 
 # Tests
 
-Die Tests laufen mit Vitest (`vitest.config.ts`), in der CI nach gemessener Dauer in vier Teilen (`bun scripts/ci/test-teil.ts <n>/4`, Budget 4 Minuten je Teil, [Laufzeiten](entwicklung-e2e.md#laufzeiten-der-tests)); Dateien ohne Mocks oder Umgebungsänderungen teilen sich dabei einen Worker (`--no-isolate`). Aus `apps/web` heraus gestartet gilt dieselbe Konfiguration (`apps/web/vitest.config.ts`), ohne die Server-Plugins der App.
+Die Tests laufen mit Vitest (`vitest.config.ts`), in der CI nach gemessener Dauer in sieben Teilen (`bun scripts/ci/test-teil.ts <n>/7`, Budget 9 Minuten je Teil, [Laufzeiten](entwicklung-e2e.md#laufzeiten-der-tests)); Dateien ohne Mocks oder Umgebungsänderungen teilen sich dabei einen Worker (`--no-isolate`). Aus `apps/web` heraus gestartet gilt dieselbe Konfiguration (`apps/web/vitest.config.ts`), ohne die Server-Plugins der App.
 
 ```sh
 bun run test
@@ -20,6 +20,12 @@ TEST_DATABASE_URL=postgres://haben:haben@localhost:5432/haben_test bun --bun vit
 ```
 
 `related` folgt den Imports: Eine Änderung in `apps/web` wählt meist eine Handvoll Dateien, eine in `packages/core` über dessen `index.ts` drei Viertel der Suite.
+
+**Dauer:** Eine neue Testdatei soll auf dem Runner unter 30 Sekunden bleiben, darüber warnt die CI am Pull Request. Baut jeder Test denselben Vorgang neu auf, prüfe ihn lieber in einem Ablauf auf alles, was daraus folgt.
+
+**Kombinationen:** Läuft ein Test über Kontenrahmen, Versteuerung, Leistungsdatum und weitere Felder, wählt `paarweise` (`apps/web/src/server/test-kombinationen.ts`) daraus so viele Fälle, dass jedes Paar von Werten vorkommt: `it.each(paarweise(FAELLE))`. Alle Kombinationen laufen jede Nacht und vor jedem Release, lokal mit `HABEN_ALLE_KOMBINATIONEN=1`. Einen Fall, auf den es einzeln ankommt, schreibst du als eigenen Test.
+
+**Nur nachts:** Finden andere Tests im Pull Request denselben Fehler schon, schreibst du `nachts(…)` oder `nachts.each(…)` aus derselben Datei statt `it`. Diese Fälle laufen jede Nacht und vor jedem Release. Jede Regel behält mindestens einen Test mit `it`.
 
 ## Tests mit Postgres
 
@@ -80,7 +86,7 @@ Für Betreiber nicht gedacht, deshalb nicht in [Konfiguration](installation-konf
 
 | Variable | Wofür |
 | --- | --- |
-| `ENABLE_BANKING_API_URL`, `VIVID_API_URL`, `STRIPE_API_URL`, `PAYPAL_API_URL` (Live und Sandbox), `AMAZON_BUSINESS_API_URL`, `AMAZON_SP_API_URL`, `AMAZON_LWA_TOKEN_URL`, `ETSY_API_URL`, `ETSY_TOKEN_URL`, `ETSY_AUTH_URL`, `MOLLIE_API_URL`, `SHOP_API_URL` (WooCommerce und Shopify), `EBAY_API_URL`, `EBAY_TOKEN_URL`, `EBAY_AUTH_URL`, `GOOGLE_PLAY_TOKEN_URL`, `GOOGLE_PLAY_STORAGE_URL`, `APP_STORE_CONNECT_URL`, `EVATR_API_URL`, `FASTBILL_API_URL`, `MOCO_API_URL`, `ERIC_DOWNLOAD_URL` | andere Adresse des Anbieters, etwa ein Nachbau auf `localhost` in Tests; ohne Angabe die echte |
+| `ENABLE_BANKING_API_URL`, `VIVID_API_URL`, `STRIPE_API_URL`, `PAYPAL_API_URL` (Live und Sandbox), `SUMUP_API_URL`, `GOCARDLESS_API_URL`, `QONTO_API_URL`, `SHOP_API_URL` (WooCommerce und Shopify), `AMAZON_BUSINESS_API_URL`, `AMAZON_SP_API_URL`, `AMAZON_LWA_TOKEN_URL`, `ETSY_API_URL`, `ETSY_TOKEN_URL`, `ETSY_AUTH_URL`, `EBAY_API_URL`, `EBAY_TOKEN_URL`, `EBAY_AUTH_URL`, `GOOGLE_PLAY_TOKEN_URL`, `GOOGLE_PLAY_STORAGE_URL`, `APP_STORE_CONNECT_URL`, `EVATR_API_URL`, `FASTBILL_API_URL`, `MOCO_API_URL`, `ERIC_DOWNLOAD_URL` | andere Adresse des Anbieters, etwa ein Nachbau auf `localhost` in Tests; ohne Angabe die echte |
 | `PDF_WORKER_PATH` | Prozess für die Vorschau von PDF-Belegen; im Image gesetzt, nötig für jeden gebauten Server (`bun run --cwd apps/web start`), nicht für den Entwicklungsserver |
 | `ERIC_WORKER_PATH`, `HABEN_EINVOICE_DIR` | Pfad zum ERiC-Worker bzw. zu `packages/dokumente` (Typst-Vorlage, Schriften); im Image gesetzt |
 | `ELSTER_SIMULIERT_DAUER_MS` | ohne ERiC: so viele Millisekunden braucht jede Antwort des simulierten Clients, für Tests mit langsamem ERiC |

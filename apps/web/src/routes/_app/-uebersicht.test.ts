@@ -15,9 +15,12 @@ vi.mock("../../server/functions/invoices.ts", () => ({}));
 vi.mock("../../server/functions/vat.ts", () => ({}));
 vi.mock("../../server/functions/zahlungserinnerung.ts", () => ({}));
 vi.mock("../../server/functions/liquiditaet.ts", () => ({}));
+vi.mock("../../server/functions/toepfe.ts", () => ({}));
 vi.mock("../../server/functions/quotes.ts", () => ({}));
 vi.mock("../../server/functions/sicherheitsmeldungen.ts", () => ({ liesSicherheitsmeldungFn: () => undefined }));
 vi.mock("../../server/functions/beleg-zahlung.ts", () => ({}));
+vi.mock("../../server/functions/kontaktpflege.ts", () => ({}));
+vi.mock("../../openbuch/aufgaben/AufgabenKarte.tsx", () => ({ AufgabenKarte: () => null }));
 vi.mock("../../server/functions/uebersicht.ts", () => ({
   aktualisiereKonten: () => undefined,
   getGeschaeftsentwicklung: () => undefined,
@@ -53,7 +56,8 @@ function fixture() {
     period: { year: 2026, month: 10 },
     previousMonth: { year: 2026, month: 10 },
     zahlungshinweise: { skonto: [], abbuchungen: [] },
-    sicherheit: [],
+    aufgaben: { aufgaben: [], offen: 0, heute: germanDay() },
+    sicherheit: { meldungen: [], nichtZugestellt: [] },
     computedKz83: 0,
     transit: 0,
     vatPaid: 0,
@@ -61,6 +65,7 @@ function fixture() {
     vatFruehere: [] as { year: number; month: number; faellig: string; berechnet: number; gezahlt: number }[],
     dueDate: "2026-11-10",
     exempt: false,
+    schuldetSelbst: false,
     kleinunternehmer: true,
     afaPending: [],
     appeals: [],
@@ -73,7 +78,7 @@ function fixture() {
     companyName: "Musterfirma",
     mode: "simuliert",
     ustIdUngueltig: [] as { contactId: string; kontakt: string; nummer: string; meldung: string }[],
-    fristenUeberfaellig: [] as { id: string; titel: string; datum: string; link: string }[],
+    fristenUeberfaellig: [] as { id: string; titel: string; datum: string; link: string; grund?: string }[],
     /** Offene Kündigungstage der nächsten 30 Tage (getOverview, #4050) */
     vertragsfristen: [] as { titel: string; datum: string; detail: string; link: string }[],
     /** Offene Belege für die Aufgabe „N Belege zu prüfen“ (getOverview) */
@@ -101,6 +106,7 @@ function fixture() {
         zuZahlen: { anzahl: 0, summe: 0, naechste: null },
       },
       failedMails: [],
+      undelivered: [],
     },
     backup: { failed: [], overdue: false, state: "ok" },
     karten: KARTEN_AB_WERK,
@@ -127,6 +133,26 @@ describe("Übersicht: relevante Voranmeldungshinweise (#691)", () => {
     expect(html).not.toContain("Letzte Voranmeldungen");
     expect(html).not.toContain("ELSTER-Zertifikat");
     expect(html).toContain("Neue Rechnung");
+  });
+
+  it("Kleinunternehmer, die im Zeitraum selbst Steuer schulden, sehen Voranmeldung, Fälligkeit und ERiC-Hinweis (§ 18 Abs. 4a UStG)", () => {
+    state.data.schuldetSelbst = true;
+    state.data.computedKz83 = 19_000;
+    state.data.dueDate = "2099-01-10";
+    const html = render();
+    expect(html).toContain("Voranmeldung Oktober 2026 senden");
+    expect(html).toContain("Voranmeldung fällig 10.01.2099");
+    expect(html).not.toContain("keine reguläre Voranmeldung");
+    expect(html).toContain(hinweis);
+  });
+
+  it("Kleinunternehmer mit überfälliger Voranmeldung für einen früheren Zeitraum sehen den ERiC-Hinweis auch ohne Steuer im letzten", () => {
+    state.data.fristenUeberfaellig = [
+      { id: "ustva-2026-Q2", titel: "Umsatzsteuer-Voranmeldung 2. Quartal 2026", datum: "2026-07-10", link: "/umsatzsteuer/2026-Q2", grund: "nötig" },
+    ];
+    const html = render();
+    expect(html).toContain(hinweis);
+    expect(html).not.toContain("Voranmeldung Oktober 2026 senden");
   });
 
   it("bei Regelbesteuerung bleiben Voranmeldung, Fälligkeit, Aufgabe und ERiC-Hinweis sichtbar", () => {
@@ -180,6 +206,18 @@ describe("Übersicht: relevante Voranmeldungshinweise (#691)", () => {
     expect(html).not.toContain("Voranmeldung Oktober 2026 senden");
     expect(html).not.toMatch(/Voranmeldung (über)?fällig/);
   });
+});
+
+it("Übersicht: Sicherheitshinweise, die per E-Mail nicht ankamen, stehen oben", () => {
+  state.data = {
+    ...fixture(),
+    sicherheit: { meldungen: [], nichtZugestellt: [{ id: 1, betreff: "Passwort geändert", satz: "Dein Passwort wurde geändert." }] },
+  };
+  const html = render();
+  expect(html).toContain("Ein Sicherheitshinweis ließ sich nicht per E-Mail zustellen.");
+  expect(html).toContain("Passwort geändert: Dein Passwort wurde geändert.");
+  state.data = fixture();
+  expect(render()).not.toContain("Sicherheitshinweis");
 });
 
 describe("Übersicht: ausgeblendete Bereiche", () => {

@@ -20,9 +20,8 @@ const rabatte = z.array(z.object({ allocatedAmountSet: geld }));
 const anschrift = z
   .object({ name: text, company: text, address1: text, address2: text, zip: text, city: text, countryCodeV2: text })
   .nullish()
-  .transform(
-    (a): ShopAnschrift | null =>
-      a ? { name: a.name, firma: a.company, strasse: a.address1, zusatz: a.address2, plz: a.zip, ort: a.city, land: a.countryCodeV2.toUpperCase() } : null,
+  .transform((a): ShopAnschrift | null =>
+    a ? { name: a.name, firma: a.company, strasse: a.address1, zusatz: a.address2, plz: a.zip, ort: a.city, land: a.countryCodeV2.toUpperCase() } : null,
   );
 
 const artikel = z.object({
@@ -36,7 +35,14 @@ const artikel = z.object({
   discountAllocations: rabatte,
   taxLines: steuern,
 });
-const versand = z.object({ id: z.string().nullish(), title: text, isRemoved: z.boolean(), originalPriceSet: geld, discountAllocations: rabatte, taxLines: steuern });
+const versand = z.object({
+  id: z.string().nullish(),
+  title: text,
+  isRemoved: z.boolean(),
+  originalPriceSet: geld,
+  discountAllocations: rabatte,
+  taxLines: steuern,
+});
 const nodes = <T extends z.ZodType>(item: T) => z.object({ nodes: z.array(item) });
 
 const bestellung = z.object({
@@ -57,7 +63,15 @@ const bestellung = z.object({
   customAttributes: z.array(z.object({ key: z.string(), value: text })),
   fulfillments: z.array(z.object({ createdAt: z.string(), status: z.string() })),
   transactions: z.array(
-    z.object({ id: z.string(), kind: z.string(), status: z.string(), gateway: text, formattedGateway: text, processedAt: z.string().nullish(), paymentId: text }),
+    z.object({
+      id: z.string(),
+      kind: z.string(),
+      status: z.string(),
+      gateway: text,
+      formattedGateway: text,
+      processedAt: z.string().nullish(),
+      paymentId: text,
+    }),
   ),
   shippingLines: nodes(versand),
   refunds: z.array(
@@ -102,25 +116,41 @@ const minus = (betrag: string): string => (betrag.startsWith("-") ? betrag.slice
 
 function positionAus(
   art: ShopPosition["art"],
-  z: { id: string; bezeichnung: string; sku: string; menge: number; betrag: string; versand: boolean } & Pick<z.output<typeof artikel>, "taxLines" | "discountAllocations">,
+  z: { id: string; bezeichnung: string; sku: string; menge: number; betrag: string; versand: boolean } & Pick<
+    z.output<typeof artikel>,
+    "taxLines" | "discountAllocations"
+  >,
   mitSteuer: boolean,
 ): ShopPosition {
   const steuer = summeInCent(...z.taxLines.map((t) => t.priceSet));
   const belegt = z.taxLines.filter((t) => summeInCent(t.priceSet) !== 0);
-  const brutto = summeInCent(z.betrag, ...z.discountAllocations.map((r) => minus(r.allocatedAmountSet)), ...(mitSteuer ? [] : z.taxLines.map((t) => t.priceSet)));
+  const brutto = summeInCent(
+    z.betrag,
+    ...z.discountAllocations.map((r) => minus(r.allocatedAmountSet)),
+    ...(mitSteuer ? [] : z.taxLines.map((t) => t.priceSet)),
+  );
   // Zwei Steuern auf einer Zeile gibt es in der EU nicht; dann bleibt der Satz offen
-  const satz = belegt.length === 0 ? 0 : belegt.length === 1 && typeof belegt[0]!.ratePercentage === "number" ? Math.round(belegt[0]!.ratePercentage * 100) : null;
+  const satz =
+    belegt.length === 0 ? 0 : belegt.length === 1 && typeof belegt[0]!.ratePercentage === "number" ? Math.round(belegt[0]!.ratePercentage * 100) : null;
   return { id: z.id, art, bezeichnung: z.bezeichnung, artikelnummer: z.sku, menge: z.menge, brutto, steuer, satz, versand: z.versand };
 }
 
 function positionenAus(b: Bestellung): ShopPosition[] {
   const waren = b.lineItems.nodes.map((l) =>
-    positionAus(l.isGiftCard ? "gutschein" : "artikel", { ...l, bezeichnung: l.name, menge: l.quantity, betrag: l.originalTotalSet, versand: l.requiresShipping }, b.taxesIncluded),
+    positionAus(
+      l.isGiftCard ? "gutschein" : "artikel",
+      { ...l, bezeichnung: l.name, menge: l.quantity, betrag: l.originalTotalSet, versand: l.requiresShipping },
+      b.taxesIncluded,
+    ),
   );
   const porto = b.shippingLines.nodes
     .filter((v) => !v.isRemoved)
     .map((v, i) =>
-      positionAus("versand", { ...v, id: v.id ?? `versand-${i}`, bezeichnung: v.title || "Versand", sku: "", menge: 1, betrag: v.originalPriceSet, versand: true }, b.taxesIncluded),
+      positionAus(
+        "versand",
+        { ...v, id: v.id ?? `versand-${i}`, bezeichnung: v.title || "Versand", sku: "", menge: 1, betrag: v.originalPriceSet, versand: true },
+        b.taxesIncluded,
+      ),
     )
     .filter((p) => p.brutto !== 0);
   return anGesamtbetrag([...waren, ...porto], summeInCent(b.totalPriceSet));
@@ -175,7 +205,10 @@ function bestellungAus(b: Bestellung): ShopBestellung {
 }
 
 const listenseite = z.object({
-  orders: z.object({ nodes: z.array(z.object({ id: z.string(), updatedAt: z.string() })), pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullish() }) }),
+  orders: z.object({
+    nodes: z.array(z.object({ id: z.string(), updatedAt: z.string() })),
+    pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullish() }),
+  }),
 });
 
 export function shopifyClient(zugang: ShopifyZugang, optionen: ShopifyOptionen = {}): ShopClient {

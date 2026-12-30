@@ -37,6 +37,7 @@ const STEUERBERATUNG_LIEST = [
   "belegseiten.ts:getBelegSeiten",
   "belegseiten.ts:getBelegSeitentext",
   "belegseiten.ts:sucheImBeleg",
+  "e-rechnung.ts:getBelegERechnung",
   "eigene-konten.ts:getOwnAccounts",
   "gewinn.ts:getGewinnrechnung",
   "invoices.ts:getInvoiceSettlements",
@@ -44,13 +45,14 @@ const STEUERBERATUNG_LIEST = [
   "kategorien.ts:getEuerZeilen",
   "kostenstellen.ts:getCostCenters",
   "kostenstellen.ts:getBetriebe",
+  "kontenplan.ts:getKontenplan",
   "ledger.ts:getKontenblatt",
+  "ledger.ts:getPersonensalden",
   "ledger.ts:getSaldenliste",
   "liquiditaet.ts:getLiquiditaet",
   "liquiditaet.ts:getLiquiditaetsRueckblick",
   "liquiditaet.ts:getSteuerRuecklage",
   "offene-posten.ts:getOffenePosten",
-  "openbuch-belege.ts:getERechnung",
   "openbuch-buchungen.ts:getBuchungDateien",
   "reports.ts:getReports",
   "reports.ts:getKostenstellenBericht",
@@ -70,7 +72,13 @@ const STEUERBERATUNG_LIEST = [
 ];
 
 /** Lesen aus dem Verkauf für Steuerberatung und „vertrieb“; nur GET, Zahlungsdaten lässt der Handler für „vertrieb“ weg */
-const VERKAUF_LESEN = ["invoices.ts:getInvoiceDetail", "invoices.ts:getInvoiceTextHits", "invoices.ts:getInvoices", "markenprofile.ts:getMarkenprofilNamen"];
+const VERKAUF_LESEN = [
+  "e-rechnung.ts:getRechnungERechnung",
+  "invoices.ts:getInvoiceDetail",
+  "invoices.ts:getInvoiceTextHits",
+  "invoices.ts:getInvoices",
+  "markenprofile.ts:getMarkenprofilNamen",
+];
 
 /** Was „vertrieb“ sonst aufrufen darf, auch schreibend. Kein Festschreiben, Stornieren oder Versenden von Rechnungen. */
 const VERTRIEB = [
@@ -78,6 +86,7 @@ const VERTRIEB = [
   "invoice-attachments.ts:removeInvoiceAttachmentFn",
   "invoice-attachments.ts:uploadInvoiceAttachments",
   "invoice-mail.ts:cancelPlannedMail",
+  "invoice-mail.ts:dismissUndeliveredMail",
   "invoice-mail.ts:getMailDraft",
   "invoice-mail.ts:getScheduleDraft",
   "invoice-mail.ts:planDocumentMail",
@@ -92,6 +101,9 @@ const VERTRIEB = [
   "leistungen.ts:getBillingPreview",
   "leistungen.ts:getContactServiceSummary",
   "leistungen.ts:getServiceEntries",
+  "openbuch-mail.ts:getGesendeteMail",
+  "openbuch-mail.ts:getVersandDateien",
+  "openbuch-mail.ts:uploadMailDateien",
   "openbuch-vorgaenge.ts:getOffeneVorgaenge",
   "quotes.ts:copyQuoteFn",
   "quotes.ts:reviseQuoteFn",
@@ -115,6 +127,8 @@ const VERKAUF_ROUTEN = [
   "entwurf/angebot.$id.ts",
   "entwurf/rechnung.$id.ts",
   "entwurf/stundennachweis.$id.ts",
+  "gesendet/$id.$position.ts",
+  "versanddatei/$id.ts",
 ];
 
 /** Ohne Anmeldung: Zustand für Anmelde- und Einrichtungsseite, Prüfung eines Einladungslinks oder Links für ein neues Passwort, ob es die OAuth-Zustimmung gibt. Alle lesen nur. */
@@ -135,6 +149,7 @@ const OEFFENTLICH = [
  * `lesend` (lese-route.ts): Für die Steuerberatung laufen er und sein Body im Nur-Lesen-Rahmen.
  */
 const STEUERBERATUNG_LAEDT = [
+  "anlagen/$datei.ts",
   "auswertungen/$jahr.ts",
   "auswertungen/bwa.$format.ts",
   "auswertungen/bwa-ansicht.$format.ts",
@@ -143,9 +158,13 @@ const STEUERBERATUNG_LAEDT = [
   "auswertungen/kunden.$format.ts",
   "auswertungen/offene-posten.$format.ts",
   "auswertungen/planung.$format.ts",
+  "beleganhang/$id.$nr.ts",
   "beleg/$id.ts",
   "belegdatei/$id.ts",
   "belege-zip.ts",
+  "bank/wechsel-brief.ts",
+  "buchungen/$format.ts",
+  "kontenplan/$format.ts",
   "belegseite/$id.$nr.ts",
   "bewirtungsbeleg/$id.ts",
   "buchungsdatei/$id.ts",
@@ -163,6 +182,7 @@ const STEUERBERATUNG_LAEDT = [
   "oss/aufzeichnungen.$jahr.ts",
   "ratenzahlung/$id.ts",
   "rechnung/$id.$datei.ts",
+  "rechnunganhang-erechnung/$id.$nr.ts",
   "rechnungen-zip.ts",
   "rechnungsanhang/$id.ts",
   "vorschaubild/$art.$id.ts",
@@ -258,6 +278,8 @@ describe("Rechte der Rollen", () => {
       "/exporte",
       "/buchungen",
       "/konten",
+      "/konten/kontakte",
+      "/kontenplan",
       "/konten/1400",
       "/belege",
       "/rechnungen/",

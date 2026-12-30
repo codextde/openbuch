@@ -21,7 +21,9 @@ import {
   habenFirmen,
   LAYOUT_PAKETE_PORT,
   PAYPAL_PORT,
+  POSTFACH_PORT,
   EBAY_PORT,
+  KONTO_APPS_PORT,
   MIT_DATEN,
   ONLINE_ZAHLUNG_PORT,
   type Projekt,
@@ -46,6 +48,9 @@ import { gruppiere, ladeLaufzeiten, projekteFuerTeil, rang } from "./e2e/zuschni
  * Lokal ohne heruntergeladene Browser: PLAYWRIGHT_CHROMIUM_EXECUTABLE auf ein vorhandenes Chromium setzen.
  */
 const baseURL = `http://localhost:${portFuer()}`;
+// Die Prüfungen erben beide: Ein eigener Server (e2e/eigener-server.ts) nähme sonst die aus apps/web/.env und die Sitzung gälte dort nicht
+process.env.BETTER_AUTH_SECRET ??= "e2e-geheimnis-mindestens-zweiunddreissig-zeichen";
+process.env.HABEN_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString("base64");
 const durchlaeufe = Object.keys(DURCHLAEUFE) as Durchlauf[];
 // Nur die Projekte und Server des CI-Teils aus E2E_TEIL (e2e/zuschnitt.ts); ohne Angabe alle
 const imTeil = projekteFuerTeil();
@@ -178,6 +183,9 @@ function webServer(durchlauf?: Durchlauf) {
       // Schlüssel nie gefragt wird
       ...(durchlauf === "stripe-abruf" ? { STRIPE_API_URL: `http://127.0.0.1:${STRIPE_PORT}` } : {}),
       ...(durchlauf === "kundenportal" ? { STRIPE_API_URL: `http://127.0.0.1:${ONLINE_ZAHLUNG_PORT}` } : {}),
+      ...(durchlauf === "mailversand" ? { MAILPOSTFACH_URL: `http://127.0.0.1:${POSTFACH_PORT}` } : {}),
+      QONTO_API_URL: `http://127.0.0.1:${KONTO_APPS_PORT}`,
+      SUMUP_API_URL: `http://127.0.0.1:${KONTO_APPS_PORT}`,
       ...(durchlauf === "vivid-abruf" ? { VIVID_API_URL: `http://127.0.0.1:${VIVID_PORT}` } : {}),
       ...(durchlauf === "erweiterungen" ? { SHOP_API_URL: `http://127.0.0.1:${SHOP_PORT}`, OPENBUCH_BELEGORDNER: BELEGORDNER } : {}),
       // Firma wechseln (#504) nur im Durchlauf „firmen“: diese Instanz und zwei andere

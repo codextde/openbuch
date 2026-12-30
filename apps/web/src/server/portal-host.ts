@@ -1,7 +1,8 @@
 import { db } from "./db/index.ts";
 import { portalSettings } from "./db/openbuch/kundenportal.ts";
-import { env } from "./env.ts";
-import { jeFirma } from "./firmen/kontext.ts";
+import { gesamteUmgebung } from "./env.ts";
+import { GESTOERT, wennErreichbar } from "./firmen/erreichbar.ts";
+import { alleFirmen, type Firma, inFirma, jeFirma, mehrereFirmen } from "./firmen/kontext.ts";
 
 /** So lange gilt der gelesene Stand; hinter mehreren Prozessen greift eine Änderung spätestens dann überall */
 const GILT_MS = 30_000;
@@ -17,6 +18,12 @@ async function portalAdresse(now = Date.now()): Promise<URL | null> {
   const [row] = await db.select({ active: portalSettings.active, baseUrl: portalSettings.baseUrl }).from(portalSettings);
   Object.assign(stand, { portal: row?.active && row.baseUrl ? new URL(row.baseUrl) : null, bis: now + GILT_MS });
   return stand.portal;
+}
+
+/** Antwortet die Datenbank der Firma nicht, gilt der letzte Stand */
+async function portalDer(firma: Firma): Promise<URL | null> {
+  const portal = await wennErreichbar(firma, () => portalAdresse());
+  return portal === GESTOERT ? inFirma(firma, () => stand.portal) : portal;
 }
 
 const STANDARDPORTS = ["80", "443"];
@@ -37,8 +44,13 @@ export function istPortalHost(host: string, portal: URL, instanz: URL): boolean 
   return eigen.name !== app.name || (eigen.port !== app.port && gefragt.port === eigen.port);
 }
 
-/** Dasselbe mit der eingestellten Adresse; ohne eigene nie */
+/**
+ * Dasselbe mit den eingestellten Adressen aller Firmen; ohne eigene nie. Anmeldung und „Alle Firmen“ gehören zu keiner Firma, und unter
+ * dem Namen der einen darf auch die Anmeldung der anderen nicht erscheinen.
+ */
 export async function amEigenenNamen(host: string | null): Promise<boolean> {
-  const portal = await portalAdresse();
-  return host !== null && portal !== null && istPortalHost(host, portal, new URL(env().BETTER_AUTH_URL));
+  if (host === null) return false;
+  const portale = mehrereFirmen() ? await Promise.all(alleFirmen().map(portalDer)) : [await portalAdresse()];
+  const instanz = new URL(gesamteUmgebung().BETTER_AUTH_URL);
+  return portale.some((portal) => portal !== null && istPortalHost(host, portal, instanz));
 }

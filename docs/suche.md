@@ -33,7 +33,7 @@ Den Zustand zeigt ein Treffer so wie seine Seite. Umlaute findet die Suche auch 
 | Belege | Lieferant, Rechnungsnummer, Dateiname, Betrag, Datum; Notiz, Beschreibung der Positionen aus [E-Rechnung](belege-e-rechnung.md#e-rechnungen) oder [KI-Auslesung](belege-ki.md), Text im PDF |
 | Bankumsätze | Gegenseite und Verwendungszweck (in der Vergleichsform, siehe unten), Ende der IBAN ab vier Ziffern, Betrag (mit und ohne Vorzeichen), Datum |
 | Buchungen und Konten | Buchungstext (in der Vergleichsform, siehe unten; die Buchungsliste vergleicht so auch den Kontonamen), Datum, Betrag, Kontonummer und -name (SKR03/SKR04 und eigene Konten, ohne Akzent; auch der [Name aus „Bank“](buchhaltung-buchungen.md) an Geldkonten) |
-| Wiederkehrende Vorgänge | Name, Kunde bei wiederkehrenden Rechnungen, Lieferant bei Dauerbelegen |
+| Wiederkehrende Vorgänge | Bei wiederkehrenden Rechnungen Name, Kunde, Positionen, Texte, E-Mail, Intervall und Betrag, bei Dauerbelegen Name und Lieferant |
 | Artikel, Textbausteine, Zeiteinträge | Nummer und Bezeichnung der Artikel, Name und Text der Textbausteine, beide ohne archivierte; Text, Projekt, Kunde und Datum der Zeiteinträge |
 | Anlagen und Darlehen | Name, bei Anlagen auch Anlagekonto und Notiz |
 | Kasse und Pauschalen | Nummer, Text/Anlass, Art, Datum, Betrag |

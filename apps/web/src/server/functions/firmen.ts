@@ -2,11 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { firmenAngabenSchema, kennungAus, naechsteFarbe } from "../../openbuch/firmen/angaben.ts";
 import { UserError } from "../errors.ts";
+import { neuesPasswortVorher } from "../firmen/eigener-zugang.ts";
 import { HAUPTFIRMA, inFirma, mehrereFirmen, pfadZu } from "../firmen/kontext.ts";
 import { alleEintraege } from "../firmen/verzeichnis.ts";
 import { darfFirmenVerwalten, einladungEinloesen, offeneFirmen } from "../firmen/zugang.ts";
 import { firmenMiddleware } from "../middleware.ts";
-import { firmaArchivieren, firmaBestellen, firmaWiederholen, firmenUeberblick, firmenVerwaltung, neuStarten } from "../modules/firmen/index.ts";
+import { firmaArchivieren, firmaBestellen, firmaWiederholen, firmenSeite, firmenVerwaltung, neuStarten } from "../modules/firmen/index.ts";
 import { loadCompany } from "../modules/stammdaten/index.ts";
 import { ssoOnly } from "../sso-policy.ts";
 import { today } from "../today.ts";
@@ -24,8 +25,8 @@ export const getFirmen = createServerFn({ method: "GET" })
   .middleware([firmenMiddleware])
   .handler(async ({ context }) => {
     const { id, name } = context.person;
-    const [firmen, darfVerwalten] = await Promise.all([firmenUeberblick(id), darfFirmenVerwalten(id)]);
-    return { name, mehrere: mehrereFirmen(), firmen, verwaltung: darfVerwalten ? await firmenVerwaltung() : null, sso: ssoOnly(), heute: today() };
+    const seite = await firmenSeite(id);
+    return { name, mehrere: mehrereFirmen(), ...seite, sso: ssoOnly(), heute: today() };
   });
 
 /** Nur der Stand der Aufträge, für das Nachfragen, solange eine Firma entsteht */
@@ -92,12 +93,14 @@ export const restartForFirma = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Einladung mit dem Zugang annehmen, mit dem man schon angemeldet ist; die Antwort nennt die Adresse der Firma */
+/** Einladung mit dem Zugang annehmen, mit dem man schon angemeldet ist; die Antwort nennt die Adresse der Firma oder den Schritt davor */
 export const joinFirma = createServerFn({ method: "POST" })
   .middleware([firmenMiddleware])
   .validator(z.string().min(1).max(200))
   .handler(async ({ data, context }) => {
     if (!mehrereFirmen()) throw new UserError("Diese Einladung legt einen neuen Zugang an. Melde dich dafür ab.");
+    const passwortLink = await neuesPasswortVorher(context.person.id);
+    if (passwortLink) return { url: null, passwortNeu: `/passwort-neu/${passwortLink}` };
     const firma = await einladungEinloesen(data, context.person);
     if (!firma) throw new UserError("Diese Einladung gilt nicht mehr. Bitte einen Inhaber um eine neue.");
     return { url: `${pfadZu(firma)}/` };

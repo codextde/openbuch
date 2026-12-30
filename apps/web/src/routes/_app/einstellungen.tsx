@@ -78,6 +78,7 @@ import { CertificateForm, EricCard } from "./-einstellungen-elster.tsx";
 import { ElsterMeldungenCard } from "../../components/ElsterMeldungenCard.tsx";
 import { VerbindungenBereich } from "./-verbindungen-bereich.tsx";
 import { ladeVerbindungen, verbindungenStyles, type VerbindungenSuche } from "./-verbindungen-daten.ts";
+import { AbgelaufeneMailsCard } from "../../openbuch/mail/AbgelaufeneMails.tsx";
 import { SicherheitBereich } from "../../openbuch/zugang/SicherheitBereich.tsx";
 import { ErweiterungenBereich } from "../../openbuch/erweiterungen/ErweiterungenBereich.tsx";
 import { SteuerberatungBereich } from "../../openbuch/austausch/SteuerberatungBereich.tsx";
@@ -210,7 +211,6 @@ export const Route = createFileRoute("/_app/einstellungen")({
     ...(search.bereich === "import" && typeof search.stichtag === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search.stichtag) ? { stichtag: search.stichtag } : {}),
     // Rückleitung der Bank in die Verbindungen (#2168)
     ...(search.abruf === "ok" || search.abruf === "fehler" ? { abruf: search.abruf } : {}),
-    ...(typeof search.meldung === "string" ? { meldung: search.meldung.slice(0, 500) } : {}),
     ...(typeof search.wahl === "string" && /^[0-9a-f-]{36}$/i.test(search.wahl) ? { wahl: search.wahl } : {}),
     // Filter des Abrufprotokolls (#2874) im Bereich Bank
     ...(ABRUF_ANBIETER.includes(search.anbieter as (typeof ABRUF_ANBIETER)[number]) ? { anbieter: search.anbieter as (typeof ABRUF_ANBIETER)[number] } : {}),
@@ -328,6 +328,7 @@ function SettingsPage() {
               <MarkenAbsenderCard profile={markenprofile} zugang={mail.settings} companyName={mail.companyName} />
               <MailTemplatesCard data={mail} markenprofile={markenprofile} />
               <SignaturCard settings={mail.settings} markenprofile={markenprofile} pflichtangaben={legalInfo(company) !== undefined} />
+              <AbgelaufeneMailsCard stand={mail.abgelaufen} />
               <InboxCard data={inbox} />
             </>
           )}

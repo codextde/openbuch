@@ -7,6 +7,7 @@ import { vorlagenangabenSchema } from "./belegangaben-schema.ts";
 import { arbeitsanteilIssues, draftLineSchema, invoiceDraftLineSchema } from "./draft-line.ts";
 import { referenceFieldsSchema } from "./order-references.ts";
 import { outgoingTaxDetailsSchema } from "./tax-details.ts";
+import { serienmailSchema } from "./openbuch/serien-mail-schema.ts";
 
 const recurringLines = <Line extends typeof draftLineSchema>(line: Line) =>
   z.array(line).min(1, "Mindestens eine Position").max(BELEG_POSITIONEN_MAX).superRefine(arbeitsanteilIssues);
@@ -45,7 +46,7 @@ export const recurringInputSchema = z.object({
   servicePeriod: z
     .enum(SERVICE_PERIOD_KEYS)
     .describe(
-      "Leistungszeitraum der erzeugten Rechnung in ganzen Monaten, bei Wochen in Tagen: laufend = ab dem Rechnungsmonat; folgend = ab dem Monat danach (bei Wochen ab dem nächsten Termin); vorher = die Monate davor; bis = bis einschließlich Rechnungsmonat; keiner = ohne",
+      "Leistungszeitraum der erzeugten Rechnung in ganzen Monaten, bei Wochen in Tagen: laufend = ab dem Rechnungsmonat; folgend = ab dem Monat danach (bei Wochen ab dem nächsten Termin); vorher = die Monate davor; bis = bis einschließlich Rechnungsmonat; ab-termin = vom Rechnungstag bis zum Tag vor dem nächsten Termin; bis-termin = vom vorigen Termin bis zum Tag vor der Rechnung; keiner = ohne",
     ),
   mode: z.enum(["entwurf", "festschreiben"]),
   /** Nur mit festschreiben wirksam */
@@ -62,6 +63,8 @@ export const recurringInputSchema = z.object({
   quoteId: z.uuid().nullish(),
   /** Zahlungsbedingung, Titel und QR-Codes (belegangaben.ts); fehlt = unverändert. Die REST-API setzt sie nicht */
   extras: vorlagenangabenSchema.optional(),
+  /** Text der E-Mail; null = Standardvorlage, fehlt = unverändert. Die REST-API setzt ihn nicht */
+  mail: serienmailSchema.nullable().optional(),
 });
 
 export type RecurringInput = z.input<typeof recurringInputSchema>;
@@ -82,6 +85,7 @@ export const recurringPatchSchema = recurringInputSchema
     laufzeit: true,
     quoteId: true,
     extras: true,
+    mail: true,
   })
   .extend({
     // Wie bisher: die REST-API hat keine Kostenzuordnungen an Positionen.

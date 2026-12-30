@@ -1,4 +1,5 @@
 export * from "./types.ts";
+export { type AnlagenEtikett, buildAnlagenEtikettenPdf } from "./anlagen-etiketten.ts";
 export {
   COUNTRY_CODES as LAENDERCODES,
   OBJECT_SCHEME_CODES as ABRECHNUNGSOBJEKT_SCHEMATA,
@@ -18,6 +19,7 @@ export {
 } from "./belegtexte.ts";
 export { bedingungAufAngebot, bedingungAufRechnung, bedingungBeispiel } from "./zahlungsbedingung.ts";
 export { companyFilename, invoiceFilename, namePart, type InvoiceFileFacts } from "./dateiname.ts";
+export { xmlBytes } from "./xml-bytes.ts";
 export { embedsInPdf } from "./typst-compiler.ts";
 export { isPrintable } from "./printable-text.ts";
 export { briefpapierUnterlegen, pruefeBriefpapierPdf, type BriefpapierPruefung } from "./briefpapier-pdf.ts";
@@ -115,7 +117,19 @@ export { buildEInvoice } from "./xml.ts";
 export { validateForFormat } from "./validate.ts";
 export { extractFacturXXml } from "@speicherstadt/einvoice/zugferd";
 export { girocodeSvg } from "./qr.ts";
-export { extractEmbeddedXml, readEInvoice } from "@speicherstadt/einvoice/read-pdf";
+export { extractEmbeddedXml, readEInvoice, readEInvoiceXml } from "@speicherstadt/einvoice/read-pdf";
+export { readEInvoiceDocument, type EInvoiceDocument } from "@speicherstadt/einvoice/read-document";
+export {
+  eRechnungAnsicht,
+  type ERechnungAbschnitt,
+  type ERechnungAnhang,
+  type ERechnungAnsicht,
+  type ERechnungPosition,
+  type ERechnungZeile,
+} from "./e-rechnung-ansicht.ts";
+export { eRechnungAnhang, eRechnungDarstellung, type ERechnungDarstellung, type ERechnungDatei } from "./e-rechnung-darstellung.ts";
+export { verschlankt } from "./e-rechnung-kompakt.ts";
+export { codeTeile } from "./e-rechnung-marke.ts";
 export {
   EInvoiceParseError,
   parseEInvoiceXml,
@@ -127,8 +141,6 @@ export {
 } from "@speicherstadt/einvoice/read";
 export { buildGesellschafterbeschlussPdf, gesellschafterbeschlussPdfData } from "./gesellschafterbeschluss.ts";
 export { angebotMitAnnahme, type Annahme, annahmePdfData, buildAnnahmePdf, buildRechtstextPdf, type Rechtstext, type Unterschrift } from "./annahme.ts";
-export { eRechnungAnhaenge, eRechnungAnsicht, type ERechnungAnsicht } from "./openbuch/e-rechnung-ansicht.ts";
 export { type Befund, type ERechnungGelesen, eRechnungLesen, PRUEFUNG_FASSUNG, pruefeERechnung } from "./openbuch/e-rechnung-pruefung.ts";
-export { readEInvoiceXml } from "@speicherstadt/einvoice/read-pdf";
 export { type Blatt, blattPdf } from "./openbuch/blatt.ts";
-export { SeitenFehler, type SeiteAusQuelle, type Seitenquelle, seitenZusammenstellen } from "./openbuch/seiten.ts";
+export { dateienAnhaengen, SeitenFehler, type SeiteAusQuelle, type Seitenquelle, seitenZusammenstellen } from "./openbuch/seiten.ts";

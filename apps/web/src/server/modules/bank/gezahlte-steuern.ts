@@ -3,8 +3,8 @@ import { sql } from "drizzle-orm";
 import { db } from "../../db/index.ts";
 
 /*
- * Was im Bankabgleich als Steuer zugeordnet ist: nur der Teil „Steuer“ (keine Nebenleistungen), ohne aufgehobene Zuordnungen
- * und ihre Gegenzeilen. Es fehlen Zahlungen über ein Konto, das nicht in Haben steht, und Steuern des Inhabers von
+ * Was im Bankabgleich als Steuer zugeordnet ist: nur der Teil „Steuer“ (keine Nebenleistungen).
+ * Es fehlen Zahlungen über ein Konto, das nicht in Haben steht, und Steuern des Inhabers von
  * einem privaten Konto, denn die lehnt der Abgleich ab (§ 12 Nr. 3 EStG, `steuerzahlung.ts` in @haben/core).
  */
 
@@ -14,13 +14,17 @@ const liste = (werte: readonly (string | number)[]) =>
     sql`, `,
   );
 
-/** Gezahlt je Steuerart und Bezugsjahr, Erstattungen abgezogen; Schlüssel `art-jahr`, etwa `est-2026` */
-export async function gezahlteSteuern(arten: readonly Steuerart[], jahre: readonly number[]): Promise<Map<string, Cents>> {
+/**
+ * Gezahlt je Steuerart und Bezugsjahr, Erstattungen abgezogen. Schlüssel `art-jahr`, etwa `est-2026`.
+ * Für die Rücklage zählen Zuordnung, Gegenzeile und Wiederzuordnung jeweils ab ihrem eigenen Tag,
+ * bei vorgemerkten Umsätzen frühestens am Buchungstag. Ohne Stichtag heben sich Gegenzeilen immer auf.
+ */
+export async function gezahlteSteuern(arten: readonly Steuerart[], jahre: readonly number[], bis?: string): Promise<Map<string, Cents>> {
   const rows = await db.execute<{ art: string; jahr: number; gezahlt: number }>(sql`
     select a.tax_type as art, a.tax_year as jahr, -sum(a.amount) as gezahlt
-    from allocations a
-    where a.kind = 'steuer' and a.tax_item = 'steuer' and a.reverses_id is null
-      and not exists (select 1 from allocations r where r.reverses_id = a.id)
+    from allocations a join bank_transactions t on t.id = a.transaction_id
+    where a.kind = 'steuer' and a.tax_item = 'steuer'
+      ${bis ? sql`and greatest(a.date, t.booking_date) <= ${bis}` : sql``}
       and a.tax_type in (${liste(arten)}) and a.tax_year in (${liste(jahre)})
     group by a.tax_type, a.tax_year`);
   return new Map([...rows].map((r) => [`${r.art}-${r.jahr}`, Number(r.gezahlt)]));
@@ -55,4 +59,21 @@ export async function letzteVorauszahlungen(heute: string): Promise<Vorauszahlun
       and coalesce(a.date, t.booking_date) between ${addDays(heute, -LETZTE_ZAHLUNG_TAGE)} and ${heute}
     order by a.tax_type, coalesce(a.date, t.booking_date) desc, a.created_at desc`);
   return [...rows].map((r) => ({ art: r.art, betrag: Number(r.betrag), datum: r.datum, transactionId: r.transaction_id }));
+}
+
+/**
+ * Zu einem Termin gezahlt, je Steuerart, Schlüssel `termin:art`; ein Termin zählt Zahlungen von `ab` bis vor `vor`. Wer den
+ * Dezember erst im Januar zahlt, ordnet die Zahlung noch dem alten Jahr zu.
+ */
+export async function gezahltJeTermin(termine: readonly { termin: string; ab: string; vor: string }[]): Promise<Map<string, Cents>> {
+  if (termine.length === 0) return new Map();
+  const rows = await db.execute<{ termin: string; art: string; gezahlt: string }>(sql`
+    select z.termin::text as termin, a.tax_type as art, -sum(a.amount) as gezahlt
+      from jsonb_to_recordset(${JSON.stringify(termine)}::text::jsonb) as z(termin date, ab date, vor date)
+      join (select a.*, coalesce(a.date, t.booking_date) as tag from allocations a join bank_transactions t on t.id = a.transaction_id) a
+        on a.tag >= z.ab and a.tag < z.vor and a.tax_year in (haben_wirtschaftsjahr(a.tag), haben_wirtschaftsjahr(z.termin))
+     where a.kind = 'steuer' and a.tax_item = 'steuer' and a.reverses_id is null and a.amount < 0
+       and not exists (select 1 from allocations r where r.reverses_id = a.id)
+     group by z.termin, a.tax_type`);
+  return new Map([...rows].map((r) => [`${r.termin}:${r.art}`, Number(r.gezahlt)]));
 }

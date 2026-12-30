@@ -1,6 +1,6 @@
 import { degrees, PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { seitenZusammenstellen } from "./seiten.ts";
+import { dateienAnhaengen, seitenZusammenstellen } from "./seiten.ts";
 
 /** PNG mit einem Pixel */
 const PNG = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
@@ -48,5 +48,21 @@ describe("Seiten zusammenstellen", () => {
     await expect(seitenZusammenstellen([quelle], [{ quelle: 0, seite: 2, drehung: 0 }])).rejects.toThrow("keine Seite 2");
     await expect(seitenZusammenstellen([quelle], [{ quelle: 1, seite: 1, drehung: 0 }])).rejects.toThrow("keiner Datei");
     await expect(seitenZusammenstellen([{ ...quelle, bytes: new Uint8Array([1, 2, 3]) }], [{ quelle: 0, seite: 1, drehung: 0 }])).rejects.toThrow("beschädigt");
+  });
+});
+
+describe("Dateien hinter ein PDF hängen", () => {
+  it("lässt die Seiten des Belegs vorn und hängt alle Seiten der Dateien in ihrer Reihenfolge an", async () => {
+    const haupt = await pdf([500, 501]);
+    const ergebnis = await dateienAnhaengen(haupt, [
+      { bytes: await pdf([101, 102]), art: "pdf" },
+      { bytes: PNG, art: "png" },
+    ]);
+    expect((await seitenVon(ergebnis)).map((seite) => seite.breite)).toEqual([500, 501, 101, 102, 595]);
+    expect(await seitenVon(haupt)).toHaveLength(2);
+  });
+
+  it("nennt eine kaputte Datei", async () => {
+    await expect(dateienAnhaengen(await pdf([500]), [{ bytes: new Uint8Array([1]), art: "pdf" }])).rejects.toThrow("beschädigt");
   });
 });

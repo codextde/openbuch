@@ -18,12 +18,14 @@ import { PdfVorschau } from "../../../components/PdfVorschau.tsx";
 import { TeilenKnopf } from "../../../components/Teilen.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
+import { BelegMailCard } from "../../../openbuch/mail/BelegMailCard.tsx";
 import { getDeliveryNoteDetail, saveDeliveryNote } from "../../../server/functions/delivery-notes.ts";
 import { DeliveryNoteHead, DraftFrame, PREVIEW_INCOMPLETE, useDraftHeader } from "./-entwurf-rahmen.tsx";
 import { FreeDraft } from "./-freier-entwurf.tsx";
 import { type FinalDeliveryNote, LieferscheinKorrigieren } from "./-lieferschein-korrigieren.tsx";
 import { ConfirmedLines, MehrAlsOffen, mehrAlsOffen, zusatzFehler } from "./-mengen.tsx";
 import { deliveryNoteTitle } from "./-titel.ts";
+import { Belegpflege } from "../../../openbuch/verlauf/Belegpflege.tsx";
 
 /**
  * Lieferschein zur Auftragsbestätigung (#2479): Entwurf mit Mengen je Position, festgeschrieben mit eigener Nummer. Ohne
@@ -93,7 +95,14 @@ function DeliveryNotePage() {
             </div>
           )}
           <Angaben data={data} />
+          <BelegMailCard
+            art="lieferschein"
+            id={data.id}
+            mails={data.mails}
+            gesperrt={data.cancelled || data.replacedBy ? "Storniert oder ersetzt; dieser Lieferschein geht nicht mehr hinaus." : undefined}
+          />
           <KundenlinkCard kind="lieferschein" id={data.id} />
+          <Belegpflege bezug={{ art: "lieferschein", id: data.id }} titel={`Lieferschein ${data.number}`} />
           {!data.cancelled && !data.replacedBy && <LieferscheinKorrigieren data={data} />}
         </div>
       </div>

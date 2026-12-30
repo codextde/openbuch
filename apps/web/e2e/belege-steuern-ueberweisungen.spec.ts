@@ -85,14 +85,25 @@ test("Aufteilen mit zu viel verteilt: der Fehler am Betrag sagt, wie viel zu vie
   const teil = form.getByRole("button", { name: "Teil hinzufügen" });
   const grund = form.getByText("Höchstens 200 Teile.");
   await expect(grund).toHaveCount(0);
-  for (let n = 2; n < 200; n++) await teil.click();
+  // Im Browser geklickt, 198 einzelne Klicks von außen dauerten zu lange
+  await teil.evaluate(async (knopf: HTMLButtonElement) => {
+    for (let n = 2; n < 199; n++) {
+      knopf.click();
+      await new Promise((weiter) => setTimeout(weiter));
+    }
+  });
+  await expect(rows).toHaveCount(199);
+  await expect(grund).toHaveCount(0);
+  await teil.click();
   await expect(rows).toHaveCount(200);
   await expect(teil).toHaveCount(0);
   await expect(grund).toBeVisible();
   await form.getByRole("button", { name: "Teil 200 entfernen" }).click();
+  await expect(rows).toHaveCount(199);
   await expect(teil).toBeVisible();
   await expect(grund).toHaveCount(0);
-  for (let n = 199; n > 2; n--) await form.getByRole("button", { name: `Teil ${n} entfernen` }).click();
+  await form.getByRole("button", { name: "Abbrechen" }).click();
+  await wegWaehlen(panel, "Aufteilen");
   await expect(rows).toHaveCount(2);
   await rows.nth(0).locator("select").first().selectOption("privat");
   await rows.nth(0).getByLabel("Betrag").fill("-40,00");

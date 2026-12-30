@@ -74,6 +74,7 @@ export {
 export { loadFrequencies } from "./voranmeldungszeitraum.ts";
 export { ladeOssEinstellung, ladeOssWechsel } from "./oss-wechsel.ts";
 export {
+  firmaDesBelegs,
   kleinunternehmerForMonth,
   kleinunternehmerForYear,
   kleinunternehmerHistory,
@@ -336,13 +337,8 @@ export {
   type ContactNote,
   type LegacyContactNote,
 } from "./contact-notes.ts";
-export {
-  deliveryAddressSchema,
-  lieferanschriftenSchema,
-  setLieferanschriften,
-  type Lieferanschrift,
-} from "./lieferanschriften.ts";
-export { ruecklageSatzSchema, saveTaxpayer, setRuecklageSatz, taxpayerSchema } from "./taxpayer.ts";
+export { deliveryAddressSchema, lieferanschriftenSchema, setLieferanschriften, type Lieferanschrift } from "./lieferanschriften.ts";
+export { gewinnanteileSchema, ruecklageSatzSchema, saveTaxpayer, setGewinnanteile, setRuecklageSatz, taxpayerSchema } from "./taxpayer.ts";
 export {
   belegtextSchema,
   belegtexteSchema,
@@ -391,9 +387,10 @@ export {
   saveGbrShares,
 } from "./gbr.ts";
 export { archiviereZahlungsbedingung, belegbedingung, kontakteJeBedingung, listZahlungsbedingungen } from "./zahlungsbedingungen.ts";
-export { bedingungFuerKunden, setzeStandardbedingung, speichereZahlungsbedingung } from "./zahlungsbedingungen.ts";
-export { firmenPreisart, setzeFirmenPreisart } from "./zahlungsbedingungen.ts";
+export { bedingungFuerKunden, firmenPreisart, setzeFirmenPreisart, setzeStandardbedingung, speichereZahlungsbedingung } from "./zahlungsbedingungen.ts";
 export { articlesByIds, contactsByIds } from "./openbuch/listenseite.ts";
 export { alleKontaktVorgaben, kontaktVorgaben, kontaktVorgabenSchema, setzeKontaktVorgaben, speichereKontaktVorgaben } from "./zahlungsbedingungen.ts";
+export { firmenMahnplan, kundenMahnplaene, kundenMahnplan, setzeFirmenMahnplan, setzeKundenMahnplan } from "./mahnplan.ts";
+export { speichereFirmenMahnplan, speichereKundenMahnplan } from "./mahnplan.ts";
 export { lieferantennameLernen, lieferantennameVergessen, lieferantSuchen } from "./lieferant-suchen.ts";
 export { keineFremdeIban, zahlungsdatenNurVomInhaber } from "./zahlungsdaten.ts";

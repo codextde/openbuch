@@ -175,9 +175,11 @@ function bestellungAus(b: Bestellung, erstattungen: z.output<typeof erstattung>[
   const brutto = summeInCent(b.total);
   const saetze = new Map(b.tax_lines.flatMap((t) => (typeof t.rate_percent === "number" ? [[t.rate_id, t.rate_percent] as const] : [])));
   const positionen = anGesamtbetrag(
-    [...b.line_items.map(positionAus("artikel", saetze)), ...b.shipping_lines.map(positionAus("versand", saetze)), ...b.fee_lines.map(positionAus("gebuehr", saetze))].filter(
-      (p) => p.brutto !== 0 || p.art === "artikel",
-    ),
+    [
+      ...b.line_items.map(positionAus("artikel", saetze)),
+      ...b.shipping_lines.map(positionAus("versand", saetze)),
+      ...b.fee_lines.map(positionAus("gebuehr", saetze)),
+    ].filter((p) => p.brutto !== 0 || p.art === "artikel"),
     brutto,
   );
   const lieferung = b.shipping ? anschriftAus(b.shipping) : null;
@@ -234,7 +236,14 @@ export function wooCommerceClient({ adresse, schluessel, geheimnis }: WooCommerc
     async seite(seit) {
       // Der Shop filtert „nach“ einer ganzen Sekunde: eine Sekunde zurück, sonst fehlte, was in derselben geändert wurde
       const nach = new Date(Date.parse(seit) - 1000).toISOString().slice(0, 19);
-      const query = new URLSearchParams({ modified_after: nach, dates_are_gmt: "true", orderby: "modified", order: "asc", per_page: String(JE_SEITE), dp: "4" });
+      const query = new URLSearchParams({
+        modified_after: nach,
+        dates_are_gmt: "true",
+        orderby: "modified",
+        order: "asc",
+        per_page: String(JE_SEITE),
+        dp: "4",
+      });
       const gelesen: Bestellung[] = [];
       // let: Nummer der Seite; eine weitere braucht es nur, wenn alle Bestellungen in derselben Sekunde geändert wurden
       for (let seite = 1; ; seite++) {

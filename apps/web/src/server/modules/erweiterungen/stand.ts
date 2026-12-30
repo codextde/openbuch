@@ -2,10 +2,20 @@ import type { ErweiterungId } from "../../../openbuch/erweiterungen/katalog.ts";
 import { archiveTargetSummary, deleteArchiveTarget } from "../ablage/index.ts";
 import { einkaufszugangTrennen, einkaufsuebersicht } from "../amazon-einkauf/index.ts";
 import { amazonSpSummary, amazonZugangEntfernen } from "../amazon/index.ts";
-import { listConnections, listFintsConnections, listVividConnections, removeConnection, removeFintsConnection, removeVividConnection } from "../bank/index.ts";
+import {
+  listConnections,
+  listFintsConnections,
+  listVividConnections,
+  qontoVerbindung,
+  removeConnection,
+  removeFintsConnection,
+  removeVividConnection,
+  trenneQonto,
+} from "../bank/index.ts";
 import { deleteInboxSettings, inboxSummary } from "../belege/index.ts";
 import { ordnerEntfernen, ordnerUebersicht } from "../belegordner/index.ts";
 import { disconnectEtsyConnection, etsySummary } from "../etsy/index.ts";
+import { MailError, verbundenesKonto } from "../mail/index.ts";
 import { listMcpTokens, mcpEnabled, revokeMcpToken } from "../mcp/index.ts";
 import { anbieterUebersicht, entferneZugang } from "../online-zahlung/index.ts";
 import { shopTrennen, shopUebersicht } from "../shops/index.ts";
@@ -29,7 +39,7 @@ export interface Verbindung {
   fehler: string;
   /** Von Hand oder durch den Betreiber angehalten */
   pause: boolean;
-  /** Fest eingestellt durch den Betreiber: nichts zu trennen */
+  /** Hier nichts zu trennen: vom Betreiber eingestellt oder nur auf der eigenen Seite, weil es eine frische Anmeldung braucht */
   fest: boolean;
 }
 
@@ -41,7 +51,7 @@ interface Quelle {
 }
 
 /** Jeder Dienst mit Adapter ist auch eine Erweiterung (erweiterungen.test.ts) */
-type DienstleisterId = Extract<ErweiterungId, "paypal" | "stripe" | "ebay" | "shopify" | "woocommerce">;
+type DienstleisterId = Extract<ErweiterungId, "paypal" | "stripe" | "ebay" | "shopify" | "woocommerce" | "mollie" | "sumup" | "gocardless">;
 
 const UMSAETZE = "Umsätze abrufen";
 const rechner = (url: string): string => (URL.canParse(url) ? new URL(url).host : url);
@@ -81,6 +91,13 @@ const QUELLEN = {
         ...{ zuletzt: v.lastSyncAt, fehler: v.lastError ?? "" },
       })),
     trennen: removeVividConnection,
+  },
+  qonto: {
+    liste: async () => {
+      const q = await qontoVerbindung();
+      return q ? [{ erweiterung: "qonto", name: kontonamen(q.konten) || "Qonto", zuletzt: q.lastSyncAt, fehler: q.lastError }] : [];
+    },
+    trennen: trenneQonto,
   },
   dienstleister: {
     // Die Zahlungen eines Webshops gehören zu seinem Shop und werden mit ihm getrennt
@@ -178,6 +195,14 @@ const QUELLEN = {
       return target ? [{ erweiterung: "paperless", name: rechner(target.url), pause: !target.enabled }] : [];
     },
     trennen: deleteArchiveTarget,
+  },
+  mailkonto: {
+    liste: async () => {
+      const konto = await verbundenesKonto();
+      const fehler = konto?.revokedAt ? "Der Zugriff wurde beendet. Verbinde das Postfach neu." : "";
+      return konto ? [{ erweiterung: "mailkonto", name: konto.address!, fehler, fest: true }] : [];
+    },
+    trennen: () => Promise.reject(new MailError("Das Postfach für den Versand trennst du unter Einstellungen › E-Mail.")),
   },
   webhook: {
     liste: async () => {

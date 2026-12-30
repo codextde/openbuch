@@ -1,14 +1,17 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { z } from "zod";
 import { tabTitel } from "../lib/tab-titel.ts";
 import { FirmaKarte } from "../openbuch/firmen/FirmaKarte.tsx";
 import { FirmenRahmen } from "../openbuch/firmen/FirmenRahmen.tsx";
 import { ohneFirmaPruefen } from "../openbuch/firmen/laden.ts";
+import { TEILEN_OHNE_FIRMA } from "../openbuch/firmen/pfad.ts";
 import { FirmenVerwalten, OffeneAuftraege } from "../openbuch/firmen/Verwaltung.tsx";
 import { getFirmen } from "../server/functions/firmen.ts";
 import stile from "../styles/firmen.css?url";
 
 /** „Alle Firmen“: Startseite nach der Anmeldung, wenn es mehrere gibt */
 export const Route = createFileRoute("/firmen")({
+  validateSearch: z.object({ hinweis: z.literal("teilen").optional().catch(undefined) }),
   beforeLoad: () => ohneFirmaPruefen("/firmen"),
   loader: async () => {
     const stand = await getFirmen();
@@ -24,6 +27,7 @@ export const Route = createFileRoute("/firmen")({
 
 function AlleFirmen() {
   const { name, firmen, verwaltung, mehrere } = Route.useLoaderData();
+  const { hinweis } = Route.useSearch();
   return (
     <FirmenRahmen
       titel="Alle Firmen"
@@ -43,6 +47,11 @@ function AlleFirmen() {
         </div>
       }
     >
+      {hinweis && (
+        <div className="banner banner-warn" role="status">
+          {TEILEN_OHNE_FIRMA}
+        </div>
+      )}
       {verwaltung && <OffeneAuftraege verwaltung={verwaltung} />}
       {mehrere && firmen.length === 0 && (
         <p>Du hast gerade in keiner Firma einen Zugang. Bitte einen Inhaber, dich einzuladen oder deinen Zugang wieder freizugeben.</p>

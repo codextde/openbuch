@@ -16,6 +16,7 @@ const jobs = vi.hoisted(() => ({
   runDueAmazonAbruf: vi.fn(),
   runDueMomentaufnahme: vi.fn(),
   runDueScheduledMails: vi.fn(),
+  runDueBounceCheck: vi.fn(),
 }));
 
 vi.mock("./modules/auswertungen/index.ts", () => ({
@@ -37,6 +38,7 @@ vi.mock("./modules/belege/index.ts", () => ({
   applyPublishedRates: vi.fn(async () => 0),
   runDueDauerbelege: vi.fn(async () => ({ created: 0, errors: [] })),
   runDueInboxFetch: jobs.runDueInboxFetch,
+  runDueQonto: vi.fn(async () => null),
 }));
 vi.mock(import("./modules/textebene/index.ts"), async (importOriginal) => ({ ...(await importOriginal()), runDueTextebene: jobs.runDueTextebene }));
 // Nur der Job ist ersetzt; Schemas wie gbrPartnerNumberSchema brauchen andere Module schon beim Laden (#2540)
@@ -52,6 +54,8 @@ vi.mock("./modules/rechnungen/index.ts", () => ({
   runDueRecurring: vi.fn(async () => ({ created: 0, finalized: 0, mailed: 0, errors: [] })),
   runDueScheduledMails: jobs.runDueScheduledMails,
 }));
+// Nur der Job ist ersetzt, er läse sonst die Einstellungen aus der Datenbank
+vi.mock(import("./modules/mail/index.ts"), async (importOriginal) => ({ ...(await importOriginal()), runDueBounceCheck: jobs.runDueBounceCheck }));
 vi.mock("./modules/stores/index.ts", () => ({ runDueStoreSyncs: vi.fn(async () => ({ synced: 0, added: 0, errors: [] })) }));
 vi.mock("./modules/api/index.ts", () => ({ schluesselAufraeumen: vi.fn(async () => 0) }));
 vi.mock("./modules/austausch/index.ts", () => ({ versendeAusstehende: vi.fn(async () => ({ gesendet: 0, fehler: [] })) }));
@@ -63,6 +67,13 @@ vi.mock("./modules/umsatzsteuer/index.ts", () => ({
   runDueUstIdPruefung: jobs.runDueUstIdPruefung,
 }));
 vi.mock("./modules/online-zahlung/index.ts", () => ({ runDueOnlineZahlungen: vi.fn(async () => ({ bezahlt: 0, gebucht: 0, fehler: [] })) }));
+vi.mock("./modules/benachrichtigung/index.ts", () => ({
+  meldeGeld: vi.fn(async () => {}),
+  raeumeAuf: vi.fn(async () => {}),
+  versendeMails: vi.fn(async () => ({ mails: 0, fehler: [] })),
+  versendePush: vi.fn(async () => 0),
+}));
+vi.mock("./modules/kontaktpflege/index.ts", () => ({ erinnereAnAufgaben: vi.fn(async () => {}) }));
 vi.mock("./modules/amazon-einkauf/index.ts", () => ({ runDueAmazonEinkaeufe: vi.fn(async () => ({ neu: 0, fehler: [] })) }));
 vi.mock("./modules/belegordner/index.ts", () => ({ runDueBelegordner: vi.fn(async () => ({ neu: 0, fehler: [] })) }));
 vi.mock("./modules/shops/index.ts", () => ({ runDueShops: vi.fn(async () => ({ shops: 0, fehler: [] })) }));
@@ -169,9 +180,9 @@ describe("Scheduler", () => {
     }
     const ende = debug.lines.filter((z) => z.level === "debug" && typeof z.durationMs === "number");
     const { JOBS } = await import("./metriken.ts");
-    // Der geplante Versand, die Sicherheitshinweise, die Belegordner und die Amazon-Einkäufe laufen im eigenen Minutentakt
-    const jedeMinute = ["scheduled_mails", "security_mails", "receipt_folders", "amazon_purchases"];
-    expect(new Set(ende.map((z) => z.component))).toEqual(new Set(JOBS.filter((task) => !jedeMinute.includes(task))));
+    // Geplanter Versand, Sicherheitshinweise, Benachrichtigungen, Belegordner und Amazon-Einkäufe laufen im eigenen Minutentakt
+    const minuetlich = ["scheduled_mails", "security_mails", "notifications", "receipt_folders", "amazon_purchases"];
+    expect(new Set(ende.map((z) => z.component))).toEqual(new Set(JOBS.filter((task) => !minuetlich.includes(task))));
     // Der Kontoabruf ohne fällige Verbindung hat nichts zu melden, läuft aber sichtbar
     expect(ende.find((z) => z.component === "bank_sync")).toMatchObject({ msg: "Kontoabruf: fertig", ok: true });
     expect(debug.lines.find((z) => z.component === "bank_sync" && z.msg === "Kontoabruf: gestartet")).toBeDefined();
@@ -194,6 +205,15 @@ describe("Scheduler", () => {
     for (const davor of [jobs.runDueBankSyncs, jobs.runDueFintsSyncs, jobs.runDueVividSyncs, automatischZuordnen, runDuePspSyncs])
       expect(davor).toHaveBeenCalledBefore(jobs.runDueMomentaufnahme);
     expect(jobs.runDueMomentaufnahme).toHaveBeenCalledOnce();
+  });
+
+  it("sucht stündlich nach Zustellberichten und nennt im Log nur ihre Zahl (#4222)", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    jobs.runDueBounceCheck.mockResolvedValueOnce({ found: 2 });
+    await scheduler.runScheduledJobs();
+    expect(jobs.runDueBounceCheck).toHaveBeenCalledOnce();
+    expect(log.mock.calls).toContainEqual(["Zustellberichte: 2 Empfänger nicht erreicht"]);
+    log.mockRestore();
   });
 
   it("bestätigt die USt-IdNrn. vor der Fristen-Erinnerung und erinnert auch nach einem Fehler dabei", async () => {

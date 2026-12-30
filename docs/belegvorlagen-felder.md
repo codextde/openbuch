@@ -371,7 +371,7 @@ Feldvertrag Version 1. Ein Feld mit „Immer da: nein“ kann fehlen; in Typst m
 | `claimDetails.fee` | `null \| string` | ja |  | Angesetzte Mahngebühr nach Anrechnung auf die Pauschale; null ohne |
 | `claimDetails.flatFee` | `null \| string` | ja |  | Angesetzte Verzugspauschale; null ohne |
 | `claimDetails.interest` | `null \| string` | ja |  | Berechnete Verzugszinsen; null ohne |
-| `claimDetails.interestRate` | `null \| string` | ja |  | Jährlicher Zinssatz mit Prozentzeichen; null ohne Zinsen |
+| `claimDetails.interestRate` | `null \| string` | ja |  | Jährlicher Zinssatz mit Prozentzeichen, mehrere mit Schrägstrich; null ohne Zinsen |
 | `claimDetails.interestDays` | `string` | ja |  | Anzahl der Zinstage, bei einer Ratenzahlung die der ersten fehlenden Rate |
 | `claimDetails.invoiceDueDate` | `string` | ja |  | Fälligkeit der Rechnung, bei einer Ratenzahlung der ersten fehlenden Rate |
 | `claimDetails.calculatedOn` | `string` | ja |  | Datum der Mahnung und Zinsberechnung |

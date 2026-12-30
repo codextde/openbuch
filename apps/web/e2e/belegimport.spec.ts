@@ -175,10 +175,27 @@ test("Kleinunternehmer-Ersteinrichtung: Übersicht ohne reguläre UStVA-Aufforde
       // Noch nichts erfasst: statt Karten mit 0,00 € der Weg zur ersten Rechnung
       await expect(page.getByText("Offene Forderungen", { exact: true })).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Erste Rechnung schreiben" })).toBeVisible();
-      // Ohne „Letzte Voranmeldungen“ nimmt „Letzte Rechnungen“ die ganze Breite, wie „Zu erledigen“ darüber
-      const breite = (name: string) =>
-        page.locator("section.card", { has: page.getByRole("heading", { name, exact: true }) }).evaluate((el) => Math.round(el.getBoundingClientRect().width));
-      expect(await breite("Letzte Rechnungen")).toBe(await breite("Zu erledigen"));
+      // „Aufgaben“ und „Konten“ stehen in einer Zeile, zusammen so breit wie „Zu erledigen“ darüber, ohne „Letzte Voranmeldungen“
+      // „Letzte Rechnungen“ darunter allein; am Handy nimmt jede die ganze Breite
+      const lage = (name: string) =>
+        page.locator("section.card", { has: page.getByRole("heading", { name, exact: true }) }).evaluate((el) => {
+          const { left, right, top } = el.getBoundingClientRect();
+          return { links: Math.round(left), rechts: Math.round(right), oben: Math.round(top) };
+        });
+      const [zuErledigen, aufgaben, konten, rechnungen] = [
+        await lage("Zu erledigen"),
+        await lage("Aufgaben"),
+        await lage("Konten"),
+        await lage("Letzte Rechnungen"),
+      ];
+      const breite = { links: zuErledigen.links, rechts: zuErledigen.rechts };
+      expect({ links: aufgaben.links, rechts: konten.rechts }).toEqual(breite);
+      expect(rechnungen.oben).toBeGreaterThan(konten.oben);
+      if (size.width === 1280) {
+        expect(konten.oben).toBe(aufgaben.oben);
+        expect(konten.links - aufgaben.rechts).toBeGreaterThan(0);
+        expect(konten.links - aufgaben.rechts).toBeLessThanOrEqual(24);
+      } else for (const karte of [aufgaben, konten, rechnungen]) expect({ links: karte.links, rechts: karte.rechts }).toEqual(breite);
     }
   } finally {
     await page.setViewportSize(viewport);
@@ -313,7 +330,8 @@ test("Ein geprüfter offener Posten wird über den bestehenden Umzug übernommen
 
 test("Journal und Kasse bleiben sichtbar, ohne zweite Buchung oder frei erfundene EÜR", async () => {
   await page.goto("/kasse?jahr=2026");
-  await expect(page.getByText("Übernommene Kassenbewegung").first()).toBeVisible();
+  // Dieselben Worte stehen auch als Art im Filter über dem Kassenbuch
+  await expect(page.getByRole("region", { name: "Kassenbuch" }).getByText("Übernommene Kassenbewegung").filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText("400,00 €", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Nr\. \d+ stornieren/ })).toHaveCount(0);
   await page.goto("/buchungen?jahr=2026&monat=1");

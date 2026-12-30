@@ -2,7 +2,16 @@ import { SHOPIFY_NICHT_UNTERSTUETZT, shopifyBewegung, shopLieferung } from "@hab
 import { z } from "zod";
 import type { PspAdapter } from "./adapter.ts";
 import { minusDays, utcDay } from "./regeln.ts";
-import { SHOP_FELDER, shopAdresse, shopFehler, type ShopZugang, shopHinweis, shopifyGuthabenVon, shopZugangAusEingabe, shopZugangLesen } from "./shop-zugang.ts";
+import {
+  SHOP_FELDER,
+  shopAdresse,
+  shopFehler,
+  type ShopZugang,
+  shopHinweis,
+  shopifyGuthabenVon,
+  shopZugangAusEingabe,
+  shopZugangLesen,
+} from "./shop-zugang.ts";
 
 /*
  * Adapter für Shopify Payments: Zahlungen, Erstattungen, Gebühren und Auszahlungen des Guthabens. Die Umsätze heißen wie im CSV-Export
@@ -53,7 +62,8 @@ export const shopifyAdapter: PspAdapter<ShopZugang, Config> = {
       bewegungen,
       offen,
     });
-    const nicht = offen.length > 0 ? [`${offen.length} Bewegungen nicht übernommen (${SHOPIFY_NICHT_UNTERSTUETZT}): ${offen.map((o) => o.sourceEventId).join(", ")}.`] : [];
+    const nicht =
+      offen.length > 0 ? [`${offen.length} Bewegungen nicht übernommen (${SHOPIFY_NICHT_UNTERSTUETZT}): ${offen.map((o) => o.sourceEventId).join(", ")}.`] : [];
     return {
       input,
       inhalt: input.statement.transactions,

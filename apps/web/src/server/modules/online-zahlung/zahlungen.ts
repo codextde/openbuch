@@ -7,6 +7,7 @@ import { paymentRequests, type ZAHLUNG_ERLEDIGT, type Zahlungsanbieter } from ".
 import { env } from "../../env.ts";
 import { UserError } from "../../errors.ts";
 import { loadPortalSettings, portalBasis } from "../kundenlinks/index.ts";
+import { meldeBezahlt } from "./melden.ts";
 import type { Zahlstand } from "./adapter.ts";
 import { AnbieterError } from "./http.ts";
 import { NICHT_ZUGEORDNET, zahlbar, type Zahlbar, zahlungenAuf } from "./rechnungsstand.ts";
@@ -268,6 +269,10 @@ export async function abgleichen(zahlung: Zahlung): Promise<{ zahlung: Zahlung; 
   const einziehen = zahlung.status === "offen" && (await verlangt(zahlung));
   const stand = await zugang.adapter.stand(zugang.zugang, zahlung.providerRef, einziehen);
   const neu = await uebernehmen(zahlung.id, stand);
+  if (neu.status === "bezahlt" && zahlung.status !== "bezahlt") {
+    // Das Geld ist da, auch wenn die Nachricht darüber scheitert
+    await meldeBezahlt(neu).catch((error: unknown) => console.error("Online-Zahlung melden", error));
+  }
   return { zahlung: neu, url: stand.url, wurde: neu.status === zahlung.status ? null : neu.status };
 }
 

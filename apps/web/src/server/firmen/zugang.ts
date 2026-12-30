@@ -1,12 +1,14 @@
 import { and, eq, inArray, lt, ne, notInArray, or, sql } from "drizzle-orm";
 import { accountState, claimInvitation, linkInvitation, openInvitation, recordLogin } from "../anmeldung.ts";
 import { withActor } from "../db/actor.ts";
-import { db, schema } from "../db/index.ts";
+import { db, schema, type Db, type Tx } from "../db/index.ts";
 import { openbuchVertrauteBrowser, openbuchZweitadressen } from "../db/openbuch/konto.ts";
 import { openbuchFirmenSitzungen, openbuchFirmenZugaenge as zugaenge } from "../db/openbuch/firmen.ts";
 import { UserError } from "../errors.ts";
 import type { Rolle } from "../../lib/rollen.ts";
 import { uebernehmeEinladungsrechte } from "../rechte/schreiben.ts";
+import { alleLinksBeenden, verlangeEigenenZugang, zugangSperren } from "./eigener-zugang.ts";
+import { GESTOERT, wennErreichbar } from "./erreichbar.ts";
 import { alleFirmen, aktuelleFirma, type Firma, HAUPTFIRMA, inFirma, inZentrale, istZentrale, jeFirma, mehrereFirmen } from "./kontext.ts";
 
 /*
@@ -54,10 +56,10 @@ export async function alteSitzungenVergessen(): Promise<void> {
  */
 export async function kontoInFirma<K extends Person, S extends Sitzung>({ user, session }: { user: K; session: S }): Promise<K | null> {
   if (!mehrereFirmen()) return user;
-  if (istZentrale()) return null;
   const { role, lockedAt, name, email } = schema.user;
   const [zeile] = await db.select({ role, lockedAt, name, email }).from(schema.user).where(eq(schema.user.id, user.id));
-  if (!zeile?.role) return null;
+  // Die Rolle in der Zentrale gilt nirgends. Gefragt wird trotzdem, sonst verriete die Dauer der Antwort, welche Firmen es gibt
+  if (istZentrale() || !zeile?.role) return null;
   if (zeile.name !== user.name || zeile.email !== user.email) await personenAngleichen();
   if (!zeile.lockedAt) await alsAnmeldungZaehlen(session, user.id, zeile.role);
   return { ...user, role: zeile.role, lockedAt: zeile.lockedAt };
@@ -102,11 +104,25 @@ export interface FirmaDerPerson extends Firma {
   role: Rolle;
 }
 
-/** Firmen, die die Person öffnen kann, mit ihrer Rolle dort */
-export async function offeneFirmen(userId: string): Promise<FirmaDerPerson[]> {
-  const staende = await Promise.all((await firmenVon(userId)).map(async (firma) => ({ firma, stand: await inFirma(firma, () => accountState(userId)) })));
-  return staende.flatMap(({ firma, stand }) => (stand?.role && !stand.locked ? [{ ...firma, role: stand.role }] : []));
+type FirmaInListe = Firma & { role: Rolle | null };
+
+/**
+ * Die Firmen der Person für Umschalter und Startseite. Welche das sind, steht in der Zentrale; jede sagt selbst, ob die Person noch
+ * hinein darf. Antwortet eine nicht, bleibt sie in der Liste, ohne Rolle.
+ */
+export async function firmenListe(userId: string): Promise<FirmaInListe[]> {
+  const staende = await Promise.all(
+    (await firmenVon(userId)).map(async (firma) => ({ firma, stand: await wennErreichbar(firma, () => accountState(userId)) })),
+  );
+  return staende.flatMap<FirmaInListe>(({ firma, stand }) => {
+    if (stand === GESTOERT) return [{ ...firma, role: null }];
+    return stand?.role && !stand.locked ? [{ ...firma, role: stand.role }] : [];
+  });
 }
+
+/** Firmen, die die Person gerade öffnen kann, mit ihrer Rolle dort */
+export const offeneFirmen = async (userId: string): Promise<FirmaDerPerson[]> =>
+  (await firmenListe(userId)).flatMap(({ role, ...firma }) => (role ? [{ ...firma, role }] : []));
 
 /** Neue Firmen legt an, wer Inhaber der ersten ist: Sie trägt die Installation */
 export async function darfFirmenVerwalten(userId: string): Promise<boolean> {
@@ -119,16 +135,18 @@ export async function verlangeInstallation(userId: string): Promise<void> {
   if (mehrereFirmen() && !(await darfFirmenVerwalten(userId))) throw new UserError("Das gilt für alle Firmen. Ändern kann es nur ein Inhaber der ersten.");
 }
 
-/** Ob das Konto nur zu dieser Firma gehört. Sonst ginge ein neues Passwort durch deren Inhaber auch die anderen etwas an */
+/** Ob das Konto nur zur Firma `nr` gehört, in der Zentrale nachgesehen. Sonst ginge ein neues Passwort durch deren Inhaber auch die anderen etwas an */
+export async function nurInFirma(userId: string, nr: number, q: Db | Tx = db): Promise<boolean> {
+  const andere = await q
+    .select({ firma: zugaenge.firma })
+    .from(zugaenge)
+    .where(and(eq(zugaenge.userId, userId), ne(zugaenge.firma, nr)));
+  return andere.length === 0;
+}
+
 export async function nurDieseFirma(userId: string): Promise<boolean> {
   const { nr } = aktuelleFirma();
-  const andere = await inZentrale(() =>
-    db
-      .select({ firma: zugaenge.firma })
-      .from(zugaenge)
-      .where(and(eq(zugaenge.userId, userId), ne(zugaenge.firma, nr))),
-  );
-  return andere.length === 0;
+  return inZentrale(() => nurInFirma(userId, nr));
 }
 
 /** Firmen der Person zu einer ihrer Adressen, in der Zentrale nachgeschlagen */
@@ -143,28 +161,45 @@ export async function firmenZurAdresse(email: string): Promise<Firma[]> {
   return (await Promise.all(treffer.map(({ id }) => firmenVon(id)))).flat();
 }
 
-/** Trägt die Person mit der ID aus der Zentrale in die gewählte Firma ein; die Rolle kommt aus einer Einladung oder von „Neue Firma“ */
-export async function personEintragen(actor: string, person: Person, role: Rolle): Promise<void> {
+/**
+ * Trägt die Person mit der ID aus der Zentrale in die gewählte Firma ein; die Rolle kommt aus einer Einladung oder von „Neue Firma“.
+ * Erst die Zentrale: Ab der zweiten Firma gilt dort kein Link eines Inhabers mehr, bevor die Person in der neuen etwas darf.
+ */
+export async function personEintragen(actor: string, person: Person, role: Rolle, vorher?: (tx: Tx, userId: string) => Promise<void>): Promise<void> {
   const { nr } = aktuelleFirma();
+  await inZentrale(() =>
+    withActor(actor, async (tx) => {
+      await zugangSperren(tx, person.id);
+      if (!(await nurInFirma(person.id, nr, tx))) {
+        await vorher?.(tx, person.id);
+        await alleLinksBeenden(tx, person.id);
+      }
+      await tx.insert(zugaenge).values({ userId: person.id, firma: nr }).onConflictDoNothing();
+    }),
+  );
   await withActor(actor, (tx) => tx.insert(schema.user).values({ id: person.id, name: person.name, email: person.email, role }).onConflictDoNothing());
-  await inZentrale(() => withActor(actor, (tx) => tx.insert(zugaenge).values({ userId: person.id, firma: nr }).onConflictDoNothing()));
 }
 
 /** Firma, in der die Einladung offen ist; null, wenn der Link nirgends (mehr) gilt */
 export async function firmaDerEinladung(token: string): Promise<Firma | null> {
-  for (const firma of alleFirmen()) if (await inFirma(firma, () => openInvitation(token))) return firma;
-  return null;
+  const suche = await Promise.all(alleFirmen().map(async (firma) => ({ firma, einladung: await wennErreichbar(firma, () => openInvitation(token)) })));
+  const treffer = suche.find(({ einladung }) => einladung && einladung !== GESTOERT);
+  if (!treffer && suche.some(({ einladung }) => einladung === GESTOERT))
+    throw new UserError("Eine Datenbank antwortet gerade nicht. Versuch es in ein paar Minuten noch einmal.");
+  return treffer?.firma ?? null;
 }
 
 /** Löst die Einladung für ein bestehendes oder gerade angelegtes Konto ein; false, wenn sie nicht (mehr) gilt */
 export async function einladungEinloesen(token: string, person: Person): Promise<Firma | null> {
   const firma = await firmaDerEinladung(token);
   if (!firma) return null;
+  // Vor dem Einlösen, damit die Einladung danach noch gilt; personEintragen sieht unter der Sperre noch einmal nach
+  if ((await firmenVon(person.id)).length > 0) await inZentrale(() => withActor(person.id, (tx) => verlangeEigenenZugang(tx, person.id)));
   return inFirma(firma, async () => {
     if ((await accountState(person.id))?.role) throw new UserError(`Du hast in „${firma.name}“ schon einen Zugang.`);
     const eingeloest = await claimInvitation(token, person.email);
     if (!eingeloest) return null;
-    await personEintragen("system:einladung", person, eingeloest.role);
+    await personEintragen("system:einladung", person, eingeloest.role, verlangeEigenenZugang);
     await linkInvitation(token, person.id);
     await uebernehmeEinladungsrechte(token, person.id);
     return firma;
@@ -177,7 +212,8 @@ export async function einladungEinloesen(token: string, person: Person): Promise
  */
 export async function zugangAbgleichen(actor: string, userId: string): Promise<void> {
   if (!mehrereFirmen()) return;
-  const staende = await Promise.all(alleFirmen().map(async (firma) => ({ nr: firma.nr, stand: await inFirma(firma, () => accountState(userId)) })));
+  const alle = await Promise.all(alleFirmen().map(async (firma) => ({ nr: firma.nr, stand: await wennErreichbar(firma, () => accountState(userId)) })));
+  const staende = alle.flatMap(({ nr, stand }) => (stand === GESTOERT ? [] : [{ nr, stand }]));
   const mit = staende.filter(({ stand }) => stand?.role);
   const ohne = staende.filter(({ stand }) => !stand?.role).map(({ nr }) => nr);
   await inZentrale(() =>
@@ -188,7 +224,8 @@ export async function zugangAbgleichen(actor: string, userId: string): Promise<v
           .values(mit.map(({ nr }) => ({ userId, firma: nr })))
           .onConflictDoNothing();
       if (ohne.length > 0) await tx.delete(zugaenge).where(and(eq(zugaenge.userId, userId), inArray(zugaenge.firma, ohne)));
-      if (mit.some(({ stand }) => !stand!.locked)) return;
+      // Was in einer Firma ohne Antwort gilt, weiß gerade niemand; dort prüft jede Anfrage selbst
+      if (staende.length < alle.length || mit.some(({ stand }) => !stand!.locked)) return;
       await tx.delete(schema.session).where(eq(schema.session.userId, userId));
       await tx.delete(openbuchVertrauteBrowser).where(eq(openbuchVertrauteBrowser.userId, userId));
       const [rest] = await tx.select({ firma: zugaenge.firma }).from(zugaenge).where(eq(zugaenge.userId, userId)).limit(1);
@@ -196,8 +233,6 @@ export async function zugangAbgleichen(actor: string, userId: string): Promise<v
     }),
   );
 }
-
-type Tx = Parameters<Parameters<typeof withActor>[1]>[0];
 
 /** Den letzten Inhaber der Zentrale hält ein Trigger; von ihm bleibt nur der Eintrag, ohne Anmeldung */
 async function kontoEntfernen(tx: Tx, userId: string): Promise<void> {

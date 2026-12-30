@@ -26,11 +26,13 @@ const GEFRAGT_BEI: readonly { durch: string; funktion: RegExp; recht: Bereich | 
   { durch: "useVoranmeldungAktionen", funktion: /^vat:submit/, recht: "elster", bei: "components/ElsterSubmit.tsx" },
   { durch: "AllocationPanel", funktion: /^dauerbelege:bookAndAllocate/, recht: "buchen", bei: "openbuch/rechte/umsatz-detail.ts" },
   { durch: "useAblehnen", funktion: /^dauerbelege:dismiss/, recht: "buchen", bei: "components/Abbuchungsreihe.tsx" },
-  { durch: "ZuordnungVorschau", funktion: /^(belegseiten|openbuch-belege:getERechnung)/, recht: "belege", bei: "routes/_app/-bank-zuordnung-vorschau.tsx" },
+  { durch: "ZuordnungVorschau", funktion: /^(belegseiten|e-rechnung:getBelegERechnung)/, recht: "belege", bei: "routes/_app/-bank-zuordnung-vorschau.tsx" },
+  { durch: "ZuordnungVorschau", funktion: /^e-rechnung:getRechnungERechnung/, recht: "verkauf", bei: "routes/_app/-bank-zuordnung-vorschau.tsx" },
   // Trennen, neu verbinden und Konten wählen stehen im Menü des Kontos
   {
     durch: "BankPage",
-    funktion: /^((bank|fints|vivid):(dis)?connect|zahlungsdienstleister:(save|remove|start)|bank-ausblenden:|bank:(choose|update|getEnable|getBankKonten))/,
+    funktion:
+      /^((bank|fints|vivid):(dis)?connect|zahlungsdienstleister:(save|remove|start)|bank-ausblenden:|bankwechsel:save|bank:(choose|update|getEnable|getBankKonten))/,
     recht: "inhaber",
     bei: "openbuch/rechte/konto-punkte.ts",
   },

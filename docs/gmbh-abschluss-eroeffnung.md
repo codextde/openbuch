@@ -26,7 +26,7 @@ Die Summe aller Vorträge ist null wie im Journal. Bestandskonten sind nach DATE
 Die Klasse 9 trägt ebenfalls vor, ebenso Debitoren und Kreditoren (10000 bis 99999) aus einem [Belegimport](belegimport.md#zahlungen-journal-und-eür).
 
 - **Berechnet, nicht gebucht:** Bucht jemand nachträglich ins Vorjahr (eine Rechnung vom 31.12., eine Abschlussbuchung), stimmt der Vortrag sofort wieder.
-- **Kontenrahmen:** Vorgetragen wird im Kontenrahmen der Firmendaten; bei GmbH und UG ist er deshalb ab der ersten Buchung fest. Im Einzelunternehmen mit EÜR beginnt jedes Jahr bei null.
+- **Kontenrahmen:** Vorgetragen wird im Kontenrahmen der Firmendaten; bei GmbH und UG ist er deshalb ab der ersten Buchung fest. Im Einzelunternehmen mit EÜR gibt es keine Eröffnung; [Konten](buchhaltung-konten.md#bei-eür) rechnet den Vortrag dort nur für die Anzeige.
 - **DATEV:** Den DATEV-Export betrifft der Vortrag nicht; den Saldenvortrag in DATEV übernimmt die Steuerberatung aus dem Vorjahr.
 
 ## Eröffnungsbuchung
@@ -41,7 +41,7 @@ Sie steht am 1. Januar des ersten Jahres in Haben und bucht nur Bestandskonten, 
 | Saldenvorträge an Gezeichnetes Kapital, Gewinnvortrag, Gesellschafter, [Darlehen](bank-darlehen.md) | 9000 an 0800, 0860, 0730, 0640 | 9000 an 2900, 2970, 3510, 3160 |
 
 > [!IMPORTANT]
-> Gibt es vor dem 1. Januar schon Buchungen in Haben, lehnt Haben eine Eröffnung ab; die Salden trägt es dann selbst vor.
+> Gibt es vor dem 1. Januar schon Buchungen in Haben, lehnt Haben eine Eröffnung ab; die Salden trägt es dann selbst vor. Eine stornierte [Buchung mit vertipptem Jahr](umsatzsteuer-abgeben.md#buchung-mit-vertipptem-jahr) zählt nicht.
 >
 > Umgekehrt lässt sich nach einer Eröffnung nichts mehr davor buchen, auch kein rückdatierter Beleg, sonst zählten die übernommenen Salden doppelt.
 

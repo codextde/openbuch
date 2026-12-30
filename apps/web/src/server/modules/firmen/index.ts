@@ -8,4 +8,4 @@
 export { FirmenError, firmaBestellen, firmenAnlegen, neuStarten } from "./anlegen.ts";
 export { firmenFertigstellen } from "./fertigstellen.ts";
 export { type FirmaImUeberblick, type FirmenZahlen, firmenUeberblick } from "./ueberblick.ts";
-export { type FirmenVerwaltung, firmaArchivieren, firmaWiederholen, firmenVerwaltung } from "./verwalten.ts";
+export { type FirmenVerwaltung, firmaArchivieren, firmaWiederholen, firmenSeite, firmenVerwaltung } from "./verwalten.ts";

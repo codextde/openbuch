@@ -1,4 +1,4 @@
-import { designWithDefaults } from "@haben/core";
+import { designWithDefaults, MAHNPLAN_AUS } from "@haben/core";
 import { startvorlage } from "@haben/dokumente";
 import { testschrift } from "@haben/dokumente/testschrift";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
@@ -21,6 +21,7 @@ const PNG = new Uint8Array(readFileSync(new URL("../../../../public/icon-192.png
 const PDF = new TextEncoder().encode("%PDF-1.7\nAllgemeine Geschäftsbedingungen\n%%EOF\n");
 const HEUTE = "2026-12-20";
 const ERIKA = { idnr: "65929970489", anrede: "Frau", vorname: "Erika", name: "Mustermann", geburtsdatum: "1980-05-17" };
+const GEWINNANTEILE = { jahr: 2026, zeilen: [{ bezeichnung: "Atelier Nord GbR", betrag: 1_200_000 }] };
 const actor = "inhaber-neu";
 
 /** Die JSON aus dem ZIP, wie der Import sie liest */
@@ -125,7 +126,7 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
         order_confirmation_number_format, order_confirmation_counter_running, quote_reminder_days, datev_personenkonto_aus_nummer, zahlungslink, zahlungslink_text)
       values (1, 'Muster Design', 'Lindenstraße 4', '04109', 'Leipzig', 'c/o Musterbüro#12', 'Brühl 1', '04109', 'Leipzig', 'rechnung@muster.example', '231/815/08150', 'DE123456789', 'DE89370400440532013000',
         'COBADEFFXXX', 'SKR04', 'soll', 21, 'RE-{JJ}{MM}-{NNNN}', 'AN-{JJJJ}-{NNN}', 'LI-{JJ}-{NNNN}', false, true, 'K-{NNNN}', 42, '12345', '678',
-        ${JSON.stringify({ a: ERIKA, ruecklageSatz: 3_250 })}::jsonb, ${JSON.stringify({ "rechnung.zahlung.ueberweisung": { de: "Bitte {betrag} zahlen." }, "rechnung.storno": { de: "Diese Rechnung wird aufgehoben.", en: "This invoice is cancelled." } })}::jsonb,
+        ${JSON.stringify({ a: ERIKA, ruecklageSatz: 3_250, gewinnanteile: GEWINNANTEILE })}::jsonb, ${JSON.stringify({ "rechnung.zahlung.ueberweisung": { de: "Bitte {betrag} zahlen." }, "rechnung.storno": { de: "Diese Rechnung wird aufgehoben.", en: "This invoice is cancelled." } })}::jsonb,
         '#1D4ED8', false, true, now(), 500000, 'Bitte zahle bis {faellig}.', 'Gilt bis {gueltig}.', false,
         'AB{NNNN}', true, 14, true, 'https://paypal.me/muster/{betrag}{waehrung}', 'Bezahlen per PayPal')`;
     await sql`insert into einrichtung(id, ausgeblendete_bereiche, fragen_at) values (1, ${JSON.stringify(["personal"])}::jsonb, now())`;
@@ -210,8 +211,8 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
       datev_berater_nr: "12345",
       // DATEV-Personenkonten aus Kunden- und Lieferantennummer (#4174)
       datev_personenkonto_aus_nummer: true,
-      // Prozentsatz der Steuer-Rücklage (#1629)
-      taxpayer: { a: ERIKA, ruecklageSatz: 3_250 },
+      // Prozentsatz der Steuer-Rücklage (#1629) und geschätzte Gewinnanteile (#4219)
+      taxpayer: { a: ERIKA, ruecklageSatz: 3_250, gewinnanteile: GEWINNANTEILE },
       nav_color: "#1D4ED8",
       archive_search: false,
       mcp_enabled: false,
@@ -1154,6 +1155,17 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
     ]);
   });
 
+  it("liest eine Datei der Version 66: Ohne geschätzte Gewinnanteile bekommt die Firma keine (#4219)", async () => {
+    await testinstanz();
+    const zip = await exportierenUndNeu();
+    const { sha256: _, ...inhalt } = einstellungen(zip);
+    const { gewinnanteile, ...taxpayer } = inhalt.company.taxpayer;
+    expect(gewinnanteile).toEqual(GEWINNANTEILE);
+    const alt = withChecksum({ ...inhalt, version: 66, company: { ...inhalt.company, taxpayer } });
+    await instanzwechsel.importSettings(actor, neuGepackt(unzipSync(zip), { "einstellungen.json": strToU8(JSON.stringify(alt)) }), HEUTE);
+    expect(await sql`select taxpayer from company`).toEqual([{ taxpayer: { a: ERIKA, ruecklageSatz: 3_250 } }]);
+  });
+
   it("liest eine Datei der Version 40: Kontakte ohne Anrede bekommen eine leere (#3847)", async () => {
     await testinstanz();
     const zip = await exportierenUndNeu();
@@ -1209,6 +1221,8 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
       { name: "Lager", url: "https://lager.example/" },
       { name: "Portal", url: "https://portal.example/", openInNewTab: true },
       { name: "Wiki", url: "https://wiki.example/", openInNewTab: false },
+      // Von früher auf dem Hostnamen von Haben (BETTER_AUTH_URL im Test): kommt mit, das Menü sperrt sie
+      { name: "Zeiten", url: "http://localhost:5678/" },
     ];
     const alt = withChecksum({ ...inhalt, version: 21, customPages });
     await instanzwechsel.importSettings(actor, neuGepackt(unzipSync(zip), { "einstellungen.json": strToU8(JSON.stringify(alt)) }), HEUTE);
@@ -1216,6 +1230,7 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
       { name: "Lager", position: "after", open_mode: "frame" },
       { name: "Portal", position: "after", open_mode: "new_tab" },
       { name: "Wiki", position: "after", open_mode: "frame" },
+      { name: "Zeiten", position: "after", open_mode: "frame" },
     ]);
   });
 
@@ -1795,7 +1810,7 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
     });
   });
 
-  it("nimmt Zahlungsbedingungen, Preisart und die Vorgaben am Kunden mit", async () => {
+  it("nimmt Zahlungsbedingungen, Preisart, Mahnpläne und die Vorgaben am Kunden mit", async () => {
     const [standard, projekt] = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
     await testinstanz();
     await sql`insert into openbuch_payment_terms (id, name, payment_term_days, skonto, text_de, is_default, archived_at) values
@@ -1804,6 +1819,9 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
     await sql`update contacts set skonto = '[]' where id = ${KUNDE}`;
     await sql`update contacts set payment_term_id = ${projekt}, price_mode = 'brutto', no_giro_code = true where id = ${KUNDE}`;
     await sql`update company set price_mode = 'brutto'`;
+    const mahnplan = { ...MAHNPLAN_AUS, stufen: { ...MAHNPLAN_AUS.stufen, 1: { ...MAHNPLAN_AUS.stufen[1], modus: "vorbereiten", tage: 5 } } };
+    await sql`update company set dunning_plan = ${JSON.stringify(mahnplan)}::text::jsonb`;
+    await sql`update contacts set dunning_plan = ${JSON.stringify(MAHNPLAN_AUS)}::text::jsonb where id = ${KUNDE}`;
     const zip = await exportierenUndNeu();
     await instanzwechsel.importSettings(actor, zip, HEUTE);
     expect(
@@ -1816,6 +1834,7 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
     expect(await sql`select payment_term_id, price_mode, no_giro_code, no_payment_link from contacts where id = ${KUNDE}`).toEqual([
       { payment_term_id: projekt, price_mode: "brutto", no_giro_code: true, no_payment_link: false },
     ]);
-    expect(await sql`select price_mode from company`).toEqual([{ price_mode: "brutto" }]);
+    expect(await sql`select price_mode, dunning_plan from company`).toEqual([{ price_mode: "brutto", dunning_plan: mahnplan }]);
+    expect(await sql`select dunning_plan from contacts where dunning_plan is not null`).toEqual([{ dunning_plan: MAHNPLAN_AUS }]);
   });
 });

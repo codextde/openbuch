@@ -407,7 +407,7 @@ async function betreiberPruefen(ort: Locator): Promise<void> {
 }
 
 const quellcodeBleibt = (ort: Locator) =>
-  expect(ort.getByRole("link", { name: "Quellcode (AGPL)" })).toHaveAttribute("href", "https://github.com/Speicherstadt/haben");
+  expect(ort.getByRole("link", { name: "Quellcode (AGPL)" })).toHaveAttribute("href", "https://github.com/codextde/openbuch");
 
 // axe hell und dunkel auf derselben Seite mit den Angaben prüft „geöffnet ohne Verstöße gegen WCAG“
 test("Betreiber: Name und Links stehen unten in der Navigation, Quellcode (AGPL) bleibt", async () => {
@@ -805,7 +805,8 @@ test("Nur-Lese-Modus der Instanz: Anmeldung und Export gelingen, Buchung, Rechnu
   await card.getByLabel("Beraternummer").fill("29098");
   await card.getByLabel("Mandantennummer").fill("55003");
   await card.getByRole("button", { name: "Speichern" }).click();
-  await expect(card.getByRole("status")).toHaveText("Gespeichert.");
+  // Daneben meldet der Export, dass es im gewählten Zeitraum noch keine Buchungen gibt
+  await expect(card.getByRole("status").filter({ hasNotText: "keine Buchungen" })).toHaveText("Gespeichert.");
   const port = await freierPort();
   const adresse = `http://localhost:${port}`;
   const server = starteEigenenServer(command!, {
@@ -837,7 +838,7 @@ test("Nur-Lese-Modus der Instanz: Anmeldung und Export gelingen, Buchung, Rechnu
     await expect(seite.getByText(hinweis, { exact: true })).toHaveCount(2);
     await seite.reload();
     await expect(nav(seite).getByRole("link", { name: /Probe/ })).toHaveCount(0);
-    for (const pfad of ["bank/callback", "etsy/callback", "zahlungsdienstleister/callback", "belege/teilen"]) {
+    for (const pfad of ["bank/callback", "etsy/callback", "zahlungsdienstleister/callback", "mail/callback", "belege/teilen"]) {
       const antwort = await kontext.request.fetch(`${adresse}/api/${pfad}`, { method: pfad === "belege/teilen" ? "POST" : "GET" });
       expect(antwort.status()).toBe(403);
       expect(await antwort.text()).toBe(hinweis);

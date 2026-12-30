@@ -1,10 +1,13 @@
 import { hashPassword } from "better-auth/crypto";
-import { and, eq, gt, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { invitationHash } from "./anmeldung.ts";
 import { withActor } from "./db/actor.ts";
 import { db, schema, type Db, type Tx } from "./db/index.ts";
+import { openbuchFirmenZugaenge } from "./db/openbuch/firmen.ts";
 import { UserError } from "./errors.ts";
+import { fremdesEntfernen } from "./firmen/eigener-zugang.ts";
+import { mehrereFirmen } from "./firmen/kontext.ts";
 import { alleLinksVerfallenLassen } from "./konto-link-verfall.ts";
 import { verlangeNeuesPasswort } from "./passwort-pruefung.ts";
 import { ssoOnly } from "./sso-policy.ts";
@@ -26,6 +29,9 @@ const body = z.object({
     .max(PASSWORT_MAX, `Das Passwort darf höchstens ${PASSWORT_MAX} Zeichen lang sein.`),
 });
 
+/** Vom Zugang selbst vor seiner zweiten Firma, nicht von einem Inhaber; mit nur einer Firma gibt es das nicht */
+const eigener = eq(schema.passwordResetLinks.createdBy, schema.passwordResetLinks.userId);
+
 /** Noch einlösbar: nicht eingelöst, nicht zurückgezogen, nicht abgelaufen, für einen ungesperrten Zugang, der kein Inhaber ist */
 const usable = (token: string) =>
   and(
@@ -33,9 +39,16 @@ const usable = (token: string) =>
     isNull(schema.passwordResetLinks.redeemedAt),
     isNull(schema.passwordResetLinks.revokedAt),
     gt(schema.passwordResetLinks.expiresAt, sql`now()`),
-    // Schließt auch reine SSO-Konten aus: Ohne lokale Rolle (NULL) ist der Vergleich nicht wahr
-    ne(schema.user.role, "inhaber"),
     isNull(schema.user.lockedAt),
+    or(
+      mehrereFirmen() ? eigener : undefined,
+      and(
+        // Schließt auch reine SSO-Konten aus: Ohne lokale Rolle (NULL) ist der Vergleich nicht wahr
+        ne(schema.user.role, "inhaber"),
+        // Mit einer zweiten Firma gehört der Zugang nur noch der Person (firmen/eigener-zugang.ts)
+        sql`(select count(*) from ${openbuchFirmenZugaenge} where ${openbuchFirmenZugaenge.userId} = ${schema.user.id}) < 2`,
+      ),
+    ),
   );
 
 /** Der Link zu `token` mit Konto und Frist, solange er einlösbar ist; sonst null */
@@ -48,6 +61,7 @@ export async function openPasswordLink(token: string, q: Db | Tx = db) {
       name: schema.user.name,
       email: schema.user.email,
       expiresAt: schema.passwordResetLinks.expiresAt,
+      eigener: sql<boolean>`${eigener}`,
     })
     .from(schema.passwordResetLinks)
     .innerJoin(schema.user, eq(schema.user.id, schema.passwordResetLinks.userId))
@@ -82,6 +96,7 @@ export async function redeemPasswordLink(token: string, password: string): Promi
     await tx.delete(schema.session).where(eq(schema.session.userId, link.userId));
     await vertrauenBeenden(tx, link.userId);
     await alleLinksVerfallenLassen(tx, link.userId);
+    if (link.eigener) await fremdesEntfernen(tx, link.userId);
     await tx.insert(schema.passwordChanges).values({ userId: link.userId });
     return true;
   });

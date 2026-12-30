@@ -1,5 +1,18 @@
 /** Anbieter, Auslöser und Ergebnisse des Abrufprotokolls (#2874); die Oberfläche und das Schema teilen diese Listen */
-export const ABRUF_ANBIETER = ["amazon", "etsy", "paypal", "stripe", "ebay", "shopify", "woocommerce", "bank", "wechselkurse"] as const;
+export const ABRUF_ANBIETER = [
+  "amazon",
+  "etsy",
+  "paypal",
+  "stripe",
+  "ebay",
+  "shopify",
+  "woocommerce",
+  "bank",
+  "wechselkurse",
+  "mollie",
+  "sumup",
+  "gocardless",
+] as const;
 export type AbrufAnbieter = (typeof ABRUF_ANBIETER)[number];
 
 export const ABRUF_AUSLOESER = ["zeitplan", "hand"] as const;
@@ -39,6 +52,9 @@ export const ANBIETER_LABEL: Record<AbrufAnbieter, string> = {
   woocommerce: "WooCommerce",
   bank: "Bank",
   wechselkurse: "Wechselkurse",
+  mollie: "Mollie",
+  sumup: "SumUp",
+  gocardless: "GoCardless",
 };
 
 export const AUSLOESER_LABEL: Record<AbrufAusloeser, string> = {

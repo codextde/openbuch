@@ -22,7 +22,8 @@ Eine Auszahlung auf der Bank entspricht dann vielen Rechnungen abzüglich vieler
 | [Etsy](bank-etsy.md) | Monatliche Abrechnungen oder [Zahlungsverlauf über die API](bank-etsy.md#etsy-zahlungsverlauf-über-die-api) |
 | [Amazon](bank-amazon.md) | Settlement Report im Format V2 im Seller Central oder [über die SP-API](bank-amazon.md#amazon-abrechnungen-über-die-sp-api) |
 | [Google Play, App Store](bank-app-stores.md) | [Finanzberichte](bank-app-stores.md), kein Dateiimport |
-| SumUp, **Anderer Zahlungsdienstleister** | [von Hand](bank-von-hand.md); die Einrichtung legt nur das Konto an |
+| [Mollie, SumUp, GoCardless](bank-mollie-sumup-gocardless.md) | [über die API](bank-mollie-sumup-gocardless.md) |
+| **Anderer Zahlungsdienstleister**, etwa Klarna | [von Hand](bank-von-hand.md); die Einrichtung legt nur das Konto an |
 
 ## Konto anlegen und importieren
 
@@ -35,13 +36,14 @@ Eine Auszahlung auf der Bank entspricht dann vielen Rechnungen abzüglich vieler
 
 2. **Konto:** einen Namen, bei **Amazon** den Marktplatz; gibt es schon ein Konto des Anbieters, lässt es sich wählen.
 3. **Datei:** Der Schritt sagt, wo der Export beim Anbieter liegt. Haben legt das Konto an und importiert die gewählten Dateien; **Nur Konto anlegen, Datei später** legt es ohne Datei an.
-4. Neue Exporte importierst du unter **Bank** beim gewählten Konto über **Datei importieren**; bei Google Play, App Store und SumUp fehlt der Punkt.
+4. Neue Exporte importierst du unter **Bank** beim gewählten Konto über **Datei importieren**; bei Google Play, App Store, Mollie, SumUp und GoCardless fehlt der Punkt.
 
     Ohne Export und ohne Abruf trägst du die Umsätze über **⋯ › Umsatz eintragen …** [von Hand](bank-von-hand.md) ein.
 
 ### Export oder Abruf wählen
 
 - **PayPal, Stripe, eBay:** über die API ([Verbindungen über die API](bank-verbindungen-api.md)) oder **Mit Exportdatei**.
+- **Mollie, SumUp, GoCardless:** nur [über die API](bank-mollie-sumup-gocardless.md).
 - **Etsy:** über die [Verbindung unter **Einstellungen › Bank**](bank-etsy.md#etsy-zahlungsverlauf-über-die-api) oder mit Datei.
 - **Amazon:** mit Exportdatei oder [über die SP-API](bank-amazon.md#amazon-abrechnungen-über-die-sp-api).
 

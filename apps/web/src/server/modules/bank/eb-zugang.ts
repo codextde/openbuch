@@ -1,22 +1,24 @@
 import { createPrivateKey } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { EnableBankingClient, type Aspsp, type EnableBankingClientOptions } from "@haben/import";
+import { EnableBankingClient, enableBankingZugangAbgelehnt, type Aspsp, type EnableBankingClientOptions } from "@haben/import";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { mitPunkt } from "../../../lib/format.ts";
 import { BankError } from "./bank-error.ts";
 import { decrypt, encrypt } from "../../crypto.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { env } from "../../env.ts";
 import { fehlertext } from "../../fehlertext.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 
 /* Zugang zu Enable Banking: Application ID und Schlüssel aus den Einstellungen oder der Umgebung, API-Client und Bankliste. */
 
 /** Längste Zustimmung nach PSD2; viele Banken erlauben 180 Tage */
 const MAX_CONSENT_DAYS = 180;
 
-/** Bankliste je Land, zwischengespeichert; ein neuer Zugang leert sie */
-let bankCache: { country: string; at: number; banks: Aspsp[] } | null = null;
+/** Bankliste je Land, zwischengespeichert; ein neuer Zugang leert sie. Je Firma: Eine App in der Sandbox kennt nur Testbanken */
+const bankliste = jeFirma((): { stand: { country: string; at: number; banks: Aspsp[] } | null } => ({ stand: null }));
 
 /** Zugang aus der Umgebung (ENABLE_BANKING_APP_ID mit ENABLE_BANKING_KEY oder ENABLE_BANKING_KEY_FILE) */
 export function envCredentials(): { applicationId: string; privateKey: string } | null {
@@ -82,7 +84,11 @@ export async function saveEnableBankingSettings(actor: string, input: z.input<ty
   try {
     await clientFactory({ applicationId: data.applicationId, privateKey: pem, baseUrl: env().ENABLE_BANKING_API_URL }).aspsps("DE");
   } catch (error) {
-    throw new BankError(`Enable Banking lehnt den Zugang ab: ${fehlertext(error)}. Passen Application ID und Schlüssel zusammen?`);
+    throw new BankError(
+      enableBankingZugangAbgelehnt(error)
+        ? `${fehlertext(error)} Passen Application ID und Schlüssel zusammen?`
+        : mitPunkt(`Der Zugang ist nicht gespeichert: ${fehlertext(error)}`),
+    );
   }
   const values = { applicationId: data.applicationId, ciphertext: encrypt(new TextEncoder().encode(pem)), updatedAt: new Date() };
   await withActor(actor, (tx) =>
@@ -91,13 +97,13 @@ export async function saveEnableBankingSettings(actor: string, input: z.input<ty
       .values({ id: 1, ...values })
       .onConflictDoUpdate({ target: schema.enableBankingSettings.id, set: values }),
   );
-  bankCache = null;
+  bankliste.stand = null;
 }
 
 /** Entfernt den Zugang aus den Einstellungen; ein Zugang aus der Umgebung gilt danach wieder. */
 export async function deleteEnableBankingSettings(actor: string): Promise<void> {
   await withActor(actor, (tx) => tx.delete(schema.enableBankingSettings).where(eq(schema.enableBankingSettings.id, 1)));
-  bankCache = null;
+  bankliste.stand = null;
 }
 
 /** Für Tests austauschbar: baut den API-Client */
@@ -120,14 +126,14 @@ export async function client(): Promise<EnableBankingClient> {
 
 /** Banken eines Landes, eine Stunde zwischengespeichert */
 export async function listBanks(country = "DE") {
-  if (!bankCache || bankCache.country !== country || Date.now() - bankCache.at > 60 * 60 * 1000) {
+  if (!bankliste.stand || bankliste.stand.country !== country || Date.now() - bankliste.stand.at > 60 * 60 * 1000) {
     try {
-      bankCache = { country, at: Date.now(), banks: await (await client()).aspsps(country) };
+      bankliste.stand = { country, at: Date.now(), banks: await (await client()).aspsps(country) };
     } catch (error) {
-      throw new BankError(`Bankliste nicht abrufbar: ${fehlertext(error)}`);
+      throw new BankError(mitPunkt(`Bankliste nicht abrufbar: ${fehlertext(error)}`));
     }
   }
-  return bankCache.banks
+  return bankliste.stand.banks
     .map((bank) => ({
       name: bank.name,
       country: bank.country,

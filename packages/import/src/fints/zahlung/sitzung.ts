@@ -1,5 +1,5 @@
 import type { BankAnswer, FinTSClient, Message, Segment } from "lib-fints";
-import { fintsBankMeldung, fintsChallengeText, type FintsTanAnfrage } from "../sitzung.ts";
+import { fintsBankMeldung, fintsChallengeText, type FintsTanAnfrage, ohnePin } from "../sitzung.ts";
 import { type Auftragsparameter, auftragsparameter, type Bankparameter, bankparameter, type FintsAuftragsart } from "./arten.ts";
 import { auftragssegment, type FintsZahlung } from "./auftrag.ts";
 import { type Auftragssegment, beenden, eroeffnen, hktan, senden, type Zahlungsdialog } from "./dialog.ts";
@@ -54,21 +54,25 @@ export function tanAnfrage(sitzung: FintsZahlungssitzung, antwort: Message, segm
   sitzung.offen = { referenz, segment };
   return {
     referenz,
-    text: fintsChallengeText(hitan?.challenge) || "Bitte den Auftrag freigeben.",
+    text: fintsChallengeText(ohnePin(sitzung.dialog.client, hitan?.challenge ?? "")) || "Bitte den Auftrag freigeben.",
     entkoppelt: (sitzung.dialog.client.config.selectedTanMethod?.isDecoupled ?? false) && [3955, 3956, 3957].some((c) => antwort.hasReturnCode(c)),
     bild: matrixbild(hitan?.challengeHhdUc),
   };
 }
 
-export const ablehnung = (antwort: Message) => {
-  const antworten = antwort.getBankAnswers();
+/** Rückmeldungen der Bank ohne die PIN: Sie stehen am Auftrag, und der lässt sich nicht mehr ändern */
+const rueckmeldungen = ({ client }: Zahlungsdialog, antwort: Message): BankAnswer[] =>
+  antwort.getBankAnswers().map((a) => ({ ...a, text: ohnePin(client, a.text) }));
+
+export const ablehnung = (dialog: Zahlungsdialog, antwort: Message) => {
+  const antworten = rueckmeldungen(dialog, antwort);
   return { art: "abgelehnt" as const, meldung: fintsBankMeldung(antworten), codes: antworten.map((a) => a.code), antworten };
 };
 
 function angemeldet(sitzung: FintsZahlungssitzung, antwort: Message): FintsAnmeldung {
   if (antwort.getHighestReturnCode() >= 9000) {
     sitzung.dialog.beendet = true;
-    return ablehnung(antwort);
+    return ablehnung(sitzung.dialog, antwort);
   }
   sitzung.parameter = new Map([...sitzung.parameter, ...bankparameter([antwort])]);
   const wartet = [30, 3955, 3956, 3957].some((c) => antwort.hasReturnCode(c)) && antwort.findSegment("HITAN");
@@ -150,13 +154,13 @@ const UNKLAR = "Die Bank hat nicht eindeutig geantwortet. Ob sie den Auftrag aus
 
 /** Übersetzt die Antwort auf eine Nachricht mit Auftrag oder Freigabe */
 function schritt(sitzung: FintsZahlungssitzung, antwort: Message, urteil: Exclude<ReturnType<typeof urteilen>, "abgleich">): FintsZahlungsschritt {
-  const antworten = antwort.getBankAnswers();
+  const antworten = rueckmeldungen(sitzung.dialog, antwort);
   const abgleich = sitzung.auftrag?.abgleich ?? null;
   if (urteil === "tan") return { art: "tan", anfrage: tanAnfrage(sitzung, antwort, sitzung.auftrag!.segment.id), abgleich };
   sitzung.offen = null;
   if (urteil === "unklar")
     return { art: "unklar", meldung: antworten.some((a) => a.code >= 3000) ? `${UNKLAR} ${fintsBankMeldung(antworten)}` : UNKLAR, antworten };
-  if (urteil === "abgelehnt") return ablehnung(antwort);
+  if (urteil === "abgelehnt") return ablehnung(sitzung.dialog, antwort);
   return {
     art: "angenommen",
     auftragsnummer: auftragsnummer(antwort),
@@ -193,7 +197,7 @@ export async function zahlungEinreichen(sitzung: FintsZahlungssitzung, zahlung: 
       return schritt(sitzung, antwort, urteil);
     }
     if (!abgleich?.vopId)
-      return { ...ablehnung(antwort), meldung: "Die Bank konnte den Namen des Empfängers nicht abgleichen. Versuche es später noch einmal." };
+      return { ...ablehnung(sitzung.dialog, antwort), meldung: "Die Bank konnte den Namen des Empfängers nicht abgleichen. Versuche es später noch einmal." };
     // Den Verzicht hat die Person schon erklärt; einem Namen, von dem die Bank ausdrücklich sagt, dass er passt, muss sie nicht zustimmen
     return verzicht || allesPasst(abgleich, kennungen(zahlung)) ? await zahlungBestaetigen(sitzung) : { art: "abgleich", abgleich };
   } catch (error) {
@@ -209,7 +213,7 @@ export async function zahlungBestaetigen(sitzung: FintsZahlungssitzung): Promise
     const antwort = await senden(dialog, [bestaetigung(auftrag.abgleich.vopId), auftrag.segment, hktan(dialog, "4", auftrag.segment.id)]);
     const urteil = urteilen(antwort, { abgleichSegment: 3 });
     // Nach der Bestätigung verlangt keine Bank eine zweite; käme sie doch, ist der Auftrag wieder entwertet
-    return urteil === "abgleich" ? ablehnung(antwort) : schritt(sitzung, antwort, urteil);
+    return urteil === "abgleich" ? ablehnung(sitzung.dialog, antwort) : schritt(sitzung, antwort, urteil);
   } catch (error) {
     return ohneAntwort(error);
   }
@@ -224,7 +228,7 @@ export async function zahlungFreigeben(sitzung: FintsZahlungssitzung, tan?: stri
   try {
     const antwort = await freigabeSenden(sitzung, tan, davor);
     const urteil = urteilen(antwort, { ...(davor.length > 0 ? { abgleichSegment: 3 } : {}), status: !tan });
-    return urteil === "abgleich" ? ablehnung(antwort) : schritt(sitzung, antwort, urteil);
+    return urteil === "abgleich" ? ablehnung(sitzung.dialog, antwort) : schritt(sitzung, antwort, urteil);
   } catch (error) {
     return ohneAntwort(error);
   }

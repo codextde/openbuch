@@ -10,7 +10,7 @@ export const SETTINGS_AREAS = [
     id: "rechnungen",
     gruppe: "haeufig",
     label: "Rechnungen",
-    hint: "Nummern, Zahlungsbedingungen, Anhänge",
+    hint: "Nummern, Zahlungsbedingungen, Mahnlauf, Anhänge",
     keywords:
       "Zahlungsziel Skonto Vorkasse Zahlungsplan Netto Brutto ablaufende Angebote nachfassen Erinnerung Kundenportal Kundenlink online annehmen AGB Widerrufsbelehrung online bezahlen Stripe Mollie PayPal Zahlung",
   },

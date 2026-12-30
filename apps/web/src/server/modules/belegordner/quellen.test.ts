@@ -75,7 +75,8 @@ describe("Ordner auf dem Server", () => {
     await mkdir(join(wurzel, "firmen", "2"), { recursive: true });
     await mkdir(join(wurzel, "Scan", "2026"), { recursive: true });
     expect(await unterordner()).toEqual(["Scan", "Scan/2026"]);
-    for (const pfad of ["../aussen", "/etc", "Scan/../../x", "firmen/2", "Firmen/2"]) await expect(ordnerPfad(pfad)).rejects.toThrow(/muss unter|weitere Firmen/);
+    for (const pfad of ["../aussen", "/etc", "Scan/../../x", "firmen/2", "Firmen/2"])
+      await expect(ordnerPfad(pfad)).rejects.toThrow(/muss unter|weitere Firmen/);
     await expect(lokalPruefen("fehlt")).rejects.toThrow("Den Ordner „fehlt“ gibt es nicht.");
     umgebung.OPENBUCH_BELEGORDNER = undefined;
     await expect(ordnerPfad("")).rejects.toThrow("kein Belegordner freigegeben");
@@ -83,7 +84,11 @@ describe("Ordner auf dem Server", () => {
 });
 
 describe("Ordner über WebDAV", () => {
-  const dav = (dateien: [string, Uint8Array | null][]) => ({ benutzer: "erika", passwort: "app-passwort", dateien: new Map<string, Uint8Array | null>([["/dav/Belege/", null], ...dateien]) });
+  const dav = (dateien: [string, Uint8Array | null][]) => ({
+    benutzer: "erika",
+    passwort: "app-passwort",
+    dateien: new Map<string, Uint8Array | null>([["/dav/Belege/", null], ...dateien]),
+  });
   const quelle = (server: ReturnType<typeof dav> & { antwort?: (method: string, pfad: string) => Response | null }, passwort = "app-passwort") =>
     webdavQuelle({ adresse: "https://cloud.example/dav/Belege/", benutzer: "erika", passwort, ziel: "Übernommen" }, testDav(server));
 
@@ -109,7 +114,8 @@ describe("Ordner über WebDAV", () => {
     await expect(mit(new Response(null, { status: 302, headers: { location: "http://169.254.169.254/" } })).liste()).rejects.toThrow("andere Adresse weiter");
     await expect(mit(new Response("<html></html>", { status: 200 })).liste()).rejects.toThrow("kein WebDAV-Ordner");
     await expect(mit(new Response('<!DOCTYPE x [<!ENTITY a "b">]><x/>', { status: 207 })).liste()).rejects.toThrow("nicht lesbar");
-    const fremd = '<d:multistatus xmlns:d="DAV:"><d:response><d:href>http://169.254.169.254/a%2Fb.pdf</d:href><d:propstat><d:prop><d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>';
+    const fremd =
+      '<d:multistatus xmlns:d="DAV:"><d:response><d:href>http://169.254.169.254/a%2Fb.pdf</d:href><d:propstat><d:prop><d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>';
     expect(await mit(new Response(fremd, { status: 207 })).liste()).toEqual([]);
     await expect(mit(new Response(new Uint8Array(21 * 1024 * 1024))).lesen("gross.pdf")).rejects.toThrow("größer als 20 MB");
   });

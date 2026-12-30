@@ -32,7 +32,7 @@ type Fehler = (name: "regelbesteuerungAb") => string | undefined;
  */
 const VERSTEUERUNG_HINT = "Ist: Die Umsatzsteuer zählt, wenn der Kunde zahlt. Soll: schon mit der Rechnung. Ist gestattet das Finanzamt auf Antrag.";
 const KONTENRAHMEN_HINT =
-  "Legt fest, auf welche Kontonummern Haben bucht (SKR03 oder SKR04). Nimm denselben wie bisher in Lexoffice oder bei deiner Steuerberatung.";
+  "Legt fest, auf welche Kontonummern Haben bucht (SKR03 oder SKR04). Nimm denselben wie bisher in Lexoffice oder bei deiner Steuerberatung. Was ein Wechsel ändert, steht im Kontenplan unter „wechseln“.";
 
 /** Steuernummer und Finanzamt: Was die Firma eingibt und was Haben daraus erkennt (erkenneSteuernummer) */
 interface SteuernummerFelder {
@@ -333,7 +333,7 @@ function Umsatzsteuer({ company, locks, regel, error }: { company: Firma; locks:
           <span>Kleinunternehmer nach § 19 UStG</span>
         </label>
         <span id="kleinunternehmer-hint" className="field-hint">
-          Rechnungen ohne Umsatzsteuer, keine Voranmeldung, Belege ohne Vorsteuerabzug.{" "}
+          Rechnungen ohne Umsatzsteuer, in der Regel keine Voranmeldung, Belege ohne Vorsteuerabzug.{" "}
           {locks.kleinunternehmer && !company.kleinunternehmer
             ? locks.kleinunternehmer
             : company.kleinunternehmer

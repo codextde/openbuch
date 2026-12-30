@@ -63,7 +63,13 @@ export interface Testshop {
   rechte?: string[];
 }
 
-export const TESTSCHLUESSEL = { schluessel: "ck_test_1234567890", geheimnis: "cs_test_0987654321", clientId: "client-1234", clientSecret: "secret-5678", token: "shpat_test_4321" };
+export const TESTSCHLUESSEL = {
+  schluessel: "ck_test_1234567890",
+  geheimnis: "cs_test_0987654321",
+  clientId: "client-1234",
+  clientSecret: "secret-5678",
+  token: "shpat_test_4321",
+};
 
 const dezimal = (cent: number, stellen = 2): string => (cent / 100).toFixed(stellen);
 const netto = (p: Testposition): number => p.brutto / (1 + p.satz / 100);
@@ -214,7 +220,14 @@ function shopifyBestellung(b: Testbestellung, kundendaten: boolean) {
     shippingLines: {
       nodes: zeilen
         .filter(({ p }) => p.art === "versand")
-        .map(({ p, i }) => ({ id: gid("ShippingLine", b.id * 100 + i), title: p.name, isRemoved: false, originalPriceSet: geld(p.brutto), discountAllocations: [], taxLines: steuer(p) })),
+        .map(({ p, i }) => ({
+          id: gid("ShippingLine", b.id * 100 + i),
+          title: p.name,
+          isRemoved: false,
+          originalPriceSet: geld(p.brutto),
+          discountAllocations: [],
+          taxLines: steuer(p),
+        })),
     },
     refunds: (b.erstattungen ?? []).map((e) => {
       const teile = (e.positionen ?? []).map((i) => ({ p: b.positionen[i]!, i }));
@@ -226,12 +239,20 @@ function shopifyBestellung(b: Testbestellung, kundendaten: boolean) {
         refundLineItems: {
           nodes: teile
             .filter(({ p }) => p.art !== "versand")
-            .map(({ p, i }) => ({ subtotalSet: geld(p.brutto), totalTaxSet: geld(Math.round(p.brutto - netto(p))), lineItem: { id: gid("LineItem", b.id * 100 + i) } })),
+            .map(({ p, i }) => ({
+              subtotalSet: geld(p.brutto),
+              totalTaxSet: geld(Math.round(p.brutto - netto(p))),
+              lineItem: { id: gid("LineItem", b.id * 100 + i) },
+            })),
         },
         refundShippingLines: {
           nodes: teile
             .filter(({ p }) => p.art === "versand")
-            .map(({ p, i }) => ({ subtotalAmountSet: geld(p.brutto), taxAmountSet: geld(Math.round(p.brutto - netto(p))), shippingLine: { id: gid("ShippingLine", b.id * 100 + i) } })),
+            .map(({ p, i }) => ({
+              subtotalAmountSet: geld(p.brutto),
+              taxAmountSet: geld(Math.round(p.brutto - netto(p))),
+              shippingLine: { id: gid("ShippingLine", b.id * 100 + i) },
+            })),
         },
       };
     }),
@@ -279,7 +300,8 @@ function shopifyDaten(shop: Testshop, query: string, variables: Record<string, s
       shop: { name: "Testshop", currencyCode: "EUR" },
       currentAppInstallation: { accessScopes: (shop.rechte ?? ["read_orders"]).map((handle) => ({ handle })) },
     };
-  if (query.startsWith("query Konto ")) return { shop: { name: "Testshop" }, shopifyPaymentsAccount: shop.guthaben ? { id: gid("ShopifyPaymentsAccount", 77) } : null };
+  if (query.startsWith("query Konto "))
+    return { shop: { name: "Testshop" }, shopifyPaymentsAccount: shop.guthaben ? { id: gid("ShopifyPaymentsAccount", 77) } : null };
   if (query.startsWith("query Guthaben"))
     return { shopifyPaymentsAccount: { balanceTransactions: { nodes: (shop.guthaben ?? []).map((g) => shopifyGuthaben(shop, g)), pageInfo: LETZTE_SEITE } } };
   if (query.startsWith("query Bestellungen")) {
@@ -294,14 +316,18 @@ function shopifyAntwort(shop: Testshop, url: URL, kopf: Headers, text: string): 
   if (url.pathname === "/admin/oauth/access_token") {
     const form = new URLSearchParams(text);
     const richtig = form.get("client_id") === TESTSCHLUESSEL.clientId && form.get("client_secret") === TESTSCHLUESSEL.clientSecret;
-    return richtig ? json({ access_token: TESTSCHLUESSEL.token, scope: "read_orders", expires_in: 86399 }) : json({ error: "invalid_client", error_description: "Client ist unbekannt" }, 401);
+    return richtig
+      ? json({ access_token: TESTSCHLUESSEL.token, scope: "read_orders", expires_in: 86399 })
+      : json({ error: "invalid_client", error_description: "Client ist unbekannt" }, 401);
   }
   if (kopf.get("x-shopify-access-token") !== TESTSCHLUESSEL.token) return json({ errors: "[API] Invalid API key or access token" }, 401);
   const { query, variables } = JSON.parse(text) as { query: string; variables: Record<string, string> };
   const ohneKundendaten = shop.kundendaten === false && query.startsWith("query Bestellung(");
   return json({
     data: shopifyDaten(shop, query, variables),
-    ...(ohneKundendaten ? { errors: [{ message: "This app is not approved to access the Order object.", path: ["order", "email"], extensions: { code: "ACCESS_DENIED" } }] } : {}),
+    ...(ohneKundendaten
+      ? { errors: [{ message: "This app is not approved to access the Order object.", path: ["order", "email"], extensions: { code: "ACCESS_DENIED" } }] }
+      : {}),
   });
 }
 

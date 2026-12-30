@@ -34,6 +34,9 @@ const FNS = [
   "removeArchiveTarget",
   "saveMail",
   "removeMail",
+  "saveMailPreferencesFn",
+  "savePostfach",
+  "disconnectPostfach",
 ] as const;
 const NEU_ANMELDEN = /ersten fünf Minuten nach der Anmeldung/;
 
@@ -69,6 +72,7 @@ describe.skipIf(!testDatabaseUrl)("Einladungen, Links, Tokens, Ziele und Inhaber
   let max: { id: string; cookie: string };
   let kanzlei: { id: string; cookie: string };
   let adresse = 1;
+  let post: (readonly [to: string, text: string])[] = [];
 
   async function anlegen(name: string, headers: Record<string, string>) {
     const response = await handleAuth(
@@ -101,7 +105,9 @@ describe.skipIf(!testDatabaseUrl)("Einladungen, Links, Tokens, Ziele und Inhaber
       ...(await import("./fristen.ts")),
       ...(await import("./ablage.ts")),
       ...(await import("./mail.ts")),
+      ...(await import("./openbuch-postfach.ts")),
     } as unknown as typeof fns;
+    (await import("../modules/mail/mail.ts")).setMailTransportForTests(() => ({ sendMail: async ({ to, text }) => void post.push([to, text]) }));
     // Lädt auch react-start/server mit seinem Speicher für die Anfrage
     startOptions = await (await import("../../start.ts")).startInstance.getOptions();
     await import("@tanstack/react-start/server");
@@ -109,11 +115,20 @@ describe.skipIf(!testDatabaseUrl)("Einladungen, Links, Tokens, Ziele und Inhaber
   }, 60_000);
 
   beforeEach(async () => {
-    await leeren(sql)`truncate "user", invitations, mcp_tokens, webhooks, archive_target, mail_settings, audit_log, audit_chain cascade`;
+    await leeren(
+      sql,
+    )`truncate "user", invitations, mcp_tokens, webhooks, archive_target, mail_settings, openbuch_mail_accounts, audit_log, audit_chain cascade`;
     erika = await anlegen("Erika", { "x-haben-setup-code": setupCode });
     max = await einladen("Max", "inhaber");
     kanzlei = await einladen("Kanzlei", "steuerberatung");
+    post = [];
   });
+  const INHABER = ["erika@example.de", "max@example.de"];
+  const postfachVerbinden = async () => {
+    await sql`insert into mail_settings (id, transport, from_address, reminder_to, reminder_days) values (1, 'instance', '', 'erika@example.de', '{}')`;
+    await sql`insert into openbuch_mail_accounts (id, client_id, ciphertext, address, account_id, from_address, connected_at)
+      values ('google', 'client', '\\x00', 'rechnung@example.de', 'konto-1', 'rechnung@example.de', now())`;
+  };
 
   afterAll(async () => {
     await sql?.end();
@@ -201,21 +216,23 @@ describe.skipIf(!testDatabaseUrl)("Einladungen, Links, Tokens, Ziele und Inhaber
   });
 
   it.each([
-    ["Ablage: andere Adresse", "saveArchiveTargetFn", ABLAGE, { ...ABLAGE_WIE_GESPEICHERT, url: "http://127.0.0.1:9/fremd" }],
+    // Ein neues Ziel verlangt die Zugangsdaten noch einmal, deshalb stehen sie bei diesen dabei
+    ["Ablage: andere Adresse", "saveArchiveTargetFn", ABLAGE, { ...ABLAGE, url: "http://127.0.0.1:9/fremd" }],
     ["Ablage: anderer Wert der Kopfzeile", "saveArchiveTargetFn", ABLAGE, { ...ABLAGE, headerValue: "Bearer zwei" }],
     ["Ablage: andere Kopfzeile", "saveArchiveTargetFn", ABLAGE, { ...ABLAGE_WIE_GESPEICHERT, headerName: "X-Konto" }],
     ["Ablage: anderes Zusatzfeld", "saveArchiveTargetFn", ABLAGE, { ...ABLAGE_WIE_GESPEICHERT, fields: [{ name: "konto", value: "fremd" }] }],
-    ["SMTP: anderer Server", "saveMail", SMTP, { ...SMTP_WIE_GESPEICHERT, host: "smtp.example.net" }],
-    ["SMTP: anderer Port", "saveMail", SMTP, { ...SMTP_WIE_GESPEICHERT, port: 2525 }],
-    ["SMTP: andere Verschlüsselung", "saveMail", SMTP, { ...SMTP_WIE_GESPEICHERT, secure: false }],
-    ["SMTP: anderer Benutzer", "saveMail", SMTP, { ...SMTP_WIE_GESPEICHERT, username: "mallory" }],
+    ["SMTP: anderer Server", "saveMail", SMTP, { ...SMTP, host: "smtp.example.net" }],
+    ["SMTP: anderer Port", "saveMail", SMTP, { ...SMTP, port: 2525 }],
+    ["SMTP: andere Verschlüsselung", "saveMail", SMTP, { ...SMTP, secure: false }],
+    ["SMTP: anderer Benutzer", "saveMail", SMTP, { ...SMTP, username: "mallory" }],
     ["SMTP: neues Passwort", "saveMail", SMTP, { ...SMTP, password: "zwei" }],
-    ["SMTP: anderer IMAP-Server", "saveMail", SMTP, { ...SMTP_WIE_GESPEICHERT, imapHost: "imap.example.net" }],
+    ["SMTP: anderer IMAP-Server", "saveMail", SMTP, { ...SMTP, imapHost: "imap.example.net" }],
     ["Wechsel zu Microsoft 365", "saveMail", SMTP, GRAPH],
-    ["Microsoft 365: anderer Tenant", "saveMail", GRAPH, { ...GRAPH_WIE_GESPEICHERT, graphTenantId: "fremd.example" }],
-    ["Microsoft 365: andere Anwendungs-ID", "saveMail", GRAPH, { ...GRAPH_WIE_GESPEICHERT, graphClientId: "66666666-7777-8888-9999-000000000000" }],
+    ["Microsoft 365: anderer Tenant", "saveMail", GRAPH, { ...GRAPH, graphTenantId: "fremd.example" }],
+    ["Microsoft 365: andere Anwendungs-ID", "saveMail", GRAPH, { ...GRAPH, graphClientId: "66666666-7777-8888-9999-000000000000" }],
     ["Microsoft 365: neues Secret", "saveMail", GRAPH, { ...GRAPH, clientSecret: "zwei" }],
     ["Microsoft 365: anderes Postfach", "saveMail", GRAPH, { ...GRAPH_WIE_GESPEICHERT, graphMailbox: "fremd@example.de" }],
+    ["SMTP: andere Antwortadresse", "saveMail", SMTP, { ...SMTP_WIE_GESPEICHERT, replyTo: "mallory@example.net" }],
     ["Microsoft 365: Absender als Postfach", "saveMail", GRAPH, { ...GRAPH_WIE_GESPEICHERT, fromAddress: "fremd@example.de" }],
   ] as const)("%s nur mit frischer Anmeldung", async (_, fn, gespeichert, geaendert) => {
     const zeile = async () => (await sql`select * from ${sql(fn === "saveMail" ? "mail_settings" : "archive_target")}`)[0];
@@ -246,6 +263,38 @@ describe.skipIf(!testDatabaseUrl)("Einladungen, Links, Tokens, Ziele und Inhaber
     expect((await alsErika(speichern, gespeichert)).error).toBeUndefined();
     await angemeldetVor(60);
     expect((await alsErika(fn, data)).error).toBeUndefined();
+  });
+
+  it("verbundenes Postfach: trennen, entfernen und eine andere Antwortadresse nur mit frischer Anmeldung", async () => {
+    await postfachVerbinden();
+    const angaben = { ...EMPFANG, fromName: "", replyTo: "", pruefwertMail: false };
+    const { fromAddress: _, fromName: _name, ...ohneAbsender } = angaben;
+    await angemeldetVor(6);
+    expect((await alsErika("savePostfach", { ...angaben, fromName: "Erika" })).error).toBeUndefined();
+    for (const [fn, data] of [
+      ["savePostfach", { ...angaben, replyTo: "mallory@example.net" }],
+      ["saveMailPreferencesFn", { ...ohneAbsender, replyTo: "mallory@example.net" }],
+      ["disconnectPostfach", undefined],
+      ["removeMail", undefined],
+    ] as const) {
+      expect((await alsErika(fn, data)).error?.message, fn).toMatch(NEU_ANMELDEN);
+    }
+    expect(await sql`select a.address, s.reply_to from openbuch_mail_accounts a, mail_settings s`).toEqual([{ address: "rechnung@example.de", reply_to: "" }]);
+    expect(post).toEqual([]);
+  });
+
+  it("warnt alle Inhaber über den bisherigen E-Mail-Zugang, bevor er wechselt oder wegfällt", async () => {
+    expect((await alsErika("saveMail", SMTP)).error).toBeUndefined();
+    expect(post).toEqual([]);
+    expect((await alsErika("saveMail", { ...SMTP, host: "smtp.example.net" })).error).toBeUndefined();
+    expect(post.map(([to]) => to).toSorted()).toEqual(INHABER);
+    expect(post[0]![1]).toMatch(/ändert sich gerade/);
+    post = [];
+    // Entfernen geht mit einer alten Sitzung, aber nicht unbemerkt
+    await angemeldetVor(60);
+    expect((await alsErika("removeMail", undefined)).error).toBeUndefined();
+    expect(post.map(([to]) => to).toSorted()).toEqual(INHABER);
+    expect(await sql`select 1 from mail_settings`).toEqual([]);
   });
 
   it.skipIf(!zertifikat)("Microsoft 365: neues Zertifikat nur mit frischer Anmeldung", async () => {

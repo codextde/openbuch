@@ -255,7 +255,7 @@ describe("Jahre", () => {
   it("hat Werte für 2026 und 2027; 2025 rechnet nur Minijob und Geschäftsführer", () => {
     expect(svBeschaeftigtJahr(2025)).toBeNull();
     expect(sozialversicherung(2025, ANGESTELLT)).toMatchObject({ ok: false });
-    expect(Object.keys(svBeschaeftigtJahr(2027)!.vorlaeufig ?? {}).sort()).toEqual(["bbgPv", "pvZuschlagKinderlos"]);
+    expect(svBeschaeftigtJahr(2027)!.vorlaeufig).toBeUndefined();
   });
 
   it.each([2026, 2027])("Faktor F %i ist der Zähler geteilt durch den Gesamtsozialversicherungsbeitrag (§ 20 Abs. 2a SGB IV)", (jahr) => {

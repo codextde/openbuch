@@ -5,6 +5,7 @@ import { offenerKontoLink } from "../konto-link.ts";
 import { openPasswordLink } from "../passwort-link.ts";
 import { prueftOnline, setzeOnlinePruefung } from "../passwort-pruefung.ts";
 import { env } from "../env.ts";
+import { linksZurueckziehen } from "../firmen/eigener-zugang.ts";
 import { inFirma, inZentrale, mehrereFirmen } from "../firmen/kontext.ts";
 import { firmaDerEinladung, verlangeInstallation, zugangAbgleichen } from "../firmen/zugang.ts";
 import { requireFreshLogin } from "../frische-anmeldung.ts";
@@ -20,7 +21,6 @@ import {
   PASSWORT_LINK_GUELTIG_STUNDEN,
   passwortAnmeldungErlauben,
   passwortLinkErzeugen,
-  passwortLinksVerfallen,
   passwortLinkZurueckziehen,
   rechteInputSchema,
   rechteUebersicht,
@@ -131,7 +131,7 @@ export const changeRightsFn = createServerFn({ method: "POST" })
   .validator(rechteInputSchema)
   .handler(async ({ data, context }) => {
     const ergebnis = await aendereRechte(context.user, data);
-    if (ergebnis.geaendert) await passwortLinksVerfallen(context.user.id, data.userId);
+    if (ergebnis.geaendert) await linksZurueckziehen(context.user.id, data.userId);
     return ergebnis;
   });
 
@@ -168,7 +168,9 @@ export const checkPasswordLink = createServerFn({ method: "GET" })
     if (ssoOnly()) return { valid: false as const, unavailable: true as const };
     const [perMail, vonInhaber] = await inZentrale(() => Promise.all([offenerKontoLink(data), openPasswordLink(data)]));
     const link = vonInhaber ?? (perMail?.art === "passwort" ? { email: perMail.anmeldeadresse, expiresAt: perMail.expiresAt } : null);
-    return link ? { valid: true as const, email: link.email, expiresAt: link.expiresAt } : { valid: false as const, unavailable: false as const };
+    return link
+      ? { valid: true as const, email: link.email, expiresAt: link.expiresAt, eigener: vonInhaber?.eigener ?? false }
+      : { valid: false as const, unavailable: false as const };
   });
 
 /** Startseite der Steuerberatung: was sich seit dem letzten Besuch geändert hat, und die Jahre für die Exporte; eine Auswahl für alle, deshalb die des Jahresarchivs */

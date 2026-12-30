@@ -5,7 +5,7 @@ import type { Sicht } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
 import { datevVorgaenge } from "../auswertungen/index.ts";
 import { cashBookFiles } from "../bank/index.ts";
-import { accountName, ledgerRangeVonBis, saldenliste } from "../buchhaltung/index.ts";
+import { accountName, ledgerRangeVonBis, saldenlisteMitVortrag } from "../buchhaltung/index.ts";
 import { refreshOwnAccountNames } from "../eigene-konten/index.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 import { mitIndexXml } from "./beschreibung.ts";
@@ -60,7 +60,7 @@ async function salden(z: Zeitraum): Promise<ArchiveFile> {
   return tabelle(
     "buchungen/salden.csv",
     ["Kontenrahmen", "Konto", "Bezeichnung", "Eröffnung", "Soll", "Haben", "Saldo"],
-    (await saldenliste(range)).map((s) => [s.kontenrahmen, s.account, s.name, money(s.eroeffnung), money(s.soll), money(s.haben), money(s.saldo)]),
+    (await saldenlisteMitVortrag(range)).map((s) => [s.kontenrahmen, s.account, s.name, money(s.eroeffnung), money(s.soll), money(s.haben), money(s.saldo)]),
   );
 }
 

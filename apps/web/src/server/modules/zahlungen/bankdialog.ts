@@ -1,5 +1,16 @@
 import { type FintsAnmeldung, type FintsTanAnfrage, type FintsZahlungssitzung, zahlungAnmelden, zahlungAnmeldenWeiter } from "@haben/import";
-import { einzelnerBankabruf, fintsImDialog, fintsPinFragen, fintsVorgangMerken, pinAbgelehnt, type Zahlungszugang } from "../bank/index.ts";
+import {
+  assertVerbunden,
+  BankError,
+  einzelnerBankabruf,
+  fintsImDialog,
+  fintsPinFragen,
+  fintsVerwerfen,
+  fintsVorgangMerken,
+  pinAbgelehnt,
+  type Zahlungszugang,
+} from "../bank/index.ts";
+import { db } from "../../db/index.ts";
 import { errorCause, logFailure } from "../mail/index.ts";
 import type { Abgleichsergebnis, Zahlungsschritt } from "./zahlungsschritt.ts";
 
@@ -8,6 +19,25 @@ import type { Abgleichsergebnis, Zahlungsschritt } from "./zahlungsschritt.ts";
 export interface Dialoglauf {
   actor: string;
   zugang: Zahlungszugang;
+  /** Hält fest, was aus dem Auftrag wird, wenn jemand die Verbindung trennt, während die Bank auf die Person wartet */
+  getrennt?: (actor: string) => Promise<void>;
+}
+
+const ohneAuftrag = async () => {};
+
+/**
+ * Getrennt, während die Bank antwortete: Der Schritt gilt nicht mehr, und der Vorgang hielte Sitzung und PIN sonst weiter im
+ * Speicher. Erst merken, dann prüfen: Ein Trennen danach findet den Vorgang.
+ */
+export async function solangeVerbunden<S extends { vorgang: string }, E>(l: Dialoglauf, schritt: S, sonst: (grund: string) => E | Promise<E>): Promise<S | E> {
+  try {
+    await assertVerbunden({ id: l.zugang.verbindungId }, db);
+    return schritt;
+  } catch (error) {
+    if (!(error instanceof BankError)) throw error;
+    fintsVerwerfen(l.actor, schritt.vorgang);
+    return sonst(error.message);
+  }
 }
 
 /** Nichts ging hinaus: Der Auftrag bleibt vorbereitet und lässt sich noch einmal senden */
@@ -28,7 +58,7 @@ export async function dialogBeginnen<T>(l: Dialoglauf, dann: Bereit<T>): Promise
     return typeof anmeldung === "string" ? nichtGesendet(anmeldung) : nachAnmeldung(l, anmeldung, dann);
   };
   const { verbindungId, login, bankName: bank, host } = zugang;
-  if (zugang.pinNoetig) return fintsPinFragen(actor, verbindungId, { login, bank, host }, anmelden, true);
+  if (zugang.pinNoetig) return fintsPinFragen(actor, verbindungId, { login, bank, host }, anmelden, l.getrennt ?? ohneAuftrag);
   return einzelnerBankabruf(verbindungId, () => fintsImDialog(() => anmelden(null)));
 }
 
@@ -48,10 +78,11 @@ async function nachAnmeldung<T>(l: Dialoglauf, a: FintsAnmeldung, dann: Bereit<T
     return nichtGesendet(a.meldung);
   }
   if (a.art === "bereit") return dann(a.sitzung);
-  return tanSchritt(l, a.anfrage, null, null, async (tan) => {
+  const schritt = tanSchritt(l, a.anfrage, null, null, async (tan) => {
     const weiter = await versuchen(() => zahlungAnmeldenWeiter(a.sitzung, tan));
     return typeof weiter === "string" ? nichtGesendet(weiter) : nachAnmeldung(l, weiter, dann);
   });
+  return solangeVerbunden(l, schritt, nichtGesendet);
 }
 
 /** TAN eintippen oder in der App freigeben; ohne TAN fragt OpenBuch noch einmal, statt die Bank zu fragen */
@@ -67,6 +98,6 @@ export function tanSchritt(
     if (!anfrage.entkoppelt && !eingabe) return tanSchritt(l, anfrage, abgleich, "Bitte die TAN eingeben.", weiter);
     return weiter(anfrage.entkoppelt ? undefined : eingabe);
   };
-  const vorgang = fintsVorgangMerken(l.actor, "tan", antworten, undefined, l.zugang.verbindungId, true);
+  const vorgang = fintsVorgangMerken(l.actor, "tan", antworten, undefined, l.zugang.verbindungId, l.getrennt ?? ohneAuftrag);
   return { art: "tan", vorgang, text: anfrage.text, entkoppelt: anfrage.entkoppelt, bild: anfrage.bild ?? null, hinweis, abgleich };
 }

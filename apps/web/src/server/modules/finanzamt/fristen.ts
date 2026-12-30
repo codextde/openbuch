@@ -11,7 +11,7 @@ import { vertragsFristen } from "./fristen-vertraege.ts";
 import { tokenFristen } from "./fristen-tokens.ts";
 import { webhookFristen } from "./fristen-webhooks.ts";
 import { zugangsFristen } from "./fristen-zugaenge.ts";
-import { abgegebeneZeitraeume, ersterBuchungsmonat, loadDauerfrist, loadFrequencies } from "../umsatzsteuer/index.ts";
+import { abgegebeneZeitraeume, ersterBuchungsmonat, ladeSelbstGeschuldet, loadDauerfrist, loadFrequencies } from "../umsatzsteuer/index.ts";
 import {
   type Kontext,
   erklaerungFristen,
@@ -48,6 +48,8 @@ export interface Frist {
   datum: string;
   titel: string;
   detail: string;
+  /** Warum die Voranmeldung hier nötig ist, obwohl sie es sonst nicht wäre; steht auch im Detail, die Seite zeigt nur ihn */
+  grund?: string;
   /** erledigt/offen, wo Haben es weiß; hinweis bei Zahlungen, die Haben nicht nachverfolgt */
   status: "offen" | "erledigt" | "hinweis";
   /** Seite in Haben, auf der sich die Frist erledigen lässt */
@@ -96,6 +98,7 @@ export async function listFristen(today: string): Promise<Frist[]> {
     company,
     relevant: (datum: string, offen: boolean) => (datum >= seit || offen) && datum <= bis,
     kleinunternehmerAm: await kleinunternehmerHistory(),
+    selbstGeschuldet: await ladeSelbstGeschuldet(),
   };
   const [frequencies, dauerfrist] = await Promise.all([loadFrequencies(), loadDauerfrist()]);
   const alle: Frist[] = [
@@ -139,7 +142,8 @@ export async function listFristen(today: string): Promise<Frist[]> {
 }
 
 /** Vertragsfristen und Freigaben zum Kontoabruf sind keine Steuerfristen; danach heißen Kalender und Mail */
-export const istSteuerfrist = (frist: Frist) => frist.art !== "vertrag" && frist.art !== "zugang" && frist.art !== "lohn";
+export const istSteuerfrist = (frist: Pick<KalenderTermin, "art">) =>
+  frist.art !== "aufgabe" && frist.art !== "vertrag" && frist.art !== "zugang" && frist.art !== "lohn";
 
 /**
  * Überfällige Fristen für „Zu erledigen“ auf der Übersicht (#2103), wie auf der Seite Fristen (`fristUeberfaellig`), ohne
@@ -156,11 +160,14 @@ export async function ueberfaelligeFristen(today: string, zeitraum: VatPeriod): 
   );
 }
 
+/** Eine Frist oder, mit freigeschaltetem Abo, eine Aufgabe (kontaktpflege/kalender.ts) */
+export type KalenderTermin = Pick<Frist, "id" | "datum" | "titel" | "detail" | "status" | "link" | "steuerberatung"> & { art: FristArt | "aufgabe" };
+
 /**
  * Offene Fristen als iCalendar: ganztägige Termine mit Erinnerung drei Tage vorher und am Morgen des Tages.
  * Erledigtes fehlt, damit der Kalender nur zeigt, was noch zu tun ist.
  */
-export function fristenToIcs(fristen: Frist[], baseUrl: string, now = new Date()): string {
+export function fristenToIcs(fristen: readonly KalenderTermin[], baseUrl: string, now = new Date()): string {
   const stamp = now
     .toISOString()
     .replace(/[-:]/g, "")

@@ -1,7 +1,7 @@
 import { runReadOnly } from "../../db/actor.ts";
 import { reportInternalError } from "../../errors.ts";
 import { type Firma, inFirma, pfadZu } from "../../firmen/kontext.ts";
-import { offeneFirmen } from "../../firmen/zugang.ts";
+import { firmenListe } from "../../firmen/zugang.ts";
 import type { Rolle } from "../../../lib/rollen.ts";
 import { rechteDerSitzung } from "../../rechte/sitzung.ts";
 import { mitSicht, type Sicht, sichtVon } from "../../rechte/sicht.ts";
@@ -33,7 +33,8 @@ export interface FirmaImUeberblick {
   nr: number;
   name: string;
   farbe: string | null;
-  rolle: Rolle;
+  /** null, wenn die Datenbank der Firma gerade nicht antwortet */
+  rolle: Rolle | null;
   /** Adresse ohne Schrägstrich am Ende */
   url: string;
   /** null, wenn sich die Zahlen gerade nicht lesen ließen */
@@ -65,8 +66,9 @@ async function zahlenLesen(sicht: Sicht): Promise<FirmenZahlen> {
   };
 }
 
-async function eineFirma({ role, ...firma }: Firma & { role: Rolle }, userId: string): Promise<FirmaImUeberblick> {
+async function eineFirma({ role, ...firma }: Firma & { role: Rolle | null }, userId: string): Promise<FirmaImUeberblick> {
   const kopf = { nr: firma.nr, name: firma.name, farbe: firma.farbe, rolle: role, url: pfadZu(firma) };
+  if (!role) return { ...kopf, zahlen: null };
   try {
     const zahlen = await inFirma(firma, async () => {
       const sicht = sichtVon({ role, ...(await rechteDerSitzung(userId, role, true)) });
@@ -81,5 +83,5 @@ async function eineFirma({ role, ...firma }: Firma & { role: Rolle }, userId: st
 }
 
 export async function firmenUeberblick(userId: string): Promise<FirmaImUeberblick[]> {
-  return Promise.all((await offeneFirmen(userId)).map((firma) => eineFirma(firma, userId)));
+  return Promise.all((await firmenListe(userId)).map((firma) => eineFirma(firma, userId)));
 }

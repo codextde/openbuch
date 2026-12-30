@@ -21,10 +21,15 @@ const UMZUG = [
   "openbuch_konto_links",
   "openbuch_vertraute_browser",
   "password_reset_links",
+  "openbuch_sicherheit",
+  "openbuch_push_schluessel",
 ] as const;
 
-/** Bleiben in der ersten Firma: die Personen und, als Protokoll, die eingelösten Links */
-const BLEIBT: readonly string[] = ["user", "password_reset_links"];
+/**
+ * Bleiben auch in der ersten Firma: die Personen, als Protokoll die Links (eingelöste zählen in der Zentrale vor der nächsten Firma,
+ * eigener-zugang.ts) und die Einstellungen zur Sicherheit, von denen eine je Firma gilt.
+ */
+const BLEIBT: readonly string[] = ["user", "password_reset_links", "openbuch_sicherheit"];
 
 const AKTEUR = "system:firmen";
 
@@ -33,12 +38,13 @@ const AKTEUR = "system:firmen";
  * solange sie noch an beiden Stellen stehen: Eine laufende App liest danach aus der Zentrale, und niemand ist zwischendurch abgemeldet.
  */
 export async function zugaengeAufteilen(haupt: postgres.Sql, zentrale: postgres.Sql, umschalten: () => Promise<void> = async () => undefined): Promise<void> {
-  const [aufgeteilt] = await zentrale`select 1 from openbuch_firmen where nr = ${HAUPT_NR}`;
+  const [aufgeteilt] = await zentrale<{ seit: Date }[]>`select angelegt_am as seit from openbuch_firmen where nr = ${HAUPT_NR}`;
   await haupt.begin(async (alt) => {
     await alt`select set_config('haben.actor', ${AKTEUR}, true)`;
-    if (!aufgeteilt) {
-      // Eine Anmeldung oder ein neues Passwort wartet, bis der Umzug fertig ist
-      await alt.unsafe(`lock table ${UMZUG.map((tabelle) => `"${tabelle}"`).join(", ")} in exclusive mode`);
+    if (aufgeteilt) await verlangeNichtsNeueres(alt, aufgeteilt.seit);
+    else {
+      // Eine Anmeldung, ein neues Passwort oder die nächste Bestellung wartet, bis der Umzug fertig ist
+      await alt.unsafe(`lock table ${[...UMZUG, "openbuch_firmen"].map((tabelle) => `"${tabelle}"`).join(", ")} in exclusive mode`);
       await zentrale.begin((neu) => umziehen(alt, neu));
       await umschalten();
     }
@@ -51,8 +57,7 @@ async function umziehen(alt: postgres.TransactionSql, neu: postgres.TransactionS
   // Weitere Inhaber gibt es sonst nur über eine Einladung; hier hatten sie ihre schon
   await neu`alter table "user" disable trigger user_weiterer_inhaber`;
   for (const tabelle of UMZUG) {
-    const offen = tabelle === "password_reset_links" ? alt`where redeemed_at is null and revoked_at is null` : alt``;
-    const [zeilen] = await alt<{ alle: string | null }[]>`select json_agg(t)::text as alle from ${alt(tabelle)} t ${offen}`;
+    const [zeilen] = await alt<{ alle: string | null }[]>`select json_agg(t)::text as alle from ${alt(tabelle)} t`;
     if (zeilen?.alle) await neu`insert into ${neu(tabelle)} select * from json_populate_recordset(null::${neu(tabelle)}, ${zeilen.alle}::text::json)`;
   }
   await neu`alter table "user" enable trigger user_weiterer_inhaber`;
@@ -70,7 +75,23 @@ async function umziehen(alt: postgres.TransactionSql, neu: postgres.TransactionS
     on conflict (id) do update set bis_seq = excluded.bis_seq`;
 }
 
+/**
+ * Nach dem Umzug schreibt niemand mehr Anmeldedaten in die erste Firma. Stehen dort trotzdem neuere, lief seitdem eine ältere Version
+ * mit ihr allein: Dann gelten womöglich die Passwörter hier, und nichts davon wird gelöscht.
+ */
+async function verlangeNichtsNeueres(alt: postgres.TransactionSql, seit: Date): Promise<void> {
+  const ab = alt`${seit.toISOString()}::timestamptz + interval '10 minutes'`;
+  const [neueres] = await alt`select 1 from account where updated_at > ${ab} union all select 1 from session where created_at > ${ab}
+    union all select 1 from passkey where created_at > ${ab} limit 1`;
+  if (neueres)
+    throw new Error(
+      "In der Datenbank der ersten Firma stehen neuere Zugänge als in der Zentrale: Nach dem Anlegen weiterer Firmen lief damit eine ältere Version von OpenBuch. Damit kein Passwort verloren geht, startet OpenBuch so nicht. Der Weg steht in docs/mehrere-firmen.md unter „Zurück zu einer älteren Version“.",
+    );
+}
+
 async function raeumen(alt: postgres.TransactionSql): Promise<void> {
+  // Mitteilungen auf Geräten laufen mit derselben Sitzung weiter, sie steht ab jetzt in der Zentrale
+  await alt`update openbuch_push_abos set zentrale_sitzung = session_id, session_id = null where session_id is not null`;
   const [rest] =
     await alt`select 1 from account union all select 1 from passkey union all select 1 from session union all select 1 from openbuch_firmen limit 1`;
   if (!rest) return;

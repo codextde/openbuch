@@ -14,11 +14,12 @@ import {
   STEUER_KONTO_NAMEN,
   DARLEHEN_KONTO_NAMEN,
   PRIVATENTNAHME,
-  periodRange,
   type Kontenrahmen,
+  type Zeitraum,
 } from "@haben/core";
-import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gte, inArray, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { kalendermonat } from "../../../lib/journal-auswahl.ts";
 import { db, schema } from "../../db/index.ts";
 import { buchungstext } from "../../rechte/sicht.ts";
 import { ownAccountName, ownAccountNames, refreshOwnAccountNames } from "../eigene-konten/index.ts";
@@ -227,53 +228,51 @@ export async function buchungenZumArchivbeleg(voucherId: string): Promise<Buchun
   return rows.map((r) => ({ id: r.id, date: r.date, reversal: r.reversesId !== null }));
 }
 
+/** Leistungsdatum der Rechnung bzw. des Belegs hinter einer Buchung (leistungsdatum() in @haben/core); null bei allen anderen */
+const LEISTUNG = sql<string | null>`case
+  when ${schema.journalEntries.sourceType} = 'invoice' then
+    (select coalesce(i.service_date, i.issue_date) from invoices i where i.id = ${schema.journalEntries.sourceId})
+  when ${schema.journalEntries.sourceType} in ('document', 'freigabe', 'belegzahlung') then
+    (select coalesce(d.service_to, d.service_from, d.document_date) from documents d where d.id = ${schema.journalEntries.sourceId}) end`;
+
 /** Buchungen eines Monats mit ihren Zeilen, nur lesend */
-export async function loadJournal(year: number, month: number) {
-  await refreshOwnAccountNames();
+export function loadJournal(year: number, month: number) {
   // Ein Monat im Kalender, wie ihn die Seite Buchungen wählt; unabhängig vom Wirtschaftsjahr
-  const { start, end } = periodRange({ year, month });
+  return loadJournalZeitraum(kalendermonat(year, month));
+}
+
+/** Buchungen eines Zeitraums, nach Buchungstag oder nach dem Leistungsdatum ihrer Rechnung bzw. ihres Belegs */
+export async function loadJournalZeitraum({ von, bis }: Zeitraum, nach: "buchung" | "leistung" = "buchung") {
+  await refreshOwnAccountNames();
+  const { journalEntries: e, journalLines: l } = schema;
+  const imZeitraum = nach === "leistung" ? sql`${LEISTUNG} between ${von} and ${bis}` : and(gte(e.date, von), lte(e.date, bis));
   const entries = await db
-    .select()
-    .from(schema.journalEntries)
-    .where(and(gte(schema.journalEntries.date, start), lt(schema.journalEntries.date, end)))
-    .orderBy(desc(schema.journalEntries.date), desc(schema.journalEntries.createdAt));
-  const lines = entries.length
-    ? await db
-        .select()
-        .from(schema.journalLines)
-        .where(
-          inArray(
-            schema.journalLines.entryId,
-            entries.map((e) => e.id),
-          ),
-        )
-        .orderBy(asc(schema.journalLines.credit), asc(schema.journalLines.account))
-    : [];
+    .select({ ...getTableColumns(e), leistung: LEISTUNG })
+    .from(e)
+    .where(imZeitraum)
+    .orderBy(desc(e.date), desc(e.createdAt));
+  const ids = db.select({ id: e.id }).from(e).where(imZeitraum);
+  const lines = entries.length ? await db.select().from(l).where(inArray(l.entryId, ids)).orderBy(asc(l.credit), asc(l.account)) : [];
+  const zeilenJe = new Map<string, typeof lines>();
+  for (const line of lines) {
+    const eigene = zeilenJe.get(line.entryId);
+    if (eigene) eigene.push(line);
+    else zeilenJe.set(line.entryId, [line]);
+  }
   // Stornierte Buchungen: Gegenbuchungen dürfen in einem anderen Monat stehen
-  const reversedIds = entries.length
-    ? new Set(
-        (
-          await db
-            .select({ id: schema.journalEntries.reversesId })
-            .from(schema.journalEntries)
-            .where(
-              inArray(
-                schema.journalEntries.reversesId,
-                entries.map((e) => e.id),
-              ),
-            )
-        ).map((r) => r.id),
-      )
-    : new Set<string | null>();
+  const reversedIds = new Set(
+    entries.length ? (await db.select({ id: e.reversesId }).from(e).where(inArray(e.reversesId, ids))).map((r) => r.id) : ([] as (string | null)[]),
+  );
   const [herkunft, geldkonten] = await Promise.all([herkunftVerweise(entries), loadGeldkontoNamen()]);
   return entries.map((entry) => {
-    const zeilen = lines.filter((l) => l.entryId === entry.id);
+    const zeilen = zeilenJe.get(entry.id) ?? [];
     return {
       id: entry.id,
       date: entry.date,
       description: buchungstext(entry.description),
       sourceType: entry.sourceType,
       sourceId: entry.sourceId,
+      leistung: entry.leistung,
       // Beleg oder Rechnung einer Verrechnung, Umsatz einer Bankzuordnung, Archivbeleg einer übernommenen Buchung
       ...herkunft(entry),
       reversal: entry.reversesId !== null,

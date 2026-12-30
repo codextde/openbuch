@@ -1,5 +1,5 @@
-import { pruefeGruppen } from "./env-gruppen.ts";
-import { OPENBUCH_VARIABLEN } from "./env-openbuch.ts";
+import { openbuchEinstellungen } from "./env-openbuch.ts";
+import { gruppenEnv, pruefeGruppen, SSO } from "./env-gruppen.ts";
 import { systemSmtpUrl, checkMailEnv, instanceMailEnv } from "./mail-env.ts";
 import { z } from "zod";
 import { parseOrigin } from "@haben/core";
@@ -41,7 +41,7 @@ const pflicht = (name: string, compose?: string) => ({
 });
 
 const apiAdresseOderLeer = z.union([z.literal(""), z.string().url()]).optional();
-const testAdresse = z.string().url().optional().meta({ intern: true });
+const testAdresse = z.string().url().optional().meta({ intern: true }); // Andere Anbieteradressen für nachgebaute Dienste in Tests
 const testAdresseOderLeer = apiAdresseOderLeer.meta({ intern: true });
 const leseHinweis = z.string().trim().max(500).optional();
 const schalter = z
@@ -50,7 +50,6 @@ const schalter = z
   .transform((value) => value === "true");
 const vorlagenGrenze = z.coerce.number().int().min(1).optional();
 
-const SSO = { OIDC_ONLY: "true" };
 export const SSO_PFLICHT = ["OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_GROUP_INHABER", "OIDC_GROUP_STEUERBERATUNG"] as const;
 
 // Die Metadaten beschreiben die Eingaben für das Betriebs-Manifest (scripts/betrieb/manifest.ts).
@@ -72,10 +71,7 @@ export const envSchema = z
       .regex(/^(?:https?:\/\/[A-Za-z0-9_:/.-]{1,92}|[A-Za-z0-9_:/-]{1,100})$/, "ein einzelner Claimname aus Buchstaben, Ziffern, _ : / - oder eine URL")
       .default("groups")
       .meta({ ebene: "instanz", benoetigt: SSO, description: "Name eines einzelnen Claims aus der UserInfo-Antwort, kein Pfad." }),
-    OIDC_GROUP_INHABER: z.string().optional().meta({ ebene: "instanz", benoetigt: SSO, description: "Gruppe mit Inhaberrechten." }),
-    OIDC_GROUP_STEUERBERATUNG: z.string().optional().meta({ ebene: "instanz", benoetigt: SSO, description: "Eigene Gruppe für den Lesezugang." }),
-    OIDC_GROUP_VERTRIEB: z.string().optional().meta({ ebene: "instanz", benoetigt: SSO, description: "Optionale Gruppe für Angebote und Rechnungsentwürfe." }),
-    OIDC_GROUP_RECHTE: z.string().optional().meta({ ebene: "instanz", benoetigt: SSO, description: "Für Mitarbeiter: firma-buero=buero,firma-lohn=lohn." }),
+    ...gruppenEnv,
     BETTER_AUTH_SECRET: z.string(pflicht("BETTER_AUTH_SECRET", "AUTH_SECRET")).min(32).meta({
       ebene: "auto",
       geheim: true,
@@ -223,7 +219,7 @@ export const envSchema = z
     ETSY_TOKEN_URL: testAdresse,
     ETSY_AUTH_URL: testAdresse,
     PAYPAL_API_URL: testAdresse,
-    ...OPENBUCH_VARIABLEN,
+    ...openbuchEinstellungen(testAdresse, schalter.meta({ intern: true })),
     EBAY_API_URL: testAdresse,
     EBAY_TOKEN_URL: testAdresse,
     EBAY_AUTH_URL: testAdresse,
@@ -268,6 +264,10 @@ export const envSchema = z
       description: "Anmelden, Lesen und Exportieren erlauben, fachliche Änderungen und Hintergrundjobs anhalten.",
     }),
     HABEN_READONLY_HINWEIS: leseHinweis.meta({ ebene: "instanz", description: "Zusatz zum Hinweis auf den Nur-Lese-Modus nach der Anmeldung." }),
+    HABEN_NUR_OEFFENTLICHE_ZIELE: schalter.meta({
+      ebene: "betreiber",
+      description: "Für gehostete Instanzen: ausgehende Verbindungen nur an öffentliche Adressen, nicht ins eigene Netz.",
+    }),
     HABEN_BETREIBER_DIR: z
       .string()
       .optional()

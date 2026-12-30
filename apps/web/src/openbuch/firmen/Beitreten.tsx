@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { useAction } from "../../lib/use-action.ts";
@@ -7,11 +8,25 @@ import { joinFirma } from "../../server/functions/firmen.ts";
 export function Beitreten({ token, name, abmelden, gesperrt }: { token: string; name: string | null; abmelden: () => Promise<void>; gesperrt: boolean }) {
   const annehmen = useServerFn(joinFirma);
   const { busy, notice, run } = useAction();
+  const [passwortNeu, setPasswortNeu] = useState<string | null>(null);
   const beitreten = () =>
     run(async () => {
-      const { url } = await annehmen({ data: token });
-      window.location.assign(url);
+      const antwort = await annehmen({ data: token });
+      if (antwort.url === null) setPasswortNeu(antwort.passwortNeu);
+      else window.location.assign(antwort.url);
     });
+  if (passwortNeu)
+    return (
+      <>
+        <p className="muted" role="status">
+          Das Passwort deines Zugangs kam einmal über einen Link. Damit in deine Firmen wirklich nur du hineinkommst, setz jetzt ein neues. Passkeys und zweite
+          Adresse werden dabei entfernt, du kannst sie danach wieder hinzufügen. Melde dich dann an und öffne die Einladung noch einmal, sie gilt weiter.
+        </p>
+        <a className="btn btn-primary" href={passwortNeu}>
+          Neues Passwort setzen
+        </a>
+      </>
+    );
   return (
     <>
       <p className="muted">

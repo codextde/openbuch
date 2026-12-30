@@ -15,12 +15,13 @@ import {
   freigabeAufgaben,
   fristAufgaben,
   mailAufgaben,
+  undeliveredAufgaben,
   mindestbestandAufgaben,
   ordneAufgaben,
   type Todo,
   vertragAufgaben,
 } from "../../components/UebersichtAufgaben.tsx";
-import { umsatzsteuerAufgaben, voranmeldungStand } from "../../components/uebersicht-umsatzsteuer.ts";
+import { sendetVoranmeldung, umsatzsteuerAufgaben, voranmeldungStand } from "../../components/uebersicht-umsatzsteuer.ts";
 import { BelegUploadBereich, BelegUploadErgebnis, BelegUploadKnoepfe } from "../../components/uebersicht/BelegSchnellupload.tsx";
 import { Geschaeftsentwicklung } from "../../components/uebersicht/Geschaeftsentwicklung.tsx";
 import { KontenKarte, ohneKonten } from "../../components/uebersicht/KontenKarte.tsx";
@@ -40,11 +41,14 @@ import { getZahlungshinweise } from "../../server/functions/beleg-zahlung.ts";
 import { getExpiringQuotes } from "../../server/functions/quotes.ts";
 import { getSicherheitsmeldungen } from "../../server/functions/sicherheitsmeldungen.ts";
 import { getLaufendeVoranmeldung, getOverviewCards } from "../../server/functions/uebersicht.ts";
+import { getFreiesGeld } from "../../server/functions/toepfe.ts";
 import { getOverview } from "../../server/functions/vat.ts";
 import { getErinnerungenAnzahl } from "../../server/functions/zahlungserinnerung.ts";
 import { Zahlungshinweise } from "../../components/Zahlungshinweise.tsx";
 import { einrichtungsAufgaben } from "../../lib/einrichtung.ts";
 import { offeneAfaText } from "../../lib/offene-afa.ts";
+import { AufgabenKarte } from "../../openbuch/aufgaben/AufgabenKarte.tsx";
+import { holeAufgabenKarte } from "../../server/functions/kontaktpflege.ts";
 import { Sicherheitsmeldungen } from "../../openbuch/zahlungen/Sicherheitsmeldungen.tsx";
 import { ermutigung, gruss } from "../../lib/begruessung.ts";
 import { useBereichAktiv } from "../../lib/use-bereich.ts";
@@ -53,22 +57,53 @@ import styles from "../../styles/uebersicht.css?url";
 
 export const Route = createFileRoute("/_app/")({
   loader: async () => {
-    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, austausch, laufend, zahlungshinweise, sicherheit] =
-      await Promise.all([
-        getOverview(),
-        getInvoiceSummary(),
-        getBackupStatus(),
-        getMindestbestandWarnung(),
-        getExpiringQuotes(),
-        getDauerbelegPreise(),
-        getOverviewCards(),
-        getErinnerungenAnzahl(),
-        getAustauschStand(),
-        getLaufendeVoranmeldung(),
-        getZahlungshinweise(),
-        getSicherheitsmeldungen(),
-      ]);
-    return { ...vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, austausch, laufend, zahlungshinweise, sicherheit };
+    const [
+      vat,
+      invoices,
+      backup,
+      mindestbestand,
+      angebote,
+      dauerbelegPreise,
+      karten,
+      erinnerungen,
+      austausch,
+      laufend,
+      zahlungshinweise,
+      aufgaben,
+      sicherheit,
+      frei,
+    ] = await Promise.all([
+      getOverview(),
+      getInvoiceSummary(),
+      getBackupStatus(),
+      getMindestbestandWarnung(),
+      getExpiringQuotes(),
+      getDauerbelegPreise(),
+      getOverviewCards(),
+      getErinnerungenAnzahl(),
+      getAustauschStand(),
+      getLaufendeVoranmeldung(),
+      getZahlungshinweise(),
+      holeAufgabenKarte({ data: { stand: "offen" } }),
+      getSicherheitsmeldungen(),
+      getFreiesGeld(),
+    ]);
+    return {
+      ...vat,
+      invoices,
+      backup,
+      mindestbestand,
+      angebote,
+      dauerbelegPreise,
+      karten,
+      erinnerungen,
+      austausch,
+      laufend,
+      zahlungshinweise,
+      aufgaben,
+      sicherheit,
+      frei,
+    };
   },
   head: () => ({ meta: [{ title: tabTitel("Übersicht") }], links: [diagramm, styles].map((href) => ({ rel: "stylesheet", href })) }),
   component: OverviewPage,
@@ -138,17 +173,19 @@ function bankAufgaben(data: UebersichtDaten): Todo[] {
 
 /**
  * Was in den Einstellungen fehlt: Firmendaten, ELSTER-Zertifikat und Backup. Ohne `elsterHinweise` (die Steuerberatung gibt
- * die Meldungen ab, #3248) fehlt die Aufgabe, ein Zertifikat zu hinterlegen; ein hinterlegtes meldet weiter seinen Ablauf
+ * die Meldungen ab, #3248) fehlt die Aufgabe, ein Zertifikat zu hinterlegen; ein hinterlegtes meldet weiter seinen Ablauf.
+ * Kleinunternehmer brauchen beides erst, wenn sie eine Voranmeldung senden (`sendetVoranmeldung`)
  */
 function einstellungsAufgaben(data: UebersichtDaten, backup: Awaited<ReturnType<typeof getBackupStatus>>, elsterHinweise: boolean): Todo[] {
   const todos: Todo[] = [];
   const certificateDays = data.certificate?.validUntil ? daysUntil(data.certificate.validUntil) : null;
-  if (data.companyIssues.length > 0 && !data.kleinunternehmer) {
+  const meldet = sendetVoranmeldung(data);
+  if (data.companyIssues.length > 0 && meldet) {
     const detail = data.companyIssues.join(" ");
     todos.push({ title: "Firmendaten vervollständigen", detail, action: "Ergänzen", tone: "warn", to: "/einstellungen", bereich: "firma" });
   }
   if (!data.certificate) {
-    if (!data.kleinunternehmer && elsterHinweise)
+    if (meldet && elsterHinweise)
       todos.push({
         title: "ELSTER-Zertifikat hinterlegen",
         detail: "Die .pfx-Datei aus Mein ELSTER wird zum Senden gebraucht",
@@ -232,6 +269,7 @@ function OverviewPage() {
     ...umsatzsteuerAufgaben(data, stand),
     ...mindestbestandAufgaben(data.mindestbestand),
     ...mailAufgaben(data.invoices.failedMails),
+    ...undeliveredAufgaben(data.invoices.undelivered),
     ...(angebote ? angebotAufgaben(data.angebote) : []),
     ...vertragAufgaben(data.vertragsfristen),
     ...dauerbelegAufgaben(data.dauerbelegPreise),
@@ -282,7 +320,10 @@ function OverviewPage() {
   const inhalt: KartenInhalt = {
     geschaeftsentwicklung: leer ? null : <Geschaeftsentwicklung gespeichert={data.karten.find(({ id }) => id === "geschaeftsentwicklung")?.ansicht ?? "bwa"} />,
     kennzahlen: leer ? null : <UebersichtKennzahlen data={data} stand={stand} mitKonto={!kontenSichtbar} />,
-    konten: ohneKonten(data.invoices) ? null : <KontenKarte bank={data.invoices.bank} kasse={data.invoices.kasse} abrufbar={data.invoices.abrufbar} />,
+    aufgaben: <AufgabenKarte stand={data.aufgaben} />,
+    konten: ohneKonten(data.invoices) ? null : (
+      <KontenKarte bank={data.invoices.bank} kasse={data.invoices.kasse} abrufbar={data.invoices.abrufbar} frei={data.frei} />
+    ),
     arbeit: nichtsOffen(data.invoices.arbeit, angebote) ? null : <OffeneArbeitKarte arbeit={data.invoices.arbeit} angebote={angebote} mahnwesen={mahnwesen} />,
     voranmeldungen: vatRequired || data.recent.length > 0 ? <LetzteVoranmeldungen data={data} elsterHinweise={elsterHinweise} laufend={data.laufend} /> : null,
     rechnungen: <LetzteRechnungen recent={data.invoices.recent} schreiben={schreiben} />,
@@ -323,9 +364,9 @@ function OverviewPage() {
 
       <BelegUploadErgebnis />
 
-      <Sicherheitsmeldungen meldungen={data.sicherheit} />
+      <Sicherheitsmeldungen {...data.sicherheit} />
 
-      {data.mode === "simuliert" && vatRequired && elsterHinweise && <EricHinweis />}
+      {data.mode === "simuliert" && (vatRequired || (data.kleinunternehmer && sendetVoranmeldung(data))) && elsterHinweise && <EricHinweis />}
 
       {data.kleinunternehmerStand && <KleinunternehmerHinweise stand={data.kleinunternehmerStand} />}
 

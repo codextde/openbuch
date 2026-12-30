@@ -60,7 +60,7 @@ async function pruefen(): Promise<number> {
 // let: Der Exit-Code steht erst nach den Prüfungen fest und gilt nach dem Schließen der Datenbank
 let code = 1;
 try {
-  code = await jedeFirmaDesBefehls(pruefen);
+  code = await jedeFirmaDesBefehls(pruefen, { archivierteDuerfenFehlen: true });
 } finally {
   await closeDatabase();
 }

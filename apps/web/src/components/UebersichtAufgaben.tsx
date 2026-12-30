@@ -66,7 +66,11 @@ export function mindestbestandAufgaben(w: Unterschreitung | null): Todo[] {
   ];
 }
 
-type UebersichtFrist = { titel: string; datum: string; link: string };
+/** `grund` tragen nur Voranmeldungen eines Kleinunternehmers, der selbst Steuer schuldet (`Frist`) */
+type UebersichtFrist = { titel: string; datum: string; link: string; grund?: string };
+
+/** Warum ein Kleinunternehmer eine Voranmeldung unter „Zu erledigen“ hat; ausführlich steht es an der Frist und auf ihrer Seite */
+export const WEGEN_EIGENER_STEUER = ", nötig wegen selbst geschuldeter Umsatzsteuer";
 
 /** Freigaben zum Kontoabruf kommen schon vor ihrem Ablauf mit den überfälligen Fristen (`ueberfaelligeFristen`) */
 const laeuftNoch = (frist: UebersichtFrist) => daysUntil(frist.datum) >= 0;
@@ -86,7 +90,7 @@ export function fristAufgaben(alle: UebersichtFrist[], weitere: boolean): Todo[]
       {
         ...gemeinsam,
         title: aelteste.titel,
-        detail: `Überfällig ${relativeDays(daysUntil(aelteste.datum))} (${formatLongDate(aelteste.datum)})`,
+        detail: `Überfällig ${relativeDays(daysUntil(aelteste.datum))} (${formatLongDate(aelteste.datum)})${aelteste.grund ? WEGEN_EIGENER_STEUER : ""}`,
         action: "Öffnen",
         href: aelteste.link,
       },
@@ -120,6 +124,23 @@ export function mailAufgaben(mails: UnsentMail[]): Todo[] {
       ? `Versand ${m.kind === "angebot" ? "des Angebots" : "der Rechnung"} ${m.number} ungeklärt`
       : `${m.kind === "angebot" ? "Angebot" : "Rechnung"} ${m.number} nicht gesendet`,
     detail: `Geplant für ${m.label} an ${m.customer}: ${m.note}`,
+    action: "Öffnen",
+    tone: "warn",
+    to: m.kind === "angebot" ? "/angebote/$id" : "/rechnungen/$id",
+    beleg: m.id,
+  }));
+}
+
+const UNDELIVERED_TITLE = { rechnung: "Rechnung", mahnung: "Mahnung zu", ratenzahlung: "Ratenzahlung zu", angebot: "Angebot" };
+
+/** Mails, die laut Zustellbericht nicht ankamen (#4222) */
+export function undeliveredAufgaben(
+  mails: (Pick<UnsentMail, "kind" | "id" | "number"> & { mail: keyof typeof UNDELIVERED_TITLE; recipients: string[]; reportedAt: Date })[],
+): Todo[] {
+  return mails.map((m) => ({
+    id: `undelivered-${m.mail}-${m.id}`,
+    title: `${UNDELIVERED_TITLE[m.mail]} ${m.number} nicht zugestellt`,
+    detail: `Nicht erreicht: ${m.recipients.join(", ")}, Zustellbericht vom ${formatDate(m.reportedAt)}`,
     action: "Öffnen",
     tone: "warn",
     to: m.kind === "angebot" ? "/angebote/$id" : "/rechnungen/$id",
@@ -219,15 +240,16 @@ export function belegeAufgaben(offen: number): Todo[] {
   ];
 }
 
-/** Vorbereitete Zahlungserinnerungen (#4064): Sie gehen erst nach der Freigabe hinaus */
-export function erinnerungsAufgaben({ bereit, nichtGesendet }: { bereit: number; nichtGesendet: number }): Todo[] {
+/** Vorbereitete Mahnungen (#4064): Sie gehen erst nach der Freigabe hinaus; `mahnungen`: Es sind nicht nur Zahlungserinnerungen */
+export function erinnerungsAufgaben({ bereit, nichtGesendet, mahnungen = false }: { bereit: number; nichtGesendet: number; mahnungen?: boolean }): Todo[] {
+  const wort = mahnungen ? "Mahnung" : "Zahlungserinnerung";
   const anzahl = bereit || nichtGesendet;
   if (anzahl === 0) return [];
   const gescheitert = `${nichtGesendet} nicht gesendet, der Versand ist gescheitert`;
   return [
     {
       id: "zahlungserinnerungen",
-      title: `${anzahl} ${anzahl === 1 ? "Zahlungserinnerung" : "Zahlungserinnerungen"} ${bereit > 0 ? "freigeben" : "nicht gesendet"}`,
+      title: `${anzahl} ${anzahl === 1 ? wort : `${wort}en`} ${bereit > 0 ? "freigeben" : "nicht gesendet"}`,
       detail: bereit > 0 ? (nichtGesendet > 0 ? gescheitert : "Vorbereitet, noch nicht gesendet") : "Der Versand ist gescheitert",
       action: "Ansehen",
       tone: nichtGesendet > 0 ? "warn" : "info",

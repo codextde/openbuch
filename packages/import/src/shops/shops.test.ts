@@ -58,7 +58,12 @@ describe.each(beide)("Bestellungen aus %s", (_name, client) => {
   it("nennt je Erstattung die Beträge nach Satz, ohne Angabe nur bei einem einzigen Satz", async () => {
     const mitPosition = bestellung({ erstattungen: [{ id: 5, am: "2026-12-05T10:00:00Z", brutto: 1999, grund: "Defekt", positionen: [0] }] });
     const nurBetrag = bestellung({ id: 1002, nummer: "1002", erstattungen: [{ id: 6, am: "2026-12-05T10:00:00Z", brutto: 500 }] });
-    const einSatz = bestellung({ id: 1003, nummer: "1003", positionen: [{ name: "Tasse", brutto: 1490, satz: 19 }], erstattungen: [{ id: 7, am: "2026-12-05T10:00:00Z", brutto: 500 }] });
+    const einSatz = bestellung({
+      id: 1003,
+      nummer: "1003",
+      positionen: [{ name: "Tasse", brutto: 1490, satz: 19 }],
+      erstattungen: [{ id: 7, am: "2026-12-05T10:00:00Z", brutto: 500 }],
+    });
     const [a, b, c] = await alle(client({ bestellungen: [mitPosition, nurBetrag, einSatz] }));
     expect(a!.erstattungen).toEqual([{ id: "5", datum: "2026-12-05", brutto: 1999, grund: "Defekt", teile: [{ satz: 700, brutto: 1999 }] }]);
     expect(b!.erstattungen[0]!.teile).toBeNull();
@@ -72,7 +77,9 @@ describe.each(beide)("Bestellungen aus %s", (_name, client) => {
   });
 
   it("unterscheidet unbezahlte und stornierte Bestellungen", async () => {
-    const [offen, storniert] = await alle(client({ bestellungen: [bestellung({ bezahlt: undefined, verschickt: undefined }), bestellung({ id: 1002, storniert: true })] }));
+    const [offen, storniert] = await alle(
+      client({ bestellungen: [bestellung({ bezahlt: undefined, verschickt: undefined }), bestellung({ id: 1002, storniert: true })] }),
+    );
     expect(offen!.bezahltAm).toBeNull();
     expect(storniert!.storniert).toBe(true);
   });
@@ -80,7 +87,9 @@ describe.each(beide)("Bestellungen aus %s", (_name, client) => {
 
 describe("Abruf", () => {
   it("holt bei WooCommerce Seite für Seite, auch wenn eine ganze Seite in derselben Sekunde geändert wurde", async () => {
-    const bestellungen = Array.from({ length: 120 }, (_, i) => bestellung({ id: 2000 + i, nummer: String(2000 + i), geaendert: i < 70 ? "2026-12-03T09:00:00Z" : "2026-12-04T09:00:00Z" }));
+    const bestellungen = Array.from({ length: 120 }, (_, i) =>
+      bestellung({ id: 2000 + i, nummer: String(2000 + i), geaendert: i < 70 ? "2026-12-03T09:00:00Z" : "2026-12-04T09:00:00Z" }),
+    );
     const client = woo({ bestellungen });
     const erste = await client.seite("2026-12-03T09:00:00.000Z");
     expect(erste).toMatchObject({ weitere: true, bis: "2026-12-04T09:00:00Z" });
@@ -91,7 +100,9 @@ describe("Abruf", () => {
 
   it("prüft den Zugang und nennt fehlende Rechte", async () => {
     await expect(woo({ bestellungen: [] }).pruefen()).resolves.toMatchObject({ name: "Testshop" });
-    await expect(woo({ bestellungen: [] }, { schluessel: "ck_falsch", geheimnis }).pruefen()).rejects.toThrow("Der Shop lehnt den Zugang ab: Sie dürfen diese Ressource nicht einsehen.");
+    await expect(woo({ bestellungen: [] }, { schluessel: "ck_falsch", geheimnis }).pruefen()).rejects.toThrow(
+      "Der Shop lehnt den Zugang ab: Sie dürfen diese Ressource nicht einsehen.",
+    );
     await expect(shopify({ bestellungen: [], rechte: ["read_products"] }).pruefen()).rejects.toThrow("read_orders");
     await expect(shopify({ bestellungen: [] }).pruefen()).resolves.toMatchObject({ hinweise: [expect.stringContaining("60 Tage")] });
   });
@@ -106,7 +117,10 @@ describe("Abruf", () => {
   });
 
   it("wiederholt bei Überlast, folgt keiner Weiterleitung und begrenzt die Antwort", async () => {
-    const antworten = [new Response("", { status: 429, headers: { "retry-after": "1" } }), new Response("", { status: 302, headers: { location: "http://169.254.169.254/" } })];
+    const antworten = [
+      new Response("", { status: 429, headers: { "retry-after": "1" } }),
+      new Response("", { status: 302, headers: { location: "http://169.254.169.254/" } }),
+    ];
     const pausen: number[] = [];
     const json = shopHttp({ fetch: (async () => antworten.shift()!) as unknown as typeof fetch, sleep: async (ms) => void pausen.push(ms) });
     const { z } = await import("zod");

@@ -34,7 +34,8 @@ const entschluesseln = (text: string): string =>
     return punkt <= 0x10ffff ? String.fromCodePoint(punkt) : ganz;
   });
 
-const alsListe = (wert: unknown): Record<string, unknown>[] => (Array.isArray(wert) ? wert : wert === undefined || wert === "" ? [] : [wert]) as Record<string, unknown>[];
+const alsListe = (wert: unknown): Record<string, unknown>[] =>
+  (Array.isArray(wert) ? wert : wert === undefined || wert === "" ? [] : [wert]) as Record<string, unknown>[];
 const alsText = (wert: unknown): string => (typeof wert === "string" ? entschluesseln(wert).trim() : "");
 
 /** Letzter Teil des Pfads, entschlüsselt; null bei Ordnernamen, die keine Datei dieses Ordners sein können */
@@ -89,7 +90,12 @@ export function webdavQuelle({ adresse, benutzer, passwort, ziel }: DavZugang, h
   const authorization = `Basic ${Buffer.from(`${benutzer}:${passwort}`).toString("base64")}`;
   const zu = (...teile: string[]) => adresse + teile.map(encodeURIComponent).join("/");
 
-  async function anfrage(method: string, url: string, init: { headers?: Record<string, string>; body?: string } = {}, erlaubt: readonly number[] = []): Promise<Response> {
+  async function anfrage(
+    method: string,
+    url: string,
+    init: { headers?: Record<string, string>; body?: string } = {},
+    erlaubt: readonly number[] = [],
+  ): Promise<Response> {
     const headers = { authorization, "user-agent": "OpenBuch", ...init.headers };
     const response = await holen(url, { ...init, method, headers, redirect: "manual", signal: AbortSignal.timeout(FRIST_MS) }).catch((error: unknown) => {
       if (error instanceof OrdnerError) throw error;
@@ -97,7 +103,8 @@ export function webdavQuelle({ adresse, benutzer, passwort, ziel }: DavZugang, h
     });
     if (response.ok || erlaubt.includes(response.status)) return response;
     await response.body?.cancel().catch(() => {});
-    if (response.status >= 300 && response.status < 400) throw new OrdnerError("Der WebDAV-Server leitet auf eine andere Adresse weiter. Trag die Zieladresse ein.");
+    if (response.status >= 300 && response.status < 400)
+      throw new OrdnerError("Der WebDAV-Server leitet auf eine andere Adresse weiter. Trag die Zieladresse ein.");
     throw new OrdnerError(STATUS[response.status] ?? `Der WebDAV-Server antwortet mit HTTP ${response.status}.`);
   }
 

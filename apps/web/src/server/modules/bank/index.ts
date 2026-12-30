@@ -36,6 +36,8 @@ export { auszugabrufSetzen, auszugsmonateOhne, type Bankzugang, bankzugangLaden 
 export { eigenenZugangAnlegen, eigenenZugangLoeschen, eigenerZugangSchema } from "./fints-eigener.ts";
 export { fintsConfigured } from "./fints-produkt.ts";
 export { listVividConnections, removeVividConnection, vividVerbinden, vividVerbindenSchema } from "./vivid.ts";
+export { eigeneUmbuchungen } from "./openbuch/eigene-umbuchungen.ts";
+export { lohnabgabenUmsatz, lohnUmsatz } from "./openbuch/lohn-umsaetze.ts";
 export { runDueVividSyncs, setVividClientFactory, vividAbrufen } from "./vivid-abruf.ts";
 export {
   type FintsSchritt,
@@ -45,6 +47,7 @@ export {
   vorgangOffen as fintsVorgangOffen,
   vorgangVerwerfen as fintsVerwerfen,
 } from "./fints-vorgang.ts";
+export { assertVerbunden } from "./openbuch/fints-holen.ts";
 export { pinFragen as fintsPinFragen } from "./fints-pin.ts";
 export { einzelnerAbruf as einzelnerBankabruf } from "./abruf-sperre.ts";
 export { auftragsartenJeKonto, pinAbgelehnt, type Zahlungszugang, zahlungszugang, umsaetzeBis } from "./zahlungszugang.ts";
@@ -108,6 +111,7 @@ export { ausbuchbarerRest } from "./ausbuchbarer-rest.ts";
 export { allocateFeesToDocument, feesSchema } from "./sammelzuordnung.ts";
 export { allocatePaymentWithFee, zahlungMitGebuehrSchema } from "./zahlung-gebuehr.ts";
 export { documentBankAllocations } from "./document-allocations.ts";
+export { umsatzDatei } from "./umsatz-datei.ts";
 export { kontoDesUmsatzes, umsatzauswahl } from "./umsatzauswahl.ts";
 export { postenJeAufruf } from "./posten-je-aufruf.ts";
 export { offeneUmsaetze } from "./offene-umsaetze.ts";
@@ -164,13 +168,12 @@ export {
   type LohnTransferInput,
   type LohnZahlung,
 } from "./lohn-transfers.ts";
-export { auftraggeber, newId, schreibeUeberweisungsdatei, ueberweisungsdatei, ueberweisungsdateiFesthalten } from "./sepa-datei.ts";
+export { abweichungen, auftraggeber, newId, schreibeUeberweisungsdatei, ueberweisungsdatei, ueberweisungsdateiFesthalten, type Zahlung } from "./sepa-datei.ts";
 export {
   assertZieleGelten,
   belegpositionenSpeichern,
   belegzahlungenPlanen,
   createSepaTransfer,
-  type GeplanteBelegzahlung,
   documentSepaTransfers,
   listSepaTransfers,
   sepaTransferFile,
@@ -178,6 +181,7 @@ export {
   type SepaTransferInput,
   type TransferCandidate,
 } from "./sepa-transfers.ts";
+export { type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/belegzahlung.ts";
 export { belegGirocode, belegGirocodeFuer, type BelegGirocode, type GirocodeVariante } from "./beleg-girocode.ts";
 export {
   cashInvoiceCandidates,
@@ -300,9 +304,10 @@ export { abgerufeneZeitraeume } from "./abgerufene-zeitraeume.ts";
 export { freigabenBis, type StockenderAbruf, stockendeAbrufe } from "./abruf-stockt.ts";
 export { abrufbaresKonto, keineExterneQuelle, keineExterneQuelleFuerAbruf } from "./abruf-bindung.ts";
 export { runExistingDuplicateCheck } from "./duplicate-scan.ts";
-export { gezahlteSteuern, letzteVorauszahlungen } from "./gezahlte-steuern.ts";
+export { gezahlteSteuern, gezahltJeTermin, letzteVorauszahlungen } from "./gezahlte-steuern.ts";
 
 export { kontoStandAm } from "./kontostand.ts";
+export { ladeAbruftakt, speichereAbruftakt } from "./openbuch/abruftakt.ts";
 export { insertAllocation } from "./settlement-store.ts";
 // Erweiterungen von OpenBuch
 export { mitPostenauswahl, type Postentreffer, suchePosten } from "./posten-suche.ts";
@@ -315,7 +320,14 @@ export { ausZurueckgenommenem, importZuruecknehmenSchema, listDateiImporte, nimm
 export { ausblendenSchema, blendeAus, blendeEin, buchhaltungAb, buchhaltungAbSchema, einblendenSchema, setzeBuchhaltungAb } from "./ausblenden.ts";
 export { ausgeblendeteUmsaetze, type AusgeblendeteGruppe, ausgeblendetSumme } from "./ausgeblendet-lesen.ts";
 export { regelAngebot, regelVorgabe } from "./regel-vorgabe.ts";
-export { barBezahlbareBelege, belegzahlungSchema, belegzahlungZurKassenzeile, erfasseBelegzahlung, storniereBelegzahlung } from "./beleg-bezahlen.ts";
+export {
+  barBezahlbareBelege,
+  type BelegzahlungInput,
+  belegzahlungSchema,
+  belegzahlungZurKassenzeile,
+  erfasseBelegzahlung,
+  storniereBelegzahlung,
+} from "./beleg-bezahlen.ts";
 export { setzeAbbuchung, setzeZahlungsangaben, uebernimmAbbuchung, zahlungsangabenSchema } from "./zahlungsangaben.ts";
 export { abbuchungstage, type SpaetereZahlung, zahlungshinweise, type Zahlungshinweise, type Zahlungsweg, zahlungswegAmBeleg } from "./zahlungsweg.ts";
 export { transferCandidates } from "./ueberweisbar.ts";
@@ -327,6 +339,32 @@ export { letzteTagesdifferenz, tagesUebersicht, tageseinnahmeZuZeilen } from "./
 export { kartenUnterwegs, offeneKartenzahlungen } from "./kartenzahlungen-lesen.ts";
 export { type Kartenauszahlung, kartenauszahlungSchema, kartenauszahlungZu, ordneKartenauszahlungZu } from "./kartenzahlungen.ts";
 export { privatOffen, privatZahlen, privatZahlungSchema, PRIVATES_KONTO } from "./openbuch/privat-zahlung.ts";
+export { bucheGebuehrenbelegIn, offeneGebuehren } from "./openbuch/gebuehrenbeleg.ts";
+export {
+  holeQontoUmsaetze,
+  qontoClients,
+  qontoClientVon,
+  type QontoEingabe,
+  qontoSchema,
+  type QontoVerbindung,
+  qontoVerbindung,
+  speichereQonto,
+  trenneQonto,
+  umsatzZuQonto,
+} from "./openbuch/qonto.ts";
+export { einzelnerAbruf } from "./abruf-sperre.ts";
 export { andereAbbuchung } from "./openbuch/dauerbeleg-abweichung.ts";
 export { zahlungsangabenUebernehmen } from "./openbuch/zahlungsangaben-uebernehmen.ts";
+export {
+  bankwechselBrief,
+  bankwechselSchema,
+  bankwechselStand,
+  bankwechselZuruecknehmen,
+  bankWechseln,
+  einzahlungsCode,
+  einzahlungSchema,
+  partnerErledigt,
+  partnerErledigtSchema,
+  summeSetzen,
+} from "./bankwechsel.ts";
 export { fintsZielGeaendert } from "./openbuch/fints-ziel.ts";

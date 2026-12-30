@@ -4,6 +4,7 @@ import type { ActionMenuItem } from "../../components/MoreActionsMenu.tsx";
 import { alsVorlageAnlegenMoeglich } from "../../lib/belegliste.ts";
 import { useBereichAktiv } from "../../lib/use-bereich.ts";
 import type { getDocumentDetail } from "../../server/functions/documents.ts";
+import { Belegpflege } from "../verlauf/Belegpflege.tsx";
 import { useBelegdateien } from "./Belegdateien.tsx";
 import { ERechnungPruefung, KorrekturStand } from "./ERechnungPruefung.tsx";
 import { useKorrektur } from "./Korrektur.tsx";
@@ -51,6 +52,7 @@ export function useBelegErweiterung(
       <>
         <ERechnungPruefung data={data} {...seite} korrektur={korrektur} />
         {dateien.karte}
+        <Belegpflege bezug={{ art: "beleg", id: doc.id }} titel={`Beleg ${[doc.supplierName, doc.invoiceNumber].filter(Boolean).join(" ")}`} />
       </>
     ),
   };

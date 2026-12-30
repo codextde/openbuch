@@ -3,6 +3,8 @@
 .rueckfrage:last-child { padding-bottom: 0; }
 .rueckfrage-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; min-width: 0; }
 .rueckfragen-panel { gap: 8px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+/* Mit dieser Zeile darüber passt das Panel „Zuordnung“ sonst erst ab 950 px Höhe ins Fenster */
+.tx-handeln:has(> .rueckfragen-panel) + .tx-miniatur { min-height: 172px; }
 .rueckfrage-titel { margin: 0; font-size: 16px; }
 .rueckfrage-faden { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .rueckfrage-faden p { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; max-width: 72ch; }
@@ -166,30 +168,12 @@
   .empfaenger-neu { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* E-Rechnung lesbar neben dem Beleg und ihre Prüfung */
-.e-rechnung, .e-rechnung-pruefung { overflow-wrap: anywhere; }
+/* Prüfung einer E-Rechnung am Beleg */
+.e-rechnung-pruefung { overflow-wrap: anywhere; }
 .e-rechnung-pruefung .banner-aktion { flex-wrap: wrap; }
 .e-rechnung-pruefung .banner-aktion > span { flex-basis: 220px; }
-.e-rechnung h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 500; }
-.e-rechnung p, .e-rechnung-befunde p { margin: 4px 0 0; }
-.e-rechnung-hinweis { white-space: pre-line; }
-.e-rechnung-parteien { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px 24px; }
-.e-rechnung-angaben, .e-rechnung-summen { margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
-.e-rechnung-angaben > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; }
-.e-rechnung-angaben dt { color: var(--muted); }
-.e-rechnung-angaben dd { margin: 0; white-space: pre-line; }
-.e-rechnung-summen { border-top: 1px solid var(--line); padding-top: 12px; }
-.e-rechnung-summen > div { display: flex; justify-content: space-between; gap: 16px; }
-.e-rechnung-summen dt { color: var(--muted); }
-.e-rechnung-summen dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.e-rechnung-summe-stark :is(dt, dd) { color: var(--ink); font-weight: 600; }
-.e-rechnung-positionen, .e-rechnung-anhaenge, .e-rechnung-befunde { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.e-rechnung-positionen { font-size: 14px; }
-.e-rechnung-positionen > li { padding: 8px 0; border-top: 1px solid var(--line-soft); }
-.e-rechnung-position { display: flex; justify-content: space-between; gap: 16px; }
-.e-rechnung-position .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.e-rechnung-anhaenge { gap: 8px; font-size: 14px; }
-.e-rechnung-befunde { gap: 16px; font-size: 14px; }
+.e-rechnung-befunde p { margin: 4px 0 0; }
+.e-rechnung-befunde { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; font-size: 14px; }
 .e-rechnung-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 
 /* Dateien an einer Buchung von Hand */
@@ -286,6 +270,11 @@
   .artikel-zeile > .artikel-aktionen { grid-column: 3; grid-row: 1; }
 }
 
+/* Mahnplan: je Stufe ein Rahmen, in den Einstellungen und im Dialog am Kunden */
+.mahnplan { gap: 16px; }
+.mahnplan-stufe { min-width: 0; margin: 0; padding: 8px 16px 16px; border: 1px solid var(--line); border-radius: var(--control-radius); }
+.mahnplan-stufe > legend { padding: 0 8px; margin-left: -8px; font-weight: 600; }
+@media (max-width: 640px) { .mahnplan-stufe { padding-inline: 12px; } }
 /* Einstellungen › Erweiterungen (openbuch/erweiterungen): je Zeile Name und Zweck, rechts die Einrichtung, darunter die Verbindungen */
 .erweiterungen ul { list-style: none; margin: 0; padding: 0; }
 .erweiterung { padding: 12px 0; border-top: 1px solid var(--line-soft); }

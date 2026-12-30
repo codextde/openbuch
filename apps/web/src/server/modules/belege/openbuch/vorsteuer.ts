@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { withActor } from "../../../db/actor.ts";
 import { schema, type Tx } from "../../../db/index.ts";
 import { belegAngaben, type Vorsteueranteile } from "../../../db/openbuch/belege.ts";
-import { loadCompany } from "../../stammdaten/index.ts";
+import { firmaDesBelegs, loadCompany } from "../../stammdaten/index.ts";
 import { betriebeDerPositionen } from "../beleg-betriebe.ts";
 import { lockOpen } from "../beleg-speichern.ts";
 import type { Document } from "../documents.ts";
@@ -75,7 +75,7 @@ export async function vorsteuerVorherUebernehmen(tx: Tx, vonId: string, nachId: 
 export async function geerbteAnteile(tx: Tx, alt: Document, positionen: readonly Belegposition[]): Promise<Vorsteueranteile & { abweichend: boolean }> {
   const vorher = await vorherVon(tx, alt.id);
   if (vorher && alt.vorsteuerAnteil === 0) return { ...vorher, abweichend: vorher.beleg !== null || vorher.saetze.length > 0 };
-  const company = await loadCompany(tx);
+  const company = await firmaDesBelegs(tx, await loadCompany(tx), alt);
   const betriebe = await betriebeDerPositionen(tx, positionen, company);
   const betraege = await betraegeVon(tx, alt.id);
   // Der Abzug kommt dann von den Betrieben der Positionen, ein Anteil am Beleg sperrte das Buchen

@@ -1,6 +1,7 @@
 import { type ComponentProps, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { FirmenPfad } from "../openbuch/firmen/pfad-kontext.ts";
 import { NewTabLink } from "./NewTabLink.tsx";
 
 /** Der Link als HTML; den Text gibt createElement als Kind mit, nicht als Eigenschaft */
@@ -19,5 +20,14 @@ describe("NewTabLink: Link in einen neuen Tab (DESIGN.md, Barrierefreiheit)", ()
     expect(html({ href: "/api/x", "aria-label": "PDF der Abfrage vom 01.12.2026" }, "PDF")).toContain(
       'aria-label="PDF der Abfrage vom 01.12.2026 (öffnet in neuem Tab)"',
     );
+  });
+
+  it("nennt mit mehreren Firmen die eigene, denn der neue Tab erfährt sie sonst nicht", () => {
+    const ziele = ["/belege/7", "/f/andere/belege", "/firmen", "https://haben.app/", "//fremd.example/"];
+    const adressen = ziele.map((href) => {
+      const link = createElement(NewTabLink, { href } as ComponentProps<typeof NewTabLink>, "Auf");
+      return /href="([^"]*)"/.exec(renderToStaticMarkup(createElement(FirmenPfad, { value: "/f/werkstatt" }, link)))?.[1];
+    });
+    expect(adressen).toEqual(["/f/werkstatt/belege/7", ...ziele.slice(1)]);
   });
 });

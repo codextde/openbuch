@@ -24,6 +24,7 @@ import { sepaAbgaben } from "../../db/openbuch/lohn-zahlungen.ts";
 import { ueberweisungPosten } from "../../db/openbuch/zahlungen.ts";
 import { lockContacts, loadCompany } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
+import { type Belegauswahl, type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/belegzahlung.ts";
 import { auftraggeber, firmenanschrift, newId, schreibeUeberweisungsdatei } from "./sepa-datei.ts";
 import { documentPayments } from "./settled-amounts.ts";
 import { documentPayees, ibanDecisions, ibanQuellen, type DocumentPayee } from "./document-payees.ts";
@@ -96,14 +97,14 @@ function payeeAccount(
   const konto = ibanSource === "kontakt" ? payee?.bankverbindungen.find((b) => compactIban(b.iban) === iban) : undefined;
   const problem = !isValidIban(iban)
     ? `IBAN ${iban} ist ungültig (${ibanSource === "kontakt" ? "Kontakt" : "E-Rechnung"})`
-    : sepaZielProblem({ iban, bic: konto?.bic }, anschrift);
+    : (sepaZielProblem({ iban, bic: konto?.bic }, anschrift) ?? (konto?.ausZahlung ? IBAN_UNGEPRUEFT : null));
   return {
     iban,
     ibanSource,
     problem,
     warning: entscheidungsHinweis(geltend, konto),
     ibanDecisionNeeded: false,
-    problemImKontakt: ibanSource === "kontakt" && !isValidIban(iban),
+    problemImKontakt: ibanSource === "kontakt" && (!isValidIban(iban) || konto?.ausZahlung === true),
     ...(konto ? { konto } : {}),
   };
 }
@@ -208,7 +209,14 @@ export const sepaTransferSchema = z.object({
   bankAccountId: z.uuid(),
   executionDate: z.iso.date(),
   items: z
-    .array(z.object({ documentId: z.uuid(), skonto: z.boolean().default(false) }))
+    .array(
+      z.object({
+        documentId: z.uuid(),
+        /** Die angezeigte IBAN: Hat sie sich seither geändert, entsteht keine Datei */
+        iban: z.string(),
+        skonto: z.boolean().default(false),
+      }),
+    )
     .min(1, "Keinen Beleg ausgewählt")
     .max(500)
     .refine((items) => new Set(items.map((i) => i.documentId)).size === items.length, "Ein Beleg ist doppelt ausgewählt"),
@@ -228,23 +236,6 @@ function remittanceFor(c: TransferCandidate, skonto: { percent: number; amount: 
 /** Betrag und Verwendungszweck einer Überweisung, für die SEPA-Datei wie für den GiroCode am Beleg (#1967) */
 export function ueberweisung(c: TransferCandidate, skonto: { percent: number; amount: Cents } | null): { amount: Cents; remittance: string } {
   return { amount: c.open - (skonto?.amount ?? 0), remittance: remittanceFor(c, skonto) };
-}
-
-/** Ein Beleg in einer SEPA-Datei: die Überweisung und das abgezogene Skonto */
-export interface GeplanteBelegzahlung {
-  documentId: string;
-  supplierName: string;
-  skonto: Cents;
-  transaction: SepaTransaction;
-}
-
-/** Auswahl eines Belegs; ohne Angabe gilt der offene Betrag, der Verwendungszweck des Belegs und das Datum der Datei */
-export interface Belegauswahl {
-  documentId: string;
-  skonto: boolean;
-  betrag?: Cents | undefined;
-  zweck?: string | undefined;
-  ausfuehrung?: string | undefined;
 }
 
 /**
@@ -330,7 +321,7 @@ export async function createSepaTransfer(actor: string, input: SepaTransferInput
   return schreibeUeberweisungsdatei(
     actor,
     auftrag,
-    planned.map((p) => p.transaction),
+    planned.map(({ supplierName, transaction }, i) => ({ name: supplierName || "Beleg", transaction, gesehen: { iban: input.items[i]!.iban } })),
     now,
     (tx, transferId) => belegpositionenSpeichern(tx, transferId, planned),
     (tx) => assertZieleGelten(tx, planned),
@@ -355,7 +346,7 @@ export async function listSepaTransfers(limit = 50) {
       createdAt: schema.sepaTransfers.createdAt,
       accountName: schema.bankAccounts.name,
       /** Datei mit Lohnzahlungen (#2889) oder Beiträgen und Lohnsteuer statt Belegen */
-      lohn: sql<boolean>`exists (select 1 from ${schema.sepaPayslipItems} where ${schema.sepaPayslipItems.transferId} = ${schema.sepaTransfers.id}) or exists (select 1 from ${sepaAbgaben} where ${sepaAbgaben.transferId} = ${schema.sepaTransfers.id})`,
+      lohn: sql<boolean>`exists (select 1 from ${schema.sepaPayslipItems} where ${schema.sepaPayslipItems.transferId} = ${schema.sepaTransfers.id}) or exists (select 1 from ${sepaAbgaben} where ${sepaAbgaben.transferId} = ${schema.sepaTransfers.id}) or exists (select 1 from ${ueberweisungPosten} where ${ueberweisungPosten.transferId} = ${schema.sepaTransfers.id} and ${ueberweisungPosten.lohn})`,
     })
     .from(schema.sepaTransfers)
     .innerJoin(schema.bankAccounts, eq(schema.bankAccounts.id, schema.sepaTransfers.bankAccountId))

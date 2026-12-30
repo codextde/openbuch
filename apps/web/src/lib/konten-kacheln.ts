@@ -20,9 +20,9 @@ interface Eingabe {
 }
 
 /**
- * Die Kacheln Forderungen und Verbindlichkeiten über der Saldenliste (#2106). Mit Vortrag ist der Saldo der offene
- * Posten. Ohne Vortrag fehlt, was aus dem Vorjahr noch offen ist: Dann heißt die Kachel nach dem Konto, damit sie nicht
- * wie die offenen Posten auf Übersicht und Auswertungen aussieht, und nennt im laufenden Jahr deren Betrag, wenn er abweicht.
+ * Die Kacheln Forderungen und Verbindlichkeiten über der Saldenliste (#2106). Bei Bilanzierung ist der Saldo der offene
+ * Posten. Bei der EÜR kann er abweichen, etwa um übernommene Belege ohne Buchung: Dann heißt die Kachel nach dem Konto, damit sie
+ * nicht wie die offenen Posten auf Übersicht und Auswertungen aussieht, und nennt im laufenden Jahr deren Betrag, wenn er abweicht.
  */
 export function postenKacheln({ kontenrahmen, vortrag, laufendesJahr, saldo, offen }: Eingabe): PostenKachel[] {
   const konten = ACCOUNTS[kontenrahmen];
@@ -50,7 +50,7 @@ export function postenKacheln({ kontenrahmen, vortrag, laufendesJahr, saldo, off
       : {
           label: `${a.name} (${a.konto})`,
           wert: a.wert,
-          hinweis: "Saldo ohne Vortrag aus dem Vorjahr",
+          hinweis: "Saldo mit Vortrag aus den Vorjahren",
           offen: !laufendesJahr || a.offen === undefined || a.offen === a.wert ? null : { betrag: a.offen, anker: a.anker },
         },
   );

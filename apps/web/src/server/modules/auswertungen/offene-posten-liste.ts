@@ -82,7 +82,7 @@ async function mahnstufen(posten: readonly OpenPosition[], stand: string): Promi
       const ab = abRate.get(id);
       const alt = ab ? undefined : uebernommen.get(id);
       const stufen = [
-        ...mahnungen.filter((m) => m.invoiceId === id && m.date <= stand && (!ab || m.date > ab)).map((m) => m.level),
+        ...mahnungen.filter((m) => m.invoiceId === id && !m.withdrawnAt && !m.nieGesendet && m.date <= stand && (!ab || m.date > ab)).map((m) => m.level),
         ...(alt && alt.date <= stand ? [alt.level] : []),
       ];
       return stufen.length > 0 ? [[id, Math.max(...stufen) as DunningLevel] as const] : [];

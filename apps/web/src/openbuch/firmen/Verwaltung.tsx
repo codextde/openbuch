@@ -46,7 +46,13 @@ function aufNeustartWarten() {
   }, NACHFRAGEN_MS);
 }
 
-function Neustart({ art }: { art: "knopf" | "von-hand" }) {
+const NEUSTART = {
+  knopf: "Der Neustart dauert etwa eine Minute; solange ist OpenBuch für niemanden erreichbar.",
+  "von-hand": "Starte OpenBuch auf dem Server neu.",
+  extern: "Auf dem Server migriert ein eigener Dienst (HABEN_MIGRATION=extern): Starte zuerst ihn, danach OpenBuch.",
+} as const;
+
+function Neustart({ art }: { art: keyof typeof NEUSTART }) {
   const starten = useServerFn(restartForFirma);
   const { busy, notice, run } = useAction();
   const [laeuft, setLaeuft] = useState(false);
@@ -59,10 +65,7 @@ function Neustart({ art }: { art: "knopf" | "von-hand" }) {
   if (laeuft) return <p role="status">OpenBuch startet neu und legt dabei die Datenbank an. Diese Seite lädt sich danach von selbst.</p>;
   return (
     <>
-      <p>
-        Die Datenbank der neuen Firma entsteht beim nächsten Start von OpenBuch.{" "}
-        {art === "knopf" ? "Der Neustart dauert etwa eine Minute; solange ist OpenBuch für niemanden erreichbar." : "Starte OpenBuch auf dem Server neu."}
-      </p>
+      <p>Die Datenbank der neuen Firma entsteht beim nächsten Start. {NEUSTART[art]}</p>
       {art === "knopf" && (
         <div className="actions">
           <button type="button" className="btn btn-primary" onClick={() => void neuStarten()} disabled={busy}>

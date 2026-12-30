@@ -81,6 +81,9 @@ export function aktuelleFirma(): Firma {
   return firma;
 }
 
+/** Betreff oder Titel, der auch außerhalb von OpenBuch zeigt, welche von mehreren Firmen gemeint ist */
+export const mitFirmenname = (titel: string): string => (mehrereFirmen() ? `${aktuelleFirma().name}: ${titel}` : titel);
+
 /** Ob gerade die Zentrale gilt, also Zugänge statt Buchhaltung */
 export const istZentrale = (): boolean => mehrereFirmen() && aktuelleFirma().nr === ZENTRALE.nr;
 

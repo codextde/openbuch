@@ -12,7 +12,7 @@ description: >-
 | Ziehen und Ablegen | Dateien auf die Fläche „Belege hierher ziehen“ ziehen. |
 | Dateiauswahl | **Dateien auswählen**, auch mehrere auf einmal (bis 50 je Vorgang). |
 | Kamera | Auf dem Handy **Foto aufnehmen**; öffnet direkt die Rückkamera. |
-| Teilen-Menü | Als App installiert (PWA), steht Haben im Teilen-Menü des Telefons (bis 20 Dateien). |
+| Teilen-Menü | Als App installiert (PWA), steht Haben unter Android im Teilen-Menü des Telefons (bis 20 Dateien). |
 | Übersicht | **Beleg hochladen**, am Handy auch **Beleg fotografieren**. |
 | Bankumsatz | **Beleg hochladen** an einer offenen Abbuchung, siehe [Beleg zur Abbuchung](bank-abgleich.md#beleg-zur-abbuchung). |
 | E-Mail | Anhänge aus einem eigenen Postfach, siehe [Belege per E-Mail](belege-email.md). |
@@ -20,11 +20,11 @@ description: >-
 
 Gehören mehrere Dateien zu einem Beleg oder liegen mehrere Rechnungen in einer Datei, hilft [Dateien und Seiten](belege-dateien.md). Hast du keine Datei, weil es keine Rechnung gibt, erfasst du eine [Ausgabe ohne Rechnung](belege-ohne-rechnung.md).
 
-Teilst du über das Teilen-Menü genau eine Datei, öffnet Haben danach gleich den Beleg, sonst die Liste.
+Nach dem Teilen fragt Haben, ob die Dateien Belege sind oder als [Unterlage](kontakte-notizen.md#unterlagen) zu einem Kontakt gehören. Nach einem einzelnen Beleg öffnet es ihn, sonst die Liste.
 
 ## Formate und doppelte Dateien
 
-Erlaubt sind PDF, JPEG, PNG, WebP, HEIC und E-Rechnungs-XML bis 20 MB je Datei. HEIC-Fotos vom iPhone zeigt der Beleg an, wenn dein Browser oder der Server das Format lesen kann; die KI liest sie nicht.
+Erlaubt sind PDF, JPEG, PNG, WebP, HEIC und E-Rechnungs-XML bis 20 MB je Datei. Endet ein Dateiname auf nichts davon, hängt Haben die Endung des erkannten Formats an (`Scan.dat` wird `Scan.dat.pdf`). HEIC-Fotos vom iPhone zeigt der Beleg an, wenn dein Browser oder der Server das Format lesen kann; die KI liest sie nicht.
 
 - **Meldung je Datei:** „abgelegt“, „liegt schon in Haben, nicht doppelt abgelegt“ oder der Grund der Ablehnung.
 - **Nie doppelt:** Dieselbe Datei legt Haben nie zweimal ab, auf welchem Weg sie auch kommt; du landest beim vorhandenen Beleg.

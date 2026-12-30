@@ -9,11 +9,15 @@ import { jeFirma } from "../../firmen/kontext.ts";
 
 export interface Dauerauftragszeile extends Omit<FintsDauerauftrag, "pain" | "descriptor" | "auftragsnummer"> {
   referenz: string;
+  /** Sieht nach Lohn aus: nur mit dem Recht „Lohn“ zu sehen */
+  lohn: boolean;
 }
+
+type Geholt = FintsDauerauftrag & { lohn: boolean };
 
 interface Liste {
   am: Date;
-  dauerauftraege: (FintsDauerauftrag & { referenz: string })[];
+  dauerauftraege: (Geholt & { referenz: string })[];
 }
 
 const LEBENSDAUER_MS = 60 * 60 * 1000;
@@ -27,7 +31,7 @@ export function geholteDauerauftraege(actor: string, bankAccountId: string): Lis
 }
 
 /** Merkt die Liste und gibt zurück, was der Browser davon sieht */
-export function dauerauftraegeMerken(actor: string, bankAccountId: string, geholt: readonly FintsDauerauftrag[], am = new Date()): Dauerauftragszeile[] {
+export function dauerauftraegeMerken(actor: string, bankAccountId: string, geholt: readonly Geholt[], am = new Date()): Dauerauftragszeile[] {
   const dauerauftraege = geholt.map((d) => ({ ...d, referenz: randomBytes(12).toString("base64url") }));
   listen.set(schluessel(actor, bankAccountId), { am, dauerauftraege });
   return dauerauftraege.map(({ pain: _, descriptor: __, auftragsnummer, loeschbar, ...d }) => ({ ...d, loeschbar: loeschbar && auftragsnummer !== null }));

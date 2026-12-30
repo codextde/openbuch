@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Locator, type Page } from "@playwright/test";
 import { footerAction } from "./pick-option.ts";
 import { day, USER, vorschauAnheften } from "./daten.ts";
+import { kombinationen } from "./nacht.ts";
 import { bezeichnungFeld } from "./positionen.ts";
 import { aufgeklappt, ganzNachUnten, gehe, warteAufHydrierung, warteAufSeite } from "./warten.ts";
 
@@ -338,7 +339,14 @@ const HANDY_BREITE = { width: 390, height: 844 };
 /** Die Farben außer Wald hell, als „Farbe“ oder „Farbe:dunkel“ wie in barrierefreiheit.spec.ts */
 const THEMES = ["ozean", "pflaume", "graphit", "wald:dunkel", "ozean:dunkel", "pflaume:dunkel", "graphit:dunkel"];
 
+/** Farben blenden über (--fade): Sonst misst axe mitten im Übergang, etwa an einem Knopf, der gerade frei wird. Was endlos läuft, hält höchstens eine halbe Sekunde auf */
+async function uebergaengeFertig(page: Page): Promise<void> {
+  const fertig = page.evaluate(async () => void (await Promise.allSettled(document.getAnimations().map((animation) => animation.finished)))).catch(() => {});
+  await Promise.race([fertig, new Promise((weiter) => setTimeout(weiter, 500))]);
+}
+
 export async function axeVerstoesse(page: Page, rules?: string[], bereich?: string): Promise<string[]> {
+  await uebergaengeFertig(page);
   const builder = new AxeBuilder({ page }).withTags(WCAG);
   if (rules) builder.withRules(rules);
   if (bereich) builder.include(bereich);
@@ -369,9 +377,13 @@ export async function ohneAxeVerstoesse(page: Page, paths: string[], { unten = f
   await page.setViewportSize(DESKTOP);
 }
 
-/** Farbkontraste in den übrigen Themes wie die THEME_PAGES in barrierefreiheit.spec.ts, für Seiten, deren Daten hier entstehen */
+/**
+ * Farbkontraste in den übrigen Themes wie die THEME_PAGES in barrierefreiheit.spec.ts, für Seiten, deren Daten hier entstehen.
+ * Im Pull Request nur dunkel, nachts alle (nacht.ts): Die Farben unterscheiden sich nur in den Tokens, die prüft
+ * src/lib/theme-kontrast.test.ts
+ */
 export async function kontrasteInThemes(page: Page, paths: string[]): Promise<void> {
-  for (const theme of THEMES) {
+  for (const theme of kombinationen(THEMES, (t) => t === "wald:dunkel")) {
     await page.evaluate((t) => {
       const [farbe, modus = "hell"] = t.split(":");
       localStorage.setItem("haben-theme", farbe!);

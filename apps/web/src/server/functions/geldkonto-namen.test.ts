@@ -61,7 +61,7 @@ describe.skipIf(!testDatabaseUrl)("Namen der Geldkonten in Buchungen und Konten 
   }
 
   const journalNamen = async () => {
-    const eintraege = await (journal.getJournal as unknown as Aufruf<{ lines: Zeile[] }[]>)({ data: { year: 2026, month: 3 } });
+    const eintraege = await (journal.getJournal as unknown as Aufruf<{ lines: Zeile[] }[]>)({ data: { von: "2026-03-01", bis: "2026-03-31" } });
     return Object.fromEntries(eintraege.flatMap((e) => e.lines.map((l) => [l.account, l.name])));
   };
   const saldenNamen = async () => {
@@ -154,7 +154,7 @@ describe.skipIf(!testDatabaseUrl)("Namen der Geldkonten in Buchungen und Konten 
     // Wechseln geht nur zum Jahreswechsel: Die Buchung liegt im Vorjahr
     await buche("SKR03", "Übertrag", "1201", "1200", "2025-03-10");
     await sql`update company set kontenrahmen = 'SKR04'`;
-    const eintraege = await (journal.getJournal as unknown as Aufruf<{ lines: Zeile[] }[]>)({ data: { year: 2025, month: 3 } });
+    const eintraege = await (journal.getJournal as unknown as Aufruf<{ lines: Zeile[] }[]>)({ data: { von: "2025-03-01", bis: "2025-03-31" } });
     expect(eintraege.flatMap((e) => e.lines.map((l) => l.name))).toContain("Bank (Rücklage)");
     const { rows } = await (ledger.getSaldenliste as unknown as Aufruf<{ rows: Zeile[] }>)({ data: { year: 2025, period: "jahr" } });
     expect(rows.find((r) => r.account === "1201")?.name).toBe("Bank (Rücklage)");

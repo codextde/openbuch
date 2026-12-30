@@ -19,6 +19,8 @@ Unter **Einstellungen › Firma**, Abschnitt **Mahnwesen**.
 | Zahlungserinnerung vorbereiten | Tage nach Fälligkeit, 1 bis 60, Vorgabe 7; nur für Kunden, bei denen du [Zahlungserinnerungen vorbereiten](rechnungen-mahnen.md#zahlungserinnerungen-vorbereiten-lassen) eingeschaltet hast |
 | Gebühr je Stufe | Vorschlag für Zahlungserinnerung, 1. Mahnung und letzte Mahnung, z. B. 0 €, 5 €, 10 €; höchstens 1.000 € |
 
+Welche Stufe OpenBuch von selbst vorbereitet oder sendet, stellst du unter **Einstellungen › Rechnungen › Mahnlauf** ein ([Mahnlauf](rechnungen-mahnen.md#mahnlauf)).
+
 Mehr unter [Rechnungen › Mahnwesen](rechnungen-mahnen.md#mahnen).
 
 ## Privatanteile
@@ -82,6 +84,8 @@ Unter **Einstellungen › Rechnungen › Ablaufende Angebote** stellst du ein, w
 Optional. E-Rechnungen (ZUGFeRD, Factur-X, XRechnung) liest Haben immer selbst aus. Für andere PDFs und Fotos (JPEG, PNG, WebP) kann ein Modell die Felder vorbefüllen: Lieferant, USt-IdNr., Rechnungsnummer, Datum, Fälligkeit, Beträge je Steuersatz und eine vorgeschlagene Kategorie.
 
 Dafür gibt es zwei Schnittstellen: Claude (Anthropic) und OpenAI-kompatible Dienste.
+
+Beim Ändern eines Zugangs in Haben bleibt der gespeicherte Schlüssel, wenn du das Feld leer lässt. Mit einer neuen Adresse (Schema, Host oder Port) gibst du ihn neu ein.
 
 | | Claude (Anthropic-API) | OpenAI-kompatibel, selbst betrieben | OpenAI-kompatibel, in der Cloud |
 | --- | --- | --- | --- |

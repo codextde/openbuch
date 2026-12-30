@@ -22,7 +22,7 @@ import { fintsProduktOderFehler } from "./fints-produkt.ts";
 import { fintsAdresseErlaubt, fintsAdressePruefen } from "./openbuch/fints-adresse.ts";
 import { zugangsmeldung } from "./openbuch/fints-ziel.ts";
 import { sicherheitSchreiben } from "./openbuch/sicherheitsmeldung.ts";
-import { type FintsSchritt, imDialog, mitTan, vorgangMerken, vorgaengeBeenden } from "./fints-vorgang.ts";
+import { type FintsSchritt, imDialog, mitTan, vorgangMerken, vorgaengeBeenden, vorgaengeNachTrennen } from "./fints-vorgang.ts";
 import { abzurufendeKonten, kontenOhneAbruf } from "./konto-stilllegen.ts";
 import {
   accountFetchFrom,
@@ -395,4 +395,6 @@ export async function removeFintsConnection(actor: string, id: string): Promise<
     if (!row) throw new BankError("Verbindung nicht gefunden.");
     await verwaisteVormerkungenLoeschen(tx);
   });
+  // Ein Abruf, der noch auf die TAN wartet, hielte die PIN sonst weiter im Speicher und ließe sich noch zu Ende führen
+  await vorgaengeNachTrennen(id.toLowerCase(), actor);
 }

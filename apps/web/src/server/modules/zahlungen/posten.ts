@@ -1,9 +1,12 @@
-import type { Cents } from "@haben/core";
+import { type Cents, formatEuro } from "@haben/core";
 import { type SQL, sql } from "drizzle-orm";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import type { UeberweisungArt } from "../../db/openbuch/zahlungen.ts";
 import type { AuftragStand } from "../../db/openbuch/zahlungsauftraege.ts";
 import { today } from "../../today.ts";
+import { nameZumVergleich, ohneUnsichtbaresSql } from "../belege/index.ts";
+import { erledigteSchluessel } from "./erledigt.ts";
+import { ZahlungError } from "./zahlung-error.ts";
 
 /*
  * Die einzelnen Überweisungen aller Dateien: seit OpenBuch in openbuch_ueberweisung_posten, davor nur je Beleg und je
@@ -13,7 +16,13 @@ import { today } from "../../today.ts";
 
 /** Solange die Transaktion läuft, erzeugt, sendet oder vermerkt niemand sonst eine Überweisung: Zwei Fenster überwiesen sonst doppelt */
 export async function nurEineErzeugung(tx: Tx): Promise<void> {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('openbuch_ueberweisungen'))`);
+  // Wer die Sperre hält, liest die Liste über weitere Verbindungen; wartende gäben ihre sonst nie frei
+  await tx.execute(sql`set local lock_timeout = '20s'`);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('openbuch_ueberweisungen'))`).catch((error: { cause?: { code?: string } }) => {
+    if (error.cause?.code === "55P03") throw new ZahlungError("OpenBuch bearbeitet gerade andere Überweisungen. Versuche es gleich noch einmal.");
+    throw error;
+  });
+  await tx.execute(sql`set local lock_timeout to default`);
 }
 
 /** gefunden: über die Referenz im Kontoauszug; ausgefuehrt: über den Betrag oder von Hand vermerkt */
@@ -51,41 +60,49 @@ export interface UeberweisungPosten {
   zugeordnet: boolean;
   /** Letzter Stand des Auftrags, mit dem OpenBuch sie an die Bank gesendet hat; null bei einer Datei zum Hochladen */
   auftrag: AuftragStand | null;
+  /** Ein Lohn, Beiträge dazu oder eine freie Überweisung, die zum Lohn gehört: nur mit dem Recht „Lohn“ */
+  lohn: boolean;
 }
 
 const alle = sql`(
   select end_to_end_id, transfer_id, art, ausfuehrung, betrag, empfaenger, iban, bic, zweck, notiz, document_id, payslip_id, steuer, nach_konto_id,
-         ueberweisung_id
+         ueberweisung_id, art = 'lohn' or lohn as lohn
     from openbuch_ueberweisung_posten
   union all
-  select i.end_to_end_id, i.transfer_id, 'beleg', t.execution_date, i.amount, i.creditor_name, i.creditor_iban, '', i.remittance, '', i.document_id, null, null, null, null
+  select i.end_to_end_id, i.transfer_id, 'beleg', t.execution_date, i.amount, i.creditor_name, i.creditor_iban, '', i.remittance, '', i.document_id, null, null, null, null, false
     from sepa_transfer_items i join sepa_transfers t on t.id = i.transfer_id
    where not exists (select 1 from openbuch_ueberweisung_posten p where p.end_to_end_id = i.end_to_end_id)
   union all
-  select i.end_to_end_id, i.transfer_id, 'lohn', t.execution_date, i.amount, i.creditor_name, i.creditor_iban, '', i.remittance, '', null, i.payslip_id, null, null, null
+  select i.end_to_end_id, i.transfer_id, 'lohn', t.execution_date, i.amount, i.creditor_name, i.creditor_iban, '', i.remittance, '', null, i.payslip_id, null, null, null, true
     from sepa_payslip_items i join sepa_transfers t on t.id = i.transfer_id
    where not exists (select 1 from openbuch_ueberweisung_posten p where p.end_to_end_id = i.end_to_end_id)
   union all
-  select i.end_to_end_id, i.transfer_id, 'lohn', t.execution_date, i.amount, i.creditor_name, i.creditor_iban, '', i.remittance, '', null, null, null, null, null
+  select i.end_to_end_id, i.transfer_id, 'lohn', t.execution_date, i.amount, i.creditor_name, i.creditor_iban, '', i.remittance, '', null, null, null, null, null, true
     from openbuch_sepa_abgaben i join sepa_transfers t on t.id = i.transfer_id)`;
+
+/** Bedingung für alles außer dieser Datei bzw. diesem Auftrag */
+export const nichtAus = (transferId: string | undefined): SQL => (transferId ? sql`u.transfer_id <> ${transferId}` : sql`true`);
 
 type Zeile = Record<string, string | null> & { erzeugt_am: string };
 
 /** Überweisungen nach `bedingung` (Spalten von `u` und `t`), neueste zuerst */
 export async function ueberweisungPosten(bedingung: SQL, { limit = 1000, q = db }: { limit?: number; q?: Db | Tx } = {}): Promise<UeberweisungPosten[]> {
   const zeilen = await q.execute<Zeile>(sql`
-    select u.*, t.message_id, t.created_at as erzeugt_am, t.bank_account_id, a.name as konto_name,
+    select u.*, u.lohn::text as lohn, coalesce(g.ausfuehrung, u.ausfuehrung) as ausfuehrung, t.message_id, t.created_at as erzeugt_am, t.bank_account_id, a.name as konto_name,
            b.id as transaction_id, b.booking_date as gebucht_am,
            (exists (select 1 from allocations z where z.transaction_id = b.id and z.reverses_id is null
               and not exists (select 1 from allocations r where r.reverses_id = z.id)))::text as zugeordnet,
            v.nicht_ausgefuehrt::text, v.ausgefuehrt::text,
            coalesce((select i.skonto from sepa_transfer_items i where i.end_to_end_id = u.end_to_end_id), 0) as skonto,
            (select w.contact_id from openbuch_ueberweisungen w where w.id = u.ueberweisung_id) as contact_id,
-           (select s.stand from openbuch_zahlungsauftraege o join openbuch_zahlungsauftrag_schritte s on s.auftrag_id = o.id
-             where o.transfer_id = t.id order by s.nr desc limit 1) as auftrag
+           g.auftrag
       from ${alle} u
       join sepa_transfers t on t.id = u.transfer_id
       join bank_accounts a on a.id = t.bank_account_id
+      left join lateral (
+        select (array_agg(s.stand order by s.nr desc))[1] as auftrag, max(s.ausfuehrung) as ausfuehrung
+          from openbuch_zahlungsauftraege o join openbuch_zahlungsauftrag_schritte s on s.auftrag_id = o.id
+         where o.transfer_id = t.id) g on true
       left join lateral (
         select x.id, x.booking_date from bank_transactions x
          where x.bank_account_id = t.bank_account_id and x.booking_date >= t.created_at::date - 1 and x.amount < 0
@@ -123,6 +140,7 @@ export async function ueberweisungPosten(bedingung: SQL, { limit = 1000, q = db 
     transactionId: z.transaction_id!,
     zugeordnet: z.zugeordnet === "true",
     auftrag: z.auftrag as AuftragStand | null,
+    lohn: z.lohn === "true",
   }));
 }
 
@@ -146,16 +164,23 @@ async function zuordnungenOhneReferenz(ids: readonly string[], q: Db | Tx): Prom
   return rows.map((z) => ({ documentId: z.document_id, kontoId: z.konto, betrag: Number(z.betrag), tag: z.tag, am: new Date(z.am) }));
 }
 
+/** Bei der Bank noch nicht freigegeben: Sie kann nichts gebucht haben */
+const NOCH_NICHT_BEI_DER_BANK: readonly (AuftragStand | null)[] = ["vorbereitet", "gesendet", "abgleich", "tan"];
+
 /**
  * Nennt der Kontoauszug die Referenz nicht, gilt eine Überweisung als ausgeführt, sobald danach eine Abbuchung über denselben
- * Betrag vom selben Konto dem Beleg zugeordnet ist. Jede Zuordnung zählt für eine Überweisung, die älteste zuerst.
+ * Betrag vom selben Konto dem Beleg zugeordnet ist. Jede Zuordnung zählt für eine Überweisung, die älteste zuerst. Was vor dem
+ * Ausführungstag abging, war eine andere Zahlung.
  */
 function nachBetragErledigt(posten: readonly UeberweisungPosten[], zuordnungen: readonly Belegzuordnung[]): UeberweisungPosten[] {
   const frei = [...zuordnungen];
   const tage = new Map<string, string>();
-  const offen = posten.filter((p) => p.stand === "erzeugt").sort((a, b) => a.erzeugtAm.getTime() - b.erzeugtAm.getTime());
+  const offen = posten
+    .filter((p) => p.stand === "erzeugt" && !NOCH_NICHT_BEI_DER_BANK.includes(p.auftrag))
+    .sort((a, b) => a.erzeugtAm.getTime() - b.erzeugtAm.getTime());
   for (const p of offen) {
-    const stelle = frei.findIndex((z) => z.kontoId === p.kontoId && z.betrag === p.betrag && z.am > p.erzeugtAm && z.tag >= today(p.erzeugtAm));
+    const ab = [today(p.erzeugtAm), p.ausfuehrung].sort()[1]!;
+    const stelle = frei.findIndex((z) => z.kontoId === p.kontoId && z.betrag === p.betrag && z.am > p.erzeugtAm && z.tag >= ab);
     if (stelle >= 0) tage.set(p.endToEndId, frei.splice(stelle, 1)[0]!.tag);
   }
   return posten.map((p) => {
@@ -170,6 +195,9 @@ export interface Belegziel {
   iban: string | null;
 }
 
+/** Rechnungsnummer aus Buchstaben und Ziffern, für Abfragen mit `documents d` */
+export const belegnummer = sql`lower(regexp_replace(${ohneUnsichtbaresSql(sql`coalesce(d.invoice_number, '')`)}, '[^[:alnum:]]', '', 'g'))`;
+
 /**
  * Je Beleg er selbst und die stornierten Belege, die er ersetzt: über den Verweis beim Neuerfassen, oder weil jemand dieselbe
  * Rechnung noch einmal hochgeladen hat (gleiche Rechnungsnummer, ohne Nummer gleiches Datum und gleicher Betrag, und derselbe
@@ -180,8 +208,8 @@ async function belegketten(belege: readonly Belegziel[], q: Db | Tx): Promise<{ 
   return q.execute<{ id: string; davor: string }>(sql`
     with recursive ziel as (select * from jsonb_to_recordset(${ziele}::text::jsonb) as z(id uuid, iban text)),
     nummern as (
-      select d.id, lower(regexp_replace(coalesce(d.invoice_number, ''), '[^[:alnum:]]', '', 'g')) as nummer, d.gross, d.document_date,
-             lower(btrim(d.supplier_name)) as name, haben_openbuch_kontakt(d.id, d.supplier_contact_id) as kontakt
+      select d.id, ${belegnummer} as nummer, d.gross, d.document_date,
+             ${nameZumVergleich(sql`d.supplier_name`)} as name, haben_openbuch_kontakt(d.id, d.supplier_contact_id) as kontakt
         from documents d
        where d.id in (select id from ziel) or exists (select 1 from document_cancellations c where c.document_id = d.id)),
     kette(id, davor) as (
@@ -202,13 +230,13 @@ async function belegketten(belege: readonly Belegziel[], q: Db | Tx): Promise<{ 
 
 /**
  * Überweisungen je Beleg, neueste zuerst. Auch die der stornierten Belege, die er ersetzt: Es ist dieselbe Rechnung, und das
- * Geld dafür kann schon unterwegs sein.
+ * Geld dafür kann schon unterwegs sein. `ohne`: So, als gäbe es diese Datei oder diesen Auftrag nicht (transfer_id).
  */
-export async function ueberweisungenJeBeleg(belege: readonly Belegziel[], q: Db | Tx = db): Promise<Map<string, UeberweisungPosten[]>> {
+export async function ueberweisungenJeBeleg(belege: readonly Belegziel[], q: Db | Tx = db, ohne?: string): Promise<Map<string, UeberweisungPosten[]>> {
   if (belege.length === 0) return new Map();
   const kette = await belegketten(belege, q);
   const alleIds = [...new Set(kette.map((k) => k.davor))];
-  const posten = await ueberweisungPosten(sql`u.document_id in ${alleIds}`, { q });
+  const posten = await ueberweisungPosten(sql`u.document_id in ${alleIds} and ${nichtAus(ohne)}`, { q });
   if (posten.length === 0) return new Map();
   const zuordnungen = posten.some((p) => p.stand === "erzeugt") ? await zuordnungenOhneReferenz(alleIds, q) : [];
   return new Map(
@@ -230,16 +258,35 @@ export async function ueberweisungenJeBeleg(belege: readonly Belegziel[], q: Db 
   );
 }
 
+/** Der Stand der Überweisungen, auch der erst am Beleg erkennbare: Ob eine Zuordnung über denselben Betrag eine erledigt, zeigt der Blick auf alle zum Beleg */
+export async function mitStandAmBeleg(posten: readonly UeberweisungPosten[]): Promise<UeberweisungPosten[]> {
+  const belege = [...new Set(posten.filter((p) => p.stand === "erzeugt").flatMap((p) => p.documentId ?? []))].map((id) => ({ id, iban: null }));
+  const erledigt = new Map([...(await ueberweisungenJeBeleg(belege)).values()].flat().map((p) => [p.endToEndId, p]));
+  return posten.map((p) => erledigt.get(p.endToEndId) ?? p);
+}
+
+/** Überweisungen zu diesen Referenzen, ohne Lohn (Zeitleiste am Kontakt) */
+export async function ueberweisungenZu(referenzen: readonly string[]): Promise<Map<string, UeberweisungPosten>> {
+  if (referenzen.length === 0) return new Map();
+  const posten = await mitStandAmBeleg(await ueberweisungPosten(sql`u.end_to_end_id in ${[...referenzen]} and u.art <> 'lohn' and not u.lohn`));
+  return new Map(posten.map((p) => [p.endToEndId, p]));
+}
+
 export interface UeberwiesenerLohn {
   betrag: Cents;
   /** Die Überweisung gehört zu dieser Abrechnung, nicht zu einer stornierten derselben Person für denselben Monat */
   selbst: boolean;
   /** OpenBuch hat sie an die Bank gesendet oder ist dabei */
   auftrag: boolean;
+  /** Von Hand „als überwiesen vermerkt“ */
+  vermerkt: boolean;
 }
 
-/** Was je Lohnabrechnung schon überwiesen ist, ohne die nie ausgeführten Überweisungen; ohne Überweisung fehlt die Abrechnung */
-export async function ueberwieseneLoehne(payslipIds: readonly string[], q: Db | Tx = db): Promise<Map<string, UeberwiesenerLohn>> {
+/**
+ * Was je Lohnabrechnung schon überwiesen oder als überwiesen vermerkt ist, auch zu stornierten Abrechnungen derselben Person
+ * für den Monat, ohne die nie ausgeführten Überweisungen; ohne all das fehlt die Abrechnung. `ohne` wie bei den Belegen.
+ */
+export async function ueberwieseneLoehne(payslipIds: readonly string[], q: Db | Tx = db, ohne?: string): Promise<Map<string, UeberwiesenerLohn>> {
   const loehne = new Map<string, UeberwiesenerLohn>();
   if (payslipIds.length === 0) return loehne;
   const paare = await q.execute<{ id: string; davor: string }>(sql`
@@ -247,13 +294,27 @@ export async function ueberwieseneLoehne(payslipIds: readonly string[], q: Db | 
       join payslips d on d.employee_id = p.employee_id and d.year = p.year and d.month = p.month
      where p.id in ${[...payslipIds]} and (d.id = p.id or exists (select 1 from payslip_cancellations c where c.payslip_id = d.id))`);
   if (paare.length === 0) return loehne;
-  for (const p of await ueberweisungPosten(sql`u.payslip_id in ${paare.map((x) => x.davor)}`, { q })) {
-    if (p.stand === "nicht_ausgefuehrt") continue;
-    for (const { id } of paare.filter((x) => x.davor === p.payslipId)) {
-      const bisher = loehne.get(id) ?? { betrag: 0, selbst: false, auftrag: false };
-      loehne.set(id, { betrag: bisher.betrag + p.betrag, selbst: bisher.selbst || p.payslipId === id, auftrag: bisher.auftrag || p.auftrag !== null });
+  const davor = paare.map((x) => x.davor);
+  const vermerkt = await erledigteSchluessel(
+    davor.map((id) => `lohn:${id}`),
+    q,
+  );
+  const schon = [
+    ...(await ueberweisungPosten(sql`u.payslip_id in ${davor} and ${nichtAus(ohne)}`, { q }))
+      .filter((p) => p.stand !== "nicht_ausgefuehrt")
+      .map((p) => ({ davor: p.payslipId!, betrag: p.betrag, auftrag: p.auftrag !== null, vermerkt: false })),
+    ...[...vermerkt].map(([key, betrag]) => ({ davor: key.slice("lohn:".length), betrag, auftrag: false, vermerkt: true })),
+  ];
+  for (const s of schon)
+    for (const { id } of paare.filter((x) => x.davor === s.davor)) {
+      const bisher = loehne.get(id) ?? { betrag: 0, selbst: false, auftrag: false, vermerkt: false };
+      loehne.set(id, {
+        betrag: bisher.betrag + s.betrag,
+        selbst: bisher.selbst || s.davor === id,
+        auftrag: bisher.auftrag || s.auftrag,
+        vermerkt: bisher.vermerkt || s.vermerkt,
+      });
     }
-  }
   return loehne;
 }
 
@@ -265,8 +326,12 @@ const laeuft = (p: UeberweisungPosten) => p.stand === "erzeugt" || (p.stand === 
  */
 export const unterwegs = (posten: readonly UeberweisungPosten[]): Cents => posten.filter(laeuft).reduce((summe, p) => summe + p.betrag + p.skonto, 0);
 
-/** Ein Auftrag an die Bank ist noch nicht abgeschlossen; bei einer Datei weiß nur die Person, ob sie hochgeladen ist */
-export const auftragLaeuft = (posten: readonly UeberweisungPosten[]): boolean => posten.some((p) => p.auftrag !== null && laeuft(p));
+/** Was davon Aufträge an die Bank überweisen, die noch nicht abgeschlossen sind; bei einer Datei weiß nur die Person, ob sie hochgeladen ist */
+export const beauftragterBetrag = (posten: readonly UeberweisungPosten[]): Cents => unterwegs(posten.filter((p) => p.auftrag !== null));
+export const auftragLaeuft = (posten: readonly UeberweisungPosten[]): boolean => beauftragterBetrag(posten) > 0;
+
+export const auftragLaeuftText = (betrag: Cents): string =>
+  `Dazu läuft schon ein Auftrag an die Bank über ${formatEuro(betrag)}. Verwirf ihn oder kläre ihn unter Überweisungen › An die Bank, sonst ist der Beleg doppelt bezahlt.`;
 
 /** Stand eines Belegs, zu dem es Überweisungen gibt: bezahlt, unterwegs und was noch fehlt; sonst null */
 export async function belegZahlstand(documentId: string, gesamt: Cents, offen: Cents) {

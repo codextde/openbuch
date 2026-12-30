@@ -21,9 +21,10 @@ import { betragFeld, nachweisWaehlen, satzWaehlen } from "./dauerbeleg.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import { belegLoeschen, durchlaufSeite, ohneAxeVerstoesse, weitereAngabenOeffnen } from "./einrichtung.ts";
 import { kategorieName, waehleKategorie } from "./kategorie.ts";
+import { NACHT } from "./nacht.ts";
 import { optionList, pickOption } from "./pick-option.ts";
 import { pickTaxRate } from "./pick-tax-rate.ts";
-import { gehe, warteAufHydrierung } from "./warten.ts";
+import { belegGespeichert, gehe, warteAufHydrierung } from "./warten.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, abgespalten aus belege-steuern-vorsteuer,
@@ -89,7 +90,8 @@ async function kostenstelleSpalteGeprueft(browser: Browser, url: string) {
           const name = `${modus}, ${width} px`;
           // Am Handy stehen die Felder im Blatt der Position (#1975); axe prüft es offen
           if (touch && (await positionBlatt(seite).count()) === 0) await positionOeffnen(seite);
-          if (width !== 320) {
+          // Dunkel prüft axe im Pull Request nur an der ersten Breite je Eingabeart, nachts an allen (nacht.ts)
+          if (width !== 320 && (NACHT || modus === "hell" || width === widths[0])) {
             const { violations } = await new AxeBuilder({ page: seite })
               .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
               .analyze();
@@ -305,7 +307,7 @@ test("Kostenstelle je Position: wählbar, an die neue Position weitergegeben, ge
   await expect(page.getByRole("button", { name: /^Position \d verschieben$/ })).toHaveCount(2);
   await pickOption(kost(2), "Ohne Kostenstelle");
   await nettoEintragen(page, "20,00", 2);
-  const gespeichert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  const gespeichert = belegGespeichert(page);
   await page.getByRole("button", { name: "Speichern" }).click();
   expect((await gespeichert).ok()).toBe(true);
   await page.reload();
@@ -323,7 +325,7 @@ test("Kostenstelle je Position: wählbar, an die neue Position weitergegeben, ge
   await page.getByRole("button", { name: "Mehr zu Position 1", exact: true }).click();
   await page.getByRole("menuitem", { name: "Privatanteil abspalten", exact: true }).click();
   await page.getByLabel("Prozent privat Position 1", { exact: true }).fill("30");
-  const privat = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  const privat = belegGespeichert(page);
   await page.getByRole("button", { name: "Speichern" }).click();
   expect((await privat).ok()).toBe(true);
   await page.reload();
@@ -552,7 +554,7 @@ test("Privatanteil: Hinweis und Fehler stehen bündig mit „davon privat“, re
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
   await page.locator("#beleg-form").waitFor();
   const speichern = async () => {
-    const antwort = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+    const antwort = belegGespeichert(page);
     await page.getByRole("button", { name: "Speichern" }).click();
     expect((await antwort).ok()).toBe(true);
     await page.reload();
@@ -755,6 +757,9 @@ test("Dauerbeleg: Kostenstellen je Position bleiben nach dem Speichern erhalten 
     await ausklappen.press("Enter");
     await expect(kost2).toBeHidden();
     await expect(ausklappen).toBeFocused();
+    // Unter dem Formular steht die Karte „Buchen“ mit ihrem Kästchen, danach die Aktionsleiste
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("checkbox", { name: "Belege gleich buchen" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Weitere Aktionen", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");

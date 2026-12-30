@@ -83,7 +83,14 @@ describe.skipIf(!testDatabaseUrl)("Belegordner (Postgres)", { timeout: 60_000 },
   });
 
   it("holt über WebDAV, hält das Passwort zurück und schickt es keinem anderen Server", async () => {
-    const dav: TestDav = { benutzer: "erika", passwort: "app-passwort", dateien: new Map([["/dav/Belege/", null], ["/dav/Belege/r.png", bild(3)]]) };
+    const dav: TestDav = {
+      benutzer: "erika",
+      passwort: "app-passwort",
+      dateien: new Map([
+        ["/dav/Belege/", null],
+        ["/dav/Belege/r.png", bild(3)],
+      ]),
+    };
     m.setDavAbruf(testDav(dav));
     const eingabe = { art: "webdav" as const, name: "Nextcloud", adresse: "https://cloud.example/dav/Belege", benutzer: "erika", passwort: "app-passwort" };
     await expect(m.ordnerSpeichern(ACTOR, { ...eingabe, passwort: "falsch" })).rejects.toThrow("App-Passwort");

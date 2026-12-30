@@ -16,7 +16,9 @@ function propfind(dav: TestDav, pfad: string): Response {
   const direkt = [...dav.dateien].filter(([p]) => p !== pfad && p.startsWith(pfad) && !p.slice(pfad.length).replace(/\/$/, "").includes("/"));
   const antworten = [[pfad, null] as const, ...direkt].map(([p, inhalt]) => {
     const href = p.split("/").map(encodeURIComponent).join("/");
-    const art = p.endsWith("/") ? "<d:resourcetype><d:collection/></d:resourcetype>" : `<d:resourcetype/><d:getcontentlength>${inhalt!.length}</d:getcontentlength>`;
+    const art = p.endsWith("/")
+      ? "<d:resourcetype><d:collection/></d:resourcetype>"
+      : `<d:resourcetype/><d:getcontentlength>${inhalt!.length}</d:getcontentlength>`;
     const etag = `<d:getetag>&quot;${inhalt?.length ?? 0}-${p.length}&quot;</d:getetag>`;
     return `<d:response><d:href>${xml(href)}</d:href><d:propstat><d:prop>${art}${etag}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`;
   });

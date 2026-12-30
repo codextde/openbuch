@@ -184,11 +184,12 @@ describe.skipIf(!testDatabaseUrl)("MCP-Listen mit offset weiterblättern (Postgr
   it("sv_meldungen: alle Einträge eines Monats, jeder einmal", async () => {
     type Liste = { total: number; meldungen: { art: string }[] };
     const seiten: Liste[] = [];
-    for (const offset of [0, 50, 100]) seiten.push((await run("sv_meldungen", { zeitraum: "2026-10", limit: 50, offset })) as Liste);
+    for (const offset of [0, 50, 100, 150]) seiten.push((await run("sv_meldungen", { zeitraum: "2026-10", limit: 50, offset })) as Liste);
     expect(seiten.map((s) => [s.total, s.meldungen.length])).toEqual([
-      [120, 50],
-      [120, 50],
-      [120, 20],
+      [179, 50],
+      [179, 50],
+      [179, 50],
+      [179, 29],
     ]);
     const arten = seiten.flatMap((s) => s.meldungen.map((m) => m.art));
     expect([...new Set(arten)].map((art) => [art, arten.filter((a) => a === art).length])).toEqual([
@@ -196,6 +197,8 @@ describe.skipIf(!testDatabaseUrl)("MCP-Listen mit offset weiterblättern (Postgr
       ["anmeldung", 59],
       ["sofortmeldung", 59],
       ["abmeldung", 1],
+      // Wer neu anfängt und keine Versicherungsnummer hat
+      ["versicherungsnummer", 59],
     ]);
   });
 
@@ -253,6 +256,18 @@ describe.skipIf(!testDatabaseUrl)("MCP-Listen mit offset weiterblättern (Postgr
       limit: 50,
       offset: 0,
     });
+  });
+
+  it("archiv_auftragsdokumente sucht nach Nummer und Kontakt, nicht im Text der PDFs", async () => {
+    const [dokument] = await sql`select id from legacy_order_documents limit 1`;
+    const [datei] = await sql`insert into legacy_order_files (order_id, filename, sha256, mime_type, size, origin)
+      values (${dokument!.id}, 'angebot.pdf', 'sha-angebot', 'application/pdf', 1, 'sevdesk') returning id`;
+    await sql`insert into file_texts (legacy_order_file_id, source, text) values (${datei!.id}, 'test', 'Sonderkonditionen Leuchtturm')`;
+    const { listOrderDocuments } = await import("../archiv/index.ts");
+    // Die Suche im Archiv findet das Dokument weiter über sein PDF
+    expect(await listOrderDocuments({ year: 2025, search: "Leuchtturm" })).toMatchObject([{ id: dokument!.id }]);
+    expect(await run("archiv_auftragsdokumente", { jahr: 2025, suche: "Leuchtturm", limit: 50, offset: 0 })).toMatchObject({ gesamt: 0, dokumente: [] });
+    expect(await run("archiv_auftragsdokumente", { jahr: 2025, suche: "Kunde", limit: 50, offset: 0 })).toMatchObject({ gesamt: 120 });
   });
 
   it("lexoffice_belege: gekuerzt, solange hinter der Seite noch etwas kommt", async () => {

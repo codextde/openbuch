@@ -59,6 +59,7 @@ export async function* invoiceFiles(year: Abschnitt, problems: string[], mitDate
     }
     if (files?.xml) {
       xmlPath = uniquePath(usedInvoicePaths, `${stem}.xml`);
+      // Ohne xmlBytes: Die Datei muss zum SHA-256 in der rechnungen.csv passen; das Original steckt im PDF daneben
       yield { path: xmlPath, content: encoder.encode(files.xml), compress: true };
     }
     invoiceRows.push(invoiceRow(invoice, invoiceNumbers, pdfPath, xmlPath));

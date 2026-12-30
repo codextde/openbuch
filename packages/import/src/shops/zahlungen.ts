@@ -69,7 +69,11 @@ function bewegung(name: string, b: ShopBewegung): ImportMovement[] {
   ];
 }
 
-export function shopLieferung(lieferung: ShopLieferung): { batch: ImportBatch; statement: ParsedStatement; eventOf: (t: { bankReference?: string }) => string | undefined } {
+export function shopLieferung(lieferung: ShopLieferung): {
+  batch: ImportBatch;
+  statement: ParsedStatement;
+  eventOf: (t: { bankReference?: string }) => string | undefined;
+} {
   const { provider, format, name, konto, von, bis, jetzt, offen } = lieferung;
   const fremd = lieferung.bewegungen.filter((b) => b.waehrung !== "EUR");
   const bewegungen = lieferung.bewegungen.filter((b) => b.waehrung === "EUR").toSorted((a, b) => a.datum.localeCompare(b.datum));

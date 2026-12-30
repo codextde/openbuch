@@ -4,7 +4,7 @@ import { getRequestHeaders } from "@tanstack/react-start/server";
 import { count } from "drizzle-orm";
 import { db, schema } from "../db/index.ts";
 import { betreiberVerzeichnis } from "../betreiber-verzeichnis.ts";
-import { listCustomPages } from "../modules/eigene-seiten/index.ts";
+import { customPagesForNavigation } from "../modules/eigene-seiten/index.ts";
 import { firmaInNavigation, navMark } from "../../lib/navigation.ts";
 import { hatKanzleiZugang } from "../modules/austausch/index.ts";
 import { hasEmployees } from "../modules/lohn/index.ts";
@@ -16,7 +16,7 @@ import { type AndereFirma, andereFirmen } from "../../lib/firmen.ts";
 import { ALLE_FIRMEN } from "../../openbuch/firmen/pfad.ts";
 import { aktuelleFirma, mehrereFirmen, pfadZu } from "../firmen/kontext.ts";
 import { eintragAngleichen } from "../firmen/verzeichnis.ts";
-import { offeneFirmen } from "../firmen/zugang.ts";
+import { firmenListe } from "../firmen/zugang.ts";
 import { oidcPublicConfig } from "../oidc.ts";
 import { ssoInitialized } from "../sso-callback.ts";
 import { ssoOnly, ssoSitzungAbgelaufen } from "../sso-policy.ts";
@@ -49,8 +49,13 @@ async function weitereFirmen(userId: string, company: Company): Promise<AndereFi
   if (!mehrereFirmen()) return [];
   const { nr } = aktuelleFirma();
   await eintragAngleichen(aktuelleFirma(), { name: company.name.trim(), farbe: company.navColor });
-  const firmen = (await offeneFirmen(userId)).filter((firma) => firma.nr !== nr);
-  return firmen.map((firma) => ({ name: firma.name, url: `${pfadZu(firma)}/`, ...(firma.farbe ? { farbe: firma.farbe } : {}) }));
+  const firmen = (await firmenListe(userId)).filter((firma) => firma.nr !== nr);
+  return firmen.map((firma) => ({
+    name: firma.name,
+    url: `${pfadZu(firma)}/`,
+    ...(firma.farbe ? { farbe: firma.farbe } : {}),
+    ...(firma.role ? {} : { gestoert: true as const }),
+  }));
 }
 
 /** Öffentlich: Betriebsart, ob Haben schon eingerichtet ist und ob jemand angemeldet ist. */
@@ -63,7 +68,7 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
   const [company, eigeneSeiten, hatMitarbeiter, einrichtung, mitKanzlei] = user
     ? await Promise.all([
         loadCompany(),
-        inhaber ? listCustomPages() : Promise.resolve([]),
+        inhaber ? customPagesForNavigation() : Promise.resolve([]),
         mitNavigation ? hasEmployees() : Promise.resolve(false),
         mitNavigation ? loadEinrichtung() : Promise.resolve(null),
         hatKanzleiZugang(),
@@ -109,9 +114,7 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
     // Zeichen der Firma (#504), getrennt von der Beleggestaltung; das Logo nur auf ausdrückliche Wahl
     zeichen: company ? navMark({ color: company.navColor, logo: company.navLogo }, logo?.sha256 ?? null) : null,
     // Je Position zuerst die Links der Instanz in Dateireihenfolge, eigene Seiten nur für den Inhaber (#3242).
-    eigeneSeiten: user
-      ? [...betreiberVerzeichnis().links, ...eigeneSeiten.map(({ id, name, url, position, openMode }) => ({ id, name, url, position, openMode }))]
-      : [],
+    eigeneSeiten: user ? [...betreiberVerzeichnis().links, ...eigeneSeiten] : [],
     // Menüpunkt SV-Meldeportal erst mit dem ersten Mitarbeiter; die Steuerberatung hat ihre eigene Navigation
     hatMitarbeiter,
     // Knöpfe „In den Austausch legen“ an den Exporten

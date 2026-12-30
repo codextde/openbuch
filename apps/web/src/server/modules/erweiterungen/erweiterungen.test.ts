@@ -24,7 +24,7 @@ describe.skipIf(!testDatabaseUrl)("Erweiterungen (Postgres)", { timeout: 60_000 
   beforeEach(async () => {
     await leeren(
       sql,
-    )`truncate openbuch_shops, openbuch_belegordner, openbuch_payment_providers, psp_connections, archive_target, webhook_deliveries, webhooks, token_events,
+    )`truncate openbuch_shops, openbuch_belegordner, openbuch_payment_providers, openbuch_qonto, openbuch_mail_accounts, psp_connections, archive_target, webhook_deliveries, webhooks, token_events,
       mcp_tokens, store_connections, "user", company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, mcp_enabled) values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', true)`;
     await sql`insert into "user" (id, name, email, email_verified, role) values (${ACTOR}, 'Test', 'test@example.com', true, 'inhaber')`;
@@ -78,6 +78,19 @@ describe.skipIf(!testDatabaseUrl)("Erweiterungen (Postgres)", { timeout: 60_000 
     expect(stand.find((v) => v.name === "Cloud")?.pause).toBe(true);
     expect(JSON.stringify(stand)).not.toContain(GEHEIM);
     expect(stand.every((v) => !("ciphertext" in v))).toBe(true);
+  });
+
+  it("zeigt Qonto und das Postfach für den Versand; das Postfach trennt nur seine eigene Seite mit frischer Anmeldung", async () => {
+    await sql`insert into openbuch_qonto (organisation, ciphertext, ab, konten) values ('firma', ${geheim}, '2026-01-01', '[]')`;
+    await sql`insert into openbuch_mail_accounts (id, client_id, ciphertext, address, account_id, from_address, connected_at, revoked_at)
+      values ('google', 'client', ${geheim}, 'rechnung@example.com', 'sub-1', 'rechnung@example.com', now(), now())`;
+    const stand = await m.erweiterungenStand();
+    expect(kurz(stand)).toEqual({ Qonto: "qonto", "rechnung@example.com": "mailkonto" });
+    const postfach = stand.find((v) => v.erweiterung === "mailkonto")!;
+    expect(postfach).toMatchObject({ fest: true, fehler: "Der Zugriff wurde beendet. Verbinde das Postfach neu." });
+    await expect(m.erweiterungTrennen(ACTOR, postfach.quelle, postfach.id)).rejects.toThrow("Einstellungen › E-Mail");
+    await m.erweiterungTrennen(ACTOR, "qonto", "");
+    expect(kurz(await m.erweiterungenStand())).toEqual({ "rechnung@example.com": "mailkonto" });
   });
 
   it("trennt genau die gewählte Verbindung und behält beim Shop, was schon übernommen ist", async () => {

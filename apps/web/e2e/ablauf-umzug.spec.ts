@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { testClient } from "../src/server/test-db-client.ts";
 import { YEAR } from "./daten.ts";
-import { eigeneSeitenPruefen } from "./eigene-seiten.ts";
+import { eigeneSeitenPruefen, gesperrteSeitePruefen } from "./eigene-seiten.ts";
 import { databaseUrlFuer, type Durchlauf } from "./durchlaeufe.ts";
 import { webBackupZip } from "./grundbestand/umzug.ts";
 import { durchlaufSeite, umzugSchritt } from "./einrichtung.ts";
@@ -36,10 +36,14 @@ const go = (path: string) => gehe(page, path);
 test("DATEV-Export: Nummern speichern, Buchungsstapel herunterladen", async () => {
   await go("/einstellungen?bereich=export");
   const card = page.getByRole("form", { name: "DATEV-Export" });
+  // Was im Stapel noch fehlt, steht die ganze Zeit daneben
+  const offen = card.getByRole("status").filter({ hasText: "Noch offen und deshalb nicht im Stapel:" });
+  const meldung = card.getByRole("status").filter({ hasNotText: "Noch offen und deshalb nicht im Stapel:" });
+  await expect(offen).toBeVisible();
   await card.getByLabel("Beraternummer").fill("29098");
   await card.getByLabel("Mandantennummer").fill("55003");
   await card.getByRole("button", { name: "Speichern" }).click();
-  await expect(card.getByRole("status")).toHaveText("Gespeichert.");
+  await expect(meldung).toHaveText("Gespeichert.");
   const link = card.getByRole("link", { name: "Buchungsstapel herunterladen" });
   const response = await page.request.get((await link.getAttribute("href"))!);
   expect(response.status()).toBe(200);
@@ -72,7 +76,7 @@ test("DATEV-Export: Nummern speichern, Buchungsstapel herunterladen", async () =
   const download = page.waitForEvent("download");
   await link.click();
   expect((await download).suggestedFilename()).toMatch(/^EXTF_Buchungsstapel_\d{4}\.csv$/);
-  await expect(card.getByRole("status")).toHaveText(hinweis);
+  await expect(meldung).toHaveText(hinweis);
   await page.unroute("**/api/datev/*");
 });
 
@@ -228,6 +232,7 @@ test("Auftragsarchiv: suchen, Original-PDF nachreichen und unverändert herunter
 
 test("Eigene Seiten: im Menü einhängen, im Rahmen anzeigen, ändern und entfernen", async () => {
   await eigeneSeitenPruefen(page);
+  await gesperrteSeitePruefen(page, databaseUrlFuer(DURCHLAUF));
 });
 
 test("Papierkram: Startjahr und Restkontingent nach einem abgebrochenen Abruf anzeigen", async () => {

@@ -259,6 +259,8 @@ describe("sichtbareNavSeiten", () => {
         "/auswertungen/vorpruefung",
         "/auswertungen/gewinn",
         "/auswertungen/offene-posten",
+        "/konten/kontakte",
+        "/kontenplan",
         "/auswertungen/planung",
         "https://portal.example",
       ],
@@ -295,6 +297,10 @@ describe("eigeneSeiteZiel (#3394)", () => {
     expect(eigeneSeiteZiel({ ...seite, openMode: "new_tab", passesMode: true }, "system").to).toBe("https://portal.example/a?b=1&modus=system#c");
     expect(eigeneSeiteZiel({ ...seite, openMode: "new_tab" }, "dunkel").to).toBe(seite.url);
     expect(eigeneSeiteZiel({ ...seite, openMode: "same_tab", passesMode: true }, null).to).toBe(seite.url);
+  });
+
+  it.each(["frame", "new_tab", "same_tab"] as const)("führt gesperrte Seiten mit %s zum Hinweis in Haben statt zur Seite", (openMode) => {
+    expect(eigeneSeiteZiel({ ...seite, openMode, blocked: true }, "hell")).toEqual({ to: "/seiten/$id", params: { id: "betreiber-1" }, icon: "embed" });
   });
 
   it("lässt eingebettete Seiten bei ihrer Route", () => {

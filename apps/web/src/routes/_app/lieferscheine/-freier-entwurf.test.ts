@@ -7,6 +7,7 @@ import { FreeDraft } from "./-freier-entwurf.tsx";
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => ({}), useRouter: () => ({}), useBlocker: () => ({ status: "idle" }), Link: () => null }));
 vi.mock("../../../openbuch/positionen/ArtikelAnPosition.tsx", () => ({ useArtikelAnPosition: () => ({ aktionen: () => [], dialoge: null }) }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => () => {} }));
+vi.mock("../../../openbuch/verlauf/VerlaufBlatt.tsx", () => ({ VerlaufBlatt: () => null }));
 vi.mock("../../../server/functions/delivery-notes.ts", () => ({
   saveFreeDeliveryNote: vi.fn(),
   removeDeliveryNote: vi.fn(),
@@ -45,6 +46,7 @@ const data = {
   overDeliveries: [],
   billedOn: null,
   billing: null,
+  mails: [],
   assistant: null,
   freeChoices: frei,
   version: null,

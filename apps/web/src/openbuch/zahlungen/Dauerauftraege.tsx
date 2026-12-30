@@ -57,12 +57,15 @@ function Kontoauftraege({ konto, heute, onAuftrag }: { konto: Konto; heute: stri
   const abrufen = useServerFn(rufeDauerauftraegeAbFn);
   const loeschen = useServerFn(loescheDauerauftragFn);
   const [liste, setListe] = useState<Dauerauftragszeile[] | null>(null);
+  const [ohneLohn, setOhneLohn] = useState(0);
   const [neu, setNeu] = useState(false);
   const [weg, setWeg] = useState<Dauerauftragszeile | null>(null);
   const { notice, setNotice, run, busy } = useAction();
   const bank = useBankdialog((ende) => {
-    if (ende.art === "liste") setListe(ende.dauerauftraege);
-    else setNotice({ tone: "danger", text: ende.meldung });
+    if (ende.art === "liste") {
+      setListe(ende.dauerauftraege);
+      setOhneLohn(ende.ohneLohn);
+    } else setNotice({ tone: "danger", text: ende.meldung });
   });
   /** Nach einer Änderung stimmt die geholte Liste nicht mehr */
   function anlegen(auftrag: AuftragZeile) {
@@ -92,9 +95,15 @@ function Kontoauftraege({ konto, heute, onAuftrag }: { konto: Konto; heute: stri
         </div>
       </div>
       <NoticeBanner notice={bank.schritt ? null : (bank.notice ?? notice)} />
-      {liste?.length === 0 && (
+      {liste?.length === 0 && ohneLohn === 0 && (
         <p className="muted" style={{ margin: 0 }}>
           Die Bank führt zu diesem Konto keinen Dauerauftrag.
+        </p>
+      )}
+      {liste && ohneLohn > 0 && (
+        <p className="small muted" style={{ margin: 0 }}>
+          {ohneLohn === 1 ? "Ein Dauerauftrag sieht" : `${ohneLohn} Daueraufträge sehen`} nach Lohn aus und {ohneLohn === 1 ? "steht" : "stehen"} hier nicht.
+          Dafür brauchst du das Recht „Lohn“.
         </p>
       )}
       {liste && liste.length > 0 && (

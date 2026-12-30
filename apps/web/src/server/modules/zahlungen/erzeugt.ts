@@ -9,7 +9,7 @@ import { PRIVATES_KONTO } from "../bank/index.ts";
 import { type erledigtSchema, erledigtSchreiben } from "./erledigt.ts";
 import { abbuchungOhneReferenz, hindernisImAuszug } from "./klaerung.ts";
 import { vorbereiteteZahlungen } from "./liste.ts";
-import { nurEineErzeugung, ueberweisungenJeBeleg, ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
+import { mitStandAmBeleg, nurEineErzeugung, ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 export const erzeugtFilterSchema = z.object({
@@ -29,7 +29,7 @@ const muster = (text: string) => `%${text.replace(/[\\%_]/g, (zeichen) => `\\${z
 export async function erzeugteUeberweisungen(filter: z.output<typeof erzeugtFilterSchema>): Promise<UeberweisungPosten[]> {
   const { suche, konto, art, von, bis } = filter;
   const bedingungen: SQL[] = [
-    ...(sichtDerAnfrage()("lohn") ? [] : [sql`u.art <> 'lohn'`]),
+    ...(sichtDerAnfrage()("lohn") ? [] : [sql`not u.lohn`]),
     ...(konto ? [sql`t.bank_account_id = ${konto}`] : []),
     ...(art ? [sql`u.art = ${art}`] : []),
     ...(von ? [sql`u.ausfuehrung >= ${von}::date`] : []),
@@ -40,12 +40,7 @@ export async function erzeugteUeberweisungen(filter: z.output<typeof erzeugtFilt
         ]
       : []),
   ];
-  const posten = await ueberweisungPosten(and(...bedingungen) ?? sql`true`, { limit: ERZEUGT_LIMIT });
-  // Ob eine Zuordnung über denselben Betrag sie erledigt, zeigt erst der Blick auf alle Überweisungen des Belegs
-  const belege = [...new Set(posten.filter((p) => p.stand === "erzeugt").flatMap((p) => p.documentId ?? []))].map((id) => ({ id, iban: null }));
-  const jeBeleg = await ueberweisungenJeBeleg(belege);
-  const erledigt = new Map([...jeBeleg.values()].flat().map((p) => [p.endToEndId, p]));
-  return posten.map((p) => erledigt.get(p.endToEndId) ?? p);
+  return mitStandAmBeleg(await ueberweisungPosten(and(...bedingungen) ?? sql`true`, { limit: ERZEUGT_LIMIT }));
 }
 
 export const vermerkSchema = z.object({ endToEndId: z.string().min(1).max(35), vermerk: z.enum(["offen", "ausgefuehrt", "nicht_ausgefuehrt"]) });
@@ -74,7 +69,7 @@ async function nichtAusgefuehrtHindernis(posten: UeberweisungPosten, now: Date):
 /** Hält fest, ob die Bank eine Überweisung ausgeführt hat, oder nimmt das zurück; was im Kontoauszug steht, ist ausgeführt */
 export async function ausfuehrungVermerken(actor: string, { endToEndId, vermerk }: z.output<typeof vermerkSchema>, now = new Date()): Promise<void> {
   const [posten] = await ueberweisungPosten(sql`u.end_to_end_id = ${endToEndId}`);
-  if (!posten || (posten.art === "lohn" && !sichtDerAnfrage()("lohn"))) throw new ZahlungError("Diese Überweisung gibt es nicht.");
+  if (!posten || (posten.lohn && !sichtDerAnfrage()("lohn"))) throw new ZahlungError("Diese Überweisung gibt es nicht.");
   if (posten.stand === "gefunden") throw new ZahlungError("Die Überweisung steht im Kontoauszug und ist damit ausgeführt.");
   // Solange ein Auftrag läuft oder unklar ist, entscheidet nur sein eigener Ablauf (auftrag-abschliessen.ts)
   if (posten.auftrag && !["angenommen", "ausgefuehrt"].includes(posten.auftrag))

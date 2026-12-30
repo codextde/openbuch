@@ -25,7 +25,8 @@ const OHNE_RECHNUNG = "Amazon hat zu dieser Lieferung keine Rechnung. Händler a
 const e = amazonEinkaeufe;
 type Einkauf = typeof amazonEinkaeufe.$inferSelect;
 
-const setzen = (id: string, werte: Partial<typeof amazonEinkaeufe.$inferInsert>) => withActor(EINKAUF_ACTOR, (tx) => tx.update(e).set(werte).where(eq(e.id, id)));
+const setzen = (id: string, werte: Partial<typeof amazonEinkaeufe.$inferInsert>) =>
+  withActor(EINKAUF_ACTOR, (tx) => tx.update(e).set(werte).where(eq(e.id, id)));
 const merken = (werte: Partial<typeof amazonEinkauf.$inferInsert>) => withActor(EINKAUF_ACTOR, (tx) => tx.update(amazonEinkauf).set(werte));
 
 async function umsaetzeLesen(client: AmazonBusinessClient, zugang: Einkaufszugang): Promise<void> {

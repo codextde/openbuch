@@ -1,3 +1,4 @@
+import { xmlBytes } from "@haben/dokumente";
 import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
@@ -76,7 +77,7 @@ async function rechnungen(ids: string[]): Promise<Omit<PaketBeleg, "art">[]> {
     };
     const xmlLaden = async () => {
       const [zeile] = await db.select({ xml: invoices.xml }).from(invoices).where(eq(invoices.id, r.id));
-      return new TextEncoder().encode(zeile?.xml ?? "");
+      return xmlBytes(zeile?.xml ?? "");
     };
     const pdfBytes = r.pdfBytes ?? (r.sha256 ? abgelegt.get(r.sha256)! : null);
     return {

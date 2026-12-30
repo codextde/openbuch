@@ -132,7 +132,15 @@ test("Zeitraum per Tastatur wechseln: Die Auswahl behält über den Neuaufbau de
     await zeitraum.evaluate((auswahl: HTMLSelectElement) =>
       auswahl.addEventListener("change", () => (auswahl.ownerDocument.body.dataset.gewaehlt = auswahl.selectedOptions[0]?.textContent ?? ""), { once: true }),
     );
-    await page.keyboard.press("ArrowUp");
+    // macOS klappt mit dem Pfeil nur das Menü des Systems auf; dort wählt der Anfangsbuchstabe eines anderen Zeitraums ohne Aufklappen
+    const taste =
+      process.platform === "darwin"
+        ? await zeitraum.evaluate((auswahl: HTMLSelectElement) => {
+            const anfang = [...auswahl.options].map((option) => option.text.charAt(0));
+            return anfang.find((buchstabe) => buchstabe !== anfang[auswahl.selectedIndex])!;
+          })
+        : "ArrowUp";
+    await page.keyboard.press(taste);
     await expect(page.locator("body")).toHaveAttribute("data-gewaehlt", /./);
     const gewaehlt = (await page.locator("body").getAttribute("data-gewaehlt")) ?? "";
     await page.locator("body").evaluate((body) => delete body.dataset.gewaehlt);

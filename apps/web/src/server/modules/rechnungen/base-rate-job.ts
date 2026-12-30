@@ -1,4 +1,4 @@
-import { baseRateRefreshDue, lastBaseRateChange } from "@haben/core";
+import { baseRateRefreshDue, lastBaseRateChange, mitGemerktemSatz } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { schema } from "../../db/index.ts";
@@ -27,9 +27,11 @@ export async function runDueBaseRate(today: string, now = Date.now(), fetchImpl:
     // Erneut lesen: zwischen Abruf und Speichern kann jemand die Einstellungen gespeichert haben
     const current = await loadCompany(tx);
     if (!current.dunning.autoBaseRate) return;
+    const halbjahr = lastBaseRateChange(today);
+    const baseRates = mitGemerktemSatz(current.dunning, halbjahr, rate.basisPoints);
     await tx
       .update(schema.company)
-      .set({ dunning: { ...current.dunning, baseRate: rate.basisPoints, baseRateSince: lastBaseRateChange(today) } })
+      .set({ dunning: { ...current.dunning, baseRate: rate.basisPoints, baseRateSince: halbjahr, baseRates } })
       .where(eq(schema.company.id, 1));
   });
   return { updated: true as const, month: rate.month, basisPoints: rate.basisPoints, changed: previous !== rate.basisPoints };

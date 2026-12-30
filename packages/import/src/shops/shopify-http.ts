@@ -48,7 +48,11 @@ export function shopifyHttp(zugang: ShopifyZugang, optionen: ShopifyOptionen = {
     if ("token" in zugang) return zugang.token;
     const body = new URLSearchParams({ grant_type: "client_credentials", client_id: zugang.clientId, client_secret: zugang.clientSecret });
     const headers = { "content-type": "application/x-www-form-urlencoded", accept: "application/json" };
-    const { daten } = await json(`${basis}/admin/oauth/access_token`, { method: "POST", headers, body: body.toString() }, z.looseObject({ access_token: z.string().min(1) }));
+    const { daten } = await json(
+      `${basis}/admin/oauth/access_token`,
+      { method: "POST", headers, body: body.toString() },
+      z.looseObject({ access_token: z.string().min(1) }),
+    );
     return daten.access_token;
   }
 
@@ -72,7 +76,10 @@ export function shopifyHttp(zugang: ShopifyZugang, optionen: ShopifyOptionen = {
         continue;
       }
       const verboten = fehler.find((f) => f.extensions?.code === "ACCESS_DENIED");
-      throw new ShopApiError(verboten ? `Shopify verweigert den Zugriff: ${verboten.message.slice(0, 200)}` : `Shopify meldet: ${fehler[0]!.message.slice(0, 200)}`, verboten ? 403 : 200);
+      throw new ShopApiError(
+        verboten ? `Shopify verweigert den Zugriff: ${verboten.message.slice(0, 200)}` : `Shopify meldet: ${fehler[0]!.message.slice(0, 200)}`,
+        verboten ? 403 : 200,
+      );
     }
   };
 }

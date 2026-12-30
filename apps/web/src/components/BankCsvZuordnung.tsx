@@ -4,6 +4,7 @@ import {
   type BankCsvField,
   type BankCsvFile,
   type BankCsvMapping,
+  FEHLERZEILEN_EINZELN,
   headerOf,
   parseMappedStatement,
   readBankCsv,
@@ -18,6 +19,7 @@ import { useAction } from "../lib/use-action.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { importBankCsv } from "../server/functions/bank-csv.ts";
 import { DublettenHinweis, KENNZEICHEN_ID, VorzeichenFeld } from "./BankCsvVorzeichen.tsx";
+import { FehlerdateiKnopf } from "./bankkonto/FehlerdateiKnopf.tsx";
 import { Field } from "./Field.tsx";
 import { FormDialog } from "./FormDialog.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
@@ -209,6 +211,7 @@ export function BankCsvZuordnung({
         )}
         {!csv && <p className="small muted">Datei wird gelesen …</p>}
         {result && <Vorschau result={result} ok={ok} />}
+        {result && start && csv && !("error" in csv) && <FehlerdateiKnopf csv={csv} headerRow={start.headerRow} rows={result.rows} name={file.name} />}
         {start?.saved && <p className="small muted">Zuordnung vom letzten Import in dieses Konto.</p>}
         {geaendert?.dubletten && <DublettenHinweis vorzeichen={geaendert.vorzeichen} />}
         {start && records && (
@@ -292,10 +295,13 @@ function SpaltenOptionen({ records, start }: { records: BankCsvFile["records"]; 
   });
 }
 
-function Vorschau({ result, ok }: { result: ReturnType<typeof parseMappedStatement>; ok: number }) {
+export function Vorschau({ result, ok }: { result: ReturnType<typeof parseMappedStatement>; ok: number }) {
   const fehler = result.rows.filter((r) => r.errors.length > 0);
-  const shown = [...fehler, ...result.rows.filter((r) => r.transaction).slice(0, SHOWN_OK)];
-  const hidden = ok - Math.min(ok, SHOWN_OK);
+  const shown = [...fehler.slice(0, FEHLERZEILEN_EINZELN), ...result.rows.filter((r) => r.transaction).slice(0, SHOWN_OK)];
+  const hidden = [
+    { n: fehler.length - FEHLERZEILEN_EINZELN, eins: "Zeile mit Fehlern", viele: "Zeilen mit Fehlern" },
+    { n: ok - SHOWN_OK, eins: "Umsatz", viele: "Umsätze" },
+  ].flatMap(({ n, eins, viele }) => (n > 0 ? [`${n} weitere ${n === 1 ? eins : viele}`] : []));
   const richtungen = richtungenText(result.rows.flatMap((r) => (r.transaction ? [r.transaction.amount] : [])));
   return (
     <section className="stack" aria-labelledby="csv-zuordnung-vorschau" style={{ gap: 8 }}>
@@ -334,9 +340,9 @@ function Vorschau({ result, ok }: { result: ReturnType<typeof parseMappedStateme
           ))}
         </ul>
       )}
-      {hidden > 0 && (
+      {hidden.length > 0 && (
         <p className="small muted" style={{ margin: 0 }}>
-          und {hidden} weitere {hidden === 1 ? "Umsatz" : "Umsätze"}
+          und {hidden.join(", ")}
         </p>
       )}
     </section>

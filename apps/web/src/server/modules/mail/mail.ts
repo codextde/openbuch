@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
@@ -11,7 +12,10 @@ import { loadMailSettings } from "./settings.ts";
 import { ablegen, CHECK_INSTANCE, zusammensetzen } from "./ablage.ts";
 import { ladeSignatur, mitSignatur } from "./signatur.ts";
 import { type MailBild, type Sender, type OutgoingMail, transportFor } from "./transport.ts";
-import { mayHaveArrived } from "./unresolved.ts";
+import { MAYBE_ACCEPTED, mayHaveArrived } from "./unresolved.ts";
+import { endgueltigAbgelehnt } from "./abgelehnt.ts";
+import type { Dateiherkunft } from "../../db/openbuch/mail.ts";
+import { inhaltAblegen, inhaltFesthalten, ohneKundenlinks } from "./openbuch/inhalt.ts";
 
 export { MailError, MailUnresolvedError } from "./errors.ts";
 export {
@@ -21,6 +25,7 @@ export {
   mailSettingsSchema,
   mailSettingsSummary,
   putMailTemplates,
+  antwortadresseGeaendert,
   mailTargetChanged,
   saveMailSettings,
   saveMailSignature,
@@ -51,7 +56,7 @@ export interface Message {
   subject: string;
   text: string;
   html: string;
-  attachments?: { filename: string; content: Buffer | string; contentType: string }[];
+  attachments?: { filename: string; content: Buffer | string; contentType: string; herkunft?: Dateiherkunft }[];
   /** Eingebettete Bilder des HTML-Teils (#4021); sie stehen nicht als Anhang im Protokoll */
   bilder?: MailBild[];
   reminderKeys?: string[];
@@ -61,8 +66,14 @@ export interface Message {
   absender?: MarkenAbsender;
   invoiceId?: string;
   dunningId?: string;
+  /** Gehen mehrere Mahnungen in einer E-Mail hinaus, die übrigen: Das Protokoll nennt den Versand bei jeder */
+  weitereMahnungen?: { invoiceId: string; dunningId: string }[];
   quoteId?: string;
   contactId?: string;
+  auftragsbestaetigungId?: string;
+  lieferscheinId?: string;
+  /** Entwurf einer Rechnung oder eines Angebots */
+  entwurfId?: string;
 }
 
 /** Name im Absender: der eingetragene, sonst der Firmenname, damit Kunden nicht „Haben“ als Absender sehen */
@@ -88,9 +99,7 @@ export function mitAbsender<S extends Pick<Sender, "fromAddress" | "fromName" | 
   };
 }
 
-type Versand = { error: string | null; unresolved: boolean; sentFolder: string | null; sentFolderError: string | null };
-
-const MAYBE_ACCEPTED = "Der Mailserver kann die E-Mail trotzdem schon angenommen haben.";
+type Versand = { error: string | null; unresolved: boolean; abgelehnt?: true; sentFolder: string | null; sentFolderError: string | null };
 
 /** Eine Antwort des SMTP-Servers kann Teile eines Zugangs aus der Umgebung enthalten. Sie käme in Protokoll und Oberfläche. */
 function sendError(settings: Sender, error: unknown): string {
@@ -123,7 +132,13 @@ async function versenden(settings: Sender, mail: OutgoingMail): Promise<Versand>
   } catch (e) {
     const unresolved = mayHaveArrived(e);
     const error = sendError(settings, e);
-    return { error: unresolved ? `${error.replace(/[.\s]*$/, ".")} ${MAYBE_ACCEPTED}` : error, unresolved, sentFolder: null, sentFolderError: null };
+    return {
+      error: unresolved ? `${error.replace(/[.\s]*$/, ".")} ${MAYBE_ACCEPTED}` : error,
+      unresolved,
+      ...(endgueltigAbgelehnt(e) ? { abgelehnt: true } : {}),
+      sentFolder: null,
+      sentFolderError: null,
+    };
   }
 }
 
@@ -150,18 +165,29 @@ async function firmenname(): Promise<string> {
   return company?.name ?? "";
 }
 
-async function protokollieren(actor: string, message: Message, transport: Sender["transport"], { error, sentFolder, sentFolderError }: Versand) {
+/** Eigene Message-ID, damit Haben sie kennt (RFC 5322, 3.6.4); Microsoft 365 vergibt seine selbst */
+const newMessageId = ({ transport, fromAddress }: Sender) => (transport === "smtp" ? `<${randomUUID()}@${fromAddress.split("@").at(-1)}>` : null);
+
+async function protokollieren(
+  actor: string,
+  message: Message,
+  transport: Sender["transport"],
+  { error, unresolved, sentFolder, sentFolderError, messageId }: Versand & { messageId: string | null },
+) {
   await withActor(actor, async (tx) => {
+    // Was sicher nicht hinausging, behält nur seinen Text
+    const inhalt = await inhaltAblegen(tx, error === null || unresolved ? message : { ...message, attachments: [] });
     if (error === null && message.kind === "rechnung" && message.invoiceId) await melden(tx, "rechnung.versendet", message.invoiceId);
-    await tx.insert(schema.mailLog).values({
+    const zeile = {
       kind: message.kind,
       transport,
       recipient: message.to,
-      subject: message.subject,
+      subject: ohneKundenlinks(message.subject),
       ok: error === null,
       error,
       sentFolder,
       sentFolderError,
+      messageId,
       reminderKeys: error === null ? (message.reminderKeys ?? []) : [],
       cc: message.cc ?? null,
       bcc: message.bcc ?? null,
@@ -170,18 +196,25 @@ async function protokollieren(actor: string, message: Message, transport: Sender
       quoteId: message.quoteId ?? null,
       contactId: message.contactId ?? null,
       attachments: (message.attachments ?? []).map((a) => a.filename),
-    });
+    };
+    const zeilen = [zeile, ...(message.weitereMahnungen ?? []).map((mahnung) => ({ ...zeile, ...mahnung }))];
+    const eingetragen = await tx.insert(schema.mailLog).values(zeilen).returning({ id: schema.mailLog.id });
+    for (const { id } of inhalt ? eingetragen : []) await inhaltFesthalten(tx, id, message, { ...inhalt!, ungewiss: unresolved });
   });
 }
 
 /**
  * Sendet und protokolliert; Fehler des Servers kommen als Ergebnis zurück, nicht als Ausnahme, ebenso eine gescheiterte Ablage.
- * `unresolved` heißt: nicht bestätigt, aber vielleicht trotzdem hinausgegangen. Scheitert erst das Protokoll, wirft es eine
- * `MailUnresolvedError`; bei jeder anderen Ausnahme ging nichts hinaus.
+ * `unresolved` heißt: nicht bestätigt, aber vielleicht trotzdem hinausgegangen; `abgelehnt`: Ein zweiter Versuch bringt nichts.
+ * Scheitert erst das Protokoll, wirft es eine `MailUnresolvedError`; bei jeder anderen Ausnahme ging nichts hinaus.
  */
-export async function send(actor: string, message: Message): Promise<{ ok: boolean; error: string | null; unresolved?: true; sentFolderError: string | null }> {
+export async function send(
+  actor: string,
+  message: Message,
+): Promise<{ ok: boolean; error: string | null; unresolved?: true; abgelehnt?: true; sentFolderError: string | null }> {
   const settings = await senderFor(message);
   if (!settings) throw new MailError("Es ist kein E-Mail-Zugang eingerichtet.");
+  const messageId = newMessageId(settings);
   const anhaenge = [...(message.attachments ?? []), ...(message.bilder ?? [])];
   const versand = await versenden(settings, {
     from: { name: senderName(settings.fromName, await firmenname()), address: settings.fromAddress },
@@ -189,20 +222,21 @@ export async function send(actor: string, message: Message): Promise<{ ok: boole
     ...(message.cc ? { cc: message.cc } : {}),
     ...(message.bcc ? { bcc: message.bcc } : {}),
     ...(settings.replyTo ? { replyTo: settings.replyTo } : {}),
+    ...(messageId ? { messageId } : {}),
     subject: message.subject,
     text: message.text,
     html: message.html,
     ...(anhaenge.length > 0 ? { attachments: anhaenge } : {}),
   });
-  const { error, unresolved, sentFolderError } = versand;
-  await protokollieren(actor, message, settings.transport, versand).catch((cause: unknown) => {
+  const { error, unresolved, abgelehnt, sentFolderError } = versand;
+  await protokollieren(actor, message, settings.transport, { ...versand, messageId }).catch((cause: unknown) => {
     if (error !== null && !unresolved) throw cause;
     logFailure("E-Mail-Protokoll", errorCause(cause));
     throw new MailUnresolvedError(
       "Die E-Mail ist wahrscheinlich hinausgegangen, aber Haben konnte sie nicht ins Protokoll eintragen. Die Ursache steht im Server-Log.",
     );
   });
-  return { ok: error === null, error, ...(unresolved ? { unresolved } : {}), sentFolderError };
+  return { ok: error === null, error, ...(unresolved ? { unresolved } : {}), ...(abgelehnt ? { abgelehnt } : {}), sentFolderError };
 }
 
 /** Eine Mail, die Haben kurz vor dem Senden selbst angehalten hat: im Protokoll wie ein gescheiterter Versand, hinaus ging nichts */

@@ -16,7 +16,7 @@ import { zuwendungen } from "../../db/openbuch/zuwendungen.ts";
 import { isUniqueViolation } from "../../errors.ts";
 import { today } from "../../today.ts";
 import { formatMonthLabel } from "../../../lib/month-picker.ts";
-import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
+import { firmaDesBelegs, loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 import { copyHospitality } from "./bewirtung.ts";
 import { DocumentError } from "./document-error.ts";
 
@@ -105,7 +105,7 @@ async function imZeitraumBekommen(art: ZuwendungArt, documentId: string, tag: st
 }
 
 export async function zuwendungenDesBelegs(documentId: string) {
-  const [beleg] = await db.select({ datum: d.documentDate }).from(d).where(eq(d.id, documentId));
+  const [beleg] = await db.select({ datum: d.documentDate, serviceFrom: d.serviceFrom, serviceTo: d.serviceTo }).from(d).where(eq(d.id, documentId));
   if (!beleg) throw new DocumentError("Beleg nicht gefunden.");
   // Ohne Belegdatum zählt der Entwurf im laufenden Zeitraum
   const tag = beleg.datum ?? today();
@@ -147,11 +147,12 @@ export async function zuwendungenDesBelegs(documentId: string) {
     const { von, name } = zeitraum(art, tag, einstellung);
     return { zeitraum: name, grenze: zuwendungsgrenze(art, von), namen: namen.filter((n) => n.art === art).map((n) => n.empfaenger) };
   };
+  const firma = await firmaDesBelegs(db, company, { ...beleg, documentDate: beleg.datum });
   return {
     zeilen,
     arten: { geschenk: angabe("geschenk"), mitarbeiter: angabe("mitarbeiter") },
     // § 9b Abs. 1 EStG: Die Grenze gilt netto, ohne Vorsteuerabzug brutto
-    brutto: company.kleinunternehmer || company.ohneVorsteuerabzug,
+    brutto: firma.kleinunternehmer || firma.ohneVorsteuerabzug,
   };
 }
 

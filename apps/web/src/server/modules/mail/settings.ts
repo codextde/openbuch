@@ -2,6 +2,7 @@ import { mailTemplateMapSchema } from "@haben/core";
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { encrypt } from "../../crypto.ts";
+import { removeFiles } from "../../datei-entfernen.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { env } from "../../env.ts";
@@ -10,6 +11,9 @@ import { localOwnerEmail } from "./recipient.ts";
 import type { MailSettingsRow } from "./transport.ts";
 import { MailError } from "./errors.ts";
 import { readCertificate } from "./graph/certificate.ts";
+import { type AlsVorlage, alsVorlageSchema, mitVorlage } from "./openbuch/als-vorlage.ts";
+import { loesePostfach, mitPostfach, nachDemLoesen, verbundenesKonto } from "./openbuch/postfach-konto.ts";
+import { dateienOhneVorlage } from "./openbuch/dateien.ts";
 import { type MailSignatureInput, mailSignatureSchema, type MailTemplatesInput, mailTemplatesSchema, namedTemplatesSchema } from "./vorlagen-schema.ts";
 
 /** Bekannte Anbieter zum Vorbelegen; Gmail und GMX brauchen ein App-Passwort bzw. freigeschaltetes SMTP */
@@ -19,6 +23,8 @@ export const SMTP_PRESETS = {
   webde: { label: "web.de", host: "smtp.web.de", port: 587, secure: false },
   posteo: { label: "Posteo", host: "posteo.de", port: 465, secure: true },
   mailbox: { label: "mailbox.org", host: "smtp.mailbox.org", port: 465, secure: true },
+  strato: { label: "STRATO", host: "smtp.strato.de", port: 465, secure: true },
+  ionos: { label: "IONOS", host: "smtp.ionos.de", port: 465, secure: true },
 } as const;
 
 const email = z.string().trim().email("Keine gültige E-Mail-Adresse");
@@ -70,8 +76,10 @@ const smtpSchema = z.object({
     .max(200)
     .regex(/^[^\p{Cc}"\\]*$/u, "Der Ordnername darf keine Anführungszeichen, Backslashes oder Steuerzeichen enthalten")
     .default(""),
-  /** leer: aus dem SMTP-Server abgeleitet (imapHostFor in ablage.ts) */
+  /** leer: aus dem SMTP-Server abgeleitet (imapHostFor in imap-client.ts) */
   imapHost: serverName("imap.gmail.com").default(""),
+  /** Stündlich im Posteingang nach Zustellberichten sehen (#4222, bounces.ts) */
+  bounceCheck: z.boolean().default(false),
   ...common,
 });
 
@@ -115,7 +123,7 @@ export const mailSettingsSchema = z.preprocess(
 
 export type MailSettingsInput = (Omit<z.input<typeof smtpSchema>, "transport"> & { transport?: "smtp" }) | z.input<typeof graphSchema>;
 
-const NO_SMTP = { host: null, port: null, secure: null, username: null, sentFolder: "", imapHost: "" } as const;
+const NO_SMTP = { host: null, port: null, secure: null, username: null, sentFolder: "", imapHost: "", bounceCheck: false } as const;
 const NO_GRAPH = { graphTenantId: null, graphClientId: null, graphAuth: null, graphThumbprint: null, graphMailbox: null } as const;
 
 async function storedMailSettings() {
@@ -132,7 +140,10 @@ export async function storedGraph() {
 export async function loadMailSettings(): Promise<MailSettingsRow | null> {
   const row = await storedMailSettings();
   const from = env().HABEN_MAIL_FROM;
-  if (!from) return row && row.transport !== "instance" ? { ...row, transport: row.transport } : null;
+  if (!from) {
+    if (!row) return null;
+    return row.transport === "instance" ? mitPostfach(row) : { ...row, transport: row.transport };
+  }
   // Nur beim Versand sieht der Transport den Server und das Passwort. Ein früher eingetragener IMAP-Server
   // darf insbesondere das SMTP-Passwort der Instanz nicht durch die Ablage erhalten.
   return {
@@ -191,11 +202,26 @@ export async function saveMailPreferences(actor: string, input: MailPreferences)
   await withActor(actor, (tx) => savePreferences(tx, { ...data, reminderDays }));
 }
 
-/** Die Spalten des gewählten Versandwegs samt Geheimnis; ein leeres Geheimnis behält das gespeicherte, wenn es zum selben Weg gehört */
+type Eingabe<Weg extends "smtp" | "graph"> = Extract<z.output<typeof mailSettingsSchema>, { transport: Weg }>;
+type Gespeichert = NonNullable<Awaited<ReturnType<typeof loadMailSettings>>>;
+
+/** Ob das Passwort an einen anderen Server ginge oder zu einem anderen Benutzer gehörte */
+const andererServer = (existing: Gespeichert, data: Eingabe<"smtp">) =>
+  (["host", "port", "secure", "username"] as const).some((key) => existing[key] !== data[key]) || (existing.imapHost ?? "") !== data.imapHost;
+
+/** Ob das Geheimnis zu einer anderen App-Registrierung oder Anmeldeart gehörte */
+const andereApp = (existing: Gespeichert, data: Eingabe<"graph">) =>
+  (["graphTenantId", "graphClientId", "graphAuth"] as const).some((key) => existing[key] !== data[key]);
+
+/**
+ * Die Spalten des gewählten Versandwegs samt Geheimnis. Ein leeres Geheimnis behält das gespeicherte nur für dasselbe Ziel:
+ * Sonst ginge es an einen Server, für den es niemand eingegeben hat.
+ */
 function credentials(data: z.output<typeof mailSettingsSchema>, existing: Awaited<ReturnType<typeof loadMailSettings>>) {
   if (data.transport === "smtp") {
     const keep = existing?.transport === "smtp" ? existing.ciphertext : null;
     if (!data.password && !keep) throw new MailError("Das Passwort fehlt.");
+    if (!data.password && andererServer(existing!, data)) throw new MailError("Server oder Benutzername sind neu. Bitte das Passwort neu eingeben.");
     return {
       ...NO_GRAPH,
       transport: "smtp" as const,
@@ -205,6 +231,7 @@ function credentials(data: z.output<typeof mailSettingsSchema>, existing: Awaite
       username: data.username,
       sentFolder: data.sentFolder,
       imapHost: data.imapHost,
+      bounceCheck: data.bounceCheck,
       ciphertext: data.password ? encrypt(new TextEncoder().encode(data.password)) : keep,
     };
   }
@@ -216,7 +243,7 @@ function credentials(data: z.output<typeof mailSettingsSchema>, existing: Awaite
     graphAuth: data.graphAuth,
     graphMailbox: data.graphMailbox || null,
   };
-  const kept = existing?.transport === "graph" && existing.graphAuth === data.graphAuth;
+  const kept = existing?.transport === "graph" && !andereApp(existing, data);
   if (data.graphAuth === "secret") {
     if (!data.clientSecret && !(kept && existing.ciphertext)) throw new MailError("Das Client Secret fehlt.");
     return {
@@ -244,17 +271,17 @@ export async function mailTargetChanged(input: MailSettingsInput): Promise<boole
   const data = mailSettingsSchema.parse(input);
   const existing = await loadMailSettings();
   if (existing?.transport !== data.transport) return true;
-  if (data.transport === "smtp")
-    return (
-      Boolean(data.password) ||
-      (["host", "port", "secure", "username"] as const).some((key) => existing[key] !== data[key]) ||
-      (existing.imapHost ?? "") !== data.imapHost
-    );
+  if (data.transport === "smtp") return Boolean(data.password) || andererServer(existing, data);
   return (
     Boolean(data.clientSecret || data.certificatePem || data.privateKeyPem) ||
-    (["graphTenantId", "graphClientId", "graphAuth"] as const).some((key) => existing[key] !== data[key]) ||
+    andereApp(existing, data) ||
     (existing.graphMailbox || existing.fromAddress) !== (data.graphMailbox || data.fromAddress)
   );
+}
+
+/** Wohin Kunden antworten: Eine fremde Adresse hier leitet ihre Antworten um, ohne dass sich am Versand etwas zeigt */
+export async function antwortadresseGeaendert(replyTo: string): Promise<boolean> {
+  return ((await loadMailSettings())?.replyTo ?? "") !== replyTo.trim();
 }
 
 export async function saveMailSettings(actor: string, input: MailSettingsInput): Promise<void> {
@@ -274,12 +301,14 @@ export async function saveMailSettings(actor: string, input: MailSettingsInput):
     ...credentials(data, existing),
     updatedAt: new Date(),
   };
-  await withActor(actor, (tx) =>
-    tx
+  const weg = await withActor(actor, async (tx) => {
+    await tx
       .insert(schema.mailSettings)
       .values({ id: 1, ...values })
-      .onConflictDoUpdate({ target: schema.mailSettings.id, set: values }),
-  );
+      .onConflictDoUpdate({ target: schema.mailSettings.id, set: values });
+    return loesePostfach(tx);
+  });
+  await nachDemLoesen(weg);
 }
 
 /**
@@ -294,9 +323,10 @@ export async function putMailTemplates(tx: Tx, input: z.input<typeof mailCommonS
     .from(m)
     .where(eq(m.id, 1))
     .for("update");
-  if (!vorher || vorher.transport === "instance" || env().HABEN_MAIL_FROM) return false;
+  const ohneZugang = vorher?.transport === "instance";
+  if (!vorher || (ohneZugang && !(await verbundenesKonto(tx))) || env().HABEN_MAIL_FROM) return false;
   // Graph ohne eigenes Postfach sendet aus dem Postfach der Absenderadresse (transport-graph.ts): Sie gehört dann zum Zugang
-  const fromAddress = vorher.transport === "graph" && !vorher.graphMailbox ? vorher.fromAddress : data.fromAddress;
+  const fromAddress = ohneZugang || (vorher.transport === "graph" && !vorher.graphMailbox) ? vorher.fromAddress : data.fromAddress;
   await tx
     .update(m)
     .set({ ...data, fromAddress, reminderDays: [...new Set(data.reminderDays)].sort((a, b) => b - a), updatedAt: new Date() })
@@ -306,7 +336,7 @@ export async function putMailTemplates(tx: Tx, input: z.input<typeof mailCommonS
 
 /** Eine Karte neben dem Zugang, nur bei eingerichtetem Zugang: Ohne ihn gibt es keinen Versand. `folge` ergänzt die Meldung */
 async function karteSpeichern(tx: Tx, werte: Karte, folge: string): Promise<void> {
-  if (env().HABEN_MAIL_FROM) return savePreferences(tx, werte);
+  if (env().HABEN_MAIL_FROM || (await verbundenesKonto(tx))) return savePreferences(tx, werte);
   const updated = await tx
     .update(schema.mailSettings)
     .set({ ...werte, updatedAt: new Date() })
@@ -318,9 +348,22 @@ async function karteSpeichern(tx: Tx, werte: Karte, folge: string): Promise<void
 /** Vorlagen, benannte Vorlagen und die der Markenprofile (#245) in einem Zug */
 export async function saveMailTemplates(actor: string, input: MailTemplatesInput): Promise<void> {
   const { marken, ...vorlagen } = mailTemplatesSchema.parse(input);
-  await withActor(actor, async (tx) => {
+  const unbenutzt = await withActor(actor, async (tx) => {
     await karteSpeichern(tx, vorlagen, "lassen sich Vorlagen speichern");
     for (const { id, templates } of marken) await markenVorlagenSetzen(tx, id, templates);
+    return dateienOhneVorlage(tx, vorlagen.namedTemplates);
+  });
+  await removeFiles(unbenutzt);
+}
+
+/** „Als Vorlage übernehmen“: eine Vorlage ändern oder anlegen, die übrigen bleiben */
+export async function vorlageUebernehmen(actor: string, input: AlsVorlage): Promise<void> {
+  const vorlage = alsVorlageSchema.parse(input);
+  const m = schema.mailSettings;
+  await withActor(actor, async (tx) => {
+    const [row] = await tx.select({ templates: m.templates, namedTemplates: m.namedTemplates }).from(m).where(eq(m.id, 1)).for("update");
+    const { marken: _, ...neu } = mailTemplatesSchema.parse(mitVorlage(row ?? { templates: {}, namedTemplates: [] }, vorlage));
+    await karteSpeichern(tx, neu, "lassen sich Vorlagen speichern");
   });
 }
 
@@ -335,5 +378,10 @@ export async function saveMailSignature(actor: string, input: MailSignatureInput
 
 export async function deleteMailSettings(actor: string): Promise<void> {
   if (env().HABEN_MAIL_FROM) throw new MailError(MANAGED);
-  await withActor(actor, (tx) => tx.delete(schema.mailSettings).where(eq(schema.mailSettings.id, 1)));
+  const { unbenutzt, weg } = await withActor(actor, async (tx) => {
+    await tx.delete(schema.mailSettings).where(eq(schema.mailSettings.id, 1));
+    return { weg: await loesePostfach(tx), unbenutzt: await dateienOhneVorlage(tx, null) };
+  });
+  await nachDemLoesen(weg);
+  await removeFiles(unbenutzt);
 }

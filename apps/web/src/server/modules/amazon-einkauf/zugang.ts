@@ -89,13 +89,18 @@ export async function einkaufszugangSpeichern(actor: string, input: z.input<type
   if (neu) await pruefen(neu);
   const werte = {
     ...{ ab: data.ab, contactId: data.contactId },
-    ...(neu ? { ciphertext: encrypt(new TextEncoder().encode(JSON.stringify(neu))), keyHint: `…${neu.clientId.slice(-4)}`, letzterFehler: "", letzterAbruf: null } : {}),
+    ...(neu
+      ? { ciphertext: encrypt(new TextEncoder().encode(JSON.stringify(neu))), keyHint: `…${neu.clientId.slice(-4)}`, letzterFehler: "", letzterAbruf: null }
+      : {}),
     // Ein früherer Start liest alles seither noch einmal; was schon da ist, erkennt OpenBuch an Bestellung und Lieferung
     ...(!zeile || data.ab < zeile.ab ? { stand: anfang(data.ab), letzterAbruf: null } : {}),
   };
   await withActor(actor, async (tx) => {
     if (data.contactId) {
-      const [kontakt] = await tx.select({ id: schema.contacts.id }).from(schema.contacts).where(and(eq(schema.contacts.id, data.contactId), eq(schema.contacts.isSupplier, true)));
+      const [kontakt] = await tx
+        .select({ id: schema.contacts.id })
+        .from(schema.contacts)
+        .where(and(eq(schema.contacts.id, data.contactId), eq(schema.contacts.isSupplier, true)));
       if (!kontakt) throw new UserError("Der gewählte Kontakt ist kein Lieferant.", { felder: ["contactId"] });
     }
     await tx
@@ -130,7 +135,11 @@ export async function einkaufsuebersicht() {
       .limit(LETZTE),
     auswahl().where(eq(e.status, "fehlt")).orderBy(desc(e.tag)).limit(LETZTE),
     db.select({ status: e.status, anzahl: sql<number>`count(*)::int` }).from(e).groupBy(e.status),
-    db.select({ id: schema.contacts.id, name: schema.contacts.name }).from(schema.contacts).where(eq(schema.contacts.isSupplier, true)).orderBy(schema.contacts.name),
+    db
+      .select({ id: schema.contacts.id, name: schema.contacts.name })
+      .from(schema.contacts)
+      .where(eq(schema.contacts.isSupplier, true))
+      .orderBy(schema.contacts.name),
   ]);
   return {
     heute: today(),

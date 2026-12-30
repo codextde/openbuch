@@ -1,15 +1,17 @@
-import { and, asc, eq, inArray, isNull, lt, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import { formatDateTime } from "../../../lib/format.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { openbuchSicherheitsmails as mails, openbuchSicherheitStand as stand, openbuchZweitadressen as zweitadressen } from "../../db/openbuch/konto.ts";
 import { openbuchAnmeldungen } from "../../db/openbuch/protokoll.ts";
 import { inZentrale, istZentrale, mehrereFirmen } from "../../firmen/kontext.ts";
+import { ssoOnly } from "../../sso-policy.ts";
+import { errorCause, loadMailSettings, logFailure } from "../mail/index.ts";
 import { postBereit, schicke, seite } from "./post.ts";
 
 /*
  * Sicherheitshinweise per E-Mail: Anmeldung mit einem neuen Gerät, geänderte Zugangsdaten, neue Bankverbindung auf Rechnungen,
- * neues API-Token, Bankzugang und Freigabe von Zahlungen. Sie entstehen jede Minute aus dem Änderungsprotokoll; so fehlt keiner, egal welcher Weg etwas geändert
- * hat. Was die Person betrifft, geht an ihre Anmelde- und ihre zweite Adresse, was die Firma betrifft, an alle Inhaber.
+ * neues API-Token, Bankzugang, Freigabe von Zahlungen und der E-Mail-Zugang selbst. Sie entstehen jede Minute aus dem Änderungsprotokoll; so fehlt keiner, egal welcher Weg etwas geändert
+ * hat. Ohne Versandweg warten sie, bis es einen gibt, und stehen so lange in der App (offeneHinweise). Was die Person betrifft, geht an ihre Anmelde- und ihre zweite Adresse, was die Firma betrifft, an alle Inhaber.
  */
 
 type Werte = Record<string, unknown>;
@@ -30,11 +32,12 @@ interface Hinweis {
 }
 
 const KONTO = ["user", "user_logins", "password_changes", "passkey", "openbuch_zweitadressen", "openbuch_vertraute_browser"];
-const FIRMA = ["bankverbindungen", "company", "token_events", "openbuch_sicherheitsmeldungen"];
+const FIRMA = ["bankverbindungen", "company", "token_events", "openbuch_sicherheitsmeldungen", "openbuch_mail_accounts", "mail_settings"];
 /** Mit mehreren Firmen stehen die Zugänge in der Zentrale; in den Firmen sind sie nur eingetragen */
 const tabellen = () => (mehrereFirmen() ? (istZentrale() ? KONTO : FIRMA) : [...KONTO, ...FIRMA]);
 const JE_LAUF = 500;
-const VERSUCHE = 6;
+/** So lange wartet ein Hinweis auf einen Weg, der ihn zustellt */
+const TAGE = 30;
 
 const text = (wert: unknown): string => (typeof wert === "string" ? wert : "");
 /** Nur die letzten vier Stellen: E-Mails liegen in fremden Postfächern */
@@ -136,12 +139,51 @@ async function hinweise(tx: Tx, eintrag: Eintrag): Promise<Hinweis[]> {
           satz: `${werte.kind === "api" ? "Ein API-Token" : "Ein Kalender-Abo"} wurde ${text(werte.action)}.`,
         },
       ];
+    case "openbuch_mail_accounts":
+      return anders(eintrag, "address") || anders(eintrag, "account_id")
+        ? [
+            versandweg(
+              text(neu?.address)
+                ? `E-Mails aus OpenBuch gehen jetzt über das Postfach ${text(neu?.address)} hinaus.`
+                : `Das Postfach ${text(alt?.address)} ist getrennt.`,
+            ),
+          ]
+        : absender(eintrag, "from_address");
+    case "mail_settings":
+      return zumVersand(eintrag);
     // Bankzugang und Freigabe von Zahlungen (bank/openbuch/sicherheitsmeldung.ts)
     case "openbuch_sicherheitsmeldungen":
       return [{ an: "inhaber", betreff: text(werte.titel), satz: text(werte.text) }];
     default:
       return [];
   }
+}
+
+const versandweg = (satz: string): Hinweis => ({ an: "inhaber", betreff: "E-Mail-Zugang geändert", satz });
+
+function absender(eintrag: Eintrag, feld: "from_address" | "reply_to"): Hinweis[] {
+  if (eintrag.aktion !== "UPDATE" || !anders(eintrag, feld) || (feld === "from_address" && !text(eintrag.neu?.[feld]))) return [];
+  const wert = text(eintrag.neu?.[feld]);
+  const satz =
+    feld === "from_address"
+      ? `E-Mails aus OpenBuch nennen jetzt ${wert} als Absender.`
+      : wert
+        ? `Antworten auf E-Mails aus OpenBuch gehen jetzt an ${wert}.`
+        : "Antworten auf E-Mails aus OpenBuch gehen jetzt an die Absenderadresse.";
+  return [{ an: "inhaber", betreff: feld === "from_address" ? "Absenderadresse geändert" : "Antwortadresse geändert", satz }];
+}
+
+/** Eigener Zugang über SMTP oder Microsoft 365. Beim Verbinden eines Postfachs steht hier „instance“, dann meldet es openbuch_mail_accounts */
+function zumVersand(eintrag: Eintrag): Hinweis[] {
+  const { aktion, alt, neu } = eintrag;
+  const eigener = (zeile: Werte | null) =>
+    zeile && text(zeile.transport) !== "instance" ? text(zeile.host) || text(zeile.graph_mailbox) || "Microsoft 365" : null;
+  if (aktion === "DELETE") return eigener(alt) ? [versandweg(`Der Zugang über ${eigener(alt)} ist entfernt.`)] : [];
+  const weg = eigener(neu);
+  const gewechselt =
+    weg !== null && ["transport", "host", "username", "graph_mailbox", "graph_tenant_id", "graph_client_id"].some((feld) => anders(eintrag, feld));
+  const antworten = absender(eintrag, "reply_to");
+  return gewechselt ? [versandweg(`E-Mails aus OpenBuch gehen jetzt über ${weg} hinaus.`), ...antworten] : [...absender(eintrag, "from_address"), ...antworten];
 }
 
 const bankverbindung = (satz: string): Hinweis => ({ an: "inhaber", betreff: "Bankverbindung geändert", satz });
@@ -174,12 +216,11 @@ const brieftext = ({ an, satz }: Hinweis, am: Date) =>
 
 /** Wertet neue Einträge des Änderungsprotokolls aus und merkt die E-Mails vor; der Stand der Auswertung geht in derselben Transaktion weiter */
 export async function merkeHinweiseVor(): Promise<number> {
-  const senden = await postBereit();
   return db.transaction(async (tx) => {
     const [bisher] = await tx.select({ bis: stand.bisSeq }).from(stand).where(eq(stand.id, 1)).for("update");
     const ende = Number((await tx.execute<{ n: string }>(sql`select coalesce(max(seq), 0) as n from audit_log`))[0]!.n);
-    // Erster Lauf nach einer eingespielten Sicherung: nichts nachholen
-    if (!bisher || !senden || ende < bisher.bis) {
+    // Erster Lauf oder eingespielte Sicherung: nichts nachholen. Im SSO-Modus gibt es keine Hinweise (post.ts)
+    if (!bisher || ssoOnly() || ende < bisher.bis) {
       await tx
         .insert(stand)
         .values({ id: 1, bisSeq: ende })
@@ -208,22 +249,23 @@ export async function merkeHinweiseVor(): Promise<number> {
   });
 }
 
-/** Sendet vorgemerkte Hinweise; ein Fehler versucht es nach 5, 10, 20 … Minuten wieder, danach fällt der Hinweis weg */
+/** Sendet vorgemerkte Hinweise; ein Fehler versucht es nach 5, 10, 20 … Minuten wieder, höchstens einen Tag später, insgesamt 30 Tage lang */
 export async function sendeHinweise(): Promise<{ gesendet: number; fehler: string[] }> {
-  if (!(await postBereit())) {
-    await db.delete(mails).where(lt(mails.erstelltAt, sql`now() - interval '1 day'`));
-    return { gesendet: 0, fehler: [] };
-  }
+  await db.delete(mails).where(lt(mails.erstelltAt, sql`now() - make_interval(days => ${TAGE})`));
+  if (!(await postBereit())) return { gesendet: 0, fehler: [] };
   const faellig = await db
     .update(mails)
-    .set({ versuche: sql`${mails.versuche} + 1`, naechsterAt: sql`now() + interval '5 minutes' * power(2, ${mails.versuche})` })
+    .set({
+      versuche: sql`${mails.versuche} + 1`,
+      naechsterAt: sql`now() + least(interval '1 day', interval '5 minutes' * power(2, least(${mails.versuche}, 10)))`,
+    })
     .where(lte(mails.naechsterAt, sql`now()`))
     .returning();
   const fehler: string[] = [];
-  for (const { id, an, betreff, text: inhalt, versuche } of faellig.sort((a, b) => a.id - b.id)) {
+  for (const { id, an, betreff, text: inhalt } of faellig.sort((a, b) => a.id - b.id)) {
     const { ok, error } = await schicke(an, betreff, inhalt.split("\n\n"));
-    if (!ok) fehler.push(error ?? "E-Mail nicht gesendet.");
-    if (ok || versuche >= VERSUCHE) await db.delete(mails).where(eq(mails.id, id));
+    if (ok) await db.delete(mails).where(eq(mails.id, id));
+    else fehler.push(error ?? "E-Mail nicht gesendet.");
   }
   return { gesendet: faellig.length - fehler.length, fehler };
 }
@@ -231,4 +273,48 @@ export async function sendeHinweise(): Promise<{ gesendet: number; fehler: strin
 export async function sicherheitshinweise(): Promise<{ gesendet: number; fehler: string[] }> {
   await merkeHinweiseVor();
   return sendeHinweise();
+}
+
+interface OffenerHinweis {
+  id: number;
+  betreff: string;
+  satz: string;
+}
+
+/** Hinweise an diese Person, die seit ein paar Minuten auf einen Versandweg warten: Sie soll sie trotzdem sehen, neueste zuerst */
+export async function offeneHinweise(userId: string): Promise<OffenerHinweis[]> {
+  const hier = await wartendeHinweise(userId);
+  if (!mehrereFirmen() || istZentrale()) return hier;
+  // Was den Zugang betrifft, wartet in der Zentrale; mit Minus, damit sich die Kennungen beider Datenbanken nicht treffen
+  return [...hier, ...(await inZentrale(() => wartendeHinweise(userId))).map((hinweis) => ({ ...hinweis, id: -hinweis.id }))];
+}
+
+async function wartendeHinweise(userId: string): Promise<OffenerHinweis[]> {
+  const an = await db.transaction((tx) => adressen(tx, { konto: userId }));
+  if (an.length === 0) return [];
+  const rows = await db
+    .selectDistinctOn([mails.erstelltAt, mails.betreff], { id: mails.id, betreff: mails.betreff, text: mails.text })
+    .from(mails)
+    .where(and(inArray(mails.an, an), lt(mails.erstelltAt, sql`now() - interval '5 minutes'`)))
+    .orderBy(desc(mails.erstelltAt), asc(mails.betreff))
+    .limit(20);
+  return rows.map(({ id, betreff, text: inhalt }) => ({ id, betreff: betreff.replace(/^OpenBuch: /, ""), satz: inhalt.split("\n\n")[1] ?? "" }));
+}
+
+/** Ein Postfach, das nicht antwortet, soll den Wechsel nicht aufhalten: Es kann der Grund dafür sein */
+const WARTEN_MS = 15_000;
+
+/**
+ * Warnt alle Inhaber über den bisherigen Versandweg, bevor er sich ändert oder wegfällt. Danach bestimmt der neue, wer die
+ * Hinweise und Links zum Passwort liest; wer eine fremde Sitzung nutzt, könnte sie dort abfangen.
+ */
+export async function warneVorPostwechsel(satz: string): Promise<void> {
+  if (ssoOnly() || (await loadMailSettings()) === null) return;
+  const hinweis = versandweg(satz);
+  const an = await db.transaction((tx) => adressen(tx, "inhaber"));
+  const senden = Promise.allSettled(an.map((adresse) => schicke(adresse, `OpenBuch: ${hinweis.betreff}`, brieftext(hinweis, new Date()).split("\n\n"))));
+  const frist = new Promise<"frist">((fertig) => setTimeout(() => fertig("frist"), WARTEN_MS).unref());
+  const ergebnis = await Promise.race([senden, frist]);
+  if (ergebnis === "frist") return logFailure("Hinweis über den bisherigen E-Mail-Zugang", "Keine Antwort");
+  for (const e of ergebnis) if (e.status === "rejected") logFailure("Hinweis über den bisherigen E-Mail-Zugang", errorCause(e.reason));
 }

@@ -7,13 +7,14 @@ export const KATEGORIEN = {
   verkauf: "Shops und Marktplätze",
   belege: "Belege",
   automatik: "Automatisierung",
-  kontakte: "Kontakte",
+  kontakte: "Kontakte und E-Mail",
 } as const;
 export type Kategorie = keyof typeof KATEGORIEN;
 
 export type Ziel =
   | { to: "/einstellungen"; search: { bereich: SettingsArea }; hash?: string }
   | { to: "/einstellungen/webshops" | "/einstellungen/belegordner" | "/einstellungen/amazon-business" | "/einstellungen/online-zahlung" }
+  | { to: "/bank/qonto" }
   | { to: "/bank/verbinden/$anbieter"; params: { anbieter: string } };
 
 type Eintrag = {
@@ -64,6 +65,15 @@ export const KATALOG = [
     danach: `${UMSAETZE_BLEIBEN} Lösch den Schlüssel danach auch bei Vivid.`,
   },
   {
+    id: "qonto",
+    name: "Qonto",
+    kategorie: "bank",
+    text: "Umsätze des Geschäftskontos und die Belege dazu abrufen.",
+    stichworte: "Geschäftskonto Belegdateien",
+    ziel: { to: "/bank/qonto" },
+    danach: "OpenBuch löscht den Zugang und ruft nichts mehr ab. Umsätze und Belege bleiben. Lösch den Schlüssel danach auch bei Qonto.",
+  },
+  {
     id: "paypal",
     name: "PayPal",
     kategorie: "bank",
@@ -85,10 +95,28 @@ export const KATALOG = [
     id: "mollie",
     name: "Mollie",
     kategorie: "bank",
-    text: "Kunden Rechnungen über den Kundenlink online bezahlen lassen.",
+    text: "Zahlungen, Gebühren und Auszahlungen abrufen und Kunden Rechnungen online bezahlen lassen.",
     stichworte: "Zahlungsdienstleister Kreditkarte Kundenportal",
-    ziel: { to: "/einstellungen/online-zahlung" },
-    danach: "OpenBuch löscht den Zugang. Kunden bezahlen darüber keine Rechnungen mehr, bezahlte bleiben bezahlt.",
+    ziel: dienstleister("mollie"),
+    danach: UMSAETZE_BLEIBEN,
+  },
+  {
+    id: "sumup",
+    name: "SumUp",
+    kategorie: "bank",
+    text: "Kartenzahlungen, Gebühren und Auszahlungen abrufen.",
+    stichworte: "Zahlungsdienstleister Kartenlesegerät Kasse EC",
+    ziel: dienstleister("sumup"),
+    danach: UMSAETZE_BLEIBEN,
+  },
+  {
+    id: "gocardless",
+    name: "GoCardless",
+    kategorie: "bank",
+    text: "Lastschriften, Gebühren und Auszahlungen abrufen.",
+    stichworte: "Zahlungsdienstleister SEPA Einzug",
+    ziel: dienstleister("gocardless"),
+    danach: UMSAETZE_BLEIBEN,
   },
   {
     id: "woocommerce",
@@ -242,6 +270,15 @@ export const KATALOG = [
     stichworte: "iPhone Android Thunderbird DAVx5 Outlook",
     ziel: ki,
     danach: TOKEN_ENDET,
+  },
+  {
+    id: "mailkonto",
+    name: "Versand über Google oder Microsoft",
+    kategorie: "kontakte",
+    text: "Rechnungen und andere E-Mails aus deinem eigenen Postfach senden.",
+    stichworte: "Gmail Workspace Outlook Microsoft 365 SMTP Anmeldung",
+    ziel: { to: "/einstellungen", search: { bereich: "email" } },
+    danach: "OpenBuch sendet darüber keine E-Mails mehr. Gesendete bleiben.",
   },
 ] as const satisfies readonly Eintrag[];
 

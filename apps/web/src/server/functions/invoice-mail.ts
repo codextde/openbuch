@@ -1,7 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
+  belegMailDraft,
   cancelScheduledMail,
+  dateienAusFormular,
+  dismissUndelivered,
   dunningMailDraft,
   invoiceMailDraft,
   invoiceMailSchema,
@@ -10,23 +13,30 @@ import {
   planMail,
   quoteMailDraft,
   ratenzahlungMailDraft,
+  ruecknahmeMailDraft,
   scheduleDraft,
+  sendBelegMail,
   sendDunningMail,
   sendInvoiceMail,
   sendOffeneRechnungenMail,
   sendQuoteMail,
   sendQuoteReminderMail,
   sendRatenzahlungMail,
+  sendRuecknahmeMail,
   uebersichtMailSchema,
 } from "../modules/rechnungen/index.ts";
-import { UserError } from "../errors.ts";
 import { verkaufMiddleware } from "../middleware.ts";
-import { RECHT_FEHLT } from "../../openbuch/rechte/freigabe.ts";
 import { hatRecht } from "../rechte/konto.ts";
-import type { SessionUser } from "../rollen.ts";
+import { nurAngebot } from "../rechte/versand.ts";
 
-/** Bei der Übersicht offener Rechnungen (#4060) ist `id` der Kontakt, sonst der Beleg */
-const target = z.object({ kind: z.enum(["rechnung", "mahnung", "angebot", "nachfassen", "uebersicht", "ratenzahlung"]), id: z.uuid() });
+/** Beleg ohne Zahlung und Entwurf zur Durchsicht (openbuch/beleg-mail.ts) */
+const BELEGE = ["bestaetigung", "lieferschein", "rechnungsentwurf", "angebotsentwurf"] as const;
+
+/** Bei der Übersicht offener Rechnungen (#4060) ist `id` der Kontakt, bei der Rücknahme die zurückgenommene Mahnung, sonst der Beleg */
+const target = z.object({
+  kind: z.enum(["rechnung", "mahnung", "angebot", "nachfassen", "uebersicht", "ratenzahlung", "ruecknahme", ...BELEGE]),
+  id: z.uuid(),
+});
 
 /** Der geplante Versand, wie ihn die Seite zeigte (#4062) */
 const seen = z.object({ id: z.uuid(), unresolved: z.boolean() }).nullable().default(null);
@@ -39,16 +49,12 @@ const outgoing = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("nachfassen"), id: z.uuid(), mail: invoiceMailSchema }),
   z.object({ kind: z.literal("uebersicht"), id: z.uuid(), mail: uebersichtMailSchema }),
   z.object({ kind: z.literal("ratenzahlung"), id: z.uuid(), mail: outgoingMailSchema }),
+  z.object({ kind: z.literal("ruecknahme"), id: z.uuid(), mail: outgoingMailSchema }),
+  z.object({ kind: z.enum(BELEGE), id: z.uuid(), mail: invoiceMailSchema }),
 ]);
 
 /** Planen lassen sich Rechnung und Angebot, weder Mahnung noch Nachfassen (#4062) */
 const plannable = z.object({ kind: z.enum(["rechnung", "angebot"]), id: z.uuid() });
-
-/** „vertrieb“ versendet Angebote, keine Rechnungen und Mahnungen (#607) */
-function nurAngebot(user: SessionUser, kind: string) {
-  if (kind === "angebot" || kind === "nachfassen" || hatRecht(user, "festschreiben")) return;
-  throw new UserError(user.role === "vertrieb" ? "Rechnungen und Mahnungen versendet der Inhaber." : RECHT_FEHLT);
-}
 
 /** Vorschlag für Empfänger, Betreff und Text samt Anhängen */
 export const getMailDraft = createServerFn({ method: "GET" })
@@ -61,20 +67,25 @@ export const getMailDraft = createServerFn({ method: "GET" })
     if (data.kind === "mahnung") return dunningMailDraft(data.id, name);
     if (data.kind === "uebersicht") return offeneRechnungenMailDraft(data.id, name);
     if (data.kind === "ratenzahlung") return ratenzahlungMailDraft(data.id, name);
-    return quoteMailDraft(data.id, name, data.kind);
+    if (data.kind === "ruecknahme") return ruecknahmeMailDraft(data.id, name);
+    if (data.kind === "angebot" || data.kind === "nachfassen") return quoteMailDraft(data.id, name, data.kind);
+    return belegMailDraft(data.kind, data.id, name);
   });
 
 export const sendDocumentMail = createServerFn({ method: "POST" })
   .middleware([verkaufMiddleware])
   .validator(outgoing)
-  .handler(({ data, context }) => {
-    nurAngebot(context.user, data.kind);
+  .handler(async ({ data: eingabe, context }) => {
+    nurAngebot(context.user, eingabe.kind);
+    const data = await dateienAusFormular(eingabe, hatRecht(context.user, "kontakte", "lesen"));
     if (data.kind === "rechnung") return sendInvoiceMail(context.user.id, data.id, data.mail, data.seen);
     if (data.kind === "mahnung") return sendDunningMail(context.user.id, data.id, data.mail);
     if (data.kind === "uebersicht") return sendOffeneRechnungenMail(context.user.id, data.id, data.mail);
     if (data.kind === "ratenzahlung") return sendRatenzahlungMail(context.user.id, data.id, data.mail);
+    if (data.kind === "ruecknahme") return sendRuecknahmeMail(context.user.id, data.id, data.mail);
     if (data.kind === "nachfassen") return sendQuoteReminderMail(context.user.id, data.id, data.mail);
-    return sendQuoteMail(context.user.id, data.id, data.mail, data.seen);
+    if (data.kind === "angebot") return sendQuoteMail(context.user.id, data.id, data.mail, data.seen);
+    return sendBelegMail(context.user.id, data.kind, data.id, data.mail);
   });
 
 /** Vorgeschlagener Termin und, was schon geplant ist */
@@ -90,8 +101,9 @@ export const getScheduleDraft = createServerFn({ method: "GET" })
 export const planDocumentMail = createServerFn({ method: "POST" })
   .middleware([verkaufMiddleware])
   .validator(plannable.extend({ mail: invoiceMailSchema, seen, date: z.iso.date(), hour: z.number().int().min(0).max(23) }))
-  .handler(async ({ data: { kind, id, mail, ...time }, context }) => {
-    nurAngebot(context.user, kind);
+  .handler(async ({ data, context }) => {
+    nurAngebot(context.user, data.kind);
+    const { kind, id, mail, ...time } = await dateienAusFormular(data, hatRecht(context.user, "kontakte", "lesen"));
     await planMail(context.user.id, { kind, id }, mail, time);
   });
 
@@ -101,4 +113,13 @@ export const cancelPlannedMail = createServerFn({ method: "POST" })
   .handler(async ({ data: { seen: gezeigt, ...doc }, context }) => {
     nurAngebot(context.user, doc.kind);
     await cancelScheduledMail(context.user.id, doc, gezeigt);
+  });
+
+/** Hakt den Hinweis auf eine unzustellbare Mail ab (#4222); der Versand im Protokoll bleibt, wie er ist */
+export const dismissUndeliveredMail = createServerFn({ method: "POST" })
+  .middleware([verkaufMiddleware])
+  .validator(plannable.extend({ bounceIds: z.array(z.uuid()).min(1).max(500) }))
+  .handler(async ({ data: { bounceIds, ...doc }, context }) => {
+    nurAngebot(context.user, doc.kind);
+    await dismissUndelivered(context.user.id, doc, bounceIds);
   });

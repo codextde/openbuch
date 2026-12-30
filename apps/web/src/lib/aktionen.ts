@@ -40,6 +40,7 @@ export const AKTIONEN: readonly Aktion[] = [
   },
   { key: "angebot", label: "Neues Angebot", seite: "/angebote", to: "/angebote/neu", woerter: `angebot kostenvoranschlag ${NEU} schreiben` },
   { key: "kontakt", label: "Neuer Kontakt", seite: "/kontakte", to: "/kontakte/neu", woerter: `kontakt kunde lieferant ${NEU}` },
+  { key: "aufgabe", label: "Neue Aufgabe", seite: "/aufgaben", to: "/aufgaben", search: { neu: 1 }, woerter: `aufgabe todo wiedervorlage erinnerung ${NEU}` },
   { key: "artikel", label: "Neuer Artikel", seite: "/artikel", to: "/artikel", search: { neu: 1 }, woerter: `artikel leistung katalog ${NEU}` },
   { key: "zeiteintrag", label: "Neuer Zeiteintrag", seite: "/leistungen", to: "/leistungen", search: { neu: 1 }, woerter: `zeit stunden leistung ${NEU}` },
   { key: "textbaustein", label: "Neuer Textbaustein", seite: "/textbausteine", to: "/textbausteine", search: { neu: 1 }, woerter: `text vorlage ${NEU}` },
