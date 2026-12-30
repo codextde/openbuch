@@ -72,7 +72,7 @@ Senden dürfen Inhaber und Mitarbeiter mit dem Recht [**Überweisungen und Lasts
 - **Daueraufträge** gibt immer eine zweite Person frei, solange die Grenze gilt, gleich wie hoch der Betrag ist.
 - **Grenze anheben oder aufheben:** Gibt es einen zweiten Inhaber, gilt das erst, wenn er unter **Einstellungen** zustimmt. Alle Inhaber bekommen dazu eine Meldung und eine E-Mail. Senken geht sofort.
 
-Die Regel schützt nicht vor einem Inhaber, der andere Zugänge anlegt oder sperrt oder das Recht dazu vergibt. Solche Änderungen stehen im [Änderungsprotokoll](aenderungsprotokoll.md), und alle Inhaber bekommen dazu [Sicherheitshinweise](zugang.md#zweite-adresse-und-sicherheitshinweise).
+Die Regel schützt nicht vor einem Inhaber, der andere Zugänge anlegt oder sperrt oder das Recht dazu vergibt. Solche Änderungen stehen im [Änderungsprotokoll](aenderungsprotokoll.md); eine E-Mail gibt es dazu nicht.
 
 ## Daueraufträge
 
