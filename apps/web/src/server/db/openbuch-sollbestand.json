@@ -1415,6 +1415,48 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_posten",
+        "name": "openbuch_posten_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_posten_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_posten FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_posten",
+        "name": "openbuch_posten_konto",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_posten_konto BEFORE DELETE OR UPDATE ON public.openbuch_posten FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_posten_konto()",
+        "function": "public.haben_openbuch_posten_konto()"
+      },
+      {
+        "table": "public.openbuch_posten",
+        "name": "openbuch_posten_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_posten_no_truncate BEFORE TRUNCATE ON public.openbuch_posten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_posten_bewegungen",
+        "name": "openbuch_posten_bewegungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_posten_bewegungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_posten_bewegungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_posten_bewegungen",
+        "name": "openbuch_posten_bewegungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_posten_bewegungen_audit AFTER INSERT ON public.openbuch_posten_bewegungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_posten_bewegungen",
+        "name": "openbuch_posten_bewegungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_posten_bewegungen_no_truncate BEFORE TRUNCATE ON public.openbuch_posten_bewegungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_quote_answers",
         "name": "openbuch_quote_answers_append_only",
         "enabled": "O",
@@ -1524,6 +1566,104 @@
         "name": "openbuch_rechte_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_rechte_truncate BEFORE TRUNCATE ON public.openbuch_rechte FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_reise_auslagen",
+        "name": "openbuch_reise_auslagen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_reise_auslagen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_reise_auslagen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_reise_auslagen",
+        "name": "openbuch_reise_auslagen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_reise_auslagen_audit AFTER INSERT ON public.openbuch_reise_auslagen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_reise_auslagen",
+        "name": "openbuch_reise_auslagen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_reise_auslagen_no_truncate BEFORE TRUNCATE ON public.openbuch_reise_auslagen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_reise_belege",
+        "name": "openbuch_reise_belege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_reise_belege_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_reise_belege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_reise_belege",
+        "name": "openbuch_reise_belege_gebucht",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_reise_belege_gebucht BEFORE INSERT OR DELETE OR UPDATE ON public.openbuch_reise_belege FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_reise_beleg_gebucht()",
+        "function": "public.haben_openbuch_reise_beleg_gebucht()"
+      },
+      {
+        "table": "public.openbuch_reise_belege",
+        "name": "openbuch_reise_belege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_reise_belege_no_truncate BEFORE TRUNCATE ON public.openbuch_reise_belege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_reise_stornos",
+        "name": "openbuch_reise_stornos_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_reise_stornos_append_only BEFORE DELETE OR UPDATE ON public.openbuch_reise_stornos FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_reise_stornos",
+        "name": "openbuch_reise_stornos_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_reise_stornos_audit AFTER INSERT ON public.openbuch_reise_stornos FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_reise_stornos",
+        "name": "openbuch_reise_stornos_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_reise_stornos_no_truncate BEFORE TRUNCATE ON public.openbuch_reise_stornos FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_reise_ueberweisungen",
+        "name": "openbuch_reise_ueberweisungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_reise_ueberweisungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_reise_ueberweisungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_reise_ueberweisungen",
+        "name": "openbuch_reise_ueberweisungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_reise_ueberweisungen_no_truncate BEFORE TRUNCATE ON public.openbuch_reise_ueberweisungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_reisen",
+        "name": "openbuch_reisen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_reisen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_reisen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_reisen",
+        "name": "openbuch_reisen_gebucht",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_reisen_gebucht BEFORE DELETE OR UPDATE ON public.openbuch_reisen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_reise_gebucht()",
+        "function": "public.haben_openbuch_reise_gebucht()"
+      },
+      {
+        "table": "public.openbuch_reisen",
+        "name": "openbuch_reisen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_reisen_no_truncate BEFORE TRUNCATE ON public.openbuch_reisen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -2222,8 +2362,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "71585c1a67e072db8b194eee740854cac21f4d151c77f461500111cf779e1901",
-        "definitionHash": "f09a1e0a18e4b44397e0cb8218a80fd51515b51ca3f2c9a57971924983e45b96"
+        "sourceHash": "3569ca52a6b9e498394f7222b4752133a31f9ffd43d10e45961108f0a117e3d4",
+        "definitionHash": "71c45e0bf645fe66a7961857371598fea573fbbadfc7e50903ceeb309dada362"
       },
       {
         "name": "public.haben_check_payslip()",
@@ -2346,6 +2486,14 @@
         "definitionHash": "14e300a1bfc92977f1ad178e768ca014ffcf889dcd6946e8ffbdf4ec3160128d"
       },
       {
+        "name": "public.haben_openbuch_posten_konto()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "e865459765ebf062e11279ce8b5c4193d0ebc8c6c72af7821d05b6ebea7ec6c6",
+        "definitionHash": "4b6490a1fe6c64c282b5936d9fd048e40156bf6a401e379f2756f5a7df1703ad"
+      },
+      {
         "name": "public.haben_openbuch_quote_extra_guard()",
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
@@ -2384,6 +2532,22 @@
         "securityDefiner": false,
         "sourceHash": "27bf241231e2f05120d9dfb72a293a2d60b88f3d4a0e6e66c25f61a8f6786cc2",
         "definitionHash": "f7bce50a27804216f3f13fec07f67a737494a3c377925e08b812ee995c42fd26"
+      },
+      {
+        "name": "public.haben_openbuch_reise_beleg_gebucht()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "591a0c75b22eb2d032dfaa522c655b29d0dd9cef8dedf37eaac882089161fa44",
+        "definitionHash": "3515f79be69985631e0d3204f18bf85d16cec6a0cfde9f611926294aa31b6e16"
+      },
+      {
+        "name": "public.haben_openbuch_reise_gebucht()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "af70bde6c467f393eba753b859e823e62e28272fcfebd4f7de0db47edf7e7ce3",
+        "definitionHash": "9fe4a7489c1217e35a34ecc1ca3c1c8dfea4d73f2ab0b32e0d61981628914c2e"
       },
       {
         "name": "public.haben_openbuch_ruecknahme_bleibt()",
