@@ -1,3 +1,4 @@
+import { istTiff } from "@haben/dokumente";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { SEITEN_HOECHSTENS } from "../../../../lib/belegseiten.ts";
@@ -231,5 +232,5 @@ export async function belegOriginalLaden(id: string): Promise<{ bytes: Uint8Arra
   const [zeile] = await db.select().from(originale).where(eq(originale.id, id));
   if (!zeile) return null;
   const bytes = await loadFile(zeile.quelleSha256);
-  return { bytes, filename: zeile.quelleFilename, mimeType: sniff(bytes)?.mimeType ?? "application/octet-stream" };
+  return { bytes, filename: zeile.quelleFilename, mimeType: sniff(bytes)?.mimeType ?? (istTiff(bytes) ? "image/tiff" : "application/octet-stream") };
 }

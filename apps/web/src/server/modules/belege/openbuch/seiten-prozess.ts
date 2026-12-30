@@ -44,6 +44,9 @@ const regelnEinreihen = warteschlange(Number.POSITIVE_INFINITY, REGELN_DAUER_MS)
 /** Ein PDF aus Seiten mehrerer PDFs und Bilder, in der angegebenen Reihenfolge */
 export const seitenAlsPdf = (quellen: Auftragsquelle[], seiten: SeiteAusQuelle[]) => einreihen({ aktion: "zusammenstellen", quellen, seiten });
 
+/** Alle Seiten eines TIFF als PDF */
+export const tiffUmwandeln = (bytes: Uint8Array) => einreihen({ aktion: "tiff", bytes: Buffer.from(bytes).toString("base64") });
+
 /** Ein Bild als JPEG, die längste Seite höchstens `kante` Pixel; auch für HEIC-Fotos, die Browser außer Safari nicht zeigen */
 export const bildAlsJpeg = (bytes: Uint8Array, kante: number) => einreihen({ aktion: "bild", bytes: Buffer.from(bytes).toString("base64"), kante });
 

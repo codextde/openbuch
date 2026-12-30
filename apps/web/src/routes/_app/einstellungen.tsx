@@ -18,6 +18,7 @@ import { ExportCard } from "../../components/ExportCard.tsx";
 import { SettingsExportCard } from "../../components/SettingsExportCard.tsx";
 import { SettingsImportCard } from "../../components/SettingsImportCard.tsx";
 import { InboxCard } from "../../components/InboxCard.tsx";
+import { RechnungsadresseKarte } from "../../openbuch/postfach/RechnungsadresseKarte.tsx";
 import { IntegrityCard } from "../../components/IntegrityCard.tsx";
 import { DatabaseAccessCard } from "../../components/DatabaseAccessCard.tsx";
 import { LatestVersionCard } from "../../components/LatestVersionCard.tsx";
@@ -324,6 +325,7 @@ function SettingsPage() {
               <MailTemplatesCard data={mail} markenprofile={markenprofile} />
               <SignaturCard settings={mail.settings} markenprofile={markenprofile} pflichtangaben={legalInfo(company) !== undefined} />
               <InboxCard data={inbox} />
+              <RechnungsadresseKarte data={inbox} />
             </>
           )}
           {bereich === "bank" && (

@@ -1,4 +1,3 @@
-import { ohneSteuerzeichen } from "@haben/core";
 import { eq, inArray, or, sql } from "drizzle-orm";
 import { simpleParser } from "mailparser";
 import { createHash } from "node:crypto";
@@ -13,6 +12,8 @@ import { clean, errorText, isBeleg, settle, singleLine } from "./inbox-danach.ts
 import { env } from "../../env.ts";
 import { type InboxSettings, loadInboxSettings } from "./inbox-einstellungen.ts";
 import { type InboxConnection, InboxError, type MailHead } from "./inbox-imap.ts";
+import { mailDateien } from "./openbuch/mail-anhaenge.ts";
+import { rueckmelden } from "./openbuch/rueckmeldung.ts";
 import { fetchErrorText, opener } from "./inbox-oeffnen.ts";
 import { logFailure } from "../mail/index.ts";
 
@@ -164,11 +165,13 @@ async function processMessage(
   let created = 0;
   let duplicates = 0;
   const attachments = source.tooLarge ? [] : mail.attachments.filter(isBeleg);
+  const { dateien, probleme } = mailDateien(attachments);
+  /** Dateien, die kein Beleg werden konnten, für die Rückmeldung an den Absender */
+  const unbrauchbar = source.tooLarge ? [`alle Anhänge, die E-Mail ist größer als ${MAX_MAIL_SIZE / 1024 / 1024} MB`] : probleme.map((p) => p.filename);
+  skipped.push(...probleme.map((p) => p.grund));
   if (source.tooLarge) skipped.push(`Mail größer als ${MAX_MAIL_SIZE / 1024 / 1024} MB, Anhänge bitte einzeln hochladen`);
   else if (attachments.length === 0) skipped.push("keine Anhänge");
-  for (const [index, attachment] of attachments.entries()) {
-    const filename = ohneSteuerzeichen(attachment.filename ?? "").trim() || `Anhang-${index + 1}`;
-    const file = { bytes: new Uint8Array(attachment.content), filename };
+  for (const file of dateien) {
     try {
       if (direction === "ausgang") {
         // Kein Beleg: die Datei wartet in der Liste der Rechnungen, bis der Nutzer die Angaben geprüft hat
@@ -186,6 +189,7 @@ async function processMessage(
     } catch (error) {
       if (!(error instanceof DocumentError)) throw error;
       skipped.push(error.message);
+      unbrauchbar.push(file.filename);
     }
   }
   await withActor(actor, async (tx) => {
@@ -210,7 +214,7 @@ async function processMessage(
       })
       .onConflictDoNothing({ target: schema.inboxMessages.messageId });
   });
-  return { documents: created, duplicates, skipped: skipped.length };
+  return { documents: created, duplicates, skipped: skipped.length, unbrauchbar };
 }
 
 function messageIdOf(mail: { messageId?: string }, bytes: Buffer) {
@@ -292,9 +296,10 @@ async function fetchFolder(
         const { repeated } = await recordFailure(actor, settings, source.bytes, failure, direction);
         // Ohne passende Message-ID im Umschlag kommt sie nicht hinter die neuen; zählte sie jedes Mal, hielten 50 davon alle späteren auf
         if (repeated && !known) handled--;
-        done = { documents: 0, duplicates: 0, skipped: 1 };
+        done = { documents: 0, duplicates: 0, skipped: 1, unbrauchbar: [] };
         ok = false;
       }
+      if (done && direction === "eingang") await rueckmelden(actor, settings, source.bytes, done);
       // Erst nach dem Ablegen oder Protokollieren
       const problem = await settle(connection, settings, uid, source, ok);
       if (problem) problems.push(problem);

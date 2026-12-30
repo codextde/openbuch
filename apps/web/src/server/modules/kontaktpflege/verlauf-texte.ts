@@ -93,6 +93,7 @@ const MAIL: Record<string, string> = {
   ratenzahlung: "Ratenzahlung per E-Mail",
   kundenportal: "E-Mail des Kundenportals",
   belegkorrektur: "Bitte um Korrektur",
+  postfach: "Rückmeldung zu einer Datei",
 };
 
 const ANBIETER: Record<string, string> = { stripe: "Stripe", mollie: "Mollie", paypal: "PayPal" };

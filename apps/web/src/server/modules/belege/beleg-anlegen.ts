@@ -11,7 +11,7 @@ import type { DocumentInput } from "./beleg-schema.ts";
 import { updateDocumentIn } from "./beleg-speichern.ts";
 import { findDocumentByReference, type DocumentReference } from "./external-reference.ts";
 import { vorgabePosition } from "./kostenstellen-vorgabe.ts";
-import { belegMitWeitererDatei } from "./openbuch/weitere-dateien.ts";
+import { belegMitWeitererDatei, originalMerken } from "./openbuch/weitere-dateien.ts";
 import { schreibePositionen, sperreKostenstellen } from "./positionen.ts";
 
 /**
@@ -47,7 +47,16 @@ export interface UploadOptions {
   kostenstellen?: Partial<CostCenterCodes>;
 }
 
-type NeuerBeleg = { bytes: Uint8Array; filename: string; mimeType: string; note: string; reference: DocumentReference | null; ocrText?: string };
+interface NeuerBeleg {
+  bytes: Uint8Array;
+  filename: string;
+  mimeType: string;
+  note: string;
+  reference: DocumentReference | null;
+  ocrText?: string;
+  /** Die eingegangene Datei, wenn OpenBuch sie für den Beleg umgewandelt hat (openbuch/tiff.ts) */
+  original?: { bytes: Uint8Array; filename: string };
+}
 
 export type InsertDocumentResult = { id: string; duplicate: true } | { id: string; duplicate: false; hatOcrText: boolean };
 
@@ -85,14 +94,14 @@ export async function insertDocumentIn(
   kostenstellen: Partial<CostCenterCodes> = {},
   trotzAnhang = false,
 ): Promise<InsertDocumentResult> {
-  const { bytes, reference, ocrText, ...values } = row;
+  const { bytes, reference, ocrText, original, ...values } = row;
   const mitVorgabe = Boolean(kostenstellen.kost1 || kostenstellen.kost2);
   // Geprüft, bevor die Datei gespeichert wird; ein vorhandener Beleg geht vor, auch wenn die Kostenstelle inzwischen archiviert ist
   const vorhanden = mitVorgabe ? await latestWithFile(tx, sha256Of(bytes)) : null;
   if (vorhanden) return { id: vorhanden, duplicate: true };
   const vorgabe = mitVorgabe ? await costCentersByCode(tx, kostenstellen) : {};
   const sha256 = await storeFile(bytes, tx);
-  const existing = await latestWithFile(tx, sha256, trotzAnhang);
+  const existing = (await latestWithFile(tx, sha256, trotzAnhang)) ?? (original && (await belegMitWeitererDatei(tx, sha256Of(original.bytes))));
   if (existing) return { id: existing, duplicate: true };
   // Das Anlegen schreibt ins Audit-Log; die eigenen Konten der Positionen deshalb vorher sperren (sperreEigeneKonten)
   if (fields) {
@@ -109,6 +118,7 @@ export async function insertDocumentIn(
     })
     .returning({ id: schema.documents.id });
   if (!created) return { id: (await latestWithFile(tx, sha256, trotzAnhang))!, duplicate: true };
+  if (original) await originalMerken(tx, created.id, original, sha256);
   const hatOcrText = ocrText ? await ocrTextSpeichern(tx, created.id, ocrText) : false;
   if (fields) await updateDocumentIn(tx, created.id, fields);
   else if (mitVorgabe) await schreibePositionen(tx, created.id, vorgabePosition(vorgabe));

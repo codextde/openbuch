@@ -7,6 +7,7 @@ import { env } from "../../env.ts";
 import { storedGraph } from "../mail/index.ts";
 import { normalizeSenders } from "./inbox-absender.ts";
 import { IMAP_PRESETS, InboxError } from "./inbox-imap.ts";
+import { postfachKarte } from "./openbuch/postfach.ts";
 
 /** Einstellungen am Postfach für Belege: Zugang über IMAP oder Microsoft 365, Ordner, Absender und was nach dem Abruf geschieht */
 
@@ -140,6 +141,7 @@ export async function inboxSummary() {
     last,
     presets: IMAP_PRESETS,
     graphBereit: mail?.transport === "graph",
+    openbuch: await postfachKarte(),
   };
 }
 

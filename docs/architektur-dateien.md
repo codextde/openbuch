@@ -26,6 +26,7 @@ Belegdateien, Verträge der Dauerbelege, Unterlagen an Kontakt und Darlehen, Lex
 - Mit `auflisten` aus dem GoBD-Kern zählt die Vollprüfung nach der Schonfrist verwaiste Dateien und temporäre Reste außerhalb von `DOCUMENTS_DIR/vorlagen`. Anzahl und Größe stehen getrennt von Integritätsbefunden in `file_checks`.
 - [`haben dateien-aufraeumen --loeschen`](installation-backup.md#dokumentenspeicher-prüfen-und-aufräumen) gleicht vor jeder Löschung die Dateispalten mit dem installierten Schema ab. Bei regulären Dateien prüft der Befehl unter beiden Sperren erneut die Verweise.
 - Den Dateityp erkennt Haben am Inhalt (PDF, JPEG, PNG, WebP, HEIC, XML), nicht an Endung oder Browserangabe.
+- TIFF erkennt `istTiff` (`packages/dokumente/src/openbuch/tiff-lesen.ts`) davor. Der eigene Prozess für fremde Dateien (`belege/openbuch/seiten-worker.ts`) macht daraus ein PDF: Faxdaten und JPEG gehen unverändert hinein, alles andere wird aufgelöst und verlustfrei gepackt. Das TIFF steht als Quelle in `openbuch_beleg_seiten`, dort sucht auch die Prüfung auf Doppeltes.
 
 Mehrere Dateien lädt der Browser einzeln hoch, Dateien über 32 MiB in Teilen (`lib/teil-upload-transfer.ts`, #1301). Die Middleware an jeder Server Function schickt sie vorab an `/api/hochladen`; im Formular stehen nur Verweise.
 

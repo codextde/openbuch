@@ -66,6 +66,8 @@ export interface Message {
   dunningId?: string;
   quoteId?: string;
   contactId?: string;
+  /** Von selbst verschickte Antwort auf die Mail mit dieser Message-ID; andere Programme antworten darauf nicht (RFC 3834) */
+  antwortAuf?: string;
 }
 
 /** Name im Absender: der eingetragene, sonst der Firmenname, damit Kunden nicht „Haben“ als Absender sehen */
@@ -194,6 +196,11 @@ async function protokollieren(
   });
 }
 
+const antwortKopf = (messageId: string): Pick<OutgoingMail, "headers" | "inReplyTo" | "references"> => ({
+  headers: { "Auto-Submitted": "auto-replied", "X-Auto-Response-Suppress": "All" },
+  ...(messageId ? { inReplyTo: messageId, references: messageId } : {}),
+});
+
 /**
  * Sendet und protokolliert; Fehler des Servers kommen als Ergebnis zurück, nicht als Ausnahme, ebenso eine gescheiterte Ablage.
  * `unresolved` heißt: nicht bestätigt, aber vielleicht trotzdem hinausgegangen; `abgelehnt`: Ein zweiter Versuch bringt nichts. Scheitert erst das Protokoll, wirft es eine
@@ -219,6 +226,7 @@ export async function send(
     text: message.text,
     html: message.html,
     ...(anhaenge.length > 0 ? { attachments: anhaenge } : {}),
+    ...(message.antwortAuf === undefined ? {} : antwortKopf(message.antwortAuf)),
   });
   const { error, unresolved, abgelehnt, sentFolderError } = versand;
   await protokollieren(actor, message, settings.transport, { ...versand, messageId }, dateien).catch((cause: unknown) => {

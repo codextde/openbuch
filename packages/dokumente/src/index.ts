@@ -143,4 +143,5 @@ export { buildGesellschafterbeschlussPdf, gesellschafterbeschlussPdfData } from 
 export { angebotMitAnnahme, type Annahme, annahmePdfData, buildAnnahmePdf, buildRechtstextPdf, type Rechtstext, type Unterschrift } from "./annahme.ts";
 export { type Befund, type ERechnungGelesen, eRechnungLesen, PRUEFUNG_FASSUNG, pruefeERechnung } from "./openbuch/e-rechnung-pruefung.ts";
 export { type Blatt, blattPdf } from "./openbuch/blatt.ts";
+export { istTiff, tiffAlsPdf, TiffFehler, tiffSeitenzahl } from "./openbuch/tiff.ts";
 export { SeitenFehler, type SeiteAusQuelle, type Seitenquelle, seitenZusammenstellen } from "./openbuch/seiten.ts";

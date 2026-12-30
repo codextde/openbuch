@@ -1,3 +1,4 @@
+import { istTiff } from "@haben/dokumente";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "../../../db/index.ts";
 import { belegDateien, belegSeiten, buchungDateien } from "../../../db/openbuch/belege.ts";
@@ -53,7 +54,7 @@ export async function* weitereBelegdateien(belege: readonly BelegImArchiv[], pro
   for (const beleg of belege) {
     for (const datei of alle.get(beleg.id) ?? []) {
       const bytes = mitDateien ? await lesen(datei.sha256, `Beleg ${beleg.id}, ${datei.filename}`, problems) : null;
-      const endung = bytes ? (EXTENSIONS[sniff(bytes)?.mimeType ?? ""] ?? "bin") : "bin";
+      const endung = bytes ? (EXTENSIONS[sniff(bytes)?.mimeType ?? ""] ?? (istTiff(bytes) ? "tif" : "bin")) : "bin";
       const stamm = beleg.path.replace(/^belege\/(.*)\.[^.]+$/, "$1");
       const path = uniquePath(vergeben, `belege/weitere/${stamm}_${safeName(ohneEndung(datei.filename))}.${endung}`);
       if (bytes) yield { path, content: bytes, compress: endung === "xml" };

@@ -45,6 +45,7 @@ import { getKontaktVorschlaege } from "../../../server/functions/kontakt-vorschl
 import { holeKontaktHinweise } from "../../../server/functions/kontakte-liste.ts";
 import { KontaktZahlen } from "../../../components/kontakte/KontaktZahlen.tsx";
 import { holeKontaktKennzahlen } from "../../../server/functions/kontaktkonto.ts";
+import { getAdressmail } from "../../../server/functions/openbuch-postfach.ts";
 import { holeKontaktpflege } from "../../../server/functions/kontaktpflege.ts";
 import { KontaktKurz } from "../../../openbuch/verlauf/KontaktKurz.tsx";
 import { Ablageflaeche } from "../../../openbuch/unterlagen/Ablageflaeche.tsx";
@@ -78,6 +79,7 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       kennzahlen,
       pflege,
       vorschlaege,
+      adressmail,
     ] = await Promise.all([
       getContactDetail({ data: params.id }),
       getMandates({ data: params.id }),
@@ -97,6 +99,7 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       holeKontaktKennzahlen({ data: params.id }),
       holeKontaktpflege({ data: params.id }),
       getKontaktVorschlaege({ data: params.id }),
+      getAdressmail(),
     ]);
     return {
       ...detail,
@@ -117,6 +120,7 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       kennzahlen,
       pflege,
       vorschlaege,
+      adressmail,
     };
   },
   head: ({ loaderData }) => ({
@@ -148,6 +152,7 @@ function ContactPage() {
     hinweise,
     kennzahlen,
     vorschlaege,
+    adressmail,
   } = Route.useLoaderData();
   const { bestaetigen } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -172,7 +177,7 @@ function ContactPage() {
       <NoticeBanner notice={notice} />
       <KontaktVorschlaege vorschlaege={vorschlaege} onUebernommen={() => setFormStand((n) => n + 1)} />
       <KontaktHinweise id={contact.id} {...hinweise} />
-      <KontaktKurz kontakt={contact} personen={persons} />
+      <KontaktKurz kontakt={contact} personen={persons} adressmail={contact.isSupplier ? adressmail : null} />
       <KontaktZahlen zahlen={kennzahlen} />
       <Ablageflaeche contactId={contact.id} heute={today} onGeaendert={() => router.invalidate({ sync: true })}>
         <div className="grid-main">

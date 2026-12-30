@@ -261,7 +261,7 @@ export async function createDocumentHandler(request: ApiRequest): Promise<ApiRes
   const datei = (input.data.datei ?? input.data.file)!;
   const original = datei.name || "beleg";
   const bytes = new Uint8Array(await datei.arrayBuffer());
-  const problem = documentFileProblem({ bytes, filename: original });
+  const problem = documentFileProblem({ bytes, filename: original }, true);
   if (problem) return fileProblemFailure(problem, field);
 
   const filename = anzeigename(input.data.dateiname ?? "", original);

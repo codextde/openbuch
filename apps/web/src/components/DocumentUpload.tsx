@@ -8,7 +8,7 @@ import { Icon } from "./Icon.tsx";
 import { UploadButton } from "./UploadButton.tsx";
 
 /** Dateien, die Haben als Beleg annimmt (documentFileProblem); auch für „Beleg duplizieren“ */
-export const BELEG_DATEITYPEN = "application/pdf,image/jpeg,image/png,image/webp,image/heic,.xml,application/xml,text/xml";
+export const BELEG_DATEITYPEN = "application/pdf,image/jpeg,image/png,image/webp,image/heic,image/tiff,.xml,application/xml,text/xml";
 
 /**
  * Ablagefläche für Belege: Ziehen und Ablegen, Dateiauswahl oder Scanner (Handy). `kompakt`: über einer

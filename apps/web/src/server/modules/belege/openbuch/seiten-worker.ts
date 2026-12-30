@@ -1,6 +1,6 @@
 /* Ein Auftrag je Prozess: Fremde PDFs, Bilder und E-Rechnungen verarbeitet OpenBuch außerhalb des App-Prozesses (seiten-prozess.ts). */
 import { readFile } from "node:fs/promises";
-import { eRechnungLesen, type SeiteAusQuelle, SeitenFehler, type Seitenquelle, seitenZusammenstellen } from "@haben/dokumente";
+import { eRechnungLesen, type SeiteAusQuelle, SeitenFehler, type Seitenquelle, seitenZusammenstellen, tiffAlsPdf, TiffFehler } from "@haben/dokumente";
 
 declare const Bun: {
   Image: new (
@@ -18,6 +18,7 @@ export type Auftragsquelle = { art: "pdf" | "bild" } & ({ pfad: string } | { byt
 export type SeitenAuftrag =
   | { aktion: "zusammenstellen"; quellen: Auftragsquelle[]; seiten: SeiteAusQuelle[] }
   | { aktion: "bild"; bytes: string; kante: number }
+  | { aktion: "tiff"; bytes: string }
   | { aktion: "lesen"; xml: string }
   | { aktion: "regeln"; xml: string };
 
@@ -44,6 +45,7 @@ async function alsJpeg(bytes: Uint8Array, kante: number): Promise<Uint8Array> {
 
 async function bearbeiten(auftrag: SeitenAuftrag): Promise<Uint8Array> {
   if (auftrag.aktion === "bild") return alsJpeg(Buffer.from(auftrag.bytes, "base64"), auftrag.kante);
+  if (auftrag.aktion === "tiff") return tiffAlsPdf(Buffer.from(auftrag.bytes, "base64"));
   if (auftrag.aktion === "lesen") return new TextEncoder().encode(JSON.stringify(eRechnungLesen(auftrag.xml)));
   if (auftrag.aktion === "regeln") {
     // Erst hier geladen: Die Regeln sind groß, und die übrigen Aufträge brauchen sie nicht
@@ -61,7 +63,7 @@ async function bearbeiten(auftrag: SeitenAuftrag): Promise<Uint8Array> {
 process.once("message", async (auftrag: SeitenAuftrag) => {
   const antwort = await bearbeiten(auftrag).then(
     (bytes) => ({ datei: Buffer.from(bytes).toString("base64") }),
-    (error: unknown) => ({ fehler: error instanceof SeitenFehler ? error.message : "Die Datei ließ sich nicht verarbeiten." }),
+    (error: unknown) => ({ fehler: error instanceof SeitenFehler || error instanceof TiffFehler ? error.message : "Die Datei ließ sich nicht verarbeiten." }),
   );
   await new Promise<void>((resolve) => process.send?.(antwort, undefined, {}, () => resolve()));
   process.disconnect?.();

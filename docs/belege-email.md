@@ -20,6 +20,12 @@ Ist der [IMAP-Zugang in der Instanz vorgegeben](installation-konfiguration.md#e-
 - **Anbieter:** Für Gmail, GMX, web.de, Posteo und mailbox.org sind Server und Port vorbelegt; Gmail, GMX und web.de brauchen ein App-Passwort bzw. freigeschaltetes IMAP.
 - **Sicherheit:** Ein hier eingegebenes Passwort speichert Haben verschlüsselt; mit neuem Server, Port, neuer Verschlüsselung oder neuem Benutzernamen gibst du es neu ein. Bei einem vorgegebenen Zugang liest Haben das Passwort aus der Umgebung oder einer Datei. Die Verbindung ist immer verschlüsselt (TLS oder STARTTLS).
 
+## Lieferanten Bescheid geben
+
+Unter **Adresse für Rechnungen**, gleich unter dem Postfach, trägst du ein, wohin deine Lieferanten Rechnungen schicken sollen. Dazu steht ein fertiger Text bereit, mit **Text kopieren** oder **Als E-Mail öffnen**.
+
+Hast du die Adresse gespeichert, steht oben am [Kontakt](kontakte.md) jedes Lieferanten mit E-Mail-Adresse **Adresse für Rechnungen mitteilen**. Das öffnet dein Mailprogramm mit Empfänger, Betreff und Text; verschickt wird erst dort.
+
 ## Was mit abgeholten Mails passiert
 
 > [!WARNING]
@@ -38,9 +44,10 @@ Eine Mail, deren Verarbeitung scheitert, wird als gelesen markiert, außer mit *
 
 - **Abruf:** stündlich, solange **Stündlich abrufen** an ist, oder sofort mit **Jetzt abrufen**, je Lauf höchstens 50 Mails je Ordner.
 - **Anhänge:** Haben holt jede ungelesene Mail mit möglichem Beleg. Die Anhänge werden Belege wie beim Hochladen, mit Absender und Betreff als Notiz.
-- **Ausgelassen:** Eingebettete Bilder wie Logos lässt es aus. Dateien wie Word oder ZIP und Mails über 60 MB überspringt es mit Grund im Abrufprotokoll.
+- **ZIP:** Aus jeder Datei darin wird ein eigener Beleg, bis zu 50 je ZIP. Ein ZIP mit Passwort oder in einem anderen ZIP überspringt OpenBuch.
+- **Ausgelassen:** Eingebettete Bilder wie Logos lässt es aus. Dateien wie Word und Mails über 60 MB überspringt es mit Grund im Abrufprotokoll.
 - **Mails ohne möglichen Beleg** bleiben ungelesen und unverändert im Postfach, auch von freigegebenen Absendern.
-    - Das sind Mails ohne Anhang oder nur mit eingebetteten Bildern, Office-Dokumenten, Archiven wie ZIP, Kalendereinträgen oder Signaturen.
+    - Das sind Mails ohne Anhang oder nur mit eingebetteten Bildern, Office-Dokumenten, Archiven wie RAR, Kalendereinträgen oder Signaturen.
     - Haben erkennt das am Aufbau der Mail, ohne sie zu laden. Ihre Zahl nennt nur die Meldung von **Jetzt abrufen**; sie zählen nicht zu den 50 je Lauf.
     - Jeder andere Anhang gilt als möglicher Beleg, auch einer mit unbekanntem Typ.
 - **Freigegebene Absender** (optional): Adressen oder Domains. Mails anderer Absender bleiben ungelesen im Postfach, Haben zählt sie nur.
@@ -48,6 +55,15 @@ Eine Mail, deren Verarbeitung scheitert, wird als gelesen markiert, außer mit *
     - Haben prüft nicht, ob ein Absender echt ist (SPF, DKIM): Die Freigabe hält Fremdes fern, schützt aber nicht vor gefälschten Absendern.
 - **Ordner für Ausgangsrechnungen** (optional, ein anderer Ordner): PDFs von Rechnungen, Stornos, Rechnungskorrekturen und Gutschriften (Typ 389) eines Fremdsystems wie eines Shops.
     - Sie werden nie Belege, sondern warten unter **Rechnungen › Zu übernehmen** ([Rechnungen aus einem Fremdsystem](rechnungen-fremdsystem.md#rechnungen-aus-einem-fremdsystem)).
+
+## Rückmeldung bei unbrauchbaren Dateien
+
+Mit **Absender Bescheid geben** in der Karte **Adresse für Rechnungen** schreibt OpenBuch dem Absender, wenn aus einer Datei kein Beleg wurde, etwa aus einem Word-Dokument oder einem ZIP mit Passwort. Die Mail nennt die Dateien und die Formate, die gehen. Ohne dein Zutun ist das aus.
+
+- **Voraussetzung:** der [E-Mail-Versand](einrichtung-email.md) und mindestens ein freigegebener Absender.
+- **Nur an freigegebene Absender,** nie an unbekannte. Ein Absender lässt sich fälschen, und OpenBuch schriebe sonst Unbeteiligten.
+- **Nie an Automaten:** Auf Mails von `noreply@…`, aus Verteilern und auf Abwesenheitsnotizen antwortet es nicht.
+- **Höchstens drei Mails** je Absender in 24 Stunden. Jede steht im E-Mail-Protokoll.
 
 ## Hauptpostfach anbinden
 

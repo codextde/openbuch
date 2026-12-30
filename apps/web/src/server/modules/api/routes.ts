@@ -314,7 +314,12 @@ export const API_ROUTES: ApiRoute[] = [
       "Referenz schon, kommt der vorhandene Beleg unverändert mit 200 zurück. Dieselbe Datei ohne Referenz liefert ebenfalls den vorhandenen Beleg; " +
       "liegt sie mit einer anderen oder ohne Referenz schon vor, antwortet die API mit 409 und existingId.",
     requestBody: "DocumentUpload",
-    multipart: { limit: UPLOAD_LIMIT, fields: ["datei", "file"], mediaTypes: DOCUMENT_MEDIA_TYPES, formats: "PDF, Bild oder E-Rechnungs-XML" },
+    multipart: {
+      limit: UPLOAD_LIMIT,
+      fields: ["datei", "file"],
+      mediaTypes: [...DOCUMENT_MEDIA_TYPES, "image/tiff"],
+      formats: "PDF, Bild oder E-Rechnungs-XML",
+    },
     responses: {
       201: { schema: "Document", description: "Beleg angelegt; Location zeigt auf ihn" },
       200: { schema: "Document", description: "Diese Referenz oder ohne Referenz diese Datei gibt es schon; der Beleg bleibt unverändert" },

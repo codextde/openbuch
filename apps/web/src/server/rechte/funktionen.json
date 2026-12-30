@@ -548,6 +548,8 @@
   "gewinnermittlung:getBilanzbeginn": "inhaber",
   "gewinnermittlung:getBilanzEntwurf": "inhaber",
   "gewinnermittlung:setBilanzbeginn": "inhaber",
+  "openbuch-postfach:getAdressmail": "kontakte",
+  "openbuch-postfach:savePostfachZusatz": "inhaber",
   "inbox:getInbox": "inhaber",
   "inbox:saveInbox": "inhaber",
   "inbox:removeInbox": "inhaber",

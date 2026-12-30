@@ -120,7 +120,8 @@ describe("mayCarryReceipt: kann die Mail laut BODYSTRUCTURE einen Beleg enthalte
       }),
       false,
     ],
-    ["ZIP", mixed(text, { type: "application/zip", disposition: "attachment" }), false],
+    ["ZIP, vielleicht mit Rechnungen darin", mixed(text, { type: "application/zip", disposition: "attachment" }), true],
+    ["RAR", mixed(text, { type: "application/vnd.rar", disposition: "attachment" }), false],
     ["Tabelle (OpenDocument)", mixed(text, { type: "application/vnd.oasis.opendocument.spreadsheet", disposition: "attachment" }), false],
     [
       "signierte Mail ohne Anhang (S/MIME)",
@@ -227,7 +228,7 @@ describe("envelopes: Absender und Struktur blockweise", () => {
       ...(uid === 1 ? {} : { bodyStructure: { type: "text/plain" } }),
     });
     state.extra = [
-      { uid: 1, bodyStructure: { type: "multipart/mixed", childNodes: [{ type: "text/plain" }, { type: "application/zip", disposition: "attachment" }] } },
+      { uid: 1, bodyStructure: { type: "multipart/mixed", childNodes: [{ type: "text/plain" }, { type: "application/vnd.rar", disposition: "attachment" }] } },
     ];
     expect(await read([1, 2])).toEqual([
       { uid: 1, sender: "info@shop.example", receiptAttachment: false },
