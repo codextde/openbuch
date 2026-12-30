@@ -180,8 +180,9 @@ export function mahneingabe(
   const ersteFrist = [...angekommen.map((m) => m.dueDate), ...(r.importedDunning?.dueDate ? [r.importedDunning.dueDate] : [])].toSorted()[0] ?? null;
   const verzugSeit = letzterTagVorVerzug({ faellig: r.dueDate, zugang, kunde, verzug: plan.verzug, ersteFrist, bundesland: firma.bundesland });
   const imVerzug = verzugSeit !== null && daysOverdue(verzugSeit, today) > 0;
-  // Raten verzinsen sich je ab ihrem vereinbarten Termin (dunningAmounts)
-  const zinsenSeit = r.faellig.raten?.map((rate) => rate.vereinbart).toSorted()[0] ?? verzugSeit;
+  // Raten verzinsen sich je ab ihrem vereinbarten Termin, die Teile mit Sicherheitseinbehalt ab dem Verzug (verzugsposten)
+  const vereinbart = r.faellig.raten?.filter((rate) => !rate.einbehalt).map((rate) => rate.vereinbart);
+  const zinsenSeit = vereinbart?.toSorted()[0] ?? verzugSeit;
   const zinsen = imVerzug && schritt.zinsen ? verzugszinssaetze(firma.dunning, kunde, zinsenSeit!, today) : null;
   return {
     level,

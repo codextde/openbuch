@@ -9,6 +9,7 @@ vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: stri
 vi.mock("../../../lib/use-bereich.ts", () => ({ useBereichAktiv: () => true }));
 vi.mock("../../../components/ArchiveStatus.tsx", () => ({ LockedAndArchived: leer }));
 vi.mock("../../../components/Ledger.tsx", () => ({ BuchungLinks: leer }));
+vi.mock("../../../openbuch/belegarchiv/Archivieren.tsx", () => ({ ArchivAngabe: leer }));
 
 const { RechnungAngaben } = await import("./-rechnung-angaben.tsx");
 
@@ -28,7 +29,7 @@ function angaben(abziehbar: boolean, lines: object[] = []) {
     format: "zugferd",
     taxTreatment: "regulaer",
   };
-  const data = { invoice, lines, corrects: null, correctedBy: [], buchungen: [], deducts: [], deductedIn: [], stornoGruende: {}, abziehbar };
+  const data = { invoice, lines, corrects: null, correctedBy: [], buchungen: [], deducts: [], deductedIn: [], stornoGruende: {}, extras: {}, abziehbar };
   return renderToStaticMarkup(createElement(RechnungAngaben, { data, cancelled: undefined } as unknown as Parameters<typeof RechnungAngaben>[0]));
 }
 

@@ -15,7 +15,8 @@ import { EinklappAbschnitt } from "../../../components/firma/EinklappAbschnitt.t
 import { Field } from "../../../components/Field.tsx";
 import { KeineZahlung, ZahlungZeilen } from "../../../components/Zahlungen.tsx";
 import { DatumFeld } from "../../../components/DatumFeld.tsx";
-import { PrivatZahlung } from "../../../openbuch/rechnungen/PrivatZahlung.tsx";
+import { ZahlungErfassen } from "../../../openbuch/rechnungen/ZahlungErfassen.tsx";
+import { ZahlungZuruecknehmen } from "../../../openbuch/rechnungen/ZahlungZuruecknehmen.tsx";
 import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 
 const appRoute = getRouteApi("/_app");
@@ -33,7 +34,7 @@ export function Payments({
   cashable,
   zahlungVonHand,
   ratenMoeglich,
-  privat,
+  ohneBank,
 }: {
   invoiceId: string;
   payments: PaymentRow[];
@@ -41,25 +42,26 @@ export function Payments({
   cashable: boolean;
   zahlungVonHand: boolean;
   ratenMoeglich: boolean;
-  /** Ob sich eine private Zahlung buchen lässt: Rechnung oder Gutschrift in Euro */
-  privat: boolean;
+  /** Ob „Zahlung erfassen“ geht: Rechnung oder Guthaben in Euro */
+  ohneBank: boolean;
 }) {
   // Die Steuerberatung sieht die Rechnung, aber nicht die Bank
   const rolle = appRoute.useRouteContext().user.role;
-  const privatMoeglich = useRecht("bank") && privat;
+  const erfassbar = useRecht("bank") && ohneBank;
+  const kasse = useRecht("kasse") && cashable;
   return (
     <section className="card" aria-labelledby="payments-heading">
       <h2 id="payments-heading">Zahlungen</h2>
       {payments.length === 0 && <KeineZahlung rolle={rolle} />}
-      <ZahlungZeilen zahlungen={payments} rolle={rolle} />
-      {(open > 0 || (open < 0 && privatMoeglich)) && (
+      <ZahlungZeilen zahlungen={payments} rolle={rolle} aktion={(zahlung) => <ZahlungZuruecknehmen zahlung={zahlung} />} />
+      {(open > 0 || (open < 0 && erfassbar)) && (
         <div className="actions">
-          {open > 0 && cashable && (
+          {erfassbar && <ZahlungErfassen invoiceId={invoiceId} kasse={kasse} />}
+          {open > 0 && kasse && !erfassbar && (
             <Link className="btn" to="/kasse" search={{ rechnung: invoiceId }}>
               Barzahlung in der Kasse erfassen
             </Link>
           )}
-          {privatMoeglich && <PrivatZahlung invoiceId={invoiceId} offen={open} />}
           {open > 0 && zahlungVonHand && (
             <Link className="btn" to="/bank" search={{ rechnung: invoiceId }}>
               Zahlung von Hand eintragen

@@ -12,31 +12,39 @@ import { formatDate } from "../../../lib/format.ts";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { getDeliveryNoteList, newFreeDeliveryNote, removeDeliveryNote } from "../../../server/functions/delivery-notes.ts";
+import { useLieferscheinKopieren } from "../../../openbuch/belegarchiv/LieferscheinKopieren.tsx";
+import { useArchivieren } from "../../../openbuch/belegarchiv/Archivieren.tsx";
+import { AllesArchiviert, ArchivMarke, ArchivZeile } from "../../../openbuch/belegarchiv/ArchivZeile.tsx";
+import { anzahlDerListe } from "../../../openbuch/belegarchiv/arten.ts";
 import aktionenStyles from "../../../styles/zeilen-aktionen.css?url";
 
 export const Route = createFileRoute("/_app/lieferscheine/")({
   validateSearch: z.object({
     suche: z.optional(textInAdresse(z.string())),
     seite: z.optional(z.int().check(z.minimum(1), z.maximum(10_000_000))),
+    archiv: z.optional(z.literal(true)),
   }),
-  loaderDeps: ({ search }) => ({ suche: search.suche?.trim().slice(0, 100) || undefined, seite: search.seite }),
-  loader: ({ deps }) => getDeliveryNoteList({ data: { search: deps.suche, page: deps.seite } }),
+  loaderDeps: ({ search }) => ({ suche: search.suche?.trim().slice(0, 100) || undefined, seite: search.seite, archiv: search.archiv }),
+  loader: ({ deps }) => getDeliveryNoteList({ data: { search: deps.suche, page: deps.seite, archiv: deps.archiv } }),
   head: () => ({ meta: [{ title: tabTitel("Lieferscheine") }], links: [{ rel: "stylesheet", href: aktionenStyles }] }),
   component: DeliveryNotesPage,
 });
 
 /** Alle Lieferscheine (#2927); „Neuer Lieferschein“ legt einen freien Entwurf ohne Auftragsbestätigung an (#390) */
 function DeliveryNotesPage() {
-  const { data, total, unfilteredTotal: alle, limit, offset } = Route.useLoaderData();
-  const { suche, seite = 1 } = Route.useSearch();
+  const { data, total, unfilteredTotal: alle, archiviert, limit, offset } = Route.useLoaderData();
+  const { suche, seite = 1, archiv } = Route.useSearch();
   const navigate = Route.useNavigate();
   // Gesucht wird mit dem gekürzten Text, nicht mit dem rohen aus der Adresse
   const { suche: gesucht } = Route.useLoaderDeps();
   // Gesucht wird auf dem Server; die Adresse bekommt den Text nach einer kurzen Pause, eine neue Suche beginnt auf Seite 1
-  const [query, setQuery] = useTextInAdresse(suche, (suche) => void navigate({ search: { suche }, replace: true, resetScroll: false }), "suche", 100);
+  const [query, setQuery] = useTextInAdresse(suche, (suche) => void navigate({ search: { suche, archiv }, replace: true, resetScroll: false }), "suche", 100);
   const neu = useServerFn(newFreeDeliveryNote);
   const deleteNote = useServerFn(removeDeliveryNote);
-  const { busy, notice, run } = useAction();
+  const action = useAction();
+  const { busy, notice, run } = action;
+  const archivieren = useArchivieren("lieferschein", run);
+  const kopieren = useLieferscheinKopieren(run);
   const onNeu = () =>
     run(async () => {
       const draft = await neu();
@@ -62,7 +70,14 @@ function DeliveryNotesPage() {
       </div>
       <NoticeBanner notice={notice} />
       {alle > 0 && (
-        <FilterLeiste label="Lieferscheine filtern" zaehler={zaehlerText(total, alle, ["Lieferschein", "Lieferscheine", "Lieferscheinen"])}>
+        <FilterLeiste
+          label="Lieferscheine filtern"
+          zaehler={zaehlerText(total, anzahlDerListe({ alle, archiviert }, { archiv: archiv ?? false, mitArchivierten: Boolean(gesucht) }), [
+            "Lieferschein",
+            "Lieferscheine",
+            "Lieferscheinen",
+          ])}
+        >
           <FilterSuche label="Lieferscheine durchsuchen" placeholder="Suchen: Nummer, Kunde oder Bezug" value={query} maxLength={100} onChange={setQuery} />
         </FilterLeiste>
       )}
@@ -87,6 +102,8 @@ function DeliveryNotesPage() {
               Filter zurücksetzen
             </Link>
           </p>
+        ) : total === 0 ? (
+          <AllesArchiviert art="lieferschein" archiv={archiv} />
         ) : (
           <div className="table">
             <div className="table-row head invoice-cols">
@@ -107,6 +124,7 @@ function DeliveryNotesPage() {
                         Korrektur zu {row.replacesNumber}
                       </span>
                     )}
+                    {row.archiviert && !archiv && <ArchivMarke />}
                   </div>
                   <div className="muted small">{formatDate(row.deliveryDate)}</div>
                   <div className="mono small muted">{row.confirmationNumber ?? row.invoiceNumber ?? "–"}</div>
@@ -125,6 +143,10 @@ function DeliveryNotesPage() {
                       icon: "delivery-note",
                       href: `/lieferscheine/${row.id}`,
                     },
+                    ...(kopieren && row.status === "final"
+                      ? [{ key: "duplicate", label: "Kopieren", icon: "plus" as const, onSelect: () => kopieren(row.id) }]
+                      : []),
+                    ...archivieren.punkt({ ...row, nummer: row.number }),
                     ...(row.status === "draft" ? [entwurfLoeschenPunkt(() => loeschen.fragen({ id: row.id }))] : []),
                   ]}
                 />
@@ -135,18 +157,20 @@ function DeliveryNotesPage() {
         {(offset > 0 || offset + limit < total) && (
           <nav className="actions" aria-label="Seiten der Lieferscheine">
             {seite > 1 && (
-              <Link className="btn" to="/lieferscheine" search={{ suche, seite: seite - 1 }}>
+              <Link className="btn" to="/lieferscheine" search={{ suche, seite: seite - 1, archiv }}>
                 Vorherige Seite
               </Link>
             )}
             {offset + limit < total && (
-              <Link className="btn" to="/lieferscheine" search={{ suche, seite: seite + 1 }}>
+              <Link className="btn" to="/lieferscheine" search={{ suche, seite: seite + 1, archiv }}>
                 Nächste Seite
               </Link>
             )}
           </nav>
         )}
       </section>
+      {alle > 0 && <ArchivZeile art="lieferschein" anzahl={archiviert} archiv={archiv} action={action} />}
+      {archivieren.dialog}
       <EntwurfLoeschenDialog loeschen={loeschen}>Der Entwurf verschwindet, eine Nummer ist noch nicht vergeben.</EntwurfLoeschenDialog>
     </>
   );

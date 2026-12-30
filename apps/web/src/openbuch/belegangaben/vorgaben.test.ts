@@ -15,6 +15,8 @@ const vorgaben: Belegvorgaben = {
   kunden: { stamm: { paymentTermId: "lang", priceMode: "brutto", noGiroCode: true, noPaymentLink: false } },
   priceMode: "netto",
   zahlungslink: true,
+  freistellungen: [],
+  freistellungVorausgewaehlt: false,
 };
 
 describe("Vorgaben für einen neuen Beleg", () => {

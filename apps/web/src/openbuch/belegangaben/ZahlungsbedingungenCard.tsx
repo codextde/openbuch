@@ -14,6 +14,7 @@ import {
   setFirmenPreisart,
   setStandardbedingung,
 } from "../../server/functions/openbuch-zahlungsbedingungen.ts";
+import { FreistellungCard } from "./FreistellungCard.tsx";
 import { MahnlaufCard } from "../mahnen/MahnlaufCard.tsx";
 import { zielKurz } from "./kurz.ts";
 import { ZahlungsbedingungDialog } from "./ZahlungsbedingungDialog.tsx";
@@ -21,13 +22,14 @@ import { ZahlungsbedingungDialog } from "./ZahlungsbedingungDialog.tsx";
 type Stand = Awaited<ReturnType<typeof getZahlungsbedingungen>>;
 type Eintrag = Stand["bedingungen"][number];
 
-/** Was unter Einstellungen › Rechnungen die Zahlung regelt: Zahlungsbedingungen, Preisart, Vorlagen für den Zahlungsplan und Mahnlauf */
+/** Was unter Einstellungen › Rechnungen die Zahlung regelt: Zahlungsbedingungen, Preisart, Vorlagen für den Zahlungsplan, Freistellungsbescheinigung und Mahnlauf */
 export function RechnungsvorgabenKarten({ zahlungsplaene }: { zahlungsplaene: PlanTemplate[] }) {
   const mahnwesen = useBereichAktiv("mahnwesen");
   return (
     <>
       <BedingungenUndPreisart />
       <PlanTemplatesCard templates={zahlungsplaene} />
+      <FreistellungCard />
       {mahnwesen && <MahnlaufCard />}
     </>
   );

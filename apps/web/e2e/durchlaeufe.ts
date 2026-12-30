@@ -207,6 +207,8 @@ export const DURCHLAEUFE = {
   "one-stop-shop": 141,
   // Lohn aus der Abrechnung eines Lohnbüros: buchen, zahlen, korrigieren; der Lohn verschöbe die Zahlen der übrigen Durchläufe
   lohnbuero: 148,
+  // Rechnungen am Bau: Freistellungsbescheinigung gilt für die ganze Firma, Abschläge und Einbehalt brauchen festgeschriebene Rechnungen
+  bau: 172,
   // SumUp und Qonto verbinden: ihre Umsätze verschöben die Zahlen von „mit-daten“; 160 gehört KONTO_APPS_PORT
   "konto-apps": 161,
   // AfA zurücknehmen und Anlagen stornieren: Die Anlage verschöbe Ergebnis und Hinweise von „mit-daten“

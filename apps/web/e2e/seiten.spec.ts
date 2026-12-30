@@ -29,6 +29,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["rechnung-neu", "/rechnungen/neu"],
     ["gutschrift-neu", "/rechnungen/gutschrift"],
     ["einnahme-ohne-rechnung", "/rechnungen/einnahme"],
+    ["freie-korrektur", "/rechnungen/korrektur"],
     ["angebote", "/angebote"],
     ["auftragsbestaetigungen", "/auftragsbestaetigungen"],
     ["auftragsbestaetigung-neu", "/auftragsbestaetigungen/neu"],

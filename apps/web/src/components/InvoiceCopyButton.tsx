@@ -16,8 +16,8 @@ type Prepare = { pruefe: () => boolean; speichern: () => Promise<string | null> 
 
 /**
  * Nächste ähnliche Rechnung: neuer Entwurf mit Kunde und Positionen, aus einer festgeschriebenen Rechnung oder einem
- * Entwurf. Abschlag und Schlussrechnung entstehen aus dem Angebot, Storno und Korrektur aus der Rechnung; dort gibt es
- * kein Kopieren (null). Aus einem Angebotsentwurf entsteht so ein neuer Angebotsentwurf (#1881); das festgeschriebene
+ * Entwurf; ein Abschlag oder eine Schlussrechnung wird dabei zur gewöhnlichen Rechnung. Storno und Korrektur entstehen aus der
+ * Rechnung; dort gibt es kein Kopieren (null), und die Ersatzrechnung nur ohne Abschläge. Aus einem Angebotsentwurf entsteht so ein neuer Angebotsentwurf (#1881); das festgeschriebene
  * Angebot kopiert seine eigene Seite. Fehler meldet die Seite über `action`.
  */
 export function useInvoiceCopy(invoice: CopySource | null, action: ActionState, prepare?: Prepare, replacement = false): (() => void) | null {
@@ -26,7 +26,7 @@ export function useInvoiceCopy(invoice: CopySource | null, action: ActionState, 
   const navigate = useNavigate();
   const schreiben = useBereichAktiv("rechnungserstellung");
   const vertrieb = useVertrieb();
-  if (!invoice || (invoice.kind === "rechnung" ? invoice.variant !== null : invoice.kind !== "angebot")) return null;
+  if (!invoice || (invoice.kind === "rechnung" ? replacement && invoice.variant !== null : invoice.kind !== "angebot")) return null;
   const quote = invoice.kind === "angebot";
   // Rechnungen kopiert „vertrieb“ nicht (#607), Angebote schon
   if (vertrieb && !quote) return null;

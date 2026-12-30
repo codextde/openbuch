@@ -19,8 +19,9 @@ export function tageText(days: number): string {
 }
 
 /** Fehlende Raten in Worten (#4065): „Rate 2 von 6“ oder „Raten 2 bis 4 von 6“; Haben füllt sie der Reihe nach, dazwischen fehlt keine */
-export function ratenWort(raten: readonly { nr: number; von: number }[]): string {
+export function ratenWort(raten: readonly { nr: number; von: number; einbehalt?: boolean }[]): string {
   const [erste, letzte] = [raten[0]!, raten.at(-1)!];
+  if (erste.einbehalt) return "samt Sicherheitseinbehalt";
   if (raten.length === 1) return `Rate ${erste.nr} von ${erste.von}`;
   return `Raten ${erste.nr} ${raten.length === 2 ? "und" : "bis"} ${letzte.nr} von ${letzte.von}`;
 }

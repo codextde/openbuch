@@ -125,7 +125,7 @@ Kurzform: **Nicht-EU-Ausland: Ware, steuerfrei (Ausfuhrlieferung)**
 
 - Bei Reverse Charge und innergemeinschaftlicher Lieferung prüft Haben die USt-IdNr. des Kunden vor dem Festschreiben wie bei der [Vorprüfung der ZM](umsatzsteuer-zm.md#vorprüfung-der-zm), samt Aufbau je Land; nordirische Nummern (XI) gehen nur bei Lieferungen, Monaco zählt zu Frankreich.
 - Für die Steuerbehandlung und die Angabe am Kontakt oder Leistungsort siehe [Umsatzsteuerliche Sondergebiete](umsatzsteuer-sondergebiete.md).
-- Bauleistung mit Abschlags- und Schlussrechnung geht noch nicht, siehe [Grenzen](rechnungen-grenzen.md#grenzen-bei-rechnungen).
+- Bauleistung in Teilen abrechnen: [Abschläge am Bau](rechnungen-bau.md).
 
 ### Bestätigung beim BZSt
 

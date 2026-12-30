@@ -450,9 +450,9 @@ describe.skipIf(!testDatabaseUrl)("Voranmeldung aus Buchungen (Postgres)", () =>
     expect(august.revenue).toMatchObject([{ type: "invoice", date: "2026-08-31", invoiceId: inv.id, base: 500_000, tax: 0 }]);
   }, 30_000);
 
-  // § 13b Abs. 4 Satz 2 UStG: Bei Anzahlungen entsteht die Steuer des Kunden mit der Zahlung; das bildet Haben für Kz 60
-  // noch nicht ab, deshalb gehen Abschlags- und Schlussrechnungen mit dieser Behandlung nicht (#1934)
-  it("Bauleistung im Inland nicht als Abschlagsrechnung", async () => {
+  // § 13b Abs. 4 Satz 2 UStG: Bei Anzahlungen entsteht die Steuer des Kunden mit der Zahlung, die Anforderung meldet nichts.
+  // Die Kette mit Schlussrechnung prüft rechnungen/openbuch/bau-anzahlung.test.ts.
+  it("Bauleistung im Inland als Abschlagsrechnung meldet Kz 60 erst mit der Zahlung", async () => {
     const contact = await contacts.createContact(actor, {
       kundennummer: "",
       name: "Beispielbau GmbH",
@@ -479,7 +479,8 @@ describe.skipIf(!testDatabaseUrl)("Voranmeldung aus Buchungen (Postgres)", () =>
       taxTreatment: "bauleistung_13b",
       lines: [{ description: "Abschlag Dachstuhl", quantity: 1000, unit: "Psch." as const, unitPrice: 300_000, taxRate: 0 }],
     });
-    await expect(invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand)).rejects.toThrow("Abschlags- und Schlussrechnungen");
+    await invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
+    expect((await figures.computeVatFigures({ year: 2026, month: 10 })).kz60).toBe(0);
   }, 30_000);
 
   it("Bauleistung im Inland nicht ohne USt-IdNr. des Kunden und nicht an Kunden im Ausland", async () => {

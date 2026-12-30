@@ -186,6 +186,44 @@ describe.skipIf(!testDatabaseUrl)("Eindeutige Zahlungseingänge automatisch zuor
     expect(await zuordnungen()).toEqual([]);
   });
 
+  it("Sicherheitseinbehalt: bucht genau den jetzt fälligen Teil, danach ist nur noch der Einbehalt offen", async () => {
+    await firma();
+    const { id: contactId } = await kunde();
+    const defaults = await invoices.newDraftDefaults("2026-09-25");
+    const draft = await invoices.createDraft(actor, {
+      ...defaults,
+      contactId,
+      skonto: [],
+      lines: [{ description: "Trockenbau", quantity: 1000, unit: "Psch.", unitPrice: 50_000, taxRate: 1900 }],
+      extras: { retentionPercent: 1000, retentionDue: "2099-09-30" },
+    });
+    const r = await invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
+    await konto();
+    // Ein anderer Betrag bleibt eine Teilzahlung, die eine Person bestätigt
+    await eingang([["05.10.26", "Nordwerk Software GmbH", `Abschlag ${r.number}`, "500,00"]]);
+    expect(await zuordnungen()).toEqual([]);
+    await eingang([["06.10.26", "Nordwerk Software GmbH", `Rechnung ${r.number}`, "535,50"]]);
+    expect(await zuordnungen()).toEqual([{ purpose: `Rechnung ${r.number}`, kind: "invoice", amount: 535_50, invoice_id: r.id }]);
+    expect((await invoices.listInvoices("2026-12-01", r.id))[0]).toMatchObject({ listStatus: "teilbezahlt", open: 59_50, dueDate: "2099-09-30" });
+  });
+
+  it("Ratenzahlung: bucht Rate für Rate, zwei gleich hohe nacheinander", async () => {
+    await firma();
+    const { id: contactId } = await kunde();
+    const r = await rechnung(contactId);
+    const installments = [
+      { dueDate: "2026-10-05", amount: 200_00 },
+      { dueDate: "2026-11-05", amount: 200_00 },
+      { dueDate: "2026-12-07", amount: 195_00 },
+    ];
+    await invoices.ratenzahlungVereinbaren(actor, { invoiceId: r.id, installments }, "2026-09-26");
+    await konto();
+    await eingang([["05.10.26", "Nordwerk Software GmbH", `Rechnung ${r.number}`, "200,00"]]);
+    expect(await zuordnungen()).toMatchObject([{ amount: 200_00, invoice_id: r.id }]);
+    await eingang([["05.11.26", "Nordwerk Software GmbH", `Rechnung ${r.number} Rate 2`, "200,00"]]);
+    expect((await invoices.listInvoices("2026-11-10", r.id))[0]).toMatchObject({ open: 195_00 });
+  });
+
   it("zwei Eingänge zur selben Rechnung: der erste wird gebucht, der zweite bleibt offen", async () => {
     await firma();
     const { id: contactId } = await kunde();

@@ -1,6 +1,7 @@
 import { formatDecimal, formatEuro } from "@haben/core";
 import { useState } from "react";
 import { kontaktAusEmpfaenger } from "../lib/empfaenger.ts";
+import { FreistellungVorFestschreiben } from "../openbuch/belegangaben/FreistellungFeld.tsx";
 import { ArticleDialog } from "./ArticleDialog.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { EuSchwelleDialog } from "./EuSchwelleDialog.tsx";
@@ -71,6 +72,7 @@ export function InvoiceEditorDialogs({ editor }: { editor: InvoiceEditorModel })
               euKunde={euKunde}
               onSperre={setUstIdSperrt}
             />
+            <FreistellungVorFestschreiben editor={editor} />
             <p>{FINALIZE_DIALOG_TEXT}</p>
             <p>Danach ist die Rechnung nicht mehr änderbar; Korrekturen laufen über Storno oder Rechnungskorrektur.</p>
           </>
