@@ -33,13 +33,15 @@ Was deine Bank für ein Konto annimmt, steht unter **Einstellungen › Bank › 
 5. Weicht der Name ab, erscheint zuerst der [Namensabgleich](#namensabgleich).
 6. TAN eintippen oder in der App deiner Bank freigeben. Vergleiche dabei Betrag und IBAN mit der Anzeige der Bank.
 
-Senden geht nur in den ersten 15 Minuten nach der Anmeldung, dann aber für mehrere Aufträge. Danach meldest du dich ab und wieder an.
+Senden geht nur in den ersten 15 Minuten nach der Anmeldung, dann aber für mehrere Aufträge. Ist deine Anmeldung älter, fragt OpenBuch im selben Fenster noch einmal nach Passwort oder Passkey, bevor es den Auftrag anlegt; deine Auswahl bleibt.
 
-Wartet ein Auftrag länger, prüft OpenBuch direkt vor dem Senden noch einmal: Ist der Beleg storniert oder bezahlt, die IBAN geändert, deaktiviert oder gesperrt, geht nichts hinaus. Verwirf den Auftrag dann und lege ihn neu an.
+Wartet ein Auftrag länger, prüft OpenBuch direkt vor dem Senden alles noch einmal, wie unter **Vorbereitet**: Ist etwas inzwischen bezahlt, storniert, gesperrt oder auf Lastschrift umgestellt, hat sich Betrag oder IBAN geändert oder ist eine Abbuchung dazu aufgetaucht, geht nichts hinaus. Verwirf den Auftrag dann und lege ihn neu an.
+
+Ohne Termin führt die Bank an dem Tag aus, an dem der Auftrag hinausgeht. Gibt eine zweite Person ihn erst am nächsten Tag frei, gilt dieser Tag, und das steht am Auftrag. Ein Auftrag mit Termin geht nach seinem Termin nicht mehr hinaus.
 
 Unter **An die Bank** steht danach jeder Auftrag mit der Antwort der Bank und ihrer Auftragsnummer. „Von der Bank angenommen“ heißt noch nicht ausgeführt: Bezahlt ist ein Beleg erst, wenn der Bankabgleich die Abbuchung zuordnet. Die Datei zu einem gesendeten Auftrag lässt sich nicht herunterladen, damit niemand sie zusätzlich hochlädt.
 
-Ein Beleg, zu dem es einen Auftrag gibt, geht kein zweites Mal hinaus, weder als Auftrag noch als Datei; auch dann nicht, wenn du ihn stornierst und neu erfasst oder durch eine korrigierte Rechnung ersetzt. Dasselbe gilt für einen Lohn, auch wenn du die Abrechnung danach stornierst und neu erstellst; einen Unterschied bereitest du als eigene Überweisung vor. Bar aus der Kasse zahlst du einen beauftragten Lohn auch nicht mehr aus. Hat die Bank einen angenommenen Auftrag doch nicht ausgeführt, etwa weil das Konto nicht gedeckt war, vermerkst du das unter [Erzeugt](ueberweisungen.md#was-die-bank-ausgeführt-hat); danach ist der Betrag wieder offen.
+Ein Beleg, zu dem es einen Auftrag gibt, geht [kein zweites Mal hinaus](ueberweisungen.md#schutz-vor-doppelten-zahlungen), weder als Auftrag noch als Datei, mit dem GiroCode, bar oder privat; auch dann nicht, wenn du ihn stornierst und neu erfasst oder durch eine korrigierte Rechnung ersetzt. Dasselbe gilt für einen Lohn, auch wenn du die Abrechnung danach stornierst und neu erstellst; einen Unterschied bereitest du als eigene Überweisung mit dem Haken **Gehört zum Lohn** vor. Bar aus der Kasse zahlst du einen beauftragten Lohn auch nicht mehr aus. Hat die Bank einen angenommenen Auftrag doch nicht ausgeführt, etwa weil das Konto nicht gedeckt war, vermerkst du das unter [Erzeugt](ueberweisungen.md#was-die-bank-ausgeführt-hat); danach ist der Betrag wieder offen. Zahlst du einen Beleg auf anderem Weg, während ein Termin dazu noch aussteht, sagt der Auftrag, dass am Beleg weniger offen ist; lösche den Termin dann im Online-Banking.
 
 ## Namensabgleich
 
@@ -58,10 +60,10 @@ Mit **Trotzdem senden** gehst du über eine Abweichung hinweg. Kommt das Geld da
 
 Bricht die Verbindung ab, nachdem der Auftrag hinausging, weiß OpenBuch nicht, ob die Bank ihn ausführt. Der Auftrag steht dann auf **Unklar**. OpenBuch sendet ihn nie von selbst noch einmal, und seine Überweisungen bleiben gesperrt. So klärst du ihn:
 
-1. Im Online-Banking nachsehen oder einen Bankarbeitstag nach dem Ausführungstag die Umsätze des Kontos abrufen.
+1. Im Online-Banking nachsehen oder die Umsätze des Kontos abrufen, sobald der Bankarbeitstag nach dem Ausführungstag vorbei ist. Den frühesten Tag nennt **Klären …**.
 2. Unter **An die Bank** auf **Klären …** klicken. Steht die Abbuchung im Kontoauszug, wähle **Ausgeführt**, sonst **Nicht ausgeführt**; dann stehen die Überweisungen wieder unter **Vorbereitet**.
 
-**Nicht ausgeführt** nimmt OpenBuch erst an, wenn die Umsätze bis einen Bankarbeitstag nach dem Ausführungstag da sind und keine passende Abbuchung zeigen, auch keine über die ganze Summe eines Sammelauftrags. Gehört eine solche Abbuchung zu etwas anderem, ordne sie zuerst im Bankabgleich zu. Bei einem Dauerauftrag zählt die Liste der Bank: Hole sie frühestens 15 Minuten nach dem Senden unter **An die Bank › Daueraufträge**. Auch ein Auftrag, der bei der Freigabe in der App liegen blieb, wird unklar, weil du dort noch zustimmen könntest.
+**Nicht ausgeführt** nimmt OpenBuch erst an, wenn du die Umsätze nach dem Bankarbeitstag abgerufen hast, der auf den Ausführungstag folgt, und sie keine passende Abbuchung zeigen, auch keine vorgemerkte und keine über die ganze Summe eines Sammelauftrags. Ein Auftrag von Freitag lässt sich so ab Dienstag klären. Gehört eine solche Abbuchung zu etwas anderem, ordne sie zuerst im Bankabgleich zu. Bei einem Dauerauftrag zählt die Liste der Bank: Hole sie frühestens 15 Minuten nach dem Senden unter **An die Bank › Daueraufträge**. Auch ein Auftrag, der bei der Freigabe in der App liegen blieb, wird unklar, weil du dort noch zustimmen könntest.
 
 ## Zweite Person
 
@@ -70,13 +72,13 @@ Senden dürfen Inhaber und Mitarbeiter mit dem Recht [**Überweisungen und Lasts
 - **So gibt sie frei:** Unter **An die Bank** auf **Senden …** klicken. Sie sieht vor dem Senden jeden Empfänger mit IBAN, Betrag, Zweck und Warnungen, bei einem Dauerauftrag den Rhythmus, und ob auf den Namensabgleich verzichtet wurde. Am Auftrag steht danach, wer ihn vorbereitet und wer ihn freigegeben hat.
 - **Was zählt:** alles, was dieselbe Person in 24 Stunden anlegt, zusammen. Mehrere kleine Aufträge kommen also nicht unter der Grenze durch.
 - **Daueraufträge** gibt immer eine zweite Person frei, solange die Grenze gilt, gleich wie hoch der Betrag ist.
-- **Grenze anheben oder aufheben:** Gibt es einen zweiten Inhaber, gilt das erst, wenn er unter **Einstellungen** zustimmt. Alle Inhaber bekommen dazu eine Meldung und eine E-Mail. Senken geht sofort.
+- **Grenze anheben oder aufheben:** Gibt es einen zweiten Inhaber, gilt das erst, wenn er unter **Einstellungen** zustimmt, und zwar genau der Grenze, die er dort sieht. Alle Inhaber bekommen dazu eine Meldung und eine E-Mail. Senken geht sofort.
 
 Die Regel schützt nicht vor einem Inhaber, der andere Zugänge anlegt oder sperrt oder das Recht dazu vergibt. Solche Änderungen stehen im [Änderungsprotokoll](aenderungsprotokoll.md); eine E-Mail gibt es dazu nicht.
 
 ## Daueraufträge
 
-Unter **An die Bank › Daueraufträge** holst du die Daueraufträge eines Kontos von der Bank, richtest neue ein und löschst alte, jeweils mit Freigabe. Sie liegen bei der Bank und laufen auch ohne OpenBuch weiter; OpenBuch speichert nur, was es selbst eingerichtet oder gelöscht hat. Ändern heißt löschen und neu einrichten.
+Unter **An die Bank › Daueraufträge** holst du die Daueraufträge eines Kontos von der Bank, richtest neue ein und löschst alte, jeweils mit Freigabe. Sie liegen bei der Bank und laufen auch ohne OpenBuch weiter; OpenBuch speichert nur, was es selbst eingerichtet oder gelöscht hat, und weist darauf hin, wenn du an dieselbe IBAN denselben Betrag noch einmal überweisen willst. Ändern heißt löschen und neu einrichten. Was nach Lohn aussieht, sieht nur, wer das Recht **Lohn** hat.
 
 ## Grenzen
 

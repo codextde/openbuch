@@ -23,20 +23,18 @@ Wie Belege in die Liste kommen, welche IBAN gilt und wie Skonto abgezogen wird, 
 
 **Überweisung vorbereiten** bietet zwei Wege:
 
-- **An einen Empfänger:** Kontakt suchen oder einen Namen eintippen. Der Kontakt bringt seine bevorzugte IBAN mit; eine neue speicherst du mit **IBAN im Kontakt speichern** gleich dort. Der Verwendungszweck hat höchstens 140 Zeichen, die Notiz steht nur in OpenBuch.
+- **An einen Empfänger:** Kontakt suchen oder einen Namen eintippen. Der Kontakt bringt seine bevorzugte IBAN mit; eine neue speicherst du mit **IBAN im Kontakt speichern** gleich dort. Der Verwendungszweck hat höchstens 140 Zeichen, die Notiz steht nur in OpenBuch. Für eine Nachzahlung an jemanden im Betrieb setzt du den Haken [**Gehört zum Lohn**](#wer-darf-was).
 - **Zwischen eigenen Konten:** Konten, Betrag und Termin wählen. Stehen beide Seiten in den Kontoauszügen, schlägt der Bankabgleich sie über die Referenz als [Geldtransit](bank-vorschlaege-ohne-rechnung.md) vor, auch wenn erst eine Seite da ist.
 
 Bis sie in einer Datei stehen, änderst oder löschst du sie über das Menü an der Zeile. Danach sind sie unveränderlich.
 
 ### Teilbeträge
 
-**Betrag, Termin und Zweck ändern …** an einem Beleg überweist nur einen Teil. Der Dialog nennt Rechnungsbetrag, bezahlt, unterwegs und Rest. Nach dem Erzeugen steht der Rest von selbst wieder in der Liste. Ist der ganze offene Betrag schon unterwegs, fragt OpenBuch nach, bevor es dafür eine zweite Überweisung erzeugt. Skonto zieht es nur vom ganzen Rechnungsbetrag ab; der abgezogene Betrag gilt mit der Überweisung als erledigt und kommt nicht als Rest zurück.
-
-Lädst du die Rechnung eines stornierten Belegs noch einmal hoch, erkennt OpenBuch sie an der Rechnungsnummer und dem Lieferanten oder der IBAN. Ist der stornierte Beleg schon überwiesen, zählt das auch für den neuen.
+**Betrag, Termin und Zweck ändern …** an einem Beleg überweist nur einen Teil. Der Dialog nennt Rechnungsbetrag, bezahlt, unterwegs und Rest. Nach dem Erzeugen steht der Rest von selbst wieder in der Liste. Skonto zieht es nur vom ganzen Rechnungsbetrag ab; der abgezogene Betrag gilt mit der Überweisung als erledigt und kommt nicht als Rest zurück.
 
 ### Anders bezahlt
 
-Hast du etwas mit dem GiroCode oder vom privaten Konto bezahlt oder verrechnet es das Finanzamt, taucht es im Bankabgleich nie auf. **Als überwiesen vermerken …** im Menü der Zeile nimmt es aus der Liste, gebucht wird nichts. Unter der Liste nimmst du den Vermerk mit **Zurücknehmen** zurück. Das geht bei Steuern, Löhnen und Überweisungen ohne Beleg; einen Beleg vermerkst du als [privat bezahlt](belege-bezahlen.md) oder ordnest ihn im Bankabgleich zu.
+Hast du etwas mit dem GiroCode oder vom privaten Konto bezahlt oder verrechnet es das Finanzamt, taucht es im Bankabgleich nie auf. **Als überwiesen vermerken …** im Menü der Zeile nimmt es aus der Liste, gebucht wird nichts. Unter der Liste nimmst du den Vermerk mit **Zurücknehmen** zurück. Ein vermerkter Lohn bleibt das auch, wenn du die Abrechnung danach stornierst und neu erstellst, und lässt sich nicht mehr bar oder von der Seite **Lohn** aus zahlen. Das geht bei Steuern, Löhnen und Überweisungen ohne Beleg; einen Beleg vermerkst du als [privat bezahlt](belege-bezahlen.md) oder ordnest ihn im Bankabgleich zu.
 
 ## Mehrere Termine in einer Datei
 
@@ -61,7 +59,20 @@ Die Datei enthält je Datum einen Block. Manche Banken nehmen nur einen Termin j
 
 **Nicht ausgeführt** geht nicht, solange eine passende Abbuchung ohne Referenz und ohne Zuordnung im Auszug steht. **Ausgeführt** geht bei Belegen und Voranmeldungen erst, wenn die Abbuchung zugeordnet ist; bis dahin zählt der Betrag als unterwegs.
 
-**Noch einmal überweisen …** gibt es bei freien Überweisungen und Umbuchungen. Belege, Löhne und Steuern überweist du nur unter **Vorbereitet**, denn dort greift der Schutz vor doppelten Zahlungen; **Unter „Vorbereitet“ ansehen** führt hin. Solange ein Auftrag an die Bank läuft oder unklar ist, fehlt beides. **Als Vorlage speichern …** gibt es an jeder Zeile.
+**Noch einmal überweisen …** gibt es bei freien Überweisungen und Umbuchungen, etwa für die nächste Miete. Belege, Löhne und Steuern überweist du nur unter **Vorbereitet**, denn dort greift der Schutz vor doppelten Zahlungen; **Unter „Vorbereitet“ ansehen** führt hin. Hat die Bank einen Auftrag abgelehnt oder hast du ihn abgebrochen, steht jede seiner Überweisungen von selbst wieder dort, genau einmal. Solange ein Auftrag an die Bank läuft oder unklar ist, fehlt beides. **Als Vorlage speichern …** gibt es an jeder Zeile.
+
+## Schutz vor doppelten Zahlungen
+
+| Was OpenBuch zu einer Zahlung findet | Was dann gilt |
+| --- | --- |
+| Einen [Auftrag an die Bank](ueberweisungen-senden.md), der läuft, unklar oder angenommen ist | Sie geht auf keinem Weg noch einmal hinaus: nicht als Datei oder Auftrag, und bei einem Beleg auch nicht mit dem GiroCode, bar oder privat |
+| Eine SEPA-Datei | OpenBuch fragt nach. Nur du weißt, ob du sie hochgeladen hast; wenn nicht, vermerke **Nicht ausgeführt** |
+| Eine Abbuchung an dieselbe IBAN über denselben Betrag, gebucht oder vorgemerkt und noch nicht zugeordnet | OpenBuch fragt nach |
+| Einen stornierten Beleg, der so aussieht: derselbe Lieferant oder dieselbe IBAN, gleicher Betrag und gleiches Datum | Mit derselben Rechnungsnummer ist es dieselbe Rechnung, und ihre Überweisung zählt für den neuen Beleg. Mit einer anderen Nummer fragt OpenBuch nach |
+| Dieselbe Überweisung ohne Beleg in den letzten zehn Tagen oder zweimal in der Liste | OpenBuch fragt nach |
+| Einen Dauerauftrag über denselben Betrag, den du in OpenBuch eingerichtet hast | Ein Hinweis steht an der Zeile |
+
+Was du mit der Banking-App oder dem GiroCode bezahlst, sieht OpenBuch erst, wenn die Abbuchung im Konto steht.
 
 ## Vorlagen
 
@@ -96,7 +107,7 @@ Hat das Finanzamt oder die Gemeinde kein Lastschriftmandat von dir, stellst du d
 
 ## Wer darf was
 
-Mit dem Recht [**Überweisungen und Lastschriften**](rechte.md#bereiche) bereitet ein Mitarbeiter Überweisungen vor, erzeugt Dateien und [sendet und gibt frei](ueberweisungen-senden.md#zweite-person). Löhne sieht er in allen Listen nur mit dem Recht **Lohn**. Den Reiter **Einstellungen** haben nur Inhaber.
+Mit dem Recht [**Überweisungen und Lastschriften**](rechte.md#bereiche) bereitet ein Mitarbeiter Überweisungen vor, erzeugt Dateien und [sendet und gibt frei](ueberweisungen-senden.md#zweite-person). Löhne sieht er in allen Listen nur mit dem Recht **Lohn**. Dasselbe gilt für eine Überweisung mit dem Haken **Gehört zum Lohn**; OpenBuch setzt ihn selbst, wenn sie an das Konto einer angestellten Person geht oder im Zweck etwa „Gehalt“ steht. Auch Vorlagen anderer und geholte Daueraufträge, die so aussehen, fehlen ohne das Recht. Den Reiter **Einstellungen** haben nur Inhaber.
 
 ## Länder
 
