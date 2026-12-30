@@ -72,6 +72,8 @@ const PAGES = [
   `/umsatzsteuer/${YEAR}-Q1`,
   // Zusammenfassende Meldung, hier leer; mit der Leistung ins EU-Ausland und der Testübermittlung prüft sie belege-steuern-erklaerungen.spec.ts
   `/umsatzsteuer/zm/${YEAR + 1}-Q1`,
+  "/umsatzsteuer/oss",
+  `/umsatzsteuer/oss/${YEAR + 1}-Q1`,
   `/jahreserklaerung/${YEAR}`,
   "/finanzamt",
   "/fristen",

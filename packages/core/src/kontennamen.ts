@@ -3,6 +3,10 @@ import type { Kontenrahmen } from "./kontenplan.ts";
 
 export const ACCOUNT_NAMES: Record<Kontenrahmen, Record<string, string>> = {
   SKR03: {
+    "1728": "Umsatzsteuer aus im anderen EU-Land steuerpflichtigen elektronischen Dienstleistungen",
+    "1729": "Steuerzahlungen aus im anderen EU-Land steuerpflichtigen Leistungen",
+    "1767": "Umsatzsteuer aus im anderen EU-Land steuerpflichtigen Lieferungen",
+    "1768": "Umsatzsteuer aus im anderen EU-Land steuerpflichtigen sonstigen Leistungen/Werklieferungen",
     "0881": "Kapital (variabler Anteil, nur Einzelunternehmen)",
     // Frühere Konten mit ihrem letzten Namen (kontenaenderungen.ts)
     ...fruehereKontoNamen("SKR03"),
@@ -64,6 +68,8 @@ export const ACCOUNT_NAMES: Record<Kontenrahmen, Record<string, string>> = {
     "8200": "Erlöse",
     "8290": "Erlöse 0 % USt",
     "8300": "Erlöse 7 % USt",
+    "8320": "Erlöse aus im anderen EU-Land steuerpflichtigen Lieferungen",
+    "8331": "Erlöse aus im anderen EU-Land steuerpflichtigen elektronischen Dienstleistungen",
     "8336": "Erlöse aus im anderen EU-Land steuerpflichtigen sonstigen Leistungen (Reverse Charge)",
     "8337": "Erlöse aus Leistungen, für die der Leistungsempfänger die Steuer nach § 13b UStG schuldet",
     "8338": "Erlöse aus im Drittland steuerbaren Leistungen",
@@ -73,6 +79,10 @@ export const ACCOUNT_NAMES: Record<Kontenrahmen, Record<string, string>> = {
     "9000": "Saldenvorträge Sachkonten",
   },
   SKR04: {
+    "3798": "Umsatzsteuer aus im anderen EU-Land steuerpflichtigen elektronischen Dienstleistungen",
+    "3799": "Steuerzahlungen aus im anderen EU-Land steuerpflichtigen Leistungen",
+    "3817": "Umsatzsteuer aus im anderen EU-Land steuerpflichtigen Lieferungen",
+    "3818": "Umsatzsteuer aus im anderen EU-Land steuerpflichtigen sonstigen Leistungen/Werklieferungen",
     "2011": "Kapital (variabler Anteil, nur Einzelunternehmen)",
     // Frühere Konten mit ihrem letzten Namen (kontenaenderungen.ts)
     ...fruehereKontoNamen("SKR04"),
@@ -123,6 +133,8 @@ export const ACCOUNT_NAMES: Record<Kontenrahmen, Record<string, string>> = {
     "4200": "Erlöse",
     "4290": "Erlöse 0 % USt",
     "4300": "Erlöse 7 % USt",
+    "4320": "Erlöse aus im anderen EU-Land steuerpflichtigen Lieferungen",
+    "4331": "Erlöse aus im anderen EU-Land steuerpflichtigen elektronischen Dienstleistungen",
     "4336": "Erlöse aus im anderen EU-Land steuerpflichtigen sonstigen Leistungen (Reverse Charge)",
     "4337": "Erlöse aus Leistungen, für die der Leistungsempfänger die Steuer nach § 13b UStG schuldet",
     "4338": "Erlöse aus im Drittland steuerbaren Leistungen",

@@ -72,7 +72,7 @@ export type EuerZuordnung = EuerLineKey | "ustZahlung" | "nichtAbziehbar";
 /**
  * Herkunft der Buchung, soweit sie die Zuordnung ändert: „anlage“ ist ein Beleg der Kategorie Anlage, „asset“ eine Buchung
  * des Anlagenverzeichnisses, „darlehenAnlagevermoegen“ eine Zahlung auf ein Darlehen für Anlagevermögen, „anlagenverkauf“
- * eine Rechnung mit „Verkauf aus dem Anlagevermögen“ (#2022)
+ * eine Rechnung mit „Verkauf aus dem Anlagevermögen“ (#2022), „ossZahlung“ eine Zahlung des One-Stop-Shop an das BZSt
  */
 export type EuerHerkunft =
   | "pauschale"
@@ -82,6 +82,7 @@ export type EuerHerkunft =
   | "darlehenAnlagevermoegen"
   | "anlagenverkauf"
   | "importZahlung"
+  | "ossZahlung"
   | "kartenCashback"
   | "sonstigeErtraege"
   | SphaerenEinnahme
@@ -114,6 +115,8 @@ function zuordnungMitHinweis(
     const steuer = importSteuer(kr, konto, kleinunternehmer);
     if (steuer) return steuer;
   }
+  // Umsatzsteuer eines anderen EU-Landes gehört zum im Inland nicht steuerbaren Entgelt (Anleitung EÜR 2025, Zeilen 12 und 16)
+  if (taxCode === "OSS" && istEuUstKonto(kr, konto)) return { zuordnung: kleinunternehmer ? "einnahmenKleinunternehmer" : "einnahmenSteuerfrei", euUst: true };
   return { zuordnung: kontoZuordnung(kr, konto, herkunft, kleinunternehmer, taxCode) };
 }
 
@@ -145,6 +148,9 @@ function kontoZuordnung(
   // Vorauszahlungen und Abschlusszahlungen, auch über „Umsatzsteuer laufendes Jahr“ (#2647): vom bzw. an das Finanzamt
   // gezahlte und ggf. verrechnete Umsatzsteuer (Anleitung EÜR 2025, Zeilen 18 und 58)
   if (ustVerrechnungskonten(kontenrahmen).includes(account)) return "ustZahlung";
+  // One-Stop-Shop: an das Bundeszentralamt für andere Länder gezahlt, keine Umsatzsteuer im Sinne der Zeilen 18 und 58; eine
+  // bloße Umbuchung auf dieses Konto ist keine Zahlung
+  if (account === a.ossZahlung && herkunft === "ossZahlung") return "sonstigeAusgaben";
   // Anleitung EÜR 2025, Zeile 12: auch eigene Befreiungen und nicht steuerbare Leistungen sind KU-Einnahmen.
   // https://www.elster.de/eportal/helpGlobal?themaGlobal=help_euer_ufa_77_2025
   const steuerfrei = kleinunternehmer ? "einnahmenKleinunternehmer" : "einnahmenSteuerfrei";
@@ -205,13 +211,8 @@ function kontoZuordnung(
 /** Ausbuchung (Skonto, Forderungsausfall): Sie wirkt als Ganzes nicht, in der EÜR zählt nur, was gezahlt wird */
 export function istAusbuchung(kontenrahmen: Kontenrahmen, zeilen: readonly { account: string }[]): boolean {
   const a = ACCOUNTS[kontenrahmen];
-  return zeilen.some(
-    (z) =>
-      z.account === a.skontiGewaehrt ||
-      z.account === SKONTO_KLEINUNTERNEHMER[kontenrahmen].ab2026 ||
-      z.account === a.skontiErhalten ||
-      z.account === a.forderungsverluste,
-  );
+  const konten: readonly string[] = [a.skontiGewaehrt, SKONTO_KLEINUNTERNEHMER[kontenrahmen].ab2026, a.skontiErhalten, a.forderungsverluste];
+  return zeilen.some((z) => konten.includes(z.account));
 }
 
 /**

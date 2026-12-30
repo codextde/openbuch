@@ -20,6 +20,7 @@ Erlös-, Aufwands- und Steuerzeilen tragen einen Steuerschlüssel. Forderungen, 
 | `RC` | 0 % | 21 | Reverse Charge, Leistung im EU-Ausland |
 | `RC13bBau` | 0 % | 60 | Bauleistung im Inland als Leistender, Kunde schuldet die Steuer (§ 13b Abs. 2 Nr. 4 UStG) |
 | `Drittland` | 0 % | 45 | Nicht steuerbar, Leistungsort im Drittland |
+| `OSS` | Satz des Ziellands | 45 | Nicht steuerbar im Inland, Steuer eines anderen EU-Landes im [One-Stop-Shop](one-stop-shop.md); die Steuer selbst in keiner Kennzahl |
 | `Steuerfrei` | 0 % | 48 (auch bei Ist nach dem Leistungstag, ohne Anzahlungen, siehe [Umsätze ohne Steuer](umsatzsteuer-ohne-steuer.md#umsätze-ohne-steuer-kz-21-41-43-45-48-und-60)) | Steuerfrei ohne Vorsteuerabzug |
 | `KU` | 0 % | – (Kz 48 siehe [Umsätze ohne Steuer](umsatzsteuer-ohne-steuer.md#umsätze-ohne-steuer-kz-21-41-43-45-48-und-60)) | Kleinunternehmer § 19 UStG |
 | `VSt19` | 19 % | 66 | Vorsteuer 19 % |

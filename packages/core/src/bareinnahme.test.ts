@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bareinnahmeAnteil, bareinnahmeFehler, bareinnahmePosting, bareinnahmeText, bareinnahmeTotals } from "./bareinnahme.ts";
+import { ACCOUNTS } from "./posting.ts";
 
 describe("Bareinnahme ohne Rechnung (#276)", () => {
   it.each([
@@ -85,5 +86,26 @@ describe("Bareinnahme ohne Rechnung (#276)", () => {
     expect(bareinnahmeText({ behandlung: "regulaer", steuersatz: 1900 })).toBe("19 %");
     expect(bareinnahmeText({ behandlung: "kleinunternehmer", steuersatz: 0 })).toBe("Kleinunternehmer (§ 19 UStG)");
     expect(bareinnahmeText({ behandlung: "steuerfrei", steuersatz: 0 })).toBe("steuerfrei (§ 4 Nr. 8 bis 29 UStG)");
+  });
+});
+
+describe("Bareinnahme mit der Steuer des Ziellands", () => {
+  const nl = { behandlung: "oss_ware", steuersatz: 2100, oss: { land: "NL", leistungstag: "2026-09-30" } } as const;
+
+  it("bucht Kasse an Erlös und Steuer des Ziellands und dreht bei einem Storno die Seiten", () => {
+    expect(bareinnahmeAnteil(nl, 12_100)).toEqual({ base: 10_000, tax: 2_100 });
+    const [kasse, erloes, steuer] = bareinnahmePosting(nl, 12_100, "SKR04", { kost1: "MESSE" });
+    expect(kasse).toMatchObject({ account: ACCOUNTS.SKR04.kasse, debit: 12_100 });
+    expect(erloes).toMatchObject({ account: ACCOUNTS.SKR04.erloeseSonder.oss_ware, credit: 10_000, taxCode: "OSS", kost1: "MESSE" });
+    expect(steuer).toMatchObject({ account: ACCOUNTS.SKR04.ustOss.oss_ware, credit: 2_100, taxCode: "OSS" });
+    expect(bareinnahmePosting(nl, -12_100, "SKR04")[0]).toMatchObject({ credit: 12_100 });
+    expect(bareinnahmeText(nl)).toBe("Erlöse Niederlande 21 %");
+  });
+
+  it("braucht Land und passenden Satz; Kleinunternehmer buchen sie nicht", () => {
+    expect(bareinnahmeFehler(nl, false)).toBeNull();
+    expect(bareinnahmeFehler({ behandlung: "oss_ware", steuersatz: 2100 }, false)).toContain("Wähle das Land");
+    expect(bareinnahmeFehler({ ...nl, steuersatz: 1900 }, false)).toContain("19 % gab es in Niederlande");
+    expect(bareinnahmeFehler(nl, true)).toContain("Kleinunternehmer");
   });
 });

@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../components/Field.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
-import { kategorieAngabe, KategorieFelder, kategorieWahlFuer, type KategorieWahl } from "../../components/KategorieFelder.tsx";
+import { kategorieAngabe, KategorieFelder, kategorieWahlFuer, type KategorieWahl, steuerfreieKategorieFehler } from "../../components/KategorieFelder.tsx";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { kategorisiereUmsaetzeFn } from "../../server/functions/bank-abgleich.ts";
 import { type Data, zuordnungsOptionen } from "./-bank-daten.ts";
@@ -56,7 +56,7 @@ function KategorieFormular({ b, data, onClose }: { b: Auswahl; data: Data; onClo
   const [note, setNote] = useState("");
   const angabe = kategorieAngabe(wahl, options.ownAccounts ?? []);
   const vorschau = sammelVorschau(b.auswahl, festesKonto ? fest : angabe, data.kontenrahmen, wirtschaftsjahrBeginn);
-  const { form, check } = useSubmitCheck({}, { feldregeln: true });
+  const { form, check, error } = useSubmitCheck({ befreiung: festesKonto ? null : steuerfreieKategorieFehler(wahl, summe).befreiung }, { feldregeln: true });
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,7 +66,7 @@ function KategorieFormular({ b, data, onClose }: { b: Auswahl; data: Data; onClo
         kategorisieren({
           data: {
             transactionIds: b.auswahl.map((u) => u.id),
-            kategorie: festesKonto ? fest : { kategorie: wahl.kategorie, steuersatz: wahl.steuersatz, ownAccountId: wahl.ownAccountId },
+            kategorie: festesKonto ? fest : { kategorie: wahl.kategorie, steuersatz: wahl.steuersatz, ownAccountId: wahl.ownAccountId, oss: angabe.oss },
             ...kosten,
             note: note.trim() || undefined,
           },
@@ -87,7 +87,17 @@ function KategorieFormular({ b, data, onClose }: { b: Auswahl; data: Data; onClo
             </select>
           )}
         </Field>
-        {!festesKonto && <KategorieFelder options={options} value={wahl} amount={summe} onChange={setWahl} />}
+        {!festesKonto && (
+          <KategorieFelder
+            options={options}
+            value={wahl}
+            amount={summe}
+            buchungstag={b.auswahl[0]?.bookingDate}
+            jeUmsatz
+            befreiungFehler={error("befreiung")}
+            onChange={setWahl}
+          />
+        )}
         <BankKostenstellenWahl kostenstellen={data.kostenstellen} wert={kosten} onChange={setKosten} />
         <Field label="Notiz (optional)">
           {(control) => <input {...control} maxLength={NOTIZ_MAX_ZEICHEN} value={note} onChange={(e) => setNote(e.target.value)} />}

@@ -1,6 +1,7 @@
 import { sitzImInland } from "./laenderpaket.ts";
 import { TAX_RATES, type TaxRate } from "./invoice.ts";
 import type { BasisPoints } from "./money.ts";
+import { OSS_BEHANDLUNGEN } from "./oss-behandlungen.ts";
 import type { OutgoingTaxDetails } from "./outgoing-tax.ts";
 import { vatTerritory, type VatTerritory } from "./vat-territories.ts";
 import { isValidGermanUstId, normalizeUstId, ustIdAufbauProblem, ustIdProblem } from "./zm.ts";
@@ -89,6 +90,9 @@ export const TAX_TREATMENTS = {
     note: "Im Inland nicht steuerbare sonstige Leistung (Leistungsort im EU-Ausland).",
     ...WITHOUT_VAT,
   },
+  // Privatkunden im EU-Ausland mit der Umsatzsteuer des Ziellands, gemeldet über den One-Stop-Shop (§ 18j UStG); Regeln,
+  // Konten und Sätze: oss.ts, eu-steuersaetze.ts
+  ...OSS_BEHANDLUNGEN,
   // Lieferung eines Gegenstands an einen Unternehmer in einem anderen EU-Mitgliedstaat (§ 4 Nr. 1 Buchst. b, § 6a UStG):
   // Steuerkategorie K „Intra-community supply“ mit Befreiungscode VATEX-EU-IC (EN 16931, Codeliste VATEX)
   ig_lieferung: {

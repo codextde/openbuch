@@ -210,6 +210,7 @@ const UNTERSEITEN: readonly { unter: string; to: string; label: string; keywords
   { unter: "/konten", to: "/kontenplan", label: "Kontenplan", keywords: "Kontenrahmen SKR03 SKR04 Kontonummer Sachkonto Konto" },
   { unter: "/konten", to: "/kontenplan/wechsel", label: "Kontenrahmen wechseln", keywords: "SKR03 SKR04 umstellen" },
   { unter: "/auswertungen", to: "/auswertungen/planung", label: "Planung", keywords: "Plan Jahresplan Budget Soll-Ist" },
+  { unter: "/umsatzsteuer", to: "/umsatzsteuer/oss", label: "One-Stop-Shop", keywords: "OSS EU Ausland Privatkunden Fernverkauf Versandhandel Zielland BZSt" },
   { unter: "/lohn", to: "/lohn/buchungen", label: "Lohnbuchungen", keywords: "Lohnbüro Steuerberater Lohnjournal Buchungsbeleg DATEV Lohn buchen Gehälter" },
 ];
 

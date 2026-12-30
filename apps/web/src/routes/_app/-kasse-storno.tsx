@@ -155,14 +155,14 @@ export function AendernDialog({ zeile, data, onClose, onNotice }: { zeile: Kasse
   const [grund, setGrund] = useState("");
   const [am, setAm] = useState<"heute" | "ursprung">("heute");
   const [steuer, setSteuer] = useState<BareinnahmeAngabe | null>(
-    zeile.taxTreatment ? { behandlung: zeile.taxTreatment, steuersatz: zeile.taxRate ?? 0 } : null,
+    zeile.taxTreatment ? { behandlung: zeile.taxTreatment, steuersatz: zeile.taxRate ?? 0, oss: zeile.oss } : null,
   );
   const [kosten, setKosten] = useState<BankKostenwahl>({});
   const amount = parseEuro(betrag);
   const { form, error, check } = useSubmitCheck({ betrag: amount !== null && amount > 0 ? null : amountError("einen Betrag über 0") }, { feldregeln: true });
   const einnahme = zeile.kind === "einnahme";
   const mitPartner = data.gbrPartners && (zeile.kind === "einlage" || zeile.kind === "entnahme");
-  const angabe = bareinnahmeWahl(steuer, kleinunternehmerImMonat(data.kleinunternehmer, date || data.today), data.mitSphaeren);
+  const angabe = bareinnahmeWahl(steuer, kleinunternehmerImMonat(data.kleinunternehmer, date || data.today), data.mitSphaeren, data.mitZielland);
 
   function neueZeile(partnerNumber: number | undefined): Neu {
     const gemeinsam = { date, amount: amount!, text };
@@ -204,6 +204,8 @@ export function AendernDialog({ zeile, data, onClose, onNotice }: { zeile: Kasse
           <BareinnahmeFelder
             kleinunternehmer={kleinunternehmerImMonat(data.kleinunternehmer, date || data.today)}
             mitSphaeren={data.mitSphaeren}
+            mitZielland={data.mitZielland}
+            tag={date}
             value={angabe}
             onChange={setSteuer}
           />

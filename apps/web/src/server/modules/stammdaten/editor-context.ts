@@ -15,6 +15,7 @@ import { kleinunternehmerStand } from "./kleinunternehmer-verlauf.ts";
 import { loadDesign } from "./letterhead.ts";
 import { logoInfo } from "./logo.ts";
 import { markenprofileFuerEditor } from "./markenprofile.ts";
+import { ladeOssWechsel } from "./oss-wechsel.ts";
 import { mandateOptions } from "./sepa-mandate.ts";
 import { listTextBlocks } from "./text-blocks.ts";
 import { listUnits, type Unit } from "./units.ts";
@@ -122,6 +123,7 @@ export async function editorContext(kind: "rechnung" | "angebot", status: "draft
       markenprofileFuerEditor(),
     ]);
   const angaben = await alleKontaktangaben();
+  const ossWechsel = await ladeOssWechsel();
   const { name, strasse, plz, ort, email, telefon, steuernummer, ustId, iban, bic, bank, kontoinhaber } = company;
   const vertrieb = role === "vertrieb";
   const vorgaben = await belegvorgaben(company);
@@ -170,6 +172,7 @@ export async function editorContext(kind: "rechnung" | "angebot", status: "draft
     kleinunternehmer: company.kleinunternehmer,
     /** Verlauf für § 19 nach dem Wechsel zur Regelbesteuerung (#2014): Der Editor prüft den Leistungstag wie der Server */
     kleinunternehmerStand: kuStand,
+    ossWechsel,
     tageskurs: company.tageskurs,
     /** Skonto-Vorgabe für Kunden ohne eigenes */
     companySkonto: company.skonto,
