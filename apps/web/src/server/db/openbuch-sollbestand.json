@@ -1661,8 +1661,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "382c21f4975aac4215393236e93f1708f1280fba17beeb095e5f137b4f8ec947",
-        "definitionHash": "5fcc3c0f1f82083888d7d04edc90cf016029de075145489e229ffa8b0d3bf7f1"
+        "sourceHash": "db75bade03c5546230816ada9ada0ffb3158ad845cac9da910fc0901611afc3f",
+        "definitionHash": "3a3371c31ebfba159e525376303a020ff513f79f305529857a52e5fc9ae08969"
       },
       {
         "name": "public.haben_check_payslip()",
