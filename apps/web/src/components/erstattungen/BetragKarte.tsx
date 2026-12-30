@@ -47,7 +47,8 @@ function ZuschussZeilen({ stand }: { stand: ErstattungDetail }) {
 
 function Regeln({ stand, vorgabe, setVorgabe }: { stand: ErstattungDetail; vorgabe: ErstattungVorgabe; setVorgabe: (v: ErstattungVorgabe) => void }) {
   const u1 = stand.art === "krank";
-  const setze = (teil: Partial<ErstattungVorgabe>) => setVorgabe({ regel: vorgabe.regel, pauschalsatz: vorgabe.pauschalsatz, satz: vorgabe.satz, ...teil });
+  const { regel, pauschalsatz, satz, begrenzt } = vorgabe;
+  const setze = (teil: Partial<ErstattungVorgabe>) => setVorgabe({ regel, pauschalsatz, satz, begrenzt, ...teil });
   return (
     <>
       <Optionsfelder
@@ -73,6 +74,17 @@ function Regeln({ stand, vorgabe, setVorgabe }: { stand: ErstattungDetail; vorga
           {vorgabe.regel === "pauschal" && (
             <BetragFeld label="Fester Satz in Prozent" value={vorgabe.pauschalsatz} onChange={(pauschalsatz) => setze({ pauschalsatz })} />
           )}
+        </div>
+      )}
+      {u1 && stand.grenze !== null && stand.monatslohn > stand.grenze && (
+        <div>
+          <label className="checkbox">
+            <input type="checkbox" checked={begrenzt} aria-describedby="grenze-hinweis" onChange={(e) => setze({ begrenzt: e.target.checked })} />
+            Nur bis zur Beitragsbemessungsgrenze
+          </label>
+          <p id="grenze-hinweis" className="field-hint" style={{ margin: 0 }}>
+            Der Lohn des Monats liegt über {formatEuro(stand.grenze)}. Manche Kassen erstatten nur bis dahin, auch das steht in der Satzung.
+          </p>
         </div>
       )}
     </>

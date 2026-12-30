@@ -27,6 +27,7 @@ export {
   laufenderArbeitgeberanteil,
   lohnDerZeit,
   nachVerhaeltnis,
+  rvGrenze,
   U1_HOECHSTSATZ,
 } from "./erstattung.ts";
 export { eauAbschnitte, fruehereKrankheiten, type FruehereKrankheit, gemeinsameAbschnitte, vorerkrankungAbschnitte } from "./abfragen.ts";

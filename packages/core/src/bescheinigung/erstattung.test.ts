@@ -8,6 +8,7 @@ import {
   laufenderArbeitgeberanteil,
   lohnDerZeit,
   nachVerhaeltnis,
+  rvGrenze,
 } from "./index.ts";
 
 /* Beispiele aus den Grundsätzlichen Hinweisen des GKV-Spitzenverbandes zum Ausgleichsverfahren vom 19.11.2019 (Werte 2019) */
@@ -17,6 +18,7 @@ const u1 = (teil: Partial<ErstattungEingabe>): ErstattungEingabe => ({
   fortgezahlt: 0,
   monatslohn: 0,
   grenze: 6700_00,
+  begrenzt: true,
   arbeitgeberanteil: 0,
   regel: "ohne",
   pauschalsatz: 0,
@@ -29,6 +31,16 @@ describe("Erstattung nach U1", () => {
 
   it("Beispiel 2: über der Grenze anteilig, nicht je Tag", () => {
     expect(erstattung(u1({ fortgezahlt: 1600_00, monatslohn: 6720_00 }))).toEqual({ beruecksichtigt: 1595_24, arbeitgeberanteil: 0, betrag: 1276_19 });
+  });
+
+  it("ohne eine solche Regel in der Satzung zählt der ganze Lohn, ebenso ohne bekannte Grenze (Abschnitte 1.6.2 und 3.2.2)", () => {
+    const e = u1({ fortgezahlt: 1600_00, monatslohn: 6720_00 });
+    for (const ganz of [{ begrenzt: false }, { grenze: null }])
+      expect(erstattung({ ...e, ...ganz })).toMatchObject({ beruecksichtigt: 1600_00, betrag: 1280_00 });
+  });
+
+  it("kennt die Grenze ab 2025, anteilig nach Versicherungstagen", () => {
+    expect([rvGrenze(2025, 30), rvGrenze(2026, 30), rvGrenze(2026, 15), rvGrenze(2024, 30)]).toEqual([8050_00, 8450_00, 4225_00, null]);
   });
 
   it("Beispiel 3: unter der Grenze ganz", () => {

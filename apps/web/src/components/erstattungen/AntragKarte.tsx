@@ -48,10 +48,10 @@ function Vermerken({ stand, fortgezahlt, vorgabe, betrag }: Props) {
     event.preventDefault();
     if (!pruefung.check()) return;
     void run(async () => {
-      const { regel, pauschalsatz, satz } = vorgabe;
+      const { regel, pauschalsatz, satz, begrenzt } = vorgabe;
       await vermerken({
         data: {
-          ...{ abwesenheitId: stand.abwesenheitId, monat: stand.monat, beantragtAm: am, fortgezahlt, regel, pauschalsatz, satz },
+          ...{ abwesenheitId: stand.abwesenheitId, monat: stand.monat, beantragtAm: am, fortgezahlt, regel, pauschalsatz, satz, begrenzt },
           betrag: abweichend || null,
           gutschrift: weg === "gutschrift",
         },
@@ -119,11 +119,9 @@ function Gestellt({ stand, antrag, darf }: { stand: ErstattungDetail; antrag: No
               Mit Beiträgen verrechnet
             </button>
           )}
-          {offen && (
-            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setDialog("zurueck")}>
-              Antrag zurücknehmen
-            </button>
-          )}
+          <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setDialog("zurueck")}>
+            Antrag zurücknehmen
+          </button>
         </div>
       )}
       {dialog === "verrechnet" && <VerrechnetDialog stand={stand} antrag={antrag} onClose={() => setDialog(null)} />}
@@ -140,7 +138,12 @@ function Gestellt({ stand, antrag, darf }: { stand: ErstattungDetail; antrag: No
         }
         onClose={() => setDialog(null)}
       >
-        <p>OpenBuch bucht die Forderung über {formatEuro(antrag.betrag)} wieder aus. Bei der Krankenkasse ändert das nichts.</p>
+        <p>
+          OpenBuch bucht die Forderung über {formatEuro(antrag.betrag)} wieder aus. Bei der Krankenkasse ändert das nichts.
+          {!offen &&
+            !antrag.verrechnetAm &&
+            " Das eingegangene Geld bleibt gebucht: Vermerkst du den richtigen Betrag neu, bleibt übrig, was die Kasse zurückbekommt."}
+        </p>
       </ConfirmDialog>
     </section>
   );

@@ -1,7 +1,7 @@
 import type { AbwesenheitAngaben } from "../abwesenheit/index.ts";
 import { anteiligesGehalt, type TeilmonatMethode } from "../lohnabrechnung/index.ts";
 import { type BasisPoints, type Cents, formatHundredths } from "../money.ts";
-import type { SvBeitraege } from "../sozialversicherung/index.ts";
+import { svBeschaeftigtJahr, type SvBeitraege } from "../sozialversicherung/index.ts";
 import { feld, pflicht } from "../sv-meldeportal/abschnitte.ts";
 import { type Abschnitt, betragText, datumText, type Feld } from "../sv-meldeportal/typen.ts";
 
@@ -30,6 +30,15 @@ export type ArbeitgeberanteilRegel = keyof typeof ARBEITGEBERANTEIL;
 /** Höchstsatz im U1-Verfahren (§ 1 Abs. 1 AAG); im U2-Verfahren ist es immer alles */
 export const U1_HOECHSTSATZ: BasisPoints = 80_00;
 
+/** Für 2025 rechnet OpenBuch nur Minijobs; die Grenze steht deshalb hier (§ 4 Abs. 1 Nr. 1 SVBezGrV 2025, BGBl. 2024 I Nr. 365) */
+const RV_GRENZE_2025: Cents = 8050_00;
+
+/** Beitragsbemessungsgrenze der allgemeinen Rentenversicherung für die Versicherungstage eines Monats; null, wenn sie nicht hinterlegt ist */
+export function rvGrenze(jahr: number, svTage: number): Cents | null {
+  const monat = svBeschaeftigtJahr(jahr)?.werte.bbgRvAv ?? (jahr === 2025 ? RV_GRENZE_2025 : null);
+  return monat === null ? null : Math.round((monat * svTage) / 30);
+}
+
 /** Teil eines Betrags nach dem Verhältnis `teil` zu `ganzes` */
 export const nachVerhaeltnis = (betrag: Cents, teil: number, ganzes: number): Cents => (ganzes === 0 ? 0 : Math.round((betrag * teil) / ganzes));
 
@@ -52,8 +61,10 @@ export interface ErstattungEingabe {
   fortgezahlt: Cents;
   /** Laufendes beitragspflichtiges Brutto des ganzen Monats, darin das fortgezahlte */
   monatslohn: Cents;
-  /** Beitragsbemessungsgrenze der Rentenversicherung für die Versicherungstage des Monats */
-  grenze: Cents;
+  /** `rvGrenze` des Monats */
+  grenze: Cents | null;
+  /** Die Kasse erstattet im U1-Verfahren nur bis zu dieser Grenze; das gilt nur, wenn es in ihrer Satzung steht (Abschnitte 1.6.2 und 3.2.2) */
+  begrenzt: boolean;
   /** `laufenderArbeitgeberanteil` des Monats */
   arbeitgeberanteil: Cents;
   regel: ArbeitgeberanteilRegel;
@@ -62,7 +73,7 @@ export interface ErstattungEingabe {
 }
 
 export interface Erstattung {
-  /** Lohn, von dem die Kasse ausgeht; im U1-Verfahren anteilig bis zur Grenze (Abschnitt 1.6.4) */
+  /** Lohn, von dem die Kasse ausgeht; mit Grenze anteilig nach dem Lohn des Monats (Abschnitt 1.6.4) */
   beruecksichtigt: Cents;
   arbeitgeberanteil: Cents;
   betrag: Cents;
@@ -70,8 +81,8 @@ export interface Erstattung {
 
 export function erstattung(e: ErstattungEingabe): Erstattung {
   if (e.art === "mutterschutz") return { beruecksichtigt: e.fortgezahlt, arbeitgeberanteil: 0, betrag: e.fortgezahlt };
-  const gekuerzt = e.art === "krank" && e.monatslohn > e.grenze;
-  const beruecksichtigt = gekuerzt ? nachVerhaeltnis(e.fortgezahlt, e.grenze, e.monatslohn) : e.fortgezahlt;
+  const grenze = e.art === "krank" && e.begrenzt ? e.grenze : null;
+  const beruecksichtigt = grenze !== null && e.monatslohn > grenze ? nachVerhaeltnis(e.fortgezahlt, grenze, e.monatslohn) : e.fortgezahlt;
   const arbeitgeberanteil = {
     ohne: 0,
     tatsaechlich: nachVerhaeltnis(e.arbeitgeberanteil, e.fortgezahlt, e.monatslohn),
@@ -81,12 +92,12 @@ export function erstattung(e: ErstattungEingabe): Erstattung {
 }
 
 /** Womit gerechnet wird; die Kasse legt es in ihrer Satzung fest */
-export type ErstattungVorgabe = Pick<ErstattungEingabe, "regel" | "pauschalsatz" | "satz">;
+export type ErstattungVorgabe = Pick<ErstattungEingabe, "regel" | "pauschalsatz" | "satz" | "begrenzt">;
 /** Was aus der Abrechnung des Monats kommt */
 export interface ErstattungMonat {
   art: ErstattungArt;
   monatslohn: Cents;
-  grenze: Cents;
+  grenze: Cents | null;
   arbeitgeberanteilMonat: Cents;
 }
 

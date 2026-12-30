@@ -1,4 +1,4 @@
-import { ABWESENHEITSART_KEYS, ABWESENHEITSARTEN, datumText, type Fehlzeit, mitHalbenTagen, monatsname } from "@haben/core";
+import { ABWESENHEITSART_KEYS, ABWESENHEITSARTEN, datumText, type Fehlzeit, kalenderjahr, mitHalbenTagen, monatsname } from "@haben/core";
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -81,6 +81,23 @@ function pruefe(a: Omit<Eingabe, "id">, id: string | null, person: EmployeeRow, 
   }
 }
 
+/** Ein gestellter Antrag auf Erstattung gehört zu seinen Tagen; fiele einer davon weg, stünde seine Forderung ohne Grund in den Büchern */
+async function pruefeAntraege(tx: Tx, id: string, neu: Pick<Eingabe, "art" | "von" | "bis">): Promise<void> {
+  const t = erstattungsantraege;
+  const [vorher] = await tx.select({ art: abwesenheiten.art }).from(abwesenheiten).where(eq(abwesenheiten.id, id));
+  const antraege = await tx
+    .select()
+    .from(t)
+    .where(and(eq(t.abwesenheitId, id), isNull(t.zurueckgenommenAm)))
+    .orderBy(asc(t.monat));
+  const ohne = antraege.find((a) => neu.art !== vorher?.art || neu.von > a.von || (neu.bis !== null && neu.bis < a.bis));
+  if (!ohne) return;
+  const monat = monatsname(kalenderjahr(ohne.monat), Number(ohne.monat.slice(5, 7)));
+  throw new LohnError(
+    `Die Erstattung für ${monat} (${datumText(ohne.von)} bis ${datumText(ohne.bis)}) ist beantragt. Nimm den Antrag unter „Erstattungen“ zurück, bevor du diese Tage oder den Grund änderst.`,
+  );
+}
+
 /** Festgeschriebene Monate ab dem Tag; ihre Abrechnung ändert sich nur mit einer Korrektur */
 async function festAb(tx: Tx, employeeId: string, ab: string): Promise<string[]> {
   const p = schema.payslips;
@@ -111,6 +128,7 @@ export async function saveAbwesenheit(actor: string, input: z.input<typeof abwes
   return withActor(actor, async (tx) => {
     const person = await gesperrtePerson(tx, werte.employeeId);
     pruefe(werte, id, person, (await ladeAbwesenheiten(tx, [person.id])).get(person.id) ?? []);
+    if (id !== null) await pruefeAntraege(tx, id, werte);
     const frueher = await fehlzeitenVon(tx, person.id);
     const [zeile] =
       id === null

@@ -20,11 +20,11 @@ import {
   MINIJOB_ZENTRALE,
   monatsgrenzen,
   monatsname,
-  svBeschaeftigtJahr,
+  rvGrenze,
   type SvPerson,
   U1_HOECHSTSATZ,
 } from "@haben/core";
-import { and, asc, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import { erstattungsantraege } from "../../db/openbuch/abwesenheiten.ts";
 import { type AbwesenheitZeile, fortzahlungVon, ladeAbwesenheiten } from "./abwesenheit-daten.ts";
@@ -58,7 +58,7 @@ export interface ErstattungStand {
   /** Grundlagen der Rechnung; `fortgezahlt` null, wenn es sich nicht ableiten lässt */
   fortgezahlt: Cents | null;
   monatslohn: Cents;
-  grenze: Cents;
+  grenze: Cents | null;
   arbeitgeberanteilMonat: Cents;
   vorgabe: ErstattungVorgabe;
   /** Mit der Vorgabe gerechnet */
@@ -124,49 +124,61 @@ function ausfallTage(zeit: { von: string; bis: string }, methode: string, arbeit
 
 async function laden(q: Db | Tx, heute: string) {
   const p = schema.payslips;
-  const zeilen = await q
-    .select({ p, e: schema.employees })
+  const alle = await q
+    .select({ p, e: schema.employees, storno: schema.payslipCancellations.id })
     .from(p)
     .innerJoin(schema.employees, eq(schema.employees.id, p.employeeId))
     .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
-    .where(and(isNotNull(p.lockedAt), isNull(schema.payslipCancellations.id), gte(p.year, kalenderjahr(heute) - VERJAEHRUNG)))
-    .orderBy(asc(p.year), asc(p.month), asc(schema.employees.personalnummer));
-  const ids = [...new Set(zeilen.map((z) => z.e.id))];
+    .where(and(isNotNull(p.lockedAt), gte(p.year, kalenderjahr(heute) - VERJAEHRUNG)))
+    .orderBy(asc(p.year), asc(p.month), asc(schema.employees.personalnummer), asc(p.createdAt));
+  const ids = [...new Set(alle.map((z) => z.e.id))];
   const abwesenheiten = await ladeAbwesenheiten(q, ids);
   const antraege =
     ids.length === 0
       ? []
       : await q.select().from(erstattungsantraege).where(inArray(erstattungsantraege.employeeId, ids)).orderBy(asc(erstattungsantraege.createdAt));
   const [daten, kassen, betrieb] = [await ladeLohndaten(q, ids), await listKassen(q), await loadLohnbetrieb(q)];
+  // Eine stornierte Abrechnung trägt noch einen gebuchten Antrag, bis eine neue da ist: Sonst ließe er sich nicht zurücknehmen
+  const beantragt = (z: Zeile) => antraege.some((a) => a.zurueckgenommenAm === null && a.employeeId === z.e.id && a.monat === ersterTag(z.p));
+  const letzte = (z: Zeile) => alle.findLast((x) => x.e.id === z.e.id && ersterTag(x.p) === ersterTag(z.p)) === z;
+  const zeilen = alle.filter((z) => z.storno === null || (beantragt(z) && letzte(z)));
   return { zeilen, abwesenheiten, antraege, daten, kassen, betrieb };
 }
 type Geladen = Awaited<ReturnType<typeof laden>>;
+interface Zeile {
+  p: Payslip;
+  e: EmployeeRow;
+  storno: string | null;
+}
+const ersterTag = (p: Payslip) => `${monatText(p.year, p.month)}-01`;
 
 const istErstattungArt = (art: string): art is ErstattungArt => Object.hasOwn(ERSTATTUNG_ARTEN, art);
 
 /** Womit zuletzt bei dieser Kasse gerechnet wurde, sonst der Satz der Kasse */
 function vorgabe(g: Geladen, umlage: "u1" | "u2", betriebsnummer: string, tag: string): ErstattungVorgabe {
   const zuletzt = g.antraege.findLast((a) => a.umlage === umlage && a.kasseBetriebsnummer === betriebsnummer && a.zurueckgenommenAm === null)?.rechnung;
-  if (umlage === "u2") return { regel: zuletzt?.regel ?? "tatsaechlich", pauschalsatz: zuletzt?.pauschalsatz ?? 0, satz: 100_00 };
+  if (umlage === "u2") return { regel: zuletzt?.regel ?? "tatsaechlich", pauschalsatz: zuletzt?.pauschalsatz ?? 0, satz: 100_00, begrenzt: false };
   const kasse = g.kassen.find((k) => k.betriebsnummer === betriebsnummer);
   const satz = kassensatzAm(kasse?.saetze ?? [], tag)?.u1Erstattung ?? zuletzt?.satz ?? U1_HOECHSTSATZ;
-  return { regel: zuletzt?.regel ?? "ohne", pauschalsatz: zuletzt?.pauschalsatz ?? 0, satz };
+  return { regel: zuletzt?.regel ?? "ohne", pauschalsatz: zuletzt?.pauschalsatz ?? 0, satz, begrenzt: zuletzt?.begrenzt ?? false };
 }
 
-function standVon(g: Geladen, p: Payslip, e: EmployeeRow, a: AbwesenheitZeile): (ErstattungStand & { ausfall: ErstattungBasis["ausfall"] }) | null {
+function standVon(g: Geladen, { p, e, storno }: Zeile, a: AbwesenheitZeile): (ErstattungStand & { ausfall: ErstattungBasis["ausfall"] }) | null {
   if (!istErstattungArt(a.art) || e.art === "ggf") return null;
   const { umlage } = ERSTATTUNG_ARTEN[a.art];
-  if (umlage === "u1" && p.sv.umlagen.u1 === 0) return null;
+  const antrag = g.antraege.find((x) => x.abwesenheitId === a.id && x.monat === ersterTag(p) && x.zurueckgenommenAm === null) ?? null;
+  if (!antrag && (storno !== null || (umlage === "u1" && p.sv.umlagen.u1 === 0))) return null;
   const alle = g.abwesenheiten.get(e.id)!;
   const fortzahlung = fortzahlungVon(alle, e)
     .map((f) => fortzahlungBis(f, e.austritt))
     .find((f) => f.id === a.id);
   const grenzen = monatsgrenzen(p.year, p.month);
-  const zeit = bezahlteZeit(a, fortzahlung, grenzen, e.austritt);
+  // Ein gestellter Antrag bleibt sichtbar, auch wenn sich seine Zeit heute nicht mehr ergibt
+  const zeit = bezahlteZeit(a, fortzahlung, grenzen, e.austritt) ?? (antrag && { von: antrag.von, bis: antrag.bis });
   if (!zeit) return null;
   const { arbeitszeit } = g.daten.imMonat(e, p.year, p.month);
   const zuschuss = summe(p.bestandteile.filter((b) => b.lohnart === "mutterschaftszuschuss"));
-  if (a.art === "mutterschutz" && zuschuss === 0) return null;
+  if (a.art === "mutterschutz" && zuschuss === 0 && !antrag) return null;
   const lohn = a.art === "mutterschutz" ? { lohn: zuschuss, ausfall: null } : fortgezahlterLohn(p, a, zeit, g.betrieb, arbeitszeit);
   const stelle = einzugsstelle(p.mitarbeiter as SvPerson) ?? MINIJOB_ZENTRALE;
   const monat = monatText(p.year, p.month);
@@ -185,10 +197,10 @@ function standVon(g: Geladen, p: Payslip, e: EmployeeRow, a: AbwesenheitZeile): 
     },
     fortgezahlt: lohn?.lohn ?? null,
     monatslohn: summe(lohnZeilen(p)),
-    grenze: Math.round(((svBeschaeftigtJahr(p.year)?.werte.bbgRvAv ?? 0) * p.svTage) / 30),
+    grenze: rvGrenze(p.year, p.svTage),
     arbeitgeberanteilMonat: laufenderArbeitgeberanteil(p.sv),
     vorgabe: vorgabe(g, umlage, stelle.betriebsnummer, grenzen.erster),
-    antrag: g.antraege.find((x) => x.abwesenheitId === a.id && x.monat === grenzen.erster && x.zurueckgenommenAm === null) ?? null,
+    antrag,
   };
   return { ...stand, betrag: betragVon(stand), ausfall: lohn?.ausfall ?? ausfallTage(zeit, g.betrieb.teilmonat, arbeitszeit) };
 }
@@ -199,7 +211,7 @@ const betragVon = (s: Omit<ErstattungStand, "betrag">) => (s.fortgezahlt === nul
 export async function erstattungen(q: Db | Tx, heute: string): Promise<ErstattungStand[]> {
   const g = await laden(q, heute);
   return g.zeilen
-    .flatMap(({ p, e }) => g.abwesenheiten.get(e.id)!.flatMap((a) => standVon(g, p, e, a) ?? []))
+    .flatMap((z) => g.abwesenheiten.get(z.e.id)!.flatMap((a) => standVon(g, z, a) ?? []))
     .map(({ ausfall: _, ...s }) => s)
     .toReversed();
 }
@@ -211,7 +223,7 @@ export async function erstattungVon(q: Db | Tx, abwesenheitId: string, monat: st
   if (!zeile) return null;
   const { p, e } = zeile;
   const a = g.abwesenheiten.get(e.id)!.find((x) => x.id === abwesenheitId)!;
-  const stand = standVon(g, p, e, a);
+  const stand = standVon(g, zeile, a);
   if (!stand) return null;
   const { ausfall, ...s } = stand;
   const zuschuss = a.art === "mutterschutz" ? await zuschussVon(q, e, a, p.year, p.month) : null;

@@ -54,13 +54,13 @@ describe.skipIf(!testDatabaseUrl)("Erstattung der Krankenkasse (Postgres)", () =
       values (1, 'Nordlicht Software GmbH', 'Hafenallee 3', '28217', 'Bremen', 'rechnung@example.com', '60/145/12345', 'HB', 'SKR03', 'soll', 'gmbh', 'DE02120300000000202051')`;
   });
 
-  async function entwurf(month: number) {
-    const r = await lohn.abrechnen(actor, { year: 2026, month, zahltag: `2026-${String(month).padStart(2, "0")}-26` });
+  async function entwurf(month: number, year = 2026) {
+    const r = await lohn.abrechnen(actor, { year, month, zahltag: `${year}-${String(month).padStart(2, "0")}-26` });
     expect(r.fehler).toEqual([]);
-    return (await sql`select * from payslips where month = ${month}`)[0]!;
+    return (await sql`select * from payslips where year = ${year} and month = ${month}`)[0]!;
   }
-  async function fest(month: number) {
-    const p = await entwurf(month);
+  async function fest(month: number, year = 2026) {
+    const p = await entwurf(month, year);
     await lohn.festschreiben(actor, { id: p.id, gegengeprueft: true }, heute);
     return p;
   }
@@ -103,6 +103,53 @@ describe.skipIf(!testDatabaseUrl)("Erstattung der Krankenkasse (Postgres)", () =
     expect([await saldo("1520"), await saldo("2749")]).toEqual([0, 0]);
     // Der nächste Vorschlag rechnet mit dem, was der Krankenkasse zuletzt gesagt wurde, nur wenn es galt
     expect((await lohn.erstattungSeite(krank!, "2026-05", heute))!).toMatchObject({ status: "offen", vorgabe: { satz: 80_00 } });
+  });
+
+  it("rechnet auch für 2025 und vermerkt keinen Antrag über 0 €", async () => {
+    const id = await lohn.saveEmployee(actor, null, { ...PERSON, art: "minijob", monatsgehalt: 400_00, u1Satz: 0 });
+    const { id: krank } = await lohn.saveAbwesenheit(actor, { employeeId: id, art: "krank", von: "2025-10-06", bis: "2025-10-17" });
+    await fest(10, 2025);
+    // Zwölf von 31 Tagen sind 154,84 €, davon 80 %
+    expect((await lohn.erstattungenSeite(heute)).zeilen).toMatchObject([{ monat: "2025-10", fortgezahlt: 154_84, betrag: 123_87, grenze: 8050_00 }]);
+    const antrag = { ...ANTRAG, abwesenheitId: krank!, monat: "2025-10", beantragtAm: "2025-11-03" };
+    await expect(lohn.vermerkeAntrag(actor, { ...antrag, fortgezahlt: 1, satz: 1 }, heute)).rejects.toThrow("ergibt der Antrag 0,00");
+    await lohn.vermerkeAntrag(actor, { ...antrag, fortgezahlt: 154_84, satz: 80_00 }, heute);
+    expect(await saldo("1520")).toBe(123_87);
+  });
+
+  it("begrenzt die U1 nur auf die Beitragsbemessungsgrenze, wenn es so in der Satzung der Kasse steht", async () => {
+    const id = await lohn.saveEmployee(actor, null, { ...PERSON, monatsgehalt: 9300_00, kvFreiwillig: true });
+    const { id: krank } = await lohn.saveAbwesenheit(actor, { employeeId: id, art: "krank", von: "2026-05-04", bis: "2026-05-15" });
+    const { id: wieder } = await lohn.saveAbwesenheit(actor, { employeeId: id, art: "krank", von: "2026-06-08", bis: "2026-06-12" });
+    await fest(5);
+    await fest(6);
+    const seite = async (abwesenheit: string, monat: string) => (await lohn.erstattungSeite(abwesenheit, monat, heute))!;
+    // 9.300 € × 12 / 31 = 3.600 €; begrenzt 3.600 € × 8.450 / 9.300 = 3.270,97 €
+    expect(await seite(krank!, "2026-05")).toMatchObject({ fortgezahlt: 3600_00, grenze: 8450_00, vorgabe: { begrenzt: false }, betrag: 2880_00 });
+    await lohn.vermerkeAntrag(actor, { ...ANTRAG, abwesenheitId: krank!, monat: "2026-05", fortgezahlt: 3600_00, satz: 80_00, begrenzt: true }, heute);
+    expect(await saldo("1520")).toBe(2616_78);
+    // 9.300 € × 5 / 30 = 1.550 €, die Wahl gilt für diese Kasse weiter: 1.408,33 €
+    expect(await seite(wieder!, "2026-06")).toMatchObject({ vorgabe: { begrenzt: true }, betrag: 1126_66 });
+  });
+
+  it("lässt eine Abwesenheit mit Antrag nur so ändern, dass der Antrag seine Zeit behält", async () => {
+    const id = await lohn.saveEmployee(actor, null, PERSON);
+    const zeit = { employeeId: id, art: "krank", von: "2026-05-04", bis: "2026-05-15" } as const;
+    const { id: krank } = await lohn.saveAbwesenheit(actor, zeit);
+    const mai = await fest(5);
+    const { id: antrag } = await lohn.vermerkeAntrag(actor, { ...ANTRAG, abwesenheitId: krank!, monat: "2026-05", fortgezahlt: 1161_29 }, heute);
+    for (const neu of [{ von: "2026-06-01", bis: "2026-06-05" }, { bis: "2026-05-13" }, { art: "unbezahlt" as const }]) {
+      await expect(lohn.saveAbwesenheit(actor, { ...zeit, id: krank!, ...neu })).rejects.toThrow(
+        "Erstattung für Mai 2026 (04.05.2026 bis 15.05.2026) ist beantragt",
+      );
+    }
+    await lohn.saveAbwesenheit(actor, { ...zeit, id: krank!, bis: "2026-05-20", notiz: "Folgebescheinigung" });
+    // Auch wenn die Abrechnung storniert ist, bleibt der gebuchte Antrag erreichbar
+    await lohn.stornieren(actor, { id: mai.id, grund: "Falscher Lohn" }, heute);
+    expect((await lohn.erstattungenSeite(heute)).zeilen).toMatchObject([{ status: "beantragt", antrag: { id: antrag } }]);
+    await lohn.antragZuruecknehmen(actor, antrag, heute);
+    expect((await lohn.erstattungenSeite(heute)).zeilen).toEqual([]);
+    await lohn.saveAbwesenheit(actor, { ...zeit, id: krank!, bis: "2026-05-13" });
   });
 
   it("mindert mit einer Verrechnung, was an die Kasse zu zahlen ist", async () => {

@@ -39,11 +39,11 @@ Ohne Lohn zahlt die Krankenkasse Kinderkrankengeld: 2026 für 15 Arbeitstage je 
 
 Sobald ein Monat festgeschrieben ist, steht unter **Lohn › Erstattungen** jede Krankheit, jedes Beschäftigungsverbot und jeder Mutterschutz mit dem Betrag, den du zurückbekommst.
 
-1. **Betrag prüfen.** Bei Krankheit nimmt OpenBuch den Erstattungssatz deines [Tarifs](lohn-krankenkassen.md). Ob die Kasse auch deine Beiträge erstattet, steht in ihrer Satzung; deine Wahl merkt sich OpenBuch für diese Kasse. Lohn über der Beitragsbemessungsgrenze erstattet die U1 nur anteilig.
+1. **Betrag prüfen.** Bei Krankheit nimmt OpenBuch den Erstattungssatz deines [Tarifs](lohn-krankenkassen.md). Ob die Kasse auch deine Beiträge erstattet, steht in ihrer Satzung; deine Wahl merkt sich OpenBuch für diese Kasse. Liegt der Lohn des Monats über der Beitragsbemessungsgrenze, wählst du ebenso, ob die Kasse nur bis dahin erstattet.
 2. **Werte übertragen.** Der Antrag geht nur elektronisch (§ 2 Abs. 3 AAG). Alle Werte stehen zum Kopieren für das SV-Meldeportal bereit; OpenBuch übermittelt nichts.
 3. **Antrag vermerken.** OpenBuch bucht die Forderung an die Krankenkasse. Kommt das Geld, schlägt der [Bankabgleich](bank-abgleich.md) die Zuordnung vor. Verrechnet die Kasse mit den Beiträgen, buchst du das mit **Mit Beiträgen verrechnet**.
 
-Zahlt die Kasse etwas anderes, nimmst du den Antrag zurück und vermerkst ihn mit dem Betrag neu. Beantragen kannst du bis zum Ende des vierten Jahres nach dem, in dem du gezahlt hast (§ 6 AAG).
+Zahlt die Kasse etwas anderes, nimmst du den Antrag zurück und vermerkst ihn mit dem Betrag neu. So auch, wenn sich die Tage der Abwesenheit ändern: Solange der Antrag gilt, bleiben seine Tage stehen. Beantragen kannst du bis zum Ende des vierten Jahres nach dem, in dem du gezahlt hast (§ 6 AAG).
 
 | Fall | Was OpenBuch einsetzt |
 | --- | --- |

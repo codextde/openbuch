@@ -31,6 +31,8 @@ export interface AntragRechnung {
   regel: ArbeitgeberanteilRegel;
   pauschalsatz: BasisPoints;
   satz: BasisPoints;
+  /** Nur bis zur Beitragsbemessungsgrenze, nach der Satzung der Kasse */
+  begrenzt: boolean;
 }
 
 /** Gestellte Erstattungsanträge (lohn-rest_0001_erstattungen.sql) */

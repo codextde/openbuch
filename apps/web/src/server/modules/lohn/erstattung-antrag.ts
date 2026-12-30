@@ -43,6 +43,7 @@ export const antragSchema = z.object({
   regel: z.enum(Object.keys(ARBEITGEBERANTEIL) as [ArbeitgeberanteilRegel, ...ArbeitgeberanteilRegel[]]),
   pauschalsatz: inBasisPoints(z.number().int().min(0).max(50_00)).default(0),
   satz: inBasisPoints(z.number().int().min(1, "Der Erstattungssatz fehlt.").max(100_00, "Mehr als 100 % erstattet keine Kasse.")),
+  begrenzt: z.boolean().default(false),
   /** Was die Kasse nach dem Portal erstattet, wenn es vom gerechneten Betrag abweicht */
   betrag: inCents(z.number().int().min(1).max(1_000_000_00)).nullable().default(null),
   gutschrift: z.boolean().default(false),
@@ -74,6 +75,9 @@ export async function vermerkeAntrag(actor: string, input: z.input<typeof antrag
     if (s.antrag) throw new LohnError(`Der Antrag vom ${datumText(s.antrag.beantragtAm)} steht schon da.`);
     if (beantragtAm < s.von) throw new LohnError("Der Antrag kann nicht vor dem Zeitraum gestellt sein.");
     const gerechnet = erstattungRechnen(s, v.fortgezahlt, v);
+    if (betrag === null && gerechnet.betrag === 0) {
+      throw new LohnError(`Mit diesem Lohn und Satz ergibt der Antrag ${formatEuro(0)}. Prüf beides oder trag den Betrag ein, den die Kasse nennt.`);
+    }
     const { umlage } = ERSTATTUNG_ARTEN[s.art];
     const [antrag] = await tx
       .insert(erstattungsantraege)
