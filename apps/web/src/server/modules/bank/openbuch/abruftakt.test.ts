@@ -20,8 +20,8 @@ describe.skipIf(!testDatabaseUrl)("Abruftakt (Postgres)", () => {
     await sql?.end();
   });
 
-  /** Spielt den stündlichen Zeitplan zwei Tage durch: Beginnt jeder Abruf etwas anders in der Stunde und dauert er zwei Minuten, wie viele sind es? */
-  async function abrufe(id: string): Promise<Date[]> {
+  /** Spielt den stündlichen Zeitplan zwei Tage durch: Beginnt jeder Abruf etwas anders in der Stunde und dauert er so lange, wie viele sind es? */
+  async function abrufe(id: string, minuten = 2): Promise<Date[]> {
     const start = new Date("2026-12-28T00:00:00Z").getTime();
     const gelaufen: Date[] = [];
     // let: wandert mit jedem Abruf weiter
@@ -30,7 +30,7 @@ describe.skipIf(!testDatabaseUrl)("Abruftakt (Postgres)", () => {
       const now = new Date(start + stunde * STUNDE + ((stunde * 7) % 11) * 30_000);
       if (!(await takt.abrufplan(now))({ id, lastSyncAt })) continue;
       gelaufen.push(now);
-      lastSyncAt = new Date(now.getTime() + 2 * 60_000);
+      lastSyncAt = new Date(now.getTime() + minuten * 60_000);
       await sql`insert into abruf_laeufe (anbieter, verbindung_id, verbindung_name, ausloeser, gestartet_am, beendet_am, ergebnis)
         values ('bank', ${id}, 'Testbank', 'zeitplan', ${now.toISOString()}, ${lastSyncAt.toISOString()}, 'ok')`;
     }
@@ -45,10 +45,12 @@ describe.skipIf(!testDatabaseUrl)("Abruftakt (Postgres)", () => {
     expect(await abrufe("zweimal")).toHaveLength(4);
     await takt.speichereAbruftakt("nutzer-lena", 4);
     expect(await takt.ladeAbruftakt()).toBe(4);
-    const viermal = await abrufe("viermal");
-    expect(viermal.length).toBeGreaterThanOrEqual(7);
-    expect(viermal.filter((am) => am.getTime() < viermal[0]!.getTime() + 20 * STUNDE)).toHaveLength(4);
-    expect(dichteste(viermal)).toBeLessThanOrEqual(4);
+    // Auch ein langsamer Abruf schiebt den nächsten nicht hinaus
+    for (const viermal of [await abrufe("viermal"), await abrufe("viermal-langsam", 45)]) {
+      expect(viermal.length).toBeGreaterThanOrEqual(7);
+      expect(viermal.filter((am) => am.getTime() < viermal[0]!.getTime() + 20 * STUNDE)).toHaveLength(4);
+      expect(dichteste(viermal)).toBeLessThanOrEqual(4);
+    }
     await expect(sql`update openbuch_bankabruf set je_tag = 6`).rejects.toThrow();
   });
 

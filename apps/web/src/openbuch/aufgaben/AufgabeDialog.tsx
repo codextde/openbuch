@@ -15,6 +15,7 @@ import type { Aufgabe } from "../../server/modules/kontaktpflege/index.ts";
 import { useRecht } from "../rechte/use-recht.tsx";
 import { type Bezug, MAX_AUFGABE_TEXT, MAX_AUFGABE_TITEL } from "../verlauf/arten.ts";
 import { ERINNERUNG_STUNDE, ERINNERUNGEN, type ErinnerungKey, erinnerungAm, erinnerungKey, type Zeitpunkt } from "./faellig.ts";
+import { NIEMAND, zustaendige } from "./zustaendige.ts";
 
 type Auswahl = Awaited<ReturnType<typeof holeAufgabenFormular>>;
 
@@ -36,7 +37,6 @@ interface AufgabeDialogProps {
 }
 
 const STUNDEN = Array.from({ length: 24 }, (_, stunde) => ({ value: String(stunde), label: `${stunde} Uhr` }));
-const NIEMAND = "";
 
 const zeitpunktVon = (at: Date | null): Zeitpunkt | null => at && berlinDateHour(new Date(at));
 
@@ -190,19 +190,6 @@ function FristFelder({ stand, setze }: FelderProps) {
       )}
     </>
   );
-}
-
-/** Zugänge, die Aufgaben bekommen können. Hat sie jemand, der nicht mehr dazugehört, steht er dabei, bis sie jemand anderes nimmt */
-function zustaendige(auswahl: Auswahl | null, aufgabe: Aufgabe | null) {
-  const personen = auswahl?.personen ?? [];
-  const bisher = aufgabe?.zustaendig;
-  const weg =
-    auswahl && bisher && !personen.some(({ id }) => id === bisher) ? [{ value: bisher, label: `${aufgabe.zustaendigName ?? "Bisher"} (ohne Zugang)` }] : [];
-  return [
-    ...weg,
-    ...personen.map(({ id, name }) => ({ value: id, label: id === auswahl?.ich ? `${name} (du)` : name })),
-    { value: NIEMAND, label: "Noch offen" },
-  ];
 }
 
 function WerUndWozu({
