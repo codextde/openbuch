@@ -28,7 +28,7 @@ function angaben(abziehbar: boolean, lines: object[] = []) {
     format: "zugferd",
     taxTreatment: "regulaer",
   };
-  const data = { invoice, lines, corrects: null, correctedBy: [], buchungen: [], deducts: [], deductedIn: [], abziehbar };
+  const data = { invoice, lines, corrects: null, correctedBy: [], buchungen: [], deducts: [], deductedIn: [], stornoGruende: {}, abziehbar };
   return renderToStaticMarkup(createElement(RechnungAngaben, { data, cancelled: undefined } as unknown as Parameters<typeof RechnungAngaben>[0]));
 }
 

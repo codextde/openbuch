@@ -7,6 +7,7 @@ import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { Select, type SelectOption } from "../../../components/Select.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
+import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { setzeAbbuchungFn } from "../../../server/functions/beleg-zahlung.ts";
 import { ZahlungsangabenZeile } from "./-beleg-zahlungsangaben.tsx";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
@@ -35,6 +36,7 @@ export function Bezahlung({ f, data }: { f: DocumentFormState; data: Detail }) {
   const router = useRouter();
   const setzeAbbuchung = useServerFn(setzeAbbuchungFn);
   const { run, notice } = useAction();
+  const bucht = useRecht("buchen");
   const abbuchung = data.zahlungsweg?.angaben.abbuchung ?? false;
   /** „Wird abgebucht“ ist Bank mit einer Angabe daneben (beleg-zahlungsangaben), die gleich gespeichert wird */
   function waehle(next: string) {
@@ -53,7 +55,7 @@ export function Bezahlung({ f, data }: { f: DocumentFormState; data: Detail }) {
       </Field>
       <NoticeBanner notice={notice} />
       {payment === "bank" && data.zahlungsweg && data.document.status !== "gebucht" && (
-        <ZahlungsangabenZeile documentId={data.document.id} weg={data.zahlungsweg} inhaber={!f.fieldsDisabled} />
+        <ZahlungsangabenZeile documentId={data.document.id} weg={data.zahlungsweg} inhaber={bucht && !f.fieldsDisabled} />
       )}
       {/* Nur bei privat bezahlt (#3625): der Tag des Abflusses, vorbelegt mit dem Belegdatum und nicht davor */}
       {payment === "privat" && (

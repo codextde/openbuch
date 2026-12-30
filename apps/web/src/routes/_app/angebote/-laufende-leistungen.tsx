@@ -1,5 +1,6 @@
 import { formatCurrency, formatPercent, kuendigungsfristText, recurrenceLabel } from "@haben/core";
 import { Link } from "@tanstack/react-router";
+import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import type { Detail } from "./-finales-angebot.tsx";
 
 /** Laufende Positionen eines festgeschriebenen Angebots (#4218): Summe je Intervall und die wiederkehrende Rechnung daraus */
@@ -49,9 +50,9 @@ export function RecurringCard({ data, canCreate }: { data: Detail; canCreate: bo
       ) : (
         canCreate && (
           <div className="actions">
-            <Link className="btn" to="/rechnungen/wiederkehrend/neu" search={{ angebot: quote.id }}>
+            <RechtLink className="btn" to="/rechnungen/wiederkehrend/neu" search={{ angebot: quote.id }}>
               Wiederkehrende Rechnung anlegen
-            </Link>
+            </RechtLink>
           </div>
         )
       )}

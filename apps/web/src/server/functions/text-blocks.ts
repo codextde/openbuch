@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   createTextBlock,
   deleteTextBlock,
+  keineFremdeIban,
   listContactChoices,
   listMarkenprofile,
   listTextBlocks,
@@ -24,6 +25,8 @@ export const saveTextBlock = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid().nullable(), block: textBlockInputSchema }))
   .handler(async ({ data, context }) => {
+    // Ein Standardbaustein steht auf jeder neuen Rechnung
+    await keineFremdeIban(context.user, data.block);
     const row = data.id ? await updateTextBlock(context.user.id, data.id, data.block) : await createTextBlock(context.user.id, data.block);
     return { id: row.id };
   });

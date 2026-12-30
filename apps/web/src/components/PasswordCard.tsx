@@ -6,6 +6,7 @@ import { useAction } from "../lib/use-action.ts";
 import { Field } from "./Field.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
 import { nachPruefung } from "../lib/felder-pruefen.ts";
+import { PasswortEingabe } from "../openbuch/zugang/PasswortEingabe.tsx";
 
 const errorMessages: Partial<Record<string, string>> = {
   INVALID_PASSWORD: "Das bisherige Passwort stimmt nicht.",
@@ -37,7 +38,9 @@ export function PasswordCard() {
       });
       if (error) {
         if (error.status === 401) throw new Error("Bitte erneut anmelden.");
-        throw new Error(errorMessages[error.code ?? ""] ?? "Das Passwort konnte nicht geändert werden.");
+        // Den Grund einer Ablehnung nach der Prüfung auf bekannte Passwörter nennt der Server
+        const meldung = error.code === "PASSWORD_KNOWN" ? error.message : errorMessages[error.code ?? ""];
+        throw new Error(meldung ?? "Das Passwort konnte nicht geändert werden.");
       }
       window.location.assign("/login");
     });
@@ -58,13 +61,13 @@ export function PasswordCard() {
       )}
       <form noValidate className="stack" method="post" onSubmit={nachPruefung(onSubmit)}>
         <Field label="Bisheriges Passwort">
-          {(control) => <input {...control} name="currentPassword" type="password" autoComplete="current-password" required />}
+          {(control) => <PasswortEingabe {...control} name="currentPassword" autoComplete="current-password" required />}
         </Field>
         <Field label="Neues Passwort" hint="Mindestens 12 Zeichen.">
-          {(control) => <input {...control} name="newPassword" type="password" autoComplete="new-password" minLength={PASSWORT_MIN} maxLength={128} required />}
+          {(control) => <PasswortEingabe {...control} name="newPassword" autoComplete="new-password" minLength={PASSWORT_MIN} maxLength={128} required />}
         </Field>
         <Field label="Neues Passwort bestätigen">
-          {(control) => <input {...control} name="confirmPassword" type="password" autoComplete="new-password" required />}
+          {(control) => <PasswortEingabe {...control} name="confirmPassword" autoComplete="new-password" required />}
         </Field>
         <div className="actions">
           <button type="submit" className="btn btn-primary" disabled={busy} aria-describedby={nurPasskey ? hinweisId : undefined}>

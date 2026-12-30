@@ -77,7 +77,9 @@ export async function procedureDocument(now = new Date()): Promise<Verfahrensdok
   return buildProcedureDocument(stand, angaben, now);
 }
 
-/** Für das Jahresarchiv und den Download: dieselbe Fassung als Markdown */
-export async function procedureMarkdown(now = new Date()): Promise<string> {
-  return alsMarkdown(await procedureDocument(now));
+/** Für das Jahresarchiv und den Download: dieselbe Fassung als Markdown. Wer Zugang hat und wann er zuletzt da war, bekommt nur ein Inhaber */
+export async function procedureMarkdown(now = new Date(), mitZugaengen = true): Promise<string> {
+  if (mitZugaengen) return alsMarkdown(await procedureDocument(now));
+  const [stand, angaben] = await Promise.all([readInstanzStand(now), loadProcedureDetails()]);
+  return alsMarkdown(buildProcedureDocument({ ...stand, zugaenge: [], tokens: [] }, angaben, now));
 }

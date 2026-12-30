@@ -14,6 +14,7 @@ import { BankChangeForm, MessageForm } from "./-finanzamt-nachrichten.tsx";
 import { PrepaymentForm } from "./-finanzamt-vorauszahlung.tsx";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { FirmendatenFehlen } from "../../components/FirmendatenFehlen.tsx";
+import { useIstInhaber } from "../../openbuch/rechte/use-recht.tsx";
 
 export const Route = createFileRoute("/_app/finanzamt")({
   // Datum in Deutschland, nicht UTC; kommt beim ersten Aufruf mit den Loader-Daten vom Server
@@ -27,8 +28,10 @@ const TAB_LABEL = { vorauszahlung: "Vorauszahlungen herabsetzen", nachricht: "Fr
 function FinanzamtPage() {
   const data = Route.useLoaderData();
   const basis = data.basis;
-  const tabs = basis ? (["vorauszahlung", "nachricht", "bankverbindung"] as const) : (["nachricht", "bankverbindung"] as const);
-  const [tab, setTab] = useState<Tab>(tabs[0]);
+  // Die Bankverbindung ändert nur der Inhaber
+  const inhaber = useIstInhaber();
+  const tabs: Tab[] = [...(basis ? (["vorauszahlung"] as const) : []), "nachricht", ...(inhaber ? (["bankverbindung"] as const) : [])];
+  const [tab, setTab] = useState<Tab>(tabs[0]!);
   const hinweis = vorauszahlungHinweis(data.keineVorauszahlungen);
 
   return (

@@ -22,7 +22,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { bankkontoStand } from "../../lib/kontenkarten.ts";
 import { ausbuchbarerRest, invoicePaymentList, kassenstand, listAccounts, listWriteOffs, zahlungVonHandMoeglich } from "../modules/bank/index.ts";
-import { buchungenZu } from "../modules/buchhaltung/index.ts";
+import { buchungenZu, stornoGrundSchema, stornoGruende } from "../modules/buchhaltung/index.ts";
 import { offeneArbeit, openPositions, umsatzImMonat } from "../modules/auswertungen/index.ts";
 import { deliverSoon, deliveryForInvoice } from "../modules/ablage/index.ts";
 import { serviceEntriesOfInvoice } from "../modules/leistungen/index.ts";
@@ -31,6 +31,7 @@ import { rechnungenAuswahl } from "../../lib/rechnungsliste.ts";
 import { siehtPruefhinweise, siehtRechnung } from "../../lib/rollen.ts";
 import { editorContext, firmenPreisart, kontaktFuerRolle } from "../modules/stammdaten/index.ts";
 import { authMiddleware, readMiddleware, verkaufMiddleware, verkaufLesenMiddleware } from "../middleware.ts";
+import { ansichtIn, siehtBereich } from "../rechte/konto.ts";
 import {
   cancelInvoice,
   copyInvoice,
@@ -262,16 +263,18 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
       /** Vereinbarungen über Raten (#4065), die neueste zuerst; der Stand der Raten steht in statusFacts.raten */
       ratenzahlungen: result.invoice.kind === "rechnung" ? await ratenzahlungenZu(data) : [],
       ratenMoeglich: result.invoice.kind === "rechnung" && hoechstensRaten(listed?.open ?? 0) > 1 && !listed?.raten && ratenHindernis(result.invoice) === null,
+      stornoGruende: await stornoGruende([data, ...result.correctedBy.map(({ id }) => id)]),
       writeOffs: result.invoice.status === "final" ? await listWriteOffs({ invoiceId: data }) : [],
       /** Höchstens ausbuchbar: offen, gemindert um offene Korrekturen (#2136), wie es das Ausbuchen auf dem Server prüft */
       ausbuchbar: (listed?.open ?? 0) > 0 ? (await ausbuchbarerRest(data)).rest : 0,
       /** Zahlungen über die Bank und bar im Kassenbuch */
       payments: result.invoice.status === "final" ? await invoicePaymentList(data) : [],
       /** „Zahlung von Hand eintragen“ (#1867): offen über das Konto, mit einem Konto für Umsätze von Hand */
-      zahlungVonHand: result.invoice.status === "final" && (await zahlungVonHandMoeglich(context.user.role, { kind: "invoice", invoiceId: data })),
+      zahlungVonHand:
+        result.invoice.status === "final" && (await zahlungVonHandMoeglich(ansichtIn(context.user, "bank"), { kind: "invoice", invoiceId: data })),
       /** Leistungen, aus denen die Rechnung entstanden ist (Nachweis); die Steuerberatung sieht sie nicht, wie die Seite Leistungen */
       serviceEntries: context.user.role !== "steuerberatung" ? await serviceEntriesOfInvoice(data) : [],
-      recharges: context.user.role !== "vertrieb" ? await rechargesOfInvoice(data) : [], // „vertrieb“ sieht keine Belege (#1519)
+      recharges: siehtBereich(context.user, "belege") ? await rechargesOfInvoice(data) : [], // „vertrieb“ sieht keine Belege (#1519)
       ...(await abschlagLinks(data)),
       kontext: await invoiceEditorContext(context.user.role, result.invoice.status),
       confirmationFrame: await confirmationFrame(data),
@@ -326,9 +329,9 @@ export const removeInvoiceDraft = createServerFn({ method: "POST" })
 
 export const cancelFinalInvoice = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.uuid())
+  .validator(z.object({ id: z.uuid(), grund: stornoGrundSchema }))
   .handler(async ({ data, context }) => {
-    const storno = await cancelInvoice(context.user.id, data, today());
+    const storno = await cancelInvoice(context.user.id, data.id, today(), data.grund);
     deliverSoon();
     return { id: storno.id, number: storno.number };
   });

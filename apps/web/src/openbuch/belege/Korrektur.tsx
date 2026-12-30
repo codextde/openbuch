@@ -13,14 +13,15 @@ import type { getDocumentDetail } from "../../server/functions/documents.ts";
 import { ersetzeBelegFn, getErsatzAngaben, uploadKorrektur } from "../../server/functions/openbuch-belege.ts";
 import type { ErsatzAngaben } from "../../server/modules/belege/index.ts";
 import { KorrekturMail } from "./KorrekturMail.tsx";
+import { useRecht } from "../rechte/use-recht.tsx";
 
 type Detail = Awaited<ReturnType<typeof getDocumentDetail>>;
 
 export interface Korrektur {
   busy: boolean;
   anfordern: () => void;
-  /** Öffnet die Dateiauswahl für die korrigierte Rechnung */
-  ersetzen: () => void;
+  /** Öffnet die Dateiauswahl für die korrigierte Rechnung; null ohne das Recht „Belege buchen“ */
+  ersetzen: (() => void) | null;
   menue: ActionMenuItem[];
   /** Dateifeld und Dialoge, einmal auf der Seite */
   dialoge: ReactNode;
@@ -41,6 +42,7 @@ export function useKorrektur(data: Detail, { inhaber, dirty }: { inhaber: boolea
   const [mailOffen, setMailOffen] = useState(false);
   const [ersatz, setErsatz] = useState<ErsatzAngaben | null>(null);
   const datei = useRef<HTMLInputElement>(null);
+  const ersetzen = useRecht("buchen") ? () => datei.current?.click() : null;
 
   /** false mit Hinweis, solange Eingaben im Formular stehen: Ersetzt würde der gespeicherte Stand */
   function gespeichert(): boolean {
@@ -72,11 +74,11 @@ export function useKorrektur(data: Detail, { inhaber, dirty }: { inhaber: boolea
   return {
     busy,
     anfordern: () => setMailOffen(true),
-    ersetzen: () => datei.current?.click(),
+    ersetzen,
     menue: moeglich
       ? [
           { key: "korrektur", label: "Korrektur anfordern", disabled: busy, onSelect: () => setMailOffen(true) },
-          { key: "ersetzen", label: "Durch korrigierte Datei ersetzen", disabled: busy, onSelect: () => datei.current?.click() },
+          ...(ersetzen ? [{ key: "ersetzen", label: "Durch korrigierte Datei ersetzen", disabled: busy, onSelect: ersetzen }] : []),
         ]
       : [],
     dialoge: (
@@ -100,7 +102,7 @@ export function useKorrektur(data: Detail, { inhaber, dirty }: { inhaber: boolea
     hinweise: (
       <>
         <NoticeBanner notice={fuer === doc.id ? notice : null} />
-        {inhaber && vorgaenger && (
+        {inhaber && ersetzen && vorgaenger && (
           <div className="banner banner-info banner-aktion" role="status">
             <Icon name="info" />
             <span>

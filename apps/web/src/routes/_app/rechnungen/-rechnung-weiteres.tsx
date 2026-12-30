@@ -5,6 +5,7 @@ import { InvoiceAttachments } from "../../../components/InvoiceAttachments.tsx";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
 import type { Detail } from "./-rechnung-daten.ts";
 import { type Ausbuchen, RestAusbuchen } from "./-rechnung-zahlungen.tsx";
+import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 
 /**
  * Was an einer festgeschriebenen Rechnung selten gebraucht wird, in einer Karte zum Aufklappen: Rest ausbuchen, Lieferscheine
@@ -17,7 +18,8 @@ export function RechnungWeiteres({ data, inhaber, ausbuchen }: { data: Detail; i
   // Nur die eigene Wahl merken: Nach „Zurück“ kommen neue Lieferscheine erst nach dem ersten Zeichnen
   const [lieferscheineGewaehlt, setLieferscheineOffen] = useState<boolean | null>(null);
   const [anhaengeGewaehlt, setAnhaengeOffen] = useState<boolean | null>(null);
-  const rest = inhaber && invoice.kind !== "storno" && data.ausbuchbar > 0;
+  const bank = useRecht("bank");
+  const rest = inhaber && bank && invoice.kind !== "storno" && data.ausbuchbar > 0;
   // Lieferscheine aus der Rechnung (#2995), nur für den Inhaber wie die Seiten der Lieferscheine
   const lieferscheine = inhaber && invoice.kind === "rechnung" && (lieferscheinBereich || data.deliveryNotes.length > 0);
   // Die Steuerberatung hängt nichts an

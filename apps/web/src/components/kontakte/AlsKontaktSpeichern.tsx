@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { kontaktAusEmpfaenger } from "../../lib/empfaenger.ts";
 import { useAction } from "../../lib/use-action.ts";
+import { useRecht } from "../../openbuch/rechte/use-recht.tsx";
 import { ordneBelegZu } from "../../server/functions/kontakte.ts";
 import { NewContactDialog } from "../NewContactDialog.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
@@ -14,11 +15,13 @@ export function AlsKontaktSpeichern({ art, id, empfaenger }: { art: "rechnung" |
   const zuordnen = useServerFn(ordneBelegZu);
   const { busy, notice, run } = useAction();
   const [name, setName] = useState<string | null>(null);
+  const pflegt = useRecht("kontakte");
   const uebernehmen = (contactId: string) =>
     void run(async () => {
       await zuordnen({ data: { art, id, contactId } });
       await router.invalidate({ sync: true });
     });
+  if (!pflegt) return null;
   return (
     <section className="card stack" aria-labelledby="einmalkunde">
       <h2 id="einmalkunde">Kunde ohne Kontakt</h2>

@@ -10,7 +10,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import type { LineState } from "../../lib/editor-lines.ts";
 import { ohnePflichtwerte } from "../../lib/pflichtfelder.ts";
 import { useAction } from "../../lib/use-action.ts";
-import { useVertrieb } from "../../lib/use-rolle.tsx";
+import { useRecht } from "../rechte/use-recht.tsx";
 import { getArtikelZurPosition, uebernimmInArtikel } from "../../server/functions/openbuch-artikel.ts";
 import { type Angleichung, abweichung, artikelDer, preisFuerArtikel, preisText, standGemerkt, zumArtikel } from "./artikelstand.ts";
 
@@ -29,12 +29,12 @@ interface Kontext {
 
 export function useArtikelAnPosition(kontext: Kontext): { aktionen: (line: LineState) => ActionMenuItem[]; dialoge: ReactNode } {
   const { articles, language, mode } = kontext;
-  const vertrieb = useVertrieb();
+  const pflegt = useRecht("kontakte");
   const [offen, setOffen] = useState<{ was: "ansehen" | "uebernehmen"; line: LineState; article: ArticleOption } | null>(null);
   const schliessen = () => setOffen(null);
   return {
     aktionen(line) {
-      const article = vertrieb || line.kaution ? undefined : artikelDer(line, articles);
+      const article = !pflegt || line.kaution ? undefined : artikelDer(line, articles);
       if (!article) return [];
       return [
         { key: "artikel-oeffnen", label: "Artikel öffnen", trenner: true, onSelect: () => setOffen({ was: "ansehen", line, article }) },

@@ -1,5 +1,6 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { Link, createFileRoute, useRouterState } from "@tanstack/react-router";
+import { RechtLink, useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { z } from "zod/mini";
 import { FORMAT_LABEL, type InvoiceFormat } from "../../../lib/invoice.ts";
 import { getContacts } from "../../../server/functions/contacts.ts";
@@ -232,9 +233,9 @@ function KontakteLeer({ gesamt }: { gesamt: number }) {
       <p className="muted" style={{ margin: 0 }}>
         Hier stehen deine Kunden und Lieferanten.
       </p>
-      <Link to="/kontakte/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
+      <RechtLink to="/kontakte/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
         Neuer Kontakt
-      </Link>
+      </RechtLink>
     </>
   );
 }
@@ -243,6 +244,7 @@ function ContactsPage() {
   const { contacts, gesamt, tags } = Route.useLoaderData();
   const auswahl = useKontaktAuswahl(contacts);
   const gefiltert = contacts.length < gesamt;
+  const pflegt = useRecht("kontakte");
   return (
     <>
       <div className="page-head">
@@ -251,14 +253,14 @@ function ContactsPage() {
           <h1>Kontakte</h1>
         </div>
         <div className="actions">
-          {contacts.length > 0 && !auswahl.an && (
+          {pflegt && contacts.length > 0 && !auswahl.an && (
             <button type="button" className="btn" onClick={() => auswahl.schalten(true)}>
               Auswählen
             </button>
           )}
-          <Link to="/kontakte/neu" className="btn btn-primary">
+          <RechtLink to="/kontakte/neu" className="btn btn-primary">
             Neuer Kontakt
-          </Link>
+          </RechtLink>
           <MoreActionsMenu
             label="Aktionen für Kontakte"
             items={[

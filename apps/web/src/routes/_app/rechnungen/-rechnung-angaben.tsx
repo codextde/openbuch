@@ -12,6 +12,7 @@ import type { Detail } from "./-rechnung-daten.ts";
 export function RechnungAngaben({ data, cancelled }: { data: Detail; cancelled: Detail["correctedBy"][number] | undefined }) {
   const { invoice, corrects } = data;
   const { factoring } = invoice;
+  const stornoGrund = data.stornoGruende[cancelled?.id ?? invoice.id];
   const buyer = invoice.buyer as { name: string } | null;
   const kaution = data.lines.reduce((summe, line) => summe + (line.kaution ? line.net : 0), 0);
   const schreiben = useBereichAktiv("rechnungserstellung");
@@ -23,6 +24,12 @@ export function RechnungAngaben({ data, cancelled }: { data: Detail; cancelled: 
         <dd>{buyer?.name ?? "–"}</dd>
         <dt>{belegartWorte(invoice.documentType).datum}</dt>
         <dd>{formatDate(invoice.issueDate)}</dd>
+        {stornoGrund && (
+          <>
+            <dt>Grund des Stornos</dt>
+            <dd style={{ overflowWrap: "anywhere" }}>{stornoGrund}</dd>
+          </>
+        )}
         {invoice.kind === "rechnung" &&
           (invoice.paymentMethod === "bereits_bezahlt" && invoice.paidOn ? (
             <>

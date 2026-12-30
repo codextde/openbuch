@@ -4,6 +4,7 @@ import { VorOrtForm } from "../components/portal/VorOrtForm.tsx";
 import { AuthKarte } from "../components/AuthKarte.tsx";
 import { portalFormat, portalTexte } from "../lib/portal-texte.ts";
 import { tabTitel } from "../lib/tab-titel.ts";
+import { seitenAnsicht } from "../openbuch/rechte/seiten.ts";
 import { getAngebotVorOrt } from "../server/functions/kundenportal.ts";
 import { getAuthState } from "../server/functions/setup.ts";
 import portalStile from "../styles/portal.css?url";
@@ -13,10 +14,11 @@ import portalStile from "../styles/portal.css?url";
  * an den Kunden.
  */
 export const Route = createFileRoute("/unterschreiben/$id")({
-  beforeLoad: async ({ location }) => {
+  beforeLoad: async ({ location, params }) => {
     const { user } = await getAuthState();
     if (!user) throw redirect({ href: `/login?weiter=${encodeURIComponent(location.href)}` });
-    if (user.role !== "inhaber") throw redirect({ to: "/" });
+    const angebot = seitenAnsicht(user, `/angebote/${params.id}`);
+    if (angebot?.ansicht !== "inhaber" || angebot.nurLesen) throw redirect({ to: "/" });
   },
   loader: async ({ params }) => {
     const daten = await getAngebotVorOrt({ data: params.id });

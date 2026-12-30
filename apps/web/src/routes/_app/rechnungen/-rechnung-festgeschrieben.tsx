@@ -1,3 +1,6 @@
+import { StornoGrundFeld } from "../../../openbuch/protokoll/StornoGrund.tsx";
+import { RueckfragenKarte } from "../../../openbuch/austausch/RueckfragenKarte.tsx";
+import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { belegartWorte, formatEuro, KORREKTUR_MIT_KAUTION, positionNumbers } from "@haben/core";
 import { useNavigate, useRouter, getRouteApi } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -35,7 +38,7 @@ type Versandart = "rechnung" | "mahnung" | "ratenzahlung";
 export function FinalInvoice({ data }: { data: Detail }) {
   const { invoice, correctedBy } = data;
   // Die Steuerberatung sieht die Rechnung, ändert und versendet aber nichts
-  const inhaber = route.useRouteContext().user.role === "inhaber";
+  const inhaber = [route.useRouteContext().user.role === "inhaber", useRecht("festschreiben")].every(Boolean);
   const mahnwesen = useBereichAktiv("mahnwesen");
   // Ohne Kasse im Menü auch kein Weg zur Barzahlung; gebuchte Barzahlungen bleiben in der Liste
   const kasse = useBereichAktiv("/kasse");
@@ -129,6 +132,8 @@ export function FinalInvoice({ data }: { data: Detail }) {
             <RechnungVerrechnung invoiceId={invoice.id} art={invoice.documentType ?? data.corrects?.documentType} readOnly={!inhaber} />
           )}
 
+          <RueckfragenKarte bezug={{ art: "rechnung", id: invoice.id }} />
+
           <RechnungWeiteres data={data} inhaber={inhaber} ausbuchen={ausbuchen} />
 
           {correctedBy.length > 0 && <Korrekturen correctedBy={correctedBy} />}
@@ -210,9 +215,10 @@ function Korrigieren({ data, action }: { data: Detail; action: Pick<ReturnType<t
   const cancel = useServerFn(cancelFinalInvoice);
   const correct = useServerFn(correctFinalInvoice);
   const [confirming, setConfirming] = useState(false);
+  const [grund, setGrund] = useState("");
   const onCancel = () => {
     void action.run(async () => {
-      const storno = await cancel({ data: invoice.id });
+      const storno = await cancel({ data: { id: invoice.id, grund } });
       await router.invalidate();
       await navigate({ to: "/rechnungen/$id", params: { id: storno.id } });
     });
@@ -248,6 +254,7 @@ function Korrigieren({ data, action }: { data: Detail; action: Pick<ReturnType<t
           Es wird sofort eine Stornorechnung mit neuer Nummer erzeugt.
           {hatKorrekturen && " Jede festgeschriebene Korrektur bekommt ein eigenes Storno."}
         </p>
+        <StornoGrundFeld art="rechnung" onChange={setGrund} />
       </ConfirmDialog>
       <KorrekturAktionen
         art={invoice.documentType}
@@ -257,7 +264,10 @@ function Korrigieren({ data, action }: { data: Detail; action: Pick<ReturnType<t
         preise={invoice.priceMode}
         rest={data.correctionRemainder}
         gesperrt={data.lines.some((line) => line.kaution) ? `${KORREKTUR_MIT_KAUTION}.` : null}
-        onCancel={() => setConfirming(true)}
+        onCancel={() => {
+          setGrund("");
+          setConfirming(true);
+        }}
         onCorrect={onCorrect}
       />
     </section>

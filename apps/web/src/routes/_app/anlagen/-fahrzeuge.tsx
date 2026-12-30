@@ -1,5 +1,6 @@
 import { CAR_DRIVES, formatEuro, PRIVATE_USE_RATE_LABELS } from "@haben/core";
 import { Link } from "@tanstack/react-router";
+import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { Status } from "../../../components/Status.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import type { getAssets } from "../../../server/functions/assets.ts";
@@ -54,9 +55,9 @@ export function GeleasteFahrzeuge({ fahrzeuge, jahr }: { fahrzeuge: Fahrzeug[]; 
           ))}
         </div>
       )}
-      <Link to="/anlagen/fahrzeuge/neu" className="btn" style={{ alignSelf: "flex-start" }}>
+      <RechtLink to="/anlagen/fahrzeuge/neu" className="btn" style={{ alignSelf: "flex-start" }}>
         Fahrzeug erfassen
-      </Link>
+      </RechtLink>
     </section>
   );
 }

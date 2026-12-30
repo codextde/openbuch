@@ -19,6 +19,7 @@ import { createDunningFn, dunningDraftPdfFn, getDunningDraft } from "../../../..
 import { ClaimCard, DunningDataCard } from "./-dunning-cards.tsx";
 import { CREATE_HINT, CREATE_HINT_ID, CreateDunningDialog } from "./-dunning-confirm.tsx";
 import { useDunningForm } from "./-dunning-form.ts";
+import { useRecht } from "../../../../openbuch/rechte/use-recht.tsx";
 
 export const Route = createFileRoute("/_app/rechnungen/mahnwesen/$id")({
   loader: ({ params }) => getDunningDraft({ data: params.id }),
@@ -33,6 +34,7 @@ function NewDunningPage() {
   const form = useDunningForm(draft);
   const { busy, notice, confirm, onSubmit, onDraftPdf } = useDunningActions(draft.invoice, form);
   const preview = useDocumentPreview();
+  const gestalten = useRecht("einstellungen");
   const designDraft = useDesignDraft(draft.design);
   const [logo, setLogo] = useLoadedState(draft.logo);
   const { label } = DUNNING_LEVELS[form.level];
@@ -66,23 +68,27 @@ function NewDunningPage() {
       <NoticeBanner notice={notice} />
       <PreviewLayout
         preview={preview}
-        design={{
-          panel: (
-            // Gestaltung und Logo gehören zum Markenprofil der Rechnung (#245)
-            <MarkenprofilKontext.Provider value={draft.profil}>
-              <DesignPanel
-                draft={designDraft}
-                vatRates={0}
-                positions={false}
-                logo={logo}
-                background={draft.background}
-                onLogoChanged={setLogo}
-                layoutType="mahnung"
-              />
-            </MarkenprofilKontext.Provider>
-          ),
-          onClosed: designDraft.discard,
-        }}
+        design={
+          gestalten
+            ? {
+                panel: (
+                  // Gestaltung und Logo gehören zum Markenprofil der Rechnung (#245)
+                  <MarkenprofilKontext.Provider value={draft.profil}>
+                    <DesignPanel
+                      draft={designDraft}
+                      vatRates={0}
+                      positions={false}
+                      logo={logo}
+                      background={draft.background}
+                      onLogoChanged={setLogo}
+                      layoutType="mahnung"
+                    />
+                  </MarkenprofilKontext.Provider>
+                ),
+                onClosed: designDraft.discard,
+              }
+            : undefined
+        }
         label="Vorschau"
         caption="PDF"
         sheet={

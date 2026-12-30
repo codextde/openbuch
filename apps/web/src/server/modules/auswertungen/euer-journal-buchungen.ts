@@ -15,6 +15,7 @@ import {
 } from "@haben/core";
 import { and, asc, type Column, desc, eq, inArray, lt, sql, type SQL } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
+import { buchungstext } from "../../rechte/sicht.ts";
 import { loadOwnAccountParents } from "../eigene-konten/index.ts";
 
 /*
@@ -205,7 +206,7 @@ export async function buchungen(q: Db | Tx, where: SQL | undefined, mitKostenste
         kontenrahmen: r.kontenrahmen as Kontenrahmen,
         sourceType: r.sourceType,
         sourceId: r.sourceId,
-        ...(mitKostenstellen ? { beschreibung: r.beschreibung } : {}),
+        ...(mitKostenstellen ? { beschreibung: buchungstext(r.beschreibung) } : {}),
         zeilen: [],
       };
       byId.set(r.id, b);

@@ -1,12 +1,13 @@
 import { tabTitel } from "../lib/tab-titel.ts";
 import { PASSKEY_ERROR_CODES } from "@better-auth/passkey/client";
-import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { TwoFactorChallenge } from "../components/TwoFactorChallenge.tsx";
 import { SsoSignIn } from "../components/SsoSignIn.tsx";
 import { authClient } from "../lib/auth-client.ts";
 import { authFehlertext } from "../lib/auth-fehler.ts";
 import { errorMessage } from "../lib/format.ts";
+import { canResetPassword } from "../server/functions/konto-oeffentlich.ts";
 import { getAuthState } from "../server/functions/setup.ts";
 import { AuthKarte } from "../components/AuthKarte.tsx";
 import { BetreiberAngaben } from "../components/BetreiberAngaben.tsx";
@@ -14,6 +15,7 @@ import { Field } from "../components/Field.tsx";
 import { emailFehler, useSubmitCheck } from "../lib/use-submit-check.ts";
 import { modeForRedirect } from "../lib/theme.ts";
 import { weiterNachAnmeldung } from "../lib/weiter.ts";
+import { PasswortEingabe } from "../openbuch/zugang/PasswortEingabe.tsx";
 
 export const Route = createFileRoute("/login")({
   beforeLoad: async ({ location }) => {
@@ -24,7 +26,13 @@ export const Route = createFileRoute("/login")({
     // Ein übergebener Modus geht mit, die Startseite übernimmt ihn (#3394)
     if (state.user && !new URLSearchParams(location.searchStr).has("sso")) throw redirect({ href: `/${modeForRedirect(location.searchStr)}` });
     // Nach „Nur mit Passkey anmelden“ (#2280) führt NurPasskey hierher; schon beim Server, damit nichts nachrückt
-    return { oidc: state.oidc, betreiber: state.betreiber, nurPasskeyHinweis: new URLSearchParams(location.searchStr).get("hinweis") === "nur-passkey" };
+    const suche = new URLSearchParams(location.searchStr);
+    return {
+      oidc: state.oidc,
+      betreiber: state.betreiber,
+      nurPasskeyHinweis: suche.get("hinweis") === "nur-passkey",
+      passwortVergessen: !state.oidc.only && (await canResetPassword()),
+    };
   },
   head: () => ({ meta: [{ title: tabTitel("Anmelden") }] }),
   component: LoginPage,
@@ -32,7 +40,7 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const router = useRouter();
-  const { oidc, betreiber, nurPasskeyHinweis } = Route.useRouteContext();
+  const { oidc, betreiber, nurPasskeyHinweis, passwortVergessen } = Route.useRouteContext();
   const [error, setError] = useState<string | null>(null);
   const [challenge, setChallenge] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -139,6 +147,11 @@ function LoginPage() {
               <button type="submit" className="btn" disabled={busy}>
                 Mit Passwort anmelden
               </button>
+              {passwortVergessen && (
+                <Link to="/passwort-vergessen" className="btn btn-ghost">
+                  Passwort vergessen?
+                </Link>
+              )}
             </form>
           ) : (
             <button type="button" className="btn" onClick={() => setShowPassword(true)}>
@@ -188,10 +201,9 @@ function Credentials({
       </Field>
       <Field label="Passwort" error={error("password")}>
         {(control) => (
-          <input
+          <PasswortEingabe
             {...control}
             name="password"
-            type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
