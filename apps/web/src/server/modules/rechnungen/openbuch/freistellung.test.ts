@@ -38,7 +38,7 @@ describe.skipIf(!testDatabaseUrl)("Freistellungsbescheinigung für Bauleistungen
   const pdf = (inhalt: string) => ({ bytes: new TextEncoder().encode(`%PDF-1.4\n% ${inhalt} ${crypto.randomUUID()}\n%%EOF`), filename: `${inhalt}.pdf` });
   const hinterlegen = (number: string, validFrom: string, validTo: string, preselect = true) =>
     stammdaten.speichereFreistellung(actor, { number, taxOffice: "Finanzamt Regensburg", validFrom, validTo, preselect }, pdf(number));
-  const entwurf = (issueDate = "2026-09-01", extras?: { exemptionNote: boolean }) =>
+  const entwurf = (issueDate = "2026-09-01", extras?: { exemptionNote: boolean }, attachmentsInEInvoice = false) =>
     rechnungen.createDraft(actor, {
       contactId: kunde,
       issueDate,
@@ -48,6 +48,7 @@ describe.skipIf(!testDatabaseUrl)("Freistellungsbescheinigung für Bauleistungen
       format: "zugferd",
       note: "Danke für den Auftrag.",
       lines: [{ description: "Trockenbauarbeiten", quantity: 1000, unit: "Psch.", unitPrice: 10_000_00, taxRate: 1900 }],
+      attachmentsInEInvoice,
       ...(extras ? { extras } : {}),
     });
   const fest = (id: string) => rechnungen.finalizeInvoice(actor, id, kleinunternehmerStand);
@@ -93,6 +94,19 @@ describe.skipIf(!testDatabaseUrl)("Freistellungsbescheinigung für Bauleistungen
     expect(await anhaenge(neu.id)).toEqual(["A2.pdf"]);
     // Die alte Rechnung behält ihre
     expect(await anhaenge(alt.id)).toEqual(["A1.pdf"]);
+  });
+
+  it("mit „Anhänge in die E-Rechnung“ steht die Bescheinigung vom Rechnungstag im XML, die alte einer Kopie nicht", async () => {
+    await hinterlegen("A1", "2024-01-01", "2026-12-31");
+    const alt = await fest((await entwurf("2026-09-01", undefined, true)).id);
+    expect(alt.xml).toMatch(/mimeCode="application\/pdf" filename="A1\.pdf"/);
+    await hinterlegen("A2", "2027-01-01", "2029-12-31");
+    HEUTE.tag = "2027-02-01";
+    const kopie = await rechnungen.copyInvoice(actor, alt.id, "2027-02-01");
+    await sql`update invoices set attachments_in_einvoice = true where id = ${kopie.id}`;
+    const neu = await fest(kopie.id);
+    expect(neu.xml).toContain('filename="A2.pdf"');
+    expect(neu.xml).not.toContain('filename="A1.pdf"');
   });
 
   it("die Frist erinnert an den Ablauf, bis sich eine neue anschließt", async () => {

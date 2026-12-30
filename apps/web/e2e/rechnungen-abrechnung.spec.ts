@@ -360,16 +360,16 @@ test("Anhänge an der Rechnung: PDF hochladen, entfernen, festschreiben und beim
   await warteAufSeite(page);
 
   const anhaenge = await editorAbschnittOeffnen(page, "Anhänge");
-  const auswahl = page.getByLabel("PDF-Anhänge auswählen");
+  const auswahl = page.getByLabel("Anhänge auswählen");
   await auswahl.setInputFiles([
     { name: "stundenzettel.pdf", mimeType: "application/pdf", buffer: attachmentPdf("Stundenzettel") },
     { name: "abnahme.pdf", mimeType: "application/pdf", buffer: attachmentPdf("Abnahme") },
   ]);
   await expect(anhaenge.getByText("stundenzettel.pdf: angehängt.")).toBeVisible();
   await expect(anhaenge.getByRole("link", { name: "abnahme.pdf (öffnet in neuem Tab)", exact: true })).toBeVisible();
-  // Nur PDF, am Inhalt erkannt: ein Bild mit der Endung .pdf wird abgelehnt
-  await auswahl.setInputFiles([{ name: "foto.pdf", mimeType: "application/pdf", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) }]);
-  await expect(anhaenge.getByText("foto.pdf: Als Anhang sind nur PDF-Dateien erlaubt.")).toBeVisible();
+  // Der Typ zählt am Inhalt: Text mit der Endung .pdf wird abgelehnt
+  await auswahl.setInputFiles([{ name: "notiz.pdf", mimeType: "application/pdf", buffer: Buffer.from("Nur Text") }]);
+  await expect(anhaenge.getByText(/^notiz\.pdf: Als Anhang gehen nur PDF, Bilder/)).toBeVisible();
   // Die Datei ist danach aus Haben weg, und der Knopf steht am Handy eng neben „Herunterladen“: erst nachfragen
   await anhaenge.getByRole("button", { name: "abnahme.pdf entfernen" }).click();
   const anhangRueckfrage = page.getByRole("dialog", { name: "abnahme.pdf entfernen?" });
@@ -470,10 +470,12 @@ test("Anhänge in die E-Rechnung: im Entwurf einschalten, beim Festschreiben ste
   ).toBeChecked();
 
   const anhaenge = await editorAbschnittOeffnen(page, "Anhänge");
-  await page
-    .getByLabel("PDF-Anhänge auswählen")
-    .setInputFiles([{ name: "pruefbericht.pdf", mimeType: "application/pdf", buffer: attachmentPdf("Prüfbericht") }]);
+  await page.getByLabel("Anhänge auswählen").setInputFiles([
+    { name: "pruefbericht.pdf", mimeType: "application/pdf", buffer: attachmentPdf("Prüfbericht") },
+    { name: "stunden.csv", mimeType: "text/csv", buffer: Buffer.from("Tag;Stunden\n1.;8\n") },
+  ]);
   await expect(anhaenge.getByText("pruefbericht.pdf: angehängt.")).toBeVisible();
+  await expect(anhaenge.getByText("stunden.csv: angehängt.")).toBeVisible();
   await page.getByRole("button", { name: "Festschreiben" }).click();
   await bestaetigen(page, "Festschreiben");
   await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible({ timeout: 30_000 });
@@ -481,6 +483,7 @@ test("Anhänge in die E-Rechnung: im Entwurf einschalten, beim Festschreiben ste
   const xml = (await (await page.request.get(`/api/rechnung/${id}/xml`)).body()).toString();
   expect(xml).toContain("<ram:TypeCode>916</ram:TypeCode>");
   expect(xml).toContain(`filename="pruefbericht.pdf">${attachmentPdf("Prüfbericht").toString("base64")}<`);
+  expect(xml).toContain('mimeCode="text/csv" filename="stunden.csv">');
 });
 
 test("Anhänge am Angebot: PDF im Entwurf hochladen, festschreiben, beim Versand auswählen, beim Kopieren übernehmen (#415)", async () => {
@@ -494,7 +497,7 @@ test("Anhänge am Angebot: PDF im Entwurf hochladen, festschreiben, beim Versand
   await warteAufSeite(page);
 
   const anhaenge = await editorAbschnittOeffnen(page, "Anhänge");
-  const auswahl = page.getByLabel("PDF-Anhänge auswählen");
+  const auswahl = page.getByLabel("Anhänge auswählen");
   await auswahl.setInputFiles([
     { name: "AGB.pdf", mimeType: "application/pdf", buffer: attachmentPdf("AGB") },
     { name: "intern.pdf", mimeType: "application/pdf", buffer: attachmentPdf("Intern") },

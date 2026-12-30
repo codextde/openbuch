@@ -1,5 +1,6 @@
 import type { Belegkopf } from "./belegkopf.ts";
 import type {
+  AnhangMime,
   Arbeitsanteil,
   BasisPoints,
   Cents,
@@ -349,7 +350,7 @@ export interface InvoiceDocument extends Letterhead, Belegkopf {
   supportingDocuments?: SupportingDocument[];
 }
 
-/** Rechnungsbegründende Unterlage (BG-24) mit eingebetteter Datei; Haben nimmt als Anhang nur PDF an */
+/** Rechnungsbegründende Unterlage (BG-24) mit eingebetteter Datei; welche Typen gehen, steht bei ANHANGTYPEN */
 export interface SupportingDocument {
   /** Kennung der Unterlage (BT-122), Pflicht nach BR-52 */
   id: string;
@@ -357,7 +358,7 @@ export interface SupportingDocument {
   description?: string;
   /** Dateiname (Attribut von BT-125), in der Rechnung eindeutig (XRechnung BR-DE-22) */
   filename: string;
-  mimeCode: "application/pdf";
+  mimeCode: AnhangMime;
   content: Uint8Array;
 }
 

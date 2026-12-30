@@ -151,4 +151,4 @@ Holt Haben mehrere Termine nach, bekommt die nur einmaligen Anhänge der frühes
 
 An der Rechnung sind es dann gewöhnliche [Anhänge](rechnungen-versenden.md#zusätzliche-anhänge). Versendet Haben sie am Termin, gehen alle mit. Sind sie dafür zu groß (Microsoft 365: [2,5 MB](einrichtung-email-microsoft.md#e-mail-über-microsoft-365)), scheitert der Versand; beim Versand von Hand kannst du Anhänge abwählen.
 
-Erlaubt sind PDF-Dateien bis 20 MB, zusammen höchstens zehn je Vorlage. Entfernst du einen Anhang an der Vorlage, behalten ihn die schon erzeugten Rechnungen.
+Erlaubt sind [dieselben Dateien](rechnungen-versenden.md#zusätzliche-anhänge) wie an der Rechnung bis 20 MB, zusammen höchstens zehn je Vorlage. Entfernst du einen Anhang an der Vorlage, behalten ihn die schon erzeugten Rechnungen.

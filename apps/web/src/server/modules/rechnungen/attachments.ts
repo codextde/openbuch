@@ -1,17 +1,18 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
-import { attachmentFileProblem, storeAttachmentFile, type AttachmentFile } from "../../pdf-anhang.ts";
+import type { AttachmentFile } from "../../pdf-anhang.ts";
 import { loadFile } from "../../storage.ts";
 import { MAX_INVOICE_ATTACHMENTS } from "./attachment-limit.ts";
 import { attachmentStore, type Attachment, type MailAttachment } from "./attachment-store.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { lockDraft } from "./invoice-drafts.ts";
+import { anhangAblegen, anhangProblem } from "./openbuch/anhang-pruefen.ts";
 
 /**
- * Zusätzliche Anhänge an Ausgangsrechnungen (#272): PDF-Dateien wie Stundenzettel oder Leistungsnachweise, die mit der
+ * Zusätzliche Anhänge an Ausgangsrechnungen (#272): Dateien wie Stundenzettel, Fotos oder Aufstellungen (ANHANGTYPEN), die mit der
  * Rechnung verschickt werden. Hinzufügen und Entfernen im Entwurf in `invoice_attachments`; beim Festschreiben sperrt die
- * Datenbank sie mit der Rechnung (invoice_attachments_locked, 0125). Nach dem Festschreiben nachgereichte PDFs landen
+ * Datenbank sie mit der Rechnung (invoice_attachments_locked, 0125). Nach dem Festschreiben nachgereichte landen
  * append-only in `invoice_post_attachments`, damit Rechnung und Siegel unverändert bleiben (§ 147 Abs. 1 Nr. 3 AO).
  * Eine Rechnungskorrektur übernimmt beide Arten in ihren Entwurf (gleiche Dateien, neue Zeilen).
  * Das Rechnungsbild bleibt unverändert; ins XML (bei ZUGFeRD im PDF) kommen sie nur mit „Anhänge in die E-Rechnung“ (e-rechnung-unterlagen.ts, #1279).
@@ -42,6 +43,7 @@ export async function listInvoiceAttachments(invoiceId: string, q: Db | Tx = db)
         filename: schema.invoicePostAttachments.filename,
         size: schema.invoicePostAttachments.size,
         sha256: schema.invoicePostAttachments.sha256,
+        mimeType: schema.invoicePostAttachments.mimeType,
         createdAt: schema.invoicePostAttachments.createdAt,
       })
       .from(schema.invoicePostAttachments)
@@ -71,12 +73,12 @@ export async function nurEntwurf(invoiceId: string): Promise<void> {
 }
 
 /**
- * Reicht eine PDF-Datei an einer festgeschriebenen Rechnung nach (`invoice_post_attachments`, append-only).
+ * Reicht eine Datei an einer festgeschriebenen Rechnung nach (`invoice_post_attachments`, append-only).
  * Entwürfe werden abgelehnt; Duplikate (gegen Entwurfs- wie nachgereichte Anhänge) liefern den vorhandenen Anhang,
  * und das Limit von MAX_INVOICE_ATTACHMENTS gilt für beide zusammen.
  */
 export async function addPostInvoiceAttachment(actor: string, invoiceId: string, file: AttachmentFile): Promise<{ id: string; duplicate: boolean }> {
-  const problem = attachmentFileProblem(file);
+  const problem = anhangProblem(file);
   if (problem) throw new InvoiceError(problem);
   return withActor(actor, async (tx) => {
     const [invoice] = await tx
@@ -86,7 +88,7 @@ export async function addPostInvoiceAttachment(actor: string, invoiceId: string,
       .for("update");
     if (!invoice) throw new InvoiceError("Rechnung nicht gefunden.");
     if (!invoice.lockedAt) throw new InvoiceError("Nachreichen ist nur an festgeschriebenen Rechnungen möglich.");
-    const stored = await storeAttachmentFile(tx, file);
+    const stored = await anhangAblegen(tx, file);
     const existing = await listInvoiceAttachments(invoiceId, tx);
     const same = existing.find((a) => a.sha256 === stored.sha256);
     if (same) return { id: same.id, duplicate: true };
@@ -96,7 +98,7 @@ export async function addPostInvoiceAttachment(actor: string, invoiceId: string,
       .values({
         invoiceId,
         filename: stored.filename,
-        mimeType: "application/pdf",
+        mimeType: stored.mimeType,
         sha256: stored.sha256,
         size: stored.size,
       })

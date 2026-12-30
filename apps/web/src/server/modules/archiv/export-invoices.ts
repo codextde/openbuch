@@ -1,4 +1,4 @@
-import { formatExchangeRate } from "@haben/core";
+import { anhangEndung, formatExchangeRate, ohneAnhangEndung } from "@haben/core";
 import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { loadFile } from "../../storage.ts";
@@ -236,7 +236,7 @@ export async function* quoteFiles(year: number, problems: string[]): AsyncGenera
   }
 }
 
-type AttachmentRow = { id: string; ownerNumber: string; filename: string; size: number; sha256: string; createdAt: Date };
+type AttachmentRow = { id: string; ownerNumber: string; filename: string; mimeType: string; size: number; sha256: string; createdAt: Date };
 
 /** Wo die Anhänge einer Belegart im Archiv liegen und wie die Spalte des Belegs in anhaenge.csv heißt */
 type AttachmentArchive = { dir: string; noun: string; of: string };
@@ -282,7 +282,10 @@ async function* attachmentArchive(where: AttachmentArchive, attachments: Attachm
   const rows: CsvValue[][] = [];
   for (const attachment of attachments) {
     const number = attachment.ownerNumber;
-    const path = uniquePath(used, `${where.dir}/${safeName(number, 60)}_${safeName(attachment.filename.replace(/\.pdf$/i, ""), 80, "Anhang")}.pdf`);
+    const path = uniquePath(
+      used,
+      `${where.dir}/${safeName(number, 60)}_${safeName(ohneAnhangEndung(attachment.filename), 80, "Anhang")}${anhangEndung(attachment.mimeType)}`,
+    );
     let bytes: Buffer | null = null;
     try {
       bytes = await loadFile(attachment.sha256);

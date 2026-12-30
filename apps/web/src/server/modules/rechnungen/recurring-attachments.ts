@@ -55,7 +55,7 @@ export const recurringAttachmentFiles = always.files;
 
 export async function listRecurringAttachments(recurringId: string): Promise<(Attachment & { nextOnly: boolean })[]> {
   return db
-    .select({ id: t.id, filename: t.filename, size: t.size, sha256: t.sha256, createdAt: t.createdAt, nextOnly: t.nextOnly })
+    .select({ id: t.id, filename: t.filename, size: t.size, sha256: t.sha256, mimeType: t.mimeType, createdAt: t.createdAt, nextOnly: t.nextOnly })
     .from(t)
     .where(eq(t.recurringId, recurringId))
     .orderBy(asc(t.createdAt), asc(t.id));
