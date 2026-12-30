@@ -17,7 +17,7 @@ OpenBuch ist für Freiberufler, Selbstständige und Kleinunternehmer mit Einnahm
 | [Wiederkehrende Rechnungen](rechnungen-wiederkehrend.md) | nach Vorlage und Termin, auf Wunsch von selbst festgeschrieben und versendet |
 | [Angebote](angebote.md) | mit Varianten und Zahlungsplan, daraus [Auftragsbestätigung](auftragsbestaetigungen.md), [Lieferschein](lieferscheine.md) und Rechnung |
 | [Kundenportal](kundenportal.md) | Belege per Link ansehen, Angebote [annehmen und unterschreiben](kundenportal-angebote.md), Rechnungen mit Stripe, Mollie oder PayPal [bezahlen](kundenportal-bezahlen.md) |
-| [Mahnen](rechnungen-mahnen.md) | Zahlungserinnerung und Mahnungen mit Gebühren und Verzugszinsen |
+| [Mahnen](rechnungen-mahnen.md) | Zahlungserinnerung und Mahnungen mit Gebühren und Verzugszinsen, einzeln oder im [Mahnlauf](rechnungen-mahnen.md#mahnlauf) über alle Kunden |
 | [Kontakte](kontakte.md) | [Verlauf](kontakte-verlauf.md) mit allem, was zwischen euch war, Notizen, Dateien, Kommentare, mehrere [Anschriften und Ansprechpartner](kontakte-ansprechpartner.md), [Kunden ohne Kontakt](kontakte-einmalkunde.md) |
 | [Aufgaben](aufgaben.md) | mit Fälligkeit, Erinnerung und zuständiger Person |
 | [Artikel](artikel.md) und [Zeiteinträge](leistungen.md) | Katalog mit Preisen, Zeiten erfassen und abrechnen |
@@ -95,7 +95,7 @@ Diese Funktionen brauchen einen eigenen Zugang, weil der Anbieter oder das Geset
 | Bankabruf über Enable Banking | Einen [Zugang bei Enable Banking](installation-bankabruf.md#kontoabruf-enable-banking) |
 | Bankabruf und Überweisungen über FinTS | Eine [Produktnummer](installation-fints.md#eigene-nummer) der Deutschen Kreditwirtschaft |
 | Online bezahlen | Ein Konto bei Stripe, Mollie oder PayPal |
-| E-Mails senden | Ein [Postfach](einrichtung-email.md) mit SMTP oder Microsoft 365 |
+| E-Mails senden | Ein [Postfach](einrichtung-email.md) mit SMTP oder ein verbundenes [Google- oder Microsoft-Konto](einrichtung-email-konto.md) |
 | Belege mit KI auslesen | Einen Schlüssel beim Anbieter oder ein [eigenes Modell](installation-ki.md) |
 
 ## Was nicht geht, und warum

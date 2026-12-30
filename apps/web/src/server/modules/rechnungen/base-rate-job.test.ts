@@ -65,6 +65,8 @@ describe.skipIf(!testDatabaseUrl)("Basiszinssatz automatisch (Postgres)", () => 
     const fresh = fakeFetch(csv("2027-01", "1.80"));
     expect(await job.runDueBaseRate("2027-01-02", now + DAY, fresh)).toMatchObject({ updated: true, basisPoints: 180, changed: true });
     expect(await stored()).toMatchObject({ baseRate: 180, baseRateSince: "2027-01", autoBaseRate: true });
+    // Zinsen über den Stichtag brauchen auch den Satz des vorigen Halbjahrs
+    expect((await stored()).baseRates).toEqual({ "2026-07": 127, "2027-01": 180 });
     const audit = await sql`select actor from audit_log where table_name = 'company' order by seq desc limit 1`;
     expect(audit[0]?.actor).toBe("system:basiszins");
 
@@ -98,7 +100,7 @@ describe.skipIf(!testDatabaseUrl)("Basiszinssatz automatisch (Postgres)", () => 
     expect(await stored()).toMatchObject({ baseRateSince: "2026-07", autoBaseRate: true });
 
     await guard.saveCompany("test-user", { ...input, dunning: { ...input.dunning, baseRate: 150 } }, "2026-11-07");
-    expect(await stored()).toMatchObject({ baseRate: 150, baseRateSince: null });
+    expect(await stored()).toMatchObject({ baseRate: 150, baseRateSince: null, baseRates: { "2026-07": 150 } });
   });
 
   it("ohne Angabe bleiben die Tage bis zur Zahlungserinnerung", async () => {

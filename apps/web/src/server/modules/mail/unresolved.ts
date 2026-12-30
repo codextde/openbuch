@@ -1,5 +1,8 @@
 import { MailUnresolvedError } from "./errors.ts";
 
+/** Steht am Ende der Meldung im Protokoll, wenn die E-Mail trotz des Fehlers angekommen sein kann */
+export const MAYBE_ACCEPTED = "Der Mailserver kann die E-Mail trotzdem schon angenommen haben.";
+
 /** Womit nodemailer eine Verbindung ohne Antwort meldet; jede Antwort des Servers trägt einen `responseCode` (RFC 5321, 4.2) */
 const NO_REPLY = new Set(["ETIMEDOUT", "ECONNECTION", "ESOCKET"]);
 /** Fristen von nodemailer, bevor der Server bereit war: Verbindung, Begrüßung und STARTTLS */

@@ -52,7 +52,6 @@
   "api_0006_refresh_tokens",
   "crm_0001_verlauf",
   "crm_0002_benachrichtigungen",
-  "crm_0003_mail_dateien",
   "crm_0004_nacharbeiten",
   "crm_0005_audit_zufall",
   "konten_0001_kontenrahmen_wechsel",
@@ -62,5 +61,9 @@
   "konten_0005_abrufe",
   "konten_0006_qonto",
   "konten_0007_topf_ziel",
-  "zahlungen_0006_nichts_doppelt"
+  "zahlungen_0006_nichts_doppelt",
+  "mahnen_0001_mahnplan",
+  "mahnen_0002_mail",
+  "mahnen_0003_serien",
+  "mahnen_0004_postfach"
 ]

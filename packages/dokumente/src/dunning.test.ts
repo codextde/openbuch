@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { dunningAmounts, parseTextFormatting } from "@haben/core";
+import { dunningAmounts, mahnbetraegeMitSaetzen, parseTextFormatting } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { buildDunningPdf, dunningPdfData } from "./dunning.ts";
 import { sampleBuyer, sampleSeller } from "./samples.ts";
@@ -97,6 +97,20 @@ describe("Mahnung als PDF", () => {
     expect(data.payment).toContain("bis zum 26.10.2026");
     expect(data.payment).toContain("IBAN DE89 3704 0044 0532 0130 00");
     expect(data.qr).toMatch(/^<svg /);
+  });
+
+  it("nennt die Zinsen je Satz, wenn der Basiszinssatz dazwischen gestiegen ist", () => {
+    const saetze = [
+      { ab: "2026-01-01", satz: 1_027 },
+      { ab: "2026-07-01", satz: 1_052 },
+    ];
+    const amounts = mahnbetraegeMitSaetzen({ open: 1_000_000, dueDate: "2026-05-31", date: "2026-07-30", fee: 0, flatFee: false }, saetze);
+    const data = dunningPdfData({ ...doc, amounts });
+    expect(data.rows.slice(1)).toEqual([
+      { label: "Verzugszinsen 10,27 % p. a. vom 01.06.2026 bis 30.06.2026", value: "84,41\u00a0€" },
+      { label: "Verzugszinsen 10,52 % p. a. vom 01.07.2026 bis 30.07.2026", value: "86,47\u00a0€" },
+    ]);
+    expect(data.claimDetails).toMatchObject({ interestRate: "10,27 % / 10,52 %", interest: "170,88\u00a0€" });
   });
 
   it("bietet nach Fristablauf kein Skonto mehr an: voller Betrag und ein Hinweis, wenn die Rechnung Skonto hatte", () => {

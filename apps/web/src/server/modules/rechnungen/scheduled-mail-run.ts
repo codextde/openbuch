@@ -4,8 +4,8 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { errorCause, logFailure, MailError, MailUnresolvedError } from "../mail/index.ts";
+import { geplanteDateien, planeDateien } from "./openbuch/geplante-dateien.ts";
 import { assertMailable, deliverInvoiceMail, deliverQuoteMail, type InvoiceMail, invoiceMailSchema } from "./invoice-mail.ts";
-import { merkeUnterlagen, mitGeplantenUnterlagen } from "./openbuch/mail-unterlagen.ts";
 import { documentColumns, documentOf, DROPPABLE, dropReason, lockOpen, type MailDocument, type SeenMail, settle, UNRESOLVED_NOTE } from "./scheduled-mail.ts";
 
 /* Versand planen und zum Termin senden (#4062). Der Stand je Dokument steht in scheduled-mail.ts. */
@@ -30,7 +30,7 @@ export async function planMail(
   now = new Date(),
 ): Promise<void> {
   const mail = invoiceMailSchema.parse(input);
-  await assertMailable(doc, mail.attachmentIds);
+  await assertMailable(doc, mail);
   const problem = sendTimeProblem(date, hour, now) ?? (await dropReason(doc));
   if (problem) throw new MailError(problem);
   const values = {
@@ -49,14 +49,11 @@ export async function planMail(
     // Zwei gleichzeitige Klicks legen so nacheinander an und ändern, statt am eindeutigen Index zu scheitern
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`haben:scheduled-mail:${doc.id}`}, 0))`);
     const open = await lockOpen(tx, doc, seen);
-    if (open) await tx.update(mails).set(values).where(eq(mails.id, open.id));
-    const [neu] = open
-      ? [open]
-      : await tx
-          .insert(mails)
-          .values({ ...values, ...documentColumns(doc) })
-          .returning({ id: mails.id });
-    await merkeUnterlagen(tx, neu!.id);
+    const neu = { ...values, ...documentColumns(doc) };
+    const [row] = open
+      ? await tx.update(mails).set(values).where(eq(mails.id, open.id)).returning({ id: mails.id })
+      : await tx.insert(mails).values(neu).returning({ id: mails.id });
+    await planeDateien(tx, row!.id, mail);
   });
 }
 
@@ -98,10 +95,11 @@ async function deliver(row: typeof mails.$inferSelect): Promise<Outcome> {
     copyToMe: row.copyToMe,
     ansprechpartnerCopy: row.contactPersonCopy,
     attachmentIds: row.attachmentIds,
+    ...(await geplanteDateien(row.id)),
   };
   try {
     const send = doc.kind === "rechnung" ? deliverInvoiceMail : deliverQuoteMail;
-    const { ok, error, unresolved } = await mitGeplantenUnterlagen(row.id, () => send(SCHEDULED_MAIL_ACTOR, doc.id, mail));
+    const { ok, error, unresolved } = await send(SCHEDULED_MAIL_ACTOR, doc.id, mail);
     if (unresolved) return { status: "unresolved", note: UNRESOLVED_NOTE };
     return ok ? { status: "sent", note: null } : { status: "failed", note: error || "Der Mailserver hat die E-Mail nicht angenommen." };
   } catch (error) {

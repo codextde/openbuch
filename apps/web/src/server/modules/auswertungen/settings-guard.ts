@@ -3,6 +3,8 @@ import {
   ibanProblem,
   isKapitalgesellschaft,
   gewinnermittlungImJahr,
+  lastBaseRateChange,
+  mitGemerktemSatz,
   rechtsformBuchungsgleich,
   regelbesteuerungAbNach,
   kalenderjahrZeitraum,
@@ -188,15 +190,20 @@ export function lockedChange(
  */
 /**
  * Mahnwesen: Ohne Angabe bleiben der Haken für den Abruf des Basiszinssatzes und die Tage bis zur Zahlungserinnerung, wie sie
- * waren. Wer den Satz von Hand ändert, hebt die Bestätigung durch die Bundesbank auf; der nächste Abruf prüft neu.
+ * waren. Wer den Satz von Hand ändert, hebt die Bestätigung durch die Bundesbank auf; der nächste Abruf prüft neu. Der eingetragene
+ * Satz gilt für das laufende Halbjahr `ab` (basiszins.ts in @haben/core); bei der Übernahme aus einer anderen Instanz ist es null.
  */
-function keptDunningState(current: Company, input: CompanyInput): Company["dunning"] {
+function keptDunningState(current: Company, input: CompanyInput, ab: string | null): Company["dunning"] {
+  const { baseRate } = input.dunning;
+  const gemerkt =
+    ab && baseRate !== null && baseRate !== current.dunning.baseRate ? mitGemerktemSatz(current.dunning, ab, baseRate) : current.dunning.baseRates;
   const reminderAfterDays = input.dunning.reminderAfterDays ?? current.dunning.reminderAfterDays;
   return {
     ...input.dunning,
     ...(reminderAfterDays === undefined ? {} : { reminderAfterDays }),
     autoBaseRate: input.dunning.autoBaseRate ?? current.dunning.autoBaseRate ?? false,
-    baseRateSince: input.dunning.baseRate === current.dunning.baseRate ? (current.dunning.baseRateSince ?? null) : null,
+    baseRateSince: baseRate === current.dunning.baseRate ? (current.dunning.baseRateSince ?? null) : null,
+    ...(gemerkt ? { baseRates: gemerkt } : {}),
   };
 }
 
@@ -248,7 +255,7 @@ export async function saveCompanyIn(
       ...input,
       wirtschaftsjahrBeginn: wirtschaftsjahrBeginnNach(current!, input),
       regelbesteuerungAb,
-      dunning: keptDunningState(current!, input),
+      dunning: keptDunningState(current!, input, altbestand ? null : lastBaseRateChange(today)),
       ...(bewusst ? { companySavedAt: sql`clock_timestamp()` } : {}),
       updatedAt: new Date(),
     })

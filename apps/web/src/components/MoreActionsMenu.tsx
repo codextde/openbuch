@@ -234,7 +234,7 @@ export function MoreActionsMenu({
 export function MenuPunkte({ items, schliessen }: { items: ActionMenuItem[]; schliessen: () => void }) {
   return items.map((item, index) => [
     item.trenner && index > 0 && <hr key={`${item.key}-trenner`} className="split-menu-trenner" />,
-    item.href ? (
+    item.href && !item.disabled ? (
       item.newTab ? (
         <NewTabLink key={item.key} href={item.href} role="menuitem" tabIndex={-1} aria-describedby={item.beschreibung} onClick={schliessen}>
           {item.icon && <Icon name={item.icon} size={16} />}

@@ -17,7 +17,7 @@ import { insertDocumentIn, type UploadOptions } from "../beleg-anlegen.ts";
 import { deliverSoon } from "../../ablage/index.ts";
 import { nachAnlegen } from "../documents.ts";
 import { seitenAlsPdf } from "./seiten-prozess.ts";
-import type { Auftragsquelle } from "./seiten-worker.ts";
+import type { Auftragsquelle } from "../../../seiten-schlange.ts";
 import { originaleKopieren } from "./weitere-dateien.ts";
 
 /*

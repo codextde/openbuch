@@ -50,6 +50,7 @@ const eingaben = (recurring: Vorlage) => ({
   lines: recurring.lines.map((l) => ({ ...l, detail: l.detail ?? "", unit: l.unit as UnitLabel, taxRate: l.taxRate as 1900 | 700 | 0 })),
   recurrence: recurring.recurrence,
   nextDate: recurring.nextDate,
+  anchorDay: recurring.anchorDay,
   endDate: recurring.endDate,
   servicePeriod: recurring.servicePeriod as ServicePeriodMode,
   mode: recurring.mode,
@@ -64,6 +65,8 @@ function RecurringDetailPage() {
   const {
     recurring,
     extras,
+    mail,
+    mailVorlagen,
     vorgaben,
     attachments,
     gespeicherterKunde,
@@ -137,7 +140,7 @@ function RecurringDetailPage() {
       <RecurringForm
         // Mit Millisekunden: String(Date) endet bei der Sekunde, zwei Aktionen in derselben Sekunde ließen das Formular stehen
         key={recurring.updatedAt.toISOString()}
-        initial={{ ...eingaben(recurring), extras }}
+        initial={{ ...eingaben(recurring), extras, mail }}
         gespeicherterKunde={gespeicherterKunde}
         contacts={contacts}
         contactPersons={contactPersons}
@@ -149,6 +152,7 @@ function RecurringDetailPage() {
         kleinunternehmer={defaults.kleinunternehmer}
         ossWechsel={defaults.ossWechsel}
         vorgaben={vorgaben}
+        mailVorlagen={mailVorlagen}
         busy={busy}
         run={run}
         preview={preview}

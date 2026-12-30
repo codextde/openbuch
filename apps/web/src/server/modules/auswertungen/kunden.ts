@@ -13,10 +13,10 @@ import {
   type RechnungsDauer,
   type Zeitraum,
 } from "@haben/core";
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { OHNE_KONTAKT, type KundenZahl } from "../../../lib/kunden-auswahl.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
-import { invoiceLosses, invoicePaymentDates, listInvoices, ratenplaeneFor } from "../rechnungen/index.ts";
+import { dunningsFor, invoiceLosses, invoicePaymentDates, listInvoices, ratenplaeneFor } from "../rechnungen/index.ts";
 
 /*
  * Auswertungen › Kunden (#1384, #3181): Rangliste nach Umsatz mit Status, Abhängigkeit von den größten Kunden und
@@ -101,10 +101,7 @@ async function grundlage(zeitraum: Zeitraum, heute: string, q: Db | Tx): Promise
   const imZeitraum = (z: Zeitraum) => festgeschrieben.filter((i) => i.issueDate >= z.von && i.issueDate <= z.bis);
   const aktuell = imZeitraum(zeitraum);
   const rechnungsIds = aktuell.filter((i) => i.kind === "rechnung").map((i) => i.id);
-  const mahnzeilen =
-    rechnungsIds.length > 0
-      ? await q.select({ invoiceId: schema.dunnings.invoiceId }).from(schema.dunnings).where(inArray(schema.dunnings.invoiceId, rechnungsIds))
-      : [];
+  const mahnzeilen = rechnungsIds.length > 0 ? (await dunningsFor(rechnungsIds, q)).filter((m) => !m.withdrawnAt && !m.nieGesendet) : [];
   const mahnungen = new Map<string, number>();
   for (const { invoiceId } of mahnzeilen) mahnungen.set(invoiceId, (mahnungen.get(invoiceId) ?? 0) + 1);
   return {

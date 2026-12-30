@@ -209,8 +209,8 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `openbuch_aufgaben`, `openbuch_aufgaben_verworfen` | [Aufgaben](aufgaben.md): Titel, Notiz, Fälligkeit, Erinnerung, zuständige Person, Kontakt oder Dokument; abgelehnte Vorschläge zum Nachfassen | löschbar, Audit, TRUNCATE gesperrt |
 | `openbuch_kommentare` | Interne Kommentare zu Dokument, Beleg, Aufgabe oder Unterlage mit Autor und Zeit | löschbar, Audit (im Jahresarchiv ohne Text), TRUNCATE gesperrt |
 | `openbuch_tag_links` | Tags an Dokumenten, Notizen, Aufgaben und Unterlagen | Audit, TRUNCATE gesperrt |
-| `openbuch_mail_dateien` | Jede Datei, die mit einer E-Mail hinausging: Name, Größe, SHA-256 und ob sie vom Dokument, aus den Unterlagen oder nur für diese E-Mail kam | nur anhängen, Audit |
-| `openbuch_geplante_unterlagen` | Unterlagen, die mit einem geplanten Versand mitgehen | löschbar, Audit, TRUNCATE gesperrt |
+| `openbuch_mail_contents`, `openbuch_mail_content_files` | [Gesendete E-Mails](versand-dateien.md#gesendete-e-mails-ansehen): Text und jede Datei mit Name, Größe, SHA-256 und ob sie vom Dokument, aus den Unterlagen oder nur für diese E-Mail kam | nicht änderbar, erst nach sechs Jahren löschbar, Audit |
+| `openbuch_mail_files` | Anhänge der E-Mail-Vorlagen und im Versandformular hochgeladene Dateien; Dateien und Unterlagen eines geplanten Versands stehen in `scheduled_mails.openbuch_files` | löschbar, Audit, TRUNCATE gesperrt |
 | `openbuch_benachrichtigungen`, `openbuch_benachrichtigung_wahl` | Vorgemerkte und gelesene [Benachrichtigungen](benachrichtigungen.md) je Person; ihre Wahl der Wege, Takt und Ruhezeit | nach 90 Tagen gelöscht, kein Audit |
 | `openbuch_benachrichtigung_umsaetze`, `openbuch_benachrichtigung_kontostand` | Umsätze, die der Lauf schon angesehen hat; Konten, deren niedriger Stand je Person gemeldet ist | nach 30 Tagen bzw. mit der Erholung gelöscht, kein Audit |
 | `openbuch_push_schluessel`, `openbuch_push_abos` | Schlüsselpaar der Instanz für Mitteilungen und die Geräte je Person, Adresse und Schlüssel verschlüsselt | mit dem Gerät gelöscht, kein Audit |

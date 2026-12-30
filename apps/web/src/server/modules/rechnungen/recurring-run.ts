@@ -5,7 +5,8 @@ import { isUniqueViolation, reportInternalError, userMessage } from "../../error
 import { MailError } from "../mail/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { finalizeInvoice } from "./invoice-finalize.ts";
-import { sendInvoiceMailWithTemplate } from "./invoice-mail.ts";
+import { sendeSerienrechnung } from "./openbuch/serien-mail.ts";
+import { serienmails } from "./openbuch/serien-mail-ablage.ts";
 import { anhaengeDer, createRecurringDraft, terminAngelegt } from "./recurring-attachments.ts";
 import { RecurringChanged } from "./recurring-error.ts";
 import { passtAufEineRechnung, type Teil, zusammenSchluessel } from "./recurring-merge.ts";
@@ -36,7 +37,7 @@ interface Lauf {
 }
 
 interface Faellig {
-  vorlage: RecurringInvoice;
+  vorlage: Teil["vorlage"];
   plan: ReturnType<typeof planRecurringRun>;
   rechnungAm: Awaited<ReturnType<typeof rechnungenZurVorlage>>;
 }
@@ -143,7 +144,7 @@ async function anlegen(teile: Teil[], date: string, lauf: Lauf): Promise<void> {
     return;
   }
   try {
-    const sent = await sendInvoiceMailWithTemplate(RECURRING_ACTOR, id, true);
+    const sent = await sendeSerienrechnung(RECURRING_ACTOR, id, vorlagen[0]!.mail ?? null);
     if (sent.ok) lauf.result.mailed++;
     else throw new MailError(sent.error ?? "unbekannter Fehler");
   } catch (error) {
@@ -190,7 +191,8 @@ async function faellige(lauf: Lauf): Promise<Faellig[]> {
     .where(and(eq(r.active, true), lte(r.nextDate, lauf.today)))
     .orderBy(asc(r.nextDate), asc(r.name), asc(r.id));
   const faellig: Faellig[] = [];
-  for (const vorlage of due.filter((v) => !lauf.erledigt.has(v.id))) {
+  const mails = await serienmails(due.map((v) => v.id));
+  for (const vorlage of due.filter((v) => !lauf.erledigt.has(v.id)).map((v) => ({ ...v, mail: mails.get(v.id) ?? null }))) {
     try {
       const company = await loadCompany();
       const plan = planRecurringRun(vorlage, lauf.today, company.bundesland);
