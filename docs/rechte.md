@@ -36,7 +36,7 @@ Je Bereich wählst du **Kein Zugriff**, **Ansehen** oder **Bearbeiten**. Was sic
 | Belege buchen | Belege buchen, stornieren und verrechnen, Dauerbelege |
 | Bank | Umsätze abrufen und zuordnen |
 | Kasse | Einnahmen und Ausgaben, Kassensturz |
-| Überweisungen und Lastschriften | Zahlungsdateien für die Bank erstellen |
+| Überweisungen und Lastschriften | [Zahlungen](ueberweisungen.md) vorbereiten, Dateien für die Bank erstellen und, wenn es eingeschaltet ist, [an die Bank senden und freigeben](ueberweisungen-senden.md) |
 | Anlagen und Fahrtenbuch | Anlagen, Abschreibungen, Fahrten und Darlehen |
 | Buchhaltung und Auswertungen | Freie Buchungen, Planung, Jahresabschluss |
 | Steuern vorbereiten | Umsatzsteuer, Jahreserklärungen, Finanzamt und Fristen |
@@ -51,11 +51,11 @@ Seiten ohne Recht stehen nicht im Menü und öffnen sich nicht; die Schnellsuche
 
 ## Lohn in anderen Bereichen
 
-Was jemand verdient, sieht nur, wer das Recht **Lohn** hat. Ohne es fehlt in Buchungen, Kontenblättern, Suche und Exporten der Name, etwa „Lohn Mai 2026“ statt „Lohn Mai 2026 · Jan Muster“; der Betrag der Buchung bleibt sichtbar. Das Jahresarchiv enthält dann keine Lohntabellen, und im Änderungsprotokoll darin fehlen die Zeilen dazu. Angaben zu Zugängen, Einladungen und die Steuernummer des Inhabers stehen nur im Archiv, das ein Inhaber herunterlädt, ebenso die Hashes und der [Prüfwert](exporte-inhalt-buchungen.md) des Änderungsprotokolls. Das gilt auch für die Steuerberatung.
+Was jemand verdient, sieht nur, wer das Recht **Lohn** hat. Ohne es fehlt in Buchungen, Kontenblättern, Suche und Exporten der Name, etwa „Lohn Mai 2026“ statt „Lohn Mai 2026 · Jan Muster“; der Betrag der Buchung bleibt sichtbar. Das Jahresarchiv enthält dann keine Lohntabellen, und im Änderungsprotokoll darin fehlen die Zeilen dazu. Angaben zu Zugängen, Einladungen und die Steuernummer des Inhabers stehen nur im Archiv, das ein Inhaber herunterlädt, ebenso die Hashes und der [Prüfwert](exporte-inhalt-buchungen.md) des Änderungsprotokolls. Das gilt auch für die Steuerberatung. Unter **Überweisungen** fehlen Löhne ohne dieses Recht ganz, auch in Aufträgen an die Bank.
 
 > Bankumsätze zeigen, was die Bank geliefert hat. Steht ein Name im Verwendungszweck einer Gehaltsüberweisung, sieht ihn jeder mit dem Recht „Bank“.
 
-**Nur für Inhaber** bleiben Bankkonten und Bankverbindungen samt IBAN und Zahlungslink auf den Rechnungen, eigene Layouts und Briefpapier als Datei, die persönlichen Steuerdaten, Beschlussvorlagen, das Kalenderabo der Fristen, die Anbieter für [Online-Zahlungen](kundenportal-bezahlen.md), das ELSTER-Zertifikat, der Mailversand, Schnittstellen und Tokens, Import, Backup und Betrieb, Ausschüttungen und andere Inhaber. In Belegtexte, Fußzeile, Zahlungsbedingungen und Textbausteine trägt sonst niemand eine IBAN ein, die ein Inhaber nicht schon hinterlegt hat.
+**Nur für Inhaber** bleiben Bankkonten und Bankverbindungen samt IBAN und Zahlungslink auf den Rechnungen, eigene Layouts und Briefpapier als Datei, die persönlichen Steuerdaten, Beschlussvorlagen, das Kalenderabo der Fristen, der Schalter für das [Senden an die Bank](ueberweisungen-senden.md) mit seiner Grenze, der Zahlungsweg der Steuern und die Sperrliste, die Anbieter für [Online-Zahlungen](kundenportal-bezahlen.md), das ELSTER-Zertifikat, der Mailversand, Schnittstellen und Tokens, Import, Backup und Betrieb, Ausschüttungen und andere Inhaber. In Belegtexte, Fußzeile, Zahlungsbedingungen und Textbausteine trägt sonst niemand eine IBAN ein, die ein Inhaber nicht schon hinterlegt hat.
 
 ## Steuerberatung
 

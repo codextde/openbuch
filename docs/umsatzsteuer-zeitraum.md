@@ -78,8 +78,22 @@ Ein Jahr ohne eigene Einstellung übernimmt die des Vorjahres. Die Einstellung b
 
 Normalerweise wechselt der Zeitraum zum Jahreswechsel. Mitten im Jahr wechselst du nur, wenn das Finanzamt es festlegt, und nur zu Beginn eines Quartals; ein Quartal lässt sich nicht teilen.
 
-Passt eine gesendete Voranmeldung nicht zum neuen Zeitraum, lehnt Haben die Einstellung ab und nennt die Zeiträume; wähle den Wechsel dann ab einem späteren Quartal. Dasselbe gilt, solange eine solche Voranmeldung gesendet wird oder [unklar](elster-fehler.md#unklare-übermittlung-klären) ist, ob sie angekommen ist; warte dann das Ergebnis ab oder kläre sie.
+Passt eine gesendete Voranmeldung nicht zum neuen Zeitraum, fragt Haben nach und nennt die Zeiträume. Hat das Finanzamt den Wechsel erst für später festgelegt, brich ab und wähle ihn ab diesem Quartal; war der Zeitraum falsch, [ersetzt](#falscher-zeitraum-gesendet) du sie.
+
+Solange eine solche Voranmeldung gesendet wird oder [unklar](elster-fehler.md#unklare-übermittlung-klären) ist, ob sie angekommen ist, lehnt Haben den Wechsel ab; warte dann das Ergebnis ab oder kläre sie.
 
 Eine berichtigte Anmeldung zu einer gesendeten geht immer. Entwürfe, die nicht mehr zum Zeitraum passen, bleiben stehen, lassen sich aber nicht mehr senden. Jede Änderung steht im Änderungsprotokoll.
 
 Die [Umsatzsteuererklärung](jahreserklaerung-umsatzsteuer.md#umsatzsteuererklärung) nimmt den ersten Eintrag eines Jahres als Beginn der Tätigkeit, wenn kein früheres Jahr einen hat; sonst als Wechsel.
+
+## Falscher Zeitraum gesendet
+
+Du hast das Quartal gemeldet, das Finanzamt will aber Monate, oder umgekehrt:
+
+1. Stelle auf der Seite der Voranmeldung unter **Fristen und Zeitraum ändern** den richtigen Zeitraum ein. OpenBuch nennt die gesendeten Voranmeldungen, die nicht dazu passen; bestätige mit **Zeitraum ändern und ersetzen**.
+2. Sende die Voranmeldungen für den richtigen Zeitraum.
+3. Schreib deinem Finanzamt, etwa über [Nachricht an das Finanzamt](finanzamt.md), dass sie die falschen ersetzen. Eine Stornierung gibt es für Voranmeldungen in ELSTER nicht.
+
+Die ersetzten Voranmeldungen bleiben unverändert gespeichert und heißen im Verlauf „(ersetzt)“. Sie zählen aber nicht mehr als abgegeben, nicht zum Vorauszahlungssoll und nicht als offener Posten.
+
+Zahlungen mit Bezug auf sie rechnet OpenBuch auf die Voranmeldungen an, die in ihren Zeitraum fallen, die früheste zuerst. Stellst du den Zeitraum wieder zurück, gelten sie wieder.

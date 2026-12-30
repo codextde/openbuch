@@ -1,4 +1,5 @@
 import { type BankAccount, type BankAnswer, type BankingInformation, type ClientResponse, FinTSClient, FinTSConfig } from "lib-fints";
+import "./austausch.ts";
 import type { Auszug } from "./camt-berichte.ts";
 import { formatMerken, lesefehlerFormat, type UmsatzFormat, umsatzFormat } from "./lesefehler.ts";
 import { ohneAbgelehntenMedienabruf } from "./medienabruf.ts";
@@ -173,7 +174,7 @@ function pinZeichen(zeichen: string): string {
  * Text der Bank ohne die PIN dieses Zugangs: Manche wiederholt bei einer Ablehnung, was ihr gesendet wurde, und die Meldung
  * steht unverschlüsselt in der Verbindung, im Abrufprotokoll und im Audit-Log.
  */
-function ohnePin(client: FinTSClient, text: string): string {
+export function ohnePin(client: FinTSClient, text: string): string {
   const { pin } = client.config;
   return pin ? text.replace(new RegExp([...pin].map(pinZeichen).join(""), "gi"), "[entfernt]") : text;
 }
@@ -182,7 +183,7 @@ function ohnePin(client: FinTSClient, text: string): string {
 const URSACHEN_TIEFE = 3;
 
 /** Ursache eines Fehlers als Kopie ohne die PIN, denn das Log schreibt Meldung und Stack mit; Name und Code bleiben */
-function ursacheOhnePin(client: FinTSClient, ursache: unknown, tiefe = 1): unknown {
+export function ursacheOhnePin(client: FinTSClient, ursache: unknown, tiefe = 1): unknown {
   if (ursache === undefined || tiefe > URSACHEN_TIEFE) return undefined;
   if (!(ursache instanceof Error)) return ohnePin(client, String(ursache));
   const kopie = new Error(ohnePin(client, ursache.message), { cause: ursacheOhnePin(client, ursache.cause, tiefe + 1) });
@@ -208,7 +209,8 @@ function fehlerWerfen(client: FinTSClient, response: ClientResponse, konto?: Ban
   );
 }
 
-function antwort<T>(client: FinTSClient, response: ClientResponse, wert: () => T): FintsAntwort<T> {
+/** Antwort der Bank auf einen Auftrag; wirft, wenn der Austausch selbst scheitert */
+export function antwort<T>(client: FinTSClient, response: ClientResponse, wert: () => T): FintsAntwort<T> {
   fehlerWerfen(client, response);
   if (response.requiresTan) {
     const entkoppelt = (client.config.selectedTanMethod?.isDecoupled ?? false) && response.bankAnswers.some((a) => FREIGABE_IN_DER_APP.has(a.code));
@@ -246,7 +248,7 @@ export type FintsAuszug = Auszug & { format?: UmsatzFormat };
  * Tag als Mitternacht UTC: lib-fints schreibt ihn in HKKAZ und HKCAZ mit toISOString (dataElements/Dat.js). Als lokale
  * Mitternacht stand bei einem Server in deutscher Zeit der Vortag im Auftrag.
  */
-function datum(tag: string): Date {
+export function datum(tag: string): Date {
   const [jahr, monat, t] = tag.split("-").map(Number);
   return new Date(Date.UTC(jahr!, monat! - 1, t));
 }
@@ -287,7 +289,7 @@ export function fintsTanVerfahren(info: BankingInformation): FintsVerfahren[] {
     }));
 }
 
-/** Konten in Euro mit IBAN, für die die Bank Umsätze herausgibt; Kreditkarten und Depots ohne IBAN fallen heraus */
+/** Konten in Euro mit IBAN, für die die Bank Umsätze herausgibt; Karten ohne IBAN nennt fintsKarten (karte.ts), Depots fallen heraus */
 export function fintsKonten(client: FinTSClient): { abrufbar: BankAccount[]; fremdwaehrung: string[]; ohneIban: number } {
   const alle = client.config.bankingInformation.upd?.bankAccounts ?? [];
   const mitIban = alle.filter((k) => k.iban && client.canGetAccountStatements(k));

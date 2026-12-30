@@ -5,10 +5,11 @@ import {
   type GeltendeIban,
   geltendeIban,
   type IbanEntscheidung,
-  isEwrIban,
   isValidIban,
   type KontaktBankverbindung,
   parseSkontoTerms,
+  type SepaAddress,
+  sepaZielProblem,
   skontoOffer,
   type Cents,
   type SepaTransaction,
@@ -20,9 +21,11 @@ import { documentNotCancelled } from "../../db/document-cancelled.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { sepaAbgaben } from "../../db/openbuch/lohn-zahlungen.ts";
-import { lockContacts } from "../stammdaten/index.ts";
+import { ueberweisungPosten } from "../../db/openbuch/zahlungen.ts";
+import { lockContacts, loadCompany } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
-import { auftraggeber, newId, schreibeUeberweisungsdatei } from "./sepa-datei.ts";
+import { type Belegauswahl, type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/belegzahlung.ts";
+import { auftraggeber, firmenanschrift, newId, schreibeUeberweisungsdatei } from "./sepa-datei.ts";
 import { documentPayments } from "./settled-amounts.ts";
 import { documentPayees, ibanDecisions, ibanQuellen, type DocumentPayee } from "./document-payees.ts";
 import { documentsMitEntnahme } from "../umsatzsteuer/index.ts";
@@ -78,6 +81,7 @@ function entscheidungsHinweis({ entschieden, entfallen, herkunft }: GeltendeIban
 function payeeAccount(
   payee: DocumentPayee | undefined,
   decisions: IbanEntscheidung[],
+  anschrift?: SepaAddress,
 ): Pick<TransferCandidate, "iban" | "ibanSource" | "problem" | "warning" | "ibanDecisionNeeded" | "problemImKontakt"> & { konto?: KontaktBankverbindung } {
   const quellen = ibanQuellen(payee);
   const geltend = geltendeIban(quellen, decisions);
@@ -93,11 +97,7 @@ function payeeAccount(
   const konto = ibanSource === "kontakt" ? payee?.bankverbindungen.find((b) => compactIban(b.iban) === iban) : undefined;
   const problem = !isValidIban(iban)
     ? `IBAN ${iban} ist ungültig (${ibanSource === "kontakt" ? "Kontakt" : "E-Rechnung"})`
-    : !isEwrIban(iban)
-      ? `IBAN ${iban} liegt außerhalb des EWR: bitte direkt im Online-Banking überweisen`
-      : konto?.ausZahlung
-        ? "Die IBAN stammt aus einem Zahlungseingang und ist nicht geprüft: im Kontakt bei der Bankverbindung „Ändern“ wählen, prüfen und speichern"
-        : null;
+    : (sepaZielProblem({ iban, bic: konto?.bic }, anschrift) ?? (konto?.ausZahlung ? IBAN_UNGEPRUEFT : null));
   return {
     iban,
     ibanSource,
@@ -134,19 +134,20 @@ export async function transferCandidates(ids?: string[]): Promise<TransferCandid
       ),
     );
   const found = documents.map((d) => d.id);
-  const [paid, payees, transfers, decisions, entnahme] = await Promise.all([
+  const [paid, payees, transfers, decisions, entnahme, company] = await Promise.all([
     documentPayments(found),
     documentPayees(found),
     transfersByDocument(found),
     ibanDecisions(found),
     documentsMitEntnahme(found),
+    loadCompany(),
   ]);
   return documents
     .map((doc) => {
       const paidSoFar = paid.get(doc.id) ?? 0;
       const open = -documentOpen(doc.gross, paidSoFar);
       const payee = payees.get(doc.id);
-      const { konto, ...account } = payeeAccount(payee, decisions.get(doc.id) ?? []);
+      const { konto, ...account } = payeeAccount(payee, decisions.get(doc.id) ?? [], firmenanschrift(company));
       const problem =
         doc.currency !== "EUR"
           ? `Rechnung in ${doc.currency}: SEPA überweist nur Euro`
@@ -241,7 +242,7 @@ export function ueberweisung(c: TransferCandidate, skonto: { percent: number; am
  * Sperrt die Belege, dann ihre Kontakte (die Reihenfolge wie beim Storno) und prüft, dass jede Überweisung noch dorthin geht: Wer eine Bankverbindung deaktiviert oder
  * löscht, während die Datei entsteht, soll sich darauf verlassen können (#915).
  */
-async function assertZieleGelten(tx: Tx, geplant: { documentId: string; supplierName: string; transaction: SepaTransaction }[]): Promise<void> {
+export async function assertZieleGelten(tx: Tx, geplant: readonly GeplanteBelegzahlung[]): Promise<void> {
   const { documents } = schema;
   const ids = geplant.map((p) => p.documentId);
   const belege = await tx
@@ -259,15 +260,11 @@ async function assertZieleGelten(tx: Tx, geplant: { documentId: string; supplier
   if (anders) throw new BankError(`${anders.supplierName}: Die Bankverbindung hat sich gerade geändert. Lade die Seite neu.`);
 }
 
-/**
- * Erzeugt die pain.001-Datei für die gewählten Belege und hält sie fest (sepa_transfers, sepa_transfer_items). Gebucht
- * wird nichts: Die Belege bleiben offen, bis der Bankabgleich die Abbuchung zuordnet; die EndToEndId hilft ihm dabei.
- */
-export async function createSepaTransfer(actor: string, input: SepaTransferInput, now = new Date()): Promise<{ id: string; filename: string }> {
-  const auftrag = await auftraggeber(input.bankAccountId, input.executionDate, now);
-  const candidates = new Map((await transferCandidates()).map((c) => [c.documentId, c]));
+/** Die Überweisungen zu den gewählten Belegen oder warum es nicht geht */
+export async function belegzahlungenPlanen(items: readonly Belegauswahl[], executionDate: string): Promise<GeplanteBelegzahlung[]> {
+  const candidates = new Map((await transferCandidates(items.map((i) => i.documentId))).map((c) => [c.documentId, c]));
   const problems: string[] = [];
-  const planned = input.items.flatMap((item) => {
+  const planned = items.flatMap((item) => {
     const c = candidates.get(item.documentId);
     if (!c) {
       problems.push("Ein gewählter Beleg ist nicht mehr offen.");
@@ -277,43 +274,70 @@ export async function createSepaTransfer(actor: string, input: SepaTransferInput
       problems.push(`${c.supplierName || "Beleg"}: ${c.problem}`);
       return [];
     }
-    if (compactIban(item.iban) !== c.iban) {
+    // planen() vergleicht schon mit der angezeigten IBAN
+    if (item.iban !== undefined && compactIban(item.iban) !== c.iban) {
       problems.push(`${c.supplierName || "Beleg"}: Die Bankverbindung hat sich geändert, seit du die Liste geöffnet hast. Lade die Seite neu und prüfe sie.`);
       return [];
     }
-    const offer = item.skonto && c.documentDate ? skontoOffer(c.skontoTerms, c.documentDate, input.executionDate, c.open) : null;
+    if (item.betrag !== undefined && (item.betrag < 1 || item.betrag > c.open)) {
+      problems.push(`${c.supplierName || "Beleg"}: offen sind nur noch ${formatDecimal(c.open)} €.`);
+      return [];
+    }
+    const offer = item.skonto && c.documentDate ? skontoOffer(c.skontoTerms, c.documentDate, item.ausfuehrung ?? executionDate, c.open) : null;
     if (item.skonto && !offer) problems.push(`${c.supplierName || "Beleg"}: Skonto ist zum Ausführungsdatum nicht mehr möglich`);
     const skonto = offer ? { percent: offer.term.percent, amount: offer.amount } : null;
     const transaction: SepaTransaction = {
       endToEndId: newId(),
       creditor: { name: c.empfaenger, iban: c.iban, ...(c.bic ? { bic: c.bic } : {}) },
       ...ueberweisung(c, skonto),
+      ...(item.betrag !== undefined && !skonto && { amount: item.betrag }),
+      ...(item.zweck && { remittance: item.zweck }),
+      ...(item.ausfuehrung && { executionDate: item.ausfuehrung }),
     };
     return [{ documentId: c.documentId, supplierName: c.supplierName, skonto: skonto?.amount ?? 0, transaction }];
   });
   if (problems.length > 0) throw new BankError(problems.join(" "));
+  return planned;
+}
 
+/** Hält je Beleg seine Überweisung fest */
+export async function belegpositionenSpeichern(tx: Tx, transferId: string, planned: readonly GeplanteBelegzahlung[]): Promise<void> {
+  await tx.insert(schema.sepaTransferItems).values(
+    planned.map((p) => ({
+      transferId,
+      documentId: p.documentId,
+      endToEndId: p.transaction.endToEndId,
+      amount: p.transaction.amount,
+      skonto: p.skonto,
+      creditorName: p.transaction.creditor.name,
+      creditorIban: p.transaction.creditor.iban,
+      remittance: p.transaction.remittance,
+    })),
+  );
+}
+
+/**
+ * Erzeugt die pain.001-Datei für die gewählten Belege und hält sie fest (sepa_transfers, sepa_transfer_items). Gebucht
+ * wird nichts: Die Belege bleiben offen, bis der Bankabgleich die Abbuchung zuordnet; die EndToEndId hilft ihm dabei.
+ */
+export async function createSepaTransfer(actor: string, input: SepaTransferInput, now = new Date()): Promise<{ id: string; filename: string }> {
+  const auftrag = await auftraggeber(input.bankAccountId, input.executionDate, now);
+  const planned = await belegzahlungenPlanen(input.items, input.executionDate);
   return schreibeUeberweisungsdatei(
     actor,
     auftrag,
     planned.map((p) => p.transaction),
     now,
-    (tx, transferId) =>
-      tx.insert(schema.sepaTransferItems).values(
-        planned.map((p) => ({
-          transferId,
-          documentId: p.documentId,
-          endToEndId: p.transaction.endToEndId,
-          amount: p.transaction.amount,
-          skonto: p.skonto,
-          creditorName: p.transaction.creditor.name,
-          creditorIban: p.transaction.creditor.iban,
-          remittance: p.transaction.remittance,
-        })),
-      ),
+    (tx, transferId) => belegpositionenSpeichern(tx, transferId, planned),
     (tx) => assertZieleGelten(tx, planned),
   );
 }
+
+/**
+ * An die Bank gesendet (modules/zahlungen/auftrag-anlegen.ts): Die Datei noch einmal hochzuladen, überwiese doppelt. Mit
+ * Tabellennamen, weil Drizzle sie in einer Abfrage ohne Join weglässt
+ */
+const alsAuftrag = sql<boolean>`exists (select 1 from openbuch_zahlungsauftraege a where a.transfer_id = sepa_transfers.id)`;
 
 /** Erzeugte Dateien, neueste zuerst */
 export async function listSepaTransfers(limit = 50) {
@@ -331,17 +355,18 @@ export async function listSepaTransfers(limit = 50) {
     })
     .from(schema.sepaTransfers)
     .innerJoin(schema.bankAccounts, eq(schema.bankAccounts.id, schema.sepaTransfers.bankAccountId))
+    .where(sql`not ${alsAuftrag}`)
     .orderBy(desc(schema.sepaTransfers.createdAt))
     .limit(limit);
 }
 
 /** Die Datei zum erneuten Herunterladen */
-export async function sepaTransferFile(id: string): Promise<{ xml: string; filename: string } | null> {
+export async function sepaTransferFile(id: string): Promise<{ xml: string; filename: string; gesendet: boolean } | null> {
   const [row] = await db
-    .select({ xml: schema.sepaTransfers.xml, messageId: schema.sepaTransfers.messageId })
+    .select({ xml: schema.sepaTransfers.xml, messageId: schema.sepaTransfers.messageId, gesendet: alsAuftrag })
     .from(schema.sepaTransfers)
     .where(eq(schema.sepaTransfers.id, id));
-  return row ? { xml: row.xml, filename: `${row.messageId}.xml` } : null;
+  return row ? { xml: row.xml, filename: `${row.messageId}.xml`, gesendet: row.gesendet } : null;
 }
 
 /** Vermerk am Beleg: wann für ihn eine Überweisung erzeugt wurde */
@@ -350,13 +375,15 @@ export async function documentSepaTransfers(documentId: string) {
     .select({
       transferId: schema.sepaTransfers.id,
       createdAt: schema.sepaTransfers.createdAt,
-      executionDate: schema.sepaTransfers.executionDate,
+      // Eine Datei kann mehrere Termine haben
+      executionDate: sql<string>`coalesce(${ueberweisungPosten.ausfuehrung}, ${schema.sepaTransfers.executionDate})`,
       amount: schema.sepaTransferItems.amount,
       skonto: schema.sepaTransferItems.skonto,
       endToEndId: schema.sepaTransferItems.endToEndId,
     })
     .from(schema.sepaTransferItems)
     .innerJoin(schema.sepaTransfers, eq(schema.sepaTransfers.id, schema.sepaTransferItems.transferId))
+    .leftJoin(ueberweisungPosten, eq(ueberweisungPosten.endToEndId, schema.sepaTransferItems.endToEndId))
     .where(eq(schema.sepaTransferItems.documentId, documentId))
     .orderBy(desc(schema.sepaTransfers.createdAt));
 }

@@ -102,6 +102,15 @@ Eine beim Vermerk angenommene Rundung steht dort als Differenz bei Kz 83; die Be
 
 Festgeschrieben wird die Anmeldung, nicht der Monat: Buchungen im Monat sind danach weiter möglich. Ergeben sich daraus andere Kennzahlen als abgegeben, zeigt die Seite des Monats einen Hinweis mit den neuen Werten; prüfe dann, ob du eine berichtigte Anmeldung brauchst.
 
+### Seit der Meldung geändert
+
+Unter dem Hinweis stehen die Buchungen, die nach der Abgabe kamen: wann gebucht, aus welchem Beleg oder welcher Rechnung, welche Kennzahl sich um wie viel ändert und wie viel Steuer das ist. **Änderungen nach allen Meldungen** zeigt sie für das ganze Jahr.
+
+- **Falsch gemeldet:** Lege eine berichtigte Anmeldung an (§ 153 Abs. 1 AO). Danach ist die Liste für den Zeitraum leer.
+- **Bleibt so:** Mit **Erledigt …** hältst du fest, warum, etwa weil die Änderung in die Umsatzsteuererklärung geht. Die Buchung verschwindet aus der Liste und aus der [Vorprüfung](#vorprüfung), bleibt über **erledigte anzeigen** aber sichtbar und lässt sich wieder öffnen. Jeder Vermerk bleibt gespeichert.
+- **Ohne einzelne Buchung:** Unterschiede aus der Privatnutzung eines Fahrzeugs oder einem geänderten Leistungsdatum nennt eine Zeile darunter.
+- Kz 50 vergleicht OpenBuch nicht.
+
 ## Werte von Hand ändern
 
 Auf der Seite **Umsatzsteuer** steht unter den Kennzahlen der Link **Werte von Hand ändern (nur in Ausnahmen)**. Damit gibst du die Kennzahlen selbst ein; dann ist eine **Begründung der Abweichung** Pflicht (mindestens 10 Zeichen).

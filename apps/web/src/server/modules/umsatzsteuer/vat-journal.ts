@@ -31,7 +31,7 @@ import { zahlungenWieHeute } from "./zahlung-alte-version.ts";
 /** Kz 43 und 48 eines Teils der Buchungen */
 type SteuerfreiTeil = Record<(typeof IST_NACH_LEISTUNG)[number], Cents>;
 
-interface Buchung {
+export interface Buchung {
   id: string;
   sourceType: string;
   sourceId: string;
@@ -293,7 +293,7 @@ const leererTeil = (): SteuerfreiTeil => ({ kz43: 0, kz48: 0 });
  * Kennzahlen je Gruppe und die Teile von Kz 43 und 48 über die Buchungen eines Zeitraums, je Kontenrahmen und Verfahren der
  * Buchung. `erloese`: je Ausbuchung die Erlöse ihrer Rechnung (erloeseDerAusbuchungen)
  */
-function summeDerBuchungen<K>(
+export function summeDerBuchungen<K>(
   ungeteilt: readonly Buchung[],
   gruppe: (zeile: JournalZeile) => K,
   erloese: ReadonlyMap<string, readonly Kost1Betrag[]> = new Map(),

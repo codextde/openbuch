@@ -807,7 +807,7 @@ test("Voranmeldung außerhalb von Haben abgegeben: Abgabe vermerken, Zahllast im
 
   await go(`/umsatzsteuer/${year}-06`);
   await expect(page.getByRole("region", { name: "Zahlung an das Finanzamt" })).toContainText("Ausgeglichen");
-  await expect(page.getByRole("region", { name: "Zahlung an das Finanzamt" })).toContainText("Lastschrift 190,00");
+  await expect(page.getByRole("region", { name: "Zahlung an das Finanzamt" })).toContainText("Zahlung 190,00");
 });
 
 test("Voranmeldung außerhalb von Haben abgegeben: Kz 83 laut Protokoll aus der gebuchten Steuer (#2646)", async () => {

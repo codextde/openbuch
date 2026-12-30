@@ -1,6 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { fintsAbrufen, fintsFortsetzen, fintsVerbinden, fintsVerbindenSchema, fintsVerwerfen, removeFintsConnection } from "../modules/bank/index.ts";
+import { requireFreshLogin } from "../frische-anmeldung.ts";
+import {
+  fintsAbrufen,
+  fintsFortsetzen,
+  fintsVerbinden,
+  fintsVerbindenSchema,
+  fintsVerwerfen,
+  fintsZielGeaendert,
+  removeFintsConnection,
+} from "../modules/bank/index.ts";
 import { authMiddleware } from "../middleware.ts";
 
 /** Kontoabruf über FinTS (#654): Verbinden, TAN und Verfahren, Konten wählen, Abruf auf Knopfdruck, Trennen */
@@ -8,7 +17,10 @@ import { authMiddleware } from "../middleware.ts";
 export const connectFints = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(fintsVerbindenSchema)
-  .handler(async ({ data, context }) => fintsVerbinden(context.user.id, data));
+  .handler(async ({ data, context }) => {
+    if (await fintsZielGeaendert(data)) requireFreshLogin(context.user.signedInAt, "Einen Bankzugang richtest du");
+    return fintsVerbinden(context.user.id, data);
+  });
 
 export const continueFints = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -16,6 +28,7 @@ export const continueFints = createServerFn({ method: "POST" })
     z.object({
       vorgang: z.string().min(1).max(100),
       tan: z.string().max(100).optional(),
+      pin: z.string().max(100).optional(),
       verfahren: z.number().int().min(0).max(999).optional(),
       medium: z.string().max(100).optional(),
       /** IBANs der gewählten Konten; eine IBAN hat höchstens 34 Zeichen */

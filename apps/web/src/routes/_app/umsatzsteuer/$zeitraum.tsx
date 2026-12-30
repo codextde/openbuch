@@ -32,7 +32,9 @@ import { Field } from "../../../components/Field.tsx";
 import { ZeitraumAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
 import { IM_KALENDERJAHR, zeitraumSchritt } from "../../../lib/jahre.ts";
 import { useFokusNachSperre } from "../../../lib/use-fokus-nach-sperre.ts";
+import { NachDerMeldungImZeitraum } from "../../../openbuch/umsatzsteuer/NachDerMeldung.tsx";
 import styles from "../../../styles/auswertungen.css?url";
+import aenderungenStyles from "../../../styles/umsatzsteuer-aenderungen.css?url";
 
 export const Route = createFileRoute("/_app/umsatzsteuer/$zeitraum")({
   loader: ({ params }) => {
@@ -42,7 +44,10 @@ export const Route = createFileRoute("/_app/umsatzsteuer/$zeitraum")({
   },
   head: ({ loaderData }) => ({
     meta: [{ title: tabTitel(`Umsatzsteuer ${loaderData ? periodLabel(loaderData.period) : ""}`) }],
-    links: [{ rel: "stylesheet", href: styles }],
+    links: [
+      { rel: "stylesheet", href: styles },
+      { rel: "stylesheet", href: aenderungenStyles },
+    ],
   }),
   component: VatPeriodPage,
 });
@@ -181,6 +186,7 @@ function VatPeriodPage() {
           ericSenden: { offen: ericSenden, onOffen: setEricSenden },
         }}
       />
+      {data.aenderungen && <NachDerMeldungImZeitraum meldung={data.aenderungen} />}
       <EuSchwelleAbschnitt key={`eu-${data.period.year}`} stand={data.euSchwelle} />
       {/* Außerhalb des Editors: der baut sich nach jedem Speichern der Anmeldung neu auf und verwürfe sonst die Auswahl hier */}
       <FristenAbschnitt frequency={data.frequency} dauerfrist={data.dauerfrist} setup={data} offen={fristenOffen} onOffen={setFristenOffen} />

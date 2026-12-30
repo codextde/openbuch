@@ -16,6 +16,7 @@ import { Icon } from "../../components/Icon.tsx";
 import { StoreReportsCard } from "../../components/StoreReportsCard.tsx";
 import { errorMessage } from "../../lib/format.ts";
 import { type Notice, useAction } from "../../lib/use-action.ts";
+import { Bankzugang } from "../../openbuch/bank/Bankzugang.tsx";
 import { setDefaultBankAccount } from "../../server/functions/bank-verbindungen.ts";
 import { AbrufprotokollAbschnitt } from "./-abrufprotokoll.tsx";
 import { useKontoAbruf, verbindungsZiel } from "./-bank-abruf.tsx";
@@ -136,6 +137,7 @@ export function VerbindungenBereich({ data, search }: { data: VerbindungenDaten;
         {ausschlussLaeuft ? AUSSCHLUSS_HINWEIS : ""}
       </span>
       <VerbindungsListen gruppe={gruppe} weitereSichtbar={weitereSichtbar} onVerbinden={setVerbinden} />
+      <Bankzugang daten={data.bankzugang} />
       <EbayLoeschmeldungen stand={data.ebayLoeschungen} />
       {weitereSichtbar && (
         <StoresUndMarktplaetze

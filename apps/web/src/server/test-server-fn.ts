@@ -12,10 +12,12 @@ type Kette = Record<"middleware" | "validator" | "handler", (...args: unknown[])
 const kompiliert = (kette: Kette): Kette => ({
   middleware: (m) => kompiliert(kette.middleware(m) as Kette),
   validator: (v) => kompiliert(kette.validator(v) as Kette),
-  handler: (rumpf) =>
-    kette.handler(async () => {
+  handler: (rumpf) => {
+    const fetcher = async () => {
       throw new Error("Aufruf wie im Browser, nicht im Test");
-    }, rumpf),
+    };
+    return Object.assign(kette.handler(fetcher, rumpf) as object, { fetcher });
+  },
 });
 
 /** Die Funktion von TanStack Start, die eine Server Function anlegt, so umhüllt, dass deren Rumpf im Test läuft */
@@ -26,6 +28,13 @@ export const mitRumpf =
 
 export type Antwort = { result?: unknown; error?: Error };
 export type ServerFn = { __executeServer: (options: { data?: unknown; context?: unknown; method: string }) => Promise<Antwort> };
+
+/** Datei und Name jeder Funktion eines Moduls, wie sie der Compiler einträgt; daran hängen die Rechte (rechte/funktionen.json) */
+export function mitNamen<M extends object>(datei: string, modul: M): Record<keyof M, ServerFn> {
+  for (const [name, fn] of Object.entries(modul) as [string, { fetcher?: object }][])
+    if (fn.fetcher) Object.assign(fn.fetcher, { serverFnMeta: { id: name, name, filename: `src/server/functions/${datei}.ts` } });
+  return modul as Record<keyof M, ServerFn>;
+}
 
 const speicher = (name: string) => (globalThis as unknown as Record<symbol, AsyncLocalStorage<unknown>>)[Symbol.for(`tanstack-start:${name}`)]!;
 

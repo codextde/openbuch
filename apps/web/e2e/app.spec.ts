@@ -1001,7 +1001,7 @@ test("Beleg hochladen und buchen", async ({ browser }) => {
 test("Überweisung als SEPA-Datei: offenen Beleg wählen, Datei herunterladen, Vermerk am Beleg", async ({ browser }) => {
   await go("/ueberweisungen");
   // Ohne Bankkonto gibt es kein Auftraggeberkonto
-  await expect(page.getByText(/braucht Haben das Konto, von dem sie abgeht/)).toBeVisible();
+  await expect(page.getByText(/braucht OpenBuch das Konto, von dem sie abgeht/)).toBeVisible();
   await go("/bank");
   await kontoVerbinden(page, "Konto ohne Abruf anlegen");
   const accountForm = page.locator("form").filter({ has: page.getByRole("button", { name: "Konto anlegen" }) });

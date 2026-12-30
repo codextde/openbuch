@@ -29,10 +29,12 @@ import { withActor } from "../../db/actor.ts";
 import { beginnDerBuecher } from "../buchhaltung/index.ts";
 import { type Company, kleinunternehmerHistory, kleinunternehmerStand, lastDayOfMonth, loadCompany, loadFrequencies } from "../stammdaten/index.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { nichtErsetzt } from "../../db/openbuch/umsatzsteuer.ts";
 import { today } from "../../today.ts";
 import { sendesperrenFreiHalten, SPERRE } from "../elster/index.ts";
 import { ladeSelbstGeschuldet } from "./selbst-geschuldet.ts";
 import { computeVatFigures } from "./vat-figures.ts";
+import { ersetztNachziehen, ohneZeitraum, zeitraeumeText } from "./ersetzt.ts";
 import { VatError } from "./vat.ts";
 import { gemeldeteZmZeitraeume } from "./zm-gemeldet.ts";
 import { zmJahrGrenzen } from "./zm-jahr.ts";
@@ -124,11 +126,12 @@ export function withFrequency(settings: readonly VatFrequencySetting[], input: F
  * Speichert den Zeitraum ab Jahr und Monat. Abgelehnt, wenn danach eine gesendete Voranmeldung nicht mehr zu ihrem
  * Zeitraum passt oder eine abgegebene Zusammenfassende Meldung nicht mehr zu ihrem. Entwürfe für Zeiträume, die es danach
  * nicht mehr gibt, bleiben stehen (mit ihrem Prüfverlauf), lassen sich aber nicht mehr senden; `orphanedDrafts` nennt sie.
+ * Mit `ersetzen` (nach einer Rückfrage) zählen unpassende gesendete Voranmeldungen nicht mehr (ersetzt.ts).
  * `zmGrenzen` warnt, wenn die Buchungen gegen die jährliche Zusammenfassende Meldung sprechen.
  */
-export async function saveFrequency(actor: string, input: FrequencyInput): Promise<{ orphanedDrafts: string[]; zmGrenzen: string[] }> {
+export async function saveFrequency(actor: string, input: FrequencyInput, ersetzen = false): Promise<{ orphanedDrafts: string[]; zmGrenzen: string[] }> {
   const gespeichert = await withActor(actor, async (tx) => {
-    const ergebnis = await saveFrequencyIn(tx, input);
+    const ergebnis = await saveFrequencyIn(tx, input, ersetzen);
     // Nur hier: Eine Einstellungsdatei darf die Wahl mitten im Jahr tragen, sie gilt dann ab dem nächsten
     if (input.zmJaehrlich && !zmJaehrlich(await loadFrequencies(tx), input.year)) {
       throw new VatError("Die jährliche Zusammenfassende Meldung gilt für ein ganzes Kalenderjahr; wähle „Gilt ab“ Januar.");
@@ -171,7 +174,7 @@ async function zmWechselSperren(tx: Tx, settings: readonly VatFrequencySetting[]
 }
 
 /** Wie saveFrequency, in der Transaktion des Aufrufers (Fragen zur Einrichtung, #266) */
-export async function saveFrequencyIn(tx: Tx, eingabe: FrequencyInput): Promise<{ orphanedDrafts: string[] }> {
+export async function saveFrequencyIn(tx: Tx, eingabe: FrequencyInput, ersetzen = false): Promise<{ orphanedDrafts: string[] }> {
   const settings = await loadFrequencies(tx);
   const { input, next } = mitZmWahl(settings, eingabe);
   // Erst schreiben, dann prüfen: Das Schreiben nimmt über das Audit-Log die Sperre der Hash-Kette und wartet damit auf jede
@@ -184,21 +187,28 @@ export async function saveFrequencyIn(tx: Tx, eingabe: FrequencyInput): Promise<
     .from(schema.vatReturns)
     .where(gte(schema.vatReturns.year, input.year));
   const kleinunternehmerAm = await kleinunternehmerAmMonatsende(tx);
-  const conflicts = returns.filter((r) => !periodMatchesFrequency(next, r, kleinunternehmerAm));
+  const sent = await ohneZeitraum(tx, next, input.year, kleinunternehmerAm);
+  const gesendet = new Set(sent.map((r) => r.id));
+  const conflicts = returns.filter((r) => (r.status === "sent" ? gesendet.has(r.id) : !periodMatchesFrequency(next, r, kleinunternehmerAm)));
   await sendesperrenFreiHalten(
     tx,
     conflicts.map((r) => SPERRE.ustva(r.id)),
   );
-  const sent = conflicts.filter((r) => r.status === "sent");
-  if (sent.length > 0) {
-    const labels = [...new Set(sent.map((r) => periodLabel(r)))].join(", ");
+  if (sent.length > 0 && !ersetzen) {
     throw new VatError(
-      `Für ${labels} ist schon eine Voranmeldung gesendet, die zu diesem Zeitraum nicht passt. Gesendete Voranmeldungen bleiben, wie sie sind; wähle den Wechsel ab einem späteren Quartal.`,
+      `Für ${zeitraeumeText(sent)} ist schon eine Voranmeldung gesendet, die zu diesem Zeitraum nicht passt. Gesendete Voranmeldungen bleiben, wie sie sind; wähle den Wechsel ab einem späteren Quartal.`,
     );
   }
+  await ersetztNachziehen(tx, { ersetzen: sent, settings: next, abJahr: input.year, kleinunternehmerAm });
   await zmWechselSperren(tx, settings, next, input.year);
   await gemeldeteZmPruefen(tx, next, input.year);
-  return { orphanedDrafts: conflicts.map((r) => periodLabel(r)) };
+  return { orphanedDrafts: conflicts.filter((r) => r.status !== "sent").map((r) => periodLabel(r)) };
+}
+
+/** Gesendete Voranmeldungen, die nach dem Speichern dieser Einstellung nicht mehr zu ihrem Zeitraum passen, für die Rückfrage davor */
+export async function unpassendeVoranmeldungen(input: FrequencyInput): Promise<string> {
+  const { next } = mitZmWahl(await loadFrequencies(), input);
+  return zeitraeumeText(await ohneZeitraum(db, next, input.year, await kleinunternehmerAmMonatsende()));
 }
 
 /** Steuer eines Jahres aus den Buchungen: Summe der Zahllast der vier Quartale, negativ = Überschuss */
@@ -272,5 +282,8 @@ export async function periodProblem(settings: readonly VatFrequencySetting[], pe
  * setzt ebenso `status = sent` (vermerk.ts). Offen ist, was keins von beiden hat (#1102).
  */
 export async function abgegebeneZeitraeume(q: Db | Tx = db): Promise<VatPeriod[]> {
-  return q.selectDistinct({ year: schema.vatReturns.year, month: schema.vatReturns.month }).from(schema.vatReturns).where(eq(schema.vatReturns.status, "sent"));
+  return q
+    .selectDistinct({ year: schema.vatReturns.year, month: schema.vatReturns.month })
+    .from(schema.vatReturns)
+    .where(and(eq(schema.vatReturns.status, "sent"), nichtErsetzt()));
 }

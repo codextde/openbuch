@@ -62,7 +62,9 @@ describe.skipIf(!testDatabaseUrl)("Beiträge und Lohnsteuer zahlen (Postgres)", 
   });
 
   beforeEach(async () => {
-    await leeren(sql)`truncate openbuch_krankenkassen, openbuch_einstellungen, openbuch_sepa_abgaben, openbuch_lohn_barzahlungen, sepa_transfers, bank_accounts,
+    await leeren(
+      sql,
+    )`truncate openbuch_krankenkassen, openbuch_einstellungen, openbuch_sepa_abgaben, openbuch_lohn_barzahlungen, openbuch_iban_sperren, sepa_transfers, bank_accounts,
       cash_entries, sv_portal_filings, payslip_cancellations, payslips, payroll_runs, employees, journal_lines, journal_entries, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, finanzamt, kontenrahmen, versteuerung, rechtsform)
       values (1, 'Nordlicht Software', 'Hafenallee 3', '28217', 'Bremen', 'rechnung@example.com', '60/145/12345', 'HB', 'Finanzamt Bremen', 'SKR03', 'ist', 'einzelunternehmen')`;
@@ -191,6 +193,37 @@ describe.skipIf(!testDatabaseUrl)("Beiträge und Lohnsteuer zahlen (Postgres)", 
     expect((await bank.lohnZahlungen(2026, 10)).abrechnungen[0]!.bar).toBeNull();
     expect(await bank.lohnquittungDatei(payslipId)).toBeNull();
     expect(await bank.kassenstand()).toBe(5000_00);
+  });
+
+  it("steht unter „Überweisungen“: nichts an eine gesperrte IBAN, Abgaben als Lohn, bar ausgezahlter Lohn nicht mehr offen", async () => {
+    const zahlungen = await import("../zahlungen/index.ts");
+    const { mitSicht } = await import("../../rechte/sicht.ts");
+    await kasse();
+    await betrieb();
+    const payslipId = await festschreiben();
+    const eingabe = { bankAccountId: state.konto, executionDate: "2026-10-27", year: 2026, month: 10, gegenstaende: [TK, LSTA] };
+    await zahlungen.sperren(actor, { iban: TK_IBAN, grund: "Gefälschter Brief" });
+    await expect(zahlungen.abgabendateiErzeugen(actor, eingabe, heute, now)).rejects.toThrow("Techniker Krankenkasse: IBAN steht auf deiner Sperrliste");
+    await zahlungen.entsperren(actor, (await zahlungen.listSperren())[0]!.id);
+    const { id } = await zahlungen.abgabendateiErzeugen(actor, eingabe, heute, now);
+
+    const erzeugt = await zahlungen.erzeugteUeberweisungen({});
+    expect(erzeugt.map((p) => [p.transferId, p.art, p.payslipId, p.iban]).sort()).toEqual([
+      [id, "lohn", null, TK_IBAN],
+      [id, "lohn", null, FA_IBAN],
+    ]);
+    expect(
+      await mitSicht(
+        (was) => was !== "lohn",
+        () => zahlungen.erzeugteUeberweisungen({}),
+      ),
+    ).toEqual([]);
+
+    const offen = async () => (await zahlungen.vorbereiteteZahlungen(now)).map((z) => z.key);
+    expect(await offen()).toEqual([`lohn:${payslipId}`]);
+    await bank.eroeffneKasse(actor, { date: "2026-10-01", amount: 5000_00 }, heute);
+    await zahlungen.lohnBarAuszahlen(actor, { payslipId, date: heute }, heute);
+    expect(await offen()).toEqual([]);
   });
 
   it("zahlt nach Storno und neuer Abrechnung nur den Rest, bar wie per Datei, und nie mehr als offen ist", async () => {

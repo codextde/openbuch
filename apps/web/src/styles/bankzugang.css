@@ -1,0 +1,56 @@
+/* Einstellungen › Bank: Karte „Stand und Zugang“ (src/openbuch/bank) */
+.bankstand-cols {
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  padding-block: 8px;
+}
+
+.bankstand-konto {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.bankauszuege {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bankauszuege legend {
+  padding: 0;
+}
+
+.bankzugang-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@media (max-width: 640px) {
+  .bankstand-cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .bankstand-cols.head {
+    display: none;
+  }
+
+  .bankstand-konto {
+    grid-column: 1 / -1;
+  }
+
+  .bankstand-cols > .num {
+    display: grid;
+    text-align: left;
+  }
+
+  .bankstand-cols > .num::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 12px;
+  }
+}

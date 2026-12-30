@@ -373,7 +373,9 @@ describe.skipIf(!testDatabaseUrl)("Kontoabruf über FinTS (Postgres)", () => {
   });
 
   it("schickt die Zugangsdaten nicht an Link-Local", async () => {
-    await expect(fints.fintsVerbinden(ACTOR, { ...zugang(), url: "https://169.254.169.254/fints" }, "2026-10-29")).rejects.toThrow("Gesperrte Adresse");
+    await expect(fints.fintsVerbinden(ACTOR, { ...zugang(), url: "https://169.254.169.254/fints" }, "2026-10-29")).rejects.toThrow(
+      "nicht öffentlich erreichbar",
+    );
   });
 
   it("meldet eine falsche PIN beim Verbinden und legt nichts an", async () => {

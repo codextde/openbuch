@@ -1,7 +1,7 @@
-import { compactIban, formatEuro, isEwrIban, isValidIban, LOHN_KONTEN, monatsname, type Cents } from "@haben/core";
+import { compactIban, formatEuro, isEwrIban, isValidIban, LOHN_KONTEN, monatsname, type Cents, type SepaTransaction } from "@haben/core";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { db, schema } from "../../db/index.ts";
+import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { lohnAuszahlungen, lohnverbindlichkeitSaldo, spaetereLohnAuszahlungen, type LohnAuszahlung } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
@@ -107,21 +107,25 @@ export const lohnTransferSchema = z.object({
 
 export type LohnTransferInput = z.infer<typeof lohnTransferSchema>;
 
-/** Erzeugt die pain.001-Datei für die gewählten Abrechnungen und hält sie fest (sepa_transfers, sepa_payslip_items) */
-export async function createLohnTransfer(actor: string, input: LohnTransferInput, now = new Date()): Promise<{ id: string; filename: string }> {
-  const auftrag = await auftraggeber(input.bankAccountId, input.executionDate, now);
-  const payslipIds = input.abrechnungen.map((a) => a.payslipId);
-  const rows = await db
+/** Eine Lohnabrechnung in einer SEPA-Datei */
+export interface GeplanteLohnzahlung {
+  payslipId: string;
+  transaction: SepaTransaction;
+}
+
+/** Die Überweisungen zu den gewählten Abrechnungen oder warum es nicht geht */
+export async function lohnzahlungenPlanen(payslipIds: readonly string[], q: Db | Tx = db): Promise<GeplanteLohnzahlung[]> {
+  const rows = await q
     .select({ id: schema.payslips.id, year: schema.payslips.year, month: schema.payslips.month })
     .from(schema.payslips)
-    .where(inArray(schema.payslips.id, payslipIds));
+    .where(inArray(schema.payslips.id, [...payslipIds]));
   const monate = new Map(rows.map((r) => [`${r.year}-${r.month}`, r]));
   const offen = new Map<string, LohnAuszahlung>();
-  for (const { year, month } of monate.values()) for (const a of await lohnAuszahlungen(year, month)) offen.set(a.payslipId, a);
+  for (const { year, month } of monate.values()) for (const a of await lohnAuszahlungen(year, month, q)) offen.set(a.payslipId, a);
 
-  const bar = await lohnBarzahlungen(payslipIds);
+  const bar = await lohnBarzahlungen([...payslipIds], q);
   const problems: string[] = [];
-  const planned = input.abrechnungen.flatMap(({ payslipId, iban }) => {
+  const planned = payslipIds.flatMap((payslipId) => {
     const a = offen.get(payslipId);
     if (!a) {
       problems.push("Eine gewählte Abrechnung ist nicht mehr auszuzahlen.");
@@ -133,35 +137,56 @@ export async function createLohnTransfer(actor: string, input: LohnTransferInput
       problems.push(`${a.name}: ${problem}`);
       return [];
     }
-    if (compactIban(iban) !== compactIban(a.iban)) {
-      problems.push(`${a.name}: Die IBAN hat sich geändert, seit du die Liste geöffnet hast. Lade die Seite neu und prüfe sie.`);
-      return [];
-    }
     const remittance = `Lohn ${monatsname(a.year, a.month)}`;
-    return [{ payslipId, gebucht: a.gebucht, transaction: { endToEndId: newId(), amount, creditor: { name: a.name, iban: a.iban }, remittance } }];
+    return [{ payslipId, transaction: { endToEndId: newId(), amount, creditor: { name: a.name, iban: a.iban }, remittance } }];
   });
-  const { kontenrahmen } = await loadCompany();
-  const gebucht = planned.filter((p) => p.gebucht).reduce((s, p) => s + p.transaction.amount, 0);
-  const zuViel = gebucht > 0 ? await mehrAlsOffen(db, gebucht, kontenrahmen) : null;
+  const { kontenrahmen } = await loadCompany(q);
+  const gebucht = planned.filter((p) => offen.get(p.payslipId)!.gebucht).reduce((s, p) => s + p.transaction.amount, 0);
+  const zuViel = gebucht > 0 ? await mehrAlsOffen(q, gebucht, kontenrahmen) : null;
   if (zuViel) problems.push(zuViel);
   if (problems.length > 0) throw new BankError(problems.join(" "));
+  return planned;
+}
 
+/** Hält je Abrechnung ihre Überweisung fest */
+export async function lohnpositionenSpeichern(tx: Tx, transferId: string, planned: readonly GeplanteLohnzahlung[]): Promise<void> {
+  await tx.insert(schema.sepaPayslipItems).values(
+    planned.map(({ payslipId, transaction }) => ({
+      transferId,
+      payslipId,
+      endToEndId: transaction.endToEndId,
+      amount: transaction.amount,
+      creditorName: transaction.creditor.name,
+      creditorIban: transaction.creditor.iban,
+      remittance: transaction.remittance,
+    })),
+  );
+}
+
+/** Erzeugt die pain.001-Datei für die gewählten Abrechnungen und hält sie fest (sepa_transfers, sepa_payslip_items) */
+export async function createLohnTransfer(
+  actor: string,
+  input: LohnTransferInput,
+  now = new Date(),
+  /** Prüft in der schreibenden Transaktion, ob die Überweisungen noch hinaus dürfen */
+  vorher?: (tx: Tx, planned: readonly GeplanteLohnzahlung[]) => Promise<void>,
+): Promise<{ id: string; filename: string }> {
+  const auftrag = await auftraggeber(input.bankAccountId, input.executionDate, now);
+  const planned = await lohnzahlungenPlanen(input.abrechnungen.map((a) => a.payslipId));
+  const gesehen = new Map(input.abrechnungen.map((a) => [a.payslipId, compactIban(a.iban)]));
+  const geaendert = planned.filter((p) => gesehen.get(p.payslipId) !== compactIban(p.transaction.creditor.iban));
+  if (geaendert.length > 0)
+    throw new BankError(
+      geaendert
+        .map((p) => `${p.transaction.creditor.name}: Die IBAN hat sich geändert, seit du die Liste geöffnet hast. Lade die Seite neu und prüfe sie.`)
+        .join(" "),
+    );
   return schreibeUeberweisungsdatei(
     actor,
     auftrag,
     planned.map((p) => p.transaction),
     now,
-    (tx, transferId) =>
-      tx.insert(schema.sepaPayslipItems).values(
-        planned.map(({ payslipId, transaction }) => ({
-          transferId,
-          payslipId,
-          endToEndId: transaction.endToEndId,
-          amount: transaction.amount,
-          creditorName: transaction.creditor.name,
-          creditorIban: transaction.creditor.iban,
-          remittance: transaction.remittance,
-        })),
-      ),
+    (tx, transferId) => lohnpositionenSpeichern(tx, transferId, planned),
+    vorher && ((tx) => vorher(tx, planned)),
   );
 }
