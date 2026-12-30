@@ -11,6 +11,7 @@ import { Field } from "./Field.tsx";
 import { FormDialog } from "./FormDialog.tsx";
 import { Icon } from "./Icon.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 
 /** Warum die Sendekarte nur testweise sendet, solange eine Übermittlung unklar ist (`lockedHint`) */
 export const ERST_KLAEREN = "Echt senden geht erst, wenn die unklare Übermittlung geklärt ist.";
@@ -40,6 +41,7 @@ interface UebermittlungKlaerenProps {
 export function UebermittlungKlaeren({ unklar, beim = "beim Finanzamt", melden }: UebermittlungKlaerenProps) {
   const [offen, setOffen] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
+  const darfSenden = useRecht("elster");
   if (!unklar) return <NoticeBanner notice={notice} />;
   const angenommen = unklar.grund === "nicht-gespeichert";
   return (
@@ -51,9 +53,11 @@ export function UebermittlungKlaeren({ unklar, beim = "beim Finanzamt", melden }
         </strong>{" "}
         {GRUND[unklar.grund]} {angenommen ? "Trag sie nach" : `Kläre, ob sie ${beim} angekommen ist`}; bis dahin sendet Haben nicht erneut.
       </span>
-      <button type="button" className="btn btn-sm" onClick={() => setOffen(true)}>
-        Klären
-      </button>
+      {darfSenden && (
+        <button type="button" className="btn btn-sm" onClick={() => setOffen(true)}>
+          Klären
+        </button>
+      )}
       <FormDialog open={offen} title={unklar.nurNachtragen ? "Übermittlung nachtragen" : "Unklare Übermittlung klären"} onClose={() => setOffen(false)}>
         <KlaerungForm key={unklar.id} unklar={unklar} beim={beim} melden={melden ?? setNotice} onClose={() => setOffen(false)} />
       </FormDialog>

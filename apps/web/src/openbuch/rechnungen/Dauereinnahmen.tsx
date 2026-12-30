@@ -10,6 +10,7 @@ import { useAction } from "../../lib/use-action.ts";
 import type { getDauerbelegList } from "../../server/functions/dauerbelege.ts";
 import { changeDauereinnahme } from "../../server/functions/openbuch-dauerbelege.ts";
 import { useState } from "react";
+import { useRecht } from "../rechte/use-recht.tsx";
 
 type Einnahme = Awaited<ReturnType<typeof getDauerbelegList>>["einnahmen"][number];
 type Aktion = "pausieren" | "fortsetzen" | "beenden" | "loeschen";
@@ -26,6 +27,7 @@ export function Dauereinnahmen({ einnahmen }: { einnahmen: Einnahme[] }) {
   const navigate = useNavigate();
   const aendern = useServerFn(changeDauereinnahme);
   const { busy, notice, run } = useAction();
+  const abschliessen = useRecht("festschreiben");
   const [frage, setFrage] = useState<{ einnahme: Einnahme; aktion: "beenden" | "loeschen" } | null>(null);
   if (einnahmen.length === 0) return null;
 
@@ -66,7 +68,7 @@ export function Dauereinnahmen({ einnahmen }: { einnahmen: Einnahme[] }) {
               {e.lastError && <span className="small">{e.lastError}</span>}
             </span>
             <span className="num">{formatEuro(e.angaben.betraege.reduce((s, b) => s + b.brutto, 0))}</span>
-            <MoreActionsMenu ghost schwebend label={`Aktionen für ${e.angaben.wofuer}`} items={menue(e)} />
+            {abschliessen && <MoreActionsMenu ghost schwebend label={`Aktionen für ${e.angaben.wofuer}`} items={menue(e)} />}
           </li>
         ))}
       </ul>

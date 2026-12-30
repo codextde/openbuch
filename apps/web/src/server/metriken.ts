@@ -37,6 +37,9 @@ export const JOBS = [
   "webhook_cleanup",
   "file_check",
   "audit_checksum_mail",
+  "exchange_mails",
+  "login_addresses",
+  "security_mails",
 ] as const;
 export type Job = (typeof JOBS)[number];
 

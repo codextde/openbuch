@@ -3,6 +3,7 @@ import { FreierZeitraum } from "../../../components/FreierZeitraum.tsx";
 import { DateiKnoepfe } from "../../../components/konten/KontenKopf.tsx";
 import { zeitraeume } from "../../../components/Ledger.tsx";
 import { JahrAuswahl, ZeitraumAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
+import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { grenzeText } from "../../../components/ListenFilter.tsx";
 import { formatDate } from "../../../lib/format.ts";
@@ -13,7 +14,7 @@ import { useAction } from "../../../lib/use-action.ts";
 import { getJournal } from "../../../server/functions/journal.ts";
 import styles from "../../../styles/auswertungen.css?url";
 import { type WirtschaftsjahrEinstellung, wirtschaftsjahrZu, bwaZeitraum, kalenderjahr } from "@haben/core";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { JournalFilter, useJournalFilter } from "./-journal-filterleiste.tsx";
 import { JournalTabelle } from "./-journal-tabelle.tsx";
 
@@ -39,9 +40,9 @@ function JournalLeer({ inhaber, leistung }: { inhaber: boolean; leistung: boolea
         {leistung ? "Keine Rechnung und kein Beleg hat hier sein Leistungsdatum." : "Hier stehen die festgeschriebenen Buchungen des Zeitraums."}
       </p>
       {inhaber && !leistung && (
-        <Link to="/buchungen/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
+        <RechtLink to="/buchungen/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
           Buchung erfassen
-        </Link>
+        </RechtLink>
       )}
     </>
   );
@@ -105,9 +106,9 @@ function JournalPage() {
           <ZeitraumImKopf wahl={wahl} wj={wj} />
           <DateiKnoepfe adresse={(format) => journalAdresse(format, wahl, auswahl)} />
           {inhaber && (
-            <Link to="/buchungen/neu" className="btn btn-primary">
+            <RechtLink to="/buchungen/neu" className="btn btn-primary">
               Buchung erfassen
-            </Link>
+            </RechtLink>
           )}
         </div>
       </div>

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { authClient } from "../lib/auth-client.ts";
 import { checkTwoFactorError } from "../lib/two-factor.ts";
 import { useAction } from "../lib/use-action.ts";
+import { VertrauenFeld, vertrauensKopf } from "../openbuch/zugang/VertrauenFeld.tsx";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { Field } from "./Field.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
@@ -9,6 +10,7 @@ import { NoticeBanner } from "./NoticeBanner.tsx";
 export function TwoFactorChallenge({ onSuccess, onBack }: { onSuccess: () => Promise<void>; onBack: () => void }) {
   const [recovery, setRecovery] = useState(false);
   const [code, setCode] = useState("");
+  const [tage, setTage] = useState("");
   const { busy, notice, setNotice, run } = useAction();
   const { form, error, check } = useSubmitCheck({
     code: !code.trim() ? "Gib deinen Code ein." : !recovery && !/^\d{6}$/.test(code.trim()) ? "Gib den sechsstelligen Code ein." : null,
@@ -16,10 +18,11 @@ export function TwoFactorChallenge({ onSuccess, onBack }: { onSuccess: () => Pro
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy || !check()) return;
+    const vertrauen = vertrauensKopf(tage);
     await run(async () => {
       const result = recovery
-        ? await authClient.twoFactor.verifyBackupCode({ code: code.trim() })
-        : await authClient.twoFactor.verifyTotp({ code: code.trim() });
+        ? await authClient.twoFactor.verifyBackupCode({ code: code.trim() }, vertrauen)
+        : await authClient.twoFactor.verifyTotp({ code: code.trim() }, vertrauen);
       checkTwoFactorError(result.error);
       await onSuccess();
     });
@@ -46,6 +49,7 @@ export function TwoFactorChallenge({ onSuccess, onBack }: { onSuccess: () => Pro
           />
         )}
       </Field>
+      <VertrauenFeld tage={tage} onChange={setTage} />
       <button className="btn btn-primary" type="submit" disabled={busy}>
         Anmeldung bestätigen
       </button>

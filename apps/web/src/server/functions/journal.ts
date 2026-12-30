@@ -9,6 +9,8 @@ import {
   loadJournalZeitraum,
   manualEntrySchema,
   reverseManualEntry,
+  stornoGrundSchema,
+  stornoGruende,
   umlageSchema,
 } from "../modules/buchhaltung/index.ts";
 import { bookDatevEroeffnung, datevEroeffnung, datevEroeffnungSchema, eroeffnungAusSevdesk } from "../modules/archiv/index.ts";
@@ -26,7 +28,11 @@ export const getJournal = createServerFn({ method: "GET" })
       .object({ von: datumImBereich(), bis: datumImBereich(), nach: z.literal("leistung").optional() })
       .refine((r) => freierZeitraumFehler(r, HOECHSTENS_JAHRE) === null, `Der Zeitraum umfasst höchstens ${HOECHSTENS_JAHRE} Kalenderjahre.`),
   )
-  .handler(({ data: { nach, ...zeitraum } }) => loadJournalZeitraum(zeitraum, nach));
+  .handler(async ({ data: { nach, ...zeitraum } }) => {
+    const entries = await loadJournalZeitraum(zeitraum, nach);
+    const gruende = await stornoGruende(entries.map(({ id }) => id));
+    return entries.map((entry) => ({ ...entry, stornoGrund: gruende[entry.id] ?? null }));
+  });
 
 /**
  * Was das Formular für eine manuelle Buchung braucht: Rechtsform, Kontenrahmen und Stand als Kleinunternehmer
@@ -64,8 +70,8 @@ export const createManualEntryFn = createServerFn({ method: "POST" })
 
 export const reverseManualEntryFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.uuid())
-  .handler(async ({ data, context }) => ({ id: await reverseManualEntry(context.user.id, data, checkCashReversal) }));
+  .validator(z.object({ id: z.uuid(), grund: stornoGrundSchema }))
+  .handler(async ({ data, context }) => ({ id: await reverseManualEntry(context.user.id, data.id, checkCashReversal, undefined, data.grund) }));
 
 /** Eröffnung aus der Schlussbilanz des DATEV-Stapels buchen, so wie der Nutzer den Vorschlag gesehen hat */
 export const bookDatevEroeffnungFn = createServerFn({ method: "POST" })

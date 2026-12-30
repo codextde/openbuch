@@ -10,6 +10,7 @@ import {
 } from "@haben/core";
 import { and, asc, eq, gte, inArray, lt, type SQL } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
+import { buchungstext } from "../../rechte/sicht.ts";
 import { externalSettlementLinks } from "./import-zahlungsbezuege.ts";
 import { turnoverRange, unknownTurnover, type GesamtumsatzItem } from "./gesamtumsatz-quellen.ts";
 
@@ -134,7 +135,7 @@ async function settlementItems(year: number, q: Db | Tx, entries: Journal[]) {
       const item = unknownTurnover(
         "journal",
         payment.id,
-        payment.description,
+        buchungstext(payment.description),
         payment.date,
         amount,
         "Der Zahlungsbezug ist bestätigt; strukturierte Vorschrift, Leistungsort und Anlagevermögenszuordnung fehlen im Journal.",
@@ -179,7 +180,7 @@ function journalItem(entry: Journal): GesamtumsatzItem | null {
     return {
       source: "journal",
       sourceId: entry.id,
-      label: entry.description,
+      label: buchungstext(entry.description),
       occurredOn: entry.date,
       gross: kuCash,
       net: kuCash,
@@ -196,7 +197,7 @@ function journalItem(entry: Journal): GesamtumsatzItem | null {
   return unknownTurnover(
     "journal",
     entry.id,
-    entry.description,
+    buchungstext(entry.description),
     entry.date,
     gross,
     "Freie oder importierte Buchung: tatsächliches Entgelt und strukturierte Ausgangszuordnung sind nicht vollständig nachgewiesen.",

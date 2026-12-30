@@ -12,7 +12,9 @@ import { CLIENT_IP_HEADER, mitClientIp } from "./client-ip.ts";
 import { atomicAuthCallback, authDatabase, authDatabaseProxy, passwordChangeTransaction } from "./auth-transaction.ts";
 import { changePasswordRequest } from "./change-password.ts";
 import { PASSWORD_LOGIN_PATH, passkeyMinimumResponse, passwordLoginRequest } from "./passwort-anmeldung.ts";
+import { passwortMitKontoLink } from "./konto-link.ts";
 import { passwordLinkRequest } from "./passwort-link.ts";
+import { passwortProblem } from "./passwort-pruefung.ts";
 import { schema } from "./db/index.ts";
 import { env } from "./env.ts";
 import { freshLogin } from "./frische-anmeldung.ts";
@@ -24,8 +26,10 @@ import { enforceMode, LOCAL_AUTH_PATHS, ssoOnly } from "./sso-policy.ts";
 import { SESSION_NOT_FRESH } from "../lib/auth-fehler.ts";
 import { passkeyNameError } from "../lib/passkey-name.ts";
 import { PASSWORT_LINK_PFAD, PASSWORT_MAX, PASSWORT_MIN } from "../lib/passwort.ts";
+import { uebernehmeEinladungsrechte } from "./rechte/schreiben.ts";
 import { sessionHooks } from "./auth-session.ts";
 import { prepareTwoFactor, twoFactorAuthRequest } from "./two-factor-request.ts";
+import { zweitenSchrittUeberspringen } from "./vertrauter-browser.ts";
 
 const forbidden = (message: string) => new APIError("FORBIDDEN", { message });
 
@@ -107,6 +111,18 @@ function checkPasswordChange(ctx: GenericEndpointContext) {
   }
 }
 
+/** Zu kurze Passwörter lehnt Better Auth danach selbst ab */
+async function checkNewPassword(ctx: GenericEndpointContext, password: unknown) {
+  if (typeof password !== "string" || password.length < PASSWORT_MIN) return;
+  const current = await getSessionFromCtx(ctx, { disableCookieCache: true, disableRefresh: true });
+  const { name, email } = current?.user ?? ctx.body ?? {};
+  const message = await passwortProblem(
+    password,
+    [name, email].filter((angabe) => typeof angabe === "string"),
+  );
+  if (message) throw new APIError("BAD_REQUEST", { code: "PASSWORD_KNOWN", message });
+}
+
 /** Ein Konto legt nur an, wer den Einrichtungscode aus dem Server-Log (erstes Konto) oder eine gültige Einladung hat */
 async function checkSignUp(ctx: GenericEndpointContext) {
   const invitation = ctx.headers?.get(INVITATION_HEADER);
@@ -164,11 +180,14 @@ function authHooks(sso: boolean): Pick<BetterAuthOptions, "hooks" | "databaseHoo
         await enforceMode(ctx);
         await prepareTwoFactor(ctx);
         if (ctx.path === "/change-password") checkPasswordChange(ctx);
+        if (ctx.path === "/change-password") await checkNewPassword(ctx, ctx.body?.newPassword);
         checkPasskeyName(ctx);
         await checkPasskeyAdd(ctx);
         if (ctx.path === "/sign-up/email") await checkSignUp(ctx);
+        if (ctx.path === "/sign-up/email") await checkNewPassword(ctx, ctx.body?.password);
         return passkeyUserName(ctx);
       }),
+      after: createAuthMiddleware(async (ctx) => zweitenSchrittUeberspringen(ctx)),
     },
     databaseHooks: {
       account: {
@@ -191,7 +210,9 @@ function authHooks(sso: boolean): Pick<BetterAuthOptions, "hooks" | "databaseHoo
           },
           after: async (user, ctx) => {
             const invitation = !sso && ctx?.headers?.get(INVITATION_HEADER);
-            if (invitation) await linkInvitation(invitation, user.id);
+            if (!invitation) return;
+            await linkInvitation(invitation, user.id);
+            await uebernehmeEinladungsrechte(invitation, user.id);
           },
         },
       },
@@ -242,7 +263,7 @@ async function handleAuthRequest(request: Request): Promise<Response> {
   }
   const post = request.method === "POST" ? path.replace(/\/+$/, "") : null;
   // Lehnt im SSO-Modus selbst ab, statt an Better Auth durchzufallen: ein Link aus dem Standardmodus gilt dort nicht
-  if (post === PASSWORT_LINK_PFAD) return passwordLinkRequest(request);
+  if (post === PASSWORT_LINK_PFAD) return passwordLinkRequest(request, passwortMitKontoLink);
   const localPost = ssoOnly() ? null : post;
   if (localPost === "/api/auth/change-password") return changePasswordRequest(current, request);
   if (localPost === PASSWORD_LOGIN_PATH) return passwordLoginRequest(current, request);

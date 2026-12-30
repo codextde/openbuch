@@ -3,6 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
 import { useAction } from "../../lib/use-action.ts";
+import { useRecht } from "../../openbuch/rechte/use-recht.tsx";
 import { getRechnungOnlineZahlung, markiereZahlungZugeordnet, setRechnungOnlineZahlung } from "../../server/functions/online-zahlung.ts";
 import type { RechnungOnlineZahlung } from "../../server/modules/online-zahlung/index.ts";
 import { ConfirmDialog } from "../ConfirmDialog.tsx";
@@ -17,14 +18,16 @@ export function RechnungOnlineZahlungCard({ id, entwurf }: { id: string; entwurf
   const setzen = useServerFn(setRechnungOnlineZahlung);
   const zuordnen = useServerFn(markiereZahlungZugeordnet);
   const router = useRouter();
+  const darf = useRecht("festschreiben");
+  const darfZuordnen = useRecht("bank");
   const { busy, notice, run } = useAction();
   const [frage, setFrage] = useState<Zahlung | null>(null);
   const [daten, setDaten] = useState<RechnungOnlineZahlung>(null);
   const holen = useCallback(async () => setDaten(await laden({ data: id })), [laden, id]);
   useEffect(() => {
     // Ohne Verbindung fehlt nur diese Karte, die Rechnung steht trotzdem da
-    holen().catch(() => setDaten(null));
-  }, [holen]);
+    if (darf) holen().catch(() => setDaten(null));
+  }, [darf, holen]);
 
   if (!daten) return null;
   const { eingerichtet, erlaubt, hindernis, zahlungen } = daten;
@@ -63,7 +66,7 @@ export function RechnungOnlineZahlungCard({ id, entwurf }: { id: string; entwurf
         <ZahlungZeile key={z.id} zahlung={z} />
       ))}
       {zahlungen
-        .filter((z) => z.wartet)
+        .filter((z) => z.wartet && darfZuordnen)
         .map((z) => (
           <button key={z.id} type="button" className="link-button" disabled={busy} style={{ alignSelf: "flex-start" }} onClick={() => setFrage(z)}>
             {formatEuro(z.betrag)} als zugeordnet markieren

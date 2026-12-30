@@ -1,14 +1,16 @@
 import { formatHundredths } from "@haben/core";
 import { kleinunternehmerStand, runDueFileCheck, runDuePruefwertMail } from "./modules/auswertungen/index.ts";
 import { runDueArchiveDeliveries } from "./modules/ablage/index.ts";
+import { versendeAusstehende } from "./modules/austausch/index.ts";
 import { erklaerteAbweichungsZeilen } from "./modules/jahreserklaerung/index.ts";
+import { sicherheitshinweise } from "./modules/konto/index.ts";
 import { automatischZuordnen, runDueBankSyncs, runDueFintsSyncs, runDueVividSyncs, runExistingDuplicateCheck } from "./modules/bank/index.ts";
 import { runDueMonatsAfa } from "./modules/buchhaltung/index.ts";
 import { elsterClient, elsterMode } from "./modules/elster/index.ts";
 import { env } from "./env.ts";
 import { withLogComponent } from "./log-kontext.ts";
 import { recordJobRun } from "./metriken.ts";
-import { openbuchJobs, type ScheduledJob } from "./scheduler-openbuch.ts";
+import { openbuchJobs, openbuchMinutenjobs, type ScheduledJob } from "./scheduler-openbuch.ts";
 import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
 import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch, runDueQonto } from "./modules/belege/index.ts";
 import { runDueTextebene } from "./modules/textebene/index.ts";
@@ -317,7 +319,7 @@ const JOBS: ScheduledJob[] = [
       return warnAll(result.fehler);
     },
   },
-  ...openbuchJobs({ runDueOnlineZahlungen, runDueQonto, runDueMonatsAfa: () => runDueMonatsAfa(today()) }),
+  ...openbuchJobs({ versendeAusstehende, runDueOnlineZahlungen, runDueQonto, runDueMonatsAfa: () => runDueMonatsAfa(today()) }),
 ];
 
 /** Ein Lauf auf einmal */
@@ -389,6 +391,7 @@ export function startScheduler(): void {
   setTimeout(() => void runScheduledJobs(), 30_000).unref();
   setInterval(() => void runScheduledJobs(), HOUR).unref();
   everyMinute(SCHEDULED_MAILS);
+  for (const job of openbuchMinutenjobs({ sicherheitshinweise })) everyMinute(job);
   // Webhooks in eigenem Takt (15 Sekunden), damit ein langsamer Empfänger die Buchhaltungsjobs nicht aufhält
   zustellerStarten(() => Promise.all([bezahltMelden(), zahlungMelden(), belegBezahltMelden(), onlineZahlungenAufraeumen()]));
 }

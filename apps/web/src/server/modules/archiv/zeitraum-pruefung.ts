@@ -1,6 +1,7 @@
 import { bwaZeitraumText, kalenderjahr, kontenklasse, wirtschaftsjahr, wirtschaftsjahrZu, type Kontenrahmen, type Zeitraum } from "@haben/core";
 import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import type { Sicht } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
 import { datevVorgaenge } from "../auswertungen/index.ts";
 import { cashBookFiles } from "../bank/index.ts";
@@ -13,7 +14,7 @@ import { auditCsv } from "./export-audit.ts";
 import { assetsFile, journalFile } from "./export-bookings.ts";
 import { documentFiles } from "./export-documents.ts";
 import { invoiceFiles, invoicesOfYear } from "./export-invoices.ts";
-import { HABEN_VERSION } from "./export-readme.ts";
+import { ausgelassen, HABEN_VERSION } from "./export-readme.ts";
 import { type ArchiveFile, zipArchive } from "./export-zip.ts";
 import { dateienDerBuchungen } from "./openbuch/weitere-dateien.ts";
 
@@ -153,7 +154,14 @@ async function positionen(z: Zeitraum): Promise<ArchiveFile> {
 
 const gleich = (a: Zeitraum, b: Zeitraum) => a.von === b.von && a.bis === b.bis;
 
-function liesmich(z: Zeitraum, firma: string, { dateien, protokoll }: PruefungOptionen, extra: { anlagen: boolean; kasse: boolean; salden: boolean }): string {
+interface Umfang {
+  anlagen: boolean;
+  kasse: boolean;
+  salden: boolean;
+  sicht: Sicht;
+}
+
+function liesmich(z: Zeitraum, firma: string, { dateien, protokoll }: PruefungOptionen, extra: Umfang): string {
   const zeilen = [
     `Haben – Daten für die Betriebsprüfung`,
     ``,
@@ -161,6 +169,7 @@ function liesmich(z: Zeitraum, firma: string, { dateien, protokoll }: PruefungOp
     `Zeitraum:  ${bwaZeitraumText(z)} (${z.von} bis ${z.bis})`,
     `Erstellt:  ${today()} mit Haben ${HABEN_VERSION}`,
     ``,
+    ...(ausgelassen(extra.sicht) ? [ausgelassen(extra.sicht), ``] : []),
     `buchungen/journal.csv          alle Buchungen, je Buchungszeile eine Zeile`,
     ...(extra.salden ? [`buchungen/salden.csv           Eröffnung, Verkehrszahlen und Saldo je Konto`] : []),
     `stammdaten/kontenplan.csv      bebuchte Konten mit Bezeichnung`,
@@ -184,7 +193,7 @@ function liesmich(z: Zeitraum, firma: string, { dateien, protokoll }: PruefungOp
   return zeilen.join("\r\n");
 }
 
-async function* dateienDerPruefung(z: Zeitraum, optionen: PruefungOptionen): AsyncGenerator<ArchiveFile> {
+async function* dateienDerPruefung(z: Zeitraum, optionen: PruefungOptionen, sicht: Sicht): AsyncGenerator<ArchiveFile> {
   const company = await loadCompany();
   const einstellung = wirtschaftsjahrEinstellung(company);
   await refreshOwnAccountNames();
@@ -198,10 +207,10 @@ async function* dateienDerPruefung(z: Zeitraum, optionen: PruefungOptionen): Asy
 
   yield {
     path: "LIESMICH.txt",
-    content: encoder.encode(liesmich(z, company.name, optionen, { anlagen, kasse, salden: einWirtschaftsjahr })),
+    content: encoder.encode(liesmich(z, company.name, optionen, { anlagen, kasse, salden: einWirtschaftsjahr, sicht })),
     compress: true,
   };
-  yield await journalFile(z, company.rechtsform === "gbr");
+  yield await journalFile(z, company.rechtsform === "gbr", sicht);
   if (einWirtschaftsjahr) yield await salden(z);
   yield await kontenplan(z);
   yield* await geschaeftspartner(z);
@@ -211,12 +220,12 @@ async function* dateienDerPruefung(z: Zeitraum, optionen: PruefungOptionen): Asy
   if (optionen.dateien) yield* dateienDerBuchungen(z, probleme);
   if (anlagen) yield await assetsFile(wj.jahr);
   if (kasse) yield { path: "kasse/kassenbuch.csv", content: encoder.encode((await cashBookFiles(z, today())).csv), compress: true };
-  if (optionen.protokoll) yield { path: "protokoll/audit.csv", content: auditCsv(z), compress: true };
+  if (optionen.protokoll) yield { path: "protokoll/audit.csv", content: auditCsv(z, sicht), compress: true };
   if (probleme.length > 0) yield { path: "FEHLER.txt", content: encoder.encode(`Diese Dateien fehlen:\n\n${probleme.join("\n")}\n`), compress: true };
 }
 
-export async function pruefungZip(z: Zeitraum, optionen: PruefungOptionen, now: Date): Promise<AsyncGenerator<Uint8Array>> {
+export async function pruefungZip(z: Zeitraum, optionen: PruefungOptionen, now: Date, sicht: Sicht): Promise<AsyncGenerator<Uint8Array>> {
   const { name, ort } = await loadCompany();
   const info = { name: name || "–", ort: ort || "–", jahr: kalenderjahr(z.bis), version: HABEN_VERSION, titel: `Betriebsprüfung ${bwaZeitraumText(z)}` };
-  return zipArchive(mitIndexXml(dateienDerPruefung(z, optionen), info), now);
+  return zipArchive(mitIndexXml(dateienDerPruefung(z, optionen, sicht), info), now);
 }

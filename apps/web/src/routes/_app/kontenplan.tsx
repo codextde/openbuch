@@ -11,6 +11,7 @@ import {
 } from "../../lib/kontenplan-auswahl.ts";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
+import { RechtLink, useRecht } from "../../openbuch/rechte/use-recht.tsx";
 import { getKontenplan } from "../../server/functions/kontenplan.ts";
 import styles from "../../styles/auswertungen.css?url";
 import eigene from "../../styles/kontenplan.css?url";
@@ -34,6 +35,7 @@ const FILTER_NAME = { bebucht: "Bebucht", eigene: "Eigene" } as const;
 function KontenplanPage() {
   const { kontenrahmen, zeileTitel, zeilen } = Route.useLoaderData();
   const { user } = Route.useRouteContext();
+  const eigeneKonten = useRecht("einstellungen");
   const suche = Route.useSearch();
   const navigate = Route.useNavigate();
   const [text, setText] = useTextInAdresse(
@@ -59,11 +61,9 @@ function KontenplanPage() {
               {format.toUpperCase()}
             </a>
           ))}
-          {user.role === "inhaber" && (
-            <Link to="/kontenplan/wechsel" className="btn">
-              Zu {kontenrahmen === "SKR03" ? "SKR04" : "SKR03"} wechseln
-            </Link>
-          )}
+          <RechtLink to="/kontenplan/wechsel" className="btn">
+            Zu {kontenrahmen === "SKR03" ? "SKR04" : "SKR03"} wechseln
+          </RechtLink>
           <Link to="/konten" className="btn">
             Salden
           </Link>
@@ -71,7 +71,7 @@ function KontenplanPage() {
       </div>
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
         Die Konten, auf die hier gebucht wird, und wofür sie da sind.
-        {user.role === "inhaber" && (
+        {eigeneKonten && (
           <>
             {" "}
             Eigene Konten legst du unter{" "}

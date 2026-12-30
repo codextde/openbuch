@@ -1,3 +1,4 @@
+import { alteAdressenLoeschen } from "./anmeldung-geraet.ts";
 import type { Job } from "./metriken.ts";
 
 /**
@@ -10,14 +11,33 @@ export interface ScheduledJob {
   run: () => Promise<boolean>;
 }
 
+/** Jobs von OpenBuch im Minutentakt; sie laufen neben den stündlichen */
+export const openbuchMinutenjobs = ({
+  sicherheitshinweise,
+}: {
+  sicherheitshinweise: () => Promise<{ gesendet: number; fehler: string[] }>;
+}): ScheduledJob[] => [
+  {
+    task: "security_mails",
+    label: "Sicherheitshinweise",
+    run: async () => {
+      const { gesendet, fehler } = await sicherheitshinweise();
+      if (gesendet > 0) console.log(`Sicherheitshinweise: ${gesendet} gesendet`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
+];
+
 interface Module {
   runDueMonatsAfa: () => Promise<{ gebucht: number }>;
+  versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
   runDueQonto: () => Promise<{ ok: boolean; meldung: string } | null>;
 }
 
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
-export const openbuchJobs = ({ runDueOnlineZahlungen, runDueMonatsAfa, runDueQonto }: Module): ScheduledJob[] => [
+export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, runDueMonatsAfa, runDueQonto }: Module): ScheduledJob[] => [
   {
     task: "qonto_sync",
     label: "Qonto-Abruf",
@@ -45,6 +65,25 @@ export const openbuchJobs = ({ runDueOnlineZahlungen, runDueMonatsAfa, runDueQon
     run: async () => {
       const { gebucht } = await runDueMonatsAfa();
       if (gebucht > 0) console.log(`Monatliche AfA: ${gebucht} Buchungen`);
+      return true;
+    },
+  },
+  {
+    task: "exchange_mails",
+    label: "E-Mails zum Austausch",
+    run: async () => {
+      const { gesendet, fehler } = await versendeAusstehende();
+      if (gesendet > 0) console.log(`E-Mails zum Austausch: ${gesendet} gesendet`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
+  {
+    task: "login_addresses",
+    label: "IP-Adressen der Anmeldungen",
+    run: async () => {
+      const geloescht = await alteAdressenLoeschen();
+      if (geloescht > 0) console.log(`IP-Adressen der Anmeldungen: ${geloescht} nach Ablauf der Frist gelöscht`);
       return true;
     },
   },

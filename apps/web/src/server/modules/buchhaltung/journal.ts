@@ -22,6 +22,7 @@ import {
 import { and, asc, desc, eq, getTableColumns, gte, inArray, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "../../db/index.ts";
+import { buchungstext } from "../../rechte/sicht.ts";
 import { ownAccountName, ownAccountNames, refreshOwnAccountNames } from "../eigene-konten/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { loadGeldkontoNamen } from "./geldkonto-namen.ts";
@@ -270,7 +271,7 @@ export async function loadJournalZeitraum({ von, bis }: Zeitraum, nach: "buchung
     return {
       id: entry.id,
       date: entry.date,
-      description: entry.description,
+      description: buchungstext(entry.description),
       sourceType: entry.sourceType,
       sourceId: entry.sourceId,
       leistung: entry.leistung,

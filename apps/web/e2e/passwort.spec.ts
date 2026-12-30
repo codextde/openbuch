@@ -216,8 +216,8 @@ test("Link für neues Passwort: der Inhaber erzeugt ihn, die Steuerberatung setz
     await kanzleiSeite.getByRole("link", { name: "Später" }).click();
     await kanzleiSeite.waitForURL(/\/steuerberatung$/);
 
-    // Per Tastatur: Enter auf „⋯“ öffnet das Menü mit dem Fokus auf dem ersten Punkt, Enter darauf erzeugt den Link, danach
-    // hat das Feld mit dem Link den Fokus
+    // Per Tastatur: Enter auf „⋯“ öffnet das Menü mit dem Fokus auf dem ersten Punkt, zwei tiefer erzeugt Enter den Link,
+    // danach hat das Feld mit dem Link den Fokus
     await gehe(owner, "/einstellungen?bereich=sicherheit");
     // Die Zeile des Kontos, nicht die der eingelösten Einladung darunter: Nur sie hat das Menü
     const menue = owner.getByRole("button", { name: `Aktionen für ${kanzlei.name}` });
@@ -227,9 +227,12 @@ test("Link für neues Passwort: der Inhaber erzeugt ihn, die Steuerberatung setz
     const neuerLink = zeile.getByRole("menuitem", { name: "Link für neues Passwort" });
     await menue.focus();
     await owner.keyboard.press("Enter");
-    await expect(neuerLink).toBeFocused();
+    await expect(zeile.getByRole("menuitem", { name: "Rechte ändern" })).toBeFocused();
     expect(await axeVerstoesse(owner), "Zugänge mit offenem Menü").toEqual([]);
-    await expect(zeile.getByRole("menuitem")).toHaveText(["Link für neues Passwort", "Sperren", "Entfernen"]);
+    await expect(zeile.getByRole("menuitem")).toHaveText(["Rechte ändern", "Anmeldungen ansehen", "Link für neues Passwort", "Sperren", "Entfernen"]);
+    await owner.keyboard.press("ArrowDown");
+    await owner.keyboard.press("ArrowDown");
+    await expect(neuerLink).toBeFocused();
     await owner.keyboard.press("Enter");
     const feld = zeile.getByRole("textbox", { name: `Link für ein neues Passwort für ${kanzlei.name}` });
     await expect(feld).toBeFocused();
@@ -349,7 +352,7 @@ test("Link für neues Passwort: der Inhaber erzeugt ihn, die Steuerberatung setz
     await expect(feld).toHaveCount(0);
     await expect(zeile).not.toContainText("Link für neues Passwort offen");
     await menue.click();
-    await expect(zeile.getByRole("menuitem")).toHaveText(["Freigeben", "Entfernen"]);
+    await expect(zeile.getByRole("menuitem")).toHaveText(["Rechte ändern", "Anmeldungen ansehen", "Freigeben", "Entfernen"]);
     await zeile.getByRole("menuitem", { name: "Freigeben" }).click();
     await expect(zeile).not.toContainText("Gesperrt");
     await expect(zeile).not.toContainText("Link für neues Passwort offen");

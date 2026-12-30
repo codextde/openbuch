@@ -2,6 +2,7 @@ import { type Arbeitsanteil, type ArticleKind, type Discount, formatUnitPrice, t
 import { useState } from "react";
 import { sameEntry, searchOptions } from "../lib/combobox.ts";
 import { Combobox, type ComboboxOption } from "./Combobox.tsx";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 
 export interface ArticleOption {
   id: string;
@@ -67,6 +68,7 @@ export function ArticleCombobox({
   /** Fehlt, etwa auf dem Lieferschein ohne Preise: kein Eintrag „als neuen Artikel anlegen“ */
   onCreate?: (description: string) => void;
 }) {
+  const pflegt = useRecht("kontakte");
   const typed = value.trim();
   // Ein Name, den es schon gibt, wird nicht als neuer Artikel angeboten: etwa nach der Auswahl eines Artikels
   const name = articles.some((a) => sameEntry(a.description, typed)) ? "" : typed;
@@ -87,7 +89,7 @@ export function ArticleCombobox({
       onPick={onPick}
       // Wer keinen Katalog führt, bekommt beim Tippen keine Liste
       actions={
-        articles.length > 0 && onCreate
+        articles.length > 0 && onCreate && pflegt
           ? [{ key: "create", icon: "plus", label: name ? `„${name}“ als neuen Artikel anlegen` : "Neuen Artikel anlegen", run: () => onCreate(name) }]
           : []
       }

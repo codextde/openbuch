@@ -1,6 +1,9 @@
 import { useRouteContext, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useId, useState, type MouseEvent } from "react";
+import { datevVorgabe, type KanzleiEmpfehlung } from "../openbuch/austausch/empfehlung.ts";
+import { EmpfehlungHinweis } from "../openbuch/austausch/EmpfehlungHinweis.tsx";
+import { InAustauschLegen } from "../openbuch/austausch/InAustauschLegen.tsx";
 import { datevZeitraumZuArt } from "../lib/datev-zeitraum.ts";
 import { EXPORT_HEADER, downloadFrom } from "../lib/download.ts";
 import { fokusWoanders } from "../lib/fokus-woanders.ts";
@@ -41,15 +44,18 @@ export function DatevDownload({
   run,
   notice,
   setNotice,
+  empfehlung,
 }: {
   years: number[];
   aktuellesJahr: number;
   saved: boolean;
+  empfehlung?: KanzleiEmpfehlung | undefined;
 } & Pick<ReturnType<typeof useAction>, "run" | "notice" | "setNotice">) {
-  const { wirtschaftsjahr } = useRouteContext({ from: "/_app" });
-  const [year, setYear] = useState(aktuellesJahr);
-  const [zeitraumKey, setZeitraumKey] = useState("");
-  const [steuer, setSteuer] = useState<(typeof STEUER)[number]["value"]>("getrennt");
+  const { wirtschaftsjahr, wirtschaftsjahrBeginn, heute } = useRouteContext({ from: "/_app" });
+  const [vorgabe] = useState(() => datevVorgabe(empfehlung, years, heute, wirtschaftsjahrBeginn));
+  const [year, setYear] = useState(vorgabe.year ?? aktuellesJahr);
+  const [zeitraumKey, setZeitraumKey] = useState(vorgabe.key);
+  const [steuer, setSteuer] = useState<(typeof STEUER)[number]["value"]>(vorgabe.steuer);
   const [belege, setBelege] = useState(false);
   const [exporte, setExporte] = useState(0);
   const [versuch, setVersuch] = useState(0);
@@ -81,12 +87,14 @@ export function DatevDownload({
         <a className="btn btn-primary" href={url} download={filename} onClick={onDownload}>
           Buchungsstapel herunterladen
         </a>
+        <InAustauschLegen url={url} filename={filename} headers={{ [EXPORT_HEADER]: "1" }} onFertig={() => setExporte((n) => n + 1)} />
       </div>
     );
   }
 
   return (
     <>
+      <EmpfehlungHinweis empfehlung={empfehlung} />
       <div className="form-grid" style={{ borderTop: "1px solid var(--line)", paddingTop: 16 }}>
         <Field label="Jahr">
           {(control) => (

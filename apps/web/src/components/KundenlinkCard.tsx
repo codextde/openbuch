@@ -1,5 +1,6 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 import type { LinkKind } from "../server/db/openbuch/kundenportal.ts";
 import { formatDate, formatDateTime } from "../lib/format.ts";
 import { useAction } from "../lib/use-action.ts";
@@ -110,6 +111,7 @@ export function KundenlinkCard({ kind, id }: { kind: LinkKind; id: string }) {
   const erstellen = useServerFn(createKundenlink);
   const zurueckziehen = useServerFn(withdrawKundenlink);
   const freigeben = useServerFn(unlockKundenlink);
+  const darf = useRecht("verkauf");
   const { busy, notice, setNotice, run } = useAction();
   const [daten, setDaten] = useState<Daten | null>(null);
   const [neu, setNeu] = useState<string | null>(null);
@@ -117,8 +119,8 @@ export function KundenlinkCard({ kind, id }: { kind: LinkKind; id: string }) {
   const holen = useCallback(async () => setDaten(await laden({ data: { kind, id } })), [laden, kind, id]);
   useEffect(() => {
     // Ohne Verbindung fehlt nur diese Karte, der Beleg steht trotzdem da
-    holen().catch(() => setDaten(null));
-  }, [holen]);
+    if (darf) holen().catch(() => setDaten(null));
+  }, [darf, holen]);
 
   if (!daten || (!daten.active && daten.links.length === 0 && daten.antworten.length === 0)) return null;
   const vertrag = daten.antworten.some((a) => a.weg === "online" && a.antwort === "angenommen" && a.kundenart === "privat");

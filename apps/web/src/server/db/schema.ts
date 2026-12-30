@@ -1280,7 +1280,21 @@ export const inboxOutgoing = pgTable("inbox_outgoing", {
 export const mailLog = pgTable("mail_log", {
   id: uuid("id").primaryKey().defaultRandom(),
   kind: text("kind", {
-    enum: ["test", "fristen", "rechnung", "mahnung", "angebot", "nachfassen", "pruefwert", "uebersicht", "ratenzahlung", "kundenportal", "belegkorrektur"],
+    enum: [
+      "test",
+      "fristen",
+      "rechnung",
+      "mahnung",
+      "angebot",
+      "nachfassen",
+      "pruefwert",
+      "uebersicht",
+      "ratenzahlung",
+      "zugang",
+      "austausch",
+      "kundenportal",
+      "belegkorrektur",
+    ],
   }).notNull(),
   /** Versandweg dieses Versuchs; ältere Zeilen sind SMTP */
   transport: text("transport", { enum: ["smtp", "graph"] })
@@ -5146,6 +5160,8 @@ export const allocationKindEnum = pgEnum("allocation_kind", [
   "verzugszinsGezahlt",
   // Überzahlung eines Kunden auf Durchlaufende Posten und ihre Rückzahlung (#2333)
   "ueberzahlung",
+  // Bis zur Klärung auf Durchlaufenden Posten (drizzle-openbuch/rechte_0003_zu_klaeren.sql)
+  "zuKlaeren",
 ]);
 
 /**

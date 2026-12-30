@@ -54,6 +54,8 @@ vi.mock("./modules/rechnungen/index.ts", () => ({
   runDueScheduledMails: jobs.runDueScheduledMails,
 }));
 vi.mock("./modules/stores/index.ts", () => ({ runDueStoreSyncs: vi.fn(async () => ({ synced: 0, added: 0, errors: [] })) }));
+vi.mock("./modules/austausch/index.ts", () => ({ versendeAusstehende: vi.fn(async () => ({ gesendet: 0, fehler: [] })) }));
+vi.mock("./modules/konto/index.ts", () => ({ sicherheitshinweise: vi.fn(async () => ({ gesendet: 0, fehler: [] })) }));
 vi.mock("./modules/ablage/index.ts", () => ({ runDueArchiveDeliveries: vi.fn(async () => null) }));
 vi.mock("./modules/etsy/index.ts", () => ({ runDueEtsySyncs: vi.fn(async () => ({ added: 0, errors: [] })) }));
 vi.mock("./modules/umsatzsteuer/index.ts", () => ({
@@ -164,8 +166,8 @@ describe("Scheduler", () => {
     }
     const ende = debug.lines.filter((z) => z.level === "debug" && typeof z.durationMs === "number");
     const { JOBS } = await import("./metriken.ts");
-    // Der geplante Versand läuft im eigenen Minutentakt
-    expect(new Set(ende.map((z) => z.component))).toEqual(new Set(JOBS.filter((task) => task !== "scheduled_mails")));
+    // Der geplante Versand und die Sicherheitshinweise laufen im eigenen Minutentakt
+    expect(new Set(ende.map((z) => z.component))).toEqual(new Set(JOBS.filter((task) => task !== "scheduled_mails" && task !== "security_mails")));
     // Der Kontoabruf ohne fällige Verbindung hat nichts zu melden, läuft aber sichtbar
     expect(ende.find((z) => z.component === "bank_sync")).toMatchObject({ msg: "Kontoabruf: fertig", ok: true });
     expect(debug.lines.find((z) => z.component === "bank_sync" && z.msg === "Kontoabruf: gestartet")).toBeDefined();

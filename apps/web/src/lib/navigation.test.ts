@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { NAV_BACKGROUNDS, type Rechtsform } from "@haben/core";
 import { describe, expect, it } from "vitest";
-import { steuerberatungSieht } from "./rollen.ts";
+import { seitenAnsicht } from "../openbuch/rechte/seiten.ts";
 import type { IconName } from "../components/Icon.tsx";
 import { AUSBLENDBAR, BEREICHE } from "./bereiche.ts";
 import {
@@ -250,7 +250,7 @@ describe("sichtbareNavSeiten", () => {
       ],
     });
     expect(stb.map((s) => s.to)).toEqual([
-      ...["/steuerberatung", "/auswertungen", "/buchungen", "/konten", "/belege", "/rechnungen"],
+      ...["/steuerberatung", "/auswertungen", "/buchungen", "/konten", "/belege", "/rechnungen", "/austausch"],
       ...[
         "/auswertungen/bwa",
         "/auswertungen/kunden",
@@ -266,7 +266,7 @@ describe("sichtbareNavSeiten", () => {
       ],
     ]);
     // Nur Seiten, die sie öffnen kann
-    for (const { to } of stb.filter((s) => !s.externalTarget)) expect(steuerberatungSieht(to), to).toBe(true);
+    for (const { to } of stb.filter((s) => !s.externalTarget)) expect(seitenAnsicht({ role: "steuerberatung" }, to), to).not.toBeNull();
   });
 
   it("gibt den Modus nur an Betreiber-Links mit passesMode weiter (#3394)", () => {

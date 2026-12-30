@@ -14,6 +14,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, type ReactNode, useMemo, useState } from "react";
 import { formatDate, formatZeitraumAbJahresanfang } from "../lib/format.ts";
 import { darf, siehtSeite } from "../lib/rollen.ts";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 import { useAction } from "../lib/use-action.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { saveRuecklageSatz } from "../server/functions/liquiditaet.ts";
@@ -29,13 +30,14 @@ import { Status } from "./Status.tsx";
  */
 export function SteuerRuecklageKarte({ bericht, heute, rolle }: { bericht: SteuerRuecklageBericht; heute: string; rolle: string }) {
   const { jahr, satz, ergebnis } = bericht;
+  const toepfe = useRecht("bank", "lesen") && siehtSeite(rolle, "/bank/toepfe");
   return (
     <section className="card" aria-labelledby="liq-ruecklage-titel">
       <h2 id="liq-ruecklage-titel">Steuer-Rücklage {jahr}</h2>
       <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
         Was du ungefähr für die Steuer zurücklegen solltest: dein Prozentsatz vom Gewinn, abzüglich gezahlter Vorauszahlungen, dazu die offene Umsatzsteuer.
         Eine Schätzung, kein Steuerbescheid: Haben berechnet die Einkommensteuer nicht und bucht hier nichts.
-        {siehtSeite(rolle, "/bank/toepfe") && (
+        {toepfe && (
           <>
             {" "}
             Von jeder Einnahme gleich etwas beiseitelegen: <Link to="/bank/toepfe">Töpfe</Link>

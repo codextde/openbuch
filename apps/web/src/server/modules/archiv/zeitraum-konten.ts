@@ -1,6 +1,7 @@
 import { ACCOUNTS, type Kontenrahmen, saldoSeite, toCsv, type Zeitraum } from "@haben/core";
 import { and, asc, gte, inArray, lte, ne } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { buchungstext } from "../../rechte/sicht.ts";
 import { datevVorgaenge } from "../auswertungen/index.ts";
 import { accountName, ledgerRangeVonBis, saldenlisteMitVortrag } from "../buchhaltung/index.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
@@ -58,7 +59,7 @@ async function bewegungen(bis: string, ab?: string): Promise<Bewegung[]> {
       kontenrahmen: b.kontenrahmen as Kontenrahmen,
       buchung: b.id,
       datum: b.date,
-      text: b.description,
+      text: buchungstext(b.description),
       quelle: sourceLabel(b.sourceType),
       gegenkonto: [...new Set(eigene.map((g) => g.account).filter((konto) => konto !== z.account))].join(", "),
       beleg: vorgang?.voucher ?? "",

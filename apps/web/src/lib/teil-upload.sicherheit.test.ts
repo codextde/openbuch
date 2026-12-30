@@ -42,7 +42,7 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 it("Angriff: ein Konto mit Lesezugriff hält den Server mit vielen Feldern und einem Verweis nicht auf", async () => {
-  sessionUser.mockResolvedValue({ id: "steuerberatung", role: "steuerberatung" });
+  sessionUser.mockResolvedValue({ id: "leser", role: "mitarbeiter", rechte: { belege: "lesen" } });
   // Ein Verweis, damit die Middleware das Formular ansieht, dahinter 100 000 Felder mit verschiedenen Namen: 5 MB mit
   // kurzer Grenze. Der mitgelieferte Caddy lässt für angemeldete Konten 50 MB durch, knapp 900 000 solche Felder.
   const form = await formMitVielenFeldern(randomUUID(), 100_000);
@@ -52,7 +52,7 @@ it("Angriff: ein Konto mit Lesezugriff hält den Server mit vielen Feldern und e
   await server({ data: form, next });
   const dauer = Math.round(performance.now() - start);
 
-  // Uploads legt nur der Inhaber an (/api/hochladen); für andere bleibt das Formular, die Funktion prüft die Rolle
+  // Uploads legt nur an, wer irgendwo bearbeiten darf (/api/hochladen); für andere bleibt das Formular, die Funktion prüft die Rolle
   expect(next).toHaveBeenCalledOnce();
   expect(verweisName(form.get("files"))).toBe(true);
   expect(dauer).toBeLessThan(1000);
@@ -63,7 +63,7 @@ it("Angriff: ein herabgestuftes Konto setzt seinen alten Upload nicht mehr ein u
   const bytes = randomBytes(16);
   const id = await ablage.uploadBeginnen("konto", { name: "a.pdf", type: "application/pdf", size: 16, sha256: sha(bytes) });
   await ablage.teilAnhaengen("konto", id, { offset: 0, bytes, sha256: sha(bytes) });
-  sessionUser.mockResolvedValue({ id: "konto", role: "steuerberatung" });
+  sessionUser.mockResolvedValue({ id: "konto", role: "mitarbeiter", rechte: { belege: "lesen" } });
   const form = await formMitVielenFeldern(id, 50_000);
   const next = vi.fn();
 

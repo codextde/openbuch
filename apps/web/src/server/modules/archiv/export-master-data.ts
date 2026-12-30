@@ -1,6 +1,7 @@
 import { KUNDENARTEN } from "@haben/core";
 import { asc } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { type Sicht, VOLLE_SICHT } from "../../rechte/sicht.ts";
 import { csv, iso } from "./csv.ts";
 import { kontaktFiles } from "./export-kontakte.ts";
 import { costCentersFile } from "./export-kostenstellen.ts";
@@ -17,6 +18,7 @@ export async function* masterDataFiles(
   year: number,
   company: typeof schema.company.$inferSelect | undefined,
   accounts: (typeof schema.bankAccounts.$inferSelect)[],
+  sicht: Sicht = VOLLE_SICHT,
 ): AsyncGenerator<ArchiveFile> {
   const contacts = await db.select().from(schema.contacts).orderBy(asc(schema.contacts.name), asc(schema.contacts.id));
   // Tags (#2377) mit Komma getrennt, von A bis Z; ein Name enthält kein Komma (Prüfung tags_name). Neue Spalten stehen
@@ -85,6 +87,6 @@ export async function* masterDataFiles(
   // Ohne den Hash des Kalender-Tokens: der gehört zum Zugang, nicht zu den Stammdaten
   // Alle Betriebe mit Einkunftsart (#3924), auch ohne Kostenstelle: Gewerbesteuer gehört zum einzigen Gewerbebetrieb
   const betriebe = (await listBetriebe()).map(({ name, einkunftsart }) => ({ name, einkunftsart }));
-  const firma = company && { ...company, calendarTokenHash: undefined, betriebe };
+  const firma = company && { ...company, calendarTokenHash: undefined, ...(sicht("inhaber") ? {} : { taxpayer: undefined }), betriebe };
   yield { path: "stammdaten/firma.json", content: encoder.encode(`${JSON.stringify(firma, null, 2)}\n`), compress: true };
 }

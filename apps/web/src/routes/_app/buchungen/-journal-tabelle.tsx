@@ -10,6 +10,7 @@ import { formatDate } from "../../../lib/format.ts";
 import type { useAction } from "../../../lib/use-action.ts";
 import { useZielzeile, zielzeile } from "../../../lib/use-zielzeile.ts";
 import { BuchungDateien } from "../../../openbuch/buchungen/BuchungDateien.tsx";
+import { StornoGrundFeld } from "../../../openbuch/protokoll/StornoGrund.tsx";
 import { type getJournal, reverseManualEntryFn } from "../../../server/functions/journal.ts";
 
 /** Tabelle des Journals (Seite Buchungen) mit aufklappbaren Buchungszeilen und dem Storno manueller Buchungen */
@@ -74,11 +75,16 @@ function Accounts({ lines, period }: { lines: Entry["lines"]; period: Listenzeit
 }
 
 /** Storno einer manuellen Buchung, mit Rückfrage im Dialog */
-function ReverseButton({ entry, busy, onConfirm }: { entry: Entry; busy: boolean; onConfirm: () => void }) {
+function ReverseButton({ entry, busy, onConfirm }: { entry: Entry; busy: boolean; onConfirm: (grund: string) => void }) {
   const [confirming, setConfirming] = useState(false);
+  const [grund, setGrund] = useState("");
+  const oeffnen = () => {
+    setGrund("");
+    setConfirming(true);
+  };
   return (
     <>
-      <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setConfirming(true)} aria-label={`${entry.description} stornieren`}>
+      <button type="button" className="btn btn-sm" disabled={busy} onClick={oeffnen} aria-label={`${entry.description} stornieren`}>
         Stornieren
       </button>
       <ConfirmDialog
@@ -90,10 +96,11 @@ function ReverseButton({ entry, busy, onConfirm }: { entry: Entry; busy: boolean
         ]}
         confirmLabel="Stornieren"
         danger
-        onConfirm={onConfirm}
+        onConfirm={() => onConfirm(grund)}
         onClose={() => setConfirming(false)}
       >
         <p>Die Buchung bleibt stehen; Haben legt eine Gegenbuchung an.</p>
+        <StornoGrundFeld art="buchung" onChange={setGrund} />
       </ConfirmDialog>
     </>
   );
@@ -230,6 +237,7 @@ function BuchungZeilen({
         <td data-label="Text">
           {e.description}
           {mitLeistung && e.leistung && <div className="small muted">Leistung {formatDate(e.leistung)}</div>}
+          {e.stornoGrund && <div className="small muted">{e.stornoGrund}</div>}
         </td>
         <td data-label="Soll">
           <Accounts lines={debit} period={period} />
@@ -302,9 +310,9 @@ function StornoKnopf({ entry, aktion: { busy, run } }: { entry: Entry; aktion: A
     <ReverseButton
       entry={entry}
       busy={busy}
-      onConfirm={() =>
+      onConfirm={(grund) =>
         void run(async () => {
-          await reverse({ data: entry.id });
+          await reverse({ data: { id: entry.id, grund } });
           await router.invalidate();
         }, `Storniert: ${entry.description}`)
       }

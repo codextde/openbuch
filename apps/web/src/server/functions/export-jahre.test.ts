@@ -12,6 +12,8 @@ vi.mock("@tanstack/react-start", () => {
 });
 vi.mock("../middleware.ts", () => ({ authMiddleware: {}, readMiddleware: {} }));
 
+const INHABER = { context: { user: { id: "inhaber", role: "inhaber" } } };
+
 describe.skipIf(!testDatabaseUrl)("Jahre zur Auswahl beim Jahresarchiv (Postgres, #3803)", () => {
   let sql: postgres.Sql;
 
@@ -36,7 +38,7 @@ describe.skipIf(!testDatabaseUrl)("Jahre zur Auswahl beim Jahresarchiv (Postgres
 
   it("nennt unter Einstellungen › Export jedes Jahr mit Inhalt, DATEV bekommt keine Jahre ohne Buchung dazu", async () => {
     const { getExportArea } = await import("./export.ts");
-    const { archivJahre, datevJahre } = await (getExportArea as unknown as () => Promise<Record<string, unknown>>)();
+    const { archivJahre, datevJahre } = await (getExportArea as unknown as (anfrage: unknown) => Promise<Record<string, unknown>>)(INHABER);
     expect(archivJahre).toEqual([2026, 2025, 2023, 2020, 2019]);
     expect(datevJahre).toEqual([2026, 2025]);
   });
@@ -55,7 +57,7 @@ describe.skipIf(!testDatabaseUrl)("Jahre zur Auswahl beim Jahresarchiv (Postgres
       await tx`update assets set acquisition_date = '2027-01-15', opening_date = null, opening_book_value = null`;
     });
     const { getExportArea } = await import("./export.ts");
-    const { archivJahre } = await (getExportArea as unknown as () => Promise<Record<string, unknown>>)();
+    const { archivJahre } = await (getExportArea as unknown as (anfrage: unknown) => Promise<Record<string, unknown>>)(INHABER);
     expect(archivJahre).toEqual([2027, 2026, 2025, 2023]);
   });
 });

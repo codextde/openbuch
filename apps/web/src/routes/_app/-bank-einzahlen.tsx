@@ -1,5 +1,4 @@
 import { formatEuro, parseEuro } from "@haben/core";
-import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../components/Field.tsx";
@@ -8,6 +7,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { groupedIban } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
+import { RechtLink } from "../../openbuch/rechte/use-recht.tsx";
 import { getEinzahlungsCode } from "../../server/functions/bankwechsel.ts";
 import { GirocodeKnoepfe } from "./belege/-girocode-knoepfe.tsx";
 
@@ -68,9 +68,9 @@ export function EinzahlenDialog({ konto, onClose }: { konto: { id: string; name:
         )}
         <NoticeBanner notice={notice} />
         <div className="actions">
-          <Link to="/bank/wechsel" search={{ konto: konto.id }} className="btn" style={{ marginRight: "auto" }}>
+          <RechtLink to="/bank/wechsel" search={{ konto: konto.id }} className="btn" style={{ marginRight: "auto" }}>
             Bank wechseln
-          </Link>
+          </RechtLink>
           <button type="button" className="btn" disabled={busy} onClick={code ? () => setCode(null) : onClose}>
             {code ? "Anderer Betrag" : "Schließen"}
           </button>

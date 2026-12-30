@@ -61,7 +61,7 @@ export function OffenePunkte({ data }: { data: PunkteDaten }) {
             </p>
           )}
           {afaBuchen &&
-            (afaBuchen.buchbar ? (
+            (afa.moeglich ? (
               <div className="actions" style={wann ? undefined : { marginTop: 12 }}>
                 <button type="button" className="btn" onClick={afa.oeffnen} disabled={afa.busy} aria-describedby={wann ? wannId : undefined}>
                   {afa.titel}

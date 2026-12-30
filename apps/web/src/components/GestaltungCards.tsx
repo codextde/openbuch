@@ -5,6 +5,7 @@ import { type BackgroundPages, type LetterheadDesign, OHNE_BRIEFPAPIER } from "@
 import { meldungMitFokus } from "../lib/fokus-woanders.ts";
 import { useAction } from "../lib/use-action.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
+import { useIstInhaber } from "../openbuch/rechte/use-recht.tsx";
 import { deleteBackground, getBackground, inspectBackground, saveLetterheadDesign, uploadBackground } from "../server/functions/logo.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { DesignOptionFields, useDesignDraft } from "./DesignPanel.tsx";
@@ -105,6 +106,7 @@ export function LetterheadBackgroundCard({
   background: string | null;
   hints?: LayoutHints | undefined;
 }) {
+  const inhaber = useIstInhaber();
   const backgroundHint = layoutHint(hints, "background");
   const pagesHint = layoutHint(hints, "backgroundPages");
   const draft = useDesignDraft(design);
@@ -141,13 +143,14 @@ export function LetterheadBackgroundCard({
         remove={() => remove({ data: { profil } })}
         load={() => load({ data: { profil } })}
         accept="image/png,image/jpeg,application/pdf"
-        disabled={backgroundHint?.aus}
+        disabled={backgroundHint?.aus || !inhaber}
         describedBy={layoutHintId("background", backgroundHint)}
         onChanged={async (sha256) => {
           if (sha256 === null) draft.set(OHNE_BRIEFPAPIER);
           await router.invalidate({ sync: true });
         }}
       />
+      {!inhaber && <p className="small muted">Neues Briefpapier lädt nur ein Inhaber hoch, weil darauf die Bankverbindung stehen kann.</p>}
       <LayoutHintText option="background" hint={backgroundHint} />
       <FieldGroup label="Seiten mit Briefpapier">
         <Segmented
