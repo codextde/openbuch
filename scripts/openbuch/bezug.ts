@@ -27,6 +27,8 @@ const PFADE = [
   // Entscheidungen und Angebote des Originals, keine Anleitungen
   ":!docs/adr",
   ":!docs/*.png",
+  // Hier sind Haben und seine Seiten gemeint
+  ":!docs/unterschiede-zu-haben.md",
 ];
 
 const REGELN: [RegExp, string][] = [
