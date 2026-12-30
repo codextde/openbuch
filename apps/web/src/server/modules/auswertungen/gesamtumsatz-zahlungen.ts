@@ -214,7 +214,7 @@ function cashItem(row: Cash, data: PaymentData): GesamtumsatzItem | null {
       ...item,
       net: bareinnahmeAnteil({ behandlung: row.taxTreatment, steuersatz: row.taxRate }, row.amount).base,
       basisSource: "derived",
-      classification: outgoingTaxClassification(row.taxTreatment, null),
+      classification: istOss(row.taxTreatment) ? { kind: "foreign", confirmed: true } : outgoingTaxClassification(row.taxTreatment, null),
       uncertainty: undefined,
     };
   return { ...item, classification: { kind: "not_turnover" } };

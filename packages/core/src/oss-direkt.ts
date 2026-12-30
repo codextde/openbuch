@@ -51,17 +51,18 @@ export function ossDirektFehler(angabe: OssAngabe, kleinunternehmer: boolean, zi
   return problem ? `${problem}.` : null;
 }
 
-/** Bank an Erlös und Steuer des Ziellands; eine Erstattung dreht die Seiten */
+/** Bank oder Kasse an Erlös und Steuer des Ziellands; eine Erstattung dreht die Seiten */
 export function ossDirektPosting(
   { kategorie, steuersatz }: OssAngabe,
   amount: Cents,
   kontenrahmen: Kontenrahmen,
   kostenstellen?: Pick<PostingLine, "kost1" | "kost2">,
+  geldkonto: "bank" | "kasse" = "bank",
 ): PostingLine[] {
-  const { bank, erloeseSonder, ustOss } = ACCOUNTS[kontenrahmen];
+  const { erloeseSonder, ustOss, [geldkonto]: konto } = ACCOUNTS[kontenrahmen];
   const tax = taxIncluded(amount, steuersatz);
   return [
-    side(bank, amount, true, null),
+    side(konto, amount, true, null),
     { ...side(erloeseSonder[kategorie], amount - tax, false, "OSS"), ...kostenstellen },
     side(ustOss[kategorie], tax, false, "OSS"),
   ].filter((line) => line.debit !== 0 || line.credit !== 0);

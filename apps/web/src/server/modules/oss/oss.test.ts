@@ -169,6 +169,18 @@ describe.skipIf(!testDatabaseUrl)("One-Stop-Shop (Postgres)", { timeout: 60_000 
     expect((await oss.ossMeldung({ jahr: 2026, quartal: 4 }, HEUTE))!.belege).toMatchObject([{ art: "zahlung", tag: "2026-10-02", netto: 10_000 }]);
   });
 
+  // § 16 Abs. 6 Satz 4 UStG: Kurs der EZB vom letzten Tag des Quartals, im Konto steht der Monatskurs des BMF
+  it("lehnt Verkäufe aus Abrechnungen in schwedischen Kronen und Złoty ab, statt sie zum falschen Kurs zu melden", async () => {
+    const [umsatz] = await aufbau.umsaetze({ datum: "02.10.26", betrag: "125,00", zweck: "Bestellung 4712" });
+    const kategorie = { steuersatz: 2500, oss: { land: "SE", leistungstag: "2026-09-29" } };
+    await sql`update bank_accounts set marketplace = 'Amazon.se'`;
+    await expect(aufbau.buche(umsatz!, 12_500, kategorie)).rejects.toThrow("Kurs der EZB vom letzten Tag des Quartals");
+    expect(await sql`select count(*)::int as n from allocations`).toEqual([{ n: 0 }]);
+    await sql`update bank_accounts set marketplace = 'Amazon.de'`;
+    await aufbau.buche(umsatz!, 12_500, kategorie);
+    expect((await oss.ossMeldung(Q3, HEUTE))!.zeilen).toMatchObject([{ land: "SE", netto: 10_000, steuer: 2_500 }]);
+  });
+
   it("Vorlage mit deutscher Steuer fällt nach dem Wechsel auf und lässt sich mit einem Klick umstellen", async () => {
     const vorlage = await rechnungen.createRecurring(actor, {
       name: "Musterabo Lyon",

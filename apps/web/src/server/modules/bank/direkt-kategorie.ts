@@ -42,6 +42,9 @@ export class KategorieError extends UserError {}
 /** Die Oberfläche führt das leere Feld als leere Zeichenkette; ohne die Umwandlung lehnte `z.uuid()` jede Buchung ohne eigenes Konto ab */
 export const eigenesKontoSchema = z.preprocess((wert) => (wert === "" ? undefined : wert), z.uuid().nullish());
 
+/** Land und Tag der Leistung bei der Steuer des Ziellands */
+export const ossDirektSchema = z.object({ land: z.string().regex(/^[A-Z]{2}$/), leistungstag: z.iso.date() });
+
 /**
  * Welche Kategorien es gibt, prüft kategorieFehler; die Ausgabekategorien wachsen, gebuchte bleiben gültig.
  * `ownAccountId` ist das eigene Konto der Ausgabe (#270) oder Einnahme (#1281).
@@ -61,7 +64,7 @@ export const kategorieAngabeSchema = z.object({
   ancillary: z.boolean().nullish(),
   serviceDate: z.iso.date().nullish(),
   fullPaymentAmount: z.number().int().positive().nullish(),
-  oss: z.object({ land: z.string().regex(/^[A-Z]{2}$/), leistungstag: z.iso.date() }).nullish(),
+  oss: ossDirektSchema.nullish(),
   ownAccountId: eigenesKontoSchema,
 });
 
