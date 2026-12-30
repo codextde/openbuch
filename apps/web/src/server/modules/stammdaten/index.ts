@@ -235,7 +235,6 @@ export {
   backgroundPreview,
   briefpapierBilder,
   inspectBackgroundUpload,
-  loadBackground,
   MAX_BACKGROUND_BYTES,
   removeBackground,
   saveBackground,

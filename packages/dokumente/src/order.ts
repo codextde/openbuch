@@ -161,7 +161,7 @@ export function deliveryNotePdfData(doc: DeliveryNoteDocument) {
     ...belegText("note", doc.note),
     ...footerData(seller, t, doc),
   };
-  return mitSpalten(body, doc, t);
+  return mitSpalten(doc, {}, t, body);
 }
 
 export function buildDeliveryNotePdf(doc: DeliveryNoteDocument): Uint8Array {

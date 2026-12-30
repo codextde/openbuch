@@ -28,10 +28,10 @@ function eigeneNamen(blatt: Blatt, deutsch: boolean, gross: boolean): Record<str
 
 /** Ergänzt Belegdaten um tableColumns, die Felder der zusätzlichen Spalten und den Übertrag */
 export function mitSpalten<B extends Blattdaten>(
-  body: B,
   doc: { lines: readonly Zeile[]; options?: Letterhead["options"]; language?: string | undefined },
+  { gross = false, uebertrag }: { gross?: boolean; uebertrag?: readonly string[] | undefined },
   t: Texts,
-  { gross = false, uebertrag }: { gross?: boolean; uebertrag?: readonly string[] | undefined } = {},
+  body: B,
 ) {
   const blatt = einstellungen(doc.options);
   const rabatt = !body.noPrices && blatt.rabattSpalte && doc.lines.some((line) => line.discount && !line.hidePrice);
