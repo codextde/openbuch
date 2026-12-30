@@ -8,6 +8,7 @@ import { openAppealDeadlines } from "./postfach.ts";
 import { loadActiveCertificate } from "../elster/index.ts";
 import { vertragsFristen } from "./fristen-vertraege.ts";
 import { tokenFristen } from "./fristen-tokens.ts";
+import { webhookFristen } from "./fristen-webhooks.ts";
 import { zugangsFristen } from "./fristen-zugaenge.ts";
 import { ersterBuchungsmonat, loadDauerfrist, loadFrequencies } from "../umsatzsteuer/index.ts";
 import {
@@ -129,7 +130,7 @@ export async function listFristen(today: string): Promise<Frist[]> {
     });
   }
 
-  fristen.push(...(await zugangsFristen(bis)), ...(await tokenFristen(today, bis)), ...(await vertragsFristen(today, bis)));
+  fristen.push(...(await zugangsFristen(bis)), ...(await tokenFristen(today, bis)), ...(await webhookFristen()), ...(await vertragsFristen(today, bis)));
   return fristen.sort((a, b) => a.datum.localeCompare(b.datum) || a.titel.localeCompare(b.titel));
 }
 

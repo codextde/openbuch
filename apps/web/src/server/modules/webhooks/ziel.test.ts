@@ -85,6 +85,15 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: gesperrte Ziele (Postgres)", () => 
     expect(empfaenger.received[0]!.headers.host).toBe(`n8n.example:${port}`);
   });
 
+  it("sperrt, was keine lesbare Adresse ist, statt es durchzulassen", async () => {
+    namen({ "zone.example": "fe80::1%en0", "kaputt.example": ["203.0.113.7", "169.254.169.254.1"] });
+    for (const url of ["http://zone.example/webhook", "http://kaputt.example/webhook"])
+      expect(await senden({ url, secret: "geheim", eigenesNetz: true }, crypto.randomUUID(), "{}"), url).toMatchObject({
+        ok: false,
+        error: "Gesperrte Adresse",
+      });
+  });
+
   it("versucht nach einem Verbindungsfehler die nächste geprüfte Adresse, etwa localhost erst über ::1, der Empfänger nur auf IPv4", async () => {
     const { port } = new URL(empfaenger.url);
     namen({ "zwei.example": ["::1", "127.0.0.1"], "leer.example": [], "teils.example": ["127.0.0.1", "169.254.169.254"] });

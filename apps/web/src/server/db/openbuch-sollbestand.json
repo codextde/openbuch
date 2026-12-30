@@ -197,6 +197,13 @@
         "function": "public.haben_openbuch_webhook_vormerken()"
       },
       {
+        "table": "public.installment_plans",
+        "name": "installment_plans_openbuch_geaendert",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER installment_plans_openbuch_geaendert BEFORE UPDATE ON public.installment_plans FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ratenzahlung_geaendert()",
+        "function": "public.haben_openbuch_ratenzahlung_geaendert()"
+      },
+      {
         "table": "public.invoices",
         "name": "invoices_openbuch_angelegt",
         "enabled": "O",
@@ -768,6 +775,20 @@
         "name": "openbuch_kontakt_aliase_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_kontakt_aliase_no_truncate BEFORE TRUNCATE ON public.openbuch_kontakt_aliase FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_kontakt_vorschlaege",
+        "name": "openbuch_kontakt_vorschlaege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kontakt_vorschlaege_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_kontakt_vorschlaege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_kontakt_vorschlaege",
+        "name": "openbuch_kontakt_vorschlaege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kontakt_vorschlaege_no_truncate BEFORE TRUNCATE ON public.openbuch_kontakt_vorschlaege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -1734,6 +1755,14 @@
         "securityDefiner": false,
         "sourceHash": "78b7e25e4868d7d7d52de9816ec5ec8af4002f0e590d3e08684446ad793f25bc",
         "definitionHash": "b43318a49d757cc4c9b353ee928822f8257147a32b086a1d42dfebd888845939"
+      },
+      {
+        "name": "public.haben_openbuch_ratenzahlung_geaendert()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "5ab63860bd3299ce028b65aa3db9470fb7418e617b271ae8ed117b2da93c9d59",
+        "definitionHash": "bcfb167e6c939e2fa6a6dfe99390495f191725e12bba2811164b888897d719e4"
       },
       {
         "name": "public.haben_openbuch_rechte_rolle()",

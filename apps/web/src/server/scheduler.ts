@@ -9,6 +9,7 @@ import { elsterClient, elsterMode } from "./modules/elster/index.ts";
 import { env } from "./env.ts";
 import { withLogComponent } from "./log-kontext.ts";
 import { recordJobRun } from "./metriken.ts";
+import { schluesselAufraeumen } from "./modules/api/index.ts";
 import { openbuchJobs, openbuchMinutenjobs, type ScheduledJob } from "./scheduler-openbuch.ts";
 import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
 import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch } from "./modules/belege/index.ts";
@@ -26,7 +27,7 @@ import {
   runDueScheduledMails,
   zahlungMelden,
 } from "./modules/rechnungen/index.ts";
-import { aenderungenMelden, aufraeumen, tokenAblaufMelden, zustellerStarten } from "./modules/webhooks/index.ts";
+import { aufraeumen, tokenAblaufMelden, zustellerStarten } from "./modules/webhooks/index.ts";
 import { runDueEtsySyncs } from "./modules/etsy/index.ts";
 import { onlineZahlungenAufraeumen, runDueOnlineZahlungen } from "./modules/online-zahlung/index.ts";
 import { runDueStoreSyncs } from "./modules/stores/index.ts";
@@ -302,8 +303,7 @@ const JOBS: ScheduledJob[] = [
       const geloescht = await aufraeumen();
       if (geloescht > 0) console.log(`Protokoll der Webhooks: ${geloescht} alte Zustellungen gelöscht`);
       // Überfällig wird eine Rechnung über Nacht, nicht durch eine Aktion, und ebenso läuft ein Token ab
-      await ueberfaelligMelden(today());
-      await tokenAblaufMelden(today());
+      await Promise.all([ueberfaelligMelden(today()), tokenAblaufMelden(today())]);
       return true;
     },
   },
@@ -322,7 +322,7 @@ const JOBS: ScheduledJob[] = [
       return warnAll(result.fehler);
     },
   },
-  ...openbuchJobs({ versendeAusstehende, runDueOnlineZahlungen }),
+  ...openbuchJobs({ versendeAusstehende, runDueOnlineZahlungen, schluesselAufraeumen }),
 ];
 
 /** Ein Lauf auf einmal */
@@ -396,5 +396,5 @@ export function startScheduler(): void {
   everyMinute(SCHEDULED_MAILS);
   for (const job of openbuchMinutenjobs({ sicherheitshinweise })) everyMinute(job);
   // Webhooks in eigenem Takt (15 Sekunden), damit ein langsamer Empfänger die Buchhaltungsjobs nicht aufhält
-  zustellerStarten(() => Promise.all([aenderungenMelden(), bezahltMelden(), zahlungMelden(), belegBezahltMelden(), onlineZahlungenAufraeumen()]));
+  zustellerStarten(() => Promise.all([bezahltMelden(), zahlungMelden(), belegBezahltMelden(), onlineZahlungenAufraeumen()]));
 }

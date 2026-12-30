@@ -112,9 +112,11 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: Ereignisse aus den Aktionen (Postgr
     const storno = await rechnungen.cancelInvoice(actor, zweite.id, today);
 
     expect((await gemeldet()).filter(([type]) => type.startsWith("rechnung."))).toEqual([
+      ["rechnung.angelegt", invoice.id],
       ["rechnung.festgeschrieben", invoice.id],
       ["rechnung.versendet", invoice.id],
       ["rechnung.bezahlt", invoice.id],
+      ["rechnung.angelegt", zweite.id],
       ["rechnung.festgeschrieben", zweite.id],
       ["rechnung.festgeschrieben", storno.id],
       ["rechnung.storniert", zweite.id],
@@ -318,8 +320,10 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: Ereignisse aus den Aktionen (Postgr
     const b = await angebot();
     await rechnungen.setQuoteDecision(actor, b.id, "abgelehnt");
     expect((await gemeldet()).filter(([type]) => type.startsWith("angebot."))).toEqual([
+      ["angebot.angelegt", a.id],
       ["angebot.festgeschrieben", a.id],
       ["angebot.angenommen", a.id],
+      ["angebot.angelegt", b.id],
       ["angebot.festgeschrieben", b.id],
       ["angebot.abgelehnt", b.id],
     ]);

@@ -26,7 +26,7 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: melden und zustellen (Postgres)", (
         responsibleId: actor,
         tokenHash: crypto.randomUUID(),
         prefix: "p",
-        scopes: ["webhooks:verwalten"],
+        scopes: ["webhooks:verwalten", "rechnungen:lesen"],
         expiresAt: new Date(Date.now() + 86_400_000),
       })
       .returning({ id: db.schema.mcpTokens.id });

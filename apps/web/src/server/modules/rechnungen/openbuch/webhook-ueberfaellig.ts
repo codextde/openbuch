@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { withActor } from "../../../db/actor.ts";
 import { webhookUeberfaellig } from "../../../db/openbuch/api.ts";
-import { melden, WEBHOOK_ACTOR } from "../../webhooks/index.ts";
+import { meldenAlle, WEBHOOK_ACTOR } from "../../webhooks/index.ts";
 import { listInvoices } from "../invoices.ts";
 
 /**
@@ -23,9 +23,11 @@ export async function ueberfaelligMelden(heute: string): Promise<number> {
         setWhere: sql`${t.dueDate} is distinct from excluded.due_date`,
       })
       .returning({ invoiceId: t.invoiceId });
-    // Nacheinander: alle Meldungen laufen in derselben Transaktion
-    const zustellungen: number[] = [];
-    for (const { invoiceId } of neu) zustellungen.push(await melden(tx, "rechnung.ueberfaellig", invoiceId));
-    return zustellungen.filter((n) => n > 0).length;
+    const { gemeldet } = await meldenAlle(
+      tx,
+      "rechnung.ueberfaellig",
+      neu.map(({ invoiceId }) => invoiceId),
+    );
+    return gemeldet;
   });
 }

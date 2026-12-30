@@ -85,6 +85,7 @@ export function WebhooksCard({ data }: { data: Data }) {
               label={label}
               busy={busy}
               aufgegeben={aufgegeben.has(webhook.id)}
+              ohneAntwort={data.ohneAntwort.includes(webhook.id)}
               onToggle={() => aktion(() => setEnabled({ data: { id: webhook.id, enabled: !webhook.enabled || webhook.andereAdresse } }))}
               onTest={() =>
                 void run(async () => {
@@ -146,6 +147,7 @@ function WebhookZeile({
   label,
   busy,
   aufgegeben,
+  ohneAntwort,
   onToggle,
   onTest,
   onRetry,
@@ -155,6 +157,7 @@ function WebhookZeile({
   label: (art: string) => string;
   busy: boolean;
   aufgegeben: boolean;
+  ohneAntwort: boolean;
   onToggle: () => void;
   onTest: () => void;
   onRetry: () => void;
@@ -174,6 +177,12 @@ function WebhookZeile({
         <span className="small muted">
           {webhook.token ? `Angelegt über das API-Token „${webhook.token}“` : "In den Einstellungen angelegt"} · {formatDateTime(webhook.createdAt)}
         </span>
+        {!webhook.enabled && ohneAntwort && (
+          <span className="small">
+            OpenBuch hat ihn pausiert, weil die Adresse mindestens einen Tag lang nicht geantwortet hat. Prüf den Empfänger und setz ihn fort: Was bis dahin
+            anfiel, kommt nach.
+          </span>
+        )}
         {webhook.enabled && webhook.andereAdresse && (
           <span className="small">
             Angelegt, als Haben unter einer anderen Adresse lief, etwa in einer Kopie aus dem Backup. Er bekommt hier nichts, bis du ihn fortsetzt.

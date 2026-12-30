@@ -30,9 +30,10 @@ const EIGENES_NETZ = [
   "ff00::/8",
 ].map(parseNetwork);
 
+/** Auch, was sich nicht als Adresse lesen lässt: Was OpenBuch nicht prüfen kann, wählt es nicht an */
 export const gesperrt = (adresse: string) => {
   const ip = parseIp(adresse);
-  return ip !== null && GESPERRT.some((netz) => inNetwork(ip, netz));
+  return ip === null || GESPERRT.some((netz) => inNetwork(ip, netz));
 };
 
 export const imEigenenNetz = (adresse: string) => {

@@ -184,6 +184,7 @@
   "openbuch_kanzlei": "exporte",
   "openbuch_kartenauszahlungen": "exporte",
   "openbuch_kontakt_aliase": "exporte",
+  "openbuch_kontakt_vorschlaege": "exporte",
   "openbuch_kontaktangaben": "exporte",
   "openbuch_konto_links": "inhaber",
   "openbuch_legal_texts": "exporte",

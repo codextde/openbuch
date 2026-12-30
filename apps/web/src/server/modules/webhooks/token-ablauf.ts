@@ -4,8 +4,8 @@ import { tokenStufen } from "../../../lib/token-gueltigkeit.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { tokenHinweise } from "../../db/openbuch/api.ts";
-import { melden } from "./ereignisse.ts";
-import { WEBHOOK_ACTOR } from "./zustellen.ts";
+import { meldenAlle } from "./ereignisse.ts";
+import { WEBHOOK_ACTOR } from "./zustellbar.ts";
 
 /**
  * Abgleich für token.laeuft_ab, stündlich: meldet jedes selbst angelegte Token 30 und 7 Tage vor seinem Ende einmal, je Ende;
@@ -37,8 +37,11 @@ export async function tokenAblaufMelden(heute: string): Promise<number> {
   if (faellig.length === 0) return 0;
   return withActor(WEBHOOK_ACTOR, async (tx) => {
     const neu = await tx.insert(tokenHinweise).values(faellig).onConflictDoNothing().returning({ tokenId: tokenHinweise.tokenId });
-    // Nacheinander: alle Meldungen laufen in derselben Transaktion
-    for (const { tokenId } of neu) await melden(tx, "token.laeuft_ab", tokenId);
+    await meldenAlle(
+      tx,
+      "token.laeuft_ab",
+      neu.map(({ tokenId }) => tokenId),
+    );
     return neu.length;
   });
 }

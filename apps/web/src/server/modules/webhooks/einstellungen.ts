@@ -8,7 +8,9 @@ import { UserError } from "../../errors.ts";
 import { EREIGNIS_ARTEN, WEBHOOK_EREIGNISSE, type WebhookEreignis } from "./arten.ts";
 import { neuesSecret } from "./signatur.ts";
 import { hostOf, zielAufloesen } from "./ziel.ts";
-import { anstossen, habenUrl, senden, zustellbar, type Ergebnis } from "./zustellen.ts";
+import { wiederErreichbar } from "./stoerung.ts";
+import { habenUrl, zustellbar } from "./zustellbar.ts";
+import { anstossen, senden, type Ergebnis } from "./zustellen.ts";
 
 /*
  * Webhooks anlegen, pausieren, löschen und ihr Protokoll lesen, aus den Einstellungen und über die REST-API. Das Secret
@@ -163,7 +165,9 @@ export async function setWebhookEnabled(actor: string, id: string, enabled: bool
       .set({ ...neu, updatedAt: new Date() })
       .where(eq(schema.webhooks.id, id));
   });
-  if (enabled) anstossen();
+  if (!enabled) return;
+  await wiederErreichbar(id);
+  anstossen();
 }
 
 /** Aufgegebene Zustellungen eines Webhooks noch einmal versuchen */
