@@ -18,6 +18,8 @@ vi.mock("../../server/functions/liquiditaet.ts", () => ({}));
 vi.mock("../../server/functions/quotes.ts", () => ({}));
 vi.mock("../../server/functions/sicherheitsmeldungen.ts", () => ({ liesSicherheitsmeldungFn: () => undefined }));
 vi.mock("../../server/functions/beleg-zahlung.ts", () => ({}));
+vi.mock("../../server/functions/kontaktpflege.ts", () => ({}));
+vi.mock("../../openbuch/aufgaben/AufgabenKarte.tsx", () => ({ AufgabenKarte: () => null }));
 vi.mock("../../server/functions/uebersicht.ts", () => ({
   aktualisiereKonten: () => undefined,
   getGeschaeftsentwicklung: () => undefined,
@@ -53,6 +55,7 @@ function fixture() {
     period: { year: 2026, month: 10 },
     previousMonth: { year: 2026, month: 10 },
     zahlungshinweise: { skonto: [], abbuchungen: [] },
+    aufgaben: { aufgaben: [], offen: 0, heute: germanDay() },
     sicherheit: [],
     computedKz83: 0,
     transit: 0,

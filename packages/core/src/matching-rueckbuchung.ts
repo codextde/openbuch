@@ -19,7 +19,7 @@ const RUECKGABE = /r(ü|ue)ck(lastschrift|belastung|gabe|buchung)|\bretoure|\b(r
  * Ob die Bank oder der Dienstleister die Zahlung zurückgibt, statt dass der Inhaber sie erstattet. „Refund“ nennt so bei
  * einer Bank die Rückgabe einer Lastschrift, beim Zahlungsdienstleister aber jede Erstattung.
  */
-function istRueckgabe({ type, purpose, bankReference, anbieter }: Abgang): boolean {
+export function istRueckgabe({ type, purpose, bankReference, anbieter }: Pick<Abgang, "type" | "purpose" | "bankReference" | "anbieter">): boolean {
   const text = [type, purpose, bankReference].filter(Boolean).join(" ");
   return RUECKGABE.test(text) || (!anbieter && /\brefund\b/i.test(text));
 }

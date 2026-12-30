@@ -9,7 +9,7 @@ import { PRIVATES_KONTO } from "../bank/index.ts";
 import { type erledigtSchema, erledigteSchluessel, erledigtSchreiben } from "./erledigt.ts";
 import { abbuchungOhneReferenz, hindernisImAuszug } from "./klaerung.ts";
 import { vorbereiteteZahlungen } from "./liste.ts";
-import { nurEineErzeugung, ueberweisungenJeBeleg, ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
+import { mitStandAmBeleg, nurEineErzeugung, ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 export const erzeugtFilterSchema = z.object({
@@ -40,12 +40,7 @@ export async function erzeugteUeberweisungen(filter: z.output<typeof erzeugtFilt
         ]
       : []),
   ];
-  const posten = await ueberweisungPosten(and(...bedingungen) ?? sql`true`, { limit: ERZEUGT_LIMIT });
-  // Ob eine Zuordnung über denselben Betrag sie erledigt, zeigt erst der Blick auf alle Überweisungen des Belegs
-  const belege = [...new Set(posten.filter((p) => p.stand === "erzeugt").flatMap((p) => p.documentId ?? []))].map((id) => ({ id, iban: null }));
-  const jeBeleg = await ueberweisungenJeBeleg(belege);
-  const erledigt = new Map([...jeBeleg.values()].flat().map((p) => [p.endToEndId, p]));
-  return posten.map((p) => erledigt.get(p.endToEndId) ?? p);
+  return mitStandAmBeleg(await ueberweisungPosten(and(...bedingungen) ?? sql`true`, { limit: ERZEUGT_LIMIT }));
 }
 
 export const vermerkSchema = z.object({ endToEndId: z.string().min(1).max(35), vermerk: z.enum(["offen", "ausgefuehrt", "nicht_ausgefuehrt"]) });

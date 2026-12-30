@@ -8,6 +8,7 @@ import {
   listFristen,
   revokeCalendarToken,
 } from "../modules/finanzamt/index.ts";
+import { aufgabenZusatz } from "../modules/kontaktpflege/index.ts";
 import { loadCompany } from "../modules/stammdaten/index.ts";
 import { authMiddleware } from "../middleware.ts";
 import { today } from "../today.ts";
@@ -30,7 +31,8 @@ export const createFristenAbo = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     requireFreshLogin(context.user.signedInAt, "Einen neuen Abo-Link erzeugst du");
-    return { token: await createCalendarToken(context.user.id) };
+    const token = await createCalendarToken(context.user.id);
+    return { token, aufgaben: aufgabenZusatz(token) };
   });
 
 export const revokeFristenAbo = createServerFn({ method: "POST" })

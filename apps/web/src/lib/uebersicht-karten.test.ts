@@ -6,7 +6,7 @@ const ids = (karten: readonly Karte[]) => karten.map((karte) => karte.id);
 describe("Karten der Übersicht (#4067)", () => {
   it("ohne gespeicherte Wahl gilt die Reihenfolge ab Werk, alle sichtbar", () => {
     expect(kartenLesen(null)).toEqual(KARTEN_AB_WERK);
-    expect(ids(KARTEN_AB_WERK)).toEqual(["geschaeftsentwicklung", "kennzahlen", "konten", "arbeit", "voranmeldungen", "rechnungen"]);
+    expect(ids(KARTEN_AB_WERK)).toEqual(["geschaeftsentwicklung", "kennzahlen", "aufgaben", "konten", "arbeit", "voranmeldungen", "rechnungen"]);
     expect(KARTEN_AB_WERK.every((karte) => karte.sichtbar)).toBe(true);
   });
 
@@ -18,6 +18,7 @@ describe("Karten der Übersicht (#4067)", () => {
       { id: "rechnungen", sichtbar: true },
       { id: "voranmeldungen", sichtbar: false },
       { id: "kennzahlen", sichtbar: true },
+      { id: "aufgaben", sichtbar: true },
     ];
     expect(kartenLesen(wahl)).toEqual(wahl);
   });
@@ -25,18 +26,18 @@ describe("Karten der Übersicht (#4067)", () => {
   it.each([
     {
       neu: "mitten drin",
-      gespeichert: ["rechnungen", "arbeit", "geschaeftsentwicklung", "konten", "kennzahlen"],
-      danach: ["rechnungen", "arbeit", "voranmeldungen", "geschaeftsentwicklung", "konten", "kennzahlen"],
+      gespeichert: ["rechnungen", "arbeit", "geschaeftsentwicklung", "konten", "kennzahlen", "aufgaben"],
+      danach: ["rechnungen", "arbeit", "voranmeldungen", "geschaeftsentwicklung", "konten", "kennzahlen", "aufgaben"],
     },
     {
       neu: "ganz vorn",
-      gespeichert: ["rechnungen", "voranmeldungen", "kennzahlen", "konten", "arbeit"],
-      danach: ["geschaeftsentwicklung", "rechnungen", "voranmeldungen", "kennzahlen", "konten", "arbeit"],
+      gespeichert: ["rechnungen", "voranmeldungen", "kennzahlen", "aufgaben", "konten", "arbeit"],
+      danach: ["geschaeftsentwicklung", "rechnungen", "voranmeldungen", "kennzahlen", "aufgaben", "konten", "arbeit"],
     },
     {
       neu: "ganz hinten",
-      gespeichert: ["geschaeftsentwicklung", "kennzahlen", "konten", "arbeit", "voranmeldungen"],
-      danach: ["geschaeftsentwicklung", "kennzahlen", "konten", "arbeit", "voranmeldungen", "rechnungen"],
+      gespeichert: ["geschaeftsentwicklung", "kennzahlen", "aufgaben", "konten", "arbeit", "voranmeldungen"],
+      danach: ["geschaeftsentwicklung", "kennzahlen", "aufgaben", "konten", "arbeit", "voranmeldungen", "rechnungen"],
     },
   ])("eine Karte aus einem Update steht sichtbar hinter der, die ab Werk vor ihr steht ($neu)", ({ gespeichert, danach }) => {
     const karten = kartenLesen(gespeichert.map((id) => ({ id, sichtbar: false })));
@@ -46,7 +47,7 @@ describe("Karten der Übersicht (#4067)", () => {
 
   it("nimmt mehrere neue Karten in eine alte Wahl auf", () => {
     const alt = ["rechnungen", "kennzahlen", "voranmeldungen"].map((id) => ({ id, sichtbar: true }));
-    expect(ids(kartenLesen(alt))).toEqual(["geschaeftsentwicklung", "rechnungen", "kennzahlen", "konten", "arbeit", "voranmeldungen"]);
+    expect(ids(kartenLesen(alt))).toEqual(["geschaeftsentwicklung", "rechnungen", "kennzahlen", "aufgaben", "konten", "arbeit", "voranmeldungen"]);
   });
 
   it("vergisst Karten, die es nicht mehr gibt", () => {
