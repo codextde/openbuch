@@ -49,10 +49,11 @@ const auftragOffen = ({ auftrag }: UeberweisungPosten): boolean =>
 
 /**
  * Wohin „Noch einmal überweisen“ führt. Belege, Löhne und Steuern stehen unter „Vorbereitet“, solange etwas offen ist; nur
- * dort greifen die Sperren gegen doppelte Zahlungen. Eine freie Kopie davon umginge sie. null: gar nicht.
+ * dort greifen die Sperren gegen doppelte Zahlungen. Eine freie Kopie davon umginge sie. Beiträge und Lohnsteuer entstehen
+ * auf der Seite Lohn und gehen nur dort. null: gar nicht.
  */
 export const nochmalUeber = (p: UeberweisungPosten): "vorbereitet" | "frei" | "eigen" | null =>
-  auftragOffen(p) ? null : p.art === "frei" || p.art === "eigen" ? p.art : "vorbereitet";
+  auftragOffen(p) || (p.art === "lohn" && p.payslipId === null) ? null : p.art === "frei" || p.art === "eigen" ? p.art : "vorbereitet";
 
 export type Vermerk = "offen" | "ausgefuehrt" | "nicht_ausgefuehrt";
 

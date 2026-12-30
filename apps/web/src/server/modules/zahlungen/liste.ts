@@ -117,7 +117,7 @@ const lohnProblem = (schon: UeberwiesenerLohn | undefined): string | null =>
     ? `Zur stornierten Abrechnung des Monats sind schon ${formatEuro(schon.betrag)} überwiesen. Fehlt noch etwas, bereite den Unterschied als eigene Überweisung vor. Hat die Bank nicht ausgeführt, vermerke das unter „Erzeugt“.`
     : null;
 
-/** Lohnabrechnungen dieses und des vorigen Monats, zu denen noch keine Überweisung erzeugt ist */
+/** Lohnabrechnungen dieses und des vorigen Monats, zu denen noch keine Überweisung erzeugt und die nicht bar ausgezahlt sind */
 async function lohnzeilen(heute: string): Promise<Zahlungszeile[]> {
   const monate = [addDays(`${heute.slice(0, 7)}-01`, -1), heute].map((d) => ({ year: kalenderjahr(d), month: Number(d.slice(5, 7)) }));
   const stand = await Promise.all(monate.map(({ year, month }) => lohnZahlungen(year, month)));
@@ -126,7 +126,7 @@ async function lohnzeilen(heute: string): Promise<Zahlungszeile[]> {
     .filter((s) => s.nurNochOffen !== 0)
     .flatMap(({ abrechnungen, nurNochOffen }) =>
       abrechnungen
-        .filter((a) => !schonDa.get(a.payslipId)?.selbst)
+        .filter((a) => !schonDa.get(a.payslipId)?.selbst && !a.bar)
         .map((a) => ({
           key: `lohn:${a.payslipId}`,
           art: "lohn" as const,

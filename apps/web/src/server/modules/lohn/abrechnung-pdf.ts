@@ -1,4 +1,4 @@
-import { BESCHAEFTIGUNGSARTEN, KONFESSIONEN, legalInfo, monatsgrenzen } from "@haben/core";
+import { BESCHAEFTIGUNGSARTEN, KONFESSIONEN, legalInfo, monatsgrenzen, nachDemNetto } from "@haben/core";
 import { buildLohnabrechnungPdf, type LohnabrechnungDocument } from "@haben/dokumente";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import type { PayslipMitarbeiter } from "../../db/schema.ts";
@@ -89,7 +89,7 @@ export async function abrechnungDokument(p: Payslip, options: { entwurf: boolean
       kirchensteuer: p.kirchensteuer,
       sv: p.sv,
       netto: p.netto,
-      zuschuss: p.auszahlung - p.netto,
+      zuschuss: nachDemNetto(p).zuschuss,
       auszahlung: p.auszahlung,
     },
     entwurf: options.entwurf,

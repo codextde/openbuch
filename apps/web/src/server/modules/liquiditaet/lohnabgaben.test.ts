@@ -214,7 +214,7 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohnsteuer und Beiträg
     expect(await saldo("1741")).toBe(kz83);
   });
 
-  it("GmbH, SKR04: Lohnsteuer mit Soli und Kirchensteuer, aus der Abrechnung und gerechnet; Hinweis nur über den Beitragstermin", async () => {
+  it("GmbH, SKR04: Lohnsteuer mit Soli und Kirchensteuer, aus der Abrechnung und gerechnet", async () => {
     await neu("gmbh", "SKR04", "soll");
     await stammdaten.setLiquiditaetLohn(ACTOR, true);
     // Hohes Gehalt mit Kirchensteuer, damit Soli und Kirchensteuer nicht 0 sind; Lohn am 10. des Folgemonats
@@ -238,14 +238,9 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohnsteuer und Beiträg
     await lohn.saveEmployee(ACTOR, erika!.id, { ...GGF, monatsgehalt: 15_000_00, austritt: "2027-02-15" });
     await lohn.saveEmployee(ACTOR, null, { ...GGF, vorname: "Eva", nachname: "Neu", steuerId: MINIJOB.steuerId, eintritt: "2027-02-01" });
     expect((await liquiditaet.liquiditaetsvorschau(HEUTE, "13w")).hinweise.filter((h) => h.includes("Februar 2027"))).toEqual([]);
-    // Max tritt im Februar 2027 aus: Zahltag (10.03.) und Lohnsteuer liegen nach dem Horizont, seine Beiträge (24.02.) davor
-    await lohn.saveEmployee(ACTOR, null, { ...ANGESTELLT, austritt: "2027-02-15" });
-    expect((await liquiditaet.liquiditaetsvorschau(HEUTE, "13w")).hinweise).toContain(
-      "Eintritt oder Austritt im Februar 2027: Lohn, Lohnsteuer und Beiträge dieses Teilmonats kennt die Vorschau erst mit der Abrechnung.",
-    );
   });
 
-  it("Einzelunternehmen, SKR03: Lohnsteuer und Beiträge folgen dem Schalter; ein Austritt im Monat nennt der Hinweis einmal", async () => {
+  it("Einzelunternehmen, SKR03: Lohnsteuer und Beiträge folgen dem Schalter; ein Austritt im Monat zählt anteilig", async () => {
     await neu("einzelunternehmen", "SKR03", "ist");
     await lohn.saveEmployee(ACTOR, null, { ...ANGESTELLT, austritt: "2026-12-15" });
     await lohn.abrechnen(ACTOR, { year: 2026, month: 11, zahltag: "2026-11-30" });
@@ -253,10 +248,8 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohnsteuer und Beiträg
     expect((await laden()).posten).toEqual([]);
     await stammdaten.setLiquiditaetLohn(ACTOR, true);
     const r = await laden();
-    expect(r.posten.map((p) => p.quelle.art).sort()).toEqual(["lohn", "lohnsteuer"]);
-    expect(r.hinweise).toEqual([
-      "Eintritt oder Austritt im Dezember 2026: Lohn, Lohnsteuer und Beiträge dieses Teilmonats kennt die Vorschau erst mit der Abrechnung.",
-    ]);
+    expect(r.posten.map((p) => p.quelle.art).sort()).toEqual(["lohn", "lohn", "lohnsteuer", "lohnsteuer", "sozialversicherung"]);
+    expect(r.hinweise).toEqual([]);
     await stammdaten.setLiquiditaetLohn(ACTOR, false);
     expect((await laden()).posten).toEqual([]);
   });

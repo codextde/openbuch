@@ -39,7 +39,7 @@ Wartet ein Auftrag länger, prüft OpenBuch direkt vor dem Senden noch einmal: I
 
 Unter **An die Bank** steht danach jeder Auftrag mit der Antwort der Bank und ihrer Auftragsnummer. „Von der Bank angenommen“ heißt noch nicht ausgeführt: Bezahlt ist ein Beleg erst, wenn der Bankabgleich die Abbuchung zuordnet. Die Datei zu einem gesendeten Auftrag lässt sich nicht herunterladen, damit niemand sie zusätzlich hochlädt.
 
-Ein Beleg, zu dem es einen Auftrag gibt, geht kein zweites Mal hinaus, weder als Auftrag noch als Datei; auch dann nicht, wenn du ihn stornierst und neu erfasst oder durch eine korrigierte Rechnung ersetzt. Dasselbe gilt für einen Lohn, auch wenn du die Abrechnung danach stornierst und neu erstellst; einen Unterschied bereitest du als eigene Überweisung vor. Hat die Bank einen angenommenen Auftrag doch nicht ausgeführt, etwa weil das Konto nicht gedeckt war, vermerkst du das unter [Erzeugt](ueberweisungen.md#was-die-bank-ausgeführt-hat); danach ist der Betrag wieder offen.
+Ein Beleg, zu dem es einen Auftrag gibt, geht kein zweites Mal hinaus, weder als Auftrag noch als Datei; auch dann nicht, wenn du ihn stornierst und neu erfasst oder durch eine korrigierte Rechnung ersetzt. Dasselbe gilt für einen Lohn, auch wenn du die Abrechnung danach stornierst und neu erstellst; einen Unterschied bereitest du als eigene Überweisung vor. Bar aus der Kasse zahlst du einen beauftragten Lohn auch nicht mehr aus. Hat die Bank einen angenommenen Auftrag doch nicht ausgeführt, etwa weil das Konto nicht gedeckt war, vermerkst du das unter [Erzeugt](ueberweisungen.md#was-die-bank-ausgeführt-hat); danach ist der Betrag wieder offen.
 
 ## Namensabgleich
 

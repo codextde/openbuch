@@ -150,6 +150,7 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen an die Bank senden (Postgres, 
     await senden(erste);
     expect(await zeile()).toBeUndefined();
     await expect(datei(erste)).rejects.toThrow("schon einen Auftrag an die Bank");
+    await expect(u.z.lohnBarAuszahlen(ACTOR, { payslipId: erste, date: "2026-10-28" }, "2026-10-28")).rejects.toThrow("schon einen Auftrag an die Bank");
 
     await lohn.stornieren(ACTOR, { id: erste, grund: "Test" }, "2026-10-28");
     const zweite = await u.lohnabrechnung();

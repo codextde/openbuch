@@ -152,9 +152,11 @@ export {
   manuelleDublettenOriginale,
   markiereManuelleDublette,
 } from "./duplicate-review.ts";
+export { lohnBarSchema, lohnquittungDatei, zahleLohnBar, type LohnBarzahlung } from "./lohn-barzahlung.ts";
 export {
   createLohnTransfer,
   type GeplanteLohnzahlung,
+  ibanProblem,
   lohnpositionenSpeichern,
   lohnTransferSchema,
   lohnzahlungenPlanen,

@@ -1,23 +1,26 @@
 import { tabTitel } from "../../../../lib/tab-titel.ts";
 import { Link, createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { currentYear, isKapitalgesellschaft } from "@haben/core";
+import { currentMonth, currentYear, formatEuro, isKapitalgesellschaft } from "@haben/core";
 import { useState } from "react";
 import { aenderungen } from "../../../../components/lohn/lohnwerte-text.ts";
 import { GiltAb, LohndatenVerlauf, MitarbeiterAktionen, vorgeschlageneGeltung } from "../../../../components/lohn/MitarbeiterVerlauf.tsx";
+import { Bezuege } from "../../../../components/lohn/Bezuege.tsx";
+import { Vortraege } from "../../../../components/lohn/Vortraege.tsx";
 import { LohnVermerke } from "../../../../components/LohnVermerke.tsx";
 import { beschaeftigungsartenFor, MitarbeiterForm } from "../../../../components/MitarbeiterForm.tsx";
 import { NoticeBanner } from "../../../../components/NoticeBanner.tsx";
 import { formatDate } from "../../../../lib/format.ts";
-import { formatMonthLabel } from "../../../../lib/month-picker.ts";
+import { formatMonthLabel, formatMonthValue } from "../../../../lib/month-picker.ts";
 import { useAction } from "../../../../lib/use-action.ts";
+import { getKassenAuswahl } from "../../../../server/functions/krankenkassen.ts";
 import { getMitarbeiter, saveMitarbeiterFn } from "../../../../server/functions/lohn.ts";
 
 export const Route = createFileRoute("/_app/lohn/mitarbeiter/$id")({
   loader: async ({ params }) => {
-    const mitarbeiter = await getMitarbeiter({ data: params.id });
+    const [mitarbeiter, kassen] = await Promise.all([getMitarbeiter({ data: params.id }), getKassenAuswahl()]);
     if (!mitarbeiter) throw notFound();
-    return mitarbeiter;
+    return { ...mitarbeiter, kassen };
   },
   head: ({ loaderData }) => ({ meta: [{ title: tabTitel(loaderData ? `${loaderData.vorname} ${loaderData.nachname}` : "Mitarbeiter") }] }),
   component: MitarbeiterPage,
@@ -67,9 +70,10 @@ function MitarbeiterPage() {
         <MitarbeiterForm
           initial={m}
           arten={beschaeftigungsartenFor(gesellschaft, m.art)}
+          kassen={m.kassen}
           submitLabel="Speichern"
           busy={busy}
-          stand={JSON.stringify([gespeichert, m.lohnwerte, m.angaben, m.eintritt, m.austritt])}
+          stand={JSON.stringify([gespeichert, m.lohnwerte, m.angaben, m.eintritt, m.austritt, m.kassen])}
           vorKnopf={(werte) => <GiltAb m={m} werte={werte} geltung={geltung} onChange={setGeltung} />}
           onSubmit={({ angaben, ...werte }) => {
             const ab = geltung.art === "ab" && aenderungen(m.lohnwerte, werte).length > 0 ? geltung.monat : null;
@@ -83,8 +87,23 @@ function MitarbeiterPage() {
           }}
         />
         <NoticeBanner notice={notice} />
+        <section className="card stack" aria-label="Bezüge und Abzüge">
+          {m.vorschuss > 0 && (
+            <p className="small muted" style={{ margin: 0 }}>
+              Offener Vorschuss: {formatEuro(m.vorschuss)}. Er wird mit dem nächsten Lohn verrechnet.
+            </p>
+          )}
+          <Bezuege
+            person={{ ...m, name: `${m.vorname} ${m.nachname}` }}
+            arten={m.arten}
+            bezuege={[...m.bezuege].reverse()}
+            monat={formatMonthValue(currentMonth().year, currentMonth().month)}
+            mitMonat
+          />
+        </section>
         <LohndatenVerlauf m={m} aktion={aktion} neuLaden={neuLaden} />
-        <LohnVermerke id={m.id} vermerke={m.lohnVermerke} />
+        <Vortraege person={{ ...m, name: `${m.vorname} ${m.nachname}`, privat: m.krankenversicherung === "privat" }} vortraege={m.vortraege} />
+        <LohnVermerke key={JSON.stringify(m.lohnVermerke)} id={m.id} vermerke={m.lohnVermerke} />
       </div>
     </>
   );

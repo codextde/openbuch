@@ -16,8 +16,8 @@ function rechenbar(e: Employee, year: number, month: number, land: Bundesland | 
   const { erster, letzter } = monatsgrenzen(year, month);
   if (e.eintritt > letzter || (e.austritt && e.austritt < erster)) return { ok: false, meldung: "Im Monat nicht beschäftigt." };
   if (!land) return { ok: false, meldung: "In den Firmendaten fehlt das Bundesland." };
-  // Die offene Frage nach Kindern ist schnell beantwortet und macht den Monat nicht extern
-  const r = berechne({ ...e, kinderUngeklaert: false }, year, month, land);
+  // Die offene Frage nach Kindern und fehlende Stunden sind schnell nachgetragen und machen den Monat nicht extern
+  const r = berechne({ ...e, kinderUngeklaert: false, stundenlohn: null }, year, month, land, {});
   return r.ok ? { ok: true } : { ok: false, meldung: r.meldung };
 }
 

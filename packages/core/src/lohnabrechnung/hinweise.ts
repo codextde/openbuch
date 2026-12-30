@@ -1,0 +1,68 @@
+import type { Lohnposten } from "../lohnarten.ts";
+import { type Cents, formatEuro } from "../money.ts";
+import { type SvBeitraege, sozialversicherungJahr } from "../sozialversicherung/index.ts";
+import type { Bestandteil, LohnStammdaten } from "./typen.ts";
+import { vorlaeufigText } from "./werte-stand.ts";
+import type { Abrechnungszeitraum } from "./zeitraum.ts";
+
+/* Hinweise zu einer Abrechnung, die die Rechnung nicht verhindern */
+
+const datumText = (iso: string) => iso.split("-").reverse().join(".");
+
+const GEGENPRUEFEN =
+  "Gegenprüfen: Abrechnungen mit Sozialversicherung sind noch nicht gegen ein systemgeprüftes Lohnprogramm gerechnet. Vergleiche die Beträge, bevor du festschreibst.";
+
+/** Hinweise aus der Rechnung selbst: Gegenprüfen, vorläufige Werte, Minijob über der Grenze */
+export function hinweise(s: LohnStammdaten, sv: SvBeitraege, einmal: Cents): string[] {
+  const vorlaeufig = vorlaeufigText(sv.werte);
+  const { ueberschreitung } = sv;
+  return [
+    ...(s.art === "beschaeftigt" ? [GEGENPRUEFEN] : []),
+    ...(vorlaeufig ? [vorlaeufig] : []),
+    ...(sv.einmalig?.vorjahr
+      ? [
+          `Die Einmalzahlung zählt in der Sozialversicherung zum Dezember ${sv.einmalig.vorjahr} (Märzklausel, § 23a Abs. 4 SGB IV), mit dessen Sätzen und Grenzen. Melde sie gesondert mit Grund 54.`,
+        ]
+      : []),
+    ...(s.art === "beschaeftigt" && sv.einmalig && sv.bemessung.arbeitnehmer === null && (sv.einmalig.kvPv < einmal || sv.einmalig.rvAv < einmal)
+      ? [
+          `Die Einmalzahlung liegt teilweise über den anteiligen Jahresgrenzen (§ 23a Abs. 3 SGB IV): beitragspflichtig sind ${formatEuro(sv.einmalig.kvPv)} in der Kranken- und Pflegeversicherung, ${formatEuro(sv.einmalig.rvAv)} in der Renten- und Arbeitslosenversicherung.`,
+        ]
+      : []),
+    ...(ueberschreitung
+      ? [
+          `Unvorhersehbar über der Geringfügigkeitsgrenze (${ueberschreitung.grund}), ${ueberschreitung.bisher + 1}. von höchstens zwei Monaten im Zeitjahr (§ 8 Abs. 1b SGB IV).`,
+        ]
+      : []),
+  ];
+}
+
+/** Welche Tage Lohn und Sozialversicherungstage haben, wenn er für einen Teil des Monats wegfällt */
+export const fehlzeitHinweis = (z: Abrechnungszeitraum): string[] =>
+  z.lohnzeiten.length === 0 || (z.lohnzeiten[0]!.von === z.von && z.lohnzeiten[0]!.bis === z.bis)
+    ? []
+    : [
+        `Lohn gibt es in diesem Monat nur für ${z.lohnzeiten.map(({ von, bis }) => `${datumText(von)} bis ${datumText(bis)}`).join(" und ")}: ${z.svTage} Sozialversicherungstage (§ 7 Abs. 3 SGB IV).`,
+        "Ab fünf Arbeitstagen ohne Lohn hintereinander gehört der Großbuchstabe U ins Lohnkonto und in die Lohnsteuerbescheinigung (§ 41 Abs. 1 Satz 5 EStG). OpenBuch trägt ihn nicht ein.",
+      ];
+
+/** Ein Minijob, der nur in diesem Monat über der Grenze liegt */
+export function schwankungHinweis(jahr: number, entgelt: Cents, sv: SvBeitraege, prognose: { prognose: Cents; monate: number } | null): string[] {
+  const grenze = sozialversicherungJahr(jahr)?.werte.geringfuegigkeitsgrenze;
+  if (!prognose || grenze === undefined || sv.personengruppe !== "minijob" || sv.ueberschreitung || entgelt <= grenze) return [];
+  return [
+    `Dieser Monat liegt über ${formatEuro(grenze)}. Der Minijob bleibt es, solange das Jahr höchstens ${formatEuro(prognose.monate * grenze)} bringt; voraussichtlich sind es ${formatEuro(prognose.prognose)}. Das gilt nicht, wenn nur wenige Monate weit darüber liegen und die übrigen dafür gekürzt sind (Geringfügigkeits-Richtlinien 2.2.1.2).`,
+  ];
+}
+
+/** Zu pauschal Besteuertem im Minijob, wo sonst niemand nach der Religion fragt, und zu Abzügen über dem Lohn */
+export const postenHinweise = (posten: readonly Lohnposten[], s: LohnStammdaten, verrechnung: readonly Bestandteil[]): string[] => [
+  ...(s.art === "minijob" && s.konfession === null && posten.some((p) => p.steuer === "pauschal25")
+    ? [
+        "Die pauschale Lohnsteuer von 25 % kommt neben der Pauschsteuer in die Lohnsteuer-Anmeldung. Kirchensteuer ist nicht dabei, weil bei der Person keine Religion eingetragen ist; das brauchst du schriftlich von ihr.",
+      ]
+    : []),
+  ...(verrechnung.some((v) => v.betrag > 0)
+    ? ["Der Lohn reicht nicht für die Abzüge. Der Rest wird mit dem nächsten Lohn verrechnet, bei einer Überzahlung nur bis zur Pfändungsgrenze (§ 394 BGB)."]
+    : []),
+];

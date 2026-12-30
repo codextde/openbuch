@@ -7,7 +7,7 @@ import { today } from "../../today.ts";
 
 /*
  * Die einzelnen Überweisungen aller Dateien: seit OpenBuch in openbuch_ueberweisung_posten, davor nur je Beleg und je
- * Lohnabrechnung. Ob eine ausgeführt ist, sagt der Kontoauszug: Ihre Referenz (EndToEndId) steht dort als Referenz oder im
+ * Lohnabrechnung, dazu Beiträge und Lohnsteuer von der Seite Lohn (openbuch_sepa_abgaben, art „lohn“ ohne Abrechnung). Ob eine ausgeführt ist, sagt der Kontoauszug: Ihre Referenz (EndToEndId) steht dort als Referenz oder im
  * Verwendungszweck. Nennt die Bank sie nicht, zählt eine spätere Zuordnung über denselben Betrag zum Beleg oder ein Vermerk.
  */
 
@@ -64,7 +64,10 @@ const alle = sql`(
   union all
   select i.end_to_end_id, i.transfer_id, 'lohn', t.execution_date, i.amount, i.creditor_name, i.creditor_iban, '', i.remittance, '', null, i.payslip_id, null, null, null
     from sepa_payslip_items i join sepa_transfers t on t.id = i.transfer_id
-   where not exists (select 1 from openbuch_ueberweisung_posten p where p.end_to_end_id = i.end_to_end_id))`;
+   where not exists (select 1 from openbuch_ueberweisung_posten p where p.end_to_end_id = i.end_to_end_id)
+  union all
+  select i.end_to_end_id, i.transfer_id, 'lohn', t.execution_date, i.amount, i.creditor_name, i.creditor_iban, '', i.remittance, '', null, null, null, null, null
+    from openbuch_sepa_abgaben i join sepa_transfers t on t.id = i.transfer_id)`;
 
 type Zeile = Record<string, string | null> & { erzeugt_am: string };
 

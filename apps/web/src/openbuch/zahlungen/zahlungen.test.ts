@@ -32,6 +32,8 @@ describe("„Noch einmal überweisen“ unter „Erzeugt“", () => {
     for (const art of ["beleg", "lohn", "steuer"] as const) expect(nochmalUeber(posten({ art }))).toBe("vorbereitet");
     expect(nochmalUeber(posten({ art: "frei" }))).toBe("frei");
     expect(nochmalUeber(posten({ art: "eigen" }))).toBe("eigen");
+    // Beiträge und Lohnsteuer von der Seite Lohn stehen nie unter „Vorbereitet“
+    expect(nochmalUeber(posten({ art: "lohn", payslipId: null }))).toBeNull();
   });
 
   it("fehlt, solange der Auftrag an die Bank läuft oder unklar ist", () => {

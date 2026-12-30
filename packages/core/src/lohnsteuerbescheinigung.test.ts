@@ -202,9 +202,19 @@ describe("lohnsteuerbescheinigung", () => {
     });
   });
 
-  it("nicht unterstützt statt falsch: Teilmonat, Minijob gemischt, Entgelt über der BBG der KV, Abrechnung außerhalb", () => {
+  it("bescheinigt den Zeitraum bis zum Austritt mitten im Monat und nennt Abfindungen in Zeile 19", () => {
     const mitte = { ...GGF, austritt: "2026-06-15" };
-    expect(lohnsteuerbescheinigung(eingabe(mitte, { abrechnungen: monate(1, 5).map((m) => abrechnung(mitte, m)) })).status).toBe("nicht-unterstuetzt");
+    const abrechnungen = monate(1, 6).map((m) => ({ ...abrechnung(mitte, m), ...(m === 6 ? { mehrjaehrig: 5000_00 } : {}) }));
+    expect(lohnsteuerbescheinigung(eingabe(mitte, { abrechnungen }))).toMatchObject({
+      status: "bereit",
+      werte: { von: "2026-01-01", bis: "2026-06-15", mehrjaehrig: 5000_00 },
+    });
+    // Eine Prämie nach dem Austritt gehört dazu
+    const spaeter = { ...abrechnung(mitte, 6), monat: 8, nachAustritt: true, steuerBrutto: 100_00 };
+    expect(lohnsteuerbescheinigung(eingabe(mitte, { abrechnungen: [...abrechnungen, spaeter] }))).toMatchObject({ werte: { bis: "2026-06-15" } });
+  });
+
+  it("nicht unterstützt statt falsch: Minijob gemischt, Entgelt über der BBG der KV, Abrechnung außerhalb", () => {
     const gemischt = [...monate(1, 6).map((m) => abrechnung(MINIJOB, m)), ...monate(7, 12).map((m) => abrechnung(GGF, m))];
     expect(lohnsteuerbescheinigung(eingabe(GGF, { abrechnungen: gemischt })).status).toBe("nicht-unterstuetzt");
     const hoch = { ...ANGESTELLT, monatsgehalt: 6000_00 };
@@ -255,5 +265,55 @@ describe("lstbKmId", () => {
     });
     expect(id).toBe("2025-LST-20013456978-01013112-5313058590230-42-KOR-002");
     expect(id.length).toBeLessThanOrEqual(100);
+  });
+});
+
+describe("Wechsel aus einem anderen Programm im laufenden Jahr", () => {
+  const ab = (mehr: Partial<LstbEingabe>) =>
+    lohnsteuerbescheinigung(eingabe(ANGESTELLT, { abrechnungen: monate(7, 12).map((m) => abrechnung(ANGESTELLT, m)), ...mehr }));
+  const werte = {
+    arbeitslohn: 24_000_00,
+    lohnsteuer: 2_900_00,
+    soli: 0,
+    rvArbeitgeber: 2_232_00,
+    rvArbeitnehmer: 2_232_00,
+    kvArbeitnehmer: 2_124_00,
+    pvArbeitnehmer: 432_00,
+    avArbeitnehmer: 312_00,
+  };
+  const nur = (() => {
+    const r = ab({ vortrag: { bisMonat: 6, bescheinigung: "getrennt", werte } });
+    if (r.status !== "bereit") throw new Error(r.meldung);
+    return r.werte;
+  })();
+
+  it("fehlen ohne Vortrag die Monate davor", () => {
+    expect(ab({})).toMatchObject({ status: "offen", meldung: expect.stringContaining("Januar, Februar, März, April, Mai, Juni") });
+  });
+
+  it("gibt eine gemeinsame Bescheinigung für das ganze Jahr mit den vorgetragenen Werten", () => {
+    expect(ab({ vortrag: { bisMonat: 6, bescheinigung: "gemeinsam", werte } })).toMatchObject({
+      status: "bereit",
+      werte: {
+        von: "2026-01-01",
+        bis: "2026-12-31",
+        bruttoarbeitslohn: 48_000_00,
+        lohnsteuer: nur.lohnsteuer + 2_900_00,
+        rvArbeitnehmer: nur.rvArbeitnehmer + 2_232_00,
+        kvArbeitnehmer: nur.kvArbeitnehmer + 2_124_00,
+        merkmale: [{ gueltigAb: "2026-01-01" }],
+      },
+    });
+  });
+
+  it("beginnt bei zwei Bescheinigungen mit dem ersten hier abgerechneten Monat", () => {
+    expect(nur).toMatchObject({ von: "2026-07-01", bis: "2026-12-31", bruttoarbeitslohn: 24_000_00, merkmale: [{ gueltigAb: "2026-07-01" }] });
+  });
+
+  it("zählt einen Monat nicht doppelt", () => {
+    expect(ab({ vortrag: { bisMonat: 7, bescheinigung: "gemeinsam", werte } })).toMatchObject({
+      status: "offen",
+      meldung: "Für Juli gibt es eine Abrechnung und einen Vortrag aus dem bisherigen Programm.",
+    });
   });
 });

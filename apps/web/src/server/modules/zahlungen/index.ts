@@ -5,7 +5,7 @@
  * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
-export { lohndateiErzeugen, ueberweisungsdateiErzeugen } from "./datei.ts";
+export { abgabendateiErzeugen, lohnBarAuszahlen, lohndateiErzeugen, ueberweisungsdateiErzeugen } from "./datei.ts";
 export { auswahlSchema } from "./plan.ts";
 export { vorbereiteteZahlungen, type Zahlungszeile } from "./liste.ts";
 export { type ErledigteZahlung, erledigteZahlungen, erledigtSchema, erledigtZuruecknehmen } from "./erledigt.ts";

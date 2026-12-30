@@ -1,4 +1,4 @@
-import { monatsgrenzen } from "../lohnabrechnung/index.ts";
+import { monatsgrenzen, monatsname } from "../lohnabrechnung/index.ts";
 import type { Cents } from "../money.ts";
 import type { SvAnteile } from "../sozialversicherung/index.ts";
 import { type Beitragstermine, beitragstermine } from "./termine.ts";
@@ -69,14 +69,24 @@ export function schluesselHinweise(p: SvPerson): string[] {
 const summe = (z: SvAnteile) => z.an + z.ag;
 const summeVon = (abrechnungen: SvAbrechnung[], f: (a: SvAbrechnung) => Cents) => abrechnungen.reduce((s, a) => s + f(a), 0);
 
-function beitragsfeld(schluessel: string | undefined, name: string, betrag: Cents, hinweis?: string): Feld {
+/** Zeile des Formulars mit ihrem Betrag */
+interface Beitragszeile {
+  schluessel: string | undefined;
+  name: string;
+  betrag: Cents;
+  hinweis: string | undefined;
+}
+
+const beitragsfeld = (schluessel: string | undefined, name: string, betrag: Cents, hinweis?: string): Beitragszeile => ({ schluessel, name, betrag, hinweis });
+
+function alsFeld({ schluessel, name, betrag, hinweis }: Beitragszeile): Feld {
   return { name, wert: betragText(betrag), ...(schluessel ? { schluessel } : {}), ...(hinweis ? { hinweis } : {}) };
 }
 
 const freiwillig = (a: SvAbrechnung) => a.person.lohn.kv.art === "gesetzlich" && a.person.lohn.kv.freiwillig === true;
 
 /** Beiträge freiwilliger Mitglieder stehen im Nachweis in eigenen Feldern neben denen der Pflichtversicherten */
-function beitraegeFreiwilliger(a: SvAbrechnung[]): Feld[] {
+function beitraegeFreiwilliger(a: SvAbrechnung[]): Beitragszeile[] {
   const f = a.filter(freiwillig);
   if (f.length === 0) return [];
   return [
@@ -99,7 +109,7 @@ function beitraegeFreiwilliger(a: SvAbrechnung[]): Feld[] {
   ];
 }
 
-function beitraegeAllgemein(a: SvAbrechnung[]): Feld[] {
+function beitraegeAllgemein(a: SvAbrechnung[]): Beitragszeile[] {
   const pflicht = a.filter((x) => !freiwillig(x));
   return [
     beitragsfeld(
@@ -148,7 +158,7 @@ function beitraegeAllgemein(a: SvAbrechnung[]): Feld[] {
   ];
 }
 
-function beitraegeMinijob(a: SvAbrechnung[]): Feld[] {
+function beitraegeMinijob(a: SvAbrechnung[]): Beitragszeile[] {
   const befreit = (x: SvAbrechnung) => x.person.lohn.minijob.rvBefreit;
   return [
     beitragsfeld(
@@ -192,6 +202,51 @@ function beitraegeMinijob(a: SvAbrechnung[]): Feld[] {
   ];
 }
 
+const zeilenVon = (stelle: Einzugsstelle, a: SvAbrechnung[]): Beitragszeile[] =>
+  stelle.art === "minijob-zentrale" ? beitraegeMinijob(a) : beitraegeAllgemein(a);
+
+/** Abschnitt mit den Beträgen je Beitragsgruppe; so heißt er auch in den Vermerken */
+export const ABSCHNITT_BEITRAEGE = "Beiträge und Umlagen";
+
+/** Beträge je Zeile des Formulars, benannt wie dort */
+export type Zeilenbetraege = Record<string, Cents>;
+
+/** Ein abgegebener und inzwischen ganz abgerechneter Monat: was der Nachweis nannte und was es geworden ist */
+export interface AbgegebenerMonat {
+  jahr: number;
+  monat: number;
+  abgegeben: Zeilenbetraege;
+  abrechnungen: SvAbrechnung[];
+}
+
+/** Beträge der Zeilen aus den Werten eines Vermerks */
+export const zeilenbetraege = (felder: readonly { abschnitt: string; name: string; wert: string }[]): Zeilenbetraege =>
+  Object.fromEntries(felder.filter((f) => f.abschnitt === ABSCHNITT_BEITRAEGE).map((f) => [f.name, centsAusText(f.wert)]));
+
+/** „-12,34“ aus `betragText` zurück in Cent */
+const centsAusText = (text: string): Cents => {
+  const cents = Number(text.replace(/[-,]/g, ""));
+  return text.startsWith("-") ? -cents : cents;
+};
+
+/**
+ * Unterschied zwischen Schätzung und Abrechnung (§ 23 Abs. 1 Satz 2 SGB IV: „ein verbleibender Restbeitrag wird zum
+ * drittletzten Bankarbeitstag des Folgemonats fällig“). Ein Nachweis enthält selbst schon den Unterschied der Monate davor,
+ * deshalb zählt die Summe aller abgerechneten gegen die Summe aller abgegebenen Beträge. Korrekturen aus Vormonaten dürfen in
+ * den aktuellen Nachweis einfließen (Gemeinsame Grundsätze Beitragsnachweise ab 2026, Ziffer 6).
+ */
+export function unterschiedVormonate(stelle: Einzugsstelle, monate: readonly AbgegebenerMonat[]): Zeilenbetraege {
+  const summen: Zeilenbetraege = {};
+  const plus = (name: string, betrag: Cents) => {
+    summen[name] = (summen[name] ?? 0) + betrag;
+  };
+  for (const m of monate) {
+    for (const z of zeilenVon(stelle, m.abrechnungen)) plus(z.name, z.betrag);
+    for (const [name, betrag] of Object.entries(m.abgegeben)) plus(name, -betrag);
+  }
+  return Object.fromEntries(Object.entries(summen).filter(([, betrag]) => betrag !== 0));
+}
+
 export interface Beitragsnachweis {
   gegenstand: string;
   jahr: number;
@@ -200,11 +255,23 @@ export interface Beitragsnachweis {
   /** Formular im SV-Meldeportal (Bereich Beitragsnachweis) */
   formular: string;
   abschnitte: Abschnitt[];
+  /** Zu zahlen: Beiträge des Monats und Unterschied aus den Vormonaten */
   summe: Cents;
-  /** Namen der Beschäftigten, deren Abrechnung enthalten ist */
+  /** Was davon auf die Vormonate entfällt; negativ ist ein Guthaben */
+  unterschied: Cents;
+  /** Enthält noch Beträge, die nicht festgeschrieben sind */
+  geschaetzt: boolean;
+  /** Namen der Beschäftigten, deren Beiträge enthalten sind */
   personen: string[];
   termine: Beitragstermine;
   hinweise: string[];
+}
+
+/** Woher die voraussichtlichen Beiträge einer Person kommen, solange nichts festgeschrieben ist */
+export const SCHAETZUNG_GRUNDLAGEN = { entwurf: "aus dem Entwurf", lohndaten: "aus den Lohndaten", vormonat: "wie im Vormonat" } as const;
+
+export interface GeschaetzteAbrechnung extends SvAbrechnung {
+  grundlage: keyof typeof SCHAETZUNG_GRUNDLAGEN;
 }
 
 export interface BeitragsnachweisEingabe {
@@ -213,19 +280,73 @@ export interface BeitragsnachweisEingabe {
   einzugsstelle: Einzugsstelle;
   /** Festgeschriebene, nicht stornierte Abrechnungen des Monats für diese Einzugsstelle */
   abrechnungen: SvAbrechnung[];
-  /** Beschäftigte dieser Einzugsstelle, die im Monat noch keine festgeschriebene Abrechnung haben */
+  /** Voraussichtliche Beiträge der übrigen */
+  geschaetzt?: GeschaetzteAbrechnung[];
+  /** Beschäftigte dieser Einzugsstelle, deren Beiträge sich nicht schätzen lassen */
   ohneAbrechnung: string[];
+  /** Unterschied aus den Vormonaten je Zeile, aus `unterschiedVormonate` */
+  vormonate?: Zeilenbetraege;
+  /** Abgegebene Vormonate, die noch nicht für alle festgeschrieben sind; solange bleibt der ganze Unterschied offen */
+  offeneVormonate?: readonly { jahr: number; monat: number }[];
   /** Steuernummer des Arbeitgebers, für die Pauschsteuer im Minijob */
   steuernummer: string;
+}
+
+const nameVon = (a: SvAbrechnung) => `${a.person.vorname} ${a.person.nachname}`;
+
+function nachweisHinweise(e: BeitragsnachweisEingabe, unterschied: Cents): string[] {
+  const geschaetzt = e.geschaetzt ?? [];
+  const alle = [...e.abrechnungen, ...geschaetzt];
+  return [
+    ...(e.ohneAbrechnung.length > 0
+      ? [
+          `Ohne festgeschriebene Abrechnung nicht enthalten: ${e.ohneAbrechnung.join(", ")}. Aus den Lohndaten lässt sich der Monat nicht rechnen; erst abrechnen und festschreiben, dann abtippen.`,
+        ]
+      : []),
+    ...(geschaetzt.length > 0
+      ? [
+          `Voraussichtliche Beiträge (§ 23 Abs. 1 SGB IV), noch nicht festgeschrieben: ${geschaetzt.map((g) => `${nameVon(g)} ${SCHAETZUNG_GRUNDLAGEN[g.grundlage]}`).join(", ")}. Was die Abrechnung daran ändert, kommt in den nächsten Nachweis.`,
+        ]
+      : []),
+    ...(e.offeneVormonate?.length
+      ? [
+          `Der Unterschied aus den Vormonaten fehlt noch: ${e.offeneVormonate.map((m) => monatsname(m.jahr, m.monat)).join(", ")} ${e.offeneVormonate.length === 1 ? "ist" : "sind"} abgegeben, aber nicht für alle festgeschrieben. Danach steht er im nächsten Nachweis.`,
+        ]
+      : []),
+    ...alle
+      .filter((a) => a.sv.einmalig?.vorjahr)
+      .map(
+        (a) =>
+          `${nameVon(a)}: Beiträge aus einer Einmalzahlung, die nach der Märzklausel zum Dezember ${a.sv.einmalig!.vorjahr} gehört (§ 23a Abs. 4 SGB IV), stehen hier, bei der Kasse vom Dezember.`,
+      ),
+    ...(unterschied < 0
+      ? [
+          "Das Guthaben aus den Vormonaten ist abgezogen. Die Kasse nimmt eine Verrechnung nur in den Fristen der Gemeinsamen Grundsätze an; bei einem alten oder hohen Guthaben frag vorher dort nach.",
+        ]
+      : []),
+    ...[...new Map(alle.map((a) => [a.person.personalnummer, a.person])).values()].flatMap(schluesselHinweise),
+  ];
 }
 
 /** Beitragsnachweis eines Monats für eine Einzugsstelle, Abschnitt für Abschnitt wie im Formular */
 export function beitragsnachweis(e: BeitragsnachweisEingabe): Beitragsnachweis {
   const minijob = e.einzugsstelle.art === "minijob-zentrale";
-  const beitraege = minijob ? beitraegeMinijob(e.abrechnungen) : beitraegeAllgemein(e.abrechnungen);
-  const gesamt = summeVon(e.abrechnungen, (x) => x.sv.arbeitnehmer + x.sv.arbeitgeber);
+  const alle = [...e.abrechnungen, ...(e.geschaetzt ?? [])];
+  const vormonate = e.vormonate ?? {};
+  const zeilen = zeilenVon(e.einzugsstelle, alle);
+  // Eine Zeile, die es nur in den Vormonaten gab, etwa für ein freiwilliges Mitglied, steht mit ihrem Unterschied dabei
+  const nurVormonate = Object.keys(vormonate)
+    .filter((name) => !zeilen.some((z) => z.name === name))
+    .map((name) => beitragsfeld(undefined, name, 0));
+  const felder = [...zeilen, ...nurVormonate].map((z) => {
+    const rest = vormonate[z.name] ?? 0;
+    const hinweis = [z.hinweis, rest === 0 ? undefined : `darin ${betragText(rest)} aus Vormonaten`].filter(Boolean).join("; ");
+    return alsFeld({ ...z, betrag: z.betrag + rest, hinweis: hinweis || undefined });
+  });
+  const unterschied = Object.values(vormonate).reduce((s, n) => s + n, 0);
+  const gesamt = summeVon(alle, (x) => x.sv.arbeitnehmer + x.sv.arbeitgeber) + unterschied;
   const { erster, letzter } = monatsgrenzen(e.jahr, e.monat);
-  const pauschsteuer = summeVon(e.abrechnungen, (x) => x.sv.pauschsteuer) > 0;
+  const pauschsteuer = summeVon(alle, (x) => x.sv.pauschsteuer) > 0;
   const kopf: Feld[] = [
     {
       name: "Betriebsnummer der Einzugsstelle",
@@ -247,14 +368,6 @@ export function beitragsnachweis(e: BeitragsnachweisEingabe): Beitragsnachweis {
         ]
       : []),
   ];
-  const hinweise = [
-    ...(e.ohneAbrechnung.length > 0
-      ? [
-          `Ohne festgeschriebene Abrechnung nicht enthalten: ${e.ohneAbrechnung.join(", ")}. Der Nachweis nennt die voraussichtliche Beitragsschuld des Monats (§ 23 Abs. 1 SGB IV); erst abrechnen und festschreiben, dann abtippen.`,
-        ]
-      : []),
-    ...[...new Map(e.abrechnungen.map((a) => [a.person.personalnummer, a.person])).values()].flatMap(schluesselHinweise),
-  ];
   return {
     gegenstand: beitragsnachweisGegenstand(e.jahr, e.monat, e.einzugsstelle.betriebsnummer),
     jahr: e.jahr,
@@ -263,12 +376,14 @@ export function beitragsnachweis(e: BeitragsnachweisEingabe): Beitragsnachweis {
     formular: minijob ? "Beitragsnachweis › Beitragsnachweis geringfügig Beschäftigte" : "Beitragsnachweis › Beitragsnachweis (Allgemein, Knappschaft, See)",
     abschnitte: [
       { titel: "Kopf", felder: kopf },
-      { titel: "Beiträge und Umlagen", felder: beitraege },
+      { titel: ABSCHNITT_BEITRAEGE, felder },
       { titel: "Summe", felder: [{ name: "Gesamtsumme", wert: betragText(gesamt) }] },
     ],
     summe: gesamt,
-    personen: [...new Set(e.abrechnungen.map((a) => `${a.person.vorname} ${a.person.nachname}`))],
+    unterschied,
+    geschaetzt: (e.geschaetzt?.length ?? 0) > 0,
+    personen: [...new Set(alle.map(nameVon))],
     termine: beitragstermine(e.jahr, e.monat),
-    hinweise,
+    hinweise: nachweisHinweise(e, unterschied),
   };
 }

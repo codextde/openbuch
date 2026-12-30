@@ -16,7 +16,7 @@ description: >-
     - Den Gesellschafter-Geschäftsführer gibt es nur in GmbH und UG; im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme. Ein Gesellschafter-Geschäftsführer aus der Zeit vor der Wahl der Rechtsform bleibt änderbar, etwa für den Austritt, gebucht wird er nicht.
     - Beim Gesellschafter-Geschäftsführer zusätzlich der Stand der Statusfeststellung (§ 7a SGB IV): Solange sie keine Versicherungsfreiheit ergeben hat, steht ein Hinweis an der Abrechnung; hat sie Versicherungspflicht ergeben, rechnet Haben ihn nicht mehr ohne Sozialversicherung.
 - **Lohnsteuerabzugsmerkmale (ELStAM):** Steuer-ID, Steuerklasse, Faktor, Kinderfreibeträge, Kirchensteuermerkmal, Freibetrag und Hinzurechnungsbetrag im Monat. Den Abruf über ELSTER gibt es noch nicht; du überträgst die Merkmale aus dem ELSTER-Portal (Arbeitgeber › ELStAM).
-- **Kranken- und Pflegeversicherung:** Trag bei gesetzlicher Versicherung den Zusatzbeitrag der Kasse ein, bei privater Versicherung den Monatsbeitrag zur Basisabsicherung und in Stufe C die tatsächlichen Beiträge. In Stufe C kommen Krankenkasse, Betriebsnummer und Umlagesätze dazu.
+- **Kranken- und Pflegeversicherung:** Trag bei gesetzlicher Versicherung den Zusatzbeitrag der Kasse ein, bei privater Versicherung den Monatsbeitrag zur Basisabsicherung und in Stufe C die tatsächlichen Beiträge. In Stufe C wählst du die [Krankenkasse](lohn-krankenkassen.md); Zusatzbeitrag und Umlagen kommen von dort.
 - **Kinder:** Name, Geburtsdatum und Tag des Nachweises je Kind. Damit endet ein Abschlag im richtigen Monat. Wer nur erwachsene Kinder hat, setzt den Haken ohne Eintrag.
 
     Bei Mitarbeitern aus der Zeit vor dieser Erfassung fragt das Formular, ob es Kinder gibt. Solange die Antwort fehlt, rechnet Haben sie nicht als Angestellte ab, denn davon hängt der Zuschlag für Kinderlose ab.
@@ -50,6 +50,8 @@ Im Menü `⋯` auf der Seite der Person:
 Wer ausgeschieden ist, steht in der Liste unter **Frühere Mitarbeiter**.
 
 ## Kein Lohn in Haben
+
+Kommst du von einem anderen Lohnprogramm, trägst du stattdessen die [Werte seit Jahresbeginn](lohn-umstieg.md#werte-seit-jahresbeginn) ein; der Vermerk entsteht dabei von selbst.
 
 Rechnet Haben für eine Person einige Monate nicht ab, vermerkst du das auf ihrer Seite unter **Kein Lohn in Haben**: je Zeitraum den Grund, den ersten Monat und den letzten oder **Ohne Ende**; die Zeiträume dürfen sich nicht überschneiden.
 

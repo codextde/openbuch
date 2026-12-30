@@ -5,6 +5,7 @@ import {
   jahresmeldungFrist,
   lohnsteuerVorlaeufig,
   lstbFrist,
+  type RegelmaessigeBezuege,
   regelmaessigesEntgelt,
   sozialversicherungJahr,
   svBeschaeftigtJahr,
@@ -16,6 +17,7 @@ import type { Employee } from "./lohndaten.ts";
 import { mindestlohnPunkt } from "./monatspruefung.ts";
 import { vermerkImMonat } from "./berechnung.ts";
 import { beschaeftigteImMonat } from "./payroll.ts";
+import { regelmaessigeVon } from "./regelmaessig.ts";
 
 /*
  * Checkliste zum Jahreswechsel im Dezember und Januar: neue Werte, Sätze der Kassen, wer versicherungsfrei,
@@ -34,18 +36,23 @@ export interface WechselPunkt {
  * Was die Grenzen des neuen Jahres für eine Person ändern. Versicherungsfrei wird erst, wer über der Grenze des alten und
  * des neuen Jahres verdient, und das zum Jahreswechsel (§ 6 Abs. 4 SGB V).
  */
-export function grenzenPunkte(dezember: Employee | null, januar: Employee, neu: number): string[] {
+export function grenzenPunkte(
+  dezember: Employee | null,
+  januar: Employee,
+  neu: number,
+  bezuege: { dezember?: RegelmaessigeBezuege | undefined; januar?: RegelmaessigeBezuege | undefined } = {},
+): string[] {
   if (januar.art !== "beschaeftigt") return [];
   const alt = svBeschaeftigtJahr(neu - 1)?.werte.jaeg;
   const jaeg = svBeschaeftigtJahr(neu)?.werte.jaeg;
   const minijob = sozialversicherungJahr(neu)?.werte.geringfuegigkeitsgrenze;
-  const entgelt = regelmaessigesEntgelt(januar);
+  const entgelt = regelmaessigesEntgelt(januar, bezuege.januar);
   if (minijob !== undefined && entgelt <= minijob) {
     return [`${formatEuro(entgelt)} im Monat sind ab Januar ${neu} ein Minijob (Grenze ${formatEuro(minijob)}). Trag die neue Art ab Januar ein.`];
   }
   if (jaeg === undefined || alt === undefined) return [];
   const pflichtig = januar.krankenversicherung === "gesetzlich" && !januar.kvFreiwillig;
-  if (pflichtig && entgelt > jaeg && dezember?.art === "beschaeftigt" && regelmaessigesEntgelt(dezember) > alt) {
+  if (pflichtig && entgelt > jaeg && dezember?.art === "beschaeftigt" && regelmaessigesEntgelt(dezember, bezuege.dezember) > alt) {
     return [
       `Über der Jahresarbeitsentgeltgrenze ${neu - 1} und ${neu} (${formatEuro(jaeg * 12)}): ab Januar nicht mehr krankenversicherungspflichtig. Trag „freiwillig versichert“ oder die private Versicherung ab Januar ein.`,
     ];
@@ -94,8 +101,13 @@ export async function jahreswechsel(neu: number): Promise<WechselPunkt[]> {
         `U2 ${formatPercent(e.u2Satz)}`,
       ].join(", ")}?`,
     }));
+  const bezuege = new Map<string, { dezember?: RegelmaessigeBezuege | undefined; januar?: RegelmaessigeBezuege | undefined }>();
+  for (const e of aktiv.filter((x) => x.art === "beschaeftigt")) {
+    const d = dezember.find((x) => x.id === e.id);
+    bezuege.set(e.id, { januar: await regelmaessigeVon(db, e, neu, 1), dezember: d && (await regelmaessigeVon(db, d, alt, 12)) });
+  }
   const grenzen = aktiv.flatMap((e) => {
-    const texte = grenzenPunkte(dezember.find((d) => d.id === e.id) ?? null, e, neu);
+    const texte = grenzenPunkte(dezember.find((d) => d.id === e.id) ?? null, e, neu, bezuege.get(e.id));
     const mindest = mindestlohnPunkt(e, e.monatsgehalt, neu);
     return [...texte, ...(mindest ? [mindest] : [])].map((text) => ({ ...person(e), pruefen: true, text }));
   });

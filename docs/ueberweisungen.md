@@ -12,7 +12,7 @@ Unter **Überweisungen** (Menü **Ausgaben**) steht alles, was zu überweisen is
 | Reiter | Inhalt |
 | --- | --- |
 | **Vorbereitet** | Offene Belege, festgeschriebene Löhne dieses und des vorigen Monats, [Steuern](#steuern) und was du selbst vorbereitet hast |
-| **Erzeugt** | Jede einzelne Überweisung aus den Dateien mit ihrem Stand |
+| **Erzeugt** | Jede einzelne Überweisung aus den Dateien mit ihrem Stand, auch [Beiträge und Lohnsteuer](lohn-buchung.md) von der Seite **Lohn** |
 | **An die Bank** | [Gesendete Aufträge und Daueraufträge](ueberweisungen-senden.md), wenn du das Senden einschaltest |
 | **Vorlagen** | Was du immer wieder überweist |
 | **Einstellungen** | Zahlungsweg je Steuer, Sammelbuchung je Konto, Senden an die Bank und Sperrliste |
