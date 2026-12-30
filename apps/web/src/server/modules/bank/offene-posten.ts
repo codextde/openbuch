@@ -1,8 +1,18 @@
-import { bekannteIbans, compactIban, documentOpen, invoiceOpen, mehrfacheNummern, skontoZahlfristen, type OpenItem } from "@haben/core";
+import {
+  bekannteIbans,
+  compactIban,
+  documentOpen,
+  faelligeTeile,
+  invoiceOpen,
+  mehrfacheNummern,
+  ratenStand,
+  skontoZahlfristen,
+  type OpenItem,
+} from "@haben/core";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
-import { invoicePayments, invoiceTotalsById, paidByTarget, paperCancellationIds } from "../rechnungen/index.ts";
+import { invoicePayments, invoiceTotalsById, paidByTarget, paperCancellationIds, ratenplaeneFor } from "../rechnungen/index.ts";
 import { listBankverbindungen, loadCompany } from "../stammdaten/index.ts";
 import { today } from "../../today.ts";
 import { belegSkonto } from "./beleg-skonto.ts";
@@ -146,6 +156,19 @@ async function attachSkontoNachKorrektur(
   }
 }
 
+/** Raten und Sicherheitseinbehalt: Der Kunde zahlt den fälligen Teil, nicht den ganzen offenen Betrag (faelligeTeile) */
+async function attachFaelligeTeile(items: OpenItem[], q: Db | Tx): Promise<void> {
+  const plaene = await ratenplaeneFor(
+    items.map((item) => item.id),
+    q,
+  );
+  for (const item of items) {
+    const plan = plaene.get(item.id);
+    const teile = plan ? faelligeTeile(ratenStand(plan, item.open), today()) : [];
+    if (teile.length > 0) item.faelligeTeile = teile;
+  }
+}
+
 /** Offene Belege, die über die Bank bezahlt werden */
 async function offeneBelege(q: Db | Tx): Promise<OpenItem[]> {
   const documents = await bookedBankDocuments(q);
@@ -236,6 +259,7 @@ export async function openItems(q: Db | Tx = db): Promise<OpenItem[]> {
     });
   }
   attachSharedOrderReferences(items, invoices, cancelled);
+  await attachFaelligeTeile(items, q);
   attachOpenCorrections(items, invoices);
   await attachSkontoNachKorrektur(items, invoices, bundesland, q);
   // Storno einer schon bezahlten Rechnung: die Erstattung wird der Stornorechnung zugeordnet

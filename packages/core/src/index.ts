@@ -91,6 +91,7 @@ export * from "./ausschuettung.ts";
 export * from "./beleg-umsatz.ts";
 export * from "./matching.ts";
 export * from "./matching-referenz.ts";
+export { faelligeTeile } from "./matching-skonto.ts";
 export * from "./beleg-platzhalter.ts";
 export * from "./placeholders.ts";
 export * from "./ustva-posten.ts";
