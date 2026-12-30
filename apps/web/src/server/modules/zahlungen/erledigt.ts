@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
-import { zahlungErledigt } from "../../db/openbuch/zahlungen.ts";
+import { ueberweisungen, zahlungErledigt } from "../../db/openbuch/zahlungen.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
@@ -47,6 +47,24 @@ export const erledigteZahlungen = (schluessel?: string) => {
 };
 
 export type ErledigteZahlung = Awaited<ReturnType<typeof erledigteZahlungen>>[number];
+
+/** Freie Überweisungen, die seit diesem Tag als überwiesen vermerkt sind: Dieselbe noch einmal vorbereitet fällt auf (schon-bezahlt.ts) */
+export function vermerkteFreie(ibans: readonly string[], seit: string) {
+  const e = zahlungErledigt;
+  const u = ueberweisungen;
+  return db
+    .select({ iban: u.iban, betrag: e.betrag, zweck: sql<string>`case when ${u.zweck} = '' then '' else ${e.untertitel} end`, erzeugtAm: e.createdAt })
+    .from(e)
+    .innerJoin(u, sql`${e.schluessel} = 'frei:' || ${u.id}`)
+    .where(
+      and(
+        geltend,
+        inArray(u.iban, [...ibans]),
+        sql`(${e.createdAt} at time zone 'Europe/Berlin')::date >= ${seit}`,
+        sichtDerAnfrage()("lohn") ? undefined : eq(u.lohn, false),
+      ),
+    );
+}
 
 export async function erledigtSchreiben(
   tx: Tx,

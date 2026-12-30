@@ -235,6 +235,13 @@ describe.skipIf(!testDatabaseUrl)("Bankzugang und Senden mit echten Sitzungen (P
       expect(await zeilen(erika)).toContain("Mia Aushilfe");
       expect(await alles(kim)).not.toMatch(/Mia Aushilfe|98761/);
       expect((await antwort(kim, "nimmUeberwiesenZurueckFn", { schluessel: zeile.key })).error?.message).toContain("keinen Vermerk");
+      // Dieselbe noch einmal: Die Frage danach verrät ohne das Recht nichts
+      const gleiche = { ...nachzahlung, empfaenger: "Agentur" };
+      await ruft(kim, "speichereFreieUeberweisungFn", gleiche);
+      expect(await zeilen(erika)).toContain("gab es schon eine Überweisung");
+      expect(await zeilen(kim)).toContain("Agentur");
+      expect(await zeilen(kim)).not.toContain("gab es schon");
+      await u.sql`delete from openbuch_ueberweisungen where empfaenger = 'Agentur'`;
       await u.z.erledigtZuruecknehmen(ACTOR, zeile.key);
       const [id] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([zeile.key]));
       expect(await alles(erika)).toContain("Mia Aushilfe");

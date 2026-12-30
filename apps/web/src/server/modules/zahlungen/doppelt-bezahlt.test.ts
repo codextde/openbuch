@@ -12,7 +12,12 @@ import { ACTOR, ANNA, type Auftragsumgebung, auftragsumgebung, BERTA } from "./t
  *   frage      geht nur hinaus, wenn die Person den Grund bestätigt
  *   hinweis    geht hinaus, der Grund steht dabei
  *   offen n    n Cent sind zu überweisen, und das genau einmal
- *   -          gibt es nicht; warum, steht unter der Tabelle
+ *   zu         schon das Ereignis lehnt OpenBuch ab: Bar oder privat Bezahltes muss erst zurück
+ *   -          gibt es nicht:
+ *              unklar bleibt nur, was OpenBuch selbst an die Bank sendet, und was am Handy scheitert, erfährt es nicht;
+ *              eine andere Nummer hat nur ein Beleg, eine Berichtigung nur die Voranmeldung, ein neuer Lohn heißt „neu“;
+ *              den Betrag geben Abrechnung und Voranmeldung vor; eine freie Überweisung wird gelöscht statt storniert und
+ *              keiner Schuld zugeordnet
  */
 
 const EREIGNISSE = ["nichts", "storniert", "neu", "berichtigt", "teil", "betrag", "abgebucht", "zugeordnet", "unklar", "abgelehnt"] as const;
@@ -25,53 +30,53 @@ const TEIL = 4_000;
 const TABELLEN: Record<Art, string> = {
   // Rechnung über 119,00 €. neu: storniert und noch einmal hochgeladen; berichtigt: dabei mit anderer Rechnungsnummer
   beleg: `
-                 nichts       storniert  neu     berichtigt  teil        betrag      abgebucht  zugeordnet  unklar   abgelehnt
-    Datei        frage        weg        frage   frage       frage       frage       frage      weg         -        offen_11900
-    Auftrag      sperre       weg        sperre  frage       sperre      sperre      sperre     weg         sperre   offen_11900
-    Termin       sperre       weg        sperre  frage       sperre      sperre      sperre     weg         sperre   offen_11900
-    Dauerauftrag hinweis      weg        hinweis hinweis     offen_7900  offen_5000  frage      weg         hinweis  offen_11900
-    GiroCode     offen_11900  weg        -       -           offen_7900  offen_5000  frage      weg         -        -
-    Kasse        weg          -          -       -           -           -           weg        -           -        offen_11900
-    Privat       weg          -          -       -           -           -           weg        -           -        offen_11900
+                  nichts       storniert  neu          berichtigt   teil        betrag      abgebucht  zugeordnet  unklar   abgelehnt
+    Datei         frage        weg        frage        frage        frage       frage       frage      weg         -        offen_11900
+    Auftrag       sperre       weg        sperre       frage        sperre      sperre      sperre     weg         sperre   offen_11900
+    Termin        sperre       weg        sperre       frage        sperre      sperre      sperre     weg         sperre   offen_11900
+    Dauerauftrag  hinweis      weg        hinweis      hinweis      offen_7900  offen_5000  frage      weg         hinweis  offen_11900
+    GiroCode      offen_11900  weg        offen_11900  offen_11900  offen_7900  offen_5000  frage      weg         -        -
+    Kasse         weg          zu         zu           zu           zu          weg         weg        zu          -        offen_11900
+    Privat        weg          zu         zu           zu           zu          weg         weg        zu          -        offen_11900
   `,
   lohn: `
-                 nichts       storniert  neu     berichtigt  teil        betrag      abgebucht  zugeordnet  unklar   abgelehnt
-    Datei        weg          weg        sperre  -           weg         -           weg        weg         -        offen_50000
-    Lohnseite    weg          weg        sperre  -           weg         -           weg        weg         -        offen_50000
-    Auftrag      weg          weg        sperre  -           weg         -           weg        weg         weg      offen_50000
-    Termin       weg          weg        sperre  -           weg         -           weg        weg         weg      offen_50000
-    Dauerauftrag hinweis      weg        hinweis -           sperre      -           frage      weg         hinweis  offen_50000
-    GiroCode     offen_50000  weg        -       -           sperre      -           frage      weg         -        -
-    Kasse        weg          weg        weg     -           -           -           weg        -           -        offen_50000
-    Vermerk      weg          weg        sperre  -           weg         -           weg        weg         -        offen_50000
+                  nichts       storniert  neu          berichtigt  teil    betrag  abgebucht  zugeordnet  unklar   abgelehnt
+    Datei         weg          weg        sperre       -           weg     -       weg        weg         -        offen_50000
+    Lohnseite     weg          weg        sperre       -           weg     -       weg        weg         -        offen_50000
+    Auftrag       weg          weg        sperre       -           weg     -       weg        weg         weg      offen_50000
+    Termin        weg          weg        sperre       -           weg     -       weg        weg         weg      offen_50000
+    Dauerauftrag  hinweis      weg        hinweis      -           sperre  -       frage      weg         hinweis  offen_50000
+    GiroCode      offen_50000  weg        offen_50000  -           sperre  -       frage      weg         -        -
+    Kasse         weg          weg        weg          -           zu      -       weg        zu          -        offen_50000
+    Vermerk       weg          weg        sperre       -           weg     -       weg        weg         -        offen_50000
   `,
   ust: `
-                 nichts       storniert  neu     berichtigt  teil        betrag      abgebucht  zugeordnet  unklar   abgelehnt
-    Datei        weg          weg        weg     offen_4000  weg         -           weg        weg         -        offen_19000
-    Auftrag      weg          weg        weg     offen_4000  weg         -           weg        weg         weg      offen_19000
-    Termin       weg          weg        weg     offen_4000  weg         -           weg        weg         weg      offen_19000
-    Dauerauftrag hinweis      weg        hinweis offen_4000  offen_15000 -           frage      weg         hinweis  offen_19000
-    GiroCode     offen_19000  weg        -       -           offen_15000 -           frage      weg         -        -
-    Vermerk      weg          weg        weg     offen_4000  weg         -           weg        weg         -        offen_19000
+                  nichts       storniert  neu          berichtigt  teil         betrag  abgebucht  zugeordnet  unklar   abgelehnt
+    Datei         weg          weg        weg          offen_4000  weg          -       weg        weg         -        offen_19000
+    Auftrag       weg          weg        weg          offen_4000  weg          -       weg        weg         weg      offen_19000
+    Termin        weg          weg        weg          offen_4000  weg          -       weg        weg         weg      offen_19000
+    Dauerauftrag  hinweis      weg        hinweis      offen_4000  offen_15000  -       frage      weg         hinweis  offen_19000
+    GiroCode      offen_19000  weg        offen_19000  offen_4000  offen_15000  -       frage      weg         -        -
+    Vermerk       weg          weg        weg          offen_4000  weg          -       weg        weg         -        offen_19000
   `,
   est: `
-                 nichts       storniert  neu     berichtigt  teil        betrag      abgebucht  zugeordnet  unklar   abgelehnt
-    Datei        weg          weg        -       -           -           weg         weg        weg         -        offen_30000
-    Auftrag      weg          weg        -       -           -           weg         weg        weg         weg      offen_30000
-    Termin       weg          weg        -       -           -           weg         weg        weg         weg      offen_30000
-    Dauerauftrag hinweis      weg        -       -           -           offen_20000 frage      weg         hinweis  offen_30000
-    GiroCode     offen_30000  weg        -       -           -           offen_20000 frage      weg         -        -
-    Vermerk      weg          weg        -       -           -           weg         weg        weg         -        offen_30000
+                  nichts       storniert  neu          berichtigt  teil  betrag       abgebucht  zugeordnet  unklar   abgelehnt
+    Datei         weg          weg        weg          -           weg   weg          weg        weg         -        offen_30000
+    Auftrag       weg          weg        weg          -           weg   weg          weg        weg         weg      offen_30000
+    Termin        weg          weg        weg          -           weg   weg          weg        weg         weg      offen_30000
+    Dauerauftrag  hinweis      weg        hinweis      -           weg   offen_20000  frage      weg         hinweis  offen_30000
+    GiroCode      offen_30000  weg        offen_30000  -           weg   offen_20000  frage      weg         -        -
+    Vermerk       weg          weg        weg          -           weg   weg          weg        weg         -        offen_30000
   `,
   // neu: dieselbe Überweisung noch einmal vorbereitet; berichtigt: mit anderem Zweck; betrag: mit anderem Betrag
   frei: `
-                 nichts       storniert  neu     berichtigt  teil        betrag      abgebucht  zugeordnet  unklar   abgelehnt
-    Datei        weg          -          frage   hinweis     -           offen_7000  weg        weg         -        offen_9000
-    Auftrag      weg          -          frage   hinweis     -           offen_7000  weg        weg         weg      offen_9000
-    Termin       weg          -          frage   hinweis     -           offen_7000  weg        weg         weg      offen_9000
-    Dauerauftrag hinweis      -          -       -           -           -           frage      frage       hinweis  offen_9000
-    GiroCode     offen_9000   -          -       -           -           -           frage      frage       -        -
-    Vermerk      weg          -          -       -           -           -           weg        weg         -        offen_9000
+                  nichts      storniert  neu    berichtigt  teil  betrag      abgebucht  zugeordnet  unklar   abgelehnt
+    Datei         weg         -          frage  hinweis     -     offen_7000  weg        weg         -        offen_9000
+    Auftrag       weg         -          frage  hinweis     -     offen_7000  weg        weg         weg      offen_9000
+    Termin        weg         -          frage  hinweis     -     offen_7000  weg        weg         weg      offen_9000
+    Dauerauftrag  hinweis     -          frage  hinweis     -     offen_7000  frage      frage       hinweis  offen_9000
+    GiroCode      offen_9000  -          frage  offen_9000  -     offen_7000  frage      frage       -        -
+    Vermerk       weg         -          frage  hinweis     -     offen_7000  weg        weg         -        offen_9000
   `,
 };
 
@@ -366,6 +371,7 @@ describe.skipIf(!testDatabaseUrl)("Nichts geht zweimal hinaus: jeder Weg, jedes 
     if (tagFuer(art) !== u.heute) vi.useFakeTimers({ toFake: ["Date"], now: zeitpunkt(art) });
     const vorher = await anlegen[art]();
     await zahlen[weg](art, vorher, ereignis);
+    if (erwartet === "zu") return expect(passieren[ereignis]!(art, vorher)).rejects.toThrow(/Storniere erst die Zahlung|nur noch über 0,00|nichts offen/);
     const danach = (await passieren[ereignis]?.(art, vorher)) ?? vorher;
 
     const ausgang = await zweiterVersuch(art, danach);
@@ -384,7 +390,7 @@ describe.skipIf(!testDatabaseUrl)("Nichts geht zweimal hinaus: jeder Weg, jedes 
   });
 
   it("die Tabellen nennen jeden Weg und jedes Ereignis zu jeder Schuld", () => {
-    expect(zellen.filter((z) => !/^(weg|sperre|frage|hinweis|offen_\d+|-)$/.test(z.erwartet))).toEqual([]);
+    expect(zellen.filter((z) => !/^(weg|sperre|frage|hinweis|offen_\d+|zu|-)$/.test(z.erwartet))).toEqual([]);
     expect(zellen).toHaveLength((7 + 8 + 6 + 6 + 6) * EREIGNISSE.length);
   });
 });

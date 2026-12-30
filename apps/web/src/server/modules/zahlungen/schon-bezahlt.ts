@@ -5,6 +5,7 @@ import { type AuftragStand, zahlungsauftraege as a, zahlungsauftragSchritte as s
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
 import { openAmount } from "../bank/index.ts";
+import { vermerkteFreie } from "./erledigt.ts";
 import { nichtAus, ueberweisungenJeBeleg, ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
 import type { Belegangaben, Zahlungszeile } from "./zeile.ts";
 
@@ -41,15 +42,18 @@ function gleicherZweck(z: Gesucht, p: Andere): boolean {
   return z.art === "beleg" ? nummer.length > 2 && norm(p.zweck).includes(nummer) : norm(p.zweck) === norm(z.zweck);
 }
 
-/** Dieselbe Zahlung in der Liste oder in einer Datei oder einem Auftrag der letzten Tage */
+/** Dieselbe Zahlung in der Liste, in einer Datei oder einem Auftrag der letzten Tage oder als überwiesen vermerkt */
 async function gleiche(zeilen: readonly Gesucht[], heute: string, ohne: string | undefined): Promise<Map<string, Spur[]>> {
   const ibans = [...new Set(zeilen.map((z) => z.iban!))];
   const seit = addDays(heute, -GLEICHE_TAGE);
-  const erzeugt = (
-    await ueberweisungPosten(
-      sql`u.iban in ${ibans} and greatest(u.ausfuehrung, (t.created_at at time zone 'Europe/Berlin')::date) >= ${seit} and ${nichtAus(ohne)}`,
-    )
-  ).filter((p) => p.stand !== "nicht_ausgefuehrt" && (!p.lohn || sichtDerAnfrage()("lohn")));
+  const [posten, vermerkte] = await Promise.all([
+    ueberweisungPosten(sql`u.iban in ${ibans} and greatest(u.ausfuehrung, (t.created_at at time zone 'Europe/Berlin')::date) >= ${seit} and ${nichtAus(ohne)}`),
+    vermerkteFreie(ibans, seit),
+  ]);
+  const erzeugt = [
+    ...posten.filter((p) => p.stand !== "nicht_ausgefuehrt" && (!p.lohn || sichtDerAnfrage()("lohn"))),
+    ...vermerkte.map((v) => ({ ...v, art: "frei" as const })),
+  ];
   return new Map(
     zeilen.map((z) => {
       const doppelt = zeilen.find((x) => x.key !== z.key && vergleichbar(z, x as Andere) && gleicherZweck(z, x as Andere));

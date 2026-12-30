@@ -69,7 +69,7 @@ Die Datei enthält je Datum einen Block. Manche Banken nehmen nur einen Termin j
 | Eine SEPA-Datei | OpenBuch fragt nach. Nur du weißt, ob du sie hochgeladen hast; wenn nicht, vermerke **Nicht ausgeführt** |
 | Eine Abbuchung an dieselbe IBAN über denselben Betrag, gebucht oder vorgemerkt und noch nicht zugeordnet | OpenBuch fragt nach |
 | Einen stornierten Beleg, der so aussieht: derselbe Lieferant oder dieselbe IBAN, gleicher Betrag und gleiches Datum | Mit derselben Rechnungsnummer ist es dieselbe Rechnung, und ihre Überweisung zählt für den neuen Beleg. Mit einer anderen Nummer fragt OpenBuch nach |
-| Dieselbe Überweisung ohne Beleg in den letzten zehn Tagen oder zweimal in der Liste | OpenBuch fragt nach |
+| Dieselbe Überweisung ohne Beleg in den letzten zehn Tagen, auch als überwiesen vermerkt, oder zweimal in der Liste | OpenBuch fragt nach |
 | Einen Dauerauftrag über denselben Betrag, den du in OpenBuch eingerichtet hast | Ein Hinweis steht an der Zeile |
 
 Was du mit der Banking-App oder dem GiroCode bezahlst, sieht OpenBuch erst, wenn die Abbuchung im Konto steht.
