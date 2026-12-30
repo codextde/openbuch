@@ -45,7 +45,10 @@ async function ohneAuftrag(tx: Tx, payslipIds: readonly string[]): Promise<void>
 /** Eine Datei von der Seite Lohn: nicht an eine gesperrte IBAN und nicht zusätzlich zu einem Auftrag an die Bank */
 export function lohndateiErzeugen(actor: string, eingabe: LohnTransferInput, now = new Date()): Promise<{ id: string; filename: string }> {
   return createLohnTransfer(actor, eingabe, now, async (tx, geplant) => {
-    await ohneAuftrag(tx, eingabe.payslipIds);
+    await ohneAuftrag(
+      tx,
+      eingabe.abrechnungen.map((a) => a.payslipId),
+    );
     await ohneGesperrte(tx, geplant);
   });
 }

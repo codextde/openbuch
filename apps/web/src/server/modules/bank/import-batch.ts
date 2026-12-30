@@ -9,6 +9,7 @@ import {
   type ImportMovement,
   type KnownMovement,
   knownMovement,
+  LAUFENDE_REFERENZ,
   movementKey,
   parseDate,
   type ParsedStatement,
@@ -25,6 +26,7 @@ import { type ImportResult, insertStatement, prepareStatement, statementResult }
 import { BankError } from "./bank-error.ts";
 import { paypalDateiabgleich, paypalVerdachtSpeichern } from "./paypal-dateiabgleich.ts";
 import { recordDuplicateCandidates } from "./duplicate-scan.ts";
+import { ohneZurueckgenommene } from "./import-zuruecknehmen.ts";
 import { type Linked, planRows } from "./import-batch-plan.ts";
 import { lockImportObservations, recordImportObservations } from "./import-observations.ts";
 
@@ -57,7 +59,7 @@ export interface StoreBatchInput {
    * Kennung undefined, dann erkennt Haben ihn wie bisher am Inhalt
    */
   eventOf: (t: ParsedTransaction) => string | undefined;
-  /** Prüfkennungen mehrdeutiger Enable-Banking-Zeilen; nie als Quellenidentität speichern. */
+  /** Prüfkennungen von Enable-Banking-Zeilen mit mehrdeutiger oder laufender Referenz; nie als Quellenidentität speichern. */
   fallbackEvents?: ReadonlySet<string>;
   source: { filename: string; sha256: string };
   /** Bis hierhin ist die Quelle auch durch Abrufe ohne Lieferung vollständig abgerufen (#4137): Tage bis dahin sind keine Lücke */
@@ -340,28 +342,32 @@ export async function storeBatch(tx: Tx, input: StoreBatchInput, accountId: stri
   const fresh = new Map(results.filter((r) => r.outcome === "new").map((r) => [eventKey(r.movement), r.movement]));
 
   // Umsätze in Lieferreihenfolge, damit die Hashes zu denen passen, die der bisherige Weg vergeben hat
-  const rows = withDedupHashes(statement.transactions);
+  const rows = await ohneZurueckgenommene(tx, account.id, withDedupHashes(statement.transactions));
   const fallback = fromEnableBanking
     ? {
         events: ambiguity.events,
         accepted: new Set(validation.accepted.filter((m) => ambiguity.events.has(m.sourceEventId)).map((m) => m.sourceEventId)),
         stableIds: observedIds,
+        laufend: {
+          sourceId: source.id,
+          movements: new Map(
+            validation.accepted.filter((m) => LAUFENDE_REFERENZ.test(ambiguity.labels.get(m.sourceEventId) ?? "")).map((m) => [m.sourceEventId, m]),
+          ),
+        },
       }
     : undefined;
-  const { insert, linked, fileDays, observedHashes, paypalMatches, paypalObserved } = await planRows(
-    tx,
-    account.id,
-    source,
-    rows,
-    fresh,
-    input.eventOf,
-    statement.periodFrom,
-    fallback,
-  );
+  const {
+    insert,
+    linked,
+    fileDays,
+    observedHashes,
+    observedIds: weitere,
+    paypalMatches,
+  } = await planRows(tx, account.id, source, rows, fresh, input.eventOf, statement.periodFrom, fallback);
   const linkedIds = linked.flatMap((row) => (row.transactionId ? [row.transactionId] : []));
   const scanDays = fromEnableBanking ? [...new Set(insert.map((row) => row.bookingDate))] : [];
   const observed = await lockImportObservations(tx, account.id, scanDays, {
-    ids: fromEnableBanking || source.provider === "paypal" ? [...observedIds, ...linkedIds, ...paypalObserved] : [],
+    ids: fromEnableBanking || source.provider === "paypal" ? [...observedIds, ...linkedIds, ...weitere] : [],
     hashes: fromEnableBanking ? observedHashes : [],
     alsoLock: [...linkedIds, ...[...paypalMatches.values()].flat()],
   });

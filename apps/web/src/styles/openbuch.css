@@ -178,30 +178,12 @@
   .empfaenger-neu { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* E-Rechnung lesbar neben dem Beleg und ihre Prüfung */
-.e-rechnung, .e-rechnung-pruefung { overflow-wrap: anywhere; }
+/* Prüfung einer E-Rechnung am Beleg */
+.e-rechnung-pruefung { overflow-wrap: anywhere; }
 .e-rechnung-pruefung .banner-aktion { flex-wrap: wrap; }
 .e-rechnung-pruefung .banner-aktion > span { flex-basis: 220px; }
-.e-rechnung h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 500; }
-.e-rechnung p, .e-rechnung-befunde p { margin: 4px 0 0; }
-.e-rechnung-hinweis { white-space: pre-line; }
-.e-rechnung-parteien { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px 24px; }
-.e-rechnung-angaben, .e-rechnung-summen { margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
-.e-rechnung-angaben > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; }
-.e-rechnung-angaben dt { color: var(--muted); }
-.e-rechnung-angaben dd { margin: 0; white-space: pre-line; }
-.e-rechnung-summen { border-top: 1px solid var(--line); padding-top: 12px; }
-.e-rechnung-summen > div { display: flex; justify-content: space-between; gap: 16px; }
-.e-rechnung-summen dt { color: var(--muted); }
-.e-rechnung-summen dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.e-rechnung-summe-stark :is(dt, dd) { color: var(--ink); font-weight: 600; }
-.e-rechnung-positionen, .e-rechnung-anhaenge, .e-rechnung-befunde { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.e-rechnung-positionen { font-size: 14px; }
-.e-rechnung-positionen > li { padding: 8px 0; border-top: 1px solid var(--line-soft); }
-.e-rechnung-position { display: flex; justify-content: space-between; gap: 16px; }
-.e-rechnung-position .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.e-rechnung-anhaenge { gap: 8px; font-size: 14px; }
-.e-rechnung-befunde { gap: 16px; font-size: 14px; }
+.e-rechnung-befunde p { margin: 4px 0 0; }
+.e-rechnung-befunde { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; font-size: 14px; }
 .e-rechnung-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 
 /* Dateien an einer Buchung von Hand */

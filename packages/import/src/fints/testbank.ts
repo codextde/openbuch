@@ -268,7 +268,10 @@ function antworte(bank: Bank, segmente: Seg[], anfrage: FintsTestbankAnfrage): A
     !bank.zustand.pins.includes(anfrage.pin ?? "") ||
     (idn && (![bank.benutzer, ...(bank.optionen.weitereBenutzer ?? [])].includes(idn.customerId) || idn.bank.bankId !== bank.blz))
   ) {
-    return { dialogId, segmente: ["HIRMG:{n}:2+9800::Dialog abgebrochen.", "HIRMS:{n}:2+9942::PIN ungültig."] };
+    return {
+      dialogId,
+      segmente: ["HIRMG:{n}:2+9800::Dialog abgebrochen.", `HIRMS:{n}:2+9942::PIN${bank.zustand.pinImText ? ` ${esc(anfrage.pin ?? "")}` : ""} ungültig.`],
+    };
   }
   if (idn) return anmeldung(bank, segmente, anfrage, dialogId);
   if (hktan && (hktan.tanProcess === "2" || hktan.tanProcess === "S")) return tanFortsetzung(bank, hktan, anfrage, dialogId);
@@ -323,6 +326,7 @@ export async function startFintsTestbank(optionen: FintsTestbankOptionen): Promi
       appTanEintippen: false,
       umsatzTanVerschwiegen: false,
       nichtErreichbar: false,
+      pinImText: false,
       mt940Unlesbar: false,
       camt: false,
       camtXml: {},

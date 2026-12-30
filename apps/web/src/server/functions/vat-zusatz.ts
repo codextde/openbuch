@@ -1,5 +1,14 @@
-import type { VatPeriod } from "@haben/core";
-import { aenderungenNachMeldung, ersetzteZeitraeume, freieQuellen } from "../modules/umsatzsteuer/index.ts";
+import { type VatFrequencySetting, type VatPeriod, zeitraumZaehlt } from "@haben/core";
+import { meldetSteuerberatung } from "../modules/finanzamt/index.ts";
+import {
+  aenderungenNachMeldung,
+  ersetzteZeitraeume,
+  ersterVoranmeldungszeitraum,
+  freieQuellen,
+  saveFrequency,
+  unpassendeVoranmeldungen,
+} from "../modules/umsatzsteuer/index.ts";
+import { today } from "../today.ts";
 import { voranmeldungenUeberweisen } from "../modules/zahlungen/index.ts";
 
 interface Meldung {
@@ -27,4 +36,15 @@ export async function vatPeriodZusatz<R extends { id: string }>(
     freieQuellen: current?.status === "sent" ? {} : await freieQuellen(period),
     recent: recent.map((r) => ({ ...r, ersetzt: ersetzte.has(r.id) })),
   };
+}
+
+/** Gibt die Steuerberatung die Meldungen ab, wird ein Zeitraum ohne Anmeldung nicht überfällig */
+export const zeitraumPflichtig = async (settings: readonly VatFrequencySetting[], period: VatPeriod, kleinunternehmer: boolean, schuldetSelbst: boolean) =>
+  !(await meldetSteuerberatung()) && zeitraumZaehlt(settings, await ersterVoranmeldungszeitraum(today()), period, kleinunternehmer, schuldetSelbst);
+
+/** Speichert den Rhythmus; ohne `ersetzen` kommt zurück, welche gesendeten Voranmeldungen nicht dazu passen */
+export async function rhythmusSpeichern(actor: string, { ersetzen, ...input }: Parameters<typeof saveFrequency>[1] & { ersetzen: boolean }) {
+  const unpassend = ersetzen ? "" : await unpassendeVoranmeldungen(input);
+  if (unpassend) return { unpassend, orphanedDrafts: [], zmGrenzen: [] };
+  return { unpassend: "", ...(await saveFrequency(actor, input, ersetzen)) };
 }

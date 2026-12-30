@@ -2,7 +2,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { eRechnungAnsicht } from "./e-rechnung-ansicht.ts";
 import { pruefeERechnung } from "./e-rechnung-pruefung.ts";
 
 /* Die Beispielrechnungen prüft die CI mit dem KoSIT-Validator (kosit-check.ts): Unsere Regeln dürfen an ihnen nichts finden */
@@ -112,30 +111,5 @@ describe("Prüfung einer E-Rechnung", () => {
   it("wertet fehlende Angaben der deutschen Fassung nur als Warnung", () => {
     const xml = mit(lies("rechnung-19-xr-ubl"), /<cbc:BuyerReference>[^<]+<\/cbc:BuyerReference>/, "");
     expect(pruefeERechnung(xml)).toMatchObject([{ regel: "BR-DE-15", stufe: "warnung", vorsteuer: false }]);
-  });
-});
-
-describe("Ansicht einer E-Rechnung", () => {
-  it.each(["cii", "ubl"])("%s: zeigt Parteien, Positionen, Steuern und Zahlung", (syntax) => {
-    const ansicht = eRechnungAnsicht(lies(`gemischt-19-7-xr-${syntax}`));
-    expect(ansicht.titel).toMatch(/^Rechnung \S+/);
-    expect(ansicht.verkaeufer.map((a) => a.name)).toEqual(expect.arrayContaining(["Name", "Anschrift"]));
-    expect(ansicht.steuern.map((s) => s.satz)).toEqual(expect.arrayContaining(["19\u00a0%", "7\u00a0%"]));
-    expect(ansicht.zeilen.length).toBeGreaterThan(1);
-    expect(ansicht.summen.at(-1)).toMatchObject({ name: "Zu zahlen", stark: true });
-  });
-
-  it("liest CII und UBL derselben Rechnung gleich", () => {
-    for (const name of ["rechnung-19", "gemischt-19-7", "leitweg"])
-      expect(eRechnungAnsicht(lies(`${name}-xr-ubl`))).toEqual(eRechnungAnsicht(lies(`${name}-xr-cii`)));
-  });
-
-  it("schreibt Skonto als Satz und nennt Anhänge mit ihrem Platz", () => {
-    const skonto = eRechnungAnsicht(lies("skonto-xrechnung-ubl")).zahlung.find((a) => a.name === "Bedingungen")?.wert;
-    expect(skonto).toMatch(/% Skonto bei Zahlung innerhalb von \d+ Tagen/);
-    expect(skonto).not.toContain("#");
-    const { anhaenge } = eRechnungAnsicht(lies("unterlagen-xrechnung-cii"));
-    expect(anhaenge[0]).toMatchObject({ platz: 0 });
-    expect(anhaenge[0]!.groesse).toBeGreaterThan(0);
   });
 });

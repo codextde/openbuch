@@ -35,9 +35,13 @@ Lässt sich eine hochgeladene XML-Datei nicht als E-Rechnung lesen, steht der Fe
 
 ## E-Rechnung ansehen
 
-Eine XML-Datei steht neben dem Formular als lesbare Rechnung: Absender und Empfänger, Positionen, Steuern, Zahlungsangaben, Hinweise und Anhänge. Bei einem ZUGFeRD-PDF schaltest du über dem Beleg zwischen **PDF** und **Daten** um; weichen beide voneinander ab, gelten die Daten.
+Statt der Vorschau zeigt Haben bei einer E-Rechnung die Angaben aus ihrem XML. Maßgeblich ist das XML, nicht das sichtbare PDF (BMF-Schreiben vom 15.10.2024, III C 2 - S 7287-a/23/10001 :007, Rn. 31).
 
-Den XML-Teil allein lädst du über `⋯` › **E-Rechnung (XML) herunterladen**.
+- **Inhalt:** Rechnung, Verkäufer und Käufer, Positionen, Summen mit Umsatzsteuer, Zahlung, Lieferung, Anhänge. Verkäufer, Käufer, Zahlungsempfänger, Steuervertreter, Lieferung, Anhänge und Prozess klappst du bei Bedarf auf.
+- **Codes:** Etwa für Einheit, Steuerfall oder Zahlungsart liest du die Bezeichnung; den Code zeigt der Tooltip. Codes ohne hinterlegte Bezeichnung stehen wie in der Rechnung.
+- **ZUGFeRD:** Über der Vorschau schaltest du zwischen **E-Rechnung** und **PDF** um; Wort übernehmen und Fundstellen arbeiten im PDF. Bei den Profilen MINIMUM und BASIC-WL, die keine E-Rechnung im Sinne des [§ 14 Abs. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) sind (dasselbe Schreiben, Rn. 30), steht zuerst das PDF. Für ZUGFeRD 1.0 gibt es die Ansicht nicht.
+- **Anhänge** aus der Rechnung lädst du einzeln herunter; Adressen darin ruft Haben nicht ab.
+- **XML allein:** Den XML-Teil lädst du über `⋯` › **E-Rechnung (XML) herunterladen**.
 
 ## E-Rechnung prüfen
 
@@ -57,7 +61,7 @@ Jeder Befund nennt die Angabe, den Wert, die Regel (etwa `BR-CO-15`) und was zu 
 - **Amtliche Regeln** laufen gleich danach im Hintergrund: die des CEN zu EN 16931 (Fassung 1.3.17, Texte auf Englisch) und bei einer XRechnung die der KoSIT (2.6.0). Was beide finden, steht nur einmal da. Warnungen zählen als Hinweis, denn sie führen auch beim amtlichen Prüfwerkzeug nicht zur Ablehnung.
     - Für ZUGFeRD im Profil EXTENDED gibt es keine; bei Rechnungen mit vielen hundert Positionen bricht OpenBuch nach 30 Sekunden ab.
     - Nicht geprüft wird der Aufbau der Datei gegen das XML-Schema.
-- **Sehr lange Rechnungen:** Die Ansicht zeigt die ersten 500 Positionen. Bei mehr als 10.000 Positionen oder 100 Steuersätzen prüft OpenBuch nicht und sagt es dir.
+- **Sehr lange Rechnungen:** Bei mehr als 10.000 Positionen oder 100 Steuersätzen prüft OpenBuch nicht und sagt es dir.
 - **Vorsteuer:** Fehlt eine Pflichtangabe nach § 14 Abs. 4 UStG, ist der Vorsteuerabzug unsicher. Mit **Ohne Vorsteuer buchen** lässt du ihn vorerst weg, mit **Vorsteuer doch abziehen** kommt er zurück. Ein Fehler nur im Format ändert daran nichts.
 - **Buchen** kannst du trotz Befunden.
 

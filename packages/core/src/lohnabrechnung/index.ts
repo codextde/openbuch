@@ -287,7 +287,7 @@ export function lohnabrechnung(e: LohnabrechnungEingabe): LohnabrechnungErgebnis
   const nachNetto = netto - summen.sachbezug + summen.netto + zuschuss + ausgleich.betrag;
   const { auszahlung, posten: verrechnung } = verrechnen(nachNetto, e.korrekturen ?? [], e.vorschussOffen ?? 0);
   const svBrutto = s.art === "ggf" ? 0 : imMonat;
-  const werte = werteStand(e.jahr, beitraege, { entgelt: svBrutto, kinderlos: s.pflege.kinderlosenzuschlag });
+  const werte = werteStand(e.jahr, beitraege, { kinderlos: s.pflege.kinderlosenzuschlag });
   const mitStand: SvBeitraege = werte ? { ...beitraege, werte } : beitraege;
   return {
     ok: true,
