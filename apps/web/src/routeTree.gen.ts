@@ -20,6 +20,7 @@ import { Route as DotwellKnownCarddavRouteImport } from './routes/[.]well-known/
 import { Route as DotwellKnownOauthAuthorizationServerRouteImport } from './routes/[.]well-known/oauth-authorization-server'
 import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppArbeitswegRouteImport } from './routes/_app/arbeitsweg'
 import { Route as AppAufgabenRouteImport } from './routes/_app/aufgaben'
 import { Route as AppAusschuettungenRouteImport } from './routes/_app/ausschuettungen'
 import { Route as AppAustauschRouteImport } from './routes/_app/austausch'
@@ -342,6 +343,11 @@ const DotwellKnownOauthProtectedResourceRoute =
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppArbeitswegRoute = AppArbeitswegRouteImport.update({
+  id: '/arbeitsweg',
+  path: '/arbeitsweg',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAufgabenRoute = AppAufgabenRouteImport.update({
@@ -1749,6 +1755,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  '/arbeitsweg': typeof AppArbeitswegRoute
   '/aufgaben': typeof AppAufgabenRoute
   '/ausschuettungen': typeof AppAusschuettungenRoute
   '/austausch': typeof AppAustauschRoute
@@ -2027,6 +2034,7 @@ export interface FileRoutesByTo {
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  '/arbeitsweg': typeof AppArbeitswegRoute
   '/aufgaben': typeof AppAufgabenRoute
   '/ausschuettungen': typeof AppAusschuettungenRoute
   '/austausch': typeof AppAustauschRoute
@@ -2308,6 +2316,7 @@ export interface FileRoutesById {
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  '/_app/arbeitsweg': typeof AppArbeitswegRoute
   '/_app/aufgaben': typeof AppAufgabenRoute
   '/_app/ausschuettungen': typeof AppAusschuettungenRoute
   '/_app/austausch': typeof AppAustauschRoute
@@ -2590,6 +2599,7 @@ export interface FileRouteTypes {
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
+    | '/arbeitsweg'
     | '/aufgaben'
     | '/ausschuettungen'
     | '/austausch'
@@ -2868,6 +2878,7 @@ export interface FileRouteTypes {
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
+    | '/arbeitsweg'
     | '/aufgaben'
     | '/ausschuettungen'
     | '/austausch'
@@ -3148,6 +3159,7 @@ export interface FileRouteTypes {
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
+    | '/_app/arbeitsweg'
     | '/_app/aufgaben'
     | '/_app/ausschuettungen'
     | '/_app/austausch'
@@ -3641,6 +3653,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/arbeitsweg': {
+      id: '/_app/arbeitsweg'
+      path: '/arbeitsweg'
+      fullPath: '/arbeitsweg'
+      preLoaderRoute: typeof AppArbeitswegRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/aufgaben': {
@@ -5516,6 +5535,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppArbeitswegRoute: typeof AppArbeitswegRoute
   AppAufgabenRoute: typeof AppAufgabenRoute
   AppAusschuettungenRoute: typeof AppAusschuettungenRoute
   AppAustauschRoute: typeof AppAustauschRoute
@@ -5653,6 +5673,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppArbeitswegRoute: AppArbeitswegRoute,
   AppAufgabenRoute: AppAufgabenRoute,
   AppAusschuettungenRoute: AppAusschuettungenRoute,
   AppAustauschRoute: AppAustauschRoute,

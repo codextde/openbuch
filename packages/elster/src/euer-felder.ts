@@ -81,6 +81,8 @@ export interface EuerFigures {
   erhaltung?: Cents;
   /** Fahrten mit dem Privatfahrzeug (Kilometersatz), als Nutzungseinlage */
   fahrtNutzungseinlage?: Cents;
+  /** Zeile 72: Kosten der Wege zwischen Wohnung und Betriebsstätte mit einem betrieblichen Fahrzeug, negativ */
+  fahrtenArbeitsweg?: Cents;
   /** Zeile 73: Entfernungspauschale für Wege zwischen Wohnung und Betriebsstätte */
   entfernungspauschale?: Cents;
   // Entnahmen und Einlagen (Einzelunternehmen)
@@ -136,6 +138,7 @@ export const EUER_AUSGABEN = [
   "kfzSteuerVersicherung",
   "kfzSonstige",
   "fahrtNutzungseinlage",
+  "fahrtenArbeitsweg",
   "entfernungspauschale",
 ] as const;
 
@@ -241,6 +244,12 @@ export const EUER_FIELDS: Record<
   arbeitszimmer: { kz: "E6003101", label: "Aufwendungen für ein häusliches Arbeitszimmer (abziehbar)" },
   tagespauschale: { kz: "E6006405", label: "Tagespauschale für die Tätigkeit in der häuslichen Wohnung" },
   fahrtNutzungseinlage: { kz: "E6006103", label: "Fahrtkosten für nicht zum Betriebsvermögen gehörende Fahrzeuge (Nutzungseinlage)" },
+  // Schema E77-2023 bis E77-2025: /EUER/BAus/KFZ_u_Fahrtkosten/Fahrtkosten_Arbeitsweg/Sum/E6002701, Kz 142, ohne Vorzeichen; Zeile 72
+  // (2024, 2025). Plausibilitätsregel 600614 zieht den Betrag von der Summe ab, deshalb hier negativ
+  fahrtenArbeitsweg: {
+    kz: "E6002701",
+    label: "Fahrtkosten für Wege zwischen Wohnung und erster Betriebsstätte; Familienheimfahrten (pauschaliert oder tatsächlich)",
+  },
   // EUER/BAus/KFZ_u_Fahrtkosten/Entfernungspausch_Familienheimfahrt/Sum/E6003702 im Schema E77-2025.xsd und E77-2026.xsd
   // (ERiC-Dokumentation 44.3.6.0 und 45.1.5.0); Zeile 73 der Anlage EÜR 2025, Zeile 74 der Anlage EÜR 2026
   entfernungspauschale: {

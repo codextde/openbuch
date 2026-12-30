@@ -77,4 +77,5 @@ export const PROTOKOLL_MIT_WERTEN = [
   ...["openbuch_kartenauszahlungen", "openbuch_kontaktangaben", "openbuch_personenangaben", "openbuch_stornogruende", "openbuch_tageseinnahme_zeilen"],
   ...["openbuch_tageseinnahmen", "openbuch_umsatz_ausgeblendet", "openbuch_zm_wechsel", "openbuch_zuwendungen"],
   ...["openbuch_darlehen_auszahlungen", "openbuch_posten", "openbuch_posten_bewegungen", "openbuch_posten_dateien"],
+  ...["openbuch_arbeitswege", "openbuch_arbeitsweg_jahre"],
 ];

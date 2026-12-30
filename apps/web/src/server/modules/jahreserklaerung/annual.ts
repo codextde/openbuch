@@ -4,6 +4,7 @@ import { kleinunternehmerAbzuege } from "./euer-ku.ts";
 import { isEinzelunternehmen, gewinnermittlungImJahr, kalenderjahrZeitraum, schuldetSelbst, ustErklaerungGeschuldet } from "@haben/core";
 import { euerTotals, euerUstUmgliedern, type ElsterClient, type ElsterResult, type EuerFigures } from "@haben/elster";
 import { and, desc, eq } from "drizzle-orm";
+import { offeneWege } from "../arbeitsweg/index.ts";
 import type { Betrieb } from "../kostenstellen/index.ts";
 import {
   afaBuchenStand,
@@ -42,7 +43,7 @@ import { euerYearJeBetrieb } from "./euer-betriebe.ts";
 import { abweichungHinweis, betriebIssues, companyDataIssues, einkunftsartIssues, taetigkeitIssues, yearIssues } from "./erklaerung-hinweise.ts";
 import { annualXml, type Checked } from "./erklaerung-xml.ts";
 import { estGewinnIssues, type EstGewinn } from "./est-gewinn.ts";
-import { euerIssues } from "./euer-hinweise.ts";
+import { euerIssues, wegeHinweis } from "./euer-hinweise.ts";
 import { sammelpostenHinweise, sammelpostenMischungImJahr } from "./sammelposten-mischung.ts";
 import type { AnnualForm, AnnualSubmitOptions, EuerYear, Issue } from "./typen.ts";
 import { ustIssues, ustYear, type UstYear } from "./ust-erklaerung.ts";
@@ -173,6 +174,7 @@ export async function annualOverview(year: number, today: string) {
         ...(bilanz || modus.jeBetrieb ? [] : taetigkeitIssues(company)),
         ...betriebeAusIssues,
         ...euerIssues(euer, { vermerkt: euerVermerk !== null }),
+        ...wegeHinweis(await offeneWege(year), year),
         ...sammelpostenHinweise(mischungen, year),
         ...abweichungHinweis("euer", euerZeilen, euerVermerk),
       ],

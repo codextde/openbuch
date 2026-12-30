@@ -38,9 +38,7 @@ Du trägst die Wege je Monat ein: **Monat**, **Tage an der Betriebsstätte** (h�
 
 Haben rechnet nur Wege mit dem eigenen Fahrzeug, das nicht zum Betriebsvermögen gehört. Nicht abgebildet sind:
 
-- ein Fahrzeug im Betriebsvermögen mit nicht abziehbarem Anteil nach § 4 Abs. 5 Satz 1 Nr. 6 Satz 3 EStG (Anlage EÜR Zeile 72 kürzt dort die Kfz-Kosten).
-
-    Wer eines hat, trägt diese Art nicht zusätzlich ein, sonst zählen Kosten und Pauschale doppelt.
+- ein Fahrzeug im Betriebsvermögen. Dessen Wege trägst du unter [Wege zur Betriebsstätte](anlagen-arbeitsweg.md) ein, nicht hier, sonst zählen Kosten und Pauschale doppelt.
 - höhere tatsächliche Kosten für öffentliche Verkehrsmittel und der Höchstbetrag von 4.500 € für andere Verkehrsmittel als das eigene Auto,
 - Familienheimfahrten und doppelte Haushaltsführung.
 

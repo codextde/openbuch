@@ -25,6 +25,7 @@ import { artZuCode, codeZuArt, HOECHSTENS_JAHRE, laufendesJahr, naheJahre, zeitr
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { useAction } from "../../lib/use-action.ts";
+import { WegeLink } from "../../openbuch/arbeitsweg/WegeLink.tsx";
 import { archiveVehicleFn, getFahrtenbuch } from "../../server/functions/fahrtenbuch.ts";
 import styles from "../../styles/auswertungen.css?url";
 import { type FahrtEingabe, fahrtAusLuecke, neueFahrt } from "./-fahrtenbuch-eingabe.ts";
@@ -291,6 +292,7 @@ function FahrtenbuchPage() {
           />
           <Kennzahlen summary={log.summary} />
           <Hinweis text={anteilHinweis(vehicle.assignment, log.summary, rechtsform)} />
+          {vehicle.assignment === "betrieblich" && <WegeLink jahr={wahl.jahr} rechtsform={rechtsform} />}
           {privateUse && (
             <PrivatanteilKarte overview={privateUse} busy={busy} run={run} onStorniert={storniert} onBuchen={() => oeffnen({ art: "privatanteil" })} />
           )}

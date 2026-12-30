@@ -157,6 +157,8 @@
   "openbuch_anlagen_afa_storno": "exporte",
   "openbuch_anlagen_angaben": "exporte",
   "openbuch_anlagen_storno": "exporte",
+  "openbuch_arbeitsweg_jahre": "exporte",
+  "openbuch_arbeitswege": "exporte",
   "openbuch_aufgaben": "inhaber",
   "openbuch_aufgaben_verworfen": "inhaber",
   "openbuch_auftrag_entwuerfe": "exporte",

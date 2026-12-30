@@ -1,4 +1,4 @@
-import type { Kontenrahmen } from "../kontenplan.ts";
+import type { ExpenseCategory, Kontenrahmen } from "../kontenplan.ts";
 
 /*
  * Konten, die nur OpenBuch bebucht, mit allem, was die Auswertungen über sie wissen müssen: Name im DATEV-Kontenrahmen 2026 (am Original
@@ -11,14 +11,17 @@ export interface OpenbuchKonto {
   SKR04: string;
   name: string;
   /** „personal“: zählt wie die übrigen Kosten für Beschäftigte mit der Zahlung; null: wirkt in der EÜR nicht */
-  euer: "personal" | "schuldzinsen" | null;
+  euer: "personal" | "schuldzinsen" | "pauschale:entfernung" | "fahrtenArbeitsweg" | null;
   /** Nur GmbH und UG: Einzelunternehmen und GbR buchen dort weder frei noch per Import (ohneEuerZeile) */
   nurKapitalgesellschaft?: true;
+  /** Aufwand, der den Gewinn der EÜR nicht mindert (§ 4 Abs. 5 EStG) */
+  nichtAbziehbar?: true;
   /** Zwei Einträge: bei Soll- und bei Haben-Saldo */
   ebilanz: readonly [string] | readonly [string, string];
 }
 
 const REISE_ARBEITNEHMER = "is.netIncome.regular.operatingTC.otherCost.employee";
+const BESCHRAENKT = "is.netIncome.regular.operatingTC.otherCost.limitedDeductible.other.miscellaneous";
 const SONSTIGE_FORDERUNG = "bs.ass.currAss.receiv.other.other";
 const VERBINDLICHKEIT_GESELLSCHAFTER = "bs.eqLiab.liab.shareholders.gmbh";
 
@@ -76,7 +79,36 @@ export const OPENBUCH_KONTEN = {
     nurKapitalgesellschaft: true,
     ebilanz: ["is.netIncome.regular.fin.netInterest.expenses.regularInterest.PartnersLoans.other"],
   },
+  // Wege mit einem betrieblichen Fahrzeug (arbeitsweg.ts): das erste Konto ist zugleich das der Entfernungspauschale (pauschalen.ts)
+  wegeAbziehbar: {
+    SKR03: "4678",
+    SKR04: "6688",
+    name: "Fahrten zwischen Wohnung und Betriebsstätte (abziehbarer Anteil)",
+    euer: "pauschale:entfernung",
+    ebilanz: [`${BESCHRAENKT}.deductible`],
+  },
+  wegeNichtAbziehbar: {
+    SKR03: "4679",
+    SKR04: "6689",
+    name: "Fahrten zwischen Wohnung und Betriebsstätte (nicht abziehbarer Anteil)",
+    euer: null,
+    nichtAbziehbar: true,
+    ebilanz: [`${BESCHRAENKT}.nonDeductible`],
+  },
+  wegeKuerzung: {
+    SKR03: "4680",
+    SKR04: "6690",
+    name: "Fahrten zwischen Wohnung und Betriebsstätte (Haben)",
+    euer: "fahrtenArbeitsweg",
+    ebilanz: ["is.netIncome.regular.operatingTC.otherCost.vehicles"],
+  },
 } as const satisfies Record<string, OpenbuchKonto>;
+
+/**
+ * Kategorie einer Rechnung über eine Anzahlung vor der Leistung, bis die Schlussrechnung kommt (anzahlung.ts), DATEV „Geleistete Anzahlungen
+ * auf Vorräte“. Kein Aufwand; nur bei GmbH und UG, in der EÜR ist die Zahlung gleich Ausgabe (§ 11 Abs. 2 Satz 1 EStG).
+ */
+export const GELEISTETE_ANZAHLUNG = "geleisteteAnzahlung" as const satisfies ExpenseCategory;
 
 export type OpenbuchKontoSchluessel = keyof typeof OPENBUCH_KONTEN;
 
@@ -86,6 +118,12 @@ export const openbuchKonto = (schluessel: OpenbuchKontoSchluessel, kontenrahmen:
 
 /** Angaben zu einem Konto, das nur OpenBuch bebucht, sonst undefined */
 export const openbuchKontoAngaben = (kontenrahmen: Kontenrahmen, konto: string): OpenbuchKonto | undefined => ALLE.find((k) => k[kontenrahmen] === konto);
+
+/** Ob Einzelunternehmen und GbR das Konto nicht selbst bebuchen (ohneEuerZeile); undefined: Das entscheidet die Zeile der EÜR */
+export function openbuchOhneEuerZeile(kontenrahmen: Kontenrahmen, konto: string): boolean | undefined {
+  const angaben = openbuchKontoAngaben(kontenrahmen, konto);
+  return angaben?.nichtAbziehbar ? false : angaben?.nurKapitalgesellschaft;
+}
 
 /** Nummern je Schlüssel, in beiden Rahmen gleich aufgebaut (eigene Konten, Wechsel des Kontenrahmens) */
 export const OPENBUCH_KONTONUMMERN: Record<Kontenrahmen, Record<OpenbuchKontoSchluessel, string>> = {

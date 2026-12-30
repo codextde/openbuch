@@ -149,6 +149,8 @@ export type EuerLineKey =
   | "sonstigeAusgaben"
   | `ausgabe:${ExpenseCategory}`
   | `pauschale:${PauschaleArt}`
+  /** Kosten der Wege zur Betriebsstätte mit einem betrieblichen Fahrzeug, negativ (openbuch/arbeitsweg.ts) */
+  | "fahrtenArbeitsweg"
   | "personal"
   | "steuerNebenleistungen"
   | "schuldzinsenAnlage"
@@ -215,6 +217,7 @@ export const EUER_LABELS = {
   gwg: "Sofortabschreibung geringwertiger Wirtschaftsgüter",
   sammelposten: "Auflösung Sammelposten",
   restbuchwert: "Restbuchwert ausgeschiedener Anlagegüter",
+  fahrtenArbeitsweg: "Kfz-Kosten der Wege zwischen Wohnung und Betriebsstätte (Kürzung)",
   personal: "Löhne und Gehälter einschließlich Lohnsteuer und Sozialversicherung",
   steuerNebenleistungen: "Zinsen und Zuschläge zu betrieblichen Steuern (abziehbare Nebenleistungen)",
   schuldzinsenAnlage: "Schuldzinsen zur Finanzierung von Anlagevermögen",
@@ -253,6 +256,7 @@ type EuerZeileMitBetrag =
   | "kursverluste"
   | "sonstigeEinnahmen"
   | "sonstigeAusgaben"
+  | "fahrtenArbeitsweg"
   | "personal"
   | "steuerNebenleistungen"
   | "schuldzinsenAnlage"
@@ -313,10 +317,17 @@ export function euerErgebnis(
     .map((key) => line(key, EUER_LABELS[key]));
   const pauschalen = (Object.keys(PAUSCHALE_LABEL) as PauschaleArt[])
     .filter((art) => (sums.get(`pauschale:${art}`) ?? 0) !== 0)
-    .map((art) => line(`pauschale:${art}`, PAUSCHALE_LABEL[art], "Pauschale ohne Beleg, privat bezahlt"));
+    .map((art) =>
+      line(
+        `pauschale:${art}`,
+        PAUSCHALE_LABEL[art],
+        art === "entfernung" && sums.has("fahrtenArbeitsweg") ? "Entfernungspauschale statt der Kfz-Kosten" : "Pauschale ohne Beleg, privat bezahlt",
+      ),
+    );
   const ausgaben = [
     ...optional("personal"),
     ...categories,
+    ...optional("fahrtenArbeitsweg"),
     ...pauschalen,
     ...depreciationLines,
     ...optional("kursverluste"),

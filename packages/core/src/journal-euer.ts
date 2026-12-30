@@ -17,7 +17,7 @@ import { foerderungKonto } from "./foerderung.ts";
 import { lohnbueroEuer } from "./lohnbuero/arten.ts";
 import { roundHalfAwayFromZero, type Cents } from "./money.ts";
 import { type OwnAccountParent, resolveOwnAccount } from "./elternkonto.ts";
-import { openbuchKontoAngaben } from "./openbuch/konten.ts";
+import { openbuchKontoAngaben, openbuchOhneEuerZeile } from "./openbuch/konten.ts";
 import { pauschaleArtDesKontos } from "./pauschalen.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, hatEigenschaft, type ExpenseCategory, type Kontenrahmen } from "./posting.ts";
 import { isLegacyLineOnNewInputTaxAccount } from "./legacy-input-tax-lines.ts";
@@ -224,10 +224,7 @@ export function istAusbuchung(kontenrahmen: Kontenrahmen, zeilen: readonly { acc
  */
 export function ohneEuerZeile(kontenrahmen: Kontenrahmen, account: string, eigene: ReadonlyMap<string, OwnAccountParent> = new Map()): boolean {
   const konto = resolveOwnAccount(kontenrahmen, account, eigene);
-  return (
-    erfolgskonto(kontenrahmen, account) &&
-    (euerZuordnung(kontenrahmen, konto) === null || openbuchKontoAngaben(kontenrahmen, konto)?.nurKapitalgesellschaft === true)
-  );
+  return erfolgskonto(kontenrahmen, account) && (openbuchOhneEuerZeile(kontenrahmen, konto) ?? euerZuordnung(kontenrahmen, konto) === null);
 }
 
 /**

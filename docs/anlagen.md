@@ -45,7 +45,7 @@ Im Abschnitt **Anlage** kannst du eingerichtete Kostenstellen für KOST1 und KOS
 
 </div>
 
-Außerdem: [Anlage berichtigen, stornieren und drucken](anlagen-berichtigen.md), [Degressive AfA und Elektrofahrzeuge](anlagen-degressiv.md), [Investitionsabzugsbetrag und Sonder-AfA](anlagen-iab.md), [Gemietete und geleaste Fahrzeuge](anlagen-leasing.md), [Fahrräder und E-Bikes](anlagen-fahrrad.md).
+Außerdem: [Wege zur Betriebsstätte mit dem Firmenwagen](anlagen-arbeitsweg.md), [Anlage berichtigen, stornieren und drucken](anlagen-berichtigen.md), [Degressive AfA und Elektrofahrzeuge](anlagen-degressiv.md), [Investitionsabzugsbetrag und Sonder-AfA](anlagen-iab.md), [Gemietete und geleaste Fahrzeuge](anlagen-leasing.md), [Fahrräder und E-Bikes](anlagen-fahrrad.md).
 
 ## In der EÜR
 

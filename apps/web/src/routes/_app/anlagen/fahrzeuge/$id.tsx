@@ -10,6 +10,7 @@ import { ScrollBox } from "../../../../components/ScrollTable.tsx";
 import { Status } from "../../../../components/Status.tsx";
 import { formatDate } from "../../../../lib/format.ts";
 import { useAction } from "../../../../lib/use-action.ts";
+import { WegeLink } from "../../../../openbuch/arbeitsweg/WegeLink.tsx";
 import { deleteLeasedVehicleFn, getLeasedVehicleDetail, updateLeasedVehicleFn } from "../../../../server/functions/fahrzeuge.ts";
 
 export const Route = createFileRoute("/_app/anlagen/fahrzeuge/$id")({
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/_app/anlagen/fahrzeuge/$id")({
 /** Gemietetes oder geleastes Fahrzeug (#3085): gebuchte Jahre und Angaben */
 function LeasedVehiclePage() {
   const { vehicle, years, kleinunternehmer } = Route.useLoaderData();
+  const { rechtsform } = Route.useRouteContext();
   const router = useRouter();
   const update = useServerFn(updateLeasedVehicleFn);
   const { busy, notice, run } = useAction();
@@ -73,6 +75,7 @@ function LeasedVehiclePage() {
               </div>
             </ScrollBox>
           )}
+          <WegeLink rechtsform={rechtsform} />
         </section>
 
         <section className="card stack" aria-labelledby="edit-heading">

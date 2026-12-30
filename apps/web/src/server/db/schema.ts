@@ -3608,6 +3608,8 @@ export const journalEntries = pgTable(
         // Reisekosten, Quelle ist die Reise (openbuch_reisen), und eigene Buchungen sonstiger Posten (openbuch_posten)
         "reise",
         "posten",
+        // Wege zwischen Wohnung und Betriebsstätte, Quelle ist die Zeile in openbuch_arbeitsweg_jahre
+        "arbeitsweg",
       ],
     }).notNull(),
     sourceId: uuid("source_id").notNull(),

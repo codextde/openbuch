@@ -76,6 +76,8 @@ export const PROTOKOLL_BEREICHE = {
       openbuch_darlehen_auszahlungen: "Darlehen direkt an Lieferanten ausgezahlt",
       pauschalen: "Pauschale",
       trips: "Fahrt",
+      openbuch_arbeitswege: "Wege zur Betriebsstätte",
+      openbuch_arbeitsweg_jahre: "Gebuchte Wege zur Betriebsstätte",
       loans: "Darlehen",
       assets: "Anlage",
       asset_additions: "Zugang einer Anlage",

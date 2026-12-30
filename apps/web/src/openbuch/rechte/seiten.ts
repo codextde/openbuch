@@ -23,6 +23,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/anlagen/$id": "anlagen",
   "/anlagen/fahrzeuge/neu": "anlagen:bearbeiten",
   "/anlagen/fahrzeuge/$id": "anlagen",
+  "/arbeitsweg": "anlagen",
   "/archiv": "buchhaltung",
   "/archiv/auftrag/$id": "buchhaltung",
   "/archiv/beleg/$id": "buchhaltung",

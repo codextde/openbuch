@@ -43,6 +43,7 @@ const SOURCE_LABELS: Record<JournalSource, string> = {
   lohnbuero: "Lohnbüro",
   reise: "Reisekosten",
   posten: "Sonstiger Posten",
+  arbeitsweg: "Wege zur Betriebsstätte",
   import: "Import",
   verrechnung: "Verrechnung",
 };

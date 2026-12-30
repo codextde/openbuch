@@ -6,6 +6,7 @@ import { istImportGeldkonto } from "./external-settlements.ts";
 import { euerZuordnung, type EuerKontoBetrag, type EuerKontoZeile } from "./journal-euer.ts";
 import type { BasisPoints, Cents } from "./money.ts";
 import { roundHalfAwayFromZero } from "./money.ts";
+import { openbuchKonto } from "./openbuch/konten.ts";
 import { PAUSCHALE_KONTEN, PAUSCHALE_LABEL, type PauschaleArt } from "./pauschalen.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, type ExpenseCategory, type Kontenrahmen } from "./posting.ts";
 import { istEuUstKonto } from "./ust-verrechnung.ts";
@@ -169,6 +170,7 @@ const FESTE_ZEILEN: Partial<Record<EuerLineKey, Form43Zeile>> = {
 export function euerZeilenKonto(kontenrahmen: Kontenrahmen, key: EuerLineKey): string | null {
   if (key.startsWith("ausgabe:")) return EXPENSE_CATEGORIES[key.slice(8) as ExpenseCategory][kontenrahmen];
   if (key.startsWith("pauschale:")) return PAUSCHALE_KONTEN[key.slice(10) as PauschaleArt][kontenrahmen].konto;
+  if (key === "fahrtenArbeitsweg") return openbuchKonto("wegeKuerzung", kontenrahmen);
   return null;
 }
 
@@ -289,6 +291,9 @@ export function form43Anteile(p: BwaEuerPosten): Form43Anteil[] {
   // Nicht abziehbar: bei der Kostenart, zu der die Ausgabe gehört, und gleich hoch in der Überleitung
   add(form43Zeile(p.kontenrahmen, "ausgabe:bewirtung"), "nichtAbziehbar", p.bewirtungNichtAbziehbar, kontenVon("bewirtungNichtAbziehbar"));
   add(form43Zeile(p.kontenrahmen, "ausgabe:geschenkeNichtAbziehbar"), "nichtAbziehbar", p.geschenkeNichtAbziehbar, kontenVon("geschenkeNichtAbziehbar"));
+  // Wege mit dem Firmenwagen: Was über der Entfernungspauschale liegt, bleibt Kfz-Aufwand (openbuch/arbeitsweg.ts)
+  const wege = p.zeilen.fahrtenArbeitsweg ?? 0;
+  add(form43Zeile(p.kontenrahmen, "fahrtenArbeitsweg"), "nichtAbziehbar", wege === 0 ? 0 : -wege - (p.zeilen["pauschale:entfernung"] ?? 0));
   add("steuernVersicherungenBeitraege", "nichtAbziehbar", p.gewerbesteuerNichtAbziehbar, kontenVon("gewerbesteuerNichtAbziehbar"));
   return anteile;
 }

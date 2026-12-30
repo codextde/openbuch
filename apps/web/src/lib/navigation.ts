@@ -138,7 +138,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: "/pauschalen", icon: "pauschale", label: "Pauschalen", nurEinzelunternehmen: true },
       { to: "/reisekosten", icon: "suitcase", label: "Reisekosten" },
       { to: "/fahrtenbuch", icon: "route", label: "Fahrtenbuch" },
-      { to: "/anlagen", icon: "assets", label: "Anlagen" },
+      { to: "/anlagen", icon: "assets", label: "Anlagen", auch: ["/arbeitsweg"] },
     ],
   },
   {

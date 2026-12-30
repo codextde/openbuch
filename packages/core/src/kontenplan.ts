@@ -324,8 +324,6 @@ export const EXPENSE_CATEGORIES = {
   // Kein Aufwand: Bescheid des Zolls über die Einfuhrumsatzsteuer, der ganze Betrag ist Vorsteuer (§ 15 Abs. 1 Satz 1 Nr. 2
   // UStG, Kz 62); DATEV-Kontenrahmen 2026 „Entstandene Einfuhrumsatzsteuer“ (SKR03 1588, SKR04 1433)
   einfuhrumsatzsteuer: { label: "Einfuhrumsatzsteuer (Bescheid des Zolls)", SKR03: "1588", SKR04: "1433", nicht: ["aufwand", "direkt", "eigenesKonto"] },
-  // Kein Aufwand: Rechnung über eine Anzahlung vor der Leistung, bis die Schlussrechnung kommt (openbuch/anzahlung.ts), DATEV
-  // „Geleistete Anzahlungen auf Vorräte“; nur bei GmbH und UG, in der EÜR ist die Zahlung gleich Ausgabe (§ 11 Abs. 2 Satz 1 EStG)
   geleisteteAnzahlung: { label: "Geleistete Anzahlung", SKR03: "1510", SKR04: "1180", nicht: ["aufwand", "direkt", "eigenesKonto", "dauerbeleg"] },
   // Kein Aufwand: die Privatentnahme (#1975). Sie steht brutto auf dem Entnahmekonto und trägt keine Vorsteuer: Eine
   // Entnahme ist keine Betriebsausgabe (§ 4 Abs. 1 Satz 2, § 12 Nr. 1 EStG), abziehbar ist nur die betriebliche
@@ -348,9 +346,6 @@ export const PRIVATENTNAHME = "privatentnahme" as const satisfies ExpenseCategor
  */
 export const KEIN_VORSTEUERABZUG: ReadonlySet<ExpenseCategory> = new Set<ExpenseCategory>(["geschenkeNichtAbziehbar"]);
 
-/** Rechnung über eine Anzahlung vor der Leistung (openbuch/anzahlung.ts) */
-export const GELEISTETE_ANZAHLUNG = "geleisteteAnzahlung" as const satisfies ExpenseCategory;
-
 /** Ob eine Kategorie die Privatentnahme ist; die eine Stelle, an der das entschieden wird */
 export function istPrivatentnahme(kategorie: string): boolean {
   return kategorie === PRIVATENTNAHME;
@@ -365,10 +360,7 @@ export function istPrivatentnahme(kategorie: string): boolean {
  * Der Steckbrief kennt dafür keine Eigenschaft; die eine Ausnahme steht deshalb hier an dieser Stelle statt in jeder
  * Auswahl einzeln.
  */
-export const BELEGKATEGORIEN = EXPENSE_CATEGORY_KEYS.filter((k) => k !== PRIVATENTNAHME && k !== GELEISTETE_ANZAHLUNG) as [
-  ExpenseCategory,
-  ...ExpenseCategory[],
-];
+export const BELEGKATEGORIEN = EXPENSE_CATEGORY_KEYS.filter((k) => k !== PRIVATENTNAHME && k !== "geleisteteAnzahlung") as typeof EXPENSE_CATEGORY_KEYS;
 
 /** Bei vertretbaren Sachen und sonstigen Leistungen gilt die Mindestnutzung nicht (UStAE 15.2c Abs. 2 Nr. 1). */
 export function istGegenstand(kategorie: string | null): boolean {

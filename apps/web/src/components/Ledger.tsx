@@ -56,6 +56,10 @@ export type Vorgang =
 /** Herkunft einer Pauschale; die Jahrespauschale Arbeitszimmer hat eine eigene (#2391), steht aber auf derselben Seite */
 export const istPauschale = (sourceType: string): boolean => sourceType === "pauschale" || sourceType === "pauschaleArbeitszimmer";
 
+/** Seite je Kalenderjahr hinter einer Buchung ohne eigene Detailseite */
+export const jahresseite = (sourceType: string): "/pauschalen" | "/arbeitsweg" | null =>
+  sourceType === "arbeitsweg" ? "/arbeitsweg" : istPauschale(sourceType) ? "/pauschalen" : null;
+
 /**
  * Vorgang zur Herkunft einer Buchung, wenn er eine eigene Detailseite hat (Journal und Kontenblatt); sonst null, dann
  * führt die Seite auf die Übersicht (Bank, Kasse, Lohn, …) oder zeigt nur die Herkunft.

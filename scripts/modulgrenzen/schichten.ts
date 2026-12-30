@@ -21,6 +21,7 @@ export const SCHICHTEN = [
   "austausch",
   "buchhaltung",
   "fahrtenbuch",
+  "arbeitsweg",
   "textebene",
   "kundenlinks",
   "rechnungen",

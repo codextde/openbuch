@@ -9,7 +9,7 @@ description: >-
 
 Nutzt du ein Betriebsfahrzeug zu mehr als 50 % betrieblich (nachweisen lässt es sich etwa mit dem [Fahrtenbuch](fahrtenbuch.md)) und setzt nicht die [tatsächlichen Kosten](fahrtenbuch.md#privatanteil-buchen) an, rechnet Haben die private Nutzung nach der Listenpreismethode ([§ 6 Abs. 1 Nr. 4 EStG](https://www.gesetze-im-internet.de/estg/__6.html)).
 
-Fährt der Gesellschafter einen Wagen der GmbH oder UG privat, ist das Arbeitslohn (Sachbezug) in der Lohnabrechnung; in GmbH und UG fehlt das Feld deshalb.
+Fährt der Gesellschafter einen Wagen der GmbH oder UG privat, ist das Arbeitslohn (Sachbezug) in der Lohnabrechnung; in GmbH und UG fehlt das Feld deshalb. Den Betrag rechnet der [Rechner für den Dienstwagen](anlagen-arbeitsweg.md#dienstwagen-für-mitarbeiter-und-geschäftsführer) aus.
 
 ## So gehst du vor
 
@@ -137,7 +137,7 @@ Haben verwendet einen gemeinsamen Listenpreis. Bei eingeschalteter Umsatzsteuer 
 ## Grenzen der Privatnutzung
 
 - **Methode:** Private Kfz-Nutzung hier nur nach der Listenpreismethode, mit den tatsächlichen Kosten im [Fahrtenbuch](fahrtenbuch.md#privatanteil-buchen).
-- **Nicht gerechnet:** keine Fahrten zwischen Wohnung und Betriebsstätte (0,03 %) und keine Kostendeckelung.
+- **Wege zur Betriebsstätte** (0,03 %) und die Kostendeckelung rechnet OpenBuch unter [Wege zur Betriebsstätte](anlagen-arbeitsweg.md).
 - **Fahrzeuge:** Privatnutzung nur für Fahrzeuge, auch [gemietete oder geleaste](anlagen-leasing.md), und für [Fahrräder und E-Bikes](anlagen-fahrrad.md) im Anlagenverzeichnis, beim Fahrrad nur nach der 1-%-Regelung. Für Anhänger, Boote und andere Transportmittel rechnet Haben keine.
 
 ### Fahrzeugwechsel im Monat

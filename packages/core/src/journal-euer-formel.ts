@@ -15,11 +15,13 @@ import { istDatevSteuerkonto, ustVerrechnungskonten } from "./ust-verrechnung.ts
  * Kreditoren aus einem Belegimport (#2777) zählen wie Forderungen und Verbindlichkeiten.
  */
 export function datevFormelKonto(kontenrahmen: Kontenrahmen, account: string): boolean {
+  const openbuch = openbuchKontoAngaben(kontenrahmen, account);
+  if (openbuch?.nichtAbziehbar) return false;
   if (kontoart(kontenrahmen, account) !== "bestand" || istOffenerPostenKonto(kontenrahmen, account)) return true;
   const a = ACCOUNTS[kontenrahmen];
   // Die Zwischenkonten (noch nicht abziehbare Vorsteuer, geparkte Steuer nach § 13b) zählt erst die Gegenprobe in
   // euer-formel.ts (#930, #2181), alle übrigen Steuerkonten des DATEV-Kontenrahmens zählen hier
   if (account === a.vorsteuerNochNichtAbziehbar || account === a.ustRcNochNichtEntstanden) return false;
-  if (istDatevSteuerkonto(kontenrahmen, account) || openbuchKontoAngaben(kontenrahmen, account)?.euer) return true;
+  if (istDatevSteuerkonto(kontenrahmen, account) || openbuch?.euer) return true;
   return [...ustVerrechnungskonten(kontenrahmen), ...lohnbueroBestandskonten(kontenrahmen)].includes(account);
 }

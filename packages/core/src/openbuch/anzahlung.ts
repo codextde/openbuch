@@ -1,4 +1,4 @@
-import { GELEISTETE_ANZAHLUNG } from "../kontenplan.ts";
+import { GELEISTETE_ANZAHLUNG } from "./konten.ts";
 import { type Cents, formatEuro } from "../money.ts";
 
 /*

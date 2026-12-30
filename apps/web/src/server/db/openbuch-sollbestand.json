@@ -358,6 +358,41 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_arbeitsweg_jahre",
+        "name": "openbuch_arbeitsweg_jahre_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_arbeitsweg_jahre_append_only BEFORE DELETE OR UPDATE ON public.openbuch_arbeitsweg_jahre FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_arbeitsweg_jahre",
+        "name": "openbuch_arbeitsweg_jahre_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_arbeitsweg_jahre_audit AFTER INSERT ON public.openbuch_arbeitsweg_jahre FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_arbeitsweg_jahre",
+        "name": "openbuch_arbeitsweg_jahre_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_arbeitsweg_jahre_no_truncate BEFORE TRUNCATE ON public.openbuch_arbeitsweg_jahre FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_arbeitswege",
+        "name": "openbuch_arbeitswege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_arbeitswege_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_arbeitswege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_arbeitswege",
+        "name": "openbuch_arbeitswege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_arbeitswege_no_truncate BEFORE TRUNCATE ON public.openbuch_arbeitswege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_aufgaben",
         "name": "openbuch_aufgaben_audit",
         "enabled": "O",
@@ -2642,8 +2677,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "1b37e0a1088d559e9c26218502d0c320d246e94c607113aa767bbec47fb78e4a",
-        "definitionHash": "7fdcb761c1f7ab33b65c58e1de40afe13828031cff97aa4b588679ccfbcebbda"
+        "sourceHash": "ffb7fffe3c5d7fd7f1a27c5c6ff335a6e52a8bdfabffde1dea1d3db7ca2f9620",
+        "definitionHash": "3f0791ac3d3b8365f0ce62649bdb4077296adb74f93f4fe9280aaaf9aef903c8"
       },
       {
         "name": "public.haben_check_payslip()",

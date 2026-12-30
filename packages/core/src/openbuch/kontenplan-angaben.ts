@@ -195,6 +195,9 @@ const OPENBUCH: Record<OpenbuchKontoSchluessel, Text> = {
   gesellschafterdarlehenBis5: { wofuer: "Darlehen der Gesellschafter an die Gesellschaft, fällig in ein bis fünf Jahren" },
   gesellschafterdarlehenUeber5: { wofuer: "Darlehen der Gesellschafter an die Gesellschaft, fällig in mehr als fünf Jahren" },
   zinsenGesellschafterdarlehen: { wofuer: "Zinsen für Darlehen der Gesellschafter" },
+  wegeAbziehbar: { wofuer: "Wege zur Betriebsstätte: Entfernungspauschale, der abziehbare Teil" },
+  wegeNichtAbziehbar: { wofuer: "Wege zur Betriebsstätte mit dem Firmenwagen: was über der Entfernungspauschale liegt; mindert den Gewinn nicht" },
+  wegeKuerzung: { wofuer: "Kosten der Wege zur Betriebsstätte, aus den Kfz-Kosten herausgenommen" },
 };
 
 /** Jeder Text einer Tabelle mit seiner Kontonummer; Konten ohne Text bleiben weg und bekommen den allgemeinen Satz */

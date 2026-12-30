@@ -119,6 +119,15 @@ function PauschalenList() {
                 Mehrere Tage, dazu Hotel und Fahrten? Unter <Link to="/reisekosten">Reisekosten</Link> rechnest du die ganze Reise auf einmal ab.
               </p>
             )}
+            {art === "entfernung" && (
+              <p className="muted small" style={{ margin: 0 }}>
+                Gehört das Auto zum Betrieb? Dann trägst du die Wege unter{" "}
+                <Link to="/arbeitsweg" search={{ jahr: year }}>
+                  Wege zur Betriebsstätte
+                </Link>{" "}
+                ein.
+              </p>
+            )}
             {art === "entfernung" && <EntfernungTab key={year} data={data} onNotice={setNotice} />}
             {art === "arbeitszimmer" && <ArbeitszimmerForm key={year} data={data} onNotice={setNotice} />}
           </Kost1Kontext.Provider>
