@@ -19,6 +19,7 @@ import { z } from "zod";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
+import { sepaAbgaben } from "../../db/openbuch/lohn-zahlungen.ts";
 import { lockContacts } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
 import { auftraggeber, newId, schreibeUeberweisungsdatei } from "./sepa-datei.ts";
@@ -325,8 +326,8 @@ export async function listSepaTransfers(limit = 50) {
       controlSum: schema.sepaTransfers.controlSum,
       createdAt: schema.sepaTransfers.createdAt,
       accountName: schema.bankAccounts.name,
-      /** Datei mit Lohnzahlungen (#2889) statt Belegen */
-      lohn: sql<boolean>`exists (select 1 from ${schema.sepaPayslipItems} where ${schema.sepaPayslipItems.transferId} = ${schema.sepaTransfers.id})`,
+      /** Datei mit Lohnzahlungen (#2889) oder Beiträgen und Lohnsteuer statt Belegen */
+      lohn: sql<boolean>`exists (select 1 from ${schema.sepaPayslipItems} where ${schema.sepaPayslipItems.transferId} = ${schema.sepaTransfers.id}) or exists (select 1 from ${sepaAbgaben} where ${sepaAbgaben.transferId} = ${schema.sepaTransfers.id})`,
     })
     .from(schema.sepaTransfers)
     .innerJoin(schema.bankAccounts, eq(schema.bankAccounts.id, schema.sepaTransfers.bankAccountId))

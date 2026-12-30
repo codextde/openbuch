@@ -1,3 +1,5 @@
+import type { Fehlzeit } from "./fehlzeiten.ts";
+import type { Lohnposten, PostenWirkung } from "../lohnarten.ts";
 import type { BasisPoints, Cents } from "../money.ts";
 import type { SvBeitraege, Ueberschreitung } from "../sozialversicherung/index.ts";
 import type { Bundesland } from "../steuernummer.ts";
@@ -53,8 +55,10 @@ export type LohnKrankenversicherung =
 /** Was die Abrechnung aus den Stammdaten eines Mitarbeiters braucht */
 export interface LohnStammdaten {
   art: Beschaeftigungsart;
-  /** Vereinbartes Monatsgehalt in Cent: das regelmäßige Entgelt der Beschäftigung */
+  /** Vereinbartes Monatsgehalt in Cent: das regelmäßige Entgelt der Beschäftigung, beim Stundenlohn der Lohn eines üblichen Monats */
   monatsgehalt: Cents;
+  /** Lohn je Stunde; dann zählen im Monat die eingetragenen Stunden statt des Monatsgehalts */
+  stundenlohn?: Cents;
   /** Beginn und Ende der Beschäftigung, JJJJ-MM-TT */
   eintritt: string;
   austritt: string | null;
@@ -81,9 +85,39 @@ export interface LohnStammdaten {
   uebergangsbereich?: boolean;
 }
 
-/** Regelmäßiges Monatsentgelt mit einem Zwölftel der vertraglichen Sonderzahlungen (§ 20 Abs. 2, § 8 Abs. 1 SGB IV) */
-export const regelmaessigesEntgelt = (s: Pick<LohnStammdaten, "monatsgehalt" | "sonderzahlungen">): Cents =>
-  s.monatsgehalt + Math.round((s.sonderzahlungen ?? 0) / 12);
+/** Bezüge, die wiederkehren und deshalb zum regelmäßigen Entgelt zählen, aus `regelmaessigeBezuege` */
+export interface RegelmaessigeBezuege {
+  /** Beitragspflichtig im Monat, auch anteilig aus Bezügen alle drei oder sechs Monate */
+  monatlich: Cents;
+  /** Beitragspflichtige Einmalzahlungen im Jahr */
+  imJahr: Cents;
+  /** Steuerpflichtiger laufender Lohn im Monat, für den voraussichtlichen Jahresarbeitslohn */
+  steuerMonatlich: Cents;
+}
+
+type Sonderzahlungen = Pick<LohnStammdaten, "monatsgehalt" | "sonderzahlungen">;
+
+/** Vertragliche Sonderzahlungen im Jahr. Steht dieselbe Zahlung in den Stammdaten und als jährlicher Bezug da, zählt sie einmal */
+export const sonderzahlungenImJahr = (s: Pick<Sonderzahlungen, "sonderzahlungen">, r?: RegelmaessigeBezuege): Cents =>
+  Math.max(s.sonderzahlungen ?? 0, r?.imJahr ?? 0);
+
+/**
+ * Regelmäßiges Monatsentgelt mit einem Zwölftel dessen, was mit hinreichender Sicherheit mindestens einmal im Jahr gezahlt
+ * wird (§ 20 Abs. 2, § 8 Abs. 1 SGB IV, Geringfügigkeits-Richtlinien 2.2.1.1)
+ */
+export const regelmaessigesEntgelt = (s: Sonderzahlungen, r?: RegelmaessigeBezuege): Cents =>
+  s.monatsgehalt + (r?.monatlich ?? 0) + Math.round(sonderzahlungenImJahr(s, r) / 12);
+
+/** Kalenderjahr eines Minijobs: Bis zum Zwölffachen der Grenze darf ein einzelner Monat darüber liegen (Geringfügigkeits-Richtlinien 2.2.1.2) */
+export interface MinijobJahr {
+  /** Beitragspflichtiges Entgelt der Monate davor; ein unvorhersehbar überschrittener zählt mit dem üblichen Lohn */
+  bisher: Cents;
+  /** Was davon Einmalzahlungen waren */
+  einmalig: Cents;
+  /** Monate mit Lohn im Jahr und die davon nach diesem Monat */
+  monate: number;
+  rest: number;
+}
 
 export interface LohnabrechnungEingabe {
   jahr: number;
@@ -96,24 +130,33 @@ export interface LohnabrechnungEingabe {
   entgelt?: Cents;
   /** Minijob über der Geringfügigkeitsgrenze: der unvorhersehbare Grund (§ 8 Abs. 1b SGB IV) */
   ueberschreitung?: Ueberschreitung;
-  einmalzahlung?: EinmalzahlungEingabe;
+  /** Bezüge und Abzüge neben dem Grundlohn, aus `lohnposten` */
+  posten?: readonly Lohnposten[];
+  /** Zeiten ohne Lohn, etwa Krankengeld oder unbezahlt frei */
+  fehlzeiten?: readonly Fehlzeit[];
+  regelmaessig?: RegelmaessigeBezuege;
+  /** Nur im Minijob; ohne Angabe gilt die Grenze für jeden einzelnen Monat */
+  minijobJahr?: MinijobJahr;
+  /** Stand des Jahres vor dem Monat; nötig für Einmalzahlungen */
+  jahresstand?: Jahresstand;
+  /** Vorjahr der Beschäftigung, für Einmalzahlungen von Januar bis März (§ 23a Abs. 4 SGB IV) */
+  vorjahr?: Vorjahresstand;
+  /** Arbeitslohn früherer Arbeitgeber dieses Jahres nach der Lohnsteuerbescheinigung (§ 39b Abs. 3 Satz 2 EStG) */
+  vorarbeitgeber?: Cents;
+  /** Offener Vorschuss vor dem Monat */
+  vorschussOffen?: Cents;
+  /** Wie der Betrieb das Gehalt eines Teilmonats berechnet, mit der Arbeitszeit je Wochentag ab Montag; ohne Angabe Kalendertage */
+  teilmonat?: { methode: TeilmonatMethode; arbeitszeit: readonly number[] };
   /** Für Altersentlastungsbetrag und Regelaltersgrenze, JJJJ-MM-TT; ohne Angabe gilt beides als nicht erreicht */
   geburtsdatum?: string;
 }
 
-/** Einmalig gezahltes Entgelt neben dem laufenden: Weihnachts- und Urlaubsgeld, Prämie, Tantieme */
-export interface EinmalzahlungEingabe {
-  bezeichnung: string;
-  betrag: Cents;
-  /** Arbeitslohn früherer Arbeitgeber dieses Jahres nach der Lohnsteuerbescheinigung (§ 39b Abs. 3 Satz 2 EStG) */
-  vorarbeitgeber?: Cents;
-  jahr: Jahresstand;
-}
+export type TeilmonatMethode = "kalendertage" | "dreissigstel" | "arbeitstage";
 
 /** Stand des Kalenderjahres vor dem Monat, aus dessen festgeschriebenen Abrechnungen */
 export interface Jahresstand {
-  /** Zahl der abgerechneten Monate */
-  monate: number;
+  /** Sozialversicherungstage der abgerechneten Monate, je Monat höchstens 30 */
+  svTage: number;
   /** Steuerpflichtiger Arbeitslohn mit sonstigen Bezügen */
   arbeitslohn: Cents;
   /** Summen der monatlichen Beträge aus den ELStAM */
@@ -123,6 +166,14 @@ export interface Jahresstand {
   beitragspflichtig: { kv: Cents; pv: Cents; rvAv: Cents };
   /** Summe der Einmalzahlungen */
   einmalig: Cents;
+}
+
+/** Beitragspflichtiges Entgelt des Vorjahres mit den Merkmalen seines letzten Monats */
+export interface Vorjahresstand {
+  svTage: number;
+  beitragspflichtig: Jahresstand["beitragspflichtig"];
+  zusatzbeitrag: BasisPoints;
+  pflege: LohnStammdaten["pflege"];
 }
 
 /**
@@ -142,6 +193,15 @@ export interface Bestandteil {
   steuern?: Steuern;
   /** Angabe zur Einmalzahlung, mit der die Steuer gerechnet ist */
   vorarbeitgeber?: Cents;
+  /** Lohnart (lohnarten.ts); fehlt in Abrechnungen aus der Zeit davor und beim Grundlohn */
+  lohnart?: string;
+  /** Hundertstelstunden und Satz je Stunde */
+  menge?: number;
+  satz?: Cents;
+  /** Ohne Angabe Geld im Brutto; Sachbezüge stehen im Brutto und nicht in der Auszahlung, `netto` ändert nur die Auszahlung */
+  wirkung?: Exclude<PostenWirkung, "geld">;
+  /** Pauschale Steuer, die der Betrieb trägt (§ 40 Abs. 2, § 37b EStG); nicht in den Steuern der Abrechnung */
+  pauschal?: Steuern & { satz: BasisPoints };
 }
 
 export interface Steuern {

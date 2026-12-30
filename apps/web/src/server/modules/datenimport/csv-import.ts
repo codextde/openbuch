@@ -21,6 +21,7 @@ import { db, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { csv } from "../archiv/index.ts";
 import { assetImportStichtagProblem, insertImportedAssets, planAssetImport } from "../buchhaltung/index.ts";
+import { importierteMitarbeiterAnlegen, planMitarbeiterImport } from "../lohn/index.ts";
 import {
   applyContactUpdateImport,
   applyDatevContactImport,
@@ -180,6 +181,10 @@ async function plan(
     }
     const rows = await planArticleImport(q, table, mapping, dazu);
     return { rows, problem: null, units, apply: mitEinheiten(async (tx) => ({ created: await insertImportedArticles(tx, fresh(rows)) })) };
+  }
+  if (options.kind === "mitarbeiter") {
+    const rows = await planMitarbeiterImport(q, table, mapping);
+    return { rows, problem: null, apply: async (tx) => ({ created: await importierteMitarbeiterAnlegen(tx, fresh(rows)) }) };
   }
   if (!options.stichtag) throw new CsvImportError("Für Anlagen fehlt der erste Tag in Haben.");
   // Vor den Zeilen: Der Plan der degressiven AfA rechnet schon mit dem Jahr des Stichtags (#3804)

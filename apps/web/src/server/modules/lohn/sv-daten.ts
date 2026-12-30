@@ -1,10 +1,13 @@
-import { currentMonth, type SvAbrechnung, type SvPerson } from "@haben/core";
+import { type Bestandteil, currentMonth, istZuschlag, type SvAbrechnung, type SvPerson, type SvVortrag } from "@haben/core";
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk } from "../../db/schema.ts";
+import { loadCompany } from "../stammdaten/index.ts";
+import { stundenImMonat } from "./arbeitsstunden.ts";
 import { vermerkImMonat } from "./berechnung.ts";
 import { payslipMitarbeiter } from "./employees.ts";
 import { type EmployeeRow, ladeLohndaten } from "./lohndaten.ts";
+import { ladeVortraege } from "./vortraege.ts";
 
 /*
  * Was die Ausfüllliste für das SV-Meldeportal (Modul sv-meldungen) aus dem Lohn braucht, nur lesend: Mitarbeiter mit
@@ -19,6 +22,10 @@ export interface SvMitarbeiter {
   imMonat: (jahr: number, monat: number) => SvPerson;
   /** Warum der Monat keinen Lohn in Haben hat: extern abgerechnet oder ruhend; null mit Lohn */
   ohneLohn: (jahr: number, monat: number) => LohnVermerk["grund"] | null;
+  /** Was das bisherige Programm im Jahr abgerechnet hat */
+  vortrag: (jahr: number) => SvVortrag | null;
+  /** Arbeitsstunden aus den festgeschriebenen Abrechnungen des Jahres in Hundertsteln; null ohne Arbeitszeit */
+  stunden: (jahr: number) => number | null;
 }
 
 export interface SvLohnDaten {
@@ -29,8 +36,12 @@ export interface SvLohnDaten {
   ersterLohnlauf: string | null;
 }
 
+const freieZuschlaege = (bestandteile: readonly Bestandteil[]) =>
+  bestandteile.filter((b) => !b.svPflichtig && istZuschlag(b.lohnart)).reduce((s, b) => s + b.betrag, 0);
+
 export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
-  const [employees, payslips, runs] = await Promise.all([
+  const [{ bundesland }, employees, payslips, runs] = await Promise.all([
+    loadCompany(q),
     q.select().from(schema.employees).orderBy(asc(schema.employees.personalnummer)),
     q
       // Ohne PDF: nur die Spalten, die die Liste braucht
@@ -41,6 +52,7 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
         mitarbeiter: schema.payslips.mitarbeiter,
         svBrutto: schema.payslips.svBrutto,
         sv: schema.payslips.sv,
+        bestandteile: schema.payslips.bestandteile,
       })
       .from(schema.payslips)
       .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, schema.payslips.id))
@@ -52,19 +64,35 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
     q,
     employees.map((e) => e.id),
   );
+  const vortraege = await ladeVortraege(
+    q,
+    employees.map((e) => e.id),
+  );
   const { year, month } = currentMonth();
   const person =
     (e: EmployeeRow) =>
     (jahr: number, monat: number): SvPerson => {
       const angaben = daten.angaben(e.id);
-      return { ...payslipMitarbeiter(daten.imMonat(e, jahr, monat)), ...(angaben ? { angaben } : {}) };
+      return { ...payslipMitarbeiter(daten.imMonat(e, jahr, monat)), ...(angaben ? { angaben, kinder: angaben.kinder } : {}) };
     };
+  const stunden = (e: EmployeeRow) => (jahr: number) => {
+    const monate = payslips
+      .filter((p) => p.employeeId === e.id && p.year === jahr)
+      .map((p) => stundenImMonat({ jahr, monat: p.month, bestandteile: p.bestandteile, e: daten.imMonat(e, jahr, p.month) }, bundesland));
+    return monate.reduce<number | null>((s, m) => (s === null || m === null ? null : s + m), 0);
+  };
   return {
     mitarbeiter: employees.map((e) => ({
       id: e.id,
       person: person(e)(year, month),
       imMonat: person(e),
       ohneLohn: (jahr, monat) => vermerkImMonat(e, jahr, monat)?.grund ?? null,
+      stunden: stunden(e),
+      vortrag: (jahr) => {
+        const v = vortraege.find((x) => x.employeeId === e.id && x.jahr === jahr && x.art === "system");
+        const { svRvAv, uvEntgelt, uvStunden } = v?.werte ?? {};
+        return v ? { bisMonat: v.bisMonat!, rvEntgelt: svRvAv ?? null, uvEntgelt: uvEntgelt ?? null, uvStunden: uvStunden ?? null } : null;
+      },
     })),
     abrechnungen: payslips.map((p) => ({
       employeeId: p.employeeId,
@@ -72,6 +100,7 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
       monat: p.month,
       person: p.mitarbeiter,
       svBrutto: p.svBrutto,
+      zuschlaegeFrei: freieZuschlaege(p.bestandteile),
       sv: p.sv,
     })),
     zahltage: runs.map((r) => r.zahltag),

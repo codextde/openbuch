@@ -125,13 +125,12 @@ describe.skipIf(!testDatabaseUrl)("Lohnabrechnung (Postgres)", () => {
     expect(await lohn.hasEmployees()).toBe(true);
   });
 
-  it("legt für einen Teilmonat keinen Entwurf an und nennt den Grund", async () => {
-    await lohn.saveEmployee(actor, null, { ...GGF, eintritt: "2026-10-15" });
-    const r = await lohn.abrechnen(actor, oktober);
-    expect(r.angelegt).toBe(0);
-    expect(r.fehler).toEqual([{ name: "Erika Muster", meldung: "Ein Teilmonat (Eintritt oder Austritt im Oktober 2026) ist nicht unterstützt." }]);
-    const uebersicht = await lohn.monatsuebersicht(2026, 10);
-    expect(uebersicht.zeilen[0]?.vorschau).toMatchObject({ ok: false, grund: "nicht-unterstuetzt" });
+  it("rechnet einen Teilmonat mit dem anteiligen Gehalt", async () => {
+    const id = await lohn.saveEmployee(actor, null, { ...GGF, eintritt: "2026-10-15" });
+    expect(await lohn.abrechnen(actor, oktober)).toMatchObject({ angelegt: 1, fehler: [] });
+    const [p] = await payslipsOf(id);
+    // 6.000 € x 17/31
+    expect(p).toMatchObject({ brutto: 3290_32 });
   });
 
   it("schreibt fest mit PDF, sperrt und versiegelt; Änderungen lehnt die Datenbank ab", async () => {

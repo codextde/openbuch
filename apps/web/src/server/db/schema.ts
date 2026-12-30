@@ -90,6 +90,7 @@ import {
   type Konfession,
   type LohnStammdaten,
   type LstaKennzahlen,
+  type MeldungArt,
   type SvBeitraege,
   type BasisPoints,
   type CashPieces,
@@ -1457,7 +1458,7 @@ export const cashEntries = pgTable(
     /** Eingang positiv, Ausgang negativ */
     amount: bigint("amount", { mode: "number" }).$type<Cents>().notNull(),
     kind: text("kind", {
-      enum: ["beleg", "einlage", "entnahme", "abhebung", "einzahlung", "rechnung", "einnahme", "import", "eroeffnung", "karte", "trinkgeld"],
+      enum: ["beleg", "einlage", "entnahme", "abhebung", "einzahlung", "rechnung", "einnahme", "import", "eroeffnung", "karte", "trinkgeld", "lohn"],
     }).notNull(),
     text: text("text").notNull(),
     documentId: uuid("document_id").references(() => documents.id),
@@ -7942,7 +7943,7 @@ export const svPortalFilings = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     /** Was abgegeben ist, z. B. `beitragsnachweis:2026-11:15027365` oder `anmeldung:<Mitarbeiter>:2026-11-01` */
     gegenstand: text("gegenstand").notNull(),
-    art: text("art", { enum: ["beitragsnachweis", "anmeldung", "sofortmeldung", "abmeldung", "jahresmeldung"] }).notNull(),
+    art: text("art").$type<"beitragsnachweis" | MeldungArt>().notNull(),
     titel: text("titel").notNull(),
     employeeId: uuid("employee_id").references(() => employees.id),
     /** Tag der Abgabe im Portal; bei einer Rücknahme der Tag der Rücknahme */
@@ -8000,7 +8001,8 @@ export const lstaSubmissions = pgTable(
     berichtigt: boolean("berichtigt").notNull().default(false),
     /** Gemeldete Kennzahlen in Cent (LstaKennzahlen aus @haben/core) */
     kennzahlen: jsonb("kennzahlen").$type<LstaKennzahlen>().notNull(),
-    kind: text("kind", { enum: ["validate", "test", "send"] }).notNull(),
+    /** vermerk: in Mein ELSTER abgegeben, vom Nutzer eingetragen */
+    kind: text("kind", { enum: ["validate", "test", "send", "vermerk"] }).notNull(),
     ok: boolean("ok").notNull(),
     code: integer("code").notNull(),
     message: text("message").notNull(),

@@ -11,7 +11,9 @@ import {
   meldungen,
   type SvAbrechnung,
   type SvPerson,
+  unterschiedVormonate,
   vollerEuro,
+  zeilenbetraege,
 } from "./index.ts";
 
 const LOHN: LohnStammdaten = {
@@ -66,6 +68,48 @@ function abrechnung(person: SvPerson, jahr: number, monat: number, entgelt?: num
 const wert = (felder: Feld[], name: string) => felder.find((f) => f.name === name)?.wert;
 const alleFelder = (m: { abschnitte: { felder: Feld[] }[] }) => m.abschnitte.flatMap((a) => a.felder);
 const cent = (text: string | undefined) => Math.round(Number(text?.replace(",", ".")) * 100);
+
+describe("Beitragsnachweis: Schätzung und Unterschied", () => {
+  const stelle = einzugsstelle(ANGESTELLT)!;
+  const kopf = { einzugsstelle: stelle, ohneAbrechnung: [], steuernummer: "" };
+  const werte = (b: ReturnType<typeof beitragsnachweis>) =>
+    b.abschnitte.flatMap((a) => a.felder.map((f) => ({ abschnitt: a.titel, name: f.name, wert: f.wert })));
+
+  it("rechnet das Beispiel mit 3.500 Euro in jeder Zeile nach", () => {
+    // Kinderlos, Zusatzbeitrag 2,9 %, U1 1,6 %, U2 0,44 %, Werte 2026
+    const bn = beitragsnachweis({ ...kopf, jahr: 2026, monat: 11, abrechnungen: [abrechnung(ANGESTELLT, 2026, 11, 3500_00)] });
+    expect(bn.abschnitte[1]!.felder.map((f) => f.wert)).toEqual(["511,00", "101,50", "651,00", "91,00", "147,00", "56,00", "15,40", "5,25"]);
+    expect(bn).toMatchObject({ summe: 1578_15, unterschied: 0, geschaetzt: false });
+  });
+
+  it("nimmt den Rest eines geschätzten Monats je Zeile in den nächsten Nachweis, auch über mehrere Monate", () => {
+    const geschaetzt = { ...abrechnung(ANGESTELLT, 2026, 10, 3500_00), grundlage: "lohndaten" as const };
+    const oktober = beitragsnachweis({ ...kopf, jahr: 2026, monat: 10, abrechnungen: [], geschaetzt: [geschaetzt] });
+    expect(oktober).toMatchObject({ geschaetzt: true, summe: 1578_15 });
+    expect(oktober.hinweise[0]).toContain("Erika Muster aus den Lohndaten");
+    // Abgerechnet sind es im Oktober 3.800 €, im November bleibt es bei 3.500 €
+    const okt = { jahr: 2026, monat: 10, abgegeben: zeilenbetraege(werte(oktober)), abrechnungen: [abrechnung(ANGESTELLT, 2026, 10, 3800_00)] };
+    const vormonate = unterschiedVormonate(stelle, [okt]);
+    expect(vormonate["Beiträge zur Rentenversicherung, voller Beitrag"]).toBe(55_80);
+    const november = beitragsnachweis({ ...kopf, jahr: 2026, monat: 11, abrechnungen: [abrechnung(ANGESTELLT, 2026, 11, 3500_00)], vormonate });
+    expect(november.unterschied).toBe(okt.abrechnungen[0]!.sv.arbeitnehmer + okt.abrechnungen[0]!.sv.arbeitgeber - 1578_15);
+    expect(november.summe).toBe(1578_15 + november.unterschied);
+    expect(wert(november.abschnitte[1]!.felder, "Beiträge zur Rentenversicherung, voller Beitrag")).toBe("706,80");
+    expect(november.abschnitte[1]!.felder.find((f) => f.schluessel === "0100")?.hinweis).toContain("darin 55,80 aus Vormonaten");
+    // Der November-Nachweis enthält den Rest schon; im Dezember bleibt nichts übrig
+    const nov = { jahr: 2026, monat: 11, abgegeben: zeilenbetraege(werte(november)), abrechnungen: [abrechnung(ANGESTELLT, 2026, 11, 3500_00)] };
+    expect(unterschiedVormonate(stelle, [okt, nov])).toEqual({});
+  });
+
+  it("zieht ein Guthaben ab und zeigt Zeilen, die es nur im Vormonat gab", () => {
+    const vormonate = { "Umlage für Krankheitsaufwendungen (U1)": -10_00, "Beiträge zur Krankenversicherung für freiwillig Versicherte": -5_50 };
+    const bn = beitragsnachweis({ ...kopf, jahr: 2026, monat: 11, abrechnungen: [abrechnung(ANGESTELLT, 2026, 11, 3500_00)], vormonate });
+    expect(bn).toMatchObject({ unterschied: -15_50, summe: 1562_65 });
+    expect(wert(bn.abschnitte[1]!.felder, "Beiträge zur Krankenversicherung für freiwillig Versicherte")).toBe("-5,50");
+    expect(bn.hinweise.join(" ")).toContain("Guthaben");
+    expect(zeilenbetraege(werte(bn))["Beiträge zur Krankenversicherung für freiwillig Versicherte"]).toBe(-5_50);
+  });
+});
 
 describe("Beitragsnachweis", () => {
   it("summiert je Beitragsgruppe und Umlage, Gesamtsumme gleich allen Anteilen", () => {
