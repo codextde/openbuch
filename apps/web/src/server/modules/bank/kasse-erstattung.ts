@@ -1,4 +1,4 @@
-import { ACCOUNTS, type Cents, inCents } from "@haben/core";
+import { ACCOUNTS, type Cents, inCents, kontaktMitEmpfaenger } from "@haben/core";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -55,7 +55,7 @@ export async function offeneErstattungen(posten = openItems()): Promise<Erstattu
   const euro = new Set(inEuro.map((r) => r.id));
   return offen
     .filter((i) => euro.has(i.id))
-    .map((i) => ({ id: i.id, number: i.number, date: i.date, customer: i.partyName, offen: -i.open }))
+    .map((i) => ({ id: i.id, number: i.number, date: i.date, customer: kontaktMitEmpfaenger(i.partyName, i.empfaenger), offen: -i.open }))
     .sort((a, b) => a.number.localeCompare(b.number));
 }
 

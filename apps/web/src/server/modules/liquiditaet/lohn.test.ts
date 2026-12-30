@@ -91,7 +91,7 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
       ["2026-10-30", max, "fest", "Löhne Oktober 2026", "2026-10"],
       ["2026-11-30", ggf + max, "fest", "Löhne November 2026", "2026-11"],
       ["2026-12-31", ggf + max, "erwartet", "Löhne Dezember 2026", "2026-12"],
-      // 2027 mit den Werten des neuen Jahres gerechnet; an den Abzügen ändert sich hier nichts
+      // 2027 mit den Werten des neuen Jahres gerechnet (#2327, #2328); an den Abzügen ändert sich hier nichts
       ["2027-01-29", ggf + max, "erwartet", "Löhne Januar 2027", "2027-01"],
       ["2027-02-26", ggf + max, "erwartet", "Löhne Februar 2027", "2027-02"],
     ]);
@@ -248,10 +248,11 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
     const oktober = await auszahlung("Muster", 10);
     const november = await auszahlung("Muster", 11);
     expect(november).toBeGreaterThan(oktober);
-    // Ab Januar versicherungspflichtig: Die Stammdaten lassen sich so nicht mehr rechnen
-    await lohn.saveEmployee(ACTOR, employeeId, { ...GGF, statusfeststellung: "versicherungspflichtig" }, { gueltigAb: "2027-01" });
+    // Ab Dezember versicherungspflichtig: Die Stammdaten lassen sich so nicht mehr rechnen
+    await lohn.saveEmployee(ACTOR, employeeId, { ...GGF, statusfeststellung: "versicherungspflichtig" }, { gueltigAb: "2026-12" });
     const r = await laden();
     expect(kurz(r).filter((p) => p[2] === "geschaetzt")).toEqual([
+      ["2026-12-31", oktober, "geschaetzt", "Löhne Dezember 2026", "2026-12"],
       ["2027-01-29", oktober, "geschaetzt", "Löhne Januar 2027", "2027-01"],
       ["2027-02-26", oktober, "geschaetzt", "Löhne Februar 2027", "2027-02"],
     ]);
@@ -296,6 +297,33 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
     expect((await laden()).schalter.automatisch).toBe(true);
     await lohn.stornieren(ACTOR, { id: p!.id, grund: "Test" }, HEUTE);
     expect(await laden()).toEqual({ posten: [], hinweise: [], schalter: { einstellung: null, automatisch: false, mitarbeiter: true } });
+  });
+
+  it("GmbH, SKR04: Der Sachbezug Dienstwagen ist kein anderes Entgelt: fortgeschrieben wird trotzdem, und er gilt nicht als Sonderzahlung (#2293)", async () => {
+    await neu("gmbh", "SKR04", "soll");
+    await stammdaten.setLiquiditaetLohn(ACTOR, true);
+    const dienstwagen = { listenpreis: 50_000_00, antrieb: "verbrenner" as const, entfernungKm: 0, ab: "2024-01-01", bis: null };
+    const erika = await lohn.saveEmployee(ACTOR, null, { ...GGF, dienstwagen });
+    await monat(10, "2026-10-30");
+    // Dieselbe Abrechnung mit Dienstwagen im November des Vorjahres: Das Brutto liegt über dem Monatsgehalt, aber nur um den Sachbezug
+    await sql`insert into payslips (run_id, employee_id, year, month, zahltag, mitarbeiter, bestandteile, brutto, steuer_brutto, sv_brutto,
+        pauschal_brutto, lohnsteuer, soli, kirchensteuer, sv_arbeitnehmer, sv_arbeitgeber, pauschsteuer, sv, netto, auszahlung, steuertage,
+        sv_tage, stufe, gegenpruefen, hinweise)
+      select run_id, employee_id, 2025, 11, '2025-11-28', mitarbeiter, bestandteile, brutto, steuer_brutto,
+        sv_brutto, pauschal_brutto, lohnsteuer, soli, kirchensteuer, sv_arbeitnehmer, sv_arbeitgeber, pauschsteuer, sv, netto, auszahlung,
+        steuertage, sv_tage, stufe, gegenpruefen, hinweise
+      from payslips where month = 10 and year = 2026`;
+    const oktober = await auszahlung("Muster", 10);
+    // Ein Elektroauto rechnet Haben nicht: die letzte Abrechnung fortgeschrieben, auch mit Sachbezug
+    await lohn.saveEmployee(ACTOR, erika, { ...GGF, dienstwagen: { ...dienstwagen, antrieb: "elektro" } });
+    const r = await laden();
+    expect(kurz(r).filter((p) => p[2] === "geschaetzt")).toEqual([
+      ["2026-11-30", oktober, "geschaetzt", "Löhne November 2026", "2026-11"],
+      ["2026-12-31", oktober, "geschaetzt", "Löhne Dezember 2026", "2026-12"],
+      ["2027-01-29", oktober, "geschaetzt", "Löhne Januar 2027", "2027-01"],
+      ["2027-02-26", oktober, "geschaetzt", "Löhne Februar 2027", "2027-02"],
+    ]);
+    expect(r.hinweise).toEqual([]);
   });
 
   it("GmbH, SKR04: Eine Sonderzahlung im selben Monat des Vorjahres nennt ein Hinweis, nur für Monate im Zeitraum", async () => {

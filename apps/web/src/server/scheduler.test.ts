@@ -77,6 +77,7 @@ vi.mock("./modules/kontaktpflege/index.ts", () => ({ erinnereAnAufgaben: vi.fn(a
 vi.mock("./modules/amazon-einkauf/index.ts", () => ({ runDueAmazonEinkaeufe: vi.fn(async () => ({ neu: 0, fehler: [] })) }));
 vi.mock("./modules/belegordner/index.ts", () => ({ runDueBelegordner: vi.fn(async () => ({ neu: 0, fehler: [] })) }));
 vi.mock("./modules/shops/index.ts", () => ({ runDueShops: vi.fn(async () => ({ shops: 0, fehler: [] })) }));
+vi.mock("./modules/zahlungen/index.ts", () => ({ faelligeZahlungen: vi.fn(async () => []) }));
 vi.mock("./modules/zahlungsdienstleister/index.ts", () => ({ runDuePspSyncs: vi.fn(async () => ({ added: 0, messages: [], errors: [] })) }));
 vi.mock("./modules/amazon/index.ts", () => ({ runDueAmazonAbruf: jobs.runDueAmazonAbruf }));
 vi.mock("./teil-upload.ts", () => ({ abgelaufeneUploadsEntfernen: vi.fn(async () => 0) }));

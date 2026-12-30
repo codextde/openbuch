@@ -171,7 +171,7 @@ export async function staende(today: string, bank: MahnBankstand, { ids, plaene 
       id: r.id,
       kontaktId: lauf.kontaktId,
       number: r.number!,
-      customer: r.customer,
+      customer: r.customerLabel,
       dueDate: r.dueDate,
       open: r.faellig.betrag,
       empfaenger: lauf.empfaenger.to,

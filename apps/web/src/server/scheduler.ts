@@ -38,6 +38,7 @@ import { onlineZahlungenAufraeumen, runDueOnlineZahlungen } from "./modules/onli
 import { runDueShops } from "./modules/shops/index.ts";
 import { runDueStoreSyncs } from "./modules/stores/index.ts";
 import { runDueFreigaben, runDueUstIdPruefung } from "./modules/umsatzsteuer/index.ts";
+import { faelligeZahlungen } from "./modules/zahlungen/index.ts";
 import { runDuePspSyncs } from "./modules/zahlungsdienstleister/index.ts";
 import { runJob, type ScheduledJob, warnAll } from "./scheduled-job.ts";
 import { benachrichtigungsJob, openbuchJobs, openbuchMinutenjobs } from "./scheduler-openbuch.ts";
@@ -253,7 +254,7 @@ const JOBS: ScheduledJob[] = [
     task: "deadline_mails",
     label: "Fristen-Erinnerung",
     run: async () => {
-      const result = await runDueFristenMails(today(), new Date(), () => mindestbestandHinweis(today()));
+      const result = await runDueFristenMails(today(), new Date(), () => mindestbestandHinweis(today()), faelligeZahlungen);
       if (result?.sent) console.log(`Fristen-Erinnerung: ${result.sent} Frist(en) per E-Mail erinnert`);
       return true;
     },

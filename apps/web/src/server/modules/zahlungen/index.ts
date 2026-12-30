@@ -7,6 +7,7 @@
  */
 export { abgabendateiErzeugen, belegzahlungErfassen, lohnBarAuszahlen, lohndateiErzeugen, ueberweisungsdateiErzeugen } from "./datei.ts";
 export { auswahlSchema } from "./plan.ts";
+export { faelligeZahlungen } from "./faellig.ts";
 export { vorbereiteteZahlungen, type Zahlungszeile } from "./liste.ts";
 export { type ErledigteZahlung, erledigteZahlungen, erledigtSchema, erledigtZuruecknehmen } from "./erledigt.ts";
 export {

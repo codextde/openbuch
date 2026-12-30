@@ -212,6 +212,7 @@ function ausAbrechnung(e: EmployeeRow, m: PayslipMitarbeiter): LohnWerte {
     ...ausZeile(e),
     art: lohn.art,
     monatsgehalt: lohn.monatsgehalt,
+    dienstwagen: lohn.dienstwagen ?? null,
     steuerklasse: lohn.steuerklasse,
     faktor: lohn.faktor,
     kinderfreibetraege: lohn.kinderfreibetraege,
@@ -292,7 +293,7 @@ export async function speichereLohndaten(
   const beginn = ab === null ? angezeigt.gueltigAb : ab < gespeichert[0]!.gueltigAb ? gespeichert[0]!.gueltigAb : ab;
   const bisher = fassungAm(gespeichert, beginn)!;
   const verglichen = (absolut ? bisher : angezeigt).werte;
-  const geaendert = (Object.keys(neu) as (keyof LohnWerte)[]).filter((k) => !isDeepStrictEqual(neu[k], verglichen[k]));
+  const geaendert = (Object.keys(neu) as (keyof LohnWerte)[]).filter((k) => !isDeepStrictEqual(neu[k] ?? null, verglichen[k] ?? null));
   if (geaendert.length === 0) return angezeigt.werte;
 
   const mit = (werte: LohnWerte, felder: Iterable<keyof LohnWerte>): LohnWerte => ({ ...werte, ...Object.fromEntries([...felder].map((k) => [k, neu[k]])) });
@@ -300,7 +301,7 @@ export async function speichereLohndaten(
   const fassungen = gespeichert.map((v) => {
     if (v.gueltigAb < beginn) return v;
     if (v.gueltigAb === beginn) return { ...v, werte: mit(v.werte, geaendert) };
-    for (const k of offen) if (!isDeepStrictEqual(v.werte[k], bisher.werte[k])) offen.delete(k);
+    for (const k of offen) if (!isDeepStrictEqual(v.werte[k] ?? null, bisher.werte[k] ?? null)) offen.delete(k);
     return { ...v, werte: mit(v.werte, offen) };
   });
   for (const v of fassungen) {

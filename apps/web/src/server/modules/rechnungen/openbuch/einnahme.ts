@@ -271,7 +271,7 @@ async function minderungOhneBezug(actor: string, e: Einnahme, contact: typeof sc
       priceMode,
       totals,
       lines: lines.map((l) => ({ ...l, description: e.wofuer })),
-      pdf,
+      original: pdf,
       xml: null,
       origin: { externalSource: schema.FREMDSYSTEM, externalId: nummer },
       korrektur: { correctsId: null },

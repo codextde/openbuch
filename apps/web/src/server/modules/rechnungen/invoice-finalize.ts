@@ -1,4 +1,13 @@
-import { formatRateMonth, KAUTION_IN_KORREKTUR, kautionProblem, outgoingTaxIssues, rateMonth, TAX_TREATMENTS, type InvoiceTotals } from "@haben/core";
+import {
+  formatRateMonth,
+  KAUTION_IN_KORREKTUR,
+  kautionProblem,
+  outgoingTaxIssues,
+  rateMonth,
+  TAX_TREATMENTS,
+  type InvoiceTotals,
+  kaeuferAnzeige,
+} from "@haben/core";
 import { land } from "../../../lib/land.ts";
 import { validateForFormat, type Buyer } from "@haben/dokumente";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -6,7 +15,7 @@ import { createHash } from "node:crypto";
 import type { FestschreibBestaetigung } from "../../../lib/festschreib-bestaetigung.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
-import { rechnungspositionen } from "../../db/openbuch/positionen.ts";
+import { positionenDerRechnung } from "../../db/openbuch/positionen.ts";
 import { melden } from "../webhooks/index.ts";
 import { today } from "../../today.ts";
 import { openBooks } from "../buchhaltung/index.ts";
@@ -215,11 +224,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   const issues = await finalizeIssues(id, tx);
   if (issues.length > 0) throw new InvoiceError(`Noch nicht bereit: ${issues.join(", ")}.`);
   const company = await openBooks(tx);
-  const lines = await tx
-    .select(rechnungspositionen)
-    .from(schema.invoiceLines)
-    .where(eq(schema.invoiceLines.invoiceId, id))
-    .orderBy(asc(schema.invoiceLines.position));
+  const lines = await positionenDerRechnung(tx, id);
   const contact = await kontaktZumBeleg({ invoiceId: id, contactId: invoice.contactId }, tx);
 
   const { corrects, replacement, prepared } = await prepareReferences(tx, invoice, lines, company);
@@ -303,7 +308,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
     { erloese: erloeseJeKost1(positionen, totals.taxes, waehrung) },
   );
 
-  await postInvoice(tx, invoice, totals, company, corrects, `${invoiceTitle(invoice)} ${number} · ${buyer.name}`, positionen, waehrung);
+  await postInvoice(tx, invoice, totals, company, corrects, `${invoiceTitle(invoice)} ${number} · ${kaeuferAnzeige(buyer)}`, positionen, waehrung);
   // Festgeschrieben bzw. storniert: welche Rechnung das Angebot abrechnet, kann sich damit ändern
   await syncQuoteBilling(tx, quoteIds);
   await korrekturGrundFesthalten(tx, invoice);

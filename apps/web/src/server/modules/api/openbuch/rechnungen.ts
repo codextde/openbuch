@@ -2,6 +2,7 @@ import { invoiceFilename } from "@haben/dokumente";
 import { z } from "zod";
 import { LIEFERSCHEINE_JE_RECHNUNG } from "../../../../lib/lieferscheine-abrechnen.ts";
 import { quellePasst } from "../../../../lib/token-quelle.ts";
+import { invoiceXml } from "../../../erzeugtes-pdf.ts";
 import { UserError } from "../../../errors.ts";
 import { deliverSoon } from "../../ablage/index.ts";
 import { kleinunternehmerStand } from "../../auswertungen/index.ts";
@@ -158,8 +159,9 @@ async function xml(request: ApiRequest): Promise<ApiResult> {
   if (!found) return notFound(INVOICE_NOT_FOUND);
   const { invoice } = found;
   if (invoice.status === "draft") return fail("conflict", "Die Rechnung ist ein Entwurf; das XML entsteht beim Festschreiben.");
-  if (!invoice.xml || !invoice.number) return notFound("Zu dieser Rechnung ist kein XML gespeichert.");
-  return fileResult(new TextEncoder().encode(invoice.xml), XML, invoiceFilename({ ...invoice, number: invoice.number }, "xml"));
+  const datei = await invoiceXml(invoice);
+  if (!datei || !invoice.number) return notFound("Zu dieser Rechnung ist kein XML gespeichert.");
+  return fileResult(new Uint8Array(datei), XML, invoiceFilename({ ...invoice, number: invoice.number }, "xml"));
 }
 
 const tag = "Rechnungen" as const;
@@ -174,7 +176,7 @@ export const RECHNUNG_ROUTES: ApiRoute[] = [
     tag,
     summary: "E-Rechnung als XML",
     description:
-      "Das XML nach EN 16931, das OpenBuch beim Festschreiben gespeichert hat: die XRechnung selbst oder bei ZUGFeRD der Teil, der auch im PDF steckt. Auch zu Storno und Korrektur.",
+      "Das XML nach EN 16931, das OpenBuch beim Festschreiben gespeichert hat: die XRechnung selbst oder bei ZUGFeRD der Teil, der auch im PDF steckt. Bei einer ohne PDF übernommenen Rechnung die unveränderte Originaldatei. Auch zu Storno und Korrektur.",
     responses: { 200: { schema: null, mediaType: XML, description: "Das XML" } },
     errors: { 409: "Die Rechnung ist ein Entwurf" },
     handler: xml,

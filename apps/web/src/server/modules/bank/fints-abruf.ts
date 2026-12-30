@@ -5,11 +5,11 @@ import { abzurufendeKonten, kontenOhneAbruf } from "./konto-stilllegen.ts";
 import { abrufLaeuft, einzelnerAbruf } from "./abruf-sperre.ts";
 import { zuordnenNachImport } from "./auto-zuordnung.ts";
 import { BankError } from "./bank-error.ts";
+import { type Abrufstatus, mitErgebnis } from "./fints-ergebnis.ts";
 import { storeStatement } from "./statement-import.ts";
 import { BANK_SYNC_ACTOR } from "./bank-sync.ts";
 import { abrufplan } from "./openbuch/abruftakt.ts";
 import { syncStart } from "./abruf-beginn.ts";
-import { mitAbrufstand } from "./konto-uebernahme.ts";
 import { fintsGeheimnisLesen, fintsGeheimnisVerschluesseln } from "./fints-geheim.ts";
 import { istKarte, kartenAbruf, kartenbeginn, karteSpeichern, kontoKennung } from "./fints-karte.ts";
 import { type EigenerZugang, eigenerZugang, eigenerZugangNachAbruf, pinFragen } from "./fints-pin.ts";
@@ -83,7 +83,7 @@ function zugangVomBeginn(a: Abruf, ciphertext: Buffer): boolean {
  * Hat jemand den Zugang während des Abrufs geändert, schreibt er nichts in die Zeile (#4045): Sonst stünde wieder die alte PIN
  * darin, und nach wenigen Versuchen mit ihr sperrt die Bank den Zugang.
  */
-async function abschliessen(a: Abruf, fehler: string | null, status: "aktiv" | "tan" | "fehler" | null): Promise<FintsSchritt> {
+async function abschliessen(a: Abruf, fehler: string | null, status: Abrufstatus | null): Promise<FintsSchritt> {
   await withActor(a.actor, async (tx) => {
     const { ciphertext, accounts, id } = schema.fintsConnections;
     const [jetzt] = await tx.select({ ciphertext, accounts }).from(schema.fintsConnections).where(eq(id, a.id)).for("update");
@@ -93,7 +93,7 @@ async function abschliessen(a: Abruf, fehler: string | null, status: "aktiv" | "
       if (fehler === null)
         await tx
           .update(schema.fintsConnections)
-          .set({ accounts: mitAbrufstand(jetzt.accounts, a.accounts), lastSyncAt: new Date() })
+          .set({ accounts: mitErgebnis(jetzt.accounts, a, null, null), lastSyncAt: new Date() })
           .where(eq(id, a.id));
       return verwaisteVormerkungenLoeschen(tx);
     }
@@ -101,7 +101,7 @@ async function abschliessen(a: Abruf, fehler: string | null, status: "aktiv" | "
     await tx
       .update(schema.fintsConnections)
       .set({
-        accounts: mitAbrufstand(jetzt.accounts, a.accounts),
+        accounts: mitErgebnis(jetzt.accounts, a, fehler, status),
         ciphertext: fintsGeheimnisVerschluesseln({ pin: gespeichertePin(a), bankdaten: a.client.config.bankingInformation }),
         lastError: fehler,
         ...(fehler === null ? { lastSyncAt: new Date() } : {}),
@@ -210,7 +210,7 @@ async function kontenAbrufenEinmal(a: Abruf, index = 0): Promise<FintsSchritt> {
   const account = a.accounts[i];
   if (!account) return abschliessen(a, null, "aktiv");
   const konto = a.client.config.bankingInformation.upd?.bankAccounts.find((k) => kontoKennung(k, normalizeIban) === account.uid);
-  if (!konto) return abschliessen(a, `Die Bank meldet das Konto …${account.uid.slice(-4)} nicht mehr. Bitte die Verbindung neu einrichten.`, "fehler");
+  if (!konto) return abschliessen(a, `Die Bank meldet das Konto …${account.uid.slice(-4)} nicht mehr. Wähle unter „Zugang ändern“ die Konten neu.`, "fehler");
   const { from } = await syncStart(account, a.today, "fints");
   if (istKarte(account)) return karteAbrufen(a, i, konto, kartenbeginn(account, from));
   let antwort;

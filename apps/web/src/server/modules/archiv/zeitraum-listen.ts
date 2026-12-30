@@ -126,7 +126,7 @@ export async function rechnungenCsv(z: Zeitraum, nach: ListenBasis, heute: strin
         r.dueDate ?? "",
         a?.von ?? "",
         a?.bis ?? "",
-        r.customer ?? "",
+        r.customerLabel,
         a?.nummer ?? "",
         a?.buyer?.ustId ?? "",
         r.net,

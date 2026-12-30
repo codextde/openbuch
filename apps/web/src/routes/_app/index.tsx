@@ -21,12 +21,14 @@ import {
   type Todo,
   vertragAufgaben,
 } from "../../components/UebersichtAufgaben.tsx";
+import { zahlungsAufgaben } from "../../components/uebersicht-zahlungen.ts";
 import { sendetVoranmeldung, umsatzsteuerAufgaben, voranmeldungStand } from "../../components/uebersicht-umsatzsteuer.ts";
 import { BelegUploadBereich, BelegUploadErgebnis, BelegUploadKnoepfe } from "../../components/uebersicht/BelegSchnellupload.tsx";
 import { Geschaeftsentwicklung } from "../../components/uebersicht/Geschaeftsentwicklung.tsx";
 import { KontenKarte, ohneKonten } from "../../components/uebersicht/KontenKarte.tsx";
 import { nichtsOffen, OffeneArbeitKarte } from "../../components/uebersicht/OffeneArbeitKarte.tsx";
 import { UebersichtAnpassen } from "../../components/UebersichtAnpassen.tsx";
+import { verjaehrungsAufgaben } from "../../components/uebersicht-verjaehrung.ts";
 import { UebersichtKarten, type KartenInhalt } from "../../components/UebersichtKarten.tsx";
 import { LetzteRechnungen } from "../../components/UebersichtRechnungen.tsx";
 import { LetzteVoranmeldungen } from "../../components/UebersichtVoranmeldungen.tsx";
@@ -39,6 +41,7 @@ import { getInvoiceSummary } from "../../server/functions/invoices.ts";
 import { getMindestbestandWarnung } from "../../server/functions/liquiditaet.ts";
 import { getZahlungshinweise } from "../../server/functions/beleg-zahlung.ts";
 import { getExpiringQuotes } from "../../server/functions/quotes.ts";
+import { getFaelligeZahlungen } from "../../server/functions/sepa.ts";
 import { getSicherheitsmeldungen } from "../../server/functions/sicherheitsmeldungen.ts";
 import { getLaufendeVoranmeldung, getOverviewCards } from "../../server/functions/uebersicht.ts";
 import { getFreiesGeld } from "../../server/functions/toepfe.ts";
@@ -66,6 +69,7 @@ export const Route = createFileRoute("/_app/")({
       dauerbelegPreise,
       karten,
       erinnerungen,
+      zahlungen,
       austausch,
       laufend,
       zahlungshinweise,
@@ -81,6 +85,7 @@ export const Route = createFileRoute("/_app/")({
       getDauerbelegPreise(),
       getOverviewCards(),
       getErinnerungenAnzahl(),
+      getFaelligeZahlungen(),
       getAustauschStand(),
       getLaufendeVoranmeldung(),
       getZahlungshinweise(),
@@ -97,6 +102,7 @@ export const Route = createFileRoute("/_app/")({
       dauerbelegPreise,
       karten,
       erinnerungen,
+      zahlungen,
       austausch,
       laufend,
       zahlungshinweise,
@@ -262,6 +268,7 @@ function OverviewPage() {
   const schreiben = useBereichAktiv("rechnungserstellung");
   const mahnwesen = useBereichAktiv("mahnwesen");
   const angebote = useBereichAktiv("/angebote");
+  const ueberweisen = useBereichAktiv("/ueberweisungen");
   const todos: Todo[] = [...einrichtungsAufgaben(einrichtung), ...ustIdAufgaben(data.ustIdUngueltig)];
   todos.push(
     ...fristAufgaben(data.fristenUeberfaellig, ueberfaellig),
@@ -273,6 +280,7 @@ function OverviewPage() {
     ...(angebote ? angebotAufgaben(data.angebote) : []),
     ...vertragAufgaben(data.vertragsfristen),
     ...dauerbelegAufgaben(data.dauerbelegPreise),
+    ...zahlungsAufgaben(data.zahlungen, ueberweisen),
     ...bankAufgaben(data),
     ...austauschAufgaben(data.austausch),
   );
@@ -286,6 +294,7 @@ function OverviewPage() {
     });
   }
   if (mahnwesen) todos.push(...erinnerungsAufgaben(data.erinnerungen));
+  todos.push(...verjaehrungsAufgaben(data.invoices.verjaehrung));
   for (const appeal of data.appeals) {
     const days = daysUntil(appeal.fristende);
     todos.push({

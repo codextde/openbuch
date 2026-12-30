@@ -1,4 +1,5 @@
-import { belegartWorte, describeExchangeRate, formatEuro, gruppierteIban, TAX_TREATMENTS } from "@haben/core";
+import { belegartWorte, describeExchangeRate, formatEuro, gruppierteIban, kaeuferAnzeige, TAX_TREATMENTS } from "@haben/core";
+import type { Buyer } from "@haben/dokumente";
 import { Link } from "@tanstack/react-router";
 import { LockedAndArchived } from "../../../components/ArchiveStatus.tsx";
 import { BuchungLinks } from "../../../components/Ledger.tsx";
@@ -14,7 +15,7 @@ export function RechnungAngaben({ data, cancelled }: { data: Detail; cancelled: 
   const { invoice, corrects } = data;
   const { factoring } = invoice;
   const stornoGrund = data.stornoGruende[cancelled?.id ?? invoice.id];
-  const buyer = invoice.buyer as { name: string } | null;
+  const buyer = invoice.buyer as Buyer | null;
   const kaution = data.lines.reduce((summe, line) => summe + (line.kaution ? line.net : 0), 0);
   const schreiben = useBereichAktiv("rechnungserstellung");
   return (
@@ -22,7 +23,7 @@ export function RechnungAngaben({ data, cancelled }: { data: Detail; cancelled: 
       <h2 id="facts-heading">Angaben</h2>
       <dl className="facts">
         <dt>Kunde</dt>
-        <dd>{buyer?.name ?? "–"}</dd>
+        <dd>{kaeuferAnzeige(buyer) || "–"}</dd>
         <dt>{belegartWorte(invoice.documentType).datum}</dt>
         <dd>{formatDate(invoice.issueDate)}</dd>
         {stornoGrund && (
@@ -187,7 +188,7 @@ export function RechnungAngaben({ data, cancelled }: { data: Detail; cancelled: 
         )}
       </dl>
       <p className="small muted" style={{ margin: 0, overflowWrap: "anywhere" }}>
-        SHA-256 PDF {invoice.pdfSha256?.slice(0, 16)}…
+        SHA-256 {invoice.xmlFileSha256 ? "XML" : "PDF"} {(invoice.xmlFileSha256 ?? invoice.pdfSha256)?.slice(0, 16)}…
       </p>
       <ArchivAngabe art="rechnung" beleg={{ id: invoice.id, nummer: invoice.number ?? "" }} archiv={data.archiv} />
     </section>

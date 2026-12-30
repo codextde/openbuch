@@ -14,7 +14,7 @@ import {
   saveDocumentIban,
   transferCandidates,
 } from "../modules/bank/index.ts";
-import { lohndateiErzeugen } from "../modules/zahlungen/index.ts";
+import { faelligeZahlungen, lohndateiErzeugen } from "../modules/zahlungen/index.ts";
 import { gesehenerKontaktSchema, neueBankverbindungSchema } from "../modules/stammdaten/index.ts";
 import { authMiddleware } from "../middleware.ts";
 import { hatRecht } from "../rechte/konto.ts";
@@ -37,6 +37,10 @@ export const getTransferPage = createServerFn({ method: "GET" })
     today: today(),
   }));
 
+/** Belege mit ablaufendem Skonto oder Fälligkeit für die Übersicht (#4377) */
+export const getFaelligeZahlungen = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async () => faelligeZahlungen(today()));
 /** Lohnabrechnungen eines Monats zum Überweisen (#2889) */
 export const getLohnTransfer = createServerFn({ method: "GET" })
   .middleware([authMiddleware])

@@ -1,4 +1,4 @@
-import { invoiceFilename, xmlBytes } from "@haben/dokumente";
+import { invoiceFilename } from "@haben/dokumente";
 import { createFileRoute } from "@tanstack/react-router";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -6,7 +6,7 @@ import { lesend } from "../../../server/lese-route.ts";
 import { db, schema } from "../../../server/db/index.ts";
 import { rechnungstitelSpalte } from "../../../server/db/openbuch/belegangaben.ts";
 import { fileResponse } from "../../../server/file-response.ts";
-import { generatedPdf } from "../../../server/erzeugtes-pdf.ts";
+import { generatedPdf, invoiceXml } from "../../../server/erzeugtes-pdf.ts";
 
 /** PDF bzw. XML einer festgeschriebenen Rechnung: /api/rechnung/<id>/pdf oder /xml */
 export const Route = createFileRoute("/api/rechnung/$id/$datei")({
@@ -28,6 +28,7 @@ export const Route = createFileRoute("/api/rechnung/$id/$datei")({
             pdf: schema.invoices.pdf,
             sha256: schema.invoices.pdfSha256,
             xml: schema.invoices.xml,
+            xmlFileSha256: schema.invoices.xmlFileSha256,
             format: schema.invoices.format,
             seller: schema.invoices.seller,
           })
@@ -39,7 +40,8 @@ export const Route = createFileRoute("/api/rechnung/$id/$datei")({
         const filename = invoiceFilename({ ...row, number: row.number }, params.datei);
         const pdf = params.datei === "pdf" ? await generatedPdf(row.pdf, row.sha256) : null;
         if (pdf) return fileResponse(pdf, { mimeType: "application/pdf", filename }, download);
-        if (params.datei === "xml" && row.xml) return fileResponse(xmlBytes(row.xml), { mimeType: "application/xml", filename }, download);
+        const xml = params.datei === "xml" ? await invoiceXml(row) : null;
+        if (xml) return fileResponse(xml, { mimeType: "application/xml", filename }, download);
         return new Response("Nicht gefunden", { status: 404 });
       }),
     },

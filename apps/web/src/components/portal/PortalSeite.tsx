@@ -90,7 +90,9 @@ const dateigroesse = (bytes: number, sprache: string) =>
 
 function Dateien({ ansicht: { beleg, dateien }, token, t }: Omit<Teil, "format">) {
   const pfad = (d: PortalDatei) => portalPfad(token, `datei/${d.key}`);
-  const [pdf, ...weitere] = dateien;
+  // Eine Rechnung, die nur als XML vorliegt, hat kein PDF
+  const pdf = dateien.find((d) => d.key === "pdf");
+  const weitere = dateien.filter((d) => d !== pdf);
   return (
     <section className="card" aria-labelledby="dateien">
       <h2 id="dateien">{t.dateien}</h2>
@@ -220,7 +222,7 @@ function Angebot({ ansicht, token, t, format }: Teil) {
 
 /** Der Beleg für den Kunden, in der Sprache des Belegs und der Farbe der Marke */
 export function PortalBelegSeite({ ansicht, token }: { ansicht: PortalAnsicht; token: string }) {
-  const { beleg, anbieter } = ansicht;
+  const { beleg, anbieter, dateien } = ansicht;
   const t = portalTexte(beleg.sprache);
   const format = portalFormat(beleg.sprache);
   const teil = { ansicht, token, t, format };
@@ -229,7 +231,7 @@ export function PortalBelegSeite({ ansicht, token }: { ansicht: PortalAnsicht; t
     <main className="portal" lang={beleg.sprache} data-marke={farbe ? "" : undefined} style={farbe ?? undefined}>
       <Kopf {...teil} />
       <div className="portal-inhalt">
-        <Vorschau src={portalPfad(token, "datei/pdf")} titel={`${beleg.titel} ${beleg.nummer}`} />
+        {dateien.some((d) => d.key === "pdf") && <Vorschau src={portalPfad(token, "datei/pdf")} titel={`${beleg.titel} ${beleg.nummer}`} />}
         <div className="stack">
           <Betraege {...teil} />
           <ZahlungKarte {...teil} />

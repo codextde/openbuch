@@ -2,6 +2,7 @@ import { lohnkirchensteuer } from "../lohnsteuer/index.ts";
 import { type Lohnposten, PAUSCHALSATZ, VERRECHNUNG } from "../lohnarten.ts";
 import type { Cents } from "../money.ts";
 import type { Bundesland } from "../steuernummer.ts";
+import { DIENSTWAGEN_LOHNART } from "./dienstwagen-bezug.ts";
 import type { Bestandteil, LohnStammdaten, Steuern } from "./typen.ts";
 
 /** Aus den Posten: was neben dem Grundlohn laufend und einmalig zu versteuern und zu verbeitragen ist */
@@ -55,6 +56,7 @@ export function postenBestandteile(
       gesamtbrutto: p.wirkung === "geld" || p.wirkung === "sachbezug",
       lohnart: p.lohnart,
       ...(p.wirkung === "geld" ? {} : { wirkung: p.wirkung }),
+      ...(p.lohnart === DIENSTWAGEN_LOHNART ? { sachbezug: "kfz" as const } : {}),
       ...(p.menge === undefined ? {} : { menge: p.menge }),
       ...(p.satz === undefined ? {} : { satz: p.satz }),
       ...(pauschal ? { pauschal } : {}),
@@ -91,7 +93,7 @@ export function vorschussVerrechnen(auszahlung: Cents, offen: Cents): { auszahlu
 
 /** Vom Netto zur Auszahlung: Sachbezüge ab, Posten nach dem Netto, Zuschuss zur privaten Kranken- und Pflegeversicherung */
 export function nachDemNetto(p: { bestandteile: readonly Bestandteil[]; netto: Cents; auszahlung: Cents }) {
-  const sachbezug = p.bestandteile.filter((b) => b.wirkung === "sachbezug").reduce((s, b) => s + b.betrag, 0);
+  const sachbezug = p.bestandteile.filter((b) => b.wirkung === "sachbezug" || b.sachbezug).reduce((s, b) => s + b.betrag, 0);
   const posten = p.bestandteile.filter((b) => b.wirkung === "netto" && b.lohnart !== "rueckzahlung");
   return { sachbezug, posten, zuschuss: p.auszahlung - p.netto + sachbezug - posten.reduce((s, b) => s + b.betrag, 0) };
 }

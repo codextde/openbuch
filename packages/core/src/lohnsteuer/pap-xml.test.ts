@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { alsText, type Dezimal, mal, vergleich, dez } from "./dezimal.ts";
+import { HOECHSTBETRAG, SATZ_TAUSENDSTEL } from "./altersentlastung.ts";
+import { alsText, type Dezimal } from "./dezimal.ts";
 import { PAP_2025 } from "./pap-2025.ts";
 import { PAP_2026 } from "./pap-2026.ts";
 
@@ -54,6 +55,19 @@ describe.each([PAP_2025, PAP_2026])("PAP $jahr gegen das amtliche XML", (p) => {
     expect(zahlenIn("MZTABFB")).toEqual([...versorgung, anp, anp, sap, kfb, efa, sap, kfb, sap, kfb, sap, halb, sap]);
   });
 
+  it("Altersentlastungsbetrag: Tabellen TAB4 (Prozentsatz) und TAB5 (Höchstbetrag) von 2005 bis 2058", () => {
+    // Das erste Element ist im PAP eine 0 ohne Bedeutung: K beginnt bei 1. 2025 steht sie als BigDecimal.valueOf(0), 2026 als BigDecimal.ZERO.
+    const tabelle = (name: string) => {
+      const [, erstes, rest] =
+        new RegExp(`<CONSTANT name="${name}"[^>]*value="\\{(BigDecimal\\.ZERO|BigDecimal\\.valueOf\\(0\\)),([^"]*)\\}"`).exec(text) ?? [];
+      expect(erstes, name).toBeDefined();
+      return [...rest!.matchAll(/valueOf\(\s*([\d.]+)\s*\)/g)].map((treffer) => Number(treffer[1]));
+    };
+    expect(tabelle("TAB4")).toEqual(SATZ_TAUSENDSTEL.map((n) => n / 1000));
+    expect(tabelle("TAB5")).toEqual(HOECHSTBETRAG);
+    expect(HOECHSTBETRAG).toHaveLength(2058 - 2005 + 1);
+  });
+
   it("Vorsorgepauschale, Tarif, Steuerklassen V/VI und Solidaritätszuschlag", () => {
     if (p.jahr === 2025) {
       expect(zahlenIn("UPEVP")).toEqual(t(p.mindestvorsorgeSatz, p.hoechstbetragKlasse3, p.hoechstbetragVorsorge));
@@ -64,17 +78,5 @@ describe.each([PAP_2025, PAP_2026])("PAP $jahr gegen das amtliche XML", (p) => {
     expect(zahlenIn("MST5_6")).toEqual(t(p.stkl5Satz42, p.stkl5Satz45, p.stkl5Satz42, p.stkl5Satz42));
     expect(zahlenIn("UP5_6")).toEqual(t(p.stkl5Oben, p.stkl5Unten, p.stkl5Mindest));
     expect(zahlenIn("MSOLZ")).toEqual(t(p.solzSatz, p.solzMilderung));
-  });
-
-  it("TAB4 und TAB5: Altersentlastungsbetrag", () => {
-    if (p.jahr === 2025) return;
-    const tabelle = (name: string) => {
-      const block = new RegExp(`<CONSTANT name="${name}"[^>]*?value="([^"]*)"`).exec(text)![1]!;
-      return [...block.matchAll(/valueOf\s*\(\s*([\d.]+)\s*\)/g)].map((t) => dez(t[1]!));
-    };
-    expect(tabelle("TAB4").map(alsText)).toEqual(p.altersentlastung.map(alsText));
-    for (const [i, hoechst] of tabelle("TAB5").entries()) {
-      expect(vergleich(hoechst, mal(p.altersentlastung[i]!, p.altersentlastungHoechstbetrag))).toBe(0);
-    }
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { grundlohnJeStunde, LOHNARTEN, type LohnartKey, lohnposten, type Lohnposten, monatslohn, stundensatz, zaehltIm } from "../lohnarten.ts";
 import { lohnkirchensteuer, lohnsteuer } from "../lohnsteuer/index.ts";
+import { pfaendungsfrei } from "../pfaendung.ts";
 import { type Jahresstand, lohnabrechnung, type LohnabrechnungEingabe, type LohnStammdaten, pauschaleSteuern, vorschussWirkung } from "./index.ts";
 
 /* Bezüge und Abzüge neben dem Grundlohn, Stundenlohn und Teilmonate; von Hand gerechnet mit den Werten 2026 */
@@ -196,6 +197,16 @@ describe("Vorschuss, Abschlag und Abzüge nach dem Netto", () => {
     expect(vorschussWirkung(dezember.bestandteile)).toBe(-700_00);
     const zurueck = rechne({ posten: [posten("rueckzahlung", { betrag: 300_00 })] });
     expect([zurueck.auszahlung, vorschussWirkung(zurueck.bestandteile)]).toEqual([netto, -300_00]);
+  });
+
+  it("rechnet einen Sachbezug auf den unpfändbaren Betrag an (§ 850e Nr. 3 ZPO)", () => {
+    const mit = (vorschussOffen: number) => rechne({ posten: [posten("sachbezug", { betrag: 500_00 })], vorschussOffen });
+    const { netto } = mit(0);
+    const frei = pfaendungsfrei(netto, 0, 2026, 11)!;
+    const [erlaubt, zuViel] = [mit(netto - frei), mit(netto - frei + 1)];
+    expect(erlaubt.auszahlung).toBe(frei - 500_00);
+    expect(erlaubt.hinweise.join()).not.toContain("unpfändbar");
+    expect(zuViel.hinweise.join()).toContain("unpfändbar");
   });
 
   it("macht aus einer negativen Auszahlung einen Vorschuss, bis er abgetragen ist", () => {
