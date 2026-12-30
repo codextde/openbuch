@@ -58,6 +58,9 @@ test("Auftragsbestätigung, Abschlag und Schlussrechnung mit Einbehalt", async (
   await bezeichnungFeld(page, 1).fill("Trockenbauarbeiten");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("10.000,00");
   await page.getByRole("button", { name: "Festschreiben" }).click();
+  await bestaetigen(page, "Festschreiben");
+  await page.waitForURL(/auftragsbestaetigungen\?suche=/);
+  await page.getByRole("link", { name: /^AB-/ }).first().click();
   await page.waitForURL(/auftragsbestaetigungen\/[0-9a-f-]{36}$/);
   const bestaetigung = new URL(page.url()).pathname;
   seiten.push(bestaetigung);

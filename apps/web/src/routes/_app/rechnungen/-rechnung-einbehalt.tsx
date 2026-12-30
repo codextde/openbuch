@@ -53,7 +53,7 @@ export function EinbehaltKarte({ data, inhaber }: { data: Detail; inhaber: boole
         </p>
       )}
       {inhaber && einbehalt.open > 0 && einbehalt.dueDate > today && (
-        <div className="korrektur-aktion">
+        <div>
           <button type="button" className="btn" disabled={busy} aria-describedby="einbehalt-hinweis" onClick={() => setFrage(true)}>
             Jetzt fällig stellen
           </button>
