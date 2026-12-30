@@ -40,6 +40,8 @@ import { getOpenRecharges } from "../../../server/functions/weiterberechnung.ts"
 import chartStyles from "../../../styles/auswertungen.css?url";
 import styles from "../../../styles/kontakte.css?url";
 import { KontaktHinweise } from "../../../components/kontakte/KontaktHinweise.tsx";
+import { KontaktVorschlaege } from "../../../components/kontakte/KontaktVorschlaege.tsx";
+import { getKontaktVorschlaege } from "../../../server/functions/kontakt-vorschlaege.ts";
 import { holeKontaktHinweise } from "../../../server/functions/kontakte-liste.ts";
 import { KontaktZahlen } from "../../../components/kontakte/KontaktZahlen.tsx";
 import { holeKontaktKennzahlen } from "../../../server/functions/kontaktkonto.ts";
@@ -75,6 +77,7 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       hinweise,
       kennzahlen,
       pflege,
+      vorschlaege,
     ] = await Promise.all([
       getContactDetail({ data: params.id }),
       getMandates({ data: params.id }),
@@ -93,6 +96,7 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       holeKontaktHinweise({ data: params.id }),
       holeKontaktKennzahlen({ data: params.id }),
       holeKontaktpflege({ data: params.id }),
+      getKontaktVorschlaege({ data: params.id }),
     ]);
     return {
       ...detail,
@@ -112,6 +116,7 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       hinweise,
       kennzahlen,
       pflege,
+      vorschlaege,
     };
   },
   head: ({ loaderData }) => ({
@@ -142,6 +147,7 @@ function ContactPage() {
     belegvorgaben,
     hinweise,
     kennzahlen,
+    vorschlaege,
   } = Route.useLoaderData();
   const { bestaetigen } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -164,6 +170,7 @@ function ContactPage() {
     <>
       <ContactHead busy={busy} run={run} setNotice={setNotice} />
       <NoticeBanner notice={notice} />
+      <KontaktVorschlaege vorschlaege={vorschlaege} onUebernommen={() => setFormStand((n) => n + 1)} />
       <KontaktHinweise id={contact.id} {...hinweise} />
       <KontaktKurz kontakt={contact} personen={persons} />
       <KontaktZahlen zahlen={kennzahlen} />

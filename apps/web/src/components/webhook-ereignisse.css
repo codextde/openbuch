@@ -1,0 +1,5 @@
+/* Einstellungen → KI & API: Ereignisse eines Webhooks in Spalten */
+.webhook-ereignisse { grid-column: 1 / -1; }
+.webhook-ereignisse > legend { font-weight: 500; margin-bottom: 4px; }
+.webhook-ereignisse-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 4px 16px; }
+.webhook-ereignisse-liste .mono { display: block; overflow-wrap: anywhere; }

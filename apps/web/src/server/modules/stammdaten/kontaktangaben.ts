@@ -92,9 +92,13 @@ export async function heutigerKontaktVon(contactId: string, q: Db | Tx = db) {
   return { ...contact, person, steuernummer, gln, systemkontakt };
 }
 
-/** Angaben aller Kontakte, die welche haben; für Listen, Export und Auswahl */
-export async function alleKontaktangaben(q: Db | Tx = db): Promise<Map<string, Kontaktangaben>> {
-  return new Map((await q.select().from(tabelle)).map((zeile) => [zeile.id, angabenAus(zeile)]));
+/** Angaben aller Kontakte, die welche haben, oder nur dieser; für Listen, Export und Auswahl */
+export async function alleKontaktangaben(q: Db | Tx = db, ids?: readonly string[]): Promise<Map<string, Kontaktangaben>> {
+  const zeilen = await q
+    .select()
+    .from(tabelle)
+    .where(ids && inArray(tabelle.id, [...ids]));
+  return new Map(zeilen.map((zeile) => [zeile.id, angabenAus(zeile)]));
 }
 
 const vollstaendig = (person: Partial<Personenname>): Personenname => ({ anrede: "", titel: "", vorname: "", nachname: "", ...person });

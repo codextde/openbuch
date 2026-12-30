@@ -37,7 +37,7 @@ recurring_invoices  archive_delivery  recurring_receipts  bank_duplicate_check  
 bank_auto_allocation  store_reports  etsy_sync  psp_sync  online_payments  notifications  money_notifications  notification_cleanup
 amazon_reports  upload_cleanup  webhook_cleanup  elster_mailbox  exchange_rates  base_rate  receipt_inbox
 tax_releases  vat_id_check  deadline_mails  scheduled_mails  liquidity_snapshot  document_texts  file_check  audit_checksum_mail
-exchange_mails  login_addresses  security_mails
+exchange_mails  login_addresses  security_mails  api_key_cleanup
 ```
 
 Die Zähler beginnen nach einem Neustart bei null, die Zeitpunkte fehlen bis zum ersten Lauf (30 Sekunden nach dem Start, danach stündlich, `scheduled_mails`, `security_mails` und `notifications` jede Minute), mit `HABEN_SCHEDULER=off` ganz. Ein Job ohne Arbeit gilt als erfolgreich, auch einer, der nach einem Fehler auf seinen nächsten Versuch wartet (ELSTER-Postfach und Amazon-Abrechnungen nach 20 Stunden, der Kontoabruf nach seinem Takt). Solche Fehler zeigt nur `haben_job_failures_total`.

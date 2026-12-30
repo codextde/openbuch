@@ -124,6 +124,7 @@ const PAGES = [
   `/k/p${"x".repeat(43)}`,
   "/k/zurueck",
   "/unterschrieben",
+  "/hochladen",
   // Altbelege aus der Web-Sicherung im Grundbestand, mit den Filtern Richtung und „Ohne Datei“
   "/archiv?ansicht=belege",
   "/archiv?ansicht=auftraege",

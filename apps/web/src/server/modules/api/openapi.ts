@@ -2,6 +2,8 @@ import { z } from "zod";
 import { TOKEN_SCOPE_LABELS, TOKEN_SCOPES } from "../mcp/index.ts";
 import { API_ROUTES, routeScopes, type ApiRoute } from "./routes.ts";
 import { MAX_DOCUMENT_MB } from "./http.ts";
+import { patchOhneDefault } from "./openbuch/vorgaben.ts";
+import { kopfAntworten, kopfParameter } from "./openbuch/wiederholung-openapi.ts";
 import { requestSchemas, responseSchemas } from "./schemas.ts";
 
 /*
@@ -23,8 +25,9 @@ const DESCRIPTION = [
   "unbezahlte nur, wenn am Token zusätzlich „Auch unbezahlte Entwürfe“ gewählt ist. Ein Token mit belege:buchen bucht Belege",
   "ohne Klick in Haben, mit denselben Prüfungen und nur in der Version, die das Programm gelesen hat. Ein Token mit",
   "rechnungen:mahnen mahnt überfällige Rechnungen derselben Quelle, ohne zu buchen. Ein Token mit lieferscheine:festschreiben",
-  "schreibt Lieferscheine derselben Quelle fest, die zu einer Rechnung gehören.",
-  "Storno, Korrektur und ELSTER bleiben ein Klick in Haben.",
+  "schreibt Lieferscheine derselben Quelle fest. Storno und Korrektur von Rechnungen (rechnungen:stornieren), Storno und Löschen",
+  "von Belegen (belege:stornieren) und Einnahmen ohne Rechnung (einnahmen:buchen) haben eigene Rechte, die ab Werk aus sind.",
+  "Meldungen an ELSTER bleiben ein Klick in Haben.",
   "",
   "Anmeldung mit einem API-Token aus Einstellungen › KI-Assistenten und API als `Authorization: Bearer hb_…`. Jeder",
   "Endpunkt verlangt das in seiner Beschreibung genannte Recht (scope); nennt er mehrere, genügt eines.",
@@ -87,7 +90,7 @@ function parameters(route: ApiRoute) {
     const { description, ...rest } = schema;
     return { name, in: "query", required: false, ...(description ? { description } : {}), schema: rest };
   });
-  return [...path, ...query];
+  return [...path, ...query, ...kopfParameter(route.method)];
 }
 
 function requestBody(route: ApiRoute, schema: string) {
@@ -111,7 +114,7 @@ function operation(route: ApiRoute) {
     ]),
   );
   return {
-    operationId: `${route.method.toLowerCase()}${route.path.replace(/\{id\}/g, "Id").replace(/\/(\w)/g, (_, c: string) => c.toUpperCase())}`,
+    operationId: `${route.method.toLowerCase()}${route.path.replace(/\{(\w)(\w*)\}/g, (_, c: string, rest: string) => `${c.toUpperCase()}${rest}`).replace(/\/(\w)/g, (_, c: string) => c.toUpperCase())}`,
     summary: route.summary,
     ...(route.description ? { description: route.description } : {}),
     tags: [route.tag],
@@ -119,20 +122,23 @@ function operation(route: ApiRoute) {
     security: routeScopes(route).map((scope) => ({ token: [scope] })),
     parameters: parameters(route),
     ...(route.requestBody ? { requestBody: requestBody(route, route.requestBody) } : {}),
-    responses: { ...responses, ...errorResponses(route) },
+    responses: kopfAntworten(route.method, { ...responses, ...errorResponses(route) }),
   };
 }
 
 function buildDocument() {
   const paths: Record<string, Record<string, unknown>> = {};
   for (const route of API_ROUTES) paths[route.path] = { ...paths[route.path], [route.method.toLowerCase()]: operation(route) };
+  const patchBodys = API_ROUTES.flatMap((route) => (route.method === "PATCH" && route.requestBody ? [route.requestBody] : []));
   return {
     openapi: "3.1.0",
     info: { title: "Haben REST-API", version: "1.0.0", description: DESCRIPTION, license: { name: "AGPL-3.0-only", identifier: "AGPL-3.0-only" } },
     externalDocs: { description: "Dokumentation", url: DOCS },
     servers: [{ url: "/api/v1" }],
     tags: [
-      { name: "Kontakte", description: "Kunden; versioniert, über die API nicht löschbar" },
+      { name: "Dokumente", description: "Alle Belegarten in einer Liste, zum Abgleichen mit dem, was sich geändert hat" },
+      { name: "Stammdaten", description: "Firma, Länder, Kategorien, Steuersätze, Einheiten, Zahlungsbedingungen und Markenprofile nachschlagen" },
+      { name: "Kontakte", description: "Kunden und Lieferanten mit Ansprechpartnern und Notizen; versioniert, archivieren statt löschen" },
       { name: "Tags", description: "Tags zum Ordnen und Filtern lesen; umbenannt, zusammengeführt und gelöscht wird in Haben" },
       {
         name: "Lastschriftmandate",
@@ -141,23 +147,23 @@ function buildDocument() {
       {
         name: "Rechnungen",
         description:
-          "Alle Rechnungen und ihren Mahnstand lesen, festgeschriebene auch als PDF, Entwürfe anlegen, ändern und löschen, PDFs an Entwürfe anhängen; Rechnungen einer Quelle festschreiben, versenden und mahnen",
+          "Alle Rechnungen und ihren Mahnstand lesen, festgeschriebene auch als PDF, Entwürfe anlegen, ändern und löschen, PDFs an Entwürfe anhängen; Rechnungen einer Quelle festschreiben, versenden, mahnen, stornieren und korrigieren",
       },
       {
         name: "Angebote",
         description:
-          "Alle Angebote lesen, festgeschriebene auch als PDF, Entwürfe anlegen, ändern und löschen; festgeschrieben, versendet und abgerechnet wird in Haben",
+          "Alle Angebote lesen, festgeschriebene auch als PDF, Entwürfe anlegen, ändern und löschen, festschreiben und die Antwort des Kunden eintragen; versendet wird in Haben",
       },
       { name: "Auftragsbestätigungen", description: "Festgeschriebene Auftragsbestätigungen anlegen, lesen und als PDF abrufen" },
       { name: "Lieferscheine", description: "Lieferscheine zu Auftragsbestätigungen lesen, Entwürfe anlegen, ändern und löschen" },
       {
         name: "Belege",
         description:
-          "Eingangsbelege hochladen und ihren Stand lesen; mit eigenen Rechten ihre Dateien herunterladen, ungebuchte Belege ändern und buchen, Storno bleibt in Haben",
+          "Eingangsbelege hochladen und ihren Stand lesen; mit eigenen Rechten ihre Dateien herunterladen, ungebuchte Belege ändern, buchen und löschen, gebuchte stornieren",
       },
       { name: "Anlagen", description: "Anlagenverzeichnis mit AfA, Restbuchwert und Beleg lesen; angelegt und abgeschrieben wird in Haben" },
       { name: "Ist-Kosten", description: "Gebuchte Aufwandszeilen mit Kostenstellen für den Abgleich mit der Projektplanung" },
-      { name: "Artikel", description: "Katalogartikel lesen, anlegen und ändern" },
+      { name: "Artikel", description: "Katalogartikel lesen, anlegen, ändern und archivieren" },
       { name: "Leistungen", description: "Zeiteinträge je Kunde, auch aus Zeiterfassungsprogrammen wie Kimai; abgerechnet wird in Haben" },
       {
         name: "Bank",
@@ -171,7 +177,7 @@ function buildDocument() {
     ],
     paths,
     components: {
-      schemas: { ...registrySchemas(requestSchemas, "input"), ...registrySchemas(responseSchemas, "output") },
+      schemas: { ...patchOhneDefault(registrySchemas(requestSchemas, "input"), patchBodys), ...registrySchemas(responseSchemas, "output") },
       securitySchemes: {
         token: {
           type: "http",

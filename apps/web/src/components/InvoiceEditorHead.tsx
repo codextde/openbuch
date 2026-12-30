@@ -72,7 +72,15 @@ export function InvoiceEditorHead({ editor, preview, onCopy }: { editor: Invoice
             Speichern
           </button>
           {darfFestschreiben && (
-            <button type="button" className="btn btn-primary" title={FINALIZE_HINT} aria-describedby={FINALIZE_HINT_ID} disabled={busy} onClick={onFinalize}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              data-festschreiben
+              title={FINALIZE_HINT}
+              aria-describedby={FINALIZE_HINT_ID}
+              disabled={busy}
+              onClick={onFinalize}
+            >
               Festschreiben
             </button>
           )}
@@ -106,7 +114,7 @@ export function InvoiceEditorHead({ editor, preview, onCopy }: { editor: Invoice
 }
 
 /** Woher der Entwurf kommt (#3885): Festgeschrieben wird er erst, wenn der Inhaber ihn geprüft hat */
-function AssistantDraftBanner({ assistant }: { assistant: string }) {
+export function AssistantDraftBanner({ assistant }: { assistant: string }) {
   return (
     <div className="banner banner-info" role="status" id="assistant-draft">
       <Icon name="info" />

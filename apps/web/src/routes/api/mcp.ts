@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ENTWURF_TOOLS } from "../../server/modules/api/index.ts";
+import { ENTWURF_TOOLS, KI_TOOLS } from "../../server/modules/api/index.ts";
 import { BANKABRUF_TOOLS, handleMcpRequest } from "../../server/modules/mcp/index.ts";
 
-const antworten = ({ request }: { request: Request }) => handleMcpRequest(request, [...ENTWURF_TOOLS, ...BANKABRUF_TOOLS]);
+const antworten = ({ request }: { request: Request }) => handleMcpRequest(request, [...ENTWURF_TOOLS, ...KI_TOOLS, ...BANKABRUF_TOOLS]);
 
 /**
  * MCP-Endpunkt für KI-Assistenten (Streamable HTTP, zustandslos). Clients melden sich mit einem API-Token als

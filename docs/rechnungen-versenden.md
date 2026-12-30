@@ -66,7 +66,7 @@ Unter **Weitere Dateien** nimmst du dazu, was nicht an der Rechnung hängt, auch
 - **Aus Unterlagen wählen** zeigt die [Unterlagen](kontakte-notizen.md#unterlagen) des Kunden als PDF, JPG und PNG. Word, Excel und PowerPoint fehlen, weil viele Postfächer sie abweisen.
 - **Nur für diese E-Mail …** hängt PDF, JPG oder PNG von deinem Gerät an. Haben hebt die Datei danach nicht auf; brauchst du sie später, leg sie als Unterlage ab.
 
-Alle Anhänge zusammen dürfen 20 MB groß sein. Das Protokoll hält zu jeder Datei Name, Größe und SHA-256-Prüfsumme fest, so lässt sich belegen, welche Fassung hinausging. Bei [Später senden](#später-senden) gehen Unterlagen mit, eigene Dateien nicht. Ist eine Unterlage bis zum Termin gelöscht, geht die E-Mail nicht hinaus und steht unter „Zu erledigen“.
+Alle Anhänge zusammen dürfen 20 MB groß sein. Das Protokoll hält zu jeder Datei Name, Größe und SHA-256-Prüfsumme fest, so lässt sich belegen, welche Fassung hinausging. Bei [Später senden](#später-senden) gehen Unterlagen mit, eigene Dateien nicht. Lädt die Liste nicht oder fehlt jemandem das Recht „Kontakte“, bleiben geplante Unterlagen, wie sie sind, auch wenn er den Termin ändert. Ist eine Unterlage bis zum Termin gelöscht, geht die E-Mail nicht hinaus und steht unter „Zu erledigen“.
 
 ### Empfänger und Vorlage
 

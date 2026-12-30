@@ -5,8 +5,8 @@ import { istPortalApi } from "./portal-headers.ts";
 type CsrfOptions = NonNullable<Parameters<typeof createCsrfMiddleware>[0]>;
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-/** Prüfen selbst: MCP per Bearer-Token ohne Browser, OAuth-Registrierung und Token ohne Sitzungscookie, das Teilen-Ziel lässt auch das Teilen-Menü des Systems zu */
-const OWN_CHECK = new Set(["/api/mcp", "/api/belege/teilen", "/api/teilen", "/api/oauth/register", "/api/oauth/token"]);
+/** Prüfen selbst: MCP per Bearer-Token ohne Browser, OAuth-Registrierung, Token und Trennen ohne Sitzungscookie, das Teilen-Ziel lässt auch das Teilen-Menü des Systems zu */
+const OWN_CHECK = new Set(["/api/mcp", "/api/belege/teilen", "/api/teilen", "/api/oauth/register", "/api/oauth/token", "/api/oauth/revoke"]);
 /** Lesen und trotzdem prüfen (#4059): Die Antwort hängt an einer freien Suche, eine fremde Seite soll sie nicht auslösen */
 const LESEN_GEPRUEFT = new Set(["/api/rechnungen-zip", "/api/belege-zip"]);
 /** REST-API: meldet sich nur mit Bearer-Token an, nie mit dem Sitzungscookie; eine fremde Seite erbt also keine Rechte */

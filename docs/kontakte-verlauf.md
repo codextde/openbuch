@@ -14,7 +14,7 @@ Auf der Seite eines [Kontakts](kontakte.md) steht unter den Zahlen der **Verlauf
 | Filter | Einträge |
 | --- | --- |
 | Belege | Angebote, Auftragsbestätigungen, Lieferscheine, Rechnungen, Gutschriften, Stornos und Belege von Lieferanten |
-| Zahlungen | Eingänge und Ausgänge, Rücklastschriften |
+| Zahlungen | Eingänge und Ausgänge, zurückgegebene Lastschriften, zurückgebuchte Zahlungen und [Überweisungen](ueberweisungen.md) mit ihrem Stand |
 | E-Mails | versendete E-Mails, Erinnerungen und Mahnungen, auch fehlgeschlagene |
 | Kundenportal | Ansehen, Annehmen, Ablehnen, Widerruf und Bezahlen durch den Kunden |
 | Notizen | [Notizen](kontakte-notizen.md#notizen) |

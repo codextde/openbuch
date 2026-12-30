@@ -4,6 +4,7 @@ import { ActionBarPreviewButton } from "./PreviewButton.tsx";
 import { FINALIZE_HINT, FINALIZE_HINT_ID } from "./InvoiceEditorHinweise.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "./MoreActionsMenu.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
+import { useFestschreibenAdresse } from "../lib/use-festschreiben-adresse.ts";
 import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 import { useVertrieb } from "../lib/use-rolle.tsx";
 import { verlaufPunkt } from "../openbuch/verlauf/VerlaufBlatt.tsx";
@@ -48,6 +49,7 @@ export function InvoiceEditorActions({ editor, preview, onCopy }: { editor: Invo
   const vertrieb = useVertrieb();
   const mitVerlauf = useRecht("kontakte", "lesen");
   const darfFestschreiben = (useRecht("festschreiben") && !vertrieb) || quote;
+  useFestschreibenAdresse();
   return (
     <ActionBar>
       <MoreActionsMenu items={entwurfMenue(editor, onCopy, mitVerlauf)} />
@@ -56,7 +58,15 @@ export function InvoiceEditorActions({ editor, preview, onCopy }: { editor: Invo
         Speichern
       </button>
       {darfFestschreiben && (
-        <button type="button" className="btn btn-primary" title={FINALIZE_HINT} aria-describedby={FINALIZE_HINT_ID} disabled={busy} onClick={onFinalize}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          data-festschreiben
+          title={FINALIZE_HINT}
+          aria-describedby={FINALIZE_HINT_ID}
+          disabled={busy}
+          onClick={onFinalize}
+        >
           Festschreiben
         </button>
       )}

@@ -77,8 +77,8 @@ export const mandateRevokedSchema = mandateSchema
   .extend({ widerrufen: z.boolean().describe("true: jetzt widerrufen; false: derselbe Widerruf lag schon vor, nichts geändert") })
   .register(responseSchemas, { id: "MandateRevoked" });
 
-export const mandateQuerySchema = z.object({
+export const mandateQuerySchema = z.strictObject({
   am: fields.signedOn.optional().describe("Stichtag für den Status, JJJJ-MM-TT; fehlt: heute (Kalendertag in Deutschland)"),
 });
 
-export const mandateListQuerySchema = z.object({ ...mandateQuerySchema.shape, ...pageQuery });
+export const mandateListQuerySchema = z.strictObject({ ...mandateQuerySchema.shape, ...pageQuery });

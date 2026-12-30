@@ -80,7 +80,9 @@ describe("OpenAPI-Beschreibung der REST-API", () => {
       post: {
         security: [{ token: ["artikel:schreiben"] }],
         requestBody: { content: { "application/json": { schema: { $ref: "#/components/schemas/ArticleCreate" } } } },
-        responses: { 422: { description: "Die Einheit ist in Haben nicht bekannt, oder Pflichtfelder stehen ohne Artikelnummer da" } },
+        responses: {
+          422: { description: "Die Artikelnummer ist schon vergeben, die Einheit ist in Haben nicht bekannt, oder Pflichtfelder stehen ohne Artikelnummer da" },
+        },
       },
     });
     expect(doc.paths["/artikel/{id}"]).toMatchObject({
@@ -91,7 +93,7 @@ describe("OpenAPI-Beschreibung der REST-API", () => {
         responses: {
           422: {
             description:
-              "Die Einheit ist in Haben nicht bekannt, der neue Einzelpreis liegt unter einem festen Kundenrabatt, oder Pflichtfelder stehen ohne Artikelnummer da",
+              "Die Artikelnummer ist schon vergeben, die Einheit ist in Haben nicht bekannt, der neue Einzelpreis liegt unter einem festen Kundenrabatt, oder Pflichtfelder stehen ohne Artikelnummer da",
           },
         },
       },
@@ -198,12 +200,12 @@ describe("OpenAPI-Beschreibung der REST-API", () => {
       expect(create.properties).toHaveProperty(field);
       expect((doc.components.schemas.QuoteDraftPatch as { properties: object }).properties).not.toHaveProperty(field);
     }
-    for (const field of ["discount", "paymentPlan", "contactPersonId"]) expect(create.properties).not.toHaveProperty(field);
+    for (const field of ["paymentPlan", "bankverbindungId"]) expect(create.properties).not.toHaveProperty(field);
     expect(doc.components.schemas.QuoteDraftPatch).not.toHaveProperty("required");
     const line = doc.components.schemas.QuoteLineInput as { additionalProperties: boolean; properties: Record<string, unknown> };
     expect(line.additionalProperties).toBe(false);
     expect(JSON.stringify(line.properties.kind)).toContain('"alternative"');
-    expect(line.properties).not.toHaveProperty("discount");
+    expect(line.properties).toHaveProperty("discount");
   });
 
   it("nennt für Angebotsentwürfe keine Vorgabe, die der Server nicht nimmt; ein Client, der sie mitschickt, überschriebe den Entwurf", () => {
@@ -250,7 +252,10 @@ describe("OpenAPI-Beschreibung der REST-API", () => {
       expect(responses["200"]!.description, path).toMatch(/nicht stornierte Rechnung/);
       expect(responses["409"]?.description ?? "", path).not.toMatch(/storniert/);
     }
-    expect((doc.paths["/rechnungen"] as { post: { responses: object } }).post.responses).not.toHaveProperty("409");
+    // 409 gibt es beim Anlegen nur zum Kopf Idempotency-Key
+    expect((doc.paths["/rechnungen"] as { post: { responses: Record<string, { description: string }> } }).post.responses["409"]!.description).toMatch(
+      /^Zum Idempotency-Key/,
+    );
     expect(JSON.stringify(doc)).not.toMatch(/externalSequence|external_sequence/);
   });
 

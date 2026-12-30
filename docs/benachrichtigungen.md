@@ -33,13 +33,15 @@ Was du selbst tust, meldet OpenBuch dir nicht. Mitarbeiter erfahren nur, was sie
 | Niedriger Kontostand | Ein Geschäftskonto fällt unter deinen Betrag, einmal bis zur Erholung |
 | Kontoabruf gestört | Eine Verbindung liefert seit zwei Tagen keine Umsätze oder will eine Freigabe |
 
-OpenBuch sieht stündlich nach neuen Umsätzen; schneller als der [Abruf der Bank](bank-verbinden.md#täglicher-abruf) ist es damit nicht. Mehr als drei gleiche Meldungen auf einmal stehen in einer Zeile. Umsätze, die älter als zehn Tage sind, etwa aus einem hochgeladenen Kontoauszug, meldet es nicht, ebenso wenig private Konten und Umbuchungen zwischen deinen Konten.
+OpenBuch sieht stündlich nach neuen Umsätzen; schneller als der [Abruf der Bank](bank-verbinden.md#täglicher-abruf) ist es damit nicht. Mehr als drei gleiche Meldungen auf einmal stehen in einer Zeile. Umsätze, die älter als zehn Tage sind, etwa aus einem hochgeladenen Kontoauszug, meldet es nicht, ebenso wenig private Konten und Umbuchungen zwischen deinen Konten, auch die Abrechnung der Kreditkarte und die Auszahlung von PayPal. Liefert die Bank einen Umsatz [vielleicht doppelt](bank-dubletten.md), kommt keine zweite Meldung, bis du ihn als eigenen Umsatz bestätigst.
 
-**Löhne** bleiben außen vor: Zahlungen an Mitarbeiter und Krankenkassen, Umsätze mit dem Namen eines Mitarbeiters und alles, was nach Lohn, Lohnsteuer oder Pfändung aussieht, meldet OpenBuch niemandem, auch nicht als größere Abbuchung oder wenn die Bank eine Zahlung zurückgibt.
+**Löhne** bleiben außen vor: Zahlungen an Mitarbeiter und Krankenkassen, Lohnüberweisungen aus OpenBuch, Umsätze mit dem Namen eines Mitarbeiters und alles, was nach Gehalt, Bezügen, Weihnachtsgeld, Lohnsteuer oder Pfändung aussieht, meldet OpenBuch niemandem, auch nicht als größere Abbuchung oder wenn die Bank eine Zahlung zurückgibt.
 
 ## Per E-Mail
 
-Dafür muss der [E-Mail-Versand](einrichtung-email.md) eingerichtet sein. Die Mails gehen an die Adresse, mit der du dich anmeldest. **Gleich** schickt höchstens eine E-Mail je Viertelstunde, **Einmal am Tag** alles zusammen zur gewählten Stunde. Bei [zentraler Anmeldung](installation-sso.md) verschickt OpenBuch keine Benachrichtigungen per E-Mail.
+Dafür muss der [E-Mail-Versand](einrichtung-email.md) eingerichtet sein. Die Mails gehen an die Adresse, mit der du dich anmeldest. **Gleich** schickt höchstens eine E-Mail je Viertelstunde, **Einmal am Tag** alles zusammen zur gewählten Stunde; liegt sie in der [Ruhezeit](#ruhezeit), kommt die E-Mail, sobald diese endet. Bei [zentraler Anmeldung](installation-sso.md) verschickt OpenBuch keine Benachrichtigungen per E-Mail.
+
+Kommt eine E-Mail nicht durch, versucht OpenBuch es in wachsenden Abständen wieder. Weist der Empfänger deine Adresse ab, hört es auf und sagt es dir hier; die Meldungen stehen dann in der Liste. Speicherst du deine Auswahl, geht es von vorn los.
 
 ## Als Mitteilung auf dem Gerät
 
@@ -47,7 +49,8 @@ Unter **Mitteilungen auf deinen Geräten** schaltest du sie auf jedem Gerät ein
 
 - **iPhone und iPad:** Es geht erst, wenn OpenBuch auf dem Home-Bildschirm liegt und du es von dort öffnest, siehe [Als App installieren](einrichtung-oberflaeche.md#als-app-installieren).
 - **Eigener Server:** Er braucht HTTPS und muss den Dienst des Browsers erreichen (Google, Mozilla, Apple oder Microsoft).
-- **Abmelden:** Damit endet es auf diesem Gerät. Ein verlorenes Gerät schaltest du von einem anderen aus.
+- **Abmelden:** Damit endet es auf diesem Gerät, bis du dich dort wieder anmeldest. **Überall abmelden**, ein neues Passwort und eine Sperre des Zugangs beenden es auf allen anderen; so schaltest du auch ein verlorenes Gerät aus.
+- **Kein Netz oder Störung beim Browserdienst:** Die Mitteilung kommt nach, sobald es wieder geht, höchstens einen Tag lang.
 
 Der Text geht verschlüsselt an das Gerät. Der Dienst des Browsers, der ihn zustellt, sieht nur, wann etwas kommt und von welcher Adresse, nicht was.
 
