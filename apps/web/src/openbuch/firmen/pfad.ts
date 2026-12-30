@@ -1,14 +1,12 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { firmenPfad as pfadDerAnfrage } from "../../server/firmen/kontext.ts";
+import { pfadAus } from "./pfad-aus.ts";
 
 /*
  * Mit mehreren Firmen beginnt jede Adresse einer Firma mit /f/<kennung>. Router und Server Functions setzen den Anfang selbst,
  * Adressen unter /api im Quelltext bekommen ihn beim Bauen (openbuch/vite-firmenpfad.ts). Ein Tab bleibt so immer in seiner
  * Firma, auch wenn daneben eine andere offen ist.
  */
-
-/** „/f/muster“ aus dem Pfad einer Seite, sonst leer */
-export const pfadAus = (pathname: string): string => /^\/f\/[a-z0-9-]+(?=\/|$)/.exec(pathname)?.[0] ?? "";
 
 /** Im Browser gilt für die ganze Lebensdauer der Seite, womit sie geladen wurde: Firmen wechseln lädt neu */
 export const firmenPfad = createIsomorphicFn()

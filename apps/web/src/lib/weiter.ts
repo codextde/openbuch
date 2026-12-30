@@ -1,4 +1,4 @@
-import { pfadAus } from "../openbuch/firmen/pfad.ts";
+import { pfadAus } from "../openbuch/firmen/pfad-aus.ts";
 
 /** Wohin die Anmeldung nie zurückkehrt: Schnittstellen und die Seiten der Anmeldung selbst, auch hinter dem Anfang einer Firma */
 const NIE = ["/api", "/login", "/setup", "/einladung", "/passwort-neu"];
