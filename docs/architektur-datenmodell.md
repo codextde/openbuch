@@ -141,14 +141,16 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `sepa_payslip_items` | Je Lohnabrechnung eine Überweisung einer Datei in `sepa_transfers`: EndToEndId (eindeutig), Betrag, Empfänger, IBAN, Verwendungszweck | nur anhängen, Audit |
 | `openbuch_ueberweisungen` | Vorbereitete Überweisungen ohne Beleg, zwischen eigenen Konten und eigene Beträge zu einem Beleg | Audit, erzeugt unveränderlich |
 | `openbuch_ueberweisung_posten` | Jede einzelne Überweisung einer Datei in `sepa_transfers`, gleich aus welcher Quelle, mit eigenem Ausführungsdatum | nur anhängen, Audit |
-| `openbuch_ueberweisung_vermerke` | „Nicht ausgeführt“ zu einer Überweisung und die Rücknahme; der letzte Vermerk gilt | nur anhängen, Audit |
+| `openbuch_ueberweisung_vermerke` | „Ausgeführt“ oder „Nicht ausgeführt“ zu einer Überweisung und die Rücknahme; der letzte Vermerk gilt | nur anhängen, Audit |
+| `openbuch_zahlung_erledigt` | „Als überwiesen vermerkt“ zu einer Zahlung ohne Bankabgleich und die Rücknahme; der letzte Eintrag gilt | nur anhängen, Audit |
 | `openbuch_ueberweisungsvorlagen` | Vorlagen für Überweisungen | Audit |
 | `openbuch_iban_sperren` | IBANs, an die OpenBuch nichts überweist | Audit |
 | `openbuch_zahlungskonten` | Einstellungen zum Bezahlen je Bankkonto | Audit |
-| `openbuch_zahlungsverkehr` | Schalter für das Senden über FinTS (ohne Zeile aus) und Betrag, ab dem eine zweite Person sendet | Audit |
+| `openbuch_zahlungsverkehr` | Schalter für das Senden über FinTS (ohne Zeile aus) und Betrag, ab dem eine zweite Person sendet, samt beantragter Änderung | Audit |
 | `openbuch_zahlungsauftraege` | Aufträge an die Bank: Überweisungsdatei oder Dauerauftrag, Art, Summe, Ausführungstag; je Datei höchstens einer | nur anhängen, Audit |
 | `openbuch_zahlungsauftrag_schritte` | Was mit einem Auftrag geschah, der letzte Schritt gilt. Ein Trigger prüft die Reihenfolge, ein eindeutiger Index lässt den Auftrag höchstens einmal hinausgehen | nur anhängen, Audit |
 | `openbuch_steuerwege` | Zahlungsweg je Steuer: Lastschrift oder Überweisung mit Empfänger, Kennung und Vorauszahlung je Termin | Audit |
+| `openbuch_sicherheitsmeldungen`, `openbuch_sicherheitsmeldungen_gelesen` | Änderungen an Bankzugang und Zahlungsfreigabe für alle Inhaber und wer sie gelesen hat | nur anhängen, Audit |
 | `openbuch_ust_aenderung_vermerke` | „Erledigt mit Begründung“ zu einer Buchung nach der Voranmeldung; der letzte Vermerk gilt | nur anhängen, Audit |
 | `openbuch_ust_ersetzt` | Für den falschen Zeitraum gesendete Voranmeldungen; der letzte Eintrag gilt | nur anhängen, Audit |
 | `sepa_direct_debits` | Erzeugte Lastschriftdateien mit Gläubigerkonto, Anzahl, Summe und XML | nur anhängen, Audit mit SHA-256 statt XML |

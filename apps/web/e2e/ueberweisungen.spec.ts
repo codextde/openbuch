@@ -134,8 +134,21 @@ test("Überweisungen vorbereiten, erzeugen und als Vorlage wieder verwenden", as
   await expect(neu.getByLabel("Verwendungszweck")).toHaveValue(/^Miete Büro \p{L}+ \d{4}$/u);
   await neu.getByRole("button", { name: "Vorbereiten" }).click();
   await expect(neu).toBeHidden();
+  // Die Liste der Vorlagen zeigt den Zweck ausgefüllt
+  await expect(page.getByText(/^Miete Büro \p{L}+ \d{4}$/u)).toBeVisible();
   await gehe(page, "/ueberweisungen");
-  await expect(page.getByRole("form", { name: "SEPA-Überweisung erzeugen" })).toContainText("Hausverwaltung Nord");
+  await expect(formular).toContainText("Hausverwaltung Nord");
+
+  // Mit dem GiroCode bezahlt: aus der Liste und wieder zurück
+  await page.getByRole("button", { name: /^Aktionen für Hausverwaltung Nord/ }).click();
+  await page.getByRole("menuitem", { name: "Als überwiesen vermerken …" }).click();
+  await page.getByRole("dialog", { name: "Als überwiesen vermerken?" }).getByRole("button", { name: "Vermerken" }).click();
+  await expect(formular).not.toContainText("Hausverwaltung Nord");
+  const vermerkt = page.getByRole("region", { name: "Als überwiesen vermerkt" });
+  await expect(vermerkt).toContainText("800,00 €");
+  await vermerkt.getByRole("button", { name: "Vermerk zu Hausverwaltung Nord zurücknehmen" }).click();
+  await expect(vermerkt).toBeHidden();
+  await expect(formular).toContainText("Hausverwaltung Nord");
 
   // Auf der Sperrliste ist sie nicht mehr auswählbar
   await gehe(page, "/ueberweisungen/einstellungen");

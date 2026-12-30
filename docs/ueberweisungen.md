@@ -30,7 +30,13 @@ Bis sie in einer Datei stehen, änderst oder löschst du sie über das Menü an 
 
 ### Teilbeträge
 
-**Betrag, Termin und Zweck ändern …** an einem Beleg überweist nur einen Teil. Der Dialog nennt Rechnungsbetrag, bezahlt, unterwegs und Rest. Nach dem Erzeugen steht der Rest von selbst wieder in der Liste. Ist der ganze offene Betrag schon unterwegs, fragt OpenBuch nach, bevor es dafür eine zweite Überweisung erzeugt. Skonto zieht es nur vom ganzen Rechnungsbetrag ab.
+**Betrag, Termin und Zweck ändern …** an einem Beleg überweist nur einen Teil. Der Dialog nennt Rechnungsbetrag, bezahlt, unterwegs und Rest. Nach dem Erzeugen steht der Rest von selbst wieder in der Liste. Ist der ganze offene Betrag schon unterwegs, fragt OpenBuch nach, bevor es dafür eine zweite Überweisung erzeugt. Skonto zieht es nur vom ganzen Rechnungsbetrag ab; der abgezogene Betrag gilt mit der Überweisung als erledigt und kommt nicht als Rest zurück.
+
+Lädst du die Rechnung eines stornierten Belegs noch einmal hoch, erkennt OpenBuch sie an der Rechnungsnummer und dem Lieferanten oder der IBAN. Ist der stornierte Beleg schon überwiesen, zählt das auch für den neuen.
+
+### Anders bezahlt
+
+Hast du etwas mit dem GiroCode oder vom privaten Konto bezahlt oder verrechnet es das Finanzamt, taucht es im Bankabgleich nie auf. **Als überwiesen vermerken …** im Menü der Zeile nimmt es aus der Liste, gebucht wird nichts. Unter der Liste nimmst du den Vermerk mit **Zurücknehmen** zurück. Das geht bei Steuern, Löhnen und Überweisungen ohne Beleg; einen Beleg vermerkst du als [privat bezahlt](belege-bezahlen.md) oder ordnest ihn im Bankabgleich zu.
 
 ## Mehrere Termine in einer Datei
 
@@ -50,9 +56,12 @@ Die Datei enthält je Datum einen Block. Manche Banken nehmen nur einen Termin j
 | **Erzeugt** | Steht in einer Datei. Ob du sie hochgeladen hast, weiß OpenBuch nicht |
 | **Von der Bank angenommen**, **Unklar** | Nur bei [gesendeten Aufträgen](ueberweisungen-senden.md) |
 | **Im Kontoauszug** | Die Referenz der Überweisung steht in einem Umsatz des Kontos, die Bank hat sie ausgeführt |
+| **Ausgeführt** | Der Auszug nennt die Referenz nicht, aber dieselbe Summe ist danach im Bankabgleich dem Beleg zugeordnet, oder du hast es vermerkt |
 | **Nicht ausgeführt** | Von dir vermerkt, etwa weil du die Datei nie hochgeladen hast. Der Betrag ist wieder zu überweisen |
 
-An jeder Zeile gibt es **Noch einmal überweisen …** und **Als Vorlage speichern …**.
+**Nicht ausgeführt** geht nicht, solange eine passende Abbuchung ohne Referenz und ohne Zuordnung im Auszug steht. **Ausgeführt** geht bei Belegen und Voranmeldungen erst, wenn die Abbuchung zugeordnet ist; bis dahin zählt der Betrag als unterwegs.
+
+**Noch einmal überweisen …** gibt es bei freien Überweisungen und Umbuchungen. Belege, Löhne und Steuern überweist du nur unter **Vorbereitet**, denn dort greift der Schutz vor doppelten Zahlungen; **Unter „Vorbereitet“ ansehen** führt hin. Solange ein Auftrag an die Bank läuft oder unklar ist, fehlt beides. **Als Vorlage speichern …** gibt es an jeder Zeile.
 
 ## Vorlagen
 
@@ -85,6 +94,10 @@ Hat das Finanzamt oder die Gemeinde kein Lastschriftmandat von dir, stellst du d
 - **GiroCode** im Menü der Zeile zeigt dieselbe Überweisung zum Scannen mit der Banking-App, ebenso die Seite der [Voranmeldung](umsatzsteuer-zahlung.md).
 - **Bezahlt** ist sie, wenn du die Abbuchung im Bankabgleich zuordnest. Erstattungen überweist das Finanzamt auf das Konto, das es von dir kennt.
 
+## Wer darf was
+
+Mit dem Recht [**Überweisungen und Lastschriften**](rechte.md#bereiche) bereitet ein Mitarbeiter Überweisungen vor, erzeugt Dateien und [sendet und gibt frei](ueberweisungen-senden.md#zweite-person). Löhne sieht er in allen Listen nur mit dem Recht **Lohn**. Den Reiter **Einstellungen** haben nur Inhaber.
+
 ## Länder
 
 Überweisen kannst du in alle Länder des Europäischen Wirtschaftsraums und in die übrigen Länder des SEPA-Raums (Albanien, Andorra, Gibraltar, Moldau, Monaco, Montenegro, Nordmazedonien, San Marino, Schweiz, Serbien, Vatikanstadt und Vereinigtes Königreich). Für diese braucht OpenBuch die BIC des Empfängers, bei einem Beleg aus der [Bankverbindung](kontakte-bankdaten.md#bankverbindungen) des Lieferanten, und Straße, PLZ und Ort aus deinen Firmendaten: Außerhalb des EWR muss die Anschrift des Zahlers mitgehen. Löhne gehen nur an Konten im EWR.
@@ -93,7 +106,8 @@ Hat das Finanzamt oder die Gemeinde kein Lastschriftmandat von dir, stellst du d
 
 ## Schutz vor falschen Empfängern
 
-- **Neue IBAN:** Steht eine IBAN erst seit höchstens 30 Tagen am Kontakt und davor eine andere, warnt die Zeile. Frag vor dem Überweisen über einen bekannten Weg nach, nicht über die Angaben aus der Rechnung.
+- **Neue IBAN:** Steht eine IBAN erst seit höchstens 30 Tagen am Kontakt, in einer Vorlage oder beim Finanzamt und davor eine andere, warnt die Zeile, ebenso wenn du den Namen eines Kontakts mit einer IBAN eintippst, die dort nicht steht. Frag vor dem Überweisen über einen bekannten Weg nach, nicht über die Angaben aus der Rechnung. Die Warnung steht auch am Auftrag an die Bank.
+- **Was du siehst, geht hinaus:** Haben sich IBAN oder Betrag geändert, seit du die Seite geöffnet hast, erzeugt und sendet OpenBuch nichts.
 - **Sperrliste:** An eine IBAN auf der Sperrliste erzeugt OpenBuch keine Überweisung. Du trägst sie unter **Einstellungen** einzeln ein oder liest eine CSV-Datei ein, je Zeile eine IBAN und dahinter der Grund. Eine amtliche Liste zum Herunterladen gibt es nicht; Konten aus gefälschten Inkassoschreiben veröffentlicht die [Verbraucherzentrale](https://www.verbraucherzentrale.de/schwarzliste-inkasso).
 - **Abweichende IBAN der E-Rechnung:** siehe [IBAN prüfen](belege-iban.md).
 

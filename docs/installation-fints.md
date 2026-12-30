@@ -66,6 +66,8 @@ Unter **Einstellungen › Bank** stehen an jedem Konto:
 - unter **⋯** **Zugang ändern**: neue PIN, andere Konten; ein abgewähltes behält seine Umsätze. **Umsätze abrufen ab** zeigt den Tag, den du gewählt hast, sonst den Jahresbeginn. Ein neuer Tag gilt nur für Konten, die Haben noch nicht abruft;
 - unter **⋯** **Trennen**: löscht PIN und Bankdaten, die Umsätze bleiben.
 
+Eine neue Bank, eine andere Adresse oder ein anderer Anmeldename gehen nur in den ersten fünf Minuten nach deiner Anmeldung, denn dorthin schickt OpenBuch künftig die PIN. Richtest du eine Bank ein oder änderst du ihre Adresse, bekommen alle Inhaber eine Meldung auf der Übersicht und eine E-Mail. Eine neue PIN zum selben Zugang geht immer.
+
 Haben nimmt CAMT, wenn die Bank es für das Konto anbietet, sonst MT940. Manche Banken schicken CAMT immer oder bei einzelnen Abrufen ohne gebuchten Saldo, etwa Vivid Business. Die Umsätze übernimmt Haben trotzdem; einen Kontostand zeigt das Konto dann erst wieder, wenn die Bank einen nennt. Nennt sie nie einen, trag den [Anfangsbestand](bank-von-hand.md#anfangsbestand) ein.
 
 ??? info "Jahr bei MT940"
@@ -104,7 +106,7 @@ Ist die Bank nur nicht erreichbar, bleibt die Verbindung aktiv, und Haben versuc
 
 ### Die FinTS-Adresse der Bank
 
-Die Adresse beginnt mit `https://`. Du findest sie bei deiner Bank unter HBCI oder FinTS mit PIN/TAN. Übernimm auch den Pfad hinter dem Domainnamen. Änderst du die Bankleitzahl eines Treffers, leert Haben die vorgeschlagene Adresse. Änderst du die Bankleitzahl oder Adresse, gib die Zugangsdaten erneut ein.
+Die Adresse beginnt mit `https://` und ist aus dem Internet erreichbar; an Adressen im eigenen Netz schickt OpenBuch nichts. Du findest sie bei deiner Bank unter HBCI oder FinTS mit PIN/TAN. Übernimm auch den Pfad hinter dem Domainnamen. Änderst du die Bankleitzahl eines Treffers, leert Haben die vorgeschlagene Adresse. Änderst du die Bankleitzahl oder Adresse, gib die Zugangsdaten erneut ein.
 
 Die Suche enthält eine Auswahl von Banken. Bei einer deutschen IBAN sucht sie nach den Stellen 5 bis 12. Bei der Bankleitzahl `50050201` kannst du zwischen der Frankfurter Sparkasse und [1822direkt](https://www.1822direkt.de/fileadmin/Home/Dokumente/PDF/Service/Einrichtung_PIN_TAN_in_HBCI.pdf) wählen. Für 1822direkt trägt Haben die FinTS-Bankleitzahl `50050222` ein.
 

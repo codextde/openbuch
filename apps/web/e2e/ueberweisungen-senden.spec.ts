@@ -74,12 +74,20 @@ test("sendet eine Überweisung über FinTS: PIN, Namensabgleich, Freigabe, Antwo
     await schalter.getByRole("checkbox", { name: "Ich betreibe OpenBuch für mein eigenes Unternehmen" }).check();
     await schalter.getByRole("button", { name: "Speichern" }).click();
     await expect(schalter.getByText("Gespeichert.")).toBeVisible();
+    // Jeder Inhaber sieht auf der Übersicht, was sich an Bankzugang und Senden geändert hat, bis er es gelesen hat
+    await gehe(page, "/");
+    await expect(page.getByRole("region", { name: "Bankzugang eingerichtet" })).toContainText("Testbank");
+    const eingeschaltet = page.getByRole("region", { name: "Senden an die Bank eingeschaltet" });
+    await eingeschaltet.getByRole("button", { name: "Senden an die Bank eingeschaltet: gelesen" }).click();
+    await expect(eingeschaltet).toBeHidden();
 
     await gehe(page, "/ueberweisungen");
     await formular.getByRole("checkbox", { name: "Berta, Rechnung 17 überweisen" }).check();
     await formular.getByRole("button", { name: "An die Bank senden …" }).click();
     const dialog = page.getByRole("dialog", { name: "An die Bank senden" });
+    await expect(dialog.getByRole("region", { name: "Empfänger" })).toContainText("DE34 2005 0550 1234 5678 90");
     await dialog.getByRole("button", { name: "Jetzt senden" }).click();
+    await expect(dialog).toContainText(`Sie geht an ${new URL(bank.url).host}`);
     await dialog.getByLabel("PIN", { exact: true }).fill("12345");
     await dialog.getByRole("button", { name: "Weiter" }).click();
     await expect(dialog).toContainText("Berta Handels GmbH");
@@ -109,10 +117,11 @@ test("sendet eine Überweisung über FinTS: PIN, Namensabgleich, Freigabe, Antwo
     await warteAufSeite(page);
     const auftraege = page.getByRole("region", { name: "Aufträge", exact: true });
     await expect(auftraege.locator(".table-row", { hasText: "Berta" })).toContainText("Von der Bank angenommen");
+    await expect(auftraege.locator(".table-row", { hasText: "Berta" })).toContainText("Freigegeben von");
     await auftraege.locator(".table-row", { hasText: "Anna Meier" }).getByRole("button", { name: "Klären …" }).click();
     const klaeren = page.getByRole("dialog", { name: "Hat die Bank ausgeführt?" });
     await klaeren.getByRole("button", { name: "Nicht ausgeführt" }).click();
-    await expect(klaeren).toContainText("Warte mindestens 15 Minuten");
+    await expect(klaeren).toContainText("Rufe zuerst die Umsätze des Kontos bis mindestens");
     await page.keyboard.press("Escape");
     expect(bank.zustand.zahlungen.ausgefuehrt).toHaveLength(2);
     await ohneAxeVerstoesse(page, ["/ueberweisungen/bank", "/ueberweisungen/einstellungen"]);
