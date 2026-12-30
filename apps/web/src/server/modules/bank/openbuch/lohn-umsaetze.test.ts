@@ -28,7 +28,14 @@ describe.skipIf(!testDatabaseUrl)("Umsätze an Mitarbeiter (Postgres)", () => {
       { counterparty_name: "Nordwerk GmbH", purpose: "Miete Oktober", amount: -120_000 },
       // Unter dem früheren Namen überwiesen: zu erkennen nur an der Kennung aus OpenBuch
       { counterparty_name: "J. Früher", purpose: "August", amount: -21_000, end_to_end_id: "LOHN-8" },
-    ].map((zeile, i) => ({ end_to_end_id: null, ...zeile, bank_account_id: konto!.id, import_id: abruf!.id, booking_date: "2026-10-28", dedup_hash: `z-${i}` }));
+    ].map((zeile, i) => ({
+      end_to_end_id: null,
+      ...zeile,
+      bank_account_id: konto!.id,
+      import_id: abruf!.id,
+      booking_date: "2026-10-28",
+      dedup_hash: `z-${i}`,
+    }));
     await t.sql`insert into bank_transactions ${t.sql(zeilen)}`;
     const [datei] = await t.sql`insert into sepa_transfers (bank_account_id, message_id, execution_date, number_of_transactions, control_sum, xml)
       values (${konto!.id}, 'LOHN', '2026-08-31', 1, 21000, '<x/>') returning id`;

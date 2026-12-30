@@ -21,12 +21,17 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: Ereignisse aus den Aktionen (Postgr
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
   const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 1, 2, 3]);
 
-  const gemeldet = async () => (await sql`select type, object_id from webhook_deliveries order by occurred_at, type`).map((r) => [r.type, r.object_id]);
+  // Wie der Zusteller vor jedem Senden: erst das, was Trigger vorgemerkt haben
+  const gemeldet = async () => {
+    await webhooks.aenderungenMelden();
+    return (await sql`select type, object_id from webhook_deliveries order by occurred_at, type`).map((r) => [r.type, r.object_id]);
+  };
 
   beforeAll(async () => {
     sql = await setupTestDb();
     process.env.HABEN_SCHEDULER = "off";
     webhooks = await import("./index.ts");
+    webhooks.setAnstossenForTests(false);
     rechnungen = await import("../rechnungen/index.ts");
     stammdaten = await import("../stammdaten/index.ts");
     belege = await import("../belege/index.ts");
@@ -44,6 +49,7 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: Ereignisse aus den Aktionen (Postgr
       write_offs, allocations, bank_transactions, bank_imports, bank_accounts, cash_entries, journal_lines, journal_entries, document_amounts,
       documents, quote_lines, quotes, quote_number_counters, invoice_lines, invoices, invoice_number_counters, contact_versions, contacts,
       company cascade`;
+    await sql`delete from openbuch_webhook_ereignisse`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, ust_id, bundesland, iban, bic, bank, kontenrahmen)
       values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '198/113/10010', 'DE123456789', 'BY',
               'DE89370400440532013000', 'COBADEFFXXX', 'Commerzbank', 'SKR03')`;
