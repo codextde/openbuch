@@ -201,6 +201,9 @@ export interface LstaAbrechnung {
   soli: Cents;
   kirchensteuer: Cents;
   konfession: Konfession | null;
+  /** Pauschale Lohnsteuer ohne und nach § 37b EStG; ihr Soli und die Kirchensteuer stecken in `soli` und `kirchensteuer` */
+  kz41?: Cents;
+  kz44?: Cents;
 }
 
 /** Ein Betrag getrennt nach dem Kalenderjahr des Bezugs, wie die Felder _Vorjahr, _lfdJahr, _Folgejahr */
@@ -231,7 +234,10 @@ export interface LstaKennzahlen {
   kz42: Jahresteile;
   kz49: Jahresteile;
   kirche: Record<LstaKircheKz, Jahresteile>;
-  /** Verbleiben: Kz 41 + 42 + 44 − 33 − 45; Haben kennt nur Kz 42 */
+  /** Pauschale Lohnsteuer ohne und nach § 37b EStG; fehlen ohne solche Bezüge */
+  kz41?: Cents;
+  kz44?: Cents;
+  /** Verbleiben: Kz 41 + 42 + 44 − 33 − 45; Haben kennt Kz 33 und 45 nicht */
   kz48: Cents;
   /** Gesamtbetrag: Kz 47 + 48 + 49 + Kirchensteuer */
   kz83: Cents;
@@ -290,7 +296,9 @@ export function lstaKennzahlen(input: { zeitraum: LstaZeitraum; bundesland: Bund
     }
   }
   if (probleme.size > 0) return { ok: false, probleme: [...probleme] };
-  const kz48 = summeJahresteile(kz42);
+  const pauschal = (kz: "kz41" | "kz44") => input.abrechnungen.reduce((s, a) => s + (a[kz] ?? 0), 0);
+  const [kz41, kz44] = [pauschal("kz41"), pauschal("kz44")];
+  const kz48 = summeJahresteile(kz42) + kz41 + kz44;
   const kirchensteuer = Object.values(kirche).reduce((s, t) => s + summeJahresteile(t), 0);
   return {
     ok: true,
@@ -298,6 +306,8 @@ export function lstaKennzahlen(input: { zeitraum: LstaZeitraum; bundesland: Bund
       kz42,
       kz49,
       kirche,
+      ...(kz41 > 0 ? { kz41 } : {}),
+      ...(kz44 > 0 ? { kz44 } : {}),
       kz48,
       kz83: kz48 + summeJahresteile(kz49) + kirchensteuer,
       kz86: new Set(input.abrechnungen.map((a) => a.mitarbeiter)).size,
@@ -313,6 +323,8 @@ export function lstaKennzahlenGleich(a: LstaKennzahlen, b: LstaKennzahlen): bool
     teile(a.kz42, b.kz42) &&
     teile(a.kz49, b.kz49) &&
     (["kz61", "kz62", "kz63"] as const).every((kz) => teile(a.kirche[kz], b.kirche[kz])) &&
+    (a.kz41 ?? 0) === (b.kz41 ?? 0) &&
+    (a.kz44 ?? 0) === (b.kz44 ?? 0) &&
     a.kz48 === b.kz48 &&
     a.kz83 === b.kz83 &&
     a.kz86 === b.kz86

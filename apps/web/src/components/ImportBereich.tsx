@@ -19,6 +19,7 @@ const ARTEN = [
   { value: "kontakte", label: "Kontakte" },
   { value: "artikel", label: "Artikel" },
   { value: "anlagen", label: "Anlagen" },
+  { value: "mitarbeiter", label: "Mitarbeiter" },
 ] as const;
 
 type Art = (typeof ARTEN)[number]["value"];

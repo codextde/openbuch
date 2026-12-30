@@ -50,6 +50,7 @@ const erika = (jahr: number): Daten["mitarbeiter"][number] => ({
   ausdruck: "entwurf",
   verlauf: [],
   unklar: null,
+  vortrag: null,
 });
 /** Wie `lstbUebersicht` und `getLstb`: ob ERiC das Jahr kann, sagt `lstbOhneSchnittstelle` */
 const jahr = (year: number): Partial<Daten> => ({

@@ -271,7 +271,6 @@ describe("nicht unterstützte und ungültige Eingaben", () => {
     ["kurzfristig", { kurzfristig: true }, "kurzfristige Beschäftigung"],
     ["auszubildend", { auszubildend: true }, "Auszubildende"],
     ["privathaushalt", { privathaushalt: true }, "Minijob im Privathaushalt"],
-    ["svTage", { svTage: 15 }, "Teilmonat"],
   ] as const)("lehnt %s ab, statt zu rechnen", (_, zusatz, text) => {
     expect(sozialversicherung(2026, { ...ANGESTELLT, ...zusatz })).toEqual({
       ok: false,
@@ -291,7 +290,7 @@ describe("nicht unterstützte und ungültige Eingaben", () => {
     ["negative Umlage", { umlagen: { u1: null, u2: -1 } }, "Die Umlagesätze müssen ganze, nicht negative Sätze in Basispunkten sein."],
     ["Zuschlag trotz Kind", { pflege: { kinderlosenzuschlag: true, kinderUnter25: 1 } }, "Mit Kindern fällt kein Zuschlag für Kinderlose an."],
     ["halbe Kinder", { pflege: { kinderlosenzuschlag: false, kinderUnter25: 1.5 } }, "Die Zahl der Kinder unter 25 muss eine ganze, nicht negative Zahl sein."],
-    ["31 SV-Tage", { svTage: 31 }, "Die SV-Tage müssen eine ganze Zahl von 1 bis 30 sein."],
+    ["31 SV-Tage", { svTage: 31 }, "Die SV-Tage müssen eine ganze Zahl von 0 bis 30 sein."],
   ])("lehnt %s ab", (_, zusatz, meldung) => {
     expect(sozialversicherung(2026, { ...ANGESTELLT, ...(zusatz as Partial<SvBeschaeftigt>) })).toEqual({ ok: false, grund: "ungueltig", meldung });
   });

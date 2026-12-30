@@ -159,8 +159,8 @@ describe.skipIf(!testDatabaseUrl)("MCP: Lohn (Postgres, #1517)", () => {
 
   it("Stand der Abrechnung in jedem Schritt wie auf der Seite", async () => {
     await modul.saveEmployee(actor, null, GGF);
-    // Eintritt mitten im Monat: Haben rechnet keinen Teilmonat
-    await modul.saveEmployee(actor, null, { ...MINIJOB, eintritt: "2026-10-15" });
+    // Über der Minijob-Grenze rechnet Haben nicht
+    await modul.saveEmployee(actor, null, { ...MINIJOB, monatsgehalt: 700_00, eintritt: "2026-10-01" });
     expect(await staende()).toEqual({ "Erika Muster": "offen", "Mia Aushilfe": "nicht_abrechenbar" });
     expect(await staende("2026-09")).toEqual({ "Erika Muster": "offen" });
 
@@ -248,7 +248,7 @@ describe.skipIf(!testDatabaseUrl)("MCP: Lohn (Postgres, #1517)", () => {
   });
 
   it("die Anmeldungen hängen nicht davon ab, welche Mitarbeiter auf der Seite stehen", async () => {
-    await modul.saveEmployee(actor, null, { ...GGF, eintritt: "2026-10-15" });
+    await modul.saveEmployee(actor, null, { ...GGF, statusfeststellung: "versicherungspflichtig" });
     await modul.saveEmployee(actor, null, ZWEITER_GGF);
     await entwuerfe(2026, 10, "2026-11-05");
     // Auf der ersten Seite steht nur, wer keine Abrechnung hat

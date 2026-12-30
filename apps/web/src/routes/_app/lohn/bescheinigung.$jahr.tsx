@@ -1,5 +1,5 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
-import { formatEuro, KONFESSIONEN, type LstbWerte, kalenderjahr } from "@haben/core";
+import { formatEuro, KONFESSIONEN, type LstbWerte, kalenderjahr, monatsname } from "@haben/core";
 import { Link, createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type FormEvent } from "react";
@@ -136,6 +136,13 @@ function MitarbeiterKarte({ data, m }: { data: Data; m: Mitarbeiter }) {
         </div>
       )}
       {werte && <Werte werte={werte} name={m.name} />}
+      {werte && m.vortrag && (
+        <p className="small muted" style={{ margin: 0 }}>
+          {m.vortrag.bescheinigung === "gemeinsam"
+            ? `Mit den Werten aus dem bisherigen Programm bis ${monatsname(data.year, m.vortrag.bisMonat)}.`
+            : `Ohne die Monate bis ${monatsname(data.year, m.vortrag.bisMonat)}: Dafür gibt es die Bescheinigung des bisherigen Programms.`}
+        </p>
+      )}
       {m.ausdruck && (m.ausdruck === "uebermittelt" || data.firmenfehler.length === 0) && (
         <p style={{ margin: 0 }}>
           <a href={`/api/lohn/bescheinigung/${m.id}/${data.year}`}>
@@ -168,6 +175,9 @@ function Werte({ werte: w, name }: { werte: LstbWerte; name: string }) {
     ["4. Lohnsteuer", formatEuro(w.lohnsteuer)],
     ["5. Solidaritätszuschlag", formatEuro(w.soli)],
     ["6. Kirchensteuer des Arbeitnehmers", formatEuro(w.kirchensteuer)],
+    ...(w.mehrjaehrig
+      ? [["19. Entschädigungen und Arbeitslohn für mehrere Jahre, in 3. enthalten", formatEuro(w.mehrjaehrig)] satisfies [string, string]]
+      : []),
     ["22. a) Arbeitgeberanteil Rentenversicherung", formatEuro(w.rvArbeitgeber)],
     ["23. a) Arbeitnehmeranteil Rentenversicherung", formatEuro(w.rvArbeitnehmer)],
     ["25. Krankenversicherung (Arbeitnehmer)", formatEuro(w.kvArbeitnehmer)],

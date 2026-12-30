@@ -1,8 +1,9 @@
 import { addDays } from "../holidays.ts";
+import { endeDesFortbestands } from "../lohnabrechnung/fehlzeiten.ts";
 import { monthOfDate, monthsBetween } from "../period.ts";
 import { einzugsstelle, gerechneteBeitragsgruppen, gerechnetePersonengruppe } from "./beitragsnachweis.ts";
-import type { MeldungenEingabe } from "./meldungen.ts";
-import type { SvPerson } from "./typen.ts";
+import type { MeldungenEingabe } from "./abschnitte.ts";
+import type { SvAnlass, SvPerson } from "./typen.ts";
 
 /* Meldezeiträume einer Beschäftigung: Wechselt Einzugsstelle, Beitrags- oder Personengruppe, endet einer (§ 12 Abs. 1 DEÜV). */
 
@@ -48,8 +49,37 @@ export interface Zeitraum {
   von: string;
   bis: string | null;
   beginn: Wechsel | null;
-  ende: Wechsel | null;
+  /** 4: länger als einen Monat unbezahlt frei (§ 7 Abs. 3 Satz 1 SGB IV), 6: ein anderes Programm rechnet weiter ab */
+  ende: Wechsel | "4" | "6" | null;
+  /** Neuer Beginn nach einer Abmeldung, ohne dass sich ein Merkmal geändert hat */
+  fortsetzung?: "4" | "6";
 }
+
+interface Schnitt {
+  letzter: string;
+  weiter: string | null;
+  art: "4" | "6";
+}
+
+function schnitte(anlaesse: readonly SvAnlass[]): Schnitt[] {
+  return anlaesse.flatMap((a): Schnitt[] => {
+    if (a.art === "systemwechsel") return [{ letzter: addDays(a.von, -1), weiter: a.von, art: "6" }];
+    const letzter = a.art === "unbezahlt" ? endeDesFortbestands(a.von, a.bis) : null;
+    return letzter ? [{ letzter, weiter: a.bis && addDays(a.bis, 1), art: "4" }] : [];
+  });
+}
+
+/** Teilt die Zeiträume dort, wo die Beschäftigung ohne geändertes Merkmal ab- und wieder angemeldet wird */
+const geschnitten = (liste: Zeitraum[], anlaesse: readonly SvAnlass[]): Zeitraum[] =>
+  schnitte(anlaesse).reduce(
+    (stand, { letzter, weiter, art }) =>
+      stand.flatMap((z) => {
+        if (letzter < z.von || (z.bis !== null && letzter >= z.bis)) return [z];
+        const rest: Zeitraum[] = weiter && (z.bis === null || weiter <= z.bis) ? [{ ...z, von: weiter, beginn: "3", fortsetzung: art }] : [];
+        return [{ ...z, bis: letzter, ende: art }, ...rest];
+      }),
+    liste,
+  );
 
 /** Beschäftigung bis zum Tag `horizont`, geteilt nach § 12 Abs. 1 DEÜV; ohne Zeiten als Gesellschafter-Geschäftsführer */
 export function zeitraeume(e: MeldungenEingabe, horizont: string): Zeitraum[] {
@@ -62,9 +92,12 @@ export function zeitraeume(e: MeldungenEingabe, horizont: string): Zeitraum[] {
   }
   const versichert = (i: number) => abschnitte[i] !== undefined && abschnitte[i].person.lohn.art !== "ggf";
   const zwischen = (i: number) => (versichert(i) && versichert(i + 1) ? wechsel(abschnitte[i]!.person, abschnitte[i + 1]!.person) : null);
-  return abschnitte
-    .map((a, i) => ({ von: a.von, bis: abschnitte[i + 1] ? addDays(abschnitte[i + 1]!.von, -1) : austritt, beginn: zwischen(i - 1), ende: zwischen(i) }))
+  const liste = abschnitte
+    .map(
+      (a, i): Zeitraum => ({ von: a.von, bis: abschnitte[i + 1] ? addDays(abschnitte[i + 1]!.von, -1) : austritt, beginn: zwischen(i - 1), ende: zwischen(i) }),
+    )
     .filter((_, i) => versichert(i));
+  return geschnitten(liste, e.anlaesse ?? []);
 }
 
 /** Monate von `von` bis `bis` (JJJJ-MM-TT), je als [jahr, monat] */
