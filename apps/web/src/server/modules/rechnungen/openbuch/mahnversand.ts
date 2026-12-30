@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "../../../db/index.ts";
+import { dunningWithdrawals } from "../../../db/openbuch/mahnen.ts";
 import { MAYBE_ACCEPTED } from "../../mail/index.ts";
 
 /* Was laut Protokoll aus dem Versand einer Mahnung wurde: gesendet, gescheitert oder ungewiss */
@@ -41,6 +42,16 @@ export async function versandStand(dunningIds: readonly string[]): Promise<Map<s
  * Vom Mahnlauf erstellt und sicher nie hinausgegangen: Jeder Versuch scheiterte. So eine Mahnung kennt der Kunde nicht, sie zählt für
  * keine Stufe. Ohne Eintrag im Protokoll wurde der Versand unterbrochen, dann ist es ungewiss.
  */
-export const nieGesendet = sql<boolean>`(dunnings.prepared
+const nieGesendet = sql<boolean>`(dunnings.prepared
   and exists (select 1 from mail_log where mail_log.dunning_id = dunnings.id and mail_log.kind = 'mahnung')
   and not exists (select 1 from mail_log where mail_log.dunning_id = dunnings.id and mail_log.kind = 'mahnung' and (mail_log.ok or ${ungewiss})))`;
+
+/** Was OpenBuch an jeder Mahnung ergänzt; `nieGesendet`: vom Mahnlauf erstellt, aber sicher nicht hinausgegangen */
+export interface Mahnzusatz {
+  withdrawnAt: Date | null;
+  withdrawnReason: string | null;
+  nieGesendet: boolean;
+}
+/** Dazu gehört ein leftJoin auf dunningWithdrawals */
+export const mahnzusatz = { withdrawnAt: dunningWithdrawals.createdAt, withdrawnReason: dunningWithdrawals.reason, nieGesendet };
+export const NEUE_MAHNUNG: Mahnzusatz = { withdrawnAt: null, withdrawnReason: null, nieGesendet: false };

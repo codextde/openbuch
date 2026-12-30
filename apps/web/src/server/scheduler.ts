@@ -394,8 +394,7 @@ export function startScheduler(): void {
   state.__habenScheduler = true;
   setTimeout(() => void runScheduledJobs(), 30_000).unref();
   setInterval(() => void runScheduledJobs(), HOUR).unref();
-  everyMinute(SCHEDULED_MAILS);
-  for (const job of openbuchMinutenjobs({ sicherheitshinweise })) everyMinute(job);
+  for (const job of [SCHEDULED_MAILS, ...openbuchMinutenjobs({ sicherheitshinweise })]) everyMinute(job);
   // Webhooks in eigenem Takt (15 Sekunden), damit ein langsamer Empfänger die Buchhaltungsjobs nicht aufhält
   zustellerStarten(() => Promise.all([bezahltMelden(), zahlungMelden(), belegBezahltMelden(), onlineZahlungenAufraeumen()]));
 }

@@ -40,7 +40,7 @@ import { importedDunnings } from "./mahnung-altbestand.ts";
 import { mahnTexte } from "./mahnung-texte.ts";
 import { faelligeForderung, type Forderung, mitRaten, planAus } from "./ratenzahlung.ts";
 import { gestaltungFuerEditor, loadCompany, loadLetterhead, markenprofilFuerBeleg, withCustomLayout } from "../stammdaten/index.ts";
-import { nieGesendet } from "./openbuch/mahnversand.ts";
+import { type Mahnzusatz, mahnzusatz, NEUE_MAHNUNG } from "./openbuch/mahnversand.ts";
 import { generatedPdf, storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
 
 export class DunningError extends UserError {}
@@ -50,12 +50,7 @@ const FACTORING_DUNNING_PROBLEM = "Für abgetretene Forderungen erstellt Haben k
 /** Summe oder Kunde sind nicht mehr die bestätigten, etwa nach einer Teilzahlung; das Formular fragt dann mit den neuen erneut nach */
 export class DunningChangedError extends DunningError {}
 
-export type Dunning = Omit<typeof schema.dunnings.$inferSelect, "pdf"> & {
-  withdrawnAt: Date | null;
-  withdrawnReason: string | null;
-  /** Vom Mahnlauf erstellt, aber nie hinausgegangen (openbuch/mahnversand.ts) */
-  nieGesendet: boolean;
-};
+export type Dunning = Omit<typeof schema.dunnings.$inferSelect, "pdf"> & Mahnzusatz;
 
 const dunningColumns = {
   id: schema.dunnings.id,
@@ -81,12 +76,7 @@ const dunningColumns = {
 export async function dunningsFor(invoiceIds: string[], q: Db | Tx = db): Promise<Dunning[]> {
   if (invoiceIds.length === 0) return [];
   return q
-    .select({
-      ...dunningColumns,
-      withdrawnAt: dunningWithdrawals.createdAt,
-      withdrawnReason: dunningWithdrawals.reason,
-      nieGesendet,
-    })
+    .select({ ...dunningColumns, ...mahnzusatz })
     .from(schema.dunnings)
     .leftJoin(dunningWithdrawals, eq(dunningWithdrawals.id, schema.dunnings.id))
     .where(inArray(schema.dunnings.invoiceId, invoiceIds))
@@ -292,6 +282,7 @@ async function dunningDocument(
   const { hoechste, before } = letzteStufe(listed, await dunningsFor([invoice.id], q), await importedDunnings([invoice.id], q));
   // Unter der nächsten Stufe liegt nur etwas, wenn schon gemahnt ist: Dann gibt es den Grund
   if (input.level < nextLevel(hoechste, before)) throw new DunningError(earlierLevelReason(hoechste, before, invoice.documentType)!);
+  const { fee, flatFee } = input;
   const werte = { ansprechpartner: invoice.buyer.ansprechpartner?.name ?? "", kundennummer: invoice.buyer.kundennummer ?? "" };
   const intro = mahnText(input.intro, werte);
   if (!preview && !intro.trim()) throw new DunningError("Trag eine Einleitung ein.");
@@ -314,14 +305,7 @@ async function dunningDocument(
     ...(forderung.raten ? { raten: forderung.raten } : {}),
     payments: await invoicePaymentList(invoice.id, q),
     amounts: mahnbetraegeMitSaetzen(
-      {
-        open: forderung.betrag,
-        dueDate: input.verzugSeit ?? forderung.seit,
-        ...(forderung.raten ? { raten: forderung.raten } : {}),
-        date: today,
-        fee: input.fee,
-        flatFee: input.flatFee,
-      },
+      { open: forderung.betrag, dueDate: input.verzugSeit ?? forderung.seit, ...(forderung.raten && { raten: forderung.raten }), date: today, fee, flatFee },
       input.zinssaetze ?? (input.interest ? [{ ab: today, satz: company.dunning.baseRate! + DEFAULT_INTEREST_MARKUP[input.interest] }] : []),
     ),
     ...zahlungslinkAus(company),
@@ -386,7 +370,7 @@ export async function insertDunning(
       prepared,
     })
     .returning(dunningColumns);
-  return { ...created!, withdrawnAt: null, withdrawnReason: null, nieGesendet: false };
+  return { ...created!, ...NEUE_MAHNUNG };
 }
 
 /** Erstellt die Mahnung mit PDF zum heutigen Stand; weichen Summe oder Kundenname von `confirmed` ab, speichert sie nichts */

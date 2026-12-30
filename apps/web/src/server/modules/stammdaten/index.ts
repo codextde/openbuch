@@ -395,7 +395,6 @@ export { bedingungFuerKunden, setzeStandardbedingung, speichereZahlungsbedingung
 export { firmenPreisart, setzeFirmenPreisart } from "./zahlungsbedingungen.ts";
 export { articlesByIds, contactsByIds } from "./openbuch/listenseite.ts";
 export { alleKontaktVorgaben, kontaktVorgaben, kontaktVorgabenSchema, setzeKontaktVorgaben, speichereKontaktVorgaben } from "./zahlungsbedingungen.ts";
-export { firmenMahnplan, kundenMahnplaene, kundenMahnplan, setzeFirmenMahnplan, setzeKundenMahnplan } from "./mahnplan.ts";
-export { speichereFirmenMahnplan, speichereKundenMahnplan } from "./mahnplan.ts";
+export * from "./mahnplan.ts";
 export { lieferantennameLernen, lieferantennameVergessen, lieferantSuchen } from "./lieferant-suchen.ts";
 export { keineFremdeIban, zahlungsdatenNurVomInhaber } from "./zahlungsdaten.ts";

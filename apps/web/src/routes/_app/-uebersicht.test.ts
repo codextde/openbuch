@@ -53,7 +53,7 @@ function fixture() {
     period: { year: 2026, month: 10 },
     previousMonth: { year: 2026, month: 10 },
     zahlungshinweise: { skonto: [], abbuchungen: [] },
-    sicherheit: [],
+    sicherheit: { meldungen: [], nichtZugestellt: [] },
     computedKz83: 0,
     transit: 0,
     vatPaid: 0,
@@ -180,6 +180,18 @@ describe("Übersicht: relevante Voranmeldungshinweise (#691)", () => {
     expect(html).not.toContain("Voranmeldung Oktober 2026 senden");
     expect(html).not.toMatch(/Voranmeldung (über)?fällig/);
   });
+});
+
+it("Übersicht: Sicherheitshinweise, die per E-Mail nicht ankamen, stehen oben", () => {
+  state.data = {
+    ...fixture(),
+    sicherheit: { meldungen: [], nichtZugestellt: [{ id: 1, betreff: "Passwort geändert", satz: "Dein Passwort wurde geändert." }] },
+  };
+  const html = render();
+  expect(html).toContain("Ein Sicherheitshinweis ließ sich nicht per E-Mail zustellen.");
+  expect(html).toContain("Passwort geändert: Dein Passwort wurde geändert.");
+  state.data = fixture();
+  expect(render()).not.toContain("Sicherheitshinweis");
 });
 
 describe("Übersicht: ausgeblendete Bereiche", () => {

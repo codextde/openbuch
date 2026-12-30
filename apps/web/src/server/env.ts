@@ -40,8 +40,7 @@ const pflicht = (name: string, compose?: string) => ({
 });
 
 const apiAdresseOderLeer = z.union([z.literal(""), z.string().url()]).optional();
-// Andere Anbieteradressen für nachgebaute Dienste in Tests.
-const testAdresse = z.string().url().optional().meta({ intern: true });
+const testAdresse = z.string().url().optional().meta({ intern: true }); // Andere Anbieteradressen für nachgebaute Dienste in Tests
 const testAdresseOderLeer = apiAdresseOderLeer.meta({ intern: true });
 const leseHinweis = z.string().trim().max(500).optional();
 const schalter = z
