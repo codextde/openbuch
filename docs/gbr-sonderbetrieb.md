@@ -1,6 +1,6 @@
 ---
 title: "Sonderbetrieb der GbR"
-description: "Sondervergütungen, Sonderbetriebseinnahmen und -ausgaben je Gesellschafter einer GbR in der Feststellung erfassen; was Haben dabei nicht abbildet, etwa Vorabgewinne."
+description: "Sondervergütungen, Sonderbetriebseinnahmen und -ausgaben je Gesellschafter einer GbR in der Feststellung erfassen; wo Vorabgewinne hingehören."
 ---
 
 # Sonderbetrieb der GbR
@@ -43,8 +43,8 @@ Die vier Spalten für Vergütungen, Einnahmen, Ausgaben und Gesamtanteil bleiben
 
 ## Vorabgewinn
 
-Haben verteilt den Gewinn mit einem gemeinsamen [Schlüssel](gbr-kapitalkonten.md#feststellung-für-die-gbr) und bildet Vorabgewinne nicht ab.
+Ein Vorabgewinn mindert den Gewinn der Gesellschaft nicht, er wird nur zuerst verteilt. Trag ihn unter **Gesellschafter**, **Gewinnverteilung** als festen Betrag ein ([Gewinn verteilen](personengesellschaft-gewinn.md)); die Feststellung rechnet ihn dann ein.
 
-Eine Tätigkeitsvergütung, die als Entnahme ausgezahlt wird, kann ein Vorabgewinn sein; dann erfasst du sie hier nicht und passt die Feststellung außerhalb von Haben an. Ob es einer ist, klärst du mit deiner Steuerberatung.
+Eine Tätigkeitsvergütung, die als Entnahme ausgezahlt wird, kann ein Vorabgewinn sein; dann erfasst du sie hier nicht. Ob es einer ist, klärst du mit deiner Steuerberatung.
 
 Für den Anteil am Gewerbesteuer-Messbetrag gilt der allgemeine Gewinnverteilungsschlüssel. Vorabgewinne bleiben dabei außen vor ([§ 35 Abs. 2 Satz 2 EStG](https://www.gesetze-im-internet.de/estg/__35.html)).

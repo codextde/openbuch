@@ -14,7 +14,7 @@ vi.mock("../../../server/functions/gbr.ts", () => ({
   getGbrBelegeFn: vi.fn(),
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => async () => ({}) }));
-vi.mock("@tanstack/react-router", () => ({ useRouter: () => ({ invalidate: async () => {} }) }));
+vi.mock("@tanstack/react-router", () => ({ Link: "a", useRouter: () => ({ invalidate: async () => {} }) }));
 
 /* Ohne Schlüssel kündigt die Seite gleiche Teile nur an, wenn der Vermerk der Anlage EÜR sie noch festschreiben wird (#639) */
 

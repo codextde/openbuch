@@ -111,7 +111,7 @@ Den Rundgang in Bildern gibt die [Startseite](index.md). Hier der Einstieg je Be
 
     GmbH und UG mit Bilanz, E-Bilanz und Abschluss; GbR mit Feststellung, Kapitalkonten, Sonderbetrieb und Gewerbesteuer.
 
-    [GbR](gbr-kapitalkonten.md) · [Sonderbetrieb der GbR](gbr-sonderbetrieb.md) · [Gewerbesteuer der GbR](gbr-gewerbesteuer.md) · [Abschluss für GmbH und UG](gmbh-abschluss.md)
+    [GbR](gbr-kapitalkonten.md) · [Sonderbetrieb der GbR](gbr-sonderbetrieb.md) · [Gewerbesteuer der GbR](gbr-gewerbesteuer.md) · [OHG, KG, GmbH & Co. KG, PartG](personengesellschaft.md) · [Genossenschaft](genossenschaft.md) · [Abschluss für GmbH und UG](gmbh-abschluss.md)
 
 - :material-book-open-variant:{ .lg .middle } **[Buchhaltung und GoBD](buchhaltung.md)**
 

@@ -250,11 +250,11 @@ test("GbR einrichten, Schlüssel speichern und eine Einlage in der Feststellung 
   await mitBelegForm.getByLabel("Datum").fill(currentDay());
   await mitBelegForm.getByLabel("Betrag").fill("50,00");
   await mitBelegForm.getByLabel("Text").fill("Einkauf für die GbR");
-  await mitBelegForm.getByLabel("Beleg der GbR (freiwillig)").fill("Bürobedarf");
+  await mitBelegForm.getByLabel("Beleg der Gesellschaft (freiwillig)").fill("Bürobedarf");
   await page.getByRole("option", { name: /Bürobedarf Muster/ }).click();
   // Eine abgebrochene Suche im Blatt lässt die Auswahl samt Beleg-ID bestehen.
   await page.setViewportSize({ width: 390, height: 812 });
-  const belegfeld = mitBelegForm.getByLabel("Beleg der GbR (freiwillig)");
+  const belegfeld = mitBelegForm.getByLabel("Beleg der Gesellschaft (freiwillig)");
   await belegfeld.click();
   const suche = page.getByRole("dialog").getByRole("combobox");
   await suche.fill("Andere Rechnung");

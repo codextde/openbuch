@@ -2,7 +2,7 @@ import { type Beschaeftigungsart, type Bestandteil, JAHRESAUSGLEICH, nachDemNett
 import { istStundenlohn, istZuschlag, VERRECHNUNG } from "./lohnarten.ts";
 import type { Cents } from "./money.ts";
 import type { Kontenrahmen, PostingLine } from "./posting.ts";
-import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
+import { isGmbhOderUg, type Rechtsform } from "./rechtsform.ts";
 
 /*
  * Buchung einer festgeschriebenen Lohnabrechnung (docs/lohn-buchung.md): Aufwand brutto und Aufwand des Arbeitgebers
@@ -146,7 +146,7 @@ function nichtBuchbar(a: LohnBuchungsAbrechnung, rechtsform: Rechtsform): string
   if (a.brutto - a.lohnsteuer - a.soli - a.kirchensteuer - a.svArbeitnehmer !== a.netto)
     return "Brutto, Abzüge und Netto der Abrechnung passen nicht zusammen.";
   if (a.pauschsteuer > a.svArbeitgeber || (a.pauschsteuer > 0 && a.art !== "minijob")) return "Eine Pauschsteuer gibt es nur im Minijob.";
-  if (a.art === "ggf" && !isKapitalgesellschaft(rechtsform)) {
+  if (a.art === "ggf" && !isGmbhOderUg(rechtsform)) {
     return "Einen Gesellschafter-Geschäftsführer gibt es nur in GmbH und UG; im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme.";
   }
   // Der Zuschuss nach § 257 SGB V und § 61 SGB XI ist gesetzlicher Sozialaufwand und geht mit dem Netto an den Beschäftigten

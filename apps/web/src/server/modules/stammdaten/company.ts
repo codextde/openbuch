@@ -31,6 +31,7 @@ import { UserError } from "../../errors.ts";
 import { joinWithAnd, COMPANY_FIELD_LABEL, type CompanyField } from "../../../lib/company-fields.ts";
 import { belegtexteSchema, satzSchema } from "./belegtexte.ts";
 import { firmenkennungen } from "./firmenkennungen.ts";
+import { registerangaben, wirtschaftsjahrPasst } from "./openbuch/registerangaben.ts";
 
 /**
  * Anteil in Prozent mit höchstens zwei Nachkommastellen (#2623): Haben nimmt zwei Stellen an und rundet nicht selbst — die
@@ -106,6 +107,7 @@ export const companySchema = z
     /** GmbH und UG: Pflichtangaben auf Geschäftsbriefen (§ 35a Abs. 1 GmbHG); Geschäftsführer einer je Zeile */
     geschaeftsfuehrer: z.string().trim().max(1000).default(""),
     aufsichtsratVorsitz: z.string().trim().max(200).default(""),
+    ...registerangaben,
     paymentTermDays: z.number().int().min(0).max(120),
     /** Vorgabe für das Skonto neuer Rechnungen; fehlt = unverändert */
     skonto: z.optional(skontoStufenSchema),
@@ -130,7 +132,7 @@ export const companySchema = z
       .nullable()
       .optional(),
     /**
-     * Erster Monat des Wirtschaftsjahres (#2881), nur GmbH und UG (§ 4a Abs. 1 Satz 2 Nr. 2 EStG, § 7 Abs. 4 KStG); fehlt =
+     * Erster Monat des Wirtschaftsjahres (#2881), nur mit Registereintrag (§ 4a Abs. 1 Satz 2 Nr. 2 EStG, § 7 Abs. 4 KStG); fehlt =
      * unverändert. Nach der ersten Buchung fest (settings-guard.ts, drizzle/0491).
      */
     wirtschaftsjahrBeginn: z.number().int().min(1).max(12).optional(),
@@ -153,10 +155,7 @@ export const companySchema = z
     message: "Privatanteile gibt es nur im Einzelunternehmen",
     path: ["privateShares"],
   })
-  .refine((c) => (c.wirtschaftsjahrBeginn ?? 1) === 1 || isKapitalgesellschaft(c.rechtsform), {
-    message: "Ein abweichendes Wirtschaftsjahr gibt es in Haben nur für GmbH und UG",
-    path: ["wirtschaftsjahrBeginn"],
-  })
+  .refine(...wirtschaftsjahrPasst)
   // Eine halbe Postanschrift stünde auf jeder Rechnung falsch: ganz oder gar nicht (CHECK company_postanschrift_ganz)
   .refine((c) => new Set([c.postanschriftStrasse, c.postanschriftPlz, c.postanschriftOrt].map(Boolean)).size === 1, {
     message: "Abweichende Postanschrift: Straße, PLZ und Ort angeben oder alle drei leer lassen",

@@ -1,4 +1,13 @@
-import { bwaZeitraumText, kalenderjahr, kontenklasse, wirtschaftsjahr, wirtschaftsjahrZu, type Kontenrahmen, type Zeitraum } from "@haben/core";
+import {
+  isPersonengesellschaft,
+  bwaZeitraumText,
+  kalenderjahr,
+  kontenklasse,
+  wirtschaftsjahr,
+  wirtschaftsjahrZu,
+  type Kontenrahmen,
+  type Zeitraum,
+} from "@haben/core";
 import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import type { Sicht } from "../../rechte/sicht.ts";
@@ -210,7 +219,7 @@ async function* dateienDerPruefung(z: Zeitraum, optionen: PruefungOptionen, sich
     content: encoder.encode(liesmich(z, company.name, optionen, { anlagen, kasse, salden: einWirtschaftsjahr, sicht })),
     compress: true,
   };
-  yield await journalFile(z, company.rechtsform === "gbr", sicht);
+  yield await journalFile(z, isPersonengesellschaft(company.rechtsform), sicht);
   if (einWirtschaftsjahr) yield await salden(z);
   yield await kontenplan(z);
   yield* await geschaeftspartner(z);

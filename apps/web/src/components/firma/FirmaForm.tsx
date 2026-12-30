@@ -6,6 +6,7 @@ import {
   formatHundredths,
   ibanProblem,
   isKapitalgesellschaft,
+  PFLICHTANGABEN,
   type Rechtsform,
 } from "@haben/core";
 import { getRouteApi, useRouter } from "@tanstack/react-router";
@@ -92,7 +93,7 @@ export function CompanyForm() {
 
   // Wer zur GmbH oder UG wechselt, hat die Pflichtangaben noch nicht eingetragen: Das Handelsregister steht dann offen
   function wechseln(neu: Rechtsform) {
-    if ((isKapitalgesellschaft(neu) || neu === "ek") && neu !== rechtsform) aufklappen(["company-register"]);
+    if (PFLICHTANGABEN[neu] && neu !== rechtsform) aufklappen(["company-register"]);
     setRechtsform(neu);
   }
 
@@ -118,13 +119,13 @@ export function CompanyForm() {
         <ElsterLuecken missingFields={missingFields} taxNumberIssue={taxNumberIssue} />
       </div>
 
-      <Unternehmen company={company} eingetragen={rechtsform === "ek"} email={email} onEmail={setEmail} error={error} elsterLeer={elster.leer} />
+      <Unternehmen company={company} rechtsform={rechtsform} email={email} onEmail={setEmail} error={error} elsterLeer={elster.leer} />
 
       <Anschrift company={company} {...steuer.anschrift} elsterLeer={elster.leer} />
       <Postanschrift company={company} werte={postanschrift} onWerte={setPostanschrift} error={error} {...abschnitt("company-postanschrift")} />
 
-      {(gesellschaft || rechtsform === "ek") && (
-        <Handelsregister company={company} einzelkaufmann={rechtsform === "ek"} letterIssues={letterIssues} {...abschnitt("company-register")} />
+      {PFLICHTANGABEN[rechtsform] && (
+        <Handelsregister company={company} rechtsform={rechtsform} letterIssues={letterIssues} {...abschnitt("company-register")} />
       )}
 
       <Steuern

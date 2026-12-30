@@ -6,7 +6,7 @@ import { type Sicht, VOLLE_SICHT } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
 import { chainHead, datevBackup } from "../auswertungen/index.ts";
 import { refreshOwnAccountNames } from "../eigene-konten/index.ts";
-import { abgegebeneFeststellung, euerYear, gbrReport, mitGewerbesteuer } from "../jahreserklaerung/index.ts";
+import { abgegebeneFeststellung, gbrReport, gesamthandsgewinn, mitGewerbesteuer } from "../jahreserklaerung/index.ts";
 import { procedureMarkdown } from "../verfahrensdoku/index.ts";
 import { mitIndexXml } from "./beschreibung.ts";
 import { csv } from "./csv.ts";
@@ -34,7 +34,7 @@ import { externalImportArchive } from "./external-import-archive.ts";
 import { dunningFiles } from "./mahnungen-export.ts";
 import { VERSIONEN_HEADER, versionenFuerArchiv } from "./versionen.ts";
 import { vatReportFiles } from "./voranmeldungen-export.ts";
-import { kalenderjahr } from "@haben/core";
+import { isPersonengesellschaft, kalenderjahr } from "@haben/core";
 
 /**
  * Jahresarchiv als ZIP: alle Rechnungen, Belege, Buchungen, Bankumsätze, Voranmeldungen,
@@ -128,7 +128,7 @@ async function* yearFiles(year: number, now: Date, problems: string[], sicht: Si
   yield* orderConfirmationFiles(year, problems);
   yield* deliveryNoteFiles(year, problems);
   const documentPaths = yield* documentFiles(year, company, problems, invoiceNumbers);
-  yield* bookingFiles(year, company?.rechtsform === "gbr", problems, today(now), sicht);
+  yield* bookingFiles(year, company !== undefined && isPersonengesellschaft(company.rechtsform), problems, today(now), sicht);
   yield* dateienDerBuchungen(year, problems);
   yield* tripLogFiles(year, problems, today(now));
   const tripLogPostings = await tripLogPostingsFile(year);
@@ -138,8 +138,8 @@ async function* yearFiles(year: number, now: Date, problems: string[], sicht: Si
   yield* gewstNachweis(year);
   // GbR: Gewinnanteile, Einlagen und Entnahmen je Gesellschafter für die Feststellung (#639), nach dem Vermerk der
   // Anlage EÜR so, wie sie abgegeben wurde
-  if (company?.rechtsform === "gbr") {
-    const report = (await abgegebeneFeststellung(year))?.feststellung ?? (await mitGewerbesteuer(await gbrReport(year, (await euerYear(year)).gewinn)));
+  if (company !== undefined && isPersonengesellschaft(company.rechtsform)) {
+    const report = (await abgegebeneFeststellung(year))?.feststellung ?? (await mitGewerbesteuer(await gbrReport(year, await gesamthandsgewinn(year))));
     const gewst = await gewerbesteuerArchiv(year);
     if (gewst) yield gewst;
     if (report.gewichtSumme > 0) yield { path: "steuer/feststellung.csv", content: gbrReportCsv(report), compress: true };

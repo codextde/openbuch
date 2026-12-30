@@ -3,7 +3,7 @@ import {
   ausschuettungAnteil,
   ausschuettungPosting,
   ebilanzPosition,
-  isKapitalgesellschaft,
+  isGmbhOderUg,
   kalenderjahr,
   nachBeteiligung,
   toElsterSteuernummer,
@@ -93,7 +93,7 @@ async function salden(company: Company, year: number, to?: string): Promise<Sald
 
 async function grundlagen(year: number, beschluss: string, q: Db | Tx): Promise<Grundlagen> {
   const company = await loadCompany(q);
-  if (!isKapitalgesellschaft(company.rechtsform)) throw new AusschuettungError("Ausschüttungen gibt es nur in GmbH und UG.");
+  if (!isGmbhOderUg(company.rechtsform)) throw new AusschuettungError("Ausschüttungen gibt es nur in GmbH und UG.");
   // Stand am Ende des Beschlusstags (to ist ausschließlich)
   const rows = await salden(company, year, tagDanach(beschluss));
   const { eigenkapital, nennkapital } = kapitalVorjahr(company, rows);

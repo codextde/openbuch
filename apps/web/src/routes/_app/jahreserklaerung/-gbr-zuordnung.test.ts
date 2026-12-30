@@ -27,6 +27,10 @@ describe("Zuordnung von Einlagen und Entnahmen", () => {
     expect(bewegungText({ einlagen: 5_000, entnahmen: 2_380 })).toBe(`Einlage ${formatEuro(5_000)}, Entnahme ${formatEuro(2_380)}`);
   });
 
+  it("nennt eine Vergütung an einen Gesellschafter", () => {
+    expect(bewegungText({ einlagen: 0, entnahmen: 0, verguetungen: 120_000 })).toBe(`Vergütung ${formatEuro(120_000)}`);
+  });
+
   it("meldet am Feld, wenn kein oder derselbe Gesellschafter gewählt ist", () => {
     expect(zuordnungFehler(undefined, null)).toBe("Wähle den Gesellschafter der Einlage oder Entnahme.");
     expect(zuordnungFehler(2, 2)).toBe("Die Buchung ist diesem Gesellschafter schon zugeordnet.");

@@ -1,4 +1,14 @@
-import { type Bundesland, ERINNERUNG_TAGE_VORGABE, isKapitalgesellschaft, parseBaseRate, parseEuro, type Rechtsform } from "@haben/core";
+import {
+  bilanziert,
+  type Bundesland,
+  ERINNERUNG_TAGE_VORGABE,
+  isGmbhOderUg,
+  isKapitalgesellschaft,
+  parseBaseRate,
+  parseEuro,
+  PFLICHTANGABEN,
+  type Rechtsform,
+} from "@haben/core";
 import { land } from "../../lib/land.ts";
 import type { saveCompany } from "../../server/functions/company.ts";
 import type { loadCompany } from "../../server/modules/stammdaten/index.ts";
@@ -29,17 +39,24 @@ export function firmaDaten({
 }): FirmaDaten {
   const text = (name: string) => String(form.get(name) ?? "");
   const gesellschaft = isKapitalgesellschaft(rechtsform);
-  const register = gesellschaft || rechtsform === "ek";
+  const register = PFLICHTANGABEN[rechtsform];
+  const komplementaerin = register?.komplementaerin;
   return {
     name: text("name"),
     namenszusatz: text("namenszusatz"),
     rechtsform,
-    // Ohne Kapitalgesellschaft stehen die Felder nicht im Formular; gespeicherte Angaben bleiben
+    // Ohne Register stehen die Felder nicht im Formular; gespeicherte Angaben bleiben
     sitz: register ? text("sitz") : company.sitz,
     registergericht: register ? text("registergericht") : company.registergericht,
     registernummer: register ? text("registernummer") : company.registernummer,
-    geschaeftsfuehrer: gesellschaft ? text("geschaeftsfuehrer") : company.geschaeftsfuehrer,
-    aufsichtsratVorsitz: gesellschaft ? text("aufsichtsratVorsitz") : company.aufsichtsratVorsitz,
+    geschaeftsfuehrer: register?.leitung ? text("geschaeftsfuehrer") : company.geschaeftsfuehrer,
+    aufsichtsratVorsitz: register?.leitung ? text("aufsichtsratVorsitz") : company.aufsichtsratVorsitz,
+    inGruendung: isGmbhOderUg(rechtsform) && form.get("inGruendung") === "on",
+    eingetragenAm: register ? text("eingetragenAm") || null : company.eingetragenAm,
+    komplementaerin: komplementaerin ? text("komplementaerin") : company.komplementaerin,
+    komplementaerinSitz: komplementaerin ? text("komplementaerinSitz") : company.komplementaerinSitz,
+    komplementaerinRegistergericht: komplementaerin ? text("komplementaerinRegistergericht") : company.komplementaerinRegistergericht,
+    komplementaerinRegisternummer: komplementaerin ? text("komplementaerinRegisternummer") : company.komplementaerinRegisternummer,
     strasse: text("strasse"),
     plz: text("plz"),
     ort: text("ort"),
@@ -75,8 +92,8 @@ export function firmaDaten({
     // Nur, wo das Feld steht (useRegelbesteuerung); fehlt es, bleibt der gespeicherte Tag
     regelbesteuerungAb: form.has("regelbesteuerungAb") ? text("regelbesteuerungAb") || null : undefined,
     foundedOn: text("foundedOn") || null,
-    // Nur GmbH und UG wählen ihn; jede andere Rechtsform rechnet im Kalenderjahr
-    wirtschaftsjahrBeginn: gesellschaft ? Number(text("wirtschaftsjahrBeginn") || company.wirtschaftsjahrBeginn) : 1,
+    // Nur Gesellschaften mit Registereintrag und Bilanz wählen ihn; jede andere Rechtsform rechnet im Kalenderjahr
+    wirtschaftsjahrBeginn: bilanziert(rechtsform) ? Number(text("wirtschaftsjahrBeginn") || company.wirtschaftsjahrBeginn) : 1,
     ersteVoranmeldung: text("ersteVoranmeldung") || null,
     ersteJahreserklaerung: Number(text("ersteJahreserklaerung")) || null,
     ohneVorsteuerabzug: form.get("ohneVorsteuerabzug") === "on",

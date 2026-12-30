@@ -1,10 +1,11 @@
-import { kalenderjahrZeitraum, inCents, kalenderjahr, unterartPasst } from "@haben/core";
+import { isPersonengesellschaft, inCents, unterartPasst } from "@haben/core";
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
-import { gbrPartnerNumberSchema, loadCompany } from "../stammdaten/index.ts";
+import { gbrPartnerNumberSchema, jahrDesTages, loadCompany } from "../stammdaten/index.ts";
+import { feststellungsjahr } from "./openbuch/feststellungsjahr.ts";
 
 /*
  * GbR: Sondervergütungen, Sonderbetriebseinnahmen und -ausgaben je Gesellschafter (§ 15 Abs. 1 Satz 1 Nr. 2 EStG für die
@@ -35,13 +36,13 @@ export const gbrSpecialItemSchema = z
   .refine((p) => unterartPasst(p.kind, p.subkind), "Diese Unterart passt nicht zur Art.");
 
 async function nurGbr(tx: Tx): Promise<void> {
-  if ((await loadCompany(tx)).rechtsform !== "gbr") throw new UserError("Den Sonderbetrieb gibt es nur in der GbR.");
+  if (!isPersonengesellschaft((await loadCompany(tx)).rechtsform)) throw new UserError("Den Sonderbetrieb gibt es nur in der GbR.");
 }
 
-export function listGbrSpecialItems(year: number, q: Db | Tx = db) {
+export async function listGbrSpecialItems(year: number, q: Db | Tx = db) {
   const s = schema.gbrSpecialItems;
-  // Je Kalenderjahr wie die übrige Feststellung (gbr.ts)
-  const { von, bis } = kalenderjahrZeitraum(year);
+  // Im selben Zeitraum wie die übrige Feststellung (gbr.ts)
+  const { von, bis } = await feststellungsjahr(year, q);
   return q
     .select({
       id: s.id,
@@ -68,7 +69,7 @@ export async function saveGbrSpecialItem(actor: string, year: number, input: z.i
   const parsed = gbrSpecialItemSchema.safeParse(input);
   if (!parsed.success) throw new UserError(parsed.error.issues[0]?.message ?? "Eingabe ungültig.");
   const data = parsed.data;
-  if (kalenderjahr(data.date) !== year) throw new UserError(`Datum im Jahr ${year} eintragen.`);
+  if ((await jahrDesTages(data.date)) !== year) throw new UserError(`Datum im Jahr ${year} eintragen.`);
   const s = schema.gbrSpecialItems;
   return withActor(actor, async (tx) => {
     await nurGbr(tx);
@@ -98,7 +99,7 @@ export async function deleteGbrSpecialItem(actor: string, id: string): Promise<v
  */
 export async function gbrBelegeFuerSonderbetrieb(year: number) {
   const d = schema.documents;
-  const { von, bis } = kalenderjahrZeitraum(year);
+  const { von, bis } = await feststellungsjahr(year);
   return db
     .select({ id: d.id, documentDate: d.documentDate, supplierName: d.supplierName, invoiceNumber: d.invoiceNumber, gross: d.gross })
     .from(d)

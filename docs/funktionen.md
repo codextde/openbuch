@@ -54,6 +54,8 @@ OpenBuch ist für Freiberufler, Selbstständige und Kleinunternehmer mit Einnahm
 | [Anlage EÜR und Gewerbesteuer](jahreserklaerung.md) | aus den Buchungen, dazu Angaben für die Einkommensteuer |
 | [GmbH und UG](gmbh.md) | Bilanz, GuV, E-Bilanz, Körperschaft- und Gewerbesteuer, Ausschüttung |
 | [GbR](gbr-kapitalkonten.md) und [Einzelunternehmen mit Bilanz](einzelunternehmen-bilanz.md) | Feststellung, Kapitalkonten, Bilanzbeginn |
+| [OHG, KG, GmbH & Co. KG, PartG](personengesellschaft.md) | Kapitalkonten je Gesellschafter, [Gewinnverteilung](personengesellschaft-gewinn.md), Bilanz, E-Bilanz, [Übergabe der Feststellung](personengesellschaft-steuern.md) |
+| [Genossenschaft](genossenschaft.md) | Geschäftsguthaben, Bilanz, E-Bilanz |
 | [Fristen](fristen.md) | mit Erinnerung per E-Mail und im Kalender |
 
 ## Buchhaltung und Auswertungen

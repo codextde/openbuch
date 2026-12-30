@@ -46,6 +46,19 @@ export const GUV_POSTEN: Record<GuvPosten, string> = {
  */
 type Bereich = readonly [von: string, bis: string, posten: Posten, umgekehrt?: Posten];
 
+/**
+ * Kapitalkonten der Personengesellschaften in Klasse 9 (openbuch/gesellschafterkonten.ts), in beiden Kontenrahmen gleich: variables
+ * Kapital und Privatkonten der Kommanditisten, Ergebnisverwendung, Kapitalkonto III und Verlustkonten. Andere Personen- und
+ * Vortragskonten der Klasse 9 bleiben ohne Posten.
+ */
+const KLASSE_9_GESELLSCHAFTER: readonly Bereich[] = [
+  ["9141", "9142", "passiva.A"],
+  ["9146", "9147", "passiva.A"],
+  ["9400", "9499", "passiva.A"],
+  ["9600", "9798", "passiva.A"],
+  ["9810", "9859", "passiva.A"],
+];
+
 const BEREICHE: Record<Kontenrahmen, readonly Bereich[]> = {
   SKR03: [
     ["0005", "0005", "aktiva.B"],
@@ -195,6 +208,16 @@ const BEREICHE: Record<Kontenrahmen, readonly Bereich[]> = {
     ["8820", "8949", "sonstigeErtraege"],
     ["8950", "8959", "umsatzerloese"],
     ["8960", "8995", "sonstigeErtraege"],
+    ...KLASSE_9_GESELLSCHAFTER,
+    ["9500", "9519", "passiva.A"],
+    ["9520", "9529", "passiva.C", "aktiva.B"],
+    ["9530", "9549", "aktiva.B"],
+    ["9550", "9589", "passiva.A"],
+    ["9590", "9599", "passiva.C", "aktiva.B"],
+    ["9920", "9929", "passiva.A"],
+    ["9930", "9939", "aktiva.B"],
+    ["9940", "9949", "passiva.A"],
+    ["9950", "9959", "aktiva.B"],
   ],
   SKR04: [
     ["0050", "0059", "passiva.A"],
@@ -318,10 +341,19 @@ const BEREICHE: Record<Kontenrahmen, readonly Bereich[]> = {
     ["7551", "7563", "sonstigeAufwendungen"],
     ["7600", "7694", "steuern"],
     ["7800", "8000", "sonstigeAufwendungen"],
+    ...KLASSE_9_GESELLSCHAFTER,
+    ["9500", "9519", "passiva.A"],
+    ["9520", "9529", "passiva.C", "aktiva.B"],
+    ["9530", "9539", "passiva.A"],
+    ["9540", "9549", "aktiva.B"],
+    ["9550", "9569", "passiva.A"],
+    ["9570", "9579", "passiva.C", "aktiva.B"],
+    ["9580", "9589", "passiva.A"],
+    ["9590", "9599", "aktiva.B"],
   ],
 };
 
-/** Bereich eines Kontos; undefined = nicht zugeordnet (Klasse 9, Lücken) */
+/** Bereich eines Kontos; undefined = nicht zugeordnet (Klasse 9 außer Kapitalkonten, Lücken) */
 function bereichOf(kontenrahmen: Kontenrahmen, account: string): Bereich | undefined {
   if (!/^\d{4}$/.test(account)) return undefined;
   return BEREICHE[kontenrahmen].find(([von, bis]) => account >= von && account <= bis);

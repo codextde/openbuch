@@ -1,4 +1,4 @@
-import { isEinzelunternehmen } from "./rechtsform.ts";
+import { isPersonengesellschaft, isEinzelunternehmen } from "./rechtsform.ts";
 import type { Cents } from "./money.ts";
 import { LOHNBUERO_KONTEN, type LohnbueroArt } from "./lohnbuero/arten.ts";
 import { isKapitalgesellschaft, ownerLabels, type Rechtsform } from "./rechtsform.ts";
@@ -158,7 +158,7 @@ const GEGENKONTO: Partial<Record<DirectBooking, EinKonto>> = {
 export function directPosting(kind: DirectBooking, amount: Cents, kontenrahmen: Kontenrahmen, rechtsform: Rechtsform): PostingLine[] {
   const accounts = ACCOUNTS[kontenrahmen];
   if (!directBookingsFor(rechtsform).includes(kind)) {
-    if (kind === "spende" && rechtsform === "gbr") throw new Error("Die Buchungsart „Spende“ gibt es nur im Einzelunternehmen.");
+    if (kind === "spende" && isPersonengesellschaft(rechtsform)) throw new Error("Die Buchungsart „Spende“ gibt es nur im Einzelunternehmen.");
     throw new Error(`${DIRECT_BOOKINGS[kind]} gibt es ${kind === "spende" ? "nicht in GmbH und UG" : "nur in GmbH und UG"}`);
   }
   const counter = isLohnZahlung(kind)

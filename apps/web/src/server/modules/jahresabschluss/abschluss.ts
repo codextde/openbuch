@@ -2,6 +2,9 @@ import {
   abschluss,
   gewinnermittlungImJahr,
   isKapitalgesellschaft,
+  isPersonengesellschaft,
+  type Rechtsform,
+  verteiltesErgebnis,
   offeneVortragskonten,
   type Abschluss,
   type Bundesland,
@@ -120,6 +123,20 @@ export function reportIssues(
   ];
 }
 
+/** § 120 Abs. 1 HGB: Zum Abschluss einer Personengesellschaft gehört der Anteil jedes Gesellschafters am Ergebnis; danach ist das Jahr gesperrt */
+function verteilungIssues(report: Abschluss, rechtsform: Rechtsform): AbschlussHinweis[] {
+  if (!isPersonengesellschaft(rechtsform) || verteiltesErgebnis(report) === report.jahresergebnis) return [];
+  return [
+    {
+      tone: "fehler",
+      text:
+        verteiltesErgebnis(report) === 0
+          ? "Das Ergebnis ist noch nicht auf die Gesellschafter verteilt (Gesellschafter › Gewinnverteilung)."
+          : "Die gebuchte Verteilung passt nicht mehr zum Ergebnis. Buche sie unter Gesellschafter › Gewinnverteilung neu.",
+    },
+  ];
+}
+
 async function closingStatus(year: number, q: Db | Tx): Promise<JahresabschlussStatus | null> {
   const [closing] = await q.select().from(schema.yearClosings).where(eq(schema.yearClosings.year, year));
   if (!closing) return null;
@@ -149,6 +166,7 @@ export async function jahresabschluss(year: number, today: string, q: Db | Tx = 
     ...(yearOver ? [] : [{ tone: "fehler" as const, text: `Das Jahr ${year} ist noch nicht vorbei.`, laufend: true as const }]),
     ...(status ? [] : await openWork(year, wj, q, company.bundesland)),
     ...reportIssues(report, company.kontenrahmen),
+    ...verteilungIssues(report, company.rechtsform),
   ];
   return {
     year,
@@ -183,7 +201,7 @@ export async function closeYear(actor: string, year: number, today: string, vorh
     if (await closingStatus(year, tx)) throw new AbschlussError(`Das Jahr ${year} ist bereits abgeschlossen.`);
     const blocking = (await openWork(year, wj, tx, company.bundesland)).filter((i) => i.tone === "fehler");
     const { report } = await ledgerReport(year, company.kontenrahmen, tx);
-    blocking.push(...reportIssues(report, company.kontenrahmen));
+    blocking.push(...reportIssues(report, company.kontenrahmen), ...verteilungIssues(report, company.rechtsform));
     if (blocking.length > 0) throw new AbschlussError(`Noch nicht bereit: ${blocking.map((i) => i.text).join(" ")}`);
     await tx.insert(schema.yearClosings).values({ year });
     return (await closingStatus(year, tx))!;

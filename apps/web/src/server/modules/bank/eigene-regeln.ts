@@ -1,4 +1,5 @@
 import {
+  isPersonengesellschaft,
   aufKontoAngeboten,
   type DirectSuggestion,
   directBookingsFor,
@@ -70,7 +71,7 @@ export type RegelInput = z.infer<typeof regelSchema>;
 
 /** Privates einer GbR gehört immer einem Gesellschafter; den nennt nur, wer den Umsatz selbst zuordnet */
 const artMoeglich = (art: RegelArt, rechtsform: Rechtsform) =>
-  art === "kategorie" || (directBookingsFor(rechtsform).includes(art) && !(art === "privat" && rechtsform === "gbr"));
+  art === "kategorie" || (directBookingsFor(rechtsform).includes(art) && !(art === "privat" && isPersonengesellschaft(rechtsform)));
 
 /** Prüft die Buchung so weit, wie es ohne Umsatz geht; Kleinunternehmer und Sperren prüft der einzelne Umsatz */
 async function pruefeBuchung(tx: Tx, regel: RegelInput): Promise<void> {

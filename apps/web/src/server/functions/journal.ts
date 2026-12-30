@@ -1,3 +1,4 @@
+import { isPersonengesellschaft } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { loadOwnAccountParents, refreshOwnAccountNames } from "../modules/eigene-konten/index.ts";
@@ -56,7 +57,7 @@ export const getManualEntryForm = createServerFn({ method: "GET" })
       karteAufAbrechnung: await karteAufAbrechnung(),
       eigene: await loadOwnAccountParents(company.kontenrahmen),
       // GbR: Gesellschafter einer Buchung auf ein Privatkonto (#2540)
-      gbrPartners: company.rechtsform === "gbr" ? await listGbrPartners() : null,
+      gbrPartners: isPersonengesellschaft(company.rechtsform) ? await listGbrPartners() : null,
       accounts: await kontenZurAuswahl(company.kontenrahmen),
       datevEroeffnung: await datevEroeffnung(today()),
       sevdeskEroeffnung: await eroeffnungAusSevdesk(),

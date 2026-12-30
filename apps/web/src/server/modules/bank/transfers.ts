@@ -6,6 +6,7 @@ import { reassignmentSource } from "./allocation-reassignment.ts";
 import { BankError } from "./bank-error.ts";
 import { fruehereIbans } from "./konto-ibans.ts";
 import {
+  isPersonengesellschaft,
   type AccountPurpose,
   amazonAusgleichMarktplatz,
   gemeinsameReferenz,
@@ -347,7 +348,7 @@ export async function allocateTransferIn(tx: Tx, input: z.infer<typeof transferS
       return kontoId ? { ...r, counterpartyIban: rows.find((x) => x.bankAccountId === kontoId)?.accountIban ?? r.counterpartyIban } : r;
     };
     gegenseitePruefen(mitHeutigerIban(first), mitHeutigerIban(second), rows.length, input.freeChoice ?? false);
-    const partner = await gbrPartnerForPosting(tx, company.rechtsform === "gbr" && !!privateSide, input.partnerNumber);
+    const partner = await gbrPartnerForPosting(tx, isPersonengesellschaft(company.rechtsform) && !!privateSide, input.partnerNumber);
     for (const bank of rows) {
       const source = await reassignmentSource(tx, bank.id, bank.amount);
       const [allocation] = await insertAllocation(tx, {
