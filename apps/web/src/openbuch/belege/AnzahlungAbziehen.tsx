@@ -33,7 +33,7 @@ export function AnzahlungAbziehen({ f, data }: { f: DocumentFormState; data: Det
         {offen.map((a) => (
           <li key={`${a.documentId}-${a.taxRate}`}>
             <span>
-              {a.text} vom {formatDate(a.datum)}: {formatEuro(a.net)} netto zu {a.taxRate / 100} %
+              {a.text} vom {formatDate(a.datum)}: {formatEuro(a.net)} netto zu {`${a.taxRate / 100}\u00a0%`}
             </span>
             <button type="button" className="btn btn-sm" onClick={() => abziehen(a)} aria-label={`Anzahlung ${a.text} abziehen`}>
               Abziehen

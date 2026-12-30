@@ -93,7 +93,7 @@ describe.skipIf(!testDatabaseUrl)("Sonstige Posten (Postgres)", { timeout: 180_0
       await firma(u, { kontenrahmen, versteuerung: "ist" });
       const id = await neuerPosten(u, { art: "darlehenGegeben", bezeichnung: "Darlehen Beispiel", zinssatz: 365 });
       await bank(id, -10_000_00, "2026-01-01");
-      expect(await u.p.zinsvorschlag(id, "2026-01-01", "2026-01-31")).toBe(30_00);
+      expect(await u.p.zinsvorschlag(id, "2026-01-01", "2026-01-31")).toEqual({ zinsen: 30_00, gebucht: 0 });
       await expect(u.p.vorgangBuchen(actor, { postenId: id, vorgang: "zinsen", datum: "2026-02-01", betrag: 1 }, HEUTE)).rejects.toThrow(
         "gibt es bei dieser Art",
       );
@@ -104,6 +104,7 @@ describe.skipIf(!testDatabaseUrl)("Sonstige Posten (Postgres)", { timeout: 180_0
       expect(await salden(u)).toEqual({ [k.bank]: -8970_00, [k.geliehen]: 9000_00, [k.zinsertrag]: -30_00 });
       const { bestand: offen, zinsen } = (await u.p.postenDetail(id, HEUTE))!;
       expect([offen, zinsen]).toEqual([-9000_00, 30_00]);
+      expect(await u.p.zinsvorschlag(id, "2026-02-01", "2026-02-01")).toEqual({ zinsen: 1_00, gebucht: 30_00 });
       expect(Object.values(await euer())).toEqual([30_00]);
     });
 
@@ -117,6 +118,8 @@ describe.skipIf(!testDatabaseUrl)("Sonstige Posten (Postgres)", { timeout: 180_0
       await expect(u.bank.belegUeber(actor, { postenId: id, documentId, date: "2026-10-10", amount: 1_00 }, HEUTE)).rejects.toThrow("nicht mehr offen");
       await u.p.vorgangBuchen(actor, { postenId: id, vorgang: "zinsen", datum: "2026-12-10", betrag: 1_79 }, HEUTE);
       expect(await salden(u)).toMatchObject({ [k.ges]: -215_79, [k.zinsen]: 1_79 });
+      // 5 % auf 214,00 € vom 11.10. bis 10.12., dann auf 215,79 € bis 31.12.
+      expect(await u.p.zinsvorschlag(id, "2026-10-10", "2026-12-31")).toEqual({ zinsen: 2_41, gebucht: 1_79 });
       const abschluss = await u.p.postenZumAbschluss("2026-12-31", kontenrahmen);
       expect(abschluss.gesellschafterdarlehen).toEqual([{ account: k.ges, name: "Darlehen Muster", bestand: 215_79 }]);
       expect(abschluss.hinweise(new Map([[k.ges, -215_79]]))).toEqual(["Darlehen Muster: Sollte seit dem 31.10.2026 ausgeglichen sein."]);

@@ -120,6 +120,7 @@ export function ZinsenDialog({ d, onClose }: { d: PostenDaten; onClose: () => vo
   const [von, setVon] = useState(() => zinsbeginn(d.posten.beginn, d.today));
   const [bis, setBis] = useState(d.today);
   const [betrag, setBetrag] = useState("");
+  const [gebucht, setGebucht] = useState(0);
   const cents = parseEuro(betrag);
   const { form, error, check } = useSubmitCheck({
     von: datumFehler(von, d.posten.beginn, d.today),
@@ -128,8 +129,9 @@ export function ZinsenDialog({ d, onClose }: { d: PostenDaten; onClose: () => vo
   });
   const ausrechnen = () =>
     void run(async () => {
-      const zinsen = await vorschlagen({ data: { id: d.posten.id, von, bis } });
-      setBetrag(zinsen ? formatDecimal(zinsen) : "");
+      const vorschlag = await vorschlagen({ data: { id: d.posten.id, von, bis } });
+      setGebucht(vorschlag?.gebucht ?? 0);
+      setBetrag(vorschlag ? formatDecimal(Math.max(0, vorschlag.zinsen - vorschlag.gebucht)) : "");
     });
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -158,7 +160,13 @@ export function ZinsenDialog({ d, onClose }: { d: PostenDaten; onClose: () => vo
       </div>
       <Field
         label="Zinsen (€)"
-        hint={d.posten.zinssatz ? "Taggenau mit 365 Tagen im Jahr auf den offenen Betrag." : "Mit einem Zinssatz am Posten rechnet OpenBuch sie aus."}
+        hint={
+          gebucht > 0
+            ? `Abgezogen sind ${formatEuro(gebucht)} Zinsen, die in dieser Zeit schon gebucht sind.`
+            : d.posten.zinssatz
+              ? "Taggenau mit 365 Tagen im Jahr auf den offenen Betrag."
+              : "Mit einem Zinssatz am Posten rechnet OpenBuch sie aus."
+        }
         error={error("betrag")}
       >
         {(control) => <input {...control} className="amount" inputMode="decimal" value={betrag} onChange={(e) => setBetrag(e.target.value)} required />}

@@ -96,7 +96,13 @@ export function Dienstwagen() {
             {(control) => <DatumFeld {...control} value={e.anschaffung} onChange={(anschaffung) => set({ anschaffung })} />}
           </Field>
         )}
-        <Zahl label="Zuzahlung im Monat (€)" hint="Was die Person selbst für den Wagen zahlt" wert={e.entgelt} onWert={(entgelt) => set({ entgelt })} dezimal />
+        <Zahl
+          label="Zuzahlung im Monat (€, optional)"
+          hint="Was die Person selbst für den Wagen zahlt"
+          wert={e.entgelt}
+          onWert={(entgelt) => set({ entgelt })}
+          dezimal
+        />
       </div>
       <label className="checkbox">
         <input type="checkbox" checked={e.privat} onChange={(ev) => set({ privat: ev.target.checked })} />

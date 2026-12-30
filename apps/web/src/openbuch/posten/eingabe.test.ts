@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PostenZurWahl } from "../../server/modules/posten/index.ts";
-import { formAus, leererPosten, postenEingabe, postenFehler, uebernahme } from "./eingabe.ts";
+import { belegeZuerst, formAus, leererPosten, postenEingabe, postenFehler, uebernahme } from "./eingabe.ts";
 import { postenOption, postenWahlFuer } from "./PostenFelder.tsx";
 import { alter } from "./PostenListe.tsx";
 
@@ -66,4 +66,10 @@ describe("Posten zum Bankumsatz", () => {
 
 it("Alter in Tagen, Monaten und Jahren", () => {
   expect(["2026-11-30", "2026-11-01", "2026-06-01", "2023-01-01"].map((tag) => alter(tag, HEUTE))).toEqual(["1 Tag", "30 Tage", "6 Monate", "3 Jahre"]);
+});
+
+it("schlägt zum Verrechnen zuerst die Belege des Lieferanten vor", () => {
+  const belege = ["Hotel Beispiel · H-1", "Maschinenbau Muster · M-77", "Werbung · W-1"].map((name) => ({ name }));
+  expect(belegeZuerst(belege, "Maschinenbau Muster").map((b) => b.name)).toEqual(["Maschinenbau Muster · M-77", "Hotel Beispiel · H-1", "Werbung · W-1"]);
+  expect(belegeZuerst(belege, "")).toEqual(belege);
 });

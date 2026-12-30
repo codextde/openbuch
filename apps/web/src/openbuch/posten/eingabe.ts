@@ -21,6 +21,12 @@ export interface PostenForm {
   schuldet: boolean;
 }
 
+/** Belege des Lieferanten, mit dem der Posten besteht, stehen vorn */
+export const belegeZuerst = <T extends { name: string }>(belege: readonly T[], partner: string): T[] => {
+  const seiner = (b: T) => Number(partner !== "" && b.name.startsWith(partner));
+  return belege.toSorted((a, b) => seiner(b) - seiner(a));
+};
+
 export const leererPosten = (art: FreieArt, heute: string): PostenForm => ({
   ...{ art, bezeichnung: "", partner: "", beginn: heute, ende: "", betrag: "", laufzeit: "bis5", zinssatz: "", notiz: "" },
   ...{ schonOffen: false, offen: "", offenAm: heute, schuldet: true },

@@ -87,12 +87,20 @@ export async function postenDetail(id: string, heute: string) {
   };
 }
 
-/** Vorschlag für die Zinsen eines Zeitraums, taggenau auf den Bestand jedes Tages; null ohne Zinssatz */
-export async function zinsvorschlag(id: string, von: string, bis: string): Promise<Cents | null> {
+/**
+ * Vorschlag für die Zinsen eines Zeitraums, taggenau auf den Bestand jedes Tages; null ohne Zinssatz. `gebucht` ist davon schon gezahlt oder
+ * zugeschrieben: Eine Buchung ohne Geld am Darlehen sind immer Zinsen (POSTEN_VORGAENGE)
+ */
+export async function zinsvorschlag(id: string, von: string, bis: string): Promise<{ zinsen: Cents; gebucht: Cents } | null> {
   const [p] = await db.select().from(posten).where(eq(posten.id, id));
   if (!p?.zinssatz || !POSTEN_ARTEN[p.art].zinsen || bis < von) return null;
-  const kapital = (await postenBewegungenVon(id)).filter((b) => b.teil === "kapital");
-  return postenZinsen(kapital, p.zinssatz, von, bis);
+  const bewegungen = await postenBewegungenVon(id);
+  const schuld = POSTEN_ARTEN[p.art].seite === "verbindlichkeit" ? 1 : -1;
+  const gebucht = bewegungen
+    .filter((b) => b.datum >= von && b.datum <= bis && (b.teil === "zins" || b.quelle === "buchung"))
+    .reduce((s, b) => s + (b.teil === "zins" ? -schuld : schuld) * b.betrag, 0);
+  const kapital = bewegungen.filter((b) => b.teil === "kapital");
+  return { zinsen: postenZinsen(kapital, p.zinssatz, von, bis), gebucht };
 }
 
 /** Zum Bilanzstichtag: Gesellschafterdarlehen für die Restlaufzeiten, und was an den Posten auffällt oder nicht zu den Salden passt */

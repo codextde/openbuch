@@ -52,7 +52,7 @@ Durchlaufend ist nur Geld, das du im Namen **und** für Rechnung eines anderen e
 Für verliehenes Geld und Gesellschafterdarlehen trägst du den Zinssatz ein.
 
 - **Gezahlte Zinsen** ordnest du im Bankabgleich mit **Wofür: Zinsen** zu. Beim Darlehen vom Gesellschafter gehen sie auf 2114 bzw. 7316, sonst auf 2650 bzw. 7100.
-- **Zugeschriebene Zinsen** buchst du mit **Zinsen zuschreiben**; **Ausrechnen** nimmt den offenen Betrag jedes Tages und 365 Tage im Jahr. Das gibt es nur mit Bilanz: In der EÜR zählen Zinsen, wenn sie gezahlt sind (§ 11 EStG).
+- **Zugeschriebene Zinsen** buchst du mit **Zinsen zuschreiben**; **Ausrechnen** nimmt den offenen Betrag jedes Tages und 365 Tage im Jahr und zieht ab, was in dieser Zeit schon an Zinsen gebucht ist. Das gibt es nur mit Bilanz: In der EÜR zählen Zinsen, wenn sie gezahlt sind (§ 11 EStG).
 - **Beleg damit bezahlt:** Der Gesellschafter hat eine Rechnung direkt beglichen. Der Beleg ist bezahlt, das Darlehen wächst um den Betrag. Aufheben lässt sich das am Beleg.
 
 Beim Gesellschafterdarlehen nennt die Seite, was steuerlich gilt: fremdüblicher Zins, Hinzurechnung bei der Gewerbesteuer, Zinsschranke und wann Kapitalertragsteuer anfällt. Die Hinzurechnung rechnet OpenBuch in der Steuerberechnung mit, die übrigen Punkte prüfst du mit deiner Steuerberatung.

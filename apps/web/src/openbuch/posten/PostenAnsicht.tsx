@@ -11,6 +11,7 @@ import { useAction } from "../../lib/use-action.ts";
 import { deletePostenDatei, postenVorgangStornierenFn, savePostenDatei, uploadPostenDatei } from "../../server/functions/posten.ts";
 import { useRecht } from "../rechte/use-recht.tsx";
 import { BelegUeberDialog } from "./BelegUeber.tsx";
+import { belegeZuerst } from "./eingabe.ts";
 import { Offen } from "./PostenListe.tsx";
 import { BarDialog, EinbehaltDialog, type PostenDaten, ZinsenDialog } from "./Vorgaenge.tsx";
 
@@ -149,7 +150,7 @@ export function Buchen({ d }: { d: PostenDaten }) {
           title={beleg.title}
           erklaerung={beleg.erklaerung}
           ziel={{ postenId: id }}
-          belege={d.belege ?? []}
+          belege={belegeZuerst(d.belege ?? [], d.posten.partner)}
           heute={d.today}
           hoechstens={art === "anzahlung" ? -d.bestand : null}
           onClose={zu}
