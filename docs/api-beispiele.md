@@ -110,7 +110,7 @@ Entwurf löschen (antwortet `204`), etwa wenn die Bestellung storniert wurde, be
 curl -s -X DELETE "$HABEN/rechnungen/5f3e…" -H "Authorization: Bearer $TOKEN"
 ```
 
-Ist die Rechnung schon festgeschrieben, antworten Ändern und Löschen mit `409`. Korrigiert wird dann in Haben per Storno ([Stornieren und korrigieren](rechnungen-korrigieren.md)). Ob eine Rechnung bezahlt ist, zeigen `listStatus`, `paid` und `open` aus dem Bankabgleich.
+Ist die Rechnung schon festgeschrieben, antworten Ändern und Löschen mit `409`. Korrigiert wird dann per Storno, in Haben ([Stornieren und korrigieren](rechnungen-korrigieren.md)) oder [mit eigenem Recht über die API](api-stornieren.md). Ob eine Rechnung bezahlt ist, zeigen `listStatus`, `paid` und `open` aus dem Bankabgleich.
 
 ## Ablauf für Bestellungen
 

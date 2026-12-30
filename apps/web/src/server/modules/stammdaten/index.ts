@@ -17,7 +17,7 @@ export { gepruefteKontakte, importierteKontakteAnlegen } from "./kontakt-import.
 export { applyContactUpdateImport, planContactUpdateImport } from "./kontakt-import-aktualisieren.ts";
 export { einheitenAnlegen } from "./einheiten-import.ts";
 export { applyDatevContactImport, planDatevContactImport, type DatevContactImportPlan } from "./datev-kontakte-import.ts";
-export { assertKnownUnit, createUnit, listUnits, loadUnitCodes, setUnitArchived, UnitError, type Unit } from "./units.ts";
+export { assertKnownUnit, createUnit, listUnits, loadUnitCodes, setUnitArchived, unbekannteEinheitenAnlegen, UnitError, type Unit } from "./units.ts";
 export {
   activeArticlesByNumber,
   articleInputSchema,
@@ -393,6 +393,7 @@ export {
 export { archiviereZahlungsbedingung, belegbedingung, kontakteJeBedingung, listZahlungsbedingungen } from "./zahlungsbedingungen.ts";
 export { bedingungFuerKunden, setzeStandardbedingung, speichereZahlungsbedingung } from "./zahlungsbedingungen.ts";
 export { firmenPreisart, setzeFirmenPreisart } from "./zahlungsbedingungen.ts";
+export { articlesByIds, contactsByIds } from "./openbuch/listenseite.ts";
 export { alleKontaktVorgaben, kontaktVorgaben, kontaktVorgabenSchema, setzeKontaktVorgaben, speichereKontaktVorgaben } from "./zahlungsbedingungen.ts";
 export { lieferantennameLernen, lieferantennameVergessen, lieferantSuchen } from "./lieferant-suchen.ts";
 export { keineFremdeIban, zahlungsdatenNurVomInhaber } from "./zahlungsdaten.ts";

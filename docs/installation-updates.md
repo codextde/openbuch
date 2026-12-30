@@ -42,6 +42,17 @@ Für die Jahresarchive im Backup braucht eine ältere Installation einmal [ein w
 
 `podman auto-update` tauscht nur das Image. Lädst du neue Quadlet-Dateien wie `haben-app.container`, hole auch die `.volume`-Dateien, auf die sie verweisen (etwa `haben-eric-log.volume`), und führe danach `systemctl --user daemon-reload` aus.
 
+### Rechte vorhandener API-Tokens
+
+Mit der größeren REST-API sind einige Rechte enger gefasst. Tokens, die du in den Einstellungen angelegt hast, können beim Update weiter, was sie konnten: Hatten sie `webhooks:verwalten`, bekommen sie `webhooks:intern` dazu, hatten sie ein Recht für Kontakte, `kontakte:bankdaten`. Brauchst du das nicht, legst du ein neues Token ohne diese Rechte an.
+
+Das ändert sich:
+
+- **Apps mit OAuth** bekommen die neuen Rechte nicht. Will eine App Bankverbindungen von Kontakten lesen oder ändern oder Webhooks in dein Netz schicken, verbindet sie sich neu, und du hakst das Recht auf der Zustimmungsseite an.
+- **Lohn** sieht kein vorhandenes Token mehr, auch kein eigenes. Für KI-Assistenten hakst du `haben:lohn` an einem neuen Token an, für die REST-API `lohn:lesen`. Ohne sie fehlen Lohnabrechnung, Meldungen zur Sozialversicherung und Gehaltsüberweisungen.
+- **KI-Assistenten** ändern E-Mail und Anschrift eines Kontakts nicht mehr selbst, sie schlagen es vor.
+- **`updatedSince`** blättert mit `cursor` statt mit `offset` ([Nur Neues laden](api-dokumente.md#nur-neues-laden)).
+
 ### PostgreSQL-Update
 
 Die Datenbank läuft im Image `ghcr.io/codextde/openbuch-db` (aus `deploy/db`): das offizielle `postgres:19` plus die Programme der älteren Versionen ab 16.

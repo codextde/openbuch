@@ -32,7 +32,8 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Bankverbindungen des Kontakts (Post
     mcpServer.resetRateLimitForTests();
     await leeren(sql)`truncate mcp_calls, mcp_tokens, contact_versions, contacts cascade`;
     await mcp.setMcpEnabled(actor, true);
-    token = (await mcp.createMcpToken({ name: "Bank", days: 30, scopes: ["kontakte:lesen", "kontakte:schreiben"] }, new Date(), actor)).token;
+    token = (await mcp.createMcpToken({ name: "Bank", days: 30, scopes: ["kontakte:lesen", "kontakte:schreiben", "kontakte:bankdaten"] }, new Date(), actor))
+      .token;
   });
 
   async function call(method: string, path: string, body?: object) {
