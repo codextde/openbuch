@@ -171,12 +171,13 @@ describe.skipIf(!testDatabaseUrl)("Lohnzahlungen als SEPA-Datei (Postgres)", () 
     expect(await bank.createLohnTransfer(actor, { ...auftrag, abrechnungen: await alle() }, now)).toMatchObject({ filename: expect.any(String) });
   });
 
-  async function lohnBezahlt(kontoId: string, tag: string) {
+  /** Zahlung ohne Konto des Empfängers: Sie findet ihren Lohn nur, wenn der Betrag genau passt */
+  async function lohnBezahlt(kontoId: string, tag: string, betrag = 500_00) {
     const [imp] = await sql<{ id: string }[]>`insert into bank_imports (bank_account_id, filename, format, sha256, added, skipped)
       values (${kontoId}, 'a.xml', 'camt053', ${tag}, 1, 0) returning id`;
     const [tx] = await sql<{ id: string }[]>`insert into bank_transactions (import_id, bank_account_id, booking_date, value_date, amount, purpose, dedup_hash)
-      values (${imp!.id}, ${kontoId}, ${tag}, ${tag}, -50000, 'Gehalt von Hand', ${tag}) returning id`;
-    await bank.allocate(actor, { transactionId: tx!.id, kind: "lohn", amount: -500_00 });
+      values (${imp!.id}, ${kontoId}, ${tag}, ${tag}, ${-betrag}, 'Gehalt von Hand', ${tag}) returning id`;
+    await bank.allocate(actor, { transactionId: tx!.id, kind: "lohn", amount: -betrag });
   }
 
   it.each(["SKR03", "SKR04"] as const)("%s: nennt je Monat, was offen ist, wenn weniger offen ist als abzurechnen wäre", async (kontenrahmen) => {
@@ -188,11 +189,14 @@ describe.skipIf(!testDatabaseUrl)("Lohnzahlungen als SEPA-Datei (Postgres)", () 
 
     // September ohne Datei bezahlt: Der offene Oktober darf das nicht verdecken
     await lohnBezahlt(kontoId, "2026-09-30");
-    expect((await bank.lohnZahlungen(2026, 9)).nurNochOffen).toBe(0);
-    expect((await bank.lohnZahlungen(2026, 10)).nurNochOffen).toBeNull();
+    const schonBezahlt = { nurNochOffen: null, abrechnungen: [{ erledigt: expect.stringContaining("schon bezahlt") }] };
+    expect(await bank.lohnZahlungen(2026, 9)).toMatchObject(schonBezahlt);
+    expect(await bank.lohnZahlungen(2026, 10)).toMatchObject({ nurNochOffen: null, abrechnungen: [{ erledigt: null, frage: null, amount: 500_00 }] });
 
-    await lohnBezahlt(kontoId, "2026-10-30");
-    expect((await bank.lohnZahlungen(2026, 10)).nurNochOffen).toBe(0);
+    // Ein anderer Betrag gehört zu niemandem: Dann ist zu prüfen, wem er galt
+    await lohnBezahlt(kontoId, "2026-10-29", 300_00);
+    const unklar = { nurNochOffen: 200_00, abrechnungen: [{ erledigt: null, amount: 500_00, frage: expect.stringContaining("29.10.2026 über 300,00") }] };
+    expect(await bank.lohnZahlungen(2026, 10)).toMatchObject(unklar);
   });
 
   it("eine stornierte spätere Abrechnung zählt nicht als später offen", async () => {
@@ -212,8 +216,8 @@ describe.skipIf(!testDatabaseUrl)("Lohnzahlungen als SEPA-Datei (Postgres)", () 
     await festschreiben(1, 2026);
     expect((await bank.lohnZahlungen(2025, 12)).nurNochOffen).toBeNull();
     await lohnBezahlt(kontoId, "2026-01-02");
-    expect((await bank.lohnZahlungen(2025, 12)).nurNochOffen).toBe(0);
-    expect((await bank.lohnZahlungen(2026, 1)).nurNochOffen).toBeNull();
+    expect((await bank.lohnZahlungen(2025, 12)).abrechnungen[0]!.erledigt).toContain("schon bezahlt");
+    expect(await bank.lohnZahlungen(2026, 1)).toMatchObject({ nurNochOffen: null, abrechnungen: [{ erledigt: null }] });
   });
 
   it("IBAN außerhalb des EWR kommt nicht in die Datei", async () => {

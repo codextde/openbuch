@@ -1,6 +1,7 @@
 export * from "./beleg-positionssteuer.ts";
 export * from "./alte-belegentwuerfe.ts";
 export * from "./money.ts";
+export { pfaendungsfrei } from "./pfaendung.ts";
 export * from "./abrechnung-privatanteil.ts";
 export * from "./beleg-anteile.ts";
 export * from "./beleg-aufwand.ts";
@@ -184,6 +185,9 @@ export * from "./lohnabrechnung/index.ts";
 export * from "./lohn-buchung.ts";
 export * from "./krankenkassen.ts";
 export * from "./lohnarten.ts";
+export * from "./abwesenheit/index.ts";
+export * from "./bescheinigung/index.ts";
+export * from "./personalakte/index.ts";
 export * from "./mindestlohn.ts";
 export * from "./lohnbuero/index.ts";
 export * from "./kategorien/index.ts";

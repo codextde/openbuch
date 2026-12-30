@@ -7,6 +7,7 @@ import { useId, useState, type FormEvent } from "react";
 import { z } from "zod/mini";
 import { Accordion } from "../../../components/Accordion.tsx";
 import { formatMonthValue } from "../../../lib/month-picker.ts";
+import { AusfallHinweis } from "../../../components/abwesenheiten/AusfallHinweis.tsx";
 import { AbrechnungKarte } from "../../../components/lohn/AbrechnungKarte.tsx";
 import { Bezuege } from "../../../components/lohn/Bezuege.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
@@ -15,6 +16,7 @@ import { useAction } from "../../../lib/use-action.ts";
 import { abrechnenFn, getLohn } from "../../../server/functions/lohn.ts";
 import { getLohnAbgaben } from "../../../server/functions/lohn-zahlungen.ts";
 import { getLohnTransfer } from "../../../server/functions/sepa.ts";
+import { LohnBereiche } from "../../../components/lohn/LohnBereiche.tsx";
 import { Jahreswechsel, MonatPruefen, WasAnsteht } from "../../../components/lohn/Monatslauf.tsx";
 import { LohnbueroHinweis } from "../../../components/lohnbuero/LohnbueroHinweis.tsx";
 import { AbgabenZahlungen } from "../../../components/lohn/AbgabenZahlungen.tsx";
@@ -133,9 +135,11 @@ function Abrechnen({ data }: { data: Data }) {
   );
 }
 
-function MitarbeiterMonat({ zeile, arten, monat }: { zeile: Zeile; arten: Data["arten"]; monat: string }) {
+function MitarbeiterMonat({ zeile, data }: { zeile: Zeile; data: Data }) {
   const headingId = useId();
   const { employee, payslips, vorschau, vermerk } = zeile;
+  const { year, month } = data.monat;
+  const ausfall = data.ausfall.find((a) => a.employeeId === employee.id)?.offen ?? [];
   return (
     <section className="card stack" aria-labelledby={headingId}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "baseline" }}>
@@ -171,12 +175,13 @@ function MitarbeiterMonat({ zeile, arten, monat }: { zeile: Zeile; arten: Data["
       {!vermerk && (
         <Bezuege
           person={{ ...employee, eintritt: zeile.eintritt, stundenlohn: zeile.stundenlohn, stundensatz: zeile.stundensatz, grundlohnsatz: zeile.grundlohnsatz }}
-          arten={arten}
+          arten={data.arten}
           bezuege={zeile.bezuege}
-          monat={monat}
+          monat={formatMonthValue(year, month)}
           gesperrt={payslips.some((p) => p.lockedAt && !p.storno)}
         />
       )}
+      <AusfallHinweis employeeId={employee.id} name={employee.name} jahr={year} monat={month} offen={ausfall} />
       {payslips.map((p, i) => <AbrechnungKarte key={p.id} p={p} nummer={i + 1} name={employee.name} />).reverse()}
     </section>
   );
@@ -241,23 +246,11 @@ function MitarbeiterListe({ data }: { data: Data }) {
           Mitarbeiter
         </h2>
         <div className="actions">
-          <Link to="/lohn/bescheinigung/$jahr" params={{ jahr: String(jahr) }} className="btn">
-            Lohnsteuerbescheinigungen {jahr}
-          </Link>
-          <Link to="/lohn/krankenkassen" className="btn">
-            Krankenkassen
-          </Link>
-          <Link to="/lohn/lohnarten" className="btn">
-            Lohnarten
-          </Link>
           <RechtLink to="/lohn/mitarbeiter/neu" className="btn">
             Mitarbeiter anlegen
           </RechtLink>
         </div>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>
-        Bisher woanders abgerechnet? <Link to="/lohn/umstieg">Schritte für den Umstieg</Link>
-      </p>
       {data.employees.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
           Noch keine Mitarbeiter. Den ersten legst du mit „Mitarbeiter anlegen“ an, danach rechnest du jeden Monat mit „Monat abrechnen“ ab. Haben rechnet{" "}
@@ -303,12 +296,13 @@ function LohnPage() {
           und Lohnkonto aus. Die <Link to="/lohn/anmeldung">Lohnsteuer-Anmeldung</Link> geht über ELSTER ans Finanzamt. Die Zahlungen ordnest du im{" "}
           <Link to="/bank">Bankabgleich</Link> zu (Lohn/Gehalt, Lohnsteuer, SV-Beiträge). Meldungen an die Sozialversicherung übermittelt Haben nicht.
         </p>
+        <LohnBereiche jahr={data.monat.year} />
         <Jahreswechsel data={data} />
         <Abrechnen data={data} />
         <MonatPruefen key={`pruefen-${data.monat.year}-${data.monat.month}`} data={data} />
         <WasAnsteht data={data} />
         {data.monat.zeilen.map((z) => (
-          <MitarbeiterMonat key={z.employee.id} zeile={z} arten={data.arten} monat={formatMonthValue(data.monat.year, data.monat.month)} />
+          <MitarbeiterMonat key={z.employee.id} zeile={z} data={data} />
         ))}
         <LohnZahlungen key={`${data.monat.year}-${data.monat.month}`} name={data.monat.name} data={data.zahlungen} />
         <AbgabenZahlungen

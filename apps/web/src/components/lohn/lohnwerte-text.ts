@@ -11,6 +11,13 @@ const text = (w: string) => w || "leer";
 const zahl = (w: number) => w.toLocaleString("de-DE");
 const STEUERKLASSEN = ["I", "II", "III", "IV", "V", "VI"];
 
+/** Ersatzverfahren ohne Steuer-ID (§ 39c Abs. 1 EStG) */
+export const OHNE_STEUER_ID: Record<LohnWerte["ohneSteuerId"], string> = {
+  "": "noch nicht geklärt",
+  klasse6: "Steuerklasse VI",
+  voraussichtlich: "voraussichtliche Merkmale, höchstens drei Monate",
+};
+
 const FELDER: Feld = {
   art: ["Beschäftigung", (w) => BESCHAEFTIGUNGSARTEN[w]],
   monatsgehalt: ["Monatsgehalt", formatEuro],
@@ -29,6 +36,9 @@ const FELDER: Feld = {
   konfession: ["Kirchensteuermerkmal", (w) => (w ? KONFESSIONEN[w] : "keine Kirchensteuer")],
   freibetrag: ["Freibetrag", formatEuro],
   hinzurechnung: ["Hinzurechnungsbetrag", formatEuro],
+  freibetragJahr: ["Freibetrag im Jahr", formatEuro],
+  hinzurechnungJahr: ["Hinzurechnungsbetrag im Jahr", formatEuro],
+  ohneSteuerId: ["Ohne Steuer-ID", (w) => OHNE_STEUER_ID[w]],
   krankenversicherung: ["Krankenversicherung", (w) => w],
   kvFreiwillig: ["Freiwillig versichert", jaNein],
   krankenkasse: ["Krankenkasse", text],

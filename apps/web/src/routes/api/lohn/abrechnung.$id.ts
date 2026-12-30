@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "../../../server/rollen.ts";
 import { fileResponse } from "../../../server/file-response.ts";
 import { abrechnungDatei } from "../../../server/modules/lohn/index.ts";
+import { abrechnungProtokollieren } from "../../../server/modules/personalakte/index.ts";
 import { today } from "../../../server/today.ts";
 
 /** Entgeltabrechnung als PDF: /api/lohn/abrechnung/<id>; ein Entwurf trägt den Vermerk „Entwurf“, ?download lädt herunter */
@@ -16,7 +17,9 @@ export const Route = createFileRoute("/api/lohn/abrechnung/$id")({
         if (!id.success) return new Response("Nicht gefunden", { status: 404 });
         const datei = await abrechnungDatei(id.data, today());
         if (!datei) return new Response("Nicht gefunden", { status: 404 });
-        return fileResponse(datei.data, datei, new URL(request.url).searchParams.has("download"));
+        const herunterladen = new URL(request.url).searchParams.has("download");
+        await abrechnungProtokollieren(user.id, id.data, herunterladen);
+        return fileResponse(datei.data, datei, herunterladen);
       },
     },
   },

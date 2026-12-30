@@ -34,7 +34,7 @@ Bis sie in einer Datei stehen, änderst oder löschst du sie über das Menü an 
 
 ### Anders bezahlt
 
-Hast du etwas mit dem GiroCode oder vom privaten Konto bezahlt oder verrechnet es das Finanzamt, taucht es im Bankabgleich nie auf. **Als überwiesen vermerken …** im Menü der Zeile nimmt es aus der Liste, gebucht wird nichts. Unter der Liste nimmst du den Vermerk mit **Zurücknehmen** zurück. Ein vermerkter Lohn bleibt das auch, wenn du die Abrechnung danach stornierst und neu erstellst, und lässt sich nicht mehr bar oder von der Seite **Lohn** aus zahlen. Das geht bei Steuern, Löhnen und Überweisungen ohne Beleg; einen Beleg vermerkst du als [privat bezahlt](belege-bezahlen.md) oder ordnest ihn im Bankabgleich zu.
+Hast du etwas mit dem GiroCode oder vom privaten Konto bezahlt oder verrechnet es das Finanzamt, taucht es im Bankabgleich nie auf. **Als überwiesen vermerken …** im Menü der Zeile nimmt es aus der Liste, gebucht wird nichts. Unter der Liste nimmst du den Vermerk mit **Zurücknehmen** zurück. Bei einem Lohn vermerkst du auch nur einen Teil, der Rest bleibt in der Liste; zurück nimmst du dann alles auf einmal. Ein vermerkter Lohn bleibt das auch, wenn du die Abrechnung danach stornierst und neu erstellst, und lässt sich nicht mehr bar oder von der Seite **Lohn** aus zahlen. Das geht bei Steuern, Löhnen und Überweisungen ohne Beleg; einen Beleg vermerkst du als [privat bezahlt](belege-bezahlen.md) oder ordnest ihn im Bankabgleich zu.
 
 ## Mehrere Termine in einer Datei
 
@@ -56,6 +56,7 @@ Die Datei enthält je Datum einen Block. Manche Banken nehmen nur einen Termin j
 | **Im Kontoauszug** | Die Referenz der Überweisung steht in einem Umsatz des Kontos, die Bank hat sie ausgeführt |
 | **Ausgeführt** | Der Auszug nennt die Referenz nicht, aber dieselbe Summe ist danach im Bankabgleich dem Beleg zugeordnet, oder du hast es vermerkt |
 | **Nicht ausgeführt** | Von dir vermerkt, etwa weil du die Datei nie hochgeladen hast. Der Betrag ist wieder zu überweisen |
+| **Zurückgekommen** | Du hast die Abbuchung im Bankabgleich mit der Rückgabe [verrechnet](bank-aufheben.md#gegenläufige-umsätze-verrechnen) oder die [Rückgabe eines Lohns](lohn-korrektur.md#wenn-eine-überweisung-zurückkommt) zugeordnet. Der Betrag ist wieder zu überweisen |
 
 **Nicht ausgeführt** geht nicht, solange eine passende Abbuchung ohne Referenz und ohne Zuordnung im Auszug steht. **Ausgeführt** geht bei Belegen und Voranmeldungen erst, wenn die Abbuchung zugeordnet ist; bis dahin zählt der Betrag als unterwegs.
 
@@ -70,6 +71,7 @@ Die Datei enthält je Datum einen Block. Manche Banken nehmen nur einen Termin j
 | Eine Abbuchung an dieselbe IBAN über denselben Betrag, gebucht oder vorgemerkt und noch nicht zugeordnet | OpenBuch fragt nach |
 | Einen stornierten Beleg, der so aussieht: derselbe Lieferant oder dieselbe IBAN, gleicher Betrag und gleiches Datum | Mit derselben Rechnungsnummer ist es dieselbe Rechnung, und ihre Überweisung zählt für den neuen Beleg. Mit einer anderen Nummer fragt OpenBuch nach |
 | Dieselbe Überweisung ohne Beleg in den letzten zehn Tagen, auch als überwiesen vermerkt, oder zweimal in der Liste | OpenBuch fragt nach |
+| Eine zugeordnete Lohnzahlung, die [zu niemandem sicher passt](lohn-korrektur.md#was-noch-zu-zahlen-ist) | OpenBuch fragt bei jedem Lohn nach, der es gewesen sein kann |
 | Einen Dauerauftrag über denselben Betrag, den du in OpenBuch eingerichtet hast | Ein Hinweis steht an der Zeile |
 
 Was du mit der Banking-App oder dem GiroCode bezahlst, sieht OpenBuch erst, wenn die Abbuchung im Konto steht.

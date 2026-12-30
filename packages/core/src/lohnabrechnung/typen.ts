@@ -1,4 +1,5 @@
 import type { Fehlzeit } from "./fehlzeiten.ts";
+import type { AusgleichMonat } from "./jahresausgleich.ts";
 import type { Lohnposten, PostenWirkung } from "../lohnarten.ts";
 import type { BasisPoints, Cents } from "../money.ts";
 import type { CarDrive } from "../private-use.ts";
@@ -95,6 +96,9 @@ export interface LohnStammdaten {
   /** Freibetrag und Hinzurechnungsbetrag im Monat aus den ELStAM */
   freibetrag?: Cents;
   hinzurechnung?: Cents;
+  /** Dieselben für das Jahr, wie die Lohnsteuerbescheinigung sie nennt */
+  freibetragJahr?: Cents;
+  hinzurechnungJahr?: Cents;
   /** Vertragliche Sonderzahlungen im Jahr, etwa Weihnachtsgeld: zählen zum regelmäßigen Entgelt */
   sonderzahlungen?: Cents;
   /** false: Übergangsbereich nicht anwenden, obwohl das regelmäßige Entgelt darin liegt */
@@ -161,10 +165,14 @@ export interface LohnabrechnungEingabe {
   vorarbeitgeber?: Cents;
   /** Offener Vorschuss vor dem Monat */
   vorschussOffen?: Cents;
+  /** Unterschiede aus korrigierten Monaten, die mit diesem Lohn zu verrechnen sind */
+  korrekturen?: readonly OffeneLohnkorrektur[];
   /** Wie der Betrieb das Gehalt eines Teilmonats berechnet, mit der Arbeitszeit je Wochentag ab Montag; ohne Angabe Kalendertage */
   teilmonat?: { methode: TeilmonatMethode; arbeitszeit: readonly number[] };
   /** Für Altersentlastungsbetrag und Regelaltersgrenze, JJJJ-MM-TT; ohne Angabe gilt beides als nicht erreicht */
   geburtsdatum?: string;
+  /** Lohnsteuer-Jahresausgleich mit der Abrechnung für Dezember: die übrigen Monate des Jahres */
+  jahresausgleich?: { monate: readonly AusgleichMonat[]; unterbrechungen: number };
 }
 
 export type TeilmonatMethode = "kalendertage" | "dreissigstel" | "arbeitstage";
@@ -223,6 +231,17 @@ export interface Bestandteil {
    * und in Abrechnungen aus der Zeit vor #2293; an ihm erkennen Buchung und Lohnkonto den Sachbezug einer Abrechnung
    */
   sachbezug?: "kfz";
+  /** Im Lohnsteuer-Jahresausgleich erstattet (§ 42b EStG); der Betrag ist die Summe */
+  erstattung?: Steuern;
+  /** Korrektur eines früheren Monats, die diese Zeile verrechnet */
+  korrektur?: string;
+}
+
+/** Unterschied der Auszahlung nach der Korrektur eines Monats, soweit noch offen; negativ bei einer Überzahlung */
+export interface OffeneLohnkorrektur {
+  id: string;
+  bezeichnung: string;
+  offen: Cents;
 }
 
 export interface Steuern {

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { formatDate } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { entwurfLoeschenFn, entwurfNeuBerechnenFn, festschreibenFn, nachbuchenFn, stornierenFn, type getLohn } from "../../server/functions/lohn.ts";
+import { RechtLink } from "../../openbuch/rechte/use-recht.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { ConfirmDialog } from "../ConfirmDialog.tsx";
 import { Field } from "../Field.tsx";
@@ -144,8 +145,8 @@ function EntwurfAktionen({ p, name, aktion }: { p: Abrechnung; name: string; akt
         {mitDienstwagen && "Den Sachbezug Dienstwagen rechnet Haben hinzu. "}
         {p.mitarbeiter.lohn.art !== "ggf" && (
           <>
-            Gerechnet mit {p.svTage} Sozialversicherungstagen; Krankengeld, Elternzeit und unbezahlte Tage trägst du im{" "}
-            <Link to="/sv-meldeportal">SV-Meldeportal</Link> als Anlass ein.{" "}
+            Gerechnet mit {p.svTage} Sozialversicherungstagen; Krankheit, Elternzeit und unbezahlte Tage trägst du unter{" "}
+            <Link to="/lohn/abwesenheiten">Abwesenheiten</Link> ein.{" "}
           </>
         )}
         {p.mitarbeiter.lohn.art === "minijob" &&
@@ -232,6 +233,9 @@ function Storno({ p, name, aktion }: { p: Abrechnung; name: string; aktion: Akti
   const [grund, setGrund] = useState("");
   return (
     <div className="actions">
+      <RechtLink to="/lohn/korrektur/$id" params={{ id: p.id }} className="btn btn-sm">
+        Korrigieren
+      </RechtLink>
       <button type="button" className="btn btn-sm btn-danger" disabled={busy} onClick={() => setOffen(true)}>
         Stornieren
       </button>
@@ -299,8 +303,8 @@ export function AbrechnungKarte({ p, nummer, name }: { p: Abrechnung; nummer: nu
       )}
       {p.ueberholt && (
         <div className="banner" role="note">
-          Mit den heutigen Stammdaten käme für diesen Monat etwas anderes heraus. Soll die Änderung hier gelten, storniere die Abrechnung; der neue Entwurf ist
-          dann richtig gerechnet.
+          Mit den heutigen Stammdaten käme für diesen Monat etwas anderes heraus. Soll die Änderung hier gelten, korrigiere die Abrechnung; vorher siehst du den
+          Unterschied.
         </div>
       )}
       {p.storno?.reason && <p className="small muted">Grund des Stornos: {p.storno.reason}</p>}

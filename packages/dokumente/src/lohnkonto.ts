@@ -1,4 +1,4 @@
-import { formatDecimal, type Lohnkonto, lohnkontoArt, lohnkontoSachbezug } from "@haben/core";
+import { formatDecimal, grossbuchstabenText, type Lohnkonto, lohnkontoArt, lohnkontoSachbezug } from "@haben/core";
 import { formatDate } from "./format.ts";
 import { renderBlattPdf } from "./pdf.ts";
 
@@ -57,6 +57,7 @@ export function lohnkontoPdfData({ lohnkonto: k, arbeitgeber: a, heute }: Lohnko
       { label: "Besteuerungsmerkmale", value: m.merkmale },
       { label: "Sozialversicherung", value: m.sozialversicherung },
       { label: "Beschäftigung", value: m.austritt ? `${formatDate(m.eintritt)} – ${formatDate(m.austritt)}` : `seit ${formatDate(m.eintritt)}` },
+      ...(m.unterbrechungen?.length ? [{ label: "Großbuchstabe U", value: grossbuchstabenText(m.unterbrechungen) }] : []),
     ],
     // Lange Köpfe stehen fest in zwei Zeilen: Die Betragsspalten richten sich sonst nach dem ganzen Kopf, und für
     // „Merkmale“ bleibt bei 16 Spalten und fünfstelligen Beträgen keine Breite mehr (#2293)

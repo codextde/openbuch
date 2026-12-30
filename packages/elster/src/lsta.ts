@@ -87,8 +87,8 @@ function pruefen(input: Omit<LStAInput, "produktVersion" | "test">): void {
 function betraege(k: LstaKennzahlen): { lohnsteuer: string[]; rest: string[] } {
   return {
     lohnsteuer: [
-      ...aufgeteilt("Kz42", k.kz42, true),
       ...(k.kz41 ? [element("Kz41", betrag(k.kz41))] : []),
+      ...aufgeteilt("Kz42", k.kz42, true),
       ...(k.kz44 ? [element("Kz44", betrag(k.kz44))] : []),
     ],
     rest: [
@@ -126,6 +126,7 @@ export function lstaNutzdaten(input: Omit<LStAInput, "produktVersion" | "test">)
       ...lohnsteuer,
       ...rest,
       element("Kz86", String(k.kz86)),
+      ...(k.kz92 ? [element("Kz92", "1")] : []),
       `</Lohnsteueranmeldung>`,
       `</Steuerfall>`,
       `</Anmeldungssteuern>`,
@@ -143,6 +144,7 @@ export function lstaNutzdaten(input: Omit<LStAInput, "produktVersion" | "test">)
     element("Kz09", input.herstellerId),
     ...(input.berichtigt ? [element("Kz10", "1")] : []),
     element("Kz86", String(k.kz86)),
+    ...(k.kz92 ? [element("Kz92", "1")] : []),
     `</Lohnsteueranmeldung>`,
     `<LStSoliKi>`,
     ...lohnsteuer,
@@ -152,13 +154,16 @@ export function lstaNutzdaten(input: Omit<LStAInput, "produktVersion" | "test">)
   ];
 }
 
-/** Pauschale Lohnsteuer steht bisher nur in der Ausfüllliste: Ihre Stelle im Schema ist nicht gegen ERiC geprüft */
-export const lstaNurImPortal = (k: LstaKennzahlen): boolean => Boolean(k.kz41 || k.kz44);
+/**
+ * Kz 41, 44 und 92 stehen in LStA-2026.xsd an der Stelle, die `lstaNutzdaten` schreibt (41, 42, 44 … 86, 92). Für 2027 ist ihre
+ * Stelle nicht gegen das Schema geprüft; dann gibt es sie nur in der Ausfüllliste.
+ */
+export const lstaNurImPortal = (k: LstaKennzahlen, year: number): boolean => year !== 2026 && Boolean(k.kz41 || k.kz44 || k.kz92);
 
 export function buildLStAXml(input: LStAInput): string {
-  if (lstaNurImPortal(input.kennzahlen)) {
+  if (lstaNurImPortal(input.kennzahlen, input.zeitraum.year)) {
     throw new ElsterEingabeError(
-      "Pauschale Lohnsteuer (Kz 41 und 44) überträgt OpenBuch noch nicht. Gib die Anmeldung mit der Ausfüllliste in Mein ELSTER ab und vermerk sie hier.",
+      "Pauschale Lohnsteuer (Kz 41 und 44) und einen negativen Gesamtbetrag aus dem Jahresausgleich (Kz 92) überträgt OpenBuch für dieses Jahr noch nicht. Gib die Anmeldung mit der Ausfüllliste in Mein ELSTER ab und vermerk sie hier.",
     );
   }
   const nutzdaten = lstaNutzdaten(input);
@@ -198,6 +203,7 @@ const BEZEICHNUNG: Record<string, string> = {
   Kz63: "Alt-Katholische Kirchensteuer",
   Kz83: "Gesamtbetrag",
   Kz86: "Zahl der Arbeitnehmer",
+  Kz92: "Negativer Gesamtbetrag aufgrund Lohnsteuerjahresausgleich",
 };
 const TEIL: Record<string, string> = { Vorjahr: "Vorjahr", lfdJahr: "laufendes Jahr", Folgejahr: "Folgejahr" };
 

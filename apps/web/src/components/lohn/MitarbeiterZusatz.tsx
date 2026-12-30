@@ -1,6 +1,6 @@
 import { currentYear, formatEuro, formatHundredths, germanDay, kalenderjahr, svBeschaeftigtJahr } from "@haben/core";
 import { type ReactNode, useId, useState } from "react";
-import type { Kind, PersonAngaben } from "../../server/db/openbuch/lohn.ts";
+import type { Kind, LohnZusatz, PersonAngaben } from "../../server/db/openbuch/lohn.ts";
 import { AddButton } from "../AddButton.tsx";
 import { DatumFeld } from "../DatumFeld.tsx";
 import { Field } from "../Field.tsx";
@@ -88,6 +88,32 @@ export function Arbeitszeit({ w, set, text, error, gelesen }: AbschnittProps) {
         Arbeitet auch an Feiertagen
       </label>
     </>
+  );
+}
+
+/** Ersatzverfahren, solange die Steuer-ID fehlt (§ 39c Abs. 1 EStG) */
+export function OhneSteuerId({ w, set }: AbschnittProps) {
+  return (
+    <Field
+      label="Solange die Identifikationsnummer fehlt"
+      hint="Klasse VI, wenn die Person sie schuldhaft nicht nennt; sonst die voraussichtlichen Merkmale für höchstens drei Monate (§ 39c Abs. 1 EStG)"
+    >
+      {(control) => (
+        <select
+          {...control}
+          value={w.ohneSteuerId}
+          onChange={(e) => {
+            const wahl = e.target.value as LohnZusatz["ohneSteuerId"];
+            set("ohneSteuerId", wahl);
+            if (wahl === "klasse6") set("steuerklasse", 6);
+          }}
+        >
+          <option value="">noch nicht geklärt, Abrechnung wartet</option>
+          <option value="klasse6">nach Steuerklasse VI abrechnen</option>
+          <option value="voraussichtlich">nach den Merkmalen unten abrechnen</option>
+        </select>
+      )}
+    </Field>
   );
 }
 

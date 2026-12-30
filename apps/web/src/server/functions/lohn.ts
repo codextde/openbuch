@@ -14,6 +14,7 @@ import {
   festschreiben,
   festschreibenSchema,
   jahreswechsel,
+  ausfallDesMonats,
   ladeLohnarten,
   listEmployees,
   loadLohnbetrieb,
@@ -49,7 +50,7 @@ export const getLohn = createServerFn({ method: "GET" })
   .validator(monatSchema)
   .handler(async ({ data }) => {
     const { year, month } = data;
-    const [monat, employees, pruefung, folgen, wechsel, arten] = await Promise.all([
+    const [monat, employees, pruefung, folgen, wechsel, arten, ausfall] = await Promise.all([
       monatsuebersicht(year, month),
       listEmployees(),
       monatspruefung(year, month),
@@ -57,9 +58,11 @@ export const getLohn = createServerFn({ method: "GET" })
       // Im Dezember für das nächste, im Januar für das begonnene Jahr
       month === 12 || month === 1 ? jahreswechsel(month === 12 ? year + 1 : year) : [],
       ladeLohnarten(),
+      ausfallDesMonats(year, month),
     ]);
     return {
       monat,
+      ausfall,
       pruefung,
       folgen,
       wechsel,

@@ -42,6 +42,9 @@ export const lohnZusatzFelder = {
   pkvBeitragPv: cents("Beitrag zur privaten Pflegeversicherung").default(0),
   freibetrag: cents("Freibetrag").default(0),
   hinzurechnung: cents("Hinzurechnungsbetrag").default(0),
+  freibetragJahr: cents("Freibetrag im Jahr").default(0),
+  hinzurechnungJahr: cents("Hinzurechnungsbetrag im Jahr").default(0),
+  ohneSteuerId: z.enum(["", "klasse6", "voraussichtlich"]).default(""),
   sonderzahlungen: cents("Sonderzahlungen").default(0),
   uebergangsbereich: z.boolean().default(true),
   stundenlohn: cents("Stundenlohn").min(1, "Der Stundenlohn fehlt").nullable().default(null),
@@ -118,7 +121,14 @@ export interface Lohndaten {
   geaendertAm: (id: string, jahr: number, monat: number) => Date | null;
 }
 
-/** Anlässe ohne Lohn je Mitarbeiter; wer in der Elternzeit arbeitet, wird weiter bezahlt */
+const OHNE_LOHN = ["leistung", "elternzeit", "dienst", "unbezahlt"] as const;
+type Anlass = Pick<typeof svAnlaesse.$inferSelect, "art" | "von" | "bis" | "angaben">;
+
+/** Der Anlass als Zeit ohne Lohn; wer in der Elternzeit arbeitet, wird weiter bezahlt */
+export const alsFehlzeit = ({ art, von, bis, angaben }: Anlass): Fehlzeit[] =>
+  (OHNE_LOHN as readonly string[]).includes(art) && !angaben.arbeitet ? [{ art: art as Fehlzeit["art"], von, bis }] : [];
+
+/** Anlässe ohne Lohn je Mitarbeiter */
 async function ladeFehlzeiten(q: Db | Tx, ids: readonly string[]): Promise<Map<string, Fehlzeit[]>> {
   const a = svAnlaesse;
   const zeilen =
@@ -127,11 +137,9 @@ async function ladeFehlzeiten(q: Db | Tx, ids: readonly string[]): Promise<Map<s
       : await q
           .select()
           .from(a)
-          .where(and(inArray(a.employeeId, [...ids]), inArray(a.art, ["leistung", "elternzeit", "dienst", "unbezahlt"])));
+          .where(and(inArray(a.employeeId, [...ids]), inArray(a.art, [...OHNE_LOHN])));
   const zeiten = new Map<string, Fehlzeit[]>();
-  for (const z of zeilen) {
-    if (!z.angaben.arbeitet) zeiten.set(z.employeeId, [...(zeiten.get(z.employeeId) ?? []), { art: z.art as Fehlzeit["art"], von: z.von, bis: z.bis }]);
-  }
+  for (const z of zeilen) zeiten.set(z.employeeId, [...(zeiten.get(z.employeeId) ?? []), ...alsFehlzeit(z)]);
   return zeiten;
 }
 
@@ -252,15 +260,24 @@ async function ersteFassungen(tx: Tx, e: EmployeeRow): Promise<(typeof mitarbeit
  * Schreibt geänderte Lohndaten ab einem Monat; ohne `ab` berichtigt es die Fassung, die heute gilt. Geändert ist, was vom
  * Stand des laufenden Monats abweicht, denn den zeigt das Formular. Es gilt auch in späteren Fassungen, solange sie den
  * bisherigen Wert hatten: Wer rückwirkend das Gehalt ändert, will nicht, dass eine schon eingetragene neue Krankenkasse
- * das alte Gehalt zurückbringt. Gibt die Lohndaten des laufenden Monats zurück.
+ * das alte Gehalt zurückbringt. Mit `absolut` sind es die Werte ab dem Monat selbst, wie sie ein Abruf der ELStAM nennt; geändert
+ * ist dann, was vom Stand dieses Monats abweicht. Gibt die Lohndaten des laufenden Monats zurück.
  */
-export async function speichereLohndaten(tx: Tx, vorher: EmployeeRow, neu: Partial<LohnWerte>, ab: string | null): Promise<LohnWerte> {
-  const gespeichert = await tx
+export async function speichereLohndaten(
+  tx: Tx,
+  vorher: EmployeeRow,
+  neu: Partial<LohnWerte>,
+  ab: string | null,
+  { absolut = false }: { absolut?: boolean } = {},
+): Promise<LohnWerte> {
+  const zeilen = await tx
     .select()
     .from(mitarbeiterVersionen)
     .where(eq(mitarbeiterVersionen.employeeId, vorher.id))
     .orderBy(asc(mitarbeiterVersionen.gueltigAb))
     .for("update");
+  // Ein später eingeführtes Feld fehlt in älteren Fassungen; seine Vorgabe ist keine Änderung
+  const gespeichert = zeilen.map((v) => ({ ...v, werte: { ...OHNE_ZUSATZ, ...v.werte } }));
   const heute = laufenderMonat();
   if (gespeichert.length === 0) {
     gespeichert.push(
@@ -272,12 +289,13 @@ export async function speichereLohndaten(tx: Tx, vorher: EmployeeRow, neu: Parti
     gespeichert.sort((a, b) => a.gueltigAb.localeCompare(b.gueltigAb));
   }
   const angezeigt = fassungAm(gespeichert, heute)!;
-  const geaendert = (Object.keys(neu) as (keyof LohnWerte)[]).filter((k) => !isDeepStrictEqual(neu[k] ?? null, angezeigt.werte[k] ?? null));
-  if (geaendert.length === 0) return angezeigt.werte;
-
   // Vor der ersten Fassung gilt die erste; eine Änderung davor berichtigt sie
   const beginn = ab === null ? angezeigt.gueltigAb : ab < gespeichert[0]!.gueltigAb ? gespeichert[0]!.gueltigAb : ab;
   const bisher = fassungAm(gespeichert, beginn)!;
+  const verglichen = (absolut ? bisher : angezeigt).werte;
+  const geaendert = (Object.keys(neu) as (keyof LohnWerte)[]).filter((k) => !isDeepStrictEqual(neu[k] ?? null, verglichen[k] ?? null));
+  if (geaendert.length === 0) return angezeigt.werte;
+
   const mit = (werte: LohnWerte, felder: Iterable<keyof LohnWerte>): LohnWerte => ({ ...werte, ...Object.fromEntries([...felder].map((k) => [k, neu[k]])) });
   const offen = new Set(geaendert);
   const fassungen = gespeichert.map((v) => {

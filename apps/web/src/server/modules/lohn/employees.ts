@@ -23,8 +23,10 @@ import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import type { LohnWerte, PersonAngaben } from "../../db/openbuch/lohn.ts";
 import { UserError } from "../../errors.ts";
 import { loadCompany } from "../stammdaten/index.ts";
+import { anlaesseNachStammdaten } from "./abwesenheit-anlaesse.ts";
 import { dienstwagenSchema } from "./dienstwagen-schema.ts";
 import { type Kassendaten, kasseAusLohndaten, ladeKassen } from "./krankenkassen.ts";
+import { steuerIdEntbehrlich } from "./ersatzverfahren.ts";
 import {
   type Employee,
   imLaufendenMonat,
@@ -200,6 +202,7 @@ export async function saveEmployee(actor: string, id: string | null, input: Empl
         .set({ ...spalten({ ...data, ...heute }), ...pflegeImMonat(data, angaben, year, month), updatedAt: new Date() })
         .where(eq(schema.employees.id, id));
       if (angaben) await speichereAngaben(tx, id, angaben);
+      await anlaesseNachStammdaten(tx, vorher);
       return id;
     }
     return legeAn(tx, data, angaben);
@@ -301,11 +304,7 @@ export async function saveLohnVermerke(actor: string, id: string, input: z.input
   });
 }
 
-/**
- * Was die Rechnung aus den Stammdaten braucht (`lohnabrechnung` in @haben/core). Den Dienstwagen gibt es darin nur, wenn
- * einer eingetragen ist: So bleibt der Stand ohne Dienstwagen derselbe wie in Entwürfen aus der Zeit davor, und
- * `veraltet` (payroll.ts) hält sie nicht für geändert.
- */
+/** Was `lohnabrechnung` aus den Stammdaten braucht; ohne Dienstwagen fehlt er ganz, sonst hielte `veraltet` (payroll.ts) ältere Entwürfe für geändert */
 export function lohnStammdaten(e: Employee): LohnStammdaten {
   return {
     art: e.art,
@@ -324,6 +323,8 @@ export function lohnStammdaten(e: Employee): LohnStammdaten {
     ...(e.stundenlohn === null ? {} : { stundenlohn: e.stundenlohn }),
     ...(e.freibetrag ? { freibetrag: e.freibetrag } : {}),
     ...(e.hinzurechnung ? { hinzurechnung: e.hinzurechnung } : {}),
+    ...(e.freibetragJahr ? { freibetragJahr: e.freibetragJahr } : {}),
+    ...(e.hinzurechnungJahr ? { hinzurechnungJahr: e.hinzurechnungJahr } : {}),
     ...(e.sonderzahlungen ? { sonderzahlungen: e.sonderzahlungen } : {}),
     ...(e.uebergangsbereich ? {} : { uebergangsbereich: false }),
   };
@@ -358,6 +359,7 @@ export function payslipMitarbeiter(e: Employee): PayslipMitarbeiter {
     taetigkeitsschluessel: e.taetigkeitsschluessel,
     statusfeststellung: e.statusfeststellung,
     iban: e.iban,
+    ...(!e.steuerId && e.ohneSteuerId ? { ohneSteuerId: e.ohneSteuerId } : {}),
     lohn: lohnStammdaten(e),
   };
   // Ohne eigene Schlüssel die, mit denen gerechnet wird
@@ -374,10 +376,10 @@ export function payslipMitarbeiter(e: Employee): PayslipMitarbeiter {
  * nichts fehlt. Die Versicherungsnummer sperrt nicht, sie steht als Hinweis an der Abrechnung: Bei neuen Beschäftigten
  * fehlt sie oft noch und lässt sich bei der Datenstelle der Rentenversicherung abfragen (§ 28a Abs. 3a SGB IV).
  */
-export function fehlendeAngaben(m: PayslipMitarbeiter): string[] {
+export function fehlendeAngaben(m: PayslipMitarbeiter, monat: { year: number; month: number }): string[] {
   const fehlt: string[] = [];
   if (!m.strasse || !m.plz || !m.ort) fehlt.push("Anschrift");
-  if (!m.steuerId) fehlt.push("Steuer-ID");
+  if (!m.steuerId && !steuerIdEntbehrlich(m, monat)) fehlt.push("Steuer-ID");
   // Im Minijob ist die Minijob-Zentrale Einzugsstelle, sonst die Krankenkasse
   if (m.lohn.art === "beschaeftigt" && (!m.krankenkasse || !m.krankenkasseBetriebsnummer)) fehlt.push("Krankenkasse mit Betriebsnummer");
   return fehlt;

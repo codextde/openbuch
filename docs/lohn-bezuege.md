@@ -39,7 +39,7 @@ Was neben dem Gehalt gezahlt oder abgezogen wird, trägst du unter **Personal �
 
 Setz in den Stammdaten **Lohn nach Stunden** und trag Stundenlohn und Arbeitszeit je Wochentag ein. Aus beiden rechnet OpenBuch den üblichen Monatslohn (Stunden der Woche mal 13 durch 3); nach ihm richten sich Minijob und Übergangsbereich.
 
-Jeden Monat trägst du die bezahlten Stunden ein, mit Feiertagen, Urlaub und Krankheit. Ohne Stunden gibt es keine Abrechnung. Überstunden rechnen mit demselben Satz, der Zuschlag mit 25 % davon; einen anderen Satz trägst du am Bezug ein. Bei einem Gehalt kommt der Satz aus Gehalt und Arbeitszeit.
+Jeden Monat trägst du die gearbeiteten Stunden ein. Stunden für Feiertage, Urlaub und Krankheit schlägt OpenBuch aus den [Abwesenheiten](lohn-abwesenheiten.md#stundenlohn) vor. Ohne Stunden gibt es keine Abrechnung. Überstunden rechnen mit demselben Satz, der Zuschlag mit 25 % davon; einen anderen Satz trägst du am Bezug ein. Bei einem Gehalt kommt der Satz aus Gehalt und Arbeitszeit.
 
 ## Vorschuss und Abschlag
 

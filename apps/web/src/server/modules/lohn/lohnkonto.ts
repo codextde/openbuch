@@ -1,6 +1,9 @@
 import {
   BESCHAEFTIGUNGSARTEN,
+  grossbuchstabenU,
+  erstatteteSteuern,
   formatEuro,
+  JAHRESAUSGLEICH,
   KONFESSIONEN,
   lohnkonto,
   lohnkontoCsv,
@@ -87,27 +90,48 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
     ...(einmal ? { einmalig: einmal } : {}),
     dienstwagen: a.bestandteile.some((b) => b.sachbezug === "kfz"),
   };
-  if (!a.storno) return [zeile];
+  const alle = [zeile, ...jahresausgleichZeile(a, zeile)];
+  if (!a.storno) return alle;
   const negativ = (n: number) => -n;
+  const { date } = a.storno;
+  const gegenzeile = (zeile: LohnkontoZeile): LohnkontoZeile => ({
+    ...zeile,
+    zahltag: date,
+    storno: true,
+    brutto: negativ(zeile.brutto),
+    sachbezug: negativ(zeile.sachbezug),
+    steuerBrutto: negativ(zeile.steuerBrutto),
+    steuerfrei: negativ(zeile.steuerfrei),
+    pauschalBrutto: negativ(zeile.pauschalBrutto),
+    lohnsteuer: negativ(zeile.lohnsteuer),
+    soli: negativ(zeile.soli),
+    kirchensteuer: negativ(zeile.kirchensteuer),
+    pauschsteuer: negativ(zeile.pauschsteuer),
+    svArbeitnehmer: negativ(zeile.svArbeitnehmer),
+    svArbeitgeber: negativ(zeile.svArbeitgeber),
+    netto: negativ(zeile.netto),
+    ...(zeile.einmalig ? { einmalig: { ...zeile.einmalig, betrag: negativ(zeile.einmalig.betrag) } } : {}),
+  });
+  return [...alle, ...alle.map(gegenzeile)];
+}
+
+/** Die im Lohnsteuer-Jahresausgleich erstattete Lohnsteuer steht im Lohnkonto für sich (§ 42b Abs. 4 Satz 1 EStG) */
+function jahresausgleichZeile(a: Abrechnung, z: LohnkontoZeile): LohnkontoZeile[] {
+  if (!a.bestandteile.some((b) => b.lohnart === JAHRESAUSGLEICH)) return [];
+  const s = erstatteteSteuern(a.bestandteile);
+  const ohne = { brutto: 0, sachbezug: 0, steuerBrutto: 0, steuerfrei: 0, pauschalBrutto: 0, pauschsteuer: 0, svArbeitnehmer: 0, svArbeitgeber: 0, netto: 0 };
+  const { zahltag, monat, merkmale: m } = z;
   return [
-    zeile,
     {
-      ...zeile,
-      zahltag: a.storno.date,
-      storno: true,
-      brutto: negativ(zeile.brutto),
-      sachbezug: negativ(zeile.sachbezug),
-      steuerBrutto: negativ(zeile.steuerBrutto),
-      steuerfrei: negativ(zeile.steuerfrei),
-      pauschalBrutto: negativ(zeile.pauschalBrutto),
-      lohnsteuer: negativ(zeile.lohnsteuer),
-      soli: negativ(zeile.soli),
-      kirchensteuer: negativ(zeile.kirchensteuer),
-      pauschsteuer: negativ(zeile.pauschsteuer),
-      svArbeitnehmer: negativ(zeile.svArbeitnehmer),
-      svArbeitgeber: negativ(zeile.svArbeitgeber),
-      netto: negativ(zeile.netto),
-      ...(zeile.einmalig ? { einmalig: { ...zeile.einmalig, betrag: negativ(zeile.einmalig.betrag) } } : {}),
+      zahltag,
+      monat,
+      merkmale: m,
+      storno: false,
+      art: "Lohnsteuer-Jahresausgleich",
+      ...ohne,
+      lohnsteuer: -s.lohnsteuer,
+      soli: -s.soli,
+      kirchensteuer: -s.kirchensteuer,
     },
   ];
 }
@@ -118,6 +142,7 @@ export async function lohnkontoDesJahres(employeeId: string, year: number): Prom
   if (!employee) return null;
   const abrechnungen = await abrechnungenDesJahres(employeeId, year);
   const m = abrechnungen.findLast((a) => !a.storno)?.mitarbeiter ?? payslipMitarbeiter(employee);
+  const { bundesland } = await loadCompany();
   const konto = lohnkonto(
     year,
     {
@@ -131,6 +156,7 @@ export async function lohnkontoDesJahres(employeeId: string, year: number): Prom
       austritt: m.lohn.austritt,
       merkmale: merkmale(m.lohn),
       sozialversicherung: sozialversicherung(m),
+      unterbrechungen: grossbuchstabenU(year, employee.fehlzeiten ?? [], employee.arbeitszeit, bundesland, employee.austritt),
     },
     abrechnungen.flatMap(zeilen),
   );

@@ -79,6 +79,10 @@ describe.skipIf(!testDatabaseUrl)("Migration und echte App-Anmeldung (Postgres, 
     // Eigene Migrationen von OpenBuch
     copyFileSync(join(source, "openbuch-migrationen.ts"), join(db, "openbuch-migrationen.ts"));
     cpSync(join(source, "../../../drizzle-openbuch"), join(fixture, "drizzle-openbuch"), { recursive: true });
+    // Die Datenbanken weiterer Firmen
+    cpSync(join(source, "../firmen"), join(fixture, "src/server/firmen"), { recursive: true });
+    mkdirSync(join(fixture, "src/openbuch/firmen"), { recursive: true });
+    copyFileSync(join(source, "../../openbuch/firmen/angaben.ts"), join(fixture, "src/openbuch/firmen/angaben.ts"));
     // migrate.ts schreibt über den Logger (#1860)
     mkdirSync(join(fixture, "src/lib"), { recursive: true });
     copyFileSync(join(source, "../log.ts"), join(fixture, "src/server/log.ts"));

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { grundlohnJeStunde, LOHNARTEN, type LohnartKey, lohnposten, type Lohnposten, monatslohn, stundensatz, zaehltIm } from "../lohnarten.ts";
 import { lohnkirchensteuer, lohnsteuer } from "../lohnsteuer/index.ts";
+import { pfaendungsfrei } from "../pfaendung.ts";
 import { type Jahresstand, lohnabrechnung, type LohnabrechnungEingabe, type LohnStammdaten, pauschaleSteuern, vorschussWirkung } from "./index.ts";
 
 /* Bezüge und Abzüge neben dem Grundlohn, Stundenlohn und Teilmonate; von Hand gerechnet mit den Werten 2026 */
@@ -198,6 +199,16 @@ describe("Vorschuss, Abschlag und Abzüge nach dem Netto", () => {
     expect([zurueck.auszahlung, vorschussWirkung(zurueck.bestandteile)]).toEqual([netto, -300_00]);
   });
 
+  it("rechnet einen Sachbezug auf den unpfändbaren Betrag an (§ 850e Nr. 3 ZPO)", () => {
+    const mit = (vorschussOffen: number) => rechne({ posten: [posten("sachbezug", { betrag: 500_00 })], vorschussOffen });
+    const { netto } = mit(0);
+    const frei = pfaendungsfrei(netto, 0, 2026, 11)!;
+    const [erlaubt, zuViel] = [mit(netto - frei), mit(netto - frei + 1)];
+    expect(erlaubt.auszahlung).toBe(frei - 500_00);
+    expect(erlaubt.hinweise.join()).not.toContain("unpfändbar");
+    expect(zuViel.hinweise.join()).toContain("unpfändbar");
+  });
+
   it("macht aus einer negativen Auszahlung einen Vorschuss, bis er abgetragen ist", () => {
     const r = rechne({ posten: [posten("abschlag", { betrag: netto + 2500_00 })] });
     expect(r.auszahlung).toBe(0);
@@ -206,6 +217,29 @@ describe("Vorschuss, Abschlag und Abzüge nach dem Netto", () => {
     const naechster = rechne({ monat: 12, vorschussOffen: offen });
     expect(naechster.auszahlung).toBe(Math.max(netto - offen, 0));
     expect(offen + vorschussWirkung(naechster.bestandteile)).toBe(Math.max(offen - netto, 0));
+  });
+});
+
+describe("Korrektur eines früheren Monats", () => {
+  const netto = wie(3000_00).auszahlung;
+  const korrektur = (offen: number, id = "k1") => ({ id, bezeichnung: "Korrektur aus März 2026", offen });
+
+  it("zahlt eine Nachzahlung aus, ohne Brutto, Steuer und Beiträge des Monats zu ändern", () => {
+    const r = rechne({ korrekturen: [korrektur(120_00)] });
+    expect(r).toMatchObject({ brutto: 3000_00, netto, auszahlung: netto + 120_00, lohnsteuer: wie(3000_00).lohnsteuer });
+    expect(r.bestandteile.at(-1)).toMatchObject({ lohnart: "korrektur", korrektur: "k1", betrag: 120_00, wirkung: "netto" });
+    expect(r.hinweise.join(" ")).not.toContain("reicht nicht");
+  });
+
+  it("zieht eine Überzahlung höchstens bis null ab, Nachzahlungen zählen vorher dazu", () => {
+    const r = rechne({ korrekturen: [korrektur(-9000_00), korrektur(50_00, "k2")], vorschussOffen: 100_00 });
+    expect(r.auszahlung).toBe(0);
+    expect(r.bestandteile.filter((b) => b.wirkung === "netto").map((b) => [b.korrektur, b.betrag])).toEqual([
+      ["k2", 50_00],
+      ["k1", -(netto + 50_00)],
+    ]);
+    expect(r.hinweise.some((h) => h.includes("§ 850c ZPO"))).toBe(true);
+    expect(rechne({ korrekturen: [korrektur(-10_00)] }).hinweise.some((h) => h.includes("§ 850c ZPO"))).toBe(false);
   });
 });
 

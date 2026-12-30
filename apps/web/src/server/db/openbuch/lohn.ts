@@ -1,4 +1,4 @@
-import type { Cents, TeilmonatMethode } from "@haben/core";
+import type { Cents, OertlicherFeiertag, TeilmonatMethode, Urlaubsverfall } from "@haben/core";
 import { date, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { employees } from "../schema.ts";
 
@@ -14,6 +14,11 @@ export interface LohnZusatz {
   /** Freibetrag und Hinzurechnungsbetrag aus den ELStAM */
   freibetrag: Cents;
   hinzurechnung: Cents;
+  /** Dieselben im Jahr, für die Lohnsteuerbescheinigung */
+  freibetragJahr: Cents;
+  hinzurechnungJahr: Cents;
+  /** Ersatz ohne Steuer-ID (§ 39c Abs. 1 EStG): Steuerklasse VI oder bis zu drei Monate die voraussichtlichen Merkmale */
+  ohneSteuerId: "" | "klasse6" | "voraussichtlich";
   /** Vertragliche Sonderzahlungen im Jahr */
   sonderzahlungen: Cents;
   /** false: Übergangsbereich nicht anwenden, etwa wegen einer weiteren Beschäftigung */
@@ -132,6 +137,14 @@ export interface Lohnbetrieb {
   /** Konto des Finanzamts für die Lohnsteuer; mit Lastschrift bucht es selbst ab */
   finanzamtIban: string;
   finanzamtLastschrift: boolean;
+  /** Feiertage der Gemeinde, die nicht im ganzen Land gelten */
+  oertlicheFeiertage: OertlicherFeiertag[];
+  urlaubsverfall: Urlaubsverfall;
+  /** Tag der Krankheit, an dem ein Attest vorliegen muss; nach § 5 Abs. 1 EFZG der vierte, der Vertrag darf es früher verlangen */
+  attestAbTag: number;
+  /** Letzte Betriebsprüfung der Rentenversicherung: Tag ihres Endes und letzter geprüfter Monat (JJJJ-MM) */
+  pruefungAm: string | null;
+  pruefungBis: string;
 }
 
 /** Tabelle aus 0001_openbuch.sql, je Bereich eine Zeile; `id` nur für das Audit-Log */

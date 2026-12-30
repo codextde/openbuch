@@ -89,4 +89,23 @@ describe.skipIf(!testDatabaseUrl)("Dienstwagen von Angestellten (Postgres)", () 
     expect((await monat(id, 11)).brutto).toBe(3680_00);
     expect((await lohn.getEmployee(id))!.dienstwagen).toMatchObject({ listenpreis: 30_000_00 });
   });
+
+  it("korrigiert einen festgeschriebenen Monat, in dem der Wagen fehlte, mit Beiträgen und Umsatzsteuer", async () => {
+    const heute = "2026-12-29";
+    await firma("SKR04");
+    const id = await lohn.saveEmployee(actor, null, ANGESTELLTE);
+    const alt = await monat(id, 10);
+    await lohn.festschreiben(actor, { id: alt.id, gegengeprueft: true }, heute);
+    await lohn.saveEmployee(actor, id, { ...ANGESTELLTE, dienstwagen: WAGEN }, { gueltigAb: "2026-10" });
+    const v = await lohn.korrekturVorschau(actor, { id: alt.id }, heute);
+    expect(v).toMatchObject({ fehler: null, geaendert: true, differenz: { brutto: 480_00 } });
+    expect(v.differenz!.netto - v.differenz!.auszahlung).toBe(480_00);
+    expect(v.folgen.map((f) => f.titel)).toContainEqual(expect.stringMatching(/^Umsatzsteuer Oktober 2026, Dienstwagen: \+480,00/));
+    await lohn.korrigieren(actor, { id: alt.id, grund: "Dienstwagen vergessen", verrechnung: "naechster_lohn", gegengeprueft: true, altBezahlt: true }, heute);
+    const [p] = await sql`select brutto, sv_brutto from payslips where replaces_id = ${alt.id}`;
+    expect(p).toMatchObject({ brutto: 3480_00, sv_brutto: 3480_00 });
+    expect(await vat.computedValues({ year: 2026, month: 10 })).toMatchObject({ kz81: 403_00 });
+    const [konto] = await sql`select sum(debit - credit)::int as saldo from journal_lines where account = '6072'`;
+    expect(konto!.saldo).toBe(480_00);
+  });
 });

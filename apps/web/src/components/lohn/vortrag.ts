@@ -36,7 +36,7 @@ const BESCHEINIGUNG: VortragFeld[] = [
   euro("lohnsteuer", "Lohnsteuer (Zeile 4)"),
   euro("soli", "Solidaritätszuschlag (Zeile 5)"),
   euro("kirchensteuer", "Kirchensteuer (Zeile 6)"),
-  euro("mehrjaehrig", "Davon Abfindung oder Lohn für mehrere Jahre (Zeile 19)"),
+  euro("mehrjaehrig", "Davon Abfindung oder Lohn für mehrere Jahre (Zeile 10, bis 2025 Zeile 19)"),
   euro("rvArbeitgeber", "Rentenversicherung, Anteil der Firma (Zeile 22 a)"),
   euro("rvArbeitnehmer", "Rentenversicherung, Anteil der Person (Zeile 23 a)"),
   euro("kvArbeitnehmer", "Krankenversicherung, Anteil der Person (Zeile 25)"),

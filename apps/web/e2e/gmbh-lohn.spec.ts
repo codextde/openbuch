@@ -307,10 +307,8 @@ test("Lohn: Gesellschafter-Geschäftsführer anlegen, im laufenden Monat abrechn
 
   // Nach der Zahlung ist kein Lohn mehr offen: Die Seite sagt das, eine zweite Datei gibt es nicht
   await go(lohnSeite);
-  await expect(zahlungen.getByRole("note").filter({ hasText: "nur noch 0,00 € Lohn offen" })).toBeVisible();
-  await zahlungen.getByRole("checkbox", { name: "Erika Gesellschafter überweisen" }).check();
-  await zahlungen.getByRole("button", { name: "SEPA-Datei erzeugen" }).click();
-  await expect(zahlungen.getByRole("alert")).toContainText("nur noch 0,00 € Lohn offen");
+  await expect(zahlungen.getByText("Dieser Lohn ist laut Bankabgleich schon bezahlt.")).toBeVisible();
+  await expect(zahlungen.getByRole("checkbox", { name: "Erika Gesellschafter überweisen" })).toBeDisabled();
 
   // Storno: die Abrechnung bleibt, daneben ein neuer Entwurf für denselben Monat; die Buchung wird gegengebucht
   await go(lohnSeite);

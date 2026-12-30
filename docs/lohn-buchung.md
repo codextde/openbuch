@@ -43,7 +43,7 @@ Sobald eine Abrechnung festgeschrieben ist, erzeugst du unter **Personal › Loh
 
 Haben bucht dabei nichts; die Abbuchung ordnest du wie oben im Bankabgleich zu. Die Datei liegt auch unter [Überweisungen](belege-ueberweisen.md#überweisen-sepa-datei) bei den erzeugten Dateien.
 
-Gegen doppeltes Zahlen steht an der Person **Überweisung erzeugt am …**, auch wenn die damalige Abrechnung inzwischen storniert ist; **Alle ohne Datei auswählen** lässt sie aus. Gesperrt wird sie nicht: Ob die Bank die Datei ausgeführt hat, weiß Haben nicht. Hat OpenBuch den Lohn dagegen [an die Bank gesendet](ueberweisungen-senden.md) oder ist er unter **Überweisungen** als überwiesen vermerkt, gibt es für den Monat weder eine Datei noch eine Auszahlung aus der Kasse.
+Gegen doppeltes Zahlen steht an der Person **Überweisung erzeugt am …**, auch wenn die damalige Abrechnung inzwischen storniert ist; **Alle ohne Hinweis auswählen** lässt sie aus, ebenso Löhne, bei denen erst eine [unklare Zahlung](lohn-korrektur.md#was-noch-zu-zahlen-ist) zu prüfen ist. Gesperrt wird sie nicht: Ob die Bank die Datei ausgeführt hat, weiß Haben nicht. Hat OpenBuch den Lohn dagegen [an die Bank gesendet](ueberweisungen-senden.md) oder ist er unter **Überweisungen** als überwiesen vermerkt, gibt es für den Monat weder eine Datei noch eine Auszahlung aus der Kasse.
 
 Ist für den Monat auf dem Konto der Lohnverbindlichkeiten weniger offen, als seine Abrechnungen ergeben, etwa weil du ohne Datei bezahlt hast, steht das über der Liste.
 

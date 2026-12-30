@@ -22,7 +22,7 @@ import { angemeldeteSondervorauszahlungen } from "../liquiditaet/index.ts";
 import { type Company, loadCompany } from "../stammdaten/index.ts";
 import { ersetzteZeitraeume, ustvaPosten } from "../umsatzsteuer/index.ts";
 import { erledigteSchluessel } from "./erledigt.ts";
-import { nichtAus, ueberweisungPosten, unterwegs } from "./posten.ts";
+import { nichtAus, ohneZahlung, ueberweisungPosten, unterwegs } from "./posten.ts";
 import { type Steuerweg, ueberwieseneSteuern } from "./steuerwege.ts";
 import type { Auftragsinhalt, Zahlungszeile } from "./zeile.ts";
 
@@ -158,7 +158,7 @@ export async function steuernUnterwegs(schluessel: readonly string[], q: Db | Tx
 async function erledigteTermine(schluessel: readonly string[], ohne: string | undefined): Promise<Set<string>> {
   if (schluessel.length === 0) return new Set();
   const posten = await ueberweisungPosten(sql`${inArray(sql`u.steuer`, [...schluessel])} and ${nichtAus(ohne)}`);
-  return new Set(posten.flatMap((p) => (p.steuer && p.stand !== "nicht_ausgefuehrt" ? [p.steuer] : [])));
+  return new Set(posten.flatMap((p) => (p.steuer && !ohneZahlung(p) ? [p.steuer] : [])));
 }
 
 /** Der früheste Termin im Auftrag („est:2027-03-10“), damit er noch dasteht, wenn jemand erst Wochen später freigibt */

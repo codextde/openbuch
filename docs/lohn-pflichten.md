@@ -16,10 +16,10 @@ description: >-
 ## Pflichten einer Lohnsoftware
 
 - Lohnkonto je Arbeitnehmer und Kalenderjahr (§ 41 Abs. 1 EStG, Einzelangaben in § 4 LStDV), aufbewahren bis zum Ablauf des sechsten Kalenderjahres, das auf die zuletzt eingetragene Lohnzahlung folgt (§ 41 Abs. 1 Satz 9 EStG).
-- Entgeltunterlagen elektronisch (§ 28f SGB IV, § 8 BVV), aufbewahren bis Ende des Jahres nach der letzten Betriebsprüfung.
+- Entgeltunterlagen elektronisch in der [Personalakte](lohn-personalakte.md) (§ 28f SGB IV, § 8 BVV), aufbewahren bis Ende des Jahres nach der letzten Betriebsprüfung.
 - Entgeltabrechnung in Textform (§ 108 GewO).
 - GoBD: festgeschrieben, versiegelt, Korrektur nur als Storno; passt zu Haben.
-- Nicht in Haben: elektronischer Lohnnachweis an die Berufsgenossenschaft, eAU-Abruf, A1, euBP. Alles über das SV-Meldeportal oder das BG-Portal.
+- Nicht in Haben: elektronischer Lohnnachweis an die Berufsgenossenschaft, eAU-Abruf, A1, euBP. Alles über das SV-Meldeportal oder das BG-Portal. Für [eAU, Krankengeld und Arbeitsbescheinigung](lohn-krankmeldung.md) stellt OpenBuch die Werte bereit.
 
 ## Quellen
 

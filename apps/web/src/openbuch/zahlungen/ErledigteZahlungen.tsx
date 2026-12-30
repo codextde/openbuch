@@ -1,6 +1,8 @@
-import { formatEuro } from "@haben/core";
+import { amountError, type Cents, formatDecimal, formatEuro, parseEuro } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { Field } from "../../components/Field.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
@@ -47,8 +49,11 @@ export function ErledigteZahlungen({ erledigt, onFertig }: { erledigt: readonly 
   );
 }
 
-/** Rückfrage vor „Als überwiesen vermerken“ */
-export function ErledigtDialog({ zeile, onConfirm, onClose }: { zeile: Zahlungszeile; onConfirm: () => void; onClose: () => void }) {
+/** Rückfrage vor „Als überwiesen vermerken“; bei einem Lohn auch für einen Teil, der Rest bleibt in der Liste */
+export function ErledigtDialog({ zeile, onConfirm, onClose }: { zeile: Zahlungszeile; onConfirm: (teil: Cents) => void; onClose: () => void }) {
+  const [eingabe, setEingabe] = useState(formatDecimal(zeile.betrag));
+  const teil = parseEuro(eingabe);
+  const fehler = teil === null || teil <= 0 ? amountError("einen Betrag über 0") : teil > zeile.betrag ? `Offen sind nur ${formatEuro(zeile.betrag)}.` : null;
   return (
     <ConfirmDialog
       open
@@ -58,9 +63,17 @@ export function ErledigtDialog({ zeile, onConfirm, onClose }: { zeile: Zahlungsz
         { label: zeile.titel, value: zeile.untertitel },
         { label: "Betrag", value: formatEuro(zeile.betrag), strong: true },
       ]}
-      onConfirm={onConfirm}
+      gesperrt={fehler !== null}
+      onConfirm={() => onConfirm(teil!)}
       onClose={onClose}
     >
+      {zeile.art === "lohn" && (
+        <Field label="Davon schon überwiesen in €" error={fehler ?? undefined}>
+          {(control) => (
+            <input {...control} inputMode="decimal" className="num" autoComplete="off" value={eingabe} onChange={(e) => setEingabe(e.target.value)} />
+          )}
+        </Field>
+      )}
       <p>
         Für alles, was du ohne OpenBuch bezahlt hast, etwa mit dem GiroCode oder vom privaten Konto, oder was das Finanzamt verrechnet. Die Überweisung
         verschwindet aus der Liste, bis du den Vermerk zurücknimmst. Gebucht wird nichts.
