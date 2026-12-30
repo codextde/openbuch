@@ -105,6 +105,8 @@ test("Der Abschluss bucht fehlende AfA mit; externe Lohnmonate und der Vermerk ‚
   await vermerke.getByRole("button", { name: "Vermerke speichern" }).click();
   await expect(page.getByText("Vermerke gespeichert.")).toBeVisible();
   expect(await axe(page), "/lohn/mitarbeiter mit Vermerk").toEqual([]);
+  // Auch mit den neu geladenen Vermerken bleibt die Meldung stehen
+  await expect(page.getByText("Vermerke gespeichert.")).toBeVisible();
 
   await gehe(page, `/abschluss/${jahr}`);
   await expect(offen).toContainText(new RegExp(`Erika Kanzlei: Lohn ${jahr} f√ºr Monat ${mm}.* laut Vermerk extern abgerechnet \\(ab ${monatsname}\\)`));
