@@ -146,6 +146,7 @@ export const BEREICHE = [
  */
 export const NUR_IN_EINSTELLUNGEN = [
   "/kontakte",
+  "/aufgaben",
   "/finanzamt",
   "/fristen",
   "/ausschuettungen",

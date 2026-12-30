@@ -3,8 +3,11 @@ import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { errorMessage } from "../lib/format.ts";
+import { MailZusatz, NUR_SOFORT } from "../openbuch/mail/MailZusatz.tsx";
+import { useMailZusatz } from "../openbuch/mail/use-mail-zusatz.ts";
 import { uploadInvoiceAttachments } from "../server/functions/invoice-attachments.ts";
-import { getMailDraft, getScheduleDraft, planDocumentMail, sendDocumentMail } from "../server/functions/invoice-mail.ts";
+import { getMailDraft, getScheduleDraft } from "../server/functions/invoice-mail.ts";
+import { planeMitDateien, sendeMitDateien } from "../server/functions/mail-zusatz.ts";
 import { getAuthState } from "../server/functions/setup.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
@@ -47,6 +50,7 @@ function useMailFormState(kind: MailKind, id: string) {
   const [attachmentIds, setAttachmentIds] = useState<string[]>([]);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const zusatz = useMailZusatz(kind, id);
 
   const loadedKey = useRef<string | null>(null);
 
@@ -119,6 +123,7 @@ function useMailFormState(kind: MailKind, id: string) {
     pendingFiles,
     setPendingFiles,
     prepareAttachmentIds,
+    zusatz,
   };
 }
 
@@ -138,8 +143,8 @@ type OnDone = (message: string) => void | Promise<void>;
 export function useMailSubmit(kind: MailKind, id: string, state: ReturnType<typeof useMailFormState>, scheduled: ScheduledMail | null, onDone: OnDone) {
   const router = useRouter();
   const loadUser = useServerFn(getAuthState);
-  const send = useServerFn(sendDocumentMail);
-  const plan = useServerFn(planDocumentMail);
+  const send = useServerFn(sendeMitDateien);
+  const plan = useServerFn(planeMitDateien);
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   // Der Stand beim Öffnen: Lädt die Seite im Hintergrund nach, hat ihn hier noch niemand gesehen
@@ -163,12 +168,14 @@ export function useMailSubmit(kind: MailKind, id: string, state: ReturnType<type
     const prepared = await state.prepareAttachmentIds();
     if (prepared.error) return prepared.error;
     const data = versandDaten(kind, id, state, prepared.ids, seen);
+    if (sendTime && state.zusatz.dateien.length > 0) return NUR_SOFORT;
+    const { unterlagen, dateien } = await state.zusatz.vorbereiten();
     if (sendTime && isPlannable(data.kind)) {
-      await plan({ data: { ...data, kind: data.kind, ...sendTime } });
+      await plan({ data: { unterlagen, versand: { ...data, kind: data.kind, ...sendTime } } });
       await onDone("Versand geplant.");
       return null;
     }
-    const result = await send({ data });
+    const result = await send({ data: { unterlagen, dateien, versand: data } });
     if (!result.ok) {
       setSeen(seenAfterSend(seen, result));
       return `${result.unresolved ? "Ungeklärt" : "Nicht gesendet"}: ${result.error}`;
@@ -279,6 +286,7 @@ export function SendMailForm({
         busy={busy}
         planned={state.sendTime !== null}
       />
+      <MailZusatz zusatz={state.zusatz} busy={busy} geplant={state.sendTime !== null} />
       <KopieWahl
         ansprechpartnerEmail={"ansprechpartnerEmail" in state.draft ? state.draft.ansprechpartnerEmail : ""}
         ansprechpartnerCopy={state.ansprechpartnerCopy}

@@ -8,7 +8,6 @@ import { z } from "zod/mini";
 import { ContactFilesCard } from "../../../components/ContactFilesCard.tsx";
 import { ContactForm } from "../../../components/ContactForm.tsx";
 import { ContactHistory } from "../../../components/ContactHistory.tsx";
-import { ContactNotes } from "../../../components/ContactNotes.tsx";
 import { ContactPersonsCard } from "../../../components/ContactPersonsCard.tsx";
 import { DeleteContactButton } from "../../../components/DeleteContactButton.tsx";
 import { KontaktBankverbindungenCard } from "../../../components/KontaktBankverbindungenCard.tsx";
@@ -32,7 +31,6 @@ import { getKontaktBelegvorgaben } from "../../../server/functions/openbuch-zahl
 import { getKontaktVorgaben } from "../../../server/functions/company.ts";
 import { archiveContact, getContactDetail, getContactHistory } from "../../../server/functions/contacts.ts";
 import { getContactFiles } from "../../../server/functions/contact-files.ts";
-import { getContactNotes } from "../../../server/functions/contact-notes.ts";
 import { getContactPersons } from "../../../server/functions/contact-persons.ts";
 import { getCustomerNumbering } from "../../../server/functions/invoices.ts";
 import { getContactServiceSummary } from "../../../server/functions/leistungen.ts";
@@ -47,6 +45,10 @@ import { getKontaktVorschlaege } from "../../../server/functions/kontakt-vorschl
 import { holeKontaktHinweise } from "../../../server/functions/kontakte-liste.ts";
 import { KontaktZahlen } from "../../../components/kontakte/KontaktZahlen.tsx";
 import { holeKontaktKennzahlen } from "../../../server/functions/kontaktkonto.ts";
+import { holeKontaktpflege } from "../../../server/functions/kontaktpflege.ts";
+import { KontaktKurz } from "../../../openbuch/verlauf/KontaktKurz.tsx";
+import { Ablageflaeche } from "../../../openbuch/unterlagen/Ablageflaeche.tsx";
+import { KontaktVerlauf, NOTIZEN_ANKER } from "../../../openbuch/verlauf/KontaktVerlauf.tsx";
 
 export const Route = createFileRoute("/_app/kontakte/$id")({
   validateSearch: z.object({
@@ -61,7 +63,6 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       detail,
       mandates,
       personen,
-      notizen,
       unterlagen,
       history,
       ustid,
@@ -75,12 +76,12 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       belegvorgaben,
       hinweise,
       kennzahlen,
+      pflege,
       vorschlaege,
     ] = await Promise.all([
       getContactDetail({ data: params.id }),
       getMandates({ data: params.id }),
       getContactPersons({ data: params.id }),
-      getContactNotes({ data: params.id }),
       getContactFiles({ data: params.id }),
       getContactHistory({ data: { id: params.id, year: deps.jahr } }),
       getUstIdBestaetigungen({ data: params.id }),
@@ -94,13 +95,13 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       getKontaktBelegvorgaben({ data: params.id }),
       holeKontaktHinweise({ data: params.id }),
       holeKontaktKennzahlen({ data: params.id }),
+      holeKontaktpflege({ data: params.id }),
       getKontaktVorschlaege({ data: params.id }),
     ]);
     return {
       ...detail,
       ...mandates,
       ...personen,
-      ...notizen,
       ...unterlagen,
       history,
       ustid,
@@ -114,6 +115,7 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
       belegvorgaben,
       hinweise,
       kennzahlen,
+      pflege,
       vorschlaege,
     };
   },
@@ -131,7 +133,10 @@ export const Route = createFileRoute("/_app/kontakte/$id")({
 function ContactPage() {
   const {
     contact,
-    notes,
+    files,
+    persons,
+    today,
+    pflege,
     tags,
     allTags,
     history,
@@ -146,6 +151,7 @@ function ContactPage() {
   } = Route.useLoaderData();
   const { bestaetigen } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
+  const router = useRouter();
   const { busy, notice, setNotice, run } = useAction();
   // Gerade gespeichert; das Formular entsteht danach mit dem neuen Stand neu (key) und zeigt die Meldung von hier
   const [saved, setSaved] = useState(false);
@@ -166,7 +172,23 @@ function ContactPage() {
       <NoticeBanner notice={notice} />
       <KontaktVorschlaege vorschlaege={vorschlaege} onUebernommen={() => setFormStand((n) => n + 1)} />
       <KontaktHinweise id={contact.id} {...hinweise} />
+      <KontaktKurz kontakt={contact} personen={persons} />
       <KontaktZahlen zahlen={kennzahlen} />
+      <Ablageflaeche contactId={contact.id} heute={today} onGeaendert={() => router.invalidate({ sync: true })}>
+        <div className="grid-main">
+          <section className="card" id={NOTIZEN_ANKER} aria-labelledby="verlauf-heading">
+            <h2 id="verlauf-heading">Verlauf</h2>
+            <KontaktVerlauf key={contact.id} kontakt={contact} pflege={pflege} onGeaendert={() => router.invalidate({ sync: true })} />
+          </section>
+          <div className="stack">
+            <ContactPersonsCard contactId={contact.id} persons={persons} />
+            <ContactFilesCard key={contact.id} contactId={contact.id} files={files} today={today} />
+          </div>
+        </div>
+      </Ablageflaeche>
+      <h2 className="kontakt-angaben" id="angaben">
+        Angaben
+      </h2>
       <div className="grid-main">
         <ContactForm
           key={`${contact.id}-${formStand}`}
@@ -187,7 +209,6 @@ function ContactPage() {
         />
         <ContactCards nachSpeichern={pruefen} onNachSpeichernErledigt={() => setPruefen(false)} />
       </div>
-      <ContactNotes key={contact.id} contactId={contact.id} notes={notes} />
       <ContactHistory contactId={contact.id} isCustomer={contact.isCustomer} isSupplier={contact.isSupplier} history={history} />
     </>
   );
@@ -261,7 +282,7 @@ function ContactHead({ busy, run, setNotice }: Pick<ReturnType<typeof useAction>
 
 /** Karten neben dem Formular; nachSpeichern: nach dem Anlegen oder Speichern einmal beim BZSt nachfragen (#1385) */
 function ContactCards({ nachSpeichern, onNachSpeichernErledigt }: { nachSpeichern: boolean; onNachSpeichernErledigt: () => void }) {
-  const { contact, versions, mandates, persons, files, today, ustid, kreise, rabatte, ibansMitUeberweisung } = Route.useLoaderData();
+  const { contact, versions, mandates, today, ustid, kreise, rabatte, ibansMitUeberweisung } = Route.useLoaderData();
   const artikel = useBereichAktiv("/artikel");
   const nummernkreise = useRecht("einstellungen");
   return (
@@ -300,10 +321,8 @@ function ContactCards({ nachSpeichern, onNachSpeichernErledigt }: { nachSpeicher
           />
         </section>
       )}
-      <ContactPersonsCard contactId={contact.id} persons={persons} />
       <KontaktBankverbindungenCard contact={contact} bankverbindungen={kontaktBankverbindungen(contact)} ibansMitUeberweisung={ibansMitUeberweisung} />
       {contact.isCustomer && <LieferanschriftenCard contactId={contact.id} lieferanschriften={contact.lieferanschriften} />}
-      <ContactFilesCard key={contact.id} contactId={contact.id} files={files} today={today} />
       <MandateCard
         contactId={contact.id}
         contactName={contact.name}

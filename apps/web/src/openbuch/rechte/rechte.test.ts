@@ -39,6 +39,16 @@ describe("Rechte", () => {
     expect(umfasst({ ...liest, austausch: "bearbeiten" }, "steuerberatung", { bank: "lesen" })).toBe(false);
   });
 
+  it("Aufgaben sieht, wer irgendwo bearbeitet, Benachrichtigungen jeder Mitarbeiter, die Steuerberatung und „vertrieb“ keines von beiden", () => {
+    const alles: Rechte = Object.fromEntries(BEREICH_LISTE.map((bereich) => [bereich, BEREICHE[bereich].stufen.at(-1)]));
+    const sieht = (role: "mitarbeiter" | "steuerberatung" | "vertrieb", rechte: Rechte) =>
+      ["/aufgaben", "/benachrichtigungen"].filter((seite) => seitenAnsicht({ role, rechte }, seite) !== null);
+    expect(sieht("mitarbeiter", { lohn: "bearbeiten" })).toEqual(["/aufgaben", "/benachrichtigungen"]);
+    expect(sieht("mitarbeiter", { verkauf: "lesen", exporte: "lesen" })).toEqual(["/benachrichtigungen"]);
+    expect(sieht("steuerberatung", alles)).toEqual([]);
+    expect(sieht("vertrieb", {})).toEqual([]);
+  });
+
   it("jede Vorlage besteht nur aus gültigen Rechten; Lohn sieht nur, wer die Vorlage Lohn hat", () => {
     for (const v of VORLAGEN) expect(rechteLesen("mitarbeiter", v.rechte), v.key).toEqual(v.rechte);
     for (const v of VORLAGEN_STEUERBERATUNG) expect(rechteLesen("steuerberatung", v.rechte), v.key).toEqual(v.rechte);
