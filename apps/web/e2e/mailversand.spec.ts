@@ -120,6 +120,18 @@ test("Den Entwurf eines Angebots zur Durchsicht senden", async () => {
   expect(zuletzt()).toContain("To: einkauf@kunde.example");
 });
 
+test("Der Verlauf des Kunden nennt die E-Mails mit ihren Dateien", async () => {
+  await gehe(page, "/kontakte");
+  await page.getByRole("link", { name: KUNDE.name }).first().click();
+  const verlauf = page.getByRole("listitem").filter({ hasText: "Rechnung per E-Mail" });
+  const datei = verlauf.getByRole("list", { name: "Anhänge" }).getByRole("link", { name: /AGB\.pdf/ });
+  await expect(datei).toBeVisible();
+  const antwort = await page.request.get((await datei.getAttribute("href"))!);
+  expect(antwort.headers()["content-type"]).toBe("application/pdf");
+  await expect(page.getByText("Entwurf per E-Mail")).toBeVisible();
+  expect(await axeVerstoesse(page)).toEqual([]);
+});
+
 test("Aus der Rechnung wird eine wiederkehrende, die sich am Termin mit eigenem Text versendet", async () => {
   test.setTimeout(120_000);
   await gehe(page, rechnung);

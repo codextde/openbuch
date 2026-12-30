@@ -86,14 +86,16 @@ export function VersandDateienFelder({ state, busy }: { state: Zustand; busy: bo
 
   const gesperrt = busy || laedt || !angebot;
   const waehlbar = angebot?.unterlagen ?? [];
+  // Was in der offenen Liste der Unterlagen steht, steht nicht noch einmal darüber
+  const oben = unterlagen ? zeilen.filter((z) => !waehlbar.some((u) => u.id === z.id)) : zeilen;
   return (
     <fieldset className="stack" style={{ gap: 8, border: 0, margin: 0, padding: 0 }}>
       <legend className="small" style={{ padding: 0, marginBottom: 4 }}>
         Dateien nur für diese E-Mail
       </legend>
-      {zeilen.length > 0 && (
+      {oben.length > 0 && (
         <div>
-          {zeilen.map((zeile) => (
+          {oben.map((zeile) => (
             <Zeile key={zeile.id} zeile={zeile} onChange={(an) => setZeilen((z) => umgeschaltet(z, zeile.id, an))} />
           ))}
         </div>
@@ -110,7 +112,7 @@ export function VersandDateienFelder({ state, busy }: { state: Zustand; busy: bo
         </UploadButton>
         {waehlbar.length > 0 && (
           <button type="button" className="btn" disabled={gesperrt} aria-expanded={unterlagen} onClick={() => setUnterlagen((offen) => !offen)}>
-            Aus den Unterlagen
+            {unterlagen ? "Fertig" : "Aus den Unterlagen"}
           </button>
         )}
       </div>
