@@ -21,9 +21,9 @@ Mit **Apps dürfen sich selbst anmelden** entfallen die Schritte 2 und 3 bei App
 ## Rechte zulassen
 
 - Jedes verlangte Recht steht einzeln da und lässt sich abwählen. Mehr, als hier steht, bekommt die App nie.
-- Was ohne Klick in OpenBuch wirkt, etwa Festschreiben, Buchen, Stornieren und Mahnen, steht unter einer eigenen Überschrift und ist ab Werk nicht angehakt. Für Rechte an Rechnungen einer Quelle wählst du die [Quelle](api-festschreiben.md) dazu.
+- Was ohne Klick in OpenBuch wirkt, etwa Festschreiben, Buchen, Stornieren, Mahnen und das Ändern der Bankverbindung eines Kontakts, steht unter einer eigenen Überschrift und ist ab Werk nicht angehakt. Für Rechte an Rechnungen einer Quelle wählst du die [Quelle](api-festschreiben.md) dazu.
 - Zulassen geht nur in den ersten fünf Minuten nach der Anmeldung; sonst meldest du dich dort noch einmal an.
-- Braucht die App später mehr, schickt sie dich wieder auf diese Seite. Neue Rechte sind mit „neu“ markiert. Mit „Zulassen“ gelten die Rechte, die dann angehakt sind; die alten Zugangsdaten gelten sofort nicht mehr.
+- Braucht die App später mehr, schickt sie dich wieder auf diese Seite. Neue Rechte sind mit „neu“ markiert. Mit „Zulassen“ gelten die Rechte, die dann angehakt sind; die alten Zugangsdaten gelten sofort nicht mehr. Lässt du dabei ein Recht weg, meldet OpenBuch der App auch die Ereignisse nicht mehr, die es brauchen; ein Webhook ohne übriges Ereignis ist gelöscht.
 
 Die Verbindung steht unter **API-Tokens** mit ihren Rechten. **Widerrufen** trennt sie sofort. **Entfernen** bei der App trennt sie auch und sperrt ihre Client-ID.
 
@@ -43,7 +43,7 @@ Ohne gültiges Token antwortet die API mit `401` und nennt im Header `WWW-Authen
 1. Schicke den Nutzer zu `/oauth/autorisieren` mit `response_type=code`, `client_id`, `redirect_uri`, `state`, `code_challenge`, `code_challenge_method=S256` und `scope`. In `scope` stehen die [Rechte](api.md#einrichten) mit Leerzeichen getrennt, etwa `kontakte:schreiben rechnungen:entwuerfe`. Ein unbekanntes Recht gibt `invalid_scope`. PKCE ist Pflicht, auch mit Client-Secret.
 2. Tausche den `code` binnen 60 Sekunden mit `grant_type=authorization_code` und `code_verifier` gegen Tokens. Er gilt einmal. Mit Client-Secret meldest du dich per Basic-Header oder im Body an.
 3. Lies in der Antwort `scope`: Dort stehen die erteilten Rechte, und es können weniger sein als verlangt. `GET /api/v1/token` nennt sie jederzeit.
-4. Das Access-Token gilt eine Stunde. Hole mit `grant_type=refresh_token` ein neues. Jedes Refresh-Token gilt einmal; speichere immer das aus der letzten Antwort. Kommt ein altes noch einmal, beendet OpenBuch die Verbindung, weil es kopiert sein kann.
+4. Das Access-Token gilt eine Stunde. Hole mit `grant_type=refresh_token` ein neues. Jedes Refresh-Token gilt einmal; speichere immer das aus der letzten Antwort. Kommt ein altes noch einmal, gleich welches, oder ein schon eingelöster `code`, beendet OpenBuch die Verbindung, weil sie kopiert sein können.
 5. Eine Verbindung endet, wenn du sie 30 Tage nicht erneuerst. Das gilt auch für [Webhooks](webhooks.md), die du mit ihr angelegt hast.
 
 `/api/oauth/token` und `/api/oauth/revoke` nehmen je Adresse 30 Anfragen in der Minute an, `/api/oauth/register` zehn in der Stunde. Für die API gelten dieselben [Grenzen](api-grundlagen.md) wie für jedes Token.

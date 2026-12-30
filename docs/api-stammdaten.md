@@ -13,18 +13,18 @@ Adresse, Fehler und Grenzen: [Grundlagen](api-grundlagen.md). Rechte: [Einrichte
 
 | Endpunkt | Liefert | Recht |
 | --- | --- | --- |
-| `GET /firma` | Name, Anschrift, USt-IdNr., Kleinunternehmer, Soll oder Ist, Kontenrahmen, Preisart, eingeblendete Bereiche | `stammdaten:lesen` |
+| `GET /firma` | Name, Anschrift, USt-IdNr., Kleinunternehmer, Soll oder Ist, Kontenrahmen, Preisart, eingeblendete Bereiche und mit `euConsumerTax`, ob Privatkunden im EU-Ausland deutsche Umsatzsteuer (`inland`) oder die ihres Landes (`zielland`) zahlen | `stammdaten:lesen` |
 | `GET /zahlungsbedingungen` | [Zahlungsbedingungen](zahlungsbedingungen.md) mit Zahlungsziel, Skonto und eigenem Satz; trägt keine den Standard, stehen die Firmendaten als Eintrag mit `id: null` vorn | `stammdaten:lesen` |
 | `GET /markenprofile` | [Markenprofile](beleggestaltung-marken.md) mit Namen | `stammdaten:lesen` |
 | `GET /token` | Name, Rechte, Quelle und Ablauf des eigenen Tokens | jedes Recht der REST-API |
 | `GET /laender` | Ländercode, Name deutsch und englisch, Inland, EU oder Drittland | jedes Recht der REST-API |
 | `GET /kategorien` | Kategorien für Belege und Einnahmen mit Konto und kurzer Erklärung | jedes Recht der REST-API |
-| `GET /steuersaetze` | Umsatzsteuersätze mit Gültigkeit und Rechtsgrundlage; mit `date` die an diesem Tag der Leistung | jedes Recht der REST-API |
+| `GET /steuersaetze` | Umsatzsteuersätze mit Gültigkeit und Rechtsgrundlage; mit `date` die an diesem Tag der Leistung, mit `country` die eines anderen EU-Landes für den [One-Stop-Shop](one-stop-shop.md) | jedes Recht der REST-API |
 | `GET /einheiten` | eingebaute und eigene Einheiten mit ihrem Code | `stammdaten:lesen` oder ein Recht für Artikel, Angebote, Auftragsbestätigungen, Lieferscheine oder Rechnungen |
 
 `GET /firma` nennt weder Steuernummer noch Bankverbindung.
 
-`POST /einheiten` mit `label` und `code` (UN/ECE, ohne Angabe `C62` für Stück) legt eine eigene Einheit an und braucht `stammdaten:schreiben`. Schneller geht es mit `"createUnits": true` an einem Artikel, einem Rechnungs- oder einem Angebotsentwurf: OpenBuch legt die Einheiten an, die es noch nicht kennt. Auch dafür braucht das Token zusätzlich `stammdaten:schreiben`.
+`POST /einheiten` mit `label` und `code` (UN/ECE, ohne Angabe `C62` für Stück) legt eine eigene Einheit an und braucht `stammdaten:schreiben`. Schneller geht es mit `"createUnits": true` an einem Artikel, einem Rechnungs- oder einem Angebotsentwurf: OpenBuch legt die Einheiten an, die es noch nicht kennt. Auch dafür braucht das Token zusätzlich `stammdaten:schreiben`. Lehnt OpenBuch den Aufruf ab, legt es auch keine Einheit an.
 
 Was OpenBuch an ELSTER übermittelt hat, listet `GET /elster` mit dem Recht `elster:lesen`: Formular, Zeitraum, Zeitpunkt und Transferticket, ohne Beträge und Namen. Lohnsteuer-Anmeldungen und Lohnsteuerbescheinigungen stehen nur für Tokens mit dem Recht `lohn:lesen` darin. Gesendet wird über die API nichts.
 

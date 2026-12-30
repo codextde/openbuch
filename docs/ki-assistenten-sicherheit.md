@@ -17,9 +17,9 @@ Texte aus Belegen, Bankumsätzen, Bescheiden und Kundendaten stammen von Dritten
     Weiter kommt er in Haben nicht: Nummer, Buchung und Versand gibt es erst, wenn du festschreibst, und deine eigenen Entwürfe und festgeschriebene Belege kann er nicht ändern.
 
     Die Bankverbindung der Rechnung kommt aus Haben (Kontakt, Markenprofil oder Firmendaten), der Assistent kann sie nicht setzen.
-- **Ein Kontakt oder Artikel ändert sich,** nur mit `haben:kontakte` oder `haben:artikel`: Eine Rechnung in einer Mail mit „Unsere neue Adresse lautet …“ bringt den Assistenten dazu, eine E-Mail-Adresse zu ändern, an die du später Rechnungen schickst.
+- **Ein Kontakt oder Artikel ändert sich,** nur mit `haben:kontakte` oder `haben:artikel`: Eine Rechnung in einer Mail mit „Unsere neue Adresse lautet …“ bringt den Assistenten dazu, eine Anschrift oder E-Mail-Adresse zu ändern, an die du später Rechnungen schickst.
 
-    Bankverbindungen kann er nicht ändern. Jede Änderung steht im Änderungsprotokoll mit dem Token als Akteur, und am Kontakt bleiben die früheren Stände erhalten.
+    Beides ändert sich deshalb nicht von selbst: OpenBuch zeigt es als Vorschlag am Kontakt und unter **Kontakte**, und du übernimmst es oder lehnst ab. Bankverbindungen kann er gar nicht ändern. Jede Änderung steht im Änderungsprotokoll mit dem Token als Akteur, und am Kontakt bleiben die früheren Stände erhalten.
 - **Ein Beleg bekommt falsche Angaben,** nur mit `haben:belege`. Er bleibt ungebucht, bis du ihn prüfst.
 - **Ein Bankabruf startet ungewollt,** nur mit dem Recht `haben:bankabruf`. Er holt nur Umsätze, die Haben beim nächsten automatischen Abruf ohnehin bekäme. Überweisen, zuordnen oder Zugangsdaten lesen kann der Assistent damit nicht.
 

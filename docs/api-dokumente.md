@@ -30,21 +30,32 @@ Diese Angaben verstehen `/dokumente`, `/rechnungen`, `/angebote`, `/auftragsbest
 | --- | --- |
 | `number` | nur der Beleg mit dieser Nummer, ohne Groß- und Kleinschreibung; bei `/belege` die Rechnungsnummer des Lieferanten |
 | `dateFrom`, `dateTo` | Belegdatum von und bis, beide Tage eingeschlossen |
-| `updatedSince` | nur, was sich ab diesem Zeitpunkt geändert hat |
+| `updatedSince` | nur, was sich ab diesem Zeitpunkt geändert hat, das Älteste zuerst; siehe [Nur Neues laden](#nur-neues-laden) |
+| `cursor` | nur mit `updatedSince`: die nächste Seite, `nextCursor` aus der letzten Antwort |
 | `sort` | `date`, `dueDate`, `number`, `gross`, `name` oder `updatedAt`; ein Minus davor kehrt um, etwa `-gross` |
 | `overdue` | nur `/dokumente` und `/rechnungen`: `true` nur überfällige, `false` ohne sie |
 
-`/kontakte` und `/artikel` kennen `number` (Kundennummer, Artikelnummer), `updatedSince` und `sort` (`name`, `number`, `updatedAt`).
+`/kontakte` und `/artikel` kennen `number` (Kundennummer, Artikelnummer), `updatedSince` mit `cursor` und `sort` (`name`, `number`, `updatedAt`).
 
 ## Nur Neues laden
 
-Ein Abgleich merkt sich, wann er zuletzt lief, und fragt beim nächsten Mal nur nach dem Unterschied:
+Ein Abgleich merkt sich, wann er zuletzt lief, und fragt beim nächsten Mal nur nach dem Unterschied. Mit `updatedSince` kommt die älteste Änderung zuerst, und jede Antwort nennt in `nextCursor`, wo es weitergeht. Bei `null` bist du fertig:
 
 ```sh
-curl -sf "$HABEN/dokumente?updatedSince=2026-07-01T06:00:00Z&sort=updatedAt&limit=500" -H "Authorization: Bearer $TOKEN"
+CURSOR=
+while :; do
+  SEITE=$(curl -sfG "$HABEN/dokumente" -H "Authorization: Bearer $TOKEN" \
+    -d updatedSince=2026-07-01T06:00:00Z -d limit=500 ${CURSOR:+--data-urlencode "cursor=$CURSOR"}) || exit 1
+  echo "$SEITE" | jq -c '.data[]'
+  CURSOR=$(echo "$SEITE" | jq -r '.nextCursor // empty')
+  [ -n "$CURSOR" ] || break
+done
 ```
 
-- Als Änderung zählt auch, was am festgeschriebenen Beleg selbst nichts ändert: eine Zahlung und ihre Aufhebung, Skonto, Ausbuchung, Verrechnung, Mahnung, Storno und die Antwort des Kunden auf ein Angebot.
+- `updatedSince` und die übrigen Filter bleiben auf jeder Seite gleich, dazu kommt nur `cursor`. Ändert sich zwischen zwei Seiten etwas, geht keine Zeile verloren; das Geänderte kommt am Ende noch einmal.
+- `offset` und eine andere Reihenfolge gehen mit `updatedSince` nicht, dann kommt `400`: Verschiebt sich die Liste beim Blättern, fehlen sonst Zeilen.
+
+- Als Änderung zählt auch, was am festgeschriebenen Beleg selbst nichts ändert: eine Zahlung und ihre Aufhebung, Skonto, Ausbuchung, Verrechnung, eine vereinbarte oder aufgehobene Ratenzahlung, Mahnung, Storno (auch eines Lieferscheins), eine Rechnung oder ein Lieferschein zur Auftragsbestätigung und die Antwort des Kunden auf ein Angebot.
 - Setz den Zeitpunkt ein paar Minuten vor den letzten Lauf. Eine Änderung trägt die Zeit, zu der sie begann, und kann etwas später sichtbar werden.
 - Gelöschte Entwürfe fehlen einfach. Willst du sie erfahren, nimm die [Webhooks](webhooks.md).
 - Archivierte Kontakte und Artikel kommen nur mit `archived=true`.

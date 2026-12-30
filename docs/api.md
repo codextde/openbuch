@@ -147,7 +147,7 @@ Jedes Werkzeug sollte sein eigenes Token bekommen. **Widerrufen** sperrt es sofo
 Vor dem Ende eines Tokens erinnert OpenBuch dich 30 und 7 Tage vorher: auf der Übersicht, unter [Fristen](fristen.md) samt Mail und Kalender und mit dem [Webhook](webhooks.md) `token.laeuft_ab`. Ein Token für 30 Tage meldet sich nur 7 Tage vorher.
 
 - **Verlängern** gibt demselben Token ein späteres Ende, auch wenn es schon abgelaufen ist. Am Werkzeug änderst du nichts.
-- **Kopieren** legt ein neues Token mit denselben Rechten an. Das bisherige gilt weiter, bis es abläuft oder du es widerrufst; so wechselst du das Token ohne Unterbrechung.
+- **Kopieren** legt ein neues Token mit denselben Rechten an. Das bisherige gilt weiter, bis es abläuft oder du es widerrufst; so wechselst du das Token ohne Unterbrechung. Seine [Webhooks](webhooks.md) und die Entwürfe, die es ändern darf, gehen dabei auf die Kopie über. Trag die Kopie also bald ein und widerrufe dann das alte.
 
 Beides geht wie das Anlegen nur in den ersten fünf Minuten nach der Anmeldung. Ein widerrufenes Token lässt sich nur noch kopieren. Eine App mit OAuth verbindest du ohne Token: [Apps verbinden](api-apps.md).
 
@@ -157,13 +157,14 @@ Mit jedem Recht der REST-API gehen `GET /token`, `/laender`, `/kategorien` und `
 | --- | --- |
 | `stammdaten:lesen` | `GET /firma`, `GET /zahlungsbedingungen`, `GET /markenprofile` |
 | `stammdaten:schreiben` | dazu `POST /einheiten` und `createUnits` an Artikeln und Entwürfen |
-| `kontakte:lesen` | `GET /kontakte`, `GET /kontakte/{id}`, `GET /kontakte/{id}/ansprechpartner`, `GET /kontakte/nummernkreis`, `GET /tags` |
-| `kontakte:schreiben` | dazu `POST /kontakte`, `PATCH /kontakte/{id}`, `POST`, `PATCH` und `DELETE` für Ansprechpartner |
+| `kontakte:lesen` | `GET /kontakte`, `GET /kontakte/{id}`, `GET /kontakte/{id}/ansprechpartner`, `GET /kontakte/nummernkreis`, `GET /tags`; ohne Bankverbindungen und Steuernummer |
+| `kontakte:schreiben` | dazu `POST /kontakte`, `PATCH /kontakte/{id}`, `POST`, `PATCH` und `DELETE` für Ansprechpartner; ohne Bankverbindungen und Steuernummer |
+| `kontakte:bankdaten` | Bankverbindungen und Steuernummer der Kontakte: lesen zusammen mit `kontakte:lesen`, setzen und ändern mit `kontakte:schreiben` ([Bankverbindungen](api-kontakte.md#bankverbindungen-am-kontakt)) |
 | `kontakte:notizen` | nur `/kontakte/{id}/notizen`: lesen, anlegen, ändern, löschen; schließt `kontakte:lesen` nicht ein |
 | `mandate:lesen` | `GET /kontakte/{id}/mandate`, `GET /mandate/{id}` |
 | `mandate:schreiben` | dazu `POST /kontakte/{id}/mandate`, `POST /mandate/{id}/widerruf` |
 | `rechnungen:lesen` | `GET /rechnungen`, `GET /rechnungen/{id}`, `GET /rechnungen/{id}/pdf`, `GET /rechnungen/{id}/xml`, `GET /rechnungen/{id}/mahnungen` samt PDF, `GET /rechnungen/{id}/anhaenge`, `GET /rechnungen/nummernkreis`, `GET /rechnungen/wiederkehrend`, `GET /rechnungen/wiederkehrend/{id}` |
-| `rechnungen:entwuerfe` | dazu `POST /rechnungen`, `PATCH /rechnungen/{id}`, `DELETE /rechnungen/{id}`, `POST /rechnungen/{id}/anhaenge`, `DELETE /rechnungen/{id}/anhaenge/{anhangId}`, `POST /angebote/{id}/rechnung`, `POST /auftragsbestaetigungen/{id}/rechnung`, `POST /rechnungen/aus-lieferscheinen` |
+| `rechnungen:entwuerfe` | dazu `POST /rechnungen`, `PATCH /rechnungen/{id}`, `DELETE /rechnungen/{id}`, `POST /rechnungen/{id}/anhaenge`, `DELETE /rechnungen/{id}/anhaenge/{anhangId}`, `POST /angebote/{id}/rechnung`, `POST /auftragsbestaetigungen/{id}/rechnung`, `POST /rechnungen/aus-lieferscheinen` (dieses nur mit `lieferscheine:lesen`) |
 | `rechnungen:festschreiben` | alles von `rechnungen:lesen`, dazu `POST /rechnungen/{id}/festschreiben` (nur Entwürfe der gewählten Quelle, keine Abschlags- und Schlussrechnungen; unbezahlte nur mit **Auch unbezahlte Entwürfe festschreiben**) |
 | `rechnungen:mahnen` | alles von `rechnungen:lesen`, dazu `POST /rechnungen/{id}/mahnungen` (nur Rechnungen der gewählten Quelle, [Mahnen](api-mahnen.md)) |
 | `rechnungen:stornieren` | alles von `rechnungen:lesen`, dazu `POST /rechnungen/{id}/storno`, `POST /rechnungen/{id}/korrektur` (nur Rechnungen der gewählten Quelle, [Stornieren](api-stornieren.md)) |
@@ -177,25 +178,25 @@ Mit jedem Recht der REST-API gehen `GET /token`, `/laender`, `/kategorien` und `
 | `auftragsbestaetigungen:lesen` | `GET /auftragsbestaetigungen`, `GET /auftragsbestaetigungen/{id}`, `GET /auftragsbestaetigungen/{id}/pdf` |
 | `auftragsbestaetigungen:anlegen` | dazu `POST /auftragsbestaetigungen` |
 | `lieferscheine:lesen` | `GET /lieferscheine`, `GET /lieferscheine/{id}`, `GET /lieferscheine/{id}/pdf` |
-| `lieferscheine:entwuerfe` | dazu `POST /lieferscheine`, `PATCH` und `DELETE /lieferscheine/{id}`, `POST /angebote/{id}/lieferschein` |
+| `lieferscheine:entwuerfe` | dazu `POST /lieferscheine`, `PATCH` und `DELETE /lieferscheine/{id}`, `POST /angebote/{id}/lieferschein` (dieses nur mit `angebote:lesen`) |
 | `lieferscheine:festschreiben` | alles von `lieferscheine:lesen`, dazu `POST /lieferscheine/{id}/festschreiben` (nur Entwürfe der gewählten Quelle) |
 | `belege:lesen` | `GET /belege`, `GET /belege/{id}`, `GET /belege/{id}/zahlungen` |
 | `belege:anlegen` | dazu `POST /belege`, `POST /belege/eigenbeleg` |
 | `belege:dateien` | Lesen wie `belege:lesen`, dazu `GET /belege/{id}/datei` |
 | `belege:bearbeiten` | Lesen wie `belege:lesen`, dazu `PATCH /belege/{id}` |
 | `belege:buchen` | Lesen wie `belege:lesen`, dazu `GET /belege/{id}/buchungsvorschau`, `POST /belege/{id}/buchen` |
-| `belege:stornieren` | Lesen wie `belege:lesen`, dazu `DELETE /belege/{id}`, `POST /belege/{id}/storno` |
+| `belege:stornieren` | Lesen wie `belege:lesen`, dazu `DELETE /belege/{id}`, `POST /belege/{id}/storno`; hebt dabei die Zuordnung der genannten Bankumsätze auf |
 | `anlagen:lesen` | `GET /anlagen`, `GET /anlagen/{id}` |
 | `ist-kosten:lesen` | `GET /ist-kosten` ([gebuchte Ist-Kosten](api-leistungen.md#gebuchte-ist-kosten)) |
 | `artikel:lesen` | `GET /artikel`, `GET /artikel/{id}` |
 | `artikel:schreiben` | dazu `POST /artikel`, `PATCH /artikel/{id}` |
 | `leistungen:lesen` | `GET /leistungen`, `GET /leistungen/{id}` |
 | `leistungen:schreiben` | dazu `POST /leistungen`, `DELETE /leistungen/{id}` |
-| `bank:lesen` | `GET /bankumsaetze`, `GET /bankumsaetze/{id}` |
+| `bank:lesen` | `GET /bankumsaetze`, `GET /bankumsaetze/{id}`; Gehaltsüberweisungen nur zusammen mit `lohn:lesen` |
 | `bank:importieren` | `GET /bankquellen`, `POST /bankimporte` |
 | `uebersicht:lesen` | `GET /uebersicht`, `GET /offene-posten` |
 | `elster:lesen` | `GET /elster`, `GET /elster/{id}`, ohne Übermittlungen zum Lohn |
-| `lohn:lesen` | dazu Lohnsteuer-Anmeldungen und Lohnsteuerbescheinigungen, ohne Beträge und Namen, und in `GET /uebersicht` die Fristen, die Mitarbeiter nennen |
+| `lohn:lesen` | dazu Lohnsteuer-Anmeldungen und Lohnsteuerbescheinigungen, ohne Beträge und Namen, in `GET /uebersicht` die Fristen, die Mitarbeiter nennen, und in `GET /bankumsaetze` die Gehaltsüberweisungen |
 | `webhooks:verwalten` | eigene [Webhooks](webhooks.md) anlegen, lesen, testen und löschen; jedes Ereignis braucht dazu sein Leserecht |
 | `webhooks:intern` | Webhooks auch an Adressen im eigenen Netz und auf dem Server; nur zusammen mit `webhooks:verwalten` von Nutzen |
 | `haben:lesen`, `haben:entwuerfe`, `haben:bankabruf`, `haben:kontakte`, `haben:artikel`, `haben:auftraege`, `haben:belege`, `haben:lohn` | nur die Werkzeuge über [MCP](ki-assistenten.md), nicht die REST-API |

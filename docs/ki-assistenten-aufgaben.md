@@ -38,7 +38,7 @@ Jede Gruppe hat ihr eigenes Recht, ab Werk sind alle aus. Du erlaubst sie beim A
 | Recht | Werkzeug | Macht |
 | --- | --- | --- |
 | `haben:kontakte` | `kontakt_anlegen` | Kunde oder Lieferant mit Name, Anschrift, E-Mail, Telefon und USt-IdNr.; gibt es den Namen schon, fragt der Assistent nach |
-| | `kontakt_aendern` | ändert die genannten dieser Felder |
+| | `kontakt_aendern` | ändert die genannten dieser Felder; E-Mail und Anschrift nur als Vorschlag, den du am Kontakt übernimmst oder ablehnst |
 | `haben:artikel` | `artikel_anlegen` | Artikel oder Leistung mit Nummer, Bezeichnung, Einheit, Preis und Steuersatz |
 | | `artikel_aendern` | ändert die genannten Felder, gefunden über die Artikelnummer |
 | `haben:auftraege` | `auftragsbestaetigungen` | sucht Auftragsbestätigungen und zeigt je Position, was bestellt, geliefert und offen ist |

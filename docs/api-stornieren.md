@@ -65,7 +65,9 @@ Reißt die Verbindung vor der Antwort ab, weiß dein Programm nicht, ob gebucht 
 
 - Derselbe Schlüssel mit einem anderen Body ergibt `422`.
 - Läuft der erste Aufruf noch, kommt `409` mit `Retry-After`.
-- Nach einer Fehlermeldung ist nichts geschrieben; derselbe Schlüssel geht dann wieder.
+- Lehnt OpenBuch den Aufruf ab (`4xx`), ist nichts geschrieben; derselbe Schlüssel geht dann wieder.
+- Bricht der erste Aufruf mit einem Fehler im Server ab (`5xx`), weiß OpenBuch nicht, wie weit er kam. Jede Wiederholung mit diesem Schlüssel bekommt dann `409` „Ergebnis unbekannt“ und bucht nichts. Sieh nach, ob es den Vorgang schon gibt, und nimm erst dann einen neuen Schlüssel.
+- Gespeichert ist die Antwort verschlüsselt, nach einem Tag ist sie gelöscht.
 
 Der Kopf geht bei jedem `POST` der API. Rechnungen, Angebote, Auftragsbestätigungen und Lieferscheine sicherst du besser mit der [externen Referenz](api-rechnungen.md#externe-referenz-eine-rechnung-je-bestellung), denn sie gilt ohne Frist.
 

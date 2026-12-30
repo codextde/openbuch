@@ -94,6 +94,9 @@ function echt(secret, headers, body) {
 
 - Jede Antwort mit 2xx innerhalb von 15 Sekunden gilt als zugestellt. Weiterleitungen folgt Haben nicht.
 - Sonst versucht Haben es erneut, nach 5 Sekunden, 5 und 30 Minuten, 2, 5, 10 und 14 Stunden, insgesamt gut 31 Stunden lang. Danach gilt die Zustellung als aufgegeben; **Erneut senden** in den Einstellungen holt sie zurück.
+- Antwortet ein Empfänger 15 Sekunden lang nicht, lässt OpenBuch ihn bis zur nächsten Runde in Ruhe; die übrigen Webhooks warten nicht auf ihn.
+
+    Bleibt die Antwort zehnmal in Folge und über mindestens 24 Stunden aus, pausiert OpenBuch den Webhook. Das steht unter [Fristen](fristen.md) und an der Karte **Webhooks**. Läuft der Empfänger wieder, klickst du auf **Fortsetzen**.
 - Antwortet der Empfänger mit `410 Gone`, pausiert Haben den Webhook. Fortsetzen kannst du ihn nur in den Einstellungen, nicht über die API.
 - Ist der Webhook pausiert, der Zugang für die API ausgeschaltet oder das Token des Webhooks abgelaufen oder widerrufen, sendet Haben nichts.
 
@@ -129,6 +132,8 @@ Ein Werkzeug wie ein n8n-Trigger legt seinen Webhook selbst an und löscht ihn w
 | `POST /webhooks/{id}/test` | ohne Body: ein Ereignis `webhook.test` sofort senden, ohne Wiederholung; `data` nennt nur die `id` des Webhooks, ohne `url`. Die Antwort nennt `ok`, `httpStatus` und `error`, einen groben Grund: `Zeitüberschreitung`, `Nicht erreichbar`, `Gesperrte Adresse` oder den HTTP-Status. Die Ursache zeigt nur die Karte in den Einstellungen |
 
 Ein Token sieht und löscht nur Webhooks, die es selbst angelegt hat, und legt höchstens 50 an. In den Einstellungen stehen sie mit dem Namen des Tokens.
+
+Hat das Token das Leserecht für ein Ereignis nicht mehr, meldet OpenBuch es ihm nicht mehr, auch wenn es schon vorgemerkt war.
 
 Kommt die Antwort auf `POST /webhooks` nicht an, ist der Webhook womöglich trotzdem angelegt, sein Secret aber verloren: Lies `GET /webhooks` und lösche Webhooks mit derselben `url`, deren `id` du nicht kennst.
 
