@@ -64,7 +64,7 @@ const ueberweisungen: SQL = sql`
     jsonb_build_object('referenz', p.end_to_end_id, 'betrag', p.betrag, 'termin', p.ausfuehrung, 'konto', k.name, 'zweck', p.zweck) || ${zumBeleg} as daten
     from openbuch_ueberweisung_posten p join sepa_transfers t on t.id = p.transfer_id join bank_accounts k on k.id = t.bank_account_id
     left join belege b on b.id = p.document_id left join openbuch_ueberweisungen w on w.id = p.ueberweisung_id
-    where p.art in ('beleg', 'frei') and (b.id is not null or (p.document_id is null and w.contact_id = any(array(select id from kette))))
+    where p.art in ('beleg', 'frei') and not p.lohn and (b.id is not null or (p.document_id is null and w.contact_id = any(array(select id from kette))))
   union all select 'ueberweisung', p.id, ${tagIn("t.created_at")}, t.created_at,
     jsonb_build_object('referenz', p.end_to_end_id, 'betrag', p.amount, 'termin', t.execution_date, 'konto', k.name) || ${zumBeleg}
     from sepa_transfer_items p join sepa_transfers t on t.id = p.transfer_id join bank_accounts k on k.id = t.bank_account_id join belege b on b.id = p.document_id
@@ -72,7 +72,7 @@ const ueberweisungen: SQL = sql`
   union all select 'ueberweisung', w.id, ${tagIn("w.created_at")}, w.created_at,
     jsonb_build_object('betrag', w.betrag, 'termin', w.faellig, 'zweck', w.zweck) || ${zumBeleg}
     from openbuch_ueberweisungen w left join belege b on b.id = w.document_id
-    where w.status = 'vorbereitet' and w.art in ('beleg', 'frei')
+    where w.status = 'vorbereitet' and w.art in ('beleg', 'frei') and not w.lohn
       and (b.id is not null or (w.document_id is null and w.contact_id = any(array(select id from kette))))`;
 
 const zahlungenQuelle: SQL = sql`

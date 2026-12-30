@@ -30,6 +30,8 @@ export interface Dauerauftragsangaben {
   hinweise?: string[];
   /** Nummer bei der Bank; nur beim Löschen */
   auftragsnummer?: string;
+  /** Sieht nach Lohn aus: zeigt OpenBuch nur, wer das Recht „Lohn“ hat */
+  lohn?: boolean;
 }
 
 /** Schalter für das Senden; ohne Zeile aus */
@@ -72,6 +74,8 @@ export const zahlungsauftragSchritte = pgTable("openbuch_zahlungsauftrag_schritt
   abgleich: jsonb("abgleich").$type<Abgleich>(),
   auftragsnummer: text("auftragsnummer"),
   entkoppelt: boolean("entkoppelt").notNull().default(false),
+  /** Beim Senden: der Tag, an dem die Bank ausführt, wenn der Auftrag für einen früheren angelegt war */
+  ausfuehrung: date("ausfuehrung"),
   createdBy: text("created_by").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

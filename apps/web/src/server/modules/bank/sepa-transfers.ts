@@ -274,11 +274,6 @@ export async function belegzahlungenPlanen(items: readonly Belegauswahl[], execu
       problems.push(`${c.supplierName || "Beleg"}: ${c.problem}`);
       return [];
     }
-    // planen() vergleicht schon mit der angezeigten IBAN
-    if (item.iban !== undefined && compactIban(item.iban) !== c.iban) {
-      problems.push(`${c.supplierName || "Beleg"}: Die Bankverbindung hat sich geändert, seit du die Liste geöffnet hast. Lade die Seite neu und prüfe sie.`);
-      return [];
-    }
     if (item.betrag !== undefined && (item.betrag < 1 || item.betrag > c.open)) {
       problems.push(`${c.supplierName || "Beleg"}: offen sind nur noch ${formatDecimal(c.open)} €.`);
       return [];
@@ -326,7 +321,7 @@ export async function createSepaTransfer(actor: string, input: SepaTransferInput
   return schreibeUeberweisungsdatei(
     actor,
     auftrag,
-    planned.map((p) => p.transaction),
+    planned.map(({ supplierName, transaction }, i) => ({ name: supplierName || "Beleg", transaction, gesehen: { iban: input.items[i]!.iban } })),
     now,
     (tx, transferId) => belegpositionenSpeichern(tx, transferId, planned),
     (tx) => assertZieleGelten(tx, planned),
@@ -351,7 +346,7 @@ export async function listSepaTransfers(limit = 50) {
       createdAt: schema.sepaTransfers.createdAt,
       accountName: schema.bankAccounts.name,
       /** Datei mit Lohnzahlungen (#2889) oder Beiträgen und Lohnsteuer statt Belegen */
-      lohn: sql<boolean>`exists (select 1 from ${schema.sepaPayslipItems} where ${schema.sepaPayslipItems.transferId} = ${schema.sepaTransfers.id}) or exists (select 1 from ${sepaAbgaben} where ${sepaAbgaben.transferId} = ${schema.sepaTransfers.id})`,
+      lohn: sql<boolean>`exists (select 1 from ${schema.sepaPayslipItems} where ${schema.sepaPayslipItems.transferId} = ${schema.sepaTransfers.id}) or exists (select 1 from ${sepaAbgaben} where ${sepaAbgaben.transferId} = ${schema.sepaTransfers.id}) or exists (select 1 from ${ueberweisungPosten} where ${ueberweisungPosten.transferId} = ${schema.sepaTransfers.id} and ${ueberweisungPosten.lohn})`,
     })
     .from(schema.sepaTransfers)
     .innerJoin(schema.bankAccounts, eq(schema.bankAccounts.id, schema.sepaTransfers.bankAccountId))

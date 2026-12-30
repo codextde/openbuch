@@ -79,8 +79,21 @@ describe.skipIf(!testDatabaseUrl)("Beiträge und Lohnsteuer zahlen (Postgres)", 
   };
   const betrieb = (werte: object = {}) => lohn.saveLohnbetrieb(actor, { betriebsnummer: "12345678", finanzamtIban: FA_IBAN, ...werte });
   const abgaben = () => sv.lohnAbgaben(2026, 10, heute);
-  const datei = (gegenstaende: string[]) =>
-    sv.createAbgabenTransfer(actor, { bankAccountId: state.konto, executionDate: "2026-10-27", year: 2026, month: 10, gegenstaende }, heute, now);
+  /** IBAN und Betrag, wie sie die Seite jetzt zeigt; Unbekanntes bleibt für die Meldung stehen */
+  const auswahl = async (gegenstaende: string[]) => {
+    const liste = await abgaben();
+    return gegenstaende.map((gegenstand) => {
+      const a = liste.find((x) => x.gegenstand === gegenstand);
+      return { gegenstand, iban: a?.iban ?? "", betrag: a?.offen ?? 0 };
+    });
+  };
+  const datei = async (gegenstaende: string[], gesehen?: Awaited<ReturnType<typeof auswahl>>) =>
+    sv.createAbgabenTransfer(
+      actor,
+      { bankAccountId: state.konto, executionDate: "2026-10-27", year: 2026, month: 10, abgaben: gesehen ?? (await auswahl(gegenstaende)) },
+      heute,
+      now,
+    );
 
   async function festschreiben() {
     await lohn.abrechnen(actor, { year: 2026, month: 10, zahltag: "2026-10-28" });
@@ -137,6 +150,22 @@ describe.skipIf(!testDatabaseUrl)("Beiträge und Lohnsteuer zahlen (Postgres)", 
     expect((await bank.sepaTransferFile(zweite.id))!.xml).toContain("Steuernummer 60/145/12345 Lohnsteuer Oktober 2026");
     expect((await abgaben()).every((a) => a.vorbereitet)).toBe(true);
     await expect(sql`delete from openbuch_sepa_abgaben`).rejects.toThrow();
+  });
+
+  it("erzeugt keine Datei, wenn sich IBAN oder Betrag geändert haben, seit die Liste offen ist", async () => {
+    await kasse();
+    await betrieb();
+    const gesehen = await auswahl([TK]);
+    await kasse({ iban: FA_IBAN });
+    await expect(datei([TK], gesehen)).rejects.toThrow(`Techniker Krankenkasse: Die IBAN hat sich geändert, sie ist jetzt ${FA_IBAN}. Lade die Seite neu`);
+    await kasse();
+    const [e] = await sql<{ id: string }[]>`select id from employees`;
+    await lohn.saveEmployee(actor, e!.id, { ...MAX, monatsgehalt: 4500_00 });
+    await expect(datei([TK], gesehen)).rejects.toThrow(/Techniker Krankenkasse: Der Betrag ist jetzt .* statt /);
+    expect(await sql`select id from sepa_transfers`).toHaveLength(0);
+    // Mit Leerzeichen angezeigt ist es dieselbe
+    const [neu] = await auswahl([TK]);
+    expect(await datei([TK], [{ ...neu!, iban: neu!.iban.replace(/(.{4})/g, "$1 ") }])).toMatchObject({ summe: neu!.betrag });
   });
 
   it("überweist nach der Abgabe den gemeldeten Betrag und nichts, was abgebucht wird", async () => {
@@ -201,11 +230,13 @@ describe.skipIf(!testDatabaseUrl)("Beiträge und Lohnsteuer zahlen (Postgres)", 
     await kasse();
     await betrieb();
     const payslipId = await festschreiben();
-    const eingabe = { bankAccountId: state.konto, executionDate: "2026-10-27", year: 2026, month: 10, gegenstaende: [TK, LSTA] };
+    const eingabe = { bankAccountId: state.konto, executionDate: "2026-10-27", year: 2026, month: 10, abgaben: await auswahl([TK, LSTA]) };
     await zahlungen.sperren(actor, { iban: TK_IBAN, grund: "Gefälschter Brief" });
     await expect(zahlungen.abgabendateiErzeugen(actor, eingabe, heute, now)).rejects.toThrow("Techniker Krankenkasse: IBAN steht auf deiner Sperrliste");
     await zahlungen.entsperren(actor, (await zahlungen.listSperren())[0]!.id);
     const { id } = await zahlungen.abgabendateiErzeugen(actor, eingabe, heute, now);
+    // Ein zweites Fenster, das die Datei noch nicht zeigt, erzeugt dieselben Zahlungen nicht noch einmal
+    await expect(zahlungen.abgabendateiErzeugen(actor, eingabe, heute, now)).rejects.toThrow("gibt es schon eine Überweisung");
 
     const erzeugt = await zahlungen.erzeugteUeberweisungen({});
     expect(erzeugt.map((p) => [p.transferId, p.art, p.payslipId, p.iban]).sort()).toEqual([

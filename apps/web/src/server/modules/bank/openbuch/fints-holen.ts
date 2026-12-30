@@ -5,7 +5,7 @@ import { BankError } from "../bank-error.ts";
 import type { Abruf } from "../fints-abruf.ts";
 
 /** Bricht ab, wenn die Verbindung inzwischen getrennt ist. In einer Transaktion wartet ein Trennen bis zu deren Ende */
-export async function assertVerbunden(a: Abruf, q: Db | Tx): Promise<void> {
+export async function assertVerbunden(a: Pick<Abruf, "id">, q: Db | Tx): Promise<void> {
   const { id } = schema.fintsConnections;
   const [verbindung] = await q.select({ id }).from(schema.fintsConnections).where(eq(id, a.id)).for("key share");
   if (!verbindung) throw new BankError("Die Verbindung wurde inzwischen getrennt.");
