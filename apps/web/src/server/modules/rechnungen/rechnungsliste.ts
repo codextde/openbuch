@@ -30,7 +30,8 @@ async function auswaehlen(sichtbar: Rechnung[], { suche = "", marke, status, von
 }
 
 async function sichtbareRechnungen(rolle: string, heute: string): Promise<Rechnung[]> {
-  const [alle, archiviert] = await Promise.all([listInvoices(heute), archivierteBelege("rechnung")]);
+  // Wer nur Entwürfe sieht, hat kein Archiv
+  const [alle, archiviert] = await Promise.all([listInvoices(heute), siehtRechnung(rolle, "final") ? archivierteBelege("rechnung") : new Set<string>()]);
   return alle.filter((r) => siehtRechnung(rolle, r.status)).map((r) => ({ ...r, archiviert: archiviert.has(r.id) }));
 }
 
