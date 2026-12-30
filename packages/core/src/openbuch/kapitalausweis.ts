@@ -1,9 +1,9 @@
 import { type BilanzVermerk, VERMERK } from "../bilanzvermerke.ts";
-import type { Abschluss } from "../hgb-abschluss.ts";
+import type { Abschluss, AbschlussKonto } from "../hgb-abschluss.ts";
 import type { Cents } from "../money.ts";
 import type { Kontenrahmen } from "../posting.ts";
-import { istErgebnisverwendung, kapitalZuordnung } from "./gesellschafterkapital.ts";
-import type { GesellschafterRolle } from "./gesellschafterkonten.ts";
+import { istErgebnisverwendung, kapitalZuordnung, verrechnungZusammen } from "./gesellschafterkapital.ts";
+import { GESELLSCHAFTERKONTEN, type GesellschafterRolle } from "./gesellschafterkonten.ts";
 
 /*
  * Eigenkapital einer Personengesellschaft in der Bilanz (§ 264c Abs. 2 HGB): Kapitalanteile der persönlich Haftenden und der
@@ -59,10 +59,23 @@ export interface Kapitalausweis {
 function verrechnungskonten(kontenrahmen: Kontenrahmen, report: Abschluss, anteile: readonly Kapitalanteil[]) {
   const je = (vorzeichen: 1 | -1) => anteile.reduce((s, k) => s + Math.max(0, k.verrechnung * vorzeichen), 0);
   const [schulden, forderungen] = [je(1), je(-1)];
-  const gezeigt = (report.konten["aktiva.B"] ?? [])
-    .filter((k) => kapitalZuordnung(kontenrahmen, k.account)?.stelle === "darlehen")
+  const verrechnung = (k: AbschlussKonto) => kapitalZuordnung(kontenrahmen, k.account)?.stelle === "darlehen";
+  const gezeigt = (report.konten["aktiva.B"] ?? []).filter(verrechnung).reduce((s, k) => s + k.saldo, 0);
+  // Je Konto mit seinen Einlagen und Entnahmen, wie es in den Restlaufzeiten steht
+  const jeKonto = verrechnungZusammen(kontenrahmen, [...(report.konten["aktiva.B"] ?? []), ...(report.konten["passiva.C"] ?? [])].filter(verrechnung))
+    .filter((k) => k.saldo > 0)
     .reduce((s, k) => s + k.saldo, 0);
-  return { schulden, forderungen, mehr: forderungen - gezeigt };
+  // Die Konten unter dem Posten ergeben denselben Betrag wie der Posten
+  const zeilen = (posten: "aktiva.B" | "passiva.C", vorzeichen: 1 | -1) =>
+    [
+      ...(report.konten[posten] ?? []).filter((k) => !verrechnung(k)),
+      ...ROLLEN.map((rolle) => ({
+        account: GESELLSCHAFTERKONTEN[kontenrahmen][rolle].darlehen,
+        saldo: -anteile.filter((k) => k.rolle === rolle && k.verrechnung * vorzeichen > 0).reduce((s, k) => s + k.verrechnung, 0),
+      })).filter((k) => k.saldo !== 0),
+    ].sort((a, b) => a.account.localeCompare(b.account));
+  const konten = { ...report.konten, "aktiva.B": zeilen("aktiva.B", -1), "passiva.C": zeilen("passiva.C", 1) };
+  return { schulden, forderungen, mehr: forderungen - gezeigt, getrennt: forderungen - jeKonto, konten };
 }
 
 export function kapitalausweis(kontenrahmen: Kontenrahmen, report: Abschluss, kapitalanteile: readonly Kapitalanteil[]): Kapitalausweis {
@@ -90,6 +103,7 @@ export function kapitalausweis(kontenrahmen: Kontenrahmen, report: Abschluss, ka
   return {
     report: {
       ...report,
+      konten: konten.konten,
       bilanz: {
         ...report.bilanz,
         "passiva.A": eigenkapital,
@@ -103,8 +117,8 @@ export function kapitalausweis(kontenrahmen: Kontenrahmen, report: Abschluss, ka
     vermerke: [...zeilen.map(([label, betrag]): BilanzVermerk => ({ posten: "passiva.A", label, betrag })), ...gesellschafterkonten].filter(
       (v) => v.betrag !== 0,
     ),
-    /** Um so viel sind Forderungen und Verbindlichkeiten höher als auf den Konten, weil je Person getrennt ausgewiesen wird */
-    getrennt: konten.mehr,
+    /** Um so viel sind Forderungen und Verbindlichkeiten höher als je Verrechnungskonto, weil je Person getrennt ausgewiesen wird */
+    getrennt: konten.getrennt,
     kapital: { anteile, ruecklagen, vortrag, ergebnis },
   };
 }

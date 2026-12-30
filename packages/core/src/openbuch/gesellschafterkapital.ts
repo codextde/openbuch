@@ -104,6 +104,16 @@ export function vortragskonto(kontenrahmen: Kontenrahmen, account: string): stri
   return z.stelle === "konto3" ? (z.rolle === "vollhafter" ? "9810" : "9840") : GESELLSCHAFTERKONTEN[kontenrahmen][z.rolle][z.stelle];
 }
 
+/** Einlagen und Entnahmen auf dem Verrechnungskonto, zu dem sie gehören: Zusammen sind sie eine Forderung oder eine Schuld */
+export function verrechnungZusammen(kontenrahmen: Kontenrahmen, salden: readonly KontoSaldo[]): KontoSaldo[] {
+  const je = new Map<string, Cents>();
+  for (const { account, saldo } of salden) {
+    const konto = kapitalZuordnung(kontenrahmen, account)?.stelle === "darlehen" ? vortragskonto(kontenrahmen, account) : account;
+    je.set(konto, (je.get(konto) ?? 0) + saldo);
+  }
+  return [...je].map(([account, saldo]) => ({ account, saldo }));
+}
+
 /**
  * Saldenvortrag einer Personengesellschaft: Gewinnanteile, Entnahmen und Einlagen gehen auf die Kapitalkonten. Was vom
  * Ergebnis nicht verteilt ist, steht als Gewinn- oder Verlustvortrag vor Verwendung im Eigenkapital.

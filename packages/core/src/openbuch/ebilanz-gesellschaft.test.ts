@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eigenkapitalkonten, gesellschaftPosition, kapitalpositionen } from "./ebilanz-gesellschaft.ts";
+import { eigenkapitalkonten, gesellschaftPosition, kapitalpositionen, restlaufzeitPositionen } from "./ebilanz-gesellschaft.ts";
 import { GESELLSCHAFTERKONTEN, MITUNTERNEHMER_KONTEN } from "./gesellschafterkonten.ts";
 import type { Kontenentwicklung } from "./gesellschafterkapital.ts";
 
@@ -60,6 +60,41 @@ describe.each(["SKR03", "SKR04"] as const)("Kapital in der E-Bilanz, %s", (kr) =
       { account: t.fest, position: verlust, saldo: -100_00 },
       { account: t.verlust, position: verlust, saldo: 160_00 },
     ]);
+  });
+
+  it("Restlaufzeiten: der lange Teil des gemeinsamen Verrechnungskontos steht bei den Schulden, was einer überzogen hat, ist fällig", () => {
+    const zuordnung = [
+      ...kapitalpositionen(kr, [
+        {
+          rolle: "teilhafter",
+          salden: [
+            { account: t.darlehen, saldo: 60_00 },
+            { account: t.einlage, saldo: -200_00 },
+          ],
+        },
+        { rolle: "teilhafter", salden: [{ account: t.entnahme, saldo: 30_00 }] },
+      ]),
+      { account: "1", position: "bs.eqLiab.liab.bank", saldo: -500_00 },
+      { account: "2", position: "bs.ass.currAss.cashEquiv.bank", saldo: 70_00 },
+    ];
+    expect(
+      restlaufzeitPositionen(
+        kr,
+        zuordnung,
+        new Map([
+          [t.darlehen, 100_00],
+          ["1", 400_00],
+        ]),
+      ),
+    ).toEqual({
+      "bs.eqLiab.liab.shareholders.upTo1year": 40_00,
+      "bs.eqLiab.liab.shareholders.above1year": 100_00,
+      "bs.eqLiab.liab.bank.upTo1year": 100_00,
+      "bs.eqLiab.liab.bank.above1year": 400_00,
+      "bs.eqLiab.liab.upTo1year": 140_00,
+      "bs.eqLiab.liab.above1year": 500_00,
+      "bs.ass.currAss.receiv.shareholders.upTo1year": 30_00,
+    });
   });
 
   it("ordnet Vergütungen an Mitunternehmer ihren eigenen Positionen zu", () => {

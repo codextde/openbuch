@@ -168,7 +168,7 @@ export async function ebilanzDaten(year: number, company: Company): Promise<{ da
   const ueberleitungen = nutztHandelsplan(company.rechtsform) ? await iabAnlagenUeberleitungen(year) : [];
   const { anlagen, fehler } = await ebilanzAnlagen(year, company, ueberleitungen);
   if (fehler.length > 0) issues.push({ tone: "fehler", text: afaPlanFehlerText(fehler) });
-  const davon = (await ebilanzDavon(year, kontenrahmen)) ?? {};
+  const davon = gesellschaft?.davon ?? (await ebilanzDavon(year, kontenrahmen)) ?? {};
   const art = ebilanzArt(company.rechtsform);
   const werte = { ...ebilanzWerte(zuordnung, taxonomie, art), ...davon, ...(art ? (await einzelBilanzgewinn(year)).fpl : {}) };
   const bvv = gesellschaft?.bvv ?? betriebsvermoegen(kontenrahmen, rows, einzelunternehmen);

@@ -105,6 +105,15 @@ describe("Eigenkapital in der Bilanz (§ 264c Abs. 2 HGB)", () => {
       { rolle: "teilhafter", betrag: 0, verrechnung: -300_00 },
     ]);
     expect(a.report.bilanz).toMatchObject({ "aktiva.B": 700_00, "passiva.C": 900_00 });
+    // 0920 mit seinen Entnahmen steht bei 600 Schuld; die 300 des Überzogenen kommen auf beiden Seiten dazu
+    expect(a.getrennt).toBe(300_00);
+    expect(a.report.konten).toMatchObject({
+      "aktiva.B": [
+        { account: "0920", saldo: 300_00 },
+        { account: "1200", saldo: 400_00 },
+      ],
+      "passiva.C": [{ account: "0920", saldo: -900_00 }],
+    });
     expect(a.vermerke).toEqual([
       { posten: "aktiva.B", label: "davon Forderungen gegen Gesellschafter", betrag: 300_00 },
       { posten: "passiva.C", label: "davon gegenüber Gesellschaftern", betrag: 900_00 },

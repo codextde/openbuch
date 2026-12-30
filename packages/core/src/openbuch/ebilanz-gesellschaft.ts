@@ -2,7 +2,7 @@ import type { EbilanzZuordnung } from "../ebilanz.ts";
 import type { Cents } from "../money.ts";
 import type { Kontenrahmen } from "../posting.ts";
 import { type GesellschafterRolle, verguetungsart } from "./gesellschafterkonten.ts";
-import { EIGENKAPITAL_STELLEN, type KapitalStelle, kapitalZuordnung, type Kontenentwicklung } from "./gesellschafterkapital.ts";
+import { EIGENKAPITAL_STELLEN, type KapitalStelle, kapitalZuordnung, type Kontenentwicklung, vortragskonto } from "./gesellschafterkapital.ts";
 
 /*
  * Personengesellschaft in der E-Bilanz (HGB-Taxonomien 6.9 und 6.10, legalFormPG): Kapital, Forderungen und Verbindlichkeiten je
@@ -72,6 +72,48 @@ export function kapitalpositionen(kontenrahmen: Kontenrahmen, personen: readonly
     }
   }
   return [...je.values()].filter((z) => z.saldo !== 0);
+}
+
+const FORDERUNG = "bs.ass.currAss.receiv";
+const SCHULD = "bs.eqLiab.liab";
+
+/**
+ * Davon-Positionen zu Restlaufzeiten (§ 268 Abs. 4 und 5 HGB) aus den Positionen je Gesellschafter. Die Angabe gilt je Konto; auf einem
+ * Konto aller Gesellschafter gehört sie zu der Seite, auf der sein Saldo steht. Was auf der anderen steht, ist sofort fällig.
+ */
+export function restlaufzeitPositionen(
+  kontenrahmen: Kontenrahmen,
+  zuordnung: readonly EbilanzZuordnung[],
+  ueber1Jahr: ReadonlyMap<string, Cents>,
+): Record<string, Cents> {
+  const posten = zuordnung
+    .filter(({ position }) => position.startsWith(`${FORDERUNG}.`) || position.startsWith(`${SCHULD}.`))
+    .map((z) => ({ ...z, person: kapitalZuordnung(kontenrahmen, z.account)?.stelle === "darlehen" }))
+    .map((z) => (z.person ? { ...z, account: vortragskonto(kontenrahmen, z.account) } : z));
+  const werte = new Map<string, Cents>();
+  const add = (position: string, wert: Cents) => werte.set(position, (werte.get(position) ?? 0) + wert);
+  const offen = new Map(ueber1Jahr);
+  for (const position of new Set(posten.map((z) => z.position))) {
+    const forderung = position.startsWith(FORDERUNG);
+    const gruppe = position
+      .split(".")
+      .slice(0, forderung ? 5 : 4)
+      .join(".");
+    const seite = forderung ? 1 : -1;
+    for (const account of new Set(posten.filter((z) => z.position === position).map((z) => z.account))) {
+      const konto = posten.filter((z) => z.account === account);
+      const summe = (zeilen: typeof konto) => zeilen.reduce((s, z) => s + z.saldo * seite, 0);
+      const betrag = summe(konto.filter((z) => z.position === position));
+      const rest = offen.get(account) ?? 0;
+      const lang = konto[0]!.person ? (summe(konto) > 0 ? Math.min(Math.max(betrag, 0), rest) : 0) : rest;
+      offen.set(account, rest - lang);
+      add(`${gruppe}.upTo1year`, betrag - lang);
+      add(`${gruppe}.above1year`, lang);
+      add(`${forderung ? FORDERUNG : SCHULD}.above1year`, lang);
+      if (!forderung) add(`${SCHULD}.upTo1year`, betrag - lang);
+    }
+  }
+  return Object.fromEntries([...werte].filter(([, wert]) => wert !== 0));
 }
 
 /** Kapitalkonten der Tabelle: Festkapital, variables Kapital (I bis III zusammengefasst), Verlustvortrag, nicht eingeforderte Einlage */

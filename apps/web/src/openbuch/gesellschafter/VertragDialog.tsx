@@ -84,24 +84,26 @@ export function VertragDialog({
   return (
     <FormDialog open title={titel} onClose={onClose} gesperrt={busy}>
       <form ref={form} noValidate onSubmit={onSubmit} aria-label={titel}>
-        <fieldset className="fieldset-plain stack">
-          <legend className="field-label">Anteile am Ergebnis</legend>
-          <div className="form-row cols-2">
-            {daten.rows.map((r, i) => (
-              <Field key={r.number} label={r.name} error={i === 0 ? error("gewicht") : undefined}>
-                {(control) => (
-                  <input
-                    {...control}
-                    className="num"
-                    inputMode="numeric"
-                    value={gewichte[r.number] ?? ""}
-                    onChange={(e) => setGewichte({ ...gewichte, [r.number]: e.target.value })}
-                  />
-                )}
-              </Field>
-            ))}
-          </div>
-        </fieldset>
+        <div>
+          <fieldset className="fieldset-plain stack">
+            <legend className="field-label">Anteile am Ergebnis</legend>
+            <div className="form-row cols-2">
+              {daten.rows.map((r, i) => (
+                <Field key={r.number} label={r.name} error={i === 0 ? error("gewicht") : undefined}>
+                  {(control) => (
+                    <input
+                      {...control}
+                      className="num"
+                      inputMode="numeric"
+                      value={gewichte[r.number] ?? ""}
+                      onChange={(e) => setGewichte({ ...gewichte, [r.number]: e.target.value })}
+                    />
+                  )}
+                </Field>
+              ))}
+            </div>
+          </fieldset>
+        </div>
         <div className="form-row cols-2">
           <Field
             label="Zinsen auf das Kapital (%)"
@@ -172,7 +174,7 @@ export function VertragDialog({
             Festen Betrag hinzufügen
           </AddButton>
         </fieldset>
-        <label className="check">
+        <label className="checkbox">
           <input type="checkbox" checked={!f.nurAusGewinn} onChange={(e) => setF({ ...f, nurAusGewinn: !e.target.checked })} />
           <span>Zinsen und feste Beträge auch dann, wenn der Gewinn nicht reicht</span>
         </label>
@@ -182,7 +184,7 @@ export function VertragDialog({
               {konto("gewinnVollhafter", kg ? "Gewinne der persönlich Haftenden auf" : "Gewinne auf", "Darlehenskonto")}
               {kg && konto("gewinnTeilhafter", "Gewinne der Kommanditisten auf", "Verrechnungskonto")}
             </div>
-            <label className="check">
+            <label className="checkbox">
               <input type="checkbox" checked={f.verlustkonto} onChange={(e) => setF({ ...f, verlustkonto: e.target.checked })} />
               <span>{kg ? "Verluste der persönlich Haftenden" : "Verluste"} auf ein eigenes Verlustkonto statt vom Kapitalanteil</span>
             </label>

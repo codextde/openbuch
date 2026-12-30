@@ -1,4 +1,12 @@
-import { abschluss, gewinnermittlungImJahr, type Abschluss, type Kontenrahmen } from "@haben/core";
+import {
+  abschluss,
+  gewinnermittlungImJahr,
+  isPersonengesellschaft,
+  type Abschluss,
+  type Kontenrahmen,
+  type KontoSaldo,
+  verrechnungZusammen,
+} from "@haben/core";
 import { ledgerRange, saldenliste, uebernahmen } from "../buchhaltung/index.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 
@@ -12,19 +20,17 @@ export async function jahresBilanzen(year: number, kontenrahmen: Kontenrahmen): 
   const company = await loadCompany();
   const einstellung = wirtschaftsjahrEinstellung(company);
   const rows = (await saldenliste(ledgerRange(einstellung, year), { aufgeloest: true })).filter((r) => r.kontenrahmen === kontenrahmen);
-  const report = abschluss(
-    kontenrahmen,
-    rows.map((r) => ({ account: r.account, saldo: r.saldo })),
-  );
+  const salden = (liste: KontoSaldo[]) => (isPersonengesellschaft(company.rechtsform) ? verrechnungZusammen(kontenrahmen, liste) : liste);
+  const report = abschluss(kontenrahmen, salden(rows.map((r) => ({ account: r.account, saldo: r.saldo }))));
   // Eine geprüfte Übergangseröffnung ist keine Bilanz des vorherigen EÜR-Jahres (#418).
   if (gewinnermittlungImJahr(company, year - 1) !== "bilanz") return { report, vorjahr: null };
-  const salden = new Map<string, number>();
+  const anfang = new Map<string, number>();
   for (const { account, saldo } of [
     ...rows.map((r) => ({ account: r.account, saldo: r.eroeffnung })),
     ...(await uebernahmen(einstellung, year, kontenrahmen)),
   ]) {
-    salden.set(account, (salden.get(account) ?? 0) + saldo);
+    anfang.set(account, (anfang.get(account) ?? 0) + saldo);
   }
-  const eroeffnung = [...salden].filter(([, saldo]) => saldo !== 0).map(([account, saldo]) => ({ account, saldo }));
+  const eroeffnung = salden([...anfang].map(([account, saldo]) => ({ account, saldo }))).filter(({ saldo }) => saldo !== 0);
   return { report, vorjahr: eroeffnung.length > 0 ? abschluss(kontenrahmen, eroeffnung) : null };
 }

@@ -5,6 +5,7 @@ import { DatumFeld } from "../../components/DatumFeld.tsx";
 import { Field } from "../../components/Field.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
+import { ScrollTable } from "../../components/ScrollTable.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
@@ -69,8 +70,10 @@ export function EinlageDialog({
           )}
         </div>
         {g.einlagen.length > 0 && (
-          <table className="table">
-            <caption className="small muted">Bisher eingetragen</caption>
+          <ScrollTable className="report-table">
+            <caption className="small muted" style={{ textAlign: "left", paddingBottom: 4 }}>
+              Bisher eingetragen
+            </caption>
             <thead>
               <tr>
                 <th scope="col">Ab</th>
@@ -112,7 +115,7 @@ export function EinlageDialog({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </ScrollTable>
         )}
         <NoticeBanner notice={notice} />
         <div className="actions">

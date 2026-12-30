@@ -10,12 +10,14 @@ import {
   type Kapitalperson,
   kapitalpositionen,
   kapitalZuordnung,
+  restlaufzeitPositionen,
   vortragskonto,
 } from "@haben/core";
 import { type EbilanzGesellschafter, ebilanzPositionen, type EbilanzTaxonomie } from "@haben/elster";
 import { db } from "../../../db/index.ts";
 import type { Company } from "../../stammdaten/index.ts";
 import type { EbilanzHinweis } from "../ebilanz.ts";
+import { bestaetigteRestlaufzeiten } from "../restlaufzeiten.ts";
 import { beteiligt } from "./gewinnverteilung.ts";
 import { type KapitalJeGesellschafter, type Kapitalkonten, kapitalkonten, kapitalzeilen } from "./kapital.ts";
 import { type GesellschafterSteuern, gesellschafterSteuern } from "./steuern.ts";
@@ -110,8 +112,13 @@ export async function ebilanzGesellschaft(year: number, company: Company, rows: 
   const zulaessig = ({ position }: { position: string }) => Boolean(positionen[position]) && !position.startsWith("bs.eqLiab.equity.");
   const konten = gesellschafter.flatMap((g) => g.konten);
   const summe = (feld: "anfang" | "einlagen" | "entnahmen") => konten.reduce((s, k) => s + k[feld], 0);
+  const alle = [...betrieblich.filter(zulaessig), ...kapitalpositionen(kr, await kapitalpersonen(company, kapital))];
+  const ueber1Jahr = await bestaetigteRestlaufzeiten(year, kr);
+  const davon = ueber1Jahr ? Object.entries(restlaufzeitPositionen(kr, alle, ueber1Jahr)) : [];
   return {
-    zuordnung: [...betrieblich.filter(zulaessig), ...kapitalpositionen(kr, await kapitalpersonen(company, kapital))],
+    zuordnung: alle,
+    // Ausstehende Einlagen haben in der Taxonomie keine Davon-Position
+    davon: Object.fromEntries(davon.filter(([position]) => positionen[position])),
     fehlend: [...fehlend, ...betrieblich.filter((z) => !zulaessig(z))],
     bvv: { eigenkapitalVorjahr: summe("anfang"), einlagen: summe("einlagen"), ausschuettungen: -summe("entnahmen") || 0 },
     gesellschafter,

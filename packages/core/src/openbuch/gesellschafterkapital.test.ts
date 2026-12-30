@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eigenkapital, kapitalkontenentwicklung, kapitalZuordnung, personengesellschaftVortrag } from "./gesellschafterkapital.ts";
+import { eigenkapital, kapitalkontenentwicklung, kapitalZuordnung, personengesellschaftVortrag, verrechnungZusammen } from "./gesellschafterkapital.ts";
 
 const vortrag = (kr: "SKR03" | "SKR04", salden: Record<string, number>) =>
   Object.fromEntries(
@@ -41,6 +41,20 @@ describe("Kapital der Gesellschafter", () => {
   it("lässt ein unverteiltes Ergebnis als Vortrag vor Verwendung stehen", () => {
     expect(vortrag("SKR04", { "1800": 300, "4400": -300 })).toEqual({ "1800": 300, "2975": -300 });
     expect(vortrag("SKR04", { "1800": -300, "6805": 300 })).toEqual({ "1800": -300, "2977": 300 });
+  });
+
+  it("rechnet Einlagen und Entnahmen der Kommanditisten auf ihr Verrechnungskonto", () => {
+    const salden = [
+      { account: "1800", saldo: 500 },
+      { account: "2070", saldo: 85_000 },
+      { account: "2580", saldo: -90_000 },
+      { account: "2100", saldo: 700 },
+    ];
+    expect(verrechnungZusammen("SKR04", salden)).toEqual([
+      { account: "1800", saldo: 500 },
+      { account: "2070", saldo: -5_000 },
+      { account: "2100", saldo: 700 },
+    ]);
   });
 
   it("trennt Einlage, Entnahme, Umbuchung und Ergebnis und geht im Endstand auf", () => {

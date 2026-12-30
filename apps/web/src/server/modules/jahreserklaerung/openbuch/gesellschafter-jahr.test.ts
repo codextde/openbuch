@@ -201,6 +201,24 @@ describe.skipIf(!testDatabaseUrl)("Personengesellschaft mit Bilanz (Postgres)", 
         ],
       ],
     ]);
+    // Restlaufzeiten je Konto, Einlagen und Entnahmen im Verrechnungskonto; Davon-Positionen gehen in den Verbindlichkeiten auf
+    const verrechnung = kr === "SKR03" ? "0920" : "2070";
+    const { zeilen } = (await jahr.restlaufzeitenAnsicht(2026))!.jahr;
+    expect(zeilen.find((z) => z.account === verrechnung)).toMatchObject({ art: "verbindlichkeit", betrag: 143_750_00 });
+    await jahr.saveRestlaufzeiten(actor, 2026, {
+      jahr: zeilen.filter((z) => z.eingabe).map((z) => ({ account: z.account, ueber1Jahr: z.account === verrechnung ? 50_000_00 : 0 })),
+    });
+    const { werte } = (await ebilanzDaten(2026, company)).daten;
+    expect(werte["bs.eqLiab.liab.shareholders.above1year"]).toBe(50_000_00);
+    expect(werte["bs.eqLiab.liab.shareholders.upTo1year"]).toBe(95_000_00);
+    expect(werte["bs.eqLiab.liab.upTo1year"]! + werte["bs.eqLiab.liab.above1year"]!).toBe(summen.get("bs.eqLiab.liab"));
+    const bilanz = await abschluss.jahresabschluss(2026, heute);
+    if (!bilanz.bilanzierend) throw new Error("ohne Bilanz");
+    const ausweis = await jahr.mitKapitalausweis(2026, company, bilanz.report);
+    const vermerke = jahr.vermerkeZusammen((await jahr.bilanzVermerkeFuer(2026, kr)).jahr, ausweis);
+    const laufzeiten = vermerke.filter((v) => v.posten === "passiva.C" && v.label.includes("Restlaufzeit")).map((v) => v.betrag);
+    expect(laufzeiten).toEqual([ausweis.report.bilanz["passiva.C"] - 50_000_00, 50_000_00]);
+    expect(Object.keys(werte).filter((p) => p.includes("unpaidCapital") && p.endsWith("1year"))).toEqual([]);
     // Folgejahr mit Taxonomie 6.10: Vortrag stimmt, ab jetzt braucht jeder Gesellschafter eine Nummer
     await jahr.verteilungBuchen(actor, 2027, "2028-02-01");
     const folge = await ebilanzDaten(2027, company);

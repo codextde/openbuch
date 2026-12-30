@@ -141,7 +141,9 @@ function Report({ data }: { data: Kapitalgesellschaft }) {
       {data.ebilanz && <Ebilanz year={data.year} stichtag={data.stichtag} ebilanz={data.ebilanz} setup={data.elster} closed={Boolean(data.status)} />}
 
       {data.groessenklasse && <Groessenklasse stand={data.groessenklasse} />}
-      {data.hinterlegung && <Hinterlegung year={data.year} stichtag={data.stichtag} stand={data.hinterlegung} closed={Boolean(data.status)} />}
+      {data.hinterlegung && (
+        <Hinterlegung year={data.year} stichtag={data.stichtag} stand={data.hinterlegung} closed={Boolean(data.status)} kg={data.groessenklasse !== null} />
+      )}
     </div>
   );
 }
