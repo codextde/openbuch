@@ -1,14 +1,15 @@
 import { notFound } from "@tanstack/react-router";
-import { BELEGKATEGORIEN, betriebeAktiv, firmaBeimBezug, kategorieMitKonto, kursUeberfaellig, PRIVATENTNAHME, privatZulaessig } from "@haben/core";
 import {
-  belegKursMonat,
-  belegZusatz,
-  buchungsvorschau,
-  kursAusstehend,
-  lautBelegGelesen,
-  loadInboxSettings,
-  openSkippedMails,
-} from "../modules/belege/index.ts";
+  isPersonengesellschaft,
+  BELEGKATEGORIEN,
+  betriebeAktiv,
+  firmaBeimBezug,
+  kategorieMitKonto,
+  kursUeberfaellig,
+  PRIVATENTNAHME,
+  privatZulaessig,
+} from "@haben/core";
+import { belegKursMonat, belegZusatz, buchungsvorschau, kursAusstehend, lautBelegGelesen, loadInboxSettings } from "../modules/belege/index.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { deliveryForDocument } from "../modules/ablage/index.ts";
 import { z } from "zod";
@@ -42,6 +43,7 @@ import {
   kiIbanAbweichung,
   loadExtractionLimits,
   nextExtractionAttempt,
+  openSkippedMails,
   pageBookingIssues,
   plannedCancellationDate,
   queueExtraction,
@@ -196,7 +198,7 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       privateShares: company.privateShares,
       rechtsform: company.rechtsform,
       // GbR: Gesellschafter zur Wahl beim Buchen eines privat bezahlten Belegs oder Privatanteils (#2540)
-      gbrPartners: company.rechtsform === "gbr" && !result.document.lockedAt ? await listGbrPartners() : null,
+      gbrPartners: isPersonengesellschaft(company.rechtsform) && !result.document.lockedAt ? await listGbrPartners() : null,
       kleinunternehmer: company.kleinunternehmer,
       // Den Vorsteuerabzug entscheidet der Stand am Tag der Leistung, im Formular nach den eingegebenen Daten (firmaBeimBezug)
       kleinunternehmerStand: stand,

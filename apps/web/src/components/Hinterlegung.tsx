@@ -44,7 +44,20 @@ function Angabe({ name, legend, hint }: { name: string; legend: string; hint: st
  * es kostet, steht zugeklappt (#2115). Nach dem Abschluss hält „Hinterlegung vermerken“ den Tag fest (#2174); danach steht
  * er statt der Frist oben. Die Überschrift trägt eine feste ID: Der Ablauf oben verlinkt sie.
  */
-export function Hinterlegung({ year, stichtag, stand, closed }: { year: number; stichtag: string; stand: HinterlegungStand; closed: boolean }) {
+export function Hinterlegung({
+  year,
+  stichtag,
+  stand,
+  closed,
+  kg = false,
+}: {
+  year: number;
+  stichtag: string;
+  stand: HinterlegungStand;
+  closed: boolean;
+  /** GmbH & Co. KG: festgestellt nach § 121 HGB statt § 46 GmbHG */
+  kg?: boolean;
+}) {
   const [erklaerung, setErklaerung] = useState(false);
   const blocked = stand.maengel.length > 0;
   return (
@@ -59,8 +72,9 @@ export function Hinterlegung({ year, stichtag, stand, closed }: { year: number; 
         <div className="banner banner-info" role="note">
           <Icon name="info" />
           <span>
-            Das Jahr {year} ist noch nicht abgeschlossen. Hinterlege erst, wenn die Steuerberatung den Abschluss freigegeben, die Gesellschafterversammlung ihn
-            festgestellt hat und das Jahr abgeschlossen ist; jede spätere Buchung ins Jahr ändert die Bilanz.
+            Das Jahr {year} ist noch nicht abgeschlossen. Hinterlege erst, wenn die Steuerberatung den Abschluss freigegeben,{" "}
+            {kg ? "die Gesellschafter ihn beschlossen haben" : "die Gesellschafterversammlung ihn festgestellt hat"} und das Jahr abgeschlossen ist; jede
+            spätere Buchung ins Jahr ändert die Bilanz.
           </span>
         </div>
       )}
@@ -101,7 +115,7 @@ export function Hinterlegung({ year, stichtag, stand, closed }: { year: number; 
           hint={
             stand.festgestelltAm
               ? "Aus dem unterschrieben abgelegten Gesellschafterprotokoll übernommen; der Tag steht unter der Bilanz (§ 328 Abs. 1a HGB)."
-              : "An dem die Gesellschafter den Abschluss festgestellt haben (§ 46 Nr. 1 GmbHG); er steht unter der Bilanz (§ 328 Abs. 1a HGB)."
+              : `An dem die Gesellschafter den Abschluss festgestellt haben (${kg ? "§ 121 HGB" : "§ 46 Nr. 1 GmbHG"}); er steht unter der Bilanz (§ 328 Abs. 1a HGB).`
           }
         >
           {(control) => (

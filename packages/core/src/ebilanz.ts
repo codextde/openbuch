@@ -1,3 +1,5 @@
+import { GENOSSENSCHAFT_POSITIONEN } from "./openbuch/genossenschaft.ts";
+import { ohneVerwaltungsaufwand } from "./openbuch/ebilanz-verwaltung.ts";
 import { SKONTO_KLEINUNTERNEHMER } from "./openbuch/minderung-kleinunternehmer.ts";
 import { einzelkapitalPosition } from "./ebilanz-privatkapital.ts";
 import { anlagenKonten } from "./ebilanz-anlagen.ts";
@@ -293,6 +295,7 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
     ...anlagenKonten(kontenrahmen),
     ...Object.entries(ERTRAGSTEUERN[kontenrahmen]),
     ...Object.entries(KAPITAL[kontenrahmen]),
+    ...Object.entries(GENOSSENSCHAFT_POSITIONEN[kontenrahmen]).map(([konto, position]): [string, EbilanzZiel] => [konto, [position]]),
     // Lohnbuchung aus dem Lohnbüro; die Konten der Lohnabrechnung stehen danach und gelten vor
     ...LOHNBUERO_ART_KEYS.map((art): [string, EbilanzZiel] => [LOHNBUERO_ARTEN[art][kontenrahmen], LOHNBUERO_ARTEN[art].ebilanz]),
     ...lohnKonten(kontenrahmen),
@@ -340,7 +343,10 @@ export function ebilanzPosition(kontenrahmen: Kontenrahmen, account: string, sal
   const privatkapital = einzelunternehmen ? einzelkapitalPosition(kontenrahmen, account) : null;
   if (privatkapital) return privatkapital;
   const ziel = EBILANZ_KONTEN[kontenrahmen][account] ?? EBILANZ_KONTEN[kontenrahmen][hinzurechnungStandardkonto(kontenrahmen, account) ?? ""];
-  if (ziel) return saldo < 0 && ziel[1] ? ziel[1] : ziel[0];
+  if (ziel) {
+    const position = saldo < 0 && ziel[1] ? ziel[1] : ziel[0];
+    return einzelunternehmen ? ohneVerwaltungsaufwand(position) : position;
+  }
   const posten = postenForSaldo(kontenrahmen, account, saldo);
   return posten ? EBILANZ_AUFFANG[posten] : null;
 }

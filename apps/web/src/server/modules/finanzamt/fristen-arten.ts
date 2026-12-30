@@ -9,6 +9,7 @@ import {
   hinterlegungFrist,
   isEinzelunternehmen,
   isKapitalgesellschaft,
+  isPersonengesellschaft,
   kalenderjahr,
   kalenderjahrZeitraum,
   kapestFrist,
@@ -212,7 +213,7 @@ export function erklaerungFristen(c: Kontext, sentAnnual: { form: string; year: 
     const gewinn = year >= gewinnAb;
     const forms = [
       ...(ust ? (["ust"] as const) : []),
-      ...(gewinn && c.company.rechtsform === "gbr" && c.company.einkunftsart === "gewerbe" ? (["gewst"] as const) : []),
+      ...(gewinn && isPersonengesellschaft(c.company.rechtsform) && c.company.einkunftsart === "gewerbe" ? (["gewst"] as const) : []),
       ...(gewinn && kapitalgesellschaft ? (["kst", "gewst"] as const) : []),
       ...(!gewinn ? [] : bilanz ? (["ebilanz"] as const) : (["euer"] as const)),
     ];
@@ -365,25 +366,31 @@ const HINTERLEGUNG_AB = 2025;
  * GmbH und UG: Jahresabschluss beim Unternehmensregister hinterlegen oder offenlegen, spätestens ein Jahr nach dem Stichtag
  * (§ 325 Abs. 1a HGB, #4378); erledigt mit dem Vermerk auf der Seite Jahresabschluss (#2174). Das Datum ist dasselbe wie dort und
  * verschiebt sich nicht auf den nächsten Werktag: § 108 Abs. 3 AO gilt nur für Steuerfristen, und ob § 193 BGB greift, ist offen;
- * der frühere Tag ist die sichere Seite
+ * der frühere Tag ist die sichere Seite. Dasselbe gilt für die GmbH & Co. KG (§ 264a Abs. 1 HGB). Eine Genossenschaft legt offen
+ * (§ 339 Abs. 1 HGB); einen Vermerk dafür gibt es nicht, deshalb bleibt es bei einem Hinweis auf den letzten Tag.
  */
 export function hinterlegungFristen(c: Kontext, vermerkt: number[]): Frist[] {
-  if (!isKapitalgesellschaft(c.company.rechtsform)) return [];
+  const { rechtsform } = c.company;
+  if (!isKapitalgesellschaft(rechtsform) && rechtsform !== "gmbh_co_kg") return [];
+  const genossenschaft = rechtsform === "eg";
   const ab = Math.max(HINTERLEGUNG_AB, erstesWirtschaftsjahr(c), c.company.ersteJahreserklaerung ?? 0);
   const jahre = Array.from({ length: Math.max(0, kalenderjahr(c.today) - ab + 1) }, (_, i) => ab + i);
   return jahre.flatMap((year): Frist[] => {
     const datum = hinterlegungFrist(wirtschaftsjahr(year, { beginnMonat: c.company.wirtschaftsjahrBeginn })!.bis);
     const erledigt = vermerkt.includes(year);
-    if (!c.relevant(datum, !erledigt)) return [];
+    if (!c.relevant(datum, !erledigt && !genossenschaft)) return [];
+    if (genossenschaft && datum < c.today) return [];
     return [
       {
         id: `hinterlegung-${year}`,
         art: "hinterlegung",
         datum,
-        titel: `Hinterlegung des Jahresabschlusses ${year}`,
-        detail: "Beim Unternehmensregister hinterlegen oder offenlegen, spätestens ein Jahr nach dem Stichtag (§ 325 Abs. 1a HGB)",
-        status: erledigt ? "erledigt" : "offen",
-        link: `/abschluss/${year}#hinterlegung-heading`,
+        titel: `${genossenschaft ? "Offenlegung" : "Hinterlegung"} des Jahresabschlusses ${year}`,
+        detail: genossenschaft
+          ? "Der Vorstand reicht den Abschluss beim Unternehmensregister ein, spätestens ein Jahr nach dem Stichtag (§ 339 Abs. 1 HGB)"
+          : "Beim Unternehmensregister hinterlegen oder offenlegen, spätestens ein Jahr nach dem Stichtag (§ 325 Abs. 1a HGB)",
+        status: genossenschaft ? "hinweis" : erledigt ? "erledigt" : "offen",
+        link: genossenschaft ? `/abschluss/${year}` : `/abschluss/${year}#hinterlegung-heading`,
       },
     ];
   });

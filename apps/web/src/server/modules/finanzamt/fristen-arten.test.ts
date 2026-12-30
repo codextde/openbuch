@@ -1,3 +1,4 @@
+import type { Rechtsform } from "@haben/core";
 import { describe, expect, it, vi } from "vitest";
 
 // Die beiden Arten brauchen nichts aus den Modulen mit Datenbank, die fristen-arten.ts für die anderen Arten lädt
@@ -19,7 +20,7 @@ import { erklaerungFristen, hinterlegungFristen, vorauszahlungFristen, type Kont
 
 const PERSON = { a: { vorname: "Max", name: "Muster" } };
 
-function kontext(rechtsform: "einzelunternehmen" | "ek" | "gbr" | "gmbh" | "ug"): Kontext {
+function kontext(rechtsform: Rechtsform): Kontext {
   return {
     today: "2026-03-01",
     bis: "2027-03-01",
@@ -166,20 +167,31 @@ describe("Hinterlegung des Jahresabschlusses (#4378)", () => {
   };
   const termine = (c: Kontext, vermerkt: number[] = []) => hinterlegungFristen(c, vermerkt).map((f) => [f.id, f.datum, f.status]);
 
-  it.each(["einzelunternehmen", "ek", "gbr"] as const)("%s: keine", (rechtsform) => {
+  it.each(["einzelunternehmen", "ek", "gbr", "partg", "ohg", "kg"] as const)("%s: keine", (rechtsform) => {
     expect(hinterlegungFristen(kontext(rechtsform), [])).toEqual([]);
   });
 
-  it.each(["gmbh", "ug"] as const)("%s: ein Jahr nach dem Stichtag (§ 325 Abs. 1a HGB), auch am Sonntag, erledigt mit dem Vermerk", (rechtsform) => {
-    // 31.12.2028 ist ein Sonntag; die Frist ist keine der Abgabenordnung und bleibt stehen
-    const c = { ...firma({ rechtsform }, "2025-03"), today: "2028-01-02" };
-    expect(termine(c, [2025])).toEqual([
-      ["hinterlegung-2025", "2026-12-31", "erledigt"],
-      ["hinterlegung-2026", "2027-12-31", "offen"],
-      ["hinterlegung-2027", "2028-12-31", "offen"],
-      ["hinterlegung-2028", "2029-12-31", "offen"],
+  it("Genossenschaft: ein Hinweis, solange der Tag nicht vorbei ist (§ 339 Abs. 1 HGB)", () => {
+    const c = { ...firma({ rechtsform: "eg" }, "2025-03"), today: "2027-01-02" };
+    expect(termine(c)).toEqual([
+      ["hinterlegung-2026", "2027-12-31", "hinweis"],
+      ["hinterlegung-2027", "2028-12-31", "hinweis"],
     ]);
   });
+
+  it.each(["gmbh", "ug", "gmbh_co_kg"] as const)(
+    "%s: ein Jahr nach dem Stichtag (§ 325 Abs. 1a HGB), auch am Sonntag, erledigt mit dem Vermerk",
+    (rechtsform) => {
+      // 31.12.2028 ist ein Sonntag; die Frist ist keine der Abgabenordnung und bleibt stehen
+      const c = { ...firma({ rechtsform }, "2025-03"), today: "2028-01-02" };
+      expect(termine(c, [2025])).toEqual([
+        ["hinterlegung-2025", "2026-12-31", "erledigt"],
+        ["hinterlegung-2026", "2027-12-31", "offen"],
+        ["hinterlegung-2027", "2028-12-31", "offen"],
+        ["hinterlegung-2028", "2029-12-31", "offen"],
+      ]);
+    },
+  );
 
   it("Wirtschaftsjahr ab Oktober: ein Jahr nach dem 30. September", () => {
     const c = { ...firma({ wirtschaftsjahrBeginn: 10 }, "2025-10"), today: "2026-10-01" };

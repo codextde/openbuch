@@ -10,7 +10,7 @@ const routen = fileURLToPath(new URL("../routes/_app/", import.meta.url));
 const WEITERLEITUNG = new Set(["/abschluss", "/jahreserklaerung", "/umsatzsteuer"]);
 
 /** Seiten mit Reitern: Der Kopf mit dem Eyebrow steht in einer eigenen Datei, die alle Reiter nutzen */
-const KOPF: Record<string, string> = { "/ueberweisungen": "../../openbuch/zahlungen/Kopf.tsx" };
+const KOPF: Record<string, string> = { "/ueberweisungen": "../../openbuch/zahlungen/Kopf.tsx", "/gesellschafter": "../../openbuch/gesellschafter/Kopf.tsx" };
 
 describe("menueGruppe", () => {
   it("nennt die Menügruppe der Seite", () => {

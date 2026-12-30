@@ -207,6 +207,14 @@ export const company = pgTable(
     /** GmbH und UG: alle Geschäftsführer, einer je Zeile, und ggf. der Vorsitzende des Aufsichtsrats (§ 35a Abs. 1 GmbHG) */
     geschaeftsfuehrer: text("geschaeftsfuehrer").notNull().default(""),
     aufsichtsratVorsitz: text("aufsichtsrat_vorsitz").notNull().default(""),
+    /** GmbH und UG vor der Eintragung ins Handelsregister („i. Gr.“, § 11 Abs. 1 GmbHG) und der Tag der Eintragung */
+    inGruendung: boolean("openbuch_in_gruendung").notNull().default(false),
+    eingetragenAm: date("openbuch_eingetragen_am", { mode: "string" }),
+    /** GmbH & Co. KG: Komplementärin mit Sitz und Register für Geschäftsbriefe (§ 125 Abs. 1 Satz 2, § 177a HGB) */
+    komplementaerin: text("openbuch_komplementaerin").notNull().default(""),
+    komplementaerinSitz: text("openbuch_komplementaerin_sitz").notNull().default(""),
+    komplementaerinRegistergericht: text("openbuch_komplementaerin_registergericht").notNull().default(""),
+    komplementaerinRegisternummer: text("openbuch_komplementaerin_registernummer").notNull().default(""),
     paymentTermDays: smallint("payment_term_days").notNull().default(14),
     /**
      * Eigener Satz unter der Summe (#1211), mit den Belegplatzhaltern (packages/core/src/beleg-platzhalter.ts): Zahlungssatz
@@ -369,10 +377,10 @@ export const company = pgTable(
   },
   (t) => [
     check("company_single_row", sql`${t.id} = 1`),
-    check("company_rechtsform", sql`${t.rechtsform} in ('einzelunternehmen', 'ek', 'gbr', 'gmbh', 'ug')`),
+    check("company_rechtsform", sql`${t.rechtsform} in ('einzelunternehmen', 'ek', 'gbr', 'partg', 'ohg', 'kg', 'gmbh_co_kg', 'gmbh', 'ug', 'eg')`),
     check(
       "company_bilanz_ab_jahr",
-      sql`(${t.bilanzAbJahr} is null and ${t.bilanzEinstieg} is null) or (${t.rechtsform} in ('einzelunternehmen', 'ek') and ${t.bilanzAbJahr} is not null and ${t.bilanzAbJahr} between 2000 and 2100 and ${t.bilanzEinstieg} is not null and ${t.bilanzEinstieg} in ('wechsel', 'direkt'))`,
+      sql`(${t.bilanzAbJahr} is null and ${t.bilanzEinstieg} is null) or (${t.rechtsform} not in ('gmbh', 'ug', 'eg') and ${t.bilanzAbJahr} is not null and ${t.bilanzAbJahr} between 2000 and 2100 and ${t.bilanzEinstieg} is not null and ${t.bilanzEinstieg} in ('wechsel', 'direkt'))`,
     ),
     check("company_nav_color", sql`${t.navColor} ~ '^#[0-9A-F]{6}$'`),
     // Abweichende Postanschrift (#923) ganz oder gar nicht, auch an Zod vorbei (Instanzwechsel, künftige Schreibwege)

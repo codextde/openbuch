@@ -5,16 +5,22 @@ import { closeYear, jahresabschluss } from "../modules/jahresabschluss/index.ts"
 import { elsterClient, elsterMode, loadActiveCertificate, SPERRE, starteAuftrag, unklareUebermittlung } from "../modules/elster/index.ts";
 import {
   abschlussVermerkSchema,
+  arbeitnehmerSchema,
+  arbeitnehmerSpeichern,
   beschlussStand,
   bilanzVermerkeFuer,
   ebilanzOverview,
   eroeffnungsbilanzStand,
+  groessenklasseStand,
   hinterlegungStand,
+  mitKapitalausweis,
   nimmAbschlussVermerkZurueck,
   restlaufzeitenAnsicht,
   restlaufzeitenSchema,
   saveRestlaufzeiten,
   submitEbilanz,
+  vermerkeZusammen,
+  verguetungHinweise,
   vermerkeAbschluss,
 } from "../modules/jahreserklaerung/index.ts";
 import {
@@ -46,11 +52,16 @@ export const getJahresabschluss = createServerFn({ method: "GET" })
       eroeffnungsbilanzStand(data),
     ]);
     const vermerke = abschluss.bilanzierend ? (await bilanzVermerkeFuer(data, abschluss.kontenrahmen)).jahr : [];
+    const kapital = abschluss.bilanzierend ? await mitKapitalausweis(data, abschluss, abschluss.report) : null;
     return {
       ...abschluss,
+      ...(kapital && { report: kapital.report }),
+      ...(abschluss.bilanzierend && !abschluss.status && { issues: [...abschluss.issues, ...(await verguetungHinweise(data))] }),
+      fehlbetraege: kapital?.fehlbetraege ?? [],
       afaBuchen: abschluss.bilanzierend ? await abschlussAfa(data, now, abschluss.issues) : null,
       beschluss: abschluss.bilanzierend && abschluss.rechtsform === "gmbh" ? await beschlussStand(data) : null,
-      vermerke,
+      vermerke: kapital ? vermerkeZusammen(vermerke, kapital) : vermerke,
+      groessenklasse: abschluss.bilanzierend ? await groessenklasseStand(data) : null,
       restlaufzeiten,
       eroeffnungsbilanz,
       ebilanz,
@@ -112,6 +123,12 @@ export const saveRestlaufzeitenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ year: yearSchema, angaben: restlaufzeitenSchema }))
   .handler(({ data, context }) => saveRestlaufzeiten(context.user.id, data.year, data.angaben));
+
+/** Arbeitnehmer im Jahresdurchschnitt für die Größenklasse einer GmbH & Co. KG */
+export const saveArbeitnehmerFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(arbeitnehmerSchema)
+  .handler(({ context, data }) => arbeitnehmerSpeichern(context.user.id, data));
 
 const abschlussVermerkArt = z.enum(["ebilanz", "hinterlegung"]);
 

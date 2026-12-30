@@ -58,6 +58,8 @@ Bei einer GmbH oder UG fehlen Anlage EÜR und die Einkommensteuer-Vorauszahlunge
 - zu jeder [Ausschüttung](gmbh-abschluss-ausschuettung.md#gewinnausschüttung-gmbh-und-ug) die Kapitalertragsteuer-Anmeldung am 10. des Monats nach dem Zufluss, erledigt mit der echten Übermittlung,
 - die [Hinterlegung des Jahresabschlusses](gmbh-abschluss-hinterlegung.md) beim Unternehmensregister, spätestens ein Jahr nach dem Stichtag (§ 325 Abs. 1a HGB), erledigt mit dem [Vermerk](gmbh-abschluss-hinterlegung.md#hinterlegung-vermerken), auch wenn du den Abschluss offenlegst.
 
+Auch eine GmbH & Co. KG hat die Frist der Hinterlegung. Eine Genossenschaft legt offen ([§ 339 HGB](https://www.gesetze-im-internet.de/hgb/__339.html)); den letzten Tag dafür nennt OpenBuch als Hinweis.
+
 Rechts steht der Status jeder Frist: **Offen** mit den Tagen bis zur Frist, danach **Überfällig**, **Hinweis** bei Zahlungen, die Haben nicht nachverfolgt, und **Erledigt**. Überfällige Fristen stehen auch auf der [Übersicht](einrichtung-oberflaeche.md#die-übersicht) unter **Zu erledigen**.
 
 Fällt eine Frist auf ein Wochenende oder einen Feiertag im Bundesland der Firma, gilt der nächste Werktag (§ 108 Abs. 3 AO). Die Hinterlegung verschiebt Haben nicht: Diese Regel gilt nur für Steuerfristen.

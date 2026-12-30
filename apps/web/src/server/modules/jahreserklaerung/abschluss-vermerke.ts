@@ -7,6 +7,7 @@ import { UserError } from "../../errors.ts";
 import { today } from "../../today.ts";
 import { SPERRE, underSendLock } from "../elster/index.ts";
 import { loadCompany, wirtschaftsjahrDerFirma } from "../stammdaten/index.ts";
+import { hinterlegt } from "./openbuch/hinterlegung-gesellschaft.ts";
 
 /*
  * Vermerke zum Jahresabschluss einer GmbH oder UG (#2174): Gibt die Steuerberatung die E-Bilanz ab (§ 5b EStG) oder
@@ -72,8 +73,13 @@ export async function vermerkeAbschluss(
   const problem = abschlussVermerkProblem(year, wirtschaftsjahrDerFirma(firma, year).bis, datum, heute);
   if (problem) throw new AbschlussVermerkError(problem);
   const { rechtsform } = firma;
-  const zulaessig = art === "ebilanz" ? gewinnermittlungImJahr(firma, year) === "bilanz" : isKapitalgesellschaft(rechtsform);
-  if (!zulaessig) throw new AbschlussVermerkError("Einen Jahresabschluss mit Bilanz gibt es nur für GmbH und UG.");
+  const zulaessig = art === "ebilanz" ? gewinnermittlungImJahr(firma, year) === "bilanz" : isKapitalgesellschaft(rechtsform) || hinterlegt(rechtsform);
+  if (!zulaessig)
+    throw new AbschlussVermerkError(
+      art === "ebilanz"
+        ? "Einen Jahresabschluss mit Bilanz gibt es nur für GmbH und UG."
+        : "Beim Unternehmensregister hinterlegt diese Rechtsform ihre Bilanz nicht.",
+    );
 
   return underSendLock(SPERRE.jahreserklaerung(art, year), "send", async () => {
     const [closed] = await db.select({ year: schema.yearClosings.year }).from(schema.yearClosings).where(eq(schema.yearClosings.year, year));

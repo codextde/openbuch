@@ -320,6 +320,8 @@ const GETEILTE_SYMBOLE: Partial<Record<IconName, readonly string[]>> = {
   annual: ["/abschluss", "/jahreserklaerung"],
   // Bargeld, in der Kasse und als Ausschüttung an die Gesellschafter
   cash: ["/ausschuettungen", "/kasse"],
+  // Personen, als Kunden und Lieferanten oder als Gesellschafter
+  contacts: ["/gesellschafter", "/kontakte"],
 };
 
 describe("Symbole der Menüpunkte", () => {

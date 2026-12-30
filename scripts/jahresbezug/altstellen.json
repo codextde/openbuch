@@ -79,9 +79,6 @@
   "apps/web/src/server/modules/auswertungen/opos-abgleich.ts": {
     "extract(year from min(d))": 1
   },
-  "apps/web/src/server/modules/jahreserklaerung/gbr-zuordnung.ts": {
-    "extract(year from ${original.date})": 1
-  },
   "apps/web/src/server/modules/leistungen/service-entries.ts": {
     "d.getUTCFullYear()": 1
   },

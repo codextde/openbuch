@@ -14,6 +14,8 @@ import {
   SACHENTNAHME_KONTO_NAMEN,
   STEUER_KONTO_NAMEN,
   DARLEHEN_KONTO_NAMEN,
+  GENOSSENSCHAFT_KONTO_NAMEN,
+  GESELLSCHAFTER_KONTO_NAMEN,
   PRIVATENTNAHME,
   type Kontenrahmen,
   type Zeitraum,
@@ -88,7 +90,7 @@ export function accountName(kontenrahmen: Kontenrahmen, account: string): string
   const name = ACCOUNT_NAMES[kontenrahmen][account] ?? EXTRA_NAMES[kontenrahmen][account] ?? ownAccountName(kontenrahmen, account);
   // Ein eigenes Sachkonto eines Bankkontos (1201 …, #1853) heißt wie die Bank
   if (name === undefined && istBankSachkonto(kontenrahmen, account)) return ACCOUNT_NAMES[kontenrahmen][ACCOUNTS[kontenrahmen].bank] ?? "";
-  return name ?? "";
+  return name ?? GESELLSCHAFTER_KONTO_NAMEN[kontenrahmen][account] ?? GENOSSENSCHAFT_KONTO_NAMEN[kontenrahmen][account] ?? "";
 }
 
 /** Alle Konten mit Namen, die Haben kennt, z. B. als Hilfe beim Erfassen einer manuellen Buchung */

@@ -1,4 +1,4 @@
-import { faltZeile, fristUeberfaellig, periodKey, textWert, type Bundesland, type VatPeriod } from "@haben/core";
+import { isPersonengesellschaft, faltZeile, fristUeberfaellig, periodKey, textWert, type Bundesland, type VatPeriod } from "@haben/core";
 import { and, eq, inArray } from "drizzle-orm";
 import { kleinunternehmerHistory, loadCompany } from "../stammdaten/index.ts";
 import { db, schema } from "../../db/index.ts";
@@ -226,7 +226,7 @@ export function fristenToIcs(fristen: readonly KalenderTermin[], baseUrl: string
 /** Ohne bestätigte Angaben an die Prüfung erinnern. Schon vermerkte Abgaben bleiben in jedem Fall erledigt. */
 async function jahresfristen(c: Kontext, gesendet: { form: string; year: number }[]) {
   const fristen = erklaerungFristen(c, gesendet);
-  if (c.company.rechtsform !== "gbr" || c.company.einkunftsart !== "gewerbe") return fristen;
+  if (!isPersonengesellschaft(c.company.rechtsform) || c.company.einkunftsart !== "gewerbe") return fristen;
   const ergebnis: Frist[] = [];
   for (const frist of fristen) {
     if (!frist.id.startsWith("gewst-") || frist.status === "erledigt") {

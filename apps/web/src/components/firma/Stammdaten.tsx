@@ -1,4 +1,4 @@
-import { ART_DES_BETRIEBS_MAX, BUNDESLAENDER, type Bundesland } from "@haben/core";
+import { ART_DES_BETRIEBS_MAX, BUNDESLAENDER, type Bundesland, type Rechtsform } from "@haben/core";
 import { land } from "../../lib/land.ts";
 import type { ChangeEvent } from "react";
 import type { loadCompany } from "../../server/modules/stammdaten/index.ts";
@@ -11,33 +11,36 @@ type Firma = Awaited<ReturnType<typeof loadCompany>>;
 
 const TAETIGKEIT_HINWEIS = `Für die Anlage EÜR, dort höchstens ${ART_DES_BETRIEBS_MAX} Zeichen; bei GmbH und UG der Gegenstand des Unternehmens`;
 
+/** Rechtsformen, deren Zusatz zur Firma gehört (§ 19 HGB) */
+const NAME_LAUT_REGISTER: Partial<Record<Rechtsform, string>> = {
+  ek: "Vollständiger eingetragener Wortlaut einschließlich e.K., e.Kfm. oder e.Kfr.; wird unverändert ausgegeben.",
+  ohg: "Vollständiger eingetragener Wortlaut einschließlich OHG; wird unverändert ausgegeben.",
+  kg: "Vollständiger eingetragener Wortlaut einschließlich KG; wird unverändert ausgegeben.",
+  gmbh_co_kg: "Vollständiger eingetragener Wortlaut einschließlich GmbH & Co. KG oder UG (haftungsbeschränkt) & Co. KG; wird unverändert ausgegeben.",
+};
+
 export function Unternehmen({
   company,
-  eingetragen = false,
+  rechtsform = "einzelunternehmen",
   email,
   onEmail,
   error,
   elsterLeer,
 }: {
   company: Firma;
-  eingetragen?: boolean;
+  rechtsform?: Rechtsform;
   email: string;
   onEmail: (email: string) => void;
   error: (name: "email") => string | undefined;
   /** Das Feld braucht ELSTER und ist leer (useLeereElsterFelder) */
   elsterLeer: (name: string) => boolean;
 }) {
+  const nameHinweis = NAME_LAUT_REGISTER[rechtsform];
   return (
     <section className="form-section" aria-labelledby="company-basics">
       <h3 id="company-basics">Unternehmen</h3>
       <div className="form-row cols-2">
-        <Field
-          label={eingetragen ? "Firma laut Handelsregister" : "Name"}
-          hint={elsterHinweis(
-            elsterLeer("name"),
-            eingetragen ? "Vollständiger eingetragener Wortlaut einschließlich e.K., e.Kfm. oder e.Kfr.; wird unverändert ausgegeben." : undefined,
-          )}
-        >
+        <Field label={nameHinweis ? "Firma laut Handelsregister" : "Name"} hint={elsterHinweis(elsterLeer("name"), nameHinweis)}>
           {(control) => <input {...control} name="name" defaultValue={company.name} autoComplete="organization" />}
         </Field>
         <Field label="Art des Betriebs" hint={elsterHinweis(elsterLeer("taetigkeit"), TAETIGKEIT_HINWEIS)}>

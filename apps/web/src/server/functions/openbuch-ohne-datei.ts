@@ -1,4 +1,4 @@
-import { BELEGKATEGORIEN, istErtragEltern, PRIVATENTNAHME } from "@haben/core";
+import { isPersonengesellschaft, BELEGKATEGORIEN, istErtragEltern, PRIVATENTNAHME } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { UserError } from "../errors.ts";
@@ -104,7 +104,7 @@ export const getZahlungswege = createServerFn({ method: "GET" })
     const [gegenbelege, bauabzug, partners] = await Promise.all([
       verrechenbareBelege(beleg),
       bauabzugVorschlag(beleg),
-      rechtsform === "gbr" ? listGbrPartners() : null,
+      isPersonengesellschaft(rechtsform) ? listGbrPartners() : null,
     ]);
     return { offen: beleg.offen, heute: today(), rechtsform, partners, gegenbelege, bauabzug };
   });

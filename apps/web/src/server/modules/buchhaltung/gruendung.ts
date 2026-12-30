@@ -5,7 +5,7 @@ import {
   bargruendungFehler,
   bargruendungLines,
   type Cents,
-  isKapitalgesellschaft,
+  isGmbhOderUg,
   KAPITAL_KONTEN,
   type ManualLine,
   manualPosting,
@@ -56,7 +56,7 @@ export async function bucheBargruendung(tx: Tx, { tag, ...angaben }: Bargruendun
 /** Die Bargründung aus den Buchungen am Gründungsdatum der Firmendaten, ohne stornierte; auch von Hand erfasste, dann auch in mehreren Teilen. Sonst null */
 export async function gebuchteBargruendung(q: Db | Tx = db): Promise<(Bargruendung & { tag: string }) | null> {
   const { rechtsform, kontenrahmen, foundedOn } = await loadCompany(q);
-  if (!isKapitalgesellschaft(rechtsform) || !foundedOn) return null;
+  if (!isGmbhOderUg(rechtsform) || !foundedOn) return null;
   const rows = await q
     .select({ entryId: e.id, account: l.account, debit: l.debit, credit: l.credit })
     .from(l)
@@ -87,7 +87,7 @@ export async function gebuchteBargruendung(q: Db | Tx = db): Promise<(Bargruendu
  */
 export async function offeneEinlage(q: Db | Tx = db): Promise<Cents> {
   const { rechtsform, kontenrahmen } = await loadCompany(q);
-  if (!isKapitalgesellschaft(rechtsform)) return 0;
+  if (!isGmbhOderUg(rechtsform)) return 0;
   const kapital = Object.values(KAPITAL_KONTEN[kontenrahmen]);
   const gegenKapital = sql`exists (select 1 from ${schema.journalLines} k where k.entry_id = ${e.id} and ${inArray(sql`k.account`, kapital)})`;
   const [row] = await q

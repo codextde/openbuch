@@ -38,7 +38,7 @@ describe("GbR", () => {
 
   it("zählt alle Privatkonten des Kontenrahmens, Einlagen 1890–1899 bzw. 2180–2199", () => {
     const seiten = (kontenrahmen: "SKR03" | "SKR04", konten: string[]) => konten.map((konto) => privatSeite(kontenrahmen, konto));
-    expect(seiten("SKR03", ["1800", "1810", "1889", "1890", "1899", "1799", "1900", "18100"])).toEqual([
+    expect(seiten("SKR03", ["1800", "1810", "1889", "1890", "1899", "1799", "2000", "18100"])).toEqual([
       "entnahme",
       "entnahme",
       "entnahme",

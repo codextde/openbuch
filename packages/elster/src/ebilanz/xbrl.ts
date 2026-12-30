@@ -1,10 +1,13 @@
 import { gcdFacts } from "./gcd.ts";
-import type { AnlagenspiegelZeile, Cents, EbilanzZuordnung } from "@haben/core";
+import type { AnlagenspiegelZeile, Cents, EbilanzZuordnung, Rechtsform } from "@haben/core";
 import { splitStrasse } from "../nachricht.ts";
 import { elsterXml } from "../xml.ts";
 import { zeichenErsetzen } from "../zeichensatz.ts";
+import { type EbilanzGesellschafter, kapitalkontenXml, kapitalkontenPruefen } from "./kapitalkonten.ts";
 import { type EbilanzKontensaldo, kontennachweis, kontennachweisXml } from "./kontennachweis.ts";
 import {
+  type EbilanzArt,
+  ebilanzArt,
   EbilanzError,
   type EbilanzTaxonomie,
   ebilanzPositionen,
@@ -26,7 +29,7 @@ import {
  */
 
 export interface EbilanzInput {
-  rechtsform?: "gmbh" | "ug" | "einzelunternehmen" | "ek";
+  rechtsform?: Rechtsform;
   einkunftsart?: "gewerbe" | "selbstaendig";
   /** Wirtschaftsjahr, benannt nach dem Kalenderjahr seines Endes */
   year: number;
@@ -47,6 +50,8 @@ export interface EbilanzInput {
   bvv: { eigenkapitalVorjahr: Cents; ausschuettungen: Cents; einlagen: Cents };
   /** Anlagenspiegel je Bilanzposition des Anlagevermögens (Blatt), Beträge positiv */
   anlagen: readonly AnlagenspiegelZeile[];
+  /** Nur Personengesellschaften: Gesellschafter mit der Entwicklung ihrer Kapitalkonten */
+  gesellschafter?: readonly EbilanzGesellschafter[];
   herstellerId: string;
   produktVersion: string;
   test: boolean;
@@ -59,9 +64,11 @@ export interface EbilanzInput {
  * seinem Gegenwert. Das Jahresergebnis der GuV steht als Jahresüberschuss/-fehlbetrag im Eigenkapital, weil Haben es
  * nicht auf ein Konto abschließt.
  */
-export function ebilanzWerte(zuordnung: readonly EbilanzZuordnung[], version: EbilanzTaxonomie, einzelunternehmen = false): Record<string, Cents> {
+export function ebilanzWerte(zuordnung: readonly EbilanzZuordnung[], version: EbilanzTaxonomie, einzelunternehmen: EbilanzArt = false): Record<string, Cents> {
   const werte: Record<string, Cents> = {};
   for (const { position, betrag } of ebilanzKontensalden(zuordnung, () => "", version)) werte[position] = (werte[position] ?? 0) + betrag;
+  // Bei einer Personengesellschaft steht das Ergebnis verteilt auf den Kapitalkonten (§ 120 Abs. 2 HGB)
+  if (einzelunternehmen === "personen") return werte;
   const guv = Object.fromEntries(Object.entries(werte).filter(([name]) => name.startsWith("is.")));
   const ergebnis = ebilanzSummen(guv, version).get("is.netIncome") ?? 0;
   const ergebnisPosition = einzelunternehmen ? "bs.eqLiab.equity.subscribed.privateAccountSP.netIncome" : "bs.eqLiab.equity.netIncome";
@@ -94,8 +101,8 @@ export function ebilanzKontensalden(
 const decimal = (cents: Cents) => `${cents < 0 ? "-" : ""}${Math.trunc(Math.abs(cents) / 100)}.${String(Math.abs(cents) % 100).padStart(2, "0")}`;
 
 /** Fakten von Bilanz und GuV: alle Positionen mit Wert, dazu Muss- und Summenmussfelder leer */
-function gaapFacts(summen: Map<string, Cents>, version: EbilanzTaxonomie, einzelunternehmen = false): string[] {
-  return Object.entries(ebilanzPositionen(version, einzelunternehmen))
+function gaapFacts(summen: Map<string, Cents>, version: EbilanzTaxonomie, art: EbilanzArt): string[] {
+  return Object.entries(ebilanzPositionen(version, art))
     .filter(([name, [req]]) => summen.has(name) || req === "M" || req === "S")
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([name, [, , , , period]]) => {
@@ -117,7 +124,7 @@ function anlagenspiegel(
   summen: Map<string, Cents>,
   entity: string,
 ): string[] {
-  const positionen = ebilanzPositionen(input.taxonomie, input.rechtsform === "einzelunternehmen" || input.rechtsform === "ek");
+  const positionen = ebilanzPositionen(input.taxonomie, ebilanzArt(input.rechtsform));
   const groups = new Map<string, AnlagenspiegelZeile>();
   const add = (position: string, z: AnlagenspiegelZeile) => {
     const g: AnlagenspiegelZeile = groups.get(position) ?? { position, akAnfang: 0, zugaenge: 0, abgaenge: 0, afaAnfang: 0, afaJahr: 0, afaAbgaenge: 0 };
@@ -202,10 +209,11 @@ export function datenlieferant(firma: EbilanzInput["firma"]): string {
  * Passiva, Anlagenspiegel gegen Bilanz. Gibt die Summen samt Betriebsvermögensvergleich zurück.
  */
 export function ebilanzPruefen(
-  input: Pick<EbilanzInput, "year" | "taxonomie" | "werte" | "bvv" | "anlagen"> & Partial<Pick<EbilanzInput, "rechtsform" | "beginnMonat" | "gruendung">>,
+  input: Pick<EbilanzInput, "year" | "taxonomie" | "werte" | "bvv" | "anlagen"> &
+    Partial<Pick<EbilanzInput, "rechtsform" | "beginnMonat" | "gruendung" | "gesellschafter">>,
 ): Map<string, Cents> {
   const bilanz = ebilanzSummen(input.werte, input.taxonomie);
-  const positionen = ebilanzPositionen(input.taxonomie, input.rechtsform === "einzelunternehmen" || input.rechtsform === "ek");
+  const positionen = ebilanzPositionen(input.taxonomie, ebilanzArt(input.rechtsform));
   for (const [name, wert] of Object.entries(input.werte)) {
     if (wert !== 0 && !positionen[name]) throw new EbilanzError(`Position ${name} ist für diese Rechtsform nicht zulässig`);
   }
@@ -234,6 +242,7 @@ export function ebilanzPruefen(
   const passiva = summen.get("bs.eqLiab") ?? 0;
   if (aktiva !== passiva) throw new EbilanzError(`Aktiva (${decimal(aktiva)}) und Passiva (${decimal(passiva)}) sind nicht gleich`);
   anlagenspiegel(input, summen, "");
+  if (input.gesellschafter) kapitalkontenPruefen(input.gesellschafter, summen);
   return summen;
 }
 
@@ -250,7 +259,7 @@ function anlagenOhneBuchwert(
 ): Map<string, Cents> {
   if (input.taxonomie === "6.9" || summen.has("bs.ass.fixAss")) return summen;
   const result = new Map(summen);
-  const positionen = ebilanzPositionen(input.taxonomie, input.rechtsform === "einzelunternehmen" || input.rechtsform === "ek");
+  const positionen = ebilanzPositionen(input.taxonomie, ebilanzArt(input.rechtsform));
   for (const { position } of input.anlagen) {
     for (let p: string | null = position; p && !result.has(p); p = positionen[p]?.[1] ?? null) result.set(p, 0);
   }
@@ -279,7 +288,8 @@ export function buildEbilanzXml(input: EbilanzInput): string {
   if (!/^\d{13}$/.test(input.steuernummer13)) throw new EbilanzError("Steuernummer im ELSTER-Format (13 Ziffern) fehlt");
   const mitAnlagenspiegel = input.taxonomie === "6.9" || input.anlagen.length > 0;
   const summen = guvOhneBuchung(anlagenOhneBuchwert(input, ebilanzPruefen(input)));
-  if (input.rechtsform === "einzelunternehmen" || input.rechtsform === "ek") {
+  const art = ebilanzArt(input.rechtsform);
+  if (art) {
     // Ein angekündigter SGE-Berichtsteil braucht auch im Jahr ohne Gewinn einen Wert.
     if (!summen.has("fpl.netIncome")) {
       const ergebnis = summen.get("is.netIncome") ?? 0;
@@ -288,6 +298,8 @@ export function buildEbilanzXml(input: EbilanzInput): string {
     }
     if (!summen.has("fpl")) summen.set("fpl", 0);
   }
+  // Steuerliche Gewinnermittlung bei Feststellungsverfahren: derselbe Gewinn (Technischer Leitfaden 6.9, Tz. B.14.3.2.7)
+  if (art === "personen") for (const position of ["fplgm.net", "fplgm.netmethod"]) summen.set(position, summen.get("fpl")!);
   const nachweis = kontennachweis(summen, kapitalKontennachweise(input, summen), input.taxonomie);
   // 6.9 verlangt, wenn KS angekündigt ist, zu Bilanz und GuV je mindestens einen Kontensaldo (Technischer Leitfaden 6.9,
   // Tz. B.12); fehlt einer, bleibt es dort bei der Begründung. 6.10 verlangt den Nachweis je Position (kontennachweis.ts).
@@ -309,7 +321,8 @@ export function buildEbilanzXml(input: EbilanzInput): string {
     `<xbrli:unit id="PURE"><xbrli:measure>xbrli:pure</xbrli:measure></xbrli:unit>`,
     ...(mitAnlagenspiegel ? anlagenspiegel(input, summen, entity) : []),
     ...gcdFacts(input, mitKontensalden, mitAnlagenspiegel),
-    ...gaapFacts(summen, input.taxonomie, input.rechtsform === "einzelunternehmen" || input.rechtsform === "ek"),
+    ...gaapFacts(summen, input.taxonomie, art),
+    ...kapitalkontenXml(input.gesellschafter ?? [], entity, wj),
     ...(mitKontensalden ? kontennachweisXml(nachweis, input.taxonomie) : []),
     `</xbrli:xbrl>`,
     `</ebilanz:EBilanz>`,

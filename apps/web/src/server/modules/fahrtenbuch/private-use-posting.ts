@@ -1,4 +1,4 @@
-import { ACCOUNTS, isZmJahr, type PostingLine, periodLabel, ZM_JAHR } from "@haben/core";
+import { isPersonengesellschaft, ACCOUNTS, isZmJahr, type PostingLine, periodLabel, ZM_JAHR } from "@haben/core";
 import { and, eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
@@ -49,7 +49,7 @@ export async function bookPrivateUse(actor: string, input: PrivateUsePostingInpu
     const books = await openBooks(tx);
     const plan = await privateUsePlan(tx, vehicle, values, today);
     assertShown(plan, values.shown);
-    const gbrPartnerNumber = await gbrPartnerForPosting(tx, books.rechtsform === "gbr", values.gbrPartnerNumber);
+    const gbrPartnerNumber = await gbrPartnerForPosting(tx, isPersonengesellschaft(books.rechtsform), values.gbrPartnerNumber);
     const entryId = await post(tx, books, {
       date: plan.date,
       description: `Privatanteil laut Fahrtenbuch ${periodLabel(values)} · ${vehicle.name}`,

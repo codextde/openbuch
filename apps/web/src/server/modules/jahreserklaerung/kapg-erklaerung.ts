@@ -105,7 +105,14 @@ async function grundlagen(year: number, today: string): Promise<Grundlagen | nul
   };
 }
 
+const OHNE_STEUERN: KapgHinweis = { tone: "fehler", text: "Hebesatz und Verlustvorträge fehlen; sie stehen beim Jahresabschluss.", link: "/abschluss" };
+
 function issuesFor(form: KapgForm, year: number, g: Grundlagen): KapgHinweis[] {
+  // Den Rechtsformschlüssel der Genossenschaft bestätigen die ERiC-Unterlagen hier nicht; Werte und Vermerk der Abgabe gibt es
+  if (g.company.rechtsform === "eg") {
+    const text = `Die ${FORM_LABEL[form]} einer Genossenschaft sendet OpenBuch nicht. Gib sie mit diesen Werten in Mein ELSTER oder über die Steuerberatung ab.`;
+    return [{ tone: "fehler", text }, ...(g.steuern ? [] : [OHNE_STEUERN])];
+  }
   const issues: KapgHinweis[] = [
     ...(JAHRE[form].includes(year)
       ? []
@@ -122,7 +129,7 @@ function issuesFor(form: KapgForm, year: number, g: Grundlagen): KapgHinweis[] {
   ];
   if (g.iabOffen) issues.push({ tone: "fehler", text: "Offene IAB-Prüfungen oder abgelaufene Restbeträge sind zu klären." });
   issues.push(...zulagenFehler(g.zulagen));
-  if (!g.steuern) issues.push({ tone: "fehler", text: "Hebesatz und Verlustvorträge fehlen; sie stehen beim Jahresabschluss.", link: "/abschluss" });
+  if (!g.steuern) issues.push(OHNE_STEUERN);
   if (form === "kst" && g.erklaerung.anteilseigner.length === 0) issues.push({ tone: "fehler", text: "Die Anteilseigner fehlen.", link: "#kapg-angaben" });
   if (form === "kst") issues.push(...sammelpostenHinweise(g.sammelpostenMischung, year));
   if (!g.closed) issues.push({ tone: "hinweis", text: `Echt senden lässt sich die Erklärung erst, wenn ${year} abgeschlossen ist.`, link: "/abschluss" });
