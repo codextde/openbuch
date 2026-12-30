@@ -16,7 +16,7 @@ import { db, schema } from "../../db/index.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
-import { lohnZahlungen, transferCandidates, type TransferCandidate } from "../bank/index.ts";
+import { IBAN_UNGEPRUEFT, lohnZahlungen, transferCandidates, type TransferCandidate } from "../bank/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { erledigteSchluessel } from "./erledigt.ts";
 import { auftragLaeuft, ueberweisungenJeBeleg, type UeberwiesenerLohn, ueberwieseneLoehne, unterwegs, type UeberweisungPosten } from "./posten.ts";
@@ -172,7 +172,8 @@ async function freieZeilen(rows: Vorbereitete[], heute: string): Promise<Zahlung
     const iban = r.art === "eigen" ? (nach?.iban ?? null) : r.iban;
     // Platzhalter füllt sonst das Formular aus der Vorlage; von Hand getippte gingen ungefüllt an die Bank
     const zweck = zweckAusfuellen(r.zweck, r.faellig ?? heute, heute).slice(0, UEBERWEISUNGSZWECK_MAX);
-    const bekannt = kontakt ? aktiveBankverbindungen(kontakt).some((b) => compactIban(b.iban) === iban) : true;
+    const verbindung = kontakt && aktiveBankverbindungen(kontakt).find((b) => compactIban(b.iban) === iban);
+    const bekannt = !kontakt || verbindung !== undefined;
     return {
       key: `${r.art}:${r.id}`,
       art: r.art,
@@ -187,7 +188,10 @@ async function freieZeilen(rows: Vorbereitete[], heute: string): Promise<Zahlung
       faellig: r.faellig,
       ausfuehrung: terminFuer(r.faellig, heute),
       betrag: r.betrag,
-      problem: iban === null ? "Das Zielkonto hat keine IBAN" : sepaZielProblem({ iban, bic: r.bic }, anschrift),
+      problem:
+        iban === null
+          ? "Das Zielkonto hat keine IBAN"
+          : (sepaZielProblem({ iban, bic: r.bic }, anschrift) ?? (verbindung?.ausZahlung ? IBAN_UNGEPRUEFT : null)),
       hinweise: bekannt ? [] : [{ text: `Im Kontakt ${kontakt?.name} steht diese IBAN nicht`, ernst: true }],
       vonKonto: von ? { id: von.id, name: von.name } : null,
       nachKontoId: r.nachKontoId,

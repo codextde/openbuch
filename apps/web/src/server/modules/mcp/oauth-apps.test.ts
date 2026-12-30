@@ -214,6 +214,11 @@ describe.skipIf(!testDatabaseUrl)("OAuth für Apps an der REST-API (Postgres)", 
     expect(ressource.scopes_supported).toContain("kontakte:lesen");
     expect(ressource.scopes_supported.filter((scope) => scope.startsWith("haben:"))).toEqual([]);
     expect((await t.call("hba_falsch", "GET", "/kontakte")).headers.get("www-authenticate")).toContain("oauth-protected-resource/api/v1");
+    // Wieder aus: Die Verbindung bleibt, eine neue Anfrage dieser App nimmt OpenBuch nicht mehr an
+    const anfragen = async () => (await mcp.checkAuthorizeRequest(anfrage(body.client_id!, "artikel:lesen", pkce().challenge))).kind;
+    expect(await anfragen()).toBe("ok");
+    await mcp.setAppsSelbstAnmelden(AKTEUR, false);
+    expect(await anfragen()).toBe("fehler");
   }, 60_000);
 
   it("trennt sich auf Wunsch der App und sofort, wenn der Inhaber sie entfernt", async () => {

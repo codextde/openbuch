@@ -7,7 +7,7 @@ import { isUniqueViolation } from "../../errors.ts";
 import { documentBankAllocations, lockAllocatedTransactions, lockCash, reverseAllocationIn, reverseDocumentCashEntry } from "../bank/index.ts";
 import { loadOwnAccountNumbers } from "../eigene-konten/index.ts";
 import { anlagenStornieren, openBooks, periodReported, post } from "../buchhaltung/index.ts";
-import { loadCompany } from "../stammdaten/index.ts";
+import { firmaDesBelegs, loadCompany } from "../stammdaten/index.ts";
 import { anteileGegenBetriebe, betriebeDerPositionen } from "./beleg-betriebe.ts";
 import { belegZeilen } from "./belegbuchung.ts";
 import { pruefeOhneSpaetereZahlung } from "./spaetere-zahlung.ts";
@@ -29,7 +29,6 @@ import {
 import { cancellationInputSchema, type CancellationInput } from "./cancellation-input.ts";
 import { neuerfassungErgaenzen } from "./openbuch/neuerfassung.ts";
 import { objectionDate, objectionReason, selfBillingNumber } from "./self-billing-lookup.ts";
-import { copyBelegangaben } from "./zuwendungen.ts";
 
 /*
  * Storno gebuchter Belege (#237), nach dem Muster der Stornorechnung: Die Belegbuchung wird mit vertauschten Seiten
@@ -362,7 +361,7 @@ export async function reenterDocument(actor: string, id: string): Promise<string
       await sperreKostenstellen(tx, positionen);
       // Positionen in mehreren Betrieben oder ein gemischter Satz (#484): Der Satzanteil bleibt nur, wo er vom Abzug der
       // Betriebe abweicht (Altbeleg), der am Beleg nie, sonst sperrt betriebeVorsteuerHinweise das erneute Buchen (wie duplizieren.ts)
-      const firma = await loadCompany(tx);
+      const firma = await firmaDesBelegs(tx, await loadCompany(tx), d);
       const betriebe = await betriebeDerPositionen(tx, positionen, firma);
       const mehrere = hatMehrereBetriebe(betriebe);
       const nachBetrieb = mehrere || amounts.some((a) => gemischterAbzug(positionen, a.taxRate) !== null);
@@ -372,8 +371,10 @@ export async function reenterDocument(actor: string, id: string): Promise<string
         .values(reentryValues(d, id, positionen, nachBetrieb))
         .returning({ id: schema.documents.id });
       // Den Anteil 0 eines Satzes mit nicht abziehbaren Geschenken setzt das Buchen (wirksameVorsteuer, #2474); geerbt hielte
-      // er auch, wenn die Neuerfassung eine andere Kategorie bekommt (wie duplizieren.ts)
+      // er auch, wenn die Neuerfassung eine andere Kategorie bekommt (wie duplizieren.ts). Ebenso ein Satz mit dem Anteil des
+      // Belegs: Er erbt ihn weiter, sonst bliebe er stehen, wenn jemand den am Beleg ändert
       const ohneAbzug = saetzeOhneVorsteuerabzug(positionen);
+      const erbt = (a: (typeof amounts)[number]) => nachBetrieb || ohneAbzug.has(a.taxRate) || a.vorsteuerAnteil === d.vorsteuerAnteil;
       if (amounts.length > 0) {
         await tx.insert(schema.documentAmounts).values(
           amounts.map((a, i) => ({
@@ -381,15 +382,14 @@ export async function reenterDocument(actor: string, id: string): Promise<string
             taxRate: a.taxRate,
             net: a.net,
             tax: a.tax,
-            vorsteuerAnteil: gegenBetriebe ? gegenBetriebe[i]! : nachBetrieb || ohneAbzug.has(a.taxRate) ? null : a.vorsteuerAnteil,
+            vorsteuerAnteil: gegenBetriebe ? gegenBetriebe[i]! : erbt(a) ? null : a.vorsteuerAnteil,
             originalNet: a.originalNet,
             originalTax: a.originalTax,
           })),
         );
       }
       await schreibePositionen(tx, created!.id, ohnePlatz(positionen));
-      await copyBelegangaben(tx, id, created!.id, positionen);
-      await neuerfassungErgaenzen(tx, id, { id: created!.id, sha256: d.sha256 });
+      await neuerfassungErgaenzen(tx, id, { id: created!.id, sha256: d.sha256 }, positionen);
       return created!.id;
     });
   } catch (error) {

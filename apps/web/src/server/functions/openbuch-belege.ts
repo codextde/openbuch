@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { notFound } from "@tanstack/react-router";
 import { z } from "zod";
 import { UserError } from "../errors.ts";
-import { authMiddleware, readMiddleware } from "../middleware.ts";
+import { authMiddleware } from "../middleware.ts";
 import {
   amtlichPruefen,
   anforderungEntwurf,
@@ -17,16 +16,6 @@ import {
   MAX_DOCUMENT_SIZE,
   ohneVorsteuer,
 } from "../modules/belege/index.ts";
-
-/** Ansicht und Prüfung einer E-Rechnung, für die Vorschau in Belegliste und Bank */
-export const getERechnung = createServerFn({ method: "GET" })
-  .middleware([readMiddleware])
-  .validator(z.uuid())
-  .handler(async ({ data }) => {
-    const beleg = await getDocument(data);
-    if (!beleg) throw notFound();
-    return eRechnungAmBeleg(beleg.document);
-  });
 
 /** Die amtlichen Regeln zu einer E-Rechnung, die sie noch nicht durchlaufen hat; zurück kommt der neue Stand */
 export const pruefeAmtlichFn = createServerFn({ method: "POST" })

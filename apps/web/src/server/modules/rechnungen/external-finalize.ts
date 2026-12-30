@@ -146,6 +146,10 @@ async function attempt(actor: string, id: string, optionen: Optionen, versuch: n
   if (!quellePasst(source, invoice.externalSource)) {
     return refused("forbidden", `Dieses Token darf nur Entwürfe der Quelle „${source}“ festschreiben, diese Rechnung kommt aus „${invoice.externalSource}“.`);
   }
+  // Aus dem Fremdsystem übernimmt Haben nur fertige Rechnungen; einen Entwurf damit legte ein Programm an, als die Quelle noch frei war
+  if (invoice.externalSource === schema.FREMDSYSTEM && invoice.status === "draft") {
+    return refused("forbidden", "Entwürfe dieser Quelle werden nur in Haben festgeschrieben: Sie ist reserviert für übernommene Rechnungen.");
+  }
   if (invoice.status === "draft" && invoice.externalSource === KI_ASSISTENT_QUELLE) {
     return refused("unprocessable", "Entwürfe eines KI-Assistenten schreibt nur ein Mensch in Haben fest.");
   }

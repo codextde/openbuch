@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { and, count, eq, lt, not, notExists } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, not, notExists, or } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
@@ -15,7 +15,7 @@ import { allowedRedirectUri, appRedirectUri } from "./oauth-redirect.ts";
 
 /** Ein Client ohne Verbindung fällt nach einem Tag weg */
 const UNUSED_CLIENT_MS = 86_400_000;
-/** Höchstens so viele Clients ohne Verbindung auf einmal, gegen Füllen der Datenbank */
+/** Höchstens so viele Clients ohne Verbindung auf einmal, gegen Füllen der Datenbank; ein neuer verdrängt den ältesten */
 const MAX_UNUSED_CLIENTS = 50;
 
 /** Client ohne Zeile in mcp_tokens; mit Verbindung bleibt er für Protokoll und Widerruf erhalten, von Hand eingetragen immer */
@@ -39,6 +39,10 @@ export class OAuthError extends UserError {
 
 export const hashSecret = (value: string) => createHash("sha256").update(value).digest("hex");
 
+/** Adressen, an die ein Code gehen darf: über https jede bei Apps, die der Inhaber einträgt oder sich selbst anmelden lässt */
+export const erlaubteRedirectUri = async (client?: { vonHand: boolean }) =>
+  client?.vonHand || (await loadCompany()).appsSelbstAnmelden ? appRedirectUri : allowedRedirectUri;
+
 const registrationSchema = z.object({
   redirect_uris: z.array(z.string().max(500)).min(1).max(5),
   client_name: z.string().max(200).optional(),
@@ -53,18 +57,22 @@ export async function registerClient(body: unknown, now = new Date()) {
   const parsed = registrationSchema.safeParse(body);
   if (!parsed.success) throw new OAuthError("invalid_client_metadata", "Die Angaben zum Client sind unvollständig oder ungültig.");
   const input = parsed.data;
-  const erlaubt = (await loadCompany()).appsSelbstAnmelden ? appRedirectUri : allowedRedirectUri;
-  if (!input.redirect_uris.every(erlaubt))
+  if (!input.redirect_uris.every(await erlaubteRedirectUri()))
     throw new OAuthError(
       "invalid_redirect_uri",
-      "Erlaubt sind nur Redirect-URIs von claude.ai, claude.com und Loopback-Adressen. Andere Apps trägt der Inhaber unter Einstellungen › KI & API ein.",
+      "Erlaubt sind nur die Rückleitung von Claude (https://claude.ai/api/mcp/auth_callback) und Loopback-Adressen. Andere Apps trägt der Inhaber unter Einstellungen › KI & API ein.",
     );
 
-  // Erst Clients ohne Verbindung älter als einen Tag löschen, dann die übrigen ohne Verbindung zählen
-  await db.delete(schema.mcpOauthClients).where(and(withoutConnection(), lt(schema.mcpOauthClients.createdAt, new Date(now.getTime() - UNUSED_CLIENT_MS))));
-  const [open] = await db.select({ n: count() }).from(schema.mcpOauthClients).where(withoutConnection());
-  if ((open?.n ?? 0) >= MAX_UNUSED_CLIENTS)
-    throw new OAuthError("temporarily_unavailable", "Zu viele offene Registrierungen, bitte später erneut versuchen.", 429);
+  // Platz schaffen statt ablehnen: Sonst sperrten 50 fremde Registrierungen das Verbinden für einen Tag
+  const { id, createdAt } = schema.mcpOauthClients;
+  const ueberzaehlig = db
+    .select({ id })
+    .from(schema.mcpOauthClients)
+    .where(withoutConnection())
+    .orderBy(desc(createdAt))
+    .offset(MAX_UNUSED_CLIENTS - 1);
+  const abgelaufen = lt(createdAt, new Date(now.getTime() - UNUSED_CLIENT_MS));
+  await db.delete(schema.mcpOauthClients).where(and(withoutConnection(), or(abgelaufen, inArray(id, ueberzaehlig))));
 
   const clientId = randomBytes(16).toString("base64url");
   const secret = input.token_endpoint_auth_method === "none" ? null : randomBytes(32).toString("base64url");

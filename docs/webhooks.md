@@ -109,16 +109,22 @@ function echt(secret, headers, body) {
 - An einen Webhook sendet Haben in der Reihenfolge, in der die Ereignisse passiert sind; nach einem Fehlschlag kann ein späteres Ereignis vor der Wiederholung ankommen.
 
     Laufen mehrere Instanzen von Haben auf einer Datenbank, gilt die Reihenfolge nicht. `timestamp` nennt, wann das Ereignis passiert ist.
-- Die Adresse eines Webhooks aus den Einstellungen darf im eigenen Netz liegen, etwa `http://n8n:5678/webhook/…` im selben Docker-Netz, oder auf demselben Rechner.
+- Die Adresse eines Webhooks aus den Einstellungen darf im eigenen Netz liegen, etwa `http://n8n:5678/webhook/…` im selben Docker-Netz, oder auf demselben Rechner, außer der Betreiber [erlaubt nur öffentliche Ziele](installation-konfiguration.md#umgebungsvariablen).
 
     Ein Webhook, den ein Programm über die API anlegt, darf dorthin nur, wenn sein Token das Recht `webhooks:intern` hat (**Weitere Rechte → Webhooks ins eigene Netz**), sonst kommt `422`. Webhooks von vorher laufen weiter.
 
-    Gesperrt sind Link-Local-Adressen wie `169.254.169.254` (die Metadaten eines Cloud-Servers) und unbestimmte wie `0.0.0.0`, auch hinter einem Namen: OpenBuch prüft die Adresse beim Anlegen und vor jedem Senden und sendet an die geprüfte.
+    Gesperrt sind Link-Local-Adressen wie `169.254.169.254` (die Metadaten eines Cloud-Servers) und unbestimmte wie `0.0.0.0`, auch hinter einem Namen oder in einer IPv6-Adresse: OpenBuch prüft die Adresse beim Anlegen und vor jedem Senden und sendet an die geprüfte.
 
-    Löst ein Name auf mehrere Adressen auf, etwa `localhost` auf `::1` und `127.0.0.1`, versucht Haben die nächste, wenn die Verbindung abgelehnt wird; alle Versuche zusammen haben 15 Sekunden.
+    Löst ein Name auf mehrere Adressen auf, etwa `localhost` auf `::1` und `127.0.0.1`, versucht Haben die nächste, wenn die Verbindung abgelehnt wird; alle Versuche zusammen haben 15 Sekunden. Erlaubt ist aus Link-Local nur `169.254.1.2`, darüber erreicht ein Container mit Podman den eigenen Server (`host.containers.internal`).
 
     Über das Internet nimm HTTPS: Mit HTTP kann jeder auf dem Weg die Ereignisse mitlesen.
 - **Letzte Zustellungen** in den Einstellungen zeigt die letzten 50 Zustellungen, höchstens 30 Tage zurück: was wann an welchen Webhook ging, ohne Inhalte.
+
+## Ausgehender Proxy
+
+Setzt du `HTTPS_PROXY`, `HTTP_PROXY` oder `ALL_PROXY` am Container, gehen Webhooks, die Ablage im [Dokumentenarchiv](dokumentenarchiv.md) und die Prüfung [eigener Seiten](eigene-seiten.md) über den Proxy. Er löst den Namen auf; Haben sieht die Adresse dahinter nicht und sperrt dann nur Ziele, die selbst als gesperrte IP-Adresse eingetragen sind. Webhooks, die ein Token ohne das Recht `webhooks:intern` angelegt hat, sind strenger: Haben löst den Namen selbst auf und gibt dem Proxy nur die geprüfte öffentliche Adresse. Lässt dein Proxy nur Namen zu, gib dem Token dieses Recht.
+
+Welche internen Adressen der Proxy erreichen darf, regelst du dort. Ziele aus `NO_PROXY` prüft und erreicht Haben direkt.
 
 ## Webhooks über die API
 

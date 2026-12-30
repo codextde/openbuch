@@ -34,12 +34,13 @@ Auch ein Kontakt kann eine externe Referenz tragen, damit ein Dienst, etwa eine 
 
 ## Bankverbindungen am Kontakt
 
-`iban` am Kontakt ist die bevorzugte [Bankverbindung](kontakte-bankdaten.md#bankverbindungen), `bankverbindungen` die ganze Liste mit `iban`, `bic`, `kontoinhaber`, `bezeichnung`, `bevorzugt` und `aktiv`.
+`iban` am Kontakt ist die bevorzugte [Bankverbindung](kontakte-bankdaten.md#bankverbindungen), `bankverbindungen` die ganze Liste mit `iban`, `bic`, `kontoinhaber`, `bezeichnung`, `bevorzugt`, `aktiv` und, nur solange sie nicht geprüft ist, `ausZahlung: true`.
 
 Dafür braucht das Token zusätzlich `kontakte:bankdaten`, denn an diese IBAN geht deine nächste Überweisung. Ohne das Recht stehen `iban`, `bankverbindungen` und `steuernummer` in jeder Antwort auf `null`, und wer sie ändern will, bekommt `403`. Leere Felder beim Anlegen stören nicht. Jede Änderung steht mit dem Token im Änderungsprotokoll und in der [Version](kontakte-felder.md#versionen) des Kontakts.
 
 - **Nur `iban` senden** geht wie bisher: Eine neue ersetzt die bevorzugte, eine schon hinterlegte wird die bevorzugte. Weitere bleiben. Eine deaktivierte lehnt die API mit `422` ab: Aktivieren geht nur über die Liste.
 - **`bankverbindungen` senden** ersetzt die ganze Liste. Genau eine der aktiven ist bevorzugt, keine IBAN steht doppelt. Schickst du `iban` mit, muss sie die bevorzugte sein. Eine IBAN, an die schon eine Überweisung ging, darf nicht fehlen, nur `aktiv: false` tragen; sonst `422`.
+- **`ausZahlung: true`** heißt: aus einem Zahlungseingang übernommen und noch nicht geprüft, Haben überweist nicht dorthin. Fehlt das Feld in der gesendeten Liste, bleibt der Stand; `false` bestätigt die IBAN als geprüft.
 
 ## Zahlungsziel am Kontakt
 

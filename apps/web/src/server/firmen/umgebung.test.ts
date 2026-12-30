@@ -101,6 +101,7 @@ describe("Umgebung je Firma", () => {
         "HABEN_LOG_FORMAT",
         "HABEN_LOG_LEVEL",
         "HABEN_METRICS_TOKEN",
+        "HABEN_NUR_OEFFENTLICHE_ZIELE",
         "HABEN_READONLY",
         "HABEN_READONLY_HINWEIS",
         "HABEN_SETUP_CODE",
