@@ -31,11 +31,22 @@ export interface Steuerlage {
 }
 
 export type Urteil =
-  | { ok: true; behandlung: TaxTreatment; steuerangaben: OutgoingTaxDetails | null; /** Was eine Person prüft, bevor die Rechnung gilt */ pruefen: string | null }
+  | {
+      ok: true;
+      behandlung: TaxTreatment;
+      steuerangaben: OutgoingTaxDetails | null /** Was eine Person prüft, bevor die Rechnung gilt */;
+      pruefen: string | null;
+    }
   | { ok: false; grund: string };
 
 const nein = (grund: string): Urteil => ({ ok: false, grund });
-const angaben = (teil: Partial<OutgoingTaxDetails>): OutgoingTaxDetails => ({ exemption: null, ancillary: null, foreignPlace: null, assetDisposal: false, ...teil });
+const angaben = (teil: Partial<OutgoingTaxDetails>): OutgoingTaxDetails => ({
+  exemption: null,
+  ancillary: null,
+  foreignPlace: null,
+  assetDisposal: false,
+  ...teil,
+});
 const ja = (behandlung: TaxTreatment, steuerangaben: OutgoingTaxDetails | null = null, pruefen: string | null = null): Urteil => ({
   ok: true,
   behandlung,
@@ -72,7 +83,12 @@ function satzGiltDort({ land, plz }: { land: string; plz: string }, satz: BasisP
 /** Beträge je Satz, brutto */
 export function betraegeJeSatz(b: ShopBestellung): { satz: BasisPoints; brutto: Cents }[] {
   const saetze = [...new Set(belegt(b).map((p) => p.satz ?? 0))].sort((a, z) => z - a);
-  return saetze.map((satz) => ({ satz, brutto: belegt(b).filter((p) => (p.satz ?? 0) === satz).reduce((s, p) => s + p.brutto, 0) }));
+  return saetze.map((satz) => ({
+    satz,
+    brutto: belegt(b)
+      .filter((p) => (p.satz ?? 0) === satz)
+      .reduce((s, p) => s + p.brutto, 0),
+  }));
 }
 
 /** Digital, wenn der Shop für jeden Artikel sagt, dass nichts verschickt wird; ohne Angabe gilt die Einstellung */
@@ -137,9 +153,11 @@ export function einordnen(b: ShopBestellung, lage: Steuerlage): Urteil {
   const ort = leistung === "digital" ? b.rechnung : (b.lieferung ?? b.rechnung);
   if (!ort.land) return nein("Der Shop nennt kein Land des Kunden. Bei Shopify braucht deine App dafür die Freigabe für Kundendaten.");
   const gebiet = gebietVon(ort);
-  if (leistung === "gemischt" && gebiet !== "inland") return nein("Ware und Digitales in einer Bestellung ins Ausland folgen verschiedenen Regeln. Schreib die Rechnung von Hand.");
+  if (leistung === "gemischt" && gebiet !== "inland")
+    return nein("Ware und Digitales in einer Bestellung ins Ausland folgen verschiedenen Regeln. Schreib die Rechnung von Hand.");
   const art = leistung === "gemischt" ? lage.leistung : leistung;
   if (!steuer) return ohneSteuer(gebiet, b.ustId, art);
-  if (belegt(b).some((p) => p.satz === 0)) return nein("Ein Teil der Bestellung ist ohne Umsatzsteuer berechnet. Prüf, warum, und schreib die Rechnung von Hand.");
+  if (belegt(b).some((p) => p.satz === 0))
+    return nein("Ein Teil der Bestellung ist ohne Umsatzsteuer berechnet. Prüf, warum, und schreib die Rechnung von Hand.");
   return mitSteuer(b, ort, gebiet, art, lage);
 }

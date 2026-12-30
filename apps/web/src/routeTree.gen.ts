@@ -95,12 +95,14 @@ import { Route as AppDarlehenIdRouteImport } from './routes/_app/darlehen_.$id'
 import { Route as AppDauerbelegeIndexRouteImport } from './routes/_app/dauerbelege/index'
 import { Route as AppDauerbelegeIdRouteImport } from './routes/_app/dauerbelege/$id'
 import { Route as AppDauerbelegeNeuRouteImport } from './routes/_app/dauerbelege/neu'
+import { Route as AppEinstellungenBelegordnerRouteImport } from './routes/_app/einstellungen_.belegordner'
 import { Route as AppEinstellungenGewinnermittlungRouteImport } from './routes/_app/einstellungen_.gewinnermittlung'
 import { Route as AppEinstellungenKundenportalRouteImport } from './routes/_app/einstellungen_.kundenportal'
 import { Route as AppEinstellungenOnlineZahlungRouteImport } from './routes/_app/einstellungen_.online-zahlung'
 import { Route as AppEinstellungenProtokollRouteImport } from './routes/_app/einstellungen_.protokoll'
 import { Route as AppEinstellungenUmzugRouteImport } from './routes/_app/einstellungen_.umzug'
 import { Route as AppEinstellungenVerfahrensdokumentationRouteImport } from './routes/_app/einstellungen_.verfahrensdokumentation'
+import { Route as AppEinstellungenWebshopsRouteImport } from './routes/_app/einstellungen_.webshops'
 import { Route as AppJahreserklaerungIndexRouteImport } from './routes/_app/jahreserklaerung/index'
 import { Route as AppJahreserklaerungJahrRouteImport } from './routes/_app/jahreserklaerung/$jahr'
 import { Route as AppKasseTageseinnahmeRouteImport } from './routes/_app/kasse_.tageseinnahme'
@@ -696,6 +698,12 @@ const AppDauerbelegeNeuRoute = AppDauerbelegeNeuRouteImport.update({
   path: '/dauerbelege/neu',
   getParentRoute: () => AppRoute,
 } as any)
+const AppEinstellungenBelegordnerRoute =
+  AppEinstellungenBelegordnerRouteImport.update({
+    id: '/einstellungen_/belegordner',
+    path: '/einstellungen/belegordner',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppEinstellungenGewinnermittlungRoute =
   AppEinstellungenGewinnermittlungRouteImport.update({
     id: '/einstellungen_/gewinnermittlung',
@@ -729,6 +737,12 @@ const AppEinstellungenVerfahrensdokumentationRoute =
   AppEinstellungenVerfahrensdokumentationRouteImport.update({
     id: '/einstellungen_/verfahrensdokumentation',
     path: '/einstellungen/verfahrensdokumentation',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppEinstellungenWebshopsRoute =
+  AppEinstellungenWebshopsRouteImport.update({
+    id: '/einstellungen_/webshops',
+    path: '/einstellungen/webshops',
     getParentRoute: () => AppRoute,
   } as any)
 const AppJahreserklaerungIndexRoute =
@@ -1624,12 +1638,14 @@ export interface FileRoutesByFullPath {
   '/darlehen/$id': typeof AppDarlehenIdRoute
   '/dauerbelege/$id': typeof AppDauerbelegeIdRoute
   '/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
+  '/einstellungen/belegordner': typeof AppEinstellungenBelegordnerRoute
   '/einstellungen/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/einstellungen/kundenportal': typeof AppEinstellungenKundenportalRoute
   '/einstellungen/online-zahlung': typeof AppEinstellungenOnlineZahlungRoute
   '/einstellungen/protokoll': typeof AppEinstellungenProtokollRoute
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
+  '/einstellungen/webshops': typeof AppEinstellungenWebshopsRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
   '/kasse/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
@@ -1872,12 +1888,14 @@ export interface FileRoutesByTo {
   '/darlehen/$id': typeof AppDarlehenIdRoute
   '/dauerbelege/$id': typeof AppDauerbelegeIdRoute
   '/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
+  '/einstellungen/belegordner': typeof AppEinstellungenBelegordnerRoute
   '/einstellungen/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/einstellungen/kundenportal': typeof AppEinstellungenKundenportalRoute
   '/einstellungen/online-zahlung': typeof AppEinstellungenOnlineZahlungRoute
   '/einstellungen/protokoll': typeof AppEinstellungenProtokollRoute
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
+  '/einstellungen/webshops': typeof AppEinstellungenWebshopsRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
   '/kasse/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
@@ -2122,12 +2140,14 @@ export interface FileRoutesById {
   '/_app/darlehen_/$id': typeof AppDarlehenIdRoute
   '/_app/dauerbelege/$id': typeof AppDauerbelegeIdRoute
   '/_app/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
+  '/_app/einstellungen_/belegordner': typeof AppEinstellungenBelegordnerRoute
   '/_app/einstellungen_/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/_app/einstellungen_/kundenportal': typeof AppEinstellungenKundenportalRoute
   '/_app/einstellungen_/online-zahlung': typeof AppEinstellungenOnlineZahlungRoute
   '/_app/einstellungen_/protokoll': typeof AppEinstellungenProtokollRoute
   '/_app/einstellungen_/umzug': typeof AppEinstellungenUmzugRoute
   '/_app/einstellungen_/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
+  '/_app/einstellungen_/webshops': typeof AppEinstellungenWebshopsRoute
   '/_app/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
   '/_app/kasse_/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/_app/kasse_/zaehlen': typeof AppKasseZaehlenRoute
@@ -2372,12 +2392,14 @@ export interface FileRouteTypes {
     | '/darlehen/$id'
     | '/dauerbelege/$id'
     | '/dauerbelege/neu'
+    | '/einstellungen/belegordner'
     | '/einstellungen/gewinnermittlung'
     | '/einstellungen/kundenportal'
     | '/einstellungen/online-zahlung'
     | '/einstellungen/protokoll'
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
+    | '/einstellungen/webshops'
     | '/jahreserklaerung/$jahr'
     | '/kasse/tageseinnahme'
     | '/kasse/zaehlen'
@@ -2620,12 +2642,14 @@ export interface FileRouteTypes {
     | '/darlehen/$id'
     | '/dauerbelege/$id'
     | '/dauerbelege/neu'
+    | '/einstellungen/belegordner'
     | '/einstellungen/gewinnermittlung'
     | '/einstellungen/kundenportal'
     | '/einstellungen/online-zahlung'
     | '/einstellungen/protokoll'
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
+    | '/einstellungen/webshops'
     | '/jahreserklaerung/$jahr'
     | '/kasse/tageseinnahme'
     | '/kasse/zaehlen'
@@ -2869,12 +2893,14 @@ export interface FileRouteTypes {
     | '/_app/darlehen_/$id'
     | '/_app/dauerbelege/$id'
     | '/_app/dauerbelege/neu'
+    | '/_app/einstellungen_/belegordner'
     | '/_app/einstellungen_/gewinnermittlung'
     | '/_app/einstellungen_/kundenportal'
     | '/_app/einstellungen_/online-zahlung'
     | '/_app/einstellungen_/protokoll'
     | '/_app/einstellungen_/umzug'
     | '/_app/einstellungen_/verfahrensdokumentation'
+    | '/_app/einstellungen_/webshops'
     | '/_app/jahreserklaerung/$jahr'
     | '/_app/kasse_/tageseinnahme'
     | '/_app/kasse_/zaehlen'
@@ -3779,6 +3805,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDauerbelegeNeuRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/einstellungen_/belegordner': {
+      id: '/_app/einstellungen_/belegordner'
+      path: '/einstellungen/belegordner'
+      fullPath: '/einstellungen/belegordner'
+      preLoaderRoute: typeof AppEinstellungenBelegordnerRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/einstellungen_/gewinnermittlung': {
       id: '/_app/einstellungen_/gewinnermittlung'
       path: '/einstellungen/gewinnermittlung'
@@ -3819,6 +3852,13 @@ declare module '@tanstack/react-router' {
       path: '/einstellungen/verfahrensdokumentation'
       fullPath: '/einstellungen/verfahrensdokumentation'
       preLoaderRoute: typeof AppEinstellungenVerfahrensdokumentationRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/einstellungen_/webshops': {
+      id: '/_app/einstellungen_/webshops'
+      path: '/einstellungen/webshops'
+      fullPath: '/einstellungen/webshops'
+      preLoaderRoute: typeof AppEinstellungenWebshopsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/jahreserklaerung/': {
@@ -4955,12 +4995,14 @@ interface AppRouteChildren {
   AppDarlehenIdRoute: typeof AppDarlehenIdRoute
   AppDauerbelegeIdRoute: typeof AppDauerbelegeIdRoute
   AppDauerbelegeNeuRoute: typeof AppDauerbelegeNeuRoute
+  AppEinstellungenBelegordnerRoute: typeof AppEinstellungenBelegordnerRoute
   AppEinstellungenGewinnermittlungRoute: typeof AppEinstellungenGewinnermittlungRoute
   AppEinstellungenKundenportalRoute: typeof AppEinstellungenKundenportalRoute
   AppEinstellungenOnlineZahlungRoute: typeof AppEinstellungenOnlineZahlungRoute
   AppEinstellungenProtokollRoute: typeof AppEinstellungenProtokollRoute
   AppEinstellungenUmzugRoute: typeof AppEinstellungenUmzugRoute
   AppEinstellungenVerfahrensdokumentationRoute: typeof AppEinstellungenVerfahrensdokumentationRoute
+  AppEinstellungenWebshopsRoute: typeof AppEinstellungenWebshopsRoute
   AppJahreserklaerungJahrRoute: typeof AppJahreserklaerungJahrRoute
   AppKasseTageseinnahmeRoute: typeof AppKasseTageseinnahmeRoute
   AppKasseZaehlenRoute: typeof AppKasseZaehlenRoute
@@ -5073,6 +5115,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDarlehenIdRoute: AppDarlehenIdRoute,
   AppDauerbelegeIdRoute: AppDauerbelegeIdRoute,
   AppDauerbelegeNeuRoute: AppDauerbelegeNeuRoute,
+  AppEinstellungenBelegordnerRoute: AppEinstellungenBelegordnerRoute,
   AppEinstellungenGewinnermittlungRoute: AppEinstellungenGewinnermittlungRoute,
   AppEinstellungenKundenportalRoute: AppEinstellungenKundenportalRoute,
   AppEinstellungenOnlineZahlungRoute: AppEinstellungenOnlineZahlungRoute,
@@ -5080,6 +5123,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppEinstellungenUmzugRoute: AppEinstellungenUmzugRoute,
   AppEinstellungenVerfahrensdokumentationRoute:
     AppEinstellungenVerfahrensdokumentationRoute,
+  AppEinstellungenWebshopsRoute: AppEinstellungenWebshopsRoute,
   AppJahreserklaerungJahrRoute: AppJahreserklaerungJahrRoute,
   AppKasseTageseinnahmeRoute: AppKasseTageseinnahmeRoute,
   AppKasseZaehlenRoute: AppKasseZaehlenRoute,

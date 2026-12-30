@@ -1,4 +1,13 @@
-import { SHOPIFY_HOST, ShopApiError, type ShopAnbieter, type ShopClient, shopifyClient, shopifyPaymentsClient, type ShopifyZugang, wooCommerceClient } from "@haben/import";
+import {
+  SHOPIFY_HOST,
+  ShopApiError,
+  type ShopAnbieter,
+  type ShopClient,
+  shopifyClient,
+  shopifyPaymentsClient,
+  type ShopifyZugang,
+  wooCommerceClient,
+} from "@haben/import";
 import { z } from "zod";
 import { ausgehend } from "../../ausgehend.ts";
 import { env } from "../../env.ts";
@@ -25,13 +34,23 @@ export const shopZugangLesen = (text: string): ShopZugang => zugangSchema.parse(
 /** Geheime Felder je Anbieter; die Adresse steht als Einstellung daneben */
 export const SHOP_FELDER: Record<ShopAnbieter, AdapterFeld[]> = {
   woocommerce: [
-    { name: "schluessel", label: "Consumer Key", art: "geheim", hint: "Beginnt mit ck_. Berechtigung „Lesen“ reicht; er liegt verschlüsselt in der Datenbank." },
+    {
+      name: "schluessel",
+      label: "Consumer Key",
+      art: "geheim",
+      hint: "Beginnt mit ck_. Berechtigung „Lesen“ reicht; er liegt verschlüsselt in der Datenbank.",
+    },
     { name: "geheimnis", label: "Consumer Secret", art: "geheim", hint: "Beginnt mit cs_" },
   ],
   shopify: [
     { name: "clientId", label: "Client-ID", art: "geheim", hint: "Aus deiner App im Dev Dashboard von Shopify; sie liegt verschlüsselt in der Datenbank." },
     { name: "clientSecret", label: "Client-Secret", art: "geheim" },
-    { name: "token", label: "Zugriffstoken", art: "geheim", hint: "Nur für eine ältere App mit dauerhaftem Token (shpat_…), statt Client-ID und Client-Secret" },
+    {
+      name: "token",
+      label: "Zugriffstoken",
+      art: "geheim",
+      hint: "Nur für eine ältere App mit dauerhaftem Token (shpat_…), statt Client-ID und Client-Secret",
+    },
   ],
 };
 
@@ -65,7 +84,8 @@ export function shopAdresse(anbieter: ShopAnbieter, eingabe: string): string {
 function ausFeldern(anbieter: ShopAnbieter, adresse: string, eingabe: Record<string, string>): ShopZugang | null {
   const wert = (name: string) => eingabe[name]?.trim() ?? "";
   if (anbieter === "shopify" && wert("token")) {
-    if (wert("clientId") || wert("clientSecret")) throw new ShopZugangError("Trag entweder Client-ID und Client-Secret ein oder das Zugriffstoken.", { felder: ["token"] });
+    if (wert("clientId") || wert("clientSecret"))
+      throw new ShopZugangError("Trag entweder Client-ID und Client-Secret ein oder das Zugriffstoken.", { felder: ["token"] });
     return { art: "shopify-token", adresse, token: wert("token") };
   }
   const [erstes, zweites] = SHOP_FELDER[anbieter] as [AdapterFeld, AdapterFeld];
@@ -86,13 +106,14 @@ export function shopZugangAusEingabe(anbieter: ShopAnbieter, adresse: string, ei
   if (neu) return neu;
   const [erstes] = SHOP_FELDER[anbieter];
   if (!bisher) throw new ShopZugangError(`${erstes!.label} fehlt.`, { felder: [erstes!.name] });
-  if (bisher.adresse !== adresse) throw new ShopZugangError("Zu einer anderen Adresse gehört ein eigener Zugang. Trag ihn neu ein.", { felder: [erstes!.name] });
+  if (bisher.adresse !== adresse)
+    throw new ShopZugangError("Zu einer anderen Adresse gehört ein eigener Zugang. Trag ihn neu ein.", { felder: [erstes!.name] });
   return null;
 }
 
 type Abruf = (url: string, init?: RequestInit) => Promise<Response>;
 
-/** Für Tests austauschbar: ein nachgebauter Shop statt des Netzes */
+// let: für Tests austauschbar, ein nachgebauter Shop statt des Netzes
 let abruf: Abruf = ausgehend;
 export function setShopAbruf(neu: Abruf | null) {
   abruf = neu ?? ausgehend;

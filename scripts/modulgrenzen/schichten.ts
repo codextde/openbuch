@@ -61,6 +61,7 @@ export const SCHICHTEN = [
   "mcp",
   "api",
   "carddav",
+  "erweiterungen",
 ] as const;
 
 /**

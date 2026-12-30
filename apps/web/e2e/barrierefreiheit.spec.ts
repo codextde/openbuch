@@ -112,6 +112,9 @@ const PAGES = [
   "/einstellungen/protokoll?ansicht=anmeldungen",
   "/einstellungen/kundenportal",
   "/einstellungen/online-zahlung",
+  "/einstellungen?bereich=erweiterungen",
+  "/einstellungen/webshops",
+  "/einstellungen/belegordner",
   "/firmen",
   "/firmen/neu",
   // Frage nach der Postleitzahl, für jedes Token dieselbe; den Beleg dahinter prüft kundenportal.spec.ts

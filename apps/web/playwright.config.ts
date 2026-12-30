@@ -33,6 +33,8 @@ import {
   STORES_PORT,
   STRIPE_PORT,
   VIVID_PORT,
+  SHOP_PORT,
+  BELEGORDNER,
 } from "./e2e/durchlaeufe.ts";
 import { gruppiere, ladeLaufzeiten, projekteFuerTeil, rang } from "./e2e/zuschnitt.ts";
 
@@ -176,6 +178,7 @@ function webServer(durchlauf?: Durchlauf) {
       ...(durchlauf === "stripe-abruf" ? { STRIPE_API_URL: `http://127.0.0.1:${STRIPE_PORT}` } : {}),
       ...(durchlauf === "kundenportal" ? { STRIPE_API_URL: `http://127.0.0.1:${ONLINE_ZAHLUNG_PORT}` } : {}),
       ...(durchlauf === "vivid-abruf" ? { VIVID_API_URL: `http://127.0.0.1:${VIVID_PORT}` } : {}),
+      ...(durchlauf === "erweiterungen" ? { SHOP_API_URL: `http://127.0.0.1:${SHOP_PORT}`, OPENBUCH_BELEGORDNER: BELEGORDNER } : {}),
       // Firma wechseln (#504) nur im Durchlauf „firmen“: diese Instanz und zwei andere
       HABEN_FIRMEN: durchlauf === "firmen" ? habenFirmen(serverURL) : "",
       // Betreiber-Angaben (#949) nur im Durchlauf „firmen“, dem einer gehosteten Instanz; sonst wie ohne die Variablen

@@ -3,7 +3,6 @@ import type postgres from "postgres";
 import { type Testbestellung, type Testguthaben, type Testshop, TESTSCHLUESSEL, testshop } from "@haben/import/testshop";
 import { leeren } from "../../test-db.ts";
 import { today } from "../../today.ts";
-import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
 import type { ShopEingabe } from "./verbindung.ts";
 
 /* Firma mit nachgebautem Webshop für die Tests mit Postgres */
@@ -24,7 +23,9 @@ export async function shopAufbau(sql: postgres.Sql) {
   psp.setShopAbruf(testshop(falsch));
 
   async function firma({ versteuerung = "ist", kleinunternehmer = false }: { versteuerung?: "ist" | "soll"; kleinunternehmer?: boolean } = {}) {
-    await leeren(sql)`truncate openbuch_shop_daten, openbuch_shop_vorgaenge, openbuch_shops, psp_connections, openbuch_oss_wechsel, openbuch_oss_registrierungen,
+    await leeren(
+      sql,
+    )`truncate openbuch_shop_daten, openbuch_shop_vorgaenge, openbuch_shops, psp_connections, openbuch_oss_wechsel, openbuch_oss_registrierungen,
       openbuch_oss_einnahmen, vat_returns, allocations, import_movements, import_batches, import_sources, bank_transactions, bank_imports, bank_accounts, journal_lines,
       journal_entries, invoice_lines, invoices, invoice_number_counters, contact_versions, contacts, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, telefon, steuernummer, ust_id, bundesland, iban, versteuerung, kontenrahmen, kleinunternehmer)
@@ -77,6 +78,7 @@ export async function shopAufbau(sql: postgres.Sql) {
   const lauf = async (id: string, bestellungen: Testbestellung[]) => {
     falsch.bestellungen = bestellungen;
     falsch.guthaben = guthabenAus(bestellungen);
+    const { kleinunternehmerStand } = await import("../auswertungen/index.ts");
     return shops.shopAbgleichen(id, kleinunternehmerStand);
   };
 

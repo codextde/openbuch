@@ -33,9 +33,18 @@ async function umsaetzeZu(shop: Shop, vorgang: Vorgang): Promise<Umsatz[]> {
   const passt =
     shop.anbieter === "woocommerce"
       ? eq(m.sourceEventId, erstattung ? `refund-${vorgang.externId}` : vorgang.externId)
-      : and(sql`${m.refs}->>'orderId' = ${vorgang.bestellung}`, eq(m.kind, erstattung ? "refund" : "payment"), erstattung ? eq(m.amount, vorgang.brutto) : undefined);
+      : and(
+          sql`${m.refs}->>'orderId' = ${vorgang.bestellung}`,
+          eq(m.kind, erstattung ? "refund" : "payment"),
+          erstattung ? eq(m.amount, vorgang.brutto) : undefined,
+        );
   return db
-    .select({ id: t.id, tag: t.bookingDate, betrag: t.amount, zugeordnet: sql<boolean>`${exists(db.select({ id: a.id }).from(a).where(eq(a.transactionId, t.id)))}` })
+    .select({
+      id: t.id,
+      tag: t.bookingDate,
+      betrag: t.amount,
+      zugeordnet: sql<boolean>`${exists(db.select({ id: a.id }).from(a).where(eq(a.transactionId, t.id)))}`,
+    })
     .from(m)
     .innerJoin(s, eq(s.id, m.sourceId))
     .innerJoin(t, eq(t.id, m.transactionId))
@@ -45,7 +54,12 @@ async function umsaetzeZu(shop: Shop, vorgang: Vorgang): Promise<Umsatz[]> {
 }
 
 /** Bucht im selben Schritt, in dem der Vorgang abgehakt wird */
-async function zuordnen(vorgang: Vorgang, umsaetze: Umsatz[], buchen: (tx: Tx, umsatz: Umsatz) => Promise<void>, erledigt: Parameters<typeof vorgangSetzen>[2] = {}) {
+async function zuordnen(
+  vorgang: Vorgang,
+  umsaetze: Umsatz[],
+  buchen: (tx: Tx, umsatz: Umsatz) => Promise<void>,
+  erledigt: Parameters<typeof vorgangSetzen>[2] = {},
+) {
   await withActor(AUTO_ZUORDNUNG_ACTOR, async (tx) => {
     for (const umsatz of umsaetze) if (!umsatz.zugeordnet) await buchen(tx, umsatz);
     await vorgangSetzen(tx, vorgang.id, { transactionId: umsaetze.at(-1)!.id, zahlungFehler: "", ...erledigt });
@@ -79,7 +93,9 @@ async function belegZahlen(shop: Shop, vorgang: Vorgang): Promise<string | null>
     return null;
   }
   return versuchen(vorgang, () =>
-    zuordnen(vorgang, offen, (tx, u) => allocateIn(tx, { kind: "invoice", transactionId: u.id, invoiceId: vorgang.invoiceId!, amount: u.betrag } as Parameters<typeof allocateIn>[1])),
+    zuordnen(vorgang, offen, (tx, u) =>
+      allocateIn(tx, { kind: "invoice", transactionId: u.id, invoiceId: vorgang.invoiceId!, amount: u.betrag } as Parameters<typeof allocateIn>[1]),
+    ),
   );
 }
 
@@ -92,7 +108,10 @@ async function direktBuchen(shop: Shop, vorgang: Vorgang, b: ShopBestellung): Pr
   const urteil = einordnen(b, lage);
   if (!urteil.ok || !istOss(urteil.behandlung) || leistungVon(b, shop.leistung) === "gemischt") return null;
   if (weitere.length > 0 || umsatz.betrag !== b.brutto || umsatz.zugeordnet || (await gemeldet([umsatz]))) {
-    await klaeren(vorgang.id, "Buche die Zahlung in der Bank von Hand: Sie passt nicht genau zur Bestellung, ist schon zugeordnet oder ihr Monat ist schon gemeldet.");
+    await klaeren(
+      vorgang.id,
+      "Buche die Zahlung in der Bank von Hand: Sie passt nicht genau zur Bestellung, ist schon zugeordnet oder ihr Monat ist schon gemeldet.",
+    );
     return null;
   }
   const { behandlung, steuerangaben } = urteil;

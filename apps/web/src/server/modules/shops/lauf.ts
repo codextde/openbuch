@@ -79,4 +79,3 @@ export async function runDueShops(umsatzStand: UmsatzStand): Promise<{ shops: nu
   }
   return { shops: alle.length, fehler };
 }
-

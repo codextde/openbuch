@@ -47,7 +47,9 @@ async function bestellungMerken(tx: Tx, shop: Shop, b: ShopBestellung): Promise<
   if (alt.status === "uebergangen") return;
   if (alt.status === "gebucht") {
     if (alt.brutto !== b.brutto)
-      await vorgangSetzen(tx, alt.id, { grund: `Der Shop nennt jetzt ${formatEuro(b.brutto)}, übernommen sind ${formatEuro(alt.brutto)}. Berichtige den Beleg von Hand.` });
+      await vorgangSetzen(tx, alt.id, {
+        grund: `Der Shop nennt jetzt ${formatEuro(b.brutto)}, übernommen sind ${formatEuro(alt.brutto)}. Berichtige den Beleg von Hand.`,
+      });
     return;
   }
   const [bisher] = await tx.select({ daten: shopDaten.daten }).from(shopDaten).where(eq(shopDaten.vorgangId, alt.id));

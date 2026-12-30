@@ -115,6 +115,7 @@ export const nav: Nav = [
       ["zugang", "Dein Zugang"],
       ["rechte", "Rechte je Person"],
       ["mehrere-firmen", "Mehrere Firmen"],
+      ["erweiterungen", "Erweiterungen"],
       ["austausch", "Austausch mit der Steuerberatung"],
       ["aenderungsprotokoll", "Änderungsprotokoll und Anmeldungen"],
       ["einrichtung-echtbetrieb", "Von der Testinstanz in den Echtbetrieb"],
@@ -339,6 +340,7 @@ export const nav: Nav = [
         items: [
           ["belege-hochladen", "Hochladen und REST-API"],
           ["belege-email", "Per E-Mail"],
+          ["belegordner", "Aus einem Ordner"],
           ["belege-e-rechnung", "E-Rechnung und GiroCode"],
           ["belege-ohne-rechnung", "Ohne Rechnung"],
           ["belege-dateien", "Dateien und Seiten"],
@@ -528,6 +530,7 @@ export const nav: Nav = [
           ["bank-zahlungsdienstleister", "Alle Anbieter"],
           ["bank-paypal", "PayPal"],
           ["bank-stripe", "Stripe"],
+          ["webshops", "WooCommerce und Shopify"],
           ["bank-shopify", "Shopify Payments"],
           ["bank-ebay", "eBay"],
           ["bank-ebay-kontoloeschungen", "eBay-Kontolöschungen"],

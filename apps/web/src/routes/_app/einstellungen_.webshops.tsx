@@ -6,10 +6,11 @@ import { ShopFormular } from "../../openbuch/webshops/ShopFormular.tsx";
 import { ShopKarte } from "../../openbuch/webshops/ShopKarte.tsx";
 import { ZuKlaeren, ZuletztUebernommen } from "../../openbuch/webshops/Vorgaenge.tsx";
 import { getWebshops } from "../../server/functions/webshops.ts";
+import reportStyles from "../../styles/auswertungen.css?url";
 
 export const Route = createFileRoute("/_app/einstellungen_/webshops")({
   loader: () => getWebshops(),
-  head: () => ({ meta: [{ title: tabTitel("Webshops") }] }),
+  head: () => ({ meta: [{ title: tabTitel("Webshops") }], links: [{ rel: "stylesheet", href: reportStyles }] }),
   component: Webshops,
 });
 
@@ -25,7 +26,9 @@ function Webshops() {
     <>
       <div className="page-head">
         <div>
-          <Link to="/einstellungen/erweiterungen">‹ Erweiterungen</Link>
+          <Link to="/einstellungen" search={{ bereich: "erweiterungen" }}>
+            ‹ Erweiterungen
+          </Link>
           <h1>Webshops</h1>
         </div>
         <div className="actions">

@@ -60,14 +60,24 @@ describe("Umsatzsteuer einer Bestellung", () => {
   ] as const)("%s", (_name, b, mehr, erwartet) => expect(urteil(b, mehr)).toBe(erwartet));
 
   it.each([
-    ["Lieferung nach Österreich, Rechnung nach Deutschland", bestellung([position(1190, 1900)], "DE", { lieferung: anschrift("AT", "1010") }), { zielland: true }, "Prüf die Steuersätze"],
+    [
+      "Lieferung nach Österreich, Rechnung nach Deutschland",
+      bestellung([position(1190, 1900)], "DE", { lieferung: anschrift("AT", "1010") }),
+      { zielland: true },
+      "Prüf die Steuersätze",
+    ],
     ["Steuer des Ziellands ohne Wechsel", bestellung([position(1200, 2000)], "AT"), {}, "Trag zuerst den Wechsel"],
     ["fremder Satz im Inland", bestellung([position(1200, 2000)]), {}, "passt nicht zu DE"],
     ["teilweise ohne Steuer", bestellung([position(1190, 1900), position(500, 0)]), {}, "Ein Teil der Bestellung"],
     ["unklarer Satz", bestellung([position(1190, null)]), {}, "keinen eindeutigen Steuersatz"],
     ["privat in der EU ohne Steuer", bestellung([position(1000, 0)], "FR"), {}, "ohne USt-IdNr."],
     ["ohne Land", bestellung([position(1190, 1900)], ""), {}, "nennt kein Land"],
-    ["Ware und Digitales ins Ausland", bestellung([position(1190, 1900, { versand: true }), position(1190, 1900, { versand: false })], "FR"), {}, "verschiedenen Regeln"],
+    [
+      "Ware und Digitales ins Ausland",
+      bestellung([position(1190, 1900, { versand: true }), position(1190, 1900, { versand: false })], "FR"),
+      {},
+      "verschiedenen Regeln",
+    ],
     ["Kleinunternehmer mit Steuer", bestellung([position(1190, 1900)]), { kleinunternehmer: true }, "§ 14c"],
   ] as const)("gibt zurück: %s", (_name, b, mehr, grund) => expect(urteil(b, mehr)).toContain(grund));
 
@@ -79,7 +89,11 @@ describe("Umsatzsteuer einer Bestellung", () => {
 });
 
 it("erkennt Gebiete außerhalb der EU-Umsatzsteuer und die Art der Leistung", () => {
-  expect([gebietVon({ land: "ES", plz: "35001" }), gebietVon({ land: "ES", plz: "28001" }), gebietVon({ land: "GB", plz: "" })]).toEqual(["drittland", "eu", "drittland"]);
+  expect([gebietVon({ land: "ES", plz: "35001" }), gebietVon({ land: "ES", plz: "28001" }), gebietVon({ land: "GB", plz: "" })]).toEqual([
+    "drittland",
+    "eu",
+    "drittland",
+  ]);
   expect(leistungVon(bestellung([position(100, 1900)]), "digital")).toBe("digital");
 });
 

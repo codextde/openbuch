@@ -116,7 +116,7 @@ async function zumSammelbeleg(shop: Shop, vorgang: Vorgang, daten: Daten, origin
       art: "minderung",
       bezugId: original.id,
       nummer,
-      datum: e.datum < original.issueDate ? original.issueDate : e.datum,
+      datum: [e.datum, original.issueDate].sort().at(-1)!,
       kontaktId: null,
       wofuer: `Erstattung zur Bestellung ${vorgang.nummer} im Shop ${shop.name}${e.grund ? `: ${e.grund}` : ""}`.slice(0, 300),
       behandlung: original.taxTreatment === "kleinunternehmer" ? "kleinunternehmer" : "regulaer",
@@ -132,5 +132,7 @@ export async function erstattungBuchen(shop: Shop, vorgang: Vorgang, daten: Date
   const gefunden = await getInvoice(originalId);
   if (!gefunden) throw new VorgangProblem("Den Beleg der Bestellung gibt es nicht mehr.");
   const original = gefunden.invoice;
-  return original.externalSource === quelleVon(shop) ? zurRechnung(shop, vorgang, daten, original) : zumSammelbeleg(shop, vorgang, daten, original, umsatzStand);
+  return original.externalSource === quelleVon(shop)
+    ? zurRechnung(shop, vorgang, daten, original)
+    : zumSammelbeleg(shop, vorgang, daten, original, umsatzStand);
 }

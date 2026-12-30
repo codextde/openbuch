@@ -74,7 +74,17 @@ function BelegFelder({ werte, setze, versandMoeglich, fehler }: { werte: Werte; 
   );
 }
 
-function Zugangsfelder({ daten, anbieter, shop, fehler }: { daten: WebshopDaten; anbieter: Anbieter; shop: Webshop | undefined; fehler: (feld: string) => string | undefined }) {
+function Zugangsfelder({
+  daten,
+  anbieter,
+  shop,
+  fehler,
+}: {
+  daten: WebshopDaten;
+  anbieter: Anbieter;
+  shop: Webshop | undefined;
+  fehler: (feld: string) => string | undefined;
+}) {
   const { text, link } = ANLEITUNG[anbieter];
   return (
     <>
@@ -134,7 +144,17 @@ export function ShopFormular({ daten, shop, onFertig }: { daten: WebshopDaten; s
         <Optionsfelder label="Shop-System" value={anbieter} onChange={setAnbieter} options={daten.anbieter.map((a) => ({ value: a.wert, label: a.name }))} />
       )}
       <Field label="Name" hint="So heißt der Shop in OpenBuch und auf Sammelbelegen" error={error("name")}>
-        {(control) => <input {...control} name="name" value={werte.name} onChange={(event) => setze({ name: event.target.value })} maxLength={100} required autoComplete="off" />}
+        {(control) => (
+          <input
+            {...control}
+            name="name"
+            value={werte.name}
+            onChange={(event) => setze({ name: event.target.value })}
+            maxLength={100}
+            required
+            autoComplete="off"
+          />
+        )}
       </Field>
       <Field label="Adresse des Shops" hint={ANLEITUNG[anbieter].adresse} error={error("adresse") ?? fehler("adresse")}>
         {(control) => (
@@ -152,14 +172,23 @@ export function ShopFormular({ daten, shop, onFertig }: { daten: WebshopDaten; s
         )}
       </Field>
       <Zugangsfelder daten={daten} anbieter={anbieter} shop={shop} fehler={fehler} />
-      <Field label="Bestellungen ab" hint="Ältere bezahlte Bestellungen lässt OpenBuch liegen. Nimm den ersten Tag, den du noch nicht gebucht hast." error={error("ab") ?? fehler("ab")}>
+      <Field
+        label="Bestellungen ab"
+        hint="Ältere bezahlte Bestellungen lässt OpenBuch liegen. Nimm den ersten Tag, den du noch nicht gebucht hast."
+        error={error("ab") ?? fehler("ab")}
+      >
         {(control) => <DatumFeld {...control} name="ab" required max={daten.heute} value={werte.ab} onChange={(ab) => setze({ ab })} />}
       </Field>
       <BelegFelder werte={werte} setze={setze} versandMoeglich={daten.versandMoeglich} fehler={fehler("zeitpunkt")} />
       {!shop?.konto && (
         <div className="checkbox-hinted">
           <label className="checkbox">
-            <input type="checkbox" checked={werte.zahlungen} onChange={(event) => setze({ zahlungen: event.target.checked })} aria-describedby="shop-zahlungen-hinweis" />
+            <input
+              type="checkbox"
+              checked={werte.zahlungen}
+              onChange={(event) => setze({ zahlungen: event.target.checked })}
+              aria-describedby="shop-zahlungen-hinweis"
+            />
             Zahlungen, Gebühren und Auszahlungen abrufen
           </label>
           <div id="shop-zahlungen-hinweis" className="field-hint">

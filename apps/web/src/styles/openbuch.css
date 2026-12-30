@@ -285,3 +285,18 @@
   .artikel-zeile > .artikel-wert.leer { display: none; }
   .artikel-zeile > .artikel-aktionen { grid-column: 3; grid-row: 1; }
 }
+
+/* Einstellungen › Erweiterungen (openbuch/erweiterungen): je Zeile Name und Zweck, rechts die Einrichtung, darunter die Verbindungen */
+.erweiterungen ul { list-style: none; margin: 0; padding: 0; }
+.erweiterung { padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.erweiterung:first-child { border-top: 0; padding-top: 0; }
+.erweiterung:last-child { padding-bottom: 0; }
+.erweiterung-kopf { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; }
+.erweiterung-kopf > div { min-width: 0; }
+.erweiterung-kopf > .btn { flex: none; }
+.erweiterung h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.erweiterung p { margin: 0; }
+.erweiterung-verbindungen { display: grid; gap: 4px; padding-top: 8px; }
+.erweiterung-verbindung { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 44px; }
+.erweiterung-verbindung > span:first-child { flex: 1 1 200px; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.erweiterung-verbindung > .btn { flex: none; }

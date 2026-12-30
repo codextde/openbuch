@@ -917,6 +917,8 @@
   "protokoll:getProtokoll": "inhaber",
   "protokoll:getAnmeldungen": "inhaber",
   "protokoll:setIpSpeichernFn": "inhaber",
+  "erweiterungen:getErweiterungen": "inhaber",
+  "erweiterungen:disconnectErweiterung": "inhaber",
   "belegordner:getBelegordner": "inhaber",
   "belegordner:saveBelegordner": "inhaber",
   "belegordner:removeBelegordner": "inhaber",

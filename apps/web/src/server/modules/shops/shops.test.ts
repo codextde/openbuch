@@ -27,7 +27,9 @@ describe.skipIf(!testDatabaseUrl)("Webshops (Postgres)", { timeout: 120_000 }, (
       const { id, hinweise } = await s.verbinden(anbieter);
       expect(hinweise).toEqual([]);
       expect(await s.lauf(id, [s.bestellung()])).toEqual({ fehler: [] });
-      expect(await s.vorgaenge()).toMatchObject([{ art: "bestellung", nummer: "B-1001", status: "gebucht", kind: "rechnung", gross: 3979, tax: 447, bezahlt: true }]);
+      expect(await s.vorgaenge()).toMatchObject([
+        { art: "bestellung", nummer: "B-1001", status: "gebucht", kind: "rechnung", gross: 3979, tax: 447, bezahlt: true },
+      ]);
       const [rechnung] = await sql`select buyer_order_reference, paid_via, service_date::text, issue_date::text, status from invoices`;
       expect(rechnung).toMatchObject({ buyer_order_reference: "B-1001", service_date: addDays(today(), -10), issue_date: today(), status: "final" });
       // Forderung ausgeglichen, Erlöse je Satz, und nur die Gebühr ist noch zu buchen
@@ -193,7 +195,8 @@ describe.skipIf(!testDatabaseUrl)("Webshops (Postgres)", { timeout: 120_000 }, (
     await s.shops.vorgangEntscheiden(ACTOR, { id: zu("B-1004").id, aktion: "uebergehen" });
     await s.lauf(id, s.falsch.bestellungen);
     // 1999 von 3979 zu 7 %: 5,02 €, der Rest zu 19 %
-    const steuern = await sql`select tax_rate, unit_price::int as preis from invoice_lines l join invoices i on i.id = l.invoice_id where i.kind = 'korrektur' order by tax_rate`;
+    const steuern =
+      await sql`select tax_rate, unit_price::int as preis from invoice_lines l join invoices i on i.id = l.invoice_id where i.kind = 'korrektur' order by tax_rate`;
     expect(steuern).toEqual([
       { tax_rate: 700, preis: -502 },
       { tax_rate: 1900, preis: -498 },

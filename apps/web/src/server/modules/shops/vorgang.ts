@@ -2,7 +2,7 @@ import type { ShopBestellung } from "@haben/import";
 import { eq, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import type { Tx } from "../../db/index.ts";
-import { type ShopDaten, shopDaten, shops, shopVorgaenge } from "../../db/openbuch/shops.ts";
+import { type ShopDaten, shopDaten, type shops, shopVorgaenge } from "../../db/openbuch/shops.ts";
 import { UserError } from "../../errors.ts";
 
 /* Gemeinsames der Vorgänge eines Shops: Kennungen, Zustand setzen, Leistungstag */

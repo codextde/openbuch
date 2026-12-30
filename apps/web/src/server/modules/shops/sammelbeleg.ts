@@ -31,7 +31,9 @@ const satzText = (satz: BasisPoints): string => formatPercent(satz).replace("\u0
 
 function summen(posten: Tagesposten[]): { satz: BasisPoints; brutto: Cents }[] {
   const teile = posten.flatMap((p) => betraegeJeSatz(p.bestellung));
-  return [...new Set(teile.map((t) => t.satz))].sort((a, z) => z - a).map((satz) => ({ satz, brutto: teile.filter((t) => t.satz === satz).reduce((s, t) => s + t.brutto, 0) }));
+  return [...new Set(teile.map((t) => t.satz))]
+    .sort((a, z) => z - a)
+    .map((satz) => ({ satz, brutto: teile.filter((t) => t.satz === satz).reduce((s, t) => s + t.brutto, 0) }));
 }
 
 async function blatt(shop: Shop, { tag, behandlung, posten }: Tagesgruppe): Promise<Uint8Array> {

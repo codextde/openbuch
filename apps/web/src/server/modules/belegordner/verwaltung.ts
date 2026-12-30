@@ -27,7 +27,7 @@ export const ordnerSchema = z.object({
 });
 export type OrdnerEingabe = z.input<typeof ordnerSchema>;
 
-/** Für Tests austauschbar: ein nachgebauter Server statt des Netzes */
+// let: für Tests austauschbar, ein nachgebauter Server statt des Netzes
 let abruf: DavAbruf = ausgehend;
 export function setDavAbruf(neu: DavAbruf | null) {
   abruf = neu ?? ausgehend;
@@ -90,7 +90,9 @@ export async function ordnerSpeichern(actor: string, input: OrdnerEingabe): Prom
   if (lokal) await lokalPruefen(adresse);
   else await quelleVon(werte, passwort!).liste();
   return withActor(actor, async (tx) => {
-    const zeilen = bisher ? await tx.update(belegordner).set(werte).where(eq(belegordner.id, bisher.id)).returning() : await tx.insert(belegordner).values(werte).returning();
+    const zeilen = bisher
+      ? await tx.update(belegordner).set(werte).where(eq(belegordner.id, bisher.id)).returning()
+      : await tx.insert(belegordner).values(werte).returning();
     return { id: zeilen[0]!.id };
   });
 }
@@ -110,7 +112,12 @@ export async function ordnerUebersicht() {
       .leftJoin(doc, eq(doc.id, d.documentId))
       .orderBy(desc(d.am), desc(d.id))
       .limit(LETZTE * 5),
-    basisOrdner() ? unterordner().then((namen) => ({ namen, fehler: "" }), (error: Error) => ({ namen: [], fehler: error.message })) : null,
+    basisOrdner()
+      ? unterordner().then(
+          (namen) => ({ namen, fehler: "" }),
+          (error: Error) => ({ namen: [] as string[], fehler: error.message }),
+        )
+      : null,
   ]);
   return {
     /** null: Der Betreiber hat keinen Ordner freigegeben */

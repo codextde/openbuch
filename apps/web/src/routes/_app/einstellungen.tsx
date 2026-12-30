@@ -79,6 +79,7 @@ import { ElsterMeldungenCard } from "../../components/ElsterMeldungenCard.tsx";
 import { VerbindungenBereich } from "./-verbindungen-bereich.tsx";
 import { ladeVerbindungen, verbindungenStyles, type VerbindungenSuche } from "./-verbindungen-daten.ts";
 import { SicherheitBereich } from "../../openbuch/zugang/SicherheitBereich.tsx";
+import { ErweiterungenBereich } from "../../openbuch/erweiterungen/ErweiterungenBereich.tsx";
 import { SteuerberatungBereich } from "../../openbuch/austausch/SteuerberatungBereich.tsx";
 import { bereicheFuer, ladeFuerMitarbeiter, zumErlaubtenBereich } from "../../openbuch/rechte/einstellungen.ts";
 import { loadGestaltung } from "./-einstellungen-gestaltung.ts";
@@ -353,6 +354,7 @@ function SettingsPage() {
             <KontenBereich ownAccounts={ownAccounts} costCenters={costCenters} betriebe={betriebe} company={company} betriebId={search.betrieb} />
           )}
           {bereich === "stammdaten" && <StammdatenBereich tags={tags} units={units} />}
+          {bereich === "erweiterungen" && <ErweiterungenBereich />}
           {bereich === "seiten" && <EigeneSeitenCard pages={eigeneSeiten} />}
           {bereich === "lohn" && <LohnbetriebCard />}
           {bereich === "waehrung" && (

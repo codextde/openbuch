@@ -132,7 +132,10 @@ export function ShopKarte({ daten, shop, onHinweise }: { daten: WebshopDaten; sh
           })
         }
       >
-        <p>OpenBuch löscht den Zugang und holt keine Bestellungen und Zahlungen mehr. Belege und Umsätze bleiben. Verbindest du den Shop wieder, kommt nichts doppelt.</p>
+        <p>
+          OpenBuch löscht den Zugang und holt keine Bestellungen und Zahlungen mehr. Belege und Umsätze bleiben. Verbindest du den Shop wieder, kommt nichts
+          doppelt.
+        </p>
       </ConfirmDialog>
     </section>
   );

@@ -54,7 +54,8 @@ async function bestellungUebernehmen(shop: Shop, { vorgang }: OffenerVorgang, b:
   if (!urteil.ok) throw new VorgangProblem(urteil.grund);
   if (vorgang.freigabe !== "gemeldet" && (await periodReported(db, tag))) throw new VorgangProblem(GEMELDET);
   const ziel = weg(shop.belegart, b, urteil);
-  if (ziel === "von_hand") throw new VorgangProblem("Übernimm die Rechnung aus dem Shop von Hand unter Rechnungen › Rechnung übernehmen: Sie ist ohne deutsche Umsatzsteuer.");
+  if (ziel === "von_hand")
+    throw new VorgangProblem("Übernimm die Rechnung aus dem Shop von Hand unter Rechnungen › Rechnung übernehmen: Sie ist ohne deutsche Umsatzsteuer.");
   if (ziel === "zahlung") {
     if (vorgang.grund !== WARTET_ZAHLUNG) await setzen(vorgang.id, { grund: WARTET_ZAHLUNG });
     return null;
@@ -135,7 +136,8 @@ async function erstattungenUebernehmen(shop: Shop, umsatzStand: UmsatzStand): Pr
       .from(t)
       .where(and(eq(t.shopId, shop.id), eq(t.art, "bestellung"), eq(t.externId, vorgang.bestellung)));
     try {
-      if (bestellung?.status === "uebergangen") throw new VorgangProblem("Die Bestellung dazu ist nicht übernommen. Buche die Erstattung von Hand oder übergeh sie auch.");
+      if (bestellung?.status === "uebergangen")
+        throw new VorgangProblem("Die Bestellung dazu ist nicht übernommen. Buche die Erstattung von Hand oder übergeh sie auch.");
       // Ohne Beleg der Bestellung wartet die Erstattung; direkt mit der Zahlung gebuchte erledigt zahlung.ts
       if (bestellung?.status !== "gebucht" || !bestellung.invoiceId) continue;
       const invoiceId = await erstattungBuchen(shop, vorgang, daten, bestellung.invoiceId, umsatzStand);

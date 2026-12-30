@@ -73,7 +73,10 @@ async function pruefen(data: Eingabe, zugang: ShopZugang): Promise<string[]> {
   try {
     const shop = await shopClientVon(zugang).pruefen();
     const alt = data.ab < new Date(Date.parse(today()) - 60 * 86_400_000).toISOString().slice(0, 10);
-    const waehrung = shop.waehrung && shop.waehrung !== "EUR" ? [`Der Shop rechnet in ${shop.waehrung}. OpenBuch übernimmt nur Bestellungen in Euro, andere stehen unter „Zu klären“.`] : [];
+    const waehrung =
+      shop.waehrung && shop.waehrung !== "EUR"
+        ? [`Der Shop rechnet in ${shop.waehrung}. OpenBuch übernimmt nur Bestellungen in Euro, andere stehen unter „Zu klären“.`]
+        : [];
     // Der einzige Hinweis von Shopify betrifft Bestellungen vor mehr als 60 Tagen
     return [...waehrung, ...(alt || data.anbieter !== "shopify" ? shop.hinweise : [])];
   } catch (error) {
@@ -158,7 +161,9 @@ async function adresseFrei(shop: Shop): Promise<void> {
 
 /** Löscht den Zugang, auch den des Verrechnungskontos; Belege, Umsätze und Vorgänge bleiben */
 export async function shopTrennen(actor: string, id: string): Promise<void> {
-  const [shop] = await withActor(actor, (tx) => tx.update(shops).set({ ciphertext: null, keyHint: "", letzterFehler: "", laeuftSeit: null }).where(eq(shops.id, id)).returning());
+  const [shop] = await withActor(actor, (tx) =>
+    tx.update(shops).set({ ciphertext: null, keyHint: "", letzterFehler: "", laeuftSeit: null }).where(eq(shops.id, id)).returning(),
+  );
   if (shop?.pspConnectionId) await entferneVerbindung(actor, shop.pspConnectionId);
 }
 
@@ -168,9 +173,4 @@ export async function shopLaden(id: string): Promise<Shop> {
   return shop;
 }
 
-export const verbundeneShops = (): Promise<Shop[]> =>
-  db
-    .select()
-    .from(shops)
-    .where(sql`${shops.ciphertext} is not null`)
-    .orderBy(shops.angelegtAm);
+export const verbundeneShops = (): Promise<Shop[]> => db.select().from(shops).where(sql`${shops.ciphertext} is not null`).orderBy(shops.angelegtAm);

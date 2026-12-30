@@ -337,6 +337,13 @@
         "type": "string",
         "pattern": "^[0-9A-Za-z]{1,25}$"
       },
+      "OPENBUCH_BELEGORDNER": {
+        "ebene": "instanz",
+        "description": "Ordner im Container, unter dem OpenBuch überwachte Belegordner anbietet. Ohne Angabe gibt es nur WebDAV.",
+        "type": "string",
+        "format": "starts_with",
+        "pattern": "^\\/.*"
+      },
       "EBAY_DELETION_URL": {
         "ebene": "instanz",
         "description": "Öffentliche HTTPS-Adresse für eBay-Kontolöschungen mit dem Pfad /api/eingang/ebay-kontoloeschung.",

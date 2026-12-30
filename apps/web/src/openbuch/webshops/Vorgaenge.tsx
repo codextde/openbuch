@@ -12,7 +12,8 @@ import type { KlaerVorgang, ShopVorgang } from "./texte.ts";
 type Aktion = Parameters<typeof decideWebshopOrder>[0]["data"]["aktion"];
 
 const titel = (v: ShopVorgang): string => `${v.art === "erstattung" ? "Erstattung zu" : "Bestellung"} ${v.nummer}`;
-const betrag = (v: ShopVorgang): string => (v.waehrung === "EUR" ? formatEuro(v.brutto) : `${(v.brutto / 100).toLocaleString("de-DE", { minimumFractionDigits: 2 })} ${v.waehrung}`);
+const betrag = (v: ShopVorgang): string =>
+  v.waehrung === "EUR" ? formatEuro(v.brutto) : `${(v.brutto / 100).toLocaleString("de-DE", { minimumFractionDigits: 2 })} ${v.waehrung}`;
 
 function aktionen(v: KlaerVorgang): { aktion: Aktion; label: string }[] {
   if (v.status === "gebucht") return [{ aktion: "erledigt", label: "Erledigt" }];
@@ -102,7 +103,7 @@ export function ZuletztUebernommen({ vorgaenge }: { vorgaenge: ShopVorgang[] }) 
   return (
     <section className="card" aria-labelledby="shop-letzte">
       <h2 id="shop-letzte">Zuletzt übernommen</h2>
-      <ScrollTable className="report-table">
+      <ScrollTable className="report-table stack-table">
         <thead>
           <tr>
             <th>Vorgang</th>
@@ -116,16 +117,18 @@ export function ZuletztUebernommen({ vorgaenge }: { vorgaenge: ShopVorgang[] }) 
           {vorgaenge.map((v) => (
             <tr key={v.id}>
               <td>{titel(v)}</td>
-              <td>{formatDate(v.tag)}</td>
-              <td>
+              <td data-label="Tag">{formatDate(v.tag)}</td>
+              <td data-label="Beleg">
                 <Beleg vorgang={v} />
               </td>
-              <td>
+              <td data-label="Zahlung">
                 <Status tone={v.bezahlt ? "ok" : v.zahlungFehler ? "warn" : "neutral"} {...(v.zahlungFehler ? { hinweis: v.zahlungFehler } : {})}>
                   {v.bezahlt ? "Zugeordnet" : v.zahlungFehler ? "Von Hand" : "Offen"}
                 </Status>
               </td>
-              <td className="num">{betrag(v)}</td>
+              <td className="num" data-label="Betrag">
+                {betrag(v)}
+              </td>
             </tr>
           ))}
         </tbody>
