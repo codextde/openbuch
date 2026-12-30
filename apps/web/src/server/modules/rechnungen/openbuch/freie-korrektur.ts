@@ -11,10 +11,12 @@ import { type Company, standardTexte } from "../../stammdaten/index.ts";
 import { rechnungsangaben } from "../belegangaben.ts";
 import { rechnungsangabenSchema } from "../belegangaben-schema.ts";
 import { customerDraft } from "../customer-draft.ts";
-import { assertCustomer, insertDraft } from "../invoice-drafts.ts";
+import { assertCustomer } from "../draft-kunde.ts";
+import { insertDraft } from "../invoice-drafts.ts";
 import { InvoiceError } from "../invoice-error.ts";
 import type { Invoice } from "../invoices.ts";
 import { kleinunternehmerAmLeistungstag } from "../kleinunternehmer-leistung.ts";
+import { archivangabe } from "./belegarchiv.ts";
 
 /*
  * Rechnungskorrektur ohne Rechnung in den Büchern: Jahresbonus, Jahresrabatt oder eine Rechnung aus dem früheren Programm. Die
@@ -31,6 +33,12 @@ const FREIE_KORREKTUR = "_openbuch-korrektur";
 
 export const istFreieKorrektur = (r: Pick<Invoice, "kind" | "correctsId" | "externalSource">): boolean =>
   r.kind === "korrektur" && r.correctsId === null && r.externalSource === FREIE_KORREKTUR;
+
+/** Was die Rechnungsseite neben den Angaben zeigt */
+export const rechnungsmerkmale = async (invoice: Invoice) => ({
+  freieKorrektur: istFreieKorrektur(invoice),
+  archiv: await archivangabe("rechnung", invoice.id),
+});
 
 const { concerns, reason, reasonPrinted } = rechnungsangabenSchema.shape;
 

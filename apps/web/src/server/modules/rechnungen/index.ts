@@ -99,6 +99,7 @@ export {
   sendQuoteReminderMail,
 } from "./invoice-mail.ts";
 export { hatOffeneRechnungen, offeneRechnungen, offeneRechnungenPdf } from "./offene-rechnungen.ts";
+export { dismissUndelivered, type UndeliveredMail, undeliveredMails, undeliveredMailsOf } from "./undelivered-mail.ts";
 export { mailsForContact, offeneRechnungenMailDraft, sendOffeneRechnungenMail, uebersichtGesendet, uebersichtMailSchema } from "./offene-rechnungen-mail.ts";
 export {
   cancelScheduledMail,
@@ -169,6 +170,7 @@ export { type OssEinnahme, ossEinnahmenOhneRechnung } from "./oss-einnahmen.ts";
 export { type OssDeutscheSteuer, ossMitDeutscherSteuer } from "./oss-deutsche-steuer.ts";
 export { EuSchwelleError, euSchwelleLaufendesJahr, euSchwellenStand, type EuSchwellenStandMitRechnungen } from "./eu-schwelle.ts";
 export { abschlagLinks, abzugVeraltet, anzahlungsAbzuege, deductedRefs, deductionIds, type GezeigterAbzug, openAbschlaege } from "./advance-deductions.ts";
+export { pruefeVertriebsangebot, pruefeVertriebsentwurf } from "./vertriebsentwurf.ts";
 export { applyPublishedRatesToDrafts } from "./draft-rate.ts";
 export { arbeitsanteilIssues, invoiceDraftLineSchema } from "./draft-line.ts";
 export { offeneAngebote, offeneBestaetigungen, offeneLieferscheine } from "./offene-vorgaenge.ts";
@@ -189,7 +191,8 @@ export { ueberfaelligMelden } from "./openbuch/webhook-ueberfaellig.ts";
 export { bezahltMelden } from "./webhook-bezahlt.ts";
 export { rechnungZahlungen, zahlungMelden, type Zahlungszeile } from "./webhook-zahlung.ts";
 export { buyerFrom, draftSeller, enteredLines, sellerFrom } from "./invoice-document.ts";
-export { assertCustomer, createDraft, deleteDraft, insertDraft, newDraftDefaults, updateDraft } from "./invoice-drafts.ts";
+export { assertCustomer } from "./draft-kunde.ts";
+export { createDraft, deleteDraft, insertDraft, newDraftDefaults, updateDraft } from "./invoice-drafts.ts";
 export { finalizeInvoice, finalizeIssues } from "./invoice-finalize.ts";
 export { finalizeExternalDraft, type ExternalFinalizeResult, type Versand } from "./external-finalize.ts";
 export {
@@ -280,7 +283,7 @@ export { erledigteArchivieren, erledigteBelege } from "./openbuch/belegarchiv-er
 export { type Bestaetigungsvorlage, bestaetigungsvorlage } from "./openbuch/bestaetigung-kopieren.ts";
 export { lieferscheinKopieren } from "./openbuch/lieferschein-kopieren.ts";
 export { abschlagWahlSchema, bestaetigungAbrechnung, confirmationToAdvance, confirmationToFinal } from "./openbuch/bestaetigung-abschlag.ts";
-export { eigeneRechnungen, freieKorrekturAnlegen, freieKorrekturSchema, istFreieKorrektur } from "./openbuch/freie-korrektur.ts";
+export { eigeneRechnungen, freieKorrekturAnlegen, freieKorrekturSchema, rechnungsmerkmale } from "./openbuch/freie-korrektur.ts";
 export { einbehalteBis, einbehaltFaelligStellen, einbehaltWiederSpaeter } from "./openbuch/sicherheitseinbehalt.ts";
 export { invoicedByPosition } from "./confirmation-invoiced.ts";
 export { auftragsbestand, type Auftragsbestand } from "./auftragsbestand.ts";
@@ -352,6 +355,7 @@ export {
 } from "./fremdrechnung.ts";
 export { UEBERNAHME_ARTEN, uebernahmeVorschau, type UebernahmeArt, type UebernahmeBuchung, type Uebernahmevorschau } from "./fremdrechnung-vorschau.ts";
 export { merkeVorschauDatei, vorschauDatei } from "./vorschau-datei.ts";
+export { rechnungERechnung, rechnungERechnungAnhang } from "./e-rechnung.ts";
 export { adoptForeignCancellationFile, foreignCancellationSchema, type ForeignCancellationInput } from "./fremdstorno.ts";
 export { adoptForeignCorrectionFile, foreignCorrectionSchema, type ForeignCorrectionInput } from "./fremdkorrektur-uebernommen.ts";
 export {

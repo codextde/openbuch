@@ -4,7 +4,6 @@ import { assistantName, kontenAbrufbar } from "../modules/mcp/index.ts";
 import { hoechstensRaten, istErtragEltern, previousMonthKey } from "@haben/core";
 import { notFound } from "@tanstack/react-router";
 import {
-  archivangabe,
   confirmationFrame,
   deliveryNoteRefs,
   correctionDetails,
@@ -13,6 +12,8 @@ import {
   leistungsmonatHinweisFuer,
   listDeliveryNotes,
   failedScheduledMails,
+  undeliveredMails,
+  undeliveredMailsOf,
   mailsForInvoice,
   ratenHindernis,
   ratenzahlungenZu,
@@ -43,11 +44,11 @@ import {
   documentPreviewSchema,
   draftSchema,
   finalizeIssues,
-  istFreieKorrektur,
   type getInvoice,
   invoiceSummary,
   lastFinalizedByCircle,
   listInvoices,
+  listQuotes,
   mitGemerktenQrCodes,
   newDraftDefaults,
   numbering,
@@ -55,8 +56,10 @@ import {
   abschlagLinks,
   abzugVeraltet,
   openAbschlaege,
+  pruefeVertriebsentwurf,
   rechnungsangaben,
   rechnungsliste,
+  rechnungsmerkmale,
   invoiceSettlementReversalSchema,
   invoiceSettlementSchema,
   invoiceSettlementView,
@@ -66,15 +69,7 @@ import {
   updateDraft,
 } from "../modules/rechnungen/index.ts";
 import { db, schema } from "../db/index.ts";
-import {
-  dunningHoldsFor,
-  dunningsFor,
-  invoiceEditorQuotes,
-  invoiceWithVersion,
-  listQuotes,
-  quoteOfInvoice,
-  schonGemahnt,
-} from "../modules/rechnungen/index.ts";
+import { dunningHoldsFor, dunningsFor, invoiceEditorQuotes, invoiceWithVersion, quoteOfInvoice, schonGemahnt } from "../modules/rechnungen/index.ts";
 import { today } from "../today.ts";
 import { detailId, draftVersionSchema, gezeigterAbzugSchema, textSucheSchema } from "./schemas.ts";
 
@@ -108,11 +103,12 @@ export const getInvoiceSummary = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const now = today();
-    const [accounts, open, summary, failedMails, revenuePreviousMonth, angebote, kasse, abrufbar] = await Promise.all([
+    const [accounts, open, summary, failedMails, undelivered, revenuePreviousMonth, angebote, kasse, abrufbar] = await Promise.all([
       listAccounts(),
       openPositions(now),
       invoiceSummary(now),
       failedScheduledMails(),
+      undeliveredMails(),
       // Umsatzerlöse des Vormonats aus dem Journal, auch aus Buchungen ohne Rechnung in Haben, etwa aus dem Datenimport
       umsatzImMonat(previousMonthKey(now)),
       listQuotes(now),
@@ -126,6 +122,7 @@ export const getInvoiceSummary = createServerFn({ method: "GET" })
       /** Ob mindestens ein Konto eine Verbindung zur Bank hat */
       abrufbar,
       failedMails,
+      undelivered,
       revenuePreviousMonth,
       // Offene Verbindlichkeiten wie in den Auswertungen: gebuchte, über die Bank zu zahlende Belege
       payables: {
@@ -224,8 +221,7 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
       invoice: withoutFiles(result.invoice),
       ...(await replacementReferences(result)),
       extras: await rechnungsangaben(db, data),
-      freieKorrektur: istFreieKorrektur(result.invoice),
-      archiv: await archivangabe("rechnung", data),
+      ...(await rechnungsmerkmale(result.invoice)),
       assistant: await assistantName(result.invoice),
       issues,
       abzugVeraltet: await abzugVeraltet(result.invoice, result.lines),
@@ -242,6 +238,7 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
           : [],
       mails: result.invoice.status === "final" ? await mailsForInvoice(data) : [],
       scheduledMail: result.invoice.status === "final" ? await scheduledMailOf({ kind: "rechnung", id: data }) : null,
+      undelivered: result.invoice.status === "final" ? await undeliveredMailsOf({ kind: "rechnung", id: data }) : [],
       /** Weitergabe an das Dokumentenarchiv (Einstellungen › Export) */
       ablage: result.invoice.status === "final" ? await deliveryForInvoice(result.invoice) : null,
       overdue: listed?.listStatus === "ueberfaellig",
@@ -315,8 +312,10 @@ export const saveInvoiceDraft = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.uuid().nullable(), draft: draftSchema, basis: draftVersionSchema.optional(), gezeigt: gezeigterAbzugSchema.optional() }))
   .handler(async ({ data, context }) => {
     const { basis, gezeigt, id } = data;
+    const vertrieb = context.user.role === "vertrieb";
+    if (vertrieb) await pruefeVertriebsentwurf(id, data.draft);
     // Wohin der Kunde zahlt, legt allein der Inhaber fest (#607): ohne die Angabe bleibt, was am Entwurf steht
-    const draft = context.user.role === "vertrieb" ? { ...data.draft, factoring: undefined } : data.draft;
+    const draft = vertrieb ? { ...data.draft, factoring: undefined } : data.draft;
     const saved = await mitGemerktenQrCodes(context.user.id, id, draft, () =>
       id ? updateDraft(context.user.id, id, draft, basis, undefined, gezeigt) : createDraft(context.user.id, draft, {}, { gezeigt }),
     );

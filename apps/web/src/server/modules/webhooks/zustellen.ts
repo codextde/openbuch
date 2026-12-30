@@ -5,9 +5,9 @@ import { db, schema } from "../../db/index.ts";
 import { aenderungenMelden } from "./aenderungen.ts";
 import { EREIGNIS_ARTEN, type EreignisArt, WEBHOOK_EREIGNISSE, type WebhookEreignis } from "./arten.ts";
 import { signatur } from "./signatur.ts";
+import { fetchAnZiel, GesperrtesZiel } from "../../ziel.ts";
 import { keineAntwort, wiederErreichbar } from "./stoerung.ts";
 import { eigenerWiderruf, eingeschaltet, habenUrl, WEBHOOK_ACTOR, zustellbar } from "./zustellbar.ts";
-import { hostOf, zielAufloesen } from "./ziel.ts";
 
 /*
  * Zusteller der Webhooks: holt fällige Zustellungen aus der Outbox, sendet sie signiert und plant Fehlschläge neu ein.
@@ -57,42 +57,29 @@ export interface Empfaenger {
 }
 
 /**
- * Sendet an die geprüfte Adresse des Hosts (ziel.ts), mit dem Namen im Host-Header und bei HTTPS für das Zertifikat. Der
+ * Sendet an die geprüfte Adresse des Hosts (server/ziel.ts). Der
  * Grund eines Fehlschlags ist grob (`error`), für die REST-API; `detail` nennt die Ursache nur dem Inhaber und im Protokoll.
  */
 export async function senden({ url, secret, eigenesNetz }: Empfaenger, eventId: string, body: string): Promise<Ergebnis> {
-  const ziel = new URL(url);
-  const host = hostOf(ziel);
-  // Eine Frist für Auflösung und alle Adressen: Sonst läuft die Übernahme (UEBERNAHME_SEKUNDEN) ab, und ein zweiter Zusteller sendet doppelt
-  const frist = AbortSignal.timeout(TIMEOUT_MS);
-  const abgelaufen = new Promise<never>((_, reject) => frist.addEventListener("abort", () => reject(frist.reason), { once: true }));
-  const aufgeloest = await Promise.race([zielAufloesen(host, eigenesNetz), abgelaufen]).catch((error: unknown) => ({ fehler: error }));
-  if ("fehler" in aufgeloest) return nichtGesendet(aufgeloest.fehler);
-  if ("gesperrt" in aufgeloest) return { ok: false, httpStatus: null, error: "Gesperrte Adresse", detail: `${aufgeloest.gesperrt} ${aufgeloest.grund}` };
   const zeitstempel = Math.floor(Date.now() / 1000);
-  // let: Adressen der Reihe nach wie die Auflösung, etwa ::1 vor 127.0.0.1; die nächste nur, wenn keine Verbindung zustande kam
-  let response: unknown = new Error("Der Name löst auf keine Adresse auf");
-  for (const adresse of aufgeloest.adressen) {
-    const an = new URL(url);
-    an.hostname = adresse.includes(":") ? `[${adresse}]` : adresse;
-    response = await fetch(an, {
+  // Eine Frist für Auflösung und alle Adressen: Sonst läuft die Übernahme (UEBERNAHME_SEKUNDEN) ab, und ein zweiter Zusteller sendet doppelt
+  const response = await fetchAnZiel(
+    url,
+    {
       method: "POST",
       body,
-      redirect: "manual",
-      signal: frist,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: {
-        host: ziel.host,
         "content-type": "application/json",
         "user-agent": "Haben-Webhooks",
         "webhook-id": eventId,
         "webhook-timestamp": String(zeitstempel),
         "webhook-signature": signatur(secret, eventId, zeitstempel, body),
       },
-      // Option von Bun: das Zertifikat gilt für den Namen, nicht für die Adresse
-      ...(host === adresse ? {} : { tls: { serverName: host } }),
-    } as RequestInit).catch((error: unknown) => error);
-    if (response instanceof Response || (response instanceof Error && response.name === "TimeoutError")) break;
-  }
+    },
+    eigenesNetz,
+  ).catch((error: unknown) => error);
+  if (response instanceof GesperrtesZiel) return { ok: false, httpStatus: null, error: "Gesperrte Adresse", detail: response.detail };
   if (!(response instanceof Response)) return nichtGesendet(response);
   // Die Antwort zählt nur mit ihrem Status; ihr Inhalt kann Geheimnisse oder Daten des Empfängers enthalten
   await response.body?.cancel().catch(() => {});

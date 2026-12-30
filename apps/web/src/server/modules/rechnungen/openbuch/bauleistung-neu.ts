@@ -9,11 +9,15 @@ import type { Invoice } from "../invoices.ts";
  * Eine Schlussrechnung erkennt man am gemeinsamen Abschlag, jede andere an Kunde und Leistungstag. Ein Rechnungsaustausch braucht das
  * nicht: Dort bleibt die Meldung der ersten Rechnung stehen (invoicePostingAllowed).
  */
-export async function bauleistungNeuAusgestellt({ id, contactId, variant, issueDate }: Invoice, leistung: string, q: Db | Tx): Promise<boolean> {
+export async function bauleistungNeuAusgestellt(
+  { id, variant, issueDate }: Pick<Invoice, "id" | "variant" | "issueDate">,
+  leistung: string,
+  q: Db | Tx,
+): Promise<boolean> {
   const dieselbe =
     variant === "schluss"
       ? sql`exists (select 1 from invoice_lines a join invoice_lines b on b.deduction_of = a.deduction_of where a.invoice_id = r.id and b.invoice_id = ${id})`
-      : sql`r.contact_id = ${contactId} and coalesce(r.service_date, r.service_to, r.service_from) = ${leistung}`;
+      : sql`r.contact_id = (select i.contact_id from invoices i where i.id = ${id}) and coalesce(r.service_date, r.service_to, r.service_from) = ${leistung}`;
   const rows = await q.execute(sql`
     select 1 from invoices r join invoices s on s.corrects_id = r.id and s.kind = 'storno' and s.status = 'final'
      where r.kind = 'rechnung' and r.status = 'final' and r.tax_treatment = 'bauleistung_13b' and r.variant is not distinct from ${variant}

@@ -119,7 +119,9 @@ Aufgaben stehen im [Project „Roadmap Haben“](https://github.com/orgs/Speiche
     - Danach belegt jeder Push alle Jobs neu, und die Runner teilt sich die ganze Organisation: Commits sammeln und gemeinsam pushen, auch im Review (die Fixes einer Runde mit einem Push).
     - Für größere Nacharbeit setzt der Autor zurück auf Entwurf (`gh pr ready --undo`).
     - Bei reinen Markdown-Änderungen genügt der Doku-Build. Ausgenommen sind gelöschte oder verschobene Dateien und alle Dateien unter `apps/web/drizzle/`. Der Job `changes` in `ci.yml` wählt für jeden Pull Request die passenden Prüfungen aus, darunter `container`, `dev-compose`, `e2e-sso` und `e2e-webkit`.
-    - Auf `main` laufen die Prüfungen der E-Rechnung und der Images für Nutzer ebenso nur bei passenden Änderungen, ein neuer Merge bricht den Lauf des vorigen ab; nachts und vor jedem Release läuft die Vollprüfung (`ci-voll.yml`).
+    - Tests festgeschriebener Migrationen (`migrate-*.test.ts` ohne Code der App) laufen im Pull Request und auf `main` nur, wenn sich Schema, Migrationen, `packages/core` oder die Testdatenbank ändern.
+    - Auf `main` laufen `container`, `dev-compose`, `e2e-sso` und die Prüfungen der E-Rechnung ebenso nur bei passenden Änderungen. Ein begonnener Lauf läuft zu Ende; warten mehrere Merges, prüft der nächste Lauf den neuesten Stand.
+    - Jede Nacht und vor jedem Release laufen alle Jobs der CI und die Vollprüfung (`ci-voll.yml`).
 - **Titel:** `Bereich: was sich ändert (#Issue)`, etwa „Belege: eigene Ausgangsrechnung beim Upload erkennen (#104)“.
     - Die Nummer nur, falls es ein Issue gibt. Jede Nummer aus `Umgesetzt #…` gehört hinein; bei `Refs #…` nur, wenn es ein Issue ist und kein anderer Pull Request.
     - Der Bereich ist ein bis drei Wörter, groß geschrieben (klein nur bei Namen wie „sevDesk“), ohne Punkt am Ende (siehe [Automatische Prüfungen der Regeln](#automatische-prüfungen-der-regeln)).
@@ -133,7 +135,7 @@ Aufgaben stehen im [Project „Roadmap Haben“](https://github.com/orgs/Speiche
 - **Issues in der Beschreibung:** `Umgesetzt #…`, wenn der Pull Request das Issue fertig macht, sonst `Refs #…` (ein Teil).
     - Hält der Pull Request nur etwas zu einem Issue fest, ohne daran zu arbeiten (etwa eine Entscheidung in `roadmap.md`), steht `#…` ohne Stichwort; mit `Refs` schöbe das Board die Karte nach „In Arbeit“.
     - Mehrere gehen als Liste: `Umgesetzt #12, #13`. Kommt ein Issue in mehreren Pull Requests, trägt der letzte Teil `Umgesetzt`; sonst bleibt das Issue nach dem Release offen.
-    - Wird `Refs #…` erst nach dem Merge zu `Umgesetzt #…`, zählt das Release es trotzdem, aber nur für ein Issue, das schon beim Merge mit `Refs` dastand.
+    - Wird `Refs #…` erst nach dem Merge zu `Umgesetzt #…`, zählt das Release es trotzdem, aber nur für ein Issue, das schon beim Merge mit `Refs` dastand, und nur, wenn der Autor des Pull Requests Schreibrecht hat. Bei anderen schließt ein Maintainer das Issue von Hand.
     - Nie `Closes` oder `Fixes`: GitHub schlösse das Issue schon beim Merge, die Nutzer haben es aber erst mit dem Release; „PR-Regeln“ meldet es als Fehler.
 - **Commits im Pull Request:** gern im Stil von [Conventional Commits](https://www.conventionalcommits.org/de/) auf Deutsch, etwa `fix(belege): Fremdwährung in der Rechnungswährung vergleichen` (Empfehlung, keine Prüfung).
 
@@ -253,7 +255,7 @@ Die Regeln für Agenten stehen in [`AGENTS.md`](https://github.com/codextde/open
 Bevor ein Pull Request ins [Review](#review) geht, egal von wem, beantwortet ein Maintainer oder Collaborator, der ihn nicht geschrieben hat, vier Fragen. Ein Befund braucht hier keinen roten Test, aber einen Beleg: eine Stelle im Diff, einen Satz aus der Quelle oder eine Regel.
 
 1. **Wollen wir das?**
-    - Es passt zu Haben (Buchhaltung für Freiberufler und kleine GmbHs, nichts aus [Bewusst nicht](roadmap.md#bewusst-nicht), nichts, was ohne Zertifizierung nicht geht) und hat ein Issue, am besten eine zugewiesene Karte ([Etwas übernehmen](#etwas-übernehmen)); ohne Issue entscheidet der Maintainer zuerst, ob er die Änderung will.
+    - Es passt zu Haben (Buchhaltung für Freiberufler und kleine GmbHs, nichts aus [Bewusst nicht](roadmap.md#bewusst-nicht), nichts, was ohne Zertifizierung nicht geht) und hat ein Issue, am besten eine zugewiesene Karte ([Etwas übernehmen](#etwas-übernehmen)); ohne Issue entscheidet der Maintainer zuerst, ob er die Änderung will, außer beim Fix einer Sicherheitslücke.
     - Es gibt sie noch nicht, und sie wurde nicht mit Grund abgelehnt.
     - Der Nutzen ist größer als die dauerhafte Last: Jede Einstellung, Abhängigkeit, Tabelle, externe Verbindung und jeder Sonderfall muss gepflegt werden, eine Migration bleibt für immer; eine neue Abhängigkeit braucht eine zur AGPL-3.0 passende Lizenz und Pflege.
     - Ein Thema je Pull Request; vorhandene Daten bleiben beim Update richtig, geänderte Schnittstellen nennt die Beschreibung; jedes Akzeptanzkriterium ist erfüllt, sonst `Refs #…`.
@@ -319,7 +321,7 @@ Welche Prüfungen ein Pull Request vor dem Merge braucht, steht unter [Welche Pr
 | --- | --- |
 | Alles nach den [nötigen Prüfungen](#welche-prüfungen-nötig-sind) bei grüner CI auf dem aktuellen Stand | vom Maintainer oder, mit dessen Zustimmung, von einem Collaborator, selbst oder über einen Agenten, den sie dafür aufrufen (Skills `beitrag-pruefen`, `prs-abarbeiten`) |
 | Fachlich heikel: was gebucht, versteuert, an ELSTER oder die Sozialversicherung gemeldet, ausgewertet oder festgeschrieben wird, dazu Migrationen auf bestehenden Daten | erst nach einem „OK“ des Maintainers auf eine kurze Zusammenfassung mit Quelle und Gegenrechnung ([Beiträge annehmen](#beiträge-annehmen)); „PR-Regeln“ weist auf Pfade und Paketversionen aus `.github/werkbank.json` hin, Buchungslogik anderswo prüft der Reviewer |
-| Ohne Issue, grundsätzliche Entscheidung, Ablehnen | entscheidet der Maintainer zuerst |
+| Ohne Issue (außer beim Fix einer Sicherheitslücke, [SECURITY.md](https://github.com/codextde/openbuch/blob/main/SECURITY.md)), grundsätzliche Entscheidung, Ablehnen | entscheidet der Maintainer zuerst |
 | Release | nur nach ausdrücklichem „OK“ des Maintainers ([Veröffentlichen](entwicklung-veroeffentlichen.md#veröffentlichen)) |
 | Ein Check ist auf dem Pull Request rot und auf `main` genauso: derselbe Job mit demselben Fehler | trotzdem, wie oben, wenn der Pull Request die fehlschlagende Stelle nicht berührt und nicht fachlich heikel ist; der Merge-Kommentar verlinkt den roten Lauf auf `main` |
 | Reparatur eines roten `main` | direkt auf `main`, vom Maintainer oder auf seine Anweisung: nur was den Check wieder grün macht, nichts fachlich Heikles (sonst als Pull Request), kein Test abgeschwächt; die Commit-Nachricht verlinkt den roten Lauf. Danach prüft jemand anderes den Commit, Befunde kommen als Pull Request |

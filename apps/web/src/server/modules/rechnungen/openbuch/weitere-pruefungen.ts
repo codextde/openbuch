@@ -21,7 +21,7 @@ export async function weitereIssues(invoice: Invoice, lines: InvoiceLine[], comp
 
 /** Bei § 13b folgt die Steuer der Rechnung (invoiceVatDate), dort zählt der Leistungstag selbst */
 async function schlussleistungIssues(invoice: Invoice, q: Db | Tx): Promise<string[]> {
-  if (invoice.variant !== "schluss") return [];
+  if (invoice.kind !== "rechnung" || invoice.variant !== "schluss") return [];
   const leistung = advanceReportsPayments(invoice.taxTreatment) ? (invoice.serviceTo ?? invoice.serviceFrom ?? invoice.issueDate) : null;
   return (leistung ?? (await invoiceVatDate(invoice, q))) > invoice.issueDate ? ["Die Schlussleistung ist am Rechnungsdatum noch nicht erbracht"] : [];
 }

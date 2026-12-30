@@ -1,15 +1,5 @@
 import { alteAdressenLoeschen } from "./anmeldung-geraet.ts";
-import type { Job } from "./metriken.ts";
-
-/**
- * Ein Hintergrundjob: `label` steht im Log, `run` gibt false zurück, wenn er Fehler gemeldet hat, ohne zu werfen
- * (etwa eine abgelaufene Bankverbindung). Beides zählt in /api/metrics als gescheiterter Lauf.
- */
-export interface ScheduledJob {
-  task: Job;
-  label: string;
-  run: () => Promise<boolean>;
-}
+import type { ScheduledJob } from "./scheduled-job.ts";
 
 /** Jobs von OpenBuch im Minutentakt; sie laufen neben den stündlichen */
 export const openbuchMinutenjobs = ({
