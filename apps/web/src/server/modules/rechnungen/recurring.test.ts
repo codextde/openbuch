@@ -248,7 +248,7 @@ describe.skipIf(!testDatabaseUrl)("Wiederkehrende Rechnungen (Postgres)", () => 
     expect(created).toMatchObject({ servicePeriod: "folgend", anchorDay: 17 });
     await recurring.createRecurring(actor, template({ recurrence: "P1Y", nextDate: "2026-12-17", servicePeriod: "folgend", note: "Abo {zeitraum}" }));
     expect((await recurring.runDueRecurring("2027-01-17", kleinunternehmerStand)).created).toBe(3);
-    const rows = await sql`select issue_date, service_from, service_to, note from invoices order by issue_date, note`;
+    const rows = await sql`select issue_date, service_from, service_to, note from invoices order by issue_date, service_to`;
     expect(rows.map((r) => [r.issue_date, r.service_from, r.service_to, r.note])).toEqual([
       ["2026-12-17", "2027-01-01", "2027-01-31", "Abo Januar 2027: Januar 2027"],
       ["2026-12-17", "2027-01-01", "2027-12-31", "Abo Januar – Dezember 2027"],
