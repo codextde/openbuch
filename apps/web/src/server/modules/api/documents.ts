@@ -8,7 +8,7 @@ import {
   bookingIssues,
   documentCancellation,
   documentFileProblem,
-  countDocuments,
+  belegBedingung,
   currentHospitality,
   getDocument,
   hospitalityVersions,
@@ -28,12 +28,13 @@ import { CostCenterCodeError } from "../kostenstellen/index.ts";
 import { loadCompany, type Company } from "../stammdaten/index.ts";
 import { fail, fileProblemFailure, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import { db } from "../../db/index.ts";
+import { abgleichProblem, idsVon, inReihenfolge, seitenAntwort, verzeichnisSeite } from "./openbuch/verzeichnis.ts";
 import { documentQuerySchema, documentUploadSchema, type documentSchema, type documentSummarySchema } from "./belege-schemas.ts";
 
 /*
  * Belege über die REST-API (#104): eigene Werkzeuge, Dokumentenarchive und Skripte liefern Eingangsbelege, die wie beim
  * Upload unter Belege als „Zu prüfen“ landen; dazu lesen sie den Stand. Ändern und Buchen mit eigenen Rechten stehen in
- * belege-bearbeiten.ts (#439); Löschen und Stornieren bleiben in Haben, auf die Seite zeigt `url` in jeder Antwort.
+ * belege-bearbeiten.ts (#439); Löschen und Stornieren mit eigenem Recht (openbuch/belege.ts), auf die Seite zeigt `url` in jeder Antwort.
  */
 
 // „Kein Beleg“ (#2353) und der Hinweis „angekündigter Abschlag“ (#3398) geben die API nicht aus; ein einzelner Beleg
@@ -62,7 +63,7 @@ const location = (id: string) => `/api/v1/belege/${id}`;
 const backgroundWork = new Set<Promise<void>>();
 
 /** KI-Auslesung und Textebene laufen nach der Antwort weiter, wie beim Upload in Haben; Fehler landen am Beleg oder im Log */
-const inBackground = (work: Promise<void>) => {
+export const inBackground = (work: Promise<void>) => {
   const tracked = work.catch((error: unknown) => console.error("Belegauslesung", error)).finally(() => backgroundWork.delete(tracked));
   backgroundWork.add(tracked);
 };
@@ -193,7 +194,7 @@ export async function documentBody(id: string, request: ApiRequest): Promise<z.o
   return loaded ? documentOut(loaded, request) : null;
 }
 
-async function respondWith(id: string, request: ApiRequest, status = 200, headers: Record<string, string> = {}): Promise<ApiResult> {
+export async function respondWith(id: string, request: ApiRequest, status = 200, headers: Record<string, string> = {}): Promise<ApiResult> {
   const body = await documentBody(id, request);
   return body ? ok(body, status, headers) : notFound(DOCUMENT_NOT_FOUND);
 }
@@ -201,9 +202,19 @@ async function respondWith(id: string, request: ApiRequest, status = 200, header
 export async function listDocumentsHandler(request: ApiRequest): Promise<ApiResult> {
   const query = validate(documentQuerySchema, request.query);
   if ("failure" in query) return query.failure;
-  const { limit, offset, ...filter } = query.data;
-  const [rows, total] = await Promise.all([listDocuments(filter, { limit, offset }), countDocuments(filter)]);
-  return ok({ data: rows.map((row) => summaryOut(row, request.baseUrl)), total, limit, offset });
+  const { limit, offset, number, dateFrom, dateTo, updatedSince, cursor, sort, ...auswahl } = query.data;
+  const filter = { number, dateFrom, dateTo, updatedSince, cursor, sort };
+  const problem = abgleichProblem(filter, offset);
+  if (problem) return problem;
+  const seite = await verzeichnisSeite({ arten: ["beleg"], filter, limit, offset, heute: request.today, wo: { beleg: belegBedingung(auswahl) } });
+  const rows = inReihenfolge(seite, await listDocuments({ ids: idsVon(seite) }));
+  return ok(
+    seitenAntwort(
+      seite,
+      rows.map((row) => summaryOut(row, request.baseUrl)),
+      query.data,
+    ),
+  );
 }
 
 export async function getDocumentHandler(request: ApiRequest): Promise<ApiResult> {

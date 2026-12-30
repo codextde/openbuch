@@ -9,6 +9,8 @@ import { loadActiveCertificate } from "../elster/index.ts";
 import { einbehaltFristen, freistellungFristen } from "./fristen-bau.ts";
 import { alsAuskunft, meldetSteuerberatung } from "./fristen-beratung.ts";
 import { vertragsFristen } from "./fristen-vertraege.ts";
+import { tokenFristen } from "./fristen-tokens.ts";
+import { webhookFristen } from "./fristen-webhooks.ts";
 import { zugangsFristen } from "./fristen-zugaenge.ts";
 import { abgegebeneZeitraeume, ersterBuchungsmonat, loadDauerfrist, loadFrequencies } from "../umsatzsteuer/index.ts";
 import {
@@ -55,6 +57,8 @@ export interface Frist {
   link: string;
   /** Nur bei Art `vertrag`: Name der Vorlage und letzter Tag der Laufzeit, zu dem gekündigt wird */
   vertrag?: { name: string; ende: string };
+  /** Eigene Tage der Erinnerungsmail statt der eingestellten, etwa bei API-Tokens */
+  stufen?: readonly number[];
   /** Meldung, die die Steuerberatung abgibt: Auskunft ohne Erinnerung (fristen-beratung.ts) */
   steuerberatung?: true;
 }
@@ -135,6 +139,8 @@ export async function listFristen(today: string): Promise<Frist[]> {
 
   fristen.push(
     ...(await zugangsFristen(bis)),
+    ...(await tokenFristen(today, bis)),
+    ...(await webhookFristen()),
     ...(await einbehaltFristen(today, bis)),
     ...(await freistellungFristen(today, bis)),
     ...(await vertragsFristen(today, bis)),

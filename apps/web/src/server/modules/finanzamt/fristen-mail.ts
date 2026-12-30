@@ -149,7 +149,7 @@ export async function runDueFristenMails(today: string, now = new Date(), hinwei
       continue;
     }
     // Die engste Stufe, die schon erreicht ist; frühere, noch nicht gesendete Stufen entfallen
-    const stufe = stufen.filter((s) => tage <= s).at(-1);
+    const stufe = (frist.stufen ?? stufen).filter((s) => tage <= s).at(-1);
     if (stufe === undefined) continue;
     const key = `${frist.id}:${stufe}`;
     if (!sent.has(key)) neu.push({ frist, tage, key });

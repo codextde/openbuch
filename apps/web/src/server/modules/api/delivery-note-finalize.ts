@@ -39,14 +39,14 @@ export const DELIVERY_NOTE_FINALIZE_ROUTES: ApiRoute[] = [
     tag: "Lieferscheine",
     summary: "Lieferscheinentwurf festschreiben",
     description:
-      "Nur Lieferscheine zu einer Rechnung, mit externer Referenz aus der Quelle, für die das Token in Haben freigegeben ist. " +
+      "Nur Lieferscheine mit externer Referenz aus der Quelle, für die das Token in Haben freigegeben ist, mit und ohne Rechnung. " +
       "Haben vergibt die Nummer und erzeugt das PDF, gebucht wird nichts. Idempotent: Ein festgeschriebener Lieferschein kommt " +
       "unverändert zurück. Storno und Korrektur gibt es nur in Haben.",
     requestBody: "DeliveryNoteFinalize",
     responses: { 200: { schema: "DeliveryNoteFinalized", description: "Festgeschrieben (oder schon festgeschrieben)" } },
     errors: {
       403: "Dem Token fehlt das Recht lieferscheine:festschreiben, oder der Lieferschein kommt aus einer anderen Quelle",
-      422: "Ohne externe Referenz, ohne Rechnung oder nicht bereit (etwa ohne Position mit Menge); der Entwurf bleibt unverändert",
+      422: "Ohne externe Referenz, zu einer stornierten Rechnung oder nicht bereit (etwa ohne Position mit Menge); der Entwurf bleibt unverändert",
     },
     handler: finalizeHandler,
   },

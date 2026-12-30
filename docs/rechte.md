@@ -51,7 +51,7 @@ Seiten ohne Recht stehen nicht im Menü und öffnen sich nicht; die Schnellsuche
 
 ## Lohn in anderen Bereichen
 
-Was jemand verdient, sieht nur, wer das Recht **Lohn** hat. Ohne es fehlt in Buchungen, Kontenblättern, Suche und Exporten der Name, etwa „Lohn Mai 2026“ statt „Lohn Mai 2026 · Jan Muster“; der Betrag der Buchung bleibt sichtbar. Das Jahresarchiv enthält dann keine Lohntabellen, und im Änderungsprotokoll darin fehlen die Zeilen dazu. Angaben zu Zugängen, Einladungen und die Steuernummer des Inhabers stehen nur im Archiv, das ein Inhaber herunterlädt. Das gilt auch für die Steuerberatung. Unter **Überweisungen** fehlen Löhne ohne dieses Recht ganz, auch in Aufträgen an die Bank.
+Was jemand verdient, sieht nur, wer das Recht **Lohn** hat. Ohne es fehlt in Buchungen, Kontenblättern, Suche und Exporten der Name, etwa „Lohn Mai 2026“ statt „Lohn Mai 2026 · Jan Muster“; der Betrag der Buchung bleibt sichtbar. Unter **Fristen** fehlen die Meldungen zur Sozialversicherung und die Zahlungen aus Lohnbuchungen; dass eine Lohnsteuer-Anmeldung fällig ist, steht dort weiter. Das Jahresarchiv enthält dann keine Lohntabellen, und im Änderungsprotokoll darin fehlen die Zeilen dazu. Angaben zu Zugängen, Einladungen und die Steuernummer des Inhabers stehen nur im Archiv, das ein Inhaber herunterlädt. Das gilt auch für die Steuerberatung. Unter **Überweisungen** fehlen Löhne ohne dieses Recht ganz, auch in Aufträgen an die Bank.
 
 > Bankumsätze zeigen, was die Bank geliefert hat. Steht ein Name im Verwendungszweck einer Gehaltsüberweisung, sieht ihn jeder mit dem Recht „Bank“.
 

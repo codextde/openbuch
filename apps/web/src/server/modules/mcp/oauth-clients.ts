@@ -1,14 +1,16 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { and, count, eq, lt, notExists } from "drizzle-orm";
+import { and, count, eq, lt, not, notExists } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
-import { allowedRedirectUri } from "./oauth-redirect.ts";
+import { loadCompany } from "../stammdaten/index.ts";
+import { allowedRedirectUri, appRedirectUri } from "./oauth-redirect.ts";
 
 /*
  * Dynamic Client Registration (RFC 7591) für die Connectors in claude.ai. Jeder darf einen Client anmelden; Zugriff bekommt
  * er erst, wenn der Inhaber in Haben zustimmt. Damit die offene Registrierung nichts Fremdes öffnet, nimmt Haben nur
  * Redirect-URIs von Claude und Loopback-Adressen (lokale Clients, RFC 8252) an und räumt Clients ohne Verbindung auf.
+ * Andere Apps trägt der Inhaber ein, oder er erlaubt ihnen, sich selbst anzumelden (oauth-apps.ts).
  */
 
 /** Ein Client ohne Verbindung fällt nach einem Tag weg */
@@ -16,9 +18,12 @@ const UNUSED_CLIENT_MS = 86_400_000;
 /** Höchstens so viele Clients ohne Verbindung auf einmal, gegen Füllen der Datenbank */
 const MAX_UNUSED_CLIENTS = 50;
 
-/** Client ohne Zeile in mcp_tokens; mit Verbindung bleibt er für Protokoll und Widerruf erhalten */
+/** Client ohne Zeile in mcp_tokens; mit Verbindung bleibt er für Protokoll und Widerruf erhalten, von Hand eingetragen immer */
 const withoutConnection = () =>
-  notExists(db.select({ id: schema.mcpTokens.id }).from(schema.mcpTokens).where(eq(schema.mcpTokens.oauthClientId, schema.mcpOauthClients.id)));
+  and(
+    not(schema.mcpOauthClients.vonHand),
+    notExists(db.select({ id: schema.mcpTokens.id }).from(schema.mcpTokens).where(eq(schema.mcpTokens.oauthClientId, schema.mcpOauthClients.id))),
+  );
 
 export const AUTH_METHODS = ["none", "client_secret_post", "client_secret_basic"] as const;
 
@@ -48,8 +53,12 @@ export async function registerClient(body: unknown, now = new Date()) {
   const parsed = registrationSchema.safeParse(body);
   if (!parsed.success) throw new OAuthError("invalid_client_metadata", "Die Angaben zum Client sind unvollständig oder ungültig.");
   const input = parsed.data;
-  if (!input.redirect_uris.every(allowedRedirectUri))
-    throw new OAuthError("invalid_redirect_uri", "Erlaubt sind nur Redirect-URIs von claude.ai, claude.com und Loopback-Adressen.");
+  const erlaubt = (await loadCompany()).appsSelbstAnmelden ? appRedirectUri : allowedRedirectUri;
+  if (!input.redirect_uris.every(erlaubt))
+    throw new OAuthError(
+      "invalid_redirect_uri",
+      "Erlaubt sind nur Redirect-URIs von claude.ai, claude.com und Loopback-Adressen. Andere Apps trägt der Inhaber unter Einstellungen › KI & API ein.",
+    );
 
   // Erst Clients ohne Verbindung älter als einen Tag löschen, dann die übrigen ohne Verbindung zählen
   await db.delete(schema.mcpOauthClients).where(and(withoutConnection(), lt(schema.mcpOauthClients.createdAt, new Date(now.getTime() - UNUSED_CLIENT_MS))));

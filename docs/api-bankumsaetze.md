@@ -16,7 +16,7 @@ curl -s "$HABEN/bankumsaetze?from=2026-09-01&to=2026-09-30&status=offen" -H "Aut
 curl -s "$HABEN/bankumsaetze/7b1e…" -H "Authorization: Bearer $TOKEN"
 ```
 
-`GET /bankumsaetze` liefert die Umsätze aller Konten, der neueste zuerst, mit `limit` und `offset` wie jede [Liste](api-grundlagen.md#grundlagen). Umsätze [ausgeschlossener Konten](bank-konto-entfernen.md#fremdes-konto-ausschließen) fehlen.
+`GET /bankumsaetze` liefert die Umsätze aller Konten, der neueste zuerst, mit `limit` und `offset` wie jede [Liste](api-grundlagen.md#grundlagen). Umsätze [ausgeschlossener Konten](bank-konto-entfernen.md#fremdes-konto-ausschließen) fehlen. Gehaltsüberweisungen zeigt OpenBuch nur einem Token, das auch `lohn:lesen` hat; einzeln abgefragt kommt sonst `404`.
 
 | Filter | Wirkung |
 | --- | --- |

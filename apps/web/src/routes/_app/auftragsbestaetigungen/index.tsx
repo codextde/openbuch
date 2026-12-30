@@ -5,11 +5,13 @@ import { AllesArchiviert, ArchivZeile } from "../../../openbuch/belegarchiv/Arch
 import { anzahlDerListe } from "../../../openbuch/belegarchiv/arten.ts";
 import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { z } from "zod/mini";
+import { AuftragEntwuerfe } from "../../../components/AuftragEntwuerfe.tsx";
 import { FilterLeiste, FilterSuche, useTextInAdresse, zaehlerText } from "../../../components/ListenFilter.tsx";
 import { textInAdresse } from "../../../lib/text-in-adresse.ts";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { useAction } from "../../../lib/use-action.ts";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
+import { getAuftragEntwuerfe } from "../../../server/functions/auftrag-entwuerfe.ts";
 import { getOrderConfirmations } from "../../../server/functions/order-confirmations.ts";
 import { ConfirmationTable } from "./-bestaetigung-tabelle.tsx";
 import aktionenStyles from "../../../styles/zeilen-aktionen.css?url";
@@ -21,13 +23,19 @@ export const Route = createFileRoute("/_app/auftragsbestaetigungen/")({
     archiv: z.optional(z.literal(true)),
   }),
   loaderDeps: ({ search }) => ({ suche: search.suche?.trim().slice(0, 100) || undefined, seite: search.seite, archiv: search.archiv }),
-  loader: ({ deps }) => getOrderConfirmations({ data: { search: deps.suche, page: deps.seite, archiv: deps.archiv } }),
+  loader: async ({ deps }) => {
+    const [liste, entwuerfe] = await Promise.all([
+      getOrderConfirmations({ data: { search: deps.suche, page: deps.seite, archiv: deps.archiv } }),
+      getAuftragEntwuerfe(),
+    ]);
+    return { ...liste, entwuerfe };
+  },
   head: () => ({ meta: [{ title: tabTitel("Auftragsbestätigungen") }], links: [{ rel: "stylesheet", href: aktionenStyles }] }),
   component: OrderConfirmationsPage,
 });
 
 function OrderConfirmationsPage() {
-  const { data, total, alle, archiviert, limit, offset } = Route.useLoaderData();
+  const { data, total, alle, archiviert, limit, offset, entwuerfe } = Route.useLoaderData();
   const { suche, seite = 1, archiv } = Route.useSearch();
   const navigate = Route.useNavigate();
   // Gesucht wird mit dem gekürzten Text, nicht mit dem rohen aus der Adresse
@@ -49,6 +57,7 @@ function OrderConfirmationsPage() {
           </RechtLink>
         </div>
       </div>
+      <AuftragEntwuerfe entwuerfe={entwuerfe} />
       {alle > 0 && (
         <FilterLeiste
           label="Auftragsbestätigungen filtern"
