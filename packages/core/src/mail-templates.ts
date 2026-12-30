@@ -11,6 +11,8 @@ import { BELEG_PLATZHALTER } from "./beleg-platzhalter.ts";
 import { type Belegart, belegartWorte } from "./belegart.ts";
 import { KUNDENLINK } from "./kundenlink.ts";
 import { MAHNLAUF_ARTEN, MAHNLAUF_PLATZHALTER, MAHNLAUF_VORLAGEN } from "./openbuch/mahn-vorlagen.ts";
+import { BETEILIGTE_PLATZHALTER, mitAnrede } from "./openbuch/mail-anrede.ts";
+import { VERSAND_ARTEN, VERSAND_PLATZHALTER, VERSAND_VORLAGEN } from "./openbuch/versand-vorlagen.ts";
 import type { PlaceholderCatalog } from "./placeholders.ts";
 
 export { invoiceTemplateKind } from "./openbuch/vorlagenart.ts";
@@ -19,7 +21,7 @@ export type MailLanguage = "de" | "en";
 
 export const MAIL_LANGUAGES: Record<MailLanguage, string> = { de: "Deutsch", en: "Englisch" };
 
-type Gruppe = "rechnung" | "angebot" | "nachfassen" | "mahnung" | "sammelmahnung" | "ruecknahme" | "uebersicht" | "ratenzahlung";
+type Gruppe = "rechnung" | "angebot" | "nachfassen" | "mahnung" | "uebersicht" | "ratenzahlung" | keyof typeof MAHNLAUF_ARTEN | keyof typeof VERSAND_ARTEN;
 
 /** Arten mit eigener Vorlage. general: die allgemeine Vorlage, auf die die Art zurückfällt */
 export const MAIL_TEMPLATE_KINDS = {
@@ -31,6 +33,7 @@ export const MAIL_TEMPLATE_KINDS = {
   angebot: { label: "Angebot", group: "angebot", general: null, languages: ["de", "en"] },
   // Eigene Gruppe (#4052): Text und benannte Vorlagen zum Angebot passen nicht zum Nachfassen
   nachfassen: { label: "Angebot nachfassen", group: "nachfassen", general: null, languages: ["de", "en"] },
+  ...VERSAND_ARTEN,
   // Mahnungen gibt es nur auf Deutsch (das PDF der Mahnung ist deutsch)
   mahnung: { label: "Mahnung (allgemein)", group: "mahnung", general: null, languages: ["de"] },
   "mahnung-1": { label: "Zahlungserinnerung", group: "mahnung", general: "mahnung", languages: ["de"] },
@@ -92,7 +95,7 @@ const ANGEBOT_MAIL_PLACEHOLDERS = {
   absender: ABSENDER,
 } as const satisfies PlaceholderCatalog;
 
-export const MAIL_PLACEHOLDERS = {
+export const MAIL_PLACEHOLDERS = mitAnrede({
   rechnung: RECHNUNG_MAIL_PLACEHOLDERS,
   angebot: ANGEBOT_MAIL_PLACEHOLDERS,
   nachfassen: ANGEBOT_MAIL_PLACEHOLDERS,
@@ -104,6 +107,7 @@ export const MAIL_PLACEHOLDERS = {
     frist: { label: "Neue Zahlungsfrist", group: "Mahnung" },
   },
   ...MAHNLAUF_PLATZHALTER,
+  ...VERSAND_PLATZHALTER,
   uebersicht: {
     datum: { label: "Stand der Übersicht", group: "Übersicht" },
     betrag: { label: "Offener Gesamtbetrag", group: "Übersicht", description: "je Währung einer" },
@@ -120,14 +124,9 @@ export const MAIL_PLACEHOLDERS = {
     betrag: { label: "Summe der Raten", group: "Ratenzahlung" },
     anzahl: { label: "Anzahl der Raten", group: "Ratenzahlung" },
     termin: { label: "Termin der ersten Rate", group: "Ratenzahlung" },
-    kunde: BELEG_PLATZHALTER.kunde,
-    kundennummer: BELEG_PLATZHALTER.kundennummer,
-    ansprechpartner: BELEG_PLATZHALTER.ansprechpartner,
-    firma: { label: "Dein Firmenname", group: PARTEIEN },
-    marke: MARKE,
-    absender: ABSENDER,
+    ...BETEILIGTE_PLATZHALTER,
   },
-} as const satisfies Record<MailTemplateGroup, PlaceholderCatalog>;
+} as const satisfies Record<MailTemplateGroup, PlaceholderCatalog>);
 
 export interface MailTemplate {
   subject: string;
@@ -155,7 +154,7 @@ export const mailTemplateMapSchema = z
 /** Standardtext der Mahnung; zu einer erhaltenen Gutschrift nennt er diese (#3744) */
 const mahnungVorlage = (art: Belegart): MailTemplate => ({
   subject: `{stufe} zur ${belegartWorte(art).wort} {nummer}`,
-  body: `Guten Tag,
+  body: `{anrede},
 
 anbei erhalten Sie unsere {stufe} zur ${belegartWorte(art).wort} {nummer} vom {datum}. Bitte überweisen Sie den offenen Betrag von {betrag} bis zum {frist}.
 
@@ -170,7 +169,7 @@ export const DEFAULT_MAIL_TEMPLATES: Record<MailTemplateGroup, Partial<Record<Ma
   rechnung: {
     de: {
       subject: "{art} {nummer} von {firma}",
-      body: `Guten Tag,
+      body: `{anrede},
 
 anbei erhalten Sie unsere {art} {nummer} vom {datum} über {betrag}{zahlbar}.
 
@@ -179,7 +178,7 @@ Mit freundlichen Grüßen
     },
     en: {
       subject: "{art} {nummer} from {firma}",
-      body: `Dear Sir or Madam,
+      body: `{anrede},
 
 please find attached {art} {nummer} dated {datum} for {betrag}{zahlbar}.
 
@@ -190,7 +189,7 @@ Kind regards
   angebot: {
     de: {
       subject: "{art} {nummer} von {firma}",
-      body: `Guten Tag,
+      body: `{anrede},
 
 anbei erhalten Sie unser Angebot {nummer} vom {datum} über {betrag}. Es gilt bis zum {gueltig}.
 
@@ -201,7 +200,7 @@ Mit freundlichen Grüßen
     },
     en: {
       subject: "{art} {nummer} from {firma}",
-      body: `Dear Sir or Madam,
+      body: `{anrede},
 
 please find attached our quote {nummer} dated {datum} for {betrag}. It is valid until {gueltig}.
 
@@ -214,7 +213,7 @@ Kind regards
   nachfassen: {
     de: {
       subject: "Angebot {nummer}: gültig bis {gueltig}",
-      body: `Guten Tag,
+      body: `{anrede},
 
 unser Angebot {nummer} vom {datum} über {betrag} gilt noch bis zum {gueltig}. Im Anhang finden Sie es noch einmal.
 
@@ -225,7 +224,7 @@ Mit freundlichen Grüßen
     },
     en: {
       subject: "Quote {nummer}: valid until {gueltig}",
-      body: `Dear Sir or Madam,
+      body: `{anrede},
 
 our quote {nummer} dated {datum} for {betrag} is valid until {gueltig}. Please find it attached again.
 
@@ -237,10 +236,11 @@ Kind regards
   },
   mahnung: { de: mahnungVorlage("rechnung") },
   ...MAHNLAUF_VORLAGEN,
+  ...VERSAND_VORLAGEN,
   uebersicht: {
     de: {
       subject: "Übersicht offener Rechnungen von {firma}",
-      body: `Guten Tag,
+      body: `{anrede},
 
 anbei erhalten Sie eine Übersicht Ihrer offenen Rechnungen, Stand {datum}. Offen sind insgesamt {betrag}.
 
@@ -251,7 +251,7 @@ Mit freundlichen Grüßen
     },
     en: {
       subject: "Overview of open invoices from {firma}",
-      body: `Dear Sir or Madam,
+      body: `{anrede},
 
 please find attached an overview of your open invoices as of {datum}. The total amount due is {betrag}.
 
@@ -264,7 +264,7 @@ Kind regards
   ratenzahlung: {
     de: {
       subject: "Ratenzahlung zur {art} {nummer}",
-      body: `Guten Tag,
+      body: `{anrede},
 
 anbei erhalten Sie unsere Vereinbarung zur {art} {nummer} vom {datum}: Sie zahlen in {anzahl} Raten über zusammen {betrag}. Die erste Rate ist am {termin} fällig, alle weiteren Termine stehen im Schreiben.
 
@@ -273,7 +273,7 @@ Mit freundlichen Grüßen
     },
     en: {
       subject: "Instalments for {art} {nummer}",
-      body: `Dear Sir or Madam,
+      body: `{anrede},
 
 please find attached our agreement on {art} {nummer} dated {datum}: you will pay {betrag} in {anzahl} instalments. The first instalment is due on {termin}, all other dates are in the letter.
 

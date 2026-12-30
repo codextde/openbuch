@@ -31,6 +31,7 @@ import { dunningWithdrawals } from "../../db/openbuch/mahnen.ts";
 import { angebotsspalten, rechnungsspalten } from "../../db/openbuch/belegangaben.ts";
 import { quoteFilename } from "./quotes.ts";
 import { ansprechpartnerEmailOf, empfaengerMitQuelle } from "./mail-empfaenger.ts";
+import { dateiwahlFelder, mitDateien } from "./openbuch/versand-dateien.ts";
 import { generatedPdf, generatedPdfAttachment } from "../../erzeugtes-pdf.ts";
 import { assertNotHeld } from "./dunning-hold.ts";
 import { today as serverToday } from "../../today.ts";
@@ -92,6 +93,7 @@ export const outgoingMailSchema = z.object({
   copyToMe: z.boolean().default(false),
   /** Kopie an den Ansprechpartner am Beleg (#912); nur Rechnung und Mahnung */
   ansprechpartnerCopy: z.boolean().default(false),
+  ...dateiwahlFelder,
 });
 
 export type OutgoingMail = z.input<typeof outgoingMailSchema>;
@@ -166,11 +168,19 @@ export async function invoiceMailDraft(invoiceId: string, senderName = "") {
 }
 
 /** Prüft beim Planen (#4062), was sonst erst zum Termin auffiele: festgeschrieben, Zugang eingerichtet, Anhänge vorhanden */
-export async function assertMailable({ kind, id }: MailDocument, attachmentIds: string[]): Promise<void> {
-  const { settings } = await belegVersand(kind === "rechnung" ? await loadInvoice(id) : await loadQuote(id));
+export async function assertMailable({ kind, id }: MailDocument, mail: InvoiceMail): Promise<void> {
+  const [invoice, quote] = kind === "rechnung" ? [await loadInvoice(id), null] : [null, await loadQuote(id)];
+  const { settings } = await belegVersand(invoice ?? quote!);
   if (!settings) throw new MailError(NO_ACCESS);
-  await (kind === "rechnung" ? attachmentsForMail(id, attachmentIds) : quoteAttachmentsForMail(id, attachmentIds));
+  await (invoice ? rechnungsdateien(invoice, mail) : angebotsdateien(quote!, mail));
 }
+
+/** PDF und XML der Rechnung, ihre gewählten Anhänge und die Dateien dieser E-Mail */
+const rechnungsdateien = async (invoice: Awaited<ReturnType<typeof loadInvoice>>, mail: InvoiceMail) =>
+  mitDateien({ ...invoice, kind: invoiceTemplateKind(invoice) }, mail, [
+    ...(await invoiceAttachments(invoice)),
+    ...(await attachmentsForMail(invoice.id, mail.attachmentIds ?? [])),
+  ]);
 
 /** Versand von Hand; einen geplanten Versand derselben Rechnung löst er ab (#4062). `seen`: der, den das Formular zeigte */
 export const sendInvoiceMail = (actor: string, invoiceId: string, input: InvoiceMail, seen: SeenMail = null) =>
@@ -182,8 +192,7 @@ export async function deliverInvoiceMail(actor: string, invoiceId: string, input
   const invoice = await loadInvoice(invoiceId);
   const { settings, company, marke, signatur } = await belegVersand(invoice);
   if (!settings) throw new MailError(NO_ACCESS);
-  const extra = await attachmentsForMail(invoiceId, mail.attachmentIds);
-  const attachments = [...(await invoiceAttachments(invoice)), ...extra];
+  const attachments = await rechnungsdateien(invoice, mail);
   return mitKundenlink(actor, { kind: "rechnung", id: invoiceId }, mail, ({ subject, body }) =>
     send(actor, {
       kind: "rechnung",
@@ -257,7 +266,9 @@ export async function sendDunningMail(actor: string, dunningId: string, input: O
   await assertNotHeld(invoice, today);
   const { settings, company, marke, signatur } = await belegVersand(invoice);
   if (!settings) throw new MailError(NO_ACCESS);
-  const attachments = [await generatedPdfAttachment(dunningFilename(dunning.level as DunningLevel, invoice.number!, company.name), dunning)];
+  const level = dunning.level as DunningLevel;
+  const blatt = await generatedPdfAttachment(dunningFilename(level, invoice.number!, company.name), dunning);
+  const attachments = await mitDateien({ ...invoice, kind: `mahnung-${level}`, language: "de" }, mail, [blatt]);
   return mitKundenlink(actor, { kind: "mahnung", id: dunningId }, mail, ({ subject, body }) =>
     send(actor, {
       kind: "mahnung",
@@ -298,6 +309,13 @@ async function loadQuote(id: string, kind: QuoteMailKind = "angebot", today = se
   return quote;
 }
 
+/** PDF des Angebots, seine gewählten Anhänge und die Dateien dieser E-Mail */
+const angebotsdateien = async (quote: Awaited<ReturnType<typeof loadQuote>>, mail: InvoiceMail, kind: QuoteMailKind = "angebot") =>
+  mitDateien({ ...quote, kind }, mail, [
+    await generatedPdfAttachment(quoteFilename(quote), quote),
+    ...(await quoteAttachmentsForMail(quote.id, mail.attachmentIds ?? [])),
+  ]);
+
 /** Vorschlag für das Formular beim Angebot */
 export async function quoteMailDraft(quoteId: string, senderName = "", kind: QuoteMailKind = "angebot", today = serverToday()) {
   const quote = await loadQuote(quoteId, kind, today);
@@ -336,8 +354,7 @@ export async function deliverQuoteMail(actor: string, quoteId: string, input: In
   const quote = await loadQuote(quoteId, kind, today);
   const { settings, company, marke, signatur } = await belegVersand(quote);
   if (!settings) throw new MailError(NO_ACCESS);
-  const extra = await quoteAttachmentsForMail(quoteId, mail.attachmentIds);
-  const attachments = [await generatedPdfAttachment(quoteFilename(quote), quote), ...extra];
+  const attachments = await angebotsdateien(quote, mail, kind);
   return mitKundenlink(actor, { kind: "angebot", id: quoteId }, mail, ({ subject, body }) =>
     send(actor, {
       kind,

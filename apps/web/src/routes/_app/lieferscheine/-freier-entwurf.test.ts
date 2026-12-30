@@ -45,6 +45,7 @@ const data = {
   overDeliveries: [],
   billedOn: null,
   billing: null,
+  mails: [],
   freeChoices: frei,
   version: null,
 };

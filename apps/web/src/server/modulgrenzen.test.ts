@@ -220,6 +220,7 @@ describe("Struktur der Module", () => {
         "scheduler-openbuch.ts",
         "secret-dateien.ts",
         "security-headers.ts",
+        "seiten-schlange.ts",
         "setup-code.ts",
         "sso-callback.ts",
         "token-responsibility.ts",

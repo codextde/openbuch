@@ -61,7 +61,7 @@ Mit einem E-Mail-Zugang ([Einstellungen › E-Mail › E-Mail-Versand](einrichtu
 
 ### Empfänger und Vorlage
 
-Unter dem Feld steht, woher die Adresse kommt. Unter **Vorlage** wählst du eine andere, wenn es mehrere gibt. Mehrere Empfänger trennst du mit Komma (höchstens fünf).
+Unter dem Feld steht, woher die Adresse kommt. Unter **Vorlage** wählst du eine andere, wenn es mehrere gibt; [**Als Vorlage übernehmen**](versand-dateien.md#als-vorlage-übernehmen) macht aus dem Text eine neue. Mehrere Empfänger trennst du mit Komma (höchstens fünf).
 
 Unter den Text setzt Haben deine [Signatur](einrichtung-email.md#signatur) und bei GmbH, UG und [e.K.](einrichtung-rechtsform.md#eingetragene-kaufleute-ek) die [Pflichtangaben](rechnungen-festschreiben.md#pflichtangaben-einer-gmbh-oder-ug); das Formular zeigt beides.
 
@@ -70,6 +70,8 @@ Unter den Text setzt Haben deine [Signatur](einrichtung-email.md#signatur) und b
 Über **PDF anhängen** kannst du weitere PDFs auswählen. Versehentlich gewählte Dateien nimmst du über **Entfernen** wieder aus der Auswahl, solange du nicht auf **Jetzt senden** oder **Versand planen** geklickt hast.
 
 Mit dem Klick speichert Haben sie dauerhaft an der Rechnung, auch wenn du den geplanten Versand danach zurücknimmst.
+
+Was nur zu dieser E-Mail gehört, auch Bilder und [Unterlagen](kontakte-notizen.md#unterlagen) des Kunden, wählst du darunter bei [**Dateien nur für diese E-Mail**](versand-dateien.md#dateien-nur-für-diese-e-mail).
 
 ### Kopien
 
@@ -90,7 +92,7 @@ Bei SSO entfällt die Auswahl, solange keine dieser Adressen eingetragen ist.
 | [Übersicht offener Rechnungen](rechnungen-raten.md#offene-rechnungen-senden) | `Offene-Rechnungen-<Datum>-<Betrieb>.pdf`, dazu die gewählten Rechnungen |
 | Ratenzahlung | das PDF der Vereinbarung, `Ratenzahlung-<Nummer>-<Betrieb>.pdf`, bei englischen Rechnungen `Instalment-agreement-…` |
 
-Jeder Versand steht mit Zeitpunkt, Empfänger und Anhängen unter **Per E-Mail**, auch fehlgeschlagene mit der Meldung des Servers (nicht bei einem [Zugang der Instanz](einrichtung-email.md#zugang-der-instanz)) und der [Ablage im Postfach](einrichtung-email.md#e-mail-versand). Das Protokoll ist unveränderlich.
+Jeder Versand steht mit Zeitpunkt, Empfänger und Anhängen unter **Per E-Mail**, auch fehlgeschlagene mit der Meldung des Servers (nicht bei einem [Zugang der Instanz](einrichtung-email.md#zugang-der-instanz)) und der [Ablage im Postfach](einrichtung-email.md#e-mail-versand). Das Protokoll ist unveränderlich; [**Ansehen**](versand-dateien.md#gesendete-e-mails-ansehen) zeigt Text und Anhänge.
 
 ## Später senden
 
@@ -127,6 +129,8 @@ Betreff und Text stellst du unter **Einstellungen › E-Mail** in der Karte **E-
 | Zahlungserinnerung, 1. Mahnung, Letzte Mahnung | diese Stufe | Vorlage Mahnung, sonst Standardtext |
 | Mehrere Mahnungen in einer E-Mail | mehrere Schreiben aus dem [Mahnlauf](rechnungen-mahnen.md#freigeben) an denselben Kunden | Standardtext |
 | Mahnung zurückgenommen | [Kunden informieren](rechnungen-mahnen.md#mahnung-zurücknehmen) nach dem Zurücknehmen | Standardtext |
+| Auftragsbestätigung, Lieferschein | [Versand dieser Belege](versand-dateien.md#auftragsbestätigung-und-lieferschein) | Standardtext |
+| Entwurf zur Durchsicht | [Entwurf vorab senden](versand-dateien.md#entwurf-vorab-senden) | Standardtext |
 | Übersicht offener Rechnungen | [Offene Rechnungen senden](rechnungen-raten.md#offene-rechnungen-senden) am Kunden | Standardtext |
 | Ratenzahlung | Vereinbarung über Raten | Standardtext |
 
@@ -134,6 +138,7 @@ Betreff und Text stellst du unter **Einstellungen › E-Mail** in der Karte **E-
 - **Leere Felder:** Betreff und Text fallen einzeln zurück; unter dem Feld steht, was gilt, wenn es leer bleibt.
 - **Eigene Vorlagen:** **Vorlage hinzufügen** legt neben **Standard** weitere Vorlagen mit eigenem Namen an, etwa je Leistung; beim Versand wählst du zwischen ihnen.
 - **Platzhalter:** Welche gelten, steht unter [Platzhalter](rechnungen-platzhalter.md#platzhalter).
+- **Anhänge und Vorschau:** Zu jeder Vorlage gehören eigene [Anhänge](versand-dateien.md#anhänge-je-vorlage); die [Vorschau](versand-dateien.md#vorschau) zeigt sie für einen Kunden.
 
 Die Felder erscheinen erst mit eingerichtetem E-Mail-Zugang; **Entfernen** beim Zugang löscht auch die Vorlagen und die Signatur, die für alle Marken gelten. Absender, Vorlagen und Signaturen der Markenprofile bleiben.
 

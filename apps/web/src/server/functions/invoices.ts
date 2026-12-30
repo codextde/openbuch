@@ -235,7 +235,7 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
         context.user.role === "inhaber" && result.invoice.status === "final" && result.invoice.kind === "rechnung"
           ? await listDeliveryNotes({ invoiceId: data })
           : [],
-      mails: result.invoice.status === "final" ? await mailsForInvoice(data) : [],
+      mails: await mailsForInvoice(data, { ansehen: context.user.role !== "steuerberatung" }),
       scheduledMail: result.invoice.status === "final" ? await scheduledMailOf({ kind: "rechnung", id: data }) : null,
       /** Weitergabe an das Dokumentenarchiv (Einstellungen › Export) */
       ablage: result.invoice.status === "final" ? await deliveryForInvoice(result.invoice) : null,

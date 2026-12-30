@@ -40,7 +40,7 @@ In der Karte **Unterlagen** neben dem Formular legst du ab, was zu keinem Beleg 
 
     In älteren [Backups](installation-backup.md) bleibt sie, bis diese ablaufen.
 - **Aufbewahrung:** Für Verträge und Geschäftsbriefe gelten mindestens sechs Jahre ab Jahresende, für Buchungsbelege acht, und länger, solange sie für eine offene Steuer zählen ([§ 147 AO](https://www.gesetze-im-internet.de/ao_1977/__147.html), [Fristen](exporte-aufbewahrung.md#aufbewahrung)). Haben prüft das hier nicht.
-- **Wer sie sieht:** in Haben nur Inhaber, nicht die [Steuerberatung](steuerberatung.md) und nicht Zugänge für Angebote und Rechnungen. Unterlagen gehen mit keiner E-Mail hinaus.
+- **Wer sie sieht:** in Haben nur Inhaber, nicht die [Steuerberatung](steuerberatung.md) und nicht Zugänge für Angebote und Rechnungen. Mit einer E-Mail gehen sie nur hinaus, wenn du sie im [Versandformular](versand-dateien.md#dateien-nur-für-diese-e-mail) anhakst.
 - **Änderungsprotokoll:** Hochladen, Ändern und Löschen stehen im [Änderungsprotokoll](buchhaltung-unveraenderbar.md#änderungsprotokoll), auch Bezeichnung und Dateiname einer gelöschten Unterlage.
 
     Im [Jahresarchiv](exporte-jahresarchiv.md#jahresexport) stehen dazu Zeitpunkt, Benutzer, Kontakt, Datum und Dateityp, aber weder Bezeichnung noch Dateiname; die Dateien liegen nicht darin.

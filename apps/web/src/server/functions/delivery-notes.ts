@@ -24,6 +24,7 @@ import {
   getOrderConfirmation,
   invoicesOfNotes,
   listAllDeliveryNotes,
+  mailsForBeleg,
   updateDeliveryNoteDraft,
   updateFreeDeliveryNoteDraft,
   withDraftVersion,
@@ -77,6 +78,7 @@ export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
       /** Rechnung oder Entwurf, der ihn abrechnet (#3546); solange es sie gibt, lässt er sich nicht stornieren oder ersetzen */
       billedOn: (await invoicesOfNotes(db, [data])).get(data) ?? null,
       billing: note.status === "final" ? await billingState(data) : null,
+      mails: await mailsForBeleg("lieferschein", data),
       // Auch für einen archivierten Kunden des freien Entwurfs, der in der Auswahl fehlt
       customerLand: contact?.contact.land ?? land.inland,
       // Kunde des Entwurfs, auch zur Auftragsbestätigung: Seine Textbausteine stehen im Fußtext zuerst

@@ -1,28 +1,18 @@
-import { BELEG_PLATZHALTER } from "../beleg-platzhalter.ts";
 import type { PlaceholderCatalog } from "../placeholders.ts";
+import { BETEILIGTE_PLATZHALTER } from "./mail-anrede.ts";
 
 /* Vorlagen für E-Mails des Mahnlaufs: mehrere Mahnungen an einen Kunden und die Rücknahme einer Mahnung; beide wie die Mahnung nur auf Deutsch */
-
-const PARTEIEN = "Kunde und Firma";
-const GEMEINSAM = {
-  kunde: BELEG_PLATZHALTER.kunde,
-  kundennummer: BELEG_PLATZHALTER.kundennummer,
-  ansprechpartner: BELEG_PLATZHALTER.ansprechpartner,
-  firma: { label: "Dein Firmenname", group: PARTEIEN },
-  marke: { label: "Marke", group: PARTEIEN, description: "aus dem Markenprofil des Belegs, ohne Marke dein Firmenname" },
-  absender: { label: "Name der versendenden Person", group: PARTEIEN, description: "leer bei automatischem Versand" },
-} as const satisfies PlaceholderCatalog;
 
 const SAMMELMAHNUNG_PLATZHALTER = {
   anzahl: { label: "Anzahl der gemahnten Rechnungen", group: "Mahnungen" },
   rechnungen: { label: "Liste der Rechnungen", group: "Mahnungen", description: "je Zeile Nummer, Datum, Stufe, Betrag und Frist" },
   betrag: { label: "Summe aller Mahnungen", group: "Mahnungen" },
-  ...GEMEINSAM,
+  ...BETEILIGTE_PLATZHALTER,
 } as const satisfies PlaceholderCatalog;
 
 const SAMMELMAHNUNG_VORLAGE = {
   subject: "{anzahl} offene Rechnungen von {firma}",
-  body: `Guten Tag,
+  body: `{anrede},
 
 zu diesen Rechnungen fehlt uns noch die Zahlung:
 
@@ -42,12 +32,12 @@ const RUECKNAHME_PLATZHALTER = {
   art: { label: "Art des Belegs", group: "Beleg", description: "Rechnung, Abschlagsrechnung …" },
   nummer: { label: "Nummer der Rechnung", group: "Beleg" },
   datum: { label: "Rechnungsdatum", group: "Beleg" },
-  ...GEMEINSAM,
+  ...BETEILIGTE_PLATZHALTER,
 } as const satisfies PlaceholderCatalog;
 
 const RUECKNAHME_VORLAGE = {
   subject: "{stufe} zur {art} {nummer} zurückgenommen",
-  body: `Guten Tag,
+  body: `{anrede},
 
 hiermit nehmen wir unsere {stufe} vom {mahndatum} zur {art} {nummer} zurück. Sie ist damit gegenstandslos. Kosten und Zinsen, die darin stehen, müssen Sie nicht zahlen.
 

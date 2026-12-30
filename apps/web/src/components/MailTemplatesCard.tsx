@@ -20,6 +20,7 @@ import { useAction } from "../lib/use-action.ts";
 import { useJeMarke } from "../lib/use-je-marke.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { saveMailTemplatesFn, type getMailSettings } from "../server/functions/mail.ts";
+import { VorlagenExtras } from "../openbuch/mail/VorlagenExtras.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { Field } from "./Field.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
@@ -96,6 +97,7 @@ function TemplatesForm({ stored, markenprofile }: { stored: NonNullable<Data["se
   const marke = useJeMarke(markenprofile, (p) => p.mailTemplates, hatVorlagen);
   // Benannte Vorlagen gelten für alle Marken; beim Markenprofil gibt es nur die Vorgabe
   const { language, kinds, current, ownNamed, active, oeffnen } = useVorlagenAuswahl(named, marke.wert !== null);
+  const wirksam = resolveMailTemplate(templates, current, language, marke.wert);
   const choice = useRef<HTMLDivElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const action = useAction();
@@ -174,6 +176,12 @@ function TemplatesForm({ stored, markenprofile }: { stored: NonNullable<Data["se
           onChange={marke.wert ? marke.setWert : setTemplates}
         />
       )}
+      <VorlagenExtras
+        vorlage={{ kind: current, language, templateId: active?.id ?? null }}
+        gespeichert={!active || (stored.namedTemplates ?? []).some((t) => t.id === active.id)}
+        mitAnhaengen={marke.wert === null}
+        text={{ subject: active?.subject.trim() || wirksam.subject, body: active?.body.trim() || wirksam.body }}
+      />
       <TemplateActions
         nurVorgabe={marke.wert !== null}
         activeName={active ? active.name.trim() || "Ohne Namen" : null}

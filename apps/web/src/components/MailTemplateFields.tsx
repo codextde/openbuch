@@ -25,6 +25,9 @@ const PLACEHOLDERS = {
   ruecknahme: placeholderGroups(MAIL_PLACEHOLDERS.ruecknahme),
   uebersicht: placeholderGroups(MAIL_PLACEHOLDERS.uebersicht),
   ratenzahlung: placeholderGroups(MAIL_PLACEHOLDERS.ratenzahlung),
+  bestaetigung: placeholderGroups(MAIL_PLACEHOLDERS.bestaetigung),
+  lieferschein: placeholderGroups(MAIL_PLACEHOLDERS.lieferschein),
+  entwurf: placeholderGroups(MAIL_PLACEHOLDERS.entwurf),
 };
 const placeholdersFor = (kind: MailTemplateKind) => PLACEHOLDERS[MAIL_TEMPLATE_KINDS[kind].group];
 

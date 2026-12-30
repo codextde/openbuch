@@ -2,6 +2,7 @@ import { mailTemplateMapSchema } from "@haben/core";
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { encrypt } from "../../crypto.ts";
+import { removeFiles } from "../../datei-entfernen.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { env } from "../../env.ts";
@@ -10,6 +11,8 @@ import { localOwnerEmail } from "./recipient.ts";
 import type { MailSettingsRow } from "./transport.ts";
 import { MailError } from "./errors.ts";
 import { readCertificate } from "./graph/certificate.ts";
+import { type AlsVorlage, alsVorlageSchema, mitVorlage } from "./openbuch/als-vorlage.ts";
+import { dateienOhneVorlage } from "./openbuch/dateien.ts";
 import { type MailSignatureInput, mailSignatureSchema, type MailTemplatesInput, mailTemplatesSchema, namedTemplatesSchema } from "./vorlagen-schema.ts";
 
 /** Bekannte Anbieter zum Vorbelegen; Gmail und GMX brauchen ein App-Passwort bzw. freigeschaltetes SMTP */
@@ -318,9 +321,22 @@ async function karteSpeichern(tx: Tx, werte: Karte, folge: string): Promise<void
 /** Vorlagen, benannte Vorlagen und die der Markenprofile (#245) in einem Zug */
 export async function saveMailTemplates(actor: string, input: MailTemplatesInput): Promise<void> {
   const { marken, ...vorlagen } = mailTemplatesSchema.parse(input);
-  await withActor(actor, async (tx) => {
+  const unbenutzt = await withActor(actor, async (tx) => {
     await karteSpeichern(tx, vorlagen, "lassen sich Vorlagen speichern");
     for (const { id, templates } of marken) await markenVorlagenSetzen(tx, id, templates);
+    return dateienOhneVorlage(tx, vorlagen.namedTemplates);
+  });
+  await removeFiles(unbenutzt);
+}
+
+/** „Als Vorlage übernehmen“: eine Vorlage ändern oder anlegen, die übrigen bleiben */
+export async function vorlageUebernehmen(actor: string, input: AlsVorlage): Promise<void> {
+  const vorlage = alsVorlageSchema.parse(input);
+  const m = schema.mailSettings;
+  await withActor(actor, async (tx) => {
+    const [row] = await tx.select({ templates: m.templates, namedTemplates: m.namedTemplates }).from(m).where(eq(m.id, 1)).for("update");
+    const { marken: _, ...neu } = mailTemplatesSchema.parse(mitVorlage(row ?? { templates: {}, namedTemplates: [] }, vorlage));
+    await karteSpeichern(tx, neu, "lassen sich Vorlagen speichern");
   });
 }
 
@@ -335,5 +351,9 @@ export async function saveMailSignature(actor: string, input: MailSignatureInput
 
 export async function deleteMailSettings(actor: string): Promise<void> {
   if (env().HABEN_MAIL_FROM) throw new MailError(MANAGED);
-  await withActor(actor, (tx) => tx.delete(schema.mailSettings).where(eq(schema.mailSettings.id, 1)));
+  const unbenutzt = await withActor(actor, async (tx) => {
+    await tx.delete(schema.mailSettings).where(eq(schema.mailSettings.id, 1));
+    return dateienOhneVorlage(tx, null);
+  });
+  await removeFiles(unbenutzt);
 }

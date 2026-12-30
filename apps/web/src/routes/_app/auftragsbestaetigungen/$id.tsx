@@ -10,6 +10,7 @@ import { TeilenKnopf } from "../../../components/Teilen.tsx";
 import { ARCHIVANGEBOT_REFERENZ } from "../../../lib/auftraege.ts";
 import { formatDate } from "../../../lib/format.ts";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
+import { BelegMailCard } from "../../../openbuch/mail/BelegMailCard.tsx";
 import { getOrderConfirmationDetail } from "../../../server/functions/order-confirmations.ts";
 import auswertungenStyles from "../../../styles/auswertungen.css?url";
 
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/_app/auftragsbestaetigungen/$id")({
 });
 
 function OrderConfirmationPage() {
-  const { confirmation, deliveryNotes, lines, invoices, blocked } = Route.useLoaderData();
+  const { confirmation, deliveryNotes, lines, invoices, blocked, mails } = Route.useLoaderData();
   const schreiben = useBereichAktiv("rechnungserstellung");
   // Ausgeblendete Lieferscheine (Einstellungen › Bereiche) nehmen den Knopf mit; vorhandene bleiben sichtbar
   const lieferscheine = useBereichAktiv("/lieferscheine");
@@ -86,6 +87,7 @@ function OrderConfirmationPage() {
             <DeliveryStateCard lines={lines} />
           </>
         )}
+        <BelegMailCard art="bestaetigung" id={confirmation.id} mails={mails} />
         <KundenlinkCard kind="auftragsbestaetigung" id={confirmation.id} />
         <ConfirmationInvoicesCard confirmationId={confirmation.id} lines={lines} invoices={invoices} canCreate={schreiben} blocked={blocked} />
       </div>

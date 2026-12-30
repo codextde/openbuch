@@ -49,5 +49,7 @@ export function mailChoices(
     name: c.name,
     subject: fillTemplate(c.subject, values),
     body: fillTemplate(c.body, values),
+    /** Vorlage und Werte, für „Als Vorlage übernehmen“ */
+    aus: { kind, language, subject: c.subject, body: c.body, werte: values },
   }));
 }

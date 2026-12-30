@@ -661,6 +661,62 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_mail_content_files",
+        "name": "openbuch_mail_content_files_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mail_content_files_append_only BEFORE DELETE OR UPDATE ON public.openbuch_mail_content_files FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_mail_content_files",
+        "name": "openbuch_mail_content_files_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mail_content_files_audit AFTER INSERT ON public.openbuch_mail_content_files FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_mail_content_files",
+        "name": "openbuch_mail_content_files_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mail_content_files_no_truncate BEFORE TRUNCATE ON public.openbuch_mail_content_files FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_mail_contents",
+        "name": "openbuch_mail_contents_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mail_contents_append_only BEFORE DELETE OR UPDATE ON public.openbuch_mail_contents FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_mail_contents",
+        "name": "openbuch_mail_contents_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mail_contents_audit AFTER INSERT ON public.openbuch_mail_contents FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_mail_contents",
+        "name": "openbuch_mail_contents_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mail_contents_no_truncate BEFORE TRUNCATE ON public.openbuch_mail_contents FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_mail_files",
+        "name": "openbuch_mail_files_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mail_files_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_mail_files FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_mail_files",
+        "name": "openbuch_mail_files_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mail_files_no_truncate BEFORE TRUNCATE ON public.openbuch_mail_files FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_mitarbeiter",
         "name": "openbuch_mitarbeiter_audit",
         "enabled": "O",
@@ -978,8 +1034,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "f112f04fb081249be73622a6cfbff31a03379297476d8531549d9f797c678c67",
-        "definitionHash": "70d86b3e5fbe10eedff23d01c9ecb20e004d7bebe4bd8740faa93ea21715c775"
+        "sourceHash": "aaf88f85c0d19818ead14a7ca91d0a03c66d9b724aff356a39f77bedc551b172",
+        "definitionHash": "dde732a5ccaf56422dfb8e8aeee241c14bc9e1d1a0998900b3acf2dab271ae22"
       },
       {
         "name": "public.haben_check_payslip()",

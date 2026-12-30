@@ -311,7 +311,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnungen und Mahnungen per E-Mail (Postgres
       ],
     });
     const draft = await invoiceMail.invoiceMailDraft(invoiceId);
-    expect(draft.templates).toEqual([
+    expect(draft.templates).toMatchObject([
       { id: null, name: "Standard", subject: draft.subject, body: draft.body },
       { id: "w", name: "Wartung", subject: `Wartung ${draft.subject.match(/\d{4}-\d{3}/)![0]}`, body: "Die Wartung für Nordwerk Software GmbH ist erledigt." },
     ]);

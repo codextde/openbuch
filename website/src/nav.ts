@@ -223,6 +223,7 @@ export const nav: Nav = [
           ["rechnungen-entwurf", "Entwurf und Vorschau"],
           ["rechnungen-festschreiben", "Festschreiben"],
           ["rechnungen-versenden", "Versenden und Anhänge"],
+          ["versand-dateien", "Dateien und Vorlagen"],
           ["rechnungen-liste", "Liste und Status"],
           ["rechnungen-korrigieren", "Stornieren und korrigieren"],
           ["rechnungen-ohne-rechnung", "Einnahme ohne Rechnung"],

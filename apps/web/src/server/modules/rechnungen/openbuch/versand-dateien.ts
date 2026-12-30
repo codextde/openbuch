@@ -1,0 +1,117 @@
+import type { MailLanguage, MailTemplateKind } from "@haben/core";
+import { inArray } from "drizzle-orm";
+import { z } from "zod";
+import { db, schema } from "../../../db/index.ts";
+import { type GewaehlteDatei, mailFiles } from "../../../db/openbuch/mail.ts";
+import { MAX_DOCUMENT_SIZE } from "../../../grenzen.ts";
+import { seitenSchlange } from "../../../seiten-schlange.ts";
+import { loadFile, sniff } from "../../../storage.ts";
+import { dateienFuerArt, ladeMailDateien, MailError, MAX_VERSANDDATEIEN } from "../../mail/index.ts";
+import { heutigeKontaktId, listContactFiles, loadContactFile } from "../../stammdaten/index.ts";
+
+/*
+ * Dateien, die mit einer E-Mail zum Beleg mitgehen: Anhänge der Vorlage, im Formular hochgeladene und Unterlagen des Kunden. Sie
+ * hängen an der E-Mail, nicht am Beleg; bei Angebot und Lieferschein kommen sie auf Wunsch hinter das PDF.
+ */
+
+export const dateiwahlFelder = {
+  /** Genau diese Dateien; ohne Angabe die der Vorlage, etwa beim automatischen Versand */
+  dateien: z
+    .array(z.object({ art: z.enum(["datei", "unterlage"]), id: z.uuid() }))
+    .max(MAX_VERSANDDATEIEN, `Höchstens ${MAX_VERSANDDATEIEN} Dateien je E-Mail`)
+    .optional(),
+  /** Alle Anhänge hinter das PDF des Belegs setzen statt als eigene Dateien */
+  anPdf: z.boolean().default(false),
+};
+const dateiwahlSchema = z.object(dateiwahlFelder);
+export type Dateiwahl = z.input<typeof dateiwahlSchema>;
+
+export interface Versandbeleg {
+  kind: MailTemplateKind;
+  language: MailLanguage;
+  contactId: string | null;
+}
+
+type Anhang = { filename: string; content: Buffer | string; contentType: string };
+
+/** Zusammen nicht mehr als eine Datei allein: Größere E-Mails nehmen viele Postfächer nicht an */
+const HOECHSTENS = MAX_DOCUMENT_SIZE;
+const ERLAUBT = /\.(pdf|jpe?g|png)$/i;
+const anhaengen = seitenSchlange(4, 60_000, (meldung) => new MailError(meldung));
+
+/** Fürs Formular: Anhänge der Vorlagen dieser Art und die Unterlagen des Kunden, die sich verschicken lassen */
+export async function dateienZurWahl({ kind, language, contactId }: Versandbeleg, mitUnterlagen: boolean) {
+  const kunde = mitUnterlagen ? await heutigeKontaktId(contactId) : null;
+  const [vorlagen, unterlagen] = await Promise.all([dateienFuerArt(kind, language), kunde ? listContactFiles(kunde) : []]);
+  return {
+    vorlagen: vorlagen.map(({ id, templateId, filename, size }) => ({ id, templateId, filename, size })),
+    unterlagen: unterlagen.filter((u) => ERLAUBT.test(u.filename)).map(({ id, label, filename, size }) => ({ id, label, filename, size })),
+  };
+}
+
+export type DateienZurWahl = Awaited<ReturnType<typeof dateienZurWahl>>;
+
+/** Namen und Größen gewählter Dateien; was es nicht mehr gibt, fehlt */
+export async function ladeNamen(gewaehlt: readonly GewaehlteDatei[]) {
+  const m = mailFiles;
+  const u = schema.contactFiles;
+  const ids = gewaehlt.map((d) => d.id);
+  if (ids.length === 0) return [];
+  const zeilen = [
+    ...(await db.select({ id: m.id, filename: m.filename, size: m.size }).from(m).where(inArray(m.id, ids))),
+    ...(await db.select({ id: u.id, filename: u.filename, size: u.size }).from(u).where(inArray(u.id, ids))),
+  ];
+  return gewaehlt.flatMap(({ art, id }) => zeilen.filter((z) => z.id === id).map((z) => ({ art, ...z })));
+}
+
+async function unterlage(id: string, erlaubt: ReadonlySet<string>): Promise<Anhang> {
+  const datei = erlaubt.has(id) ? await loadContactFile(id) : null;
+  if (!datei) throw new MailError("Eine gewählte Unterlage gehört nicht zu diesem Kunden oder ist gelöscht. Lade die Seite neu.");
+  return { filename: datei.filename, content: Buffer.from(datei.bytes), contentType: datei.mimeType };
+}
+
+/** Prüft und lädt die gewählten Dateien in ihrer Reihenfolge; ohne Wahl die Anhänge, die mit jeder E-Mail der Art mitgehen */
+export async function ladeDateien(beleg: Versandbeleg, wahl: Dateiwahl, templateId: string | null = null): Promise<Anhang[]> {
+  const gewaehlt =
+    wahl.dateien ??
+    (await dateienFuerArt(beleg.kind, beleg.language))
+      .filter((d) => d.templateId === null || d.templateId === templateId)
+      .map(({ id }) => ({ art: "datei" as const, id }));
+  const eindeutig = [...new Map(gewaehlt.map((d) => [d.id, d])).values()];
+  const kunde = eindeutig.some((d) => d.art === "unterlage") ? await heutigeKontaktId(beleg.contactId) : null;
+  const eigene = new Set(kunde ? (await listContactFiles(kunde)).map((u) => u.id) : []);
+  const gespeichert = await ladeMailDateien(eindeutig.filter((d) => d.art === "datei").map((d) => d.id));
+  const anhaenge: Anhang[] = [];
+  for (const { art, id } of eindeutig) {
+    const datei = gespeichert.find((d) => d.id === id);
+    if (art === "datei" && datei) anhaenge.push({ filename: datei.filename, content: await loadFile(datei.sha256), contentType: datei.mimeType });
+    else anhaenge.push(await unterlage(id, eigene));
+  }
+  if (anhaenge.reduce((summe, a) => summe + a.content.length, 0) > HOECHSTENS) {
+    throw new MailError("Die Dateien sind zusammen größer als 20 MB. Nimm eine heraus oder schick sie in einer zweiten E-Mail.");
+  }
+  return anhaenge;
+}
+
+/** Nur hier dürfen weitere Seiten an das PDF: Rechnungen sind als E-Rechnung versiegelt, Mahnungen stehen für sich */
+const AN_PDF: ReadonlySet<MailTemplateKind> = new Set(["angebot", "nachfassen", "lieferschein"]);
+export const anPdfMoeglich = (kind: MailTemplateKind) => AN_PDF.has(kind);
+
+const quelle = ({ content }: Anhang) => {
+  const bytes = Buffer.from(content);
+  return { art: sniff(bytes)?.kind === "pdf" ? ("pdf" as const) : ("bild" as const), bytes: bytes.toString("base64") };
+};
+
+/**
+ * Alle Anhänge der E-Mail: die des Belegs, dahinter die gewählten Dateien. Mit `anPdf` stehen alle weiteren hinter den Seiten des
+ * ersten PDFs; das gespeicherte Dokument bleibt, wie es ist.
+ */
+export async function mitDateien(beleg: Versandbeleg, wahl: Dateiwahl, eigene: Anhang[]): Promise<Anhang[]> {
+  if (wahl.anPdf && !anPdfMoeglich(beleg.kind))
+    throw new MailError("Nur an Angebote und Lieferscheine lassen sich Dateien anhängen, die im selben PDF stehen.");
+  const alle = [...eigene, ...(await ladeDateien(beleg, wahl))];
+  const [haupt, ...weitere] = alle;
+  if (!wahl.anPdf || !haupt || weitere.length === 0) return alle;
+  const content = Buffer.from(await anhaengen({ aktion: "anhaengen", haupt: quelle(haupt), quellen: weitere.map(quelle) }));
+  return [{ ...haupt, content }];
+}

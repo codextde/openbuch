@@ -348,4 +348,8 @@ export {
   withdrawDunning,
 } from "./openbuch/mahnung-zuruecknehmen.ts";
 export { runDueMahnlauf } from "./openbuch/mahnlauf.ts";
+export { belegMailDraft, sendBelegMail } from "./openbuch/beleg-mail.ts";
+export { mailsForBeleg } from "./openbuch/mail-verlauf.ts";
+export { mailVorschau, mailVorschauSchema } from "./openbuch/mail-vorschau.ts";
+export { type VersandDateien, versandDateienFuer } from "./openbuch/versand-angebot.ts";
 export { einnahmeErfassen, type EinnahmeInput, einnahmeSchema, minderbareEinnahmen } from "./openbuch/einnahme.ts";

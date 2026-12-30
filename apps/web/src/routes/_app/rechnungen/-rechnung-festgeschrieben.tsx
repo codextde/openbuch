@@ -138,7 +138,7 @@ export function FinalInvoice({ data }: { data: Detail }) {
   );
 }
 
-const MAIL_TITEL: Partial<Record<Detail["mails"][number]["kind"], string>> = { mahnung: "Mahnung", ruecknahme: "Rücknahme der Mahnung" };
+const MAIL_TITEL: Partial<Record<Detail["mails"][number]["kind"], string>> = { mahnung: "Mahnung", ruecknahme: "Rücknahme der Mahnung", entwurf: "Entwurf" };
 
 /** Versand der Rechnung per E-Mail und das Protokoll dazu; „Rechnung senden“ ist die Hauptaktion, solange das der nächste Schritt ist */
 function MailKarte({

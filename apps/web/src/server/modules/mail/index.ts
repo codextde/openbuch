@@ -34,7 +34,20 @@ export {
   signaturText,
   SMTP_PRESETS,
 } from "./mail.ts";
-export { mailPreferencesSchema, saveMailPreferences, storedGraph } from "./settings.ts";
+export {
+  addMailFile,
+  dateienFuerArt,
+  ladeMailDateien,
+  loadMailFile,
+  MAX_VERSANDDATEIEN,
+  removeVorlagenDatei,
+  type Vorlagenbezug,
+  vorlagenDateien,
+  type Vorlagendatei,
+} from "./openbuch/dateien.ts";
+export { alsVorlageSchema } from "./openbuch/als-vorlage.ts";
+export { gesendeteMail, loadGesendeteDatei } from "./openbuch/inhalt.ts";
+export { mailPreferencesSchema, saveMailPreferences, storedGraph, vorlageUebernehmen } from "./settings.ts";
 export { copyAddress, loadReminderSettings, systemRecipient } from "./owner.ts";
 export { errorCause, logFailure } from "./error-cause.ts";
 export { graphSizeProblem, graphTokenProvider, type TokenProvider } from "./transport-graph.ts";

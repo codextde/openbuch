@@ -12,6 +12,7 @@ import { ablegen, CHECK_INSTANCE, zusammensetzen } from "./ablage.ts";
 import { ladeSignatur, mitSignatur } from "./signatur.ts";
 import { type MailBild, type Sender, type OutgoingMail, transportFor } from "./transport.ts";
 import { mayHaveArrived } from "./unresolved.ts";
+import { anhaengeAblegen, inhaltFesthalten } from "./openbuch/inhalt.ts";
 
 export { MailError, MailUnresolvedError } from "./errors.ts";
 export {
@@ -65,6 +66,10 @@ export interface Message {
   weitereMahnungen?: { invoiceId: string; dunningId: string }[];
   quoteId?: string;
   contactId?: string;
+  auftragsbestaetigungId?: string;
+  lieferscheinId?: string;
+  /** Entwurf einer Rechnung oder eines Angebots */
+  entwurfId?: string;
 }
 
 /** Name im Absender: der eingetragene, sonst der Firmenname, damit Kunden nicht „Haben“ als Absender sehen */
@@ -151,8 +156,9 @@ async function firmenname(): Promise<string> {
   return company?.name ?? "";
 }
 
-async function protokollieren(actor: string, message: Message, transport: Sender["transport"], { error, sentFolder, sentFolderError }: Versand) {
+async function protokollieren(actor: string, message: Message, transport: Sender["transport"], { error, unresolved, sentFolder, sentFolderError }: Versand) {
   await withActor(actor, async (tx) => {
+    const dateien = error === null || unresolved ? await anhaengeAblegen(tx, message) : [];
     if (error === null && message.kind === "rechnung" && message.invoiceId) await melden(tx, "rechnung.versendet", message.invoiceId);
     const zeile = {
       kind: message.kind,
@@ -172,7 +178,14 @@ async function protokollieren(actor: string, message: Message, transport: Sender
       contactId: message.contactId ?? null,
       attachments: (message.attachments ?? []).map((a) => a.filename),
     };
-    await tx.insert(schema.mailLog).values([zeile, ...(message.weitereMahnungen ?? []).map((mahnung) => ({ ...zeile, ...mahnung }))]);
+    const zeilen = [zeile, ...(message.weitereMahnungen ?? []).map((mahnung) => ({ ...zeile, ...mahnung }))];
+    const eingetragen = await tx.insert(schema.mailLog).values(zeilen).returning({ id: schema.mailLog.id });
+    await inhaltFesthalten(
+      tx,
+      eingetragen.map((z) => z.id),
+      message,
+      dateien,
+    );
   });
 }
 

@@ -175,6 +175,7 @@ import { Route as ApiUnterlageIdRouteImport } from './routes/api/unterlage/$id'
 import { Route as ApiUstidBestaetigungIdRouteImport } from './routes/api/ustid-bestaetigung/$id'
 import { Route as ApiUstvaIdRouteImport } from './routes/api/ustva/$id'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
+import { Route as ApiVersanddateiIdRouteImport } from './routes/api/versanddatei/$id'
 import { Route as ApiVorlagenanhangIdRouteImport } from './routes/api/vorlagenanhang/$id'
 import { Route as ApiZaehlprotokollIdRouteImport } from './routes/api/zaehlprotokoll/$id'
 import { Route as ApiZahlungsdienstleisterCallbackRouteImport } from './routes/api/zahlungsdienstleister/callback'
@@ -220,6 +221,7 @@ import { Route as ApiEingangZahlungProviderRouteImport } from './routes/api/eing
 import { Route as ApiEntwurfAngebotIdRouteImport } from './routes/api/entwurf/angebot.$id'
 import { Route as ApiEntwurfRechnungIdRouteImport } from './routes/api/entwurf/rechnung.$id'
 import { Route as ApiEntwurfStundennachweisIdRouteImport } from './routes/api/entwurf/stundennachweis.$id'
+import { Route as ApiGesendetIdPositionRouteImport } from './routes/api/gesendet/$id.$position'
 import { Route as ApiJahreserklaerungArbeitszimmerJahrRouteImport } from './routes/api/jahreserklaerung/arbeitszimmer.$jahr'
 import { Route as ApiKTokenAblehnenRouteImport } from './routes/api/k/$token.ablehnen'
 import { Route as ApiKTokenAnnehmenRouteImport } from './routes/api/k/$token.annehmen'
@@ -1087,6 +1089,11 @@ const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
   path: '/api/v1/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiVersanddateiIdRoute = ApiVersanddateiIdRouteImport.update({
+  id: '/api/versanddatei/$id',
+  path: '/api/versanddatei/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiVorlagenanhangIdRoute = ApiVorlagenanhangIdRouteImport.update({
   id: '/api/vorlagenanhang/$id',
   path: '/api/vorlagenanhang/$id',
@@ -1338,6 +1345,11 @@ const ApiEntwurfStundennachweisIdRoute =
     path: '/api/entwurf/stundennachweis/$id',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiGesendetIdPositionRoute = ApiGesendetIdPositionRouteImport.update({
+  id: '/api/gesendet/$id/$position',
+  path: '/api/gesendet/$id/$position',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiJahreserklaerungArbeitszimmerJahrRoute =
   ApiJahreserklaerungArbeitszimmerJahrRouteImport.update({
     id: '/api/jahreserklaerung/arbeitszimmer/$jahr',
@@ -1583,6 +1595,7 @@ export interface FileRoutesByFullPath {
   '/api/ustid-bestaetigung/$id': typeof ApiUstidBestaetigungIdRoute
   '/api/ustva/$id': typeof ApiUstvaIdRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/api/versanddatei/$id': typeof ApiVersanddateiIdRoute
   '/api/vorlagenanhang/$id': typeof ApiVorlagenanhangIdRoute
   '/api/zaehlprotokoll/$id': typeof ApiZaehlprotokollIdRoute
   '/api/zahlungsdienstleister/callback': typeof ApiZahlungsdienstleisterCallbackRoute
@@ -1641,6 +1654,7 @@ export interface FileRoutesByFullPath {
   '/api/entwurf/angebot/$id': typeof ApiEntwurfAngebotIdRoute
   '/api/entwurf/rechnung/$id': typeof ApiEntwurfRechnungIdRoute
   '/api/entwurf/stundennachweis/$id': typeof ApiEntwurfStundennachweisIdRoute
+  '/api/gesendet/$id/$position': typeof ApiGesendetIdPositionRoute
   '/api/jahreserklaerung/arbeitszimmer/$jahr': typeof ApiJahreserklaerungArbeitszimmerJahrRoute
   '/api/k/$token/ablehnen': typeof ApiKTokenAblehnenRoute
   '/api/k/$token/annehmen': typeof ApiKTokenAnnehmenRoute
@@ -1813,6 +1827,7 @@ export interface FileRoutesByTo {
   '/api/ustid-bestaetigung/$id': typeof ApiUstidBestaetigungIdRoute
   '/api/ustva/$id': typeof ApiUstvaIdRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/api/versanddatei/$id': typeof ApiVersanddateiIdRoute
   '/api/vorlagenanhang/$id': typeof ApiVorlagenanhangIdRoute
   '/api/zaehlprotokoll/$id': typeof ApiZaehlprotokollIdRoute
   '/api/zahlungsdienstleister/callback': typeof ApiZahlungsdienstleisterCallbackRoute
@@ -1871,6 +1886,7 @@ export interface FileRoutesByTo {
   '/api/entwurf/angebot/$id': typeof ApiEntwurfAngebotIdRoute
   '/api/entwurf/rechnung/$id': typeof ApiEntwurfRechnungIdRoute
   '/api/entwurf/stundennachweis/$id': typeof ApiEntwurfStundennachweisIdRoute
+  '/api/gesendet/$id/$position': typeof ApiGesendetIdPositionRoute
   '/api/jahreserklaerung/arbeitszimmer/$jahr': typeof ApiJahreserklaerungArbeitszimmerJahrRoute
   '/api/k/$token/ablehnen': typeof ApiKTokenAblehnenRoute
   '/api/k/$token/annehmen': typeof ApiKTokenAnnehmenRoute
@@ -2045,6 +2061,7 @@ export interface FileRoutesById {
   '/api/ustid-bestaetigung/$id': typeof ApiUstidBestaetigungIdRoute
   '/api/ustva/$id': typeof ApiUstvaIdRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/api/versanddatei/$id': typeof ApiVersanddateiIdRoute
   '/api/vorlagenanhang/$id': typeof ApiVorlagenanhangIdRoute
   '/api/zaehlprotokoll/$id': typeof ApiZaehlprotokollIdRoute
   '/api/zahlungsdienstleister/callback': typeof ApiZahlungsdienstleisterCallbackRoute
@@ -2103,6 +2120,7 @@ export interface FileRoutesById {
   '/api/entwurf/angebot/$id': typeof ApiEntwurfAngebotIdRoute
   '/api/entwurf/rechnung/$id': typeof ApiEntwurfRechnungIdRoute
   '/api/entwurf/stundennachweis/$id': typeof ApiEntwurfStundennachweisIdRoute
+  '/api/gesendet/$id/$position': typeof ApiGesendetIdPositionRoute
   '/api/jahreserklaerung/arbeitszimmer/$jahr': typeof ApiJahreserklaerungArbeitszimmerJahrRoute
   '/api/k/$token/ablehnen': typeof ApiKTokenAblehnenRoute
   '/api/k/$token/annehmen': typeof ApiKTokenAnnehmenRoute
@@ -2277,6 +2295,7 @@ export interface FileRouteTypes {
     | '/api/ustid-bestaetigung/$id'
     | '/api/ustva/$id'
     | '/api/v1/$'
+    | '/api/versanddatei/$id'
     | '/api/vorlagenanhang/$id'
     | '/api/zaehlprotokoll/$id'
     | '/api/zahlungsdienstleister/callback'
@@ -2335,6 +2354,7 @@ export interface FileRouteTypes {
     | '/api/entwurf/angebot/$id'
     | '/api/entwurf/rechnung/$id'
     | '/api/entwurf/stundennachweis/$id'
+    | '/api/gesendet/$id/$position'
     | '/api/jahreserklaerung/arbeitszimmer/$jahr'
     | '/api/k/$token/ablehnen'
     | '/api/k/$token/annehmen'
@@ -2507,6 +2527,7 @@ export interface FileRouteTypes {
     | '/api/ustid-bestaetigung/$id'
     | '/api/ustva/$id'
     | '/api/v1/$'
+    | '/api/versanddatei/$id'
     | '/api/vorlagenanhang/$id'
     | '/api/zaehlprotokoll/$id'
     | '/api/zahlungsdienstleister/callback'
@@ -2565,6 +2586,7 @@ export interface FileRouteTypes {
     | '/api/entwurf/angebot/$id'
     | '/api/entwurf/rechnung/$id'
     | '/api/entwurf/stundennachweis/$id'
+    | '/api/gesendet/$id/$position'
     | '/api/jahreserklaerung/arbeitszimmer/$jahr'
     | '/api/k/$token/ablehnen'
     | '/api/k/$token/annehmen'
@@ -2738,6 +2760,7 @@ export interface FileRouteTypes {
     | '/api/ustid-bestaetigung/$id'
     | '/api/ustva/$id'
     | '/api/v1/$'
+    | '/api/versanddatei/$id'
     | '/api/vorlagenanhang/$id'
     | '/api/zaehlprotokoll/$id'
     | '/api/zahlungsdienstleister/callback'
@@ -2796,6 +2819,7 @@ export interface FileRouteTypes {
     | '/api/entwurf/angebot/$id'
     | '/api/entwurf/rechnung/$id'
     | '/api/entwurf/stundennachweis/$id'
+    | '/api/gesendet/$id/$position'
     | '/api/jahreserklaerung/arbeitszimmer/$jahr'
     | '/api/k/$token/ablehnen'
     | '/api/k/$token/annehmen'
@@ -2905,6 +2929,7 @@ export interface RootRouteChildren {
   ApiUstidBestaetigungIdRoute: typeof ApiUstidBestaetigungIdRoute
   ApiUstvaIdRoute: typeof ApiUstvaIdRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
+  ApiVersanddateiIdRoute: typeof ApiVersanddateiIdRoute
   ApiVorlagenanhangIdRoute: typeof ApiVorlagenanhangIdRoute
   ApiZaehlprotokollIdRoute: typeof ApiZaehlprotokollIdRoute
   ApiZahlungsdienstleisterCallbackRoute: typeof ApiZahlungsdienstleisterCallbackRoute
@@ -2924,6 +2949,7 @@ export interface RootRouteChildren {
   ApiEntwurfAngebotIdRoute: typeof ApiEntwurfAngebotIdRoute
   ApiEntwurfRechnungIdRoute: typeof ApiEntwurfRechnungIdRoute
   ApiEntwurfStundennachweisIdRoute: typeof ApiEntwurfStundennachweisIdRoute
+  ApiGesendetIdPositionRoute: typeof ApiGesendetIdPositionRoute
   ApiJahreserklaerungArbeitszimmerJahrRoute: typeof ApiJahreserklaerungArbeitszimmerJahrRoute
   ApiKTokenAblehnenRoute: typeof ApiKTokenAblehnenRoute
   ApiKTokenAnnehmenRoute: typeof ApiKTokenAnnehmenRoute
@@ -4108,6 +4134,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/versanddatei/$id': {
+      id: '/api/versanddatei/$id'
+      path: '/api/versanddatei/$id'
+      fullPath: '/api/versanddatei/$id'
+      preLoaderRoute: typeof ApiVersanddateiIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/vorlagenanhang/$id': {
       id: '/api/vorlagenanhang/$id'
       path: '/api/vorlagenanhang/$id'
@@ -4421,6 +4454,13 @@ declare module '@tanstack/react-router' {
       path: '/api/entwurf/stundennachweis/$id'
       fullPath: '/api/entwurf/stundennachweis/$id'
       preLoaderRoute: typeof ApiEntwurfStundennachweisIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/gesendet/$id/$position': {
+      id: '/api/gesendet/$id/$position'
+      path: '/api/gesendet/$id/$position'
+      fullPath: '/api/gesendet/$id/$position'
+      preLoaderRoute: typeof ApiGesendetIdPositionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/jahreserklaerung/arbeitszimmer/$jahr': {
@@ -4878,6 +4918,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiUstidBestaetigungIdRoute: ApiUstidBestaetigungIdRoute,
   ApiUstvaIdRoute: ApiUstvaIdRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,
+  ApiVersanddateiIdRoute: ApiVersanddateiIdRoute,
   ApiVorlagenanhangIdRoute: ApiVorlagenanhangIdRoute,
   ApiZaehlprotokollIdRoute: ApiZaehlprotokollIdRoute,
   ApiZahlungsdienstleisterCallbackRoute: ApiZahlungsdienstleisterCallbackRoute,
@@ -4899,6 +4940,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiEntwurfAngebotIdRoute: ApiEntwurfAngebotIdRoute,
   ApiEntwurfRechnungIdRoute: ApiEntwurfRechnungIdRoute,
   ApiEntwurfStundennachweisIdRoute: ApiEntwurfStundennachweisIdRoute,
+  ApiGesendetIdPositionRoute: ApiGesendetIdPositionRoute,
   ApiJahreserklaerungArbeitszimmerJahrRoute:
     ApiJahreserklaerungArbeitszimmerJahrRoute,
   ApiKTokenAblehnenRoute: ApiKTokenAblehnenRoute,

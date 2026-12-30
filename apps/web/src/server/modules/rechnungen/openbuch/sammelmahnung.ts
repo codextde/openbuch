@@ -11,9 +11,10 @@ import { dunningFilename } from "../dunning.ts";
 import { schonGesendet, sendUnlessSent } from "../external-dunning.ts";
 import type { Versand } from "../external-finalize.ts";
 import { loadDunning, pflichtangaben } from "../invoice-mail.ts";
-import { kundenNamen } from "../beleg-platzhalter.ts";
 import { belegVersand, mailChoices } from "../mail-vorlagen.ts";
 import { invoiceValues } from "../mail-werte.ts";
+import { mailNamen } from "./mail-namen.ts";
+import { mitDateien } from "./versand-dateien.ts";
 
 /*
  * Mehrere Mahnungen an denselben Kunden in einer E-Mail: ein Text nach der Vorlage „Mehrere Mahnungen in einer E-Mail“, je Rechnung ein
@@ -41,13 +42,14 @@ async function sendeMail(actor: string, mahnungen: readonly Geladen[], to: strin
   const [erste, ...weitere] = mahnungen as [Geladen, ...Geladen[]];
   const versand = await belegVersand(erste.invoice);
   const { company, marke, signatur } = versand;
-  const attachments = await Promise.all(
+  const briefe = await Promise.all(
     mahnungen.map(({ dunning, invoice }) => generatedPdfAttachment(dunningFilename(dunning.level as DunningLevel, invoice.number, company.name), dunning)),
   );
+  const attachments = await mitDateien({ kind: "sammelmahnung", language: "de", contactId: erste.invoice.contactId }, {}, briefe);
   const beleg = ({ dunning }: Geladen) => ({ kind: "mahnung" as const, id: dunning.id });
   const result = await mitKundenlinks(actor, mahnungen.map(beleg), to, (urls) => {
     const werte = {
-      ...kundenNamen(erste.invoice.buyer),
+      ...mailNamen(erste.invoice.buyer, "de"),
       anzahl: String(mahnungen.length),
       rechnungen: mahnungen.map((m) => zeile(m, urls.get(m.dunning.id))).join("\n"),
       betrag: formatEuro(mahnungen.reduce((summe, { dunning }) => summe + dunning.total, 0)),

@@ -9,12 +9,15 @@ import { getAuthState } from "../server/functions/setup.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import type { ScheduledMail, SeenMail } from "../server/modules/rechnungen/index.ts";
+import { AlsVorlage } from "../openbuch/mail/AlsVorlage.tsx";
+import { useVersandDateien, VersandDateienFelder } from "../openbuch/mail/VersandDateien.tsx";
 import { AttachmentNames } from "./AttachmentNames.tsx";
 import { Field } from "./Field.tsx";
 import { type SendTime, SendTimeFields, seenAfterSend, seenInForm, seenMail } from "./ScheduledMail.tsx";
 import { EmpfaengerFeld } from "./SendMailEmpfaenger.tsx";
 import { FormUnavailable } from "./SendMailUnavailable.tsx";
 import { ZusatzAnhaenge, uploadPendingAttachments } from "./SendMailAttachments.tsx";
+import { SignaturVorschau } from "./SendMailSignatur.tsx";
 import { TemplateChoice } from "./SendMailTemplate.tsx";
 
 /** Was sich per E-Mail senden lässt; „nachfassen“ ist das Angebot mit eigener Vorlage (#4052), „uebersicht“ sind die offenen Rechnungen eines Kunden, „ratenzahlung“ die Vereinbarung über Raten (#4065) */
@@ -47,6 +50,7 @@ function useMailFormState(kind: MailKind, id: string) {
   const [attachmentIds, setAttachmentIds] = useState<string[]>([]);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const dateien = useVersandDateien(kind, id);
 
   const loadedKey = useRef<string | null>(null);
 
@@ -119,13 +123,14 @@ function useMailFormState(kind: MailKind, id: string) {
     pendingFiles,
     setPendingFiles,
     prepareAttachmentIds,
+    dateien,
   };
 }
 
 /** Mahnung und Ratenzahlung haben keine Anhänge zur Auswahl; die Übersicht nennt den angezeigten Stand, damit nur geht, was man gesehen hat */
 function versandDaten(kind: MailKind, id: string, state: ReturnType<typeof useMailFormState>, attachmentIds: string[], seen: SeenMail) {
   const { to, subject, body, copyToMe, ansprechpartnerCopy, draft } = state;
-  const mail = { to, subject, body, copyToMe, ansprechpartnerCopy };
+  const mail = { to, subject, body, copyToMe, ansprechpartnerCopy, ...state.dateien.wahl() };
   if (kind === "mahnung" || kind === "ratenzahlung" || kind === "ruecknahme") return { kind, id, mail };
   if (kind === "uebersicht") return { kind, id, mail: { ...mail, attachmentIds, stand: draft && "stand" in draft ? draft.stand : "" } };
   return { kind, id, mail: { ...mail, attachmentIds }, seen };
@@ -198,11 +203,16 @@ export function useMailSubmit(kind: MailKind, id: string, state: ReturnType<type
   return { form, fehler, busy, error: submitError ?? state.loadError, onSubmit };
 }
 
+const BELEGNAME = {
+  ...{ mahnung: "Mahnung", angebot: "Angebot", uebersicht: "Offene Rechnungen", ratenzahlung: "Ratenzahlung" },
+  ...{ bestaetigung: "Auftragsbestätigung", lieferschein: "Lieferschein", rechnungsentwurf: "Entwurf", angebotsentwurf: "Entwurf" },
+};
+
 /** Name des Formulars für Screenreader */
 function formName(kind: MailKind, art?: Belegart): string {
   if (kind === "nachfassen") return "Zum Angebot nachfassen";
   if (kind === "ruecknahme") return "Kunden über die Rücknahme informieren";
-  return `${{ rechnung: belegartWorte(art).wort, mahnung: "Mahnung", angebot: "Angebot", uebersicht: "Offene Rechnungen", ratenzahlung: "Ratenzahlung" }[kind]} per E-Mail senden`;
+  return `${kind === "rechnung" ? belegartWorte(art).wort : BELEGNAME[kind]} per E-Mail senden`;
 }
 
 /**
@@ -252,13 +262,21 @@ export function SendMailForm({
         fokus={fokus}
         error={fehler("to")}
       />
-      <TemplateChoice choices={state.draft.templates} subject={state.subject} body={state.body} setSubject={state.setSubject} setBody={state.setBody} />
+      <TemplateChoice
+        choices={state.draft.templates}
+        subject={state.subject}
+        body={state.body}
+        setSubject={state.setSubject}
+        setBody={state.setBody}
+        onChosen={state.dateien.vorlageGewaehlt}
+      />
       <Field label="Betreff" error={fehler("subject")}>
         {(control) => <input {...control} value={state.subject} onChange={(e) => state.setSubject(e.target.value)} required />}
       </Field>
       <Field label="Text" error={fehler("body")}>
         {(control) => <textarea {...control} value={state.body} onChange={(e) => state.setBody(e.target.value)} rows={8} required />}
       </Field>
+      <AlsVorlage choices={state.draft.templates} gewaehlt={state.dateien.vorlage} subject={state.subject} body={state.body} />
       <SignaturVorschau text={state.draft.signature} teile={state.draft.signaturTeile} />
       <AttachmentNames names={state.draft.attachments} />
       <ZusatzAnhaenge
@@ -280,6 +298,7 @@ export function SendMailForm({
         busy={busy}
         planned={state.sendTime !== null}
       />
+      <VersandDateienFelder state={state.dateien} busy={busy} />
       <KopieWahl
         ansprechpartnerEmail={"ansprechpartnerEmail" in state.draft ? state.draft.ansprechpartnerEmail : ""}
         ansprechpartnerCopy={state.ansprechpartnerCopy}
@@ -368,21 +387,5 @@ export function KopieWahl({
         </label>
       )}
     </>
-  );
-}
-
-/** Was Haben beim Senden unter den Text setzt: Signatur (#4021) und Pflichtangaben */
-function SignaturVorschau({ text, teile: { eigene, logo, pflichtangaben } }: { text: string; teile: Draft["signaturTeile"] }) {
-  const signatur = eigene ? `die Signatur${logo ? " mit Logo" : ""}` : logo ? "das Logo" : "";
-  const teile = [signatur, pflichtangaben ? "die Pflichtangaben der Firma" : ""].filter(Boolean).join(" und ");
-  if (!teile) return null;
-  return (
-    <div className="small muted" style={{ overflowWrap: "anywhere" }}>
-      <p style={{ margin: 0 }}>
-        Darunter hängt Haben {teile} an{text ? ":" : "."}
-      </p>
-      {/* Das Trennzeichen steht nur im Textteil der Mail */}
-      {text && <p style={{ margin: "4px 0 0", whiteSpace: "pre-line" }}>{text.replace(/^-- \n/, "")}</p>}
-    </div>
   );
 }

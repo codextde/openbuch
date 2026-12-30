@@ -11,6 +11,8 @@ import { blindCopy, loadDunning, type OutgoingMail, outgoingMailSchema, pflichta
 import { ansprechpartnerEmailOf, empfaengerMitQuelle } from "../mail-empfaenger.ts";
 import { belegVersand, mailChoices, markenAbsender } from "../mail-vorlagen.ts";
 import { invoiceValues } from "../mail-werte.ts";
+import { mailNamen } from "./mail-namen.ts";
+import { mitDateien } from "./versand-dateien.ts";
 
 /*
  * „Mahnung zurücknehmen“: Das Schreiben bleibt unverändert stehen, wie es hinausging, und trägt den Vermerk mit Grund. Es zählt für
@@ -47,9 +49,9 @@ async function laden(id: string) {
 export async function ruecknahmeMailDraft(id: string, senderName = "") {
   const { dunning, invoice } = await laden(id);
   const versand = await belegVersand(invoice);
-  const { art, nummer, datum, kunde, kundennummer, ansprechpartner } = invoiceValues(invoice, 0, "", "de");
+  const { art, nummer, datum } = invoiceValues(invoice, 0, "", "de");
   const werte = {
-    ...{ art, nummer, datum, kunde, kundennummer, ansprechpartner },
+    ...{ art, nummer, datum, ...mailNamen(invoice.buyer, "de") },
     stufe: DUNNING_LEVELS[dunning.level as DunningLevel].label,
     mahndatum: datumDeutsch(dunning.date),
   };
@@ -84,6 +86,7 @@ export async function sendRuecknahmeMail(actor: string, id: string, input: Outgo
     ...(marke ? { absender: marke } : {}),
     subject: mail.subject,
     ...mitSignatur(mail.body, signatur, pflichtangaben(company)),
+    attachments: await mitDateien({ ...invoice, kind: "ruecknahme", language: "de" }, mail, []),
     invoiceId: invoice.id,
     dunningId: id,
   });

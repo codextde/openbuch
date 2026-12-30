@@ -5,6 +5,7 @@ import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { focusOpenMail, isOpen, OPEN_MAIL_ID, ScheduledMailEntry } from "../../../components/ScheduledMail.tsx";
 import { SendMailForm } from "../../../components/SendMail.tsx";
 import { OutcomeStatus } from "../../../components/Status.tsx";
+import { GesendeteMailAnsehen } from "../../../openbuch/mail/GesendeteMail.tsx";
 import { formatDateTime } from "../../../lib/format.ts";
 import type { Notice } from "../../../lib/use-action.ts";
 import type { Detail } from "./-finales-angebot.tsx";
@@ -28,9 +29,18 @@ function MailLog({ mails }: Pick<Detail, "mails">) {
           {!m.ok && ` · ${m.error}`}
         </span>
         <AttachmentNames names={m.attachments} />
+        {m.inhalt && <GesendeteMailAnsehen id={m.id} subject={m.subject} />}
       </div>
       <OutcomeStatus ok={m.ok}>
-        {m.ok ? (m.kind === "nachfassen" ? "Nachgefasst" : m.kind === "kundenportal" ? "Automatisch gesendet" : "Gesendet") : "Fehlgeschlagen"}
+        {m.ok
+          ? m.kind === "nachfassen"
+            ? "Nachgefasst"
+            : m.kind === "entwurf"
+              ? "Entwurf gesendet"
+              : m.kind === "kundenportal"
+                ? "Automatisch gesendet"
+                : "Gesendet"
+          : "Fehlgeschlagen"}
       </OutcomeStatus>
     </div>
   ));
