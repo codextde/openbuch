@@ -128,3 +128,17 @@ export {
   elstamVorgangSchema,
 } from "./elstam.ts";
 export { type AusgleichPerson, ausgleichSchema, ausgleichUebersicht, saveAusgleich } from "./jahresausgleich.ts";
+export {
+  aenderungenSchema,
+  bezuegeDesMonats,
+  korrekturSchema,
+  korrekturVorschau,
+  type KorrekturVorschau,
+  korrigieren,
+  mehrereKorrigieren,
+  mehrereSchema,
+  wegAendern,
+  wegSchema,
+} from "./korrektur.ts";
+export type { KorrekturFolge } from "./korrektur-folgen.ts";
+export { belassen, belassenSchema, korrekturen, type KorrekturZeile, neuZuRechnen, type NeuZuRechnen } from "./korrektur-liste.ts";

@@ -143,7 +143,7 @@ export const istLohnartKey = (key: string): key is LohnartKey => Object.hasOwn(L
 export const istZuschlag = (key: string | undefined): boolean => key !== undefined && istLohnartKey(key) && (LOHNARTEN[key] as Lohnart).zuschlag === true;
 
 /** Vom Rechenkern selbst gebildet, nicht eintragbar */
-export const VERRECHNUNG = { vorschuss: "verrechnung", ueberzahlung: "ueberzahlung" } as const;
+export const VERRECHNUNG = { vorschuss: "verrechnung", ueberzahlung: "ueberzahlung", korrektur: "korrektur" } as const;
 
 /** Ein Posten der Abrechnung neben dem Grundlohn */
 export interface Lohnposten extends Behandlung {

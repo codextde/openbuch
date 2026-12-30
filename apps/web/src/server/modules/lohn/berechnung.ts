@@ -15,6 +15,7 @@ import { type Db, db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk, PayslipMitarbeiter } from "../../db/schema.ts";
 import { ausgleichImDezember } from "./ausgleich-monate.ts";
 import { offenerVorschuss, postenImMonat } from "./bezuege.ts";
+import { offeneKorrekturen } from "./korrektur-offen.ts";
 import { type Employee, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } from "./employees.ts";
 import { grundlohnVon, jahresstandVor } from "./jahresstand.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
@@ -103,6 +104,9 @@ export function vermerkImMonat(e: Pick<Employee, "lohnVermerke">, year: number, 
 const andereBetraege = (p: Payslip, r: Rechnung) =>
   r.ok && (r.auszahlung !== p.auszahlung || r.lohnsteuer !== p.lohnsteuer || r.sv.arbeitgeber !== p.svArbeitgeber);
 
+/** Warum ein festgeschriebener Monat heute anders herauskäme: Fehlzeit, geänderte Lohndaten oder ein endgültiger Jahreswert */
+export type Ursache = "fehlzeit" | "daten" | "werte";
+
 /**
  * Festgeschriebene Abrechnungen, die heute andere Beträge ergäben: Die Lohndaten des Monats sind nach dem Festschreiben
  * geändert, oder ein vorläufiger Jahreswert ist endgültig. Entgelt, Bezüge und Abzüge des Monats bleiben.
@@ -112,8 +116,8 @@ export async function ueberholte(
   employees: Employee[],
   land: Bundesland | null,
   geaendertAm: (employeeId: string) => Date | null,
-): Promise<Set<string>> {
-  const ids = new Set<string>();
+): Promise<Map<string, Ursache>> {
+  const ids = new Map<string, Ursache>();
   if (!land) return ids;
   for (const p of payslips) {
     const e = employees.find((x) => x.id === p.employeeId);
@@ -128,8 +132,9 @@ export async function ueberholte(
     const werteNeu = mitWertenVonHeute.ok && !isDeepStrictEqual(mitWertenVonHeute.sv.werte, p.sv.werte);
     // Ein Anlass, der nach dem Festschreiben dazukam oder wegfiel, ändert die Sozialversicherungstage
     const tageNeu = mitWertenVonHeute.ok && mitWertenVonHeute.svTage !== p.svTage;
-    if (tageNeu || (datenNeu && andereBetraege(p, berechne(e, p.year, p.month, land, angaben))) || (werteNeu && andereBetraege(p, mitWertenVonHeute)))
-      ids.add(p.id);
+    if (tageNeu) ids.set(p.id, "fehlzeit");
+    else if (datenNeu && andereBetraege(p, berechne(e, p.year, p.month, land, angaben))) ids.set(p.id, "daten");
+    else if (werteNeu && andereBetraege(p, mitWertenVonHeute)) ids.set(p.id, "werte");
   }
   return ids;
 }
@@ -174,6 +179,7 @@ async function angabenDesMonats(
     ...(zahl ? { ueberschreitung: zahl } : {}),
     posten,
     ...(brauchtJahresstand(posten) ? await jahresstandVor(q, e, year, month, vermerk) : {}),
+    korrekturen: await offeneKorrekturen(q, e.id, year, month),
     vorschussOffen: await offenerVorschuss(q, e.id, year, month),
     teilmonat: { methode: (await loadLohnbetrieb(q)).teilmonat, arbeitszeit: e.arbeitszeit },
     ...(await ausgleichImDezember(q, e, year, month, land)),

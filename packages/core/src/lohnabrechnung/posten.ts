@@ -64,7 +64,7 @@ export function postenBestandteile(
   });
 }
 
-const nettoposten = (lohnart: string, bezeichnung: string, betrag: Cents): Bestandteil => ({
+export const nettoposten = (lohnart: string, bezeichnung: string, betrag: Cents): Bestandteil => ({
   bezeichnung,
   betrag,
   laufend: true,

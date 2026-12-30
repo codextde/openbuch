@@ -21,7 +21,7 @@ export interface BezugPerson extends Stundensaetze {
   stundenlohn: Cents | null;
 }
 
-const gruppen = (arten: readonly Lohnart[], person: BezugPerson, gewaehlt: string) =>
+export const lohnartGruppen = (arten: readonly Lohnart[], person: Pick<BezugPerson, "stundenlohn">, gewaehlt: string) =>
   (Object.keys(LOHNART_GRUPPEN) as LohnartGruppe[]).map((gruppe) => ({
     title: LOHNART_GRUPPEN[gruppe],
     options: arten
@@ -84,7 +84,9 @@ export function BezugDialog({
           {monatWaehlbar ? person.name : `${person.name}, ${formatMonthLabel(t.von)}`}
         </p>
         <Field label="Lohnart" hint={art?.hilfe ?? art?.grundlage} error={error("lohnart")}>
-          {(control) => <Select {...control} value={t.lohnart || null} groups={gruppen(arten, person, t.lohnart)} onChange={(key) => set({ lohnart: key })} />}
+          {(control) => (
+            <Select {...control} value={t.lohnart || null} groups={lohnartGruppen(arten, person, t.lohnart)} onChange={(key) => set({ lohnart: key })} />
+          )}
         </Field>
         {art?.stunden ? (
           <div className="form-row cols-2">

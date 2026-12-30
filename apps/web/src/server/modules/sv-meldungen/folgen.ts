@@ -1,7 +1,7 @@
 import { kalenderjahr, lstaZeitraumAm } from "@haben/core";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
-import { lstaOverview, turnusDesJahres } from "../lohn/index.ts";
+import { lohnAuszahlungen, lstaOverview, turnusDesJahres } from "../lohn/index.ts";
 import { ausfuellliste, erledigt } from "./seite.ts";
 
 /** Was nach dem Festschreiben eines Monats ansteht, mit Termin, Betrag und Stand */
@@ -19,19 +19,21 @@ export interface Folge {
 export async function monatsfolgen(jahr: number, monat: number, heute: string): Promise<Folge[]> {
   const p = schema.payslips;
   const abrechnungen = await db
-    .select({ zahltag: p.zahltag, auszahlung: p.auszahlung })
+    .select({ zahltag: p.zahltag })
     .from(p)
     .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
     .where(and(eq(p.year, jahr), eq(p.month, monat), isNotNull(p.lockedAt), isNull(schema.payslipCancellations.id)));
   if (abrechnungen.length === 0) return [];
   const seite = `/sv-meldeportal?jahr=${jahr}&monat=${monat}`;
   const liste = await ausfuellliste(jahr, monat, heute);
+  // Nach einer Korrektur steht hier nur, was davon noch zu überweisen ist
+  const auszahlungen = await lohnAuszahlungen(jahr, monat);
   const zahltage = [...new Set(abrechnungen.map((a) => a.zahltag))].sort();
   const loehne = zahltage.map((zahltag) => ({
     id: `lohn-${zahltag}`,
     text: "Löhne überweisen",
     bis: zahltag,
-    betrag: abrechnungen.filter((a) => a.zahltag === zahltag).reduce((s, a) => s + a.auszahlung, 0),
+    betrag: auszahlungen.filter((a) => a.zahltag === zahltag).reduce((s, a) => s + a.amount, 0),
     erledigt: null,
     link: "#zahlungen-heading",
   }));

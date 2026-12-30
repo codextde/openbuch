@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { type Bundesland, type Fehlzeit, inCents, monatsgrenzen, monatsname } from "@haben/core";
 import { and, asc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { withActor } from "../../db/actor.ts";
+import { inTransaktion, withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { lohnangaben } from "../../db/openbuch/lohnbezuege.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -305,9 +305,9 @@ export async function entwurfLoeschen(actor: string, id: string): Promise<void> 
  * Angaben für die Entgeltbescheinigung fehlen, die Stammdaten seit dem Entwurf geändert sind, Stufe C nicht als
  * gegengeprüft bestätigt ist oder sich die Abrechnung nicht buchen lässt.
  */
-export async function festschreiben(actor: string, input: z.input<typeof festschreibenSchema>, heute: string): Promise<void> {
+export async function festschreiben(actor: string | Tx, input: z.input<typeof festschreibenSchema>, heute: string): Promise<void> {
   const { id, gegengeprueft } = festschreibenSchema.parse(input);
-  await withActor(actor, async (tx) => {
+  await inTransaktion(actor, async (tx) => {
     const { p, e } = await entwurfZumAendern(tx, id);
     if (vermerkImMonat(e, p.year, p.month)) throw new LohnError(ENTWURF_MIT_VERMERK);
     if (veraltet(p, e)) throw new LohnError("Die Stammdaten haben sich seit dem Entwurf geändert. Den Entwurf neu berechnen und prüfen.");
@@ -334,15 +334,17 @@ export async function festschreiben(actor: string, input: z.input<typeof festsch
 
 /**
  * Storniert eine festgeschriebene Abrechnung und legt, wenn sich der Monat mit den aktuellen Stammdaten rechnen lässt,
- * gleich den Entwurf der neuen Abrechnung an. Gibt dessen id zurück, sonst null mit dem Grund.
+ * gleich den Entwurf der neuen Abrechnung an. Gibt dessen id zurück, sonst null mit dem Grund. Eine Korrektur (korrektur.ts)
+ * ändert nach dem Storno, was der Monat enthält, und behält sein Entgelt.
  */
 export async function stornieren(
-  actor: string,
+  actor: string | Tx,
   input: z.input<typeof stornoSchema>,
   heute: string,
+  korrektur?: { vorNeu: () => Promise<void>; eigene: (p: Payslip, e: Employee) => EigeneAngaben },
 ): Promise<{ entwurf: string | null; meldung: string | null }> {
   const { id, grund } = stornoSchema.parse(input);
-  return withActor(actor, async (tx) => {
+  return inTransaktion(actor, async (tx) => {
     const [p] = await tx.select().from(schema.payslips).where(eq(schema.payslips.id, id)).for("update");
     if (!p) throw new LohnError("Die Abrechnung gibt es nicht.");
     if (!p.lockedAt) throw new LohnError("Ein Entwurf wird nicht storniert, sondern gelöscht oder neu berechnet.");
@@ -352,7 +354,8 @@ export async function stornieren(
     const land = await bundesland(tx);
     await tx.insert(schema.payslipCancellations).values({ payslipId: id, date: heute, reason: grund });
     await bucheStorno(tx, p, heute);
-    const r = await berechneMonat(tx, e, p.year, p.month, land);
+    await korrektur?.vorNeu();
+    const r = await berechneMonat(tx, e, p.year, p.month, land, korrektur?.eigene(p, e));
     if (!r.ok) return { entwurf: null, meldung: r.meldung };
     const [neu] = await tx
       .insert(schema.payslips)

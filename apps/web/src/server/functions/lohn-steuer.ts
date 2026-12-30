@@ -1,4 +1,3 @@
-import { germanDay } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
@@ -15,17 +14,18 @@ import {
   elstamVorgangSchema,
   saveAusgleich,
 } from "../modules/lohn/index.ts";
+import { today } from "../today.ts";
 
 /** ELStAM je Person mit Verlauf und den abgefragten Monaten */
 export const getElstam = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(() => elstamUebersicht(germanDay(new Date())));
+  .handler(() => elstamUebersicht(today()));
 
 export const elstamEintragenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(elstamVorgangSchema)
   .handler(async ({ data, context }) => {
-    await elstamEintragen(context.user.id, data, germanDay(new Date()));
+    await elstamEintragen(context.user.id, data, today());
     return { ok: true };
   });
 
@@ -33,7 +33,7 @@ export const elstamMonatFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(elstamMonatSchema)
   .handler(async ({ data, context }) => {
-    await elstamMonatVermerken(context.user.id, data, germanDay(new Date()));
+    await elstamMonatVermerken(context.user.id, data, today());
     return { ok: true };
   });
 

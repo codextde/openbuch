@@ -687,6 +687,27 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_lohn_korrekturen",
+        "name": "openbuch_lohn_korrekturen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_korrekturen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_lohn_korrekturen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohn_korrekturen",
+        "name": "openbuch_lohn_korrekturen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_korrekturen_no_truncate BEFORE TRUNCATE ON public.openbuch_lohn_korrekturen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_lohn_korrekturen",
+        "name": "openbuch_lohn_korrekturen_schutz",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_korrekturen_schutz BEFORE DELETE OR UPDATE ON public.openbuch_lohn_korrekturen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_lohn_korrektur_schutz()",
+        "function": "public.haben_openbuch_lohn_korrektur_schutz()"
+      },
+      {
         "table": "public.openbuch_lohn_vortraege",
         "name": "openbuch_lohn_vortraege_audit",
         "enabled": "O",
@@ -1534,6 +1555,14 @@
         "securityDefiner": false,
         "sourceHash": "d7c8171224404d8bf13181ba244610287658ba177e76213267b463dcba35f9ca",
         "definitionHash": "7bda54fbd9f318a67753e4dd113a29fb02977d56f08901e911ee233585715315"
+      },
+      {
+        "name": "public.haben_openbuch_lohn_korrektur_schutz()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "01274cdc5c41a37ef6a4222f8216f30af2d13336830f15cab78438eaacca4344",
+        "definitionHash": "8bd5a01d399685ef8ec5dabad6c6b7bad6a1995d1888834a56ad18287bf40501"
       },
       {
         "name": "public.haben_openbuch_lohnbuchung_zeile_geschlossen()",

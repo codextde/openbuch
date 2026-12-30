@@ -1,4 +1,4 @@
-import type { Lohnposten } from "../lohnarten.ts";
+import { type Lohnposten, VERRECHNUNG } from "../lohnarten.ts";
 import { type Cents, formatEuro } from "../money.ts";
 import { type SvBeitraege, sozialversicherungJahr } from "../sozialversicherung/index.ts";
 import type { Bestandteil, LohnStammdaten } from "./typen.ts";
@@ -72,7 +72,7 @@ export const postenHinweise = (posten: readonly Lohnposten[], s: LohnStammdaten,
         `Eine Abfindung im Minijob deckt die Pauschsteuer nicht ab (R 40a.2 LStR). Sie ist hier mit Steuerklasse ${s.steuerklasse} versteuert, kommt in die Lohnsteuer-Anmeldung und braucht eine Lohnsteuerbescheinigung. Ruf dafür die ELStAM ab; hat die Person einen anderen Hauptarbeitgeber, gilt Klasse VI.`,
       ]
     : []),
-  ...(verrechnung.some((v) => v.betrag > 0)
+  ...(verrechnung.some((v) => v.lohnart === VERRECHNUNG.ueberzahlung)
     ? ["Der Lohn reicht nicht für die Abzüge. Der Rest wird mit dem nächsten Lohn verrechnet, bei einer Überzahlung nur bis zur Pfändungsgrenze (§ 394 BGB)."]
     : []),
 ];

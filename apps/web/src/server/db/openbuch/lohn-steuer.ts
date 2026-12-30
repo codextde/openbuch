@@ -1,6 +1,6 @@
 import type { Cents, Konfession } from "@haben/core";
 import { boolean, date, jsonb, pgTable, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
-import { employees } from "../schema.ts";
+import { employees, payslips } from "../schema.ts";
 
 /* ELStAM und Lohnsteuer-Jahresausgleich (drizzle-openbuch/lohn-steuer_0001_lohnsteuer.sql) */
 
@@ -54,3 +54,41 @@ export const jahresausgleiche = pgTable(
   },
   (t) => [unique().on(t.employeeId, t.jahr)],
 );
+
+/** Neuer Wert abzüglich des alten */
+export interface KorrekturDifferenz {
+  brutto: Cents;
+  lohnsteuer: Cents;
+  soli: Cents;
+  kirchensteuer: Cents;
+  svArbeitnehmer: Cents;
+  svArbeitgeber: Cents;
+  netto: Cents;
+  auszahlung: Cents;
+}
+
+export const VERRECHNUNGSWEGE = ["naechster_lohn", "getrennt", "offen"] as const;
+export type Verrechnungsweg = (typeof VERRECHNUNGSWEGE)[number];
+
+/** drizzle-openbuch/lohn-steuer_0002_korrekturen.sql */
+export const lohnKorrekturen = pgTable("openbuch_lohn_korrekturen", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  employeeId: uuid("employee_id")
+    .notNull()
+    .references(() => employees.id),
+  jahr: smallint("jahr").notNull(),
+  monat: smallint("monat").notNull(),
+  altPayslipId: uuid("alt_payslip_id")
+    .notNull()
+    .references(() => payslips.id),
+  /** Null: bewusst so gelassen */
+  neuPayslipId: uuid("neu_payslip_id")
+    .unique()
+    .references(() => payslips.id),
+  grund: text("grund").notNull(),
+  verrechnung: text("verrechnung", { enum: VERRECHNUNGSWEGE }),
+  verrechnenAb: date("verrechnen_ab", { mode: "string" }),
+  differenz: jsonb("differenz").$type<KorrekturDifferenz>().notNull(),
+  datum: date("datum", { mode: "string" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -3,6 +3,7 @@ import { and, asc, eq, gt, isNotNull, isNull, or } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { gebuchteAbrechnungen } from "./buchung.ts";
+import { nurUnterschied } from "./korrektur-offen.ts";
 
 /** Eine auszuzahlende Abrechnung eines Monats, mit der Bankverbindung aus den Stammdaten */
 export interface LohnAuszahlung {
@@ -31,7 +32,12 @@ export async function lohnAuszahlungen(year: number, month: number): Promise<Loh
     .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, schema.payslips.id))
     .where(and(eq(schema.payslips.year, year), eq(schema.payslips.month, month), isNull(schema.payslipCancellations.id)))
     .orderBy(asc(schema.employees.personalnummer));
-  const auszahlbar = rows.filter((r) => r.p.lockedAt && r.p.auszahlung > 0);
+  const unterschied = await nurUnterschied(
+    db,
+    rows.map((r) => r.p.id),
+  );
+  const betrag = (p: { id: string; auszahlung: Cents }) => unterschied.get(p.id) ?? p.auszahlung;
+  const auszahlbar = rows.filter((r) => r.p.lockedAt && betrag(r.p) > 0);
   const gebucht = await gebuchteAbrechnungen(
     auszahlbar.map((r) => r.p.id),
     db,
@@ -44,7 +50,7 @@ export async function lohnAuszahlungen(year: number, month: number): Promise<Loh
     year,
     month,
     zahltag: p.zahltag,
-    amount: p.auszahlung,
+    amount: betrag(p),
     iban: e.iban,
     ibanGeaendert: p.mitarbeiter.iban !== "" && p.mitarbeiter.iban !== e.iban,
     gebucht: gebucht.has(p.id),
@@ -73,5 +79,6 @@ export async function spaetereLohnAuszahlungen(year: number, month: number): Pro
     db,
     kontenrahmen,
   );
-  return rows.filter((r) => gebucht.has(r.id)).reduce((sum, r) => sum + r.auszahlung, 0);
+  const unterschied = await nurUnterschied(db, [...gebucht]);
+  return rows.filter((r) => gebucht.has(r.id)).reduce((sum, r) => sum + (unterschied.get(r.id) ?? r.auszahlung), 0);
 }

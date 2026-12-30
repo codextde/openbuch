@@ -1,6 +1,7 @@
 export * from "./beleg-positionssteuer.ts";
 export * from "./alte-belegentwuerfe.ts";
 export * from "./money.ts";
+export { pfaendungsfrei } from "./pfaendung.ts";
 export * from "./abrechnung-privatanteil.ts";
 export * from "./beleg-anteile.ts";
 export * from "./beleg-aufwand.ts";

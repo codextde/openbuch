@@ -263,6 +263,14 @@ describe("Bezüge und Abzüge", () => {
     expect(buche({ vorschussOffen: 500_00 }).konto.get("1340")).toBe(-500_00);
   });
 
+  it("bucht eine Korrektur gegen die Verbindlichkeit, auf der sie seit dem korrigierten Monat steht", () => {
+    for (const offen of [120_00, -80_00]) {
+      const { r, konto } = buche({ korrekturen: [{ id: "k", bezeichnung: "Korrektur aus März 2026", offen }] });
+      expect(r.auszahlung).toBe(r.netto + offen);
+      expect(konto.get("3720")).toBe(-r.netto);
+    }
+  });
+
   it("bucht Stundenlohn als Löhne", () => {
     const { konto } = buche({ posten: [posten("stunden", 0, 160_00, 20_00)] }, { ...ANGESTELLT, stundenlohn: 20_00 });
     expect([konto.get("6010"), konto.get("6020")]).toEqual([3200_00, undefined]);

@@ -139,7 +139,7 @@ describe.skipIf(!testDatabaseUrl)("SV-Meldeportal (Postgres)", () => {
   });
 
   it("nennt Beschäftigte, deren Beiträge sich nicht schätzen lassen, statt sie still wegzulassen", async () => {
-    await lohn.saveEmployee(actor, null, { ...ANGESTELLT, steuerklasse: 6 });
+    await lohn.saveEmployee(actor, null, { ...ANGESTELLT, personengruppe: "102", beitragsgruppen: "1111" });
     const [b] = (await sv.ausfuellliste(2026, 10, heute)).beitragsnachweise;
     expect(b!.summe).toBe(0);
     expect(b!.hinweise[0]).toContain("Ohne festgeschriebene Abrechnung nicht enthalten: Max Beispiel");

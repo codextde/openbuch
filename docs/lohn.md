@@ -41,6 +41,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Festschreiben, Storno, Lohnkonto.
 
+- :material-undo-variant: **[Korrigieren](lohn-korrektur.md)**
+
+    Unterschied sehen, verrechnen, rückwirkend neu rechnen.
+
 - :material-server-outline: **[Angaben zum Betrieb](lohn-betrieb.md)**
 
     Betriebsnummer, Steuernummer, Erinnerung.

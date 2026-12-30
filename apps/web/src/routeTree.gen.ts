@@ -113,6 +113,7 @@ import { Route as AppLieferscheineIndexRouteImport } from './routes/_app/liefers
 import { Route as AppLieferscheineIdRouteImport } from './routes/_app/lieferscheine/$id'
 import { Route as AppLohnIndexRouteImport } from './routes/_app/lohn/index'
 import { Route as AppLohnElstamRouteImport } from './routes/_app/lohn/elstam'
+import { Route as AppLohnKorrekturenRouteImport } from './routes/_app/lohn/korrekturen'
 import { Route as AppLohnLohnartenRouteImport } from './routes/_app/lohn/lohnarten'
 import { Route as AppLohnUmstiegRouteImport } from './routes/_app/lohn/umstieg'
 import { Route as AppRechnungenIndexRouteImport } from './routes/_app/rechnungen/index'
@@ -204,6 +205,7 @@ import { Route as AppLohnBuchungenIndexRouteImport } from './routes/_app/lohn/bu
 import { Route as AppLohnBuchungenIdRouteImport } from './routes/_app/lohn/buchungen/$id'
 import { Route as AppLohnBuchungenNeuRouteImport } from './routes/_app/lohn/buchungen/neu'
 import { Route as AppLohnJahresausgleichJahrRouteImport } from './routes/_app/lohn/jahresausgleich.$jahr'
+import { Route as AppLohnKorrekturIdRouteImport } from './routes/_app/lohn/korrektur.$id'
 import { Route as AppLohnKrankenkassenIndexRouteImport } from './routes/_app/lohn/krankenkassen/index'
 import { Route as AppLohnKrankenkassenIdRouteImport } from './routes/_app/lohn/krankenkassen/$id'
 import { Route as AppLohnMitarbeiterIdRouteImport } from './routes/_app/lohn/mitarbeiter/$id'
@@ -793,6 +795,11 @@ const AppLohnElstamRoute = AppLohnElstamRouteImport.update({
   path: '/lohn/elstam',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLohnKorrekturenRoute = AppLohnKorrekturenRouteImport.update({
+  id: '/lohn/korrekturen',
+  path: '/lohn/korrekturen',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppLohnLohnartenRoute = AppLohnLohnartenRouteImport.update({
   id: '/lohn/lohnarten',
   path: '/lohn/lohnarten',
@@ -1259,6 +1266,11 @@ const AppLohnJahresausgleichJahrRoute =
     path: '/lohn/jahresausgleich/$jahr',
     getParentRoute: () => AppRoute,
   } as any)
+const AppLohnKorrekturIdRoute = AppLohnKorrekturIdRouteImport.update({
+  id: '/lohn/korrektur/$id',
+  path: '/lohn/korrektur/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppLohnKrankenkassenIndexRoute =
   AppLohnKrankenkassenIndexRouteImport.update({
     id: '/lohn/krankenkassen/',
@@ -1638,6 +1650,7 @@ export interface FileRoutesByFullPath {
   '/konten/$konto': typeof AppKontenKontoRoute
   '/lieferscheine/$id': typeof AppLieferscheineIdRoute
   '/lohn/elstam': typeof AppLohnElstamRoute
+  '/lohn/korrekturen': typeof AppLohnKorrekturenRoute
   '/lohn/lohnarten': typeof AppLohnLohnartenRoute
   '/lohn/umstieg': typeof AppLohnUmstiegRoute
   '/rechnungen/$id': typeof AppRechnungenIdRoute
@@ -1741,6 +1754,7 @@ export interface FileRoutesByFullPath {
   '/lohn/buchungen/$id': typeof AppLohnBuchungenIdRoute
   '/lohn/buchungen/neu': typeof AppLohnBuchungenNeuRoute
   '/lohn/jahresausgleich/$jahr': typeof AppLohnJahresausgleichJahrRoute
+  '/lohn/korrektur/$id': typeof AppLohnKorrekturIdRoute
   '/lohn/krankenkassen/$id': typeof AppLohnKrankenkassenIdRoute
   '/lohn/mitarbeiter/$id': typeof AppLohnMitarbeiterIdRoute
   '/lohn/mitarbeiter/neu': typeof AppLohnMitarbeiterNeuRoute
@@ -1886,6 +1900,7 @@ export interface FileRoutesByTo {
   '/konten/$konto': typeof AppKontenKontoRoute
   '/lieferscheine/$id': typeof AppLieferscheineIdRoute
   '/lohn/elstam': typeof AppLohnElstamRoute
+  '/lohn/korrekturen': typeof AppLohnKorrekturenRoute
   '/lohn/lohnarten': typeof AppLohnLohnartenRoute
   '/lohn/umstieg': typeof AppLohnUmstiegRoute
   '/rechnungen/$id': typeof AppRechnungenIdRoute
@@ -1989,6 +2004,7 @@ export interface FileRoutesByTo {
   '/lohn/buchungen/$id': typeof AppLohnBuchungenIdRoute
   '/lohn/buchungen/neu': typeof AppLohnBuchungenNeuRoute
   '/lohn/jahresausgleich/$jahr': typeof AppLohnJahresausgleichJahrRoute
+  '/lohn/korrektur/$id': typeof AppLohnKorrekturIdRoute
   '/lohn/krankenkassen/$id': typeof AppLohnKrankenkassenIdRoute
   '/lohn/mitarbeiter/$id': typeof AppLohnMitarbeiterIdRoute
   '/lohn/mitarbeiter/neu': typeof AppLohnMitarbeiterNeuRoute
@@ -2136,6 +2152,7 @@ export interface FileRoutesById {
   '/_app/konten/$konto': typeof AppKontenKontoRoute
   '/_app/lieferscheine/$id': typeof AppLieferscheineIdRoute
   '/_app/lohn/elstam': typeof AppLohnElstamRoute
+  '/_app/lohn/korrekturen': typeof AppLohnKorrekturenRoute
   '/_app/lohn/lohnarten': typeof AppLohnLohnartenRoute
   '/_app/lohn/umstieg': typeof AppLohnUmstiegRoute
   '/_app/rechnungen/$id': typeof AppRechnungenIdRoute
@@ -2239,6 +2256,7 @@ export interface FileRoutesById {
   '/_app/lohn/buchungen/$id': typeof AppLohnBuchungenIdRoute
   '/_app/lohn/buchungen/neu': typeof AppLohnBuchungenNeuRoute
   '/_app/lohn/jahresausgleich/$jahr': typeof AppLohnJahresausgleichJahrRoute
+  '/_app/lohn/korrektur/$id': typeof AppLohnKorrekturIdRoute
   '/_app/lohn/krankenkassen/$id': typeof AppLohnKrankenkassenIdRoute
   '/_app/lohn/mitarbeiter/$id': typeof AppLohnMitarbeiterIdRoute
   '/_app/lohn/mitarbeiter/neu': typeof AppLohnMitarbeiterNeuRoute
@@ -2386,6 +2404,7 @@ export interface FileRouteTypes {
     | '/konten/$konto'
     | '/lieferscheine/$id'
     | '/lohn/elstam'
+    | '/lohn/korrekturen'
     | '/lohn/lohnarten'
     | '/lohn/umstieg'
     | '/rechnungen/$id'
@@ -2489,6 +2508,7 @@ export interface FileRouteTypes {
     | '/lohn/buchungen/$id'
     | '/lohn/buchungen/neu'
     | '/lohn/jahresausgleich/$jahr'
+    | '/lohn/korrektur/$id'
     | '/lohn/krankenkassen/$id'
     | '/lohn/mitarbeiter/$id'
     | '/lohn/mitarbeiter/neu'
@@ -2634,6 +2654,7 @@ export interface FileRouteTypes {
     | '/konten/$konto'
     | '/lieferscheine/$id'
     | '/lohn/elstam'
+    | '/lohn/korrekturen'
     | '/lohn/lohnarten'
     | '/lohn/umstieg'
     | '/rechnungen/$id'
@@ -2737,6 +2758,7 @@ export interface FileRouteTypes {
     | '/lohn/buchungen/$id'
     | '/lohn/buchungen/neu'
     | '/lohn/jahresausgleich/$jahr'
+    | '/lohn/korrektur/$id'
     | '/lohn/krankenkassen/$id'
     | '/lohn/mitarbeiter/$id'
     | '/lohn/mitarbeiter/neu'
@@ -2883,6 +2905,7 @@ export interface FileRouteTypes {
     | '/_app/konten/$konto'
     | '/_app/lieferscheine/$id'
     | '/_app/lohn/elstam'
+    | '/_app/lohn/korrekturen'
     | '/_app/lohn/lohnarten'
     | '/_app/lohn/umstieg'
     | '/_app/rechnungen/$id'
@@ -2986,6 +3009,7 @@ export interface FileRouteTypes {
     | '/_app/lohn/buchungen/$id'
     | '/_app/lohn/buchungen/neu'
     | '/_app/lohn/jahresausgleich/$jahr'
+    | '/_app/lohn/korrektur/$id'
     | '/_app/lohn/krankenkassen/$id'
     | '/_app/lohn/mitarbeiter/$id'
     | '/_app/lohn/mitarbeiter/neu'
@@ -3904,6 +3928,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLohnElstamRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/lohn/korrekturen': {
+      id: '/_app/lohn/korrekturen'
+      path: '/lohn/korrekturen'
+      fullPath: '/lohn/korrekturen'
+      preLoaderRoute: typeof AppLohnKorrekturenRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/lohn/lohnarten': {
       id: '/_app/lohn/lohnarten'
       path: '/lohn/lohnarten'
@@ -4541,6 +4572,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLohnJahresausgleichJahrRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/lohn/korrektur/$id': {
+      id: '/_app/lohn/korrektur/$id'
+      path: '/lohn/korrektur/$id'
+      fullPath: '/lohn/korrektur/$id'
+      preLoaderRoute: typeof AppLohnKorrekturIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/lohn/krankenkassen/': {
       id: '/_app/lohn/krankenkassen/'
       path: '/lohn/krankenkassen'
@@ -4969,6 +5007,7 @@ interface AppRouteChildren {
   AppKontenKontoRoute: typeof AppKontenKontoRoute
   AppLieferscheineIdRoute: typeof AppLieferscheineIdRoute
   AppLohnElstamRoute: typeof AppLohnElstamRoute
+  AppLohnKorrekturenRoute: typeof AppLohnKorrekturenRoute
   AppLohnLohnartenRoute: typeof AppLohnLohnartenRoute
   AppLohnUmstiegRoute: typeof AppLohnUmstiegRoute
   AppRechnungenIdRoute: typeof AppRechnungenIdRoute
@@ -5010,6 +5049,7 @@ interface AppRouteChildren {
   AppLohnBuchungenIdRoute: typeof AppLohnBuchungenIdRoute
   AppLohnBuchungenNeuRoute: typeof AppLohnBuchungenNeuRoute
   AppLohnJahresausgleichJahrRoute: typeof AppLohnJahresausgleichJahrRoute
+  AppLohnKorrekturIdRoute: typeof AppLohnKorrekturIdRoute
   AppLohnKrankenkassenIdRoute: typeof AppLohnKrankenkassenIdRoute
   AppLohnMitarbeiterIdRoute: typeof AppLohnMitarbeiterIdRoute
   AppLohnMitarbeiterNeuRoute: typeof AppLohnMitarbeiterNeuRoute
@@ -5090,6 +5130,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppKontenKontoRoute: AppKontenKontoRoute,
   AppLieferscheineIdRoute: AppLieferscheineIdRoute,
   AppLohnElstamRoute: AppLohnElstamRoute,
+  AppLohnKorrekturenRoute: AppLohnKorrekturenRoute,
   AppLohnLohnartenRoute: AppLohnLohnartenRoute,
   AppLohnUmstiegRoute: AppLohnUmstiegRoute,
   AppRechnungenIdRoute: AppRechnungenIdRoute,
@@ -5132,6 +5173,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppLohnBuchungenIdRoute: AppLohnBuchungenIdRoute,
   AppLohnBuchungenNeuRoute: AppLohnBuchungenNeuRoute,
   AppLohnJahresausgleichJahrRoute: AppLohnJahresausgleichJahrRoute,
+  AppLohnKorrekturIdRoute: AppLohnKorrekturIdRoute,
   AppLohnKrankenkassenIdRoute: AppLohnKrankenkassenIdRoute,
   AppLohnMitarbeiterIdRoute: AppLohnMitarbeiterIdRoute,
   AppLohnMitarbeiterNeuRoute: AppLohnMitarbeiterNeuRoute,

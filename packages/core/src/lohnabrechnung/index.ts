@@ -5,7 +5,7 @@ import { type SvBeitraege, sozialversicherung, sozialversicherungJahr } from "..
 import { regelaltersgrenze } from "./alter.ts";
 import { type AusgleichMonat, ausgleichZeile, jahresausgleich } from "./jahresausgleich.ts";
 import { monatsgrenzen, monatsname } from "./kalender.ts";
-import { postenBestandteile, postenSummen, vorschussVerrechnen } from "./posten.ts";
+import { postenBestandteile, postenSummen } from "./posten.ts";
 import {
   type Bestandteil,
   type LohnabrechnungEingabe,
@@ -17,6 +17,7 @@ import {
 import { fehlzeitHinweis, hinweise, postenHinweise, schwankungHinweis } from "./hinweise.ts";
 import { lohnsteuerEingabe } from "./steuereingabe.ts";
 import { jahresprognose, svEingabe } from "./sv-eingabe.ts";
+import { pfaendungsHinweis, verrechnen } from "./verrechnung.ts";
 import { werteStand } from "./werte-stand.ts";
 import { type Abrechnungszeitraum, abrechnungszeitraum, anteiligesGehalt, tagesfreibetrag } from "./zeitraum.ts";
 
@@ -36,6 +37,7 @@ export type {
   LohnKrankenversicherung,
   LohnStammdaten,
   MinijobJahr,
+  OffeneLohnkorrektur,
   RegelmaessigeBezuege,
   Steuern as LohnSteuern,
   TeilmonatMethode,
@@ -283,7 +285,7 @@ export function lohnabrechnung(e: LohnabrechnungEingabe): LohnabrechnungErgebnis
   const ausgleich = ausgleichDezember(e, { ...summe, steuerBrutto, zuschuss, bestandteile: einzeln });
   if ("ok" in ausgleich) return ausgleich;
   const nachNetto = netto - summen.sachbezug + summen.netto + zuschuss + ausgleich.betrag;
-  const { auszahlung, posten: verrechnung } = vorschussVerrechnen(nachNetto, e.vorschussOffen ?? 0);
+  const { auszahlung, posten: verrechnung } = verrechnen(nachNetto, e.korrekturen ?? [], e.vorschussOffen ?? 0);
   const svBrutto = s.art === "ggf" ? 0 : imMonat;
   const werte = werteStand(e.jahr, beitraege, { entgelt: svBrutto, kinderlos: s.pflege.kinderlosenzuschlag });
   const mitStand: SvBeitraege = werte ? { ...beitraege, werte } : beitraege;
@@ -309,6 +311,7 @@ export function lohnabrechnung(e: LohnabrechnungEingabe): LohnabrechnungErgebnis
       ...b.hinweise,
       ...postenHinweise(b.posten, s, verrechnung),
       ...ausgleich.hinweise,
+      ...pfaendungsHinweis(netto, auszahlung, verrechnung, e.jahr, e.monat),
     ],
   };
 }

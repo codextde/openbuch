@@ -15,6 +15,10 @@ export function LohnBereiche({ jahr }: { jahr: number }) {
           Lohnsteuerbescheinigungen {jahr}
         </Seite>
       </Gruppe>
+      <Gruppe titel="Abrechnung">
+        <Seite to="/lohn/korrekturen">Korrekturen</Seite>
+        <Seite to="/lohn/buchungen">Lohnbuchungen</Seite>
+      </Gruppe>
       <Gruppe titel="Einrichtung">
         <Seite to="/lohn/krankenkassen">Krankenkassen</Seite>
         <Seite to="/lohn/lohnarten">Lohnarten</Seite>

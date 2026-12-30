@@ -149,6 +149,8 @@ export interface LohnabrechnungEingabe {
   vorarbeitgeber?: Cents;
   /** Offener Vorschuss vor dem Monat */
   vorschussOffen?: Cents;
+  /** Unterschiede aus korrigierten Monaten, die mit diesem Lohn zu verrechnen sind */
+  korrekturen?: readonly OffeneLohnkorrektur[];
   /** Wie der Betrieb das Gehalt eines Teilmonats berechnet, mit der Arbeitszeit je Wochentag ab Montag; ohne Angabe Kalendertage */
   teilmonat?: { methode: TeilmonatMethode; arbeitszeit: readonly number[] };
   /** Für Altersentlastungsbetrag und Regelaltersgrenze, JJJJ-MM-TT; ohne Angabe gilt beides als nicht erreicht */
@@ -210,6 +212,15 @@ export interface Bestandteil {
   pauschal?: Steuern & { satz: BasisPoints };
   /** Im Lohnsteuer-Jahresausgleich erstattet (§ 42b EStG); der Betrag ist die Summe */
   erstattung?: Steuern;
+  /** Korrektur eines früheren Monats, die diese Zeile verrechnet */
+  korrektur?: string;
+}
+
+/** Unterschied der Auszahlung nach der Korrektur eines Monats, soweit noch offen; negativ bei einer Überzahlung */
+export interface OffeneLohnkorrektur {
+  id: string;
+  bezeichnung: string;
+  offen: Cents;
 }
 
 export interface Steuern {

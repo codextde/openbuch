@@ -170,7 +170,8 @@ function aufwandskonto(b: Bestandteil, a: LohnBuchungsAbrechnung, stundenlohn: b
 
 /** Gegenkonto eines Postens nach dem Netto */
 function nettokonto({ lohnart, betrag }: Bestandteil): LohnKonto {
-  if (lohnart === "abschlag") return "verbLohn";
+  // Der Unterschied steht seit der Korrektur auf der Verbindlichkeit des alten Monats
+  if (lohnart === "abschlag" || lohnart === VERRECHNUNG.korrektur) return "verbLohn";
   // Die Erstattung ist der einbehaltenen Lohnsteuer zu entnehmen (§ 42b Abs. 3 Satz 2 EStG)
   if (lohnart === JAHRESAUSGLEICH) return "verbLohnsteuer";
   if (lohnart === "vorschuss" || lohnart === VERRECHNUNG.vorschuss || lohnart === VERRECHNUNG.ueberzahlung) return "vorschuss";

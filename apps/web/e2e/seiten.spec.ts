@@ -76,6 +76,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["krankenkassen", "/lohn/krankenkassen"],
     ["lohn-umstieg", "/lohn/umstieg"],
     ["lohn-elstam", "/lohn/elstam"],
+    ["lohn-korrekturen", "/lohn/korrekturen"],
     ["lohn-jahresausgleich", `/lohn/jahresausgleich/${YEAR}`],
     ["krankenkasse-neu", "/lohn/krankenkassen/neu"],
     ["lohnarten", "/lohn/lohnarten"],
