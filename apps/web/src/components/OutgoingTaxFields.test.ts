@@ -54,11 +54,20 @@ describe("Gemeinsame Steuerfelder der Ausgangsbelege", () => {
 
   it("lässt Kleinunternehmer § 19, eigene Befreiungen und geklärte Auslandsfälle wählen; was die Einstellung ausschließt, steht gesperrt mit Grund darunter", () => {
     expect(selectable(true).sort()).toEqual(["drittland", "eu_sonstige", "kleinunternehmer", "nicht_steuerbar", "reverse_charge", "steuerfrei"]);
-    expect(disabledReason(true).sort()).toEqual(["ausfuhr", "bauleistung_13b", "ig_lieferung", "regulaer", "steuerfrei_vorsteuer"]);
+    expect(disabledReason(true).sort()).toEqual([
+      "ausfuhr",
+      "bauleistung_13b",
+      "ig_lieferung",
+      "oss_dienst",
+      "oss_digital",
+      "oss_ware",
+      "regulaer",
+      "steuerfrei_vorsteuer",
+    ]);
     // Der Normalfall zuerst, Gesperrtes am Ende seiner Gruppe
     expect(treatmentGroups(true).map((group) => group.options.map((option) => option.value))).toEqual([
       ["kleinunternehmer", "nicht_steuerbar", "steuerfrei", "regulaer", "bauleistung_13b", "steuerfrei_vorsteuer"],
-      ["reverse_charge", "eu_sonstige", "ig_lieferung"],
+      ["reverse_charge", "eu_sonstige", "oss_ware", "oss_digital", "oss_dienst", "ig_lieferung"],
       ["drittland", "ausfuhr"],
     ]);
     // Der Grund ist derselbe Satz wie der Fehler beim Speichern und sagt, was zu tun ist
@@ -174,6 +183,9 @@ describe("Gemeinsame Steuerfelder der Ausgangsbelege", () => {
       "eu_sonstige",
       "ig_lieferung",
       "nicht_steuerbar",
+      "oss_dienst",
+      "oss_digital",
+      "oss_ware",
       "regulaer",
       "reverse_charge",
       "steuerfrei",

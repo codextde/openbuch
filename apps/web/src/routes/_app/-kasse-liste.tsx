@@ -88,7 +88,7 @@ function KassenZeile({
           {artDerZeile(e, rechtsform)}
           {e.partnerName && ` · ${e.partnerNumber} ${e.partnerName}`}
           {e.invoiceNumber && ` ${e.invoiceNumber}`}
-          {e.taxTreatment && e.taxRate !== null && ` · ${bareinnahmeText({ behandlung: e.taxTreatment, steuersatz: e.taxRate })}`}
+          {e.taxTreatment && e.taxRate !== null && ` · ${bareinnahmeText({ behandlung: e.taxTreatment, steuersatz: e.taxRate, oss: e.oss })}`}
           {e.recordedOn !== e.date && ` · erfasst am ${formatDate(e.recordedOn)}`}
           {e.reversed && " · storniert"}
         </span>

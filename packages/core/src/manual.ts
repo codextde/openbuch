@@ -114,6 +114,8 @@ export function ledgerManagedAccounts(kontenrahmen: Kontenrahmen): Map<string, s
       EXPENSE_CATEGORIES.einfuhrumsatzsteuer[kontenrahmen],
     ].map((account): [string, string] => [account, "Umsatzsteuer"]),
     [a.ustVorauszahlung, "Umsatzsteuer"],
+    // Steuer anderer EU-Länder (§ 18j UStG): kommt aus den Rechnungen, die Überweisung aus der Bank
+    ...[...Object.values(a.ustOss), a.ossZahlung].map((account): [string, string] => [account, "One-Stop-Shop"]),
     [a.sondervorauszahlung, "Umsatzsteuer"],
     ...[...Object.values(a.erloese), a.erloeseNullsatz, ...Object.values(a.erloeseSonder)].map((account): [string, string] => [account, "Rechnungen (Erlöse)"]),
     ...[

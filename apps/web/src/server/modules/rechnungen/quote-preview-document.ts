@@ -51,6 +51,7 @@ export async function quotePreviewDocument(input: PreviewInput, seller: Seller, 
     ...documentDeliveryAddress(input),
     // Die Standardbehandlung fehlt im Dokument (fehlt = regulär, InvoiceDocument.taxTreatment)
     ...(input.taxTreatment !== "regulaer" ? { taxTreatment: input.taxTreatment } : {}),
+    ...(input.taxDetails?.foreignPlace ? { foreignPlace: input.taxDetails.foreignPlace } : {}),
     ...(exemptionReason ? { exemptionReason } : {}),
     ...(input.priceMode === "brutto" ? { priceMode: input.priceMode } : {}),
     ...(input.groupedNumbering ? { groupedNumbering: true } : {}),
