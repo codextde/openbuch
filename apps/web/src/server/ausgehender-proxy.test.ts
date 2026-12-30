@@ -65,6 +65,21 @@ describe("ausgehender Proxy", () => {
     expect(angekommen).toEqual([]);
   });
 
+  it("gibt dem Proxy ohne eigenes Netz nur die geprüfte öffentliche Adresse", async () => {
+    vi.stubEnv("ALL_PROXY", `http://${adresse}`);
+    const ohneNetz = (url: string) => fetchAnZiel(url, { signal: AbortSignal.timeout(5_000), headers: {} }, false);
+    namen.set("empfaenger.example", "93.184.216.34");
+    namen.set("paperless.example", "10.0.0.5");
+    expect((await ohneNetz("http://empfaenger.example/api")).status).toBe(200);
+    await expect(ohneNetz("https://empfaenger.example/api")).rejects.toThrow();
+    expect(angekommen).toEqual(["http://93.184.216.34/api", "CONNECT 93.184.216.34:443"]);
+    angekommen.length = 0;
+    await expect(ohneNetz("http://paperless.example/")).rejects.toThrow("webhooks:intern");
+    // Diesen Namen kennt nur der Proxy
+    await expect(ohneNetz("http://metadata.google.internal/")).rejects.toThrow("ENOTFOUND");
+    expect(angekommen).toEqual([]);
+  });
+
   it("sendet bei einem Namen aus NO_PROXY direkt an die geprüfte Adresse", async () => {
     vi.stubEnv("HTTP_PROXY", `http://${adresse}`);
     vi.stubEnv("NO_PROXY", "paperless.example,metadaten.example");
