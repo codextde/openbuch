@@ -176,6 +176,12 @@
 .e-rechnung-befunde { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; font-size: 14px; }
 .e-rechnung-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 
+/* Offene Anzahlungen am Beleg */
+.anzahlung-abziehen { display: block; }
+.anzahlung-abziehen p { margin: 0; }
+.anzahlung-abziehen ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.anzahlung-abziehen li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+
 /* Dateien an einer Buchung von Hand */
 .buchung-dateien { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .buchung-dateien ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }

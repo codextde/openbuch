@@ -81,6 +81,7 @@ Die Kategorie bestimmt das Aufwandskonto.
 | Leasing Fahrrad und E-Bike | 4576 | 6566 |
 | Kfz: sonstige Kosten (was nicht Laden, Tanken, Versicherung, Steuer, Reparatur oder Leasing ist) | 4580 | 6570 |
 | Anlagegut (wird abgeschrieben) | Anlagekonto je Art | Anlagekonto je Art |
+| Geleistete Anzahlung, kein Aufwand, nur mit Bilanz, siehe [Geleistete Anzahlungen](anzahlungen-geleistet.md) | 1510 | 1180 |
 | Einfuhrumsatzsteuer (Bescheid des Zolls), kein Aufwand, siehe [Einfuhrumsatzsteuer](belege-einfuhr.md) | 1588 | 1433 |
 
 ## Verpackung, Versand und Fracht

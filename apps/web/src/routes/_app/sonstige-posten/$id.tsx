@@ -92,13 +92,13 @@ function PostenPage() {
       </div>
       <div className="grid-main">
         <div className="stack" style={{ gap: 16 }}>
+          <Bestand d={d} />
           <Bewegungen d={d} />
           <Buchen d={d} />
-          <Rechtliches hinweise={d.rechtshinweise} />
         </div>
         <div className="stack" style={{ gap: 16 }}>
-          <Bestand d={d} />
           <Unterlagen key={d.posten.id} d={d} />
+          <Rechtliches hinweise={d.rechtshinweise} />
         </div>
       </div>
     </>

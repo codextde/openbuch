@@ -59,6 +59,7 @@ const PAGES = [
   "/pauschalen",
   "/reisekosten",
   "/reisekosten/neu",
+  "/sonstige-posten",
   "/fahrtenbuch",
   "/anlagen",
   "/anlagen/neu",

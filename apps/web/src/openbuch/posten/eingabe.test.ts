@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import type { PostenZurWahl } from "../../server/modules/posten/index.ts";
+import { formAus, leererPosten, postenEingabe, postenFehler, uebernahme } from "./eingabe.ts";
+import { postenOption, postenWahlFuer } from "./PostenFelder.tsx";
+import { alter } from "./PostenListe.tsx";
+
+const HEUTE = "2026-12-01";
+const kaution = { ...leererPosten("kautionGezahlt", HEUTE), bezeichnung: "Mietkaution" };
+
+describe("Formular „Posten anlegen“", () => {
+  it("braucht einen Namen und lesbare Beträge", () => {
+    expect(postenFehler(leererPosten("durchlaufend", HEUTE)).bezeichnung).toBe("Gib dem Posten einen Namen.");
+    expect(postenFehler({ ...kaution, betrag: "viel", schonOffen: true, ende: "2026-11-30" })).toMatchObject({
+      betrag: "Schreib den Betrag wie 1.500,00.",
+      offen: "Der Betrag fehlt.",
+      ende: "Das Ende liegt vor dem Beginn.",
+    });
+    expect(Object.values(postenFehler(kaution)).every((f) => f === null)).toBe(true);
+  });
+
+  it("schickt Zinssatz und Laufzeit nur, wo es sie gibt", () => {
+    expect(postenEingabe("x", { ...kaution, zinssatz: "4,5" })).toMatchObject({ zinssatz: null, laufzeit: "ohne", betrag: null, ende: null });
+    const darlehen = {
+      ...leererPosten("gesellschafterdarlehen", HEUTE),
+      bezeichnung: "Darlehen",
+      zinssatz: "4,5",
+      betrag: "1.500,00",
+      laufzeit: "ueber5" as const,
+    };
+    expect(postenEingabe("x", darlehen)).toMatchObject({ zinssatz: 450, laufzeit: "ueber5", betrag: 1500_00 });
+  });
+
+  it("liest einen gespeicherten Posten so zurück", () => {
+    const { schuldet: _, offenAm: __, schonOffen: ___, offen: ____, ...p } = kaution;
+    const f = formAus({ ...p, ende: null, betrag: 1500_00, zinssatz: 450 });
+    expect([f.betrag, f.zinssatz, f.ende]).toEqual(["1.500,00", "4,5", ""]);
+  });
+
+  it("nimmt den alten Bestand mit Vorzeichen", () => {
+    const alt = { ...kaution, schonOffen: true, offen: "200" };
+    expect(uebernahme(kaution)).toBeNull();
+    expect(uebernahme(alt)).toEqual({ datum: HEUTE, betrag: 200_00 });
+    expect(uebernahme({ ...alt, schuldet: false })).toEqual({ datum: HEUTE, betrag: -200_00 });
+  });
+});
+
+describe("Posten zum Bankumsatz", () => {
+  const posten = (id: string, rest: Partial<PostenZurWahl>): PostenZurWahl => ({
+    ...{ id, art: "kautionErhalten", bezeichnung: `Kaution ${id}`, partner: "", betrag: null, bestand: 0 },
+    ...rest,
+  });
+  const alle = [posten("a", { bestand: 300_00 }), posten("b", { bestand: 500_00 }), posten("c", { betrag: 900_00 })];
+  const wahl = (amount: number, purpose = "") => postenWahlFuer(alle, { amount, purpose }).postenId;
+  it("nach Verwendungszweck, Betrag, vereinbartem Betrag und dann, was ihn aufnimmt", () => {
+    expect(wahl(-100_00, "Rückzahlung Kaution B")).toBe("b");
+    expect(wahl(-500_00)).toBe("b");
+    expect(wahl(900_00)).toBe("c");
+    expect(wahl(-400_00)).toBe("b");
+  });
+  it("heißt nach dem, was es gibt", () => {
+    expect(postenOption([])).toEqual([]);
+    expect(postenOption([posten("r", { art: "reisekosten" })])[0]!.label).toBe("Reisekosten eines Mitarbeiters");
+    expect(postenOption(alle)[0]!.label).toBe("Kaution, Darlehen oder anderer Posten");
+  });
+});
+
+it("Alter in Tagen, Monaten und Jahren", () => {
+  expect(["2026-11-30", "2026-11-01", "2026-06-01", "2023-01-01"].map((tag) => alter(tag, HEUTE))).toEqual(["1 Tag", "30 Tage", "6 Monate", "3 Jahre"]);
+});

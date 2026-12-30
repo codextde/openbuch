@@ -367,6 +367,7 @@ export const nav: Nav = [
         items: [
           ["belege-bezahlen", "Bezahlung festlegen"],
           ["belege-ueberweisen", "Überweisen"],
+          ["anzahlungen-geleistet", "Geleistete Anzahlungen"],
           ["ueberweisungen", "Überweisungen ohne Beleg"],
           ["ueberweisungen-senden", "An die Bank senden"],
           ["belege-zahlung", "Zahlung am Beleg"],
@@ -528,6 +529,7 @@ export const nav: Nav = [
           ["bank-ueberzahlung", "Überzahlung und Aufladung"],
           ["bank-steuern-darlehen", "Steuerzahlungen"],
           ["bank-darlehen", "Darlehen"],
+          ["sonstige-posten", "Sonstige Posten"],
         ],
       },
       {

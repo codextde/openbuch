@@ -219,7 +219,7 @@ export function Bewegungen({ d }: { d: PostenDaten }) {
               </th>
               {darf && (
                 <th scope="col">
-                  <span className="sr-only">Aktion</span>
+                  <span className="visually-hidden">Aktion</span>
                 </th>
               )}
             </tr>

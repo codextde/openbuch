@@ -73,6 +73,7 @@ Für viele Kategorien kannst du [eigene Konten](buchhaltung-eigene-konten.md) an
 | Beiträge zur Berufsgenossenschaft (Personalaufwand) | 4138 | 6120 |
 | Versorgungskassen (Altersversorgung der Arbeitnehmer, Personalaufwand) | 4160 | 6150 |
 | Anlagegut (wird abgeschrieben), kein Aufwand: Anlagekonto der [Anlage](anlagen-abschreibung.md#art-und-abschreibung) | 0490 (je nach Art) | 0690 (je nach Art) |
+| Geleistete Anzahlung, kein Aufwand, nur mit Bilanz ([Geleistete Anzahlungen](anzahlungen-geleistet.md)) | 1510 Geleistete Anzahlungen auf Vorräte | 1180 |
 | Einfuhrumsatzsteuer (Bescheid des Zolls, auch als Position eines Sammelbelegs), kein Aufwand: Vorsteuer Kz 62 | 1588 Entstandene Einfuhrumsatzsteuer | 1433 |
 
 ## Besonderheiten

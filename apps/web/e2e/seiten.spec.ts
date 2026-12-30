@@ -58,6 +58,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["pauschalen", "/pauschalen"],
     ["reisekosten", "/reisekosten"],
     ["reise-neu", "/reisekosten/neu"],
+    ["sonstige-posten", "/sonstige-posten"],
     ["fahrtenbuch", "/fahrtenbuch"],
     ["kasse", "/kasse"],
     ["kasse-zaehlen", "/kasse/zaehlen"],
@@ -236,6 +237,7 @@ test("Unbekannter Datensatz oder kaputte Adresse: 404 mit deutscher Seite im Lay
     "/lohn/mitarbeiter",
     "/lohn/buchungen",
     "/reisekosten",
+    "/sonstige-posten",
     "/seiten",
   ];
   const weitere = [

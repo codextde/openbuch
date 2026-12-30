@@ -21,7 +21,7 @@ Vor dem Start gut zu wissen: Das geht bei [Rechnungen](rechnungen.md) nicht oder
 
 - **Skonto** nur vom ganzen Rechnungsbetrag, höchstens drei Stufen, nur in Euro.
 - **Zuschläge** auf Belegebene gibt es nicht; Abschläge auf Belegebene nur als [Gesamtrabatt](rechnungen-gliederung.md#rabatte).
-- **[Kautionen](rechnungen-positionen.md#kaution):** Rückzahlung und Verrechnung mit einem Schaden bucht Haben noch nicht.
+- **[Kautionen](rechnungen-positionen.md#kaution):** Nur in normalen Rechnungen in Euro. Rückzahlung und Schaden buchst du als [sonstigen Posten](sonstige-posten.md#kaution-mit-schaden).
 - **Positionen:** Höchstens 300 je Rechnung.
 - **Referenznummern:** Je Art eine [Referenznummer](rechnungen-angaben.md#referenznummern) für die ganze Rechnung, keine je Position.
 - **Wiederkehrende Rechnungen** ohne Lieferanschrift und Rabatte.

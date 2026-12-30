@@ -110,7 +110,7 @@ export function KautionenAusRechnungen({ kautionen }: { kautionen: Daten["kautio
               Kaution
             </th>
             <th scope="col">
-              <span className="sr-only">Aktion</span>
+              <span className="visually-hidden">Aktion</span>
             </th>
           </tr>
         </thead>

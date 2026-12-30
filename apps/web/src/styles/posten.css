@@ -1,5 +1,5 @@
 /* Sonstige Posten (openbuch/posten) */
 .posten-info { display: block; font-weight: 400; }
-.posten-aktion { text-align: right; }
+.report-table td.posten-aktion { text-align: right; }
 .posten-knoepfe { justify-content: flex-start; flex-wrap: wrap; }
 .posten-recht { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
