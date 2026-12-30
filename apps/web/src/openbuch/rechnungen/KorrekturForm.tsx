@@ -1,5 +1,5 @@
 import { amountError, computeInvoiceTotals, formatEuro, parseEuro, type PriceMode, TAX_TREATMENTS } from "@haben/core";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
 import { ContactCombobox, replaceContactChoice, savedAsChoice } from "../../components/ContactCombobox.tsx";
@@ -74,6 +74,7 @@ function useKorrektur({ kunden: anfang, kleinunternehmer, priceMode }: Vorgaben)
 }
 
 type Zustand = ReturnType<typeof useKorrektur>;
+type Eigene = Awaited<ReturnType<typeof freieKorrekturAnlegenFn>>["eigene"];
 
 /** Rechnungskorrektur ohne Rechnung in den Büchern: legt den Entwurf an, der danach wie jeder andere bearbeitet und festgeschrieben wird */
 export function KorrekturForm({ vorgaben }: { vorgaben: Vorgaben }) {
@@ -81,6 +82,7 @@ export function KorrekturForm({ vorgaben }: { vorgaben: Vorgaben }) {
   const navigate = useNavigate();
   const anlegen = useServerFn(freieKorrekturAnlegenFn);
   const { busy, notice, run } = useAction();
+  const [eigene, setEigene] = useState<Eigene>([]);
   return (
     <section className="card" aria-label="Angaben zur Korrektur">
       <VerlassenNachfragen geaendert={z.geaendert} />
@@ -92,8 +94,9 @@ export function KorrekturForm({ vorgaben }: { vorgaben: Vorgaben }) {
           event.preventDefault();
           if (!z.pruefung.check()) return;
           void run(async () => {
-            const { id } = await anlegen({ data: z.eingabe() });
-            await navigate({ to: "/rechnungen/$id", params: { id }, ignoreBlocker: true });
+            const { id, eigene: inOpenBuch } = await anlegen({ data: z.eingabe() });
+            setEigene(inOpenBuch);
+            if (id) await navigate({ to: "/rechnungen/$id", params: { id }, ignoreBlocker: true });
           });
         }}
       >
@@ -120,6 +123,7 @@ export function KorrekturForm({ vorgaben }: { vorgaben: Vorgaben }) {
           Gutschrift für den Kunden: <strong className="amount">{formatEuro(z.summen.gross)}</strong>
           {z.summen.tax > 0 && <span className="muted">, darin {formatEuro(z.summen.tax)} Umsatzsteuer</span>}
         </p>
+        <EigeneRechnungen eigene={eigene} />
         <NoticeBanner notice={notice} />
         <div className="actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>
@@ -128,6 +132,27 @@ export function KorrekturForm({ vorgaben }: { vorgaben: Vorgaben }) {
         </div>
       </form>
     </section>
+  );
+}
+
+/** Genannte Rechnungen, die in OpenBuch stehen: Dort sind Steuersatz und Höchstbetrag bekannt */
+function EigeneRechnungen({ eigene }: { eigene: Eigene }) {
+  if (eigene.length === 0) return null;
+  return (
+    <div className="banner banner-danger" role="alert">
+      <span>
+        {eigene.length === 1 ? "Diese Rechnung steht in OpenBuch, korrigiere sie dort: " : "Diese Rechnungen stehen in OpenBuch, korrigiere jede dort: "}
+        {eigene.map(({ id, number }, i) => (
+          <span key={id}>
+            {i > 0 && ", "}
+            <Link to="/rechnungen/$id" params={{ id }}>
+              {number}
+            </Link>
+          </span>
+        ))}
+        . Bei einem Bonus über mehrere Rechnungen nenn nur den Zeitraum.
+      </span>
+    </div>
   );
 }
 

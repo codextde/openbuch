@@ -184,6 +184,41 @@ describe.skipIf(!testDatabaseUrl)("Belege archivieren und kopieren (Postgres)", 
     expect(await rechnungen.erledigteBelege("angebot", heute, heute)).toEqual([abgelehnt]);
   });
 
+  it("lässt laufende Aufträge stehen: Abschlag, Teilrechnung, Rechnungsentwurf, offenes Angebot", async () => {
+    const erledigt = (art: "auftragsbestaetigung" | "lieferschein") => rechnungen.erledigteBelege(art, heute, heute);
+    const fest = (id: string) => rechnungen.finalizeInvoice(actor, id, kleinunternehmerStand);
+    const [mitAbschlag, inTeilen] = [await bestaetigung(), await bestaetigung()];
+    const abschlag = await rechnungen.confirmationToAdvance(actor, mitAbschlag.id, "2026-10-10", { share: { kind: "prozent", value: 3_000 } });
+    await fest(abschlag.id);
+    const teil = await rechnungen.confirmationToInvoice(actor, inTeilen.id, "2026-10-10", { quantities: [{ position: 1, quantity: 1_000 }] });
+    await fest(teil.id);
+    const [erster, zweiter] = [await lieferschein(mitAbschlag.id), await lieferschein(inTeilen.id)];
+    expect(await erledigt("auftragsbestaetigung")).toEqual([]);
+    expect(await erledigt("lieferschein")).toEqual([]);
+
+    const schluss = await rechnungen.confirmationToFinal(actor, mitAbschlag.id, "2026-10-20");
+    const rest = await rechnungen.confirmationToInvoice(actor, inTeilen.id, "2026-10-20");
+    // Als Entwurf noch nicht
+    expect([await erledigt("auftragsbestaetigung"), await erledigt("lieferschein")]).toEqual([[], []]);
+    await fest(schluss.id);
+    await fest(rest.id);
+    expect((await erledigt("auftragsbestaetigung")).sort()).toEqual([mitAbschlag.id, inTeilen.id].sort());
+    expect((await erledigt("lieferschein")).sort()).toEqual([erster, zweiter].sort());
+
+    // Direkt aus dem Angebot: erledigt, sobald das Angebot abgerechnet ist
+    const { id: angebotId } = await angebot();
+    await rechnungen.setQuoteDecision(actor, angebotId, "angenommen");
+    const { id: ausAngebot } = await rechnungen.createQuoteDeliveryNoteDraft(actor, angebotId, "2026-11-10");
+    await rechnungen.finalizeDeliveryNote(actor, ausAngebot);
+    expect(await erledigt("lieferschein")).not.toContain(ausAngebot);
+    const { id: rechnungId } = await rechnungen.quoteToInvoice(actor, angebotId, "2026-11-12");
+    expect(await erledigt("lieferschein")).not.toContain(ausAngebot);
+    expect(await rechnungen.erledigteBelege("angebot", heute, heute)).toEqual([]);
+    await fest(rechnungId);
+    expect(await erledigt("lieferschein")).toContain(ausAngebot);
+    expect(await rechnungen.erledigteBelege("angebot", heute, heute)).toEqual([angebotId]);
+  });
+
   it("kopiert eine Abschlagsrechnung als gewöhnlichen Entwurf ohne Bezug zum Auftrag", async () => {
     const ab = await bestaetigung();
     const abschlag = await rechnungen.confirmationToAdvance(actor, ab.id, "2026-11-10", { share: { kind: "prozent", value: 3_000 } });

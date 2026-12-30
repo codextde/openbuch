@@ -15,11 +15,13 @@ describe.skipIf(!testDatabaseUrl)("Freie Rechnungskorrektur und Grund (Postgres)
   let vat: typeof import("../../umsatzsteuer/index.ts");
   let auswertungen: typeof import("../../auswertungen/index.ts");
   let buchhaltung: typeof import("../../buchhaltung/index.ts");
+  let db: typeof import("../../../db/index.ts").db;
   let contactId: string;
   const actor = "freie-korrektur";
 
   beforeAll(async () => {
     sql = await setupTestDb();
+    ({ db } = await import("../../../db/index.ts"));
     invoices = await import("../index.ts");
     bank = await import("../../bank/index.ts");
     vat = await import("../../umsatzsteuer/index.ts");
@@ -139,6 +141,31 @@ describe.skipIf(!testDatabaseUrl)("Freie Rechnungskorrektur und Grund (Postgres)
     await expect(festgeschrieben({ concerns: [{ number: "RE-9", issueDate: "2026-11-21" }] })).rejects.toThrow(/RE-9 vom 21\.11\.2026 ist jünger/);
     await expect(festgeschrieben({ taxTreatment: "kleinunternehmer" })).rejects.toThrow(/Kleinunternehmer|§ 19/);
     await expect(festgeschrieben({ taxTreatment: "steuerfrei" as "regulaer" })).rejects.toThrow(/nur an der Rechnung selbst/);
+  });
+
+  it("lehnt eine Rechnung ab, die in OpenBuch steht, und nennt sie", async () => {
+    const entwurf = await invoices.createDraft(actor, {
+      contactId,
+      issueDate: "2026-05-04",
+      serviceFrom: "2026-05-01",
+      serviceTo: null,
+      paymentTermDays: 14,
+      format: "zugferd",
+      note: "",
+      lines: [{ description: "Ziegel", quantity: 1000, unit: "Psch.", unitPrice: 100_00, taxRate: 700 }],
+    });
+    const rechnung = await invoices.finalizeInvoice(actor, entwurf.id, kleinunternehmerStand);
+    const eigene = { number: ` ${rechnung.number!.toLowerCase()}`, issueDate: "2026-05-05" };
+    // 200 € zu 19 % auf eine Rechnung über 100 € zu 7 %
+    await expect(festgeschrieben({ concerns: [eigene] })).rejects.toThrow(`${rechnung.number} ist eine Rechnung aus OpenBuch`);
+    expect(await invoices.eigeneRechnungen(db, { contactId, concerns: [eigene] })).toEqual([{ id: rechnung.id, number: rechnung.number }]);
+    // Dieselbe Nummer aus dem früheren Programm bei einem anderen Kunden und Tag
+    expect(await invoices.eigeneRechnungen(db, { contactId: crypto.randomUUID(), concerns: [eigene] })).toEqual([]);
+
+    // Nachträglich in den Entwurf geschrieben
+    const { id } = await invoices.freieKorrekturAnlegen(actor, bonus({ reason: "Jahresbonus" }));
+    await sql`update openbuch_invoice_extras set concerns = ${JSON.stringify([eigene])}::text::jsonb where id = ${id}`;
+    await expect(invoices.finalizeInvoice(actor, id, kleinunternehmerStand)).rejects.toThrow("aus OpenBuch");
   });
 
   it("mindert bei § 13b Kennzahl 60 und keine Umsatzsteuer", async () => {

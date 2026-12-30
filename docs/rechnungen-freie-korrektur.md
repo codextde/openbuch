@@ -11,6 +11,8 @@ Eine Rechnung aus OpenBuch korrigierst du [an der Rechnung selbst](rechnungen-ko
 
 1. Wähle den Kunden und trag die Beträge ohne Minus ein, je Steuersatz eine Zeile.
 2. Nenne unter **Betrifft die Rechnungen** Nummer und Datum oder trag den Zeitraum der Leistungen ein. Eines von beiden ist Pflicht.
+
+    Steht eine der Rechnungen in OpenBuch, lehnt das Formular sie ab und verlinkt sie: Dort kennt OpenBuch Betrag und Steuersatz und korrigiert nie mehr als berechnet.
 3. **Entwurf anlegen** und festschreiben. Der Beleg heißt Rechnungskorrektur und bekommt eine eigene Nummer aus dem Kreis der Rechnungen.
 
 > [!IMPORTANT]

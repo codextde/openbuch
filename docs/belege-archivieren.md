@@ -25,9 +25,9 @@ Ein offenes Angebot kann der Kunde über seinen Link weiter annehmen. Soll er da
 | Liste | Als erledigt gilt |
 | --- | --- |
 | Rechnungen | bezahlt, ausgebucht oder storniert, dazu Stornorechnungen und Korrekturen ohne offenen Betrag |
-| Angebote | abgerechnet, abgelehnt, abgelaufen oder durch eine Revision ersetzt |
-| Auftragsbestätigungen | es gibt eine gültige Rechnung dazu |
-| Lieferscheine | nichts mehr zu berechnen |
+| Angebote | mit festgeschriebener Rechnung abgerechnet, abgelehnt, abgelaufen oder durch eine Revision ersetzt |
+| Auftragsbestätigungen | alle Mengen stehen auf festgeschriebenen Rechnungen; ein Abschlag oder eine Teilrechnung reicht nicht |
+| Lieferscheine | berechnet, storniert oder ersetzt; bei einem Lieferschein aus einem Angebot, sobald das Angebot abgerechnet ist |
 
 ## Wiederfinden und zurückholen
 
