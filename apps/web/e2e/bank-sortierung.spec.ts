@@ -299,6 +299,8 @@ test("Schmale Umsatzliste scrollt nach Auswahl zu den Details, die Desktopliste 
     await gehe(page, "/bank?filter=alle");
     // Neben dem Panel rollt eine kurze Liste die Seite nicht; im niedrigen Fenster ist das Panel höher als der Platz
     if (breite > 1100 && hoehe >= 900) {
+      // Die Zeile „Rückfragen“ lädt selbst und gehört zur Höhe
+      await expect(page.getByRole("complementary", { name: "Zuordnung" }).getByRole("region", { name: "Rückfragen" })).toBeVisible();
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(hoehe);
     }
     const zeile = page.locator(".tx-row").filter({ hasText: "Nordwerk Software GmbH" });

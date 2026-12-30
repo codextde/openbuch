@@ -72,6 +72,8 @@ async function punkt(z: Locator, name: string): Promise<Locator> {
 async function anmelden() {
   await gehe(page, "/bank");
   await bankVerbinden(page, "Online-Banking über Enable Banking (PSD2)");
+  // Die Liste der Banken lädt nach; vorher fragt „Weiter zur Bank“ nur nach der Bank
+  await page.getByLabel("Bank", { exact: true }).selectOption("Testbank");
   await page.getByRole("button", { name: "Weiter zur Bank" }).click();
   await page.getByRole("link", { name: "Freigeben" }).click();
   await page.waitForURL(/\/bank\?.*wahl=/);
