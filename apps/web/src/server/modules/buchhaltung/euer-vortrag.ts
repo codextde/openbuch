@@ -32,22 +32,30 @@ interface Anfang extends KontoSaldo {
   ab: string;
 }
 
-/** Konten, die eine Buchung gegen 9000 schon eröffnet hat, etwa von Hand: Der gerechnete Bestand stünde sonst doppelt da */
+/**
+ * Konten im Kontenrahmen `kr`, die eine Buchung gegen 9000 schon eröffnet hat, etwa aus einem übernommenen Journal: Der gerechnete
+ * Bestand stünde sonst doppelt da. Nach einem Wechsel steht die Buchung im anderen Kontenrahmen (9000 heißt in beiden so).
+ */
 async function gebuchteEroeffnungen(kr: Kontenrahmen, q: Db | Tx): Promise<Set<string>> {
   const rows = await q
-    .selectDistinct({ account: l.account })
+    .selectDistinct({ kontenrahmen: e.kontenrahmen, account: l.account })
     .from(l)
     .innerJoin(e, eq(l.entryId, e.id))
     .where(
       and(
-        eq(e.kontenrahmen, kr),
         isNull(e.reversesId),
         sql`not exists (select 1 from ${e} s where s.reverses_id = ${e.id})`,
         sql`exists (select 1 from ${l} v where v.entry_id = ${e.id} and v.account = ${ACCOUNTS[kr].saldenvortrag})`,
       ),
     );
-  return new Set(rows.map((r) => r.account));
+  const uebersetze = await uebersetzungen(kr, q);
+  return new Set(rows.flatMap((r) => uebersetze[r.kontenrahmen](r.account) ?? []));
 }
+
+const uebersetzungen = async (kr: Kontenrahmen, q: Db | Tx) => ({
+  SKR03: await ladeKontoUebersetzung("SKR03", kr, q),
+  SKR04: await ladeKontoUebersetzung("SKR04", kr, q),
+});
 
 /**
  * Stand der Bankkonten, bevor OpenBuch ihren ersten Umsatz kennt: der Anfangsbestand von Hand oder aus dem Umzug bzw. der
@@ -108,7 +116,7 @@ async function vorjahre(kr: Kontenrahmen, beginn: string, q: Db | Tx): Promise<K
     .innerJoin(e, eq(l.entryId, e.id))
     .where(lt(e.date, beginn))
     .groupBy(e.kontenrahmen, l.account);
-  const uebersetze = { SKR03: await ladeKontoUebersetzung("SKR03", kr, q), SKR04: await ladeKontoUebersetzung("SKR04", kr, q) };
+  const uebersetze = await uebersetzungen(kr, q);
   return rows.flatMap((r) => {
     const account = uebersetze[r.kontenrahmen](r.account);
     return account === null ? [] : [{ account, saldo: Number(r.saldo) }];
@@ -116,7 +124,7 @@ async function vorjahre(kr: Kontenrahmen, beginn: string, q: Db | Tx): Promise<K
 }
 
 /** Der Kontenrahmen, in dem das Jahr gebucht ist; ohne Buchung der eingestellte */
-async function kontenrahmenDesJahres({ from, to }: LedgerRange, eingestellt: Kontenrahmen, q: Db | Tx): Promise<Kontenrahmen> {
+export async function kontenrahmenDesJahres({ from, to }: LedgerRange, eingestellt: Kontenrahmen, q: Db | Tx = db): Promise<Kontenrahmen> {
   const [gebucht] = await q
     .select({ kontenrahmen: e.kontenrahmen })
     .from(e)

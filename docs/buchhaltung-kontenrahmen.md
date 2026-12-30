@@ -14,11 +14,11 @@ Haben bucht nach SKR03 oder SKR04. Die Aufwandskonten stehen unter [Aufwandskont
 
 ## Wechsel des Kontenrahmens
 
-**Konten › Kontenplan › Zu SKR04 wechseln** (bzw. SKR03) zeigt vorher, was sich ändert: die neue Nummer jedes Kontos, auf das du seit dem Vorjahr gebucht hast, und einen Vorschlag für deine [eigenen Konten](buchhaltung-eigene-konten.md), den du anpassen kannst. Danach zeigen Bankregeln, Dauerbelege, Darlehen, Rechnungsentwürfe und ungebuchte Belege auf die neuen eigenen Konten.
+**Konten › Kontenplan › Zu SKR04 wechseln** (bzw. SKR03) zeigt vorher, was sich ändert: die neue Nummer jedes Kontos, auf das du seit dem Vorjahr gebucht hast, und einen Vorschlag für deine [eigenen Konten](buchhaltung-eigene-konten.md), den du anpassen kannst. Danach zeigen Bankregeln, Dauerbelege, wiederkehrende Einnahmen, Darlehen, Rechnungsentwürfe und ungebuchte Belege auf die neuen eigenen Konten.
 
-- Es geht zum Jahreswechsel, solange im neuen Jahr nichts gebucht und im alten nichts offen ist, bei Bilanzierung nur vor der ersten Buchung.
+- Es geht zum Jahreswechsel, solange im neuen Jahr nichts gebucht und im alten nichts offen ist: keine AfA, kein Beleg und kein Bankumsatz ohne Zuordnung. Umsätze, die nicht in die Buchhaltung gehören, [blendest du aus](bank-abgleich.md#umsätze-ausblenden), oder du stellst am Konto den [Beginn der Buchhaltung](bank-abgleich.md#beginn-der-buchhaltung) ein. Bei Bilanzierung geht es nur vor der ersten Buchung.
 - Gebuchte Jahre bleiben, wie sie sind: Festgeschriebene Buchungen darf OpenBuch nicht umnummerieren. **Konten** zeigt ein altes Jahr auf Wunsch in den **Nummern des** neuen Kontenrahmens, auch als CSV und PDF.
-- Bestände wie Bank, Forderungen und Darlehen stehen im neuen Jahr als Eröffnung auf dem neuen Konto ([Vortrag bei EÜR](buchhaltung-konten.md#bei-eür)).
+- Bestände wie Bank, Forderungen und Darlehen stehen im neuen Jahr als Eröffnung auf dem neuen Konto ([Vortrag bei EÜR](buchhaltung-konten.md#bei-eür)). Anlagen schreibt OpenBuch dort weiter ab.
 
 Ein Wechsel gilt nur für künftige Buchungen. Ein noch offenes Zwischenkonto zieht nicht mit:
 

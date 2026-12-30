@@ -16,6 +16,7 @@ import { loadCostCenterCodes } from "../kostenstellen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { imBestand } from "./openbuch/anlagen-bestand.ts";
 import { geltendeAnlageBuchungen } from "./anlagen-storno.ts";
+import { anlagenkonto } from "./anlagenkonto.ts";
 import { withAdditions } from "./asset-nachtrag.ts";
 import { scheduleOf } from "./asset-plan.ts";
 import { afaSperren } from "./asset-sperre.ts";
@@ -181,7 +182,7 @@ export async function runDueMonatsAfa(today: string): Promise<{ gebucht: number 
         sourceId: asset.id,
         lines: [
           { account: depreciationAccount(asset.kind, asset.method, kr), debit: soll, credit: haben, taxCode: null, ...centers },
-          { account: asset.account, debit: haben, credit: soll, taxCode: null },
+          { account: anlagenkonto(asset, kr), debit: haben, credit: soll, taxCode: null },
         ],
       });
     }

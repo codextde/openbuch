@@ -32,6 +32,7 @@ import { imBestand } from "./openbuch/anlagen-bestand.ts";
 import { bookVehicleYear, vehiclesTodo } from "./leased-vehicles-buchen.ts";
 import { openBooks, post } from "./ledger.ts";
 import { afaGilt } from "./anlagen-gueltig.ts";
+import { anlagenkonto } from "./anlagenkonto.ts";
 
 /*
  * Buchen der Abschreibungen eines Jahres (assets.ts hält Anlagen und Plan): AfA, Abgang, Eröffnung übernommener
@@ -97,7 +98,7 @@ export async function bookOpening(tx: Tx, books: Books, asset: Asset): Promise<v
       sourceType: "asset",
       sourceId: asset.id,
       lines: [
-        { account: asset.account, debit: asset.openingBookValue!, credit: 0, taxCode: null },
+        { account: anlagenkonto(asset, kr), debit: asset.openingBookValue!, credit: 0, taxCode: null },
         { account: ACCOUNTS[kr].saldenvortrag, debit: 0, credit: asset.openingBookValue!, taxCode: null },
       ],
     }));
@@ -121,7 +122,7 @@ function abschreibungsZeilen(
     // Weniger als monatlich schon gebucht, etwa nach einem Abgang mitten im Jahr: die Differenz zurück
     const [soll, haben] = betrag > 0 ? [betrag, 0] : [0, -betrag];
     lines.push({ account, debit: soll, credit: haben, taxCode: null, ...kostenstellen });
-    lines.push({ account: asset.account, debit: haben, credit: soll, taxCode: null });
+    lines.push({ account: anlagenkonto(asset, kr), debit: haben, credit: soll, taxCode: null });
   };
   if (minderung > 0) {
     const konto = ASSET_ACCOUNTS[kr][asset.kind === "kfz" ? "iabHerabsetzungKfz" : "iabHerabsetzung"];

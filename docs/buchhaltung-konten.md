@@ -24,7 +24,7 @@ Bestände laufen über den Jahreswechsel weiter, die Umsatzsteuer beginnt bei nu
 
 - **Was vorgetragen wird:** Bank, Kasse, Kreditkarten und Geldtransit, Forderungen und Verbindlichkeiten, Darlehen, Anlagen, Anzahlungen, offene Löhne und Abgaben. Erlöse, Aufwand, Umsatzsteuer, Vorsteuer und Privatkonten beginnen jedes Jahr bei null.
 - **Gerechnet, nicht gebucht:** Die EÜR braucht keinen Vortrag ([§ 4 Abs. 3 EStG](https://www.gesetze-im-internet.de/estg/__4.html)). OpenBuch rechnet ihn bei jedem Aufruf aus dem Journal. Er stimmt deshalb auch nach einer Nachbuchung im Vorjahr, steht nicht im Journal und ändert weder EÜR noch Voranmeldung. Das Gegenkonto Saldenvorträge (9000) hält die Summe aller Konten auf null.
-- **Bankkonten** beginnen mit dem Anfangssaldo des ersten Kontoauszugs oder dem [Anfangsbestand](bank-von-hand.md#anfangsbestand), den du eingetragen hast, **Darlehen** mit der Restschuld bei der Übernahme. Hast du den Bestand schon selbst gegen 9000 gebucht, zählt nur deine Buchung.
+- **Bankkonten** beginnen mit dem Anfangssaldo des ersten Kontoauszugs oder dem [Anfangsbestand](bank-von-hand.md#anfangsbestand), den du eingetragen hast, **Darlehen** mit der Restschuld bei der Übernahme. Steht der Bestand schon in einem [übernommenen Journal](belegimport.md) gegen 9000, zählt nur diese Buchung.
 
 - **Forderungen und Verbindlichkeiten** heißen nach ihrem Konto, etwa „Forderungen (1400)“ im SKR03 oder „Verbindlichkeiten (3300)“ im SKR04.
 

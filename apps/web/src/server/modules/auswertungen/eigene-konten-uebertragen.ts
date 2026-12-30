@@ -42,7 +42,7 @@ export async function eigeneKonten(von: Kontenrahmen, q: Db | Tx): Promise<Eigen
     });
 }
 
-/** Was künftig bucht, zeigt auf das neue Konto: Regeln, Dauerbelege, Darlehen, Entwürfe und ungebuchte Belege. Gebuchtes behält das alte */
+/** Was künftig bucht, zeigt auf das neue Konto: Regeln, Dauerbelege, wiederkehrende Einnahmen, Darlehen, Entwürfe und ungebuchte Belege. Gebuchtes behält das alte */
 async function haengeUm(tx: Tx, alt: string, neu: string): Promise<void> {
   await tx.update(bankRegeln).set({ ownAccountId: neu }).where(eq(bankRegeln.ownAccountId, alt));
   await tx.update(schema.loans).set({ interestOwnAccountId: neu }).where(eq(schema.loans.interestOwnAccountId, alt));
@@ -51,6 +51,9 @@ async function haengeUm(tx: Tx, alt: string, neu: string): Promise<void> {
       select jsonb_agg(case when p ->> 'ownAccountId' = ${alt} then jsonb_set(p, '{ownAccountId}', to_jsonb(${neu}::text)) else p end order by nr)
         from jsonb_array_elements(amounts) with ordinality as x(p, nr))
      where amounts @> ${JSON.stringify([{ ownAccountId: alt }])}::jsonb`);
+  await tx.execute(sql`
+    update openbuch_dauereinnahmen set angaben = jsonb_set(angaben, '{ownAccountId}', to_jsonb(${neu}::text))
+     where angaben ->> 'ownAccountId' = ${alt}`);
   await tx.execute(sql`
     update invoice_lines z set own_account_id = ${neu} from invoices i
      where z.invoice_id = i.id and i.status = 'draft' and z.own_account_id = ${alt}`);

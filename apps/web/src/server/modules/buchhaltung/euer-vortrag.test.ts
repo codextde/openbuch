@@ -24,7 +24,9 @@ describe.skipIf(!testDatabaseUrl)("Saldenvortrag bei der EÜR und Wechsel des Ko
   });
 
   beforeEach(async () => {
-    await leeren(sql)`truncate openbuch_kontenrahmen_konten, openbuch_bank_regeln, loans, bank_opening_balances, bank_transactions, bank_imports, bank_accounts,
+    await leeren(
+      sql,
+    )`truncate openbuch_dauereinnahmen, asset_depreciations, assets, openbuch_kontenrahmen_konten, openbuch_bank_regeln, loans, bank_opening_balances, bank_transactions, bank_imports, bank_accounts,
       journal_lines, journal_entries, own_accounts, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, telefon, steuernummer, ust_id, bundesland, iban, versteuerung, kontenrahmen)
       values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '+49 941 1', '198/113/10010',
@@ -97,11 +99,51 @@ describe.skipIf(!testDatabaseUrl)("Saldenvortrag bei der EÜR und Wechsel des Ko
     expect(gebucht.get("1200")).toMatchObject({ eroeffnung: 0, saldo: -12_345 });
   });
 
+  it("zählt einen im alten Kontenrahmen gebuchten Anfangsbestand auch nach dem Wechsel nur einmal", async () => {
+    await bankkonto(500_000, "2024-12-31");
+    await buche("2025-01-01", "1200", "9000", 500_000);
+    await buche("2025-05-02", "1200", "8200", 70_000);
+    await auswertungen.wechsleKontenrahmen(actor, { von: "SKR03", nummern: {} }, "2026-01-02");
+    expect((await salden(2025)).get("1200")).toMatchObject({ eroeffnung: 0, saldo: 570_000 });
+    expect((await salden(2026)).get("1800")).toMatchObject({ kontenrahmen: "SKR04", eroeffnung: 570_000, saldo: 570_000 });
+  });
+
+  it("bucht die AfA einer älteren Anlage nach dem Wechsel auf ihr Konto im neuen Kontenrahmen und nimmt ihren Verkauf an", async () => {
+    const { id } = await buchhaltung.createAsset(actor, {
+      ...{ name: "Drehbank", kind: "sonstiges", method: "linear", acquisitionDate: "2024-01-10", cost: 3_600_000, usefulLifeMonths: 72 },
+      ...{ openingDate: "2025-01-01", openingBookValue: 3_000_000, disposalDate: null, note: "" },
+    });
+    await buchhaltung.bookDepreciation(actor, 2025, "2026-01-02");
+    expect((await salden(2025)).get("0490")).toMatchObject({ kontenrahmen: "SKR03", saldo: 2_400_000 });
+    await auswertungen.wechsleKontenrahmen(actor, { von: "SKR03", nummern: {} }, "2026-01-02");
+    await buchhaltung.updateAsset(actor, id, { name: "Drehbank", disposalDate: "2027-06-30" });
+    await buchhaltung.bookDepreciation(actor, 2026, "2026-12-31");
+    const neu = await salden(2026);
+    expect(neu.get("0690")).toMatchObject({ kontenrahmen: "SKR04", eroeffnung: 2_400_000, haben: 600_000, saldo: 1_800_000 });
+    expect(neu.has("0490")).toBe(false);
+  });
+
+  it("wechselt erst, wenn die Bankumsätze des alten Jahres gebucht sind", async () => {
+    await bankkonto(0, "2024-12-31");
+    await sql`with i as (insert into bank_imports (bank_account_id, filename, sha256, format, added, skipped)
+        select id, 'a.csv', ${"a".repeat(64)}, 'swan', 1, 0 from bank_accounts returning id, bank_account_id)
+      insert into bank_transactions (bank_account_id, import_id, booking_date, amount, counterparty_name, purpose, dedup_hash)
+        select bank_account_id, id, '2025-12-30', -4500, 'Papierladen', 'Büromaterial', 'dez' from i`;
+    const { sperre } = await auswertungen.kontenrahmenVorschau("2026-01-02");
+    expect(sperre).toContain("Im Jahr 2025 ist noch nicht alles gebucht (ein offener Bankumsatz)");
+    await expect(auswertungen.wechsleKontenrahmen(actor, { von: "SKR03", nummern: {} }, "2026-01-02")).rejects.toThrow("ein offener Bankumsatz");
+    await sql`update bank_accounts set openbuch_buchhaltung_ab = '2026-01-01'`;
+    expect((await auswertungen.kontenrahmenVorschau("2026-01-02")).sperre).toBeNull();
+  });
+
   it("wechselt zum Jahreswechsel: eigene Konten, Regeln und Vorträge ziehen um, alte Jahre bleiben", async () => {
     await buche("2025-05-02", "1200", "8200", 70_000);
     const telefon = await eigene.createOwnAccount(actor, { account: "4921", name: "Mobilfunk", parentCategory: "telefon" });
     await sql`insert into openbuch_bank_regeln (name, richtung, gegenpartei, art, kategorie, steuersatz, own_account_id)
       values ('Mobilfunk', 'ausgang', 'Funknetz', 'kategorie', 'telefon', 1900, ${telefon})`;
+
+    await sql`insert into openbuch_dauereinnahmen (angaben, recurrence, anchor_day, next_date)
+      values (${JSON.stringify({ wofuer: "Untermiete", ownAccountId: telefon })}::jsonb, 'P1M', 1, '2026-02-01'), (${JSON.stringify({ wofuer: "Zuschuss", ownAccountId: null })}::jsonb, 'P1M', 1, '2026-02-01')`;
 
     expect((await auswertungen.kontenrahmenVorschau("2025-12-01")).sperre).toContain("schon Buchungen");
     const vorschau = await auswertungen.kontenrahmenVorschau("2026-01-02");
@@ -117,6 +159,9 @@ describe.skipIf(!testDatabaseUrl)("Saldenvortrag bei der EÜR und Wechsel des Ko
     await auswertungen.wechsleKontenrahmen(actor, { von: "SKR03", nummern: {} }, "2026-01-02");
     const [regel] = await sql`select o.account, o.kontenrahmen from openbuch_bank_regeln r join own_accounts o on o.id = r.own_account_id`;
     expect(regel).toMatchObject({ account: mobil!.vorschlag, kontenrahmen: "SKR04" });
+    const dauer =
+      await sql`select o.kontenrahmen from openbuch_dauereinnahmen d left join own_accounts o on o.id::text = d.angaben ->> 'ownAccountId' order by 1`;
+    expect(dauer.map((d) => d.kontenrahmen)).toEqual(["SKR04", null]);
 
     // Die Bank steht im neuen Jahr auf 1800, 2025 bleibt gebucht, wie es war, und lässt sich in den neuen Nummern zeigen
     expect((await salden(2026)).get("1800")).toMatchObject({ kontenrahmen: "SKR04", eroeffnung: 70_000 });
