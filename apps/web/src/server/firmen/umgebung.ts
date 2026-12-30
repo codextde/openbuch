@@ -1,7 +1,7 @@
 import type { Env } from "../env.ts";
 import { instanceMailEnv } from "../mail-env.ts";
 import { belegeVerzeichnis, datenbankAdresse } from "./ablage.ts";
-import { aktuelleFirma, HAUPT_NR, pfadZu, ZENTRALE } from "./kontext.ts";
+import { aktuelleFirma, gewaehlteFirma, HAUPT_NR, pfadZu, ZENTRALE } from "./kontext.ts";
 
 /**
  * Was der Betreiber für seine eine Firma gesetzt hat und keiner zweiten gehören darf: Ihr Postausgang verschickte sonst
@@ -17,8 +17,17 @@ export const NUR_HAUPTFIRMA: readonly string[] = [
 
 const ohneHauptfirma = Object.fromEntries(NUR_HAUPTFIRMA.map((name) => [name, undefined]));
 
+/** Beim Start und in Plugins ist noch keine Firma gewählt: Was für alle gilt, steht bereit, der Rest wirft wie `db` */
+function ohneWahl(gesamt: Env): Env {
+  const umgebung = { ...gesamt, ...ohneHauptfirma };
+  for (const name of ["DATABASE_URL", "DOCUMENTS_DIR"] as const) Object.defineProperty(umgebung, name, { get: () => aktuelleFirma() && gesamt[name] });
+  return umgebung;
+}
+
 export function umgebungDerFirma(gesamt: Env): Env {
-  const { nr } = aktuelleFirma();
+  const firma = gewaehlteFirma();
+  if (!firma) return ohneWahl(gesamt);
+  const { nr } = firma;
   if (nr === HAUPT_NR) return gesamt;
   return {
     ...gesamt,
@@ -27,6 +36,6 @@ export function umgebungDerFirma(gesamt: Env): Env {
     DOCUMENTS_DIR: belegeVerzeichnis(gesamt.DOCUMENTS_DIR, nr),
     // Links in E-Mails und Rückleitungen führen in dieselbe Firma zurück. Die Anmeldung kennt nur die eine Adresse, und die
     // erste Firma behält die ihre: Bei Banken und Plattformen ist sie so eingetragen.
-    ...(nr === ZENTRALE.nr ? {} : { BETTER_AUTH_URL: gesamt.BETTER_AUTH_URL.replace(/\/+$/, "") + pfadZu(aktuelleFirma()) }),
+    ...(nr === ZENTRALE.nr ? {} : { BETTER_AUTH_URL: gesamt.BETTER_AUTH_URL.replace(/\/+$/, "") + pfadZu(firma) }),
   };
 }

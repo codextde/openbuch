@@ -45,6 +45,9 @@ const firmaVerbinden = (nr: number) => {
 
 export const db = jeDatenbank(drizzle(client, { schema }), firmaVerbinden);
 
+/** Verbindung zur Datenbank aus DATABASE_URL, für Prüfungen des Betreibers unabhängig von einer Firma */
+export const hauptClient = client;
+
 export const databaseAccessInfo = () => readDatabaseAccess(client);
 export type { DatabaseAccessInfo } from "./roles.ts";
 

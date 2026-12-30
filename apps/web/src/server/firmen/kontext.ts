@@ -67,12 +67,18 @@ export const setzeVorgabe = (firma: Firma | null): void => {
 
 export const alleFirmen = (): readonly Firma[] => stand.firmen ?? [HAUPTFIRMA];
 
-export function aktuelleFirma(): Firma {
+/** Die gewählte Firma; null, wenn es mehrere gibt und keine gewählt ist */
+export function gewaehlteFirma(): Firma | null {
   if (!stand.firmen) return stand.rahmen.getStore()?.firma ?? HAUPTFIRMA;
   const firma = stand.rahmen.getStore()?.firma ?? stand.vorgabe;
-  if (!firma) throw new Error(OHNE_FIRMA);
   // Ein Hintergrundlauf kann älter sein als der Name im Verzeichnis
-  return stand.firmen.find(({ nr }) => nr === firma.nr) ?? firma;
+  return firma ? (stand.firmen.find(({ nr }) => nr === firma.nr) ?? firma) : null;
+}
+
+export function aktuelleFirma(): Firma {
+  const firma = gewaehlteFirma();
+  if (!firma) throw new Error(OHNE_FIRMA);
+  return firma;
 }
 
 /** Ob gerade die Zentrale gilt, also Zugänge statt Buchhaltung */
