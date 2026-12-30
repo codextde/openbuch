@@ -186,3 +186,14 @@ test("Eine Auswahl mit `resetScroll: false` lässt die Seite stehen", async ({ p
   await bilder(page);
   expect(await position(page)).toBe(200);
 });
+
+test("Nach dem Laden steht der Punkt der Seite im Bild, auch im geöffneten Menü am Handy", async ({ page }) => {
+  await page.goto("/buchungen");
+  const punkt = hauptnavigation(page).getByRole("link", { name: "Buchungen", exact: true });
+  await expect(punkt).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.reload();
+  await warteAufSeite(page);
+  await page.getByRole("button", { name: "Menü" }).click();
+  await expect(punkt).toBeInViewport({ ratio: 1 });
+});
