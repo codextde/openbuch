@@ -52,7 +52,7 @@ Hat die Firma vergessen, den Anteil der Person zur Sozialversicherung abzuziehen
 
 ### Nach Jahresende
 
-Die Lohnsteuer eines vergangenen Jahres ändert OpenBuch nicht, auch keine Erstattung aus dem Jahresausgleich. Ist die [Lohnsteuerbescheinigung](lohn-bescheinigung.md) übermittelt, bleiben Lohnsteuer und steuerpflichtiger Lohn, wie sie dort stehen (§ 41c Abs. 3 EStG). Stattdessen:
+Die Lohnsteuer eines vergangenen Jahres ändert OpenBuch nicht; nur die Erstattung aus dem [Jahresausgleich](lohn-jahresausgleich.md#zurücknehmen) geht noch bis Ende Februar. Ist die [Lohnsteuerbescheinigung](lohn-bescheinigung.md) übermittelt, bleiben Lohnsteuer und steuerpflichtiger Lohn, wie sie dort stehen (§ 41c Abs. 3 EStG). Stattdessen:
 
 - **Nachzahlung für ein altes Jahr:** im laufenden Monat als [Bezug](lohn-bezuege.md) eintragen; sie ist dann im Jahr der Zahlung zu versteuern.
 - **Zu wenig Lohnsteuer einbehalten:** dem Finanzamt anzeigen (§ 41c Abs. 4 EStG).
