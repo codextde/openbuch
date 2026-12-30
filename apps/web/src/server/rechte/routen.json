@@ -40,6 +40,7 @@
   "datev/$jahr": "exporte",
   "datev-belege/$jahr": "exporte",
   "dauerbeleg/$id": "belege",
+  "dls-fahrtenbuch/$jahr": "lohn",
   "dokument/$art/$id": "verkauf",
   "e-rechnung/$id": "belege",
   "eigenbeleg/$id": "belege",

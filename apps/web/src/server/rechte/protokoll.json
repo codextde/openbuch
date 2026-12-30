@@ -177,6 +177,7 @@
   "openbuch_eigenbelege": "exporte",
   "openbuch_einladungen": "inhaber",
   "openbuch_einstellungen": "lohn",
+  "openbuch_fahrzeugangaben": "lohn",
   "openbuch_fints_zugaenge": "inhaber",
   "openbuch_iban_sperren": "exporte",
   "openbuch_import_funde": "exporte",
