@@ -81,18 +81,29 @@ test("Aufteilen mit zu viel verteilt: der Fehler am Betrag sagt, wie viel zu vie
   await form.getByRole("button", { name: "Teil 3 entfernen" }).click();
   await expect(rows).toHaveCount(2);
   await expect(teilEntfernen).toHaveCount(0);
-  // Bei 20 Teilen fehlt „Teil hinzufügen“, an seiner Stelle steht die Grenze; nach dem Entfernen eines Teils ist er wieder da (#2233)
+  // Bei 200 Teilen fehlt „Teil hinzufügen“, an seiner Stelle steht die Grenze; nach dem Entfernen eines Teils ist er wieder da (#2233)
   const teil = form.getByRole("button", { name: "Teil hinzufügen" });
-  const grund = form.getByText("Höchstens 20 Teile.");
+  const grund = form.getByText("Höchstens 200 Teile.");
   await expect(grund).toHaveCount(0);
-  for (let n = 2; n < 20; n++) await teil.click();
-  await expect(rows).toHaveCount(20);
+  // Im Browser geklickt, 198 einzelne Klicks von außen dauerten zu lange
+  await teil.evaluate(async (knopf: HTMLButtonElement) => {
+    for (let n = 2; n < 199; n++) {
+      knopf.click();
+      await new Promise((weiter) => setTimeout(weiter));
+    }
+  });
+  await expect(rows).toHaveCount(199);
+  await expect(grund).toHaveCount(0);
+  await teil.click();
+  await expect(rows).toHaveCount(200);
   await expect(teil).toHaveCount(0);
   await expect(grund).toBeVisible();
-  await form.getByRole("button", { name: "Teil 20 entfernen" }).click();
+  await form.getByRole("button", { name: "Teil 200 entfernen" }).click();
+  await expect(rows).toHaveCount(199);
   await expect(teil).toBeVisible();
   await expect(grund).toHaveCount(0);
-  for (let n = 19; n > 2; n--) await form.getByRole("button", { name: `Teil ${n} entfernen` }).click();
+  await form.getByRole("button", { name: "Abbrechen" }).click();
+  await wegWaehlen(panel, "Aufteilen");
   await expect(rows).toHaveCount(2);
   await rows.nth(0).locator("select").first().selectOption("privat");
   await rows.nth(0).getByLabel("Betrag").fill("-40,00");
