@@ -111,6 +111,45 @@ describe("Urlaubskonto", () => {
     expect(urlaubskonto(e, "2028-12-31")[2]).toMatchObject({ verfallen: 300 });
   });
 
+  it("behält Resturlaub über Mutterschutz und Elternzeit bis zum Ende des Jahres danach (§ 24 MuSchG, § 17 Abs. 2 BEEG)", () => {
+    const zeiten = [abwesend("m", "mutterschutz", "2026-11-02", "2027-02-10"), abwesend("e", "elternzeit", "2027-02-11", "2028-05-31")];
+    const e = person({ buchungen: [hinweis(2026)], abwesenheiten: zeiten });
+    expect(urlaubskonto(e, "2027-04-30")[1]).toMatchObject({ uebertrag: 300, verfallen: 0 });
+    expect(urlaubskonto(e, "2029-12-31", 2030).slice(3)).toMatchObject([{ jahr: 2029, verfallen: 300 }, { jahr: 2030 }]);
+    // Offene Elternzeit: Der Urlaub bleibt; erst nach dem Verfall begonnen: Sie ändert nichts mehr
+    const offen = [zeiten[0]!, { ...zeiten[1]!, bis: null }];
+    expect(urlaubskonto({ ...e, abwesenheiten: offen }, "2035-12-31").every((z) => z.verfallen === 0)).toBe(true);
+    const danach = [abwesend("e", "elternzeit", "2027-04-01", "2028-05-31")];
+    expect(urlaubskonto({ ...e, abwesenheiten: danach }, "2027-04-30")[1]).toMatchObject({ verfallen: 300 });
+    // Wer in der Elternzeit arbeitet, kann Urlaub nehmen
+    const teilzeit = [abwesend("e", "elternzeit", "2027-02-11", "2028-05-31", { arbeitet: true })];
+    expect(urlaubskonto({ ...e, abwesenheiten: teilzeit }, "2027-04-30")[1]).toMatchObject({ verfallen: 300 });
+  });
+
+  it("lässt den Urlaub eines ganz kranken Jahres nach 15 Monaten auch ohne Hinweis verfallen (BAG 9 AZR 245/19)", () => {
+    const krank = [abwesend("a", "krank", "2026-05-04", "2026-12-31"), { ...abwesend("b", "krank_ohne_lohn", "2027-01-01", ""), bis: null }];
+    const ohne = urlaubskonto(person({ abwesenheiten: krank }), "2029-06-30");
+    // 2026 hat die Person gearbeitet: Ohne Hinweis bleibt dieser Urlaub, der von 2027 verfällt am 31. März 2029
+    expect(ohne.map((z) => z.verfallen)).toEqual([0, 0, 0, 300]);
+    const mit = urlaubskonto(person({ abwesenheiten: krank, buchungen: [hinweis(2026)] }), "2029-06-30");
+    expect(mit.map((z) => z.verfallen)).toEqual([0, 0, 300, 300]);
+    // Wieder gesund vor dem Stichtag: Dann hätte ein Hinweis geholfen
+    const gesund = [krank[0]!, { ...krank[1]!, bis: "2029-03-30" }];
+    expect(urlaubskonto(person({ abwesenheiten: gesund }), "2029-06-30").every((z) => z.verfallen === 0)).toBe(true);
+    expect(urlaubskonto(person({ abwesenheiten: krank, verfall: "nie" }), "2029-06-30").every((z) => z.verfallen === 0)).toBe(true);
+  });
+
+  it("nimmt einen eingetragenen Resturlaub statt des gerechneten, nicht dazu", () => {
+    const bestand = (jahr: number, tage: number) => ({ jahr, art: "anfangsbestand", tage, datum: `${jahr}-01-10` }) as const;
+    const genommen = [abwesend("u", "urlaub", "2026-06-01", "2026-07-10")];
+    const konto = (buchungen: UrlaubskontoEingabe["buchungen"]) =>
+      urlaubskonto(person({ abwesenheiten: genommen, buchungen }), "2027-02-01").map((z) => z.uebertrag);
+    // 5 + 30 Tage, 30 genommen: 5 bleiben
+    expect(konto([bestand(2026, 50)])).toEqual([50, 50]);
+    expect(konto([bestand(2026, 50), bestand(2027, 50)])).toEqual([50, 50]);
+    expect(konto([bestand(2026, 50), bestand(2027, 80)])).toEqual([50, 80]);
+  });
+
   it("führt Vorgriff, Korrektur und Auszahlung", () => {
     const e = person({
       austritt: "2026-03-31",

@@ -31,9 +31,10 @@ export function pfaendungsfrei(netto: Cents, unterhaltspflichten: number, jahr: 
   const pflichten = Math.min(Math.max(unterhaltspflichten, 0), 5);
   const weitere = Math.max(pflichten - 1, 0);
   const frei = g.grundbetrag + (pflichten > 0 ? g.ersteUnterhaltspflicht : 0) + weitere * g.weitere;
-  if (netto <= frei) return netto;
-  // Abgerundet auf volle 10 € (§ 850c Abs. 5 Satz 1 ZPO); vom Mehrbetrag bleiben 3/10, dazu 2/10 für die erste und je 1/10 für weitere Personen
-  const gerundet = Math.floor(Math.min(netto, g.obergrenze) / 1000) * 1000;
+  // Pfändbar ist der Mehrbetrag des auf volle 10 € abgerundeten Lohns (§ 850c Abs. 5 Satz 1 ZPO) bis auf 3/10, dazu 2/10 für die
+  // erste und je 1/10 für weitere Personen. Was das Abrunden weglässt, bleibt unpfändbar
+  const lohn = Math.min(netto, g.obergrenze);
+  const gerundet = Math.floor(lohn / 1000) * 1000;
   const zehntel = 3 + (pflichten > 0 ? 2 : 0) + weitere;
-  return frei + Math.round((Math.max(gerundet - frei, 0) * zehntel) / 10);
+  return lohn - Math.round((Math.max(gerundet - frei, 0) * (10 - zehntel)) / 10);
 }

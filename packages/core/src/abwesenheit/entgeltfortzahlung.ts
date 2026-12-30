@@ -4,13 +4,14 @@ import { plusMonate, spaeter, tageVon } from "./tage.ts";
 /*
  * Entgeltfortzahlung im Krankheitsfall (§ 3 EFZG, https://www.gesetze-im-internet.de/entgfg/__3.html): sechs Wochen je
  * Krankheit, erst nach vier Wochen Beschäftigung. Dieselbe Krankheit zählt zusammen, bis sechs Monate ohne sie oder zwölf Monate
- * seit ihrem ersten Beginn vergangen sind (Abs. 1 Satz 2). Kommt während einer Krankheit eine andere dazu, bleibt es bei einmal
- * sechs Wochen (Einheit des Verhinderungsfalls, BAG 5 AZR 505/18). Tage in der Wartezeit verbrauchen den Anspruch nicht (BAG 5
+ * seit ihrem ersten Beginn vergangen sind (Abs. 1 Satz 2). Kommt während einer Krankheit eine andere dazu, bleibt es für diese
+ * Zeit am Stück bei einmal sechs Wochen (Einheit des Verhinderungsfalls, BAG 5 AZR 505/18); danach zählt jede wieder für sich. Tage in der Wartezeit verbrauchen den Anspruch nicht (BAG 5
  * AZR 476/98).
  */
 
 export const FORTZAHLUNG_TAGE = 42;
 const WARTEZEIT_TAGE = 28;
+const EWIG_HER = "0001-01-01";
 
 export interface Krankheit {
   id: string;
@@ -30,23 +31,24 @@ export interface Fortzahlung {
   neu: "sechs-monate" | "zwoelf-monate" | null;
 }
 
+/** Eine Krankheit über alle ihre Zeiträume */
 interface Stand {
   /** Beginn der ersten Arbeitsunfähigkeit, ab dem die zwölf Monate laufen */
   start: string;
+  /** Tage mit Lohn */
   verbraucht: number;
   /** Letzter Tag der Arbeitsunfähigkeit; null, solange sie dauert */
   ende: string | null;
 }
 
-/** Jede Krankheit mit dem Fall, zu dem sie zählt: dem ersten Glied ihrer Kette oder der Krankheit, in deren Dauer sie begann */
-function faelle(sortiert: readonly Krankheit[]): Map<string, string> {
-  const fall = new Map<string, string>();
-  for (const [i, k] of sortiert.entries()) {
-    const laufend = sortiert.slice(0, i).findLast((x) => x.bis === null || k.von <= addDays(x.bis, 1));
-    fall.set(k.id, (k.folgtAuf && fall.get(k.folgtAuf)) || (laufend && fall.get(laufend.id)) || k.id);
-  }
-  return fall;
-}
+/** Tage am Stück, an denen die Person krank ist, gleich woran: Dafür gibt es zusammen nur einmal sechs Wochen */
+type Block = Omit<Stand, "start">;
+
+/** Die erste Krankheit der Kette, zu der diese gehört */
+const wurzel = (k: Krankheit, alle: readonly Krankheit[]): string => {
+  const davor = alle.find((x) => x.id === k.folgtAuf && x.von < k.von);
+  return davor ? wurzel(davor, alle) : k.id;
+};
 
 function erneut(k: Krankheit, stand: Stand): Fortzahlung["neu"] {
   // Ohne Unterbrechung entsteht kein neuer Anspruch, auch nach zwölf Monaten nicht
@@ -55,38 +57,40 @@ function erneut(k: Krankheit, stand: Stand): Fortzahlung["neu"] {
   return k.von >= plusMonate(stand.start, 12) ? "zwoelf-monate" : null;
 }
 
-function rechne(k: Krankheit, vorher: Stand | undefined, eintritt: string): { zeile: Fortzahlung; stand: Stand } {
+function rechne(k: Krankheit, vorher: Stand | undefined, block: Block, eintritt: string): { zeile: Fortzahlung; verbraucht: number; neu: boolean } {
   const neu = vorher ? erneut(k, vorher) : null;
-  const stand: Stand = vorher && !neu ? vorher : { start: k.von, verbraucht: 0, ende: addDays(k.von, -1) };
-  // Was sich mit der vorigen Krankheit überschneidet, ist dort schon gezählt
-  const von = stand.ende === null ? null : spaeter(k.von, addDays(stand.ende, 1));
-  const leer: Fortzahlung = { id: k.id, vorher: stand.verbraucht, lohnBis: null, ohneLohn: [], neu };
-  if (von === null || (k.bis !== null && k.bis < von)) return { zeile: leer, stand };
+  const verbraucht = Math.max(vorher && !neu ? vorher.verbraucht : 0, block.verbraucht);
+  const leer: Fortzahlung = { id: k.id, vorher: verbraucht, lohnBis: null, ohneLohn: [], neu };
+  const fertig = (zeile: Fortzahlung, tage: number) => ({ zeile, verbraucht: tage, neu: !vorher || neu !== null });
+  // Was sich mit einer früheren Krankheit überschneidet, ist dort schon gezählt
+  const von = block.ende === null ? null : spaeter(k.von, addDays(block.ende, 1));
+  if (von === null || (k.bis !== null && k.bis < von)) return fertig(leer, 0);
   const ab = spaeter(von, addDays(eintritt, WARTEZEIT_TAGE));
   const wartezeit = ab > von ? [{ von, bis: k.bis !== null && k.bis < ab ? k.bis : addDays(ab, -1), grund: "wartezeit" as const }] : [];
-  if (k.bis !== null && k.bis < ab) return { zeile: { ...leer, ohneLohn: wartezeit }, stand: { ...stand, ende: k.bis } };
-  const rest = FORTZAHLUNG_TAGE - stand.verbraucht;
+  if (k.bis !== null && k.bis < ab) return fertig({ ...leer, ohneLohn: wartezeit }, 0);
+  const rest = FORTZAHLUNG_TAGE - verbraucht;
   const lohnBis = rest > 0 ? addDays(ab, rest - 1) : null;
   const reicht = lohnBis !== null && k.bis !== null && k.bis <= lohnBis;
-  return {
-    zeile: {
-      ...leer,
-      lohnBis,
-      ohneLohn: [...wartezeit, ...(reicht ? [] : [{ von: lohnBis ? addDays(lohnBis, 1) : ab, bis: k.bis, grund: "sechs-wochen" as const }])],
-    },
-    stand: { start: stand.start, ende: k.bis, verbraucht: reicht ? stand.verbraucht + tageVon(ab, k.bis!).length : FORTZAHLUNG_TAGE },
-  };
+  const ohneLohn = [...wartezeit, ...(reicht ? [] : [{ von: lohnBis ? addDays(lohnBis, 1) : ab, bis: k.bis, grund: "sechs-wochen" as const }])];
+  return fertig({ ...leer, lohnBis, ohneLohn }, reicht ? tageVon(ab, k.bis!).length : rest);
 }
+
+const spaetestes = (a: string | null, b: string | null): string | null => (a === null || b === null ? null : spaeter(a, b));
 
 /** Für jede Krankheit, bis wann die Firma den Lohn weiterzahlt und welche Tage ohne Lohn sind */
 export function entgeltfortzahlung(krankheiten: readonly Krankheit[], eintritt: string): Fortzahlung[] {
   const sortiert = krankheiten.toSorted((a, b) => a.von.localeCompare(b.von));
-  const fall = faelle(sortiert);
   const staende = new Map<string, Stand>();
+  const block: Block = { verbraucht: 0, ende: EWIG_HER };
   return sortiert.map((k) => {
-    const { zeile, stand } = rechne(k, staende.get(fall.get(k.id)!), eintritt);
-    staende.set(fall.get(k.id)!, stand);
-    return zeile;
+    if (block.ende !== null && k.von > addDays(block.ende, 1)) Object.assign(block, { verbraucht: 0, ende: addDays(k.von, -1) });
+    const id = wurzel(k, sortiert);
+    const vorher = staende.get(id);
+    const r = rechne(k, vorher, block, eintritt);
+    const anfang = r.neu ? { start: k.von, verbraucht: 0 } : vorher!;
+    staende.set(id, { start: anfang.start, verbraucht: anfang.verbraucht + r.verbraucht, ende: r.neu ? k.bis : spaetestes(vorher!.ende, k.bis) });
+    Object.assign(block, { verbraucht: block.verbraucht + r.verbraucht, ende: spaetestes(block.ende, k.bis) });
+    return r.zeile;
   });
 }
 

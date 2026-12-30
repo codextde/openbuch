@@ -110,7 +110,7 @@ export function BuchungDialog({ stand, vorgabe, onClose }: { stand: Stand; vorga
         label="Was"
         hint={
           bestand
-            ? "Damit beginnt das Konto; Jahre davor zählen nicht mehr"
+            ? "Gilt statt dem Rest, den OpenBuch aus dem Jahr davor errechnet"
             : "Etwa Sonderurlaub laut Vertrag, Zusatzurlaub bei Schwerbehinderung (§ 208 SGB IX) oder eine Kürzung"
         }
       >

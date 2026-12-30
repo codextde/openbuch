@@ -48,6 +48,19 @@ describe("Entgeltfortzahlung", () => {
     expect(zweite).toMatchObject({ vorher: 40, lohnBis: "2026-04-12", ohneLohn: [{ von: "2026-04-13", bis: "2026-04-30", grund: "sechs-wochen" }] });
   });
 
+  it("zählt zwei Krankheiten hintereinander nur in dieser Zeit am Stück zusammen, danach jede für sich", () => {
+    const [a, b] = [krank("a", "2026-01-02", "2026-01-31"), krank("b", "2026-02-01", "2026-02-28")];
+    const [erste, zweite, wieder] = entgeltfortzahlung([a, b, krank("c", "2026-08-10", null, "a")], EINTRITT);
+    expect(erste).toMatchObject({ vorher: 0, ohneLohn: [] });
+    expect(zweite).toMatchObject({ vorher: 30, lohnBis: "2026-02-12", ohneLohn: [{ von: "2026-02-13", bis: "2026-02-28" }] });
+    // Seit dem 31. Januar sechs Monate ohne die erste Krankheit
+    expect(wieder).toMatchObject({ neu: "sechs-monate", vorher: 0, lohnBis: "2026-09-20" });
+    // Von der zweiten hat die Firma nur 12 Tage bezahlt
+    expect(entgeltfortzahlung([a, b, krank("d", "2026-04-13", null, "b")], EINTRITT)[2]).toMatchObject({ neu: null, vorher: 12, lohnBis: "2026-05-12" });
+    // Von der ersten 30 Tage, auch wenn sie ohne die zweite dazwischen zurückkommt
+    expect(entgeltfortzahlung([a, b, krank("e", "2026-04-13", null, "a")], EINTRITT)[2]).toMatchObject({ neu: null, vorher: 30, lohnBis: "2026-04-24" });
+  });
+
   it("zahlt in den ersten vier Wochen der Beschäftigung nicht und verbraucht dort nichts", () => {
     const [nur] = entgeltfortzahlung([krank("a", "2026-03-10", "2026-03-20")], "2026-03-01");
     expect(nur).toMatchObject({ lohnBis: null, ohneLohn: [{ von: "2026-03-10", bis: "2026-03-20", grund: "wartezeit" }] });

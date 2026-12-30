@@ -6,7 +6,9 @@ import { plusMonate, spaeter, tageJeWoche, tageVon, wochenplan, wochentagAbMonta
  * Urlaubskonto nach dem Bundesurlaubsgesetz (https://www.gesetze-im-internet.de/burlg/), alles in Zehnteltagen. Der Anspruch
  * im Vertrag wird bei Eintritt und Austritt gezwölftelt, aber nie unter den gesetzlichen: Der steht nach sechs Monaten ganz zu
  * (§§ 3 bis 5). Resturlaub verfällt nur, wenn die Firma vorher darauf hingewiesen hat (BAG 9 AZR 423/16); ohne Hinweis kommt er
- * zum Anspruch des nächsten Jahres. Wer am Stichtag krank ist, behält ihn bis 15 Monate nach dem Urlaubsjahr (BAG 9 AZR 353/10).
+ * zum Anspruch des nächsten Jahres. Wer am Stichtag krank ist, behält ihn bis 15 Monate nach dem Urlaubsjahr (BAG 9 AZR 353/10);
+ * war er das ganze Urlaubsjahr und seitdem krank, verfällt er dann auch ohne Hinweis (BAG 9 AZR 245/19). Mutterschutz und
+ * Elternzeit schieben den Verfall bis zum Ende des Jahres nach ihrem letzten (§ 24 Satz 2 MuSchG, § 17 Abs. 2 BEEG).
  */
 
 export interface Urlaubsfassung {
@@ -19,7 +21,7 @@ export interface Urlaubsfassung {
 
 export interface Urlaubsbuchung {
   jahr: number;
-  /** Resturlaub aus dem Vorjahr zu Beginn des Jahres, Korrektur des Jahres, Hinweis auf den Verfall oder Auszahlung beim Austritt */
+  /** Resturlaub aus dem Vorjahr zu Beginn des Jahres statt des gerechneten, Korrektur des Jahres, Hinweis auf den Verfall oder Auszahlung beim Austritt */
   art: "anfangsbestand" | "korrektur" | "hinweis" | "auszahlung";
   tage: number;
   datum: string;
@@ -113,8 +115,40 @@ export function genommeneTage(e: Pick<UrlaubskontoEingabe, "eintritt" | "austrit
     .filter(({ tag }) => !e.feiertage(jahrVon(tag)).has(tag) && !krank.some((k) => k.bescheinigungAb! <= tag && anTag(k, tag)));
 }
 
-/** Tag, an dem Resturlaub des Jahres verfällt; null ohne Hinweis der Firma */
+type Zeit = Pick<Abwesenheit, "von" | "bis">;
+
+/** Zeiten dieser Arten ohne Lücke, auch über mehrere Einträge hinweg */
+function amStueck(e: UrlaubskontoEingabe, arten: readonly Abwesenheit["art"][]): Zeit[] {
+  const zeiten: Zeit[] = [];
+  for (const { von, bis } of e.abwesenheiten.filter((a) => arten.includes(a.art) && !a.arbeitet).toSorted((a, b) => a.von.localeCompare(b.von))) {
+    const letzte = zeiten.at(-1);
+    if (!letzte || (letzte.bis !== null && von > addDays(letzte.bis, 1))) zeiten.push({ von, bis });
+    else letzte.bis = letzte.bis === null || bis === null ? null : spaeter(letzte.bis, bis);
+  }
+  return zeiten;
+}
+
+/** Beginnen Schutzfrist, Beschäftigungsverbot oder Elternzeit, bevor der Urlaub verfällt, bleibt er bis zum Ende des Jahres nach ihrem Ende */
+function nachDerElternzeit(e: UrlaubskontoEingabe, jahr: number, tag: string): string | null {
+  return amStueck(e, ["mutterschutz", "beschaeftigungsverbot", "elternzeit"])
+    .filter((z) => z.bis === null || jahrVon(z.bis) >= jahr)
+    .reduce<string | null>((bisher, z) => {
+      if (bisher === null || z.von > bisher) return bisher;
+      return z.bis === null ? null : spaeter(bisher, `${jahrVon(z.bis) + 1}-12-31`);
+    }, tag);
+}
+
+/** Tag, an dem Resturlaub des Jahres verfällt; null, solange er es nicht tut */
 function verfallstag(e: UrlaubskontoEingabe, jahr: number): string | null {
+  const nachKrankheit = `${jahr + 2}-03-31`;
+  const nurKrank = amStueck(e, ["krank", "krank_ohne_lohn"]).some((z) => z.von <= `${jahr}-01-01` && anTag(z, nachKrankheit));
+  // Wer nie arbeiten konnte, dem hätte auch ein Hinweis nicht geholfen
+  const tag = nurKrank && e.verfall !== "nie" ? nachKrankheit : nachHinweis(e, jahr);
+  return tag && nachDerElternzeit(e, jahr, tag);
+}
+
+/** Verfall nach dem ersten Hinweis der Firma ab diesem Jahr; ohne Hinweis null */
+function nachHinweis(e: UrlaubskontoEingabe, jahr: number): string | null {
   const hinweis = e.buchungen
     .filter((b) => b.art === "hinweis" && b.jahr >= jahr)
     .map((b) => b.jahr)
@@ -124,6 +158,12 @@ function verfallstag(e: UrlaubskontoEingabe, jahr: number): string | null {
   const krank = e.abwesenheiten.some((a) => (a.art === "krank" || a.art === "krank_ohne_lohn") && anTag(a, tag));
   return krank ? `${hinweis! + 2}-03-31` : tag;
 }
+
+/** Rest aus dem Vorjahr, wie ihn jemand für den Beginn des Jahres eingetragen hat; er ersetzt den gerechneten */
+const eingetragenerRest = (e: UrlaubskontoEingabe, jahr: number): Topf[] | null => {
+  const eintrag = e.buchungen.findLast((b) => b.art === "anfangsbestand" && b.jahr === jahr);
+  return eintrag ? [{ jahr: jahr - 1, rest: eintrag.tage }] : null;
+};
 
 type Vorgang = { am: string; jahr: number; zehntel: number; art: "zugang" | "nehmen" | "auszahlen" | "verfall" };
 interface Topf {
@@ -149,9 +189,9 @@ const zugang = (toepfe: readonly Topf[], jahr: number, zehntel: number): Topf[] 
     ? toepfe.map((t) => (t.jahr === jahr ? { ...t, rest: t.rest + zehntel } : t))
     : [...toepfe, { jahr, rest: zehntel }].sort((a, b) => a.jahr - b.jahr);
 
-/** Verfallen ist, was am Tag vom Resturlaub der Jahre bis `jahr` noch da ist */
+/** Verfallen ist, was am Tag vom Resturlaub dieses Jahres noch da ist; jedes Jahr hat seinen eigenen Tag */
 function verfallen(toepfe: readonly Topf[], jahr: number): { toepfe: Topf[]; tage: number } {
-  const alt = (t: Topf) => t.jahr <= jahr && t.rest > 0;
+  const alt = (t: Topf) => t.jahr === jahr && t.rest > 0;
   return { toepfe: toepfe.map((t) => (alt(t) ? { ...t, rest: 0 } : t)), tage: summe(toepfe.filter(alt).map((t) => t.rest)) };
 }
 
@@ -162,9 +202,6 @@ export function urlaubskonto(e: UrlaubskontoEingabe, stichtag: string, bisJahr =
   const jahre = Array.from({ length: Math.max(bisJahr - e.abJahr + 1, 0) }, (_, i) => e.abJahr + i);
   const buchungen = e.buchungen.filter((b) => b.jahr >= e.abJahr && b.jahr <= bisJahr);
   const vorgaenge: Vorgang[] = [
-    ...buchungen.flatMap((b): Vorgang[] =>
-      b.art === "anfangsbestand" ? [{ am: `${b.jahr - 1}-12-31`, jahr: b.jahr - 1, zehntel: b.tage, art: "zugang" }] : [],
-    ),
     ...jahre.map((jahr): Vorgang => {
       const korrektur = summe(buchungen.filter((b) => b.art === "korrektur" && b.jahr === jahr).map((b) => b.tage));
       return { am: `${jahr}-01-01`, jahr, zehntel: urlaubsanspruch(e, jahr).anspruch + korrektur, art: "zugang" };
@@ -184,7 +221,7 @@ export function urlaubskonto(e: UrlaubskontoEingabe, stichtag: string, bisJahr =
 function ablauf(e: UrlaubskontoEingabe, vorgaenge: readonly Vorgang[], jahre: readonly number[], stichtag: string): Urlaubsjahr[] {
   const { zeilen } = [...jahre].reduce<{ toepfe: Topf[]; zeilen: Urlaubsjahr[] }>(
     ({ toepfe: anfang, zeilen }, jahr) => {
-      const vorher = vorgaenge.filter((v) => jahrVon(v.am) < jahr && jahr === e.abJahr).reduce((t, v) => zugang(t, v.jahr, v.zehntel), anfang);
+      const vorher = eingetragenerRest(e, jahr) ?? anfang;
       const imJahr = vorgaenge.filter((v) => jahrVon(v.am) === jahr);
       const verfall: { am: string; tage: number }[] = [];
       const ende = imJahr.reduce((toepfe, v) => {

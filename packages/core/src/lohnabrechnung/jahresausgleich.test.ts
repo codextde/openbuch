@@ -76,6 +76,20 @@ describe("Lohnsteuer-Jahresausgleich", () => {
     expect(buchung.lines.reduce((s, l) => s + l.debit - l.credit, 0)).toBe(0);
   });
 
+  it("rechnet die Kirchensteuer bei Austritt und Eintritt im Jahr nur für die Monate der Mitgliedschaft", () => {
+    const ohne = (m: AusgleichMonat) => ({ ...m, stammdaten: { ...m.stammdaten, konfession: null }, kirchensteuer: 0 });
+    // Gleicher Lohn in jedem Monat: Die einbehaltene Kirchensteuer stimmt, zu erstatten ist nichts
+    const gleich = Array.from({ length: 12 }, (_, i) => ({ ...monat(1), monat: i + 1 }));
+    const jahr = jahresausgleich(eingabe(gleich));
+    if (!jahr.ok) throw new Error("nicht gerechnet");
+    for (const liste of [gleich.map((m) => (m.monat > 6 ? ohne(m) : m)), gleich.map((m) => (m.monat <= 6 ? ohne(m) : m))]) {
+      const r = jahresausgleich(eingabe(liste));
+      expect(r).toMatchObject({ jahressteuer: { kirchensteuer: Math.floor(jahr.jahressteuer.kirchensteuer / 2) } });
+      expect(r.ok && r.erstattung.kirchensteuer).toBeLessThan(10);
+    }
+    expect(jahresausgleich(eingabe(gleich.map(ohne)))).toMatchObject({ jahressteuer: { kirchensteuer: 0 }, erstattung: { kirchensteuer: 0 } });
+  });
+
   it("fordert nichts nach und nennt den Grund, wenn nichts zu erstatten ist", () => {
     const gleich = monate(12).map((m) => ({ ...m, steuerBrutto: 4000_00, lohnsteuer: 500_00, kirchensteuer: 40_00 }));
     expect(jahresausgleich(eingabe(gleich))).toMatchObject({ ok: true, erstattung: { lohnsteuer: 0, soli: 0, kirchensteuer: 0 } });

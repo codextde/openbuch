@@ -113,15 +113,19 @@ export function jahresausgleich(e: AusgleichEingabe): AusgleichErgebnis {
   if (gruende.length > 0) return { ok: false, gruende };
   const monate = e.monate.toSorted((a, b) => a.monat - b.monat);
   const letzter = monate.at(-1)!;
+  // Wer im Jahr ein- oder austritt, schuldet die Kirchensteuer des Jahres für die Monate der Mitgliedschaft (Kirchensteuergesetze der Länder)
+  const mitglied = monate.filter((m) => m.stammdaten.konfession);
+  // Ohne Konfession im letzten Monat gäbe der Programmablaufplan keine Bemessungsgrundlage aus
+  const stammdaten = { ...letzter.stammdaten, konfession: mitglied.at(-1)?.stammdaten.konfession ?? null };
   const { arbeitslohn, erhoben } = monate
     .map(ohneMehrjaehriges)
     .reduce((s, m) => ({ arbeitslohn: s.arbeitslohn + m.arbeitslohn, erhoben: plus(s.erhoben, m.steuern) }), { arbeitslohn: 0, erhoben: NULL_STEUERN });
-  const lst = lohnsteuer(e.jahr, { ...lohnsteuerEingabe({ ...e, stammdaten: letzter.stammdaten }, arbeitslohn, letzter.zuschuss), LZZ: 1 });
+  const lst = lohnsteuer(e.jahr, { ...lohnsteuerEingabe({ ...e, stammdaten }, arbeitslohn, letzter.zuschuss), LZZ: 1 });
   if (!lst.ok) return { ok: false, gruende: [lst.meldung] };
   const jahressteuer: Steuern = {
     lohnsteuer: lst.LSTLZZ,
     soli: lst.SOLZLZZ,
-    kirchensteuer: letzter.stammdaten.konfession ? lohnkirchensteuer(lst.BK, e.bundesland) : 0,
+    kirchensteuer: Math.floor((lohnkirchensteuer(lst.BK, e.bundesland) * mitglied.length) / monate.length),
   };
   const zuViel = plus(erhoben, jahressteuer, -1);
   const erstattung: Steuern = { lohnsteuer: Math.max(zuViel.lohnsteuer, 0), soli: Math.max(zuViel.soli, 0), kirchensteuer: Math.max(zuViel.kirchensteuer, 0) };
