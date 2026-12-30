@@ -296,9 +296,10 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
       await expect(u.z.auftragSenden(ACTOR, alt)).rejects.toThrow("zweite Person");
       const ab = `${Number(u.heute.slice(0, 4)) + 1}-02-01`;
       const neu = { schluessel: crypto.randomUUID(), bankAccountId: u.konto, empfaenger: "Miete", iban: ANNA, bic: "", betrag: 100, zweck: "" };
-      const dauer = await u.z.dauerauftragEinrichten(ACTOR, u.z.dauerauftragSchema.parse({ ...neu, ab, bis: null, rhythmus: "monatlich" }));
+      // Die Kollegin hat sonst nichts angelegt, unter der Grenze liegt sie also
+      const dauer = await u.z.dauerauftragEinrichten(KOLLEGIN, u.z.dauerauftragSchema.parse({ ...neu, ab, bis: null, rhythmus: "monatlich" }));
       expect(await u.stand(dauer)).toMatchObject({ zweitePerson: true });
-      await expect(u.z.auftragSenden(ACTOR, dauer)).rejects.toThrow("zweite Person");
+      await expect(u.z.auftragSenden(KOLLEGIN, dauer)).rejects.toThrow("zweite Person");
     });
   });
 

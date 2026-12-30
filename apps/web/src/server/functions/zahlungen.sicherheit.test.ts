@@ -178,4 +178,12 @@ describe.skipIf(!testDatabaseUrl)("Bankzugang und Senden mit echten Sitzungen (P
     expect((await antwort(kim, "sendeAuftragFn", { id })).error?.message).toMatch(/gibt es nicht|nicht gefunden/);
     expect((await u.stand(id!)).stand).toBe("vorbereitet");
   });
+
+  it("die zweite Person braucht einen offenen Zugang, der senden darf: ein Mitarbeiter mit dem Recht reicht, einer ohne nicht", async () => {
+    for (const id of [KOLLEGIN, erika.id]) await zugang.lockAccount(ACTOR, id);
+    const mitGrenze = () => u.z.sendeneinstellungSpeichern(ACTOR, { aktiv: true, selbstBetrieben: true, zweitePersonAb: 10_000 });
+    await expect(mitGrenze()).resolves.toEqual({ beantragt: false });
+    await u.sql`delete from openbuch_rechte where user_id = ${kim.id}`;
+    await expect(mitGrenze()).rejects.toThrow("zweiten Zugang, der senden darf");
+  });
 });
