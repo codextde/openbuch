@@ -141,4 +141,4 @@ Mit dem [Schnellstart](schnellstart.md#aktualisieren) eingerichtet: `./openbuch.
 
     Hast du auch das Backup-Image auf eine ältere Version gesetzt, fehlt seinen Ständen womöglich der Prüfwert. Nach dem nächsten Update meldet der Test-Restore sie als „Ohne Prüfwert“, wenn ältere Stände einen haben. Auch sie bekommen dann einen anderen Tag.
 
-Nur das alte Image ohne das alte Backup reicht nicht: Die alte Version startet dann mit einer Datenbank, die schon migriert ist.
+Nur das alte Image ohne das alte Backup reicht nicht: Die alte Version startet dann mit einer Datenbank, die schon migriert ist. Mit [mehreren Firmen](mehrere-firmen.md#zurück-zu-einer-älteren-version) gingen dabei auch Zugänge verloren.

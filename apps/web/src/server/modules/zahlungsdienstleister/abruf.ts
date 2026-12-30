@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { fehlertext } from "../../fehlertext.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { type AbrufAnbieter, type AbrufAusloeser, bewerteUmsatzlauf, mitAbrufprotokoll } from "../abrufprotokoll/index.ts";
 import { BankError, keinAbrufStillgelegt, kontenOhneAbruf, recordRefusedBatch, storeBatch, zuordnenNachImport } from "../bank/index.ts";
 import { type Abgerufen, leerAbgerufen, nachAbruf, standVorAbruf } from "./abrufstand.ts";
@@ -50,7 +51,7 @@ export interface AbrufErgebnis {
   konflikt?: boolean;
 }
 
-const laufend = new Map<string, Promise<AbrufErgebnis>>();
+const laufend = jeFirma(() => new Map<string, Promise<AbrufErgebnis>>());
 
 /** Anbieter des Protokolls; die Adapter heißen wie ihre Werte */
 function anbieterVon(provider: string): AbrufAnbieter {

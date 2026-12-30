@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { readBodyLimited } from "../../body-limit.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { freshLogin } from "../../frische-anmeldung.ts";
 import { ohneEndSchraegstriche } from "../../pfad.ts";
 import { currentTokenOwners, tokenEvent } from "../../token-responsibility.ts";
@@ -122,7 +123,7 @@ interface PendingCode {
 /** Eingelöste Codes merkt sich OpenBuch so lange, damit ein zweites Einlösen auffällt */
 const CODE_MERKEN_MS = 3_600_000;
 /** Codes nach ihrem Hash; jeder gilt einmal und 60 Sekunden */
-const codes = new Map<string, PendingCode>();
+const codes = jeFirma(() => new Map<string, PendingCode>());
 
 export function resetOAuthStateForTests() {
   codes.clear();

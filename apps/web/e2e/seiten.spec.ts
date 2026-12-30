@@ -142,6 +142,9 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["einstellungen-bereiche", "/einstellungen?bereich=bereiche"],
     ["einstellungen-belegtexte", "/einstellungen?bereich=belegtexte"],
     ["einrichtung", "/einrichtung"],
+    // Mit nur einer Firma führt die Übersicht gleich zu „Neue Firma“; mit mehreren prüft sie firmen.spec.ts
+    ["alle-firmen", "/firmen"],
+    ["neue-firma", "/firmen/neu"],
     ["einstellungen-gestaltung", "/einstellungen?bereich=gestaltung"],
     ["einstellungen-elster", "/einstellungen?bereich=elster"],
     ["einstellungen-lohn", "/einstellungen?bereich=lohn"],

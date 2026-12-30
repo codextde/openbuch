@@ -1,6 +1,8 @@
+import { firmenPfad } from "../firmen/pfad.ts";
+
 /*
  * Mitteilungen im Browser: an- und abmelden beim Dienst des Browsers. Ohne Serverbezug, damit auch das Abmelden aus OpenBuch
- * sie abschalten kann.
+ * sie abschalten kann. Mehrere Firmen teilen sich die eine Anmeldung des Browsers; ob es Mitteilungen gibt, gilt je Firma.
  */
 
 export const kannMitteilungen = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -18,9 +20,11 @@ export async function hashVon(adresse: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-/** Wer an diesem Browser eingeschaltet hat; nur bei ihm meldet er sich nach dem Anmelden von selbst wieder an */
+/** Wer an diesem Browser eingeschaltet hat, je Firma; nur bei ihm meldet er sich nach dem Anmelden von selbst wieder an */
 const PERSON = "openbuch-mitteilungen";
-export const merkePerson = (person: string) => localStorage.setItem(PERSON, person);
+const personHier = () => PERSON + firmenPfad();
+export const merkePerson = (person: string) => localStorage.setItem(personHier(), person);
+const gemerkte = () => Object.keys(localStorage).filter((name) => name === PERSON || name.startsWith(`${PERSON}/`));
 
 function angaben(abo: PushSubscription) {
   const { endpoint, keys } = abo.toJSON();
@@ -28,29 +32,50 @@ function angaben(abo: PushSubscription) {
   return { adresse: endpoint, p256dh: keys.p256dh.replace(/=+$/, ""), auth: keys.auth.replace(/=+$/, "") };
 }
 
-/** Das Abo dieses Browsers und wer es eingeschaltet hat; null, wenn hier niemand Mitteilungen will */
+/** „frueher“: eingeschaltet, als es nur eine Firma gab; das gilt für die erste */
+export type Wo = "hier" | "frueher" | "anderswo";
+
+/** Das Abo dieses Browsers, wer es eingeschaltet hat und wo; null, wenn an diesem Browser niemand Mitteilungen will */
 export async function gemerktesAbo() {
-  const fuer = localStorage.getItem(PERSON);
+  const wo: Wo = localStorage.getItem(personHier()) !== null ? "hier" : localStorage.getItem(PERSON) !== null ? "frueher" : "anderswo";
+  const fuer = localStorage.getItem({ hier: personHier(), frueher: PERSON, anderswo: gemerkte()[0] ?? PERSON }[wo]);
   const abo = fuer === null ? null : await aktuellesAbo();
-  return abo && fuer !== null ? { fuer, abo: angaben(abo) } : null;
+  return abo && fuer !== null ? { fuer, wo, abo: angaben(abo) } : null;
+}
+
+/** Aus der Zeit mit nur einer Firma: Ab jetzt steht es unter deren Adresse */
+export function uebernimmFrueheres(person: string): void {
+  localStorage.removeItem(PERSON);
+  merkePerson(person);
 }
 
 /** Fragt nach der Erlaubnis und meldet den Browser an; null, wenn die Person ablehnt */
 export async function meldeGeraetAn(schluessel: string) {
   if ((await Notification.requestPermission()) !== "granted") return null;
   const { pushManager } = await navigator.serviceWorker.ready;
+  const melde = () => pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: schluessel });
   // Eine alte Anmeldung mit einem anderen Schlüssel, etwa vor einer Wiederherstellung, stünde der neuen im Weg
-  await (await pushManager.getSubscription())?.unsubscribe();
-  return angaben(await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: schluessel }));
+  const neu = async () => {
+    await (await pushManager.getSubscription())?.unsubscribe();
+    return melde();
+  };
+  // Nutzt sie schon eine andere Firma, bleibt sie; mit einem anderen Schlüssel lehnt der Browser das ab
+  return angaben(await (gemerkte().length > 0 ? melde().catch(neu) : neu()));
 }
 
 const ZEITLIMIT_MS = 2000;
 
 /** Nach dem Abmelden aus OpenBuch soll niemand mehr am selben Gerät mitlesen; länger als zwei Sekunden hält es nicht auf */
 export async function meldeGeraetAb(): Promise<void> {
-  localStorage.removeItem(PERSON);
+  for (const name of gemerkte()) localStorage.removeItem(name);
   const abmelden = aktuellesAbo()
     .then((abo) => abo?.unsubscribe())
     .catch(() => false);
   await Promise.race([abmelden, new Promise((fertig) => setTimeout(fertig, ZEITLIMIT_MS))]);
+}
+
+/** Nur in dieser Firma aus; der Browser meldet sich ab, wenn ihn keine andere mehr braucht */
+export async function schalteHierAus(): Promise<void> {
+  localStorage.removeItem(personHier());
+  if (gemerkte().length === 0) await meldeGeraetAb();
 }

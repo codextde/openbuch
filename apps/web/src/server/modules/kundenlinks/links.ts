@@ -4,7 +4,7 @@ import { db, type Db, type Tx } from "../../db/index.ts";
 import { documentLinkEvents, documentLinks, type LinkKind } from "../../db/openbuch/kundenportal.ts";
 import { today } from "../../today.ts";
 import { type BelegFakten, belegFuerLink, codeAdressen, linkBis, type LinkBeleg, LINK_SPALTE, linkSpalte, widerrufBis } from "./beleg.ts";
-import { loadPortalSettings, PortalError, portalOrigin } from "./einstellungen.ts";
+import { loadPortalSettings, PortalError, portalBasis } from "./einstellungen.ts";
 import { type Challenge, newToken, plzNormal, tokenHash } from "./geheim.ts";
 import { versucheLoeschen } from "./versuche.ts";
 import { GRENZE_LINK, GRENZE_LINK_GESAMT } from "./grenzen.ts";
@@ -46,7 +46,7 @@ export async function insertLink(tx: Tx, actor: string, beleg: LinkBeleg, wie: {
       createdBy: actor,
     })
     .returning({ id: documentLinks.id, expiresAt: documentLinks.expiresAt });
-  return { ...link!, url: `${portalOrigin(settings)}/k/${token}` };
+  return { ...link!, url: `${portalBasis(settings)}/k/${token}` };
 }
 
 /** So lange gilt ein gedruckter Link mindestens: Ein neuer Ausdruck ist nach dem Festschreiben nicht möglich */
@@ -70,7 +70,7 @@ export async function gedruckterLink(tx: Tx, invoiceId: string, fakten: BelegFak
   const expiresAt = endeDesTages(linkBis(today(), Math.max(settings.validDays, GEDRUCKT_TAGE), fakten.noetigBis));
   const createdBy = sql`current_setting('haben.actor')`;
   return {
-    url: `${portalOrigin(settings)}/k/${token}`,
+    url: `${portalBasis(settings)}/k/${token}`,
     speichern: async (q) => {
       await q.insert(documentLinks).values({ kind: "rechnung", invoiceId, tokenHash: tokenHash(token), challenge, origin: "beleg", expiresAt, createdBy });
     },

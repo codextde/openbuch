@@ -149,6 +149,18 @@ describe.skipIf(!testDatabaseUrl)("Link für ein neues Passwort (Postgres)", () 
     expect((await database`select locked_at from "user" where id = 'stb'`)[0]!.locked_at).not.toBeNull();
   });
 
+  it("vor der ersten weiteren Firma setzt auch ein Inhaber über seinen eigenen Link ein neues Passwort, wenn ein anderer hineinkommen könnte", async () => {
+    const { neuesPasswortVorher } = await import("./firmen/eigener-zugang.ts");
+    // Wer OpenBuch eingerichtet hat, kennt sein Passwort allein
+    expect(await neuesPasswortVorher(ownerId)).toBeNull();
+    await database`insert into openbuch_konto_links (token_hash, user_id, art, email, ablauf_at, eingeloest_at, mitlesbar)
+      values ('m', ${ownerId}, 'passwort', ${ownerEmail}, now(), now(), true)`;
+    const token = await neuesPasswortVorher(ownerId);
+    expect((await einloesen(token!)).status).toBe(200);
+    expect([(await signIn(ownerPassword, ownerEmail)).status, (await signIn(neu, ownerEmail)).status]).toEqual([401, 200]);
+    expect(await neuesPasswortVorher(ownerId)).toBeNull();
+  });
+
   it("Sperren zieht einen offenen Link zurück; nach dem Freigeben gilt er nicht wieder (#2300, Thomas)", async () => {
     const { token } = await zugang.createPasswordLink(ownerId, "stb");
     await zugang.lockAccount(ownerId, "stb");

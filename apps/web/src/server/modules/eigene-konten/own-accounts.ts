@@ -20,6 +20,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { vorlagegrundlageText } from "../../db/vorlagegrundlage.ts";
 import { UserError } from "../../errors.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 
 /**
@@ -83,7 +84,7 @@ export async function loadOwnAccountParents(kontenrahmen: Kontenrahmen, q: Db | 
  * Namen der eigenen Konten für die synchronen Kontonamen (accountName): Schlüssel Kontenrahmen und Nummer. Die Auswertungen laden
  * sie vor dem Rechnen neu (refreshOwnAccountNames), Anlegen und Umbenennen auch.
  */
-const names = new Map<string, string>();
+const names = jeFirma(() => new Map<string, string>());
 
 export const ownAccountName = (kontenrahmen: Kontenrahmen, account: string): string | undefined => names.get(`${kontenrahmen}:${account}`);
 

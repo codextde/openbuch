@@ -1,4 +1,5 @@
 import { fehlertext } from "../../fehlertext.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { umsaetzeHolen, zahlungenBuchen, zugeordneteErkennen } from "./buchen.ts";
 import { abgleichen, type Beginn, seiteZumBezahlen, ueberfluessigeBeenden, type Zahlung, verwaisteBeenden, zuPruefende } from "./zahlungen.ts";
 import { merkeFehler } from "./zugaenge.ts";
@@ -10,7 +11,7 @@ import { merkeFehler } from "./zugaenge.ts";
 
 /** Anlässe kurz nacheinander, etwa die Meldung und die Rückkehr des Kunden, ergeben eine Frage, und alle warten auf ihre Antwort */
 const ABSTAND_MS = 1_000;
-const zuletzt = new Map<string, { seit: number; invoiceId: string; antwort: Promise<Zahlung> }>();
+const zuletzt = jeFirma(() => new Map<string, { seit: number; invoiceId: string; antwort: Promise<Zahlung> }>());
 
 /** Hat der Kunde bezahlt, schließt OpenBuch andere offene Seiten und holt Umsatz und Buchung, ohne dass Anbieter oder Kunde darauf warten */
 async function nacharbeiten(zahlung: Zahlung): Promise<void> {
@@ -50,8 +51,8 @@ export async function beginneZahlung(b: Beginn): Promise<string> {
 
 /** Nach einem Fehler beim Anbieter wartet der Takt so lange */
 const PAUSE_MS = 5 * 60_000;
-// let: Ende der laufenden Pause
-let pauseBis = 0;
+/** Ende der laufenden Pause */
+const pause = jeFirma(() => ({ bis: 0 }));
 
 /**
  * Alle paar Sekunden: Ist eine Rechnung storniert, überwiesen oder von Hand zugeordnet, schließt OpenBuch die offene Seite zum
@@ -59,9 +60,9 @@ let pauseBis = 0;
  */
 export async function onlineZahlungenAufraeumen(): Promise<void> {
   await zugeordneteErkennen();
-  if (Date.now() < pauseBis) return;
+  if (Date.now() < pause.bis) return;
   await ueberfluessigeBeenden().catch((error: unknown) => {
-    pauseBis = Date.now() + PAUSE_MS;
+    pause.bis = Date.now() + PAUSE_MS;
     console.error("Offene Seiten zum Bezahlen schließen", error);
   });
 }

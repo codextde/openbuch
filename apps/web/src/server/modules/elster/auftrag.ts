@@ -5,6 +5,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { isUniqueViolation, reportInternalError, UserError, userMessage } from "../../errors.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 
 /*
  * Übermittlungen an ELSTER im Hintergrund (#1300). Ein ERiC-Lauf dauert bis zu zwei Minuten; in der offenen Anfrage
@@ -83,7 +84,7 @@ const KEY = Symbol.for("haben.elsterAuftrag");
 const store = globalThis as {
   [KEY]?: { arbeitVon: AsyncLocalStorage<string>; aktiveAuftraege: Set<string>; offeneAbschluesse: Map<string, Abschluss> };
 };
-store[KEY] ??= { arbeitVon: new AsyncLocalStorage(), aktiveAuftraege: new Set(), offeneAbschluesse: new Map() };
+store[KEY] ??= { arbeitVon: new AsyncLocalStorage(), aktiveAuftraege: jeFirma(() => new Set()), offeneAbschluesse: jeFirma(() => new Map()) };
 /**
  * - `arbeitVon`: der Auftrag, zu dem die gerade laufende Arbeit gehört. Das Gateway hält an ihm fest, was es sendet
  *   (unklar.ts); fände es ihn nicht, wäre nach einem Neustart nichts zu klären.

@@ -11,6 +11,7 @@ const jobs = vi.hoisted(() => ({
 }));
 const config = vi.hoisted(() => ({ HABEN_READONLY: false }));
 vi.mock("../env.ts", () => ({ env: () => config }));
+vi.mock("../firmen/verzeichnis.ts", () => ({ inJederFirma: (work: () => void) => work() }));
 vi.mock("../scheduler.ts", () => jobs);
 vi.mock("../modules/archiv/index.ts", () => jobs);
 vi.mock("../modules/belege/index.ts", () => jobs);

@@ -203,6 +203,8 @@ describe("Struktur der Module", () => {
         "datei-prozess.ts",
         "datei-pruefen.ts",
         "hot-reload.ts",
+        // Fertige Seiten der Hilfe ausliefern
+        "hilfe.ts",
         "env-gruppen.ts",
         "env-openbuch.ts",
         "env.ts",

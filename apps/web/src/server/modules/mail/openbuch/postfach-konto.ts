@@ -3,6 +3,7 @@ import { encrypt, gespeicherterZugang, ZUGANG_UNLESBAR } from "../../../crypto.t
 import { withActor } from "../../../db/actor.ts";
 import { db, type schema, type Tx } from "../../../db/index.ts";
 import { mailAccounts } from "../../../db/openbuch/mail.ts";
+import { jeFirma } from "../../../firmen/kontext.ts";
 import { MailError } from "../errors.ts";
 import { ANBIETER_NAME, erneuereToken, type Postfachanbieter, type Postfachclient, widerrufe, ZugriffEntzogen } from "./postfach-anbieter.ts";
 
@@ -78,7 +79,7 @@ export async function trennePostfach(actor: string) {
 }
 
 /** Zugriffstoken leben höchstens eine Stunde und stehen nur im Speicher */
-const zwischenspeicher = new Map<Postfachanbieter, { fuer: number; token: string; bis: number }>();
+const zwischenspeicher = jeFirma(() => new Map<Postfachanbieter, { fuer: number; token: string; bis: number }>());
 export const verwerfeToken = (provider: Postfachanbieter) => zwischenspeicher.delete(provider);
 
 const entzogen = ({ id, address }: Kontozeile) =>

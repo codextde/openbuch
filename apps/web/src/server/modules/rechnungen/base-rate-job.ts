@@ -2,6 +2,7 @@ import { baseRateRefreshDue, lastBaseRateChange, mitGemerktemSatz } from "@haben
 import { eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { schema } from "../../db/index.ts";
+import { firmenGlobal } from "../../firmen/kontext.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { fetchBaseRate } from "./base-rate.ts";
 
@@ -14,7 +15,7 @@ const DAY = 24 * 60 * 60 * 1000;
  * null, wenn nichts zu tun war.
  */
 export async function runDueBaseRate(today: string, now = Date.now(), fetchImpl: typeof fetch = fetch) {
-  const state = globalThis as { __habenBasiszinsAbgerufen?: number };
+  const state = firmenGlobal() as { __habenBasiszinsAbgerufen?: number };
   if (state.__habenBasiszinsAbgerufen && now - state.__habenBasiszinsAbgerufen < DAY) return null;
   const company = await loadCompany();
   if (!baseRateRefreshDue(company.dunning, today)) return null;

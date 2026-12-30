@@ -988,6 +988,34 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_firmen",
+        "name": "openbuch_firmen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_firmen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_firmen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_firmen",
+        "name": "openbuch_firmen_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_firmen_truncate BEFORE TRUNCATE ON public.openbuch_firmen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_firmen_zugaenge",
+        "name": "openbuch_firmen_zugaenge_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_firmen_zugaenge_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_firmen_zugaenge FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_firmen_zugaenge",
+        "name": "openbuch_firmen_zugaenge_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_firmen_zugaenge_truncate BEFORE TRUNCATE ON public.openbuch_firmen_zugaenge FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_iban_meldungen",
         "name": "openbuch_iban_meldungen_audit",
         "enabled": "O",

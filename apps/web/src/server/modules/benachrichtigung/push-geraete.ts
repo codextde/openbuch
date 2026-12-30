@@ -4,6 +4,8 @@ import { z } from "zod";
 import { decrypt, encrypt, gespeicherterZugang } from "../../crypto.ts";
 import { db, schema } from "../../db/index.ts";
 import { pushAbos as p, pushSchluessel as s } from "../../db/openbuch/benachrichtigung.ts";
+import { aktuelleFirma, HAUPT_NR, inZentrale, jeweilsFirma, mehrereFirmen } from "../../firmen/kontext.ts";
+import type { Wo } from "../../../openbuch/benachrichtigung/geraet.ts";
 import { istPunkt, neuesSchluesselpaar, type Schluesselpaar } from "./push-krypto.ts";
 
 /*
@@ -40,16 +42,23 @@ export type Ziel = Omit<Abo, "geraet">;
 const hashVon = (adresse: string) => createHash("sha256").update(adresse).digest("hex");
 
 /** Die Sitzung eines Geräts läuft noch; im SSO-Modus zählt auch die Frist der letzten Prüfung */
-export const mitSitzung = (): SQL => {
+export async function mitSitzung(): Promise<SQL> {
   const { session } = schema;
-  return sql`exists ${db
-    .select({ id: session.id })
-    .from(session)
-    .where(and(eq(session.id, p.sessionId), gt(session.expiresAt, sql`now()`), or(isNull(session.ssoExpiresAt), gt(session.ssoExpiresAt, sql`now()`))))}`;
-};
+  const laeuft = and(gt(session.expiresAt, sql`now()`), or(isNull(session.ssoExpiresAt), gt(session.ssoExpiresAt, sql`now()`)));
+  if (!mehrereFirmen())
+    return sql`exists ${db
+      .select({ id: session.id })
+      .from(session)
+      .where(and(eq(session.id, p.sessionId), laeuft))}`;
+  const laufende = await inZentrale(() => db.select({ id: session.id }).from(session).where(laeuft));
+  return sql`coalesce(${p.zentraleSitzung} = any(${sql.param(laufende.map(({ id }) => id))}::text[]), false)`;
+}
 
-/** Das Schlüsselpaar dieser Instanz, beim ersten Mal erzeugt; nach einem neuen HABEN_ENCRYPTION_KEY beginnt es samt den Geräten neu */
-export async function schluesselpaar(): Promise<Schluesselpaar> {
+/** Das Schlüsselpaar dieser Instanz; ein Browser kennt nur eines, deshalb teilen es sich mehrere Firmen */
+export const schluesselpaar = (): Promise<Schluesselpaar> => inZentrale(eigenesPaar);
+
+/** Beim ersten Mal erzeugt; nach einem neuen HABEN_ENCRYPTION_KEY beginnt es samt den Geräten neu */
+async function eigenesPaar(): Promise<Schluesselpaar> {
   const [gespeichert] = await db.select().from(s);
   const privat = gespeichert && gespeicherterZugang(gespeichert.ciphertext);
   if (gespeichert && privat) return { oeffentlich: gespeichert.publicKey, privat };
@@ -84,15 +93,19 @@ export async function ladeGeraete(userId: string): Promise<{ schluessel: string;
   const geraete = await db
     .select({ id: p.id, geraet: p.geraet, erstelltAt: p.erstelltAt, hash: p.adresseHash, gestoert: sql<boolean>`${p.fehler} <> ''` })
     .from(p)
-    .where(and(eq(p.userId, userId), mitSitzung()))
+    .where(and(eq(p.userId, userId), await mitSitzung()))
     .orderBy(asc(p.erstelltAt));
   return { schluessel: oeffentlich, geraete };
 }
 
+/** Ob eine Anmeldung des Browsers in dieser Firma gilt; die aus der Zeit mit nur einer in der ersten */
+export const giltHier = (wo: Wo): boolean => wo === "hier" || (wo === "frueher" && aktuelleFirma().nr === HAUPT_NR);
+
 /** Schaltet ein oder hängt ein Gerät nach dem nächsten Anmelden an die neue Sitzung. War dort jemand anderes, gehört es ab da ihm */
 export async function schalteEin(userId: string, sessionId: string, eingabe: Abo): Promise<void> {
   const { geraet, ...ziel } = aboSchema.parse(eingabe);
-  const werte = { userId, sessionId, geraet, ciphertext: encrypt(Buffer.from(JSON.stringify(ziel))), fehler: "" };
+  const sitzung = mehrereFirmen() ? { sessionId: null, zentraleSitzung: sessionId } : { sessionId, zentraleSitzung: null };
+  const werte = { userId, ...sitzung, geraet, ciphertext: encrypt(Buffer.from(JSON.stringify(ziel))), fehler: "" };
   await db.transaction(async (tx) => {
     await tx
       .insert(p)
@@ -116,7 +129,5 @@ export async function schalteAus(userId: string, id: string): Promise<void> {
   await db.delete(p).where(and(eq(p.userId, userId), eq(p.id, id)));
 }
 
-/** An diesem Browser hat sich jemand anderes angemeldet: Wer ihn vorher hatte, bekommt dort nichts mehr */
-export async function gibFrei(adresse: string): Promise<void> {
-  await db.delete(p).where(eq(p.adresseHash, hashVon(adresse)));
-}
+/** An diesem Browser hat sich jemand anderes angemeldet: Wer ihn vorher hatte, bekommt dort nichts mehr, aus keiner Firma */
+export const gibFrei = (adresse: string): Promise<void> => jeweilsFirma(() => db.delete(p).where(eq(p.adresseHash, hashVon(adresse))));

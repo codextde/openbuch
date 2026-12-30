@@ -5,6 +5,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { env } from "../../env.ts";
 import { UserError } from "../../errors.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { progressMessage } from "./umzug-gemeinsam.ts";
 
 /* Zugang zur FastBill-API: Login-E-Mail, verschlüsselter API-Schlüssel und Tarif mit seiner Stundengrenze. */
@@ -23,22 +24,22 @@ export function setFastbillClientFactory(factory: (options: FastbillClientOption
  * Speicher: Nach einem Neustart fehlen sie höchstens eine Stunde lang, dann bremst FastBill selbst (429) und der Client wartet.
  * Neue Zugangsdaten können ein anderes Konto sein und beginnen ohne.
  */
-let otherCalls: number[] = [];
+const sonstige = jeFirma((): { calls: number[] } => ({ calls: [] }));
 
 /** Neue Aufrufe merken; gleiche Zeitstempel sind verschiedene Aufrufe und bleiben alle stehen */
 export function noteFastbillCalls(calls: readonly number[]) {
   const since = Date.now() - 3_600_000;
-  otherCalls = [...otherCalls, ...calls].filter((t) => t > since).sort((a, b) => a - b);
+  sonstige.calls = [...sonstige.calls, ...calls].filter((t) => t > since).sort((a, b) => a - b);
 }
 
 export function otherFastbillCalls(): number[] {
   noteFastbillCalls([]);
-  return otherCalls;
+  return sonstige.calls;
 }
 
 /** Vergessen, sobald ein Lauf der Belege sie in seine fastbillCalls übernommen hat oder die Zugangsdaten wechseln */
 export function forgetOtherFastbillCalls() {
-  otherCalls = [];
+  sonstige.calls = [];
 }
 
 /** Stundengrenzen der Tarife laut API-Doku (https://apidocs.fastbill.com/fastbill/en/fundamentals.html) */

@@ -1,3 +1,4 @@
+import { firmaAktiv } from "./firmen/kontext.ts";
 import { withLogComponent } from "./log-kontext.ts";
 import { type Job, recordJobRun } from "./metriken.ts";
 
@@ -22,6 +23,7 @@ async function succeeded({ label, run }: ScheduledJob): Promise<boolean> {
 
 /** Ein Job nach dem anderen; ein Fehler landet im Log und hält die übrigen nicht auf, der nächste Lauf versucht es erneut */
 export async function runJob(job: ScheduledJob): Promise<void> {
+  if (!firmaAktiv()) return;
   const { task, label } = job;
   // Jede Logzeile des Jobs trägt seinen Namen als Bereich (log-kontext.ts), wie in /api/metrics, auch die von lib-fints
   await withLogComponent(task, async () => {

@@ -7,9 +7,9 @@ description: >-
 
 # Mehrere Instanzen
 
-Haben führt genau eine Buchhaltung: ein Unternehmen mit einem oder [mehreren Inhabern](steuerberatung.md#weitere-inhaber), auf Wunsch mit einem [Zugang für die Steuerberatung](steuerberatung.md).
+Eigene Firmen, etwa ein zweites Gewerbe oder die GmbH neben dem Einzelunternehmen, legst du am einfachsten als [mehrere Firmen in einer Installation](mehrere-firmen.md) an. Dieser Weg hier ist für Firmen, die ganz getrennt laufen sollen, vor allem wenn du OpenBuch für andere betreibst.
 
-Für ein zweites Gewerbe, für die eigene Firma von Partner oder Familie betreibst du je eine eigene Instanz mit eigener Datenbank, eigenen Belegen, eigenen Schlüsseln und eigenem ELSTER-Zertifikat; sichern, umziehen und löschen lässt sich jede für sich. Eine Instanz mit mehreren Mandanten gibt es bewusst nicht: Ein Fehler in der Mandantentrennung legte fremde Buchhaltungsdaten offen.
+Je Firma läuft dann eine eigene Instanz mit eigener Datenbank, eigenen Belegen, eigenen Schlüsseln und eigenem ELSTER-Zertifikat; aktualisieren, sichern, umziehen, übergeben und löschen lässt sich jede für sich.
 
 Am einfachsten geht das mit [Docker Compose](installation-docker.md#docker-compose), je Instanz ein Verzeichnis, alle hinter einem gemeinsamen Reverse Proxy. Mit dem Werkzeug geht es auch mit [Podman Quadlets](installation-instanzen-werkzeug.md#mit-podman-quadlets); die Dateien für eine [einzelne Installation](installation-quadlets.md#podman-quadlets) haben feste Namen wie `haben-app` und taugen nur für eine Instanz.
 

@@ -3,7 +3,15 @@ import { eigenesZiel, weiterNachAnmeldung } from "./weiter.ts";
 
 describe("weiterNachAnmeldung", () => {
   it("kehrt zur Zustimmungsseite und zu eigenen Seiten zurück", () => {
-    for (const ziel of ["/oauth/autorisieren?client_id=abc&state=1e5", "/einstellungen?bereich=zugaenge", "/", "/belege/42"])
+    for (const ziel of [
+      "/oauth/autorisieren?client_id=abc&state=1e5",
+      "/einstellungen?bereich=zugaenge",
+      "/",
+      "/belege/42",
+      "/f/zweite/",
+      "/f/zweite/belege/42",
+      "/f/zweite/apifelder",
+    ])
       expect(weiterNachAnmeldung(`?weiter=${encodeURIComponent(ziel)}`)).toBe(ziel);
     expect(weiterNachAnmeldung("")).toBeNull();
   });
@@ -28,6 +36,9 @@ describe("weiterNachAnmeldung", () => {
       "/passwort-neu/abc",
       "/belege/../login",
       "/./api/mcp",
+      "/f/zweite/api/bank/oauth/starten",
+      "/f/zweite/login",
+      "/f/zweite/kontakte/../api/mcp",
     ])
       expect(weiterNachAnmeldung(`?weiter=${encodeURIComponent(ziel)}`)).toBeNull();
   });

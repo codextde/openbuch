@@ -4,6 +4,7 @@ import { FILE_REFERENCES, fileInUse, referencesFile } from "../../db/file-in-use
 import { db, schema } from "../../db/index.ts";
 import type { FileCheckProblem } from "../../db/schema.ts";
 import { env } from "../../env.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { checkFiles, orphanFiles } from "../../storage.ts";
 import { today } from "../../today.ts";
 
@@ -94,13 +95,13 @@ async function check(now: Date): Promise<FileCheck> {
 }
 
 /** Ein Lauf zur Zeit: Wer währenddessen startet, bekommt dessen Ergebnis */
-let running: Promise<FileCheck> | null = null;
+const stand = jeFirma((): { running: Promise<FileCheck> | null } => ({ running: null }));
 
 export function runFileCheck(now = new Date()): Promise<FileCheck> {
-  running ??= check(now).finally(() => {
-    running = null;
+  stand.running ??= check(now).finally(() => {
+    stand.running = null;
   });
-  return running;
+  return stand.running;
 }
 
 const berlinTime = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/Berlin" });

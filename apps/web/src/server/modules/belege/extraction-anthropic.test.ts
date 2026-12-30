@@ -29,6 +29,17 @@ afterAll(async () => {
   await service?.close();
 });
 
+it("nimmt für jede Anfrage den Schlüssel, der zu ihr gehört, auch wenn vorher eine andere Firma gelesen hat", async () => {
+  service.reply(AUSGELASTET);
+  const vorher = service.requests.length;
+  for (const apiKey of ["erste-firma", "zweite-firma", "erste-firma"]) await extractWithAnthropic({ ...CONFIG, apiKey }, JPEG, "jpeg").catch(() => undefined);
+  expect(service.requests.slice(vorher).map((request) => request.headers.authorization)).toEqual([
+    "Bearer erste-firma",
+    "Bearer zweite-firma",
+    "Bearer erste-firma",
+  ]);
+});
+
 describe("Anthropic: „ausgelastet“ (HTTP 429)", () => {
   it("schickt genau eine Anfrage, die das Tor gezählt hat, und fragt nicht von selbst erneut", async () => {
     service.reply(AUSGELASTET);
