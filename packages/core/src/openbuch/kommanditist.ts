@@ -4,22 +4,29 @@ import type { Cents } from "../money.ts";
  * Haftung eines Kommanditisten (§§ 171, 172 HGB) und Verluste bei beschränkter Haftung (§ 15a EStG) als Aufstellung, Jahr für Jahr.
  * Verglichen wird das Kapitalkonto zu Beginn und am Ende des Jahres. Grundlage: § 15a EStG, R 15a EStR 2012 und die Beispiele in
  * H 15a EStH 2023 (esth.bundesfinanzministerium.de), die im Test stehen.
+ *
+ * Die offene Haftung entlastet nur einmal: Belegt ist sie, soweit das Kapitalkonto im Minus steht und dieses Minus nicht als
+ * verrechenbarer Verlust festgehalten ist. Belegen kann sie ein ausgeglichener Verlust (Abs. 1 Satz 2, R 15a Abs. 3 Satz 7 bis 9 EStR)
+ * oder eine Entnahme, die wegen der Haftung nicht als Gewinn zugerechnet wird (Abs. 3 Satz 1; BFH 16.1.2025, IV R 11/22; OFD
+ * Frankfurt 22.3.2002, S 2241a A-8, Tz. 2.2). Spätere Gewinne füllen das Kapitalkonto auf und machen sie wieder frei (Herrmann/
+ * Heuer/Raupach, § 15a EStG Anm. 113; anders wohl OFD Frankfurt Tz. 2.3).
  */
 
 export interface KommanditistenJahr {
   year: number;
   /** Kapitalkonto der Steuerbilanz mit Ergänzungsbilanz: nur geleistete Einlagen, ohne Darlehens- und Verrechnungskonto, ohne Sonderbetrieb */
   kapital: { anfang: Cents; ende: Cents };
+  /** Stand am Ende laut Handelsbilanz, ohne Ergänzungsbilanz: Danach richtet sich die Haftung */
+  kapitalanteil: Cents;
   /** Anteil am Gewinn oder Verlust der Gesellschaft mit Ergänzungsbilanz, ohne Sonderbetrieb (R 15a Abs. 2 EStR) */
   ergebnis: Cents;
   einlagen: Cents;
+  /** Alles, was das Kapital verlässt, auch die Umbuchung auf das Darlehens- oder Verrechnungskonto */
   entnahmen: Cents;
-  /** Davon Rückzahlung des Festkapitals, schon von `geleistet` abgezogen */
-  festEntnahmen: Cents;
   /** Im Handelsregister eingetragene Einlage am Bilanzstichtag; 0 = nicht eingetragen */
   haftsumme: Cents;
-  /** Festkapital ohne ausstehende Beträge */
-  geleistet: { anfang: Cents; ende: Cents };
+  /** Auf die Einlage gezahlt: bis zum Beginn des Jahres (nur im ersten Jahr gelesen) und im Jahr; Rückzahlungen stehen in `entnahmen` */
+  geleistet: { anfang: Cents; zugang: Cents };
   /** Stand zu Beginn des Jahres laut Feststellungsbescheid, geht dem gerechneten vor */
   vorgabe?: { verrechenbar?: Cents; haftungGenutzt?: Cents; ausgeglichen?: Cents };
 }
@@ -61,25 +68,22 @@ interface Verlust {
 
 interface Stand {
   verrechenbar: Cents;
-  /** Erweiterter Verlustausgleich, insgesamt nur einmal (R 15a Abs. 3 Satz 7 und 9 EStR) */
-  genutzt: Cents;
-  /** Davon mit einer späteren Einlage beglichen, die kein neues Volumen schafft (R 15a Abs. 3 Satz 8 EStR) */
-  beglichen: Cents;
+  /** Nach Angabe des Nutzers belegte Haftung, die das Kapitalkonto nicht zeigt */
+  belegtDazu: Cents;
+  /** Auf die Einlage gezahlt; eine Rückzahlung lässt den Betrag stehen und die Haftung aufleben */
+  eingezahlt: Cents;
   aufgelebt: Cents;
   haftsumme: Cents;
-  offen: Cents;
   /** Ausgleichsfähige Verluste, soweit spätere Gewinne sie nicht aufwiegen (H 15a, Verlustverrechnung bei Einlageminderung) */
   verluste: Verlust[];
 }
 
-/** Vor dem ersten Jahr: Haftung aus dem, was auf die Einlage noch fehlt */
 const beginn = ({ haftsumme, geleistet }: KommanditistenJahr): Stand => ({
   verrechenbar: 0,
-  genutzt: 0,
-  beglichen: 0,
+  belegtDazu: 0,
+  eingezahlt: positiv(geleistet.anfang),
   aufgelebt: 0,
   haftsumme,
-  offen: positiv(haftsumme - positiv(geleistet.anfang)),
   verluste: [],
 });
 const positiv = (betrag: Cents) => Math.max(0, betrag);
@@ -98,46 +102,54 @@ function aufgezehrt(verluste: readonly Verlust[], betrag: Cents): Verlust[] {
   });
 }
 
+const offeneHaftung = ({ haftsumme, eingezahlt, aufgelebt }: Stand) => positiv(haftsumme - eingezahlt) + aufgelebt;
+
+/** Einzahlungen auf die Einlage bis zum Jahresende; was eine Rückzahlung ausgleicht, zählt nicht noch einmal */
+const eingezahlt = (jahr: KommanditistenJahr, vortrag: Stand) => vortrag.eingezahlt + positiv(jahr.geleistet.zugang - vortrag.aufgelebt);
+
 /**
- * Offene Haftung am Stichtag. Eine Entnahme lässt sie aufleben, soweit das Kapitalkonto danach unter der geleisteten Einlage
- * liegt (§ 172 Abs. 4 Satz 2 HGB), höchstens bis zur Haftsumme. Spätere Einlagen und stehen gelassene Gewinne heilen das.
+ * Offene Haftung am Stichtag bei einer Haftsumme. Eine Rückzahlung der Einlage und eine Entnahme, während der Kapitalanteil durch
+ * Verluste unter der geleisteten Einlage liegt, lassen sie aufleben (§ 172 Abs. 4 Satz 1 und 2 HGB), höchstens bis zur Haftsumme.
+ * Spätere Einlagen und stehen gelassene Gewinne heilen das.
  */
-function haftung(jahr: KommanditistenJahr, vorher: Cents): Haftung & { durchEntnahmen: Cents } {
-  const geleistet = Math.min(jahr.haftsumme, positiv(jahr.geleistet.ende));
-  const vorRueckzahlung = Math.min(jahr.haftsumme, positiv(jahr.geleistet.ende + jahr.festEntnahmen));
-  const luecke = positiv(geleistet - positiv(jahr.kapital.ende));
-  const bisher = Math.min(luecke, positiv(vorher - jahr.einlagen));
-  const neu = Math.min(positiv(jahr.entnahmen - jahr.festEntnahmen), luecke - bisher);
-  return {
-    haftsumme: jahr.haftsumme,
-    geleistet,
-    wiederaufgelebt: bisher + neu,
-    offen: jahr.haftsumme - geleistet + bisher + neu,
-    durchEntnahmen: vorRueckzahlung - geleistet + neu,
-  };
+function haftung(jahr: KommanditistenJahr, vortrag: Stand, haftsumme: Cents): Haftung {
+  const geleistet = Math.min(haftsumme, eingezahlt(jahr, vortrag));
+  const luecke = positiv(geleistet - positiv(jahr.kapitalanteil));
+  const bisher = Math.min(luecke, positiv(vortrag.aufgelebt - jahr.einlagen));
+  const wiederaufgelebt = bisher + Math.min(jahr.entnahmen, luecke - bisher);
+  return { haftsumme, geleistet, wiederaufgelebt, offen: haftsumme - geleistet + wiederaufgelebt };
 }
 
 function rechneJahr(jahr: KommanditistenJahr, vortrag: Stand): { stand: Stand; ergebnis: KommanditistenErgebnis } {
   const { anfang, ende } = jahr.kapital;
-  const { durchEntnahmen, ...haftet } = haftung(jahr, vortrag.aufgelebt);
+  const haftet = haftung(jahr, vortrag, jahr.haftsumme);
   const verlust = negativ(jahr.ergebnis);
-  // Eine Einlage auf die schon genutzte Haftung zählt nicht noch einmal
-  const beglichen = Math.min(jahr.einlagen, vortrag.offen, positiv(vortrag.genutzt - vortrag.beglichen));
-  const zuwachs = negativ(ende - beglichen) - negativ(anfang);
-  const ohneKapital = Math.min(verlust, positiv(zuwachs));
-  const davonHaftung = Math.min(ohneKapital, positiv(haftet.offen - vortrag.genutzt));
-  const nichtAusgleichsfaehig = ohneKapital - davonHaftung;
-  const ausgleichsfaehig = verlust - nichtAusgleichsfaehig;
-  // Abs. 3 Satz 2 und 3: höchstens, was im Jahr und in den zehn Jahren davor ausgleichsfähig war
-  const verluste = [
-    ...vortrag.verluste.filter((v) => v.year >= jahr.year - 10),
-    ...(ausgleichsfaehig > 0 ? [{ year: jahr.year, betrag: ausgleichsfaehig, haftung: davonHaftung }] : []),
-  ];
+  /** Haftung, die ein Minus auf dem Kapitalkonto belegt, das nicht verrechenbar ist */
+  const belegt = (minus: Cents, verrechenbar: Cents) => positiv(minus - verrechenbar) + vortrag.belegtDazu;
+  const vorjahre = vortrag.verluste.filter((v) => v.year >= jahr.year - 10);
+
+  // Abs. 1 Satz 1: Verlust, der das Kapitalkonto ins Minus bringt; der Rest des Minus kommt von Entnahmen (Abs. 3 Satz 1)
+  const ohneKapital = Math.min(verlust, positiv(negativ(ende) - negativ(anfang)));
   const durchEntnahme = positiv(negativ(ende) - negativ(anfang) - ohneKapital);
-  const einlageminderung = Math.min(positiv(durchEntnahme - durchEntnahmen), summe(verluste, "betrag"));
+  const zuzurechnen = positiv(durchEntnahme - positiv(haftet.offen - belegt(negativ(anfang), vortrag.verrechenbar)));
+
+  // Abs. 3 Satz 3: um wie viel die Haftung am Jahresende niedriger ist, weil die Haftsumme gesenkt wurde
+  const gesenkt = vortrag.haftsumme > jahr.haftsumme ? positiv(haftung(jahr, vortrag, vortrag.haftsumme).offen - haftet.offen) : 0;
+  const schonZugerechnet = zuzurechnen + Math.min(gesenkt, summe(aufgezehrt(vorjahre, zuzurechnen), "haftung"));
+
+  // Abs. 1 Satz 2: Offene Haftung lässt einen Verlust ausgleichen, soweit sie nicht schon belegt ist
+  const ueberHaftung = positiv(ohneKapital - positiv(haftet.offen - belegt(negativ(ende + verlust), vortrag.verrechenbar + schonZugerechnet)));
+  // Eine Einlage auf belegte Haftung beendet sie nur und schafft kein neues Volumen (R 15a Abs. 3 Satz 8 EStR)
+  const ungedeckt = positiv(negativ(ende) - haftet.offen - vortrag.verrechenbar - schonZugerechnet - ueberHaftung);
+  const nichtAusgleichsfaehig = Math.min(verlust, ueberHaftung + Math.min(ungedeckt, jahr.einlagen, offeneHaftung(vortrag)));
+  const ausgleichsfaehig = verlust - nichtAusgleichsfaehig;
+  const davonHaftung = positiv(ohneKapital - nichtAusgleichsfaehig);
+
+  // Abs. 3 Satz 2 und 3: höchstens, was im Jahr und in den zehn Jahren davor ausgleichsfähig war
+  const verluste = [...vorjahre, ...(ausgleichsfaehig > 0 ? [{ year: jahr.year, betrag: ausgleichsfaehig, haftung: davonHaftung }] : [])];
+  const einlageminderung = Math.min(zuzurechnen, summe(verluste, "betrag"));
   // Die Einlageminderung geht der Haftungsminderung vor (R 15a Abs. 1 EStR)
   const danach = aufgezehrt(verluste, einlageminderung);
-  const gesenkt = Math.min(vortrag.offen, positiv(vortrag.haftsumme - jahr.haftsumme));
   const haftungsminderung = Math.min(gesenkt, summe(danach, "haftung"));
   const zurechnung = einlageminderung + haftungsminderung;
   const verrechnet = Math.min(positiv(jahr.ergebnis), vortrag.verrechenbar + zurechnung);
@@ -145,11 +157,10 @@ function rechneJahr(jahr: KommanditistenJahr, vortrag: Stand): { stand: Stand; e
   return {
     stand: {
       verrechenbar,
-      genutzt: vortrag.genutzt + davonHaftung,
-      beglichen: vortrag.beglichen + beglichen,
+      belegtDazu: vortrag.belegtDazu,
+      eingezahlt: eingezahlt(jahr, vortrag),
       aufgelebt: haftet.wiederaufgelebt,
       haftsumme: jahr.haftsumme,
-      offen: haftet.offen,
       verluste: aufgezehrt(danach, haftungsminderung + positiv(jahr.ergebnis) - verrechnet),
     },
     ergebnis: {
@@ -176,10 +187,11 @@ export function kommanditistenverluste(jahre: readonly KommanditistenJahr[]): Ko
   return jahre.map((jahr) => {
     const stand = letzter ?? beginn(jahr);
     const { verrechenbar, haftungGenutzt, ausgeglichen } = jahr.vorgabe ?? {};
+    const vorgetragen = verrechenbar ?? stand.verrechenbar;
     const vortrag: Stand = {
       ...stand,
-      verrechenbar: verrechenbar ?? stand.verrechenbar,
-      genutzt: haftungGenutzt ?? stand.genutzt,
+      verrechenbar: vorgetragen,
+      belegtDazu: haftungGenutzt === undefined ? stand.belegtDazu : positiv(haftungGenutzt - positiv(negativ(jahr.kapital.anfang) - vorgetragen)),
       verluste:
         ausgeglichen === undefined ? stand.verluste : [{ year: jahr.year - 1, betrag: ausgeglichen, haftung: Math.min(ausgeglichen, haftungGenutzt ?? 0) }],
     };

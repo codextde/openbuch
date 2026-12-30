@@ -93,7 +93,11 @@ export function SteuerangabenDialog({
             </p>
             {feld("verrechenbar", "Verrechenbarer Verlust (€)", "Verluste, die nur künftige Gewinne aus dieser Beteiligung mindern (§ 15a Abs. 4 EStG).")}
             <div className="form-row cols-2">
-              {feld("haftungGenutzt", "Schon wegen Haftung ausgeglichen (€)", "Nach § 15a Abs. 1 Satz 2 EStG, das geht nur einmal.")}
+              {feld(
+                "haftungGenutzt",
+                "Schon wegen Haftung ausgeglichen (€)",
+                "Nach § 15a Abs. 1 Satz 2 EStG. Der Betrag gilt auch in den Folgejahren als genutzt.",
+              )}
               {feld("ausgeglichen", "Ausgeglichene Verluste (€)", "Aus den zehn Vorjahren, abzüglich späterer Gewinne.")}
             </div>
           </>

@@ -36,6 +36,8 @@ export interface Kommanditist {
 const LEER: Kontenentwicklung = { anfang: 0, einlagen: 0, entnahmen: 0, ergebnis: 0, umbuchungen: 0, ende: 0 };
 /** Eingeforderte, aber nicht gezahlte Einlagen stehen als Forderung in der Bilanz; geleistet sind sie nicht (§ 171 Abs. 1 HGB) */
 const GELEISTET: readonly KapitalStelle[] = [...EIGENKAPITAL_STELLEN, "ausstehend"];
+/** Vereinbarte Einlage und was auf sie noch fehlt: Gezahlt ist die Summe */
+const EINLAGE: readonly KapitalStelle[] = ["fest", "nichtEingefordert", "ausstehend"];
 
 /** Ein Jahr eines Kommanditisten für die Aufstellung; `anteil` ist sein Ergebnis, solange die Verteilung nicht gebucht ist */
 function kommanditistenjahr(
@@ -46,23 +48,23 @@ function kommanditistenjahr(
   vorjahr: Steuerangaben | undefined,
 ): KommanditistenJahr {
   const stand = (stelle: KapitalStelle) => konten[stelle] ?? LEER;
-  const summe = (feld: keyof Kontenentwicklung) => GELEISTET.reduce((s, stelle) => s + stand(stelle)[feld], 0);
+  const summe = (feld: keyof Kontenentwicklung, stellen = GELEISTET) => stellen.reduce((s, stelle) => s + stand(stelle)[feld], 0);
   // Was vom Darlehens- oder Verrechnungskonto ins Kapital umgebucht ist, ist erst damit geleistet, und umgekehrt
   const umgebucht = summe("umbuchungen");
   const gebucht = Object.values(konten).reduce((s, k) => s + k.ergebnis, 0);
-  const festkapital = (feld: "anfang" | "ende") => stand("fest")[feld] + stand("nichtEingefordert")[feld] + stand("ausstehend")[feld];
+  const kapitalanteil = summe("ende") + (offen?.amKapital ?? 0);
   return {
     year,
     kapital: {
       anfang: summe("anfang") + (vorjahr?.ergaenzungskapital ?? 0),
-      ende: summe("ende") + (offen?.amKapital ?? 0) + (angaben?.ergaenzungskapital ?? 0),
+      ende: kapitalanteil + (angaben?.ergaenzungskapital ?? 0),
     },
+    kapitalanteil,
     ergebnis: (offen?.anteil ?? gebucht) + (angaben?.ergaenzungsergebnis ?? 0),
     einlagen: summe("einlagen") + Math.max(0, umgebucht),
     entnahmen: -summe("entnahmen") + Math.max(0, -umgebucht),
-    festEntnahmen: -stand("fest").entnahmen,
     haftsumme: haftsumme ?? 0,
-    geleistet: { anfang: festkapital("anfang"), ende: festkapital("ende") },
+    geleistet: { anfang: summe("anfang", EINLAGE), zugang: summe("einlagen", EINLAGE) + Math.max(0, summe("umbuchungen", EINLAGE)) },
     vorgabe: {
       verrechenbar: angaben?.verrechenbar ?? undefined,
       haftungGenutzt: angaben?.haftungGenutzt ?? undefined,

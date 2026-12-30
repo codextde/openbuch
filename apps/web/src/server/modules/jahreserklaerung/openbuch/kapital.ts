@@ -79,8 +79,11 @@ export async function kapitalzeilen(q: Db | Tx, company: Company, wj: Wirtschaft
   // Jahr heben sich auf, sie sind keine Einlage und Entnahme.
   const eroeffnung = sql`${e.sourceType} = 'eroeffnung' or exists (select 1 from journal_lines v where v.entry_id = ${e.id}
     and v.account = ${ACCOUNTS[company.kontenrahmen].saldenvortrag})`;
+  // Die Umbuchung einer nachträglichen Zuordnung (kommanditist-umbuchen.ts) gehört zu ihrer Buchung: Zusammen sind sie dieselbe
+  // Entnahme, als wäre der Kommanditist schon beim Buchen gewählt.
+  const umgebuchte = sql`(select u.id from journal_entries u where ${e.sourceType} = 'manuell' and u.id = ${e.sourceId})`;
   const buchung = sql<string>`case when ${e.date} < ${wj.von} then 'vortrag' when ${eroeffnung} then 'eroeffnung'
-    else coalesce(${e.reversesId}, ${e.id})::text end`;
+    else coalesce(${umgebuchte}, ${e.reversesId}, ${e.id})::text end`;
   const rows = await q
     .select({ partner, account: l.account, entry: buchung, saldo: sql<string>`sum(${l.debit} - ${l.credit})` })
     .from(e)

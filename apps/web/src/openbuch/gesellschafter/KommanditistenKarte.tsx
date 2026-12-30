@@ -87,8 +87,13 @@ export function KommanditistenKarte({ steuern }: { steuern: Steuern }) {
         </p>
       )}
       <p className="small muted" style={{ margin: 0 }}>
+        Offene Haftung lässt Verluste nur einmal ausgleichen, auch wenn sie nach einer Entnahme wieder auflebt (R 15a Abs. 3 EStR). Zwei Punkte sind nicht
+        ausdrücklich geregelt, das Finanzamt kann sie anders sehen: Hier zählt eine Umbuchung vom Kapital auf das Verrechnungskonto schon als Entnahme, und
+        spätere Gewinne machen genutzte Haftung wieder frei.
+      </p>
+      <p className="small muted" style={{ margin: 0 }}>
         Eine Aufstellung aus den Büchern, keine Beratung. Sie nimmt die Handelsbilanz als Steuerbilanz und geht davon aus, dass jeder Kommanditist am letzten
-        Tag des Jahres im Handelsregister steht.
+        Tag des Jahres im Handelsregister steht. Zahlungen direkt an Gläubiger kennt sie nicht.
       </p>
     </section>
   );
