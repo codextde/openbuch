@@ -32,3 +32,9 @@ apps/web/.e2e-abzug/
 
 # Website aus docs/ (website/)
 website/.astro/
+
+# Vorbereitete Seiten, Ausgabe und fertiges Paket der eingebauten Hilfe (website/openbuch/bauen.ts)
+website/quelle/
+website/openbuch/.astro/
+website/dist-hilfe/
+website/hilfe/

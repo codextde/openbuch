@@ -2,6 +2,7 @@ import { discountInput } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { emptyLine, parseLine, positionsFehler, positionsSchluessel, toLineState } from "../lib/editor-lines.ts";
 import { editorFieldErrors, editorNumber, editorPayment, pflichtfelderZumFestschreiben, previewTotalsOf } from "./invoice-editor-figures.ts";
+import { einbehaltStand } from "../openbuch/belegangaben/einbehalt.ts";
 
 describe("Feste Rabatte der Korrekturauswahl im Editor (#3229)", () => {
   const position = { description: "Beratung", quantity: 1000, unit: "Std.", unitPrice: -12000, taxRate: 1900 as const };
@@ -114,7 +115,7 @@ describe("Fehler am Hinweis zur Steuerbefreiung im Editor (#2883)", () => {
         issueDate: "2026-09-25",
       } as never,
       { validUntilOk: true, termValid: true } as never,
-      { taxIssues: [], taxNote } as never,
+      { taxIssues: [], taxNote, einbehaltStand: einbehaltStand(null, 0, { gross: 0, dueDate: "" }) } as never,
     ).exemption;
 
   it("verlangt bei „steuerfrei mit Vorsteuerabzug“ wie bei „steuerfrei“ einen Hinweis, denn ohne ihn scheitert das Festschreiben", () => {
@@ -145,7 +146,7 @@ describe("Fehler einer Kaution stehen am Feld, das sie auslöst (#1664)", () => 
         issueDate: "2026-09-25",
       } as never,
       { validUntilOk: true, termValid: true } as never,
-      { taxIssues: [], taxNote: "", kaution: { feld, text: "Geht nicht" } } as never,
+      { taxIssues: [], taxNote: "", kaution: { feld, text: "Geht nicht" }, einbehaltStand: einbehaltStand(null, 0, { gross: 0, dueDate: "" }) } as never,
     );
 
   it("an Währung und Umsatzsteuer, sonst am Einzelpreis der Position", () => {

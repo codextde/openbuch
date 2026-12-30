@@ -40,7 +40,9 @@ Passwort, Passkeys und Sitzung gehören zur Person und gelten überall. [Rolle u
 
 Eingeladen wird in der Firma, um die es geht. Hat die Person schon ein Konto, meldet sie sich über den Einladungslink an und tritt bei. **Zugang sperren** gilt für diese eine Firma.
 
-Mit der zweiten Firma gehört der Zugang allein der Person. Offene Links für ein neues Passwort enden dann, und kein Inhaber kann ihr noch einen schicken oder ihre E-Mail-Adresse ändern. Das macht sie selbst unter **Mein Konto** oder mit **Passwort vergessen?**. Hat zuletzt ein Inhaber ihr Passwort zurücksetzen lassen, vergibt sie vor dem Beitritt ein neues, und Passkeys und zweite Adresse von vorher gelten nicht mehr.
+Mit der zweiten Firma gehört der Zugang allein der Person. Offene Links für ein neues Passwort enden dann, und kein Inhaber kann ihr noch einen schicken oder ihre E-Mail-Adresse ändern. Das macht sie selbst unter **Mein Konto** oder mit **Passwort vergessen?**. Wer seinen Zugang über eine Einladung bekommen hat, vergibt vor seiner zweiten Firma einmal ein neues Passwort, ebenso nach einem Link, den ein Inhaber erzeugt hat oder mitlesen konnte. Passkeys und zweite Adresse von vorher gelten dann nicht mehr. So kommt niemand mit hinein, der den Zugang einmal eingerichtet hat.
+
+E-Mails zu diesem Zugang, etwa der Link bei **Passwort vergessen?**, gehen dann über keine Firma mehr: Deren Inhaber könnte sie im Postausgang lesen. Sie brauchen den [Systemversand](installation-konfiguration.md#systemversand) der Installation. Richte ihn mit der zweiten Firma ein, **Alle Firmen** erinnert Inhaber daran. Ohne ihn erreichen Links und Hinweise nur, wer in einer einzigen Firma arbeitet; allen anderen hilft ein [Passkey](einrichtung-konto.md), und die Hinweise stehen in der App.
 
 ## Firma archivieren
 
@@ -69,11 +71,11 @@ Mit [SSO](installation-sso.md) als einziger Anmeldung geht nur der Weg über meh
 
 **Backup.** Der Backup-Container sichert alle Datenbanken, auch archivierte, in denselben Stand: die erste wie bisher, jede weitere unter `firmen/<Datenbank>/`. Der Test-Restore prüft jede. Aktualisiere den Backup-Container zusammen mit der App, ein älterer sichert nur die erste Firma. Beim [Wiederherstellen](installation-wiederherstellen.md#wiederherstellen) ersetzt ein Stand alle Firmen gemeinsam. Eine Firma, die es im Stand noch nicht gab, bleibt unter einem Namen mit Zeitstempel in der Datenbank liegen. **Prüfung und Betrieb** zeigt den Backup-Stand in jeder Firma, das Ziel und die Meldungen der Installation nur in der ersten.
 
-**Umgebung.** Systemversand und eBay-Angaben aus der Umgebung gelten nur für die erste Firma. Jede weitere trägt ihren E-Mail-Versand und ihre Zugänge in den Einstellungen ein, sonst gingen ihre Rechnungen unter fremdem Namen hinaus.
+**Umgebung.** Der [E-Mail-Zugang der Instanz](installation-konfiguration.md#e-mail-zugang-der-instanz) (`HABEN_MAIL_…`) und die eBay-Angaben gelten nur für die erste Firma. Jede weitere trägt ihren E-Mail-Versand und ihre Zugänge in den Einstellungen ein, sonst gingen ihre Rechnungen unter fremdem Namen hinaus. Der [Systemversand](installation-konfiguration.md#systemversand) (`HABEN_SYSTEM_…`) gehört der Installation: Er schickt die E-Mails zu den Zugängen aller Firmen und, wo ein eigener Versand fehlt, Fristen und Prüfwert an deren Inhaber.
 
 **Befehle.** `HABEN_FIRMA=<Kürzel>` wählt die Firma für `haben status`, `haben kennzeichen`, `haben export` und den Import. `haben dateien-aufraeumen` und `haben dateien-umstellen` gehen alle Firmen durch.
 
-**API, MCP und CardDAV.** Ein Token gehört zu der Firma, in der du es anlegst. Mit mehreren Firmen steht ihr Kürzel in der Adresse, etwa `https://openbuch.example.de/f/werkstatt/api/v1`. Ohne Kürzel antwortet die erste Firma, damit bestehende Anbindungen weiterlaufen.
+**API, MCP und CardDAV.** Ein Token gehört zu der Firma, in der du es anlegst. Mit mehreren Firmen steht ihr Kürzel in der Adresse, etwa `https://openbuch.example.de/f/werkstatt/api/v1`. Ohne Kürzel antwortet die erste Firma, damit bestehende Anbindungen weiterlaufen. Fürs [Adressbuch am Handy](adressbuch.md#einrichten) ist es `openbuch.example.de/f/werkstatt/api/carddav/`.
 
 ## Zurück zu einer älteren Version
 

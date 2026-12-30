@@ -6,29 +6,45 @@ import * as schema from "../../db/schema.ts";
 import { listMarkenprofile } from "../stammdaten/index.ts";
 import { invoicesSentByMail } from "./invoice-mail.ts";
 import { listInvoices } from "./invoices.ts";
+import { archivierteBelege } from "./openbuch/belegarchiv.ts";
 import { invoiceIdsByText } from "./search-volltext.ts";
 
 /** Höchstens so viele Zeilen schickt die Rechnungsliste an den Browser, wie die Listen der Belege und der Bank (#4128) */
 export const RECHNUNGSLISTE_GRENZE = 500;
 
-type Rechnung = Awaited<ReturnType<typeof listInvoices>>[number];
+type Rechnung = Awaited<ReturnType<typeof listInvoices>>[number] & { archiviert: boolean };
 
 /** Suche und Filter der Adresse über alle Rechnungen, die eine Rolle sieht; dieselben Funktionen nimmt die Seite im Browser */
-async function auswaehlen(sichtbar: Rechnung[], { suche = "", marke, status, von, bis }: RechnungenAuswahl, rolle: string) {
+async function auswaehlen(sichtbar: Rechnung[], { suche = "", marke, status, von, bis, archiv }: RechnungenAuswahl, rolle: string) {
   const [nachText, profile] = await Promise.all([
     invoiceIdsByText(suche, { includeDrafts: rolle !== "steuerberatung", onlyDrafts: rolle === "vertrieb" }),
     marke ? listMarkenprofile() : [],
   ]);
-  return filterRechnungen(sucheRechnungen(sichtbar, suche, new Set(nachText)), { status, von, bis, profil: profile.find((p) => p.id === marke) });
+  return filterRechnungen(sucheRechnungen(sichtbar, suche, new Set(nachText)), {
+    status,
+    von,
+    bis,
+    profil: profile.find((p) => p.id === marke),
+    archiv,
+    suche,
+  });
 }
 
-const sichtbareRechnungen = async (rolle: string, heute: string) => (await listInvoices(heute)).filter((r) => siehtRechnung(rolle, r.status));
+async function sichtbareRechnungen(rolle: string, heute: string): Promise<Rechnung[]> {
+  // Wer nur Entwürfe sieht, hat kein Archiv
+  const [alle, archiviert] = await Promise.all([listInvoices(heute), siehtRechnung(rolle, "final") ? archivierteBelege("rechnung") : new Set<string>()]);
+  return alle.filter((r) => siehtRechnung(rolle, r.status)).map((r) => ({ ...r, archiviert: archiviert.has(r.id) }));
+}
 
-/** Alle festgeschriebenen Rechnungen, die zur Auswahl der Liste passen, auch jenseits ihrer Grenze, für die ZIP (#4059) */
-export async function rechnungstreffer(auswahl: RechnungenAuswahl, heute: string): Promise<Rechnung[]> {
+/**
+ * Alle festgeschriebenen Rechnungen, die zur Auswahl der Liste passen, auch jenseits ihrer Grenze, für die ZIP (#4059). Eine Auswertung
+ * nimmt mit `mitArchivierten` auch die, die in der Liste ausgeblendet sind.
+ */
+export async function rechnungstreffer(auswahl: RechnungenAuswahl, heute: string, mitArchivierten = false): Promise<Rechnung[]> {
   // Die Steuerberatung sieht genau das Festgeschriebene
   const rolle = "steuerberatung";
-  return (await auswaehlen(await sichtbareRechnungen(rolle, heute), auswahl, rolle)).treffer;
+  const sichtbar = await sichtbareRechnungen(rolle, heute);
+  return (await auswaehlen(mitArchivierten ? sichtbar.map((r) => ({ ...r, archiviert: false })) : sichtbar, auswahl, rolle)).treffer;
 }
 
 /** Nur was die Liste zeigt und worin der Browser sucht: Bei 500 Zeilen macht jede weitere Angabe die Antwort um gut 10 KB größer */
@@ -49,6 +65,7 @@ const zeile = (r: Rechnung, mailed: boolean) => ({
   buyerOrderReference: r.buyerOrderReference,
   sellerOrderReference: r.sellerOrderReference,
   markenprofil: r.markenprofil,
+  archiviert: r.archiviert,
   listStatus: r.listStatus,
   paid: r.paid,
   open: r.open,
@@ -72,7 +89,8 @@ const zeile = (r: Rechnung, mailed: boolean) => ({
 export async function rechnungsliste(auswahl: RechnungenAuswahl, rolle: string, heute: string) {
   const [sichtbar, mailed] = await Promise.all([sichtbareRechnungen(rolle, heute), invoicesSentByMail()]);
   const vollstaendig = sichtbar.length <= RECHNUNGSLISTE_GRENZE;
-  const { treffer, ueberfaellig } = await auswaehlen(sichtbar, vollstaendig ? {} : auswahl, rolle);
+  const { treffer: gewaehlt, ueberfaellig } = await auswaehlen(sichtbar, vollstaendig ? {} : auswahl, rolle);
+  const treffer = vollstaendig ? sichtbar : gewaehlt;
   return {
     invoices: treffer.slice(0, RECHNUNGSLISTE_GRENZE).map((r) => zeile(r, mailed.has(r.id))),
     /** Wonach der Server ausgewählt hat; null, wenn er alle Rechnungen schickt */
@@ -80,6 +98,7 @@ export async function rechnungsliste(auswahl: RechnungenAuswahl, rolle: string, 
     /** Markenprofile, die an den Rechnungen vorkommen, für den Filter; null steht für Rechnungen ohne Profil */
     marken: [...new Set(sichtbar.map((r) => r.markenprofil))],
     freigabe: freigabeWeg(sichtbar),
+    archiviert: sichtbar.filter((r) => r.archiviert).length,
     anzahl: {
       alle: sichtbar.length,
       treffer: treffer.length,

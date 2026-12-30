@@ -4,6 +4,8 @@ import { z } from "zod";
 import { land } from "../../lib/land.ts";
 import { authMiddleware } from "../middleware.ts";
 import {
+  archivangabe,
+  archivierteBelege,
   billableDeliveryNotes,
   billingState,
   cancelDeliveryNote,
@@ -11,6 +13,7 @@ import {
   createDeliveryNoteDraft,
   createFreeDeliveryNoteDraft,
   createInvoiceDeliveryNoteDraft,
+  createQuoteDeliveryNoteDraft,
   deleteDeliveryNoteDraft,
   deliveryNoteCount,
   deliveryNoteDraftSchema,
@@ -51,13 +54,19 @@ const PAGE_SIZE = 50;
 /** Alle Lieferscheine unter Verkauf (#2927), wie die Liste der Auftragsbestätigungen */
 export const getDeliveryNoteList = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .validator(z.object({ search: z.string().trim().max(100).optional(), page: z.int().min(1).max(10_000_000).optional() }))
+  .validator(z.object({ search: z.string().trim().max(100).optional(), page: z.int().min(1).max(10_000_000).optional(), archiv: z.boolean().default(false) }))
   .handler(async ({ data }) => {
-    const [list, unfilteredTotal] = await Promise.all([
-      listAllDeliveryNotes({ search: data.search, limit: PAGE_SIZE, offset: ((data.page ?? 1) - 1) * PAGE_SIZE }),
-      data.search ? deliveryNoteCount() : null,
+    const [list, unfilteredTotal, archiviert] = await Promise.all([
+      listAllDeliveryNotes({ search: data.search, limit: PAGE_SIZE, offset: ((data.page ?? 1) - 1) * PAGE_SIZE, archiv: data.archiv }),
+      deliveryNoteCount(),
+      archivierteBelege("lieferschein"),
     ]);
-    return { ...list, unfilteredTotal: unfilteredTotal ?? list.total };
+    return {
+      ...list,
+      data: list.data.map((row) => ({ ...row, archiviert: archiviert.has(row.id) })),
+      unfilteredTotal,
+      archiviert: archiviert.size,
+    };
   });
 
 export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
@@ -80,6 +89,7 @@ export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
       /** Der KI-Assistent, der den Entwurf angelegt hat; das Modul mcp lädt erst, wenn es ihn geben kann */
       assistant: note.status === "draft" && note.externalSource ? await (await import("../modules/mcp/index.ts")).assistantName(note) : null,
       billing: note.status === "final" ? await billingState(data) : null,
+      archiv: note.status === "final" ? await archivangabe("lieferschein", data) : null,
       mails: await mailsForBeleg("lieferschein", data),
       // Auch für einen archivierten Kunden des freien Entwurfs, der in der Auswahl fehlt
       customerLand: contact?.contact.land ?? land.inland,
@@ -132,6 +142,12 @@ export const newInvoiceDeliveryNote = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.uuid())
   .handler(({ data, context }) => createInvoiceDeliveryNoteDraft(context.user.id, data, today()));
+
+/** Lieferschein direkt aus dem angenommenen Angebot, ohne Auftragsbestätigung */
+export const newQuoteDeliveryNote = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.uuid())
+  .handler(({ data, context }) => createQuoteDeliveryNoteDraft(context.user.id, data, today()));
 
 export const saveFreeDeliveryNote = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

@@ -36,7 +36,7 @@ import { ossIssues } from "./oss-pruefung.ts";
 import { pflichtfeldIssues } from "./pflichtfeld-pruefung.ts";
 import { erloeseJeKost1 } from "./rechnung-kost1.ts";
 import { postInvoice } from "./invoice-replacement-posting.ts";
-import { igAdvanceOnDelivery, igDeliveryReportDate, invoiceVatDate } from "./invoice-tax.ts";
+import { igAdvanceOnDelivery, igDeliveryReportDate } from "./invoice-tax.ts";
 import { documentReference, procedureColumns } from "./invoice-finalize-columns.ts";
 import { invoiceDocumentTotals, invoiceTotalsById } from "./invoice-taxes.ts";
 import { getInvoice, type Invoice, type InvoiceLine } from "./invoices.ts";
@@ -50,9 +50,13 @@ import { assertQuotesLocked, lockQuotes, otherBillingPathIssues, quotesTouching,
 import { pruefeUmsatzgrenze, type UmsatzStand } from "./umsatzgrenze.ts";
 import { versteuerungIssues } from "./versteuerung-pruefung.ts";
 import { belegSaetze } from "./beleg-markenprofil.ts";
+import { rechnungsangaben } from "./belegangaben.ts";
 import { rechnungMitPlatzhaltern, textMitVorlage } from "./beleg-platzhalter.ts";
 import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
 import { quoteIssues } from "./invoice-quote-issues.ts";
+import { freistellungBeilegen } from "./openbuch/freistellung-beilegen.ts";
+import { korrekturGrundFesthalten } from "./openbuch/freie-korrektur.ts";
+import { weitereIssues } from "./openbuch/weitere-pruefungen.ts";
 
 export const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
 
@@ -80,19 +84,9 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
   issues.push(...kautionIssues(invoice, lines));
   issues.push(...(await versteuerungIssues(company, invoice.issueDate, q)));
   issues.push(...buyerIssues(company.invoiceNumberFormat, contact, data.corrects, company.invoiceCounterPerCustomer));
-  // § 13b Abs. 4 Satz 2 UStG: Bei Anzahlungen auf eine Bauleistung entsteht die Steuer des Kunden mit der Zahlung, Kz 60
-  // folgt ihr. Das bildet Haben noch nicht ab (#1934).
-  if (invoice.taxTreatment === "bauleistung_13b" && invoice.variant !== null) {
-    issues.push(
-      "Abschlags- und Schlussrechnungen mit Bauleistung im Inland (§ 13b UStG) unterstützt Haben noch nicht; stell eine Rechnung über die erbrachte Leistung",
-    );
-  }
   if (invoice.advanceType === "teilleistung") {
     if (!invoice.serviceFrom) issues.push("Leistungsdatum der erbrachten Teilleistung fehlt");
     if ((invoice.serviceTo ?? invoice.serviceFrom ?? "") > invoice.issueDate) issues.push("Die Teilleistung ist am Rechnungsdatum noch nicht erbracht");
-  }
-  if (invoice.kind === "rechnung" && invoice.variant === "schluss" && (await invoiceVatDate(invoice, q)) > invoice.issueDate) {
-    issues.push("Die Schlussleistung ist am Rechnungsdatum noch nicht erbracht");
   }
   issues.push(...(lines.length === 0 ? ["Keine Positionen"] : await sphaerenIssues(q, company, invoice, lines)));
   if (invoice.correctsId) {
@@ -119,6 +113,7 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
   if (invoice.kind === "korrektur" && invoice.gross >= 0) issues.push("Eine Rechnungskorrektur muss den Betrag mindern");
   if (invoice.quoteId) issues.push(...(await quoteIssues(invoice, invoice.quoteId, lines, q)));
   issues.push(...(await otherBillingPathIssues(invoice, q)), ...(await deliveryNoteProblems(q, invoice, lines)));
+  issues.push(...(await weitereIssues(invoice, lines, company, q)));
   if (invoice.currency !== "EUR") issues.push(...currencyIssues(invoice, lines, company));
   issues.push(...(await directDebitIssues(invoice, company, q)), ...(await linkedCustomerIssues(q, id, invoice.contactId)));
   issues.push(...(await timesheetIssues(q, id, lines)));
@@ -138,6 +133,7 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
         await loadUnitCodes(q),
       ),
       await belegSaetze(q, company, invoice),
+      await rechnungsangaben(q, id),
     );
     issues.push(...validateForFormat(preview));
   }
@@ -266,6 +262,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   await pruefeEuSchwelle(tx, invoice, buyer, totals.net, company, bestaetigt?.euSchwelle);
   // Vor dem Statuswechsel: danach sperrt die Datenbank die Anhänge (invoice_attachments_locked)
   await attachTimesheet(tx, id, nachweis);
+  await freistellungBeilegen(tx, invoice);
   await zahllinkSpeichern(tx);
   const [finalized] = await withAdvanceVatChange(
     tx,
@@ -309,6 +306,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   await postInvoice(tx, invoice, totals, company, corrects, `${invoiceTitle(invoice)} ${number} · ${buyer.name}`, positionen, waehrung);
   // Festgeschrieben bzw. storniert: welche Rechnung das Angebot abrechnet, kann sich damit ändern
   await syncQuoteBilling(tx, quoteIds);
+  await korrekturGrundFesthalten(tx, invoice);
   await melden(tx, "rechnung.festgeschrieben", id);
 
   return finalized!;

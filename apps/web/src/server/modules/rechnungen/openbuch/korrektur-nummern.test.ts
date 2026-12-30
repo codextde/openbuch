@@ -66,6 +66,23 @@ describe.skipIf(!testDatabaseUrl)("Eigener Nummernkreis für Stornos und Korrekt
     expect(await m.korrekturNummern(HEUTE)).toMatchObject({ format: null, naechste: 2 });
   });
 
+  it("zählt auch eine Korrektur ohne Rechnung in OpenBuch und deren Storno im eigenen Kreis", async () => {
+    await eigene();
+    const { id } = await m.freieKorrekturAnlegen(ACTOR, {
+      contactId: kunde,
+      issueDate: HEUTE,
+      serviceFrom: "2025-01-01",
+      serviceTo: "2025-12-31",
+      priceMode: "netto",
+      taxTreatment: "standard",
+      reason: "Jahresbonus 2025",
+      lines: [{ description: "Bonus", amount: 10_000, taxRate: 1900 }],
+    });
+    expect((await m.finalizeInvoice(ACTOR, id, kleinunternehmerStand)).number).toBe("RK-2026-001");
+    expect(await storno(id)).toBe("RK-2026-002");
+    expect((await rechnung()).number).toBe("2026-001");
+  });
+
   it("nummeriert Rechnung mit Korrektur beim Storno lückenlos im eigenen Kreis, auch beim Zähler je Kunde", async () => {
     await formats.saveNumberFormats(ACTOR, { invoice: "RE-{KUNDENNR}-{JJJJ}-{NNN}", quote: "AN-{JJJJ}-{NNN}", invoicePerCustomer: true });
     await eigene();

@@ -10,6 +10,8 @@ import { editorContext, firmenPreisart, kontaktFuerRolle } from "../modules/stam
 import {
   abschlagFromPlan,
   angebotsangaben,
+  archivangabe,
+  archivierteBelege,
   listDeliveryNotes,
   mailsForQuote,
   scheduledMailOf,
@@ -47,13 +49,14 @@ export const getQuotes = createServerFn({ method: "GET" })
   .middleware([verkaufMiddleware])
   .handler(async ({ context }) => {
     // Importierte Angebote liegen im Archiv, das „vertrieb“ nicht öffnet (#607)
-    const [quotes, mailed, imported] = await Promise.all([
+    const [quotes, mailed, archiviert, imported] = await Promise.all([
       listQuotes(today()),
       quotesSentByMail(),
+      archivierteBelege("angebot"),
       context.user.role === "vertrieb" ? [] : listImportedQuotes(),
     ]);
     return [
-      ...quotes.map((quote) => ({ ...quote, imported: false as const, mailed: mailed.has(quote.id) })),
+      ...quotes.map((quote) => ({ ...quote, imported: false as const, mailed: mailed.has(quote.id), archiviert: archiviert.has(quote.id) })),
       ...imported.map((quote) => ({ ...quote, imported: true as const })),
     ];
   });
@@ -104,6 +107,7 @@ export const getQuoteDetail = createServerFn({ method: "GET" })
       // Rechnungen zu einer Auftragsbestätigung des Angebots: dann rechnet das Angebot nicht mehr selbst ab (#2828)
       confirmationInvoice: draft || vertrieb ? null : await confirmationInvoiceOfQuote(data),
       attachments: attachments.map(({ id, filename, size }) => ({ id, filename, size })),
+      archiv: await archivangabe("angebot", data),
       extras: { ...(await angebotsangaben(db, data)), noGiroCode: false, noPaymentLink: false },
       kontext: await editorContext("angebot", quote.status, context.user.role),
     };

@@ -1,5 +1,6 @@
 import type { Belegkopf } from "./belegkopf.ts";
 import type {
+  AnhangMime,
   Arbeitsanteil,
   BasisPoints,
   Cents,
@@ -295,6 +296,8 @@ export interface InvoiceDocument extends Letterhead, Belegkopf {
   euroTax?: { tax: Cents; taxes: { rate: number; tax: Cents }[]; rate: string };
   /** Bei Storno und Korrektur: die ursprüngliche Rechnung; mit Belegart, wenn sie eine erhaltene Gutschrift ist (#3744) */
   corrects?: { number: string; issueDate: string; documentType?: InvoiceDocumentType | null };
+  /** Bei einer Korrektur ohne Rechnung in den Büchern (Bonus, Jahresrabatt): die Rechnungen, die sie betrifft */
+  concerns?: { number: string; issueDate: string }[];
   /** Einleitung über den Positionen (Kopftext) */
   intro?: string;
   /** Hinweis unter den Summen (Fußtext) */
@@ -305,6 +308,8 @@ export interface InvoiceDocument extends Letterhead, Belegkopf {
   statusPaymentText?: string;
   /** Eigene Skontosätze je Stufe; fehlt = vorhandener Standard je Stufe. */
   skontoTexts?: string[];
+  /** Sicherheitseinbehalt: Teil des Gesamtbetrags, der erst an `dueDate` fällig wird; `percent` null = fester Betrag */
+  retention?: { percent: number | null; amount: Cents; dueDate: string };
   /** Kein GiroCode auf diesem Beleg, auch wenn das Layout ihn vorsieht */
   noGiroCode?: boolean;
   /** Positionen gegliedert nummeriert (#2259): 1, 2.1, 2.2 ab Überschriften; fehlt = durchgehend */
@@ -345,7 +350,7 @@ export interface InvoiceDocument extends Letterhead, Belegkopf {
   supportingDocuments?: SupportingDocument[];
 }
 
-/** Rechnungsbegründende Unterlage (BG-24) mit eingebetteter Datei; Haben nimmt als Anhang nur PDF an */
+/** Rechnungsbegründende Unterlage (BG-24) mit eingebetteter Datei; welche Typen gehen, steht bei ANHANGTYPEN */
 export interface SupportingDocument {
   /** Kennung der Unterlage (BT-122), Pflicht nach BR-52 */
   id: string;
@@ -353,7 +358,7 @@ export interface SupportingDocument {
   description?: string;
   /** Dateiname (Attribut von BT-125), in der Rechnung eindeutig (XRechnung BR-DE-22) */
   filename: string;
-  mimeCode: "application/pdf";
+  mimeCode: AnhangMime;
   content: Uint8Array;
 }
 

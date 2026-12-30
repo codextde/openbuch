@@ -1,0 +1,87 @@
+/* Schrift und Ton der App (apps/web/src/styles.css); Aufbau und Bausteine kommen aus @speicherstadt/docs */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("../../../../apps/web/node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url("../../../../apps/web/node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600 700; font-display: swap; src: url("../../../../apps/web/node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("../../../../apps/web/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+
+:root,
+:root[data-theme="light"] {
+  --sl-font: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --sl-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+.hilfe-zur-app {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0 0.625rem;
+  border-radius: 0.625rem;
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-sm);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.hilfe-zur-app:hover {
+  background: var(--dt-hover);
+  color: var(--sl-color-white);
+}
+
+.hilfe-zur-app svg {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 1.75;
+}
+
+/* Ruhige Fußleiste ohne Schein */
+.dt-footer-main {
+  background: var(--dt-card);
+}
+
+/* Die Gruppen sind anders als auf der Website zugeklappt: enger beieinander, der Pfeil bleibt sichtbar */
+.sidebar-content .top-level > li:has(> details) {
+  margin-top: 0.25rem;
+}
+
+.sidebar-content .top-level > li:has(> details) + li:has(> details[open]),
+.sidebar-content .top-level > li:has(> details[open]) + li {
+  margin-top: 1rem;
+}
+
+.sidebar-content .top-level > li > details > summary .caret {
+  opacity: 1;
+}
+
+/* Checklisten: das Kästchen ist schon das Zeichen */
+.sl-markdown-content .task-list-item {
+  list-style: none;
+}
+
+.hilfe-kaestchen {
+  display: inline-block;
+  width: 0.875em;
+  height: 0.875em;
+  margin-inline: -1.625em 0.75em;
+  border: 1px solid var(--sl-color-gray-3);
+  border-radius: 0.1875em;
+  vertical-align: -0.0625em;
+}
+
+/* Name des Suchknopfs (packen.ts), am Handy nur für Hilfstechnik */
+@media (max-width: 49.99rem) {
+  .hilfe-suchtext {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Aufnahmen der App haben dieselbe helle Fläche wie die Seite: ein Rand trennt beides */
+.sl-markdown-content img[src*="screenshot-"] {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.75rem;
+}

@@ -1,4 +1,5 @@
 import type { AfaVerteilung } from "./bwa-afa.ts";
+import { BARZAHLUNG_KONTO } from "./openbuch/barzahlung-konto.ts";
 import { kostenartOf, type Kostenart } from "./bwa-kostenart.ts";
 import { imZeitraum, type Zeitraum } from "./bwa-zeitraum.ts";
 import { EUER_LABELS, type EuerLineKey } from "./euer.ts";
@@ -82,7 +83,7 @@ export const FORM43: readonly BwaZeileDefinition<Form43Zeile, Form43Summe>[] = [
   { key: "ustZahlung", label: "Umsatzsteuer-Zahlungen", art: "zeile" },
   { key: "summeAusgaben", label: "Summe der Betriebsausgaben", art: "summe" },
   { key: "ergebnis", label: "Vorläufiges betriebswirtschaftliches Ergebnis", art: "ergebnis" },
-  { key: "nichtAbziehbar", label: "+ nicht abziehbare Ausgaben (Bewirtung 30 %, Gewerbesteuer)", art: "zeile" },
+  { key: "nichtAbziehbar", label: "+ nicht abziehbare Ausgaben (Bewirtung 30 %, Geschenke, Barzahlungen, Gewerbesteuer)", art: "zeile" },
   { key: "gewinnEuer", label: "Gewinn laut EÜR", art: "ergebnis" },
 ];
 
@@ -174,7 +175,7 @@ export function euerZeilenKonto(kontenrahmen: Kontenrahmen, key: EuerLineKey): s
 
 /** Bezeichnung einer Zeile der EÜR bzw. des nicht abziehbaren Teils, wie in der EÜR */
 export function euerZeileLabel(key: EuerLineKey | "nichtAbziehbar"): string {
-  if (key === "nichtAbziehbar") return "Nicht abziehbarer Teil (Bewirtung 30 %, Gewerbesteuer, Nebenleistungen)";
+  if (key === "nichtAbziehbar") return "Nicht abziehbarer Teil (Bewirtung 30 %, Geschenke, Barzahlungen über 10.000 €, Gewerbesteuer, Nebenleistungen)";
   if (key.startsWith("ausgabe:")) return EXPENSE_CATEGORIES[key.slice(8) as ExpenseCategory].label;
   if (key.startsWith("pauschale:")) return PAUSCHALE_LABEL[key.slice(10) as PauschaleArt];
   return EUER_LABELS[key as keyof typeof EUER_LABELS];
@@ -243,6 +244,7 @@ export interface BwaEuerPosten {
   zeilen: Partial<Record<EuerLineKey, Cents>>;
   bewirtungNichtAbziehbar: Cents;
   geschenkeNichtAbziehbar: Cents;
+  barzahlungNichtAbziehbar: Cents;
   gewerbesteuerNichtAbziehbar: Cents;
   quelle: BwaQuelle;
   /** Woher die Beträge in `zeilen` kommen, je Konto der Buchungszeilen (#1635, EuerAusJournal.konten) */
@@ -289,6 +291,13 @@ export function form43Anteile(p: BwaEuerPosten): Form43Anteil[] {
   // Nicht abziehbar: bei der Kostenart, zu der die Ausgabe gehört, und gleich hoch in der Überleitung
   add(form43Zeile(p.kontenrahmen, "ausgabe:bewirtung"), "nichtAbziehbar", p.bewirtungNichtAbziehbar, kontenVon("bewirtungNichtAbziehbar"));
   add(form43Zeile(p.kontenrahmen, "ausgabe:geschenkeNichtAbziehbar"), "nichtAbziehbar", p.geschenkeNichtAbziehbar, kontenVon("geschenkeNichtAbziehbar"));
+  const barzahlung = kostenartOf(p.kontenrahmen, BARZAHLUNG_KONTO[p.kontenrahmen]);
+  add(
+    barzahlung ? form43KostenartZeile(barzahlung) : "verschiedeneKosten",
+    "nichtAbziehbar",
+    p.barzahlungNichtAbziehbar,
+    kontenVon("barzahlungNichtAbziehbar"),
+  );
   add("steuernVersicherungenBeitraege", "nichtAbziehbar", p.gewerbesteuerNichtAbziehbar, kontenVon("gewerbesteuerNichtAbziehbar"));
   return anteile;
 }

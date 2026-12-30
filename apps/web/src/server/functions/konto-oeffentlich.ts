@@ -5,13 +5,13 @@ import { clientIp } from "../client-ip.ts";
 import { reportInternalError, userMessage } from "../errors.ts";
 import { inZentrale } from "../firmen/kontext.ts";
 import { withLogComponent } from "../log-kontext.ts";
-import { kontoLinkAnsicht, loeseKontoLinkEin, passwortVergessen, postBereit } from "../modules/konto/index.ts";
+import { kontoLinkAnsicht, loeseKontoLinkEin, passwortVergessen, postMoeglich } from "../modules/konto/index.ts";
 import { nurLeseHinweis } from "../nur-lesen.ts";
 
 /* Öffentlich, ohne Anmeldung: „Passwort vergessen?“ und die Links aus den E-Mails zum eigenen Zugang */
 
-/** Ob es „Passwort vergessen?“ gibt: nur mit einem E-Mail-Versand und nicht im SSO-Modus */
-export const canResetPassword = createServerFn({ method: "GET" }).handler(() => inZentrale(postBereit));
+/** Ob es „Passwort vergessen?“ gibt: nur mit einem E-Mail-Versand und nicht im SSO-Modus; für jede Person dieselbe Antwort */
+export const canResetPassword = createServerFn({ method: "GET" }).handler(() => inZentrale(postMoeglich));
 
 /** Die Antwort sagt nie, ob es den Zugang gibt; `ok: false` heißt nur „zu viele Versuche“ */
 export const requestPasswordFn = createServerFn({ method: "POST" })

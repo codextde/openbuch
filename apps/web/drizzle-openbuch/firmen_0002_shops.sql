@@ -65,4 +65,4 @@ CREATE TABLE openbuch_shop_daten (
 --> statement-breakpoint
 ALTER TABLE abruf_laeufe DROP CONSTRAINT abruf_laeufe_anbieter;
 ALTER TABLE abruf_laeufe ADD CONSTRAINT abruf_laeufe_anbieter
-  CHECK (anbieter IN ('amazon', 'etsy', 'paypal', 'stripe', 'ebay', 'shopify', 'woocommerce', 'bank', 'wechselkurse'));
+  CHECK (anbieter IN ('amazon', 'etsy', 'paypal', 'stripe', 'ebay', 'bank', 'wechselkurse', 'mollie', 'sumup', 'gocardless', 'shopify', 'woocommerce'));

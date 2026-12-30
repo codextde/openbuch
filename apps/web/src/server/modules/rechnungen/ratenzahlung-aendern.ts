@@ -51,6 +51,7 @@ async function pruefen(q: Db | Tx, zeile: Rechnungszeile, today: string): Promis
   if (hindernis) return nein(hindernis);
   const [listed] = await listInvoices(today, zeile.id, q);
   if (zeile.kind !== "rechnung" || !listed || listed.open <= 0) return nein(`Für diese ${wort} ist nichts offen.`);
+  if (listed.raten?.einbehalt) return nein(`Auf dieser ${wort} steht ein Sicherheitseinbehalt, sie wird schon in zwei Teilen fällig.`);
   if (listed.raten) return nein(`Zu dieser ${wort} gibt es schon eine Ratenzahlung. Heb sie zuerst auf.`);
   if (hoechstensRaten(listed.open) < 2) return nein("Offen ist nur noch ein Cent, der lässt sich nicht auf Raten verteilen.");
   if ((await finalInvoice(zeile.id, today, q))?.open !== listed.open) {
@@ -101,7 +102,7 @@ export async function restFaelligStellen(actor: string, invoiceId: string, today
   await withActor(actor, async (tx) => {
     await rechnungszeile(tx, invoiceId, true);
     const raten = (await listInvoices(today, invoiceId, tx))[0]?.raten;
-    if (!raten) throw new RatenzahlungError("Zu dieser Rechnung gibt es keine Ratenzahlung.");
+    if (!raten || raten.einbehalt) throw new RatenzahlungError("Zu dieser Rechnung gibt es keine Ratenzahlung.");
     if (!naechsteRate(raten.stand.filter((r) => r.dueDate > today))) throw new RatenzahlungError("Es steht keine spätere Rate mehr aus.");
     await tx.update(schema.installmentPlans).set({ calledOn: today }).where(geltende(invoiceId));
   });

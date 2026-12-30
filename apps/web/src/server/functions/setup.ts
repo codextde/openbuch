@@ -7,6 +7,7 @@ import { betreiberVerzeichnis } from "../betreiber-verzeichnis.ts";
 import { customPagesForNavigation } from "../modules/eigene-seiten/index.ts";
 import { firmaInNavigation, navMark } from "../../lib/navigation.ts";
 import { hatKanzleiZugang } from "../modules/austausch/index.ts";
+import { systemversand } from "../modules/konto/index.ts";
 import { hasEmployees, hatEigeneUnterlagen } from "../modules/lohn/index.ts";
 import { type Company, loadCompany, loadEinrichtung, logoInfo } from "../modules/stammdaten/index.ts";
 import { ausblendungLesen } from "../../lib/bereiche.ts";
@@ -128,6 +129,8 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
     firmen: user ? [...hier, ...andereFirmen(env().HABEN_FIRMEN, env().BETTER_AUTH_URL, user.role, user.ssoCompanies)] : [],
     // Mit Firmenportal (#504, Stufe 2) führt „Zum Firmenportal“ dorthin, ebenfalls nur für den Inhaber
     firmenportal: hier.length > 0 ? ALLE_FIRMEN : inhaber ? (env().HABEN_FIRMENPORTAL_URL ?? null) : null,
+    // Mit mehreren Firmen, für den Hinweis an Inhaber (openbuch/firmen/SystemversandHinweis.tsx)
+    ohneSystemversand: inhaber && hier.length > 0 && !systemversand(),
     // Heutiger Tag in Deutschland, für Vorgaben und Grenzen von Datumsfeldern (`lib/heute.ts`); vom Server, damit Server und Browser denselben Tag rendern
     heute: today(),
   };

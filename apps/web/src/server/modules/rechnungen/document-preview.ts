@@ -308,7 +308,7 @@ export async function documentPreview(input: PreviewInput, { vertrieb = false } 
   const abzuege = input.kind === "rechnung" ? input.lines.filter((line) => z.uuid().safeParse(line.deductionOf).success) : [];
   // „vertrieb“ (#607) öffnet keine festgeschriebene Rechnung: nur Abschläge, die ihm auch der Editor zur Wahl stellt
   const deducted = await deductedRefs(vertrieb ? await waehlbareAbzuege(abzuege, input.contactId) : abzuege);
-  const saetze = await belegSaetze(db, company, { seller });
+  const saetze = await belegSaetze(db, company, { seller, issueDate: input.issueDate, dueDate: input.dueDate });
   const t = texts(input.language, input.currency);
   // Lieferscheine führt der Inhaber; „vertrieb“ (#607) bekommt über eine geratene id auch keine Nummer
   const mitLieferscheinen = vertrieb ? input : { ...input, lines: await withDeliveryNoteText(db, input.lines, input.language) };

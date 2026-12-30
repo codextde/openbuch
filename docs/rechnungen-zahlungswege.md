@@ -105,4 +105,4 @@ Wähle im Rechnungseditor unter **Zahlungsart** **Bereits bezahlt**. Trag unter 
 
 Das PDF nennt die erfolgte Zahlung und enthält weder Zahlungsfrist noch Bankverbindung oder GiroCode; die E-Rechnung weist den Betrag als bezahlt aus. **Der Vermerk bucht keinen Zahlungseingang.** Die Rechnung bleibt offen, bis du die Zahlung im [Bankabgleich](bank.md) oder [Kassenbuch](kasse.md) zuordnest.
 
-Kam das Geld später auf ein privates Konto, buchst du es an der Rechnung mit [Privat erhalten](rechnungen-ohne-rechnung.md#privat-erhalten-oder-zurückgezahlt).
+Kam das Geld später auf ein privates Konto, buchst du es an der Rechnung mit [Zahlung erfassen](rechnungen-zahlung-erfassen.md).

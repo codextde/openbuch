@@ -239,7 +239,7 @@ function useAlterFremdwaehrungsAnker() {
 
 function SettingsPage() {
   useAlterFremdwaehrungsAnker();
-  const { oidc, ausgeblendet, eigeneSeiten, user, rechtsform, firmenportal } = Route.useRouteContext();
+  const { oidc, ausgeblendet, eigeneSeiten, user, rechtsform, firmenportal, ohneSystemversand } = Route.useRouteContext();
   const {
     company,
     numbering,
@@ -290,7 +290,7 @@ function SettingsPage() {
               <CompanyForm />
               {inhaber && <BankverbindungenCard bankverbindungen={bankverbindungen} />}
               <NavMarkCard color={company.navColor} logo={company.navLogo} logoSha256={logo?.sha256 ?? null} />
-              {inhaber && <WeitereFirmaCard mehrere={firmenportal === ALLE_FIRMEN} />}
+              {inhaber && <WeitereFirmaCard mehrere={firmenportal === ALLE_FIRMEN} ohneSystemversand={ohneSystemversand} />}
             </>
           )}
           {bereich === "persoenlich" && <TaxpayerForm />}

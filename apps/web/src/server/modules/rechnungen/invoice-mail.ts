@@ -29,6 +29,7 @@ import { gemahnteFaelligkeit } from "./ratenzahlung.ts";
 import { type MailDocument, type SeenMail, sendByHand } from "./scheduled-mail.ts";
 import { dunningWithdrawals } from "../../db/openbuch/mahnen.ts";
 import { angebotsspalten, rechnungsspalten } from "../../db/openbuch/belegangaben.ts";
+import { rechnungsangaben } from "./belegangaben.ts";
 import { quoteFilename } from "./quotes.ts";
 import { ansprechpartnerEmailOf, empfaengerMitQuelle } from "./mail-empfaenger.ts";
 import { dateiwahlFelder, mitDateien } from "./openbuch/versand-dateien.ts";
@@ -141,7 +142,7 @@ export async function invoiceMailDraft(invoiceId: string, senderName = "") {
   const { settings } = versand;
   const online = await onlineVorgesehen(invoice);
   const values = {
-    ...invoiceValues(invoice, await documentGross(invoice), versand.company.zahlungslink),
+    ...invoiceValues(invoice, await documentGross(invoice), versand.company.zahlungslink, invoice.language, await rechnungsangaben(db, invoice.id)),
     ...(online ? { zahlungslink: KUNDENLINK_PLATZHALTER } : {}),
   };
   const templates = await vorschlagMitKundenlink(

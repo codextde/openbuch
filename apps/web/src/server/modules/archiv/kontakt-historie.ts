@@ -10,7 +10,7 @@ import {
 import type { LegacySource } from "../../db/schema.ts";
 import { legacyVouchersForContact } from "./kontakt-altbestand.ts";
 import { supplierDocuments } from "../belege/index.ts";
-import { listInvoices, type InvoiceListStatus } from "../rechnungen/index.ts";
+import { listInvoices, type InvoiceListStatus, statusRaten } from "../rechnungen/index.ts";
 
 /** Eine Zeile auf der Kontaktseite (#587): Rechnung aus Haben, gebuchter Beleg oder archivierter Beleg aus dem Umzug */
 export type ContactHistoryRow = ContactHistoryEntry &
@@ -105,7 +105,7 @@ export async function contactHistory(
         settledOn: i.settledOn,
         cancelledBy: i.cancelledBy,
         correctsNumber: i.correctsNumber,
-        raten: i.raten && { stand: i.raten.stand },
+        raten: statusRaten(i.raten),
       },
     }));
   const purchases: ContactHistoryRow[] = documents.map((d) => ({

@@ -1,5 +1,5 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
-import { computeInvoiceTotals, formatCurrency } from "@haben/core";
+import { computeInvoiceTotals, formatCurrency, TAX_TREATMENTS } from "@haben/core";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
@@ -12,19 +12,25 @@ import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 import { useFokusNachSperre } from "../../../lib/use-fokus-nach-sperre.ts";
 import { getAuftragEntwurf } from "../../../server/functions/auftrag-entwuerfe.ts";
 import { getNewOrderConfirmation } from "../../../server/functions/order-confirmations.ts";
+import { getBestaetigungsvorlage } from "../../../server/functions/openbuch-ablage.ts";
 import { formKey, QuotePositions } from "./-bestaetigung-angebot.tsx";
 import { CONFIRMATION_FORM_ID, ConfirmationAbschnitte, ConfirmationDetails, ConfirmationLines } from "./-bestaetigung-karten.tsx";
 import { type NewConfirmation, useConfirmation } from "./-bestaetigung-zustand.ts";
 
 export const Route = createFileRoute("/_app/auftragsbestaetigungen/neu")({
-  validateSearch: z.object({ angebot: z.optional(z.uuid()), vorschlag: z.optional(z.uuid()) }),
-  loaderDeps: ({ search }) => ({ angebot: search.angebot, vorschlag: search.angebot ? undefined : search.vorschlag }),
+  validateSearch: z.object({ angebot: z.optional(z.uuid()), kopie: z.optional(z.uuid()), vorschlag: z.optional(z.uuid()) }),
+  loaderDeps: ({ search }) => ({
+    angebot: search.angebot,
+    vorschlag: search.angebot ? undefined : search.vorschlag,
+    kopie: search.angebot || search.vorschlag ? undefined : search.kopie,
+  }),
   loader: async ({ deps }) => {
-    const [neu, vorschlag] = await Promise.all([
+    const [neu, vorschlag, kopie] = await Promise.all([
       getNewOrderConfirmation({ data: deps.angebot ?? null }),
       deps.vorschlag ? getAuftragEntwurf({ data: deps.vorschlag }) : null,
+      deps.kopie ? getBestaetigungsvorlage({ data: deps.kopie }) : null,
     ]);
-    return { ...neu, vorschlag, vorschlagErledigt: deps.vorschlag !== undefined && !vorschlag };
+    return { ...neu, vorschlag, vorschlagErledigt: deps.vorschlag !== undefined && !vorschlag, kopie };
   },
   head: () => ({ meta: [{ title: tabTitel("Neue Auftragsbestätigung") }] }),
   component: OrderConfirmationPage,
@@ -32,7 +38,7 @@ export const Route = createFileRoute("/_app/auftragsbestaetigungen/neu")({
 
 function OrderConfirmationPage() {
   const data = Route.useLoaderData();
-  return <ConfirmationForm key={data.quote ? formKey(data.quote) : (data.vorschlag?.id ?? "direkt")} data={data} />;
+  return <ConfirmationForm key={data.quote ? formKey(data.quote) : (data.vorschlag?.id ?? data.kopie?.number ?? "direkt")} data={data} />;
 }
 
 function ConfirmationForm({ data }: { data: NewConfirmation }) {
@@ -40,7 +46,7 @@ function ConfirmationForm({ data }: { data: NewConfirmation }) {
   const { busy, quote, direct, check, notice } = form;
   useFokusNachSperre(busy);
   const buyer = quote?.customer ?? form.allContacts.find((contact) => contact.id === form.contactId)?.name ?? "";
-  const total = quote ? (form.selection.gross ?? 0) : computeInvoiceTotals(form.parsed, form.priceMode).gross;
+  const total = quote ? (form.selection.gross ?? 0) : computeInvoiceTotals(form.parsed, form.priceMode, form.discount).gross;
   return (
     <>
       <div className="page-head">
@@ -65,6 +71,13 @@ function ConfirmationForm({ data }: { data: NewConfirmation }) {
         </div>
       </div>
       <NoticeBanner notice={notice} />
+      {form.kopie && (
+        <p className="small muted" style={{ margin: 0 }}>
+          Kopie von {form.kopie.number}: Kunde, Positionen und Preise sind übernommen, Leistungszeit und Bestellnummer nicht. Einleitung und Hinweis sind deine
+          Standardtexte.
+          {form.kopie.steuer && ` Umsatzsteuer wie dort: ${TAX_TREATMENTS[form.kopie.steuer.taxTreatment].kurz}.`}
+        </p>
+      )}
       {data.vorschlag && <AssistantDraftBanner assistant={data.vorschlag.assistent} />}
       {data.vorschlagErledigt && (
         <div className="banner banner-info" role="status">

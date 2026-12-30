@@ -179,6 +179,7 @@ describe("Struktur der Module", () => {
         "anmeldung.ts",
         "anmeldung-geraet.ts",
         "app-lock-middleware.ts",
+        "ausgehend.ts",
         "auth.ts",
         "auth-transaction.ts",
         "auth-session.ts",
@@ -203,6 +204,8 @@ describe("Struktur der Module", () => {
         "datei-prozess.ts",
         "datei-pruefen.ts",
         "hot-reload.ts",
+        // Fertige Seiten der Hilfe ausliefern
+        "hilfe.ts",
         "env-gruppen.ts",
         "env-openbuch.ts",
         "env.ts",

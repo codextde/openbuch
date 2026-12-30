@@ -1,4 +1,4 @@
-import { DUNNING_LEVELS, formatEuro } from "@haben/core";
+import { DUNNING_LEVELS, formatEuro, ratenName } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { formatDate } from "../../lib/format.ts";
@@ -165,12 +165,7 @@ function PostenZeilen({ posten: p, kunden, suche, rolle, vergangen }: Omit<Tabel
           <Link to={kunden ? "/rechnungen/$id" : "/belege/$id"} params={{ id: p.id }} className="mono small">
             {p.number || "ohne Nummer"}
           </Link>
-          {p.rate && (
-            <span className="small muted">
-              {" "}
-              Rate {p.rate.nr} von {p.rate.von}
-            </span>
-          )}
+          {p.rate && <span className="small muted"> {ratenName(p.rate)}</span>}
         </th>
         <td>{formatDate(p.date)}</td>
         <td>{formatDate(p.dueDate)}</td>

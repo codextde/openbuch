@@ -281,7 +281,8 @@ export async function euerAbgleich(year: number, q: Db | Tx = db): Promise<Abgle
           (await depreciationForEuer(year, q)).sonderAfa ?? 0,
         ),
       );
-      const nichtAbziehbar = ausJournal.summe.bewirtungNichtAbziehbar + ausJournal.summe.geschenkeNichtAbziehbar + ausJournal.summe.gewerbesteuerNichtAbziehbar;
+      const { bewirtungNichtAbziehbar, geschenkeNichtAbziehbar, barzahlungNichtAbziehbar, gewerbesteuerNichtAbziehbar } = ausJournal.summe;
+      const nichtAbziehbar = bewirtungNichtAbziehbar + geschenkeNichtAbziehbar + barzahlungNichtAbziehbar + gewerbesteuerNichtAbziehbar;
       const { importOhneGegenprobe = 0, importVomVortragstag = 0 } = ausJournal.summe;
       const formel = await gewinnNachDatevFormel(year, nichtAbziehbar - importOhneGegenprobe, q);
       const { gewinn } = await euerForYear(year, q);

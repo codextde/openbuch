@@ -1,7 +1,9 @@
+import { and, eq, isNull, ne } from "drizzle-orm";
+import { db, schema } from "../../db/index.ts";
 import { env } from "../../env.ts";
 import { GESTOERT, wennErreichbar } from "../../firmen/erreichbar.ts";
-import { alleFirmen, type Firma, inFirma, istZentrale } from "../../firmen/kontext.ts";
-import { firmenZurAdresse } from "../../firmen/zugang.ts";
+import { aktuelleFirma, alleFirmen, type Firma, inFirma, inZentrale, istZentrale, mehrereFirmen } from "../../firmen/kontext.ts";
+import { einzigeFirma } from "../../firmen/zugang.ts";
 import { ssoOnly } from "../../sso-policy.ts";
 import { baseUrl, errorCause, escapeHtml, loadMailSettings, logFailure, MAIL_ACTOR, send } from "../mail/index.ts";
 
@@ -9,16 +11,29 @@ import { baseUrl, errorCause, escapeHtml, loadMailSettings, logFailure, MAIL_ACT
  * E-Mails rund um den Zugang: Einladung, vergessenes Passwort, neue Adresse, Sicherheitshinweise. Sie gehen über den
  * eingerichteten Versand oder den Systemversand der Instanz. Im SSO-Modus gibt es keine: Die gespeicherten Adressen folgen
  * dem Anmeldedienst nicht.
+ *
+ * Mit mehreren Firmen gilt ein Zugang in allen, und im Postausgang einer Firma liest deren Inhaber mit. Über eine Firma geht deshalb nur,
+ * was jemanden betrifft, der zu keiner anderen gehört; sonst bleibt der Versand der Installation, und ohne ihn geht nichts hinaus.
  */
 
 export const LINK_MINUTEN = { passwort: 30, email: 60, "email-zurueck": 7 * 24 * 60, zweitadresse: 24 * 60 } as const;
 
-const systemversand = () => Boolean(env().HABEN_SYSTEM_SMTP_URL && env().HABEN_SYSTEM_MAIL_FROM);
+export const systemversand = () => Boolean(env().HABEN_SYSTEM_SMTP_URL && env().HABEN_SYSTEM_MAIL_FROM);
 
-export async function postBereit(): Promise<boolean> {
-  if (ssoOnly()) return false;
-  if (systemversand() || (await loadMailSettings()) !== null) return true;
-  return istZentrale() && (await ersteMitVersand(alleFirmen())) !== null;
+/** Die Firma, über deren Zugang es geht; null ist der Versand der Installation */
+type Postweg = { firma: Firma | null };
+
+async function hier(): Promise<Postweg | null> {
+  if ((await loadMailSettings()) !== null) return { firma: aktuelleFirma() };
+  return systemversand() ? { firma: null } : null;
+}
+
+async function postweg(konto?: string): Promise<Postweg | null> {
+  if (ssoOnly()) return null;
+  if (konto === undefined || !mehrereFirmen()) return hier();
+  if (systemversand()) return { firma: null };
+  const firma = await einzigeFirma(konto);
+  return firma && (await ersteMitVersand([firma])) ? { firma } : null;
 }
 
 async function ersteMitVersand(firmen: readonly Firma[]): Promise<Firma | null> {
@@ -29,14 +44,31 @@ async function ersteMitVersand(firmen: readonly Firma[]): Promise<Firma | null> 
   return null;
 }
 
+/** Ob E-Mails hinausgehen; mit `konto`, ob die zu diesem Zugang ihn erreichen */
+export const postBereit = async (konto?: string): Promise<boolean> => (await postweg(konto)) !== null;
+
+/** Ob überhaupt jemand einen Link bekommen kann. Wer genau, sagt die Anmeldeseite nicht */
+export async function postMoeglich(): Promise<boolean> {
+  if (await postBereit()) return true;
+  return !ssoOnly() && istZentrale() && (await ersteMitVersand(alleFirmen())) !== null;
+}
+
 /**
- * Die Zentrale hat keinen eigenen Versand: Ohne den der Instanz schickt eine Firma der Person, sonst die erste. Welche andere
- * Firma es gibt, erfährt so niemand.
+ * Vor einem Link zum Zugang: ob er ihn erreicht und ob ihn in der Firma, die ihn schickt, ein anderer Inhaber lesen kann. Das zählt vor
+ * der nächsten Firma (firmen/eigener-zugang.ts).
  */
-async function ueberFirma<T>(an: string, work: () => Promise<T>): Promise<T> {
-  if (!istZentrale() || systemversand()) return work();
-  const firma = (await ersteMitVersand(await firmenZurAdresse(an))) ?? (await ersteMitVersand(alleFirmen().slice(0, 1)));
-  return firma ? inFirma(firma, work) : work();
+export async function linkweg(konto: string): Promise<{ mitlesbar: boolean } | null> {
+  const weg = await postweg(konto);
+  if (!weg?.firma) return weg && { mitlesbar: false };
+  const { user } = schema;
+  const andere = await inFirma(weg.firma, () =>
+    db
+      .select({ id: user.id })
+      .from(user)
+      .where(and(eq(user.role, "inhaber"), ne(user.id, konto), isNull(user.lockedAt)))
+      .limit(1),
+  );
+  return { mitlesbar: andere.length > 0 };
 }
 
 const ADRESSE = /^https?:\/\/\S+$/;
@@ -50,9 +82,16 @@ export function brief(betreff: string, absaetze: readonly string[]) {
   return { subject: betreff, text: absaetze.join("\n\n"), html: absaetze.map((absatz) => `<p>${html(absatz)}</p>`).join("") };
 }
 
-/** Schickt einen Brief; das Ergebnis nennt den Fehler für die Oberfläche */
+/** Schickt einen Brief der gewählten Firma; das Ergebnis nennt den Fehler für die Oberfläche */
 export const schicke = (an: string, betreff: string, absaetze: readonly string[], actor = MAIL_ACTOR) =>
-  ueberFirma(an, () => send(actor, { kind: "zugang", to: an, ...brief(betreff, absaetze) }));
+  send(actor, { kind: "zugang", to: an, ...brief(betreff, absaetze) });
+
+/** Schickt einen Brief zum Zugang `konto`, wohin auch immer; null, wenn es dafür keinen Weg gibt */
+export async function schickeZumKonto(konto: string, an: string, betreff: string, absaetze: readonly string[]) {
+  const weg = await postweg(konto);
+  const work = () => schicke(an, betreff, absaetze);
+  return weg && (weg.firma ? inFirma(weg.firma, work) : inZentrale(work));
+}
 
 /** Ohne die Anfrage aufzuhalten; ein Fehler steht ohne Adresse im Log und im Protokoll der E-Mails */
 export function schickeNebenbei(work: () => Promise<unknown>): void {

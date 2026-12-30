@@ -6,7 +6,7 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "bun --bun vite dev --port 3000",
-    "build": "bun --bun vite build",
+    "build": "bun --bun vite build && bun ../../website/openbuch/bauen.ts",
     "start": "bun .output/server/index.mjs",
     "typecheck": "bun check --no-script -p . && bun check --no-script -p e2e",
     "db:generate": "bun --bun drizzle-kit generate",
@@ -14,7 +14,7 @@
     "db:umstellung": "bun src/server/modules/umstellung/cli.ts",
     "dev:daten": "bun src/server/testdaten/cli.ts",
     "dev:lasttest": "bun src/server/testdaten/lasttest.ts",
-    "e2e:build": "OPENBUCH_MARKE=aus bun --bun vite build",
+    "e2e:build": "OPENBUCH_MARKE=aus bun --bun vite build && bun ../../website/openbuch/bauen.ts",
     "e2e": "bun --bun playwright test"
   },
   "dependencies": {

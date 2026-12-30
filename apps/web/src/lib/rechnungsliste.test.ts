@@ -37,6 +37,26 @@ it("filtert nach Markenprofil (#245); ohne Angabe zählt eine Rechnung zum Stand
   expect(filterRechnungen(rechnungen, { profil: { id: "studio", isDefault: false }, status: "offen" }).treffer).toEqual([]);
 });
 
+it("blendet Archivierte aus, bis man sucht, das Archiv öffnet oder nach offenem Geld fragt", () => {
+  const zeileIm = (listStatus: InvoiceListStatus, archiviert: boolean) => ({ listStatus, issueDate: "2026-07-01", markenprofil: null, archiviert });
+  const [bezahlt, abgelegt, mahnen] = [zeileIm("bezahlt", false), zeileIm("bezahlt", true), zeileIm("ueberfaellig", true)];
+  const rechnungen = [bezahlt, abgelegt, mahnen];
+  const treffer = (auswahl: Parameters<typeof filterRechnungen>[1]) => filterRechnungen(rechnungen, auswahl).treffer;
+  expect(filterRechnungen(rechnungen, {})).toEqual({ treffer: [bezahlt], ueberfaellig: 1 });
+  expect(treffer({ status: "erledigt" })).toEqual([bezahlt]);
+  expect(treffer({ status: "offen" })).toEqual([mahnen]);
+  expect(treffer({ status: "ueberfaellig" })).toEqual([mahnen]);
+  expect(treffer({ suche: "RE-1" })).toEqual(rechnungen);
+  expect(treffer({ archiv: true })).toEqual([abgelegt, mahnen]);
+  expect(treffer({ archiv: true, status: "erledigt" })).toEqual([abgelegt]);
+});
+
+it("nennt das Archiv in der Adresse der ZIP und liest es daraus wieder", () => {
+  const adresse = new URL(rechnungenZipAdresse({ archiv: true }), "http://localhost");
+  expect(rechnungenAuswahl.parse(Object.fromEntries(adresse.searchParams))).toEqual({ archiv: true });
+  expect(rechnungenAuswahl.safeParse({ archiv: "nein" }).success).toBe(false);
+});
+
 it("bietet nur Markenprofile mit Rechnungen an, das gewählte bleibt", () => {
   const profile = [
     { id: "firma", isDefault: true },

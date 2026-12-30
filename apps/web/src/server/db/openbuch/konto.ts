@@ -1,4 +1,4 @@
-import { bigint, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 const zeit = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -20,6 +20,8 @@ export const openbuchKontoLinks = pgTable("openbuch_konto_links", {
   email: text("email").notNull(),
   ablaufAt: zeit("ablauf_at").notNull(),
   eingeloestAt: zeit("eingeloest_at"),
+  /** Ging über eine Firma mit einem weiteren Inhaber, der ihn im Postausgang lesen kann */
+  mitlesbar: boolean("mitlesbar").notNull().default(false),
   erstelltAt: zeit("erstellt_at").notNull().defaultNow(),
 });
 
@@ -38,6 +40,8 @@ export const openbuchVertrauteBrowser = pgTable("openbuch_vertraute_browser", {
 export const openbuchSicherheitsmails = pgTable("openbuch_sicherheitsmails", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
   an: text("an").notNull(),
+  /** Um wessen Zugang es geht, danach richtet sich der Weg; null bei Hinweisen der Firma an ihre Inhaber */
+  konto: text("konto"),
   betreff: text("betreff").notNull(),
   text: text("text").notNull(),
   versuche: integer("versuche").notNull().default(0),

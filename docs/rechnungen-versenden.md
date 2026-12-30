@@ -1,7 +1,7 @@
 ---
 title: "Rechnung per E-Mail senden, mit Anhängen"
 description: >-
-  Festgeschriebene Rechnungen aus Haben mailen oder später senden, PDFs anhängen oder in die E-Rechnung einbetten und E-Mail-Vorlagen anpassen.
+  Festgeschriebene Rechnungen aus Haben mailen oder später senden, PDF, Fotos und Tabellen anhängen oder in die E-Rechnung einbetten und E-Mail-Vorlagen anpassen.
 ---
 
 # Versenden und Anhänge
@@ -10,17 +10,19 @@ So kommt die [Rechnung](rechnungen.md) zum Kunden, auf Wunsch mit weiteren Unter
 
 ## Zusätzliche Anhänge
 
-Manche Kunden wollen mit der Rechnung weitere Unterlagen: Lieferscheine, Stundenzettel, Leistungsnachweise, Abnahmeprotokolle.
+Manche Kunden wollen mit der Rechnung weitere Unterlagen: Lieferscheine, Stundenzettel, Leistungsnachweise, Abnahmeprotokolle, Fotos oder das Aufmaß als Tabelle.
 
 > [!WARNING]
-> An einer festgeschriebenen Rechnung lassen sich PDFs nachreichen, aber nicht mehr löschen. Haben speichert sie dauerhaft.
+> An einer festgeschriebenen Rechnung lassen sich Dateien nachreichen, aber nicht mehr löschen. Haben speichert sie dauerhaft.
 
 1. Den Entwurf einmal speichern. Danach steht unter den Positionen der eingeklappte Abschnitt **Anhänge**, in der Überschrift mit der Zahl der Dateien.
-2. **PDF anhängen** öffnet die Dateiauswahl; mehrere Dateien gehen auf einmal.
+2. **Datei anhängen** öffnet die Dateiauswahl; mehrere Dateien gehen auf einmal.
 3. Oder **Lieferschein anhängen**, siehe unten.
 4. **Entfernen** nimmt einen Anhang nach einer Rückfrage wieder ab, solange die Rechnung ein Entwurf ist. Nutzt sonst nichts die Datei, ist sie danach aus Haben gelöscht; hast du sie nur hier, lade sie vorher herunter.
 
-Erlaubt sind PDF-Dateien bis 20 MB, höchstens zehn je Rechnung, den [Stundennachweis](leistungen-abrechnen.md#stundennachweis) eingerechnet. Dieselben Anhänge im Entwurf gibt es am [Angebot](angebote-positionen.md#anhänge). Bei [wiederkehrenden Rechnungen](rechnungen-wiederkehrend.md#anhänge-an-der-vorlage) hängst du die Dateien an die Vorlage.
+Erlaubt sind PDF, Bilder (PNG, JPEG), CSV und Tabellen ohne Makros (`.xlsx`, `.ods`) bis 20 MB, höchstens zehn je Rechnung, den [Stundennachweis](leistungen-abrechnen.md#stundennachweis) eingerechnet. Dieselben Anhänge im Entwurf gibt es am [Angebot](angebote-positionen.md#anhänge). Bei [wiederkehrenden Rechnungen](rechnungen-wiederkehrend.md#anhänge-an-der-vorlage) hängst du die Dateien an die Vorlage.
+
+OpenBuch erkennt den Typ am Inhalt und berichtigt die Endung, wenn sie nicht passt. Tabellen mit Makros lehnt es ab.
 
 ### Lieferschein anhängen
 
@@ -33,7 +35,7 @@ Erlaubt sind PDF-Dateien bis 20 MB, höchstens zehn je Rechnung, den [Stundennac
 
 ### Nach dem Festschreiben
 
-Mit dem Festschreiben sind die bestehenden Anhänge im Siegel der Rechnung gesperrt. Weitere PDFs reichst du über **PDF anhängen** nach, auch direkt im Formular unter **Per E-Mail**.
+Mit dem Festschreiben sind die bestehenden Anhänge im Siegel der Rechnung gesperrt. Weitere Dateien reichst du über **Datei anhängen** nach, auch direkt im Formular unter **Per E-Mail**.
 
 Sie werden dauerhaft an der Rechnung gespeichert, lassen sich nicht mehr löschen und stehen mit Datum im Änderungsprotokoll sowie im [Jahresarchiv](exporte-jahresarchiv.md#jahresexport) unter `rechnungen/anhaenge/`. Rechnung und Siegel bleiben unverändert.
 
@@ -41,7 +43,7 @@ Eigene Werkzeuge hängen PDFs über die [REST-API](api-abschlaege.md#anhänge-an
 
 ### Anhänge in der E-Rechnung
 
-Ohne weitere Wahl gehen die Anhänge nur als eigene Dateien mit der E-Mail. Mit **Anhänge in die E-Rechnung** unter **Rechnungsart, E-Rechnung und Sprache** bettet Haben beim Festschreiben alle Anhänge samt Stundennachweis in das XML ein, in jedem Format.
+Ohne weitere Wahl gehen die Anhänge nur als eigene Dateien mit der E-Mail. Mit **Anhänge in die E-Rechnung** unter **Rechnungsart, E-Rechnung und Sprache** bettet Haben beim Festschreiben alle Anhänge samt Stundennachweis und [Freistellungsbescheinigung](rechnungen-bau.md) in das XML ein, in jedem Format. Die Norm EN 16931 erlaubt dafür genau die Dateitypen, die sich anhängen lassen.
 
 Das brauchst du, wenn der Empfänger Anlagen nur eingebettet annimmt: Die Rechnungseingangsplattform des Bundes nimmt per E-Mail nur eine XRechnung ohne weitere Dateien an ([Leitfaden OZG-RE](https://xrechnung-bdr.de/edi/assets/ozg/de/Leitfaden-OZG-RE.pdf), S. 28).
 
@@ -65,9 +67,9 @@ Unter dem Feld steht, woher die Adresse kommt. Unter **Vorlage** wählst du eine
 
 Unter den Text setzt Haben deine [Signatur](einrichtung-email.md#signatur) und bei GmbH, UG und [e.K.](einrichtung-rechtsform.md#eingetragene-kaufleute-ek) die [Pflichtangaben](rechnungen-festschreiben.md#pflichtangaben-einer-gmbh-oder-ug); das Formular zeigt beides.
 
-### Weitere PDFs beim Senden
+### Weitere Dateien beim Senden
 
-Über **PDF anhängen** kannst du weitere PDFs auswählen. Versehentlich gewählte Dateien nimmst du über **Entfernen** wieder aus der Auswahl, solange du nicht auf **Jetzt senden** oder **Versand planen** geklickt hast.
+Über **Datei anhängen** kannst du weitere Dateien auswählen. Versehentlich gewählte Dateien nimmst du über **Entfernen** wieder aus der Auswahl, solange du nicht auf **Jetzt senden** oder **Versand planen** geklickt hast.
 
 Mit dem Klick speichert Haben sie dauerhaft an der Rechnung, auch wenn du den geplanten Versand danach zurücknimmst.
 

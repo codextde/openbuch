@@ -17,6 +17,7 @@ test.describe.configure({ mode: "serial" });
 const ERSTE = "Mustermann IT · Max Mustermann";
 const ZWEITE = "Muster Werkstatt UG";
 const PFAD = "/f/muster-werkstatt";
+const NEUES_PASSWORT = "winter-kiesel-boot-tasse";
 const MITARBEITERIN = { name: "Büro Beispiel", email: "buero@example.com", password: "buero-passwort-e2e" };
 const [NUR_ERSTE, NUR_ZWEITE] = CUSTOMERS as [(typeof CUSTOMERS)[number], (typeof CUSTOMERS)[number]];
 
@@ -73,6 +74,8 @@ test("zweite Firma anlegen: Die Anmeldung bleibt, die Übersicht zeigt beide", a
   const erste = page.getByRole("link", { name: `${ERSTE} öffnen` });
   pfadErste = (await erste.getAttribute("href"))!.replace(/\/$/, "");
   expect(pfadErste).toMatch(/^\/f\/[a-z0-9-]+$/);
+  // Der Durchlauf hat keinen Systemversand: „Passwort vergessen?“ erreicht ab jetzt nicht mehr jeden
+  await expect(page.getByRole("link", { name: "Systemversand einrichten" })).toHaveAttribute("href", "/hilfe/installation-konfiguration.html#systemversand");
   await ohneAxeVerstoesse(page, ["/firmen"]);
   await kontrasteInThemes(page, ["/firmen"]);
 });
@@ -88,6 +91,17 @@ test("jede Firma hat ihre Kontakte, ein Klick wechselt", async () => {
   expect(new URL(page.url()).pathname).toMatch(new RegExp(`^${PFAD}/kontakte/`));
   await gehe(page, `${PFAD}/kontakte`);
   await kontakteSind(NUR_ZWEITE.name, NUR_ERSTE.name);
+  // Die eingebaute Hilfe ist für alle dieselbe; sie kennt die Seite auch mit der Firma davor und führt in dieselbe zurück
+  const hilfe = page.getByRole("link", { name: "Hilfe zu dieser Seite" });
+  await expect(hilfe).toHaveAttribute("href", `${PFAD}/hilfe/kontakte.html`);
+  const neuerTab = page.context().waitForEvent("page");
+  await hilfe.click();
+  const hilfeseite = await neuerTab;
+  await expect(hilfeseite.getByRole("heading", { level: 1 })).toBeVisible();
+  await hilfeseite.getByRole("link", { name: "Zu OpenBuch" }).first().click();
+  await hilfeseite.waitForURL((adresse) => adresse.pathname.startsWith(`${PFAD}/`) && !adresse.pathname.includes("hilfe"));
+  await hilfeseite.close();
+  expect((await page.request.get("/hilfe/kontakte.html")).status()).toBe(200);
   await wechseln(ERSTE);
   expect(new URL(page.url()).pathname).toBe(`${pfadErste}/`);
   await gehe(page, `${pfadErste}/kontakte`);
@@ -186,10 +200,24 @@ test("mit der zweiten Firma gehört der Zugang nur noch der Person: Ein älterer
   await angemeldet(seite);
   await seite.waitForURL((adresse) => adresse.pathname.startsWith(`${PFAD}/`));
   await warteAufSeite(seite);
+  // Ihr Zugang entstand über eine Einladung, deren Link der Inhaber kannte: erst ein neues Passwort, dann die zweite Firma
+  await gehe(seite, einladung);
+  await seite.getByRole("button", { name: "Einladung annehmen" }).click();
+  await seite.getByRole("link", { name: "Neues Passwort setzen" }).click();
+  await warteAufSeite(seite);
+  await seite.getByLabel("Neues Passwort", { exact: true }).fill(NEUES_PASSWORT);
+  await seite.getByLabel("Neues Passwort bestätigen").fill(NEUES_PASSWORT);
+  await seite.getByRole("button", { name: "Passwort setzen" }).click();
+  await expect(seite.getByRole("heading", { name: "Passwort gesetzt" })).toBeVisible();
+  await anmelden(seite, { ...MITARBEITERIN, password: NEUES_PASSWORT });
+  await angemeldet(seite);
+  await seite.waitForURL((adresse) => adresse.pathname.startsWith(`${PFAD}/`));
   await gehe(seite, einladung);
   await seite.getByRole("button", { name: "Einladung annehmen" }).click();
   await seite.waitForURL((adresse) => adresse.pathname.startsWith(`${pfadErste}/`));
   await expect(umschalter(seite)).toHaveAccessibleName(new RegExp(ERSTE));
+  await gehe(seite, `${pfadErste}/zugang`);
+  await expect(seite.getByText("„Passwort vergessen?“ erreicht dich gerade nicht")).toBeVisible();
   await seite.context().close();
 
   const fremde = await neuerBrowser(browser);

@@ -5,6 +5,7 @@ import { db, schema } from "../../db/index.ts";
 import { openbuchFirmen as firmen } from "../../db/openbuch/firmen.ts";
 import { reportInternalError, UserError, userMessage } from "../../errors.ts";
 import { aktuelleFirma, alleFirmen, type Firma, HAUPTFIRMA, inFirma, inZentrale, mehrereFirmen } from "../../firmen/kontext.ts";
+import { verlangeEigenenZugang } from "../../firmen/eigener-zugang.ts";
 import { alleEintraege, eintragAngleichen, firmenNeuLaden } from "../../firmen/verzeichnis.ts";
 import { type Person, personEintragen } from "../../firmen/zugang.ts";
 import { schonAngelegt, type Vorlage, vorlageLesen, vorlageUebernehmen } from "../instanzwechsel/index.ts";
@@ -43,7 +44,7 @@ async function fertigstellen(firma: Firma): Promise<void> {
       await setEinrichtung(tx, { offen: ["kleinunternehmer"] });
       if (vorlage && (await schonAngelegt(tx)).length === 0) await vorlageUebernehmen(tx, vorlage);
     });
-    await personEintragen(person.id, person, "inhaber");
+    await personEintragen(person.id, person, "inhaber", verlangeEigenenZugang);
   });
   await ersteFirmaFaerben(person.id, angaben.farbe);
   await inZentrale(() =>

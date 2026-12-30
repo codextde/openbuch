@@ -12,6 +12,9 @@ COPY packages/dokumente/package.json packages/dokumente/
 COPY packages/elster/package.json packages/elster/
 COPY packages/import/package.json packages/import/
 RUN bun install --frozen-lockfile
+# Werkzeuge für die eingebaute Hilfe (website/openbuch/bauen.ts); im Laufzeit-Image bleiben davon nur die fertigen Seiten
+COPY website/package.json website/bun.lock website/
+RUN bun install --frozen-lockfile --cwd website
 COPY . .
 # Ins Laufzeit-Image kommt nur, was zur Laufzeit läuft (scripts/container/laufzeit.ts): das Server-Bundle, die Skripte,
 # die Bun im Image startet, gebündelt unter ihrem Pfad aus dem Repository, und ein node_modules nur mit den Paketen, die

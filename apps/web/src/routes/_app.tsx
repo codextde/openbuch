@@ -60,6 +60,7 @@ function appKontext(state: AuthState, user: SeitenUser) {
     zeichen: state.zeichen,
     firmen: state.firmen,
     firmenportal: state.firmenportal,
+    ohneSystemversand: state.ohneSystemversand,
     heute: state.heute,
   };
 }

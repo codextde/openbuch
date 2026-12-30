@@ -1,6 +1,7 @@
 import { BASE_RATE_LIMITS } from "./base-rate.ts";
 import { type Belegart, belegartWorte } from "./belegart.ts";
 import { amountError, type BasisPoints, type Cents, formatEuro, parseEuro } from "./money.ts";
+import { type Verzugsrate, verzugsposten } from "./openbuch/verzugsposten.ts";
 import { formatPercent, parsePercent } from "./skonto.ts";
 
 /** Mahnstufen; nach der letzten Mahnung bleibt nur Inkasso oder Mahnbescheid */
@@ -185,10 +186,10 @@ export function dunningAmounts(input: {
    * Bei einer Ratenzahlung (#4065) die fehlenden Raten, zusammen `open`. Jede verzinst sich ab ihrem vereinbarten Termin, auch
    * wenn der Rest früher fällig gestellt ist: Davon weiß der Kunde nichts, in Verzug ist er damit nicht (§ 286 Abs. 1, Abs. 2 Nr. 1 BGB).
    */
-  raten?: readonly { vereinbart: string; open: Cents }[];
+  raten?: readonly Verzugsrate[];
 }): DunningAmounts {
   const { interestRate } = input;
-  const posten = input.raten?.map(({ vereinbart, open }) => ({ seit: vereinbart, open })) ?? [{ seit: input.dueDate, open: input.open }];
+  const posten = verzugsposten(input);
   const interestDays = interestRate === null ? 0 : daysOverdue(posten[0]?.seit ?? input.dueDate, input.date);
   const interest = interestRate === null ? 0 : posten.reduce((sum, p) => sum + lateInterest(p.open, interestRate, daysOverdue(p.seit, input.date)), 0);
   // Die Pauschale ist auf Kosten der Rechtsverfolgung anzurechnen (§ 288 Abs. 5 Satz 3 BGB):

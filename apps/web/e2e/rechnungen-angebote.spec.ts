@@ -769,7 +769,7 @@ test("Rechnung zur Auftragsbestätigung: übernimmt das noch nicht Berechnete, d
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Entwurf gespeichert.")).toBeVisible();
   await gehe(page, bestaetigung);
-  await expect(karte.getByRole("link", { name: "Rechnungsentwurf" })).toHaveCount(1);
+  await expect(karte.getByRole("link", { name: "Rechnung (Entwurf)" })).toHaveCount(1);
   await expect(karte).toContainText(/Bausatz Beta: 2 \S+ berechnet, bestätigt sind 1 /);
   await expect(karte).toContainText("Alle Positionen stehen schon auf Rechnungen.");
   await expect(karte.getByRole("button", { name: "Rechnung erstellen" })).toHaveCount(0);

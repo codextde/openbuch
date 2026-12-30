@@ -57,6 +57,7 @@ function vordruckZeile(key: EuerLineKey): string {
     einnahmen: [{ key, label: "", amount: 1 }],
     bewirtungNichtAbziehbar: 0,
     geschenkeNichtAbziehbar: 0,
+    barzahlungNichtAbziehbar: 0,
     gewerbesteuerNichtAbziehbar: 0,
   });
   const [feld] = Object.keys(felder) as (keyof typeof EUER_FIELDS)[];
@@ -66,7 +67,7 @@ function vordruckZeile(key: EuerLineKey): string {
 function euerZeile(kr: Kontenrahmen, account: string, kleinunternehmer: boolean): string | null {
   const zuordnung = euerZuordnung(kr, account, "sonst", kleinunternehmer);
   if (zuordnung === null) return null;
-  if (zuordnung === "nichtAbziehbar") return "Nicht abziehbar, nur nachrichtlich";
+  if (zuordnung === "nichtAbziehbar" || zuordnung === "barzahlung") return "Nicht abziehbar, nur nachrichtlich";
   if (zuordnung === "ustZahlung") return EUER_LABELS.gezahlteUst;
   if (zuordnung === "ausgabe:geschenkeNichtAbziehbar") return EUER_FIELDS.geschenkeNichtAbziehbar.label;
   return vordruckZeile(zuordnung) || null;

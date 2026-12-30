@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import type postgres from "postgres";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -74,7 +75,8 @@ describe.skipIf(!testDatabaseUrl)("Firma einer Anfrage (Postgres)", () => {
   });
 
   it("Anmeldung und „Alle Firmen“ gehören zu keiner Firma, alte Adressen mit Token zur ersten", async () => {
-    for (const pfad of ["/login", "/firmen", "/api/auth/get-session", "/_serverFn/abc"]) expect(await gesehen(pfad)).toMatchObject({ nr: 0, pfad, anfang: "" });
+    for (const pfad of ["/login", "/firmen", "/hilfe/kasse.html", "/api/auth/get-session", "/_serverFn/abc"])
+      expect(await gesehen(pfad)).toMatchObject({ nr: 0, pfad, anfang: "" });
     for (const pfad of ["/k/abc", "/api/v1/rechnungen", "/api/mcp", "/einladung/abc", "/oauth/autorisieren", "/hochladen", "/api/beleg-upload"])
       expect(await gesehen(pfad)).toEqual({ nr: 1, pfad, anfang: "" });
     // Server Functions einer solchen Seite laufen in derselben Firma, die der Anmeldung in keiner
@@ -98,6 +100,9 @@ describe.skipIf(!testDatabaseUrl)("Firma einer Anfrage (Postgres)", () => {
     expect(await ziel("/rechnungen", "", { referer: `${basis}/f/zweite/kontakte` })).toBe("/f/zweite/rechnungen");
     // Ein eigener Link ohne Firma im neuen Tab: fragen statt raten. Wer in die erste nicht darf, kommt nicht dorthin
     expect(await ziel("/rechnungen", "", { "sec-fetch-site": "same-origin" })).toBe("/firmen");
+    // „Zu OpenBuch“ in der Hilfe: aus der einer Firma in dieselbe, sonst in die zuletzt geöffnete
+    expect(await ziel("/", "openbuch_firma=erste", { referer: `${basis}/f/zweite/hilfe/kasse.html`, "sec-fetch-site": "same-origin" })).toBe("/f/zweite/");
+    expect(await ziel("/", "openbuch_firma=zweite", { referer: `${basis}/hilfe/`, "sec-fetch-site": "same-origin" })).toBe("/f/zweite/");
     expect(await ziel("/rechnungen", "", {}, "tom")).toBe("/firmen");
   });
 
@@ -193,6 +198,39 @@ describe.skipIf(!testDatabaseUrl)("Firma einer Anfrage (Postgres)", () => {
       );
     const antworten = await Promise.all(["erste", "zweite", "erste", "zweite"].map((kennung) => mitFirma(anfrage(`/f/${kennung}/x`), spaet)));
     expect(await Promise.all(antworten.map((antwort) => antwort.text()))).toEqual(["Erste GmbH", "Zweite UG", "Erste GmbH", "Zweite UG"]);
+  });
+
+  it("hält Änderungen an, solange die Zugänge in die Zentrale ziehen; danach laufen sie dort", async () => {
+    const { aenderungenAnhalten, aenderungenFreigeben } = await import("./umzug.ts");
+    const firmen = kontext.alleFirmen();
+    kontext.setzeFirmen(null);
+    const post = (weiter: (request: Request) => Promise<Response>) => mitFirma(anfrage("/api/auth/change-password", { method: "POST", body: "{}" }), weiter);
+    try {
+      const [begonnen, fertig] = [new AbortController(), new AbortController()];
+      const laeuft = once(begonnen.signal, "abort");
+      const laufende = post(async (request) => {
+        begonnen.abort();
+        await once(fertig.signal, "abort");
+        return spiegel(request);
+      });
+      await laeuft;
+      const angehalten = aenderungenAnhalten();
+      const wartet = vi.fn(spiegel);
+      const wartende = post(wartet);
+      // Lesen geht weiter, die laufende Änderung wird noch in der alten Datenbank fertig
+      expect(await gesehen("/rechnungen")).toMatchObject({ nr: 1 });
+      expect(wartet).not.toHaveBeenCalled();
+      fertig.abort();
+      expect(await (await laufende).json()).toMatchObject({ nr: 1 });
+      await angehalten;
+      expect(wartet).not.toHaveBeenCalled();
+      kontext.setzeFirmen(firmen);
+      aenderungenFreigeben();
+      expect(await (await wartende).json()).toMatchObject({ nr: 0, pfad: "/api/auth/change-password" });
+    } finally {
+      aenderungenFreigeben();
+      kontext.setzeFirmen(firmen);
+    }
   });
 
   it("reicht mit nur einer Firma jede Anfrage unverändert weiter", async () => {

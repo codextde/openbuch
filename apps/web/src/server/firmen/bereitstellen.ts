@@ -1,6 +1,6 @@
 import postgres from "postgres";
 import { datenbankAdresse, datenbankName, zentraleName } from "./ablage.ts";
-import { zugaengeAufteilen } from "./aufteilen.ts";
+import { type LaufendeApp, zugaengeAufteilen } from "./aufteilen.ts";
 import { HAUPT_NR, ZENTRALE } from "./kontext.ts";
 
 /*
@@ -78,12 +78,12 @@ async function zentraleSteht(haupt: postgres.Sql, adressen: Adressen): Promise<b
   }
 }
 
-async function zentraleAnlegen(haupt: postgres.Sql, adressen: Adressen, migrieren: Lauf["migrieren"], umschalten?: () => Promise<void>): Promise<void> {
+async function zentraleAnlegen(haupt: postgres.Sql, adressen: Adressen, migrieren: Lauf["migrieren"], app?: LaufendeApp): Promise<void> {
   await anlegen(haupt, datenbankName(adressen.app, ZENTRALE.nr));
   await migrieren(zu(adressen, ZENTRALE.nr));
   const zentrale = verbinden(zu(adressen, ZENTRALE.nr));
   try {
-    await zugaengeAufteilen(haupt, zentrale, umschalten);
+    await zugaengeAufteilen(haupt, zentrale, app);
   } finally {
     await zentrale.end();
   }
@@ -93,7 +93,7 @@ async function zentraleAnlegen(haupt: postgres.Sql, adressen: Adressen, migriere
  * `migrieren` ist der Lauf aus migrate.ts für eine Datenbank. Misslingt etwas Neues, die erste Bestellung samt Zentrale eingeschlossen,
  * steht der Grund am Auftrag und die übrigen Firmen starten; misslingt eine bestehende, startet OpenBuch nicht, wie bei der ersten.
  */
-export async function firmenBereitstellen(adressen: Adressen, migrieren: Lauf["migrieren"], umschalten?: () => Promise<void>): Promise<string[]> {
+export async function firmenBereitstellen(adressen: Adressen, migrieren: Lauf["migrieren"], app?: LaufendeApp): Promise<string[]> {
   const haupt = verbinden(adressen);
   try {
     await haupt`select pg_advisory_lock(${FIRMEN_LOCK})`;
@@ -101,7 +101,7 @@ export async function firmenBereitstellen(adressen: Adressen, migrieren: Lauf["m
       const [bestellt] = await haupt`select 1 from openbuch_firmen where stand = 'bestellt' limit 1`;
       if (!bestellt) return [];
       try {
-        await zentraleAnlegen(haupt, adressen, migrieren, umschalten);
+        await zentraleAnlegen(haupt, adressen, migrieren, app);
       } catch (error) {
         console.error("Neue Firma: Die Zentrale der Zugänge ließ sich nicht anlegen.", error);
         // Gelang der Umzug noch, stehen die Aufträge schon in der Zentrale; dann macht der nächste Lauf dort weiter

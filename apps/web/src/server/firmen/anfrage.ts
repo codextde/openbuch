@@ -1,6 +1,7 @@
 import { gesamteUmgebung } from "../env.ts";
 import { alleFirmen, type Firma, HAUPTFIRMA, inFirma, mehrereFirmen, pfadZu, ZENTRALE } from "./kontext.ts";
 import { ALLE_FIRMEN, TEILEN_OHNE_FIRMA } from "../../openbuch/firmen/pfad.ts";
+import { alsAenderung, umzugAbwarten } from "./umzug.ts";
 import { firmenBereit } from "./verzeichnis.ts";
 import { firmenVon, offeneFirmen } from "./zugang.ts";
 
@@ -18,9 +19,9 @@ type Weiter = (request: Request) => Response | Promise<Response>;
 export const FIRMEN_COOKIE = "openbuch_firma";
 const JAHR_SEKUNDEN = 31_536_000;
 
-/** Anmeldung, Verzeichnis der Firmen und was der Betreiber abruft: gehört zu keiner Firma */
+/** Anmeldung, Verzeichnis der Firmen, die eingebaute Hilfe und was der Betreiber abruft: gehört zu keiner Firma */
 const OHNE_FIRMA =
-  /^\/(api\/auth|api\/health|api\/metrics|api\/betreiber|_serverFn|firmen|login|setup|sso|passwort-vergessen|passwort-neu|konto-link|assets|fonts|manifest\.webmanifest|robots\.txt|sw\.js|favicon\.svg|apple-touch-icon\.png)(\/|$)/;
+  /^\/(api\/auth|api\/health|api\/metrics|api\/betreiber|_serverFn|firmen|login|setup|sso|passwort-vergessen|passwort-neu|konto-link|hilfe|assets|fonts|manifest\.webmanifest|robots\.txt|sw\.js|favicon\.svg|apple-touch-icon\.png)(\/|$)/;
 /** Nur unter der eigenen Adresse, nie unter der einer Firma */
 const NUR_OHNE_FIRMA = /^\/firmen(\/|$)/;
 /** Tokens in der Adresse oder im Kopf entscheiden selbst; ihre Adressen von vor der zweiten Firma gehören der ersten und bleiben ohne Anfang */
@@ -157,8 +158,8 @@ async function seiteFinden(request: Request, { pathname, search }: URL): Promise
   const wer = await person(request);
   if (!wer) return weiterleiten(pathname === "/" ? "/login" : `/login?weiter=${encodeURIComponent(pathname + search)}`);
   const seite = firmaDerSeite(request);
-  // Ein eigener Link ohne Firma und ohne Herkunft (neuer Tab): Welche gemeint war, weiß nur die Person
-  if (!seite && request.headers.get("sec-fetch-site") === "same-origin") return weiterleiten(ALLE_FIRMEN);
+  // Ein eigener Link ohne Firma und ohne Herkunft (neuer Tab): Welche gemeint war, weiß nur die Person. Zur Startseite führt auch die Hilfe
+  if (!seite && pathname !== "/" && request.headers.get("sec-fetch-site") === "same-origin") return weiterleiten(ALLE_FIRMEN);
   const wunsch = seite ?? (pathname === "/" ? zuKennung(zuletztGeoeffnet(request)) : undefined) ?? erste();
   const eigene = await firmenVon(wer.id);
   return weiterleiten(eigene.some(({ nr }) => nr === wunsch.nr) ? pfadZu(wunsch) + pathname + search : ALLE_FIRMEN);
@@ -190,7 +191,12 @@ export async function mitFirma(request: Request, weiter: Weiter): Promise<Respon
     console.error("Verzeichnis der Firmen", error);
     if (!OHNE_FIRMA.test(url.pathname)) return antwortText(503, "OpenBuch erreicht seine Datenbank gerade nicht.");
   }
-  if (!mehrereFirmen()) return weiter(request);
+  if (!mehrereFirmen()) {
+    if (request.method === "GET" || request.method === "HEAD") return weiter(request);
+    await umzugAbwarten();
+    // Nach dem Umzug gilt für die wartende Anfrage dasselbe wie für jede neue
+    if (!mehrereFirmen()) return alsAenderung(async () => weiter(request));
+  }
   const teile = zerlegen(url.pathname);
   if (!teile) return ohneFirma(request, url, weiter);
   if (NUR_OHNE_FIRMA.test(teile.rest)) return weiterleiten(teile.rest + url.search);

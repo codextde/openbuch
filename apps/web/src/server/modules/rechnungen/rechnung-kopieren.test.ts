@@ -298,7 +298,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnung kopieren (Postgres)", () => {
     expect((await invoices.getQuote(quote.id))!.quote.invoiceId).toBe(original.id);
   });
 
-  it("lehnt Abschlagsrechnungen ab", async () => {
+  it("ersetzt keine Abschlagsrechnung; ihre Kopie ist eine gewöhnliche Rechnung ohne Angebot", async () => {
     const quote = await finalQuote();
     const abschlag = await invoices.finalizeInvoice(
       actor,
@@ -314,6 +314,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnung kopieren (Postgres)", () => {
       ).id,
       kleinunternehmerStand,
     );
-    await expect(kopieren.copyInvoice(actor, abschlag.id, heute)).rejects.toThrow(/Abschlags- und Schlussrechnungen/);
+    await expect(kopieren.copyInvoice(actor, abschlag.id, heute, { replacement: true })).rejects.toThrow(/Abschlags- und Schlussrechnungen/);
+    expect(await kopieren.copyInvoice(actor, abschlag.id, heute)).toMatchObject({ variant: null, quoteId: null, gross: abschlag.gross });
   });
 });

@@ -50,6 +50,7 @@ export const FILE_REFERENCES: readonly FileReference[] = [
   { table: "openbuch_austausch_dateien", column: "sha256", nameColumn: "filename", label: "Datei im Austausch" },
   { table: "fastbill_receipts", column: "sha256", nameColumn: "filename", label: "Ausgabenbeleg aus FastBill vor dem Archivieren" },
   { table: "inbox_outgoing", column: "sha256", nameColumn: "filename", label: "Ausgangsrechnung zum Übernehmen" },
+  { table: "openbuch_exemption_certificates", column: "sha256", nameColumn: "filename", label: "Freistellungsbescheinigung" },
   { table: "openbuch_legal_texts", column: "sha256", nameColumn: "filename", label: "AGB oder Widerrufsbelehrung im Kundenportal" },
   { table: "openbuch_quote_answers", column: "sha256", nameColumn: "filename", label: "Angenommenes Angebot" },
   { table: "openbuch_beleg_dateien", column: "sha256", nameColumn: "filename", label: "Weitere Datei eines Belegs" },

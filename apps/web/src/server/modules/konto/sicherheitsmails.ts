@@ -6,7 +6,7 @@ import { openbuchAnmeldungen } from "../../db/openbuch/protokoll.ts";
 import { inZentrale, istZentrale, mehrereFirmen } from "../../firmen/kontext.ts";
 import { ssoOnly } from "../../sso-policy.ts";
 import { errorCause, loadMailSettings, logFailure } from "../mail/index.ts";
-import { postBereit, schicke, seite } from "./post.ts";
+import { postMoeglich, schicke, schickeZumKonto, seite } from "./post.ts";
 
 /*
  * Sicherheitshinweise per E-Mail: Anmeldung mit einem neuen Gerät, geänderte Zugangsdaten, neue Bankverbindung auf Rechnungen,
@@ -239,7 +239,14 @@ export async function merkeHinweiseVor(): Promise<number> {
       const eintrag = row as Eintrag;
       for (const hinweis of await hinweise(tx, eintrag)) {
         const empfaenger = await adressen(tx, hinweis.an);
-        neue.push(...empfaenger.map((an) => ({ an, betreff: `OpenBuch: ${hinweis.betreff}`, text: brieftext(hinweis, eintrag.at) })));
+        neue.push(
+          ...empfaenger.map((an) => ({
+            an,
+            konto: hinweis.an === "inhaber" ? null : hinweis.an.konto,
+            betreff: `OpenBuch: ${hinweis.betreff}`,
+            text: brieftext(hinweis, eintrag.at),
+          })),
+        );
       }
     }
     if (neue.length > 0) await tx.insert(mails).values(neue);
@@ -252,7 +259,7 @@ export async function merkeHinweiseVor(): Promise<number> {
 /** Sendet vorgemerkte Hinweise; ein Fehler versucht es nach 5, 10, 20 … Minuten wieder, höchstens einen Tag später, insgesamt 30 Tage lang */
 export async function sendeHinweise(): Promise<{ gesendet: number; fehler: string[] }> {
   await db.delete(mails).where(lt(mails.erstelltAt, sql`now() - make_interval(days => ${TAGE})`));
-  if (!(await postBereit())) return { gesendet: 0, fehler: [] };
+  if (!(await postMoeglich())) return { gesendet: 0, fehler: [] };
   const faellig = await db
     .update(mails)
     .set({
@@ -261,13 +268,19 @@ export async function sendeHinweise(): Promise<{ gesendet: number; fehler: strin
     })
     .where(lte(mails.naechsterAt, sql`now()`))
     .returning();
+  const gesendet: number[] = [];
   const fehler: string[] = [];
-  for (const { id, an, betreff, text: inhalt } of faellig.sort((a, b) => a.id - b.id)) {
-    const { ok, error } = await schicke(an, betreff, inhalt.split("\n\n"));
-    if (ok) await db.delete(mails).where(eq(mails.id, id));
-    else fehler.push(error ?? "E-Mail nicht gesendet.");
+  for (const { id, an, konto, betreff, text: inhalt } of faellig.sort((a, b) => a.id - b.id)) {
+    const absaetze = inhalt.split("\n\n");
+    const versand = await (konto ? schickeZumKonto(konto, an, betreff, absaetze) : schicke(an, betreff, absaetze));
+    // Ohne Weg zu dieser Person wartet der Hinweis weiter und steht für sie in der App
+    if (!versand) continue;
+    if (versand.ok) {
+      await db.delete(mails).where(eq(mails.id, id));
+      gesendet.push(id);
+    } else fehler.push(versand.error ?? "E-Mail nicht gesendet.");
   }
-  return { gesendet: faellig.length - fehler.length, fehler };
+  return { gesendet: gesendet.length, fehler };
 }
 
 export async function sicherheitshinweise(): Promise<{ gesendet: number; fehler: string[] }> {

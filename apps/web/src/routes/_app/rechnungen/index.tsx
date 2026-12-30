@@ -1,5 +1,8 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { useArchivieren } from "../../../openbuch/belegarchiv/Archivieren.tsx";
+import { AllesArchiviert, ArchivZeile } from "../../../openbuch/belegarchiv/ArchivZeile.tsx";
+import { anzahlDerListe } from "../../../openbuch/belegarchiv/arten.ts";
 import { RechtLink, useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -57,7 +60,14 @@ function StandFilter({ ueberfaellig }: { ueberfaellig: number }) {
   return (
     <nav aria-label="Filter" className="chip-row">
       {[undefined, ...RECHNUNGSFILTER].map((gruppe) => (
-        <Link key={gruppe ?? "alle"} to="/rechnungen" search={(prev) => ({ ...prev, status: gruppe })} activeOptions={{ exact: true }} className="chip">
+        <Link
+          key={gruppe ?? "alle"}
+          from="/rechnungen/"
+          to="/rechnungen"
+          search={(prev) => ({ ...prev, status: gruppe })}
+          activeOptions={{ exact: true }}
+          className="chip"
+        >
           {gruppe ? FILTER_NAME[gruppe] : "Alle"}
           {gruppe === "ueberfaellig" && ` · ${ueberfaellig}`}
         </Link>
@@ -68,7 +78,7 @@ function StandFilter({ ueberfaellig }: { ueberfaellig: number }) {
 
 /** Suche, Zeitraum, Status und ab zwei Markenprofilen (#245) das Profil, rechts die Zahl der Rechnungen */
 function RechnungsFilter({
-  stand: { alle, treffer, ueberfaellig, festgeschrieben, zip, veraltet },
+  stand: { alle, archiviert, gesucht, treffer, ueberfaellig, festgeschrieben, zip, veraltet },
   query,
   setQuery,
 }: {
@@ -78,12 +88,13 @@ function RechnungsFilter({
 }) {
   const { liste, markenprofile } = Route.useLoaderData();
   const rolle = Route.useRouteContext().user.role;
-  const { von, bis, marke } = Route.useSearch();
+  const { von, bis, marke, status, archiv = false } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const mitArchivierten = gesucht.trim() !== "" || status === "offen" || status === "ueberfaellig";
   return (
     <FilterLeiste
       label="Rechnungen filtern"
-      zaehler={zaehlerText(treffer, alle, RECHNUNGEN)}
+      zaehler={zaehlerText(treffer, anzahlDerListe({ alle, archiviert }, { archiv, mitArchivierten }), RECHNUNGEN)}
       veraltet={veraltet}
       aktion={
         // „vertrieb“ sieht nur Entwürfe, und die gehören nicht in die ZIP (#4059)
@@ -116,13 +127,15 @@ function RechnungsFilter({
 
 /** Statt der Liste, wenn die Filter nichts übrig lassen: wonach gefiltert ist und der Weg zurück */
 function KeineTreffer({ query, profil, onReset }: { query: string; profil: Markenprofil | undefined; onReset: () => void }) {
-  const { status, von, bis } = Route.useSearch();
+  const { status, von, bis, archiv } = Route.useSearch();
+  if (!query.trim() && !status && !profil && !zeitraumGesetzt({ von, bis })) return <AllesArchiviert art="rechnung" archiv={archiv} />;
   return (
     <p className="muted" style={{ margin: 0 }}>
       Keine Rechnung{query.trim() && ` passt zu „${query}“`}
       {zeitraumGesetzt({ von, bis }) && " in diesem Zeitraum"}
       {status && ` unter „${FILTER_NAME[status]}“`}
-      {profil && ` mit dem Markenprofil „${profil.name}“`}.{" "}
+      {profil && ` mit dem Markenprofil „${profil.name}“`}
+      {archiv && " im Archiv"}.{" "}
       <Link
         to="/rechnungen"
         onClick={(event) => {
@@ -142,12 +155,12 @@ function InvoicesPage() {
   // „vertrieb“ legt Entwürfe an und löscht sie; Import, Postfach, Wiederkehrend und Mahnwesen bleiben beim Inhaber (#607)
   const abschliessen = useRecht("festschreiben") && inhaber;
   const eigenesMenue = rolle !== "steuerberatung";
-  const { suche, status, von, bis, marke, uebernehmen } = Route.useSearch();
+  const { suche, status, von, bis, marke, archiv, uebernehmen } = Route.useSearch();
   const profil = markenprofile.find((p) => p.id === marke);
   const navigate = Route.useNavigate();
   const [query, setQuery] = useTextInAdresse(
     suche,
-    (suche) => void navigate({ search: { suche, status, von, bis, marke }, replace: true, resetScroll: false }),
+    (suche) => void navigate({ search: { suche, status, von, bis, marke, archiv }, replace: true, resetScroll: false }),
     "suche",
     RECHNUNG_SUCHE_HOECHSTENS,
   );
@@ -155,7 +168,9 @@ function InvoicesPage() {
   const schreiben = useBereichAktiv("rechnungserstellung");
   const copyInvoice = useServerFn(copyInvoiceAsDraft);
   const deleteInvoice = useServerFn(removeInvoiceDraft);
-  const { busy, notice, run } = useAction();
+  const action = useAction();
+  const { busy, notice, run } = action;
+  const archivieren = useArchivieren("rechnung", run);
   const onDuplicate = (id: string) =>
     void run(async () => {
       const draft = await copyInvoice({ data: id });
@@ -195,7 +210,8 @@ function InvoicesPage() {
       {inhaber && <InvoiceTabs />}
       {abschliessen && (
         <p className="small muted" style={{ margin: 0 }}>
-          Ohne Rechnung verkauft? <Link to="/rechnungen/einnahme">Einnahme erfassen</Link>
+          Ohne Rechnung verkauft? <Link to="/rechnungen/einnahme">Einnahme erfassen</Link>. Bonus oder Rabatt gutschreiben?{" "}
+          <Link to="/rechnungen/korrektur">Freie Korrektur</Link>
         </p>
       )}
       {abschliessen && <AusgangsrechnungEingang importing={importing} onClose={() => setImporting(false)} eingehend={uebernehmen} />}
@@ -226,6 +242,7 @@ function InvoicesPage() {
             veraltet={liste.veraltet}
             busy={busy}
             onKopieren={inhaber && schreiben ? onDuplicate : null}
+            archivPunkt={archivieren.punkt}
             onLoeschen={eigenesMenue ? ({ id, customer }) => loeschen.fragen({ id, kunde: customer }) : null}
           />
         )}
@@ -235,6 +252,8 @@ function InvoicesPage() {
           </p>
         )}
       </section>
+      {liste.alle > 0 && <ArchivZeile art="rechnung" anzahl={liste.archiviert} archiv={archiv} action={action} />}
+      {archivieren.dialog}
       <EntwurfLoeschenDialog loeschen={loeschen}>
         Der Entwurf{loeschen.entwurf?.kunde ? ` für ${loeschen.entwurf.kunde}` : ""} wird endgültig entfernt. Das lässt sich nicht rückgängig machen.
       </EntwurfLoeschenDialog>

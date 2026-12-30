@@ -33,20 +33,26 @@ const BLEIBT: readonly string[] = ["user", "password_reset_links", "openbuch_sic
 
 const AKTEUR = "system:firmen";
 
-/**
- * Einmal und ganz: Die Zeile der ersten Firma im Verzeichnis entsteht in derselben Transaktion wie die Zugänge. `umschalten` läuft,
- * solange sie noch an beiden Stellen stehen: Eine laufende App liest danach aus der Zentrale, und niemand ist zwischendurch abgemeldet.
- */
-export async function zugaengeAufteilen(haupt: postgres.Sql, zentrale: postgres.Sql, umschalten: () => Promise<void> = async () => undefined): Promise<void> {
+/** Die App, die während des Umzugs weiterläuft; beim Start gibt es noch keine */
+export interface LaufendeApp {
+  /** Vor den Sperren: Was gerade an Zugängen ändert, wird fertig, alles Weitere wartet (umzug.ts) */
+  anhalten: () => Promise<void>;
+  /** Solange die Zugänge an beiden Stellen stehen: ab jetzt aus der Zentrale lesen, niemand ist zwischendurch abgemeldet */
+  umschalten: () => Promise<void>;
+}
+
+/** Einmal und ganz: Die Zeile der ersten Firma im Verzeichnis entsteht in derselben Transaktion wie die Zugänge */
+export async function zugaengeAufteilen(haupt: postgres.Sql, zentrale: postgres.Sql, app?: LaufendeApp): Promise<void> {
   const [aufgeteilt] = await zentrale<{ seit: Date }[]>`select angelegt_am as seit from openbuch_firmen where nr = ${HAUPT_NR}`;
   await haupt.begin(async (alt) => {
     await alt`select set_config('haben.actor', ${AKTEUR}, true)`;
     if (aufgeteilt) await verlangeNichtsNeueres(alt, aufgeteilt.seit);
     else {
-      // Eine Anmeldung, ein neues Passwort oder die nächste Bestellung wartet, bis der Umzug fertig ist
+      await app?.anhalten();
+      // Was trotzdem noch schreibt, etwa ein Hintergrundlauf oder die nächste Bestellung, wartet, bis der Umzug fertig ist
       await alt.unsafe(`lock table ${[...UMZUG, "openbuch_firmen"].map((tabelle) => `"${tabelle}"`).join(", ")} in exclusive mode`);
       await zentrale.begin((neu) => umziehen(alt, neu));
-      await umschalten();
+      await app?.umschalten();
     }
     await raeumen(alt);
   });

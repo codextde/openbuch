@@ -5,6 +5,7 @@ import { FirmaKarte } from "../openbuch/firmen/FirmaKarte.tsx";
 import { FirmenRahmen } from "../openbuch/firmen/FirmenRahmen.tsx";
 import { ohneFirmaPruefen } from "../openbuch/firmen/laden.ts";
 import { TEILEN_OHNE_FIRMA } from "../openbuch/firmen/pfad.ts";
+import { SystemversandHinweis } from "../openbuch/firmen/SystemversandHinweis.tsx";
 import { FirmenVerwalten, OffeneAuftraege } from "../openbuch/firmen/Verwaltung.tsx";
 import { getFirmen } from "../server/functions/firmen.ts";
 import stile from "../styles/firmen.css?url";
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/firmen")({
 });
 
 function AlleFirmen() {
-  const { name, firmen, verwaltung, mehrere } = Route.useLoaderData();
+  const { name, firmen, verwaltung, mehrere, systemversand } = Route.useLoaderData();
   const { hinweis } = Route.useSearch();
   return (
     <FirmenRahmen
@@ -61,6 +62,7 @@ function AlleFirmen() {
           <FirmaKarte key={firma.nr} firma={firma} />
         ))}
       </div>
+      {verwaltung && mehrere && !systemversand && <SystemversandHinweis />}
       {verwaltung && <FirmenVerwalten firmen={firmen} archiviert={verwaltung.archiviert} />}
     </FirmenRahmen>
   );

@@ -1,6 +1,7 @@
 import { belegZahlungPosting, type PostingLine, type TaxCode } from "@haben/core";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
+import { barzahlungUmbuchungAufheben } from "../bank/index.ts";
 import { post, type openBooks } from "../buchhaltung/index.ts";
 import type { Document } from "./documents.ts";
 
@@ -53,9 +54,11 @@ export async function belegZahlungBuchen(
 
 /**
  * Storno der Zahlung mit dem Storno des Belegs: Gegenbuchung mit getauschten Seiten, nie vor der Zahlung selbst. Gibt die
- * Gegenbuchung zurück, an der die Gegenzeile im Kassenbuch hängt; null ohne getrennte Zahlung.
+ * Gegenbuchung zurück, an der die Gegenzeile im Kassenbuch hängt; null ohne getrennte Zahlung. Mit der Zahlung fällt auch die
+ * Umbuchung einer Barzahlung über 10.000 €.
  */
 export async function belegZahlungStornieren(tx: Tx, books: Books, documentId: string, date: string): Promise<string | null> {
+  await barzahlungUmbuchungAufheben(tx, books, documentId, date);
   const e = schema.journalEntries;
   const [zahlung] = await tx
     .select()

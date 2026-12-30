@@ -18,11 +18,11 @@ const ladeTextTreffer = (suche: string) => getInvoiceTextHits({ data: { suche } 
  */
 export function useRechnungsliste(query: string) {
   const { liste, markenprofile } = route.useLoaderData();
-  const { suche, status, von, bis, marke } = route.useSearch();
+  const { suche, status, von, bis, marke, archiv } = route.useSearch();
   const router = useRouter();
-  const { invoices, auswahl, anzahl } = liste;
+  const { invoices, auswahl, anzahl, archiviert } = liste;
   // Die Adresse der ZIP nennt genau die Auswahl, leere Angaben fehlen darin: So taugt sie auch zum Vergleichen
-  const gewuenscht = rechnungenZipAdresse({ suche, status, von, bis, marke });
+  const gewuenscht = rechnungenZipAdresse({ suche, status, von, bis, marke, archiv });
   const veraltet = auswahl !== null && rechnungenZipAdresse(auswahl) !== gewuenscht;
   // biome-ignore lint/correctness/useExhaustiveDependencies: Ändert sich die Adresse, während die Seite lädt, lädt sie noch einmal
   useEffect(() => {
@@ -30,17 +30,25 @@ export function useRechnungsliste(query: string) {
   }, [veraltet, gewuenscht, router]);
   // Positionen, Einleitung, Hinweis und Lieferscheinnummer durchsucht der Server (#2075); wählt er aus, sind sie in seinen Treffern
   const nachText = useTextTreffer(auswahl ? "" : query, ladeTextTreffer, invoices);
-  if (auswahl) return { ...anzahl, gezeigt: invoices, gesucht: auswahl.suche ?? "", zip: rechnungenZipAdresse(auswahl), veraltet };
+  if (auswahl) return { ...anzahl, archiviert, gezeigt: invoices, gesucht: auswahl.suche ?? "", zip: rechnungenZipAdresse(auswahl), veraltet };
   const profil = markenprofile.find((p) => p.id === marke);
-  const { treffer, ueberfaellig } = filterRechnungen(sucheRechnungen(invoices, query, nachText), { status, von, bis, profil });
+  const { treffer, ueberfaellig } = filterRechnungen(sucheRechnungen(invoices, query, nachText), {
+    status,
+    von,
+    bis,
+    profil,
+    archiv,
+    suche: query,
+  });
   return {
     alle: invoices.length,
+    archiviert,
     treffer: treffer.length,
     ueberfaellig,
     festgeschrieben: treffer.filter((r) => r.status === "final").length,
     gezeigt: treffer,
     gesucht: query,
-    zip: rechnungenZipAdresse({ suche: query, status, von, bis, marke }),
+    zip: rechnungenZipAdresse({ suche: query, status, von, bis, marke, archiv }),
     veraltet,
   };
 }

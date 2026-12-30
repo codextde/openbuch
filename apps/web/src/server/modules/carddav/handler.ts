@@ -1,5 +1,6 @@
 import { authenticateBasicToken, hasScope, rateLimited, recordMcpCall } from "../mcp/index.ts";
 import { readBodyLimited } from "../../body-limit.ts";
+import { firmenPfad } from "../../firmen/kontext.ts";
 import { withLogComponent } from "../../log-kontext.ts";
 import { BASIS, BUCH, kartenHref, ladeAdressbuch, type Adressbuch, type Karte } from "./adressbuch.ts";
 import { DavXmlFehler, fehlerXml, kind, leseXml, multistatus, CARDDAV, DAV, type Antwort, type XmlElement } from "./dav-xml.ts";
@@ -12,6 +13,7 @@ import {
   MAX_NAMENSZEICHEN,
   SYNC_PREFIX,
   syncToken,
+  vonAussen,
   wurzelEigenschaften,
   zuVieleNamen,
   type Wahl,
@@ -109,7 +111,10 @@ async function propfind(request: Request, ziel: Ziel): Promise<Response> {
   const karten = () => [...buch.karten.values()].map((karte): [string, Map<string, string>] => [karte.href, kartenEigenschaften(karte, false)]);
   const darunter: [string, Map<string, string>][] =
     tiefe === "0" || ziel.art === "karte" ? [] : ziel.art === "buch" ? karten() : [[BUCH, buchEigenschaften(buch)], ...(tiefe === "1" ? [] : karten())];
-  return xml(207, multistatus([antwort(ziel.href, eigene, wahl), ...darunter.map(([href, eigenschaften]) => antwort(href, eigenschaften, wahl))]));
+  return xml(
+    207,
+    multistatus([antwort(vonAussen(ziel.href), eigene, wahl), ...darunter.map(([href, eigenschaften]) => antwort(vonAussen(href), eigenschaften, wahl))]),
+  );
 }
 
 const zuViele = (wahl: Wahl) => wahl.art === "auswahl" && zuVieleNamen(wahl.namen);
@@ -126,7 +131,10 @@ function wahlAusReport(report: XmlElement): Wahl {
   );
 }
 
-const kartenAntwort = (karte: Karte, wahl: Wahl) => antwort(karte.href, kartenEigenschaften(karte, true), wahl);
+const kartenAntwort = (karte: Karte, wahl: Wahl) => antwort(vonAussen(karte.href), kartenEigenschaften(karte, true), wahl);
+
+/** Ohne den Anfang der Firma, den vonAussen davorsetzt; der einer anderen bleibt stehen und findet nichts */
+const ohneFirma = (pfad: string) => (pfad.startsWith(`${firmenPfad()}/`) ? pfad.slice(firmenPfad().length) : pfad);
 
 /**
  * Pfad eines hrefs, auch wenn die App die ganze Adresse schickt. Zu lang für einen Pfad ist sie auch als Adresse zu lang;
@@ -136,7 +144,7 @@ function hrefPfad(href: string): string {
   const roh = href.trim();
   if (roh.length > MAX_PFAD) return roh;
   try {
-    return /^https?:\/\//i.test(roh) ? new URL(roh).pathname : roh;
+    return ohneFirma(/^https?:\/\//i.test(roh) ? new URL(roh).pathname : roh);
   } catch {
     return roh;
   }
@@ -166,7 +174,7 @@ function syncCollection(report: XmlElement, buch: Adressbuch, wahl: Wahl): Respo
   if (token && !token.startsWith(SYNC_PREFIX)) return xml(403, fehlerXml(DAV, "valid-sync-token"));
   if (token === aktuell) return xml(207, multistatus([], aktuell));
   const karten = [...buch.karten.values()].map((karte) => kartenAntwort(karte, wahl));
-  const entfernt = token ? buch.entfernt.map((href): Antwort => ({ href, gefunden: [], fehlend: [], status: "404 Not Found" })) : [];
+  const entfernt = token ? buch.entfernt.map((href): Antwort => ({ href: vonAussen(href), gefunden: [], fehlend: [], status: "404 Not Found" })) : [];
   return xml(207, multistatus([...karten, ...entfernt], aktuell));
 }
 

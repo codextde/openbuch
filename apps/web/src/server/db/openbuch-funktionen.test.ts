@@ -38,13 +38,13 @@ describe("Geänderte Funktionen aus Haben", () => {
 });
 
 describe("Ersetzte Sperren und Prüfungen aus Haben", () => {
-  // Name der Sperre: die letzte Migration aus Haben, die sie nennt, und unsere, die sie ersetzt oder entfernt
-  const ERSETZT: Record<string, [haben: string, openbuch: string]> = {
+  // Name der Sperre: die letzte Migration aus Haben, die sie nennt, und unsere, die sie ersetzen oder entfernen; die letzte gilt
+  const ERSETZT: Record<string, [haben: string, ...openbuch: string[]]> = {
     user_role: ["0602_rolle_vertrieb.sql", "rechte_0001_rechte.sql"],
     invitations_role: ["0611_mehrere_inhaber.sql", "rechte_0001_rechte.sql"],
     sso_roles_role: ["0602_rolle_vertrieb.sql", "rechte_0001_rechte.sql"],
     user_role_fixed: ["0149_zugaenge_trigger.sql", "rechte_0001_rechte.sql"],
-    abruf_laeufe_anbieter: ["0514_abruf_laeufe.sql", "konten_0005_abrufe.sql"],
+    abruf_laeufe_anbieter: ["0514_abruf_laeufe.sql", "konten_0005_abrufe.sql", "firmen_0002_shops.sql"],
     zm_filings_month: ["0646_zm_jaehrlich.sql", "berichte_0002_zm_monatlich.sql"],
     employees_stufe_c: ["0507_lohn_stufe_c_bestand.sql", "lohn-kern_0001_stammdaten.sql"],
     payslips_stufe_c: ["0507_lohn_stufe_c_bestand.sql", "lohn-kern_0001_stammdaten.sql"],
@@ -61,11 +61,11 @@ describe("Ersetzte Sperren und Prüfungen aus Haben", () => {
   const inHaben = sqlAus(haben);
 
   it("eine neue Migration aus Haben, die eine davon anfasst, wird von Hand zusammengeführt", () => {
-    for (const [name, [zuletzt, unsere]] of Object.entries(ERSETZT)) {
+    for (const [name, [zuletzt, ...unsere]] of Object.entries(ERSETZT)) {
       const letzte = inHaben.filter(({ sql }) => new RegExp(`\\b${name}\\b`).test(sql)).at(-1)?.name;
       expect(
         letzte,
-        `${letzte} ändert „${name}“ aus Haben, das ${unsere} ersetzt hat. Auf einer laufenden Installation kommt sie danach, auf einer neuen davor. ` +
+        `${letzte} ändert „${name}“ aus Haben, das ${unsere.at(-1)} ersetzt hat. Auf einer laufenden Installation kommt sie danach, auf einer neuen davor. ` +
           `Beim Zusammenführen: 1. In ${letzte} unsere Fassung aufnehmen, bei den Rollen also 'mitarbeiter' in jede neue Liste: Sonst scheitert sie an ` +
           "vorhandenen Mitarbeitern oder nimmt ihnen die Rolle. 2. Eine eigene Migration in drizzle-openbuch/ anlegen, die denselben Namen mit beiden Änderungen neu setzt. " +
           "3. Die neue Datei hier in ERSETZT eintragen. Siehe docs/entwicklung-migrationen.md.",
@@ -76,8 +76,7 @@ describe("Ersetzte Sperren und Prüfungen aus Haben", () => {
   it("jede eigene Migration, die etwas aus Haben entfernt, steht in der Liste", () => {
     for (const { name, sql } of sqlAus(eigene))
       for (const [, objekt] of sql.matchAll(/DROP (?:CONSTRAINT|TRIGGER) (?:IF EXISTS )?"?(\w+)/gi))
-        if (inHaben.some((datei) => new RegExp(`\\b${objekt}\\b`).test(datei.sql)))
-          expect({ objekt, unsere: ERSETZT[objekt!]?.[1] }).toEqual({ objekt, unsere: name });
+        if (inHaben.some((datei) => new RegExp(`\\b${objekt}\\b`).test(datei.sql))) expect(ERSETZT[objekt!]?.slice(1), objekt).toContain(name);
   });
 });
 

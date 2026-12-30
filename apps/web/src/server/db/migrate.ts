@@ -68,18 +68,21 @@ async function externPruefen(appUrl: string) {
 
 const ANTWORT_MS = 20_000;
 
-/** Neben der laufenden App (modules/firmen/anlegen.ts): Sie wechselt in die Zentrale und antwortet */
-async function appUmschalten() {
+/** Neben der laufenden App (modules/firmen/anlegen.ts): Sie hält Änderungen an oder wechselt in die Zentrale und antwortet */
+async function anApp(auftrag: "anhalten" | "zentrale") {
   if (!process.send) return;
   const antwort = once(process, "message", { signal: AbortSignal.timeout(ANTWORT_MS) });
-  process.send("zentrale");
+  process.send(auftrag);
   await antwort;
 }
 
 /** Weitere Firmen (server/firmen/): mit HABEN_MIGRATION=firmen nur sie, neben der laufenden App gestartet nach „Neue Firma“ */
 async function weitereFirmen(appUrl: string) {
   const adressen = { app: appUrl, eigentuemer: process.env.MIGRATION_DATABASE_URL || undefined };
-  const namen = await firmenBereitstellen(adressen, ({ app, eigentuemer }) => anwenden(app, eigentuemer), appUmschalten);
+  const namen = await firmenBereitstellen(adressen, ({ app, eigentuemer }) => anwenden(app, eigentuemer), {
+    anhalten: () => anApp("anhalten"),
+    umschalten: () => anApp("zentrale"),
+  });
   if (namen.length > 0) console.log(`Weitere Firmen auf dem Stand: ${namen.length}`);
 }
 

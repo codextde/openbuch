@@ -18,6 +18,7 @@ import { lohnbueroEuer } from "./lohnbuero/arten.ts";
 import { roundHalfAwayFromZero, type Cents } from "./money.ts";
 import { type OwnAccountParent, resolveOwnAccount } from "./elternkonto.ts";
 import { pauschaleArtDesKontos } from "./pauschalen.ts";
+import { BARZAHLUNG_KONTO } from "./openbuch/barzahlung-konto.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, hatEigenschaft, type ExpenseCategory, type Kontenrahmen } from "./posting.ts";
 import { isLegacyLineOnNewInputTaxAccount } from "./legacy-input-tax-lines.ts";
 import { PRIVATE_USE_ACCOUNTS } from "./private-use.ts";
@@ -67,12 +68,13 @@ const EINNAHMEN: ReadonlySet<EuerLineKey> = new Set<EuerLineKey>([
 export const istEuerEinnahme = (key: EuerLineKey): boolean => EINNAHMEN.has(key);
 
 /** Was eine Zeile in der EÜR bewirkt, außer einer festen Zeile: Umsatzsteuer an das bzw. vom Finanzamt, nachrichtlich */
-export type EuerZuordnung = EuerLineKey | "ustZahlung" | "nichtAbziehbar";
+export type EuerZuordnung = EuerLineKey | "ustZahlung" | "nichtAbziehbar" | "barzahlung";
 
 /**
  * Herkunft der Buchung, soweit sie die Zuordnung ändert: „anlage“ ist ein Beleg der Kategorie Anlage, „asset“ eine Buchung
  * des Anlagenverzeichnisses, „darlehenAnlagevermoegen“ eine Zahlung auf ein Darlehen für Anlagevermögen, „anlagenverkauf“
- * eine Rechnung mit „Verkauf aus dem Anlagevermögen“ (#2022), „ossZahlung“ eine Zahlung des One-Stop-Shop an das BZSt
+ * eine Rechnung mit „Verkauf aus dem Anlagevermögen“ (#2022), „ossZahlung“ eine Zahlung des One-Stop-Shop an das BZSt,
+ * „barzahlung“ eine Umbuchung nach openbuch/barzahlung.ts; andere Buchungen auf deren Konto haben keine Zeile
  */
 export type EuerHerkunft =
   | "pauschale"
@@ -86,6 +88,7 @@ export type EuerHerkunft =
   | "kartenCashback"
   | "sonstigeErtraege"
   | SphaerenEinnahme
+  | "barzahlung"
   | "sonst";
 
 /**
@@ -111,6 +114,7 @@ function zuordnungMitHinweis(
   kleinunternehmer: boolean,
   taxCode?: string | null,
 ): { zuordnung: EuerZuordnung | null; hinweis?: string; euUst?: boolean } {
+  if (herkunft === "barzahlung" && konto === BARZAHLUNG_KONTO[kr]) return { zuordnung: "barzahlung" };
   if (herkunft === "importZahlung") {
     const steuer = importSteuer(kr, konto, kleinunternehmer);
     if (steuer) return steuer;
@@ -282,11 +286,10 @@ export interface EuerAusJournal {
    * Die EÜR braucht ihn getrennt, solange Anlagen des Jahres noch nicht gebucht sind (euer-quelle.ts).
    */
   anlagenverkauf?: Cents;
-  /** Nicht abziehbarer Teil der Bewirtung (30 %), wie EuerResult.bewirtungNichtAbziehbar */
+  /** Nicht abziehbar, wie in EuerResult: 30 % der Bewirtung, Geschenke, Barzahlungen über 10.000 €, Gewerbesteuer und Nebenleistungen */
   bewirtungNichtAbziehbar: Cents;
-  /** Nicht abziehbare Geschenke, wie EuerResult.geschenkeNichtAbziehbar */
   geschenkeNichtAbziehbar: Cents;
-  /** Gewerbesteuer und nicht abziehbare Nebenleistungen, wie EuerResult.gewerbesteuerNichtAbziehbar */
+  barzahlungNichtAbziehbar: Cents;
   gewerbesteuerNichtAbziehbar: Cents;
   /**
    * Nur wenn angefordert (leereEuerAusJournal(true)): woher die Beträge in `zeilen` und die beiden nicht abziehbaren Teile
@@ -297,7 +300,7 @@ export interface EuerAusJournal {
 }
 
 /** Wofür ein Konto einen Betrag liefert: eine Zeile der EÜR oder einer der nicht abziehbaren Teile */
-export type EuerKontoZeile = EuerLineKey | "bewirtungNichtAbziehbar" | "geschenkeNichtAbziehbar" | "gewerbesteuerNichtAbziehbar";
+export type EuerKontoZeile = EuerLineKey | "bewirtungNichtAbziehbar" | "geschenkeNichtAbziehbar" | "barzahlungNichtAbziehbar" | "gewerbesteuerNichtAbziehbar";
 
 /** Ein Betrag einer Zeile der EÜR aus einem Konto */
 export interface EuerKontoBetrag {
@@ -309,7 +312,8 @@ export interface EuerKontoBetrag {
 }
 
 export function leereEuerAusJournal(mitKonten = false): EuerAusJournal {
-  return { zeilen: {}, bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0, ...(mitKonten ? { konten: [] } : {}) };
+  const nichts = { bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, barzahlungNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0 };
+  return { zeilen: {}, ...nichts, ...(mitKonten ? { konten: [] } : {}) };
 }
 
 /**
@@ -364,10 +368,10 @@ export function euerAusZeilen(
     } else if (zuordnung === "nichtAbziehbar") {
       summe.gewerbesteuerNichtAbziehbar += soll;
       konto("gewerbesteuerNichtAbziehbar", zeile, soll);
-    } else if (zuordnung === "ausgabe:geschenkeNichtAbziehbar") {
-      // Über der Freigrenze ganz nicht abziehbar (§ 4 Abs. 5 Satz 1 Nr. 1 EStG), brutto: Der Satz trägt keine Vorsteuer
-      summe.geschenkeNichtAbziehbar += soll;
-      konto("geschenkeNichtAbziehbar", zeile, soll);
+    } else if (zuordnung === "ausgabe:geschenkeNichtAbziehbar" || zuordnung === "barzahlung") {
+      // Ganz nicht abziehbar (§ 4 Abs. 5 Satz 1 Nr. 1 und 14 EStG); Geschenke brutto, ihr Satz trägt keine Vorsteuer
+      summe[zuordnung === "barzahlung" ? "barzahlungNichtAbziehbar" : "geschenkeNichtAbziehbar"] += soll;
+      konto(zuordnung === "barzahlung" ? "barzahlungNichtAbziehbar" : "geschenkeNichtAbziehbar", zeile, soll);
     } else if (zuordnung === "ausgabe:bewirtung") {
       // 30 % sind nicht abziehbar (§ 4 Abs. 5 Nr. 2 EStG), gerundet wie computeEuer
       const abziehbar = roundHalfAwayFromZero((soll * 7) / 10);

@@ -213,7 +213,7 @@ export function toEInvoiceData(doc: InvoiceDocument): Invoice {
 
   Object.assign(invoice, documentReferences(doc));
 
-  const references = [...(doc.corrects ? [doc.corrects] : []), ...(doc.deducted ?? [])];
+  const references = [...(doc.corrects ? [doc.corrects] : []), ...(doc.concerns ?? []), ...(doc.deducted ?? [])];
   if (references.length > 0) {
     invoice["cac:BillingReference"] = references.map((ref) => ({
       "cac:InvoiceDocumentReference": { "cbc:ID": ref.number, "cbc:IssueDate": ref.issueDate },

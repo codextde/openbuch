@@ -27,7 +27,7 @@ Der **Webhook** ist freiwillig: Mit ihm erfährt OpenBuch sofort von einer Zahlu
 
 **Welche Rechnungen:** alle in Euro ab 0,50 €, die per Überweisung zu zahlen und noch offen sind. Stornierte, abgetretene, bereits bezahlte Rechnungen und solche mit [Lastschrift](rechnungen-lastschrift.md) nicht. Die Vorgabe gilt für jede Rechnung; an der Karte **Online bezahlen** der Rechnung schaltest du sie einzeln aus oder ein.
 
-**Wie viel:** was offen ist. Bis zum Ende der Frist zieht OpenBuch das [Skonto](rechnungen-zahlung.md#skonto) ab, bei [Ratenzahlung](rechnungen-raten.md#ratenzahlung) zahlt der Kunde fällige Raten, sonst die nächste. Was schon eingegangen, aber noch nicht gebucht ist, zieht OpenBuch ab. Der Link einer Mahnung führt zur Rechnung; Mahngebühr und Zinsen sind darin nicht enthalten. Die Gebühr des Anbieters trägst du, OpenBuch schlägt sie nicht auf (§ 270a BGB).
+**Wie viel:** was offen ist. Bis zum Ende der Frist zieht OpenBuch das [Skonto](rechnungen-zahlung.md#skonto) ab, bei [Ratenzahlung](rechnungen-raten.md#ratenzahlung) zahlt der Kunde fällige Raten, sonst die nächste. Ein [Sicherheitseinbehalt](rechnungen-bau.md#sicherheitseinbehalt) steht mit seinem Tag daneben und lässt sich erst bezahlen, wenn er fällig ist. Was schon eingegangen, aber noch nicht gebucht ist, zieht OpenBuch ab. Der Link einer Mahnung führt zur Rechnung; Mahngebühr und Zinsen sind darin nicht enthalten. Die Gebühr des Anbieters trägst du, OpenBuch schlägt sie nicht auf (§ 270a BGB).
 
 ## Link und QR-Code
 

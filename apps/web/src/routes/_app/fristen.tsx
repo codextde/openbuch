@@ -77,6 +77,7 @@ function FristenHilfe() {
           Beitragsnachweise und Meldungen im <Link to="/sv-meldeportal">SV-Meldeportal</Link>
         </li>
         <li>Ablauf der Freigaben zum Kontoabruf bei Banken und Zahlungsdienstleistern</li>
+        <li>Sicherheitseinbehalte auf Rechnungen, die fällig werden, und der Ablauf deiner Freistellungsbescheinigung für Bauleistungen</li>
         <li>Letzte Kündigungstage von Verträgen, an deren Dauerbeleg oder wiederkehrender Rechnung eine Laufzeit steht</li>
       </ul>
       <p className="muted">
