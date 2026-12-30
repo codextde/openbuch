@@ -20,8 +20,9 @@ export async function pruefeKundenwechsel(tx: Tx, draft: Invoice, contactId: str
   const entriesProblem = await customerChangeProblem(tx, draft.id, contactId ?? null);
   if (entriesProblem) throw new InvoiceError(entriesProblem);
   if (!draft.correctsId) return assertCustomer(tx, contactId);
-  const [original] = await tx.select({ contactId: schema.invoices.contactId }).from(schema.invoices).where(eq(schema.invoices.id, draft.correctsId));
-  if (original && !gehoertZumKunden(original, contactId ?? null)) {
+  const { id, contactId: kunde } = schema.invoices;
+  const [original] = await tx.select({ id, contactId: kunde }).from(schema.invoices).where(eq(id, draft.correctsId));
+  if (original && !(await gehoertZumKunden(original, { id: draft.id, contactId: contactId ?? null }, tx))) {
     throw new InvoiceError(
       "Eine Korrektur bleibt beim Kunden der ursprünglichen Rechnung. Ging die Rechnung an den falschen Kunden, storniere sie und stelle dem richtigen eine neue aus.",
       { felder: ["contactId"] },

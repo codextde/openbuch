@@ -4,6 +4,7 @@ import { formatDate } from "../../../lib/format.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { today } from "../../today.ts";
 import { deductedElsewhere } from "./advance-deductions.ts";
+import { gleicherKunde } from "./beleg-zuordnen.ts";
 import { correctionBasis, invoiceTotalsById } from "./invoice-taxes.ts";
 import { listInvoices, type Invoice, type InvoiceLine } from "./invoices.ts";
 import { korrekturAusGesamtstand } from "./korrektur-gesamtstand.ts";
@@ -15,12 +16,12 @@ import { invoiceEntgeltWrittenOff } from "./zahlungsstand.ts";
  * Storno und Korrektur nennen den Käufer der ursprünglichen Rechnung (beleg-kaeufer.ts), also gehören sie auch zu ihrem
  * Kunden: Sonst stünde der Beleg bei einem Kunden und ginge an dessen Adresse, der darauf nicht genannt ist.
  */
-export const gehoertZumKunden = (original: Pick<Invoice, "contactId">, contactId: string | null) =>
-  original.contactId === null || original.contactId === contactId;
+export const gehoertZumKunden = async (original: Pick<Invoice, "id" | "contactId">, beleg: Pick<Invoice, "id" | "contactId">, q: Db | Tx = db) =>
+  original.contactId === null || original.contactId === beleg.contactId || (await gleicherKunde(original, beleg, q));
 
 /** Was gegen Storno oder Korrektur (`of`) einer Rechnung spricht; null = in Ordnung */
 export async function originalProblem(original: Invoice, q: Db | Tx = db, of?: Invoice): Promise<string | null> {
-  if (of && !gehoertZumKunden(original, of.contactId)) return "Der Entwurf nennt einen anderen Kunden als die ursprüngliche Rechnung";
+  if (of && !(await gehoertZumKunden(original, of, q))) return "Der Entwurf nennt einen anderen Kunden als die ursprüngliche Rechnung";
   if (original.lexofficeVoucherId) {
     const [source] = await q
       .select({ source: schema.lexofficeVouchers.source })
