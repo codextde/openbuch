@@ -9,12 +9,16 @@ import { withActor } from "./db/actor.ts";
 import { db, schema, type Db, type Tx } from "./db/index.ts";
 import { pushAbos } from "./db/openbuch/benachrichtigung.ts";
 import { openbuchAppSperren as sperren } from "./db/openbuch/handy.ts";
+import { wennErreichbar } from "./firmen/erreichbar.ts";
+import { alleFirmen, mehrereFirmen } from "./firmen/kontext.ts";
 
 /*
  * App-Sperre je Browser: Nach zehn Minuten ohne Bedienung gilt die Sitzung dort nicht mehr, für Seiten, Daten und Dateien
  * gleichermaßen (rollen.ts), bis sich die Person neu anmeldet, am einfachsten mit dem Passkey des Handys. Die Oberfläche legt
  * sich schon vorher darüber (openbuch/handy/AppSperre.tsx); entscheidend ist die Uhr hier. Ein Cookie kennzeichnet den Browser,
  * damit die Sperre die nächste Anmeldung übersteht. Fehlt er, bleibt die laufende Sitzung trotzdem gesperrt.
+ *
+ * Mit mehreren Firmen steht alles hier neben den Sitzungen in der Zentrale: Wer sperrt, sperrt den Browser für alle.
  */
 
 /** Der Browser meldet Bedienung höchstens jede Minute; so sperrt der Server nie vor der Oberfläche */
@@ -101,6 +105,18 @@ export async function uebernimmSperre(ctx: GenericEndpointContext | null | undef
   if (!vorher) return;
   await q.update(sperren).set({ sessionId: session.id, aktivAt: sql`now()` }).where(dieser);
   // Mitteilungen auf dem Gerät hängen an der Sitzung; ohne die neue bekäme es nichts mehr, bis die Seite neu lädt
-  if (vorher.sessionId) await q.update(pushAbos).set({ sessionId: session.id }).where(eq(pushAbos.sessionId, vorher.sessionId));
+  if (vorher.sessionId) await mitteilungenMitnehmen(q, vorher.sessionId, session.id);
   if (vorher.sessionId) await q.delete(schema.session).where(and(eq(schema.session.id, vorher.sessionId), ne(schema.session.id, session.id)));
+}
+
+async function mitteilungenMitnehmen(q: Db | Tx, alt: string, neu: string): Promise<void> {
+  if (!mehrereFirmen()) return void (await q.update(pushAbos).set({ sessionId: neu }).where(eq(pushAbos.sessionId, alt)));
+  // Die Geräte stehen je Firma, die Sitzung in der Zentrale; eine Firma, die nicht antwortet, hält die Anmeldung nicht auf
+  const umhaengen = () =>
+    db
+      .update(pushAbos)
+      .set({ zentraleSitzung: neu })
+      .where(eq(pushAbos.zentraleSitzung, alt))
+      .then(() => undefined);
+  await Promise.all(alleFirmen().map((firma) => wennErreichbar(firma, umhaengen)));
 }

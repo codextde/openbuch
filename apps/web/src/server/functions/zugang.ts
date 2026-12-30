@@ -5,28 +5,30 @@ import { offenerKontoLink } from "../konto-link.ts";
 import { openPasswordLink } from "../passwort-link.ts";
 import { prueftOnline, setzeOnlinePruefung } from "../passwort-pruefung.ts";
 import { env } from "../env.ts";
+import { linksZurueckziehen } from "../firmen/eigener-zugang.ts";
+import { inFirma, inZentrale, mehrereFirmen } from "../firmen/kontext.ts";
+import { firmaDerEinladung, verlangeInstallation, zugangAbgleichen } from "../firmen/zugang.ts";
 import { requireFreshLogin } from "../frische-anmeldung.ts";
 import { archivJahre } from "../modules/archiv/index.ts";
 import { einladungSchema, ladeEin, postBereit } from "../modules/konto/index.ts";
 import {
   aendereRechte,
-  allowPasswordLogin,
   changesSinceLastVisit,
-  createPasswordLink,
   EINLADUNG_GUELTIG_STUNDEN,
-  listAccounts,
   listInvitations,
   listSsoAccounts,
   lockAccount,
-  openPasswordLinks,
   PASSWORT_LINK_GUELTIG_STUNDEN,
+  passwortAnmeldungErlauben,
+  passwortLinkErzeugen,
+  passwortLinkZurueckziehen,
   rechteInputSchema,
   rechteUebersicht,
   removeAccount,
   requireFreshForOwner,
   revokeInvitation,
-  revokePasswordLink,
   unlockAccount,
+  zugaengeMitLinks,
 } from "../modules/zugang/index.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
 import { ssoOnly } from "../sso-policy.ts";
@@ -39,13 +41,12 @@ export const getZugaenge = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     if (ssoOnly()) return { mode: "sso" as const, ssoAccounts: await listSsoAccounts(env().OIDC_ISSUER!), rechte: await rechteUebersicht() };
-    const [accounts, invitations, passwordLinks, rechte, post, passwortOnline] = await Promise.all([
-      listAccounts(),
+    const [{ accounts, passwordLinks }, invitations, rechte, post, passwortOnline] = await Promise.all([
+      zugaengeMitLinks(),
       listInvitations(),
-      openPasswordLinks(),
       rechteUebersicht(),
       postBereit(),
-      prueftOnline(),
+      inZentrale(prueftOnline),
     ]);
     return {
       mode: "lokal" as const,
@@ -88,15 +89,15 @@ export const createPasswordLinkFn = createServerFn({ method: "POST" })
   .validator(userIdSchema)
   .handler(async ({ data, context }) => {
     requireFreshLogin(context.user.signedInAt, "Links für ein neues Passwort erzeugst du");
-    const { token, expiresAt } = await createPasswordLink(context.user.id, data);
-    return { url: `${baseUrl()}/passwort-neu/${token}`, expiresAt };
+    const { token, expiresAt } = await passwortLinkErzeugen(context.user.id, data);
+    return { url: `${inZentrale(baseUrl)}/passwort-neu/${token}`, expiresAt };
   });
 
 export const revokePasswordLinkFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(userIdSchema)
   .handler(async ({ data, context }) => {
-    await revokePasswordLink(context.user.id, data);
+    await passwortLinkZurueckziehen(context.user.id, data);
     return { ok: true };
   });
 
@@ -107,9 +108,10 @@ export const changeAccountFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(accountAction)
   .handler(async ({ data, context }) => {
-    const run = { sperren: lockAccount, entsperren: unlockAccount, entfernen: removeAccount, passwortErlauben: allowPasswordLogin }[data.action];
+    const run = { sperren: lockAccount, entsperren: unlockAccount, entfernen: removeAccount, passwortErlauben: passwortAnmeldungErlauben }[data.action];
     await requireFreshForOwner(context.user.signedInAt, data.userId);
     await run(context.user.id, data.userId);
+    await zugangAbgleichen(context.user.id, data.userId);
     return { ok: true };
   });
 
@@ -118,7 +120,8 @@ export const setPasswortOnlineFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.boolean())
   .handler(async ({ data, context }) => {
-    await setzeOnlinePruefung(context.user.id, data);
+    await verlangeInstallation(context.user.id);
+    await inZentrale(() => setzeOnlinePruefung(context.user.id, data));
     return { ok: true };
   });
 
@@ -126,7 +129,11 @@ export const setPasswortOnlineFn = createServerFn({ method: "POST" })
 export const changeRightsFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(rechteInputSchema)
-  .handler(({ data, context }) => aendereRechte(context.user, data));
+  .handler(async ({ data, context }) => {
+    const ergebnis = await aendereRechte(context.user, data);
+    if (ergebnis.geaendert) await linksZurueckziehen(context.user.id, data.userId);
+    return ergebnis;
+  });
 
 /**
  * Öffentlich für die Seite /einladung/<token>: ob der Link noch gilt, ohne etwas zu verändern. Im SSO-Modus gibt es
@@ -136,7 +143,8 @@ export const checkInvitation = createServerFn({ method: "GET" })
   .validator(z.string().max(200))
   .handler(async ({ data }) => {
     if (ssoOnly()) return { valid: false as const, unavailable: true as const };
-    const invitation = await openInvitation(data);
+    const firma = mehrereFirmen() ? await firmaDerEinladung(data) : null;
+    const invitation = firma ? await inFirma(firma, () => openInvitation(data)) : mehrereFirmen() ? null : await openInvitation(data);
     return invitation
       ? {
           valid: true as const,
@@ -144,6 +152,8 @@ export const checkInvitation = createServerFn({ method: "GET" })
           label: invitation.label,
           expiresAt: invitation.expiresAt,
           bearbeitet: invitation.bearbeitet,
+          // Mehrere Firmen: Wer schon einen Zugang hat, nimmt die Einladung mit ihm an
+          firma: firma?.name ?? null,
         }
       : { valid: false as const, unavailable: false as const };
   });
@@ -156,9 +166,11 @@ export const checkPasswordLink = createServerFn({ method: "GET" })
   .validator(z.string().max(200))
   .handler(async ({ data }) => {
     if (ssoOnly()) return { valid: false as const, unavailable: true as const };
-    const perMail = await offenerKontoLink(data);
-    const link = (await openPasswordLink(data)) ?? (perMail?.art === "passwort" ? { email: perMail.anmeldeadresse, expiresAt: perMail.expiresAt } : null);
-    return link ? { valid: true as const, email: link.email, expiresAt: link.expiresAt } : { valid: false as const, unavailable: false as const };
+    const [perMail, vonInhaber] = await inZentrale(() => Promise.all([offenerKontoLink(data), openPasswordLink(data)]));
+    const link = vonInhaber ?? (perMail?.art === "passwort" ? { email: perMail.anmeldeadresse, expiresAt: perMail.expiresAt } : null);
+    return link
+      ? { valid: true as const, email: link.email, expiresAt: link.expiresAt, eigener: vonInhaber?.eigener ?? false }
+      : { valid: false as const, unavailable: false as const };
   });
 
 /** Startseite der Steuerberatung: was sich seit dem letzten Besuch geändert hat, und die Jahre für die Exporte; eine Auswahl für alle, deshalb die des Jahresarchivs */

@@ -15,6 +15,7 @@ import { Field } from "../components/Field.tsx";
 import { emailFehler, useSubmitCheck } from "../lib/use-submit-check.ts";
 import { modeForRedirect } from "../lib/theme.ts";
 import { weiterNachAnmeldung } from "../lib/weiter.ts";
+import { ALLE_FIRMEN } from "../openbuch/firmen/pfad.ts";
 import { PasswortEingabe } from "../openbuch/zugang/PasswortEingabe.tsx";
 
 export const Route = createFileRoute("/login")({
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/login")({
     // Ein abgewiesener Popup-Callback muss seinen Grund auch dann melden, wenn noch eine andere gültige Sitzung besteht.
     // Ein übergebener Modus geht mit, die Startseite übernimmt ihn (#3394)
     if (state.user && !new URLSearchParams(location.searchStr).has("sso")) throw redirect({ href: `/${modeForRedirect(location.searchStr)}` });
+    if (state.ohneFirma) throw redirect({ href: weiterNachAnmeldung(location.searchStr) ?? ALLE_FIRMEN, reloadDocument: true });
     // Nach „Nur mit Passkey anmelden“ (#2280) führt NurPasskey hierher; schon beim Server, damit nichts nachrückt
     const suche = new URLSearchParams(location.searchStr);
     return {

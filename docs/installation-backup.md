@@ -44,6 +44,8 @@ Jeder Lauf sichert einen geprüften Dump der Datenbank und die Belegdateien vers
 - **Aufbewahrung:** Es bleiben 14 tägliche, 24 monatliche und 11 jährliche Stände; die Jahresstände decken die längste Aufbewahrungsfrist ab, 10 Jahre für Bücher und Aufzeichnungen (§ 147 Abs. 3 AO).
 - **Nicht dabei** sind die Volumes `caddy`, `eric` und `eric-log` und die Schlüssel.
 
+Mit [mehreren Firmen](mehrere-firmen.md#für-den-betrieb) enthält jeder Stand die Datenbanken und Belege aller Firmen, auch der archivierten.
+
 Ergebnis und Ziel stehen unter **Einstellungen › Prüfung und Betrieb** und in der [Verfahrensdokumentation](verfahrensdokumentation.md). Schlug der letzte Lauf fehl oder lief seit zwei Tagen keiner durch, warnt die Übersicht, und `docker compose ps` zeigt den Dienst `backup` als `unhealthy`.
 
 > [!IMPORTANT]

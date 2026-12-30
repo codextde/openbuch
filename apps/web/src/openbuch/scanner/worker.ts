@@ -1,3 +1,4 @@
+import { pfadAus } from "../firmen/pfad-aus.ts";
 import { reiheAufDemGeraet } from "./ablage.ts";
 import { leereReihe, SYNC } from "./senden.ts";
 
@@ -38,8 +39,11 @@ function seiteOhneNetz(): Response {
 
 const zuSpaet = () => new Promise<never>((_ok, fehler) => setTimeout(() => fehler(new Error("Der Server braucht zu lange.")), GEDULD_MS));
 
+/** Adresse einer Seite ohne den Anfang der Firma */
+const ohneFirma = ({ pathname }: URL): string => pathname.slice(pfadAus(pathname).length);
+
 async function seitenaufruf(request: Request): Promise<Response> {
-  const scanner = new URL(request.url).pathname === SEITE;
+  const scanner = ohneFirma(new URL(request.url)) === SEITE;
   try {
     const antwort = await (scanner ? Promise.race([fetch(request), zuSpaet()]) : fetch(request));
     // Der Proxy läuft, die App dahinter nicht: Scannen geht trotzdem
@@ -73,7 +77,7 @@ export function scannerBedienen(worker: ServiceWorkerGlobalScope): void {
     const url = new URL(request.url);
     if (request.method !== "GET" || url.origin !== worker.location.origin) return;
     if (dateien.includes(url.pathname)) event.respondWith(caches.match(url.pathname, { cacheName: vorrat }).then((da) => da ?? fetch(request)));
-    else if (request.mode === "navigate" && !url.pathname.startsWith("/api/")) event.respondWith(seitenaufruf(request));
+    else if (request.mode === "navigate" && !ohneFirma(url).startsWith("/api/")) event.respondWith(seitenaufruf(request));
   });
 
   // Background Sync (bisher Chromium): Ein Fehler hier heißt für den Browser, es später noch einmal zu versuchen

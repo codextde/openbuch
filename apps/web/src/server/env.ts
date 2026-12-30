@@ -248,7 +248,6 @@ export const envSchema = z
       description: "Schlüssel des Testmodus von Stripe annehmen, nur für Entwicklungsumgebungen. Nie in einer Instanz mit echten Büchern setzen.",
     }),
     AMAZON_SP_API_URL: testAdresse,
-    MAILPOSTFACH_URL: testAdresse,
     AMAZON_LWA_TOKEN_URL: testAdresse,
     HABEN_FIRMEN: z.string().optional().meta({
       ebene: "instanz",
@@ -370,7 +369,8 @@ export type Env = z.infer<typeof envSchema>;
 
 let cached: Env | undefined;
 
-export function env(): Env {
+export { env } from "./firmen/umgebung.ts";
+export function gesamteUmgebung(): Env {
   // Wie unten: Anbieterwerte von OIDC gelten nur mit OIDC_ONLY=true, auch ihre Dateien
   if (!cached) secretsAusDateien({ namen: SECRET_DATEI_VARIABLEN.filter((name) => process.env.OIDC_ONLY === "true" || !name.startsWith("OIDC_")) });
   // Leere Zeilen aus haben.env (z. B. „ELSTER_HERSTELLER_ID=“) gelten als nicht gesetzt
@@ -389,7 +389,7 @@ export function env(): Env {
  * Browser (Anmeldeseite): Deshalb nur diese vier Werte, nie das Objekt aus `env()`.
  */
 export function betreiberAngaben(): Betreiber | null {
-  const e = env();
+  const e = gesamteUmgebung();
   const angaben: Betreiber = {
     name: e.HABEN_BETREIBER_NAME ?? null,
     supportUrl: e.HABEN_BETREIBER_SUPPORT_URL ?? null,

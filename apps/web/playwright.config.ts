@@ -102,7 +102,8 @@ function webServer(durchlauf?: Durchlauf) {
     stdout: "pipe" as const,
     env: {
       ...(process.env as Record<string, string>),
-      DATABASE_URL: appDatabaseUrlFuer(durchlauf),
+      // „mehrere-firmen“ legt im Betrieb Datenbanken an, das darf nur die Anmeldung des Betreibers
+      DATABASE_URL: durchlauf === "mehrere-firmen" ? databaseUrlFuer(durchlauf) : appDatabaseUrlFuer(durchlauf),
       MIGRATION_DATABASE_URL: process.env.E2E_APP_DATABASE_URL ? databaseUrlFuer(durchlauf) : "",
       PORT: String(serverPort),
       BETTER_AUTH_URL: serverURL,

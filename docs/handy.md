@@ -15,7 +15,7 @@ Belege fotografierst du mit dem [Scanner](belege-scannen.md), auch ohne Netz. Mi
 
 Mit **App-Sperre** fragt OpenBuch auf diesem Gerät nach zehn Minuten ohne Benutzung nach deinem [Passkey](einrichtung-konto.md#anmelden-und-passkeys-verwalten), also nach Gesicht, Finger oder Code des Geräts. Was du gerade eingegeben hast, bleibt stehen. Ohne Passkey meldest du dich neu an.
 
-Die Sperre gilt auch auf dem Server: Seiten, Daten und Dateien gibt er diesem Browser erst nach dem Entsperren wieder. Im [SSO-Modus](installation-sso.md) entscheidet der Anmeldedienst, dort fehlt der Schalter.
+Die Sperre gilt auch auf dem Server: Seiten, Daten und Dateien gibt er diesem Browser erst nach dem Entsperren wieder. Mit [mehreren Firmen](mehrere-firmen.md) gilt sie für alle. Im [SSO-Modus](installation-sso.md) entscheidet der Anmeldedienst, dort fehlt der Schalter.
 
 [Mitteilungen](benachrichtigungen.md#als-mitteilung-auf-dem-gerät) kommen auch auf ein gesperrtes Gerät. Was davon auf dem Sperrbildschirm steht, stellst du am Handy selbst ein.
 

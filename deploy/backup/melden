@@ -29,19 +29,36 @@ if [ "$art" = backup ] && [ "$(feld .lastRun.ok)" = true ] && [ -d "$stand" ] \
   fi
 fi
 
-if [ "$(psql -X -At -c "SELECT to_regclass('public.backup_status') IS NOT NULL" 2> /dev/null)" != t ]; then
-  echo "Tabelle backup_status fehlt (App älter als dieses Image); Ergebnis nicht in der App eingetragen." >&2
-  exit 0
-fi
-columns="kind, ok, snapshot, bytes, message" values=":'kind', :'ok'::boolean, nullif(:'snapshot', ''), nullif(:'bytes', '')::bigint, :'message'"
-# Spalte target gibt es ab der Verfahrensdokumentation (#860)
-if [ "$(psql -X -At -c "SELECT EXISTS (SELECT 1 FROM information_schema.columns
-  WHERE table_schema = 'public' AND table_name = 'backup_status' AND column_name = 'target')" 2> /dev/null)" = t ]; then
-  columns="$columns, target"
-  values="$values, nullif(:'target', '')"
-fi
-psql -X -q -v ON_ERROR_STOP=1 -v kind="$art" -v ok="$(jq -r "$lauf.ok == true" "$datei")" -v snapshot="$(feld "$lauf.snapshot")" \
-  -v bytes="$(feld "$lauf.sizeBytes")" -v message="$(feld "$lauf.message")" -v target="$(feld .target)" > /dev/null <<SQL \
-  || { echo "Ergebnis konnte nicht in backup_status eingetragen werden." >&2; exit 1; }
+# eintragen <datenbank> <ziel> <meldung>
+eintragen() {
+  local columns values
+  if [ "$(psql -X -At -d "$1" -c "SELECT to_regclass('public.backup_status') IS NOT NULL" 2> /dev/null)" != t ]; then
+    echo "Tabelle backup_status fehlt (App älter als dieses Image); Ergebnis nicht in der App eingetragen." >&2
+    return 0
+  fi
+  columns="kind, ok, snapshot, bytes, message" values=":'kind', :'ok'::boolean, nullif(:'snapshot', ''), nullif(:'bytes', '')::bigint, :'message'"
+  # Spalte target gibt es ab der Verfahrensdokumentation (#860)
+  if [ "$(psql -X -At -d "$1" -c "SELECT EXISTS (SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'backup_status' AND column_name = 'target')" 2> /dev/null)" = t ]; then
+    columns="$columns, target"
+    values="$values, nullif(:'target', '')"
+  fi
+  psql -X -q -d "$1" -v ON_ERROR_STOP=1 -v kind="$art" -v ok="$ok" -v snapshot="$(feld "$lauf.snapshot")" \
+    -v bytes="$(feld "$lauf.sizeBytes")" -v message="$3" -v target="$2" > /dev/null <<SQL \
+    || { echo "Ergebnis konnte nicht in backup_status von $1 eingetragen werden." >&2; return 1; }
 INSERT INTO backup_status ($columns) VALUES ($values);
 SQL
+}
+
+ok="$(jq -r "$lauf.ok == true" "$datei")"
+fehler=0
+eintragen "$PGDATABASE" "$(feld .target)" "$(feld "$lauf.message")" || fehler=1
+# Mehrere Firmen (docs/mehrere-firmen.md): Der Lauf gilt für alle, jede sieht ihn in ihrer eigenen Datenbank. Ziel und Meldung nennen
+# womöglich Server und andere Firmen, sie stehen nur bei der ersten.
+if [ "$ok" = true ]; then kurz="Mit den übrigen Firmen dieser Installation gesichert."; else kurz="Fehlgeschlagen. Den Grund sieht, wer diese Installation betreibt."; fi
+firmen="$(psql -X -At -d postgres -v db="$PGDATABASE" <<< "SELECT datname FROM pg_database
+  WHERE starts_with(datname, :'db' || '_') AND substr(datname, length(:'db') + 2) ~ '^firma_[0-9]+\$' ORDER BY datname")" || fehler=1
+for name in $firmen; do
+  eintragen "$name" "" "$kurz" || fehler=1
+done
+exit "$fehler"

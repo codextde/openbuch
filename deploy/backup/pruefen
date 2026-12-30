@@ -9,9 +9,13 @@
 #     Snapshot und müssen ihre Prüfsumme haben.
 #  3. Die Wegwerf-Datenbank wird gelöscht; die letzte Zeile auf stdout ist die Zusammenfassung im Status.
 #
+# Mehrere Firmen: Danach läuft dieselbe Prüfung für jede Datenbank unter firmen/ (ablegen), mit BACKUP_FIRMA=<Datenbank>.
+#
 # Platzbedarf: kurzzeitig eine zweite Kopie der Datenbank auf dem Datenbankserver und der gepackte Dump hier.
 set -euo pipefail
-dump="$1/haben.sql.gz"
+firma="${BACKUP_FIRMA:-}"
+stand="$1${firma:+/firmen/$firma}"
+dump="$stand/haben.sql.gz"
 snapshot="$BACKUP_SNAPSHOT"
 samples="${RESTORE_CHECK_FILES:-20}"
 live="$PGDATABASE"
@@ -21,10 +25,16 @@ check_db="${PGDATABASE}_restore_check_$(date +%Y%m%d%H%M%S)_$RANDOM"
 export PGOPTIONS="-c client_min_messages=warning"
 trap 'dropdb --if-exists "$check_db" 2> /dev/null || echo "Wegwerf-Datenbank $check_db ließ sich nicht löschen." >&2' EXIT
 fail() {
-  echo "$*" >&2
+  echo "${firma:+Datenbank $firma: }$*" >&2
   exit 1
 }
 q() { psql -X -At -v ON_ERROR_STOP=1 "$@"; }
+# Belege einer weiteren Firma liegen unter der Nummer aus ihrem Datenbanknamen
+belegwurzel=/belege
+if [ -n "$firma" ]; then
+  [[ "$firma" =~ ^[A-Za-z0-9_-]+_(zentrale|firma_([0-9]+))$ ]] || fail "Unbekannter Name im Snapshot."
+  belegwurzel="/belege/firmen/${BASH_REMATCH[2]:-zentrale}"
+fi
 [[ "$samples" =~ ^[0-9]{1,4}$ ]] || fail "RESTORE_CHECK_FILES muss eine Zahl bis 9999 sein, ist aber: $samples"
 # Verschlüsselte Belegdateien (STORAGE_ENCRYPTION_KEY): pruefsumme_im_snapshot
 # shellcheck source=belegschluessel
@@ -60,11 +70,11 @@ if [ "$(q -d "$check_db" -c "SELECT to_regprocedure('haben_integrity_problems(in
   live_hash="$(hash_im_protokoll "$seq")"
   [ -n "$live_hash" ] || fail "Eintrag Nr. $seq aus dem Backup fehlt in der laufenden Datenbank."
   [ "$live_hash" = "$hash" ] || fail "Eintrag Nr. $seq hat im Backup einen anderen Hash als in der laufenden Datenbank."
-  vergleiche_aeltere_staende "$1"
+  vergleiche_aeltere_staende "$stand"
   summary="$summary, Kette bis Nr. $seq geprüft und gleich der laufenden Datenbank$staende_text"
 else
   # Prüfwerte gibt es erst seit nach der Kette: Hat ein älterer Stand einen, wurde die Prüfung aus dem Dump entfernt
-  vergleiche_aeltere_staende "$1"
+  vergleiche_aeltere_staende "$stand"
   [ "$verglichen" = 0 ] || fail "Dem Dump fehlt die Prüfung der Hash-Kette, ältere Stände haben einen Prüfwert."
 fi
 
@@ -98,6 +108,17 @@ if [ "$samples" != 0 ] && [ "${#sources[@]}" -gt 0 ]; then
   done <<< "$(q -d "$check_db" -c "SELECT sha256 FROM (${union% UNION }) f ORDER BY random() LIMIT $samples")"
   [ "$checked" = 1 ] && word=Datei || word=Dateien
   summary="$summary, $checked $word"
+fi
+
+if [ -z "$firma" ]; then
+  weitere=0
+  for ordner in "$1"/firmen/*/; do
+    [ -d "$ordner" ] || continue
+    name="$(basename "$ordner")"
+    BACKUP_FIRMA="$name" PGDATABASE="$name" "${BASH_SOURCE[0]}" "$1" > /dev/null || exit 1
+    weitere=$((weitere + 1))
+  done
+  [ "$weitere" = 0 ] || summary="$summary; $weitere weitere Datenbanken ebenso"
 fi
 
 echo "$summary"

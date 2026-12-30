@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { readBodyLimited } from "../../../server/body-limit.ts";
+import { aktuelleFirma } from "../../../server/firmen/kontext.ts";
 import { DocumentError, MAX_DOCUMENT_SIZE, uploadDocument } from "../../../server/modules/belege/index.ts";
 import { schreibsperre } from "../../../server/nur-lesen.ts";
 import { hatRecht } from "../../../server/rechte/konto.ts";
@@ -13,6 +14,7 @@ const text = (nachricht: string, status: number) => new Response(nachricht, { st
 const angabenSchema = z.object({
   id: z.uuid(),
   konto: z.string().min(1).max(100),
+  firma: z.coerce.number().int().positive(),
   name: z.string().trim().min(1).max(200),
   sha256: z
     .string()
@@ -45,12 +47,15 @@ export const Route = createFileRoute("/api/belege/scan")({
         const angaben = angabenSchema.safeParse({
           id: request.headers.get("x-scan-id"),
           konto: request.headers.get("x-scan-konto"),
+          firma: request.headers.get("x-scan-firma"),
           name: dekodiert(request.headers.get("x-scan-name")),
           sha256: request.headers.get("x-scan-sha256"),
         });
         if (!angaben.success) return text("Angaben zum Scan fehlen.", 400);
-        const { id, konto, name, sha256 } = angaben.data;
-        if (konto !== user.id) return text("Diesen Scan hat ein anderer Zugang aufgenommen. Melde dich mit ihm an.", 409);
+        const { id, konto, firma, name, sha256 } = angaben.data;
+        // Der Beleg bleibt auf dem Gerät, bis sich dieser Zugang wieder anmeldet
+        if (konto !== user.id) return text("Diesen Scan hat ein anderer Zugang aufgenommen. Melde dich mit ihm an.", 401);
+        if (firma !== aktuelleFirma().nr) return text("Dieser Scan gehört zu einer anderen Firma. Sichere das PDF und lade es dort hoch.", 409);
         const sperre = schreibsperre();
         if (sperre) return sperre;
         const bytes = await readBodyLimited(request, MAX_DOCUMENT_SIZE);

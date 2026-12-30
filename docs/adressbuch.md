@@ -22,6 +22,8 @@ Im Handy steht es neben den eigenen Kontakten: Ruft ein Kunde oder Lieferant an,
     - Android: eine App für CardDAV wie DAVx⁵, Anmeldung mit URL und Benutzername, URL `https://haben.example.de`.
     - Thunderbird: neues CardDAV-Adressbuch mit der Adresse `https://haben.example.de/api/carddav/`.
 
+Mit [mehreren Firmen](mehrere-firmen.md) hat jede ihr eigenes Adressbuch. In allen drei Fällen nimmst du dann die Adresse mit dem Kürzel der Firma, etwa `haben.example.de/f/werkstatt/api/carddav/`; sie steht nach dem Anlegen beim Token.
+
 ## Was in den Karten steht
 
 Im Adressbuch entsteht:

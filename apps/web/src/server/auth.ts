@@ -18,6 +18,8 @@ import { passwordLinkRequest } from "./passwort-link.ts";
 import { passwortProblem } from "./passwort-pruefung.ts";
 import { schema } from "./db/index.ts";
 import { env } from "./env.ts";
+import { inZentrale, mehrereFirmen } from "./firmen/kontext.ts";
+import { einladungEinloesen, firmaDerEinladung } from "./firmen/zugang.ts";
 import { freshLogin } from "./frische-anmeldung.ts";
 import { oidcProvider } from "./oidc.ts";
 import { ohneEndSchraegstriche } from "./pfad.ts";
@@ -37,6 +39,8 @@ const forbidden = (message: string) => new APIError("FORBIDDEN", { message });
 
 /** Standardmodus: das erste Konto ist der Inhaber, jedes weitere kommt nur mit einer Einladung und mit deren Rolle */
 async function localUserRole(user: { email: string }, invitation: string | null | undefined) {
+  // Mit mehreren Firmen gilt die Rolle der Einladung nur dort; eingelöst wird sie, sobald es das Konto gibt
+  if (invitation && mehrereFirmen()) return "mitarbeiter" as const;
   if (invitation) {
     const claimed = await claimInvitation(invitation, user.email);
     if (!claimed) throw forbidden("Die Einladung ist ungültig, abgelaufen oder schon eingelöst.");
@@ -129,7 +133,8 @@ async function checkNewPassword(ctx: GenericEndpointContext, password: unknown) 
 async function checkSignUp(ctx: GenericEndpointContext) {
   const invitation = ctx.headers?.get(INVITATION_HEADER);
   if (invitation) {
-    if (!(await openInvitation(invitation))) throw forbidden("Die Einladung ist ungültig, abgelaufen oder schon eingelöst.");
+    const gilt = mehrereFirmen() ? await firmaDerEinladung(invitation) : await openInvitation(invitation);
+    if (!gilt) throw forbidden("Die Einladung ist ungültig, abgelaufen oder schon eingelöst.");
   } else if (!checkSetupCode(ctx.headers?.get("x-haben-setup-code"))) {
     throw forbidden("Der Einrichtungscode stimmt nicht.");
   }
@@ -213,6 +218,7 @@ function authHooks(sso: boolean): Pick<BetterAuthOptions, "hooks" | "databaseHoo
           after: async (user, ctx) => {
             const invitation = !sso && ctx?.headers?.get(INVITATION_HEADER);
             if (!invitation) return;
+            if (mehrereFirmen()) return void (await einladungEinloesen(invitation, user));
             await linkInvitation(invitation, user.id);
             await uebernehmeEinladungsrechte(invitation, user.id);
           },
@@ -277,7 +283,9 @@ async function handleAuthRequest(request: Request): Promise<Response> {
 }
 
 /** Keine SQL-Parameter, Codes oder Providerdetails aus unerwarteten Fehlern nach außen oder ins Log geben. */
-export async function handleAuth(original: Request): Promise<Response> {
+export const handleAuth = (original: Request): Promise<Response> => inZentrale(() => beantworteAuth(original));
+
+async function beantworteAuth(original: Request): Promise<Response> {
   try {
     const request = await limitAuthBody(mitClientIp(original));
     if (!request) return new Response("Anfrage zu groß", { status: 413 });

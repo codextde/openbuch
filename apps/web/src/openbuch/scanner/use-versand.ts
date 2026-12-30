@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { beiAenderung, type Reihe, reiheAufDemGeraet, reiheImFenster, type Wartender } from "./ablage.ts";
+import { type Besitzer, ohneNetz, type ScanFirma } from "./einstellung.ts";
 import { type Bilanz, leereReihe, SYNC } from "./senden.ts";
 
 /** Was in diesem Fenster schon angekommen ist, für die Liste nach dem Scannen */
@@ -15,12 +16,32 @@ async function syncAnmelden() {
   await worker?.sync?.register(SYNC);
 }
 
+/** Was an diesem Gerät noch wartet und nicht hierher gehört */
+interface Andere {
+  /** Scans anderer Zugänge, gleich in welcher Firma */
+  zugaenge: number;
+  /** Eigene Scans, die in andere Firmen gehören */
+  firmen: { firma: ScanFirma; scans: number }[];
+}
+
+function zaehleAndere(auf: Wartender[], konto: string, nr: number): Andere {
+  const eigene = auf.filter((w) => w.konto === konto && w.firma.nr !== nr);
+  const nummern = [...new Set(eigene.map((w) => w.firma.nr))];
+  return {
+    zugaenge: auf.filter((w) => w.konto !== konto).length,
+    firmen: nummern.map((nummer) => {
+      const scans = eigene.filter((w) => w.firma.nr === nummer);
+      return { firma: scans.at(-1)!.firma, scans: scans.length };
+    }),
+  };
+}
+
 /** Schickt fertige Belege von selbst: sofort, wenn das Netz zurück ist, beim Zurückkehren in die App und alle 20 Sekunden */
-export function useVersand(konto: string, geraet: boolean) {
+export function useVersand({ konto, firma: { nr } }: Besitzer, geraet: boolean) {
   const fenster = useRef<Reihe>(null);
   fenster.current ??= reiheImFenster();
   const [wartend, setWartend] = useState<Wartender[]>([]);
-  const [fremde, setFremde] = useState(0);
+  const [andere, setAndere] = useState<Andere>({ zugaenge: 0, firmen: [] });
   const [angekommen, setAngekommen] = useState<Angekommen[]>([]);
   const [halt, setHalt] = useState<Bilanz["halt"]>();
   const [sendet, setSendet] = useState(false);
@@ -28,10 +49,11 @@ export function useVersand(konto: string, geraet: boolean) {
   const nochmal = useRef(false);
 
   const lade = useCallback(async () => {
-    const auf = geraet ? await reiheAufDemGeraet.wartende().catch(() => []) : [];
-    setFremde(auf.filter((w) => w.konto !== konto).length);
-    setWartend([...auf.filter((w) => w.konto === konto), ...(await fenster.current!.wartende())]);
-  }, [geraet, konto]);
+    // Auch wo „Ohne Netz scannen“ aus ist: Hier kann etwas für eine andere Firma warten
+    const auf = ohneNetz().length > 0 ? await reiheAufDemGeraet.wartende().catch(() => []) : [];
+    setAndere(zaehleAndere(auf, konto, nr));
+    setWartend([...auf.filter((w) => w.konto === konto && w.firma.nr === nr), ...(await fenster.current!.wartende())]);
+  }, [konto, nr]);
 
   const versende = useCallback(
     async (auchAbgelehnte = false) => {
@@ -47,7 +69,7 @@ export function useVersand(konto: string, geraet: boolean) {
           const gehalten: Bilanz["halt"][] = [];
           for (const reihe of geraet ? [reiheAufDemGeraet, fenster.current!] : [fenster.current!]) {
             const vorher = await reihe.wartende();
-            const bilanz = await leereReihe(reihe, { konto, auchAbgelehnte });
+            const bilanz = await leereReihe(reihe, { konto, firma: nr, auchAbgelehnte });
             gehalten.push(bilanz.halt);
             const neu = bilanz.angekommen.flatMap(({ scan, beleg }) => vorher.filter((w) => w.id === scan).map((w) => ({ ...w, beleg })));
             if (neu.length > 0) setAngekommen((alt) => [...alt, ...neu]);
@@ -62,7 +84,7 @@ export function useVersand(konto: string, geraet: boolean) {
         setSendet(false);
       }
     },
-    [geraet, konto, lade],
+    [geraet, konto, nr, lade],
   );
 
   useEffect(() => {
@@ -110,7 +132,7 @@ export function useVersand(konto: string, geraet: boolean) {
   const reiheVon = async (id: string) => ((await fenster.current!.datei(id)) ? fenster.current! : reiheAufDemGeraet);
   return {
     wartend,
-    fremde,
+    andere,
     angekommen,
     halt,
     sendet,

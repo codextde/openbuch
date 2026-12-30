@@ -1,4 +1,5 @@
 import { env } from "../../env.ts";
+import { firmenPfad } from "../../firmen/kontext.ts";
 import { APP_RECHTE } from "./oauth-apps.ts";
 import { AUTH_METHODS } from "./oauth-clients.ts";
 import type { TokenScope } from "./rechte.ts";
@@ -19,9 +20,15 @@ export const OAUTH_EXTRA_SCOPES = [
 export type OAuthExtraScope = (typeof OAUTH_EXTRA_SCOPES)[number];
 export const SCOPES_SUPPORTED: readonly TokenScope[] = [OAUTH_SCOPE, ...OAUTH_EXTRA_SCOPES];
 
-export const baseUrl = () => new URL(env().BETTER_AUTH_URL).origin;
+const origin = () => new URL(env().BETTER_AUTH_URL).origin;
+/**
+ * Mit mehreren Firmen hat jede ihre eigene Adresse, also auch ihren eigenen Aussteller und ihre eigene Ressource. Es zählt die Adresse der
+ * Anfrage: Die erste Firma antwortet mit und ohne Anfang, und ein Client lehnt eine Ressource ab, die anders heißt als die gerufene.
+ */
+export const baseUrl = () => origin() + firmenPfad();
 export const mcpResourceUrl = () => `${baseUrl()}/api/mcp`;
-export const protectedResourceMetadataUrl = (pfad = "") => `${baseUrl()}/.well-known/oauth-protected-resource${pfad}`;
+/** RFC 9728, 3.1: Der Pfad der Ressource steht hinter dem festen Teil */
+export const protectedResourceMetadataUrl = (pfad = "") => `${origin()}/.well-known/oauth-protected-resource${firmenPfad()}${pfad}`;
 
 /** RFC 9728: wer /api/mcp oder /api/v1 schützt und welche Rechte es dort gibt */
 export function protectedResourceMetadata(pfad: "api/mcp" | "api/v1" = "api/mcp") {

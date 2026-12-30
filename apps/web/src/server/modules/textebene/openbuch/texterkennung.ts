@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm
 import { isReadOnly, withActor } from "../../../db/actor.ts";
 import { db, schema } from "../../../db/index.ts";
 import { erkannteSeiten, texterkennung as t } from "../../../db/openbuch/texterkennung.ts";
+import { jeFirma } from "../../../firmen/kontext.ts";
 import { mitPdf } from "../../../pdf-leser.ts";
 import { seitenSchlange } from "../../../seiten-schlange.ts";
 import { loadFile } from "../../../storage.ts";
@@ -60,8 +61,8 @@ interface Datei {
 }
 
 /*
- * Nitro-Plugins und SSR-Bundle laden getrennte Modulkopien; gelesen wird trotzdem nur eine Datei zur Zeit. `vorne`: Belege,
- * die gerade jemand ansieht
+ * Nitro-Plugins und SSR-Bundle laden getrennte Modulkopien; je Firma wird trotzdem nur eine Datei zur Zeit gelesen. `vorne`:
+ * Belege, die gerade jemand ansieht
  */
 interface Prozess {
   laeuft: Promise<TexterkennungLauf> | null;
@@ -71,7 +72,7 @@ interface Prozess {
 }
 const PROZESS = Symbol.for("openbuch.texterkennung");
 const prozessweit = globalThis as { [PROZESS]?: Prozess };
-prozessweit[PROZESS] ??= { laeuft: null, nochmal: false, vorne: new Set(), pauseBis: 0 };
+prozessweit[PROZESS] ??= jeFirma(() => ({ laeuft: null, nochmal: false, vorne: new Set(), pauseBis: 0 }));
 const prozess = prozessweit[PROZESS];
 
 async function naechste(ausser: readonly string[]): Promise<Datei | undefined> {

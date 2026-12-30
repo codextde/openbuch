@@ -5,21 +5,22 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { useAction } from "../../lib/use-action.ts";
 import { schalteAppSperre } from "../../server/functions/eigenes-konto.ts";
 import { useIntern, useRecht } from "../rechte/use-recht.tsx";
-import { kannAufbewahren, ohneNetz, schalteOhneNetz } from "../scanner/einstellung.ts";
+import { type Besitzer, istAn, kannAufbewahren } from "../scanner/einstellung.ts";
 import { OhneNetzSchalter } from "../scanner/OhneNetz.tsx";
 import { abonniereLinkshand, istLinkshand, setzeLinkshand } from "./linkshand.ts";
 import { SPERRE_MINUTEN } from "./sperre.ts";
 import { Wahl } from "./Wahl.tsx";
 
 /** Was nur für dieses Gerät gilt: App-Sperre, Scannen ohne Netz, Plus-Knopf links */
-export function GeraetKarte({ konto, sperre }: { konto: string; sperre: boolean | null }) {
+export function GeraetKarte({ wer, sperre }: { wer: Besitzer; sperre: boolean | null }) {
   const router = useRouter();
   const schalteSperre = useServerFn(schalteAppSperre);
   const { busy, notice, run } = useAction();
   const [erfasst, intern] = [useRecht("belege"), useIntern()];
   const links = useSyncExternalStore(abonniereLinkshand, istLinkshand, () => false);
   const [scannt, setScannt] = useState({ an: false, moeglich: true });
-  useEffect(() => setScannt({ an: ohneNetz()?.konto === konto, moeglich: kannAufbewahren() }), [konto]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Jede Seite bringt ein neues Objekt für denselben Zugang mit
+  useEffect(() => setScannt({ an: istAn(wer), moeglich: kannAufbewahren() }), [wer.konto, wer.firma.nr]);
   return (
     <section className="card" aria-labelledby="geraet-heading">
       <h2 id="geraet-heading">Nur dieses Gerät</h2>
@@ -45,8 +46,8 @@ export function GeraetKarte({ konto, sperre }: { konto: string; sperre: boolean 
           an={scannt.an}
           moeglich={scannt.moeglich}
           onAendern={async (an) => {
-            if (await run(() => schalteOhneNetz(an ? konto : null), an ? "Scans warten hier, bis wieder Netz da ist." : undefined))
-              setScannt((stand) => ({ ...stand, an }));
+            const umschalten = async () => (await import("../scanner/umschalten.ts")).schalteGeraet(wer, an);
+            if (await run(umschalten, an ? "Scans warten hier, bis wieder Netz da ist." : undefined)) setScannt((stand) => ({ ...stand, an }));
           }}
         />
       )}

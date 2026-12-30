@@ -1,6 +1,7 @@
 import { addMonthsAnchored, evatrFrisch, evatrGueltig, evatrMeldung, evatrPruefbar, germanDay, normalizeUstId } from "@haben/core";
 import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { firmenGlobal } from "../../firmen/kontext.ts";
 import { berlinHour } from "../mail/index.ts";
 import { bestaetigeNummer, type EvatrVerbindung, evatrMoeglich, letzteBestaetigungen } from "../stammdaten/index.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
@@ -58,7 +59,7 @@ async function nummernDerRechnungen(heute: string): Promise<Map<string, Kunde>> 
 /** Für den Scheduler; null, wenn heute nichts zu tun war. ausfall: der Hinweis, mit dem der Lauf abbrach */
 export async function runDueUstIdPruefung(jetzt = new Date(), via?: EvatrVerbindung) {
   const tag = germanDay(jetzt);
-  const state = globalThis as { __habenUstIdPruefung?: string };
+  const state = firmenGlobal() as { __habenUstIdPruefung?: string };
   const stunde = berlinHour(jetzt);
   if (state.__habenUstIdPruefung === tag || stunde < 7 || stunde >= 22 || !(await evatrMoeglich())) return null;
   // Schon vor dem Abfragen: Nach einem Ausfall fragt erst der Lauf am nächsten Tag

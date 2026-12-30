@@ -1,4 +1,5 @@
 import type { Filter } from "./bild.ts";
+import { type Besitzer, gehoert } from "./einstellung.ts";
 import type { Drehung, Ecken } from "./geometrie.ts";
 
 /*
@@ -9,6 +10,8 @@ import type { Drehung, Ecken } from "./geometrie.ts";
  * Nie verloren, nie doppelt: Ein fertiger Beleg wechselt in einer einzigen Transaktion von den Seiten in die Reihe und
  * verlässt sie erst, wenn der Server ihn bestätigt hat. Bricht etwas dazwischen ab, geht er noch einmal hin, mit derselben
  * Kennung und denselben Bytes, und der Server legt ihn nicht zweimal an (routes/api/belege/scan.ts).
+ *
+ * Alle Firmen und Zugänge eines Browsers teilen sich diese Ablage. Jeder Satz nennt deshalb seinen Besitzer.
  */
 
 /** Eine aufgenommene Seite: das Foto bleibt, wie es war, Zuschnitt und Filter sind Angaben dazu */
@@ -21,9 +24,8 @@ export interface Seite {
 }
 
 /** Ein fertiger Beleg in der Reihe, ohne seine Datei */
-export interface Wartender {
+export interface Wartender extends Besitzer {
   id: string;
-  konto: string;
   name: string;
   erstellt: number;
   seiten: number;
@@ -36,7 +38,7 @@ interface Verschluesselt {
   iv: Uint8Array<ArrayBuffer>;
   daten: ArrayBuffer;
 }
-type SeitenSatz = Omit<Seite, "foto"> & Verschluesselt & { konto: string; stelle: number; typ: string };
+type SeitenSatz = Omit<Seite, "foto"> & Verschluesselt & Besitzer & { stelle: number; typ: string };
 type WartenderSatz = Wartender & Verschluesselt;
 
 const DATENBANK = "openbuch-scanner";
@@ -128,14 +130,14 @@ export function beiAenderung(tun: () => void): () => void {
 }
 
 /** Seiten des angefangenen Belegs: Stehen sie hier, kann der Browser jederzeit beendet werden */
-export async function merkeSeite(konto: string, { foto, ...seite }: Seite, stelle: number): Promise<void> {
-  const satz: SeitenSatz = { ...seite, konto, stelle, typ: foto.type, ...(await verschluesselt(await foto.arrayBuffer())) };
+export async function merkeSeite({ konto, firma }: Besitzer, { foto, ...seite }: Seite, stelle: number): Promise<void> {
+  const satz: SeitenSatz = { ...seite, konto, firma, stelle, typ: foto.type, ...(await verschluesselt(await foto.arrayBuffer())) };
   await schreibe([SEITEN], (tx) => tx.objectStore(SEITEN).put(satz));
 }
 
 /** Zuschnitt, Drehung, Filter und Reihenfolge ändern sich ohne neues Foto */
-export async function aendereSeiten(konto: string, seiten: Omit<Seite, "foto">[]): Promise<void> {
-  const vorhanden = await seitenSaetze(konto);
+export async function aendereSeiten(wer: Besitzer, seiten: Omit<Seite, "foto">[]): Promise<void> {
+  const vorhanden = await seitenSaetze(wer);
   await schreibe([SEITEN], (tx) => {
     const speicher = tx.objectStore(SEITEN);
     for (const satz of vorhanden) {
@@ -147,12 +149,12 @@ export async function aendereSeiten(konto: string, seiten: Omit<Seite, "foto">[]
   });
 }
 
-const seitenSaetze = async (konto: string) =>
-  (await lies<SeitenSatz[]>(SEITEN, (s) => s.getAll())).filter((s) => s.konto === konto).sort((a, b) => a.stelle - b.stelle);
+const seitenSaetze = async (wer: Besitzer) =>
+  (await lies<SeitenSatz[]>(SEITEN, (s) => s.getAll())).filter((satz) => gehoert(satz, wer)).sort((a, b) => a.stelle - b.stelle);
 
-export async function angefangeneSeiten(konto: string): Promise<Seite[]> {
+export async function angefangeneSeiten(wer: Besitzer): Promise<Seite[]> {
   return Promise.all(
-    (await seitenSaetze(konto)).map(async (satz) => ({
+    (await seitenSaetze(wer)).map(async (satz) => ({
       id: satz.id,
       foto: new Blob([await entschluesselt(satz)], { type: satz.typ }),
       ecken: satz.ecken,
@@ -166,7 +168,7 @@ export async function angefangeneSeiten(konto: string): Promise<Seite[]> {
 export interface Reihe {
   /** Stellt den fertigen Beleg an und verwirft im selben Zug die Seiten, aus denen er entstand: entweder beides oder nichts */
   ein(wartender: Wartender, datei: Uint8Array<ArrayBuffer>): Promise<void>;
-  /** In der Folge, in der gescannt wurde; auch Belege anderer Konten auf diesem Gerät */
+  /** In der Folge, in der gescannt wurde; auch Belege anderer Zugänge und Firmen auf diesem Gerät */
   wartende(): Promise<Wartender[]>;
   datei(id: string): Promise<Uint8Array<ArrayBuffer> | null>;
   vermerke(id: string, fehler: string): Promise<void>;
@@ -177,7 +179,7 @@ const nachAlter = (a: Wartender, b: Wartender) => a.erstellt - b.erstellt;
 
 export const reiheAufDemGeraet: Reihe = {
   async ein(wartender, datei) {
-    const [seiten, inhalt] = await Promise.all([seitenSaetze(wartender.konto), verschluesselt(datei.buffer)]);
+    const [seiten, inhalt] = await Promise.all([seitenSaetze(wartender), verschluesselt(datei.buffer)]);
     const satz: WartenderSatz = { ...wartender, ...inhalt };
     const verwerfen = (tx: IDBTransaction) => {
       for (const { id } of seiten) tx.objectStore(SEITEN).delete(id);
@@ -226,8 +228,11 @@ export function reiheImFenster(): Reihe {
   };
 }
 
-/** Leert den Speicher auf dem Gerät samt Schlüssel; nur nach dem Ausschalten, wenn nichts mehr wartet */
-export const raeumeAblage = (): Promise<void> =>
-  schreibe([SEITEN, REIHE, SCHLUESSEL], (tx) => {
-    for (const name of [SEITEN, REIHE, SCHLUESSEL]) tx.objectStore(name).clear();
+/** Nach dem Ausschalten: verwirft angefangene Seiten dieses Besitzers; liegt danach nichts mehr da, auch den Schlüssel */
+export async function raeumeAblage(wer: Besitzer): Promise<void> {
+  const [seiten, reihe] = await Promise.all([lies<SeitenSatz[]>(SEITEN, (s) => s.getAll()), lies<WartenderSatz[]>(REIHE, (s) => s.getAll())]);
+  await schreibe([SEITEN, SCHLUESSEL], (tx) => {
+    for (const satz of seiten) if (gehoert(satz, wer)) tx.objectStore(SEITEN).delete(satz.id);
+    if ([...seiten, ...reihe].every((satz) => gehoert(satz, wer))) tx.objectStore(SCHLUESSEL).clear();
   });
+}

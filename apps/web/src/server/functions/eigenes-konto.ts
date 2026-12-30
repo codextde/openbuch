@@ -4,6 +4,7 @@ import { z } from "zod";
 import { meldeBedienung, schalteSperreAus, schalteSperreEin, sperreJetzt } from "../app-sperre.ts";
 import { env } from "../env.ts";
 import { UserError } from "../errors.ts";
+import { inZentrale } from "../firmen/kontext.ts";
 import { requireFreshLogin } from "../frische-anmeldung.ts";
 import { authMiddleware } from "../middleware.ts";
 import {
@@ -25,29 +26,31 @@ import { db } from "../db/index.ts";
 
 /*
  * Das eigene Konto, für jeden Zugang unabhängig von seinen Rechten („konto“ in rechte/funktionen.json). Jede Function hier
- * ändert nur den Zugang, der sie aufruft.
+ * ändert nur den Zugang, der sie aufruft. Er gilt für alle Firmen, deshalb läuft alles in der Zentrale.
  */
 
 export const getMeinKonto = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async ({ context }) => {
-    const { id, email } = context.user;
-    const headers = getRequestHeaders();
-    return {
-      sso: ssoOnly(),
-      email,
-      ...(await meineAdressen(id)),
-      ...(await meineSitzungen(id, await sitzungsId())),
-      hierVertraut: await dieserBrowser(db, headers, id),
-    };
-  });
+  .handler(({ context }) =>
+    inZentrale(async () => {
+      const { id, email } = context.user;
+      const headers = getRequestHeaders();
+      return {
+        sso: ssoOnly(),
+        email,
+        ...(await meineAdressen(id)),
+        ...(await meineSitzungen(id, await sitzungsId())),
+        hierVertraut: await dieserBrowser(db, headers, id),
+      };
+    }),
+  );
 
 export const requestEmailFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ email: adresseSchema, art: z.enum(["anmeldung", "zweite"]) }))
   .handler(async ({ data, context }) => {
     requireFreshLogin(context.user.signedInAt, "Deine Adressen änderst du");
-    await { anmeldung: beantrageAdresse, zweite: beantrageZweitadresse }[data.art](context.user, data.email);
+    await inZentrale(() => ({ anmeldung: beantrageAdresse, zweite: beantrageZweitadresse })[data.art](context.user, data.email));
     return { ok: true };
   });
 
@@ -56,7 +59,7 @@ export const dropEmailFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.enum(["anmeldung", "zweite"]))
   .handler(async ({ data, context }) => {
-    await { anmeldung: verwirfAdresse, zweite: entferneZweitadresse }[data](context.user.id);
+    await inZentrale(() => ({ anmeldung: verwirfAdresse, zweite: entferneZweitadresse })[data](context.user.id));
     return { ok: true };
   });
 
@@ -65,14 +68,14 @@ export const endSessionFn = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.string().min(1).max(100), art: z.enum(["sitzung", "browser"]) }))
   .handler(async ({ data, context }) => {
     if (data.art === "browser" && !z.uuid().safeParse(data.id).success) throw new UserError("Diesen Browser gibt es nicht.");
-    await { sitzung: beendeSitzung, browser: vergissBrowser }[data.art](context.user.id, data.id);
+    await inZentrale(() => ({ sitzung: beendeSitzung, browser: vergissBrowser })[data.art](context.user.id, data.id));
     return { ok: true };
   });
 
 export const signOutEverywhereFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    await meldeUeberallAb(context.user.id);
+    await inZentrale(() => meldeUeberallAb(context.user.id));
     return { ok: true };
   });
 
@@ -92,9 +95,9 @@ export const schalteAppSperre = createServerFn({ method: "POST" })
     if (ssoOnly()) throw new UserError("Mit SSO meldet dich dein Anmeldedienst spätestens nach 15 Minuten neu an, eine App-Sperre gibt es dort nicht.");
     const sitzung = await sitzungsId();
     const headers = getRequestHeaders();
-    const { name, wert, sekunden } = data.an
-      ? await schalteSperreEin(context.user.id, sitzung, headers.get("user-agent"))
-      : await schalteSperreAus(context.user.id, sitzung);
+    const { name, wert, sekunden } = await inZentrale(() =>
+      data.an ? schalteSperreEin(context.user.id, sitzung, headers.get("user-agent")) : schalteSperreAus(context.user.id, sitzung),
+    );
     setCookie(name, wert, { path: "/", maxAge: sekunden, httpOnly: true, sameSite: "lax", secure: env().BETTER_AUTH_URL.startsWith("https:") });
     return { ok: true };
   });
@@ -102,13 +105,15 @@ export const schalteAppSperre = createServerFn({ method: "POST" })
 export const meldeBedienungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async () => {
-    await meldeBedienung(await sitzungsId());
+    const sitzung = await sitzungsId();
+    await inZentrale(() => meldeBedienung(sitzung));
     return { ok: true };
   });
 
 export const sperreJetztFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async () => {
-    await sperreJetzt(await sitzungsId());
+    const sitzung = await sitzungsId();
+    await inZentrale(() => sperreJetzt(sitzung));
     return { ok: true };
   });

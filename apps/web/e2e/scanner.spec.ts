@@ -1,6 +1,4 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createServer, request as weiter } from "node:http";
-import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type BrowserContext, chromium, expect, type Page, test } from "@playwright/test";
@@ -8,34 +6,19 @@ import postgres from "postgres";
 import { SESSION } from "./daten.ts";
 import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
 import { schreibeKamerabild } from "./kamerabild.ts";
+import { netzSchalter } from "./netz.ts";
 import { gehe } from "./warten.ts";
 
 /**
  * Belege scannen (docs/belege-scannen.md): Kamera, Zuschnitt, Durchsicht und Hochladen, dann ohne Netz mit Neustart des
- * Browsers. Das Netz ist ein Proxy, den der Test ausschaltet: `setOffline` gilt nicht für den Service Worker.
+ * Browsers. Das Netz schaltet der Test aus (netz.ts).
  */
 
 const ordner = mkdtempSync(join(tmpdir(), "scanner-"));
 const kamera = join(ordner, "kamera.y4m");
 const sql = postgres(databaseUrlFuer(), { max: 1 });
-
-/** `antwort-verloren`: Der Server bekommt den Scan, der Browser hört nichts mehr davon */
-let netz: "an" | "aus" | "antwort-verloren" = "an";
-const proxy = createServer((anfrage, antwort) => {
-  if (netz === "aus") return void antwort.destroy();
-  const ziel = new URL(anfrage.url ?? "/");
-  const verschlucken = netz === "antwort-verloren" && ziel.pathname === "/api/belege/scan";
-  const weitergabe = weiter(
-    { host: ziel.hostname, port: ziel.port, path: ziel.pathname + ziel.search, method: anfrage.method, headers: anfrage.headers },
-    (zurueck) => {
-      if (verschlucken) return void zurueck.resume().on("end", () => antwort.destroy());
-      antwort.writeHead(zurueck.statusCode ?? 502, zurueck.headers);
-      zurueck.pipe(antwort);
-    },
-  );
-  weitergabe.on("error", () => antwort.destroy());
-  anfrage.pipe(weitergabe);
-});
+// let: der Proxy steht erst, wenn der Durchlauf beginnt
+let netz: Awaited<ReturnType<typeof netzSchalter>>;
 
 async function browserStarten(): Promise<[BrowserContext, Page]> {
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
@@ -48,8 +31,7 @@ async function browserStarten(): Promise<[BrowserContext, Page]> {
     locale: "de-DE",
     permissions: ["camera"],
     serviceWorkers: "allow",
-    // <-loopback>: Chromium nimmt localhost sonst am Proxy vorbei
-    proxy: { server: `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`, bypass: "<-loopback>" },
+    proxy: netz.proxy,
     args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-video-capture=${kamera}`],
   });
   return [kontext, kontext.pages()[0] ?? (await kontext.newPage())];
@@ -77,14 +59,14 @@ const scans = async () => (await sql`select id from documents where external_sou
 test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   schreibeKamerabild(kamera);
-  await new Promise<void>((bereit) => proxy.listen(0, "127.0.0.1", bereit));
+  netz = await netzSchalter();
   const [kontext] = await browserStarten();
   await kontext.addCookies((JSON.parse(readFileSync(SESSION, "utf8")) as { cookies: Parameters<BrowserContext["addCookies"]>[0] }).cookies);
   await kontext.close();
 });
 test.afterAll(async () => {
   await sql.end();
-  await new Promise<void>((fertig) => proxy.close(() => fertig()));
+  await netz.schliessen();
   rmSync(ordner, { recursive: true, force: true });
 });
 
@@ -125,7 +107,7 @@ test("Ohne Netz: Angefangenes und Fertiges übersteht den Neustart und kommt gen
   await expect(page.getByLabel("Ohne Netz scannen")).toBeEnabled();
   await expect(page.getByLabel("Ohne Netz scannen")).toBeChecked();
 
-  netz = "aus";
+  netz.stelle("aus");
   await page.goto("/belege/scannen");
   await expect(page.getByText("Seite 1 aufgenommen")).toBeVisible({ timeout: 20_000 });
   await kontext.close();
@@ -139,13 +121,13 @@ test("Ohne Netz: Angefangenes und Fertiges übersteht den Neustart und kommt gen
   expect(await scans()).toHaveLength(1);
 
   // Der Server legt ihn an, die Antwort geht unterwegs verloren: Für das Gerät wartet er noch
-  netz = "antwort-verloren";
+  netz.stelle("antwort-verloren");
   [kontext, page] = await browserStarten();
   await page.goto("/belege/scannen?liste=true");
   await expect.poll(scans, { timeout: 20_000 }).toHaveLength(2);
   await expect(page.getByRole("heading", { name: "Ein Beleg wartet auf Verbindung" })).toBeVisible();
 
-  netz = "an";
+  netz.stelle("an");
   await page.getByRole("button", { name: "Jetzt hochladen" }).click();
   await expect(page.getByRole("heading", { name: "Beleg hochgeladen" })).toBeVisible();
   expect(await scans()).toHaveLength(2);

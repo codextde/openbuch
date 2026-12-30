@@ -4,6 +4,8 @@ import { darf, type Rolle, type Zugriff } from "../lib/rollen.ts";
 import { sitzungMitPasskey } from "./anmeldung.ts";
 import { sperrstand } from "./app-sperre.ts";
 import { auth, authContextReady } from "./auth.ts";
+import { inZentrale } from "./firmen/kontext.ts";
+import { kontoInFirma } from "./firmen/zugang.ts";
 import { fuerRoute, type KontoRechte } from "./rechte/konto.ts";
 import { rechteDerSitzung } from "./rechte/sitzung.ts";
 import { effectiveRole, ssoOnly, type SessionProof } from "./sso-policy.ts";
@@ -34,27 +36,42 @@ export interface SessionUser extends KontoRechte {
   ssoCompanies: readonly string[];
 }
 
+async function sitzung(headers: Headers) {
+  // Ein hängender Anbieter beim ersten Aufbau darf nicht jede Seite aufhalten; die Anmeldeseite meldet die Störung
+  if (ssoOnly() && !(await authContextReady())) return null;
+  try {
+    return await inZentrale(() => auth().api.getSession({ headers }));
+  } catch (error) {
+    // Abgelaufene oder fremde Sitzung: der Before-Hook hat sie gelöscht, das gilt als nicht angemeldet
+    if (isAPIError(error) && error.status === "UNAUTHORIZED") return null;
+    throw error;
+  }
+}
+
+/** App-Sperre dieses Browsers; sie steht neben den Sitzungen */
+const sperreDer = ({ session }: { session: { id: string } }) => inZentrale(() => sperrstand(session.id));
+
+/** Wer angemeldet ist, ohne Firma: Seiten unter /firmen und Einladungen. Was die Person wo darf, sagt nur `sessionUser` */
+export async function angemeldetePerson(headers: Headers): Promise<{ id: string; name: string; email: string } | null> {
+  const session = await sitzung(headers);
+  const { id, name, email } = session?.user ?? {};
+  if (!session || !id || name === undefined || !email) return null;
+  return (await sperreDer(session)) === "gesperrt" ? null : { id, name, email };
+}
+
 /**
  * Das angemeldete Konto zur Anfrage mit seiner wirksamen Rolle, oder null ohne gültige Sitzung. Im Standardmodus ist das
  * die lokale Rolle eines ungesperrten Kontos, im SSO-Modus nur die beim letzten Callback bestätigte Rolle, solange deren
  * Frist läuft (sso-policy.ts). Navigation, Server Functions, API-Routen und Audit sehen so dieselbe Rolle.
  */
 export async function sessionUser(headers: Headers): Promise<SessionUser | null> {
-  // Ein hängender Anbieter beim ersten Aufbau darf nicht jede Seite aufhalten; die Anmeldeseite meldet die Störung
-  if (ssoOnly() && !(await authContextReady())) return null;
-  let session;
-  try {
-    session = await auth().api.getSession({ headers });
-  } catch (error) {
-    // Abgelaufene oder fremde Sitzung: der Before-Hook hat sie gelöscht, das gilt als nicht angemeldet
-    if (isAPIError(error) && error.status === "UNAUTHORIZED") return null;
-    throw error;
-  }
-  if (!session) return null;
+  const session = await sitzung(headers);
+  const konto = session && (await kontoInFirma(session));
+  if (!session || !konto) return null;
   const proof = session.session as SessionProof;
-  const role = effectiveRole(proof, session.user as { role?: unknown; lockedAt?: unknown; twoFactorEnabled?: unknown });
+  const role = effectiveRole(proof, konto as { role?: unknown; lockedAt?: unknown; twoFactorEnabled?: unknown });
   if (!role) return null;
-  const sperre = await sperrstand(session.session.id);
+  const sperre = await sperreDer(session);
   if (sperre === "gesperrt") return null;
   const { id, name, email } = session.user;
   const nurPasskey = !ssoOnly() && (session.user as { passwordLoginDisabledAt?: unknown }).passwordLoginDisabledAt != null;
@@ -78,10 +95,8 @@ export async function sessionUser(headers: Headers): Promise<SessionUser | null>
 /** Ob die Anfrage nur an der App-Sperre dieses Browsers scheitert */
 export async function sitzungGesperrt(headers: Headers): Promise<boolean> {
   if (ssoOnly() || !headers.has("cookie")) return false;
-  const session = await auth()
-    .api.getSession({ headers, query: { disableRefresh: true } })
-    .catch(() => null);
-  return session !== null && (await sperrstand(session.session.id)) === "gesperrt";
+  const session = await inZentrale(() => auth().api.getSession({ headers, query: { disableRefresh: true } })).catch(() => null);
+  return session !== null && (await sperreDer(session)) === "gesperrt";
 }
 
 /**

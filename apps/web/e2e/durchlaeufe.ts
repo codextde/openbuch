@@ -199,6 +199,8 @@ export const DURCHLAEUFE = {
   "ueberweisungen-senden": 153,
   // Kundenportal: Einstellungen gelten für alle Belege der Firma, deshalb eigene Firma
   kundenportal: 170,
+  // Mehrere Firmen in einer Installation: Ab der zweiten haben alle Adressen einen Anfang, und es entstehen weitere Datenbanken
+  "mehrere-firmen": 150,
   // Kontakte in OpenBuch: Einmalkunde, weitere Anschriften, Sammelaktionen, Zusammenführen, Kundenkonto und Import
   "openbuch-kontakte": 111,
   // Angestellte vom Einstellen bis zur gebuchten Entgeltabrechnung für Januar 2027: eigene Firma ohne weitere Mitarbeiter

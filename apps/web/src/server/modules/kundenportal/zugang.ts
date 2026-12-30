@@ -30,6 +30,7 @@ import {
   versuchZaehlen,
 } from "../kundenlinks/index.ts";
 import { codeSenden } from "./mails.ts";
+import { firmenPfad } from "../../firmen/kontext.ts";
 
 /*
  * Zugang zum Beleg hinter einem Kundenlink. Vor der richtigen Postleitzahl oder dem richtigen Code antwortet das Portal für
@@ -143,9 +144,9 @@ const siegel = (token: string, bis: number) => portalHmac("freigabe", `${tokenHa
 /** Cookies nach dem Öffnen, je eines für die Seite und ihre Schnittstelle; andere Pfade bekommen sie nie zu sehen */
 export function freigabeCookies(token: string, sicher: boolean, now = Date.now()): string[] {
   const bis = Math.floor(now / 1000) + GILT_SEKUNDEN;
-  return [`/k/${token}`, `/api/k/${token}`].map(
-    (pfad) => `${COOKIE}=${bis}.${siegel(token, bis)}; Path=${pfad}; Max-Age=${GILT_SEKUNDEN}; HttpOnly; SameSite=Lax${sicher ? "; Secure" : ""}`,
-  );
+  return [`/k/${token}`, `/api/k/${token}`]
+    .map((pfad) => firmenPfad() + pfad)
+    .map((pfad) => `${COOKIE}=${bis}.${siegel(token, bis)}; Path=${pfad}; Max-Age=${GILT_SEKUNDEN}; HttpOnly; SameSite=Lax${sicher ? "; Secure" : ""}`);
 }
 
 function freigabeGueltig(headers: Headers, token: string): boolean {

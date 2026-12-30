@@ -1,5 +1,6 @@
 import { rateLimitKey } from "@speicherstadt/auth-security/ip";
 import { clientIp } from "../../client-ip.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 
 /*
  * Rate-Limit für Registrierung und Token, die ohne Anmeldung erreichbar sind: gleitendes Fenster im Speicher (ein
@@ -27,7 +28,7 @@ export function slidingWindow(maxKeys: number) {
   };
 }
 
-const windows = slidingWindow(MAX_KEYS);
+const windows = jeFirma(() => slidingWindow(MAX_KEYS));
 
 export function limited(request: Request, endpoint: string, max: number, windowMs: number): boolean {
   return windows.limited(`${endpoint}:${rateLimitKey(clientIp(request) ?? "") ?? "unbekannt"}`, max, windowMs);

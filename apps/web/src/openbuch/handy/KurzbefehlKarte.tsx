@@ -6,7 +6,7 @@ import { Field } from "../../components/Field.tsx";
 export function KurzbefehlKarte() {
   const [adresse, setAdresse] = useState("");
   const [kopiert, setKopiert] = useState(false);
-  useEffect(() => setAdresse(`${window.location.origin}/api/v1/belege`), []);
+  useEffect(() => setAdresse(new URL("/api/v1/belege", window.location.origin).href), []);
   return (
     <section className="card" aria-labelledby="kurzbefehl-heading">
       <h2 id="kurzbefehl-heading">Vom iPhone teilen</h2>

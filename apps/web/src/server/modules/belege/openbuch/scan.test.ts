@@ -40,13 +40,13 @@ describe("PDF des Scanners im PDF-Leser der App", () => {
 
 describe.skipIf(!testDatabaseUrl)("Scan annehmen (Postgres)", () => {
   let sql: postgres.Sql;
-  let schicken: (angaben: { id?: string; bytes?: Uint8Array; konto?: string; sha256?: string | null; herkunft?: string }) => Promise<Response>;
+  let schicken: (angaben: { id?: string; bytes?: Uint8Array; konto?: string; firma?: string; sha256?: string | null; herkunft?: string }) => Promise<Response>;
 
   beforeAll(async () => {
     sql = await setupTestDb();
     const { Route } = await import("../../../../routes/api/belege/scan.ts");
     const { POST } = (Route.options.server as unknown as { handlers: { POST: (kontext: { request: Request }) => Promise<Response> } }).handlers;
-    schicken = ({ id = randomUUID(), bytes = pdf("Tankstelle"), konto = PERSON, sha256 = sha(bytes), herkunft = "same-origin" }) =>
+    schicken = ({ id = randomUUID(), bytes = pdf("Tankstelle"), konto = PERSON, firma = "1", sha256 = sha(bytes), herkunft = "same-origin" }) =>
       POST({
         request: new Request("http://app:3000/api/belege/scan", {
           method: "POST",
@@ -55,6 +55,7 @@ describe.skipIf(!testDatabaseUrl)("Scan annehmen (Postgres)", () => {
             "sec-fetch-site": herkunft,
             "x-scan-id": id,
             "x-scan-konto": konto,
+            "x-scan-firma": firma,
             "x-scan-name": encodeURIComponent("Scan 2026-05-04 12.00.pdf"),
             ...(sha256 ? { "x-scan-sha256": sha256 } : {}),
           },
@@ -113,7 +114,9 @@ describe.skipIf(!testDatabaseUrl)("Scan annehmen (Postgres)", () => {
   it.each([
     ["unvollständig angekommen", { sha256: "0".repeat(64) }, 503],
     ["kein PDF", { bytes: new TextEncoder().encode("nur Text") }, 422],
-    ["von einem anderen Zugang", { konto: "jemand-anderes" }, 409],
+    ["von einem anderen Zugang", { konto: "jemand-anderes" }, 401],
+    ["aus einer anderen Firma", { firma: "2" }, 409],
+    ["ohne Firma", { firma: "" }, 400],
     ["ohne Kennung", { id: "keine" }, 400],
     ["von einer fremden Seite", { herkunft: "cross-site" }, 403],
   ])("%s: nichts wird angelegt", async (_name, angaben, status) => {

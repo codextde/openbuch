@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_app/handy")({
 });
 
 function HandyPage() {
-  const { user } = Route.useRouteContext();
+  const { user, scans } = Route.useRouteContext();
   const { sperre } = Route.useLoaderData();
   return (
     <>
@@ -24,7 +24,7 @@ function HandyPage() {
           <h1>Am Handy</h1>
         </div>
       </div>
-      <GeraetKarte konto={user.id} sperre={sperre} />
+      <GeraetKarte wer={scans} sperre={sperre} />
       {user.konto === "inhaber" && <KurzbefehlKarte />}
     </>
   );

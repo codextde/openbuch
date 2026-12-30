@@ -1,15 +1,23 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ohneNetz } from "./einstellung.ts";
+import { type Besitzer, frischeAuf, gehoert, istAn, ohneNetz } from "./einstellung.ts";
 
 /** Ablage und Versand lädt erst, wer Scans auf dem Gerät aufbewahrt */
 const laden = () => Promise.all([import("./ablage.ts"), import("./senden.ts")]);
 
-/** Schickt wartende Scans auch dann, wenn die App ohne den Scanner geöffnet wird; zu sehen ist davon nichts */
-export function ScanVersand({ konto }: { konto: string }) {
+/**
+ * Schickt wartende Scans auch dann, wenn die App ohne den Scanner geöffnet wird, jeden in seine Firma; zu sehen ist davon
+ * nichts
+ */
+export function ScanVersand({ wer }: { wer: Besitzer }) {
   const router = useRouter();
+  const {
+    konto,
+    firma: { nr, pfad, name },
+  } = wer;
+  useEffect(() => frischeAuf({ konto, firma: { nr, pfad, name } }), [konto, nr, pfad, name]);
   useEffect(() => {
-    if (ohneNetz()?.konto !== konto) return;
+    if (!ohneNetz().some((eintrag) => eintrag.konto === konto)) return;
     const los = async () => {
       if (document.visibilityState !== "visible") return;
       const [{ reiheAufDemGeraet }, { leereReihe }] = await laden();
@@ -29,15 +37,16 @@ export function ScanVersand({ konto }: { konto: string }) {
 }
 
 /** Hinweis über der Belegliste, solange auf diesem Gerät Scans warten */
-export function WartendeScans({ konto }: { konto: string }) {
+export function WartendeScans({ wer }: { wer: Besitzer }) {
   const [stand, setStand] = useState({ wartend: 0, abgelehnt: 0 });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Jede Seite bringt ein neues Objekt für denselben Zugang mit
   useEffect(() => {
-    if (ohneNetz()?.konto !== konto) return;
+    if (!istAn(wer)) return;
     const ende = new AbortController();
     void laden()
       .then(async ([{ beiAenderung, reiheAufDemGeraet }]) => {
         const zaehle = async () => {
-          const eigene = (await reiheAufDemGeraet.wartende()).filter((w) => w.konto === konto);
+          const eigene = (await reiheAufDemGeraet.wartende()).filter((scan) => gehoert(scan, wer));
           if (!ende.signal.aborted) setStand({ wartend: eigene.length, abgelehnt: eigene.filter((w) => w.fehler).length });
         };
         if (ende.signal.aborted) return;
@@ -49,7 +58,7 @@ export function WartendeScans({ konto }: { konto: string }) {
       })
       .catch(() => {});
     return () => ende.abort();
-  }, [konto]);
+  }, [wer.konto, wer.firma.nr]);
   if (stand.wartend === 0) return null;
   return (
     <div className={`banner banner-aktion ${stand.abgelehnt > 0 ? "banner-warn" : "banner-info"}`} role="status">

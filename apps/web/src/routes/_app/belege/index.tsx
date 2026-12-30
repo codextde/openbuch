@@ -144,7 +144,7 @@ function PostfachHinweise({ inbox, inhaber, leer }: { inbox: Postfach; inhaber: 
 
 function DocumentsPage() {
   const { documents, anzahl, suche: geladeneSuche, aiAvailable, inbox, queue } = Route.useLoaderData();
-  const { user, kontenrahmen } = Route.useRouteContext();
+  const { user, kontenrahmen, scans } = Route.useRouteContext();
   const inhaber = user.role === "inhaber";
   const { suche, status, sort, dir, von, bis } = Route.useSearch();
   // „Alle“ ist kein Filter: Die Sätze der Liste nennen nur einen gewählten
@@ -185,7 +185,7 @@ function DocumentsPage() {
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
         Hier stehen Eingangsrechnungen und Quittungen, von der Prüfung bis zur Buchung.
       </p>
-      {inhaber && <WartendeScans konto={user.id} />}
+      {inhaber && <WartendeScans wer={scans} />}
       {inhaber && <DocumentUpload aiAvailable={aiAvailable} kompakt={anzahl.alle > 0} knopfRef={hochladen} />}
       {inhaber && (
         <p className="small muted" style={{ margin: 0 }}>

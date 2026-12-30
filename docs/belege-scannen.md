@@ -45,6 +45,7 @@ Ausschalten geht, wenn nichts mehr wartet; damit ist auch der Speicher auf dem G
 
 - **Verschlüsselt:** Die Scans liegen verschlüsselt im Speicher des Browsers. Der Schlüssel liegt im selben Browser: Das hilft gegen jemanden, der Dateien vom Gerät kopiert, nicht gegen jemanden mit deinem entsperrten Handy. Sperr es mit einem Code.
 - **Mehrere Zugänge:** Jeder Scan gehört dem Zugang, der ihn aufgenommen hat. Ein anderer sieht nur, dass welche warten.
+- **[Mehrere Firmen](mehrere-firmen.md):** Der Schalter gilt je Firma, und ein Scan geht immer in die, in der du ihn aufgenommen hast, auch wenn inzwischen eine andere offen ist.
 - **Browserdaten löschen** entfernt auch wartende Belege.
 
 ## Wenn etwas nicht klappt

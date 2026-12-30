@@ -63,6 +63,7 @@ Unter **Mitteilungen auf deinen Geräten** schaltest du sie auf jedem Gerät ein
 - **iPhone und iPad:** Es geht erst, wenn OpenBuch auf dem Home-Bildschirm liegt und du es von dort öffnest, siehe [Als App installieren](einrichtung-oberflaeche.md#als-app-installieren).
 - **Eigener Server:** Er braucht HTTPS und muss den Dienst des Browsers erreichen (Google, Mozilla, Apple oder Microsoft).
 - **Abmelden:** Damit endet es auf diesem Gerät, bis du dich dort wieder anmeldest. **Überall abmelden**, ein neues Passwort und eine Sperre des Zugangs beenden es auf allen anderen; so schaltest du auch ein verlorenes Gerät aus.
+- **[Mehrere Firmen](mehrere-firmen.md):** Du schaltest in jeder Firma einzeln ein. Der Name der Firma steht vorn, und ein Tipp öffnet sie. Abmelden beendet es für alle.
 - **Kein Netz oder Störung beim Browserdienst:** Die Mitteilung kommt nach, sobald es wieder geht, höchstens einen Tag lang.
 
 Der Text geht verschlüsselt an das Gerät. Der Dienst des Browsers, der ihn zustellt, sieht nur, wann etwas kommt und von welcher Adresse, nicht was.

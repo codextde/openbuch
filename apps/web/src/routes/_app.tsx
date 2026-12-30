@@ -22,9 +22,11 @@ import { navigationZustand } from "../lib/app-navigation.ts";
 import { NurLesenHinweis } from "../openbuch/rechte/NurLesenHinweis.tsx";
 import { hatEinzelrechte } from "../openbuch/rechte/navigation.ts";
 import { seitenAnsicht, startseiteFuer } from "../openbuch/rechte/seiten.ts";
+import { ALLE_FIRMEN } from "../openbuch/firmen/pfad.ts";
 import { KontoKontext } from "../openbuch/rechte/use-recht.tsx";
 import { AppSperre } from "../openbuch/handy/AppSperre.tsx";
 import { PlusKnopf } from "../openbuch/handy/PlusKnopf.tsx";
+import { besitzerAus } from "../openbuch/scanner/besitzer.ts";
 import { ScanVersand } from "../openbuch/scanner/ScanVersand.tsx";
 import type { Rolle } from "../lib/rollen.ts";
 import { modeForRedirect } from "../lib/theme.ts";
@@ -59,9 +61,12 @@ function appKontext(state: AuthState, user: SeitenUser) {
     ausgeblendet: state.ausgeblendet,
     einrichtung: state.einrichtung,
     firma: state.firma,
+    // Wem gehört, was der Scanner auf diesem Gerät aufbewahrt
+    scans: besitzerAus(state, user.id),
     zeichen: state.zeichen,
     firmen: state.firmen,
     firmenportal: state.firmenportal,
+    ohneSystemversand: state.ohneSystemversand,
     heute: state.heute,
   };
 }
@@ -72,6 +77,8 @@ type AppKontext = ReturnType<typeof appKontext>;
 async function anmeldestatusPruefen(location: ParsedLocation): Promise<AppKontext> {
   const state = await getAuthState();
   if (!state.initialized) throw redirect({ to: "/setup" });
+  // Mehrere Firmen: angemeldet, aber hier ohne Zugang
+  if (state.ohneFirma) throw redirect({ href: ALLE_FIRMEN, reloadDocument: true });
   // Nach Ablauf der SSO-Frist von selbst neu anmelden und hierher zurück (#2048), sonst zur Anmeldeseite
   if (!state.user && state.sitzungAbgelaufen) throw redirect({ href: `/login?anmelden=erneut&weiter=${encodeURIComponent(location.href)}` });
   // App-Sperre: nach der Anmeldung zurück hierher
@@ -212,7 +219,7 @@ function useSsoKonto(user: AppKontext["user"]) {
 }
 
 function AppLayout() {
-  const { user, rechtsform, bilanzAbJahr, bilanzEinstieg, eigeneSeiten, hatMitarbeiter, ausgeblendet, oidc } = Route.useRouteContext();
+  const { user, rechtsform, bilanzAbJahr, bilanzEinstieg, eigeneSeiten, hatMitarbeiter, ausgeblendet, oidc, scans } = Route.useRouteContext();
   const { gesellschaft, bilanz, gbr } = navRechtsform({ rechtsform, bilanzAbJahr, bilanzEinstieg }, currentYear());
   const einzeln = hatEinzelrechte(user);
   const inhaber = user.konto === "inhaber" || einzeln;
@@ -304,7 +311,7 @@ function AppLayout() {
           <NurLeseHinweis />
           <NurLesenHinweis user={user} />
           <SsoErneuerungStatus />
-          <ScanVersand konto={user.id} />
+          <ScanVersand wer={scans} />
           <ImAppLayout.Provider value>{wechseltSeite ? <SeitenLaden /> : <Outlet />}</ImAppLayout.Provider>
         </main>
         {suche && (

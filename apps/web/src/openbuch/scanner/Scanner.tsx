@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { errorMessage } from "../../lib/format.ts";
-import { raeumeAblage, reiheAufDemGeraet } from "./ablage.ts";
 import { Durchsicht } from "./Durchsicht.tsx";
-import { kannAufbewahren, ohneNetz, schalteOhneNetz } from "./einstellung.ts";
+import { type Besitzer, istAn, kannAufbewahren, schalteOhneNetz } from "./einstellung.ts";
 import { type Ecken, GANZES_BILD } from "./geometrie.ts";
 import { Kamera } from "./Kamera.tsx";
 import { OhneNetzSchalter } from "./OhneNetz.tsx";
 import { Scans } from "./Scans.tsx";
 import { type Blatt, useSeiten } from "./use-seiten.ts";
 import { useVersand } from "./use-versand.ts";
+import { schalteGeraet } from "./umschalten.ts";
 import { alsPdf, fotografiere, oeffneFoto } from "./verarbeiten.ts";
 import { Zuschnitt } from "./Zuschnitt.tsx";
 
@@ -33,7 +33,8 @@ function dateiname(jetzt: Date): string {
 }
 
 interface Props {
-  konto: string;
+  /** Zugang und Firma, denen alles gehört, was hier aufgenommen wird */
+  wer: Besitzer;
   /** Die Seite kommt vom Gerät, weil der Server nicht antwortet */
   offline?: boolean;
   /** Auf der Seite vom Gerät: Der Server antwortet wieder */
@@ -44,8 +45,8 @@ interface Props {
 }
 
 /** Belege scannen: Kamera, Zuschnitt, Durchsicht, Hochladen. Läuft in der App und, vom Gerät geladen, ohne Netz. */
-export function Scanner({ konto, offline = false, erreichbar = !offline, mitListe = false, onSchliessen }: Props) {
-  const [geraet, setGeraet] = useState(() => ohneNetz()?.konto === konto);
+export function Scanner({ wer, offline = false, erreichbar = !offline, mitListe = false, onSchliessen }: Props) {
+  const [geraet, setGeraet] = useState(() => istAn(wer));
   const [ansicht, setAnsicht] = useState<Ansicht>(mitListe ? { art: "scans" } : { art: "kamera" });
   const [beschaeftigt, setBeschaeftigt] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -56,8 +57,8 @@ export function Scanner({ konto, offline = false, erreichbar = !offline, mitList
     () => setFehler("Der Speicher dieses Browsers nimmt nichts mehr auf. Lass die Seite offen, bis der Beleg hochgeladen ist."),
     [],
   );
-  const { seiten, geladen, ...blaetter } = useSeiten(konto, geraet, speicherfehler);
-  const versand = useVersand(konto, geraet);
+  const { seiten, geladen, ...blaetter } = useSeiten(wer, geraet, speicherfehler);
+  const versand = useVersand(wer, geraet);
 
   // Ein angefangener Beleg geht vor: Sonst gerieten seine Seiten unbemerkt in den nächsten
   // biome-ignore lint/correctness/useExhaustiveDependencies: nur einmal, wenn die Ablage gelesen ist
@@ -116,7 +117,7 @@ export function Scanner({ konto, offline = false, erreichbar = !offline, mitList
       const jetzt = new Date();
       const datei = await alsPdf(seiten, jetzt);
       const { aufDemGeraet } = await versand.einreihen(
-        { id: neueKennung(), konto, name: dateiname(jetzt), erstellt: jetzt.getTime(), seiten: seiten.length, groesse: datei.byteLength },
+        { id: neueKennung(), ...wer, name: dateiname(jetzt), erstellt: jetzt.getTime(), seiten: seiten.length, groesse: datei.byteLength },
         datei,
       );
       if (geraet && !aufDemGeraet) speicherfehler();
@@ -134,18 +135,15 @@ export function Scanner({ konto, offline = false, erreichbar = !offline, mitList
     setFehler(null);
     try {
       if (an) {
-        await schalteOhneNetz(konto);
+        await schalteGeraet(wer, true);
         await versand.aufsGeraet();
         await blaetter.aufsGeraet();
       } else {
-        const warten = (await reiheAufDemGeraet.wartende()).length > 0;
-        if (warten) throw new Error("Auf diesem Gerät warten noch Belege. Lade sie erst hoch, dann lässt es sich ausschalten.");
-        await schalteOhneNetz(null);
-        await raeumeAblage();
+        await schalteGeraet(wer, false, true);
       }
       setGeraet(an);
     } catch (error) {
-      if (an) await schalteOhneNetz(null).catch(() => {});
+      if (an) await schalteOhneNetz(wer, false).catch(() => {});
       setFehler(errorMessage(error));
     }
   }
@@ -195,6 +193,7 @@ export function Scanner({ konto, offline = false, erreichbar = !offline, mitList
       {ansicht.art === "scans" && (
         <Scans
           versand={versand}
+          pfad={wer.firma.pfad}
           aufbewahrt={!nurFenster}
           ohneNetz={!erreichbar}
           onKamera={() => setAnsicht({ art: "kamera" })}
@@ -209,7 +208,7 @@ export function Scanner({ konto, offline = false, erreichbar = !offline, mitList
               {offline && erreichbar && (
                 <div className="banner banner-info banner-aktion">
                   <span>OpenBuch ist wieder erreichbar.</span>
-                  <a className="btn btn-sm" href="/belege">
+                  <a className="btn btn-sm" href={`${wer.firma.pfad}/belege`}>
                     Öffnen
                   </a>
                 </div>

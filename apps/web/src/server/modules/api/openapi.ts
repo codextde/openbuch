@@ -1,3 +1,4 @@
+import { firmenPfad } from "../../firmen/kontext.ts";
 import { z } from "zod";
 import { TOKEN_SCOPE_LABELS, TOKEN_SCOPES } from "../mcp/index.ts";
 import { API_ROUTES, routeScopes, type ApiRoute } from "./routes.ts";
@@ -193,7 +194,8 @@ function buildDocument() {
 
 const OPENAPI_DOCUMENT = buildDocument();
 
-/** Die Beschreibung ändert sich nur mit dem Code; einmal je Prozess erzeugt */
+/** Die Beschreibung ändert sich nur mit dem Code, einmal je Prozess erzeugt; mit mehreren Firmen steht deren Anfang vor der Adresse */
 export function openApiDocument() {
-  return OPENAPI_DOCUMENT;
+  const pfad = firmenPfad();
+  return pfad ? { ...OPENAPI_DOCUMENT, servers: [{ url: `${pfad}/api/v1` }] } : OPENAPI_DOCUMENT;
 }

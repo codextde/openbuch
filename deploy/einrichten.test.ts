@@ -23,6 +23,7 @@ case "$*" in
   *RestartCount*) echo 0 ;;
   *'FROM "user"'*) echo 0 ;;
   *pg_isready*127.0.0.1*) [ ! -e "${probe}/hilfsserver" ] || { rm "${probe}/hilfsserver"; exit 1; } ;;
+  *"datname ~ '^haben_("*) [ ! -e "${probe}/firmen" ] || cat "${probe}/firmen" ;;
   *"psql -X -q"*) [ ! -e "${probe}/hilfsserver" ] && cat >> "${probe}/sql.log" ;;
   *"backup backup.sh") [ ! -e "${probe}/backup-geht" ] || echo "Snapshot 0123abcd: 1 Dateien" ;;
   *haben-vor-update) [ ! -e "${probe}/backup-geht" ] || echo '[{"short_id":"4567abcd"}]' ;;
@@ -311,6 +312,27 @@ describe("openbuch.sh", () => {
     expect(openbuch("start")).toMatchObject({ status: 0, stdout: expect.stringContaining("OpenBuch 1.3.0 läuft wieder") });
     expect(existsSync(join(ordner, ".vorher"))).toBe(false);
     expect(readFileSync(join(probe, "docker.log"), "utf8")).toContain("restore 4567abcd");
+  });
+
+  // Das Backup-Image der alten Version kennt weitere Firmen nicht und lässt ihre Datenbanken stehen
+  test("zurueck legt Firmen beiseite, die es im alten Stand noch nicht gab, und lässt die übrigen", () => {
+    writeFileSync(join(probe, "backup-geht"), "");
+    writeFileSync(join(probe, "firmen"), "haben_firma_2\nhaben_zentrale\n");
+    expect(openbuch("update", "1.4.0").status).toBe(0);
+    expect(readFileSync(join(ordner, ".vorher", "firmen"), "utf8")).toBe("haben_firma_2\nhaben_zentrale\n");
+    writeFileSync(join(probe, "firmen"), "haben_firma_2\nhaben_firma_3\nhaben_zentrale\n");
+    const zurueck = () => lauf([join(ordner, "openbuch.sh"), "zurueck"], { input: "ja\n" });
+    const umbenannt = () =>
+      [...readFileSync(join(probe, "docker.log"), "utf8").matchAll(/ALTER DATABASE "(\w+)" RENAME TO "\1_\d{14}"/g)].map(([, name]) => name);
+    expect(zurueck()).toMatchObject({ status: 0, stdout: expect.stringContaining("kennt die Datenbank haben_firma_3 nicht") });
+    expect(umbenannt()).toEqual(["haben_firma_3"]);
+
+    // Von einer Version aus aktualisiert, die nur eine Firma konnte: Es gibt keine Liste, also ist jede neuer
+    expect(openbuch("update", "1.4.0").status).toBe(0);
+    rmSync(join(ordner, ".vorher", "firmen"));
+    writeFileSync(join(probe, "docker.log"), "");
+    expect(zurueck().status).toBe(0);
+    expect(umbenannt()).toEqual(["haben_firma_2", "haben_firma_3", "haben_zentrale"]);
   });
 
   test("Notfallblatt: der Schlüssel der Belegdateien steht darauf, auch aus einer Datei, und kommt er später dazu, erinnert status", () => {

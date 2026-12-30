@@ -194,6 +194,8 @@
   "openbuch_exemption_certificates": "exporte",
   "openbuch_fahrzeugangaben": "lohn",
   "openbuch_fahrzeugfahrer": "lohn",
+  "openbuch_firmen": "inhaber",
+  "openbuch_firmen_zugaenge": "inhaber",
   "openbuch_fints_zugaenge": "inhaber",
   "openbuch_iban_meldungen": "exporte",
   "openbuch_iban_sperren": "exporte",

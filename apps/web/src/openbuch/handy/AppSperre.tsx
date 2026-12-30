@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../../components/Icon.tsx";
 import { authFehlertext } from "../../lib/auth-fehler.ts";
 import { meldeBedienungFn, sperreJetztFn } from "../../server/functions/eigenes-konto.ts";
+import { mitFirmenpfad } from "../firmen/pfad.ts";
 import { SPERRE_MINUTEN } from "./sperre.ts";
 
 /** Letzte Bedienung in Millisekunden, für alle Tabs dieses Browsers */
@@ -108,7 +109,7 @@ function Sperrbild({ konto, onOffen }: { konto: string; onOffen: () => void }) {
       <button type="button" className="btn btn-primary" autoFocus disabled={busy} onClick={() => void entsperren()}>
         Mit Passkey entsperren
       </button>
-      <a className="btn btn-ghost" href={`/login?hinweis=gesperrt&weiter=${encodeURIComponent(router.state.location.href)}`}>
+      <a className="btn btn-ghost" href={`/login?hinweis=gesperrt&weiter=${encodeURIComponent(mitFirmenpfad(router.state.location.href))}`}>
         Anders anmelden
       </a>
       {fehler && (

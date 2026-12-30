@@ -5,6 +5,7 @@ import { formatSize } from "../../../../lib/format.ts";
 import { LEERE_LAUFZEIT } from "../../../../lib/vertragslaufzeit.ts";
 import { documentNotCancelled } from "../../../db/document-cancelled.ts";
 import { db, schema } from "../../../db/index.ts";
+import { firmenPfad } from "../../../firmen/kontext.ts";
 import { ownAccountsOverview } from "../../eigene-konten/index.ts";
 import type { Document } from "../documents.ts";
 import { belegMitPositionen, positionenDerReihe } from "../vorlage-aus-umsatz.ts";
@@ -65,7 +66,7 @@ export async function dauerbelegAusBeleg(id: string, heute: string): Promise<Dau
   const ziel = doc.dueDate ? Math.round((Date.parse(doc.dueDate) - Date.parse(documentDate)) / 86_400_000) : 0;
   return {
     belegId: id,
-    datei: { href: `/api/beleg/${id}?download`, name: doc.filename, groesse: formatSize(doc.size) },
+    datei: { href: `${firmenPfad()}/api/beleg/${id}?download`, name: doc.filename, groesse: formatSize(doc.size) },
     ausBelegen: intervall ? anzahl : null,
     initial: {
       name: doc.supplierName,

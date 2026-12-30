@@ -40,6 +40,8 @@ function ueberschrift({ wartend, angekommen, sendet, halt }: Versand): string {
 
 interface Props {
   versand: Versand;
+  /** Anfang der Adressen der Firma */
+  pfad: string;
   /** Ob die wartenden Belege das Beenden des Browsers überstehen */
   aufbewahrt: boolean;
   schalter: ReactNode;
@@ -50,9 +52,9 @@ interface Props {
 }
 
 /** Nach dem Hochladen: was angekommen ist, was noch wartet, und der nächste Beleg */
-export function Scans({ versand, aufbewahrt, schalter, ohneNetz, onKamera, onSchliessen }: Props) {
+export function Scans({ versand, pfad, aufbewahrt, schalter, ohneNetz, onKamera, onSchliessen }: Props) {
   const [frage, setFrage] = useState<Wartender | null>(null);
-  const { wartend, angekommen, halt, sendet, fremde } = versand;
+  const { wartend, angekommen, halt, sendet, andere } = versand;
   const wartet = wartend.some((w) => !w.fehler);
   const zeilen = [...wartend, ...angekommen].sort((a, b) => b.erstellt - a.erstellt);
   return (
@@ -72,7 +74,12 @@ export function Scans({ versand, aufbewahrt, schalter, ohneNetz, onKamera, onSch
           <div className="banner banner-warn banner-aktion">
             <span>Deine Anmeldung ist abgelaufen. Nach dem Anmelden gehen die Scans von selbst hinaus.</span>
             {/* Neuer Tab: Was nur in diesem Fenster wartet, ginge beim Verlassen verloren */}
-            <a className="btn btn-sm" href="/login?weiter=%2Fbelege%2Fscannen" target={aufbewahrt ? undefined : "_blank"} rel="noreferrer">
+            <a
+              className="btn btn-sm"
+              href={`/login?weiter=${encodeURIComponent(`${pfad}/belege/scannen`)}`}
+              target={aufbewahrt ? undefined : "_blank"}
+              rel="noreferrer"
+            >
               Anmelden
             </a>
           </div>
@@ -84,10 +91,17 @@ export function Scans({ versand, aufbewahrt, schalter, ohneNetz, onKamera, onSch
               : "OpenBuch ist gerade nicht erreichbar. Lass dieses Fenster offen, bis die Belege hochgeladen sind, oder schalte „Ohne Netz scannen“ ein."}
           </p>
         )}
-        {fremde > 0 && (
+        {andere.firmen.map(({ firma, scans }) => (
+          <p key={firma.nr} className="small muted">
+            {scans === 1 ? "Ein Scan wartet hier für" : `${scans} Scans warten hier für`}{" "}
+            <a href={`${firma.pfad}/belege/scannen?liste=true`}>{firma.name || "eine andere Firma"}</a>.
+          </p>
+        ))}
+        {andere.zugaenge > 0 && (
           <p className="small muted">
-            {fremde === 1 ? "Ein Scan eines anderen Zugangs wartet" : `${fremde} Scans eines anderen Zugangs warten`} auf diesem Gerät. Er kann sie nach dem
-            Anmelden hochladen.
+            {andere.zugaenge === 1
+              ? "Ein Scan eines anderen Zugangs wartet auf diesem Gerät. Er geht hinaus, sobald sich dieser Zugang anmeldet."
+              : `${andere.zugaenge} Scans anderer Zugänge warten auf diesem Gerät. Sie gehen hinaus, sobald sich diese Zugänge anmelden.`}
           </p>
         )}
         {zeilen.length > 0 && (
@@ -105,7 +119,7 @@ export function Scans({ versand, aufbewahrt, schalter, ohneNetz, onKamera, onSch
                   ohneNetz ? (
                     <span className="status status-ok">Hochgeladen</span>
                   ) : (
-                    <a className="btn btn-sm" href={`/belege/${zeile.beleg}`}>
+                    <a className="btn btn-sm" href={`${pfad}/belege/${zeile.beleg}`}>
                       Öffnen
                     </a>
                   )

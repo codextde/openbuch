@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { aendereSeiten, angefangeneSeiten, merkeSeite, type Seite } from "./ablage.ts";
+import type { Besitzer } from "./einstellung.ts";
 import { vorschau } from "./verarbeiten.ts";
 
 /** Eine Seite in der Durchsicht; `bild` ist das fertige Aussehen, sobald es gerechnet ist */
@@ -11,7 +12,7 @@ const ohneFoto = ({ id, ecken, drehung, filter }: Seite) => ({ id, ecken, drehun
  * Seiten des angefangenen Belegs. Mit `geraet` steht jede sofort auf dem Gerät und ist nach einem Absturz noch da; scheitert
  * das, etwa weil der Speicher voll ist, bleibt sie im Fenster, und `onSpeicherfehler` sagt es.
  */
-export function useSeiten(konto: string, geraet: boolean, onSpeicherfehler: () => void) {
+export function useSeiten(wer: Besitzer, geraet: boolean, onSpeicherfehler: () => void) {
   const [seiten, setSeiten] = useState<Blatt[]>([]);
   const [geladen, setGeladen] = useState(false);
   const stand = useRef<Blatt[]>([]);
@@ -53,7 +54,7 @@ export function useSeiten(konto: string, geraet: boolean, onSpeicherfehler: () =
       return;
     }
     const ende = new AbortController();
-    angefangeneSeiten(konto)
+    angefangeneSeiten(wer)
       .then((alte) => {
         if (ende.signal.aborted || alte.length === 0) return;
         setze([...alte, ...stand.current]);
@@ -67,21 +68,21 @@ export function useSeiten(konto: string, geraet: boolean, onSpeicherfehler: () =
   function hinzufuegen(neu: Seite) {
     const stelle = stand.current.length;
     setze([...stand.current, neu]);
-    merke(() => merkeSeite(konto, neu, stelle));
+    merke(() => merkeSeite(wer, neu, stelle));
     void rechne(neu);
   }
 
   function aendern(id: string, angaben: Partial<Pick<Seite, "ecken" | "drehung" | "filter">>) {
     const neu = stand.current.map((s) => (s.id === id ? { ...s, ...angaben } : s));
     setze(neu);
-    merke(() => aendereSeiten(konto, neu.map(ohneFoto)));
+    merke(() => aendereSeiten(wer, neu.map(ohneFoto)));
     void rechne(neu.find((s) => s.id === id)!);
   }
 
   function ordnen(neu: Blatt[]) {
     for (const weg of stand.current) if (weg.bild && !neu.some((s) => s.id === weg.id)) URL.revokeObjectURL(weg.bild);
     setze(neu);
-    merke(() => aendereSeiten(konto, neu.map(ohneFoto)));
+    merke(() => aendereSeiten(wer, neu.map(ohneFoto)));
   }
 
   /** Nach dem Fertigstellen: Die Ablage hat die Seiten schon mit dem Beleg getauscht */
@@ -92,7 +93,7 @@ export function useSeiten(konto: string, geraet: boolean, onSpeicherfehler: () =
 
   /** Beim Einschalten von „Ohne Netz scannen“ mitten im Beleg */
   const aufsGeraet = async () => {
-    for (const [stelle, seite] of stand.current.entries()) await merkeSeite(konto, { ...ohneFoto(seite), foto: seite.foto }, stelle);
+    for (const [stelle, seite] of stand.current.entries()) await merkeSeite(wer, { ...ohneFoto(seite), foto: seite.foto }, stelle);
   };
 
   return { seiten, geladen, hinzufuegen, aendern, ordnen, vergessen, aufsGeraet, vorhanden: () => stand.current.length > 0, gespeichert: () => kette.current };
