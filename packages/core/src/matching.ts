@@ -13,7 +13,7 @@ import { kompakteNummer, kompakterZweck, tageszahl, tageZumPosten, woerterDesPos
 import { formatEuro, type Cents } from "./money.ts";
 import type { VatPeriod } from "./period.ts";
 import { formatPercent, skontoGezogen, type SkontoZahlfrist } from "./skonto.ts";
-import { belegSkontoGezogen, PUNKTE_SKONTO_VERMUTET, type GezogenesSkonto } from "./matching-skonto.ts";
+import { belegSkontoGezogen, PUNKTE_SKONTO_VERMUTET, type GezogenesSkonto, type MitFaelligenTeilen, teilbetragHinweis } from "./matching-skonto.ts";
 import { purposeNamesPeriod, saeumnisMonate, saeumniszuschlag } from "./ustva-posten.ts";
 import { compact, istLangeBestellnummer, purposeContainsNumber, words } from "./matching-text.ts";
 import { trefferRang, vergleicheRang } from "./matching-verteilen.ts";
@@ -33,7 +33,7 @@ export interface MatchTransaction {
   kontoIban?: string | null;
 }
 
-export interface OpenItem {
+export interface OpenItem extends MitFaelligenTeilen {
   /** ustva: Zahllast oder Erstattung einer abgegebenen Voranmeldung (id ist die Voranmeldung) */
   type: "invoice" | "document" | "ustva";
   id: string;
@@ -251,7 +251,7 @@ function betragsHinweis(
     return [{ score: PUNKTE_SKONTO_VERMUTET, reason: `Betrag passt mit ${formatPercent(skonto.percent)} Skonto (${formatEuro(skonto.amount)})` }];
   if (skonto) return [{ score: 50, reason: `Betrag stimmt mit ${formatPercent(skonto.percent)} Skonto (${formatEuro(skonto.amount)}), in der Frist` }];
   if (nearRate) return [{ score: 30, reason: `Betrag passt bis auf eine Kursdifferenz (${item.currency})` }];
-  return wenn(Math.abs(tx.amount) < Math.abs(item.open), 5, "Teilbetrag des offenen Betrags");
+  return teilbetragHinweis(tx, item);
 }
 
 /** Rechnungsnummer, sonst die Nummer einer Korrektur, sonst der Verwendungszweck der Rechnung: höchstens einer zählt */
@@ -374,7 +374,7 @@ function vatPostenSuggestion(tx: MatchTransaction, item: OpenItem): Suggestion |
 /** Betrag einer Voranmeldung: exakt, Teilbetrag oder eine Lastschrift über die Zahllast mit genau dem Säumniszuschlag */
 function vatBetragsHinweis(tx: MatchTransaction, item: OpenItem): Hinweis[] {
   if (item.open === tx.amount) return [{ score: 50, reason: GRUND_BETRAG_EXAKT }];
-  if (Math.abs(tx.amount) < Math.abs(item.open)) return [{ score: 5, reason: "Teilbetrag des offenen Betrags" }];
+  if (Math.abs(tx.amount) < Math.abs(item.open)) return teilbetragHinweis(tx, item);
   if (!(tx.amount < 0 && item.dueDate)) return [];
   const monate = saeumnisMonate(item.dueDate, tx.bookingDate, item.schonfristEnde);
   const zuschlag = saeumniszuschlag(-item.open, monate);

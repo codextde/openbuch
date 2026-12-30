@@ -20,7 +20,7 @@ Den Haken setzt du unter [**Name und Zweck …**](bank-konto-einstellungen.md#na
 Haben bestätigt dann nach jedem Abruf oder Import und einmal je Stunde die Vorschläge, bei denen nichts zu entscheiden ist, auf demselben Weg wie [**… bestätigen**](bank-umsatzliste.md#vorschläge-bestätigen), mit derselben Buchung und denselben Sperren. Dafür muss alles zutreffen:
 
 - ein Zahlungseingang in Euro, noch ganz offen und nie zugeordnet gewesen, nicht von einer [externen Quelle](bank-verbinden.md#externe-quelle) über die REST-API geliefert;
-- sein Betrag ist genau der offene Betrag einer festgeschriebenen Ausgangsrechnung in Euro, ohne Skonto, Kursdifferenz, Teilzahlung oder offene Korrektur;
+- sein Betrag ist genau der offene Betrag einer festgeschriebenen Ausgangsrechnung in Euro, ohne Skonto, Kursdifferenz, Teilzahlung oder offene Korrektur. Bei [Ratenzahlung](rechnungen-raten.md#ratenzahlung) zählt auch genau die nächste Rate oder alles Überfällige zusammen, bei einem [Sicherheitseinbehalt](rechnungen-bau.md#sicherheitseinbehalt) der Betrag ohne ihn;
 - der Umsatz nennt die Rechnung:
     - Der Verwendungszweck enthält die ganze Rechnungsnummer oder den Verwendungszweck der Rechnung (ab acht Buchstaben oder Ziffern, an keiner anderen offenen Rechnung), ohne Buchstaben oder Ziffern direkt davor oder danach (`RE-1001` zählt in „Rechnung re 1001“, nicht in „Ware 1001“ oder „RE-10012“).
     - Oder der Umsatz trägt die Referenz einer [Lastschrift aus Haben](bank-lastschriften.md#lastschriften-aus-haben).

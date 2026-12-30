@@ -1,5 +1,5 @@
 import { NurFuerAndere } from "../lib/use-rolle.tsx";
-import { advanceUsesPayments, CURRENCY_CODE, TAX_TREATMENTS, vatTerritory } from "@haben/core";
+import { advanceReportsPayments, advanceUsesPayments, CURRENCY_CODE, TAX_TREATMENTS, vatTerritory } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { searchOptions } from "../lib/combobox.ts";
@@ -155,9 +155,11 @@ export function InvoiceVariantFields({ editor }: { editor: InvoiceEditorModel })
                 ? "Umsatzsteuer entsteht bei Zahlungseingang; bei Soll-Versteuerung spätestens mit der Schlussleistung."
                 : taxTreatment === "kleinunternehmer"
                   ? "Als Kleinunternehmer weist du auf der Anzahlung keine Umsatzsteuer aus."
-                  : advanceUsesPayments(taxTreatment)
-                    ? "Steuerfreie Anzahlung ohne Umsatzsteuerausweis. Der Meldezeitpunkt richtet sich nach Zahlung und Schlussleistung."
-                    : "Für diese Steuerbehandlung gelten die bisherigen Meldezeitpunkte; die Zahlungsregel für inländische Anzahlungen gilt hier nicht."}
+                  : advanceReportsPayments(taxTreatment)
+                    ? "Ohne Umsatzsteuer: Dein Kunde schuldet sie, sobald er zahlt (§ 13b Abs. 4 UStG). Kz 60 meldet die Anzahlung mit dem Zahlungseingang."
+                    : advanceUsesPayments(taxTreatment)
+                      ? "Steuerfreie Anzahlung ohne Umsatzsteuerausweis. Der Meldezeitpunkt richtet sich nach Zahlung und Schlussleistung."
+                      : "Für diese Steuerbehandlung gelten die bisherigen Meldezeitpunkte; die Zahlungsregel für inländische Anzahlungen gilt hier nicht."}
           </span>
         </div>
       )}

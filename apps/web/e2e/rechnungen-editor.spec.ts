@@ -439,7 +439,7 @@ test("Angebotseditor: Abschnitte und Zahlungsplan stehen zu, der Gesamtrabatt in
   await abschnittOffen("Anhänge", false);
   await expect(abschnittKopf("Anhänge").locator(":scope > summary")).not.toContainText("Datei");
   await editorAbschnittOeffnen(page, "Anhänge");
-  await page.getByLabel("PDF-Anhänge auswählen").setInputFiles([
+  await page.getByLabel("Anhänge auswählen").setInputFiles([
     { name: "agb.pdf", mimeType: "application/pdf", buffer: attachmentPdf("AGB") },
     { name: "leistung.pdf", mimeType: "application/pdf", buffer: attachmentPdf("Leistung") },
   ]);

@@ -1,4 +1,4 @@
-import { formatEuro, jahrVonDatum, type VorjahresStand, vorjahresVermerk } from "@haben/core";
+import { formatEuro, jahrVonDatum, ratenName, type VorjahresStand, vorjahresVermerk } from "@haben/core";
 import { Link, useRouteContext } from "@tanstack/react-router";
 import { formatDate, relativeDays } from "../../lib/format.ts";
 import type { OpenPosition } from "../../server/modules/auswertungen/index.ts";
@@ -139,11 +139,7 @@ export function OpenRow({ item, kind, jahr }: { item: OpenPosition; kind: "invoi
       </th>
       <td className="ellipsis" title={item.party}>
         {item.party}
-        {item.rate && (
-          <div className="small muted">
-            Rate {item.rate.nr} von {item.rate.von}
-          </div>
-        )}
+        {item.rate && <div className="small muted">{ratenName(item.rate)}</div>}
       </td>
       <td>{formatDate(item.date)}</td>
       {jahr != null && <td className={vermerk ? "jahr vorjahr" : "jahr"}>{jahrVonDatum(item.date, einstellung)}</td>}

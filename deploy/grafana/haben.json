@@ -1,5 +1,5 @@
 {
-  "description": "Grafana-Dashboard für /api/metrics von Haben (https://haben.app/installation-ueberwachung.html): Importieren über Dashboards › New › Import.",
+  "description": "Grafana-Dashboard für /api/metrics von Haben (https://github.com/codextde/openbuch/blob/main/docs/installation-ueberwachung.md): Importieren über Dashboards › New › Import.",
   "id": null,
   "title": "Haben",
   "uid": "haben",

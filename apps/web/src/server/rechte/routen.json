@@ -65,6 +65,7 @@
   "health": "oeffentlich",
   "gesendet/$id/$position": "verkauf",
   "hinterlegung/$jahr": "buchhaltung",
+  "hilfe/$": "oeffentlich",
   "hochladen": "belege buchen kontakte verkauf festschreiben bank kasse zahlungen anlagen buchhaltung steuern lohn austausch einstellungen",
   "import-vorlage/$datei": "inhaber",
   "jahreserklaerung/arbeitszimmer/$jahr": "buchhaltung steuern",

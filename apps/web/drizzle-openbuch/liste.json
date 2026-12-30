@@ -66,6 +66,11 @@
   "mahnen_0002_mail",
   "mahnen_0003_serien",
   "mahnen_0004_postfach",
+  "bau_0001_sicherheitseinbehalt",
+  "bau_0002_lieferschein_zum_angebot",
+  "bau_0003_freistellungsbescheinigung",
+  "bau_0004_korrektur",
+  "bau_0005_belegarchiv",
   "recht-2027_0001_fahrzeugangaben",
   "recht-2027_0002_barzahlungen"
 ]

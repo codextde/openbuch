@@ -1,0 +1,13 @@
+{
+  "tableOfContents.overview": "Seitenanfang",
+  "404.text": "Diese Seite gibt es in der Hilfe nicht. Prüf die Adresse oder nimm die Suche oben.",
+  "pagefind.clear_search": "Leeren",
+  "pagefind.load_more": "Weitere Treffer",
+  "pagefind.search_label": "Hilfe durchsuchen",
+  "pagefind.zero_results": "Keine Treffer für [SEARCH_TERM]",
+  "pagefind.many_results": "[COUNT] Treffer für [SEARCH_TERM]",
+  "pagefind.one_result": "Ein Treffer für [SEARCH_TERM]",
+  "pagefind.alt_search": "Keine Treffer für [SEARCH_TERM]. Stattdessen für [DIFFERENT_TERM]",
+  "pagefind.search_suggestion": "Keine Treffer für [SEARCH_TERM]. Meintest du:",
+  "pagefind.searching": "Suche nach [SEARCH_TERM] …"
+}

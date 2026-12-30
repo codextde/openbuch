@@ -11,11 +11,14 @@ import {
   invoicePaymentAccount,
   paidInvoicePayment,
   pdfPaymentText,
+  payableNow,
   referenceMeta,
 } from "./format.ts";
 import { rechnungsleistung, rechnungstitel } from "./belegkopf.ts";
+import { einbehaltBlock } from "./openbuch/einbehalt-block.ts";
+import { korrekturBezug } from "./openbuch/korrektur-bezug.ts";
 import { mitZielland, ossHinweis } from "./oss-hinweis.ts";
-import { correctedTexts, texts, TEXTS, type Texts } from "./i18n.ts";
+import { texts, TEXTS, type Texts } from "./i18n.ts";
 import { columnAmount, discountText, sheetLines } from "./positionen.ts";
 import { asDraft, draftFilename, type DraftPdf } from "./entwurf.ts";
 import { renderBilder, vorlagenBilder } from "./positionsbilder.ts";
@@ -186,13 +189,13 @@ export function pdfData(doc: InvoiceDocument) {
           ...(doc.euroTax.taxes.length > 1 ? [{ label: t.vatTotal, value: t.euro(doc.euroTax.tax) }] : []),
         ],
       }
-    : null;
+    : einbehaltBlock(doc, t);
   // GiroCode nur für Rechnungen mit Zahlbetrag in Euro und Überweisungskonto (SEPA kennt nur Euro); nicht bei
   // Lastschrift, sonst zahlt der Kunde doppelt
   const girocode =
     doc.kind === "rechnung" &&
     doc.currency === "EUR" &&
-    doc.totals.gross > 0 &&
+    payableNow(doc) > 0 &&
     account.iban &&
     doc.options?.giroCode !== false &&
     !doc.noGiroCode &&
@@ -202,7 +205,7 @@ export function pdfData(doc: InvoiceDocument) {
           name: account.name,
           iban: account.iban,
           ...(account.bic ? { bic: account.bic } : {}),
-          amount: doc.totals.gross,
+          amount: payableNow(doc),
           text: t.girocodeText(doc.number),
         })
       : null;
@@ -212,7 +215,7 @@ export function pdfData(doc: InvoiceDocument) {
     taxNote: [body.taxNote, doc.propertyRetention ? t.propertyRetention : null].filter(Boolean).join("\n") || null,
     docTitle: `${title} ${doc.number}`,
     title,
-    reference: doc.corrects ? correctedTexts(t, doc.corrects).reference(doc.corrects.number, t.date(doc.corrects.issueDate)) : art,
+    reference: korrekturBezug(doc, t) ?? art,
     meta,
     totals: { rows: totalRows, gross: { label: grossLabel(t.totalGross), value: t.money(doc.totals.gross) }, included, euroTax },
     payment: pdfPaymentText(doc, t),

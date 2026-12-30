@@ -53,6 +53,7 @@ import { peekDocumentNumber, takeDocumentNumber } from "./number-counter.ts";
 import { quoteDraftSchema } from "./quote-draft-schema.ts";
 import { outgoingTaxColumns } from "./tax-details.ts";
 import { generatedPdf, storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
+import { type ArchivAuswahl, archivBedingung } from "./openbuch/belegarchiv.ts";
 
 const issueDate = datumImBereich("Das Belegdatum");
 const fields = quoteDraftSchema.shape;
@@ -360,8 +361,9 @@ export async function confirmationQuotePreview(id: string) {
   };
 }
 
-export async function listOrderConfirmations(query: { limit: number; offset: number; reference?: ExternalReference; search?: string }) {
+export async function listOrderConfirmations(query: { limit: number; offset: number; reference?: ExternalReference } & ArchivAuswahl) {
   const filter = and(
+    archivBedingung("auftragsbestaetigung", sql`order_confirmations.id`, query),
     query.reference ? byReference(query.reference) : undefined,
     query.search
       ? or(...[table.number, summaryColumns.customer, table.externalId].map((field) => sql`strpos(lower(${field}), lower(${query.search})) > 0`))

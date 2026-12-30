@@ -1,5 +1,6 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { KONTEN_OHNE_BANK } from "../../db/openbuch/konten-ohne-geld.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { mitKontierung } from "../belege/test-kontierung.ts";
 import { auswahlAus } from "./test-auswahl.ts";
@@ -121,6 +122,12 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen vorbereiten (Postgres)", () =>
       values (${bankAccountId}, ${auszug!.id}, ${buchungstag}, ${amount}, 'Müller & Söhne Design', 'Umbuchung', ${endToEndId}, ${`k${++zaehler}`}) returning id`;
     return tx!.id as string;
   };
+
+  it("bietet kein Konto ohne Bank an: Privat, Verrechnungen und Bauabzugsteuer", async () => {
+    for (const [i, id] of KONTEN_OHNE_BANK.entries())
+      await sql`insert into bank_accounts (id, name, iban, purpose) values (${id}, ${`Ohne Bank ${i}`}, ${`OHNEIBAN${i}`}, 'privat')`;
+    expect((await zahlungen.zahlungskontenListe()).map((k) => k.name)).toEqual(["Geschäftskonto", "Rücklage"]);
+  });
 
   it("erzeugt eine freie Überweisung genau einmal, auch bei zwei Klicks zugleich", async () => {
     const id = await frei();

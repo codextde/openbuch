@@ -14,6 +14,7 @@ import {
   mahnText,
   type Zinssatz,
   inCents,
+  zahlDerRaten,
 } from "@haben/core";
 import {
   buildDunningDraftPdf,
@@ -160,7 +161,7 @@ export function zuMahnen(invoice: Parameters<typeof faelligeForderung>[0] & { do
   if (forderung.betrag > 0) return forderung;
   throw new DunningError(
     invoice.raten
-      ? `Die nächste Rate ist erst am ${formatDate(invoice.dueDate)} fällig.`
+      ? `${invoice.raten.einbehalt && invoice.raten.stand[0]!.open === 0 ? "Der Sicherheitseinbehalt" : "Die nächste Rate"} ist erst am ${formatDate(invoice.dueDate)} fällig.`
       : `Die ${belegartWorte(invoice.documentType).wort} ist noch nicht fällig.`,
   );
 }
@@ -205,7 +206,7 @@ export async function dunningDraft(invoiceId: string, today: string) {
     dueDate: addDays(today, dunning.deadlineDays),
     fee: dunning.fees[String(level) as "1" | "2" | "3"] ?? 0,
     baseRate: dunning.baseRate,
-    texts: await mahnTexte(profil, invoice.documentType, forderung.raten?.length),
+    texts: await mahnTexte(profil, invoice.documentType, zahlDerRaten(forderung.raten)),
     /** Für Vorschau und Gestaltung, wie im Rechnungseditor: die des Markenprofils der Rechnung (#245) */
     ...gestaltung,
     profil,

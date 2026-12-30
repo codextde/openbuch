@@ -24,6 +24,8 @@ Unter **Fristen** sammelt Haben alle steuerlichen Termine an einem Ort und erinn
 | Einspruchsfrist | ein Monat nach Bekanntgabe eines Bescheids aus dem [ELSTER-Postfach](finanzamt.md#bescheide-aus-dem-elster-postfach) | der Bescheid [als geprüft abgehakt](finanzamt.md#als-geprüft-abhaken) ist; die Frist selbst läuft weiter |
 | ELSTER-Zertifikat | „Gültig bis“ des hochgeladenen Zertifikats | ein neues Zertifikat hochgeladen ist |
 | Freigabe zum [Kontoabruf](bank-verbinden.md#zustimmung) | Ablauf der Freigabe bei der Bank (Enable Banking) oder beim Zahlungsdienstleister, wenn er einen nennt | neu angemeldet |
+| [Sicherheitseinbehalt](rechnungen-bau.md#sicherheitseinbehalt) einer Rechnung | Tag, an dem er fällig wird | bezahlt |
+| [Freistellungsbescheinigung](rechnungen-bau.md#freistellungsbescheinigung-und-bauabzugsteuer) für Bauleistungen | „Gültig bis“ | eine anschließende hinterlegt ist |
 | [API-Token](api.md#einrichten) | letzter gültiger Tag; steht eine Woche nach dem Ende nicht mehr da | verlängert oder widerrufen |
 | [Lohn abrechnen](lohn-betrieb.md) je Monat | eingestellter Tag | alle Abrechnungen festgeschrieben |
 | [Beitragsnachweis](lohn-sv.md#beitragsnachweis) je Monat und Einzugsstelle | Tag vor dem fünftletzten Bankarbeitstag des Monats (§ 23 Abs. 1 und § 28f Abs. 3 SGB IV) | im Portal vermerkt |

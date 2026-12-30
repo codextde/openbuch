@@ -19,6 +19,8 @@ export type AufzuhebendeZuordnung = {
   tag: string;
   /** Ist der Zeitraum der Zahlung schon gemeldet, ist heute vorbelegt statt der Buchungstag (#782) */
   gemeldet: boolean;
+  /** Verrechnung oder Bauabzugsteuer: Der Umsatz geht mit zurück, bei einer Verrechnung auch die andere Seite */
+  ganz: boolean;
 };
 
 /** Rückfrage vor dem Aufheben im Bankabgleich (#404): Die Gegenbuchungen bleiben in den Büchern stehen */
@@ -81,10 +83,16 @@ function AufhebenDialog({ ziel, onConfirm, onClose }: { ziel: AufzuhebendeZuordn
       }}
       onClose={() => setOffen(false)}
     >
-      <p>
-        Haben erzeugt dafür eine Gegenbuchung{ziel.aufteilung ? ", und zwar für alle Teile der Aufteilung" : ""}. Der Umsatz ist danach wieder offen, die
-        aufgehobene Zuordnung bleibt sichtbar.
-      </p>
+      {ziel.ganz ? (
+        <p>
+          OpenBuch bucht die Zahlung zurück und storniert ihren Umsatz, bei einer Verrechnung auch am anderen Beleg. Beide Beträge sind danach wieder offen.
+        </p>
+      ) : (
+        <p>
+          Haben erzeugt dafür eine Gegenbuchung{ziel.aufteilung ? ", und zwar für alle Teile der Aufteilung" : ""}. Der Umsatz ist danach wieder offen, die
+          aufgehobene Zuordnung bleibt sichtbar.
+        </p>
+      )}
       {ziel.mitBeleg && <p>Ein mit dieser Zahlung ausgebuchter Rest wie Skonto wird mit aufgehoben.</p>}
       <Field label="Tag der Aufhebung" hint="die Aufhebung wirkt an diesem Tag, nicht rückwirkend" error={fehler} announceError>
         {(control) => (

@@ -1,4 +1,4 @@
-import { type Cents, offenInBelegwaehrung, summenJeWaehrung, waehrungZuerst } from "@haben/core";
+import { type Cents, einbehaltTeile, offenInBelegwaehrung, summenJeWaehrung, waehrungZuerst } from "@haben/core";
 import {
   buildOffeneRechnungenPdf,
   type InvoiceFileFacts,
@@ -107,6 +107,7 @@ export async function offeneRechnungen(contactId: string, today = serverToday())
         paymentMethod,
         konto: kontoDerRechnung(seller),
         ...(factoring ? { factoring } : {}),
+        einbehalt: zeile.raten?.einbehalt ? einbehaltTeile(zeile.raten.stand, today).spaeter : null,
         datei: hatPdf ? { kind, variant, documentType, title, language, format, seller } : null,
       };
     })

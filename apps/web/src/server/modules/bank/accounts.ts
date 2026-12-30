@@ -19,6 +19,7 @@ import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { bankOpenAmountSql as openAmountSql, echterImport } from "../../db/bank-open.ts";
 import { today } from "../../today.ts";
 import { anfangsbestandEintragen, anfangsbestandMoeglich, anfangsbestandSchema, saldoAngaben } from "./dienstleister-saldo.ts";
+import { KONTEN_OHNE_BANK } from "../../db/openbuch/konten-ohne-geld.ts";
 import { fruehereIbans, kontenAusserSumme, kontoZurFrueherenIban } from "./konto-ibans.ts";
 import { nichtPrivat, zaehlePrivat } from "./privat-kennzeichnung.ts";
 import { bankLedgerIndexSchema, freierLedgerIndex, geldkontoAendern, geldkontoFest, neuesGeldkonto, neuesSachkontoPruefen } from "./sachkonto.ts";
@@ -97,8 +98,10 @@ export async function listAccounts() {
         .where(eq(schema.bankTransactions.bankAccountId, account.id));
       return {
         ...account,
+        // Ihre Kennung ist keine IBAN, und einen Stand haben sie nicht: Der Gesamtstand entfiele sonst (kontenkarten.ts)
+        iban: KONTEN_OHNE_BANK.includes(account.id) ? null : account.iban,
         /** Zählt im Gesamtstand mit */
-        inSumme: !ausserSumme.has(account.id),
+        inSumme: !ausserSumme.has(account.id) && !KONTEN_OHNE_BANK.includes(account.id),
         lastImport: last ?? null,
         openCount,
         privateCount,

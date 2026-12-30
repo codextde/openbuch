@@ -14,6 +14,7 @@
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { openbuchTexte } from "../openbuch/texte.ts";
 
 interface Aussen {
   paket: string;
@@ -75,6 +76,7 @@ export async function buendeln(quelle: string, ziel: string): Promise<void> {
     entrypoints: [quelle],
     target: "bun",
     external: AUSSEN.map((a) => a.paket),
+    plugins: [openbuchTexte()],
     // Sonst schriebe Bun das NODE_ENV der Build-Stufe (leer, also Entwicklung) fest; im Image gilt NODE_ENV=production
     define: { "process.env.NODE_ENV": "process.env.NODE_ENV" },
     banner: `// Gebündelt aus ${quelle} (scripts/container/laufzeit.ts)`,

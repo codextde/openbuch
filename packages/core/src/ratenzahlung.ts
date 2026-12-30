@@ -20,6 +20,8 @@ export interface Ratenplan {
   agreedOn: string;
   /** Rest fällig gestellt an diesem Tag: Spätere Raten sind seitdem fällig; null, solange die Termine gelten */
   calledOn: string | null;
+  /** Keine Vereinbarung, sondern der Sicherheitseinbehalt auf der Rechnung: Die zweite Rate ist der Einbehalt */
+  einbehalt?: boolean;
 }
 
 /** Eine Rate mit dem, was an ihr noch fehlt; `dueDate` ist der Tag, der heute gilt */
@@ -94,6 +96,10 @@ export function ratenStand({ installments, calledOn }: Pick<Ratenplan, "installm
     };
   });
 }
+
+/** „Rate 2 von 6“; die beiden Teile einer Rechnung mit Sicherheitseinbehalt heißen nach dem, was sie sind */
+export const ratenName = ({ nr, von, einbehalt }: { nr: number; von: number; einbehalt?: boolean | undefined }): string =>
+  einbehalt ? (nr === 1 ? "ohne Einbehalt" : "Sicherheitseinbehalt") : `Rate ${nr} von ${von}`;
 
 /** Die erste Rate, an der noch etwas fehlt; null, wenn alle bezahlt sind */
 export const naechsteRate = (stand: readonly OffeneRate[]): OffeneRate | null => stand.find((r) => r.open > 0) ?? null;

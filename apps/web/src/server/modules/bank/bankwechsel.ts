@@ -1,11 +1,12 @@
 import { addDays, compactIban, ibanMitteilung, isValidBic, isValidIban, type Zahlungspartner, zahlungspartner } from "@haben/core";
 import { blattPdf, companyFilename, girocodeSvg } from "@haben/dokumente";
-import { and, desc, eq, gte, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { formatDate, groupedIban } from "../../../lib/format.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { ibanMeldungen, kontenOhneSumme, kontoIbans } from "../../db/openbuch/konten.ts";
+import { KONTEN_OHNE_BANK } from "../../db/openbuch/konten-ohne-geld.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { ibanFrei } from "./accounts.ts";
 import { BankError } from "./bank-error.ts";
@@ -39,7 +40,7 @@ export const bankwechselSchema = z.object({
 async function kontoMitIban(tx: Tx, id: string) {
   const [konto] = await tx.select().from(b).where(eq(b.id, id)).for("update");
   if (!konto) throw new BankError("Konto nicht gefunden.");
-  if (!konto.iban) throw new BankError("Nur ein Konto mit IBAN kann zu einer anderen Bank wechseln.");
+  if (!konto.iban || KONTEN_OHNE_BANK.includes(id)) throw new BankError("Nur ein Konto mit IBAN kann zu einer anderen Bank wechseln.");
   if (konto.excludedAt || konto.closedOn) throw new BankError(`${konto.name} ist stillgelegt oder ausgeschlossen. Nimm es erst wieder auf.`);
   return { ...konto, iban: konto.iban };
 }
@@ -123,7 +124,7 @@ export async function bankwechselStand(gewaehlt: string | null, heute: string) {
   const [konto] = await db
     .select({ id: b.id, name: b.name, iban: b.iban })
     .from(b)
-    .where(and(ne(b.iban, ""), isNull(b.closedOn), isNull(b.excludedAt), gewaehlt ? eq(b.id, gewaehlt) : undefined))
+    .where(and(ne(b.iban, ""), notInArray(b.id, [...KONTEN_OHNE_BANK]), isNull(b.closedOn), isNull(b.excludedAt), gewaehlt ? eq(b.id, gewaehlt) : undefined))
     .orderBy(b.createdAt)
     .limit(1);
   if (!konto?.iban) return null;

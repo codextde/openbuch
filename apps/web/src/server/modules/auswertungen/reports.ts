@@ -126,7 +126,7 @@ export interface OpenPosition {
   /** Neues Bilanzverfahren: Anforderung, bilanzierter Anspruch, Papierzwischenraum oder echte Anzahlungs-Erstattung. */
   balanceKind?: "request" | "receivable" | "unbilled" | "refund";
   /** Bei einer Ratenzahlung (#4065) die Rate, für die der Posten steht; `gross` und `open` sind dann ihre Beträge */
-  rate?: { nr: number; von: number };
+  rate?: { nr: number; von: number; einbehalt?: boolean };
 }
 
 /** Offene Forderungen: festgeschriebene Rechnungen, die die Rechnungsliste als offen zeigt; `bis` ist der Stichtag des Abschlussstands (#1110) */

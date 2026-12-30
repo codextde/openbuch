@@ -1,4 +1,4 @@
-# Alarmregeln für die Metriken von Haben unter /api/metrics (https://haben.app/installation-ueberwachung.html), als
+# Alarmregeln für die Metriken von Haben unter /api/metrics (https://github.com/codextde/openbuch/blob/main/docs/installation-ueberwachung.md), als
 # Regeldatei für Prometheus (rule_files). Das Helm-Chart liest sie für die PrometheusRule (metrics.prometheusRule); ohne
 # Kubernetes lädt man sie direkt. Getestet mit promtool in scripts/metriken/regeln.test.yml.
 groups:

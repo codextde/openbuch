@@ -90,6 +90,12 @@ export function previewInput(editor: InvoiceEditorModel): ComponentProps<typeof 
     skonto: hasIssueDate ? skonto.stufen : [],
     sepaMandateId: lastschrift ? mandateId || null : null,
     ...(paidPayment ? { paidPayment } : {}),
-    extras: { ...editor.angaben, paymentTerm: editor.bedingung },
+    extras: {
+      ...editor.angaben,
+      ...editor.einbehaltStand.extras,
+      paymentTerm: editor.bedingung,
+      // Beim Tippen fehlt noch Nummer oder Datum
+      concerns: editor.angaben.concerns?.filter((r) => r.number.trim() && r.issueDate) ?? null,
+    },
   };
 }
