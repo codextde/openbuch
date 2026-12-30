@@ -58,6 +58,7 @@ import { Route as ApiMetricsRouteImport } from './routes/api/metrics'
 import { Route as ApiRechnungenZipRouteImport } from './routes/api/rechnungen-zip'
 import { Route as ApiTeilenRouteImport } from './routes/api/teilen'
 import { Route as EinladungTokenRouteImport } from './routes/einladung.$token'
+import { Route as HilfeSplatRouteImport } from './routes/hilfe.$'
 import { Route as KTokenRouteImport } from './routes/k.$token'
 import { Route as KZurueckRouteImport } from './routes/k.zurueck'
 import { Route as KontoLinkTokenRouteImport } from './routes/konto-link.$token'
@@ -514,6 +515,11 @@ const ApiTeilenRoute = ApiTeilenRouteImport.update({
 const EinladungTokenRoute = EinladungTokenRouteImport.update({
   id: '/einladung/$token',
   path: '/einladung/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HilfeSplatRoute = HilfeSplatRouteImport.update({
+  id: '/hilfe/$',
+  path: '/hilfe/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KTokenRoute = KTokenRouteImport.update({
@@ -1679,6 +1685,7 @@ export interface FileRoutesByFullPath {
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/api/teilen': typeof ApiTeilenRoute
   '/einladung/$token': typeof EinladungTokenRoute
+  '/hilfe/$': typeof HilfeSplatRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
   '/konto-link/$token': typeof KontoLinkTokenRoute
@@ -1939,6 +1946,7 @@ export interface FileRoutesByTo {
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/api/teilen': typeof ApiTeilenRoute
   '/einladung/$token': typeof EinladungTokenRoute
+  '/hilfe/$': typeof HilfeSplatRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
   '/konto-link/$token': typeof KontoLinkTokenRoute
@@ -2202,6 +2210,7 @@ export interface FileRoutesById {
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/api/teilen': typeof ApiTeilenRoute
   '/einladung/$token': typeof EinladungTokenRoute
+  '/hilfe/$': typeof HilfeSplatRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
   '/konto-link/$token': typeof KontoLinkTokenRoute
@@ -2466,6 +2475,7 @@ export interface FileRouteTypes {
     | '/api/rechnungen-zip'
     | '/api/teilen'
     | '/einladung/$token'
+    | '/hilfe/$'
     | '/k/$token'
     | '/k/zurueck'
     | '/konto-link/$token'
@@ -2726,6 +2736,7 @@ export interface FileRouteTypes {
     | '/api/rechnungen-zip'
     | '/api/teilen'
     | '/einladung/$token'
+    | '/hilfe/$'
     | '/k/$token'
     | '/k/zurueck'
     | '/konto-link/$token'
@@ -2988,6 +2999,7 @@ export interface FileRouteTypes {
     | '/api/rechnungen-zip'
     | '/api/teilen'
     | '/einladung/$token'
+    | '/hilfe/$'
     | '/k/$token'
     | '/k/zurueck'
     | '/konto-link/$token'
@@ -3228,6 +3240,7 @@ export interface RootRouteChildren {
   ApiRechnungenZipRoute: typeof ApiRechnungenZipRoute
   ApiTeilenRoute: typeof ApiTeilenRoute
   EinladungTokenRoute: typeof EinladungTokenRoute
+  HilfeSplatRoute: typeof HilfeSplatRoute
   KTokenRoute: typeof KTokenRoute
   KZurueckRoute: typeof KZurueckRoute
   KontoLinkTokenRoute: typeof KontoLinkTokenRoute
@@ -3684,6 +3697,13 @@ declare module '@tanstack/react-router' {
       path: '/einladung/$token'
       fullPath: '/einladung/$token'
       preLoaderRoute: typeof EinladungTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hilfe/$': {
+      id: '/hilfe/$'
+      path: '/hilfe/$'
+      fullPath: '/hilfe/$'
+      preLoaderRoute: typeof HilfeSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/k/$token': {
@@ -5465,6 +5485,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRechnungenZipRoute: ApiRechnungenZipRoute,
   ApiTeilenRoute: ApiTeilenRoute,
   EinladungTokenRoute: EinladungTokenRoute,
+  HilfeSplatRoute: HilfeSplatRoute,
   KTokenRoute: KTokenRoute,
   KZurueckRoute: KZurueckRoute,
   KontoLinkTokenRoute: KontoLinkTokenRoute,
