@@ -190,7 +190,7 @@ export function DraftFrame<K extends string>(props: {
     check.check(props.finalizeOnly) &&
     run(async () => {
       await persist();
-      await router.invalidate();
+      await router.invalidate({ sync: true });
       unsaved.focusTitleAfterSave();
     }, "Entwurf gespeichert.");
   const onFinalize = () =>
@@ -198,7 +198,7 @@ export function DraftFrame<K extends string>(props: {
       setConfirm(null);
       const version = await persist(shownVersion.current ?? undefined);
       await finalize({ data: { id: data.id, version } }).catch(async (error) => {
-        await reloadIfReachable(data.id, () => router.invalidate());
+        await reloadIfReachable(data.id, () => router.invalidate({ sync: true }));
         throw error;
       });
       focusTitleAfterFinalize.add(data.id);
@@ -347,7 +347,8 @@ function DraftCards<K extends string>(props: Parameters<typeof DraftFrame<K>>[0]
 }
 
 /**
- * Scheitert das Festschreiben, ist der Entwurf schon gespeichert; ohne Neuladen zeigte er beim Wiederkommen den Stand davor.
+ * Scheitert das Festschreiben, ist der Entwurf schon gespeichert; ohne Neuladen zeigte er beim Wiederkommen den Stand davor, auch
+ * wenn jemand geht, bevor das Neuladen fertig ist (deshalb `sync` hier und beim Speichern).
  * Neu geladen wird nur, wenn der Server antwortet: Scheitert das Laden, ersetzt der Router Formular und Meldung durch seine
  * Fehlerseite
  */
