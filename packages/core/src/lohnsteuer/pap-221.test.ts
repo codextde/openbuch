@@ -70,9 +70,8 @@ describe("lohnsteuer 2026 gegen 221 Fälle des BMF-Steuerrechners", () => {
     expect(lohnsteuer(2026, eingabe(f))).toMatchObject({ ok: false, grund: "nicht-unterstuetzt" });
   });
 
-  it("rechnet sonstige Bezüge und den Altersentlastungsbetrag für 2025 nicht", () => {
+  it("rechnet sonstige Bezüge für 2025 nicht", () => {
     const f = faelle.find((x) => zahl(x, "SONSTB") > 0)!;
     expect(lohnsteuerSonstigerBezug(2025, eingabe(f), bezug(f))).toMatchObject({ ok: false, grund: "nicht-unterstuetzt" });
-    expect(lohnsteuer(2025, { ...eingabe(f), ALTER1: 1, AJAHR: 2025 })).toMatchObject({ ok: false, grund: "nicht-unterstuetzt" });
   });
 });

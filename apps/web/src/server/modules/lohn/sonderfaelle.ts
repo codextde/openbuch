@@ -6,7 +6,10 @@ import { type Employee, ladeLohndaten } from "./lohndaten.ts";
 
 /* Was die Rechnung bei besonderen Beschäftigungen aus den Stammdaten braucht (docs/lohn-minijob.md) */
 
-type Sonderfall = Pick<LohnStammdaten, "minijob" | "kurzfristig" | "pauschal" | "pauschsteuerSelbst" | "mehrfach">;
+type Sonderfall = Pick<
+  LohnStammdaten,
+  "minijob" | "kurzfristig" | "pauschal" | "pauschsteuerSelbst" | "mehrfach" | "uebergangsbereich" | "freibetragJahr" | "hinzurechnungJahr"
+>;
 
 /** Regeln zu Beschäftigung und pauschaler Lohnsteuer für `employeeSchema` */
 export function sonderfallRegeln(e: Pick<Employee, "art" | "gruppe" | "pauschal">, ctx: z.RefinementCtx): void {
@@ -28,6 +31,9 @@ export function sonderfallStammdaten(e: Employee): Sonderfall {
     ...(e.pauschal === 0 ? {} : { pauschal: e.pauschal }),
     ...(e.pauschsteuerSelbst ? { pauschsteuerSelbst: true } : {}),
     ...(e.mehrfach ? { mehrfach: e.mehrfach } : {}),
+    ...(e.uebergangsbereich ? {} : { uebergangsbereich: false }),
+    ...(e.freibetragJahr ? { freibetragJahr: e.freibetragJahr } : {}),
+    ...(e.hinzurechnungJahr ? { hinzurechnungJahr: e.hinzurechnungJahr } : {}),
   };
 }
 

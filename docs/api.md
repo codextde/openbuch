@@ -39,6 +39,7 @@ Die API **bucht nur mit eigenen Rechten**: Einen Entwurf aus der API prüfst du 
 | Artikel | Katalogartikel auflisten, suchen, lesen, anlegen, ändern und archivieren |
 | Leistungen | Zeiteinträge je Kunde auflisten, lesen, anlegen (mit Kennung wiederholbar) und löschen, etwa aus Kimai |
 | Bank | [Umsätze mit ihrem Zuordnungsstand lesen](api-bankumsaetze.md); [Umsätze liefern](api-bankimporte.md#bankumsätze), in eine am Konto freigegebene Quelle, und die Quellen mit ihrem Stand lesen; nichts zuordnen |
+| Kontoauszüge | [als Datei hochladen](api-kontoauszuege.md); sie landen als Entwurf, festgeschrieben wird in Haben |
 | Übersicht | [Stand auf einen Blick und offene Posten](api-uebersicht.md) lesen, für die Anzeige in eigenen Programmen |
 | Webhooks | [Ereignisse melden](webhooks.md), etwa „Rechnung bezahlt“ an n8n; eigene Webhooks anlegen, lesen und löschen |
 
@@ -132,6 +133,10 @@ Die vollständige Beschreibung als OpenAPI 3.1 liefert Haben selbst unter `https
 
     Umsätze an Haben liefern.
 
+- :material-bank-outline: **[Kontoauszüge](api-kontoauszuege.md)**
+
+    Auszüge als Datei hochladen.
+
 </div>
 
 ## Einrichten
@@ -194,6 +199,7 @@ Mit jedem Recht der REST-API gehen `GET /token`, `/laender`, `/kategorien` und `
 | `leistungen:schreiben` | dazu `POST /leistungen`, `DELETE /leistungen/{id}` |
 | `bank:lesen` | `GET /bankumsaetze`, `GET /bankumsaetze/{id}`; Gehaltsüberweisungen nur zusammen mit `lohn:lesen` |
 | `bank:importieren` | `GET /bankquellen`, `POST /bankimporte` |
+| `kontoauszuege:anlegen` | `POST /kontoauszuege` ([Kontoauszüge](api-kontoauszuege.md)) |
 | `uebersicht:lesen` | `GET /uebersicht`, `GET /offene-posten` |
 | `elster:lesen` | `GET /elster`, `GET /elster/{id}`, ohne Übermittlungen zum Lohn |
 | `lohn:lesen` | dazu Lohnsteuer-Anmeldungen und Lohnsteuerbescheinigungen, ohne Beträge und Namen, in `GET /uebersicht` die Fristen, die Mitarbeiter nennen, und in `GET /bankumsaetze` die Gehaltsüberweisungen |

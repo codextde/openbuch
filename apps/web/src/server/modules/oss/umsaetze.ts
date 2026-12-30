@@ -1,4 +1,14 @@
-import { type BasisPoints, type Cents, istOss, ossLand, ossQuartalVon, OSS_BEHANDLUNG_KEYS, type OssUmsatz, recordedTaxShares } from "@haben/core";
+import {
+  type BasisPoints,
+  type Cents,
+  istOss,
+  ossLand,
+  ossQuartalVon,
+  OSS_BEHANDLUNG_KEYS,
+  type OssUmsatz,
+  recordedTaxShares,
+  kaeuferAnzeige,
+} from "@haben/core";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { formatDate } from "../../../lib/format.ts";
@@ -58,7 +68,7 @@ export async function ossUmsaetze(q: Db | Tx = db): Promise<OssBeleg[]> {
       invoiceId: r.id,
       nummer: r.nummer ?? "",
       ursprungId,
-      kunde: buyer?.name ?? "",
+      kunde: kaeuferAnzeige(buyer),
     };
   };
   const ids = [...jeId.keys()];

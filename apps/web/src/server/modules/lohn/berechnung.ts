@@ -106,7 +106,7 @@ export function vermerkImMonat(e: Pick<Employee, "lohnVermerke">, year: number, 
 }
 
 const andereBetraege = (p: Payslip, r: Rechnung) =>
-  r.ok && (r.auszahlung !== p.auszahlung || r.lohnsteuer !== p.lohnsteuer || r.sv.arbeitgeber !== p.svArbeitgeber);
+  r.ok && (r.brutto !== p.brutto || r.auszahlung !== p.auszahlung || r.lohnsteuer !== p.lohnsteuer || r.sv.arbeitgeber !== p.svArbeitgeber);
 
 /** Warum ein festgeschriebener Monat heute anders herauskäme: Fehlzeit, geänderte Lohndaten oder ein endgültiger Jahreswert */
 export type Ursache = "fehlzeit" | "daten" | "werte";

@@ -1,4 +1,5 @@
 import {
+  dienstwagenSachbezug,
   formatDecimal,
   formatEuro,
   formatHundredths,
@@ -205,12 +206,19 @@ export interface Einordnung {
   uebergangsbereich: boolean;
 }
 
+/** Monatlicher Sachbezug des Dienstwagens, soweit die Abrechnung ihn rechnet */
+function wagenImMonat({ art, dienstwagen: d }: Pick<MitarbeiterWerte, "art" | "dienstwagen">): number {
+  if (art !== "beschaeftigt" || d?.antrieb !== "verbrenner") return 0;
+  const { privat, fahrten } = dienstwagenSachbezug(d);
+  return privat + fahrten;
+}
+
 /**
- * Was das regelmäßige Entgelt mit den vertraglichen Sonderzahlungen bedeutet: Minijob, Übergangsbereich oder darüber
- * (§ 8 Abs. 1 und § 20 Abs. 2 SGB IV). Die Grenzen sind die des Jahres, für die späteren fehlen noch Werte.
+ * Was das regelmäßige Entgelt mit Dienstwagen und vertraglichen Sonderzahlungen bedeutet: Minijob, Übergangsbereich oder
+ * darüber (§ 8 Abs. 1 und § 20 Abs. 2 SGB IV). Die Grenzen sind die des Jahres, für die späteren fehlen noch Werte.
  */
 export function einordnung(
-  w: Pick<MitarbeiterWerte, "art" | "gruppe" | "monatsgehalt" | "sonderzahlungen">,
+  w: Pick<MitarbeiterWerte, "art" | "gruppe" | "monatsgehalt" | "sonderzahlungen" | "dienstwagen">,
   jahr: number,
   mehrfach: Mehrfach | null = null,
 ): Einordnung | null {
@@ -218,8 +226,10 @@ export function einordnung(
   const oben = svBeschaeftigtJahr(jahr)?.werte.uebergangsbereichBis;
   if (w.art === "ggf" || w.gruppe === "kurzfristig" || w.monatsgehalt <= 0 || grenze === undefined || oben === undefined) return null;
   if (mehrfach) return mehrfachEinordnung(w, mehrfach, { grenze, oben });
-  const regelmaessig = regelmaessigesEntgelt(w);
-  const betrag = `${formatEuro(regelmaessig)} im Monat${w.sonderzahlungen > 0 ? " mit Sonderzahlungen" : ""}`;
+  const wagen = wagenImMonat(w);
+  const regelmaessig = regelmaessigesEntgelt(w) + wagen;
+  const mit = [wagen > 0 && "Dienstwagen", w.sonderzahlungen > 0 && "Sonderzahlungen"].filter(Boolean).join(" und ");
+  const betrag = `${formatEuro(regelmaessig)} im Monat${mit && ` mit ${mit}`}`;
   if (w.art === "minijob") {
     if (regelmaessig <= grenze) return null;
     return {

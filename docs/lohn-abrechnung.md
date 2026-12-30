@@ -19,17 +19,17 @@ Wer sich nicht rechnen lässt, bekommt keinen Entwurf; der Grund steht an seinem
 
 | Grund | Bedeutung |
 | --- | --- |
-| nicht hinterlegt | Für das Jahr fehlen Programmablaufplan oder Werte der Sozialversicherung |
-| nicht unterstützt | Ein Fall, den Haben [nicht unterstützt](lohn.md#was-haben-abrechnet), etwa Steuerklasse VI |
+| nicht hinterlegt | Für das Jahr fehlen die Werte der Sozialversicherung oder der Programmablaufplan, ohne dass das BMF eine Übergangsregel erlassen hat |
+| nicht unterstützt | Ein Fall, den Haben [nicht unterstützt](lohn.md#was-haben-abrechnet), etwa ein Elektroauto als Dienstwagen |
 | ungültig | Eine Angabe passt nicht, etwa ein Minijob über der Verdienstgrenze des jeweiligen Jahres oder ein Monat außerhalb der Beschäftigung |
 
-Im Entwurf kannst du für diesen Monat ein anderes Entgelt eintragen und **Neu berechnen**. Was dazukommt, etwa Überstunden, Weihnachtsgeld oder ein Vorschuss, steht unter [Bezüge und Abzüge](lohn-bezuege.md).
+Im Entwurf kannst du für diesen Monat ein anderes Entgelt eintragen und **Neu berechnen**. Mit [Dienstwagen](lohn-dienstwagen.md) ist das Entgelt der Barlohn; den Sachbezug rechnet Haben hinzu. Was sonst dazukommt, etwa Überstunden, Weihnachtsgeld oder ein Vorschuss, steht unter [Bezüge und Abzüge](lohn-bezuege.md).
 
 Ein **Minijob** darf in einem Monat über der Grenze liegen, solange das Kalenderjahr voraussichtlich unter dem Zwölffachen bleibt (Geringfügigkeits-Richtlinien 2.2.1.2). OpenBuch rechnet das aus den abgerechneten Monaten, dem üblichen Lohn der übrigen und den Sonderzahlungen und sagt es an der Abrechnung. Darüber geht es nur mit einem unvorhergesehenen Grund, etwa einer Krankheitsvertretung, bis zum Doppelten der Grenze und höchstens zweimal in zwölf Monaten (§ 8 Abs. 1b SGB IV).
 
 ## Teilmonat
 
-Beginnt oder endet die Beschäftigung im Monat, kürzt OpenBuch das Gehalt anteilig: nach Kalendertagen, nach Dreißigsteln oder nach Arbeitstagen, je nach der Einstellung [Teilmonat](lohn-betrieb.md). Steht im Vertrag etwas anderes, trägst du das Entgelt im Entwurf ein. Die Lohnsteuer rechnet nach Tagen (R 39b.5 Abs. 2 LStR), die Beiträge bis zur anteiligen Beitragsbemessungsgrenze.
+Beginnt oder endet die Beschäftigung im Monat, kürzt OpenBuch das Gehalt anteilig: nach Kalendertagen, nach Dreißigsteln oder nach Arbeitstagen, je nach der Einstellung [Teilmonat](lohn-betrieb.md). Steht im Vertrag etwas anderes, trägst du das Entgelt im Entwurf ein. Der Dienstwagen zählt auch im Teilmonat voll. Die Lohnsteuer rechnet nach Tagen (R 39b.5 Abs. 2 LStR), die Beiträge bis zur anteiligen Beitragsbemessungsgrenze.
 
 Fällt der Lohn nur für einen Teil des Monats weg, etwa mit Krankengeld oder unbezahlt frei, trägst du das als [Anlass](lohn-sv.md#elternzeit-krankengeld-ausland) ein. OpenBuch kürzt dann Gehalt und Sozialversicherungstage; der Entwurf nennt beides. Die Lohnsteuer bleibt bei der Monatstabelle, weil das Arbeitsverhältnis weiterläuft.
 
@@ -56,7 +56,7 @@ Nicht rechnet OpenBuch eine Einmalzahlung, die
 
 ## Prüfen und festschreiben
 
-Der Entwurf zeigt Brutto, Steuern, den Anteil zur Sozialversicherung, Netto, Auszahlung und was der Arbeitgeber zusätzlich trägt. **Entwurf ansehen (PDF)** zeigt die Entgeltabrechnung mit dem Vermerk „Entwurf“ im Kopf und groß und schräg über jeder Seite, wie bei [Rechnungsentwürfen](rechnungen-entwurf.md#entwurf-als-pdf).
+Der Entwurf zeigt Brutto, Steuern, den Anteil zur Sozialversicherung, Netto, Auszahlung und was der Arbeitgeber zusätzlich trägt; mit [Dienstwagen](lohn-dienstwagen.md) steht der Sachbezug zwischen Netto und Auszahlung als Abzug. **Entwurf ansehen (PDF)** zeigt die Entgeltabrechnung mit dem Vermerk „Entwurf“ im Kopf und groß und schräg über jeder Seite, wie bei [Rechnungsentwürfen](rechnungen-entwurf.md#entwurf-als-pdf).
 
 Ändern sich danach die Stammdaten, rechnest du den Entwurf neu; ein Entwurf lässt sich nach einer Rückfrage auch löschen.
 
@@ -73,7 +73,7 @@ Darunter schreibst du alle Entwürfe zusammen fest. Scheitert einer, bleiben die
 - solange Anschrift oder Steuer-ID fehlen, in Stufe C zusätzlich die Krankenkasse mit Betriebsnummer,
 - solange du in Stufe C das [Gegenprüfen](lohn-angestellte.md#gegenprüfen) nicht bestätigt hast,
 - wenn die Stammdaten seit dem Entwurf geändert sind,
-- wenn die Rechnung jetzt ein anderes Ergebnis ergäbe, etwa weil sich das Bundesland in den Firmendaten geändert hat (Kirchensteuersatz, Pflegeversicherung in Sachsen) oder bei einer Einmalzahlung ein Monat davor.
+- wenn die Rechnung jetzt ein anderes Ergebnis ergäbe, etwa weil sich das Bundesland in den Firmendaten geändert hat (Kirchensteuersatz, Pflegeversicherung in Sachsen), bei einer Einmalzahlung ein Monat davor oder weil Haben nach einem Update anders rechnet.
 
 Im letzten Fall rechnest du den Entwurf neu. Eine fehlende Versicherungsnummer sperrt nicht, sie steht als Hinweis an der Abrechnung: Bei neuen Beschäftigten kommt sie oft erst später.
 
@@ -100,7 +100,10 @@ Das PDF ist die Abrechnung in Textform nach § 108 Abs. 1 GewO und als Bescheini
 - Arbeitgeber, Beschäftigter mit Anschrift und Geburtsdatum, Versicherungsnummer, Beginn und im letzten Monat Ende der Beschäftigung, Abrechnungszeitraum mit Steuer- und SV-Tagen;
 - Steuerklasse, Kinderfreibeträge, Kirchensteuermerkmal und Steuer-ID; Beitragsgruppenschlüssel, Einzugsstelle, Kennziffer der Pflegeversicherung;
 - jeden Bezug mit Art und Wirkung auf Steuer-, SV- und Gesamtbrutto, die Bruttoentgelte und gesetzlichen Abzüge, laufend und einmalig getrennt, Netto und Auszahlungsbetrag;
+- Sachbezüge wie den [Dienstwagen](lohn-dienstwagen.md) als Bezug und, weil sie nicht ausgezahlt werden, als Abzug zwischen Netto und Auszahlungsbetrag (§ 1 Abs. 2 Nr. 6 und 7 EntgBV);
 - zur Information, was der Arbeitgeber zusätzlich trägt.
+
+Rechnet Haben die Lohnsteuer eines Jahres [vorläufig](lohn.md#was-haben-abrechnet), steht das als Vermerk im PDF.
 
 Das Kirchensteuermerkmal darf der Beschäftigte schwärzen (§ 2 Abs. 2 EntgBV).
 
@@ -112,7 +115,8 @@ Für jeden Mitarbeiter und jedes Jahr führt Haben das Lohnkonto (§ 41 Abs. 1 E
 
 - Name, Geburtstag, Wohnung;
 - die Besteuerungsmerkmale mit Frei- und Hinzurechnungsbetrag, je Abrechnung, so ist eine Änderung im Jahr zu sehen;
-- je Lohnzahlung Tag, Zeitraum, Arbeitslohn mit Einmalzahlung, den steuerfreien Zuschuss zur privaten Versicherung, Lohnsteuer, Soli, Kirchensteuer, pauschal besteuerte Bezüge mit Pauschsteuer und die Beiträge zur Sozialversicherung.
+- je Lohnzahlung Tag, Zeitraum, Arbeitslohn mit Einmalzahlung, den steuerfreien Zuschuss zur privaten Versicherung, Lohnsteuer, Soli, Kirchensteuer, pauschal besteuerte Bezüge mit Pauschsteuer und die Beiträge zur Sozialversicherung;
+- Sachbezüge als „davon“ neben dem Bruttoarbeitslohn (§ 4 Abs. 2 Nr. 3 LStDV); der Rest ist Barlohn. Beim [Dienstwagen](lohn-dienstwagen.md) vermerken PDF und CSV, dass er laufend je Lohnzahlungszeitraum und ohne Nutzungsentgelt erfasst ist. Einen Abgabeort nennt das Lohnkonto nicht.
 
 Die Spalte der Arbeitgeberbeiträge enthält Anteile und Umlagen, die Pauschsteuer steht nur in ihrer eigenen Spalte. Ein Storno steht mit negativen Beträgen am Tag des Stornos.
 

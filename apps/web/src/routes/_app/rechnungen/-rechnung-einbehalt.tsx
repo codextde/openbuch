@@ -1,4 +1,4 @@
-import { formatEuro, formatPercent, type OffeneRate } from "@haben/core";
+import { formatEuro, formatPercent, type OffeneRate, kaeuferAnzeige } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -68,7 +68,7 @@ export function EinbehaltKarte({ data, inhaber }: { data: Detail; inhaber: boole
         confirmLabel="Fällig stellen"
         facts={[
           { label: "Rechnung", value: invoice.number ?? "" },
-          { label: "Kunde", value: invoice.buyer?.name ?? "" },
+          { label: "Kunde", value: kaeuferAnzeige(invoice.buyer) },
           { label: "Heute fällig wird", value: formatEuro(einbehalt.open), strong: true },
         ]}
         onConfirm={() => void ausfuehren(faelligStellen, "Der Einbehalt ist heute fällig, ab morgen lässt er sich mahnen.")}

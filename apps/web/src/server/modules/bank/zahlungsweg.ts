@@ -50,12 +50,10 @@ async function spaetereZahlungen(documentId: string): Promise<SpaetereZahlung[]>
   return rows.map((r) => ({ ...r, amount: -r.amount }));
 }
 
-/** Ohne `ids` für alle offenen Belege */
-async function laufendesSkonto(ids: string[] | undefined, heute: string) {
-  return (await transferCandidates(ids)).flatMap((c) => {
-    const angebot = c.documentDate ? skontoOffer(c.skontoTerms, c.documentDate, heute, c.open) : null;
-    return angebot ? [{ c, skonto: { percent: angebot.term.percent, until: angebot.until, amount: angebot.amount, payable: c.open - angebot.amount } }] : [];
-  });
+async function laufendesSkonto(documentId: string, heute: string): Promise<Zahlungsweg["skonto"]> {
+  const [c] = await transferCandidates([documentId]);
+  const angebot = c?.documentDate ? skontoOffer(c.skontoTerms, c.documentDate, heute, c.zahlbetrag) : null;
+  return angebot && c ? { percent: angebot.term.percent, until: angebot.until, amount: angebot.amount, payable: c.zahlbetrag - angebot.amount } : null;
 }
 
 const fehltSeit = (heute: string) => addDays(heute, -ABBUCHUNG_FEHLT_NACH_TAGEN);
@@ -64,10 +62,9 @@ export async function zahlungswegAmBeleg(documentId: string, heute: string): Pro
   const angaben = (await zahlungsangabenZu([documentId])).get(documentId);
   const erfassen = await belegzahlungMoeglich(documentId);
   const { rechtsform } = await loadCompany();
-  const [laufend] = await laufendesSkonto([documentId], heute);
   return {
     angaben: angaben ? { ...OHNE, ...angaben } : OHNE,
-    skonto: laufend?.skonto ?? null,
+    skonto: await laufendesSkonto(documentId, heute),
     abbuchungFehlt: erfassen !== null && Boolean(angaben?.abbuchungAm && angaben.abbuchungAm < fehltSeit(heute)),
     erfassen: erfassen && { ...erfassen, gbrPartners: isPersonengesellschaft(rechtsform) ? await listGbrPartners() : null },
     spaeter: await spaetereZahlungen(documentId),
@@ -76,16 +73,11 @@ export async function zahlungswegAmBeleg(documentId: string, heute: string): Pro
 }
 
 export interface Zahlungshinweise {
-  /** Offene Belege mit laufendem Skonto, die kürzeste Frist zuerst */
-  skonto: { id: string; lieferant: string; bis: string; spart: Cents }[];
   /** Angekündigte Abbuchungen, die seit über sieben Tagen fehlen */
   abbuchungen: { id: string; lieferant: string; am: string; offen: Cents }[];
 }
 
 export async function zahlungshinweise(heute: string): Promise<Zahlungshinweise> {
-  const skonto = (await laufendesSkonto(undefined, heute))
-    .map(({ c, skonto: s }) => ({ id: c.documentId, lieferant: c.supplierName, bis: s.until, spart: s.amount }))
-    .sort((a, b) => a.bis.localeCompare(b.bis));
   const a = belegZahlungsangaben;
   const d = schema.documents;
   const angekuendigt = await db
@@ -101,7 +93,7 @@ export async function zahlungshinweise(heute: string): Promise<Zahlungshinweise>
     .map(({ gross, am, ...z }) => ({ ...z, am: am!, offen: -documentOpen(gross, bezahlt.get(z.id) ?? 0) }))
     .filter((z) => z.offen > 0)
     .sort((x, y) => x.am.localeCompare(y.am));
-  return { skonto, abbuchungen };
+  return { abbuchungen };
 }
 
 /** Tag der angekündigten Abbuchung je Beleg, für die Liquiditätsvorschau */

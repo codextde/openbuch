@@ -6,7 +6,7 @@ import { fruehereKonten } from "../kontenaenderungen.ts";
 import { KAPG_STEUER_KONTEN } from "../koerperschaft.ts";
 import { KATEGORIE_HILFE } from "../kategorien/index.ts";
 import { type Kontoart, kontenklasse, kontoart } from "../ledger.ts";
-import { LOHN_KONTEN } from "../lohn-buchung.ts";
+import { LOHN_KONTEN, LOHN_SACHBEZUG_KONTEN } from "../lohn-buchung.ts";
 import { SACHENTNAHME_KONTEN } from "../manual.ts";
 import { PAUSCHALE_KONTEN } from "../pauschalen.ts";
 import { LOHNBUERO_ARTEN, LOHNBUERO_GRUPPEN, type LohnbueroArtInfo } from "../lohnbuero/index.ts";
@@ -207,6 +207,7 @@ function texte(kr: Kontenrahmen): ReadonlyMap<string, Text> {
     ...kategorien,
     ...eintraege(ASSET_ACCOUNTS[kr], ANLAGEN),
     ...eintraege(LOHN_KONTEN[kr], LOHN),
+    [LOHN_SACHBEZUG_KONTEN[kr].sachzuwendungenGgf, { wofuer: "Dienstwagen der Geschäftsführer, die an der Gesellschaft beteiligt sind" }],
     ...eintraege(DARLEHEN_KONTEN[kr], DARLEHEN),
     ...eintraege(STEUER_KONTEN[kr], STEUERN),
     ...Object.values(PAUSCHALE_KONTEN).map((art): [string, Text] => [art[kr].konto, { wofuer: "Pauschalen ohne Beleg aus der Seite Pauschalen" }]),

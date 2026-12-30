@@ -13,25 +13,17 @@ import {
 const MONAT: LohnsteuerEingabe = { LZZ: 2, RE4: 5000_00, STKL: 1 };
 
 describe("lohnsteuer, Jahressperre", () => {
-  it("rechnet nur Jahre mit hinterlegtem PAP", () => {
+  it("rechnet nur Jahre mit hinterlegtem PAP oder Übergangsregel des BMF, nie von selbst mit den Werten des Vorjahres", () => {
     expect(LOHNSTEUER_JAHRE).toEqual([2025, 2026, 2027]);
     expect(lohnsteuer(2026, MONAT).ok).toBe(true);
     expect(lohnsteuer(2028, MONAT)).toEqual({ ok: false, grund: "nicht-hinterlegt", meldung: "Lohnsteuer 2028 ist noch nicht hinterlegt." });
     expect(lohnsteuer(2024, MONAT)).toEqual({ ok: false, grund: "nicht-hinterlegt", meldung: "Lohnsteuer 2024 ist noch nicht hinterlegt." });
   });
 
-  it("rechnet 2027 nach dem BMF-Schreiben vom 4.12.2026 mit dem PAP 2026, als vorläufig markiert und ohne eigene Quelle", () => {
-    expect(lohnsteuer(2027, MONAT)).toEqual(lohnsteuer(2026, MONAT));
-    expect(lohnsteuerVorlaeufig(2027)).toContain("Programmablaufplan 2026");
-    expect(lohnsteuerVorlaeufig(2026)).toBeNull();
-    // Ohne eigene Quelle meldet „Jahreswerte prüfen“ den PAP 2027, sobald er beim BMF steht
-    expect(lohnsteuerPapQuelle(2027)).toBeNull();
-    expect(lohnsteuerPapQuelle(2026)?.datei).toBe("Lohnsteuer2026.xml");
-  });
-
   it("verlangt den PAP des laufenden Jahres, den des Folgejahres erst ab 1. Januar", () => {
     expect(fehlendeLohnsteuerJahre(new Date("2026-01-01T12:00:00Z"))).toEqual([]);
     expect(fehlendeLohnsteuerJahre(new Date("2026-12-31T12:00:00Z"))).toEqual([]);
+    expect(fehlendeLohnsteuerJahre(new Date("2027-01-02T12:00:00Z"))).toEqual([]);
     expect(fehlendeLohnsteuerJahre(new Date("2028-01-02T12:00:00Z"))).toEqual([2028]);
     expect(fehlendeLohnsteuerJahre(new Date("2025-12-31T12:00:00Z"))).toEqual([]);
     expect(fehlendeLohnsteuerJahre(new Date("2024-12-31T12:00:00Z"))).toEqual([2024]);
@@ -41,6 +33,25 @@ describe("lohnsteuer, Jahressperre", () => {
   // (Skill jahreswerte, „Lohnsteuer: PAP“). Ab Dezember meldet der Workflow „Jahreswerte prüfen“ das fehlende Jahr als Issue.
   it("Jahreswechsel (echtes Datum): PAP des laufenden Jahres ist hinterlegt", () => {
     expect(fehlendeLohnsteuerJahre(new Date())).toEqual([]);
+  });
+});
+
+// BMF-Schreiben vom 4.12.2026, IV C 5 - S 2361/00025/017/034, Rn. 2 und 3 (#2327)
+describe("lohnsteuer 2027, Übergangsregel: vorläufig nach dem PAP 2026", () => {
+  it.each([1, 2, 3, 4, 5, 6] as const)("rechnet Steuerklasse %i wie 2026", (STKL) => {
+    const eingabe = { ...MONAT, STKL };
+    expect(lohnsteuer(2027, eingabe)).toEqual(lohnsteuer(2026, eingabe));
+    expect(lohnsteuer(2027, eingabe)).toMatchObject({ ok: true, LSTLZZ: expect.any(Number) });
+  });
+
+  it("nennt 2027 vorläufig, Jahre mit eigenem PAP und Jahre ohne Werte nicht", () => {
+    expect(lohnsteuerVorlaeufig(2027)).toBe("Lohnsteuer nach dem Programmablaufplan 2026 (BMF-Schreiben vom 4. Dezember 2026)");
+    for (const jahr of [2024, 2025, 2026, 2028]) expect(lohnsteuerVorlaeufig(jahr), String(jahr)).toBeNull();
+  });
+
+  it("hat für 2027 keine eigene Quelle: „Jahreswerte prüfen“ meldet den PAP 2027, sobald er erscheint", () => {
+    expect(lohnsteuerPapQuelle(2026)?.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(lohnsteuerPapQuelle(2027)).toBeNull();
   });
 });
 
@@ -60,7 +71,7 @@ describe("lohnsteuer, nicht unterstützte Fälle", () => {
   it("nennt alle gesetzten Fälle und rechnet mit Nullwerten wie ohne sie", () => {
     const r = lohnsteuer(2026, { ...MONAT, SONSTB: 1, VBEZ: 1 });
     expect(r.ok === false && r.meldung).toBe("Lohnsteuer mit sonstige Bezüge (SONSTB), Versorgungsbezüge (VBEZ) ist nicht unterstützt.");
-    expect(lohnsteuer(2026, { ...MONAT, SONSTB: 0, MBV: 0, VBEZ: 0, ALTER1: 0, LZZFREIB: 0, LZZHINZU: 0, f: 1000 })).toEqual(lohnsteuer(2026, MONAT));
+    expect(lohnsteuer(2026, { ...MONAT, SONSTB: 0, MBV: 0, VBEZ: 0, LZZFREIB: 0, LZZHINZU: 0, f: 1000 })).toEqual(lohnsteuer(2026, MONAT));
   });
 
   it("rechnet Steuerklasse VI wie der BMF (Antwort der Schnittstelle, siehe pap.test.ts)", () => {
@@ -78,6 +89,9 @@ describe("lohnsteuer, ungültige Eingaben", () => {
     ["KRV = 2", { KRV: 2 }, "KRV, ALV und PKV müssen 0 oder 1 sein."],
     ["PVA = 5", { PVA: 5 }, "PVS und PVZ müssen 0 oder 1, PVA 0 bis 4 sein."],
     ["KVZ in Prozent", { KVZ: 2.9 }, "KVZ muss ein ganzer, nicht negativer Satz in Basispunkten sein."],
+    ["ALTER1 = 2", { ALTER1: 2 }, "ALTER1 muss 0 oder 1 sein."],
+    ["ALTER1 ohne AJAHR", { ALTER1: 1 }, "AJAHR muss mit ALTER1 = 1 ein Kalenderjahr bis zum Jahr des Lohns sein."],
+    ["AJAHR nach dem Jahr des Lohns", { ALTER1: 1, AJAHR: 2027 }, "AJAHR muss mit ALTER1 = 1 ein Kalenderjahr bis zum Jahr des Lohns sein."],
   ])("lehnt %s ab", (_, zusatz, meldung) => {
     expect(lohnsteuer(2026, { ...MONAT, ...(zusatz as Partial<LohnsteuerEingabe>) })).toEqual({ ok: false, grund: "ungueltig", meldung });
   });
@@ -85,7 +99,6 @@ describe("lohnsteuer, ungültige Eingaben", () => {
   it.each([
     ["negative sonstige Bezüge", { SONSTB: -1 }],
     ["Cent-Bruchteile bei Versorgungsbezügen", { VBEZ: 0.5 }],
-    ["ALTER1 = 2", { ALTER1: 2 }],
     ["negativer Faktor", { STKL: 4, f: -1000 }],
     ["Faktor außerhalb der Steuerklasse IV", { STKL: 1, f: 950 }],
     ["Freibetrag NaN", { LZZFREIB: Number.NaN }],

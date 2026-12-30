@@ -169,7 +169,9 @@ function MitarbeiterMonat({ zeile, data }: { zeile: Zeile; data: Data }) {
       )}
       {vorschau?.ok && (
         <p className="small muted" style={{ margin: 0 }}>
-          Noch nicht abgerechnet; voraussichtlich {formatEuro(vorschau.brutto)} brutto, {formatEuro(vorschau.netto)} netto.
+          Noch nicht abgerechnet; voraussichtlich {formatEuro(vorschau.brutto)} brutto, {formatEuro(vorschau.netto)} netto
+          {/* Mit Dienstwagen geht der Sachbezug nach dem Netto ab (#2293) */}
+          {vorschau.auszahlung !== vorschau.netto && `, ${formatEuro(vorschau.auszahlung)} Auszahlung`}.
         </p>
       )}
       {!vermerk && (

@@ -4,6 +4,7 @@ import { contactPersonProblem } from "../stammdaten/index.ts";
 import { lockConfirmationBilling } from "./delivery-note-billed.ts";
 import { draftInputOf } from "./external-reference.ts";
 import { geltenderEmpfaenger } from "./beleg-empfaenger.ts";
+import { nachfolgeFormat } from "./fremdrechnung-original.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { draftSchema } from "./draft-schema.ts";
 import { assertCustomer } from "./draft-kunde.ts";
@@ -49,6 +50,7 @@ export async function copyInvoice(actor: string, id: string, today: string, { re
     const personActive = (await contactPersonProblem(tx, invoice.contactId, invoice.contactPersonId)) === null;
     const input = draftSchema.parse({
       ...vorlage,
+      format: await nachfolgeFormat(tx, invoice),
       ...ohneLieferscheine,
       // Ein Sicherheitseinbehalt gilt für diese Leistung und diese Frist
       extras: { ...(await rechnungsangaben(tx, id)), ...(replacement ? {} : { retentionPercent: null, retentionAmount: null, retentionDue: null }) },

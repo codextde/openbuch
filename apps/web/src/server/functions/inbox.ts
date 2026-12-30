@@ -5,11 +5,13 @@ import {
   ausgangsDateien,
   deleteInboxSettings,
   discardOutgoing,
+  dismissSkippedMails,
   documentTypeOf,
   eindeutigePruefen,
   eindeutigeUebernehmen,
   fetchInbox,
   hochladenAusgang,
+  inboxLog,
   inboxSettingsSchema,
   inboxSummary,
   listOutgoing,
@@ -17,10 +19,30 @@ import {
   saveInboxSettings,
 } from "../modules/belege/index.ts";
 import { authMiddleware } from "../middleware.ts";
+import { hatRecht } from "../rechte/konto.ts";
 
 export const getInbox = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(() => inboxSummary());
+  .validator(z.object({ skipped: z.boolean().optional() }))
+  .handler(({ data }) => inboxSummary(data));
+
+/** So viele Mails lädt „Mehr anzeigen“ nach */
+const LOG_PAGE = 50;
+
+/** Weitere Einträge des Abrufprotokolls */
+export const getInboxLog = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(z.object({ skipped: z.boolean().optional(), before: z.uuid().optional() }))
+  .handler(({ data }) => inboxLog({ ...data, limit: LOG_PAGE }));
+
+/** Hinweise auf übersprungene Anhänge auf der Belegseite abhaken */
+export const dismissSkippedAttachments = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ ids: z.array(z.uuid()).min(1).max(500) }))
+  .handler(async ({ data, context }) => {
+    await dismissSkippedMails(context.user.id, data.ids, !hatRecht(context.user, "verkauf", "lesen"));
+    return { ok: true };
+  });
 
 export const saveInbox = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

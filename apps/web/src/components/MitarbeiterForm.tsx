@@ -3,12 +3,17 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { type AbschnittProps, Beschaeftigung, KrankenPflege, Lohnsteuermerkmale, Meldedaten, Person } from "./MitarbeiterAbschnitte.tsx";
 import { WeiterePersonendaten } from "./lohn/MitarbeiterZusatz.tsx";
-import { auswerten, type MitarbeiterWerte, texte } from "./mitarbeiter-pruefung.ts";
+import { MitarbeiterDienstwagen } from "./MitarbeiterDienstwagen.tsx";
+import { auswerten, type MitarbeiterFeld, type MitarbeiterWerte, texte } from "./mitarbeiter-pruefung.ts";
 
 /*
  * Stammdaten eines Mitarbeiters für die Lohnabrechnung. Felder, die zur Beschäftigungsart nicht gehören, bleiben ausgeblendet
- * und behalten ihren Wert. Ungültige Angaben meldet useSubmitCheck am Feld (#1277, DESIGN.md, Gesperrte Knöpfe).
+ * und behalten ihren Wert. Ungültige Angaben meldet useSubmitCheck am Feld (#1277, DESIGN.md, Gesperrte Knöpfe). Der
+ * Abschnitt Dienstwagen steht im Minijob nur da, wenn einer eingetragen ist, damit er sich entfernen lässt.
  */
+
+/** Felder des Dienstwagens: Hat eines einen Fehler, bekommt der Abschnitt keinen gelesenen Wert und rechnet nichts vor */
+const DIENSTWAGEN_FELDER = ["dienstwagenListenpreis", "dienstwagenKm", "dienstwagenAb", "dienstwagenBis"] as const satisfies readonly MitarbeiterFeld[];
 
 /**
  * Arten der Beschäftigung, die es in der Rechtsform gibt: einen Gesellschafter-Geschäftsführer nur in GmbH und UG, im
@@ -72,6 +77,9 @@ export function MitarbeiterForm({
       <Person {...abschnitt} />
       <WeiterePersonendaten {...abschnitt} />
       <Beschaeftigung {...abschnitt} arten={arten} />
+      {(w.art !== "minijob" || w.dienstwagen !== null) && (
+        <MitarbeiterDienstwagen {...abschnitt} gelesen={DIENSTWAGEN_FELDER.some((feld) => fehler[feld]) ? null : werte.dienstwagen} />
+      )}
       <Lohnsteuermerkmale {...abschnitt} />
       <KrankenPflege {...abschnitt} />
       {w.art !== "ggf" && <Meldedaten {...abschnitt} />}

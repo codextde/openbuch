@@ -59,7 +59,7 @@ export async function belegGirocodeZuZahlen(rolle: string, documentId: string, d
   const erzeugt = unterwegs(posten);
   const hinweis =
     erzeugt > 0 ? `In einer SEPA-Datei sind schon ${formatEuro(erzeugt)} dazu unterwegs. Hast du sie hochgeladen, bezahle nicht noch einmal` : null;
-  const spuren = await spurenZum(documentId, code.iban, code.open, erzeugt, datum);
+  const spuren = await spurenZum(documentId, code.iban, code.aufstellung?.rest ?? code.open, erzeugt, datum);
   return { ...code, warning: [hinweis, ...spuren, code.warning].filter(Boolean).join(". ") || null };
 }
 
