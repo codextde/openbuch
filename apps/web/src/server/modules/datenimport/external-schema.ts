@@ -98,6 +98,7 @@ const taxCodes = [
   "IGL",
   "Ausfuhr",
   "SteuerfreiVSt",
+  "OSS",
   "IGE19",
   "IGE7",
   "VStIGE",

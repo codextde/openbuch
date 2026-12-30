@@ -24,7 +24,7 @@ describe("Kleinbetragsrechnung (#3639)", () => {
 
   // § 33 Satz 3 UStDV: nicht bei Fernverkäufen (§ 3c UStG), innergemeinschaftlichen Lieferungen (§ 6a UStG) und
   // Leistungen nach § 13b UStG
-  it.each(["reverse_charge", "bauleistung_13b", "ig_lieferung"] as const)("gilt nicht bei %s", (taxTreatment) => {
+  it.each(["reverse_charge", "bauleistung_13b", "ig_lieferung", "oss_ware"] as const)("gilt nicht bei %s", (taxTreatment) => {
     expect(istKleinbetragsrechnung({ ...rechnung, taxTreatment })).toBe(false);
   });
 

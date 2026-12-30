@@ -1,6 +1,7 @@
 import {
   type OutgoingTaxDetails,
   outgoingTaxIssues,
+  type OssWechsel,
   type PaymentMethod,
   type PriceMode,
   invoiceRecurrenceDueDate,
@@ -25,6 +26,7 @@ import { formatDate } from "../lib/format.ts";
 import { pflichtfelderDerVorlage } from "../lib/pflichtfelder-editor.ts";
 import { kostenstellenDesProfils, type ProfilKostenstellen } from "../lib/marken-kostenstellen.ts";
 import { gueltigesZahlungsziel, type InvoiceFormat, ZAHLUNGSZIEL_FEHLER } from "../lib/invoice.ts";
+import { mitSatzLand, ossSatz, vorlageOss } from "../lib/oss-editor.ts";
 import type { KontaktReferenzQuelle, ReferenzWerte } from "../lib/referenzen.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
@@ -108,6 +110,8 @@ type RecurringFormProps = {
   /** Markenprofile (#245); die Auswahl erst ab dem zweiten */
   markenprofile?: readonly (MarkenprofilOption & ProfilKostenstellen)[];
   kleinunternehmer: boolean;
+  /** Ab wann die Steuer des Ziellands gilt (One-Stop-Shop) */
+  ossWechsel?: readonly OssWechsel[];
   /** Zahlungsbedingungen zur Auswahl und Vorgaben je Kunde */
   vorgaben?: Belegvorgaben;
   busy: boolean;
@@ -140,6 +144,7 @@ export function RecurringForm({
   kostenstellen,
   markenprofile = [],
   kleinunternehmer,
+  ossWechsel,
   vorgaben = OHNE_VORGABEN,
   busy,
   run,
@@ -153,7 +158,7 @@ export function RecurringForm({
   const set = (patch: Partial<FormState>) => setV((prev) => ({ ...prev, ...patch }));
   /** Getippter Name, wenn der Dialog für einen neuen Kunden offen ist; null = geschlossen */
   const [newContactName, setNewContactName] = useState<string | null>(null);
-  const [lines, setLines] = useState<LineState[]>(() => initial.lines.map(lineState));
+  const [lines, setLines] = useState<LineState[]>(() => mitSatzLand(initial.lines.map(lineState), initial.taxTreatment, initial.taxDetails));
   // § 35a EStG (#712), dieselbe Regel wie im Rechnungseditor
   const [arbeitskosten, setArbeitskosten] = useArbeitskostenSchalter(lines, setLines);
   const abschnitte = useAbschnitte({ ...ABSCHNITTE, busy, runAction: run, zuTun: vorlageZuTun(contacts, initial, kleinunternehmer) });
@@ -179,8 +184,10 @@ export function RecurringForm({
     chooseContact(contactId, ...rest);
   };
 
-  const { zeroRateOnly, grossPrices, parsed, taxNote, fehler, valid, werte, termin, beendetAm } = vorlageStand(v, lines, articles, kleinunternehmer);
-  const vorgabe = kostenstellenDesProfils(markenprofile, v.letterheadProfileId || contacts.find((c) => c.id === v.contactId)?.letterheadProfileId);
+  const kunde = contacts.find((c) => c.id === v.contactId);
+  const stand = vorlageStand(v, lines, articles, kleinunternehmer, { kunde, wechsel: ossWechsel });
+  const { zeroRateOnly, oss, ossSaetze, grossPrices, parsed, taxNote, fehler, valid, werte, termin, beendetAm } = stand;
+  const vorgabe = kostenstellenDesProfils(markenprofile, v.letterheadProfileId || kunde?.letterheadProfileId);
   const { form, error, check } = useSubmitCheck(fehler);
   // Nach einem Fehler beim Speichern steht der Fokus wieder im gesperrten Feld
   useFokusNachSperre(busy);
@@ -226,6 +233,7 @@ export function RecurringForm({
               setLines={setLines}
               parsed={parsed}
               special={zeroRateOnly}
+              ossSatz={ossSaetze}
               units={units}
               catalog={{ articles, language }}
               error={error}
@@ -236,7 +244,7 @@ export function RecurringForm({
               v={v}
               set={setAbschnitte}
               error={error}
-              steuer={{ kleinunternehmer, euKunde }}
+              steuer={{ kleinunternehmer, euKunde, oss }}
               abschnitt={abschnitte.abschnitt}
               arbeitskosten={arbeitskosten}
               setArbeitskosten={setArbeitskosten}
@@ -280,14 +288,17 @@ function NaechsterTermin({ v, termin, grossPrices, parsed, taxNote }: { v: FormS
 }
 
 /** Was sich aus den Eingaben ergibt: gelesene Positionen, Steuer, Feldfehler, die Werte zum Speichern und der nächste Termin */
-function vorlageStand(v: FormState, lines: LineState[], articles: ArticleOption[], kleinunternehmer: boolean) {
+function vorlageStand(v: FormState, lines: LineState[], articles: ArticleOption[], kleinunternehmer: boolean, ossQuelle: Parameters<typeof vorlageOss>[3]) {
   /** Nur 0 % je Position, ohne Auswahl */
   const zeroRateOnly = fixedRate(v.taxTreatment) === 0;
   /** Bruttopreise nur mit Steuerausweis */
   const grossPrices = TAX_TREATMENTS[v.taxTreatment].showsVat && v.priceMode === "brutto";
-  const parsed = lines.map((line) => parseLine(line, zeroRateOnly));
+  const ossSaetze = ossSatz(v.taxTreatment, v.taxDetails, v.nextDate);
+  const parsed = lines.map((line) => parseLine(line, zeroRateOnly, ossSaetze));
+  const oss = vorlageOss(v, parsed, kleinunternehmer, ossQuelle);
   const taxNote = v.taxTreatment === "steuerfrei" ? (section4Note(v.taxDetails?.exemption) ?? v.exemptionReason) : v.exemptionReason;
-  const { recurrence, schedule, fehler: feldFehler } = recurringScheduleState(v, lines, kleinunternehmer, taxNote);
+  const steuerfehler = [...outgoingTaxIssues(v.taxTreatment, v.taxDetails, kleinunternehmer, land.inland), ...oss.probleme];
+  const { recurrence, schedule, fehler: feldFehler } = recurringScheduleState(v, lines, steuerfehler, taxNote);
   const fehler = { ...feldFehler, ...pflichtfelderDerVorlage(v, lines, articles) };
   const valid = parsed.length > 0 && parsed.every((l) => l.valid) && Object.values(fehler).every((e) => e === null);
   const werte = recurrence === null ? null : vorlageWerte(v, { recurrence, parsed, taxNote, grossPrices });
@@ -296,7 +307,7 @@ function vorlageStand(v: FormState, lines: LineState[], articles: ArticleOption[
   const termin = fehler.term || fehler.endDate ? null : schedule;
   /** „Letzte Rechnung bis“, wenn der nächste Termin dahinter liegt, wie nach dem letzten Lauf */
   const beendetAm = fehler.endDate && isRecurringCalendarDate(v.endDate) ? v.endDate : null;
-  return { zeroRateOnly, grossPrices, parsed, taxNote, fehler, valid, werte, termin, beendetAm };
+  return { zeroRateOnly, oss, ossSaetze, grossPrices, parsed, taxNote, fehler, valid, werte, termin, beendetAm };
 }
 
 /** Was beim Speichern übergeben wird: Text zu Zahlen, und nur, was zur Umsatzsteuer und zum Modus passt */
@@ -372,12 +383,12 @@ function recurringErrors(v: FormState, lines: LineState[], taxIssues: string[], 
 }
 
 /** Intervall, Terminvorschau und zugehörige Feldfehler der Vorlage */
-function recurringScheduleState(v: FormState, lines: LineState[], kleinunternehmer: boolean, taxNote: string) {
+function recurringScheduleState(v: FormState, lines: LineState[], taxIssues: string[], taxNote: string) {
   const recurrence = formRecurrence(v);
   const validDate = isRecurringCalendarDate(v.nextDate);
   const schedule = recurrence && validDate ? invoiceRecurrenceSchedule(v.nextDate, recurrence, v.servicePeriod) : null;
   const fehler: Record<string, string | null> = {
-    ...recurringErrors(v, lines, outgoingTaxIssues(v.taxTreatment, v.taxDetails, kleinunternehmer, land.inland), taxNote),
+    ...recurringErrors(v, lines, taxIssues, taxNote),
     recurrence:
       recurrence === null
         ? "Abstand muss eine ganze Zahl ab 1 sein, die in den Kalender passt."

@@ -43,7 +43,10 @@ export function EuSchwelleHinweise({ stand, zeitraum, heute }: { stand: EuSchwel
             </li>
           )}
           {(stufe === "ueberschritten" || stufe === "vorjahr" || ohneSchwelle.length > 0) && (
-            <li>Haben rechnet ausländische Steuersätze noch nicht aus. Kläre die betroffenen Rechnungen mit deiner Steuerberatung.</li>
+            <li>
+              Rechnungen mit der Steuer des Ziellands schreibst du, sobald unter <Link to="/umsatzsteuer/oss">One-Stop-Shop</Link> eingetragen ist, ab wann sie
+              gilt.
+            </li>
           )}
           {laufend.ungeklaert !== 0 && (
             <li>Dazu kommen {formatEuro(laufend.ungeklaert)} aus Rechnungen, bei denen Privatkunde oder Leistung nicht geklärt sind.</li>

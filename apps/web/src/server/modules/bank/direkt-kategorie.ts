@@ -3,6 +3,7 @@ import {
   aufladungFehler,
   aufladungPosting,
   direktElternkategorie,
+  istOss,
   foerderungFehler,
   gewinnermittlungAmTag,
   istSphaerenEinnahme,
@@ -29,16 +30,22 @@ import { db, schema, type Tx } from "../../db/index.ts";
 import { loadOwnAccount, ownAccountAssignmentProblem } from "../eigene-konten/index.ts";
 import { direktlohnFehler } from "../lohnbuero/index.ts";
 import { kleinunternehmerForMonth } from "../stammdaten/index.ts";
+import { merkeOssEinnahme, pruefeOssEinnahme } from "./oss-einnahme.ts";
 
 /*
  * „Direkt buchen“ auf eine Einnahme- oder Ausgabekategorie mit Steuersatz (Roadmap Platz 1, #324): Kontierung und Buchung
  * aus packages/core/src/direkt-kategorie.ts, hier dazu der Kleinunternehmer-Stand im Monat der Zahlung.
  */
 
+export { merkeOssEinnahme };
+
 export class KategorieError extends UserError {}
 
 /** Die Oberfläche führt das leere Feld als leere Zeichenkette; ohne die Umwandlung lehnte `z.uuid()` jede Buchung ohne eigenes Konto ab */
 export const eigenesKontoSchema = z.preprocess((wert) => (wert === "" ? undefined : wert), z.uuid().nullish());
+
+/** Land und Tag der Leistung bei der Steuer des Ziellands */
+export const ossDirektSchema = z.object({ land: z.string().regex(/^[A-Z]{2}$/), leistungstag: z.iso.date() });
 
 /**
  * Welche Kategorien es gibt, prüft kategorieFehler; die Ausgabekategorien wachsen, gebuchte bleiben gültig.
@@ -59,6 +66,7 @@ export const kategorieAngabeSchema = z.object({
   ancillary: z.boolean().nullish(),
   serviceDate: z.iso.date().nullish(),
   fullPaymentAmount: z.number().int().positive().nullish(),
+  oss: ossDirektSchema.nullish(),
   ownAccountId: eigenesKontoSchema,
 });
 
@@ -85,7 +93,7 @@ export async function gemeldeteUstJahre() {
 }
 
 /** Die Journalsperre (0098) sieht nur den Zahlungstag. Der Leistungstag kann im Vorjahr liegen. */
-async function pruefeLeistungsjahr(tx: Tx, tag: string) {
+export async function pruefeLeistungsjahr(tx: Tx, tag: string) {
   await tx.execute(sql`select haben_lock_audit_chain()`);
   // Derselbe Jahresbezug wie bei der Abschlusssperre haben_check_year_open aus Migration 0491.
   const [abschluss] = await tx
@@ -124,6 +132,7 @@ export async function kategoriebuchung(
     exemption: eingabe.exemption,
     ancillary: eingabe.ancillary,
     ownAccount: eigenes,
+    oss: istOss(kategorie) ? eingabe.oss : null,
   };
   // Bei steuerfreien Erlösen zählt für die Umsatzsteuer der Leistungstag (Abschn. 19.7 Abs. 1 UStAE, USt 1 E Zeile 23),
   // sonst der Zahlungstag, wie die Voranmeldung ihn liest (computeVatFigures)
@@ -131,6 +140,10 @@ export async function kategoriebuchung(
   const kleinunternehmer = await kleinunternehmerForMonth(kalenderjahr(stichtag), Number(stichtag.slice(5, 7)), tx);
   const fehler = kategorieFehler(angabe, kleinunternehmer) ?? (angabe.kategorie === "nullsatz" ? nullsatzTagFehler(bank.bookingDate) : null);
   if (fehler) throw new KategorieError(fehler);
+  if (istOss(kategorie)) {
+    await pruefeOssEinnahme(tx, { ...angabe, kategorie }, bank.bookingDate);
+    await pruefeLeistungsjahr(tx, angabe.oss!.leistungstag);
+  }
   const target: Kategoriebuchung["target"] = { category: angabe.kategorie, taxRate: angabe.steuersatz, ownAccountId };
   if (angabe.kategorie === "steuerfrei") {
     // Bank/EÜR am Zahlungstag; steuerfreie Umsätze für Kz 48 am Leistungstag (USt 1 E 2026, Zeile 23).

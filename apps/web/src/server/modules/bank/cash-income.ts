@@ -8,6 +8,7 @@ import {
   type Cents,
   inBasisPoints,
   inCents,
+  istOss,
   istSphaerenEinnahme,
   kalenderjahr,
   nullsatzTagFehler,
@@ -22,6 +23,8 @@ import { loadCostCenterCodes, ohneSphaere, SPHAERE_ANLEGEN, type CostCenterCodes
 import { kleinunternehmerForMonth } from "../stammdaten/index.ts";
 import { CashError, nextNumber, type CashEntry } from "./cash.ts";
 import { lockCash } from "./cash-lock.ts";
+import { ossDirektSchema, pruefeLeistungsjahr } from "./direkt-kategorie.ts";
+import { merkeOssBareinnahme, pruefeOssEinnahme } from "./oss-einnahme.ts";
 
 /*
  * Bareinnahme ohne Rechnung im Kassenbuch (#276), etwa die Tagessumme eines Marktstands: Kasse an Erlöse mit der
@@ -32,6 +35,7 @@ import { lockCash } from "./cash-lock.ts";
 export const bareinnahmeSteuerSchema = z.object({
   behandlung: z.enum(BAREINNAHME_BEHANDLUNG_KEYS),
   steuersatz: inBasisPoints(z.number().int().min(0).max(10_000)),
+  oss: ossDirektSchema.nullish(),
 });
 
 /** Kostenstellen einer Bareinnahme (#3770); gespeichert ist nur ihre Kennung an den Zeilen der Buchung */
@@ -99,6 +103,10 @@ export async function bookCashIncome(
     bareinnahmeFehler(angabe, kleinunternehmer) ??
     (mitNullsatz ? nullsatzTagFehler(date) : null);
   if (fehler) throw new CashError(fehler);
+  if (istOss(angabe.behandlung)) {
+    await pruefeOssEinnahme(tx, { ...angabe, kategorie: angabe.behandlung }, date);
+    await pruefeLeistungsjahr(tx, angabe.oss!.leistungstag);
+  }
   const id = crypto.randomUUID();
   const journalEntryId = await post(tx, books, {
     date,
@@ -119,5 +127,6 @@ export async function bookCashIncome(
     taxRate: angabe.steuersatz,
     journalEntryId,
   });
+  await merkeOssBareinnahme(tx, id, angabe);
   return row!;
 }

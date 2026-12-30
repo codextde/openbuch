@@ -83,6 +83,8 @@ const BEMESSUNG: Record<string, Ziel> = {
   RC13bBau: { feld: "kz60", seite: "haben" },
   Drittland: { feld: "kz45", seite: "haben" },
   NichtSteuerbar: { feld: "kz45", seite: "haben" },
+  // Umsätze mit der Steuer des Ziellands: im Inland nicht steuerbar, nur netto; die Steuer meldet der One-Stop-Shop
+  OSS: { feld: "kz45", seite: "haben" },
   Steuerfrei: { feld: "kz48", seite: "haben" },
   IGL: { feld: "kz41", seite: "haben" },
   Ausfuhr: { feld: "kz43", seite: "haben" },
@@ -107,6 +109,9 @@ function steuerkonto(
       return { steuer: "tax81", seite: "haben", bemessung: "kz81" };
     case a.ust[700]:
       return { steuer: "tax86", seite: "haben", bemessung: "kz86" };
+    case a.ustOss.oss_ware:
+    case a.ustOss.oss_digital:
+    case a.ustOss.oss_dienst:
     case a.ustNichtFaellig[1900]:
     case a.ustNichtFaellig[700]:
       return null;

@@ -9,6 +9,9 @@ import {
   lstaFrist,
   lstaLabel,
   lstbFrist,
+  ossQuartalKey,
+  ossQuartalTage,
+  ossQuartalText,
   parsePeriodKey,
   periodKey,
   periodLabel,
@@ -25,6 +28,7 @@ import { kapestAnmeldungen } from "../ausschuettung/index.ts";
 import { lohnlaufFristen, lstaZeitraeume, lstbJahre } from "../lohn/index.ts";
 import { lohnbueroFristen } from "../lohnbuero/index.ts";
 import { ladeZmWechsel, type loadDauerfrist, type loadFrequencies, voranmeldungenAb, zmZeitraeume } from "../umsatzsteuer/index.ts";
+import { ossQuartale } from "../oss/index.ts";
 import { svFristen } from "../sv-meldungen/index.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import type { Frist } from "./fristen.ts";
@@ -133,6 +137,26 @@ export async function zmFristen(c: Kontext): Promise<Frist[]> {
     });
   }
   return fristen;
+}
+
+/** Steuererklärungen im One-Stop-Shop je Quartal, auch ohne Umsätze (§ 18j Abs. 4 UStG); erledigt mit dem Vermerk der Abgabe */
+export async function ossFristen(c: Kontext): Promise<Frist[]> {
+  const beendet = (await ossQuartale(c.today)).filter((q) => c.today > ossQuartalTage(q).bis);
+  return beendet
+    .filter((q) => c.relevant(q.frist, !q.meldung))
+    .map((q) => ({
+      id: `oss-${ossQuartalKey(q)}`,
+      art: "oss",
+      datum: q.frist,
+      titel: `One-Stop-Shop ${ossQuartalText(q)}`,
+      detail: !q.teilnahme
+        ? "Umsätze mit der Steuer des Ziellands, aber keine Anmeldung beim BZSt eingetragen"
+        : q.zeilen.length + q.berichtigungen.length > 0
+          ? "Umsätze an Privatkunden in der EU an das BZSt melden und die Steuer zahlen"
+          : "Nullmeldung an das BZSt",
+      status: q.meldung ? "erledigt" : "offen",
+      link: `/umsatzsteuer/oss/${ossQuartalKey(q)}`,
+    }));
 }
 
 /** Jahreserklärungen ohne Steuerberater */

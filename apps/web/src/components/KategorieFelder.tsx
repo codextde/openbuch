@@ -4,6 +4,7 @@ import {
   formatEuro,
   istDirekteinnahmeMitSteuersatz,
   istNichtSteuerbareDirekteinnahme,
+  istOss,
   FOERDERUNGEN,
   istFoerderung,
   istSphaerenEinnahme,
@@ -22,6 +23,7 @@ import { DatumFeld } from "./DatumFeld.tsx";
 import { Icon } from "./Icon.tsx";
 import { Field } from "./Field.tsx";
 import { CategoryCombobox } from "./CategoryCombobox.tsx";
+import { OssZahlungFelder, ossZahlungFehler } from "./OssZahlungFelder.tsx";
 import { EigenesKontoWahl, passendesKonto, type OwnAccountChoice } from "./EigenesKontoWahl.tsx";
 import { gruppeVon, kategorieRang } from "./KategorieGruppen.ts";
 import { Select } from "./Select.tsx";
@@ -36,9 +38,10 @@ export interface KategorieWahl extends KategorieAngabe {
 
 export function steuerfreieKategorieFehler(wahl: KategorieWahl | undefined, amount: number | null, buchungstag?: string) {
   const steuerfrei = wahl?.kategorie === "steuerfrei" ? wahl : null;
+  const oss = wahl && istOss(wahl.kategorie);
   const hilfsumsatzFehlt = steuerfrei && steuerfrei.ancillary == null && section4NeedsAncillary(steuerfrei.exemption);
   return {
-    befreiung: steuerfrei && !hilfsumsatzFehlt ? kategorieFehler(steuerfrei, false) : null,
+    befreiung: oss ? ossZahlungFehler(wahl, buchungstag) : steuerfrei && !hilfsumsatzFehlt ? kategorieFehler(steuerfrei, false) : null,
     leistungstag: !steuerfrei
       ? null
       : !steuerfrei.serviceDate
@@ -76,6 +79,7 @@ export function kategorieAngabe(wahl: KategorieWahl, accounts: readonly OwnAccou
     kategorie,
     steuersatz,
     ...(kategorie === "steuerfrei" ? { exemption, ancillary, serviceDate } : {}),
+    ...(istOss(kategorie) ? { oss: wahl.oss } : {}),
     ...(konto ? { ownAccount: { id: konto.id, account: konto.account, name: konto.name, parentCategory: konto.parentCategory } } : {}),
   };
 }
@@ -113,6 +117,8 @@ interface KategorieFelderProps {
   leistungsdatumFehler?: string;
   hilfsumsatzFehler?: string;
   vollzahlungFehler?: string;
+  /** Mehrere Umsätze auf einmal: Als Leistungsdatum gilt je Umsatz der Tag der Zahlung */
+  jeUmsatz?: boolean;
   onChange: (wahl: KategorieWahl) => void;
 }
 
@@ -121,6 +127,7 @@ export function KategorieFelder(props: KategorieFelderProps) {
   const einnahme = options.kategorien.find((k) => k.value === value.kategorie)?.art === "einnahme";
   const nichtSteuerbar = istNichtSteuerbareDirekteinnahme(value.kategorie);
   const steuerfrei = value.kategorie === "steuerfrei";
+  const oss = istOss(value.kategorie);
   const anteil = amount !== null && einnahme && value.steuersatz !== 0 ? kategorieAnteil(value, amount) : null;
   // Auswahl und Hinweis nach dem gewählten Satz, nicht nach dem Stand von heute: Ein gelernter Vorschlag (#295) kann aus
   // einem Monat mit anderem Kleinunternehmer-Stand stammen; gebucht wird, was hier steht (Stand am Tag der Zahlung prüft der Server)
@@ -167,6 +174,7 @@ export function KategorieFelder(props: KategorieFelderProps) {
         )}
       </div>
       {steuerfrei && <SteuerfreieEinnahmeFelder {...props} />}
+      {oss && <OssZahlungFelder value={value} buchungstag={props.buchungstag} fehler={props.befreiungFehler} jeUmsatz={props.jeUmsatz} onChange={onChange} />}
       <EigenesKontoWahl
         accounts={options.ownAccounts ?? []}
         category={eltern ?? ""}
@@ -189,6 +197,10 @@ export function KategorieFelder(props: KategorieFelderProps) {
           "Gebucht als Erlös zu 0 %, in der Voranmeldung Kennzahl 87. Nur für Photovoltaik nach § 12 Abs. 3 UStG, nicht für steuerfreie Umsätze oder die Einspeisevergütung."
         ) : steuerfrei ? (
           "Bankbuchung und EÜR folgen der Zahlung. Für Kennzahl 48 zählt der Tag der Leistung."
+        ) : oss ? (
+          `Netto in Kennzahl 45, die Steuer in der Meldung One-Stop-Shop des Quartals der Leistung${
+            anteil ? `: ${formatEuro(Math.abs(anteil.base))} netto, ${formatEuro(Math.abs(anteil.tax))} Umsatzsteuer` : ""
+          }.`
         ) : ohneSteuer ? (
           "Als Kleinunternehmer ohne Umsatzsteuer (§ 19 UStG)."
         ) : (

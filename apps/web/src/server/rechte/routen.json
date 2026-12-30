@@ -90,6 +90,8 @@
   "oauth/revoke": "oeffentlich",
   "oauth/token": "oeffentlich",
   "offene-rechnungen/$id": "verkauf kontakte",
+  "oss/$quartal/$format": "steuern",
+  "oss/aufzeichnungen/$jahr": "steuern",
   "postfach/$id": "steuern",
   "protokoll/$id": "steuern lohn",
   "ratenzahlung/$id": "verkauf",

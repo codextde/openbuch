@@ -1,6 +1,7 @@
 import { umsatzgrenzeNahe } from "./kleinunternehmer-umsatz.ts";
 import { LAND_DE } from "./laenderpaket.ts";
 import type { Cents } from "./money.ts";
+import { istOss } from "./oss-behandlungen.ts";
 import type { OutgoingTaxDetails } from "./outgoing-tax.ts";
 import { monthIndex, monthOfDate, monthOfIndex, periodKey } from "./period.ts";
 import { inEuVatArea, type TaxTreatment } from "./treatment.ts";
@@ -10,7 +11,8 @@ import { kalenderjahr } from "./wirtschaftsjahr.ts";
 /*
  * Umsätze an Privatkunden im EU-Ausland (#3656): Bis zur Schwelle bleibt der Leistungsort in Deutschland, darüber liegt er
  * im Land des Kunden. Eine Schwelle für alle Länder zusammen, netto (Entgelte), im vorangegangenen und im laufenden
- * Kalenderjahr: § 3a Abs. 5 Satz 3 und § 3c Abs. 4 Satz 1 UStG, https://www.gesetze-im-internet.de/ustg_1980/__3a.html
+ * Kalenderjahr: § 3a Abs. 5 Satz 3 und § 3c Abs. 4 Satz 1 UStG, https://www.gesetze-im-internet.de/ustg_1980/__3a.html,
+ * für Leistungen ab 2027 § 3f Satz 1 UStG (Art. 14 des Jahressteuergesetzes 2026, BGBl. 2026 I Nr. 408; oss-registrierung.ts)
  *
  * Zum Jahr gehört, was darin ausgeführt wurde, bei Ist und Soll gleich: So zählt Abschn. 3a.9a Abs. 1 Satz 1 Nr. 1 Satz 2
  * UStAE die Umsätze der Jahre 2020 und 2021. Schon der Umsatz, der zur Überschreitung führt, liegt im Ausland (dort Satz 3).
@@ -57,7 +59,7 @@ export function euLand(
   kunde: EuKunde | null | undefined,
   inland: string = LAND_DE.inland,
 ): string | null {
-  const place = treatment === "eu_sonstige" ? details?.foreignPlace : null;
+  const place = treatment === "eu_sonstige" || istOss(treatment) ? details?.foreignPlace : null;
   const ort = place?.country ? { land: place.country, plz: place.postalCode, vatTerritory: place.vatTerritory } : kunde;
   const code = ort?.land.trim().toUpperCase();
   if (!ort || !code || code === inland || !inEuVatArea(code)) return null;
@@ -68,6 +70,7 @@ export type EuEinordnung = "schwelle" | "ohne_schwelle" | "zaehlt_nicht" | "unge
 
 /** Wie eine Rechnung an einen Kunden im EU-Ausland zählt; Rechnungen nach § 19 UStG haben die Frage nie gesehen */
 export function euEinordnung(treatment: TaxTreatment, details: OutgoingTaxDetails | null | undefined, leistungstag: string): EuEinordnung {
+  if (istOss(treatment)) return treatment === "oss_dienst" ? "zaehlt_nicht" : "schwelle";
   const angaben = treatment === "kleinunternehmer" ? undefined : details?.euConsumer;
   if (!angaben) return "ungeklaert";
   if (!angaben.isPrivateCustomer) return "zaehlt_nicht";
@@ -85,7 +88,10 @@ export function euEinordnung(treatment: TaxTreatment, details: OutgoingTaxDetail
 }
 
 export interface EuRechnung {
+  /** Rechnung oder, mit `quelle`, der Umsatz am Bankkonto bzw. die Zeile im Kassenbuch eines Verkaufs ohne Rechnung */
   id: string;
+  quelle?: "bank" | "kasse";
+  /** Rechnungsnummer, ohne Rechnung der Tag der Zahlung */
   nummer: string;
   kunde: string;
   land: string;
@@ -98,6 +104,8 @@ export interface EuRechnung {
    * Schlussrechnungen und nach einer Rechnungskorrektur gibt es keine; null = sie hilft
    */
   ohneErsatz: "kleinunternehmer" | "abschlag" | "korrektur" | null;
+  /** Ort schon im Land des Kunden: mit der Steuer des Ziellands oder als „EU: Sonstige“ */
+  imZielland?: boolean;
 }
 
 /** Reihenfolge der Summen auf der Seite Umsatzsteuer */
@@ -170,6 +178,18 @@ function stufeVon(vorjahr: Cents, laufend: Cents, zaehltEtwas: boolean): EuSchwe
 }
 
 const ersteUeberDerSchwelle = (sortiert: readonly EuRechnung[]) => sortiert.find((_, i) => summe(sortiert.slice(0, i + 1)) > EU_SCHWELLE) ?? null;
+
+/**
+ * Umsätze des Jahres unter der Schwelle für die Umsatzsteuererklärung (Vordruck USt 2 A 2026, Zeilen 77 und 78): bis zum
+ * Umsatz, der sie überschreitet, getrennt nach dem Ort. `inland` steht zusätzlich in Abschnitt B oder C, `verzicht` (Ort beim
+ * Kunden trotz Schwelle, § 3a Abs. 5 Satz 4, § 3c Abs. 4 Satz 2 UStG, ab 2027 § 3f Satz 2 UStG) nicht mehr in Zeile 81.
+ */
+export function euUnterDerSchwelle(rechnungen: readonly EuRechnung[], jahr: number): { inland: Cents; verzicht: Cents } {
+  const { stufe, ueberschreitend } = euSchwelle(rechnungen, jahr);
+  const imJahr = rechnungen.filter((r) => r.einordnung === "schwelle" && kalenderjahr(r.leistungstag) === jahr).toSorted(nachLeistungstag);
+  const darunter = stufe === "vorjahr" ? [] : ueberschreitend ? imJahr.slice(0, imJahr.indexOf(ueberschreitend)) : imJahr;
+  return { inland: summe(darunter.filter((r) => !r.imZielland)), verzicht: summe(darunter.filter((r) => r.imZielland)) };
+}
 
 /** Liegt der Stand mit einer weiteren zählenden Rechnung über der Schwelle, oder lag es schon das Vorjahr? */
 export const euSchwelleUeberschritten = (stand: { vorjahr: Cents; laufend: Cents }, rechnung: Cents): boolean =>
