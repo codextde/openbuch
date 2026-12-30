@@ -121,6 +121,9 @@ describe("ohneZahlungszeile", () => {
     expect(ohneZahlungszeile("Hallo,\n\nBezahle hier:\n{zahlungslink}\n\nGruß", { zahlungslink: "" })).toBe("Hallo,\n\nGruß");
     expect(ohneZahlungszeile("Hallo\nBezahlen: {zahlungslink}\nGruß", {})).toBe("Hallo\nGruß");
     expect(ohneZahlungszeile("Bezahlen: {zahlungslink}", { zahlungslink: "https://x.example" })).toBe("Bezahlen: {zahlungslink}");
+    // An anderen Text geklebt ist es keine eigene Zahlungszeile: Dann sieht eine Person nach
+    expect(ohneZahlungszeile("Link<{zahlungslink}>", {})).toBe("Link<{zahlungslink}>");
+    expect(fehlendeWerte({ subject: "", body: "Link<{zahlungslink}>" }, {})).toEqual(["zahlungslink"]);
   });
 
   it("hält die E-Mail deshalb nicht auf, im Betreff und bei anderen Platzhaltern schon", () => {

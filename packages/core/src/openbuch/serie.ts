@@ -112,17 +112,18 @@ export const ohneWert = (text: string, werte: Readonly<Record<string, string>>):
 ];
 
 const ZAHLUNGSLINK = "{zahlungslink}";
+const MIT_ZAHLUNGSLINK = /(^|\s)\{zahlungslink\}/;
 
 /**
  * Ohne Zahlungslink, etwa bei Lastschrift, entfällt seine Zeile, und mit ihr eine davor, die ihn mit Doppelpunkt ankündigt: Die E-Mail
- * soll deshalb nicht liegen bleiben und keinen leeren Satz enthalten
+ * soll deshalb nicht liegen bleiben und keinen leeren Satz enthalten. Klebt er an anderem Text, etwa `<{zahlungslink}>`, bleibt die Zeile
  */
 export function ohneZahlungszeile(text: string, { zahlungslink }: Readonly<Record<string, string>>): string {
   if (zahlungslink?.trim() || !text.includes(ZAHLUNGSLINK)) return text;
   const zeilen = text.split("\n");
   const angekuendigt = (i: number) => zeilen[i + 1]?.trim() === ZAHLUNGSLINK && zeilen[i]!.trimEnd().endsWith(":");
   return zeilen
-    .filter((zeile, i) => !zeile.includes(ZAHLUNGSLINK) && !angekuendigt(i))
+    .filter((zeile, i) => !MIT_ZAHLUNGSLINK.test(zeile) && !angekuendigt(i))
     .join("\n")
     .replace(/\n{3,}/g, "\n\n");
 }
