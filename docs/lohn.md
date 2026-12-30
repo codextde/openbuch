@@ -49,6 +49,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Krankheit, sechs Wochen Lohn, Urlaubskonto.
 
+- :material-folder-account-outline: **[Personalakte](lohn-personalakte.md)**
+
+    Unterlagen, Fristen, Vorlagen.
+
 - :material-server-outline: **[Angaben zum Betrieb](lohn-betrieb.md)**
 
     Betriebsnummer, Steuernummer, Erinnerung.

@@ -214,6 +214,18 @@ const UNTERSEITEN: readonly { unter: string; to: string; label: string; keywords
     label: "Abwesenheiten und Urlaub",
     keywords: "Urlaub krank Krankmeldung Elternzeit Mutterschutz Resturlaub Urlaubskonto Kalender Fehlzeiten",
   },
+  {
+    unter: "/lohn",
+    to: "/lohn/personalakte",
+    label: "Personalakte",
+    keywords: "Arbeitsvertrag Unterlagen Dokumente Mitarbeiter Personalfragebogen Bescheinigung Aufbewahrung Kündigung",
+  },
+  {
+    unter: "/lohn",
+    to: "/lohn/einrichten",
+    label: "Lohn einrichten",
+    keywords: "Betriebsnummer Berufsgenossenschaft Vorlagen Personalfragebogen Arbeitsvertrag erster Mitarbeiter einstellen",
+  },
   { unter: "/lohn", to: "/lohn/elstam", label: "Steuermerkmale (ELStAM)", keywords: "Steuerklasse Steuer-ID anmelden abmelden Kinderfreibetrag Kirchensteuer" },
   { unter: "/lohn", to: "/lohn/korrekturen", label: "Lohnkorrekturen", keywords: "Lohn korrigieren rückwirkend Nachzahlung Überzahlung neu berechnen" },
   { unter: "/lohn", to: "/lohn/buchungen", label: "Lohnbuchungen", keywords: "Lohnbüro Steuerberater Lohnjournal Buchungsbeleg DATEV Lohn buchen Gehälter" },

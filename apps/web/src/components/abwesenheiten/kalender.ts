@@ -1,4 +1,4 @@
-import { ABWESENHEITSARTEN, type Abwesenheit, anTag, type Fortzahlung, tageVon, wochenplan, wochentag } from "@haben/core";
+import { ABWESENHEITSARTEN, type Abwesenheit, anTag, type Fortzahlung, tageVon, wochenplan, wochentagAbMontag } from "@haben/core";
 import { formatDate } from "../../lib/format.ts";
 
 /* Zellen des Kalenders: je Tag ein Kürzel und ein Text, der alles in Worten sagt */
@@ -30,7 +30,7 @@ const TON: Partial<Record<Abwesenheit["art"], Zelle["ton"]>> = {
 export function zelle(tag: string, p: KalenderPerson, feiertage: ReadonlyMap<string, string>): Zelle {
   if (tag < p.eintritt || (p.austritt !== null && tag > p.austritt)) return { tag, kurz: "", text: "Nicht beschäftigt", ton: "ausserhalb" };
   const feiertag = feiertage.get(tag);
-  const arbeitstag = (wochenplan(p.arbeitszeit)[wochentag(tag)] ?? 0) > 0 && (!feiertag || p.arbeitetFeiertags);
+  const arbeitstag = (wochenplan(p.arbeitszeit)[wochentagAbMontag(tag)] ?? 0) > 0 && (!feiertag || p.arbeitetFeiertags);
   const da = p.abwesenheiten.filter((a) => anTag(a, tag));
   // Krank im Urlaub zeigt die Krankheit
   const a = da.find((x) => TON[x.art] === "krank") ?? da[0];
@@ -53,7 +53,7 @@ export function dauer(
 ) {
   if (a.bis === null) return null;
   const tage = tageVon(a.von, a.bis);
-  const arbeit = tage.filter((t) => (wochenplan(p.arbeitszeit)[wochentag(t)] ?? 0) > 0 && (p.arbeitetFeiertags || !feiertage.has(t)));
+  const arbeit = tage.filter((t) => (wochenplan(p.arbeitszeit)[wochentagAbMontag(t)] ?? 0) > 0 && (p.arbeitetFeiertags || !feiertage.has(t)));
   return { kalender: tage.length, arbeit: arbeit.length };
 }
 

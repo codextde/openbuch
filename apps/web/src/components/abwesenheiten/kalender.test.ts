@@ -30,6 +30,8 @@ describe("Kalender", () => {
     expect(zelle("2026-04-06", person, feiertage)).toMatchObject({ ton: "feiertag", text: "Ostermontag" });
     // Freitag ist hier kein Arbeitstag
     expect(zelle("2026-04-03", person, feiertage).ton).toBe("frei");
+    expect(zelle("2026-04-09", person, feiertage).ton).toBe("arbeit");
+    expect(zelle("2026-04-12", person, feiertage).ton).toBe("frei");
     const urlaub = { ...krank, id: "u", art: "urlaub", von: "2026-04-07", bis: "2026-04-08", halbLetzter: true } as const;
     expect(zelle("2026-04-08", { ...person, abwesenheiten: [urlaub] }, feiertage)).toMatchObject({ kurz: "½U", text: "Urlaub, halber Tag", ton: "urlaub" });
     const [f] = entgeltfortzahlung([krank], person.eintritt);

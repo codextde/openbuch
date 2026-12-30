@@ -98,6 +98,8 @@ const PAGES = [
   "/lohn/krankenkassen",
   "/lohn/umstieg",
   "/lohn/abwesenheiten",
+  "/lohn/personalakte",
+  "/lohn/einrichten",
   "/lohn/elstam",
   "/lohn/korrekturen",
   `/lohn/jahresausgleich/${YEAR}`,

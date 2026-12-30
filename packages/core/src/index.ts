@@ -182,6 +182,7 @@ export * from "./lohn-buchung.ts";
 export * from "./krankenkassen.ts";
 export * from "./lohnarten.ts";
 export * from "./abwesenheit/index.ts";
+export * from "./personalakte/index.ts";
 export * from "./mindestlohn.ts";
 export * from "./lohnbuero/index.ts";
 export * from "./kategorien/index.ts";

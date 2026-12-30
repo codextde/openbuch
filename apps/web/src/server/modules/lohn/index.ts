@@ -47,7 +47,7 @@ export {
 } from "./krankenkassen.ts";
 export { angabenVon, gilt, ladeLohnarten, type Lohnangabe, type LohnartEintrag, offenerVorschuss, stundensatzVon } from "./bezuege.ts";
 export { lohnangabeSchema, lohnartSchema, loescheLohnangabe, saveLohnangabe, saveLohnart } from "./bezuege-speichern.ts";
-export { fehlzeitenVon, ladeLohndaten, type EmployeeRow, type Lohndaten } from "./lohndaten.ts";
+export { fehlzeitenVon, imLaufendenMonat, ladeLohndaten, type EmployeeRow, type Lohndaten } from "./lohndaten.ts";
 export { lohnAuszahlungen, spaetereLohnAuszahlungen, type LohnAuszahlung } from "./auszahlungen.ts";
 export { searchEmployees, type EmployeeHit } from "./search.ts";
 export { berechne, vermerkImMonat } from "./berechnung.ts";
@@ -114,6 +114,7 @@ export {
 } from "./bescheinigung.ts";
 export { importierteMitarbeiterAnlegen, planMitarbeiterImport } from "./mitarbeiter-import.ts";
 export { ladeVortraege, loescheVortrag, saveVortrag, vortragSchema, type LohnVortrag } from "./vortraege.ts";
+export { lohnEinrichtung } from "./einrichtung.ts";
 export { saveUmstieg, umstieg, UMSTIEG_SCHRITTE, umstiegSchema, type UmstiegStatus } from "./umstieg.ts";
 export {
   elstamEintragen,

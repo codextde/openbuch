@@ -72,6 +72,11 @@ export const lohnbetriebSchema = z.object({
   finanzamtLastschrift: z.boolean().default(false),
   oertlicheFeiertage: z.array(z.enum(Object.keys(OERTLICHE_FEIERTAGE) as [OertlicherFeiertag, ...OertlicherFeiertag[]])).default([]),
   urlaubsverfall: z.enum(Object.keys(URLAUBSVERFALL) as [Urlaubsverfall, ...Urlaubsverfall[]]).default("maerz"),
+  pruefungAm: z.iso.date("Trag den Tag ein, an dem die Prüfung zu Ende war.").nullable().default(null),
+  pruefungBis: z
+    .string()
+    .regex(/^(\d{4}-(0[1-9]|1[0-2]))?$/, "Wähl den letzten geprüften Monat.")
+    .default(""),
   erinnerungstag: z.number().int().min(1, "Tag von 1 bis 28").max(28, "Tag von 1 bis 28").nullable().default(null),
 }) satisfies z.ZodType<Lohnbetrieb, unknown>;
 

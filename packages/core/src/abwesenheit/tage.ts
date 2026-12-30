@@ -30,7 +30,8 @@ const MONTAG_BIS_FREITAG = [800, 800, 800, 800, 800, 0, 0];
 /** Arbeitszeit ab Montag in Hundertstelstunden; ohne Eintrag Montag bis Freitag */
 export const wochenplan = (arbeitszeit: readonly number[]): readonly number[] => (arbeitszeit.some((n) => n > 0) ? arbeitszeit : MONTAG_BIS_FREITAG);
 export const tageJeWoche = (arbeitszeit: readonly number[]): number => wochenplan(arbeitszeit).filter((n) => n > 0).length;
-export const wochentag = (tag: string): number => (new Date(`${tag}T00:00:00Z`).getUTCDay() + 6) % 7;
+/** 0 = Montag; `wochentag` aus liquiditaet.ts beginnt mit dem Sonntag */
+export const wochentagAbMontag = (tag: string): number => (new Date(`${tag}T00:00:00Z`).getUTCDay() + 6) % 7;
 
 /** Der spätere von zwei Tagen */
 export const spaeter = (a: string, b: string): string => [a, b].sort()[1]!;

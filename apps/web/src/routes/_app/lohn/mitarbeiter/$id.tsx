@@ -55,6 +55,9 @@ function MitarbeiterPage() {
           <Link to="/lohn/abwesenheiten/$id" params={{ id: m.id }} className="btn">
             Abwesenheiten
           </Link>
+          <Link to="/lohn/personalakte" search={{ person: m.id }} className="btn">
+            Personalakte
+          </Link>
           <a className="btn" href={`/api/lohn/lohnkonto/${m.id}/${jahr}/pdf`}>
             Lohnkonto {jahr} (PDF)
           </a>

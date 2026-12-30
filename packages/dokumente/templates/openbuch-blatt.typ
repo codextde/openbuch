@@ -33,13 +33,28 @@
 }
 #for s in d.sections {
   v(6mm)
-  block(breakable: false)[#semibold(text(size: 1.1em, s.title))]
+  block(breakable: false, sticky: true)[#semibold(text(size: 1.1em, s.title))]
   for p in s.items {
     block(above: 3mm, below: 0mm, breakable: false)[
       #if p.head != "" [#semibold(p.head) \ ]
       #p.text
       #if p.note != "" [ \ #text(fill: muted, p.note)]
     ]
+  }
+  // Felder zum Ausfüllen: vorhandene Werte stehen da, sonst eine Linie oder Kästchen zum Ankreuzen
+  if s.fields.len() > 0 {
+    v(2mm)
+    table(
+      columns: (62mm, 1fr),
+      stroke: (x: none, top: none, bottom: 0.4pt + rule),
+      inset: (x: 0pt, y: 2.4mm),
+      ..s.fields.map(f => (
+        text(fill: muted, f.label),
+        if f.options.len() > 0 {
+          for o in f.options [#box[#box(width: 3mm, height: 3mm, baseline: 0.4mm, stroke: 0.7pt + ink)#h(1.5mm)#o] #h(4mm)]
+        } else { f.value },
+      )).flatten(),
+    )
   }
 }
 #if d.signature.len() > 0 {

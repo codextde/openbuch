@@ -11,6 +11,7 @@ export {
   tageText,
   tageVon,
   wochenplan,
+  wochentagAbMontag,
 } from "./tage.ts";
 export {
   genommeneTage,

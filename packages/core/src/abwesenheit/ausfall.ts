@@ -2,7 +2,7 @@ import { monatsgrenzen } from "../lohnabrechnung/index.ts";
 import type { LohnartKey } from "../lohnarten.ts";
 import { ABWESENHEITSARTEN, type Abwesenheit, anteil } from "./arten.ts";
 import type { Fortzahlung } from "./entgeltfortzahlung.ts";
-import { spaeter, tageVon, wochentag } from "./tage.ts";
+import { spaeter, tageVon, wochentagAbMontag } from "./tage.ts";
 
 /*
  * Bezahlte Stunden ohne Arbeit für Beschäftigte mit Stundenlohn: Feiertage (§ 2 EFZG), Krankheit bis zum Ende der sechs Wochen
@@ -30,7 +30,7 @@ export function ausfallstunden(e: {
 }): Ausfallstunden {
   const { erster, letzter } = monatsgrenzen(e.jahr, e.monat);
   const zeilen = tageVon(spaeter(e.eintritt, erster), e.austritt && e.austritt < letzter ? e.austritt : letzter)
-    .map((tag) => ({ tag, stunden: e.arbeitszeit[wochentag(tag)] ?? 0 }))
+    .map((tag) => ({ tag, stunden: e.arbeitszeit[wochentagAbMontag(tag)] ?? 0 }))
     .filter(({ stunden }) => stunden > 0)
     .flatMap(({ tag, stunden }): [AusfallArt, number][] => {
       const abwesend = e.abwesenheiten.filter((a) => !a.arbeitet && anteil(a, tag) > 0);

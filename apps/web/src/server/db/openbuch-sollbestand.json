@@ -1058,6 +1058,62 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_personalakte",
+        "name": "openbuch_personalakte_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_personalakte FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_personalakte",
+        "name": "openbuch_personalakte_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_no_truncate BEFORE TRUNCATE ON public.openbuch_personalakte FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_personalakte",
+        "name": "openbuch_personalakte_schutz",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_schutz BEFORE DELETE OR UPDATE ON public.openbuch_personalakte FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_personalakte_schutz()",
+        "function": "public.haben_openbuch_personalakte_schutz()"
+      },
+      {
+        "table": "public.openbuch_personalakte_vermerke",
+        "name": "openbuch_personalakte_vermerke_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_vermerke_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_personalakte_vermerke FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_personalakte_vermerke",
+        "name": "openbuch_personalakte_vermerke_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_vermerke_no_truncate BEFORE TRUNCATE ON public.openbuch_personalakte_vermerke FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_personalakte_zugriffe",
+        "name": "openbuch_personalakte_zugriffe_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_zugriffe_append_only BEFORE DELETE OR UPDATE ON public.openbuch_personalakte_zugriffe FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_personalakte_zugriffe",
+        "name": "openbuch_personalakte_zugriffe_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_zugriffe_audit AFTER INSERT ON public.openbuch_personalakte_zugriffe FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_personalakte_zugriffe",
+        "name": "openbuch_personalakte_zugriffe_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_zugriffe_no_truncate BEFORE TRUNCATE ON public.openbuch_personalakte_zugriffe FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_personenangaben",
         "name": "openbuch_personenangaben_audit",
         "enabled": "O",
@@ -1501,8 +1557,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "c6a1f37bbb87c391255fd39331a2dca8f8dcda8a268c60006e8d64bd50685cfc",
-        "definitionHash": "d8eb5b99f2230637164a95d611f3fa8c37452e4d3e6c58813f9cf7473b992412"
+        "sourceHash": "6532959251948413246ee25ec91bff8951fb8cc3d10b10c356dd94b2edd67d49",
+        "definitionHash": "8f776f04b779262758c9240174a634243d54a0d6cc7c607497350edc5b4d424a"
       },
       {
         "name": "public.haben_check_payslip()",
@@ -1607,6 +1663,14 @@
         "securityDefiner": false,
         "sourceHash": "4dafd63d83af16595fa6f5738b01fa89aa8dccfc78227995dcb4c5fef2304775",
         "definitionHash": "14e300a1bfc92977f1ad178e768ca014ffcf889dcd6946e8ffbdf4ec3160128d"
+      },
+      {
+        "name": "public.haben_openbuch_personalakte_schutz()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "7cdb5f72df5b5c19ebe23bdc3f44ec3e3deacddb1f65c2d42c54821b17c97ce0",
+        "definitionHash": "426cee206c8e976c277e3d93b5bc99642d9b51f702355c504e7bea4825da327a"
       },
       {
         "name": "public.haben_openbuch_quote_extra_guard()",

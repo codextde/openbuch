@@ -14,8 +14,10 @@ import { type FieldErrors, useSubmitCheck } from "../../lib/use-submit-check.ts"
 import { useAction } from "../../lib/use-action.ts";
 import type { Lohnbetrieb } from "../../server/db/openbuch/lohn.ts";
 import { getLohnbetrieb, saveLohnbetriebFn } from "../../server/functions/lohn.ts";
+import { DatumFeld } from "../DatumFeld.tsx";
 import { Field } from "../Field.tsx";
 import { FieldGroup } from "../FieldGroup.tsx";
+import { MonthPicker } from "../MonthPicker.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { Select } from "../Select.tsx";
 
@@ -25,7 +27,9 @@ export function lohnbetriebFehler(
   w: Lohnbetrieb,
   tag: string,
   hoechstbetrag = "",
-): FieldErrors<"betriebsnummer" | "erinnerungstag" | "uvBetriebsnummer" | "uvUnternehmensnummer" | "uvHoechstbetrag" | "finanzamtIban"> {
+): FieldErrors<
+  "betriebsnummer" | "erinnerungstag" | "uvBetriebsnummer" | "uvUnternehmensnummer" | "uvHoechstbetrag" | "finanzamtIban" | "pruefungAm" | "pruefungBis"
+> {
   const zahl = Number(tag);
   return {
     betriebsnummer: /^(\d{8})?$/.test(w.betriebsnummer.trim()) ? null : "Trag die Betriebsnummer mit 8 Ziffern ein, oder lass das Feld leer.",
@@ -33,6 +37,8 @@ export function lohnbetriebFehler(
     uvUnternehmensnummer: /^(\d{15})?$/.test(w.uvUnternehmensnummer.trim()) ? null : "Trag die 15 Ziffern ein, oder lass das Feld leer.",
     uvHoechstbetrag: hoechstbetrag.trim() === "" || parseEuro(hoechstbetrag) ? null : amountError("das Höchstentgelt"),
     finanzamtIban: w.finanzamtIban.trim() === "" || isValidIban(w.finanzamtIban) ? null : "Prüfe die IBAN, oder lass das Feld leer.",
+    pruefungAm: w.pruefungBis && !w.pruefungAm ? "Trag ein, wann die Prüfung zu Ende war." : null,
+    pruefungBis: w.pruefungAm && !w.pruefungBis ? "Wähl den letzten geprüften Monat." : null,
     erinnerungstag:
       tag.trim() === "" || (/^\d{1,2}$/.test(tag.trim()) && zahl >= 1 && zahl <= 28) ? null : "Trag einen Tag von 1 bis 28 ein, oder lass das Feld leer.",
   };
@@ -197,6 +203,20 @@ function Formular({ initial, branchen }: { initial: Lohnbetrieb; branchen: Recor
           </Field>
           <Field label="Höchstentgelt je Person und Jahr in Euro" hint="Laut Satzung der Berufsgenossenschaft" error={pruefung.error("uvHoechstbetrag")}>
             {(control) => <input {...control} value={hoechst} onChange={(e) => setHoechst(e.target.value)} inputMode="decimal" autoComplete="off" />}
+          </Field>
+        </div>
+      </fieldset>
+      <fieldset className="form-section lohn-uv">
+        <legend>Betriebsprüfung der Rentenversicherung</legend>
+        <p className="small muted">
+          Danach richtet sich, wie lange Unterlagen in der Personalakte bleiben: bis zum Ende des Jahres nach der Prüfung (§ 28f Abs. 1 SGB IV).
+        </p>
+        <div className="form-row cols-2">
+          <Field label="Letzte Prüfung beendet am" error={pruefung.error("pruefungAm")}>
+            {(control) => <DatumFeld {...control} value={w.pruefungAm ?? ""} onChange={(tag) => setW({ ...w, pruefungAm: tag || null })} />}
+          </Field>
+          <Field label="Geprüft bis einschließlich" hint="Letzter Monat des Prüfzeitraums, steht im Bescheid" error={pruefung.error("pruefungBis")}>
+            {(control) => <MonthPicker {...control} value={w.pruefungBis} onChange={(pruefungBis) => setW({ ...w, pruefungBis })} leeren="Keine Prüfung" />}
           </Field>
         </div>
       </fieldset>

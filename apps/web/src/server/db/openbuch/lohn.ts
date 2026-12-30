@@ -139,6 +139,9 @@ export interface Lohnbetrieb {
   /** Feiertage der Gemeinde, die nicht im ganzen Land gelten */
   oertlicheFeiertage: OertlicherFeiertag[];
   urlaubsverfall: Urlaubsverfall;
+  /** Letzte Betriebsprüfung der Rentenversicherung: Tag ihres Endes und letzter geprüfter Monat (JJJJ-MM) */
+  pruefungAm: string | null;
+  pruefungBis: string;
 }
 
 /** Tabelle aus 0001_openbuch.sql, je Bereich eine Zeile; `id` nur für das Audit-Log */

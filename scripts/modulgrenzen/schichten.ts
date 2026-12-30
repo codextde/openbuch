@@ -46,6 +46,7 @@ export const SCHICHTEN = [
   "liquiditaet",
   "verfahrensdoku",
   "archiv",
+  "personalakte",
   "protokoll",
   "datenimport",
   "instanzwechsel",

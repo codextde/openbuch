@@ -305,3 +305,18 @@
 .abwesend-kalender td[data-ton="krank"] { background: var(--warn-soft); color: var(--warn-ink); }
 .abwesend-kalender td[data-ton="weg"] { background: var(--info-soft); color: var(--info-ink); }
 .abwesend-muster { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; }
+/* Personalakte (components/personalakte) */
+.akte-auswahl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 36px; }
+.akte-tabelle th[scope="row"] { overflow-wrap: anywhere; }
+.akte-tabelle :is(.akte-wahl, .akte-menue) { width: 1px; }
+.akte-zusatz { display: block; }
+.akte-zeile { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.akte-zeile:first-child { border-top: 0; padding-top: 0; }
+.akte-zeile p { margin: 0; }
+.akte-zeile > :last-child:not(:first-child) { flex: none; }
+@media (max-width: 720px) {
+  .akte-tabelle tr { position: relative; }
+  .akte-tabelle td.akte-wahl { position: absolute; top: 8px; left: 0; width: auto; }
+  .akte-tabelle td.akte-menue { position: absolute; top: 4px; right: 0; width: auto; }
+  .akte-tabelle th[scope="row"] { padding: 4px 44px 4px 32px !important; }
+}

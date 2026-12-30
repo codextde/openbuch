@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { personalakte } from "../../db/openbuch/personalakte.ts";
 import { getEmployee, letzteFestgeschriebene, LohnError, pruefeAustritt, saveEmployee } from "./employees.ts";
 import { imLaufendenMonat, ladeLohndaten, loescheFassung, personAngabenSchema, speichereAngaben, werteVon } from "./lohndaten.ts";
 import { ladeVortraege } from "./vortraege.ts";
@@ -17,7 +18,8 @@ async function loeschbar(q: typeof db | Tx, id: string): Promise<boolean> {
   const [r] = await q.execute<{ belegt: boolean }>(sql`select
     exists (select from ${schema.payslips} where employee_id = ${id})
     or exists (select from ${schema.svPortalFilings} where employee_id = ${id})
-    or exists (select from ${schema.lstbSubmissions} where employee_id = ${id}) as belegt`);
+    or exists (select from ${schema.lstbSubmissions} where employee_id = ${id})
+    or exists (select from ${personalakte} where employee_id = ${id}) as belegt`);
   return r?.belegt === false;
 }
 
@@ -84,7 +86,9 @@ export async function loescheMitarbeiter(actor: string, id: string): Promise<voi
     const [e] = await tx.select({ id: schema.employees.id }).from(schema.employees).where(eq(schema.employees.id, id)).for("update");
     if (!e) return;
     if (!(await loeschbar(tx, id)))
-      throw new LohnError("Zu dem Mitarbeiter gibt es Abrechnungen oder Meldungen; er bleibt erhalten. Trag stattdessen das Ende der Beschäftigung ein.");
+      throw new LohnError(
+        "Zu dem Mitarbeiter gibt es Abrechnungen, Meldungen oder Dokumente in der Personalakte; er bleibt erhalten. Trag stattdessen das Ende der Beschäftigung ein.",
+      );
     await tx.delete(schema.employees).where(eq(schema.employees.id, id));
   });
 }

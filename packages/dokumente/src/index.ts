@@ -131,4 +131,5 @@ export { eRechnungAnhaenge, eRechnungAnsicht, type ERechnungAnsicht } from "./op
 export { type Befund, type ERechnungGelesen, eRechnungLesen, PRUEFUNG_FASSUNG, pruefeERechnung } from "./openbuch/e-rechnung-pruefung.ts";
 export { readEInvoiceXml } from "@speicherstadt/einvoice/read-pdf";
 export { type Blatt, blattPdf } from "./openbuch/blatt.ts";
+export { LOHN_VORLAGEN, type LohnVorlage, type VorlagePerson } from "./openbuch/lohn-vorlagen.ts";
 export { SeitenFehler, type SeiteAusQuelle, type Seitenquelle, seitenZusammenstellen } from "./openbuch/seiten.ts";

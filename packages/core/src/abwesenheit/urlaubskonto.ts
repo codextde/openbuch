@@ -1,6 +1,6 @@
 import { addDays } from "../holidays.ts";
 import { type Abwesenheit, anteil, anTag } from "./arten.ts";
-import { plusMonate, spaeter, tageJeWoche, tageVon, wochenplan, wochentag } from "./tage.ts";
+import { plusMonate, spaeter, tageJeWoche, tageVon, wochenplan, wochentagAbMontag } from "./tage.ts";
 
 /*
  * Urlaubskonto nach dem Bundesurlaubsgesetz (https://www.gesetze-im-internet.de/burlg/), alles in Zehnteltagen. Der Anspruch
@@ -109,7 +109,7 @@ export function genommeneTage(e: Pick<UrlaubskontoEingabe, "eintritt" | "austrit
     .filter((a) => a.art === "urlaub")
     .flatMap((a) => tageVon(a.von, a.bis && a.bis < ende ? a.bis : ende).map((tag) => ({ tag, zehntel: anteil(a, tag) * 10 })))
     .filter(({ tag }) => tag >= e.eintritt)
-    .filter(({ tag }) => (wochenplan(fassungIm(e.fassungen, tag.slice(0, 7))?.arbeitszeit ?? [])[wochentag(tag)] ?? 0) > 0)
+    .filter(({ tag }) => (wochenplan(fassungIm(e.fassungen, tag.slice(0, 7))?.arbeitszeit ?? [])[wochentagAbMontag(tag)] ?? 0) > 0)
     .filter(({ tag }) => !e.feiertage(jahrVon(tag)).has(tag) && !krank.some((k) => k.bescheinigungAb! <= tag && anTag(k, tag)));
 }
 

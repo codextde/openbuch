@@ -9,7 +9,12 @@ export interface Blatt {
   firma: { name: string; strasse: string; plz: string; ort: string };
   einleitung?: string;
   angaben: { name: string; wert: string }[];
-  abschnitte?: { titel: string; punkte: { kopf?: string; text: string; zusatz?: string }[] }[];
+  abschnitte?: {
+    titel: string;
+    punkte: { kopf?: string; text: string; zusatz?: string }[];
+    /** Zum Ausfüllen: ein bekannter Wert, eine leere Linie oder Kästchen zum Ankreuzen */
+    felder?: { name: string; wert?: string; auswahl?: string[] }[];
+  }[];
   unterschrift?: string[];
   /** Tag, an dem das Blatt erstellt ist (ISO) */
   stand: string;
@@ -28,6 +33,7 @@ export function blattDaten(b: Blatt) {
     sections: (b.abschnitte ?? []).map((s) => ({
       title: s.titel,
       items: s.punkte.map((p) => ({ head: printableText(p.kopf ?? ""), text: printableText(p.text), note: printableText(p.zusatz ?? "") })),
+      fields: (s.felder ?? []).map((f) => ({ label: f.name, value: printableText(f.wert ?? ""), options: f.auswahl ?? [] })),
     })),
     signature: b.unterschrift ?? [],
     created: `erstellt am ${formatDate(b.stand)}`,
