@@ -1,4 +1,4 @@
-import { computeInvoice, DEFAULT_OPTIONS, dunningAmounts, type LetterheadOptions, orderRateAmounts, planSchedule } from "@haben/core";
+import { blattMitVorgaben, computeInvoice, DEFAULT_OPTIONS, dunningAmounts, type LetterheadOptions, orderRateAmounts, planSchedule } from "@haben/core";
 import { dunningDraftPdfData, dunningPdfData, type DunningDocument } from "./dunning.ts";
 import { TEXTS } from "./i18n.ts";
 import { confirmationPdfData, deliveryNotePdfData } from "./order.ts";
@@ -184,6 +184,34 @@ export function layoutBeispiele(): LayoutBeispiel[] {
     },
     ...markenKopf,
   };
+  // Alle Feinheiten des Blatts (openbuch/blatt.ts) auf einmal: eigene Spalten, Schriftgrößen und Ränder
+  const feinKopf = briefkopf({
+    blatt: blattMitVorgaben({
+      seitenzahl: "mitte",
+      randObenFolge: 35,
+      textAb: 105,
+      randUnten: 60,
+      randUntenFolge: 25,
+      spaltenFolge: ["description", "gtin", "itemNumber", "quantity", "unitPrice", "discount", "vat"],
+      spaltenNamen: { quantity: "Stunden" },
+      gtin: true,
+      rabattSpalte: true,
+      anschriftLinks: 22,
+      anschriftOben: 42,
+      schrift: {
+        text: { groesse: 110, schnitt: "layout" },
+        heading: { groesse: 90, schnitt: "normal" },
+        table: { groesse: 90, schnitt: "layout" },
+        totals: { groesse: 110, schnitt: "fett" },
+      },
+    }),
+  });
+  const feinDoc = sampleDocument({ lines: viele.map((line, i) => (i % 3 === 0 ? { ...line, discount: { kind: "prozent" as const, value: 1000 } } : line)) });
+  const fein = {
+    ...feinDoc,
+    lines: feinDoc.lines.map((line, i) => (i % 2 === 0 ? { ...line, itemNumber: `L-${i + 1}`, gtin: "4006381333931" } : line)),
+    ...feinKopf,
+  };
   const beleg = (name: string, data: object, lh: Letterhead = {}): LayoutBeispiel => ({ name, art: "beleg", data: templateInputs(data, lh) });
   const steuer = { steuer: [sampleSeller.steuernummer, sampleSeller.ustId].filter((x): x is string => Boolean(x)) };
   const rechnungBeleg = (name: string, data: object, lh: Letterhead = {}): LayoutBeispiel => ({ ...beleg(name, data, lh), ...steuer });
@@ -202,6 +230,7 @@ export function layoutBeispiele(): LayoutBeispiel[] {
       legalImFuss: true,
     },
     rechnungBeleg("Rechnung mit allen Referenzen und Logo in der Mitte", pdfData(referenzen), briefkopf({ logoPosition: "mitte" })),
+    rechnungBeleg("Rechnung mit eigenen Spalten, Schriftgrößen und Rändern", pdfData(fein), feinKopf),
     beleg("Angebot", quotePdfData(mitLaufenderPosition(angebot)), kopf),
     beleg("Auftragsbestätigung", confirmationPdfData(angebot, "2026-10-05"), kopf),
     beleg("Lieferschein", deliveryNotePdfData(lieferschein), briefkopf()),

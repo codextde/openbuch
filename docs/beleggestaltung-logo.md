@@ -11,7 +11,7 @@ description: >-
 
 ## Logo
 
-Unter **Einstellungen › Beleggestaltung › Logo und Blatt** oder über das Zahnrad in der [Vorschau](rechnungen-entwurf.md#vorschau) lädst du dein Logo hoch, als PNG (gern mit transparentem Hintergrund) oder JPEG bis 1 MB.
+Unter **Einstellungen › Beleggestaltung › Logo und Blatt** oder über das Zahnrad in der [Vorschau](rechnungen-entwurf.md#vorschau) lädst du dein Logo hoch, als PNG (gern mit transparentem Hintergrund) oder JPEG bis 2 MB.
 
 - Es steht oben im Briefkopf von Rechnungen, Angeboten und Mahnungen, ohne Verzerrung; Größe und Stelle legst du unter [Logo und Blatt](#logo-und-blatt) fest. Es wird sofort gespeichert; **Entfernen** fragt vorher nach.
 - Die Vorschau bei Rechnung, Angebot und Mahnung zeigt es ebenfalls.
@@ -38,6 +38,7 @@ Unter **Einstellungen › Beleggestaltung › Logo und Blatt** oder über das Za
 | --- | --- |
 | Schrift | **Wie im Layout** (ab Werk; jedes Layout bringt seine Schrift mit), ohne Serifen IBM Plex Sans, Source Sans 3, Fira Sans, Figtree, Inter, Libre Franklin oder Nunito Sans, mit Serifen IBM Plex Serif, Literata oder Lora; im PDF eingebettet, wie PDF/A es verlangt. In der Vorschau zeigt das Blatt die Schrift unter der Maus oder den Pfeiltasten zur Probe; gespeichert wird nur die gewählte |
 | Logo S, M, L | Höchstens 12 × 40 mm, 18 × 60 mm (ab Werk) oder 24 × 80 mm; auch L endet über dem Anschriftfeld |
+| Eigene Größe (%) | Statt S, M oder L: 30 bis 133 % von M. Leer gilt wieder der gewählte Buchstabe |
 | Logo links, Mitte, rechts | Stelle im Briefkopf; „Mitte“ steht mittig auf dem Blatt, mit [eigenen Rändern](beleggestaltung-briefpapier.md#ränder-neben-dem-briefpapier) mittig dazwischen. Elegant mit Fuß in der Randspalte kennt keine Mitte und setzt das Logo dann rechts; in der Vorschau ist „Mitte“ dort aus. Auch ein eigenes Layout kann [Stellen ausschließen](belegvorlagen-hochladen.md#optionen-und-stellen-des-logos). |
 | Falz- und Lochmarken | Striche am linken Rand für den Fensterumschlag nach DIN 5008 |
 | GiroCode | QR-Code für die Überweisung, auf Rechnung und Mahnung |
@@ -49,5 +50,7 @@ Unter **Einstellungen › Beleggestaltung › Logo und Blatt** oder über das Za
 In den eingebauten Layouts bleiben lange Bezeichnungen und Beschreibungen in der Positionsspalte. URLs und Dateinamen brechen bevorzugt nach Punkten, Schrägstrichen, Bindestrichen oder dem @-Zeichen um. Nur wenn ein Teil allein zu breit ist, wird er innerhalb des Teils umgebrochen.
 
 Lange Kennungen in Einleitung, Schlusstext und Positionsüberschriften brechen am Textrand um. Auch eine lange Artikelnummer lässt der Beschreibung und den Beträgen Platz. Auf Mahnungen bleibt die Rechnungsnummer im Kopf, im Rechnungsbezug, in der Tabelle und im Zahlungstext vollständig lesbar.
+
+Reihenfolge und Namen der Spalten, Schriftgrößen und die Zeilen auf Folgeseiten stellst du unter [Folgeseiten, Spalten und Schriftgrößen](beleggestaltung-blatt.md) ein.
 
 Pflichtangaben und Summen lassen sich hier nicht ausblenden; zur Fußzeile auf dem Briefpapier siehe [Briefpapier](beleggestaltung-briefpapier.md#briefpapier).

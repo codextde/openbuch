@@ -20,6 +20,7 @@ Unter **Einstellungen › Beleggestaltung › Briefpapier** legst du Briefpapier
     Dabei gehen auswählbarer Text und Links verloren. Gespeichert wird es als Bild erst nach Bestätigung. Vorhandenes Briefpapier bleibt als Bild erhalten; es wird nicht umgewandelt.
 - Beschädigte Dateien und Bilder im Farbraum CMYK lehnt Haben ab, weil sich aus ihnen kein PDF/A erzeugen lässt; speichere sie als RGB.
 - **Erste Seite** (ab Werk) oder **Alle Seiten** legt fest, wo es erscheint. Die Vorschau zeigt es genauso, auf jeder Seite des Belegs.
+- Hat dein PDF zwei Seiten, gibt es dazu **Eigene Folgeseite**: Seite 1 der Datei liegt unter dem ersten Blatt, Seite 2 unter allen weiteren. Das geht nicht, wenn das PDF als Bild gespeichert wurde; davon bleibt nur die erste Seite.
 - Logo und Falzmarken liegen über dem Briefpapier. Hat dein Briefbogen schon ein Logo, entferne das hochgeladene.
 - Trägt dein Briefbogen auch den Fuß, schalte **Fußzeile steht auf dem Briefpapier** ein.
 
@@ -35,10 +36,26 @@ Hat dein Briefbogen rechts oder links einen bedruckten Streifen, etwa mit den Fi
 Logo, Positionen, Summen, Texte und Fußzeile stehen dann schmaler daneben. Leer bleiben es 25 mm links und 20 mm rechts.
 
 - Gemessen wird von der Blattkante, in ganzen Millimetern. Ist dein Streifen rechts 50 mm breit, bleibt mit 55 mm Rand etwas Abstand.
-- Je Rand sind es mindestens 10 mm, für den Inhalt müssen 125 mm bleiben. Unter dem Feld steht, was geht; anderes speichert Haben nicht, und die Vorschau zeigt so lange die üblichen Ränder.
+- Je Rand links und rechts sind es mindestens 10 mm, für den Inhalt müssen 125 mm bleiben. Unter dem Feld steht, was geht; anderes speichert Haben nicht, und die Vorschau zeigt so lange die üblichen Ränder.
 - Das Anschriftfeld bleibt an seiner Stelle, damit es ins Fenster des Umschlags passt: 20 bis 105 mm von links, 45 bis 90 mm von oben.
 
     Hat die Anschrift mehr als sechs Zeilen, etwa weil ein langer Name umbricht, rückt sie im Feld nach oben. Ein Streifen links, der breiter als 20 mm ist, muss dort unterbrochen sein.
 - Ab 36 mm Rand rechts stehen Rechnungsnummer, Datum und die übrigen Angaben zum Beleg unter der Anschrift statt daneben. Bleiben für den Inhalt weniger als 145 mm, steht die Artikelnummer über der Bezeichnung statt in einer eigenen Spalte.
 - Die Ränder gelten auf allen Seiten, auch wenn das Briefpapier nur auf der ersten liegt, für alle Belegarten und die Steuerbescheinigung (dort nur mit Briefpapier als PDF, ein Bild druckt Haben auf ihr nicht).
 - Elegant und Atelier mit Fuß in der Randspalte füllen das Blatt bis zum rechten Rand, dort wirken die Ränder nicht; wähle beim Fuß **Unten**. Ein [eigenes Layout](belegvorlagen-felder.md#einstellungen-der-gestaltung) richtet sich nur danach, wenn es `look.marginLeft` und `look.marginRight` liest.
+
+### Ränder oben und unten
+
+Trägt dein Briefbogen oben oder unten mehr Aufdruck, hältst du dafür Platz frei, für die erste Seite und die Folgeseiten getrennt. Gemessen wird in ganzen Millimetern von der Blattkante.
+
+| Feld | Bedeutung |
+| --- | --- |
+| Erste Seite: Text ab | Wo unter der Anschrift der Betreff beginnt, 98 bis 160 mm; leer 98 mm |
+| Erste Seite: Rand unten | Was unten frei bleibt, 15 bis 100 mm; leer 34 mm |
+| Folgeseiten: Rand oben | 10 bis 90 mm; leer 20 mm |
+| Folgeseiten: Rand unten | Höchstens so viel wie auf der ersten Seite; leer genauso viel |
+
+- Braucht die Fußzeile mehr Platz als dein Rand unten, wird er größer. Steht der Fuß schon auf dem Briefpapier, schalte **Fußzeile steht auf dem Briefpapier** ein.
+- Links und rechts gilt auf allen Seiten derselbe Rand.
+- In Elegant und Atelier mit Fuß in der Randspalte wirken auch diese Ränder nicht.
+- Mit dem Briefpapier entfernst du auch die Ränder.

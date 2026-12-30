@@ -5,7 +5,6 @@ import {
   DEFAULT_OPTIONS,
   eingebautesLayout,
   LETTERHEAD_FONTS,
-  LOGO_SIZES,
   layoutOptionen,
   legalStelle,
   layoutVorgaben,
@@ -13,6 +12,7 @@ import {
   logoStelle,
   STANDARD_LAYOUT_ID,
 } from "@haben/core";
+import { blattLook, blattRaender, folgekopfZeile, logoMasse } from "./openbuch/blatt-eingaben.ts";
 import type { Letterhead } from "./types.ts";
 
 /*
@@ -56,15 +56,16 @@ function legalPosition(letterhead: Letterhead, layout: ReturnType<typeof katalog
 function eigeneRaender(letterhead: Letterhead, layout: ReturnType<typeof katalogLayout>["layout"], optionen: Record<string, string>) {
   if (!letterhead.background && !letterhead.backgroundPdf) return {};
   if (letterhead.layout && legalStelle(layout, optionen, "layout") === "rand") return {};
-  const raender = briefpapierRaender(letterhead.options ?? DEFAULT_OPTIONS);
-  return raender ? { marginLeft: raender.links, marginRight: raender.rechts } : {};
+  const options = letterhead.options ?? DEFAULT_OPTIONS;
+  const raender = briefpapierRaender(options);
+  return { ...(raender ? { marginLeft: raender.links, marginRight: raender.rechts } : {}), ...blattRaender(options.blatt) };
 }
 
 /** Daten für die Vorlage mit dem Briefkopf: Akzentfarbe und passende Grautöne immer, das Logo als Dateiname neben der Vorlage */
 export function templateInputs(data: object, letterhead: Letterhead): object {
-  const { logo, background, options = DEFAULT_OPTIONS } = letterhead;
+  const { logo, background, backgroundNext, options = DEFAULT_OPTIONS } = letterhead;
   const { layout, optionen } = katalogLayout(letterhead);
-  const size = LOGO_SIZES[options.logoSize];
+  const size = logoMasse(options.logoSize, options.blatt);
   // Ein eigenes Layout, das sich selbst beschreibt (#1472), nennt Stellen und Optionen wie der Katalog
   const eigenes = letterhead.eigenesLayout;
   const wahl = eigenes ? layoutOptionen(eigenes.angabe, eigenes.optionen) : optionen;
@@ -77,6 +78,7 @@ export function templateInputs(data: object, letterhead: Letterhead): object {
     foldMarks: options.foldMarks,
     backgroundPages: options.backgroundPages,
     ...eigeneRaender(letterhead, layout, optionen),
+    ...blattLook(options.blatt),
     legalPosition: legalPosition(letterhead, layout, optionen),
     // Ältere gespeicherte Gestaltung kennt die Wahl nicht (#2046)
     footerAlign: options.footerAlign ?? "oben",
@@ -90,11 +92,13 @@ export function templateInputs(data: object, letterhead: Letterhead): object {
   const { regular, medium, semibold } = LETTERHEAD_FONTS[font];
   return {
     ...mitGruppen(data),
+    ...folgekopfZeile(data, options.blatt),
     accent,
     palette: accentPalette(accent),
     look,
     font: { regular, medium, semibold },
     ...(logo ? { logo: `logo.${logo.format}` } : {}),
     ...(background ? { background: `briefpapier.${background.format}` } : {}),
+    ...(backgroundNext ? { backgroundNext: `briefpapier-folge.${backgroundNext.format}` } : {}),
   };
 }

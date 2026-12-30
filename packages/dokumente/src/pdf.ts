@@ -22,6 +22,7 @@ import { texts, TEXTS, type Texts } from "./i18n.ts";
 import { columnAmount, discountText, sheetLines } from "./positionen.ts";
 import { asDraft, draftFilename, type DraftPdf } from "./entwurf.ts";
 import { renderBilder, vorlagenBilder } from "./positionsbilder.ts";
+import { mitSpalten, uebertraege } from "./openbuch/spalten.ts";
 import { layoutTemplate, templateInputs } from "./vorlage-eingaben.ts";
 import { girocodeSvg } from "./qr.ts";
 import { invoicePaymentLink } from "./zahlungslink.ts";
@@ -136,7 +137,7 @@ export function documentPdfData<L extends InvoiceDocumentLine>(
   ]);
   // Die Kaution steht zwischen Umsatzsteuer und Gesamtbetrag, bei Bruttopreisen unter „darin enthalten“
   const depositRows = doc.totals.kaution ? [{ label: t.deposit, value: t.money(doc.totals.kaution) }] : [];
-  return {
+  const body = {
     ...authorData(seller),
     labels: templateLabels(t, gross),
     senderLine: senderLine(seller),
@@ -154,6 +155,7 @@ export function documentPdfData<L extends InvoiceDocumentLine>(
     ...belegText("note", doc.note),
     ...footerData(showBank ? seller : { ...seller, bank: "", iban: "", bic: "", kontoinhaber: "" }, t, doc, treatment),
   };
+  return mitSpalten(body, doc, t, { gross, uebertrag: uebertraege(doc.lines, t, { gross, counts, options: doc.options }) });
 }
 
 /** Druckfertige Texte für das Typst-Template; formatiert wird ausschließlich hier. */

@@ -18,11 +18,11 @@
 #let name(breite) = kopf-name(text(font: serif, size: 21pt, tracking: 0.02em, d.author), breite: breite)
 #if d.at("logo", default: none) != none {
   logo(dy: -5.5mm, unten: 24mm)
-  if logo-stelle == "links" { place(top + right, dy: -5.5mm, box(height: 24mm, align(bottom + right, name(satzbreite - look.logoWidth * 1mm - 6mm)))) }
+  if logo-stelle == "links" { place(top + right, dy: kopf-dy - 5.5mm, box(height: 24mm, align(bottom + right, name(satzbreite - look.logoWidth * 1mm - 6mm)))) }
 } else {
-  place(top + left, dy: -5.5mm, box(height: 24mm, align(bottom, name(auto))))
+  place(top + left, dy: kopf-dy - 5.5mm, box(height: 24mm, align(bottom, name(auto))))
 }
-#place(top + left, dy: 22.5mm, line(length: satzbreite, stroke: haar))
+#place(top + left, dy: kopf-dy + 22.5mm, line(length: satzbreite, stroke: haar))
 #anschrift()
 // Angaben zum Beleg untereinander, Beschriftung über dem Wert, rechtsbündig mit der Tabelle (bis 190 mm)
 #let angabe(m) = stack(spacing: 1.3mm, text(size: 6.4pt, fill: muted, tracking: 0.08em, upper(m.label)), text(font: serif, size: 10.5pt, nummernfeld(zusammen(m.value), spiegel.info-breite)))
@@ -42,7 +42,7 @@
   block(width: 100%, inset: (y: 2.6mm), stroke: (top: haar, bottom: haar), grid(columns: (1fr, 1fr), column-gutter: 10mm, spalte(info-rest.slice(0, haelfte)), spalte(info-rest.slice(haelfte))))
   v(5mm)
 }
-#titel-h1(groesse: 36pt, text(font: serif, d.title))
+#bereich("heading", titel-h1(groesse: 36pt, text(font: serif, d.title)))
 #if d.reference != none { v(-1mm); text(fill: muted, zellentext(d.reference)) }
 #v(7mm)
 #let kopf(body) = gesperrt(body)

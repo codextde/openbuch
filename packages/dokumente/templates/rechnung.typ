@@ -8,6 +8,7 @@
 #import "angebot-zeile.typ": angebots-zeile, laufend-block, plan-tabelle
 #import "barrierefreiheit.typ": logo-bild, mit-bild, titel-h1
 #import "raender.typ": anschrift-hub, satzspiegel
+#import "blatt.typ": briefbogen, folgekopf, fuss-abstand, fuss-ganz, platzhalter-unten, rand-unten, schrift, mit-marke, mit-rabatt-spalte, nummern-zeilen, positions-zellen, spalten-ausrichtung, spalten-breiten, spalten-stelle, tabellen-spalten, ungeteilt
 // Pflichtangaben einer GmbH oder UG (§ 35a GmbHG); ohne sie bleibt der Fuß wie bisher. Hier ab Werk als Zeile unter den
 // Spalten, mit look.legalPosition „spalte“ als eigene Spalte daneben, je Angabe eine Zeile
 #let legal = d.at("legal", default: none)
@@ -23,12 +24,16 @@
 // 165 mm breit oder schmaler neben dem Briefpapier (raender.typ)
 #let spiegel = satzspiegel(look)
 #let satzbreite = spiegel.breite
+#let oben = spiegel.oben
 // Schrift aus dem Profil, Vorgabe IBM Plex Sans
 #let font = d.at("font", default: (regular: "IBM Plex Sans", medium: "IBM Plex Sans Medm", semibold: "IBM Plex Sans SmBld"))
 
 // Familien aus LETTERHEAD_FONTS (packages/core); das Gewicht wählt den Schnitt
 #let medium(body) = text(font: font.medium, weight: 500, body)
 #let semibold(body) = text(font: font.semibold, weight: 600, body)
+
+// Eigene Schriftgröße und eigener Schnitt je Bereich (blatt.typ)
+#let bereich = schrift.with(d, look)
 
 // Auszeichnungen aus parseTextFormatting (packages/core)
 #let run-style(run, inhalt) = {
@@ -72,15 +77,17 @@
 
 #set page(
   paper: "a4",
-  margin: (top: 20mm, bottom: 34mm, left: spiegel.links, right: spiegel.rechts),
+  margin: (top: oben, bottom: 34mm, left: spiegel.links, right: spiegel.rechts),
   // Entwurf: Vermerk über jeder Seite (entwurf.typ)
   foreground: entwurf-vermerk(d.at("draft", default: none)),
   // Fest statt 30 % des Rands: Wächst der Rand um die Pflichtangaben, bekommt der Fuß den ganzen Zuwachs
-  footer-descent: 10.2mm,
+  footer-descent: fuss-abstand(look, foot-spalten),
+  header-ascent: 3mm,
+  header: folgekopf(d, muted),
   background: context {
     // Briefpapier hinter allem; PNG oder JPEG auf die ganze Seite
-    let bild = d.at("background", default: none)
-    if bild != none and (look.backgroundPages == "alle" or counter(page).get().first() == 1) {
+    let bild = briefbogen(d, look)
+    if bild != none {
       place(top + left, image(bild, width: 100%, height: 100%, fit: "cover"))
     }
     if look.foldMarks {
@@ -90,15 +97,7 @@
       place(top + left, dx: 4mm, dy: 210mm, line(length: 4mm, stroke: 0.4pt + rule))
     }
   },
-  footer: context {
-    foot-spalten
-    let total = counter(page).final().first()
-    if total > 1 {
-      v(2.5mm)
-      let labels = d.at("labels", default: (page: ("Seite", "von", "")))
-      align(right, text(size: 7pt, fill: muted)[#labels.page.at(0) #counter(page).display() #labels.page.at(1) #total#labels.page.at(2)])
-    }
-  },
+  footer: fuss-ganz(d, look, muted, foot-spalten),
 )
 
 // Der Fuß hängt oben im unteren Rand und wächst nach unten: Mit festem Rand liefe er über das Blatt, wenn die Zeile mit den
@@ -106,9 +105,10 @@
 #let hoehe(inhalt) = measure(block(width: satzbreite, inhalt)).height
 #show: doc => context {
   let pflicht = if legal-foot == none { 0mm } else { hoehe(legal-foot) }
-  // 5 mm für die Seitenzahl, 10,2 mm wie footer-descent, 3 mm Abstand zur Blattkante
-  let rand = calc.max((34mm + pflicht).to-absolute(), hoehe(foot-spalten) + 5mm + 10.2mm + 3mm)
-  set page(margin: (top: 20mm, bottom: rand, left: spiegel.links, right: spiegel.rechts))
+  // 5 mm für die Seitenzahl, der Abstand wie footer-descent, 3 mm bis zur Blattkante
+  let rand = rand-unten(look, (34mm + pflicht).to-absolute(), hoehe(foot-spalten) + 5mm + fuss-abstand(look, foot-spalten) + 3mm)
+  set page(margin: (top: oben, bottom: rand, left: spiegel.links, right: spiegel.rechts))
+  platzhalter-unten(look)
   doc
 }
 
@@ -117,12 +117,12 @@
   // look.logoPosition kam nach logoLeft in den Vertrag; „mitte“ steht mittig auf dem Blatt, mit eigenen Rändern mittig dazwischen
   let stelle = look.at("logoPosition", default: if look.logoLeft { "links" } else { "rechts" })
   let mitte = if spiegel.eigen { 0mm } else { 105mm - (25mm + satzbreite / 2) }
-  place(top + if stelle == "links" { left } else if stelle == "mitte" { center } else { right }, dx: if stelle == "mitte" { mitte } else { 0mm }, logo-bild(d.logo, d.author, look.logoHeight * 1mm, look.logoWidth * 1mm))
+  place(top + if stelle == "links" { left } else if stelle == "mitte" { center } else { right }, dy: 20mm - oben, dx: if stelle == "mitte" { mitte } else { 0mm }, logo-bild(d.logo, d.author, look.logoHeight * 1mm, look.logoWidth * 1mm))
 }
 
 // Anschriftfeld 45 mm von oben, 85 × 45 mm ab 20 mm von links (DIN 5008 Form B); der Text steht wie Betreff und Tabelle
 // auf der Fluchtlinie 25 mm, im Fenster bleibt links 5 mm Luft
-#place(top + left, dx: spiegel.anschrift, dy: 45mm - 20mm, box(width: 80mm, height: 45mm, context {
+#place(top + left, dx: spiegel.anschrift, dy: spiegel.anschrift-oben - oben, box(width: 80mm, height: 45mm, context {
   set block(spacing: 0pt)
   box(height: 17.7mm - anschrift-hub(d.recipient), align(bottom, pad(bottom: 2mm, text(size: 7pt, fill: muted, d.senderLine))))
   set par(leading: 0.5em)
@@ -140,14 +140,14 @@
 )
 #let ist-referenz(m) = m.at("group", default: none) == "referenz"
 #let info-block(zeilen) = box(width: spiegel.info-breite, { set text(size: 8.5pt); info-grid(zeilen) })
-#let info-passt() = not spiegel.info-unten and measure(info-block(d.meta)).height <= 98.46mm - 58mm - 6mm
+#let info-passt() = not spiegel.info-unten and measure(info-block(d.meta)).height <= spiegel.betreff - 58mm - 6mm
 #context if not spiegel.info-unten {
   let zeilen = if info-passt() { d.meta } else { d.meta.filter(m => not ist-referenz(m)) }
-  place(top + left, dx: spiegel.info-links - spiegel.links, dy: 58mm - 20mm, info-block(zeilen))
+  place(top + left, dx: spiegel.info-links - spiegel.links, dy: 58mm - oben, info-block(zeilen))
 }
 
-// Betreffzeile bei 98,46 mm von oben; davor die Bezüge, wenn der Infoblock zu lang wäre
-#v(98.46mm - 20mm)
+// Betreffzeile bei 98,46 mm von oben oder ab look.contentTop; davor die Bezüge, wenn der Infoblock zu lang wäre
+#v(spiegel.betreff - oben)
 #context if not info-passt() {
   let rest = if spiegel.info-unten { d.meta } else { d.meta.filter(ist-referenz) }
   if rest.len() > 0 {
@@ -158,7 +158,7 @@
   }
 }
 
-#titel-h1(groesse: 16pt, semibold(d.title))
+#bereich("heading", titel-h1(groesse: 16pt, semibold(d.title)))
 #if d.reference != none {
   v(-1mm)
   text(fill: muted, d.reference)
@@ -169,45 +169,30 @@
 // Einleitung (Kopftext) über den Positionen
 #let intro = d.at("intro", default: none)
 #if intro != none {
-  zellenbloecke(d.introBlocks, footer-wrap, run-style)
+  bereich("text", zellenbloecke(d.introBlocks, footer-wrap, run-style))
   v(4mm)
 }
 
 #let head(body) = medium(text(size: 8pt, fill: accent, body))
 // Lieferschein: nur Position, Beschreibung und Menge
 #let noPrices = d.at("noPrices", default: false)
-#let cols = d.at("labels", default: (columns: (pos: "Pos.", itemNumber: "Art.-Nr.", description: "Beschreibung", quantity: "Menge", unitPrice: "Einzelpreis", vat: "USt", net: "Netto"))).columns
-// Spalte „Art.-Nr.“ hinter der Position, nur wenn eine Position eine Artikelnummer hat (BT-155)
-#let itemNumbers = d.at("itemNumbers", default: false)
-// Neben breiten Rändern steht die Nummer klein über der Beschreibung (raender.typ)
-#let item-spalte = itemNumbers and not spiegel.schmal
-#let withItem(cells, item) = if item-spalte { (cells.at(0), item) + cells.slice(1) } else { cells }
-// Spalte USt entfällt nur bei einem einzigen Steuersatz (showsVatColumn in packages/core)
-#let hideVat = d.at("hideVatColumn", default: false)
-#table(
-  columns: withItem(if noPrices { (auto, 1fr, auto) } else if hideVat { (auto, 1fr, auto, auto, auto) } else { (auto, 1fr, auto, auto, auto, auto) }, auto),
-  align: withItem(if noPrices { (left, left, right) } else if hideVat { (left, left, right, right, right) } else { (left, left, right, right, right, right) }, left),
+// Spalten aus der Gestaltung (blatt.typ); neben breiten Rändern stehen die Nummern klein über der Beschreibung (raender.typ)
+#let spalten = tabellen-spalten(d, ohne: if spiegel.schmal { ("itemNumber", "gtin") } else { () })
+#context bereich("table", table(
+  columns: spalten-breiten(spalten),
+  align: spalten-ausrichtung(spalten),
   stroke: (x, y) => if y == 0 { (bottom: 0.6pt + accent) } else { (bottom: 0.4pt + rule) },
   inset: (x: 1.6mm, y: 2.2mm),
-  table.header(
-    ..withItem(if noPrices {
-      (head(cols.pos), head(cols.description), head(cols.quantity))
-    } else if hideVat {
-      (head(cols.pos), head(cols.description), head(cols.quantity), head(cols.unitPrice), head(cols.net))
-    } else {
-      (head(cols.pos), head(cols.description), head(cols.quantity), head(cols.unitPrice), head(cols.vat), head(cols.net))
-    }, head(cols.at("itemNumber", default: "Art.-Nr."))),
-  ),
+  table.header(..spalten.map(s => head(s.label))),
   ..d.lines.map(l => {
     // Bezeichnung, darunter die mehrzeilige Beschreibung der Position
     let detail = l.at("detail", default: none)
     // Kennzeichen optionaler und alternativer Positionen im Angebot, Positionsrabatt unter dem Text
     let tag = l.at("kindLabel", default: none)
-    let discount = l.at("discount", default: none)
-    let item = if itemNumbers and not item-spalte { l.at("itemNumber", default: "") } else { "" }
-    let desc = if (detail, tag, discount, l.at("image", default: none)).all(x => x == none) and item == "" { zellentext(l.description) } else {
-      let parts = ()
-      if item != "" { parts.push(text(size: 8pt, fill: muted, zellentext(cols.at("itemNumber", default: "Art.-Nr.") + " " + item))) }
+    let discount = if mit-rabatt-spalte(d) { none } else { l.at("discount", default: none) }
+    let nummern = if spiegel.schmal { nummern-zeilen(d, l) } else { () }
+    let desc = if (detail, tag, discount, l.at("image", default: none)).all(x => x == none) and nummern.len() == 0 { zellentext(l.description) } else {
+      let parts = nummern.map(nummer => text(size: 8pt, fill: muted, zellentext(nummer)))
       if tag != none { parts.push(medium(text(size: 8pt, fill: muted, zellentext(tag)))) }
       parts.push(if detail == none and tag == none { zellentext(l.description) } else { medium(zellentext(l.description)) })
       parts = mit-bild(l, parts, 1.4mm)
@@ -215,7 +200,9 @@
       if discount != none { parts.push(text(size: 8.5pt, fill: muted, zellentext(discount))) }
       stack(spacing: 1.4mm, ..parts)
     }
-    let zeile = angebots-zeile(l, withItem(if noPrices { (l.pos, desc, l.quantity) } else if hideVat { (l.pos, desc, l.quantity, l.unitPrice, l.net) } else { (l.pos, desc, l.quantity, l.unitPrice, l.rate, l.net) }, nummernfeld(l.at("itemNumber", default: ""), 25mm)), muted, d.labels.at("notInTotal", default: none), beschreibung: if item-spalte { 2 } else { 1 }, betrag: if noPrices { none } else { auto })
+    let zeile = angebots-zeile(l, positions-zellen(l, spalten, desc), muted, d.labels.at("notInTotal", default: none), beschreibung: spalten-stelle(spalten, "description"), betrag: if noPrices { none } else { auto })
+    zeile.at(0) = mit-marke(l, zeile.at(0))
+    zeile = ungeteilt(look, desc, zeile)
     // Überschrift als eigene Zeile über die ganze Breite, Zwischensumme als eigene Zeile unter der Beschreibung mit dem
     // Betrag in der letzten Spalte (#2084), dazwischen die Textzeile (#1210); ohne die Felder bleibt eine Position eine Zeile
     let n = zeile.len()
@@ -223,24 +210,24 @@
     let zwischen = l.at("subtotal", default: none)
     let textzeile = l.at("textAfterBlocks", default: none)
     // Mehr Luft darüber und keine Linie darunter: Die Überschrift beginnt ihre Gruppe (#2259)
-    (if ueberschrift != none { (table.cell(colspan: n, stroke: (bottom: none), pad(top: 3mm, medium(zellentext(ueberschrift)))),) } else { () }) + zeile + (
+    (if ueberschrift != none { (table.cell(colspan: n, align: left, stroke: (bottom: none), pad(top: 3mm, medium(zellentext(ueberschrift)))),) } else { () }) + zeile + (
       if textzeile != none { ("", table.cell(colspan: n - 1, align: left, zellenbloecke(textzeile, footer-wrap, run-style))) } else { () }
     ) + (
-      if zwischen != none { ("", table.cell(colspan: n - 2, medium(zwischen.label)), medium(zwischen.value)) } else { () }
+      if zwischen != none { ("", table.cell(colspan: n - 2, align: left, medium(zwischen.label)), medium(zwischen.value)) } else { () }
     )
   }).flatten()
-)
+))
 
 #v(3mm)
 
-#if d.totals != none { context {
+#if d.totals != none { bereich("totals", context {
   // Mindestens 80 mm, sonst so breit wie die längste Zeile: Breite Schriften und große Beträge brächen sonst um.
   // Beide Spalten richten sich nach ihrer breitesten Zeile; 3 mm Abstand dazwischen, 1,6 mm Innenabstand je Zellenseite
   let zeilen = (..d.totals.rows, d.totals.gross)
   let breitest(werte) = calc.max(0pt, ..werte.map(wert => measure(text(wert)).width))
   let inhalt = breitest(zeilen.map(zeile => zeile.label)) + breitest(zeilen.map(zeile => zeile.value)) + 4 * 1.6mm + 3mm
   let breite = calc.min(satzbreite.to-absolute(), calc.max(80mm.to-absolute(), inhalt.to-absolute()))
-  align(right, block(width: breite, {
+  align(right, block(width: breite, breakable: false, {
   set block(spacing: 0pt)
   if d.totals.rows.len() > 0 {
     grid(
@@ -290,10 +277,11 @@
     )
   }
 }))
-} }
+}) }
 
 #v(8mm)
 
+#show: inhalt => bereich("text", inhalt)
 #laufend-block(d.at("recurring", default: none), semibold, muted)
 
 // Zahlungsplan im Angebot und auf Wunsch in der Auftragsbestätigung

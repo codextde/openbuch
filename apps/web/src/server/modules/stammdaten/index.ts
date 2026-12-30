@@ -231,7 +231,9 @@ export {
 } from "./nav-mark.ts";
 export {
   backgroundInfo,
+  backgroundMitSeiten,
   backgroundPreview,
+  briefpapierBilder,
   inspectBackgroundUpload,
   loadBackground,
   MAX_BACKGROUND_BYTES,

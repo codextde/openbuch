@@ -13,6 +13,7 @@ import {
   showsGrossPrices,
   templateLabels,
 } from "./pdf.ts";
+import { mitSpalten } from "./openbuch/spalten.ts";
 import { headingField, lineNumbers, textAfterFields } from "./positionen.ts";
 import { mitZahlungsbedingungen, pricedOrderPdfData, quoteDetails, type PricedOrderDocument, type QuoteDocument } from "./quote.ts";
 import { type MetaZeile, referenceMeta } from "./format.ts";
@@ -78,7 +79,10 @@ export interface DeliveryNoteDocument extends Letterhead {
   seller: Seller;
   buyer: Buyer;
   /** heading: Überschrift wie auf Rechnung und Angebot; Zwischensummen gibt es ohne Preise nicht (#2084) */
-  lines: Pick<InvoiceDocumentLine, "position" | "itemNumber" | "description" | "detail" | "quantity" | "unit" | "heading" | "textAfter" | "subtotalAfter">[];
+  lines: Pick<
+    InvoiceDocumentLine,
+    "position" | "itemNumber" | "gtin" | "description" | "detail" | "quantity" | "unit" | "heading" | "textAfter" | "subtotalAfter"
+  >[];
   /** Nummern wie auf Angebot bzw. Rechnung (#2259); fehlt = durchgehend */
   groupedNumbering?: boolean;
   /** Einleitung über den Positionen */
@@ -122,7 +126,7 @@ export function deliveryNotePdfData(doc: DeliveryNoteDocument) {
   meta.push(...referenceMeta(doc.references, t));
   const delivery = deliveryAddressData(doc.deliveryAddress, seller.land, t);
   meta.push(...delivery.meta);
-  return {
+  const body = {
     docTitle: [t.deliveryNote, doc.number ?? doc.reference?.number].filter(Boolean).join(" "),
     ...authorData(seller),
     title: t.deliveryNote,
@@ -157,6 +161,7 @@ export function deliveryNotePdfData(doc: DeliveryNoteDocument) {
     ...belegText("note", doc.note),
     ...footerData(seller, t, doc),
   };
+  return mitSpalten(body, doc, t);
 }
 
 export function buildDeliveryNotePdf(doc: DeliveryNoteDocument): Uint8Array {

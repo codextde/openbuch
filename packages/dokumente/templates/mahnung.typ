@@ -7,6 +7,7 @@
 #import "text-bloecke.typ": zellenbloecke
 #import "barrierefreiheit.typ": logo-bild, titel-h1
 #import "raender.typ": anschrift-hub, satzspiegel, schluss-zusammen
+#import "blatt.typ": briefbogen, folgekopf, fuss-abstand, fuss-ganz, platzhalter-unten, rand-unten, schrift
 // Pflichtangaben einer GmbH oder UG (§ 35a GmbHG); ohne sie bleibt der Fuß wie bisher. Hier ab Werk als Zeile unter den
 // Spalten, mit look.legalPosition „spalte“ als eigene Spalte daneben, je Angabe eine Zeile
 #let legal = d.at("legal", default: none)
@@ -22,12 +23,16 @@
 // 165 mm breit oder schmaler neben dem Briefpapier (raender.typ)
 #let spiegel = satzspiegel(look)
 #let satzbreite = spiegel.breite
+#let oben = spiegel.oben
 // Schrift aus dem Profil, Vorgabe IBM Plex Sans
 #let font = d.at("font", default: (regular: "IBM Plex Sans", medium: "IBM Plex Sans Medm", semibold: "IBM Plex Sans SmBld"))
 
 // Familien aus LETTERHEAD_FONTS (packages/core); das Gewicht wählt den Schnitt
 #let medium(body) = text(font: font.medium, weight: 500, body)
 #let semibold(body) = text(font: font.semibold, weight: 600, body)
+
+// Eigene Schriftgröße und eigener Schnitt je Bereich (blatt.typ)
+#let bereich = schrift.with(d, look)
 
 // Auszeichnungen aus parseTextFormatting (packages/core)
 #let run-style(run, inhalt) = {
@@ -71,15 +76,17 @@
 
 #set page(
   paper: "a4",
-  margin: (top: 20mm, bottom: 34mm, left: spiegel.links, right: spiegel.rechts),
+  margin: (top: oben, bottom: 34mm, left: spiegel.links, right: spiegel.rechts),
   // Entwurf: Vermerk über jeder Seite (entwurf.typ)
   foreground: entwurf-vermerk(d.at("draft", default: none)),
   // Fest statt 30 % des Rands: Wächst der Rand um die Pflichtangaben, bekommt der Fuß den ganzen Zuwachs
-  footer-descent: 10.2mm,
+  footer-descent: fuss-abstand(look, foot-spalten),
+  header-ascent: 3mm,
+  header: folgekopf(d, muted),
   background: context {
     // Briefpapier hinter allem; PNG oder JPEG auf die ganze Seite
-    let bild = d.at("background", default: none)
-    if bild != none and (look.backgroundPages == "alle" or counter(page).get().first() == 1) {
+    let bild = briefbogen(d, look)
+    if bild != none {
       place(top + left, image(bild, width: 100%, height: 100%, fit: "cover"))
     }
     if look.foldMarks {
@@ -89,14 +96,7 @@
       place(top + left, dx: 4mm, dy: 210mm, line(length: 4mm, stroke: 0.4pt + rule))
     }
   },
-  footer: context {
-    foot-spalten
-    let total = counter(page).final().first()
-    if total > 1 {
-      v(2.5mm)
-      align(right, text(size: 7pt, fill: muted)[Seite #counter(page).display() von #total])
-    }
-  },
+  footer: fuss-ganz(d, look, muted, foot-spalten),
 )
 
 // Der Fuß hängt oben im unteren Rand und wächst nach unten: Mit festem Rand liefe er über das Blatt, wenn die Zeile mit den
@@ -104,9 +104,10 @@
 #let hoehe(inhalt) = measure(block(width: satzbreite, inhalt)).height
 #show: doc => context {
   let pflicht = if legal-foot == none { 0mm } else { hoehe(legal-foot) }
-  // 5 mm für die Seitenzahl, 10,2 mm wie footer-descent, 3 mm Abstand zur Blattkante
-  let rand = calc.max((34mm + pflicht).to-absolute(), hoehe(foot-spalten) + 5mm + 10.2mm + 3mm)
-  set page(margin: (top: 20mm, bottom: rand, left: spiegel.links, right: spiegel.rechts))
+  // 5 mm für die Seitenzahl, der Abstand wie footer-descent, 3 mm bis zur Blattkante
+  let rand = rand-unten(look, (34mm + pflicht).to-absolute(), hoehe(foot-spalten) + 5mm + fuss-abstand(look, foot-spalten) + 3mm)
+  set page(margin: (top: oben, bottom: rand, left: spiegel.links, right: spiegel.rechts))
+  platzhalter-unten(look)
   doc
 }
 
@@ -115,12 +116,12 @@
   // look.logoPosition kam nach logoLeft in den Vertrag; „mitte“ steht mittig auf dem Blatt, mit eigenen Rändern mittig dazwischen
   let stelle = look.at("logoPosition", default: if look.logoLeft { "links" } else { "rechts" })
   let mitte = if spiegel.eigen { 0mm } else { 105mm - (25mm + satzbreite / 2) }
-  place(top + if stelle == "links" { left } else if stelle == "mitte" { center } else { right }, dx: if stelle == "mitte" { mitte } else { 0mm }, logo-bild(d.logo, d.author, look.logoHeight * 1mm, look.logoWidth * 1mm))
+  place(top + if stelle == "links" { left } else if stelle == "mitte" { center } else { right }, dy: 20mm - oben, dx: if stelle == "mitte" { mitte } else { 0mm }, logo-bild(d.logo, d.author, look.logoHeight * 1mm, look.logoWidth * 1mm))
 }
 
 // Anschriftfeld 45 mm von oben, 85 × 45 mm ab 20 mm von links (DIN 5008 Form B); der Text steht wie Betreff und Tabelle
 // auf der Fluchtlinie 25 mm, im Fenster bleibt links 5 mm Luft
-#place(top + left, dx: spiegel.anschrift, dy: 45mm - 20mm, box(width: 80mm, height: 45mm, context {
+#place(top + left, dx: spiegel.anschrift, dy: spiegel.anschrift-oben - oben, box(width: 80mm, height: 45mm, context {
   set block(spacing: 0pt)
   box(height: 17.7mm - anschrift-hub(d.recipient), align(bottom, pad(bottom: 2mm, text(size: 7pt, fill: muted, d.senderLine))))
   set par(leading: 0.5em)
@@ -138,14 +139,14 @@
 )
 #let ist-referenz(m) = m.at("group", default: none) == "referenz"
 #let info-block(zeilen) = box(width: spiegel.info-breite, { set text(size: 8.5pt); info-grid(zeilen) })
-#let info-passt() = not spiegel.info-unten and measure(info-block(d.meta)).height <= 98.46mm - 58mm - 6mm
+#let info-passt() = not spiegel.info-unten and measure(info-block(d.meta)).height <= spiegel.betreff - 58mm - 6mm
 #context if not spiegel.info-unten {
   let zeilen = if info-passt() { d.meta } else { d.meta.filter(m => not ist-referenz(m)) }
-  place(top + left, dx: spiegel.info-links - spiegel.links, dy: 58mm - 20mm, info-block(zeilen))
+  place(top + left, dx: spiegel.info-links - spiegel.links, dy: 58mm - oben, info-block(zeilen))
 }
 
-// Betreffzeile bei 98,46 mm von oben; davor die Bezüge, wenn der Infoblock zu lang wäre
-#v(98.46mm - 20mm)
+// Betreffzeile bei 98,46 mm von oben oder ab look.contentTop; davor die Bezüge, wenn der Infoblock zu lang wäre
+#v(spiegel.betreff - oben)
 #context if not info-passt() {
   let rest = if spiegel.info-unten { d.meta } else { d.meta.filter(ist-referenz) }
   if rest.len() > 0 {
@@ -156,7 +157,7 @@
   }
 }
 
-#titel-h1(groesse: 16pt, semibold(d.title))
+#bereich("heading", titel-h1(groesse: 16pt, semibold(d.title)))
 #if d.reference != none {
   v(-1mm)
   text(fill: muted, zellentext(d.reference))
@@ -164,26 +165,24 @@
 
 #v(5mm)
 
-#if d.salutation != "" { d.salutation + parbreak() }
-
-#zellenbloecke(d.introBlocks, footer-wrap, run-style)
+#bereich("text", { if d.salutation != "" { d.salutation + parbreak() }; zellenbloecke(d.introBlocks, footer-wrap, run-style) })
 
 #v(3mm)
 
 #let head(body) = medium(text(size: 8pt, fill: accent, body))
 #let titel = d.at("invoiceLabels", default: (number: "Rechnung", date: "Rechnungsdatum"))
-#table(
+#bereich("table", table(
   columns: (1fr, auto, auto, auto),
   align: (left, right, right, right),
   stroke: (x, y) => if y == 0 { (bottom: 0.6pt + accent) } else { (bottom: 0.4pt + rule) },
   inset: (x: 1.6mm, y: 2.2mm),
   table.header(head(titel.number), head(titel.date), head[Fällig seit], head[Offen]),
   ..d.invoices.map(i => (zellentext(i.number), i.date, i.due, i.open)).flatten()
-)
+))
 
 #v(3mm)
 
-#align(right, block(width: 95mm, {
+#bereich("totals", align(right, block(width: 95mm, {
   set block(spacing: 0pt)
   grid(
     columns: (1fr, auto),
@@ -202,12 +201,12 @@
     semibold(d.total.label),
     semibold(d.total.value),
   )
-}))
+})))
 
 #v(8mm)
 
 // GiroCode und Zahlungslink über den offenen Gesamtbetrag
-#zahlung-mit-codes(d, semibold(zellentext(d.payment)), muted)
+#bereich("text", zahlung-mit-codes(d, semibold(zellentext(d.payment)), muted))
 #v(2mm)
 #let schluss = {
   zellenbloecke(d.closingBlocks, footer-wrap, run-style)
@@ -215,4 +214,4 @@
   v(4mm)
   d.greeting.split("\n").join(linebreak())
 }
-#schluss-zusammen(spiegel, schluss)
+#bereich("text", schluss-zusammen(spiegel, schluss))

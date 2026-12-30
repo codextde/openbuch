@@ -29,8 +29,8 @@
   margin: (top: oben, bottom: 22mm, left: links, right: rechts-rand),
   foreground: entwurf-vermerk(d.at("draft", default: none)),
   background: context {
-    let bild = d.at("background", default: none)
-    if bild != none and (look.backgroundPages == "alle" or counter(page).get().first() == 1) {
+    let bild = briefbogen(d, look)
+    if bild != none {
       place(top + left, image(bild, width: 100%, height: 100%, fit: "cover"))
     }
     if look.foldMarks {
@@ -41,6 +41,8 @@
     place(top + left, dx: linie-x, dy: 58mm, line(angle: 90deg, length: 297mm - 58mm - 16mm, stroke: haar))
     place(bottom + left, dx: spalte-x, dy: -16mm, sidebar-footer(spalte-breite, fuss-spalte, randdaten, 45mm + 17.7mm - 3.9mm))
   },
+  header-ascent: 3mm,
+  header: folgekopf(d, muted),
   footer: seitenzahl(),
 )
 
@@ -63,7 +65,7 @@
 // Angaben zum Beleg in der Randspalte, ab Höhe der Anschrift, jede Länge
 #place(top + left, dx: spalte-x - links, dy: 45mm - oben + 17.7mm - 3.9mm, randdaten)
 #bis-betreff()
-#titel-h1(groesse: 36pt, text(font: serif, d.title))
+#bereich("heading", titel-h1(groesse: 36pt, text(font: serif, d.title)))
 #if d.reference != none { v(-1mm); text(fill: muted, zellentext(d.reference)) }
 #v(7mm)
 #let kopf(body) = gesperrt(body)

@@ -217,6 +217,8 @@ export const DURCHLAEUFE = {
   mahnlauf: 181,
   // E-Mails, die wirklich hinausgehen: nur dieser Server meldet sich am nachgebauten Google auf POSTFACH_PORT an
   mailversand: 182,
+  // Beleggestaltung: Folgeseiten, Spalten, Schriftgrößen und Anschrift; ändert das Standardprofil wie gestaltung-*
+  "gestaltung-blatt": 190,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

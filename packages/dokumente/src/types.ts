@@ -215,6 +215,8 @@ export interface Letterhead {
   logo?: Logo;
   /** Briefpapier als Bild hinter dem Beleg; PNG oder JPEG */
   background?: Logo;
+  /** Eigene Folgeseite als Bild, nur für die Vorschau; am PDF legt der Server sie unter (backgroundPdf) */
+  backgroundNext?: Logo;
   /** Bilder der Positionen (#3342), die das Angebot selbst mitbringt (positionsbilder.ts); kein Teil des gespeicherten Briefkopfs */
   bilder?: Bilddatei[];
   /** PDF-Briefpapier, das nach Typst unter den fertigen Beleg gelegt wird */

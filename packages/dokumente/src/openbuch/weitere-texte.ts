@@ -26,6 +26,9 @@ interface Certificate {
 export const WEITERE_TEXTE = {
   de: {
     recurring: LAUFEND.de,
+    /** Summe der Positionen einer Seite am Seitenwechsel */
+    carry: "Übertrag",
+    extraColumns: { gtin: "GTIN", discount: "Rabatt" },
     planAbschlagBestaetigung: (n: number, label: string, share: string | null, confirmation: string, date: string) =>
       `${n}. ${label}${share ? ` ${share}` : ""} gemäß Auftragsbestätigung ${confirmation} vom ${date}`,
     retention: {
@@ -49,6 +52,8 @@ export const WEITERE_TEXTE = {
   },
   en: {
     recurring: LAUFEND.en,
+    carry: "Carried forward",
+    extraColumns: { gtin: "GTIN", discount: "Discount" },
     planAbschlagBestaetigung: (n: number, label: string, share: string | null, confirmation: string, date: string) =>
       `${n}. ${label}${share ? ` ${share}` : ""} as per order confirmation ${confirmation} of ${date}`,
     retention: {

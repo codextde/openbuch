@@ -311,6 +311,7 @@ export * from "./fremdbeleg.ts";
 export { BARZAHLUNG_KONTO } from "./openbuch/barzahlung-konto.ts";
 export * from "./openbuch/barzahlung.ts";
 export * from "./openbuch/basiszins.ts";
+export * from "./openbuch/blatt.ts";
 export * from "./openbuch/dls-fahrtenbuch.ts";
 export * from "./openbuch/fahrzeugfahrer.ts";
 export * from "./openbuch/kontakte.ts";

@@ -312,3 +312,22 @@
 .mahnplan-stufe { min-width: 0; margin: 0; padding: 8px 16px 16px; border: 1px solid var(--line); border-radius: var(--control-radius); }
 .mahnplan-stufe > legend { padding: 0 8px; margin-left: -8px; font-weight: 600; }
 @media (max-width: 640px) { .mahnplan-stufe { padding-inline: 12px; } }
+
+/* Feinheiten des Blatts in der Beleggestaltung: im Panel neben der Vorschau 308 px breit, in der Karte breiter */
+/* Die Ansage steht absolut: Ohne diesen Bezug verlängerte sie das Fenster der Vorschau */
+.spalten-felder { position: relative; }
+.spalten-liste { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 4px; max-width: 480px; }
+.spalten-liste > li { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto auto; align-items: center; gap: 4px; }
+.spalten-liste label { font-size: 13px; overflow-wrap: anywhere; }
+.schrift-bereiche { display: grid; gap: 8px; max-width: 480px; }
+.schrift-bereiche > div { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; gap: 4px 8px; font-size: 13px; }
+.schrift-bereiche > div > span { grid-column: 1 / -1; }
+@media (min-width: 721px) {
+  .design-card .schrift-bereiche > div { grid-template-columns: 88px 116px minmax(0, 1fr); }
+  .design-card .schrift-bereiche > div > span { grid-column: auto; }
+}
+.blatt-raender { margin-top: 12px; }
+.blatt-raender > .field > legend { color: var(--ink); font-weight: 600; }
+.blatt-seitenzahl { margin-top: 12px; }
+.logo-groesse { margin-top: 12px; max-width: 332px; }
+:is(.design-card, .design-panel) .banner-warn { margin: 8px 0 0; }

@@ -107,6 +107,7 @@ export const nav: Nav = [
         items: [
           ["beleggestaltung", "Überblick"],
           ["beleggestaltung-logo", "Logo, Farbe und Blatt"],
+          ["beleggestaltung-blatt", "Folgeseiten und Spalten"],
           ["beleggestaltung-briefpapier", "Briefpapier"],
           ["beleggestaltung-fusszeile", "Fußzeile"],
           ["beleggestaltung-layouts", "Layouts"],

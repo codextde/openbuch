@@ -1,5 +1,9 @@
 import {
   activeFooterColumns,
+  BLATT_GRENZEN,
+  blattFehler,
+  blattMitVorgaben,
+  type BlattZahl,
   bekannteLayoutOptionen,
   designWithDefaults,
   isKapitalgesellschaft,
@@ -73,8 +77,30 @@ async function checkFooter(tx: Tx, changes: LetterheadDesignInput, profil: strin
 
 /** Ränder neben dem Briefpapier (#665): Beide zusammen müssen dem Inhalt genug Breite lassen, auch wenn die Eingabe nur einen nennt */
 async function checkRaender(tx: Tx, changes: LetterheadDesignInput, profil: string | null): Promise<void> {
+  const design = await loadDesign(tx, profil);
+  if (changes.blatt) blattPruefen({ ...design.blatt, ...changes.blatt });
   if (!("backgroundMarginLeft" in changes) && !("backgroundMarginRight" in changes)) return;
-  raenderPruefen({ ...(await loadDesign(tx, profil)), ...changes });
+  raenderPruefen({ ...design, ...changes });
+}
+
+const BLATT_ZAHLEN: Record<BlattZahl, string> = {
+  textAb: "Text ab",
+  randUnten: "Rand unten",
+  randObenFolge: "Folgeseiten, Rand oben",
+  randUntenFolge: "Folgeseiten, Rand unten",
+  logoProzent: "Größe des Logos",
+  anschriftLinks: "Anschrift von links",
+  anschriftOben: "Anschrift von oben",
+};
+
+/** Zahlen der Feinheiten (openbuch/blatt.ts in @haben/core), mit der Meldung je Feld */
+function blattPruefen(eingabe: LetterheadDesignInput["blatt"]): void {
+  const blatt = blattMitVorgaben(eingabe);
+  const fehler = (Object.keys(BLATT_GRENZEN) as BlattZahl[]).flatMap((key) => {
+    const meldung = blattFehler(blatt, key);
+    return meldung ? [`${BLATT_ZAHLEN[key]}: ${meldung}`] : [];
+  });
+  if (fehler.length > 0) throw new BriefpapierRandError(fehler.join(" "));
 }
 
 /** Wirft mit der Meldung je Seite, wenn sich die Ränder nicht verwenden lassen; auch für die Übernahme aus einer Datei */
@@ -146,10 +172,10 @@ export async function saveDesign(actor: string, input: LetterheadDesignInput, pr
     await checkFooter(tx, changes, id);
     await checkRaender(tx, changes, id);
     // In der Datenbank zusammenführen: Lesen und danach Schreiben ließe zwei gleichzeitige Änderungen sich überschreiben.
-    // Optionen je Layout zusammenführen: Die Wahl für Atelier überschreibt nicht die für Elegant
-    const settings = optionen
-      ? sql`letterhead_profiles.settings || ${JSON.stringify(changes)}::jsonb || jsonb_build_object('layoutOptions', coalesce(letterhead_profiles.settings -> 'layoutOptions', '{}'::jsonb) || ${JSON.stringify(optionen)}::jsonb)`
-      : sql`letterhead_profiles.settings || ${JSON.stringify(changes)}::jsonb`;
+    // Optionen je Layout und Feinheiten des Blatts zusammenführen: Die Wahl für Atelier überschreibt nicht die für Elegant
+    const dazu = (key: "layoutOptions" | "blatt", teil: object | undefined) =>
+      teil ? sql` || jsonb_build_object(${key}::text, coalesce(letterhead_profiles.settings -> ${key}, '{}'::jsonb) || ${JSON.stringify(teil)}::jsonb)` : sql``;
+    const settings = sql`letterhead_profiles.settings || ${JSON.stringify(changes)}::jsonb${dazu("layoutOptions", optionen)}${dazu("blatt", changes.blatt)}`;
     const [row] = id
       ? await tx.update(profiles).set({ settings, updatedAt: new Date() }).where(eq(profiles.id, id)).returning({ settings: profiles.settings })
       : // Das Standardprofil entsteht beim ersten Speichern mit den Vorgaben von heute
