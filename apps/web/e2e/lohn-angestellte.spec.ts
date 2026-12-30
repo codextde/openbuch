@@ -208,7 +208,7 @@ test("Elternzeit: eintragen, Aufgaben des Monats, eine Meldung als nicht nötig 
 
 test("Umstieg: Schritt abhaken, früheren Arbeitgeber eintragen, abgerechnete Monate bleiben gesperrt", async () => {
   await go("/lohn");
-  await page.getByRole("link", { name: "Schritte für den Umstieg" }).click();
+  await page.getByRole("link", { name: "Umstieg von einem anderen Programm" }).click();
   await expect(page.getByRole("heading", { name: "Umstieg beim Lohn", level: 1 })).toBeVisible();
   const schritt = page.getByRole("checkbox", { name: /^Unterlagen sichern/ });
   await schritt.click();

@@ -2,10 +2,19 @@ import { formatEuro, isEwrIban, isValidIban, LOHN_KONTEN, monatsname, type Cents
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
-import { lohnAuszahlungen, lohnverbindlichkeitSaldo, spaetereLohnAuszahlungen, type LohnAuszahlung } from "../lohn/index.ts";
+import {
+  bezahltText,
+  ladeLohnZahlstaende,
+  type LohnAuszahlung,
+  lohnAuszahlungen,
+  lohnsaldoOhneMonat,
+  lohnverbindlichkeitSaldo,
+  unklarText,
+  zahlbetrag,
+} from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
-import { barSumme, type LohnBarzahlung, lohnBarzahlungen, mehrAlsOffen } from "./lohn-barzahlung.ts";
+import { type LohnBarzahlung, lohnBarzahlungen, mehrAlsOffen } from "./lohn-barzahlung.ts";
 import { auftraggeber, newId, schreibeUeberweisungsdatei } from "./sepa-transfers.ts";
 
 /*
@@ -14,8 +23,14 @@ import { auftraggeber, newId, schreibeUeberweisungsdatei } from "./sepa-transfer
  */
 
 export interface LohnZahlung extends LohnAuszahlung {
-  /** Auszahlung ohne das, was für den Monat schon bar gezahlt ist */
+  /** Was jetzt zu zahlen ist, sonst was eine zweite Überweisung überwiese, sonst die Auszahlung */
   amount: Cents;
+  /** Der Betrag steht schon in einer Datei; noch einmal nur, wenn die Bank sie nicht ausgeführt hat */
+  wiederholung: boolean;
+  /** Was zu klären ist, bevor der Lohn hinausgeht; dann nur mit Bestätigung */
+  frage: string | null;
+  /** Warum nichts mehr zu zahlen ist, etwa weil ein Auftrag an die Bank läuft; mit `bar` steht es dort */
+  erledigt: string | null;
   /** Warum die Abrechnung nicht in die Datei kann: IBAN fehlt oder ist ungültig */
   problem: string | null;
   warning: string | null;
@@ -54,11 +69,11 @@ async function fruehereUeberweisungen(year: number, month: number) {
 async function nurNochOffen(year: number, month: number, gebucht: Cents): Promise<Cents | null> {
   if (gebucht === 0) return null;
   const { kontenrahmen } = await loadCompany();
-  const [saldo, spaetere] = await Promise.all([
+  const [saldo, { spaeter, saldoAusgleich }] = await Promise.all([
     lohnverbindlichkeitSaldo(db, LOHN_KONTEN[kontenrahmen].verbLohn, kontenrahmen),
-    spaetereLohnAuszahlungen(year, month),
+    lohnsaldoOhneMonat(year, month),
   ]);
-  const offen = saldo - spaetere;
+  const offen = saldo + saldoAusgleich - spaeter;
   return offen < gebucht ? Math.max(offen, 0) : null;
 }
 
@@ -66,26 +81,38 @@ async function nurNochOffen(year: number, month: number, gebucht: Cents): Promis
  * Lohnabrechnungen eines Monats zum Überweisen. `nurNochOffen` warnt, etwa wenn ohne Datei schon bezahlt wurde. Zahlungen
  * hängen an keiner Abrechnung: Was von älteren Monaten noch offen ist, zählt mit und kann die Warnung verdecken.
  */
-export async function lohnZahlungen(year: number, month: number): Promise<{ abrechnungen: LohnZahlung[]; nurNochOffen: Cents | null }> {
-  const [auszahlungen, frueher] = await Promise.all([lohnAuszahlungen(year, month), fruehereUeberweisungen(year, month)]);
+export async function lohnZahlungen(year: number, month: number, ohne?: string): Promise<{ abrechnungen: LohnZahlung[]; nurNochOffen: Cents | null }> {
+  const [auszahlungen, frueher] = await Promise.all([lohnAuszahlungen(year, month, db, ohne), fruehereUeberweisungen(year, month)]);
   const bar = await lohnBarzahlungen(auszahlungen.map((a) => a.payslipId));
   const abrechnungen = auszahlungen.map((a) => {
-    const barGezahlt = barSumme(bar.get(a.payslipId));
-    const alles = barGezahlt >= a.amount;
+    const { stand } = a;
+    const { gezahlt } = stand;
+    const alles = gezahlt.bar >= stand.soll;
+    const schon = stand.soll - gezahlt.abschlag - stand.offen;
+    const betrag = zahlbetrag(stand);
+    const frage = betrag === null ? null : unklarText(stand);
     const warnungen = [
+      ...(frage ? [frage] : []),
       ...(a.ibanGeaendert ? ["IBAN seit der Abrechnung geändert: prüfe, ob sie von der Person stammt"] : []),
-      ...(barGezahlt > 0 && !alles ? [`${formatEuro(barGezahlt)} sind für diesen Monat schon bar ausgezahlt; hier steht der Rest`] : []),
+      ...(stand.offen > 0 && schon > 0
+        ? [
+            `${formatEuro(schon)} sind für diesen Monat schon ${gezahlt.bar === schon ? "bar ausgezahlt" : "bezahlt oder in einer Überweisung"}; hier steht der Rest`,
+          ]
+        : []),
     ];
     return {
       ...a,
-      amount: alles ? a.amount : a.amount - barGezahlt,
+      amount: betrag ?? stand.soll - gezahlt.abschlag,
+      wiederholung: stand.offen === 0 && betrag !== null,
+      frage,
+      erledigt: betrag === null && !alles ? bezahltText(stand) : null,
       problem: ibanProblem(a.iban),
       warning: warnungen.join(". ") || null,
       ueberweisungen: frueher(a.employeeId),
       bar: alles ? (bar.get(a.payslipId)?.at(-1) ?? null) : null,
     };
   });
-  const gebucht = abrechnungen.filter((a) => a.gebucht && !a.bar).reduce((sum, a) => sum + a.amount, 0);
+  const gebucht = abrechnungen.filter((a) => a.gebucht && !a.bar && a.erledigt === null).reduce((sum, a) => sum + a.amount, 0);
   return { abrechnungen, nurNochOffen: await nurNochOffen(year, month, gebucht) };
 }
 
@@ -115,17 +142,16 @@ export interface GeplanteLohnzahlung {
   transaction: SepaTransaction;
 }
 
-/** Die Überweisungen zu den gewählten Abrechnungen oder warum es nicht geht */
-export async function lohnzahlungenPlanen(payslipIds: readonly string[], q: Db | Tx = db): Promise<GeplanteLohnzahlung[]> {
+/** Die Überweisungen zu den gewählten Abrechnungen oder warum es nicht geht; `ohne`: so, als gäbe es diesen Auftrag nicht (transfer_id) */
+export async function lohnzahlungenPlanen(payslipIds: readonly string[], q: Db | Tx = db, ohne?: string): Promise<GeplanteLohnzahlung[]> {
   const rows = await q
     .select({ id: schema.payslips.id, year: schema.payslips.year, month: schema.payslips.month })
     .from(schema.payslips)
     .where(inArray(schema.payslips.id, [...payslipIds]));
   const monate = new Map(rows.map((r) => [`${r.year}-${r.month}`, r]));
   const offen = new Map<string, LohnAuszahlung>();
-  for (const { year, month } of monate.values()) for (const a of await lohnAuszahlungen(year, month, q)) offen.set(a.payslipId, a);
+  for (const { year, month } of monate.values()) for (const a of await lohnAuszahlungen(year, month, q, ohne)) offen.set(a.payslipId, a);
 
-  const bar = await lohnBarzahlungen([...payslipIds], q);
   const problems: string[] = [];
   const planned = payslipIds.flatMap((payslipId) => {
     const a = offen.get(payslipId);
@@ -133,9 +159,9 @@ export async function lohnzahlungenPlanen(payslipIds: readonly string[], q: Db |
       problems.push("Eine gewählte Abrechnung ist nicht mehr auszuzahlen.");
       return [];
     }
-    const amount = a.amount - barSumme(bar.get(payslipId));
-    const problem = amount <= 0 ? "schon bar ausgezahlt" : ibanProblem(a.iban);
-    if (problem) {
+    const amount = zahlbetrag(a.stand);
+    const problem = amount === null ? bezahltText(a.stand) : ibanProblem(a.iban);
+    if (amount === null || problem) {
       problems.push(`${a.name}: ${problem}`);
       return [];
     }
@@ -144,7 +170,7 @@ export async function lohnzahlungenPlanen(payslipIds: readonly string[], q: Db |
   });
   const { kontenrahmen } = await loadCompany(q);
   const gebucht = planned.filter((p) => offen.get(p.payslipId)!.gebucht).reduce((s, p) => s + p.transaction.amount, 0);
-  const zuViel = gebucht > 0 ? await mehrAlsOffen(q, gebucht, kontenrahmen) : null;
+  const zuViel = gebucht > 0 ? await mehrAlsOffen(q, gebucht, kontenrahmen, await ladeLohnZahlstaende(q, ohne)) : null;
   if (zuViel) problems.push(zuViel);
   if (problems.length > 0) throw new BankError(problems.join(" "));
   return planned;

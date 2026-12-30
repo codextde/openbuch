@@ -155,8 +155,7 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen an die Bank senden (Postgres, 
 
     await lohn.stornieren(ACTOR, { id: erste, grund: "Test" }, "2026-10-28");
     const zweite = await u.lohnabrechnung();
-    expect((await zeile())!.problem).toMatch(/Zur stornierten Abrechnung des Monats sind schon 500,00\s€ überwiesen/);
-    await expect(senden(zweite)).rejects.toThrow("schon 500,00");
+    expect(await zeile()).toBeUndefined();
     await expect(datei(zweite)).rejects.toThrow("schon einen Auftrag an die Bank");
   });
 

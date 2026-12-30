@@ -1,3 +1,4 @@
+import { istStundenlohn } from "@haben/core";
 import { useId, useState } from "react";
 import { formatMonthLabel } from "../../lib/month-picker.ts";
 import { AddButton } from "../AddButton.tsx";
@@ -24,7 +25,7 @@ export function Bezuege({
 }) {
   const headingId = useId();
   const [offen, setOffen] = useState<{ bezug: Bezug | null; lohnart: string } | null>(null);
-  const stundenFehlen = person.stundenlohn !== null && !bezuege.some((b) => b.lohnart === "stunden");
+  const stundenFehlen = person.stundenlohn !== null && !bezuege.some((b) => istStundenlohn(b.lohnart));
   if (gesperrt && bezuege.length === 0) return null;
   const artVon = (key: string) => arten.find((a) => a.key === key);
   return (

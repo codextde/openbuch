@@ -1,6 +1,6 @@
 import { addDays, type SepaTransaction, skontoOffer } from "@haben/core";
 import { z } from "zod";
-import type { Tx } from "../../db/index.ts";
+import { db, type Tx } from "../../db/index.ts";
 import { ueberweisungPosten as postenTabelle } from "../../db/openbuch/zahlungen.ts";
 import { today } from "../../today.ts";
 import {
@@ -104,7 +104,11 @@ export async function planen(auswahl: Auswahl, now: Date, auftrag?: Auftragsinha
     ),
     auswahl.executionDate,
   );
-  const loehne = await lohnzahlungenPlanen(positionen.flatMap(({ zeile }) => (zeile.art === "lohn" ? [zeile.key.slice("lohn:".length)] : [])));
+  const loehne = await lohnzahlungenPlanen(
+    positionen.flatMap(({ zeile }) => (zeile.art === "lohn" ? [zeile.key.slice("lohn:".length)] : [])),
+    db,
+    auftrag?.transferId,
+  );
   const plan = positionen.map(({ zeile, ausfuehrung }, i): PlanPosition => {
     const beleg = belege.find((b) => b.documentId === zeile.beleg?.documentId) ?? null;
     const lohn = loehne.find((l) => `lohn:${l.payslipId}` === zeile.key) ?? null;

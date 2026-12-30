@@ -2,14 +2,15 @@ import { isDeepStrictEqual } from "node:util";
 import { type Bundesland, type Fehlzeit, inCents, monatsgrenzen, monatsname } from "@haben/core";
 import { and, asc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { withActor } from "../../db/actor.ts";
+import { inTransaktion, withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { lohnangaben } from "../../db/openbuch/lohnbezuege.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { abrechnungPdf } from "./abrechnung-pdf.ts";
-import { berechneMonat, eigeneAngaben, type EigeneAngaben, type Rechnung, ueberholte, vermerkImMonat } from "./berechnung.ts";
+import { berechneMonat, eigeneAngaben, type EigeneAngaben, festeAngaben, type Rechnung, ueberholte, vermerkImMonat } from "./berechnung.ts";
 import { angabenVon, gilt, grundlohnsatzVon, monatText, stundensatzVon } from "./bezuege.ts";
 import { bucheAbrechnung, bucheStorno, gebuchteAbrechnungen } from "./buchung.ts";
+import { type Grundlage, ladeGrundlagen, speichereGrundlage } from "./grundlage.ts";
 import { imMonat, ladeLohndaten } from "./lohndaten.ts";
 import { type Employee, fehlendeAngaben, LohnError, payslipMitarbeiter } from "./employees.ts";
 import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
@@ -140,6 +141,7 @@ export async function monatsuebersicht(year: number, month: number) {
     alle.map((e) => e.id),
   );
   const ueberholteIds = await ueberholte(payslips, alle, company.bundesland, (id) => daten.geaendertAm(id, year, month));
+  const grundlagen = await ladeGrundlagen(db, payslips);
   const angaben = await angabenVon(db, [...ids]);
   const zeilen = await Promise.all(
     [...alle]
@@ -154,10 +156,10 @@ export async function monatsuebersicht(year: number, month: number) {
           payslips: eigene.map((p) => ({
             ...p,
             pdf: undefined,
-            fehlend: fehlendeAngaben(p.mitarbeiter),
+            fehlend: fehlendeAngaben(p.mitarbeiter, p),
             veraltet: !p.lockedAt && veraltet(p, e),
             ueberholt: ueberholteIds.has(p.id),
-            eigenesEntgelt: eigeneAngaben(p, e).entgelt ?? null,
+            eigenesEntgelt: festeAngaben(p, e, grundlagen.get(p.id)).entgelt ?? null,
             gebucht: gebucht.has(p.id),
           })),
           bezuege: angaben.filter((a) => a.employeeId === e.id && gilt(a, monatText(year, month))),
@@ -303,22 +305,24 @@ export async function entwurfLoeschen(actor: string, id: string): Promise<void> 
 /**
  * Schreibt einen Entwurf fest: mit PDF, danach gesperrt und versiegelt (Trigger aus 0127), und bucht ihn. Abgelehnt, wenn
  * Angaben für die Entgeltbescheinigung fehlen, die Stammdaten seit dem Entwurf geändert sind, Stufe C nicht als
- * gegengeprüft bestätigt ist oder sich die Abrechnung nicht buchen lässt.
+ * gegengeprüft bestätigt ist oder sich die Abrechnung nicht buchen lässt. `angaben`: Entgelt nur für den Monat, wenn es feststeht;
+ * sonst sagt es der Entwurf.
  */
-export async function festschreiben(actor: string, input: z.input<typeof festschreibenSchema>, heute: string): Promise<void> {
+export async function festschreiben(actor: string | Tx, input: z.input<typeof festschreibenSchema>, heute: string, angaben?: EigeneAngaben): Promise<void> {
   const { id, gegengeprueft } = festschreibenSchema.parse(input);
-  await withActor(actor, async (tx) => {
+  await inTransaktion(actor, async (tx) => {
     const { p, e } = await entwurfZumAendern(tx, id);
     if (vermerkImMonat(e, p.year, p.month)) throw new LohnError(ENTWURF_MIT_VERMERK);
     if (veraltet(p, e)) throw new LohnError("Die Stammdaten haben sich seit dem Entwurf geändert. Den Entwurf neu berechnen und prüfen.");
-    const r = await berechneMonat(tx, e, p.year, p.month, await bundesland(tx), eigeneAngaben(p, e));
+    const eigene = angaben ?? eigeneAngaben(p, e);
+    const r = await berechneMonat(tx, e, p.year, p.month, await bundesland(tx), eigene);
     if (!r.ok) throw new LohnError(r.meldung);
     if (!wieGerechnet(p, r)) {
       throw new LohnError(
         "Mit den Daten von heute (etwa dem Bundesland der Firma oder den Monaten davor) ergibt sich ein anderes Ergebnis. Den Entwurf neu berechnen und prüfen.",
       );
     }
-    const fehlt = fehlendeAngaben(p.mitarbeiter);
+    const fehlt = fehlendeAngaben(p.mitarbeiter, p);
     if (fehlt.length > 0) throw new LohnError(`Für die Entgeltbescheinigung fehlt: ${fehlt.join(", ")}.`);
     if (p.gegenpruefen && !gegengeprueft) {
       throw new LohnError("Abrechnungen mit Sozialversicherung erst festschreiben, wenn sie gegen ein Lohnprogramm oder die Steuerberatung gegengeprüft sind.");
@@ -328,21 +332,24 @@ export async function festschreiben(actor: string, input: z.input<typeof festsch
       .update(schema.payslips)
       .set({ sha256: await storeGeneratedPdf(tx, pdf), gegengeprueft, lockedAt: new Date(), updatedAt: new Date() })
       .where(eq(schema.payslips.id, id));
+    await speichereGrundlage(tx, p, { fehlzeiten: e.fehlzeiten ?? [], entgelt: eigene.entgelt ?? null });
     await bucheAbrechnung(tx, p);
   });
 }
 
 /**
  * Storniert eine festgeschriebene Abrechnung und legt, wenn sich der Monat mit den aktuellen Stammdaten rechnen lässt,
- * gleich den Entwurf der neuen Abrechnung an. Gibt dessen id zurück, sonst null mit dem Grund.
+ * gleich den Entwurf der neuen Abrechnung an. Gibt dessen id zurück, sonst null mit dem Grund. Eine Korrektur (korrektur.ts)
+ * ändert nach dem Storno, was der Monat enthält, und behält sein Entgelt.
  */
 export async function stornieren(
-  actor: string,
+  actor: string | Tx,
   input: z.input<typeof stornoSchema>,
   heute: string,
+  korrektur?: { vorNeu: () => Promise<void>; eigene: (p: Payslip, e: Employee, g: Grundlage | undefined) => EigeneAngaben },
 ): Promise<{ entwurf: string | null; meldung: string | null }> {
   const { id, grund } = stornoSchema.parse(input);
-  return withActor(actor, async (tx) => {
+  return inTransaktion(actor, async (tx) => {
     const [p] = await tx.select().from(schema.payslips).where(eq(schema.payslips.id, id)).for("update");
     if (!p) throw new LohnError("Die Abrechnung gibt es nicht.");
     if (!p.lockedAt) throw new LohnError("Ein Entwurf wird nicht storniert, sondern gelöscht oder neu berechnet.");
@@ -352,7 +359,8 @@ export async function stornieren(
     const land = await bundesland(tx);
     await tx.insert(schema.payslipCancellations).values({ payslipId: id, date: heute, reason: grund });
     await bucheStorno(tx, p, heute);
-    const r = await berechneMonat(tx, e, p.year, p.month, land);
+    await korrektur?.vorNeu();
+    const r = await berechneMonat(tx, e, p.year, p.month, land, korrektur?.eigene(p, e, (await ladeGrundlagen(tx, [p])).get(id)));
     if (!r.ok) return { entwurf: null, meldung: r.meldung };
     const [neu] = await tx
       .insert(schema.payslips)

@@ -15,7 +15,13 @@ import { ZahlungError } from "./zahlung-error.ts";
 
 const VERMERKBAR = /^(steuer|lohn|frei):/;
 
-export const erledigtSchema = z.object({ key: z.string().max(200).regex(VERMERKBAR), betrag: z.int().min(1) });
+/** `betrag` steht in der Liste; `teil`: nur so viel davon ist bezahlt. Nur beim Lohn, der Rest bleibt dann offen */
+export const erledigtSchema = z
+  .object({ key: z.string().max(200).regex(VERMERKBAR), betrag: z.int().min(1), teil: z.int().min(1).optional() })
+  .refine(({ key, betrag, teil }) => teil === undefined || teil === betrag || (key.startsWith("lohn:") && teil < betrag), {
+    message: "Der Betrag ist höher als der offene Lohn.",
+    path: ["teil"],
+  });
 
 /** Letzter Eintrag je Schlüssel, soweit er noch gilt */
 const geltend = sql`${zahlungErledigt.id} in (select distinct on (schluessel) id from openbuch_zahlung_erledigt order by schluessel, created_at desc) and ${zahlungErledigt.erledigt}`;

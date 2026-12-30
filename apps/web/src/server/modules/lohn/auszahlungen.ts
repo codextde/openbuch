@@ -1,8 +1,9 @@
-import type { Cents } from "@haben/core";
+import type { Cents, LohnZahlstand } from "@haben/core";
 import { and, asc, eq, gt, isNotNull, isNull, or } from "drizzle-orm";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { gebuchteAbrechnungen } from "./buchung.ts";
+import { ladeLohnZahlstaende } from "./zahlstand.ts";
 
 /** Eine auszuzahlende Abrechnung eines Monats, mit der Bankverbindung aus den Stammdaten */
 export interface LohnAuszahlung {
@@ -12,7 +13,10 @@ export interface LohnAuszahlung {
   year: number;
   month: number;
   zahltag: string;
+  /** Jetzt zu zahlen; 0, wenn alles bezahlt oder in einer Überweisung steht */
   amount: Cents;
+  /** Was zu zahlen war und auf welchem Weg schon gezahlt ist, auch zu stornierten Abrechnungen des Monats */
+  stand: LohnZahlstand;
   /** IBAN aus den Stammdaten, leer ohne */
   iban: string;
   /** Die Stammdaten nennen eine andere IBAN als die festgeschriebene Abrechnung */
@@ -21,8 +25,11 @@ export interface LohnAuszahlung {
   gebucht: boolean;
 }
 
-/** Festgeschriebene, nicht stornierte Abrechnungen des Monats mit Auszahlung, nach Personalnummer (#2889) */
-export async function lohnAuszahlungen(year: number, month: number, q: Db | Tx = db): Promise<LohnAuszahlung[]> {
+/**
+ * Festgeschriebene, nicht stornierte Abrechnungen des Monats mit Auszahlung, nach Personalnummer (#2889). `ohne`: so, als gäbe es
+ * diese Überweisungsdatei oder diesen Auftrag nicht.
+ */
+export async function lohnAuszahlungen(year: number, month: number, q: Db | Tx = db, ohne?: string): Promise<LohnAuszahlung[]> {
   const { kontenrahmen } = await loadCompany(q);
   const rows = await q
     .select({ p: schema.payslips, e: schema.employees })
@@ -31,7 +38,8 @@ export async function lohnAuszahlungen(year: number, month: number, q: Db | Tx =
     .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, schema.payslips.id))
     .where(and(eq(schema.payslips.year, year), eq(schema.payslips.month, month), isNull(schema.payslipCancellations.id)))
     .orderBy(asc(schema.employees.personalnummer));
-  const auszahlbar = rows.filter((r) => r.p.lockedAt && r.p.auszahlung > 0);
+  const { staende } = await ladeLohnZahlstaende(q, ohne);
+  const auszahlbar = rows.filter((r) => (staende.get(r.p.id)?.soll ?? 0) > 0);
   const gebucht = await gebuchteAbrechnungen(
     auszahlbar.map((r) => r.p.id),
     q,
@@ -44,7 +52,8 @@ export async function lohnAuszahlungen(year: number, month: number, q: Db | Tx =
     year,
     month,
     zahltag: p.zahltag,
-    amount: p.auszahlung,
+    amount: staende.get(p.id)!.offen,
+    stand: staende.get(p.id)!,
     iban: e.iban,
     ibanGeaendert: p.mitarbeiter.iban !== "" && p.mitarbeiter.iban !== e.iban,
     gebucht: gebucht.has(p.id),
@@ -52,26 +61,25 @@ export async function lohnAuszahlungen(year: number, month: number, q: Db | Tx =
 }
 
 /**
- * Summe der gebuchten, nicht stornierten Auszahlungen nach dem Monat: Der Saldo der Lohnverbindlichkeiten gilt über alle
- * Monate, bezahlt wird in der Regel der älteste zuerst.
+ * Was der Saldo der Lohnverbindlichkeiten außer dem Monat noch enthält: `spaeter` die Löhne danach, soweit die Buchhaltung keine
+ * Zahlung kennt (bezahlt wird in der Regel der älteste zuerst), `saldoAusgleich` was Personen zu viel haben oder ein nächster Lohn verrechnet (zahlstand.ts).
  */
-export async function spaetereLohnAuszahlungen(year: number, month: number): Promise<Cents> {
-  const { kontenrahmen } = await loadCompany();
-  const rows = await db
-    .select({ id: schema.payslips.id, auszahlung: schema.payslips.auszahlung })
-    .from(schema.payslips)
-    .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, schema.payslips.id))
-    .where(
-      and(
-        or(gt(schema.payslips.year, year), and(eq(schema.payslips.year, year), gt(schema.payslips.month, month))),
-        isNotNull(schema.payslips.lockedAt),
-        isNull(schema.payslipCancellations.id),
-      ),
-    );
+export async function lohnsaldoOhneMonat(year: number, month: number, q: Db | Tx = db): Promise<{ spaeter: Cents; saldoAusgleich: Cents }> {
+  const { kontenrahmen } = await loadCompany(q);
+  const p = schema.payslips;
+  const rows = await q
+    .select({ id: p.id })
+    .from(p)
+    .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
+    .where(and(or(gt(p.year, year), and(eq(p.year, year), gt(p.month, month))), isNotNull(p.lockedAt), isNull(schema.payslipCancellations.id)));
   const gebucht = await gebuchteAbrechnungen(
     rows.map((r) => r.id),
-    db,
+    q,
     kontenrahmen,
   );
-  return rows.filter((r) => gebucht.has(r.id)).reduce((sum, r) => sum + r.auszahlung, 0);
+  const { staende, saldoAusgleich } = await ladeLohnZahlstaende(q);
+  return {
+    spaeter: [...gebucht].reduce((summe, id) => summe + Math.max(staende.get(id)!.soll - staende.get(id)!.verbucht, 0), 0),
+    saldoAusgleich,
+  };
 }

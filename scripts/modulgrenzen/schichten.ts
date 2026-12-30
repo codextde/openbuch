@@ -49,6 +49,7 @@ export const SCHICHTEN = [
   "zahlungen",
   "verfahrensdoku",
   "archiv",
+  "personalakte",
   "protokoll",
   "datenimport",
   "instanzwechsel",

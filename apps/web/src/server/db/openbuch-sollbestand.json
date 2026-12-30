@@ -274,6 +274,20 @@
         "function": "public.haben_openbuch_webhook_vormerken()"
       },
       {
+        "table": "public.openbuch_abwesenheiten",
+        "name": "openbuch_abwesenheiten_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_abwesenheiten_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_abwesenheiten FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_abwesenheiten",
+        "name": "openbuch_abwesenheiten_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_abwesenheiten_no_truncate BEFORE TRUNCATE ON public.openbuch_abwesenheiten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_afa_einstellung",
         "name": "openbuch_afa_einstellung_audit",
         "enabled": "O",
@@ -904,6 +918,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_elstam",
+        "name": "openbuch_elstam_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_elstam_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_elstam FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_elstam",
+        "name": "openbuch_elstam_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_elstam_no_truncate BEFORE TRUNCATE ON public.openbuch_elstam FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_exemption_certificates",
         "name": "openbuch_exemption_certificates_audit",
         "enabled": "O",
@@ -1114,6 +1142,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_jahresausgleich",
+        "name": "openbuch_jahresausgleich_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_jahresausgleich_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_jahresausgleich FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_jahresausgleich",
+        "name": "openbuch_jahresausgleich_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_jahresausgleich_no_truncate BEFORE TRUNCATE ON public.openbuch_jahresausgleich FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_kanzlei",
         "name": "openbuch_kanzlei_audit",
         "enabled": "O",
@@ -1310,6 +1352,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_krankmeldungen",
+        "name": "openbuch_krankmeldungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_krankmeldungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_krankmeldungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_krankmeldungen",
+        "name": "openbuch_krankmeldungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_krankmeldungen_no_truncate BEFORE TRUNCATE ON public.openbuch_krankmeldungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_legal_texts",
         "name": "openbuch_legal_texts_append_only",
         "enabled": "O",
@@ -1364,6 +1420,48 @@
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_lohn_barzahlungen_no_truncate BEFORE TRUNCATE ON public.openbuch_lohn_barzahlungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_lohn_grundlagen",
+        "name": "openbuch_lohn_grundlagen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_grundlagen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_lohn_grundlagen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_lohn_grundlagen",
+        "name": "openbuch_lohn_grundlagen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_grundlagen_audit AFTER INSERT ON public.openbuch_lohn_grundlagen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohn_grundlagen",
+        "name": "openbuch_lohn_grundlagen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_grundlagen_no_truncate BEFORE TRUNCATE ON public.openbuch_lohn_grundlagen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_lohn_korrekturen",
+        "name": "openbuch_lohn_korrekturen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_korrekturen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_lohn_korrekturen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohn_korrekturen",
+        "name": "openbuch_lohn_korrekturen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_korrekturen_no_truncate BEFORE TRUNCATE ON public.openbuch_lohn_korrekturen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_lohn_korrekturen",
+        "name": "openbuch_lohn_korrekturen_schutz",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_korrekturen_schutz BEFORE DELETE OR UPDATE ON public.openbuch_lohn_korrekturen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_lohn_korrektur_schutz()",
+        "function": "public.haben_openbuch_lohn_korrektur_schutz()"
       },
       {
         "table": "public.openbuch_lohn_vortraege",
@@ -1797,6 +1895,62 @@
         "name": "openbuch_payment_terms_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_payment_terms_no_truncate BEFORE TRUNCATE ON public.openbuch_payment_terms FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_personalakte",
+        "name": "openbuch_personalakte_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_personalakte FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_personalakte",
+        "name": "openbuch_personalakte_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_no_truncate BEFORE TRUNCATE ON public.openbuch_personalakte FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_personalakte",
+        "name": "openbuch_personalakte_schutz",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_schutz BEFORE DELETE OR UPDATE ON public.openbuch_personalakte FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_personalakte_schutz()",
+        "function": "public.haben_openbuch_personalakte_schutz()"
+      },
+      {
+        "table": "public.openbuch_personalakte_vermerke",
+        "name": "openbuch_personalakte_vermerke_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_vermerke_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_personalakte_vermerke FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_personalakte_vermerke",
+        "name": "openbuch_personalakte_vermerke_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_vermerke_no_truncate BEFORE TRUNCATE ON public.openbuch_personalakte_vermerke FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_personalakte_zugriffe",
+        "name": "openbuch_personalakte_zugriffe_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_zugriffe_append_only BEFORE DELETE OR UPDATE ON public.openbuch_personalakte_zugriffe FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_personalakte_zugriffe",
+        "name": "openbuch_personalakte_zugriffe_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_zugriffe_audit AFTER INSERT ON public.openbuch_personalakte_zugriffe FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_personalakte_zugriffe",
+        "name": "openbuch_personalakte_zugriffe_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_personalakte_zugriffe_no_truncate BEFORE TRUNCATE ON public.openbuch_personalakte_zugriffe FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -2402,6 +2556,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_urlaub_buchungen",
+        "name": "openbuch_urlaub_buchungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_urlaub_buchungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_urlaub_buchungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_urlaub_buchungen",
+        "name": "openbuch_urlaub_buchungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_urlaub_buchungen_no_truncate BEFORE TRUNCATE ON public.openbuch_urlaub_buchungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_ust_aenderung_vermerke",
         "name": "openbuch_ust_aenderung_vermerke_append_only",
         "enabled": "O",
@@ -2754,8 +2922,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "4421cca007630cb5270cd3aea628d404db3a2a347db4e70fceb613b25f4efac9",
-        "definitionHash": "ee2ca851fda14b1dfb9977dda701587ac594541b8b1703ee380ac562f00e1d28"
+        "sourceHash": "d90bd6a62d204156c004cf7ef75f669027a1f54edb9e0b537b9a9e1dfe6b61b4",
+        "definitionHash": "3c61d6a615282d1585590610f760cb24c8a4cac6f2e8fd1ebf1a80a0256682c8"
       },
       {
         "name": "public.haben_check_payslip()",
@@ -2910,6 +3078,14 @@
         "definitionHash": "7bda54fbd9f318a67753e4dd113a29fb02977d56f08901e911ee233585715315"
       },
       {
+        "name": "public.haben_openbuch_lohn_korrektur_schutz()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "01274cdc5c41a37ef6a4222f8216f30af2d13336830f15cab78438eaacca4344",
+        "definitionHash": "8bd5a01d399685ef8ec5dabad6c6b7bad6a1995d1888834a56ad18287bf40501"
+      },
+      {
         "name": "public.haben_openbuch_lohnbuchung_zeile_geschlossen()",
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
@@ -2932,6 +3108,14 @@
         "securityDefiner": false,
         "sourceHash": "4dafd63d83af16595fa6f5738b01fa89aa8dccfc78227995dcb4c5fef2304775",
         "definitionHash": "14e300a1bfc92977f1ad178e768ca014ffcf889dcd6946e8ffbdf4ec3160128d"
+      },
+      {
+        "name": "public.haben_openbuch_personalakte_schutz()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "bedd17fb472551b3fddc45f98dc851afe8707198d8b2053f1c6c7df6dc994959",
+        "definitionHash": "d90630d3a64df5e938936db6f482b7a647a76aa8624ff26a1c1f1381e811dd6c"
       },
       {
         "name": "public.haben_openbuch_quote_extra_guard()",

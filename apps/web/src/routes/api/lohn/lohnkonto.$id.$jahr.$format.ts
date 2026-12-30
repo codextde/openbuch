@@ -4,6 +4,7 @@ import { requireUser } from "../../../server/rollen.ts";
 import { csvResponse, fileResponse } from "../../../server/file-response.ts";
 import { yearSchema } from "../../../server/functions/schemas.ts";
 import { lohnkontoDatei } from "../../../server/modules/lohn/index.ts";
+import { jahresdokumentProtokollieren } from "../../../server/modules/personalakte/index.ts";
 import { today } from "../../../server/today.ts";
 
 /** Lohnkonto eines Mitarbeiters für ein Jahr (§ 41 EStG, § 4 LStDV): /api/lohn/lohnkonto/<id>/<Jahr>/pdf oder /csv */
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/api/lohn/lohnkonto/$id/$jahr/$format")({
         if (!id.success || !jahr.success || !format.success) return new Response("Nicht gefunden", { status: 404 });
         const datei = await lohnkontoDatei(id.data, jahr.data, format.data, today());
         if (!datei) return new Response("Nicht gefunden", { status: 404 });
+        await jahresdokumentProtokollieren(user.id, "lohnkonto", id.data, jahr.data);
         if (datei.format === "csv") return csvResponse(datei.csv, datei.filename);
         return fileResponse(datei.pdf, { mimeType: "application/pdf", filename: datei.filename }, true);
       },

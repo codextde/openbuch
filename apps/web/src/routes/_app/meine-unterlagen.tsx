@@ -67,12 +67,13 @@ function Unterlagen({ abrechnungen, bescheinigungen, bis }: Stand) {
               {abrechnungen
                 .filter(({ year }) => year === jahr)
                 .map(({ id, year, month, zahltag, auszahlung, storniert }) => {
+                  const ersetzt = storniert && abrechnungen.some((a) => a.year === year && a.month === month && !a.storniert);
                   const monat = formatMonthLabel(formatMonthValue(year, month));
                   return (
                     <tr key={id}>
                       <td>
                         {monat}
-                        {storniert && <span className="small muted"> · storniert, es gilt die neue Abrechnung</span>}
+                        {storniert && <span className="small muted"> · storniert{ersetzt && ", es gilt die neue Abrechnung"}</span>}
                       </td>
                       <td data-label="Zahltag">{formatDate(zahltag)}</td>
                       <td className="num" data-label="Auszahlung">

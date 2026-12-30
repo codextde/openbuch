@@ -18,13 +18,15 @@ Nach dem Abschluss des Lohnkontos, am Ende des Jahres oder mit dem Austritt, üb
 | Zeile | Inhalt | Aus den Abrechnungen |
 | --- | --- | --- |
 | 1 | Bescheinigungszeitraum | Eintritt bzw. 1. Januar bis Austritt bzw. 31. Dezember |
+| 2 | Anzahl der Großbuchstaben U | mindestens fünf Arbeitstage hintereinander ohne Lohn, etwa Krankengeld, Elternzeit oder unbezahlter Urlaub (§ 41 Abs. 1 Satz 5 EStG) |
 | 3 | Bruttoarbeitslohn | steuerpflichtiger Arbeitslohn mit Einmalzahlungen |
-| 4 bis 6 | Lohnsteuer, Soli, Kirchensteuer des Arbeitnehmers | einbehaltene Beträge |
-| 19 | Entschädigungen und Arbeitslohn für mehrere Jahre | Abfindungen und Jubiläumszuwendungen, in Zeile 3 enthalten |
+| 4 bis 6 | Lohnsteuer, Soli, Kirchensteuer des Arbeitnehmers | einbehaltene Beträge abzüglich der Erstattung im [Jahresausgleich](lohn-jahresausgleich.md) |
+| 10 (2025: 19) | Entschädigungen und Arbeitslohn für mehrere Jahre | Abfindungen und Jubiläumszuwendungen, in Zeile 3 enthalten |
 | 22a, 23a | Arbeitgeber- und Arbeitnehmeranteil zur Rentenversicherung | Anteile aus den Abrechnungen |
-| 25 bis 27 | Arbeitnehmerbeiträge zur Kranken- (mit Zusatzbeitrag), Pflege- und Arbeitslosenversicherung | Anteile aus den Abrechnungen |
+| 24a bis 24c | Steuerfreie Zuschüsse zur freiwilligen gesetzlichen und zur privaten Krankenversicherung, dazu zur Pflegeversicherung | Zuschüsse aus den Abrechnungen |
+| 25 bis 27 | Arbeitnehmerbeiträge zur Kranken- (mit Zusatzbeitrag), Pflege- und Arbeitslosenversicherung | Anteile aus den Abrechnungen; bei freiwillig Versicherten in 25 und 26 der ganze Beitrag, den die Firma abführt |
 | 28 (2025) | Private Basiskranken- und Pflege-Pflichtversicherung des Geschäftsführers | Summe der Monatsbeträge aus dem Lohnsteuerabzug. Für Monate mit höherer [Mindestvorsorgepauschale](https://ao.bundesfinanzministerium.de/lsth/2025/B-Anhaenge/Anhang-23/I/inhalt.html) zählt diese. |
-| links | Steuerklasse, Kinderfreibeträge und Kirchensteuermerkmal | Stand der letzten Abrechnung, Änderungen im Jahr mit Datum |
+| links | Steuerklasse mit Faktor, Kinderfreibeträge, Kirchensteuermerkmal, Freibetrag und Hinzurechnungsbetrag im Jahr | Stand der letzten Abrechnung, Änderungen im Jahr mit Datum |
 | links (ab 2026) | Privater Basisbeitrag im Monat | Betrag der letzten Abrechnung |
 
 Der Gesellschafter-Geschäftsführer ohne Sozialversicherung hat keine Beiträge in den Zeilen 22 bis 27: Seine Kranken- und Pflegeversicherung zahlt er selbst, einen Zuschuss rechnet Haben nicht.
@@ -47,11 +49,11 @@ Hat ein anderes Programm einen Teil des Jahres abgerechnet, kommen die [Werte se
 
 **Nicht unterstützt** sind außer dem, was Haben schon [bei der Abrechnung](lohn.md#was-haben-abrechnet) nicht rechnet:
 
-- Monate ohne Arbeitslohn (Großbuchstabe U),
-- ein Wechsel zwischen Minijob mit Pauschsteuer und Lohnsteuer nach den ELStAM im selben Jahr,
-- [Angestellte](lohn-angestellte.md), die privat oder freiwillig gesetzlich versichert sind, weil für sie andere Regeln in den Zeilen 24 bis 26 gelten,
-- ein Freibetrag oder Hinzurechnungsbetrag aus den ELStAM,
+- für 2025: privat oder freiwillig gesetzlich versicherte [Angestellte](lohn-angestellte.md), Faktor, Freibetrag und Hinzurechnungsbetrag,
+- mehr als ein Wechsel zwischen Minijob mit Pauschsteuer und Lohnsteuer nach den ELStAM im selben Jahr,
 - Lohn, der als sonstiger Bezug eines anderen Jahres gilt, wie [bei der Anmeldung](lohn-steueranmeldung.md#nicht-unterstützt).
+
+Wechselt jemand im Jahr zwischen Minijob mit Pauschsteuer und Lohnsteuer nach den ELStAM, bescheinigt OpenBuch nur die Monate mit Lohnsteuer; der Minijob bleibt außen vor (§ 41b Abs. 6 EStG).
 
 ## Übermitteln
 

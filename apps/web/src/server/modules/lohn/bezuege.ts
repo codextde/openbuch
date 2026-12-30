@@ -1,6 +1,7 @@
 import {
   grundlohnJeStunde,
   istLohnartKey,
+  istStundenlohn,
   LOHNARTEN,
   type Lohnart,
   type LohnartBasis,
@@ -94,8 +95,8 @@ export const grundlohnsatzVon = (e: Stundenbasis) => e.stundenlohn ?? grundlohnJ
 export async function postenVon(q: Db | Tx, e: Employee, a: Pick<Lohnangabe, "lohnart" | "bezeichnung" | "betrag" | "menge" | "satz">): Promise<Lohnposten> {
   const art = await findeLohnart(q, a.lohnart);
   if (!art) throw new LohnError("Diese Lohnart gibt es nicht mehr.");
-  if (a.lohnart === "stunden" && e.stundenlohn === null) {
-    throw new LohnError("Die Lohnart „Stundenlohn“ gibt es nur bei Beschäftigten, für die in den Stammdaten ein Stundenlohn steht.");
+  if (istStundenlohn(a.lohnart) && e.stundenlohn === null) {
+    throw new LohnError(`Die Lohnart „${art.name}“ gibt es nur bei Beschäftigten, für die in den Stammdaten ein Stundenlohn steht.`);
   }
   if (!istLohnartKey(a.lohnart) && art.basis === "frei" && art.stunden) {
     throw new LohnError(`${art.name}: Zuschläge nach § 3b EStG sind nur bis zu Grenzen frei. Nimm dafür die feste Lohnart, etwa „Nachtzuschlag“.`);
