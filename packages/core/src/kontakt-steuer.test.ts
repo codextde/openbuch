@@ -35,7 +35,7 @@ describe("kontaktSteuerVorgabe (#2512)", () => {
 
   it("Schadensersatz gilt nicht als Vorgabe, auch wenn er schon gespeichert ist", () => {
     // Ein einzelner Vorgang ohne Leistungsaustausch, keine Vorgabe je Kunde; im Beleg bleibt er wählbar
-    expect(KEINE_KONTAKT_VORGABE).toEqual(["nicht_steuerbar"]);
+    expect(KEINE_KONTAKT_VORGABE).toEqual(["nicht_steuerbar", "oss_ware", "oss_digital", "oss_dienst"]);
     for (const kleinunternehmer of [false, true])
       expect(kontaktSteuerVorgabe({ taxTreatment: "nicht_steuerbar", taxExemption: null }, kleinunternehmer)).toBeNull();
   });

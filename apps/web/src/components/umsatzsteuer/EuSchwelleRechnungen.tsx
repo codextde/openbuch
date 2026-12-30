@@ -91,13 +91,28 @@ function Tabelle({ stand: { jahr }, children }: { stand: EuSchwellenStandMitRech
   );
 }
 
+/** Rechnung, sonst der Umsatz oder die Kassenzeile mit dem Tag der Zahlung */
+function Beleg({ rechnung: { id, nummer, quelle } }: { rechnung: EuRechnung }) {
+  if (quelle === "kasse") return <Link to="/kasse">Bareinnahme vom {nummer}</Link>;
+  if (quelle === "bank") {
+    return (
+      <Link to="/bank" search={{ umsatz: id, konto: "alle", filter: "alle" }}>
+        Zahlung vom {nummer}
+      </Link>
+    );
+  }
+  return (
+    <Link to="/rechnungen/$id" params={{ id }}>
+      {nummer}
+    </Link>
+  );
+}
+
 const Zeilen = ({ rechnungen }: { rechnungen: readonly EuRechnung[] }) =>
-  rechnungen.map((r) => (
-    <tr key={r.id}>
+  rechnungen.map((r, i) => (
+    <tr key={`${r.id}${i}`}>
       <td data-label="Rechnung">
-        <Link to="/rechnungen/$id" params={{ id: r.id }}>
-          {r.nummer}
-        </Link>
+        <Beleg rechnung={r} />
       </td>
       <td data-label="Kunde" style={{ overflowWrap: "anywhere" }}>
         {r.kunde}

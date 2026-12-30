@@ -1,6 +1,8 @@
 import { istSphaerenEinnahme, SPHAEREN_EINNAHMEN } from "./sphaeren-einnahmen.ts";
 import type { InvoiceTotals } from "./invoice.ts";
 import { taxIncluded, type BasisPoints, type Cents } from "./money.ts";
+import { istOss, OSS_BEHANDLUNGEN } from "./oss-behandlungen.ts";
+import { type MitOss, ossDirektFehler, ossDirektPosting, ossDirektText } from "./oss-direkt.ts";
 import { ACCOUNTS, side, type Kontenrahmen, type PostingLine } from "./posting.ts";
 
 /*
@@ -18,6 +20,7 @@ import { ACCOUNTS, side, type Kontenrahmen, type PostingLine } from "./posting.t
  *   brauchen Rechnung und Nachweise und bleiben bei den Rechnungen.
  * - Spende und Zuschuss ohne Gegenleistung (#3769): kein Umsatz, wie die gleichnamigen Kategorien der Bank
  *   (sphaeren-einnahmen.ts). Ohne Kennzahl und nur mit eingeschalteten Sphären.
+ * - Steuer des Ziellands: Verkauf an Privatkunden im EU-Ausland, wie bei der Bank (oss-direkt.ts), mit Land und Leistungstag.
  */
 
 export const BAREINNAHME_BEHANDLUNGEN = {
@@ -26,6 +29,9 @@ export const BAREINNAHME_BEHANDLUNGEN = {
   steuerfrei: "Steuerfrei nach § 4 Nr. 8 bis 29 UStG",
   spendeErhalten: SPHAEREN_EINNAHMEN.spendeErhalten.label,
   zuschuss: SPHAEREN_EINNAHMEN.zuschuss.label,
+  oss_ware: OSS_BEHANDLUNGEN.oss_ware.kurz,
+  oss_digital: OSS_BEHANDLUNGEN.oss_digital.kurz,
+  oss_dienst: OSS_BEHANDLUNGEN.oss_dienst.kurz,
 } as const;
 
 export type BareinnahmeBehandlung = keyof typeof BAREINNAHME_BEHANDLUNGEN;
@@ -33,9 +39,9 @@ export type BareinnahmeBehandlung = keyof typeof BAREINNAHME_BEHANDLUNGEN;
 export const BAREINNAHME_BEHANDLUNG_KEYS = Object.keys(BAREINNAHME_BEHANDLUNGEN) as [BareinnahmeBehandlung, ...BareinnahmeBehandlung[]];
 
 /** Behandlung und Steuersatz einer Bareinnahme; gespeichert an der Zeile im Kassenbuch (tax_treatment, tax_rate) */
-export interface BareinnahmeAngabe {
+export interface BareinnahmeAngabe extends MitOss {
   behandlung: BareinnahmeBehandlung;
-  /** Basispunkte: 1900, 700 oder 0 (Photovoltaik) bei „regulaer“, sonst 0 */
+  /** Basispunkte: 1900, 700 oder 0 (Photovoltaik) bei „regulaer“, der Satz des Ziellands, sonst 0 */
   steuersatz: BasisPoints;
 }
 
@@ -44,6 +50,7 @@ const SAETZE = [1900, 700, 0] as const;
 
 /** Was die Bareinnahme verhindert; null = buchbar. kleinunternehmer: Stand am Tag der Bareinnahme */
 export function bareinnahmeFehler(angabe: BareinnahmeAngabe, kleinunternehmer: boolean): string | null {
+  if (istOss(angabe.behandlung)) return ossDirektFehler({ ...angabe, kategorie: angabe.behandlung }, kleinunternehmer);
   if (angabe.behandlung !== "regulaer") {
     if (angabe.steuersatz !== 0)
       return istSphaerenEinnahme(angabe.behandlung)
@@ -61,7 +68,7 @@ export function bareinnahmeFehler(angabe: BareinnahmeAngabe, kleinunternehmer: b
 
 /** Netto und Steuer im Betrag (Vorzeichen wie in der Kasse) */
 export function bareinnahmeAnteil(angabe: BareinnahmeAngabe, amount: Cents): { base: Cents; tax: Cents } {
-  const tax = angabe.behandlung === "regulaer" ? taxIncluded(amount, angabe.steuersatz) : 0;
+  const tax = angabe.behandlung === "regulaer" || istOss(angabe.behandlung) ? taxIncluded(amount, angabe.steuersatz) : 0;
   return { base: amount - tax, tax };
 }
 
@@ -86,6 +93,7 @@ export function bareinnahmePosting(
 ): PostingLine[] {
   const fehler = bareinnahmeFehler(angabe, angabe.behandlung === "kleinunternehmer");
   if (fehler) throw new RangeError(fehler);
+  if (istOss(angabe.behandlung)) return ossDirektPosting({ ...angabe, kategorie: angabe.behandlung }, amount, kontenrahmen, kostenstellen, "kasse");
   const accounts = ACCOUNTS[kontenrahmen];
   const lines: PostingLine[] = [side(accounts.kasse, amount, true, null)];
   const erloes = (...args: Parameters<typeof side>) => ({ ...side(...args), ...kostenstellen });
@@ -112,5 +120,6 @@ export function bareinnahmeText(angabe: BareinnahmeAngabe): string {
   if (angabe.behandlung === "kleinunternehmer") return "Kleinunternehmer (§ 19 UStG)";
   if (angabe.behandlung === "steuerfrei") return "steuerfrei (§ 4 Nr. 8 bis 29 UStG)";
   if (istSphaerenEinnahme(angabe.behandlung)) return BAREINNAHME_BEHANDLUNGEN[angabe.behandlung];
+  if (istOss(angabe.behandlung)) return angabe.oss ? ossDirektText(angabe.oss, angabe.steuersatz) : BAREINNAHME_BEHANDLUNGEN[angabe.behandlung];
   return angabe.steuersatz === 0 ? "0 % (Photovoltaik, § 12 Abs. 3 UStG)" : `${angabe.steuersatz / 100} %`;
 }

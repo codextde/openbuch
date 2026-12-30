@@ -47,6 +47,10 @@ export function treatmentHint(treatment: TaxTreatment, kleinunternehmer: boolean
       return `Steuerfreie innergemeinschaftliche Lieferung (§ 4 Nr. 1 Buchst. b, § 6a UStG): nur für Ware an einen Kunden mit USt\u2011IdNr. in einem anderen EU-Land. Den Gelangensnachweis (§ 17a UStDV) zur ${wort} aufbewahren; Haben meldet Kz 41 und die Zusammenfassende Meldung.`;
     case "ausfuhr":
       return "Steuerfreie Ausfuhrlieferung (§ 4 Nr. 1 Buchst. a, § 6 UStG): nur für Ware, die ins Drittland gelangt, mit Ausfuhrnachweis (§§ 8–11 UStDV). Dienstleistungen ins Drittland sind „Nicht-EU-Ausland: Dienstleistung, ohne deutsche Umsatzsteuer“.";
+    case "oss_ware":
+    case "oss_digital":
+    case "oss_dienst":
+      return `Die ${wort} weist die Umsatzsteuer des Ziellands aus. In der Voranmeldung steht nur das Netto in Kz 45; die Steuer meldest und zahlst du je Quartal über den One-Stop-Shop (§ 18j UStG).`;
     case "steuerfrei_vorsteuer":
       return `Steuerfreie Umsätze nach § 4 Nr. 2 bis 7 UStG, etwa Lieferungen zur Ausrüstung oder Versorgung von Flugzeugen einer Fluggesellschaft, die überwiegend international fliegt (§ 8 Abs. 2 UStG). Der Vorsteuerabzug bleibt (§ 15 Abs. 3 Nr. 1 Buchst. a UStG); Haben meldet Kz 43. Den Nachweis (§ 18 UStDV) zur ${wort} aufbewahren. Nicht als Kleinunternehmer.`;
     case "regulaer":

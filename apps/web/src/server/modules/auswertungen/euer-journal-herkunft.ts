@@ -1,5 +1,5 @@
 import { istSphaerenEinnahme, type EuerHerkunft } from "@haben/core";
-import { jedesSteuerkontoZaehlt } from "./euer-import-steuer.ts";
+import { istOssZahlung, jedesSteuerkontoZaehlt } from "./euer-import-steuer.ts";
 import type { Buchung } from "./euer-journal-buchungen.ts";
 
 /*
@@ -19,6 +19,7 @@ export interface Ziel {
  */
 export const herkunftVon = (b: Buchung, ziel: Ziel | undefined, anlageDarlehen: ReadonlySet<string>, anlagen: ReadonlySet<string>): EuerHerkunft => {
   if (b.sourceType === "import" && jedesSteuerkontoZaehlt(b)) return "importZahlung";
+  if (istOssZahlung(b)) return "ossZahlung";
   if (b.sourceType === "allocation" && (ziel?.kategorie === "kartenCashback" || ziel?.kategorie === "sonstigeErtraege")) return ziel.kategorie;
   // Spende und Zuschuss aus Bank und Kasse (#3769)
   const kategorie = b.sourceType === "allocation" || b.sourceType === "kasse" ? ziel?.kategorie : null;

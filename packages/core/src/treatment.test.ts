@@ -12,7 +12,7 @@ import {
 
 // #2557: Die Aufrufer fragen diese Eigenschaften ab statt „regulaer“ zu vergleichen; die Tabelle hält den heutigen Stand fest
 describe("Eigenschaften je Behandlung", () => {
-  it("nur „regulaer“ weist Steuer aus, schuldet sie und lässt 19 %, 7 % und 0 % zu", () => {
+  it("nur „regulaer“ weist deutsche Steuer aus, schuldet sie und lässt 19 %, 7 % und 0 % zu", () => {
     const eigenschaften = Object.fromEntries(
       TAX_TREATMENT_KEYS.map((key) => {
         const { showsVat, vatPayable, rates, category, note } = TAX_TREATMENTS[key];
@@ -20,6 +20,8 @@ describe("Eigenschaften je Behandlung", () => {
       }),
     );
     const ohneSteuer = { showsVat: false, vatPayable: false, rates: [0], fixedRate: 0, hasNote: true };
+    // Steuer des Ziellands: ausgewiesen, im Inland nicht geschuldet, Sätze je Land (oss.ts)
+    const zielland = { showsVat: true, vatPayable: false, rates: [], fixedRate: null, category: null, hasNote: false };
     expect(eigenschaften).toEqual({
       regulaer: { showsVat: true, vatPayable: true, rates: [1900, 700, 0], fixedRate: null, category: null, hasNote: false },
       reverse_charge: { ...ohneSteuer, category: "AE" },
@@ -27,6 +29,9 @@ describe("Eigenschaften je Behandlung", () => {
       drittland: { ...ohneSteuer, category: "O" },
       nicht_steuerbar: { ...ohneSteuer, category: "O" },
       eu_sonstige: { ...ohneSteuer, category: "O" },
+      oss_ware: zielland,
+      oss_digital: zielland,
+      oss_dienst: zielland,
       ig_lieferung: { ...ohneSteuer, category: "K" },
       ausfuhr: { ...ohneSteuer, category: "G" },
       steuerfrei_vorsteuer: { ...ohneSteuer, category: "E" },

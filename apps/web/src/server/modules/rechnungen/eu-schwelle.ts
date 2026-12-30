@@ -13,22 +13,27 @@ import {
   kalenderjahrZeitraum,
   kleinunternehmerRegelnGelten,
   leistungsdatum,
+  istOss,
+  OSS_BEHANDLUNG_KEYS,
+  type TaxTreatment,
 } from "@haben/core";
-import { and, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import type { EuSchwelleBestaetigung } from "../../../lib/festschreib-bestaetigung.ts";
+import { formatDate } from "../../../lib/format.ts";
 import { land } from "../../../lib/land.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import type { Invoice } from "./invoices.ts";
 import { kleinunternehmerAmLeistungstag } from "./kleinunternehmer-leistung.ts";
+import { ossEinnahmenOhneRechnung } from "./oss-einnahmen.ts";
 
 /*
- * Umsätze an Privatkunden im EU-Ausland (#3656): der Stand zur Schwelle von 10.000 € aus den festgeschriebenen Rechnungen
- * und die Rückfrage vor der Rechnung, die sie überschreitet. Regeln und Quellen: packages/core/src/eu-schwelle.ts.
+ * Umsätze an Privatkunden im EU-Ausland (#3656): der Stand zur Schwelle von 10.000 € aus den festgeschriebenen Rechnungen,
+ * die Verkäufe ohne Rechnung mit der Steuer des Ziellands und die Rückfrage vor der Rechnung, die sie überschreitet. Regeln und Quellen: packages/core/src/eu-schwelle.ts.
  */
 
 /** Behandlungen, die hier zählen können. § 19 UStG steht für Jahre vor einem Wechsel zur Regelbesteuerung dabei: ungeklärt */
-const BEHANDLUNGEN = ["regulaer", "eu_sonstige", "steuerfrei", "kleinunternehmer"] as const;
+const BEHANDLUNGEN = ["regulaer", "eu_sonstige", "steuerfrei", "kleinunternehmer", ...OSS_BEHANDLUNG_KEYS] as const;
 
 /** Folgt tax-details.ts (§ 19 UStG), copyInvoice (Abschlags- und Schlussrechnungen) und replacementProblem (Korrektur) */
 function ohneErsatz(rechnung: Pick<Invoice, "taxTreatment" | "variant"> & { korrigiert: boolean }): EuRechnung["ohneErsatz"] {
@@ -37,14 +42,40 @@ function ohneErsatz(rechnung: Pick<Invoice, "taxTreatment" | "variant"> & { korr
   return rechnung.korrigiert ? "korrektur" : null;
 }
 
-/** Stand mit den Rechnungen, aus denen er entsteht, neueste zuerst */
+/** Stand mit den Rechnungen und Verkäufen ohne Rechnung, aus denen er entsteht, neueste zuerst */
 export type EuSchwellenStandMitRechnungen = EuSchwellenStand & { rechnungen: EuRechnung[] };
 
 /**
  * Stand im Kalenderjahr `jahr` mit dem Vorjahr. Storno und Korrekturen mindern ihre Rechnung und damit das Jahr der
- * ursprünglichen Leistung; Haben sieht nur Rechnungen, die in Haben stehen.
+ * ursprünglichen Leistung; Haben sieht nur Rechnungen, die in Haben stehen, und Verkäufe ohne Rechnung nur mit der Steuer des Ziellands.
  */
 export async function euSchwellenStand(jahr: number, q: Db | Tx = db): Promise<EuSchwellenStandMitRechnungen> {
+  const { von } = kalenderjahrZeitraum(jahr - 1);
+  const { bis } = kalenderjahrZeitraum(jahr);
+  const einnahmen = (await ossEinnahmenOhneRechnung(q))
+    .filter((e) => e.behandlung !== "oss_dienst" && e.tag >= von && e.tag <= bis)
+    .map(
+      ({ quelle, id, transactionId, datum, kunde, land: zielland, tag: leistungstag, netto }): EuRechnung => ({
+        quelle,
+        id: transactionId ?? id,
+        nummer: formatDate(datum),
+        kunde,
+        land: zielland,
+        leistungstag,
+        netto,
+        einordnung: "schwelle",
+        ohneErsatz: null,
+        imZielland: true,
+      }),
+    );
+  const rechnungen = [...(await euRechnungen(von, bis, q)), ...einnahmen]
+    .filter((r) => r.einordnung !== "zaehlt_nicht")
+    .toSorted((a, b) => b.leistungstag.localeCompare(a.leistungstag) || b.nummer.localeCompare(a.nummer, "de", { numeric: true }));
+  return { ...euSchwelle(rechnungen, jahr), rechnungen };
+}
+
+/** Festgeschriebene Rechnungen an Kunden im EU-Ausland mit Leistung in diesem Zeitraum, netto nach Storno und Korrekturen */
+export async function euRechnungen(von: string, bis: string, q: Db | Tx = db): Promise<(EuRechnung & { taxTreatment: TaxTreatment })[]> {
   const i = schema.invoices;
   const leistungstag = sql<string>`coalesce(${i.serviceDate}, ${i.serviceTo}, ${i.serviceFrom}, ${i.issueDate})`;
   // Das Storno einer Korrektur verweist auf die Korrektur: Es hebt ihre Minderung wieder auf
@@ -71,32 +102,30 @@ export async function euSchwellenStand(jahr: number, q: Db | Tx = db): Promise<E
         // Eine Gutschrift stellt nur ein Unternehmen oder eine juristische Person aus (§ 14 Abs. 2 Satz 5 UStG)
         isNull(i.documentType),
         inArray(i.taxTreatment, [...BEHANDLUNGEN]),
-        gte(leistungstag, kalenderjahrZeitraum(jahr - 1).von),
-        lte(leistungstag, kalenderjahrZeitraum(jahr).bis),
+        gte(leistungstag, von),
+        lte(leistungstag, bis),
         // Das Inland gleich in der Datenbank weglassen; ob das Land zählt, entscheidet euLand
-        sql`(${i.buyer} ->> 'land' <> ${land.inland} or ${i.taxTreatment} = 'eu_sonstige')`,
+        or(sql`${i.buyer} ->> 'land' <> ${land.inland}`, inArray(i.taxTreatment, ["eu_sonstige", ...OSS_BEHANDLUNG_KEYS])),
       ),
     );
-  const rechnungen = zeilen
-    .flatMap((z): EuRechnung[] => {
-      const zielland = euLand(z.taxTreatment, z.taxDetails, z.buyer, land.inland);
-      if (!zielland || z.netto === 0) return [];
-      return [
-        {
-          id: z.id,
-          nummer: z.nummer ?? "",
-          kunde: z.buyer?.name ?? "",
-          land: zielland,
-          leistungstag: z.leistungstag,
-          netto: z.netto,
-          einordnung: euEinordnung(z.taxTreatment, z.taxDetails, z.leistungstag),
-          ohneErsatz: ohneErsatz(z),
-        },
-      ];
-    })
-    .filter((r) => r.einordnung !== "zaehlt_nicht")
-    .toSorted((a, b) => b.leistungstag.localeCompare(a.leistungstag) || b.nummer.localeCompare(a.nummer, "de", { numeric: true }));
-  return { ...euSchwelle(rechnungen, jahr), rechnungen };
+  return zeilen.flatMap((z) => {
+    const zielland = euLand(z.taxTreatment, z.taxDetails, z.buyer, land.inland);
+    if (!zielland || z.netto === 0) return [];
+    return [
+      {
+        id: z.id,
+        nummer: z.nummer ?? "",
+        kunde: z.buyer?.name ?? "",
+        land: zielland,
+        leistungstag: z.leistungstag,
+        netto: z.netto,
+        einordnung: euEinordnung(z.taxTreatment, z.taxDetails, z.leistungstag),
+        ohneErsatz: ohneErsatz(z),
+        imZielland: istOss(z.taxTreatment) || z.taxTreatment === "eu_sonstige",
+        taxTreatment: z.taxTreatment,
+      },
+    ];
+  });
 }
 
 /** Stand des laufenden Jahres für die Übersicht, ohne die einzelnen Rechnungen */
@@ -114,8 +143,8 @@ export class EuSchwelleError extends InvoiceError {
   ) {
     super(
       vorjahr > EU_SCHWELLE
-        ? `Deine Umsätze an Privatkunden in anderen EU-Ländern lagen ${jahr - 1} über ${formatEuro(EU_SCHWELLE)}. Prüfe die ausländische Umsatzsteuer und schreibe die Rechnung von Hand fest.`
-        : `Mit dieser Rechnung liegen deine Umsätze an Privatkunden in anderen EU-Ländern ${jahr} über ${formatEuro(EU_SCHWELLE)}. Prüfe die ausländische Umsatzsteuer und schreibe die Rechnung von Hand fest.`,
+        ? `Deine Umsätze an Privatkunden in anderen EU-Ländern lagen ${jahr - 1} über ${formatEuro(EU_SCHWELLE)}. Darüber gilt die Umsatzsteuer im Land des Kunden: Trag den Wechsel unter Umsatzsteuer › One-Stop-Shop ein und wähle in der Rechnung die Steuer des Ziellands.`
+        : `Mit dieser Rechnung liegen deine Umsätze an Privatkunden in anderen EU-Ländern ${jahr} über ${formatEuro(EU_SCHWELLE)}. Darüber gilt die Umsatzsteuer im Land des Kunden: Trag den Wechsel unter Umsatzsteuer › One-Stop-Shop ein und wähle in der Rechnung die Steuer des Ziellands.`,
     );
     this.name = "EuSchwelleError";
   }
@@ -135,6 +164,8 @@ export async function pruefeEuSchwelle(
   bestaetigt?: EuSchwelleBestaetigung,
 ): Promise<void> {
   if (invoice.kind !== "rechnung" || rechnung <= 0) return;
+  // Weist schon die Steuer des Ziellands aus
+  if (istOss(invoice.taxTreatment)) return;
   // Der Leistungstag, den das Festschreiben einfriert; beim Rechnungsaustausch der des Vorgängers
   const tag = invoice.serviceDate ?? leistungsdatum({ belegdatum: invoice.issueDate, leistungVon: invoice.serviceFrom, leistungBis: invoice.serviceTo });
   if (!euLand(invoice.taxTreatment, invoice.taxDetails, kunde, land.inland)) return;

@@ -179,6 +179,10 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `openbuch_document_links`, `openbuch_document_link_events` | Kundenlinks zu Belegen: Hash des Tokens, Frage, Ablauf, Zurückziehen; Verlauf je Link | Audit, TRUNCATE gesperrt; Verlauf nur anhängen |
 | `openbuch_quote_answers`, `openbuch_quote_withdrawals`, `openbuch_legal_texts` | Annahme oder Ablehnung eines Angebots durch den Kunden, Widerruf, Fassungen von AGB und Widerrufsbelehrung | nur anhängen, Audit |
 | `openbuch_payment_providers` | Zugang zu Stripe, Mollie und PayPal für [Online bezahlen](kundenportal-bezahlen.md), eine Zeile je Anbieter | Audit ohne `ciphertext`, TRUNCATE gesperrt |
+| `openbuch_oss_wechsel` | Ab wann die Steuer des Ziellands gilt und ab wann wieder die deutsche ([One-Stop-Shop](one-stop-shop.md)) | ein Eintrag desselben Tages wird ersetzt, Audit, TRUNCATE gesperrt |
+| `openbuch_oss_meldungen`, `openbuch_oss_meldung_ruecknahmen` | Abgegebene Erklärung je Quartal mit Zeilen und Berichtigungen; zurückgenommene Vermerke | nur anhängen, Audit |
+| `openbuch_oss_registrierungen` | Anmeldung zum One-Stop-Shop beim BZSt, von und bis | Zeiträume überschneiden sich nicht, Audit, TRUNCATE gesperrt |
+| `openbuch_oss_einnahmen`, `openbuch_oss_bareinnahmen` | Land und Leistungstag einer direkt gebuchten Zahlung oder Bareinnahme mit der Steuer des Ziellands | nur anhängen, Audit |
 | `openbuch_payment_requests` | Online-Zahlungen: Rechnung, Link, Betrag, Skonto, Kennung beim Anbieter, Stand, gebuchter Umsatz oder Grund, warum nicht gebucht, Erstattung, wie erledigt; höchstens eine offene je Rechnung | Betrag, Rechnung, „bezahlt“ und „erledigt“ unveränderlich, nicht löschbar, Audit |
 | `ebay_deletion_notifications` | Verifizierte eBay-Kontolöschungs-Meldungen: Kennung, Zeitpunkte und Ergebnis für den Finanzabruf | append-only; Audit und TRUNCATE-Schutz |
 | `ebay_deletion_settings` | Empfangszugang für die eBay-Kontolöschungen (eine Zeile): die ausgewählte Verbindung aus `psp_connections`, leer nach dem Trennen; ohne Zeile ordnet Haben eine einzelne eBay-Verbindung automatisch zu | Audit und TRUNCATE-Schutz |
