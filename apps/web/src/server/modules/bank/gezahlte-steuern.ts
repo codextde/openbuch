@@ -60,3 +60,20 @@ export async function letzteVorauszahlungen(heute: string): Promise<Vorauszahlun
     order by a.tax_type, coalesce(a.date, t.booking_date) desc, a.created_at desc`);
   return [...rows].map((r) => ({ art: r.art, betrag: Number(r.betrag), datum: r.datum, transactionId: r.transaction_id }));
 }
+
+/**
+ * Zu einem Termin gezahlt, je Steuerart, Schlüssel `termin:art`; ein Termin zählt Zahlungen von `ab` bis vor `vor`. Wer den
+ * Dezember erst im Januar zahlt, ordnet die Zahlung noch dem alten Jahr zu.
+ */
+export async function gezahltJeTermin(termine: readonly { termin: string; ab: string; vor: string }[]): Promise<Map<string, Cents>> {
+  if (termine.length === 0) return new Map();
+  const rows = await db.execute<{ termin: string; art: string; gezahlt: string }>(sql`
+    select z.termin::text as termin, a.tax_type as art, -sum(a.amount) as gezahlt
+      from jsonb_to_recordset(${JSON.stringify(termine)}::text::jsonb) as z(termin date, ab date, vor date)
+      join (select a.*, coalesce(a.date, t.booking_date) as tag from allocations a join bank_transactions t on t.id = a.transaction_id) a
+        on a.tag >= z.ab and a.tag < z.vor and a.tax_year in (haben_wirtschaftsjahr(a.tag), haben_wirtschaftsjahr(z.termin))
+     where a.kind = 'steuer' and a.tax_item = 'steuer' and a.reverses_id is null and a.amount < 0
+       and not exists (select 1 from allocations r where r.reverses_id = a.id)
+     group by z.termin, a.tax_type`);
+  return new Map([...rows].map((r) => [`${r.termin}:${r.art}`, Number(r.gezahlt)]));
+}

@@ -36,7 +36,7 @@ export function LohnBarDialog(props: {
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     void run(async () => {
-      const { nummer } = await zahle({ data: { payslipId: z.payslipId, date } });
+      const { nummer } = await zahle({ data: { payslipId: z.payslipId, date, trotzdem: props.inDatei } });
       await router.invalidate();
       props.onClose();
       props.onNotice({ tone: "ok", text: `${formatEuro(z.amount)} an ${z.name} bar ausgezahlt, Kassenbuch Nr. ${nummer}. Lass die Quittung unterschreiben.` });

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   offeneVorauszahlungstermine,
+  restVorauszahlung,
   steuerAusfuehrung,
   steuerwegArten,
+  zahlfenster,
   zweckSondervorauszahlung,
   zweckUmsatzsteuer,
   zweckVorauszahlung,
@@ -33,6 +35,23 @@ describe("Termine der Vorauszahlungen", () => {
   it("nennt die Termine ab dem gewählten Tag, ohne schon bezahlte", () => {
     expect(offeneVorauszahlungstermine({ ...basis, bezahltBis: null })).toEqual(["2026-12-10", "2027-03-10", "2027-06-10"]);
     expect(offeneVorauszahlungstermine({ ...basis, bezahltBis: "2027-01-08" })).toEqual(["2027-03-10", "2027-06-10"]);
+  });
+
+  it("ordnet jede Zahlung genau einem Termin zu: bis 30 Tage davor dem nächsten, sonst dem letzten", () => {
+    const dezember = zahlfenster("est", "2026-12-10", "BY");
+    expect(dezember).toEqual({ ab: "2026-11-10", vor: "2027-02-08" });
+    expect(zahlfenster("est", "2027-03-10", "BY").ab).toBe(dezember.vor);
+    expect(zahlfenster("gewst", "2026-11-16", "BY")).toEqual({ ab: "2026-10-17", vor: "2027-01-16" });
+  });
+
+  it("überweist nach einer Teilzahlung den Rest, nie mehr", () => {
+    const betrag = { steuer: 120_000, soli: 6_600, kist: 10_800 };
+    expect(restVorauszahlung(betrag, { steuer: 0, soli: 0, kist: 0 })).toEqual(betrag);
+    expect(restVorauszahlung(betrag, { steuer: 120_000, soli: 0, kist: 0 })).toEqual({ steuer: 0, soli: 6_600, kist: 10_800 });
+    // Alles der Einkommensteuer zugeordnet: Was darüber liegt, deckt die anderen
+    expect(restVorauszahlung(betrag, { steuer: 126_600, soli: 0, kist: 0 })).toEqual({ steuer: 10_800, soli: 0, kist: 0 });
+    for (const zuViel of [137_400, 200_000]) expect(restVorauszahlung(betrag, { steuer: zuViel, soli: 0, kist: 0 })).toEqual({ steuer: 0, soli: 0, kist: 0 });
+    expect(zweckVorauszahlung("est", NUMMER, "2027-03-10", { steuer: 0, soli: 6_600, kist: 0 })).toBe("198/113/10010 ESt-Vorauszahlung 1. Vj. 2027 SolZ 66,00");
   });
 
   it("führt einen Bankarbeitstag vor der Fälligkeit aus, nie vor heute", () => {

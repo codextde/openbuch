@@ -1,6 +1,8 @@
 import { type FintsTestbank, startFintsTestbank } from "@haben/import/fints-testbank";
 import { expect, type Page, test } from "@playwright/test";
-import { FINTS_PRODUKT_E2E, FINTS_SENDEN_PORT } from "./durchlaeufe.ts";
+import { testClient } from "../src/server/test-db-client.ts";
+import { USER } from "./daten.ts";
+import { databaseUrlFuer, FINTS_PRODUKT_E2E, FINTS_SENDEN_PORT } from "./durchlaeufe.ts";
 import { axeVerstoesse, bankVerbinden, einrichten, ohneAxeVerstoesse } from "./einrichtung.ts";
 import { gehe, warteAufSeite } from "./warten.ts";
 
@@ -41,6 +43,21 @@ async function vorbereiten(page: Page, empfaenger: string, iban: string, betrag:
   await dialog.getByRole("button", { name: "Vorbereiten" }).click();
   await expect(dialog).toBeHidden();
 }
+
+async function inDatenbank<T>(arbeit: (sql: ReturnType<typeof testClient>) => Promise<T>): Promise<T> {
+  const url = databaseUrlFuer("ueberweisungen-senden");
+  if (!new URL(url).pathname.endsWith("ueberweisungen_senden_e2e")) throw new Error("Eigene E2E-Datenbank fehlt.");
+  const sql = testClient(url, { max: 1 });
+  try {
+    return await arbeit(sql);
+  } finally {
+    await sql.end();
+  }
+}
+
+/** Als wäre die Person seit einer halben Stunde angemeldet */
+const anmeldungAltern = () => inDatenbank((sql) => sql`update session set created_at = now() - interval '30 minutes'`);
+const auftraegeInDatenbank = () => inDatenbank(async (sql) => (await sql`select 1 from openbuch_zahlungsauftraege`).length);
 
 test("sendet eine Überweisung über FinTS: PIN, Namensabgleich, Freigabe, Antwort der Bank", async ({ page }) => {
   const bank = await startFintsTestbank({
@@ -108,7 +125,18 @@ test("sendet eine Überweisung über FinTS: PIN, Namensabgleich, Freigabe, Antwo
     await formular.getByRole("checkbox", { name: "Anna Meier, Rechnung 17 überweisen" }).check();
     await formular.getByRole("button", { name: "An die Bank senden …" }).click();
     bank.zustand.zahlungen.naechsteAntwortVerlieren = "auftrag";
+    // Ist die Anmeldung zu lange her, meldet man sich im selben Dialog noch einmal an; die Auswahl bleibt, vorher gibt es keinen Auftrag
+    await anmeldungAltern();
     await dialog.getByRole("button", { name: "Jetzt senden" }).click();
+    const anmeldung = dialog.getByRole("form", { name: "Noch einmal anmelden" });
+    await expect(anmeldung).toContainText("gesendet ist noch nichts");
+    expect(await auftraegeInDatenbank()).toBe(1);
+    expect(await axeVerstoesse(page)).toEqual([]);
+    await anmeldung.getByLabel("Passwort").fill("falsch-falsch-falsch");
+    await anmeldung.getByRole("button", { name: "Anmelden", exact: true }).click();
+    await expect(anmeldung).toContainText("E-Mail-Adresse oder Passwort stimmen nicht.");
+    await anmeldung.getByLabel("Passwort").fill(USER.password);
+    await anmeldung.getByRole("button", { name: "Anmelden", exact: true }).click();
     await dialog.getByLabel("PIN", { exact: true }).fill("12345");
     await dialog.getByRole("button", { name: "Weiter" }).click();
     await expect(dialog).toContainText("Unklar, ob die Bank ausführt.");
@@ -121,7 +149,7 @@ test("sendet eine Überweisung über FinTS: PIN, Namensabgleich, Freigabe, Antwo
     await auftraege.locator(".table-row", { hasText: "Anna Meier" }).getByRole("button", { name: "Klären …" }).click();
     const klaeren = page.getByRole("dialog", { name: "Hat die Bank ausgeführt?" });
     await klaeren.getByRole("button", { name: "Nicht ausgeführt" }).click();
-    await expect(klaeren).toContainText("Rufe zuerst die Umsätze des Kontos bis mindestens");
+    await expect(klaeren).toContainText("Rufe zuerst am");
     await page.keyboard.press("Escape");
     expect(bank.zustand.zahlungen.ausgefuehrt).toHaveLength(2);
     await ohneAxeVerstoesse(page, ["/ueberweisungen/bank", "/ueberweisungen/einstellungen"]);

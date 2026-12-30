@@ -123,12 +123,16 @@ export async function sendeneinstellungSpeichern(
   });
 }
 
+/** Die Grenze, wie sie auf dem Bildschirm steht, geht mit: Wer zustimmt, stimmt genau ihr zu */
+export const grenzeSchema = z.object({ zustimmen: z.boolean(), zweitePersonAb: z.number().int().nullable() });
+
 /** Ein anderer Inhaber stimmt der beantragten Grenze zu; ablehnen oder zurückziehen darf sie jeder */
-export async function grenzeEntscheiden(actor: string, { zustimmen }: { zustimmen: boolean }): Promise<void> {
+export async function grenzeEntscheiden(actor: string, { zustimmen, zweitePersonAb: gesehen }: z.output<typeof grenzeSchema>): Promise<void> {
   await withActor(actor, async (tx) => {
     const { antragVon, antragZweitePersonAb, aktiv, zweitePersonAb } = await gesperrterStand(tx);
     if (antragVon === null) throw new ZahlungError("Dazu gibt es keinen Antrag mehr. Lade die Seite neu.");
     if (zustimmen && antragVon === actor) throw new ZahlungError("Zustimmen muss ein anderer Inhaber als der, der die Änderung beantragt hat.");
+    if (zustimmen && antragZweitePersonAb !== gesehen) throw new ZahlungError("Der Antrag hat sich gerade geändert. Lade die Seite neu und prüfe ihn.");
     const neu = zustimmen ? antragZweitePersonAb : zweitePersonAb;
     await schreiben(tx, { id: 1, aktiv, zweitePersonAb: neu, ...KEIN_ANTRAG, updatedBy: actor, updatedAt: new Date() });
     if (!zustimmen) return;

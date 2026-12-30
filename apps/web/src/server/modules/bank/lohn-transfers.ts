@@ -1,4 +1,4 @@
-import { compactIban, formatEuro, isEwrIban, isValidIban, LOHN_KONTEN, monatsname, type Cents, type SepaTransaction } from "@haben/core";
+import { formatEuro, isEwrIban, isValidIban, LOHN_KONTEN, monatsname, type Cents, type SepaTransaction } from "@haben/core";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
@@ -103,6 +103,8 @@ export const lohnTransferSchema = z.object({
     .min(1, "Keine Abrechnung ausgewählt")
     .max(500)
     .refine((liste) => new Set(liste.map((a) => a.payslipId)).size === liste.length, "Eine Abrechnung ist doppelt ausgewählt"),
+  /** Dass es für einen dieser Löhne schon eine Überweisung gibt, stand beim Auswählen dabei */
+  trotzdem: z.boolean().optional(),
 });
 
 export type LohnTransferInput = z.infer<typeof lohnTransferSchema>;
@@ -173,18 +175,10 @@ export async function createLohnTransfer(
 ): Promise<{ id: string; filename: string }> {
   const auftrag = await auftraggeber(input.bankAccountId, input.executionDate, now);
   const planned = await lohnzahlungenPlanen(input.abrechnungen.map((a) => a.payslipId));
-  const gesehen = new Map(input.abrechnungen.map((a) => [a.payslipId, compactIban(a.iban)]));
-  const geaendert = planned.filter((p) => gesehen.get(p.payslipId) !== compactIban(p.transaction.creditor.iban));
-  if (geaendert.length > 0)
-    throw new BankError(
-      geaendert
-        .map((p) => `${p.transaction.creditor.name}: Die IBAN hat sich geändert, seit du die Liste geöffnet hast. Lade die Seite neu und prüfe sie.`)
-        .join(" "),
-    );
   return schreibeUeberweisungsdatei(
     actor,
     auftrag,
-    planned.map((p) => p.transaction),
+    planned.map(({ transaction }, i) => ({ name: transaction.creditor.name, transaction, gesehen: { iban: input.abrechnungen[i]!.iban } })),
     now,
     (tx, transferId) => lohnpositionenSpeichern(tx, transferId, planned),
     vorher && ((tx) => vorher(tx, planned)),

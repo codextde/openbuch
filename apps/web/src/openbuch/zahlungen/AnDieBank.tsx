@@ -63,7 +63,8 @@ export function AnDieBank({ data: { auftraege: a, dauerauftraege } }: { data: An
   const zu = () => setDialog(null);
   async function neuLaden() {
     await router.invalidate({ sync: true });
-    zu();
+    // Wer inzwischen den nächsten Dialog geöffnet hat, behält ihn
+    setDialog((jetzt) => (jetzt === dialog ? null : jetzt));
   }
 
   return (
@@ -160,6 +161,7 @@ function Auftragszeile({
         <span className="zahlung-auftrag-wer">{a.empfaenger}</span>
         <span className="small muted">
           {auftragsartText(a)} · {a.kontoName} · Ausführung {formatDate(a.ausfuehrung)}
+          {a.verschobenVon && a.stand === "vorbereitet" && ` statt ${formatDate(a.verschobenVon)}: am Tag der Freigabe`}
         </span>
         <span className="small muted">
           Vorbereitet von {a.erstelltVon || "einem gelöschten Zugang"}
@@ -170,6 +172,13 @@ function Auftragszeile({
       <div className="zahlung-wer">
         <Status {...aussehen}>{text}</Status>
         <Bankantwort auftrag={a} />
+        {a.posten
+          .flatMap((p) => p.anders ?? [])
+          .map((text) => (
+            <span key={text} className="small" style={{ color: "var(--danger-ink)" }} role="note">
+              {text}
+            </span>
+          ))}
       </div>
       <div className="num">{formatEuro(a.summe)}</div>
       <div className="actions zahlung-auftrag-knoepfe">
@@ -234,8 +243,8 @@ function KlaerenDialog({ auftrag, onClose, onFertig }: { auftrag: AuftragZeile; 
               die Bank ausgeführt.
             </li>
             <li>
-              „Nicht ausgeführt“ geht ab dem {formatDate(auftrag.klaerbarAb ?? auftrag.ausfuehrung)}, wenn die Umsätze bis dahin da sind und keine Abbuchung
-              zeigen. Danach sind die Überweisungen wieder offen.
+              „Nicht ausgeführt“ geht ab dem {formatDate(auftrag.klaerbarAb ?? auftrag.ausfuehrung)}, wenn du die Umsätze an diesem Tag oder danach abgerufen
+              hast und sie keine Abbuchung zeigen, auch keine vorgemerkte. Danach sind die Überweisungen wieder offen.
             </li>
           </ol>
         )}

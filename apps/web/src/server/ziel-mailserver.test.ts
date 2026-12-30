@@ -139,7 +139,8 @@ describe("Mailserver: verbunden wird mit der geprüften Adresse", () => {
   );
 
   it("nennt bei mehreren nicht erreichbaren Adressen den Grund", async () => {
-    namen.set("mail.example", [["127.0.0.2", "127.0.0.3"]]);
+    // macOS kennt aus 127.0.0.0/8 nur 127.0.0.1, die übrigen lehnen dort nicht ab, sie schweigen
+    namen.set("mail.example", [process.platform === "darwin" ? ["::1", "::1"] : ["127.0.0.2", "127.0.0.3"]]);
     await expect(senden("mail.example")).rejects.toThrow("ECONNREFUSED");
     await expect(postfach("mail.example")).rejects.toThrow("ECONNREFUSED");
   });

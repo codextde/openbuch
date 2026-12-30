@@ -7,6 +7,7 @@ import { brecheAuftragAbFn, sendeAuftragFn, uebernehmeBankNamenFn } from "../../
 import type { AuftragZeile } from "../../server/modules/zahlungen/index.ts";
 import { AuftragSchritt, Namensabgleich } from "./AuftragSchritt.tsx";
 import { auftragsartText, planText } from "./art.ts";
+import { FrischAnmelden, useFrischeAnmeldung } from "./FrischAnmelden.tsx";
 import { Postenliste } from "./Postenliste.tsx";
 import { type Ende, useBankdialog } from "./use-bankdialog.ts";
 
@@ -30,6 +31,7 @@ export function useSendeablauf(ich: string, anfang: AuftragZeile[] = []) {
   const bank = useBankdialog((ende) => {
     if (ende.art === "fertig") setErgebnis(ende);
   });
+  const anmeldung = useFrischeAnmeldung();
   const auftrag = auftraege[stelle] ?? null;
 
   async function beginnen(liste: AuftragZeile[], ab = 0) {
@@ -37,7 +39,8 @@ export function useSendeablauf(ich: string, anfang: AuftragZeile[] = []) {
     setStelle(ab);
     setErgebnis(null);
     const { id, zweitePerson, erstelltVonId } = liste[ab]!;
-    if (!zweitePerson || erstelltVonId !== ich) return bank.starten(() => senden({ data: { id } }));
+    if (zweitePerson && erstelltVonId === ich) return;
+    await bank.run(() => anmeldung.mitAnmeldung(() => bank.starten(() => senden({ data: { id } }))));
   }
 
   return {
@@ -46,6 +49,7 @@ export function useSendeablauf(ich: string, anfang: AuftragZeile[] = []) {
     stelle,
     ergebnis,
     bank,
+    anmeldung,
     /** Den gezeigten Auftrag gibt jemand anderes frei */
     zweite: auftrag?.zweitePerson === true && auftrag.erstelltVonId === ich,
     beginnen,
@@ -82,8 +86,9 @@ type Ablauf = ReturnType<typeof useSendeablauf>;
 
 /** Inhalt des Dialogs, sobald die Aufträge angelegt sind */
 export function Sendeablauf({ ablauf, onFertig }: { ablauf: Ablauf; onFertig: () => void }) {
-  const { auftraege, auftrag, stelle, bank } = ablauf;
+  const { auftraege, auftrag, stelle, bank, anmeldung } = ablauf;
   if (!auftrag) return null;
+  if (anmeldung.stand) return <FrischAnmelden anmeldung={anmeldung} stand={anmeldung.stand} />;
   const { schritt } = bank;
   const kopf = <Auftragskopf auftrag={auftrag} titel={auftraege.length > 1 ? `Auftrag ${stelle + 1} von ${auftraege.length}` : null} />;
   if (!schritt) return <Ergebnisanzeige kopf={kopf} ablauf={ablauf} onFertig={onFertig} />;
@@ -159,6 +164,12 @@ export function Auftragskopf({ auftrag: a, titel }: { auftrag: AuftragZeile; tit
         {a.kontoName} · {a.plan ? dauerText(a.plan) : `Ausführung ${formatDate(a.ausfuehrung)}`}
         {a.erstelltVon && ` · vorbereitet von ${a.erstelltVon}`}
       </span>
+      {a.verschobenVon && (
+        <span className="small" style={{ color: "var(--warn-ink)" }} role="note">
+          Angelegt war er für den {formatDate(a.verschobenVon)}. Ohne Termin führt die Bank am Tag der Freigabe aus,{" "}
+          {a.stand === "vorbereitet" ? "jetzt also" : "hier"} am {formatDate(a.ausfuehrung)}.
+        </span>
+      )}
       {a.ohneAbgleich && (
         <span className="small zahlung-posten-hinweis" role="note">
           Ohne Namensabgleich: Die Bank prüft nicht, ob Name und IBAN zusammenpassen.

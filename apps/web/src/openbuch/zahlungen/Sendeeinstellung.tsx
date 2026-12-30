@@ -123,7 +123,7 @@ function Grenzantrag({ antrag, bisher, ich }: { antrag: NonNullable<Data["antrag
   const eigener = antrag.von === ich;
   const setze = (zustimmen: boolean) =>
     void run(async () => {
-      await entscheiden({ data: { zustimmen } });
+      await entscheiden({ data: { zustimmen, zweitePersonAb: antrag.zweitePersonAb } });
       await router.invalidate();
     });
   return (
