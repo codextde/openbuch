@@ -1,4 +1,4 @@
-import { type Bargruendung, RECHTSFORMEN, type Rechtsform, regelbesteuerungAbNach, type VatFrequency } from "@haben/core";
+import { type Bargruendung, einkunftsartVorgabe, RECHTSFORMEN, type Rechtsform, regelbesteuerungAbNach, type VatFrequency } from "@haben/core";
 import { antwortNachAusblendung, BEREICHE, type BereichId } from "./bereiche.ts";
 import { formatDate } from "./format.ts";
 
@@ -12,8 +12,13 @@ export const SELBSTAENDIG = {
   gewerbe: "Mit Gewerbe",
   ek: RECHTSFORMEN.ek,
   gbr: RECHTSFORMEN.gbr,
+  partg: RECHTSFORMEN.partg,
+  ohg: RECHTSFORMEN.ohg,
+  kg: RECHTSFORMEN.kg,
+  gmbh_co_kg: RECHTSFORMEN.gmbh_co_kg,
   gmbh: "GmbH",
   ug: "UG (haftungsbeschränkt)",
+  eg: RECHTSFORMEN.eg,
 } as const;
 
 export type Selbstaendig = keyof typeof SELBSTAENDIG;
@@ -114,7 +119,7 @@ export function steuerangabenNach(aktuell: Steuerangaben, antworten: Antworten):
   const kleinunternehmer = antworten.kleinunternehmer ?? aktuell.kleinunternehmer;
   return {
     rechtsform: art === null ? aktuell.rechtsform : rechtsformVon(art),
-    einkunftsart: art === "freiberufler" ? "selbstaendig" : art === "gewerbe" || art === "ek" ? "gewerbe" : aktuell.einkunftsart,
+    einkunftsart: art === "freiberufler" ? "selbstaendig" : art === "gewerbe" ? "gewerbe" : (art && einkunftsartVorgabe(art)) || aktuell.einkunftsart,
     kleinunternehmer,
     // Den Tag nur mit „Nein“: Bei „Weiß ich nicht“ ist das Feld ausgeblendet, ein vorher getippter Wert gilt nicht
     regelbesteuerungAb: regelbesteuerungAbNach(aktuell, {

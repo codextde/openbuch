@@ -1,4 +1,4 @@
-import { auslagenSumme, formatEuro, REISEPOSTEN, REISEPOSTEN_KEYS } from "@haben/core";
+import { auslagenSumme, formatEuro, isPersonengesellschaft, REISEPOSTEN, REISEPOSTEN_KEYS } from "@haben/core";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useId, useState } from "react";
@@ -21,7 +21,7 @@ const zeilenfehler = (key: string, fehler: Record<string, string | null>) => Obj
 function alleFehler({ f, belege }: ReiseZustand, data: Formulardaten): Record<string, string | null> {
   const rechnung = (documentId: string) => belege.find((b) => b.documentId === documentId)?.datum ?? "";
   return {
-    ...kopfFehler(f, { gbr: data.rechtsform === "gbr", today: data.today }),
+    ...kopfFehler(f, { gbr: isPersonengesellschaft(data.rechtsform), today: data.today }),
     ...Object.fromEntries([
       ...f.fahrten.flatMap((x) => zeilenfehler(x.key, fahrtFehler(x, f))),
       ...f.ausgaben.flatMap((x) => zeilenfehler(x.key, ausgabeFehler(x, data.today))),

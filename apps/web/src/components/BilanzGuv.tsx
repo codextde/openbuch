@@ -1,4 +1,14 @@
-import { BILANZ_POSTEN, formatEuro, GUV_POSTEN, type Abschluss, type BilanzPosten, type BilanzVermerk, type GuvPosten, type Posten } from "@haben/core";
+import {
+  BILANZ_POSTEN,
+  formatEuro,
+  GUV_POSTEN,
+  type Abschluss,
+  type BilanzPosten,
+  type Cents,
+  type BilanzVermerk,
+  type GuvPosten,
+  type Posten,
+} from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { Fragment, useId, useState } from "react";
 import { ScrollTable } from "./ScrollTable.tsx";
@@ -16,6 +26,8 @@ interface Props {
   kontoLinks: boolean;
   /** Davon-Vermerke unter den Posten (§ 268 Abs. 4 und 5 HGB, § 42 Abs. 3 GmbHG) */
   vermerke?: readonly BilanzVermerk[];
+  /** Negative Kapitalanteile am Ende der Aktivseite (§ 264c Abs. 2 HGB), in `report` schon enthalten */
+  fehlbetraege?: readonly { label: string; betrag: Cents }[];
   /** Bilanzstichtag als TT.MM.JJJJ; ohne Angabe der 31.12. des Jahres (Wirtschaftsjahr, #2881) */
   stichtag?: string;
   /** Das Jahr als Text („2025/26“); ohne Angabe die Jahreszahl */
@@ -102,6 +114,12 @@ export function BilanzGuv(props: Props) {
                   <PostenRow {...props} posten={p} label={BILANZ_POSTEN[p]} amount={report.bilanz[p]} />
                   <VermerkRows vermerke={props.vermerke} posten={p} />
                 </Fragment>
+              ))}
+              {(props.fehlbetraege ?? []).map((f) => (
+                <tr key={f.label}>
+                  <th scope="row">{f.label}</th>
+                  <td className="num">{formatEuro(f.betrag)}</td>
+                </tr>
               ))}
             </tbody>
             <tfoot>

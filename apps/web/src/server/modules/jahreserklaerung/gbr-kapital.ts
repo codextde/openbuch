@@ -1,4 +1,4 @@
-import { inCents, type Cents } from "@haben/core";
+import { isPersonengesellschaft, inCents, type Cents } from "@haben/core";
 import { and, eq, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -6,9 +6,9 @@ import { db, schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { inKalenderjahren } from "../buchhaltung/index.ts";
 import { gbrPartnerNumberSchema, jahrDesTages, listGbrPartners, loadCompany } from "../stammdaten/index.ts";
-import { euerYear } from "./annual.ts";
 import { gbrReport } from "./gbr.ts";
 import { stornoJahreOhneZuordnung } from "./gbr-zuordnung.ts";
+import { gesamthandsgewinn } from "./openbuch/gewerbesteuer-grundlage.ts";
 
 /*
  * Kapital- und Privatkonten je Gesellschafter (#2540). Gebucht wird auf die Privatkonten des Kontenrahmens, der Gesellschafter
@@ -32,7 +32,7 @@ export async function saveGbrCapitalOpenings(actor: string, year: number, input:
   if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new UserError("Jahr ungültig.");
   const o = schema.gbrCapitalOpenings;
   await withActor(actor, async (tx) => {
-    if ((await loadCompany(tx)).rechtsform !== "gbr") throw new UserError("Kapitalkonten je Gesellschafter gibt es nur in der GbR.");
+    if (!isPersonengesellschaft((await loadCompany(tx)).rechtsform)) throw new UserError("Kapitalkonten je Gesellschafter gibt es nur in der GbR.");
     const known = new Set((await listGbrPartners(tx)).map((p) => p.number));
     if (parsed.data.some((row) => !known.has(row.partnerNumber))) throw new UserError("Gesellschafter nicht gefunden.");
     for (const { partnerNumber, amount } of parsed.data) {
@@ -97,7 +97,7 @@ export async function gbrKapitalkonten(year: number, gewinn?: Cents) {
   const ohneZuordnung: { year: number; einlagen: Cents; entnahmen: Cents; stornoAus: number[] }[] = [];
   let konten: Kapitalkonto[] = [];
   for (let y = start; y <= year; y++) {
-    const report = await gbrReport(y, y === year && gewinn !== undefined ? gewinn : (await euerYear(y)).gewinn);
+    const report = await gbrReport(y, y === year && gewinn !== undefined ? gewinn : await gesamthandsgewinn(y));
     if (report.gewinn !== 0 && report.gewichtSumme === 0) ohneSchluessel.push(y);
     const { einlagen, entnahmen } = report.ohneZuordnung;
     if (einlagen !== 0 || entnahmen !== 0) ohneZuordnung.push({ year: y, einlagen, entnahmen, stornoAus: await stornoJahreOhneZuordnung(y) });

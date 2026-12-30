@@ -1,4 +1,4 @@
-import { auslagenSumme, type Cents, compactIban, isValidIban, reiseBericht } from "@haben/core";
+import { auslagenSumme, type Cents, compactIban, isPersonengesellschaft, isValidIban, reiseBericht } from "@haben/core";
 import { buildBerichtPdf, companyFilename } from "@haben/dokumente";
 import { desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
@@ -137,7 +137,7 @@ export async function reiseVorgaben() {
   ]);
   return {
     rechtsform: firma.rechtsform,
-    partner: firma.rechtsform === "gbr" ? partner : [],
+    partner: isPersonengesellschaft(firma.rechtsform) ? partner : [],
     personen: personen.map(({ id, vorname, nachname, austritt }) => ({ id, name: `${vorname} ${nachname}`.trim(), austritt })),
     kostenstellen,
     name: zuletzt[0]?.name ?? "",
@@ -152,6 +152,7 @@ export async function reisePdf(id: string, heute: string): Promise<{ pdf: Uint8A
   const firma = await loadCompany();
   const bericht = reiseBericht({
     firma: firma.name,
+    rechtsform: firma.rechtsform,
     nummer: r.nummer,
     storniert: storniertAt !== null,
     ...{ name: r.name, ziel: r.ziel, anlass: r.anlass, notiz: r.notiz },

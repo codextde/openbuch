@@ -1,4 +1,4 @@
-import { isKapitalgesellschaft, REISENDE, type Reisender } from "@haben/core";
+import { isKapitalgesellschaft, isPersonengesellschaft, reisendeBezeichnung, type Reisender } from "@haben/core";
 import { useId, useState } from "react";
 import { DatumFeld } from "../../components/DatumFeld.tsx";
 import { Field } from "../../components/Field.tsx";
@@ -17,7 +17,7 @@ type Fehler = (feld: keyof ReturnType<typeof kopfFehler>) => string | undefined;
 function reisendeZurWahl({ rechtsform, darf, personen }: Formulardaten): { value: Reisender; label: string }[] {
   const selbst: Reisender = isKapitalgesellschaft(rechtsform) ? "gesellschafter" : "inhaber";
   return [
-    ...(darf.buchhaltung ? [{ value: selbst, label: rechtsform === "gbr" ? "Gesellschafter" : REISENDE[selbst] }] : []),
+    ...(darf.buchhaltung ? [{ value: selbst, label: reisendeBezeichnung(selbst, rechtsform) }] : []),
     ...(darf.lohn && personen.length > 0 ? [{ value: "mitarbeiter" as const, label: "Mitarbeiter" }] : []),
   ];
 }
@@ -34,7 +34,7 @@ function Person({ z, data, error }: { z: ReiseZustand; data: Formulardaten; erro
       </Field>
     );
   }
-  if (data.rechtsform === "gbr") {
+  if (isPersonengesellschaft(data.rechtsform)) {
     return (
       <GbrPartnerSelect
         partners={data.partner}

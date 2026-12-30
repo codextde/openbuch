@@ -1,17 +1,24 @@
 import type { Millis } from "../../invoice.ts";
 import type { Cents } from "../../money.ts";
 import type { Rechtsform } from "../../rechtsform.ts";
-import { isKapitalgesellschaft } from "../../rechtsform.ts";
+import { isKapitalgesellschaft, isPersonengesellschaft } from "../../rechtsform.ts";
 import type { Mahlzeit } from "./saetze.ts";
 
 /**
- * Wer gereist ist. „inhaber“: Einzelunternehmer oder Gesellschafter einer GbR, abgerechnet als Betriebsausgabe gegen Einlage;
- * „gesellschafter“: Gesellschafter oder Geschäftsführer einer GmbH oder UG, gegen das Verrechnungskonto; „mitarbeiter“: Beschäftigte.
+ * Wer gereist ist. „inhaber“: Einzelunternehmer oder Gesellschafter einer Personengesellschaft, abgerechnet als Betriebsausgabe gegen Einlage;
+ * „gesellschafter“: Gesellschafter oder Geschäftsführer einer GmbH oder UG, bei der eG ein Mitglied, gegen das Verrechnungskonto; „mitarbeiter“: Beschäftigte.
  * Die beiden letzten rechnen nach den Regeln für Arbeitnehmer (§ 3 Nr. 16 EStG), der Inhaber nach § 4 Abs. 5 Satz 1 Nr. 5 EStG.
  */
 export const REISENDE = { inhaber: "Du selbst", gesellschafter: "Gesellschafter oder Geschäftsführer", mitarbeiter: "Mitarbeiter" } as const;
 
 export type Reisender = keyof typeof REISENDE;
+
+/** Dasselbe, wie es in dieser Rechtsform heißt */
+export function reisendeBezeichnung(reisender: Reisender, rechtsform: Rechtsform): string {
+  if (reisender === "mitarbeiter") return REISENDE.mitarbeiter;
+  if (rechtsform === "eg") return "Mitglied oder Vorstand";
+  return isPersonengesellschaft(rechtsform) ? "Gesellschafter" : REISENDE[reisender];
+}
 
 export const REISENDER_KEYS = Object.keys(REISENDE) as [Reisender, ...Reisender[]];
 

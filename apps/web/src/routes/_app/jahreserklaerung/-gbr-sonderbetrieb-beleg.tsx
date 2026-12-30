@@ -62,8 +62,8 @@ export function BelegVerweis({
   }, [offen, belege, laden, year]);
   return (
     <Field
-      label="Beleg der GbR (freiwillig)"
-      hint="Etwa die Rechnung des Gesellschafters an die GbR. Belege des Gesellschafters selbst lädst du nicht in Haben hoch."
+      label="Beleg der Gesellschaft (freiwillig)"
+      hint="Etwa die Rechnung des Gesellschafters an die Gesellschaft. Belege des Gesellschafters selbst lädst du nicht in Haben hoch."
       error={fehler ? "Die Belege ließen sich nicht laden. Öffne die Seite neu." : null}
     >
       {(control) => (

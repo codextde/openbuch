@@ -115,7 +115,7 @@ describe.skipIf(!testDatabaseUrl)("Rechtsform: GmbH und UG (Postgres)", () => {
             "Bei Bilanzierung ist der Kontenrahmen ab der ersten Buchung fest: Die Vorträge der Bestandskonten stehen im bisherigen Kontenrahmen. Einen Wechsel stellt die Steuerberatung mit neuer Eröffnungsbilanz um.",
           );
           await expect(guard.saveCompany(actor, { ...current, kontenrahmen: "SKR04" }, neujahr)).rejects.toThrow(/^Kontenrahmen: /);
-          expect(await failure(sql`update company set kontenrahmen = 'SKR04'`)).toMatch(/Kontenrahmen einer GmbH oder UG/);
+          expect(await failure(sql`update company set kontenrahmen = 'SKR04'`)).toMatch(/Kontenrahmen einer Gesellschaft mit Bilanz/);
           expect((await company.loadCompany()).kontenrahmen).toBe("SKR03");
         } else {
           await guard.saveCompany(actor, { ...current, kontenrahmen: "SKR04" }, neujahr);

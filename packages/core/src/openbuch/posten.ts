@@ -2,7 +2,7 @@ import { ACCOUNTS, EXPENSE_CATEGORIES, type ExpenseCategory, hatEigenschaft, typ
 import type { DarlehenLaufzeit } from "../darlehen.ts";
 import { type Cents, formatEuro, roundHalfAwayFromZero } from "../money.ts";
 import { side, type PostingLine } from "../posting.ts";
-import { isKapitalgesellschaft, type Rechtsform } from "../rechtsform.ts";
+import { isGmbhOderUg, type Rechtsform } from "../rechtsform.ts";
 import { openbuchKonto } from "./konten.ts";
 import { kalendertage } from "./reisekosten/verpflegung.ts";
 
@@ -89,7 +89,7 @@ export const FREIE_ARTEN = POSTEN_ART_KEYS.filter((art) => art !== "reisekosten"
 
 /** Was sich anlegen lässt: Der Einzelunternehmer leiht sich selbst nichts, eine Anzahlung ist in der EÜR gleich Ausgabe (§ 11 Abs. 2 EStG) */
 export const postenArtenFuer = (rechtsform: Rechtsform, bilanz: boolean): FreieArt[] =>
-  FREIE_ARTEN.filter((art) => ({ kapital: isKapitalgesellschaft(rechtsform), bilanz, alle: true })[POSTEN_ARTEN[art].nur ?? "alle"]);
+  FREIE_ARTEN.filter((art) => ({ kapital: isGmbhOderUg(rechtsform), bilanz, alle: true })[POSTEN_ARTEN[art].nur ?? "alle"]);
 
 export const mitZinsen = (art: PostenArt): boolean => POSTEN_ARTEN[art].zinsen;
 

@@ -15,7 +15,7 @@ import styles from "../../styles/arbeitsweg.css?url";
 
 /** Wege zwischen Wohnung und Betriebsstätte mit einem betrieblichen Fahrzeug (docs/anlagen-arbeitsweg.md) */
 export const Route = createFileRoute("/_app/arbeitsweg")({
-  /** `dienstwagen` zeigt den Rechner für Beschäftigte; in GmbH und UG steht er immer da */
+  /** `dienstwagen` zeigt den Rechner für Beschäftigte; in GmbH, UG und eG steht er immer da */
   validateSearch: z.object({
     jahr: z.optional(z.int().check(z.minimum(ERSTES_JAHR), z.maximum(LETZTES_JAHR))),
     dienstwagen: z.optional(z.literal(1)),

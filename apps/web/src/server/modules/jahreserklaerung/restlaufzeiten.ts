@@ -267,6 +267,12 @@ export async function bilanzVermerkeFuer(year: number, kontenrahmen: Kontenrahme
   };
 }
 
+/** Bestätigter Teil mit mehr als einem Jahr je Konto zum Stichtag; null, solange etwas fehlt */
+export async function bestaetigteRestlaufzeiten(year: number, kontenrahmen: Kontenrahmen): Promise<ReadonlyMap<string, Cents> | null> {
+  const { jahr } = await stichtage(year, kontenrahmen);
+  return jahr.stand === "bestaetigt" || jahr.stand === "keine" ? jahr.ueber1Jahr : null;
+}
+
 /** Davon-Positionen der E-Bilanz zum Stichtag; null, solange die Restlaufzeiten nicht bestätigt sind */
 export async function ebilanzDavon(year: number, kontenrahmen: Kontenrahmen): Promise<Record<string, Cents> | null> {
   const { jahr } = await stichtage(year, kontenrahmen);

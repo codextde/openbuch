@@ -1,8 +1,6 @@
 import {
   abschluss,
-  carryForward,
-  einzelunternehmerVortrag,
-  isEinzelunternehmen,
+  bilanzVortrag,
   type Rechtsform,
   gewinnermittlungImJahr,
   isKapitalgesellschaft,
@@ -82,7 +80,7 @@ function openingFor(
   const vorjahre = sinceLastOpening(prior, einstellung);
   return {
     vortrag: "vorjahre",
-    balances: (isEinzelunternehmen(rechtsform) ? einzelunternehmerVortrag : carryForward)(kontenrahmen, datevSachkontenSalden(vorjahre, kontenrahmen)),
+    balances: bilanzVortrag(rechtsform, kontenrahmen, datevSachkontenSalden(vorjahre, kontenrahmen)),
     vorjahre,
   };
 }

@@ -181,14 +181,17 @@ describe.skipIf(!testDatabaseUrl)("Wege zur Betriebsstätte (Postgres)", { timeo
     await expect(speichern({ art: "anlage", id: crypto.randomUUID() })).rejects.toThrow("nicht zum Betrieb");
   });
 
-  it("GbR: bucht ohne Gesellschafter wie die Privatnutzung der Anlage; GmbH: Arbeitslohn", async () => {
-    await reset("ist", "SKR04", "gbr");
+  it.each(["gbr", "partg", "ohg"] as const)("%s: bucht ohne Gesellschafter wie die Privatnutzung der Anlage", async (rechtsform) => {
+    await reset("soll", "SKR04", rechtsform);
     const wagen = await firmenwagen();
     await speichern(wagen);
     await buchen(wagen, GEZEIGT);
     expect(await m.sql`select gbr_partner_number from journal_entries where source_type = 'arbeitsweg'`).toEqual([{ gbr_partner_number: null }]);
-    await reset("ist", "SKR04", "gmbh");
-    await expect(buchen(wagen, GEZEIGT)).rejects.toThrow("Arbeitslohn");
+  });
+
+  it.each(["gmbh", "eg"] as const)("%s: Arbeitslohn", async (rechtsform) => {
+    await reset("soll", "SKR04", rechtsform);
+    await expect(buchen({ art: "anlage", id: crypto.randomUUID() }, GEZEIGT)).rejects.toThrow("Arbeitslohn");
   });
 
   it("gleichzeitig zweimal gebucht entsteht nur eine Buchung", async () => {

@@ -14,6 +14,7 @@ import { formatDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { getGbrReportCsv, saveGbrPartnerFn, saveGbrSharesFn } from "../../../server/functions/gbr.ts";
 import { nachPruefung } from "../../../lib/felder-pruefen.ts";
+import { FeststellungHinweis } from "../../../openbuch/gesellschafter/FeststellungHinweis.tsx";
 import { Sonderbetrieb } from "./-gbr-sonderbetrieb.tsx";
 import { useIstInhaber } from "../../../openbuch/rechte/use-recht.tsx";
 
@@ -29,7 +30,7 @@ export function schluesselHinweis(report: Report, vermerkt: boolean): string | n
   return !vermerkt && report.rows.length >= 2 ? `${hinweis} Ohne eigenen Schlüssel schreibt der Vermerk der Anlage EÜR gleiche Teile fest.` : hinweis;
 }
 
-export function GbrSection({ report, vermerkt }: { report: Report; vermerkt: boolean }) {
+export function GbrSection({ report, vermerkt, bilanz = false }: { report: Report; vermerkt: boolean; bilanz?: boolean }) {
   const hinweis = schluesselHinweis(report, vermerkt);
   const downloaden = useServerFn(getGbrReportCsv);
   const inhaber = useIstInhaber();
@@ -55,12 +56,9 @@ export function GbrSection({ report, vermerkt }: { report: Report; vermerkt: boo
           </button>
         )}
       </div>
-      <p className="small muted" style={{ margin: 0 }}>
-        Übertrage den Gewinn der GbR und die Anteile in die Feststellungserklärung (ESt 1 B) in Mein ELSTER. Die <a href="#euer">Anlage EÜR</a> reichst du dort
-        für die GbR ein.
-      </p>
+      <FeststellungHinweis year={report.year} bilanz={bilanz} />
       <p style={{ margin: 0 }}>
-        Ergebnis laut Anlage EÜR <strong className="num">{formatEuro(report.gewinn)}</strong>
+        {bilanz ? "Steuerlicher Gewinn laut Bilanz" : "Ergebnis laut Anlage EÜR"} <strong className="num">{formatEuro(report.gewinn)}</strong>
       </p>
       {report.abgegeben && <Abgegeben filedOn={report.abgegeben.filedOn} abweichungen={report.abweichungen} />}
       {report.nichtFestgehalten && <NichtFestgehalten filedOn={report.nichtFestgehalten.filedOn} />}
@@ -72,9 +70,9 @@ export function GbrSection({ report, vermerkt }: { report: Report; vermerkt: boo
       <Anteile report={report} />
       <NoticeBanner notice={notice} />
       <Accordion inKarte>
-        {inhaber && <PartnerForm partner={report.rows} />}
-        {inhaber && report.rows.length >= 2 && <SharesForm key={report.year} report={report} />}
-        <Sonderbetrieb key={report.year} report={report} />
+        {inhaber && !bilanz && <PartnerForm partner={report.rows} />}
+        {inhaber && !bilanz && report.rows.length >= 2 && <SharesForm key={report.year} report={report} />}
+        <Sonderbetrieb key={report.year} report={report} bilanz={bilanz} />
       </Accordion>
     </section>
   );

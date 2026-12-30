@@ -1,4 +1,4 @@
-import { belegZahlungPosting, type Cents, documentOpen, formatEuro, inCents, type Kontenrahmen, reverseManualPosting } from "@haben/core";
+import { isPersonengesellschaft, belegZahlungPosting, type Cents, documentOpen, formatEuro, inCents, type Kontenrahmen } from "@haben/core";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -92,7 +92,7 @@ export async function erfasseBelegzahlungIn(tx: Tx, actor: string, input: Belegz
     description: `${wie}: Beleg ${doc.invoiceNumber || doc.filename} · ${doc.supplierName}`,
     sourceType: "belegzahlung",
     sourceId: doc.id,
-    gbrPartnerNumber: await gbrPartnerForPosting(tx, books.rechtsform === "gbr" && weg === "privat", partnerNumber),
+    gbrPartnerNumber: await gbrPartnerForPosting(tx, isPersonengesellschaft(books.rechtsform) && weg === "privat", partnerNumber),
     lines: geber ? geber.lines : belegZahlungPosting(amount, gewaehlt, books.kontenrahmen, books.rechtsform),
   });
   const cashEntryId = weg === "kasse" ? await kassenzeile(tx, { date, amount: -amount, text: name, journalEntryId }) : null;
@@ -148,10 +148,7 @@ export async function storniereBelegzahlungIn(tx: Tx, actor: string, id: string,
     sourceType: "belegzahlung",
     sourceId: zahlung.documentId,
     reversesId: original!.id,
-    lines:
-      zahlung.weg === "posten" || zahlung.weg === "darlehen"
-        ? await gegenzeilen(tx, original!, books.kontenrahmen)
-        : reverseManualPosting(belegZahlungPosting(-zahlung.amount, zahlung.weg, books.kontenrahmen, books.rechtsform)),
+    lines: await gegenzeilen(tx, original!, books.kontenrahmen),
   });
   const cashEntryId = zahlung.cashEntryId ? await kassenStorno(tx, zahlung.cashEntryId, date, journalEntryId) : null;
   await barzahlungStornieren(tx, books, zahlung, date);
@@ -168,7 +165,7 @@ export async function storniereBelegzahlungIn(tx: Tx, actor: string, id: string,
   await freigabeNachziehen(tx, zahlung.documentId, books, date);
 }
 
-/** Zahlung über Posten oder Darlehen: Das Konto steht dort, also die gebuchten Zeilen umdrehen */
+/** Die gebuchten Zeilen umdrehen: Welches Konto es war, hängt am Posten, am Darlehen oder an der Haftung des Gesellschafters */
 async function gegenzeilen(tx: Tx, entry: typeof schema.journalEntries.$inferSelect, kontenrahmen: Kontenrahmen) {
   const l = schema.journalLines;
   const lines = await tx.select({ account: l.account, debit: l.debit, credit: l.credit }).from(l).where(eq(l.entryId, entry.id));

@@ -117,7 +117,7 @@ export const OPENBUCH_KONTEN = {
 
 /**
  * Kategorie einer Rechnung über eine Anzahlung vor der Leistung, bis die Schlussrechnung kommt (anzahlung.ts), DATEV „Geleistete Anzahlungen
- * auf Vorräte“. Kein Aufwand; nur bei GmbH und UG, in der EÜR ist die Zahlung gleich Ausgabe (§ 11 Abs. 2 Satz 1 EStG).
+ * auf Vorräte“. Kein Aufwand; nur mit Bilanz, in der EÜR ist die Zahlung gleich Ausgabe (§ 11 Abs. 2 Satz 1 EStG).
  */
 export const GELEISTETE_ANZAHLUNG = "geleisteteAnzahlung" as const satisfies ExpenseCategory;
 

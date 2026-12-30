@@ -1,15 +1,15 @@
 ---
-title: "Rechtsform: Einzelunternehmen, e.K., GbR, GmbH, UG"
+title: "Rechtsform: Einzelunternehmen, Personengesellschaft, GmbH, eG"
 description: >-
   Was die Rechtsform bei Buchungen und Erklärungen ändert, Wirtschaftsjahr, EÜR oder Bilanz, eingetragene
-  Kaufleute, GbR, GmbH und UG.
+  Kaufleute, GbR, OHG, KG, PartG, GmbH, UG und eG.
 ---
 
 # Rechtsform: Einzelunternehmen, e.K., GbR, GmbH oder UG
 
 Die Rechtsform bestimmt, wohin Geld zwischen dem Unternehmen und dir gebucht wird und welche Erklärungen Haben anbietet.
 
-| | Einzelunternehmen und e.K. | GbR (mit EÜR) | GmbH, UG (haftungsbeschränkt) |
+| | Einzelunternehmen und e.K. | GbR mit EÜR | GmbH, UG (haftungsbeschränkt) |
 | --- | --- | --- | --- |
 | Geld vom und an den Inhaber | Privateinlage und Privatentnahme | Privateinlage und Privatentnahme mit dem Gesellschafter | Gesellschafter-Verrechnungskonto: SKR03 0730, SKR04 3510 „Verbindlichkeiten gegenüber Gesellschaftern“, für beide Richtungen |
 | Beleg aus eigenem Geld bezahlt | „Privat bezahlt (Privateinlage)“ | „Privat bezahlt (Privateinlage)“, mit Gesellschafter | „Vom Gesellschafter ausgelegt (Verrechnungskonto)“ |
@@ -31,11 +31,18 @@ Die Rechtsform bestimmt, wohin Geld zwischen dem Unternehmen und dir gebucht wir
 | E-Bilanz an das Finanzamt | [ab Bilanzbeginn](einzelunternehmen-bilanz.md#e-bilanz) | nein | [ja](gmbh-abschluss-ebilanz.md#e-bilanz-gmbh-und-ug) |
 | [Gewinnausschüttung](gmbh-abschluss-ausschuettung.md#gewinnausschüttung-gmbh-und-ug) mit Kapitalertragsteuer-Anmeldung | nein | nein | ja |
 
-Die Rechtsform lässt sich nur vor der ersten Buchung festlegen ([Sperren](einrichtung-versteuerung.md#wann-sich-die-einstellungen-ändern-lassen)), ausgenommen der Wechsel Einzelunternehmen ↔ e.K.: Ein Wechsel des Rechtsträgers braucht eine eigene Buchhaltung.
+**OHG, KG, GmbH & Co. KG und PartG** stehen in einer [eigenen Anleitung](personengesellschaft.md): Sie führen Einlagen und Entnahmen je Gesellschafter wie die GbR, OHG und KG immer mit Bilanz und [E-Bilanz](personengesellschaft.md#e-bilanz). Die **eingetragene Genossenschaft (eG)** bucht wie eine GmbH, mit Bilanz und Körperschaftsteuer; was anders ist, steht unter [Genossenschaft](genossenschaft.md).
+
+Die Rechtsform lässt sich nur vor der ersten Buchung festlegen ([Sperren](einrichtung-versteuerung.md#wann-sich-die-einstellungen-ändern-lassen)), ausgenommen der Wechsel Einzelunternehmen ↔ e.K. und der Wechsel [zwischen Personengesellschaften](personengesellschaft.md#rechtsform-einrichten): Ein Wechsel des Rechtsträgers braucht eine eigene Buchhaltung.
+
+### Was OpenBuch nicht anbietet
+
+- **Ltd.:** Seit dem Brexit schützt die Niederlassungsfreiheit eine britische Limited mit Geschäftsleitung in Deutschland nicht mehr. Ob sie hier als Einzelunternehmen, Personengesellschaft oder Körperschaft gilt, klärst du mit der Steuerberatung und wählst dann diese Form.
+- **Stille Gesellschaft:** Sie führt keine eigenen Bücher ([§ 230 HGB](https://www.gesetze-im-internet.de/hgb/__230.html)). Wähle die Rechtsform des Inhabers; die Einlage des stillen Gesellschafters buchst du als [Darlehen](bank-darlehen.md).
 
 ## Wirtschaftsjahr
 
-Eine GmbH oder UG kann ein Wirtschaftsjahr haben, das nicht am 1. Januar beginnt (§ 4a Abs. 1 Satz 2 Nr. 2 EStG, § 7 Abs. 4 KStG):
+Eine GmbH, UG, eG, OHG, KG oder GmbH & Co. KG kann ein Wirtschaftsjahr haben, das nicht am 1. Januar beginnt (§ 4a Abs. 1 Satz 2 Nr. 2 EStG, § 7 Abs. 4 KStG):
 
 - **Beginn:** Den ersten Monat wählst du in den Firmendaten unter **Beginn des Wirtschaftsjahres**, vor der ersten Buchung; danach ist er fest.
 - **Name:** Das Jahr heißt nach dem Kalenderjahr, in dem es endet: 01.10.2025 bis 30.09.2026 ist 2026, auf den Seiten „2025/26“.
@@ -72,6 +79,7 @@ Außerdem gilt für e.K.:
 
 ## GbR, GmbH und UG
 
+- **GmbH oder UG in Gründung:** Setz unter **Handelsregister und Geschäftsführung** den Haken **In Gründung, noch nicht eingetragen**. Bis zur Eintragung steht „i. Gr.“ auf Belegen und Briefen ([§ 11 GmbHG](https://www.gesetze-im-internet.de/gmbhg/__11.html)). Danach trägst du Registernummer und Tag ein und nimmst den Haken heraus.
 - **GbR:** Eine GbR mit EÜR ermittelt Gewinn und Umsatzsteuer auf Ebene der Gesellschaft. Gesellschafter, Gewinnanteile und was Haben für die GbR nicht abbildet, stehen unter [Jahreserklärung › Feststellung](jahreserklaerung.md#feststellung-für-die-gbr).
 - **GmbH und UG:** Eine Kapitalgesellschaft hat kein Privat: Was der Gesellschafter für sie auslegt oder von ihr bekommt, läuft über das Verrechnungskonto, und Privatanteile oder Pauschalen bucht Haben bei ihr nicht.
 

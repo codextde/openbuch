@@ -1,7 +1,7 @@
 import { tabTitel } from "../../../../lib/tab-titel.ts";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { isKapitalgesellschaft } from "@haben/core";
+import { isGmbhOderUg } from "@haben/core";
 import { beschaeftigungsartenFor, MitarbeiterForm } from "../../../../components/MitarbeiterForm.tsx";
 import { NEUER_MITARBEITER } from "../../../../components/mitarbeiter-pruefung.ts";
 import { NoticeBanner } from "../../../../components/NoticeBanner.tsx";
@@ -19,7 +19,7 @@ function NeuerMitarbeiterPage() {
   const navigate = useNavigate();
   const save = useServerFn(saveMitarbeiterFn);
   const { busy, notice, run } = useAction();
-  const arten = beschaeftigungsartenFor(isKapitalgesellschaft(Route.useRouteContext().rechtsform));
+  const arten = beschaeftigungsartenFor(isGmbhOderUg(Route.useRouteContext().rechtsform));
   return (
     <>
       <div className="page-head">

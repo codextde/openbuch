@@ -1,7 +1,14 @@
 import { einzelBilanzgewinn } from "./bilanzgewinn.ts";
 import { abgabeNichtErsetzt } from "./abgabe-stand.ts";
 import { kleinunternehmerAbzuege } from "./euer-ku.ts";
-import { isEinzelunternehmen, gewinnermittlungImJahr, kalenderjahrZeitraum, schuldetSelbst, ustErklaerungGeschuldet } from "@haben/core";
+import {
+  isPersonengesellschaft,
+  isEinzelunternehmen,
+  gewinnermittlungImJahr,
+  kalenderjahrZeitraum,
+  schuldetSelbst,
+  ustErklaerungGeschuldet,
+} from "@haben/core";
 import { euerTotals, euerUstUmgliedern, type ElsterClient, type ElsterResult, type EuerFigures } from "@haben/elster";
 import { and, desc, eq } from "drizzle-orm";
 import { offeneWege } from "../arbeitsweg/index.ts";
@@ -268,8 +275,10 @@ async function prepare(form: AnnualForm, year: number, options: AnnualSubmitOpti
 /** Firmendaten und Werte des Jahres (mit `betrieb`: die Anlage EÜR dieses Betriebs); Fehler aus den Prüfungen brechen ab */
 export async function checkAnnual(form: AnnualForm, year: number, today: string, betrieb: Betrieb | null = null): Promise<Checked> {
   const company = await loadCompany();
-  if (form !== "ust" && company.rechtsform === "gbr") {
-    throw new AnnualError("Für die GbR stehen die Anlage EÜR und der Gewinn je Gesellschafter unter Feststellung zur Übernahme nach Mein ELSTER bereit.");
+  if (form !== "ust" && isPersonengesellschaft(company.rechtsform)) {
+    throw new AnnualError(
+      "Für die Gesellschaft stehen die Anlage EÜR und der Gewinn je Gesellschafter unter Feststellung zur Übernahme nach Mein ELSTER bereit.",
+    );
   }
   // Eine Kapitalgesellschaft bilanziert und zahlt Körperschaftsteuer: keine Anlage EÜR
   if (form !== "ust" && gewinnermittlungImJahr(company, year) === "bilanz") {

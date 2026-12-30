@@ -1,7 +1,7 @@
 import { DIRECT_BOOKINGS } from "./direktbuchung.ts";
 import type { Cents } from "./money.ts";
 import { ACCOUNTS, side, type Kontenrahmen, type PostingLine } from "./posting.ts";
-import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
+import { isPersonengesellschaft, isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
 import { kalenderjahr, type WirtschaftsjahrEinstellung, wirtschaftsjahrZu } from "./wirtschaftsjahr.ts";
 
 /*
@@ -72,7 +72,7 @@ export function steuerGruppe(art: Steuerart, rechtsform: Rechtsform): SteuerGrup
 
 /** Steuerarten der Rechtsform: Einkommen- und Kirchensteuer hat nur der Inhaber, Körperschaftsteuer nur die GmbH oder UG */
 export function steuerartenFor(rechtsform: Rechtsform): Steuerart[] {
-  if (rechtsform === "gbr") return ["ust", "oss", "gewst"];
+  if (isPersonengesellschaft(rechtsform)) return ["ust", "oss", "gewst"];
   const kapg = isKapitalgesellschaft(rechtsform);
   return STEUERART_KEYS.filter((art) => (art === "kst" ? kapg : art === "est" || art === "kist" ? !kapg : true));
 }

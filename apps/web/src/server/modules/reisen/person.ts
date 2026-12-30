@@ -1,4 +1,4 @@
-import { type Cents, type Reisender, reisenderErlaubt, type SchonAbgerechnet } from "@haben/core";
+import { type Cents, isPersonengesellschaft, type Reisender, reisenderErlaubt, type SchonAbgerechnet } from "@haben/core";
 import { and, between, eq, isNotNull, isNull, ne, notExists, sql, type SQLWrapper } from "drizzle-orm";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
 import { reisen, reiseStornos } from "../../db/openbuch/reisen.ts";
@@ -30,7 +30,7 @@ export async function personLaden(
     if (!person) throw new ReisenError("Wähle, wer gereist ist.");
     return { name: `${person.vorname} ${person.nachname}`.trim(), employeeId: a.employeeId, gbrPartnerNumber: null };
   }
-  if (firma.rechtsform === "gbr") {
+  if (isPersonengesellschaft(firma.rechtsform)) {
     const partner = (await listGbrPartners(q)).find((p) => p.number === a.gbrPartnerNumber);
     if (!partner) throw new ReisenError("Wähle, welcher Gesellschafter gereist ist.");
     return { name: partner.name, employeeId: null, gbrPartnerNumber: partner.number };

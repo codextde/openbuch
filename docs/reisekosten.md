@@ -49,7 +49,7 @@ Unter **Ausgaben ohne Rechnung** stehen Parkuhr, Gepäckaufbewahrung oder Trinkg
 
 ### Frühstück auf deiner Hotelrechnung
 
-Gilt im Einzelunternehmen und in der GbR für deine eigenen Reisen. Dein Frühstück ist keine Ausgabe, denn dafür bekommst du die Verpflegungspauschale ([§ 4 Abs. 5 Satz 1 Nr. 5 EStG](https://www.gesetze-im-internet.de/estg/__4.html)). Die Vorsteuer darauf bleibt abziehbar.
+Gilt im Einzelunternehmen und in Personengesellschaften für deine eigenen Reisen. Dein Frühstück ist keine Ausgabe, denn dafür bekommst du die Verpflegungspauschale ([§ 4 Abs. 5 Satz 1 Nr. 5 EStG](https://www.gesetze-im-internet.de/estg/__4.html)). Die Vorsteuer darauf bleibt abziehbar.
 
 Steht am Beleg eine Position „Reisekosten: Übernachtung“, bietet OpenBuch **Frühstück herausrechnen** an:
 
@@ -65,8 +65,8 @@ Bei Mitarbeitern, auch beim Geschäftsführer einer GmbH, bleibt die Hotelrechnu
 | Gereist | OpenBuch bucht gegen |
 |---|---|
 | Du selbst (Einzelunternehmen) | Privateinlage |
-| Gesellschafter einer GbR | sein Kapitalkonto |
-| Gesellschafter oder Geschäftsführer einer GmbH oder UG | Verrechnungskonto des Gesellschafters |
+| Gesellschafter einer GbR, PartG, OHG oder KG | seine Einlage, beim Kommanditisten auf dessen eigenem Konto |
+| Gesellschafter oder Geschäftsführer einer GmbH oder UG, Mitglied oder Vorstand einer eG | Verrechnungskonto |
 | Mitarbeiter | Verbindlichkeit gegenüber der Person, bis sie ausgezahlt ist |
 
 Bei Mitarbeitern steht unter **Auszahlung**, was offen ist. **Überweisung vorbereiten** legt eine [Überweisung](ueberweisungen.md) an, **Bar auszahlen** bucht im Kassenbuch. Ist die Zahlung auf dem Konto, ordnest du sie im Bankabgleich mit **Direkt buchen › Reisekosten eines Mitarbeiters** der Reise zu; führst du auch Kautionen oder Darlehen, heißt der Eintrag **Kaution, Darlehen oder anderer Posten**. Kommt sie zurück, etwa wegen eines erloschenen Kontos, ordnest du die Rückgabe genauso zu; der Betrag ist dann wieder offen, und du überweist noch einmal. Die Erstattung ist in dieser Höhe steuerfrei und beitragsfrei (§ 3 Nr. 16 EStG, § 1 Abs. 1 Satz 1 Nr. 3 SvEV). In der EÜR zählt sie mit der Zahlung.

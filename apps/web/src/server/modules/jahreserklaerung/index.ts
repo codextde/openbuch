@@ -64,4 +64,35 @@ export { gbrGewerbesteuerAngabenSchema, gbrGewerbesteuerJahr, gbrGewstPflicht, m
 export { einzelGewerbesteuerAngabenSchema, einzelGewerbesteuerJahr, saveEinzelGewerbesteuerAngaben } from "./einzel-gewerbesteuer.ts";
 
 export { einzelBilanzgewinn } from "./bilanzgewinn.ts";
+export { gesellschafterSeite } from "./openbuch/seite.ts";
+export { gesamthandsgewinn } from "./openbuch/gewerbesteuer-grundlage.ts";
+export {
+  bilanzierendeGesellschaft,
+  jahrAbgeschlossen,
+  mitKapitalausweis,
+  vermerkeZusammen,
+  kapitalanteile,
+  kapitalkonten,
+  type Kapitalkonten,
+  type KapitalJeGesellschafter,
+} from "./openbuch/kapital.ts";
+export {
+  einlageBuchen,
+  einlageBuchenSchema,
+  KAPITALSTELLEN,
+  type Kapitalstelle,
+  kapitalUmbuchen,
+  kapitalUmbuchenSchema,
+  kapitalVerteilen,
+  kapitalVerteilenSchema,
+  offenesAnfangskapital,
+} from "./openbuch/kapital-buchen.ts";
+export { verteilung, type Verteilung, verteilungOhneBilanz, verteilungSchema, verteilungSpeichern } from "./openbuch/gewinnverteilung.ts";
+export { verteilungBuchen, verteilungZuruecknehmen } from "./openbuch/gewinnverteilung-buchen.ts";
+export { aufwandskonten, journalverguetungen, verguetungBuchen, verguetungBuchenSchema, verguetungHinweise } from "./openbuch/sonderverguetung.ts";
+export { gesellschafterSteuern, type GesellschafterSteuern } from "./openbuch/steuern.ts";
+export { steuerangabenSchema, steuerangabenSpeichern } from "./openbuch/steuerangaben.ts";
+export { sondervermoegenLoeschen, sondervermoegenSchema, sondervermoegenSpeichern } from "./openbuch/sonderbetriebsvermoegen.ts";
+export { arbeitnehmerSchema, arbeitnehmerSpeichern, groessenklasseStand, type GroessenklasseStand } from "./openbuch/groessenklasse.ts";
+export { feststellungUebergabe } from "./openbuch/uebergabe.ts";
 export { submitGbrGewst, gbrGewstVersandSchema } from "./gbr-gewst-versand.ts";

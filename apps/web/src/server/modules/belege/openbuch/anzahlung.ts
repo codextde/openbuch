@@ -23,7 +23,7 @@ const mitBilanz = (firma: Firma, belegdatum: string | null) => gewinnermittlungA
 
 /**
  * Kategorien zur Wahl am Beleg; die geleistete Anzahlung nur, wo sie auf die Rechnung wartet: in der EÜR ist sie gleich Ausgabe. Eigene
- * Verpflegung nur, wo der Inhaber reist: in GmbH und UG ist auch der Geschäftsführer Arbeitnehmer
+ * Verpflegung nur, wo der Inhaber reist: in GmbH, UG und eG ist auch der Geschäftsführer Arbeitnehmer
  */
 export const belegkategorien = ({ documentDate }: { documentDate: string | null }, firma: Firma): ExpenseCategory[] => [
   ...BELEGKATEGORIEN,

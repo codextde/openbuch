@@ -38,6 +38,11 @@ describe("Gewerbesteuer der GbR: Werteblatt", () => {
     ]);
   });
 
+  it("nennt das Ergebnis der Ergänzungsbilanzen, wenn es eines gibt", () => {
+    expect(zeilen({ ...steuer(0), ergaenzung: -2_000_000 })[1]).toEqual(["+ Ergebnis der Ergänzungsbilanzen (§ 7 Satz 1 GewStG)", formatEuro(-2_000_000)]);
+    expect(zeilen(steuer(0)).map(([label]) => label)).not.toContain("+ Ergebnis der Ergänzungsbilanzen (§ 7 Satz 1 GewStG)");
+  });
+
   it("ohne Sonderbetrieb keine Zeile dafür", () => {
     expect(zeilen(steuer(0)).map(([label]) => label)).not.toContain("+ Sonderergebnis der Gesellschafter (Sonderbetrieb)");
   });

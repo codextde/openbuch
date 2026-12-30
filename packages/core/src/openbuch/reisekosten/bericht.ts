@@ -3,8 +3,9 @@ import { formatQuantity } from "../../invoice.ts";
 import { fahrzeugLabel, type KilometergeldAnbieter, kilometergeldDE } from "../../kilometergeld.ts";
 import { type Cents, formatEuro } from "../../money.ts";
 import { REISETAG_LABEL } from "../../pauschalen.ts";
+import { isEinzelunternehmen, type Rechtsform } from "../../rechtsform.ts";
 import { REISEPOSTEN, REISEPOSTEN_KEYS, type Reiseabrechnung } from "./abrechnung.ts";
-import { type Reise, REISEKOSTEN_ARTEN, REISENDE } from "./reise.ts";
+import { type Reise, REISEKOSTEN_ARTEN, reisendeBezeichnung } from "./reise.ts";
 import { MAHLZEIT_LABEL, MAHLZEITEN } from "./saetze.ts";
 
 /* Die Reisekostenabrechnung als Blatt zum Ablegen und Unterschreiben (R 9.4 Abs. 1 Satz 5 LStR: Anlass, Art, Dauer und Weg der Reise) */
@@ -19,6 +20,7 @@ export interface Reisebeleg {
 
 export interface ReiseberichtAngaben {
   firma: string;
+  rechtsform: Rechtsform;
   nummer: string | null;
   storniert: boolean;
   name: string;
@@ -118,7 +120,7 @@ export function reiseBericht(a: ReiseberichtAngaben, anbieter: KilometergeldAnbi
     firma: a.firma,
     kopf: [
       ["Gereist", a.name],
-      ["Als", REISENDE[reise.reisender]],
+      ["Als", isEinzelunternehmen(a.rechtsform) && reise.reisender === "inhaber" ? "Inhaber" : reisendeBezeichnung(reise.reisender, a.rechtsform)],
       ["Ziel", a.ziel],
       ["Anlass", a.anlass],
       ["Beginn", `${tag(reise.beginn)}, ${reise.beginnZeit} Uhr`],

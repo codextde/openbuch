@@ -48,10 +48,12 @@ describe("Gewinnermittlung je Jahr (#418)", () => {
     expect(privatZulaessig(rechtsform)).toBe(true);
   });
 
-  it("behält die bisherige Gewinnermittlung für GmbH, UG und GbR", () => {
+  it("behält die bisherige Gewinnermittlung für GmbH, UG und GbR ohne Bilanzbeginn", () => {
     expect(gewinnermittlungImJahr({ rechtsform: "gmbh" }, 2026)).toBe("bilanz");
     expect(gewinnermittlungImJahr({ rechtsform: "ug" }, 2026)).toBe("bilanz");
     expect(gewinnermittlungImJahr({ rechtsform: "gbr" }, 2026)).toBe("euer");
-    expect(gewinnermittlungImJahr({ rechtsform: "gbr", bilanzAbJahr: 2026 }, 2026)).toBe("euer");
+    // Mit Bilanzbeginn auch die GbR (§ 4 Abs. 1 EStG)
+    expect(gewinnermittlungImJahr({ rechtsform: "gbr", bilanzAbJahr: 2026, bilanzEinstieg: "wechsel" }, 2025)).toBe("euer");
+    expect(gewinnermittlungImJahr({ rechtsform: "gbr", bilanzAbJahr: 2026, bilanzEinstieg: "wechsel" }, 2026)).toBe("bilanz");
   });
 });

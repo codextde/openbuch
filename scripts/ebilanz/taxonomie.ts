@@ -8,12 +8,14 @@
  *   bun scripts/ebilanz/taxonomie.ts <Ordner>/de-gaap-ci-2025-04-01 packages/elster/src/ebilanz/taxonomie-6-9.json
  *   bun scripts/ebilanz/taxonomie.ts <Ordner>/de-gaap-ci-2026-04-01 packages/elster/src/ebilanz/taxonomie-6-10.json
  * Für Einzelunternehmen: anderer Ausgabepfad taxonomie-eu-… und drittes Argument eu (legalFormEU einschließlich SGE).
+ * Für Personengesellschaften: taxonomie-pg-… und pg (legalFormPG einschließlich SGE und SGEP).
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const [dir, out, rechtsform = "kapg"] = process.argv.slice(2);
-if (rechtsform !== "kapg" && rechtsform !== "eu") throw new Error("Rechtsform muss kapg oder eu sein");
+if (rechtsform !== "kapg" && rechtsform !== "eu" && rechtsform !== "pg") throw new Error("Rechtsform muss kapg, eu oder pg sein");
+const RECHTSFORM = { kapg: "legalFormKSt", eu: "legalFormEU", pg: "legalFormPG" } as const;
 if (!dir || !out) throw new Error("Aufruf: bun scripts/ebilanz/taxonomie.ts <de-gaap-ci-Ordner> <Ausgabe.json>");
 const base = dir.replace(/\/+$/, "").split("/").at(-1)!;
 const read = (suffix: string) => readFileSync(join(dir, `${base}${suffix}`), "utf8");
@@ -29,7 +31,7 @@ for (const m of reference.matchAll(/<reference [^>]*id="reference_(de-gaap-ci_[^
   const field = (name: string) => new RegExp(`<hgbref:${name}>([^<]*)</hgbref:${name}>`).exec(body)?.[1] ?? "";
   fiscal.set(m[1]!.slice(PREFIX.length), {
     req: REQ[field("fiscalRequirement")] ?? "",
-    zulaessig: field(rechtsform === "eu" ? "legalFormEU" : "legalFormKSt") === "true",
+    zulaessig: field(RECHTSFORM[rechtsform]) === "true",
     forbidden: /steuerlich/.test(field("notPermittedFor")),
     ukv: field("typeOperatingResult") === "UKV",
   });
@@ -48,13 +50,18 @@ for (const m of schema.matchAll(/<xs:element\b([^>]*)>/g)) {
   });
 }
 
+const SONDERGEWINN = readdirSync(dir)
+  .map((name) => name.replace(base, ""))
+  .filter((name) => /^-calculation-determinationOfTaxableIncome.+\.xml$/.test(name));
+
 /** Summenbeziehungen (summation-item) aus der Rechenlogik von Bilanz und GuV */
 const parent = new Map<string, { parent: string; weight: number; order: number }>();
 for (const file of [
   "-calculation-balanceSheet.xml",
   "-calculation-incomeStatement.xml",
   "-calculation-transfersTaxAssets.xml",
-  ...(rechtsform === "eu" ? ["-calculation-determinationOfTaxableIncome.xml"] : []),
+  ...(rechtsform !== "kapg" ? ["-calculation-determinationOfTaxableIncome.xml"] : []),
+  ...(rechtsform === "pg" ? SONDERGEWINN : []),
 ]) {
   for (const m of read(file).matchAll(/<calculationArc\b([^>]*)\/?>/g)) {
     const a = m[1]!;
@@ -72,7 +79,8 @@ for (const [name, f] of fiscal) {
       name.startsWith("bs.") ||
       name.startsWith("is.netIncome") ||
       name.startsWith("BVV.") ||
-      (rechtsform === "eu" && (name === "fpl" || name.startsWith("fpl.")))
+      (rechtsform !== "kapg" && (name === "fpl" || name.startsWith("fpl."))) ||
+      (rechtsform === "pg" && (name === "fplgm" || name.startsWith("fplgm.")))
     ) ||
     !f.zulaessig ||
     f.forbidden ||

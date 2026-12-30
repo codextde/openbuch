@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Rechtsform } from "../../rechtsform.ts";
 import { reiseAbrechnen } from "./abrechnung.ts";
 import { auslagenSumme, reiseBericht } from "./bericht.ts";
 import type { Reise } from "./reise.ts";
@@ -23,7 +24,16 @@ const belege = [
 describe("Reisekostenabrechnung zum Ablegen", () => {
   const bericht = (angaben = {}) =>
     reiseBericht({
-      ...{ firma: "Muster GmbH", nummer: "RK-2026-0001", storniert: false, name: "Alex Beispiel", ziel: "Berlin", anlass: "Messe", notiz: "" },
+      ...{
+        firma: "Muster GmbH",
+        rechtsform: "gmbh",
+        nummer: "RK-2026-0001",
+        storniert: false,
+        name: "Alex Beispiel",
+        ziel: "Berlin",
+        anlass: "Messe",
+        notiz: "",
+      },
       ...{ reise, abrechnung: reiseAbrechnen(reise), belege, ...angaben },
     });
 
@@ -40,6 +50,14 @@ describe("Reisekostenabrechnung zum Ablegen", () => {
   it("zeigt Entwurf und Storno", () => {
     expect(bericht({ nummer: null }).titel).toContain("Entwurf");
     expect(bericht({ storniert: true }).hinweise[0]).toContain("storniert");
+  });
+
+  it("nennt, als wer jemand gereist ist, so wie es zur Rechtsform passt", () => {
+    const als = (reisender: Reise["reisender"], rechtsform: Rechtsform) => Object.fromEntries(bericht({ rechtsform, reise: { ...reise, reisender } }).kopf).Als;
+    expect([als("inhaber", "ek"), als("inhaber", "kg"), als("gesellschafter", "eg"), als("mitarbeiter", "kg")]).toEqual([
+      ...["Inhaber", "Gesellschafter", "Mitglied oder Vorstand", "Mitarbeiter"],
+    ]);
+    expect(als("gesellschafter", "ug")).toBe("Gesellschafter oder Geschäftsführer");
   });
 
   it("rechnet nur zusammen, was ausgelegt ist", () => expect(auslagenSumme(belege)).toBe(214_00));

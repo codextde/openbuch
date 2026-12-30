@@ -1,4 +1,4 @@
-import { filingPeriodsOfYear, isKapitalgesellschaft, isZmJahr, monthsOfPeriod, type VatPeriod, ZM_JAHR } from "@haben/core";
+import { isPersonengesellschaft, filingPeriodsOfYear, isKapitalgesellschaft, isZmJahr, monthsOfPeriod, type VatPeriod, ZM_JAHR } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { documentInputVat, kleinunternehmerInYear } from "../buchhaltung/index.ts";
@@ -35,7 +35,7 @@ export async function privateUseOverview(vehicle: Pick<Vehicle, "id" | "assignme
     loadFrequencies(),
     kleinunternehmerInYear(year),
     tripLogMethodProblem(db, vehicle, [year]),
-    rechtsform === "gbr" ? listGbrPartners() : null,
+    isPersonengesellschaft(rechtsform) ? listGbrPartners() : null,
   ]);
   const kmIn = (period: VatPeriod) => log(daysOfPeriod(period)).summary;
   const booked = postings.filter((p) => !p.reversedOn);

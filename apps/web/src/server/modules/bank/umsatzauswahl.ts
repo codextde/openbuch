@@ -1,4 +1,5 @@
 import {
+  isPersonengesellschaft,
   AUFLADUNG,
   aufKontoAngeboten,
   directBookingLabel,
@@ -90,7 +91,7 @@ export function bestaetigungFuer(
   konto: Pick<Konto, "purpose" | "provider">,
   sphaeren?: SphaerenVorgabe,
 ): Bestaetigung | null {
-  if (rechtsform === "gbr" && konto.purpose === "privat") return null;
+  if (isPersonengesellschaft(rechtsform) && konto.purpose === "privat") return null;
   const transactionId = row.id;
   const amount = row.open;
   if (match) {
@@ -148,7 +149,7 @@ export function bestaetigungFuer(
     };
   }
   const kind = EINFACHE_ARTEN.find((k) => k === art.kind);
-  if (!kind || (kind === "privat" && rechtsform === "gbr")) return null;
+  if (!kind || (kind === "privat" && isPersonengesellschaft(rechtsform))) return null;
   if (art.stammeinlage) return { input: { kind, transactionId, amount }, text: EINLAGE_TEXT, stammeinlage: true };
   return {
     input: { kind, transactionId, amount, ownAccountId: art.ownAccount?.id, ...kost1Id },

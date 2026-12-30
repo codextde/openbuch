@@ -45,6 +45,8 @@ describe("Arten je Rechtsform", () => {
   it("mit Bilanz kommt die Anzahlung dazu, bei der GmbH alles", () => {
     expect(postenArtenFuer("einzelunternehmen", true)).toContain("anzahlung");
     expect(postenArtenFuer("gmbh", true)).toEqual(FREIE_ARTEN);
+    // KG und eG: Einlagen und Kapital stehen je Gesellschafter oder Mitglied auf eigenen Konten, die Konten der GmbH gelten dort nicht
+    expect([postenArtenFuer("kg", true), postenArtenFuer("eg", true)]).toEqual([postenArtenFuer("ek", true), postenArtenFuer("ek", true)]);
   });
   it("Zinsen schreibt nur zu, wer bilanziert", () => {
     expect(vorgaengeFuer("darlehenGegeben", false)).toEqual([]);

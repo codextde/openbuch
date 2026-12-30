@@ -174,5 +174,6 @@ describe("Prüfung", () => {
       [false, true],
       [true, true],
     ]);
+    expect((["partg", "ohg", "kg", "gmbh_co_kg", "eg"] as const).map((r) => reisenderErlaubt("inhaber", r))).toEqual([true, true, true, true, false]);
   });
 });

@@ -9,7 +9,7 @@ description: >-
 
 Fährst du mit einem Auto des Betriebs von zu Hause in deinen Laden oder dein Büro, stecken die Kosten dieser Wege schon in den Kfz-Kosten. Abziehbar ist davon nur die Entfernungspauschale ([§ 4 Abs. 5 Satz 1 Nr. 6 EStG](https://www.gesetze-im-internet.de/estg/__4.html)). OpenBuch rechnet beides aus Strecke und Tagen und bucht den Unterschied.
 
-Das gilt im Einzelunternehmen und in der GbR. Wege mit dem eigenen Auto trägst du unter [Pauschalen](pauschalen-wege.md) ein. Für GmbH, UG und Mitarbeiter gibt es den [Rechner für den Dienstwagen](#dienstwagen-für-mitarbeiter-und-geschäftsführer).
+Das gilt im Einzelunternehmen und in Personengesellschaften (GbR, PartG, OHG, KG). Wege mit dem eigenen Auto trägst du unter [Pauschalen](pauschalen-wege.md) ein. Für GmbH, UG, eG und Mitarbeiter gibt es den [Rechner für den Dienstwagen](#dienstwagen-für-mitarbeiter-und-geschäftsführer).
 
 ## So gehst du vor
 
@@ -66,7 +66,7 @@ Bei der Kostendeckelung kommt `8924 an 1800` dazu (SKR04 `4639 an 2100`). Die [K
 
 ## Dienstwagen für Mitarbeiter und Geschäftsführer
 
-Darf jemand den Wagen privat oder für den Weg zur Arbeit nutzen, ist das Arbeitslohn ([§ 8 Abs. 2 Satz 2 bis 5 EStG](https://www.gesetze-im-internet.de/estg/__8.html)). In GmbH und UG gilt das auch für den angestellten Geschäftsführer.
+Darf jemand den Wagen privat oder für den Weg zur Arbeit nutzen, ist das Arbeitslohn ([§ 8 Abs. 2 Satz 2 bis 5 EStG](https://www.gesetze-im-internet.de/estg/__8.html)). In GmbH, UG und eG gilt das auch für angestellte Geschäftsführer und Vorstände.
 
 **Dienstwagen berechnen** rechnet den Betrag für einen Monat aus:
 
@@ -82,4 +82,4 @@ Den Betrag trägst du in der [Lohnabrechnung](lohn-bezuege.md) als steuerpflicht
 - **Behinderung:** Wer nach § 9 Abs. 2 EStG die tatsächlichen Kosten der Wege abziehen darf, bucht sie nicht hier.
 - **Mehrere Betriebsstätten** an einem Tag: Trag den Tag einmal mit der maßgeblichen Strecke ein.
 - **Dienstwagen:** Der Rechner kennt keinen Batterieabschlag, keine Fahrtenbuchmethode und keine Pauschalsteuer von 15 % auf die Wege (§ 40 Abs. 2 Satz 2 EStG).
-- **GbR:** Der Gewinnanteil folgt dem Schlüssel aller. Trifft der nicht abziehbare Teil nur einen Gesellschafter, klärst du das mit der Steuerberatung.
+- **Personengesellschaft:** Der Gewinnanteil folgt dem Schlüssel aller. Trifft der nicht abziehbare Teil nur einen Gesellschafter, klärst du das mit der Steuerberatung.

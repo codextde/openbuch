@@ -1,5 +1,5 @@
 import { notFound } from "@tanstack/react-router";
-import { betriebeAktiv, firmaBeimBezug, kategorieMitKonto, kursUeberfaellig, PRIVATENTNAHME, privatZulaessig } from "@haben/core";
+import { betriebeAktiv, firmaBeimBezug, isPersonengesellschaft, kategorieMitKonto, kursUeberfaellig, PRIVATENTNAHME, privatZulaessig } from "@haben/core";
 import {
   anzahlungenAmBeleg,
   belegkategorien,
@@ -195,7 +195,7 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       privateShares: company.privateShares,
       rechtsform: company.rechtsform,
       // GbR: Gesellschafter zur Wahl beim Buchen eines privat bezahlten Belegs oder Privatanteils (#2540)
-      gbrPartners: company.rechtsform === "gbr" && !result.document.lockedAt ? await listGbrPartners() : null,
+      gbrPartners: isPersonengesellschaft(company.rechtsform) && !result.document.lockedAt ? await listGbrPartners() : null,
       kleinunternehmer: company.kleinunternehmer,
       // Den Vorsteuerabzug entscheidet der Stand am Tag der Leistung, im Formular nach den eingegebenen Daten (firmaBeimBezug)
       kleinunternehmerStand: stand,

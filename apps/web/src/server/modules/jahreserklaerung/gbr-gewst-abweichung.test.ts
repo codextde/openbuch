@@ -44,6 +44,10 @@ describe("Werteblatt gegen den Stand bei der Abgabe", () => {
     expect(gewstWeichtAb(abgegeben, { ...abgegeben, gruppen: [{ art: "unbeweglich", brutto: 100_002, betrag: 50_001 }] })).toBe(true);
   });
 
+  it("bemerkt eine Ergänzungsbilanz, die erst nach der Abgabe eingetragen ist", () => {
+    expect(gewstWeichtAb(abgegeben, { ...abgegeben, ergaenzung: -100_000 })).toBe(true);
+  });
+
   it("weicht ohne heutiges Werteblatt ab, ohne Abgabe nie", () => {
     expect(gewstWeichtAb(abgegeben, null)).toBe(true);
     expect(gewstWeichtAb(null, abgegeben)).toBe(false);

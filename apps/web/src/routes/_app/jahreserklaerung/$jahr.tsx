@@ -93,7 +93,7 @@ function AnnualPage() {
           <EinzelGewerbesteuer key={data.year} year={data.year} gewinnermittlung={data.est.gewinnermittlung} daten={data.einzelGewerbesteuer} />
         )}
         {data.est && <EstSection year={data.year} est={data.est} gewst={data.einzelGewerbesteuer} laufend={data.laufend} />}
-        {data.gbr && <GbrSection report={data.gbr} vermerkt={data.euer.submitted !== null} />}
+        {data.gbr && <GbrSection report={data.gbr} vermerkt={data.euer.submitted !== null} bilanz={data.gewinnermittlung === "bilanz"} />}
         {data.gbrGewerbesteuer && <GbrGewerbesteuer key={data.year} data={data} daten={data.gbrGewerbesteuer} />}
         {data.gbrKapital && <GbrKapitalSection kapital={data.gbrKapital} />}
         {data.gbr && data.gbrZuordnung && <GbrZuordnungSection report={data.gbr} buchungen={data.gbrZuordnung} vermerkt={data.euer.submitted !== null} />}

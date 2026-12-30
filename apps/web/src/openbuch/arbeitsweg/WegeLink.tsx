@@ -2,7 +2,7 @@ import { isKapitalgesellschaft, type Rechtsform } from "@haben/core";
 import { land } from "../../lib/land.ts";
 import { RechtLink } from "../rechte/use-recht.tsx";
 
-/** Verweis neben einem Auto des Betriebs: für Inhaber die Wege zur Betriebsstätte, in GmbH und UG der Rechner für den Dienstwagen */
+/** Verweis neben einem Auto des Betriebs: für Inhaber die Wege zur Betriebsstätte, in GmbH, UG und eG der Rechner für den Dienstwagen */
 export function WegeLink({ jahr, rechtsform }: { jahr?: number; rechtsform: Rechtsform }) {
   if (!land.entfernungspauschale) return null;
   return (

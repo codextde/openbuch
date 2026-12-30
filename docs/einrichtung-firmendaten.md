@@ -65,7 +65,7 @@ Passt eine Nummer wie auf dem Bescheid nur zu einem Finanzamt in einem anderen a
 
 ## Rechtsform und Register
 
-- **Rechtsform:** Einzelunternehmen, e.K., GbR (mit EÜR), GmbH oder UG (haftungsbeschränkt), siehe [Rechtsform](einrichtung-rechtsform.md#rechtsform-einzelunternehmen-ek-gbr-gmbh-oder-ug).
+- **Rechtsform:** Einzelunternehmen, e.K., GbR, PartG, OHG, KG, GmbH & Co. KG, GmbH, UG (haftungsbeschränkt) oder eG, siehe [Rechtsform](einrichtung-rechtsform.md).
 - **Sitz bzw. Handelsniederlassung, Registergericht, Registernummer:** Bei e.K. siehe [eingetragene Kaufleute](einrichtung-rechtsform.md#eingetragene-kaufleute-ek). Bei GmbH und UG im Abschnitt **Handelsregister und Geschäftsführung**: wie im Registerauszug, etwa „Amtsgericht Bremen“ und „HRB 12345 HB“.
 
     Sie gehören in den Jahresabschluss (§ 264 Abs. 1a HGB), stehen auf der [Bilanz zur Hinterlegung](gmbh-abschluss-hinterlegung.md#hinterlegung-beim-unternehmensregister-gmbh-und-ug) und auf jedem Geschäftsbrief (siehe [Pflichtangaben einer GmbH oder UG](rechnungen-festschreiben.md#pflichtangaben-einer-gmbh-oder-ug)). Sitz laut Gesellschaftsvertrag; leer = Ort der Anschrift.

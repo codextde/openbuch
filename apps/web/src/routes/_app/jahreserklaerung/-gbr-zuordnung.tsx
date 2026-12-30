@@ -14,9 +14,13 @@ import { useIstInhaber } from "../../../openbuch/rechte/use-recht.tsx";
 type Buchung = NonNullable<Data["gbrZuordnung"]>[number];
 type Partner = { number: number; name: string };
 
-/** Betrag einer Buchung als Einlage und/oder Entnahme, etwa „Entnahme 119,00 €“ */
-export function bewegungText(b: Pick<Buchung, "einlagen" | "entnahmen">): string {
-  const teile = [b.einlagen !== 0 && `Einlage ${formatEuro(b.einlagen)}`, b.entnahmen !== 0 && `Entnahme ${formatEuro(b.entnahmen)}`];
+/** Betrag einer Buchung als Einlage und/oder Entnahme, etwa „Entnahme 119,00 €“, oder als Vergütung */
+export function bewegungText(b: Pick<Buchung, "einlagen" | "entnahmen" | "verguetungen">): string {
+  const teile = [
+    b.einlagen !== 0 && `Einlage ${formatEuro(b.einlagen)}`,
+    b.entnahmen !== 0 && `Entnahme ${formatEuro(b.entnahmen)}`,
+    Boolean(b.verguetungen) && `Vergütung ${formatEuro(b.verguetungen ?? 0)}`,
+  ];
   return teile.filter(Boolean).join(", ");
 }
 
@@ -61,7 +65,7 @@ export function GbrZuordnungSection({
   return (
     <section className="card jump-target" id="zuordnung" aria-labelledby="zuordnung-heading">
       <h2 id="zuordnung-heading" style={{ margin: 0 }}>
-        Einlagen und Entnahmen zuordnen {year}
+        {buchungen.some((b) => b.verguetungen) ? "Einlagen, Entnahmen und Vergütungen" : "Einlagen und Entnahmen"} zuordnen {year}
       </h2>
       <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
         Diese Buchungen tragen keinen Gesellschafter, etwa aus einem Import oder von automatisch gebuchten Dauerbelegen. Die Buchung bleibt unverändert; Haben

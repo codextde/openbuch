@@ -1,4 +1,4 @@
-import { arbeitsweg, arbeitswegBuchung, type ArbeitswegMethode, ACCOUNTS, isEinzelunternehmen, kalenderjahrZeitraum } from "@haben/core";
+import { arbeitsweg, arbeitswegBuchung, type ArbeitswegMethode, ACCOUNTS, isKapitalgesellschaft, kalenderjahrZeitraum } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
@@ -33,8 +33,7 @@ export async function wegeBuchen(actor: string, eingabe: WegeBuchung, heute: str
   return withActor(actor, async (tx) => {
     await sperreWege(tx);
     const books = await openBooks(tx);
-    if (!isEinzelunternehmen(books.rechtsform) && books.rechtsform !== "gbr")
-      throw new ArbeitswegError("In GmbH und UG sind die Wege Arbeitslohn und gehören in die Lohnabrechnung.");
+    if (isKapitalgesellschaft(books.rechtsform)) throw new ArbeitswegError("In GmbH, UG und eG sind die Wege Arbeitslohn und gehören in die Lohnabrechnung.");
     const fahrzeug = await fahrzeugImJahr(tx, wahl, jahr);
     if (fahrzeug.offen) throw new ArbeitswegError(`Buche zuerst AfA und Privatnutzung ${jahr} von „${fahrzeug.name}“ unter Anlagen.`);
     const monate = await monateDesFahrzeugs(tx, wahl, jahr);
