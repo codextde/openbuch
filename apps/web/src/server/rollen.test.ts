@@ -449,11 +449,12 @@ describe("Wo Server-Code steht", () => {
     expect(elsewhere).toEqual([]);
   });
 
-  // Ausnahmen, öffentlich, ohne Sitzung und ohne Daten: OAuth-Metadaten (RFC 8414, RFC 9728) müssen unter /.well-known liegen, die Hilfe unter /hilfe
-  it("HTTP-Handler stehen nur in den geprüften Routen, unter .well-known oder in der Hilfe", () => {
-    const ausgenommen = (id: string) => id.startsWith("routes/[.]well-known/") || id === "routes/hilfe.$.ts";
+  // Ausnahmen, öffentlich, ohne Sitzung und ohne Daten: OAuth-Metadaten (RFC 8414, RFC 9728) müssen unter /.well-known liegen, die
+  // Hilfe ist in jeder Installation dieselbe
+  const OEFFENTLICH = /^routes\/(?:\[\.\]well-known\/|hilfe\.\$\.ts$)/;
+  it("HTTP-Handler stehen nur in den geprüften Routen, unter .well-known oder bei der Hilfe", () => {
     const geprueft = new Set(apiRoutes().map(({ id }) => relative(src, join(routesApi, id)).replaceAll("\\", "/")));
-    const elsewhere = files.filter((f) => /\bhandlers\s*:/.test(f.code) && !geprueft.has(f.id) && !ausgenommen(f.id)).map((f) => f.id);
+    const elsewhere = files.filter((f) => /\bhandlers\s*:/.test(f.code) && !geprueft.has(f.id) && !OEFFENTLICH.test(f.id)).map((f) => f.id);
     expect(elsewhere).toEqual([]);
   });
 
