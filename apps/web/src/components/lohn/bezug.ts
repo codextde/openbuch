@@ -87,9 +87,21 @@ export function bezugLesen(t: BezugTexte, art: Lohnart | undefined, fragtVorarbe
   return { werte, fehler };
 }
 
+export interface Stundensaetze {
+  stundensatz: Cents | null;
+  /** Grundlohn je Stunde, aus dem die Zuschläge nach § 3b EStG gerechnet werden */
+  grundlohnsatz: Cents | null;
+}
+
+/** Satz je Stunde, wenn keiner eingetragen ist */
+export function satzVorgabe(art: Lohnart | undefined, s: Stundensaetze): Cents | null {
+  const basis = art?.zuschlag ? s.grundlohnsatz : s.stundensatz;
+  return basis === null || !art?.stunden ? null : Math.round((basis * art.stunden.prozent) / 100);
+}
+
 /** „10,5 Stunden × 20,00 €“, „150,00 €, jeden Monat bis Dezember 2027“ */
-export function bezugText(b: Bezug, art: Lohnart | undefined, stundensatz: Cents | null): string {
-  const satz = b.satz ?? (stundensatz === null || !art?.stunden ? null : Math.round((stundensatz * art.stunden.prozent) / 100));
+export function bezugText(b: Bezug, art: Lohnart | undefined, saetze: Stundensaetze): string {
+  const satz = b.satz ?? satzVorgabe(art, saetze);
   const wert = b.menge ? `${stundenText(b.menge)} Stunden${satz === null ? "" : ` × ${formatEuro(satz)}`}` : formatEuro(b.betrag ?? 0);
   if (b.intervall === "einmal") return wert;
   const label = LOHN_INTERVALLE[b.intervall].label;

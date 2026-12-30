@@ -98,6 +98,8 @@ export interface Ueberschreitung {
 export interface Minijob extends Gemeinsam {
   personengruppe: "minijob";
   ueberschreitung?: Ueberschreitung;
+  /** Voraussichtliches Entgelt im Kalenderjahr und die Monate mit Lohn; ohne Angabe gilt die Grenze für jeden Monat */
+  jahr?: { prognose: Cents; monate: number };
   /** Gesetzlich krankenversichert (auch familienversichert): Pauschalbeitrag zur KV */
   gesetzlichKrankenversichert: boolean;
   /** Von der Rentenversicherungspflicht befreit (§ 6 Abs. 1b SGB VI): kein Anteil des Beschäftigten */
@@ -134,7 +136,17 @@ export interface SvBeitraege {
    * Was davon auf eine Einmalzahlung entfällt: der beitragspflichtige Teil und die Anteile des Beschäftigten, die die
    * Entgeltbescheinigung getrennt nennt (§ 1 Abs. 2 Nr. 3 EntgBV)
    */
-  einmalig?: { kvPv: Cents; rvAv: Cents; kv: Cents; pv: Cents; rv: Cents; av: Cents /** Jahr, dem sie nach der Märzklausel zufällt */; vorjahr?: number };
+  einmalig?: {
+    kvPv: Cents;
+    rvAv: Cents;
+    kv: Cents;
+    pv: Cents;
+    rv: Cents;
+    av: Cents;
+    /** Jahr, dem sie nach der Märzklausel zufällt, und die Beiträge daraus: Sie gehören zur Kasse vom Dezember */
+    vorjahr?: number;
+    anteile?: Record<Zweig, Anteile> & { insolvenzgeld: Cents };
+  };
   /** KV zum allgemeinen Satz; im Minijob die Pauschale */
   kv: Anteile;
   /**

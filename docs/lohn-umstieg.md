@@ -55,7 +55,7 @@ Für die Monate, die das bisherige Programm im selben Jahr abgerechnet hat, trä
 | Genommener Urlaub und Resturlaub | Zum Nachschlagen; OpenBuch rechnet damit noch nicht |
 
 - Für Einmalzahlungen braucht OpenBuch die Tage und das Entgelt der Sozialversicherung. Fehlen sie, bricht die Abrechnung mit einem Hinweis ab, statt falsch zu rechnen.
-- Zahlst du nach einem Wechsel zum Januar bis März etwas Einmaliges, trag die Werte zur Sozialversicherung des Vorjahres ein (Märzklausel, § 23a Abs. 4 SGB IV).
+- Zahlst du nach einem Wechsel zum Januar bis März etwas Einmaliges, trag die Werte zur Sozialversicherung des Vorjahres ein (Märzklausel, § 23a Abs. 4 SGB IV). Tage, Entgelt und Zusatzbeitrag vom Dezember sind dann Pflicht.
 - Für die eingetragenen Monate steht automatisch der Vermerk [Extern abgerechnet](lohn-mitarbeiter.md#kein-lohn-in-haben) an der Person. Monate mit einer Abrechnung in OpenBuch kann ein Vortrag nicht enthalten.
 - Steuermerkmale der vorgetragenen Monate kennt OpenBuch nicht und nimmt die der ersten eigenen Abrechnung. Haben sie sich davor geändert, prüf die Bescheinigung vor dem Übermitteln.
 

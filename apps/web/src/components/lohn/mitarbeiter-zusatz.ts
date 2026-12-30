@@ -192,7 +192,7 @@ export function einordnung(w: Pick<MitarbeiterWerte, "art" | "monatsgehalt" | "s
     return {
       ton: "info",
       uebergangsbereich: true,
-      text: `${betrag} liegen im Übergangsbereich bis ${formatEuro(oben)} (Midijob): Der Anteil der Beschäftigten ist kleiner.`,
+      text: `${betrag} liegen im Übergangsbereich bis ${formatEuro(oben)} (Midijob): Der Anteil der Beschäftigten ist kleiner. Wiederkehrende Bezüge zählen dazu.`,
     };
   return null;
 }

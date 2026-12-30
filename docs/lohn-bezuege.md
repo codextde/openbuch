@@ -19,14 +19,18 @@ Was neben dem Gehalt gezahlt oder abgezogen wird, trägst du unter **Personal �
 
 | Gruppe | Lohnarten |
 | --- | --- |
-| Laufende Bezüge | Stundenlohn, Überstunden, Überstundenzuschlag, Zulage, Provision, Minusstunden |
+| Laufende Bezüge | Stundenlohn, Überstunden, Überstundenzuschlag, Zuschläge für Nacht, Sonntag und Feiertag, Zulage, Provision, Minusstunden |
 | [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) | Weihnachtsgeld, Urlaubsgeld, Prämie, Tantieme, Jubiläumszuwendung, Urlaubsabgeltung, Nachzahlung nach dem Austritt, Abfindung |
 | Sachbezüge | Sachbezug bis 50 € im Monat (§ 8 Abs. 2 Satz 11 EStG), Geschenk bis 60 € zu einem persönlichen Anlass (R 19.6 LStR), steuerpflichtiger Sachbezug, Betriebsveranstaltung, Erholungsbeihilfe, Sachgeschenk nach § 37b EStG |
 | Nur in der Auszahlung | Auslagenersatz, Vorschuss, Abschlag, private Rückzahlung, sonstiger Abzug vom Netto |
 
 Über einer Freigrenze (50 € und 60 €) ist der ganze Betrag steuer- und beitragspflichtig; OpenBuch rechnet dann so und sagt es an der Abrechnung. Dafür zählen alle Sachbezüge des Monats zusammen. Ob 110 € für eine Betriebsveranstaltung schon zweimal im Jahr genutzt sind und ob eine Erholungsbeihilfe im Jahr unter ihrer Grenze bleibt, prüfst du selbst.
 
-**Pauschale Steuern** (25 % und 30 %) trägt der Betrieb. Sie stehen auf der Abrechnung getrennt und gehören in die Kennzahlen 41 und 44 der [Lohnsteuer-Anmeldung](lohn-steueranmeldung.md).
+**Pauschale Steuern** (25 % und 30 %) trägt der Betrieb, die 25 % auch neben einem Minijob. Sie stehen auf der Abrechnung getrennt und gehören in die Kennzahlen 41 und 44 der [Lohnsteuer-Anmeldung](lohn-steueranmeldung.md).
+
+**Zuschläge für Nacht, Sonntag und Feiertag** (§ 3b EStG) trägst du mit den geleisteten Stunden ein, bei einem anderen Satz als dem steuerfreien Höchstsatz mit deinem Satz. OpenBuch teilt den Betrag auf: steuerfrei bis zum Höchstsatz aus höchstens 50 € Grundlohn je Stunde, beitragsfrei aus höchstens 25 €; der Rest ist steuer- oder beitragspflichtig. Beispiel: 40 € Grundlohn, 25 %, 20 Stunden sind 200 €, davon 125 € ganz frei und 75 € nur steuerfrei. Beim Gehalt ist der Grundlohn das Gehalt durch das 4,35fache der Wochenstunden (R 3b LStR), ohne Zulagen. In der Unfallversicherung zählt auch der freie Teil.
+
+**Wiederkehrende Bezüge** zählen zum regelmäßigen Entgelt, monatlich oder mit ihrem Anteil am Jahr. Danach richten sich Minijob, Übergangsbereich und Jahresarbeitsentgeltgrenze. Steht dieselbe Zahlung auch bei den vertraglichen Sonderzahlungen in den Stammdaten, zählt sie einmal.
 
 **Eigene Lohnart:** Reicht keine feste, legst du mit Namen und Behandlung eine eigene an, bei steuer- und beitragsfreien mit der Vorschrift. Ist sie benutzt, bleibt ihre Behandlung; Name und Archiv gehen weiter.
 

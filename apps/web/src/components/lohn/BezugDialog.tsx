@@ -11,16 +11,14 @@ import { FormDialog } from "../FormDialog.tsx";
 import { MonthPicker } from "../MonthPicker.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { Select } from "../Select.tsx";
-import { type Bezug, bezugLesen, bezugTexte, type Lohnart } from "./bezug.ts";
+import { type Bezug, bezugLesen, bezugTexte, type Lohnart, satzVorgabe, type Stundensaetze } from "./bezug.ts";
 
-export interface BezugPerson {
+export interface BezugPerson extends Stundensaetze {
   id: string;
   name: string;
   art: "ggf" | "minijob" | "beschaeftigt";
   eintritt: string;
   stundenlohn: Cents | null;
-  /** Satz je Stunde ohne eigene Angabe */
-  stundensatz: Cents | null;
 }
 
 const gruppen = (arten: readonly Lohnart[], person: BezugPerson, gewaehlt: string) =>
@@ -64,7 +62,7 @@ export function BezugDialog({
   const { werte, fehler } = bezugLesen(t, art, fragtVorarbeitgeber);
   const pruefung = useSubmitCheck(fehler);
   const error = pruefung.error;
-  const satz = person.stundensatz === null || !art?.stunden ? null : Math.round((person.stundensatz * art.stunden.prozent) / 100);
+  const satz = satzVorgabe(art, person);
 
   const fertig = async () => {
     await router.invalidate({ sync: true });

@@ -1,4 +1,4 @@
-import { type Bestandteil, type Jahresstand, kalenderjahr, monatsname, type Vorjahresstand } from "@haben/core";
+import { abrechnungszeitraum, type Bestandteil, type Jahresstand, kalenderjahr, monatsname, type Vorjahresstand } from "@haben/core";
 import { and, asc, eq, gte, isNotNull, isNull, lt } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import { lohnVortraege } from "../../db/openbuch/lohnbezuege.ts";
@@ -61,19 +61,37 @@ function beitragspflichtig(abrechnungen: readonly Abrechnung[]) {
   return { imJahr: { kv: alles.kv - insVorjahr.kv, pv: alles.pv - insVorjahr.pv, rvAv: alles.rvAv - insVorjahr.rvAv }, insVorjahr };
 }
 
-/** Monate, die weder abgerechnet noch vorgetragen sind und nicht ruhen */
-function fehlendeMonate(e: Employee, year: number, bis: number, abrechnungen: readonly Abrechnung[], vortrag: Vortrag | undefined, vermerk: Vermerk) {
+/** Monate der Beschäftigung, die weder abgerechnet noch vorgetragen sind, getrennt nach solchen, die ruhen */
+function ohneAbrechnung(e: Employee, year: number, bis: number, abrechnungen: readonly Abrechnung[], vortrag: Vortrag | undefined, vermerk: Vermerk) {
   const erster = kalenderjahr(e.eintritt) === year ? Number(e.eintritt.slice(5, 7)) : 1;
   const letzter = e.austritt !== null && kalenderjahr(e.austritt) === year ? Math.min(bis, Number(e.austritt.slice(5, 7))) : bis;
-  const monate = Array.from({ length: Math.max(letzter - erster + 1, 0) }, (_, i) => erster + i);
-  return monate.filter((m) => m > (vortrag?.bisMonat ?? 0) && !abrechnungen.some((a) => a.month === m) && vermerk(year, m)?.grund !== "ruhend");
+  const monate = Array.from({ length: Math.max(letzter - erster + 1, 0) }, (_, i) => erster + i).filter(
+    (m) => m > (vortrag?.bisMonat ?? 0) && !abrechnungen.some((a) => a.month === m),
+  );
+  const ruht = (m: number) => vermerk(year, m)?.grund === "ruhend";
+  return { fehlend: monate.filter((m) => !ruht(m)), ruhend: monate.filter(ruht) };
 }
 
 type Vermerk = (jahr: number, monat: number) => LohnVermerk | null;
 
+/**
+ * Sozialversicherungstage der ruhenden Monate: Unbezahlt frei zählt bis zu einem Monat (§ 7 Abs. 3 SGB IV), Krankengeld,
+ * Elternzeit und Dienst nicht. `ohneAnlass` sind Monate, für die kein Anlass den Grund nennt.
+ */
+function ruhendeTage(e: Employee, year: number, monate: readonly number[]): { svTage: number; ohneAnlass: number[] } {
+  const zeiten = monate.map((m) => ({ m, z: abrechnungszeitraum(year, m, e.eintritt, e.austritt, e.fehlzeiten) }));
+  return {
+    svTage: summe(zeiten, ({ z }) => z?.svTage ?? 0),
+    ohneAnlass: zeiten.filter(({ z }) => z !== null && z.lohnzeiten.length > 0).map(({ m }) => m),
+  };
+}
+
+/** Was ein Vortrag für die Beiträge auf Einmaliges braucht; leere Felder sind nicht 0, sie fehlen */
+const fuerBeitraege = (v: Vortrag | undefined) => !v || ![v.werte.svTage, v.werte.svKv, v.werte.svRvAv].includes(undefined);
+
 const beitraegeAus = (v: Vortrag | undefined) => ({ kv: v?.werte.svKv ?? 0, pv: v?.werte.svPv ?? v?.werte.svKv ?? 0, rvAv: v?.werte.svRvAv ?? 0 });
 
-/** Stand des Vorjahres für die Märzklausel; undefined, wenn er nicht vollständig ist */
+/** Stand des Vorjahres für die Märzklausel; undefined, wenn er nicht vollständig ist. Greift sie, lehnt der Rechenkern dann ab */
 async function vorjahresstand(
   q: Db | Tx,
   e: Employee,
@@ -84,18 +102,24 @@ async function vorjahresstand(
 ): Promise<Vorjahresstand | undefined> {
   if (e.art !== "beschaeftigt" || kalenderjahr(e.eintritt) > jahr) return undefined;
   const abrechnungen = await abrechnungenVor(q, e.id, jahr, 13);
-  if ((abrechnungen.length === 0 && !vortrag) || fehlendeMonate(e, jahr, 12, abrechnungen, vortrag, vermerk).length > 0) return undefined;
+  const { fehlend, ruhend } = ohneAbrechnung(e, jahr, 12, abrechnungen, vortrag, vermerk);
+  const ruhezeit = ruhendeTage(e, jahr, ruhend);
+  if ((abrechnungen.length === 0 && !vortrag) || fehlend.length > 0 || ruhezeit.ohneAnlass.length > 0 || !fuerBeitraege(vortrag)) return undefined;
   const letzte = abrechnungen.at(-1)?.mitarbeiter.lohn;
+  const zusatzbeitrag = letzte?.kv.art === "gesetzlich" ? letzte.kv.zusatzbeitrag : letzte ? 0 : vortrag?.werte.zusatzbeitrag;
+  // Andere Art der Beschäftigung oder der Krankenversicherung im Vorjahr: Die Beiträge folgen dann anderen Regeln
+  if (abrechnungen.some((a) => a.mitarbeiter.lohn.art !== e.art) || (letzte && letzte.kv.art !== e.krankenversicherung)) return undefined;
+  if (zusatzbeitrag === undefined && e.krankenversicherung === "gesetzlich") return undefined;
   const { imJahr } = beitragspflichtig(abrechnungen);
   const davor = beitraegeAus(vortrag);
   return {
-    svTage: summe(abrechnungen, (a) => a.svTage) + (vortrag?.werte.svTage ?? 0),
+    svTage: summe(abrechnungen, (a) => a.svTage) + ruhezeit.svTage + (vortrag?.werte.svTage ?? 0),
     beitragspflichtig: {
       kv: imJahr.kv + davor.kv + schonZugeordnet.kv,
       pv: imJahr.pv + davor.pv + schonZugeordnet.pv,
       rvAv: imJahr.rvAv + davor.rvAv + schonZugeordnet.rvAv,
     },
-    zusatzbeitrag: letzte?.kv.art === "gesetzlich" ? letzte.kv.zusatzbeitrag : (vortrag?.werte.zusatzbeitrag ?? e.zusatzbeitrag),
+    zusatzbeitrag: zusatzbeitrag ?? 0,
     pflege: letzte?.pflege ?? { kinderlosenzuschlag: e.kinderlosenzuschlag, kinderUnter25: e.kinderUnter25 },
   };
 }
@@ -110,15 +134,21 @@ export async function jahresstandVor(
 ): Promise<{ jahresstand: Jahresstand; vorarbeitgeber?: number; vorjahr?: Vorjahresstand }> {
   const [abrechnungen, vortraege] = [await abrechnungenVor(q, e.id, year, month), await vortraegeVon(q, e.id, year - 1)];
   const vortrag = vortraege.find((v) => v.jahr === year && v.art === "system");
-  if (vortrag && e.art === "beschaeftigt" && [vortrag.werte.svTage, vortrag.werte.svKv, vortrag.werte.svRvAv].includes(undefined)) {
+  if (e.art === "beschaeftigt" && !fuerBeitraege(vortrag)) {
     throw new LohnError(
       "Für die Einmalzahlung fehlen im Vortrag aus dem bisherigen Programm die Sozialversicherungstage oder das beitragspflichtige Entgelt. Ergänze sie auf der Seite der Person unter „Vorträge“.",
     );
   }
-  const fehlend = fehlendeMonate(e, year, month - 1, abrechnungen, vortrag, vermerk);
+  const { fehlend, ruhend } = ohneAbrechnung(e, year, month - 1, abrechnungen, vortrag, vermerk);
   if (fehlend.length > 0) {
     throw new LohnError(
       `Für die Einmalzahlung fehlen festgeschriebene Abrechnungen: ${aufzaehlung(year, fehlend)}. Von ihnen hängen Steuer und Beiträge ab. Wurden sie anderswo gerechnet, trag die Werte auf der Seite der Person unter „Vorträge“ ein.`,
+    );
+  }
+  const ruhezeit = e.art === "beschaeftigt" ? ruhendeTage(e, year, ruhend) : { svTage: 0, ohneAnlass: [] };
+  if (ruhezeit.ohneAnlass.length > 0) {
+    throw new LohnError(
+      `Für die Einmalzahlung fehlt, warum ${aufzaehlung(year, ruhezeit.ohneAnlass)} ohne Lohn war: Unbezahlt frei zählt bis zu einem Monat bei den Jahresgrenzen mit, Krankengeld und Elternzeit nicht (§ 7 Abs. 3 SGB IV). Trag den Anlass im SV-Meldeportal ein.`,
     );
   }
   if (abrechnungen.some((a) => a.mitarbeiter.lohn.art !== e.art)) {
@@ -152,7 +182,7 @@ export async function jahresstandVor(
     ...(vorarbeitgeber === undefined ? {} : { vorarbeitgeber }),
     ...(vorjahr ? { vorjahr } : {}),
     jahresstand: {
-      svTage: summe(abrechnungen, (a) => a.svTage) + (vortrag?.werte.svTage ?? 0),
+      svTage: summe(abrechnungen, (a) => a.svTage) + ruhezeit.svTage + (vortrag?.werte.svTage ?? 0),
       arbeitslohn: summe(abrechnungen, (a) => a.steuerBrutto) + (vortrag?.werte.arbeitslohn ?? 0),
       // Für vorgetragene Monate gilt der Freibetrag von heute; einen anderen kennt OpenBuch nicht
       freibetrag: summe(abrechnungen, (a) => a.mitarbeiter.lohn.freibetrag ?? 0) + vorgetrageneMonate * e.freibetrag,

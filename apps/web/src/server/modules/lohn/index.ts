@@ -47,13 +47,14 @@ export {
 } from "./krankenkassen.ts";
 export { angabenVon, gilt, ladeLohnarten, type Lohnangabe, type LohnartEintrag, offenerVorschuss, stundensatzVon } from "./bezuege.ts";
 export { lohnangabeSchema, lohnartSchema, loescheLohnangabe, saveLohnangabe, saveLohnart } from "./bezuege-speichern.ts";
-export { ladeLohndaten, type EmployeeRow, type Lohndaten } from "./lohndaten.ts";
+export { fehlzeitenVon, ladeLohndaten, type EmployeeRow, type Lohndaten } from "./lohndaten.ts";
 export { lohnAuszahlungen, spaetereLohnAuszahlungen, type LohnAuszahlung } from "./auszahlungen.ts";
 export { searchEmployees, type EmployeeHit } from "./search.ts";
 export { berechne, vermerkImMonat } from "./berechnung.ts";
 export {
   abrechnen,
   abrechnenSchema,
+  entwuerfeNeuRechnen,
   entwurfLoeschen,
   entwurfNeuBerechnen,
   entwurfSchema,
@@ -96,6 +97,7 @@ export {
   turnusDesJahres,
   type LstaOverview,
 } from "./anmeldung.ts";
+export { lstaVermerkSchema, vermerkeLsta } from "./anmeldung-vermerk.ts";
 export {
   lstbAbgabe,
   lstbAusdruck,

@@ -1,5 +1,5 @@
 import { amountError, formatDecimal, formatEuro, parseEuro, nachDemNetto, pauschaleSteuern } from "@haben/core";
-import { useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { formatDate } from "../../lib/format.ts";
@@ -139,8 +139,14 @@ function EntwurfAktionen({ p, name, aktion }: { p: Abrechnung; name: string; akt
       {/* Unter der Zeile statt am Feld: Feld und Knöpfe stehen unten bündig (DESIGN.md, Felder) */}
       <p id={`entgelt-hinweis-${p.id}`} className="field-hint" style={{ margin: 0 }}>
         {stundenlohn === undefined && "Leer lassen für das Monatsgehalt, im Teilmonat für den anteiligen Betrag. "}
+        {p.mitarbeiter.lohn.art !== "ggf" && (
+          <>
+            Gerechnet mit {p.svTage} Sozialversicherungstagen; Krankengeld, Elternzeit und unbezahlte Tage trägst du im{" "}
+            <Link to="/sv-meldeportal">SV-Meldeportal</Link> als Anlass ein.{" "}
+          </>
+        )}
         {p.mitarbeiter.lohn.art === "minijob" &&
-          "Über die Minijob-Grenze geht es nur unvorhergesehen, etwa als Krankheitsvertretung, höchstens zweimal in zwölf Monaten."}
+          "Ein Monat darf über der Minijob-Grenze liegen, solange das Jahr unter dem Zwölffachen bleibt. Darüber geht es nur unvorhergesehen, etwa als Krankheitsvertretung, höchstens zweimal in zwölf Monaten; dann trägst du den Grund ein."}
       </p>
       {p.gegenpruefen && (
         <label className="checkbox">

@@ -6,6 +6,8 @@ import { type BasisPoints, type Cents, formatEuro } from "./money.ts";
  *
  * - Pauschale Steuer mit 25 % (§ 40 Abs. 2 EStG) macht beitragsfrei (§ 1 Abs. 1 Satz 1 Nr. 3 SvEV); mit 30 % nach § 37b EStG
  *   bleibt die Zuwendung an eigene Beschäftigte beitragspflichtig.
+ * - Zuschläge für Nacht, Sonntag und Feiertag sind nur bis zu festen Teilen des Grundlohns frei: in der Steuer aus höchstens
+ *   50 € je Stunde (§ 3b EStG), in der Sozialversicherung aus höchstens 25 € (§ 1 Abs. 1 Satz 1 Nr. 1 SvEV).
  * - Eine Abfindung wegen Verlust des Arbeitsplatzes ist kein Arbeitsentgelt (§ 14 SGB IV, BSG 12 RK 20/88) und wird wie jeder
  *   sonstige Bezug besteuert: Die Fünftelregelung gibt es seit 2025 nur noch in der Steuererklärung (§ 39b Abs. 3 EStG).
  */
@@ -49,17 +51,31 @@ export interface Lohnart {
   basis: LohnartBasis;
   /** Eingabe in Stunden mal Satz; `prozent` ist der Teil des Stundenlohns, 25 für einen Zuschlag */
   stunden?: { prozent: number };
+  /** Zuschlag nach § 3b EStG; `stunden.prozent` ist der steuerfreie Höchstsatz */
+  zuschlag?: true;
   /** Der eingegebene positive Betrag mindert den Lohn oder die Auszahlung */
   abzug?: true;
   hilfe?: string;
 }
 
-const lohnart = (gruppe: LohnartGruppe, name: string, basis: LohnartBasis, weiteres: Pick<Lohnart, "stunden" | "abzug" | "hilfe"> = {}): Lohnart => ({
+const lohnart = (
+  gruppe: LohnartGruppe,
+  name: string,
+  basis: LohnartBasis,
+  weiteres: Pick<Lohnart, "stunden" | "zuschlag" | "abzug" | "hilfe"> = {},
+): Lohnart => ({
   name,
   gruppe,
   basis,
   ...weiteres,
 });
+
+const zuschlag = (name: string, prozent: number, hilfe: string): Lohnart =>
+  lohnart("laufend", name, "frei", {
+    stunden: { prozent },
+    zuschlag: true,
+    hilfe: `${hilfe} Nur für tatsächlich geleistete Stunden; was über den Grenzen liegt, wird versteuert und verbeitragt`,
+  });
 
 export const LOHNARTEN = {
   stunden: lohnart("laufend", "Stundenlohn", "laufend", { stunden: { prozent: 100 }, hilfe: "Nur bei Beschäftigten mit Stundenlohn: die Stunden des Monats" }),
@@ -68,6 +84,11 @@ export const LOHNARTEN = {
     stunden: { prozent: 25 },
     hilfe: "25 % des Stundenlohns; einen anderen Satz trägst du selbst ein",
   }),
+  nachtzuschlag: zuschlag("Nachtzuschlag", 25, "20 bis 6 Uhr, höchstens 25 % des Grundlohns."),
+  nachtzuschlag40: zuschlag("Nachtzuschlag 0 bis 4 Uhr", 40, "Nur wenn die Arbeit vor 0 Uhr begonnen hat, höchstens 40 %."),
+  sonntagszuschlag: zuschlag("Sonntagszuschlag", 50, "Höchstens 50 %, neben dem Nachtzuschlag möglich."),
+  feiertagszuschlag: zuschlag("Feiertagszuschlag", 125, "Gesetzliche Feiertage und der 31. Dezember ab 14 Uhr, höchstens 125 %."),
+  festtagszuschlag: zuschlag("Zuschlag Weihnachten und 1. Mai", 150, "24. Dezember ab 14 Uhr, 25. und 26. Dezember und 1. Mai, höchstens 150 %."),
   zulage: lohnart("laufend", "Zulage", "laufend"),
   provision: lohnart("laufend", "Provision", "laufend"),
   minusstunden: lohnart("laufend", "Minusstunden", "laufend", {
@@ -118,6 +139,8 @@ export const LOHNARTEN = {
 export type LohnartKey = keyof typeof LOHNARTEN;
 export const LOHNART_KEYS = Object.keys(LOHNARTEN) as LohnartKey[];
 export const istLohnartKey = (key: string): key is LohnartKey => Object.hasOwn(LOHNARTEN, key);
+/** Zuschlag nach § 3b EStG für Nacht, Sonntag oder Feiertag */
+export const istZuschlag = (key: string | undefined): boolean => key !== undefined && istLohnartKey(key) && (LOHNARTEN[key] as Lohnart).zuschlag === true;
 
 /** Vom Rechenkern selbst gebildet, nicht eintragbar */
 export const VERRECHNUNG = { vorschuss: "verrechnung", ueberzahlung: "ueberzahlung" } as const;
@@ -131,6 +154,8 @@ export interface Lohnposten extends Behandlung {
   /** Hundertstelstunden und Satz je Stunde, wenn so eingegeben */
   menge?: number;
   satz?: Cents;
+  /** Zuschlag nach § 3b EStG: Höchstsatz und Grundlohn je Stunde, aus denen `mitFreigrenzen` den freien Teil rechnet */
+  zuschlag?: { prozent: number; grundlohn: Cents };
 }
 
 /** Wochen im Monat, mit denen aus dem Wochen- der Monatslohn wird */
@@ -139,6 +164,10 @@ const MONATSWOCHEN = { zaehler: 13, nenner: 3 };
 /** Stundenlohn aus dem Monatsgehalt: Gehalt durch Wochenstunden (in Hundertsteln) mal 13/3 */
 export const stundensatz = (monatsgehalt: Cents, wochenstunden: number): Cents | null =>
   wochenstunden > 0 ? Math.round((monatsgehalt * 100 * MONATSWOCHEN.nenner) / (wochenstunden * MONATSWOCHEN.zaehler)) : null;
+
+/** Grundlohn je Stunde für § 3b EStG: das Monatsgehalt durch das 4,35fache der Wochenstunden (R 3b Abs. 2 Satz 3 LStR) */
+export const grundlohnJeStunde = (monatsgehalt: Cents, wochenstunden: number): Cents | null =>
+  wochenstunden > 0 ? Math.round((monatsgehalt * 10_000) / (wochenstunden * 435)) : null;
 
 /** Regelmäßiger Monatslohn aus dem Stundenlohn; danach richten sich Minijob, Midijob und Schätzung */
 export const monatslohn = (stundenlohn: Cents, wochenstunden: number): Cents =>
@@ -153,7 +182,7 @@ export interface PostenEingabe {
 
 export type PostenErgebnis = { ok: true; posten: Lohnposten } | { ok: false; meldung: string };
 
-/** Posten aus einer Eingabe; `stundenlohn` ist der Satz ohne eigene Angabe */
+/** Posten aus einer Eingabe; `stundenlohn` ist der Satz ohne eigene Angabe, bei einem Zuschlag nach § 3b EStG der Grundlohn */
 export function lohnposten(key: string, art: Lohnart, e: PostenEingabe, stundenlohn: Cents | null): PostenErgebnis {
   const { steuer, sv, wirkung } = LOHNART_BASEN[art.basis];
   const vorzeichen = art.abzug ? -1 : 1;
@@ -172,7 +201,10 @@ export function lohnposten(key: string, art: Lohnart, e: PostenEingabe, stundenl
   const satz = e.satz ?? (stundenlohn === null ? null : Math.round((stundenlohn * art.stunden.prozent) / 100));
   if (!e.menge || e.menge <= 0) return { ok: false, meldung: `${kopf.bezeichnung}: Die Stunden fehlen.` };
   if (!satz || satz <= 0) return { ok: false, meldung: `${kopf.bezeichnung}: Trag den Satz je Stunde ein oder die Arbeitszeit in den Stammdaten.` };
-  return { ok: true, posten: { ...kopf, betrag: vorzeichen * Math.round((e.menge * satz) / 100), menge: e.menge, satz } };
+  if (art.zuschlag && stundenlohn === null)
+    return { ok: false, meldung: `${kopf.bezeichnung}: Für den steuerfreien Teil fehlt die Arbeitszeit in den Stammdaten.` };
+  const frei = art.zuschlag && stundenlohn !== null ? { zuschlag: { prozent: art.stunden.prozent, grundlohn: stundenlohn } } : {};
+  return { ok: true, posten: { ...kopf, betrag: vorzeichen * Math.round((e.menge * satz) / 100), menge: e.menge, satz, ...frei } };
 }
 
 // ------------------------------------------------------------------ Freigrenzen
@@ -186,6 +218,22 @@ export const VERANSTALTUNG_FREIBETRAG: Cents = 110_00;
 /** § 40 Abs. 2 Satz 1 Nr. 3 EStG im Jahr, ohne Ehegatten und Kinder */
 export const ERHOLUNG_GRENZE: Cents = 156_00;
 
+/** § 3b Abs. 2 Satz 1 EStG und § 1 Abs. 1 Satz 1 Nr. 1 SvEV, je Stunde */
+export const ZUSCHLAG_GRUNDLOHN: { steuer: Cents; sv: Cents } = { steuer: 50_00, sv: 25_00 };
+
+/** Teilt einen Zuschlag: ganz frei, nur steuerfrei, und was über Höchstsatz oder 50 € Grundlohn liegt */
+function zuschlagTeile(p: Lohnposten, { prozent, grundlohn }: NonNullable<Lohnposten["zuschlag"]>): Lohnposten[] {
+  const { zuschlag: _, menge = 0, satz: __, ...posten } = p;
+  const hoechstens = (grenze: Cents) => Math.min(Math.round((menge * prozent * Math.min(grundlohn, grenze)) / 10_000), p.betrag);
+  const [steuerfrei, svfrei] = [hoechstens(ZUSCHLAG_GRUNDLOHN.steuer), hoechstens(ZUSCHLAG_GRUNDLOHN.sv)];
+  const teile: Lohnposten[] = [
+    { ...p, betrag: svfrei },
+    { ...posten, bezeichnung: `${p.bezeichnung}, Grundlohn über 25 €`, betrag: steuerfrei - svfrei, sv: "laufend" },
+    { ...posten, bezeichnung: `${p.bezeichnung}, über den Grenzen`, betrag: p.betrag - steuerfrei, steuer: "laufend", sv: "laufend" },
+  ];
+  return teile.filter((t) => t.betrag > 0).map(({ zuschlag: ___, ...t }) => t);
+}
+
 const steuerfrei = (p: Lohnposten): Lohnposten => ({ ...p, steuer: "frei", sv: "frei", wirkung: "info" });
 
 /** Wendet die Freigrenzen an: Was darunter liegt, steht nur zur Information in der Abrechnung */
@@ -198,6 +246,7 @@ export function mitFreigrenzen(posten: readonly Lohnposten[]): { posten: Lohnpos
     );
   }
   const ergebnis = posten.flatMap((p): Lohnposten[] => {
+    if (p.zuschlag) return zuschlagTeile(p, p.zuschlag);
     if (p.lohnart === "sachbezug50") return [gutscheine <= SACHBEZUG_FREIGRENZE ? steuerfrei(p) : p];
     if (p.lohnart === "geschenk60") {
       if (p.betrag <= ANLASS_FREIGRENZE) return [steuerfrei(p)];
@@ -246,4 +295,27 @@ export function zaehltIm(a: { von: string; bis: string | null; intervall: LohnIn
   if (abstand < 0 || (a.bis !== null && monat > a.bis)) return false;
   const schritt = LOHN_INTERVALLE[a.intervall].monate;
   return schritt === 0 ? abstand === 0 : abstand % schritt === 0;
+}
+
+/**
+ * Was wiederkehrende Eingaben zum regelmäßigen Entgelt beitragen, laufend je Monat und einmalig im Jahr. Eine Zahlung, die in
+ * den nächsten zwölf Monaten zum ersten Mal ansteht, zählt schon mit: Es kommt darauf an, was mit hinreichender Sicherheit
+ * mindestens einmal im Jahr zu erwarten ist (Geringfügigkeits-Richtlinien 2.2.1.1). Der Stundenlohn steckt im üblichen Monatslohn.
+ */
+export function regelmaessigeBezuege(
+  eingaben: readonly { posten: Lohnposten; von: string; bis: string | null; intervall: LohnIntervall }[],
+  monat: string,
+): { monatlich: Cents; imJahr: Cents; steuerMonatlich: Cents } {
+  const imJahr = (trifftZu: (p: Lohnposten) => boolean, nurAb = false) =>
+    eingaben
+      .filter((a) => a.intervall !== "einmal" && a.posten.lohnart !== "stunden" && (a.bis === null || a.bis >= monat))
+      .filter((a) => monatsnummer(a.von) - monatsnummer(monat) < (nurAb ? 1 : 12))
+      .flatMap((a) => mitFreigrenzen([a.posten]).posten.map((posten) => ({ posten, mal: 12 / LOHN_INTERVALLE[a.intervall].monate })))
+      .filter(({ posten }) => posten.betrag > 0 && trifftZu(posten))
+      .reduce((s, { posten, mal }) => s + posten.betrag * mal, 0);
+  return {
+    monatlich: Math.round(imJahr((p) => p.sv === "laufend") / 12),
+    imJahr: imJahr((p) => p.sv === "einmalig"),
+    steuerMonatlich: Math.round(imJahr((p) => p.steuer === "laufend", true) / 12),
+  };
 }

@@ -53,7 +53,8 @@ export function VortragDialog({ person, vortrag, monat, onClose }: { person: Vor
     <FormDialog open title="Werte aus dem bisherigen Programm" onClose={onClose} gesperrt={dialog.busy}>
       <form ref={pruefung.form} noValidate onSubmit={absenden} className="stack">
         <p className="small muted" style={{ margin: 0 }}>
-          {person.name}. Trag die Summen seit {person.eintritt.startsWith(String(jahr)) ? "dem Eintritt" : "Januar"} ein. Leere Felder zählen als 0.
+          {person.name}. Trag die Summen seit {person.eintritt.startsWith(String(jahr)) ? "dem Eintritt" : "Januar"} ein.
+          {bisMonat < 12 && " Leere Beträge zählen als 0."}
         </p>
         <Field label="Letzter dort abgerechneter Monat">
           {(control) => <MonthPicker {...control} value={bis} min={person.eintritt.slice(0, 7)} onChange={monatWechseln} disabled={vortrag !== null} />}
@@ -65,7 +66,7 @@ export function VortragDialog({ person, vortrag, monat, onClose }: { person: Vor
             <div className="form-row cols-2">
               {g.felder.map((f) => (
                 <Field key={f.key} label={f.label} hint={f.hint} error={pruefung.error(f.key)}>
-                  {(control) => <input {...control} {...eingabe(f.key)} placeholder={f.einheit === "euro" ? "0,00" : undefined} />}
+                  {(control) => <input {...control} {...eingabe(f.key)} placeholder={f.einheit === "euro" && !f.pflicht ? "0,00" : undefined} />}
                 </Field>
               ))}
             </div>

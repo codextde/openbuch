@@ -91,7 +91,7 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
 Nicht unterstützt sind:
 
-- Dienstwagen, Betriebsrente und Zuschläge für Sonntag, Feiertag und Nacht; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
+- Dienstwagen und Betriebsrente; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
 - Kurzarbeit, Pfändungen, Mehrfachbeschäftigung,
 - Steuerklasse VI,
 - Auszubildende, Werkstudenten, Beschäftigte mit Altersrente oder nach der Regelaltersgrenze und kurzfristige Beschäftigung,

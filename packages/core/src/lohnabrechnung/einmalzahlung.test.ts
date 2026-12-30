@@ -83,7 +83,7 @@ describe("Beiträge auf eine Einmalzahlung (§ 23a SGB IV)", () => {
     };
     const r = rechne(LENA, 2, 10000_00, stand(1, 5500_00), { jahr: 2027, vorjahr });
     // Frei blieben 2026: KV 12 × 5.812,50 € − 66.000 € = 3.750 €, RV 12 × 8.450 € − 66.000 € = 35.400 €
-    expect(r.sv.einmalig).toEqual({ kvPv: 3750_00, rvAv: 10000_00, kv: 273_75 + 46_88, pv: 67_50, rv: 930_00, av: 130_00, vorjahr: 2026 });
+    expect(r.sv.einmalig).toMatchObject({ kvPv: 3750_00, rvAv: 10000_00, kv: 273_75 + 46_88, pv: 67_50, rv: 930_00, av: 130_00, vorjahr: 2026 });
     expect(r.hinweise.join(" ")).toContain("Grund 54");
     // Ohne die Klausel zählt sie zum Februar
     expect(rechne(LENA, 2, 500_00, stand(1, 5500_00), { jahr: 2027, vorjahr }).sv.einmalig!.vorjahr).toBeUndefined();

@@ -7913,7 +7913,8 @@ export const lstaSubmissions = pgTable(
     berichtigt: boolean("berichtigt").notNull().default(false),
     /** Gemeldete Kennzahlen in Cent (LstaKennzahlen aus @haben/core) */
     kennzahlen: jsonb("kennzahlen").$type<LstaKennzahlen>().notNull(),
-    kind: text("kind", { enum: ["validate", "test", "send"] }).notNull(),
+    /** vermerk: in Mein ELSTER abgegeben, vom Nutzer eingetragen */
+    kind: text("kind", { enum: ["validate", "test", "send", "vermerk"] }).notNull(),
     ok: boolean("ok").notNull(),
     code: integer("code").notNull(),
     message: text("message").notNull(),

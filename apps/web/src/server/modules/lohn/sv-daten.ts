@@ -1,4 +1,4 @@
-import { currentMonth, type SvAbrechnung, type SvPerson, type SvVortrag } from "@haben/core";
+import { type Bestandteil, currentMonth, istZuschlag, type SvAbrechnung, type SvPerson, type SvVortrag } from "@haben/core";
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk } from "../../db/schema.ts";
@@ -35,6 +35,9 @@ export interface SvLohnDaten {
   /** Monat des ersten Lohnlaufs in Haben, JJJJ-MM; null ohne Lohnlauf */
   ersterLohnlauf: string | null;
 }
+
+const freieZuschlaege = (bestandteile: readonly Bestandteil[]) =>
+  bestandteile.filter((b) => !b.svPflichtig && istZuschlag(b.lohnart)).reduce((s, b) => s + b.betrag, 0);
 
 export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
   const [{ bundesland }, employees, payslips, runs] = await Promise.all([
@@ -97,6 +100,7 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
       monat: p.month,
       person: p.mitarbeiter,
       svBrutto: p.svBrutto,
+      zuschlaegeFrei: freieZuschlaege(p.bestandteile),
       sv: p.sv,
     })),
     zahltage: runs.map((r) => r.zahltag),

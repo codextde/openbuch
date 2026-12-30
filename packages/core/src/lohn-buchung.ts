@@ -1,5 +1,5 @@
 import { type Beschaeftigungsart, type Bestandteil, nachDemNetto, pauschaleSteuern } from "./lohnabrechnung/index.ts";
-import { VERRECHNUNG } from "./lohnarten.ts";
+import { istZuschlag, VERRECHNUNG } from "./lohnarten.ts";
 import type { Cents } from "./money.ts";
 import type { Kontenrahmen, PostingLine } from "./posting.ts";
 import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
@@ -163,7 +163,7 @@ function aufwandskonto(b: Bestandteil, a: LohnBuchungsAbrechnung, stundenlohn: b
   if (a.art === "ggf") return "ggf";
   if (a.art === "minijob") return "minijob";
   if (b.pauschal) return "freiwilligPflichtig";
-  if (!b.steuerpflichtig) return "freiwilligFrei";
+  if (!b.steuerpflichtig && !istZuschlag(b.lohnart)) return "freiwilligFrei";
   if (b.lohnart === "tantieme") return "tantieme";
   return stundenlohn ? "loehne" : "gehaelter";
 }

@@ -7,7 +7,7 @@ type Monat = {
   jahr: number;
   monat: number;
   bestandteile: readonly Bestandteil[];
-  e: Pick<Employee, "arbeitszeit" | "arbeitetFeiertags" | "urlaubstage" | "eintritt" | "austritt">;
+  e: Pick<Employee, "arbeitszeit" | "arbeitetFeiertags" | "urlaubstage" | "eintritt" | "austritt" | "fehlzeiten">;
 };
 
 /** Stunden eines abgerechneten Monats in Hundertsteln; null ohne Arbeitszeit */
@@ -17,9 +17,10 @@ export function stundenImMonat({ jahr, monat, bestandteile, e }: Monat, land: Bu
   const tage = e.arbeitszeit.filter((h) => h > 0).length;
   if (tage === 0) return null;
   const { letzter } = monatsgrenzen(jahr, monat);
+  const ohneLohn = (tag: string) => (e.fehlzeiten ?? []).some((f) => f.von <= tag && (f.bis === null || tag <= f.bis));
   const feiertage = e.arbeitetFeiertags ? new Map<string, string>() : publicHolidays(jahr, land);
   const soll = Array.from({ length: Number(letzter.slice(8)) }, (_, i) => `${letzter.slice(0, 8)}${String(i + 1).padStart(2, "0")}`)
-    .filter((tag) => tag >= e.eintritt && (e.austritt === null || tag <= e.austritt) && !feiertage.has(tag))
+    .filter((tag) => tag >= e.eintritt && (e.austritt === null || tag <= e.austritt) && !feiertage.has(tag) && !ohneLohn(tag))
     .reduce((s, tag) => s + (e.arbeitszeit[(new Date(`${tag}T00:00:00Z`).getUTCDay() + 6) % 7] ?? 0), 0);
   const jeTag = e.arbeitszeit.reduce((s, h) => s + h, 0) / tage;
   const ueberstunden = bezahlt.reduce((s, b) => s + (b.menge ?? 0), 0);

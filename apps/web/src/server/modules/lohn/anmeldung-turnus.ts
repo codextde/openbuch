@@ -7,7 +7,7 @@ import {
   kalenderjahrZeitraum,
   kalenderjahr,
 } from "@haben/core";
-import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { beginnDerBuecher } from "../buchhaltung/index.ts";
 
@@ -90,7 +90,7 @@ export async function turnusDesJahres(year: number, q: Db | Tx = db): Promise<Tu
     q
       .select({ zeitraum: s.zeitraum })
       .from(s)
-      .where(and(eq(s.year, year), eq(s.kind, "send"), eq(s.ok, true)))
+      .where(and(eq(s.year, year), inArray(s.kind, ["send", "vermerk"]), eq(s.ok, true)))
       .orderBy(asc(s.createdAt))
       .limit(1),
     turnusVorschlag(year, q),

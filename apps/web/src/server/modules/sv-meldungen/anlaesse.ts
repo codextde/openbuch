@@ -1,9 +1,10 @@
-import { type AnlassArt, monatsgrenzen, type SvAnlass } from "@haben/core";
+import { type AnlassArt, type Fehlzeit, monatsgrenzen, type SvAnlass } from "@haben/core";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { svAnlaesse, svVerzichte } from "../../db/openbuch/sv-meldungen.ts";
+import { entwuerfeNeuRechnen, fehlzeitenVon, LohnError } from "../lohn/index.ts";
 import { SvMeldungError } from "./fehler.ts";
 
 /*
@@ -51,6 +52,16 @@ function angabenVon(a: z.output<typeof anlassSchema>): SvAnlass["angaben"] {
   return a.art === "elternzeit" && a.arbeitet ? { arbeitet: true } : {};
 }
 
+/** Rechnet die Entwürfe ab dem frühesten Tag neu: Lohn und Sozialversicherungstage hängen an den Zeiten ohne Lohn */
+async function entwuerfeNachAnlass(tx: Tx, employeeId: string, tage: readonly string[], frueher: readonly Fehlzeit[]): Promise<void> {
+  const ab = [...tage].sort()[0]!;
+  await entwuerfeNeuRechnen(tx, employeeId, `${ab.slice(0, 7)}-01`, frueher).catch((error: unknown) => {
+    if (error instanceof LohnError)
+      throw new SvMeldungError(`Ein Entwurf der Abrechnung lässt sich damit nicht rechnen. ${error.message} Lösch den Entwurf zuerst.`);
+    throw error;
+  });
+}
+
 export async function saveAnlass(actor: string, input: z.input<typeof anlassSchema>): Promise<string> {
   const a = anlassSchema.parse(input);
   return withActor(actor, async (tx) => {
@@ -69,27 +80,34 @@ export async function saveAnlass(actor: string, input: z.input<typeof anlassSche
         x.employeeId === a.employeeId && x.id !== a.id && x.art === werte.art && x.von <= (werte.bis ?? "9999-12-31") && (x.bis ?? "9999-12-31") >= werte.von,
     );
     if (doppelt && a.art !== "a1") throw new SvMeldungError("Für diese Zeit ist der Anlass schon eingetragen.");
+    const frueher = await fehlzeitenVon(tx, a.employeeId);
     if (a.id === null) {
       const [neu] = await tx
         .insert(svAnlaesse)
         .values({ employeeId: a.employeeId, ...werte })
         .returning({ id: svAnlaesse.id });
+      await entwuerfeNachAnlass(tx, a.employeeId, [a.von], frueher);
       return neu!.id;
     }
+    const [vorher] = await tx.select({ von: svAnlaesse.von }).from(svAnlaesse).where(eq(svAnlaesse.id, a.id));
     const [zeile] = await tx
       .update(svAnlaesse)
       .set({ ...werte, updatedAt: new Date() })
       .where(and(eq(svAnlaesse.id, a.id), eq(svAnlaesse.employeeId, a.employeeId)))
       .returning({ id: svAnlaesse.id });
-    if (!zeile) throw new SvMeldungError("Diesen Anlass gibt es nicht mehr.");
+    if (!vorher || !zeile) throw new SvMeldungError("Diesen Anlass gibt es nicht mehr.");
+    await entwuerfeNachAnlass(tx, a.employeeId, [vorher.von, a.von], frueher);
     return zeile.id;
   });
 }
 
 export async function loescheAnlass(actor: string, id: string): Promise<void> {
   await withActor(actor, async (tx) => {
-    const geloescht = await tx.delete(svAnlaesse).where(eq(svAnlaesse.id, id)).returning({ id: svAnlaesse.id });
-    if (geloescht.length === 0) throw new SvMeldungError("Diesen Anlass gibt es nicht mehr.");
+    const [vorher] = await tx.select().from(svAnlaesse).where(eq(svAnlaesse.id, id));
+    if (!vorher) throw new SvMeldungError("Diesen Anlass gibt es nicht mehr.");
+    const frueher = await fehlzeitenVon(tx, vorher.employeeId);
+    await tx.delete(svAnlaesse).where(eq(svAnlaesse.id, id));
+    await entwuerfeNachAnlass(tx, vorher.employeeId, [vorher.von], frueher);
   });
 }
 

@@ -98,14 +98,22 @@ function nichtUnterstuetzt(e: SvEingabe): string[] {
  */
 const zurGrenze = (e: SvEingabe) => e.entgelt + (e.einmalzahlung && !e.einmalzahlung.vereinbart ? e.einmalzahlung.betrag : 0);
 
+/** Jahresentgeltgrenze: das Zwölffache der Geringfügigkeitsgrenze, bei weniger Monaten mit Lohn entsprechend weniger (Geringfügigkeits-Richtlinien 2.2.1) */
+const jahresgrenze = (jahr: { monate: number }, w: SvJahreswerte) => jahr.monate * w.geringfuegigkeitsgrenze;
+
 /**
- * Entgelt passt nicht zur Personengruppe. Ein unvorhersehbares Überschreiten schadet dem Minijob nicht: höchstens zwei
- * Kalendermonate im Zeitjahr, jeweils bis zum Doppelten der Grenze (§ 8 Abs. 1b SGB IV).
+ * Entgelt passt nicht zur Personengruppe. Bei schwankendem Lohn darf ein Monat über der Grenze liegen, solange das Jahr sie
+ * einhält (Geringfügigkeits-Richtlinien 2.2.1.2). Darüber schadet nur ein unvorhersehbares Überschreiten nicht: höchstens
+ * zwei Kalendermonate im Zeitjahr, jeweils bis zum Doppelten der Grenze (§ 8 Abs. 1b SGB IV).
  */
 function grenzeVerletzt(e: SvEingabe, w: SvJahreswerte): string | null {
   const grenze = w.geringfuegigkeitsgrenze;
   const entgelt = zurGrenze(e);
   if (e.personengruppe !== "minijob" || entgelt <= grenze) return null;
+  if (e.jahr && e.jahr.prognose <= jahresgrenze(e.jahr, w)) return null;
+  if (e.jahr && !e.ueberschreitung?.grund.trim()) {
+    return `Ein Minijob endet bei ${formatEuro(grenze)} im Monat. Ein einzelner Monat darf darüber liegen, solange das Jahr passt; hier wären es voraussichtlich ${formatEuro(e.jahr.prognose)} statt höchstens ${formatEuro(jahresgrenze(e.jahr, w))}`;
+  }
   if (!e.ueberschreitung?.grund.trim()) return `Ein Minijob endet bei ${formatEuro(grenze)} im Monat`;
   if (entgelt > 2 * grenze) return `Auch unvorhersehbar darf ein Minijob in einem Monat höchstens ${formatEuro(2 * grenze)} erreichen`;
   if (e.ueberschreitung.bisher >= 2)

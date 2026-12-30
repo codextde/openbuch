@@ -20,7 +20,10 @@ export function postenSummen(posten: readonly Lohnposten[]) {
   };
 }
 
-/** Pauschale Lohnsteuer des Betriebs mit Soli und, nur für Kirchenmitglieder, Kirchensteuer zum vollen Satz (Nachweisverfahren) */
+/**
+ * Pauschale Lohnsteuer des Betriebs mit Soli und, nur für Kirchenmitglieder, Kirchensteuer zum vollen Satz (Nachweisverfahren).
+ * Im Minijob kommt sie zur Pauschsteuer dazu, die nur das beitragspflichtige Entgelt erfasst (§ 40a Abs. 2 EStG).
+ */
 function pauschalsteuer(p: Lohnposten, s: LohnStammdaten, land: Bundesland): Bestandteil["pauschal"] {
   if (p.steuer !== "pauschal25" && p.steuer !== "pauschal30") return undefined;
   const satz = PAUSCHALSATZ[p.steuer];
@@ -38,7 +41,7 @@ export function postenBestandteile(
   const minijob = s.art === "minijob";
   const erster = posten.findIndex((p) => p.steuer === "einmalig" || p.steuer === "abfindung");
   return posten.map((p, i) => {
-    const pauschal = minijob ? undefined : pauschalsteuer(p, s, land);
+    const pauschal = pauschalsteuer(p, s, land);
     const steuerpflichtig = p.steuer === "laufend" || p.steuer === "einmalig" || p.steuer === "abfindung";
     return {
       bezeichnung: p.bezeichnung,

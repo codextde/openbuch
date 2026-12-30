@@ -23,6 +23,7 @@ const BASEN = Object.keys(LOHNART_BASEN) as LohnartBasis[];
 
 const behandlung = (a: Lohnart) => {
   if (a.key === "abfindung") return "Einmalzahlung, steuerpflichtig, beitragsfrei";
+  if (a.zuschlag) return `Steuer- und beitragsfrei bis ${a.stunden?.prozent} % des Grundlohns, dieser höchstens 50 € und 25 € je Stunde`;
   return LOHNART_BASEN[a.basis].label;
 };
 
@@ -33,20 +34,21 @@ function LohnartDialog({ art, onClose }: { art: Lohnart | null; onClose: () => v
   const [name, setName] = useState(art?.name ?? "");
   const [basis, setBasis] = useState<LohnartBasis>(art?.basis ?? "laufend");
   const [stunden, setStunden] = useState(art?.stunden !== undefined);
+  const inStunden = stunden && basis !== "frei";
   const [prozent, setProzent] = useState(String(art?.stunden?.prozent ?? 100));
   const [grundlage, setGrundlage] = useState(art?.grundlage ?? "");
   const [archiviert, setArchiviert] = useState(art?.archiviert ?? false);
   const zahl = /^\d{1,3}$/.test(prozent.trim()) ? Number(prozent) : 0;
   const pruefung = useSubmitCheck({
     name: name.trim() ? null : "Gib der Lohnart einen Namen.",
-    prozent: stunden && (zahl < 1 || zahl > 300) ? "Trag eine ganze Zahl von 1 bis 300 ein." : null,
+    prozent: inStunden && (zahl < 1 || zahl > 300) ? "Trag eine ganze Zahl von 1 bis 300 ein." : null,
     grundlage: basis === "frei" && !grundlage.trim() ? "Nenn die Vorschrift, etwa § 3 Nr. 15 EStG." : null,
   });
   function absenden(event: FormEvent) {
     event.preventDefault();
     if (!pruefung.check()) return;
     void run(async () => {
-      await speichern({ data: { id: art?.key ?? null, name, basis, stundenProzent: stunden ? zahl : null, grundlage, archiviert } });
+      await speichern({ data: { id: art?.key ?? null, name, basis, stundenProzent: inStunden ? zahl : null, grundlage, archiviert } });
       await router.invalidate({ sync: true });
       onClose();
     });
@@ -69,15 +71,21 @@ function LohnartDialog({ art, onClose }: { art: Lohnart | null; onClose: () => v
           )}
         </Field>
         {basis === "frei" && (
-          <Field label="Warum steuerfrei" hint="Ohne Vorschrift ist jeder Bezug steuer- und beitragspflichtig" error={pruefung.error("grundlage")}>
+          <Field
+            label="Warum steuerfrei"
+            hint="Ohne Vorschrift ist jeder Bezug steuer- und beitragspflichtig. Zuschläge für Nacht, Sonntag und Feiertag gibt es als feste Lohnarten"
+            error={pruefung.error("grundlage")}
+          >
             {(control) => <input {...control} value={grundlage} onChange={(e) => setGrundlage(e.target.value)} maxLength={200} autoComplete="off" />}
           </Field>
         )}
-        <label className="checkbox">
-          <input type="checkbox" checked={stunden} onChange={(e) => setStunden(e.target.checked)} />
-          Eingabe in Stunden
-        </label>
-        {stunden && (
+        {basis !== "frei" && (
+          <label className="checkbox">
+            <input type="checkbox" checked={stunden} onChange={(e) => setStunden(e.target.checked)} />
+            Eingabe in Stunden
+          </label>
+        )}
+        {inStunden && (
           <Field label="Anteil am Stundenlohn in Prozent" hint="100 für volle Stunden, 25 für einen Zuschlag von 25 %" error={pruefung.error("prozent")}>
             {(control) => <input {...control} value={prozent} onChange={(e) => setProzent(e.target.value)} inputMode="numeric" />}
           </Field>

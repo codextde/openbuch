@@ -1,4 +1,5 @@
 import {
+  grundlohnJeStunde,
   istLohnartKey,
   LOHNARTEN,
   type Lohnart,
@@ -81,13 +82,14 @@ export const angabenVon = (q: Db | Tx, employeeIds: readonly string[]): Promise<
         .where(inArray(lohnangaben.employeeId, [...employeeIds]))
         .orderBy(asc(lohnangaben.von), asc(lohnangaben.createdAt));
 
+type Stundenbasis = Pick<Employee, "stundenlohn" | "monatsgehalt" | "arbeitszeit">;
+const wochenstunden = (e: Stundenbasis) => e.arbeitszeit.reduce((s, h) => s + h, 0);
+
 /** Satz je Stunde: der vereinbarte oder das Gehalt durch die Arbeitszeit; null ohne Arbeitszeit */
-export const stundensatzVon = (e: Pick<Employee, "stundenlohn" | "monatsgehalt" | "arbeitszeit">) =>
-  e.stundenlohn ??
-  stundensatz(
-    e.monatsgehalt,
-    e.arbeitszeit.reduce((s, h) => s + h, 0),
-  );
+export const stundensatzVon = (e: Stundenbasis) => e.stundenlohn ?? stundensatz(e.monatsgehalt, wochenstunden(e));
+
+/** Grundlohn je Stunde für Zuschläge nach § 3b EStG */
+export const grundlohnsatzVon = (e: Stundenbasis) => e.stundenlohn ?? grundlohnJeStunde(e.monatsgehalt, wochenstunden(e));
 
 export async function postenVon(q: Db | Tx, e: Employee, a: Pick<Lohnangabe, "lohnart" | "bezeichnung" | "betrag" | "menge" | "satz">): Promise<Lohnposten> {
   const art = await findeLohnart(q, a.lohnart);
@@ -95,7 +97,10 @@ export async function postenVon(q: Db | Tx, e: Employee, a: Pick<Lohnangabe, "lo
   if (a.lohnart === "stunden" && e.stundenlohn === null) {
     throw new LohnError("Die Lohnart „Stundenlohn“ gibt es nur bei Beschäftigten, für die in den Stammdaten ein Stundenlohn steht.");
   }
-  const r = lohnposten(a.lohnart, art, a, stundensatzVon(e));
+  if (!istLohnartKey(a.lohnart) && art.basis === "frei" && art.stunden) {
+    throw new LohnError(`${art.name}: Zuschläge nach § 3b EStG sind nur bis zu Grenzen frei. Nimm dafür die feste Lohnart, etwa „Nachtzuschlag“.`);
+  }
+  const r = lohnposten(a.lohnart, art, a, art.zuschlag ? grundlohnsatzVon(e) : stundensatzVon(e));
   if (!r.ok) throw new LohnError(r.meldung);
   return r.posten;
 }

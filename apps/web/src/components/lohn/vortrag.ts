@@ -24,13 +24,15 @@ interface VortragFeld {
   label: string;
   hint?: string;
   einheit: Einheit;
+  /** Meldung, wenn das Feld leer bleibt */
+  pflicht?: string;
 }
 
 const euro = (key: VortragKey, label: string, hint?: string): VortragFeld => ({ key, label, einheit: "euro", ...(hint ? { hint } : {}) });
 
 /** Zeilen nach dem Muster der Lohnsteuerbescheinigung 2026 */
 const BESCHEINIGUNG: VortragFeld[] = [
-  euro("arbeitslohn", "Bruttoarbeitslohn (Zeile 3)"),
+  { ...euro("arbeitslohn", "Bruttoarbeitslohn (Zeile 3)"), pflicht: "Trag den Bruttoarbeitslohn ein, 0 ohne Lohn." },
   euro("lohnsteuer", "Lohnsteuer (Zeile 4)"),
   euro("soli", "Solidaritätszuschlag (Zeile 5)"),
   euro("kirchensteuer", "Kirchensteuer (Zeile 6)"),
@@ -50,6 +52,11 @@ const EINMAL: VortragFeld[] = [
   euro("einmalig", "Davon Einmalzahlungen", "Weihnachtsgeld, Bonus und Ähnliches"),
 ];
 const ZUSATZ: VortragFeld = { key: "zusatzbeitrag", label: "Zusatzbeitrag der Kasse im Dezember in Prozent", einheit: "prozent" };
+/** Vorjahr für die Märzklausel: Ein fehlender Wert ist nicht 0, er machte die Beiträge falsch */
+const VORJAHR = (privat: boolean): VortragFeld[] =>
+  [...EINMAL.filter((f) => f.key !== "einmalig"), ...(privat ? [] : [ZUSATZ])].map((f) =>
+    f.key === "svPv" ? f : { ...f, pflicht: "Trag den Wert aus dem Lohnkonto ein, 0 ohne Lohn." },
+  );
 const UV: VortragFeld[] = [
   euro("uvEntgelt", "Entgelt zur Unfallversicherung"),
   { key: "uvStunden", label: "Geleistete Arbeitsstunden", hint: "Wie 640 oder 640,5", einheit: "stunden" },
@@ -84,8 +91,8 @@ export function vortragGruppen(p: VortragPerson, bisMonat: number, jahr: number)
             titel: "Sozialversicherung",
             text: ganzesJahr
               ? `Für Einmalzahlungen von Januar bis März ${jahr + 1}, die noch zu ${jahr} zählen können (Märzklausel).`
-              : "Für die Beiträge auf spätere Einmalzahlungen und für die Jahresmeldung.",
-            felder: ganzesJahr ? [...EINMAL.filter((f) => f.key !== "einmalig"), ZUSATZ] : EINMAL,
+              : "Für die Beiträge auf spätere Einmalzahlungen und für die Jahresmeldung. Bleiben Tage oder Entgelt leer, rechnet OpenBuch keine Einmalzahlung.",
+            felder: ganzesJahr ? VORJAHR(p.privat) : EINMAL,
           },
         ]
       : []),
@@ -124,20 +131,19 @@ export function vorschlagTage(p: VortragPerson, jahr: number, bisMonat: number):
 export function vortragLesen(texte: VortragTexte, gruppen: readonly VortragGruppe[]): { werte: VortragWerte; fehler: FieldErrors<VortragKey> } {
   const felder = gruppen.flatMap((g) => g.felder);
   const gelesen = felder.map((f) => ({ f, text: (texte[f.key] ?? "").trim(), wert: lies(texte[f.key] ?? "", f.einheit) }));
-  const pflicht = (key: VortragKey) => key === "arbeitslohn";
   return {
     werte: { arbeitslohn: 0, ...Object.fromEntries(gelesen.filter((g) => g.text !== "" && g.wert !== null).map((g) => [g.f.key, g.wert])) },
     fehler: Object.fromEntries(
       gelesen.map(({ f, text, wert }) => [
         f.key,
         text === ""
-          ? pflicht(f.key)
-            ? "Trag den Bruttoarbeitslohn ein, 0 ohne Lohn."
-            : null
+          ? (f.pflicht ?? null)
           : wert === null
             ? f.einheit === "euro"
               ? amountError("den Betrag", undefined, { optional: true })
-              : "Trag eine Zahl ein, oder lass das Feld leer."
+              : f.pflicht
+                ? "Trag eine Zahl ein."
+                : "Trag eine Zahl ein, oder lass das Feld leer."
             : null,
       ]),
     ) as FieldErrors<VortragKey>,

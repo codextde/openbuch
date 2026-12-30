@@ -94,7 +94,8 @@ function personPunkte(
   const fehlend = fehlendeAngaben(payslipMitarbeiter(e));
   const zweiMonate = monatsgrenzen(month <= 2 ? year - 1 : year, month <= 2 ? month + 10 : month - 2).letzter;
   // Ein Teilmonat und der Stundenlohn sagen im einzelnen Monat nichts über Mindestlohn und Sprünge
-  const teilmonat = abrechnungszeitraum(year, month, e.eintritt, e.austritt)?.teilmonat !== false;
+  const zeitraum = abrechnungszeitraum(year, month, e.eintritt, e.austritt, e.fehlzeiten);
+  const teilmonat = zeitraum === null || zeitraum.teilmonat || zeitraum.lohnzeiten[0]?.von !== zeitraum.von || zeitraum.lohnzeiten[0]?.bis !== zeitraum.bis;
   const mindest = jetzt && mindestlohnPunkt(e, teilmonat || e.stundenlohn !== null ? e.monatsgehalt : laufendesEntgelt(jetzt), year);
   const vergleichbar = !teilmonat && e.stundenlohn === null && !mitEinmalzahlung(jetzt) && !mitEinmalzahlung(vormonat);
   const sprung = jetzt && vergleichbar && sprungPunkt(jetzt, vormonat, month === 1 ? monatsname(year - 1, 12) : monatsname(year, month - 1));

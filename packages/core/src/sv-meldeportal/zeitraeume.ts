@@ -1,5 +1,5 @@
 import { addDays } from "../holidays.ts";
-import { monatsgrenzen } from "../lohnabrechnung/kalender.ts";
+import { endeDesFortbestands } from "../lohnabrechnung/fehlzeiten.ts";
 import { monthOfDate, monthsBetween } from "../period.ts";
 import { einzugsstelle, gerechneteBeitragsgruppen, gerechnetePersonengruppe } from "./beitragsnachweis.ts";
 import type { MeldungenEingabe } from "./abschnitte.ts";
@@ -53,15 +53,6 @@ export interface Zeitraum {
   ende: Wechsel | "4" | "6" | null;
   /** Neuer Beginn nach einer Abmeldung, ohne dass sich ein Merkmal geändert hat */
   fortsetzung?: "4" | "6";
-}
-
-/** Tag, an dem die Beschäftigung ohne Entgelt nach einem Monat als beendet gilt; null, wenn die Freistellung kürzer ist */
-export function endeDesFortbestands(von: string, bis: string | null): string | null {
-  const { year, month } = monthOfDate(von);
-  const letzter = monatsgrenzen(month === 12 ? year + 1 : year, (month % 12) + 1).letzter;
-  const gleicherTag = `${letzter.slice(0, 8)}${von.slice(8)}`;
-  const ende = gleicherTag > letzter ? letzter : addDays(gleicherTag, -1);
-  return bis === null || bis > ende ? ende : null;
 }
 
 interface Schnitt {

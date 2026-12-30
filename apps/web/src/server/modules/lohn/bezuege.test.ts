@@ -126,6 +126,10 @@ describe.skipIf(!testDatabaseUrl)("Bezüge (Postgres)", () => {
   it("behandelt eigene Lohnarten nach ihrer Grundlage und hält sie fest, sobald sie benutzt sind", async () => {
     const employeeId = await lohn.saveEmployee(actor, null, PERSON);
     await expect(lohn.saveLohnart(actor, { name: "Kinderbetreuung", basis: "frei" })).rejects.toThrow(/Vorschrift/);
+    // Zuschläge nach § 3b EStG sind nur bis zu Grenzen frei, eine eigene Lohnart ließe alles frei
+    const nacht = { name: "Nachtarbeit", basis: "frei" as const, grundlage: "Nachtarbeit" };
+    await expect(lohn.saveLohnart(actor, { ...nacht, stundenProzent: 25 })).rejects.toThrow(/als feste Lohnarten/);
+    await expect(lohn.saveLohnart(actor, { ...nacht, grundlage: "§ 3b EStG" })).rejects.toThrow(/als feste Lohnarten/);
     const art = { name: "Kinderbetreuung", basis: "frei" as const, grundlage: "§ 3 Nr. 33 EStG" };
     const id = await lohn.saveLohnart(actor, art);
     await expect(lohn.saveLohnart(actor, art)).rejects.toThrow(/gibt es schon/);

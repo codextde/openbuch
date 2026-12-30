@@ -52,7 +52,7 @@ export function uvMeldungen(e: WeitereEingabe): DeuevMeldung[] {
     );
     const p = personAm(e, e.person.lohn.austritt && e.person.lohn.austritt < letzter ? e.person.lohn.austritt : letzter);
     const entgelt = Math.min(
-      abrechnungen.reduce((s, a) => s + a.svBrutto, vortrag?.uvEntgelt ?? 0),
+      abrechnungen.reduce((s, a) => s + a.svBrutto + (a.zuschlaegeFrei ?? 0), vortrag?.uvEntgelt ?? 0),
       e.uv.hoechstbetrag ?? Number.POSITIVE_INFINITY,
     );
     const eigene = e.stunden(jahr);

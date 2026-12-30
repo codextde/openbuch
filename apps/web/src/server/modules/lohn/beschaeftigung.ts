@@ -1,4 +1,4 @@
-import { angabenVon, ladeLohnarten, offenerVorschuss, stundensatzVon } from "./bezuege.ts";
+import { angabenVon, grundlohnsatzVon, ladeLohnarten, offenerVorschuss, stundensatzVon } from "./bezuege.ts";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -37,6 +37,7 @@ export async function mitarbeiterSeite(id: string) {
     bezuege: await angabenVon(db, [id]),
     arten: await ladeLohnarten(db),
     stundensatz: stundensatzVon(e),
+    grundlohnsatz: grundlohnsatzVon(e),
     vorschuss: await offenerVorschuss(db, id, 9999, 12),
     vortraege: await ladeVortraege(db, [id]),
   };

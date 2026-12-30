@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { type Bundesland, inCents, monatsgrenzen, monatsname } from "@haben/core";
+import { type Bundesland, type Fehlzeit, inCents, monatsgrenzen, monatsname } from "@haben/core";
 import { and, asc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -8,7 +8,7 @@ import { lohnangaben } from "../../db/openbuch/lohnbezuege.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { abrechnungPdf } from "./abrechnung-pdf.ts";
 import { berechneMonat, eigeneAngaben, type EigeneAngaben, type Rechnung, ueberholte, vermerkImMonat } from "./berechnung.ts";
-import { angabenVon, gilt, monatText, stundensatzVon } from "./bezuege.ts";
+import { angabenVon, gilt, grundlohnsatzVon, monatText, stundensatzVon } from "./bezuege.ts";
 import { bucheAbrechnung, bucheStorno, gebuchteAbrechnungen } from "./buchung.ts";
 import { imMonat, ladeLohndaten } from "./lohndaten.ts";
 import { type Employee, fehlendeAngaben, LohnError, payslipMitarbeiter } from "./employees.ts";
@@ -163,6 +163,7 @@ export async function monatsuebersicht(year: number, month: number) {
           bezuege: angaben.filter((a) => a.employeeId === e.id && gilt(a, monatText(year, month))),
           stundenlohn: e.stundenlohn,
           stundensatz: stundensatzVon(e),
+          grundlohnsatz: grundlohnsatzVon(e),
           eintritt: e.eintritt,
           vermerk: vermerk?.grund ?? null,
           vorschau:
@@ -273,8 +274,8 @@ async function speichereEntwurf(tx: Tx, p: Payslip, e: Employee, eigene: EigeneA
     .where(eq(schema.payslips.id, p.id));
 }
 
-/** Rechnet die Entwürfe einer Person ab einem Monat (JJJJ-MM-01) neu, nachdem sich ihre Bezüge oder Vorträge geändert haben */
-export async function entwuerfeNeuRechnen(tx: Tx, employeeId: string, ab: string): Promise<void> {
+/** Rechnet die Entwürfe einer Person ab einem Monat (JJJJ-MM-01) neu, nachdem sich ihre Bezüge, Vorträge oder die Anlässe (davor `frueher`) geändert haben */
+export async function entwuerfeNeuRechnen(tx: Tx, employeeId: string, ab: string, frueher: readonly Fehlzeit[] = []): Promise<void> {
   const offen = await tx
     .select()
     .from(schema.payslips)
@@ -288,7 +289,7 @@ export async function entwuerfeNeuRechnen(tx: Tx, employeeId: string, ab: string
     .for("update");
   for (const p of offen) {
     const e = await mitarbeiterDesMonats(tx, p);
-    await speichereEntwurf(tx, p, e, eigeneAngaben(p, e));
+    await speichereEntwurf(tx, p, e, eigeneAngaben(p, e, frueher));
   }
 }
 

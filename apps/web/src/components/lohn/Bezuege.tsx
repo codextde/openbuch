@@ -43,7 +43,7 @@ export function Bezuege({
                   <strong>{name}</strong>
                   <p className="small">
                     {mitMonat && `${b.intervall === "einmal" ? "" : "Ab "}${formatMonthLabel(b.von.slice(0, 7))}: `}
-                    {bezugText(b, art, person.stundensatz)}
+                    {bezugText(b, art, person)}
                   </p>
                 </div>
                 {!gesperrt && (

@@ -7,18 +7,22 @@ export const ANLASS_ARTEN: Record<AnlassArt, { name: string; von: string; hilfe:
   leistung: {
     name: "Krankengeld, Mutterschaftsgeld oder andere Leistung",
     von: "Erster Tag ohne Lohn",
-    hilfe: "Unterbrechung melden, sobald ein voller Kalendermonat ohne Lohn ist",
+    hilfe: "Kürzt Gehalt und Sozialversicherungstage. Unterbrechung melden, sobald ein voller Kalendermonat ohne Lohn ist",
   },
-  elternzeit: { name: "Elternzeit", von: "Erster Tag", hilfe: "Beginn und Ende gehen an die Krankenkasse, dazu die Unterbrechung ohne Lohn" },
+  elternzeit: {
+    name: "Elternzeit",
+    von: "Erster Tag",
+    hilfe: "Kürzt Gehalt und Sozialversicherungstage. Beginn und Ende gehen an die Krankenkasse, dazu die Unterbrechung ohne Lohn",
+  },
   unbezahlt: {
     name: "Unbezahlt frei",
     von: "Erster Tag ohne Lohn",
-    hilfe: "Dauert es länger als einen Monat, endet die Versicherung danach mit einer Abmeldung",
+    hilfe: "Kürzt das Gehalt. Dauert es länger als einen Monat, endet die Versicherung danach mit einer Abmeldung",
   },
   dienst: {
     name: "Freiwilliger Wehrdienst oder Dienstpflicht",
     von: "Erster Tag ohne Lohn",
-    hilfe: "Unterbrechung melden, sobald ein voller Kalendermonat ohne Lohn ist",
+    hilfe: "Kürzt Gehalt und Sozialversicherungstage. Unterbrechung melden, sobald ein voller Kalendermonat ohne Lohn ist",
   },
   systemwechsel: {
     name: "Wechsel des Abrechnungsprogramms",

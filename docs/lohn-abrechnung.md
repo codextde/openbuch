@@ -23,11 +23,15 @@ Wer sich nicht rechnen lässt, bekommt keinen Entwurf; der Grund steht an seinem
 | nicht unterstützt | Ein Fall, den Haben [nicht unterstützt](lohn.md#was-haben-abrechnet), etwa Steuerklasse VI |
 | ungültig | Eine Angabe passt nicht, etwa ein Minijob über der Verdienstgrenze des jeweiligen Jahres oder ein Monat außerhalb der Beschäftigung |
 
-Im Entwurf kannst du für diesen Monat ein anderes Entgelt eintragen und **Neu berechnen**. Was dazukommt, etwa Überstunden, Weihnachtsgeld oder ein Vorschuss, steht unter [Bezüge und Abzüge](lohn-bezuege.md). Über die Minijob-Grenze geht es nur mit einem unvorhergesehenen Grund, etwa einer Krankheitsvertretung, bis zum Doppelten der Grenze und höchstens zweimal in zwölf Monaten (§ 8 Abs. 1b SGB IV).
+Im Entwurf kannst du für diesen Monat ein anderes Entgelt eintragen und **Neu berechnen**. Was dazukommt, etwa Überstunden, Weihnachtsgeld oder ein Vorschuss, steht unter [Bezüge und Abzüge](lohn-bezuege.md).
+
+Ein **Minijob** darf in einem Monat über der Grenze liegen, solange das Kalenderjahr voraussichtlich unter dem Zwölffachen bleibt (Geringfügigkeits-Richtlinien 2.2.1.2). OpenBuch rechnet das aus den abgerechneten Monaten, dem üblichen Lohn der übrigen und den Sonderzahlungen und sagt es an der Abrechnung. Darüber geht es nur mit einem unvorhergesehenen Grund, etwa einer Krankheitsvertretung, bis zum Doppelten der Grenze und höchstens zweimal in zwölf Monaten (§ 8 Abs. 1b SGB IV).
 
 ## Teilmonat
 
 Beginnt oder endet die Beschäftigung im Monat, kürzt OpenBuch das Gehalt anteilig: nach Kalendertagen, nach Dreißigsteln oder nach Arbeitstagen, je nach der Einstellung [Teilmonat](lohn-betrieb.md). Steht im Vertrag etwas anderes, trägst du das Entgelt im Entwurf ein. Die Lohnsteuer rechnet nach Tagen (R 39b.5 Abs. 2 LStR), die Beiträge bis zur anteiligen Beitragsbemessungsgrenze.
+
+Fällt der Lohn nur für einen Teil des Monats weg, etwa mit Krankengeld oder unbezahlt frei, trägst du das als [Anlass](lohn-sv.md#elternzeit-krankengeld-ausland) ein. OpenBuch kürzt dann Gehalt und Sozialversicherungstage; der Entwurf nennt beides. Die Lohnsteuer bleibt bei der Monatstabelle, weil das Arbeitsverhältnis weiterläuft.
 
 Nicht gerechnet wird ein Teilmonat mit Hinzurechnungsbetrag und im Übergangsbereich einer mit Einmalzahlung.
 
@@ -37,7 +41,7 @@ Weihnachtsgeld, Urlaubsgeld, Prämie, Tantieme oder Abfindung trägst du als [Be
 
 - **Lohnsteuer** als sonstiger Bezug aus dem voraussichtlichen Jahresarbeitslohn (§ 39b Abs. 3 EStG).
 - **Beiträge** bis zu den anteiligen Jahresgrenzen (§ 23a SGB IV), ohne die Umlagen U1 und U2.
-- **Märzklausel:** Geht eine Zahlung von Januar bis März über die anteilige Grenze, gehört sie mit Grenzen und Sätzen des Vorjahres zum Dezember (§ 23a Abs. 4 SGB IV). Dafür müssen die Abrechnungen des ganzen Vorjahres da sein.
+- **Märzklausel:** Geht eine Zahlung von Januar bis März über die anteilige Grenze, gehört sie mit Grenzen und Sätzen des Vorjahres zum Dezember (§ 23a Abs. 4 SGB IV). Dafür braucht OpenBuch das ganze Vorjahr: als Abrechnungen oder als [Werte aus dem bisherigen Programm](lohn-umstieg.md). Hat die Person seitdem die Kasse gewechselt, stehen diese Beiträge im Nachweis und in der Überweisung der Kasse vom Dezember.
 - **Nach dem Austritt** geht im selben Jahr nur noch Einmaliges.
 - Eine **Abfindung** für den Verlust des Arbeitsplatzes ist beitragsfrei. Die Fünftelregelung gibt es seit 2025 nur noch in der Steuererklärung.
 

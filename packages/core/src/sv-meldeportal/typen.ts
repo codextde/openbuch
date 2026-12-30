@@ -53,6 +53,8 @@ export interface SvAbrechnung {
   person: SvPerson;
   /** Sozialversicherungsbrutto des Monats (tatsächliches Entgelt) */
   svBrutto: Cents;
+  /** Steuerfreie Zuschläge für Nacht, Sonntag und Feiertag, die nur in der Unfallversicherung Entgelt sind (§ 1 Abs. 2 SvEV) */
+  zuschlaegeFrei?: Cents;
   sv: SvBeitraege;
 }
 

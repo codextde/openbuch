@@ -27,6 +27,7 @@ import { ELSTER_KIND_LABEL, elsterNotice, zahllastFakt, type ElsterKind } from "
 import { formatDate, formatLongDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { getLsta, saveLstaTurnusFn, submitLstaFn } from "../../../server/functions/lsta.ts";
+import { LstaVermerk } from "../../../components/lohn/LstaVermerk.tsx";
 import { Field } from "../../../components/Field.tsx";
 import { ZeitraumAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
 import { IM_KALENDERJAHR, zeitraumSchritt } from "../../../lib/jahre.ts";
@@ -312,7 +313,7 @@ function Senden({ data }: { data: Data }) {
           {data.abweichend && data.gemeldet && <KennzahlenTable kennzahlen={data.gemeldet} caption="Zuletzt gemeldet" />}
         </section>
       )}
-      {naechste && (
+      {naechste && !data.nurImPortal && (
         <ElsterSubmit
           setup={data}
           title={naechste.berichtigt ? "Berichtigte Anmeldung senden" : "Anmeldung an das Finanzamt"}
@@ -339,8 +340,9 @@ function Senden({ data }: { data: Data }) {
             In Mein ELSTER eintragen
           </h2>
           <p className="small muted" style={{ margin: 0 }}>
-            Ohne eigene Hersteller-ID gibst du in Mein ELSTER ab: Formular „Lohnsteuer-Anmeldung {data.zeitraum.year}“, Zeitraum {data.ausfuellliste.zeitraum},
-            dann diese Werte. Prüfen und absenden machst du dort; Haben erfährt davon nichts.
+            {data.nurImPortal ? "Pauschale Lohnsteuer (Kz 41 und 44) überträgt OpenBuch noch nicht. Gib sie" : "Ohne eigene Hersteller-ID gibst du"} in Mein
+            ELSTER ab: Formular „Lohnsteuer-Anmeldung {data.zeitraum.year}“, Zeitraum {data.ausfuellliste.zeitraum}, dann diese Werte. Danach vermerkst du die
+            Abgabe hier, damit die Frist erledigt ist.
           </p>
           <table>
             <caption className="visually-hidden">Ausfüllliste für Mein ELSTER</caption>
@@ -361,6 +363,7 @@ function Senden({ data }: { data: Data }) {
               ))}
             </tbody>
           </table>
+          {data.abgelaufen && <LstaVermerk zeitraum={data.zeitraum} heute={data.heute} berichtigt={naechste?.berichtigt ?? false} />}
         </section>
       )}
       {data.submissions.length > 0 && (
@@ -370,7 +373,7 @@ function Senden({ data }: { data: Data }) {
             entries={data.submissions.map((entry) => ({
               id: entry.id,
               title: `${ELSTER_KIND_LABEL[entry.kind]}${entry.berichtigt ? " (Berichtigung)" : ""}`,
-              facts: [`Kz 83 ${formatEuro(entry.kennzahlen.kz83)}`, outcomeTicket(entry)],
+              facts: [...(entry.kind === "vermerk" ? [entry.message] : []), `Kz 83 ${formatEuro(entry.kennzahlen.kz83)}`, outcomeTicket(entry)],
               error: outcomeError(entry),
               protocolHref: entry.hasPdf ? `/api/protokoll/${entry.id}` : undefined,
               status: outcomeStatus(entry.ok, entry.createdAt),

@@ -178,6 +178,11 @@ export const lohnartSchema = z
   .refine((a) => a.basis !== "frei" || a.grundlage !== "", {
     path: ["grundlage"],
     message: "Nenn die Vorschrift, die den Bezug steuerfrei macht, etwa § 3 Nr. 15 EStG.",
+  })
+  // Sonst bliebe auch der Teil über 25 € und 50 € Grundlohn frei
+  .refine((a) => a.archiviert || a.basis !== "frei" || (a.stundenProzent === null && !/§\s*3\s*b\b/i.test(a.grundlage)), {
+    path: ["basis"],
+    message: "Zuschläge für Nacht, Sonntag und Feiertag gibt es als feste Lohnarten. Sie sind nur bis zu Grenzen frei (§ 3b EStG); OpenBuch teilt sie auf.",
   });
 
 export async function saveLohnart(actor: string, input: z.input<typeof lohnartSchema>): Promise<string> {

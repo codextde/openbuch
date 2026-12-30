@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { LOHNARTEN, type LohnartKey, lohnposten, type Lohnposten, monatslohn, stundensatz, zaehltIm } from "../lohnarten.ts";
+import { grundlohnJeStunde, LOHNARTEN, type LohnartKey, lohnposten, type Lohnposten, monatslohn, stundensatz, zaehltIm } from "../lohnarten.ts";
 import { lohnkirchensteuer, lohnsteuer } from "../lohnsteuer/index.ts";
-import { type Jahresstand, lohnabrechnung, type LohnabrechnungEingabe, type LohnStammdaten, vorschussWirkung } from "./index.ts";
+import { type Jahresstand, lohnabrechnung, type LohnabrechnungEingabe, type LohnStammdaten, pauschaleSteuern, vorschussWirkung } from "./index.ts";
 
 /* Bezüge und Abzüge neben dem Grundlohn, Stundenlohn und Teilmonate; von Hand gerechnet mit den Werten 2026 */
 
@@ -48,6 +48,63 @@ function rechne(extra?: Partial<LohnabrechnungEingabe>, stammdaten?: Partial<Loh
   return r;
 }
 const wie = (entgelt: number) => rechne({ entgelt });
+
+describe("Zuschläge für Nacht, Sonntag und Feiertag", () => {
+  const nacht = (menge: number, grundlohn: number, satz?: number) =>
+    rechne({ posten: [posten("nachtzuschlag", { menge, ...(satz ? { satz } : {}) }, grundlohn)] }, { monatsgehalt: 5000_00 });
+  const teile = (r: ReturnType<typeof rechne>) => r.bestandteile.slice(1).map((b) => [b.bezeichnung, b.betrag, b.steuerpflichtig, b.svPflichtig]);
+
+  it("lässt den Zuschlag aus höchstens 25 € Grundlohn beitragsfrei und aus höchstens 50 € steuerfrei", () => {
+    // 20 Stunden zu 25 % von 40 €: 200 €, frei aus 25 € sind 125 €
+    const r = nacht(20_00, 40_00);
+    expect(teile(r)).toEqual([
+      ["Nachtzuschlag", 125_00, false, false],
+      ["Nachtzuschlag, Grundlohn über 25 €", 75_00, false, true],
+    ]);
+    expect(r).toMatchObject({ brutto: 5200_00, svBrutto: 5075_00, steuerBrutto: 5000_00 });
+    expect(teile(nacht(20_00, 60_00))).toEqual([
+      ["Nachtzuschlag", 125_00, false, false],
+      ["Nachtzuschlag, Grundlohn über 25 €", 125_00, false, true],
+      ["Nachtzuschlag, über den Grenzen", 50_00, true, true],
+    ]);
+    expect(teile(nacht(20_00, 20_00))).toEqual([["Nachtzuschlag", 100_00, false, false]]);
+  });
+
+  it("versteuert, was über dem Höchstsatz liegt", () => {
+    // 10 € je Stunde sind 50 % von 20 €, frei sind 25 %
+    expect(teile(nacht(20_00, 20_00, 10_00))).toEqual([
+      ["Nachtzuschlag", 100_00, false, false],
+      ["Nachtzuschlag, über den Grenzen", 100_00, true, true],
+    ]);
+  });
+
+  it("nimmt den Grundlohn aus dem 4,35fachen der Wochenstunden", () => {
+    expect(grundlohnJeStunde(4500_00, 40_00)).toBe(25_86);
+  });
+});
+
+describe("Pauschale Steuer im Minijob", () => {
+  const minijob = (p: Lohnposten) => rechne({ monat: 1, posten: [p] }, { ...MINI, monatsgehalt: 500_00 });
+
+  it("nimmt 25 % auf Erholungsbeihilfe, Betriebsveranstaltung und eigene Lohnarten, neben der Pauschsteuer von 2 %", () => {
+    const erholung = minijob(posten("erholungsbeihilfe", { betrag: 156_00 }));
+    expect(erholung).toMatchObject({ svBrutto: 500_00, sv: { pauschsteuer: 10_00 } });
+    expect(pauschaleSteuern(erholung.bestandteile).p25).toEqual({ lohnsteuer: 39_00, soli: 2_14, kirchensteuer: 0 });
+    expect(erholung.hinweise.join(" ")).toContain("keine Religion eingetragen");
+
+    const feier = minijob(posten("betriebsveranstaltung", { betrag: 150_00 }));
+    expect(pauschaleSteuern(feier.bestandteile).p25).toEqual({ lohnsteuer: 10_00, soli: 55, kirchensteuer: 0 });
+
+    const eigene = lohnposten(
+      "eigene",
+      { name: "Fahrkostenzuschuss", gruppe: "sachbezug", basis: "pauschal25" },
+      { betrag: 100_00, menge: null, satz: null },
+      null,
+    );
+    if (!eigene.ok) throw new Error(eigene.meldung);
+    expect(pauschaleSteuern(minijob(eigene.posten).bestandteile).p25.lohnsteuer).toBe(25_00);
+  });
+});
 
 describe("laufende Bezüge", () => {
   it("rechnet Überstunden mit Zuschlag wie ein höheres Gehalt", () => {

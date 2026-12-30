@@ -15,7 +15,7 @@ import {
   kalenderjahr,
 } from "@haben/core";
 import { buildLStAXml, LSTA_JAHRE, LSTA_JAHRE_TEXT, lstaAusfuellliste, type ElsterClient, type ElsterResult } from "@haben/elster";
-import { and, asc, desc, eq, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
@@ -86,13 +86,16 @@ const jahrUnterstuetzt = (jahr: number) => (LSTA_JAHRE as readonly number[]).inc
 
 const passt = (z: LstaZeitraum, turnus: LstaTurnus) => lstaKey(lstaZeitraumAm(lstaBereich(z).start, turnus)) === lstaKey(z);
 
+/** Beim Finanzamt: über ERiC übermittelt oder als in Mein ELSTER abgegeben vermerkt */
+const lstaAbgegeben = () => and(inArray(schema.lstaSubmissions.kind, ["send", "vermerk"]), eq(schema.lstaSubmissions.ok, true));
+
 /** Echt übermittelte Anmeldungen eines Jahres oder Zeitraums, älteste zuerst */
 async function gesendete(q: Db | Tx, year: number, zeitraum?: number) {
   const s = schema.lstaSubmissions;
   return q
     .select({ id: s.id, year: s.year, zeitraum: s.zeitraum, berichtigt: s.berichtigt, kennzahlen: s.kennzahlen, createdAt: s.createdAt })
     .from(s)
-    .where(and(eq(s.year, year), zeitraum === undefined ? undefined : eq(s.zeitraum, zeitraum), eq(s.kind, "send"), eq(s.ok, true)))
+    .where(and(eq(s.year, year), zeitraum === undefined ? undefined : eq(s.zeitraum, zeitraum), lstaAbgegeben()))
     .orderBy(asc(s.createdAt));
 }
 
@@ -209,10 +212,7 @@ export async function lstaZeitraeume(today: string, q: Db | Tx = db): Promise<(L
     .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
     .where(and(isNotNull(p.lockedAt), isNull(schema.payslipCancellations.id)));
   const s = schema.lstaSubmissions;
-  const gesendet = await q
-    .selectDistinct({ year: s.year, zeitraum: s.zeitraum })
-    .from(s)
-    .where(and(eq(s.kind, "send"), eq(s.ok, true)));
+  const gesendet = await q.selectDistinct({ year: s.year, zeitraum: s.zeitraum }).from(s).where(lstaAbgegeben());
   const tage = zahltage.filter(({ zahltag }) => jahrUnterstuetzt(kalenderjahr(zahltag)));
   const jahre = new Map<number, LstaTurnus>();
   for (const year of new Set(tage.map((t) => kalenderjahr(t.zahltag)))) jahre.set(year, (await turnusDesJahres(year, q)).turnus);
@@ -311,7 +311,7 @@ export function submitLsta(actor: string, client: ElsterClient, options: LstaSub
   });
 }
 
-/** Ohne eigene Hersteller-ID: die Werte für Mein ELSTER aus denselben Nutzdaten, die Haben senden würde */
+/** Ohne eigene Hersteller-ID und mit pauschaler Lohnsteuer: die Werte für Mein ELSTER aus denselben Nutzdaten, die Haben senden würde */
 export async function lstaAusfuelllisteFuer(zeitraum: LstaZeitraum, today: string) {
   return lstaAusfuellliste(await xmlAngaben(zeitraum, "liste", today));
 }
@@ -329,11 +329,7 @@ export async function loadLstaProtocol(id: string) {
  */
 export async function lstaZahlbetraege(q: Db | Tx = db): Promise<{ key: string; label: string; betrag: number }[]> {
   const s = schema.lstaSubmissions;
-  const rows = await q
-    .select({ year: s.year, zeitraum: s.zeitraum, kennzahlen: s.kennzahlen })
-    .from(s)
-    .where(and(eq(s.kind, "send"), eq(s.ok, true)))
-    .orderBy(asc(s.createdAt));
+  const rows = await q.select({ year: s.year, zeitraum: s.zeitraum, kennzahlen: s.kennzahlen }).from(s).where(lstaAbgegeben()).orderBy(asc(s.createdAt));
   const letzte = new Map<string, { key: string; label: string; betrag: number }>();
   for (const r of rows) letzte.set(lstaKey(r), { key: lstaKey(r), label: lstaLabel(r), betrag: (r.kennzahlen as LstaKennzahlen).kz83 });
   return [...letzte.values()].filter((z) => z.betrag > 0);

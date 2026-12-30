@@ -1,11 +1,13 @@
 import type { Cents } from "../money.ts";
+import { type Fehlzeit, monatstage } from "./fehlzeiten.ts";
 import { arbeitstageImZeitraum, monatsgrenzen } from "./kalender.ts";
 import type { TeilmonatMethode } from "./typen.ts";
 
 /*
  * Teilmonat: Eintritt oder Austritt mitten im Monat. Sozialversicherungstage sind die Kalendertage der Beschäftigung, höchstens
  * 30 (§ 223 Abs. 2 SGB V, § 123 SGB VI); die Lohnsteuer rechnet mit der Tagestabelle für die Kalendertage (R 39b.5 Abs. 2
- * Satz 3 und 4 LStR). Wie das Gehalt anteilig wird, regelt kein Gesetz; der Betrieb wählt eine Methode und bleibt dabei.
+ * Satz 3 und 4 LStR). Fällt der Lohn nur weg, etwa wegen Krankengeld, bleibt es bei der Monatstabelle, denn das Dienstverhältnis
+ * besteht weiter (Satz 3). Wie das Gehalt anteilig wird, regelt kein Gesetz; der Betrieb wählt eine Methode und bleibt dabei.
  */
 
 export const TEILMONAT_METHODEN: Record<TeilmonatMethode, string> = {
@@ -19,6 +21,10 @@ export interface Abrechnungszeitraum {
   tage: number;
   /** Sozialversicherungstage, im ganzen Monat 30; 0 nach dem Austritt */
   svTage: number;
+  /** Tage für die Grenzen des laufenden Lohns, siehe `monatstage` */
+  lohntage: number;
+  /** Zeiten mit Lohn; leer nach dem Austritt und in einem Monat ganz ohne */
+  lohnzeiten: { von: string; bis: string }[];
   teilmonat: boolean;
   von: string;
   bis: string;
@@ -27,17 +33,23 @@ export interface Abrechnungszeitraum {
 const tag = (iso: string) => Number(iso.slice(8, 10));
 
 /** Zeitraum der Beschäftigung im Monat; null, wenn sie vor oder nach ihm liegt */
-export function abrechnungszeitraum(jahr: number, monat: number, eintritt: string, austritt: string | null): Abrechnungszeitraum | null {
+export function abrechnungszeitraum(
+  jahr: number,
+  monat: number,
+  eintritt: string,
+  austritt: string | null,
+  fehlzeiten: readonly Fehlzeit[] = [],
+): Abrechnungszeitraum | null {
   const { erster, letzter } = monatsgrenzen(jahr, monat);
   if (eintritt > letzter || (austritt !== null && austritt < erster)) return null;
   const von = eintritt > erster ? eintritt : erster;
   const bis = austritt !== null && austritt < letzter ? austritt : letzter;
   const teilmonat = von !== erster || bis !== letzter;
   const tage = tag(bis) - tag(von) + 1;
-  return { tage, svTage: teilmonat ? Math.min(tage, 30) : 30, teilmonat, von, bis };
+  return { tage, ...monatstage(von, bis, fehlzeiten), teilmonat, von, bis };
 }
 
-/** Anteiliges Gehalt; null, wenn für die Arbeitstage die Arbeitszeit je Wochentag fehlt */
+/** Gehalt für die Zeiten mit Lohn; null, wenn für die Arbeitstage die Arbeitszeit je Wochentag fehlt */
 export function anteiligesGehalt(
   gehalt: Cents,
   z: Abrechnungszeitraum,
@@ -46,12 +58,14 @@ export function anteiligesGehalt(
   methode: TeilmonatMethode,
   arbeitszeit: readonly number[],
 ): Cents | null {
-  if (!z.teilmonat) return gehalt;
   const { erster, letzter } = monatsgrenzen(jahr, monat);
-  if (methode === "dreissigstel") return Math.round((gehalt * z.svTage) / 30);
-  if (methode === "kalendertage") return Math.round((gehalt * z.tage) / tag(letzter));
+  const summe = (f: (zeit: { von: string; bis: string }) => number) => z.lohnzeiten.reduce((s, zeit) => s + f(zeit), 0);
+  const tage = summe(({ von, bis }) => tag(bis) - tag(von) + 1);
+  if (tage === tag(letzter)) return gehalt;
+  if (methode === "dreissigstel") return Math.round((gehalt * Math.min(tage, 30)) / 30);
+  if (methode === "kalendertage") return Math.round((gehalt * tage) / tag(letzter));
   const alle = arbeitstageImZeitraum(erster, letzter, arbeitszeit);
-  return alle === 0 ? null : Math.round((gehalt * arbeitstageImZeitraum(z.von, z.bis, arbeitszeit)) / alle);
+  return alle === 0 ? null : Math.round((gehalt * summe(({ von, bis }) => arbeitstageImZeitraum(von, bis, arbeitszeit))) / alle);
 }
 
 /** Tagesbetrag eines Freibetrags: ein Dreißigstel, auf den nächsten durch 5 teilbaren Centbetrag aufgerundet (R 39a.1 Abs. 7 LStR) */

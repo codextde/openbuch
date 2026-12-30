@@ -147,12 +147,18 @@ function regulaer(e: Beschaeftigt, w: SvWerteVoll, vorjahr: SvVorjahr | null): S
     av: plus(l.av, z.av),
   };
   const umlage = umlagen(laufend.rvAv, summe.bemessung.rvAv, e, w);
+  const vorjahrsteil = jahr
+    ? {
+        vorjahr: jahr.jahr,
+        anteile: { kv: z.kv, kvZusatz: z.kvZusatz, pv: z.pv, rv: z.rv, av: z.av, insolvenzgeld: beitrag(pflichtig.rvAv, jahr.werte.insolvenzgeld) },
+      }
+    : null;
   return mitSummen({
     personengruppe: "beschaeftigt",
     ...summe,
-    umlagen: jahr ? { ...umlage, insolvenzgeld: beitrag(laufend.rvAv, w.insolvenzgeld) + beitrag(pflichtig.rvAv, jahr.werte.insolvenzgeld) } : umlage,
+    umlagen: vorjahrsteil ? { ...umlage, insolvenzgeld: beitrag(laufend.rvAv, w.insolvenzgeld) + vorjahrsteil.anteile.insolvenzgeld } : umlage,
     pauschsteuer: 0,
-    ...(e.einmalzahlung ? { einmalig: { ...einmalanteil(summe, l), ...(jahr ? { vorjahr: jahr.jahr } : {}) } } : {}),
+    ...(e.einmalzahlung ? { einmalig: { ...einmalanteil(summe, l), ...vorjahrsteil } } : {}),
     ...(e.kv.art === "privat" ? { zuschuss: pkvZuschuss(e, w) } : {}),
   });
 }
@@ -235,7 +241,7 @@ export function nichtRechenbar(e: Beschaeftigt, w: SvWerteVoll, vorjahrHinterleg
 function einmalzahlungNichtRechenbar(e: Beschaeftigt, einmal: Einmalzahlung, w: SvWerteVoll, vorjahrHinterlegt: boolean): string | null {
   const midijob = giltUebergang(e, e.regelmaessigesEntgelt ?? e.entgelt, w);
   if (maerzklausel(e, einmal, w) && (!einmal.vorjahr || !vorjahrHinterlegt || midijob)) {
-    return `Die Einmalzahlung gehört nach der Märzklausel zum Dezember des Vorjahres (§ 23a Abs. 4 SGB IV), mit dessen Beiträgen und einer eigenen Meldung. ${midijob ? "Das rechnet OpenBuch im Übergangsbereich nicht." : "Dafür fehlt der Stand des Vorjahres."} Zahl sie ab April aus oder lass den Monat extern abrechnen.`;
+    return `Die Einmalzahlung gehört nach der Märzklausel zum Dezember des Vorjahres (§ 23a Abs. 4 SGB IV), mit dessen Beiträgen und einer eigenen Meldung. ${midijob ? "Das rechnet OpenBuch im Übergangsbereich nicht." : "Dafür fehlt der vollständige Stand des Vorjahres: festgeschriebene Abrechnungen oder ein Vortrag mit Sozialversicherungstagen, beitragspflichtigem Entgelt und Zusatzbeitrag."} Zahl sie ab April aus oder lass den Monat extern abrechnen.`;
   }
   if (midijob && (e.svTage ?? 30) !== 30) {
     return "Eine Einmalzahlung in einem Teilmonat des Übergangsbereichs (Midijob) rechnet OpenBuch nicht. Zahl sie in einem ganzen Monat aus.";

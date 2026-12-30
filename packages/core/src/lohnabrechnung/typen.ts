@@ -1,3 +1,4 @@
+import type { Fehlzeit } from "./fehlzeiten.ts";
 import type { Lohnposten, PostenWirkung } from "../lohnarten.ts";
 import type { BasisPoints, Cents } from "../money.ts";
 import type { SvBeitraege, Ueberschreitung } from "../sozialversicherung/index.ts";
@@ -84,9 +85,39 @@ export interface LohnStammdaten {
   uebergangsbereich?: boolean;
 }
 
-/** Regelmäßiges Monatsentgelt mit einem Zwölftel der vertraglichen Sonderzahlungen (§ 20 Abs. 2, § 8 Abs. 1 SGB IV) */
-export const regelmaessigesEntgelt = (s: Pick<LohnStammdaten, "monatsgehalt" | "sonderzahlungen">): Cents =>
-  s.monatsgehalt + Math.round((s.sonderzahlungen ?? 0) / 12);
+/** Bezüge, die wiederkehren und deshalb zum regelmäßigen Entgelt zählen, aus `regelmaessigeBezuege` */
+export interface RegelmaessigeBezuege {
+  /** Beitragspflichtig im Monat, auch anteilig aus Bezügen alle drei oder sechs Monate */
+  monatlich: Cents;
+  /** Beitragspflichtige Einmalzahlungen im Jahr */
+  imJahr: Cents;
+  /** Steuerpflichtiger laufender Lohn im Monat, für den voraussichtlichen Jahresarbeitslohn */
+  steuerMonatlich: Cents;
+}
+
+type Sonderzahlungen = Pick<LohnStammdaten, "monatsgehalt" | "sonderzahlungen">;
+
+/** Vertragliche Sonderzahlungen im Jahr. Steht dieselbe Zahlung in den Stammdaten und als jährlicher Bezug da, zählt sie einmal */
+export const sonderzahlungenImJahr = (s: Pick<Sonderzahlungen, "sonderzahlungen">, r?: RegelmaessigeBezuege): Cents =>
+  Math.max(s.sonderzahlungen ?? 0, r?.imJahr ?? 0);
+
+/**
+ * Regelmäßiges Monatsentgelt mit einem Zwölftel dessen, was mit hinreichender Sicherheit mindestens einmal im Jahr gezahlt
+ * wird (§ 20 Abs. 2, § 8 Abs. 1 SGB IV, Geringfügigkeits-Richtlinien 2.2.1.1)
+ */
+export const regelmaessigesEntgelt = (s: Sonderzahlungen, r?: RegelmaessigeBezuege): Cents =>
+  s.monatsgehalt + (r?.monatlich ?? 0) + Math.round(sonderzahlungenImJahr(s, r) / 12);
+
+/** Kalenderjahr eines Minijobs: Bis zum Zwölffachen der Grenze darf ein einzelner Monat darüber liegen (Geringfügigkeits-Richtlinien 2.2.1.2) */
+export interface MinijobJahr {
+  /** Beitragspflichtiges Entgelt der Monate davor; ein unvorhersehbar überschrittener zählt mit dem üblichen Lohn */
+  bisher: Cents;
+  /** Was davon Einmalzahlungen waren */
+  einmalig: Cents;
+  /** Monate mit Lohn im Jahr und die davon nach diesem Monat */
+  monate: number;
+  rest: number;
+}
 
 export interface LohnabrechnungEingabe {
   jahr: number;
@@ -101,6 +132,11 @@ export interface LohnabrechnungEingabe {
   ueberschreitung?: Ueberschreitung;
   /** Bezüge und Abzüge neben dem Grundlohn, aus `lohnposten` */
   posten?: readonly Lohnposten[];
+  /** Zeiten ohne Lohn, etwa Krankengeld oder unbezahlt frei */
+  fehlzeiten?: readonly Fehlzeit[];
+  regelmaessig?: RegelmaessigeBezuege;
+  /** Nur im Minijob; ohne Angabe gilt die Grenze für jeden einzelnen Monat */
+  minijobJahr?: MinijobJahr;
   /** Stand des Jahres vor dem Monat; nötig für Einmalzahlungen */
   jahresstand?: Jahresstand;
   /** Vorjahr der Beschäftigung, für Einmalzahlungen von Januar bis März (§ 23a Abs. 4 SGB IV) */

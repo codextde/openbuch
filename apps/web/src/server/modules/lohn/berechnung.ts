@@ -9,6 +9,7 @@ import {
   lohnabrechnung,
   type LohnabrechnungEingabe,
   type LohnabrechnungErgebnis,
+  type Fehlzeit,
 } from "@haben/core";
 import { type Db, db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk, PayslipMitarbeiter } from "../../db/schema.ts";
@@ -17,6 +18,7 @@ import { type Employee, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } fr
 import { grundlohnVon, jahresstandVor } from "./jahresstand.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
 import type { Payslip, PayslipMitStorno } from "./payroll.ts";
+import { minijobJahr, regelmaessigeVon } from "./regelmaessig.ts";
 import { ueberschreitung } from "./ueberschreitung.ts";
 
 /*
@@ -123,18 +125,30 @@ export async function ueberholte(
     const datenNeu = (geaendertAm(p.employeeId) ?? p.lockedAt) > p.lockedAt;
     const mitWertenVonHeute = berechneStand(p.mitarbeiter, p.year, p.month, land, angaben);
     const werteNeu = mitWertenVonHeute.ok && !isDeepStrictEqual(mitWertenVonHeute.sv.werte, p.sv.werte);
-    if ((datenNeu && andereBetraege(p, berechne(e, p.year, p.month, land, angaben))) || (werteNeu && andereBetraege(p, mitWertenVonHeute))) ids.add(p.id);
+    // Ein Anlass, der nach dem Festschreiben dazukam oder wegfiel, ändert die Sozialversicherungstage
+    const tageNeu = mitWertenVonHeute.ok && mitWertenVonHeute.svTage !== p.svTage;
+    if (tageNeu || (datenNeu && andereBetraege(p, berechne(e, p.year, p.month, land, angaben))) || (werteNeu && andereBetraege(p, mitWertenVonHeute)))
+      ids.add(p.id);
   }
   return ids;
 }
 
-/** Entgelt einer Abrechnung, wenn es vom Gehalt des Monats abweicht, und der Grund einer Überschreitung */
-export function eigeneAngaben(p: Payslip, e: Pick<Employee, "arbeitszeit">): EigeneAngaben {
+/**
+ * Entgelt einer Abrechnung, wenn es vom Gehalt des Monats abweicht, und der Grund einer Überschreitung. `frueher`: Zeiten ohne
+ * Lohn, mit denen sie gerechnet ist, wenn sich die Anlässe seitdem geändert haben
+ */
+export function eigeneAngaben(p: Payslip, e: Pick<Employee, "arbeitszeit" | "fehlzeiten">, frueher: readonly Fehlzeit[] = []): EigeneAngaben {
   const { lohn } = p.mitarbeiter;
   const grundlohn = grundlohnVon(p);
-  const zeitraum = abrechnungszeitraum(p.year, p.month, lohn.eintritt, lohn.austritt);
-  const methoden = zeitraum?.teilmonat ? (["kalendertage", "dreissigstel", "arbeitstage"] as const) : (["kalendertage"] as const);
-  const regulaer = zeitraum && methoden.some((m) => anteiligesGehalt(lohn.monatsgehalt, zeitraum, p.year, p.month, m, e.arbeitszeit) === grundlohn);
+  const regulaer = [e.fehlzeiten ?? [], frueher, []].some((fehlzeiten) => {
+    const zeitraum = abrechnungszeitraum(p.year, p.month, lohn.eintritt, lohn.austritt, fehlzeiten);
+    return (
+      zeitraum !== null &&
+      (["kalendertage", "dreissigstel", "arbeitstage"] as const).some(
+        (m) => anteiligesGehalt(lohn.monatsgehalt, zeitraum, p.year, p.month, m, e.arbeitszeit) === grundlohn,
+      )
+    );
+  });
   return { entgelt: grundlohn === 0 || regulaer ? undefined : grundlohn, grund: p.sv.ueberschreitung?.grund };
 }
 
@@ -142,11 +156,16 @@ export function eigeneAngaben(p: Payslip, e: Pick<Employee, "arbeitszeit">): Eig
 async function angabenDesMonats(q: Db | Tx, e: Employee, year: number, month: number, { entgelt, grund }: EigeneAngaben): Promise<Monatsangaben> {
   const posten = await postenImMonat(q, e, year, month);
   const zahl = await ueberschreitung(q, e.id, year, month, grund);
+  const vermerk = (jahr: number, monat: number) => vermerkImMonat(e, jahr, monat);
+  const regelmaessig = await regelmaessigeVon(q, e, year, month);
   return {
+    fehlzeiten: e.fehlzeiten ?? [],
+    ...(regelmaessig ? { regelmaessig } : {}),
+    ...(e.art === "minijob" ? { minijobJahr: await minijobJahr(q, e, year, month, vermerk, regelmaessig) } : {}),
     ...(entgelt ? { entgelt } : {}),
     ...(zahl ? { ueberschreitung: zahl } : {}),
     posten,
-    ...(brauchtJahresstand(posten) ? await jahresstandVor(q, e, year, month, (jahr, monat) => vermerkImMonat(e, jahr, monat)) : {}),
+    ...(brauchtJahresstand(posten) ? await jahresstandVor(q, e, year, month, vermerk) : {}),
     vorschussOffen: await offenerVorschuss(q, e.id, year, month),
     teilmonat: { methode: (await loadLohnbetrieb(q)).teilmonat, arbeitszeit: e.arbeitszeit },
   };

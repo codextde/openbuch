@@ -167,7 +167,7 @@ function MitarbeiterMonat({ zeile, arten, monat }: { zeile: Zeile; arten: Data["
       )}
       {!vermerk && (
         <Bezuege
-          person={{ ...employee, eintritt: zeile.eintritt, stundenlohn: zeile.stundenlohn, stundensatz: zeile.stundensatz }}
+          person={{ ...employee, eintritt: zeile.eintritt, stundenlohn: zeile.stundenlohn, stundensatz: zeile.stundensatz, grundlohnsatz: zeile.grundlohnsatz }}
           arten={arten}
           bezuege={zeile.bezuege}
           monat={monat}

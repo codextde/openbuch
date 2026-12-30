@@ -92,6 +92,18 @@ function vermerkeMit(vermerke: readonly LohnVermerk[], alt: LohnVermerk | null, 
   return neu && !rest.some((v) => trifft(v, neu)) ? [...rest, neu].sort((a, b) => a.von.localeCompare(b.von)) : rest;
 }
 
+/** Ein Vortrag bis Dezember gilt nur für die Märzklausel (§ 23a Abs. 4 SGB IV); ohne diese Werte kämen falsche Beiträge heraus */
+function fehltFuerMaerzklausel(e: typeof schema.employees.$inferSelect, v: Pick<z.output<typeof vortragSchema>, "bisMonat" | "werte">): string[] {
+  if (v.bisMonat !== 12 || e.art !== "beschaeftigt") return [];
+  const { svTage, svKv, svRvAv, zusatzbeitrag } = v.werte;
+  return [
+    ...(svTage === undefined ? ["die Sozialversicherungstage"] : []),
+    ...(svKv === undefined ? ["das beitragspflichtige Entgelt in der Krankenversicherung"] : []),
+    ...(svRvAv === undefined ? ["das beitragspflichtige Entgelt in der Rentenversicherung"] : []),
+    ...(zusatzbeitrag === undefined && e.krankenversicherung === "gesetzlich" ? ["der Zusatzbeitrag der Kasse im Dezember"] : []),
+  ];
+}
+
 async function person(tx: Tx, id: string) {
   const [e] = await tx.select().from(schema.employees).where(eq(schema.employees.id, id)).for("update");
   if (!e) throw new LohnError("Den Mitarbeiter gibt es nicht.");
@@ -103,6 +115,8 @@ export async function saveVortrag(actor: string, input: z.input<typeof vortragSc
   return withActor(actor, async (tx) => {
     const e = await person(tx, v.employeeId);
     if (kalenderjahr(e.eintritt) > v.jahr) throw new LohnError(`Der Eintritt war erst ${kalenderjahr(e.eintritt)}.`);
+    const fehlt = fehltFuerMaerzklausel(e, v);
+    if (fehlt.length > 0) throw new LohnError(`Für ${v.jahr} fehlen: ${fehlt.join(", ")}.`);
     const [vorher] = await tx
       .select()
       .from(lohnVortraege)
