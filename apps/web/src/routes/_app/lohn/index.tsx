@@ -6,14 +6,18 @@ import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type FormEvent } from "react";
 import { z } from "zod/mini";
 import { Accordion } from "../../../components/Accordion.tsx";
+import { formatMonthValue } from "../../../lib/month-picker.ts";
 import { AbrechnungKarte } from "../../../components/lohn/AbrechnungKarte.tsx";
+import { Bezuege } from "../../../components/lohn/Bezuege.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { abrechnenFn, getLohn } from "../../../server/functions/lohn.ts";
+import { getLohnAbgaben } from "../../../server/functions/lohn-zahlungen.ts";
 import { getLohnTransfer } from "../../../server/functions/sepa.ts";
 import { Jahreswechsel, MonatPruefen, WasAnsteht } from "../../../components/lohn/Monatslauf.tsx";
 import { LohnbueroHinweis } from "../../../components/lohnbuero/LohnbueroHinweis.tsx";
+import { AbgabenZahlungen } from "../../../components/lohn/AbgabenZahlungen.tsx";
 import { LohnZahlungen } from "../../../components/lohn/LohnZahlungen.tsx";
 import styles from "../../../styles/auswertungen.css?url";
 import { Field } from "../../../components/Field.tsx";
@@ -38,14 +42,17 @@ export const Route = createFileRoute("/_app/lohn/")({
   loaderDeps: ({ search }) => ({ jahr: search.jahr ?? currentYear(), monat: search.monat ?? currentMonth().month }),
   loader: async ({ deps }) => {
     const data = { year: deps.jahr, month: deps.monat };
-    const [lohn, zahlungen] = await Promise.all([getLohn({ data }), getLohnTransfer({ data })]);
-    return { ...lohn, zahlungen };
+    const [lohn, zahlungen, abgaben] = await Promise.all([getLohn({ data }), getLohnTransfer({ data }), getLohnAbgaben({ data })]);
+    return { ...lohn, zahlungen, abgaben };
   },
   head: () => ({ meta: [{ title: tabTitel("Lohn") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: LohnPage,
 });
 
-type Data = Awaited<ReturnType<typeof getLohn>> & { zahlungen: Awaited<ReturnType<typeof getLohnTransfer>> };
+type Data = Awaited<ReturnType<typeof getLohn>> & {
+  zahlungen: Awaited<ReturnType<typeof getLohnTransfer>>;
+  abgaben: Awaited<ReturnType<typeof getLohnAbgaben>>;
+};
 type Zeile = Data["monat"]["zeilen"][number];
 
 /** Monat im Seitenkopf: Monat und Jahr zur Auswahl, die Pfeile blättern nach Monaten, auch über den Jahreswechsel */
@@ -126,7 +133,7 @@ function Abrechnen({ data }: { data: Data }) {
   );
 }
 
-function MitarbeiterMonat({ zeile }: { zeile: Zeile }) {
+function MitarbeiterMonat({ zeile, arten, monat }: { zeile: Zeile; arten: Data["arten"]; monat: string }) {
   const headingId = useId();
   const { employee, payslips, vorschau, vermerk } = zeile;
   return (
@@ -159,6 +166,15 @@ function MitarbeiterMonat({ zeile }: { zeile: Zeile }) {
           Noch nicht abgerechnet; voraussichtlich {formatEuro(vorschau.brutto)} brutto, {formatEuro(vorschau.netto)} netto.
         </p>
       )}
+      {!vermerk && (
+        <Bezuege
+          person={{ ...employee, eintritt: zeile.eintritt, stundenlohn: zeile.stundenlohn, stundensatz: zeile.stundensatz, grundlohnsatz: zeile.grundlohnsatz }}
+          arten={arten}
+          bezuege={zeile.bezuege}
+          monat={monat}
+          gesperrt={payslips.some((p) => p.lockedAt && !p.storno)}
+        />
+      )}
       {payslips.map((p, i) => <AbrechnungKarte key={p.id} p={p} nummer={i + 1} name={employee.name} />).reverse()}
     </section>
   );
@@ -190,7 +206,7 @@ function MitarbeiterTabelle({ employees, jahr }: { employees: Data["employees"];
             </th>
             <td data-label="Beschäftigung">{BESCHAEFTIGUNGSARTEN[e.art]}</td>
             <td className="num" data-label="Monatsgehalt">
-              {formatEuro(e.monatsgehalt)}
+              {e.stundenlohn === null ? formatEuro(e.monatsgehalt) : `${formatEuro(e.stundenlohn)} je Stunde`}
             </td>
             <td data-label="Zeitraum">{e.austritt ? `${formatDate(e.eintritt)} – ${formatDate(e.austritt)}` : `seit ${formatDate(e.eintritt)}`}</td>
             <td data-label={`Lohnkonto ${jahr}`}>
@@ -226,11 +242,20 @@ function MitarbeiterListe({ data }: { data: Data }) {
           <Link to="/lohn/bescheinigung/$jahr" params={{ jahr: String(jahr) }} className="btn">
             Lohnsteuerbescheinigungen {jahr}
           </Link>
+          <Link to="/lohn/krankenkassen" className="btn">
+            Krankenkassen
+          </Link>
+          <Link to="/lohn/lohnarten" className="btn">
+            Lohnarten
+          </Link>
           <RechtLink to="/lohn/mitarbeiter/neu" className="btn">
             Mitarbeiter anlegen
           </RechtLink>
         </div>
       </div>
+      <p className="small muted" style={{ margin: 0 }}>
+        Bisher woanders abgerechnet? <Link to="/lohn/umstieg">Schritte für den Umstieg</Link>
+      </p>
       {data.employees.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
           Noch keine Mitarbeiter. Den ersten legst du mit „Mitarbeiter anlegen“ an, danach rechnest du jeden Monat mit „Monat abrechnen“ ab. Haben rechnet{" "}
@@ -281,9 +306,16 @@ function LohnPage() {
         <MonatPruefen key={`pruefen-${data.monat.year}-${data.monat.month}`} data={data} />
         <WasAnsteht data={data} />
         {data.monat.zeilen.map((z) => (
-          <MitarbeiterMonat key={z.employee.id} zeile={z} />
+          <MitarbeiterMonat key={z.employee.id} zeile={z} arten={data.arten} monat={formatMonthValue(data.monat.year, data.monat.month)} />
         ))}
         <LohnZahlungen key={`${data.monat.year}-${data.monat.month}`} name={data.monat.name} data={data.zahlungen} />
+        <AbgabenZahlungen
+          key={`abgaben-${data.monat.year}-${data.monat.month}`}
+          monat={data.monat}
+          abgaben={data.abgaben}
+          accounts={data.zahlungen.accounts}
+          today={data.zahlungen.today}
+        />
         <MitarbeiterListe data={data} />
       </div>
     </>

@@ -79,6 +79,8 @@
   "lohn/abrechnung/$id": "lohn",
   "lohn/bescheinigung/$id/$jahr": "lohn",
   "lohn/lohnkonto/$id/$jahr/$format": "lohn",
+  "lohn/quittung/$id": "lohn",
+  "lohn/zahlungsliste/$jahr/$monat/$format": "lohn",
   "lohnbuchung/$id/$datei": "lohn",
   "mahnung/$id": "verkauf",
   "mandat/$id": "zahlungen kontakte",

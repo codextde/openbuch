@@ -1,13 +1,24 @@
-import { type Bestandteil, type Cents, formatEuro, formatHundredths, mindestlohn, mindestlohnImMonat, monatsgrenzen, monatsname } from "@haben/core";
+import {
+  abrechnungszeitraum,
+  type Bestandteil,
+  type Cents,
+  formatEuro,
+  formatHundredths,
+  mindestlohn,
+  mindestlohnImMonat,
+  monatsgrenzen,
+  monatsname,
+} from "@haben/core";
 import { db } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { laufendesEntgelt } from "./einmalzahlung.ts";
+import { laufendesEntgelt } from "./jahresstand.ts";
 import { externerLauf } from "./externer-lauf.ts";
 import { fehlendeAngaben, payslipMitarbeiter } from "./employees.ts";
 import type { Employee } from "./lohndaten.ts";
 import { ladeLohndaten } from "./lohndaten.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
-import { berechne, vermerkImMonat } from "./berechnung.ts";
+import { umstieg } from "./umstieg.ts";
+import { berechneMonat, vermerkImMonat } from "./berechnung.ts";
 import { beschaeftigteImMonat, ENTWURF_MIT_VERMERK, payslipsImMonat, veraltet } from "./payroll.ts";
 
 /*
@@ -82,8 +93,11 @@ function personPunkte(
   const { year, month, jetzt, vormonat } = d;
   const fehlend = fehlendeAngaben(payslipMitarbeiter(e));
   const zweiMonate = monatsgrenzen(month <= 2 ? year - 1 : year, month <= 2 ? month + 10 : month - 2).letzter;
-  const mindest = jetzt && mindestlohnPunkt(e, laufendesEntgelt(jetzt), year);
-  const vergleichbar = !mitEinmalzahlung(jetzt) && !mitEinmalzahlung(vormonat);
+  // Ein Teilmonat und der Stundenlohn sagen im einzelnen Monat nichts über Mindestlohn und Sprünge
+  const zeitraum = abrechnungszeitraum(year, month, e.eintritt, e.austritt, e.fehlzeiten);
+  const teilmonat = zeitraum === null || zeitraum.teilmonat || zeitraum.lohnzeiten[0]?.von !== zeitraum.von || zeitraum.lohnzeiten[0]?.bis !== zeitraum.bis;
+  const mindest = jetzt && mindestlohnPunkt(e, teilmonat || e.stundenlohn !== null ? e.monatsgehalt : laufendesEntgelt(jetzt), year);
+  const vergleichbar = !teilmonat && e.stundenlohn === null && !mitEinmalzahlung(jetzt) && !mitEinmalzahlung(vormonat);
   const sprung = jetzt && vergleichbar && sprungPunkt(jetzt, vormonat, month === 1 ? monatsname(year - 1, 12) : monatsname(year, month - 1));
   const pkv = pkvPunkt(e);
   const ohneStunden = e.art !== "ggf" && e.arbeitszeit.length === 0;
@@ -132,9 +146,9 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
     db,
     offen.map((e) => e.id),
   );
-  const punkte = offen.flatMap((e): Pruefpunkt[] => {
+  const jePerson = offen.map(async (e): Promise<Pruefpunkt[]> => {
     const entwurf = abrechnung(payslips, e.id);
-    const vorschau = entwurf || !company.bundesland ? null : berechne(e, year, month, company.bundesland);
+    const vorschau = entwurf || !company.bundesland ? null : await berechneMonat(db, e, year, month, company.bundesland);
     const alt = entwurf !== null && veraltet(entwurf, e);
     const jetzt = alt ? null : (entwurf ?? (vorschau?.ok ? vorschau : null));
     return personPunkte(e, {
@@ -150,6 +164,9 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
           : null,
     }).map((p) => ({ ...p, ...wer(e) }));
   });
+  const punkte = (await Promise.all(jePerson)).flat();
+  const wechsel = await umstieg();
+  const ohneVortrag = wechsel.jahr === year && wechsel.bisMonat < month ? wechsel.personen.filter((p) => p.status === "fehlt") : [];
   const firma: Pruefpunkt[] = [
     ...(await externerLauf(year, month)),
     ...(company.bundesland
@@ -172,6 +189,14 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
             link: "/einstellungen?bereich=lohn",
           },
         ]),
+    ...offen
+      .filter((e) => ohneVortrag.some((p) => p.id === e.id))
+      .map((e) => ({
+        schwere: "offen" as const,
+        wer: `${e.vorname} ${e.nachname}`,
+        text: `Die Werte bis ${monatsname(year, wechsel.bisMonat)} aus dem bisherigen Programm fehlen; davon hängen Einmalzahlungen und die Lohnsteuerbescheinigung ab.`,
+        link: "/lohn/umstieg",
+      })),
   ];
   return [...firma, ...trotzVermerk, ...punkte].sort((a, b) => RANG[a.schwere] - RANG[b.schwere]);
 }

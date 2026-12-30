@@ -1,4 +1,4 @@
-import { formatEuro, type Bestandteil, type LegalInfo, type SvBeitraege, vorlaeufigText } from "@haben/core";
+import { formatDecimal, formatEuro, type Bestandteil, type LegalInfo, nachDemNetto, pauschaleSteuern, type SvBeitraege, vorlaeufigText } from "@haben/core";
 import { formatDate, formatIban } from "./format.ts";
 import { legalLine, renderBlattPdf } from "./pdf.ts";
 import type { Letterhead } from "./types.ts";
@@ -105,16 +105,30 @@ function svZeilen(d: LohnabrechnungDocument) {
   ];
 }
 
+const mitStunden = (b: Bestandteil) =>
+  b.menge === undefined || b.satz === undefined ? b.bezeichnung : `${b.bezeichnung} (${formatDecimal(b.menge)} Std. × ${formatEuro(b.satz)})`;
+
+/** Abzüge und Zahlungen nach dem Netto (§ 1 Abs. 2 Nr. 5 bis 7 EntgBV) */
+function nachNetto(d: LohnabrechnungDocument) {
+  const { sachbezug, posten } = nachDemNetto({ bestandteile: d.bestandteile, netto: d.betraege.netto, auszahlung: d.betraege.auszahlung });
+  return [
+    ...(sachbezug > 0 ? [row("Sachbezüge, nicht ausgezahlt", minus(sachbezug))] : []),
+    ...posten.map((b) => row(b.bezeichnung, b.betrag < 0 ? minus(-b.betrag) : formatEuro(b.betrag))),
+  ];
+}
+
 /** Bezüge einzeln nach Art, mit den Angaben nach § 1 Abs. 2 Nr. 1 EntgBV */
 function bezuege(d: LohnabrechnungDocument) {
-  return d.bestandteile.map((b) => ({
-    label: b.bezeichnung,
-    art: b.laufend ? "laufend" : "einmalig",
-    steuer: b.pauschalBesteuert ? "pauschal" : ja(b.steuerpflichtig),
-    sv: ja(b.svPflichtig),
-    gesamt: ja(b.gesamtbrutto),
-    value: formatEuro(b.betrag),
-  }));
+  return d.bestandteile
+    .filter((b) => b.wirkung !== "netto")
+    .map((b) => ({
+      label: mitStunden(b),
+      art: b.laufend ? "laufend" : "einmalig",
+      steuer: b.pauschalBesteuert || b.pauschal ? "pauschal" : ja(b.steuerpflichtig),
+      sv: ja(b.svPflichtig),
+      gesamt: ja(b.gesamtbrutto),
+      value: formatEuro(b.betrag),
+    }));
 }
 
 const OHNE_STEUERN = { lohnsteuer: 0, soli: 0, kirchensteuer: 0 };
@@ -124,7 +138,7 @@ const OHNE_BEITRAEGE = { kv: 0, pv: 0, rv: 0, av: 0 };
 function abzuege(d: LohnabrechnungDocument) {
   const b = d.betraege;
   const sv = b.sv;
-  const einmal = d.bestandteile.find((x) => !x.laufend);
+  const einmal = d.bestandteile.find((x) => x.steuern) ?? d.bestandteile.find((x) => !x.laufend);
   const st = einmal?.steuern ?? OHNE_STEUERN;
   const be = sv.einmalig ?? OHNE_BEITRAEGE;
   const pauschal = b.pauschalBrutto > 0 && b.steuerBrutto === 0;
@@ -156,6 +170,7 @@ function abzuege(d: LohnabrechnungDocument) {
 /** Zur Information: was der Arbeitgeber zusätzlich trägt; kein Teil der Auszahlung */
 function arbeitgeberZeilen(d: LohnabrechnungDocument) {
   const sv = d.betraege.sv;
+  const { p25, p30 } = pauschaleSteuern(d.bestandteile);
   const zeilen = [
     row("Krankenversicherung", formatEuro(sv.kv.ag + sv.kvZusatz.ag)),
     row("Pflegeversicherung", formatEuro(sv.pv.ag)),
@@ -165,6 +180,8 @@ function arbeitgeberZeilen(d: LohnabrechnungDocument) {
     row("Umlage U2", formatEuro(sv.umlagen.u2)),
     row("Insolvenzgeldumlage", formatEuro(sv.umlagen.insolvenzgeld)),
     row("Pauschsteuer (§ 40a Abs. 2 EStG)", formatEuro(sv.pauschsteuer)),
+    row("Pauschale Steuern 25 % (§ 40 Abs. 2 EStG)", formatEuro(p25.lohnsteuer + p25.soli + p25.kirchensteuer)),
+    row("Pauschale Steuern 30 % (§ 37b EStG)", formatEuro(p30.lohnsteuer + p30.soli + p30.kirchensteuer)),
   ];
   return zeilen.filter((z) => z.value !== formatEuro(0));
 }
@@ -219,6 +236,7 @@ export function lohnabrechnungPdfData(d: LohnabrechnungDocument) {
     abzuege: laufend,
     abzuegeEinmalig,
     netto: row("Nettoentgelt", formatEuro(b.netto)),
+    nachNetto: nachNetto(d),
     zuschuss: b.zuschuss > 0 ? row("Zuschuss zur privaten Kranken- und Pflegeversicherung", formatEuro(b.zuschuss)) : null,
     auszahlung: row("Auszahlungsbetrag", formatEuro(b.auszahlung)),
     ueberweisung: n.iban ? `Überwiesen auf IBAN ${formatIban(n.iban)}` : null,

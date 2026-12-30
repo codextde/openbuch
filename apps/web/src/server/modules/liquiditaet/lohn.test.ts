@@ -185,7 +185,7 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
     expect(bericht.vorschau.zeitraeume.flatMap((z) => z.posten).filter((x) => x.quelle.art === "lohn")).toEqual([]);
   });
 
-  it("Einzelunternehmen, SKR03: Eintritt im Monat als Hinweis, nach dem Austritt nichts, ohne Lauf kein Zahltag", async () => {
+  it("Einzelunternehmen, SKR03: Eintritt im Monat anteilig, nach dem Austritt nichts, ohne Lauf kein Zahltag", async () => {
     await neu("einzelunternehmen", "SKR03", "ist");
     await stammdaten.setLiquiditaetLohn(ACTOR, true);
     await lohn.saveEmployee(ACTOR, null, { ...MINIJOB, austritt: "2026-12-31" });
@@ -197,14 +197,13 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
     const r = await laden();
     expect(kurz(r)).toEqual([
       ["2026-11-30", 581_29, "erwartet", "Löhne November 2026", "2026-11"],
-      ["2026-12-31", 581_29, "erwartet", "Löhne Dezember 2026", "2026-12"],
+      // Tom ab dem 15.: 603 € x 17/31 abzüglich 3,6 %
+      ["2026-12-31", 581_29 + 318_78, "erwartet", "Löhne Dezember 2026", "2026-12"],
       // Mia ist ausgetreten; ab Januar nur noch Tom
       ["2027-01-29", 581_29, "erwartet", "Löhne Januar 2027", "2027-01"],
       ["2027-02-26", 581_29, "erwartet", "Löhne Februar 2027", "2027-02"],
     ]);
-    expect(r.hinweise).toEqual([
-      "Eintritt oder Austritt im Dezember 2026: Lohn, Lohnsteuer und Beiträge dieses Teilmonats kennt die Vorschau erst mit der Abrechnung.",
-    ]);
+    expect(r.hinweise).toEqual([]);
     // Die Vorschau stellt den Hinweis zu den Einkommensteuer-Vorauszahlungen voran (#2739)
     const { EST_VORAUSZAHLUNG_UNBEKANNT } = await import("./vorauszahlungen.ts");
     expect((await liquiditaet.liquiditaetsvorschau(HEUTE, "13w")).hinweise).toEqual([EST_VORAUSZAHLUNG_UNBEKANNT, ...r.hinweise]);
@@ -225,16 +224,18 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
     );
   });
 
-  it("Einzelunternehmen, SKR03: Ein Austritt im Lauf des Monats ist ein Hinweis, nicht fortgeschrieben", async () => {
+  it("Einzelunternehmen, SKR03: Ein Austritt im Lauf des Monats zählt anteilig", async () => {
     await neu("einzelunternehmen", "SKR03", "ist");
     await stammdaten.setLiquiditaetLohn(ACTOR, true);
     await lohn.saveEmployee(ACTOR, null, { ...MINIJOB, austritt: "2026-12-15" });
     await lohn.abrechnen(ACTOR, { year: 2026, month: 11, zahltag: "2026-11-30" });
     const r = await laden();
-    expect(kurz(r)).toEqual([["2026-11-30", 581_29, "erwartet", "Löhne November 2026", "2026-11"]]);
-    expect(r.hinweise).toEqual([
-      "Eintritt oder Austritt im Dezember 2026: Lohn, Lohnsteuer und Beiträge dieses Teilmonats kennt die Vorschau erst mit der Abrechnung.",
+    expect(kurz(r)).toEqual([
+      ["2026-11-30", 581_29, "erwartet", "Löhne November 2026", "2026-11"],
+      // 603 € x 15/31 abzüglich 3,6 %
+      ["2026-12-31", 281_27, "erwartet", "Löhne Dezember 2026", "2026-12"],
     ]);
+    expect(r.hinweise).toEqual([]);
   });
 
   it("GmbH, SKR04: Fortgeschrieben wird die letzte Abrechnung mit dem Monatsgehalt, nicht eine mit anderem Entgelt", async () => {

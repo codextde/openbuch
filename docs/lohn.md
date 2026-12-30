@@ -25,6 +25,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
 <div class="grid cards" markdown>
 
+- :material-hospital-building: **[Krankenkassen](lohn-krankenkassen.md)**
+
+    Zusatzbeitrag, Umlagen, Beitragsschätzung.
+
 - :material-domain: **[Mitarbeiter anlegen](lohn-mitarbeiter.md)**
 
     Auch Gehaltserhöhung, Austritt und externe Abrechnung.
@@ -53,6 +57,14 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Zeitraum, Senden, Berichtigung.
 
+- :material-cash-plus: **[Bezüge und Abzüge](lohn-bezuege.md)**
+
+    Stundenlohn, Überstunden, Weihnachtsgeld, Vorschuss.
+
+- :material-swap-horizontal: **[Umstieg](lohn-umstieg.md)**
+
+    Schritte beim Wechsel, Mitarbeiter per CSV, Werte seit Jahresbeginn.
+
 - :material-receipt-text-outline: **[SV-Meldeportal](lohn-sv.md)**
 
     Beitragsnachweise und Meldungen.
@@ -73,15 +85,14 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 | --- | --- | --- |
 | A | Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht | Lohnsteuer, Soli und Kirchensteuer ohne Renten- und Arbeitslosenversicherung; freiwillig gesetzlich oder privat versichert, ohne Zuschuss des Arbeitgebers |
 | B | Minijob im gewerblichen Bereich mit Pauschsteuer | Der Arbeitgeber zahlt Pauschalen zur Kranken- und Rentenversicherung, 2 % Pauschsteuer und die Umlagen einschließlich Insolvenzgeldumlage. Ohne Befreiung gehen 3,6 % für die Rentenversicherung vom Lohn ab, bei weniger als 175 € kann der [Mindestbeitrag](https://www.minijob-zentrale.de/DE/die-minijobs/rentenversicherungspflicht/detailseite.html) den Eigenanteil erhöhen. Haben rundet wie der Minijob-Rechner der Minijob-Zentrale. |
-| C | Sozialversicherungspflichtig [Angestellte](lohn-angestellte.md) mit festem Monatsgehalt | Lohnsteuer mit Freibetrag, Hinzurechnungsbetrag und Faktor, dazu Kranken-, Pflege-, Renten- und Arbeitslosenversicherung, Umlagen und der Zuschuss zur privaten Versicherung |
+| C | Sozialversicherungspflichtig [Angestellte](lohn-angestellte.md) mit Monatsgehalt oder Stundenlohn | Lohnsteuer mit Freibetrag, Hinzurechnungsbetrag und Faktor, dazu Kranken-, Pflege-, Renten- und Arbeitslosenversicherung, Umlagen und der Zuschuss zur privaten Versicherung |
 
 **Stufe C ist zum Gegenprüfen:** Vergleiche die Beträge mit einem Lohnprogramm oder der Steuerberatung und bestätige das beim Festschreiben ([warum](lohn-angestellte.md#gegenprüfen)). Lässt du lieber extern abrechnen, vermerkst du den Zeitraum unter [Kein Lohn in Haben](lohn-mitarbeiter.md#kein-lohn-in-haben). Der Vermerk allein bucht keinen Lohn: Die Summen aus der Abrechnung buchst du unter [Lohnbuchungen](lohnbuero.md).
 
 Nicht unterstützt sind:
 
-- Stundenlohn (Haben rechnet mit dem Monatsgehalt),
-- Abfindungen, Sachbezüge und Dienstwagen, Betriebsrente; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
-- Kurzarbeit, Pfändungen, Teilmonate (Eintritt oder Austritt im Monat), Mehrfachbeschäftigung,
+- Dienstwagen und Betriebsrente; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
+- Kurzarbeit, Pfändungen, Mehrfachbeschäftigung,
 - Steuerklasse VI,
 - Auszubildende, Werkstudenten, Beschäftigte mit Altersrente oder nach der Regelaltersgrenze und kurzfristige Beschäftigung,
 - eigene [Personengruppen- oder Beitragsgruppenschlüssel](lohn-mitarbeiter.md), die von den abgeleiteten abweichen,

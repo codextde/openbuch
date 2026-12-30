@@ -1,10 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
-import { germanDay, inCents, pflegemerkmale, type Pflegemerkmale } from "@haben/core";
+import { type Fehlzeit, germanDay, inCents, pflegemerkmale, type Pflegemerkmale } from "@haben/core";
 import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import { LOHN_SPALTEN, type LohnWerte, type LohnZusatz, mitarbeiterAngaben, mitarbeiterVersionen, type PersonAngaben } from "../../db/openbuch/lohn.ts";
+import { svAnlaesse } from "../../db/openbuch/sv-meldungen.ts";
+import { ladeKassen } from "./krankenkassen.ts";
 
 /*
  * Lohndaten mit Beginn: Gehalt, Steuer- und Versicherungsmerkmale gelten ab einem Monat (`openbuch_mitarbeiter_versionen`),
@@ -18,6 +20,8 @@ export type Employee = EmployeeRow &
   LohnZusatz & {
     /** Elterneigenschaft weder erfasst noch aus Zahl und Haken in `employees` zu erkennen */
     kinderUngeklaert?: boolean;
+    /** Zeiten ohne Lohn aus den Anlässen im SV-Meldeportal */
+    fehlzeiten?: readonly Fehlzeit[];
   };
 
 const cents = (label: string) =>
@@ -40,6 +44,7 @@ export const lohnZusatzFelder = {
   hinzurechnung: cents("Hinzurechnungsbetrag").default(0),
   sonderzahlungen: cents("Sonderzahlungen").default(0),
   uebergangsbereich: z.boolean().default(true),
+  stundenlohn: cents("Stundenlohn").min(1, "Der Stundenlohn fehlt").nullable().default(null),
   arbeitszeit: z
     .array(z.number().int().min(0).max(2400))
     .refine((tage) => tage.length === 0 || tage.length === 7, "Die Arbeitszeit braucht sieben Wochentage")
@@ -113,6 +118,25 @@ export interface Lohndaten {
   geaendertAm: (id: string, jahr: number, monat: number) => Date | null;
 }
 
+/** Anlässe ohne Lohn je Mitarbeiter; wer in der Elternzeit arbeitet, wird weiter bezahlt */
+async function ladeFehlzeiten(q: Db | Tx, ids: readonly string[]): Promise<Map<string, Fehlzeit[]>> {
+  const a = svAnlaesse;
+  const zeilen =
+    ids.length === 0
+      ? []
+      : await q
+          .select()
+          .from(a)
+          .where(and(inArray(a.employeeId, [...ids]), inArray(a.art, ["leistung", "elternzeit", "dienst", "unbezahlt"])));
+  const zeiten = new Map<string, Fehlzeit[]>();
+  for (const z of zeilen) {
+    if (!z.angaben.arbeitet) zeiten.set(z.employeeId, [...(zeiten.get(z.employeeId) ?? []), { art: z.art as Fehlzeit["art"], von: z.von, bis: z.bis }]);
+  }
+  return zeiten;
+}
+
+export const fehlzeitenVon = async (q: Db | Tx, id: string): Promise<Fehlzeit[]> => (await ladeFehlzeiten(q, [id])).get(id) ?? [];
+
 /** Fassungen und Angaben zur Person der genannten Mitarbeiter, einmal gelesen für beliebig viele Monate */
 export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise<Lohndaten> {
   const [versionen, personen] =
@@ -133,18 +157,26 @@ export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise
   for (const v of versionen) fassungen.set(v.employeeId, [...(fassungen.get(v.employeeId) ?? []), v]);
   const angaben = new Map(personen.map((p) => [p.id, p.angaben]));
   const angabenVom = new Map(personen.map((p) => [p.id, p.updatedAt]));
+  const kassen = await ladeKassen(q);
+  const fehlzeiten = await ladeFehlzeiten(q, ids);
   return {
     angaben: (id) => angaben.get(id) ?? null,
     geaendertAm(id, jahr, monat) {
-      const zeiten = [fassungAm(fassungen.get(id) ?? [], monatsanfang(jahr, monat))?.updatedAt, angabenVom.get(id)].filter((t) => t !== undefined);
+      const fassung = fassungAm(fassungen.get(id) ?? [], monatsanfang(jahr, monat));
+      const kasse = fassung && kassen.geaendertAm(fassung.werte.krankenkasseBetriebsnummer, jahr, monat);
+      const zeiten = [fassung?.updatedAt, angabenVom.get(id), kasse].filter((t) => t != null);
       return zeiten.length === 0 ? null : new Date(Math.max(...zeiten.map(Number)));
     },
     fassungen: (id) => fassungen.get(id) ?? [],
     imMonat(e, jahr, monat) {
       const werte = { ...OHNE_ZUSATZ, ...fassungAm(fassungen.get(e.id) ?? [], monatsanfang(jahr, monat))?.werte };
       const person = angaben.get(e.id) ?? null;
-      const zusammen = { ...e, ...werte, ...pflegeImMonat(e, person, jahr, monat) };
-      return { ...zusammen, kinderUngeklaert: !person?.kinder && !zusammen.kinderlosenzuschlag && zusammen.kinderUnter25 === 0 };
+      const zusammen = kassen.mitSaetzen({ ...e, ...werte, ...pflegeImMonat(e, person, jahr, monat) }, jahr, monat);
+      return {
+        ...zusammen,
+        kinderUngeklaert: !person?.kinder && !zusammen.kinderlosenzuschlag && zusammen.kinderUnter25 === 0,
+        fehlzeiten: fehlzeiten.get(e.id) ?? [],
+      };
     },
   };
 }

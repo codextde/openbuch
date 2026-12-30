@@ -19,6 +19,7 @@ export const NEUER_ZUSATZ: LohnZusatz = {
   hinzurechnung: 0,
   sonderzahlungen: 0,
   uebergangsbereich: true,
+  stundenlohn: null,
   arbeitszeit: [],
   arbeitetFeiertags: false,
   urlaubstage: null,
@@ -42,7 +43,10 @@ export const LEERE_ANGABEN: PersonAngaben = {
 
 export const NEUES_KIND: Kind = { vorname: "", geburtsdatum: "", nachweisAm: null, digital: false };
 
-export type ZusatzTexte = Record<"pkvBeitragKv" | "pkvBeitragPv" | "freibetrag" | "hinzurechnung" | "sonderzahlungen" | "urlaubstage" | Tag, string>;
+export type ZusatzTexte = Record<
+  "pkvBeitragKv" | "pkvBeitragPv" | "freibetrag" | "hinzurechnung" | "sonderzahlungen" | "stundenlohn" | "urlaubstage" | Tag,
+  string
+>;
 export type ZusatzFeld = keyof ZusatzTexte | "schluesselNotiz" | `kind${number}` | `nachweis${number}`;
 
 const tagSchluessel = WOCHENTAGE.map((_, i) => `tag${i}` as Tag);
@@ -62,6 +66,7 @@ export function zusatzTexte(w: LohnZusatz): ZusatzTexte {
     freibetrag: betrag(w.freibetrag),
     hinzurechnung: betrag(w.hinzurechnung),
     sonderzahlungen: betrag(w.sonderzahlungen),
+    stundenlohn: betrag(w.stundenlohn ?? 0),
     urlaubstage: w.urlaubstage === null ? "" : (w.urlaubstage / 10).toLocaleString("de-DE"),
     ...(Object.fromEntries(tagSchluessel.map((k, i) => [k, stundenText(w.arbeitszeit[i] ?? 0)])) as Record<Tag, string>),
   };
@@ -95,11 +100,13 @@ export function zusatzLesen(w: MitarbeiterWerte, t: ZusatzTexte, betragLesen: Be
     sonderzahlungen: betrag("sonderzahlungen", w.art !== "ggf"),
   };
   const tage = tagSchluessel.map((k) => stunden(t[k]));
+  const stundenlohn = w.stundenlohn === null ? { wert: null, fehler: null } : betragLesen(t.stundenlohn, w.stundenlohn);
   const urlaub = /^(\d{1,3})(?:,([05]))?$/.exec(t.urlaubstage.trim());
   const urlaubstage = urlaub ? Number(urlaub[1]) * 10 + Number(urlaub[2] ?? 0) : null;
   const fehler: Partial<FieldErrors<ZusatzFeld>> = {
     ...Object.fromEntries(Object.entries(betraege).map(([k, g]) => [k, g.fehler])),
     ...Object.fromEntries(tagSchluessel.map((k, i) => [k, tage[i] === null ? "Trag Stunden von 0 bis 24 ein, etwa 7,5." : null])),
+    stundenlohn: stundenlohn.fehler ?? (stundenlohn.wert === 0 ? "Trag den Lohn je Stunde ein, etwa 14,50." : null),
     urlaubstage: t.urlaubstage.trim() === "" || urlaubstage !== null ? null : "Trag die Tage ein, etwa 28 oder 27,5.",
     schluesselNotiz: eigeneSchluessel(w) && !w.schluesselNotiz.trim() ? "Schreib dazu, warum andere Schlüssel gelten." : null,
   };
@@ -108,12 +115,16 @@ export function zusatzLesen(w: MitarbeiterWerte, t: ZusatzTexte, betragLesen: Be
     fehler[`nachweis${i}`] = k.nachweisAm && k.nachweisAm < k.geburtsdatum ? "Der Nachweis liegt vor der Geburt." : null;
   }
   const zeit = tage.map((n) => n ?? 0);
+  if (w.stundenlohn !== null && !tage.includes(null) && wochenstunden(zeit) === 0) {
+    fehler.tag0 = "Trag die vereinbarte Arbeitszeit ein. Aus ihr folgt der übliche Monatslohn, nach dem sich Minijob und Midijob richten.";
+  }
   return {
     werte: {
       kvFreiwillig: w.kvFreiwillig,
       uebergangsbereich: w.uebergangsbereich,
       arbeitetFeiertags: w.arbeitetFeiertags,
       ...(Object.fromEntries(Object.entries(betraege).map(([k, g]) => [k, g.wert])) as Pick<LohnZusatz, keyof typeof betraege>),
+      stundenlohn: stundenlohn.wert,
       arbeitszeit: zeit.some((n) => n > 0) ? zeit : [],
       urlaubstage,
       // Ohne Abweichung braucht es keine Begründung
@@ -181,7 +192,7 @@ export function einordnung(w: Pick<MitarbeiterWerte, "art" | "monatsgehalt" | "s
     return {
       ton: "info",
       uebergangsbereich: true,
-      text: `${betrag} liegen im Übergangsbereich bis ${formatEuro(oben)} (Midijob): Der Anteil der Beschäftigten ist kleiner.`,
+      text: `${betrag} liegen im Übergangsbereich bis ${formatEuro(oben)} (Midijob): Der Anteil der Beschäftigten ist kleiner. Wiederkehrende Bezüge zählen dazu.`,
     };
   return null;
 }

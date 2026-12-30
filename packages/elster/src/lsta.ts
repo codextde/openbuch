@@ -76,7 +76,7 @@ function pruefen(input: Omit<LStAInput, "produktVersion" | "test">): void {
   const k = input.kennzahlen;
   const kirche = summeJahresteile(k.kirche.kz61) + summeJahresteile(k.kirche.kz62) + summeJahresteile(k.kirche.kz63);
   // Summenregeln LStA_Kz48_Summenplausi und LStA_Kz83_Summenplausi
-  if (k.kz48 !== summeJahresteile(k.kz42) || k.kz83 !== k.kz48 + summeJahresteile(k.kz49) + kirche) {
+  if (k.kz48 !== summeJahresteile(k.kz42) + (k.kz41 ?? 0) + (k.kz44 ?? 0) || k.kz83 !== k.kz48 + summeJahresteile(k.kz49) + kirche) {
     throw new ElsterEingabeError("Die Summen der Lohnsteuer-Anmeldung (Kz 48, Kz 83) passen nicht zu den Einzelbeträgen.");
   }
   if (!Number.isInteger(k.kz86) || k.kz86 < 0 || k.kz86 > 9_999_999) throw new ElsterEingabeError(`Zahl der Arbeitnehmer ungültig: ${k.kz86}`);
@@ -86,7 +86,11 @@ function pruefen(input: Omit<LStAInput, "produktVersion" | "test">): void {
 /** Kz 48, Soli und Kirchensteuer in der Reihenfolge des Schemas (in beiden Jahren 48, 49, 61, 62, 63, 83) */
 function betraege(k: LstaKennzahlen): { lohnsteuer: string[]; rest: string[] } {
   return {
-    lohnsteuer: aufgeteilt("Kz42", k.kz42, true),
+    lohnsteuer: [
+      ...aufgeteilt("Kz42", k.kz42, true),
+      ...(k.kz41 ? [element("Kz41", betrag(k.kz41))] : []),
+      ...(k.kz44 ? [element("Kz44", betrag(k.kz44))] : []),
+    ],
     rest: [
       element("Kz48", betrag(k.kz48)),
       ...aufgeteilt("Kz49", k.kz49, true),
@@ -148,7 +152,15 @@ export function lstaNutzdaten(input: Omit<LStAInput, "produktVersion" | "test">)
   ];
 }
 
+/** Pauschale Lohnsteuer steht bisher nur in der Ausfüllliste: Ihre Stelle im Schema ist nicht gegen ERiC geprüft */
+export const lstaNurImPortal = (k: LstaKennzahlen): boolean => Boolean(k.kz41 || k.kz44);
+
 export function buildLStAXml(input: LStAInput): string {
+  if (lstaNurImPortal(input.kennzahlen)) {
+    throw new ElsterEingabeError(
+      "Pauschale Lohnsteuer (Kz 41 und 44) überträgt OpenBuch noch nicht. Gib die Anmeldung mit der Ausfüllliste in Mein ELSTER ab und vermerk sie hier.",
+    );
+  }
   const nutzdaten = lstaNutzdaten(input);
   const dl = input.datenlieferant;
   return elsterXml(
@@ -177,6 +189,8 @@ export interface LstaAusfuellFeld {
 const BEZEICHNUNG: Record<string, string> = {
   Kz10: "Berichtigte Anmeldung",
   Kz42: "Summe der einzubehaltenden Lohnsteuer",
+  Kz41: "Summe der pauschalen Lohnsteuer ohne § 37b EStG",
+  Kz44: "Summe der pauschalen Lohnsteuer nach § 37b EStG",
   Kz48: "Verbleiben",
   Kz49: "Solidaritätszuschlag",
   Kz61: "Evangelische Kirchensteuer",
