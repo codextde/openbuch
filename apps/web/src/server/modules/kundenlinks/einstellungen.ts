@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { portalSettings } from "../../db/openbuch/kundenportal.ts";
+import { firmenPfad } from "../../firmen/kontext.ts";
 import { env } from "../../env.ts";
 import { UserError } from "../../errors.ts";
 import { portalHostVergessen } from "../../portal-host.ts";
@@ -58,6 +59,9 @@ export async function savePortalSettings(actor: string, input: z.input<typeof po
   portalHostVergessen();
   return settings;
 }
+
+/** Anfang der Links: mit mehreren Firmen samt dem der Firma, denn ein Host-Name kann für alle gelten */
+export const portalBasis = (settings: PortalSettings) => portalOrigin(settings) + firmenPfad();
 
 /** Adresse, unter der Kunden das Portal öffnen */
 export const portalOrigin = (settings: PortalSettings) => settings.baseUrl || new URL(env().BETTER_AUTH_URL).origin;

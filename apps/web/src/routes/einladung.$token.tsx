@@ -8,6 +8,7 @@ import { authFehlertext } from "../lib/auth-fehler.ts";
 import { errorMessage, formatDateTime } from "../lib/format.ts";
 import { startseite } from "../lib/rollen.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
+import { Beitreten } from "../openbuch/firmen/Beitreten.tsx";
 import { einladungstext } from "../openbuch/zugang/einladungstext.ts";
 import { getAuthState } from "../server/functions/setup.ts";
 import { checkInvitation } from "../server/functions/zugang.ts";
@@ -99,6 +100,9 @@ function InvitationPage() {
     </AuthKarte>
   );
 
+  if (invitation.valid && (state.ohneFirma || (invitation.firma && state.user))) {
+    return karte(`Einladung in „${invitation.firma}“`, <Beitreten token={token} name={state.user?.name ?? null} abmelden={abmelden} gesperrt={busy} />);
+  }
   if (accepted) return karte("Passkey einrichten", <PasskeyAngebot spaeter={ziel} onAdd={addPasskey} busy={busy} />);
   if (state.user) {
     return karte(
@@ -141,6 +145,12 @@ function InvitationPage() {
       <p className="muted">
         Einladung „{invitation.label}“, gültig bis {formatDateTime(invitation.expiresAt)}. {text}
       </p>
+      {invitation.firma && (
+        <p className="muted">
+          Die Einladung gilt für „{invitation.firma}“. Hast du hier schon einen Zugang, <Link to="/login">melde dich an</Link> und öffne diesen Link danach noch
+          einmal.
+        </p>
+      )}
       <KontoFelder konto={konto} onChange={setKonto} error={fieldError} />
       <button type="submit" className="btn btn-primary" disabled={busy}>
         Zugang anlegen

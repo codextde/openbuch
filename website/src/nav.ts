@@ -116,6 +116,7 @@ export const nav: Nav = [
       ["steuerberatung", "Zugang für die Steuerberatung"],
       ["zugang", "Dein Zugang"],
       ["rechte", "Rechte je Person"],
+      ["mehrere-firmen", "Mehrere Firmen"],
       ["austausch", "Austausch mit der Steuerberatung"],
       ["aenderungsprotokoll", "Änderungsprotokoll und Anmeldungen"],
       ["einrichtung-echtbetrieb", "Von der Testinstanz in den Echtbetrieb"],
@@ -921,6 +922,7 @@ export const nav: Nav = [
           ["architektur-sicherheit", "Unveränderbarkeit"],
           ["architektur-entscheidungen", "Entscheidungen"],
           ["architektur-suche", "Suche und Webhooks"],
+          ["architektur-firmen", "Mehrere Firmen"],
           ["architektur-datenmodell", "Datenmodell"],
           {
             label: "Anmeldung und SSO",

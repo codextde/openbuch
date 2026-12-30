@@ -74,9 +74,9 @@ export const pushAbos = pgTable("openbuch_push_abos", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: konto(),
   /** Endet sie, enden auch die Mitteilungen */
-  sessionId: text("session_id")
-    .notNull()
-    .references(() => session.id, { onDelete: "cascade" }),
+  sessionId: text("session_id").references(() => session.id, { onDelete: "cascade" }),
+  /** Dasselbe mit mehreren Firmen: Die Sitzung steht in der Zentrale, also in einer anderen Datenbank */
+  zentraleSitzung: text("zentrale_sitzung"),
   adresseHash: text("adresse_hash").notNull().unique(),
   geraet: text("geraet").notNull().default(""),
   ciphertext: bytea("ciphertext").notNull(),

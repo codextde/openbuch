@@ -18,6 +18,7 @@ Auf der Anmeldeseite **Passwort verwenden** und **Passwort vergessen?** wählen 
 - Die Seite sagt nie, ob es zu einer Adresse einen Zugang gibt.
 - Passkeys und Authenticator-App bleiben. Hast du eine Authenticator-App, brauchst du ihren Code weiterhin.
 - Meldest du dich [nur mit Passkey](einrichtung-konto.md#konto-anlegen) an, bekommst du statt des Links eine Erklärung: Sonst genügte dein Postfach für den Zugang. Ein Inhaber lässt das Passwort wieder zu; für einen Inhaber geht das [auf dem Server](installation-probleme.md#kein-passkey-geht-mehr).
+- Arbeitest du in [mehreren Firmen](mehrere-firmen.md#zugänge-und-rechte) dieser Installation, kommt der Link nur über den [Systemversand](installation-konfiguration.md#systemversand). Ob er dich erreicht, steht unter **E-Mail-Adressen**. Leg sonst zwei Passkeys auf verschiedenen Geräten an.
 - Ohne E-Mail-Versand fehlt der Link auf der Anmeldeseite. Dann hilft ein Inhaber mit einem [Link für ein neues Passwort](steuerberatung.md#neues-passwort).
 
 ## Anmeldeadresse ändern

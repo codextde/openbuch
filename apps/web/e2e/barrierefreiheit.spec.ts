@@ -133,6 +133,8 @@ const PAGES = [
   "/einstellungen/protokoll?ansicht=anmeldungen",
   "/einstellungen/kundenportal",
   "/einstellungen/online-zahlung",
+  "/firmen",
+  "/firmen/neu",
   // Frage nach der Postleitzahl, für jedes Token dieselbe; den Beleg dahinter prüft kundenportal.spec.ts
   `/k/p${"x".repeat(43)}`,
   "/k/zurueck",

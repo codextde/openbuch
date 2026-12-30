@@ -5,6 +5,7 @@ import {
   aboSchema,
   artenFuer,
   gibFrei,
+  giltHier,
   ladeBenachrichtigungen,
   ladeGeraete,
   mailStoerung,
@@ -68,19 +69,21 @@ export const speichereBenachrichtigungWahl = createServerFn({ method: "POST" })
 
 /**
  * Mitteilungen auf dem Gerät, von dem der Aufruf kommt. Sie enden mit der Sitzung; nach dem nächsten Anmelden meldet der Browser
- * sich mit `fuer` von selbst wieder an, aber nur bei der Person, die dort eingeschaltet hat (geraet.ts).
+ * sich mit `fuer` von selbst wieder an, aber nur bei der Person, die dort eingeschaltet hat (geraet.ts). Mit
+ * mehreren Firmen gilt es nur in der, in der sie eingeschaltet hat (`wo`).
  */
 export const schalteGeraetEin = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ abo: aboSchema, fuer: z.string().max(200).nullable() }))
-  .handler(async ({ data: { abo, fuer }, context }) => {
+  .validator(z.object({ abo: aboSchema, fuer: z.string().max(200).nullable(), wo: z.enum(["hier", "frueher", "anderswo"]) }))
+  .handler(async ({ data: { abo, fuer, wo }, context }) => {
     const { id } = context.user;
     if (fuer !== null && fuer !== id) {
       await gibFrei(abo.adresse);
-      return { person: null };
+      return { person: null, an: false };
     }
-    await schalteEin(id, await sitzungsId(), abo);
-    return { person: id };
+    const an = giltHier(wo);
+    if (an) await schalteEin(id, await sitzungsId(), abo);
+    return { person: id, an };
   });
 
 export const schalteGeraetAus = createServerFn({ method: "POST" })

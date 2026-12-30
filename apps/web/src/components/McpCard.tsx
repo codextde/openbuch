@@ -12,6 +12,7 @@ import { AppsCard } from "./AppsCard.tsx";
 import { type Token, TokenZeile } from "./McpTokenZeile.tsx";
 import { type NeuesTokenAnzeige, TokenErneuern } from "./TokenErneuern.tsx";
 import { NewTabLink } from "./NewTabLink.tsx";
+import { firmenPfad } from "../openbuch/firmen/pfad.ts";
 
 type Data = Awaited<ReturnType<typeof getMcpSettings>>;
 
@@ -38,8 +39,8 @@ export function McpCard({ data }: { data: Data }) {
   // Erst nach dem Hydrieren: der Server kennt die Adresse im Browser nicht, sonst wiche der Text ab (React #418)
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
-  const endpoint = `${origin}/api/mcp`;
-  const apiBase = `${origin}/api/v1`;
+  const endpoint = `${origin}${firmenPfad()}/api/mcp`;
+  const apiBase = `${origin}${firmenPfad()}/api/v1`;
 
   async function onCreate(eingabe: NeuesTokenEingabe): Promise<boolean> {
     return anlegen.run(async () => {
@@ -110,7 +111,7 @@ export function McpCard({ data }: { data: Data }) {
               created={created}
               command={command}
               apiBase={apiBase}
-              server={origin.replace(/^https?:\/\//, "")}
+              server={origin.replace(/^https?:\/\//, "") + (firmenPfad() && `${firmenPfad()}/api/carddav/`)}
               copied={copied}
               onCopy={() => void navigator.clipboard?.writeText(command).then(() => setCopied(true))}
             />

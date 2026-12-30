@@ -4,7 +4,8 @@
  */
 
 const MERKER = "openbuch-portal-rueckweg";
-const PFAD = /^\/k\/[pc][A-Za-z0-9_-]{43}$/;
+/** Mit mehreren Firmen steht deren Anfang davor */
+const PFAD = /^(?:\/f\/[a-z0-9-]{1,40})?\/k\/[pc][A-Za-z0-9_-]{43}$/;
 
 export const rueckwegMerken = () => sessionStorage.setItem(MERKER, location.pathname);
 

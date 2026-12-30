@@ -7,7 +7,7 @@ import { Segmented } from "./Segmented.tsx";
 import { nachPruefung } from "../lib/felder-pruefen.ts";
 import { FieldGroup } from "./FieldGroup.tsx";
 
-const DOWNLOAD = "/api/belegvorlagen";
+const vorlage = (abfrage: URLSearchParams) => `/api/belegvorlagen?${abfrage}`;
 
 type Umfang = "variante" | "layout" | "alle";
 type Art = "beleg" | "mahnung";
@@ -15,12 +15,12 @@ type Art = "beleg" | "mahnung";
 /** Adresse des Downloads einer Variante: Layout, Art und je Option der aufgelöste Wert */
 function downloadHref(layout: EingebautesLayout, gewaehlt: Readonly<Record<string, string>>, art: Art): string {
   const params = new URLSearchParams({ datei: "eingebaut", layout: layout.id, art, ...layoutOptionen(layout, gewaehlt) });
-  return `${DOWNLOAD}?${params}`;
+  return vorlage(params);
 }
 
 /** Adresse des ZIPs: alle Varianten eines Layouts oder, ohne Layout, aller eingebauten */
 function zipHref(layout?: EingebautesLayout): string {
-  return `${DOWNLOAD}?${new URLSearchParams({ datei: "varianten", ...(layout ? { layout: layout.id } : {}) })}`;
+  return vorlage(new URLSearchParams({ datei: "varianten", ...(layout ? { layout: layout.id } : {}) }));
 }
 
 const dateien = (layouts: readonly EingebautesLayout[]) => layouts.reduce((summe, layout) => summe + layoutVarianten(layout).length * 2, 0);

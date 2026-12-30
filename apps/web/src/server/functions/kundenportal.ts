@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { LINK_KINDS } from "../db/openbuch/kundenportal.ts";
+import { inZentrale } from "../firmen/kontext.ts";
 import { env } from "../env.ts";
 import { auth } from "../auth.ts";
 import { UserError } from "../errors.ts";
@@ -9,7 +10,7 @@ import { authMiddleware } from "../middleware.ts";
 import {
   createLink,
   loadPortalSettings,
-  portalOrigin,
+  portalBasis,
   portalSettingsSchema,
   savePortalSettings,
   unlockLink,
@@ -43,7 +44,7 @@ export const getPortalEinstellungen = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const [settings, agb, widerruf, mail] = await Promise.all([loadPortalSettings(), rechtstextStand("agb"), rechtstextStand("widerruf"), loadMailSettings()]);
-    return { settings, instanz: new URL(env().BETTER_AUTH_URL).origin, adresse: `${portalOrigin(settings)}/k/`, agb, widerruf, mail: mail !== null };
+    return { settings, instanz: new URL(env().BETTER_AUTH_URL).origin, adresse: `${portalBasis(settings)}/k/`, agb, widerruf, mail: mail !== null };
   });
 
 export const savePortalEinstellungen = createServerFn({ method: "POST" })
@@ -147,6 +148,6 @@ export const unterschreibenVorOrt = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.uuid(), annahme: vorOrtSchema }))
   .handler(async ({ data, context }) => {
     const { mail } = await annehmen(context.user.id, data.id, data.annahme, { weg: "vor_ort", link: null, ip: "", userAgent: "" });
-    await auth().api.signOut({ headers: getRequestHeaders() });
+    await inZentrale(() => auth().api.signOut({ headers: getRequestHeaders() }));
     return { mail };
   });

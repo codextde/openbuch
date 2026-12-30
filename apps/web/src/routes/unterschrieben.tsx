@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { portalTexte } from "../lib/portal-texte.ts";
 import { tabTitel } from "../lib/tab-titel.ts";
+import { mitFirmenpfad } from "../openbuch/firmen/pfad.ts";
 import portalStile from "../styles/portal.css?url";
 
 /**
@@ -23,7 +24,7 @@ function Unterschrieben() {
         <h1 lang={sprache}>{vorOrt.fertigTitel}</h1>
         <p lang={sprache}>{vorOrt.fertigText}</p>
       </section>
-      <a className="btn portal-leise" href={`/login?weiter=${encodeURIComponent(angebot ? `/angebote/${angebot}` : "/")}`}>
+      <a className="btn portal-leise" href={`/login?weiter=${encodeURIComponent(mitFirmenpfad(angebot ? `/angebote/${angebot}` : "/"))}`}>
         Zurück zu OpenBuch
       </a>
     </main>

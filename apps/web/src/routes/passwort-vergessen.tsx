@@ -54,7 +54,7 @@ function PasswortVergessen() {
           Gibt es zu <strong style={{ overflowWrap: "anywhere" }}>{email.trim()}</strong> einen Zugang, ist eine E-Mail mit einem Link unterwegs. Er gilt 30
           Minuten.
         </p>
-        <p className="muted">Kommt nichts an, sieh im Spam-Ordner nach oder bitte einen Inhaber um einen Link.</p>
+        <p className="muted">Kommt nichts an, sieh im Spam-Ordner nach, melde dich mit einem Passkey an oder bitte einen Inhaber um einen Link.</p>
         <ZurAnmeldung />
       </AuthKarte>
     );

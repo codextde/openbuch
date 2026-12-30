@@ -3,6 +3,8 @@ import { isAPIError } from "better-auth/api";
 import { darf, type Rolle, type Zugriff } from "../lib/rollen.ts";
 import { sitzungMitPasskey } from "./anmeldung.ts";
 import { auth, authContextReady } from "./auth.ts";
+import { inZentrale } from "./firmen/kontext.ts";
+import { kontoInFirma } from "./firmen/zugang.ts";
 import { fuerRoute, type KontoRechte } from "./rechte/konto.ts";
 import { rechteDerSitzung } from "./rechte/sitzung.ts";
 import { effectiveRole, ssoOnly, type SessionProof } from "./sso-policy.ts";
@@ -31,25 +33,35 @@ export interface SessionUser extends KontoRechte {
   ssoCompanies: readonly string[];
 }
 
+async function sitzung(headers: Headers) {
+  // Ein hängender Anbieter beim ersten Aufbau darf nicht jede Seite aufhalten; die Anmeldeseite meldet die Störung
+  if (ssoOnly() && !(await authContextReady())) return null;
+  try {
+    return await inZentrale(() => auth().api.getSession({ headers }));
+  } catch (error) {
+    // Abgelaufene oder fremde Sitzung: der Before-Hook hat sie gelöscht, das gilt als nicht angemeldet
+    if (isAPIError(error) && error.status === "UNAUTHORIZED") return null;
+    throw error;
+  }
+}
+
+/** Wer angemeldet ist, ohne Firma: Seiten unter /firmen und Einladungen. Was die Person wo darf, sagt nur `sessionUser` */
+export async function angemeldetePerson(headers: Headers): Promise<{ id: string; name: string; email: string } | null> {
+  const { id, name, email } = (await sitzung(headers))?.user ?? {};
+  return id && name !== undefined && email ? { id, name, email } : null;
+}
+
 /**
  * Das angemeldete Konto zur Anfrage mit seiner wirksamen Rolle, oder null ohne gültige Sitzung. Im Standardmodus ist das
  * die lokale Rolle eines ungesperrten Kontos, im SSO-Modus nur die beim letzten Callback bestätigte Rolle, solange deren
  * Frist läuft (sso-policy.ts). Navigation, Server Functions, API-Routen und Audit sehen so dieselbe Rolle.
  */
 export async function sessionUser(headers: Headers): Promise<SessionUser | null> {
-  // Ein hängender Anbieter beim ersten Aufbau darf nicht jede Seite aufhalten; die Anmeldeseite meldet die Störung
-  if (ssoOnly() && !(await authContextReady())) return null;
-  let session;
-  try {
-    session = await auth().api.getSession({ headers });
-  } catch (error) {
-    // Abgelaufene oder fremde Sitzung: der Before-Hook hat sie gelöscht, das gilt als nicht angemeldet
-    if (isAPIError(error) && error.status === "UNAUTHORIZED") return null;
-    throw error;
-  }
-  if (!session) return null;
+  const session = await sitzung(headers);
+  const konto = session && (await kontoInFirma(session));
+  if (!session || !konto) return null;
   const proof = session.session as SessionProof;
-  const role = effectiveRole(proof, session.user as { role?: unknown; lockedAt?: unknown; twoFactorEnabled?: unknown });
+  const role = effectiveRole(proof, konto as { role?: unknown; lockedAt?: unknown; twoFactorEnabled?: unknown });
   if (!role) return null;
   const { id, name, email } = session.user;
   const nurPasskey = !ssoOnly() && (session.user as { passwordLoginDisabledAt?: unknown }).passwordLoginDisabledAt != null;

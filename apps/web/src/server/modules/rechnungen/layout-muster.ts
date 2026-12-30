@@ -29,6 +29,7 @@ import {
   rendererFor,
   typstMeldung,
 } from "../stammdaten/index.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { draftSeller } from "./invoice-document.ts";
 
 /*
@@ -44,7 +45,7 @@ export type LayoutMuster = RenderedSheet;
 /** Höchste Zahl gemerkter Muster; genug für alle eingebauten und eigenen Layouts je Optionen-Stand */
 const MAXIMUM = 24;
 
-const zwischenspeicher = new Map<string, LayoutMuster>();
+const zwischenspeicher = jeFirma(() => new Map<string, LayoutMuster>());
 
 function merken(schluessel: string, muster: LayoutMuster) {
   zwischenspeicher.delete(schluessel);

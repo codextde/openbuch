@@ -107,7 +107,7 @@ Festgeschriebene Rechnungen, [Auftragsbestätigungen](auftragsbestaetigungen.md#
 
 ### Zeichen in der Navigation
 
-Unter **Einstellungen › Firma › Zeichen in der Navigation** wählst du, woran du die Firma oben links in der Navigation erkennst, vor allem bei [mehreren Firmen als eigene Instanzen](installation-instanzen.md): das „H“ in der Farbe des Themes, das „H“ in eigener Farbe (`#RRGGBB`) oder das [Logo](beleggestaltung-logo.md#logo) der Belege, am besten ein quadratisches Bildzeichen.
+Unter **Einstellungen › Firma › Zeichen in der Navigation** wählst du, woran du die Firma oben links in der Navigation erkennst, vor allem bei [mehreren Firmen](mehrere-firmen.md): das „H“ in der Farbe des Themes, das „H“ in eigener Farbe (`#RRGGBB`) oder das [Logo](beleggestaltung-logo.md#logo) der Belege, am besten ein quadratisches Bildzeichen.
 
 Bei einer [eigenen Marke der Instanz](installation-marke.md#eigene-marke) ersetzt diese das „H“ in der Farbe des Themes. Ein selbst gewähltes Zeichen gilt für alle Zugänge der Instanz.
 

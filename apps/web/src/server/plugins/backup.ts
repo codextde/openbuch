@@ -5,6 +5,8 @@ import { pipeline } from "node:stream/promises";
 import { definePlugin } from "nitro";
 import { kalenderjahr } from "@haben/core";
 import { env } from "../env.ts";
+import { alleFirmen, HAUPT_NR, inFirma } from "../firmen/kontext.ts";
+import { firmenBereit } from "../firmen/verzeichnis.ts";
 import { backupArchive } from "../modules/archiv/index.ts";
 import { appRunningLockHeld } from "../sso-mode.ts";
 import { today } from "../today.ts";
@@ -29,7 +31,11 @@ export function startBackupExport(dir = "/run/haben-export") {
   const server = createServer(async (req, res) => {
     const now = new Date();
     const year = kalenderjahr(today(now));
-    if (req.method !== "GET" || (req.url !== `/${year}` && req.url !== `/${year - 1}`)) {
+    await firmenBereit().catch(() => undefined);
+    // Die erste Firma unter /<Jahr>, jede weitere unter /firmen/<Nr>/<Jahr> (deploy/backup/ablegen)
+    const [, nr = String(HAUPT_NR), jahr] = /^(?:\/firmen\/(\d+))?\/(\d{4})$/.exec(req.url ?? "") ?? [];
+    const firma = alleFirmen().find((f) => String(f.nr) === nr);
+    if (req.method !== "GET" || !firma || (jahr !== String(year) && jahr !== String(year - 1))) {
       res.writeHead(404).end();
       return;
     }
@@ -39,7 +45,7 @@ export function startBackupExport(dir = "/run/haben-export") {
     }
     res.setHeader("Content-Type", "application/zip");
     try {
-      await pipeline(backupArchive(Number(req.url.slice(1)), now), res);
+      await inFirma(firma, () => pipeline(backupArchive(Number(jahr), now), res));
     } catch {
       // Keine Belegnamen, Buchungstexte oder Datenbankfehler ins Log oder in den Backup-Status.
       console.warn("Jahresarchiv für das Backup abgebrochen.");

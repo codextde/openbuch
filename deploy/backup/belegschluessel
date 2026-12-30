@@ -66,7 +66,7 @@ fi
 verschluesselter_pfad() {
   local name
   name="$(printf '%s' "$1" | hmac "$namenschluessel")"
-  echo "/belege/enc/$belegschluessel_id/${name:0:2}/$name"
+  echo "$belegwurzel/enc/$belegschluessel_id/${name:0:2}/$name"
 }
 
 # Hex $1, mit Null-Byte auf volle Blöcke von 16 Byte aufgefüllt
@@ -137,11 +137,11 @@ pruefsumme_im_snapshot() {
   local pfad summe status=0
   if [ -n "$belegschluessel" ]; then
     pfad="$(verschluesselter_pfad "$1")"
-    summe="$(backup-datei "$pfad" 2> /dev/null | entschluesselt_pruefsumme "${pfad#/belege/}")" || status=$?
+    summe="$(backup-datei "$pfad" 2> /dev/null | entschluesselt_pruefsumme "${pfad#"$belegwurzel"/}")" || status=$?
     [ "$status" = 0 ] && echo "$summe" && return 0
     [ "$status" = 2 ] && return 2
   fi
-  backup-datei "/belege/${1:0:2}/$1" | sha256sum | cut -d' ' -f1
+  backup-datei "$belegwurzel/${1:0:2}/$1" | sha256sum | cut -d' ' -f1
 }
 
 # Bricht ab, wenn die Belege im Ordner $1 verschlüsselt liegen, aber keine Datei unter dem eingetragenen Schlüssel:

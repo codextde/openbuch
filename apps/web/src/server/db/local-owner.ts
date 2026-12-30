@@ -5,6 +5,7 @@ import { hashPassword } from "better-auth/crypto";
 import postgres from "postgres";
 import { APP_RUNNING_LOCK } from "./app-lock.ts";
 import { PASSWORT_MIN } from "../../lib/passwort.ts";
+import { firmenAdressen } from "../firmen/adressen.ts";
 import { secretsAusDateien } from "../secret-dateien.ts";
 
 /** Akteur im Audit-Log; nur mit ihm lässt der Trigger user_role_fixed die Rolle setzen */
@@ -106,9 +107,13 @@ async function main() {
   if (values["passwort-stdin"] && process.stdin.isTTY)
     throw new Error("Passwort aus einem geschützten Eingabekanal übergeben, nicht im sichtbaren Terminal eingeben.");
   const password = values["passwort-stdin"] ? readFileSync(0, "utf8").replace(/\r?\n$/, "") : undefined;
-  const client = postgres(process.env.DATABASE_URL, { max: 1 });
+  const [haupt, zentrale] = await firmenAdressen(process.env.DATABASE_URL);
+  const lockOthers = values["weitere-sperren"];
+  if (zentrale && lockOthers) throw new Error("Bei mehreren Firmen sperrst du andere Inhaber nach der Anmeldung in jeder Firma selbst.");
+  // Mehrere Firmen: Passwörter und Passkeys stehen in der Zentrale, die Sperre der laufenden App hält die erste
+  const sperre = zentrale ? await appGestoppt(haupt!) : null;
+  const client = postgres(zentrale ?? haupt!, { max: 1 });
   try {
-    const lockOthers = values["weitere-sperren"];
     const result = await prepareLocalOwner(client, { userId: values.konto, apply: values.uebernehmen, password, lockOthers });
     console.log(
       result.applied
@@ -121,8 +126,17 @@ async function main() {
           result.others.map((o) => `${o.name} (${o.id}${o.entzogen ? ", Inhaberrolle beim Anbieter entzogen" : ""})`).join(", "),
       );
   } finally {
-    await client.end();
+    await Promise.all([client.end(), sperre?.end()]);
   }
+}
+
+/** Hält die Sperre der App, damit sie nicht startet, solange das Werkzeug arbeitet; frei mit dem Ende der Verbindung */
+async function appGestoppt(adresse: string): Promise<postgres.Sql> {
+  const haupt = postgres(adresse, { max: 1 });
+  const [lock] = await haupt`select pg_try_advisory_lock(${APP_RUNNING_LOCK}) as free`;
+  if (lock?.free) return haupt;
+  await haupt.end();
+  throw new Error("Haben läuft noch. Zuerst alle Instanzen stoppen.");
 }
 
 if (import.meta.main)
