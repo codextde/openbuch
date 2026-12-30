@@ -1,6 +1,7 @@
 import type { HinzurechnungArt } from "./gewerbesteuer.ts";
 import type { Cents } from "./money.ts";
 import { ACCOUNTS, type Kontenrahmen } from "./posting.ts";
+import { vollhafterPrivatkonto } from "./openbuch/gesellschafterkonten.ts";
 
 /** Verteilung in ganzen Cent. Gleiche Reste werden nach der Reihenfolge der Beteiligtennummer verteilt. */
 export function gewinnanteile(gewinn: Cents, gewichte: readonly number[]): Cents[] {
@@ -35,7 +36,8 @@ const PRIVATKONTEN: Record<Kontenrahmen, { von: number; bis: number; einlagenBis
  */
 export function privatSeite(kontenrahmen: Kontenrahmen, account: string): "einlage" | "entnahme" | null {
   const { von, bis, einlagenBis } = PRIVATKONTEN[kontenrahmen];
-  const n = Number(account);
+  // Die Privatkonten der Kommanditisten sind gleich gegliedert (openbuch/gesellschafterkonten.ts)
+  const n = Number(vollhafterPrivatkonto(kontenrahmen, account) ?? account);
   if (!(n >= von && n <= bis)) return null;
   return n >= Number(ACCOUNTS[kontenrahmen].privateinlagen) && n <= einlagenBis ? "einlage" : "entnahme";
 }

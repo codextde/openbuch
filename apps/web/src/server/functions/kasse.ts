@@ -1,4 +1,4 @@
-import { sphaerenAktiv } from "@haben/core";
+import { isPersonengesellschaft, sphaerenAktiv } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { UserError } from "../errors.ts";
@@ -90,7 +90,7 @@ export const getTagesformular = createServerFn({ method: "GET" })
       ...(await tagesformularDaten()),
       today: today(),
       rechtsform: company.rechtsform,
-      gbrPartners: company.rechtsform === "gbr" ? await listGbrPartners() : null,
+      gbrPartners: isPersonengesellschaft(company.rechtsform) ? await listGbrPartners() : null,
       kleinunternehmer: await kleinunternehmerStand(),
       mitSphaeren: sphaerenAktiv(company),
       kostenstellen: await kostenstellenZurWahl(),

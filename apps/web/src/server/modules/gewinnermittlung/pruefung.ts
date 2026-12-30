@@ -1,4 +1,4 @@
-import { ACCOUNTS, carriesForward, isEinzelunternehmen, isPrivateAccount, postenOf, type Kontenrahmen } from "@haben/core";
+import { ACCOUNTS, carriesForward, waehltGewinnermittlung, isPrivateAccount, postenOf, type Kontenrahmen } from "@haben/core";
 import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { type Company, wirtschaftsjahrDerFirma } from "../stammdaten/index.ts";
@@ -13,7 +13,7 @@ export async function einstiegHindernisse(q: Db | Tx, firma: Company, input: Beg
   // Erster Tag des Bilanzjahres, eines Wirtschaftsjahres der Firma (#2880)
   const datum = wirtschaftsjahrDerFirma(firma, year).von;
   const hinweise: string[] = [];
-  if (!isEinzelunternehmen(firma.rechtsform)) hinweise.push("Der Bilanzstart ist für Einzelunternehmen und e.K. vorgesehen.");
+  if (!waehltGewinnermittlung(firma.rechtsform)) hinweise.push("Der Bilanzstart ist für Einzelunternehmen, e.K., GbR und PartG vorgesehen.");
   if (firma.bilanzAbJahr !== null) hinweise.push("Der Einstieg zur Bilanz ist bereits festgeschrieben.");
   if (datum > today) hinweise.push("Festschreiben geht frühestens am ersten Tag des Bilanzjahres.");
   const [spaeter] = await q.select({ id: schema.journalEntries.id }).from(schema.journalEntries).where(gte(schema.journalEntries.date, datum)).limit(1);
@@ -67,7 +67,7 @@ export function pruefeBestaende(kr: Kontenrahmen, rows: readonly { account: stri
       !postenOf(kr, r.account) ||
       postenOf(kr, r.account) === "passiva.A"
     )
-      throw new GewinnermittlungError(`Konto ${r.account} ist kein zulässiger Eröffnungsbestand; Inhaberkapital wird aus den Beständen berechnet.`);
+      throw new GewinnermittlungError(`Konto ${r.account} ist kein zulässiger Eröffnungsbestand; das Kapital wird aus den Beständen berechnet.`);
     if (r.account === ACCOUNTS[kr].kasse && r.saldo < 0) throw new GewinnermittlungError("Die Kasse darf keinen negativen Anfangsbestand haben.");
   }
 }

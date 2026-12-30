@@ -1,6 +1,14 @@
 import type { CustomPage } from "../server/modules/eigene-seiten/index.ts";
 import { type SettingsArea, settingsAreas } from "./settings-areas.ts";
-import { ACCENT_PATTERN, gewinnermittlungImJahr, isKapitalgesellschaft, inkOnAccent, needsEdgeOnNav, type Gewinnermittlungsbeginn } from "@haben/core";
+import {
+  isPersonengesellschaft,
+  ACCENT_PATTERN,
+  gewinnermittlungImJahr,
+  isKapitalgesellschaft,
+  inkOnAccent,
+  needsEdgeOnNav,
+  type Gewinnermittlungsbeginn,
+} from "@haben/core";
 import type { IconName } from "../components/Icon.tsx";
 import { STEUERBERATUNG_START, steuerberatungSieht } from "./rollen.ts";
 import { withMode, type ModeId } from "./theme.ts";
@@ -9,34 +17,43 @@ import { withMode, type ModeId } from "./theme.ts";
 export interface NavBedingung {
   nurEinzelunternehmen?: true;
   nurKapitalgesellschaft?: true;
+  nurPersonengesellschaft?: true;
   nurBilanz?: true;
   /** Erst mit dem ersten Mitarbeiter; ausgetretene zählen mit, ihre Ab- und Jahresmeldungen stehen noch an */
   nurMitMitarbeitern?: true;
 }
 
 export interface NavKontext {
-  /** GmbH oder UG */
+  /** GmbH, UG oder eG */
   gesellschaft: boolean;
   bilanz: boolean;
-  /** GbR (#639): wie ein Einzelunternehmen mit EÜR, aber ohne Pauschalen */
+  /** GbR (#639) und andere Personengesellschaften: Einlagen und Entnahmen je Gesellschafter, ohne Pauschalen */
   gbr?: boolean;
+  /** Eingetragene Genossenschaft: Körperschaft ohne Ausschüttung nach GmbHG */
+  eg?: boolean;
   hatMitarbeiter: boolean;
   /** Ausgeblendete Menüpunkte und Funktionen (#266, lib/bereiche.ts); fehlt = alle sichtbar */
   ausgeblendet?: readonly string[];
 }
 
 /** Navigation und Schnellsuche verwenden dieselben getrennten Rechtsform- und Bilanzbedingungen. */
-export function navRechtsform(firma: Gewinnermittlungsbeginn, jahr: number): Pick<NavKontext, "gesellschaft" | "bilanz" | "gbr"> {
-  return { gesellschaft: isKapitalgesellschaft(firma.rechtsform), bilanz: gewinnermittlungImJahr(firma, jahr) === "bilanz", gbr: firma.rechtsform === "gbr" };
+export function navRechtsform(firma: Gewinnermittlungsbeginn, jahr: number): Pick<NavKontext, "gesellschaft" | "bilanz" | "gbr" | "eg"> {
+  return {
+    gesellschaft: isKapitalgesellschaft(firma.rechtsform),
+    bilanz: gewinnermittlungImJahr(firma, jahr) === "bilanz",
+    gbr: isPersonengesellschaft(firma.rechtsform),
+    eg: firma.rechtsform === "eg",
+  };
 }
 
 export function navLinkSichtbar(
   link: NavBedingung & { to?: string; fest?: true },
-  { gesellschaft, bilanz, gbr, hatMitarbeiter, ausgeblendet = [] }: NavKontext,
+  { gesellschaft, bilanz, gbr, eg, hatMitarbeiter, ausgeblendet = [] }: NavKontext,
 ): boolean {
   if (link.to && !link.fest && ausgeblendet.includes(link.to)) return false;
   if ((gesellschaft || gbr) && link.nurEinzelunternehmen) return false;
-  if (!gesellschaft && link.nurKapitalgesellschaft) return false;
+  if ((!gesellschaft || eg) && link.nurKapitalgesellschaft) return false;
+  if (!gbr && link.nurPersonengesellschaft) return false;
   if (!bilanz && link.nurBilanz) return false;
   return !(link.nurMitMitarbeitern && !hatMitarbeiter);
 }
@@ -183,6 +200,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: "/konten", icon: "ledger", label: "Konten" },
       // Abschluss folgt der Gewinnermittlung, Ausschüttungen dagegen der Rechtsform (#418).
       { to: "/abschluss", icon: "annual", label: "Jahresabschluss", fest: true, nurBilanz: true },
+      { to: "/gesellschafter", icon: "contacts", label: "Gesellschafter", fest: true, nurPersonengesellschaft: true },
       { to: "/archiv", icon: "archive", label: "Archiv" },
       { to: "/austausch", icon: "share", label: "Austausch" },
     ],
@@ -311,6 +329,7 @@ export function sichtbareNavSeiten({
   gesellschaft,
   bilanz,
   gbr,
+  eg,
   hatMitarbeiter,
   ausgeblendet,
   eigeneSeiten,
@@ -330,7 +349,7 @@ export function sichtbareNavSeiten({
   for (const group of gruppen) {
     for (const link of group.links) {
       // Ausgeblendetes gilt nur für die Navigation der Firma, die Steuerberatung hat ihre eigene
-      if (!navLinkSichtbar(link, { gesellschaft, bilanz, gbr, hatMitarbeiter, ausgeblendet: inhaber ? ausgeblendet : [] })) continue;
+      if (!navLinkSichtbar(link, { gesellschaft, bilanz, gbr, eg, hatMitarbeiter, ausgeblendet: inhaber ? ausgeblendet : [] })) continue;
       seiten.push({ key: link.to, label: link.label, group: group.label, icon: link.icon, to: link.to, hinweis: group.hinweis });
     }
   }

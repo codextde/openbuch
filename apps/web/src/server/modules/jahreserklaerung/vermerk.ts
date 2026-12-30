@@ -1,4 +1,13 @@
-import { formatEuro, gewinnermittlungImJahr, isKapitalgesellschaft, kalenderjahr, kalenderjahrZeitraum, type Cents, inCents } from "@haben/core";
+import {
+  isPersonengesellschaft,
+  formatEuro,
+  gewinnermittlungImJahr,
+  isKapitalgesellschaft,
+  kalenderjahr,
+  kalenderjahrZeitraum,
+  type Cents,
+  inCents,
+} from "@haben/core";
 import { ERSTES_ERKLAERUNGSJAHR, transferticketProblem } from "@haben/elster";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -174,7 +183,7 @@ async function eingabePruefen(form: VermerkForm, year: number, input: Jahresverm
   const { rechtsform } = firma;
   const kapg = isKapitalgesellschaft(rechtsform);
   if (form === "euer" && gewinnermittlungImJahr(firma, year) === "bilanz") throw new AnnualError("Im Bilanzjahr gibt es keine Anlage EÜR.");
-  const gbrGewst = form === "gewst" && rechtsform === "gbr" && firma.einkunftsart === "gewerbe";
+  const gbrGewst = form === "gewst" && isPersonengesellschaft(rechtsform) && firma.einkunftsart === "gewerbe";
   if (nachAbschluss(form, gbrGewst) && !kapg) {
     const weitere = form === "gewst" ? " sowie gewerbliche GbR" : "";
     throw new AnnualError(`Die ${FORM_LABEL[form]} gibt es nur für GmbH und UG${weitere}.`);

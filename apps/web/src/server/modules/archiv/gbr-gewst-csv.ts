@@ -13,7 +13,8 @@ function werteCsv(year: number, s: GbrGewstWerte) {
       [year, "Hebesatz", null, money(s.hebesatz * 100)],
       zeile("Gewinn laut Anlage EÜR", s.gewinn),
       zeile("Sonderergebnis", s.sonderergebnis),
-      zeile("Gewinn aus Gewerbebetrieb", s.gewinn + s.sonderergebnis),
+      ...(s.ergaenzung ? [zeile("Ergebnis der Ergänzungsbilanzen", s.ergaenzung)] : []),
+      zeile("Gewinn aus Gewerbebetrieb", s.gewinn + s.sonderergebnis + (s.ergaenzung ?? 0)),
       ...s.gruppen.flatMap((g) => [
         ...(g.ohneSonderverguetungen ? [zeile(`Herausgerechnete Sondervergütungen (${g.art})`, g.ohneSonderverguetungen)] : []),
         zeile(`Ausgaben (${g.art})`, g.brutto),

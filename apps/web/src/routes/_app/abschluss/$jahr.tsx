@@ -1,3 +1,4 @@
+import { isPersonengesellschaft } from "@haben/core";
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { Gesellschafterbeschluss } from "../../../components/abschluss/Gesellschafterbeschluss.tsx";
 import { Link, createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
@@ -10,6 +11,7 @@ import { BilanzGuv } from "../../../components/BilanzGuv.tsx";
 import { Ebilanz } from "../../../components/Ebilanz.tsx";
 import { EricHinweis } from "../../../components/EricHinweis.tsx";
 import { Hinterlegung } from "../../../components/Hinterlegung.tsx";
+import { Groessenklasse } from "../../../openbuch/gesellschafter/Groessenklasse.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { KapgSteuern } from "../../../components/KapgSteuern.tsx";
 import { Restlaufzeiten } from "../../../components/Restlaufzeiten.tsx";
@@ -88,7 +90,7 @@ function Report({ data }: { data: Kapitalgesellschaft }) {
         <span>
           {data.kapitalgesellschaft
             ? "Entwurf für die Steuerberatung: Bilanz und GuV einer Kleinstkapitalgesellschaft (§ 267a HGB)"
-            : "Entwurf für die Steuerberatung: Bilanz und GuV des Einzelunternehmens"}{" "}
+            : `Entwurf für die Steuerberatung: Bilanz und GuV ${isPersonengesellschaft(data.rechtsform) ? "der Gesellschaft" : "des Einzelunternehmens"}`}{" "}
           aus den Buchungen, die Posten nach dem DATEV-Kontenrahmen. Rückstellungen, Abgrenzungen und Steuern bucht ihr vorher als manuelle Buchung; die
           Bewertung bleibt Sache der Steuerberatung.
         </span>
@@ -102,6 +104,7 @@ function Report({ data }: { data: Kapitalgesellschaft }) {
         names={data.names}
         kontoLinks
         vermerke={data.vermerke}
+        fehlbetraege={data.fehlbetraege}
         stichtag={stichtagText(data.year, wirtschaftsjahr)}
         jahrName={jahrText(data.year, wirtschaftsjahr)}
       />
@@ -137,7 +140,10 @@ function Report({ data }: { data: Kapitalgesellschaft }) {
       {data.ebilanz && data.elster.mode === "simuliert" && <EricHinweis />}
       {data.ebilanz && <Ebilanz year={data.year} stichtag={data.stichtag} ebilanz={data.ebilanz} setup={data.elster} closed={Boolean(data.status)} />}
 
-      {data.hinterlegung && <Hinterlegung year={data.year} stichtag={data.stichtag} stand={data.hinterlegung} closed={Boolean(data.status)} />}
+      {data.groessenklasse && <Groessenklasse stand={data.groessenklasse} />}
+      {data.hinterlegung && (
+        <Hinterlegung year={data.year} stichtag={data.stichtag} stand={data.hinterlegung} closed={Boolean(data.status)} kg={data.groessenklasse !== null} />
+      )}
     </div>
   );
 }

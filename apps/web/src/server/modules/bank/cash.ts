@@ -5,6 +5,7 @@ import { assertKeineTageseinnahme } from "./tageseinnahme-lesen.ts";
 import type { BankDatei } from "./datei-pruefen.ts";
 import { UserError } from "../../errors.ts";
 import {
+  isPersonengesellschaft,
   BAREINNAHME_BEHANDLUNGEN,
   CASH_BOOKINGS,
   cashPosting,
@@ -177,7 +178,7 @@ async function postCash(
 ) {
   const books = await openBooks(tx);
   const { kind } = CASH_BOOKINGS[input.kind];
-  const gbrMovement = books.rechtsform === "gbr" && kind === "privat";
+  const gbrMovement = isPersonengesellschaft(books.rechtsform) && kind === "privat";
   const gbrPartnerNumber = input.reversesId ? null : await gbrPartnerForPosting(tx, gbrMovement, input.partnerNumber);
   // Beim Storno die Zeilen der ursprünglichen Bewegung drehen: Sie stehen auf demselben Konto, sonst bliebe eine stornierte
   // Entnahme stehen und käme als Einlage noch einmal dazu (und umgekehrt)

@@ -1,4 +1,4 @@
-import { formatDecimal, formatEuro, parseEuro, uebergangsgewinn } from "@haben/core";
+import { formatDecimal, formatEuro, isPersonengesellschaft, parseEuro, uebergangsgewinn } from "@haben/core";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Fragment, useState, type FormEvent } from "react";
@@ -173,7 +173,10 @@ export function BilanzbeginnEntwurf({ entwurf, onReset }: { entwurf: Entwurf; on
             ? [
                 { label: "Beginn", value: `1. Januar ${entwurf.year}` },
                 ...(entwurf.vorjahr ? [{ label: `EÜR ${entwurf.vorjahr.year}`, value: entwurf.vorjahr.abgeschlossen ? "abgeschlossen" : "noch offen" }] : []),
-                { label: "Inhaberkapital", value: formatEuro(checked.balances.reduce((s, r) => s + r.saldo, 0)) },
+                {
+                  label: isPersonengesellschaft(entwurf.company.rechtsform) ? "Kapital der Gesellschafter" : "Inhaberkapital",
+                  value: formatEuro(checked.balances.reduce((s, r) => s + r.saldo, 0)),
+                },
                 ...(entwurf.kind === "wechsel"
                   ? [{ label: "Übergangsgewinn im Wechseljahr", value: formatEuro(uebergangsgewinn(checked.corrections)), strong: true }]
                   : []),

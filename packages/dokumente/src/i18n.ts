@@ -180,7 +180,7 @@ export const TEXTS = {
       establishment: "Ort der Handelsniederlassung",
       registerCourt: "Registergericht",
       managingDirectors: "Geschäftsführung",
-      supervisoryBoardChair: "Vorsitz des Aufsichtsrats",
+      ...WEITERE_TEXTE.de.leitung,
     },
     page: (n: string, total: string) => `Seite ${n} von ${total}`,
     date: datumDeutsch,
@@ -325,7 +325,7 @@ export const TEXTS = {
       establishment: "Place of business",
       registerCourt: "Register court",
       managingDirectors: "Managing directors",
-      supervisoryBoardChair: "Chair of the supervisory board",
+      ...WEITERE_TEXTE.en.leitung,
     },
     page: (n: string, total: string) => `Page ${n} of ${total}`,
     date: (iso: string) => {

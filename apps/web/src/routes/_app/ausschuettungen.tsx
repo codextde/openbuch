@@ -1,5 +1,5 @@
 import { tabTitel } from "../../lib/tab-titel.ts";
-import { isKapitalgesellschaft } from "@haben/core";
+import { isGmbhOderUg } from "@haben/core";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod/mini";
 import { getAusschuettungen } from "../../server/functions/ausschuettung.ts";
@@ -47,7 +47,7 @@ function AusschuettungenPage() {
           </Zeitraumwahl>
         </div>
       </div>
-      {isKapitalgesellschaft(data.rechtsform) ? (
+      {isGmbhOderUg(data.rechtsform) ? (
         <div className="stack" style={{ gap: 24 }}>
           {data.mode === "simuliert" && <EricHinweis />}
           <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>

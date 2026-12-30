@@ -62,6 +62,7 @@
   "exporte/$art": "exporte",
   "fahrtenbuch/$format": "anlagen",
   "fristen/kalender": "oeffentlich",
+  "gesellschafter/feststellung/$format": "inhaber",
   "gesellschafterbeschluss/$id": "inhaber",
   "health": "oeffentlich",
   "gesendet/$id/$position": "verkauf",

@@ -1,4 +1,4 @@
-import { isEinzelunternehmen, isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
+import { isKapitalgesellschaft, isPersonenhandelsgesellschaft, type Rechtsform } from "./rechtsform.ts";
 import { wirtschaftsjahrZu } from "./wirtschaftsjahr.ts";
 
 export type Gewinnermittlungsart = "euer" | "bilanz";
@@ -12,8 +12,9 @@ export interface Gewinnermittlungsbeginn {
 /** Das Jahr des Berichts bzw. der ursprünglichen Buchung zählt, nicht das Datum des heutigen Abrufs (#418). */
 export function gewinnermittlungImJahr(firma: Gewinnermittlungsbeginn, jahr: number): Gewinnermittlungsart {
   if (isKapitalgesellschaft(firma.rechtsform)) return "bilanz";
-  if (isEinzelunternehmen(firma.rechtsform) && firma.bilanzAbJahr != null && firma.bilanzEinstieg === "direkt") return "bilanz";
-  return isEinzelunternehmen(firma.rechtsform) && firma.bilanzAbJahr != null && jahr >= firma.bilanzAbJahr ? "bilanz" : "euer";
+  // Auch bei OHG und KG zuerst: Eine GbR mit EÜR, die zur OHG geworden ist, hat vor dem Bilanzbeginn EÜR-Jahre
+  if (firma.bilanzAbJahr != null) return firma.bilanzEinstieg === "direkt" || jahr >= firma.bilanzAbJahr ? "bilanz" : "euer";
+  return bilanziert(firma.rechtsform) ? "bilanz" : "euer";
 }
 
 /**
@@ -39,10 +40,13 @@ export function gewinnermittlungImZeitraum(
  * Privatkonten, Körperschaftsteuer und Ausschüttungen richten sich weiterhin nach der Rechtsform.
  */
 export function bilanziert(rechtsform: Rechtsform): boolean {
-  return isKapitalgesellschaft(rechtsform);
+  return isKapitalgesellschaft(rechtsform) || isPersonenhandelsgesellschaft(rechtsform);
 }
 
 /** Die gebuchte AfA folgt bisher bei GmbH/UG dem Handelsplan; Sonder-AfA und IAB werden steuerlich übergeleitet. */
 export function nutztHandelsplan(rechtsform: Rechtsform): boolean {
   return isKapitalgesellschaft(rechtsform);
 }
+
+/** Darf zwischen EÜR und Bilanz wählen: Einzelunternehmen, e.K., GbR und PartG. Handelsgesellschaften und Körperschaften bilanzieren immer */
+export const waehltGewinnermittlung = (rechtsform: Rechtsform): boolean => !bilanziert(rechtsform);

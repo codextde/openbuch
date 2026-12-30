@@ -7,7 +7,7 @@ description: "Bilanzbeginn für Einzelunternehmen und e.K. prüfen und festschre
 
 ## Bilanzbeginn
 
-Einzelunternehmen und e.K. beginnen in Haben mit EÜR. Unter **Einstellungen › Firma › Gewinnermittlung › Bilanzbeginn vorbereiten** kannst du zum 1. Januar eines Jahres auf Bilanz umstellen. Die Rechtsform und Privatkonten bleiben erhalten.
+Einzelunternehmen und e.K. beginnen in Haben mit EÜR, ebenso GbR und PartG. Unter **Einstellungen › Firma › Gewinnermittlung › Bilanzbeginn vorbereiten** kannst du zum 1. Januar eines Jahres auf Bilanz umstellen. Die Rechtsform und Privatkonten bleiben erhalten.
 
 1. **Ausgangslage wählen:** „Bisher EÜR“ für einen Wechsel; „Ich bilanziere bereits / starte direkt mit Bilanz“ für die Übernahme geprüfter Anfangssalden. Der direkte Einstieg erzeugt keinen EÜR-Übergangsgewinn und darf frühere EÜR-Buchungen in Haben nicht umdeuten.
 2. **Entwurf erzeugen und prüfen:** Bestände anhand von Kontoauszügen, Inventur und Unterlagen ergänzen. Vermögen positiv, Schulden negativ; Inhaberkapital berechnet Haben.

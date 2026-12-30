@@ -1,5 +1,5 @@
 import { tabTitel } from "../../lib/tab-titel.ts";
-import { currentYear, formatEuro, isEinzelunternehmen, uebergangsgewinn } from "@haben/core";
+import { currentYear, formatEuro, isPersonengesellschaft, uebergangsgewinn, waehltGewinnermittlung } from "@haben/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
@@ -43,8 +43,8 @@ function Bilanzbeginn() {
           <h1>Gewinnermittlung</h1>
         </div>
       </div>
-      {!isEinzelunternehmen(company.rechtsform) ? (
-        <p>Dieser Bilanzbeginn ist für Einzelunternehmen und e.K. vorgesehen.</p>
+      {!waehltGewinnermittlung(company.rechtsform) ? (
+        <p>Diese Rechtsform bilanziert immer. Den Bilanzbeginn wählen Einzelunternehmen, e.K., GbR und PartG.</p>
       ) : beginn ? (
         <section className="card stack">
           <h2>Bilanzbeginn am 1. Januar {beginn.year}</h2>
@@ -77,6 +77,15 @@ function Bilanzbeginn() {
               </ul>
               <p>Vollständig im Wechseljahr ausgewiesen. Eine Verteilung beantragst du selbst in Mein ELSTER.</p>
             </>
+          )}
+          {isPersonengesellschaft(company.rechtsform) && (
+            <p>
+              Das Kapital der Eröffnung gehört erst einmal allen zusammen. Verteile es unter{" "}
+              <Link to="/gesellschafter/kapital" search={{ jahr: beginn.year }}>
+                Kapitalkonten
+              </Link>{" "}
+              auf die Gesellschafter.
+            </p>
           )}
           <div>
             <Link className="btn btn-primary" to="/abschluss/$jahr" params={{ jahr: String(beginn.year) }}>

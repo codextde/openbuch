@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { sphaerenAktiv } from "@haben/core";
+import { isPersonengesellschaft, sphaerenAktiv } from "@haben/core";
 import { z } from "zod";
 import {
   addCashEntryFile,
@@ -35,7 +35,7 @@ export const getCashBook = createServerFn({ method: "GET" })
     const book = await cashBook(zeitraum);
     return {
       ...book,
-      gbrPartners: book.rechtsform === "gbr" ? await listGbrPartners() : null,
+      gbrPartners: isPersonengesellschaft(book.rechtsform) ? await listGbrPartners() : null,
       openInvoices: await cashInvoiceCandidates(),
       kostenstellen: await kostenstellenZurWahl(),
       counts: await cashCounts(zeitraum),

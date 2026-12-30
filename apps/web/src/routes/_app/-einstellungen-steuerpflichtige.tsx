@@ -1,4 +1,4 @@
-import { germanDay, isEinzelunternehmen } from "@haben/core";
+import { isPersonengesellschaft, germanDay, isEinzelunternehmen } from "@haben/core";
 import { useRouter, getRouteApi } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import type { FormEvent } from "react";
@@ -100,7 +100,7 @@ export function TaxpayerForm() {
         </p>
       </div>
       <section className="form-section" aria-labelledby="taxpayer-a">
-        <h3 id="taxpayer-a">{company.rechtsform === "gbr" ? "Ansprechperson" : "Steuerpflichtige Person"}</h3>
+        <h3 id="taxpayer-a">{isPersonengesellschaft(company.rechtsform) ? "Ansprechperson" : "Steuerpflichtige Person"}</h3>
         <PersonFields person={taxpayer.a} />
       </section>
       {istPerson && taxpayer.a && (

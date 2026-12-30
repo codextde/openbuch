@@ -5,7 +5,8 @@ import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
-import { euerYear } from "./annual.ts";
+import { gesamthandsgewinn } from "./openbuch/gewerbesteuer-grundlage.ts";
+import { gewstSendbar } from "./openbuch/gewst-versand.ts";
 import { gbrGewerbesteuerJahr } from "./gbr-gewerbesteuer.ts";
 
 // Der Bescheid und die Anteile für die Feststellung gehören nicht zur abgegebenen GewSt 1 A.
@@ -16,6 +17,8 @@ const werte = z.object({
   verlustVorjahr: zahl,
   gewinn: zahl,
   sonderergebnis: zahl,
+  /** Fehlt ohne Ergänzungsbilanz, damit ältere Vermerke ohne das Feld nicht abweichen */
+  ergaenzung: zahl.optional(),
   gruppen: z.array(z.object({ art: z.string(), brutto: zahl, betrag: zahl, ohneSonderverguetungen: zahl.optional() })),
   hinzurechnung: zahl,
   kuerzungen: zahl,
@@ -42,7 +45,7 @@ export function werteblatt(jahr: Jahr): GbrGewstWerte | null {
 }
 
 export async function aktuelleGbrGewst(year: number) {
-  return werteblatt(await gbrGewerbesteuerJahr(year, (await euerYear(year)).gewinn));
+  return werteblatt(await gbrGewerbesteuerJahr(year, await gesamthandsgewinn(year)));
 }
 
 /** Erkennt eine geänderte Bemessungsgrundlage oder Firma zwischen Anzeige und Übermittlung. */
@@ -54,7 +57,7 @@ export function gewstStand(year: number, firma: Company, blatt: GbrGewstWerte) {
 }
 
 export async function gbrGewstFesthalten(year: number) {
-  const jahr = await gbrGewerbesteuerJahr(year, (await euerYear(year)).gewinn);
+  const jahr = await gbrGewerbesteuerJahr(year, await gesamthandsgewinn(year));
   const blatt = werteblatt(jahr);
   if (!blatt || !jahr?.gespeichert) throw new UserError("Speichere zuerst die Angaben zur Gewerbesteuer für dieses Jahr.");
   return { gbrGewerbesteuer: blatt };
@@ -85,6 +88,7 @@ export async function gbrGewstAnsicht(year: number, gewinn: number) {
   if (!jahr) return null;
   const vorher = await abgegebeneGbrGewst(year);
   const blatt = werteblatt(jahr);
-  const stand = blatt && jahr.gespeichert ? gewstStand(year, await loadCompany(), blatt) : null;
-  return { ...jahr, stand, jahre: GEWST_JAHRE, abweichung: gewstWeichtAb(vorher, blatt) };
+  const firma = await loadCompany();
+  const stand = blatt && jahr.gespeichert ? gewstStand(year, firma, blatt) : null;
+  return { ...jahr, stand, sendbar: gewstSendbar(firma.rechtsform), jahre: GEWST_JAHRE, abweichung: gewstWeichtAb(vorher, blatt) };
 }

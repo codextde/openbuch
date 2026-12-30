@@ -3,7 +3,9 @@ import {
   type Cents,
   cashDifferenceText,
   formatEuro,
+  isKapitalgesellschaft,
   kleinunternehmerImMonat,
+  ownerLabels,
   parseEuro,
   type Tageseinnahme,
   tageseinnahmeBar,
@@ -226,7 +228,7 @@ function TageseinnahmeSeite() {
                     <span>Bar aus der Kasse ausgezahlt</span>
                   </label>
                 )}
-                {betragFeld("privatentnahme", daten.rechtsform === "gmbh" || daten.rechtsform === "ug" ? "An den Gesellschafter" : "Privat entnommen")}
+                {betragFeld("privatentnahme", isKapitalgesellschaft(daten.rechtsform) ? ownerLabels(daten.rechtsform).cashOut : "Privat entnommen")}
                 {betragFeld("zurBank", "Zur Bank gebracht")}
                 {daten.gbrPartners && tag.privatentnahme > 0 && <GbrPartnerSelect partners={daten.gbrPartners} />}
                 <KasseKostenstellen art="einnahme" kostenstellen={daten.kostenstellen} wert={kosten} onChange={setKosten} />

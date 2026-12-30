@@ -25,6 +25,7 @@ interface Certificate {
 /** Texte für i18n.ts: laufende Positionen, Abschläge aus der Auftragsbestätigung, Sicherheitseinbehalt und Freistellungsbescheinigung */
 export const WEITERE_TEXTE = {
   de: {
+    leitung: { board: "Vorstand", generalPartner: "Persönlich haftende Gesellschafterin", supervisoryBoardChair: "Vorsitz des Aufsichtsrats" },
     recurring: LAUFEND.de,
     /** Summe der Positionen einer Seite am Seitenwechsel */
     carry: "Übertrag",
@@ -51,6 +52,7 @@ export const WEITERE_TEXTE = {
     correctionReason: (reason: string) => `Grund: ${reason}`,
   },
   en: {
+    leitung: { board: "Executive board", generalPartner: "General partner", supervisoryBoardChair: "Chair of the supervisory board" },
     recurring: LAUFEND.en,
     carry: "Carried forward",
     extraColumns: { gtin: "GTIN", discount: "Discount" },

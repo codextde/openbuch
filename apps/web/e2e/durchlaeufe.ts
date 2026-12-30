@@ -221,6 +221,8 @@ export const DURCHLAEUFE = {
   mahnlauf: 181,
   // E-Mails, die wirklich hinausgehen: nur dieser Server meldet sich am nachgebauten Google auf POSTFACH_PORT an
   mailversand: 182,
+  // KG vom Kapital bis zur Feststellung: Die Rechtsform steht vor der ersten Buchung fest, deshalb eigene Firma
+  gesellschaften: 173,
   // Beleggestaltung: Folgeseiten, Spalten, Schriftgrößen und Anschrift; ändert das Standardprofil wie gestaltung-*
   "gestaltung-blatt": 190,
 } as const;

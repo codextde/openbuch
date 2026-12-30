@@ -1,8 +1,10 @@
-import { type Cents, wirtschaftsjahr } from "@haben/core";
+import { type Cents, isEinzelunternehmen, isPersonengesellschaft, type Rechtsform, wirtschaftsjahr } from "@haben/core";
 import taxonomie69 from "./taxonomie-6-9.json" with { type: "json" };
 import taxonomie610 from "./taxonomie-6-10.json" with { type: "json" };
 import eu69 from "./taxonomie-eu-6-9.json" with { type: "json" };
 import eu610 from "./taxonomie-eu-6-10.json" with { type: "json" };
+import pg69 from "./taxonomie-pg-6-9.json" with { type: "json" };
+import pg610 from "./taxonomie-pg-6-10.json" with { type: "json" };
 
 /*
  * Die HGB-Taxonomien, in denen Haben die E-Bilanz übermittelt, als Auszug je Position (scripts/ebilanz/taxonomie.ts), und
@@ -36,9 +38,22 @@ const EINZELUNTERNEHMEN: Record<EbilanzTaxonomie, Taxonomie> = {
   "6.10": taxonomie("2026-04-01", eu610.positionen as unknown as Record<string, Position>),
 };
 
+const PERSONENGESELLSCHAFTEN: Record<EbilanzTaxonomie, Taxonomie> = {
+  "6.9": taxonomie("2025-04-01", pg69.positionen as unknown as Record<string, Position>),
+  "6.10": taxonomie("2026-04-01", pg610.positionen as unknown as Record<string, Position>),
+};
+
+/** Welche Positionen gelten: Kapitalgesellschaft (false), Einzelunternehmen (true) oder Personengesellschaft */
+export type EbilanzArt = boolean | "personen";
+
+export function ebilanzArt(rechtsform: Rechtsform | undefined): EbilanzArt {
+  if (!rechtsform) return false;
+  return isPersonengesellschaft(rechtsform) ? "personen" : isEinzelunternehmen(rechtsform);
+}
+
 /** Für Rechenketten und Kontennachweis; Mussfelder werden dagegen je Rechtsform ausgewählt. */
 export function ebilanzAllePositionen(version: EbilanzTaxonomie): Readonly<Record<string, Position>> {
-  return { ...EINZELUNTERNEHMEN[version].positionen, ...TAXONOMIEN[version].positionen };
+  return { ...PERSONENGESELLSCHAFTEN[version].positionen, ...EINZELUNTERNEHMEN[version].positionen, ...TAXONOMIEN[version].positionen };
 }
 
 export class EbilanzError extends Error {}
@@ -74,12 +89,13 @@ export function ebilanzTaxonomieDatum(version: EbilanzTaxonomie): string {
   return TAXONOMIEN[version].datum;
 }
 
-export function ebilanzPositionen(version: EbilanzTaxonomie, einzelunternehmen = false): Readonly<Record<string, Position>> {
-  return (einzelunternehmen ? EINZELUNTERNEHMEN : TAXONOMIEN)[version].positionen;
+export function ebilanzPositionen(version: EbilanzTaxonomie, art: EbilanzArt = false): Readonly<Record<string, Position>> {
+  if (art === "personen") return PERSONENGESELLSCHAFTEN[version].positionen;
+  return (art ? EINZELUNTERNEHMEN : TAXONOMIEN)[version].positionen;
 }
 
 function position(version: EbilanzTaxonomie, name: string): Position {
-  const p = TAXONOMIEN[version].positionen[name] ?? EINZELUNTERNEHMEN[version].positionen[name];
+  const p = [TAXONOMIEN, EINZELUNTERNEHMEN, PERSONENGESELLSCHAFTEN].map((t) => t[version].positionen[name]).find(Boolean);
   if (!p) throw new EbilanzError(`Position ${name} gibt es in der Taxonomie ${version} nicht`);
   return p;
 }
@@ -126,7 +142,5 @@ export function ebilanzSummenkette(name: string, version: EbilanzTaxonomie): str
 
 /** Steht die Position in einer Rechenregel, als Summand oder als Summe? Davon-Vermerke etwa stehen in keiner. */
 export function istRechnerischVerknuepft(name: string, version: EbilanzTaxonomie): boolean {
-  const t = TAXONOMIEN[version];
-  const eu = EINZELUNTERNEHMEN[version];
-  return Boolean(t.positionen[name]?.[1] ?? eu.positionen[name]?.[1]) || t.summen.has(name) || eu.summen.has(name);
+  return [TAXONOMIEN, EINZELUNTERNEHMEN, PERSONENGESELLSCHAFTEN].some((t) => Boolean(t[version].positionen[name]?.[1]) || t[version].summen.has(name));
 }

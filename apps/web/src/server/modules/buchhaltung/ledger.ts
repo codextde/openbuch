@@ -1,10 +1,8 @@
 import {
   ACCOUNTS,
-  carryForward,
+  bilanzVortrag,
   resolveOwnAccount,
   gewinnermittlungImJahr,
-  einzelunternehmerVortrag,
-  isEinzelunternehmen,
   type Cents,
   type KontenblattZeile,
   type Kontenrahmen,
@@ -27,6 +25,7 @@ import { jahrFehler } from "../../../lib/jahre.ts";
 import { buchungstext } from "../../rechte/sicht.ts";
 import { BOOKS, type Books, type Posting } from "./ledger-typen.ts";
 import { bilanzBeginn, type LedgerRange, wirtschaftsjahrRange } from "./ledger-zeitraum.ts";
+import { gesellschafterzeilen } from "./openbuch/gesellschafterzeilen.ts";
 
 export { type LedgerRange, ledgerPeriodSchema, ledgerRange, ledgerRangeDerFirma } from "./ledger-zeitraum.ts";
 
@@ -135,7 +134,7 @@ export async function post(tx: Tx, books: Books, posting: Posting): Promise<stri
     jahr: wirtschaftsjahrZu(posting.date, einstellung).jahr,
     herkunft: posting.sourceType,
     ursprungsjahr: ursprung ? wirtschaftsjahrZu(ursprung.date, einstellung).jahr : null,
-    zeilen: posting.lines,
+    zeilen: await gesellschafterzeilen(tx, books, posting, ursprung?.gbrPartnerNumber ?? null),
   });
   const lines = kontiert.filter((line) => line.debit !== 0 || line.credit !== 0 || (line.basis ?? 0) !== 0);
   if (lines.length > 0) await tx.insert(schema.journalLines).values(lines.map((line) => ({ entryId: entry!.id, ...line })));
@@ -151,8 +150,7 @@ const OPENING_SOURCE = "eroeffnung" as const;
 
 /**
  * Saldenvorträge aus allen Vorjahren zum Jahresbeginn, nur bei Bilanzierung: Bestandskonten laufen weiter und das
- * Ergebnis steht im Eigenkapital (GmbH und UG: carryForward, Einzelunternehmen ab `bilanzBeginn`:
- * einzelunternehmerVortrag, beide in @haben/core). Im Einzelunternehmen mit EÜR beginnt jedes Jahr bei null wie bisher. Vorgetragen wird im Kontenrahmen der Firmendaten;
+ * Ergebnis steht im Eigenkapital (bilanzVortrag in @haben/core). Im Einzelunternehmen mit EÜR beginnt jedes Jahr bei null wie bisher. Vorgetragen wird im Kontenrahmen der Firmendaten;
  * Vorjahre in einem anderen Kontenrahmen bleiben außen vor, ihre Kontonummern bedeuten etwas anderes.
  */
 async function openingBalances(start: string, q: Db | Tx = db): Promise<{ kontenrahmen: Kontenrahmen; balances: Map<string, Cents> }> {
@@ -172,7 +170,8 @@ async function openingBalances(start: string, q: Db | Tx = db): Promise<{ konten
     .groupBy(l.account);
   return {
     kontenrahmen: company.kontenrahmen,
-    balances: (isEinzelunternehmen(company.rechtsform) ? einzelunternehmerVortrag : carryForward)(
+    balances: bilanzVortrag(
+      company.rechtsform,
       company.kontenrahmen,
       rows.map((r) => ({ account: r.account, saldo: Number(r.saldo) })),
     ),
@@ -268,12 +267,13 @@ export async function uebernahmen(
   einstellung: WirtschaftsjahrEinstellung,
   year: number,
   kontenrahmen: Kontenrahmen,
+  q: Db | Tx = db,
 ): Promise<{ account: string; saldo: Cents }[]> {
   const e = schema.journalEntries;
   const l = schema.journalLines;
   const vortrag = ACCOUNTS[kontenrahmen].saldenvortrag;
   const { from, to } = wirtschaftsjahrRange(einstellung, year);
-  const rows = await db
+  const rows = await q
     .select({ account: l.account, saldo: sql<string>`sum(${l.debit} - ${l.credit})` })
     .from(l)
     .innerJoin(e, eq(l.entryId, e.id))
