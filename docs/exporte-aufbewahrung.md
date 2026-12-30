@@ -21,7 +21,7 @@ Seit dem 1. Januar 2027 darfst du auch Jahresabschluss und Eröffnungsbilanz all
 
 - Die Datei muss mit dem Abschluss, dem Beleg oder dem Brief aus Papier bildlich übereinstimmen. Für das unterschriebene Exemplar heißt das: vollständig scannen, mit Unterschrift und Datum.
 - Sie muss die ganze Frist über lesbar und auswertbar bleiben.
-- Amtliche Urkunden des Zolls bleiben im Original.
+- Vom Zoll bleiben zwei Arten im Original: amtliche Urkunden und Präferenznachweise, die von Hand zu unterschreiben sind, etwa eine Ursprungserklärung auf der Rechnung.
 
 > [!IMPORTANT]
 > Die Fristen haben sich zuletzt geändert und können für dich abweichen. Kläre mit deiner Steuerberatung, wie lange du was aufbewahren musst, bevor du alte Daten löschst.

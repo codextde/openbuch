@@ -47,7 +47,8 @@ Schon verkündet, aber erst ab 2028 wirksam. OpenBuch baut es vor dem genannten 
 | 1.1.2028 | Lohnsteuerabzug: Beiträge zur Altersvorsorge und Merkmale der privaten Kranken- und Pflegeversicherung | § 10 Abs. 2c, § 39 Abs. 4a, § 39a EStG, BGBl. 2026 I Nr. 408 |
 | 1.1.2029 | Freistellungsbescheinigung beim Bauabzug elektronisch beantragen; geänderte Lohnsteuerbescheinigung | § 48b, § 41b EStG, BGBl. 2026 I Nr. 408 |
 | 1.1.2029 | Kassenexport nach DSFinV-K 3.0, freiwillig ab 2028 | BZSt, DSFinV-K 3.0.1 |
-| 1.7.2029 | Umsatzsteuerliche Organschaft nur noch auf Antrag, Ende der Regel für Konsignationslager | § 2c, § 6b UStG, BGBl. 2026 I Nr. 408 |
+| 1.7.2029 | Ende der Regel für Konsignationslager; Erklärung zur Organschaft ab 2030 möglich | § 6b, § 2c, § 27 UStG, BGBl. 2026 I Nr. 408 |
+| 1.1.2030 | Umsatzsteuerliche Organschaft nur noch nach Erklärung gegenüber dem Finanzamt | § 2c UStG, BGBl. 2026 I Nr. 408 |
 | 1.1.2030 | Neue Vorsorgepauschale beim Lohnsteuerabzug | § 39b EStG, BGBl. 2026 I Nr. 408 |
 
 ## Bewusst nicht
