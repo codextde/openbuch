@@ -5,6 +5,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { addKontaktBankverbindung, type GesehenerKontakt, neueBankverbindungSchema, type NeueBankverbindungInput } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
+import { kontoZurFrueherenIban } from "./konto-ibans.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /** IBAN eines Zahlungseingangs, die der Kontakt der bezahlten Rechnung noch nicht kennt (#915) */
@@ -58,7 +59,7 @@ export async function zahlerIban(transactionId: string, q: Db | Tx = db): Promis
   const [kontakt, ...weitere] = await bezahlteKontakte(q, transactionId);
   if (!kontakt || weitere.length > 0 || kontakt.sammelkontakt || kontakt.abgetreten || bekannteIbans(kontakt).includes(iban)) return null;
   const [eigenes] = await q.select({ id: schema.bankAccounts.id }).from(schema.bankAccounts).where(eq(schema.bankAccounts.iban, iban)).limit(1);
-  if (eigenes) return null;
+  if (eigenes || (await kontoZurFrueherenIban(q, iban))) return null;
   const { id: contactId, version: contactVersion, name: contactName } = kontakt;
   return { iban, kontoinhaber: umsatz.name, contactId, contactVersion, contactName, bankverbindungen: kontaktBankverbindungen(kontakt) };
 }

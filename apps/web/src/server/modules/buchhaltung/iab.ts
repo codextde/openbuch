@@ -19,6 +19,7 @@ import { euerAbgegeben, listBetriebe, loadCostCenterCodes, type Betrieb } from "
 import { loadCompany, wirtschaftsjahrDerFirma } from "../stammdaten/index.ts";
 import { withAdditions } from "./asset-nachtrag.ts";
 import { wertgrenzenNachMinderung } from "./asset-wertgrenzen.ts";
+import { afaGilt } from "./anlagen-gueltig.ts";
 
 export class IabError extends UserError {}
 
@@ -167,7 +168,7 @@ async function iabAnlage(tx: Tx, assetId: string, kapitalgesellschaft: boolean) 
   const [gebucht] = await tx
     .select({ id: schema.assetDepreciations.id })
     .from(schema.assetDepreciations)
-    .where(eq(schema.assetDepreciations.assetId, assetId))
+    .where(and(eq(schema.assetDepreciations.assetId, assetId), afaGilt))
     .limit(1);
   if (asset.openingDate || (!kapitalgesellschaft && gebucht)) throw new IabError("Für diese Anlage liegen bereits AfA-Buchungen oder ein Eröffnungswert vor.");
   if (asset.additions.length > 0)

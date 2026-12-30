@@ -135,7 +135,7 @@ export async function anbieterUebersicht(): Promise<AnbieterAnsicht[]> {
             createdAt: row.createdAt,
             meldungen: Boolean(text) && meldungen(zugangLesen(text!)),
             unlesbar: text === null,
-            abruf: abrufe.some((a) => a.provider === provider && a.accountId === row.accountId),
+            abruf: abrufe.some((a) => a.provider === provider && (provider === "mollie" || a.accountId === row.accountId)),
           }
         : null,
     };

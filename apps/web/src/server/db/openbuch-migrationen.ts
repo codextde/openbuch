@@ -16,13 +16,13 @@ import liste from "../../../drizzle-openbuch/liste.json";
 
 const fingerabdruck = (sql: string) => createHash("sha256").update(sql).digest("hex");
 
-export async function openbuchMigrieren(client: postgres.Sql, ordner: string): Promise<string[]> {
+export async function openbuchMigrieren(client: postgres.Sql, ordner: string, namen: readonly string[] = liste): Promise<string[]> {
   await client`create schema if not exists drizzle`;
   await client`create table if not exists drizzle.__openbuch_migrations (
     name text primary key, hash text not null, angewendet_at timestamptz not null default now())`;
   const bekannt = new Map((await client<{ name: string; hash: string }[]>`select name, hash from drizzle.__openbuch_migrations`).map((z) => [z.name, z.hash]));
   const neu: string[] = [];
-  for (const name of liste) {
+  for (const name of namen) {
     const sql = readFileSync(join(ordner, `${name}.sql`), "utf8");
     const hash = fingerabdruck(sql);
     if (bekannt.has(name)) {
@@ -52,19 +52,26 @@ async function habenErgaenzen(client: postgres.Sql, ordner: string): Promise<voi
   });
 }
 
+/*
+ * Die eigenen Tabellen stehen immer hinten und nach Namen geordnet: Der Sollbestand vergleicht den Text der Funktion, und der
+ * hinge sonst davon ab, ob eine Installation alle Migrationen auf einmal oder nach und nach bekam.
+ */
 const LISTE_ERGAENZEN = `do $do$
-declare fehlend text[];
+declare neu text;
 begin
   if to_regprocedure('public.haben_audited_append_only_tables()') is null then return; end if;
-  select array_agg(distinct c.relname::text order by c.relname::text) into fehlend
-    from pg_trigger t join pg_class c on c.oid = t.tgrelid
-   where not t.tgisinternal and c.relnamespace = 'public'::regnamespace and c.relname like 'openbuch\\_%'
-     and t.tgfoid = 'public.haben_append_only()'::regprocedure
-     and c.relname <> all (public.haben_audited_append_only_tables())
-     and not exists (select 1 from pg_trigger s join pg_proc p on p.oid = s.tgfoid where s.tgrelid = c.oid and p.proname like 'haben\\_seal%');
-  if fehlend is null then return; end if;
-  execute format('create or replace function public.haben_audited_append_only_tables() returns text[] language sql immutable as %L',
-    format('select %L::text[]', public.haben_audited_append_only_tables() || fehlend));
+  select format('select %L::text[]', array_agg(name order by eigen, platz, name collate "C")) into neu from (
+    select l.name, false as eigen, l.platz
+      from unnest(public.haben_audited_append_only_tables()) with ordinality as l(name, platz) where l.name not like 'openbuch\\_%'
+    union
+    select c.relname::text, true, 0
+      from pg_trigger t join pg_class c on c.oid = t.tgrelid
+     where not t.tgisinternal and c.relnamespace = 'public'::regnamespace and c.relname like 'openbuch\\_%'
+       and t.tgfoid = 'public.haben_append_only()'::regprocedure
+       and not exists (select 1 from pg_trigger s join pg_proc p on p.oid = s.tgfoid where s.tgrelid = c.oid and p.proname like 'haben\\_seal%')
+  ) alle;
+  if neu = (select prosrc from pg_proc where oid = 'public.haben_audited_append_only_tables()'::regprocedure) then return; end if;
+  execute format('create or replace function public.haben_audited_append_only_tables() returns text[] language sql immutable as %L', neu);
 end $do$`;
 
 /** Ob die letzte eigene Migration angewendet ist; ohne eigene Migrationen immer */

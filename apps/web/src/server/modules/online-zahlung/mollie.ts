@@ -89,7 +89,7 @@ export const mollieZahlung: ZahlAdapter<MollieZugang> = {
       accountName: name,
       keyHint: zugang.apiKey.slice(-4),
       methods: _embedded.methods.map((m) => m.id),
-      notes: ["Umsätze ruft OpenBuch bei Mollie nicht ab: Die Zahlung ordnest du zu, wenn die Auszahlung auf dem Bankkonto ankommt."],
+      notes: [],
     };
   },
   async anlegen(zugang, auftrag) {

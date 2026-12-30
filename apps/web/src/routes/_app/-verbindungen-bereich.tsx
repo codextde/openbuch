@@ -12,6 +12,7 @@ import { EinklappAbschnitt } from "../../components/firma/EinklappAbschnitt.tsx"
 import { QuelleFreigebenDialog } from "../../components/ExterneQuelle.tsx";
 import { useFintsZustand } from "../../components/FintsAbruf.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
+import { QontoHinweis } from "../../openbuch/qonto/QontoHinweis.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { StoreReportsCard } from "../../components/StoreReportsCard.tsx";
 import { errorMessage } from "../../lib/format.ts";
@@ -110,6 +111,7 @@ export function VerbindungenBereich({ data, search }: { data: VerbindungenDaten;
   const bankWeg = (weg: Exclude<BankWeg, "datei">) => {
     if (weg === "enablebanking") setConnecting(true);
     else if (weg === "fints") fintsZustand.neuVerbinden();
+    else if (weg === "qonto") void navigate({ to: "/bank/qonto" });
     else abruf.vivid.verbinden();
   };
   const weitereSichtbar = useWeitereSichtbar(data, anker);
@@ -138,6 +140,7 @@ export function VerbindungenBereich({ data, search }: { data: VerbindungenDaten;
         {ausschlussLaeuft ? AUSSCHLUSS_HINWEIS : ""}
       </span>
       <VerbindungsListen gruppe={gruppe} weitereSichtbar={weitereSichtbar} onVerbinden={setVerbinden} />
+      <QontoHinweis qonto={data.qonto} />
       <Bankzugang daten={data.bankzugang} />
       <EbayLoeschmeldungen stand={data.ebayLoeschungen} />
       {weitereSichtbar && (
@@ -179,6 +182,7 @@ export function VerbindungenBereich({ data, search }: { data: VerbindungenDaten;
 /** Die Aktionen im Zeilenmenü, vor denen die Seite erst prüft oder die sie gleich speichert */
 function useKontoAktionen(data: VerbindungenDaten, setDialog: (dialog: KontoDialog) => void, setHinweis: (notice: Notice) => void) {
   const router = useRouter();
+  const navigate = useNavigate();
   const speichern = useServerFn(setDefaultBankAccount);
   // Was dagegen spricht, steht auf der Seite, statt einen Dialog zu öffnen, der nichts tun kann
   const nachPruefung = (art: "ausschliessen" | "stilllegen", id: string, blocker: string | null | undefined) => {
@@ -195,6 +199,7 @@ function useKontoAktionen(data: VerbindungenDaten, setDialog: (dialog: KontoDial
   return {
     ausschliessen: (id: string) => nachPruefung("ausschliessen", id, data.excludeBlockedBy[id]),
     stilllegen: (id: string) => nachPruefung("stilllegen", id, data.closeStates[id]?.blocker),
+    wechseln: (id: string) => (data.accounts.find((a) => a.id === id)?.iban ? () => void navigate({ to: "/bank/wechsel", search: { konto: id } }) : null),
     // Erst ab zwei Konten gibt es etwas zu wählen; stillgelegte stehen auch auf der Bankseite
     standard: data.accounts.length + data.closedAccounts.length > 1 ? standard : null,
   };
