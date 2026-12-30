@@ -131,6 +131,31 @@ describe.skipIf(!testDatabaseUrl)("Backup-Image meldet jeden Lauf in backup_stat
     }
   });
 
+  it("trägt den Lauf auch bei jeder weiteren Firma ein, ohne Ziel und Meldung der Installation", async () => {
+    const [{ firmenKlonen, firmenLoeschen }, { datenbankAdresse }, { testClient }] = await Promise.all([
+      import("../../apps/web/src/server/firmen/test-firmen.ts"),
+      import("../../apps/web/src/server/firmen/ablage.ts"),
+      import("../../apps/web/src/server/test-db-client.ts"),
+    ]);
+    await firmenKlonen([0, 2]);
+    const [zentrale, zweite] = [0, 2].map((nr) => testClient(datenbankAdresse(testDatabaseUrl!, nr)));
+    try {
+      const ok = statusdatei({ target: "sftp:nas:/haben", lastRun: { ...lauf, ok: true, sizeBytes: 9, snapshot: "a1b2c3d4", message: "3 Datenbanken" } });
+      expect(melden(ok, "backup").status).toBe(0);
+      const gescheitert = statusdatei({ target: "sftp:nas:/haben", lastRun: { ...lauf, ok: false, message: "haben_firma_3 fehlt" } });
+      expect(melden(gescheitert, "backup").status).toBe(0);
+      expect(await zweite!`select ok, snapshot, message, target from backup_status order by id`).toEqual([
+        { ok: true, snapshot: "a1b2c3d4", message: "Mit den übrigen Firmen dieser Installation gesichert.", target: null },
+        { ok: false, snapshot: null, message: "Fehlgeschlagen. Den Grund sieht, wer diese Installation betreibt.", target: null },
+      ]);
+      expect(await zentrale!`select 1 from backup_status`).toHaveLength(0);
+      expect(await sql`select message, target from backup_status order by id limit 1`).toEqual([{ message: "3 Datenbanken", target: "sftp:nas:/haben" }]);
+    } finally {
+      await Promise.all([zentrale!.end(), zweite!.end()]);
+      await firmenLoeschen();
+    }
+  });
+
   it("lehnt eine unbekannte Art des Laufs ab", () => {
     const r = melden(statusdatei({}), "sonstwas");
     expect(r.status).toBe(2);

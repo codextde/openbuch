@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as FirmenRouteImport } from './routes/firmen'
 import { Route as HochladenRouteImport } from './routes/hochladen'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
@@ -60,6 +61,7 @@ import { Route as ApiPersonalakteZipRouteImport } from './routes/api/personalakt
 import { Route as ApiRechnungenZipRouteImport } from './routes/api/rechnungen-zip'
 import { Route as ApiTeilenRouteImport } from './routes/api/teilen'
 import { Route as EinladungTokenRouteImport } from './routes/einladung.$token'
+import { Route as FirmenNeuRouteImport } from './routes/firmen_.neu'
 import { Route as HilfeSplatRouteImport } from './routes/hilfe.$'
 import { Route as KTokenRouteImport } from './routes/k.$token'
 import { Route as KZurueckRouteImport } from './routes/k.zurueck'
@@ -176,6 +178,7 @@ import { Route as ApiDarlehenUnterlageIdRouteImport } from './routes/api/darlehe
 import { Route as ApiDatevBelegeJahrRouteImport } from './routes/api/datev-belege/$jahr'
 import { Route as ApiDatevJahrRouteImport } from './routes/api/datev/$jahr'
 import { Route as ApiDauerbelegIdRouteImport } from './routes/api/dauerbeleg/$id'
+import { Route as ApiDlsFahrtenbuchJahrRouteImport } from './routes/api/dls-fahrtenbuch.$jahr'
 import { Route as ApiERechnungIdRouteImport } from './routes/api/e-rechnung/$id'
 import { Route as ApiEigenbelegIdRouteImport } from './routes/api/eigenbeleg/$id'
 import { Route as ApiEingangEbayKontoloeschungRouteImport } from './routes/api/eingang/ebay-kontoloeschung'
@@ -303,6 +306,11 @@ import { Route as ApiLohnZahlungslisteJahrMonatFormatRouteImport } from './route
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FirmenRoute = FirmenRouteImport.update({
+  id: '/firmen',
+  path: '/firmen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HochladenRoute = HochladenRouteImport.update({
@@ -555,6 +563,11 @@ const ApiTeilenRoute = ApiTeilenRouteImport.update({
 const EinladungTokenRoute = EinladungTokenRouteImport.update({
   id: '/einladung/$token',
   path: '/einladung/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FirmenNeuRoute = FirmenNeuRouteImport.update({
+  id: '/firmen_/neu',
+  path: '/firmen/neu',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HilfeSplatRoute = HilfeSplatRouteImport.update({
@@ -1155,6 +1168,11 @@ const ApiDatevJahrRoute = ApiDatevJahrRouteImport.update({
 const ApiDauerbelegIdRoute = ApiDauerbelegIdRouteImport.update({
   id: '/api/dauerbeleg/$id',
   path: '/api/dauerbeleg/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDlsFahrtenbuchJahrRoute = ApiDlsFahrtenbuchJahrRouteImport.update({
+  id: '/api/dls-fahrtenbuch/$jahr',
+  path: '/api/dls-fahrtenbuch/$jahr',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiERechnungIdRoute = ApiERechnungIdRouteImport.update({
@@ -1823,6 +1841,7 @@ const ApiLohnZahlungslisteJahrMonatFormatRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/firmen': typeof FirmenRoute
   '/hochladen': typeof HochladenRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
@@ -1872,6 +1891,7 @@ export interface FileRoutesByFullPath {
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/api/teilen': typeof ApiTeilenRoute
   '/einladung/$token': typeof EinladungTokenRoute
+  '/firmen/neu': typeof FirmenNeuRoute
   '/hilfe/$': typeof HilfeSplatRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
@@ -1971,6 +1991,7 @@ export interface FileRoutesByFullPath {
   '/api/datev-belege/$jahr': typeof ApiDatevBelegeJahrRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
+  '/api/dls-fahrtenbuch/$jahr': typeof ApiDlsFahrtenbuchJahrRoute
   '/api/e-rechnung/$id': typeof ApiERechnungIdRoute
   '/api/eigenbeleg/$id': typeof ApiEigenbelegIdRoute
   '/api/eingang/ebay-kontoloeschung': typeof ApiEingangEbayKontoloeschungRoute
@@ -2114,6 +2135,7 @@ export interface FileRoutesByFullPath {
   '/api/lohn/zahlungsliste/$jahr/$monat/$format': typeof ApiLohnZahlungslisteJahrMonatFormatRoute
 }
 export interface FileRoutesByTo {
+  '/firmen': typeof FirmenRoute
   '/hochladen': typeof HochladenRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
@@ -2163,6 +2185,7 @@ export interface FileRoutesByTo {
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/api/teilen': typeof ApiTeilenRoute
   '/einladung/$token': typeof EinladungTokenRoute
+  '/firmen/neu': typeof FirmenNeuRoute
   '/hilfe/$': typeof HilfeSplatRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
@@ -2263,6 +2286,7 @@ export interface FileRoutesByTo {
   '/api/datev-belege/$jahr': typeof ApiDatevBelegeJahrRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
+  '/api/dls-fahrtenbuch/$jahr': typeof ApiDlsFahrtenbuchJahrRoute
   '/api/e-rechnung/$id': typeof ApiERechnungIdRoute
   '/api/eigenbeleg/$id': typeof ApiEigenbelegIdRoute
   '/api/eingang/ebay-kontoloeschung': typeof ApiEingangEbayKontoloeschungRoute
@@ -2408,6 +2432,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/firmen': typeof FirmenRoute
   '/hochladen': typeof HochladenRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
@@ -2457,6 +2482,7 @@ export interface FileRoutesById {
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/api/teilen': typeof ApiTeilenRoute
   '/einladung/$token': typeof EinladungTokenRoute
+  '/firmen_/neu': typeof FirmenNeuRoute
   '/hilfe/$': typeof HilfeSplatRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
@@ -2557,6 +2583,7 @@ export interface FileRoutesById {
   '/api/datev-belege/$jahr': typeof ApiDatevBelegeJahrRoute
   '/api/datev/$jahr': typeof ApiDatevJahrRoute
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
+  '/api/dls-fahrtenbuch/$jahr': typeof ApiDlsFahrtenbuchJahrRoute
   '/api/e-rechnung/$id': typeof ApiERechnungIdRoute
   '/api/eigenbeleg/$id': typeof ApiEigenbelegIdRoute
   '/api/eingang/ebay-kontoloeschung': typeof ApiEingangEbayKontoloeschungRoute
@@ -2703,6 +2730,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/firmen'
     | '/hochladen'
     | '/login'
     | '/manifest.webmanifest'
@@ -2752,6 +2780,7 @@ export interface FileRouteTypes {
     | '/api/rechnungen-zip'
     | '/api/teilen'
     | '/einladung/$token'
+    | '/firmen/neu'
     | '/hilfe/$'
     | '/k/$token'
     | '/k/zurueck'
@@ -2851,6 +2880,7 @@ export interface FileRouteTypes {
     | '/api/datev-belege/$jahr'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
+    | '/api/dls-fahrtenbuch/$jahr'
     | '/api/e-rechnung/$id'
     | '/api/eigenbeleg/$id'
     | '/api/eingang/ebay-kontoloeschung'
@@ -2994,6 +3024,7 @@ export interface FileRouteTypes {
     | '/api/lohn/zahlungsliste/$jahr/$monat/$format'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/firmen'
     | '/hochladen'
     | '/login'
     | '/manifest.webmanifest'
@@ -3043,6 +3074,7 @@ export interface FileRouteTypes {
     | '/api/rechnungen-zip'
     | '/api/teilen'
     | '/einladung/$token'
+    | '/firmen/neu'
     | '/hilfe/$'
     | '/k/$token'
     | '/k/zurueck'
@@ -3143,6 +3175,7 @@ export interface FileRouteTypes {
     | '/api/datev-belege/$jahr'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
+    | '/api/dls-fahrtenbuch/$jahr'
     | '/api/e-rechnung/$id'
     | '/api/eigenbeleg/$id'
     | '/api/eingang/ebay-kontoloeschung'
@@ -3287,6 +3320,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/firmen'
     | '/hochladen'
     | '/login'
     | '/manifest.webmanifest'
@@ -3336,6 +3370,7 @@ export interface FileRouteTypes {
     | '/api/rechnungen-zip'
     | '/api/teilen'
     | '/einladung/$token'
+    | '/firmen_/neu'
     | '/hilfe/$'
     | '/k/$token'
     | '/k/zurueck'
@@ -3436,6 +3471,7 @@ export interface FileRouteTypes {
     | '/api/datev-belege/$jahr'
     | '/api/datev/$jahr'
     | '/api/dauerbeleg/$id'
+    | '/api/dls-fahrtenbuch/$jahr'
     | '/api/e-rechnung/$id'
     | '/api/eigenbeleg/$id'
     | '/api/eingang/ebay-kontoloeschung'
@@ -3581,6 +3617,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  FirmenRoute: typeof FirmenRoute
   HochladenRoute: typeof HochladenRoute
   LoginRoute: typeof LoginRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
@@ -3606,6 +3643,7 @@ export interface RootRouteChildren {
   ApiRechnungenZipRoute: typeof ApiRechnungenZipRoute
   ApiTeilenRoute: typeof ApiTeilenRoute
   EinladungTokenRoute: typeof EinladungTokenRoute
+  FirmenNeuRoute: typeof FirmenNeuRoute
   HilfeSplatRoute: typeof HilfeSplatRoute
   KTokenRoute: typeof KTokenRoute
   KZurueckRoute: typeof KZurueckRoute
@@ -3642,6 +3680,7 @@ export interface RootRouteChildren {
   ApiDatevBelegeJahrRoute: typeof ApiDatevBelegeJahrRoute
   ApiDatevJahrRoute: typeof ApiDatevJahrRoute
   ApiDauerbelegIdRoute: typeof ApiDauerbelegIdRoute
+  ApiDlsFahrtenbuchJahrRoute: typeof ApiDlsFahrtenbuchJahrRoute
   ApiERechnungIdRoute: typeof ApiERechnungIdRoute
   ApiEigenbelegIdRoute: typeof ApiEigenbelegIdRoute
   ApiEingangEbayKontoloeschungRoute: typeof ApiEingangEbayKontoloeschungRoute
@@ -3739,6 +3778,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/firmen': {
+      id: '/firmen'
+      path: '/firmen'
+      fullPath: '/firmen'
+      preLoaderRoute: typeof FirmenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hochladen': {
@@ -4089,6 +4135,13 @@ declare module '@tanstack/react-router' {
       path: '/einladung/$token'
       fullPath: '/einladung/$token'
       preLoaderRoute: typeof EinladungTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/firmen_/neu': {
+      id: '/firmen_/neu'
+      path: '/firmen/neu'
+      fullPath: '/firmen/neu'
+      preLoaderRoute: typeof FirmenNeuRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hilfe/$': {
@@ -4901,6 +4954,13 @@ declare module '@tanstack/react-router' {
       path: '/api/dauerbeleg/$id'
       fullPath: '/api/dauerbeleg/$id'
       preLoaderRoute: typeof ApiDauerbelegIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/dls-fahrtenbuch/$jahr': {
+      id: '/api/dls-fahrtenbuch/$jahr'
+      path: '/api/dls-fahrtenbuch/$jahr'
+      fullPath: '/api/dls-fahrtenbuch/$jahr'
+      preLoaderRoute: typeof ApiDlsFahrtenbuchJahrRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/e-rechnung/$id': {
@@ -6081,6 +6141,7 @@ const DotwellKnownOauthProtectedResourceRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  FirmenRoute: FirmenRoute,
   HochladenRoute: HochladenRoute,
   LoginRoute: LoginRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
@@ -6108,6 +6169,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRechnungenZipRoute: ApiRechnungenZipRoute,
   ApiTeilenRoute: ApiTeilenRoute,
   EinladungTokenRoute: EinladungTokenRoute,
+  FirmenNeuRoute: FirmenNeuRoute,
   HilfeSplatRoute: HilfeSplatRoute,
   KTokenRoute: KTokenRoute,
   KZurueckRoute: KZurueckRoute,
@@ -6144,6 +6206,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDatevBelegeJahrRoute: ApiDatevBelegeJahrRoute,
   ApiDatevJahrRoute: ApiDatevJahrRoute,
   ApiDauerbelegIdRoute: ApiDauerbelegIdRoute,
+  ApiDlsFahrtenbuchJahrRoute: ApiDlsFahrtenbuchJahrRoute,
   ApiERechnungIdRoute: ApiERechnungIdRoute,
   ApiEigenbelegIdRoute: ApiEigenbelegIdRoute,
   ApiEingangEbayKontoloeschungRoute: ApiEingangEbayKontoloeschungRoute,

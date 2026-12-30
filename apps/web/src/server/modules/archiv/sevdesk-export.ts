@@ -1,3 +1,4 @@
+import { jeFirma } from "../../firmen/kontext.ts";
 import { latestImportFor, refreshImportRuns, runningUploadsFor } from "./umzug-lauf.ts";
 import { readSevdeskExport, type SevExport } from "@haben/import";
 import { and, eq, inArray } from "drizzle-orm";
@@ -38,12 +39,12 @@ export interface StagedSevdeskExport {
 }
 
 // Nur im Speicher: Ein Upload legt nichts an, erst der Lauf. Ein neuer Upload ersetzt den vorigen.
-let staged: StagedSevdeskExport | null = null;
-export const stagedSevdeskExport = () => staged;
+const bereit = jeFirma((): { staged: StagedSevdeskExport | null } => ({ staged: null }));
+export const stagedSevdeskExport = () => bereit.staged;
 
 /** Läufe, die gerade im Prozess laufen; nach einem Neustart des Servers gelten sie als abgebrochen */
 const running = runningUploadsFor("sevdesk-export");
-const laufzustand = new Map<string, "abbrechbar" | "abgebrochen" | "abschluss">();
+const laufzustand = jeFirma(() => new Map<string, "abbrechbar" | "abgebrochen" | "abschluss">());
 
 export { sevdeskApiYears } from "./sevdesk-export-ergaenzung.ts";
 
@@ -118,7 +119,7 @@ async function analysisOf(bytes: Uint8Array, filename: string, exp: SevExport, n
  */
 export async function analyseSevdeskExport(bytes: Uint8Array, filename: string, options: { nurStapel?: boolean } = {}): Promise<SevdeskExportProgress> {
   // Ein abgelehnter Upload darf den vorigen nicht startbar lassen: „Übernehmen“ nähme sonst die falsche Datei
-  staged = null;
+  bereit.staged = null;
   if (bytes.byteLength === 0) throw new SevdeskExportError("Die Datei ist leer.");
   if (bytes.byteLength > MAX_SEVDESK_EXPORT_SIZE) throw new SevdeskExportError("Die Datei ist größer als 100 MB. Exportiere kürzere Zeiträume.");
   const { kontenrahmen } = await loadCompany();
@@ -132,7 +133,7 @@ export async function analyseSevdeskExport(bytes: Uint8Array, filename: string, 
     ...(options.nurStapel ? { nurStapel: true } : {}),
     pruefsumme: sha256Of(bytes),
   };
-  staged = { filename, bytes, export: result.export, analysis };
+  bereit.staged = { filename, bytes, export: result.export, analysis };
   return analysis;
 }
 
@@ -156,7 +157,7 @@ export async function sevdeskExportImportStatus(id: string): Promise<SevdeskExpo
 
 /** Startet den Lauf für den hochgeladenen Export im Hintergrund; ein zweiter Lauf überspringt, was schon liegt. */
 export async function startSevdeskExportImport(actor: string, options: { wait?: boolean; pruefsumme?: string } = {}): Promise<string> {
-  const upload = staged;
+  const upload = bereit.staged;
   if (!upload) throw new SevdeskExportError("Zuerst den Export hochladen.");
   // Ein Upload oder Abruf in einem anderen Tab ersetzt die Vorschau; übernommen wird nur, was die Person gesehen hat
   if (options.pruefsumme && options.pruefsumme !== upload.analysis.pruefsumme)

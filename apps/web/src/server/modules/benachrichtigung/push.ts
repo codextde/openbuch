@@ -5,6 +5,7 @@ import { gespeicherterZugang } from "../../crypto.ts";
 import { db } from "../../db/index.ts";
 import { benachrichtigungen as b, pushAbos as p } from "../../db/openbuch/benachrichtigung.ts";
 import { UserError } from "../../errors.ts";
+import { firmenPfad, mitFirmenname } from "../../firmen/kontext.ts";
 import { baseUrl, errorCause, logFailure } from "../mail/index.ts";
 import { type Person, personen } from "./personen.ts";
 import { mitSitzung, schluesselpaar, type Ziel } from "./push-geraete.ts";
@@ -40,6 +41,9 @@ type Abo = typeof p.$inferSelect;
 /** „weg“: Das Gerät gibt es nicht mehr. Sonst der Grund, warum die Mitteilung noch einmal hinausgehen muss */
 type Ergebnis = { art: "ok" } | { art: "weg" } | { art: "spaeter"; grund: string };
 
+/** Mit mehreren Firmen steht deren Name davor, und ein Klick öffnet die richtige */
+const inhalt = ({ titel, text, pfad }: Mitteilung): string => JSON.stringify({ titel: mitFirmenname(titel), text, pfad: firmenPfad() + pfad });
+
 async function anGeraet(abo: Abo, paar: Schluesselpaar, mitteilung: Mitteilung, senden: Senden): Promise<Ergebnis> {
   const zugang = gespeicherterZugang(abo.ciphertext);
   const ziel = zugang ? (JSON.parse(zugang) as Ziel) : null;
@@ -54,7 +58,7 @@ async function anGeraet(abo: Abo, paar: Schluesselpaar, mitteilung: Mitteilung, 
         TTL: String(12 * 3600),
         Urgency: "normal",
       },
-      body: new Uint8Array(verschluessele(JSON.stringify(mitteilung), ziel)),
+      body: new Uint8Array(verschluessele(inhalt(mitteilung), ziel)),
       redirect: "manual",
       signal: AbortSignal.timeout(ZEITLIMIT_MS),
     });
@@ -163,7 +167,7 @@ export async function versendePush(jetzt = new Date(), senden: Senden = fetch): 
     const geraete = await db
       .select({ id: p.id })
       .from(p)
-      .where(and(eq(p.userId, userId), faellig(jetzt), mitSitzung()));
+      .where(and(eq(p.userId, userId), faellig(jetzt), await mitSitzung()));
     if (geraete.length === 0) continue;
     const paar = await schluesselpaar();
     // Ein Gerät, an dem etwas Unerwartetes scheitert, hält die anderen nicht auf
@@ -180,7 +184,7 @@ export async function sendeProbe(userId: string, senden: Senden = fetch): Promis
   const abos = await db
     .select()
     .from(p)
-    .where(and(eq(p.userId, userId), mitSitzung()));
+    .where(and(eq(p.userId, userId), await mitSitzung()));
   if (abos.length === 0) throw new UserError("Auf keinem Gerät sind Mitteilungen eingeschaltet.");
   const paar = await schluesselpaar();
   const ergebnisse = await Promise.all(

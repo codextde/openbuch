@@ -139,6 +139,8 @@ services:
       # Optional, mit mehreren Firmen: die Instanzen zum Wechseln in der Navigation, auch diese selbst, in jeder dieselbe Liste,
       # z. B. "Studio Nord|https://nord.example.de;Werkstatt|https://werkstatt.example.de"
       HABEN_FIRMEN: ""
+      # Nach „Neue Firma“ darf sich die App beenden, wenn erst der nächste Start die Datenbank anlegt; restart oben startet sie wieder
+      OPENBUCH_NEUSTART: "true"
       # Optional: KI-Auslesung von Belegen mit Claude (Anthropic-API)
       ANTHROPIC_API_KEY: ""
       # Oder über eine OpenAI-kompatible Schnittstelle (Ollama, OpenRouter, …), siehe docs/installation-ki.md

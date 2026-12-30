@@ -208,6 +208,7 @@ function ausPlan(
     zeilen: zeilen as Partial<Record<EuerLineKey, Cents>>,
     bewirtungNichtAbziehbar: 0,
     geschenkeNichtAbziehbar: 0,
+    barzahlungNichtAbziehbar: 0,
     gewerbesteuerNichtAbziehbar: 0,
     quelle: { buchungId: "", sourceType, sourceId: anlage.id, rechnungId: null, belegId: null, konto: null, buchungsdatum: datum, anlage },
   };

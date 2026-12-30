@@ -65,6 +65,8 @@ import { getVatPeriod } from "../../server/functions/vat.ts";
 import { CompanyForm } from "../../components/firma/FirmaForm.tsx";
 import { BelegtexteCard } from "../../components/BelegtexteCard.tsx";
 import { NavMarkCard } from "../../components/NavMarkCard.tsx";
+import { ALLE_FIRMEN } from "../../openbuch/firmen/pfad.ts";
+import { WeitereFirmaCard } from "../../openbuch/firmen/WeitereFirmaCard.tsx";
 import { getOwnAccounts } from "../../server/functions/eigene-konten.ts";
 import { getBetriebe, getCostCenters } from "../../server/functions/kostenstellen.ts";
 import { SettingsHead, SettingsNav } from "../../components/SettingsNav.tsx";
@@ -236,7 +238,7 @@ function useAlterFremdwaehrungsAnker() {
 
 function SettingsPage() {
   useAlterFremdwaehrungsAnker();
-  const { oidc, ausgeblendet, eigeneSeiten, user, rechtsform } = Route.useRouteContext();
+  const { oidc, ausgeblendet, eigeneSeiten, user, rechtsform, firmenportal, ohneSystemversand } = Route.useRouteContext();
   const {
     company,
     numbering,
@@ -287,6 +289,7 @@ function SettingsPage() {
               <CompanyForm />
               {inhaber && <BankverbindungenCard bankverbindungen={bankverbindungen} />}
               <NavMarkCard color={company.navColor} logo={company.navLogo} logoSha256={logo?.sha256 ?? null} />
+              {inhaber && <WeitereFirmaCard mehrere={firmenportal === ALLE_FIRMEN} ohneSystemversand={ohneSystemversand} />}
             </>
           )}
           {bereich === "persoenlich" && <TaxpayerForm />}

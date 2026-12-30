@@ -24,6 +24,7 @@ export { backupArchive, exportFilename, exportYear, exportYears } from "./export
 export { type ArchiveFile, toReadableStream, zipArchive } from "./export-zip.ts";
 export { datevPaket, type DatevPaketPlan, datevPaketPlan } from "./datev-belegpaket.ts";
 export { belegeZip } from "./belege-zip.ts";
+export { dlsAngaben, dlsAngabenSchema, dlsFahrtenbuchZip, speichereDlsAngaben } from "./dls-fahrtenbuch.ts";
 export { rechnungenZip } from "./rechnungen-zip.ts";
 export { zeitraumExport } from "./zeitraum.ts";
 export { archivJahre } from "./vollexport-jahre.ts";

@@ -28,7 +28,7 @@ Ein KI-Assistent liest dieselbe Auswertung samt „Warum?“ über das Werkzeug 
 
 ## Anders als die EÜR
 
-Anders als die EÜR zählt die BWA nicht abziehbare Ausgaben (30 % der Bewirtung, Geschenke über 50 €, Gewerbesteuer, nicht abziehbare Nebenleistungen) als Kosten, denn bezahlt sind sie trotzdem.
+Anders als die EÜR zählt die BWA nicht abziehbare Ausgaben (30 % der Bewirtung, Geschenke über 50 €, Barzahlungen über 10.000 €, Gewerbesteuer, nicht abziehbare Nebenleistungen) als Kosten, denn bezahlt sind sie trotzdem.
 
 Die Zeile „nicht abziehbare Ausgaben“ darunter führt zum Gewinn laut EÜR. Eine Umsatzsteuer-Vorauszahlung, die die EÜR dem Vorjahr zurechnet ([Vorauszahlung um den Jahreswechsel](auswertungen-jahreswechsel.md#umsatzsteuer-vorauszahlung-um-den-jahreswechsel)), steht in der BWA am 31. Dezember des Vorjahres.
 

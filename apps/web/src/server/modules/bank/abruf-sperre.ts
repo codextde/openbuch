@@ -1,3 +1,4 @@
+import { jeFirma } from "../../firmen/kontext.ts";
 import { BankError } from "./bank-error.ts";
 
 /*
@@ -9,7 +10,7 @@ import { BankError } from "./bank-error.ts";
 
 const KEY = Symbol.for("haben.bankabrufe");
 const store = globalThis as { [KEY]?: Set<{ verbindungId: string }> };
-store[KEY] ??= new Set();
+store[KEY] ??= jeFirma(() => new Set());
 const laufende = store[KEY];
 
 /** Spricht Haben für diese Verbindung gerade mit der Bank? Einen FinTS-Abruf, der auf die Person wartet, kennt `vorgangWartet` */

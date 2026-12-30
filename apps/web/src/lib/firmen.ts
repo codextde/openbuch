@@ -17,6 +17,8 @@ export interface AndereFirma {
   url: string;
   /** #RRGGBB für die Kachel vor dem Namen */
   farbe?: string;
+  /** Die Datenbank der Firma antwortet gerade nicht */
+  gestoert?: true;
 }
 
 /**

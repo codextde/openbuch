@@ -22,7 +22,8 @@ async function loeschbar(q: typeof db | Tx, id: string): Promise<boolean> {
     exists (select from ${schema.payslips} where employee_id = ${id})
     or exists (select from ${schema.svPortalFilings} where employee_id = ${id})
     or exists (select from ${schema.lstbSubmissions} where employee_id = ${id})
-    or exists (select from ${personalakte} where employee_id = ${id}) as belegt`);
+    or exists (select from ${personalakte} where employee_id = ${id})
+    or exists (select from openbuch_fahrzeugfahrer where fahrer_id = ${id}) as belegt`);
   return r?.belegt === false;
 }
 
@@ -95,7 +96,7 @@ export async function loescheMitarbeiter(actor: string, id: string): Promise<voi
     if (!e) return;
     if (!(await loeschbar(tx, id)))
       throw new LohnError(
-        "Zu dem Mitarbeiter gibt es Abrechnungen, Meldungen oder Dokumente in der Personalakte; er bleibt erhalten. Trag stattdessen das Ende der Beschäftigung ein.",
+        "Zu dem Mitarbeiter gibt es Abrechnungen, Meldungen, einen Firmenwagen oder Dokumente in der Personalakte; er bleibt erhalten. Trag stattdessen das Ende der Beschäftigung ein.",
       );
     await tx.delete(schema.employees).where(eq(schema.employees.id, id));
   });

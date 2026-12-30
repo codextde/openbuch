@@ -477,6 +477,27 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_barzahlung_umbuchungen",
+        "name": "openbuch_barzahlung_umbuchungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_barzahlung_umbuchungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_barzahlung_umbuchungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_barzahlung_umbuchungen",
+        "name": "openbuch_barzahlung_umbuchungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_barzahlung_umbuchungen_audit AFTER INSERT ON public.openbuch_barzahlung_umbuchungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_barzahlung_umbuchungen",
+        "name": "openbuch_barzahlung_umbuchungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_barzahlung_umbuchungen_no_truncate BEFORE TRUNCATE ON public.openbuch_barzahlung_umbuchungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_beleg_anforderungen",
         "name": "openbuch_beleg_anforderungen_audit",
         "enabled": "O",
@@ -897,6 +918,34 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_fahrzeugangaben",
+        "name": "openbuch_fahrzeugangaben_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_fahrzeugangaben_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_fahrzeugangaben FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_fahrzeugangaben",
+        "name": "openbuch_fahrzeugangaben_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_fahrzeugangaben_no_truncate BEFORE TRUNCATE ON public.openbuch_fahrzeugangaben FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_fahrzeugfahrer",
+        "name": "openbuch_fahrzeugfahrer_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_fahrzeugfahrer_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_fahrzeugfahrer FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_fahrzeugfahrer",
+        "name": "openbuch_fahrzeugfahrer_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_fahrzeugfahrer_no_truncate BEFORE TRUNCATE ON public.openbuch_fahrzeugfahrer FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_fints_zugaenge",
         "name": "openbuch_fints_zugaenge_audit",
         "enabled": "O",
@@ -908,6 +957,34 @@
         "name": "openbuch_fints_zugaenge_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_fints_zugaenge_no_truncate BEFORE TRUNCATE ON public.openbuch_fints_zugaenge FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_firmen",
+        "name": "openbuch_firmen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_firmen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_firmen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_firmen",
+        "name": "openbuch_firmen_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_firmen_truncate BEFORE TRUNCATE ON public.openbuch_firmen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_firmen_zugaenge",
+        "name": "openbuch_firmen_zugaenge_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_firmen_zugaenge_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_firmen_zugaenge FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_firmen_zugaenge",
+        "name": "openbuch_firmen_zugaenge_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_firmen_zugaenge_truncate BEFORE TRUNCATE ON public.openbuch_firmen_zugaenge FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -2747,8 +2824,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "285d4a7dbe1121bb31883bc914c3646938ea0bf9ff22a11276db89fb28ac96a1",
-        "definitionHash": "4ea722a5aae26ba66773ac80e39b0b4f2948a7a16a2be71970a9c029c61f8990"
+        "sourceHash": "d90bd6a62d204156c004cf7ef75f669027a1f54edb9e0b537b9a9e1dfe6b61b4",
+        "definitionHash": "3c61d6a615282d1585590610f760cb24c8a4cac6f2e8fd1ebf1a80a0256682c8"
       },
       {
         "name": "public.haben_check_payslip()",

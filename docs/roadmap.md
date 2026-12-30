@@ -30,6 +30,27 @@ Kapitel der Doku und in den [Releases](https://github.com/codextde/openbuch/rele
 
 Der Dienstwagen als Sachbezug für den Gesellschafter-Geschäftsführer ([#2293](https://github.com/Speicherstadt/haben/issues/2293)). Von den Werten für 2027 sind einige noch [vorläufig](lohn-jahreswerte.md#vorläufige-werte-2027).
 
+## Recht ab 2028
+
+Schon verkündet, aber erst ab 2028 wirksam. OpenBuch baut es vor dem genannten Tag:
+
+| Ab | Was | Quelle |
+| --- | --- | --- |
+| 1.1.2028 | E-Rechnung im Inland auch für Betriebe bis 800.000 € Vorjahresumsatz; eigene Rechnungen sind schon heute ZUGFeRD oder XRechnung | § 27 Abs. 38 UStG |
+| 1.1.2028 | Körperschaftsteuer 14 %, danach jedes Jahr ein Punkt weniger bis 10 % ab 2032; Verlustabzug über dem Sockel wieder 60 % | § 23 Abs. 1 KStG, § 10d Abs. 2 EStG |
+| 1.1.2028 | Pflicht zur elektronischen Kasse über 100.000 € Gesamtumsatz und ab 12.000 € Barumsatz | § 146b AO, BGBl. 2026 I Nr. 412 |
+| 2028 | Anlagenverzeichnis mit der E-Bilanz, für Wirtschaftsjahre nach dem 31.12.2027 | § 60 EStDV, BGBl. 2025 I Nr. 372 |
+| 1.1.2028 | Zuschlag für mitversicherte Ehegatten: 2,5 Punkte Krankenversicherung, 0,52 Punkte Pflegeversicherung | § 242b SGB V, BGBl. 2026 I Nr. 228; § 55c SGB XI, Nr. 438 |
+| 1.1.2028 | Minijob: Pflegebeitrag des Arbeitgebers in Höhe des Beitragssatzes; Faktor F mit Pflegeversicherung | § 59b SGB XI, § 20 Abs. 2a SGB IV, BGBl. 2026 I Nr. 438 |
+| 1.1.2028 | Teilarbeitsunfähigkeit mit teilweisem Krankengeld, Abruf und Zustimmung elektronisch ab 1.7.2028 | § 44c SGB V, § 109 SGB IV, BGBl. 2026 I Nr. 228 |
+| 1.1.2028 | Insolvenzgeldumlage 0,15 %; Kurzarbeitergeld nur noch elektronisch | § 360 SGB III, BGBl. 2026 I Nr. 411 |
+| 1.1.2028 | Lohnsteuerabzug: Beiträge zur Altersvorsorge und Merkmale der privaten Kranken- und Pflegeversicherung | § 10 Abs. 2c, § 39 Abs. 4a, § 39a EStG, BGBl. 2026 I Nr. 408 |
+| 1.1.2029 | Freistellungsbescheinigung beim Bauabzug elektronisch beantragen; geänderte Lohnsteuerbescheinigung | § 48b, § 41b EStG, BGBl. 2026 I Nr. 408 |
+| 1.1.2029 | Kassenexport nach DSFinV-K 3.0, freiwillig ab 2028 | BZSt, DSFinV-K 3.0.1 |
+| 1.7.2029 | Ende der Regel für Konsignationslager; Erklärung zur Organschaft ab 2030 möglich | § 6b, § 2c, § 27 UStG, BGBl. 2026 I Nr. 408 |
+| 1.1.2030 | Umsatzsteuerliche Organschaft nur noch nach Erklärung gegenüber dem Finanzamt | § 2c UStG, BGBl. 2026 I Nr. 408 |
+| 1.1.2030 | Neue Vorsorgepauschale beim Lohnsteuerabzug | § 39b EStG, BGBl. 2026 I Nr. 408 |
+
 ## Bewusst nicht
 
 | Thema | Grund |
@@ -44,7 +65,6 @@ Der Dienstwagen als Sachbezug für den Gesellschafter-Geschäftsführer ([#2293]
 | Updates aus der Oberfläche | Die App bräuchte Rechte auf dem Server (etwa den Docker-Socket); wer sie übernimmt, hätte den ganzen Server. Updates laufen über den Weg der Installation ([Updates](installation-updates.md), [#1115](https://github.com/Speicherstadt/haben/issues/1115), [#2167](https://github.com/Speicherstadt/haben/issues/2167)) |
 | Native Apps | Haben ist eine installierbare Web-App mit Kamera und Teilen-Menü; zwei App-Stores zu pflegen lohnt nicht |
 | Vertriebstrichter und Mitarbeiterportal | Kein Kern einer Buchhaltung für kleine Betriebe. [Aufgaben](aufgaben.md), [Verlauf am Kontakt](kontakte-verlauf.md) und [Benachrichtigungen](benachrichtigungen.md) gibt es |
-| Mehrere Firmen in einer Installation | Eine Instanz je Firma, Begründung unter [Mehrere Instanzen](installation.md#mehrere-instanzen) ([#66](https://github.com/Speicherstadt/haben/issues/66)) |
 | Vereine und gemeinnützige Körperschaften | Brauchen Sphären (ideeller Bereich, Vermögensverwaltung, Zweckbetrieb, wirtschaftlicher Geschäftsbetrieb), Zuwendungsbestätigungen, Anlage Gem und einen Vereinskontenrahmen wie SKR42 oder SKR49. Das planen wir nicht selbst; ausgeschlossen ist es nicht, wenn jemand mit Erfahrung in Vereinsbuchhaltung es umsetzen und dauerhaft betreuen will, nach einem gemeinsamen Entwurf, wie die Sphären ins Datenmodell passen ([#412](https://github.com/Speicherstadt/haben/issues/412), [#497](https://github.com/Speicherstadt/haben/issues/497)) |
 | Mehrere Geschäftsidentitäten mit eigenen Steuerdaten | Ein Unternehmer hat ein Unternehmen (§ 2 Abs. 1 Satz 2 UStG), auf der Rechnung steht sein vollständiger Name; Marken mit Logo, Kontakt und Zahlungskonto gibt es als [Markenprofile](beleggestaltung-marken.md#markenprofile) ([#245](https://github.com/Speicherstadt/haben/issues/245)) |
 | E-Mails als HTML mit Editor | Hoher Aufwand (Editor, Vorschau, sicheres HTML, Darstellung in vielen Mailprogrammen) bei wenig Nutzen. Textvorlagen je Art und Sprache mit Platzhaltern gibt es ([#115](https://github.com/Speicherstadt/haben/issues/115)), dazu eine feste [Signatur](einrichtung-email.md#signatur), auf Wunsch mit Logo ([#4021](https://github.com/Speicherstadt/haben/issues/4021)) |

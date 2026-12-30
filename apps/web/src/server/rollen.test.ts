@@ -348,12 +348,14 @@ describe("Server Functions", () => {
     expect(ohne.sort()).toEqual([...OEFFENTLICH].sort());
     for (const fn of fns.filter((f) => f.middleware.length > 0)) {
       expect(fn.middleware, fn.id).toHaveLength(1);
-      expect(["authMiddleware", "readMiddleware", "verkaufMiddleware", "verkaufLesenMiddleware"], fn.id).toContain(fn.middleware[0]);
+      // Seiten ohne Firma (docs/mehrere-firmen.md): Rolle und Rechte prüft dort jede Funktion je Firma selbst
+      if (fn.id.startsWith("firmen.ts:")) expect(fn.middleware[0], fn.id).toBe("firmenMiddleware");
+      else expect(["authMiddleware", "readMiddleware", "verkaufMiddleware", "verkaufLesenMiddleware"], fn.id).toContain(fn.middleware[0]);
     }
   });
 
   it("jede schreibende Server Function (POST) ist nur für den Inhaber oder steht in der Liste von „vertrieb“", () => {
-    const post = fns.filter((fn) => fn.method !== "GET" && !OEFFENTLICH.includes(fn.id));
+    const post = fns.filter((fn) => fn.method !== "GET" && !OEFFENTLICH.includes(fn.id) && !fn.id.startsWith("firmen.ts:"));
     expect(post.length).toBeGreaterThan(100);
     for (const fn of post) expect(fn.middleware, fn.id).toEqual([VERTRIEB.includes(fn.id) ? "verkaufMiddleware" : "authMiddleware"]);
   });
@@ -447,10 +449,12 @@ describe("Wo Server-Code steht", () => {
     expect(elsewhere).toEqual([]);
   });
 
-  // Ausnahme: OAuth-Metadaten (RFC 8414, RFC 9728) müssen unter /.well-known liegen; öffentlich, ohne Sitzung und ohne Daten
-  it("HTTP-Handler stehen nur in den geprüften Routen oder unter .well-known", () => {
+  // Ausnahmen, öffentlich, ohne Sitzung und ohne Daten: OAuth-Metadaten (RFC 8414, RFC 9728) müssen unter /.well-known liegen, die
+  // Hilfe ist in jeder Installation dieselbe
+  const OEFFENTLICH = /^routes\/(?:\[\.\]well-known\/|hilfe\.\$\.ts$)/;
+  it("HTTP-Handler stehen nur in den geprüften Routen, unter .well-known oder bei der Hilfe", () => {
     const geprueft = new Set(apiRoutes().map(({ id }) => relative(src, join(routesApi, id)).replaceAll("\\", "/")));
-    const elsewhere = files.filter((f) => /\bhandlers\s*:/.test(f.code) && !geprueft.has(f.id) && !f.id.startsWith("routes/[.]well-known/")).map((f) => f.id);
+    const elsewhere = files.filter((f) => /\bhandlers\s*:/.test(f.code) && !geprueft.has(f.id) && !OEFFENTLICH.test(f.id)).map((f) => f.id);
     expect(elsewhere).toEqual([]);
   });
 

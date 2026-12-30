@@ -4,7 +4,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { openbuchKontoLinks as links, openbuchZweitadressen } from "../../db/openbuch/konto.ts";
 import { neuerKontoLink } from "../../konto-link.ts";
-import { LINK_MINUTEN, postBereit, schicke, schickeNebenbei, seite } from "./post.ts";
+import { LINK_MINUTEN, linkweg, schickeNebenbei, schickeZumKonto, seite } from "./post.ts";
 
 /*
  * „Passwort vergessen?“ auf der Anmeldeseite, auch für Inhaber. Die Antwort ist für bekannte und unbekannte Adressen
@@ -37,20 +37,20 @@ export function passwortVergessen(email: string, ip: string | null, jetzt = Date
 }
 
 export async function sendeLink(email: string): Promise<void> {
-  if (!(await postBereit())) return;
   const [konto] = await db
     .select({ id: schema.user.id, email: schema.user.email, nurPasskey: schema.user.passwordLoginDisabledAt, zweite: openbuchZweitadressen.email })
     .from(schema.user)
     .leftJoin(openbuchZweitadressen, eq(openbuchZweitadressen.id, schema.user.id))
     .where(and(eq(sql`lower(${schema.user.email})`, email.trim().toLowerCase()), isNull(schema.user.lockedAt), isNotNull(schema.user.role)));
-  if (!konto) return;
+  const weg = konto && (await linkweg(konto.id));
+  if (!weg) return;
   const token = await withActor(konto.id, async (tx) => {
     await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, konto.id)).for("update");
     const bisher = await tx
       .select({ id: links.id })
       .from(links)
       .where(and(eq(links.userId, konto.id), eq(links.art, "passwort"), gt(links.erstelltAt, sql`now() - interval '1 hour'`)));
-    return bisher.length < JE_KONTO ? neuerKontoLink(tx, konto.id, "passwort", konto.email, LINK_MINUTEN.passwort) : null;
+    return bisher.length < JE_KONTO ? neuerKontoLink(tx, konto.id, "passwort", konto.email, LINK_MINUTEN.passwort, weg.mitlesbar) : null;
   });
   if (!token) return;
   const absaetze = konto.nurPasskey
@@ -68,5 +68,5 @@ export async function sendeLink(email: string): Promise<void> {
         "Warst du das nicht, musst du nichts tun: Dein Passwort bleibt gültig.",
       ];
   // Beide Adressen bekommen denselben Link; wer ihn zuerst öffnet, setzt das Passwort
-  for (const an of new Set([konto.email, ...(konto.zweite ? [konto.zweite] : [])])) await schicke(an, "OpenBuch: Neues Passwort", absaetze);
+  for (const an of new Set([konto.email, ...(konto.zweite ? [konto.zweite] : [])])) await schickeZumKonto(konto.id, an, "OpenBuch: Neues Passwort", absaetze);
 }

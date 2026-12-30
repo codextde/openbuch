@@ -114,7 +114,8 @@ function NeuesPasswortSeite() {
     <form ref={form} className="stack" onSubmit={onSubmit} noValidate>
       <p className="muted">
         Für den Zugang <strong style={{ overflowWrap: "anywhere" }}>{link.email}</strong>. Der Link gilt bis {formatDateTime(link.expiresAt)}. Nach dem Setzen
-        sind alle Sitzungen dieses Zugangs beendet; melde dich dann mit dem neuen Passwort an. Deine Passkeys bleiben.
+        sind alle Sitzungen dieses Zugangs beendet; melde dich dann mit dem neuen Passwort an.{" "}
+        {link.eigener ? "Passkeys und zweite Adresse werden dabei entfernt." : "Deine Passkeys bleiben."}
       </p>
       {/* Für den Passwortmanager: zu welchem Konto das neue Passwort gehört */}
       <input type="email" name="username" autoComplete="username" value={link.email} readOnly hidden />

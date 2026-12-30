@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { sha256Of } from "@speicherstadt/gobd-kern/dateispeicher";
 import { createPdfReader, isPdfError, PdfError, type PdfReader, type PdfSource } from "@speicherstadt/pdf";
 import { SEITEN_HOECHSTENS } from "../lib/belegseiten.ts";
@@ -13,17 +14,35 @@ const MAX_PDF_PIXEL = 16_000_000;
 const LESER = Symbol.for("haben.pdf-leser");
 const prozessweit = globalThis as { [LESER]?: { leser: PdfReader; ende: AbortController } };
 
+/**
+ * Der Baustein lädt eine wartende Datei erst, wenn der Auftrag davor fertig ist, also mitten in dessen Anfrage. Ohne den eigenen Rahmen
+ * suchte er sie in der Firma, die davor an der Reihe war (firmen/kontext.ts).
+ */
+function imRahmenDerAnfrage(leser: PdfReader): PdfReader {
+  const hier = (quelle: PdfSource): PdfSource => ({ ...quelle, load: AsyncLocalStorage.bind(quelle.load) });
+  return {
+    pageCount: (quelle, ...rest) => leser.pageCount(hier(quelle), ...rest),
+    info: (quelle, ...rest) => leser.info(hier(quelle), ...rest),
+    pageImage: (quelle, ...rest) => leser.pageImage(hier(quelle), ...rest),
+    pageText: (quelle, ...rest) => leser.pageText(hier(quelle), ...rest),
+    search: (quelle, ...rest) => leser.search(hier(quelle), ...rest),
+    close: leser.close,
+  };
+}
+
 /** Der gebaute Server nennt den Einstieg des Prozesses in PDF_WORKER_PATH, im Entwicklungsserver startet der Baustein seinen eigenen. */
 export function pdfLeser() {
   const vorhanden = prozessweit[LESER];
   if (vorhanden) return vorhanden;
   const einstieg = env().PDF_WORKER_PATH;
-  const leser = createPdfReader({
-    maxPixels: MAX_PDF_PIXEL,
-    maxPages: SEITEN_HOECHSTENS,
-    maxWords: WOERTER_HOECHSTENS,
-    ...(einstieg ? { workerCommand: [process.execPath, einstieg] } : {}),
-  });
+  const leser = imRahmenDerAnfrage(
+    createPdfReader({
+      maxPixels: MAX_PDF_PIXEL,
+      maxPages: SEITEN_HOECHSTENS,
+      maxWords: WOERTER_HOECHSTENS,
+      ...(einstieg ? { workerCommand: [process.execPath, einstieg] } : {}),
+    }),
+  );
   prozessweit[LESER] = { leser, ende: new AbortController() };
   return prozessweit[LESER];
 }

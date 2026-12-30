@@ -1,3 +1,4 @@
+import { jeFirma } from "../../firmen/kontext.ts";
 import { runningUploadsFor } from "./umzug-lauf.ts";
 import type { AccountableExport, AccountableMapping } from "@haben/import";
 import { UserError } from "../../errors.ts";
@@ -26,4 +27,4 @@ export interface AccountableUpload {
 
 /** Läufe, die gerade im Prozess laufen; ein Neustart des Servers macht sie zu abgebrochenen Läufen. */
 export const running = runningUploadsFor("accountable");
-export const cancelled = new Set<string>();
+export const cancelled = jeFirma(() => new Set<string>());

@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, lte, notInArray, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
+import { firmaAktiv, firmenGlobal } from "../../firmen/kontext.ts";
 import { describeExtractionError } from "./extraction.ts";
 import { isPaused, limitGate, NO_LIMITS, type ExtractionLimits, type RequestGate, type SentRequest } from "./extraction-limits.ts";
 import { afterFailure, isTransient, nextAttempt, type RetrySettings } from "./extraction-retry.ts";
@@ -35,7 +36,7 @@ interface QueueState {
 
 /** Auf globalThis wie der Scheduler: Ein Neuladen im Entwicklungsserver startet keine zweiten Arbeiter */
 function state(): QueueState {
-  const g = globalThis as { __habenAuslesung?: QueueState };
+  const g = firmenGlobal() as { __habenAuslesung?: QueueState };
   g.__habenAuslesung ??= { workers: new Set(), active: 0, dirty: false, sent: [], running: new Set() };
   return g.__habenAuslesung;
 }
@@ -357,12 +358,12 @@ export async function runDueRetries(extract: ExtractQueued): Promise<void> {
  * wartet, bis die Warteschlange leer ist; solange läuft kein zweiter.
  */
 export function startRetries(extract: ExtractQueued): void {
-  const g = globalThis as { __habenAuslesungWiederholen?: boolean };
+  const g = firmenGlobal() as { __habenAuslesungWiederholen?: boolean };
   if (g.__habenAuslesungWiederholen || process.env.HABEN_SCHEDULER === "off") return;
   g.__habenAuslesungWiederholen = true;
   const stand = { laeuft: false };
   const takt = () => {
-    if (stand.laeuft) return;
+    if (stand.laeuft || !firmaAktiv()) return;
     stand.laeuft = true;
     runDueRetries(extract)
       .catch((error: unknown) => console.error("Wiederholung der Belegauslesung", error))

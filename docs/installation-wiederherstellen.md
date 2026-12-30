@@ -134,6 +134,8 @@ Stammt der Stand aus der Zeit vor einem Wechsel von `STORAGE_ENCRYPTION_KEY`, li
 
 Ein [geplanter Versand](rechnungen-versenden.md#später-senden), der im Stand noch offen ist, gilt nach dem Start wieder, auch wenn die E-Mail seither hinausging oder du ihn zurückgenommen hast. Starte Haben in dem Fall zuerst mit [`HABEN_SCHEDULER=off`](installation-konfiguration.md#umgebungsvariablen), nimm ihn am Beleg zurück und schalte die Hintergrundjobs danach wieder ein.
 
+Mit [mehreren Firmen](mehrere-firmen.md#für-den-betrieb) ersetzt ein Stand alle zusammen, weil Konten und Rechte zueinander passen müssen. Eine Firma, die es im Stand noch nicht gab, löscht das Einspielen nicht: Ihre Datenbank und ihr Belegverzeichnis bekommen einen Zeitstempel im Namen.
+
 Danach meldest du dich an und prüfst Stichproben, etwa die letzte Rechnung, den letzten Beleg und die Bankumsätze. War es nicht der neueste Stand, gibst du den jüngeren einen [anderen Tag](#wenn-der-vergleich-abweicht), sonst schlägt der nächste Test-Restore fehl.
 
 Auf einem frischen System:

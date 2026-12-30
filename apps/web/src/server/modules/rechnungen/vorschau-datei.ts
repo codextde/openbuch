@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { jeFirma } from "../../firmen/kontext.ts";
 
 /*
  * Die Datei, aus der „So wird gebucht“ rechnet (#3743) und deren Seiten die Vorschau daneben zeigt (#3753): Der Browser
@@ -17,7 +18,7 @@ type Speicher = Map<string, { datei: VorschauDatei; ablauf: NodeJS.Timeout }>;
 // Server Functions und API-Routen können in getrennten Nitro-Bundles liegen (wie pdf-dienst.ts)
 const SPEICHER = Symbol.for("haben.vorschau-datei");
 const prozessweit = globalThis as { [SPEICHER]?: Speicher };
-prozessweit[SPEICHER] ??= new Map();
+prozessweit[SPEICHER] ??= jeFirma((): Speicher => new Map());
 /** In der Reihenfolge der Benutzung, die älteste zuerst */
 const dateien = prozessweit[SPEICHER];
 

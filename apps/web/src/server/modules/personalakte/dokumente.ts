@@ -12,6 +12,7 @@ import {
 import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
 import { personalakte } from "../../db/openbuch/personalakte.ts";
+import { firmenPfad } from "../../firmen/kontext.ts";
 import { type Lohnbetrieb, loadLohnbetrieb } from "../lohn/index.ts";
 
 /*
@@ -77,6 +78,7 @@ function dokument(p: Person, d: Kopf, pruefung: Betriebspruefung | null): AkteDo
     hochgeladenAt: null,
     abwesenheitId: null,
     ...d,
+    adresse: firmenPfad() + d.adresse,
   };
 }
 

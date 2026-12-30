@@ -1,4 +1,5 @@
 import { reportInternalError, userClientError } from "../../errors.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { type AbrufAusloeser, type AbrufBewertung, bewerteUmsatzlauf, schreibeAbrufLauf } from "../abrufprotokoll/index.ts";
 import { amazonBerichteSeit } from "../bank/index.ts";
 import { type AbrufFortschritt, type AbrufOptionen, amazonDatenabruf, type AmazonAbrufErgebnis } from "./abruf.ts";
@@ -36,7 +37,7 @@ export interface LaufSteuerung {
   meldungen?: "alle" | "wichtige";
 }
 
-let aktuell: { stand: AmazonLaufStand; abbruch: AbortController; ende: Promise<AmazonLaufEnde> } | null = null;
+const lauf = jeFirma((): { aktuell: { stand: AmazonLaufStand; abbruch: AbortController; ende: Promise<AmazonLaufEnde> } | null } => ({ aktuell: null }));
 
 const kopie = (s: AmazonLaufStand): AmazonLaufStand => ({ ...s, meldungen: [...s.meldungen] });
 
@@ -116,7 +117,7 @@ export function amazonLaufStarten(
   steuerung: LaufSteuerung = {},
   ausloeser: AbrufAusloeser = "hand",
 ): AmazonLaufStand {
-  if (aktuell?.stand.laeuft) return kopie(aktuell.stand);
+  if (lauf.aktuell?.stand.laeuft) return kopie(lauf.aktuell.stand);
   const abbruch = new AbortController();
   const stand: AmazonLaufStand = {
     laeuft: true,
@@ -154,7 +155,7 @@ export function amazonLaufStarten(
     .finally(() => {
       Object.assign(stand, { laeuft: false, phase: "fertig", wartenBis: null });
     });
-  aktuell = { stand, abbruch, ende };
+  lauf.aktuell = { stand, abbruch, ende };
   return kopie(stand);
 }
 
@@ -169,23 +170,23 @@ export async function amazonLaufAusfuehren(
   ausloeser: AbrufAusloeser = "hand",
 ): Promise<AmazonLaufEnde> {
   amazonLaufStarten(actor, optionen, steuerung, ausloeser);
-  if (!aktuell) return { ergebnis: null, fehler: "Der Amazon-Abruf konnte nicht gestartet werden." };
-  return await aktuell.ende;
+  if (!lauf.aktuell) return { ergebnis: null, fehler: "Der Amazon-Abruf konnte nicht gestartet werden." };
+  return await lauf.aktuell.ende;
 }
 
 export function amazonLaufStand(): AmazonLaufStand | null {
-  return aktuell ? kopie(aktuell.stand) : null;
+  return lauf.aktuell ? kopie(lauf.aktuell.stand) : null;
 }
 
 export function amazonLaufAbbrechen(): void {
-  if (!aktuell?.stand.laeuft) return;
-  aktuell.stand.abbrechenAngefragt = true;
-  aktuell.abbruch.abort();
+  if (!lauf.aktuell?.stand.laeuft) return;
+  lauf.aktuell.stand.abbrechenAngefragt = true;
+  lauf.aktuell.abbruch.abort();
 }
 
 /** „Meldungen schließen“ für den Lauf, der `gestartet` begann; die eines neueren Laufs bleiben stehen */
 export function amazonLaufMeldungenSchliessen(gestartet: string): void {
-  if (aktuell && !aktuell.stand.laeuft && aktuell.stand.gestartet === gestartet) aktuell.stand.meldungen = [];
+  if (lauf.aktuell && !lauf.aktuell.stand.laeuft && lauf.aktuell.stand.gestartet === gestartet) lauf.aktuell.stand.meldungen = [];
 }
 
 /** Zugang entfernen: ein laufender Abruf endet nach dem aktuellen Report, statt mit dem gelöschten Zugang weiterzuladen */
@@ -196,5 +197,5 @@ export async function amazonZugangEntfernen(actor: string): Promise<void> {
 
 /** Für Tests: wartet, bis der aktuelle Lauf zu Ende ist */
 export async function amazonLaufBeendet(): Promise<void> {
-  await aktuell?.ende;
+  await lauf.aktuell?.ende;
 }

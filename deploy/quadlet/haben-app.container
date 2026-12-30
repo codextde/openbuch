@@ -30,6 +30,8 @@ Volume=haben-eric-log.volume:/var/lib/haben/eric-log
 Volume=haben-eric.volume:/var/lib/haben/eric
 # OIDC_SCOPES in haben.env legt bei Bedarf die angefragten Scopes fest.
 EnvironmentFile=%h/.config/haben/haben.env
+# Nach „Neue Firma“ darf sich die App beenden, wenn erst der nächste Start die Datenbank anlegt; Restart unten startet sie wieder
+Environment=OPENBUCH_NEUSTART=true
 Secret=haben-database-url,type=env,target=DATABASE_URL
 # Bei getrennten Datenbankrollen einkommentieren (neue Installationen): Eigentümerzugang nur für Migrationen.
 # Secret=haben-migration-database-url,type=env,target=MIGRATION_DATABASE_URL

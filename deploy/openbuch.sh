@@ -281,11 +281,30 @@ zurueckholen() {
   dc stop app > /dev/null 2>&1 || true
   vorlagen_einsetzen .vorher && datenbank_bereit || return 1
   printf 'ja\n' | compose --progress quiet run --rm -T restore "$(cat .vorher/stand)" || return 1
-  neuere_datenbanken_entfernen || return 1
+  neuere_firmen_umbenennen && neuere_datenbanken_entfernen || return 1
   hochfahren || return 1
   rm -rf .vorher.weg && mv .vorher .vorher.weg && rm -rf .vorher.weg
 }
 rueckweg_offen() { [ -e .vorher/zurueck ]; }
+
+# Datenbanken weiterer Firmen und die Zentrale mit den Zugängen aller (docs/mehrere-firmen.md), je Zeile ein Name
+firmen_datenbanken() {
+  dc exec -T db psql -X -At -U haben -d haben \
+    -c "SELECT datname FROM pg_database WHERE datname ~ '^haben_(zentrale|firma_[0-9]+)\$' ORDER BY datname" < /dev/null
+}
+
+# Firmen, die es im eingespielten Stand noch nicht gab (.vorher/firmen; ohne die Datei konnte jene Version nur eine). Ein älteres
+# Backup-Image lässt sie stehen, und das nächste Update nähme die Zentrale wieder für die gültige: Passwörter und Zugänge von
+# dazwischen wären verloren. Unter anderem Namen bleiben sie liegen
+neuere_firmen_umbenennen() {
+  namen=$(firmen_datenbanken) || return 1
+  zeit=$(date +%Y%m%d%H%M%S)
+  for name in $namen; do
+    ! grep -qx "$name" .vorher/firmen 2> /dev/null || continue
+    dc exec -T db psql -X -q -U haben -d postgres -c "ALTER DATABASE \"$name\" RENAME TO \"${name}_$zeit\"" < /dev/null || return 1
+    sag "Der Stand von vor dem Update kennt die Datenbank $name nicht. Sie heißt jetzt ${name}_$zeit."
+  done
+}
 
 # Brachte das Update ein neueres PostgreSQL mit, liegt dessen Bestand noch im Volume, je Version unter <Version>/docker
 # (deploy/db/entrypoint.sh). Das nächste Update startete damit statt mit den Daten von jetzt
@@ -322,6 +341,7 @@ aktualisieren() {
   vorlagen_laden "$neu"
   (cd .neu && compose pull < /dev/null) || fehler "Die Images von $neu lassen sich nicht laden. Es ist nichts geändert, $alt läuft weiter."
 
+  firmen=$(firmen_datenbanken) || fehler "Die Datenbank antwortet nicht. Es ist nichts geändert, $alt läuft weiter."
   schritt "Sichere den Stand von $alt (OpenBuch ist bis zum Ende des Updates nicht erreichbar)"
   dc stop app
   # Die Jahresarchive kommen aus der laufenden App, die hier steht; der Test-Restore gehört zum nächtlichen Lauf
@@ -334,6 +354,7 @@ aktualisieren() {
   for f in $VORLAGEN openbuch.sh .env; do cp -p "$f" .vorher.neu/; done
   printf '%s' "$kennung" > .vorher.neu/stand
   printf '%s' "$alt" > .vorher.neu/version
+  printf '%s\n' "$firmen" > .vorher.neu/firmen
   touch .vorher.neu/offen
   mv .vorher.neu .vorher
   sag "Backup $kennung"
@@ -384,7 +405,8 @@ zuruecknehmen() {
     schritt "Der Weg zurück zu OpenBuch $alt wurde unterbrochen, ich gehe ihn zu Ende (Backup $stand)"
   else
     sag "Zurück zu OpenBuch $alt mit den Daten von vor dem Update (Backup $stand)."
-    sag "Alles, was du seitdem erfasst hast, fehlt danach. Vorher sichere ich den heutigen Stand, wenn es geht."
+    sag "Alles, was du seitdem erfasst hast, fehlt danach, auch Firmen, die du seitdem angelegt hast."
+    sag "Vorher sichere ich den heutigen Stand, wenn es geht."
     ja_tippen "Weiter? [ja/nein]" || fehler "Abgebrochen, nichts geändert."
 
     dc stop app > /dev/null 2>&1 || true

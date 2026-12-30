@@ -186,6 +186,8 @@ export interface EuerResult {
    * mindern den Gewinn nicht, stehen nachrichtlich in Zeile 62, Spalte „nicht abziehbar“ (#2474)
    */
   geschenkeNichtAbziehbar: Cents;
+  /** Bar gezahlte Ausgaben über 10.000 €, ohne die abziehbare Vorsteuer (§ 4 Abs. 5 Satz 1 Nr. 14 EStG); nachrichtlich wie die Gewerbesteuer */
+  barzahlungNichtAbziehbar: Cents;
   /**
    * Gezahlte Gewerbesteuer und Nebenleistungen darauf abzüglich Erstattungen: keine Betriebsausgabe (§ 4 Abs. 5b EStG), dazu
    * Hinterziehungszinsen (§ 4 Abs. 5 Satz 1 Nr. 8a EStG);
@@ -224,7 +226,10 @@ export const EUER_LABELS = {
 } as const;
 
 /** Was nur nachrichtlich in der Anlage EÜR steht und den Gewinn nicht mindert */
-export type EuerNichtAbziehbar = Pick<EuerResult, "bewirtungNichtAbziehbar" | "geschenkeNichtAbziehbar" | "gewerbesteuerNichtAbziehbar">;
+export type EuerNichtAbziehbar = Pick<
+  EuerResult,
+  "bewirtungNichtAbziehbar" | "geschenkeNichtAbziehbar" | "barzahlungNichtAbziehbar" | "gewerbesteuerNichtAbziehbar"
+>;
 
 /** Abschreibungen eines Jahres aus dem Anlagenverzeichnis */
 export interface EuerDepreciation {
@@ -338,6 +343,7 @@ export function euerErgebnis(
     gewinn: totalEinnahmen - totalAusgaben,
     bewirtungNichtAbziehbar: nichtAbziehbar.bewirtungNichtAbziehbar,
     geschenkeNichtAbziehbar: nichtAbziehbar.geschenkeNichtAbziehbar,
+    barzahlungNichtAbziehbar: nichtAbziehbar.barzahlungNichtAbziehbar,
     gewerbesteuerNichtAbziehbar: nichtAbziehbar.gewerbesteuerNichtAbziehbar,
     monthly,
   };
@@ -354,6 +360,8 @@ export function euerToCsv(euer: EuerResult): string {
   if (euer.bewirtungNichtAbziehbar !== 0) rows.push(["Nachrichtlich", "Nicht abziehbare Bewirtungsaufwendungen (30 %)", euer.bewirtungNichtAbziehbar]);
   if (euer.geschenkeNichtAbziehbar !== 0)
     rows.push(["Nachrichtlich", "Nicht abziehbare Geschenke (über 50 € je Empfänger und Jahr)", euer.geschenkeNichtAbziehbar]);
+  if (euer.barzahlungNichtAbziehbar !== 0)
+    rows.push(["Nachrichtlich", "Barzahlungen über 10.000 € (nicht abziehbar, § 4 Abs. 5 Satz 1 Nr. 14 EStG)", euer.barzahlungNichtAbziehbar]);
   if (euer.gewerbesteuerNichtAbziehbar !== 0) {
     rows.push([
       "Nachrichtlich",

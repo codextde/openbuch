@@ -2,6 +2,7 @@ import type { PersonenkontoBezug } from "@haben/import";
 import { inArray, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { datevDebitor, datevKreditor } from "../../db/openbuch/kontakte.ts";
+import { belegeZuUmbuchungen } from "../bank/index.ts";
 
 /*
  * Zu welcher Rechnung bzw. welchem Beleg eine Buchung gehört, für den DATEV-Export: Rechnungen, Belege und die Freigabe
@@ -62,6 +63,8 @@ async function links(entries: readonly Entry[]): Promise<Map<string, { invoiceId
     ...ids("freigabe").map((id) => ({ id, invoiceId: null, documentId: id })),
     // Getrennt gebuchte Zahlung eines bar oder privat bezahlten Belegs (#2147): ebenso der Beleg selbst
     ...ids("belegzahlung").map((id) => ({ id, invoiceId: null, documentId: id })),
+    // Umbuchung einer Barzahlung über 10.000 € am Beleg: im Journal eine Buchung von Hand
+    ...(await belegeZuUmbuchungen(ids("manuell"))).map((z) => ({ ...z, invoiceId: null })),
     ...(allocationIds.length
       ? await db
           .select({ id: schema.allocations.id, invoiceId: schema.allocations.invoiceId, documentId: schema.allocations.documentId })

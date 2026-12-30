@@ -103,7 +103,8 @@ export interface BwaBericht {
 async function euerPosten(jahre: readonly number[], q: Db | Tx): Promise<BwaEuerPosten[]> {
   const posten: BwaEuerPosten[] = [];
   const sammeln: EuerBeitraege = (b, beitrag) => {
-    const nichtAbziehbar = beitrag.bewirtungNichtAbziehbar + beitrag.geschenkeNichtAbziehbar + beitrag.gewerbesteuerNichtAbziehbar;
+    const nichtAbziehbar =
+      beitrag.bewirtungNichtAbziehbar + beitrag.geschenkeNichtAbziehbar + beitrag.barzahlungNichtAbziehbar + beitrag.gewerbesteuerNichtAbziehbar;
     if (Object.keys(beitrag.zeilen).length === 0 && nichtAbziehbar === 0) return;
     posten.push({
       datum: b.date,
@@ -111,6 +112,7 @@ async function euerPosten(jahre: readonly number[], q: Db | Tx): Promise<BwaEuer
       zeilen: beitrag.zeilen,
       bewirtungNichtAbziehbar: beitrag.bewirtungNichtAbziehbar,
       geschenkeNichtAbziehbar: beitrag.geschenkeNichtAbziehbar,
+      barzahlungNichtAbziehbar: beitrag.barzahlungNichtAbziehbar,
       gewerbesteuerNichtAbziehbar: beitrag.gewerbesteuerNichtAbziehbar,
       ...(beitrag.konten?.length ? { konten: beitrag.konten } : {}),
       quelle: {

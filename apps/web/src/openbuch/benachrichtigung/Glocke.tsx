@@ -6,7 +6,7 @@ import { NavTip } from "../../components/NavMenu.tsx";
 import { suggestPasskeyName } from "../../lib/passkey-name.ts";
 import { schalteGeraetEin, zaehleUngelesene } from "../../server/functions/benachrichtigungen.ts";
 import { useIntern } from "../rechte/use-recht.tsx";
-import { gemerktesAbo, meldeGeraetAb } from "./geraet.ts";
+import { gemerktesAbo, meldeGeraetAb, uebernimmFrueheres } from "./geraet.ts";
 import { setzeUngelesen, useUngelesen } from "./ungelesen.ts";
 
 /** So oft fragt eine offene Seite nach; wer sie in den Vordergrund holt, sieht den Stand sofort */
@@ -22,8 +22,10 @@ function useGeraetErneuern() {
     void (async () => {
       const gemerkt = await gemerktesAbo();
       if (!gemerkt) return;
-      const { person } = await ein({ data: { abo: { ...gemerkt.abo, geraet: suggestPasskeyName() }, fuer: gemerkt.fuer } });
+      const { fuer, wo, abo } = gemerkt;
+      const { person, an } = await ein({ data: { abo: { ...abo, geraet: suggestPasskeyName() }, fuer, wo } });
       if (person === null) await meldeGeraetAb();
+      else if (an && wo === "frueher") uebernimmFrueheres(person);
     })().catch(() => undefined);
   }, [ein]);
 }

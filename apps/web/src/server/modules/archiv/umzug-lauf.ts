@@ -2,6 +2,7 @@ import { and, desc, eq, lt } from "drizzle-orm";
 import { LEGACY_SOURCE } from "../../../lib/altbestand.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import type { LegacySource, LexofficeImportProgress } from "../../db/schema.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { storableText } from "./umzug-gemeinsam.ts";
 
 /** Ohne Fortschritt und ohne laufenden Auftrag gilt ein Abruf nach drei Minuten als unterbrochen. */
@@ -17,7 +18,7 @@ const uploads = new Map<LegacySource, Set<string>>();
 export function importControllersFor(source: LegacySource) {
   let running = controllers.get(source);
   if (!running) {
-    running = new Map();
+    running = jeFirma(() => new Map<string, AbortController>());
     controllers.set(source, running);
   }
   return running;
@@ -26,7 +27,7 @@ export function importControllersFor(source: LegacySource) {
 export function runningUploadsFor(source: LegacySource) {
   let running = uploads.get(source);
   if (!running) {
-    running = new Set();
+    running = jeFirma(() => new Set<string>());
     uploads.set(source, running);
   }
   return running;

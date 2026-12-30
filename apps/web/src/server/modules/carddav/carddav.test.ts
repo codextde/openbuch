@@ -602,6 +602,35 @@ describe.skipIf(!testDatabaseUrl)("Adressbuch per CardDAV (Postgres)", () => {
       expect(multiget.text).toContain("FN:Erika Muster");
     });
 
+    it("nennt mit mehreren Firmen in jeder Adresse die der eigenen, sonst liefe die App zur ersten", async () => {
+      const { inFirma, setzeFirmen } = await import("../../firmen/kontext.ts");
+      const erste = { nr: 1, kennung: "erste", name: "Erste", farbe: null };
+      const t = await token();
+      const { kunde, archiviert } = await beispielDaten();
+      setzeFirmen([erste, { ...erste, nr: 2, kennung: "zweite" }]);
+      try {
+        const unter = (method: string, path: string, body?: string) => inFirma(erste, () => dav(t, method, path, body, { Depth: "infinity" }), "/f/erste");
+        const alles = await unter("PROPFIND", "/api/carddav/");
+        expect(hrefs(alles.text)).toContain(`/f/erste${card(kunde.id)}`);
+        expect(hrefs(alles.text).filter((adresse) => !adresse!.startsWith("/f/erste/api/carddav/"))).toEqual([]);
+        const sync = (stand: string) =>
+          `<D:sync-collection xmlns:D="DAV:"><D:sync-token>${stand}</D:sync-token><D:sync-level>1</D:sync-level><D:prop><D:getetag/></D:prop></D:sync-collection>`;
+        const alt = await unter("REPORT", "/api/carddav/kontakte/", sync("https://haben.app/ns/sync/alt"));
+        expect(hrefs(alt.text)).toEqual(expect.arrayContaining([`/f/erste${card(kunde.id)}`, `/f/erste${card(archiviert.id)}`]));
+        const holen = (adressen: string[]) =>
+          `<C:addressbook-multiget xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:carddav"><D:prop><C:address-data/></D:prop>${adressen.map((a) => `<D:href>${a}</D:href>`).join("")}</C:addressbook-multiget>`;
+        for (const adresse of [`/f/erste${card(kunde.id)}`, `https://haben.example.de/f/erste${card(kunde.id)}`])
+          expect((await unter("REPORT", "/api/carddav/kontakte/", holen([adresse]))).text).toContain("FN:Beispiel KG");
+        const fremd = await unter("REPORT", "/api/carddav/kontakte/", holen([`/f/zweite${card(kunde.id)}`]));
+        expect(fremd.text).not.toContain("FN:");
+        // Der Stand hängt nicht am Anfang: Wer noch die Adresse von vor der zweiten Firma nutzt, gleicht nicht alles neu ab
+        const token2 = (text: string) => /<D:sync-token>([^<]+)/.exec(text)![1];
+        expect(token2(alt.text)).toBe(token2((await inFirma(erste, () => dav(t, "REPORT", "/api/carddav/kontakte/", sync("")), "")).text));
+      } finally {
+        setzeFirmen(null);
+      }
+    });
+
     it("bedient Thunderbird-Abruf auf /api/carddav/kontakte/ mit Präfixen card und d", async () => {
       const t = await token();
       const { kunde } = await beispielDaten();

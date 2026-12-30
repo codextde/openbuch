@@ -209,6 +209,19 @@ describe.skipIf(!testDatabaseUrl)("Personalakte (Postgres)", () => {
     await expect(akte.akteZip(lena, { filter: { art: "zeugnis" } }, heute)).rejects.toThrow("keine Dokumente");
   });
 
+  it("nennt mit mehreren Firmen in jeder Adresse die eigene, sonst öffnete sie die Akte der ersten", async () => {
+    const { inFirma, setzeFirmen } = await import("../../firmen/kontext.ts");
+    const id = await vertrag();
+    const erste = { nr: 1, kennung: "erste", name: "Erste", farbe: null };
+    setzeFirmen([erste, { ...erste, nr: 2, kennung: "zweite" }]);
+    try {
+      const { dokumente } = await inFirma(erste, () => akte.akteUebersicht({}, heute));
+      expect(dokumente.map((d) => d.adresse)).toEqual([`/f/erste/api/personalakte/${id}`]);
+    } finally {
+      setzeFirmen(null);
+    }
+  });
+
   it("löscht niemanden, zu dem es Unterlagen gibt", async () => {
     await vertrag();
     expect((await lohn.mitarbeiterSeite(joerg))!.loeschbar).toBe(false);

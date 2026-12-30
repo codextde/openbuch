@@ -1,4 +1,4 @@
-import { amountError, formatDecimal, formatEuro, isKapitalgesellschaft, ownerLabels, parseEuro } from "@haben/core";
+import { amountError, barausgabeHinweis, barSumme, formatDecimal, formatEuro, isKapitalgesellschaft, ownerLabels, parseEuro } from "@haben/core";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
@@ -100,6 +100,9 @@ function ErfassenDialog({ data, erfassen, onClose }: { data: Detail; erfassen: N
   const [partnerNumber, setPartnerNumber] = useState<number>();
   const amount = parseEuro(betrag);
   const rest = amount === null ? 0 : erfassen.offen - amount;
+  const { spaeter = [], anlage = false } = data.zahlungsweg ?? {};
+  const bar = spaeter.filter((z) => z.weg === "kasse").map((z) => ({ datum: z.date, betrag: z.amount }));
+  const grenze = weg === "kasse" ? barausgabeHinweis({ summe: barSumme(bar, date, amount ?? 0), datum: date, anlage }) : null;
   const partner = weg === "privat" ? erfassen.gbrPartners : null;
   const { form, error, check } = useSubmitCheck({
     date: date ? null : "Gib den Tag der Zahlung an.",
@@ -157,6 +160,11 @@ function ErfassenDialog({ data, erfassen, onClose }: { data: Detail; erfassen: N
             {(control) => <input {...control} inputMode="decimal" className="amount" value={betrag} onChange={(e) => setBetrag(e.target.value)} />}
           </Field>
         </div>
+        {grenze && (
+          <p className="small" role="status" style={{ margin: 0, color: "var(--danger-ink)" }}>
+            {grenze}
+          </p>
+        )}
         {rest > 0 && amount !== null && amount > 0 && (
           <label className="checkbox">
             <input type="checkbox" checked={skonto} onChange={(e) => setSkonto(e.target.checked)} />

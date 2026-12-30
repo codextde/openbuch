@@ -32,6 +32,7 @@ function ausEuer(payments: EuerPayment[]): EuerAusJournal {
     zeilen,
     bewirtungNichtAbziehbar: result.bewirtungNichtAbziehbar,
     geschenkeNichtAbziehbar: result.geschenkeNichtAbziehbar,
+    barzahlungNichtAbziehbar: result.barzahlungNichtAbziehbar,
     gewerbesteuerNichtAbziehbar: result.gewerbesteuerNichtAbziehbar,
   };
 }

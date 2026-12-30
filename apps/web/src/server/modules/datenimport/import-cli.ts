@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { closeDatabase } from "../../db/index.ts";
 import { userMessage } from "../../errors.ts";
+import { firmaDesBefehls } from "../../firmen/verzeichnis.ts";
 import { externalImportSchema, runExternalImport, validateExternalImport } from "./index.ts";
 
 /** Lokaler Betreiberimport; dieselbe Transaktion und dieselben Sperren wie die Geschäftslogik. */
@@ -18,6 +19,8 @@ const { values } = parseArgs({
 try {
   if (!values.paket || !values.originale || !values.akteur?.trim())
     throw new Error("Aufruf: bun src/server/modules/datenimport/import-cli.ts --paket bestand.json --originale /pfad --akteur migration:quelle [--anwenden]");
+  // Die Vorschau liest keine Firma und braucht keine Datenbank
+  if (values.anwenden) await firmaDesBefehls(process.env.HABEN_FIRMA);
   const input = externalImportSchema.parse(JSON.parse(await readFile(values.paket, "utf8")));
   const directory = resolve(values.originale);
   const file = (hash: string) => readFile(resolve(directory, `${hash}.pdf`));
