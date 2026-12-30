@@ -127,7 +127,7 @@ function Formular({
           {(control) => <Select {...control} value={w.fahrerId} options={personen} onChange={(fahrerId) => set({ fahrerId })} />}
         </Field>
         <p className="small muted" style={{ margin: 0 }}>
-          Der Rest steht im Fahrzeugschein, der Buchstabe oder die Zahl in Klammern nennt das Feld. Was du nicht weißt, bleibt leer.
+          Was in Klammern steht, ist das Feld im Fahrzeugschein. Was du nicht weißt, bleibt leer.
         </p>
         <div className="form-row cols-2">
           <Field label="Fahrzeug-Identifizierungsnummer (E)" error={error("fin")}>

@@ -231,7 +231,7 @@ test("Firmenwagen: Fahrer und Fahrzeugschein eintragen und die Datei für die Lo
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog.getByText("Trag die Nummer ein: bis zu 17 Buchstaben und Ziffern ohne Leerzeichen.")).toBeVisible();
   expect(await axeVerstoesse(page, undefined, "dialog[open]")).toEqual([]);
-  await pickOption(dialog.getByRole("combobox", { name: "Fahrer", exact: true }), /Jonas Aushilfe/);
+  await pickOption(dialog.getByRole("combobox", { name: "Fahrer", exact: true }), "Jonas Aushilfe");
   await dialog.getByLabel("Fahrzeug-Identifizierungsnummer (E)").fill("wxx00000000000001");
   await dialog.getByLabel("Bruttolistenpreis (€)").fill("42.500");
   await dialog.getByRole("button", { name: "Speichern" }).click();
