@@ -33,10 +33,10 @@ Sitzungen und API-Tokens aus der Oberfläche gelten hier nicht, der Scraper beko
 `task` ist einer von:
 
 ```
-recurring_invoices  archive_delivery  recurring_receipts  bank_duplicate_check  bank_sync  fints_sync  vivid_sync
+recurring_invoices  archive_delivery  recurring_receipts  bank_duplicate_check  bank_sync  fints_sync  vivid_sync  qonto_sync
 bank_auto_allocation  store_reports  etsy_sync  psp_sync  online_payments  notifications  money_notifications  notification_cleanup
 amazon_reports  upload_cleanup  webhook_cleanup  elster_mailbox  exchange_rates  base_rate  receipt_inbox  bounce_check
-tax_releases  vat_id_check  deadline_mails  scheduled_mails  liquidity_snapshot  document_texts  file_check  audit_checksum_mail
+tax_releases  vat_id_check  deadline_mails  scheduled_mails  liquidity_snapshot  document_texts  file_check  audit_checksum_mail  asset_depreciation
 exchange_mails  login_addresses  security_mails  api_key_cleanup
 ```
 

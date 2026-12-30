@@ -4,6 +4,7 @@ import { insertAllocation } from "./settlement-store.ts";
 import { addNote, noteSchema } from "./allocation-notes.ts";
 import { reassignmentSource } from "./allocation-reassignment.ts";
 import { BankError } from "./bank-error.ts";
+import { fruehereIbans } from "./konto-ibans.ts";
 import {
   type AccountPurpose,
   amazonAusgleichMarktplatz,
@@ -339,7 +340,13 @@ export async function allocateTransferIn(tx: Tx, input: z.infer<typeof transferS
     // bei einem Zahlungsdienstleister liegt (#2864).
     const privateSide = [first, second].find((r) => !aufKontoAngeboten("geldtransit", r.purpose));
     if (privateSide && (privateSide === first ? second : first).purpose !== "zahlungsdienstleister") throw new BankError(PRIVAT_NICHT_BUCHBAR);
-    gegenseitePruefen(first, second, rows.length, input.freeChoice ?? false);
+    // Nach einem Bankwechsel nennt der andere Umsatz noch die alte IBAN
+    const frueher = await fruehereIbans(tx);
+    const mitHeutigerIban = (r: typeof first): typeof first => {
+      const kontoId = frueher.find((f) => f.iban === r.counterpartyIban)?.kontoId;
+      return kontoId ? { ...r, counterpartyIban: rows.find((x) => x.bankAccountId === kontoId)?.accountIban ?? r.counterpartyIban } : r;
+    };
+    gegenseitePruefen(mitHeutigerIban(first), mitHeutigerIban(second), rows.length, input.freeChoice ?? false);
     const partner = await gbrPartnerForPosting(tx, company.rechtsform === "gbr" && !!privateSide, input.partnerNumber);
     for (const bank of rows) {
       const source = await reassignmentSource(tx, bank.id, bank.amount);

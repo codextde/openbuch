@@ -14,10 +14,12 @@ import { afaPlanFehlerText } from "../../../lib/offene-afa.ts";
 import { listInvoices } from "../rechnungen/index.ts";
 import { bankverbindungNachIban, loadBankverbindung, loadCompany, offeneFragenErledigt, type Company, type CompanyInput } from "../stammdaten/index.ts";
 import { wartendeVorsteuer } from "../umsatzsteuer/index.ts";
+import { offeneVorgaenge } from "../vollstaendigkeit/index.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { inVorlageSql } from "../../db/vorlagegrundlage.ts";
+import { uebertrageEigeneKonten } from "./eigene-konten-uebertragen.ts";
 import { regelbesteuerungAbProblem } from "./regelbesteuerung-ab.ts";
 
 /** Warum sich Kontenrahmen, Versteuerung, Kleinunternehmer oder Rechtsform gerade nicht ändern lassen; null = frei */
@@ -37,7 +39,7 @@ async function openInvoiceCount(today: string, q: Db | Tx): Promise<number> {
   return (await listInvoices(today, undefined, q)).filter((i) => i.status === "final" && i.open !== 0).length;
 }
 
-/** Was im Vorjahr noch zu buchen ist: AfA bzw. Privatnutzung der Anlagen und Fahrzeuge und Belege mit Datum im Vorjahr */
+/** Was im Vorjahr noch zu buchen ist: AfA bzw. Privatnutzung der Anlagen und Fahrzeuge, Belege und Bankumsätze mit Datum im Vorjahr */
 async function previousYearOpen(year: number, q: Db | Tx): Promise<string[]> {
   const { anlagen, fahrzeuge, afaPlanFehler } = await offeneAfa(year - 1, q);
   // In einem abgeschlossenen Jahr lässt sich keine AfA mehr buchen; sie sperrte die Einstellungen auf Dauer
@@ -57,10 +59,14 @@ async function previousYearOpen(year: number, q: Db | Tx): Promise<string[]> {
       ),
     );
   const unbooked = documents?.n ?? 0;
+  // Ein offener Bankumsatz bucht unter seinem Tag; nach dem Wechsel passte er nicht mehr zum Kontenrahmen seines Jahres (OpenBuch)
+  const bank = await offeneVorgaenge(kalenderjahrZeitraum(year - 1).von, kalenderjahrZeitraum(year).von, q);
+  const umsaetze = gesperrt ? 0 : bank.eingaenge + bank.ausgaben;
   return [
     pendingAssets > 0 && `AfA für ${pendingAssets === 1 ? "eine Anlage" : `${pendingAssets} Anlagen`}`,
     fahrzeuge > 0 && `Privatnutzung für ${fahrzeuge === 1 ? "ein Fahrzeug" : `${fahrzeuge} Fahrzeuge`}`,
     unbooked > 0 && `${unbooked === 1 ? "ein Beleg" : `${unbooked} Belege`}`,
+    umsaetze > 0 && (umsaetze === 1 ? "ein offener Bankumsatz" : `${umsaetze} offene Bankumsätze`),
     !gesperrt && afaPlanFehler && afaPlanFehlerText(afaPlanFehler),
   ].filter((text): text is string => Boolean(text));
 }
@@ -195,7 +201,11 @@ function keptDunningState(current: Company, input: CompanyInput): Company["dunni
 }
 
 export async function saveCompany(actor: string, input: CompanyInput, today: string): Promise<void> {
-  await withActor(actor, (tx) => saveCompanyIn(tx, input, today));
+  await withActor(actor, async (tx) => {
+    const { kontenrahmen } = await loadCompany(tx);
+    await saveCompanyIn(tx, input, today);
+    if (input.kontenrahmen !== kontenrahmen) await uebertrageEigeneKonten(tx, actor, kontenrahmen);
+  });
 }
 
 /**

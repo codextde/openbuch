@@ -7,6 +7,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { bankOpenAmountSql } from "../../db/bank-open.ts";
 import { belegUmsatz } from "../../db/openbuch/bankabgleich.ts";
+import { offeneGebuehren } from "../bank/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { deleteDocument } from "./ablegen.ts";
 import type { UploadOptions } from "./beleg-anlegen.ts";
@@ -79,20 +80,23 @@ async function felderAusUmsatz(umsatz: Umsatz): Promise<DocumentInput> {
   const lieferant = await lieferantZu(umsatz);
   const supplierName = (lieferant?.name ?? umsatz.counterpartyName).slice(0, 200);
   const supplierUstId = lieferant?.ustId ?? "";
-  const betrag = -umsatz.open;
+  // Zu einer Gebühr gehört die Rechnung über den ganzen Monat
+  const gebuehren = await offeneGebuehren(umsatz.id);
+  const betrag = gebuehren ? -gebuehren.summe : -umsatz.open;
   const gelernt = await supplierCategory({ supplierName, supplierUstId, supplierContactId: lieferant?.id ?? null });
   return {
     supplierName,
     supplierUstId,
     supplierContactId: lieferant?.id ?? null,
     invoiceNumber: "",
-    documentDate: umsatz.bookingDate,
+    documentDate: gebuehren?.letzterTag ?? umsatz.bookingDate,
     dueDate: null,
     payment: "bank",
     note: "",
+    reverseCharge: gebuehren?.steuer ?? null,
     statedGross: betrag,
     amounts: [],
-    positions: [{ category: gelernt?.category ?? null, taxRate: 0, net: betrag, description: "" }],
+    positions: [{ category: gelernt?.category ?? (gebuehren ? "geldverkehr" : null), taxRate: gebuehren?.steuer ? 1900 : 0, net: betrag, description: "" }],
   };
 }
 

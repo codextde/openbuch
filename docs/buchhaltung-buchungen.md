@@ -7,7 +7,9 @@ description: >-
 
 # Die Seite „Buchungen“
 
-Unter **Buchungen** steht das Journal je Monat, neueste zuerst.
+Unter **Buchungen** steht das Journal eines Monats, Quartals, Jahres oder freier Tage (höchstens drei Kalenderjahre), neueste zuerst. Über einen Monat hinaus zeigt die Tabelle die ersten 500 Treffer; Filter, Summe und Dateien zählen alle.
+
+**Nach Leistungsdatum** zeigt stattdessen die Rechnungen und Belege, deren Leistung im Zeitraum liegt, gleich wann sie gebucht sind.
 
 ## Eine Zeile lesen
 
@@ -22,7 +24,11 @@ Steuer, für die kein Geld fließt, zählt nicht zum Betrag; sie steht in den au
 
 Die Summe unter der Liste zählt die gezeigten Beträge, sie ist deshalb nicht die Summe aller Soll-Zeilen.
 
-Aufgeklappt zeigt jede Buchung alle Zeilen mit Soll, Haben und Steuerschlüssel. Filtern lässt sich nach Text, Herkunft und dem Anfang der Kontonummer. Ein Klick auf eine Kontonummer öffnet das [Kontenblatt](buchhaltung-konten.md#kontenblatt) des Monats.
+Aufgeklappt zeigt jede Buchung alle Zeilen mit Soll, Haben und Steuerschlüssel. Filtern lässt sich nach Text, Herkunft, Steuer, dem Anfang der Kontonummer und dem Betrag: „119“ findet die Buchung brutto wie netto, dazu gehen „50–100“, „ab 1000“ und „bis 20“. Ein Klick auf eine Kontonummer öffnet das [Kontenblatt](buchhaltung-konten.md#kontenblatt) des Monats.
+
+## Als CSV und PDF herunterladen
+
+Beide Dateien enthalten genau die gefilterten Buchungen, älteste zuerst. Die CSV hat eine Zeile je Buchungszeile mit Konto, Steuerschlüssel, Kostenstellen und Buchungs-ID, das PDF ist zum Drucken.
 
 ## Herkunft
 

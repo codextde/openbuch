@@ -22,10 +22,10 @@ import {
   type Zeitraum,
 } from "@haben/core";
 import { and, asc, between, eq, isNotNull, isNull, not, notInArray, or, sql } from "drizzle-orm";
-import { imBestand } from "../buchhaltung/index.ts";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { darlehenZahlungen } from "../bank/index.ts";
+import { imBestand } from "../buchhaltung/index.ts";
 import { invoiceTotalsById } from "../rechnungen/index.ts";
 import { kleinunternehmerHistory, type Company } from "../stammdaten/index.ts";
 import { aufwandDerBelege, aufwandDerVorlage, kategorieKostenart, planKostenart, type Teilbetrag } from "./beleg-aufwand.ts";

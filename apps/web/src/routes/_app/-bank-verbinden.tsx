@@ -20,7 +20,7 @@ import { NewTabLink } from "../../components/NewTabLink.tsx";
  * dieser Installation nicht geht, steht ausgegraut mit Grund.
  */
 
-export type BankWeg = "enablebanking" | "fints" | "datei" | "vivid";
+export type BankWeg = "enablebanking" | "fints" | "datei" | "vivid" | "qonto";
 export type VerbindenDialog = "bank" | "anbieter" | null;
 
 /** Eine Wahl im Dialog: Name, wann sie passt, und, wenn sie gerade nicht geht, warum (mit Link, wo es sich beheben lässt) */
@@ -65,6 +65,12 @@ export function bankWege(data: Pick<Data, "sync" | "fints">, fintsZustand: Pick<
       wert: "vivid",
       label: "Vivid Business",
       hint: "Haben holt die Umsätze deiner Vivid-Business-Konten direkt über die API. Du brauchst einen API-Schlüssel mit Leserechten.",
+      gesperrt: null,
+    },
+    {
+      wert: "qonto",
+      label: "Qonto",
+      hint: "OpenBuch holt die Belege, die du bei Qonto an Zahlungen hängst, und auf Wunsch die Umsätze. Du brauchst einen API-Schlüssel.",
       gesperrt: null,
     },
   ];

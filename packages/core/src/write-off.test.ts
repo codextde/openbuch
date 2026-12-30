@@ -53,7 +53,7 @@ describe("invoiceWriteOffPosting", () => {
     const ku = computeInvoiceTotals([{ quantity: 1000, unitPrice: 10_000, taxRate: 0 }]);
     expect(invoiceWriteOffPosting("skonto", ku, 200, "SKR03", "ist", "kleinunternehmer")).toEqual([
       { account: "1400", debit: 0, credit: 200, taxCode: null },
-      { account: "8730", debit: 200, credit: 0, taxCode: "KU" },
+      { account: "8707", debit: 200, credit: 0, taxCode: "KU" },
     ]);
   });
 });
