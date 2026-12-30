@@ -79,9 +79,12 @@ export function ArchivZeile({ art, anzahl, archiv = false, action }: { art: Arch
   return (
     <p className="small muted" style={{ margin: 0 }}>
       {archiv ? (
-        <Link to={pfad} search={{}}>
-          Zurück zur Liste
-        </Link>
+        <>
+          Hier stehen nur archivierte {ARCHIVARTEN[art].mehrzahl}.{" "}
+          <Link to={pfad} search={{}}>
+            Zurück zur Liste
+          </Link>
+        </>
       ) : (
         <>
           {anzahl > 0 && (
