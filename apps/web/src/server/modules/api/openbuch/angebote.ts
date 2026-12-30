@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { deliverSoon } from "../../ablage/index.ts";
-import { finalizeQuote, getQuote, quoteIssues, setQuoteDecision, withDraftVersion } from "../../rechnungen/index.ts";
+import { finalizeQuote, getQuote, KI_ASSISTENT_QUELLE, quoteIssues, setQuoteDecision, withDraftVersion } from "../../rechnungen/index.ts";
 import { fail, notFound, validate, type ApiRequest, type ApiResult } from "../http.ts";
 import { QUOTE_NOT_FOUND, respondWith } from "../quotes.ts";
 import type { ApiRoute } from "../routes.ts";
@@ -33,6 +33,8 @@ async function finalize(request: ApiRequest): Promise<ApiResult> {
   if (!found || !version) return notFound(QUOTE_NOT_FOUND);
   // Wiederholt nach einer abgerissenen Antwort: Das Angebot kommt unverändert zurück, eine zweite Nummer gibt es nicht
   if (found.quote.status === "final") return respondWith(id, request);
+  if (found.quote.externalSource === KI_ASSISTENT_QUELLE)
+    return fail("unprocessable", "Entwürfe eines KI-Assistenten schreibt nur ein Mensch in OpenBuch fest.");
   const issues = await quoteIssues(id);
   if (issues.length > 0) {
     return fail("unprocessable", `Noch nicht bereit: ${issues.join(", ")}.`, { issues: issues.map((message) => ({ path: "", message })) });

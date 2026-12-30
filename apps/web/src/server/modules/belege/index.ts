@@ -30,7 +30,7 @@ export {
 } from "./bewirtung.ts";
 export { hospitalityVoucherFile } from "./bewirtungsbeleg.ts";
 export { documentInputSchema } from "./beleg-schema.ts";
-export { belegliste, belegtreffer, countDocuments, listDocuments } from "./belegliste.ts";
+export { belegBedingung, belegliste, belegtreffer, countDocuments, listDocuments } from "./belegliste.ts";
 export { mitZahlungsstand } from "./zahlungsstand-liste.ts";
 export { buchungsvorschau, type Buchungsvorschau } from "./buchungsvorschau.ts";
 export { pageBookingIssues, bookingIssueList, bookingIssues, type BookingIssue } from "./buchungsreife.ts";

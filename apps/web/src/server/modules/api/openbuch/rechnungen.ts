@@ -15,6 +15,7 @@ import {
   getInvoice,
   type Invoice,
 } from "../../rechnungen/index.ts";
+import { hasScope } from "../../mcp/index.ts";
 import { fail, fileResult, notFound, validate, type ApiRequest, type ApiResult, type Issue } from "../http.ts";
 import { INVOICE_NOT_FOUND, respondCreated } from "../invoices.ts";
 import type { ApiRoute } from "../routes.ts";
@@ -99,19 +100,22 @@ async function respondStorno(id: string, request: ApiRequest, status: 200 | 201)
   return result instanceof Response ? result : { ...result, status: result.status === 201 ? status : result.status };
 }
 
-/** Schreibt den Korrekturentwurf fest; was dagegen spricht, kommt zurück, und der Entwurf verschwindet wieder */
+/** Schreibt den Korrekturentwurf fest; geht das nicht, egal warum, verschwindet der Entwurf wieder */
 async function korrekturFestschreiben(actor: string, draft: Invoice): Promise<ApiResult | null> {
-  const issues = await finalizeIssues(draft.id);
-  if (issues.length > 0) {
+  try {
+    const issues = await finalizeIssues(draft.id);
+    if (issues.length === 0) {
+      await finalizeInvoice(actor, draft.id, kleinunternehmerStand);
+      return null;
+    }
     await deleteDraft(actor, draft.id);
     return fail("unprocessable", `Nichts festgeschrieben: ${issues.join(", ")}.`, { issues: ohneFeld(issues) });
-  }
-  try {
-    await finalizeInvoice(actor, draft.id, kleinunternehmerStand);
-    return null;
   } catch (error) {
+    // Schon gebucht, und erst danach ging etwas schief: Die Korrektur steht, also ist sie die Antwort
+    if ((await getInvoice(draft.id))?.invoice.status === "final") return null;
+    // Bleibt der Entwurf doch liegen, zählt der erste Fehler
+    await deleteDraft(actor, draft.id).catch((folge: unknown) => console.error("Korrekturentwurf nicht gelöscht", folge));
     if (!(error instanceof UserError)) throw error;
-    await deleteDraft(actor, draft.id);
     return fail("unprocessable", `Nichts festgeschrieben: ${error.message}`);
   }
 }
@@ -139,6 +143,8 @@ async function correct(request: ApiRequest): Promise<ApiResult> {
 async function fromDeliveryNotes(request: ApiRequest): Promise<ApiResult> {
   const input = validate(fromNotesSchema, request.body);
   if ("failure" in input) return input.failure;
+  // Der Entwurf zeigt Kunde, Positionen und Preise der Lieferscheine; anlegen darf ihn darum nur, wer sie lesen darf
+  if (!hasScope(request.scopes, "lieferscheine:lesen")) return fail("forbidden", "Dafür fehlt diesem Token auch das Recht „lieferscheine:lesen“.");
   const invoice = await deliveryNotesToInvoice(
     request.actor,
     input.data.deliveryNoteIds.map((id) => id.toLowerCase()),
@@ -181,10 +187,13 @@ export const RECHNUNG_ROUTES: ApiRoute[] = [
     summary: "Rechnungsentwurf aus Lieferscheinen",
     description:
       "Ein Entwurf über festgeschriebene Lieferscheine eines Kunden: Preise und Steuer aus der Auftragsbestätigung, bei freien Lieferscheinen aus den Artikeln. " +
-      "Was schon auf einer Rechnung steht, wird nicht noch einmal berechnet. Den Entwurf bearbeitest du in OpenBuch.",
+      "Was schon auf einer Rechnung steht, wird nicht noch einmal berechnet. Den Entwurf bearbeitest du in OpenBuch. Braucht zusätzlich lieferscheine:lesen.",
     requestBody: "InvoiceFromDeliveryNotes",
     responses: { 201: { schema: "Invoice", description: "Entwurf angelegt; Location führt zur Rechnung" } },
-    errors: { 422: "Verschiedene Kunden, ein Entwurf, storniert oder schon berechnet, oder zusammen zu viele Positionen" },
+    errors: {
+      403: "Dem Token fehlt rechnungen:entwuerfe oder lieferscheine:lesen",
+      422: "Verschiedene Kunden, ein Entwurf, storniert oder schon berechnet, oder zusammen zu viele Positionen",
+    },
     handler: fromDeliveryNotes,
   },
   {

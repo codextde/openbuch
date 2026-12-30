@@ -27,7 +27,7 @@ import { kundenSteuer } from "./kontakt-steuer.ts";
 import { vorgabenNachKundenwechsel, gewaehlt } from "./kontakt-vorgaben.ts";
 import { angabenAus, angebotsangabenOut, mitArtikelstand } from "./openbuch/belegangaben.ts";
 import { mitNeuenEinheiten } from "./openbuch/einheiten.ts";
-import { ordneBelege } from "./openbuch/listen.ts";
+import { abgleichProblem, idsVon, inReihenfolge, seitenAntwort, verzeichnisSeite } from "./openbuch/verzeichnis.ts";
 import { deliveryAddressOf } from "./schemas.ts";
 import { quoteDraftCreateSchema, quoteDraftPatchSchema, quoteQuerySchema, type quoteSchema, type quoteSummarySchema } from "./quotes-schemas.ts";
 
@@ -156,12 +156,18 @@ export async function respondWith(id: string, request: ApiRequest, status = 200,
 export async function listQuotesHandler(request: ApiRequest): Promise<ApiResult> {
   const query = validate(quoteQuerySchema, request.query);
   if ("failure" in query) return query.failure;
-  const { status, limit, offset } = query.data;
-  // Zod nimmt die UUID auch in Großbuchstaben an, Postgres liefert sie klein; Pfad-IDs schreibt der Router ebenso klein
-  const contactId = query.data.contactId?.toLowerCase();
-  const gefunden = (await listQuotes(request.today)).filter((row) => (!status || row.status === status) && (!contactId || row.contactId === contactId));
-  const rows = await ordneBelege("angebot", gefunden, query.data, (row) => ({ ...row, date: row.issueDate, dueDate: row.validUntil, name: row.customer }));
-  return ok({ data: rows.slice(offset, offset + limit).map((row) => summaryOut(row, request.baseUrl)), total: rows.length, limit, offset });
+  const { status, contactId, limit, offset, ...filter } = query.data;
+  const problem = abgleichProblem(filter, offset);
+  if (problem) return problem;
+  const seite = await verzeichnisSeite({ arten: ["angebot"], filter, limit, offset, heute: request.today, state: status, contactId });
+  const rows = inReihenfolge(seite, await listQuotes(request.today, idsVon(seite)));
+  return ok(
+    seitenAntwort(
+      seite,
+      rows.map((row) => summaryOut(row, request.baseUrl)),
+      query.data,
+    ),
+  );
 }
 
 export async function getQuoteHandler(request: ApiRequest): Promise<ApiResult> {

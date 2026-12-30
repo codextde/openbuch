@@ -8,7 +8,7 @@ import {
   bookingIssues,
   documentCancellation,
   documentFileProblem,
-  countDocuments,
+  belegBedingung,
   currentHospitality,
   getDocument,
   hospitalityVersions,
@@ -28,8 +28,7 @@ import { CostCenterCodeError } from "../kostenstellen/index.ts";
 import { loadCompany, type Company } from "../stammdaten/index.ts";
 import { fail, fileProblemFailure, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import { db } from "../../db/index.ts";
-import { faelligkeiten } from "./openbuch/aenderungen.ts";
-import { brauchtOrdnung, ordneBelege } from "./openbuch/listen.ts";
+import { abgleichProblem, idsVon, inReihenfolge, seitenAntwort, verzeichnisSeite } from "./openbuch/verzeichnis.ts";
 import { documentQuerySchema, documentUploadSchema, type documentSchema, type documentSummarySchema } from "./belege-schemas.ts";
 
 /*
@@ -203,21 +202,19 @@ export async function respondWith(id: string, request: ApiRequest, status = 200,
 export async function listDocumentsHandler(request: ApiRequest): Promise<ApiResult> {
   const query = validate(documentQuerySchema, request.query);
   if ("failure" in query) return query.failure;
-  const { limit, offset, number, dateFrom, dateTo, updatedSince, sort, ...filter } = query.data;
-  const ordnung = { number, dateFrom, dateTo, updatedSince, sort };
-  if (brauchtOrdnung(ordnung)) {
-    const [gefunden, faellig] = await Promise.all([listDocuments(filter), faelligkeiten()]);
-    const alle = await ordneBelege("beleg", gefunden, ordnung, (row) => ({
-      ...row,
-      dueDate: faellig.get(row.id)?.dueDate,
-      number: row.invoiceNumber,
-      date: row.documentDate,
-      name: row.supplierName,
-    }));
-    return ok({ data: alle.slice(offset, offset + limit).map((row) => summaryOut(row, request.baseUrl)), total: alle.length, limit, offset });
-  }
-  const [rows, total] = await Promise.all([listDocuments(filter, { limit, offset }), countDocuments(filter)]);
-  return ok({ data: rows.map((row) => summaryOut(row, request.baseUrl)), total, limit, offset });
+  const { limit, offset, number, dateFrom, dateTo, updatedSince, cursor, sort, ...auswahl } = query.data;
+  const filter = { number, dateFrom, dateTo, updatedSince, cursor, sort };
+  const problem = abgleichProblem(filter, offset);
+  if (problem) return problem;
+  const seite = await verzeichnisSeite({ arten: ["beleg"], filter, limit, offset, heute: request.today, wo: { beleg: belegBedingung(auswahl) } });
+  const rows = inReihenfolge(seite, await listDocuments({ ids: idsVon(seite) }));
+  return ok(
+    seitenAntwort(
+      seite,
+      rows.map((row) => summaryOut(row, request.baseUrl)),
+      query.data,
+    ),
+  );
 }
 
 export async function getDocumentHandler(request: ApiRequest): Promise<ApiResult> {

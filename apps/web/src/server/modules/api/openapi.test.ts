@@ -252,7 +252,10 @@ describe("OpenAPI-Beschreibung der REST-API", () => {
       expect(responses["200"]!.description, path).toMatch(/nicht stornierte Rechnung/);
       expect(responses["409"]?.description ?? "", path).not.toMatch(/storniert/);
     }
-    expect((doc.paths["/rechnungen"] as { post: { responses: object } }).post.responses).not.toHaveProperty("409");
+    // 409 gibt es beim Anlegen nur zum Kopf Idempotency-Key
+    expect((doc.paths["/rechnungen"] as { post: { responses: Record<string, { description: string }> } }).post.responses["409"]!.description).toMatch(
+      /^Zum Idempotency-Key/,
+    );
     expect(JSON.stringify(doc)).not.toMatch(/externalSequence|external_sequence/);
   });
 

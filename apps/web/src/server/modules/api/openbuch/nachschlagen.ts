@@ -9,9 +9,8 @@ import {
   kalenderjahr,
   LAENDER,
   landName,
+  ossGiltAm,
   PRICE_MODES,
-  TAX_RATE_TABLE,
-  taxRatesOn,
   UNITS,
 } from "@haben/core";
 import { eq } from "drizzle-orm";
@@ -23,6 +22,7 @@ import { TOKEN_SCOPES, type TokenScope } from "../../mcp/index.ts";
 import {
   createUnit,
   kleinunternehmerForYear,
+  ladeOssWechsel,
   firmenPreisart,
   listMarkenprofile,
   listZahlungsbedingungen,
@@ -33,7 +33,8 @@ import {
 } from "../../stammdaten/index.ts";
 import { fail, notFound, ok, validate, type ApiRequest, type ApiResult } from "../http.ts";
 import type { ApiRoute } from "../routes.ts";
-import { isoDate, requestSchemas, responseSchemas, timestamp } from "../schemas.ts";
+import { requestSchemas, responseSchemas, timestamp } from "../schemas.ts";
+import { rateQuery, taxRates } from "./steuersaetze.ts";
 
 /*
  * Kleine Listen zum Nachschlagen, damit ein Programm keine Länder, Kategorien und Sätze fest einbauen muss. Was öffentlich
@@ -58,6 +59,11 @@ const companySchema = z
     land: z.string(),
     ustId: z.string().describe("Leer = keine"),
     kleinunternehmer: z.boolean().describe("Umsätze im laufenden Jahr nach § 19 UStG steuerfrei"),
+    euConsumerTax: z
+      .enum(["inland", "zielland"])
+      .describe(
+        "Umsatzsteuer für Ware und Digitales an Privatkunden in anderen EU-Ländern, Stand heute: inland = deutsche, zielland = die des Kundenlands mit taxTreatment oss_ware oder oss_digital",
+      ),
     versteuerung: z.enum(["soll", "ist"]).describe("soll = nach vereinbarten, ist = nach vereinnahmten Entgelten (§§ 16, 20 UStG)"),
     kontenrahmen: z.enum(["SKR03", "SKR04"]),
     priceMode: z.enum(PRICE_MODES).describe("Preisart, mit der der Editor neue Belege öffnet; Entwürfe über die API nehmen ohne priceMode immer netto"),
@@ -94,16 +100,6 @@ const categorySchema = z.object({
 });
 z.object({ data: z.array(categorySchema) }).register(responseSchemas, { id: "CategoryList" });
 
-const rateSchema = z.object({
-  rate: inBasisPoints(z.number().int()).describe("Basispunkte: 1900 = 19 %"),
-  kind: z.enum(["standard", "reduced", "zero"]),
-  validFrom: isoDate.nullable(),
-  validTo: isoDate.nullable(),
-  law: z.string().describe("Rechtsgrundlage"),
-});
-z.object({ data: z.array(rateSchema) }).register(responseSchemas, { id: "TaxRateList" });
-const rateQuery = z.object({ date: isoDate.optional().describe("Nur die Sätze, die an diesem Tag der Leistung galten (§ 27 Abs. 1 UStG)") }).strict();
-
 const unitSchema = z
   .object({ label: z.string().describe("Wert für unit"), code: z.string().describe("Code nach UN/ECE Rec. 20/21"), custom: z.boolean(), archived: z.boolean() })
   .register(responseSchemas, { id: "Unit" });
@@ -139,11 +135,12 @@ z.object({ data: z.array(brandSchema) }).register(responseSchemas, { id: "Letter
 
 async function company(request: ApiRequest): Promise<ApiResult> {
   const jahr = kalenderjahr(request.today);
-  const [firma, einrichtung, kleinunternehmer, versteuerung] = await Promise.all([
+  const [firma, einrichtung, kleinunternehmer, versteuerung, oss] = await Promise.all([
     loadCompany(),
     loadEinrichtung(),
     kleinunternehmerForYear(jahr),
     versteuerungForYear(jahr),
+    ladeOssWechsel(db),
   ]);
   const ausgeblendet = einrichtung?.ausgeblendeteBereiche ?? [];
   return ok({
@@ -155,6 +152,7 @@ async function company(request: ApiRequest): Promise<ApiResult> {
     land: land.inland,
     ustId: firma.ustId,
     kleinunternehmer,
+    euConsumerTax: ossGiltAm(oss, request.today) ? "zielland" : "inland",
     versteuerung,
     kontenrahmen: firma.kontenrahmen,
     priceMode: await firmenPreisart(),
@@ -202,13 +200,6 @@ async function categories(): Promise<ApiResult> {
     recurring: false,
   }));
   return ok({ data: [...ausgaben, ...einnahmen] satisfies z.output<typeof categorySchema>[] });
-}
-
-async function taxRates(request: ApiRequest): Promise<ApiResult> {
-  const query = validate(rateQuery, request.query);
-  if ("failure" in query) return query.failure;
-  const rates = query.data.date ? taxRatesOn(query.data.date) : TAX_RATE_TABLE;
-  return ok({ data: rates.map(({ rate, kind, from, to, source }) => ({ rate, kind, validFrom: from, validTo: to, law: source })) });
 }
 
 async function units(): Promise<ApiResult> {
@@ -269,7 +260,10 @@ export const STAMMDATEN_ROUTES: ApiRoute[] = [
     description: `Alle Länder, die ein Kontakt haben kann, mit Zuordnung für die Umsatzsteuer. ${JEDES_HINWEIS}`,
   }),
   liste("/kategorien", "Kategorien für Belege und Einnahmen", "CategoryList", categories, { description: JEDES_HINWEIS }),
-  liste("/steuersaetze", "Umsatzsteuersätze mit Gültigkeit", "TaxRateList", taxRates, { query: rateQuery, description: JEDES_HINWEIS }),
+  liste("/steuersaetze", "Umsatzsteuersätze mit Gültigkeit", "TaxRateList", taxRates, {
+    query: rateQuery,
+    description: `Die deutschen, mit country die eines anderen EU-Landes für Rechnungen mit Steuer des Ziellands (One-Stop-Shop). ${JEDES_HINWEIS}`,
+  }),
   liste("/einheiten", "Einheiten für Positionen", "UnitList", units, {
     alternativeScopes: POSITIONEN_RECHTE,
     description: "Eingebaute und eigene Einheiten. Reicht auch ein Recht für Artikel, Angebote, Auftragsbestätigungen, Lieferscheine oder Rechnungen.",

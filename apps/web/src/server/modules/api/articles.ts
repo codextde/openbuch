@@ -1,12 +1,16 @@
 import { arbeitskostenFelder, inExactPrice, storedUnitPrice } from "@haben/core";
+import { and, eq, isNull, or } from "drizzle-orm";
 import { z } from "zod";
+import { likePattern, unaccentIlike } from "../../../lib/search.ts";
+import { schema } from "../../db/index.ts";
+import { articleExtras } from "../../db/openbuch/artikel.ts";
 import {
   articleInputSchema,
   articlePatchSchema,
+  articlesByIds,
   createArticle,
   deleteArticles,
   getArticle,
-  listArticles,
   patchArticle,
   setArticleArchived,
   type Article,
@@ -14,7 +18,8 @@ import {
 import { fail, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import type { ApiRoute } from "./routes.ts";
 import { createUnits, mitNeuenEinheiten } from "./openbuch/einheiten.ts";
-import { ordne, stammdatenFilter } from "./openbuch/listen.ts";
+import { naechsteSeite, stammdatenFilter } from "./openbuch/listen.ts";
+import { abgleichProblem, idsVon, inReihenfolge, seitenAntwort, verzeichnisSeite } from "./openbuch/verzeichnis.ts";
 import { page, pageQuery, requestSchemas, responseSchemas, timestamp, UNIT_PRICE_EXACT } from "./schemas.ts";
 
 // Ohne Pflicht-Zeilenumbrüche nach UAX #14 (BK, CR, LF, NL), an denen Typst im PDF umbricht
@@ -71,7 +76,7 @@ const articleSchema = articleInputSchema
     updatedAt: timestamp,
   })
   .register(responseSchemas, { id: "Article" });
-page(articleSchema).register(responseSchemas, { id: "ArticleList" });
+page(articleSchema).extend(naechsteSeite).register(responseSchemas, { id: "ArticleList" });
 
 const articleQuerySchema = z
   .object({
@@ -111,12 +116,19 @@ function articleOut(article: Article): z.output<typeof articleSchema> {
 async function listArticlesHandler(request: ApiRequest): Promise<ApiResult> {
   const query = validate(articleQuerySchema, request.query);
   if ("failure" in query) return query.failure;
-  const { q, archived, limit, offset } = query.data;
-  const gefunden = (await listArticles({ q, archived: archived === "true" })).filter(
-    (a) => (!query.data.kind || a.kind === query.data.kind) && (!query.data.gtin || a.gtin === query.data.gtin),
+  const { q, archived, kind, gtin, limit, offset, ...filter } = query.data;
+  const problem = abgleichProblem(filter, offset);
+  if (problem) return problem;
+  const { articles } = schema;
+  const muster = q ? likePattern(q) : undefined;
+  const wo = and(
+    archived === "true" ? undefined : isNull(articles.archivedAt),
+    muster ? or(unaccentIlike(articles.number, muster), unaccentIlike(articles.description, muster)) : undefined,
+    kind && eq(articleExtras.kind, kind),
+    gtin ? eq(articleExtras.gtin, gtin) : undefined,
   );
-  const articles = ordne(gefunden, query.data, (a) => ({ id: a.id, number: a.number, name: a.description, gross: a.unitPrice, updatedAt: a.updatedAt }));
-  return ok({ data: articles.slice(offset, offset + limit).map(articleOut), total: articles.length, limit, offset });
+  const seite = await verzeichnisSeite({ arten: ["artikel"], filter, limit, offset, heute: request.today, wo: { artikel: wo } });
+  return ok(seitenAntwort(seite, inReihenfolge(seite, await articlesByIds(idsVon(seite))).map(articleOut), query.data));
 }
 
 async function getArticleHandler(request: ApiRequest): Promise<ApiResult> {

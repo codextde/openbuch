@@ -49,7 +49,7 @@ const submissionSchema = z
 
 page(submissionSchema).register(responseSchemas, { id: "ElsterSubmissionList" });
 
-const querySchema = z.object({ form: z.enum(FORMULAR_IDS).optional(), ...pageQuery });
+const querySchema = z.strictObject({ form: z.enum(FORMULAR_IDS).optional(), ...pageQuery });
 
 type Zeile = { id: string; form: Formular; jahr: number | null; monat: number | null; berichtigt: boolean; ticket: string | null; gesendet: string };
 

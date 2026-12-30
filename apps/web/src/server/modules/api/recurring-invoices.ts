@@ -19,15 +19,21 @@ import { getContact, loadCompany } from "../stammdaten/index.ts";
 import { mitCustomFields } from "./custom-fields-schema.ts";
 import { fail, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import { kundenSteuer } from "./kontakt-steuer.ts";
-import { angabenAus, vorlagenangabenAusgabe, vorlagenangabenEingabe, vorlagenangabenOut } from "./openbuch/belegangaben.ts";
+import { angabenAus, OSS_HINWEIS, vorlagenangabenAusgabe, vorlagenangabenEingabe, vorlagenangabenOut } from "./openbuch/belegangaben.ts";
 import type { ApiRoute } from "./routes.ts";
 import { referenzAusgabe, referenzEingabe } from "./referenzen-schemas.ts";
 import { invoiceSchema, isoDate, lineInputSchema, lineSchema, optional, page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
 import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 
+/** Vorlagen speichern keinen Rabatt je Position; angenommen und weggelassen, stünde auf jeder Rechnung zu viel */
+const keinRabatt = z
+  .null("Vorlagen kennen keinen Rabatt je Position. Rechne ihn in den Einzelpreis ein.")
+  .optional()
+  .describe("Vorlagen kennen keinen Rabatt je Position; rechne ihn in den Einzelpreis ein. Nur null");
+
 /** Positionen wie in der Oberfläche, dazu die Werte zu Pflichtfeldern wie an der Rechnung (#1142) */
 const recurringLines = z
-  .array(recurringPatchSchema.shape.lines.unwrap().element.extend({ customFields: lineInputSchema.shape.customFields }))
+  .array(recurringPatchSchema.shape.lines.unwrap().element.extend({ customFields: lineInputSchema.shape.customFields, discount: keinRabatt }))
   .min(1, "Mindestens eine Position")
   .max(BELEG_POSITIONEN_MAX)
   .superRefine(arbeitsanteilIssues)
@@ -59,7 +65,7 @@ const recurringCreateSchema = recurringInputSchema
     taxTreatment: recurringInputSchema.shape.taxTreatment
       .optional()
       .describe(
-        "Umsatzsteuer der Vorlage; ohne Angabe die des Kunden (taxTreatment am Kontakt, dann mit festem Satz für alle Positionen), sonst aus den Firmendaten",
+        `Umsatzsteuer der Vorlage; ohne Angabe die des Kunden (taxTreatment am Kontakt, dann mit festem Satz für alle Positionen), sonst aus den Firmendaten. ${OSS_HINWEIS}`,
       ),
     exemptionReason: recurringInputSchema.shape.exemptionReason.default(""),
     endDate: recurringInputSchema.shape.endDate.default(null),

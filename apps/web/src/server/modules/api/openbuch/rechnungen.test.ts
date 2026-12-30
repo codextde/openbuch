@@ -163,6 +163,77 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Verkaufsbelege (Postgres)", () => {
     expect((await t.sql`select count(*)::int as n from invoices where kind = 'korrektur'`)[0]!.n).toBe(1);
   });
 
+  it("nimmt eine Position nicht zweimal zurück und mindert die Umsatzsteuer keines Satzes unter 0, auch nicht aus der App", async () => {
+    const rechnungen = await import("../../rechnungen/index.ts");
+    const { kleinunternehmerStand } = await import("../../auswertungen/index.ts");
+    const token = await t.token(["rechnungen:entwuerfe", "rechnungen:festschreiben", "rechnungen:stornieren"], "*", { finalizeUnpaid: true });
+    const lines = [zeile(), zeile({ description: "Kochbuch", quantity: 1_000, unitPrice: 2_000, taxRate: 700 })];
+    const { id } = await festgeschrieben(token, { lines });
+    const pfad = `/rechnungen/${id}/korrektur`;
+    expect((await t.call(token, "POST", pfad, { positions: [2], festschreiben: true })).status).toBe(201);
+    const zweimal = await t.call(token, "POST", pfad, { positions: [2], festschreiben: true });
+    expect([zweimal.status, zweimal.json.error.message]).toEqual([422, expect.stringContaining("7 %")]);
+    const korrekturen = () => t.sql`select status from invoices where kind = 'korrektur'`;
+    expect(await korrekturen()).toEqual([{ status: "final" }]);
+
+    // Beide Positionen mit demselben Satz: Den Satz deckt die andere, die Position selbst ist trotzdem schon weg
+    const gleich = await festgeschrieben(token);
+    expect((await t.call(token, "POST", `/rechnungen/${gleich.id}/korrektur`, { positions: [2], festschreiben: true })).status).toBe(201);
+    const nochmal = await t.call(token, "POST", `/rechnungen/${gleich.id}/korrektur`, { positions: [2], festschreiben: true });
+    expect([nochmal.status, nochmal.json.error.message]).toEqual([422, expect.stringContaining("Versand")]);
+    // In der App: der Entwurf entsteht, festschreiben lässt er sich nicht, auch nicht unter anderem Namen
+    const zeilen = await t.sql`select id from invoice_lines where invoice_id = ${id} and position = 2`;
+    const entwurfApp = await rechnungen.createCorrection(AKTEUR, id, "2026-11-20", { kind: "positionen", lineIds: [zeilen[0]!.id] });
+    await t.sql`update invoice_lines set description = 'Nachlass Bücher' where invoice_id = ${entwurfApp.id}`;
+    await expect(rechnungen.finalizeInvoice(AKTEUR, entwurfApp.id, kleinunternehmerStand)).rejects.toThrow("7 %");
+  }, 60_000);
+
+  it("lehnt einen Rabatt je Position an einer Vorlage ab, statt ihn wegzulassen", async () => {
+    const token = await t.token(["rechnungen:vorlagen-anlegen"]);
+    const vorlage = { name: "Wartung", contactId: kunde, nextDate: "2027-01-01", recurrence: "P1M" };
+    const mitRabatt = await t.call(token, "POST", "/rechnungen/wiederkehrend", { ...vorlage, lines: [zeile({ discount: { kind: "prozent", value: 1_000 } })] });
+    expect([mitRabatt.status, JSON.stringify(mitRabatt.json)]).toEqual([400, expect.stringContaining("Rabatt je Position")]);
+    const ohne = await t.call(token, "POST", "/rechnungen/wiederkehrend", { ...vorlage, lines: [zeile({ discount: null })] });
+    expect(ohne.status, JSON.stringify(ohne.json)).toBe(201);
+  });
+
+  it("liest Quellbelege nur mit dem Recht auf sie: Lieferscheine für eine Rechnung, ein Angebot für einen Lieferschein", async () => {
+    const alles = await t.token(
+      ["angebote:entwuerfe", "angebote:festschreiben", "auftragsbestaetigungen:anlegen", "lieferscheine:entwuerfe", "lieferscheine:festschreiben"],
+      "*",
+    );
+    const auftrag = (await t.call(alles, "POST", "/auftragsbestaetigungen", { contactId: kunde, lines: [zeile()], ...shop })).json;
+    const note = (await t.call(alles, "POST", "/lieferscheine", { orderConfirmationId: auftrag.id })).json;
+    await t.call(alles, "POST", `/lieferscheine/${note.id}/festschreiben`, {});
+    const angebot = (await t.call(alles, "POST", "/angebote", { contactId: kunde, lines: [zeile()] })).json;
+    await t.call(alles, "POST", `/angebote/${angebot.id}/festschreiben`, {});
+    await t.call(alles, "POST", `/angebote/${angebot.id}/antwort`, { decision: "angenommen" });
+    const nurRechnungen = await t.token(["rechnungen:entwuerfe"]);
+    const rechnung = await t.call(nurRechnungen, "POST", "/rechnungen/aus-lieferscheinen", { deliveryNoteIds: [note.id] });
+    expect([rechnung.status, rechnung.json.error.message]).toEqual([403, expect.stringContaining("lieferscheine:lesen")]);
+    const nurLieferscheine = await t.token(["lieferscheine:entwuerfe"]);
+    const lieferschein = await t.call(nurLieferscheine, "POST", `/angebote/${angebot.id}/lieferschein`, { externalSource: "wawi", externalId: "p-1" });
+    expect([lieferschein.status, lieferschein.json.error.message]).toEqual([403, expect.stringContaining("angebote:lesen")]);
+    expect(await t.sql`select 1 from invoices`).toHaveLength(0);
+  }, 60_000);
+
+  it("Angebot und Lieferschein eines KI-Assistenten schreibt auch ein Token für alle Belege nicht fest", async () => {
+    const { KI_ASSISTENT_QUELLE } = await import("../../rechnungen/index.ts");
+    const token = await t.token(["angebote:entwuerfe", "angebote:festschreiben", "lieferscheine:entwuerfe", "lieferscheine:festschreiben"], "*");
+    const angebot = (await t.call(token, "POST", "/angebote", { contactId: kunde, lines: [zeile()] })).json.id;
+    const note = (await t.call(token, "POST", "/lieferscheine", { contactId: kunde, lines: [{ description: "Becher", quantity: 1_000, unit: "Stk." }] })).json
+      .id;
+    for (const [pfad, tabelle, id] of [
+      ["angebote", "quotes", angebot],
+      ["lieferscheine", "delivery_note_drafts", note],
+    ]) {
+      await t.sql`update ${t.sql(tabelle)} set external_source = ${KI_ASSISTENT_QUELLE}, external_id = 'x:1' where id = ${id}`;
+      const antwort = await t.call(token, "POST", `/${pfad}/${id}/festschreiben`, {});
+      expect([pfad, antwort.status, antwort.json.error?.message]).toEqual([pfad, 422, expect.stringContaining("KI-Assistenten")]);
+    }
+    expect((await t.sql`select status from quotes`)[0]!.status).toBe("draft");
+  }, 60_000);
+
   it("Entwürfe eines KI-Assistenten schreibt auch ein Token für alle Belege nicht fest", async () => {
     const { createDraftForReference, KI_ASSISTENT_QUELLE, draftSchema } = await import("../../rechnungen/index.ts");
     const input = draftSchema.parse({

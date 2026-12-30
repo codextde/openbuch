@@ -2,13 +2,14 @@ import { inCents } from "@haben/core";
 import { z } from "zod";
 import { listDocuments, mitZahlungsstand } from "../../belege/index.ts";
 import { hasScope, type TokenScope } from "../../mcp/index.ts";
-import { listInvoices, listOrderConfirmations, listQuotes } from "../../rechnungen/index.ts";
+import { confirmationsByIds, invoicesByIds, listQuotes } from "../../rechnungen/index.ts";
 import { fail, ok, validate, type ApiRequest, type ApiResult } from "../http.ts";
 import type { ApiRoute } from "../routes.ts";
 import { CENTS, isoDate, page, pageQuery, responseSchemas, timestamp } from "../schemas.ts";
-import { faelligkeiten, letzteAenderungen, type BelegArt } from "./aenderungen.ts";
+import { letzteAenderungen, type BelegArt } from "./aenderungen.ts";
 import { lieferscheinZeilen } from "./lieferschein-zeilen.ts";
-import { ALLE, belegFilter, ordne } from "./listen.ts";
+import { belegFilter, naechsteSeite } from "./listen.ts";
+import { abgleichProblem, idsVon, inReihenfolge, seitenAntwort, verzeichnisSeite, wahr, type Eintrag } from "./verzeichnis.ts";
 
 /*
  * GET /dokumente: eine Liste über alle Belegarten mit denselben Feldern, für den Abgleich und für Übersichten. Ein Token
@@ -64,7 +65,7 @@ const dokumentSchema = z.object({
   apiUrl: z.url(),
   url: z.url().describe("Seite in OpenBuch"),
 });
-page(dokumentSchema).register(responseSchemas, { id: "DocumentIndex" });
+page(dokumentSchema).extend(naechsteSeite).register(responseSchemas, { id: "DocumentIndex" });
 type Dokument = Omit<z.output<typeof dokumentSchema>, "updatedAt" | "apiUrl" | "url">;
 
 const TYPEN_LISTE = new RegExp(`^(${TYPEN.join("|")})(,(${TYPEN.join("|")}))*$`);
@@ -85,8 +86,8 @@ const querySchema = z
 
 const VARIANTE = { abschlag: "abschlagsrechnung", schluss: "schlussrechnung" } as const;
 
-async function rechnungen(today: string): Promise<Dokument[]> {
-  return (await listInvoices(today)).map((row) => ({
+async function rechnungen(ids: string[], { today }: ApiRequest): Promise<Dokument[]> {
+  return (await invoicesByIds(today, ids)).map((row) => ({
     type: row.kind === "rechnung" ? (row.variant ? VARIANTE[row.variant] : "rechnung") : row.kind,
     id: row.id,
     number: row.number,
@@ -105,8 +106,8 @@ async function rechnungen(today: string): Promise<Dokument[]> {
   }));
 }
 
-async function angebote(today: string): Promise<Dokument[]> {
-  return (await listQuotes(today)).map((row) => ({
+async function angebote(ids: string[], { today }: ApiRequest): Promise<Dokument[]> {
+  return (await listQuotes(today, ids)).map((row) => ({
     type: "angebot",
     id: row.id,
     number: row.number,
@@ -125,8 +126,8 @@ async function angebote(today: string): Promise<Dokument[]> {
   }));
 }
 
-async function auftragsbestaetigungen(): Promise<Dokument[]> {
-  return (await listOrderConfirmations({ limit: ALLE, offset: 0 })).data.map((row) => ({
+async function auftragsbestaetigungen(ids: string[]): Promise<Dokument[]> {
+  return (await confirmationsByIds(ids)).map((row) => ({
     type: "auftragsbestaetigung",
     id: row.id,
     number: row.number,
@@ -145,8 +146,8 @@ async function auftragsbestaetigungen(): Promise<Dokument[]> {
   }));
 }
 
-async function lieferscheine(): Promise<Dokument[]> {
-  return (await lieferscheinZeilen()).map((row) => ({
+async function lieferscheine(ids: string[]): Promise<Dokument[]> {
+  return (await lieferscheinZeilen(ids)).map((row) => ({
     type: "lieferschein",
     id: row.id,
     number: row.number,
@@ -165,11 +166,11 @@ async function lieferscheine(): Promise<Dokument[]> {
   }));
 }
 
-async function belege(today: string): Promise<Dokument[]> {
-  const [rows, faellig] = await Promise.all([listDocuments().then(mitZahlungsstand), faelligkeiten()]);
-  return rows.map((row) => {
+async function belege(ids: string[], { today }: ApiRequest, eintraege: Eintrag[]): Promise<Dokument[]> {
+  const kopf = new Map(eintraege.map((eintrag) => [eintrag.id, eintrag]));
+  return (await listDocuments({ ids }).then(mitZahlungsstand)).map((row) => {
     const open = row.zahlung ? row.zahlung.brutto - row.zahlung.bezahlt : null;
-    const dueDate = faellig.get(row.id)?.dueDate ?? null;
+    const dueDate = kopf.get(row.id)?.dueDate ?? null;
     return {
       type: "beleg",
       id: row.id,
@@ -178,7 +179,7 @@ async function belege(today: string): Promise<Dokument[]> {
       listStatus: row.cancelledOn ? "storniert" : (row.zahlung?.stand ?? row.status),
       date: row.documentDate,
       dueDate,
-      contactId: faellig.get(row.id)?.contactId ?? null,
+      contactId: kopf.get(row.id)?.contactId ?? null,
       name: row.supplierName,
       gross: row.gross,
       open,
@@ -190,7 +191,7 @@ async function belege(today: string): Promise<Dokument[]> {
   });
 }
 
-const LESEN: Record<BelegArt, (today: string) => Promise<Dokument[]>> = {
+const LESEN: Record<BelegArt, (ids: string[], request: ApiRequest, eintraege: Eintrag[]) => Promise<Dokument[]>> = {
   rechnung: rechnungen,
   angebot: angebote,
   auftragsbestaetigung: auftragsbestaetigungen,
@@ -201,33 +202,33 @@ const LESEN: Record<BelegArt, (today: string) => Promise<Dokument[]>> = {
 async function list(request: ApiRequest): Promise<ApiResult> {
   const query = validate(querySchema, request.query);
   if ("failure" in query) return query.failure;
-  const { type, state, overdue, limit, offset } = query.data;
-  const contactId = query.data.contactId?.toLowerCase();
+  const { type, state, overdue, contactId, limit, offset, ...angaben } = query.data;
+  const problem = abgleichProblem(angaben, offset);
+  if (problem) return problem;
   const gewuenscht = type ? (type.split(",") as Typ[]) : null;
   const verboten = gewuenscht?.find((typ) => !hasScope(request.scopes, RECHT[ART[typ]]));
   if (verboten) return fail("forbidden", `Für „${verboten}“ fehlt diesem Token das Recht „${RECHT[ART[verboten]]}“.`);
   const arten = [...new Set((gewuenscht ?? TYPEN).map((typ) => ART[typ]))].filter((art) => hasScope(request.scopes, RECHT[art]));
-  const je = await Promise.all(
-    arten.map(async (art) => {
-      const [rows, geaendert] = await Promise.all([LESEN[art](request.today), letzteAenderungen(art)]);
-      return rows.map((row) => ({ ...row, updatedAt: geaendert.get(row.id) ?? new Date(0) }));
+  const filter = angaben.updatedSince ? angaben : { ...angaben, sort: angaben.sort ?? "-date" };
+  const seite = await verzeichnisSeite({ arten, filter, limit, offset, heute: request.today, typen: gewuenscht, state, contactId, overdue: wahr(overdue) });
+  const [geaendert, ...je] = await Promise.all([
+    letzteAenderungen(arten, idsVon(seite)),
+    ...arten.map(async (art) => {
+      const eintraege = seite.eintraege.filter((eintrag) => eintrag.art === art);
+      if (eintraege.length === 0) return [];
+      return LESEN[art](
+        eintraege.map(({ id }) => id),
+        request,
+        eintraege,
+      );
     }),
-  );
-  const passend = je
-    .flat()
-    .filter(
-      (row) =>
-        (!gewuenscht || gewuenscht.includes(row.type)) &&
-        (!state || row.state === state) &&
-        (!contactId || row.contactId === contactId) &&
-        (!overdue || row.overdue === (overdue === "true")),
-    );
-  const rows = ordne(passend, { ...query.data, sort: query.data.sort ?? "-date" }, (row) => row);
-  const data = rows.slice(offset, offset + limit).map((row) => {
+  ]);
+  const data = inReihenfolge(seite, je.flat()).map((row) => {
     const pfad = `${PFAD[ART[row.type]]}/${row.id}`;
-    return { ...row, updatedAt: row.updatedAt.toISOString(), apiUrl: `${request.baseUrl}/api/v1/${pfad}`, url: `${request.baseUrl}/${pfad}` };
+    const updatedAt = (geaendert.get(row.id) ?? new Date(0)).toISOString();
+    return { ...row, updatedAt, apiUrl: `${request.baseUrl}/api/v1/${pfad}`, url: `${request.baseUrl}/${pfad}` };
   }) satisfies z.output<typeof dokumentSchema>[];
-  return ok({ data, total: rows.length, limit, offset });
+  return ok(seitenAntwort(seite, data, query.data));
 }
 
 export const DOKUMENT_ROUTES: ApiRoute[] = [
@@ -240,7 +241,7 @@ export const DOKUMENT_ROUTES: ApiRoute[] = [
     summary: "Alle Dokumente auflisten",
     description:
       "Rechnungen, Stornos, Korrekturen, Angebote, Auftragsbestätigungen, Lieferscheine und Eingangsbelege in einer Liste, das neueste zuerst. " +
-      "Ohne type kommt, was das Token lesen darf; eine Art ohne Recht dazu ist 403. Zum Abgleichen mit updatedSince und sort=updatedAt abfragen und die Zeit ein paar Minuten überlappen lassen.",
+      "Ohne type kommt, was das Token lesen darf; eine Art ohne Recht dazu ist 403. Zum Abgleichen mit updatedSince abfragen, mit cursor weiterblättern, bis nextCursor null ist, und die Zeit ein paar Minuten überlappen lassen.",
     query: querySchema,
     responses: { 200: { schema: "DocumentIndex", description: "Eine Seite Dokumente" } },
     handler: list,

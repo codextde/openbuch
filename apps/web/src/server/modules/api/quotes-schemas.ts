@@ -2,9 +2,9 @@ import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import { inCents, inMillis, KUNDENART_KEYS, QUOTE_LINE_KINDS, QUOTE_VALID_DAYS, type QuoteListStatus } from "@haben/core";
 import { z } from "zod";
 import { arbeitsanteilIssues, externalReferenceSchema, quoteDraftSchema } from "../rechnungen/index.ts";
-import { angebotsangabenAusgabe, angebotsangabenEingabe, articleId } from "./openbuch/belegangaben.ts";
+import { angebotsangabenAusgabe, angebotsangabenEingabe, articleId, OSS_HINWEIS } from "./openbuch/belegangaben.ts";
 import { createUnits } from "./openbuch/einheiten.ts";
-import { belegFilter } from "./openbuch/listen.ts";
+import { belegFilter, naechsteSeite } from "./openbuch/listen.ts";
 import { discountInputSchema, discountOut } from "./rabatt-schema.ts";
 import { referenzAusgabe, referenzEingabe } from "./referenzen-schemas.ts";
 import {
@@ -77,7 +77,7 @@ const quoteDraftApiFields = {
     .describe(
       "Abweichende Lieferanschrift wie bei der Rechnung (name, adresszusatz, strasse, plz, ort, land); geht in Auftragsbestätigung, Lieferschein und Rechnung aus dem Angebot über. null = wie die Anschrift des Kunden",
     ),
-  taxTreatment: quoteFields.taxTreatment.removeDefault().describe("Umsatzsteuer des Angebots"),
+  taxTreatment: quoteFields.taxTreatment.removeDefault().describe(`Umsatzsteuer des Angebots. ${OSS_HINWEIS}`),
   exemptionReason: quoteFields.exemptionReason.removeDefault(),
   // Die Beschreibung hängt an der Vorgabe; removeDefault gibt das Schema darunter zurück
   taxDetails: quoteFields.taxDetails.removeDefault().describe(quoteFields.taxDetails.description!),
@@ -98,7 +98,7 @@ export const quoteDraftCreateSchema = z
     taxTreatment: quoteDraftApiFields.taxTreatment
       .optional()
       .describe(
-        "Umsatzsteuer des Angebots; ohne Angabe die des Kunden (taxTreatment am Kontakt, dann mit festem Satz für alle Positionen), sonst aus den Firmendaten",
+        `Umsatzsteuer des Angebots; ohne Angabe die des Kunden (taxTreatment am Kontakt, dann mit festem Satz für alle Positionen), sonst aus den Firmendaten. ${OSS_HINWEIS}`,
       ),
     lines: quoteDraftApiFields.lines,
     externalSource: externalReferenceSchema.shape.externalSource.optional().describe("Quellsystem, z. B. desk; nur zusammen mit externalId"),
@@ -149,7 +149,7 @@ const quoteSummaryShape = {
 };
 
 export const quoteSummarySchema = z.object(quoteSummaryShape).register(responseSchemas, { id: "QuoteSummary" });
-export const quoteListSchema = page(quoteSummarySchema).register(responseSchemas, { id: "QuoteList" });
+export const quoteListSchema = page(quoteSummarySchema).extend(naechsteSeite).register(responseSchemas, { id: "QuoteList" });
 
 const quoteLineSchema = lineSchema.extend({
   kind: z.enum(QUOTE_LINE_KINDS).nullable().describe("optional oder alternative zur Hauptposition davor: zählt nicht zur Summe; null = normale Position"),

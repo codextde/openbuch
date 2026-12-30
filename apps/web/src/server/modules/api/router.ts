@@ -51,7 +51,8 @@ function matchPath(template: string, path: string): Record<string, string> | nul
 
 function firstValues(params: URLSearchParams): Record<string, string> {
   const query: Record<string, string> = {};
-  for (const [key, value] of params) if (!(key in query)) query[key] = value;
+  // NUL nimmt Postgres in keinem Text an; U+0001 steht in Daten ebenso wenig, gesucht findet es nichts
+  for (const [key, value] of params) if (!(key in query)) query[key] = value.replaceAll("\0", "\u0001");
   return query;
 }
 

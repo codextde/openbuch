@@ -1,6 +1,7 @@
 import { chosenLines } from "@haben/core";
 import { z } from "zod";
 import { createDeliveryNoteDraft, createFreeDeliveryNoteDraft, externalReferenceSchema, getQuote, orderConfirmationsForQuote } from "../../rechnungen/index.ts";
+import { hasScope } from "../../mcp/index.ts";
 import { abfangen, created } from "../delivery-notes.ts";
 import { fail, notFound, validate, type ApiRequest, type ApiResult } from "../http.ts";
 import { QUOTE_NOT_FOUND } from "../quotes.ts";
@@ -35,6 +36,8 @@ const problem = (quote: { status: string; decision: string | null; replacedBy: s
 async function fromQuote(request: ApiRequest): Promise<ApiResult> {
   const input = validate(fromQuoteSchema, request.body ?? {});
   if ("failure" in input) return input.failure;
+  // Der Lieferschein zeigt Kunde und Positionen des Angebots; anlegen darf ihn darum nur, wer Angebote lesen darf
+  if (!hasScope(request.scopes, "angebote:lesen")) return fail("forbidden", "Dafür fehlt diesem Token auch das Recht „angebote:lesen“.");
   const found = await getQuote(request.params.id!);
   if (!found) return notFound(QUOTE_NOT_FOUND);
   const { quote, lines, choices } = found;
@@ -86,13 +89,17 @@ export const LIEFERSCHEIN_ROUTES: ApiRoute[] = [
     summary: "Lieferscheinentwurf aus einem Angebot",
     description:
       "Zu einem festgeschriebenen Angebot, das nicht abgelehnt ist: die Positionen samt der gewählten optionalen, der Kunde und seine Lieferanschrift. " +
-      "Gibt es genau eine Auftragsbestätigung zum Angebot, gehört der Lieferschein zu ihr und nimmt ihre offenen Mengen. Mit derselben externen Referenz kommt der vorhandene.",
+      "Gibt es genau eine Auftragsbestätigung zum Angebot, gehört der Lieferschein zu ihr und nimmt ihre offenen Mengen. Mit derselben externen Referenz kommt der vorhandene. " +
+      "Braucht zusätzlich angebote:lesen.",
     requestBody: "DeliveryNoteFromQuote",
     responses: {
       201: { schema: "DeliveryNote", description: "Entwurf angelegt" },
       200: { schema: "DeliveryNote", description: "Vorhandener Lieferschein zu dieser Referenz" },
     },
-    errors: { 409: "Das Angebot ist Entwurf, abgelehnt oder ersetzt, oder es gibt mehrere Auftragsbestätigungen dazu" },
+    errors: {
+      403: "Dem Token fehlt lieferscheine:entwuerfe oder angebote:lesen",
+      409: "Das Angebot ist Entwurf, abgelehnt oder ersetzt, oder es gibt mehrere Auftragsbestätigungen dazu",
+    },
     handler: fromQuote,
   },
 ];

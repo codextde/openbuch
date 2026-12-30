@@ -1,6 +1,7 @@
 import { invoiceDueDate, mitFestemSatz, zahlungsVorgabe } from "@haben/core";
 import type { z } from "zod";
-import { db } from "../../db/index.ts";
+import { and, eq, inArray, or } from "drizzle-orm";
+import { db, schema } from "../../db/index.ts";
 import { ohneEuKunde } from "../../../lib/eu-kunde.ts";
 import {
   activeInvoiceByReference,
@@ -13,6 +14,7 @@ import {
   draftSchema,
   getInvoice,
   invoiceIdsMergedFrom,
+  invoicesByIds,
   listInvoices,
   newDraftDefaults,
   rechnungsangaben,
@@ -28,7 +30,7 @@ import { kundenSteuer } from "./kontakt-steuer.ts";
 import { contactDefaults, gewaehlt, vorgabenNachKundenwechsel } from "./kontakt-vorgaben.ts";
 import { angabenAus, mitArtikelstand } from "./openbuch/belegangaben.ts";
 import { mitNeuenEinheiten } from "./openbuch/einheiten.ts";
-import { ordneBelege } from "./openbuch/listen.ts";
+import { abgleichProblem, idsVon, inReihenfolge, seitenAntwort, verzeichnisSeite, wahr } from "./openbuch/verzeichnis.ts";
 import { invoiceOut, summaryOut } from "./invoice-out.ts";
 import { invoiceQuerySchema } from "./invoice-query.ts";
 import { repeatWhenCancelled } from "./reference-answer.ts";
@@ -133,25 +135,38 @@ async function lastschriftProblem(input: z.output<typeof draftSchema>): Promise<
 export async function listInvoicesHandler(request: ApiRequest): Promise<ApiResult> {
   const query = validate(invoiceQuerySchema, request.query);
   if ("failure" in query) return query.failure;
-  const { status, kind, externalSource, externalId, overdue, limit, offset } = query.data;
-  // Zod nimmt die UUID auch in Großbuchstaben an, Postgres liefert sie klein
-  const contactId = query.data.contactId?.toLowerCase();
-  const recurringId = query.data.recurringId?.toLowerCase();
+  const { status, kind, externalSource, externalId, overdue, limit, offset, contactId, recurringId, ...filter } = query.data;
+  const problem = abgleichProblem(filter, offset);
+  if (problem) return problem;
   // Eine Referenz tragen nach einem Storno mehrere Rechnungen (#1315); gesucht ist die jüngste, unabhängig von den übrigen Filtern
   const latest = externalId ? await latestInvoiceIds(externalId) : null;
-  const zusammengefasst = new Set(recurringId ? await invoiceIdsMergedFrom(recurringId) : []);
-  const gefunden = (await listInvoices(request.today)).filter(
-    (row) =>
-      (!status || row.status === status) &&
-      (!kind || row.kind === kind) &&
-      (!contactId || row.contactId === contactId) &&
-      (!externalSource || row.externalSource === externalSource) &&
-      (!latest || latest.has(row.id)) &&
-      (!overdue || (row.listStatus === "ueberfaellig") === (overdue === "true")) &&
-      (!recurringId || row.recurringId === recurringId || zusammengefasst.has(row.id)),
+  const zusammengefasst = recurringId ? await invoiceIdsMergedFrom(recurringId) : [];
+  const { invoices } = schema;
+  const wo = and(
+    kind && eq(invoices.kind, kind),
+    externalSource ? eq(invoices.externalSource, externalSource) : undefined,
+    latest ? inArray(invoices.id, [...latest]) : undefined,
+    recurringId ? or(eq(invoices.recurringId, recurringId), inArray(invoices.id, [...zusammengefasst])) : undefined,
   );
-  const rows = await ordneBelege("rechnung", gefunden, query.data, (row) => ({ ...row, date: row.issueDate, name: row.customer }));
-  return ok({ data: rows.slice(offset, offset + limit).map((row) => summaryOut(row, request.baseUrl)), total: rows.length, limit, offset });
+  const seite = await verzeichnisSeite({
+    arten: ["rechnung"],
+    filter,
+    limit,
+    offset,
+    heute: request.today,
+    wo: { rechnung: wo },
+    state: status,
+    contactId,
+    overdue: wahr(overdue),
+  });
+  const rows = inReihenfolge(seite, await invoicesByIds(request.today, idsVon(seite)));
+  return ok(
+    seitenAntwort(
+      seite,
+      rows.map((row) => summaryOut(row, request.baseUrl)),
+      query.data,
+    ),
+  );
 }
 
 export async function getInvoiceHandler(request: ApiRequest): Promise<ApiResult> {

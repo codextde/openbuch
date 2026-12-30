@@ -1,3 +1,4 @@
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { gespeicherteKontaktVorgabe, kontaktBankverbindungen, kontaktwege } from "@haben/core";
 import {
@@ -5,12 +6,12 @@ import {
   alleKontaktVorgaben,
   contactSchema as contactInputSchema,
   createContact,
+  contactsByIds,
   createContactForReference,
   findContactByReference,
   getContact,
   kontaktangaben,
   kontaktVorgaben,
-  listContacts,
   OHNE_ANGABEN,
   setContactArchived,
   setzeKontaktVorgaben,
@@ -20,13 +21,14 @@ import {
   type Kontaktangaben,
 } from "../stammdaten/index.ts";
 import { withActor } from "../../db/actor.ts";
-import { db } from "../../db/index.ts";
+import { db, schema } from "../../db/index.ts";
 import type { ContactDefaults } from "../../db/openbuch/zahlungsbedingungen.ts";
 import { tagsOfContacts } from "../tags/index.ts";
 import { repeatWhenDraftChanged } from "./draft-changed.ts";
 import { fail, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
+import { bankdatenAbsage, verdeckt } from "./openbuch/bankdaten.ts";
 import { kontaktvorgabenAus, kontaktvorgabenOut } from "./openbuch/kontaktvorgaben.ts";
-import { ordne } from "./openbuch/listen.ts";
+import { abgleichProblem, idsVon, inReihenfolge, seitenAntwort, verzeichnisSeite } from "./openbuch/verzeichnis.ts";
 import { CONTACT_DEFAULTS, contactCreateSchema, contactPatchSchema, contactQuerySchema, type contactSchema } from "./contacts-schemas.ts";
 
 /*
@@ -122,41 +124,52 @@ function inputOf(contact: Contact) {
   };
 }
 
+/** Eingabe für contactSchema: der Kontakt mit diesen geänderten Feldern */
+export const kontaktMit = (contact: Contact, felder: object) => ({ ...inputOf(contact), ...felder });
+
 /** Ein Kontakt samt seiner Tags für die Antwort */
-async function contactWithTags(contact: Contact, baseUrl: string): Promise<ContactOut> {
+async function contactWithTags(contact: Contact, { baseUrl, scopes }: ApiRequest): Promise<ContactOut> {
   const tags = await tagsOfContacts([contact.id]);
-  return contactOut(contact, baseUrl, tags.get(contact.id) ?? [], await kontaktangaben(contact.id), await kontaktVorgaben(db, contact.id));
+  const vorgaben = await kontaktVorgaben(db, contact.id);
+  return verdeckt(contactOut(contact, baseUrl, tags.get(contact.id) ?? [], await kontaktangaben(contact.id), vorgaben), scopes);
 }
 
-const matches = (contact: Contact, needle: string) =>
-  [contact.name, contact.email, contact.kundennummer ?? ""].some((field) => field.toLocaleLowerCase("de").includes(needle));
+/** Auswahl von GET /kontakte über die Tabelle contacts */
+function auswahl({ q, archived, role, externalSource, externalId }: z.output<typeof contactQuerySchema>) {
+  const { contacts } = schema;
+  return and(
+    archived === "true" ? undefined : isNull(contacts.archivedAt),
+    role && eq(role === "kunde" ? contacts.isCustomer : contacts.isSupplier, true),
+    q ? or(...[contacts.name, contacts.email, contacts.kundennummer].map((feld) => sql`strpos(lower(${feld}), lower(${q})) > 0`)) : undefined,
+    externalSource ? eq(contacts.externalSource, externalSource) : undefined,
+    externalId ? eq(contacts.externalId, externalId) : undefined,
+  );
+}
 
 export async function listContactsHandler(request: ApiRequest): Promise<ApiResult> {
   const query = validate(contactQuerySchema, request.query);
   if ("failure" in query) return query.failure;
-  const { q, archived, role, externalSource, externalId, limit, offset } = query.data;
-  const needle = q?.toLocaleLowerCase("de");
-  const gefunden = (await listContacts(archived === "true", role)).filter(
-    (contact) =>
-      (!needle || matches(contact, needle)) &&
-      (!externalSource || contact.externalSource === externalSource) &&
-      (!externalId || contact.externalId === externalId),
+  const { limit, offset, number, updatedSince, cursor, sort } = query.data;
+  const filter = { number, updatedSince, cursor, sort };
+  const problem = abgleichProblem(filter, offset);
+  if (problem) return problem;
+  const seite = await verzeichnisSeite({ arten: ["kontakt"], filter, limit, offset, heute: request.today, wo: { kontakt: auswahl(query.data) } });
+  const ids = idsVon(seite);
+  const [rows, tags, angaben, vorgaben] = await Promise.all([
+    contactsByIds(ids),
+    tagsOfContacts(ids),
+    alleKontaktangaben(db, ids),
+    alleKontaktVorgaben(db, ids),
+  ]);
+  const data = inReihenfolge(seite, rows).map((c) =>
+    verdeckt(contactOut(c, request.baseUrl, tags.get(c.id) ?? [], angaben.get(c.id), vorgaben.get(c.id)), request.scopes),
   );
-  const all = ordne(gefunden, query.data, ({ id, name, kundennummer, updatedAt }) => ({ id, name, number: kundennummer, updatedAt }));
-  const shown = all.slice(offset, offset + limit);
-  const tags = await tagsOfContacts(shown.map((c) => c.id));
-  const [angaben, vorgaben] = await Promise.all([alleKontaktangaben(), alleKontaktVorgaben()]);
-  return ok({
-    data: shown.map((c) => contactOut(c, request.baseUrl, tags.get(c.id) ?? [], angaben.get(c.id), vorgaben.get(c.id))),
-    total: all.length,
-    limit,
-    offset,
-  });
+  return ok(seitenAntwort(seite, data, query.data));
 }
 
 export async function getContactHandler(request: ApiRequest): Promise<ApiResult> {
   const found = await getContact(request.params.id!);
-  return found ? ok(await contactWithTags(found.contact, request.baseUrl)) : notFound("Kontakt nicht gefunden.");
+  return found ? ok(await contactWithTags(found.contact, request)) : notFound("Kontakt nicht gefunden.");
 }
 
 /** Schreibt die genannten Vorgaben an den Kontakt und liefert ihn mit seinem neuen Stand */
@@ -179,6 +192,8 @@ function referenceOf({ externalSource, externalId }: { externalSource?: string |
 export async function createContactHandler(request: ApiRequest): Promise<ApiResult> {
   const shape = validate(contactCreateSchema, request.body);
   if ("failure" in shape) return shape.failure;
+  const absage = bankdatenAbsage(request, true);
+  if (absage) return absage;
   // Geprüft und bereinigt wird mit dem Schema der Oberfläche, auf den unveränderten Eingaben samt Vorgaben
   const bedingung = await kontaktvorgabenAus(shape.data);
   if ("failure" in bedingung) return bedingung.failure;
@@ -189,7 +204,7 @@ export async function createContactHandler(request: ApiRequest): Promise<ApiResu
     ? await createContactForReference(request.actor, input.data, reference)
     : { contact: await createContact(request.actor, input.data), created: true };
   const fertig = created ? await mitVorgaben(request.actor, contact, bedingung.vorgaben) : contact;
-  return ok(await contactWithTags(fertig, request.baseUrl), created ? 201 : 200, { Location: `/api/v1/kontakte/${contact.id}` });
+  return ok(await contactWithTags(fertig, request), created ? 201 : 200, { Location: `/api/v1/kontakte/${contact.id}` });
 }
 
 export const updateContactHandler = repeatWhenDraftChanged(update, "Der Kontakt");
@@ -197,6 +212,8 @@ export const updateContactHandler = repeatWhenDraftChanged(update, "Der Kontakt"
 async function update(request: ApiRequest): Promise<ApiResult | null> {
   const shape = validate(contactPatchSchema, request.body);
   if ("failure" in shape) return shape.failure;
+  const absage = bankdatenAbsage(request);
+  if (absage) return absage;
   const found = await getContact(request.params.id!);
   if (!found) return notFound("Kontakt nicht gefunden.");
   const bedingung = await kontaktvorgabenAus(shape.data);
@@ -207,8 +224,9 @@ async function update(request: ApiRequest): Promise<ApiResult | null> {
   const owner = reference ? await findContactByReference(reference) : null;
   if (owner && owner.id !== found.contact.id) return fail("conflict", `Diese Referenz trägt schon der Kontakt „${owner.name}“.`, { existingId: owner.id });
   const { id, version } = found.contact;
-  const { archived, ...felder } = shape.data;
-  const nurArchiv = archived !== undefined && Object.keys(felder).length === 0;
+  const { archived } = shape.data;
+  // Nach den Feldern im Body, damit keine Vorgabe des Schemas aus dem Archivieren zwei Versionen macht
+  const nurArchiv = archived !== undefined && Object.keys(request.body as object).length === 1;
   const saved = nurArchiv
     ? found.contact
     : await updateContact(request.actor, id, input.data, reference, [], version).catch(async (error: unknown) => {
@@ -218,8 +236,8 @@ async function update(request: ApiRequest): Promise<ApiResult | null> {
       });
   if (!saved) return null;
   const fertig = await mitVorgaben(request.actor, saved, bedingung.vorgaben);
-  if (archived === undefined || archived === (found.contact.archivedAt !== null)) return ok(await contactWithTags(fertig, request.baseUrl));
+  if (archived === undefined || archived === (found.contact.archivedAt !== null)) return ok(await contactWithTags(fertig, request));
   await setContactArchived(request.actor, id, archived);
   const danach = await getContact(id);
-  return danach ? ok(await contactWithTags(danach.contact, request.baseUrl)) : notFound("Kontakt nicht gefunden.");
+  return danach ? ok(await contactWithTags(danach.contact, request)) : notFound("Kontakt nicht gefunden.");
 }

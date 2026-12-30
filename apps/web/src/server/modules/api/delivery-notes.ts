@@ -1,4 +1,5 @@
 import { formatQuantity } from "@haben/core";
+import { and, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { fileResponse } from "../../file-response.ts";
 import {
@@ -13,7 +14,6 @@ import {
   getDeliveryNote,
   getDeliveryNotes,
   getOrderConfirmation,
-  listDeliveryNoteIds,
   updateDeliveryNoteDraft,
   updateFreeDeliveryNoteDraft,
   withDraftVersion,
@@ -21,8 +21,7 @@ import {
 import { createSchema, type deliveryNoteSchema, freieZeilen, patchSchema, querySchema, zeilenZurBestaetigung } from "./delivery-notes-schemas.ts";
 import { repeatWhenDraftChanged } from "./draft-changed.ts";
 import { fail, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
-import { lieferscheinZeilen } from "./openbuch/lieferschein-zeilen.ts";
-import { ALLE, brauchtOrdnung, ordneBelege } from "./openbuch/listen.ts";
+import { abgleichProblem, idsVon, seitenAntwort, verzeichnisSeite } from "./openbuch/verzeichnis.ts";
 import type { ApiRoute } from "./routes.ts";
 import { deliveryAddressOf } from "./schemas.ts";
 
@@ -290,18 +289,23 @@ async function remove(request: ApiRequest): Promise<ApiResult> {
 async function list(request: ApiRequest): Promise<ApiResult> {
   const parsed = validate(querySchema, request.query);
   if ("failure" in parsed) return parsed.failure;
-  const { orderConfirmationId, status, externalSource, externalId, limit, offset, ...ordnung } = parsed.data;
-  const auswahl = { confirmationId: orderConfirmationId, status, ...(externalSource && externalId ? { reference: { externalSource, externalId } } : {}) };
-  if (brauchtOrdnung(ordnung)) {
-    const { ids } = await listDeliveryNoteIds({ ...auswahl, limit: ALLE, offset: 0 });
-    const rows = await ordneBelege("lieferschein", await lieferscheinZeilen(ids), ordnung, (row) => ({ ...row, date: row.issueDate, name: row.customer }));
-    const seite = await getDeliveryNotes(rows.slice(offset, offset + limit).map((row) => row.id));
-    return ok({ data: seite.map((n) => body(n, request.baseUrl)), total: rows.length, limit, offset });
-  }
-  const result = await listDeliveryNoteIds({ ...auswahl, limit, offset });
+  const { orderConfirmationId, status, externalSource, externalId, limit, offset, ...filter } = parsed.data;
+  const problem = abgleichProblem(filter, offset);
+  if (problem) return problem;
+  const wo = and(
+    orderConfirmationId ? sql`l.order_confirmation_id = ${orderConfirmationId}::uuid` : undefined,
+    externalSource && externalId ? sql`l.external_source = ${externalSource} and l.external_id = ${externalId}` : undefined,
+  );
+  const seite = await verzeichnisSeite({ arten: ["lieferschein"], filter, limit, offset, heute: request.today, wo: { lieferschein: wo }, state: status });
   // Eine Seite mit festen Abfragen, nicht je Lieferschein einzeln
-  const notes = await getDeliveryNotes(result.ids);
-  return ok({ data: notes.map((n) => body(n, request.baseUrl)), total: result.total, limit, offset });
+  const notes = await getDeliveryNotes(idsVon(seite));
+  return ok(
+    seitenAntwort(
+      seite,
+      notes.map((n) => body(n, request.baseUrl)),
+      parsed.data,
+    ),
+  );
 }
 
 async function get(request: ApiRequest): Promise<ApiResult> {

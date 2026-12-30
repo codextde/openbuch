@@ -74,8 +74,9 @@ it.skipIf(!testDatabaseUrl)("Liste und Zählung binden den Filterwert als Parame
     const alle = { buyerOrderReference: marke, despatchAdviceReference: marke, externalSource: marke, externalId: marke, status: "neu", limit: "5" };
     expect(await lesen(`/belege?${new URLSearchParams(alle)}`)).toMatchObject({ status: 200, json: { total: 0 } });
     const referenz = spur.referenz();
-    expect(referenz).toHaveLength(2);
-    expect(referenz.filter((a) => a.text.startsWith("select count(*)"))).toHaveLength(1);
+    // Liste und Zählung sind eine Abfrage (openbuch/verzeichnis.ts)
+    expect(referenz).toHaveLength(1);
+    expect(referenz[0]!.text).toContain("count(*)");
     for (const abfrage of spur.abfragen) expect(abfrage.text).not.toContain("MARKE");
     for (const abfrage of referenz) expect(abfrage.params.filter((p) => p === marke)).toHaveLength(4);
   } finally {

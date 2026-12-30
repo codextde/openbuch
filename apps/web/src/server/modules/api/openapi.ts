@@ -2,6 +2,8 @@ import { z } from "zod";
 import { TOKEN_SCOPE_LABELS, TOKEN_SCOPES } from "../mcp/index.ts";
 import { API_ROUTES, routeScopes, type ApiRoute } from "./routes.ts";
 import { MAX_DOCUMENT_MB } from "./http.ts";
+import { patchOhneDefault } from "./openbuch/vorgaben.ts";
+import { kopfAntworten, kopfParameter } from "./openbuch/wiederholung-openapi.ts";
 import { requestSchemas, responseSchemas } from "./schemas.ts";
 
 /*
@@ -88,7 +90,7 @@ function parameters(route: ApiRoute) {
     const { description, ...rest } = schema;
     return { name, in: "query", required: false, ...(description ? { description } : {}), schema: rest };
   });
-  return [...path, ...query];
+  return [...path, ...query, ...kopfParameter(route.method)];
 }
 
 function requestBody(route: ApiRoute, schema: string) {
@@ -120,13 +122,14 @@ function operation(route: ApiRoute) {
     security: routeScopes(route).map((scope) => ({ token: [scope] })),
     parameters: parameters(route),
     ...(route.requestBody ? { requestBody: requestBody(route, route.requestBody) } : {}),
-    responses: { ...responses, ...errorResponses(route) },
+    responses: kopfAntworten(route.method, { ...responses, ...errorResponses(route) }),
   };
 }
 
 function buildDocument() {
   const paths: Record<string, Record<string, unknown>> = {};
   for (const route of API_ROUTES) paths[route.path] = { ...paths[route.path], [route.method.toLowerCase()]: operation(route) };
+  const patchBodys = API_ROUTES.flatMap((route) => (route.method === "PATCH" && route.requestBody ? [route.requestBody] : []));
   return {
     openapi: "3.1.0",
     info: { title: "Haben REST-API", version: "1.0.0", description: DESCRIPTION, license: { name: "AGPL-3.0-only", identifier: "AGPL-3.0-only" } },
@@ -174,7 +177,7 @@ function buildDocument() {
     ],
     paths,
     components: {
-      schemas: { ...registrySchemas(requestSchemas, "input"), ...registrySchemas(responseSchemas, "output") },
+      schemas: { ...patchOhneDefault(registrySchemas(requestSchemas, "input"), patchBodys), ...registrySchemas(responseSchemas, "output") },
       securitySchemes: {
         token: {
           type: "http",

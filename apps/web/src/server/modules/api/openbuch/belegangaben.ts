@@ -96,6 +96,10 @@ export async function angabenAus(genannt: Genannt): Promise<{ failure: ApiResult
   };
 }
 
+/** An taxTreatment der Belege: Verkauf an Privatkunden in anderen EU-Ländern */
+export const OSS_HINWEIS =
+  "Mit Steuer des Ziellands (One-Stop-Shop): oss_ware für Ware, oss_digital für Digitales, oss_dienst für andere Leistungen an Privatkunden in einem anderen EU-Land; taxDetails.foreignPlace.country nennt das Land, taxRate einen seiner Sätze (GET /steuersaetze?country=FR)";
+
 export const articleId = z
   .uuid()
   .nullable()

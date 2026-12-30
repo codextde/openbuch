@@ -14,7 +14,9 @@
  */
 export { ENTWURF_TOOLS } from "./ki-entwuerfe.ts";
 export { auftragEntwuerfe, auftragEntwurf, auftragVerwerfen } from "./openbuch/auftrag-entwuerfe.ts";
+export { kontaktVorschlaege, kontaktVorschlagEntscheiden } from "./openbuch/kontakt-vorschlaege.ts";
 export { KI_TOOLS } from "./openbuch/ki-tools.ts";
 export { uploadAnfrage, uploadStandAnfrage } from "./openbuch/upload-anfrage.ts";
+export { schluesselAufraeumen } from "./openbuch/wiederholung.ts";
 export { openApiDocument } from "./openapi.ts";
 export { API_PREFIX, handleApiRequest } from "./router.ts";
