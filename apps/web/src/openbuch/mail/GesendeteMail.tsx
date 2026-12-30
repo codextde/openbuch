@@ -52,6 +52,11 @@ function Inhalt({ mail, id, onClose }: { mail: Mail; id: string; onClose: () => 
           ))}
         </ul>
       )}
+      {mail.verborgen > 0 && (
+        <p className="small muted" style={{ margin: 0 }}>
+          {mail.verborgen === 1 ? "Eine Unterlage" : `${mail.verborgen} Unterlagen`} vom Kontakt des Kunden siehst du nur mit dem Recht „Kontakte und Artikel“.
+        </p>
+      )}
       <div className="actions">
         <button type="button" className="btn" onClick={onClose}>
           Schließen

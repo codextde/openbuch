@@ -29,12 +29,17 @@ export type Serienmail = { art: "vorlage"; id: string } | { art: "text"; subject
 
 export const recurringMail = pgTable("recurring_invoices", { id: uuid("id").primaryKey(), mail: jsonb("openbuch_mail").$type<Serienmail>() });
 
+/** Woher ein Anhang kam; „unterlage“: aus den Dateien am Kontakt, die nur sieht, wer Kontakte sehen darf */
+export type Dateiherkunft = "beleg" | "datei" | "unterlage";
+
 /** `id` ist die im Mail-Protokoll */
 export const mailContents = pgTable("openbuch_mail_contents", {
   id: uuid("id")
     .primaryKey()
     .references(() => mailLog.id),
-  body: text("body").notNull(),
+  bodySha256: text("body_sha256").notNull(),
+  /** Ob die E-Mail ankam, ist offen */
+  ungewiss: boolean("ungewiss").notNull().default(false),
   orderConfirmationId: uuid("order_confirmation_id").references(() => orderConfirmations.id),
   deliveryNoteId: uuid("delivery_note_id").references(() => deliveryNotes.id),
   /** Entwurf einer Rechnung oder eines Angebots; er kann inzwischen gelöscht oder festgeschrieben sein */
@@ -48,6 +53,7 @@ export const mailContentFiles = pgTable("openbuch_mail_content_files", {
     .references(() => mailContents.id),
   position: smallint("position").notNull(),
   ...datei,
+  herkunft: text("herkunft").$type<Dateiherkunft>().notNull(),
 });
 
 /** Eine gewählte Datei: `datei` aus openbuch_mail_files, `unterlage` vom Kontakt */
@@ -71,6 +77,8 @@ export const mailAccounts = pgTable("openbuch_mail_accounts", {
   ciphertext: bytea("ciphertext").notNull(),
   /** Verbundenes Postfach; null = nur der Client ist eingetragen */
   address: text("address"),
+  /** Kennung des Kontos beim Anbieter */
+  accountId: text("account_id"),
   fromAddress: text("from_address"),
   connectedAt: timestamp("connected_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),

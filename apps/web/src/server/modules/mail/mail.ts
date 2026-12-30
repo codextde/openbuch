@@ -12,7 +12,8 @@ import { ablegen, CHECK_INSTANCE, zusammensetzen } from "./ablage.ts";
 import { ladeSignatur, mitSignatur } from "./signatur.ts";
 import { type MailBild, type Sender, type OutgoingMail, transportFor } from "./transport.ts";
 import { mayHaveArrived } from "./unresolved.ts";
-import { anhaengeAblegen, inhaltFesthalten } from "./openbuch/inhalt.ts";
+import type { Dateiherkunft } from "../../db/openbuch/mail.ts";
+import { inhaltAblegen, inhaltFesthalten, ohneKundenlinks } from "./openbuch/inhalt.ts";
 
 export { MailError, MailUnresolvedError } from "./errors.ts";
 export {
@@ -52,7 +53,7 @@ export interface Message {
   subject: string;
   text: string;
   html: string;
-  attachments?: { filename: string; content: Buffer | string; contentType: string }[];
+  attachments?: { filename: string; content: Buffer | string; contentType: string; herkunft?: Dateiherkunft }[];
   /** Eingebettete Bilder des HTML-Teils (#4021); sie stehen nicht als Anhang im Protokoll */
   bilder?: MailBild[];
   reminderKeys?: string[];
@@ -159,13 +160,14 @@ async function firmenname(): Promise<string> {
 
 async function protokollieren(actor: string, message: Message, transport: Sender["transport"], { error, unresolved, sentFolder, sentFolderError }: Versand) {
   await withActor(actor, async (tx) => {
-    const dateien = error === null || unresolved ? await anhaengeAblegen(tx, message) : [];
+    // Was sicher nicht hinausging, behält nur seinen Text
+    const inhalt = await inhaltAblegen(tx, error === null || unresolved ? message : { ...message, attachments: [] });
     if (error === null && message.kind === "rechnung" && message.invoiceId) await melden(tx, "rechnung.versendet", message.invoiceId);
     const zeile = {
       kind: message.kind,
       transport,
       recipient: message.to,
-      subject: message.subject,
+      subject: ohneKundenlinks(message.subject),
       ok: error === null,
       error,
       sentFolder,
@@ -181,12 +183,7 @@ async function protokollieren(actor: string, message: Message, transport: Sender
     };
     const zeilen = [zeile, ...(message.weitereMahnungen ?? []).map((mahnung) => ({ ...zeile, ...mahnung }))];
     const eingetragen = await tx.insert(schema.mailLog).values(zeilen).returning({ id: schema.mailLog.id });
-    await inhaltFesthalten(
-      tx,
-      eingetragen.map((z) => z.id),
-      message,
-      dateien,
-    );
+    for (const { id } of inhalt ? eingetragen : []) await inhaltFesthalten(tx, id, message, { ...inhalt!, ungewiss: unresolved });
   });
 }
 

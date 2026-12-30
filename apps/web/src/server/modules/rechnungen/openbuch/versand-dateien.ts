@@ -2,7 +2,7 @@ import type { MailLanguage, MailTemplateKind } from "@haben/core";
 import { inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../../../db/index.ts";
-import { type GewaehlteDatei, mailFiles } from "../../../db/openbuch/mail.ts";
+import { type Dateiherkunft, type GewaehlteDatei, mailFiles } from "../../../db/openbuch/mail.ts";
 import { MAX_DOCUMENT_SIZE } from "../../../grenzen.ts";
 import { seitenSchlange } from "../../../seiten-schlange.ts";
 import { loadFile, sniff } from "../../../storage.ts";
@@ -32,7 +32,7 @@ export interface Versandbeleg {
   contactId: string | null;
 }
 
-type Anhang = { filename: string; content: Buffer | string; contentType: string };
+type Anhang = { filename: string; content: Buffer | string; contentType: string; herkunft?: Dateiherkunft };
 
 /** Zusammen nicht mehr als eine Datei allein: Größere E-Mails nehmen viele Postfächer nicht an */
 const HOECHSTENS = MAX_DOCUMENT_SIZE;
@@ -67,7 +67,7 @@ export async function ladeNamen(gewaehlt: readonly GewaehlteDatei[]) {
 async function unterlage(id: string, erlaubt: ReadonlySet<string>): Promise<Anhang> {
   const datei = erlaubt.has(id) ? await loadContactFile(id) : null;
   if (!datei) throw new MailError("Eine gewählte Unterlage gehört nicht zu diesem Kunden oder ist gelöscht. Lade die Seite neu.");
-  return { filename: datei.filename, content: Buffer.from(datei.bytes), contentType: datei.mimeType };
+  return { filename: datei.filename, content: Buffer.from(datei.bytes), contentType: datei.mimeType, herkunft: "unterlage" };
 }
 
 /** Prüft und lädt die gewählten Dateien in ihrer Reihenfolge; ohne Wahl die Anhänge, die mit jeder E-Mail der Art mitgehen */
@@ -84,7 +84,8 @@ export async function ladeDateien(beleg: Versandbeleg, wahl: Dateiwahl, template
   const anhaenge: Anhang[] = [];
   for (const { art, id } of eindeutig) {
     const datei = gespeichert.find((d) => d.id === id);
-    if (art === "datei" && datei) anhaenge.push({ filename: datei.filename, content: await loadFile(datei.sha256), contentType: datei.mimeType });
+    if (art === "datei" && datei)
+      anhaenge.push({ filename: datei.filename, content: await loadFile(datei.sha256), contentType: datei.mimeType, herkunft: "datei" });
     else anhaenge.push(await unterlage(id, eigene));
   }
   if (anhaenge.reduce((summe, a) => summe + a.content.length, 0) > HOECHSTENS) {
@@ -113,5 +114,7 @@ export async function mitDateien(beleg: Versandbeleg, wahl: Dateiwahl, eigene: A
   const [haupt, ...weitere] = alle;
   if (!wahl.anPdf || !haupt || weitere.length === 0) return alle;
   const content = Buffer.from(await anhaengen({ aktion: "anhaengen", haupt: quelle(haupt), quellen: weitere.map(quelle) }));
-  return [{ ...haupt, content }];
+  // Steht eine Unterlage des Kontakts mit im PDF, gelten für das Ganze deren Rechte
+  const herkunft = weitere.some((d) => d.herkunft === "unterlage") ? "unterlage" : "beleg";
+  return [{ ...haupt, content, herkunft }];
 }

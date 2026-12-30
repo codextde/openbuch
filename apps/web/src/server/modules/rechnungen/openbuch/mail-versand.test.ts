@@ -121,7 +121,7 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
     const gespeichert = (await mail.gesendeteMail(zeile!.id))!;
     expect(gespeichert.body).toContain("LS-2026-001");
     expect(gespeichert.dateien).toMatchObject([{ position: 1, filename: "Lieferschein-LS-2026-001-Testfirma.pdf" }]);
-    expect((await mail.loadGesendeteDatei(zeile!.id, 1))!.bytes.equals(gesendet.at(-1)!.attachments![0]!.content)).toBe(true);
+    expect((await (await mail.loadGesendeteDatei(zeile!.id, 1))!.laden()).equals(gesendet.at(-1)!.attachments![0]!.content)).toBe(true);
     expect(await belege.mailsForBeleg("auftragsbestaetigung", ab)).toHaveLength(1);
 
     await belege.cancelDeliveryNote(actor, ls, "2026-09-04");
@@ -201,6 +201,12 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
     await stamm.deleteContactFile(actor, eigene);
     const [zeile] = await belege.mailsForInvoice(id);
     expect((await mail.loadGesendeteDatei(zeile!.id, 3))!.filename).toBe("Vertrag.pdf");
+    // Woher jeder Anhang kam, entscheidet, wer ihn später sehen darf
+    expect((await mail.gesendeteMail(zeile!.id))!.dateien.map((d) => [d.filename, d.herkunft]).slice(1)).toEqual([
+      [expect.stringContaining(".xml"), "beleg"],
+      ["Vertrag.pdf", "unterlage"],
+      ["Skizze.png", "datei"],
+    ]);
   });
 
   it("setzt Anhänge beim Angebot hinter das PDF, das gespeicherte bleibt gleich", async () => {
@@ -227,8 +233,9 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
   it("schreibt keinen Kundenlink im Klartext mit", async () => {
     const id = await rechnung();
     const link = `https://portal.example/k/n${"a".repeat(43)}`;
-    await belege.sendInvoiceMail(actor, id, { ...text, body: `Hier: ${link}\nGruß` });
+    await belege.sendInvoiceMail(actor, id, { ...text, subject: `Rechnung ${link}`, body: `Hier: ${link}\nGruß` });
     const [zeile] = await belege.mailsForInvoice(id);
+    expect(zeile!.subject).toBe("Rechnung https://portal.example/k/…");
     expect(gesendet[0]!.text).toContain(link);
     expect((await mail.gesendeteMail(zeile!.id))!.body).toBe("Hier: https://portal.example/k/…\nGruß");
   });

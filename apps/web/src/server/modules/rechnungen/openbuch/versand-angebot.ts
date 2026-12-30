@@ -40,7 +40,7 @@ async function belegVon(ziel: Versandziel, id: string): Promise<Versandbeleg> {
 }
 
 /** Dateien eines noch nicht gesendeten geplanten Versands; null, wenn keiner geplant ist oder er die der Vorlage nimmt */
-async function geplant(ziel: Versandziel, id: string) {
+async function geplant(ziel: Versandziel, id: string, mitUnterlagen: boolean) {
   if (ziel !== "rechnung" && ziel !== "angebot") return null;
   const m = schema.scheduledMails;
   const [row] = await db
@@ -48,13 +48,15 @@ async function geplant(ziel: Versandziel, id: string) {
     .from(m)
     .where(and(eq(ziel === "rechnung" ? m.invoiceId : m.quoteId, id), inArray(m.status, ["planned", "failed", "unresolved"])));
   const wahl = row ? await geplanteDateien(row.id) : null;
-  return wahl?.dateien ? { dateien: await ladeNamen(wahl.dateien), anPdf: wahl.anPdf === true } : null;
+  if (!wahl?.dateien) return null;
+  const dateien = await ladeNamen(wahl.dateien);
+  return { dateien: dateien.map((d) => (mitUnterlagen || d.art === "datei" ? d : { ...d, filename: "Unterlage am Kontakt" })), anPdf: wahl.anPdf === true };
 }
 
-/** `mitUnterlagen`: Unterlagen am Kontakt sieht nur der Inhaber */
+/** `mitUnterlagen`: Unterlagen am Kontakt sieht nur, wer Kontakte sehen darf */
 export async function versandDateienFuer(ziel: Versandziel, id: string, mitUnterlagen: boolean) {
   const beleg = await belegVon(ziel, id);
-  return { ...(await dateienZurWahl(beleg, mitUnterlagen)), anPdfMoeglich: anPdfMoeglich(beleg.kind), geplant: await geplant(ziel, id) };
+  return { ...(await dateienZurWahl(beleg, mitUnterlagen)), anPdfMoeglich: anPdfMoeglich(beleg.kind), geplant: await geplant(ziel, id, mitUnterlagen) };
 }
 
 export type VersandDateien = Awaited<ReturnType<typeof versandDateienFuer>>;

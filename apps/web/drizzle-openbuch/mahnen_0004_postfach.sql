@@ -7,6 +7,8 @@ CREATE TABLE openbuch_mail_accounts (
   tenant text NOT NULL DEFAULT '',
   ciphertext bytea NOT NULL,
   address text,
+  -- Kennung des Kontos beim Anbieter; anders als die Adresse ändert sie sich nie (Google: sub, Microsoft: tid und oid)
+  account_id text,
   from_address text,
   connected_at timestamptz,
   -- Der Anbieter hat den Zugriff beendet
@@ -14,7 +16,7 @@ CREATE TABLE openbuch_mail_accounts (
   -- Woran die letzte Anmeldung scheiterte
   last_error text,
   updated_at timestamptz NOT NULL DEFAULT now(),
-  CHECK (num_nonnulls(address, from_address, connected_at) IN (0, 3)),
+  CHECK (num_nonnulls(address, account_id, from_address, connected_at) IN (0, 4)),
   CHECK (revoked_at IS NULL OR address IS NOT NULL)
 );
 -- Gesendet wird über höchstens eines

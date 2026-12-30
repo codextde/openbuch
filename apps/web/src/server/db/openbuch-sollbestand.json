@@ -872,14 +872,14 @@
         "table": "public.openbuch_mail_content_files",
         "name": "openbuch_mail_content_files_append_only",
         "enabled": "O",
-        "definition": "CREATE TRIGGER openbuch_mail_content_files_append_only BEFORE DELETE OR UPDATE ON public.openbuch_mail_content_files FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
-        "function": "public.haben_append_only()"
+        "definition": "CREATE TRIGGER openbuch_mail_content_files_append_only BEFORE DELETE OR UPDATE ON public.openbuch_mail_content_files FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_mailkopie()",
+        "function": "public.haben_openbuch_mailkopie()"
       },
       {
         "table": "public.openbuch_mail_content_files",
         "name": "openbuch_mail_content_files_audit",
         "enabled": "O",
-        "definition": "CREATE TRIGGER openbuch_mail_content_files_audit AFTER INSERT ON public.openbuch_mail_content_files FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "definition": "CREATE TRIGGER openbuch_mail_content_files_audit AFTER INSERT OR DELETE ON public.openbuch_mail_content_files FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
         "function": "public.haben_audit()"
       },
       {
@@ -893,14 +893,14 @@
         "table": "public.openbuch_mail_contents",
         "name": "openbuch_mail_contents_append_only",
         "enabled": "O",
-        "definition": "CREATE TRIGGER openbuch_mail_contents_append_only BEFORE DELETE OR UPDATE ON public.openbuch_mail_contents FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
-        "function": "public.haben_append_only()"
+        "definition": "CREATE TRIGGER openbuch_mail_contents_append_only BEFORE DELETE OR UPDATE ON public.openbuch_mail_contents FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_mailkopie()",
+        "function": "public.haben_openbuch_mailkopie()"
       },
       {
         "table": "public.openbuch_mail_contents",
         "name": "openbuch_mail_contents_audit",
         "enabled": "O",
-        "definition": "CREATE TRIGGER openbuch_mail_contents_audit AFTER INSERT ON public.openbuch_mail_contents FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "definition": "CREATE TRIGGER openbuch_mail_contents_audit AFTER INSERT OR DELETE ON public.openbuch_mail_contents FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
         "function": "public.haben_audit()"
       },
       {
@@ -1830,8 +1830,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "1190ec8dc089cd1a5f770d4e4354f241207a97c76f0a4adca5a8869a6f169521",
-        "definitionHash": "cfd9ac49d6a897b0aa9c7a4e884da3116e701db868169235dafad01957c65237"
+        "sourceHash": "a8f13c27c85ec5430d56e9d3f5d62105642df4abb401dcbea3eb88b6426f4efa",
+        "definitionHash": "cf98046ebd1a98689711dd3ffbc9956690aab0d1baec564a0ba309325a3d2349"
       },
       {
         "name": "public.haben_check_payslip()",
@@ -1936,6 +1936,14 @@
         "securityDefiner": false,
         "sourceHash": "4b98e4fb79824af5740a7e7f5ef16b9427b25f93975956ca55979998e5d7442a",
         "definitionHash": "f6c17243ef2c3de30115c405488dc4a728305415a2384d6361844ae495fd7260"
+      },
+      {
+        "name": "public.haben_openbuch_mailkopie()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "8772bc0462fb3804cb28bcbcb82a47d890019fc478251a04b021ad0ceb14d0a7",
+        "definitionHash": "4ccc71be06fef8adb07399b6ec7a08037491a71e884feab5be1700750031b64e"
       },
       {
         "name": "public.haben_openbuch_payment_request_fixed()",

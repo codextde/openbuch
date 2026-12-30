@@ -100,12 +100,13 @@ export const getMailVorschau = createServerFn({ method: "POST" })
   .validator(mailVorschauSchema)
   .handler(({ data, context }) => mailVorschau(data, context.user.name));
 
-/** Text und Anhänge einer gesendeten E-Mail; „vertrieb“ sieht nur die zu Angeboten */
+/** Text und Anhänge einer gesendeten E-Mail; „vertrieb“ sieht nur die zu Angeboten, Unterlagen am Kontakt nur, wer Kontakte sehen darf */
 export const getGesendeteMail = createServerFn({ method: "GET" })
   .middleware([verkaufMiddleware])
   .validator(z.object({ id: z.uuid() }))
   .handler(async ({ data, context }) => {
     const mail = await gesendeteMail(data.id);
     if (!mail || (context.user.role === "vertrieb" && !mail.angebot)) throw notFound();
-    return mail;
+    const dateien = mail.dateien.filter((d) => d.herkunft !== "unterlage" || hatRecht(context.user, "kontakte", "lesen"));
+    return { ...mail, dateien, verborgen: mail.dateien.length - dateien.length };
   });
