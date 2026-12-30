@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { requireUser } from "../../../server/rollen.ts";
 import { fileResponse } from "../../../server/file-response.ts";
+import { meldungProtokollieren } from "../../../server/modules/personalakte/index.ts";
 import { loadProtokoll } from "../../../server/modules/sv-meldungen/index.ts";
 
 /** Protokoll aus dem SV-Meldeportal, das an einem Vermerk „im Portal abgegeben“ hängt */
@@ -15,7 +16,9 @@ export const Route = createFileRoute("/api/sv-protokoll/$id")({
         if (!id.success) return new Response("Nicht gefunden", { status: 404 });
         const file = await loadProtokoll(id.data);
         if (!file) return new Response("Nicht gefunden", { status: 404 });
-        return fileResponse(file.bytes, file, new URL(request.url).searchParams.has("download"));
+        const herunterladen = new URL(request.url).searchParams.has("download");
+        await meldungProtokollieren(user.id, id.data, herunterladen);
+        return fileResponse(file.bytes, file, herunterladen);
       },
     },
   },

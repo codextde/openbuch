@@ -76,6 +76,12 @@
   "firmen_0001_firmen",
   "firmen_0005_push_sitzung",
   "firmen_0008_post_zum_zugang",
+  "lohn-steuer_0001_lohnsteuer",
+  "lohn-steuer_0002_korrekturen",
+  "lohn-steuer_0003_abwesenheiten",
+  "lohn-steuer_0004_personalakte",
+  "lohn-steuer_0005_krankmeldungen",
+  "lohn-steuer_0006_nach_pruefung",
   "gesellschaften_0001_rechtsformen",
   "gesellschaften_0002_gewinnverteilung"
 ]

@@ -1,4 +1,16 @@
-import { type Bundesland, finanzamtsnummer, inCents, isValidIban, SteuernummerError, toElsterSteuernummer } from "@haben/core";
+import {
+  type Bundesland,
+  feiertageAmOrt,
+  finanzamtsnummer,
+  inCents,
+  isValidIban,
+  OERTLICHE_FEIERTAGE,
+  type OertlicherFeiertag,
+  SteuernummerError,
+  toElsterSteuernummer,
+  URLAUBSVERFALL,
+  type Urlaubsverfall,
+} from "@haben/core";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -58,6 +70,14 @@ export const lohnbetriebSchema = z.object({
     .refine((s) => s === "" || isValidIban(s), "Die IBAN des Finanzamts ist ungültig")
     .default(""),
   finanzamtLastschrift: z.boolean().default(false),
+  oertlicheFeiertage: z.array(z.enum(Object.keys(OERTLICHE_FEIERTAGE) as [OertlicherFeiertag, ...OertlicherFeiertag[]])).default([]),
+  urlaubsverfall: z.enum(Object.keys(URLAUBSVERFALL) as [Urlaubsverfall, ...Urlaubsverfall[]]).default("maerz"),
+  attestAbTag: z.number().int().min(1).max(4).default(4),
+  pruefungAm: z.iso.date("Trag den Tag ein, an dem die Prüfung zu Ende war.").nullable().default(null),
+  pruefungBis: z
+    .string()
+    .regex(/^(\d{4}-(0[1-9]|1[0-2]))?$/, "Wähl den letzten geprüften Monat.")
+    .default(""),
   erinnerungstag: z.number().int().min(1, "Tag von 1 bis 28").max(28, "Tag von 1 bis 28").nullable().default(null),
 }) satisfies z.ZodType<Lohnbetrieb, unknown>;
 
@@ -115,4 +135,10 @@ export async function lohnsteuerFirma(q: Db | Tx = db) {
   const eigenes = amtsnummer(betrieb.lohnsteuernummer, company.bundesland);
   const finanzamt = eigenes === amtsnummer(company.steuernummer, company.bundesland) ? company.finanzamt : `Finanzamt ${eigenes}`;
   return { ...company, steuernummer: betrieb.lohnsteuernummer, finanzamt };
+}
+
+/** Feiertage eines Jahres am Ort des Betriebs, mit denen der Gemeinde */
+export async function ladeFeiertage(q: Db | Tx = db): Promise<(jahr: number) => Map<string, string>> {
+  const [{ bundesland }, { oertlicheFeiertage }] = await Promise.all([loadCompany(q), loadLohnbetrieb(q)]);
+  return (jahr) => feiertageAmOrt(jahr, { land: bundesland, oertlich: oertlicheFeiertage });
 }

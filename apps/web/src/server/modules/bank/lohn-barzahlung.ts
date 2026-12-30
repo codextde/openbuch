@@ -1,4 +1,4 @@
-import { type Cents, formatEuro, type Kontenrahmen, LOHN_KONTEN, monatsname } from "@haben/core";
+import { type Cents, formatEuro, type Kontenrahmen, LOHN_KONTEN, type LohnZahlstand, monatsname } from "@haben/core";
 import { buildLohnquittungPdf, companyFilename } from "@haben/dokumente";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -7,7 +7,15 @@ import { withActor } from "../../db/actor.ts";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
 import { lohnBarzahlungen as tabelle } from "../../db/openbuch/lohn-zahlungen.ts";
 import { openBooks } from "../buchhaltung/index.ts";
-import { gebuchteAbrechnungen, lohnverbindlichkeitSaldo, sperreLohnzahlung } from "../lohn/index.ts";
+import {
+  bezahltText,
+  gebuchteAbrechnungen,
+  ladeLohnZahlstaende,
+  type Lohnstand,
+  lohnverbindlichkeitSaldo,
+  sperreLohnzahlung,
+  zahlbetrag,
+} from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { lockCash } from "./cash-lock.ts";
 import { assertNeverNegative, CashError } from "./cash.ts";
@@ -50,12 +58,10 @@ export async function lohnBarzahlungen(payslipIds: string[], q: Db | Tx = db): P
   return bar;
 }
 
-export const barSumme = (zahlungen: readonly LohnBarzahlung[] | undefined): Cents => (zahlungen ?? []).reduce((s, z) => s + z.betrag, 0);
-
-/** Warum der Betrag nicht mehr auszuzahlen ist: Auf dem Verbindlichkeitskonto steht weniger offen */
-export async function mehrAlsOffen(q: Db | Tx, betrag: Cents, kontenrahmen: Kontenrahmen): Promise<string | null> {
+/** Warum der Betrag nicht mehr auszuzahlen ist: Auf dem Verbindlichkeitskonto steht weniger offen. Was andere zu viel haben, zählt nicht dagegen */
+export async function mehrAlsOffen(q: Db | Tx, betrag: Cents, kontenrahmen: Kontenrahmen, { saldoAusgleich }: Lohnstand): Promise<string | null> {
   const konto = LOHN_KONTEN[kontenrahmen].verbLohn;
-  const offen = Math.max(await lohnverbindlichkeitSaldo(q, konto, kontenrahmen), 0);
+  const offen = Math.max((await lohnverbindlichkeitSaldo(q, konto, kontenrahmen)) + saldoAusgleich, 0);
   if (betrag <= offen) return null;
   return `Laut Buchhaltung sind auf Konto ${konto} nur noch ${formatEuro(offen)} Lohn offen, nicht ${formatEuro(betrag)}. Prüf, ob schon bezahlt ist.`;
 }
@@ -75,10 +81,11 @@ export function zahleLohnBar(actor: string, input: z.input<typeof lohnBarSchema>
     const books = await openBooks(tx);
     if (!(await gebuchteAbrechnungen([payslipId], tx, books.kontenrahmen)).has(payslipId))
       throw new CashError("Die Abrechnung ist noch nicht gebucht. Buche sie zuerst, sonst fehlt die Verbindlichkeit zur Auszahlung.");
-    const schon = (await lohnBarzahlungen([payslipId], tx)).get(payslipId) ?? [];
-    const betrag = abrechnung.betrag - barSumme(schon);
-    if (betrag <= 0) throw new CashError(`Dieser Lohn ist schon bar ausgezahlt (Kassenbuch Nr. ${schon.at(-1)!.nummer}).`);
-    const zuViel = await mehrAlsOffen(tx, betrag, books.kontenrahmen);
+    const staende = await ladeLohnZahlstaende(tx);
+    const stand = staende.staende.get(payslipId)!;
+    const betrag = zahlbetrag(stand);
+    if (betrag === null) throw new CashError(await schonBezahlt(tx, payslipId, stand));
+    const zuViel = await mehrAlsOffen(tx, betrag, books.kontenrahmen, staende);
     if (zuViel) throw new CashError(zuViel);
     const zeile = await bucheKassenArt(tx, books, {
       kind: "lohn",
@@ -93,16 +100,21 @@ export function zahleLohnBar(actor: string, input: z.input<typeof lohnBarSchema>
   });
 }
 
+async function schonBezahlt(tx: Tx, payslipId: string, stand: LohnZahlstand): Promise<string> {
+  const letzte = (await lohnBarzahlungen([payslipId], tx)).get(payslipId)?.at(-1);
+  return letzte ? `Dieser Lohn ist schon bar ausgezahlt (Kassenbuch Nr. ${letzte.nummer}).` : bezahltText(stand);
+}
+
 /** Die Abrechnung, gesperrt gegen ein gleichzeitiges Storno */
 async function auszuzahlen(tx: Tx, payslipId: string) {
   const p = schema.payslips;
   const [zeile] = await tx
-    .select({ jahr: p.year, monat: p.month, betrag: p.auszahlung, lockedAt: p.lockedAt })
+    .select({ jahr: p.year, monat: p.month, lockedAt: p.lockedAt })
     .from(p)
     .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
     .where(and(eq(p.id, payslipId), isNull(schema.payslipCancellations.id)))
     .for("update", { of: p });
-  if (!zeile?.lockedAt || zeile.betrag <= 0) throw new CashError("Zu dieser Abrechnung ist nichts auszuzahlen.");
+  if (!zeile?.lockedAt) throw new CashError("Zu dieser Abrechnung ist nichts auszuzahlen.");
   return zeile;
 }
 

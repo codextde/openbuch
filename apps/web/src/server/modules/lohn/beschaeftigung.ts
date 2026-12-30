@@ -3,8 +3,12 @@ import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { personalakte } from "../../db/openbuch/personalakte.ts";
+import { anlaesseNachStammdaten } from "./abwesenheit-anlaesse.ts";
 import { getEmployee, letzteFestgeschriebene, LohnError, pruefeAustritt, saveEmployee } from "./employees.ts";
 import { imLaufendenMonat, ladeLohndaten, loescheFassung, personAngabenSchema, speichereAngaben, werteVon } from "./lohndaten.ts";
+import { verrechnenAb } from "./korrektur.ts";
+import { offeneKorrekturen } from "./korrektur-offen.ts";
 import { ladeVortraege } from "./vortraege.ts";
 
 /*
@@ -18,6 +22,7 @@ async function loeschbar(q: typeof db | Tx, id: string): Promise<boolean> {
     exists (select from ${schema.payslips} where employee_id = ${id})
     or exists (select from ${schema.svPortalFilings} where employee_id = ${id})
     or exists (select from ${schema.lstbSubmissions} where employee_id = ${id})
+    or exists (select from ${personalakte} where employee_id = ${id})
     or exists (select from openbuch_fahrzeugfahrer where fahrer_id = ${id}) as belegt`);
   return r?.belegt === false;
 }
@@ -40,6 +45,10 @@ export async function mitarbeiterSeite(id: string) {
     stundensatz: stundensatzVon(e),
     grundlohnsatz: grundlohnsatzVon(e),
     vorschuss: await offenerVorschuss(db, id, 9999, 12),
+    /** Unterschiede aus Korrekturen, die noch kein Lohn verrechnet hat */
+    korrekturen: (await offeneKorrekturen(db, id, 9999, 12)).reduce((summe, k) => summe + k.offen, 0),
+    /** Nach dem Austritt ist auch der letzte Monat abgerechnet: Es kommt kein Lohn mehr, der etwas verrechnen könnte */
+    ohneLohn: (await verrechnenAb(db, id)) === null,
     vortraege: await ladeVortraege(db, [id]),
   };
 }
@@ -61,6 +70,7 @@ export async function beendeBeschaeftigung(actor: string, input: z.input<typeof 
     await tx.update(schema.employees).set({ austritt, updatedAt: new Date() }).where(eq(schema.employees.id, id));
     const angaben = (await ladeLohndaten(tx, [id])).angaben(id) ?? personAngabenSchema.parse({});
     await speichereAngaben(tx, id, { ...angaben, austrittsgrund: grund });
+    await anlaesseNachStammdaten(tx, e);
   });
 }
 
@@ -86,7 +96,7 @@ export async function loescheMitarbeiter(actor: string, id: string): Promise<voi
     if (!e) return;
     if (!(await loeschbar(tx, id)))
       throw new LohnError(
-        "Zu dem Mitarbeiter gibt es Abrechnungen, Meldungen oder einen Firmenwagen; er bleibt erhalten. Trag stattdessen das Ende der Beschäftigung ein.",
+        "Zu dem Mitarbeiter gibt es Abrechnungen, Meldungen, einen Firmenwagen oder Dokumente in der Personalakte; er bleibt erhalten. Trag stattdessen das Ende der Beschäftigung ein.",
       );
     await tx.delete(schema.employees).where(eq(schema.employees.id, id));
   });

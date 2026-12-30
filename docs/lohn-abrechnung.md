@@ -43,7 +43,7 @@ Weihnachtsgeld, Urlaubsgeld, Prämie, Tantieme oder Abfindung trägst du als [Be
 - **Beiträge** bis zu den anteiligen Jahresgrenzen (§ 23a SGB IV), ohne die Umlagen U1 und U2.
 - **Märzklausel:** Geht eine Zahlung von Januar bis März über die anteilige Grenze, gehört sie mit Grenzen und Sätzen des Vorjahres zum Dezember (§ 23a Abs. 4 SGB IV). Dafür braucht OpenBuch das ganze Vorjahr: als Abrechnungen oder als [Werte aus dem bisherigen Programm](lohn-umstieg.md). Hat die Person seitdem die Kasse gewechselt, stehen diese Beiträge im Nachweis und in der Überweisung der Kasse vom Dezember.
 - **Nach dem Austritt** geht im selben Jahr nur noch Einmaliges.
-- Eine **Abfindung** für den Verlust des Arbeitsplatzes ist beitragsfrei. Die Fünftelregelung gibt es seit 2025 nur noch in der Steuererklärung.
+- Eine **Abfindung** für den Verlust des Arbeitsplatzes ist beitragsfrei. Die Fünftelregelung gibt es seit 2025 nur noch in der Steuererklärung. Im Minijob versteuert OpenBuch sie nach den Steuermerkmalen aus den Stammdaten, denn die Pauschsteuer gilt nur für beitragspflichtigen Lohn (R 40a.2 LStR); eine [Lohnsteuerbescheinigung](lohn-bescheinigung.md) gibt es dann auch.
 
 Dafür müssen alle Monate seit Januar oder dem Eintritt festgeschrieben sein; für Monate aus einem anderen Programm trägst du die [Werte seit Jahresbeginn](lohn-umstieg.md#werte-seit-jahresbeginn) ein. Begann die Beschäftigung im laufenden Jahr, trägst du den Lohn früherer Arbeitgeber aus der Lohnsteuerbescheinigung ein, ohne früheren Arbeitgeber 0.
 
@@ -64,7 +64,7 @@ Die Karte **Prüfen und festschreiben** sieht vor dem Festschreiben den ganzen M
 
 - **Fehlt:** verhindert das Festschreiben, etwa eine fehlende Anschrift, Steuer-ID oder Krankenkasse, ein Entwurf, der älter ist als die Stammdaten, oder ein Fall, den Haben nicht rechnet. Auch ein Entwurf für einen Monat, der als extern abgerechnet oder ruhend vermerkt ist, wird nicht festgeschrieben.
 - **Prüfen:** ein Lohn unter dem Mindestlohn (13,90 € ab 2026, 14,60 € ab 2027 je Stunde, gerechnet aus der Arbeitszeit der Woche mal 52 durch 12), ein Brutto oder Netto, das um mindestens 5 % vom Vormonat abweicht, und eine private Versicherung, deren Beiträge mit 0 € eingetragen sind.
-- **Offen:** hat Zeit, etwa die Versicherungsnummer, die Arbeitszeit oder die Betriebsnummer der Firma.
+- **Offen:** hat Zeit, etwa die Versicherungsnummer, die Arbeitszeit, die Betriebsnummer der Firma oder die monatliche Abfrage der [Steuermerkmale](lohn-elstam.md).
 
 Darunter schreibst du alle Entwürfe zusammen fest. Scheitert einer, bleiben die anderen festgeschrieben, und der Grund steht da.
 
@@ -87,7 +87,7 @@ Sobald eine Abrechnung des Monats festgeschrieben ist, zeigt **Was jetzt ansteht
 
 ## Storno und Korrektur
 
-Eine festgeschriebene Abrechnung korrigierst du mit **Stornieren**. Haben
+Eine festgeschriebene Abrechnung [korrigierst](lohn-korrektur.md) du mit **Korrigieren**: Du siehst den Unterschied vorher, und der nächste Lohn verrechnet ihn. Mit **Stornieren** gehst du die Schritte selbst. Haben
 
 - hält das Storno mit Tag und Grund in einer eigenen, versiegelten Zeile fest und lässt die Abrechnung selbst unverändert,
 - bucht gegen,

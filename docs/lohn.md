@@ -41,6 +41,22 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Festschreiben, Storno, Lohnkonto.
 
+- :material-undo-variant: **[Korrigieren](lohn-korrektur.md)**
+
+    Unterschied sehen, verrechnen, rückwirkend neu rechnen.
+
+- :material-calendar-account-outline: **[Abwesenheiten und Urlaub](lohn-abwesenheiten.md)**
+
+    Krankheit, sechs Wochen Lohn, Urlaubskonto.
+
+- :material-medical-bag: **[Krankmeldung und Bescheinigungen](lohn-krankmeldung.md)**
+
+    eAU, Krankengeld, Arbeitsbescheinigung.
+
+- :material-folder-account-outline: **[Personalakte](lohn-personalakte.md)**
+
+    Unterlagen, Fristen, Vorlagen.
+
 - :material-server-outline: **[Angaben zum Betrieb](lohn-betrieb.md)**
 
     Betriebsnummer, Steuernummer, Erinnerung.
@@ -69,6 +85,14 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Beitragsnachweise und Meldungen.
 
+- :material-card-account-details-outline: **[Steuermerkmale (ELStAM)](lohn-elstam.md)**
+
+    Anmelden, abfragen, ohne Steuer-ID abrechnen.
+
+- :material-cash-refund: **[Jahresausgleich](lohn-jahresausgleich.md)**
+
+    Zu viel Lohnsteuer mit dem Dezember zurückgeben.
+
 - :material-file-certificate-outline: **[Lohnsteuerbescheinigung](lohn-bescheinigung.md)**
 
     Jahresende und Austritt.
@@ -93,11 +117,10 @@ Nicht unterstützt sind:
 
 - Dienstwagen und Betriebsrente; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
 - Kurzarbeit, Pfändungen, Mehrfachbeschäftigung,
-- Steuerklasse VI,
 - Auszubildende, Werkstudenten, Beschäftigte mit Altersrente oder nach der Regelaltersgrenze und kurzfristige Beschäftigung,
 - eigene [Personengruppen- oder Beitragsgruppenschlüssel](lohn-mitarbeiter.md), die von den abgeleiteten abweichen,
 - ein Zuschuss zur privaten Krankenversicherung des Geschäftsführers,
-- Minijobs mit Lohnsteuer nach den ELStAM und im Privathaushalt.
+- Minijobs mit Lohnsteuer nach den ELStAM (nur eine [Abfindung](lohn-abrechnung.md#einmalzahlungen) versteuert OpenBuch dort danach) und im Privathaushalt.
 
 Kirchensteuer rechnet Haben für die Merkmale ev, rk, lt, rf und ak, mit 8 % in Baden-Württemberg und Bayern, sonst 9 %; maßgeblich ist das Bundesland in den [Firmendaten](einrichtung-firmendaten.md#firmendaten).
 

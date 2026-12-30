@@ -52,6 +52,17 @@ function MitarbeiterPage() {
           </h1>
         </div>
         <div className="actions">
+          <Link to="/lohn/abwesenheiten/$id" params={{ id: m.id }} className="btn">
+            Abwesenheiten
+          </Link>
+          <Link to="/lohn/personalakte" search={{ person: m.id }} className="btn">
+            Personalakte
+          </Link>
+          {m.austritt && (
+            <Link to="/lohn/arbeitsbescheinigung/$id" params={{ id: m.id }} className="btn">
+              Arbeitsbescheinigung
+            </Link>
+          )}
           <a className="btn" href={`/api/lohn/lohnkonto/${m.id}/${jahr}/pdf`}>
             Lohnkonto {jahr} (PDF)
           </a>
@@ -90,8 +101,17 @@ function MitarbeiterPage() {
         <section className="card stack" aria-label="Bezüge und Abzüge">
           {m.vorschuss > 0 && (
             <p className="small muted" style={{ margin: 0 }}>
-              Offener Vorschuss: {formatEuro(m.vorschuss)}. Er wird mit dem nächsten Lohn verrechnet.
+              Offener Vorschuss: {formatEuro(m.vorschuss)}.{" "}
+              {m.ohneLohn ? "Es kommt kein Lohn mehr, der ihn verrechnet." : "Er wird mit dem nächsten Lohn verrechnet."}
             </p>
+          )}
+          {m.ohneLohn && m.korrekturen !== 0 && (
+            <div className="banner banner-warn" role="note">
+              <span>
+                Aus einer Korrektur sind noch {formatEuro(Math.abs(m.korrekturen))} {m.korrekturen > 0 ? "zu zahlen" : "zurückzuzahlen"}, es kommt aber kein
+                Lohn mehr. Gleich den Unterschied unter <Link to="/lohn/korrekturen">Korrekturen</Link> getrennt aus.
+              </span>
+            </div>
           )}
           <Bezuege
             person={{ ...m, name: `${m.vorname} ${m.nachname}` }}

@@ -29,6 +29,10 @@ export function isReadOnly(): boolean {
   return readOnlyScope.getStore() === true;
 }
 
+/** In der laufenden Transaktion oder, mit einem Nutzer, in einer eigenen */
+export const inTransaktion = <T>(actor: string | Tx, work: (tx: Tx) => Promise<T>): Promise<T> =>
+  typeof actor === "string" ? withActor(actor, work) : work(actor);
+
 /** Transaktion, deren Änderungen im Audit-Log dem Nutzer zugeschrieben werden. */
 export function withActor<T>(actor: string, work: (tx: Tx) => Promise<T>): Promise<T> {
   if (isReadOnly()) return Promise.reject(new ReadOnlyError());
