@@ -3,11 +3,13 @@ import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
-import { abwesenheiten } from "../../db/openbuch/abwesenheiten.ts";
+import { abwesenheiten, erstattungsantraege } from "../../db/openbuch/abwesenheiten.ts";
+import { angabenDerArt, angabenSchema, pruefePhasen } from "./abwesenheit-angaben.ts";
 import { anlaesseAngleichen, ueberschneidet } from "./abwesenheit-anlaesse.ts";
 import { type AbwesenheitZeile, ladeAbwesenheiten } from "./abwesenheit-daten.ts";
 import { LohnError } from "./employees.ts";
-import { type EmployeeRow, fehlzeitenVon } from "./lohndaten.ts";
+import { fehlzeitenVon } from "./fehlzeiten.ts";
+import type { EmployeeRow } from "./lohndaten.ts";
 
 /*
  * Abwesenheiten eintragen, ändern und löschen. Zeiten ohne Lohn, etwa ab dem 43. Tag einer Krankheit, stehen danach als Anlass
@@ -27,6 +29,7 @@ export const abwesenheitSchema = z
     folgtAuf: z.uuid().nullable().default(null),
     arbeitet: z.boolean().default(false),
     notiz: z.string().trim().max(200).default(""),
+    angaben: angabenSchema,
   })
   .refine((a) => a.bis === null || a.bis >= a.von, "Der letzte Tag liegt vor dem ersten.")
   .refine((a) => a.bis !== null || !mitHalbenTagen(a.art), "Der letzte Tag fehlt.")
@@ -46,6 +49,7 @@ const bereinigt = ({ id: _, ...a }: Eingabe) => {
     bescheinigungAb: krank ? a.bescheinigungAb : null,
     folgtAuf: a.art === "krank" ? a.folgtAuf : null,
     arbeitet: a.art === "elternzeit" && a.arbeitet,
+    angaben: angabenDerArt(a.art, a.arbeitet ? { ...a.angaben, phasen: [] } : a.angaben),
   };
 };
 
@@ -62,6 +66,7 @@ const vertraeglich = (a: Pick<Eingabe, "art" | "arbeitet">, b: Pick<Eingabe, "ar
 
 function pruefe(a: Omit<Eingabe, "id">, id: string | null, person: EmployeeRow, bisher: readonly AbwesenheitZeile[]): void {
   if (a.von < person.eintritt || (person.austritt && a.von > person.austritt)) throw new LohnError("Der erste Tag liegt außerhalb der Beschäftigung.");
+  pruefePhasen(a);
   const andere = bisher.filter((x) => x.id !== id);
   const doppelt = andere.find((x) => ueberschneidet(a, x) && !vertraeglich(a, x));
   if (doppelt) {
@@ -128,6 +133,12 @@ export async function loescheAbwesenheit(actor: string, { id, employeeId }: { id
       .from(abwesenheiten)
       .where(and(eq(abwesenheiten.id, id), eq(abwesenheiten.employeeId, employeeId)));
     if (!vorher) throw new LohnError("Diese Abwesenheit gibt es nicht mehr.");
+    const [antrag] = await tx
+      .select({ am: erstattungsantraege.beantragtAm })
+      .from(erstattungsantraege)
+      .where(eq(erstattungsantraege.abwesenheitId, id))
+      .limit(1);
+    if (antrag) throw new LohnError(`Zu dieser Abwesenheit gehört der Erstattungsantrag vom ${datumText(antrag.am)}; sie bleibt deshalb stehen. Ändere sie.`);
     const frueher = await fehlzeitenVon(tx, employeeId);
     // Erst die Folgen ohne sie, dann die Zeile selbst: Sonst nähme sie ihre Anlässe schon mit
     const zuKorrigieren = await folgen(tx, person, frueher, id);

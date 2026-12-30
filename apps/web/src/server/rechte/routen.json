@@ -89,6 +89,7 @@
   "lohn/abrechnung/$id": "lohn",
   "lohn/arbeitsbescheinigung/$id": "lohn",
   "lohn/bescheinigung/$id/$jahr": "lohn",
+  "lohn/erstattung/$id/$monat": "lohn",
   "lohn/krankmeldung/$id/$blatt": "lohn",
   "lohn/lohnkonto/$id/$jahr/$format": "lohn",
   "lohn/quittung/$id": "lohn",

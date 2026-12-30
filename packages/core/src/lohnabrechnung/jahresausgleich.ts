@@ -69,6 +69,10 @@ export function ausgleichAusschluss(e: AusgleichEingabe): string[] {
     [klassen.size > 1 && ([2, 3, 4] as const).some((k) => klassen.has(k)), `Steuerklasse II, III oder IV nur für einen Teil des Jahres${nr("3")}`],
     [einer(monate, (s) => Boolean(s.freibetrag || s.hinzurechnung)), `Freibetrag oder Hinzurechnungsbetrag${nr("3a")}`],
     [einer(monate, (s) => s.faktor !== 1000), `Faktorverfahren${nr("3b")}`],
+    [
+      monate.some((m) => m.bestandteile.some((b) => b.lohnart === "mutterschaftszuschuss")),
+      `Zuschuss zum Mutterschaftsgeld, er unterliegt dem Progressionsvorbehalt${nr("4")}`,
+    ],
     [e.unterbrechungen > 0, `mindestens fünf Arbeitstage hintereinander ohne Lohn, Großbuchstabe U${nr("4a")}`],
     [
       verschieden(monate, (s) => s.art) || verschieden(monate, (s) => s.kv.art) || verschieden(monate, (s) => s.pflege.kinderlosenzuschlag),

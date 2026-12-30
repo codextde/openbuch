@@ -171,12 +171,24 @@ function nichtBuchbar(a: LohnBuchungsAbrechnung, rechtsform: Rechtsform): string
 
 type LohnKonto = keyof (typeof LOHN_KONTEN)["SKR03"];
 
+/**
+ * Zuschüsse mit eigenem Aufwandskonto, dieselben wie in der Lohnbuchung aus dem Lohnbüro (LOHNBUERO_ARTEN): „Fahrtkostenerstattung
+ * Wohnung/Arbeitsstätte“ und „Kilometergelderstattung Arbeitnehmer“
+ */
+const FAHRTKOSTEN = { SKR03: "4175", SKR04: "6090" };
+const ZUSCHUSS_KONTEN: Record<string, Record<Kontenrahmen, string>> = {
+  jobticket: FAHRTKOSTEN,
+  fahrtkosten: FAHRTKOSTEN,
+  kilometergeld: { SKR03: "4668", SKR04: "6668" },
+};
+const zuschusskonto = (b: Bestandteil, kontenrahmen: Kontenrahmen): string | undefined => ZUSCHUSS_KONTEN[b.lohnart ?? ""]?.[kontenrahmen];
+
 /** Aufwandskonto eines Bezugs neben dem Konto der Beschäftigungsart */
 function aufwandskonto(b: Bestandteil, a: LohnBuchungsAbrechnung, stundenlohn: boolean): LohnKonto {
   if (a.art === "ggf") return "ggf";
   if (a.art === "minijob") return a.kurzfristig ? "aushilfen" : "minijob";
   if (b.pauschal && !b.pauschalBesteuert) return "freiwilligPflichtig";
-  if (!b.steuerpflichtig && !b.pauschalBesteuert && !istZuschlag(b.lohnart)) return "freiwilligFrei";
+  if (!b.steuerpflichtig && !b.pauschalBesteuert && !istZuschlag(b.lohnart) && b.lohnart !== "mutterschaftszuschuss") return "freiwilligFrei";
   if (b.lohnart === "tantieme") return "tantieme";
   return stundenlohn ? "loehne" : "gehaelter";
 }
@@ -216,22 +228,22 @@ export function lohnBuchung(a: LohnBuchungsAbrechnung, kontenrahmen: Kontenrahme
   const pauschal = pauschaleSumme(bestandteile);
   const aufLohn = pauschaleSumme(bestandteile.filter((b) => b.pauschalBesteuert));
   const minijob = a.art === "minijob";
-  const bewegungen: [LohnKonto, Cents][] = [
+  const bewegungen: [string, Cents][] = [
     ...(bestandteile.length > 0
-      ? geld.map((b): [LohnKonto, Cents] => [aufwandskonto(b, a, stundenlohn), b.betrag])
-      : [[a.art === "ggf" ? "ggf" : minijob ? (a.kurzfristig ? "aushilfen" : "minijob") : "gehaelter", a.brutto] satisfies [LohnKonto, Cents]]),
-    [minijob && !a.kurzfristig ? "minijobSozial" : "sozial", a.svArbeitgeber - a.pauschsteuer + zuschuss],
-    ["minijobPauschsteuer", a.pauschsteuer],
-    ["pauschsteuer", pauschal - aufLohn],
-    [lohnpauschsteuer(a), aufLohn],
-    ...posten.map((b): [LohnKonto, Cents] => [nettokonto(b, a), b.betrag]),
-    ["verbLohn", -a.auszahlung],
-    ["verbLohnsteuer", -(a.lohnsteuer + a.soli + a.kirchensteuer + pauschal)],
-    ["verbSv", -(a.svArbeitnehmer + a.svArbeitgeber)],
+      ? geld.map((b): [string, Cents] => [zuschusskonto(b, kontenrahmen) ?? k[aufwandskonto(b, a, stundenlohn)], b.betrag])
+      : [[k[a.art === "ggf" ? "ggf" : minijob ? (a.kurzfristig ? "aushilfen" : "minijob") : "gehaelter"], a.brutto] satisfies [string, Cents]]),
+    [minijob && !a.kurzfristig ? k.minijobSozial : k.sozial, a.svArbeitgeber - a.pauschsteuer + zuschuss],
+    [k.minijobPauschsteuer, a.pauschsteuer],
+    [k.pauschsteuer, pauschal - aufLohn],
+    [k[lohnpauschsteuer(a)], aufLohn],
+    ...posten.map((b): [string, Cents] => [zuschusskonto(b, kontenrahmen) ?? k[nettokonto(b, a)], b.betrag]),
+    [k.verbLohn, -a.auszahlung],
+    [k.verbLohnsteuer, -(a.lohnsteuer + a.soli + a.kirchensteuer + pauschal)],
+    [k.verbSv, -(a.svArbeitnehmer + a.svArbeitgeber)],
   ];
-  const summen = new Map<LohnKonto, Cents>();
+  const summen = new Map<string, Cents>();
   for (const [konto, wert] of bewegungen) summen.set(konto, (summen.get(konto) ?? 0) + wert);
-  return { ok: true, lines: [...summen].filter(([, wert]) => wert !== 0).map(([konto, wert]) => (wert > 0 ? soll(k[konto], wert) : haben(k[konto], -wert))) };
+  return { ok: true, lines: [...summen].filter(([, wert]) => wert !== 0).map(([konto, wert]) => (wert > 0 ? soll(konto, wert) : haben(konto, -wert))) };
 }
 
 /** Gegenbuchung beim Storno einer Abrechnung: dieselben Zeilen, Soll und Haben getauscht */

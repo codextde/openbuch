@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { grundlohnJeStunde, LOHNARTEN, type LohnartKey, lohnposten, type Lohnposten, monatslohn, stundensatz, zaehltIm } from "../lohnarten.ts";
+import { bescheinigungZeilen, grundlohnJeStunde, LOHNARTEN, type LohnartKey, lohnposten, type Lohnposten, monatslohn, stundensatz } from "../lohnarten.ts";
+import { zaehltIm } from "../lohnintervalle.ts";
 import { lohnkirchensteuer, lohnsteuer } from "../lohnsteuer/index.ts";
 import { type Jahresstand, lohnabrechnung, type LohnabrechnungEingabe, type LohnStammdaten, pauschaleSteuern, vorschussWirkung } from "./index.ts";
 
@@ -164,6 +165,37 @@ describe("Sachbezüge und Pauschalsteuer", () => {
     expect(r.bestandteile[1]!.pauschal).toEqual({ satz: 3000, lohnsteuer: 30_00, soli: 1_65, kirchensteuer: 2_70 });
     expect(r).toMatchObject({ steuerBrutto: 3000_00, svBrutto: 3100_00, sv: { einmalig: { kvPv: 100_00, rvAv: 100_00, rv: 9_30 } } });
     expect(r.auszahlung).toBe(wie(3000_00).auszahlung - r.sv.einmalig!.kv - r.sv.einmalig!.pv - r.sv.einmalig!.rv - r.sv.einmalig!.av);
+  });
+});
+
+describe("Zuschüsse und Fahrten", () => {
+  const mitZuschuessen = () =>
+    rechne({
+      posten: [
+        posten("jobticket", { betrag: 63_00 }),
+        posten("jobticket_firma", { betrag: 49_00 }),
+        posten("fahrtkosten", { betrag: 114_00 }),
+        posten("internet", { betrag: 50_00 }),
+        posten("mahlzeiten", { betrag: 45_70 }),
+        posten("verpflegung", { betrag: 28_00 }),
+        posten("kilometergeld", { betrag: 60_00 }),
+      ],
+    });
+
+  it("zahlt sie ohne Abzüge aus; Ticket und Essen vom Betrieb mindern oder erhöhen die Auszahlung nicht", () => {
+    const [r, ohne] = [mitZuschuessen(), wie(3000_00)];
+    expect(r).toMatchObject({ lohnsteuer: ohne.lohnsteuer, sv: ohne.sv, auszahlung: ohne.auszahlung + 63_00 + 114_00 + 50_00 + 28_00 + 60_00 });
+    // Verpflegung und Kilometergeld sind Auslagen, sie stehen unter dem Netto
+    expect(r.brutto).toBe(3000_00 + 63_00 + 114_00 + 50_00 + 45_70);
+  });
+
+  it("nimmt 15 % auf den Fahrtkostenzuschuss und 25 % auf Internet und Mahlzeiten, beides zulasten des Betriebs", () => {
+    // 114,00 × 15 % = 17,10; (50,00 + 45,70) × 25 % = 12,50 + 11,42 (abgerundet)
+    expect(pauschaleSteuern(mitZuschuessen().bestandteile).p25.lohnsteuer).toBe(17_10 + 12_50 + 11_42);
+  });
+
+  it("führt sie in den Zeilen 17, 18 und 20 der Lohnsteuerbescheinigung", () => {
+    expect(bescheinigungZeilen(mitZuschuessen().bestandteile)).toEqual({ 17: 112_00, 18: 114_00, 20: 28_00 });
   });
 });
 

@@ -19,6 +19,7 @@ import { fehlendeAngaben, payslipMitarbeiter } from "./employees.ts";
 import type { Employee } from "./lohndaten.ts";
 import { ladeLohndaten } from "./lohndaten.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
+import { type ZuschussOffen, zuschuesseDesMonats } from "./mutterschaft.ts";
 import { umstieg } from "./umstieg.ts";
 import { berechneMonat, vermerkImMonat } from "./berechnung.ts";
 import { beschaeftigteImMonat, ENTWURF_MIT_VERMERK, payslipsImMonat, veraltet } from "./payroll.ts";
@@ -124,6 +125,11 @@ function personPunkte(
   ];
 }
 
+const zuschussText = ({ betrag, eingetragen }: ZuschussOffen): string =>
+  betrag === null
+    ? "Für den Zuschuss zum Mutterschaftsgeld fehlt das Netto der letzten drei Monate."
+    : `Der Zuschuss zum Mutterschaftsgeld über ${formatEuro(betrag)} ist noch nicht übernommen${eingetragen > 0 ? `, eingetragen sind ${formatEuro(eingetragen)}` : ""}.`;
+
 const RANG = { sperrt: 0, auffaellig: 1, offen: 2 } as const;
 
 /** Punkte zu allen, die im Monat abzurechnen und noch nicht festgeschrieben sind, und zur Firma; das Wichtigste zuerst */
@@ -148,6 +154,10 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
     db,
     offen.map((e) => e.id),
   );
+  const zuschuesse = await zuschuesseDesMonats(year, month);
+  /** Nur Mutterschutz im ganzen Monat: Es fehlt der Zuschuss, nicht der Vermerk „ruhend“ */
+  const nurZuschuss = (e: Employee) =>
+    zuschuesse.some((z) => z.employeeId === e.id) && abrechnungszeitraum(year, month, e.eintritt, e.austritt, e.fehlzeiten)?.lohnzeiten.length === 0;
   const jePerson = offen.map(async (e): Promise<Pruefpunkt[]> => {
     const entwurf = abrechnung(payslips, e.id);
     const vorschau = entwurf || !company.bundesland ? null : await berechneMonat(db, e, year, month, company.bundesland);
@@ -161,7 +171,7 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
       kinderOffen: !daten.angaben(e.id)?.kinder && e.kinderUnter25 > 0,
       fehler: alt
         ? "Die Stammdaten haben sich seit dem Entwurf geändert. Den Entwurf unten neu berechnen."
-        : vorschau && !vorschau.ok
+        : vorschau && !vorschau.ok && !nurZuschuss(e)
           ? vorschau.meldung
           : null,
     }).map((p) => ({ ...p, ...wer(e) }));
@@ -204,6 +214,11 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
     ...offen
       .filter((e) => (ausfall.get(e.id) ?? []).length > 0)
       .map((e) => ({ schwere: "auffaellig" as const, ...wer(e), text: ausfallText(ausfall.get(e.id)!), link: `/lohn/abwesenheiten/${e.id}` })),
+    ...offen.flatMap((e) =>
+      zuschuesse
+        .filter((z) => z.employeeId === e.id)
+        .map((z) => ({ schwere: "sperrt" as const, ...wer(e), text: zuschussText(z), link: `/lohn/abwesenheiten/${e.id}` })),
+    ),
     ...elstam.map(({ employeeId, text }) => {
       const e = offen.find((o) => o.id === employeeId);
       return { schwere: "offen" as const, wer: e ? `${e.vorname} ${e.nachname}` : "", text, link: "/lohn/elstam" };

@@ -103,11 +103,13 @@ function nachAustritt(e: LohnabrechnungEingabe): Abrechnungszeitraum | null {
 function zeitraumDes(e: LohnabrechnungEingabe): Fehler | { z: Abrechnungszeitraum } {
   if (!Number.isInteger(e.jahr) || !Number.isInteger(e.monat) || e.monat < 1 || e.monat > 12) return fehler("ungueltig", "Der Monat ist ungültig.");
   const imMonat = abrechnungszeitraum(e.jahr, e.monat, e.stammdaten.eintritt, e.stammdaten.austritt, e.fehlzeiten);
-  if (imMonat && imMonat.lohnzeiten.length > 0) return { z: imMonat };
+  const ohneLaufenden = !e.posten?.some((p) => p.steuer === "laufend" || p.sv === "laufend");
+  // Ein ganzer Monat ohne Lohn: Der Zuschuss zum Mutterschaftsgeld und Einmaliges kommen trotzdem
+  if (imMonat && (imMonat.lohnzeiten.length > 0 || (e.posten?.length && ohneLaufenden))) return { z: imMonat };
   if (imMonat) {
     return fehler(
       "ungueltig",
-      `Im ${monatsname(e.jahr, e.monat)} gibt es laut den Anlässen im SV-Meldeportal keinen Lohn. Vermerk den Monat bei der Person unter „Kein Lohn“ als ruhend.`,
+      `Im ${monatsname(e.jahr, e.monat)} gibt es laut den Anlässen im SV-Meldeportal keinen Lohn. ${e.posten?.length ? "Nimm laufende Bezüge für diesen Monat heraus" : "Vermerk den Monat bei der Person unter „Kein Lohn“ als ruhend"}.`,
     );
   }
   const z = nachAustritt(e);
@@ -118,7 +120,7 @@ function zeitraumDes(e: LohnabrechnungEingabe): Fehler | { z: Abrechnungszeitrau
       "Eine Zahlung im Jahr nach dem Austritt rechnet OpenBuch nicht (§ 23a Abs. 2 und 4 SGB IV). Lass sie extern abrechnen.",
     );
   }
-  if (e.posten!.some((p) => p.steuer === "laufend" || p.sv === "laufend")) {
+  if (!ohneLaufenden) {
     return fehler(
       "ungueltig",
       "Nach dem Austritt gibt es nur Einmaliges. Laufenden Lohn trägst du im Monat nach, für den er zusteht: dessen Abrechnung stornieren.",
@@ -130,7 +132,7 @@ function zeitraumDes(e: LohnabrechnungEingabe): Fehler | { z: Abrechnungszeitrau
 /** Grundlohn des Monats: Entgelt laut Angabe, beim Stundenlohn aus den Stunden (Posten), sonst das anteilige Gehalt */
 function grundlohn(e: LohnabrechnungEingabe, z: Abrechnungszeitraum): Fehler | { entgelt: Cents } {
   const s = e.stammdaten;
-  if (z.tage === 0) return { entgelt: 0 };
+  if (z.lohnzeiten.length === 0) return { entgelt: 0 };
   if (s.stundenlohn !== undefined) {
     if (e.posten?.some((p) => istStundenlohn(p.lohnart))) return { entgelt: 0 };
     return fehler("ungueltig", `Die Stunden für ${monatsname(e.jahr, e.monat)} fehlen.`);
@@ -262,7 +264,7 @@ function bezuege(e: LohnabrechnungEingabe, z: Abrechnungszeitraum) {
   const svLaufend = grund.entgelt + summen.svLaufend;
   const ungueltig = pruefeBetraege(e.stammdaten, laufend);
   if (ungueltig) return fehler("ungueltig", `${ungueltig}.`);
-  if (laufend === 0 && z.tage > 0) return fehler("ungueltig", "Das Entgelt des Monats fehlt.");
+  if (laufend === 0 && z.lohnzeiten.length > 0) return fehler("ungueltig", "Das Entgelt des Monats fehlt.");
   if ((summen.steuerEinmalig > 0 || summen.svEinmalig > 0) && !e.jahresstand) return fehler("ungueltig", "Für die Einmalzahlung fehlt der Stand des Jahres.");
   return { entgelt: grund.entgelt, posten, hinweise, summen, laufend, svLaufend };
 }

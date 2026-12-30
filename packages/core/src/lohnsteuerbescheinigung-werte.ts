@@ -2,6 +2,7 @@ import type { LohnStammdaten } from "./lohnabrechnung/typen.ts";
 import { pauschalBesteuert } from "./lohnabrechnung/pauschal.ts";
 import { privateVorsorge2025 } from "./lohnsteuer/index.ts";
 import { istMinijob, type LstbAbrechnung, type LstbEingabe, type LstbMerkmale, type LstbWerte, type VORTRAG_ZEILEN } from "./lohnsteuerbescheinigung.ts";
+import type { BescheinigungZeile } from "./lohnarten.ts";
 import type { Cents } from "./money.ts";
 
 /* Beträge und Merkmale der Lohnsteuerbescheinigung aus den Abrechnungen, die nach den ELStAM versteuert sind */
@@ -54,6 +55,8 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
   const zuschussbeitrag = letzteKv.art === "privat" ? (letzteKv.beitragKv ?? 0) + (letzteKv.beitragPv ?? 0) : 0;
   const davor = (zeile: (typeof VORTRAG_ZEILEN)[number]) => vortrag?.werte[zeile] ?? 0;
   const pkvDavor = vortrag?.werte.pkvBasis ?? 0;
+  const zeilen = [...new Set(abrechnungen.flatMap((a) => Object.keys(a.weitere ?? {})))].map(Number) as BescheinigungZeile[];
+  const weitere = Object.fromEntries(zeilen.map((zeile) => [zeile, summe((a) => a.weitere?.[zeile] ?? 0)]));
   const mehrjaehrig = summe((a) => a.mehrjaehrig ?? 0) + davor("mehrjaehrig");
   return {
     jahr,
@@ -64,6 +67,7 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
     soli: summe((a) => a.soli) + davor("soli"),
     kirchensteuer: summe((a) => a.kirchensteuer) + davor("kirchensteuer"),
     ...(mehrjaehrig > 0 ? { mehrjaehrig } : {}),
+    ...(zeilen.length > 0 ? { weitere } : {}),
     rvArbeitgeber: beitraege((sv) => sv.rv.ag) + davor("rvArbeitgeber"),
     rvArbeitnehmer: beitraege((sv) => sv.rv.an) + davor("rvArbeitnehmer"),
     ...(zuschussGkv > 0 ? { zuschussGkv } : {}),

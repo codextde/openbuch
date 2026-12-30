@@ -1,5 +1,5 @@
-import type { AbwesenheitsartKey, EauAntwort, Urlaubsbuchung } from "@haben/core";
-import { type AnyPgColumn, boolean, date, integer, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type { AbwesenheitAngaben, AbwesenheitsartKey, ArbeitgeberanteilRegel, BasisPoints, Cents, EauAntwort, Urlaubsbuchung } from "@haben/core";
+import { type AnyPgColumn, boolean, date, integer, jsonb, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { employees } from "../schema.ts";
 import { lohnangaben } from "./lohnbezuege.ts";
 
@@ -19,8 +19,42 @@ export const abwesenheiten = pgTable("openbuch_abwesenheiten", {
   folgtAuf: uuid("folgt_auf").references((): AnyPgColumn => abwesenheiten.id, { onDelete: "set null" }),
   arbeitet: boolean("arbeitet").notNull().default(false),
   notiz: text("notiz").notNull().default(""),
+  angaben: jsonb("angaben").$type<AbwesenheitAngaben>().notNull().default({}),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Womit die Erstattung einer Krankenkasse gerechnet ist */
+export interface AntragRechnung {
+  fortgezahlt: Cents;
+  arbeitgeberanteil: Cents;
+  regel: ArbeitgeberanteilRegel;
+  pauschalsatz: BasisPoints;
+  satz: BasisPoints;
+}
+
+/** Gestellte Erstattungsanträge (lohn-rest_0001_erstattungen.sql) */
+export const erstattungsantraege = pgTable("openbuch_erstattungsantraege", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  employeeId: uuid("employee_id")
+    .notNull()
+    .references(() => employees.id),
+  abwesenheitId: uuid("abwesenheit_id")
+    .notNull()
+    .references(() => abwesenheiten.id),
+  umlage: text("umlage", { enum: ["u1", "u2"] }).notNull(),
+  monat: date("monat", { mode: "string" }).notNull(),
+  von: date("von", { mode: "string" }).notNull(),
+  bis: date("bis", { mode: "string" }).notNull(),
+  kasse: text("kasse").notNull(),
+  kasseBetriebsnummer: text("kasse_betriebsnummer").notNull(),
+  rechnung: jsonb("rechnung").$type<AntragRechnung>().notNull(),
+  betrag: integer("betrag").$type<Cents>().notNull(),
+  gutschrift: boolean("gutschrift").notNull().default(false),
+  beantragtAm: date("beantragt_am", { mode: "string" }).notNull(),
+  verrechnetAm: date("verrechnet_am", { mode: "string" }),
+  zurueckgenommenAm: date("zurueckgenommen_am", { mode: "string" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 /** Abgefragte und eingegangene Krankmeldungen (lohn-steuer_0005_krankmeldungen.sql) */

@@ -220,6 +220,12 @@ const UNTERSEITEN: readonly { unter: string; to: string; label: string; keywords
   },
   {
     unter: "/lohn",
+    to: "/lohn/erstattungen",
+    label: "Erstattungen der Krankenkasse",
+    keywords: "Umlage U1 U2 AAG Lohnfortzahlung Mutterschaft Zuschuss Beschäftigungsverbot Antrag Erstattung",
+  },
+  {
+    unter: "/lohn",
     to: "/lohn/personalakte",
     label: "Personalakte",
     keywords: "Unterlagen Dokumente Mitarbeiter Personalfragebogen Bescheinigung Aufbewahrung Kündigung",

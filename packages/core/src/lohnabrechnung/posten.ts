@@ -1,4 +1,4 @@
-import { type Lohnposten, PAUSCHALSATZ, VERRECHNUNG } from "../lohnarten.ts";
+import { istPauschal, type Lohnposten, PAUSCHALSATZ, VERRECHNUNG } from "../lohnarten.ts";
 import type { Cents } from "../money.ts";
 import type { Bundesland } from "../steuernummer.ts";
 import { pauschalBesteuert, pauschaleSteuer } from "./pauschal.ts";
@@ -22,7 +22,7 @@ export function postenSummen(posten: readonly Lohnposten[]) {
 
 /** Pauschale Steuer eines Postens; im Minijob kommt sie zur Pauschsteuer dazu, die nur das beitragspflichtige Entgelt erfasst (§ 40a Abs. 2 EStG) */
 const pauschalsteuer = (p: Lohnposten, s: LohnStammdaten, land: Bundesland, vereinfacht: boolean): Bestandteil["pauschal"] =>
-  p.steuer === "pauschal25" || p.steuer === "pauschal30" ? pauschaleSteuer(p.betrag, PAUSCHALSATZ[p.steuer], s, land, vereinfacht) : undefined;
+  istPauschal(p.steuer) ? pauschaleSteuer(p.betrag, PAUSCHALSATZ[p.steuer], s, land, vereinfacht) : undefined;
 
 /** Bestandteile der Abrechnung aus den Posten; die Steuern auf alles Einmalige stehen am ersten einmaligen Posten */
 export function postenBestandteile(

@@ -115,6 +115,7 @@ const PAGES = [
   "/lohn/krankenkassen",
   "/lohn/umstieg",
   "/lohn/abwesenheiten",
+  "/lohn/erstattungen",
   "/lohn/personalakte",
   "/lohn/einrichten",
   "/lohn/elstam",

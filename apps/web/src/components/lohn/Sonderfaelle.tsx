@@ -4,7 +4,6 @@ import {
   type Beschaeftigungsart,
   type Beschaeftigungsgruppe,
   currentMonth,
-  formatDecimal,
   formatEuro,
   kalenderjahr,
   type Kurzfristig,
@@ -12,12 +11,11 @@ import {
   type Mehrfach,
   mehrfachImMonat,
   monatsdurchschnitt,
-  parseEuro,
   sozialversicherungJahr,
   WEITERE_ARTEN,
   type WeitereBeschaeftigung,
 } from "@haben/core";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import type { PersonAngaben } from "../../server/db/openbuch/lohn.ts";
 import { AddButton } from "../AddButton.tsx";
 import { DatumFeld } from "../DatumFeld.tsx";
@@ -25,6 +23,7 @@ import { Field } from "../Field.tsx";
 import { Icon } from "../Icon.tsx";
 import { Optionsfelder } from "../Optionsfelder.tsx";
 import type { AbschnittProps } from "../MitarbeiterAbschnitte.tsx";
+import { BetragFeld } from "./BetragFeld.tsx";
 import { LEERE_ANGABEN } from "./mitarbeiter-zusatz.ts";
 import { artWahl, BESTEUERUNG, type Besteuerung, besteuerung, besteuerungen, nachArtWahl, nachBesteuerung, NEUE_WEITERE } from "./sonderfaelle.ts";
 
@@ -134,27 +133,6 @@ export function KurzfristigFelder({ w, set, gelesen, kurzfristigVorher }: Abschn
         />
       )}
     </>
-  );
-}
-
-function BetragFeld({ label, value, onChange, error }: { label: string; value: number; onChange: (cents: number) => void; error: string | undefined }) {
-  const [text, setText] = useState(value ? formatDecimal(value) : "");
-  return (
-    <Field label={label} error={error}>
-      {(control) => (
-        <input
-          {...control}
-          value={text}
-          inputMode="decimal"
-          placeholder="0,00"
-          autoComplete="off"
-          onChange={(e) => {
-            setText(e.target.value);
-            onChange(parseEuro(e.target.value) ?? 0);
-          }}
-        />
-      )}
-    </Field>
   );
 }
 

@@ -1,4 +1,14 @@
-import { type Cents, formatEuro, istStundenlohn, kalenderjahr, LOHN_INTERVALLE, LOHNART_GRUPPEN, type LohnartGruppe, type LohnIntervall } from "@haben/core";
+import {
+  type Cents,
+  formatDecimal,
+  formatEuro,
+  istStundenlohn,
+  kalenderjahr,
+  LOHN_INTERVALLE,
+  LOHNART_GRUPPEN,
+  type LohnartGruppe,
+  type LohnIntervall,
+} from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
@@ -11,6 +21,7 @@ import { FormDialog } from "../FormDialog.tsx";
 import { MonthPicker } from "../MonthPicker.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { Select } from "../Select.tsx";
+import { Betragsrechner } from "./Betragsrechner.tsx";
 import { type Bezug, bezugLesen, bezugTexte, type Lohnart, satzVorgabe, type Stundensaetze } from "./bezug.ts";
 
 export interface BezugPerson extends Stundensaetze {
@@ -99,9 +110,19 @@ export function BezugDialog({
             </Field>
           </div>
         ) : (
-          <Field label="Betrag in Euro" error={error("betrag")}>
-            {(control) => <input {...control} value={t.betrag} onChange={(e) => set({ betrag: e.target.value })} inputMode="decimal" placeholder="0,00" />}
-          </Field>
+          <>
+            {art?.rechner && (
+              <Betragsrechner
+                key={art.key}
+                art={art.rechner}
+                jahr={jahr}
+                setze={({ betrag, bezeichnung }) => set({ betrag: formatDecimal(betrag), bezeichnung })}
+              />
+            )}
+            <Field label="Betrag in Euro" error={error("betrag")}>
+              {(control) => <input {...control} value={t.betrag} onChange={(e) => set({ betrag: e.target.value })} inputMode="decimal" placeholder="0,00" />}
+            </Field>
+          </>
         )}
         <Field label="Bezeichnung auf der Abrechnung (optional)">
           {(control) => (

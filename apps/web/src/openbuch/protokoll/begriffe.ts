@@ -114,6 +114,7 @@ export const PROTOKOLL_BEREICHE = {
       openbuch_lohn_grundlagen: "Grundlage einer Lohnabrechnung",
       openbuch_lohn_korrekturen: "Lohnkorrektur",
       openbuch_abwesenheiten: "Abwesenheit",
+      openbuch_erstattungsantraege: "Erstattungsantrag (U1, U2)",
       openbuch_urlaub_buchungen: "Urlaubskonto",
       openbuch_krankmeldungen: "Krankmeldung",
       openbuch_personalakte: "Dokument der Personalakte",

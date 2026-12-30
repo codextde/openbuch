@@ -76,6 +76,7 @@ describe("Buchungstexte zum Lohn", () => {
       "buchhaltung/manual.ts",
       "jahreserklaerung/gbr-zuordnung.ts",
       "lohn/buchung.ts",
+      "lohn/erstattung-antrag.ts",
       "lohnbuero/buchen.ts",
       "rechnungen/abgrenzung-ruecknahme.ts",
       "rechnungen/advance-vat-gebucht.ts",

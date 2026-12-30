@@ -1,5 +1,6 @@
 import {
   type Abwesenheit,
+  type AbwesenheitAngaben,
   type Ausfallstunden,
   ausfallstunden,
   entgeltfortzahlung,
@@ -19,7 +20,7 @@ import { ladeVortraege } from "./vortraege.ts";
 
 /* Abwesenheiten und Urlaubskonten lesen (docs/lohn-abwesenheiten.md) */
 
-export type AbwesenheitZeile = Abwesenheit & { employeeId: string; notiz: string };
+export type AbwesenheitZeile = Abwesenheit & { employeeId: string; notiz: string; angaben: AbwesenheitAngaben };
 export type UrlaubBuchung = Omit<typeof urlaubBuchungen.$inferSelect, "createdAt">;
 
 /** Abwesenheiten der Personen, älteste zuerst */

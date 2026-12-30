@@ -8,6 +8,7 @@ import { z } from "zod/mini";
 import { Accordion } from "../../../components/Accordion.tsx";
 import { formatMonthValue } from "../../../lib/month-picker.ts";
 import { AusfallHinweis } from "../../../components/abwesenheiten/AusfallHinweis.tsx";
+import { ZuschussHinweis } from "../../../components/abwesenheiten/ZuschussHinweis.tsx";
 import { AbrechnungKarte } from "../../../components/lohn/AbrechnungKarte.tsx";
 import { Bezuege } from "../../../components/lohn/Bezuege.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
@@ -140,6 +141,7 @@ function MitarbeiterMonat({ zeile, data }: { zeile: Zeile; data: Data }) {
   const { employee, payslips, vorschau, vermerk } = zeile;
   const { year, month } = data.monat;
   const ausfall = data.ausfall.find((a) => a.employeeId === employee.id)?.offen ?? [];
+  const zuschuss = data.zuschuesse.find((z) => z.employeeId === employee.id);
   return (
     <section className="card stack" aria-labelledby={headingId}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "baseline" }}>
@@ -158,7 +160,7 @@ function MitarbeiterMonat({ zeile, data }: { zeile: Zeile; data: Data }) {
           </Link>
         </p>
       )}
-      {vorschau && !vorschau.ok && (
+      {vorschau && !vorschau.ok && !zuschuss?.betrag && (
         <div className="banner banner-danger" role="note">
           Nicht abrechenbar (
           {vorschau.grund === "nicht-unterstuetzt" ? "nicht unterstützt" : vorschau.grund === "nicht-hinterlegt" ? "nicht hinterlegt" : "ungültig"}):{" "}
@@ -187,6 +189,7 @@ function MitarbeiterMonat({ zeile, data }: { zeile: Zeile; data: Data }) {
         />
       )}
       <AusfallHinweis employeeId={employee.id} name={employee.name} jahr={year} monat={month} offen={ausfall} />
+      <ZuschussHinweis offen={zuschuss} name={employee.name} jahr={year} monat={month} ruht={vermerk === "ruhend"} />
       {payslips.map((p, i) => <AbrechnungKarte key={p.id} p={p} nummer={i + 1} name={employee.name} />).reverse()}
     </section>
   );
@@ -306,6 +309,11 @@ function LohnPage() {
         <Abrechnen data={data} />
         <MonatPruefen key={`pruefen-${data.monat.year}-${data.monat.month}`} data={data} />
         <WasAnsteht data={data} />
+        {data.erstattung && (
+          <p className="banner banner-info" style={{ margin: 0 }}>
+            {data.erstattung.text} <Link to="/lohn/erstattungen">Erstattungen ansehen</Link>
+          </p>
+        )}
         {data.monat.zeilen.map((z) => (
           <MitarbeiterMonat key={z.employee.id} zeile={z} data={data} />
         ))}

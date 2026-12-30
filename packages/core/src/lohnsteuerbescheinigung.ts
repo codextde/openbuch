@@ -3,6 +3,7 @@ import { letzterZahltagVorjahr } from "./lohnsteuer-anmeldung.ts";
 import { pauschalBesteuert } from "./lohnabrechnung/pauschal.ts";
 import type { Konfession, LohnStammdaten } from "./lohnabrechnung/typen.ts";
 import { werteAus } from "./lohnsteuerbescheinigung-werte.ts";
+import type { BescheinigungZeile } from "./lohnarten.ts";
 import type { Cents } from "./money.ts";
 import { svBeschaeftigtJahr, type SvBeitraege } from "./sozialversicherung/index.ts";
 import type { Bundesland } from "./steuernummer.ts";
@@ -16,8 +17,8 @@ import type { Bundesland } from "./steuernummer.ts";
  *
  * Bescheinigt werden nur Fälle, die Haben abrechnet; was darüber hinausginge, ist „nicht unterstützt“ statt still falsch:
  * - Zeile 3 ist der steuerpflichtige Arbeitslohn der Abrechnungen mit Sachbezügen und sonstigen Bezügen, ohne pauschal
- *   besteuerte. Zeile 10 (2025: Zeile 19) nennt daraus Abfindung und Jubiläumszuwendung, seit 2025 ohne Ermäßigung; die
- *   übrigen Zeilen von 8 bis 21 bleiben leer.
+ *   besteuerte. Zeile 10 (2025: Zeile 19) nennt daraus Abfindung und Jubiläumszuwendung, seit 2025 ohne Ermäßigung.
+ *   Die Zeilen 15, 17, 18, 20 und 21 kommen aus den Lohnarten; 8, 9 und 16 bleiben leer.
  * - Zeilen 22a und 23a: Anteile zur gesetzlichen Rentenversicherung; 25 bis 27: die vom Lohn einbehaltenen Beiträge zur
  *   Kranken-, Pflege- und Arbeitslosenversicherung. Führt der Betrieb die Beiträge freiwillig Versicherter ab, stehen in 25
  *   und 26 die ganzen Beiträge und in 24a und 24c sein Zuschuss; bei privat Versicherten nur der Zuschuss in 24b und 24c
@@ -56,6 +57,8 @@ export interface LstbAbrechnung {
   svBrutto: Cents;
   /** Abfindung und Jubiläumszuwendung im steuerpflichtigen Arbeitslohn */
   mehrjaehrig?: Cents;
+  /** Steuerfreies und pauschal Besteuertes mit eigener Zeile, aus `bescheinigungZeilen` */
+  weitere?: Partial<Record<BescheinigungZeile, Cents>>;
   /** Einmaliges nach dem Austritt; laufender Lohn kann es dort nicht geben */
   nachAustritt?: boolean;
   lohnsteuer: Cents;
@@ -122,6 +125,8 @@ export interface LstbWerte {
   kirchensteuer: Cents;
   /** Zeile 10, 2025 Zeile 19: Entschädigungen und Arbeitslohn für mehrere Jahre, in Zeile 3 enthalten; fehlt ohne solche */
   mehrjaehrig?: Cents;
+  /** Zeilen 15, 17, 18, 20 und 21; fehlt ohne solche */
+  weitere?: Partial<Record<BescheinigungZeile, Cents>>;
   /** Zeilen 22a und 23a: gesetzliche Rentenversicherung */
   rvArbeitgeber: Cents;
   rvArbeitnehmer: Cents;
@@ -188,7 +193,7 @@ function nichtUnterstuetzt(a: LstbAbrechnung, jahr: number): string | null {
   if (a.zahltag < `${jahr}-01-01` || a.zahltag > letzterZahltagVorjahr(jahr + 1)) {
     return `Der Lohn für ${monat} ${jahr} mit Zahltag ${datumText(a.zahltag)} ist ein sonstiger Bezug des Jahres ${a.zahltag.slice(0, 4)} (R 39b.2 Abs. 2 Satz 2 Nr. 8 LStR); das bescheinigt Haben nicht.`;
   }
-  const spaeter = jahr < 2026 ? nurAb2026(s) : null;
+  const spaeter = jahr < 2026 ? (nurAb2026(s) ?? (a.weitere && Object.keys(a.weitere).length > 0 ? "Bezüge der Zeilen 15 bis 21" : null)) : null;
   if (spaeter) return `${spaeter} (${monat}) bescheinigt OpenBuch für ${jahr} nicht. Gib die Bescheinigung in Mein ELSTER ab.`;
   // Über der BBG der KV (zugleich besondere Jahresarbeitsentgeltgrenze, § 6 Abs. 7 SGB V) kann die Versicherung freiwillig
   // sein; steht es nicht in den Stammdaten, bleibt es offen. Verglichen wird das Entgelt mit der Grenze, nicht mit der Bemessung: Im Übergangsbereich ist die beitragspflichtige

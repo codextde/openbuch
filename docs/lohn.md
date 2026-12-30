@@ -119,7 +119,7 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
 Nicht unterstützt sind:
 
-- Dienstwagen und Betriebsrente; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
+- Dienstwagen, Dienstrad und Betriebsrente; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
 - Kurzarbeit, Pfändungen und einzelne Fälle [mehrerer Beschäftigungen](lohn-minijob.md#weitere-beschäftigungen),
 - Auszubildende, Werkstudenten, Beschäftigte mit Altersrente oder nach der Regelaltersgrenze,
 - eigene [Personengruppen- oder Beitragsgruppenschlüssel](lohn-mitarbeiter.md), die von den abgeleiteten abweichen,

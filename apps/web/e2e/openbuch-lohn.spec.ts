@@ -121,6 +121,35 @@ test("Krank melden, an die Abfrage erinnert werden, die Antwort mit Protokoll ei
   await ohneAxeVerstoesse(page, ["/lohn/abwesenheiten", `/lohn/abwesenheiten/${person}`, krankheit], { unten: true });
 });
 
+test("Lohnfortzahlung von der Krankenkasse zurückholen", async () => {
+  const tag = (n: number) => iso(new Date(Date.UTC(vormonat.getUTCFullYear(), vormonat.getUTCMonth(), n)));
+  await go(`/lohn/abwesenheiten/${person}`);
+  await page.getByRole("button", { name: "Abwesenheit eintragen" }).click();
+  const eintragen = page.getByRole("dialog", { name: "Abwesenheit eintragen" });
+  await eintragen.getByLabel("Grund").selectOption("krank");
+  await eintragen.getByLabel("Erster Tag").fill(tag(6));
+  await eintragen.getByLabel(/^Letzter Tag/).fill(tag(8));
+  await eintragen.getByRole("button", { name: "Speichern" }).click();
+  await expect(eintragen).toBeHidden();
+
+  await go("/lohn/erstattungen");
+  await page
+    .getByRole("row")
+    .filter({ hasText: `${deutsch(tag(6))} bis ${deutsch(tag(8))}` })
+    .getByRole("link", { name: vormonatName })
+    .click();
+  const betrag = page.getByRole("region", { name: "Was du zurückbekommst" });
+  await betrag.getByLabel("Weitergezahlter Lohn (brutto)").fill("300,00");
+  await betrag.getByLabel("Erstattungssatz in Prozent").fill("70");
+  await expect(betrag.getByRole("row", { name: "Erstattung 70,00 % 210,00 €" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Erstattungsbetrag: 210,00 kopieren", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Antrag vermerken" }).click();
+  await expect(page.getByText("Beispielkasse schuldet dir 210,00 €.")).toBeVisible();
+  const { pathname, search } = new URL(page.url());
+  expect((await page.request.get(`/api/lohn/erstattung/${pathname.split("/").at(-1)}/${search.slice(-7)}`)).headers()["content-type"]).toBe("application/pdf");
+  await ohneAxeVerstoesse(page, ["/lohn/erstattungen", `${pathname}${search}`], { unten: true });
+});
+
 test("Personalakte: ablegen, finden, Zugriffe sehen, Papierkorb und ZIP", async () => {
   const seite = `/lohn/personalakte?person=${person}`;
   await go("/lohn/personalakte");

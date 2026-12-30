@@ -22,6 +22,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { abrechnungPdf } from "./abrechnung-pdf.ts";
 import { einmaligesVon } from "./jahresstand.ts";
 import { type Employee, getEmployee, payslipMitarbeiter } from "./employees.ts";
+import { zeitenMitU } from "./fehlzeiten.ts";
 import { abrechnungenDesJahres, getPayslip } from "./payroll.ts";
 import { generatedPdf } from "../../erzeugtes-pdf.ts";
 
@@ -156,7 +157,7 @@ export async function lohnkontoDesJahres(employeeId: string, year: number): Prom
       austritt: m.lohn.austritt,
       merkmale: merkmale(m.lohn),
       sozialversicherung: sozialversicherung(m),
-      unterbrechungen: grossbuchstabenU(year, employee.fehlzeiten ?? [], employee.arbeitszeit, bundesland, employee.austritt),
+      unterbrechungen: grossbuchstabenU(year, zeitenMitU(employee), employee.arbeitszeit, bundesland, employee.austritt),
     },
     abrechnungen.flatMap(zeilen),
   );

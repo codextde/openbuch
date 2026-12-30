@@ -329,6 +329,15 @@ describe("Bezüge und Abzüge", () => {
     }
   });
 
+  it("bucht Zuschüsse zu Fahrten auf ihre eigenen Konten, die Pauschalsteuer von 15 % an das Finanzamt", () => {
+    const { konto } = buche({
+      posten: [posten("jobticket", 63_00), posten("fahrtkosten", 100_00), posten("kilometergeld", 30_00), posten("verpflegung", 28_00)],
+    });
+    expect([konto.get("6090"), konto.get("6668"), konto.get("6650")]).toEqual([163_00, 30_00, 28_00]);
+    // 15,00 € Lohnsteuer, 0,82 € Soli; ohne Religion keine Kirchensteuer
+    expect(konto.get("6039")).toBe(15_82);
+  });
+
   it("bucht Stundenlohn als Löhne", () => {
     const { konto } = buche({ posten: [posten("stunden", 0, 160_00, 20_00)] }, { ...ANGESTELLT, stundenlohn: 20_00 });
     expect([konto.get("6010"), konto.get("6020")]).toEqual([3200_00, undefined]);

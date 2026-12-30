@@ -47,7 +47,8 @@ export {
 } from "./krankenkassen.ts";
 export { angabenVon, gilt, ladeLohnarten, type Lohnangabe, type LohnartEintrag, offenerVorschuss, stundensatzVon } from "./bezuege.ts";
 export { lohnangabeSchema, lohnartSchema, loescheLohnangabe, saveLohnangabe, saveLohnart } from "./bezuege-speichern.ts";
-export { fehlzeitenVon, imLaufendenMonat, ladeLohndaten, type EmployeeRow, type Lohndaten } from "./lohndaten.ts";
+export { fehlzeitenVon } from "./fehlzeiten.ts";
+export { imLaufendenMonat, ladeLohndaten, type EmployeeRow, type Lohndaten } from "./lohndaten.ts";
 export { getrennteKorrekturmonate } from "./korrektur-offen.ts";
 export { type LohnAuszahlung, lohnAuszahlungen, lohnsaldoOhneMonat } from "./auszahlungen.ts";
 export { bezahltText, ladeLohnZahlstaende, type Lohnstand, unklarText, zahlbetrag } from "./zahlstand.ts";
@@ -154,5 +155,20 @@ export {
 export { belassen, belassenSchema, korrekturen, type KorrekturZeile, neuZuRechnen, type NeuZuRechnen } from "./korrektur-liste.ts";
 export { abwesenheitSchema, type AbwesenheitGespeichert, loescheAbwesenheit, saveAbwesenheit } from "./abwesenheiten.ts";
 export { abwesenheitenDerPerson, teamKalender } from "./abwesenheit-uebersicht.ts";
+export {
+  antragSchema,
+  antragVerrechnet,
+  antragZuruecknehmen,
+  erstattungenSeite,
+  erstattungHinweis,
+  erstattungPdf,
+  erstattungSeite,
+  type ErstattungStatus,
+  offeneErstattungen,
+  vermerkeAntrag,
+  verrechnetSchema,
+} from "./erstattung-antrag.ts";
+export type { ErstattungStand } from "./erstattung.ts";
+export { type ZuschussOffen, zuschuesseDesMonats, zuschussSchema, zuschussUebernehmen } from "./mutterschaft.ts";
 export { type Ausfall, ausfallDesMonats, ausfallSchema, ausfallUebernehmen } from "./ausfall.ts";
 export { abgeltungSchema, loescheUrlaubBuchung, saveUrlaubBuchung, urlaubAbgelten, urlaubBuchungSchema } from "./urlaub.ts";

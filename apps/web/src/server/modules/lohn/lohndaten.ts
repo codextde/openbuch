@@ -17,7 +17,7 @@ import { z } from "zod";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import { LOHN_SPALTEN, type LohnWerte, type LohnZusatz, mitarbeiterAngaben, mitarbeiterVersionen, type PersonAngaben } from "../../db/openbuch/lohn.ts";
-import { svAnlaesse } from "../../db/openbuch/sv-meldungen.ts";
+import { ladeFehlzeiten, schutzfristenMitZuschuss } from "./fehlzeiten.ts";
 import { ladeKassen } from "./krankenkassen.ts";
 import { mehrfachVon, rvBefreitImMonat } from "./mehrfach.ts";
 
@@ -37,6 +37,8 @@ export type Employee = EmployeeRow &
     mehrfach?: Mehrfach;
     /** Zeiten ohne Lohn aus den Anlässen im SV-Meldeportal */
     fehlzeiten?: readonly Fehlzeit[];
+    /** Erste Tage der Schutzfristen mit Zuschuss zum Mutterschaftsgeld; für sie steht kein Großbuchstabe U (R 41.2 Satz 3 LStR) */
+    mitZuschuss?: readonly string[];
   };
 
 const cents = (label: string) =>
@@ -158,30 +160,6 @@ export interface Lohndaten {
   geaendertAm: (id: string, jahr: number, monat: number) => Date | null;
 }
 
-const OHNE_LOHN = ["leistung", "elternzeit", "dienst", "unbezahlt"] as const;
-type Anlass = Pick<typeof svAnlaesse.$inferSelect, "art" | "von" | "bis" | "angaben">;
-
-/** Der Anlass als Zeit ohne Lohn; wer in der Elternzeit arbeitet, wird weiter bezahlt */
-export const alsFehlzeit = ({ art, von, bis, angaben }: Anlass): Fehlzeit[] =>
-  (OHNE_LOHN as readonly string[]).includes(art) && !angaben.arbeitet ? [{ art: art as Fehlzeit["art"], von, bis }] : [];
-
-/** Anlässe ohne Lohn je Mitarbeiter */
-async function ladeFehlzeiten(q: Db | Tx, ids: readonly string[]): Promise<Map<string, Fehlzeit[]>> {
-  const a = svAnlaesse;
-  const zeilen =
-    ids.length === 0
-      ? []
-      : await q
-          .select()
-          .from(a)
-          .where(and(inArray(a.employeeId, [...ids]), inArray(a.art, [...OHNE_LOHN])));
-  const zeiten = new Map<string, Fehlzeit[]>();
-  for (const z of zeilen) zeiten.set(z.employeeId, [...(zeiten.get(z.employeeId) ?? []), ...alsFehlzeit(z)]);
-  return zeiten;
-}
-
-export const fehlzeitenVon = async (q: Db | Tx, id: string): Promise<Fehlzeit[]> => (await ladeFehlzeiten(q, [id])).get(id) ?? [];
-
 /** Fassungen und Angaben zur Person der genannten Mitarbeiter, einmal gelesen für beliebig viele Monate */
 export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise<Lohndaten> {
   const [versionen, personen] =
@@ -204,6 +182,7 @@ export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise
   const angabenVom = new Map(personen.map((p) => [p.id, p.updatedAt]));
   const kassen = await ladeKassen(q);
   const fehlzeiten = await ladeFehlzeiten(q, ids);
+  const mitZuschuss = await schutzfristenMitZuschuss(q, ids);
   return {
     angaben: (id) => angaben.get(id) ?? null,
     geaendertAm(id, jahr, monat) {
@@ -224,6 +203,7 @@ export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise
         ...(mehrfach ? { mehrfach } : {}),
         kinderUngeklaert: !person?.kinder && !zusammen.kinderlosenzuschlag && zusammen.kinderUnter25 === 0,
         fehlzeiten: fehlzeiten.get(e.id) ?? [],
+        ...(mitZuschuss.has(e.id) ? { mitZuschuss: mitZuschuss.get(e.id)! } : {}),
       };
     },
   };

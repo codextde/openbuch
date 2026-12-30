@@ -65,9 +65,9 @@ export function schwankungHinweis(jahr: number, entgelt: Cents, sv: SvBeitraege,
 
 /** Zu pauschal Besteuertem im Minijob, wo sonst niemand nach der Religion fragt, und zu Abzügen über dem Lohn */
 export const postenHinweise = (posten: readonly Lohnposten[], s: LohnStammdaten, verrechnung: readonly Bestandteil[], vereinfacht = false): string[] => [
-  ...(s.art === "minijob" && s.konfession === null && !vereinfacht && posten.some((p) => p.steuer === "pauschal25")
+  ...(s.art === "minijob" && s.konfession === null && !vereinfacht && posten.some((p) => p.steuer === "pauschal25" || p.steuer === "pauschal15")
     ? [
-        "Die pauschale Lohnsteuer von 25 % kommt neben der Pauschsteuer in die Lohnsteuer-Anmeldung. Kirchensteuer ist nicht dabei, weil bei der Person keine Religion eingetragen ist; das brauchst du schriftlich von ihr.",
+        "Die pauschale Lohnsteuer auf Zuschüsse kommt neben der Pauschsteuer in die Lohnsteuer-Anmeldung. Kirchensteuer ist nicht dabei, weil bei der Person keine Religion eingetragen ist; das brauchst du schriftlich von ihr.",
       ]
     : []),
   ...(s.art === "minijob" && s.minijob.pauschsteuer && posten.some((p) => p.steuer === "abfindung")
