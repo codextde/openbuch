@@ -1,9 +1,11 @@
 import { BESCHAEFTIGUNGSARTEN, KONFESSIONEN, legalInfo, monatsgrenzen, nachDemNetto } from "@haben/core";
 import { buildLohnabrechnungPdf, type LohnabrechnungDocument } from "@haben/dokumente";
-import { db, type Db, type Tx } from "../../db/index.ts";
+import { eq } from "drizzle-orm";
+import { db, type Db, schema, type Tx } from "../../db/index.ts";
 import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import { loadCompany, loadLetterhead } from "../stammdaten/index.ts";
 import type { Payslip } from "./payroll.ts";
+import { urlaubImMonat, urlaubText } from "./urlaub.ts";
 
 /*
  * Entgeltabrechnung als PDF (Typst wie die Rechnung, @haben/dokumente) aus einer gespeicherten Abrechnung. Festgeschrieben
@@ -29,7 +31,10 @@ function einzugsstelle(m: PayslipMitarbeiter): string {
 
 /** Druckdaten einer Abrechnung */
 export async function abrechnungDokument(p: Payslip, options: { entwurf: boolean; heute: string; q?: Db | Tx }): Promise<LohnabrechnungDocument> {
-  const [company, letterhead] = await Promise.all([loadCompany(options.q ?? db), loadLetterhead()]);
+  const q = options.q ?? db;
+  const [company, letterhead] = await Promise.all([loadCompany(q), loadLetterhead()]);
+  const [person] = await q.select().from(schema.employees).where(eq(schema.employees.id, p.employeeId));
+  const urlaub = person ? await urlaubImMonat(q, person, p.year, p.month) : null;
   const m = p.mitarbeiter;
   const { lohn } = m;
   const legal = legalInfo(company);
@@ -59,6 +64,7 @@ export async function abrechnungDokument(p: Payslip, options: { entwurf: boolean
     austritt: lohn.austritt && lohn.austritt <= letzter ? lohn.austritt : null,
     steuertage: p.steuertage,
     svTage: p.svTage,
+    urlaub: urlaub && urlaubText(urlaub),
     beschaeftigung: BESCHAEFTIGUNGSARTEN[lohn.art],
     steuer: {
       steuerklasse: lohn.steuerklasse,

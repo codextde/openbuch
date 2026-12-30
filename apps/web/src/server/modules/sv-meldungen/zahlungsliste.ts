@@ -17,14 +17,14 @@ const SPALTEN = (wer: string, wann: string): BerichtSpalte[] => [
 
 const iban = (text: string) => text.replace(/(.{4})/g, "$1 ").trim() || "fehlt";
 
+function lohnStand(z: LohnZahlung): string {
+  if (z.bar) return `Bar am ${formatDate(z.bar.datum)}, Kassenbuch Nr. ${z.bar.nummer}`;
+  if (z.stand.offen > 0) return "Offen";
+  return dateiText(z.ueberweisungen[0]) ?? (z.stand.gezahlt.vermerk > 0 ? "Als überwiesen vermerkt" : "Bezahlt laut Bankabgleich");
+}
+
 const lohnZeile = (z: LohnZahlung): BerichtZeile => ({
-  zellen: [
-    z.name,
-    z.bar ? "" : iban(z.iban),
-    formatDate(z.zahltag),
-    z.bar ? `Bar am ${formatDate(z.bar.datum)}, Kassenbuch Nr. ${z.bar.nummer}` : (dateiText(z.ueberweisungen[0]) ?? "Offen"),
-    z.amount,
-  ],
+  zellen: [z.name, z.bar ? "" : iban(z.iban), formatDate(z.zahltag), lohnStand(z), z.amount],
 });
 
 const abgabeZeile = (a: Abgabe): BerichtZeile => ({

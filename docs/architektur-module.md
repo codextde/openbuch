@@ -58,6 +58,7 @@ Die Dienste liegen in `apps/web/src/server/modules/`, ein Ordner je Fachbereich.
 | `liquiditaet` | Liquiditätsvorschau (#1381), je Quelle ein Adapter, und Steuer-Rücklage (#1629); schreibt nur Planposten (#2760) und die wöchentliche Momentaufnahme |
 | `verfahrensdoku` | Angaben zum Betrieb und die [Verfahrensdokumentation](verfahrensdokumentation.md) aus dem Stand der Instanz |
 | `archiv` | Jahresarchiv mit `index.xml` als Download oder für alle Jahre mit [`haben export`](installation-fuer-andere.md#alle-jahre-exportieren), gefilterte Rechnungs- und Beleglisten als ZIP, Umzüge mit gemeinsamem Kern (`umzug-*`) und Originalbelegen (`legacy-store`), DATEV-Eröffnung und -Abschluss |
+| `personalakte` | [Personalakte](lohn-personalakte.md): Unterlagen je Person mit Aufbewahrung, Papierkorb und Protokoll der Zugriffe, Vorlagen zur Einstellung |
 | `datenimport` | CSV-Import und der geprüfte Belegimport per Betreiber-CLI ([Belegimport](belegimport.md)) |
 | `instanzwechsel` | Einstellungen und Stammdaten in eine neue Instanz übernehmen (#488), Gestaltung, Texte und Artikel in eine neue Firma |
 | `firmen` | Weitere Firmen anlegen, fertigstellen und archivieren, Überblick über alle Firmen einer Person ([Mehrere Firmen](architektur-firmen.md)) |

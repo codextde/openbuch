@@ -1,5 +1,5 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
-import { formatEuro, KONFESSIONEN, type LstbWerte, kalenderjahr, monatsname } from "@haben/core";
+import { formatEuro, KONFESSIONEN, type LstbWerte, kalenderjahr, monatsname, zeileMehrjaehrig } from "@haben/core";
 import { Link, createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type FormEvent } from "react";
@@ -169,17 +169,20 @@ function MitarbeiterKarte({ data, m }: { data: Data; m: Mitarbeiter }) {
 
 /** Die Werte wie im Ausdruck: zugleich die Ausfüllliste für Mein ELSTER */
 function Werte({ werte: w, name }: { werte: LstbWerte; name: string }) {
+  const wenn = (betrag: number | undefined, label: string): [string, string][] => (betrag ? [[label, formatEuro(betrag)]] : []);
   const zeilen: [string, string][] = [
     ["1. Bescheinigungszeitraum", `${formatDate(w.von)} – ${formatDate(w.bis)}`],
+    ...(w.unterbrechungen ? [["2. Zeiträume ohne Anspruch auf Arbeitslohn, Anzahl „U“", String(w.unterbrechungen)] satisfies [string, string]] : []),
     ["3. Bruttoarbeitslohn", formatEuro(w.bruttoarbeitslohn)],
     ["4. Lohnsteuer", formatEuro(w.lohnsteuer)],
     ["5. Solidaritätszuschlag", formatEuro(w.soli)],
     ["6. Kirchensteuer des Arbeitnehmers", formatEuro(w.kirchensteuer)],
-    ...(w.mehrjaehrig
-      ? [["19. Entschädigungen und Arbeitslohn für mehrere Jahre, in 3. enthalten", formatEuro(w.mehrjaehrig)] satisfies [string, string]]
-      : []),
+    ...wenn(w.mehrjaehrig, `${zeileMehrjaehrig(w.jahr)}. Entschädigungen und Arbeitslohn für mehrere Jahre, in 3. enthalten`),
     ["22. a) Arbeitgeberanteil Rentenversicherung", formatEuro(w.rvArbeitgeber)],
     ["23. a) Arbeitnehmeranteil Rentenversicherung", formatEuro(w.rvArbeitnehmer)],
+    ...wenn(w.zuschussGkv, "24. a) Steuerfreier Zuschuss zur gesetzlichen Krankenversicherung"),
+    ...wenn(w.zuschussPkv, "24. b) Steuerfreier Zuschuss zur privaten Krankenversicherung"),
+    ...wenn(w.zuschussPv, "24. c) Steuerfreier Zuschuss zur Pflegeversicherung"),
     ["25. Krankenversicherung (Arbeitnehmer)", formatEuro(w.kvArbeitnehmer)],
     ["26. Pflegeversicherung (Arbeitnehmer)", formatEuro(w.pvArbeitnehmer)],
     ["27. Arbeitslosenversicherung (Arbeitnehmer)", formatEuro(w.avArbeitnehmer)],
@@ -190,9 +193,10 @@ function Werte({ werte: w, name }: { werte: LstbWerte; name: string }) {
             : ["28. Private Kranken- und Pflege-Pflichtversicherung oder Mindestvorsorgepauschale", formatEuro(w.pkvBasis.jahr)],
         ] as [string, string][])
       : []),
+    ...wenn(w.pkvZuschussbeitrag, "Private Kranken- und Pflege-Pflichtversicherung im Monat, Grundlage des Zuschusses"),
     ...w.merkmale.map((x): [string, string] => [
       `Merkmale ab ${formatDate(x.gueltigAb)}`,
-      `Steuerklasse ${x.steuerklasse}${x.faktor !== 1000 ? ` mit Faktor ${zahl(x.faktor)}` : ""}, Kinderfreibeträge ${zahl(x.kinderfreibetraege)}, ${x.konfession ? KONFESSIONEN[x.konfession] : "keine Kirchensteuer"}`,
+      `Steuerklasse ${x.steuerklasse}${x.faktor !== 1000 ? ` mit Faktor ${zahl(x.faktor)}` : ""}, Kinderfreibeträge ${zahl(x.kinderfreibetraege)}, ${x.konfession ? KONFESSIONEN[x.konfession] : "keine Kirchensteuer"}${x.freibetragJahr ? `, Jahresfreibetrag ${formatEuro(x.freibetragJahr)}` : ""}${x.hinzurechnungJahr ? `, Jahreshinzurechnungsbetrag ${formatEuro(x.hinzurechnungJahr)}` : ""}`,
     ]),
   ];
   return (

@@ -20,9 +20,10 @@ import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
 import { IBAN_UNGEPRUEFT, lohnZahlungen, transferCandidates, type TransferCandidate } from "../bank/index.ts";
+import { getrennteKorrekturmonate } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { erledigteSchluessel } from "./erledigt.ts";
-import { auftragLaeuft, ueberweisungenJeBeleg, type UeberwiesenerLohn, ueberwieseneLoehne, unterwegs, type UeberweisungPosten } from "./posten.ts";
+import { auftragLaeuft, ueberweisungenJeBeleg, unterwegs, type UeberweisungPosten } from "./posten.ts";
 import { schonBezahlt } from "./schon-bezahlt.ts";
 import { reiseerstattungen } from "./reiseerstattung.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
@@ -126,12 +127,7 @@ async function belegzeilen(eigene: readonly Belegwunsch[], heute: string, ohne: 
   );
 }
 
-const lohnProblem = (schon: UeberwiesenerLohn | undefined): string | null =>
-  schon
-    ? `Zur stornierten Abrechnung des Monats sind schon ${formatEuro(schon.betrag)} ${schon.vermerkt ? "als überwiesen vermerkt" : "überwiesen"}. Fehlt noch etwas, bereite den Unterschied als eigene Überweisung vor und wähle dort „Gehört zum Lohn“. ${schon.vermerkt ? "Stimmt der Vermerk nicht, nimm ihn unten zurück." : "Hat die Bank nicht ausgeführt, vermerke das unter „Erzeugt“."}`
-    : null;
-
-/** Dieser und der vorige Monat, dazu die Monate der Löhne in `payslipIds` */
+/** Dieser und der vorige Monat, die korrigierten, deren Unterschied getrennt zu zahlen ist, und die Monate der Löhne in `payslipIds` */
 async function lohnmonate(heute: string, payslipIds: readonly string[]): Promise<{ year: number; month: number }[]> {
   const p = schema.payslips;
   const weitere = payslipIds.length
@@ -141,23 +137,18 @@ async function lohnmonate(heute: string, payslipIds: readonly string[]): Promise
         .where(inArray(p.id, [...payslipIds]))
     : [];
   const monate = [addDays(`${heute.slice(0, 7)}-01`, -1), heute].map((d) => ({ year: kalenderjahr(d), month: Number(d.slice(5, 7)) }));
-  return [...new Map([...monate, ...weitere].map((m) => [`${m.year}-${m.month}`, m])).values()];
+  return [...new Map([...monate, ...(await getrennteKorrekturmonate()), ...weitere].map((m) => [`${m.year}-${m.month}`, m])).values()];
 }
 
-/** Lohnabrechnungen dieses und des vorigen Monats, zu denen noch keine Überweisung erzeugt und die nicht bar ausgezahlt sind */
+/** Was an Löhnen noch zu überweisen ist (lohn/zahlstand.ts) */
 async function lohnzeilen(heute: string, auftrag: Auftragsinhalt | undefined): Promise<Zahlungszeile[]> {
   const monate = await lohnmonate(heute, auftrag?.posten.flatMap((p) => p.payslipId ?? []) ?? []);
-  const stand = await Promise.all(monate.map(({ year, month }) => lohnZahlungen(year, month)));
-  const schonDa = await ueberwieseneLoehne(
-    stand.flatMap((s) => s.abrechnungen.map((a) => a.payslipId)),
-    db,
-    auftrag?.transferId,
-  );
+  const stand = await Promise.all(monate.map(({ year, month }) => lohnZahlungen(year, month, auftrag?.transferId)));
   return stand
     .filter((s) => s.nurNochOffen !== 0)
     .flatMap(({ abrechnungen, nurNochOffen }) =>
       abrechnungen
-        .filter((a) => !schonDa.get(a.payslipId)?.selbst && !a.bar)
+        .filter((a) => a.stand.offen > 0)
         .map((a) => ({
           key: `lohn:${a.payslipId}`,
           art: "lohn" as const,
@@ -172,12 +163,12 @@ async function lohnzeilen(heute: string, auftrag: Auftragsinhalt | undefined): P
           faellig: a.zahltag,
           ausfuehrung: terminFuer(a.zahltag, heute),
           betrag: a.amount,
-          problem: a.problem ?? lohnProblem(schonDa.get(a.payslipId)),
+          problem: a.problem,
           hinweise: [
             ...(a.warning ? [{ text: a.warning, ernst: true }] : []),
             ...(nurNochOffen === null ? [] : [{ text: `Laut Buchhaltung sind für den Monat nur noch ${formatEuro(nurNochOffen)} offen`, ernst: true }]),
           ],
-          rueckfragen: [],
+          rueckfragen: a.frage ? [a.frage] : [],
           lohn: true,
           seit: `${a.year}-${String(a.month).padStart(2, "0")}-01`,
           vonKonto: null,
@@ -313,7 +304,8 @@ export async function vorbereiteteZahlungen(now = new Date(), auftrag?: Auftrags
     ),
     steuerzeilen(heute, auftrag),
   ]);
-  const erledigt = await erledigteSchluessel([...loehne, ...freie, ...steuern].map((z) => z.key));
+  // Ein vermerkter Lohn zählt schon im Zahlstand; nach einer Korrektur kann mehr zu zahlen sein, als vermerkt ist
+  const erledigt = await erledigteSchluessel([...freie, ...steuern].map((z) => z.key));
   const zeilen = await mitWarnungen(
     [...belege, ...loehne, ...freie, ...steuern].filter((z) => !erledigt.has(z.key)),
     now,

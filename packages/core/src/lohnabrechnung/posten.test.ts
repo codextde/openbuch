@@ -209,6 +209,29 @@ describe("Vorschuss, Abschlag und Abzüge nach dem Netto", () => {
   });
 });
 
+describe("Korrektur eines früheren Monats", () => {
+  const netto = wie(3000_00).auszahlung;
+  const korrektur = (offen: number, id = "k1") => ({ id, bezeichnung: "Korrektur aus März 2026", offen });
+
+  it("zahlt eine Nachzahlung aus, ohne Brutto, Steuer und Beiträge des Monats zu ändern", () => {
+    const r = rechne({ korrekturen: [korrektur(120_00)] });
+    expect(r).toMatchObject({ brutto: 3000_00, netto, auszahlung: netto + 120_00, lohnsteuer: wie(3000_00).lohnsteuer });
+    expect(r.bestandteile.at(-1)).toMatchObject({ lohnart: "korrektur", korrektur: "k1", betrag: 120_00, wirkung: "netto" });
+    expect(r.hinweise.join(" ")).not.toContain("reicht nicht");
+  });
+
+  it("zieht eine Überzahlung höchstens bis null ab, Nachzahlungen zählen vorher dazu", () => {
+    const r = rechne({ korrekturen: [korrektur(-9000_00), korrektur(50_00, "k2")], vorschussOffen: 100_00 });
+    expect(r.auszahlung).toBe(0);
+    expect(r.bestandteile.filter((b) => b.wirkung === "netto").map((b) => [b.korrektur, b.betrag])).toEqual([
+      ["k2", 50_00],
+      ["k1", -(netto + 50_00)],
+    ]);
+    expect(r.hinweise.some((h) => h.includes("§ 850c ZPO"))).toBe(true);
+    expect(rechne({ korrekturen: [korrektur(-10_00)] }).hinweise.some((h) => h.includes("§ 850c ZPO"))).toBe(false);
+  });
+});
+
 describe("Teilmonat", () => {
   it("kürzt Gehalt und Grenzen nach Tagen und rechnet die Steuer mit der Tagestabelle", () => {
     const r = rechne({}, { eintritt: "2026-11-16" });

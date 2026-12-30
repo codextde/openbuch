@@ -10,8 +10,8 @@ import { type Cents, formatDecimal, toCsv } from "../money.ts";
  * - Abs. 1 Nr. 2: Frei- und Hinzurechnungsbetrag aus den ELStAM, mit den Merkmalen je Abrechnung.
  * - Abs. 2 Nr. 4: steuerfreie Bezüge; das ist der Zuschuss zur privaten Kranken- und Pflegeversicherung (§ 3 Nr. 62 EStG).
  * - Abs. 2 Nr. 8: pauschal besteuerte Bezüge (§ 40a Abs. 2 EStG, Minijob) und die Pauschsteuer.
- * Freistellungsbescheinigungen (Abs. 1 Nr. 3), Versorgungsbezüge (Nr. 4) und der Großbuchstabe U
- * (Abs. 2 Nr. 2) kommen in den Fällen, die Haben abrechnet, nicht vor.
+ * - Abs. 2 Nr. 2: der Großbuchstabe U je Unterbrechung, im Kopf mit ihrer Dauer.
+ * Freistellungsbescheinigungen (Abs. 1 Nr. 3) und Versorgungsbezüge (Nr. 4) kommen in den Fällen, die Haben abrechnet, nicht vor.
  * Aufbewahren bis zum Ablauf des sechsten Kalenderjahres nach der letzten eingetragenen Lohnzahlung (§ 41 Abs. 1 Satz 9 EStG).
  */
 
@@ -29,6 +29,8 @@ export interface LohnkontoMitarbeiter {
   merkmale: string;
   /** Sozialversicherung, etwa „Gesellschafter-Geschäftsführer ohne SV-Pflicht“ oder „TK, Beitragsgruppen 1111“ */
   sozialversicherung: string;
+  /** Unterbrechungen mit Großbuchstaben U (§ 41 Abs. 1 Satz 5 EStG) */
+  unterbrechungen?: readonly { von: string; bis: string }[];
 }
 
 export interface LohnkontoZeile {
@@ -37,6 +39,8 @@ export interface LohnkontoZeile {
   /** Lohnzahlungszeitraum: Monat 1 bis 12 */
   monat: number;
   storno: boolean;
+  /** Statt „Abrechnung“, etwa der Lohnsteuer-Jahresausgleich */
+  art?: string;
   /** Besteuerungsmerkmale, mit denen abgerechnet wurde */
   merkmale: string;
   brutto: Cents;
@@ -54,7 +58,7 @@ export interface LohnkontoZeile {
   einmalig?: { bezeichnung: string; betrag: Cents };
 }
 
-type Betraege = Omit<LohnkontoZeile, "zahltag" | "monat" | "storno" | "merkmale" | "einmalig">;
+type Betraege = Omit<LohnkontoZeile, "zahltag" | "monat" | "storno" | "art" | "merkmale" | "einmalig">;
 
 export interface Lohnkonto {
   jahr: number;
@@ -106,7 +110,11 @@ const SPALTEN = [
 ];
 
 export const lohnkontoArt = (z: LohnkontoZeile): string =>
-  `${z.storno ? "Storno" : "Abrechnung"}${z.einmalig ? `, darin ${z.einmalig.bezeichnung} ${formatDecimal(z.einmalig.betrag)}` : ""}`;
+  `${z.storno ? "Storno" : (z.art ?? "Abrechnung")}${z.storno && z.art ? ` ${z.art}` : ""}${z.einmalig ? `, darin ${z.einmalig.bezeichnung} ${formatDecimal(z.einmalig.betrag)}` : ""}`;
+
+/** „2: 02.03.2026 – 20.03.2026, …“; leer ohne Unterbrechung */
+export const grossbuchstabenText = (u: LohnkontoMitarbeiter["unterbrechungen"]): string =>
+  u?.length ? `${u.length}: ${u.map((z) => `${datum(z.von)} – ${datum(z.bis)}`).join(", ")}` : "";
 
 const datum = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 
@@ -124,6 +132,7 @@ export function lohnkontoCsv(k: Lohnkonto): string {
     ["Sozialversicherung", m.sozialversicherung],
     ["Eintritt", datum(m.eintritt)],
     ["Austritt", m.austritt ? datum(m.austritt) : ""],
+    ...(m.unterbrechungen?.length ? [["Großbuchstabe U", grossbuchstabenText(m.unterbrechungen)]] : []),
     [],
   ];
   const zeilen = k.zeilen.map((z) => [

@@ -6,7 +6,6 @@ import type { UeberweisungArt } from "../../db/openbuch/zahlungen.ts";
 import type { AuftragStand } from "../../db/openbuch/zahlungsauftraege.ts";
 import { today } from "../../today.ts";
 import { nameZumVergleich, ohneUnsichtbaresSql } from "../belege/index.ts";
-import { erledigteSchluessel } from "./erledigt.ts";
 import { reiseZurueck } from "./reiseerstattung.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
@@ -290,52 +289,6 @@ export async function ueberweisungenZu(referenzen: readonly string[]): Promise<M
   if (referenzen.length === 0) return new Map();
   const posten = await mitStandAmBeleg(await ueberweisungPosten(sql`u.end_to_end_id in ${[...referenzen]} and u.art <> 'lohn' and not u.lohn`));
   return new Map(posten.map((p) => [p.endToEndId, p]));
-}
-
-export interface UeberwiesenerLohn {
-  betrag: Cents;
-  /** Die Überweisung gehört zu dieser Abrechnung, nicht zu einer stornierten derselben Person für denselben Monat */
-  selbst: boolean;
-  /** OpenBuch hat sie an die Bank gesendet oder ist dabei */
-  auftrag: boolean;
-  /** Von Hand „als überwiesen vermerkt“ */
-  vermerkt: boolean;
-}
-
-/**
- * Was je Lohnabrechnung schon überwiesen oder als überwiesen vermerkt ist, auch zu stornierten Abrechnungen derselben Person
- * für den Monat, ohne die nie ausgeführten Überweisungen; ohne all das fehlt die Abrechnung. `ohne` wie bei den Belegen.
- */
-export async function ueberwieseneLoehne(payslipIds: readonly string[], q: Db | Tx = db, ohne?: string): Promise<Map<string, UeberwiesenerLohn>> {
-  const loehne = new Map<string, UeberwiesenerLohn>();
-  if (payslipIds.length === 0) return loehne;
-  const paare = await q.execute<{ id: string; davor: string }>(sql`
-    select p.id, d.id as davor from payslips p
-      join payslips d on d.employee_id = p.employee_id and d.year = p.year and d.month = p.month
-     where p.id in ${[...payslipIds]} and (d.id = p.id or exists (select 1 from payslip_cancellations c where c.payslip_id = d.id))`);
-  if (paare.length === 0) return loehne;
-  const davor = paare.map((x) => x.davor);
-  const vermerkt = await erledigteSchluessel(
-    davor.map((id) => `lohn:${id}`),
-    q,
-  );
-  const schon = [
-    ...(await ueberweisungPosten(sql`u.payslip_id in ${davor} and ${nichtAus(ohne)}`, { q }))
-      .filter((p) => p.stand !== "nicht_ausgefuehrt")
-      .map((p) => ({ davor: p.payslipId!, betrag: p.betrag, auftrag: p.auftrag !== null, vermerkt: false })),
-    ...[...vermerkt].map(([key, betrag]) => ({ davor: key.slice("lohn:".length), betrag, auftrag: false, vermerkt: true })),
-  ];
-  for (const s of schon)
-    for (const { id } of paare.filter((x) => x.davor === s.davor)) {
-      const bisher = loehne.get(id) ?? { betrag: 0, selbst: false, auftrag: false, vermerkt: false };
-      loehne.set(id, {
-        betrag: bisher.betrag + s.betrag,
-        selbst: bisher.selbst || s.davor === id,
-        auftrag: bisher.auftrag || s.auftrag,
-        vermerkt: bisher.vermerkt || s.vermerkt,
-      });
-    }
-  return loehne;
 }
 
 /** Die Bank hat nicht ausgeführt, oder das Geld kam zurück: Zu zahlen ist der Betrag wieder */

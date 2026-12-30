@@ -1,6 +1,10 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { LstaKennzahlen } from "@haben/core";
 import { describe, expect, it } from "vitest";
-import { buildLStAXml, lstaAusfuellliste, type LStAInput } from "./lsta.ts";
+import { buildLStAXml, lstaAusfuellliste, type LStAInput, lstaNutzdaten } from "./lsta.ts";
 import { datenartVersionFromXml } from "./xml.ts";
 
 const null3 = { vorjahr: 0, lfdJahr: 0, folgejahr: 0 };
@@ -75,6 +79,32 @@ describe("Lohnsteuer-Anmeldung", () => {
     expect(xml).toContain("<Kz42_Vorjahr>100.00</Kz42_Vorjahr><Kz42_lfdJahr>200.00</Kz42_lfdJahr><Kz42>300.00</Kz42>");
     expect(xml).toContain("<Kz49_Vorjahr>1.00</Kz49_Vorjahr><Kz49>1.00</Kz49><Kz62_lfdJahr>9.00</Kz62_lfdJahr><Kz62>9.00</Kz62>");
     expect(xml).toContain("<Kz63_Vorjahr>8.00</Kz63_Vorjahr><Kz63>8.00</Kz63><Kz83>318.00</Kz83>");
+  });
+
+  // LSTA_XSD: Pfad zu LStA-2026.xsd, dann prüft xmllint die Nutzdaten dagegen
+  it("2026: pauschale Lohnsteuer in Kz 41 und 44 um Kz 42, negativer Gesamtbetrag mit Kz 92 am Ende (LStA-2026.xsd)", () => {
+    const k: LstaKennzahlen = {
+      ...GGF_NOVEMBER,
+      kz41: 50_00,
+      kz42: { vorjahr: 0, lfdJahr: -500_00, folgejahr: 0 },
+      kz44: 30_00,
+      kirche: { kz61: null3, kz62: null3, kz63: null3 },
+      kz48: -420_00,
+      kz83: -420_00,
+      kz92: true,
+    };
+    const xml = ohneLeer(buildLStAXml({ ...basis, kennzahlen: k }));
+    expect(xml).toContain(
+      "<Kz41>50.00</Kz41><Kz42_lfdJahr>-500.00</Kz42_lfdJahr><Kz42>-500.00</Kz42><Kz44>30.00</Kz44><Kz48>-420.00</Kz48><Kz49>0.00</Kz49><Kz83>-420.00</Kz83><Kz86>1</Kz86><Kz92>1</Kz92></Lohnsteueranmeldung>",
+    );
+    if (process.env.LSTA_XSD) {
+      const ordner = mkdtempSync(join(tmpdir(), "lsta-"));
+      writeFileSync(join(ordner, "n.xml"), lstaNutzdaten({ ...basis, kennzahlen: k }).join("\n"));
+      execFileSync("xmllint", ["--nonet", "--noout", "--schema", process.env.LSTA_XSD, join(ordner, "n.xml")], { stdio: "pipe" });
+    }
+    const ab2027 = { ...basis, zeitraum: { year: 2027, zeitraum: 2 }, kennzahlen: k };
+    expect(() => buildLStAXml(ab2027)).toThrow("Mein ELSTER");
+    expect(lstaAusfuellliste(ab2027).felder.map((f) => f.kennung)).toEqual(expect.arrayContaining(["Kz41", "Kz44", "Kz92"]));
   });
 
   it("2027: neuer Aufbau mit Allgemein, Lohnsteueranmeldung und LStSoliKi (LStA-2027.xsd)", () => {

@@ -260,7 +260,7 @@ export async function bookPart(
     lines = exchangeDifferenceBankPosting(part.amount, company.kontenrahmen);
     description = `Kursdifferenz · ${bank.counterpartyName || "Bankumsatz"}`;
   } else {
-    if (isLohnZahlung(part.kind)) await assertLohnOffen(tx, part.kind, part.amount, company.kontenrahmen);
+    if (isLohnZahlung(part.kind)) await assertLohnOffen(tx, part.kind, bank, part.amount, company.kontenrahmen);
     ({ lines, target } = await direktbuchung(tx, company, part.kind, part.amount, part.ownAccountId));
     if (kostenstellen) {
       const bankkonto = ACCOUNTS[company.kontenrahmen].bank;

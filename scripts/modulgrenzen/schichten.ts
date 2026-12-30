@@ -50,6 +50,7 @@ export const SCHICHTEN = [
   "reisen",
   "verfahrensdoku",
   "archiv",
+  "personalakte",
   "protokoll",
   "datenimport",
   "instanzwechsel",
