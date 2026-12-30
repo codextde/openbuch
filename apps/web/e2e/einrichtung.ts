@@ -339,7 +339,14 @@ const HANDY_BREITE = { width: 390, height: 844 };
 /** Die Farben außer Wald hell, als „Farbe“ oder „Farbe:dunkel“ wie in barrierefreiheit.spec.ts */
 const THEMES = ["ozean", "pflaume", "graphit", "wald:dunkel", "ozean:dunkel", "pflaume:dunkel", "graphit:dunkel"];
 
+/** Farben blenden über (--fade): Sonst misst axe mitten im Übergang, etwa an einem Knopf, der gerade frei wird. Was endlos läuft, hält höchstens eine halbe Sekunde auf */
+async function uebergaengeFertig(page: Page): Promise<void> {
+  const fertig = page.evaluate(async () => void (await Promise.allSettled(document.getAnimations().map((animation) => animation.finished)))).catch(() => {});
+  await Promise.race([fertig, new Promise((weiter) => setTimeout(weiter, 500))]);
+}
+
 export async function axeVerstoesse(page: Page, rules?: string[], bereich?: string): Promise<string[]> {
+  await uebergaengeFertig(page);
   const builder = new AxeBuilder({ page }).withTags(WCAG);
   if (rules) builder.withRules(rules);
   if (bereich) builder.include(bereich);

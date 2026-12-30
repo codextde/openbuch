@@ -147,11 +147,14 @@ async function beiDerBank(wahl: "Freigeben" | "Ablehnen", ergebnis: "ok" | "fehl
   expect(page.url()).toContain(`abruf=${ergebnis}`);
 }
 
-/** Das Menü `⋯` bietet weder einen Abruf noch einen Dateiimport an; andere Punkte dürfen dazukommen */
-async function menueOhneAbruf(menue: Locator) {
+/**
+ * Das Menü `⋯` bietet weder einen Abruf noch einen Dateiimport an; andere Punkte dürfen dazukommen. Am Konto steht
+ * „Importierte Dateien …“ (`dateien`): Der Punkt zeigt und nimmt zurück, was früher als Datei kam, und importiert nichts
+ */
+async function menueOhneAbruf(menue: Locator, dateien: string[] = []) {
   await expect(menue).toBeVisible();
   await expect(menue.getByRole("menuitem", { name: /abrufen/i })).toHaveCount(0);
-  await expect(menue.getByRole("menuitem", { name: /datei/i })).toHaveCount(0);
+  await expect(menue.getByRole("menuitem", { name: /datei/i })).toHaveText(dateien);
 }
 
 test("Zugang: Ein fremder Schlüssel wird abgelehnt, der richtige geprüft und verschlüsselt gespeichert", async () => {
@@ -259,7 +262,7 @@ test("Bankseite: „Jetzt abrufen“ im Seitenkopf holt den inzwischen gebuchten
   expect(await umsaetzeInHaben(GIRO)).toEqual(gebucht(MIETE, RECHNUNG, OHNE_REFERENZ, VORGEMERKT));
 
   await kopf().getByRole("button", { name: "Aktionen für Testbank Girokonto …9890" }).click();
-  await menueOhneAbruf(page.getByRole("menu"));
+  await menueOhneAbruf(page.getByRole("menu"), ["Importierte Dateien …"]);
   await page.getByRole("menuitem", { name: "Verbindung bearbeiten" }).click();
   await page.waitForURL("**/einstellungen?bereich=bank");
   await expect(zeile("Testbank Girokonto …9890")).toBeVisible();

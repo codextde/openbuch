@@ -38,21 +38,27 @@ test("Ein Umsatzwechsel fragt nur die Details ab, die Liste bleibt", async ({ pa
   await offen.focus();
   await mitServerAufrufen(page, () => offen.press("Enter"), { keinerNoetig: true });
   await expect(details.getByRole("heading", { name: "Rheinpixel GmbH", exact: true })).toBeVisible();
+  // Die Karte „Rückfragen“ am Ende der Details holt sich ihre Fragen selbst, je Umsatz einmal (openbuch/austausch)
+  const rueckfragen = page.getByRole("region", { name: "Rückfragen", exact: true });
+  await expect(rueckfragen).toBeVisible();
   const abfragen: string[] = [];
+  const fragenAbrufe: string[] = [];
   page.on("request", (request) => {
-    if (request.url().includes("/_serverFn/")) abfragen.push(request.url());
+    if (!request.url().includes("/_serverFn/")) return;
+    (decodeURIComponent(request.url()).includes('"art"') ? fragenAbrufe : abfragen).push(request.url());
   });
   for (const [zeile, name] of [
     [zugeordnet, "Nordwerk Software GmbH"],
     [offen, "Rheinpixel GmbH"],
     [zugeordnet, "Nordwerk Software GmbH"],
   ] as const) {
-    const vorher = abfragen.length;
+    const vorher = [abfragen.length, fragenAbrufe.length] as const;
     await zeile.focus();
     await mitServerAufrufen(page, () => zeile.press("Enter"), { keinerNoetig: true });
     await expect(details.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(rueckfragen).toBeVisible();
     // Jeder Wechsel holt nur die Details, auch der Rückweg zum ersten Umsatz.
-    expect(abfragen.length - vorher).toBe(1);
+    expect([abfragen.length - vorher[0], fragenAbrufe.length - vorher[1]]).toEqual([1, 1]);
   }
   expect(abfragen.length).toBeGreaterThan(0);
   expect(listenAbrufe).toEqual([]);
@@ -293,6 +299,8 @@ test("Schmale Umsatzliste scrollt nach Auswahl zu den Details, die Desktopliste 
     await gehe(page, "/bank?filter=alle");
     // Neben dem Panel rollt eine kurze Liste die Seite nicht; im niedrigen Fenster ist das Panel höher als der Platz
     if (breite > 1100 && hoehe >= 900) {
+      // Die Zeile „Rückfragen“ lädt selbst und gehört zur Höhe
+      await expect(page.getByRole("complementary", { name: "Zuordnung" }).getByRole("region", { name: "Rückfragen" })).toBeVisible();
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(hoehe);
     }
     const zeile = page.locator(".tx-row").filter({ hasText: "Nordwerk Software GmbH" });

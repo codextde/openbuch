@@ -14,7 +14,7 @@ import {
 } from "./einrichtung.ts";
 import { NACHT } from "./nacht.ts";
 import { bezeichnungFeld } from "./positionen.ts";
-import { gehe, warteAufHydrierung } from "./warten.ts";
+import { gehe, langsamLaden, warteAufHydrierung } from "./warten.ts";
 
 /**
  * Positionskopien in den drei Editoren, die Gutschrift an einen Lieferanten und Zeiteinträge mit ihrer Abrechnung, mit eigenem Server und dem Abzug aus
@@ -265,7 +265,8 @@ test("Gutschrift an einen Lieferanten: anlegen, festschreiben, als Beleg gebucht
   await expect(page.getByText("Storniert mit einer")).toBeVisible();
   await expect(page.getByRole("button", { name: "Neu erfassen" })).toHaveCount(0);
 
-  // Die nächste Gutschrift kennt die Steuernummer
+  // Die nächste Gutschrift kennt die Steuernummer, auch wenn der Server langsam antwortet
+  const schnell = await langsamLaden(page);
   await page.getByRole("link", { name: "Neue Gutschrift" }).click();
   await page.waitForURL("**/rechnungen/gutschrift");
   const lieferant = page.getByRole("combobox", { name: "Lieferant", exact: true });
@@ -275,6 +276,7 @@ test("Gutschrift an einen Lieferanten: anlegen, festschreiben, als Beleg gebucht
     .first()
     .click();
   await expect(page.getByLabel("Steuernummer des Lieferanten")).toHaveValue("20/123/45678");
+  await schnell();
   expect(pageErrors).toEqual([]);
 });
 

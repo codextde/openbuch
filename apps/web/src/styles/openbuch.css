@@ -3,6 +3,8 @@
 .rueckfrage:last-child { padding-bottom: 0; }
 .rueckfrage-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; min-width: 0; }
 .rueckfragen-panel { gap: 8px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+/* Mit dieser Zeile darüber passt das Panel „Zuordnung“ sonst erst ab 950 px Höhe ins Fenster */
+.tx-handeln:has(> .rueckfragen-panel) + .tx-miniatur { min-height: 172px; }
 .rueckfrage-titel { margin: 0; font-size: 16px; }
 .rueckfrage-faden { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .rueckfrage-faden p { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; max-width: 72ch; }

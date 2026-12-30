@@ -21,7 +21,7 @@ import { axeVerstoesse, belegLoeschen, durchlaufSeite, weitereAngabenOeffnen } f
 import { kategorieName, waehleKategorie } from "./kategorie.ts";
 import { HANDY } from "./kopfzeile.ts";
 import { kombinationen } from "./nacht.ts";
-import { gehe, warteAufHydrierung } from "./warten.ts";
+import { belegGespeichert, ganzNachUnten, gehe, warteAufHydrierung } from "./warten.ts";
 
 /*
  * Abschnitt von belege-steuern: die Positionen eines Belegs am Handy (#1975, DESIGN.md, Positionen eines Belegs). Jede
@@ -72,8 +72,10 @@ async function axeHellUndDunkel(zustand: string, imPr: "hell" | "dunkel", vorher
     await handyLaden(modus);
     if (vorher) await vorher();
     // Erst nach den Übergängen der Farben (--fade) messen. Ganz unten wie in ohneAxeVerstoesse: Der Router stellt nach dem
-    // Neuladen die alte Lage wieder her, und was dann halb unter dem Seitenkopf liegt, meldet axe als zu kleines Ziel
-    await handy.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    // Neuladen die alte Lage wieder her, und was dann halb unter dem Seitenkopf liegt, meldet axe als zu kleines Ziel.
+    // Die Karte „Rückfragen“ am Ende lädt selbst und verlängert die Seite
+    await expect(handy.getByRole("region", { name: "Rückfragen" })).toBeVisible();
+    await ganzNachUnten(handy);
     await handy.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
     expect(await axeVerstoesse(handy), `${zustand}, ${modus}`).toEqual([]);
   }
@@ -81,7 +83,7 @@ async function axeHellUndDunkel(zustand: string, imPr: "hell" | "dunkel", vorher
 }
 
 async function speichern(): Promise<void> {
-  const gespeichert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  const gespeichert = belegGespeichert(page);
   await page.getByRole("button", { name: "Speichern" }).click();
   expect((await gespeichert).ok()).toBe(true);
   await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
@@ -385,7 +387,7 @@ test("Handy: Privatanteil nach Fläche über ⋯ im Blatt, am Knopf mit Entnahme
   await blattFertig(handy);
   // 81,63 % von 1.150,00 € sind 938,75 €
   await expect(positionKnopf(handy, 1)).toContainText(/davon privat nach Fläche 81,63\s%.*938,75\s€/);
-  const gespeichert = handy.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  const gespeichert = belegGespeichert(handy);
   await handy.locator(".action-bar").getByRole("button", { name: "Speichern" }).click();
   expect((await gespeichert).ok()).toBe(true);
   // Wieder geöffnet: Knopf und Blatt mit den Flächen

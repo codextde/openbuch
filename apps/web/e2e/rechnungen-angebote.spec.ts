@@ -8,7 +8,7 @@ import { editorAbschnittKopf, editorAbschnittOeffnen, gesamtrabattEintragen, ref
 import { abzugEinspielen } from "./abzug.ts";
 import { pickAndClear } from "./pick-option.ts";
 import { alleBezeichnungsfelder, bezeichnungFeld } from "./positionen.ts";
-import { gehe, mitServerAufrufen, warteAufSeite } from "./warten.ts";
+import { gehe, langsamLaden, mitServerAufrufen, warteAufSeite } from "./warten.ts";
 
 /**
  * Abschnitt von rechnungen (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -638,6 +638,8 @@ test("Lieferschein: nach gescheitertem Festschreiben zeigt der Entwurf beim Wied
   const mengen = page.getByLabel(/^Diese Lieferung Position/);
   await expect(mengen.first()).toBeVisible();
   for (const menge of await mengen.all()) await menge.fill("0");
+  // Langsam geladen: Wer gleich nach der Meldung geht, unterbricht damit kein Neuladen mehr
+  const schnell = await langsamLaden(page);
   await page.getByRole("button", { name: "Festschreiben" }).click();
   await bestaetigen(page, "Festschreiben");
   await expect(page.getByText("Mindestens eine Position mit Menge eintragen.")).toBeVisible();
@@ -647,6 +649,7 @@ test("Lieferschein: nach gescheitertem Festschreiben zeigt der Entwurf beim Wied
   await page.goBack();
   await page.waitForURL(new RegExp(`${pfad}$`));
   await expect(mengen.first()).toHaveValue("0");
+  await schnell();
   await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
   await page.waitForURL(/auftragsbestaetigungen\/[0-9a-f-]{36}$/);
