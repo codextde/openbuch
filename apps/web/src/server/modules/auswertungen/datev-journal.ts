@@ -3,6 +3,7 @@ import { datevSteuerstapel } from "@haben/import";
 import type { Kontenrahmen } from "@haben/core";
 import { and, asc, gte, inArray, lt } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { buchungstext } from "../../rechte/sicht.ts";
 import { datevZeilen } from "../buchhaltung/index.ts";
 import { DatevExportError } from "./datev-fehler.ts";
 import { datevVorgaenge } from "./datev-vorgaenge.ts";
@@ -39,7 +40,7 @@ export async function datevJournal(year: number, start: string, end: string, sta
       // Die Eröffnung und offene Posten, die nur in ihr stehen, bleiben auf dem Sammelkonto (#452)
       eroeffnung: e.sourceType === "eroeffnung" || vorgang?.inEroeffnung === true,
       date: e.date,
-      description: e.description,
+      description: buchungstext(e.description),
       note: e.sourceType === "allocation" ? notizen.get(e.sourceId) : undefined,
       voucher: vorgang?.voucher ?? "",
       locked: e.lockedAt !== null,

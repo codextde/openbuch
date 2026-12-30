@@ -56,6 +56,25 @@ import { detailId, yearSchema } from "./schemas.ts";
 
 /** Stichtag der Übernahme offener Posten; geprüft wird er im Modul (takeoverCutoffIssue) */
 const stichtagSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+const archivierteDateien = async () => ({
+  files: (await listArchiveFiles()).map(({ meta, ...file }) => ({
+    ...file,
+    bookings: typeof meta?.bookings === "number" ? meta.bookings : null,
+    dateFrom: typeof meta?.dateFrom === "string" ? meta.dateFrom : null,
+    dateTo: typeof meta?.dateTo === "string" ? meta.dateTo : null,
+  })),
+  kinds: Object.entries(ARCHIVE_KINDS).map(([value, label]) => ({ value: value as ArchiveKind, label })),
+});
+
+/** Seite „Archiv“, die auch Mitarbeiter mit dem Recht auf die Buchhaltung öffnen: ohne die Verbindungen des Umzugs */
+export const getArchivUebersicht = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async () => {
+    const [{ years }, orders, dateien] = await Promise.all([reconciliation(), orderArchiveOverview(), archivierteDateien()]);
+    return { years, orderYears: orders.years, ...dateien };
+  });
+
 /** Umzug: Verbindungen, letzte Abrufe, Abgleich je Jahr und archivierte Dateien */
 export const getMigration = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
@@ -88,7 +107,7 @@ export const getMigration = createServerFn({ method: "GET" })
     ] = await Promise.all([
       connectionStatus(),
       reconciliation(),
-      listArchiveFiles(),
+      archivierteDateien(),
       openItemsOverview(data.stichtag),
       sevdeskConnectionStatus(),
       latestSevdeskImport(),
@@ -137,13 +156,7 @@ export const getMigration = createServerFn({ method: "GET" })
       ...check,
       orderArchive,
       externalImports,
-      files: files.map(({ meta, ...file }) => ({
-        ...file,
-        bookings: typeof meta?.bookings === "number" ? meta.bookings : null,
-        dateFrom: typeof meta?.dateFrom === "string" ? meta.dateFrom : null,
-        dateTo: typeof meta?.dateTo === "string" ? meta.dateTo : null,
-      })),
-      kinds: Object.entries(ARCHIVE_KINDS).map(([value, label]) => ({ value: value as ArchiveKind, label })),
+      ...files,
     };
   });
 

@@ -8,6 +8,7 @@ import { gbrPartnerDerBuchung } from "../stammdaten/index.ts";
 import { csv, type CsvValue, iso, money } from "./csv.ts";
 import { today } from "../../today.ts";
 import { loadFile } from "../../storage.ts";
+import { buchungstext, type Sicht } from "../../rechte/sicht.ts";
 import { EXTENSIONS, safeName, uniquePath } from "./export-paths.ts";
 import type { ArchiveFile } from "./export-zip.ts";
 import { groupBy } from "./group-by.ts";
@@ -53,8 +54,8 @@ export function sourceLabel(sourceType: string): string {
 }
 
 /** Buchungen, Anlagen, Fahrzeuge, Pauschalen (Eigenbelege), Kassenbuch und Zählprotokolle des Jahres; heute steht als Stand in den PDFs der Kasse */
-export async function* bookingFiles(year: number, gbr: boolean, problems: string[] = [], heute = today()): AsyncGenerator<ArchiveFile> {
-  yield await journalFile(year, gbr);
+export async function* bookingFiles(year: number, gbr: boolean, problems: string[] = [], heute = today(), sicht?: Sicht): AsyncGenerator<ArchiveFile> {
+  yield await journalFile(year, gbr, sicht);
   yield await assetsFile(year);
   const fahrzeuge = await vehiclesFile(year);
   if (fahrzeuge) yield fahrzeuge;
@@ -108,7 +109,7 @@ async function* cashEntryFilesOfYear(year: number, problems: string[]): AsyncGen
  * oder ihrer nachträglichen Zuordnung (#2540), wie in der Feststellung. KOST1 und KOST2 (#3924) stehen immer da, auch leer, und
  * hinten, damit ein Einlesen nach Spaltenposition weiter stimmt.
  */
-export async function journalFile(year: Abschnitt, gbr: boolean): Promise<ArchiveFile> {
+export async function journalFile(year: Abschnitt, gbr: boolean, sicht?: Sicht): Promise<ArchiveFile> {
   const entries = await db
     .select({ ...getTableColumns(schema.journalEntries), gbrPartnerNumber: gbrPartnerDerBuchung() })
     .from(schema.journalEntries)
@@ -131,7 +132,7 @@ export async function journalFile(year: Abschnitt, gbr: boolean): Promise<Archiv
     (linesByEntry.get(entry.id) ?? []).map((line) => [
       entry.date,
       entry.id,
-      entry.description,
+      buchungstext(entry.description, sicht),
       sourceLabel(entry.sourceType),
       entry.sourceId,
       entry.kontenrahmen,

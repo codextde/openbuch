@@ -69,7 +69,7 @@ export function IbanInput({ value, onChange, onKeyDown, ref, ...props }: IbanInp
   function taste(event: KeyboardEvent<HTMLInputElement>) {
     onKeyDown?.(event);
     const element = event.currentTarget;
-    if (event.defaultPrevented || element.selectionStart === null || element.selectionStart !== element.selectionEnd) return;
+    if (props.readOnly || event.defaultPrevented || element.selectionStart === null || element.selectionStart !== element.selectionEnd) return;
     const start = element.selectionStart;
     // Auf dem Leerzeichen einer Gruppe würde die Taste nur es entfernen, und die Umformung stellte es sofort wieder
     // her: Dann verschwindet stattdessen die benachbarte Ziffer

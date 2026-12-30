@@ -1,6 +1,7 @@
 import { MAX_ZAHLUNGSLINK, MAX_ZAHLUNGSLINK_TEXT, ZAHLUNGSLINK_PLATZHALTER, zahlungslinkProblem } from "@haben/core";
 import { useState } from "react";
 import { placeholderGroups } from "../../lib/placeholders.ts";
+import { useIstInhaber } from "../../openbuch/rechte/use-recht.tsx";
 import { Field } from "../Field.tsx";
 import { asCombobox, PlaceholderField } from "../PlaceholderField.tsx";
 
@@ -24,6 +25,7 @@ export function ZahlungslinkFelder({
   text: string;
   error: (name: "zahlungslink") => string | undefined;
 }) {
+  const inhaber = useIstInhaber();
   return (
     <>
       <PlaceholderField
@@ -37,6 +39,7 @@ export function ZahlungslinkFelder({
         {(control) => (
           <input
             {...asCombobox(control)}
+            readOnly={!inhaber}
             name="zahlungslink"
             value={link}
             onChange={(event) => onLink(event.target.value)}

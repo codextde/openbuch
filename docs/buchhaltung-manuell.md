@@ -100,7 +100,7 @@ Gesperrt sind die Konten, die ein Nebenbuch führt, weil eine Buchung daran vorb
 
 ## Stornieren
 
-Die Buchung steht im Journal, in der Saldenliste, im Jahresexport und im DATEV-Export (Herkunft „Manuell“). Korrigiert wird mit **Stornieren** in den aufgeklappten Buchungszeilen.
+Die Buchung steht im Journal, in der Saldenliste, im Jahresexport und im DATEV-Export (Herkunft „Manuell“). Korrigiert wird mit **Stornieren** in den aufgeklappten Buchungszeilen, auf Wunsch mit Grund.
 
 - Die Gegenbuchung steht am selben Tag, damit sich beide im selben Zeitraum aufheben. Steuerschlüssel und Bemessungsgrundlagen dreht sie mit.
 - Ist der Zeitraum einer freien Buchung schon gemeldet oder der Kontenrahmen inzwischen ein anderer, steht der Storno am Tag des Stornos, mit den Konten derselben Rolle im neuen Kontenrahmen.

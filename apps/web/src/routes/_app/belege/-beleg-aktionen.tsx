@@ -4,6 +4,7 @@ import { type Ref, useImperativeHandle, useState } from "react";
 import { istVorlagegrundlage } from "../../../lib/belegliste.ts";
 import { BELEG_BUCHEN_GRUPPE } from "../../../lib/tastenkuerzel.ts";
 import { useTastenkuerzel } from "../../../lib/use-tastenkuerzel.ts";
+import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { bucheFremdbelegFn } from "../../../server/functions/bank-beleg-dazu.ts";
 import { alsGutschriftUebernehmenFn } from "../../../server/functions/beleg-gutschrift.ts";
 import { ablegenDocumentFn, ablegenZuruecknehmenFn } from "../../../server/functions/beleg-vorlage.ts";
@@ -29,6 +30,7 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
   const ablegen = useServerFn(ablegenDocumentFn);
   const zuruecknehmen = useServerFn(ablegenZuruecknehmenFn);
   const vorlage = istVorlagegrundlage(data.zustand);
+  const bucht = useRecht("buchen");
   const rueckfrage = useBuchenRueckfrage(pruefen);
   const { umsatz } = rueckfrage;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -110,7 +112,7 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
         if (!busy && !running && pruefen()) rueckfrage.setConfirming(true);
       },
     },
-    { aktiv: !readOnly && !vorlage },
+    { aktiv: !readOnly && !vorlage && bucht },
   );
 
   const onReextract = () =>

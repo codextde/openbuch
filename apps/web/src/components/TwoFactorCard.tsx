@@ -10,6 +10,7 @@ import { NoticeBanner } from "./NoticeBanner.tsx";
 import { RecoveryCodes } from "./RecoveryCodes.tsx";
 import { TwoFactorSetup } from "./TwoFactorSetup.tsx";
 import "./two-factor.css";
+import { PasswortEingabe } from "../openbuch/zugang/PasswortEingabe.tsx";
 
 const app = getRouteApi("/_app");
 
@@ -137,10 +138,9 @@ function FactorPassword(props: PasswordProps) {
     <form ref={form} className="stack" onSubmit={submit} noValidate>
       <Field label="Passwort" error={error("password")}>
         {(control) => (
-          <input
+          <PasswortEingabe
             {...control}
             name="password"
-            type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"

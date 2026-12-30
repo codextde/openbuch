@@ -5,6 +5,7 @@ import { UserError } from "../../errors.ts";
 import { freshLogin, requireFreshLogin } from "../../frische-anmeldung.ts";
 import { ssoOnly } from "../../sso-policy.ts";
 import { lockTokenResponsibility } from "../../token-responsibility.ts";
+import { type Betrifft, pruefeBefugnis } from "./befugnis.ts";
 
 /*
  * Gemeinsamer Rahmen für alles, was Inhaber an Zugängen, Einladungen und Links ändern: nur im Standardmodus, eine Änderung
@@ -24,19 +25,18 @@ export function requireLocalManagement(): void {
  * user_inhaber_sperre. Reihenfolge überall: diese Sperre, dann die der Tokens, dann Zeilen, dann das erste Schreiben, das
  * das Audit-Log bis zum Ende hält.
  */
-export async function withManagement<T>(actor: string, work: (tx: Tx) => Promise<T>): Promise<T> {
+export async function withManagement<T>(actor: string, work: (tx: Tx) => Promise<T>, betrifft?: Betrifft): Promise<T> {
   requireLocalManagement();
   return withActor(actor, async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('haben:inhaber', 0))`);
-    const [acting] = await tx.select({ role: schema.user.role, lockedAt: schema.user.lockedAt }).from(schema.user).where(eq(schema.user.id, actor));
-    if (acting?.role !== "inhaber" || acting.lockedAt) throw new ZugangError("Zugänge verwaltet nur ein aktiver Inhaber.");
+    await pruefeBefugnis(tx, actor, betrifft);
     return work(tx);
   });
 }
 
 /**
  * Einen Inhaber sperren, freigeben oder entfernen darf nur, wer sich gerade angemeldet hat: Der Schritt gibt oder nimmt alle
- * Rechte der Instanz. Die Rolle eines Kontos ändert sich nie (Trigger user_role_fixed), deshalb reicht der
+ * Rechte der Instanz. Inhaber wird und bleibt man (Trigger user_role_fixed), deshalb reicht der
  * Blick vor der Transaktion.
  */
 export async function requireFreshForOwner(signedInAt: Date, userId: string): Promise<void> {

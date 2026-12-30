@@ -82,7 +82,7 @@ function EuerKarte({
   const bezeichnung = betrieb ? `Anlage EÜR ${betrieb.name}` : gesamt ? "Anlage EÜR Gesamt" : "Anlage EÜR";
   // Fehlt nur die AfA des Jahres, lässt sie sich hier buchen (#2884); die Anlage EÜR gibt es nie in GmbH und UG, Privatnutzung also immer
   const afa = useAfaBuchen(euer.afaBuchen ?? ohneAfa(data.year), { person: true, zuDenAnlagen: true });
-  const afaKnopf = euer.afaBuchen?.buchbar ? (
+  const afaKnopf = afa.moeglich ? (
     <button type="button" className="btn btn-sm" onClick={afa.oeffnen} disabled={afa.busy}>
       {afa.titel}
     </button>

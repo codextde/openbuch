@@ -10,6 +10,7 @@ import { createLohnTransferFn, type getLohnTransfer } from "../../server/functio
 import { Icon } from "../Icon.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { groupedIban, KontoUndDatum, ladeUeberweisung } from "../SepaDatei.tsx";
+import { useRecht } from "../../openbuch/rechte/use-recht.tsx";
 
 /*
  * Zahlungen vorbereiten (#2889): SEPA-Datei aus den festgeschriebenen Abrechnungen des Monats. Nichts ist vorausgewählt;
@@ -109,13 +110,14 @@ function Auswahlzeile(props: { payable: Zahlung[]; chosen: number; total: number
 export function LohnZahlungen({ name, data }: { name: string; data: Data }) {
   const router = useRouter();
   const create = useServerFn(createLohnTransferFn);
+  const ueberweist = useRecht("zahlungen");
   const { busy, notice, setNotice, run } = useAction();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const zahltag = data.abrechnungen[0]?.zahltag;
   // Nur die Eingabe im State: Die Karte steht schon, bevor etwas festgeschrieben ist, die Vorgabe kommt erst mit den Daten
   const [datum, setDatum] = useState<string | null>(null);
   const executionDate = datum ?? (zahltag && zahltag > data.today ? zahltag : data.today);
-  if (data.abrechnungen.length === 0) return null;
+  if (!ueberweist || data.abrechnungen.length === 0) return null;
 
   const payable = data.abrechnungen.filter((z) => z.problem === null);
   const chosen = payable.filter((z) => selected.has(z.payslipId));

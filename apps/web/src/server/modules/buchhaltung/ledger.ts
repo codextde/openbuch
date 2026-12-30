@@ -23,6 +23,7 @@ import { openingAfter } from "./eroeffnung.ts";
 import { accountName, herkunftVerweise } from "./journal.ts";
 import { UserError } from "../../errors.ts";
 import { formatDate } from "../../../lib/format.ts";
+import { buchungstext } from "../../rechte/sicht.ts";
 import { BOOKS, type Books, type Posting } from "./ledger-typen.ts";
 import { bilanzBeginn, type LedgerRange, wirtschaftsjahrRange } from "./ledger-zeitraum.ts";
 
@@ -340,7 +341,7 @@ export async function kontenblatt(account: string, { from, to }: LedgerRange): P
       reversal: x.reversesId !== null,
       ...herkunft(x),
       date: x.date,
-      description: x.description,
+      description: buchungstext(x.description),
       gegenkonten: [...new Set(others.filter((o) => o.entryId === x.entryId && o.account !== account).map((o) => o.account))],
       soll: x.debit,
       haben: x.credit,

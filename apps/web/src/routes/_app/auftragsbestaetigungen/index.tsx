@@ -1,5 +1,6 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { z } from "zod/mini";
 import { FilterLeiste, FilterSuche, useTextInAdresse, zaehlerText } from "../../../components/ListenFilter.tsx";
 import { textInAdresse } from "../../../lib/text-in-adresse.ts";
@@ -35,9 +36,9 @@ function OrderConfirmationsPage() {
           <h1>Auftragsbestätigungen</h1>
         </div>
         <div className="actions">
-          <Link to="/auftragsbestaetigungen/neu" className="btn btn-primary">
+          <RechtLink to="/auftragsbestaetigungen/neu" className="btn btn-primary">
             Neue Auftragsbestätigung
-          </Link>
+          </RechtLink>
         </div>
       </div>
       {alle > 0 && (
@@ -60,9 +61,9 @@ function OrderConfirmationsPage() {
             <p className="muted" style={{ margin: 0 }}>
               Hier stehen die Auftragsbestätigungen, die du an Kunden schreibst, direkt oder zu einem angenommenen Angebot.
             </p>
-            <Link to="/auftragsbestaetigungen/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
+            <RechtLink to="/auftragsbestaetigungen/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
               Neue Auftragsbestätigung
-            </Link>
+            </RechtLink>
           </>
         ) : total === 0 && gesucht ? (
           <p className="muted" style={{ margin: 0 }}>

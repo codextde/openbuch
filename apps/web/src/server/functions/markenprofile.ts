@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
+  keineFremdeIban,
   listMarkenprofile,
   markenAbsenderSchema,
   markenAbsenderSpeichern,
@@ -31,12 +32,16 @@ export const getMarkenprofilNamen = createServerFn({ method: "GET" })
 export const createMarkenprofil = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(markenprofilSchema)
-  .handler(async ({ data, context }) => ({ id: await markenprofilAnlegen(context.user.id, data) }));
+  .handler(async ({ data, context }) => {
+    await keineFremdeIban(context.user, data);
+    return { id: await markenprofilAnlegen(context.user.id, data) };
+  });
 
 export const updateMarkenprofil = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid(), profil: markenprofilSchema }))
   .handler(async ({ data, context }) => {
+    await keineFremdeIban(context.user, data.profil);
     await markenprofilAendern(context.user.id, data.id, data.profil);
     return { ok: true };
   });

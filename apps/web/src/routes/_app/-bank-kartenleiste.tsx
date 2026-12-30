@@ -1,6 +1,7 @@
 import { formatEuro } from "@haben/core";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useLayoutEffect, useRef } from "react";
+import { useKontoPunkte } from "../../openbuch/rechte/konto-punkte.ts";
 import { amazonMenuePunkt } from "../../components/AmazonAbruf.tsx";
 import { Icon, type IconName } from "../../components/Icon.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "../../components/MoreActionsMenu.tsx";
@@ -153,7 +154,8 @@ const NUR_IM_MENUE = ["auszuege", "name", "verbindungen"];
 const SYMBOLE: Record<string, IconName> = { datei: "upload", einrichten: "link", zugang: "link", "von-hand": "plus" };
 
 /** Im Seitenkopf: Weg und Stand des gewählten Kontos, seine erste Aktion als Knopf, die übrigen hinter `⋯` */
-export function KontoAktionen({ karte, abruf, punkte }: { karte: Kontokarte | null; abruf: KontoAbruf; punkte: ActionMenuItem[] }) {
+export function KontoAktionen({ karte, abruf, punkte: alle }: { karte: Kontokarte | null; abruf: KontoAbruf; punkte: ActionMenuItem[] }) {
+  const punkte = useKontoPunkte()(alle);
   // Nachschlagen und Umbenennen sind nie der Knopf, ebenso „Alle Verbindungen“: Dann bleibt nur das Menü
   const erste = NUR_IM_MENUE.includes(punkte[0]?.key ?? "") ? undefined : punkte[0];
   const weitere = erste ? punkte.slice(1) : punkte;

@@ -10,6 +10,7 @@ import { ScrollTable } from "../../../components/ScrollTable.tsx";
 import type { Data } from "../../../components/jahreserklaerung/typen.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { saveGbrCapitalOpeningsFn } from "../../../server/functions/gbr.ts";
+import { useIstInhaber } from "../../../openbuch/rechte/use-recht.tsx";
 
 type Kapital = NonNullable<Data["gbrKapital"]>;
 
@@ -36,6 +37,7 @@ export function ohneZuordnungHinweis(jahre: Kapital["ohneZuordnung"]): string | 
 export function GbrKapitalSection({ kapital }: { kapital: Kapital }) {
   const hinweis = ohneSchluesselHinweis(kapital.ohneSchluessel);
   const ohneZuordnung = ohneZuordnungHinweis(kapital.ohneZuordnung);
+  const inhaber = useIstInhaber();
   return (
     <section className="card jump-target" id="kapitalkonten" aria-labelledby="kapitalkonten-heading">
       <h2 id="kapitalkonten-heading" style={{ margin: 0 }}>
@@ -62,7 +64,7 @@ export function GbrKapitalSection({ kapital }: { kapital: Kapital }) {
           Noch keine Gesellschafter. Erfasse sie unter <a href="#feststellung">Feststellung</a>.
         </p>
       )}
-      {kapital.konten.length > 0 && (
+      {inhaber && kapital.konten.length > 0 && (
         <Accordion inKarte>
           <AnfangsstandForm key={kapital.year} kapital={kapital} />
         </Accordion>

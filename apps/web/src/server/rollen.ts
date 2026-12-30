@@ -3,6 +3,8 @@ import { isAPIError } from "better-auth/api";
 import { darf, type Rolle, type Zugriff } from "../lib/rollen.ts";
 import { sitzungMitPasskey } from "./anmeldung.ts";
 import { auth, authContextReady } from "./auth.ts";
+import { fuerRoute, type KontoRechte } from "./rechte/konto.ts";
+import { rechteDerSitzung } from "./rechte/sitzung.ts";
 import { effectiveRole, ssoOnly, type SessionProof } from "./sso-policy.ts";
 
 /*
@@ -12,7 +14,7 @@ import { effectiveRole, ssoOnly, type SessionProof } from "./sso-policy.ts";
 
 export { darf, type Zugriff };
 
-export interface SessionUser {
+export interface SessionUser extends KontoRechte {
   id: string;
   name: string;
   email: string;
@@ -52,7 +54,9 @@ export async function sessionUser(headers: Headers): Promise<SessionUser | null>
   const { id, name, email } = session.user;
   const nurPasskey = !ssoOnly() && (session.user as { passwordLoginDisabledAt?: unknown }).passwordLoginDisabledAt != null;
   const mitPasskey = sitzungMitPasskey(session.session);
+  const zweiterFaktor = (session.user as { twoFactorEnabled?: unknown }).twoFactorEnabled === true;
   return {
+    ...(await rechteDerSitzung(id, role, ssoOnly() || mitPasskey || zweiterFaktor)),
     id,
     name,
     email,
@@ -70,9 +74,10 @@ export async function sessionUser(headers: Headers): Promise<SessionUser | null>
  * `requireUser` (nur Inhaber) oder `lesend` (lese-route.ts), nicht diese Funktion selbst.
  */
 export async function pruefeZugriff(request: Request, zugriff: Zugriff): Promise<SessionUser | Response> {
-  const user = await sessionUser(request.headers);
-  if (!user) return new Response("Nicht angemeldet", { status: 401 });
-  if (!darf(user.role, zugriff)) return new Response("Nur für den Inhaber", { status: 403 });
+  const angemeldet = await sessionUser(request.headers);
+  if (!angemeldet) return new Response("Nicht angemeldet", { status: 401 });
+  const user = fuerRoute(angemeldet, zugriff, request);
+  if (!user) return new Response("Nur für den Inhaber", { status: 403 });
   if (request.method !== "GET" && request.method !== "HEAD") return schreibsperre() ?? user;
   return user;
 }

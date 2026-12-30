@@ -8,7 +8,7 @@ export type VorpruefungZiel =
   | { to: "/belege"; search: { status: "gebucht" } | { status: "unvollstaendig"; von: string; bis: string } }
   | { to: "/rechnungen"; search: { status: "entwurf"; von: string; bis: string } }
   | { to: "/konten/$konto"; params: { konto: string }; search: { von: string; bis: string } }
-  | { to: "/rechnungen/wiederkehrend" | "/dauerbelege" | "/konten" | "/buchungen"; search?: undefined };
+  | { to: "/rechnungen/wiederkehrend" | "/dauerbelege" | "/konten" | "/buchungen" | "/austausch"; search?: undefined };
 
 export const VORPRUEFUNG_ZIEL_NAME: Record<PreflightIssue["link"], string> = {
   "/bank": "Zur Bank",
@@ -18,6 +18,7 @@ export const VORPRUEFUNG_ZIEL_NAME: Record<PreflightIssue["link"], string> = {
   "/dauerbelege": "Zu den Dauerbelegen",
   "/konten": "Zu den Konten",
   "/buchungen": "Zu den Buchungen",
+  "/austausch": "Zum Austausch",
 };
 
 /** Die Liste zum Hinweis, wo es geht nur mit den Einträgen, die er zählt */

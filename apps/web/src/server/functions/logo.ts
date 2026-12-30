@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   backgroundInfo,
   inspectBackgroundUpload,
+  keineFremdeIban,
   loadDesign,
   logoInfo,
   MAX_BACKGROUND_BYTES,
@@ -99,6 +100,8 @@ export const saveLetterheadDesign = createServerFn({ method: "POST" })
   .validator(letterheadDesignInputSchema.extend({ profil }))
   .handler(async ({ data, context }) => {
     const { profil: gewaehlt, ...design } = data;
+    // Die Fußzeile hat freie Spalten
+    await keineFremdeIban(context.user, design);
     await saveDesign(context.user.id, design, gewaehlt);
     return { ok: true };
   });
