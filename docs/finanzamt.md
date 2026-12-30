@@ -29,7 +29,9 @@ Unter **Finanzamt** holst du Bescheide aus deinem ELSTER-Postfach und schreibst 
 Die Dokumente landen im Dokumentenspeicher und stehen in der Liste mit Art, Jahr und Bescheiddatum; ein Klick öffnet das PDF.
 
 > [!NOTE]
-> Damit Bescheide dort ankommen, musst du in Mein ELSTER einmal der elektronischen Bekanntgabe zustimmen. Bescheide, die nur per Brief kommen, kann Haben nicht abholen.
+> Seit dem 1. Januar 2027 kommen Bescheide mit aktivem ELSTER-Konto in der Regel elektronisch, eine Zustimmung brauchst du nicht mehr ([§ 122a AO](https://www.gesetze-im-internet.de/ao_1977/__122a.html), BMF-Schreiben vom 13. August 2026). Das geht bisher nur für Einkommensteuer, Gewerbesteuer und Körperschaftsteuer. Alle anderen Bescheide, etwa zur Umsatzsteuer, kommen per Brief, ebenso alle, für die du in Mein ELSTER unter **Bekanntgabe verwalten** die Post beantragt hast. Bescheide per Brief kann Haben nicht abholen.
+>
+> Schau deshalb regelmäßig ins Postfach: Die Einspruchsfrist läuft auch, wenn du einen Bescheid nicht abrufst.
 
 - **Bestätigung:** Haben bestätigt ELSTER die Abholung dessen, was vollständig gespeichert ist. ELSTER erwartet die Bestätigung innerhalb von 24 Stunden, sonst droht die Sperre der Hersteller-ID. Scheitert sie, zeigt die Seite einen Hinweis; der nächste Abruf holt sie nach.
 - **Ablage:** Abgeholte Dokumente legt Haben nicht doppelt ab; jeder Abruf wird mit dem XML unveränderlich gespeichert.

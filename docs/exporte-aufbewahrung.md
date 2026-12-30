@@ -17,6 +17,12 @@ Die Frist beginnt mit dem Ende des Kalenderjahrs. Am einfachsten bewahrst du das
 
 Elektronisch empfangene Rechnungen (E-Rechnungen) musst du elektronisch aufbewahren; ein Ausdruck reicht nicht.
 
+Seit dem 1. Januar 2027 darfst du auch Jahresabschluss und Eröffnungsbilanz allein digital aufbewahren ([§ 147 Abs. 2 AO, § 257 Abs. 3 HGB](https://www.recht.bund.de/bgbl/1/2026/412/VO.html), BGBl. 2026 I Nr. 412). Das gilt für alle Unterlagen, deren Frist an dem Tag noch lief.
+
+- Die Datei muss mit dem Abschluss, dem Beleg oder dem Brief aus Papier bildlich übereinstimmen. Für das unterschriebene Exemplar heißt das: vollständig scannen, mit Unterschrift und Datum.
+- Sie muss die ganze Frist über lesbar und auswertbar bleiben.
+- Amtliche Urkunden des Zolls bleiben im Original.
+
 > [!IMPORTANT]
 > Die Fristen haben sich zuletzt geändert und können für dich abweichen. Kläre mit deiner Steuerberatung, wie lange du was aufbewahren musst, bevor du alte Daten löschst.
 
