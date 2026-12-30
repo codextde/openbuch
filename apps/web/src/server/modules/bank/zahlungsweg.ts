@@ -16,7 +16,7 @@ const ABBUCHUNG_FEHLT_NACH_TAGEN = 7;
 
 export interface SpaetereZahlung {
   id: string;
-  weg: "kasse" | "privat";
+  weg: "kasse" | "privat" | "posten";
   date: string;
   amount: Cents;
   /** Nummer der Zeile im Kassenbuch */

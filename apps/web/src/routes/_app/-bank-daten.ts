@@ -50,6 +50,7 @@ export const KIND_LABEL = {
   aufladung: AUFLADUNG.text,
   ueberzahlung: UEBERZAHLUNG.kurz,
   zuKlaeren: "Zu klären",
+  posten: "Sonstiger Posten",
 } as const;
 
 /**
@@ -69,6 +70,7 @@ export function zuordnungText(a: Allocation, gesellschaft: boolean): string {
     a.darlehenLabel ? `: ${a.darlehenLabel}` : "",
     a.ueberzahlungVom ? ` vom ${formatDate(a.ueberzahlungVom)}` : "",
     a.kategorieLabel ? `: ${a.kategorieLabel}` : "",
+    a.postenLabel ? `: ${a.postenLabel}` : "",
   ].join("");
   // Bei einer Kategorie nennt schon deren Text das eigene Konto; einen Gesellschafter gibt es nur ohne eigenes Konto
   const konto = !a.kategorieLabel && a.ownAccountNumber ? { account: a.ownAccountNumber, name: a.ownAccountName ?? "" } : null;

@@ -16,6 +16,7 @@ import { foerderungKonto } from "./foerderung.ts";
 import { lohnbueroEuer } from "./lohnbuero/arten.ts";
 import { roundHalfAwayFromZero, type Cents } from "./money.ts";
 import { type OwnAccountParent, resolveOwnAccount } from "./elternkonto.ts";
+import { openbuchKontoAngaben } from "./openbuch/konten.ts";
 import { pauschaleArtDesKontos } from "./pauschalen.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, hatEigenschaft, type ExpenseCategory, type Kontenrahmen } from "./posting.ts";
 import { isLegacyLineOnNewInputTaxAccount } from "./legacy-input-tax-lines.ts";
@@ -199,6 +200,8 @@ function kontoZuordnung(
   // und Erstattungen der Krankenkasse sind Einnahmen
   const lohn = lohnbueroEuer(kontenrahmen, account);
   if (lohn) return lohn === "personal" ? "personal" : lohn === "steuerpflichtig" ? "einnahmenSteuerpflichtig" : steuerfrei;
+  const openbuch = openbuchKontoAngaben(kontenrahmen, account);
+  if (openbuch) return openbuch.euer;
   // Aufwand je Kategorie; Anlagegut und Einfuhrumsatzsteuer oben bzw. ohne Wirkung
   for (const [kategorie, konten] of Object.entries(EXPENSE_CATEGORIES) as [ExpenseCategory, (typeof EXPENSE_CATEGORIES)[ExpenseCategory]][]) {
     if (!hatEigenschaft(kategorie, "aufwand")) continue;

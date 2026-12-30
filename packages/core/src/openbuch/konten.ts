@@ -1,0 +1,59 @@
+import type { Kontenrahmen } from "../kontenplan.ts";
+
+/*
+ * Konten, die nur OpenBuch bebucht, mit allem, was die Auswertungen über sie wissen müssen: Name im DATEV-Kontenrahmen 2026 (am Original
+ * geprüft, SKR03 Art.-Nr. 11174, SKR04 Art.-Nr. 11175), Zeile der EÜR und Position der E-Bilanz (HGB-Taxonomie 6.9 und 6.10). Eigene
+ * Konten, Kontenrahmenwechsel, EÜR und E-Bilanz lesen diese eine Tabelle.
+ */
+
+export interface OpenbuchKonto {
+  SKR03: string;
+  SKR04: string;
+  name: string;
+  /** „personal“: zählt wie die übrigen Kosten für Beschäftigte mit der Zahlung; null: wirkt in der EÜR nicht */
+  euer: "personal" | null;
+  /** Zwei Einträge: bei Soll- und bei Haben-Saldo */
+  ebilanz: readonly [string] | readonly [string, string];
+}
+
+const REISE_ARBEITNEHMER = "is.netIncome.regular.operatingTC.otherCost.employee";
+
+export const OPENBUCH_KONTEN = {
+  reiseFahrtkosten: { SKR03: "4663", SKR04: "6663", name: "Reisekosten Arbeitnehmer Fahrtkosten", euer: "personal", ebilanz: [REISE_ARBEITNEHMER] },
+  reiseVerpflegung: { SKR03: "4664", SKR04: "6664", name: "Reisekosten Arbeitnehmer Verpflegungsmehraufwand", euer: "personal", ebilanz: [REISE_ARBEITNEHMER] },
+  reiseUebernachtung: { SKR03: "4666", SKR04: "6660", name: "Reisekosten Arbeitnehmer Übernachtungsaufwand", euer: "personal", ebilanz: [REISE_ARBEITNEHMER] },
+  // Was Beschäftigten neben dem Lohn zusteht, bis es überwiesen, bar ausgezahlt oder mit dem Lohn verrechnet ist
+  reiseVerbindlichkeit: {
+    SKR03: "1755",
+    SKR04: "3790",
+    name: "Lohn- und Gehaltsverrechnungskonto",
+    euer: "personal",
+    ebilanz: ["bs.ass.currAss.receiv.other.employees", "bs.eqLiab.liab.other.employees"],
+  },
+} as const satisfies Record<string, OpenbuchKonto>;
+
+export type OpenbuchKontoSchluessel = keyof typeof OPENBUCH_KONTEN;
+
+const ALLE = Object.values(OPENBUCH_KONTEN) as OpenbuchKonto[];
+
+export const openbuchKonto = (schluessel: OpenbuchKontoSchluessel, kontenrahmen: Kontenrahmen): string => OPENBUCH_KONTEN[schluessel][kontenrahmen];
+
+/** Angaben zu einem Konto, das nur OpenBuch bebucht, sonst undefined */
+export const openbuchKontoAngaben = (kontenrahmen: Kontenrahmen, konto: string): OpenbuchKonto | undefined => ALLE.find((k) => k[kontenrahmen] === konto);
+
+/** Nummern je Schlüssel, in beiden Rahmen gleich aufgebaut (eigene Konten, Wechsel des Kontenrahmens) */
+export const OPENBUCH_KONTONUMMERN: Record<Kontenrahmen, Record<OpenbuchKontoSchluessel, string>> = {
+  SKR03: nummern("SKR03"),
+  SKR04: nummern("SKR04"),
+};
+
+function nummern(kontenrahmen: Kontenrahmen): Record<OpenbuchKontoSchluessel, string> {
+  const paare = Object.entries(OPENBUCH_KONTEN).map(([schluessel, konto]) => [schluessel, konto[kontenrahmen]]);
+  return Object.fromEntries(paare) as Record<OpenbuchKontoSchluessel, string>;
+}
+
+/** Nummer und Name der Konten */
+export const OPENBUCH_KONTO_NAMEN: Record<Kontenrahmen, Record<string, string>> = {
+  SKR03: Object.fromEntries(ALLE.map((k) => [k.SKR03, k.name])),
+  SKR04: Object.fromEntries(ALLE.map((k) => [k.SKR04, k.name])),
+};

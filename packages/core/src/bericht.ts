@@ -38,6 +38,8 @@ export interface Bericht {
   hinweise: string[];
   /** Quer auf A4, wenn die Spalten sonst nicht passen */
   quer: boolean;
+  /** Felder zum Unterschreiben am Ende des PDF */
+  unterschriften?: string[];
 }
 
 const zelle = (z: BerichtZelle) => z ?? "";

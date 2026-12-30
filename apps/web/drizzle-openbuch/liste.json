@@ -49,5 +49,8 @@
   "api_0003_tokens_und_apps",
   "api_0004_ki_assistent",
   "api_0005_nach_pruefung",
-  "api_0006_refresh_tokens"
+  "api_0006_refresh_tokens",
+  "reisen_0001_reisen",
+  "reisen_0002_zuordnung_posten",
+  "reisen_0003_posten"
 ]

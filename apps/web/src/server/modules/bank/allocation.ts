@@ -37,6 +37,7 @@ import { ueberzahlungBuchung } from "./ueberzahlung.ts";
 import { aufladungBuchung, eigenesKontoSchema, kategorieAngabeSchema, kategoriebuchung, merkeOssEinnahme } from "./direkt-kategorie.ts";
 import { direktbuchung, sperreKontierung } from "./direktbuchung.ts";
 import { lohnforderungPasst } from "./lohnforderung.ts";
+import { postenBewegung, postenBuchung, postenZielSchema, sperrePosten } from "../posten/index.ts";
 import {
   type Buchungsoptionen,
   documentBooking,
@@ -134,6 +135,8 @@ const allocationTargetSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("steuer"), transactionId: z.uuid(), amount: inCents(z.number().int()), steuer: steuerangabeSchema }),
   // Auszahlung, Tilgung, Zinsen oder Gebühren eines Darlehens
   z.object({ kind: z.literal("darlehen"), transactionId: z.uuid(), amount: inCents(z.number().int()), darlehen: loanPartSchema }),
+  // Sonstiger Posten: Kaution, Darlehen, durchlaufender Posten, Reisekosten
+  z.object({ kind: z.literal("posten"), transactionId: z.uuid(), amount: inCents(z.number().int()), posten: postenZielSchema }),
   // Direkt auf eine Einnahme- oder Ausgabekategorie mit Steuersatz
   z.object({ kind: z.literal("kategorie"), transactionId: z.uuid(), amount: inCents(z.number().int()), kategorie: kategorieAngabeSchema }),
   // Aufladung eines Guthabens: Ausgabe ohne Vorsteuer, Pflicht-Kostenkategorie, ohne Steuersatz (#1356)
@@ -171,6 +174,7 @@ const splitPartSchema = z
     z.object({ kind: z.enum(DIRECT_KINDS), amount: inCents(z.number().int()), ownAccountId: eigenesKontoSchema }),
     z.object({ kind: z.literal("steuer"), amount: inCents(z.number().int()), steuer: steuerangabeSchema }),
     z.object({ kind: z.literal("darlehen"), amount: inCents(z.number().int()), darlehen: loanPartSchema }),
+    z.object({ kind: z.literal("posten"), amount: inCents(z.number().int()), posten: postenZielSchema }),
     z.object({ kind: z.literal("kategorie"), amount: inCents(z.number().int()), kategorie: kategorieAngabeSchema }),
     z.object({ kind: z.literal("ueberzahlung"), amount: inCents(z.number().int()), overpaymentId: z.uuid().nullish() }),
   ])
@@ -267,6 +271,8 @@ export async function bookPart(
     target = { vatReturnId: part.vatReturnId };
   } else if (part.kind === "darlehen") {
     ({ lines, description, target } = await darlehenBuchung(tx, company.kontenrahmen, bank, part.darlehen.loanId, part.darlehen.part, part.amount, part));
+  } else if (part.kind === "posten") {
+    ({ lines, description, target } = await postenBuchung(tx, company.kontenrahmen, part.posten, part.amount));
   } else if (part.kind === "steuer") {
     ({ lines, description, target } = await steuerbuchung(tx, company, bank, part.steuer, part.amount));
   } else if (part.kind === "kategorie") {
@@ -317,6 +323,7 @@ export async function bookPart(
     lines: onLedger(lines, company.kontenrahmen, bank),
   });
   if (part.kind === "kategorie") await merkeOssEinnahme(tx, allocation!.id, part.kategorie);
+  if (part.kind === "posten") await postenBewegung(tx, part.posten, { allocationId: allocation!.id });
   if (part.note?.trim()) await addNote(tx, { id: allocation!.id, kind, ...target }, part.note);
   // Zahlung vor der Ausführung (#693): Die vorausdatierte Freigabe zurücknehmen, den Rest wieder festschreiben —
   // nach der Buchung, damit der gezogene Anteil im Journal steht und der Saldo den Rest zeigt
@@ -373,6 +380,10 @@ export async function allocateSplitIn(tx: Tx, input: SplitInput): Promise<void> 
       counterpartyIban: bank.counterpartyIban,
       loanId: part.kind === "darlehen" ? part.darlehen.loanId : null,
     })),
+  );
+  await sperrePosten(
+    tx,
+    input.parts.flatMap((part) => (part.kind === "posten" ? [part.posten.postenId] : [])),
   );
   // Feste Sperrfolge vor dem ersten Schreiben (PostgreSQL 19, §§ 13.3.4 und 13.3.5). Den Saldo erst beim Buchen
   // des Teils lesen, damit er die während des Wartens und die zuvor in dieser Aufteilung gebuchten Beträge enthält (§ 13.2.1).

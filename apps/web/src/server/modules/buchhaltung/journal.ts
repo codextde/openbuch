@@ -8,6 +8,7 @@ import {
   LOHN_KONTO_NAMEN,
   LOHNBUERO_KONTO_NAMEN,
   mitGeldkontoName,
+  OPENBUCH_KONTO_NAMEN,
   pauschaleKontoNamen,
   PRIVATE_USE_ACCOUNT_NAMES,
   SACHENTNAHME_KONTO_NAMEN,
@@ -54,6 +55,7 @@ const EXTRA_NAMES: Record<Kontenrahmen, Record<string, string>> = {
     ...LOHN_KONTO_NAMEN.SKR03,
     ...STEUER_KONTO_NAMEN.SKR03,
     ...DARLEHEN_KONTO_NAMEN.SKR03,
+    ...OPENBUCH_KONTO_NAMEN.SKR03,
   },
   SKR04: {
     [ACCOUNTS.SKR04.vorsteuer[1900]]: "Vorsteuer 19 %",
@@ -77,6 +79,7 @@ const EXTRA_NAMES: Record<Kontenrahmen, Record<string, string>> = {
     ...LOHN_KONTO_NAMEN.SKR04,
     ...STEUER_KONTO_NAMEN.SKR04,
     ...DARLEHEN_KONTO_NAMEN.SKR04,
+    ...OPENBUCH_KONTO_NAMEN.SKR04,
   },
 };
 

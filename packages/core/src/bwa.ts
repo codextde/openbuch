@@ -225,7 +225,7 @@ export interface BwaQuelle {
 export function kontenblattKonto(kontenrahmen: Kontenrahmen, zeilen: readonly { account: string }[], herkunft?: string): string | null {
   // Eine Pauschale steht im Kontenblatt ihres Aufwandskontos, nicht im Gegenkonto der Privateinlage. An der Wirkung in der EÜR
   // ist es nicht zu erkennen: Das Konto des Arbeitszimmers hat eine (#2391), das der Homeoffice-Pauschale keine
-  if (herkunft === "pauschale" || herkunft === "pauschaleArbeitszimmer") {
+  if (herkunft === "pauschale" || herkunft === "pauschaleArbeitszimmer" || herkunft === "reise") {
     return zeilen.find((z) => z.account !== ACCOUNTS[kontenrahmen].privateinlagen)?.account ?? null;
   }
   const zahlung = zeilen.find((z) => {

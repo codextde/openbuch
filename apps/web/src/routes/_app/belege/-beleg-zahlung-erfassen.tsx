@@ -21,6 +21,8 @@ import type { Detail } from "./-beleg-vorschau.tsx";
 
 type Zahlungsweg = NonNullable<Detail["zahlungsweg"]>;
 
+const WEG = { kasse: "bar", privat: "privat", posten: "ausgelegt" } as const;
+
 /** Erfasste Zahlungen mit Storno, in der Karte „Zahlungen“ */
 export function SpaetereZahlungen({ spaeter, rolle }: { spaeter: Zahlungsweg["spaeter"]; rolle: string }) {
   const bucht = useRecht("buchen");
@@ -33,7 +35,7 @@ export function SpaetereZahlungen({ spaeter, rolle }: { spaeter: Zahlungsweg["sp
       {spaeter.map((z) => (
         <div key={z.id} className="history-row">
           <span>
-            {z.weg === "kasse" ? "bar" : "privat"} am {formatDate(z.date)}
+            {WEG[z.weg]} am {formatDate(z.date)}
             {z.cashNumber !== null && (
               <span className="small muted">
                 {" "}

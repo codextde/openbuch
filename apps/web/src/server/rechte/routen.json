@@ -101,6 +101,7 @@
   "ratenzahlung/$id": "verkauf",
   "rechnung/$id/$datei": "verkauf",
   "rechnungen-zip": "verkauf",
+  "reisekosten/$id": "buchhaltung lohn",
   "rechnungsanhang/$id": "verkauf",
   "rechnunganhang-erechnung/$id/$nr": "verkauf",
   "rechtstext/$id": "einstellungen",

@@ -24,6 +24,7 @@ const ALLOCATION_LABELS: Record<(typeof schema.allocationKindEnum.enumValues)[nu
   aufladung: AUFLADUNG.label,
   kursdifferenz: "Kursdifferenz",
   ueberzahlung: UEBERZAHLUNG.kurz,
+  posten: "Sonstiger Posten",
 };
 
 type Account = typeof schema.bankAccounts.$inferSelect;
