@@ -46,7 +46,7 @@ export type ExternalReference = z.infer<typeof externalReferenceSchema>;
 
 /**
  * Alle Quellen, aus denen schon Rechnungen oder Lieferscheine kommen, für die Wahl bei den Rechten je Quelle (#1918, #3646).
- * Die Entwürfe des KI-Assistenten fehlen: Kein Token schreibt sie fest oder mahnt sie, das bleibt ein Klick in Haben.
+ * Die Entwürfe des KI-Assistenten und freie Korrekturen (führender Unterstrich) fehlen: Kein Token schreibt sie fest oder mahnt sie, das bleibt ein Klick in Haben.
  */
 export async function externalDocumentSources(): Promise<string[]> {
   const rows = await Promise.all(
@@ -54,7 +54,7 @@ export async function externalDocumentSources(): Promise<string[]> {
       db.selectDistinct({ source: table.externalSource }).from(table).where(isNotNull(table.externalSource)),
     ),
   );
-  return [...new Set(rows.flat().flatMap((row) => (row.source && row.source !== KI_ASSISTENT_QUELLE ? [row.source] : [])))].sort();
+  return [...new Set(rows.flat().flatMap((row) => (row.source && !row.source.startsWith("_") ? [row.source] : [])))].sort();
 }
 
 /**

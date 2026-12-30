@@ -1,4 +1,14 @@
+import { STORNOGRUENDE } from "@haben/core";
 import { LAUFEND } from "../i18n-laufend.ts";
+
+/** Übliche Gründe auf einem englischen Beleg; ein eigener Text bleibt, wie er ist */
+const REASONS_EN: Record<string, string> = {
+  [STORNOGRUENDE.rechnung[0]]: "Incorrect amount",
+  [STORNOGRUENDE.rechnung[1]]: "Incorrect recipient",
+  [STORNOGRUENDE.rechnung[2]]: "Issued twice",
+  [STORNOGRUENDE.rechnung[3]]: "Service not provided",
+  [STORNOGRUENDE.rechnung[4]]: "Order withdrawn",
+};
 
 /** Texte für i18n.ts: laufende Positionen, Abschläge aus der Auftragsbestätigung, Sicherheitseinbehalt und Freistellungsbescheinigung */
 export const WEITERE_TEXTE = {
@@ -16,6 +26,10 @@ export const WEITERE_TEXTE = {
     /** Hinweis auf § 48b EStG; die Bescheinigung liegt der Rechnung als Anhang bei */
     exemptionCertificate: (number: string, office: string, from: string, to: string) =>
       `Freistellungsbescheinigung nach § 48b EStG liegt bei: Nummer ${number}, ausgestellt vom ${office}, gültig vom ${from} bis zum ${to}. Ein Steuerabzug bei Bauleistungen entfällt.`,
+    /** Bezug einer Korrektur ohne Rechnung in den Büchern */
+    concerns: (list: { number: string; date: string }[]) =>
+      `${list.length === 1 ? "zur Rechnung" : "zu den Rechnungen"} ${list.map(({ number, date }) => `${number} vom ${date}`).join(", ")}`,
+    correctionReason: (reason: string) => `Grund: ${reason}`,
   },
   en: {
     recurring: LAUFEND.en,
@@ -30,5 +44,8 @@ export const WEITERE_TEXTE = {
     },
     exemptionCertificate: (number: string, office: string, from: string, to: string) =>
       `Exemption certificate under section 48b of the German Income Tax Act enclosed: number ${number}, issued by ${office}, valid from ${from} to ${to}. No tax is to be withheld for construction services.`,
+    concerns: (list: { number: string; date: string }[]) =>
+      `relating to ${list.length === 1 ? "invoice" : "invoices"} ${list.map(({ number, date }) => `${number} of ${date}`).join(", ")}`,
+    correctionReason: (reason: string) => `Reason: ${REASONS_EN[reason] ?? reason}`,
   },
 };

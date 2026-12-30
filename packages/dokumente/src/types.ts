@@ -295,6 +295,8 @@ export interface InvoiceDocument extends Letterhead, Belegkopf {
   euroTax?: { tax: Cents; taxes: { rate: number; tax: Cents }[]; rate: string };
   /** Bei Storno und Korrektur: die ursprüngliche Rechnung; mit Belegart, wenn sie eine erhaltene Gutschrift ist (#3744) */
   corrects?: { number: string; issueDate: string; documentType?: InvoiceDocumentType | null };
+  /** Bei einer Korrektur ohne Rechnung in den Büchern (Bonus, Jahresrabatt): die Rechnungen, die sie betrifft */
+  concerns?: { number: string; issueDate: string }[];
   /** Einleitung über den Positionen (Kopftext) */
   intro?: string;
   /** Hinweis unter den Summen (Fußtext) */

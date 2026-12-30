@@ -16,7 +16,8 @@ import {
 } from "./format.ts";
 import { rechnungsleistung, rechnungstitel } from "./belegkopf.ts";
 import { einbehaltBlock } from "./openbuch/einbehalt-block.ts";
-import { correctedTexts, texts, TEXTS, type Texts } from "./i18n.ts";
+import { korrekturBezug } from "./openbuch/korrektur-bezug.ts";
+import { texts, TEXTS, type Texts } from "./i18n.ts";
 import { columnAmount, discountText, sheetLines } from "./positionen.ts";
 import { asDraft, draftFilename, type DraftPdf } from "./entwurf.ts";
 import { renderBilder, vorlagenBilder } from "./positionsbilder.ts";
@@ -211,7 +212,7 @@ export function pdfData(doc: InvoiceDocument) {
     taxNote: [body.taxNote, doc.propertyRetention ? t.propertyRetention : null].filter(Boolean).join("\n") || null,
     docTitle: `${title} ${doc.number}`,
     title,
-    reference: doc.corrects ? correctedTexts(t, doc.corrects).reference(doc.corrects.number, t.date(doc.corrects.issueDate)) : art,
+    reference: korrekturBezug(doc, t) ?? art,
     meta,
     totals: {
       rows: totalRows,

@@ -121,7 +121,13 @@ export function zahlungslinkAus(firma: Partial<Pick<Company, "zahlungslink" | "z
  * Titel, Bezeichnung des Datums und Zahlungsbedingung des Belegs (belegangaben.ts); deren Satz geht dem aus den Firmendaten vor
  */
 export function rechnungMitPlatzhaltern(rechnung: InvoiceDocument, saetze: Saetze, angaben: Rechnungsangaben = OHNE_ANGABEN): InvoiceDocument {
-  const doc = { ...rechnung, ...kopfAus(angaben), ...einbehaltAus(angaben), ...(angaben.noGiroCode ? { noGiroCode: true } : {}) };
+  const doc = {
+    ...rechnung,
+    ...kopfAus(angaben),
+    ...einbehaltAus(angaben),
+    ...(angaben.noGiroCode ? { noGiroCode: true } : {}),
+    ...(angaben.concerns ? { concerns: angaben.concerns } : {}),
+  };
   const werte = rechnungsWerte(doc);
   const sprache = doc.language ?? "de";
   const t = texts(sprache, doc.currency);
@@ -178,9 +184,11 @@ export function rechnungMitPlatzhaltern(rechnung: InvoiceDocument, saetze: Saetz
   })();
   const mitWerten = mitPlatzhaltern(doc, werte);
   const freistellung = angaben.exemptionNote && doc.kind !== "storno" ? saetze.freistellung : undefined;
+  const grund = angaben.reasonPrinted && doc.kind !== "rechnung" ? angaben.reason : null;
+  const saetzeAmEnde = [...(grund ? [t.correctionReason(grund)] : []), ...(freistellung ? [freistellungssatz(freistellung, t)] : [])];
   return {
     ...mitWerten,
-    ...(freistellung ? { note: [mitWerten.note, freistellungssatz(freistellung, t)].filter(Boolean).join("\n\n") } : {}),
+    ...(saetzeAmEnde.length > 0 ? { note: [mitWerten.note, ...saetzeAmEnde].filter(Boolean).join("\n\n") } : {}),
     ...(paymentText ? { paymentText } : {}),
     ...(statusPaymentText ? { statusPaymentText } : {}),
     ...(skontoTexts ? { skontoTexts } : {}),

@@ -25,6 +25,11 @@ export const invoiceExtras = pgTable("openbuch_invoice_extras", {
   retentionDue: date("retention_due"),
   /** Die am Rechnungstag gültige Freistellungsbescheinigung nennen und anhängen (stammdaten/freistellung.ts) */
   exemptionNote: boolean("exemption_note").notNull().default(false),
+  /** Storno und Korrektur: Grund und ob er auf dem Beleg steht */
+  reason: text("reason"),
+  reasonPrinted: boolean("reason_printed").notNull().default(false),
+  /** Korrektur ohne Rechnung in den Büchern: die Rechnungen, die sie betrifft (rechnungen/openbuch/freie-korrektur.ts) */
+  concerns: jsonb("concerns").$type<{ number: string; issueDate: string }[]>(),
 });
 
 /** Einbehalt vorzeitig fällig gestellt, etwa gegen Bürgschaft */

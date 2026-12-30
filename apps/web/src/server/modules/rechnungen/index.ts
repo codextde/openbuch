@@ -254,6 +254,7 @@ export { copyQuote, finalizeQuote, loadQuotePdf, quoteIssues, quoteToInvoice } f
 export { LineDetailError } from "./quote-line-details.ts";
 export { ConfirmationInvoiceError, confirmationFrame, confirmationToInvoice, quoteBilledProblem } from "./confirmation-invoice.ts";
 export { abschlagWahlSchema, bestaetigungAbrechnung, confirmationToAdvance, confirmationToFinal } from "./openbuch/bestaetigung-abschlag.ts";
+export { freieKorrekturAnlegen, freieKorrekturSchema, istFreieKorrektur } from "./openbuch/freie-korrektur.ts";
 export { einbehalteBis, einbehaltFaelligStellen, einbehaltWiederSpaeter } from "./openbuch/sicherheitseinbehalt.ts";
 export { invoicedByPosition } from "./confirmation-invoiced.ts";
 export { auftragsbestand, type Auftragsbestand } from "./auftragsbestand.ts";

@@ -57,11 +57,13 @@ import { assertQuotesLocked, lockQuotes, otherBillingPathIssues, quotesTouching,
 import { pruefeUmsatzgrenze, type UmsatzStand } from "./umsatzgrenze.ts";
 import { versteuerungIssues } from "./versteuerung-pruefung.ts";
 import { belegSaetze } from "./beleg-markenprofil.ts";
+import { rechnungsangaben } from "./belegangaben.ts";
 import { rechnungMitPlatzhaltern, textMitVorlage } from "./beleg-platzhalter.ts";
 import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
 import { quoteIssues } from "./invoice-quote-issues.ts";
 import { bestaetigungsAbschlagIssues } from "./openbuch/bestaetigung-abschlaege.ts";
 import { freistellungBeilegen, freistellungIssues } from "./openbuch/freistellung-beilegen.ts";
+import { freieKorrekturIssues, istFreieKorrektur, korrekturGrundFesthalten } from "./openbuch/freie-korrektur.ts";
 import { einbehaltIssues } from "./openbuch/sicherheitseinbehalt.ts";
 
 export const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
@@ -83,6 +85,7 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
     issues.push(...outgoingTaxIssues(invoice.taxTreatment, invoice.taxDetails, company.kleinunternehmer, land.inland, amLeistungstag));
     issues.push(...(await pflichtfeldIssues(q, lines, invoice.groupedNumbering)));
   }
+  issues.push(...(await freieKorrekturIssues(invoice, company, q)));
   issues.push(...kautionIssues(invoice, lines));
   issues.push(...(await versteuerungIssues(company, invoice.issueDate, q)));
   issues.push(...buyerIssues(company.invoiceNumberFormat, contact, data.corrects, company.invoiceCounterPerCustomer));
@@ -140,6 +143,7 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
         await loadUnitCodes(q),
       ),
       await belegSaetze(q, company, invoice),
+      await rechnungsangaben(q, id),
     );
     issues.push(...validateForFormat(preview));
   }
@@ -313,6 +317,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   await postInvoice(tx, invoice, totals, company, corrects, `${invoiceTitle(invoice)} ${number} · ${buyer.name}`, positionen, waehrung);
   // Festgeschrieben bzw. storniert: welche Rechnung das Angebot abrechnet, kann sich damit ändern
   await syncQuoteBilling(tx, quoteIds);
+  await korrekturGrundFesthalten(tx, invoice);
   await melden(tx, "rechnung.festgeschrieben", id);
 
   return finalized!;
@@ -388,9 +393,12 @@ async function prepareReferences(tx: Tx, invoice: Invoice, lines: InvoiceLine[],
     const problem = await replacementProblem(invoice, replacement, tx);
     if (problem) throw new InvoiceError(`${problem}.`);
   }
+  // Eine freie Korrektur hat keine Leistung in den Büchern, die sich abgrenzen ließe (wie bei der Übernahme, rechnung-uebernehmen.ts)
   const procedure = replacement
     ? { advanceAccounting: replacement.advanceAccounting, replacesInvoiceId: replacement.id }
-    : await advanceProcedure(invoice, lines, company, tx);
+    : istFreieKorrektur(invoice)
+      ? {}
+      : await advanceProcedure(invoice, lines, company, tx);
   const prepared = { ...invoice, ...procedure, serviceDate: replacementPerformanceDate(invoice, replacement) };
   prepared.igAdvanceOnDelivery = igAdvanceOnDelivery(prepared, company.rechtsform, corrects);
   prepared.igDeliveryReportDate = replacement ? replacement.igDeliveryReportDate : igDeliveryReportDate(prepared, corrects);

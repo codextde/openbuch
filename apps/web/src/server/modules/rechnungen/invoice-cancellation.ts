@@ -105,9 +105,10 @@ export async function assertNichtAusgebucht(tx: Tx, ids: string[], documentType:
 /**
  * Stornorechnung mit umgekehrten Vorzeichen, sofort festgeschrieben. Festgeschriebene Korrekturen der Rechnung
  * bekommen je ein eigenes Storno. Entwurf und Festschreiben in einer Transaktion:
- * Schlägt das Festschreiben fehl oder bricht der Server ab, bleibt kein Storno-Entwurf zurück.
+ * Schlägt das Festschreiben fehl oder bricht der Server ab, bleibt kein Storno-Entwurf zurück. Der Grund steht mit
+ * `grundDrucken` auch auf dem Beleg.
  */
-export async function cancelInvoice(actor: string, id: string, today: string, grund = ""): Promise<Invoice> {
+export async function cancelInvoice(actor: string, id: string, today: string, grund = "", grundDrucken = false): Promise<Invoice> {
   return withActor(actor, async (tx) => {
     // Sperren in derselben Reihenfolge wie beim Festschreiben: Angebote der Rechnung (lockQuotes), Rechnungszeilen, dann
     // Nummernkreis, dann (mit dem ersten Audit-Eintrag) die Hash-Kette. Sonst verklemmen sich ein Storno und eine
@@ -176,6 +177,7 @@ export async function cancelInvoice(actor: string, id: string, today: string, gr
           language: target.language,
           lines: negatedLines(targetLines),
           discount: negatedDiscount(target),
+          extras: { reason: grund || null, reasonPrinted: grundDrucken },
         },
         { kind: "storno", correctsId: target.id },
       );
@@ -210,6 +212,7 @@ function correctionItems(invoice: Invoice, lines: InvoiceLine[], ids?: string[])
 export async function createCorrection(actor: string, id: string, today: string, selection?: CorrectionSelection): Promise<Invoice> {
   return withActor(actor, async (tx) => {
     const { invoice, lines } = await finalOriginal(tx, id);
+    if (invoice.kind !== "rechnung") throw new InvoiceError("Eine Korrektur lässt sich nicht korrigieren, nur stornieren.");
     if (lines.some((line) => line.kaution)) throw new InvoiceError(`${KORREKTUR_MIT_KAUTION}.`);
     const items =
       selection?.kind === "rest" ? { lines: await remainingLines(invoice, tx), discount: null } : correctionItems(invoice, lines, selection?.lineIds);

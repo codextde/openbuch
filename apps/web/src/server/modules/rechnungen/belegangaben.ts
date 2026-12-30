@@ -30,7 +30,16 @@ export type Rechnungsangaben = Omit<typeof invoiceExtras.$inferSelect, "id">;
 export type Angebotsangaben = Omit<typeof quoteExtras.$inferSelect, "id">;
 
 const OHNE_BAU = { planRow: null, retentionPercent: null, retentionAmount: null, retentionDue: null, exemptionNote: false };
-export const OHNE_ANGABEN: Rechnungsangaben = { paymentTerm: null, noGiroCode: false, noPaymentLink: false, title: null, dateKind: null, ...OHNE_BAU };
+const OHNE_KORREKTUR = { reason: null, reasonPrinted: false, concerns: null };
+export const OHNE_ANGABEN: Rechnungsangaben = {
+  paymentTerm: null,
+  noGiroCode: false,
+  noPaymentLink: false,
+  title: null,
+  dateKind: null,
+  ...OHNE_BAU,
+  ...OHNE_KORREKTUR,
+};
 const ANGEBOT_OHNE_ANGABEN: Angebotsangaben = { paymentTerm: null, title: null, dateKind: null };
 
 export async function rechnungsangaben(q: Db | Tx, invoiceId: string): Promise<Rechnungsangaben> {
@@ -61,19 +70,20 @@ export async function rechnungsangabenFuerKunden(q: Db | Tx, contactId: string |
 
 /**
  * Speichert die Angaben zum Entwurf. Die Bedingung bleibt nur, solange Zahlungsziel und Skonto ihre sind; Storno und Korrektur zahlt
- * niemand, sie haben nur Titel und Datum. `leistung` ist die Rechnungssumme vor Abzug der Abschläge, Grundlage des Einbehalts.
+ * niemand, sie haben nur Titel, Datum und Grund. `leistung` ist die Rechnungssumme vor Abzug der Abschläge, Grundlage des Einbehalts.
  */
 export async function speichereRechnungsangaben(
   tx: Tx,
-  invoice: Pick<Invoice, "id" | "kind" | "variant" | "contactId" | "paymentTermDays" | "skonto">,
+  invoice: Pick<Invoice, "id" | "kind" | "correctsId" | "variant" | "contactId" | "paymentTermDays" | "skonto">,
   eingabe: Partial<Rechnungsangaben> | undefined,
   { neu, leistung }: { neu: boolean; leistung: Cents },
 ): Promise<void> {
   const bisher = neu ? await rechnungsangabenFuerKunden(tx, invoice.contactId) : await rechnungsangaben(tx, invoice.id);
-  const { paymentTerm, noGiroCode, noPaymentLink, planRow, retentionPercent, retentionAmount, retentionDue, exemptionNote, ...kopf } = ergaenzt(
+  const { paymentTerm, noGiroCode, noPaymentLink, planRow, retentionPercent, retentionAmount, retentionDue, exemptionNote, ...rest } = ergaenzt(
     bisher,
     eingabe,
   );
+  const { reason, reasonPrinted, concerns, ...kopf } = rest;
   const zahlung = invoice.kind === "rechnung" ? { paymentTerm: geltendeBedingung(paymentTerm, invoice), noGiroCode, noPaymentLink, exemptionNote } : {};
   const einbehalt = { percent: retentionPercent, amount: retentionAmount ?? 0 };
   const bau =
@@ -82,7 +92,11 @@ export async function speichereRechnungsangaben(
       : invoice.kind === "rechnung" && retentionDue && (retentionPercent !== null || retentionAmount !== null)
         ? { retentionPercent, retentionAmount: einbehaltBetrag(einbehalt, leistung), retentionDue }
         : {};
-  const werte = { ...OHNE_ANGABEN, ...kopf, ...zahlung, ...bau, title: kopf.title || null };
+  const korrektur =
+    invoice.kind === "rechnung"
+      ? {}
+      : { reason: reason || null, reasonPrinted: reasonPrinted && !!reason, concerns: invoice.correctsId || !concerns?.length ? null : concerns };
+  const werte = { ...OHNE_ANGABEN, ...kopf, ...zahlung, ...bau, ...korrektur, title: kopf.title || null };
   if (ohneAbweichung(werte)) await tx.delete(invoiceExtras).where(eq(invoiceExtras.id, invoice.id));
   else
     await tx
@@ -121,7 +135,7 @@ export async function speichereAngebotsangaben(
       .onConflictDoUpdate({ target: quoteExtras.id, set: werte });
 }
 
-export type Vorlagenangaben = Omit<Rechnungsangaben, "dateKind" | keyof typeof OHNE_BAU>;
+export type Vorlagenangaben = Omit<Rechnungsangaben, "dateKind" | keyof typeof OHNE_BAU | keyof typeof OHNE_KORREKTUR>;
 
 export async function vorlagenangaben(q: Db | Tx, recurringId: string): Promise<Vorlagenangaben> {
   const [row] = await q.select().from(recurringExtras).where(eq(recurringExtras.id, recurringId));

@@ -27,6 +27,14 @@ export const rechnungsangabenSchema = z
     retentionDue: z.iso.date().nullable(),
     /** Freistellungsbescheinigung nach § 48b EStG nennen und anhängen */
     exemptionNote: z.boolean(),
+    /** Grund von Storno oder Korrektur, auf Wunsch auch auf dem Beleg */
+    reason: z.string().trim().max(500, "Höchstens 500 Zeichen.").nullable(),
+    reasonPrinted: z.boolean(),
+    /** Rechnungen, die eine Korrektur ohne Rechnung in den Büchern betrifft */
+    concerns: z
+      .array(z.object({ number: z.string().trim().min(1, "Rechnungsnummer fehlt").max(50), issueDate: z.iso.date("Rechnungsdatum fehlt") }))
+      .max(50, "Nenne höchstens 50 Rechnungen und sonst den Zeitraum.")
+      .nullable(),
   })
   .partial();
 
@@ -40,6 +48,9 @@ export const vorlagenangabenSchema = rechnungsangabenSchema.omit({
   retentionAmount: true,
   retentionDue: true,
   exemptionNote: true,
+  reason: true,
+  reasonPrinted: true,
+  concerns: true,
 });
 
 export const angebotsangabenSchema = z
