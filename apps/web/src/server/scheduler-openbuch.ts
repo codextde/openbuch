@@ -26,6 +26,7 @@ interface Module {
   meldeBetrieb: () => Promise<void>;
   versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
+  mahnlauf: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueQonto: () => Promise<{ ok: boolean; meldung: string } | null>;
   schluesselAufraeumen: () => Promise<number>;
 }
@@ -34,6 +35,7 @@ interface Module {
 export const openbuchJobs = ({
   versendeAusstehende,
   runDueOnlineZahlungen,
+  mahnlauf,
   runDueMonatsAfa,
   runDueQonto,
   raeumeAuf,
@@ -57,6 +59,17 @@ export const openbuchJobs = ({
     run: async () => {
       const { bezahlt, gebucht, fehler } = await runDueOnlineZahlungen();
       if (bezahlt > 0 || gebucht > 0) console.log(`Online-Zahlungen: ${bezahlt} eingegangen, ${gebucht} gebucht`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
+  {
+    // Nach Kontoabruf, Zuordnung und Online-Zahlungen: Was gerade eingegangen ist, wird nicht mehr gemahnt
+    task: "dunning_run",
+    label: "Mahnlauf",
+    run: async () => {
+      const { gesendet, fehler } = await mahnlauf();
+      if (gesendet > 0) console.log(`Mahnlauf: ${gesendet} ${gesendet === 1 ? "Mahnung" : "Mahnungen"} per E-Mail gesendet`);
       for (const meldung of fehler) console.warn(meldung);
       return fehler.length === 0;
     },

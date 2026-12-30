@@ -1,21 +1,40 @@
 import { createServerFn } from "@tanstack/react-start";
-import { adressmail } from "../../openbuch/postfach/adressmail.ts";
+import { requireFreshLogin } from "../frische-anmeldung.ts";
 import { authMiddleware } from "../middleware.ts";
-import { postfachZusatz, postfachZusatzSchema, speicherePostfachZusatz } from "../modules/belege/index.ts";
-import { loadCompany } from "../modules/stammdaten/index.ts";
+import { warneVorPostwechsel } from "../modules/konto/index.ts";
+import {
+  antwortadresseGeaendert,
+  postfachAngabenSchema,
+  postfachClientSchema,
+  savePostfachAngaben,
+  startePostfach,
+  trennePostfach,
+} from "../modules/mail/index.ts";
 
-/** Mail an einen Lieferanten mit der Adresse für Rechnungen; null, solange keine eingetragen ist */
-export const getAdressmail = createServerFn({ method: "GET" })
+/* „Mit Google verbinden“ und „Mit Microsoft verbinden“ in der Karte E-Mail-Versand; die Rückleitung liegt in routes/api/mail/callback.ts */
+
+export const connectPostfach = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .handler(async () => {
-    const { adresse } = await postfachZusatz();
-    return adresse ? adressmail(adresse, (await loadCompany()).name) : null;
+  .validator(postfachClientSchema)
+  .handler(async ({ data, context }) => {
+    requireFreshLogin(context.user.signedInAt, "Den E-Mail-Zugang änderst du");
+    return startePostfach(context.user.id, data);
   });
 
-export const savePostfachZusatz = createServerFn({ method: "POST" })
+export const disconnectPostfach = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(postfachZusatzSchema)
+  .handler(async ({ context }) => {
+    requireFreshLogin(context.user.signedInAt, "Den E-Mail-Zugang änderst du");
+    await warneVorPostwechsel("Das Postfach für E-Mails aus OpenBuch wird gerade getrennt. Diese E-Mail kommt noch darüber, weitere vorerst nicht.");
+    return trennePostfach(context.user.id);
+  });
+
+/** Absender und Erinnerungen am verbundenen Postfach */
+export const savePostfach = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(postfachAngabenSchema)
   .handler(async ({ data, context }) => {
-    await speicherePostfachZusatz(context.user.id, data);
+    if (await antwortadresseGeaendert(data.replyTo)) requireFreshLogin(context.user.signedInAt, "Die Antwortadresse änderst du");
+    await savePostfachAngaben(context.user.id, data);
     return { ok: true };
   });

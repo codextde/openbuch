@@ -27,14 +27,9 @@ describe("Hinweis unter „Neue Rechnung“", () => {
   const offen = { land: "AT", offen: true, ohneSchwelle: false };
 
   it("warnt ohne Antwort zum Privatkunden, wenn Haben die Rechnungen selbst festschreibt (#3656)", () => {
-    expect(terminHinweis({ mode: "festschreiben", sendByMail: false }, offen)).toMatch(/„Steuer“.*ungeklärt/);
-    expect(terminHinweis({ mode: "entwurf", sendByMail: false }, offen)).toBeUndefined();
-    expect(terminHinweis({ mode: "festschreiben", sendByMail: false }, { ...offen, offen: false })).toBeUndefined();
-  });
-
-  it("nennt beim Versand die Vorlage der E-Mail, auch neben der Warnung", () => {
-    expect(terminHinweis({ mode: "festschreiben", sendByMail: true }, null)).toBe("Die E-Mail nimmt die Vorlage aus Einstellungen › E-Mail-Versand.");
-    expect(terminHinweis({ mode: "festschreiben", sendByMail: true }, offen)).toMatch(/E-Mail-Versand\. .*ungeklärt/);
+    expect(terminHinweis({ mode: "festschreiben" }, offen)).toMatch(/„Steuer“.*ungeklärt/);
+    expect(terminHinweis({ mode: "entwurf" }, offen)).toBeUndefined();
+    expect(terminHinweis({ mode: "festschreiben" }, { ...offen, offen: false })).toBeUndefined();
   });
 });
 

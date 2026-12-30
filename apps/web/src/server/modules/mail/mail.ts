@@ -12,9 +12,10 @@ import { loadMailSettings } from "./settings.ts";
 import { ablegen, CHECK_INSTANCE, zusammensetzen } from "./ablage.ts";
 import { ladeSignatur, mitSignatur } from "./signatur.ts";
 import { type MailBild, type Sender, type OutgoingMail, transportFor } from "./transport.ts";
+import { MAYBE_ACCEPTED, mayHaveArrived } from "./unresolved.ts";
 import { endgueltigAbgelehnt } from "./abgelehnt.ts";
-import { mayHaveArrived } from "./unresolved.ts";
-import { halteDateienFest, type VersandDatei, versandDateien } from "./zusatz.ts";
+import type { Dateiherkunft } from "../../db/openbuch/mail.ts";
+import { inhaltAblegen, inhaltFesthalten, ohneKundenlinks } from "./openbuch/inhalt.ts";
 
 export { MailError, MailUnresolvedError } from "./errors.ts";
 export {
@@ -24,6 +25,7 @@ export {
   mailSettingsSchema,
   mailSettingsSummary,
   putMailTemplates,
+  antwortadresseGeaendert,
   mailTargetChanged,
   saveMailSettings,
   saveMailSignature,
@@ -54,7 +56,7 @@ export interface Message {
   subject: string;
   text: string;
   html: string;
-  attachments?: { filename: string; content: Buffer | string; contentType: string }[];
+  attachments?: { filename: string; content: Buffer | string; contentType: string; herkunft?: Dateiherkunft }[];
   /** Eingebettete Bilder des HTML-Teils (#4021); sie stehen nicht als Anhang im Protokoll */
   bilder?: MailBild[];
   reminderKeys?: string[];
@@ -64,10 +66,16 @@ export interface Message {
   absender?: MarkenAbsender;
   invoiceId?: string;
   dunningId?: string;
+  /** Gehen mehrere Mahnungen in einer E-Mail hinaus, die übrigen: Das Protokoll nennt den Versand bei jeder */
+  weitereMahnungen?: { invoiceId: string; dunningId: string }[];
   quoteId?: string;
   contactId?: string;
   /** Von selbst verschickte Antwort auf die Mail mit dieser Message-ID; andere Programme antworten darauf nicht (RFC 3834) */
   antwortAuf?: string;
+  auftragsbestaetigungId?: string;
+  lieferscheinId?: string;
+  /** Entwurf einer Rechnung oder eines Angebots */
+  entwurfId?: string;
 }
 
 /** Name im Absender: der eingetragene, sonst der Firmenname, damit Kunden nicht „Haben“ als Absender sehen */
@@ -94,8 +102,6 @@ export function mitAbsender<S extends Pick<Sender, "fromAddress" | "fromName" | 
 }
 
 type Versand = { error: string | null; unresolved: boolean; abgelehnt?: true; sentFolder: string | null; sentFolderError: string | null };
-
-const MAYBE_ACCEPTED = "Der Mailserver kann die E-Mail trotzdem schon angenommen haben.";
 
 /** Eine Antwort des SMTP-Servers kann Teile eines Zugangs aus der Umgebung enthalten. Sie käme in Protokoll und Oberfläche. */
 function sendError(settings: Sender, error: unknown): string {
@@ -168,16 +174,17 @@ async function protokollieren(
   actor: string,
   message: Message,
   transport: Sender["transport"],
-  { error, sentFolder, sentFolderError, messageId }: Versand & { messageId: string | null },
-  dateien: readonly VersandDatei[],
+  { error, unresolved, sentFolder, sentFolderError, messageId }: Versand & { messageId: string | null },
 ) {
   await withActor(actor, async (tx) => {
+    // Was sicher nicht hinausging, behält nur seinen Text
+    const inhalt = await inhaltAblegen(tx, error === null || unresolved ? message : { ...message, attachments: [] });
     if (error === null && message.kind === "rechnung" && message.invoiceId) await melden(tx, "rechnung.versendet", message.invoiceId);
     const zeile = {
       kind: message.kind,
       transport,
       recipient: message.to,
-      subject: message.subject,
+      subject: ohneKundenlinks(message.subject),
       ok: error === null,
       error,
       sentFolder,
@@ -190,9 +197,11 @@ async function protokollieren(
       dunningId: message.dunningId ?? null,
       quoteId: message.quoteId ?? null,
       contactId: message.contactId ?? null,
-      attachments: dateien.map((a) => a.filename),
+      attachments: (message.attachments ?? []).map((a) => a.filename),
     };
-    await halteDateienFest(tx, await tx.insert(schema.mailLog).values(zeile).returning({ id: schema.mailLog.id }), dateien);
+    const zeilen = [zeile, ...(message.weitereMahnungen ?? []).map((mahnung) => ({ ...zeile, ...mahnung }))];
+    const eingetragen = await tx.insert(schema.mailLog).values(zeilen).returning({ id: schema.mailLog.id });
+    for (const { id } of inhalt ? eingetragen : []) await inhaltFesthalten(tx, id, message, { ...inhalt!, ungewiss: unresolved });
   });
 }
 
@@ -203,8 +212,8 @@ const antwortKopf = (messageId: string): Pick<OutgoingMail, "headers" | "inReply
 
 /**
  * Sendet und protokolliert; Fehler des Servers kommen als Ergebnis zurück, nicht als Ausnahme, ebenso eine gescheiterte Ablage.
- * `unresolved` heißt: nicht bestätigt, aber vielleicht trotzdem hinausgegangen; `abgelehnt`: Ein zweiter Versuch bringt nichts. Scheitert erst das Protokoll, wirft es eine
- * `MailUnresolvedError`; bei jeder anderen Ausnahme ging nichts hinaus.
+ * `unresolved` heißt: nicht bestätigt, aber vielleicht trotzdem hinausgegangen; `abgelehnt`: Ein zweiter Versuch bringt nichts.
+ * Scheitert erst das Protokoll, wirft es eine `MailUnresolvedError`; bei jeder anderen Ausnahme ging nichts hinaus.
  */
 export async function send(
   actor: string,
@@ -213,8 +222,7 @@ export async function send(
   const settings = await senderFor(message);
   if (!settings) throw new MailError("Es ist kein E-Mail-Zugang eingerichtet.");
   const messageId = newMessageId(settings);
-  const dateien = versandDateien(message.attachments);
-  const anhaenge = [...dateien.map(({ herkunft: _, ...anhang }) => anhang), ...(message.bilder ?? [])];
+  const anhaenge = [...(message.attachments ?? []), ...(message.bilder ?? [])];
   const versand = await versenden(settings, {
     from: { name: senderName(settings.fromName, await firmenname()), address: settings.fromAddress },
     to: message.to,
@@ -229,7 +237,7 @@ export async function send(
     ...(message.antwortAuf === undefined ? {} : antwortKopf(message.antwortAuf)),
   });
   const { error, unresolved, abgelehnt, sentFolderError } = versand;
-  await protokollieren(actor, message, settings.transport, { ...versand, messageId }, dateien).catch((cause: unknown) => {
+  await protokollieren(actor, message, settings.transport, { ...versand, messageId }).catch((cause: unknown) => {
     if (error !== null && !unresolved) throw cause;
     logFailure("E-Mail-Protokoll", errorCause(cause));
     throw new MailUnresolvedError(

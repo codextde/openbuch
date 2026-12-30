@@ -45,7 +45,7 @@ import { getKontaktVorschlaege } from "../../../server/functions/kontakt-vorschl
 import { holeKontaktHinweise } from "../../../server/functions/kontakte-liste.ts";
 import { KontaktZahlen } from "../../../components/kontakte/KontaktZahlen.tsx";
 import { holeKontaktKennzahlen } from "../../../server/functions/kontaktkonto.ts";
-import { getAdressmail } from "../../../server/functions/openbuch-postfach.ts";
+import { getAdressmail } from "../../../server/functions/openbuch-rechnungsadresse.ts";
 import { holeKontaktpflege } from "../../../server/functions/kontaktpflege.ts";
 import { KontaktKurz } from "../../../openbuch/verlauf/KontaktKurz.tsx";
 import { Ablageflaeche } from "../../../openbuch/unterlagen/Ablageflaeche.tsx";

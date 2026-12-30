@@ -119,7 +119,7 @@ Die Grenze für den Body (`limitAuthBody`) gilt wie für alle Pfade unter `/api/
 
 - **Passwort vergessen:** `requestPasswordFn` antwortet sofort und immer gleich; Nachschlagen und Senden laufen danach, damit auch die Dauer nichts verrät. Höchstens zehn Anfragen je Stunde und Client-Adresse und drei E-Mails je Zugang. Eingelöst wird wie der Link eines Inhabers über `/api/auth/password-link`, auch für Inhaber, aber nie für ein Konto mit „Nur mit Passkey anmelden“.
 - **Neue Anmeldeadresse:** Die Seite `/konto-link/<token>` ändert erst auf Knopfdruck etwas, weil E-Mail-Programme Links vorab öffnen. Der Link an die bisherige Adresse gilt sieben Tage und überlebt weitere Änderungen; beim Einlösen verfallen alle späteren Links des Kontos.
-- **Sicherheitshinweise:** Das Modul `konto` wertet jede Minute neue Einträge in `audit_log` aus und stellt die E-Mails in `openbuch_sicherheitsmails` ein. So fehlt kein Weg, der etwas ändert, und eine Störung des Mailservers holt der nächste Lauf nach. Passkeys stehen dafür seit OpenBuch ebenfalls im Audit-Log.
+- **Sicherheitshinweise:** Das Modul `konto` wertet jede Minute neue Einträge in `audit_log` aus und stellt die E-Mails in `openbuch_sicherheitsmails` ein. So fehlt kein Weg, der etwas ändert, und eine Störung des Mailservers holt ein späterer Lauf nach. Ohne Versandweg warten sie 30 Tage und stehen so lange auf der Übersicht. Bevor der Weg selbst wechselt oder wegfällt, geht über den alten eine Nachricht an alle Inhaber (`warneVorPostwechsel`): Der neue kann dem gehören, der die Sitzung übernommen hat. Passkeys stehen dafür seit OpenBuch ebenfalls im Audit-Log.
 
 ### Vertrauter Browser
 

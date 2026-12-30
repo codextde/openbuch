@@ -98,6 +98,7 @@ export const nav: Nav = [
       },
       ["einrichtung-elster", "ELSTER einrichten"],
       ["einrichtung-email", "E-Mail-Versand"],
+      ["einrichtung-email-konto", "Google- oder Microsoft-Konto"],
       ["benachrichtigungen", "Benachrichtigungen"],
       ["einrichtung-email-microsoft", "Microsoft 365"],
       {
@@ -229,6 +230,7 @@ export const nav: Nav = [
           ["rechnungen-entwurf", "Entwurf und Vorschau"],
           ["rechnungen-festschreiben", "Festschreiben"],
           ["rechnungen-versenden", "Versenden und Anhänge"],
+          ["versand-dateien", "Dateien und Vorlagen"],
           ["rechnungen-liste", "Liste und Status"],
           ["rechnungen-korrigieren", "Stornieren und korrigieren"],
           ["rechnungen-ohne-rechnung", "Einnahme ohne Rechnung"],

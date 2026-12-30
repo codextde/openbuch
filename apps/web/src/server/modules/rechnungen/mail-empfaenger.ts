@@ -23,21 +23,36 @@ export interface Empfaenger {
  * oder ohne passende Adresse gilt die Adresse auf dem Beleg. Die eines eigenen Empfängers ersetzt alle anderen.
  */
 export async function empfaengerMitQuelle(invoice: { buyer: unknown; contactId: string | null }, versand: Versandart = "rechnung"): Promise<Empfaenger> {
-  const fromInvoice = (invoice.buyer as { email?: string } | null)?.email?.trim() ?? "";
-  if (fromInvoice && (invoice.buyer as { eigenerEmpfaenger?: true }).eigenerEmpfaenger) return { to: fromInvoice, quelle: "vom Beleg" };
-  if (versand === "angebot" && ansprechpartnerEmailOf(invoice.buyer))
-    return { to: ansprechpartnerEmailOf(invoice.buyer), quelle: "vom Ansprechpartner am Angebot" };
-  if (!invoice.contactId) return { to: fromInvoice, quelle: fromInvoice ? "vom Beleg" : "" };
-  const [contact] = await db
-    .select({ kommunikation: schema.contacts.kommunikation, email: schema.contacts.email, telefon: schema.contacts.telefon })
-    .from(schema.contacts)
-    .where(eq(schema.contacts.id, invoice.contactId));
-  const liste = kontaktwege(contact ?? {});
+  const [contact] = invoice.contactId ? await db.select(kontaktwegeSpalten).from(schema.contacts).where(eq(schema.contacts.id, invoice.contactId)) : [];
+  const { to, quelle } = empfaengerAus(invoice.buyer, invoice.contactId ? (contact ?? {}) : null, versand);
+  return { to, quelle };
+}
+
+export const kontaktwegeSpalten = { kommunikation: schema.contacts.kommunikation, email: schema.contacts.email, telefon: schema.contacts.telefon };
+
+/** Wie `empfaengerMitQuelle` mit den schon geladenen Kontaktwegen, null ohne Kontakt. `zweck`: Stufe der Kontaktwege, aus der sie kommen */
+export function empfaengerAus(
+  buyer: unknown,
+  contact: Parameters<typeof kontaktwege>[0] | null,
+  versand: Versandart,
+): Empfaenger & { zweck: string | null; vomKontakt: string[] } {
+  const ohneKontakt = { zweck: null, vomKontakt: [] };
+  const fromInvoice = (buyer as { email?: string } | null)?.email?.trim() ?? "";
+  if (fromInvoice && (buyer as { eigenerEmpfaenger?: true }).eigenerEmpfaenger) return { to: fromInvoice, quelle: "vom Beleg", ...ohneKontakt };
+  if (versand === "angebot" && ansprechpartnerEmailOf(buyer))
+    return { to: ansprechpartnerEmailOf(buyer), quelle: "vom Ansprechpartner am Angebot", ...ohneKontakt };
+  if (!contact) return { to: fromInvoice, quelle: fromInvoice ? "vom Beleg" : "", ...ohneKontakt };
+  const liste = kontaktwege(contact);
   const stufe = empfaengerStufe(liste, versand);
   const { adressen } = empfaengerFuerBeleg(liste, versand, fromInvoice);
-  if (adressen.length === 0) return { to: "", quelle: "" };
+  if (adressen.length === 0) return { to: "", quelle: "", ...ohneKontakt };
   const ziel = stufe ? KOMMUNIKATION_ZWECKE.email[stufe.zweck as keyof typeof KOMMUNIKATION_ZWECKE.email] : null;
-  return { to: joinEmails(adressen.slice(0, MAX_EMAIL_RECIPIENTS)), quelle: ziel ? `aus dem Kontakt (${ziel})` : "vom Beleg" };
+  return {
+    to: joinEmails(adressen.slice(0, MAX_EMAIL_RECIPIENTS)),
+    quelle: ziel ? `aus dem Kontakt (${ziel})` : "vom Beleg",
+    zweck: stufe?.zweck ?? null,
+    vomKontakt: stufe?.adressen ?? [],
+  };
 }
 
 /** Nur die Empfängeradressen, für Aufrufe, die keine Quelle brauchen */

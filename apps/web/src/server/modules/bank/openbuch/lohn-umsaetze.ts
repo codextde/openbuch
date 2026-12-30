@@ -76,7 +76,7 @@ const anIban = (ibans: SQL) => sql`(coalesce(${t}.counterparty_iban, '') <> '' a
 const alsSumme = (dateien: SQL) => {
   const summen = sql`(select d.id, d.bank_account_id, d.control_sum::bigint as summe from sepa_transfers d where d.id in (${dateien})
     union all select d.id, d.bank_account_id, sum(o.betrag)::bigint from openbuch_ueberweisung_posten o join sepa_transfers d on d.id = o.transfer_id
-      where d.id in (${dateien}) group by d.id, o.ausfuehrung having bool_or(o.art = 'lohn'))`;
+      where d.id in (${dateien}) group by d.id, o.ausfuehrung having bool_or(o.art = 'lohn' or o.lohn))`;
   // Erst Konto und Betrag, die Postgres einmal liest; der Zeitraum nur bei denen, die passen
   return sql`(${t}.amount < 0 and (${t}.bank_account_id, (- ${t}.amount)::bigint) in (select s.bank_account_id, s.summe from ${summen} s)
     and exists (select 1 from ${summen} s join sepa_transfers d on d.id = s.id where s.bank_account_id = ${t}.bank_account_id and s.summe = - ${t}.amount
@@ -91,10 +91,10 @@ const nenntMitarbeiter = sql`${glatt(sql`concat_ws(' ', ${t}.counterparty_name, 
 /** Zahlungen an Mitarbeiter und für sie: Lohn, Vorschuss, Pfändung, vermögenswirksame Leistungen */
 export const lohnUmsatz = sql<boolean>`(
   ${zuordnung(sql`(z.kind in ('lohn', 'vermoegensbildung', 'lohnEinbehalt', 'lohnVorschuss') or z.category = 'loehneDirekt')`)}
-  or ${mitReferenz(sql`select p.end_to_end_id from sepa_payslip_items p union all select p.end_to_end_id from openbuch_ueberweisung_posten p where p.art = 'lohn'`)}
+  or ${mitReferenz(sql`select p.end_to_end_id from sepa_payslip_items p union all select p.end_to_end_id from openbuch_ueberweisung_posten p where p.art = 'lohn' or p.lohn`)}
   or ${anIban(sql`select ${iban(sql`m.iban`)} from employees m union all select ${iban(sql`p.creditor_iban`)} from sepa_payslip_items p
-    union all select ${iban(sql`p.iban`)} from openbuch_ueberweisung_posten p where p.art = 'lohn'`)}
-  or ${alsSumme(sql`select p.transfer_id from sepa_payslip_items p union all select p.transfer_id from openbuch_ueberweisung_posten p where p.art = 'lohn'`)}
+    union all select ${iban(sql`p.iban`)} from openbuch_ueberweisung_posten p where p.art = 'lohn' or p.lohn`)}
+  or ${alsSumme(sql`select p.transfer_id from sepa_payslip_items p union all select p.transfer_id from openbuch_ueberweisung_posten p where p.art = 'lohn' or p.lohn`)}
   or ${nenntMitarbeiter}
   or (${nennt(sql`(${klein} like any (${LOHNSTUECKE}::text[]) and ${klein} ~ ${LOHNWORTE})`, LOHNKUERZEL)} and ${t}.counterparty_name !~* ${KASSEN}))`;
 

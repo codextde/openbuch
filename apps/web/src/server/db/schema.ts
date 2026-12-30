@@ -1304,6 +1304,10 @@ export const mailLog = pgTable("mail_log", {
       "belegkorrektur",
       "benachrichtigung",
       "postfach",
+      "ruecknahme",
+      "bestaetigung",
+      "lieferschein",
+      "entwurf",
     ],
   }).notNull(),
   /** Versandweg dieses Versuchs; ältere Zeilen sind SMTP */

@@ -6,7 +6,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { nachPruefung } from "../../lib/felder-pruefen.ts";
 import { useAction } from "../../lib/use-action.ts";
 import type { getInbox } from "../../server/functions/inbox.ts";
-import { savePostfachZusatz } from "../../server/functions/openbuch-postfach.ts";
+import { savePostfachZusatz } from "../../server/functions/openbuch-rechnungsadresse.ts";
 import { adressmail, mailtoLink } from "./adressmail.ts";
 
 type Data = Awaited<ReturnType<typeof getInbox>>;

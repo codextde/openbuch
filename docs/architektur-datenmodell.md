@@ -139,7 +139,7 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `sepa_transfers` | Erzeugte SEPA-Dateien (pain.001) mit Auftraggeberkonto, Ausführungsdatum, Anzahl, Summe und XML | nur anhängen, Audit mit SHA-256 statt XML |
 | `sepa_transfer_items` | Je Beleg eine Überweisung der Datei: EndToEndId (eindeutig), Betrag, Skonto, Empfänger, IBAN, Verwendungszweck | nur anhängen, Audit |
 | `sepa_payslip_items` | Je Lohnabrechnung eine Überweisung einer Datei in `sepa_transfers`: EndToEndId (eindeutig), Betrag, Empfänger, IBAN, Verwendungszweck | nur anhängen, Audit |
-| `openbuch_ueberweisungen` | Vorbereitete Überweisungen ohne Beleg, zwischen eigenen Konten und eigene Beträge zu einem Beleg | Audit, erzeugt unveränderlich |
+| `openbuch_ueberweisungen` | Vorbereitete Überweisungen ohne Beleg, zwischen eigenen Konten und eigene Beträge zu einem Beleg; was zum Lohn gehört, ist gekennzeichnet | Audit, erzeugt unveränderlich |
 | `openbuch_ueberweisung_posten` | Jede einzelne Überweisung einer Datei in `sepa_transfers`, gleich aus welcher Quelle, mit eigenem Ausführungsdatum | nur anhängen, Audit |
 | `openbuch_ueberweisung_vermerke` | „Ausgeführt“ oder „Nicht ausgeführt“ zu einer Überweisung und die Rücknahme; der letzte Vermerk gilt | nur anhängen, Audit |
 | `openbuch_zahlung_erledigt` | „Als überwiesen vermerkt“ zu einer Zahlung ohne Bankabgleich und die Rücknahme; der letzte Eintrag gilt | nur anhängen, Audit |
@@ -148,7 +148,7 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `openbuch_zahlungskonten` | Einstellungen zum Bezahlen je Bankkonto | Audit |
 | `openbuch_zahlungsverkehr` | Schalter für das Senden über FinTS (ohne Zeile aus) und Betrag, ab dem eine zweite Person sendet, samt beantragter Änderung | Audit |
 | `openbuch_zahlungsauftraege` | Aufträge an die Bank: Überweisungsdatei oder Dauerauftrag, Art, Summe, Ausführungstag; je Datei höchstens einer | nur anhängen, Audit |
-| `openbuch_zahlungsauftrag_schritte` | Was mit einem Auftrag geschah, der letzte Schritt gilt. Ein Trigger prüft die Reihenfolge, ein eindeutiger Index lässt den Auftrag höchstens einmal hinausgehen | nur anhängen, Audit |
+| `openbuch_zahlungsauftrag_schritte` | Was mit einem Auftrag geschah, der letzte Schritt gilt. Ein Trigger prüft die Reihenfolge, ein eindeutiger Index lässt den Auftrag höchstens einmal hinausgehen. Ging er später hinaus als geplant, steht hier der neue Ausführungstag | nur anhängen, Audit |
 | `openbuch_steuerwege` | Zahlungsweg je Steuer: Lastschrift oder Überweisung mit Empfänger, Kennung und Vorauszahlung je Termin | Audit |
 | `openbuch_sicherheitsmeldungen`, `openbuch_sicherheitsmeldungen_gelesen` | Änderungen an Bankzugang und Zahlungsfreigabe für alle Inhaber und wer sie gelesen hat | nur anhängen, Audit |
 | `openbuch_ust_aenderung_vermerke` | „Erledigt mit Begründung“ zu einer Buchung nach der Voranmeldung; der letzte Vermerk gilt | nur anhängen, Audit |
@@ -209,8 +209,8 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `openbuch_aufgaben`, `openbuch_aufgaben_verworfen` | [Aufgaben](aufgaben.md): Titel, Notiz, Fälligkeit, Erinnerung, zuständige Person, Kontakt oder Dokument; abgelehnte Vorschläge zum Nachfassen | löschbar, Audit, TRUNCATE gesperrt |
 | `openbuch_kommentare` | Interne Kommentare zu Dokument, Beleg, Aufgabe oder Unterlage mit Autor und Zeit | löschbar, Audit (im Jahresarchiv ohne Text), TRUNCATE gesperrt |
 | `openbuch_tag_links` | Tags an Dokumenten, Notizen, Aufgaben und Unterlagen | Audit, TRUNCATE gesperrt |
-| `openbuch_mail_dateien` | Jede Datei, die mit einer E-Mail hinausging: Name, Größe, SHA-256 und ob sie vom Dokument, aus den Unterlagen oder nur für diese E-Mail kam | nur anhängen, Audit |
-| `openbuch_geplante_unterlagen` | Unterlagen, die mit einem geplanten Versand mitgehen | löschbar, Audit, TRUNCATE gesperrt |
+| `openbuch_mail_contents`, `openbuch_mail_content_files` | [Gesendete E-Mails](versand-dateien.md#gesendete-e-mails-ansehen): Text und jede Datei mit Name, Größe, SHA-256 und ob sie vom Dokument, aus den Unterlagen oder nur für diese E-Mail kam | nicht änderbar, erst nach sechs Jahren löschbar, Audit |
+| `openbuch_mail_files` | Anhänge der E-Mail-Vorlagen und im Versandformular hochgeladene Dateien; Dateien und Unterlagen eines geplanten Versands stehen in `scheduled_mails.openbuch_files` | löschbar, Audit, TRUNCATE gesperrt |
 | `openbuch_benachrichtigungen`, `openbuch_benachrichtigung_wahl` | Vorgemerkte und gelesene [Benachrichtigungen](benachrichtigungen.md) je Person; ihre Wahl der Wege, Takt und Ruhezeit | nach 90 Tagen gelöscht, kein Audit |
 | `openbuch_benachrichtigung_umsaetze`, `openbuch_benachrichtigung_kontostand` | Umsätze, die der Lauf schon angesehen hat; Konten, deren niedriger Stand je Person gemeldet ist | nach 30 Tagen bzw. mit der Erholung gelöscht, kein Audit |
 | `openbuch_push_schluessel`, `openbuch_push_abos` | Schlüsselpaar der Instanz für Mitteilungen und die Geräte je Person, Adresse und Schlüssel verschlüsselt | mit dem Gerät gelöscht, kein Audit |

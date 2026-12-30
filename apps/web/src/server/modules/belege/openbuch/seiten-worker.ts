@@ -1,6 +1,7 @@
-/* Ein Auftrag je Prozess: Fremde PDFs, Bilder und E-Rechnungen verarbeitet OpenBuch außerhalb des App-Prozesses (seiten-prozess.ts). */
+/* Ein Auftrag je Prozess: Fremde PDFs, Bilder und E-Rechnungen verarbeitet OpenBuch außerhalb des App-Prozesses (seiten-schlange.ts). */
 import { readFile } from "node:fs/promises";
-import { eRechnungLesen, type SeiteAusQuelle, SeitenFehler, type Seitenquelle, seitenZusammenstellen, tiffAlsPdf, TiffFehler } from "@haben/dokumente";
+import { dateienAnhaengen, eRechnungLesen, SeitenFehler, type Seitenquelle, seitenZusammenstellen, tiffAlsPdf, TiffFehler } from "@haben/dokumente";
+import type { Auftragsquelle, SeitenAuftrag } from "../../../seiten-schlange.ts";
 
 declare const Bun: {
   Image: new (
@@ -12,15 +13,6 @@ declare const Bun: {
   };
 };
 type Blobfaehig = { bytes(): Promise<Uint8Array> };
-
-/** Eine Datei im Speicher oder, wo es nicht anders geht, ihr Inhalt in Base64 */
-export type Auftragsquelle = { art: "pdf" | "bild" } & ({ pfad: string } | { bytes: string });
-export type SeitenAuftrag =
-  | { aktion: "zusammenstellen"; quellen: Auftragsquelle[]; seiten: SeiteAusQuelle[] }
-  | { aktion: "bild"; bytes: string; kante: number }
-  | { aktion: "tiff"; bytes: string }
-  | { aktion: "lesen"; xml: string }
-  | { aktion: "regeln"; xml: string };
 
 const HOECHSTENS_PIXEL = 64_000_000;
 /** Längste Kante eines Fotos im PDF: bei A4 rund 300 dpi */
@@ -43,6 +35,11 @@ async function alsJpeg(bytes: Uint8Array, kante: number): Promise<Uint8Array> {
   }
 }
 
+async function geladen(quelle: Auftragsquelle): Promise<Seitenquelle> {
+  const roh = "pfad" in quelle ? await readFile(quelle.pfad) : Buffer.from(quelle.bytes, "base64");
+  return quelle.art === "pdf" ? { art: "pdf", bytes: roh } : { art: "jpeg", bytes: await alsJpeg(roh, KANTE) };
+}
+
 async function bearbeiten(auftrag: SeitenAuftrag): Promise<Uint8Array> {
   if (auftrag.aktion === "bild") return alsJpeg(Buffer.from(auftrag.bytes, "base64"), auftrag.kante);
   if (auftrag.aktion === "tiff") return tiffAlsPdf(Buffer.from(auftrag.bytes, "base64"));
@@ -53,10 +50,8 @@ async function bearbeiten(auftrag: SeitenAuftrag): Promise<Uint8Array> {
     return new TextEncoder().encode(JSON.stringify(await pruefeAmtlich(auftrag.xml)));
   }
   const quellen: Seitenquelle[] = [];
-  for (const quelle of auftrag.quellen) {
-    const roh = "pfad" in quelle ? await readFile(quelle.pfad) : Buffer.from(quelle.bytes, "base64");
-    quellen.push(quelle.art === "pdf" ? { art: "pdf", bytes: roh } : { art: "jpeg", bytes: await alsJpeg(roh, KANTE) });
-  }
+  for (const quelle of auftrag.quellen) quellen.push(await geladen(quelle));
+  if (auftrag.aktion === "anhaengen") return dateienAnhaengen((await geladen(auftrag.haupt)).bytes, quellen);
   return seitenZusammenstellen(quellen, auftrag.seiten);
 }
 

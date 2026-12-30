@@ -64,28 +64,35 @@ async function zeitraeume(k: Kontext): Promise<(UstZeitraum & { gebucht: Cents }
   return ergebnis;
 }
 
-/** Jahre, für die eine Sondervorauszahlung auf dem Konto „Umsatzsteuer-Vorauszahlungen 1/11“ gebucht ist */
-async function sondervorauszahlungGezahlt(k: Kontext): Promise<Set<number>> {
+/** Was als Sondervorauszahlung auf dem Konto „Umsatzsteuer-Vorauszahlungen 1/11“ gebucht ist, je Jahr und ohne Stornierte */
+async function sondervorauszahlungGezahlt(k: Kontext): Promise<Map<number, Cents>> {
   const konto = ACCOUNTS[k.kontenrahmen].sondervorauszahlung;
   // Kalenderjahr: Umsatzsteuer (SQL)
-  const rows = await db.execute<{ jahr: number }>(sql`
-    select distinct extract(year from e.date)::int as jahr from journal_lines l join journal_entries e on e.id = l.entry_id
-    where l.account = ${konto} and l.debit > 0 and e.date >= ${kalenderjahrZeitraum(kalenderjahr(k.heute)).von}`);
-  return new Set([...rows].map((r) => Number(r.jahr)));
+  const rows = await db.execute<{ jahr: number; gezahlt: string }>(sql`
+    select extract(year from e.date)::int as jahr, sum(l.debit) as gezahlt from journal_lines l join journal_entries e on e.id = l.entry_id
+    where l.account = ${konto} and l.debit > 0 and e.date >= ${kalenderjahrZeitraum(kalenderjahr(k.heute)).von}
+      and e.reverses_id is null and not exists (select 1 from journal_entries r where r.reverses_id = e.id)
+    group by 1`);
+  return new Map([...rows].map((r) => [Number(r.jahr), Number(r.gezahlt)]));
 }
 
-/** Sondervorauszahlungen im Horizont, die noch nicht gezahlt sind; Kleinunternehmer haben keine */
-async function sondervorauszahlungen(k: Kontext): Promise<LiquiditaetsPosten[]> {
+/** Sondervorauszahlungen im Horizont, soweit noch nicht gezahlt; Kleinunternehmer haben keine */
+async function sondervorauszahlungen(k: Kontext): Promise<(LiquiditaetsPosten & { gezahlt: Cents })[]> {
   if (k.kleinunternehmer(k.heute)) return [];
   const [frequencies, dauerfrist, gezahlt] = await Promise.all([loadFrequencies(), loadDauerfrist(), sondervorauszahlungGezahlt(k)]);
   const { heute, bis, bundesland, bankdatenAb, foundedOn } = k;
-  return sondervorauszahlungsPosten({ heute, bis, frequencies, dauerfrist, gezahlt, bundesland, bankdatenAb, foundedOn });
+  // Eine geschätzte ist mit jeder Zahlung erledigt, von einer angemeldeten bleibt nach einer Teilzahlung der Rest
+  return sondervorauszahlungsPosten({ heute, bis, frequencies, dauerfrist, gezahlt: new Set(), bundesland, bankdatenAb, foundedOn }).flatMap((p) => {
+    const schon = gezahlt.get(Number(p.quelle.id)) ?? 0;
+    const rest = schon > 0 && p.sicherheit !== "fest" ? 0 : p.betrag - schon;
+    return rest > 0 ? [{ ...p, betrag: rest, gezahlt: schon }] : [];
+  });
 }
 
-/** Angemeldete, noch nicht gezahlte Sondervorauszahlungen der nächsten zwölf Monate je Jahr, für die Steuer-Rücklage (#1629) */
-export async function angemeldeteSondervorauszahlungen(heute: string): Promise<{ jahr: number; betrag: Cents }[]> {
+/** Angemeldete, noch nicht ganz gezahlte Sondervorauszahlungen der nächsten zwölf Monate je Jahr, für die Steuer-Rücklage (#1629) */
+export async function angemeldeteSondervorauszahlungen(heute: string): Promise<{ jahr: number; betrag: Cents; gezahlt: Cents }[]> {
   const posten = await sondervorauszahlungen(await ladeKontext(heute, "12m"));
-  return posten.filter((p) => p.sicherheit === "fest").map((p) => ({ jahr: Number(p.quelle.id), betrag: p.betrag }));
+  return posten.filter((p) => p.sicherheit === "fest").map((p) => ({ jahr: Number(p.quelle.id), betrag: p.betrag, gezahlt: p.gezahlt }));
 }
 
 /**

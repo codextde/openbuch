@@ -16,9 +16,17 @@ vi.mock("../server/functions/setup.ts", () => ({ getAuthState: mocks.loadUser })
 vi.mock("../server/functions/invoice-mail.ts", () => ({
   getMailDraft: vi.fn(),
   getScheduleDraft: vi.fn(),
+  sendDocumentMail: mocks.send,
+  planDocumentMail: mocks.plan,
 }));
-vi.mock("../server/functions/mail-zusatz.ts", () => ({ holeMailUnterlagen: vi.fn(), sendeMitDateien: mocks.send, planeMitDateien: mocks.plan }));
 vi.mock("../server/functions/invoice-attachments.ts", () => ({ uploadInvoiceAttachments: vi.fn() }));
+
+vi.mock("../server/functions/openbuch-mail.ts", () => ({
+  getGesendeteMail: vi.fn(),
+  getVersandDateien: vi.fn(),
+  saveAlsVorlage: vi.fn(),
+  uploadMailDateien: vi.fn(),
+}));
 
 const { KopieWahl, useMailSubmit } = await import("./SendMail.tsx");
 
@@ -65,13 +73,13 @@ const formState = (): SubmitState =>
     schedule: null,
     sendTime: null,
     loadError: null,
+    dateien: { wahl: () => ({}) },
     to: "einkauf@nordwerk.example",
     subject: "Angebot 2026-001",
     body: "Anbei das Angebot.",
     copyToMe: false,
     ansprechpartnerCopy: false,
     prepareAttachmentIds: async () => ({ ids: [], error: null }),
-    zusatz: { dateien: [], vorbereiten: async () => ({ unterlagen: [], dateien: [] }) },
   }) as unknown as SubmitState;
 
 const submitEvent = () => ({ preventDefault: () => {} }) as unknown as FormEvent;

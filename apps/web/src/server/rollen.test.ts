@@ -101,11 +101,10 @@ const VERTRIEB = [
   "leistungen.ts:getBillingPreview",
   "leistungen.ts:getContactServiceSummary",
   "leistungen.ts:getServiceEntries",
+  "openbuch-mail.ts:getGesendeteMail",
+  "openbuch-mail.ts:getVersandDateien",
+  "openbuch-mail.ts:uploadMailDateien",
   "openbuch-vorgaenge.ts:getOffeneVorgaenge",
-  // Unterlagen und eigene Dateien nimmt der Server nur vom Inhaber an (mail-zusatz.test.ts)
-  "mail-zusatz.ts:holeMailUnterlagen",
-  "mail-zusatz.ts:planeMitDateien",
-  "mail-zusatz.ts:sendeMitDateien",
   "quotes.ts:copyQuoteFn",
   "quotes.ts:reviseQuoteFn",
   "quotes.ts:decideQuote",
@@ -128,6 +127,8 @@ const VERKAUF_ROUTEN = [
   "entwurf/angebot.$id.ts",
   "entwurf/rechnung.$id.ts",
   "entwurf/stundennachweis.$id.ts",
+  "gesendet/$id.$position.ts",
+  "versanddatei/$id.ts",
 ];
 
 /** Ohne Anmeldung: Zustand für Anmelde- und Einrichtungsseite, Prüfung eines Einladungslinks oder Links für ein neues Passwort, ob es die OAuth-Zustimmung gibt. Alle lesen nur. */

@@ -50,6 +50,8 @@ export interface Beschreibung {
   status: VerlaufStatus | null;
   /** Seite dahinter; bei einer Unterlage die Datei */
   pfad: string | null;
+  /** Was mit einer E-Mail hinausging; ohne Pfad, wenn die Kopie nicht zu sehen ist */
+  dateien: { name: string; pfad: string | null }[];
   /** Autor eines Kommentars, damit nur er ihn ändert */
   von: string | null;
   geaendert: boolean;
@@ -94,7 +96,20 @@ const MAIL: Record<string, string> = {
   kundenportal: "E-Mail des Kundenportals",
   belegkorrektur: "Bitte um Korrektur",
   postfach: "Rückmeldung zu einer Datei",
+  ruecknahme: "Rücknahme der Mahnung per E-Mail",
+  bestaetigung: "Auftragsbestätigung per E-Mail",
+  lieferschein: "Lieferschein per E-Mail",
+  entwurf: "Entwurf per E-Mail",
 };
+
+/** Gespeicherte Anhänge einer E-Mail. Die Kopie öffnet /api/gesendet nur zum Verkauf, eine Unterlage nur mit dem Recht an Kontakten */
+function mailDateien(id: string, daten: Daten, unterlagen: boolean): Beschreibung["dateien"] {
+  const dateien = (daten.dateien ?? []) as { position: number; name: string; herkunft: string }[];
+  return dateien.map(({ position, name, herkunft }) => {
+    if (herkunft === "unterlage" && !unterlagen) return { name: "Unterlage am Kontakt", pfad: null };
+    return { name, pfad: s(daten, "kind") === "belegkorrektur" ? null : `/api/gesendet/${id}/${position}` };
+  });
+}
 
 const ANBIETER: Record<string, string> = { stripe: "Stripe", mollie: "Mollie", paypal: "PayPal" };
 const LINK: Record<string, string> = {
@@ -184,9 +199,11 @@ function ueberweisung(daten: Daten, posten: UeberweisungPosten | null): Partial<
 interface Dazu {
   bezug?: BezugAngaben | null;
   posten?: UeberweisungPosten | null;
+  /** Ob die Person Unterlagen am Kontakt sieht */
+  unterlagen?: boolean;
 }
 
-function kern(art: EintragArt, id: string, daten: Daten, { bezug = null, posten = null }: Dazu): Partial<Beschreibung> {
+function kern(art: EintragArt, id: string, daten: Daten, { bezug = null, posten = null, unterlagen = false }: Dazu): Partial<Beschreibung> {
   switch (art) {
     case "angebot":
     case "auftragsbestaetigung":
@@ -235,15 +252,18 @@ function kern(art: EintragArt, id: string, daten: Daten, { bezug = null, posten 
         pfad: zielPfad(daten),
       };
     case "mail": {
-      const anhaenge = Array.isArray(daten.anhaenge) ? daten.anhaenge.length : 0;
+      const dateien = mailDateien(id, daten, unterlagen);
+      const anhaenge = Array.isArray(daten.anhaenge) && dateien.length === 0 ? daten.anhaenge.length : 0;
+      const zusammen = Number(daten.zusammen ?? 1);
       return {
-        titel: MAIL[s(daten, "kind") ?? ""] ?? "E-Mail",
+        titel: zusammen > 1 ? `${zusammen} Mahnungen in einer E-Mail` : (MAIL[s(daten, "kind") ?? ""] ?? "E-Mail"),
         detail: [`an ${s(daten, "an") ?? ""}`, s(daten, "betreff"), anhaenge > 0 && (anhaenge === 1 ? "1 Anhang" : `${anhaenge} Anhänge`)]
           .filter(Boolean)
           .join(" · "),
         text: ja(daten, "ok") ? "" : (s(daten, "fehler") ?? ""),
         status: ja(daten, "ok") ? null : wort("Nicht gesendet", "danger"),
         pfad: zielPfad(daten),
+        dateien,
       };
     }
     case "portal":
@@ -272,5 +292,6 @@ function kern(art: EintragArt, id: string, daten: Daten, { bezug = null, posten 
 
 export function beschreibe(art: EintragArt, id: string, daten: Daten, dazu: Dazu = {}): Beschreibung {
   const person = s(daten, "person");
-  return { titel: "", detail: "", text: "", betrag: null, status: null, pfad: null, von: null, geaendert: false, person, ...kern(art, id, daten, dazu) };
+  const leer = { titel: "", detail: "", text: "", betrag: null, status: null, pfad: null, dateien: [], von: null, geaendert: false };
+  return { ...leer, person, ...kern(art, id, daten, dazu) };
 }

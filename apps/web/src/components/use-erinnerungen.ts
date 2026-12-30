@@ -1,6 +1,6 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { type Erinnerung, type ErinnerungsDaten, erinnerungenFreigeben } from "../lib/erinnerungen.ts";
+import { type Erinnerung, type ErinnerungsDaten, erinnerungenFreigeben, mitMahnung } from "../lib/erinnerungen.ts";
 import { getErinnerungen, runErinnerungen } from "../server/functions/zahlungserinnerung.ts";
 import { useArbeit } from "./use-arbeit.ts";
 
@@ -21,13 +21,14 @@ function useAuswahl<T extends { id: string }>(liste: readonly T[], vorausgewaehl
   return { liste, auswahl, umschalten, alle };
 }
 
-/** Zustand der Seite „Zahlungserinnerungen freigeben“ (#4064): auswählen, senden und zeigen, was nicht hinausging */
+/** Zustand der Seite „Mahnlauf“ (#4064): auswählen, senden und zeigen, was nicht hinausging */
 export function useErinnerungen({ bereit, angehalten, nichtGesendet }: ErinnerungsDaten) {
   const senden = useServerFn(runErinnerungen);
   const { fortschritt, notice, arbeite, anhalten } = useArbeit(() => getErinnerungen());
-  const vorbereitet = useAuswahl(bereit);
+  // Was auf „automatisch“ steht, geht von selbst hinaus; wer es vorziehen will, wählt es. Was jemand ansehen soll, wählt er danach
+  const vorbereitet = useAuswahl(bereit, (e) => !e.automatisch && !e.pruefen);
   // Eine unterbrochene kann schon beim Kunden sein: Wer sie noch einmal schickt, wählt sie selbst
-  const gescheitert = useAuswahl(nichtGesendet, (e) => !e.unterbrochen);
+  const gescheitert = useAuswahl(nichtGesendet, (e) => !e.unterbrochen && !e.pruefen);
   const [abgelehnt, setAbgelehnt] = useState<Awaited<ReturnType<typeof erinnerungenFreigeben>>["nichtFreigegeben"]>([]);
   // Was unten mit seinem Grund steht, steht oben nicht noch einmal
   const unten = new Set([...angehalten, ...nichtGesendet].map((e) => e.id));
@@ -35,7 +36,7 @@ export function useErinnerungen({ bereit, angehalten, nichtGesendet }: Erinnerun
 
   const onSenden = (erinnerungen: readonly Erinnerung[]) =>
     arbeite(
-      "Zahlungserinnerungen senden",
+      `${mitMahnung(erinnerungen) ? "Mahnungen" : "Zahlungserinnerungen"} senden`,
       erinnerungen.length,
       (steuerung) => erinnerungenFreigeben(erinnerungen, (teil) => senden({ data: { auswahl: teil } }), steuerung),
       (ende) => setAbgelehnt(ende.nichtFreigegeben),

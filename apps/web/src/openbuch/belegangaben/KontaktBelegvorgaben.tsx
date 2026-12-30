@@ -1,4 +1,4 @@
-import { type Belegbedingung, geltendeBedingung, PRICE_MODES, type SkontoStufe } from "@haben/core";
+import { type Belegbedingung, geltendeBedingung, type Mahnplan, PRICE_MODES, type SkontoStufe } from "@haben/core";
 import { useState } from "react";
 import { Field } from "../../components/Field.tsx";
 import { FieldGroup } from "../../components/FieldGroup.tsx";
@@ -8,6 +8,8 @@ import type { Belegvorgaben, Kundenvorgabe } from "./vorgaben.ts";
 export interface KontaktBelegvorgabenDaten extends Omit<Belegvorgaben, "kunden"> {
   /** null = noch kein Kontakt oder nichts abweichend */
   kunde: Kundenvorgabe | null;
+  /** Eigener Mahnplan; fehlt, solange der Kontakt nicht angelegt ist */
+  mahnplan?: { contactId: string; plan: Mahnplan | null } | null;
 }
 
 const PREISE = { netto: "netto", brutto: "brutto, mit Umsatzsteuer" } as const;
