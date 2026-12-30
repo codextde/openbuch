@@ -559,6 +559,6 @@ describe.skipIf(!testDatabaseUrl)("E-Bilanz (Postgres)", () => {
     await setup("SKR04", "ist");
     await sql`update company set rechtsform = 'einzelunternehmen'`;
     expect(await ebilanz.ebilanzOverview(2026, today)).toBeNull();
-    await expect(ebilanz.submitEbilanz(actor, 2026, new EricGeprueftClient(), { kind: "validate", today })).rejects.toThrow("nur für GmbH und UG");
+    await expect(ebilanz.submitEbilanz(actor, 2026, new EricGeprueftClient(), { kind: "validate", today })).rejects.toThrow("nur mit Bilanz");
   });
 });

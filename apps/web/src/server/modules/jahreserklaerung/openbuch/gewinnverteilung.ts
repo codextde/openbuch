@@ -111,7 +111,7 @@ async function schluesselFuer(year: number, liste: readonly Gesellschafter[], ja
 }
 
 const ggt = (a: number, b: number): number => (b === 0 ? a : ggt(b, a % b));
-const beteiligt = (g: Gesellschafter, jahr: Wirtschaftsjahr) =>
+export const beteiligt = (g: Gesellschafter, jahr: Wirtschaftsjahr) =>
   (g.enteredOn === null || g.enteredOn <= jahr.bis) && (g.leftOn === null || g.leftOn >= jahr.von);
 
 export interface VerteilungsZeile {

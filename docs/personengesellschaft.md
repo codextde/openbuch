@@ -53,3 +53,17 @@ Haftet keine natürliche Person unbeschränkt, gelten für den Abschluss die Reg
 Zwei der drei Merkmale entscheiden, und erst zwei Jahre in Folge ändern die Klasse. Eine Kleinstgesellschaft hinterlegt nur ihre [Bilanz](gmbh-abschluss-hinterlegung.md), das PDF dafür kommt aus OpenBuch. Eine größere braucht einen Anhang und legt den Abschluss offen; das macht die Steuerberatung.
 
 Eine OHG oder KG, in der eine natürliche Person unbeschränkt haftet, legt ihren Abschluss in der Regel nicht offen.
+
+## E-Bilanz
+
+Mit Bilanz übermittelt OpenBuch auch die E-Bilanz der Gesellschaft ([§ 5b EStG](https://www.gesetze-im-internet.de/estg/__5b.html)), samt der Entwicklung der Kapitalkonten je Gesellschafter. Du prüfst und sendest sie auf der Seite **Jahresabschluss**, der Ablauf ist derselbe wie bei der [GmbH](gmbh-abschluss-ebilanz.md#e-bilanz-gmbh-und-ug).
+
+Vorher muss das hier stimmen, sonst nennt die Seite, was fehlt:
+
+- Das Ergebnis ist [verteilt](personengesellschaft-gewinn.md), und alles Eigenkapital gehört einem [Gesellschafter](personengesellschaft-kapital.md).
+- Auf Rücklagekonten steht nichts. Hat deine Gesellschaft gemeinsame Rücklagen, sendet die Steuerberatung die E-Bilanz.
+- Für Wirtschaftsjahre ab 2027 hat jeder Gesellschafter eine IdNr. oder eine Steuernummer mit 13 Ziffern.
+
+Geht ein Gewinnanteil auf das Darlehens- oder Verrechnungskonto, zählt er dort als Ergebnis und zugleich als Entnahme: Diese Konten sind Schulden der Gesellschaft, kein Eigenkapital.
+
+Sonder- und Ergänzungsbilanzen einzelner Gesellschafter sind eigene E-Bilanzen. Die sendet die Steuerberatung; die Beträge stehen in der [Übergabe](personengesellschaft-steuern.md#feststellung-und-übergabe).

@@ -327,6 +327,8 @@ export { zahlungsaufschubHinweis } from "./openbuch/zahlungsaufschub.ts";
 export * from "./auszugsmonate.ts";
 export * from "./bankfehler.ts";
 export * from "./openbuch/euer-vortrag.ts";
+export * from "./openbuch/ebilanz-gesellschaft.ts";
+export { GENOSSENSCHAFT_KONTO_NAMEN } from "./openbuch/genossenschaft.ts";
 export * from "./openbuch/gesellschafterkapital.ts";
 export * from "./openbuch/gesellschafterkonten.ts";
 export * from "./openbuch/gewinnverteilung.ts";

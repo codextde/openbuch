@@ -31,7 +31,7 @@ Die Rechtsform bestimmt, wohin Geld zwischen dem Unternehmen und dir gebucht wir
 | E-Bilanz an das Finanzamt | [ab Bilanzbeginn](einzelunternehmen-bilanz.md#e-bilanz) | nein | [ja](gmbh-abschluss-ebilanz.md#e-bilanz-gmbh-und-ug) |
 | [Gewinnausschüttung](gmbh-abschluss-ausschuettung.md#gewinnausschüttung-gmbh-und-ug) mit Kapitalertragsteuer-Anmeldung | nein | nein | ja |
 
-**OHG, KG, GmbH & Co. KG und PartG** stehen in einer [eigenen Anleitung](personengesellschaft.md): Sie führen Einlagen und Entnahmen je Gesellschafter wie die GbR, OHG und KG immer mit Bilanz. Die **eingetragene Genossenschaft (eG)** bucht wie eine GmbH, mit Bilanz und Körperschaftsteuer.
+**OHG, KG, GmbH & Co. KG und PartG** stehen in einer [eigenen Anleitung](personengesellschaft.md): Sie führen Einlagen und Entnahmen je Gesellschafter wie die GbR, OHG und KG immer mit Bilanz und [E-Bilanz](personengesellschaft.md#e-bilanz). Die **eingetragene Genossenschaft (eG)** bucht wie eine GmbH, mit Bilanz und Körperschaftsteuer; was anders ist, steht unter [Genossenschaft](genossenschaft.md).
 
 Die Rechtsform lässt sich nur vor der ersten Buchung festlegen ([Sperren](einrichtung-versteuerung.md#wann-sich-die-einstellungen-ändern-lassen)), ausgenommen der Wechsel Einzelunternehmen ↔ e.K. und der Wechsel [zwischen Personengesellschaften](personengesellschaft.md#rechtsform-einrichten): Ein Wechsel des Rechtsträgers braucht eine eigene Buchhaltung.
 

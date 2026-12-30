@@ -1,3 +1,4 @@
+import { GENOSSENSCHAFT_POSITIONEN } from "./openbuch/genossenschaft.ts";
 import { SKONTO_KLEINUNTERNEHMER } from "./openbuch/minderung-kleinunternehmer.ts";
 import { einzelkapitalPosition } from "./ebilanz-privatkapital.ts";
 import { anlagenKonten } from "./ebilanz-anlagen.ts";
@@ -281,6 +282,7 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
     ...anlagenKonten(kontenrahmen),
     ...Object.entries(ERTRAGSTEUERN[kontenrahmen]),
     ...Object.entries(KAPITAL[kontenrahmen]),
+    ...Object.entries(GENOSSENSCHAFT_POSITIONEN[kontenrahmen]).map(([konto, position]): [string, EbilanzZiel] => [konto, [position]]),
     // Lohnbuchung aus dem Lohnbüro; die Konten der Lohnabrechnung stehen danach und gelten vor
     ...LOHNBUERO_ART_KEYS.map((art): [string, EbilanzZiel] => [LOHNBUERO_ARTEN[art][kontenrahmen], LOHNBUERO_ARTEN[art].ebilanz]),
     ...lohnKonten(kontenrahmen),

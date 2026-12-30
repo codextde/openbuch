@@ -1,3 +1,4 @@
+import { ebilanzPruefen } from "@haben/elster";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../../test-db.ts";
@@ -155,6 +156,69 @@ describe.skipIf(!testDatabaseUrl)("Personengesellschaft mit Bilanz (Postgres)", 
     // Zinsen im Folgejahr auf das gezahlte Festkapital: 5 % auf 60.000, bei Kurt steht die Einlage aus
     await buche("2027-01-15", k.bank, k.erloes, 10_000_00);
     expect((await jahr.verteilung(2027)).rows.map((r) => r.anteil.arten.verzinsung ?? 0)).toEqual([0, 3_000_00, 0]);
+    await pruefeEbilanz(kr);
+  });
+
+  /** E-Bilanz desselben Jahres und des nächsten: Gewinnanteile stehen auf Verrechnungskonten, Kurts Einlage steht aus */
+  async function pruefeEbilanz(kr: "SKR03" | "SKR04") {
+    const { ebilanzDaten } = await import("../ebilanz.ts");
+    const company = await stammdaten.loadCompany();
+    const { daten, issues } = await ebilanzDaten(2026, company);
+    expect(issues).toEqual([{ tone: "hinweis", text: expect.stringContaining("Für Karla Kommanditistin sendet sie die Steuerberatung") }]);
+    const summen = ebilanzPruefen({ year: 2026, ...daten });
+    const kapital = "bs.eqLiab.equity.subscribed.limitedLiablePartners";
+    expect(daten.konten.filter((k) => k.position === kapital)).toEqual([
+      { account: kr === "SKR03" ? "0900" : "2050", name: expect.any(String), position: kapital, betrag: 100_000_00 },
+    ]);
+    expect(summen.get("bs.ass.currAss.receiv.unpaidCapitalPartners.limitedLiable")).toBe(40_000_00);
+    expect(summen.get("bs.eqLiab.liab.shareholders.limitedPartner")).toBe(143_750_00);
+    expect(summen.get("bs.eqLiab.liab.shareholders.unlimitedPartner")).toBe(1_250_00);
+    expect(summen.get("is.netIncome.regular.operatingTC.staff.salaries.salariedPartnersEStG15")).toBe(24_000_00);
+    expect(daten.bvv).toEqual({ eigenkapitalVorjahr: 0, einlagen: 100_000_00, ausschuettungen: 150_000_00 });
+    expect(daten.gesellschafter?.map((g) => [g.rolle, g.anteil, g.konten.map((k) => [k.art, k.einlagen, k.ergebnis, k.entnahmen, k.ende])])).toEqual([
+      [
+        "vollhafter",
+        { zaehler: 0, nenner: 100 },
+        [
+          ["fest", 0, 0, 0, 0],
+          ["variabel", 0, 1_250_00, -1_250_00, 0],
+        ],
+      ],
+      [
+        "teilhafter",
+        { zaehler: 60, nenner: 100 },
+        [
+          ["fest", 60_000_00, 0, 0, 60_000_00],
+          ["variabel", 0, 89_250_00, -89_250_00, 0],
+        ],
+      ],
+      [
+        "teilhafter",
+        { zaehler: 40, nenner: 100 },
+        [
+          ["fest", 40_000_00, 0, 0, 40_000_00],
+          ["variabel", 0, 59_500_00, -59_500_00, 0],
+        ],
+      ],
+    ]);
+    // Folgejahr mit Taxonomie 6.10: Vortrag stimmt, ab jetzt braucht jeder Gesellschafter eine Nummer
+    await jahr.verteilungBuchen(actor, 2027, "2028-02-01");
+    const folge = await ebilanzDaten(2027, company);
+    expect(folge.issues.map((i) => i.text).join()).toContain("Für Kurt Kommanditist fehlt die IdNr.");
+    expect(folge.daten.bvv.eigenkapitalVorjahr).toBe(100_000_00);
+    expect(() => ebilanzPruefen({ year: 2027, ...folge.daten })).not.toThrow();
+  }
+
+  it("die E-Bilanz weist Kapital ohne Gesellschafter und unverteilte Vorjahre zurück", async () => {
+    await kg("SKR03");
+    await buche("2026-01-05", "1200", "0870", 5_000_00);
+    await buche("2026-06-30", "1200", "8400", 1_000_00);
+    const { ebilanzDaten } = await import("../ebilanz.ts");
+    const company = await stammdaten.loadCompany();
+    expect((await ebilanzDaten(2026, company)).issues.map((i) => i.text)).toEqual([
+      "Kapital ohne Gesellschafter (5.000,00\u00a0€). Ordne es unter Gesellschafter › Kapitalkonten zu.",
+    ]);
+    expect((await ebilanzDaten(2027, company)).issues.map((i) => i.text).join()).toContain("Konto 0865");
   });
 
   it("verteilt eine gemeinsame Eröffnung auf die Gesellschafter einer OHG", async () => {

@@ -17,10 +17,13 @@ import {
   type AnlagenspiegelZeile,
   type Cents,
   type Kontenrahmen,
+  type Rechtsform,
 } from "@haben/core";
 import {
   buildEbilanzXml,
+  ebilanzArt,
   EbilanzError,
+  type EbilanzGesellschafter,
   type EbilanzKontensaldo,
   ebilanzKontensalden,
   ebilanzPruefen,
@@ -39,6 +42,7 @@ import { jahresabschluss } from "../jahresabschluss/index.ts";
 import { kapgErklaerungAngaben } from "../koerperschaft/index.ts";
 import { jahreserklaerungAbgabe } from "./abgaben.ts";
 import { abschlussVermerke } from "./abschluss-vermerke.ts";
+import { ebilanzGesellschaft } from "./openbuch/ebilanz-gesellschaft.ts";
 import { ebilanzDavon } from "./restlaufzeiten.ts";
 import { ericKennt, PRODUKT_VERSION, SPERRE, uebermitteln } from "../elster/index.ts";
 import { companyIssuesWithField, loadCompany, wirtschaftsjahrEinstellung, type Company, type CompanyField } from "../stammdaten/index.ts";
@@ -64,7 +68,7 @@ export interface EbilanzHinweis {
 }
 
 export interface EbilanzDaten {
-  rechtsform?: "gmbh" | "ug" | "eg" | "einzelunternehmen" | "ek";
+  rechtsform: Rechtsform;
   einkunftsart?: "gewerbe" | "selbstaendig";
   /** Beginnmonat des Wirtschaftsjahres (#2880) */
   beginnMonat: number;
@@ -76,6 +80,8 @@ export interface EbilanzDaten {
   konten: EbilanzKontensaldo[];
   bvv: { eigenkapitalVorjahr: Cents; ausschuettungen: Cents; einlagen: Cents };
   anlagen: AnlagenspiegelZeile[];
+  /** Nur Personengesellschaften: Gesellschafter mit ihren Kapitalkonten */
+  gesellschafter?: EbilanzGesellschafter[];
 }
 
 const EIGENKAPITAL = "bs.eqLiab.equity.";
@@ -147,7 +153,9 @@ export async function ebilanzDaten(year: number, company: Company): Promise<{ da
   const kontenrahmen = company.kontenrahmen;
   const rows = (await saldenliste(ledgerRange(wirtschaftsjahrEinstellung(company), year), { aufgeloest: true })).filter((r) => r.kontenrahmen === kontenrahmen);
   const einzelunternehmen = isEinzelunternehmen(company.rechtsform);
-  const { zuordnung: roh, fehlend } = ebilanzZuordnung(kontenrahmen, rows, einzelunternehmen);
+  const { gruendung, taxonomie } = await ebilanzRahmen(year, company);
+  const gesellschaft = isPersonengesellschaft(company.rechtsform) ? await ebilanzGesellschaft(year, company, rows, taxonomie) : null;
+  const { zuordnung: roh, fehlend } = gesellschaft ?? ebilanzZuordnung(kontenrahmen, rows, einzelunternehmen);
   const zuordnung = einzelunternehmen ? einzelKapitalZuordnung(kontenrahmen, rows, roh) : roh;
   const konto = (account: string) => `${account}${accountName(kontenrahmen, account) ? ` ${accountName(kontenrahmen, account)}` : ""}`;
   const issues: EbilanzHinweis[] = fehlend.map(({ account }) => ({
@@ -156,13 +164,14 @@ export async function ebilanzDaten(year: number, company: Company): Promise<{ da
       ? `Konto ${konto(account)} ist nicht ausgeglichen; die E-Bilanz braucht eine vollständige Eröffnung.`
       : `Konto ${konto(account)} hat keine Position in der E-Bilanz; umbuchen oder die E-Bilanz von der Steuerberatung senden lassen.`,
   }));
+  issues.push(...(gesellschaft?.issues ?? []));
   const ueberleitungen = nutztHandelsplan(company.rechtsform) ? await iabAnlagenUeberleitungen(year) : [];
   const { anlagen, fehler } = await ebilanzAnlagen(year, company, ueberleitungen);
   if (fehler.length > 0) issues.push({ tone: "fehler", text: afaPlanFehlerText(fehler) });
   const davon = (await ebilanzDavon(year, kontenrahmen)) ?? {};
-  const { gruendung, taxonomie } = await ebilanzRahmen(year, company);
-  const werte = { ...ebilanzWerte(zuordnung, taxonomie, einzelunternehmen), ...davon, ...(einzelunternehmen ? (await einzelBilanzgewinn(year)).fpl : {}) };
-  const bvv = betriebsvermoegen(kontenrahmen, rows, einzelunternehmen);
+  const art = ebilanzArt(company.rechtsform);
+  const werte = { ...ebilanzWerte(zuordnung, taxonomie, art), ...davon, ...(art ? (await einzelBilanzgewinn(year)).fpl : {}) };
+  const bvv = gesellschaft?.bvv ?? betriebsvermoegen(kontenrahmen, rows, einzelunternehmen);
   const aendern = (position: string, betrag: Cents) => {
     if (betrag !== 0) werte[position] = (werte[position] ?? 0) + betrag;
   };
@@ -185,7 +194,7 @@ export async function ebilanzDaten(year: number, company: Company): Promise<{ da
   }
   return {
     daten: {
-      rechtsform: isPersonengesellschaft(company.rechtsform) ? undefined : company.rechtsform,
+      rechtsform: company.rechtsform,
       einkunftsart: company.einkunftsart ?? undefined,
       beginnMonat: company.wirtschaftsjahrBeginn,
       gruendung,
@@ -194,6 +203,7 @@ export async function ebilanzDaten(year: number, company: Company): Promise<{ da
       konten: ebilanzKontensalden(zuordnung, (account) => accountName(kontenrahmen, account), taxonomie),
       bvv,
       anlagen,
+      ...(gesellschaft ? { gesellschafter: gesellschaft.gesellschafter } : {}),
     },
     issues,
     iabStand: JSON.stringify(
@@ -298,14 +308,14 @@ async function ebilanzIssues(year: number, today: string, company: Company, rahm
   ];
   if (base.some((i) => i.tone === "fehler")) return base;
   const { daten, issues } = await ebilanzDaten(year, company);
-  if (issues.length > 0) return [...base, ...issues];
+  if (issues.some((i) => i.tone === "fehler")) return [...base, ...issues];
   try {
     ebilanzPruefen({ year, ...daten });
   } catch (error) {
     if (!(error instanceof EbilanzError)) throw error;
     return [...base, { tone: "fehler", text: error.message }];
   }
-  return base;
+  return [...base, ...issues];
 }
 
 export interface EbilanzSubmitOptions {
@@ -326,7 +336,7 @@ export function submitEbilanz(actor: string, year: number, client: ElsterClient,
     pin: options.pin,
     vorbereiten: async ({ test, herstellerId }) => {
       const company = await loadCompany();
-      if (gewinnermittlungImJahr(company, year) !== "bilanz") throw new EbilanzSubmitError("Eine E-Bilanz übermittelt Haben nur für GmbH und UG.");
+      if (gewinnermittlungImJahr(company, year) !== "bilanz") throw new EbilanzSubmitError(`Für ${year} gilt die EÜR, eine E-Bilanz gibt es nur mit Bilanz.`);
       const blocking = (await ebilanzIssues(year, options.today, company)).filter((i) => i.tone === "fehler");
       if (blocking.length > 0) throw new EbilanzSubmitError(blocking.map((i) => i.text).join(" "));
       const { daten, iabStand } = await ebilanzDaten(year, company);
