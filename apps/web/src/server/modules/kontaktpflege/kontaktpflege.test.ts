@@ -97,6 +97,40 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag (Postgres)", () => {
     expect((await verlauf({ gruppe: "mails" })).eintraege.map((e) => e.detail)).toEqual(["an erika@example.org · Ihr Angebot"]);
   });
 
+  it("zeigt zu jeder E-Mail die gespeicherten Dateien, auch zu Auftragsbestätigung und Entwurf, und mehrere Mahnungen als eine", async () => {
+    const q = await angebot(m, kunde);
+    const mail = async (kind: string, bezug: { quote?: string; contact?: string; entwurf?: string }, messageId: string, dateien: [string, string][]) => {
+      const [{ id }] = (await sql`insert into mail_log (kind, recipient, subject, ok, quote_id, contact_id, message_id, attachments)
+        values (${kind}, 'erika@example.org', ${kind}, true, ${bezug.quote ?? null}, ${bezug.contact ?? null}, ${messageId}, ${dateien.map(([name]) => name)}) returning id`) as unknown as [
+        { id: string },
+      ];
+      await sql`insert into openbuch_mail_contents (id, body_sha256, draft_id) values (${id}, ${"a".repeat(64)}, ${bezug.entwurf ?? null})`;
+      for (const [i, [name, herkunft]] of dateien.entries())
+        await sql`insert into openbuch_mail_content_files (mail_id, position, filename, mime_type, sha256, size, herkunft)
+          values (${id}, ${i + 1}, ${name}, 'application/pdf', ${"b".repeat(64)}, 10, ${herkunft})`;
+      return id;
+    };
+    const id = await mail("angebot", { quote: q.id }, "<1@x>", [
+      ["Angebot.pdf", "beleg"],
+      ["Vertrag.pdf", "unterlage"],
+    ]);
+    await mail("entwurf", { entwurf: q.id }, "<2@x>", [["Entwurf.pdf", "beleg"]]);
+    for (const nummer of ["M1", "M2"]) await mail("mahnung", { contact: kunde }, "<3@x>", [[`${nummer}.pdf`, "beleg"]]);
+
+    const { eintraege, anzahl } = await verlauf({ gruppe: "mails" });
+    expect(anzahl).toMatchObject({ mails: 3 });
+    expect(new Set(eintraege.map((e) => e.titel))).toEqual(new Set(["2 Mahnungen in einer E-Mail", "Entwurf per E-Mail", "Angebot per E-Mail"]));
+    expect(eintraege.find((e) => e.titel === "Entwurf per E-Mail")).toMatchObject({ pfad: `/angebote/${q.id}`, dateien: [{ name: "Entwurf.pdf" }] });
+    expect(eintraege.find((e) => e.id === id)!.dateien).toEqual([
+      { name: "Angebot.pdf", pfad: `/api/gesendet/${id}/1` },
+      { name: "Vertrag.pdf", pfad: `/api/gesendet/${id}/2` },
+    ]);
+    // Ohne das Recht an Kontakten bleibt der Name der Unterlage verborgen
+    const verkauf = betrachter({ id: OLE, role: "inhaber", konto: "mitarbeiter", rechte: { verkauf: "lesen" } });
+    const ohne = await p.ladeVerlauf(verkauf, kunde, { ...ALLES, gruppe: "mails" }, today());
+    expect(ohne.eintraege.find((e) => e.id === id)!.dateien[1]).toEqual({ name: "Unterlage am Kontakt", pfad: null });
+  });
+
   it("blättert lückenlos und ohne Doppelte", async () => {
     await sql`insert into contact_notes (contact_id, text, created_by, created_at)
       select ${kunde}, 'Notiz ' || n, ${LENA}, now() - (n / 3) * interval '1 day' from generate_series(1, 47) n`;

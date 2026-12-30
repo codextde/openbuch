@@ -56,6 +56,9 @@ export const FILE_REFERENCES: readonly FileReference[] = [
   { table: "openbuch_beleg_dateien", column: "sha256", nameColumn: "filename", label: "Weitere Datei eines Belegs" },
   { table: "openbuch_beleg_seiten", column: "quelle_sha256", nameColumn: "quelle_filename", label: "Original eines bearbeiteten Belegs" },
   { table: "openbuch_buchung_dateien", column: "sha256", nameColumn: "filename", label: "Datei einer Buchung von Hand" },
+  { table: "openbuch_mail_files", column: "sha256", nameColumn: "filename", label: "Datei für den Versand" },
+  { table: "openbuch_mail_contents", column: "body_sha256", nameColumn: "id", label: "Text einer gesendeten E-Mail" },
+  { table: "openbuch_mail_content_files", column: "sha256", nameColumn: "filename", label: "Anhang einer gesendeten E-Mail" },
   // Erzeugte Dokumente (#2835); ohne eigenen Dateinamen steht die Nummer oder das Datum im Befund
   { table: "invoices", column: "pdf_sha256", nameColumn: "number", label: "PDF einer Rechnung", inlineColumn: "pdf" },
   { table: "quotes", column: "pdf_sha256", nameColumn: "number", label: "PDF eines Angebots", inlineColumn: "pdf" },

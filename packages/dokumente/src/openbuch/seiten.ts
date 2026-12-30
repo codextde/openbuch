@@ -1,4 +1,4 @@
-import { degrees, PDFDocument } from "pdf-lib";
+import { degrees, PDFDocument, PDFName } from "pdf-lib";
 
 /* Aus Seiten mehrerer PDFs und Bilder ein PDF zusammenstellen. Fremde Dateien liest pdf-lib nur im eigenen Prozess der App. */
 
@@ -63,4 +63,22 @@ export async function seitenZusammenstellen(quellen: readonly Seitenquelle[], se
     ziel.addPage(seite);
   }
   return ziel.save();
+}
+
+/** Das PDF eines Belegs unverändert, dahinter alle Seiten der Dateien in ihrer Reihenfolge; ein Bild bekommt eine Seite */
+export async function dateienAnhaengen(haupt: Uint8Array, quellen: readonly Seitenquelle[]): Promise<Uint8Array> {
+  const ziel = await pdfLaden(haupt);
+  for (const quelle of quellen) {
+    if (quelle.art !== "pdf") {
+      await bildSeite(ziel, quelle);
+      continue;
+    }
+    const pdf = await pdfLaden(quelle.bytes);
+    for (const seite of await ziel.copyPages(pdf, pdf.getPageIndices())) {
+      // Die Auszeichnung der Seite verweist auf den Strukturbaum ihres eigenen Dokuments
+      seite.node.delete(PDFName.of("StructParents"));
+      ziel.addPage(seite);
+    }
+  }
+  return ziel.save({ addDefaultPage: false });
 }

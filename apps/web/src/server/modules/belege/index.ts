@@ -156,6 +156,7 @@ export {
   type VorlageAusBeleg,
 } from "./vorlage-aus-beleg.ts";
 export { type VorlageAusUmsatz, vorlageAusUmsatz } from "./vorlage-aus-umsatz.ts";
+export { nameZumVergleich, sichtbar as ohneUnsichtbaresSql } from "./vergleichswerte.ts";
 export { RECHNUNGSREFERENZ_LAENGE, RECHNUNGSREFERENZ_ZEICHEN, rechnungsReferenzen, type RechnungsReferenzen } from "./e-rechnung-referenzen.ts";
 export { belegMitUmsatzSchema, bookDocumentWithTransaction } from "./beleg-zuordnen.ts";
 export {
@@ -213,3 +214,4 @@ export { abbuchungenZumFremdbeleg, bucheFremdbelegMitUmsatz, fremdbelegBuchenSch
 export { belegText } from "./beleg-text.ts";
 export { merkeUmsatz, umsatzZurReferenz } from "./umsatz-referenz.ts";
 export { bucheKassenausgabe, kassenausgabeSchema } from "./kassenausgabe.ts";
+export { qontoAbrufen, qontoAnsicht, runDueQonto } from "./openbuch/qonto-belege.ts";

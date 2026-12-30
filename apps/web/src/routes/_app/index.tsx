@@ -41,6 +41,7 @@ import { getZahlungshinweise } from "../../server/functions/beleg-zahlung.ts";
 import { getExpiringQuotes } from "../../server/functions/quotes.ts";
 import { getSicherheitsmeldungen } from "../../server/functions/sicherheitsmeldungen.ts";
 import { getLaufendeVoranmeldung, getOverviewCards } from "../../server/functions/uebersicht.ts";
+import { getFreiesGeld } from "../../server/functions/toepfe.ts";
 import { getOverview } from "../../server/functions/vat.ts";
 import { getErinnerungenAnzahl } from "../../server/functions/zahlungserinnerung.ts";
 import { Zahlungshinweise } from "../../components/Zahlungshinweise.tsx";
@@ -70,6 +71,7 @@ export const Route = createFileRoute("/_app/")({
       zahlungshinweise,
       aufgaben,
       sicherheit,
+      frei,
     ] = await Promise.all([
       getOverview(),
       getInvoiceSummary(),
@@ -84,6 +86,7 @@ export const Route = createFileRoute("/_app/")({
       getZahlungshinweise(),
       holeAufgabenKarte({ data: { stand: "offen" } }),
       getSicherheitsmeldungen(),
+      getFreiesGeld(),
     ]);
     return {
       ...vat,
@@ -99,6 +102,7 @@ export const Route = createFileRoute("/_app/")({
       zahlungshinweise,
       aufgaben,
       sicherheit,
+      frei,
     };
   },
   head: () => ({ meta: [{ title: tabTitel("Übersicht") }], links: [diagramm, styles].map((href) => ({ rel: "stylesheet", href })) }),
@@ -317,7 +321,9 @@ function OverviewPage() {
     geschaeftsentwicklung: leer ? null : <Geschaeftsentwicklung gespeichert={data.karten.find(({ id }) => id === "geschaeftsentwicklung")?.ansicht ?? "bwa"} />,
     kennzahlen: leer ? null : <UebersichtKennzahlen data={data} stand={stand} mitKonto={!kontenSichtbar} />,
     aufgaben: <AufgabenKarte stand={data.aufgaben} />,
-    konten: ohneKonten(data.invoices) ? null : <KontenKarte bank={data.invoices.bank} kasse={data.invoices.kasse} abrufbar={data.invoices.abrufbar} />,
+    konten: ohneKonten(data.invoices) ? null : (
+      <KontenKarte bank={data.invoices.bank} kasse={data.invoices.kasse} abrufbar={data.invoices.abrufbar} frei={data.frei} />
+    ),
     arbeit: nichtsOffen(data.invoices.arbeit, angebote) ? null : <OffeneArbeitKarte arbeit={data.invoices.arbeit} angebote={angebote} mahnwesen={mahnwesen} />,
     voranmeldungen: vatRequired || data.recent.length > 0 ? <LetzteVoranmeldungen data={data} elsterHinweise={elsterHinweise} laufend={data.laufend} /> : null,
     rechnungen: <LetzteRechnungen recent={data.invoices.recent} schreiben={schreiben} />,
@@ -358,7 +364,7 @@ function OverviewPage() {
 
       <BelegUploadErgebnis />
 
-      <Sicherheitsmeldungen meldungen={data.sicherheit} />
+      <Sicherheitsmeldungen {...data.sicherheit} />
 
       {data.mode === "simuliert" && (vatRequired || (data.kleinunternehmer && sendetVoranmeldung(data))) && elsterHinweise && <EricHinweis />}
 

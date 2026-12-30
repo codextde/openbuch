@@ -26,6 +26,19 @@ Die Buchungen sind wie alle anderen sofort festgeschrieben. Danach ist die Anlag
 - Bezeichnung und Notiz,
 - für noch nicht gebuchte Jahre die Sonder-AfA, ein Abgang und bei degressiver AfA der Wechsel zur linearen.
 
+Fehler berichtigst du mit einer Rücknahme oder einem Storno ([Anlage berichtigen](anlagen-berichtigen.md)).
+
+## Monatlich buchen
+
+Mit **⋯ › AfA monatlich buchen** auf der Seite **Anlagen** bucht OpenBuch die AfA an jedem Monatsletzten von selbst. Saldenliste, Journal und DATEV-Export zeigen sie dann schon unter dem Jahr; EÜR und BWA rechnen sie ohnehin ein.
+
+- Die erste Buchung kommt am Ende des laufenden Monats und holt nach, was seit Jahresbeginn aufgelaufen ist.
+- Gebucht wird derselbe Anteil, den die BWA zeigt: lineare und degressive AfA in Zwölfteln, GWG und Computer ganz im Monat der Anschaffung.
+- Änderst du eine Anlage im Lauf des Jahres, gleicht der nächste Monat das aus.
+- **AfA … buchen** bleibt zum Jahresende. Es bucht den Rest, Sonder-AfA, Abgänge und Privatnutzung und schreibt die Anlage fest.
+
+Ausschalten geht jederzeit; gebuchte Monate bleiben stehen.
+
 ## Wenn etwas nicht geht
 
 ### Plan nicht berechenbar

@@ -4,6 +4,7 @@ import { useVorschauFenster, VorschauKnopf } from "../../../components/DokumentV
 import { Icon, IconVorrat } from "../../../components/Icon.tsx";
 import { InvoiceStatus } from "../../../components/InvoiceStatus.tsx";
 import type { ActionMenuItem } from "../../../components/MoreActionsMenu.tsx";
+import { alsSerie } from "../../../openbuch/serien/menuepunkt.ts";
 import { entwurfLoeschenPunkt, ZeilenAktionen } from "../../../components/ZeilenAktionen.tsx";
 import { rechnungBild } from "../../../lib/dokument-vorschau.ts";
 import { formatDate } from "../../../lib/format.ts";
@@ -36,6 +37,7 @@ function rechnungMenue(
     ...(duplizieren && invoice.kind === "rechnung"
       ? [{ key: "duplicate", label: "Kopieren", icon: "plus" as const, onSelect: () => duplizieren(invoice.id) }]
       : []),
+    ...(duplizieren ? alsSerie(invoice) : []),
     ...archivPunkt({ ...invoice, nummer: invoice.number }),
     ...(loeschen && !invoice.number ? [entwurfLoeschenPunkt(() => loeschen(invoice))] : []),
   ];

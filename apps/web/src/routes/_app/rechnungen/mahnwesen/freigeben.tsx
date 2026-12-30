@@ -10,7 +10,7 @@ import styles from "../../../../styles/freigabe.css?url";
 
 export const Route = createFileRoute("/_app/rechnungen/mahnwesen/freigeben")({
   loader: () => getErinnerungen(),
-  head: () => ({ meta: [{ title: tabTitel("Zahlungserinnerungen freigeben") }], links: [{ rel: "stylesheet", href: styles }] }),
+  head: () => ({ meta: [{ title: tabTitel("Mahnlauf") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: ErinnerungenPage,
 });
 
@@ -19,7 +19,7 @@ const mitGrund = (e: ErinnerungsDaten["angehalten"][number]) => ({ id: e.id, kun
 
 function ErinnerungenPage() {
   const daten = Route.useLoaderData();
-  const { bereit, angehalten, nichtGesendet, mailBereit, frist, tage } = daten;
+  const { bereit, angehalten, nichtGesendet, mailBereit } = daten;
   const f = useErinnerungen(daten);
   const busy = f.fortschritt !== null;
   return (
@@ -29,7 +29,7 @@ function ErinnerungenPage() {
           <div className="eyebrow">
             <Link to="/rechnungen">Rechnungen</Link> › <Link to="/rechnungen/mahnwesen">Mahnwesen</Link>
           </div>
-          <h1>Zahlungserinnerungen freigeben</h1>
+          <h1>Mahnlauf</h1>
         </div>
       </div>
       <NoticeBanner notice={f.notice} />
@@ -55,11 +55,11 @@ function ErinnerungenPage() {
           <h2 id="erinnerungen-bereit">Vorbereitet ({bereit.length})</h2>
           {bereit.length === 0 ? (
             <p className="muted" style={{ margin: 0 }}>
-              Zurzeit wartet keine Zahlungserinnerung auf deine Freigabe.
+              Zurzeit wartet keine Mahnung auf deine Freigabe.
             </p>
           ) : (
             <>
-              <ErinnerungenSenden erinnerungen={f.vorbereitet.auswahl} frist={frist} gesperrt={!mailBereit} primaer onSenden={(e) => void f.onSenden(e)} />
+              <ErinnerungenSenden erinnerungen={f.vorbereitet.auswahl} gesperrt={!mailBereit} primaer onSenden={(e) => void f.onSenden(e)} />
               <ErinnerungenTabelle auswahl={f.vorbereitet} />
             </>
           )}
@@ -68,8 +68,8 @@ function ErinnerungenPage() {
       {!busy && nichtGesendet.length > 0 && (
         <section className="card" aria-labelledby="erinnerungen-gescheitert">
           <h2 id="erinnerungen-gescheitert">Nicht gesendet ({nichtGesendet.length})</h2>
-          <ErinnerungenSenden erinnerungen={f.gescheitert.auswahl} gesperrt={!mailBereit} onSenden={(e) => void f.onSenden(e)}>
-            <p>Der letzte Versuch ist gescheitert. Es geht dieselbe Erinnerung mit ihrer ursprünglichen Frist hinaus, keine zweite.</p>
+          <ErinnerungenSenden erinnerungen={f.gescheitert.auswahl} erneut gesperrt={!mailBereit} onSenden={(e) => void f.onSenden(e)}>
+            <p>Der letzte Versuch ist gescheitert. Stimmen Betrag und Frist noch, geht dasselbe Schreiben hinaus, sonst ein neues mit neuer Frist.</p>
           </ErinnerungenSenden>
           <ErinnerungenTabelle auswahl={f.gescheitert} />
         </section>
@@ -81,12 +81,12 @@ function ErinnerungenPage() {
         </section>
       )}
       <p className="small muted">
-        Haben bereitet eine Zahlungserinnerung vor, wenn eine Rechnung {tage} {tage === 1 ? "Tag" : "Tage"} überfällig ist und am Kunden unter „Weitere Angaben“{" "}
-        <strong>Zahlungserinnerungen vorbereiten</strong> eingeschaltet ist. Die Zahl der Tage stellst du in den{" "}
-        <Link to="/einstellungen" search={{ bereich: "firma" }} hash="company-dunning">
-          Einstellungen
+        Hier steht, was nach dem{" "}
+        <Link to="/einstellungen" search={{ bereich: "rechnungen" }} hash="mahnlauf">
+          Mahnplan
         </Link>{" "}
-        ein. Weitere Mahnstufen bleiben im <Link to="/rechnungen/mahnwesen">Mahnwesen</Link>.
+        ansteht. Der Plan gilt für alle Kunden, am Kunden kannst du unter „Weitere Angaben“ einen eigenen festlegen. Von Hand mahnst du im{" "}
+        <Link to="/rechnungen/mahnwesen">Mahnwesen</Link>.
       </p>
     </>
   );

@@ -1,4 +1,5 @@
 export * from "./types.ts";
+export { type AnlagenEtikett, buildAnlagenEtikettenPdf } from "./anlagen-etiketten.ts";
 export {
   COUNTRY_CODES as LAENDERCODES,
   OBJECT_SCHEME_CODES as ABRECHNUNGSOBJEKT_SCHEMATA,
@@ -142,4 +143,4 @@ export { buildGesellschafterbeschlussPdf, gesellschafterbeschlussPdfData } from 
 export { angebotMitAnnahme, type Annahme, annahmePdfData, buildAnnahmePdf, buildRechtstextPdf, type Rechtstext, type Unterschrift } from "./annahme.ts";
 export { type Befund, type ERechnungGelesen, eRechnungLesen, PRUEFUNG_FASSUNG, pruefeERechnung } from "./openbuch/e-rechnung-pruefung.ts";
 export { type Blatt, blattPdf } from "./openbuch/blatt.ts";
-export { SeitenFehler, type SeiteAusQuelle, type Seitenquelle, seitenZusammenstellen } from "./openbuch/seiten.ts";
+export { dateienAnhaengen, SeitenFehler, type SeiteAusQuelle, type Seitenquelle, seitenZusammenstellen } from "./openbuch/seiten.ts";

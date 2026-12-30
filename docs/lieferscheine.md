@@ -84,6 +84,8 @@ Das PDF zeigt Positionen mit Menge und Text, ohne Preise, und ein Feld für die 
 
 Lieferscheine buchen nichts.
 
+[Per E-Mail](versand-dateien.md#auftragsbestätigung-und-lieferschein) sendest du einen festgeschriebenen Lieferschein auf seiner Seite.
+
 An eine Rechnung an denselben Kunden hängst du sein PDF im Entwurf mit [Lieferschein anhängen](rechnungen-versenden.md#zusätzliche-anhänge).
 
 ## Rechnung aus Lieferscheinen

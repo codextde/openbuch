@@ -136,6 +136,7 @@ export const getInvoiceSummary = createServerFn({ method: "GET" })
         name: a.name,
         purpose: a.purpose,
         openCount: a.openCount,
+        inSumme: a.inSumme,
         staleOpenCount: a.staleOpenCount,
         // Ein Zahlungsdienstleister steht hier weiter ohne Stand; ein Bankkonto wie auf seiner Karte (#2735)
         balance: a.purpose === "zahlungsdienstleister" ? (a.lastImport?.closingBalance ?? null) : bankkontoStand(a),
@@ -236,7 +237,7 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
         context.user.role === "inhaber" && result.invoice.status === "final" && result.invoice.kind === "rechnung"
           ? await listDeliveryNotes({ invoiceId: data })
           : [],
-      mails: result.invoice.status === "final" ? await mailsForInvoice(data) : [],
+      mails: await mailsForInvoice(data, { ansehen: context.user.role !== "steuerberatung" }),
       scheduledMail: result.invoice.status === "final" ? await scheduledMailOf({ kind: "rechnung", id: data }) : null,
       undelivered: result.invoice.status === "final" ? await undeliveredMailsOf({ kind: "rechnung", id: data }) : [],
       /** Weitergabe an das Dokumentenarchiv (Einstellungen › Export) */

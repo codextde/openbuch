@@ -7,6 +7,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { PlanTemplatesCard } from "../../components/PlanTemplatesCard.tsx";
 import { Trait } from "../../components/Status.tsx";
 import { useAction } from "../../lib/use-action.ts";
+import { useBereichAktiv } from "../../lib/use-bereich.ts";
 import {
   archiveZahlungsbedingung,
   getZahlungsbedingungen,
@@ -14,20 +15,25 @@ import {
   setStandardbedingung,
 } from "../../server/functions/openbuch-zahlungsbedingungen.ts";
 import { FreistellungCard } from "./FreistellungCard.tsx";
+import { MahnlaufCard } from "../mahnen/MahnlaufCard.tsx";
 import { zielKurz } from "./kurz.ts";
 import { ZahlungsbedingungDialog } from "./ZahlungsbedingungDialog.tsx";
 
 type Stand = Awaited<ReturnType<typeof getZahlungsbedingungen>>;
 type Eintrag = Stand["bedingungen"][number];
 
-/** Was unter Einstellungen › Rechnungen die Zahlung regelt: Zahlungsbedingungen, Preisart und Vorlagen für den Zahlungsplan */
-export const RechnungsvorgabenKarten = ({ zahlungsplaene }: { zahlungsplaene: PlanTemplate[] }) => (
-  <>
-    <BedingungenUndPreisart />
-    <PlanTemplatesCard templates={zahlungsplaene} />
-    <FreistellungCard />
-  </>
-);
+/** Was unter Einstellungen › Rechnungen die Zahlung regelt: Zahlungsbedingungen, Preisart, Vorlagen für den Zahlungsplan, Freistellungsbescheinigung und Mahnlauf */
+export function RechnungsvorgabenKarten({ zahlungsplaene }: { zahlungsplaene: PlanTemplate[] }) {
+  const mahnwesen = useBereichAktiv("mahnwesen");
+  return (
+    <>
+      <BedingungenUndPreisart />
+      <PlanTemplatesCard templates={zahlungsplaene} />
+      <FreistellungCard />
+      {mahnwesen && <MahnlaufCard />}
+    </>
+  );
+}
 
 /** Die Karten laden ihren Stand selbst: So lädt ihn nicht jeder andere Bereich der Einstellungen mit. */
 function BedingungenUndPreisart() {

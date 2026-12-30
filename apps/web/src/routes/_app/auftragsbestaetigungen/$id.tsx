@@ -12,6 +12,7 @@ import { formatDate } from "../../../lib/format.ts";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
 import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { ArchivAngabe } from "../../../openbuch/belegarchiv/Archivieren.tsx";
+import { BelegMailCard } from "../../../openbuch/mail/BelegMailCard.tsx";
 import { getOrderConfirmationDetail } from "../../../server/functions/order-confirmations.ts";
 import auswertungenStyles from "../../../styles/auswertungen.css?url";
 import { Belegpflege } from "../../../openbuch/verlauf/Belegpflege.tsx";
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/_app/auftragsbestaetigungen/$id")({
 });
 
 function OrderConfirmationPage() {
-  const { confirmation, deliveryNotes, lines, invoices, abrechnung, blocked, archiv } = Route.useLoaderData();
+  const { confirmation, deliveryNotes, lines, invoices, abrechnung, blocked, archiv, mails } = Route.useLoaderData();
   const schreiben = useBereichAktiv("rechnungserstellung");
   // Ausgeblendete Lieferscheine (Einstellungen › Bereiche) nehmen den Knopf mit; vorhandene bleiben sichtbar
   const lieferscheine = useBereichAktiv("/lieferscheine");
@@ -93,6 +94,7 @@ function OrderConfirmationPage() {
             <DeliveryStateCard lines={lines} />
           </>
         )}
+        <BelegMailCard art="bestaetigung" id={confirmation.id} mails={mails} />
         <KundenlinkCard kind="auftragsbestaetigung" id={confirmation.id} />
         <Belegpflege bezug={{ art: "auftragsbestaetigung", id: confirmation.id }} titel={`Auftragsbestätigung ${confirmation.number}`} />
         <ConfirmationInvoicesCard

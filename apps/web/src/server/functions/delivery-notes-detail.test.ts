@@ -14,6 +14,7 @@ vi.mock("../modules/rechnungen/index.ts", () => ({
   getDeliveryNote: vi.fn(),
   getOrderConfirmation: vi.fn(),
   invoicesOfNotes: vi.fn(async () => new Map()),
+  mailsForBeleg: async () => [],
   billingState: vi.fn(async () => null),
   archivangabe: vi.fn(async () => null),
   deliveryNoteNumberNeedsCustomer: vi.fn(async () => false),

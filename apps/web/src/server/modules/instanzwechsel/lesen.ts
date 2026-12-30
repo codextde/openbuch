@@ -61,6 +61,8 @@ const aufbauSchema = z.object({
   preisart: z.unknown().optional(),
   zahlungsbedingungen: zeilen.default([]),
   kontaktvorgaben: zeilen.default([]),
+  mahnplan: z.unknown().optional(),
+  kundenmahnplaene: zeilen.default([]),
   textBlocks: zeilen,
   ownAccounts: zeilen,
   mail: objekt.nullable(),

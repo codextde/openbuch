@@ -60,6 +60,28 @@ const ohneKundenlink = (body: string) =>
         .replaceAll(MUSTER, "")
     : body;
 
+/**
+ * Mit „Link in jede E-Mail“ ein Link je Beleg für eine E-Mail zu mehreren, je Kennung; sonst keiner. Geht sie nicht hinaus, sind alle
+ * zurückgezogen.
+ */
+export async function mitKundenlinks<R extends { ok: boolean; unresolved?: true }>(
+  actor: string,
+  belege: readonly LinkBeleg[],
+  to: string,
+  senden: (urls: ReadonlyMap<string, string>) => Promise<R>,
+): Promise<R> {
+  const { active, linkInMails } = await loadPortalSettings();
+  if (!active || !linkInMails) return senden(new Map());
+  const links = await withActor(actor, async (tx) => {
+    const neu: { beleg: string; id: string; url: string }[] = [];
+    for (const beleg of belege) neu.push({ beleg: beleg.id, ...(await insertLink(tx, actor, beleg, { origin: "mail", recipient: to })) });
+    return neu;
+  });
+  const result = await senden(new Map(links.map((l) => [l.beleg, l.url])));
+  if (!result.ok && !result.unresolved) for (const { id } of links) await withdrawLink(actor, id);
+  return result;
+}
+
 /** Sendet mit eingesetztem Link; geht die E-Mail nicht hinaus, ist auch der Link zurückgezogen */
 export async function mitKundenlink<T extends MitText, R extends { ok: boolean; unresolved?: true }>(
   actor: string,

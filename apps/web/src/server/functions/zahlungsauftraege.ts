@@ -1,7 +1,7 @@
 import type { FintsAuftragsart } from "@haben/import";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireFreshLogin, SENDEN_MINUTEN } from "../frische-anmeldung.ts";
+import { freshLogin, requireFreshLogin, SENDEN_MINUTEN } from "../frische-anmeldung.ts";
 import { authMiddleware } from "../middleware.ts";
 import { auftragsartenJeKonto, fintsFortsetzen } from "../modules/bank/index.ts";
 import {
@@ -19,6 +19,7 @@ import {
   dauerauftragLoeschenSchema,
   dauerauftragSchema,
   grenzeEntscheiden,
+  grenzeSchema,
   liegengebliebeneAuftraege,
   offeneAuftraege,
   sendeneinstellung,
@@ -29,6 +30,8 @@ import {
   zahlungskontenListe,
   type Zahlungsschritt,
 } from "../modules/zahlungen/index.ts";
+import { oidcPublicConfig } from "../oidc.ts";
+import { ssoOnly } from "../sso-policy.ts";
 import { today } from "../today.ts";
 
 /** Aufträge über FinTS an die Bank senden: Schalter, Aufträge, Schritte mit der Bank, Daueraufträge */
@@ -65,12 +68,26 @@ export const speichereSendeneinstellungFn = createServerFn({ method: "POST" })
 /** Der zweite Inhaber zur beantragten Grenze: zustimmen oder ablehnen; wer sie beantragt hat, zieht sie zurück */
 export const entscheideGrenzeFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ zustimmen: z.boolean() }))
+  .validator(grenzeSchema)
   .handler(async ({ data, context }) => {
     if (data.zustimmen) requireFreshLogin(context.user.signedInAt, "Einer neuen Grenze stimmst du");
     await grenzeEntscheiden(context.user.id, data);
     return { ok: true };
   });
+
+/** So viel Zeit bleibt für PIN und TAN mindestens, bevor die Anmeldung zu alt wird */
+const RESERVE_MINUTEN = 3;
+
+/** Ob die Person jetzt senden darf oder sich vorher noch einmal anmeldet, und womit; so fragt der Dialog, bevor ein Auftrag entsteht */
+export const getSendeanmeldung = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(({ context: { user } }) => ({
+    frisch: freshLogin(user.signedInAt, undefined, SENDEN_MINUTEN - RESERVE_MINUTEN),
+    ich: user.id,
+    email: user.email,
+    nurPasskey: user.nurPasskey,
+    sso: ssoOnly() ? oidcPublicConfig().name : null,
+  }));
 
 /** Die angelegten Aufträge in der Reihenfolge ihrer Termine, wie sie nacheinander hinausgehen */
 const angelegt = async (ids: string[]) => (await auftragszeilen({ ids })).sort((a, b) => a.ausfuehrung.localeCompare(b.ausfuehrung));
@@ -78,7 +95,10 @@ const angelegt = async (ids: string[]) => (await auftragszeilen({ ids })).sort((
 export const legeAuftraegeAnFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(auftragSchema)
-  .handler(async ({ data, context }) => angelegt(await auftraegeAnlegen(context.user.id, data)));
+  .handler(async ({ data, context }) => {
+    requireFreshLogin(context.user.signedInAt, "An die Bank sendest du", SENDEN_MINUTEN);
+    return angelegt(await auftraegeAnlegen(context.user.id, data));
+  });
 
 export const sendeAuftragFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

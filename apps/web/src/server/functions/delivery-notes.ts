@@ -27,6 +27,7 @@ import {
   getOrderConfirmation,
   invoicesOfNotes,
   listAllDeliveryNotes,
+  mailsForBeleg,
   updateDeliveryNoteDraft,
   updateFreeDeliveryNoteDraft,
   withDraftVersion,
@@ -89,6 +90,7 @@ export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
       assistant: note.status === "draft" && note.externalSource ? await (await import("../modules/mcp/index.ts")).assistantName(note) : null,
       billing: note.status === "final" ? await billingState(data) : null,
       archiv: note.status === "final" ? await archivangabe("lieferschein", data) : null,
+      mails: await mailsForBeleg("lieferschein", data),
       // Auch für einen archivierten Kunden des freien Entwurfs, der in der Auswahl fehlt
       customerLand: contact?.contact.land ?? land.inland,
       // Kunde des Entwurfs, auch zur Auftragsbestätigung: Seine Textbausteine stehen im Fußtext zuerst

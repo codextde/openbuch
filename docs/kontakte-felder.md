@@ -206,7 +206,7 @@ Das Seltene steht im Formular eingeklappt unter **Weitere Angaben**; die Übersc
 
 - immer: DATEV-Debitor und -Kreditor, Stundensatz, Leitweg-ID, Bestell- und Vertragsnummer, Unsere Lieferantennummer bei diesem Kunden, Umsatzsteuer, Standardformat, Zahlungsziel, Skonto,
 - mit weiteren Zahlungskonten das bevorzugte Zahlungskonto, mit mehreren Markenprofilen das Markenprofil,
-- bei Kunden der Schalter [Zahlungserinnerungen vorbereiten](rechnungen-mahnen.md#zahlungserinnerungen-vorbereiten-lassen), bei Lieferanten der [Vermerk zur E-Rechnung](belege-e-rechnung.md#rechnungen-ohne-e-rechnung-ab-2027).
+- bei Kunden der Schalter [Zahlungserinnerungen vorbereiten](rechnungen-mahnen.md#zahlungserinnerungen-vorbereiten-lassen) und der [eigene Mahnplan](rechnungen-mahnen.md#eigener-plan-für-einen-kunden), bei Lieferanten der [Vermerk zur E-Rechnung](belege-e-rechnung.md#rechnungen-ohne-e-rechnung-ab-2027).
 
 Die Umsatzsteuer steht nur auf der Seite des Kontakts, nicht in den Dialogen „Neuen Kunden anlegen“ und „Kontakt bearbeiten“ eines Belegs; dort bleibt sie, wie sie ist. Verlässt du das Formular mit ungespeicherten Änderungen, [fragt Haben nach](rechnungen-entwurf.md#ungespeicherte-änderungen).
 

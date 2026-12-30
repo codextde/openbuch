@@ -45,6 +45,7 @@ const dunningShape = {
   total: inCents(z.number().int()).describe("Gesamtbetrag der Mahnung in Cent"),
   pdfUrl: z.url().describe("PDF der Mahnung, mit dem Recht rechnungen:lesen"),
   createdAt: timestamp,
+  withdrawnAt: timestamp.nullable().describe("In Haben zurückgenommen; zählt seitdem für keine Stufe mehr und geht nicht mehr hinaus; null = gilt"),
 };
 
 const dunningSchema = z.object(dunningShape).register(responseSchemas, { id: "Dunning" });
@@ -90,6 +91,7 @@ function dunningOut(dunning: Dunning, baseUrl: string): z.output<typeof dunningS
     total: dunning.total,
     pdfUrl: `${baseUrl}/api/v1/rechnungen/${dunning.invoiceId}/mahnungen/${dunning.id}/pdf`,
     createdAt: dunning.createdAt.toISOString(),
+    withdrawnAt: dunning.withdrawnAt?.toISOString() ?? null,
   };
 }
 

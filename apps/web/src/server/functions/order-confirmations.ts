@@ -19,6 +19,7 @@ import {
   deliveryStatusByConfirmation,
   getOrderConfirmation,
   listDeliveryNotes,
+  mailsForBeleg,
   listOrderConfirmations,
   orderConfirmationCount,
   orderConfirmationInputSchema,
@@ -109,7 +110,8 @@ export const getOrderConfirmationDetail = createServerFn({ method: "GET" })
     if (!confirmation || !state || !abrechnung) throw notFound();
     // Wird das Angebot schon am Angebot oder über eine andere Bestätigung abgerechnet, steht der Grund statt des Knopfs (#2828)
     const blocked = await quoteBilledProblem(confirmation.quoteId, undefined, confirmation.id);
-    return { confirmation, deliveryNotes, lines: state.lines, invoices: state.invoices, abrechnung, blocked, archiv };
+    const mails = await mailsForBeleg("auftragsbestaetigung", data);
+    return { confirmation, deliveryNotes, lines: state.lines, invoices: state.invoices, abrechnung, blocked, archiv, mails };
   });
 
 /** Abschlagsrechnung zur Bestätigung: eine Zeile des Zahlungsplans oder ein eigener Anteil am Auftrag */

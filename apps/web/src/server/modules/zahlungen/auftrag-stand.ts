@@ -1,4 +1,4 @@
-import { addDays, type Cents, targetTagAb } from "@haben/core";
+import { addDays, type Cents, formatEuro, targetTagAb } from "@haben/core";
 import type { Abgleich } from "@haben/import";
 import { and, asc, desc, eq, inArray, lt, ne, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
@@ -6,6 +6,8 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { ueberweisungen, ueberweisungPosten, ueberweisungVermerke } from "../../db/openbuch/zahlungen.ts";
 import { type AuftragStand, type Dauerauftragsangaben, zahlungsauftraege as a, zahlungsauftragSchritte as s } from "../../db/openbuch/zahlungsauftraege.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
+import { today } from "../../today.ts";
+import { openAmount } from "../bank/index.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 /*
@@ -25,7 +27,17 @@ const OHNE_ZAHLUNG = new Set<AuftragStand>(["abgelehnt", "abgebrochen", "nicht_a
 const sichtbar = () =>
   sichtDerAnfrage()("lohn")
     ? undefined
-    : sql`not exists (select 1 from openbuch_ueberweisung_posten p where p.transfer_id = ${a.transferId} and p.art = 'lohn')`;
+    : sql`not exists (select 1 from openbuch_ueberweisung_posten p where p.transfer_id = ${a.transferId} and (p.art = 'lohn' or p.lohn))
+        and not coalesce((${a.dauerauftrag} ->> 'lohn')::boolean, false)`;
+
+const MIT_TERMIN: readonly Zahlungsauftrag["art"][] = ["termin", "sammler_termin", "dauerauftrag", "dauerauftrag_loeschen"];
+
+/**
+ * Wann die Bank ausführt, wenn der Auftrag heute hinausgeht: Ohne Termin ist das heute, auch wenn er für einen früheren Tag
+ * angelegt ist. In der Datei steht dann kein Datum, sie bleibt dieselbe.
+ */
+export const ausfuehrungstag = ({ art, ausfuehrung }: Pick<Zahlungsauftrag, "art" | "ausfuehrung">, heute: string): string =>
+  !MIT_TERMIN.includes(art) && ausfuehrung < heute ? heute : ausfuehrung;
 
 export async function auftragLaden(id: string, q: Db | Tx = db): Promise<{ auftrag: Zahlungsauftrag; schritt: Auftragsschritt }> {
   const [row] = await q
@@ -110,6 +122,25 @@ export function abgebrochenOderUnklar({ stand, entkoppelt }: Pick<Auftragsschrit
   return { stand: "abgebrochen", meldung: "Nicht freigegeben, die Bank führt nichts aus." };
 }
 
+/**
+ * Beendet einen Auftrag, den niemand mehr weiterführen kann, etwa weil die Verbindung zur Bank getrennt ist. Was noch nicht
+ * gesendet oder schon beantwortet ist, bleibt, wie es ist.
+ */
+export async function ohneBankBeenden(actor: string, { id }: Pick<Zahlungsauftrag, "id">, grund: string): Promise<NeuerSchritt> {
+  const { auftrag, schritt } = await auftragLaden(id);
+  if (schritt.stand !== "abgleich" && schritt.stand !== "tan") return schritt;
+  const neu = abgebrochenOderUnklar(schritt);
+  const mitGrund = { ...neu, meldung: `${grund} ${neu.meldung}` };
+  try {
+    await schrittFesthalten(actor, auftrag, mitGrund);
+    return mitGrund;
+  } catch (error) {
+    // Die andere Person war schneller: Es gilt, was sie festgehalten hat
+    if (!(error instanceof ZahlungError)) throw error;
+    return (await auftragLaden(id)).schritt;
+  }
+}
+
 const OFFEN: AuftragStand[] = ["vorbereitet", "gesendet", "abgleich", "tan", "unklar"];
 
 /** Aufträge, die noch zu senden, zu verwerfen oder zu klären sind */
@@ -130,6 +161,8 @@ export interface AuftragPosten {
   betrag: Cents;
   zweck: string;
   hinweise: string[];
+  /** Am Beleg ist inzwischen weniger offen, als diese Überweisung zahlt */
+  anders?: string;
   /** Wer die freie Überweisung vorbereitet hat, wenn es nicht die Person ist, die den Auftrag angelegt hat */
   vorbereitetVon?: string;
 }
@@ -141,7 +174,10 @@ export interface AuftragZeile {
   kontoName: string;
   summe: Cents;
   anzahl: number;
+  /** Tag, an dem die Bank ausgeführt hat oder ausführt, wenn der Auftrag heute hinausgeht */
   ausfuehrung: string;
+  /** Angelegt war er für diesen früheren Tag */
+  verschobenVon: string | null;
   empfaenger: string;
   zweitePerson: boolean;
   erstelltVon: string;
@@ -166,7 +202,9 @@ export interface AuftragZeile {
   klaerbarAb: string | null;
 }
 
-async function auftragsposten(transferIds: readonly string[]): Promise<Map<string, AuftragPosten[]>> {
+type Belegposten = AuftragPosten & { documentId: string | null };
+
+async function auftragsposten(transferIds: readonly string[]): Promise<Map<string, Belegposten[]>> {
   if (transferIds.length === 0) return new Map();
   const p = ueberweisungPosten;
   const rows = await db
@@ -177,23 +215,35 @@ async function auftragsposten(transferIds: readonly string[]): Promise<Map<strin
     .leftJoin(schema.user, and(eq(schema.user.id, ueberweisungen.createdBy), ne(ueberweisungen.createdBy, a.createdBy)))
     .where(inArray(p.transferId, [...transferIds]))
     .orderBy(asc(p.empfaenger), asc(p.endToEndId));
-  const zu = new Map<string, AuftragPosten[]>();
+  const zu = new Map<string, Belegposten[]>();
   for (const { posten, von } of rows) {
-    const { transferId, endToEndId, empfaenger, iban, betrag, zweck, hinweise } = posten;
-    zu.set(transferId, [...(zu.get(transferId) ?? []), { endToEndId, empfaenger, iban, betrag, zweck, hinweise, ...(von && { vorbereitetVon: von }) }]);
+    const { transferId, endToEndId, empfaenger, iban, betrag, zweck, hinweise, documentId } = posten;
+    const zeile = { endToEndId, empfaenger, iban, betrag, zweck, hinweise, documentId, ...(von && { vorbereitetVon: von }) };
+    zu.set(transferId, [...(zu.get(transferId) ?? []), zeile]);
   }
   return zu;
 }
 
-function dauerauftragsposten({ dauerauftrag: d, summe }: Zahlungsauftrag): AuftragPosten[] {
-  return d ? [{ endToEndId: "", empfaenger: d.empfaenger, iban: d.iban, betrag: summe, zweck: d.zweck, hinweise: d.hinweise ?? [] }] : [];
+function dauerauftragsposten({ dauerauftrag: d, summe }: Zahlungsauftrag): Belegposten[] {
+  return d ? [{ documentId: null, endToEndId: "", empfaenger: d.empfaenger, iban: d.iban, betrag: summe, zweck: d.zweck, hinweise: d.hinweise ?? [] }] : [];
 }
 
 /**
- * Der Bankarbeitstag nach dem Ausführungstag: Reichen die Umsätze bis dahin und fehlt die Abbuchung, hat die Bank nicht
- * ausgeführt. Was nach Annahmeschluss kommt, bucht sie erst am nächsten Tag.
+ * Der Tag nach dem Bankarbeitstag, der auf den Ausführungstag folgt. Was nach Annahmeschluss kommt, bucht die Bank erst am
+ * nächsten Bankarbeitstag, und ein Abruf an diesem Tag zeigt ihn noch nicht ganz. Fehlt die Abbuchung in einem späteren Abruf,
+ * hat die Bank nicht ausgeführt.
  */
-export const klaerbarAb = (ausfuehrung: string): string => targetTagAb(addDays(targetTagAb(ausfuehrung), 1));
+export const klaerbarAb = (ausfuehrung: string): string => addDays(targetTagAb(addDays(targetTagAb(ausfuehrung), 1)), 1);
+
+/** Zu einem Auftrag, der noch nicht ausgeführt sein kann: Reicht, was am Beleg offen ist, dafür noch? */
+async function andersBezahlt({ stand, ausfuehrung }: Pick<AuftragZeile, "stand" | "ausfuehrung">, heute: string, p: Belegposten): Promise<string | null> {
+  const kommtNoch = stand === "vorbereitet" || (["angenommen", "unklar"].includes(stand) && ausfuehrung > heute);
+  if (!p.documentId || !kommtNoch) return null;
+  const offen = await openAmount(p.documentId);
+  if (offen >= p.betrag) return null;
+  const rat = stand === "vorbereitet" ? "Verwirf den Auftrag." : "Lösche die Überweisung im Online-Banking, sonst zahlst du doppelt.";
+  return `Am Beleg sind nur noch ${formatEuro(Math.max(offen, 0))} offen. ${rat}`;
+}
 
 /** Die letzten Aufträge mit ihrem Stand, neueste zuerst; `ids`: nur diese */
 export async function auftragszeilen({ ids, limit = 100 }: { ids?: string[]; limit?: number } = {}): Promise<AuftragZeile[]> {
@@ -206,6 +256,7 @@ export async function auftragszeilen({ ids, limit = 100 }: { ids?: string[]; lim
       nummer: sql<
         string | null
       >`(select x.auftragsnummer from openbuch_zahlungsauftrag_schritte x where x.auftrag_id = ${a.id} and x.auftragsnummer is not null order by x.nr desc limit 1)`,
+      gesendetFuer: sql<string | null>`(select max(x.ausfuehrung) from openbuch_zahlungsauftrag_schritte x where x.auftrag_id = ${a.id})`,
       freigegebenVon: sql<
         string | null
       >`(select n.name from openbuch_zahlungsauftrag_schritte x join "user" n on n.id = x.created_by where x.auftrag_id = ${a.id} and x.stand = 'gesendet' order by x.nr limit 1)`,
@@ -223,30 +274,46 @@ export async function auftragszeilen({ ids, limit = 100 }: { ids?: string[]; lim
     .orderBy(desc(a.createdAt))
     .limit(limit);
   const postenZu = await auftragsposten(rows.flatMap((r) => r.auftrag.transferId ?? []));
-  return rows.map(({ auftrag, schritt, kontoName, person, freigegebenVon, nummer, empfaenger, fehlen }) => ({
-    id: auftrag.id,
-    art: auftrag.art,
-    kontoId: auftrag.bankAccountId,
-    kontoName,
-    summe: auftrag.summe,
-    anzahl: auftrag.anzahl,
-    ausfuehrung: auftrag.ausfuehrung,
-    empfaenger: auftrag.dauerauftrag?.empfaenger ?? empfaenger ?? "",
-    zweitePerson: auftrag.zweitePerson,
-    erstelltVon: person ?? "",
-    erstelltVonId: auftrag.createdBy,
-    erstelltAm: auftrag.createdAt,
-    freigegebenVon: freigegebenVon ?? "",
-    stand: schritt.stand,
-    meldung: schritt.meldung,
-    antworten: schritt.antworten,
-    abgleich: schritt.abgleich,
-    auftragsnummer: nummer,
-    standSeit: schritt.createdAt,
-    imKontoauszug: auftrag.transferId !== null && fehlen === 0,
-    posten: auftrag.transferId ? (postenZu.get(auftrag.transferId) ?? []) : dauerauftragsposten(auftrag),
-    ohneAbgleich: auftrag.ohneAbgleich,
-    plan: auftrag.dauerauftrag?.plan ?? null,
-    klaerbarAb: schritt.stand === "unklar" ? klaerbarAb(auftrag.ausfuehrung) : null,
-  }));
+  const heute = today();
+  const zeilen = rows.map(({ auftrag, schritt, kontoName, person, freigegebenVon, gesendetFuer, nummer, empfaenger, fehlen }) => {
+    const ausfuehrung = gesendetFuer ?? (schritt.stand === "vorbereitet" ? ausfuehrungstag(auftrag, heute) : auftrag.ausfuehrung);
+    return {
+      id: auftrag.id,
+      art: auftrag.art,
+      kontoId: auftrag.bankAccountId,
+      kontoName,
+      summe: auftrag.summe,
+      anzahl: auftrag.anzahl,
+      ausfuehrung,
+      verschobenVon: ausfuehrung === auftrag.ausfuehrung ? null : auftrag.ausfuehrung,
+      empfaenger: auftrag.dauerauftrag?.empfaenger ?? empfaenger ?? "",
+      zweitePerson: auftrag.zweitePerson,
+      erstelltVon: person ?? "",
+      erstelltVonId: auftrag.createdBy,
+      erstelltAm: auftrag.createdAt,
+      freigegebenVon: freigegebenVon ?? "",
+      stand: schritt.stand,
+      meldung: schritt.meldung,
+      antworten: schritt.antworten,
+      abgleich: schritt.abgleich,
+      auftragsnummer: nummer,
+      standSeit: schritt.createdAt,
+      imKontoauszug: auftrag.transferId !== null && fehlen === 0,
+      posten: auftrag.transferId ? (postenZu.get(auftrag.transferId) ?? []) : dauerauftragsposten(auftrag),
+      ohneAbgleich: auftrag.ohneAbgleich,
+      plan: auftrag.dauerauftrag?.plan ?? null,
+      klaerbarAb: schritt.stand === "unklar" ? klaerbarAb(ausfuehrung) : null,
+    };
+  });
+  return Promise.all(
+    zeilen.map(async (z) => ({
+      ...z,
+      posten: await Promise.all(
+        z.posten.map(async ({ documentId, ...p }) => {
+          const anders = await andersBezahlt(z, heute, { ...p, documentId });
+          return { ...p, ...(anders && { anders }) };
+        }),
+      ),
+    })),
+  );
 }

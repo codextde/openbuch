@@ -209,6 +209,14 @@ export const DURCHLAEUFE = {
   lohnbuero: 148,
   // Rechnungen am Bau: Freistellungsbescheinigung gilt für die ganze Firma, Abschläge und Einbehalt brauchen festgeschriebene Rechnungen
   bau: 172,
+  // SumUp und Qonto verbinden: ihre Umsätze verschöben die Zahlen von „mit-daten“; 160 gehört KONTO_APPS_PORT
+  "konto-apps": 161,
+  // AfA zurücknehmen und Anlagen stornieren: Die Anlage verschöbe Ergebnis und Hinweise von „mit-daten“
+  "anlagen-storno": 162,
+  // Mahnlauf: Mahnplan der Firma und des Kunden, freigeben, zurücknehmen; der Plan gälte für alle Rechnungen der übrigen Durchläufe
+  mahnlauf: 181,
+  // E-Mails, die wirklich hinausgehen: nur dieser Server meldet sich am nachgebauten Google auf POSTFACH_PORT an
+  mailversand: 182,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -336,6 +344,9 @@ export const MIT_DATEN_DATEIEN = [
   "mehrere-inhaber.spec.ts",
   "mein-zugang.spec.ts",
   "nav-einfahrbar.spec.ts",
+  "bankwechsel.spec.ts",
+  "toepfe.spec.ts",
+  "konten-listen.spec.ts",
   "offene-posten.spec.ts",
   "openbuch-belege.spec.ts",
   "openbuch-verlauf.spec.ts",
@@ -444,6 +455,11 @@ export const ETSY_PORT = PORT + 33;
 
 /** Nachgebaute Stripe-API in stripe-abruf.spec.ts (STRIPE_API_URL) */
 export const STRIPE_PORT = PORT + 41;
+
+/** Nachgebaute Schnittstellen von Qonto und SumUp in konto-apps.spec.ts (QONTO_API_URL, SUMUP_API_URL); sonst fragt sie niemand */
+export const KONTO_APPS_PORT = PORT + 160;
+/** Nachgebaute Anmeldung und Gmail API in mailversand.spec.ts (MAILPOSTFACH_URL) */
+export const POSTFACH_PORT = PORT + 183;
 
 /** Nachgebaute Zahlungsdienstleister für „Online bezahlen“ in kundenportal.spec.ts (STRIPE_API_URL) */
 export const ONLINE_ZAHLUNG_PORT = PORT + 112;

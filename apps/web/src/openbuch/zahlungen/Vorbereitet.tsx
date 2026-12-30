@@ -16,7 +16,7 @@ import { erzeugeUeberweisungenFn, getGirocode, type getVorbereitet, loescheVorbe
 import type { getSenden } from "../../server/functions/zahlungsauftraege.ts";
 import type { AuftragPosten, Zahlungsgirocode, Zahlungszeile } from "../../server/modules/zahlungen/index.ts";
 import { BelegbetragDialog } from "./BelegbetragDialog.tsx";
-import { DoppeltRueckfrage, schonUnterwegs } from "./DoppeltRueckfrage.tsx";
+import { DoppeltRueckfrage, mitRueckfrage } from "./DoppeltRueckfrage.tsx";
 import { ErledigtDialog, ErledigteZahlungen } from "./ErledigteZahlungen.tsx";
 import { ErzeugteDateien } from "./ErzeugteDateien.tsx";
 import { GirocodeDialog } from "./Girocode.tsx";
@@ -159,6 +159,7 @@ const zuEingabe = (z: Zahlungszeile): UeberweisungEingabe => ({
   faellig: z.faellig ?? "",
   zweck: z.zweck,
   notiz: z.notiz,
+  lohn: z.lohn,
 });
 
 const zuUmbuchung = (z: Zahlungszeile): UmbuchungEingabe => ({
@@ -189,7 +190,7 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
   const gezeigt = gefiltert(data.zeilen, filter, data.today);
   const auswahl = data.zeilen.filter((z) => z.problem === null && gewaehlt.has(z.key));
   const summe = auswahl.reduce((s, z) => s + betragVon(z), 0);
-  const doppelt = auswahl.filter(schonUnterwegs);
+  const doppelt = auswahl.filter(mitRueckfrage);
   const arten = data.senden.arten[konto] ?? [];
   const eingabe = (trotzdem: boolean): Sendeauswahl => ({
     bankAccountId: konto,
@@ -331,7 +332,7 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
           <button
             type="button"
             className="btn"
-            onClick={() => setGewaehlt(new Set(gezeigt.filter((z) => z.problem === null && !schonUnterwegs(z)).map((z) => z.key)))}
+            onClick={() => setGewaehlt(new Set(gezeigt.filter((z) => z.problem === null && !mitRueckfrage(z)).map((z) => z.key)))}
             disabled={gezeigt.every((z) => z.problem !== null)}
           >
             Alle auswählen

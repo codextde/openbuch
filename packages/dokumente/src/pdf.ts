@@ -271,6 +271,7 @@ type Blattvorlage =
   | "lohnkonto.typ"
   | "lohnsteuerbescheinigung.typ"
   | "bericht.typ"
+  | "anlagen-etiketten.typ"
   | "bwa.typ"
   | "kategorien.typ"
   | "kassenbuch.typ"

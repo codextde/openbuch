@@ -1,9 +1,6 @@
 /*
- * Rechnungen und Angebote: Entwürfe, Festschreiben mit Nummernkreis, Storno und Korrektur, Steuerzeilen, Mahnungen,
- * Auftragsbestätigung und Lieferschein, zusätzliche Anhänge, Versand per E-Mail und Serienrechnungen.
- *
- * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier
- * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
+ * Rechnungen und Angebote: Entwürfe, Festschreiben mit Nummernkreis, Storno und Korrektur, Steuerzeilen, Mahnungen, Auftragsbestätigung und
+ * Lieferschein, zusätzliche Anhänge, Versand per E-Mail und Serienrechnungen. Öffentliche Schnittstelle (scripts/modulgrenzen/regel.ts).
  */
 export { cancelledIds, onValidInvoice } from "./cancelled-invoices.ts";
 export { type BelegVersand, belegVersand } from "./mail-vorlagen.ts";
@@ -111,7 +108,6 @@ export {
   scheduledMailOf,
 } from "./scheduled-mail.ts";
 export { planMail, runDueScheduledMails } from "./scheduled-mail-run.ts";
-export { geplanteUnterlagenZu, mitUnterlagen, planeMitUnterlagen, unterlagenFuerMail } from "./openbuch/mail-unterlagen.ts";
 export {
   createDraftForReference,
   draftInputOf,
@@ -386,4 +382,15 @@ export { foreignDeliveryCheck, type ForeignDeliveryKind } from "./fremdrechnung-
 export { nummernformateUebernehmen, standardanhaengeUebernehmen } from "./uebernahme.ts";
 
 export { legacyAdvanceOpening } from "./advance-transition-opening.ts";
+export { dunningWithdrawalSchema, ruecknahmeMailDraft, sendRuecknahmeMail, withdrawDunning } from "./openbuch/mahnung-zuruecknehmen.ts";
+export { mahnlaufVorschau, runDueMahnlauf } from "./openbuch/mahnlauf.ts";
+export { belegMailDraft, sendBelegMail } from "./openbuch/beleg-mail.ts";
+export { mailsForBeleg } from "./openbuch/mail-verlauf.ts";
+export { mailVorschau, mailVorschauSchema } from "./openbuch/mail-vorschau.ts";
+export { type VersandDateien, versandDateienFuer } from "./openbuch/versand-angebot.ts";
+export { dateienAusFormular } from "./openbuch/geplante-dateien.ts";
+export { rechnungsTemplate } from "./openbuch/serie-aus-rechnung.ts";
+export { type Serienmail, serienmailVorschau, serienmailVorschauSchema } from "./openbuch/serien-mail.ts";
+export { serienmailVon, serienmailVorlagen } from "./openbuch/serien-mail-ablage.ts";
+export { passendeVorlagen } from "./openbuch/serien-suche.ts";
 export { einnahmeErfassen, type EinnahmeInput, einnahmeSchema, minderbareEinnahmen } from "./openbuch/einnahme.ts";

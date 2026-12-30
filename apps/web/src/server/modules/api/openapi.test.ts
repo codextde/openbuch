@@ -135,7 +135,7 @@ describe("OpenAPI-Beschreibung der REST-API", () => {
       expect(doc.components.schemas[schema], schema).toMatchObject({
         properties: {
           servicePeriod: {
-            enum: ["laufend", "folgend", "vorher", "bis", "keiner"],
+            enum: ["laufend", "folgend", "vorher", "bis", "ab-termin", "bis-termin", "keiner"],
             description: expect.stringContaining("folgend = ab dem Monat danach (bei Wochen ab dem nächsten Termin)"),
           },
         },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aehnlicherName, dubletten, dublettenVon, type DublettenKontakt, schreibabstand } from "./dubletten.ts";
+import { aehnlicherName, dubletten, dublettenVon, type DublettenKontakt, namensschluessel, schreibabstand } from "./dubletten.ts";
 
 const kontakt = (id: string, felder: Partial<DublettenKontakt>): DublettenKontakt => ({ id, name: id, plz: "", ustId: "", ibans: [], ...felder });
 
@@ -13,6 +13,11 @@ describe("Dubletten unter den Kontakten", () => {
     expect(aehnlicherName("Praxis Süd", "Praxis Nord")).toBe(false);
     expect(aehnlicherName("ABC", "ABD")).toBe(false);
     expect(aehnlicherName("", "GmbH")).toBe(false);
+  });
+
+  it("übergeht unsichtbare Zeichen, auch mitten im Wort", () => {
+    for (const name of ["Bü\u200bro GmbH", "Bü\u00adro GmbH", "\u202eBüro\ufeff GmbH", "B\u2060ü\u3164ro G\u200dmbH"])
+      expect(namensschluessel(name)).toBe("buro");
   });
 
   it("zählt geänderte, fehlende und zusätzliche Buchstaben", () => {

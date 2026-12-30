@@ -3,6 +3,7 @@ import { type ColumnMapping, suggestMapping } from "../csv-import/mapping.ts";
 import { CSV_DELIMITERS, type CsvDelimiter, type CsvEncoding, type CsvRow, decodeCsvBytes } from "../csv-import/read.ts";
 import { parseDate, parseDotAmount, parseGermanAmount } from "../text.ts";
 import { type AmountFormat, BANK_CSV_FIELDS, type BankCsvMapping } from "./felder.ts";
+import { ohneFehlerspalte } from "./fehlerdatei.ts";
 import { isDatevSideColumn, suggestsDirection } from "./richtung.ts";
 import { templateMapping } from "./vorlagen.ts";
 
@@ -42,9 +43,11 @@ export function readBankCsv(bytes: Uint8Array): BankCsvFile | { error: string } 
   const binary = ["%PDF", "PK\u0003\u0004"].some((magic) => decoded.text.startsWith(magic)) || decoded.text.includes("\u0000");
   if (binary) return { error: "Die Datei ist keine CSV." };
   const delimiter = detectDelimiter(decoded.text);
-  const records = parseCsv(decoded.text, delimiter)
-    .map((cells, i) => ({ line: i + 1, cells }))
-    .filter((r) => !isBlankRow(r.cells));
+  const records = ohneFehlerspalte(
+    parseCsv(decoded.text, delimiter)
+      .map((cells, i) => ({ line: i + 1, cells }))
+      .filter((r) => !isBlankRow(r.cells)),
+  );
   if (records.length < 2) return { error: "Die Datei enthält keine Tabelle mit Kopfzeile und Umsätzen." };
   return { encoding: decoded.encoding, delimiter, records };
 }

@@ -15,9 +15,9 @@ const ruhig = { offen: null, busy: null, alleLaeuft: false };
 const gesperrt = (wege: ReturnType<typeof bankWege>) => Object.fromEntries(wege.map((w) => [w.wert, w.gesperrt !== null]));
 
 describe("„Wie verbinden?“ (#1951)", () => {
-  it("vier Wege; Datei und Vivid gehen immer, Enable Banking und FinTS nur, wenn eingerichtet", () => {
-    expect(gesperrt(bankWege(daten(true, true), ruhig))).toEqual({ enablebanking: false, fints: false, datei: false, vivid: false });
-    expect(gesperrt(bankWege(daten(false, false), ruhig))).toEqual({ enablebanking: true, fints: true, datei: false, vivid: false });
+  it("fünf Wege; Datei, Vivid und Qonto gehen immer, Enable Banking und FinTS nur, wenn eingerichtet", () => {
+    expect(gesperrt(bankWege(daten(true, true), ruhig))).toEqual({ enablebanking: false, fints: false, datei: false, vivid: false, qonto: false });
+    expect(gesperrt(bankWege(daten(false, false), ruhig))).toEqual({ enablebanking: true, fints: true, datei: false, vivid: false, qonto: false });
   });
 
   it("FinTS wartet wie bisher auf einen offenen Schritt oder Abruf an einer Zeile, mit dem bisherigen Satz (#1647, #1660)", () => {
@@ -29,7 +29,7 @@ describe("„Wie verbinden?“ (#1951)", () => {
 
   it("FinTS wartet, solange „Alle abrufen“ läuft (#3863)", () => {
     const wege = bankWege(daten(true, true), { ...ruhig, alleLaeuft: true });
-    expect(gesperrt(wege)).toEqual({ enablebanking: false, fints: true, datei: false, vivid: false });
+    expect(gesperrt(wege)).toEqual({ enablebanking: false, fints: true, datei: false, vivid: false, qonto: false });
     expect(wege.find((w) => w.wert === "fints")?.gesperrt).toBe("„Über FinTS verbinden“ geht wieder, sobald „Alle abrufen“ fertig ist.");
   });
 });

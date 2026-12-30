@@ -30,6 +30,9 @@ vi.mock("../modules/rechnungen/index.ts", () => ({
   recurringPreview: vi.fn(),
   recurringPreviewSchema: z.unknown(),
   runDueRecurring: vi.fn(),
+  serienmailVon: async () => null,
+  serienmailVorlagen: async () => ({ benannte: [], standard: {} }),
+  serienmailVorschauSchema: z.unknown(),
   updateRecurring: vi.fn(),
   vorlagenangaben: async () => null,
 }));

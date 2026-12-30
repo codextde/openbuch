@@ -151,6 +151,13 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen: nichts doppelt, nichts an ein
     const doppelt = await lieferant("Buero Handel", LIEFERANT_IBAN);
     const drittes = await beleg(doppelt.id, "re2026 0815", "Buero Handel");
     expect(await zeile(drittes)).toMatchObject({ beleg: { unterwegs: 11_900 } });
+    await belege.cancelDocument(actor, drittes, { reason: "Falscher Lieferant", allocationIds: [] }, "2026-09-16");
+    // Unsichtbare Zeichen im Namen und in der Nummer, ein Kontakt mit anderer IBAN
+    const kopie = await lieferant("Ganz anders", NEUE_IBAN);
+    expect(await zeile(await beleg(kopie.id, "RE\u3164-2026\u200b/0815", "Bü\u200bro GmbH"))).toMatchObject({ beleg: { unterwegs: 11_900 } });
+    // Mit berichtigter Nummer fragt OpenBuch nach, auch dann
+    const berichtigt = await beleg(kopie.id, "RE-2026-0816", "Büro\u2060 GmbH");
+    expect((await zeile(berichtigt))!.rueckfragen).toEqual([expect.stringContaining("Sieht aus wie der stornierte Beleg")]);
     // Dieselbe Nummer bei einem anderen Lieferanten ist eine andere Rechnung
     const andere = await lieferant("Druckerei Lohse", NEUE_IBAN);
     expect(await zeile(await beleg(andere.id, "RE-2026-0815", "Druckerei Lohse"))).toMatchObject({ beleg: { unterwegs: 0 } });
@@ -230,6 +237,12 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen: nichts doppelt, nichts an ein
     expect(zahlungen.erledigtSchema.safeParse({ key: "beleg:x", betrag: 1 }).success).toBe(false);
   });
 
+  it("erkennt dieselbe freie Überweisung auch mit unsichtbaren Zeichen im Zweck", async () => {
+    await frei();
+    await frei({ zweck: "Mie\u3164te" });
+    expect((await liste()).map((z) => z.rueckfragen)).toEqual([[expect.stringContaining("zweimal")], [expect.stringContaining("zweimal")]]);
+  });
+
   it("zeigt und überweist den ausgefüllten Verwendungszweck zum Monat der Fälligkeit", async () => {
     const id = await frei({ zweck: "Miete Büro {monat}", faellig: "2026-10-01" });
     expect((await liste())[0]).toMatchObject({ untertitel: "Miete Büro Oktober 2026", zweck: "Miete Büro Oktober 2026" });
@@ -290,6 +303,9 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen: nichts doppelt, nichts an ein
       await lieferant("Büro GmbH");
       await frei({ empfaenger: "BÜRO GmbH", iban: NEUE_IBAN });
       expect(await hinweise()).toEqual([expect.stringContaining("Im Kontakt Büro GmbH steht eine andere IBAN")]);
+      // Zeichen, die man nicht sieht, schalten den Hinweis nicht aus
+      for (const empfaenger of ["Bü\u200bro GmbH", "Büro\u00ad GmbH", "\u202eBüro Gm\u2060bH", "Bu\u200d\u0308ro GmbH"])
+        expect((await zahlungen.zahlungszielPruefen({ iban: NEUE_IBAN, contactId: null, empfaenger })).hinweise, empfaenger).toHaveLength(1);
       expect((await zahlungen.zahlungszielPruefen({ iban: NEUE_IBAN, contactId: null, empfaenger: "Büro GmbH" })).hinweise).toHaveLength(1);
       expect((await zahlungen.zahlungszielPruefen({ iban: LIEFERANT_IBAN, contactId: null, empfaenger: "Büro GmbH" })).hinweise).toEqual([]);
     });

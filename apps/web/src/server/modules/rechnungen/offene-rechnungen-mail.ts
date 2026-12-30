@@ -5,9 +5,13 @@ import { db, schema } from "../../db/index.ts";
 import { today as serverToday } from "../../today.ts";
 import { copyAddress, MailError, mitSignatur, send } from "../mail/index.ts";
 import { blindCopy, invoiceAttachments, outgoingMailSchema, pflichtangaben, signaturVorschau } from "./invoice-mail.ts";
+import { buyerFrom } from "./invoice-document.ts";
 import { empfaengerMitQuelle } from "./mail-empfaenger.ts";
 import { belegVersand, mailChoices, markenAbsender } from "./mail-vorlagen.ts";
 import { uebersichtValues } from "./mail-werte.ts";
+import { mailNamen } from "./openbuch/mail-namen.ts";
+import { INHALT } from "./openbuch/mail-verlauf.ts";
+import { mitDateien } from "./openbuch/versand-dateien.ts";
 import { offeneRechnungenZumSenden, type OffeneRechnungenUebersicht, uebersichtBlatt } from "./offene-rechnungen.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
@@ -43,7 +47,7 @@ export async function offeneRechnungenMailDraft(contactId: string, senderName = 
   const { heute, contact, rechnungen, stand } = uebersicht;
   const versand = await versandFuer(uebersicht);
   const { company, settings } = versand;
-  const values = uebersichtValues({ ...uebersicht, language: contact.language, kunde: contact.name });
+  const values = uebersichtValues({ ...uebersicht, language: contact.language, namen: mailNamen(buyerFrom(contact), contact.language) });
   const templates = mailChoices(versand, "uebersicht", contact.language, values, senderName);
   const empfaenger = await empfaengerMitQuelle({ buyer: null, contactId }, "mahnung");
   return {
@@ -92,7 +96,10 @@ export async function sendOffeneRechnungenMail(actor: string, contactId: string,
     ...(marke ? { absender: marke } : {}),
     subject: mail.subject,
     ...mitSignatur(mail.body, signatur, pflichtangaben(company, uebersicht.contact.language)),
-    attachments: [{ filename, content: Buffer.from(pdf), contentType: "application/pdf" }, ...rechnungen],
+    attachments: await mitDateien({ ...uebersicht.contact, kind: "uebersicht", contactId }, mail, [
+      { filename, content: Buffer.from(pdf), contentType: "application/pdf" },
+      ...rechnungen,
+    ]),
     contactId,
   });
 }
@@ -115,6 +122,7 @@ export async function mailsForContact(contactId: string) {
       sentFolderError: schema.mailLog.sentFolderError,
       attachments: schema.mailLog.attachments,
       createdAt: schema.mailLog.createdAt,
+      inhalt: INHALT,
     })
     .from(schema.mailLog)
     .where(eq(heutigerKontakt(schema.mailLog.id, schema.mailLog.contactId), contactId))

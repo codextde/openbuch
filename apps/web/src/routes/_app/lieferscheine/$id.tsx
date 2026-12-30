@@ -20,6 +20,7 @@ import { formatDate } from "../../../lib/format.ts";
 import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
 import { LieferscheinKopieren } from "../../../openbuch/belegarchiv/LieferscheinKopieren.tsx";
 import { ArchivAngabe } from "../../../openbuch/belegarchiv/Archivieren.tsx";
+import { BelegMailCard } from "../../../openbuch/mail/BelegMailCard.tsx";
 import { getDeliveryNoteDetail, saveDeliveryNote } from "../../../server/functions/delivery-notes.ts";
 import { DeliveryNoteHead, DraftFrame, PREVIEW_INCOMPLETE, useDraftHeader } from "./-entwurf-rahmen.tsx";
 import { FreeDraft } from "./-freier-entwurf.tsx";
@@ -97,6 +98,12 @@ function DeliveryNotePage() {
             </div>
           )}
           <Angaben data={data} />
+          <BelegMailCard
+            art="lieferschein"
+            id={data.id}
+            mails={data.mails}
+            gesperrt={data.cancelled || data.replacedBy ? "Storniert oder ersetzt; dieser Lieferschein geht nicht mehr hinaus." : undefined}
+          />
           <KundenlinkCard kind="lieferschein" id={data.id} />
           <Belegpflege bezug={{ art: "lieferschein", id: data.id }} titel={`Lieferschein ${data.number}`} />
           {!data.cancelled && !data.replacedBy && <LieferscheinKorrigieren data={data} />}

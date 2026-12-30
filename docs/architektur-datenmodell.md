@@ -139,7 +139,7 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `sepa_transfers` | Erzeugte SEPA-Dateien (pain.001) mit Auftraggeberkonto, Ausführungsdatum, Anzahl, Summe und XML | nur anhängen, Audit mit SHA-256 statt XML |
 | `sepa_transfer_items` | Je Beleg eine Überweisung der Datei: EndToEndId (eindeutig), Betrag, Skonto, Empfänger, IBAN, Verwendungszweck | nur anhängen, Audit |
 | `sepa_payslip_items` | Je Lohnabrechnung eine Überweisung einer Datei in `sepa_transfers`: EndToEndId (eindeutig), Betrag, Empfänger, IBAN, Verwendungszweck | nur anhängen, Audit |
-| `openbuch_ueberweisungen` | Vorbereitete Überweisungen ohne Beleg, zwischen eigenen Konten und eigene Beträge zu einem Beleg | Audit, erzeugt unveränderlich |
+| `openbuch_ueberweisungen` | Vorbereitete Überweisungen ohne Beleg, zwischen eigenen Konten und eigene Beträge zu einem Beleg; was zum Lohn gehört, ist gekennzeichnet | Audit, erzeugt unveränderlich |
 | `openbuch_ueberweisung_posten` | Jede einzelne Überweisung einer Datei in `sepa_transfers`, gleich aus welcher Quelle, mit eigenem Ausführungsdatum | nur anhängen, Audit |
 | `openbuch_ueberweisung_vermerke` | „Ausgeführt“ oder „Nicht ausgeführt“ zu einer Überweisung und die Rücknahme; der letzte Vermerk gilt | nur anhängen, Audit |
 | `openbuch_zahlung_erledigt` | „Als überwiesen vermerkt“ zu einer Zahlung ohne Bankabgleich und die Rücknahme; der letzte Eintrag gilt | nur anhängen, Audit |
@@ -148,7 +148,7 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `openbuch_zahlungskonten` | Einstellungen zum Bezahlen je Bankkonto | Audit |
 | `openbuch_zahlungsverkehr` | Schalter für das Senden über FinTS (ohne Zeile aus) und Betrag, ab dem eine zweite Person sendet, samt beantragter Änderung | Audit |
 | `openbuch_zahlungsauftraege` | Aufträge an die Bank: Überweisungsdatei oder Dauerauftrag, Art, Summe, Ausführungstag; je Datei höchstens einer | nur anhängen, Audit |
-| `openbuch_zahlungsauftrag_schritte` | Was mit einem Auftrag geschah, der letzte Schritt gilt. Ein Trigger prüft die Reihenfolge, ein eindeutiger Index lässt den Auftrag höchstens einmal hinausgehen | nur anhängen, Audit |
+| `openbuch_zahlungsauftrag_schritte` | Was mit einem Auftrag geschah, der letzte Schritt gilt. Ein Trigger prüft die Reihenfolge, ein eindeutiger Index lässt den Auftrag höchstens einmal hinausgehen. Ging er später hinaus als geplant, steht hier der neue Ausführungstag | nur anhängen, Audit |
 | `openbuch_steuerwege` | Zahlungsweg je Steuer: Lastschrift oder Überweisung mit Empfänger, Kennung und Vorauszahlung je Termin | Audit |
 | `openbuch_sicherheitsmeldungen`, `openbuch_sicherheitsmeldungen_gelesen` | Änderungen an Bankzugang und Zahlungsfreigabe für alle Inhaber und wer sie gelesen hat | nur anhängen, Audit |
 | `openbuch_ust_aenderung_vermerke` | „Erledigt mit Begründung“ zu einer Buchung nach der Voranmeldung; der letzte Vermerk gilt | nur anhängen, Audit |
@@ -188,6 +188,11 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `openbuch_auszugabrufe` | Elektronische Kontoauszüge je Konto: angeboten, eingeschaltet, letzter Versuch | Audit |
 | `fints_connections` | Verbindungen für den Kontoabruf über FinTS: Bank, Bankleitzahl, FinTS-Adresse, Anmeldename, ob die PIN gespeichert ist, gewähltes TAN-Verfahren, Status (aktiv, TAN nötig, Fehler), Konten mit Abrufstand | Audit ohne Chiffrat |
 | `vivid_connections` | Verbindungen für den Kontoabruf über Vivid Business, eine Zeile je API-Schlüssel: Schlüssel verschlüsselt, Status (aktiv, Fehler), Konten mit Abrufstand und Fehler des letzten Abrufs | Audit ohne `ciphertext` |
+| `openbuch_qonto` | Verbindung zu Qonto (eine Zeile): Schlüssel verschlüsselt, ob Belege und Umsätze, erster Tag, Rhythmus, Konten mit Abrufstand | Audit ohne `ciphertext`, TRUNCATE gesperrt |
+| `openbuch_qonto_belege` | Bei Qonto geholte Dateien mit ihrem Beleg oder dem Grund, warum keiner entstand | Audit, TRUNCATE gesperrt |
+| `openbuch_konto_ibans`, `openbuch_iban_meldungen` | Frühere IBANs eines Kontos nach einem Bankwechsel und wem die neue mitgeteilt ist | Audit, TRUNCATE gesperrt |
+| `openbuch_konten_ohne_summe` | Konten, die im Gesamtstand nicht mitzählen | Audit, TRUNCATE gesperrt |
+| `openbuch_toepfe`, `openbuch_topf_regeln`, `openbuch_topf_bewegungen` | Töpfe für Steuern und Rücklagen, Fassungen ihrer Regel und Bewegungen von Hand; der Stand entsteht aus den Umsätzen | Audit, TRUNCATE gesperrt |
 | `enable_banking_settings` | Zugang zu Enable Banking (eine Zeile): Application ID, privater Schlüssel verschlüsselt | Audit ohne Schlüssel |
 | `store_connections` | Zugänge zu den Finanzberichten von Google Play und App Store Connect, eine Zeile je Store: Angaben ohne Geheimnis, Servicekonto-JSON bzw. .p8 verschlüsselt, Stand des Abrufs | Audit ohne Schlüssel |
 | `etsy_connections` | Zugang zu Etsy Payments, genau eine Zeile: App-Schlüssel, Shop, Rhythmus, Abruf ab, Stand des Abrufs | Audit ohne `ciphertext`, TRUNCATE gesperrt |
@@ -204,8 +209,8 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `openbuch_aufgaben`, `openbuch_aufgaben_verworfen` | [Aufgaben](aufgaben.md): Titel, Notiz, Fälligkeit, Erinnerung, zuständige Person, Kontakt oder Dokument; abgelehnte Vorschläge zum Nachfassen | löschbar, Audit, TRUNCATE gesperrt |
 | `openbuch_kommentare` | Interne Kommentare zu Dokument, Beleg, Aufgabe oder Unterlage mit Autor und Zeit | löschbar, Audit (im Jahresarchiv ohne Text), TRUNCATE gesperrt |
 | `openbuch_tag_links` | Tags an Dokumenten, Notizen, Aufgaben und Unterlagen | Audit, TRUNCATE gesperrt |
-| `openbuch_mail_dateien` | Jede Datei, die mit einer E-Mail hinausging: Name, Größe, SHA-256 und ob sie vom Dokument, aus den Unterlagen oder nur für diese E-Mail kam | nur anhängen, Audit |
-| `openbuch_geplante_unterlagen` | Unterlagen, die mit einem geplanten Versand mitgehen | löschbar, Audit, TRUNCATE gesperrt |
+| `openbuch_mail_contents`, `openbuch_mail_content_files` | [Gesendete E-Mails](versand-dateien.md#gesendete-e-mails-ansehen): Text und jede Datei mit Name, Größe, SHA-256 und ob sie vom Dokument, aus den Unterlagen oder nur für diese E-Mail kam | nicht änderbar, erst nach sechs Jahren löschbar, Audit |
+| `openbuch_mail_files` | Anhänge der E-Mail-Vorlagen und im Versandformular hochgeladene Dateien; Dateien und Unterlagen eines geplanten Versands stehen in `scheduled_mails.openbuch_files` | löschbar, Audit, TRUNCATE gesperrt |
 | `openbuch_benachrichtigungen`, `openbuch_benachrichtigung_wahl` | Vorgemerkte und gelesene [Benachrichtigungen](benachrichtigungen.md) je Person; ihre Wahl der Wege, Takt und Ruhezeit | nach 90 Tagen gelöscht, kein Audit |
 | `openbuch_benachrichtigung_umsaetze`, `openbuch_benachrichtigung_kontostand` | Umsätze, die der Lauf schon angesehen hat; Konten, deren niedriger Stand je Person gemeldet ist | nach 30 Tagen bzw. mit der Erholung gelöscht, kein Audit |
 | `openbuch_push_schluessel`, `openbuch_push_abos` | Schlüsselpaar der Instanz für Mitteilungen und die Geräte je Person, Adresse und Schlüssel verschlüsselt | mit dem Gerät gelöscht, kein Audit |
@@ -242,6 +247,10 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `trip_log_postings` | Gebuchter Privatanteil je Fahrzeug und Zeitraum (Monat, Quartal, 45 = Jahr): Kilometer, Kosten in Cent, AfA, Anschaffungskosten, Ansatz, Entnahme, Bemessung und Umsatzsteuer, Notiz, Buchung; Storno als eigene Zeile (`reverses_id`) | nur anhängen, Audit, TRUNCATE gesperrt |
 | `assets` | Anlagenverzeichnis: Art, Abschreibung, Anlagekonto, Kostenstellen, Beleg und Nummer der Anlage am Beleg (`document_asset_number`, leer = die erste, #1469), Anschaffung, Nutzungsdauer, degressiver Satz, Wechsel zur linearen AfA, Erinnerungswert, Übernahme, Sonder-AfA, Abgang samt Entnahme | Grundlagen samt Kostenstellen fest und versiegelt nach der ersten Buchung (Wechsel zur linearen AfA, Sonder-AfA und Abgang nur für noch nicht gebuchte Jahre), Audit |
 | `asset_additions` | Nachträgliche Anschaffungskosten je Anlage mit Beleg, Buchungstag und Betrag; `assets.cost` bleibt der ursprüngliche. Nicht in ein Jahr mit gebuchter AfA | nur anhängen, Audit |
+| `openbuch_anlagen_storno`, `openbuch_anlagen_afa_storno` | Für sich stornierte Anlagen und zurückgenommene AfA eines Jahres mit Grund; die Gegenbuchungen stehen im Journal | nur anhängen, Audit, TRUNCATE gesperrt |
+| `openbuch_anlagen_angaben` | Angaben zur Anlage ohne Buchung: Inventar- und Seriennummer, Standort, Person, Antrieb, ersetzte Anlage | Audit, TRUNCATE gesperrt |
+| `openbuch_afa_einstellung` | Ab wann die AfA monatlich gebucht wird (eine Zeile) | Audit, TRUNCATE gesperrt |
+| `openbuch_kontenrahmen_konten` | Eigenes Konto im SKR03 und sein Gegenstück im SKR04 nach einem Wechsel des Kontenrahmens | Audit, TRUNCATE gesperrt |
 | `asset_depreciations` | Gebuchte AfA je Anlage und Jahr mit Verweis auf die Buchung | nur anhängen, Audit |
 | `iab_abzuege` | Investitionsabzugsbeträge: Abzugsjahr, Betrag, Art (neu oder übernommener Altbestand), Kosten, Gewinn, Prüfstand, Korrektur und `betrieb_id` (Betrieb eines Einzelunternehmens; leer gilt als Betrieb für Buchungszeilen ohne KOST1 und ohne Betriebe als der eine) | Audit, Sperre gegen `TRUNCATE` |
 | `iab_zuordnungen` | Zuordnung eines IAB zu einer Anlage mit Hinzurechnung und Herabsetzung | Audit, Sperre gegen `TRUNCATE` |

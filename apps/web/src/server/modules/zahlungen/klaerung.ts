@@ -1,11 +1,12 @@
 import { type Cents, datumText, formatEuro } from "@haben/core";
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { db } from "../../db/index.ts";
 import { today } from "../../today.ts";
 import { auftragsartenJeKonto, umsaetzeBis } from "../bank/index.ts";
 import { klaerbarAb, type Zahlungsauftrag } from "./auftrag-stand.ts";
 import { geholteDauerauftraege } from "./dauerauftrag-liste.ts";
 import { ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
+import { NICHT_ZUGEORDNET } from "./schon-bezahlt.ts";
 
 /*
  * Wann „nicht ausgeführt“ erlaubt ist: Danach ist derselbe Betrag wieder zu überweisen. Deshalb müssen die Umsätze bis über
@@ -22,20 +23,27 @@ interface Abbuchung {
   einzeln: readonly { betrag: Cents; iban: string }[];
 }
 
-/** Eine Abbuchung, die passt, aber weder eine Referenz trägt noch zugeordnet ist */
-export async function abbuchungOhneReferenz({ kontoId, seit, summe, einzeln }: Abbuchung): Promise<string | null> {
-  const ziele = JSON.stringify(einzeln);
+/** Passt zur Summe eines Sammlers oder zu einer einzelnen Überweisung; nennt die Bank keine IBAN, genügt der Betrag */
+const passt = (betrag: SQL, iban: SQL, { summe, einzeln }: Abbuchung): SQL => sql`(${einzeln.length > 1 ? sql`${betrag} = ${-summe}` : sql`false`} or exists (
+  select 1 from jsonb_to_recordset(${JSON.stringify(einzeln)}::text::jsonb) as z(betrag bigint, iban text)
+   where ${betrag} = -z.betrag and replace(coalesce(${iban}, ''), ' ', '') in ('', z.iban)))`;
+
+/** Die Bank hat eine passende Abbuchung angekündigt, aber noch nicht gebucht */
+async function vorgemerkt(abbuchung: Abbuchung): Promise<string | null> {
+  const [treffer] = await db.execute<{ betrag: string }>(sql`
+    select -v.amount as betrag from bank_pending_transactions v
+     where v.bank_account_id = ${abbuchung.kontoId} and ${passt(sql`v.amount`, sql`v.pending_counterparty_iban`, abbuchung)} limit 1`);
+  return treffer ? `Die Bank hat eine Abbuchung über ${formatEuro(Number(treffer.betrag))} vorgemerkt, das passt dazu. Warte, bis sie gebucht ist.` : null;
+}
+
+/** Eine Abbuchung, die passt, aber weder eine Referenz trägt noch zugeordnet ist, gebucht oder vorgemerkt */
+export async function abbuchungOhneReferenz(abbuchung: Abbuchung): Promise<string | null> {
   const [treffer] = await db.execute<{ tag: string; betrag: string }>(sql`
     select x.booking_date as tag, -x.amount as betrag from bank_transactions x
-     where x.bank_account_id = ${kontoId} and x.booking_date >= ${seit} and x.amount < 0
-       and (x.amount = ${-summe} or exists (
-         select 1 from jsonb_to_recordset(${ziele}::text::jsonb) as z(betrag bigint, iban text)
-          where x.amount = -z.betrag and replace(coalesce(x.counterparty_iban, ''), ' ', '') = z.iban))
-       and coalesce(x.end_to_end_id, '') not like 'HABEN-%' and x.purpose not like '%HABEN-%'
-       and not exists (select 1 from allocations z where z.transaction_id = x.id and z.reverses_id is null
-         and not exists (select 1 from allocations r where r.reverses_id = z.id))
+     where x.bank_account_id = ${abbuchung.kontoId} and x.booking_date >= ${abbuchung.seit}
+       and ${passt(sql`x.amount`, sql`x.counterparty_iban`, abbuchung)} and ${NICHT_ZUGEORDNET}
      order by x.booking_date limit 1`);
-  if (!treffer) return null;
+  if (!treffer) return vorgemerkt(abbuchung);
   return `Am ${datumText(treffer.tag)} sind ${formatEuro(Number(treffer.betrag))} abgegangen, das passt dazu. Gehört die Abbuchung zu etwas anderem, ordne sie zuerst im Bankabgleich zu.`;
 }
 
@@ -50,7 +58,7 @@ export async function hindernisImAuszug(
   const ab = klaerbarAb(ausfuehrung);
   const bis = await umsaetzeBis(kontoId);
   if (!bis || bis < ab)
-    return `Rufe zuerst die Umsätze des Kontos bis mindestens ${datumText(ab)} ab, einen Bankarbeitstag nach der Ausführung. Erst sie zeigen, ob die Bank ausgeführt hat.`;
+    return `Rufe zuerst am ${datumText(ab)} oder danach die Umsätze des Kontos ab. Erst dann ist der Bankarbeitstag nach der Ausführung ganz zu sehen und damit, ob die Bank ausgeführt hat.`;
   return abbuchungOhneReferenz(abbuchung);
 }
 
@@ -81,7 +89,9 @@ export async function klaerungsHindernis(actor: string, auftrag: Zahlungsauftrag
     if (auftrag.art === "dauerauftrag_loeschen") return null;
   }
   const posten = auftrag.transferId ? await ueberweisungPosten(sql`u.transfer_id = ${auftrag.transferId}`) : [];
-  const { bankAccountId: kontoId, summe, ausfuehrung } = auftrag;
+  const { bankAccountId: kontoId, summe } = auftrag;
+  // Bei einer späteren Freigabe zählt der Tag, an dem der Auftrag hinausging
+  const ausfuehrung = posten[0]?.ausfuehrung ?? auftrag.ausfuehrung;
   const einzeln = auftrag.dauerauftrag ? [{ betrag: summe, iban: auftrag.dauerauftrag.iban }] : posten.map(({ betrag, iban }) => ({ betrag, iban }));
   return hindernisImAuszug({ kontoId, seit: today(auftrag.createdAt), summe, einzeln, ausfuehrung, posten }, now);
 }

@@ -98,6 +98,7 @@ export const nav: Nav = [
       },
       ["einrichtung-elster", "ELSTER einrichten"],
       ["einrichtung-email", "E-Mail-Versand"],
+      ["einrichtung-email-konto", "Google- oder Microsoft-Konto"],
       ["benachrichtigungen", "Benachrichtigungen"],
       ["einrichtung-email-microsoft", "Microsoft 365"],
       {
@@ -228,6 +229,7 @@ export const nav: Nav = [
           ["rechnungen-entwurf", "Entwurf und Vorschau"],
           ["rechnungen-festschreiben", "Festschreiben"],
           ["rechnungen-versenden", "Versenden und Anhänge"],
+          ["versand-dateien", "Dateien und Vorlagen"],
           ["rechnungen-liste", "Liste und Status"],
           ["rechnungen-korrigieren", "Stornieren und korrigieren"],
           ["rechnungen-freie-korrektur", "Bonus und freie Korrektur"],
@@ -462,6 +464,7 @@ export const nav: Nav = [
           ["anlagen-abgang", "Abgang"],
           ["anlagen-firmenwagen", "Firmenwagen"],
           ["anlagen-leasing", "Leasing und Miete"],
+          ["anlagen-berichtigen", "Berichtigen und drucken"],
           ["anlagen-fahrrad", "Fahrrad privat"],
         ],
       },
@@ -484,6 +487,7 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["bank-verbinden", "Bank verbinden"],
+          ["bank-qonto", "Qonto"],
           ["bank-abruf", "Abruf und Konflikte"],
           ["bank-import", "Datei importieren"],
           ["bank-spaltenzuordnung", "Andere Banken"],
@@ -501,6 +505,8 @@ export const nav: Nav = [
           ["bank-kreditkarte", "Kreditkarte"],
           ["bank-privatkonto", "Privates Konto"],
           ["bank-konto-entfernen", "Ausschließen und stilllegen"],
+          ["bank-wechsel", "Bank wechseln, Einzahlen"],
+          ["bank-toepfe", "Töpfe"],
         ],
       },
       {
@@ -540,6 +546,7 @@ export const nav: Nav = [
           ["bank-ebay", "eBay"],
           ["bank-ebay-kontoloeschungen", "eBay-Kontolöschungen"],
           ["bank-etsy", "Etsy"],
+          ["bank-mollie-sumup-gocardless", "Mollie, SumUp, GoCardless"],
           ["bank-amazon", "Amazon"],
           ["bank-app-stores", "Google Play und App Store"],
         ],
@@ -770,6 +777,7 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["buchhaltung-konten", "Seite „Konten“"],
+          ["buchhaltung-kontenplan", "Kontenplan und Salden je Kontakt"],
           ["buchhaltung-kontenrahmen", "Kontenrahmen"],
           ["buchhaltung-aufwandskonten", "Aufwandskonten"],
           ["buchhaltung-eigene-konten", "Eigene Konten"],

@@ -13,10 +13,10 @@ import {
 } from "@haben/core";
 import { invoiceKindTitle, type Language, texts } from "@haben/dokumente";
 import type { schema } from "../../db/index.ts";
-import { kundenNamen } from "./beleg-platzhalter.ts";
 import type { Rechnungsangaben } from "./belegangaben.ts";
 import { invoiceTitle } from "./invoice-document.ts";
 import { invoiceDocumentTotals } from "./invoice-taxes.ts";
+import { mailNamen } from "./openbuch/mail-namen.ts";
 
 /** Werte der Platzhalter in den E-Mail-Vorlagen von Rechnung, Mahnung, Angebot, Übersicht und Ratenzahlung, für den Versand (invoice-mail.ts, offene-rechnungen-mail.ts,
  * ratenzahlung-mail.ts) */
@@ -27,7 +27,7 @@ export async function documentGross(invoice: typeof schema.invoices.$inferSelect
 }
 
 /** Skontostufen der Rechnung für {zahlbar}: Frist und Satz, ohne Betrag */
-function skontoTerms(invoice: typeof schema.invoices.$inferSelect) {
+function skontoTerms(invoice: Pick<Rechnungskopf, "kind" | "skonto" | "issueDate" | "gross">) {
   return invoice.kind === "rechnung" ? skontoFristen(invoice.skonto, invoice.issueDate, invoice.gross) : [];
 }
 
@@ -37,9 +37,27 @@ type MailValues<G extends keyof typeof MAIL_PLACEHOLDERS> = Record<
   string
 >;
 
+/** Was die Platzhalter von der Rechnung brauchen; die Vorschau einer wiederkehrenden hat noch keine gespeicherte */
+export type Rechnungskopf = Pick<
+  typeof schema.invoices.$inferSelect,
+  | "kind"
+  | "variant"
+  | "documentType"
+  | "number"
+  | "issueDate"
+  | "dueDate"
+  | "gross"
+  | "currency"
+  | "language"
+  | "skonto"
+  | "paymentMethod"
+  | "factoring"
+  | "buyer"
+> & { title?: string | null };
+
 /** `gross` in der Währung der Rechnung (documentGross), `linkVorlage` ist der Zahlungslink aus den Firmendaten (#1912) */
 export function invoiceValues(
-  invoice: typeof schema.invoices.$inferSelect & { title?: string | null },
+  invoice: Rechnungskopf,
   gross: Cents,
   linkVorlage: string,
   language = invoice.language,
@@ -71,7 +89,7 @@ export function invoiceValues(
           ? `, ${einbehalt ? `of which ${money(jetzt)} is ` : ""}payable by ${t.date(invoice.dueDate)}${discounts ? ` without deduction${discounts}` : ""}`
           : "",
       zahlungslink,
-      ...kundenNamen(invoice.buyer),
+      ...mailNamen(invoice.buyer, language),
     };
   }
   return {
@@ -86,11 +104,11 @@ export function invoiceValues(
         ? `, ${einbehalt ? `davon ${money(jetzt)} ` : ""}zahlbar bis zum ${datumDeutsch(invoice.dueDate)}${skonto.length > 0 ? ` ohne Abzug${germanDiscounts(skonto)}` : ""}`
         : "",
     zahlungslink,
-    ...kundenNamen(invoice.buyer),
+    ...mailNamen(invoice.buyer, language),
   };
 }
 
-const linkAdresse = (vorlage: string, invoice: typeof schema.invoices.$inferSelect, betrag: Cents) =>
+const linkAdresse = (vorlage: string, invoice: Pick<Rechnungskopf, "number" | "currency">, betrag: Cents) =>
   zahlungslinkAdresse(vorlage, { betrag, nummer: invoice.number ?? "", waehrung: invoice.currency });
 
 function germanDiscounts(skonto: ReturnType<typeof skontoTerms>): string {
@@ -102,8 +120,8 @@ function germanDiscounts(skonto: ReturnType<typeof skontoTerms>): string {
  * `faellig` ist bei einer Ratenzahlung (#4065) der Termin der ersten gemahnten Rate (gemahnteFaelligkeit)
  */
 export function dunningValues(
-  dunning: typeof schema.dunnings.$inferSelect,
-  invoice: typeof schema.invoices.$inferSelect,
+  dunning: Pick<typeof schema.dunnings.$inferSelect, "level" | "total" | "dueDate">,
+  invoice: Rechnungskopf,
   linkVorlage: string,
   faellig = invoice.dueDate,
 ): MailValues<"mahnung"> {
@@ -133,7 +151,7 @@ export function quoteValues(quote: typeof schema.quotes.$inferSelect & { title?:
     // In der Währung des Angebots, wie auf dem PDF (#2063); gross steht schon darin
     // Nur laufende Positionen (#4218): statt „0,00 €“ deren Bezeichnung mit Intervall
     betrag: quote.gross === 0 && quote.recurrence ? t.recurring.title(intervall(quote.recurrence, t)) : t.money(quote.gross),
-    ...kundenNamen(quote.buyer),
+    ...mailNamen(quote.buyer, quote.language),
   };
 }
 
@@ -144,7 +162,8 @@ export function quoteValues(quote: typeof schema.quotes.$inferSelect & { title?:
 export function uebersichtValues(uebersicht: {
   heute: string;
   language: Language;
-  kunde: string;
+  /** mailNamen: Name, Anrede, Vor- und Nachname */
+  namen: Pick<MailValues<"uebersicht">, "kunde" | "anrede" | "vorname" | "nachname">;
   rechnungen: readonly { kind: string; open: Cents }[];
   summen: readonly { waehrung: string; offen: Cents }[];
 }): MailValues<"uebersicht"> {
@@ -157,16 +176,16 @@ export function uebersichtValues(uebersicht: {
     datum: texts(language).date(uebersicht.heute),
     betrag: new Intl.ListFormat(language === "en" ? "en-GB" : "de").format(betraege),
     anzahl: String(rechnungen.filter((r) => r.kind === "rechnung" && r.open > 0).length),
-    kunde: uebersicht.kunde,
+    ...uebersicht.namen,
   };
 }
 
 /** Vereinbarung über Ratenzahlung (#4065) in der Sprache der Rechnung, wie das Schreiben */
 export function ratenzahlungValues(raten: readonly Rate[], invoice: typeof schema.invoices.$inferSelect): MailValues<"ratenzahlung"> {
   const t = texts(invoice.language);
-  const { art, nummer, datum, kunde, kundennummer, ansprechpartner } = invoiceValues(invoice, 0, "");
+  const { art, nummer, datum } = invoiceValues(invoice, 0, "");
   return {
-    ...{ art, nummer, datum, kunde, kundennummer, ansprechpartner },
+    ...{ art, nummer, datum, ...mailNamen(invoice.buyer, invoice.language) },
     betrag: t.money(raten.reduce((s, r) => s + r.amount, 0)),
     anzahl: String(raten.length),
     termin: t.date(raten[0]!.dueDate),

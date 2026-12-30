@@ -1,4 +1,5 @@
 import { formatDateTime } from "../lib/format.ts";
+import { GesendeteMailAnsehen } from "../openbuch/mail/GesendeteMail.tsx";
 import { AttachmentNames } from "./AttachmentNames.tsx";
 import { OutcomeStatus } from "./Status.tsx";
 import { TrimmedList } from "./TrimmedList.tsx";
@@ -12,6 +13,9 @@ interface Versand {
   sentFolderError: string | null;
   attachments: string[];
   createdAt: Date;
+  subject: string;
+  /** Text und Anhänge sind gespeichert */
+  inhalt: boolean;
   /** Zahlungserinnerung, die Haben vorbereitet hat (#4064) */
   vorbereitet?: boolean;
 }
@@ -37,6 +41,7 @@ export function MailVerlauf<T extends Versand>({ mails, titel }: { mails: T[]; t
           {m.ok && m.sentFolderError && ` · ${m.sentFolderError}`}
         </span>
         <AttachmentNames names={m.attachments} />
+        {m.inhalt && <GesendeteMailAnsehen id={m.id} subject={m.subject} />}
       </div>
       <OutcomeStatus ok={m.ok}>{m.ok ? "Gesendet" : "Fehlgeschlagen"}</OutcomeStatus>
     </div>

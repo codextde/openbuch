@@ -5,12 +5,12 @@ import { formatDate } from "../../../lib/format.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { reportInternalError, userMessage } from "../../errors.ts";
 import { mitVersandsperre } from "../elster/index.ts";
-import { haltFest, loadMailSettings } from "../mail/index.ts";
+import { haltFest, loadMailSettings, MailUnresolvedError } from "../mail/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { checkedInput, dunningsFor, finalInvoice, insertDunning, profilDerRechnung, type Dunning, type DunningInput, type InsertOptions } from "./dunning.ts";
 import { dunningHoldMessage, dunningHoldsFor } from "./dunning-hold.ts";
 import type { Versand } from "./external-finalize.ts";
-import { dunningMailDraft, sendDunningMail } from "./invoice-mail.ts";
+import { dunningMailDraft, loadDunning, sendDunningMail } from "./invoice-mail.ts";
 import { getInvoice, type Invoice } from "./invoices.ts";
 import { customerEmail } from "./mail-empfaenger.ts";
 import { geltendeMahnungen, letzteStufe, nextLevel } from "./mahnstufe.ts";
@@ -107,7 +107,7 @@ async function mailProblem(invoice: { buyer: unknown; contactId: string | null }
   return null;
 }
 
-async function schonGesendet(dunningId: string): Promise<boolean> {
+export async function schonGesendet(dunningId: string): Promise<boolean> {
   const [sent] = await db
     .select({ id: schema.mailLog.id })
     .from(schema.mailLog)
@@ -123,7 +123,7 @@ interface VersandWege {
   hindernis?: () => Promise<string | null>;
 }
 
-async function sendUnlessSent(actor: string, dunningId: string, today: string, { to, hindernis }: VersandWege): Promise<Versand> {
+export async function sendUnlessSent(actor: string, dunningId: string, today: string, { to, hindernis }: VersandWege): Promise<Versand> {
   if (await schonGesendet(dunningId)) return { status: "schon_gesendet" };
   const draft = await dunningMailDraft(dunningId);
   const mail = { to: to ?? draft.to, subject: draft.subject, body: draft.body, copyToMe: false, ansprechpartnerCopy: false };
@@ -142,7 +142,24 @@ export async function sendOnce(actor: string, dunningId: string, today: string, 
   try {
     return await mitVersandsperre(`haben.mahnung-versand.${dunningId}`, () => sendUnlessSent(actor, dunningId, today, wege));
   } catch (error) {
-    return { status: "fehlgeschlagen", fehler: userMessage(error) ?? reportInternalError("Versand einer Mahnung mit der Vorlage", error) };
+    const fehler = userMessage(error) ?? reportInternalError("Versand einer Mahnung mit der Vorlage", error);
+    await grundFesthalten(actor, dunningId, wege.to, fehler, error);
+    return { status: "fehlgeschlagen", fehler };
+  }
+}
+
+/** Warum eine Mahnung vor dem Senden liegen blieb: Nur mit dem Grund im Protokoll ist klar, dass sie nicht hinausging */
+export async function grundFesthalten(actor: string, dunningId: string, to: string | undefined, grund: string, ursache: unknown): Promise<void> {
+  // Scheiterte erst das Protokoll, ging sie wahrscheinlich hinaus
+  if (ursache instanceof MailUnresolvedError) return;
+  try {
+    if (await schonGesendet(dunningId)) return;
+    const { dunning, invoice } = await loadDunning(dunningId);
+    const subject = `${DUNNING_LEVELS[dunning.level as DunningLevel].label} ${invoice.number}`;
+    const empfaenger = to ?? (await customerEmail(invoice, "mahnung"));
+    await haltFest(actor, { kind: "mahnung", to: empfaenger, subject, invoiceId: invoice.id, dunningId }, grund);
+  } catch (error) {
+    reportInternalError("Grund eines gescheiterten Mahnungsversands", error);
   }
 }
 

@@ -1,11 +1,13 @@
 import { compactIban, kontaktBankverbindungen } from "@haben/core";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
-import { ueberweisungen } from "../../db/openbuch/zahlungen.ts";
+import { ueberweisungen, ueberweisungPosten } from "../../db/openbuch/zahlungen.ts";
+import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { addKontaktBankverbindung } from "../stammdaten/index.ts";
 import { betragSchema, zahlungszielSchema, zweckSchema } from "./eingabe.ts";
+import { siehtNachLohnAus } from "./lohn-erkennen.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 /* Vorbereitete Überweisungen, solange sie in keiner Datei stehen: frei, zwischen eigenen Konten, mit eigenem Betrag zu einem Beleg */
@@ -17,7 +19,12 @@ const gemeinsam = {
   notiz: z.string().trim().max(500, "Notiz: höchstens 500 Zeichen").default(""),
 };
 
-export const freieUeberweisungSchema = zahlungszielSchema.extend({ ...gemeinsam, imKontaktSpeichern: z.boolean().default(false) });
+export const freieUeberweisungSchema = zahlungszielSchema.extend({
+  ...gemeinsam,
+  imKontaktSpeichern: z.boolean().default(false),
+  /** Gehört zum Lohn: Ohne das Recht dazu ist sie nirgends zu sehen */
+  lohn: z.boolean().default(false),
+});
 
 export const umbuchungSchema = z
   .object({ ...gemeinsam, vonKontoId: z.uuid(), nachKontoId: z.uuid(), zweck: zweckSchema })
@@ -39,6 +46,9 @@ async function imKontaktSpeichern(tx: Tx, contactId: string, iban: string, bic: 
   await addKontaktBankverbindung(tx, { id: contactId, version: kontakt.version }, neu);
 }
 
+/** Was zum Lohn gehört, ändert und löscht nur, wer es sehen darf */
+const sichtbar = () => (sichtDerAnfrage()("lohn") ? undefined : eq(ueberweisungen.lohn, false));
+
 async function speichern(tx: Tx, actor: string, id: string | null, werte: Omit<typeof ueberweisungen.$inferInsert, "createdBy" | "id">): Promise<string> {
   if (!id) {
     const [neu] = await tx
@@ -50,14 +60,19 @@ async function speichern(tx: Tx, actor: string, id: string | null, werte: Omit<t
   const geaendert = await tx
     .update(ueberweisungen)
     .set({ ...werte, updatedAt: new Date() })
-    .where(and(eq(ueberweisungen.id, id), eq(ueberweisungen.status, "vorbereitet"), eq(ueberweisungen.art, werte.art)))
+    .where(and(eq(ueberweisungen.id, id), eq(ueberweisungen.status, "vorbereitet"), eq(ueberweisungen.art, werte.art), sichtbar()))
     .returning({ id: ueberweisungen.id });
   if (geaendert.length === 0) throw new ZahlungError("Die Überweisung ist nicht mehr vorbereitet. Lade die Seite neu.");
   return id;
 }
 
 export async function freieUeberweisungSpeichern(actor: string, eingabe: z.output<typeof freieUeberweisungSchema>): Promise<string> {
-  const { id, imKontaktSpeichern: merken, ...werte } = eingabe;
+  const { id, imKontaktSpeichern: merken, ...rest } = eingabe;
+  const siehtLohn = sichtDerAnfrage()("lohn");
+  if (rest.lohn && !siehtLohn) throw new ZahlungError("Dafür fehlt dir das Recht „Lohn“.");
+  // Auch ohne das Häkchen: Name und Betrag einer angestellten Person sähe sonst jeder, der überweisen darf
+  const lohn = rest.lohn || (siehtLohn && (await siehtNachLohnAus([rest]))[0]!);
+  const werte = { ...rest, lohn };
   return withActor(actor, async (tx) => {
     if (merken && werte.contactId) await imKontaktSpeichern(tx, werte.contactId, werte.iban, werte.bic);
     return speichern(tx, actor, id, { art: "frei", ...werte });
@@ -97,7 +112,7 @@ export async function vorbereiteteLoeschen(actor: string, ids: readonly string[]
   await withActor(actor, async (tx) => {
     const weg = await tx
       .delete(ueberweisungen)
-      .where(and(inArray(ueberweisungen.id, [...ids]), eq(ueberweisungen.status, "vorbereitet")))
+      .where(and(inArray(ueberweisungen.id, [...ids]), eq(ueberweisungen.status, "vorbereitet"), sichtbar()))
       .returning({ id: ueberweisungen.id });
     if (weg.length !== ids.length) throw new ZahlungError("Eine Überweisung ist nicht mehr vorbereitet. Lade die Seite neu.");
   });
@@ -114,6 +129,22 @@ export async function alsErzeugtMerken(tx: Tx, ids: readonly string[]): Promise<
   if (erzeugt.length !== ids.length) throw new ZahlungError("Eine Überweisung wurde gerade schon erzeugt. Lade die Seite neu.");
 }
 
-export const vorbereitete = () => db.select().from(ueberweisungen).where(eq(ueberweisungen.status, "vorbereitet")).orderBy(asc(ueberweisungen.createdAt));
+/** Was vorbereitet ist; `auftrag` (transfer_id): auch, was in diesem Auftrag steht */
+export const vorbereitete = (auftrag?: string) =>
+  db
+    .select()
+    .from(ueberweisungen)
+    .where(
+      or(
+        eq(ueberweisungen.status, "vorbereitet"),
+        auftrag
+          ? inArray(
+              ueberweisungen.id,
+              db.select({ id: ueberweisungPosten.ueberweisungId }).from(ueberweisungPosten).where(eq(ueberweisungPosten.transferId, auftrag)),
+            )
+          : undefined,
+      ),
+    )
+    .orderBy(asc(ueberweisungen.createdAt));
 
 export type Vorbereitete = Awaited<ReturnType<typeof vorbereitete>>[number];
