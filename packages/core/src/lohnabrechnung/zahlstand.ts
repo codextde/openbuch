@@ -1,5 +1,4 @@
 import { addDays } from "../holidays.ts";
-import { daysBetween } from "../matching.ts";
 import type { Cents } from "../money.ts";
 
 /*
@@ -57,6 +56,7 @@ export interface LohnZahlstand {
 const VOR_DEM_ZAHLTAG = 15;
 const ARTEN: readonly LohnzahlungArt[] = ["datei", "auftrag", "bar", "vermerk", "abschlag", "umsatz"];
 
+const abstand = (a: string, b: string): number => Math.abs(Date.parse(a) - Date.parse(b));
 const summe = (zahlungen: readonly Lohnzahlung[]): Cents => zahlungen.reduce((s, z) => s + z.betrag, 0);
 
 interface Stand extends Lohnmonat {
@@ -120,7 +120,7 @@ export function lohnZahlstaende(monate: readonly Lohnmonat[], umsaetze: readonly
   for (const u of umsaetze.toSorted((a, b) => a.tag.localeCompare(b.tag))) {
     const passende = staende
       .filter((m) => u.personen.includes(m.person) && addDays(m.zahltag, -VOR_DEM_ZAHLTAG) <= u.tag)
-      .toSorted((a, b) => daysBetween(a.zahltag, u.tag) - daysBetween(b.zahltag, u.tag));
+      .toSorted((a, b) => abstand(a.zahltag, u.tag) - abstand(b.zahltag, u.tag));
     if (u.betrag > 0) zahlungEintragen(passende, u);
     else rueckzahlungEintragen(passende, u);
   }
