@@ -227,6 +227,30 @@ describe.skipIf(!testDatabaseUrl)("Mehrere Firmen (Postgres)", () => {
     }
   });
 
+  it("eine Firma, die während des Lesens fertig wird, steht auf „Alle Firmen“ in der Liste oder noch bei den Aufträgen", async () => {
+    await test.zentrale`update openbuch_firmen set stand = 'bereit' where nr = 2`;
+    kontext.setzeFirmen([HAUPT]);
+    expect(await module.firmenSeite("ina")).toMatchObject({ firmen: [{ nr: 1 }], verwaltung: { offen: [{ nr: 2, stand: "bereit" }] } });
+    const [zentrale] = await test.zentrale<{ oid: number }[]>`select oid from pg_database where datname = current_database()`;
+    const [gesperrt, fertig] = [new AbortController(), new AbortController()];
+    const warten = [once(gesperrt.signal, "abort"), once(fertig.signal, "abort")];
+    const lauf = test.zentrale.begin(async (tx) => {
+      await tx`lock table openbuch_firmen in access exclusive mode`;
+      await tx`update openbuch_firmen set stand = 'aktiv' where nr = 2`;
+      gesperrt.abort();
+      await warten[1];
+      kontext.setzeFirmen([HAUPT, ZWEITE]);
+    });
+    await warten[0];
+    const seite = module.firmenSeite("ina");
+    await vi.waitFor(async () => expect(await haupt`select 1 from pg_locks where database = ${zentrale!.oid} and not granted`).toHaveLength(1));
+    fertig.abort();
+    await lauf;
+    const { firmen, verwaltung } = await seite;
+    expect(firmen.map(({ nr }) => nr)).toEqual([1, 2]);
+    expect(verwaltung!.offen).toEqual([]);
+  });
+
   it("archiviert und holt zurück; die erste Firma und vergebene Kürzel bleiben gesperrt", async () => {
     await module.firmaArchivieren("ina", 2, true);
     expect(kontext.alleFirmen().map(({ nr }) => nr)).toEqual([1]);

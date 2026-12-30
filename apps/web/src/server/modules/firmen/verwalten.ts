@@ -5,7 +5,9 @@ import { readHealth } from "../../db/health.ts";
 import { type FirmenStand, openbuchFirmen as firmen } from "../../db/openbuch/firmen.ts";
 import { HAUPT_NR, inFirma, inZentrale } from "../../firmen/kontext.ts";
 import { alleEintraege, firmenNeuLaden } from "../../firmen/verzeichnis.ts";
+import { darfFirmenVerwalten } from "../../firmen/zugang.ts";
 import { darfAnlegen, FirmenError, firmenAnlegen, kannNeuStarten, legtAn } from "./anlegen.ts";
+import { firmenUeberblick } from "./ueberblick.ts";
 
 /* Aufträge und archivierte Firmen für den, der die Installation verwaltet */
 
@@ -39,6 +41,15 @@ export async function firmenVerwaltung(): Promise<FirmenVerwaltung> {
     laeuft: legtAn(),
     neustart: wartet ? weiter : null,
   };
+}
+
+/**
+ * Seite „Alle Firmen“. Erst die Aufträge, dann die Liste: Wird eine Firma genau dazwischen fertig, stünde sie andersherum in keinem von
+ * beiden, und die Seite fragte nicht mehr nach.
+ */
+export async function firmenSeite(userId: string) {
+  const verwaltung = (await darfFirmenVerwalten(userId)) ? await firmenVerwaltung() : null;
+  return { verwaltung, firmen: await firmenUeberblick(userId) };
 }
 
 /** Nach einem Fehler: Der Auftrag bleibt, jeder Schritt schaut selbst, was schon da ist */

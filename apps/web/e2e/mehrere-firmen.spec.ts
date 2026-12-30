@@ -184,6 +184,8 @@ test("mit der zweiten Firma gehört der Zugang nur noch der Person: Ein älterer
   const seite = await neuerBrowser(browser);
   await anmelden(seite, MITARBEITERIN);
   await angemeldet(seite);
+  await seite.waitForURL((adresse) => adresse.pathname.startsWith(`${PFAD}/`));
+  await warteAufSeite(seite);
   await gehe(seite, einladung);
   await seite.getByRole("button", { name: "Einladung annehmen" }).click();
   await seite.waitForURL((adresse) => adresse.pathname.startsWith(`${pfadErste}/`));
@@ -195,10 +197,10 @@ test("mit der zweiten Firma gehört der Zugang nur noch der Person: Ein älterer
   await expect(fremde.getByText(PASSWORT_LINK_UNGUELTIG)).toBeVisible();
   await fremde.context().close();
   await gehe(page, `${PFAD}/einstellungen?bereich=sicherheit`);
-  await page.getByRole("button", { name: `Aktionen für ${MITARBEITERIN.name}` }).click();
-  await expect(page.getByRole("menuitem", { name: "Sperren" })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: "Link für neues Passwort" })).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  // Die Absage nennt den Grund nicht: Von der anderen Firma soll der Inhaber hier nichts erfahren
+  await zugangAktion(page, MITARBEITERIN.name, "Link für neues Passwort");
+  await expect(page.getByText("Für diesen Zugang geht das nur über „Passwort vergessen?“ auf der Anmeldeseite.")).toBeVisible();
+  await expect(feld).toHaveCount(0);
 });
 
 test("archivieren schließt eine Firma, zurückholen öffnet sie wieder", async () => {

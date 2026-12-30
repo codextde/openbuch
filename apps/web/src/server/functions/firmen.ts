@@ -7,7 +7,7 @@ import { HAUPTFIRMA, inFirma, mehrereFirmen, pfadZu } from "../firmen/kontext.ts
 import { alleEintraege } from "../firmen/verzeichnis.ts";
 import { darfFirmenVerwalten, einladungEinloesen, offeneFirmen } from "../firmen/zugang.ts";
 import { firmenMiddleware } from "../middleware.ts";
-import { firmaArchivieren, firmaBestellen, firmaWiederholen, firmenUeberblick, firmenVerwaltung, neuStarten } from "../modules/firmen/index.ts";
+import { firmaArchivieren, firmaBestellen, firmaWiederholen, firmenSeite, firmenVerwaltung, neuStarten } from "../modules/firmen/index.ts";
 import { loadCompany } from "../modules/stammdaten/index.ts";
 import { ssoOnly } from "../sso-policy.ts";
 import { today } from "../today.ts";
@@ -25,8 +25,8 @@ export const getFirmen = createServerFn({ method: "GET" })
   .middleware([firmenMiddleware])
   .handler(async ({ context }) => {
     const { id, name } = context.person;
-    const [firmen, darfVerwalten] = await Promise.all([firmenUeberblick(id), darfFirmenVerwalten(id)]);
-    return { name, mehrere: mehrereFirmen(), firmen, verwaltung: darfVerwalten ? await firmenVerwaltung() : null, sso: ssoOnly(), heute: today() };
+    const seite = await firmenSeite(id);
+    return { name, mehrere: mehrereFirmen(), ...seite, sso: ssoOnly(), heute: today() };
   });
 
 /** Nur der Stand der Aufträge, für das Nachfragen, solange eine Firma entsteht */
