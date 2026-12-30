@@ -1,9 +1,9 @@
-import { type Cents, formatEuro, parseEuro, stellenName } from "@haben/core";
+import { type Cents, formatEuro, parseEuro } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
+import { Field } from "../../components/Field.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
-import { ScrollTable } from "../../components/ScrollTable.tsx";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { verteileKapitalFn } from "../../server/functions/gesellschafter-kapital.ts";
@@ -80,44 +80,35 @@ export function VerteilenDialog({
           Zu verteilen sind <strong className="amount">{formatEuro(summe)}</strong>:{" "}
           {offen.map((o) => `${o.account} ${o.name} ${formatEuro(o.betrag)}`).join(", ")}. Ein überzogenes Konto trägst du mit Minus ein.
         </p>
-        <ScrollTable className="report-table">
-          <thead>
-            <tr>
-              <th scope="col">Gesellschafter</th>
-              {stellen.map((s) => (
-                <th key={s} scope="col" className="num">
-                  {KOPF[s]}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.gesellschafter.number}>
-                <th scope="row">{r.gesellschafter.name}</th>
-                {stellen.map((s) => {
-                  const key: Schluessel = `${r.gesellschafter.number}:${s}`;
-                  return (
-                    <td key={s} className="num">
-                      <input
-                        className="num"
-                        inputMode="decimal"
-                        aria-label={`${stellenName(s, r.gesellschafter.role)} von ${r.gesellschafter.name}`}
-                        aria-invalid={cent(r.gesellschafter.number, s) === null || undefined}
-                        value={werte[key] ?? ""}
-                        onChange={(e) => setWerte((w) => ({ ...w, [key]: e.target.value }))}
-                      />
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </ScrollTable>
         <label className="checkbox">
           <input type="checkbox" checked={mitAbzuegen} onChange={(e) => setMitAbzuegen(e.target.checked)} />
           Es gibt Verluste oder ausstehende Einlagen. Trag sie ohne Minus ein, sie gehen vom Kapital ab.
         </label>
+        {rows.map(({ gesellschafter: g }) => (
+          <div key={g.number}>
+            <fieldset className="fieldset-plain stack">
+              <legend className="field-label">{g.name}</legend>
+              <div className="form-row cols-3">
+                {stellen.map((s) => {
+                  const key: Schluessel = `${g.number}:${s}`;
+                  return (
+                    <Field key={s} label={`${KOPF[s]} (€)`} error={cent(g.number, s) === null ? "Betrag wie 10.000,00 eintragen." : undefined}>
+                      {(control) => (
+                        <input
+                          {...control}
+                          className="num"
+                          inputMode="decimal"
+                          value={werte[key] ?? ""}
+                          onChange={(e) => setWerte((w) => ({ ...w, [key]: e.target.value }))}
+                        />
+                      )}
+                    </Field>
+                  );
+                })}
+              </div>
+            </fieldset>
+          </div>
+        ))}
         <p className="small muted" role="status">
           {error("summe") ?? (rest === 0 ? "Alles verteilt." : `Noch zu verteilen: ${formatEuro(rest)}`)}
         </p>

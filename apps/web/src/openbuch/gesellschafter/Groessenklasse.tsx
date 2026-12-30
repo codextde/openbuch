@@ -119,7 +119,9 @@ function folge({ klasse, jahr, vorjahr, fragen, year }: GroessenklasseStand): st
   if (hoechstens === "kleinst") return "Kleinstgesellschaft: Sie braucht keinen Anhang und hinterlegt nur die Bilanz.";
   const fehlt = fragen.some((y) => (y === year ? jahr : vorjahr)?.arbeitnehmer == null);
   if (mindestens === "kleinst")
-    return `${fehlt ? "Ob sie eine Kleinstgesellschaft ist, entscheidet die Zahl der Arbeitnehmer. Trag sie unten ein." : "Kleinstgesellschaft, wenn nicht noch die größere Klasse des Vorjahres gilt."} Sonst ist sie eine ${GROESSENKLASSEN[hoechstens]} und braucht einen Anhang.`;
+    return fehlt
+      ? `Ob sie eine Kleinstgesellschaft ohne Anhang oder eine ${GROESSENKLASSEN[hoechstens]} mit Anhang ist, entscheidet die Zahl der Arbeitnehmer. Trag sie unten ein.`
+      : `Kleinstgesellschaft, wenn nicht noch die größere Klasse des Vorjahres gilt. Sonst ist sie eine ${GROESSENKLASSEN[hoechstens]} und braucht einen Anhang.`;
   const pruefung = mindestens === "klein" ? "" : " Der Abschluss muss geprüft werden (§ 316 HGB).";
   return `Mindestens eine ${GROESSENKLASSEN[mindestens]}: Der Abschluss braucht einen Anhang und wird binnen zwölf Monaten offengelegt (§ 325 HGB).${pruefung} Beides macht die Steuerberatung, OpenBuch erstellt keinen Anhang.`;
 }
