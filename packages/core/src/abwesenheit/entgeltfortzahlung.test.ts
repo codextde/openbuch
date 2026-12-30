@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entgeltfortzahlung, type Krankheit } from "./entgeltfortzahlung.ts";
+import { entgeltfortzahlung, fortzahlungBis, type Krankheit, zeitenBis } from "./entgeltfortzahlung.ts";
 
 /* Nach § 3 EFZG von Hand gerechnet; 42 Kalendertage ab dem ersten vollen Krankheitstag */
 
@@ -12,6 +12,14 @@ describe("Entgeltfortzahlung", () => {
       { id: "a", vorher: 0, lohnBis: "2026-04-12", ohneLohn: [{ von: "2026-04-13", bis: null, grund: "sechs-wochen" }], neu: null },
     ]);
     expect(entgeltfortzahlung([krank("a", "2026-03-02", "2026-04-12")], EINTRITT)[0]!.ohneLohn).toEqual([]);
+  });
+
+  it("endet spätestens mit der Beschäftigung", () => {
+    const [f] = entgeltfortzahlung([krank("a", "2026-03-02", null)], EINTRITT);
+    expect(fortzahlungBis(f!, "2026-03-31")).toMatchObject({ lohnBis: "2026-03-31", ohneLohn: [] });
+    expect(fortzahlungBis(f!, "2026-04-30")).toMatchObject({ lohnBis: "2026-04-12", ohneLohn: [{ von: "2026-04-13", bis: "2026-04-30" }] });
+    expect(fortzahlungBis(f!, null)).toEqual(f);
+    expect(zeitenBis([{ von: "2026-01-01", bis: "2026-02-28" }], "2026-04-30")).toEqual([{ von: "2026-01-01", bis: "2026-02-28" }]);
   });
 
   it("zählt dieselbe Krankheit innerhalb der Fristen zusammen, eine andere neu", () => {

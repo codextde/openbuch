@@ -1,6 +1,6 @@
 export { ABWESENHEITSART_KEYS, ABWESENHEITSARTEN, type Abwesenheit, type AbwesenheitsartKey, anTag, mitHalbenTagen } from "./arten.ts";
 export { type Ausfallstunden, ausfallstunden, zeitenOhneLohn } from "./ausfall.ts";
-export { entgeltfortzahlung, FORTZAHLUNG_TAGE, type Fortzahlung } from "./entgeltfortzahlung.ts";
+export { entgeltfortzahlung, FORTZAHLUNG_TAGE, type Fortzahlung, fortzahlungBis, zeitenBis } from "./entgeltfortzahlung.ts";
 export {
   feiertageAmOrt,
   type Feiertagsregeln,

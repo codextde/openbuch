@@ -1,4 +1,4 @@
-import { addDays, datumText, type Fortzahlung, kalenderjahr, monatsgrenzen, monatsname, tageText, urlaubskonto } from "@haben/core";
+import { addDays, datumText, type Fortzahlung, fortzahlungBis, kalenderjahr, monatsgrenzen, monatsname, tageText, urlaubskonto } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { type AbwesenheitZeile, fortzahlungVon, ladeAbwesenheiten, ladeUrlaubsdaten } from "./abwesenheit-daten.ts";
@@ -43,7 +43,7 @@ export async function teamKalender(jahr: number, monat: number, heute: string) {
     const zeilen = alle.get(e.id) ?? [];
     const daten = urlaub.get(e.id)!;
     const jahrHeute = urlaubskonto(daten.eingabe, heute).at(-1);
-    const fortzahlung = fortzahlungVon(zeilen, e);
+    const fortzahlung = fortzahlungVon(zeilen, e).map((f) => fortzahlungBis(f, e.austritt));
     const name = `${e.vorname} ${e.nachname}`;
     return {
       id: e.id,
@@ -116,7 +116,7 @@ export async function abwesenheitenDerPerson(id: string, heute: string) {
     },
     heute,
     abwesenheiten: daten.abwesenheiten.toReversed(),
-    fortzahlung: fortzahlungVon(daten.abwesenheiten, row),
+    fortzahlung: fortzahlungVon(daten.abwesenheiten, row).map((f) => fortzahlungBis(f, row.austritt)),
     konto: konto.toReversed(),
     verfall: betrieb.urlaubsverfall,
     buchungen: daten.buchungen,

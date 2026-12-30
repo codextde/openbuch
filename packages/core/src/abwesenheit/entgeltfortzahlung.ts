@@ -89,3 +89,14 @@ export function entgeltfortzahlung(krankheiten: readonly Krankheit[], eintritt: 
     return zeile;
   });
 }
+
+/** Zeiten bis zum letzten Tag der Beschäftigung; was danach begänne, fällt weg */
+export const zeitenBis = <Z extends { von: string; bis: string | null }>(zeiten: readonly Z[], austritt: string | null): Z[] =>
+  austritt === null ? [...zeiten] : zeiten.filter((z) => z.von <= austritt).map((z) => (z.bis === null || z.bis > austritt ? { ...z, bis: austritt } : z));
+
+/** Mit der Beschäftigung endet auch die Lohnfortzahlung; anders nur, wenn der Arbeitgeber wegen der Krankheit kündigt (§ 8 EFZG) */
+export const fortzahlungBis = (f: Fortzahlung, austritt: string | null): Fortzahlung => ({
+  ...f,
+  lohnBis: austritt !== null && f.lohnBis !== null && f.lohnBis > austritt ? austritt : f.lohnBis,
+  ohneLohn: zeitenBis(f.ohneLohn, austritt),
+});

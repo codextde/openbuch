@@ -137,4 +137,16 @@ describe.skipIf(!testDatabaseUrl)("Krankmeldungen und Bescheinigungen (Postgres)
     expect((await lohn.arbeitsbescheinigungPdf(lena, "2026-02-10"))!.filename).toMatch(/^Arbeitsbescheinigung-Lena-Beispiel/);
     expect(await lohn.arbeitsbescheinigungSeite(crypto.randomUUID(), "2026-02-10")).toBeNull();
   });
+
+  it("zeigt nach dem Austritt keine Lohnfortzahlung und kein Krankengeld mehr", async () => {
+    const id = await krank("2026-01-12", null);
+    await sql`update employees set austritt = '2026-01-31' where id = ${lena}`;
+    // Die sechs Wochen reichten bis 22. Februar
+    const s = (await lohn.arbeitsbescheinigungSeite(lena, "2026-01-28"))!;
+    expect(s.abschnitte!.map((a) => a.titel)).not.toContain("Zeiten ohne Lohn");
+    expect(wert((await lohn.krankheitSeite(id, "2026-01-28"))!.blaetter.verdienst, "Lohn fortgezahlt bis")).toBe("31.01.2026");
+    expect((await lohn.teamKalender(2026, 1, "2026-01-28")).aufgaben.map((a) => a.text)).toContainEqual(expect.stringContaining("endet am 31.01.2026"));
+    await sql`update employees set austritt = '2026-03-31' where id = ${lena}`;
+    expect(wert((await lohn.arbeitsbescheinigungSeite(lena, "2026-01-28"))!.abschnitte!, "Krank")).toBe("23.02.2026 bis 31.03.2026");
+  });
 });

@@ -6,6 +6,7 @@ import {
   eauAbschnitte,
   eauStand,
   formatEuro,
+  fortzahlungBis,
   fruehereKrankheiten,
   gemeinsameAbschnitte,
   kalenderjahr,
@@ -17,6 +18,7 @@ import {
   verdienstbescheinigung,
   type VerdienstMonat,
   vorerkrankungAbschnitte,
+  zeitenBis,
   zeitenOhneLohn,
 } from "@haben/core";
 import { blattPdf, companyFilename, namePart } from "@haben/dokumente";
@@ -110,7 +112,9 @@ export async function krankheitSeite(id: string, heute: string) {
   const { person, stand, betrieb, attestAbTag, wochenstunden } = await grundlage(e, a.von);
   const antworten = await krankmeldungenVon(id);
   const eau = eauStand(a, antworten, attestAbTag, heute);
-  const fortzahlung = fortzahlungVon(alle, e).find((f) => f.id === id);
+  const fortzahlung = fortzahlungVon(alle, e)
+    .map((f) => fortzahlungBis(f, e.austritt))
+    .find((f) => f.id === id);
   const frueher = a.art === "krank" ? fruehereKrankheiten(a, alle, heute) : [];
   const monate = (await verdienstMonate(db, e)).filter((m) => (anlass === "kind_krank" ? imMonat(m) <= a.von.slice(0, 7) : imMonat(m) < a.von.slice(0, 7)));
   return {
@@ -189,10 +193,13 @@ export async function arbeitsbescheinigungSeite(id: string, heute: string) {
   const eigene = alle.get(id)!;
   const fortzahlung = fortzahlungVon(eigene, e);
   const ohneLohn = eigene.flatMap((a) =>
-    zeitenOhneLohn(
-      a,
-      fortzahlung.find((f) => f.id === a.id),
-      e.art !== "ggf",
+    zeitenBis(
+      zeitenOhneLohn(
+        a,
+        fortzahlung.find((f) => f.id === a.id),
+        e.art !== "ggf",
+      ),
+      e.austritt,
     ).map((z) => ({ grund: ABWESENHEITSARTEN[a.art].label as string, von: z.von, bis: z.bis })),
   );
   const abschnitte = arbeitsbescheinigung({

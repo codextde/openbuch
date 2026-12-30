@@ -28,6 +28,7 @@ Trag den ersten Tag ein, an dem die Person ganz fehlt. Ohne letzten Tag gilt sie
 - **Dieselbe Krankheit** noch einmal: Die Tage zählen zusammen. Neu beginnen sie nach sechs Monaten ohne diese Krankheit oder zwölf Monate nach ihrem ersten Beginn. Wähl dafür die frühere Krankheit aus. Ob es dieselbe ist, beantwortet die Krankenkasse; eine Diagnose trägst du nie ein.
 - **Eine andere Krankheit** hat eigene sechs Wochen. Beginnt sie, solange die erste noch dauert oder am Tag danach, bleibt es bei den ersten sechs Wochen. Hat die Person dazwischen gearbeitet oder hätte sie es gekonnt, lass einen Tag Abstand.
 - **Neu im Betrieb:** In den ersten vier Wochen zahlt die Krankenkasse. Diese Tage verbrauchen die sechs Wochen nicht.
+- **Austritt:** Mit der Beschäftigung endet auch die Lohnfortzahlung. Hast du wegen der Krankheit gekündigt, zahlst du bis zum Ende der sechs Wochen weiter (§ 8 EFZG).
 
 Zwei Wochen vor dem Ende der Lohnfortzahlung steht die Person unter **Zu erledigen**, damit du die [Verdienstbescheinigung](lohn-krankmeldung.md#verdienstbescheinigung) für die Krankenkasse vorbereitest. Wann du die [Krankmeldung abfragst](lohn-krankmeldung.md#krankmeldung-abfragen), steht dort ebenso.
 
@@ -68,6 +69,7 @@ OpenBuch kennt die Feiertage deines Bundeslands. Gilt in deiner Gemeinde einer, 
 
 ## Was OpenBuch nicht rechnet
 
+- die Lohnfortzahlung nach dem Austritt, wenn du wegen der Krankheit gekündigt hast (§ 8 EFZG),
 - den Zuschuss zum Mutterschaftsgeld (§ 20 MuSchG) und die Erstattung nach U1 und U2,
 - die Quarantäne nach dem Infektionsschutzgesetz und Kurzarbeit,
 - den Durchschnitt aus wechselnden Zulagen und Provisionen für Urlaub und Krankheit.
