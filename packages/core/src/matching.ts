@@ -44,6 +44,8 @@ export interface OpenItem extends MitFaelligenTeilen {
   /** Offener Betrag mit dem Vorzeichen, das die Zahlung auf dem Konto hätte */
   open: Cents;
   partyName: string;
+  /** Abweichender Empfänger auf einem Sammelkontakt (#4484); zählt beim Namensvergleich statt `partyName` */
+  empfaenger?: string;
   partyIbans: string[];
   /** Währung der Rechnung bzw. des Belegs; open ist immer in Euro umgerechnet */
   currency?: string;
@@ -69,15 +71,13 @@ export interface OpenItem extends MitFaelligenTeilen {
    * Zahlung auf genau dieses Konto, zählt das für die Rechnung.
    */
   zielIban?: string;
+  /** Übernommene Rechnung ohne PDF (#4203): Statt eines Vorschaubilds gibt es nur die Darstellung aus dem XML */
+  nurXml?: boolean;
   /**
    * Nur bei Rechnungen: festgeschriebene Rechnungskorrekturen zu dieser Rechnung, die selbst noch offen sind (open mit
    * dem Vorzeichen der Erstattung). Zahlt der Kunde „Rechnung minus Korrektur“, gehört der Rest dorthin, nicht in eine Ausbuchung nach § 17 Abs. 1 UStG (#1398).
    */
   openCorrections?: OffeneKorrektur[];
-  /** Nur bei noch ganz offenen Rechnungen und Belegen in Euro: das Skonto je Stufe */
-  skonto?: SkontoZahlfrist[];
-  /** Beleg ohne Skontobedingungen, auf den Skonto möglich ist: Ein üblicher Satz genügt mit einem weiteren Hinweis */
-  skontoVermutbar?: true;
   /**
    * Nur bei ganz offenen Rechnungen in Euro mit offenen Korrekturen: das Skonto je Stufe auf den Betrag nach allen
    * offenen Korrekturen. Das Skonto mindert das schon geminderte Entgelt, nicht den Betrag der Rechnung (#1398).

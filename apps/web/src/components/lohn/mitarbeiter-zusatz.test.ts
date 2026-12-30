@@ -55,7 +55,8 @@ describe("Zusatzfelder des Mitarbeiterformulars", () => {
   });
 
   it("ordnet das Entgelt mit Sonderzahlungen ein: Minijob, Übergangsbereich, darüber", () => {
-    const lage = (art: "minijob" | "beschaeftigt", monatsgehalt: number, sonderzahlungen = 0) => einordnung({ art, monatsgehalt, sonderzahlungen }, 2027);
+    const lage = (art: "minijob" | "beschaeftigt", monatsgehalt: number, sonderzahlungen = 0, dienstwagen: MitarbeiterWerte["dienstwagen"] = null) =>
+      einordnung({ art, monatsgehalt, sonderzahlungen, dienstwagen }, 2027);
     expect(lage("minijob", 63300)).toBeNull();
     // 600 € und 600 € im Dezember sind 650 € im Monat
     expect(lage("minijob", 60000, 60000)).toMatchObject({ ton: "warn", uebergangsbereich: false });
@@ -63,6 +64,10 @@ describe("Zusatzfelder des Mitarbeiterformulars", () => {
     expect(lage("beschaeftigt", 150000)).toMatchObject({ ton: "info", uebergangsbereich: true });
     expect(lage("beschaeftigt", 195000, 1200000)).toBeNull();
     expect(lage("beschaeftigt", 300000)).toBeNull();
+    // 1.500 € und 1 % von 60.000 € sind 2.100 €, darüber gibt es keinen Übergangsbereich
+    const wagen = { listenpreis: 60_000_00, antrieb: "verbrenner" as const, entfernungKm: 0, ab: "2027-01-01", bis: null };
+    expect(lage("beschaeftigt", 150000, 0, wagen)).toBeNull();
+    expect(lage("beschaeftigt", 60000, 0, wagen)?.text.replaceAll("\u00a0", " ")).toContain("1.200,00 € im Monat mit Dienstwagen liegen im Übergangsbereich");
   });
 
   it("nennt Änderungen der Lohndaten in Worten", () => {

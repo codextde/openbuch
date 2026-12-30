@@ -155,6 +155,13 @@ export const ERWEITERTE_RECHTE: readonly ErweitertesRecht[] = [
     hint: "Liefert Bankumsätze in freigegebene Quellen; liest keine Umsätze und bucht nichts.",
   },
   {
+    scope: "kontoauszuege:anlegen",
+    label: "Kontoauszüge hochladen",
+    kurz: "Kontoauszüge",
+    zeilenLabel: "Kontoauszüge: Hochladen",
+    hint: "Lädt Kontoauszüge als Entwurf ohne Umsätze hoch und liest keine Umsätze; Festschreiben und Stornieren bleiben in Haben.",
+  },
+  {
     scope: "lohn:lesen",
     label: "Meldungen zum Lohn lesen",
     kurz: "Lohn",

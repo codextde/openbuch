@@ -16,6 +16,7 @@ import {
   istOss,
   OSS_BEHANDLUNG_KEYS,
   type TaxTreatment,
+  kaeuferAnzeige,
 } from "@haben/core";
 import { and, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import type { EuSchwelleBestaetigung } from "../../../lib/festschreib-bestaetigung.ts";
@@ -115,7 +116,7 @@ export async function euRechnungen(von: string, bis: string, q: Db | Tx = db): P
       {
         id: z.id,
         nummer: z.nummer ?? "",
-        kunde: z.buyer?.name ?? "",
+        kunde: kaeuferAnzeige(z.buyer),
         land: zielland,
         leistungstag: z.leistungstag,
         netto: z.netto,

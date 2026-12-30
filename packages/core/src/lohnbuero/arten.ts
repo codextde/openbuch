@@ -1,4 +1,4 @@
-import { LOHN_KONTEN } from "../lohn-buchung.ts";
+import { LOHN_KONTEN, LOHN_SACHBEZUG_KONTEN } from "../lohn-buchung.ts";
 import type { Kontenrahmen } from "../kontenplan.ts";
 import { isEinzelunternehmen, isKapitalgesellschaft, type Rechtsform } from "../rechtsform.ts";
 
@@ -336,8 +336,12 @@ export const LOHNBUERO_KONTO_NAMEN: Record<Kontenrahmen, Record<string, string>>
 
 const EUER: Record<Kontenrahmen, Record<string, LohnbueroEuer>> = beide((kr) => jeKonto(kr, (info) => info.euer));
 
-/** Wie ein Konto der Lohnbuchung in der EÜR zählt; null, wenn es keins ist */
+/**
+ * Wie ein Konto der Lohnbuchung in der EÜR zählt; null, wenn es keins ist. Der Dienstwagen aus der eigenen Abrechnung (#3052)
+ * steht auf denselben Konten wie der eines Lohnbüros, nur beim beteiligten Geschäftsführer auf einem eigenen.
+ */
 export function lohnbueroEuer(kontenrahmen: Kontenrahmen, account: string): LohnbueroEuer | null {
+  if (account === LOHN_SACHBEZUG_KONTEN[kontenrahmen].sachzuwendungenGgf) return "personal";
   return EUER[kontenrahmen][account] ?? null;
 }
 

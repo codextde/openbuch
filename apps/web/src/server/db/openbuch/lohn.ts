@@ -33,6 +33,7 @@ export interface LohnZusatz {
 export const LOHN_SPALTEN = [
   "art",
   "monatsgehalt",
+  "dienstwagen",
   "steuerklasse",
   "faktor",
   "kinderfreibetraege",

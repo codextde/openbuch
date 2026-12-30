@@ -169,7 +169,7 @@ export async function monatsuebersicht(year: number, month: number) {
           vorschau:
             vorschau &&
             (vorschau.ok
-              ? { ok: true as const, netto: vorschau.netto, brutto: vorschau.brutto }
+              ? { ok: true as const, netto: vorschau.netto, brutto: vorschau.brutto, auszahlung: vorschau.auszahlung }
               : { ok: false as const, grund: vorschau.grund, meldung: vorschau.meldung }),
         };
       }),
@@ -185,7 +185,8 @@ export function veraltet(p: Pick<Payslip, "mitarbeiter">, e: Employee): boolean 
 
 /**
  * Der Entwurf hat die Werte, die die Rechnung jetzt mit seinem Entgelt ergibt. Das Bundesland der Firma (Kirchensteuer,
- * Pflegeversicherung in Sachsen) steht nicht in der Abrechnung; ändert es sich nach dem Entwurf, fiele das sonst nicht auf.
+ * Pflegeversicherung in Sachsen) steht nicht in der Abrechnung; ändert es sich nach dem Entwurf oder rechnet Haben nach
+ * einem Update anders, fiele das sonst nicht auf.
  */
 function wieGerechnet(p: Payslip, r: Extract<Rechnung, { ok: true }>): boolean {
   return Object.entries(werte(r)).every(([k, v]) => isDeepStrictEqual(p[k as keyof Payslip], v));
@@ -315,7 +316,7 @@ export async function festschreiben(actor: string, input: z.input<typeof festsch
     if (!r.ok) throw new LohnError(r.meldung);
     if (!wieGerechnet(p, r)) {
       throw new LohnError(
-        "Mit den Daten von heute (etwa dem Bundesland der Firma oder den Monaten davor) ergibt sich ein anderes Ergebnis. Den Entwurf neu berechnen und prüfen.",
+        "Haben rechnet inzwischen ein anderes Ergebnis, etwa wegen eines anderen Bundeslands, der Monate davor oder nach einem Update. Den Entwurf neu berechnen und prüfen.",
       );
     }
     const fehlt = fehlendeAngaben(p.mitarbeiter);

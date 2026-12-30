@@ -4,7 +4,6 @@ import {
   offeneVorauszahlungstermine,
   periodLabel,
   restVorauszahlung,
-  sondervorauszahlungTermin,
   STEUERARTEN,
   type Steuerart,
   steuerAusfuehrung,
@@ -20,7 +19,7 @@ import { inArray, sql } from "drizzle-orm";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { gezahltJeTermin, letzteVorauszahlungen } from "../bank/index.ts";
 import { angemeldeteSondervorauszahlungen } from "../liquiditaet/index.ts";
-import { type Company, loadCompany, loadFrequencies } from "../stammdaten/index.ts";
+import { type Company, loadCompany } from "../stammdaten/index.ts";
 import { ersetzteZeitraeume, ustvaPosten } from "../umsatzsteuer/index.ts";
 import { erledigteSchluessel } from "./erledigt.ts";
 import { nichtAus, ueberweisungPosten, unterwegs } from "./posten.ts";
@@ -65,11 +64,9 @@ async function umsatzsteuer(weg: Steuerweg): Promise<Steuerposten[]> {
     }));
 }
 
-async function sondervorauszahlungen(weg: Steuerweg, company: Company, heute: string): Promise<Steuerposten[]> {
-  const [angemeldet, frequencies] = await Promise.all([angemeldeteSondervorauszahlungen(heute), loadFrequencies()]);
-  return angemeldet.flatMap(({ jahr, betrag, gezahlt }) => {
-    const faellig = sondervorauszahlungTermin(frequencies, jahr, company.bundesland, company.foundedOn)?.datum;
-    if (!faellig || faellig < weg.ab) return [];
+async function sondervorauszahlungen(weg: Steuerweg, heute: string): Promise<Steuerposten[]> {
+  return (await angemeldeteSondervorauszahlungen(heute)).flatMap(({ jahr, faellig, betrag, gezahlt }) => {
+    if (faellig < weg.ab) return [];
     return [
       {
         schluessel: `svz:${jahr}`,
@@ -176,7 +173,7 @@ export async function steuerzeilen(heute: string, auftrag?: Auftragsinhalt): Pro
   const ust = wege.get("ust");
   const anmeldungen = ust ? await umsatzsteuer(ust) : [];
   const seit = [addDays(heute, -VORLAUF_TAGE), ...fruehesterTermin(auftrag)].sort()[0]!;
-  const termine = [...(ust ? await sondervorauszahlungen(ust, company, heute) : []), ...(await vorauszahlungen(wege, company, heute, seit))];
+  const termine = [...(ust ? await sondervorauszahlungen(ust, heute) : []), ...(await vorauszahlungen(wege, company, heute, seit))];
   const aufDemWeg = await steuernUnterwegs(
     anmeldungen.map((p) => p.schluessel),
     db,

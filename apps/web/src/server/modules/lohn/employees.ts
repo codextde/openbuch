@@ -23,6 +23,7 @@ import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import type { LohnWerte, PersonAngaben } from "../../db/openbuch/lohn.ts";
 import { UserError } from "../../errors.ts";
 import { loadCompany } from "../stammdaten/index.ts";
+import { dienstwagenSchema } from "./dienstwagen-schema.ts";
 import { type Kassendaten, kasseAusLohndaten, ladeKassen } from "./krankenkassen.ts";
 import {
   type Employee,
@@ -97,6 +98,7 @@ export const employeeSchema = z
       .default(null),
     art: z.enum(Object.keys(BESCHAEFTIGUNGSARTEN) as [Beschaeftigungsart, ...Beschaeftigungsart[]]),
     monatsgehalt: cents("Monatsgehalt").min(1, "Monatsgehalt fehlt"),
+    dienstwagen: dienstwagenSchema.nullable().default(null),
     krankenversicherung: z.enum(["gesetzlich", "privat"]).default("gesetzlich"),
     krankenkasse: z.string().trim().max(100).default(""),
     krankenkasseBetriebsnummer: digits(8, "Die Betriebsnummer der Krankenkasse").default(""),
@@ -299,11 +301,16 @@ export async function saveLohnVermerke(actor: string, id: string, input: z.input
   });
 }
 
-/** Was die Rechnung aus den Stammdaten braucht (`lohnabrechnung` in @haben/core) */
+/**
+ * Was die Rechnung aus den Stammdaten braucht (`lohnabrechnung` in @haben/core). Den Dienstwagen gibt es darin nur, wenn
+ * einer eingetragen ist: So bleibt der Stand ohne Dienstwagen derselbe wie in Entwürfen aus der Zeit davor, und
+ * `veraltet` (payroll.ts) hält sie nicht für geändert.
+ */
 export function lohnStammdaten(e: Employee): LohnStammdaten {
   return {
     art: e.art,
     monatsgehalt: e.monatsgehalt,
+    ...(e.dienstwagen ? { dienstwagen: e.dienstwagen } : {}),
     eintritt: e.eintritt,
     austritt: e.austritt,
     steuerklasse: e.steuerklasse as LohnStammdaten["steuerklasse"],

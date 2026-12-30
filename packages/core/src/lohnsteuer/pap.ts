@@ -1,4 +1,5 @@
 import type { Cents } from "../money.ts";
+import { mre4alte } from "./altersentlastung.ts";
 import {
   alsGanzzahl,
   type Dezimal,
@@ -26,9 +27,8 @@ import type { PapAusgabe, PapEingabe, PapSonstigerBezug, PapSonstigerBezugAusgab
  * Die Seitenangaben beziehen sich auf den PAP 2026. Die Namen der Felder sind die des PAP. Der PAP rechnet
  * mit veränderlichen Feldern einer Java-Klasse; hier gibt jede Methode ihre Ergebnisse zurück.
  *
- * Übertragen sind der laufende Arbeitslohn, für 2026 auch sonstige Bezüge (MSONST) und der Altersentlastungsbetrag. Ohne
- * Versorgungsbezüge sind im PAP FVB und FVBZ null; `lohnsteuer` in `index.ts` lehnt die übrigen Fälle ab, bevor sie hier
- * ankommen.
+ * Übertragen sind der laufende Arbeitslohn und, für 2026, sonstige Bezüge (MSONST). Ohne Versorgungsbezüge sind im PAP FVB
+ * und FVBZ null; `lohnsteuer` in `index.ts` lehnt die übrigen Fälle ab, bevor sie hier ankommen.
  */
 
 /** Werte eines Jahres, die im PAP als Zahlen in den Methoden stehen */
@@ -86,10 +86,6 @@ export interface Pap2026 extends PapBasis {
   jahr: 2026;
   BBGRVALV: Dezimal;
   AVSATZAN: Dezimal;
-  /** TAB4: Prozentsätze des Altersentlastungsbetrags nach dem Jahr nach Vollendung des 64. Lebensjahres (§ 24a EStG) */
-  altersentlastung: readonly Dezimal[];
-  /** Höchstbetrag zum vollen Satz (TAB5 ist TAB4 mal diesem Betrag) */
-  altersentlastungHoechstbetrag: Dezimal;
 }
 
 export type PapJahr = Pap2025 | Pap2026;
@@ -283,16 +279,9 @@ function msolz(e: PapEingabe, JBMG: Dezimal, KZTAB: 1 | 2, p: PapJahr): { SOLZLZ
   return { SOLZLZZ: solz(), BK: e.R > 0 ? upanteil(mal(JBMG, ZAHL100), e.LZZ) : NULL };
 }
 
-/** MRE4ALTE (PAP Seite 17): Altersentlastungsbetrag in Euro; bei Jahren vor 2006 gilt die erste, ab 2058 die letzte Zeile */
-function mre4alte(e: PapEingabe, ZRE4J: Dezimal, p: PapJahr): Dezimal {
-  if (e.ALTER1 === 0 || p.jahr === 2025) return NULL;
-  const satz = p.altersentlastung[Math.min(Math.max(e.AJAHR - 2005, 0), p.altersentlastung.length - 1)]!;
-  return kleinster(runden(mal(ZRE4J, satz), 0, "auf"), mal(satz, p.altersentlastungHoechstbetrag));
-}
-
 /** MRE4ABZ, MZTABFB und MLSTJAHR (PAP Seiten 20, 22 und 23): zu versteuerndes Einkommen eines Jahresarbeitslohns */
 function einkommen(e: PapEingabe, j: { ZRE4J: Dezimal; JLFREIB: Dezimal; JLHINZU: Dezimal; entschaedigung?: Dezimal }, p: PapJahr) {
-  const ZRE4 = groesster(runden(plus(minus(minus(j.ZRE4J, mre4alte(e, j.ZRE4J, p)), j.JLFREIB), j.JLHINZU), 2, "ab"), NULL);
+  const ZRE4 = groesster(runden(plus(minus(minus(j.ZRE4J, mre4alte(e, j.ZRE4J)), j.JLFREIB), j.JLHINZU), 2, "ab"), NULL);
   const { ZTABFB, KZTAB, KFB } = mztabfb(e, ZRE4, p);
   const ZRE4VP = minus(j.ZRE4J, j.entschaedigung ?? NULL);
   const VSP = p.jahr === 2025 ? upevp2025(e, ZRE4VP, p) : upevp2026(e, ZRE4VP, p);

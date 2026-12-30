@@ -47,7 +47,7 @@ export const getLaufendeVoranmeldung = createServerFn({ method: "GET" })
     const [company, frequenzen] = await Promise.all([loadCompany(), loadFrequencies()]);
     const period = filingPeriodOfMonth(monat, frequencyAt(frequenzen, monat));
     if (!period || company.kleinunternehmer) return null;
-    const [{ kz83 }, dauerfrist] = await Promise.all([computedValues(period), dauerfristFor(period.year)]);
+    const [{ kz83 }, dauerfrist] = await Promise.all([computedValues(period), dauerfristFor(period)]);
     return { period, kz83, faellig: dueDate(period, company.bundesland, dauerfrist) };
   });
 

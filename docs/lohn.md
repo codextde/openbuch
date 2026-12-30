@@ -37,6 +37,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Midijob, Pflege, private Versicherung.
 
+- :material-truck-outline: **[Dienstwagen](lohn-dienstwagen.md)**
+
+    Sachbezug nach dem Listenpreis.
+
 - :material-file-document-edit-outline: **[Monat abrechnen](lohn-abrechnung.md)**
 
     Festschreiben, Storno, Lohnkonto.
@@ -83,15 +87,15 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
 | Stufe | Beschäftigung | Was Haben rechnet |
 | --- | --- | --- |
-| A | Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht | Lohnsteuer, Soli und Kirchensteuer ohne Renten- und Arbeitslosenversicherung; freiwillig gesetzlich oder privat versichert, ohne Zuschuss des Arbeitgebers |
+| A | Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht | Lohnsteuer, Soli und Kirchensteuer ohne Renten- und Arbeitslosenversicherung; freiwillig gesetzlich oder privat versichert, ohne Zuschuss des Arbeitgebers; auf Wunsch mit [Dienstwagen](lohn-dienstwagen.md) als Sachbezug |
 | B | Minijob im gewerblichen Bereich mit Pauschsteuer | Der Arbeitgeber zahlt Pauschalen zur Kranken- und Rentenversicherung, 2 % Pauschsteuer und die Umlagen einschließlich Insolvenzgeldumlage. Ohne Befreiung gehen 3,6 % für die Rentenversicherung vom Lohn ab, bei weniger als 175 € kann der [Mindestbeitrag](https://www.minijob-zentrale.de/DE/die-minijobs/rentenversicherungspflicht/detailseite.html) den Eigenanteil erhöhen. Haben rundet wie der Minijob-Rechner der Minijob-Zentrale. |
-| C | Sozialversicherungspflichtig [Angestellte](lohn-angestellte.md) mit Monatsgehalt oder Stundenlohn | Lohnsteuer mit Freibetrag, Hinzurechnungsbetrag und Faktor, dazu Kranken-, Pflege-, Renten- und Arbeitslosenversicherung, Umlagen und der Zuschuss zur privaten Versicherung |
+| C | Sozialversicherungspflichtig [Angestellte](lohn-angestellte.md) mit Monatsgehalt oder Stundenlohn | Lohnsteuer mit Freibetrag, Hinzurechnungsbetrag und Faktor, dazu Kranken-, Pflege-, Renten- und Arbeitslosenversicherung, Umlagen und der Zuschuss zur privaten Versicherung; auf Wunsch mit [Dienstwagen](lohn-dienstwagen.md) als Sachbezug |
 
 **Stufe C ist zum Gegenprüfen:** Vergleiche die Beträge mit einem Lohnprogramm oder der Steuerberatung und bestätige das beim Festschreiben ([warum](lohn-angestellte.md#gegenprüfen)). Lässt du lieber extern abrechnen, vermerkst du den Zeitraum unter [Kein Lohn in Haben](lohn-mitarbeiter.md#kein-lohn-in-haben). Der Vermerk allein bucht keinen Lohn: Die Summen aus der Abrechnung buchst du unter [Lohnbuchungen](lohnbuero.md).
 
 Nicht unterstützt sind:
 
-- Dienstwagen und Betriebsrente; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
+- Betriebsrente und beim [Dienstwagen](lohn-dienstwagen.md#was-haben-nicht-rechnet) alles außer Verbrennern nach der Listenpreismethode; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
 - Kurzarbeit, Pfändungen, Mehrfachbeschäftigung,
 - Steuerklasse VI,
 - Auszubildende, Werkstudenten, Beschäftigte mit Altersrente oder nach der Regelaltersgrenze und kurzfristige Beschäftigung,
@@ -101,4 +105,8 @@ Nicht unterstützt sind:
 
 Kirchensteuer rechnet Haben für die Merkmale ev, rk, lt, rf und ak, mit 8 % in Baden-Württemberg und Bayern, sonst 9 %; maßgeblich ist das Bundesland in den [Firmendaten](einrichtung-firmendaten.md#firmendaten).
 
+Hat jemand vor Beginn des Kalenderjahres das 64. Lebensjahr vollendet, zieht Haben bei der Lohnsteuer den [Altersentlastungsbetrag](https://www.gesetze-im-internet.de/estg/__24a.html) ab (§ 24a, § 39b Abs. 2 Satz 3 EStG). Dafür zählt das Geburtsdatum in den Stammdaten; wer am 1. Januar geboren ist, vollendet das Lebensjahr schon am Tag davor. Der Bruttoarbeitslohn in Abrechnung, Lohnkonto und Lohnsteuerbescheinigung bleibt ungekürzt; einen eigenen Posten für den Betrag zeigt die Abrechnung nicht. Für Minijobs mit Pauschsteuer gibt es den Betrag nicht.
+
 Du kannst auch Monate aus **2025** nachholen und [buchen](lohn-buchung.md#buchung). Haben rechnet mit dem [Programmablaufplan des BMF](https://www.bmf-steuerrechner.de/interface/pseudocodes.xhtml) und den Werten der Sozialversicherung des jeweiligen Jahres. Für 2025 gibt es nur die der Stufen A und B; im Minijob gelten [556 € im Monat](https://www.bundesanzeiger.de/pub/publication/PmjQpsETXHxRXIbrk8c/content/PmjQpsETXHxRXIbrk8c/BAnz%20AT%2007.12.2023%20B1.pdf?inline+=) und [1,10 % U1](https://magazin.minijob-zentrale.de/minijob-abgaben-2025/). Fehlen die [Jahreswerte](entwicklung-jahreswerte.md#jahreswerte), bleibt die Abrechnung gesperrt.
+
+**2027** rechnet Haben die Lohnsteuer vorläufig mit dem Programmablaufplan 2026, wie es das BMF vorschreibt, bis der neue gilt. Was sonst noch vorläufig ist und wann du neu rechnest, steht unter [Jahreswerte und Jahreswechsel](lohn-jahreswerte.md).

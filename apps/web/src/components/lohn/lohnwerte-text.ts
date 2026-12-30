@@ -1,4 +1,4 @@
-import { BESCHAEFTIGUNGSARTEN, formatEuro, formatHundredths, formatPercent, KONFESSIONEN } from "@haben/core";
+import { BESCHAEFTIGUNGSARTEN, datumDeutsch, formatEuro, formatHundredths, formatPercent, KONFESSIONEN } from "@haben/core";
 import type { LohnWerte } from "../../server/db/openbuch/lohn.ts";
 import { wochenstunden } from "./mitarbeiter-zusatz.ts";
 
@@ -16,6 +16,13 @@ const FELDER: Feld = {
   monatsgehalt: ["Monatsgehalt", formatEuro],
   stundenlohn: ["Stundenlohn", (w) => (w === null ? "nein, festes Monatsgehalt" : formatEuro(w))],
   sonderzahlungen: ["Sonderzahlungen im Jahr", formatEuro],
+  dienstwagen: [
+    "Dienstwagen",
+    (w) =>
+      w
+        ? `${formatEuro(w.listenpreis)} Listenpreis, ${zahl(w.entfernungKm)} km, ${w.bis ? `${datumDeutsch(w.ab)} bis ${datumDeutsch(w.bis)}` : `ab ${datumDeutsch(w.ab)}`}`
+        : "keiner",
+  ],
   steuerklasse: ["Steuerklasse", (w) => STEUERKLASSEN[w - 1] ?? String(w)],
   faktor: ["Faktor", (w) => zahl(w / 1000)],
   kinderfreibetraege: ["Kinderfreibeträge", (w) => zahl(w / 1000)],
@@ -56,7 +63,7 @@ export interface Aenderung {
 
 export function aenderungen(vorher: LohnWerte, nachher: LohnWerte): Aenderung[] {
   return (Object.keys(FELDER) as (keyof LohnWerte)[])
-    .filter((k) => JSON.stringify(vorher[k]) !== JSON.stringify(nachher[k]))
+    .filter((k) => JSON.stringify(vorher[k] ?? null) !== JSON.stringify(nachher[k] ?? null))
     .map((k) => {
       const [name, wert] = FELDER[k] as [string, (w: LohnWerte[typeof k]) => string];
       return { name, vorher: wert(vorher[k]), nachher: wert(nachher[k]) };

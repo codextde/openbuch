@@ -1,4 +1,4 @@
-import { formatEuro, formatPercent } from "@haben/core";
+import { formatEuro, formatPercent, kontaktMitEmpfaenger } from "@haben/core";
 import { type KeyboardEvent, useId, useRef } from "react";
 import { Field, type FieldControlProps } from "../../components/Field.tsx";
 import { Icon } from "../../components/Icon.tsx";
@@ -136,7 +136,7 @@ function PostenZeile({ posten, gewaehlt, z }: { posten: Posten; gewaehlt: Gewaeh
           </span>
           <span className="posten-neben">
             <span>
-              {posten.type === "document" && !posten.number ? "" : `${posten.partyName} · `}
+              {posten.type === "document" && !posten.number ? "" : `${kontaktMitEmpfaenger(posten.partyName, posten.empfaenger)} · `}
               {formatDate(posten.date)}
             </span>
             {teilweise && <span className="amount">von {formatEuro(Math.abs(posten.gesamt!))}</span>}

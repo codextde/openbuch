@@ -97,7 +97,7 @@ async function inEuro(rows: Awaited<ReturnType<typeof listInvoices>>, q: Db | Tx
     .map((r) => ({
       id: r.id,
       number: r.number ?? "",
-      kunde: r.buyerName || r.contactName || "Kunde",
+      kunde: r.buyerName || r.contactName ? r.customerLabel : "Kunde",
       issueDate: r.issueDate,
       kind: r.kind,
       offen: r.open,

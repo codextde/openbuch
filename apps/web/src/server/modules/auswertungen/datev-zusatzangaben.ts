@@ -3,6 +3,7 @@ import type { DatevZusatz } from "@haben/import";
 import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
+import { originalSha256 } from "../../db/invoice-original.ts";
 import { datevBuchungstexte } from "../../db/openbuch/datev.ts";
 import { ossBareinnahmen, ossEinnahmen } from "../../db/openbuch/oss.ts";
 import { ledgerRangeDerFirma } from "../buchhaltung/index.ts";
@@ -75,7 +76,7 @@ export async function quellenMitDatei(quellen: readonly BelegbildQuelle[]): Prom
       ? db
           .select({ id: invoices.id })
           .from(invoices)
-          .where(sql`${inArray(invoices.id, ids(quellen, "rechnung"))} and (${invoices.pdf} is not null or ${invoices.pdfSha256} is not null)`)
+          .where(sql`${inArray(invoices.id, ids(quellen, "rechnung"))} and (${invoices.pdf} is not null or ${originalSha256} is not null)`)
       : [],
     ids(quellen, "direktbuchung").length
       ? db

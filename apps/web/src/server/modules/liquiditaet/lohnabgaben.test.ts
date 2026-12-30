@@ -2,13 +2,13 @@ import type { LiquiditaetsPosten } from "@haben/core";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
-import { ACTOR, ANGESTELLT, dkbCsv, firma, GGF, MINIJOB } from "./test-liquiditaet.ts";
+import { ACTOR, ANGESTELLT, AUSHILFE, dkbCsv, firma, GGF, MINIJOB } from "./test-liquiditaet.ts";
 
 /*
  * Lohnsteuer und Beiträge zur Sozialversicherung in der Liquiditätsvorschau (#1381) gegen Postgres. Gegenproben mit dem,
  * was Haben an anderer Stelle zeigt: Lohnsteuer eines Zeitraums = Kz 83 und Frist der Lohnsteuer-Anmeldung, Beiträge
  * eines Monats = Gesamtsumme und Fälligkeit des Beitragsnachweises, offene gebuchte Posten = Saldo der Konten. Heute ist
- * Sonntag, der 29.11.2026; 13 Wochen reichen bis zum 27.02.2027. Für 2027 hat Haben noch keine Jahreswerte: fortgeschrieben.
+ * Sonntag, der 29.11.2026; 13 Wochen reichen bis zum 27.02.2027.
  */
 
 const HEUTE = "2026-11-29";
@@ -104,7 +104,7 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohnsteuer und Beiträg
       [fristNovember, kz83, "fest", "Lohnsteuer November 2026", "2026-11"],
       // Der Dezember aus den Stammdaten gerechnet, wie der November (gleiches Gehalt, gleiche Werte)
       ["2027-01-11", lstNovember, "erwartet", "Lohnsteuer Dezember 2026", "2026-12"],
-      // Auch 2027 gilt der Programmablaufplan 2026; Zahltag 29.01.2027
+      // Auch 2027 gilt der Programmablaufplan 2026 (#2327); Zahltag 29.01.2027
       ["2027-02-10", lstNovember, "erwartet", "Lohnsteuer Januar 2027", "2027-01"],
     ]);
     expect(fristNovember).toBe("2026-12-10");
@@ -138,6 +138,30 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohnsteuer und Beiträg
     expect(kurz(nachStorno.posten, "sozialversicherung").map((z) => z[0])).toEqual(["2026-12-28", "2027-01-27", "2027-02-24"]);
     expect(kurz(nachStorno.posten, "lohnsteuer")[0]).toEqual(["2026-12-10", await summe("lst", 11), "erwartet", "Lohnsteuer November 2026", "2026-11"]);
     expect(await saldo("3730")).toBe(await summe("lst", 11, "Muster"));
+  });
+
+  it("GmbH, SKR04: Was Haben nicht mehr rechnen kann, führt die letzte Abrechnung fort, Lohnsteuer und Beiträge geschätzt", async () => {
+    await neu("gmbh", "SKR04", "soll");
+    await stammdaten.setLiquiditaetLohn(ACTOR, true);
+    const erika = await lohn.saveEmployee(ACTOR, null, GGF);
+    const max = await lohn.saveEmployee(ACTOR, null, AUSHILFE);
+    await lohn.saveLstaTurnus(ACTOR, { year: 2026, turnus: "monatlich" });
+    await monat(11, "2026-11-30");
+    const [lst, beitraege] = [await summe("lst", 11), await summe("sv", 11)];
+    expect(Math.min(lst, beitraege)).toBeGreaterThan(0);
+    // Steuerklasse VI und einen Minijob ohne Pauschsteuer rechnet Haben nicht, wie ein Jahr ohne Jahreswerte
+    await lohn.saveEmployee(ACTOR, erika, { ...GGF, steuerklasse: 6 });
+    await lohn.saveEmployee(ACTOR, max, { ...AUSHILFE, pauschsteuer: false });
+    const { posten } = await laden();
+    expect(kurz(posten, "lohnsteuer").filter((z) => z[2] === "geschaetzt")).toEqual([
+      ["2027-01-11", lst, "geschaetzt", "Lohnsteuer Dezember 2026", "2026-12"],
+      ["2027-02-10", lst, "geschaetzt", "Lohnsteuer Januar 2027", "2027-01"],
+    ]);
+    expect(kurz(posten, "sozialversicherung").filter((z) => z[2] === "geschaetzt")).toEqual([
+      ["2026-12-28", beitraege, "geschaetzt", "Sozialversicherung Dezember 2026 an Minijob-Zentrale", "2026-12"],
+      ["2027-01-27", beitraege, "geschaetzt", "Sozialversicherung Januar 2027 an Minijob-Zentrale", "2027-01"],
+      ["2027-02-24", beitraege, "geschaetzt", "Sozialversicherung Februar 2027 an Minijob-Zentrale", "2027-02"],
+    ]);
   });
 
   it("GmbH, SKR04, vierteljährlich: das Quartal zur Frist der Anmeldung, Kz 83 plus der gerechnete Dezember; Eröffnung auf 3730", async () => {
@@ -232,11 +256,11 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohnsteuer und Beiträg
       // November aus den Stammdaten gerechnet, gleiches Gehalt: gleicher Betrag
       ["2027-01-11", p!.lst + p!.soli + p!.kist, "erwartet", "Lohnsteuer Dezember 2026", "2026-12"],
     ]);
-    // Geschäftsführerinnen ohne SV im Februar 2027: Erika tritt aus (Teilmonat), Eva tritt ein (ohne Jahreswerte 2027 und
-    // ohne frühere Abrechnung unbekannt). Zahltag und Lohnsteuer liegen nach dem Horizont, Beiträge haben sie keine
+    // Geschäftsführerinnen ohne SV im Februar 2027: Erika tritt aus (Teilmonat), Eva tritt ein (Steuerklasse VI rechnet Haben
+    // nicht, ohne frühere Abrechnung unbekannt). Zahltag und Lohnsteuer liegen nach dem Horizont, Beiträge haben sie keine
     const [erika] = await sql<{ id: string }[]>`select id from employees where nachname = 'Muster'`;
     await lohn.saveEmployee(ACTOR, erika!.id, { ...GGF, monatsgehalt: 15_000_00, austritt: "2027-02-15" });
-    await lohn.saveEmployee(ACTOR, null, { ...GGF, vorname: "Eva", nachname: "Neu", steuerId: MINIJOB.steuerId, eintritt: "2027-02-01" });
+    await lohn.saveEmployee(ACTOR, null, { ...GGF, vorname: "Eva", nachname: "Neu", steuerId: MINIJOB.steuerId, steuerklasse: 6, eintritt: "2027-02-01" });
     expect((await liquiditaet.liquiditaetsvorschau(HEUTE, "13w")).hinweise.filter((h) => h.includes("Februar 2027"))).toEqual([]);
   });
 

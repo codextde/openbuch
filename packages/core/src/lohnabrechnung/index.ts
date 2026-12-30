@@ -3,12 +3,15 @@ import { mitFreigrenzen } from "../lohnarten.ts";
 import { type Cents, formatEuro } from "../money.ts";
 import { type SvBeitraege, sozialversicherung, sozialversicherungJahr } from "../sozialversicherung/index.ts";
 import { altersentlastung, regelaltersgrenze } from "./alter.ts";
+import { dienstwagenPosten, mitDienstwagen } from "./dienstwagen-bezug.ts";
+import { dienstwagenImMonat, dienstwagenUngueltig, sachbezugKfzAus } from "./dienstwagen.ts";
 import { monatsgrenzen, monatsname } from "./kalender.ts";
 import { postenBestandteile, postenSummen, vorschussVerrechnen } from "./posten.ts";
 import {
   type Bestandteil,
   type LohnabrechnungEingabe,
   type LohnabrechnungErgebnis,
+  type LohnDienstwagen,
   type LohnStammdaten,
   regelmaessigesEntgelt,
   type Steuern,
@@ -31,6 +34,7 @@ export type {
   Lohnabrechnung,
   LohnabrechnungEingabe,
   LohnabrechnungErgebnis,
+  LohnDienstwagen,
   LohnKrankenversicherung,
   LohnStammdaten,
   MinijobJahr,
@@ -40,7 +44,9 @@ export type {
   Vorjahresstand,
 } from "./typen.ts";
 export { vorlaeufigText } from "./werte-stand.ts";
-export { lohnkonto, lohnkontoArt, lohnkontoCsv, type Lohnkonto, type LohnkontoMitarbeiter, type LohnkontoZeile } from "./lohnkonto.ts";
+export { DIENSTWAGEN_LISTENPREIS_MIN, dienstwagenSachbezug, sachbezugKfzAus } from "./dienstwagen.ts";
+export { DIENSTWAGEN_LOHNART, mitDienstwagen } from "./dienstwagen-bezug.ts";
+export { lohnkonto, lohnkontoArt, lohnkontoCsv, lohnkontoSachbezug, type Lohnkonto, type LohnkontoMitarbeiter, type LohnkontoZeile } from "./lohnkonto.ts";
 
 /*
  * Lohnabrechnung eines Monats aus den Stammdaten eines Mitarbeiters. Gerechnet wird nur mit den Rechenkernen
@@ -102,8 +108,8 @@ function grundlohn(e: LohnabrechnungEingabe, z: Abrechnungszeitraum): Fehler | {
   return entgelt === null ? fehler("ungueltig", "Für einen Teilmonat nach Arbeitstagen fehlt die Arbeitszeit je Wochentag in den Stammdaten.") : { entgelt };
 }
 
-/** Fälle, die Haben je Beschäftigungsart nicht rechnet; gibt die erste Beanstandung zurück */
-function nichtUnterstuetzt(e: LohnabrechnungEingabe): string | null {
+/** Fälle, die Haben je Beschäftigungsart nicht rechnet; gibt die erste Beanstandung zurück. `wagen` ist der Dienstwagen des Monats */
+function nichtUnterstuetzt(e: LohnabrechnungEingabe, wagen: LohnDienstwagen | null): string | null {
   const s = e.stammdaten;
   const pruefungen: [boolean, string][] = [
     [s.steuerklasse === 6, "Steuerklasse VI (weiteres Dienstverhältnis)"],
@@ -115,6 +121,8 @@ function nichtUnterstuetzt(e: LohnabrechnungEingabe): string | null {
       s.art === "minijob" && (e.posten ?? []).some((p) => p.steuer === "abfindung" || p.steuer === "pauschal30"),
       "einer Abfindung oder einem Geschenk nach § 37b EStG im Minijob",
     ],
+    [s.art === "minijob" && wagen !== null, "einem Dienstwagen im Minijob"],
+    [wagen !== null && wagen.antrieb !== "verbrenner", "einem Elektro- oder Hybridfahrzeug als Dienstwagen"],
   ];
   const offen = pruefungen.find(([gilt]) => gilt)?.[1];
   if (offen) return `Die Abrechnung mit ${offen} ist nicht unterstützt.`;
@@ -135,7 +143,7 @@ function pruefeBetraege(s: LohnStammdaten, entgelt: Cents): string | null {
       "Die Beiträge zur privaten Versicherung müssen ganze Beträge in Cent sein",
     ],
   ];
-  return pruefungen.find(([gilt]) => !gilt)?.[1] ?? null;
+  return pruefungen.find(([gilt]) => !gilt)?.[1] ?? (s.dienstwagen ? dienstwagenUngueltig(s.dienstwagen) : null);
 }
 
 /** Zahl der Beitragsabschläge in der Pflegeversicherung für das 2. bis 5. Kind unter 25 (PVA im PAP) */
@@ -240,11 +248,11 @@ function regelmaessigUeberMinijob({ jahr, stammdaten: s, regelmaessig }: Lohnabr
 
 const steuersumme = (st: Steuern) => st.lohnsteuer + st.soli + st.kirchensteuer;
 
-/** Steuerpflichtiges und beitragspflichtiges Entgelt des Monats, laufend und einmalig, mit den Posten nach ihren Freigrenzen */
-function bezuege(e: LohnabrechnungEingabe, z: Abrechnungszeitraum) {
+/** Steuerpflichtiges und beitragspflichtiges Entgelt des Monats, laufend und einmalig, mit Dienstwagen und den Posten nach ihren Freigrenzen */
+function bezuege(e: LohnabrechnungEingabe, z: Abrechnungszeitraum, wagen: LohnDienstwagen | null) {
   const grund = grundlohn(e, z);
   if ("ok" in grund) return grund;
-  const { posten, hinweise } = mitFreigrenzen(e.posten ?? []);
+  const { posten, hinweise } = mitFreigrenzen([...(wagen ? dienstwagenPosten(wagen) : []), ...(e.posten ?? [])]);
   const summen = postenSummen(posten);
   const laufend = grund.entgelt + summen.steuerLaufend;
   const svLaufend = grund.entgelt + summen.svLaufend;
@@ -256,18 +264,22 @@ function bezuege(e: LohnabrechnungEingabe, z: Abrechnungszeitraum) {
 }
 
 /**
- * Abrechnung eines Monats mit laufendem Entgelt und den Bezügen und Abzügen daneben; ein Teilmonat rechnet anteilig. Dienstwagen
- * und die übrigen Fälle aus `nichtUnterstuetzt` gibt es nicht; die Rechenkerne lehnen ihre eigenen Fälle selbst ab.
+ * Abrechnung eines Monats mit laufendem Entgelt, dem Sachbezug für einen Dienstwagen (dienstwagen.ts) und den Bezügen und
+ * Abzügen daneben; ein Teilmonat rechnet anteilig. Die Fälle aus `nichtUnterstuetzt` gibt es nicht; die Rechenkerne lehnen
+ * ihre eigenen Fälle selbst ab.
  */
-export function lohnabrechnung(e: LohnabrechnungEingabe): LohnabrechnungErgebnis {
-  const s = e.stammdaten;
-  const zeitraum = zeitraumDes(e);
+export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungErgebnis {
+  const s = eingabe.stammdaten;
+  const zeitraum = zeitraumDes(eingabe);
   if ("ok" in zeitraum) return zeitraum;
   const { z } = zeitraum;
-  const b = bezuege(e, z);
+  const wagen = z.tage > 0 ? dienstwagenImMonat(s.dienstwagen, monatsgrenzen(eingabe.jahr, eingabe.monat)) : null;
+  const regelmaessig = wagen ? mitDienstwagen(eingabe.regelmaessig, s, eingabe.jahr, eingabe.monat) : eingabe.regelmaessig;
+  const e: LohnabrechnungEingabe = { ...eingabe, ...(regelmaessig ? { regelmaessig } : {}) };
+  const b = bezuege(e, z, wagen);
   if ("ok" in b) return b;
   const { summen } = b;
-  const offen = nichtUnterstuetzt(e);
+  const offen = nichtUnterstuetzt(e, wagen);
   if (offen) return fehler("nicht-unterstuetzt", offen);
   const sv = sozialversicherung(e.jahr, svEingabe(e, b.svLaufend, summen.svEinmalig, z));
   if (!sv.ok) return sv;
@@ -292,21 +304,23 @@ export function lohnabrechnung(e: LohnabrechnungEingabe): LohnabrechnungErgebnis
   const netto = brutto - steuersumme(summe) - beitraege.arbeitnehmer;
   const { auszahlung, posten: verrechnung } = vorschussVerrechnen(netto - summen.sachbezug + summen.netto + zuschuss, e.vorschussOffen ?? 0);
   const svBrutto = s.art === "ggf" ? 0 : imMonat;
+  const bestandteile = [
+    ...(b.entgelt > 0 ? [bestandteil(s, b.entgelt)] : []),
+    ...postenBestandteile(b.posten, s, e.bundesland, { steuern: stEinmal, vorarbeitgeber: e.vorarbeitgeber }),
+    ...verrechnung,
+  ];
   const werte = werteStand(e.jahr, beitraege, { kinderlos: s.pflege.kinderlosenzuschlag });
   const mitStand: SvBeitraege = werte ? { ...beitraege, werte } : beitraege;
   return {
     ok: true,
     stufe: STUFE[s.art],
     gegenpruefen: s.art === "beschaeftigt",
-    bestandteile: [
-      ...(b.entgelt > 0 ? [bestandteil(s, b.entgelt)] : []),
-      ...postenBestandteile(b.posten, s, e.bundesland, { steuern: stEinmal, vorarbeitgeber: e.vorarbeitgeber }),
-      ...verrechnung,
-    ],
+    bestandteile,
     brutto,
     steuerBrutto: minijob ? 0 : b.laufend + einmal,
     svBrutto,
     pauschalBrutto: minijob ? b.laufend + einmal : 0,
+    sachbezugKfz: sachbezugKfzAus(bestandteile),
     ...summe,
     sv: mitStand,
     netto,

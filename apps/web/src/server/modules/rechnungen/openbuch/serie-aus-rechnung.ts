@@ -19,6 +19,7 @@ import { rechnungsangaben } from "../belegangaben.ts";
 import { uebernommenesMarkenprofil } from "../beleg-markenprofil.ts";
 import { mitVorlage } from "../beleg-platzhalter.ts";
 import { lineInputOf } from "../invoice-drafts.ts";
+import { nachfolgeFormat } from "../fremdrechnung-original.ts";
 import { getInvoice, type Invoice, type InvoiceLine } from "../invoices.ts";
 import { ohneWertePflichtfelder } from "../pflichtfeld-pruefung.ts";
 import { RecurringError } from "../recurring-error.ts";
@@ -95,7 +96,7 @@ export async function rechnungsTemplate(invoiceId: string, today: string) {
     contactId: invoice.contactId!,
     contactPersonId: personAktiv ? invoice.contactPersonId : null,
     letterheadProfileId: (await uebernommenesMarkenprofil(db, invoice)) ?? null,
-    format: invoice.format,
+    format: await nachfolgeFormat(db, invoice),
     paymentTermDays: invoice.paymentTermDays,
     paymentMethod: invoice.paymentMethod === "lastschrift" ? ("lastschrift" as const) : ("ueberweisung" as const),
     intro: text(intro),

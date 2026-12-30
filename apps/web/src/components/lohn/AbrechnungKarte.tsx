@@ -1,4 +1,4 @@
-import { amountError, formatDecimal, formatEuro, parseEuro, nachDemNetto, pauschaleSteuern } from "@haben/core";
+import { amountError, DIENSTWAGEN_LOHNART, formatDecimal, formatEuro, parseEuro, nachDemNetto, pauschaleSteuern } from "@haben/core";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -16,7 +16,8 @@ import { NewTabLink } from "../NewTabLink.tsx";
 /*
  * Eine Abrechnung im Monat: Beträge, Hinweise und je nach Stand die Aktionen. Ein Entwurf lässt sich neu rechnen (auf
  * Wunsch mit einem anderen Entgelt oder einer Einmalzahlung dieses Monats), löschen und festschreiben (das bucht sie); eine festgeschriebene nur
- * stornieren (mit Gegenbuchung). Eine vor der Lohnbuchung festgeschriebene Abrechnung lässt sich nachbuchen.
+ * stornieren (mit Gegenbuchung). Eine vor der Lohnbuchung festgeschriebene Abrechnung lässt sich nachbuchen. Mit Dienstwagen
+ * (#2293) steht der Sachbezug im Brutto und geht nach dem Netto wieder ab; das Entgelt des Monats ist der Barlohn ohne ihn.
  */
 
 type Lohn = Awaited<ReturnType<typeof getLohn>>;
@@ -97,6 +98,7 @@ function EntwurfAktionen({ p, name, aktion }: { p: Abrechnung; name: string; akt
   const [bestaetigen, setBestaetigen] = useState(false);
   const [loeschenFragen, setLoeschenFragen] = useState(false);
   const sperre = p.fehlend.length > 0 || p.veraltet || (p.gegenpruefen && !geprueft);
+  const mitDienstwagen = p.bestandteile.some((b) => b.lohnart === DIENSTWAGEN_LOHNART);
   return (
     <div className="stack" style={{ gap: 10 }}>
       <form
@@ -139,6 +141,7 @@ function EntwurfAktionen({ p, name, aktion }: { p: Abrechnung; name: string; akt
       {/* Unter der Zeile statt am Feld: Feld und Knöpfe stehen unten bündig (DESIGN.md, Felder) */}
       <p id={`entgelt-hinweis-${p.id}`} className="field-hint" style={{ margin: 0 }}>
         {stundenlohn === undefined && "Leer lassen für das Monatsgehalt, im Teilmonat für den anteiligen Betrag. "}
+        {mitDienstwagen && "Den Sachbezug Dienstwagen rechnet Haben hinzu. "}
         {p.mitarbeiter.lohn.art !== "ggf" && (
           <>
             Gerechnet mit {p.svTage} Sozialversicherungstagen; Krankengeld, Elternzeit und unbezahlte Tage trägst du im{" "}

@@ -61,7 +61,7 @@ type Abrechnung = Awaited<ReturnType<typeof abrechnungenDesJahres>>[number];
 
 function zeilen(a: Abrechnung): LohnkontoZeile[] {
   const einmal = einmaligesVon(a);
-  const { zuschuss } = nachDemNetto(a);
+  const { zuschuss, sachbezug } = nachDemNetto(a);
   const { p25, p30 } = pauschaleSteuern(a.bestandteile);
   const pauschal = a.bestandteile.filter((b) => b.pauschal);
   const summe = (betraege: number[]) => betraege.reduce((s, n) => s + n, 0);
@@ -71,6 +71,7 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
     storno: false,
     merkmale: merkmale(a.mitarbeiter.lohn, true),
     brutto: a.brutto,
+    sachbezug,
     steuerBrutto: a.steuerBrutto,
     // Mit dem Zuschuss zur privaten Kranken- und Pflegeversicherung, steuerfrei nach § 3 Nr. 62 EStG
     steuerfrei: zuschuss + steuerfreieBezuege(a.bestandteile),
@@ -84,6 +85,7 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
     svArbeitgeber: a.svArbeitgeber - a.pauschsteuer,
     netto: a.netto,
     ...(einmal ? { einmalig: einmal } : {}),
+    dienstwagen: a.bestandteile.some((b) => b.sachbezug === "kfz"),
   };
   if (!a.storno) return [zeile];
   const negativ = (n: number) => -n;
@@ -94,6 +96,7 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
       zahltag: a.storno.date,
       storno: true,
       brutto: negativ(zeile.brutto),
+      sachbezug: negativ(zeile.sachbezug),
       steuerBrutto: negativ(zeile.steuerBrutto),
       steuerfrei: negativ(zeile.steuerfrei),
       pauschalBrutto: negativ(zeile.pauschalBrutto),

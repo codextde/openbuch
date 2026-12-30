@@ -29,7 +29,8 @@ Was sich dort exportieren lässt, stammt aus den [öffentlichen Hilfeseiten](htt
 | Protokolle der Voranmeldungen | einzeln als PDF | als Datei im Archiv, zum Vergleichen |
 | Bankumsätze | nicht | [Bank neu verbinden](bank-verbinden.md); die Auszüge der alten Jahre gibt dir deine Bank |
 | Lohn | nicht | [Umstieg beim Lohn](lohn-umstieg.md): Mitarbeiter per CSV, Werte seit Jahresbeginn von Hand |
-| Angebote, Aufträge, Lieferscheine, Mahnungen, wiederkehrende Rechnungen | PDF je Dokument | nicht übernommen; laufende legst du neu an |
+| Angebote, Auftragsbestätigungen und Lieferscheine | Public API oder Skript | als [Auftragsdokumente im Archiv](lexoffice.md#angebote-auftragsbestätigungen-und-lieferscheine); laufende legst du neu an |
+| Mahnungen, wiederkehrende Rechnungen | PDF je Dokument | nicht übernommen; laufende legst du neu an |
 | Logo, Layout, Texte, Zugänge | nicht | [neu einrichten](#8-den-rest-einrichten) |
 
 ## Schritt für Schritt
@@ -55,7 +56,7 @@ Diese Dateien brauchst du in jedem Fall, gleich welchen Weg du in Schritt 4 nimm
 - [ ] **Alle Belege** je Jahr als ZIP. Das ist deine Sicherung, falls der Abruf in Schritt 4 nicht klappt.
 - [ ] **Protokolle** der übermittelten Voranmeldungen.
 - [ ] Rechnest du dort Lohn ab: Lohnkonten, Lohnjournale und Bescheinigungen aller Mitarbeiter, siehe [Umstieg beim Lohn](lohn-umstieg.md#im-bisherigen-programm).
-- [ ] Angebote, Aufträge und Lieferscheine, die du noch brauchst, als PDF.
+- [ ] Gehen in Schritt 4 weder API noch Skript: Angebote, Aufträge und Lieferscheine, die du noch brauchst, als PDF.
 
 Speicher die Dateien außerhalb des Browsers, etwa in einem Ordner je Jahr. OpenBuch legt sie in Schritt 6 unverändert ab.
 
