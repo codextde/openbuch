@@ -9,7 +9,7 @@ description: >-
 
 Adresse, Fehler und Grenzen: [Grundlagen](api-grundlagen.md). Rechte: [Einrichten](api.md#einrichten). `HABEN`, `TOKEN` sowie Ändern und Löschen: [Beispiele](api-beispiele.md#beispiele).
 
-Eine Integration, die die Auslieferung führt, legt je Paket einen [Lieferschein](lieferscheine.md#lieferscheine) an, zu einer festgeschriebenen Auftragsbestätigung oder [zur Rechnung](#lieferschein-zur-rechnung). `POST /lieferscheine` legt einen Entwurf an; festgeschrieben wird er in Haben, zur Rechnung auch über die API.
+Eine Integration, die die Auslieferung führt, legt je Paket einen [Lieferschein](lieferscheine.md#lieferscheine) an, zu einer festgeschriebenen Auftragsbestätigung oder [zur Rechnung](#lieferschein-zur-rechnung). `POST /lieferscheine` legt einen Entwurf an; festgeschrieben wird er in Haben oder mit eigenem Recht [über die API](#lieferschein-zur-rechnung).
 
 - `orderConfirmationId`: die Auftragsbestätigung (ohne sie siehe [Zur Rechnung](#lieferschein-zur-rechnung) und [Ohne Auftragsbestätigung](#ohne-auftragsbestätigung)).
 - `lines`: je Position `position` (wie `lines[].position` aus `GET /auftragsbestaetigungen/{id}`), `quantity` in Tausendsteln und optional `detail`, ein Text, den Haben in einer neuen Zeile an den Positionstext der Bestätigung hängt, etwa Seriennummern. Nicht genannte Positionen stehen nicht auf dem Lieferschein. Ohne `lines` nimmt der Entwurf jede Position mit ihrer offenen Menge.
@@ -21,6 +21,14 @@ Mehr als offen ist erlaubt: Die Antwort kommt mit `201` und nennt die Position u
 
 `PATCH` ändert nur die genannten Felder eines Entwurfs, `lines` ersetzt alle Positionen; `DELETE` löscht ihn. Auch wenn gleichzeitig jemand denselben Entwurf ändert, gilt dasselbe wie bei [Rechnungen](api-beispiele.md#beispiele). Ein festgeschriebener Lieferschein bleibt, wie er ist: `PATCH` und `DELETE` geben `409`. `GET /lieferscheine` filtert nach `orderConfirmationId`, `status` (`draft`, `final`) und externer Referenz. Jeder Lieferschein nennt unter `url` seine Seite in Haben.
 
+## Aus einem Angebot
+
+`POST /angebote/{id}/lieferschein` macht aus einem festgeschriebenen Angebot, das nicht abgelehnt ist, einen Entwurf mit dem Kunden, seiner Lieferanschrift und den gewählten Positionen; laufende Leistungen bleiben weg. Gibt es genau eine Auftragsbestätigung zum Angebot, gehört der Lieferschein zu ihr und nimmt ihre offenen Mengen. Bei mehreren kommt `409`; dann nennst du `orderConfirmationId`. `issueDate`, `deliveryDate`, `note` und die externe Referenz gehen wie oben.
+
+## Rechnung aus Lieferscheinen
+
+`POST /rechnungen/aus-lieferscheinen` mit `{ "deliveryNoteIds": ["…"] }` und dem Recht `rechnungen:entwuerfe` legt einen Rechnungsentwurf über bis zu 50 festgeschriebene Lieferscheine eines Kunden an, wie [in Haben](lieferscheine.md#rechnung-aus-lieferscheinen). Was schon berechnet ist, kommt nicht noch einmal: `422`.
+
 ## Lieferschein zur Rechnung
 
 `POST /lieferscheine` mit `invoiceId` legt einen Entwurf zu einer festgeschriebenen Rechnung an, wie **Lieferschein anlegen** an der Rechnung. Kunde, Lieferanschrift und Positionen kommen von ihr, `deliveryDate` ist das Ende ihres Leistungszeitraums.
@@ -30,7 +38,7 @@ Eigene `lines` ersetzen die Positionen, aufgebaut wie [ohne Auftragsbestätigung
 `POST /lieferscheine/{id}/festschreiben` mit dem Body `{}` vergibt die Nummer und erzeugt das PDF, gebucht wird nichts. Das Token braucht `lieferscheine:festschreiben` mit der [Quelle des Dienstes](api.md#einrichten). Festgeschrieben wird nur ein Entwurf, der
 
 - die `externalSource` des Tokens trägt, sonst `403`; ohne externe Referenz `422`,
-- zu einer Rechnung gehört, die nicht storniert ist, sonst `422` (bei stornierter schreibst du ihn in Haben fest),
+- zu keiner stornierten Rechnung gehört, sonst `422` (bei stornierter schreibst du ihn in Haben fest); ohne Rechnung geht es auch,
 - mindestens eine Position hat und auch sonst in Haben festschreibbar wäre, sonst `422`.
 
 Die Antwort `200` ist der Lieferschein, dazu `festgeschrieben` (`false`, wenn er es schon war). Der Aufruf lässt sich gefahrlos wiederholen. Das PDF holst du mit demselben Token über `GET /lieferscheine/{id}/pdf`. Storno und Korrektur gibt es nur in Haben.

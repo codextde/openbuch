@@ -1,6 +1,7 @@
 import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { kontaktVorschlaege } from "../../db/openbuch/api.ts";
 import { dauereinnahmen } from "../../db/openbuch/belege.ts";
 import { belegKontakte, kontaktAliase, kontaktangaben, lieferantenErkennung } from "../../db/openbuch/kontakte.ts";
 import { ueberweisungen, ueberweisungsvorlagen } from "../../db/openbuch/zahlungen.ts";
@@ -63,7 +64,7 @@ export const BLEIBT: Verweis[] = [
   { label: "Alte Mahnungen", spalte: schema.legacyDunnings.contactId },
 ];
 
-/** Bleiben ohne Hinweis am alten Kontakt: Nummernkreise je Kunde, exportierte Personenkonten und gesendete Mails */
+/** Bleiben ohne Hinweis am alten Kontakt: Nummernkreise je Kunde, exportierte Personenkonten, gesendete Mails und offene Vorschläge des KI-Assistenten */
 export const BLEIBT_STILL: PgColumn[] = [
   i.numberContactId,
   q.numberContactId,
@@ -74,6 +75,7 @@ export const BLEIBT_STILL: PgColumn[] = [
   schema.datevPersonenkonten.contactId,
   kontaktangaben.datevKontakt,
   schema.mailLog.contactId,
+  kontaktVorschlaege.contactId,
 ];
 
 const name = (spalte: PgColumn) => sql.identifier(spalte.name);

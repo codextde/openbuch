@@ -11,6 +11,7 @@ import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { DatumFeld } from "../../../components/DatumFeld.tsx";
 import { EditorHeaderGrid } from "../../../components/EditorHeaderGrid.tsx";
 import { Field } from "../../../components/Field.tsx";
+import { AssistantDraftBanner } from "../../../components/InvoiceEditorHead.tsx";
 import { LastCompleteSheet } from "../../../components/LastCompleteSheet.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "../../../components/MoreActionsMenu.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
@@ -18,6 +19,7 @@ import { VerlassenNachfragen } from "../../../components/VerlassenNachfragen.tsx
 import { BillingStatus } from "../../../components/QuoteStatus.tsx";
 import { ERSTES_DATUM, LETZTES_DATUM } from "../../../lib/jahre.ts";
 import { useAction } from "../../../lib/use-action.ts";
+import { useFestschreibenAdresse } from "../../../lib/use-festschreiben-adresse.ts";
 import { useFokusNachSperre } from "../../../lib/use-fokus-nach-sperre.ts";
 import { datumFehler } from "../../../lib/use-submit-check.ts";
 import { finalizeDeliveryNoteDraft, getDeliveryNoteDetail, removeDeliveryNote, renderDeliveryNotePreview } from "../../../server/functions/delivery-notes.ts";
@@ -222,6 +224,7 @@ export function DraftFrame<K extends string>(props: {
     <button
       type="button"
       className="btn btn-primary"
+      data-festschreiben
       title={FINALIZE_HINT}
       aria-describedby={FINALIZE_HINT_ID}
       disabled={busy}
@@ -267,6 +270,7 @@ export function DraftFrame<K extends string>(props: {
           }}
         >
           <NoticeBanner notice={notice} />
+          {data.assistant && <AssistantDraftBanner assistant={data.assistant} />}
           {data.replaces && <KorrekturHinweis replaces={data.replaces} zusatz={props.correctionSuffix} />}
           <fieldset className="fieldset-plain stack" disabled={busy}>
             <DraftCards {...props} />
@@ -368,6 +372,7 @@ function DraftConfirmations(props: {
   finalizeFacts: { label: string; value: string }[];
   finalizeText: ReactNode;
 }) {
+  useFestschreibenAdresse();
   return (
     <>
       <ConfirmDialog

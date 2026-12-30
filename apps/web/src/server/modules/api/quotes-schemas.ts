@@ -2,6 +2,10 @@ import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import { inCents, inMillis, KUNDENART_KEYS, QUOTE_LINE_KINDS, QUOTE_VALID_DAYS, type QuoteListStatus } from "@haben/core";
 import { z } from "zod";
 import { arbeitsanteilIssues, externalReferenceSchema, quoteDraftSchema } from "../rechnungen/index.ts";
+import { angebotsangabenAusgabe, angebotsangabenEingabe, articleId, OSS_HINWEIS } from "./openbuch/belegangaben.ts";
+import { createUnits } from "./openbuch/einheiten.ts";
+import { belegFilter, naechsteSeite } from "./openbuch/listen.ts";
+import { discountInputSchema, discountOut } from "./rabatt-schema.ts";
 import { referenzAusgabe, referenzEingabe } from "./referenzen-schemas.ts";
 import {
   CENTS,
@@ -19,8 +23,7 @@ import {
 
 /*
  * Schemas der REST-API für Angebote (#297): lesen, Entwürfe anlegen und ändern. Positionen, Steuerangaben und Referenzen
- * beschreibt sie wie bei der Rechnung. Rabatte und Zahlungsplan setzt nur die Oberfläche; sie stecken in net und gross,
- * einzeln weist die API sie nicht aus. Auch Artikelbilder (#3342) setzt nur die Oberfläche.
+ * beschreibt sie wie bei der Rechnung. Den Zahlungsplan setzt nur die Oberfläche. Auch Artikelbilder (#3342) setzt nur die Oberfläche.
  */
 
 const invoiceFields = invoiceSchema.shape;
@@ -36,6 +39,7 @@ const quoteLineInputSchema = lineInputSchema
     kind: quoteFields.lines.element.shape.kind.describe(
       "optional = optionale Position, alternative = Alternative zur Hauptposition direkt darüber; beide zählen nicht zur Summe. Fehlt = normale Position",
     ),
+    articleId: articleId.optional(),
     recurring: quoteFields.lines.element.shape.recurring.describe(
       "true = laufende Position: zählt nicht zu net und gross, wird zur wiederkehrenden Rechnung; verlangt recurrence und Euro",
     ),
@@ -44,7 +48,7 @@ const quoteLineInputSchema = lineInputSchema
   .register(requestSchemas, { id: "QuoteLineInput" });
 
 /**
- * Felder eines Entwurfs, die die API annimmt; Rabatte, Zahlungsplan und Ansprechpartner bleiben der Oberfläche vorbehalten.
+ * Felder eines Entwurfs, die die API annimmt; der Zahlungsplan bleibt der Oberfläche vorbehalten.
  * Ohne die Vorgaben aus quoteDraftSchema (removeDefault): Beim Anlegen setzt der Server eigene (Textbausteine, Firmendaten,
  * Sprache des Kontakts), beim Ändern bleibt ein ungenanntes Feld stehen. Als default in der OpenAPI-Beschreibung stimmten sie
  * nicht, und ein Client, der sie mitschickt, setzte den Entwurf zurück.
@@ -54,6 +58,12 @@ const quoteDraftApiFields = {
   minTermMonths: quoteFields.minTermMonths.removeDefault().describe("Mindestlaufzeit der laufenden Leistung in Monaten; null ohne"),
   noticePeriod: quoteFields.noticePeriod.removeDefault().describe("Kündigungsfrist der laufenden Leistung, etwa P1M oder P6W; null ohne"),
   contactId: quoteFields.contactId.describe("Kontakt aus /kontakte mit der Rolle Kunde; null = noch ohne Kunde"),
+  contactPersonId: quoteFields.contactPersonId.removeDefault().describe("Ansprechpartner des Kunden aus /kontakte/{id}/ansprechpartner; null = keiner"),
+  letterheadProfileId: quoteFields.letterheadProfileId
+    .unwrap()
+    .describe("Markenprofil aus /markenprofile, Vorgabe das des Kunden, sonst das Standardprofil; null = Standardprofil"),
+  ...angebotsangabenEingabe,
+  discount: discountInputSchema.nullable().describe("Gesamtrabatt auf die Summe der Positionen, höchstens so hoch wie sie; null = keiner"),
   issueDate: quoteFields.issueDate.describe("Angebotsdatum JJJJ-MM-TT, Vorgabe heute"),
   validUntil: quoteFields.validUntil.describe(`Gültig bis einschließlich, JJJJ-MM-TT; Vorgabe ${QUOTE_VALID_DAYS} Tage nach dem Angebotsdatum`),
   serviceFrom: quoteFields.serviceFrom,
@@ -67,7 +77,7 @@ const quoteDraftApiFields = {
     .describe(
       "Abweichende Lieferanschrift wie bei der Rechnung (name, adresszusatz, strasse, plz, ort, land); geht in Auftragsbestätigung, Lieferschein und Rechnung aus dem Angebot über. null = wie die Anschrift des Kunden",
     ),
-  taxTreatment: quoteFields.taxTreatment.removeDefault().describe("Umsatzsteuer des Angebots"),
+  taxTreatment: quoteFields.taxTreatment.removeDefault().describe(`Umsatzsteuer des Angebots. ${OSS_HINWEIS}`),
   exemptionReason: quoteFields.exemptionReason.removeDefault(),
   // Die Beschreibung hängt an der Vorgabe; removeDefault gibt das Schema darunter zurück
   taxDetails: quoteFields.taxDetails.removeDefault().describe(quoteFields.taxDetails.description!),
@@ -88,11 +98,12 @@ export const quoteDraftCreateSchema = z
     taxTreatment: quoteDraftApiFields.taxTreatment
       .optional()
       .describe(
-        "Umsatzsteuer des Angebots; ohne Angabe die des Kunden (taxTreatment am Kontakt, dann mit festem Satz für alle Positionen), sonst aus den Firmendaten",
+        `Umsatzsteuer des Angebots; ohne Angabe die des Kunden (taxTreatment am Kontakt, dann mit festem Satz für alle Positionen), sonst aus den Firmendaten. ${OSS_HINWEIS}`,
       ),
     lines: quoteDraftApiFields.lines,
     externalSource: externalReferenceSchema.shape.externalSource.optional().describe("Quellsystem, z. B. desk; nur zusammen mit externalId"),
     externalId: externalReferenceSchema.shape.externalId.optional().describe("Vorgangs-ID im Quellsystem; mit externalSource eindeutig"),
+    createUnits,
   })
   .strict()
   .refine(({ externalSource, externalId }) => (externalSource === undefined) === (externalId === undefined), {
@@ -102,7 +113,10 @@ export const quoteDraftCreateSchema = z
   .register(requestSchemas, { id: "QuoteDraftCreate" });
 
 /** Änderung eines Entwurfs: nur die genannten Felder; lines ersetzt alle Positionen */
-export const quoteDraftPatchSchema = z.object(optional(quoteDraftApiFields)).strict().register(requestSchemas, { id: "QuoteDraftPatch" });
+export const quoteDraftPatchSchema = z
+  .object({ ...optional(quoteDraftApiFields), createUnits })
+  .strict()
+  .register(requestSchemas, { id: "QuoteDraftPatch" });
 
 // ── Antworten ─────────────────────────────────────────────────────────────────
 
@@ -135,11 +149,12 @@ const quoteSummaryShape = {
 };
 
 export const quoteSummarySchema = z.object(quoteSummaryShape).register(responseSchemas, { id: "QuoteSummary" });
-export const quoteListSchema = page(quoteSummarySchema).register(responseSchemas, { id: "QuoteList" });
+export const quoteListSchema = page(quoteSummarySchema).extend(naechsteSeite).register(responseSchemas, { id: "QuoteList" });
 
 const quoteLineSchema = lineSchema.extend({
   kind: z.enum(QUOTE_LINE_KINDS).nullable().describe("optional oder alternative zur Hauptposition davor: zählt nicht zur Summe; null = normale Position"),
   recurring: z.boolean().describe("Laufende Position: zählt nicht zu net und gross, sondern je recurrence"),
+  articleId: z.uuid().nullable().describe("Artikel, zu dem die Position gehört"),
 });
 const answeredLineSchema = quoteLineSchema.extend({
   confirmed: inMillis(z.number().int()).describe("Menge in Tausendsteln, die Auftragsbestätigungen zum Angebot schon bestätigen; kann über quantity liegen"),
@@ -154,6 +169,10 @@ export const quoteSchema = z
       .enum(KUNDENART_KEYS)
       .nullable()
       .describe("Kundenart des Kontakts beim Festschreiben (#781); null im Entwurf und bei Angeboten, die vorher festgeschrieben sind"),
+    contactPersonId: invoiceFields.contactPersonId,
+    letterheadProfileId: invoiceFields.letterheadProfileId,
+    ...angebotsangabenAusgabe,
+    discount: discountOut,
     serviceFrom: isoDate.nullable(),
     serviceTo: isoDate.nullable(),
     intro: z.string().describe("Kopftext über den Positionen"),
@@ -184,7 +203,7 @@ export const quoteQuerySchema = z
   .object({
     status: z.enum(["draft", "final"]).optional(),
     contactId: z.uuid().optional(),
-    number: z.string().trim().min(1).max(40).optional().describe("Nur das Angebot mit dieser Nummer"),
+    ...belegFilter,
     ...pageQuery,
   })
   .strict();

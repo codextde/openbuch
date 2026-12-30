@@ -1123,7 +1123,13 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
         paths: Record<string, Record<string, { security: { token: string[] }[]; parameters?: { name: string; in: string }[] }>>;
       };
       expect(doc.openapi).toBe("3.1.0");
-      expect(Object.keys(doc.paths).sort()).toEqual([
+      // Was OpenBuch dazubringt, prüfen die Tests in openbuch/
+      const openbuch = new Set((await import("./openbuch/routen.ts")).OPENBUCH_ROUTES.map((route) => route.path));
+      expect(
+        Object.keys(doc.paths)
+          .filter((path) => !openbuch.has(path) || path === "/belege/{id}")
+          .sort(),
+      ).toEqual([
         "/angebote",
         "/angebote/{id}",
         "/angebote/{id}/pdf",

@@ -32,10 +32,11 @@ export const openbuchMinutenjobs = ({
 interface Module {
   versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
+  schluesselAufraeumen: () => Promise<number>;
 }
 
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
-export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen }: Module): ScheduledJob[] => [
+export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, schluesselAufraeumen }: Module): ScheduledJob[] => [
   {
     // Die Umsätze der Zahlungsdienstleister sind da schon abgerufen (psp_sync), bezahlte Rechnungen werden gleich gebucht
     task: "online_payments",
@@ -63,6 +64,15 @@ export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen }: Mod
     run: async () => {
       const geloescht = await alteAdressenLoeschen();
       if (geloescht > 0) console.log(`IP-Adressen der Anmeldungen: ${geloescht} nach Ablauf der Frist gelöscht`);
+      return true;
+    },
+  },
+  {
+    task: "api_key_cleanup",
+    label: "Wiederholungsschlüssel der REST-API",
+    run: async () => {
+      const geloescht = await schluesselAufraeumen();
+      if (geloescht > 0) console.log(`Wiederholungsschlüssel der REST-API: ${geloescht} nach einem Tag gelöscht`);
       return true;
     },
   },

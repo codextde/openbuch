@@ -44,5 +44,10 @@
   "zahlungen_0003_bankzugang",
   "zahlungen_0004_senden",
   "zahlungen_0005_pruefung",
+  "api_0001_wiederholungen",
+  "api_0002_webhook_ereignisse",
+  "api_0003_tokens_und_apps",
+  "api_0004_ki_assistent",
+  "api_0005_nach_pruefung",
   "zahlungen_0006_nichts_doppelt"
 ]
