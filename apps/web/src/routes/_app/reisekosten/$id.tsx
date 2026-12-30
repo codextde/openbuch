@@ -54,7 +54,7 @@ function StornoDialog({ d, korrektur, onClose }: { d: Reise; korrektur: boolean;
   return (
     <FormDialog open title={korrektur ? `${d.reise.nummer} korrigieren?` : `${d.reise.nummer} stornieren?`} onClose={onClose} gesperrt={busy}>
       <form ref={form} onSubmit={onSubmit} noValidate>
-        <p className="small muted">
+        <p className="small muted" style={{ margin: 0 }}>
           OpenBuch bucht {formatEuro(gesamtbetrag(d))} zurück, die Abrechnung bleibt sichtbar. Ausgelegte Belege sind danach wieder offen.
           {korrektur && " Dieselben Angaben stehen dann als neuer Entwurf da, den du änderst und buchst."}
         </p>
