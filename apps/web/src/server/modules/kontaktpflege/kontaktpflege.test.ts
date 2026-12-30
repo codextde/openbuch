@@ -198,6 +198,71 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag (Postgres)", () => {
     await expect(p.legeAufgabeAn(lena, aufgabe({ zustaendig: OLE }))).rejects.toThrow("keine Aufgaben bekommen");
   });
 
+  it("lässt eine Aufgabe nicht liegen, wenn ihr Zugang gesperrt wird", async () => {
+    const heute = today();
+    const angaben = aufgabe({ titel: "Rückruf", zustaendig: OLE, faelligAm: heute, erinnern: { date: heute, hour: 0 } });
+    const id = await p.legeAufgabeAn(lena, angaben);
+    expect((await p.aufgabenKarte(lena, "offen")).offen).toBe(0);
+    await sql`update "user" set locked_at = now() where id = ${OLE}`;
+    // Sie zählt bei den anderen wie eine, die noch niemand hat, und erinnert die, die sie angelegt hat
+    expect((await p.aufgabenKarte(lena, "offen")).aufgaben.map((a) => [a.id, a.zustaendigGesperrt])).toEqual([[id, true]]);
+    await p.erinnereAnAufgaben();
+    const [erinnerung] = await meldungen.ladeBenachrichtigungen(lena);
+    expect(erinnerung).toMatchObject({ titel: "Aufgabe: Rückruf", text: expect.stringContaining("Ole Muster kann sie nicht mehr erledigen") });
+    // Ändern geht, ohne sie erst jemand anderem zu geben
+    const { stand } = (await p.ladeAufgabe(lena, id))!;
+    await p.aendereAufgabe(lena, id, { ...angaben, text: "Nummer steht im Angebot" }, stand);
+    expect(await p.ladeAufgabe(lena, id)).toMatchObject({ text: "Nummer steht im Angebot", zustaendig: OLE });
+  });
+
+  it("erinnert die Inhaber, wenn auch der Zugang gesperrt ist, der die Aufgabe angelegt hat", async () => {
+    const heute = today();
+    await p.legeAufgabeAn(ole, aufgabe({ titel: "Rückruf", erinnern: { date: heute, hour: 0 } }));
+    await sql`update "user" set locked_at = now() where id = ${OLE}`;
+    await p.erinnereAnAufgaben();
+    expect((await meldungen.ladeBenachrichtigungen(lena)).map((n) => n.titel)).toEqual(["Aufgabe: Rückruf"]);
+  });
+
+  it("nimmt beim Weitergeben zurück, was der Vorige noch gemeldet bekam", async () => {
+    const heute = today();
+    const angaben = aufgabe({ titel: "Rückruf", zustaendig: OLE, erinnern: { date: heute, hour: 0 } });
+    const id = await p.legeAufgabeAn(lena, angaben);
+    await p.erinnereAnAufgaben();
+    expect(await meldungen.ladeBenachrichtigungen(ole)).toHaveLength(2);
+    await p.aendereAufgabe(lena, id, { ...angaben, zustaendig: LENA }, (await p.ladeAufgabe(lena, id))!.stand);
+    expect(await meldungen.ladeBenachrichtigungen(ole)).toEqual([]);
+    expect(await sql`select 1 from openbuch_benachrichtigungen where mail_offen or push_offen`).toHaveLength(0);
+    // Kommt sie zurück, erfährt er es wieder
+    await p.aendereAufgabe(lena, id, angaben, (await p.ladeAufgabe(lena, id))!.stand);
+    expect((await meldungen.ladeBenachrichtigungen(ole)).map((n) => n.titel)).toEqual(["Neue Aufgabe: Rückruf"]);
+  });
+
+  it("speichert eine Aufgabe nicht über eine Änderung, die jemand anderes inzwischen gemacht hat", async () => {
+    const id = await p.legeAufgabeAn(lena, aufgabe({ titel: "Rückruf" }));
+    const { stand } = (await p.ladeAufgabe(lena, id))!;
+    await p.aendereAufgabe(ole, id, aufgabe({ titel: "Rückruf bis Freitag" }), stand);
+    await expect(p.aendereAufgabe(lena, id, aufgabe({ titel: "Rückruf am Montag" }), stand)).rejects.toThrow("inzwischen jemand geändert");
+    expect(await p.ladeAufgabe(lena, id)).toMatchObject({ titel: "Rückruf bis Freitag" });
+    const danach = (await p.ladeAufgabe(lena, id))!.stand;
+    await p.setzeEintragTags(ole, { art: "aufgabe", id, tags: ["Umbau"] });
+    await expect(p.aendereAufgabe(lena, id, aufgabe({ titel: "Rückruf" }), danach)).rejects.toThrow("inzwischen jemand geändert");
+    await p.aendereAufgabe(lena, id, aufgabe({ titel: "Rückruf am Montag" }), (await p.ladeAufgabe(lena, id))!.stand);
+  });
+
+  it("folgt mit einer Aufgabe dem Beleg, wenn dessen Lieferant berichtigt wird", async () => {
+    const [anderer] = await sql`insert into contacts (name) values ('Muster Holzhandel') returning id`;
+    const [beleg] = await sql`insert into documents (sha256, filename, mime_type, size, invoice_number, supplier_contact_id, document_date, gross)
+      values (${"c".repeat(64)}, 'beleg.pdf', 'application/pdf', 10, 'LI-8', ${kunde}, ${today()}, 11900) returning id`;
+    const id = await p.legeAufgabeAn(lena, aufgabe({ titel: "Gutschrift anfordern", beleg: { art: "beleg", id: beleg!.id } }));
+    expect((await p.offeneAufgabenZuKontakt(lena, kunde)).map((a) => a.id)).toEqual([id]);
+    await sql`update documents set supplier_contact_id = ${anderer!.id} where id = ${beleg!.id}`;
+    expect(await p.offeneAufgabenZuKontakt(lena, kunde)).toEqual([]);
+    expect((await p.offeneAufgabenZuKontakt(lena, anderer!.id)).map((a) => a.kontakt)).toEqual(["Muster Holzhandel"]);
+    await p.setzeErledigt(lena, id, true);
+    expect((await verlauf()).eintraege.filter((e) => e.art === "aufgabe")).toEqual([]);
+    expect((await verlauf({}, anderer!.id)).eintraege.filter((e) => e.art === "aufgabe").map((e) => e.id)).toEqual([id]);
+  });
+
   it("schreibt Kommentare intern, meldet sie Genannten und Beteiligten und lässt nur den Autor ändern", async () => {
     const q = await angebot(m, kunde);
     const bezug = { art: "angebot", id: q.id } as const;

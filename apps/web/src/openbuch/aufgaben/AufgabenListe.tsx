@@ -95,7 +95,7 @@ interface ZeileProps {
 }
 
 function Zeile({ aufgabe, heute, ohne, busy, onUmschalten, onOeffnen }: ZeileProps) {
-  const { titel, text, faelligAm, erledigtAt, erledigtVonName, zustaendigName, kontakt, contactId, beleg, tags, kommentare } = aufgabe;
+  const { titel, text, faelligAm, erledigtAt, erledigtVonName, zustaendigName, zustaendigGesperrt, kontakt, contactId, beleg, tags, kommentare } = aufgabe;
   const punkte: ActionMenuItem[] = [
     { key: "aendern", label: "Ändern", onSelect: () => onOeffnen("aendern") },
     { key: "kommentare", label: kommentare > 0 ? `Kommentare (${kommentare})` : "Kommentieren", onSelect: () => onOeffnen("kommentare") },
@@ -120,7 +120,7 @@ function Zeile({ aufgabe, heute, ohne, busy, onUmschalten, onOeffnen }: ZeilePro
           ) : (
             faelligAm && <span className={ueberfaellig ? "aufgabe-ueberfaellig" : undefined}>{faelligText(faelligAm, heute)}</span>
           )}
-          {!erledigtAt && zustaendigName && <span>{zustaendigName}</span>}
+          {!erledigtAt && zustaendigName && <span>{zustaendigGesperrt ? `${zustaendigName} (gesperrt)` : zustaendigName}</span>}
           {ohne === undefined &&
             contactId &&
             (kontakte ? (

@@ -75,6 +75,8 @@ export function AufgabeDialog(props: AufgabeDialogProps) {
   const speichere = useServerFn(speichereAufgabe);
   const [auswahl, setAuswahl] = useState<Auswahl | null>(null);
   const [stand, setStand] = useState(() => start(aufgabe, vorgabe));
+  // Vom Öffnen: Lädt die Seite dahinter neu, gehört das Formular trotzdem noch zum alten Stand
+  const [vorher] = useState(() => aufgabe && { id: aufgabe.id, stand: new Date(aufgabe.stand) });
   const kontakte = useSiehtKontakte();
   const setze = (neu: Partial<Stand>) => setStand((alt) => ({ ...alt, ...neu }));
 
@@ -91,7 +93,7 @@ export function AufgabeDialog(props: AufgabeDialogProps) {
     void run(async () => {
       await speichere({
         data: {
-          id: aufgabe?.id ?? null,
+          vorher,
           aufgabe: {
             titel: stand.titel,
             text: stand.text,
@@ -103,6 +105,10 @@ export function AufgabeDialog(props: AufgabeDialogProps) {
             tags: stand.tags,
           },
         },
+      }).catch((error: unknown) => {
+        // Lag es an einer fremden Änderung, zeigt die Seite dahinter sie schon, wenn der Dialog zugeht
+        void onGespeichert().catch(() => undefined);
+        throw error;
       });
       await onGespeichert();
     }).then((ok) => ok && onClose());
@@ -119,7 +125,14 @@ export function AufgabeDialog(props: AufgabeDialogProps) {
             )}
           </Field>
           <FristFelder stand={stand} setze={setze} />
-          <WerUndWozu stand={stand} setze={setze} auswahl={auswahl} mitKontakt={!beleg && kontakte} kontaktName={aufgabe?.kontakt ?? vorgabe.kontakt?.name} />
+          <WerUndWozu
+            stand={stand}
+            setze={setze}
+            auswahl={auswahl}
+            aufgabe={aufgabe}
+            mitKontakt={!beleg && kontakte}
+            kontaktName={aufgabe?.kontakt ?? vorgabe.kontakt?.name}
+          />
           <Field label="Tags">
             {(control) => <TagCombobox {...control} tags={auswahl?.tags ?? []} value={stand.tags} onChange={(tags) => setze({ tags })} />}
           </Field>
@@ -179,33 +192,39 @@ function FristFelder({ stand, setze }: FelderProps) {
   );
 }
 
+/** Zugänge, die Aufgaben bekommen können. Hat sie jemand, der nicht mehr dazugehört, steht er dabei, bis sie jemand anderes nimmt */
+function zustaendige(auswahl: Auswahl | null, aufgabe: Aufgabe | null) {
+  const personen = auswahl?.personen ?? [];
+  const bisher = aufgabe?.zustaendig;
+  const weg =
+    auswahl && bisher && !personen.some(({ id }) => id === bisher) ? [{ value: bisher, label: `${aufgabe.zustaendigName ?? "Bisher"} (ohne Zugang)` }] : [];
+  return [
+    ...weg,
+    ...personen.map(({ id, name }) => ({ value: id, label: id === auswahl?.ich ? `${name} (du)` : name })),
+    { value: NIEMAND, label: "Noch offen" },
+  ];
+}
+
 function WerUndWozu({
   stand,
   setze,
   auswahl,
+  aufgabe,
   mitKontakt,
   kontaktName,
-}: FelderProps & { auswahl: Auswahl | null; mitKontakt: boolean; kontaktName: string | null | undefined }) {
-  const personen = auswahl?.personen ?? [];
-  const wer = stand.zustaendig ?? auswahl?.ich ?? NIEMAND;
+}: FelderProps & { auswahl: Auswahl | null; aufgabe: Aufgabe | null; mitKontakt: boolean; kontaktName: string | null | undefined }) {
   return (
     <>
-      {/* Wer allein arbeitet, wählt niemanden aus: Die Aufgabe ist seine */}
-      {personen.length > 1 && (
-        <Field label="Zuständig">
-          {(control) => (
-            <Select
-              {...control}
-              value={wer}
-              options={[
-                ...personen.map(({ id, name }) => ({ value: id, label: id === auswahl?.ich ? `${name} (du)` : name })),
-                { value: NIEMAND, label: "Noch offen" },
-              ]}
-              onChange={(zustaendig) => setze({ zustaendig })}
-            />
-          )}
-        </Field>
-      )}
+      <Field label="Zuständig">
+        {(control) => (
+          <Select
+            {...control}
+            value={stand.zustaendig ?? auswahl?.ich ?? NIEMAND}
+            options={zustaendige(auswahl, aufgabe)}
+            onChange={(zustaendig) => setze({ zustaendig })}
+          />
+        )}
+      </Field>
       {mitKontakt && (
         <Field label="Kontakt">
           {(control) => (

@@ -1,4 +1,5 @@
-import { addDays } from "@haben/core";
+import { createECDH, randomBytes } from "node:crypto";
+import { addDays, berlinInstant } from "@haben/core";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Rechte } from "../../../openbuch/rechte/bereiche.ts";
@@ -6,6 +7,7 @@ import { betrachter } from "../../rechte/betrachter.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { today } from "../../today.ts";
 import { angebot, grundlage, type PortalModule, portalModule } from "../kundenportal/test-portal.ts";
+import { setMailTransportForTests } from "../mail/transport.ts";
 
 /* Zeitleiste, Aufgaben, Kommentare und Benachrichtigungen zeigen jeder Person nur, was ihre Rechte erlauben (Postgres). Alle Daten sind erfunden */
 
@@ -22,6 +24,7 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag nach Rechten (Postgres)", 
   let m: PortalModule;
   let p: typeof import("./index.ts");
   let b: typeof import("../benachrichtigung/index.ts");
+  let saveMailSettings: typeof import("../mail/index.ts").saveMailSettings;
   // let: beforeEach legt sie je Test neu an
   let kunde: string;
   let quoteId: string;
@@ -53,6 +56,7 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag nach Rechten (Postgres)", 
     m = await portalModule();
     p = await import("./index.ts");
     b = await import("../benachrichtigung/index.ts");
+    ({ saveMailSettings } = await import("../mail/index.ts"));
   });
 
   afterAll(async () => {
@@ -62,7 +66,7 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag nach Rechten (Postgres)", 
   beforeEach(async () => {
     await leeren(
       sql,
-    )`truncate openbuch_benachrichtigungen, openbuch_benachrichtigung_wahl, openbuch_rechte, openbuch_tag_links, openbuch_kommentare, openbuch_aufgaben, tags, contact_files, contact_notes, mail_log, quote_choices, quote_lines, quotes, quote_number_counters, documents, invoices, contact_versions, contacts, company, invitations, "user" cascade`;
+    )`truncate openbuch_benachrichtigungen, openbuch_benachrichtigung_wahl, openbuch_rechte, openbuch_tag_links, openbuch_kommentare, openbuch_aufgaben, tags, contact_files, contact_notes, mail_log, mail_settings, session, quote_choices, quote_lines, quotes, quote_number_counters, documents, invoices, contact_versions, contacts, company, invitations, "user" cascade`;
     await sql`insert into "user" (id, name, email, role) values (${LENA}, 'Lena Beispiel', 'lena@example.invalid', 'inhaber'),
       (${JAN}, 'Jan Muster', 'jan@example.invalid', 'mitarbeiter'), (${KANZLEI}, 'Kanzlei Probe', 'kanzlei@example.invalid', 'steuerberatung')`;
     kunde = (await grundlage(sql, m)).id;
@@ -113,7 +117,8 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag nach Rechten (Postgres)", 
     // Was er an seiner Aufgabe nicht sehen darf, nennt sie ihm nicht, und sein Speichern löst es nicht
     const nurLohn = jan({ lohn: "bearbeiten" });
     expect(await p.ladeAufgabe(nurLohn, seine)).toMatchObject({ titel: "Seine", beleg: null, kontakt: null, contactId: null });
-    await p.aendereAufgabe(nurLohn, seine, aufgabe({ titel: "Seine", text: "Morgen" }));
+    const { stand } = (await p.ladeAufgabe(nurLohn, seine))!;
+    await p.aendereAufgabe(nurLohn, seine, aufgabe({ titel: "Seine", text: "Morgen", zustaendig: JAN }), stand);
     expect(await p.ladeAufgabe(lena, seine)).toMatchObject({ text: "Morgen", contactId: kunde, beleg: { art: "angebot", id: quoteId } });
     await expect(p.legeAufgabeAn(nurLohn, aufgabe({ beleg: { art: "angebot", id: quoteId } }))).rejects.toThrow(FEHLT);
   });
@@ -124,6 +129,46 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag nach Rechten (Postgres)", 
     await expect(p.legeAufgabeAn(lena, aufgabe({ zustaendig: KANZLEI }))).rejects.toThrow("keine Aufgaben bekommen");
     await gibJan({ belege: "bearbeiten" });
     await p.legeAufgabeAn(lena, aufgabe({ zustaendig: JAN }));
+  });
+
+  it("meldet eine Aufgabe nicht mehr, sobald die Person sie nicht mehr sieht, auch nicht per E-Mail und aufs Gerät", async () => {
+    const wer = await gibJan({ belege: "bearbeiten" });
+    const id = await p.legeAufgabeAn(lena, aufgabe({ titel: "Kasse zählen", zustaendig: JAN }));
+    await p.schreibeKommentar(lena, { bezug: { art: "aufgabe", id }, text: "Bitte bis Freitag" });
+    expect(await b.ungelesen(wer)).toBe(2);
+    await sql`update openbuch_aufgaben set zustaendig = ${LENA} where id = ${id}`;
+    expect(await b.ladeBenachrichtigungen(wer)).toEqual([]);
+    expect(await b.ungelesen(wer)).toBe(0);
+    await saveMailSettings(LENA, {
+      transport: "smtp",
+      host: "smtp.example.com",
+      port: 465,
+      secure: true,
+      username: "x",
+      password: "geheim",
+      fromAddress: "rechnung@example.com",
+      fromName: "",
+      replyTo: "",
+      reminderTo: "chef@example.com",
+      remindersEnabled: true,
+      reminderDays: [7, 1],
+      pruefwertMail: true,
+    });
+    const post: string[] = [];
+    setMailTransportForTests(() => ({ sendMail: async ({ to }) => void post.push(to) }));
+    await b.versendeMails(berlinInstant(today(), 12)!);
+    expect(post).toEqual([]);
+    await sql`insert into session (id, user_id, token, expires_at) values ('sitzung-jan', ${JAN}, 'token-jan', now() + interval '7 days')`;
+    await b.schalteEin(JAN, "sitzung-jan", {
+      adresse: "https://fcm.googleapis.com/fcm/send/jan",
+      p256dh: createECDH("prime256v1").generateKeys("base64url"),
+      auth: randomBytes(16).toString("base64url"),
+      geraet: "Telefon",
+    });
+    await sql`update openbuch_benachrichtigungen set push_offen = true`;
+    expect(await b.versendePush(berlinInstant(today(), 12)!, async () => ({ status: 201 }))).toBe(0);
+    await sql`update openbuch_aufgaben set zustaendig = ${JAN} where id = ${id}`;
+    expect(await b.ungelesen(wer)).toBe(2);
   });
 
   it("nennt und benachrichtigt bei Kommentaren nur, wer den Beleg sieht", async () => {
@@ -139,6 +184,18 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag nach Rechten (Postgres)", 
     // Ohne das Recht verschwindet auch, was er schon hatte
     expect(await b.ladeBenachrichtigungen(jan({ belege: "bearbeiten" }))).toEqual([]);
     expect(await b.ungelesen(jan({ belege: "bearbeiten" }))).toBe(0);
+  });
+
+  it("bietet Tags nur an, wo die Person sie auch setzen darf", async () => {
+    const taggbar = async (wer: ReturnType<typeof jan>) =>
+      Object.fromEntries(
+        (await p.ladeVerlauf(wer, kunde, { gruppe: null, tags: [], nach: null }, today())).eintraege
+          .filter(({ art }) => art === "angebot" || art === "notiz")
+          .map(({ art, taggbar: tagArt }) => [art, tagArt]),
+      );
+    expect(await taggbar(lena)).toEqual({ angebot: "angebot", notiz: "notiz" });
+    expect(await taggbar(jan({ verkauf: "lesen", kontakte: "bearbeiten" }))).toEqual({ angebot: null, notiz: "notiz" });
+    expect(await taggbar(jan({ verkauf: "bearbeiten", kontakte: "lesen" }))).toEqual({ angebot: "angebot", notiz: null });
   });
 
   it("lässt fremde Kommentare nur Inhaber löschen und taggt nur, was die Person bearbeiten darf", async () => {

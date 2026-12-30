@@ -1,8 +1,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { aufgaben as a } from "../../db/openbuch/kontaktpflege.ts";
 import { env } from "../../env.ts";
+import { ohneZustaendige } from "./aufgaben.ts";
 
 /*
  * Aufgaben im Kalender-Abo der Fristen. Den Link hat oft auch die Steuerberatung, und Aufgaben sind intern: Ein Zusatz im
@@ -33,8 +34,8 @@ export async function aufgabenFuerKalender(token: string, mitgegeben: string): P
   const zeilen = await db
     .select({ id: a.id, titel: a.titel, text: a.text, datum: a.faelligAm, kontakt: contacts.name })
     .from(a)
-    .innerJoin(company, or(isNull(a.zustaendig), eq(a.zustaendig, company.calendarTokenResponsibleId)))
-    .leftJoin(contacts, eq(contacts.id, a.contactId))
+    .innerJoin(company, or(await ohneZustaendige(), eq(a.zustaendig, company.calendarTokenResponsibleId)))
+    .leftJoin(contacts, eq(contacts.id, sql`haben_openbuch_aufgabe_kontakt(${a})`))
     .where(and(isNull(a.erledigtAt), isNotNull(a.faelligAm)))
     .orderBy(a.faelligAm)
     .limit(500);

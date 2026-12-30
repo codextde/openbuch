@@ -1,10 +1,9 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { invoiceTitle } from "../../../lib/invoice.ts";
-import { BELEG_ARTEN, type BelegArt, belegPfad, type Bezug, KOMMENTAR_ARTEN, type KommentarArt } from "../../../openbuch/verlauf/arten.ts";
+import { BELEG_ARTEN, belegPfad, type Bezug, KOMMENTAR_ARTEN, type KommentarArt } from "../../../openbuch/verlauf/arten.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
-import type { Bereich } from "../../../openbuch/rechte/bereiche.ts";
 import type { Betrachter } from "../../rechte/betrachter.ts";
 
 /** Spalte des Bezugs in openbuch_aufgaben und openbuch_kommentare, als Name des Felds in Drizzle */
@@ -17,17 +16,6 @@ export const FELD = {
   unterlage: "contactFileId",
   aufgabe: "aufgabeId",
 } as const satisfies Record<KommentarArt, string>;
-
-/** Bereich, der einen Beleg zeigt; was dazu geschrieben wird, sieht nur, wer ihn auch sieht */
-const BEREICH = {
-  angebot: "verkauf",
-  auftragsbestaetigung: "verkauf",
-  lieferschein: "verkauf",
-  rechnung: "verkauf",
-  beleg: "belege",
-} as const satisfies Record<BelegArt, Bereich>;
-
-export const siehtBeleg = ({ sieht }: Betrachter, art: BelegArt): boolean => sieht(BEREICH[art]);
 
 /** Namen von Kontakten sieht, wer mit ihnen arbeitet, wie in deren Auswahl (contacts:getContacts) */
 export const siehtKontakte = ({ sieht }: Betrachter): boolean => (["kontakte", "verkauf", "belege", "bank"] as const).some((bereich) => sieht(bereich));
@@ -84,7 +72,7 @@ export async function bezugAngaben(bezuege: readonly Bezug<KommentarArt>[], q: D
     union all select 'beleg', id, nullif(invoice_number, ''), coalesce(nullif(supplier_name, ''), filename), null, null, null,
       haben_openbuch_kontakt(id, supplier_contact_id) from documents where id ${ids}
     union all select 'unterlage', id, null, label, null, null, null, contact_id from contact_files where id ${ids}
-    union all select 'aufgabe', id, null, titel, null, null, null, contact_id from openbuch_aufgaben where id ${ids}`);
+    union all select 'aufgabe', id, null, titel, null, null, null, haben_openbuch_aufgabe_kontakt(openbuch_aufgaben) from openbuch_aufgaben where id ${ids}`);
   return new Map(zeilen.map((zeile) => [zeile.id, angaben(zeile)]));
 }
 

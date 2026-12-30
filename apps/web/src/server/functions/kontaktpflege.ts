@@ -135,10 +135,11 @@ export const holeAufgabe = createServerFn({ method: "GET" })
 
 export const speichereAufgabe = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ id: z.uuid().nullable(), aufgabe: aufgabeSchema }))
-  .handler(async ({ data: { id, aufgabe }, context }) => {
-    if (id) await aendereAufgabe(betrachter(context.user), id, aufgabe);
-    return { id: id ?? (await legeAufgabeAn(betrachter(context.user), aufgabe)) };
+  .validator(z.object({ vorher: z.object({ id: z.uuid(), stand: z.date() }).nullable(), aufgabe: aufgabeSchema }))
+  .handler(async ({ data: { vorher, aufgabe }, context }) => {
+    if (!vorher) return { id: await legeAufgabeAn(betrachter(context.user), aufgabe) };
+    await aendereAufgabe(betrachter(context.user), vorher.id, aufgabe, vorher.stand);
+    return { id: vorher.id };
   });
 
 export const hakeAufgabeAb = createServerFn({ method: "POST" })

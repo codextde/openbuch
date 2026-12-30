@@ -1,6 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
+import { sichtbareAufgaben } from "../../rechte/aufgaben-sicht.ts";
 import type { Betrachter } from "../../rechte/betrachter.ts";
-import { sichtbar } from "./aufgaben.ts";
 import type { VerlaufGruppe } from "../../../openbuch/verlauf/arten.ts";
 
 /*
@@ -29,7 +29,7 @@ const grundlage = (id: string, wer: Betrachter): SQL => {
   belege as materialized (select id, status, invoice_number, filename, document_date, gross, currency, uploaded_at, payment
     from documents where ${wer.sieht("belege")} and ${zumKontakt(id, "documents", "supplier_contact_id")}),
   unterlagen as (select * from contact_files where contact_id = ${id}),
-  aufgaben as (select * from openbuch_aufgaben where contact_id = ${id} and ${sichtbar(wer) ?? sql`true`})`;
+  aufgaben as (select * from openbuch_aufgaben where haben_openbuch_aufgabe_kontakt(openbuch_aufgaben) = ${id} and ${sichtbareAufgaben(wer) ?? sql`true`})`;
 };
 
 const tagIn = (spalte: string) => sql.raw(`(${spalte} at time zone 'Europe/Berlin')::date`);
@@ -56,10 +56,29 @@ const belegeQuelle: SQL = sql`
 /** Aufgehobene Zahlungen und ihre Gegenzeilen heben sich auf und fehlen beide */
 const gilt = (tabelle: string) => sql.raw(`p.reverses_id is null and not exists (select 1 from ${tabelle} r where r.reverses_id = p.id)`);
 const ziel = sql`jsonb_build_object('rechnung', i.id, 'beleg', b.id, 'nummer', coalesce(i.number, nullif(b.invoice_number, ''), b.filename))`;
+const zumBeleg = sql`jsonb_build_object('beleg', b.id, 'nummer', coalesce(nullif(b.invoice_number, ''), b.filename))`;
+
+/** Überweisungen, die OpenBuch erzeugt oder an die Bank gegeben hat, und vorbereitete: zu einem Beleg des Kontakts oder an ihn selbst. Nie Lohn */
+const ueberweisungen: SQL = sql`
+  select 'ueberweisung' as art, p.id, ${tagIn("t.created_at")} as tag, t.created_at as zeit,
+    jsonb_build_object('referenz', p.end_to_end_id, 'betrag', p.betrag, 'termin', p.ausfuehrung, 'konto', k.name, 'zweck', p.zweck) || ${zumBeleg} as daten
+    from openbuch_ueberweisung_posten p join sepa_transfers t on t.id = p.transfer_id join bank_accounts k on k.id = t.bank_account_id
+    left join belege b on b.id = p.document_id left join openbuch_ueberweisungen w on w.id = p.ueberweisung_id
+    where p.art in ('beleg', 'frei') and (b.id is not null or (p.document_id is null and w.contact_id = any(array(select id from kette))))
+  union all select 'ueberweisung', p.id, ${tagIn("t.created_at")}, t.created_at,
+    jsonb_build_object('referenz', p.end_to_end_id, 'betrag', p.amount, 'termin', t.execution_date, 'konto', k.name) || ${zumBeleg}
+    from sepa_transfer_items p join sepa_transfers t on t.id = p.transfer_id join bank_accounts k on k.id = t.bank_account_id join belege b on b.id = p.document_id
+    where not exists (select 1 from openbuch_ueberweisung_posten o where o.end_to_end_id = p.end_to_end_id)
+  union all select 'ueberweisung', w.id, ${tagIn("w.created_at")}, w.created_at,
+    jsonb_build_object('betrag', w.betrag, 'termin', w.faellig, 'zweck', w.zweck) || ${zumBeleg}
+    from openbuch_ueberweisungen w left join belege b on b.id = w.document_id
+    where w.status = 'vorbereitet' and w.art in ('beleg', 'frei')
+      and (b.id is not null or (w.document_id is null and w.contact_id = any(array(select id from kette))))`;
 
 const zahlungenQuelle: SQL = sql`
   select 'zahlung' as art, p.id, coalesce(p.date, t.booking_date) as tag, p.created_at as zeit,
-    jsonb_build_object('betrag', p.amount, 'weg', 'bank', 'konto', k.name) || ${ziel} as daten
+    jsonb_build_object('betrag', p.amount, 'weg', 'bank', 'konto', k.name, 'lastschrift', p.direct_debit_item_id is not null, 'typ', t.type, 'zweck', t.purpose,
+      'referenz', t.bank_reference, 'anbieter', case when k.purpose = 'zahlungsdienstleister' then coalesce(k.provider::text, 'andere') end) || ${ziel} as daten
     from allocations p join bank_transactions t on t.id = p.transaction_id join bank_accounts k on k.id = t.bank_account_id
     left join rechnungen i on i.id = p.invoice_id left join belege b on b.id = p.document_id
     where (i.id is not null or b.id is not null) and ${gilt("allocations")}
@@ -67,11 +86,12 @@ const zahlungenQuelle: SQL = sql`
     from cash_entries p left join rechnungen i on i.id = p.invoice_id left join belege b on b.id = p.document_id
     where (i.id is not null or b.id is not null) and ${gilt("cash_entries")}
   union all select 'zahlung', p.id, p.date, p.created_at, jsonb_build_object('betrag', p.amount, 'weg', p.weg)
-    || jsonb_build_object('beleg', b.id, 'nummer', coalesce(nullif(b.invoice_number, ''), b.filename))
+    || ${zumBeleg}
     from openbuch_belegzahlungen p join belege b on b.id = p.document_id where p.cash_entry_id is null and ${gilt("openbuch_belegzahlungen")}
   union all select 'ausbuchung', p.id, p.date, p.created_at, jsonb_build_object('betrag', p.amount, 'grund', p.kind) || ${ziel}
     from write_offs p left join rechnungen i on i.id = p.invoice_id left join belege b on b.id = p.document_id
-    where (i.id is not null or b.id is not null) and ${gilt("write_offs")}`;
+    where (i.id is not null or b.id is not null) and ${gilt("write_offs")}
+  union all ${ueberweisungen}`;
 
 const mailsQuelle: SQL = sql`
   select 'mail' as art, m.id, ${tagIn("m.created_at")} as tag, m.created_at as zeit,
@@ -102,7 +122,7 @@ const portalQuelle: SQL = sql`
     jsonb_build_object('was', 'widerruf', 'name', w.name, 'nummer', q.number, 'angebot', q.id)
     from openbuch_quote_withdrawals w join openbuch_quote_answers a on a.id = w.answer_id join angebote q on q.id = a.quote_id
   union all select 'portal', p.id, ${tagIn("p.paid_at")}, p.paid_at,
-    jsonb_build_object('was', 'bezahlt', 'betrag', p.amount, 'waehrung', p.currency, 'anbieter', p.provider, 'nummer', i.number, 'rechnung', i.id)
+    jsonb_build_object('was', 'bezahlt', 'betrag', p.amount, 'zurueck', p.refunded, 'waehrung', p.currency, 'anbieter', p.provider, 'nummer', i.number, 'rechnung', i.id)
     from openbuch_payment_requests p join rechnungen i on i.id = p.invoice_id where p.paid_at is not null`;
 
 /** Name eines Zugangs, auch eines entfernten (zugang-name.ts) */
@@ -148,6 +168,7 @@ const QUELLEN: Record<VerlaufGruppe, SQL> = {
 function erlaubt({ intern, sieht }: Betrachter): SQL {
   const ohne = [
     sieht("buchhaltung") ? null : sql`art <> 'archiv'`,
+    sieht("zahlungen") ? null : sql`art <> 'ueberweisung'`,
     intern ? null : sql`gruppe <> 'kommentare'`,
     sieht("verkauf") ? null : sql`(gruppe <> 'mails' or daten ->> 'kind' = 'belegkorrektur')`,
     sieht("belege") ? null : sql`(gruppe <> 'mails' or daten ->> 'kind' <> 'belegkorrektur')`,

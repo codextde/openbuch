@@ -20,6 +20,7 @@ const SYMBOL: Record<EintragArt, IconName> = {
   beleg: "receipt",
   archiv: "archive",
   zahlung: "bank",
+  ueberweisung: "transfer",
   ausbuchung: "ledger",
   mail: "mail",
   portal: "monitor",

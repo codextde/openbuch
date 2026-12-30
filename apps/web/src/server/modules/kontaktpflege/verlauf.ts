@@ -13,7 +13,9 @@ import { db } from "../../db/index.ts";
 import { angebotsStaende, listInvoicesByIds } from "../rechnungen/index.ts";
 import { OBJEKT_SPALTE, tagsVonObjekten, type TagObjekt } from "../tags/index.ts";
 import type { Betrachter } from "../../rechte/betrachter.ts";
+import { ueberweisungenZu } from "../zahlungen/index.ts";
 import { bezugAngaben } from "./bezug.ts";
+import { darfTaggen } from "./tags.ts";
 import { type Beschreibung, beschreibe, type Daten, type EintragArt } from "./verlauf-texte.ts";
 import { eintraegeCte } from "./verlauf-quellen.ts";
 
@@ -110,22 +112,28 @@ async function zaehle(wer: Betrachter, contactId: string): Promise<Partial<Recor
 }
 
 /** Titel, Status, Tags und Kommentare zu den Zeilen einer Seite */
-async function ausgestalten({ intern }: Betrachter, zeilen: readonly Zeile[], heute: string): Promise<VerlaufEintrag[]> {
+async function ausgestalten(wer: Betrachter, zeilen: readonly Zeile[], heute: string): Promise<VerlaufEintrag[]> {
+  const { intern } = wer;
   const ids = zeilen.map(({ id }) => id);
   const idsVon = (art: EintragArt) => zeilen.filter((zeile) => zeile.art === art).map(({ id }) => id);
   const kommentierte = zeilen.flatMap(({ art, daten }) => (art === "kommentar" ? (bezugDesKommentars(daten) ?? []) : []));
-  const [rechnungen, angebote, tags, kommentare, angaben] = await Promise.all([
+  const [rechnungen, angebote, tags, kommentare, angaben, ueberweisungen] = await Promise.all([
     idsVon("rechnung").length > 0 ? listInvoicesByIds(heute, idsVon("rechnung")) : [],
     angebotsStaende(idsVon("angebot"), heute),
     tagsVonObjekten(ids),
     intern ? zaehleKommentare(ids) : new Map<string, number>(),
     bezugAngaben(kommentierte),
+    ueberweisungenZu(zeilen.flatMap(({ art, daten }) => (art === "ueberweisung" && typeof daten.referenz === "string" ? [daten.referenz] : []))),
   ]);
   const rechnung = new Map(rechnungen.map((r) => [r.id, r]));
   return zeilen.map(({ gruppe, art, id, tag, zeit, daten }) => {
     const bezug = art === "kommentar" ? bezugDesKommentars(daten) : null;
     const r = rechnung.get(id);
-    const beschreibung = beschreibe(art, id, daten, (bezug && angaben.get(bezug.id)) ?? null);
+    const beschreibung = beschreibe(art, id, daten, {
+      bezug: (bezug && angaben.get(bezug.id)) ?? null,
+      posten: ueberweisungen.get(String(daten.referenz)) ?? null,
+    });
+    const tagArt = TAG_ART[art];
     return {
       ...beschreibung,
       status: r
@@ -155,7 +163,7 @@ async function ausgestalten({ intern }: Betrachter, zeilen: readonly Zeile[], he
       tags: tags.get(id) ?? [],
       kommentare: kommentare.get(id) ?? 0,
       kommentierbar: intern && istKommentierbar(art) ? { art, id } : null,
-      taggbar: TAG_ART[art] ?? null,
+      taggbar: tagArt && darfTaggen(wer, tagArt) ? tagArt : null,
     };
   });
 }

@@ -7,11 +7,12 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { aufgaben, kommentare as k } from "../../db/openbuch/kontaktpflege.ts";
 import { UserError } from "../../errors.ts";
+import { siehtBeleg } from "../../rechte/aufgaben-sicht.ts";
 import { type Betrachter, verlange } from "../../rechte/betrachter.ts";
 import { zugangName } from "../../zugang-name.ts";
 import { benachrichtige, erledigeMeldungen, personen, type Person } from "../benachrichtigung/index.ts";
 import { ladeAufgabe } from "./aufgaben.ts";
-import { bezugVon, FELD, kommentarBezugSchema, siehtBeleg } from "./bezug.ts";
+import { bezugVon, FELD, kommentarBezugSchema } from "./bezug.ts";
 
 /*
  * Interne Kommentare zu Belegen, Unterlagen und Aufgaben. Sie sieht, wer sieht, worum es geht, aber kein Kunde und nicht die

@@ -1,5 +1,5 @@
 import { berlinInstant, germanDay } from "@haben/core";
-import { and, asc, desc, eq, gt, ilike, inArray, isNotNull, isNull, lte, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, inArray, isNotNull, isNull, lte, notInArray, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { formatDate } from "../../../lib/format.ts";
@@ -8,11 +8,12 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { aufgaben as a, tagLinks } from "../../db/openbuch/kontaktpflege.ts";
 import { UserError } from "../../errors.ts";
+import { BELEG_SPALTE, sichtbareAufgaben, siehtBeleg } from "../../rechte/aufgaben-sicht.ts";
 import { type Betrachter, verlange } from "../../rechte/betrachter.ts";
 import { zugangName } from "../../zugang-name.ts";
-import { benachrichtige, erledigeMeldungen, personen } from "../benachrichtigung/index.ts";
+import { benachrichtige, erledigeMeldungen, nimmZurueck, type Person, personen } from "../benachrichtigung/index.ts";
 import { setzeObjektTags, tagsVonObjekten } from "../tags/index.ts";
-import { belegBezugSchema, bezugAngaben, bezugAus, bezugSpalten, bezugVon, siehtBeleg, siehtKontakte } from "./bezug.ts";
+import { belegBezugSchema, bezugAngaben, bezugAus, bezugSpalten, bezugVon, siehtKontakte } from "./bezug.ts";
 
 /*
  * Aufgaben mit Fälligkeit, Erinnerung und Zuständigen, an einem Kontakt, einem Beleg oder ohne Bezug. Wer sie sieht, kann sie
@@ -34,26 +35,23 @@ export type AufgabeEingabe = z.input<typeof aufgabeSchema>;
 
 export class AufgabeError extends UserError {}
 const WEG = "Diese Aufgabe gibt es nicht mehr.";
+const UEBERHOLT = "Diese Aufgabe hat inzwischen jemand geändert. Schließ das Fenster und öffne sie neu, sonst ginge die andere Änderung verloren.";
 
-const BELEG_SPALTE = {
-  angebot: a.quoteId,
-  auftragsbestaetigung: a.orderConfirmationId,
-  lieferschein: a.deliveryNoteId,
-  rechnung: a.invoiceId,
-  beleg: a.documentId,
-};
+/** Kontakt einer Aufgabe; an einem Beleg der, dem er heute gehört, auch nach einer Korrektur des Lieferanten (crm_0004) */
+const kontaktSql = sql<string | null>`haben_openbuch_aufgabe_kontakt(${a})`;
 
-/** Welche Aufgaben jemand sieht. Eine ohne Bezug, die niemand hat, sehen nur Inhaber und wer sie angelegt hat */
-export function sichtbar(wer: Betrachter): SQL | undefined {
-  if (!wer.intern) return sql`false`;
-  if (wer.sieht("inhaber")) return undefined;
-  return or(
-    eq(a.zustaendig, wer.id),
-    eq(a.erstelltVon, wer.id),
-    ...BELEG_ARTEN.filter((art) => siehtBeleg(wer, art)).map((art) => isNotNull(BELEG_SPALTE[art])),
-    wer.sieht("kontakte") ? and(isNotNull(a.contactId), ...BELEG_ARTEN.map((art) => isNull(BELEG_SPALTE[art]))) : undefined,
+/** Zugänge, die Aufgaben haben können. Wer gesperrt ist oder nur noch lesen darf, gehört nicht dazu; was er hatte, zählt als offen für alle */
+const aktive = async (q: Tx | typeof db = db): Promise<Person[]> => (await personen(q)).filter(({ schreibt }) => schreibt);
+
+/** Hat niemand, oder jemand, der sie nicht mehr erledigen kann */
+export const ohneZustaendige = async (): Promise<SQL | undefined> =>
+  or(
+    isNull(a.zustaendig),
+    notInArray(
+      a.zustaendig,
+      (await aktive()).map(({ id }) => id),
+    ),
   );
-}
 
 const erinnernAt = ({ erinnern }: z.output<typeof aufgabeSchema>): Date | null => {
   if (!erinnern) return null;
@@ -62,11 +60,11 @@ const erinnernAt = ({ erinnern }: z.output<typeof aufgabeSchema>): Date | null =
   return zeitpunkt;
 };
 
-/** Prüft Zuständige und Bezug; ohne eigenen Kontakt gilt der des Belegs, damit die Aufgabe in dessen Zeitleiste steht */
-async function werte(tx: Tx, wer: Betrachter, eingabe: z.output<typeof aufgabeSchema>) {
+/** Prüft Bezug und Zuständige; bleibt die Aufgabe bei jemandem, der inzwischen gesperrt ist, lässt sie sich trotzdem ändern */
+async function werte(tx: Tx, wer: Betrachter, eingabe: z.output<typeof aufgabeSchema>, bisher: string | null) {
   const { titel, text, faelligAm, zustaendig, beleg } = eingabe;
   verlange((!beleg || siehtBeleg(wer, beleg.art)) && (!eingabe.contactId || siehtKontakte(wer)));
-  if (zustaendig && !(await personen(tx)).some(({ id, schreibt }) => id === zustaendig && schreibt))
+  if (zustaendig && zustaendig !== bisher && !(await aktive(tx)).some(({ id }) => id === zustaendig))
     throw new AufgabeError("Dieser Zugang kann keine Aufgaben bekommen.", { felder: ["zustaendig"] });
   const contactId = beleg ? (await bezugVon(beleg, tx)).contactId : eingabe.contactId;
   if (contactId) {
@@ -86,7 +84,6 @@ async function meldeZuteilung(
   const [wer] = await tx.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, actor));
   await benachrichtige(tx, [zustaendig], {
     art: "aufgabe",
-    // Mit der Person: Geht die Aufgabe zurück an jemanden, der sie schon hatte, erfährt er es trotzdem nur einmal
     schluessel: `aufgabe:${id}`,
     titel: `Neue Aufgabe: ${titel}`,
     text: [wer && `Von ${wer.name}`, faelligAm && `fällig am ${formatDate(faelligAm)}`].filter(Boolean).join(", "),
@@ -98,7 +95,7 @@ export async function legeAufgabeAn(wer: Betrachter, eingabe: AufgabeEingabe): P
   const aufgabe = aufgabeSchema.parse(eingabe);
   verlange(wer.intern);
   return withActor(wer.id, async (tx) => {
-    const zeile = await werte(tx, wer, aufgabe);
+    const zeile = await werte(tx, wer, aufgabe, null);
     const [neu] = await tx
       .insert(a)
       .values({ ...zeile, erstelltVon: wer.id })
@@ -113,7 +110,7 @@ async function gesperrt(tx: Tx, id: string, wer: Betrachter) {
   const [zeile] = await tx
     .select()
     .from(a)
-    .where(and(eq(a.id, id), sichtbar(wer)))
+    .where(and(eq(a.id, id), sichtbareAufgaben(wer)))
     .for("update");
   if (!zeile) throw new AufgabeError(WEG);
   return zeile;
@@ -126,17 +123,21 @@ function verdeckt(wer: Betrachter, vorher: typeof a.$inferSelect) {
   return vorher.contactId && !siehtKontakte(wer) ? { contactId: vorher.contactId } : {};
 }
 
-export async function aendereAufgabe(wer: Betrachter, id: string, eingabe: AufgabeEingabe): Promise<void> {
+/** `stand` ist der, den die Person im Formular sah: Hat seitdem jemand anderes gespeichert, geht dessen Änderung nicht verloren */
+export async function aendereAufgabe(wer: Betrachter, id: string, eingabe: AufgabeEingabe, stand: Date): Promise<void> {
   const aufgabe = aufgabeSchema.parse(eingabe);
   await withActor(wer.id, async (tx) => {
     const vorher = await gesperrt(tx, id, wer);
-    const zeile = { ...(await werte(tx, wer, aufgabe)), ...verdeckt(wer, vorher) };
+    if ((vorher.geaendertAt ?? vorher.erstelltAt).getTime() !== stand.getTime()) throw new AufgabeError(UEBERHOLT);
+    const zeile = { ...(await werte(tx, wer, aufgabe, vorher.zustaendig)), ...verdeckt(wer, vorher) };
     await tx
       .update(a)
       .set({ ...zeile, geaendertAt: sql`now()` })
       .where(eq(a.id, id));
     await setzeObjektTags(tx, "aufgabe", id, aufgabe.tags);
-    if (vorher.zustaendig !== zeile.zustaendig) await meldeZuteilung(tx, wer.id, id, zeile);
+    if (vorher.zustaendig === zeile.zustaendig) return;
+    await nimmZurueck(tx, [`aufgabe:${id}`, `erinnerung:${id}`], zeile.zustaendig);
+    await meldeZuteilung(tx, wer.id, id, zeile);
   });
 }
 
@@ -177,7 +178,8 @@ async function lade(wer: Betrachter, wo: SQL | undefined, ordnung: SQL[], limit:
       erinnernAt: a.erinnernAt,
       zustaendig: a.zustaendig,
       zustaendigName: zugangName(a.zustaendig, zustaendige.name),
-      contactId: a.contactId,
+      zustaendigGesperrt: sql<boolean>`${zustaendige.lockedAt} is not null`,
+      contactId: kontaktSql,
       kontakt: schema.contacts.name,
       quoteId: a.quoteId,
       orderConfirmationId: a.orderConfirmationId,
@@ -185,17 +187,19 @@ async function lade(wer: Betrachter, wo: SQL | undefined, ordnung: SQL[], limit:
       invoiceId: a.invoiceId,
       documentId: a.documentId,
       erstelltAt: a.erstelltAt,
+      /** Zuletzt gespeichert; das Formular schickt es zurück (aendereAufgabe) */
+      stand: sql<Date>`coalesce(${a.geaendertAt}, ${a.erstelltAt})`.mapWith(a.erstelltAt),
       erstelltVonName: zugangName(a.erstelltVon, angelegte.name),
       erledigtAt: a.erledigtAt,
       erledigtVonName: zugangName(a.erledigtVon, erledigte.name),
       kommentare: sql<number>`(select count(*)::int from openbuch_kommentare k where k.aufgabe_id = ${a.id})`,
     })
     .from(a)
-    .leftJoin(schema.contacts, eq(schema.contacts.id, a.contactId))
+    .leftJoin(schema.contacts, eq(schema.contacts.id, kontaktSql))
     .leftJoin(zustaendige, eq(zustaendige.id, a.zustaendig))
     .leftJoin(erledigte, eq(erledigte.id, a.erledigtVon))
     .leftJoin(angelegte, eq(angelegte.id, a.erstelltVon))
-    .where(and(wo, sichtbar(wer)))
+    .where(and(wo, sichtbareAufgaben(wer)))
     .orderBy(...ordnung)
     .limit(limit);
   const belege = zeilen.map((zeile) => {
@@ -257,7 +261,7 @@ export async function ladeAufgabe(wer: Betrachter, id: string): Promise<Aufgabe 
 }
 
 export const offeneAufgabenZuKontakt = (wer: Betrachter, contactId: string): Promise<Aufgabe[]> =>
-  lade(wer, and(eq(a.contactId, contactId), isNull(a.erledigtAt)), NACH_FRIST, OFFENE_MAX);
+  lade(wer, and(sql`${kontaktSql} = ${contactId}`, isNull(a.erledigtAt)), NACH_FRIST, OFFENE_MAX);
 
 export const offeneAufgabenZuBeleg = (wer: Betrachter, { art, id }: { art: keyof typeof BELEG_SPALTE; id: string }): Promise<Aufgabe[]> =>
   lade(wer, and(eq(BELEG_SPALTE[art], id), isNull(a.erledigtAt)), NACH_FRIST, OFFENE_MAX);
@@ -266,13 +270,22 @@ const KARTE_MAX = 5;
 
 /** Für die Übersicht: was einer Person gehört oder noch niemandem, die nächsten zuerst und wie viele es sind; oder zuletzt Erledigtes */
 export async function aufgabenKarte(wer: Betrachter, stand: "offen" | "erledigt"): Promise<{ aufgaben: Aufgabe[]; offen: number }> {
-  const eigene = and(sichtbar(wer), or(eq(a.zustaendig, wer.id), isNull(a.zustaendig)));
+  const eigene = and(sichtbareAufgaben(wer), or(eq(a.zustaendig, wer.id), await ohneZustaendige()));
   const offene = and(isNull(a.erledigtAt), eigene);
   const [aufgaben, offen] = await Promise.all([
     stand === "offen" ? lade(wer, offene, NACH_FRIST, KARTE_MAX) : lade(wer, and(isNotNull(a.erledigtAt), eigene), ZULETZT_ERLEDIGT, KARTE_MAX),
     db.$count(a, offene),
   ]);
   return { aufgaben, offen };
+}
+
+/** Wer an eine Aufgabe erinnert wird: wer sie hat, sonst wer sie angelegt hat, sonst die Inhaber */
+function zuErinnern(alle: readonly Person[], { zustaendig, erstelltVon }: { zustaendig: string | null; erstelltVon: string | null }): Person[] {
+  for (const id of [zustaendig, erstelltVon]) {
+    const person = alle.find((moeglich) => moeglich.id === id);
+    if (person) return [person];
+  }
+  return alle.filter(({ sieht }) => sieht("inhaber"));
 }
 
 /**
@@ -285,26 +298,36 @@ export async function erinnereAnAufgaben(jetzt = new Date()): Promise<void> {
       id: a.id,
       titel: a.titel,
       faelligAm: a.faelligAm,
-      an: sql<string | null>`coalesce(${a.zustaendig}, ${a.erstelltVon})`,
+      zustaendig: a.zustaendig,
+      hatName: zugangName(a.zustaendig, zustaendige.name),
+      erstelltVon: a.erstelltVon,
       erinnernAt: a.erinnernAt,
       kontakt: schema.contacts.name,
     })
     .from(a)
-    .leftJoin(schema.contacts, eq(schema.contacts.id, a.contactId))
+    .leftJoin(schema.contacts, eq(schema.contacts.id, kontaktSql))
+    .leftJoin(zustaendige, eq(zustaendige.id, a.zustaendig))
     .where(and(isNull(a.erledigtAt), lte(a.erinnernAt, jetzt), gt(a.erinnernAt, new Date(jetzt.getTime() - 7 * 86_400_000))));
   if (faellig.length === 0) return;
   const heute = germanDay(jetzt);
-  const mitKontakt = new Set((await personen()).filter(siehtKontakte).map(({ id }) => id));
-  for (const { id, titel, faelligAm, an, erinnernAt: zeitpunkt, kontakt } of faellig) {
-    if (!an) continue;
-    await benachrichtige(db, [an], {
-      art: "erinnerung",
-      schluessel: `erinnerung:${id}:${zeitpunkt!.getTime()}`,
-      titel: `Aufgabe: ${titel}`,
-      text: [mitKontakt.has(an) && kontakt, faelligAm && `${faelligAm < heute ? "war fällig" : "fällig"} am ${formatDate(faelligAm)}`]
-        .filter(Boolean)
-        .join(", "),
-      pfad: `/aufgaben?aufgabe=${id}`,
-    });
+  const alle = await aktive();
+  for (const aufgabe of faellig) {
+    const { id, titel, faelligAm, zustaendig, hatName, erinnernAt: zeitpunkt, kontakt } = aufgabe;
+    const verwaist = zustaendig !== null && !alle.some((person) => person.id === zustaendig);
+    for (const person of zuErinnern(alle, aufgabe)) {
+      await benachrichtige(db, [person.id], {
+        art: "erinnerung",
+        schluessel: `erinnerung:${id}:${zeitpunkt!.getTime()}`,
+        titel: `Aufgabe: ${titel}`,
+        text: [
+          siehtKontakte(person) && kontakt,
+          faelligAm && `${faelligAm < heute ? "war fällig" : "fällig"} am ${formatDate(faelligAm)}`,
+          verwaist && `${hatName ?? "Wer sie hatte,"} kann sie nicht mehr erledigen`,
+        ]
+          .filter(Boolean)
+          .join(", "),
+        pfad: `/aufgaben?aufgabe=${id}`,
+      });
+    }
   }
 }

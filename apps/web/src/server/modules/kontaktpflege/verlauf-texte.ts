@@ -1,12 +1,26 @@
-import { DUNNING_LEVELS, type DunningLevel, formatCurrency, WRITE_OFF_KINDS, type WriteOffKind } from "@haben/core";
-import { formatSize } from "../../../lib/format.ts";
+import { DUNNING_LEVELS, type DunningLevel, formatCurrency, istRueckgabe, WRITE_OFF_KINDS, type WriteOffKind } from "@haben/core";
+import { formatDate, formatSize } from "../../../lib/format.ts";
 import { BELEG_ARTEN, type BelegArt, belegPfad } from "../../../openbuch/verlauf/arten.ts";
+import { standText } from "../../../openbuch/zahlungen/art.ts";
 import type { angebotsStaende, listInvoicesByIds } from "../rechnungen/index.ts";
+import type { UeberweisungPosten } from "../zahlungen/index.ts";
 import { type BezugAngaben, belegTitel } from "./bezug.ts";
 
 /** Was je Art in der Zeitleiste steht: Titel, eine Zeile darunter, Betrag und wohin die Zeile führt. Ohne Datenbank */
 
-export type EintragArt = BelegArt | "mahnung" | "archiv" | "zahlung" | "ausbuchung" | "mail" | "portal" | "notiz" | "unterlage" | "aufgabe" | "kommentar";
+export type EintragArt =
+  | BelegArt
+  | "mahnung"
+  | "archiv"
+  | "zahlung"
+  | "ueberweisung"
+  | "ausbuchung"
+  | "mail"
+  | "portal"
+  | "notiz"
+  | "unterlage"
+  | "aufgabe"
+  | "kommentar";
 
 /** Spalte `daten` der Quellen (verlauf-quellen.ts) */
 export type Daten = Record<string, unknown>;
@@ -112,20 +126,39 @@ function portal(daten: Daten): Partial<Beschreibung> {
       return { titel: `Angebot ${nummer} abgelehnt`, detail: name ? `von ${name}` : "", text: s(daten, "grund") ?? "", status: wort("Abgelehnt", "danger") };
     case "widerruf":
       return { titel: `Annahme von Angebot ${nummer} widerrufen`, detail: name ? `von ${name}` : "", status: wort("Widerruf", "warn") };
-    default:
+    default: {
+      const zurueck = Number(daten.zurueck ?? 0);
       return {
         titel: `Rechnung ${nummer} online bezahlt`,
         detail: `über ${ANBIETER[s(daten, "anbieter") ?? ""] ?? "den Zahlungsanbieter"}`,
         betrag: geld(daten),
+        // Der Anbieter sagt nur, wie viel zurückging, nicht, ob erstattet oder zurückgebucht
+        status: zurueck > 0 ? wort(zurueck >= Number(daten.betrag) ? "Zurückgegangen" : "Teilweise zurückgegangen", "warn") : null,
       };
+    }
   }
+}
+
+/** Zahlungsstreit und Käuferbeschwerde heißen nur beim Dienstleister so (packages/import) */
+const STREITFALL = /zahlungsstreit|k(ä|ae)uferbeschwerde|\bdispute\b/i;
+
+/**
+ * Warum Geld gegen die übliche Richtung floss: Bei einer Rechnung kommt es herein, bei einem Beleg geht es hinaus. Holt die Bank
+ * oder der Zahlungsdienstleister eine Zahlung zurück, ist das keine Erstattung; der Beleg ist wieder offen.
+ */
+function gegenrichtung(daten: Daten, hin: boolean): string {
+  const angaben = { type: s(daten, "typ"), purpose: s(daten, "zweck") ?? "", bankReference: s(daten, "referenz") ?? "", anbieter: s(daten, "anbieter") };
+  const zurueck = ja(daten, "lastschrift") || istRueckgabe(angaben) || (angaben.anbieter !== null && STREITFALL.test(`${angaben.type} ${angaben.purpose}`));
+  if (!zurueck) return hin ? "Erstattung an den Kunden" : "Erstattung erhalten";
+  if (angaben.anbieter !== null) return "Zahlung zurückgebucht";
+  return hin ? "Lastschrift zurückgegeben" : "Zahlung zurückgekommen";
 }
 
 function zahlung(daten: Daten): Partial<Beschreibung> {
   const betrag = Number(daten.betrag);
   const hin = s(daten, "rechnung") !== null;
-  // Bei einer Rechnung ist Geld herein der Normalfall, beim Beleg Geld hinaus; das Gegenteil ist eine Erstattung
-  const titel = hin ? (betrag >= 0 ? "Zahlung erhalten" : "Erstattung an den Kunden") : betrag <= 0 ? "Zahlung gesendet" : "Erstattung erhalten";
+  const ueblich = hin ? betrag >= 0 : betrag <= 0;
+  const titel = ueblich ? (hin ? "Zahlung erhalten" : "Zahlung gesendet") : gegenrichtung(daten, hin);
   const weg = [s(daten, "konto"), WEG[s(daten, "weg") ?? ""]].filter(Boolean).join(", ");
   return {
     titel,
@@ -134,7 +167,25 @@ function zahlung(daten: Daten): Partial<Beschreibung> {
   };
 }
 
-function kern(art: EintragArt, id: string, daten: Daten, bezug: BezugAngaben | null): Partial<Beschreibung> {
+function ueberweisung(daten: Daten, posten: UeberweisungPosten | null): Partial<Beschreibung> {
+  const [referenz, termin, nummer] = [s(daten, "referenz"), s(daten, "termin"), s(daten, "nummer")];
+  const stand = posten && standText(posten);
+  return {
+    titel: referenz ? "Überweisung" : "Überweisung vorbereitet",
+    detail: [nummer ? `Beleg ${nummer}` : s(daten, "zweck"), termin && `zum ${formatDate(termin)}`, s(daten, "konto")].filter(Boolean).join(" · "),
+    betrag: geld(daten),
+    status: stand && wort(stand.text, stand.tone),
+    pfad: referenz ? `/ueberweisungen/erzeugt?suche=${encodeURIComponent(referenz)}` : "/ueberweisungen",
+  };
+}
+
+/** Was ein Eintrag über seine Zeile hinaus braucht: worum es in einem Kommentar geht, wie weit eine Überweisung ist */
+interface Dazu {
+  bezug?: BezugAngaben | null;
+  posten?: UeberweisungPosten | null;
+}
+
+function kern(art: EintragArt, id: string, daten: Daten, { bezug = null, posten = null }: Dazu): Partial<Beschreibung> {
   switch (art) {
     case "angebot":
     case "auftragsbestaetigung":
@@ -173,6 +224,8 @@ function kern(art: EintragArt, id: string, daten: Daten, bezug: BezugAngaben | n
       };
     case "zahlung":
       return { ...zahlung(daten), pfad: zielPfad(daten) };
+    case "ueberweisung":
+      return ueberweisung(daten, posten);
     case "ausbuchung":
       return {
         titel: WRITE_OFF_KINDS[s(daten, "grund") as WriteOffKind] ?? "Ausbuchung",
@@ -216,7 +269,7 @@ function kern(art: EintragArt, id: string, daten: Daten, bezug: BezugAngaben | n
   }
 }
 
-export function beschreibe(art: EintragArt, id: string, daten: Daten, bezug: BezugAngaben | null): Beschreibung {
+export function beschreibe(art: EintragArt, id: string, daten: Daten, dazu: Dazu = {}): Beschreibung {
   const person = s(daten, "person");
-  return { titel: "", detail: "", text: "", betrag: null, status: null, pfad: null, von: null, geaendert: false, person, ...kern(art, id, daten, bezug) };
+  return { titel: "", detail: "", text: "", betrag: null, status: null, pfad: null, von: null, geaendert: false, person, ...kern(art, id, daten, dazu) };
 }
