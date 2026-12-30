@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Rechte } from "../../openbuch/rechte/bereiche.ts";
+import { userClientError } from "../errors.ts";
 import { RECHT_FEHLT } from "../../openbuch/rechte/freigabe.ts";
 
 /* Wer Unterlagen des Kontakts und eigene Dateien mit einer E-Mail verschickt; „vertrieb“ versendet nur das Angebot selbst */
@@ -66,6 +67,18 @@ describe("Unterlagen und Dateien nur für eine E-Mail", () => {
     expect(planeMit.mock.lastCall?.[1]).toEqual(["geplant"]);
     await als("inhaber", mail.planeMitDateien, { unterlagen: [], versand });
     expect(planeMit.mock.lastCall?.[1]).toEqual([]);
+  });
+
+  it("reicht Fehler des Versands mit Meldung und Feld an den Browser weiter", async () => {
+    const abgelehnt = Object.assign(new Error("Keine gültige E-Mail-Adresse"), { felder: ["to"] });
+    for (const aufruf of [
+      () => als("inhaber", mail.sendeMitDateien, { unterlagen: [], dateien: [], versand }),
+      () => als("inhaber", mail.planeMitDateien, { unterlagen: [], versand }),
+    ]) {
+      senden.mockRejectedValueOnce(abgelehnt);
+      const fehler = await aufruf().catch((error: unknown) => userClientError(error));
+      expect(fehler).toMatchObject({ message: "Keine gültige E-Mail-Adresse", felder: ["to"] });
+    }
   });
 
   it("nimmt sie vom Inhaber an", async () => {

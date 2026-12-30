@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { bezeichnungAus } from "../../openbuch/unterlagen/dateitypen.ts";
-import { clientError, UserError } from "../errors.ts";
+import { UserError } from "../errors.ts";
 import { authMiddleware } from "../middleware.ts";
 import { uploadDocument } from "../modules/belege/index.ts";
 import { addContactFile, listContactChoices } from "../modules/stammdaten/index.ts";
@@ -80,7 +80,7 @@ export const legeGeteilteAb = createServerFn({ method: "POST" })
       await addContactFile(user.id, data.ziel.contactId, { label: bezeichnungAus(datei.filename), date: data.ziel.date }, datei);
     };
     const dateien = await leseGeteilte(user.id, data.dateien);
-    if (dateien.length === 0) throw clientError("Die geteilten Dateien sind nicht mehr da. Teile sie noch einmal.");
+    if (dateien.length === 0) throw new UserError("Die geteilten Dateien sind nicht mehr da. Teile sie noch einmal.");
     for (const { id, ...datei } of dateien) {
       try {
         await ablegen(datei);

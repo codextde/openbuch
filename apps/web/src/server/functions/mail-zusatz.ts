@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { pdfOderBildPruefen } from "../datei-pruefen.ts";
+import { UserError } from "../errors.ts";
 import { verkaufMiddleware } from "../middleware.ts";
 import { MailError, type VersandDatei } from "../modules/mail/index.ts";
 import { geplanteUnterlagenZu, mitUnterlagen, planeMitUnterlagen, unterlagenFuerMail } from "../modules/rechnungen/index.ts";
@@ -46,6 +47,16 @@ async function einmaligeDateien(userId: string, uploads: readonly string[]): Pro
   return dateien;
 }
 
+/** Fehler der Funktion dahinter sind schon für den Browser übersetzt; ohne das hier würde aus jedem „Interner Fehler“ */
+async function weiter<T>(aufruf: Promise<T>): Promise<T> {
+  try {
+    return await aufruf;
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    throw new UserError(error.message, { felder: (error as { felder?: string[] }).felder ?? [], cause: error });
+  }
+}
+
 /** `versand` prüft sendDocumentMail; `dateien` sind Uploads aus /api/hochladen, die nach dem Senden wieder verschwinden */
 export const sendeMitDateien = createServerFn({ method: "POST" })
   .middleware([verkaufMiddleware])
@@ -54,7 +65,9 @@ export const sendeMitDateien = createServerFn({ method: "POST" })
   )
   .handler(async ({ data: { unterlagen, dateien, versand }, context: { user } }) => {
     pruefeRecht(user, unterlagen, dateien);
-    const ergebnis = await mitUnterlagen(ziel.parse(versand), unterlagen, await einmaligeDateien(user.id, dateien), () => sendDocumentMail({ data: versand }));
+    const ergebnis = await mitUnterlagen(ziel.parse(versand), unterlagen, await einmaligeDateien(user.id, dateien), () =>
+      weiter(sendDocumentMail({ data: versand })),
+    );
     if (ergebnis.ok) await uploadsEntfernen(dateien);
     return ergebnis;
   });
@@ -67,5 +80,5 @@ export const planeMitDateien = createServerFn({ method: "POST" })
     const dokument = ziel.parse(versand);
     // Wer die Unterlagen nicht sieht, ändert den Termin, ohne sie dabei zu verlieren
     const bleiben = hatRecht(user, "kontakte", "lesen") ? unterlagen : await geplanteUnterlagenZu(dokument);
-    await planeMitUnterlagen(dokument, bleiben, () => planDocumentMail({ data: versand }));
+    await planeMitUnterlagen(dokument, bleiben, () => weiter(planDocumentMail({ data: versand })));
   });
