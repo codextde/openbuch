@@ -1,6 +1,6 @@
 import { formatEuro } from "@haben/core";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useLayoutEffect, useRef } from "react";
+import { type CSSProperties, useLayoutEffect, useRef } from "react";
 import { useKontoPunkte } from "../../openbuch/rechte/konto-punkte.ts";
 import { amazonMenuePunkt } from "../../components/AmazonAbruf.tsx";
 import { Icon, type IconName } from "../../components/Icon.tsx";
@@ -36,8 +36,23 @@ function useGewaehlt(data: Props["data"]): string | null {
   return hatKarte && konto ? konto : data.allAccounts ? "alle" : data.accountId;
 }
 
+/** Farbton aus der ID: Zwei Konten sind auf einen Blick zu unterscheiden, ohne Logo der Bank */
+function Kontozeichen({ id, name }: { id: string; name: string }) {
+  const [erstes = "", zweites = ""] = name.split(/[\s·./-]+/).filter((wort) => /^\p{L}/u.test(wort));
+  const buchstaben = (zweites ? `${erstes[0]}${zweites[0]}` : erstes.slice(0, 2)).toUpperCase();
+  return (
+    <span
+      className="konto-zeichen"
+      aria-hidden="true"
+      data-zeichen={buchstaben || "#"}
+      style={{ "--ton": (Number.parseInt(id.slice(-4), 16) * 47) % 360 } as CSSProperties}
+    />
+  );
+}
+
 function Kachel({
   konto,
+  zeichen = false,
   filter,
   aktiv,
   name,
@@ -50,6 +65,8 @@ function Kachel({
   leise,
 }: {
   konto: string;
+  /** Anfangsbuchstaben vor dem Namen */
+  zeichen?: boolean;
   filter: Filter;
   aktiv: boolean;
   name: string;
@@ -66,6 +83,7 @@ function Kachel({
   return (
     <Link to="/bank" search={{ konto, filter }} aria-current={aktiv ? "page" : undefined} className="konto-kachel">
       <span className="konto-kachel-zeile">
+        {zeichen && <Kontozeichen id={konto} name={name} />}
         <span className="ellipsis">{name}</span>
         {testdaten && <Trait>Testdaten</Trait>}
         {status ? (
@@ -134,6 +152,7 @@ export function KontenKacheln({ data, filter }: Props) {
         <Kachel
           key={k.id}
           konto={k.id}
+          zeichen
           filter={filter}
           aktiv={k.id === gewaehlt}
           name={k.name}
@@ -150,7 +169,7 @@ export function KontenKacheln({ data, filter }: Props) {
   );
 }
 
-const NUR_IM_MENUE = ["auszuege", "name", "verbindungen"];
+const NUR_IM_MENUE = ["auszuege", "name", "verbindungen", "liste-csv"];
 const SYMBOLE: Record<string, IconName> = { datei: "upload", einrichten: "link", zugang: "link", "von-hand": "plus" };
 
 /** Im Seitenkopf: Weg und Stand des gewählten Kontos, seine erste Aktion als Knopf, die übrigen hinter `⋯` */
@@ -215,8 +234,12 @@ export function kartenAktionen(
     zuAuszuegen,
     zuVerbindungen,
     zuRegeln,
+    zuToepfen,
     importe,
     beginn,
+    einzahlen,
+    mitIban,
+    gesamtstand,
     zuStore,
     hatVerbindungen,
     amazon,
@@ -231,10 +254,16 @@ export function kartenAktionen(
     zuAuszuegen: (id: string) => void;
     zuVerbindungen: () => void;
     zuRegeln?: () => void;
+    zuToepfen?: () => void;
     /** Importierte Dateien eines Kontos ansehen und zurücknehmen */
     importe?: (id: string) => void;
     /** Tag, ab dem das Konto mit OpenBuch gebucht wird */
     beginn?: (id: string) => void;
+    /** IBAN kopieren und GiroCode zum Einzahlen, nur an Konten mit IBAN */
+    einzahlen?: (id: string) => void;
+    mitIban?: ReadonlySet<string>;
+    /** Welche Konten in der Summe zählen */
+    gesamtstand?: () => void;
     /** Zur Verbindung von App Store, Google Play, Etsy oder Amazon (#2900, #3138) */
     zuStore: (verbindungId: string) => void;
     hatVerbindungen: boolean;
@@ -242,7 +271,10 @@ export function kartenAktionen(
     amazon: { konten: Set<string>; starten: (wo: "abschnitt" | "seite") => void; laeuft: boolean } | null;
   },
 ): ActionMenuItem[] {
-  const regeln: ActionMenuItem[] = zuRegeln ? [{ key: "regeln", label: "Regeln für Umsätze", onSelect: zuRegeln }] : [];
+  const regeln: ActionMenuItem[] = [
+    ...(zuRegeln ? [{ key: "regeln", label: "Regeln für Umsätze", onSelect: zuRegeln }] : []),
+    ...(zuToepfen ? [{ key: "toepfe", label: "Töpfe für Steuern und Rücklagen", onSelect: zuToepfen }] : []),
+  ];
   const alle: ActionMenuItem = { key: "verbindungen", label: "Alle Verbindungen", trenner: true, onSelect: zuVerbindungen };
   if (karte === "alle")
     return [
@@ -250,6 +282,7 @@ export function kartenAktionen(
       ...(dateiAlle ? [{ key: "datei", label: "Datei importieren …", onSelect: dateiAlle }] : []),
       { ...alle, trenner: hatVerbindungen || dateiAlle !== null },
       ...regeln,
+      ...(gesamtstand ? [{ key: "gesamtstand", label: "Gesamtstand …", onSelect: gesamtstand }] : []),
     ];
   // Ein Store, Etsy und Amazon rufen selbst ab: am Konto kein Abruf, die Verbindung steht in den Einstellungen
   const z = abrufZugang(karte.zugang);
@@ -272,6 +305,7 @@ export function kartenAktionen(
     ...(importe && !karte.ohneDatei ? [{ key: "importe", label: "Importierte Dateien …", onSelect: () => importe(karte.id) }] : []),
     ...(beginn ? [{ key: "beginn", label: "Beginn der Buchhaltung …", onSelect: () => beginn(karte.id) }] : []),
     ...regeln,
+    ...(einzahlen && mitIban?.has(karte.id) ? [{ key: "einzahlen", label: "IBAN und Einzahlen …", onSelect: () => einzahlen(karte.id) }] : []),
     { key: "name", label: "Name und Zweck …", onSelect: () => nameUndZweck(karte.id) },
     ...(z
       ? [

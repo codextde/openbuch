@@ -42,7 +42,7 @@ Ohne Kontoauszug mit Salden kennt Haben keinen Kontostand, und die Kachel des Ko
 Vorgeschlagen ist der Tag vor dem ersten Umsatz. Beim Zahlungsdienstleister: [Saldo und Anfangsbestand](bank-auszahlungen.md#saldo-und-anfangsbestand).
 
 - Der Saldo ist dann dieser Stand plus die Umsätze danach, auf der Kachel des Kontos, in der Übersicht (Geschäfts- und Steuerkonto) und in der [Liquiditätsvorschau](liquiditaet.md).
-- Haben bucht dabei nichts. Bei GmbH und UG buchst du den Bestand selbst in der [Eröffnung](gmbh-abschluss-eroeffnung.md#saldenvortrag-und-eröffnung-gmbh-und-ug).
+- Haben bucht dabei nichts. Bei EÜR steht der Bestand unter [Konten](buchhaltung-konten.md#bei-eür) trotzdem als Eröffnung auf dem Bankkonto, auch einer im Minus. Bei GmbH und UG buchst du den Bestand selbst in der [Eröffnung](gmbh-abschluss-eroeffnung.md#saldenvortrag-und-eröffnung-gmbh-und-ug).
 - Das Feld gibt es auch für ein Konto, dessen Dateien ([Formattabelle](bank-import.md#unterstützte-formate)) oder Abrufe keine Salden nennen, nicht für ein Privatkonto.
 
     Sobald eine Datei oder ein Abruf mit Salden importiert ist, entfällt das Feld; die Kachel zeigt den Endsaldo des letzten Imports, wenn er einen nennt.

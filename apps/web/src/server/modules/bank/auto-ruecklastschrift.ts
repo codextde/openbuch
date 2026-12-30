@@ -16,6 +16,7 @@ import { type AutoLauf, type Meldung, zeitraumGemeldet } from "./auto-meldungen.
 import { zugeordnet } from "./auto-umsaetze.ts";
 import { AUTO_ZUORDNUNG_ACTOR } from "./auto-zuordnung-kennzeichen.ts";
 import { externeHerkunft } from "./externe-herkunft.ts";
+import { fruehereIbans } from "./konto-ibans.ts";
 import { allocateDirectDebitReturn, collectedDirectDebits } from "./lastschrift-abgleich.ts";
 
 /**
@@ -131,7 +132,7 @@ async function eindeutigeRuecklastschriften(kontoIds: readonly string[]): Promis
   const items = await collectedDirectDebits();
   if (!items.some((item) => item.state === "gutgeschrieben")) return [];
   const konten = await db.select({ iban: schema.bankAccounts.iban }).from(schema.bankAccounts);
-  const eigeneIbans = konten.flatMap(({ iban }) => iban ?? []);
+  const eigeneIbans = [...konten, ...(await fruehereIbans())].flatMap(({ iban }) => iban ?? []);
   const abgaenge = (await offeneAbgaenge()).map((umsatz) => ({ umsatz, kandidaten: directDebitReturnCandidates(umsatz, items) }));
   const treffer = abgaenge.flatMap(({ umsatz, kandidaten }) => {
     if (kandidaten.length === 0 || !kontoIds.includes(umsatz.bankAccountId)) return [];

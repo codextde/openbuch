@@ -25,6 +25,8 @@ export const PAYMENT_PROVIDERS = {
   ebay: { label: "eBay", pattern: /ebay/i },
   amazon: { label: "Amazon", pattern: /amazon/i },
   sumup: { label: "SumUp", pattern: /sum ?up/i },
+  mollie: { label: "Mollie", pattern: /mollie/i },
+  gocardless: { label: "GoCardless", pattern: /go ?cardless/i },
   // Auszahlender laut Auszahlungsbeleg: Google Payment Ireland Ltd bzw. Apple Distribution International Ltd. Für Apple an
   // echten Kontoauszügen bestätigt („APPLE DISTRIBUTION INTL LTD“, #1628); den Absender „Apple Inc“ erkennt
   // providerMatcher am Verwendungszweck. Google noch zu bestätigen.

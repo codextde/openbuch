@@ -135,6 +135,7 @@ export const getInvoiceSummary = createServerFn({ method: "GET" })
         name: a.name,
         purpose: a.purpose,
         openCount: a.openCount,
+        inSumme: a.inSumme,
         staleOpenCount: a.staleOpenCount,
         // Ein Zahlungsdienstleister steht hier weiter ohne Stand; ein Bankkonto wie auf seiner Karte (#2735)
         balance: a.purpose === "zahlungsdienstleister" ? (a.lastImport?.closingBalance ?? null) : bankkontoStand(a),

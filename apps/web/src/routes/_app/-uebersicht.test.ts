@@ -15,6 +15,7 @@ vi.mock("../../server/functions/invoices.ts", () => ({}));
 vi.mock("../../server/functions/vat.ts", () => ({}));
 vi.mock("../../server/functions/zahlungserinnerung.ts", () => ({}));
 vi.mock("../../server/functions/liquiditaet.ts", () => ({}));
+vi.mock("../../server/functions/toepfe.ts", () => ({}));
 vi.mock("../../server/functions/quotes.ts", () => ({}));
 vi.mock("../../server/functions/sicherheitsmeldungen.ts", () => ({ liesSicherheitsmeldungFn: () => undefined }));
 vi.mock("../../server/functions/beleg-zahlung.ts", () => ({}));

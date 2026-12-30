@@ -33,6 +33,7 @@ describe("Beleg-Menü: Als Vorlage anlegen (#3298)", () => {
       angekuendigterAbschlag: true,
       vorlagen: [],
       anlagen: [],
+      fehlendeAnlagen: [],
       aiAvailable: true,
       cancellation: null,
       keinBeleg: false,

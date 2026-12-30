@@ -45,7 +45,9 @@ const STEUERBERATUNG_LIEST = [
   "kategorien.ts:getEuerZeilen",
   "kostenstellen.ts:getCostCenters",
   "kostenstellen.ts:getBetriebe",
+  "kontenplan.ts:getKontenplan",
   "ledger.ts:getKontenblatt",
+  "ledger.ts:getPersonensalden",
   "ledger.ts:getSaldenliste",
   "liquiditaet.ts:getLiquiditaet",
   "liquiditaet.ts:getLiquiditaetsRueckblick",
@@ -147,6 +149,7 @@ const OEFFENTLICH = [
  * `lesend` (lese-route.ts): Für die Steuerberatung laufen er und sein Body im Nur-Lesen-Rahmen.
  */
 const STEUERBERATUNG_LAEDT = [
+  "anlagen/$datei.ts",
   "auswertungen/$jahr.ts",
   "auswertungen/bwa.$format.ts",
   "auswertungen/bwa-ansicht.$format.ts",
@@ -159,6 +162,9 @@ const STEUERBERATUNG_LAEDT = [
   "beleg/$id.ts",
   "belegdatei/$id.ts",
   "belege-zip.ts",
+  "bank/wechsel-brief.ts",
+  "buchungen/$format.ts",
+  "kontenplan/$format.ts",
   "belegseite/$id.$nr.ts",
   "bewirtungsbeleg/$id.ts",
   "buchungsdatei/$id.ts",
@@ -272,6 +278,8 @@ describe("Rechte der Rollen", () => {
       "/exporte",
       "/buchungen",
       "/konten",
+      "/konten/kontakte",
+      "/kontenplan",
       "/konten/1400",
       "/belege",
       "/rechnungen/",

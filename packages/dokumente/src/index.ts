@@ -1,4 +1,5 @@
 export * from "./types.ts";
+export { type AnlagenEtikett, buildAnlagenEtikettenPdf } from "./anlagen-etiketten.ts";
 export {
   COUNTRY_CODES as LAENDERCODES,
   OBJECT_SCHEME_CODES as ABRECHNUNGSOBJEKT_SCHEMATA,

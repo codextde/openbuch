@@ -11,6 +11,7 @@ import {
 } from "@haben/import";
 import { type Cents, openingDateIssue, wirtschaftsjahrZu } from "@haben/core";
 import { gte, max } from "drizzle-orm";
+import { afaGilt } from "./anlagen-gueltig.ts";
 import { imBestand } from "./openbuch/anlagen-bestand.ts";
 import type { z } from "zod";
 import { type Db, schema, type Tx } from "../../db/index.ts";
@@ -37,7 +38,10 @@ export async function assetImportStichtagProblem(q: Db | Tx, stichtag: string): 
   // Jahre sind Wirtschaftsjahre wie asset_depreciations.year und year_closings.year (#2880)
   const company = await loadCompany(q);
   const year = wirtschaftsjahrZu(stichtag, wirtschaftsjahrEinstellung(company)).jahr;
-  const [booked] = await q.select({ year: max(schema.assetDepreciations.year) }).from(schema.assetDepreciations);
+  const [booked] = await q
+    .select({ year: max(schema.assetDepreciations.year) })
+    .from(schema.assetDepreciations)
+    .where(afaGilt);
   if (booked?.year && booked.year >= year) {
     const frueheste = formatDate(wirtschaftsjahrDerFirma(company, booked.year + 1).von);
     return `Für ${booked.year} ist die AfA schon gebucht; der erste Tag in Haben muss danach liegen, frühestens am ${frueheste}.`;

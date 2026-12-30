@@ -14,13 +14,13 @@ describe("postenKacheln", () => {
       {
         label: forderungen,
         wert: 595_00,
-        hinweis: "Saldo ohne Vortrag aus dem Vorjahr",
+        hinweis: "Saldo mit Vortrag aus den Vorjahren",
         offen: { betrag: 1_785_00, anker: "receivables" },
       },
       {
         label: verbindlichkeiten,
         wert: 238_00,
-        hinweis: "Saldo ohne Vortrag aus dem Vorjahr",
+        hinweis: "Saldo mit Vortrag aus den Vorjahren",
         offen: { betrag: 368_90, anker: "payables" },
       },
     ]);
@@ -41,8 +41,8 @@ describe("postenKacheln", () => {
       offen: { forderungen: 1_785_00, verbindlichkeiten: 368_90 },
     });
     expect(kacheln.map((k) => [k.label, k.hinweis, k.offen])).toEqual([
-      ["Forderungen (1400)", "Saldo ohne Vortrag aus dem Vorjahr", null],
-      ["Verbindlichkeiten (1600)", "Saldo ohne Vortrag aus dem Vorjahr", null],
+      ["Forderungen (1400)", "Saldo mit Vortrag aus den Vorjahren", null],
+      ["Verbindlichkeiten (1600)", "Saldo mit Vortrag aus den Vorjahren", null],
     ]);
   });
 

@@ -259,6 +259,8 @@ describe("sichtbareNavSeiten", () => {
         "/auswertungen/vorpruefung",
         "/auswertungen/gewinn",
         "/auswertungen/offene-posten",
+        "/konten/kontakte",
+        "/kontenplan",
         "/auswertungen/planung",
         "https://portal.example",
       ],

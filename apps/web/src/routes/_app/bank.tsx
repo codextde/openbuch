@@ -35,10 +35,9 @@ import { AmazonAbrufStatus, useAmazonAbruf } from "../../components/AmazonAbruf.
 import { amazonSpEingerichtetFn } from "../../server/functions/amazon.ts";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { neuParam } from "../../lib/use-neu-aus-adresse.ts";
-import bankStyles from "../../styles/bank.css?url";
 import { KontoHinweis, useKontoAbruf, verbindungsZiel } from "./-bank-abruf.tsx";
 import { KontenKacheln, KontoAktionen, kartenAktionen } from "./-bank-kartenleiste.tsx";
-import { type Auswahl, AuswahlLeiste, abgleichStyles, useKontoDialoge, useUmsatzDetail } from "./-bank-openbuch.ts";
+import { type Auswahl, AuswahlLeiste, BANK_STYLES, listeAlsDatei, useKontoDialoge, useUmsatzDetail } from "./-bank-openbuch.ts";
 
 const searchSchema = z.object({
   /** Ein Konto oder „alle“ (#617) */
@@ -118,7 +117,7 @@ export const Route = createFileRoute("/_app/bank")({
     if (overview.adresseAlle) throw redirect({ to: "/bank", search: { ...(location.search as z.infer<typeof searchSchema>), konto: "alle" }, replace: true });
     return { ...overview, amazonAbruf, rueckleitung };
   },
-  head: () => ({ meta: [{ title: tabTitel("Bank") }], links: [bankStyles, abgleichStyles].map((href) => ({ rel: "stylesheet", href })) }),
+  head: () => ({ meta: [{ title: tabTitel("Bank") }], links: BANK_STYLES }),
   component: BankPage,
 });
 
@@ -184,6 +183,7 @@ function BankPage() {
   const data = useUmsatzDetails(Route.useLoaderData(), search.umsatz);
   const navigate = useNavigate({ from: "/bank" });
   const filter = search.filter ?? "offen";
+  const dateien = listeAlsDatei({ ...search, konto: data.allAccounts ? "alle" : data.accountId, filter });
   const { zeilen, sichtbar, index } = useGebuehrZeilen(data.transactions, data.accounts, data.detail?.transaction.id);
   const karte = data.allAccounts ? null : (data.karten.karten.find((k) => k.id === data.accountId) ?? null);
 
@@ -249,7 +249,7 @@ function BankPage() {
           <div className="eyebrow">{menueGruppe("/bank")}</div>
           <h1>Bank</h1>
         </div>
-        {data.accounts.length > 0 && <KontoAktionen karte={karte} abruf={abruf} punkte={aktionen(karte ?? "alle")} />}
+        {data.accounts.length > 0 && <KontoAktionen karte={karte} abruf={abruf} punkte={[...aktionen(karte ?? "alle"), ...dateien]} />}
       </div>
       {datei.zielFeld}
       {abruf.ansage}
