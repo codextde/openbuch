@@ -39,6 +39,8 @@ export type StatementFormat =
   /** Abruf der Balance Transactions über die Stripe-API (#1280) */
   | "stripe-api"
   | "shopify-payments-csv"
+  | "shopify-payments-api"
+  | "woocommerce-api"
   | "ebay-csv"
   | "ebay-api"
   /** Abrechnung (Settlement Report) eines Amazon-Marktplatzes, Tab-getrennt (Seller Central › Berichte › Zahlungen) */
@@ -60,6 +62,8 @@ export const PSP_FORMATS: StatementFormat[] = [
   "stripe-csv",
   "stripe-api",
   "shopify-payments-csv",
+  "shopify-payments-api",
+  "woocommerce-api",
   "ebay-csv",
   "ebay-api",
   "amazon-settlement",
@@ -83,6 +87,8 @@ export const PSP_FORMAT_PROVIDER: Partial<Record<StatementFormat, PaymentProvide
   "stripe-csv": "stripe",
   "stripe-api": "stripe",
   "shopify-payments-csv": "shopify",
+  "shopify-payments-api": "shopify",
+  "woocommerce-api": "woocommerce",
   "ebay-csv": "ebay",
   "etsy-csv": "etsy",
   "etsy-ledger": "etsy",

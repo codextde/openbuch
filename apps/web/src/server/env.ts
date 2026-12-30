@@ -1,4 +1,5 @@
 import { pruefeGruppen } from "./env-gruppen.ts";
+import { OPENBUCH_VARIABLEN } from "./env-openbuch.ts";
 import { systemSmtpUrl, checkMailEnv, instanceMailEnv } from "./mail-env.ts";
 import { z } from "zod";
 import { parseOrigin } from "@haben/core";
@@ -40,7 +41,6 @@ const pflicht = (name: string, compose?: string) => ({
 });
 
 const apiAdresseOderLeer = z.union([z.literal(""), z.string().url()]).optional();
-// Andere Anbieteradressen für nachgebaute Dienste in Tests.
 const testAdresse = z.string().url().optional().meta({ intern: true });
 const testAdresseOderLeer = apiAdresseOderLeer.meta({ intern: true });
 const leseHinweis = z.string().trim().max(500).optional();
@@ -223,7 +223,7 @@ export const envSchema = z
     ETSY_TOKEN_URL: testAdresse,
     ETSY_AUTH_URL: testAdresse,
     PAYPAL_API_URL: testAdresse,
-    MOLLIE_API_URL: testAdresse,
+    ...OPENBUCH_VARIABLEN,
     EBAY_API_URL: testAdresse,
     EBAY_TOKEN_URL: testAdresse,
     EBAY_AUTH_URL: testAdresse,

@@ -109,6 +109,8 @@ export function importWeg(format: string): string {
     "stripe-api": "Stripe",
     "paypal-api": "PayPal",
     "etsy-ledger": "Etsy",
+    "shopify-payments-api": "Shopify",
+    "woocommerce-api": "WooCommerce",
     "store-payout": "Auszahlung",
     hand: "Von Hand",
   };

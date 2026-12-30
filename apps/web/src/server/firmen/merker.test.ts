@@ -69,6 +69,7 @@ const OHNE_FIRMA: Readonly<Record<string, string>> = {
   "modules/zahlungsdienstleister/ebay-loeschung.ts:schluesselClients": "Öffentliche Schlüssel von eBay je Zugang",
   "modules/zahlungsdienstleister/ebay.ts:clientFactory": "Austauschbar im Test",
   "modules/zahlungsdienstleister/paypal.ts:clientFactory": "Austauschbar im Test",
+  "modules/zahlungsdienstleister/shop-zugang.ts:abruf": "Austauschbar im Test",
   "modules/zahlungsdienstleister/stripe.ts:clientFactory": "Austauschbar im Test",
 };
 

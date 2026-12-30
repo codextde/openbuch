@@ -29,6 +29,8 @@ export const FORMAT_NAMEN: Record<StatementFormat, string> = {
   "stripe-csv": "Stripe",
   "stripe-api": "Stripe (Abruf)",
   "shopify-payments-csv": "Shopify",
+  "shopify-payments-api": "Shopify (Abruf)",
+  "woocommerce-api": "WooCommerce (Abruf)",
   "ebay-csv": "eBay",
   "ebay-api": "eBay (Abruf)",
   "amazon-settlement": "Amazon",

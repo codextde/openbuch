@@ -34,6 +34,7 @@ export function umgebungDerFirma(gesamt: Env): Env {
     ...ohneHauptfirma,
     DATABASE_URL: datenbankAdresse(gesamt.DATABASE_URL, nr),
     DOCUMENTS_DIR: belegeVerzeichnis(gesamt.DOCUMENTS_DIR, nr),
+    ...(gesamt.OPENBUCH_BELEGORDNER ? { OPENBUCH_BELEGORDNER: belegeVerzeichnis(gesamt.OPENBUCH_BELEGORDNER, nr) } : {}),
     // Links in E-Mails und Rückleitungen führen in dieselbe Firma zurück. Die Anmeldung kennt nur die eine Adresse, und die
     // erste Firma behält die ihre: Bei Banken und Plattformen ist sie so eingetragen.
     ...(nr === ZENTRALE.nr ? {} : { BETTER_AUTH_URL: gesamt.BETTER_AUTH_URL.replace(/\/+$/, "") + pfadZu(firma) }),
