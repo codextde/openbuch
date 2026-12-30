@@ -114,6 +114,7 @@ export const nav: Nav = [
       },
       ["steuerberatung", "Zugang für die Steuerberatung"],
       ["zugang", "Dein Zugang"],
+      ["handy", "Am Handy"],
       ["rechte", "Rechte je Person"],
       ["austausch", "Austausch mit der Steuerberatung"],
       ["aenderungsprotokoll", "Änderungsprotokoll und Anmeldungen"],

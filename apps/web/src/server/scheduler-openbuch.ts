@@ -23,6 +23,7 @@ interface Module {
   runDueMonatsAfa: () => Promise<{ gebucht: number }>;
   raeumeAuf: () => Promise<void>;
   meldeGeld: () => Promise<void>;
+  meldeBetrieb: () => Promise<void>;
   versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
   runDueQonto: () => Promise<{ ok: boolean; meldung: string } | null>;
@@ -37,6 +38,7 @@ export const openbuchJobs = ({
   runDueQonto,
   raeumeAuf,
   meldeGeld,
+  meldeBetrieb,
   schluesselAufraeumen,
 }: Module): ScheduledJob[] => [
   {
@@ -75,6 +77,14 @@ export const openbuchJobs = ({
     label: "Meldungen zu den Konten",
     run: async () => {
       await meldeGeld();
+      return true;
+    },
+  },
+  {
+    task: "work_notifications",
+    label: "Meldungen zu Belegen, Rechnungen und Terminen",
+    run: async () => {
+      await meldeBetrieb();
       return true;
     },
   },

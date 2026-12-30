@@ -23,6 +23,8 @@ import { NurLesenHinweis } from "../openbuch/rechte/NurLesenHinweis.tsx";
 import { hatEinzelrechte } from "../openbuch/rechte/navigation.ts";
 import { seitenAnsicht, startseiteFuer } from "../openbuch/rechte/seiten.ts";
 import { KontoKontext } from "../openbuch/rechte/use-recht.tsx";
+import { AppSperre } from "../openbuch/handy/AppSperre.tsx";
+import { PlusKnopf } from "../openbuch/handy/PlusKnopf.tsx";
 import { ScanVersand } from "../openbuch/scanner/ScanVersand.tsx";
 import type { Rolle } from "../lib/rollen.ts";
 import { modeForRedirect } from "../lib/theme.ts";
@@ -72,6 +74,8 @@ async function anmeldestatusPruefen(location: ParsedLocation): Promise<AppKontex
   if (!state.initialized) throw redirect({ to: "/setup" });
   // Nach Ablauf der SSO-Frist von selbst neu anmelden und hierher zurück (#2048), sonst zur Anmeldeseite
   if (!state.user && state.sitzungAbgelaufen) throw redirect({ href: `/login?anmelden=erneut&weiter=${encodeURIComponent(location.href)}` });
+  // App-Sperre: nach der Anmeldung zurück hierher
+  if (!state.user && state.gesperrt) throw redirect({ href: `/login?hinweis=gesperrt&weiter=${encodeURIComponent(location.href)}` });
   // Ein übergebener Modus geht mit, die Zielseite übernimmt ihn (#3394)
   if (!state.user) throw redirect({ href: `/login${modeForRedirect(location.searchStr)}` });
   // Steuerberatung und „vertrieb“ sehen nur ihre Seiten; die Server Functions prüfen das unabhängig davon selbst
@@ -321,6 +325,8 @@ function AppLayout() {
           />
         )}
         <TastenkuerzelDialog />
+        <PlusKnopf pfad={navPathname} />
+        {user.appSperre && <AppSperre konto={user.id} />}
       </div>
     </KontoKontext>
   );

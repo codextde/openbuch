@@ -290,6 +290,12 @@ function NavExpandedBody({ collapsed, onToggleCollapse, sichtbareGruppen, onSign
             Mein Zugang
           </Link>
         )}
+        {user.konto !== "vertrieb" && (
+          <Link to="/handy" className="nav-link nav-foot-link nav-nur-handy">
+            <Icon name="mobile" />
+            Am Handy
+          </Link>
+        )}
         {siehtPfad(user, "/einstellungen") && (
           <Link to="/einstellungen" className="nav-link nav-foot-link">
             <Icon name="settings" />

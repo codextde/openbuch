@@ -315,6 +315,7 @@ export const MIT_DATEN_DATEIEN = [
   "formularhinweise.spec.ts",
   "fundstellen.spec.ts",
   "handy-felder.spec.ts",
+  "handy.spec.ts",
   "karten-handy.spec.ts",
   "knopfreihenfolge.spec.ts",
   "kontakt-bankverbindungen.spec.ts",

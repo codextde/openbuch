@@ -109,6 +109,10 @@ Der Pfad zweigt in `handleAuthRequest` vor dem Handler von Better Auth ab, desse
 
 Die Grenze für den Body (`limitAuthBody`) gilt wie für alle Pfade unter `/api/auth`.
 
+### App-Sperre
+
+[Je Browser](handy.md#app-sperre) steht in `openbuch_app_sperren` die Sitzung und wann sie zuletzt bedient wurde (`server/app-sperre.ts`). `sessionUser` in `rollen.ts` gibt nach elf Minuten ohne Bedienung kein Konto mehr zurück, damit sind Seiten, Server Functions, Downloads und die Endpunkte von Better Auth gesperrt; offen bleiben nur Anmelden und Abmelden. Der Browser legt sich schon nach zehn Minuten selbst zu und meldet Bedienung höchstens einmal in der Minute. Eine neue Anmeldung mit dem `HttpOnly`-Cookie des Browsers übernimmt die Sperre und die Geräte für Mitteilungen, und die gesperrte Sitzung endet. API-Tokens sind nicht betroffen.
+
 ### Links an die eigene E-Mail-Adresse
 
 [Passwort vergessen](zugang.md#passwort-vergessen), neue Anmeldeadresse und zweite Adresse laufen über `openbuch_konto_links` (`server/konto-link.ts`, Modul `konto`), gebaut wie die Einladung: 32 zufällige Bytes, gespeichert nur der SHA-256, einmal einlösbar, bei gesperrter Zeile des Kontos.

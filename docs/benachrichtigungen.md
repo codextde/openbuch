@@ -31,11 +31,24 @@ Was du selbst tust, meldet OpenBuch dir nicht. Mitarbeiter erfahren nur, was sie
 | Kartenzahlung ohne Beleg | Es liegt noch kein freier Beleg über den Betrag da. Ein Tipp öffnet den Umsatz, dort nimmst du den Beleg gleich mit der Kamera auf |
 | Rücklastschrift | Die Bank hat eine Lastschrift zurückgegeben, mit dem Grund, wenn sie ihn nennt |
 | Niedriger Kontostand | Ein Geschäftskonto fällt unter deinen Betrag, einmal bis zur Erholung |
-| Kontoabruf gestört | Eine Verbindung liefert seit zwei Tagen keine Umsätze oder will eine Freigabe |
+| Kontoabruf gestört | Eine Verbindung liefert seit zwei Tagen keine Umsätze oder will eine Freigabe, oder der Abruf eines Zahlungsdienstes ist zweimal nacheinander gescheitert |
 
 OpenBuch sieht stündlich nach neuen Umsätzen; schneller als der [Abruf der Bank](bank-verbinden.md#täglicher-abruf) ist es damit nicht. Mehr als drei gleiche Meldungen auf einmal stehen in einer Zeile. Umsätze, die älter als zehn Tage sind, etwa aus einem hochgeladenen Kontoauszug, meldet es nicht, ebenso wenig private Konten und Umbuchungen zwischen deinen Konten, auch die Abrechnung der Kreditkarte und die Auszahlung von PayPal. Liefert die Bank einen Umsatz [vielleicht doppelt](bank-dubletten.md), kommt keine zweite Meldung, bis du ihn als eigenen Umsatz bestätigst.
 
 **Löhne** bleiben außen vor: Zahlungen an Mitarbeiter und Krankenkassen, Lohnüberweisungen aus OpenBuch, Umsätze mit dem Namen eines Mitarbeiters und alles, was nach Gehalt, Bezügen, Weihnachtsgeld, Lohnsteuer oder Pfändung aussieht, meldet OpenBuch niemandem, auch nicht als größere Abbuchung oder wenn die Bank eine Zahlung zurückgibt.
+
+### Belege und Termine
+
+| Anlass | Wann |
+| --- | --- |
+| Neuer Beleg zu prüfen | Er kam [per E-Mail](belege-email.md), über ein Programm, oder jemand anderes hat ihn hochgeladen |
+| Rechnung überfällig | Am Morgen nach der Fälligkeit |
+| Steuertermin | An denselben Tagen vorher wie die [Erinnerung per E-Mail](fristen.md#erinnerungen-per-e-mail), und einmal, wenn er überfällig ist |
+| Postfach für Belege gestört | Der [Abruf](belege-email.md#wenn-etwas-nicht-klappt) ist zweimal nacheinander gescheitert; ab Werk auch per E-Mail |
+| Jeden Morgen: was wartet | Belege zu prüfen, überfällige Rechnungen, Umsätze ohne Zuordnung, Termine und Störungen, wenn sich etwas geändert hat |
+| Jeden Montag: was wartet | Dasselbe einmal in der Woche |
+
+Die beiden Überblicke sind ab Werk aus. Wartet nichts, kommt nichts. Bei jeder Person zählt nur, was sie öffnen darf. Mehr als drei neue Belege auf einmal stehen in einer Zeile.
 
 ## Per E-Mail
 
@@ -58,4 +71,4 @@ Der Text geht verschlüsselt an das Gerät. Der Dienst des Browsers, der ihn zus
 
 In der **Ruhezeit** bleibt es still; was in ihr geschieht, kommt danach, vieles davon in einer Mitteilung. In der Liste steht es sofort.
 
-Steuerfristen und Vertragsfristen erinnern unabhängig davon, siehe [Fristen](fristen.md#erinnerungen-per-e-mail).
+Die [Erinnerungen an Fristen](fristen.md#erinnerungen-per-e-mail) per E-Mail kommen unabhängig davon.

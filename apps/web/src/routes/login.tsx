@@ -31,6 +31,7 @@ export const Route = createFileRoute("/login")({
       oidc: state.oidc,
       betreiber: state.betreiber,
       nurPasskeyHinweis: suche.get("hinweis") === "nur-passkey",
+      gesperrtHinweis: suche.get("hinweis") === "gesperrt",
       passwortVergessen: !state.oidc.only && (await canResetPassword()),
     };
   },
@@ -40,7 +41,7 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const router = useRouter();
-  const { oidc, betreiber, nurPasskeyHinweis, passwortVergessen } = Route.useRouteContext();
+  const { oidc, betreiber, nurPasskeyHinweis, gesperrtHinweis, passwortVergessen } = Route.useRouteContext();
   const [error, setError] = useState<string | null>(null);
   const [challenge, setChallenge] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -136,6 +137,11 @@ function LoginPage() {
           {nurPasskeyHinweis && (
             <div className="banner banner-info" role="status">
               Die Anmeldung mit Passwort ist für deinen Zugang abgeschaltet, du bist überall abgemeldet. Melde dich mit einem Passkey wieder an.
+            </div>
+          )}
+          {gesperrtHinweis && (
+            <div className="banner banner-info" role="status">
+              Die App-Sperre ist an, und du hast OpenBuch eine Weile nicht benutzt. Nach der Anmeldung geht es auf derselben Seite weiter.
             </div>
           )}
           <button type="button" className="btn btn-primary" onClick={withPasskey} disabled={busy}>

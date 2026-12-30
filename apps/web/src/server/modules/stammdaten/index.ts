@@ -13,6 +13,7 @@ export {
   planArticleUpdateImport,
   planContactImport,
 } from "./csv-import.ts";
+export { uebernahmeSchema, uebernehmeAdresskarten, vorhandeneKontakte } from "./adressbuch-uebernahme.ts";
 export { gepruefteKontakte, importierteKontakteAnlegen } from "./kontakt-import.ts";
 export { applyContactUpdateImport, planContactUpdateImport } from "./kontakt-import-aktualisieren.ts";
 export { einheitenAnlegen } from "./einheiten-import.ts";
@@ -392,8 +393,7 @@ export {
   saveGbrShares,
 } from "./gbr.ts";
 export { archiviereZahlungsbedingung, belegbedingung, kontakteJeBedingung, listZahlungsbedingungen } from "./zahlungsbedingungen.ts";
-export { bedingungFuerKunden, setzeStandardbedingung, speichereZahlungsbedingung } from "./zahlungsbedingungen.ts";
-export { firmenPreisart, setzeFirmenPreisart } from "./zahlungsbedingungen.ts";
+export { bedingungFuerKunden, firmenPreisart, setzeFirmenPreisart, setzeStandardbedingung, speichereZahlungsbedingung } from "./zahlungsbedingungen.ts";
 export { articlesByIds, contactsByIds } from "./openbuch/listenseite.ts";
 export { alleKontaktVorgaben, kontaktVorgaben, kontaktVorgabenSchema, setzeKontaktVorgaben, speichereKontaktVorgaben } from "./zahlungsbedingungen.ts";
 export { lieferantennameLernen, lieferantennameVergessen, lieferantSuchen } from "./lieferant-suchen.ts";

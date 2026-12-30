@@ -308,7 +308,7 @@ Die Fragen zur Einrichtung (`/einrichtung`, aus „Einstellungen › Bereiche“
 
 ### Befehlspalette
 
-**Schnellsuche** sitzt am Desktop als Knopf „Suche“ unter der Marke außerhalb des rollenden Menüs, am Handy als Lupe neben **Menü**. `Strg+K`, am Mac `⌘+K`, oder `/` außerhalb von Eingabefeldern öffnet die Suche auf jeder Seite, solange kein anderer Dialog offen ist.
+**Schnellsuche** sitzt am Desktop als Knopf „Suche“ unter der Marke außerhalb des rollenden Menüs, am Handy als Lupe neben **Menü**. `Strg+K`, am Mac `⌘+K`, oder `/` außerhalb von Eingabefeldern öffnet die Suche auf jeder Seite, solange kein anderer Dialog offen ist. Bis 430 px zeigt der Menüknopf nur sein Symbol, damit neben Lupe, Auge und Glocke der Produktname lesbar bleibt.
 
 `CommandPalette` übernimmt Fläche, Rahmen und Hintergrund der Formular-Dialoge. Sie ist bis zu 720px breit und bleibt beim Tippen am selben oberen Abstand. Im Kopf steht ein Feld mit Lupe und eigenem Fokusrahmen. Die Treffer rollen zwischen Kopf und festem Fuß. Am Handy füllt der Dialog den Bildschirm und **Abbrechen** steht neben dem Feld, der Fuß entfällt.
 
@@ -543,6 +543,12 @@ Die Gestaltungskarte ist am Desktop eine Spalte neben dem Blatt (`.design-sheet`
 Der Scanner (`openbuch/scanner`, `styles/scanner.css`) ist eine eigene Seite ohne Navigation, die den Bildschirm füllt wie eine Kamera-App: oben eine Leiste mit Kreuz oder Zurück, Titel in der Mitte und höchstens zwei Schaltern, unten die Aktion für den Daumen. Aufnehmen und Zuschneiden stehen in beiden Modi auf Schwarz, weil man dort Farbe und Rand eines Fotos beurteilt; die Farben dafür sind fest. Durchsicht und Liste folgen dem Theme. Jeder Knopf ist mindestens 44px groß, der Auslöser 72px, die Griffe an den Ecken 48px mit einem Kreis von 24px.
 
 Das erkannte Blatt ist weiß umrandet, grün, solange die Hand ruhig genug ist, und gestrichelt nach der Aufnahme; dasselbe sagt der Hinweis darunter als Text (`role="status"`). Unter dem Finger zeigt eine Lupe die Ecke, die er verdeckt. Am Desktop ist die Spalte höchstens 720px breit.
+
+### Plus-Knopf und App-Sperre
+
+Am Handy (bis 860 px) sitzt auf der Übersicht und in den Listen ein runder Knopf mit Plus unten rechts (`openbuch/handy/PlusKnopf.tsx`, 56 px, `btn-primary`), auf Wunsch links. Er öffnet darüber ein Menü (`popover`) mit höchstens vier Wegen zum Anlegen, jeder 48 px hoch, und nur die, zu denen die Person das Recht hat. Formulare und Einzelansichten haben ihn nicht, und steht eine Leiste am unteren Rand, geht sie vor. Der Inhalt endet 96 px höher, damit er die letzte Zeile nie verdeckt.
+
+Das Sperrbild (`AppSperre.tsx`) deckt die ganze Seite in `--ground`, ohne Marke und ohne etwas vom Inhalt dahinter: Schloss, ein Satz, die Hauptaktion „Mit Passkey entsperren“ mit Fokus, darunter „Anders anmelden“. Es ist ein `<dialog>`, den Esc nicht schließt.
 
 ### Erklärung auf Abruf
 

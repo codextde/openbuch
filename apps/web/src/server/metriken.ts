@@ -23,6 +23,7 @@ export const JOBS = [
   "online_payments",
   "notifications",
   "money_notifications",
+  "work_notifications",
   "notification_cleanup",
   "asset_depreciation",
   "elster_mailbox",

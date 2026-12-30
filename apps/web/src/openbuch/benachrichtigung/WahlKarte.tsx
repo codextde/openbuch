@@ -13,7 +13,7 @@ import { GeldFelder, grenzeFehler, grenzenAus, grenzenText } from "./GeldFelder.
 type Daten = Awaited<ReturnType<typeof holeBenachrichtigungen>>;
 type Wahl = Daten["wahl"];
 
-const GRUPPEN = { arbeit: "Zusammenarbeit", geld: "Konten" } as const;
+const GRUPPEN = { arbeit: "Zusammenarbeit", geld: "Konten", betrieb: "Belege und Termine" } as const;
 const inGruppe = (gruppe: keyof typeof GRUPPEN) => (art: BenachrichtigungArt) => BENACHRICHTIGUNGEN[art].gruppe === gruppe;
 const STUNDEN = Array.from({ length: 24 }, (_, stunde) => ({ value: String(stunde), label: `${stunde} Uhr` }));
 const MAIL_HINWEIS = {

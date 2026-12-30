@@ -16,7 +16,7 @@ import { andereFirmen } from "../../lib/firmen.ts";
 import { oidcPublicConfig } from "../oidc.ts";
 import { ssoInitialized } from "../sso-callback.ts";
 import { ssoOnly, ssoSitzungAbgelaufen } from "../sso-policy.ts";
-import { sessionUser } from "../rollen.ts";
+import { sessionUser, sitzungGesperrt } from "../rollen.ts";
 import { today } from "../today.ts";
 
 /** Eingerichtet heißt im Standardmodus: es gibt ein Konto. Im SSO-Modus: ein Inhaber hat sich für diesen Issuer angemeldet. */
@@ -73,9 +73,12 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
           schwach: user.schwach ?? false,
           nurPasskey: user.nurPasskey,
           mitPasskey: user.mitPasskey,
+          appSperre: user.appSperre ?? false,
           ssoExpiresAt: user.ssoExpiresAt,
         }
       : null,
+    // App-Sperre dieses Browsers (app-sperre.ts): Nach der Anmeldung geht es auf derselben Seite weiter
+    gesperrt: !user && (await sitzungGesperrt(headers)),
     // Frist abgelaufen (#2048): die App führt dann zur Anmeldung, die von selbst startet und auf dieselbe Seite zurückkehrt
     sitzungAbgelaufen: ssoSitzungAbgelaufen(headers, user !== null),
     // Für die Navigation: eine GmbH oder UG hat keine Pauschalen; erst nach der Anmeldung

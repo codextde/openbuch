@@ -123,6 +123,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["benachrichtigungen", "/benachrichtigungen"],
     ["teilen", "/teilen"],
     ["kontakte-zusammenfuehren", "/kontakte/zusammenfuehren"],
+    ["telefonbuch", "/kontakte/telefonbuch"],
     ["kontakt-konto", details.kontakt && `/kontakte/${kontaktId}/konto`],
     ["offene-rechnungen", details.kontakt && `/kontakte/${kontaktId}/offene-rechnungen`],
     ["kontakt", details.kontakt],
@@ -153,6 +154,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["einstellungen-sicherheit", "/einstellungen?bereich=sicherheit"],
     ["steuerberatung", "/steuerberatung"],
     ["zugang", "/zugang"],
+    ["handy", "/handy"],
     ["austausch", "/austausch"],
     // Für jedes Token dieselbe Frage nach der Postleitzahl; mit einem echten Link prüft kundenportal.spec.ts
     ["kundenlink", `/k/p${"x".repeat(43)}`],

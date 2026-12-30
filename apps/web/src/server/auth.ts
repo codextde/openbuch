@@ -7,6 +7,7 @@ import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { withBaseline } from "@speicherstadt/auth-baseline";
 import { count } from "drizzle-orm";
 import { INVITATION_HEADER, claimInvitation, linkInvitation, openInvitation } from "./anmeldung.ts";
+import { gesperrteAnfrage } from "./app-sperre.ts";
 import { limitAuthBody } from "./body-limit.ts";
 import { CLIENT_IP_HEADER, mitClientIp } from "./client-ip.ts";
 import { atomicAuthCallback, authDatabase, authDatabaseProxy, passwordChangeTransaction } from "./auth-transaction.ts";
@@ -259,6 +260,8 @@ async function handleAuthRequest(request: Request): Promise<Response> {
   if (ssoOnly() && !(await authContextReady())) return new Response("Die SSO-Anmeldung ist vorübergehend nicht verfügbar.", { status: 503 });
   const current = auth();
   const path = new URL(request.url).pathname;
+  if (await gesperrteAnfrage(ohneEndSchraegstriche(path), () => current.api.getSession({ headers: request.headers, query: { disableRefresh: true } })))
+    return new Response("Die App ist gesperrt. Bitte neu anmelden.", { status: 401 });
   if (ssoOnly() && path === "/api/auth/callback/oidc") {
     return atomicAuthCallback(() => current.handler(request), { errorUrl: loginUrl, afterRejection: revokeRejectedIdentity });
   }

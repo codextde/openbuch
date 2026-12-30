@@ -1,0 +1,106 @@
+import { randomBytes } from "node:crypto";
+import type { GenericEndpointContext } from "better-auth";
+import { and, eq, lt, ne, sql } from "drizzle-orm";
+import { SPERRE_MINUTEN } from "../openbuch/handy/sperre.ts";
+import { geraetName } from "../openbuch/zugang/geraet.ts";
+import { invitationHash as hash } from "./anmeldung.ts";
+import { authTransaction } from "./auth-transaction.ts";
+import { withActor } from "./db/actor.ts";
+import { db, schema, type Db, type Tx } from "./db/index.ts";
+import { pushAbos } from "./db/openbuch/benachrichtigung.ts";
+import { openbuchAppSperren as sperren } from "./db/openbuch/handy.ts";
+
+/*
+ * App-Sperre je Browser: Nach zehn Minuten ohne Bedienung gilt die Sitzung dort nicht mehr, für Seiten, Daten und Dateien
+ * gleichermaßen (rollen.ts), bis sich die Person neu anmeldet, am einfachsten mit dem Passkey des Handys. Die Oberfläche legt
+ * sich schon vorher darüber (openbuch/handy/AppSperre.tsx); entscheidend ist die Uhr hier. Ein Cookie kennzeichnet den Browser,
+ * damit die Sperre die nächste Anmeldung übersteht. Fehlt er, bleibt die laufende Sitzung trotzdem gesperrt.
+ */
+
+/** Der Browser meldet Bedienung höchstens jede Minute; so sperrt der Server nie vor der Oberfläche */
+const KULANZ_MINUTEN = 1;
+/** Länger bewahrt kein Browser einen Cookie auf */
+const COOKIE_TAGE = 400;
+
+/** Je Konto ein eigener Cookie, wie beim vertrauten Browser */
+const cookieName = (userId: string) => `openbuch_sperre_${hash(userId).slice(0, 12)}`;
+
+function cookieWert(headers: Headers | null | undefined, name: string): string | undefined {
+  const paare = headers?.get("cookie")?.split(";") ?? [];
+  return paare
+    .map((paar) => paar.trim())
+    .find((paar) => paar.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
+}
+
+/** Gehört in die Antwort, sekunden 0 löscht ihn */
+interface SperrCookie {
+  name: string;
+  wert: string;
+  sekunden: number;
+}
+
+/** `aus` ohne Sperre, sonst ob die Sitzung gerade gilt */
+export async function sperrstand(sessionId: string, q: Db | Tx = db): Promise<"aus" | "offen" | "gesperrt"> {
+  const [zeile] = await q
+    .select({ gesperrt: sql<boolean>`${sperren.aktivAt} < now() - make_interval(mins => ${SPERRE_MINUTEN + KULANZ_MINUTEN})` })
+    .from(sperren)
+    .where(eq(sperren.sessionId, sessionId));
+  if (!zeile) return "aus";
+  return zeile.gesperrt ? "gesperrt" : "offen";
+}
+
+/** Womit man sich anmeldet und abmeldet; alles andere unter /api/auth lehnt eine gesperrte Sitzung ab */
+const OHNE_SPERRE =
+  /^\/api\/auth\/(?:sign-(?:in|up|out)|callback|oauth2|password-link|error|ok|get-session|passkey\/(?:generate-authenticate-options|verify-authentication)|two-factor\/verify-)/;
+
+/** Ob eine Anfrage an Better Auth an der Sperre scheitert; `sitzung` liest erst, wenn der Pfad es verlangt */
+export async function gesperrteAnfrage(pfad: string, sitzung: () => Promise<{ session: { id: string } } | null>): Promise<boolean> {
+  if (OHNE_SPERRE.test(pfad)) return false;
+  const aktuell = await sitzung().catch(() => null);
+  return aktuell !== null && (await sperrstand(aktuell.session.id)) === "gesperrt";
+}
+
+/** Bedienung melden; eine schon gesperrte Sitzung öffnet das nicht wieder */
+export async function meldeBedienung(sessionId: string): Promise<void> {
+  await db
+    .update(sperren)
+    .set({ aktivAt: sql`now()` })
+    .where(and(eq(sperren.sessionId, sessionId), sql`${sperren.aktivAt} >= now() - make_interval(mins => ${SPERRE_MINUTEN + KULANZ_MINUTEN})`));
+}
+
+/** Sperrt sofort; ohne eingeschaltete Sperre geschieht nichts */
+export async function sperreJetzt(sessionId: string): Promise<void> {
+  await db.update(sperren).set({ aktivAt: sql`now() - interval '1 day'` }).where(eq(sperren.sessionId, sessionId));
+}
+
+/** Schaltet die Sperre in diesem Browser ein; der zurückgegebene Cookie gehört in die Antwort */
+export async function schalteSperreEin(userId: string, sessionId: string, userAgent: string | null): Promise<SperrCookie> {
+  const token = randomBytes(32).toString("base64url");
+  await withActor(userId, async (tx) => {
+    await tx.delete(sperren).where(eq(sperren.sessionId, sessionId));
+    // Browser, die sich über ein Jahr nicht gemeldet haben
+    await tx.delete(sperren).where(and(eq(sperren.userId, userId), lt(sperren.aktivAt, sql`now() - make_interval(days => ${COOKIE_TAGE})`)));
+    await tx.insert(sperren).values({ userId, sessionId, tokenHash: hash(token), geraet: geraetName(userAgent) });
+  });
+  return { name: cookieName(userId), wert: token, sekunden: COOKIE_TAGE * 86_400 };
+}
+
+export async function schalteSperreAus(userId: string, sessionId: string): Promise<SperrCookie> {
+  await withActor(userId, (tx) => tx.delete(sperren).where(and(eq(sperren.userId, userId), eq(sperren.sessionId, sessionId))));
+  return { name: cookieName(userId), wert: "", sekunden: 0 };
+}
+
+/** Nach jeder Anmeldung: Der Browser behält seine Sperre für die neue Sitzung, und die gesperrte alte endet */
+export async function uebernimmSperre(ctx: GenericEndpointContext | null | undefined, session: { id: string; userId: string }): Promise<void> {
+  const token = cookieWert(ctx?.headers, cookieName(session.userId));
+  if (!token) return;
+  const q = authTransaction() ?? db;
+  const dieser = and(eq(sperren.userId, session.userId), eq(sperren.tokenHash, hash(token)));
+  const [vorher] = await q.select({ sessionId: sperren.sessionId }).from(sperren).where(dieser);
+  if (!vorher) return;
+  await q.update(sperren).set({ sessionId: session.id, aktivAt: sql`now()` }).where(dieser);
+  // Mitteilungen auf dem Gerät hängen an der Sitzung; ohne die neue bekäme es nichts mehr, bis die Seite neu lädt
+  if (vorher.sessionId) await q.update(pushAbos).set({ sessionId: session.id }).where(eq(pushAbos.sessionId, vorher.sessionId));
+  if (vorher.sessionId) await q.delete(schema.session).where(and(eq(schema.session.id, vorher.sessionId), ne(schema.session.id, session.id)));
+}

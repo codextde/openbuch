@@ -8,7 +8,7 @@ import { automatischZuordnen, runDueBankSyncs, runDueFintsSyncs, runDueVividSync
 import { runDueMonatsAfa } from "./modules/buchhaltung/index.ts";
 import { elsterClient, elsterMode } from "./modules/elster/index.ts";
 import { env } from "./env.ts";
-import { meldeGeld, raeumeAuf, versendeMails, versendePush } from "./modules/benachrichtigung/index.ts";
+import { meldeBetrieb, meldeGeld, raeumeAuf, versendeMails, versendePush } from "./modules/benachrichtigung/index.ts";
 import { erinnereAnAufgaben } from "./modules/kontaktpflege/index.ts";
 import { schluesselAufraeumen } from "./modules/api/index.ts";
 import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
@@ -317,6 +317,7 @@ const JOBS: ScheduledJob[] = [
     raeumeAuf,
     schluesselAufraeumen,
     meldeGeld: () => meldeGeld(today()),
+    meldeBetrieb,
     runDueMonatsAfa: () => runDueMonatsAfa(today()),
   }),
 ];

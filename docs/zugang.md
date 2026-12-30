@@ -46,4 +46,6 @@ Meldest du dich mit Passwort und [Authenticator-App](einrichtung-konto.md#anmeld
 
 **Offene Sitzungen** zeigt, wo du angemeldet bist, und die Browser, denen du vertraust. **Beenden** meldet ein Gerät ab, **Überall abmelden** alle, auch dieses. Unter **Letzte Anmeldungen** stehen die letzten zehn mit Art und Gerät. Die Anmeldungen aller Zugänge sehen Inhaber im [Änderungsprotokoll](aenderungsprotokoll.md#anmeldungen).
 
+Ein Browser mit [App-Sperre](handy.md#app-sperre) verlangt nach zehn Minuten ohne Benutzung deinen Passkey.
+
 [Zurück zur Übersicht](ueberblick.md)

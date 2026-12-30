@@ -189,6 +189,18 @@ const PATHS = {
     </>
   ),
   crop: <path d="M7 2v15h15M2 7h15v15" />,
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="10" rx="1" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2" />
+    </>
+  ),
+  mobile: (
+    <>
+      <rect x="6" y="2" width="12" height="20" rx="2" />
+      <path d="M11 18h2" />
+    </>
+  ),
   light: <path d="M13 3L5 13.5h6L10 21l9-11h-6.5z" />,
   /** Bearbeiten, etwa den gewählten Kontakt im Feld */
   pencil: <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />,
