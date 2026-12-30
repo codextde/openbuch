@@ -115,6 +115,24 @@ describe.skipIf(!testDatabaseUrl)("Qonto (Postgres)", () => {
     expect(await belege.runDueQonto(new Date(Date.now() + 2 * 3_600_000))).toMatchObject({ ok: true });
   }, 30_000);
 
+  it("erkennt ein Konto nach dem Bankwechsel wieder und lässt der neuen Bank ihren Abruf", async () => {
+    const { kontenUebernehmen } = await import("../../bank/konto-uebernahme.ts");
+    const { withActor } = await import("../../../db/actor.ts");
+    const [konto] = await sql<{ id: string }[]>`select id from bank_accounts where iban = ${IBAN}`;
+    await bank.bankWechseln(actor, { id: konto!.id, iban: "DE75512108001245126199", ab: HEUTE, rechnungen: false }, HEUTE);
+    // Solange noch keine andere Verbindung das Konto abruft, holt Qonto die letzten Umsätze
+    expect(await bank.speichereQonto(actor, eingabe, HEUTE)).toEqual({ hinweis: null });
+    expect((await belege.qontoAnsicht())!.konten).toMatchObject([{ umsaetze: true, bankAccountId: konto!.id }]);
+    await withActor(actor, (tx) => kontenUebernehmen(tx, new Set([konto!.id])));
+    const { hinweis } = await bank.speichereQonto(actor, eingabe, HEUTE);
+    expect(hinweis).toContain("Inzwischen bei einer anderen Bank");
+    expect(hinweis).not.toContain("Neu angelegt");
+    expect((await belege.qontoAnsicht())!.konten).toMatchObject([{ umsaetze: false, bankAccountId: konto!.id }]);
+    expect(await sql`select 1 from bank_accounts`).toHaveLength(1);
+    await bank.bankwechselZuruecknehmen(actor, konto!.id);
+    await bank.speichereQonto(actor, eingabe, HEUTE);
+  }, 30_000);
+
   it("gibt die Umsätze ab, wenn eine andere Verbindung das Konto übernimmt, und behält beim Trennen alles Geholte", async () => {
     const { kontenUebernehmen } = await import("../../bank/konto-uebernahme.ts");
     const { withActor } = await import("../../../db/actor.ts");

@@ -27,7 +27,7 @@ Gebucht wird nichts von selbst: Die Belege stehen unter [Belege](belege.md) zum 
 
 ## Umsätze
 
-Ein Konto bekommt seine Umsätze nur auf einem Weg. Schaltest du **Umsätze abrufen** ein, ruft OpenBuch das Konto nicht mehr über Enable Banking, FinTS oder Vivid ab, und Dateien nimmt es dafür nicht mehr an. Verbindest du es später auf einem dieser Wege, liefert Qonto nur noch Belege.
+Ein Konto bekommt seine Umsätze nur auf einem Weg. Schaltest du **Umsätze abrufen** ein, ruft OpenBuch das Konto nicht mehr über Enable Banking, FinTS oder Vivid ab, und Dateien nimmt es dafür nicht mehr an. Verbindest du es später auf einem dieser Wege, liefert Qonto nur noch Belege. Dasselbe gilt für ein Konto, das zu einer anderen Bank gezogen ist, sobald die neue Bank verbunden ist.
 
 Beim ersten Abruf beginnen die Umsätze am gewählten Tag, frühestens nach dem letzten, den OpenBuch schon aus einer Datei kennt. Konten in anderer Währung lässt OpenBuch aus.
 

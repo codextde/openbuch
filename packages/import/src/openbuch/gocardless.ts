@@ -135,7 +135,10 @@ export function gocardlessBewegungen(
       unklar.push({
         sourceEventId: p.id,
         bookingDate: tag,
-        reason: "Diese GoCardless-Auszahlung ist noch nicht auf dem Weg. OpenBuch prüft sie beim nächsten Abruf.",
+        reason:
+          p.status === "bounced"
+            ? "Deine Bank hat eine Auszahlung von GoCardless zurückgewiesen. Prüf dort deine Bankverbindung; OpenBuch übernimmt sie, sobald GoCardless sie erneut geschickt hat."
+            : "Diese GoCardless-Auszahlung ist noch nicht auf dem Weg. OpenBuch prüft sie beim nächsten Abruf.",
       });
       continue;
     }

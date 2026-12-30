@@ -63,11 +63,11 @@ function fenster(fetchFrom: string, now: Date): Fenster {
   return { dateFrom: [fetchFrom, dateTo].sort()[0]!, dateTo };
 }
 
-/** Der nächste Abruf greift `tage` zurück und bis zu einer Auszahlung, die noch unterwegs ist, nie vor den gewählten Start */
+/** Der nächste Abruf greift `tage` zurück und bis zu einer Auszahlung, die noch unterwegs ist, nie vor den gewählten Start und höchstens `laengstens` Tage */
 const mitUeberlappung =
-  (tage: number): PspAdapter["naechsterStart"] =>
+  (tage: number, laengstens = 365): PspAdapter["naechsterStart"] =>
   ({ fetchFrom }, now, { offenSeit }) =>
-    [[minusDays(utcDay(now), tage), offenSeit ?? "9999"].sort()[0]!, fetchFrom].sort().at(-1)!;
+    [[minusDays(utcDay(now), tage), offenSeit ?? "9999"].sort()[0]!, fetchFrom, minusDays(utcDay(now), laengstens)].sort().at(-1)!;
 
 function lieferung(
   { provider, name }: { provider: "mollie" | "sumup" | "gocardless"; name: string },
@@ -194,6 +194,6 @@ export const gocardlessAdapter: PspAdapter<Zugang, z.infer<typeof ohneConfig>> =
     const unterwegs = auszahlungen.filter((p) => p.status !== "paid").map((p) => p.created_at.slice(0, 10));
     return lieferung(gocardlessAdapter as { provider: "gocardless"; name: string }, f, gocardlessBewegungen(auszahlungen, f.dateTo), unterwegs.sort()[0]);
   },
-  naechsterStart: mitUeberlappung(7),
+  naechsterStart: mitUeberlappung(7, GOCARDLESS_TAGE),
   standNachFehler: "bisher",
 };

@@ -17,6 +17,7 @@ import { BankError } from "../bank-error.ts";
 import { zustimmungenBeenden } from "../eb-verbindungen.ts";
 import { storeBatch } from "../import-batch.ts";
 import { recordRefusedBatch } from "../import-konflikt.ts";
+import { kontoZurFrueherenIban } from "../konto-ibans.ts";
 import { kontenUebernehmen, neuAngelegt, verbindungenSperren } from "../konto-uebernahme.ts";
 import { berlinTimestamp } from "../vertrag-abruf.ts";
 
@@ -77,13 +78,23 @@ async function abrufbareKonten(client: QontoClient) {
   }
 }
 
-async function kontoZu(tx: Tx, { iban, name }: QontoKonto, anlegen: boolean): Promise<{ id: string; name: string; neu: boolean } | null> {
+interface LokalesKonto {
+  id: string;
+  name: string;
+  neu: boolean;
+  /** Das Konto ist inzwischen zu einer anderen Bank gezogen; Qonto nennt noch seine alte IBAN */
+  umgezogen: boolean;
+}
+
+async function kontoZu(tx: Tx, { iban, name }: QontoKonto, anlegen: boolean): Promise<LokalesKonto | null> {
   const b = schema.bankAccounts;
   const [bekannt] = await tx.select({ id: b.id, name: b.name }).from(b).where(eq(b.iban, iban!));
-  if (bekannt) return { ...bekannt, neu: false };
+  if (bekannt) return { ...bekannt, neu: false, umgezogen: false };
+  const frueher = await kontoZurFrueherenIban(tx, iban!);
+  if (frueher) return { id: frueher.id, name: frueher.name, neu: false, umgezogen: true };
   if (!anlegen) return null;
   const konto = await accountForIban(tx, iban!, `Qonto${name ? ` ${name}` : ""} …${iban!.slice(-4)}`.slice(0, 100));
-  return { id: konto.id, name: konto.name, neu: true };
+  return { id: konto.id, name: konto.name, neu: true, umgezogen: false };
 }
 
 /** Prüft den Zugang bei Qonto und speichert ihn mit den Einstellungen; Konten, deren Umsätze bisher anders kommen, gehen auf Qonto über */
@@ -96,6 +107,7 @@ export async function speichereQonto(actor: string, eingabe: QontoEingabe, heute
   const client = zugang ? qontoClients.neu(zugang.login, zugang.schluessel) : qontoClientVon(vorhanden!);
   const { organisation, konten } = await abrufbareKonten(client);
   const neu: string[] = [];
+  const umgezogen: string[] = [];
   const beenden = await withActor(actor, async (tx) => {
     await verbindungenSperren(tx);
     const [bisher] = await tx.select().from(qonto);
@@ -104,16 +116,19 @@ export async function speichereQonto(actor: string, eingabe: QontoEingabe, heute
       const lokal = await kontoZu(tx, k, data.umsaetze);
       if (lokal?.neu) neu.push(lokal.name);
       const vorher = bisher?.konten.find((b) => b.uid === k.id && b.bankAccountId === lokal?.id);
+      // Nach einem Bankwechsel gehört der Abruf der neuen Bank: Qonto holt nur weiter, was es bis dahin schon geholt hat
+      const umsaetze = data.umsaetze && (!lokal?.umgezogen || vorher?.umsaetze === true);
+      if (data.umsaetze && !umsaetze) umgezogen.push(lokal!.name);
       stand.push({
         uid: k.id,
         iban: k.iban!,
         name: lokal?.name ?? k.name ?? "Qonto",
         bankAccountId: lokal?.id ?? null,
-        umsaetze: data.umsaetze,
+        umsaetze,
         syncedTo: vorher?.syncedTo ?? null,
       });
     }
-    const ids = data.umsaetze ? stand.flatMap((k) => k.bankAccountId ?? []) : [];
+    const ids = stand.flatMap((k) => (k.umsaetze && k.bankAccountId ? [k.bankAccountId] : []));
     const sitzungen = await kontenUebernehmen(tx, new Set(ids));
     const werte = { organisation, ab: data.ab, belege: data.belege, rhythmus: data.rhythmus, konten: stand, lastError: "" };
     const ciphertext = zugang ? encrypt(Buffer.from(JSON.stringify(zugang), "utf8")) : bisher?.ciphertext;
@@ -127,7 +142,8 @@ export async function speichereQonto(actor: string, eingabe: QontoEingabe, heute
     return sitzungen;
   });
   await zustimmungenBeenden(beenden);
-  return { hinweis: neuAngelegt(neu) };
+  const ohneUmsaetze = umgezogen.length > 0 ? `Inzwischen bei einer anderen Bank: ${umgezogen.join(", ")}. Umsätze holt OpenBuch dafür nicht aus Qonto.` : null;
+  return { hinweis: [neuAngelegt(neu), ohneUmsaetze].filter(Boolean).join(" ") || null };
 }
 
 /** Löscht den Zugang. Umsätze und Belege bleiben; bei Qonto gilt der Schlüssel weiter, bis man ihn dort löscht. */

@@ -1,7 +1,8 @@
+import { addDays, daysBetween } from "@haben/core";
 import { z } from "zod";
 import type { ImportBatch } from "../importvertrag/types.ts";
 import { apiBetragInCent } from "../text.ts";
-import { type PspOptionen, pspAbfrage } from "./psp-abfrage.ts";
+import { PspApiError, type PspOptionen, pspAbfrage } from "./psp-abfrage.ts";
 import type { PspBewegung } from "./psp-lieferung.ts";
 
 /*
@@ -23,6 +24,9 @@ const zeile = z.object({
 });
 export type SumupZeile = z.infer<typeof zeile>;
 
+/** Mehr Zeilen gibt SumUp auf eine Abfrage nicht heraus, und es sagt nicht, dass welche fehlen */
+const HOECHSTENS = 9999;
+
 export function sumupClient(optionen: PspOptionen & { haendler: string }) {
   const abfrage = pspAbfrage(optionen, {
     name: "SumUp",
@@ -32,13 +36,21 @@ export function sumupClient(optionen: PspOptionen & { haendler: string }) {
       return e?.detail ?? e?.message ?? e?.title;
     },
   });
-  return {
-    auszahlungen: (von: string, bis: string) =>
-      abfrage(
-        `/v1.0/merchants/${encodeURIComponent(optionen.haendler)}/payouts?${new URLSearchParams({ start_date: von, end_date: bis, format: "json", limit: "9999", order: "asc" })}`,
-        z.array(zeile),
-      ),
+  /** Eine volle Antwort kann abgeschnitten sein: Dann gilt sie nicht, und beide Hälften des Zeitraums werden einzeln gefragt */
+  const auszahlungen = async (von: string, bis: string): Promise<SumupZeile[]> => {
+    const query = new URLSearchParams({ start_date: von, end_date: bis, format: "json", limit: String(HOECHSTENS), order: "asc" });
+    const zeilen = await abfrage(`/v1.0/merchants/${encodeURIComponent(optionen.haendler)}/payouts?${query}`, z.array(zeile));
+    if (zeilen.length < HOECHSTENS) return zeilen;
+    const tage = daysBetween(von, bis);
+    if (tage < 1)
+      throw new PspApiError(
+        `SumUp nennt für den ${von.split("-").reverse().join(".")} mehr Zeilen, als es auf einmal herausgibt. OpenBuch hat nichts übernommen.`,
+        0,
+      );
+    const mitte = addDays(von, Math.floor(tage / 2));
+    return [...(await auszahlungen(von, mitte)), ...(await auszahlungen(addDays(mitte, 1), bis))];
   };
+  return { auszahlungen };
 }
 export type SumupClient = ReturnType<typeof sumupClient>;
 

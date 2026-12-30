@@ -116,6 +116,13 @@ describe.skipIf(!testDatabaseUrl)("Mollie, SumUp und GoCardless (Postgres)", () 
     expect(await umsaetze("gocardless")).toEqual([5000, -100, -4900]);
   });
 
+  it("GoCardless: eine zurückgewiesene Auszahlung zieht den Abruf nicht hinter die Frist, für die es Posten nennt", () => {
+    const start = (offenSeit: string) =>
+      psp.adapterFuer("gocardless")!.naechsterStart({ dateFrom: START, fetchFrom: "2020-01-01" } as never, HEUTE, { offenSeit } as never);
+    expect(start(vor(30).slice(0, 10))).toBe(vor(30).slice(0, 10));
+    expect(start(vor(400).slice(0, 10))).toBe(vor(180).slice(0, 10));
+  });
+
   it("steht nur mit bekannten Feldern in der Einrichtung", () => {
     const namen = (p: string) => (psp.adapterFuer(p) as PspAdapter).felder.map((f) => f.name);
     expect([namen("mollie"), namen("sumup"), namen("gocardless")]).toEqual([["token"], ["token", "haendler"], ["token"]]);

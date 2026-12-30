@@ -1,3 +1,4 @@
+import { addDays } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { gocardlessBewegungen, gocardlessClient } from "./gocardless.ts";
 import { mollieBewegungen, mollieClient } from "./mollie.ts";
@@ -116,6 +117,29 @@ describe("SumUp", () => {
     expect(bewegungen.reduce((s, b) => s + b.betrag + b.gebuehr, 0)).toBe(0);
   });
 
+  it("fragt nach einer vollen Antwort kürzere Zeiträume und verliert keine Zeile", async () => {
+    // 200 Zeilen am Tag, 90 Tage: 18.000 Zeilen, von denen SumUp auf einmal nur 9.999 nennt
+    const alle = Array.from({ length: 90 }, (_, tag) => addDays("2026-01-01", tag)).flatMap((date, tag) =>
+      Array.from({ length: 200 }, (_, i) => sumupZeile(tag * 200 + i, "PAYOUT", 1, 0, { date, reference: `A${tag}` })),
+    );
+    const { aufrufe, optionen } = api((url) => {
+      const [von, bis, limit] = ["start_date", "end_date", "limit"].map((name) => url.searchParams.get(name)!) as [string, string, string];
+      return { body: alle.filter((z) => z.date >= von && z.date <= bis).slice(0, Number(limit)) };
+    });
+    const zeilen = await sumupClient({ zugang: "sup_sk_x", haendler: "MABC1", ...optionen }).auszahlungen("2026-01-01", "2026-03-31");
+    expect(zeilen.map((z) => z.id)).toEqual(alle.map((z) => z.id));
+    expect(aufrufe).toHaveLength(3);
+  });
+
+  it("übernimmt nichts, wenn schon ein einzelner Tag die Antwort füllt", async () => {
+    const voll = Array.from({ length: 9999 }, (_, i) => sumupZeile(i, "PAYOUT", 1, 0));
+    const { optionen } = api((url) => ({
+      body: url.searchParams.get("start_date")! <= "2026-05-04" && url.searchParams.get("end_date")! >= "2026-05-04" ? voll : [],
+    }));
+    const client = sumupClient({ zugang: "sup_sk_x", haendler: "MABC1", ...optionen });
+    await expect(client.auszahlungen("2026-05-01", "2026-05-31")).rejects.toThrow("SumUp nennt für den 04.05.2026 mehr Zeilen");
+  });
+
   it("lässt eine Auszahlung mit unbekannter Zeile ganz offen, die anderen nicht", () => {
     const { bewegungen, unklar } = sumupBewegungen([
       sumupZeile(1, "PAYOUT", 10, 0),
@@ -169,6 +193,12 @@ describe("GoCardless", () => {
     ]);
     expect(bewegungen[0]!.text).toBe("Lastschrift · RE-1001 · PM1");
     expect(unklar.map((u) => u.sourceEventId)).toEqual(["PO2"]);
+  });
+
+  it("sagt bei einer zurückgewiesenen Auszahlung, was zu tun ist, und nennt sie nicht unterwegs", () => {
+    const { bewegungen, unklar } = gocardlessBewegungen([{ ...payout("PO1", { status: "bounced" }), posten: [] }], "2026-05-31");
+    expect(bewegungen).toEqual([]);
+    expect(unklar[0]!.reason).toContain("Deine Bank hat eine Auszahlung von GoCardless zurückgewiesen.");
   });
 
   it("übernimmt keine Auszahlung, deren Posten nicht aufgehen", async () => {
