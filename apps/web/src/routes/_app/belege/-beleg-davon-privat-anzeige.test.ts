@@ -35,7 +35,7 @@ describe("Die Unterzeile zeigt, was gespeichert wird", () => {
     return { werte: [...html.matchAll(/ value="([^"]*)"/g)].map((m) => m[1]), betrieblich: html.match(/betrieblich ([^<]*)</)?.[1]?.replace(/\s/g, " "), html };
   };
 
-  const auswahl = { categories: [], ownAccounts: [], kostenstellen: [], entnahme: null } as unknown as Detail;
+  const auswahl = { ...detail(), categories: [], ownAccounts: [], kostenstellen: [], entnahme: null } as unknown as Detail;
 
   it("50 % von 140,00 € und 20,00 € Steuer: 80,00 € privat, 80,00 € betrieblich", () => {
     const f = zustand(erfasst(HAELFTE, "brutto"), { 1900: "20,00" }, "brutto");

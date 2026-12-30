@@ -1,4 +1,4 @@
-import { formatEuro, isEwrIban, isValidIban, LOHN_KONTEN, monatsname, type Cents, type SepaTransaction } from "@haben/core";
+import { compactIban, formatEuro, isEwrIban, isValidIban, LOHN_KONTEN, monatsname, type Cents, type SepaTransaction } from "@haben/core";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
@@ -92,11 +92,17 @@ export async function lohnZahlungen(year: number, month: number): Promise<{ abre
 export const lohnTransferSchema = z.object({
   bankAccountId: z.uuid(),
   executionDate: z.iso.date(),
-  payslipIds: z
-    .array(z.uuid())
+  abrechnungen: z
+    .array(
+      z.object({
+        payslipId: z.uuid(),
+        /** Die angezeigte IBAN: Hat sie sich seither geändert, entsteht keine Datei */
+        iban: z.string(),
+      }),
+    )
     .min(1, "Keine Abrechnung ausgewählt")
     .max(500)
-    .refine((ids) => new Set(ids).size === ids.length, "Eine Abrechnung ist doppelt ausgewählt"),
+    .refine((liste) => new Set(liste.map((a) => a.payslipId)).size === liste.length, "Eine Abrechnung ist doppelt ausgewählt"),
 });
 
 export type LohnTransferInput = z.infer<typeof lohnTransferSchema>;
@@ -166,7 +172,15 @@ export async function createLohnTransfer(
   vorher?: (tx: Tx, planned: readonly GeplanteLohnzahlung[]) => Promise<void>,
 ): Promise<{ id: string; filename: string }> {
   const auftrag = await auftraggeber(input.bankAccountId, input.executionDate, now);
-  const planned = await lohnzahlungenPlanen(input.payslipIds);
+  const planned = await lohnzahlungenPlanen(input.abrechnungen.map((a) => a.payslipId));
+  const gesehen = new Map(input.abrechnungen.map((a) => [a.payslipId, compactIban(a.iban)]));
+  const geaendert = planned.filter((p) => gesehen.get(p.payslipId) !== compactIban(p.transaction.creditor.iban));
+  if (geaendert.length > 0)
+    throw new BankError(
+      geaendert
+        .map((p) => `${p.transaction.creditor.name}: Die IBAN hat sich geändert, seit du die Liste geöffnet hast. Lade die Seite neu und prüfe sie.`)
+        .join(" "),
+    );
   return schreibeUeberweisungsdatei(
     actor,
     auftrag,

@@ -1,5 +1,4 @@
 import { readEInvoiceDocument } from "@speicherstadt/einvoice/read-document";
-import { eRechnungAnsicht, type ERechnungAnsicht } from "./e-rechnung-ansicht.ts";
 import type { Knoten } from "./e-rechnung-baum.ts";
 import { suche, wert, zahlVon } from "./e-rechnung-baum.ts";
 import { codeBefunde } from "./e-rechnung-regeln-codes.ts";
@@ -145,13 +144,14 @@ function lese(xml: string): { root: Knoten } | { befund: Befund } {
 }
 
 export interface ERechnungGelesen {
-  /** null, wenn sich die Datei nicht lesen lässt; warum, steht in den Befunden */
-  ansicht: ERechnungAnsicht | null;
+  /** E-Mail des Ansprechpartners beim Lieferanten (BG-6), für die Bitte um Korrektur */
+  ansprechpartner: string | null;
   befunde: Befund[];
 }
 
-/** Ansicht und Prüfung zusammen, für den eigenen Prozess der App */
+/** Prüfung und Ansprechpartner zusammen, für den eigenen Prozess der App */
 export function eRechnungLesen(xml: string): ERechnungGelesen {
   const gelesen = lese(xml);
-  return { ansicht: "root" in gelesen ? eRechnungAnsicht(xml) : null, befunde: pruefeERechnung(xml) };
+  const angaben = "root" in gelesen ? ["BT-43", "BT-42", "BT-41"].map((term) => wert(gelesen.root, term)) : [];
+  return { ansprechpartner: angaben.find((angabe) => angabe?.includes("@")) ?? null, befunde: pruefeERechnung(xml) };
 }

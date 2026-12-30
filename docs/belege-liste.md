@@ -71,7 +71,7 @@ Was nicht geht, bleibt unverändert; die Meldung nennt den Beleg und den Grund.
 - **Ohne Steuer und Betrag:** Bei § 13b und innergemeinschaftlichem Erwerb steht dort wie auf dem Beleg keine Steuer; abgelegte Belege und Verträge stehen ohne Betrag da.
 - **Ungebuchte** kommen mit; ohne Belegdatum beginnt der Name mit `ohne-Datum`.
 
-Mit **Original herunterladen** im Menü **⋯** bekommst du die Datei so zurück, wie du sie hochgeladen hast. Hat ein Beleg [weitere Dateien](belege-dateien.md), liegen sie als `Anlage-1`, `Anlage-2` daneben.
+Mit **Original herunterladen** im Menü **⋯** bekommst du die Datei so zurück, wie du sie hochgeladen hast. Hat ein Beleg [weitere Dateien](belege-dateien.md), liegen sie als `Anlage-1`, `Anlage-2` daneben. Für XML, das Haben nicht [als E-Rechnung anzeigen](belege-e-rechnung.md#e-rechnung-ansehen) kann, steht statt der Vorschau ein Link zum Öffnen der Datei.
 
 ## Status
 

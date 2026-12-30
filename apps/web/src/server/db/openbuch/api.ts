@@ -69,19 +69,6 @@ export const webhookStoerungen = pgTable("openbuch_webhook_stoerungen", {
   pausiertAt: zeit("pausiert_at"),
 });
 
-/** Getauschte Refresh-Tokens einer OAuth-Verbindung als SHA-256; eins davon wieder zu sehen beendet sie (mcp/oauth.ts) */
-export const alteRefreshTokens = pgTable(
-  "openbuch_oauth_alte_refresh",
-  {
-    hash: text("hash").primaryKey(),
-    tokenId: uuid("token_id")
-      .notNull()
-      .references(() => mcpTokens.id, { onDelete: "cascade" }),
-    getauschtAt: zeit("getauscht_at").notNull().defaultNow(),
-  },
-  (t) => [index("openbuch_oauth_alte_refresh_token").on(t.tokenId, t.getauschtAt)],
-);
-
 /** Gemeldete bald ablaufende API-Tokens; mit neuem Ende meldet der Abgleich sie erneut */
 export const tokenHinweise = pgTable(
   "openbuch_token_hinweise",

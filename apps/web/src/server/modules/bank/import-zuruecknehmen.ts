@@ -249,18 +249,23 @@ async function schreibeGegenzeilen(tx: Tx, actor: string, imp: Awaited<ReturnTyp
  * vergeben und bekommt einen festen Zusatz: Dieselbe Datei ein weiteres Mal findet dann den neuen Umsatz wieder.
  */
 export async function ohneZurueckgenommene<R extends { dedupHash: string }>(tx: Tx, bankAccountId: string, zeilen: R[]): Promise<R[]> {
-  const vergeben = await tx
-    .select({ hash: t.dedupHash })
-    .from(t)
-    .innerJoin(importZurueckgenommen, eq(importZurueckgenommen.importId, t.importId))
-    .where(eq(t.bankAccountId, bankAccountId));
-  if (vergeben.length === 0) return zeilen;
-  const alte = new Set(vergeben.map((v) => v.hash));
+  const alte = await zurueckgenommeneHashes(tx, bankAccountId);
+  if (alte.size === 0) return zeilen;
   const neuerHash = (hash: string, mal = 0): string => {
     const kandidat = mal === 0 ? hash : `neu${mal}:${hash}`;
     return alte.has(kandidat) ? neuerHash(hash, mal + 1) : kandidat;
   };
   return zeilen.map((zeile) => ({ ...zeile, dedupHash: neuerHash(zeile.dedupHash) }));
+}
+
+/** Dubletten-Hashes der Umsätze aus zurückgenommenen Importen */
+export async function zurueckgenommeneHashes(tx: Tx, bankAccountId: string): Promise<Set<string>> {
+  const vergeben = await tx
+    .select({ hash: t.dedupHash })
+    .from(t)
+    .innerJoin(importZurueckgenommen, eq(importZurueckgenommen.importId, t.importId))
+    .where(eq(t.bankAccountId, bankAccountId));
+  return new Set(vergeben.map((v) => v.hash));
 }
 
 /** Gehört der Umsatz zu einem zurückgenommenen Import oder zu dessen Gegenzeilen? */

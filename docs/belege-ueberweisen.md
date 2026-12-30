@@ -56,6 +56,7 @@ Nicht überweisen kann Haben einen Beleg:
 
 - ohne IBAN oder mit ungültiger IBAN: Trag sie im [Kontakt](kontakte-bankdaten.md#bankverbindungen) des Lieferanten ein und wähl ihn am Beleg,
 - mit einer IBAN außerhalb des SEPA-Raums: Solche Zahlungen gibst du direkt im Online-Banking ein,
+- mit einer IBAN, die Haben aus einem Zahlungseingang übernommen hat und die noch niemand [geprüft](kontakte-bankdaten.md#bankverbindungen) hat: Wähl im Kontakt an der Bankverbindung **Ändern**, prüf sie und speicher,
 - mit einer IBAN aus der Schweiz, dem Vereinigten Königreich oder einem anderen [SEPA-Land außerhalb des EWR](ueberweisungen.md#länder), solange BIC oder deine Anschrift fehlt,
 - wenn die IBAN auf deiner [Sperrliste](ueberweisungen.md#schutz-vor-falschen-empfängern) steht,
 - ohne Lieferant oder in Fremdwährung,
@@ -65,7 +66,7 @@ Der Grund steht in der Zeile, der Haken ist gesperrt.
 
 ## Skonto
 
-Skonto bietet Haben nur an, wenn die E-Rechnung es in ihren Zahlungsbedingungen angibt (XRechnung, Regel BR-DE-18). Dann steht in der Liste der **Überweisungen** unter dem Lieferanten ein Haken **2,00 % Skonto bis … abziehen**.
+Skonto bietet Haben nur an, wenn die E-Rechnung es in ihren Zahlungsbedingungen angibt (XRechnung, Regel BR-DE-18). Dann steht in der Liste der **Überweisungen** unter dem Lieferanten ein Haken **2,00 % Skonto bis … abziehen**. Fristen über zehn Jahre übergeht Haben.
 
 - **Stufen:** Bei mehreren gilt die höchste, deren Frist am Ausführungsdatum noch läuft; die Frist zählt ab dem Rechnungsdatum.
 - **Kein Haken** ohne Skontoangabe, bei schon teilweise bezahlten Belegen und dort, wo der Bankabgleich kein erhaltenes Skonto buchen kann (§ 13b, Privatanteil, Anlagegut).
@@ -90,5 +91,5 @@ Empfänger, IBAN, Betrag und Verwendungszweck sind dieselben wie in der [SEPA-Da
 
 Kann Haben aus dem Beleg keine Überweisung machen, steht im Bereich statt des Codes derselbe Grund wie unter [**Überweisungen**](#wann-haben-nicht-überweisen-kann):
 
-- Fehlt jede IBAN oder ist die im Kontakt ungültig, führt **Zum Kontakt** dorthin, wenn am Beleg ein Kontakt gewählt ist.
+- Fehlt jede IBAN oder ist die im Kontakt ungültig oder noch nicht geprüft, führt **Zum Kontakt** dorthin, wenn am Beleg ein Kontakt gewählt ist.
 - Weicht die IBAN der E-Rechnung vom Kontakt ab oder ist sie noch nicht bestätigt, entscheidest du am Beleg ([Abweichende IBAN in der E-Rechnung](belege-iban.md#abweichende-iban-in-der-e-rechnung)).

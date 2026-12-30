@@ -133,7 +133,7 @@ describe("Festgehaltene Steuer beim Umschalten brutto ↔ netto (#1975)", () => 
       touch: () => () => {},
       parsed: saetze,
     } as unknown as DocumentFormState;
-    const data = { lautBeleg: null, issues: [] } as unknown as Detail;
+    const data = { lautBeleg: null, issues: [], kleinunternehmerStand: { aenderungen: [], aktuell: false } } as unknown as Detail;
     const knopf = findeKnopf(BelegSummen({ f, data }), "Rest als Position");
     expect(knopf).not.toBeNull();
     const vorherDoc = globalThis.document;

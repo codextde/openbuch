@@ -16,7 +16,7 @@ Statt ein [API-Token](api.md#einrichten) zu kopieren, kannst du eine App mit ein
 3. **App eintragen** und Client-ID und Client-Secret in der App hinterlegen. Das Secret siehst du nur jetzt.
 4. In der App auf „Verbinden“ klicken. OpenBuch fragt nach deiner Anmeldung und zeigt die Rechte.
 
-Mit **Apps dürfen sich selbst anmelden** entfallen die Schritte 2 und 3 bei Apps, die sich nach RFC 7591 selbst registrieren. Ab Werk ist das aus. Zugriff bekommt eine App in jedem Fall erst mit deinem „Zulassen“.
+Mit **Apps dürfen sich selbst anmelden** entfallen die Schritte 2 und 3 bei Apps, die sich nach RFC 7591 selbst registrieren. Ab Werk ist das aus. Zugriff bekommt eine App in jedem Fall erst mit deinem „Zulassen“. Schaltest du es wieder aus, laufen verbundene Apps weiter; neu verbinden kann sich dann nur eine eingetragene App.
 
 ## Rechte zulassen
 

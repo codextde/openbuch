@@ -231,6 +231,26 @@ describe.skipIf(!testDatabaseUrl)("Empfänger am Beleg (Postgres)", () => {
     await expect(db.transaction((tx) => takeOverQuote(tx, laufend, { contactId: lena, nextDate: "2026-11-01" }))).resolves.toEqual({});
   }, 30_000);
 
+  it("storniert und korrigiert Rechnungen, deren Kunde inzwischen in einem anderen Kontakt steht", async () => {
+    const { id: laufkundschaft } = await stammdaten.laufkundschaftFuerBeleg(actor);
+    const fest = async (extra: Record<string, unknown>) =>
+      rechnungen.finalizeInvoice(actor, (await rechnungen.createDraft(actor, rechnung(extra))).id, kleinunternehmerStand);
+    const einmalig = await fest({ contactId: laufkundschaft, empfaenger: einmalkunde });
+    const lena = await lenaAnlegen();
+    await rechnungen.belegKontaktZuordnen(actor, { invoiceId: einmalig.id }, lena);
+    expect(await rechnungen.cancelInvoice(actor, einmalig.id, "2026-10-05")).toMatchObject({ contactId: lena, status: "final" });
+
+    const alt = await fest({});
+    const ziel = (await stammdaten.createContact(actor, kontakt({ kundennummer: "10004", name: "Nordwerk Süd GmbH" }))).id;
+    await stammdaten.kontakteZusammenfuehren(actor, { ziel, quelle: contactId });
+    const korrektur = await rechnungen.createCorrection(actor, alt.id, "2026-10-05");
+    expect(korrektur.contactId).toBe(ziel);
+    const weniger = (kunde: string) => rechnung({ contactId: kunde, issueDate: "2026-10-05", lines: [{ ...line, unitPrice: -10_000 }] });
+    await expect(rechnungen.updateDraft(actor, korrektur.id, weniger(lena))).rejects.toThrow("Eine Korrektur bleibt beim Kunden");
+    await rechnungen.updateDraft(actor, korrektur.id, weniger(ziel));
+    expect(await rechnungen.finalizeInvoice(actor, korrektur.id, kleinunternehmerStand)).toMatchObject({ contactId: ziel, status: "final" });
+  }, 30_000);
+
   it("zieht bei der Laufkundschaft nur Abschläge desselben Einmalkunden ab", async () => {
     const { id: laufkundschaft } = await stammdaten.laufkundschaftFuerBeleg(actor);
     const paul = { ...einmalkunde, name: "Paul Kern", strasse: "Buchenweg 1" };
