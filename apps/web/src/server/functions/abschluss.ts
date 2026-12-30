@@ -10,6 +10,7 @@ import {
   ebilanzOverview,
   eroeffnungsbilanzStand,
   hinterlegungStand,
+  mitKapitalausweis,
   nimmAbschlussVermerkZurueck,
   restlaufzeitenAnsicht,
   restlaufzeitenSchema,
@@ -46,11 +47,14 @@ export const getJahresabschluss = createServerFn({ method: "GET" })
       eroeffnungsbilanzStand(data),
     ]);
     const vermerke = abschluss.bilanzierend ? (await bilanzVermerkeFuer(data, abschluss.kontenrahmen)).jahr : [];
+    const kapital = abschluss.bilanzierend ? await mitKapitalausweis(data, abschluss, abschluss.report) : null;
     return {
       ...abschluss,
+      ...(kapital && { report: kapital.report }),
+      fehlbetraege: kapital?.fehlbetraege ?? [],
       afaBuchen: abschluss.bilanzierend ? await abschlussAfa(data, now, abschluss.issues) : null,
       beschluss: abschluss.bilanzierend && abschluss.rechtsform === "gmbh" ? await beschlussStand(data) : null,
-      vermerke,
+      vermerke: [...vermerke, ...(kapital?.vermerke ?? [])],
       restlaufzeiten,
       eroeffnungsbilanz,
       ebilanz,

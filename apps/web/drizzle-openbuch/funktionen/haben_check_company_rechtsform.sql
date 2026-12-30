@@ -1,7 +1,7 @@
 -- Grundlage: 0440_ek_rechtsform_trigger.sql
 -- Dazu der Wechsel unter Personengesellschaften, wenn die Buchungen gleich bleiben (rechtsformBuchungsgleich in @haben/core).
 CREATE OR REPLACE FUNCTION haben_check_company_rechtsform() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
   personengesellschaften CONSTANT text[] := ARRAY['gbr', 'partg', 'ohg', 'kg', 'gmbh_co_kg'];
 BEGIN

@@ -110,6 +110,8 @@ const PAGES = [
   `/abschluss/${YEAR - 1}`,
   "/ausschuettungen",
   "/gesellschafter",
+  "/gesellschafter/kapital",
+  "/gesellschafter/verteilung",
   `/lohn/bescheinigung/${YEAR}`,
   "/lohn",
   "/lohn/mitarbeiter/neu",

@@ -1,4 +1,4 @@
-import { isPersonengesellschaft, privatSeite, type Kontenrahmen, type Rechtsform } from "@haben/core";
+import { gehoertGesellschafter, isPersonengesellschaft, privatSeite, type Kontenrahmen, type Rechtsform } from "@haben/core";
 import { and, eq, notInArray, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -29,9 +29,6 @@ export function listGbrPartners(q: Db | Tx = db) {
   return q.select({ number: p.id, name: p.name }).from(p).orderBy(p.id);
 }
 
-/** Zur Auswahl an einer Buchung; null außerhalb einer Personengesellschaft */
-export const gbrPartnerAuswahl = async (rechtsform: Rechtsform) => (isPersonengesellschaft(rechtsform) ? listGbrPartners() : null);
-
 async function assertGbr(tx: Tx): Promise<void> {
   if (!isPersonengesellschaft((await loadCompany(tx)).rechtsform)) throw new UserError("Gesellschafter für die Feststellung gibt es nur in der GbR.");
 }
@@ -61,31 +58,36 @@ export async function saveGbrShares(actor: string, year: number, input: z.input<
   const parsed = gbrSharesSchema.safeParse(input);
   if (!parsed.success) throw new UserError(parsed.error.issues[0]?.message ?? "Verteilungsschlüssel ungültig.");
   if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new UserError("Jahr ungültig.");
-  const s = schema.gbrShares;
   await withActor(actor, async (tx) => {
     await assertGbr(tx);
-    // Auch zwei erste Speicherungen desselben Jahres dürfen ihre Gesellschafter nicht mischen.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('haben.gbr_shares'), ${year})`);
-    const known = new Set((await listGbrPartners(tx)).map((p) => p.number));
-    if (parsed.data.some((row) => !known.has(row.partnerNumber))) throw new UserError("Gesellschafter nicht gefunden.");
-    await tx.delete(s).where(
-      and(
-        eq(s.year, year),
-        notInArray(
-          s.partnerNumber,
-          parsed.data.map((row) => row.partnerNumber),
-        ),
-      ),
-    );
-    await tx
-      .insert(s)
-      .values(parsed.data.map((row) => ({ ...row, year })))
-      .onConflictDoUpdate({
-        target: [s.year, s.partnerNumber],
-        set: { weight: sql`excluded.weight` },
-        setWhere: sql`${s.weight} is distinct from excluded.weight`,
-      });
+    await schreibeGbrShares(tx, year, parsed.data);
   });
+}
+
+/** Ersetzt den Schlüssel des Jahres in der laufenden Transaktion */
+export async function schreibeGbrShares(tx: Tx, year: number, rows: z.output<typeof gbrSharesSchema>): Promise<void> {
+  const s = schema.gbrShares;
+  // Auch zwei erste Speicherungen desselben Jahres dürfen ihre Gesellschafter nicht mischen.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('haben.gbr_shares'), ${year})`);
+  const known = new Set((await listGbrPartners(tx)).map((p) => p.number));
+  if (rows.some((row) => !known.has(row.partnerNumber))) throw new UserError("Gesellschafter nicht gefunden.");
+  await tx.delete(s).where(
+    and(
+      eq(s.year, year),
+      notInArray(
+        s.partnerNumber,
+        rows.map((row) => row.partnerNumber),
+      ),
+    ),
+  );
+  await tx
+    .insert(s)
+    .values(rows.map((row) => ({ ...row, year })))
+    .onConflictDoUpdate({
+      target: [s.year, s.partnerNumber],
+      set: { weight: sql`excluded.weight` },
+      setWhere: sql`${s.weight} is distinct from excluded.weight`,
+    });
 }
 
 /**
@@ -125,9 +127,12 @@ export async function gbrPartnerForPosting(tx: Tx, isGbrMovement: boolean, numbe
   return partner.number;
 }
 
-/** Ob eine Buchung der GbR ein Privatkonto berührt (privatSeite): Dann gehört sie zu Einlagen oder Entnahmen eines Gesellschafters */
+/** Ob eine Buchung ein Konto berührt, das einem Gesellschafter gehört: Einlagen und Entnahmen (privatSeite), mit Bilanz auch Kapital und Vergütungen */
 export function gbrPrivatZeilen(books: { rechtsform: Rechtsform; kontenrahmen: Kontenrahmen }, lines: readonly { account: string }[]): boolean {
-  return isPersonengesellschaft(books.rechtsform) && lines.some((line) => privatSeite(books.kontenrahmen, line.account) !== null);
+  return (
+    isPersonengesellschaft(books.rechtsform) &&
+    lines.some((line) => privatSeite(books.kontenrahmen, line.account) !== null || gehoertGesellschafter(books.kontenrahmen, line.account))
+  );
 }
 
 /**

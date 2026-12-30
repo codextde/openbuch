@@ -1,3 +1,4 @@
+import { isPersonengesellschaft } from "@haben/core";
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { Gesellschafterbeschluss } from "../../../components/abschluss/Gesellschafterbeschluss.tsx";
 import { Link, createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
@@ -88,7 +89,7 @@ function Report({ data }: { data: Kapitalgesellschaft }) {
         <span>
           {data.kapitalgesellschaft
             ? "Entwurf für die Steuerberatung: Bilanz und GuV einer Kleinstkapitalgesellschaft (§ 267a HGB)"
-            : "Entwurf für die Steuerberatung: Bilanz und GuV des Einzelunternehmens"}{" "}
+            : `Entwurf für die Steuerberatung: Bilanz und GuV ${isPersonengesellschaft(data.rechtsform) ? "der Gesellschaft" : "des Einzelunternehmens"}`}{" "}
           aus den Buchungen, die Posten nach dem DATEV-Kontenrahmen. Rückstellungen, Abgrenzungen und Steuern bucht ihr vorher als manuelle Buchung; die
           Bewertung bleibt Sache der Steuerberatung.
         </span>
@@ -102,6 +103,7 @@ function Report({ data }: { data: Kapitalgesellschaft }) {
         names={data.names}
         kontoLinks
         vermerke={data.vermerke}
+        fehlbetraege={data.fehlbetraege}
         stichtag={stichtagText(data.year, wirtschaftsjahr)}
         jahrName={jahrText(data.year, wirtschaftsjahr)}
       />

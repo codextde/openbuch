@@ -9,6 +9,7 @@ import {
   speichereBerichtigung15a,
   euerZeilenFuerListe,
   gbrFeststellung,
+  gesamthandsgewinn,
   gbrKapitalkonten,
   gbrOhneZuordnung,
   gbrGewstAnsicht,
@@ -54,6 +55,8 @@ export const getAnnualReturns = createServerFn({ method: "GET" })
       loadActiveCertificate(),
       kapgErklaerungen(year, now),
     ]);
+    const bilanz = overview.gewinnermittlung === "bilanz";
+    const gewinn = gbr && bilanz ? await gesamthandsgewinn(year) : overview.euer.gewinn;
     // Kalenderjahr: Veranlagungszeitraum der Jahreserklärung
     const current = kalenderjahr(now);
     const sperre = (form: string) => SPERRE.jahreserklaerung(form, year);
@@ -64,15 +67,15 @@ export const getAnnualReturns = createServerFn({ method: "GET" })
       /** Das Jahr läuft noch: Abgeben geht erst danach */
       laufend: year >= current,
       kapg,
-      gbr: gbr ? await gbrFeststellung(year, overview.euer.gewinn) : null,
-      // Kapital- und Privatkonten je Gesellschafter (#2540)
-      gbrKapital: gbr ? await gbrKapitalkonten(year, overview.euer.gewinn) : null,
+      gbr: gbr ? await gbrFeststellung(year, gewinn) : null,
+      // Kapital- und Privatkonten je Gesellschafter (#2540); mit Bilanz stehen sie unter Gesellschafter
+      gbrKapital: gbr && !bilanz ? await gbrKapitalkonten(year, overview.euer.gewinn) : null,
       // Einlagen und Entnahmen ohne Gesellschafter an der Buchung, nachträglich zuzuordnen (#2540)
       gbrZuordnung: gbr ? await gbrOhneZuordnung(year) : null,
       // Der Abruf der Jahresaufstellung hängt an der Datenlage, nicht an der Zahl der Anlage EÜR (#2934): ein Beleg auf
       // Ziel steht im Journal und damit auf dem Blatt, in figures.arbeitszimmer erst mit der Zahlung (§ 11 EStG)
       arbeitszimmerAufstellung: await arbeitszimmerAufstellungVorhanden(year),
-      gbrGewerbesteuer: gbr ? await gbrGewstAnsicht(year, overview.euer.gewinn) : null,
+      gbrGewerbesteuer: gbr ? await gbrGewstAnsicht(year, gewinn) : null,
       einzelGewerbesteuer: overview.est ? await einzelGewerbesteuerJahr(year, overview.est.gewinn) : null,
       // Zeilen der Anlage EÜR aus derselben Fassung, die übermittelt wird: Der Ausschluss der Tagespauschale fällt
       // aus der Zeile und nicht nur aus der Summe (#3151)

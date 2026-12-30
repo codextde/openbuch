@@ -1,3 +1,4 @@
+import type { VerguetungUnterart } from "../gbr.ts";
 import type { Kontenrahmen } from "../posting.ts";
 
 /*
@@ -18,7 +19,7 @@ export const KAPITALKONTEN: Record<Kapitalkonto, Record<GesellschafterRolle, str
   fest: { vollhafter: "Festkapital", teilhafter: "Kommanditkapital" },
   variabel: { vollhafter: "Variables Kapital", teilhafter: "Variables Kapital" },
   verlust: { vollhafter: "Verlustvortragskonto", teilhafter: "Verlustausgleichskonto" },
-  darlehen: { vollhafter: "Darlehenskonto", teilhafter: "Darlehenskonto" },
+  darlehen: { vollhafter: "Darlehenskonto", teilhafter: "Verrechnungskonto" },
 };
 
 interface RollenKonten extends Record<Kapitalkonto, string> {
@@ -112,6 +113,35 @@ export const VERWENDUNG: Record<Verwendungsart, { label: string } & Record<Gesel
   sonstig: { label: "Sonstiger Vorabgewinn", vollhafter: "9670", teilhafter: "9770" },
   rest: { label: "Restgewinn", vollhafter: "9690", teilhafter: "9790" },
 };
+
+/**
+ * Vergütungen an Mitunternehmer (§ 15 Abs. 1 Satz 1 Nr. 2 EStG) je Unterart wie im Sonderbetrieb: in der Gesellschaft Aufwand, beim
+ * Gesellschafter Teil seiner Einkünfte. Lizenzen haben kein eigenes Konto, sie stehen unter den sonstigen Vergütungen.
+ */
+export const MITUNTERNEHMER_KONTEN: Record<Kontenrahmen, Record<VerguetungUnterart, string>> = {
+  SKR03: { taetigkeit: "4128", darlehen: "2128", unbeweglich: "4219", beweglich: "4959", rechte: "4948" },
+  SKR04: { taetigkeit: "6028", darlehen: "7328", unbeweglich: "6314", beweglich: "6834", rechte: "6823" },
+};
+
+/** Weitere Konten für Mitunternehmer, die nur aus übernommenen Buchhaltungen oder einer manuellen Buchung kommen */
+const WEITERE_VERGUETUNGEN: Record<Kontenrahmen, Record<string, VerguetungUnterart>> = {
+  SKR03: {
+    "4137": "taetigkeit",
+    "4148": "taetigkeit",
+    "4158": "taetigkeit",
+    "4168": "taetigkeit",
+    "4197": "taetigkeit",
+    "4229": "unbeweglich",
+    "4949": "taetigkeit",
+  },
+  SKR04: { "6118": "taetigkeit", "6068": "taetigkeit", "6078": "taetigkeit", "6148": "taetigkeit", "6319": "unbeweglich", "6824": "taetigkeit" },
+};
+
+/** Unterart der Sondervergütung, die auf dem Konto steht; null = kein Konto für Mitunternehmer */
+export function verguetungsart(kontenrahmen: Kontenrahmen, account: string): VerguetungUnterart | null {
+  const [art] = (Object.entries(MITUNTERNEHMER_KONTEN[kontenrahmen]) as [VerguetungUnterart, string][]).find(([, konto]) => konto === account) ?? [];
+  return art ?? WEITERE_VERGUETUNGEN[kontenrahmen][account] ?? null;
+}
 
 /** Gewinn- und Verlustvortrag vor Verwendung „mit Aufteilung für Kapitalkontenentwicklung“: Ergebnis ohne Verteilung */
 export const ERGEBNISVORTRAG: Record<Kontenrahmen, { gewinn: string; verlust: string }> = {

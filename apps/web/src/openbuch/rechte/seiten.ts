@@ -78,6 +78,8 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/finanzamt": "steuern",
   "/fristen": "steuern",
   "/gesellschafter": "inhaber",
+  "/gesellschafter/kapital": "inhaber",
+  "/gesellschafter/verteilung": "inhaber",
   "/jahreserklaerung": "steuern",
   "/jahreserklaerung/$jahr": "steuern",
   "/kasse": "kasse",

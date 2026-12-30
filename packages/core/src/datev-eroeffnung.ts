@@ -2,10 +2,10 @@ import type { Abschluss } from "./hgb.ts";
 import { isPrivateAccount, type ManualLine } from "./manual.ts";
 import { formatEuro } from "./money.ts";
 import { ACCOUNTS, type Kontenrahmen } from "./posting.ts";
-import { isEinzelunternehmen, isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
+import { isKapitalgesellschaft, isPersonengesellschaft, type Rechtsform } from "./rechtsform.ts";
 import { bilanziert, type Gewinnermittlungsart } from "./gewinnermittlung.ts";
-import { einzelunternehmerVortrag } from "./inhaberkapital.ts";
-import { carriesForward, carryForward, type KontoSaldo } from "./vortrag.ts";
+import { bilanzVortrag, kapitalZuordnung } from "./openbuch/gesellschafterkapital.ts";
+import { carriesForward, type KontoSaldo } from "./vortrag.ts";
 
 /*
  * Eröffnung aus der Schlussbilanz des DATEV-Buchungsstapels (GmbH, UG): Haben schlägt für das erste Jahr in Haben die
@@ -62,7 +62,8 @@ export function datevOpeningLines(
 ): ManualLine[] {
   // 9000 bis 9009 gleichen sich in der Schlussbilanz gegenseitig aus (schlussbilanzIssues); in der Eröffnung von Haben
   // stehen sie nicht, das Gegenkonto ist 9000
-  const offen = (isEinzelunternehmen(rechtsform) ? einzelunternehmerVortrag : carryForward)(
+  const offen = bilanzVortrag(
+    rechtsform,
     kontenrahmen,
     schluss.filter((s) => !isSaldenvortrag(s.account)),
   );
@@ -86,10 +87,13 @@ export function datevOpeningIssues(
   if (lines.length < 2) issues.push("Die Schlussbilanz hat keine Bestände, die zu eröffnen wären");
   if (lines.length > DATEV_OPENING_MAX_LINES) issues.push(`Höchstens ${DATEV_OPENING_MAX_LINES} Zeilen`);
   const saldenvortrag = ACCOUNTS[kontenrahmen].saldenvortrag;
+  // Kapitalkonten der Gesellschafter liegen zum Teil in Klasse 9
+  const kapitalkonto = (account: string) => isPersonengesellschaft(rechtsform) && kapitalZuordnung(kontenrahmen, account) !== null;
   for (const line of lines) {
     const konto = `Konto ${line.account}`;
     if (!/^\d{4}$/.test(line.account)) issues.push(`${konto} hat nicht vier Ziffern`);
-    else if (line.account.startsWith("9") && line.account !== saldenvortrag) issues.push(`${konto} ist ein Vortrags- oder statistisches Konto`);
+    else if (line.account.startsWith("9") && line.account !== saldenvortrag && !kapitalkonto(line.account))
+      issues.push(`${konto} ist ein Vortrags- oder statistisches Konto`);
     else if (line.account !== saldenvortrag && !carriesForward(kontenrahmen, line.account)) {
       issues.push(`${konto} ist ein Erfolgskonto; die Eröffnung übernimmt nur Bestände`);
     } else if (isKapitalgesellschaft(rechtsform) && isPrivateAccount(kontenrahmen, line.account)) {

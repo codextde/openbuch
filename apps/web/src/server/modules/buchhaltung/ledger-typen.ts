@@ -19,5 +19,7 @@ export interface Posting {
   /** Stornorechnung oder Korrektur zu einer Buchung außerhalb der Jahre von Haben (jahrFehler): darf wie eine Gegenbuchung an deren Tag */
   zurAltbuchung?: boolean;
   gbrPartnerNumber?: number | null;
+  /** Konten genau wie angegeben, auch die Privatkonten der persönlich Haftenden für einen Kommanditisten (kommanditist-umbuchen.ts) */
+  kontenUnveraendert?: true;
   lines: PostingLine[];
 }

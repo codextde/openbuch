@@ -1,7 +1,7 @@
 -- Grundlage: 0101_kontenrahmen_kapg.sql
 -- OHG, KG, GmbH & Co. KG und eG bilanzieren immer und tragen vor wie GmbH und UG.
 CREATE OR REPLACE FUNCTION haben_check_company_kontenrahmen_kapg() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
   IF NEW.kontenrahmen IS NOT DISTINCT FROM OLD.kontenrahmen OR OLD.rechtsform IN ('einzelunternehmen', 'ek', 'gbr', 'partg') THEN
     RETURN NEW;

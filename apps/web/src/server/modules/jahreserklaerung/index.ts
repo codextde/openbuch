@@ -64,4 +64,29 @@ export { gbrGewerbesteuerAngabenSchema, gbrGewerbesteuerJahr, gbrGewstPflicht, m
 export { einzelGewerbesteuerAngabenSchema, einzelGewerbesteuerJahr, saveEinzelGewerbesteuerAngaben } from "./einzel-gewerbesteuer.ts";
 
 export { einzelBilanzgewinn } from "./bilanzgewinn.ts";
+export { gesellschafterSeite } from "./openbuch/seite.ts";
+export { gesamthandsgewinn } from "./openbuch/gewerbesteuer-grundlage.ts";
+export {
+  bilanzierendeGesellschaft,
+  jahrAbgeschlossen,
+  mitKapitalausweis,
+  kapitalanteile,
+  kapitalkonten,
+  type Kapitalkonten,
+  type KapitalJeGesellschafter,
+} from "./openbuch/kapital.ts";
+export {
+  einlageBuchen,
+  einlageBuchenSchema,
+  KAPITALSTELLEN,
+  type Kapitalstelle,
+  kapitalUmbuchen,
+  kapitalUmbuchenSchema,
+  kapitalVerteilen,
+  kapitalVerteilenSchema,
+  offenesAnfangskapital,
+} from "./openbuch/kapital-buchen.ts";
+export { verteilung, type Verteilung, verteilungSchema, verteilungSpeichern } from "./openbuch/gewinnverteilung.ts";
+export { verteilungBuchen, verteilungZuruecknehmen } from "./openbuch/gewinnverteilung-buchen.ts";
+export { aufwandskonten, journalverguetungen, verguetungBuchen, verguetungBuchenSchema } from "./openbuch/sonderverguetung.ts";
 export { submitGbrGewst, gbrGewstVersandSchema } from "./gbr-gewst-versand.ts";

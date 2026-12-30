@@ -61,6 +61,9 @@ const OHNE_DETAILS = {
   receivesNotices: false,
 } as const satisfies Omit<typeof partnerDetails.$inferSelect, "partnerNumber" | "updatedAt">;
 
+/** Zur Auswahl an einer Buchung; null außerhalb einer Personengesellschaft */
+export const gbrPartnerAuswahl = async (rechtsform: Rechtsform) => (isPersonengesellschaft(rechtsform) ? listGbrPartners() : null);
+
 /** Alle Gesellschafter mit Stammdaten und ihren vereinbarten Einlagen, die jüngste zuletzt */
 export async function gesellschafterListe(q: Db | Tx = db) {
   const [partner, details, einlagen] = await Promise.all([

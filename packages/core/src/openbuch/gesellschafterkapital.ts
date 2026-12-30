@@ -1,12 +1,15 @@
+import { einzelunternehmerVortrag } from "../inhaberkapital.ts";
 import type { Cents } from "../money.ts";
 import type { Kontenrahmen } from "../posting.ts";
-import { carriesForward, type KontoSaldo } from "../vortrag.ts";
+import { isEinzelunternehmen, isPersonengesellschaft, type Rechtsform } from "../rechtsform.ts";
+import { carriesForward, carryForward, type KontoSaldo } from "../vortrag.ts";
 import {
   ERGEBNISVORTRAG,
   GESELLSCHAFTERKONTEN,
   type GesellschafterRolle,
   type Kapitalkonto,
   teilhafterKonto,
+  verguetungsart,
   vollhafterPrivatkonto,
 } from "./gesellschafterkonten.ts";
 
@@ -76,11 +79,15 @@ export function kapitalZuordnung(kontenrahmen: Kontenrahmen, account: string): K
   return null;
 }
 
+/** Konten, zu denen eine Person gehört: Kapital, Entnahmen, Einlagen und Vergütungen an Mitunternehmer */
+export const gehoertGesellschafter = (kontenrahmen: Kontenrahmen, account: string): boolean =>
+  kapitalZuordnung(kontenrahmen, account) !== null || verguetungsart(kontenrahmen, account) !== null;
+
 /** Gegenseite der Ergebnisverwendung, hebt sich mit dem Jahresergebnis auf */
 export const istErgebnisverwendung = (account: string): boolean => /^9[67]\d\d$/.test(account) && account !== "9780" && !/^979[1-8]$/.test(account);
 
 /** Konto, auf dem der Saldo im neuen Jahr steht */
-function vortragskonto(kontenrahmen: Kontenrahmen, account: string): string {
+export function vortragskonto(kontenrahmen: Kontenrahmen, account: string): string {
   const z = kapitalZuordnung(kontenrahmen, account);
   if (!z || !(z.anteil || z.privat)) return account;
   return z.stelle === "konto3" ? (z.rolle === "vollhafter" ? "9810" : "9840") : GESELLSCHAFTERKONTEN[kontenrahmen][z.rolle][z.stelle];
@@ -168,3 +175,9 @@ export function kapitalkontenentwicklung(kontenrahmen: Kontenrahmen, zeilen: rea
 /** Eigenkapital eines Gesellschafters aus seinen Konten zu Beginn oder Ende des Jahres */
 export const eigenkapital = (konten: ReadonlyMap<KapitalStelle, Kontenentwicklung>, feld: keyof Kontenentwicklung = "ende"): Cents =>
   EIGENKAPITAL_STELLEN.reduce((summe, stelle) => summe + (konten.get(stelle)?.[feld] ?? 0), 0);
+
+/** Saldenvortrag nach der Rechtsform: Inhaber, Gesellschafter mit Kapitalkonten oder Körperschaft */
+export function bilanzVortrag(rechtsform: Rechtsform, kontenrahmen: Kontenrahmen, salden: readonly KontoSaldo[]): Map<string, Cents> {
+  if (isEinzelunternehmen(rechtsform)) return einzelunternehmerVortrag(kontenrahmen, salden);
+  return (isPersonengesellschaft(rechtsform) ? personengesellschaftVortrag : carryForward)(kontenrahmen, salden);
+}

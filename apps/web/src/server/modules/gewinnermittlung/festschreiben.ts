@@ -1,4 +1,4 @@
-import { INHABERKAPITAL, uebergangsgewinn } from "@haben/core";
+import { GESELLSCHAFTERKONTEN, INHABERKAPITAL, isPersonengesellschaft, uebergangsgewinn } from "@haben/core";
 import { eq, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -24,8 +24,12 @@ export async function bilanzFestschreiben(actor: string, input: z.input<typeof b
     await refreshOwnAccountNames(tx);
     pruefeBestaende(company.kontenrahmen, data.balances);
     const balances = data.balances.filter((r) => r.saldo !== 0);
+    // In der Gesellschaft gehört das Kapital allen, bis es unter Gesellschafter › Kapitalkonten verteilt ist
+    const kapitalkonto = isPersonengesellschaft(company.rechtsform)
+      ? GESELLSCHAFTERKONTEN[company.kontenrahmen].vollhafter.variabel
+      : INHABERKAPITAL[company.kontenrahmen];
     const kapital = -balances.reduce((sum, r) => sum + r.saldo, 0);
-    const zeilen = [...balances, { account: INHABERKAPITAL[company.kontenrahmen], saldo: kapital }].filter((r) => r.saldo !== 0);
+    const zeilen = [...balances, { account: kapitalkonto, saldo: kapital }].filter((r) => r.saldo !== 0);
     const id = crypto.randomUUID();
     const openingEntryId = zeilen.length
       ? await post(tx, company, {

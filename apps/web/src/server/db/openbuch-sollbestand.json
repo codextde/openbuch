@@ -1618,6 +1618,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_partner_tax_inputs",
+        "name": "openbuch_partner_tax_inputs_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_partner_tax_inputs_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_partner_tax_inputs FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_partner_tax_inputs",
+        "name": "openbuch_partner_tax_inputs_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_partner_tax_inputs_no_truncate BEFORE TRUNCATE ON public.openbuch_partner_tax_inputs FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_payment_providers",
         "name": "openbuch_payment_providers_audit",
         "enabled": "O",
@@ -1706,6 +1720,55 @@
         "name": "openbuch_portal_settings_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_portal_settings_no_truncate BEFORE TRUNCATE ON public.openbuch_portal_settings FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_profit_advances",
+        "name": "openbuch_profit_advances_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_profit_advances_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_profit_advances FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_profit_advances",
+        "name": "openbuch_profit_advances_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_profit_advances_no_truncate BEFORE TRUNCATE ON public.openbuch_profit_advances FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_profit_distributions",
+        "name": "openbuch_profit_distributions_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_profit_distributions_append_only BEFORE DELETE OR UPDATE ON public.openbuch_profit_distributions FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_profit_distributions",
+        "name": "openbuch_profit_distributions_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_profit_distributions_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_profit_distributions FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_profit_distributions",
+        "name": "openbuch_profit_distributions_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_profit_distributions_no_truncate BEFORE TRUNCATE ON public.openbuch_profit_distributions FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_profit_rules",
+        "name": "openbuch_profit_rules_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_profit_rules_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_profit_rules FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_profit_rules",
+        "name": "openbuch_profit_rules_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_profit_rules_no_truncate BEFORE TRUNCATE ON public.openbuch_profit_rules FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -1972,6 +2035,20 @@
         "name": "openbuch_sicherheitsmeldungen_gelesen_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_gelesen_no_truncate BEFORE TRUNCATE ON public.openbuch_sicherheitsmeldungen_gelesen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_special_assets",
+        "name": "openbuch_special_assets_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_special_assets_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_special_assets FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_special_assets",
+        "name": "openbuch_special_assets_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_special_assets_no_truncate BEFORE TRUNCATE ON public.openbuch_special_assets FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -2611,8 +2688,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "5d308011d851658aea96c8f28515bc87c3d06cdda727cee60f1192c2567e56f8",
-        "definitionHash": "b9d1edaad0c6e9df69877cbb07ac2b51ce88e7d2ed74439d7ef12e565a86fb38"
+        "sourceHash": "df953747b6b822b24aeb181b98fd51620d41d3d1666742657489577cfa4940e2",
+        "definitionHash": "c96f9d12b253e1343373ff7fbc97034a642afa18d4f470f20703db5d9fed73ae"
       },
       {
         "name": "public.haben_check_advance_rechtsform()",
@@ -2624,19 +2701,19 @@
       },
       {
         "name": "public.haben_check_company_kontenrahmen_kapg()",
-        "config": [],
+        "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
         "sourceHash": "398bc46e2d3e7ca049e2a40f4e9e40269db1960e16786d2f240da5602d8f2ab0",
-        "definitionHash": "41cad9bed5e390ecade325690be3c5e18adf0951129163365e7d6a073646baab"
+        "definitionHash": "24f1625c02665fc0ab9c1facdc480fc284d81606e52d175d9905589f5827356b"
       },
       {
         "name": "public.haben_check_company_rechtsform()",
-        "config": [],
+        "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
         "sourceHash": "8d92c2a44f979486156a8eb05dca61eb2ac2ee99e4ecfb595bdd9c03c460d0dd",
-        "definitionHash": "2bb0393bf288feb8f1f10b59caafed5a78b11e14bb4b5f09dc62479a5af2e934"
+        "definitionHash": "0cadb8369c894cb64590defc645935ff2d32c9bda79d5d39d470bbb3cc9de6ff"
       },
       {
         "name": "public.haben_check_payslip()",

@@ -9,12 +9,13 @@ import { EinlageDialog } from "../../openbuch/gesellschafter/EinlageDialog.tsx";
 import { type Gesellschafter, GesellschafterDialog, neuerGesellschafter } from "../../openbuch/gesellschafter/GesellschafterDialog.tsx";
 import { GesellschafterKopf } from "../../openbuch/gesellschafter/Kopf.tsx";
 import { getGesellschafter } from "../../server/functions/gesellschafter.ts";
+import styles from "../../styles/auswertungen.css?url";
 
 /* Gesellschafter einer Personengesellschaft: wer beteiligt ist, wie er haftet und was er einzulegen hat */
 
 export const Route = createFileRoute("/_app/gesellschafter")({
   loader: () => getGesellschafter(),
-  head: () => ({ meta: [{ title: tabTitel("Gesellschafter") }] }),
+  head: () => ({ meta: [{ title: tabTitel("Gesellschafter") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: GesellschafterPage,
 });
 

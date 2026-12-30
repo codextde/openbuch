@@ -1,17 +1,11 @@
-import {
-  isPersonengesellschaft,
-  formatEuro,
-  gewinnanteile,
-  kalenderjahrZeitraum,
-  OHNE_SONDERBETRIEB,
-  privatSeite,
-  sonderergebnisse,
-  type Cents,
-} from "@haben/core";
-import { and, eq, gte, lt, sql } from "drizzle-orm";
+import { isPersonengesellschaft, formatEuro, OHNE_SONDERBETRIEB, privatSeite, sonderergebnisse, type Cents } from "@haben/core";
+import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { gbrPartnerDerBuchung, gleicheTeileFestschreiben, loadCompany } from "../stammdaten/index.ts";
 import { type GbrSpecialItem, listGbrSpecialItems } from "./gbr-sonderbetrieb.ts";
+import { feststellungsjahr } from "./openbuch/feststellungsjahr.ts";
+import { journalverguetungen, mitPerson } from "./openbuch/sonderverguetung.ts";
+import { gesamthandsanteile } from "./openbuch/gewinnverteilung.ts";
 
 /**
  * Einlagen und Entnahmen je Gesellschafter auf allen Privatkonten (privatSeite), mit nachträglichen Zuordnungen
@@ -22,11 +16,12 @@ async function privateBewegungen(year: number, q: Db | Tx) {
   const e = schema.journalEntries;
   const l = schema.journalLines;
   const gesellschafter = gbrPartnerDerBuchung();
+  const jahr = await feststellungsjahr(year, q);
   const reihen = await q
     .select({ number: gesellschafter, kontenrahmen: e.kontenrahmen, konto: l.account, saldo: sql<string>`sum(${l.debit} - ${l.credit})` })
     .from(e)
     .innerJoin(l, eq(e.id, l.entryId))
-    .where(and(gte(e.date, kalenderjahrZeitraum(year).von), lt(e.date, kalenderjahrZeitraum(year + 1).von)))
+    .where(and(gte(e.date, jahr.von), lte(e.date, jahr.bis)))
     .groupBy(gesellschafter, e.kontenrahmen, l.account);
   const bewegungen = new Map<number | null, { einlagen: Cents; entnahmen: Cents }>();
   for (const reihe of reihen) {
@@ -57,10 +52,10 @@ export async function gbrReport(year: number, gewinn: Cents, q: Db | Tx = db, po
     privateBewegungen(year, q),
     posten ?? listGbrSpecialItems(year, q),
   ]);
-  const sonder = sonderergebnisse(sonderposten);
+  const sonder = sonderergebnisse([...sonderposten, ...mitPerson(await journalverguetungen(year, q))]);
   const gewichte = beteiligte.map(({ gewicht }) => gewicht ?? 0);
   const gewichtSumme = gewichte.reduce((summe, gewicht) => summe + gewicht, 0);
-  const ergebnisse = gewichtSumme > 0 ? gewinnanteile(gewinn, gewichte) : [];
+  const ergebnisse = gewichtSumme > 0 ? await gesamthandsanteile(year, gewinn, beteiligte, q) : [];
   const leer = { einlagen: 0, entnahmen: 0 };
   const rows = beteiligte.map((p, i) => {
     const gewinnanteil = p.gewicht === null ? null : (ergebnisse[i] ?? null);

@@ -47,3 +47,6 @@ export function bilanziert(rechtsform: Rechtsform): boolean {
 export function nutztHandelsplan(rechtsform: Rechtsform): boolean {
   return isKapitalgesellschaft(rechtsform);
 }
+
+/** Darf zwischen EÜR und Bilanz wählen: Einzelunternehmen, e.K., GbR und PartG. Handelsgesellschaften und Körperschaften bilanzieren immer */
+export const waehltGewinnermittlung = (rechtsform: Rechtsform): boolean => !bilanziert(rechtsform);

@@ -111,6 +111,8 @@ import { Route as AppEinstellungenOnlineZahlungRouteImport } from './routes/_app
 import { Route as AppEinstellungenProtokollRouteImport } from './routes/_app/einstellungen_.protokoll'
 import { Route as AppEinstellungenUmzugRouteImport } from './routes/_app/einstellungen_.umzug'
 import { Route as AppEinstellungenVerfahrensdokumentationRouteImport } from './routes/_app/einstellungen_.verfahrensdokumentation'
+import { Route as AppGesellschafterKapitalRouteImport } from './routes/_app/gesellschafter_.kapital'
+import { Route as AppGesellschafterVerteilungRouteImport } from './routes/_app/gesellschafter_.verteilung'
 import { Route as AppJahreserklaerungIndexRouteImport } from './routes/_app/jahreserklaerung/index'
 import { Route as AppJahreserklaerungJahrRouteImport } from './routes/_app/jahreserklaerung/$jahr'
 import { Route as AppKasseTageseinnahmeRouteImport } from './routes/_app/kasse_.tageseinnahme'
@@ -809,6 +811,18 @@ const AppEinstellungenVerfahrensdokumentationRoute =
   AppEinstellungenVerfahrensdokumentationRouteImport.update({
     id: '/einstellungen_/verfahrensdokumentation',
     path: '/einstellungen/verfahrensdokumentation',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppGesellschafterKapitalRoute =
+  AppGesellschafterKapitalRouteImport.update({
+    id: '/gesellschafter_/kapital',
+    path: '/gesellschafter/kapital',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppGesellschafterVerteilungRoute =
+  AppGesellschafterVerteilungRouteImport.update({
+    id: '/gesellschafter_/verteilung',
+    path: '/gesellschafter/verteilung',
     getParentRoute: () => AppRoute,
   } as any)
 const AppJahreserklaerungIndexRoute =
@@ -1825,6 +1839,8 @@ export interface FileRoutesByFullPath {
   '/einstellungen/protokoll': typeof AppEinstellungenProtokollRoute
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
+  '/gesellschafter/kapital': typeof AppGesellschafterKapitalRoute
+  '/gesellschafter/verteilung': typeof AppGesellschafterVerteilungRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
   '/kasse/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
@@ -2103,6 +2119,8 @@ export interface FileRoutesByTo {
   '/einstellungen/protokoll': typeof AppEinstellungenProtokollRoute
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
+  '/gesellschafter/kapital': typeof AppGesellschafterKapitalRoute
+  '/gesellschafter/verteilung': typeof AppGesellschafterVerteilungRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
   '/kasse/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
@@ -2383,6 +2401,8 @@ export interface FileRoutesById {
   '/_app/einstellungen_/protokoll': typeof AppEinstellungenProtokollRoute
   '/_app/einstellungen_/umzug': typeof AppEinstellungenUmzugRoute
   '/_app/einstellungen_/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
+  '/_app/gesellschafter_/kapital': typeof AppGesellschafterKapitalRoute
+  '/_app/gesellschafter_/verteilung': typeof AppGesellschafterVerteilungRoute
   '/_app/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
   '/_app/kasse_/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/_app/kasse_/zaehlen': typeof AppKasseZaehlenRoute
@@ -2663,6 +2683,8 @@ export interface FileRouteTypes {
     | '/einstellungen/protokoll'
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
+    | '/gesellschafter/kapital'
+    | '/gesellschafter/verteilung'
     | '/jahreserklaerung/$jahr'
     | '/kasse/tageseinnahme'
     | '/kasse/zaehlen'
@@ -2941,6 +2963,8 @@ export interface FileRouteTypes {
     | '/einstellungen/protokoll'
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
+    | '/gesellschafter/kapital'
+    | '/gesellschafter/verteilung'
     | '/jahreserklaerung/$jahr'
     | '/kasse/tageseinnahme'
     | '/kasse/zaehlen'
@@ -3220,6 +3244,8 @@ export interface FileRouteTypes {
     | '/_app/einstellungen_/protokoll'
     | '/_app/einstellungen_/umzug'
     | '/_app/einstellungen_/verfahrensdokumentation'
+    | '/_app/gesellschafter_/kapital'
+    | '/_app/gesellschafter_/verteilung'
     | '/_app/jahreserklaerung/$jahr'
     | '/_app/kasse_/tageseinnahme'
     | '/_app/kasse_/zaehlen'
@@ -4268,6 +4294,20 @@ declare module '@tanstack/react-router' {
       path: '/einstellungen/verfahrensdokumentation'
       fullPath: '/einstellungen/verfahrensdokumentation'
       preLoaderRoute: typeof AppEinstellungenVerfahrensdokumentationRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/gesellschafter_/kapital': {
+      id: '/_app/gesellschafter_/kapital'
+      path: '/gesellschafter/kapital'
+      fullPath: '/gesellschafter/kapital'
+      preLoaderRoute: typeof AppGesellschafterKapitalRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/gesellschafter_/verteilung': {
+      id: '/_app/gesellschafter_/verteilung'
+      path: '/gesellschafter/verteilung'
+      fullPath: '/gesellschafter/verteilung'
+      preLoaderRoute: typeof AppGesellschafterVerteilungRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/jahreserklaerung/': {
@@ -5558,6 +5598,8 @@ interface AppRouteChildren {
   AppEinstellungenProtokollRoute: typeof AppEinstellungenProtokollRoute
   AppEinstellungenUmzugRoute: typeof AppEinstellungenUmzugRoute
   AppEinstellungenVerfahrensdokumentationRoute: typeof AppEinstellungenVerfahrensdokumentationRoute
+  AppGesellschafterKapitalRoute: typeof AppGesellschafterKapitalRoute
+  AppGesellschafterVerteilungRoute: typeof AppGesellschafterVerteilungRoute
   AppJahreserklaerungJahrRoute: typeof AppJahreserklaerungJahrRoute
   AppKasseTageseinnahmeRoute: typeof AppKasseTageseinnahmeRoute
   AppKasseZaehlenRoute: typeof AppKasseZaehlenRoute
@@ -5693,6 +5735,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppEinstellungenUmzugRoute: AppEinstellungenUmzugRoute,
   AppEinstellungenVerfahrensdokumentationRoute:
     AppEinstellungenVerfahrensdokumentationRoute,
+  AppGesellschafterKapitalRoute: AppGesellschafterKapitalRoute,
+  AppGesellschafterVerteilungRoute: AppGesellschafterVerteilungRoute,
   AppJahreserklaerungJahrRoute: AppJahreserklaerungJahrRoute,
   AppKasseTageseinnahmeRoute: AppKasseTageseinnahmeRoute,
   AppKasseZaehlenRoute: AppKasseZaehlenRoute,

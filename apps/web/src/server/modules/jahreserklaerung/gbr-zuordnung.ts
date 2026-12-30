@@ -1,11 +1,13 @@
-import { isPersonengesellschaft, privatSeite, type Cents, kalenderjahrZeitraum } from "@haben/core";
-import { aliasedTable, and, asc, desc, eq, gte, inArray, isNull, lt, notExists, sql } from "drizzle-orm";
+import { isPersonengesellschaft, privatSeite, type Cents, type Wirtschaftsjahr, wirtschaftsjahrZu } from "@haben/core";
+import { aliasedTable, and, asc, desc, eq, gte, inArray, isNull, lt, lte, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 import { zugangName } from "../../zugang-name.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
-import { gbrPartnerDerBuchung, gbrPartnerNumberSchema, loadCompany } from "../stammdaten/index.ts";
+import { feststellungsjahr } from "./openbuch/feststellungsjahr.ts";
+import { aufKommanditistUmbuchen } from "./openbuch/kommanditist-umbuchen.ts";
+import { gbrPartnerDerBuchung, gbrPartnerNumberSchema, loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 
 /*
  * Nachträgliche Zuordnung (#2540): Einlagen und Entnahmen ohne Gesellschafter an der Buchung (Import, automatisch gebuchte
@@ -57,18 +59,19 @@ export async function assignGbrPartner(actor: string, input: z.input<typeof gbrA
       previousPartnerNumber: bisher?.partnerNumber ?? null,
       createdBy: actor,
     });
+    await aufKommanditistUmbuchen(tx, entryId, partnerNumber);
   });
 }
 
 /** Konten des Jahres, die Privatkonten sind (privatSeite), je Kontenrahmen */
-async function privatkontenDesJahres(year: number) {
+async function privatkontenDesJahres(jahr: Wirtschaftsjahr) {
   const e = schema.journalEntries;
   const l = schema.journalLines;
   const konten = await db
     .selectDistinct({ kontenrahmen: e.kontenrahmen, account: l.account })
     .from(l)
     .innerJoin(e, eq(e.id, l.entryId))
-    .where(and(gte(e.date, kalenderjahrZeitraum(year).von), lt(e.date, kalenderjahrZeitraum(year + 1).von)));
+    .where(and(gte(e.date, jahr.von), lte(e.date, jahr.bis)));
   return konten.filter((k) => privatSeite(k.kontenrahmen, k.account) !== null).map((k) => k.account);
 }
 
@@ -100,7 +103,8 @@ async function protokolle(entryIds: string[]) {
  * dort null. Steht der Storno erst im Folgejahr, bleibt sie in der Liste ihres Jahres.
  */
 export async function gbrOhneZuordnung(year: number) {
-  const privatkonten = await privatkontenDesJahres(year);
+  const jahr = await feststellungsjahr(year);
+  const privatkonten = await privatkontenDesJahres(jahr);
   if (privatkonten.length === 0) return [];
   const e = schema.journalEntries;
   const l = schema.journalLines;
@@ -111,8 +115,8 @@ export async function gbrOhneZuordnung(year: number) {
     .innerJoin(l, eq(l.entryId, e.id))
     .where(
       and(
-        gte(e.date, kalenderjahrZeitraum(year).von),
-        lt(e.date, kalenderjahrZeitraum(year + 1).von),
+        gte(e.date, jahr.von),
+        lte(e.date, jahr.bis),
         isNull(e.gbrPartnerNumber),
         isNull(e.reversesId),
         inArray(l.account, privatkonten),
@@ -120,7 +124,7 @@ export async function gbrOhneZuordnung(year: number) {
           db
             .select({ id: storno.id })
             .from(storno)
-            .where(and(eq(storno.reversesId, e.id), gte(storno.date, kalenderjahrZeitraum(year).von), lt(storno.date, kalenderjahrZeitraum(year + 1).von))),
+            .where(and(eq(storno.reversesId, e.id), gte(storno.date, jahr.von), lte(storno.date, jahr.bis))),
         ),
       ),
     )
@@ -146,28 +150,23 @@ export async function gbrOhneZuordnung(year: number) {
  * folgt seiner Buchung; zugeordnet wird sie im Jahr, in dem sie steht, nicht dort, wo der Storno steht.
  */
 export async function stornoJahreOhneZuordnung(year: number): Promise<number[]> {
-  const privatkonten = await privatkontenDesJahres(year);
+  const jahr = await feststellungsjahr(year);
+  const privatkonten = await privatkontenDesJahres(jahr);
   if (privatkonten.length === 0) return [];
   const e = schema.journalEntries;
   const l = schema.journalLines;
   const original = aliasedTable(e, "original");
   // Dieselbe Nummer ist im anderen Kontenrahmen kein Privatkonto (1800: SKR03 Privatentnahme, SKR04 Bank), darum je Zeile prüfen
-  // Kalenderjahr: die GbR stellt je Kalenderjahr fest (SQL)
   const zeilen = await db
-    .selectDistinct({ jahr: sql<number>`extract(year from ${original.date})::int`, kontenrahmen: e.kontenrahmen, account: l.account })
+    .selectDistinct({ datum: original.date, kontenrahmen: e.kontenrahmen, account: l.account })
     .from(e)
     .innerJoin(original, eq(original.id, e.reversesId))
     .innerJoin(l, eq(l.entryId, e.id))
     .where(
-      and(
-        gte(e.date, kalenderjahrZeitraum(year).von),
-        lt(e.date, kalenderjahrZeitraum(year + 1).von),
-        lt(original.date, kalenderjahrZeitraum(year).von),
-        sql`${gbrPartnerDerBuchung()} is null`,
-        inArray(l.account, privatkonten),
-      ),
+      and(gte(e.date, jahr.von), lte(e.date, jahr.bis), lt(original.date, jahr.von), sql`${gbrPartnerDerBuchung()} is null`, inArray(l.account, privatkonten)),
     );
-  const jahre = new Set(zeilen.filter((z) => privatSeite(z.kontenrahmen, z.account) !== null).map((z) => Number(z.jahr)));
+  const einstellung = wirtschaftsjahrEinstellung(await loadCompany());
+  const jahre = new Set(zeilen.filter((z) => privatSeite(z.kontenrahmen, z.account) !== null).map((z) => wirtschaftsjahrZu(z.datum, einstellung).jahr));
   return [...jahre].sort((a, b) => a - b);
 }
 

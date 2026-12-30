@@ -1,5 +1,5 @@
 import { kleinunternehmerForMonth, loadCompany } from "../stammdaten/index.ts";
-import { isKapitalgesellschaft, leereEuerAusJournal, type EuerAusJournal, type Kontenrahmen, type Rechtsform, kalenderjahrZeitraum } from "@haben/core";
+import { bilanziert, leereEuerAusJournal, type EuerAusJournal, type Kontenrahmen, type Rechtsform, kalenderjahrZeitraum } from "@haben/core";
 import { and, asc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { imEuerJahr } from "./euer-jahreswechsel.ts";
@@ -216,7 +216,7 @@ export async function euerAusJournal(
     // Nur in einem Jahr mit Monaten als Kleinunternehmer: Zeilen 15 bis 17 statt 12 (Anleitung zur Anlage EÜR 2026, Zeile 12)
     regelVorWechsel: kuMonate.some(Boolean) ? await rechnungenVorWechsel(rechnungIds, year, q) : new Set(),
     zaehler: { ungeklaerteImporte: 0 },
-    nachKontoart: rechtsform !== null && isKapitalgesellschaft(rechtsform),
+    nachKontoart: rechtsform !== null && bilanziert(rechtsform),
     ursprung: new Map(),
     mitKonten: beitraege !== undefined,
     mitKostenstellen,

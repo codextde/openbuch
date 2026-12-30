@@ -6,18 +6,17 @@ import {
   gewinnanteile,
   gewstAnteilProzent,
   gewstErklaerungsgruende,
-  hinzurechnungAusEuer,
   sonderbetriebszinsen,
   sonderergebnisse,
   sonderverguetungenJeGruppe,
 } from "@haben/core";
 import type { z } from "zod";
 import { UserError } from "../../errors.ts";
-import { euerMitZinskonten } from "../auswertungen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { euerYear } from "./annual.ts";
 import { gbrReport, type GbrReport } from "./gbr.ts";
 import { listGbrSpecialItems } from "./gbr-sonderbetrieb.ts";
+import { gewerbesteuerGrundlage } from "./openbuch/gewerbesteuer-grundlage.ts";
+import { journalverguetungen, mitPerson } from "./openbuch/sonderverguetung.ts";
 import { gewerbesteuerAngabenSchema, gewstAngabenFor, gewstAngabenSpeichern, gewstGespeichert, lautBescheid } from "./gewerbesteuer-angaben.ts";
 
 /*
@@ -50,23 +49,11 @@ export async function saveGbrGewerbesteuerAngaben(actor: string, year: number, i
 }
 
 async function rechne(year: number, angaben: GbrGewerbesteuerAngaben, gewinn?: Cents) {
-  const { kontenrahmen } = await loadCompany();
-  const [{ euer, gebuehren, steuerzinsen }, gewinnJahr, posten] = await Promise.all([
-    euerMitZinskonten(year),
-    gewinn ?? euerYear(year).then((e) => e.gewinn),
-    listGbrSpecialItems(year),
-  ]);
+  const [grundlage, posten, verguetungen] = await Promise.all([gewerbesteuerGrundlage(year), listGbrSpecialItems(year), journalverguetungen(year)]);
+  const gewinnJahr = gewinn ?? grundlage.gewinn;
   // Gewinn aus Gewerbebetrieb der Mitunternehmerschaft: Gesamthand und Sonderbetrieb aller Gesellschafter
-  const sonderergebnis = [...sonderergebnisse(posten).values()].reduce((summe, e) => summe + e.ergebnis, 0);
-  const hinzurechnungen = hinzurechnungAusEuer(
-    kontenrahmen,
-    year,
-    euer.ausgaben,
-    gebuehren,
-    sonderbetriebszinsen(posten),
-    sonderverguetungenJeGruppe(posten),
-    steuerzinsen,
-  );
+  const sonderergebnis = [...sonderergebnisse([...posten, ...mitPerson(verguetungen)]).values()].reduce((summe, e) => summe + e.ergebnis, 0);
+  const hinzurechnungen = grundlage.hinzurechnungen(sonderbetriebszinsen(posten), sonderverguetungenJeGruppe(posten));
   const g = gewerbesteuer(gewinnJahr + sonderergebnis, hinzurechnungen, angaben, GEWST_FREIBETRAG_PERSONENGESELLSCHAFT);
   return { gewinn: gewinnJahr, sonderergebnis, ...g, erklaerungsgruende: gewstErklaerungsgruende(g, angaben.verlustvortrag) };
 }
