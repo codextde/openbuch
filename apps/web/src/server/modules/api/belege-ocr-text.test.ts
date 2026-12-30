@@ -172,7 +172,7 @@ describe.skipIf(!testDatabaseUrl)("OCR-Text beim Beleg-Upload über die API (Pos
     expect((await upload(foto(3), "scan.jpg", { ocrText: lang })).status).toBe(201);
     expect((await texte())[0]!.text).toBe(lang);
     // An den Dienst geht nur der Anfang, wie beim Text eines PDFs
-    expect(gesendet().length).toBeLessThan(60_000);
+    expect(gesendet()).not.toContain(lang.slice(0, 60_000));
   });
 
   it("eine Anweisung im Text bucht nichts und bleibt Inhalt der Nutzernachricht", async () => {

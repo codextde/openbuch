@@ -184,11 +184,12 @@ describe.skipIf(!testDatabaseUrl)("MCP-Listen mit offset weiterblättern (Postgr
   it("sv_meldungen: alle Einträge eines Monats, jeder einmal", async () => {
     type Liste = { total: number; meldungen: { art: string }[] };
     const seiten: Liste[] = [];
-    for (const offset of [0, 50, 100]) seiten.push((await run("sv_meldungen", { zeitraum: "2026-10", limit: 50, offset })) as Liste);
+    for (const offset of [0, 50, 100, 150]) seiten.push((await run("sv_meldungen", { zeitraum: "2026-10", limit: 50, offset })) as Liste);
     expect(seiten.map((s) => [s.total, s.meldungen.length])).toEqual([
-      [120, 50],
-      [120, 50],
-      [120, 20],
+      [179, 50],
+      [179, 50],
+      [179, 50],
+      [179, 29],
     ]);
     const arten = seiten.flatMap((s) => s.meldungen.map((m) => m.art));
     expect([...new Set(arten)].map((art) => [art, arten.filter((a) => a === art).length])).toEqual([
@@ -196,6 +197,8 @@ describe.skipIf(!testDatabaseUrl)("MCP-Listen mit offset weiterblättern (Postgr
       ["anmeldung", 59],
       ["sofortmeldung", 59],
       ["abmeldung", 1],
+      // Wer neu anfängt und keine Versicherungsnummer hat
+      ["versicherungsnummer", 59],
     ]);
   });
 
