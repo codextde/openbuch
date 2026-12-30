@@ -62,7 +62,9 @@ describe.skipIf(!testDatabaseUrl)("Beiträge und Lohnsteuer zahlen (Postgres)", 
   });
 
   beforeEach(async () => {
-    await leeren(sql)`truncate openbuch_krankenkassen, openbuch_einstellungen, openbuch_sepa_abgaben, openbuch_lohn_barzahlungen, openbuch_iban_sperren, sepa_transfers, bank_accounts,
+    await leeren(
+      sql,
+    )`truncate openbuch_krankenkassen, openbuch_einstellungen, openbuch_sepa_abgaben, openbuch_lohn_barzahlungen, openbuch_iban_sperren, sepa_transfers, bank_accounts,
       cash_entries, sv_portal_filings, payslip_cancellations, payslips, payroll_runs, employees, journal_lines, journal_entries, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, finanzamt, kontenrahmen, versteuerung, rechtsform)
       values (1, 'Nordlicht Software', 'Hafenallee 3', '28217', 'Bremen', 'rechnung@example.com', '60/145/12345', 'HB', 'Finanzamt Bremen', 'SKR03', 'ist', 'einzelunternehmen')`;
@@ -210,7 +212,12 @@ describe.skipIf(!testDatabaseUrl)("Beiträge und Lohnsteuer zahlen (Postgres)", 
       [id, "lohn", null, TK_IBAN],
       [id, "lohn", null, FA_IBAN],
     ]);
-    expect(await mitSicht((was) => was !== "lohn", () => zahlungen.erzeugteUeberweisungen({}))).toEqual([]);
+    expect(
+      await mitSicht(
+        (was) => was !== "lohn",
+        () => zahlungen.erzeugteUeberweisungen({}),
+      ),
+    ).toEqual([]);
 
     const offen = async () => (await zahlungen.vorbereiteteZahlungen(now)).map((z) => z.key);
     expect(await offen()).toEqual([`lohn:${payslipId}`]);
