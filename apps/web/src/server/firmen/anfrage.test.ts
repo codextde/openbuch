@@ -112,7 +112,9 @@ describe.skipIf(!testDatabaseUrl)("Firma einer Anfrage (Postgres)", () => {
     const offen = await mitFirma(anfrage("/api/belege/teilen", { method: "POST", headers: { cookie: "person=ina; openbuch_firma=zweite" } }), weiter);
     expect([offen.status, offen.headers.get("location"), weiter.mock.calls.length]).toEqual([303, "/firmen?hinweis=teilen", 0]);
     expect((await teilen("/api/hochladen", "ina")).status).toBe(409);
+    expect((await teilen("/api/teilen", "ina")).headers.get("location")).toBe("/firmen?hinweis=teilen");
     // Mit nur einer Firma ist klar, wohin, und der Beleg öffnet auch dort
+    expect((await teilen("/api/teilen", "tom")).headers.get("location")).toBe("/f/zweite/belege/1");
     expect((await teilen("/api/belege/teilen", "tom")).headers.get("location")).toBe("/f/zweite/belege/1");
     expect((await teilen("/f/erste/api/belege/teilen", "ina")).headers.get("location")).toBe("/f/erste/belege/1");
   });
@@ -127,7 +129,7 @@ describe.skipIf(!testDatabaseUrl)("Firma einer Anfrage (Postgres)", () => {
       id: "/f/zweite/",
       start_url: "/f/zweite/",
       shortcuts: [{ url: "/f/zweite/belege" }, { url: "/f/zweite/rechnungen/neu" }],
-      share_target: { action: "/f/zweite/api/belege/teilen" },
+      share_target: { action: "/f/zweite/api/teilen" },
     });
     // Die App von vor der zweiten Firma wird die der ersten
     expect(await von(erste!, "Erste GmbH", "/f/erste")).toMatchObject({ id: "/", start_url: "/f/erste/" });

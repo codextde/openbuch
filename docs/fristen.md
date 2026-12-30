@@ -127,6 +127,7 @@ Jede offene Frist ist ein ganztägiger Termin mit Erinnerung drei Tage vorher un
 
 - Den Link zeigt Haben nur beim Erzeugen; gespeichert ist nur sein SHA-256-Hash. Wer den Link kennt, sieht deine Fristen, auch die Namen in ihnen, etwa von Verträgen, Lieferanten, Kunden und Banken, sonst nichts.
 - Einen Link erzeugst du nur in den ersten fünf Minuten nach der Anmeldung; danach meldest du dich ab und wieder an.
+- **Meine Aufgaben mit Datum auch zeigen** ergänzt den Link um deine offenen [Aufgaben](aufgaben.md#im-kalender). Ohne den Haken kennt der Link sie nicht.
 - **Neuen Link erzeugen** macht den alten ungültig, **Abo beenden** schaltet das Abo ab. Beides fragt vorher nach, denn jeder Kalender muss danach neu abonnieren.
 - Manche Kalender übernehmen Erinnerungen aus Abos nicht (etwa Google); dort stellst du sie für den abonnierten Kalender selbst ein.
 

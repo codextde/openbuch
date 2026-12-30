@@ -53,7 +53,8 @@ Haben lässt sich auf Handy und Rechner wie eine App installieren (Progressive W
 | iPhone und iPad | Haben in Safari öffnen, **Teilen › Zum Home-Bildschirm** |
 
 - **Kurzbefehle:** Die installierte App bringt **Beleg hochladen** und **Neue Rechnung** mit: am Handy lange auf das Symbol drücken, am Rechner mit der rechten Maustaste.
-- **Teilen:** Unter Android steht Haben außerdem im **Teilen-Menü**: Ein PDF oder Foto aus einer anderen App teilst du direkt als Beleg ([Belege](belege.md)).
+- **Mitteilungen:** Neue Aufgaben, Zahlungseingänge und Kartenzahlungen ohne Beleg meldet das Gerät von selbst, wenn du es unter [Benachrichtigungen](benachrichtigungen.md#als-mitteilung-auf-dem-gerät) einschaltest; auf iPhone und iPad braucht es dafür die installierte App.
+- **Teilen:** Unter Android steht Haben außerdem im **Teilen-Menü**: Dateien aus einer anderen App legst du als [Beleg](belege.md) oder als [Unterlage](kontakte-notizen.md#unterlagen) zu einem Kontakt ab; Haben fragt danach. Eine App, die schon länger installiert ist, legt gleich Belege an, bis Android sie von selbst erneuert.
 
     Safari auf iPhone und iPad bietet das Teilen an Web-Apps nicht an; dort lädst du Belege in Haben hoch oder nimmst sie mit der Kamera auf. Aus Haben hinaus teilst du [Rechnungen und Angebote](rechnungen-liste.md#teilen).
 

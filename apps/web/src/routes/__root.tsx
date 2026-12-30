@@ -12,6 +12,7 @@ import pdfViewerStyles from "@speicherstadt/pdf/viewer.css?url";
 import firmaStile from "../styles/firma-wechseln.css?url";
 import markenStile from "../styles/marke.css?url";
 import openbuchStile from "../styles/openbuch.css?url";
+import zeitleisteStile from "../styles/openbuch-zeitleiste.css?url";
 import styles from "../styles.css?url";
 
 /** Mit mehreren Firmen ist jede eine eigene App und nennt ihren Namen nur, wer hinein darf: Dafür braucht der Abruf die Sitzung */
@@ -45,6 +46,7 @@ export const Route = createRootRoute({
         { rel: "stylesheet", href: firmaStile },
         { rel: "stylesheet", href: markenStile },
         { rel: "stylesheet", href: openbuchStile },
+        { rel: "stylesheet", href: zeitleisteStile },
         ...(css ? [{ rel: "stylesheet", href: css }] : []),
       ],
     };

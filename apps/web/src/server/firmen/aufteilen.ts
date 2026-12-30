@@ -22,6 +22,7 @@ const UMZUG = [
   "openbuch_vertraute_browser",
   "password_reset_links",
   "openbuch_sicherheit",
+  "openbuch_push_schluessel",
 ] as const;
 
 /**
@@ -89,6 +90,8 @@ async function verlangeNichtsNeueres(alt: postgres.TransactionSql, seit: Date): 
 }
 
 async function raeumen(alt: postgres.TransactionSql): Promise<void> {
+  // Mitteilungen auf Geräten laufen mit derselben Sitzung weiter, sie steht ab jetzt in der Zentrale
+  await alt`update openbuch_push_abos set zentrale_sitzung = session_id, session_id = null where session_id is not null`;
   const [rest] =
     await alt`select 1 from account union all select 1 from passkey union all select 1 from session union all select 1 from openbuch_firmen limit 1`;
   if (!rest) return;

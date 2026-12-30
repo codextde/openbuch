@@ -27,7 +27,7 @@ const NUR_OHNE_FIRMA = /^\/firmen(\/|$)/;
 const SEITE_MIT_TOKEN = /^\/(k|einladung|oauth|hochladen)(\/|$)/;
 const MIT_TOKEN = /^\/api\/(k|v1|mcp|carddav|eingang|oauth|fristen\/kalender|beleg-upload)(\/|$)|^\/\.well-known(\/|$)/;
 /** Die App von vor der zweiten Firma teilt ohne Firma; die je Firma installierte nennt sie selbst (server/manifest.ts) */
-const TEILEN = /^\/api\/(hochladen|belege\/teilen)$/;
+const TEILEN = /^\/api\/(hochladen|teilen|belege\/teilen)$/;
 const KENNUNG = /^[a-z0-9-]{1,40}$/;
 /** RFC 8414 und 9728: /.well-known/<dienst>/f/<kennung>/… */
 const WELL_KNOWN = /^(\/\.well-known\/[a-z-]+)\/f\/([^/]+)(\/.*)?$/;

@@ -11,6 +11,7 @@ const WAHL: Karte[] = [
   { id: "voranmeldungen", sichtbar: false },
   { id: "arbeit", sichtbar: true },
   { id: "konten", sichtbar: true },
+  { id: "aufgaben", sichtbar: true },
   { id: "geschaeftsentwicklung", sichtbar: true },
 ];
 

@@ -100,6 +100,10 @@ const VERTRIEB = [
   "leistungen.ts:getContactServiceSummary",
   "leistungen.ts:getServiceEntries",
   "openbuch-vorgaenge.ts:getOffeneVorgaenge",
+  // Unterlagen und eigene Dateien nimmt der Server nur vom Inhaber an (mail-zusatz.test.ts)
+  "mail-zusatz.ts:holeMailUnterlagen",
+  "mail-zusatz.ts:planeMitDateien",
+  "mail-zusatz.ts:sendeMitDateien",
   "quotes.ts:copyQuoteFn",
   "quotes.ts:reviseQuoteFn",
   "quotes.ts:decideQuote",
