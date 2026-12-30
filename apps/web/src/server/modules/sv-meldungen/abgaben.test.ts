@@ -206,6 +206,8 @@ describe.skipIf(!testDatabaseUrl)("Beiträge und Lohnsteuer zahlen (Postgres)", 
     await expect(zahlungen.abgabendateiErzeugen(actor, eingabe, heute, now)).rejects.toThrow("Techniker Krankenkasse: IBAN steht auf deiner Sperrliste");
     await zahlungen.entsperren(actor, (await zahlungen.listSperren())[0]!.id);
     const { id } = await zahlungen.abgabendateiErzeugen(actor, eingabe, heute, now);
+    // Ein zweites Fenster, das die Datei noch nicht zeigt, erzeugt dieselben Zahlungen nicht noch einmal
+    await expect(zahlungen.abgabendateiErzeugen(actor, eingabe, heute, now)).rejects.toThrow("gibt es schon eine Überweisung");
 
     const erzeugt = await zahlungen.erzeugteUeberweisungen({});
     expect(erzeugt.map((p) => [p.transferId, p.art, p.payslipId, p.iban]).sort()).toEqual([

@@ -261,7 +261,7 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen vorbereiten (Postgres)", () =>
   it("bittet die Bank je Konto um eine Summe oder einzelne Buchungen", async () => {
     expect(await xmlVon((await erzeugen([`frei:${await frei()}`])).id)).toContain("<BtchBookg>false</BtchBookg>");
     await zahlungen.sammelbuchungSetzen(actor, { id: konto.id, sammelbuchung: true });
-    expect(await xmlVon((await erzeugen([`frei:${await frei()}`])).id)).toContain("<BtchBookg>true</BtchBookg>");
+    expect(await xmlVon((await erzeugen([`frei:${await frei({ zweck: "Nebenkosten" })}`])).id)).toContain("<BtchBookg>true</BtchBookg>");
   });
 
   it("merkt sich eine neue IBAN am Kontakt und warnt bei einer fremden", async () => {
