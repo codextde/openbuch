@@ -229,6 +229,7 @@ describe("Struktur der Module", () => {
         "secret-dateien.ts",
         "security-headers.ts",
         "setup-code.ts",
+        "sitzungs-id.ts",
         "sso-callback.ts",
         "token-responsibility.ts",
         "sso-groups.ts",
