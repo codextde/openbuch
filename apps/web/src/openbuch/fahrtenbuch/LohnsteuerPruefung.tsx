@@ -31,7 +31,12 @@ export function LohnsteuerPruefung({ fahrzeugId, jahr }: { fahrzeugId: string; j
               type="button"
               className="btn btn-sm"
               disabled={busy}
-              onClick={() => void run(() => downloadFrom(`/api/dls-fahrtenbuch/${jahr}`, `DLS-Fahrtenbuch-${jahr}.zip`))}
+              onClick={() =>
+                void run(async () => {
+                  const hinweis = await downloadFrom(`/api/dls-fahrtenbuch/${jahr}`, `DLS-Fahrtenbuch-${jahr}.zip`);
+                  if (hinweis) setNotice({ tone: "info", text: hinweis });
+                })
+              }
             >
               Datei {jahr} laden
             </button>

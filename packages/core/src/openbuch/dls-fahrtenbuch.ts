@@ -87,6 +87,7 @@ export interface DlsFahrt {
 /** Schlüssel des Feldes FB_Ansch_Art */
 export const DLS_ANSCHAFFUNG = { sonstiges: 0, kauf: 1, leasing: 2, miete: 3 } as const;
 
+/** Ein Wagen bei einem Fahrer; nach einem Fahrerwechsel steht er bei jedem mit dessen Fahrten */
 export interface DlsFahrzeug {
   fahrer: DlsFahrer;
   fin: string;

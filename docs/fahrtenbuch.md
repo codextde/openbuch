@@ -126,13 +126,15 @@ Haben bucht zum 31. Dezember nur den Unterschied, der auch negativ sein kann. In
 Fährt ein Mitarbeiter einen Firmenwagen auch privat und versteuert er den Vorteil nach dem Fahrtenbuch, gehört das Fahrtenbuch zu den Lohnunterlagen. Für Aufzeichnungen ab 2027 verlangt das Finanzamt bei einer Lohnsteuer-Außenprüfung die Datei nach der Digitalen LohnSchnittstelle ([§ 4 Abs. 2a und § 8 Abs. 3 LStDV](https://www.gesetze-im-internet.de/lstdv/)). OpenBuch schreibt den Teil „Fahrtenbuch“ der [Beschreibung 2027.1 des Bundeszentralamts für Steuern](https://www.bzst.de/DE/Unternehmen/Aussenpruefungen/DigitaleLohnschnittstelle/digitalelohnschnittstelle_node.html).
 
 1. Leg das Fahrzeug als betriebliches Fahrzeug an und den Mitarbeiter unter **Lohn**.
-2. Wähl unter dem Fahrzeug **Lohnsteuer-Prüfung → Fahrer und Fahrzeug** und trag Fahrer und Fahrzeugschein ein. Nötig sind Fahrer und Fahrzeug-Identifizierungsnummer.
-3. Ab 2027 lädst du dort mit **Datei 2027 laden** ein ZIP mit den Fahrten aller Firmenwagen, bei denen ein Fahrer eingetragen ist: sieben CSV-Dateien, `index.xml` und die Beschreibung des Formats. Das Jahr richtet sich nach dem gewählten Zeitraum.
+2. Wähl unter dem Fahrzeug **Lohnsteuer-Prüfung → Fahrer und Fahrzeug** und trag Fahrer und Fahrzeugschein ein. Nötig sind Fahrer, sein erster Tag mit dem Wagen und die Fahrzeug-Identifizierungsnummer.
+3. Ab 2027 lädst du dort mit **Datei 2027 laden** ein ZIP mit den Fahrten aller Firmenwagen, bei denen am Tag der Fahrt ein Fahrer eingetragen ist: sieben CSV-Dateien, `index.xml` und die Beschreibung des Formats. Das Jahr richtet sich nach dem gewählten Zeitraum.
+
+Bekommt ein anderer den Wagen, trägst du ihn mit **Weiterer Fahrer** und seinem ersten Tag ein. Der Zeitraum davor endet am Tag vorher, und die Fahrten bleiben bei dem, der an ihrem Tag gefahren ist. Fehlt für einen Tag ein Fahrer, nennt OpenBuch beim Laden, wie viele Fahrten nicht in der Datei stehen.
 
 Die Karte sieht nur, wer das Recht **Lohn** hat. Eine stornierte Fahrt bleibt in der Datei stehen, das Storno folgt mit null Kilometern und Uhrzeit.
 
 > [!NOTE]
-> Je Fahrzeug gibt es einen Fahrer. Uhrzeiten, Startort, Tankvorgänge und Kosten führt das Fahrtenbuch nicht, diese Felder bleiben leer. Eine Familienheimfahrt trägst du als Weg zur Betriebsstätte ein. Der geldwerte Vorteil selbst kommt aus der [Lohnabrechnung](lohn.md).
+> Je Tag gibt es an einem Fahrzeug einen Fahrer. Name und Anschrift kommen aus den Stammdaten beim Laden, ein Umzug steht also auch in der Datei früherer Jahre: Heb die Datei auf, die du abgegeben hast. Uhrzeiten, Startort, Tankvorgänge und Kosten führt das Fahrtenbuch nicht, diese Felder bleiben leer. Eine Familienheimfahrt trägst du als Weg zur Betriebsstätte ein. Der geldwerte Vorteil selbst kommt aus der [Lohnabrechnung](lohn.md).
 
 ## Was noch fehlt
 

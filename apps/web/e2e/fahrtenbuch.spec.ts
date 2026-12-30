@@ -231,7 +231,17 @@ test("Firmenwagen: Fahrer und Fahrzeugschein eintragen und die Datei für die Lo
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog.getByText("Trag die Nummer ein: bis zu 17 Buchstaben und Ziffern ohne Leerzeichen.")).toBeVisible();
   expect(await axeVerstoesse(page, undefined, "dialog[open]")).toEqual([]);
-  await pickOption(dialog.getByRole("combobox", { name: "Fahrer", exact: true }), "Jonas Aushilfe");
+  const erster = dialog.getByRole("group", { name: "Fahrer 1", exact: true });
+  await expect(erster.getByText("Trag ein, ab wann.")).toBeVisible();
+  await pickOption(erster.getByRole("combobox", { name: "Fahrer", exact: true }), "Jonas Aushilfe");
+  await erster.getByLabel("Fährt ihn seit").fill(`01.01.${jahr}`);
+  // Der nächste Fahrer beendet den Zeitraum davor am Tag vorher
+  await dialog.getByRole("button", { name: "Weiterer Fahrer" }).click();
+  const zweiter = dialog.getByRole("group", { name: "Fahrer 2", exact: true });
+  await zweiter.getByLabel("Fährt ihn seit").fill(`01.07.${jahr}`);
+  await expect(erster.getByLabel("Bis (leer: noch immer)")).toHaveValue(`30.06.${jahr}`);
+  await zweiter.getByRole("button", { name: "Fahrer 2 entfernen" }).click();
+  await erster.getByLabel("Bis (leer: noch immer)").fill("");
   await dialog.getByLabel("Fahrzeug-Identifizierungsnummer (E)").fill("wxx00000000000001");
   await dialog.getByLabel("Bruttolistenpreis (€)").fill("42.500");
   await dialog.getByRole("button", { name: "Speichern" }).click();
@@ -241,6 +251,7 @@ test("Firmenwagen: Fahrer und Fahrzeugschein eintragen und die Datei für die Lo
   await knopf.click();
   await expect(dialog.getByLabel("Fahrzeug-Identifizierungsnummer (E)")).toHaveValue("WXX00000000000001");
   await expect(dialog.getByLabel("Bruttolistenpreis (€)")).toHaveValue("42.500,00");
+  await expect(erster.getByLabel("Fährt ihn seit")).toHaveValue(`01.01.${jahr}`);
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
   expect(await axeVerstoesse(page)).toEqual([]);
 

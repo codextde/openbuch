@@ -1,4 +1,4 @@
-import { type DLS_ANSCHAFFUNG, formatDecimal, parseEuro } from "@haben/core";
+import { type DLS_ANSCHAFFUNG, fahrerzeitraumFehler, formatDecimal, parseEuro } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useEffect, useState } from "react";
 import { AnlageDatumFeld } from "../../components/AnlageDatumFeld.tsx";
@@ -11,6 +11,7 @@ import { errorMessage } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useFokusNachSperre } from "../../lib/use-fokus-nach-sperre.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
+import { FahrerFelder, type FahrerZeile } from "./FahrerFelder.tsx";
 import { getDlsAngaben, saveDlsAngaben } from "../../server/functions/openbuch-dls-fahrtenbuch.ts";
 
 type Stand = Awaited<ReturnType<typeof getDlsAngaben>>;
@@ -47,11 +48,16 @@ export function FirmenwagenDialog({ fahrzeugId, onClose, onDone }: { fahrzeugId:
 
 const zahlText = (wert: number | null | undefined) => (wert === null || wert === undefined ? "" : String(wert));
 
-function startwerte({ angaben: a, vorschlag, mitarbeiter }: Stand) {
-  const listenpreis = a ? a.listenpreis : (vorschlag?.listenpreis ?? null);
+/** Ein Beginn wird nie vorgeschlagen: Er entscheidet, welche Fahrten in der Datei bei wem stehen */
+function startFahrer({ fahrer, mitarbeiter }: Stand): FahrerZeile[] {
   const [einziger, zweiter] = mitarbeiter;
+  if (fahrer.length === 0) return [{ fahrerId: einziger && !zweiter ? einziger.id : "", von: "", bis: "" }];
+  return fahrer.map(({ fahrerId, von, bis }) => ({ fahrerId, von, bis: bis ?? "" }));
+}
+
+function startwerte({ angaben: a, vorschlag }: Stand) {
+  const listenpreis = a ? a.listenpreis : (vorschlag?.listenpreis ?? null);
   return {
-    fahrerId: a ? (a.fahrerId ?? "") : einziger && !zweiter ? einziger.id : "",
     fin: a?.fin ?? "",
     fahrzeugart: a?.fahrzeugart ?? "",
     kraftstoffcode: a?.kraftstoffcode ?? "",
@@ -85,9 +91,11 @@ function Formular({
   useFokusNachSperre(busy);
   const [w, setW] = useState(() => startwerte(stand));
   const set = (neu: Partial<typeof w>) => setW((alt) => ({ ...alt, ...neu }));
+  const [zeilen, setZeilen] = useState(() => startFahrer(stand));
+  const fahrer = zeilen.map((z) => ({ ...z, bis: z.bis || null }));
   const listenpreis = w.listenpreis.trim() === "" ? null : parseEuro(w.listenpreis);
-  const { form, error, check } = useSubmitCheck({
-    fahrerId: w.fahrerId ? null : "Wähl, wer den Wagen fährt.",
+  const { form, error, check } = useSubmitCheck<string>({
+    ...fahrerzeitraumFehler(fahrer),
     fin: /^[a-z0-9]{5,17}$/i.test(w.fin.trim()) ? null : "Trag die Nummer ein: bis zu 17 Buchstaben und Ziffern ohne Leerzeichen.",
     kraftstoffcode: /^\d{0,4}$/.test(w.kraftstoffcode.trim()) ? null : "Der Code hat bis zu vier Ziffern.",
     listenpreis: w.listenpreis.trim() === "" || (listenpreis !== null && listenpreis > 0) ? null : "Trag einen Betrag ein, etwa 42.500,00.",
@@ -101,6 +109,7 @@ function Formular({
     const data = {
       ...w,
       vehicleId: fahrzeugId,
+      fahrer,
       erstzulassung: w.erstzulassung || null,
       besitzAb: w.besitzAb || null,
       listenpreis,
@@ -123,9 +132,7 @@ function Formular({
   return (
     <form ref={form} noValidate onSubmit={onSubmit} aria-label={TITEL}>
       <fieldset className="fieldset-plain stack" disabled={busy}>
-        <Field label="Fahrer" error={error("fahrerId")}>
-          {(control) => <Select {...control} value={w.fahrerId} options={personen} onChange={(fahrerId) => set({ fahrerId })} />}
-        </Field>
+        <FahrerFelder zeilen={zeilen} setZeilen={setZeilen} personen={personen} error={error} />
         <p className="small muted" style={{ margin: 0 }}>
           Was in Klammern steht, ist das Feld im Fahrzeugschein. Was du nicht weißt, bleibt leer.
         </p>
