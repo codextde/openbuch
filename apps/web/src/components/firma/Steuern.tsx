@@ -1,9 +1,13 @@
 import {
+  isPersonengesellschaft,
   MONTHS,
   RECHTSFORM_KEYS,
   RECHTSFORMEN,
   bilanziert,
+  einkunftsartFest,
+  einkunftsartVorgabe,
   isKapitalgesellschaft,
+  isPersonenhandelsgesellschaft,
   isEinzelunternehmen,
   rechtsformBuchungsgleich,
   wirtschaftsjahr,
@@ -46,6 +50,17 @@ interface SteuernummerFelder {
   fehler: string | undefined;
 }
 
+function rechtsformHinweis(rechtsform: Rechtsform): string {
+  if (rechtsform === "eg") return "Mit Bilanz und Körperschaftsteuer; Geld vom und an ein Mitglied geht auf das Verrechnungskonto.";
+  if (isKapitalgesellschaft(rechtsform))
+    return "Ohne EÜR, Einkommensteuer, Pauschalen und Privatanteile; Geld vom und an den Gesellschafter geht auf das Verrechnungskonto.";
+  if (isPersonenhandelsgesellschaft(rechtsform))
+    return "Mit Bilanz und Kapitalkonten je Gesellschafter. Gesellschafter und Gewinnverteilung stehen unter Gesellschafter.";
+  if (isPersonengesellschaft(rechtsform))
+    return "Anlage EÜR und Umsatzsteuer für die Gesellschaft. Die Gewinnanteile stehen unter Jahreserklärung › Feststellung.";
+  return "Mit Privatkonten, Anlage EÜR und Einkommensteuer.";
+}
+
 export function Steuern({
   company,
   locks,
@@ -68,7 +83,6 @@ export function Steuern({
   /** Das Feld braucht ELSTER und ist leer (useLeereElsterFelder) */
   elsterLeer: (name: string) => boolean;
 }) {
-  const gesellschaft = isKapitalgesellschaft(rechtsform);
   const { erkannt } = nummer;
   return (
     <section className="form-section" aria-labelledby="company-tax">
@@ -132,12 +146,9 @@ export function Steuern({
           hint={
             (locks.rechtsform && isEinzelunternehmen(company.rechtsform)
               ? "Einzelunternehmen und e.K. sind derselbe Rechtsträger. Nur dieser Statuswechsel ist bei bestehenden Buchungen möglich."
-              : locks.rechtsform) ??
-            (gesellschaft
-              ? "Ohne EÜR, Einkommensteuer, Pauschalen und Privatanteile; Geld vom und an den Gesellschafter geht auf das Verrechnungskonto."
-              : rechtsform === "gbr"
-                ? "Anlage EÜR und Umsatzsteuer für die GbR. Die Gewinnanteile stehen unter Jahreserklärung › Feststellung."
-                : "Mit Privatkonten, Anlage EÜR und Einkommensteuer.")
+              : locks.rechtsform && isPersonengesellschaft(company.rechtsform)
+                ? "Mit Buchungen geht nur der Wechsel in eine Form mit denselben Konten: GbR und PartG, OHG, KG und GmbH & Co. KG; von der GbR zur OHG oder KG erst mit Bilanzbeginn."
+                : locks.rechtsform) ?? rechtsformHinweis(rechtsform)
           }
           announceHint
           describedBy={rechtsform === "ek" ? "rechtsform-ek-hint" : undefined}
@@ -147,10 +158,14 @@ export function Steuern({
               {...control}
               value={rechtsform}
               onChange={(e) => onRechtsform(e.target.value as Rechtsform)}
-              disabled={Boolean(locks.rechtsform) && !isEinzelunternehmen(company.rechtsform)}
+              disabled={Boolean(locks.rechtsform) && !isEinzelunternehmen(company.rechtsform) && !isPersonengesellschaft(company.rechtsform)}
             >
               {RECHTSFORM_KEYS.map((key) => (
-                <option key={key} value={key} disabled={Boolean(locks.rechtsform) && !rechtsformBuchungsgleich(company.rechtsform, key)}>
+                <option
+                  key={key}
+                  value={key}
+                  disabled={Boolean(locks.rechtsform) && !rechtsformBuchungsgleich(company.rechtsform, key, company.bilanzAbJahr !== null)}
+                >
                   {RECHTSFORMEN[key]}
                 </option>
               ))}
@@ -158,7 +173,7 @@ export function Steuern({
           )}
         </Field>
       </div>
-      {gesellschaft && <WirtschaftsjahrBeginn company={company} gesperrt={locks.wirtschaftsjahr} />}
+      {bilanziert(rechtsform) && <WirtschaftsjahrBeginn company={company} gesperrt={locks.wirtschaftsjahr} />}
       <GewinnUndEinkunftsart company={company} rechtsform={rechtsform} leer={elsterLeer("einkunftsart")} />
       <Versteuerung company={company} locks={locks} />
       <Umsatzsteuer company={company} locks={locks} regel={regel} error={error} />
@@ -170,6 +185,7 @@ export function Steuern({
 /** Die Vorgabe für den e.K. steht in der Live-Region der Rechtsform. Die Auswahl der Einkunftsart wird beim Wechsel neu aufgebaut. */
 function GewinnUndEinkunftsart({ company, rechtsform, leer }: { company: Firma; rechtsform: Rechtsform; leer: boolean }) {
   const eingetragen = rechtsform === "ek";
+  const fest = einkunftsartFest(rechtsform);
   return (
     <>
       <div id="rechtsform-ek-hint" className="field-hint" aria-live="polite">
@@ -181,22 +197,32 @@ function GewinnUndEinkunftsart({ company, rechtsform, leer }: { company: Firma; 
         )}
       </div>
       <GewinnermittlungWahl company={company} />
-      {!bilanziert(rechtsform) && (
+      {!isKapitalgesellschaft(rechtsform) && (
         <div className="form-row cols-2">
           <Field
             label="Einkunftsart"
             describedBy={eingetragen ? "einkunftsart-ek-hint" : undefined}
-            hint={elsterHinweis(leer, "Für die Einkommensteuer und gegebenenfalls die Anlage EÜR")}
+            hint={elsterHinweis(
+              leer,
+              rechtsform === "gmbh_co_kg"
+                ? "Ohne haftende natürliche Person gilt die Gesellschaft als gewerblich (§ 15 Abs. 3 Nr. 2 EStG)."
+                : "Für die Einkommensteuer und gegebenenfalls die Anlage EÜR",
+            )}
           >
             {(control) => (
               <select
-                key={eingetragen ? "ek" : "normal"}
+                key={rechtsform}
                 {...control}
                 name="einkunftsart"
-                defaultValue={eingetragen ? "gewerbe" : (company.einkunftsart ?? "")}
+                defaultValue={
+                  (fest || rechtsform !== company.rechtsform ? einkunftsartVorgabe(rechtsform) : null) ??
+                  company.einkunftsart ??
+                  einkunftsartVorgabe(rechtsform) ??
+                  ""
+                }
               >
                 <option value="">Bitte wählen</option>
-                <option value="selbstaendig" disabled={eingetragen}>
+                <option value="selbstaendig" disabled={fest}>
                   Selbständige Arbeit (freier Beruf, z. B. Entwickler, Berater)
                 </option>
                 <option value="gewerbe">Gewerbebetrieb</option>
@@ -219,7 +245,7 @@ function beginnText(monat: number): string {
   return `${MONTHS[monat - 1]} (${tagMonat(von)} bis ${bis.slice(5, 7) === "02" ? "Ende Februar" : tagMonat(bis)})`;
 }
 
-/** Beginn des Wirtschaftsjahres (#2881), nur GmbH und UG; nach der ersten Buchung gesperrt (settings-guard.ts) */
+/** Beginn des Wirtschaftsjahres (#2881), nur mit Registereintrag und Bilanz; nach der ersten Buchung gesperrt (settings-guard.ts) */
 function WirtschaftsjahrBeginn({ company, gesperrt }: { company: Firma; gesperrt: string | null }) {
   const hint =
     "Ein Wirtschaftsjahr heißt nach dem Jahr, in dem es endet: 01.10.2025 bis 30.09.2026 ist 2026, angezeigt als „2025/26“. Umsatzsteuer und Lohn bleiben beim Kalenderjahr.";

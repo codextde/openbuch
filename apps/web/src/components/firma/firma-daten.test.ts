@@ -17,6 +17,13 @@ function frueher({ form, company, rechtsform, skonto, fees, privatanteile }: Ein
     registernummer: gesellschaft ? text("registernummer") : company.registernummer,
     geschaeftsfuehrer: gesellschaft ? text("geschaeftsfuehrer") : company.geschaeftsfuehrer,
     aufsichtsratVorsitz: gesellschaft ? text("aufsichtsratVorsitz") : company.aufsichtsratVorsitz,
+    // Nach der Teilung dazugekommen: GmbH in Gründung, Tag der Eintragung und Komplementärin der GmbH & Co. KG
+    inGruendung: gesellschaft && form.get("inGruendung") === "on",
+    eingetragenAm: gesellschaft ? text("eingetragenAm") || null : company.eingetragenAm,
+    komplementaerin: company.komplementaerin,
+    komplementaerinSitz: company.komplementaerinSitz,
+    komplementaerinRegistergericht: company.komplementaerinRegistergericht,
+    komplementaerinRegisternummer: company.komplementaerinRegisternummer,
     strasse: text("strasse"),
     plz: text("plz"),
     ort: text("ort"),
@@ -80,6 +87,8 @@ const gespeichert = {
   geschaeftsfuehrer: "Erika Mustermann",
   aufsichtsratVorsitz: "",
   wirtschaftsjahrBeginn: 4,
+  eingetragenAm: "2020-02-03",
+  komplementaerin: "Muster Verwaltungs GmbH",
 } as unknown as Eingabe["company"];
 
 const felder = {

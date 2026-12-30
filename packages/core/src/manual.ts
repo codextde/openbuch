@@ -5,7 +5,8 @@ import { gleichgestellteKonten, heutigesKonto } from "./kontenaenderungen.ts";
 import { bankSachkonten, istBankSachkonto } from "./bank-sachkonto.ts";
 import { type OwnAccountParent, resolveOwnAccount } from "./elternkonto.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, paymentProviderAccount, type Kontenrahmen, type PostingLine } from "./posting.ts";
-import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
+import { kapitalZuordnung } from "./openbuch/gesellschafterkapital.ts";
+import { isKapitalgesellschaft, isPersonengesellschaft, type Rechtsform } from "./rechtsform.ts";
 import { bilanziert, type Gewinnermittlungsart } from "./gewinnermittlung.ts";
 import { carriesForward } from "./vortrag.ts";
 
@@ -225,7 +226,8 @@ function accountFinding(
   // In der Eröffnung erlaubt, siehe openingAccounts
   if (opening.has(account)) return null;
   if (kind === "eroeffnung" && !carriesForward(kontenrahmen, account)) return `Konto ${account} ist ein Erfolgskonto; die Eröffnung übernimmt nur Bestände`;
-  if (account.startsWith("9")) return `Konto ${account} ist ein Vortrags- oder statistisches Konto`;
+  const kapitalkonto = isPersonengesellschaft(rechtsform) && kapitalZuordnung(kontenrahmen, account) !== null;
+  if (account.startsWith("9") && !kapitalkonto) return `Konto ${account} ist ein Vortrags- oder statistisches Konto`;
   // Freie Buchung mit Steuerschlüssel auf das Erlöskonto des Schlüssels oder die Sachentnahme (freieBuchungFindings prüft den Rest)
   if (taxCode && freieBuchungKonten(kontenrahmen, taxCode).includes(account)) return null;
   if (taxCode) return `Mit ${taxCode} bucht die Zeile auf ${freieBuchungKonten(kontenrahmen, taxCode).join(" oder ")}`;

@@ -7,7 +7,6 @@ import {
   FOOTER_PLACEHOLDER_SPECS,
   FOOTER_PLACEHOLDERS,
   footerIssues,
-  isKapitalgesellschaft,
   lacksNameAddition,
   LEGAL_PLACEHOLDERS,
   legalAsColumn,
@@ -89,12 +88,11 @@ export function FooterCard({
   const { busy, notice, run } = useAction();
   useFokusNachSperre(busy);
   const { own, setOwn, shown, edit, setCount, position, setPosition, align, setAlign, alignValues, setAlignValues } = useFooterDraft(design);
-  const kapitalgesellschaft = isKapitalgesellschaft(seller.rechtsform);
   // Registerangaben hat heute jede Rechtsform außer dem Einzelunternehmen (legalInfo); nur dann gibt es ihre Einstellung
   const info = legalInfo(seller);
   const withPosition = { ...design, legalPosition: position };
   const issues = own
-    ? [...footerIssues(shown), ...legalFooterIssues(shown, { kapitalgesellschaft, soleTrader: info?.soleTrader, legalAsColumn: legalAsColumn(withPosition) })]
+    ? [...footerIssues(shown), ...legalFooterIssues(shown, { rechtsform: seller.rechtsform, legalAsColumn: legalAsColumn(withPosition) })]
     : [];
   const inFooter = own && legalInFooter(shown, info);
   const values = previewValues(preview.values);

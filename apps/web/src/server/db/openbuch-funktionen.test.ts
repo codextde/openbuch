@@ -52,6 +52,8 @@ describe("Ersetzte Sperren und Prüfungen aus Haben", () => {
     text_blocks_kind: ["0085_textbausteine.sql", "editor_0002_positionen.sql"],
     text_blocks_standard_fuer: ["0317_standard_je_mahnstufe.sql", "editor_0003_belegangaben.sql"],
     text_blocks_standard_passt: ["0313_standard_textbaustein.sql", "editor_0003_belegangaben.sql"],
+    company_rechtsform: ["0439_ek.sql", "gesellschaften_0001_rechtsformen.sql"],
+    company_bilanz_ab_jahr: ["0481_bilanzbeginn_einzelunternehmen.sql", "gesellschaften_0001_rechtsformen.sql"],
   };
   const sqlAus = (ordner: string) =>
     readdirSync(ordner)

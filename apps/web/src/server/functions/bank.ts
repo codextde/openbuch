@@ -1,5 +1,5 @@
 import { STEUER_POSTEN, STEUER_POSTEN_KEYS, DARLEHEN_TEILE, DARLEHEN_TEIL_KEYS, formatEuro, STEUERARTEN, steuerartenFor, vorauswahlUmsatz } from "@haben/core";
-import { gbrPartnerNumberSchema, listGbrPartners, loadCompany } from "../modules/stammdaten/index.ts";
+import { gbrPartnerAuswahl, gbrPartnerNumberSchema, loadCompany } from "../modules/stammdaten/index.ts";
 import { UMSATZ_FILTER } from "../../lib/umsatz-filter.ts";
 import { umsatzZuordnung } from "./bank-zuordnung.ts";
 import { createServerFn } from "@tanstack/react-start";
@@ -110,7 +110,7 @@ export const getBankOverview = createServerFn({ method: "GET" })
     const excludeBlockedBy = account && !allAccounts ? await excludeBlocker(account.id) : null;
     return {
       accounts,
-      gbrPartners: company.rechtsform === "gbr" ? await listGbrPartners() : null,
+      gbrPartners: await gbrPartnerAuswahl(company.rechtsform),
       /** Monate mit abgegebener Voranmeldung: danach ist der Tag der Aufhebung vorbelegt (#782) */
       gemeldeteMonate: await gemeldeteVoranmeldungen(),
       gemeldeteUstJahre: await gemeldeteUstJahre(),

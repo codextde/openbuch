@@ -1,13 +1,5 @@
 import { datumDeutsch } from "@haben/core";
-import {
-  isKapitalgesellschaft,
-  kontenOhneEuerZeile,
-  sonstigeNachKontoart,
-  type Cents,
-  type Kontenrahmen,
-  type Rechtsform,
-  kalenderjahrZeitraum,
-} from "@haben/core";
+import { bilanziert, kontenOhneEuerZeile, sonstigeNachKontoart, type Cents, type Kontenrahmen, type Rechtsform, kalenderjahrZeitraum } from "@haben/core";
 import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { Abgleich } from "./abgleich.ts";
@@ -78,7 +70,7 @@ function hinweisNachKontoart(gefunden: Fund[]): string[] {
 export async function importeOhneEuerZeile(year: number, rechtsform: Rechtsform | null, q: Db | Tx): Promise<Abgleich> {
   const gefunden = await funde(year, q);
   if (gefunden.length === 0) return { zeilen: [], hinweise: [] };
-  if (rechtsform !== null && isKapitalgesellschaft(rechtsform)) return { zeilen: [], hinweise: hinweisNachKontoart(gefunden) };
+  if (rechtsform !== null && bilanziert(rechtsform)) return { zeilen: [], hinweise: hinweisNachKontoart(gefunden) };
   const quelle = await quellbuchungen(
     q,
     gefunden.map((f) => f.buchungId),

@@ -1,4 +1,4 @@
-import { addDays, type Cents, documentOpen, skontoOffer } from "@haben/core";
+import { isPersonengesellschaft, addDays, type Cents, documentOpen, skontoOffer } from "@haben/core";
 import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
 import { db, schema } from "../../db/index.ts";
@@ -69,7 +69,7 @@ export async function zahlungswegAmBeleg(documentId: string, heute: string): Pro
     angaben: angaben ? { ...OHNE, ...angaben } : OHNE,
     skonto: laufend?.skonto ?? null,
     abbuchungFehlt: erfassen !== null && Boolean(angaben?.abbuchungAm && angaben.abbuchungAm < fehltSeit(heute)),
-    erfassen: erfassen && { ...erfassen, gbrPartners: rechtsform === "gbr" ? await listGbrPartners() : null },
+    erfassen: erfassen && { ...erfassen, gbrPartners: isPersonengesellschaft(rechtsform) ? await listGbrPartners() : null },
     spaeter: await spaetereZahlungen(documentId),
     anlage: (await anlagenUnter(db, [documentId])).size > 0,
   };

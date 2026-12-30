@@ -1,5 +1,5 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
-import { currentYear, currentMonth, beschaeftigungText, formatEuro, isKapitalgesellschaft, monatsgrenzen } from "@haben/core";
+import { currentYear, currentMonth, beschaeftigungText, formatEuro, isGmbhOderUg, monatsgrenzen } from "@haben/core";
 import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { useServerFn } from "@tanstack/react-start";
@@ -242,7 +242,7 @@ function MitarbeiterTabelle({ employees, jahr }: { employees: Data["employees"];
 
 function MitarbeiterListe({ data }: { data: Data }) {
   // Einen Gesellschafter-Geschäftsführer gibt es nur in GmbH und UG
-  const gesellschaft = isKapitalgesellschaft(Route.useRouteContext().rechtsform);
+  const gesellschaft = isGmbhOderUg(Route.useRouteContext().rechtsform);
   const jahr = data.monat.year;
   const [offen, setOffen] = useState(false);
   const aktive = data.employees.filter((e) => !e.austritt || e.austritt >= data.today);

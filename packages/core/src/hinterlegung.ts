@@ -80,6 +80,8 @@ export interface HinterlegungBilanz {
   angaben: HinterlegungAngabe[];
   /** Tag der Feststellung, JJJJ-MM-TT */
   feststellung: string;
+  /** Satz zur Rechtsform und Größe; ohne ihn der für die Kapitalgesellschaft */
+  hinweis?: string;
 }
 
 const AKTIVA: readonly BilanzPosten[] = ["aktiva.A", "aktiva.B", "aktiva.C", "aktiva.D", "aktiva.E"];

@@ -1,19 +1,10 @@
-import {
-  feststellungFehler,
-  hinterlegungBilanz,
-  hinterlegungFrist,
-  hinterlegungMaengel,
-  isKapitalgesellschaft,
-  type HinterlegungBilanz,
-  type HinterlegungFirma,
-} from "@haben/core";
+import { feststellungFehler, hinterlegungBilanz, hinterlegungFrist, hinterlegungMaengel, type HinterlegungBilanz, type HinterlegungFirma } from "@haben/core";
 import { buildHinterlegungPdf, companyFilename } from "@haben/dokumente";
 import { z } from "zod";
 import { UserError } from "../../errors.ts";
 import { loadCompany, wirtschaftsjahrDerFirma, type Company } from "../stammdaten/index.ts";
 import { abschlussVermerke, type AbschlussVermerk } from "./abschluss-vermerke.ts";
-import { jahresBilanzen } from "./bilanzen.ts";
-import { bilanzVermerkeFuer } from "./restlaufzeiten.ts";
+import { hinterlegt, hinterlegungsBilanzen } from "./openbuch/hinterlegung-gesellschaft.ts";
 import { beschlussFeststellung } from "./gesellschafterbeschluss.ts";
 
 /*
@@ -53,15 +44,14 @@ export function firmaOf(company: Company): HinterlegungFirma {
 export async function hinterlegungStand(year: number, today: string): Promise<HinterlegungStand | null> {
   const company = await loadCompany();
   const stichtag = wirtschaftsjahrDerFirma(company, year).bis;
-  if (!isKapitalgesellschaft(company.rechtsform) || stichtag >= today) return null;
-  const { report, vorjahr } = await jahresBilanzen(year, company.kontenrahmen);
-  const vermerke = await bilanzVermerkeFuer(year, company.kontenrahmen);
+  if (!hinterlegt(company.rechtsform) || stichtag >= today) return null;
+  const { report, vorjahr, maengel } = await hinterlegungsBilanzen(year, company);
   const frist = hinterlegungFrist(stichtag);
   const beschluss = company.rechtsform === "gmbh" ? await beschlussFeststellung(year, report, company.kontenrahmen) : null;
   return {
     frist,
     fristAbgelaufen: frist < today,
-    maengel: [...hinterlegungMaengel(firmaOf(company), report, vorjahr), ...vermerke.maengel, ...(beschluss?.fehler ? [beschluss.fehler] : [])],
+    maengel: [...hinterlegungMaengel(firmaOf(company), report, vorjahr), ...maengel, ...(beschluss?.fehler ? [beschluss.fehler] : [])],
     vorjahr: vorjahr !== null,
     hinterlegt: (await abschlussVermerke(year)).hinterlegung,
     festgestelltAm: beschluss?.datum ?? null,
@@ -71,10 +61,11 @@ export async function hinterlegungStand(year: number, today: string): Promise<Hi
 /** Die Bilanz zur Hinterlegung mit den Angaben; wirft HinterlegungError, solange etwas fehlt */
 export async function hinterlegungBilanzFuer(year: number, angaben: HinterlegungEingaben, today: string): Promise<HinterlegungBilanz> {
   const company = await loadCompany();
-  if (!isKapitalgesellschaft(company.rechtsform)) throw new HinterlegungError("Hinterlegen beim Unternehmensregister gibt es nur für GmbH und UG.");
+  if (!hinterlegt(company.rechtsform))
+    throw new HinterlegungError("Hinterlegen beim Unternehmensregister gibt es nur für GmbH und UG sowie die GmbH & Co. KG.");
   const stichtag = wirtschaftsjahrDerFirma(company, year).bis;
   if (stichtag >= today) throw new HinterlegungError(`Das Jahr ${year} ist noch nicht vorbei.`);
-  const { report, vorjahr } = await jahresBilanzen(year, company.kontenrahmen);
+  const { report, vorjahr, vermerke, maengel: offen, ergaenze } = await hinterlegungsBilanzen(year, company);
   const beschluss = company.rechtsform === "gmbh" ? await beschlussFeststellung(year, report, company.kontenrahmen) : null;
   if (beschluss?.fehler) throw new HinterlegungError(beschluss.fehler);
   // § 328 Abs. 1a, 5 HGB: Maßgeblich ist der bestätigte Beschlusstag, nicht eine zweite Eingabe beim Download.
@@ -84,10 +75,9 @@ export async function hinterlegungBilanzFuer(year: number, angaben: Hinterlegung
   const fehler = feststellungFehler(stichtag, festgestelltAm, today);
   if (fehler) throw new HinterlegungError(fehler);
   const firma = firmaOf(company);
-  const { maengel: offen, ...vermerke } = await bilanzVermerkeFuer(year, company.kontenrahmen);
   const maengel = [...hinterlegungMaengel(firma, report, vorjahr), ...offen];
   if (maengel.length > 0) throw new HinterlegungError(maengel.join(" "));
-  return hinterlegungBilanz({ stichtag, firma, report, vorjahr, angaben: { ...angaben, festgestelltAm }, vermerke });
+  return ergaenze(hinterlegungBilanz({ stichtag, firma, report, vorjahr, angaben: { ...angaben, festgestelltAm }, vermerke }));
 }
 
 /** PDF der Bilanz zur Hinterlegung; der Dateiname nennt die Gesellschaft wie das PDF, mit dem heutigen Namen (#2535) */

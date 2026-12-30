@@ -213,7 +213,7 @@ function useSsoKonto(user: AppKontext["user"]) {
 
 function AppLayout() {
   const { user, rechtsform, bilanzAbJahr, bilanzEinstieg, eigeneSeiten, hatMitarbeiter, ausgeblendet, oidc } = Route.useRouteContext();
-  const { gesellschaft, bilanz, gbr } = navRechtsform({ rechtsform, bilanzAbJahr, bilanzEinstieg }, currentYear());
+  const { gesellschaft, bilanz, gbr, eg } = navRechtsform({ rechtsform, bilanzAbJahr, bilanzEinstieg }, currentYear());
   const einzeln = hatEinzelrechte(user);
   const inhaber = user.konto === "inhaber" || einzeln;
   // Die Suche liest über alles, was „lesen“ darf; „vertrieb“ hat sie nicht (#607)
@@ -319,6 +319,7 @@ function AppLayout() {
             gesellschaft={gesellschaft}
             bilanz={bilanz}
             gbr={gbr}
+            eg={eg}
             hatMitarbeiter={hatMitarbeiter}
             ausgeblendet={ausgeblendet}
             eigeneSeiten={eigeneSeiten}

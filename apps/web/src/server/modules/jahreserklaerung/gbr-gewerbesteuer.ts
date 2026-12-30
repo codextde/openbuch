@@ -1,22 +1,23 @@
 import {
+  isPersonengesellschaft,
   type Cents,
   GEWST_FREIBETRAG_PERSONENGESELLSCHAFT,
   gewerbesteuer,
   gewinnanteile,
   gewstAnteilProzent,
   gewstErklaerungsgruende,
-  hinzurechnungAusEuer,
   sonderbetriebszinsen,
   sonderergebnisse,
   sonderverguetungenJeGruppe,
 } from "@haben/core";
 import type { z } from "zod";
 import { UserError } from "../../errors.ts";
-import { euerMitZinskonten } from "../auswertungen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { euerYear } from "./annual.ts";
 import { gbrReport, type GbrReport } from "./gbr.ts";
 import { listGbrSpecialItems } from "./gbr-sonderbetrieb.ts";
+import { gewerbesteuerGrundlage } from "./openbuch/gewerbesteuer-grundlage.ts";
+import { journalverguetungen, mitPerson } from "./openbuch/sonderverguetung.ts";
+import { steuerangabenAb } from "./openbuch/steuerangaben.ts";
 import { gewerbesteuerAngabenSchema, gewstAngabenFor, gewstAngabenSpeichern, gewstGespeichert, lautBescheid } from "./gewerbesteuer-angaben.ts";
 
 /*
@@ -38,7 +39,7 @@ const SCHLUESSEL = "gbrGewerbesteuer";
 
 async function gewerblicheGbr(): Promise<boolean> {
   const company = await loadCompany();
-  return company.rechtsform === "gbr" && company.einkunftsart === "gewerbe";
+  return isPersonengesellschaft(company.rechtsform) && company.einkunftsart === "gewerbe";
 }
 
 const gespeichert = (year: number) => gewstGespeichert(SCHLUESSEL, gbrGewerbesteuerAngabenSchema, year);
@@ -49,25 +50,26 @@ export async function saveGbrGewerbesteuerAngaben(actor: string, year: number, i
 }
 
 async function rechne(year: number, angaben: GbrGewerbesteuerAngaben, gewinn?: Cents) {
-  const { kontenrahmen } = await loadCompany();
-  const [{ euer, gebuehren, steuerzinsen }, gewinnJahr, posten] = await Promise.all([
-    euerMitZinskonten(year),
-    gewinn ?? euerYear(year).then((e) => e.gewinn),
+  const [grundlage, posten, verguetungen, steuerangaben] = await Promise.all([
+    gewerbesteuerGrundlage(year),
     listGbrSpecialItems(year),
+    journalverguetungen(year),
+    steuerangabenAb(year, year),
   ]);
+  const gewinnJahr = gewinn ?? grundlage.gewinn;
   // Gewinn aus Gewerbebetrieb der Mitunternehmerschaft: Gesamthand und Sonderbetrieb aller Gesellschafter
-  const sonderergebnis = [...sonderergebnisse(posten).values()].reduce((summe, e) => summe + e.ergebnis, 0);
-  const hinzurechnungen = hinzurechnungAusEuer(
-    kontenrahmen,
-    year,
-    euer.ausgaben,
-    gebuehren,
-    sonderbetriebszinsen(posten),
-    sonderverguetungenJeGruppe(posten),
-    steuerzinsen,
-  );
-  const g = gewerbesteuer(gewinnJahr + sonderergebnis, hinzurechnungen, angaben, GEWST_FREIBETRAG_PERSONENGESELLSCHAFT);
-  return { gewinn: gewinnJahr, sonderergebnis, ...g, erklaerungsgruende: gewstErklaerungsgruende(g, angaben.verlustvortrag) };
+  const sonderergebnis = [...sonderergebnisse([...posten, ...mitPerson(verguetungen)]).values()].reduce((summe, e) => summe + e.ergebnis, 0);
+  const hinzurechnungen = grundlage.hinzurechnungen(sonderbetriebszinsen(posten), sonderverguetungenJeGruppe(posten));
+  // Auch die Ergänzungsbilanzen gehören zum Gewinn nach dem EStG, von dem § 7 Satz 1 GewStG ausgeht
+  const ergaenzung = steuerangaben.reduce((summe, a) => summe + (a.ergaenzungsergebnis ?? 0), 0);
+  const g = gewerbesteuer(gewinnJahr + sonderergebnis + ergaenzung, hinzurechnungen, angaben, GEWST_FREIBETRAG_PERSONENGESELLSCHAFT);
+  return {
+    gewinn: gewinnJahr,
+    sonderergebnis,
+    ergaenzung: ergaenzung || undefined,
+    ...g,
+    erklaerungsgruende: gewstErklaerungsgruende(g, angaben.verlustvortrag),
+  };
 }
 
 /** Werteblatt der Gewerbesteuer und Anteile am Messbetrag je Gesellschafter; null, wenn das Unternehmen keine gewerbliche GbR ist */

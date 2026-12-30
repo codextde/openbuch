@@ -1,9 +1,9 @@
-import { isEinzelunternehmen } from "@haben/core";
+import { waehltGewinnermittlung } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import type { getCompany } from "../server/functions/company.ts";
 
 export function GewinnermittlungWahl({ company }: { company: Awaited<ReturnType<typeof getCompany>>["company"] }) {
-  if (!isEinzelunternehmen(company.rechtsform)) return null;
+  if (!waehltGewinnermittlung(company.rechtsform)) return null;
   return (
     <section className="stack" aria-labelledby="gewinnermittlung-titel">
       <h4 id="gewinnermittlung-titel">Gewinnermittlung</h4>

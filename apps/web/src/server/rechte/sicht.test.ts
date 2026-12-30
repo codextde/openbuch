@@ -75,6 +75,8 @@ describe("Buchungstexte zum Lohn", () => {
       "buchhaltung/gegenbuchung.ts",
       "buchhaltung/manual.ts",
       "jahreserklaerung/gbr-zuordnung.ts",
+      "jahreserklaerung/openbuch/gewinnverteilung.ts",
+      "jahreserklaerung/openbuch/kommanditist-umbuchen.ts",
       "lohn/buchung.ts",
       "lohn/erstattung-antrag.ts",
       "lohnbuero/buchen.ts",

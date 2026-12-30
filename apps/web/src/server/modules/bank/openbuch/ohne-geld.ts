@@ -1,11 +1,18 @@
-import { bauabzugBetrag, einbehaltTeile, formatEuro, inCents, ratenStand, type Rechtsform, TAX_TREATMENTS } from "@haben/core";
+import { bauabzugBetrag, einbehaltTeile, formatEuro, inCents, ratenStand, TAX_TREATMENTS } from "@haben/core";
 import { and, eq, inArray, isNull, notExists } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { formatDate } from "../../../../lib/format.ts";
 import { withActor } from "../../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../../db/index.ts";
-import { BAUABZUGSKONTO, KONTEN_NUR_AN_DER_RECHNUNG, KONTEN_OHNE_BANK, PRIVATES_KONTO, VERRECHNUNGSKONTO } from "../../../db/openbuch/konten-ohne-geld.ts";
+import {
+  BAUABZUGSKONTO,
+  KONTEN_NUR_AN_DER_RECHNUNG,
+  KONTEN_OHNE_BANK,
+  PRIVATES_KONTO,
+  privatesKontoName,
+  VERRECHNUNGSKONTO,
+} from "../../../db/openbuch/konten-ohne-geld.ts";
 import { today } from "../../../today.ts";
 import {
   BAUABZUGSTEUER,
@@ -36,7 +43,7 @@ import { umsatzAnlegen, umsatzStornieren } from "../von-hand.ts";
 
 /** Die Tabelle verlangt für private Konten eine IBAN (bank_accounts_provider); in Vierergruppen liest sich das als „OHNE IBAN“ */
 const KONTEN = {
-  [PRIVATES_KONTO]: { iban: "OHNEIBAN", name: (r: Rechtsform) => (r === "gmbh" || r === "ug" ? "Gesellschafter (ohne Bankabruf)" : "Privat (ohne Bankabruf)") },
+  [PRIVATES_KONTO]: { iban: "OHNEIBAN", name: privatesKontoName },
   [VERRECHNUNGSKONTO]: { iban: "OHNEIBAN2", name: () => "Verrechnungen (ohne Bankabruf)" },
   [BAUABZUGSKONTO]: { iban: "OHNEIBAN3", name: () => "Bauabzugsteuer (ohne Bankabruf)" },
 };
