@@ -31,15 +31,14 @@ export async function kontaktVorschlagen(actor: string, tokenId: string, kontakt
   if (neu.length === 0) return [];
   pruefe(contactSchema, kontaktMit(kontakt, felder));
   const werte = Object.fromEntries(neu.map(({ feld, neu: wert }) => [feld, wert]));
-  const updatedAt = new Date();
   await withActor(actor, (tx) =>
     tx
       .insert(t)
-      .values({ tokenId, contactId: kontakt.id, felder: werte, updatedAt })
+      .values({ tokenId, contactId: kontakt.id, felder: werte })
       .onConflictDoUpdate({
         target: [t.tokenId, t.contactId],
         targetWhere: offen,
-        set: { felder: sql`${t.felder} || excluded.felder`, updatedAt },
+        set: { felder: sql`${t.felder} || excluded.felder`, updatedAt: new Date() },
       }),
   );
   return neu.map(({ feld }) => feld);
@@ -72,7 +71,7 @@ export async function kontaktVorschlagEntscheiden(
     const [vorschlag] = await tx
       .update(t)
       .set({ entschiedenAt: new Date(), uebernommen: uebernehmen })
-      .where(and(eq(t.id, id), offen, eq(t.updatedAt, new Date(geaendertAm))))
+      .where(and(eq(t.id, id), offen, sql`date_trunc('milliseconds', ${t.updatedAt}) = ${geaendertAm}::timestamptz`))
       .returning();
     if (!vorschlag) throw new UserError("Diesen Vorschlag gibt es so nicht mehr. Lade die Seite neu.");
     if (!uebernehmen) return;

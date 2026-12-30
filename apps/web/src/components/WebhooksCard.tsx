@@ -179,8 +179,8 @@ function WebhookZeile({
         </span>
         {!webhook.enabled && ohneAntwort && (
           <span className="small">
-            OpenBuch hat ihn pausiert, weil die Adresse mindestens einen Tag lang nicht geantwortet hat. Prüf den Empfänger und setz ihn fort: Was bis dahin
-            anfiel, kommt nach.
+            OpenBuch hat ihn pausiert, weil die Adresse mindestens einen Tag lang nicht geantwortet hat. Prüf den Empfänger und setz ihn fort: Was vor der Pause
+            anfiel, kommt nach, was in ihr passiert, nicht.
           </span>
         )}
         {webhook.enabled && webhook.andereAdresse && (

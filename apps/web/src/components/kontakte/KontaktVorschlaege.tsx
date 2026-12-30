@@ -20,12 +20,13 @@ export function KontaktVorschlaege({
   const entscheiden = useServerFn(kontaktVorschlagEntscheidenFn);
   const { busy, notice, run } = useAction();
   const bearbeitet = useRecht("kontakte");
-  if (vorschlaege.length === 0 && !notice) return null;
+  if (vorschlaege.length === 0) return <NoticeBanner notice={notice} />;
   const klick = ({ id, geaendertAm }: (typeof vorschlaege)[number], uebernehmen: boolean) =>
     void run(
       async () => {
         await entscheiden({ data: { id, geaendertAm, uebernehmen } });
-        await router.invalidate();
+        // Mit sync steht der neue Kontakt schon da, wenn sein Formular neu aufgebaut wird; sonst zeigte es das Bisherige
+        await router.invalidate({ sync: true });
         if (uebernehmen) onUebernommen?.();
       },
       uebernehmen ? "Übernommen." : "Vorschlag verworfen.",

@@ -85,6 +85,25 @@ test("Auftragsbestätigung vom Assistenten prüfen und festschreiben, Liefersche
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Lieferscheinentwurf");
 });
 
+test("Neue Anschrift eines Kontakts schlägt der Assistent nur vor; übernommen steht sie gleich im Formular", async ({ page }) => {
+  const token = await assistentenToken(page, "Zugangstest Kontakt");
+  const alt = { strasse: "Kaistraße 9", plz: "20457", ort: "Hamburg", email: "alt@zugangstest.example" };
+  const kunde = await werkzeug(page, token, "kontakt_anlegen", { kennung: "e2e-vorschlag", name: "Vorschlagstest GmbH", ...alt });
+  await werkzeug(page, token, "kontakt_aendern", { id: kunde.id, ort: "Kiel", email: "neu@zugangstest.example" });
+  await gehe(page, "/kontakte");
+  const vorschlag = page.getByRole("region", { name: "Vom KI-Assistenten vorgeschlagen" });
+  await expect(vorschlag).toContainText("Kiel statt Hamburg");
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await vorschlag.getByRole("link", { name: "Vorschlagstest GmbH" }).click();
+  const ort = page.getByLabel("Ort", { exact: true }).first();
+  await expect(ort).toHaveValue("Hamburg");
+  await vorschlag.getByRole("button", { name: /^Übernehmen/ }).click();
+  await expect(page.getByText("Übernommen.")).toBeVisible();
+  await expect(vorschlag).toHaveCount(0);
+  await expect(ort).toHaveValue("Kiel");
+  await expect(page.getByRole("textbox", { name: "E-Mail-Adresse" })).toHaveValue("neu@zugangstest.example");
+});
+
 test("Belege über den Link des Assistenten hochladen, ohne Anmeldung", async ({ page, browser }) => {
   const token = await assistentenToken(page, "Zugangstest Upload");
   const upload = await werkzeug(page, token, "beleg_upload_link", { kennung: "e2e", dateien: 2 });
