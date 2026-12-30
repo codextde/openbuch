@@ -1,5 +1,6 @@
 import type { MailAccess } from "@speicherstadt/mail";
 import type { schema } from "../../db/index.ts";
+import type { Postfach } from "./openbuch/postfach-konto.ts";
 import { graphTransport } from "./transport-graph.ts";
 import { smtpTransport } from "./transport-smtp.ts";
 
@@ -10,7 +11,11 @@ import { smtpTransport } from "./transport-smtp.ts";
  */
 
 /** Wirksamer Zugang. Eine reine Einstellungszeile der Instanz gilt nur mit vorgegebenem SMTP. */
-export type MailSettingsRow = Omit<typeof schema.mailSettings.$inferSelect, "transport"> & { transport: "smtp" | "graph"; managed?: boolean };
+export type MailSettingsRow = Omit<typeof schema.mailSettings.$inferSelect, "transport"> & {
+  transport: "smtp" | "graph";
+  managed?: boolean;
+  postfach?: Postfach;
+};
 
 export type Sender = MailSettingsRow | { system: MailAccess; transport: "smtp"; fromAddress: string; fromName: string; replyTo: "" };
 
@@ -48,8 +53,16 @@ export interface MailTransport {
 
 export type MailTransportKind = MailSettingsRow["transport"];
 
+/** Erst beim Senden geladen: Das Postfach braucht die Datenbank, die Transporte hier kommen ohne aus */
+const ueberPostfach = (postfach: Postfach): MailTransport => ({
+  sendMail: async (mail) => (await import("./openbuch/postfach-versand.ts")).postfachTransport(postfach).sendMail(mail),
+});
+
 /** Austauschbar für Tests */
-let transportFactory = (settings: Sender): MailTransport => (settings.transport === "graph" ? graphTransport(settings) : smtpTransport(settings));
+let transportFactory = (settings: Sender): MailTransport => {
+  if ("postfach" in settings && settings.postfach) return ueberPostfach(settings.postfach);
+  return settings.transport === "graph" ? graphTransport(settings) : smtpTransport(settings);
+};
 
 export function setMailTransportForTests(factory: typeof transportFactory): void {
   transportFactory = factory;

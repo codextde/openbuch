@@ -1,8 +1,10 @@
 import type { MailLanguage, MailTemplateKind } from "@haben/core";
-import { boolean, integer, jsonb, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, customType, integer, jsonb, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { deliveryNotes, mailLog, orderConfirmations } from "../schema.ts";
 
 /* Dateien für den Versand und was hinausging (drizzle-openbuch/mahnen_0002_mail.sql) */
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
 const datei = {
   filename: text("filename").notNull(),
@@ -59,4 +61,19 @@ export const scheduledMailZusatz = pgTable("scheduled_mails", {
   id: uuid("id").primaryKey(),
   dateien: jsonb("openbuch_files").$type<GewaehlteDatei[]>(),
   anPdf: boolean("openbuch_into_pdf").notNull().default(false),
+});
+
+/** Mit Google oder Microsoft verbundenes Postfach (drizzle-openbuch/mahnen_0004_postfach.sql); in `ciphertext` steht ein Postfachgeheimnis */
+export const mailAccounts = pgTable("openbuch_mail_accounts", {
+  id: text("id", { enum: ["google", "microsoft"] }).primaryKey(),
+  clientId: text("client_id").notNull(),
+  tenant: text("tenant").notNull().default(""),
+  ciphertext: bytea("ciphertext").notNull(),
+  /** Verbundenes Postfach; null = nur der Client ist eingetragen */
+  address: text("address"),
+  fromAddress: text("from_address"),
+  connectedAt: timestamp("connected_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  lastError: text("last_error"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

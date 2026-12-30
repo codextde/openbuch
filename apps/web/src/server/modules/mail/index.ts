@@ -46,6 +46,9 @@ export {
   type Vorlagendatei,
 } from "./openbuch/dateien.ts";
 export { alsVorlageSchema } from "./openbuch/als-vorlage.ts";
+export { postfachAngabenSchema, savePostfachAngaben } from "./openbuch/postfach-angaben.ts";
+export { beendePostfach, postfachClientSchema, postfachStand, startePostfach } from "./openbuch/postfach-anmeldung.ts";
+export { type Postfach, trennePostfach, verbundenesKonto } from "./openbuch/postfach-konto.ts";
 export { gesendeteMail, loadGesendeteDatei } from "./openbuch/inhalt.ts";
 export { mailPreferencesSchema, saveMailPreferences, storedGraph, vorlageUebernehmen } from "./settings.ts";
 export { copyAddress, loadReminderSettings, systemRecipient } from "./owner.ts";

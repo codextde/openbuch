@@ -79,6 +79,7 @@ describe("E-Mail der Vorlage", () => {
     expect(ohneWert("{anrede}, Rechnung {nummer}{zahlbar}", werte)).toEqual([]);
     expect(ohneWert("Hallo {ansprechpartner}, {ansprechpartner} und {numer}", werte)).toEqual(["ansprechpartner", "numer"]);
     expect(ohneWert("{zahlbar}", {})).toEqual(["zahlbar"]);
+    expect(ohneWert("Grüße {absender}", { absender: "" })).toEqual([]);
   });
 
   it("prüft den eigenen Text je Feld", () => {

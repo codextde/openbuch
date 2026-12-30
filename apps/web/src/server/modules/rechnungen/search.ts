@@ -14,7 +14,6 @@ import { geltendeMahnungen } from "./mahnstufe.ts";
 import { einmaligSql, recurringIdSql, replacedBySql } from "./quotes-read.ts";
 import { deliveryNotesPart } from "./search-delivery-notes.ts";
 import { recurringInvoicesPart } from "./search-recurring.ts";
-import { passendeVorlagen } from "./openbuch/serien-suche.ts";
 import { invoiceFundstelle, invoiceTextIds, quoteFundstelle, quoteTextIds } from "./search-volltext.ts";
 
 export type { DeliveryNoteHit } from "./search-delivery-notes.ts";
@@ -204,19 +203,18 @@ function quotesPart(query: Lookup, limit: number) {
 export type QuoteHit = Awaited<ReturnType<ReturnType<typeof quotesPart>["finish"]>>["hits"][number];
 
 /** Teile der gemeinsamen Abfrage der Rechnungen, nur die gefragten Gruppen; eigene Funktion, damit ein Test ihren Plan prüft */
-export function rechnungenSearchParts(query: string, groups: readonly string[], options: { includeDrafts: boolean; vorlagen?: readonly string[] }, limit = 5) {
+export function rechnungenSearchParts(query: string, groups: readonly string[], options: { includeDrafts: boolean }, limit = 5) {
   return partsFor(groups, {
     invoices: () => invoicesPart(query, options, limit),
     quotes: () => quotesPart(query, limit),
-    recurringInvoices: () => recurringInvoicesPart(query, limit, options.vorlagen),
+    recurringInvoices: () => recurringInvoicesPart(query, limit),
     deliveryNotes: () => deliveryNotesPart(query, limit),
   });
 }
 
 /** Rechnungen, Angebote, wiederkehrende Rechnungen und Lieferscheine für die Befehlspalette in einer Abfrage; Entwürfe nur mit `includeDrafts` */
-export async function searchRechnungen(query: string, groups: readonly string[], options: { includeDrafts: boolean }, limit = 5) {
-  const vorlagen = groups.includes("recurringInvoices") ? await passendeVorlagen(query) : [];
-  return runSearchParts(rechnungenSearchParts(query, groups, { ...options, vorlagen }, limit));
+export function searchRechnungen(query: string, groups: readonly string[], options: { includeDrafts: boolean }, limit = 5) {
+  return runSearchParts(rechnungenSearchParts(query, groups, options, limit));
 }
 
 /** Eine Rechnung für „Zuletzt angesehen“ in der Befehlspalette */

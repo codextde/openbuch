@@ -81,8 +81,8 @@ export function serienmailFehler({ subject, body }: { subject: string; body: str
 /** „{gueltig} und {stufe}“ */
 export const platzhalterListe = (namen: readonly string[]): string => new Intl.ListFormat("de").format(namen.map((name) => `{${name}}`));
 
-/** Darf leer sein: ein Satzteil mit eigenem Komma, der bei Lastschrift entfällt */
-const DARF_FEHLEN = new Set(["zahlbar"]);
+/** Dürfen leer sein: ein Satzteil mit eigenem Komma, der bei Lastschrift entfällt, und der Absendername, den nicht jeder einträgt */
+const DARF_FEHLEN = new Set(["zahlbar", "absender"]);
 
 /** Platzhalter im Text, für die es keinen Wert gibt oder die niemand kennt; damit geht keine E-Mail von selbst hinaus */
 export const ohneWert = (text: string, werte: Readonly<Record<string, string>>): string[] => [

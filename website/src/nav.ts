@@ -98,6 +98,7 @@ export const nav: Nav = [
       },
       ["einrichtung-elster", "ELSTER einrichten"],
       ["einrichtung-email", "E-Mail-Versand"],
+      ["einrichtung-email-konto", "Google- oder Microsoft-Konto"],
       ["einrichtung-email-microsoft", "Microsoft 365"],
       {
         label: "Beleggestaltung",

@@ -199,6 +199,8 @@ export const DURCHLAEUFE = {
   lohnbuero: 148,
   // Mahnlauf: Mahnplan der Firma und des Kunden, freigeben, zurücknehmen; der Plan gälte für alle Rechnungen der übrigen Durchläufe
   mahnlauf: 181,
+  // E-Mails, die wirklich hinausgehen: nur dieser Server meldet sich am nachgebauten Google auf POSTFACH_PORT an
+  mailversand: 182,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -428,6 +430,9 @@ export const ETSY_PORT = PORT + 33;
 
 /** Nachgebaute Stripe-API in stripe-abruf.spec.ts (STRIPE_API_URL) */
 export const STRIPE_PORT = PORT + 41;
+
+/** Nachgebaute Anmeldung und Gmail API in mailversand.spec.ts (MAILPOSTFACH_URL) */
+export const POSTFACH_PORT = PORT + 183;
 
 /** Nachgebaute Zahlungsdienstleister für „Online bezahlen“ in kundenportal.spec.ts (STRIPE_API_URL) */
 export const ONLINE_ZAHLUNG_PORT = PORT + 112;

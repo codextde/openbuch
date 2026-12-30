@@ -68,7 +68,7 @@ Mit **Festschreiben und per E-Mail senden** wählst du darunter den **Text der E
 
 **Vorschau der E-Mail** zeigt Empfänger, Betreff und Text mit den Werten der nächsten Rechnung, bevor du speicherst.
 
-Hat ein Platzhalter am Termin keinen Wert, etwa `{ansprechpartner}` ohne Ansprechpartner, oder ist die gewählte Vorlage gelöscht, geht keine E-Mail hinaus. OpenBuch setzt auch keinen anderen Text ein: Die Rechnung ist festgeschrieben, die Vorlage nennt den Platzhalter, und du sendest die Rechnung von Hand. Nur `{zahlbar}` darf leer sein, der Satzteil entfällt bei Lastschrift.
+Hat ein Platzhalter am Termin keinen Wert, etwa `{ansprechpartner}` ohne Ansprechpartner, oder ist die gewählte Vorlage gelöscht, geht keine E-Mail hinaus. OpenBuch setzt auch keinen anderen Text ein: Die Rechnung ist festgeschrieben, die Vorlage nennt den Platzhalter, und du sendest die Rechnung von Hand. Leer sein dürfen nur `{zahlbar}`, der Satzteil entfällt bei Lastschrift, und `{absender}` ohne eingetragenen Absendernamen.
 
 Ohne Häkchen bei **Vorlage aktiv** entstehen keine Rechnungen.
 

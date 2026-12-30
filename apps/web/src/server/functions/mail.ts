@@ -8,6 +8,7 @@ import {
   saveMailPreferences,
   mailSettingsSchema,
   mailSettingsSummary,
+  postfachStand,
   mailSignatureSchema,
   mailTemplatesSchema,
   mailTargetChanged,
@@ -27,6 +28,8 @@ export const getMailSettings = createServerFn({ method: "GET" })
     settings: await mailSettingsSummary(),
     systemRecipient: await systemRecipient(),
     presets: SMTP_PRESETS,
+    /** Client bei Google und Microsoft und die Adresse der Weiterleitung */
+    postfaecher: await postfachStand(),
     last: await lastMails(),
     /** Vorgabe für den Absendernamen, solange keiner eingetragen ist */
     companyName: (await loadCompany()).name,

@@ -252,6 +252,7 @@ export const envSchema = z
       description: "Schlüssel des Testmodus von Stripe annehmen, nur für Entwicklungsumgebungen. Nie in einer Instanz mit echten Büchern setzen.",
     }),
     AMAZON_SP_API_URL: testAdresse,
+    MAILPOSTFACH_URL: testAdresse,
     AMAZON_LWA_TOKEN_URL: testAdresse,
     HABEN_FIRMEN: z.string().optional().meta({
       ebene: "instanz",

@@ -165,6 +165,7 @@ import { Route as ApiKategorienFormatRouteImport } from './routes/api/kategorien
 import { Route as ApiKontenJahrRouteImport } from './routes/api/konten/$jahr'
 import { Route as ApiLastschriftIdRouteImport } from './routes/api/lastschrift/$id'
 import { Route as ApiMahnungIdRouteImport } from './routes/api/mahnung/$id'
+import { Route as ApiMailCallbackRouteImport } from './routes/api/mail/callback'
 import { Route as ApiMandatIdRouteImport } from './routes/api/mandat/$id'
 import { Route as ApiOauthRegisterRouteImport } from './routes/api/oauth/register'
 import { Route as ApiOauthTokenRouteImport } from './routes/api/oauth/token'
@@ -1046,6 +1047,11 @@ const ApiMahnungIdRoute = ApiMahnungIdRouteImport.update({
   path: '/api/mahnung/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMailCallbackRoute = ApiMailCallbackRouteImport.update({
+  id: '/api/mail/callback',
+  path: '/api/mail/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMandatIdRoute = ApiMandatIdRouteImport.update({
   id: '/api/mandat/$id',
   path: '/api/mandat/$id',
@@ -1622,6 +1628,7 @@ export interface FileRoutesByFullPath {
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
   '/api/lastschrift/$id': typeof ApiLastschriftIdRoute
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
+  '/api/mail/callback': typeof ApiMailCallbackRoute
   '/api/mandat/$id': typeof ApiMandatIdRoute
   '/api/oauth/register': typeof ApiOauthRegisterRoute
   '/api/oauth/token': typeof ApiOauthTokenRoute
@@ -1860,6 +1867,7 @@ export interface FileRoutesByTo {
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
   '/api/lastschrift/$id': typeof ApiLastschriftIdRoute
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
+  '/api/mail/callback': typeof ApiMailCallbackRoute
   '/api/mandat/$id': typeof ApiMandatIdRoute
   '/api/oauth/register': typeof ApiOauthRegisterRoute
   '/api/oauth/token': typeof ApiOauthTokenRoute
@@ -2100,6 +2108,7 @@ export interface FileRoutesById {
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
   '/api/lastschrift/$id': typeof ApiLastschriftIdRoute
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
+  '/api/mail/callback': typeof ApiMailCallbackRoute
   '/api/mandat/$id': typeof ApiMandatIdRoute
   '/api/oauth/register': typeof ApiOauthRegisterRoute
   '/api/oauth/token': typeof ApiOauthTokenRoute
@@ -2340,6 +2349,7 @@ export interface FileRouteTypes {
     | '/api/konten/$jahr'
     | '/api/lastschrift/$id'
     | '/api/mahnung/$id'
+    | '/api/mail/callback'
     | '/api/mandat/$id'
     | '/api/oauth/register'
     | '/api/oauth/token'
@@ -2578,6 +2588,7 @@ export interface FileRouteTypes {
     | '/api/konten/$jahr'
     | '/api/lastschrift/$id'
     | '/api/mahnung/$id'
+    | '/api/mail/callback'
     | '/api/mandat/$id'
     | '/api/oauth/register'
     | '/api/oauth/token'
@@ -2817,6 +2828,7 @@ export interface FileRouteTypes {
     | '/api/konten/$jahr'
     | '/api/lastschrift/$id'
     | '/api/mahnung/$id'
+    | '/api/mail/callback'
     | '/api/mandat/$id'
     | '/api/oauth/register'
     | '/api/oauth/token'
@@ -2990,6 +3002,7 @@ export interface RootRouteChildren {
   ApiKontenJahrRoute: typeof ApiKontenJahrRoute
   ApiLastschriftIdRoute: typeof ApiLastschriftIdRoute
   ApiMahnungIdRoute: typeof ApiMahnungIdRoute
+  ApiMailCallbackRoute: typeof ApiMailCallbackRoute
   ApiMandatIdRoute: typeof ApiMandatIdRoute
   ApiOauthRegisterRoute: typeof ApiOauthRegisterRoute
   ApiOauthTokenRoute: typeof ApiOauthTokenRoute
@@ -4141,6 +4154,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMahnungIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mail/callback': {
+      id: '/api/mail/callback'
+      path: '/api/mail/callback'
+      fullPath: '/api/mail/callback'
+      preLoaderRoute: typeof ApiMailCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/mandat/$id': {
       id: '/api/mandat/$id'
       path: '/api/mandat/$id'
@@ -5029,6 +5049,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiKontenJahrRoute: ApiKontenJahrRoute,
   ApiLastschriftIdRoute: ApiLastschriftIdRoute,
   ApiMahnungIdRoute: ApiMahnungIdRoute,
+  ApiMailCallbackRoute: ApiMailCallbackRoute,
   ApiMandatIdRoute: ApiMandatIdRoute,
   ApiOauthRegisterRoute: ApiOauthRegisterRoute,
   ApiOauthTokenRoute: ApiOauthTokenRoute,

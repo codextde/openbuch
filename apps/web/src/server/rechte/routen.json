@@ -82,6 +82,7 @@
   "lohn/lohnkonto/$id/$jahr/$format": "lohn",
   "lohnbuchung/$id/$datei": "lohn",
   "mahnung/$id": "verkauf",
+  "mail/callback": "inhaber",
   "mandat/$id": "zahlungen kontakte",
   "manifest.webmanifest": "oeffentlich",
   "mcp": "oeffentlich",

@@ -27,6 +27,8 @@ import { recurringPreviewSchema } from "../recurring-preview.ts";
 import { rechnungenZurVorlage } from "../recurring-termin.ts";
 import { serienmailSchema } from "./serien-mail-schema.ts";
 
+export type { Serienmail };
+
 /*
  * E-Mail einer wiederkehrenden Rechnung: die Standardvorlage, eine benannte oder ein eigener Text an der Vorlage. Niemand sieht sie
  * vor dem Senden, deshalb geht sie nicht hinaus, wenn ein Platzhalter keinen Wert hat; der Lauf meldet es an der Vorlage.
