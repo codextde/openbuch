@@ -24,9 +24,10 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { nichtErsetzt } from "../../db/openbuch/umsatzsteuer.ts";
 import { beginnDerBuecher } from "../buchhaltung/index.ts";
 import { type Abgabeart, PRODUKT_VERSION, protokollSpalten, SPERRE, uebermitteln, underSendLock, type ElsterVorgang } from "../elster/index.ts";
-import { companyIssueSentences, kleinunternehmerHistory, lastDayOfMonth, loadCompany } from "../stammdaten/index.ts";
+import { companyIssueSentences, loadCompany } from "../stammdaten/index.ts";
 import { VatError } from "./vat.ts";
-import { abgegebeneZeitraeume, loadFrequencies } from "./zeitraum.ts";
+import { ladeSelbstGeschuldet } from "./selbst-geschuldet.ts";
+import { abgegebeneZeitraeume, kleinunternehmerAmMonatsende, loadFrequencies } from "./zeitraum.ts";
 import { dauerfristEuerHinweis } from "./dauerfrist-euer-hinweis.ts";
 
 /*
@@ -156,8 +157,7 @@ export async function sondervorauszahlungVorschlag(
   const abgegeben = foundedOn === null ? alle : mitBetrag;
   const months = monateMitTaetigkeit(year, { foundedOn, ersteBuchung: beginn.date, eroeffnung: beginn.eroeffnung, abgegeben });
   if (months === null) return null;
-  const kleinunternehmerAm = await kleinunternehmerHistory();
-  const fehlend = fehlendeVoranmeldungen(frequencies, year, months, gesendet, (m) => kleinunternehmerAm(lastDayOfMonth(m.year, m.month)));
+  const fehlend = fehlendeVoranmeldungen(frequencies, year, months, gesendet, await kleinunternehmerAmMonatsende(), (await ladeSelbstGeschuldet()).imZeitraum);
   return {
     betrag: gesendet.length === 0 && fehlend.length > 0 ? null : sondervorauszahlung({ vorauszahlungen: kz83, angerechnet: kz39, months }),
     vorauszahlungen: kz83,

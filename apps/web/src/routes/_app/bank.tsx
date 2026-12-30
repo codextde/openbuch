@@ -4,11 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { z } from "zod/mini";
 import { type GebuehrZeilen, UmsatzBetrag, useGebuehrZeilen } from "../../components/BankGebuehr.tsx";
 import { formatDate } from "../../lib/format.ts";
-import { getBankOverview, getBankTransaction } from "../../server/functions/bank.ts";
+import { getBankOverview, getBankTransaction, getRueckleitungMeldung } from "../../server/functions/bank.ts";
 import { BANK_WECHSEL_GRUPPE } from "../../lib/tastenkuerzel.ts";
 import { useTastenkuerzel } from "../../lib/use-tastenkuerzel.ts";
 import {
-  type Bestaetigen,
   ListenKopf,
   useBestaetigen,
   useEnterBestaetigt,
@@ -37,12 +36,9 @@ import { amazonSpEingerichtetFn } from "../../server/functions/amazon.ts";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { neuParam } from "../../lib/use-neu-aus-adresse.ts";
 import bankStyles from "../../styles/bank.css?url";
-import abgleichStyles from "../../styles/bank-abgleich.css?url";
 import { KontoHinweis, useKontoAbruf, verbindungsZiel } from "./-bank-abruf.tsx";
 import { KontenKacheln, KontoAktionen, kartenAktionen } from "./-bank-kartenleiste.tsx";
-import { useKontoDialoge } from "./-bank-konto-dialoge.tsx";
-import { AuswahlLeiste } from "./-bank-auswahl-leiste.tsx";
-import { useUmsatzDetail } from "../../openbuch/rechte/umsatz-detail.ts";
+import { type Auswahl, AuswahlLeiste, abgleichStyles, useKontoDialoge, useUmsatzDetail } from "./-bank-openbuch.ts";
 
 const searchSchema = z.object({
   /** Ein Konto oder „alle“ (#617) */
@@ -65,6 +61,8 @@ const searchSchema = z.object({
   /** Ergebnis der Rückleitung von der Bank */
   abruf: z.optional(z.enum(["ok", "fehler"])),
   meldung: z.optional(z.string().check(z.maxLength(500))),
+  /** Belegt, dass Haben die Meldung geschrieben hat; ohne steht nur der allgemeine Text da */
+  siegel: z.optional(z.string().check(z.maxLength(100))),
   /** Nach der Rückleitung: Zustimmung, deren Konten noch zu wählen sind (#2168) */
   wahl: z.optional(z.uuid()),
   /** „Umsätze importieren“ aus der Schnellsuche: Fokus auf den Import am gewählten Konto */
@@ -93,7 +91,9 @@ export const Route = createFileRoute("/_app/bank")({
   // Der gewählte Umsatz steht nicht in loaderDeps: Sein Wechsel lädt nur seine Details (useUmsatzDetails), nicht die Liste.
   // Gelesen wird er hier für das erste Laden und für router.invalidate nach einer Buchung.
   loader: async ({ deps, location }) => {
-    const [overview, amazonAbruf] = await Promise.all([
+    // Wie `umsatz` nicht in loaderDeps: Die Meldung gehört nur zum Laden nach der Rückleitung
+    const { meldung, siegel } = location.search as z.infer<typeof searchSchema>;
+    const [overview, amazonAbruf, rueckleitung] = await Promise.all([
       getBankOverview({
         data: {
           konto: deps.konto,
@@ -113,9 +113,10 @@ export const Route = createFileRoute("/_app/bank")({
       }),
       // „Amazon Datenabruf“ nur mit eingerichtetem Zugang (#1947)
       amazonSpEingerichtetFn(),
+      meldung && siegel ? getRueckleitungMeldung({ data: { meldung, siegel } }) : null,
     ]);
     if (overview.adresseAlle) throw redirect({ to: "/bank", search: { ...(location.search as z.infer<typeof searchSchema>), konto: "alle" }, replace: true });
-    return { ...overview, amazonAbruf };
+    return { ...overview, amazonAbruf, rueckleitung };
   },
   head: () => ({ meta: [{ title: tabTitel("Bank") }], links: [bankStyles, abgleichStyles].map((href) => ({ rel: "stylesheet", href })) }),
   component: BankPage,
@@ -193,8 +194,8 @@ function BankPage() {
     fintsZustand,
     connecting,
     setConnecting,
-    result: search.abruf ? { ok: search.abruf === "ok", message: search.meldung ?? "" } : null,
-    wahl: search.wahl ? { id: search.wahl, hinweis: search.meldung ?? null } : null,
+    result: search.abruf ? { ok: search.abruf === "ok", message: data.rueckleitung ?? "" } : null,
+    wahl: search.wahl ? { id: search.wahl, hinweis: data.rueckleitung } : null,
     von: "/bank",
   });
   // Die Meldungen des Amazon-Abrufs stehen bei denen des Dateiimports; schließen schließt sie auch auf dem Server (#2209)
@@ -328,7 +329,7 @@ function UmsatzListe({
   search: ReturnType<typeof Route.useSearch>;
   zeilen: Zeilen["zeilen"];
   sichtbar: Zeilen["sichtbar"];
-  bestaetigen: Bestaetigen<Data["transactions"][number]>;
+  bestaetigen: Auswahl;
 }) {
   const detail = useUmsatzDetail(data.detail);
   const selectedId = detail?.transaction.id;

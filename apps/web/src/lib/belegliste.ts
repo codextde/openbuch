@@ -121,6 +121,17 @@ export function alsRechnungUebernommen(grund: string | null): boolean {
   return grund === GUTSCHRIFT_GRUND || grund === AUSGANGSRECHNUNG_GRUND;
 }
 
+/** Ob der Hinweis am Beleg die Übernahme als Ausgangsrechnung anbietet: erhaltene Gutschrift (#2584) oder eigene Rechnung */
+export function uebernehmbar(data: {
+  document: { status: string; abgelegtAm: Date | null; mimeType: string };
+  gutschrift: boolean;
+  eigeneRechnung: boolean;
+  inVorlage: boolean;
+}): boolean {
+  const { status, abgelegtAm, mimeType } = data.document;
+  return (data.gutschrift || data.eigeneRechnung) && status === "neu" && !abgelegtAm && !data.inVorlage && mimeType === "application/pdf";
+}
+
 /**
  * „Ablegen rückgängig“: Ist dieselbe Datei als Ausgangsrechnung gebucht, erst nach deren Storno; sonst wäre sie doppelt
  * buchbar (#3543). Es zählt die Rechnung, nicht der Grund: Auch ein vorher von Hand abgelegter Beleg bleibt dann abgelegt.

@@ -1,6 +1,6 @@
 import { type FintsKonto, fintsKartenumsaetze, type FintsKartenumsaetze, kartenauszug, kartenkennung, letzteVier } from "@haben/import";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { schema, type Tx } from "../../db/index.ts";
+import { db, schema, type Tx } from "../../db/index.ts";
 import type { BankConnectionAccount } from "../../db/schema.ts";
 import { sha256Of } from "../../storage.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -8,6 +8,7 @@ import { accountForIban } from "./accounts.ts";
 import { addDays } from "./abruf-beginn.ts";
 import type { Abruf } from "./fints-abruf.ts";
 import { kontostandMerken } from "./kontostaende.ts";
+import { assertVerbunden } from "./openbuch/fints-holen.ts";
 import { neuesGeldkonto } from "./sachkonto.ts";
 import { storeStatement } from "./statement-import.ts";
 import { withActor } from "../../db/actor.ts";
@@ -80,15 +81,21 @@ export function kartenbeginn(account: BankConnectionAccount, from: string): stri
   return account.fetchFrom && account.fetchFrom > beginn ? account.fetchFrom : beginn;
 }
 
-export const kartenAbruf = (a: Abruf, konto: FintsKonto, from: string, weiter?: Parameters<typeof fintsKartenumsaetze>[4]) =>
-  fintsKartenumsaetze(a.client, konto, from, a.today, weiter);
+export async function kartenAbruf(a: Abruf, konto: FintsKonto, from: string, weiter?: Parameters<typeof fintsKartenumsaetze>[4]) {
+  const antwort = await fintsKartenumsaetze(a.client, konto, from, a.today, weiter);
+  await assertVerbunden(a, db);
+  return antwort;
+}
 
 /** Speichert die Umsätze einer Karte wie eine Datei und merkt sich den offenen Betrag */
 export async function karteSpeichern(a: Abruf, index: number, daten: FintsKartenumsaetze, von: string): Promise<void> {
   const account = a.accounts[index]!;
   const auszug = kartenauszug({ name: account.name, umsaetze: daten.umsaetze, dateFrom: von, dateTo: a.today, nichtVor: account.fetchFrom });
   const quelle = { filename: `FinTS-Abruf ${a.bankName} ${a.today}`, sha256: sha256Of(Buffer.from(JSON.stringify(daten), "utf8")) };
-  const stored = await withActor(a.actor, (tx) => storeStatement(tx, auszug, quelle, account.bankAccountId));
+  const stored = await withActor(a.actor, async (tx) => {
+    await assertVerbunden(a, tx);
+    return storeStatement(tx, auszug, quelle, account.bankAccountId);
+  });
   a.neu = (a.neu ?? 0) + stored.added;
   a.bezug.push({ art: "konto", kontoId: stored.accountId, kontoName: stored.accountName, von: stored.periodFrom, bis: stored.periodTo, neu: stored.added });
   if (auszug.warnings.length > 0) {

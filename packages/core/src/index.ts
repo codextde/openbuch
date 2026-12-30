@@ -79,6 +79,7 @@ export * from "./wirtschaftsjahr.ts";
 export * from "./anlagedatum.ts";
 export * from "./vollstaendigkeit.ts";
 export * from "./lieferant.ts";
+export { ohneUnsichtbares, UNSICHTBAR } from "./unsichtbar.ts";
 export * from "./datev-eroeffnung.ts";
 export * from "./hinterlegung.ts";
 export * from "./direkt-vorschlag.ts";
@@ -298,6 +299,7 @@ export * from "./gewinnermittlungswechsel.ts";
 
 export * from "./ertragsteuer-konten.ts";
 export { einzelKapitalZuordnung } from "./ebilanz-privatkapital.ts";
+export { gekuerzterDateiname, ohneSteuerzeichen } from "./dateiname.ts";
 export * from "./tags.ts";
 export * from "./textzeilen.ts";
 export * from "./posten-suche.ts";

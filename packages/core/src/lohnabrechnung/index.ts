@@ -292,7 +292,7 @@ export function lohnabrechnung(e: LohnabrechnungEingabe): LohnabrechnungErgebnis
   const netto = brutto - steuersumme(summe) - beitraege.arbeitnehmer;
   const { auszahlung, posten: verrechnung } = vorschussVerrechnen(netto - summen.sachbezug + summen.netto + zuschuss, e.vorschussOffen ?? 0);
   const svBrutto = s.art === "ggf" ? 0 : imMonat;
-  const werte = werteStand(e.jahr, beitraege, { entgelt: svBrutto, kinderlos: s.pflege.kinderlosenzuschlag });
+  const werte = werteStand(e.jahr, beitraege, { kinderlos: s.pflege.kinderlosenzuschlag });
   const mitStand: SvBeitraege = werte ? { ...beitraege, werte } : beitraege;
   return {
     ok: true,

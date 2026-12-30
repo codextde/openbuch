@@ -1,7 +1,17 @@
 import type postgres from "postgres";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
+
+// Heute weist korrektur-grenzen.ts einen Satz, den die Rechnung nicht hat, beim Festschreiben ab. Ältere Bestände können ihn haben.
+const altbestand = vi.hoisted(() => ({ aktiv: false }));
+vi.mock("../rechnungen/openbuch/korrektur-grenzen.ts", async (original) => {
+  const echt = await original<typeof import("../rechnungen/openbuch/korrektur-grenzen.ts")>();
+  return { ...echt, satzProblem: (...a: Parameters<typeof echt.satzProblem>) => (altbestand.aktiv ? null : echt.satzProblem(...a)) };
+});
+afterEach(() => {
+  altbestand.aktiv = false;
+});
 
 // „Rechnung minus Korrektur“ als erster Vorschlag (#1398): Der Abgleich schlägt Rechnung und Korrektur zusammen vor,
 // auch mehrere Korrekturen und Skonto auf den geminderten Betrag, und bucht es mit einem Klick bzw. per „Bestätigen“
@@ -213,6 +223,7 @@ describe.skipIf(!testDatabaseUrl)("Vorschlag „Rechnung mit Korrektur“ im Abg
     // Rechnung nur zu 19 %, Korrektur −20,00 € zu 7 %: Der Rest je Satz lässt sich nicht bestimmen (mixNachKorrekturen, #1586).
     // Gemischte Sätze, die die Rechnung hat, prüft skonto-gemischte-saetze.test.ts.
     const rechnung = await beleg(10_000, "2026-11-02");
+    altbestand.aktiv = true;
     const korrektur = await beleg([{ unitPrice: -2000, taxRate: 700 }], "2026-11-05", rechnung.id);
     const item = (await bank.openItems()).find((i) => i.id === rechnung.id);
     expect(item?.openCorrections).toHaveLength(1);

@@ -1,7 +1,7 @@
 import { einzelBilanzgewinn } from "./bilanzgewinn.ts";
 import { abgabeNichtErsetzt } from "./abgabe-stand.ts";
 import { kleinunternehmerAbzuege } from "./euer-ku.ts";
-import { isEinzelunternehmen, gewinnermittlungImJahr, kalenderjahrZeitraum } from "@haben/core";
+import { isEinzelunternehmen, gewinnermittlungImJahr, kalenderjahrZeitraum, schuldetSelbst, ustErklaerungGeschuldet } from "@haben/core";
 import { euerTotals, euerUstUmgliedern, type ElsterClient, type ElsterResult, type EuerFigures } from "@haben/elster";
 import { and, desc, eq } from "drizzle-orm";
 import type { Betrieb } from "../kostenstellen/index.ts";
@@ -45,7 +45,7 @@ import { estGewinnIssues, type EstGewinn } from "./est-gewinn.ts";
 import { euerIssues } from "./euer-hinweise.ts";
 import { sammelpostenHinweise, sammelpostenMischungImJahr } from "./sammelposten-mischung.ts";
 import type { AnnualForm, AnnualSubmitOptions, EuerYear, Issue } from "./typen.ts";
-import { ustErklaerungGeschuldet, ustIssues, ustYear, type UstYear } from "./ust-erklaerung.ts";
+import { ustIssues, ustYear, type UstYear } from "./ust-erklaerung.ts";
 
 // ------------------------------------------------------------------ Anlage EÜR
 
@@ -159,7 +159,7 @@ export async function annualOverview(year: number, today: string) {
     ust: {
       ...ust,
       issues: [...base(), ...ustIssues(kleinunternehmer, ust, year, { vermerkt: ustVermerk !== null }), ...abweichungHinweis("ust", ustZeilen, ustVermerk)],
-      geschuldet: ustErklaerungGeschuldet(kleinunternehmer, year, ust.figures),
+      geschuldet: ustErklaerungGeschuldet(kleinunternehmer, year, schuldetSelbst(ust.figures)),
       sent: ustAbgabe,
       submitted: ustVermerk,
       erklaert: ustZeilen,

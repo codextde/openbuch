@@ -16,9 +16,7 @@ Für 2027 steht noch nicht alles fest. Mit diesen Werten wird gerechnet, sie sin
 | Lohnsteuer | Programmablaufplan 2026. Das [BMF](https://www.bundesfinanzministerium.de/Content/DE/Downloads/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/2026-12-04-berechnung-ermittlung-LSt-ab-Januar-2027.pdf?__blob=publicationFile&v=3) ordnet ihn ab Januar 2027 an, bis der Plan für 2027 mit seinem Beginn bekannt ist. Danach ist der Abzug zu ändern (§ 41c Abs. 1 EStG). |
 | Pauschsteuer im Minijob | 2 % (§ 40a Abs. 2 EStG). Ein [Gesetzentwurf](https://magazin.minijob-zentrale.de/minijob-2027-alle-aenderungen/) hebt sie ab 2027 auf 5 %, beschlossen war das Ende 2026 nicht. |
 
-Fest stehen für die Pflegeversicherung 3,6 % Beitrag, 0,9 % Zuschlag für Kinderlose und die Beitragsbemessungsgrenze von 6.375 € im Monat, dieselbe wie in der Krankenversicherung (§ 55 SGB XI in der Fassung des [Pflegeneuordnungsgesetzes](https://www.recht.bund.de/bgbl/1/2026/438/VO.html), BGBl. 2026 I Nr. 438).
-
-Eine Abrechnung, die diese beiden Werte noch als vorläufig nennt, bleibt richtig: Gerechnet hat Haben schon mit ihnen.
+In der Pflegeversicherung steigen ab Januar 2027 der Zuschlag für Kinderlose auf 0,9 % und die Beitragsbemessungsgrenze auf 6.375 € im Monat ([BGBl. 2026 I Nr. 438](https://www.recht.bund.de/bgbl/1/2026/438/VO.html), Art. 1 Nr. 47).
 
 Fest stehen für Minijobs 633 € im Monat, 17,5 % Pauschalbeitrag zur Krankenversicherung, die Umlagen [U1](https://www.arbeitgeberversicherung.de/DE/UmlageVerfahrenU1/U1_Umlagesatz/node.html) (0,8 %) und [U2](https://www.arbeitgeberversicherung.de/DE/UmlageverfahrenU2/U2_Umlagesatz/node.html) (0,22 %) und 0,12 % Insolvenzgeldumlage.
 

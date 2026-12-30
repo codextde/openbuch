@@ -143,10 +143,9 @@ describe("Stufe C: versicherungspflichtig beschäftigt", () => {
 describe("vorläufige Werte 2027", () => {
   const texte = (s: LohnStammdaten) => rechne(eingabe(s, { jahr: 2027, monat: 1 })).sv.werte!.vorlaeufig.join(" | ");
 
-  it("nennt seit dem Pflegeneuordnungsgesetz (BGBl. 2026 I Nr. 438) nur noch die Lohnsteuer", () => {
-    for (const s of [MUSTER, { ...MUSTER, monatsgehalt: 6400_00 }, { ...MUSTER, monatsgehalt: 1500_00 }]) {
-      expect(texte(s)).toContain("Programmablaufplan");
-      expect(texte(s)).not.toMatch(/Kinderlose|Pflege|Faktor F/);
+  it("nennt nur die Lohnsteuer: Zuschlag für Kinderlose, Pflegegrenze und Faktor F stehen fest", () => {
+    for (const s of [MUSTER, { ...MUSTER, pflege: mitKindern(1) }, { ...MUSTER, monatsgehalt: 6400_00 }, { ...MUSTER, monatsgehalt: 1500_00 }]) {
+      expect(texte(s)).toMatch(/^Lohnsteuer nach dem Programmablaufplan 2026[^|]*$/);
     }
   });
 });
