@@ -30,6 +30,26 @@ Kapitel der Doku und in den [Releases](https://github.com/codextde/openbuch/rele
 
 Der Dienstwagen als Sachbezug für den Gesellschafter-Geschäftsführer ([#2293](https://github.com/Speicherstadt/haben/issues/2293)). Von den Werten für 2027 sind einige noch [vorläufig](lohn-jahreswerte.md#vorläufige-werte-2027).
 
+## Recht ab 2028
+
+Schon verkündet, aber erst ab 2028 wirksam. OpenBuch baut es vor dem genannten Tag:
+
+| Ab | Was | Quelle |
+| --- | --- | --- |
+| 1.1.2028 | E-Rechnung im Inland auch für Betriebe bis 800.000 € Vorjahresumsatz; eigene Rechnungen sind schon heute ZUGFeRD oder XRechnung | § 27 Abs. 38 UStG |
+| 1.1.2028 | Körperschaftsteuer 14 %, danach jedes Jahr ein Punkt weniger bis 10 % ab 2032; Verlustabzug über dem Sockel wieder 60 % | § 23 Abs. 1 KStG, § 10d Abs. 2 EStG |
+| 1.1.2028 | Pflicht zur elektronischen Kasse über 100.000 € Gesamtumsatz und ab 12.000 € Barumsatz | § 146b AO, BGBl. 2026 I Nr. 412 |
+| 2028 | Anlagenverzeichnis mit der E-Bilanz, für Wirtschaftsjahre nach dem 31.12.2027 | § 60 EStDV, BGBl. 2025 I Nr. 372 |
+| 1.1.2028 | Zuschlag für mitversicherte Ehegatten: 2,5 Punkte Krankenversicherung, 0,52 Punkte Pflegeversicherung | § 242b SGB V, BGBl. 2026 I Nr. 228; § 55c SGB XI, Nr. 438 |
+| 1.1.2028 | Minijob: Pflegebeitrag des Arbeitgebers in Höhe des Beitragssatzes; Faktor F mit Pflegeversicherung | § 59b SGB XI, § 20 Abs. 2a SGB IV, BGBl. 2026 I Nr. 438 |
+| 1.1.2028 | Teilarbeitsunfähigkeit mit teilweisem Krankengeld, Abruf und Zustimmung elektronisch ab 1.7.2028 | § 44c SGB V, § 109 SGB IV, BGBl. 2026 I Nr. 228 |
+| 1.1.2028 | Insolvenzgeldumlage 0,15 %; Kurzarbeitergeld nur noch elektronisch | § 360 SGB III, BGBl. 2026 I Nr. 411 |
+| 1.1.2028 | Lohnsteuerabzug: Beiträge zur Altersvorsorge und Merkmale der privaten Kranken- und Pflegeversicherung | § 10 Abs. 2c, § 39 Abs. 4a, § 39a EStG, BGBl. 2026 I Nr. 408 |
+| 1.1.2029 | Freistellungsbescheinigung beim Bauabzug elektronisch beantragen; geänderte Lohnsteuerbescheinigung | § 48b, § 41b EStG, BGBl. 2026 I Nr. 408 |
+| 1.1.2029 | Kassenexport nach DSFinV-K 3.0, freiwillig ab 2028 | BZSt, DSFinV-K 3.0.1 |
+| 1.7.2029 | Umsatzsteuerliche Organschaft nur noch auf Antrag, Ende der Regel für Konsignationslager | § 2c, § 6b UStG, BGBl. 2026 I Nr. 408 |
+| 1.1.2030 | Neue Vorsorgepauschale beim Lohnsteuerabzug | § 39b EStG, BGBl. 2026 I Nr. 408 |
+
 ## Bewusst nicht
 
 | Thema | Grund |
