@@ -47,11 +47,11 @@ export { type Abgleichsergebnis, type AbgleichPosten, auftragSenden, type Zahlun
 export { auftragAbbrechen, auftragKlaeren } from "./auftrag-abschliessen.ts";
 export { bankNamenUebernehmen } from "./bankname.ts";
 export { type AuftragPosten, type AuftragZeile, auftragszeilen, liegengebliebeneAuftraege, offeneAuftraege } from "./auftrag-stand.ts";
-export type { Dauerauftragszeile } from "./dauerauftrag-liste.ts";
 export {
   dauerauftraegeAbrufen,
   dauerauftragEinrichten,
   type Dauerauftragsliste,
+  type Dauerauftragszeile,
   dauerauftragLoeschen,
   dauerauftragLoeschenSchema,
   dauerauftragSchema,

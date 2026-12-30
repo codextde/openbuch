@@ -4,7 +4,8 @@ import { BankCommunicationError, type CustomerMessage, type CustomerOrderMessage
  * Austausch einer Nachricht mit der Bank. lib-fints 1.7.0 liest eine Antwort beliebiger Länge und wartet ohne Frist; ein
  * Server, der nie aufhört zu senden oder nie antwortet, hielte damit die ganze App auf. Diese Fassung ersetzt
  * HttpClient.sendMessage für jeden Dialog, auch die von lib-fints selbst. Sonst gilt dasselbe wie dort (dist/httpClient.js):
- * keine Umleitung, denn sie schickte die PIN an eine andere Adresse, und kein Debug-Log.
+ * keine Umleitung, denn sie schickte die PIN an eine andere Adresse. Mit Debug-Log schreibt sie nur, warum eine Antwort nicht
+ * lesbar war, nie die Nachrichten selbst.
  */
 
 export const GRENZEN = {
@@ -37,7 +38,15 @@ async function lesen(response: Response): Promise<string> {
   return Buffer.concat(teile).toString("latin1");
 }
 
-async function austauschen(url: string, message: CustomerMessage, text: string): Promise<Message> {
+function entziffern(antwort: string, message: CustomerMessage): Message {
+  if (!antwort.startsWith("HNHBK")) throw new Error("The reply of the bank is not a FinTS message");
+  const { supportsPartedResponseSegments, orderResponseSegId } = message as Partial<CustomerOrderMessage>;
+  const gelesen = Message.decode(antwort, supportsPartedResponseSegments ? orderResponseSegId : undefined);
+  if (gelesen.getBankAnswers().length === 0) throw new Error("The bank reply carried no answer");
+  return gelesen;
+}
+
+async function austauschen({ url, debug }: HttpClient, message: CustomerMessage, text: string): Promise<Message> {
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "text/plain" },
@@ -51,11 +60,12 @@ async function austauschen(url: string, message: CustomerMessage, text: string):
     throw new Error(`Request failed with status code ${response.status}`);
   }
   const antwort = Buffer.from(await lesen(response), "base64").toString("latin1");
-  if (!antwort.startsWith("HNHBK")) throw new Error("The reply of the bank is not a FinTS message");
-  const { supportsPartedResponseSegments, orderResponseSegId } = message as Partial<CustomerOrderMessage>;
-  const gelesen = Message.decode(antwort, supportsPartedResponseSegments ? orderResponseSegId : undefined);
-  if (gelesen.getBankAnswers().length === 0) throw new Error("The bank reply carried no answer");
-  return gelesen;
+  try {
+    return entziffern(antwort, message);
+  } catch (error) {
+    if (debug) console.error("Error decoding response message:", error);
+    throw error;
+  }
 }
 
 HttpClient.prototype.sendMessage = async function sendMessage(this: HttpClient, message: CustomerMessage): Promise<Message> {
@@ -63,7 +73,7 @@ HttpClient.prototype.sendMessage = async function sendMessage(this: HttpClient, 
   const text = message.encode();
   try {
     await pruefen(this.url);
-    return await austauschen(this.url, message, text);
+    return await austauschen(this, message, text);
   } catch (error) {
     throw new BankCommunicationError(error instanceof Error ? error.message : String(error), { cause: error });
   }

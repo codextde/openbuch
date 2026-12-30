@@ -109,6 +109,7 @@ export async function dauerauftragLoeschen(
   return anlegen({ actor, art: "dauerauftrag_loeschen", schluessel, bankAccountId, betrag, ausfuehrung: today(now), dauerauftrag });
 }
 
+export type { Dauerauftragszeile } from "./dauerauftrag-liste.ts";
 export type Dauerauftragsliste = { art: "liste"; dauerauftraege: Dauerauftragszeile[] };
 
 async function laden(
