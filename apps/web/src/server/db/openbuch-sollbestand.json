@@ -281,6 +281,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_auszugabrufe",
+        "name": "openbuch_auszugabrufe_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_auszugabrufe_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_auszugabrufe FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_auszugabrufe",
+        "name": "openbuch_auszugabrufe_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_auszugabrufe_no_truncate BEFORE TRUNCATE ON public.openbuch_auszugabrufe FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_bank_regeln",
         "name": "openbuch_bank_regeln_audit",
         "enabled": "O",
@@ -628,6 +642,34 @@
         "name": "openbuch_einstellungen_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_einstellungen_no_truncate BEFORE TRUNCATE ON public.openbuch_einstellungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_fints_zugaenge",
+        "name": "openbuch_fints_zugaenge_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_fints_zugaenge_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_fints_zugaenge FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_fints_zugaenge",
+        "name": "openbuch_fints_zugaenge_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_fints_zugaenge_no_truncate BEFORE TRUNCATE ON public.openbuch_fints_zugaenge FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_iban_sperren",
+        "name": "openbuch_iban_sperren_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_iban_sperren_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_iban_sperren FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_iban_sperren",
+        "name": "openbuch_iban_sperren_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_iban_sperren_no_truncate BEFORE TRUNCATE ON public.openbuch_iban_sperren FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -1450,6 +1492,62 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_sicherheitsmeldungen",
+        "name": "openbuch_sicherheitsmeldungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_sicherheitsmeldungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_sicherheitsmeldungen",
+        "name": "openbuch_sicherheitsmeldungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_audit AFTER INSERT ON public.openbuch_sicherheitsmeldungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_sicherheitsmeldungen",
+        "name": "openbuch_sicherheitsmeldungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_no_truncate BEFORE TRUNCATE ON public.openbuch_sicherheitsmeldungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_sicherheitsmeldungen_gelesen",
+        "name": "openbuch_sicherheitsmeldungen_gelesen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_gelesen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_sicherheitsmeldungen_gelesen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_sicherheitsmeldungen_gelesen",
+        "name": "openbuch_sicherheitsmeldungen_gelesen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_gelesen_audit AFTER INSERT ON public.openbuch_sicherheitsmeldungen_gelesen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_sicherheitsmeldungen_gelesen",
+        "name": "openbuch_sicherheitsmeldungen_gelesen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_sicherheitsmeldungen_gelesen_no_truncate BEFORE TRUNCATE ON public.openbuch_sicherheitsmeldungen_gelesen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_steuerwege",
+        "name": "openbuch_steuerwege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_steuerwege_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_steuerwege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_steuerwege",
+        "name": "openbuch_steuerwege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_steuerwege_no_truncate BEFORE TRUNCATE ON public.openbuch_steuerwege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_stornogruende",
         "name": "openbuch_stornogruende_append_only",
         "enabled": "O",
@@ -1548,6 +1646,83 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_ueberweisung_posten",
+        "name": "openbuch_ueberweisung_posten_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisung_posten_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ueberweisung_posten FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ueberweisung_posten",
+        "name": "openbuch_ueberweisung_posten_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisung_posten_audit AFTER INSERT ON public.openbuch_ueberweisung_posten FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ueberweisung_posten",
+        "name": "openbuch_ueberweisung_posten_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisung_posten_no_truncate BEFORE TRUNCATE ON public.openbuch_ueberweisung_posten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ueberweisung_vermerke",
+        "name": "openbuch_ueberweisung_vermerke_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisung_vermerke_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ueberweisung_vermerke FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ueberweisung_vermerke",
+        "name": "openbuch_ueberweisung_vermerke_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisung_vermerke_audit AFTER INSERT ON public.openbuch_ueberweisung_vermerke FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ueberweisung_vermerke",
+        "name": "openbuch_ueberweisung_vermerke_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisung_vermerke_no_truncate BEFORE TRUNCATE ON public.openbuch_ueberweisung_vermerke FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ueberweisungen",
+        "name": "openbuch_ueberweisungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_ueberweisungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ueberweisungen",
+        "name": "openbuch_ueberweisungen_erzeugt",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisungen_erzeugt BEFORE DELETE OR UPDATE ON public.openbuch_ueberweisungen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_erzeugte_ueberweisung()",
+        "function": "public.haben_openbuch_erzeugte_ueberweisung()"
+      },
+      {
+        "table": "public.openbuch_ueberweisungen",
+        "name": "openbuch_ueberweisungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisungen_no_truncate BEFORE TRUNCATE ON public.openbuch_ueberweisungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ueberweisungsvorlagen",
+        "name": "openbuch_ueberweisungsvorlagen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisungsvorlagen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_ueberweisungsvorlagen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ueberweisungsvorlagen",
+        "name": "openbuch_ueberweisungsvorlagen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ueberweisungsvorlagen_no_truncate BEFORE TRUNCATE ON public.openbuch_ueberweisungsvorlagen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_umsatz_ausgeblendet",
         "name": "openbuch_umsatz_ausgeblendet_append_only",
         "enabled": "O",
@@ -1583,6 +1758,48 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_ust_aenderung_vermerke",
+        "name": "openbuch_ust_aenderung_vermerke_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_aenderung_vermerke_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ust_aenderung_vermerke FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ust_aenderung_vermerke",
+        "name": "openbuch_ust_aenderung_vermerke_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_aenderung_vermerke_audit AFTER INSERT ON public.openbuch_ust_aenderung_vermerke FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ust_aenderung_vermerke",
+        "name": "openbuch_ust_aenderung_vermerke_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_aenderung_vermerke_no_truncate BEFORE TRUNCATE ON public.openbuch_ust_aenderung_vermerke FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ust_ersetzt",
+        "name": "openbuch_ust_ersetzt_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_ersetzt_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ust_ersetzt FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ust_ersetzt",
+        "name": "openbuch_ust_ersetzt_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_ersetzt_audit AFTER INSERT ON public.openbuch_ust_ersetzt FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ust_ersetzt",
+        "name": "openbuch_ust_ersetzt_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ust_ersetzt_no_truncate BEFORE TRUNCATE ON public.openbuch_ust_ersetzt FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_vertraute_browser",
         "name": "openbuch_vertraute_browser_audit",
         "enabled": "O",
@@ -1608,6 +1825,104 @@
         "name": "openbuch_vorschlag_abgelehnt_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_vorschlag_abgelehnt_no_truncate BEFORE TRUNCATE ON public.openbuch_vorschlag_abgelehnt FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_zahlung_erledigt",
+        "name": "openbuch_zahlung_erledigt_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlung_erledigt_append_only BEFORE DELETE OR UPDATE ON public.openbuch_zahlung_erledigt FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_zahlung_erledigt",
+        "name": "openbuch_zahlung_erledigt_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlung_erledigt_audit AFTER INSERT ON public.openbuch_zahlung_erledigt FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_zahlung_erledigt",
+        "name": "openbuch_zahlung_erledigt_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlung_erledigt_no_truncate BEFORE TRUNCATE ON public.openbuch_zahlung_erledigt FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_zahlungsauftraege",
+        "name": "openbuch_zahlungsauftraege_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsauftraege_append_only BEFORE DELETE OR UPDATE ON public.openbuch_zahlungsauftraege FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_zahlungsauftraege",
+        "name": "openbuch_zahlungsauftraege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsauftraege_audit AFTER INSERT ON public.openbuch_zahlungsauftraege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_zahlungsauftraege",
+        "name": "openbuch_zahlungsauftraege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsauftraege_no_truncate BEFORE TRUNCATE ON public.openbuch_zahlungsauftraege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_zahlungsauftrag_schritte",
+        "name": "openbuch_zahlungsauftrag_schritte_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsauftrag_schritte_append_only BEFORE DELETE OR UPDATE ON public.openbuch_zahlungsauftrag_schritte FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_zahlungsauftrag_schritte",
+        "name": "openbuch_zahlungsauftrag_schritte_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsauftrag_schritte_audit AFTER INSERT ON public.openbuch_zahlungsauftrag_schritte FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_zahlungsauftrag_schritte",
+        "name": "openbuch_zahlungsauftrag_schritte_folge",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsauftrag_schritte_folge BEFORE INSERT ON public.openbuch_zahlungsauftrag_schritte FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_auftrag_schritt()",
+        "function": "public.haben_openbuch_auftrag_schritt()"
+      },
+      {
+        "table": "public.openbuch_zahlungsauftrag_schritte",
+        "name": "openbuch_zahlungsauftrag_schritte_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsauftrag_schritte_no_truncate BEFORE TRUNCATE ON public.openbuch_zahlungsauftrag_schritte FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_zahlungskonten",
+        "name": "openbuch_zahlungskonten_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungskonten_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_zahlungskonten FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_zahlungskonten",
+        "name": "openbuch_zahlungskonten_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungskonten_no_truncate BEFORE TRUNCATE ON public.openbuch_zahlungskonten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_zahlungsverkehr",
+        "name": "openbuch_zahlungsverkehr_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsverkehr_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_zahlungsverkehr FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_zahlungsverkehr",
+        "name": "openbuch_zahlungsverkehr_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlungsverkehr_no_truncate BEFORE TRUNCATE ON public.openbuch_zahlungsverkehr FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -1788,8 +2103,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "c6a1f37bbb87c391255fd39331a2dca8f8dcda8a268c60006e8d64bd50685cfc",
-        "definitionHash": "d8eb5b99f2230637164a95d611f3fa8c37452e4d3e6c58813f9cf7473b992412"
+        "sourceHash": "ead239eeb19cca3ebea4f03f0819bfdf035d8206eecf80a6c6b96dbd251aca53",
+        "definitionHash": "43cd3abc9bcb669e65cfd2f48e52a15d26c7b69645bd4ba1b567276c278ac011"
       },
       {
         "name": "public.haben_check_payslip()",
@@ -1806,6 +2121,14 @@
         "securityDefiner": false,
         "sourceHash": "0353eb0503fbc6d858c6aaebd50915c8df1665da0f98ea06ae583591b2018de3",
         "definitionHash": "1195a140a864f1963c68e531a1364be0d13cfbd45cca85704921c0e235565f20"
+      },
+      {
+        "name": "public.haben_openbuch_auftrag_schritt()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "673512dff3d3b466d174f4e88171347e5e09a703db3f6bce14be43dea7b318a1",
+        "definitionHash": "af6f6ed041c26873a086fa00f031d9217a250da9c585a71dc80f215ce85d5db0"
       },
       {
         "name": "public.haben_openbuch_beleg_dateien_schutz()",
@@ -1846,6 +2169,14 @@
         "securityDefiner": false,
         "sourceHash": "0051048866c5fae804629cb2add70eb0ca1c56c833dbd169dd03c2fe37c4342f",
         "definitionHash": "df5d9d30a2952f56e751005ac9ba36b32e17299947b13d812c4d2ffa26ff6291"
+      },
+      {
+        "name": "public.haben_openbuch_erzeugte_ueberweisung()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "0ad5cf105b7b8e0b8f62fa61597576f533d9b06096757295758fb214b3580633",
+        "definitionHash": "3b80ef4fbb486203ad044b34a5b603a1552eb07b33750ad0c81d4b7a9c573e9a"
       },
       {
         "name": "public.haben_openbuch_invoice_extra_guard()",
@@ -1934,6 +2265,14 @@
         "securityDefiner": false,
         "sourceHash": "ae403a2da0e9f0fc906853c282e38eee206f0b0d725c7e5f4d733f8defd099d9",
         "definitionHash": "0b4ec37f03996433b267750e6dbdbfafaf9d0c1c5c4c295a62d1474fc0adac20"
+      },
+      {
+        "name": "public.haben_openbuch_ust_ersetzt(anmeldung uuid)",
+        "config": ["search_path=public, pg_temp"],
+        "language": "sql",
+        "securityDefiner": false,
+        "sourceHash": "d1d6bb2b5bfb8ae11d5186eb22eaa348e8f25158f03a205cb25cddcc76d378d9",
+        "definitionHash": "22c11a6f3add0f63900562c428c42e4c2444750030bc53dff680c448ef52186b"
       },
       {
         "name": "public.haben_openbuch_webhook_lieferstorno()",

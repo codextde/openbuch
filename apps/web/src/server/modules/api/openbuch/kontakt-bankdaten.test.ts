@@ -58,6 +58,10 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Bankdaten der Kontakte (Postgres)",
     expect((await t.call(mit, "PATCH", pfad, { iban: NEU })).json).toMatchObject({ iban: NEU });
     const verlauf = await t.sql`select version, data ->> 'iban' as iban from contact_versions where contact_id = ${angelegt.json.id} order by version`;
     expect(verlauf.map(({ iban }) => iban)).toEqual([ALT, ALT, NEU]);
+    // Die Überweisungsliste warnt damit wie nach einer Änderung in der App
+    const { juengsteIbanWechsel } = await import("../../zahlungen/iban-wechsel.ts");
+    const ziele = [ALT, NEU].map((iban) => ({ contactId: angelegt.json.id as string, iban }));
+    expect([...(await juengsteIbanWechsel(ziele)).keys()]).toEqual([`${angelegt.json.id} ${NEU}`]);
   }, 60_000);
 
   it("archiviert mit einer einzigen neuen Version", async () => {

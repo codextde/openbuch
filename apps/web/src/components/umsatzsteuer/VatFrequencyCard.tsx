@@ -13,8 +13,9 @@ import {
 } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useAction } from "../../lib/use-action.ts";
+import { ConfirmDialog } from "../ConfirmDialog.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { saveVatFrequency, type getVatPeriod } from "../../server/functions/vat.ts";
 import { Field } from "../Field.tsx";
@@ -91,13 +92,16 @@ function Vorschlag({ overview }: { overview: FrequencyOverviewData }) {
  * Voranmeldungszeitraum eines Jahres (§ 18 Abs. 2 UStG), wie ihn das Finanzamt festgelegt hat, mit dem Vorschlag aus der
  * Steuer des Vorjahres. Ein Wechsel im Jahr geht nur ab einem Quartal.
  */
-export function VatFrequencyCard({ frequency: overview }: { frequency: FrequencyOverviewData }) {
+export function VatFrequencyCard({ frequency: overview, onGespeichert }: { frequency: FrequencyOverviewData; onGespeichert?: () => void }) {
   const router = useRouter();
   const save = useServerFn(saveVatFrequency);
   const { busy, notice, run, setNotice } = useAction();
   const [frequency, setFrequency] = useState<VatFrequency>(overview.own.at(-1)?.frequency ?? overview.frequency);
   const [fromMonth, setFromMonth] = useState<StartMonth>(1);
   const [zmJaehrlich, setZmJaehrlich] = useState(overview.zmJaehrlich);
+  /** Gesendete Voranmeldungen, die nicht mehr zum neuen Zeitraum passen: erst nachfragen */
+  const [unpassend, setUnpassend] = useState("");
+  const knopf = useRef<HTMLButtonElement>(null);
   const { year } = overview;
   // Die jährliche Meldung gilt nur für ein ganzes befreites Kalenderjahr; bei einem Wechsel im Jahr bleibt sie, wie sie ist
   const zmWaehlbar = frequency === "keine" && fromMonth === 1;
@@ -107,16 +111,24 @@ export function VatFrequencyCard({ frequency: overview }: { frequency: Frequency
       ? zeitraumKurz(overview)
       : `${zeitraumKurz(overview)} (ohne eigene Einstellung für ${year}, ${overview.inherited ? "aus dem Vorjahr übernommen" : "wie bisher"})`;
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function speichern(ersetzen: boolean) {
     void run(async () => {
-      const result = await save({ data: { year, fromMonth, frequency, ...(zmWaehlbar && { zmJaehrlich }) } });
+      const result = await save({ data: { year, fromMonth, frequency, ersetzen, ...(zmWaehlbar && { zmJaehrlich }) } });
+      if (result.unpassend) return setUnpassend(result.unpassend);
+      // Passt der Zeitraum jetzt, klappte die Seite den Bereich sonst samt der Meldung zu
+      onGespeichert?.();
       await router.invalidate();
       const orphaned =
         result.orphanedDrafts.length > 0 ? ` Entwürfe, die nicht mehr dazu passen und sich nicht senden lassen: ${result.orphanedDrafts.join(", ")}.` : "";
-      const text = [`Voranmeldungszeitraum ${year} gespeichert.${orphaned}`, ...result.zmGrenzen].join(" ");
+      const ersetzt = ersetzen ? " Sende jetzt die Voranmeldungen für den richtigen Zeitraum." : "";
+      const text = [`Voranmeldungszeitraum ${year} gespeichert.${ersetzt}${orphaned}`, ...result.zmGrenzen].join(" ");
       setNotice({ tone: result.zmGrenzen.length > 0 ? "info" : "ok", text });
     });
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    speichern(false);
   }
 
   return (
@@ -127,8 +139,8 @@ export function VatFrequencyCard({ frequency: overview }: { frequency: Frequency
       </p>
       <Vorschlag overview={overview} />
       <p className="small muted" style={{ margin: 0 }}>
-        Festgelegt wird der Zeitraum vom Finanzamt. Gesendete Voranmeldungen bleiben, wie sie sind; einen Wechsel im Jahr trägst du nur ein, wenn das Finanzamt
-        ihn festlegt.
+        Festgelegt wird der Zeitraum vom Finanzamt. Einen Wechsel im Jahr trägst du nur ein, wenn das Finanzamt ihn festlegt. Hast du eine Voranmeldung für den
+        falschen Zeitraum gesendet, stell hier den richtigen ein; OpenBuch fragt dann nach.
       </p>
       <div className="form-grid">
         <Field label="Zeitraum">
@@ -165,11 +177,29 @@ export function VatFrequencyCard({ frequency: overview }: { frequency: Frequency
         )}
       </div>
       <div className="actions">
-        <button type="submit" className="btn" disabled={busy}>
+        <button ref={knopf} type="submit" className="btn" disabled={busy}>
           Zeitraum speichern
         </button>
       </div>
       <NoticeBanner notice={notice} />
+      <ConfirmDialog
+        open={unpassend !== ""}
+        title="Gesendete Voranmeldungen ersetzen?"
+        confirmLabel="Zeitraum ändern und ersetzen"
+        facts={[
+          { label: "Gesendet", value: unpassend },
+          { label: `Neu ab ${MONTHS[fromMonth - 1]} ${year}`, value: VAT_FREQUENCY_LABEL[frequency] },
+        ]}
+        fokusDanach={knopf}
+        onConfirm={() => speichern(true)}
+        onClose={() => setUnpassend("")}
+      >
+        <p>
+          Die gesendeten Voranmeldungen passen nicht zum neuen Zeitraum. Sie bleiben gespeichert, zählen in OpenBuch aber nicht mehr: nicht als abgegeben, nicht
+          in den Vorauszahlungen des Jahres und nicht als offener Betrag. Zahlungen dazu rechnet OpenBuch auf die Voranmeldungen an, die an ihre Stelle treten.
+        </p>
+        <p>Beim Finanzamt liegen sie weiter vor: Sende danach die für den richtigen Zeitraum und schreib deinem Finanzamt, dass diese die falschen ersetzen.</p>
+      </ConfirmDialog>
     </form>
   );
 }

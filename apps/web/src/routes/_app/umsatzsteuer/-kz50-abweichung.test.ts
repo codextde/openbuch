@@ -84,6 +84,8 @@ describe("Gesendete Voranmeldung von vor Kz 50 (#1267)", () => {
       },
       filings: [],
       submissions: [],
+      freieQuellen: {},
+      ueberweisen: [],
       recent: [],
       posten: [],
       dueDate: "2026-11-10",

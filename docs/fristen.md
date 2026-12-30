@@ -64,7 +64,13 @@ Ab drei Voranmeldungen, Lohnsteuer-Anmeldungen oder Zusammenfassenden Meldungen 
 
 Beim Einzelunternehmen erscheinen die Einkommensteuer-Vorauszahlungen, sobald [persönliche Angaben](einrichtung-firmendaten.md#persönliche-angaben) hinterlegt sind. Die Fristen der Einkommen- und der Gewerbesteuererklärung stehen nicht im Kalender, weil Haben nicht erfährt, wann du sie in Mein ELSTER abgibst.
 
-Die [Feststellung der GbR](gbr-kapitalkonten.md#feststellung-für-die-gbr) führst du außerhalb des Fristenkalenders. Mit Steuerberater gelten längere Fristen; die kennt Haben nicht.
+Die [Feststellung der GbR](gbr-kapitalkonten.md#feststellung-für-die-gbr) führst du außerhalb des Fristenkalenders.
+
+### Wenn die Steuerberatung meldet
+
+Mit **Meldungen gibt die Steuerberatung ab** ([ELSTER einrichten](einrichtung-elster.md#wenn-die-steuerberatung-die-meldungen-abgibt)) erfährt OpenBuch nicht, ob etwas abgegeben ist. Voranmeldung, Zusammenfassende Meldung und Jahreserklärungen stehen dann als **Hinweis** im Kalender: nie überfällig, ohne E-Mail, ohne Alarm im Kalender-Abo, vergangene nur 60 Tage lang. Auch die [Übersicht](einrichtung-oberflaeche.md#die-übersicht) mahnt keine fehlende Voranmeldung an.
+
+Für die Jahreserklärungen gilt die Frist mit Steuerberatung: letzter Tag im Februar des zweiten Folgejahres (§ 149 Abs. 3 AO), für 2020 bis 2024 später (Art. 97 § 36 EGAO). Lohnsteuer-Anmeldung, Vorauszahlungen, Einsprüche und Verträge bleiben, wie sie sind.
 
 ### Beginn nach einem Umzug
 

@@ -62,11 +62,12 @@ export async function mehrAlsOffen(q: Db | Tx, betrag: Cents, kontenrahmen: Kont
 
 export const lohnBarSchema = z.object({ payslipId: z.uuid(), date: z.iso.date() });
 
-/** Bucht die Auszahlung aus der Kasse; `today` begrenzt den Tag */
-export function zahleLohnBar(actor: string, input: z.input<typeof lohnBarSchema>, today: string): Promise<LohnBarzahlung> {
+/** Bucht die Auszahlung aus der Kasse; `today` begrenzt den Tag, `vorher` prüft in derselben Transaktion */
+export function zahleLohnBar(actor: string, input: z.input<typeof lohnBarSchema>, today: string, vorher?: (tx: Tx) => Promise<void>): Promise<LohnBarzahlung> {
   const { payslipId, date } = lohnBarSchema.parse(input);
   if (date > today) throw new CashError("Das Datum liegt in der Zukunft.");
   return withActor(actor, async (tx) => {
+    await vorher?.(tx);
     await lockCash(tx);
     await sperreLohnzahlung(tx);
     const abrechnung = await auszuzahlen(tx, payslipId);

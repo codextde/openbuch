@@ -143,6 +143,7 @@ export function KennzahlenTabelle({ data, shown, computed, eingabe }: Omit<TeilP
 function BezugsZeilen({ data, zeilen, shown, eingabe }: TeilProps) {
   const { rcRows } = zeilen;
   const { locked, editable, values, update, openSources, toggleSources } = eingabe;
+  const vorsteuer = [...data.figures.inputTax, ...(data.freieQuellen["66"] ?? [])];
   return (
     <>
       <div className="kz-row">
@@ -150,13 +151,7 @@ function BezugsZeilen({ data, zeilen, shown, eingabe }: TeilProps) {
         <div className="kz-label">
           <label htmlFor="kz-66">{KZ_TEXT["66"]}</label>
           {!locked && (
-            <SourcesToggle
-              kind="inputTax"
-              rows={data.figures.inputTax}
-              open={openSources === "66"}
-              controls="kz-66-quellen"
-              onToggle={() => toggleSources("66")}
-            />
+            <SourcesToggle kind="inputTax" rows={vorsteuer} open={openSources === "66"} controls="kz-66-quellen" onToggle={() => toggleSources("66")} />
           )}
         </div>
         <div />
@@ -175,7 +170,7 @@ function BezugsZeilen({ data, zeilen, shown, eingabe }: TeilProps) {
         )}
         <KzFehler eingabe={eingabe} field="kz66" id="kz-66" />
       </div>
-      {!locked && openSources === "66" && <SourcesTable id="kz-66-quellen" kind="inputTax" rows={data.figures.inputTax} />}
+      {!locked && openSources === "66" && <SourcesTable id="kz-66-quellen" kind="inputTax" rows={vorsteuer} />}
       {rcRows.map((row) => (
         <div key={row.kz}>
           <div className="kz-row">

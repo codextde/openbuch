@@ -1,8 +1,23 @@
 import { createServer, type Server } from "node:http";
 import { Message, type Segment } from "lib-fints";
 import { camtBericht, mt940 } from "./testbank-auszuege.ts";
+import { auszugAntwort, extrasBpd, extrasErlaubt, extrasVorfaelle, kartenAntwort, kartenUpd, saldoAntwort } from "./testbank-extras.ts";
+import type { FintsTestbank, FintsTestbankAnfrage, FintsTestbankKonto, FintsTestbankOptionen } from "./testbank-typen.ts";
+import {
+  dauerauftraegeAntwort,
+  type FintsTestbankAuftrag,
+  type RohesSegment,
+  sepaKonten,
+  zahlungAnnehmen,
+  zahlungAusfuehren,
+  zahlungenBpd,
+  zahlungenErlaubt,
+  zahlungenVorfaelle,
+  type Zahlungsspeicher,
+} from "./testbank-zahlungen.ts";
 
 export { camtBericht };
+export type { FintsTestbank, FintsTestbankAnfrage, FintsTestbankKonto, FintsTestbankOptionen, FintsTestbankUmsatz } from "./testbank-typen.ts";
 
 /**
  * Nachgebaute FinTS-Bank für Tests (nur über `@haben/import/fints-testbank`, nicht im Paket): ein HTTP-Server, der
@@ -17,93 +32,6 @@ export { camtBericht };
  * Segmente nach FinTS 3.0 (Formals, PIN/TAN), Rückmeldungscodes nach der Liste „FinTS Rückmeldungscodes“ der DK (Stand
  * 03.02.2026); nur 9952 steht nicht darin, so lehnte eine echte Bank beim ersten Test ab (Speicherstadt/haben#1289).
  */
-
-export interface FintsTestbankUmsatz {
-  /** YYYY-MM-DD */
-  tag: string;
-  /** Betrag mit Komma, negativ für Abgänge: "100,00", "-49,99" */
-  betrag: string;
-  name: string;
-  iban?: string;
-  zweck: string;
-  ref: string;
-}
-
-export interface FintsTestbankKonto {
-  iban: string;
-  nummer: string;
-  name: string;
-  waehrung?: string;
-}
-
-export interface FintsTestbankOptionen {
-  produktId: string;
-  blz?: string;
-  bankname?: string;
-  benutzer?: string;
-  pin?: string;
-  tan?: string;
-  konten?: FintsTestbankKonto[];
-  umsaetze?: Record<string, FintsTestbankUmsatz[]>;
-  port?: number;
-}
-
-export interface FintsTestbankAnfrage {
-  segmente: string[];
-  produktId?: string;
-  pin?: string;
-  tan?: string;
-  /** TAN-Prozess aus HKTAN: 4 beim Auftrag, 2 mit TAN, S als Statusabfrage bei der Freigabe in der App */
-  tanProzess?: string;
-  /** Sicherheitsfunktion aus HNSHK: 999 ohne Verfahren, sonst das gewählte TAN-Verfahren */
-  verfahren?: number;
-  iban?: string;
-  von?: string;
-  bis?: string;
-}
-
-export interface FintsTestbank {
-  url: string;
-  zustand: {
-    /** Angenommene PINs; zwei, wenn nach einem Wechsel ein Dialog mit der alten noch weiterlaufen soll */
-    pins: string[];
-    /** Die nächste Anmeldung mit TAN-Verfahren verlangt eine TAN */
-    scaBeiAnmeldung: boolean;
-    /** Der nächste Umsatzabruf verlangt eine TAN */
-    scaBeiUmsaetzen: boolean;
-    /** pushTAN: In der App freigegeben */
-    freigegeben: boolean;
-    /**
-     * pushTAN wie die Consorsbank mit ihrer App (Speicherstadt/haben#654, python-fints#218): Die Anmeldung verlangt eine TAN aus
-     * der App zum Eintippen (0030 ohne 3955), obwohl die BPD das Verfahren als entkoppelt führen; eine Statusabfrage dazu
-     * (HKTAN Prozess S) lehnt sie mit 9010 ab und bricht den Dialog ab (9800)
-     */
-    appTanEintippen: boolean;
-    /**
-     * Wie die Consorsbank (Speicherstadt/haben#654, python-fints#218): HIPINS führt den Umsatzabruf ohne TAN (HKKAZ:N), einen
-     * Abruf ohne HKTAN lehnt sie aber mit 9075 ab. Gilt für die BPD der nächsten ersten Synchronisierung.
-     */
-    umsatzTanVerschwiegen: boolean;
-    /** Antwortet mit HTTP 503 */
-    nichtErreichbar: boolean;
-    /** HKKAZ: :61: ohne Kundenreferenz, die SWIFT MT940 verlangt (sonst NONREF); lib-fints kann das MT940 dann nicht lesen */
-    mt940Unlesbar: boolean;
-    /**
-     * Die BPD und das UPD der nächsten ersten Synchronisierung bieten neben HKKAZ auch HKCAZ an (HICAZS, HKCAZ:1): lib-fints ruft
-     * dann CAMT ab, die XML je IBAN steht in `camtXml`, eine Nachricht je Eintrag (je Buchungstag)
-     */
-    camt: boolean;
-    camtXml: Record<string, string[]>;
-    /** HKCAZ: Nachrichten je IBAN im eigenen Feld für nicht gebuchte camt-Umsätze */
-    camtNichtGebucht: Record<string, string[]>;
-    /** HKCAZ: jede Nachricht (auch die nicht gebuchte) in einem eigenen HICAZ, wie bei einer Antwort in mehreren Teilen (3040 mit Aufsetzpunkt) */
-    camtGeteilt: boolean;
-    anfragen: FintsTestbankAnfrage[];
-  };
-  /** Hält die nächste Anfrage zurück, bis `freigeben` sie beantworten lässt; `gefragt` wartet, bis sie da ist */
-  naechsteAnhalten(): { gefragt: Promise<void>; freigeben: () => void };
-  schliessen(): Promise<void>;
-}
 
 const PUSH = 921;
 const CHIPTAN = 912;
@@ -136,11 +64,16 @@ interface Bank {
   konten: FintsTestbankKonto[];
   zustand: FintsTestbank["zustand"];
   /** Aufträge, die auf TAN oder Freigabe warten, nach Auftragsreferenz; eintippen: TAN verlangt, keine Freigabe in der App */
-  offen: Map<string, { art: "HKIDN" | "HKKAZ" | "HKCAZ"; eintippen?: boolean; iban?: string; von?: string; bis?: string }>;
+  offen: Map<
+    string,
+    { art: "HKIDN" | "HKKAZ" | "HKCAZ" | "ZAHLUNG"; eintippen?: boolean; iban?: string; von?: string; bis?: string; zahlung?: FintsTestbankAuftrag }
+  >;
+  zahlungen: Zahlungsspeicher;
   zaehler: number;
 }
 
-type Antwort = { dialogId: string; segmente: string[] };
+/** Ohne Segmente bricht die Verbindung ab, bevor die Bank antwortet */
+type Antwort = { dialogId: string; segmente: string[] | undefined };
 
 const OK = "HIRMG:{n}:2+0010::Nachricht entgegengenommen.";
 const ref = (s: Seg | undefined) => s?.header.segNr ?? 0;
@@ -158,17 +91,20 @@ const umsatzVorfaelle = (bank: Bank) => {
 const bpd = (bank: Bank, r: number) => [
   `HIBPA:{n}:3:${r}+1+280:${bank.blz}+${esc(bank.optionen.bankname ?? "Testbank")}+1+1+300`,
   `HITANS:{n}:7:${r}+1+1+0+J:N:0:${PUSH}:2:pushTAN2.0:Decoupled::pushTAN 2.0:::Freigabe:2048:N:2:N:0:0:N:N:00:0:N:1:60:1:1:J:J:${CHIPTAN}:2:HHD1.3.0:HHD:1.3.0:chipTAN manuell:6:1:TAN-Nummer:2048:N:2:N:0:0:N:N:00:0:N:1`,
-  `HIPINS:{n}:1:${r}+1+1+0+5:20:6:Anmeldename:Kunden-ID:${umsatzVorfaelle(bank)}:HKSAL:N:HKTAN:N:HKIDN:J:HKTAB:N`,
+  `HIPINS:{n}:1:${r}+1+1+0+5:20:6:Anmeldename:Kunden-ID:${umsatzVorfaelle(bank)}:HKSAL:N:HKTAN:N:HKIDN:J:HKTAB:N${extrasVorfaelle(bank.optionen)}${bank.optionen.zahlungen ? zahlungenVorfaelle(bank.optionen.zahlungen) : ""}`,
   `HIKAZS:{n}:7:${r}+1+1+0+90:N:N`,
   ...(bank.zustand.camt ? [`HICAZS:{n}:1:${r}+1+1+0+90:N:N:${esc(CAMT_FORMAT)}`] : []),
+  ...extrasBpd(bank.optionen, r),
+  ...(bank.optionen.zahlungen ? zahlungenBpd(bank.optionen.zahlungen, r) : []),
 ];
 
 const upd = (bank: Bank, r: number) => [
   `HIUPA:{n}:4:${r}+${esc(bank.benutzer)}+1+0`,
   ...bank.konten.map(
     (k) =>
-      `HIUPD:{n}:6:${r}+${k.nummer}::280:${bank.blz}+${k.iban}+${esc(bank.benutzer)}+1+${k.waehrung ?? "EUR"}+Max Mustermann++${esc(k.name)}++HKKAZ:1${bank.zustand.camt ? "+HKCAZ:1" : ""}+HKSAL:1`,
+      `HIUPD:{n}:6:${r}+${k.nummer}::280:${bank.blz}+${k.iban}+${esc(bank.benutzer)}+1+${k.waehrung ?? "EUR"}+Max Mustermann++${esc(k.name)}++HKKAZ:1${bank.zustand.camt ? "+HKCAZ:1" : ""}+HKSAL:1${extrasErlaubt(bank.optionen, k.iban)}${bank.optionen.zahlungen ? zahlungenErlaubt(bank.optionen.zahlungen) : ""}`,
   ),
+  ...kartenUpd(bank.optionen, r, bank.blz, bank.benutzer),
 ];
 
 function umsatzAntwort(bank: Bank, r: number, art: "HKKAZ" | "HKCAZ", iban = "", von = "2000-01-01", bis = "2099-12-31"): string[] {
@@ -261,6 +197,7 @@ function tanFortsetzung(bank: Bank, hktan: Seg & { tanProcess: string; orderRef?
     bank.zustand.scaBeiAnmeldung = false;
     return { dialogId, segmente: [OK, `HIRMS:{n}:2:${ref(hktan)}+0020::Freigabe erteilt.`, ...upd(bank, ref(hktan))] };
   }
+  if (auftrag.zahlung) return { dialogId, segmente: zahlungAusfuehren(bank.optionen.zahlungen!, bank.zustand.zahlungen, auftrag.zahlung, ref(hktan)) };
   bank.zustand.scaBeiUmsaetzen = false;
   return { dialogId, segmente: [OK, ...umsatzAntwort(bank, ref(hktan), auftrag.art === "HKCAZ" ? "HKCAZ" : "HKKAZ", auftrag.iban, auftrag.von, auftrag.bis)] };
 }
@@ -291,6 +228,33 @@ function umsatzAbruf(bank: Bank, segmente: Seg[], anfrage: FintsTestbankAnfrage,
   return { dialogId, segmente: [OK, ...umsatzAntwort(bank, ref(kaz), art, iban, von, bis)] };
 }
 
+/** Saldenabfrage, Kartenumsätze oder Kontoauszüge (testbank-extras.ts); undefined bei jedem anderen Auftrag */
+function extraAuftrag(bank: Bank, segmente: Seg[]): string[] | undefined {
+  const sal = feld<{ account: { iban?: string } }>(segmente, "HKSAL");
+  const konto = bank.konten.find((k) => k.iban === sal?.account.iban);
+  if (sal) return saldoAntwort(bank.optionen, ref(sal), konto);
+  const karte = feld<{ cardNumber: string; from?: Date; to?: Date }>(segmente, "HKKKU");
+  if (karte) return kartenAntwort(bank.optionen, ref(karte), karte.cardNumber, tagImAuftrag(karte.from), tagImAuftrag(karte.to));
+  const eka = feld<{ account: { iban?: string } }>(segmente, "HKEKA");
+  return eka && auszugAntwort(bank.optionen, ref(eka), eka.account.iban);
+}
+
+/** Zahlungsauftrag, Folgefrage zum Namensabgleich oder Bestand der Daueraufträge (testbank-zahlungen.ts) */
+function zahlung(bank: Bank, segmente: Seg[], anfrage: FintsTestbankAnfrage, dialogId: string): Antwort | undefined {
+  const z = bank.optionen.zahlungen;
+  if (!z) return undefined;
+  const rohe: RohesSegment[] = segmente.flatMap((s) => (typeof s.originalId === "string" ? [{ id: s.originalId, nr: ref(s), daten: String(s.rawData) }] : []));
+  const bestand = rohe.find((s) => s.id === "HKCDB");
+  if (bestand) return { dialogId, segmente: [OK, ...dauerauftraegeAntwort(z, bestand)] };
+  const hktan = feld(segmente, "HKTAN")?.header.segNr;
+  const e = zahlungAnnehmen({ z, speicher: bank.zahlungen, stand: bank.zustand.zahlungen, segmente: rohe, konten: bank.konten.map((k) => k.iban), hktan });
+  if (!e) return undefined;
+  if (e.art !== "freigabe") return { dialogId, segmente: e.art === "weg" ? undefined : e.segmente };
+  const referenz = `REF${++bank.zaehler}`;
+  bank.offen.set(referenz, { art: "ZAHLUNG", eintippen: anfrage.verfahren !== PUSH, zahlung: e.auftrag });
+  return { dialogId, segmente: [...e.davor, ...tanAnfrage(hktan ?? 0, referenz, anfrage.verfahren === PUSH ? "app" : "tan")] };
+}
+
 function antworte(bank: Bank, segmente: Seg[], anfrage: FintsTestbankAnfrage): Antwort {
   const idn = feld<{ customerId: string; bank: { bankId: string } }>(segmente, "HKIDN");
   const hktan = feld<{ tanProcess: string; orderRef?: string }>(segmente, "HKTAN");
@@ -300,24 +264,37 @@ function antworte(bank: Bank, segmente: Seg[], anfrage: FintsTestbankAnfrage): A
   if (idn && anfrage.produktId !== bank.optionen.produktId) {
     return { dialogId, segmente: ["HIRMG:{n}:2+9050::Teilweise fehlerhaft.", "HIRMS:{n}:2+9952::Das Kundenprodukt wird nicht unterstützt."] };
   }
-  if (!bank.zustand.pins.includes(anfrage.pin ?? "") || (idn && (idn.customerId !== bank.benutzer || idn.bank.bankId !== bank.blz))) {
+  if (
+    !bank.zustand.pins.includes(anfrage.pin ?? "") ||
+    (idn && (![bank.benutzer, ...(bank.optionen.weitereBenutzer ?? [])].includes(idn.customerId) || idn.bank.bankId !== bank.blz))
+  ) {
     return { dialogId, segmente: ["HIRMG:{n}:2+9800::Dialog abgebrochen.", "HIRMS:{n}:2+9942::PIN ungültig."] };
   }
   if (idn) return anmeldung(bank, segmente, anfrage, dialogId);
   if (hktan && (hktan.tanProcess === "2" || hktan.tanProcess === "S")) return tanFortsetzung(bank, hktan, anfrage, dialogId);
+  const spa = feld(segmente, "HKSPA");
+  if (spa) return { dialogId, segmente: [OK, ...sepaKonten(bank.konten, bank.blz, ref(spa))] };
+  const auftrag = zahlung(bank, segmente, anfrage, dialogId);
+  if (auftrag) return auftrag;
   if (feld(segmente, "HKKAZ")) return umsatzAbruf(bank, segmente, anfrage, dialogId, "HKKAZ");
   if (feld(segmente, "HKCAZ")) return umsatzAbruf(bank, segmente, anfrage, dialogId, "HKCAZ");
+  const extra = extraAuftrag(bank, segmente);
+  if (extra) return { dialogId, segmente: [OK, ...extra] };
   if (ende) return { dialogId, segmente: [OK, `HIRMS:{n}:2:${ref(ende)}+0100::Dialog beendet.`] };
   return { dialogId, segmente: ["HIRMG:{n}:2+9010::Nachricht nicht verstanden."] };
 }
 
-/** Liest eine Nachricht von lib-fints (base64, latin1) und antwortet wie eine Bank */
-function beantworten(bank: Bank, body: Buffer): string {
-  const text = Buffer.from(body.toString("utf8"), "base64").toString("latin1");
+/** HKVOO hat keine Felder; lib-fints liest einen Segmentkopf ohne + dahinter nicht */
+const lesbar = (text: string) =>
+  /'HKVOO:\d+:1'/.test(text) ? text.replace(/'(HKVOO:\d+:1)'/, "'$1+'").replace(/@(\d+)@(?=HNSHK:)/, (_, n) => `@${Number(n) + 1}@`) : text;
+
+/** Liest eine Nachricht von lib-fints (base64, latin1) und antwortet wie eine Bank; undefined bricht die Verbindung ab */
+function beantworten(bank: Bank, body: Buffer): string | undefined {
+  const text = lesbar(Buffer.from(body.toString("utf8"), "base64").toString("latin1"));
   const segmente = Message.decode(text).segments as Seg[];
   const unterschrift = feld<{ customSignature?: { pin: string; tan?: string } }>(segmente, "HNSHA");
   const anfrage: FintsTestbankAnfrage = {
-    segmente: segmente.map((s) => s.header.segId),
+    segmente: segmente.map((s) => (typeof s.originalId === "string" ? s.originalId : s.header.segId)),
     produktId: feld<{ productId: string }>(segmente, "HKVVB")?.productId,
     pin: unterschrift?.customSignature?.pin,
     tan: unterschrift?.customSignature?.tan,
@@ -327,6 +304,7 @@ function beantworten(bank: Bank, body: Buffer): string {
   bank.zustand.anfragen.push(anfrage);
   const msgNr = feld<{ msgNr: number }>(segmente, "HNHBK")?.msgNr ?? 1;
   const { dialogId, segmente: antwort } = antworte(bank, segmente, anfrage);
+  if (!antwort) return undefined;
   return Buffer.from(nachricht(dialogId, msgNr, antwort), "latin1").toString("base64");
 }
 
@@ -350,9 +328,11 @@ export async function startFintsTestbank(optionen: FintsTestbankOptionen): Promi
       camtXml: {},
       camtNichtGebucht: {},
       camtGeteilt: false,
+      zahlungen: { ausgefuehrt: [], naechsteAntwortVerlieren: null, naechsterAuftrag: null },
       anfragen: [],
     },
     offen: new Map(),
+    zahlungen: { geprueft: new Map(), zaehler: 0 },
     zaehler: 0,
   };
   /** Angehaltene Anfragen, je Aufruf von naechsteAnhalten eine */
@@ -368,8 +348,13 @@ export async function startFintsTestbank(optionen: FintsTestbankOptionen): Promi
         response.writeHead(503).end("Wartung");
         return;
       }
+      const antwort = beantworten(bank, Buffer.concat(chunks));
+      if (antwort === undefined) {
+        request.socket.destroy();
+        return;
+      }
       response.writeHead(200, { "content-type": "text/plain" });
-      response.end(beantworten(bank, Buffer.concat(chunks)));
+      response.end(antwort);
     });
   });
   await new Promise<void>((resolve) => server.listen(optionen.port ?? 0, "127.0.0.1", resolve));

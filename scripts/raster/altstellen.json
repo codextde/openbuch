@@ -81,9 +81,6 @@
   "apps/web/src/routes/_app/rechnungen/-rechnung-zahlungen.tsx": {
     "gap: 10": 1
   },
-  "apps/web/src/routes/_app/ueberweisungen.tsx": {
-    "gap: 2": 1
-  },
   "apps/web/src/routes/_app/umsatzsteuer/-zeitraum-quellen.tsx": {
     "gap: 2": 1
   },

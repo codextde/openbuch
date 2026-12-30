@@ -71,6 +71,8 @@ describe("Gesendete Voranmeldung mit Kz 48 ohne die Umsätze als Kleinunternehme
       figures: { revenue: [], inputTax: [], reverseCharge: [], igErwerb: [], kleinunternehmerUmsaetze: [], ...figures },
       filings: [],
       submissions: [],
+      freieQuellen: {},
+      ueberweisen: [],
       recent: [],
       posten: [],
       dueDate: "2026-10-12",
