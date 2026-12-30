@@ -123,6 +123,7 @@ function Vorschau({ eingabe, onClose }: { eingabe: Eingabe; onClose: () => void 
           {fehler ?? ergebnis?.problem}
         </div>
       )}
+      {ergebnis?.hinweis && <div className="banner banner-warn">{ergebnis.hinweis}</div>}
       {ergebnis && (
         <>
           <p className="small muted" style={{ margin: 0 }}>

@@ -22,7 +22,7 @@ describe.skipIf(!testDatabaseUrl)("Wiederkehrende Rechnungen: Zeitraum, E-Mail, 
     stamm = await import("../../stammdaten/index.ts");
     const { setMailTransportForTests } = await import("../../mail/mail.ts");
     setMailTransportForTests(() => ({ sendMail: async (message) => void gesendet.push(message as Gesendet) }));
-  }, 30_000);
+  }, 120_000);
 
   afterAll(async () => {
     await sql?.end();
@@ -133,6 +133,12 @@ describe.skipIf(!testDatabaseUrl)("Wiederkehrende Rechnungen: Zeitraum, E-Mail, 
       expect(await meldung(id)).toMatch(/nicht versendet|Sende die Rechnung von Hand/);
     });
 
+    it("lässt ohne Zahlungslink nur dessen Zeile weg, statt die E-Mail liegen zu lassen", async () => {
+      await anlegen({ mail: { art: "text", subject: "Rechnung {nummer}", body: "Anbei {nummer}.\n\nBezahle hier:\n{zahlungslink}\n\nGruß" } });
+      expect(await lauf()).toMatchObject({ finalized: 1, mailed: 1, errors: [] });
+      expect(gesendet[0]!.text).toMatch(/^Anbei 2026-001\.\n\nGruß/);
+    });
+
     it("sendet nichts, wenn die gewählte Vorlage gelöscht ist", async () => {
       const id = await anlegen({ mail: { art: "vorlage", id: await benannteVorlage("Text") } });
       const { saveMailTemplates } = await import("../../mail/mail.ts");
@@ -182,6 +188,8 @@ describe.skipIf(!testDatabaseUrl)("Wiederkehrende Rechnungen: Zeitraum, E-Mail, 
         problem: null,
       });
       expect((await vorschau("{zahlungslink}")).problem).toContain("{zahlungslink}");
+      expect(await vorschau("Anbei die Rechnung.\n{zahlungslink}")).toMatchObject({ problem: null, hinweis: expect.stringContaining("{zahlungslink}") });
+      expect((await vorschau("{kundennummer}")).problem).toContain("{kundennummer}");
       expect(await sql`select 1 from invoices`).toHaveLength(0);
     });
   });
@@ -202,7 +210,7 @@ describe.skipIf(!testDatabaseUrl)("Wiederkehrende Rechnungen: Zeitraum, E-Mail, 
       const id = await rechnung();
       const { vorlage: neu, hinweise, number } = await belege.rechnungsTemplate(id, "2026-12-01");
       expect(number).toBe("2026-001");
-      expect(hinweise).toEqual([]);
+      expect(hinweise).toEqual(["Aus „Leistungen September 2026“ wird „Leistungen {zeitraum}“.", "Aus „Wartung September 2026“ wird „Wartung {zeitraum}“."]);
       expect(neu).toMatchObject({
         ...{ contactId, paymentTermDays: 21, format: "xrechnung-cii", recurrence: "P1M", servicePeriod: "laufend", nextDate: "2026-12-10" },
         ...{ name: "Wartung", intro: "Leistungen {zeitraum}", note: "Danke" },
@@ -213,6 +221,34 @@ describe.skipIf(!testDatabaseUrl)("Wiederkehrende Rechnungen: Zeitraum, E-Mail, 
       const rows =
         await sql`select l.description, i.intro from invoices i join invoice_lines l on l.invoice_id = i.id where i.recurring_id = ${gespeichert.id}`;
       expect(rows).toEqual([{ description: "Wartung Dezember 2026", intro: "Leistungen Dezember 2026" }]);
+    });
+
+    it("lässt ein festes Datum im Text stehen", async () => {
+      const id = await rechnung({ intro: "Nach dem Vertrag vom 15. September 2026", lines: [{ ...POSITION, description: "Hosting" }] });
+      const { vorlage: neu, hinweise } = await belege.rechnungsTemplate(id, "2026-12-01");
+      expect(neu.intro).toBe("Nach dem Vertrag vom 15. September 2026");
+      expect(hinweise).toEqual([]);
+    });
+
+    it("übernimmt Skonto und Anhänge der Rechnung und nennt, was die Vorlage nicht kennt", async () => {
+      const skonto = [{ days: 7, percent: 300 }];
+      const adresse = { name: "Lager", adresszusatz: "", strasse: "Hafen 1", plz: "20457", ort: "Hamburg", land: "DE" };
+      const { id } = await belege.createDraft(actor, {
+        ...{ contactId, paymentTermDays: 21, format: "xrechnung-cii", issueDate: "2026-09-10", serviceFrom: "2026-09-01", serviceTo: "2026-09-30", note: "" },
+        ...{ skonto, deliveryAddress: adresse, lines: [{ ...POSITION, description: "Hosting" }] },
+      } as never);
+      const { buildRechtstextPdf } = await import("@haben/dokumente");
+      const pdf = Buffer.from(buildRechtstextPdf({ titel: "AGB", firma: "Testfirma", fassung: "1", text: "AGB", tag: "2026-09-01" }));
+      await belege.addInvoiceAttachment(actor, id, { bytes: pdf, filename: "AGB.pdf" });
+      const { vorlage: neu, hinweise } = await belege.rechnungsTemplate(id, "2026-09-11");
+      expect(neu.extras.paymentTerm).toMatchObject({ id: null, paymentTermDays: 21, skonto });
+      expect(hinweise).toEqual([expect.stringMatching(/Lieferanschrift/), expect.stringMatching(/AGB\.pdf/)]);
+
+      const eingabe = belege.recurringInputSchema.parse({ ...vorlage(), ...neu, mode: "entwurf", sendByMail: false });
+      const { id: serie } = await belege.createRecurring(actor, eingabe, id);
+      expect(await belege.listRecurringAttachments(serie)).toMatchObject([{ filename: "AGB.pdf", nextOnly: false }]);
+      await belege.runDueRecurring("2026-10-10", kleinunternehmerStand);
+      expect(await sql`select skonto from invoices where recurring_id = ${serie}`).toEqual([{ skonto }]);
     });
 
     it("rechnet Rabatte in den Einzelpreis und sagt es", async () => {

@@ -104,7 +104,9 @@ function NewRecurringPage() {
         run={run}
         preview={preview}
         onSubmit={async (values) => {
-          const result = await save({ data: { id: null, recurring: { ...values, ...(angebot ? { quoteId: angebot.quoteId } : {}) } } });
+          const result = await save({
+            data: { id: null, recurring: { ...values, ...(angebot ? { quoteId: angebot.quoteId } : {}) }, ausRechnung: rechnung?.invoiceId ?? null },
+          });
           await navigate({ to: "/rechnungen/wiederkehrend/$id", params: { id: result.id } });
         }}
       />
@@ -115,13 +117,20 @@ function NewRecurringPage() {
 /** Woher die Vorlage kommt und was sie anders macht als die Rechnung */
 function RechnungHinweis({ rechnung }: { rechnung: Awaited<ReturnType<typeof getInvoiceTemplate>> }) {
   return (
-    <p className="small muted">
+    <div className="small muted">
       Aus{" "}
       <Link to="/rechnungen/$id" params={{ id: rechnung.invoiceId }}>
         {rechnung.number ? `Rechnung ${rechnung.number}` : "einem Rechnungsentwurf"}
       </Link>
-      . An der Rechnung ändert sich nichts. {rechnung.hinweise.join(" ")}
-    </p>
+      . An der Rechnung ändert sich nichts.
+      {rechnung.hinweise.length > 0 && (
+        <ul style={{ margin: "4px 0 0", paddingLeft: 20 }}>
+          {rechnung.hinweise.map((hinweis) => (
+            <li key={hinweis}>{hinweis}</li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

@@ -1,4 +1,5 @@
 import { pricedAmount, unitPriceFields } from "../exact-price.ts";
+import { KUNDENLINK_PLATZHALTER } from "../kundenlink.ts";
 import { MAIL_PLACEHOLDERS } from "../mail-templates.ts";
 import { type BasisPoints, type Cents, roundHalfAwayFromZero } from "../money.ts";
 import { placeholderNames, unknownPlaceholders } from "../placeholders.ts";
@@ -28,11 +29,32 @@ export function serienrhythmus(issueDate: string, zeitraum: Zeitraum | null): { 
   return { recurrence: "P1M", servicePeriod: "laufend" };
 }
 
-/** „Wartung November 2026“ wird zu „Wartung {zeitraum}“, damit die nächste Rechnung ihren eigenen Monat nennt */
+/** Ein Tag davor macht aus dem Monat ein festes Datum: „Vertrag vom 15. September 2026“, auch „15./16. September 2026“ */
+const TAG_DAVOR = /\d\.\s*$/;
+
+/** „Wartung November 2026“ wird zu „Wartung {zeitraum}“, damit die nächste Rechnung ihren eigenen Monat nennt; ein Datum bleibt */
 export function zeitraumAlsPlatzhalter(text: string, zeitraum: Zeitraum | null): string {
   if (!zeitraum) return text;
   const muster = ["{zeitraum}", "{monat} {jahr}", "{quartal} {jahr}", "{quartal}/{jahr}"];
-  return muster.reduce((ergebnis, platzhalter) => ergebnis.replaceAll(fillPlaceholders(platzhalter, zeitraum), platzhalter), text);
+  return muster.reduce(
+    (ergebnis, platzhalter) =>
+      ergebnis.replaceAll(fillPlaceholders(platzhalter, zeitraum), (wert: string, stelle: number, ganzer: string) =>
+        TAG_DAVOR.test(ganzer.slice(0, stelle)) && !/^\d/.test(wert) ? wert : platzhalter,
+      ),
+    text,
+  );
+}
+
+const GEZEIGT = 80;
+const gekuerzt = (zeile: string) => (zeile.length > GEZEIGT ? `${zeile.slice(0, GEZEIGT - 1)}…` : zeile);
+
+/** Jede geänderte Zeile als Satz, damit niemand ein festes „seit September 2026“ übersieht, das künftig jeden Monat anders lautet */
+export function ersetzungen(texte: readonly { vorher: string; nachher: string }[]): string[] {
+  const zeilen = texte.flatMap(({ vorher, nachher }) => {
+    const neu = nachher.split("\n");
+    return vorher.split("\n").flatMap((alt, i) => (alt === neu[i] ? [] : [`Aus „${gekuerzt(alt.trim())}“ wird „${gekuerzt(neu[i]!.trim())}“.`]));
+  });
+  return [...new Set(zeilen)];
 }
 
 type Position = DiscountableLine & { taxRate: BasisPoints };
@@ -88,3 +110,25 @@ const DARF_FEHLEN = new Set(["zahlbar", "absender"]);
 export const ohneWert = (text: string, werte: Readonly<Record<string, string>>): string[] => [
   ...new Set(placeholderNames(text).filter((name) => !werte[name]?.trim() && !(name in werte && DARF_FEHLEN.has(name)))),
 ];
+
+const ZAHLUNGSLINK = "{zahlungslink}";
+
+/**
+ * Ohne Zahlungslink, etwa bei Lastschrift, entfällt seine Zeile, und mit ihr eine davor, die ihn mit Doppelpunkt ankündigt: Die E-Mail
+ * soll deshalb nicht liegen bleiben und keinen leeren Satz enthalten
+ */
+export function ohneZahlungszeile(text: string, { zahlungslink }: Readonly<Record<string, string>>): string {
+  if (zahlungslink?.trim() || !text.includes(ZAHLUNGSLINK)) return text;
+  const zeilen = text.split("\n");
+  const angekuendigt = (i: number) => zeilen[i + 1]?.trim() === ZAHLUNGSLINK && zeilen[i]!.trimEnd().endsWith(":");
+  return zeilen
+    .filter((zeile, i) => !zeile.includes(ZAHLUNGSLINK) && !angekuendigt(i))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n");
+}
+
+/** Platzhalter einer E-Mail-Vorlage, die leer blieben; `{kundenlink}` setzt erst der Versand ein. Besteht der Text nur aus der Zahlungszeile, fehlt sie */
+export function fehlendeWerte({ subject, body }: { subject: string; body: string }, werte: Readonly<Record<string, string>>): string[] {
+  const ohne = ohneZahlungszeile(body, werte);
+  return ohneWert(`${subject}\n${ohne.trim() ? ohne : body}`, { kundenlink: KUNDENLINK_PLATZHALTER, ...werte });
+}

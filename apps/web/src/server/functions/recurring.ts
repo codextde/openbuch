@@ -168,9 +168,11 @@ export const renderSerienmail = createServerFn({ method: "POST" })
 
 export const saveRecurring = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ id: z.uuid().nullable(), recurring: recurringInputSchema }))
+  .validator(z.object({ id: z.uuid().nullable(), recurring: recurringInputSchema, ausRechnung: z.uuid().nullish() }))
   .handler(async ({ data, context }) => {
-    const saved = data.id ? await updateRecurring(context.user.id, data.id, data.recurring) : await createRecurring(context.user.id, data.recurring);
+    const saved = data.id
+      ? await updateRecurring(context.user.id, data.id, data.recurring)
+      : await createRecurring(context.user.id, data.recurring, data.ausRechnung);
     return { id: saved.id };
   });
 

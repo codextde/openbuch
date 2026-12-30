@@ -1,9 +1,10 @@
 import {
   computeInvoice,
+  fehlendeWerte,
   fillPlaceholders,
   invoiceRecurrenceDueDate,
   KUNDENLINK_PLATZHALTER,
-  ohneWert,
+  ohneZahlungszeile,
   platzhalterListe,
   RECURRING_DUE_DATE_ERROR,
   RECURRING_PLACEHOLDERS,
@@ -41,6 +42,9 @@ export const fehltMeldung = (namen: readonly string[]) =>
     ? `Für den Platzhalter ${platzhalterListe(namen)} gibt es bei dieser Rechnung keinen Wert.`
     : `Für die Platzhalter ${platzhalterListe(namen)} gibt es bei dieser Rechnung keinen Wert.`;
 
+const OHNE_ZAHLUNGSLINK =
+  "Diese Rechnung hat keinen Zahlungslink, etwa weil du den Betrag per Lastschrift einziehst. Die Zeile mit {zahlungslink} entfällt in der E-Mail.";
+
 type Vorlagen = Awaited<ReturnType<typeof invoiceMailDraft>>["templates"];
 
 /** Betreff und Text nach der Wahl an der Vorlage, dazu, welche Platzhalter keinen Wert haben */
@@ -55,8 +59,9 @@ async function serientext(templates: Vorlagen, wahl: Serienmail | null, leistung
   const alle: Record<string, string> = { ...werte, kundenlink, ...(wahl?.art === "text" ? zeitraum : {}) };
   const fuellen = (text: string) => fillTemplate(text, alle);
   const satz = alle.zahlungslink === KUNDENLINK_PLATZHALTER ? "bezahlen" : "rechnung";
-  const [text] = await vorschlagMitKundenlink([{ subject: fuellen(roh.subject), body: fuellen(roh.body) }], satz, language);
-  return { ...text!, fehlt: ohneWert(`${roh.subject}\n${roh.body}`, alle), templateId: gewaehlt.id };
+  const body = ohneZahlungszeile(roh.body, alle);
+  const [text] = await vorschlagMitKundenlink([{ subject: fuellen(roh.subject), body: fuellen(body) }], satz, language);
+  return { ...text!, fehlt: fehlendeWerte(roh, alle), ohneZahlungslink: body !== roh.body, templateId: gewaehlt.id };
 }
 
 /** Sendet die festgeschriebene Rechnung eines Termins mit den Anhängen aus dem Entwurf und denen der E-Mail-Vorlage */
@@ -106,6 +111,7 @@ export async function serienmailVorschau({ mail, ...vorlage }: z.output<typeof s
     subject: text.subject,
     body: text.body.replaceAll(KUNDENLINK_PLATZHALTER, "[Link ins Kundenportal]"),
     problem: text.fehlt.length > 0 ? `${fehltMeldung(text.fehlt)} So bliebe die E-Mail am Termin liegen.` : null,
+    hinweis: text.ohneZahlungslink ? OHNE_ZAHLUNGSLINK : null,
   };
 }
 

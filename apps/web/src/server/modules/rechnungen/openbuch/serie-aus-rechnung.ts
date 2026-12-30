@@ -1,7 +1,20 @@
-import { belegartWorte, discountFromColumns, nthRecurrenceDate, rabattImPreis, serienrhythmus, zeitraumAlsPlatzhalter } from "@haben/core";
-import { db } from "../../../db/index.ts";
+import {
+  type Belegbedingung,
+  belegartWorte,
+  discountFromColumns,
+  ersetzungen,
+  nthRecurrenceDate,
+  rabattImPreis,
+  serienrhythmus,
+  sortSkonto,
+  zahlungsVorgabe,
+  zeitraumAlsPlatzhalter,
+} from "@haben/core";
+import { eq } from "drizzle-orm";
+import { db, schema } from "../../../db/index.ts";
 import { referenzWerte } from "../../../../lib/referenzen.ts";
-import { contactPersonProblem, laufkundschaftId } from "../../stammdaten/index.ts";
+import { contactPersonProblem, laufkundschaftId, loadCompany } from "../../stammdaten/index.ts";
+import { listDraftAttachments } from "../attachments.ts";
 import { rechnungsangaben } from "../belegangaben.ts";
 import { uebernommenesMarkenprofil } from "../beleg-markenprofil.ts";
 import { mitVorlage } from "../beleg-platzhalter.ts";
@@ -22,8 +35,17 @@ function problemMit(invoice: Pick<Invoice, "kind" | "variant" | "documentType" |
   return null;
 }
 
+/** Skonto der Rechnung als Zahlungsbedingung der Vorlage, wenn ihre Rechnungen sonst ein anderes hätten (recurring-termin.ts) */
+async function eigenesSkonto({ contactId, paymentTermDays, paymentMethod, skonto }: Invoice): Promise<Belegbedingung | null> {
+  if (paymentMethod === "lastschrift") return null;
+  const [kunde] = await db.select({ skonto: schema.contacts.skonto }).from(schema.contacts).where(eq(schema.contacts.id, contactId!));
+  const vorgabe = zahlungsVorgabe(await loadCompany(), kunde, paymentTermDays);
+  if (JSON.stringify(vorgabe.skonto) === JSON.stringify(sortSkonto(skonto))) return null;
+  return { id: null, name: "", paymentTermDays, skonto: sortSkonto(skonto), textDe: "", textEn: "" };
+}
+
 /** Was die Vorlage anders macht als die Rechnung; steht über dem Formular */
-function hinweise(invoice: Invoice, alle: readonly InvoiceLine[], abweichung: number): string[] {
+function hinweise(invoice: Invoice, alle: readonly InvoiceLine[], abweichung: number, anhaenge: readonly { filename: string }[]): string[] {
   const rabatt =
     invoice.discountPercent !== null || invoice.discountAmount !== null || alle.some((l) => l.discountPercent !== null || l.discountAmount !== null);
   return [
@@ -32,6 +54,8 @@ function hinweise(invoice: Invoice, alle: readonly InvoiceLine[], abweichung: nu
     alle.some((l) => l.kaution) && "Die Kaution fehlt, sie fällt nur einmal an.",
     alle.some((l) => l.ownAccountId) && "Eigene Erlöskonten der Positionen übernimmt die Vorlage nicht, sie buchen auf das Standardkonto.",
     invoice.deliveryAddress !== null && "Die Lieferanschrift übernimmt die Vorlage nicht.",
+    anhaenge.length > 0 &&
+      `Mit dem Anlegen hängt an der Vorlage und an jeder Rechnung daraus: ${anhaenge.map((a) => a.filename).join(", ")}. Was nur zu dieser Rechnung gehört, nimm danach dort heraus.`,
     invoice.paymentMethod === "bereits_bezahlt" && "Statt „Bereits bezahlt“ gilt Überweisung.",
   ].filter((satz) => satz !== false);
 }
@@ -47,51 +71,54 @@ export async function rechnungsTemplate(invoiceId: string, today: string) {
   const { issueDate, serviceFrom, serviceTo } = invoice;
   const leistung = serviceFrom && serviceTo && serviceFrom !== serviceTo ? { from: serviceFrom, to: serviceTo } : null;
   const rhythmus = serienrhythmus(issueDate, leistung);
-  const text = (wert: string) => zeitraumAlsPlatzhalter(wert, leistung);
+  const ersetzt: { vorher: string; nachher: string }[] = [];
+  const text = (vorher: string) => {
+    const nachher = zeitraumAlsPlatzhalter(vorher, leistung);
+    if (nachher !== vorher) ersetzt.push({ vorher, nachher });
+    return nachher;
+  };
   const { lines, abweichung } = rabattImPreis(
     alle.filter((line) => !line.kaution).map((line) => ({ ...lineInputOf(line), detail: line.detail ?? "" })),
     discountFromColumns(invoice.discountPercent, invoice.discountAmount),
   );
   const tag = Number(issueDate.slice(8, 10));
   const termine = Array.from({ length: 600 }, (_, n) => nthRecurrenceDate(issueDate, rhythmus.recurrence, tag, n + 1));
-  const { dateKind: _datum, ...extras } = await rechnungsangaben(db, invoiceId);
+  const { dateKind: _datum, ...angaben } = await rechnungsangaben(db, invoiceId);
+  const extras = { ...angaben, paymentTerm: angaben.paymentTerm ?? (await eigenesSkonto(invoice)) };
+  const anhaenge = await listDraftAttachments(invoiceId);
   const { intro, note } = mitVorlage(invoice);
   const personAktiv = (await contactPersonProblem(db, invoice.contactId, invoice.contactPersonId)) === null;
   const name = (lines[0]?.description ?? "").replace(/\s*\{\w+\}/g, "").trim();
-  return {
-    invoiceId,
-    number: invoice.number,
-    hinweise: hinweise(invoice, alle, abweichung),
-    vorlage: {
-      name: text(name).replace(/\s*\{\w+\}/g, "") || `Rechnung ${invoice.number ?? ""}`.trim(),
-      contactId: invoice.contactId!,
-      contactPersonId: personAktiv ? invoice.contactPersonId : null,
-      letterheadProfileId: (await uebernommenesMarkenprofil(db, invoice)) ?? null,
-      format: invoice.format,
-      paymentTermDays: invoice.paymentTermDays,
-      paymentMethod: invoice.paymentMethod === "lastschrift" ? ("lastschrift" as const) : ("ueberweisung" as const),
-      intro: text(intro),
-      note: text(note),
-      propertyRetention: invoice.propertyRetention,
-      groupedNumbering: invoice.groupedNumbering,
-      // Die Nummer eines Lieferscheins und der Wareneingang gehören zur einen Lieferung
-      ...referenzWerte({ ...invoice, despatchAdviceReference: "", receivingAdviceReference: "" }),
-      taxTreatment: invoice.taxTreatment,
-      taxDetails: invoice.taxDetails,
-      exemptionReason: invoice.exemptionReason,
-      priceMode: invoice.priceMode,
-      ...rhythmus,
-      nextDate: termine.find((termin) => termin >= today) ?? today,
-      extras,
-      lines: (await ohneWertePflichtfelder(db, lines)).map(
-        ({ ownAccountId: _konto, confirmationPosition: _position, deliveryNoteId: _lieferschein, kaution: _kaution, ...line }) => ({
-          ...line,
-          description: text(line.description),
-          detail: text(line.detail),
-          heading: text(line.heading ?? ""),
-          textAfter: text(line.textAfter ?? ""),
-        }),
-      ),
-    },
+  const vorlage = {
+    name: zeitraumAlsPlatzhalter(name, leistung).replace(/\s*\{\w+\}/g, "") || `Rechnung ${invoice.number ?? ""}`.trim(),
+    contactId: invoice.contactId!,
+    contactPersonId: personAktiv ? invoice.contactPersonId : null,
+    letterheadProfileId: (await uebernommenesMarkenprofil(db, invoice)) ?? null,
+    format: invoice.format,
+    paymentTermDays: invoice.paymentTermDays,
+    paymentMethod: invoice.paymentMethod === "lastschrift" ? ("lastschrift" as const) : ("ueberweisung" as const),
+    intro: text(intro),
+    note: text(note),
+    propertyRetention: invoice.propertyRetention,
+    groupedNumbering: invoice.groupedNumbering,
+    // Die Nummer eines Lieferscheins und der Wareneingang gehören zur einen Lieferung
+    ...referenzWerte({ ...invoice, despatchAdviceReference: "", receivingAdviceReference: "" }),
+    taxTreatment: invoice.taxTreatment,
+    taxDetails: invoice.taxDetails,
+    exemptionReason: invoice.exemptionReason,
+    priceMode: invoice.priceMode,
+    ...rhythmus,
+    nextDate: termine.find((termin) => termin >= today) ?? today,
+    extras,
+    lines: (await ohneWertePflichtfelder(db, lines)).map(
+      ({ ownAccountId: _konto, confirmationPosition: _position, deliveryNoteId: _lieferschein, kaution: _kaution, ...line }) => ({
+        ...line,
+        description: text(line.description),
+        detail: text(line.detail),
+        heading: text(line.heading ?? ""),
+        textAfter: text(line.textAfter ?? ""),
+      }),
+    ),
   };
+  return { invoiceId, number: invoice.number, hinweise: [...hinweise(invoice, alle, abweichung, anhaenge), ...ersetzungen(ersetzt)], vorlage };
 }

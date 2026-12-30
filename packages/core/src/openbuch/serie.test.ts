@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pricedAmount } from "../exact-price.ts";
 import { fillPlaceholders, invoiceRecurrenceSchedule, invoiceServicePeriod, nthRecurrenceDate, servicePeriodChoice, servicePeriodModes } from "../recurring.ts";
-import { ohneWert, rabattImPreis, serienmailFehler, serienrhythmus, zeitraumAlsPlatzhalter } from "./serie.ts";
+import { ersetzungen, fehlendeWerte, ohneWert, ohneZahlungszeile, rabattImPreis, serienmailFehler, serienrhythmus, zeitraumAlsPlatzhalter } from "./serie.ts";
 
 describe("Leistungszeitraum von Termin zu Termin", () => {
   it("zählt vom Rechnungstag bis zum Tag vor dem nächsten Termin oder rückwärts", () => {
@@ -88,5 +88,46 @@ describe("E-Mail der Vorlage", () => {
       mailSubject: "Betreff der E-Mail fehlt.",
       mailBody: "{gueltig} und {stufe} gibt es in der E-Mail nicht.",
     });
+  });
+});
+
+describe("feste Daten im Text", () => {
+  const september = { from: "2026-09-01", to: "2026-09-30" };
+
+  it("lässt ein Datum mit Tag stehen", () => {
+    for (const text of ["Vertrag vom 15. September 2026", "Vertrag vom 15.September 2026", "Termine 15./16. September 2026"]) {
+      expect(zeitraumAlsPlatzhalter(text, september)).toBe(text);
+    }
+    expect(zeitraumAlsPlatzhalter("Wartung September 2026 (Vertrag vom 1. September 2026)", september)).toBe(
+      "Wartung {zeitraum} (Vertrag vom 1. September 2026)",
+    );
+    expect(zeitraumAlsPlatzhalter("Nr. 3: September 2026", september)).toBe("Nr. 3: {zeitraum}");
+  });
+
+  it("nennt jede ersetzte Zeile einmal", () => {
+    const texte = ["Wartung September 2026", "Kunde seit September 2026\nDanke", "Wartung September 2026"].map((vorher) => ({
+      vorher,
+      nachher: zeitraumAlsPlatzhalter(vorher, september),
+    }));
+    expect(ersetzungen(texte)).toEqual([
+      "Aus „Wartung September 2026“ wird „Wartung {zeitraum}“.",
+      "Aus „Kunde seit September 2026“ wird „Kunde seit {zeitraum}“.",
+    ]);
+  });
+});
+
+describe("ohneZahlungszeile", () => {
+  it("nimmt die Zeile ohne Zahlungslink heraus, mit ihrer Ankündigung", () => {
+    expect(ohneZahlungszeile("Hallo,\n\nBezahle hier:\n{zahlungslink}\n\nGruß", { zahlungslink: "" })).toBe("Hallo,\n\nGruß");
+    expect(ohneZahlungszeile("Hallo\nBezahlen: {zahlungslink}\nGruß", {})).toBe("Hallo\nGruß");
+    expect(ohneZahlungszeile("Bezahlen: {zahlungslink}", { zahlungslink: "https://x.example" })).toBe("Bezahlen: {zahlungslink}");
+  });
+
+  it("hält die E-Mail deshalb nicht auf, im Betreff und bei anderen Platzhaltern schon", () => {
+    const werte = { zahlungslink: "", kundennummer: "", nummer: "7" };
+    expect(fehlendeWerte({ subject: "Rechnung {nummer}", body: "{zahlungslink}\n{kundenlink}" }, werte)).toEqual([]);
+    expect(fehlendeWerte({ subject: "{zahlungslink}", body: "{kundennummer}" }, werte)).toEqual(["zahlungslink", "kundennummer"]);
+    // Eine E-Mail ohne Text geht nicht hinaus
+    expect(fehlendeWerte({ subject: "Rechnung", body: "Hier: {zahlungslink}" }, werte)).toEqual(["zahlungslink"]);
   });
 });

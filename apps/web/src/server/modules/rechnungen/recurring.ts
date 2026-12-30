@@ -22,8 +22,9 @@ import { pflichtfeldIssues } from "./pflichtfeld-pruefung.ts";
 import { recurringInputSchema, type recurringPatchSchema, type RecurringInput } from "./recurring-schema.ts";
 import { contactPersonProblem, contactRoleProblem, laufkundschaftId, markenprofilProblem, heutigeKontaktId } from "../stammdaten/index.ts";
 import { effectivePriceMode } from "./draft-schema.ts";
-import { removeFiles, unusedFiles } from "./attachment-store.ts";
-import { recurringAttachmentFiles } from "./recurring-attachments.ts";
+import { lockFilesFirst, removeFiles, unusedFiles } from "./attachment-store.ts";
+import { listDraftAttachments } from "./attachments.ts";
+import { attachStoredToRecurring, recurringAttachmentFiles } from "./recurring-attachments.ts";
 import { speichereVorlagenangaben } from "./belegangaben.ts";
 import { speichereSerienmail } from "./openbuch/serien-mail-ablage.ts";
 import { RecurringConflict, RecurringError } from "./recurring-error.ts";
@@ -138,8 +139,11 @@ async function checkPflichtfelder(tx: Tx, { active, mode, lines, groupedNumberin
   if (issues.length > 0) throw new RecurringError(`${issues.join(", ")}.`, { felder: ["lines"] });
 }
 
-export async function createRecurring(actor: string, input: RecurringInput): Promise<RecurringInvoice> {
+/** `ausRechnung`: Rechnung, deren Anhänge die neue Vorlage übernimmt (openbuch/serie-aus-rechnung.ts) */
+export async function createRecurring(actor: string, input: RecurringInput, ausRechnung: string | null = null): Promise<RecurringInvoice> {
   return withActor(actor, async (tx) => {
+    const anhaenge = ausRechnung ? await listDraftAttachments(ausRechnung, tx) : [];
+    await lockFilesFirst(tx, anhaenge);
     const row = values({ ...input, contactId: await heutigeKontaktId(input.contactId, tx) });
     await checkCustomer(tx, row.contactId);
     await checkProfil(tx, row.letterheadProfileId);
@@ -153,6 +157,7 @@ export async function createRecurring(actor: string, input: RecurringInput): Pro
       .returning();
     await speichereVorlagenangaben(tx, created!.id, input.extras);
     await speichereSerienmail(tx, created!, input.mail);
+    await attachStoredToRecurring(tx, created!.id, anhaenge);
     return created!;
   });
 }
