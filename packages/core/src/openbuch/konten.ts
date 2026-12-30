@@ -12,6 +12,8 @@ export interface OpenbuchKonto {
   name: string;
   /** „personal“: zählt wie die übrigen Kosten für Beschäftigte mit der Zahlung; null: wirkt in der EÜR nicht */
   euer: "personal" | "schuldzinsen" | null;
+  /** Nur GmbH und UG: Einzelunternehmen und GbR buchen dort weder frei noch per Import (ohneEuerZeile) */
+  nurKapitalgesellschaft?: true;
   /** Zwei Einträge: bei Soll- und bei Haben-Saldo */
   ebilanz: readonly [string] | readonly [string, string];
 }
@@ -71,6 +73,7 @@ export const OPENBUCH_KONTEN = {
     SKR04: "7316",
     name: "Zinsen für Gesellschafterdarlehen",
     euer: "schuldzinsen",
+    nurKapitalgesellschaft: true,
     ebilanz: ["is.netIncome.regular.fin.netInterest.expenses.regularInterest.PartnersLoans.other"],
   },
 } as const satisfies Record<string, OpenbuchKonto>;

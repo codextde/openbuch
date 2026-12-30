@@ -39,7 +39,15 @@ export function SaldoBetrag({ kontenrahmen, account, saldo }: { kontenrahmen: Ko
  */
 export type Vorgang =
   | {
-      to: "/rechnungen/$id" | "/belege/$id" | "/anlagen/$id" | "/anlagen/fahrzeuge/$id" | "/lohn/buchungen/$id" | "/reisekosten/$id" | "/sonstige-posten/$id" | "/archiv/beleg/$id";
+      to:
+        | "/rechnungen/$id"
+        | "/belege/$id"
+        | "/anlagen/$id"
+        | "/anlagen/fahrzeuge/$id"
+        | "/lohn/buchungen/$id"
+        | "/reisekosten/$id"
+        | "/sonstige-posten/$id"
+        | "/archiv/beleg/$id";
       id: string;
     }
   | { to: "/bank"; umsatz: string }

@@ -223,7 +223,11 @@ export function istAusbuchung(kontenrahmen: Kontenrahmen, zeilen: readonly { acc
  * es deshalb im Einzelunternehmen und in der GbR ab (#2650). Ein eigenes Konto (#270) hat die Zeile seiner Elternkategorie.
  */
 export function ohneEuerZeile(kontenrahmen: Kontenrahmen, account: string, eigene: ReadonlyMap<string, OwnAccountParent> = new Map()): boolean {
-  return erfolgskonto(kontenrahmen, account) && euerZuordnung(kontenrahmen, resolveOwnAccount(kontenrahmen, account, eigene)) === null;
+  const konto = resolveOwnAccount(kontenrahmen, account, eigene);
+  return (
+    erfolgskonto(kontenrahmen, account) &&
+    (euerZuordnung(kontenrahmen, konto) === null || openbuchKontoAngaben(kontenrahmen, konto)?.nurKapitalgesellschaft === true)
+  );
 }
 
 /**

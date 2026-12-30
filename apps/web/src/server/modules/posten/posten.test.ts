@@ -65,7 +65,11 @@ describe.skipIf(!testDatabaseUrl)("Sonstige Posten (Postgres)", { timeout: 180_0
       await firma(u, { kontenrahmen, versteuerung: "ist" });
       const id = await neuerPosten(u, { art: "kautionGezahlt", bezeichnung: "Mietkaution Büro" });
       const zahlung = await bank(id, -900_00, "2026-01-10");
-      await u.p.vorgangBuchen(actor, { postenId: id, vorgang: "einbehalt", datum: "2026-11-30", betrag: 90_00, kategorie: "miete", text: "Schönheitsreparatur" }, HEUTE);
+      await u.p.vorgangBuchen(
+        actor,
+        { postenId: id, vorgang: "einbehalt", datum: "2026-11-30", betrag: 90_00, kategorie: "miete", text: "Schönheitsreparatur" },
+        HEUTE,
+      );
       expect(await salden(u)).toEqual({ [k.bank]: -900_00, [k.gezahlt]: 810_00, [k.miete]: 90_00 });
       expect(await euer()).toEqual({ "ausgabe:miete": 90_00 });
       // Aufgehobene Zuordnung: Der Posten steht im Plus und fällt auf
@@ -90,7 +94,9 @@ describe.skipIf(!testDatabaseUrl)("Sonstige Posten (Postgres)", { timeout: 180_0
       const id = await neuerPosten(u, { art: "darlehenGegeben", bezeichnung: "Darlehen Beispiel", zinssatz: 365 });
       await bank(id, -10_000_00, "2026-01-01");
       expect(await u.p.zinsvorschlag(id, "2026-01-01", "2026-01-31")).toBe(30_00);
-      await expect(u.p.vorgangBuchen(actor, { postenId: id, vorgang: "zinsen", datum: "2026-02-01", betrag: 1 }, HEUTE)).rejects.toThrow("gibt es bei dieser Art");
+      await expect(u.p.vorgangBuchen(actor, { postenId: id, vorgang: "zinsen", datum: "2026-02-01", betrag: 1 }, HEUTE)).rejects.toThrow(
+        "gibt es bei dieser Art",
+      );
       const transactionId = await umsatz(u, 1030_00, "2026-02-01", "Beispiel GmbH");
       const rest = { transactionId, kind: "posten" as const };
       await u.bank.allocate(actor, { ...rest, amount: 1000_00, posten: { postenId: id, teil: "kapital" } });

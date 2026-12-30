@@ -433,6 +433,7 @@ describe("Ansage nach dem Verschieben (TDD-Review #2463)", () => {
       } as unknown as Parameters<typeof Positionen>[0]["f"];
       const data = {
         categories: [{ value: "buero", label: "Bürobedarf (4930)" }],
+        anzahlungen: [],
         entnahme: null,
         ownAccounts: [],
         kostenstellen: [],

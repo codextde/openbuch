@@ -210,7 +210,7 @@ export const DURCHLAEUFE = {
   // Reisekosten: die beschäftigte Person und ihre Auszahlung verschöben die Zahlen der übrigen Durchläufe
   reisekosten: 149,
   // Kaution mit Eingang, Schaden und Rückzahlung: ihre Umsätze verschöben die Zahlen der übrigen Durchläufe
-  "sonstige-posten": 154,
+  "sonstige-posten": 155,
   // SumUp und Qonto verbinden: ihre Umsätze verschöben die Zahlen von „mit-daten“; 160 gehört KONTO_APPS_PORT
   "konto-apps": 161,
   // AfA zurücknehmen und Anlagen stornieren: Die Anlage verschöbe Ergebnis und Hinweise von „mit-daten“

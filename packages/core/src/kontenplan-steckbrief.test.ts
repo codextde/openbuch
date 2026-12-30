@@ -20,7 +20,7 @@ const ohne = (...ausgenommen: ExpenseCategory[]) => EXPENSE_CATEGORY_KEYS.filter
 
 describe("Steckbrief der Ausgabenkategorien", () => {
   it("zählt Anlagegut und Einfuhrumsatzsteuer nicht als Aufwand (bisher journal-euer.ts und sevdesk/kategorie.ts)", () => {
-    expect(kategorienMit("aufwand")).toEqual(ohne("anlage", "einfuhrumsatzsteuer", "privatentnahme"));
+    expect(kategorienMit("aufwand")).toEqual(ohne("anlage", "einfuhrumsatzsteuer", "geleisteteAnzahlung", "privatentnahme"));
   });
 
   it("lässt unter „Direkt buchen“ dieselben Kategorien zu wie bisher (NUR_MIT_BELEG und SCHON_DIREKT)", () => {
@@ -34,6 +34,7 @@ describe("Steckbrief der Ausgabenkategorien", () => {
       "geschenke",
       "geschenkeNichtAbziehbar",
       "geldverkehr",
+      "geleisteteAnzahlung",
       "privatentnahme",
       "arbeitszimmer",
     );
@@ -52,6 +53,7 @@ describe("Steckbrief der Ausgabenkategorien", () => {
       "zoelle", // #3601
       "fremdleistung",
       "kfzSteuer",
+      "geleisteteAnzahlung",
       "privatentnahme",
       "geschenkeNichtAbziehbar",
       "arbeitszimmer",
@@ -68,7 +70,7 @@ describe("Steckbrief der Ausgabenkategorien", () => {
   });
 
   it("bietet für Dauerbelege alle Kategorien außer dem Anlagegut an wie bisher, nicht abziehbare Geschenke auch nicht (#2474)", () => {
-    expect(kategorienMit("dauerbeleg")).toEqual(ohne("anlage", "privatentnahme", "geschenkeNichtAbziehbar", "loehneDirekt"));
+    expect(kategorienMit("dauerbeleg")).toEqual(ohne("anlage", "geleisteteAnzahlung", "privatentnahme", "geschenkeNichtAbziehbar", "loehneDirekt"));
   });
 
   it("kennt für eine unbekannte Kategorie keine Eigenschaft", () => {

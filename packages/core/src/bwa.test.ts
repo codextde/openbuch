@@ -226,6 +226,8 @@ describe("Form 43 bleibt für Kategorien und Pauschalen, wie sie vor der Form 01
     "ausgabe:geraeteLeasing": "verschiedeneKosten",
     "ausgabe:anlage": "verschiedeneKosten",
     "ausgabe:einfuhrumsatzsteuer": "verschiedeneKosten",
+    // Steht nie in der EÜR (journal-euer.ts), wie die Privatentnahme
+    "ausgabe:geleisteteAnzahlung": "verschiedeneKosten",
     // Die Entnahme steht nie in der EÜR (journal-euer.ts); als Kategorie fällt sie unter die verschiedenen Kosten (#1975)
     "ausgabe:privatentnahme": "verschiedeneKosten",
     // Seit #2391: das Arbeitszimmer ist eine Raumkostenart, die Jahrespauschale ebenso

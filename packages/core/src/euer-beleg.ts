@@ -2,7 +2,7 @@ import type { EuerPayment } from "./euer.ts";
 import type { AllocatedSplitLine } from "./document-split.ts";
 import { belegPrivat, betrieblicherAnteil, betrieblichNetto, betrieblichSteuer, privaterAnteil } from "./beleg-anteile.ts";
 import { distribute } from "./rabatt.ts";
-import { PRIVATENTNAHME } from "./kontenplan.ts";
+import { GELEISTETE_ANZAHLUNG, PRIVATENTNAHME } from "./kontenplan.ts";
 import { roundHalfAwayFromZero, type BasisPoints, type Cents } from "./money.ts";
 import { euerAusZeilen, leereEuerAusJournal, type EuerAusJournal, type EuerHerkunft } from "./journal-euer.ts";
 import { zahlungsAnteil, type EuerJournalZeile } from "./journal-euer-zahlung.ts";
@@ -202,7 +202,8 @@ function anteilWirkung(p: DocumentPayment, { category, share, deductible, journa
   // Die reine Bescheidkategorie verlangt vollen Abzug; nicht abziehbare Einfuhrumsatzsteuer gehört zur Ware/Anlage.
   if (category === "einfuhrumsatzsteuer") return { ...keine, vorsteuer: share.base + share.tax };
   // Der nicht abziehbare Teil einer Anlage gehört in die Anschaffungskosten und wirkt über die AfA.
-  if (category === "anlage") return { ...keine, vorsteuer: deductible };
+  // Eine geleistete Anzahlung ist erst mit der Leistung Aufwand (openbuch/anzahlung.ts).
+  if (category === "anlage" || category === GELEISTETE_ANZAHLUNG) return { ...keine, vorsteuer: deductible };
   const ausgabe = base + tax - deductible;
   // Geschenke über der Freigrenze mindern den Gewinn nicht (§ 4 Abs. 5 Satz 1 Nr. 1 EStG); ihr Satz trägt keine
   // Vorsteuer (wirksameVorsteuer beim Buchen), die Ausgabe ist also brutto

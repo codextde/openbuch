@@ -281,11 +281,11 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
       [position],
     ]),
     ...anlagenKonten(kontenrahmen),
+    ...Object.values(OPENBUCH_KONTEN).map((k): [string, EbilanzZiel] => [k[kontenrahmen], k.ebilanz]),
     ...Object.entries(ERTRAGSTEUERN[kontenrahmen]),
     ...Object.entries(KAPITAL[kontenrahmen]),
     // Lohnbuchung aus dem Lohnbüro; die Konten der Lohnabrechnung stehen danach und gelten vor
     ...LOHNBUERO_ART_KEYS.map((art): [string, EbilanzZiel] => [LOHNBUERO_ARTEN[art][kontenrahmen], LOHNBUERO_ARTEN[art].ebilanz]),
-    ...Object.values(OPENBUCH_KONTEN).map((k): [string, EbilanzZiel] => [k[kontenrahmen], k.ebilanz]),
     ...lohnKonten(kontenrahmen),
     ...ustVerrechnungPositionen(kontenrahmen),
     ...steuerzahlungKonten(kontenrahmen),

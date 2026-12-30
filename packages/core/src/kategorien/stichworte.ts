@@ -150,6 +150,6 @@ export const KATEGORIE_STICHWORTE: Partial<Record<ExpenseCategory, readonly stri
   sonstiges: ["Verschiedenes", "Diverses", "Behörde", "Führungszeugnis"],
   anlage: ["Auto kaufen", "Maschinenkauf", "Investition", "AfA", "Abschreibung", "Monitor", "Drucker", "Tastatur"],
   einfuhrumsatzsteuer: ["EUSt", "Einfuhr"],
-  geleisteteAnzahlung: ["Anzahlung", "Abschlag", "Vorauszahlung", "Vorkasse"],
+  geleisteteAnzahlung: ["Anzahlung", "Abschlagsrechnung", "Vorauszahlung", "Vorkasse"],
   privatentnahme: ["Privat"],
 };

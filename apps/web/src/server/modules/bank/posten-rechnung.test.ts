@@ -11,7 +11,15 @@ describe.skipIf(!testDatabaseUrl)("Kaution aus einer eigenen Rechnung (Postgres)
   /** Miete 100 € zu 19 % und 500 € Kaution */
   async function rechnungMitKaution(): Promise<string> {
     const input = draftInput(u, [{ netto: 100_00, satz: 1900 }], {});
-    const kaution = { description: "Kaution", quantity: 1000, unit: "Psch." as const, unitPrice: 500_00, taxRate: 0 as const, kaution: true, kost1Id: undefined };
+    const kaution = {
+      description: "Kaution",
+      quantity: 1000,
+      unit: "Psch." as const,
+      unitPrice: 500_00,
+      taxRate: 0 as const,
+      kaution: true,
+      kost1Id: undefined,
+    };
     const draft = await u.invoices.createDraft(actor, { ...input, lines: [...input.lines, kaution] });
     await u.invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
     return draft.id;
