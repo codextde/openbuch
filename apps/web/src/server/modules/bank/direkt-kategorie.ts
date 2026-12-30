@@ -30,12 +30,14 @@ import { db, schema, type Tx } from "../../db/index.ts";
 import { loadOwnAccount, ownAccountAssignmentProblem } from "../eigene-konten/index.ts";
 import { direktlohnFehler } from "../lohnbuero/index.ts";
 import { kleinunternehmerForMonth } from "../stammdaten/index.ts";
-import { pruefeOssEinnahme } from "./oss-einnahme.ts";
+import { merkeOssEinnahme, pruefeOssEinnahme } from "./oss-einnahme.ts";
 
 /*
  * „Direkt buchen“ auf eine Einnahme- oder Ausgabekategorie mit Steuersatz (Roadmap Platz 1, #324): Kontierung und Buchung
  * aus packages/core/src/direkt-kategorie.ts, hier dazu der Kleinunternehmer-Stand im Monat der Zahlung.
  */
+
+export { merkeOssEinnahme };
 
 export class KategorieError extends UserError {}
 

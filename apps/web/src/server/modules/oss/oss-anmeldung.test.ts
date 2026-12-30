@@ -1,7 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
-import { HEUTE, ossAufbau } from "./test-aufbau.ts";
+import { HEUTE, ossAufbau } from "../../testdaten/oss-aufbau.ts";
 
 /* Schwelle, Anmeldung beim BZSt und § 3f UStG: was gilt, was in die Erklärung gehört und was daneben liegt; Regeln: packages/core/src/oss-registrierung.test.ts */
 describe.skipIf(!testDatabaseUrl)("Anmeldung zum One-Stop-Shop (Postgres)", { timeout: 60_000 }, () => {

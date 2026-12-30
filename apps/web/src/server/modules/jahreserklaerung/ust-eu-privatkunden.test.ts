@@ -1,7 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
-import { ossAufbau } from "../oss/test-aufbau.ts";
+import { ossAufbau } from "../../testdaten/oss-aufbau.ts";
 
 /* Privatkunden im EU-Ausland in den Zeilen 77, 78 und 81 der Umsatzsteuererklärung; Regel: euUnterDerSchwelle in packages/core/src/eu-schwelle.ts */
 describe.skipIf(!testDatabaseUrl)("Umsatzsteuererklärung mit Privatkunden im EU-Ausland (Postgres)", { timeout: 60_000 }, () => {

@@ -2,7 +2,7 @@ import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
-import { HEUTE, ossAufbau } from "./test-aufbau.ts";
+import { HEUTE, ossAufbau } from "../../testdaten/oss-aufbau.ts";
 
 /* One-Stop-Shop vom Wechsel über Rechnung, Buchung und Voranmeldung bis zur Meldung mit Berichtigung; Regeln: packages/core/src/oss.test.ts */
 describe.skipIf(!testDatabaseUrl)("One-Stop-Shop (Postgres)", { timeout: 60_000 }, () => {

@@ -36,19 +36,14 @@ export function ossWirksam(eintraege: readonly OssEintrag[], registrierungen: re
     ...eintraege.map((e) => e.ab),
     ...registrierungen.flatMap((r) => [r.von < USTG_3F_AB ? USTG_3F_AB : r.von, ...(r.bis ? [addDays(r.bis, 1)] : [])]),
   ];
-  return [...new Set(grenzen)].sort().reduce<OssWechsel[]>((bisher, ab) => {
+  const stand = [...new Set(grenzen)].sort().map((ab): OssWechsel => {
     const eintrag = ossWechselAm(eintraege, ab);
-    const angemeldet = ab >= USTG_3F_AB && ossRegistriertAm(registrierungen, ab);
-    const neu: Omit<OssWechsel, "ab"> =
-      eintrag?.verfahren === "zielland"
-        ? { verfahren: "zielland", grund: eintrag.grund }
-        : angemeldet
-          ? { verfahren: "zielland", grund: "registrierung" }
-          : { verfahren: "inland", grund: null };
-    const letzter = bisher.at(-1);
-    const gleich = (letzter?.verfahren ?? "inland") === neu.verfahren && (letzter?.grund ?? null) === neu.grund;
-    return gleich ? bisher : [...bisher, { ab, ...neu }];
-  }, []);
+    if (eintrag?.verfahren === "zielland") return { ab, verfahren: "zielland", grund: eintrag.grund };
+    if (ab >= USTG_3F_AB && ossRegistriertAm(registrierungen, ab)) return { ab, verfahren: "zielland", grund: "registrierung" };
+    return { ab, verfahren: "inland", grund: null };
+  });
+  // Nur die Tage, an denen sich etwas ändert
+  return stand.filter((s, i) => (stand[i - 1]?.verfahren ?? "inland") !== s.verfahren || (stand[i - 1]?.grund ?? null) !== s.grund);
 }
 
 /** Letzter Tag, um sich zum Beginn dieses Quartals abzumelden: 15 Tage liegen dazwischen (BZSt, „Abmeldung von der Sonderregelung“) */

@@ -1,7 +1,6 @@
 import type { OutgoingTaxDetails, TaxTreatment } from "@haben/core";
 import type postgres from "postgres";
-import { leeren } from "../../test-db.ts";
-import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
+import { leeren } from "../test-db.ts";
 
 /* Firma, Kundin, Rechnung und Bankumsatz für die Tests des One-Stop-Shop mit Postgres */
 
@@ -18,10 +17,11 @@ export type Angaben = {
 };
 
 export async function ossAufbau(sql: postgres.Sql) {
-  const rechnungen = await import("../rechnungen/index.ts");
-  const kontakte = await import("../stammdaten/contacts.ts");
-  const bank = await import("../bank/index.ts");
-  const oss = await import("./index.ts");
+  const rechnungen = await import("../modules/rechnungen/index.ts");
+  const kontakte = await import("../modules/stammdaten/index.ts");
+  const bank = await import("../modules/bank/index.ts");
+  const oss = await import("../modules/oss/index.ts");
+  const { kleinunternehmerStand } = await import("../modules/auswertungen/index.ts");
 
   /** Leere Firma, ohne Wechsel und Anmeldung */
   async function firma(kontenrahmen: "SKR03" | "SKR04" = "SKR03", versteuerung: "ist" | "soll" = "ist") {

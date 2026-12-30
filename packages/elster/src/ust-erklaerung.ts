@@ -1,6 +1,7 @@
 import { berichtigung15aSummen, type Berichtigung15a, type Cents } from "@haben/core";
 import { checkEnvelope, envelope, render, vorsatz, type Envelope, type XmlNode } from "./erklaerung.ts";
 import { ust2aBerichtigung15a } from "./ust-erklaerung-15a.ts";
+import { ust2aErgAng } from "./ust-erklaerung-ergaenzend.ts";
 import { ust2aStfrei } from "./ust-erklaerung-stfrei.ts";
 import { elsterDecimal, ElsterEingabeError, wholeEuros } from "./xml.ts";
 import { zeichenErsetzen } from "./zeichensatz.ts";
@@ -227,31 +228,6 @@ function ust2a13b(f: UstErklaerungFigures, s13bSteuer: Cents): XmlNode | false {
             ...paar13b("E3102205", f.kz46, "E3102206", f.kz47),
             ...paar13b("E3102503", f.kz84, "E3102504", f.kz85),
             ["Ums_13b_Sum", [["E3102601", elsterDecimal(s13bSteuer)]]],
-          ],
-        ],
-      ],
-    ]
-  );
-}
-
-/**
- * Ergänzende Angaben zu den Umsätzen: § 13b Abs. 5 UStG als Leistender (Kz 209), Privatkunden im EU-Ausland bis zur Schwelle
- * (Kz 213, 214), Leistungsort EU-Ausland (Kz 21), Drittland (Kz 45), Minderung bei Uneinbringlichkeit (Kz 650)
- */
-function ust2aErgAng(f: UstErklaerungFigures): XmlNode | false {
-  return (
-    [f.kz60, f.kz213, f.kz214, f.kz21, f.kz45, f.kz50].some((betrag) => kz(betrag) !== 0) && [
-      "Erg_Ang_Ums",
-      [
-        [
-          "Tabelle",
-          [
-            ["E3105301", f.kz60 ? wholeEuros(f.kz60) : undefined],
-            ["E3105101", f.kz213 ? wholeEuros(f.kz213) : undefined],
-            ["E3105102", f.kz214 ? wholeEuros(f.kz214) : undefined],
-            ["E3105702", f.kz21 ? wholeEuros(f.kz21) : undefined],
-            ["E3105801", f.kz45 ? wholeEuros(f.kz45) : undefined],
-            ["E3106101", f.kz50 ? wholeEuros(f.kz50) : undefined],
           ],
         ],
       ],

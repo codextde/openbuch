@@ -1,7 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
-import { HEUTE, ossAufbau } from "./test-aufbau.ts";
+import { HEUTE, ossAufbau } from "../../testdaten/oss-aufbau.ts";
 
 /* Bareinnahme ohne Rechnung mit der Steuer des Ziellands: Kasse, Erklärung, Voranmeldung und Auswertungen */
 describe.skipIf(!testDatabaseUrl)("Bareinnahme mit Steuer des Ziellands (Postgres)", { timeout: 60_000 }, () => {
