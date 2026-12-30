@@ -14,7 +14,7 @@ export interface NeuerUmsatz {
   kreditkarte: boolean;
   /** Die Gegenseite ist ein eigenes Konto */
   eigen: boolean;
-  /** Die Gegenseite steht bei den Mitarbeitern */
+  /** Die Gegenseite ist ein Mitarbeiter oder eine Krankenkasse, oder der Text nennt einen Mitarbeiter mit Namen */
   mitarbeiter: boolean;
   /** Noch nicht zugeordnet, und es liegt auch kein freier Beleg über denselben Betrag da */
   offen: boolean;
@@ -28,12 +28,14 @@ export interface Grenzen {
 const RUECKGABE = /r(ü|ue)ck(lastschrift|belastung)|lastschriftr(ü|ue)ckgabe/i;
 const KARTE = /kartenzahlung|kartenumsatz|kartenverf(ü|ue)gung|girocard|debitkart|kreditkart|mastercard|maestro|\bvisa\b|\bcard payment\b/i;
 /** Lohn und Gehalt auch dann, wenn die IBAN nicht bei den Mitarbeitern steht; lieber einmal zu viel verschwiegen */
-const LOHN = /\b(lohn|l(ö|oe)hne|gehalt|geh(ä|ae)lter|entgelt|vergütung|lohnabrechnung|ausbildungsverg(ü|ue)tung|minijob)\w*|\bSALA\b/i;
+const LOHN =
+  /\b(lohn|l(ö|oe)hne|gehalt|geh(ä|ae)lter|entgelt|vergütung|lohnabrechnung|ausbildungsverg(ü|ue)tung|minijob|pf(ä|ae)ndung|verm(ö|oe)genswirksam|verm(ö|oe)gensbildung|sozialversicherung)\w*|\bSALA\b|\bBetriebsnummer \d+ Beitrag\b/i;
 
 const text = ({ typ, zweck }: NeuerUmsatz) => `${typ} ${zweck}`;
 export const istRuecklastschrift = (u: NeuerUmsatz) =>
   RUECKGABE.test(text(u)) || (/\b(RETURN|REJECT)\b/.test(text(u).toUpperCase()) && returnReason(text(u)) !== null);
-export const istLohn = (u: NeuerUmsatz) => u.betrag < 0 && (u.mitarbeiter || LOHN.test(text(u)));
+/** Auch der Lohn, den die Bank zurückgibt. Eine „Vergütung“, die eingeht, ist dagegen meist eine bezahlte Rechnung */
+export const istLohn = (u: NeuerUmsatz) => u.mitarbeiter || ((u.betrag < 0 || istRuecklastschrift(u)) && LOHN.test(text(u)));
 const istKarte = (u: NeuerUmsatz) => u.betrag < 0 && (u.kreditkarte || KARTE.test(text(u)));
 
 /**
@@ -41,8 +43,9 @@ const istKarte = (u: NeuerUmsatz) => u.betrag < 0 && (u.kreditkarte || KARTE.tes
  * keine Neuigkeit, und Löhne nennt OpenBuch niemandem, auch nicht über Betrag oder Empfänger.
  */
 export function umsatzArten(u: NeuerUmsatz, { eingangAb, ausgangAb }: Grenzen): BenachrichtigungArt[] {
+  if (istLohn(u)) return [];
   if (istRuecklastschrift(u)) return ["ruecklastschrift"];
-  if (u.eigen || istLohn(u) || u.betrag === 0) return [];
+  if (u.eigen || u.betrag === 0) return [];
   if (u.betrag > 0) return u.betrag >= eingangAb ? ["eingang"] : [];
   return [...(u.offen && istKarte(u) ? (["karte"] as const) : []), ...(-u.betrag >= ausgangAb ? (["ausgang"] as const) : [])];
 }

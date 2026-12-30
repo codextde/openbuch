@@ -35,7 +35,7 @@ Was du selbst tust, meldet OpenBuch dir nicht. Mitarbeiter erfahren nur, was sie
 
 OpenBuch sieht stündlich nach neuen Umsätzen; schneller als der [Abruf der Bank](bank-verbinden.md#täglicher-abruf) ist es damit nicht. Mehr als drei gleiche Meldungen auf einmal stehen in einer Zeile. Umsätze, die älter als zehn Tage sind, etwa aus einem hochgeladenen Kontoauszug, meldet es nicht, ebenso wenig private Konten und Umbuchungen zwischen deinen Konten.
 
-**Löhne** bleiben außen vor: Zahlungen an Mitarbeiter und alles, was nach Lohn oder Gehalt aussieht, meldet OpenBuch niemandem, auch nicht als größere Abbuchung.
+**Löhne** bleiben außen vor: Zahlungen an Mitarbeiter und Krankenkassen, Umsätze mit dem Namen eines Mitarbeiters und alles, was nach Lohn, Lohnsteuer oder Pfändung aussieht, meldet OpenBuch niemandem, auch nicht als größere Abbuchung oder wenn die Bank eine Zahlung zurückgibt.
 
 ## Per E-Mail
 

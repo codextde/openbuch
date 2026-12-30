@@ -83,6 +83,10 @@ describe.skipIf(!testDatabaseUrl)("Meldungen zu den Konten (Postgres)", () => {
     const [privat] = await sql`insert into bank_accounts (name, iban, purpose) values ('Privat', 'DE75512108001245126199', 'privat') returning id`;
     await umsatz({ betrag: -3200_00, name: "Erika Mustermann", iban: LOHN, zweck: "Dezember" });
     await umsatz({ betrag: -3100_00, name: "Max Muster", zweck: "Gehalt Dezember" });
+    // Der Name einer Mitarbeiterin im Text, etwa bei einer Zahlung an ihre Bausparkasse
+    await umsatz({ betrag: -2900_00, name: "Bausparkasse Beispiel", zweck: "Vertrag 4711 Mustermann, Erika" });
+    await sql`insert into openbuch_krankenkassen (name, betriebsnummer, iban) values ('Beispielkasse', '12345674', 'DE40500105175407324931')`;
+    await umsatz({ betrag: -2800_00, name: "Beispielkasse", iban: "DE40500105175407324931", zweck: "Dezember" });
     await umsatz({ betrag: 5000_00, iban: EIGEN });
     await umsatz({ betrag: 700_00, kontoId: privat!.id });
     await umsatz({ betrag: 800_00, tag: "2026-12-10" });

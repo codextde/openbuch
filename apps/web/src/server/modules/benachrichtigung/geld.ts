@@ -37,7 +37,10 @@ async function neueUmsaetze(tx: Tx, heute: string): Promise<(NeuerUmsatz & { kon
       konto: a.name,
       kreditkarte: sql<boolean>`${a.purpose} = 'kreditkarte'`,
       eigen: sql<boolean>`exists (select 1 from bank_accounts e where e.iban = ${t.counterpartyIban})`,
-      mitarbeiter: sql<boolean>`exists (select 1 from employees m where m.iban <> '' and m.iban = ${t.counterpartyIban})`,
+      mitarbeiter: sql<boolean>`exists (select 1 from openbuch_krankenkassen k where k.iban <> '' and k.iban = ${t.counterpartyIban}) or exists (
+        select 1 from employees m cross join lower(replace(${t.counterpartyName} || ' ' || ${t.purpose}, ',', '')) as angaben
+        where (m.iban <> '' and m.iban = ${t.counterpartyIban})
+          or angaben like any (array['%' || lower(m.vorname || ' ' || m.nachname) || '%', '%' || lower(m.nachname || ' ' || m.vorname) || '%']))`,
       offen: sql<boolean>`not exists (select 1 from allocations z where z.transaction_id = ${t.id}) and not exists (
         select 1 from documents b where b.gross = - ${t.amount} and b.document_date between ${t.bookingDate} - 10 and ${t.bookingDate}
           and not exists (select 1 from allocations z where z.document_id = b.id))`,
