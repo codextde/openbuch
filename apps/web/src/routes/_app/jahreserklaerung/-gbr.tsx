@@ -15,6 +15,7 @@ import { useAction } from "../../../lib/use-action.ts";
 import { getGbrReportCsv, saveGbrPartnerFn, saveGbrSharesFn } from "../../../server/functions/gbr.ts";
 import { nachPruefung } from "../../../lib/felder-pruefen.ts";
 import { Sonderbetrieb } from "./-gbr-sonderbetrieb.tsx";
+import { useIstInhaber } from "../../../openbuch/rechte/use-recht.tsx";
 
 type Report = NonNullable<Data["gbr"]>;
 
@@ -31,6 +32,7 @@ export function schluesselHinweis(report: Report, vermerkt: boolean): string | n
 export function GbrSection({ report, vermerkt }: { report: Report; vermerkt: boolean }) {
   const hinweis = schluesselHinweis(report, vermerkt);
   const downloaden = useServerFn(getGbrReportCsv);
+  const inhaber = useIstInhaber();
   const { run, notice, busy } = useAction();
   return (
     <section className="card jump-target" id="feststellung" aria-labelledby="feststellung-heading">
@@ -38,7 +40,7 @@ export function GbrSection({ report, vermerkt }: { report: Report; vermerkt: boo
         <h2 id="feststellung-heading" style={{ margin: 0 }}>
           Feststellung {report.year}
         </h2>
-        {report.gewichtSumme > 0 && (
+        {inhaber && report.gewichtSumme > 0 && (
           <button
             type="button"
             className="btn"
@@ -70,8 +72,8 @@ export function GbrSection({ report, vermerkt }: { report: Report; vermerkt: boo
       <Anteile report={report} />
       <NoticeBanner notice={notice} />
       <Accordion inKarte>
-        <PartnerForm partner={report.rows} />
-        {report.rows.length >= 2 && <SharesForm key={report.year} report={report} />}
+        {inhaber && <PartnerForm partner={report.rows} />}
+        {inhaber && report.rows.length >= 2 && <SharesForm key={report.year} report={report} />}
         <Sonderbetrieb key={report.year} report={report} />
       </Accordion>
     </section>

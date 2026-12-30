@@ -5,6 +5,7 @@ import { FINALIZE_HINT, FINALIZE_HINT_ID } from "./InvoiceEditorHinweise.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "./MoreActionsMenu.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 import { useFestschreibenAdresse } from "../lib/use-festschreiben-adresse.ts";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 import { useVertrieb } from "../lib/use-rolle.tsx";
 
 // Leiste unten im Editor: Weitere Aktionen, Vorschau, Speichern und Festschreiben
@@ -43,7 +44,8 @@ export function entwurfMenue(editor: InvoiceEditorModel, onCopy: (() => void) | 
 
 export function InvoiceEditorActions({ editor, preview, onCopy }: { editor: InvoiceEditorModel; preview: DocumentPreview; onCopy: (() => void) | null }) {
   const { busy, dirty, onFinalize, quote } = editor;
-  const darfFestschreiben = !useVertrieb() || quote;
+  const vertrieb = useVertrieb();
+  const darfFestschreiben = (useRecht("festschreiben") && !vertrieb) || quote;
   useFestschreibenAdresse();
   return (
     <ActionBar>

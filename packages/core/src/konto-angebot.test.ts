@@ -28,8 +28,8 @@ function angebot(rechtsform: Rechtsform, purpose: "geschaeft" | "privat", provid
 /** Die vier Möglichkeiten, die es auf einem privaten Konto nicht gibt */
 const NUR_GESCHAEFT = ["gebuehren", "zinsertrag", "privat", "geldtransit"] as const;
 
-/** Dazu die Spende: sie bucht dort privat gegen privat. Nur im Einzelunternehmen überhaupt vorhanden (#873) */
-const AUCH_NUR_GESCHAEFT = [...NUR_GESCHAEFT, "spende"] as const;
+/** Dazu die Spende: sie bucht dort privat gegen privat. Nur im Einzelunternehmen überhaupt vorhanden (#873). Und „Zu klären“: Offenes ist dort privat */
+const AUCH_NUR_GESCHAEFT = [...NUR_GESCHAEFT, "spende", "zuKlaeren"] as const;
 
 describe("Angebot im Bankabgleich je Kontozweck", () => {
   for (const rechtsform of ["einzelunternehmen", "gmbh"] as const) {
@@ -54,6 +54,7 @@ describe("Angebot im Bankabgleich je Kontozweck", () => {
       if (rechtsform === "gmbh") expect(privat).toContain("kapest");
       // Die Spende fällt wie die vier weg: sie bucht auf einem privaten Konto privat gegen privat (#873)
       expect(privat).not.toContain("spende");
+      expect(privat).not.toContain("zuKlaeren");
     });
   }
 

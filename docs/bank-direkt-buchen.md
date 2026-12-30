@@ -24,6 +24,7 @@ Für Umsätze ohne Rechnung oder Beleg klickst du **Direkt buchen**, wählst unt
 - **Aufladung Guthaben** (nicht in GmbH und UG): [Aufladung eines Guthabens](bank-ueberzahlung.md#aufladung-eines-guthabens).
 - **Überzahlung eines Kunden** und **Rückzahlung einer Überzahlung**: [Überzahlung eines Kunden](bank-ueberzahlung.md#überzahlung-eines-kunden).
 - **Darlehen:** Auszahlung, Tilgung, Zinsen oder Gebühren, siehe [Darlehen](bank-darlehen.md).
+- **Zu klären**, wenn noch offen ist, wofür das Geld war: [Zu klären](#zu-klären).
 - **Kapitalertragsteuer an das Finanzamt (Ausschüttung)**, nur GmbH und UG.
 - **Lohn/Gehalt an Mitarbeiter**, **Lohnsteuer-Anmeldung (Zahlung oder Erstattung)**, **SV-Beiträge an Krankenkasse oder Minijob-Zentrale**: bezahlen eine festgeschriebene [Lohnabrechnung](lohn-buchung.md#buchung) oder eine [Lohnbuchung](lohnbuero.md) aus dem Lohnbüro. Für die gibt es dazu **Vermögensbildung**, **Einbehalte vom Lohn**, **Vorschuss an Mitarbeiter** und **Erstattung der Krankenkasse (U1, U2)**. Eine Lastschrift des Finanzamts über genau den Gesamtbetrag einer übermittelten [Lohnsteuer-Anmeldung](lohn-steueranmeldung.md#lohnsteuer-anmeldung) schlägt Haben als „Lohnsteuer-Anmeldung (Zahlung oder Erstattung)“ vor.
 
@@ -48,6 +49,17 @@ Beim Geldtransit steht eine beim Buchen eingetragene Notiz an der Zuordnung des 
 Im Journal steht als Buchungstext die Gegenseite mit der Art, etwa „Finanzamt Regensburg · USt-Vorauszahlung“.
 
 Für Ausgaben mit Rechnung gilt: erst den Beleg unter [Belege](belege.md) hochladen und buchen, dann hier zuordnen. Direkt gebuchte Ausgaben haben keine Vorsteuer.
+
+## Zu klären
+
+Weißt du bei einem Umsatz noch nicht, wofür er war, buchst du ihn als **Zu klären**, am besten mit einer Notiz. Er steht dann auf „Durchlaufende Posten“ (SKR03 1590, SKR04 1370), ohne Gewinn und ohne Umsatzsteuer, und der Kontostand stimmt trotzdem.
+
+- **Liste:** Alle stehen unter [Austausch](austausch.md#zu-klären). **Neu zuordnen** hebt die Buchung auf und öffnet den Umsatz.
+- **Vor der Voranmeldung** warnt Haben mit Anzahl und Summe, denn Umsatzsteuer und Vorsteuer daraus fehlen. Die [Jahreserklärungen](jahreserklaerung.md) weisen ebenfalls darauf hin.
+- **Jahresabschluss:** Haben schließt das Jahr erst ab, wenn nichts mehr offen ist. Danach ließe sich die Zuordnung nicht mehr aufheben.
+- Vorgeschlagen wird die Art nie, und auf einem privaten Konto gibt es sie nicht.
+
+Lass nichts länger liegen als nötig: Geschäftsvorfälle sind zeitnah zu erfassen und zuzuordnen (GoBD, [BMF-Schreiben vom 28.11.2019](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Aussenpruefung/2019-11-28-GoBD-1.pdf), Rz. 46 und 50).
 
 ## Kostenstellen und Sphären
 

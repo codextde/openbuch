@@ -3,6 +3,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { formatDate } from "../lib/format.ts";
 import { useAction } from "../lib/use-action.ts";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 import { auftragVerwerfenFn, type getAuftragEntwuerfe } from "../server/functions/auftrag-entwuerfe.ts";
 import { NoticeBanner } from "./NoticeBanner.tsx";
 
@@ -11,6 +12,7 @@ export function AuftragEntwuerfe({ entwuerfe }: { entwuerfe: Awaited<ReturnType<
   const router = useRouter();
   const verwerfen = useServerFn(auftragVerwerfenFn);
   const { busy, notice, run } = useAction();
+  const bearbeitet = useRecht("verkauf");
   if (entwuerfe.length === 0 && !notice) return null;
   return (
     <section className="card" aria-labelledby="auftrag-entwuerfe">
@@ -26,25 +28,27 @@ export function AuftragEntwuerfe({ entwuerfe }: { entwuerfe: Awaited<ReturnType<
               {formatCurrency(entwurf.brutto, "EUR")} brutto · {formatDate(entwurf.geaendertAm)} · von „{entwurf.assistent}“
             </span>
           </div>
-          <div className="actions">
-            <button
-              type="button"
-              className="btn"
-              disabled={busy}
-              aria-label={`Verwerfen: ${entwurf.kunde}`}
-              onClick={() =>
-                void run(async () => {
-                  await verwerfen({ data: entwurf.id });
-                  await router.invalidate();
-                }, "Vorschlag verworfen.")
-              }
-            >
-              Verwerfen
-            </button>
-            <Link to="/auftragsbestaetigungen/neu" search={{ vorschlag: entwurf.id }} className="btn" aria-label={`Prüfen: ${entwurf.kunde}`}>
-              Prüfen
-            </Link>
-          </div>
+          {bearbeitet && (
+            <div className="actions">
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
+                aria-label={`Verwerfen: ${entwurf.kunde}`}
+                onClick={() =>
+                  void run(async () => {
+                    await verwerfen({ data: entwurf.id });
+                    await router.invalidate();
+                  }, "Vorschlag verworfen.")
+                }
+              >
+                Verwerfen
+              </button>
+              <Link to="/auftragsbestaetigungen/neu" search={{ vorschlag: entwurf.id }} className="btn" aria-label={`Prüfen: ${entwurf.kunde}`}>
+                Prüfen
+              </Link>
+            </div>
+          )}
         </div>
       ))}
       <NoticeBanner notice={notice} />

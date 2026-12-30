@@ -1,4 +1,5 @@
 import { formatEuro } from "@haben/core";
+import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { formatDateTime } from "../lib/format.ts";
@@ -187,6 +188,9 @@ export function IntegrityCard({ head }: { head: Head }) {
         </div>
       )}
       <div className="actions">
+        <Link to="/einstellungen/protokoll" className="btn">
+          Protokoll ansehen
+        </Link>
         <button type="button" className="btn" disabled={busy} onClick={() => onCheck("dateien")}>
           {running === "dateien" ? "Prüft Dateien …" : "Dateien prüfen"}
         </button>

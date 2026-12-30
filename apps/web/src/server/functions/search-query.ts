@@ -1,5 +1,5 @@
 import type { Rolle } from "../../lib/rollen.ts";
-import { mitHoechstens, type PaletteModule, paletteGroups, paletteModules } from "./search-plan.ts";
+import { mitHoechstens, type PaletteGroup, type PaletteModule, paletteGroups, paletteModules } from "./search-plan.ts";
 import { type ArchiveHit, searchArchive } from "../modules/archiv/index.ts";
 import { type BankTransactionHit, type CashEntryHit, type LoanHit, searchBank } from "../modules/bank/index.ts";
 import { type DocumentHit, type RecurringDocumentHit, searchBelege, searchDocuments } from "../modules/belege/index.ts";
@@ -103,11 +103,11 @@ const SUCHE: { [M in PaletteModule]: (query: string, groups: string[], role: Rol
  * Abfrage, höchstens `PALETTE_PARALLEL` gleichzeitig. Die Steuerberatung sieht festgeschriebene Rechnungen, Belege,
  * Buchungen und Konten.
  */
-export async function runCommandPaletteSearch(rawQuery: string, role: Rolle): Promise<CommandPaletteResult> {
+export async function runCommandPaletteSearch(rawQuery: string, role: Rolle, erlaubt?: readonly PaletteGroup[]): Promise<CommandPaletteResult> {
   const query = rawQuery.trim();
   const found = await mitHoechstens(
     PALETTE_PARALLEL,
-    paletteModules(paletteGroups(query, role)).map(
+    paletteModules(paletteGroups(query, role, erlaubt)).map(
       ({ modul, groups }) =>
         () =>
           SUCHE[modul](query, groups, role),

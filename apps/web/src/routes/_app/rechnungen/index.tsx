@@ -1,5 +1,6 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { RechtLink, useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { z } from "zod/mini";
@@ -139,6 +140,7 @@ function InvoicesPage() {
   const rolle = Route.useRouteContext().user.role;
   const inhaber = rolle === "inhaber";
   // „vertrieb“ legt Entwürfe an und löscht sie; Import, Postfach, Wiederkehrend und Mahnwesen bleiben beim Inhaber (#607)
+  const abschliessen = useRecht("festschreiben") && inhaber;
   const eigenesMenue = rolle !== "steuerberatung";
   const { suche, status, von, bis, marke, uebernehmen } = Route.useSearch();
   const profil = markenprofile.find((p) => p.id === marke);
@@ -171,32 +173,32 @@ function InvoicesPage() {
         </div>
         {eigenesMenue && (
           <div className="actions">
-            {inhaber && (
+            {abschliessen && (
               <button type="button" className="btn" onClick={() => setImporting(true)}>
                 Ausgangsrechnung hochladen
               </button>
             )}
             {inhaber && schreiben && (
-              <Link to="/rechnungen/gutschrift" className="btn">
+              <RechtLink to="/rechnungen/gutschrift" className="btn">
                 Gutschrift an Lieferanten
-              </Link>
+              </RechtLink>
             )}
             {schreiben && (
-              <Link to="/rechnungen/neu" className="btn btn-primary">
+              <RechtLink to="/rechnungen/neu" className="btn btn-primary">
                 Neue Rechnung
-              </Link>
+              </RechtLink>
             )}
           </div>
         )}
       </div>
       {/* Wiederkehrend und Mahnwesen sind Arbeit des Inhabers */}
       {inhaber && <InvoiceTabs />}
-      {inhaber && (
+      {abschliessen && (
         <p className="small muted" style={{ margin: 0 }}>
           Ohne Rechnung verkauft? <Link to="/rechnungen/einnahme">Einnahme erfassen</Link>
         </p>
       )}
-      {inhaber && <AusgangsrechnungEingang importing={importing} onClose={() => setImporting(false)} eingehend={uebernehmen} />}
+      {abschliessen && <AusgangsrechnungEingang importing={importing} onClose={() => setImporting(false)} eingehend={uebernehmen} />}
       <NoticeBanner notice={notice} />
       {inhaber && <FreigabeHinweis weg={geladen.freigabe} />}
       {liste.alle > 0 && <RechnungsFilter stand={liste} query={query} setQuery={setQuery} />}
@@ -207,9 +209,9 @@ function InvoicesPage() {
               {eigenesMenue && schreiben ? "Hier stehen die Rechnungen, die du an Kunden schreibst." : "Hier stehen die Rechnungen an Kunden."}
             </p>
             {eigenesMenue && schreiben && (
-              <Link to="/rechnungen/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
+              <RechtLink to="/rechnungen/neu" className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
                 Neue Rechnung
-              </Link>
+              </RechtLink>
             )}
           </>
         ) : gezeigt.length === 0 && liste.veraltet ? (

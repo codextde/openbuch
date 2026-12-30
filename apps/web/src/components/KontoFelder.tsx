@@ -5,6 +5,7 @@ import { suggestPasskeyName } from "../lib/passkey-name.ts";
 import { PASSWORT_MIN } from "../lib/passwort.ts";
 import { emailFehler, type FieldErrors } from "../lib/use-submit-check.ts";
 import { Field } from "./Field.tsx";
+import { PasswortEingabe } from "../openbuch/zugang/PasswortEingabe.tsx";
 
 export interface Konto {
   name: string;
@@ -52,10 +53,9 @@ export function KontoFelder({ konto, onChange, error }: { konto: Konto; onChange
       </Field>
       <Field label="Passwort" hint={`Mindestens ${PASSWORT_MIN} Zeichen`} error={error("password")}>
         {(control) => (
-          <input
+          <PasswortEingabe
             {...control}
             name="password"
-            type="password"
             value={konto.password}
             onChange={(e) => onChange({ ...konto, password: e.target.value })}
             required

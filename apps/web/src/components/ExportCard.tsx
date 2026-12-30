@@ -1,5 +1,6 @@
 import { currentYear } from "@haben/core";
 import { useState } from "react";
+import { InAustauschLegen } from "../openbuch/austausch/InAustauschLegen.tsx";
 import { Field } from "./Field.tsx";
 
 /** Jahresarchiv als ZIP herunterladen (Einstellungen); `years` kommt aus dem Loader */
@@ -28,6 +29,7 @@ export function ExportCard({ years }: { years: number[] }) {
         <a className="btn" href={`/api/export/${year}`} download>
           ZIP herunterladen
         </a>
+        <InAustauschLegen url={`/api/export/${year}`} filename={`Jahresarchiv_${year}.zip`} />
       </div>
     </section>
   );

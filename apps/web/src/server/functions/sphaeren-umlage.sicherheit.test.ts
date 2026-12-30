@@ -162,7 +162,7 @@ describe.skipIf(!testDatabaseUrl)("Angriffe auf die Umlage des Sammelpostens (#3
       const { id } = await zeile();
       await buchen(inhaber.cookie, { ids: [id], datum, ziele });
       const [umlage] = await sql`select id from journal_entries where source_id=${id}`;
-      expect((await anfrage(fns.reverseManualEntryFn, "POST", { cookie: kanzlei.cookie }, umlage!.id)).status).toBe(403);
+      expect((await anfrage(fns.reverseManualEntryFn, "POST", { cookie: kanzlei.cookie }, { id: umlage!.id })).status).toBe(403);
       expect(await umlagen()).toBe(1);
     });
 
@@ -405,7 +405,7 @@ describe.skipIf(!testDatabaseUrl)("Angriffe auf die Umlage des Sammelpostens (#3
       const { id } = await zeile();
       await buchen(inhaber.cookie, { ids: [id], datum, ziele });
       const [umlage] = await sql`select id from journal_entries where source_id=${id}`;
-      const stornieren = () => anfrage(fns.reverseManualEntryFn, "POST", { cookie: inhaber.cookie }, umlage!.id);
+      const stornieren = () => anfrage(fns.reverseManualEntryFn, "POST", { cookie: inhaber.cookie }, { id: umlage!.id });
       const nochmal = () => buchen(inhaber.cookie, { ids: [id], datum, ziele });
       await Promise.all([stornieren(), nochmal(), stornieren(), nochmal(), nochmal()]);
       const [wirksam] = await sql`select count(*)::int n from journal_entries e where source_id=${id} and reverses_id is null

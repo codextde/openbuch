@@ -4,6 +4,7 @@ import { darf } from "../../../lib/rollen.ts";
 import { isReadOnly, withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { zugangName } from "../../zugang-name.ts";
+import { buchungstext } from "../../rechte/sicht.ts";
 import { ledgerRangeDerFirma } from "../buchhaltung/index.ts";
 import type { DatevExporteur } from "./datev-export.ts";
 import { zeilenJeBuchung } from "./datev-journal.ts";
@@ -176,5 +177,10 @@ function gebuchtNach(seq: number, von: string, bis: string) {
 
 async function mitBetrag(zeilen: Awaited<ReturnType<typeof gebuchtNach>>): Promise<DatevStandBuchung[]> {
   const byEntry = await zeilenJeBuchung(zeilen);
-  return zeilen.map(({ id, date, description, kontenrahmen }) => ({ id, date, description, betrag: buchungsbetrag(kontenrahmen, byEntry.get(id) ?? []) }));
+  return zeilen.map(({ id, date, description, kontenrahmen }) => ({
+    id,
+    date,
+    description: buchungstext(description),
+    betrag: buchungsbetrag(kontenrahmen, byEntry.get(id) ?? []),
+  }));
 }

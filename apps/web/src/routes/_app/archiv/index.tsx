@@ -8,7 +8,7 @@ import { DatevBookings } from "../../../components/archiv/DatevBookings.tsx";
 import { LegacyVatReports } from "../../../components/archiv/LegacyVatReports.tsx";
 import { EXACT_SEARCH, LegacyVouchers } from "../../../components/archiv/LegacyVouchers.tsx";
 import { OrderDocuments } from "../../../components/archiv/OrderDocuments.tsx";
-import { getDatevBookings, getLegacyVouchers, getMigration, getOrderDocuments } from "../../../server/functions/archive.ts";
+import { getArchivUebersicht, getDatevBookings, getLegacyVouchers, getOrderDocuments } from "../../../server/functions/archive.ts";
 import { getLegacyVatReports } from "../../../server/functions/sevdesk-voranmeldungen.ts";
 import styles from "../../../styles/archiv.css?url";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
@@ -44,31 +44,31 @@ export const Route = createFileRoute("/_app/archiv/")({
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => {
     const view = deps.ansicht ?? "belege";
-    const migration = await getMigration({ data: {} });
-    const years = [...new Set([...migration.years.map((y) => y.year), ...migration.orderArchive.years])].sort((a, b) => b - a);
+    const archiv = await getArchivUebersicht();
+    const years = [...new Set([...archiv.years.map((y) => y.year), ...archiv.orderYears])].sort((a, b) => b - a);
     const year = deps.jahr ?? years[0] ?? currentYear() - 1;
     if (view === "auftraege") {
       const orders = await getOrderDocuments({ data: { year, search: deps.suche ?? "", kind: deps.dokumentart } });
-      return { view, year, years, migration, orders } as const;
+      return { view, year, years, archiv, orders } as const;
     }
     if (view === "voranmeldungen") {
       // Eigene Jahre: Voranmeldungen gibt es auch für Jahre ohne übernommene Belege
       const vatReports = await getLegacyVatReports({ data: { year: deps.jahr } });
-      return { view, year: vatReports.year, years, migration, vatReports } as const;
+      return { view, year: vatReports.year, years, archiv, vatReports } as const;
     }
     if (view === "belege") {
       const vouchers = await getLegacyVouchers({
         data: { year, direction: deps.richtung ?? "alle", search: deps.suche ?? "", ohneDatei: deps.ohneDatei ?? false },
       });
-      return { view, year, years, migration, vouchers } as const;
+      return { view, year, years, archiv, vouchers } as const;
     }
     if (view === "buchungen") {
       const bookings = await getDatevBookings({
         data: { year, search: deps.suche ?? "", unmatched: deps.ohneBeleg ?? false, aufladung: deps.aufladung ?? false, page: deps.seite ?? 0 },
       });
-      return { view, year, years, migration, bookings } as const;
+      return { view, year, years, archiv, bookings } as const;
     }
-    return { view, year, years, migration } as const;
+    return { view, year, years, archiv } as const;
   },
   head: () => ({ meta: [{ title: tabTitel("Archiv") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: ArchivePage,
@@ -116,7 +116,7 @@ function ArchivePage() {
         <LegacyVouchers
           year={data.year}
           years={data.years}
-          gesamt={data.migration.years.find((j) => j.year === data.year)?.belegzahl ?? 0}
+          gesamt={data.archiv.years.find((j) => j.year === data.year)?.belegzahl ?? 0}
           rows={data.vouchers}
           search={search}
         />
@@ -127,12 +127,12 @@ function ArchivePage() {
         <DatevBookings
           year={data.year}
           years={data.years}
-          gesamt={data.migration.years.find((j) => j.year === data.year)?.bookings?.total ?? 0}
+          gesamt={data.archiv.years.find((j) => j.year === data.year)?.bookings?.total ?? 0}
           data={data.bookings}
           search={search}
         />
       )}
-      {data.view === "dateien" && <ArchiveFiles files={data.migration.files} kinds={data.migration.kinds} />}
+      {data.view === "dateien" && <ArchiveFiles files={data.archiv.files} kinds={data.archiv.kinds} />}
     </>
   );
 }

@@ -1,10 +1,11 @@
 import { ACCOUNTS, buchungsbetrag, type Kontenrahmen, PAUSCHALE_LABEL, type PauschaleArt, parseDateSearch, parseEuroSearchRange } from "@haben/core";
-import { type SQL, and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { type SQL, type SQLWrapper, and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { imBestand } from "./openbuch/anlagen-bestand.ts";
 import { amountIn, inEinerVon, likePattern, numberRank, unaccentIlike } from "../../../lib/search.ts";
 import { db, schema } from "../../db/index.ts";
 import { firstHits, partsFor, runSearchParts, searchPart } from "../../db/search-parts.ts";
 import { suchformIlike, suchformMuster } from "../../db/volltext.ts";
+import { buchungstext, buchungstextSql, sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { refreshOwnAccountNames } from "../eigene-konten/index.ts";
 import { totalCost } from "./asset-nachtrag.ts";
 import { kontenrahmenMitGeldkontoNamen } from "./geldkonto-namen.ts";
@@ -132,9 +133,11 @@ function bookingEntriesSelect(query: string, limit: number, konten: Record<strin
         ]
       : []),
   ].map((condition) => neueste(inArray(je.id, db.select({ id: jl.entryId }).from(jl).where(condition))));
+  const imText = (text: SQLWrapper) => (muster !== null ? suchformIlike(text, muster) : unaccentIlike(text, pattern));
   const textMatches = neueste(
     or(
-      muster !== null ? suchformIlike(je.description, muster) : unaccentIlike(je.description, pattern),
+      // Der gespeicherte Text zuerst, für ihn gibt es den Index; ohne das Recht „Lohn“ zählt nur, was davon zu sehen ist
+      sichtDerAnfrage()("lohn") ? imText(je.description) : and(imText(je.description), imText(buchungstextSql(je.description))),
       ...(queryDate !== null ? [eq(je.date, queryDate)] : []),
     ),
   );
@@ -176,7 +179,13 @@ function bookingsPart(query: string, limit: number, konten: Record<string, strin
         hits: top.map(({ kontenrahmen, ...e }) => {
           const entryLines = lines.filter((l) => l.entryId === e.id);
           const acctList = [...new Set(entryLines.map((l) => l.account))].slice(0, 3).join(" / ");
-          return { ...e, amount: buchungsbetrag(kontenrahmen, entryLines), accounts: acctList, reversed: reversed.has(e.id) };
+          return {
+            ...e,
+            description: buchungstext(e.description),
+            amount: buchungsbetrag(kontenrahmen, entryLines),
+            accounts: acctList,
+            reversed: reversed.has(e.id),
+          };
         }),
         more: entries.length > limit,
       };

@@ -7,6 +7,7 @@ import { JahrAuswahl, ZeitraumAuswahl, Zeitraumwahl } from "../../components/Zei
 import { type ExportSuche, exportSuche, exportWahl } from "../../lib/export-auswahl.ts";
 import { artZuCode, codeZuArt, HOECHSTENS_JAHRE, laufendesJahr, naheJahre, zeitraumSchritt } from "../../lib/jahre.ts";
 import { siehtSeite } from "../../lib/rollen.ts";
+import { ExportInAustausch } from "../../openbuch/austausch/ExportInAustausch.tsx";
 import { tabTitel } from "../../lib/tab-titel.ts";
 
 /* Alle Downloads für Kanzlei, Prüfung und eigene Auswertung mit einem gemeinsamen Zeitraum (SB-043, SB-111 bis SB-119, SB-126) */
@@ -73,6 +74,7 @@ function ExportePage() {
         <KontenKarte wahl={wahl} />
         <PruefungKarte wahl={wahl} />
         <ArchivKarte wahl={wahl} />
+        <ExportInAustausch wahl={wahl} />
       </div>
     </>
   );

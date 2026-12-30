@@ -175,9 +175,9 @@ CREATE TRIGGER annual_submissions_openbuch_gesendet AFTER INSERT ON annual_submi
 CREATE TRIGGER kapest_submissions_openbuch_gesendet AFTER INSERT ON kapest_submissions FOR EACH ROW
   WHEN (NEW.kind = 'send' AND NEW.ok) EXECUTE FUNCTION haben_openbuch_webhook_vormerken('elster.gesendet');
 CREATE TRIGGER lsta_submissions_openbuch_gesendet AFTER INSERT ON lsta_submissions FOR EACH ROW
-  WHEN (NEW.kind = 'send' AND NEW.ok) EXECUTE FUNCTION haben_openbuch_webhook_vormerken('elster.gesendet');
+  WHEN (NEW.kind = 'send' AND NEW.ok) EXECUTE FUNCTION haben_openbuch_webhook_vormerken('elster.lohn_gesendet');
 CREATE TRIGGER lstb_submissions_openbuch_gesendet AFTER INSERT ON lstb_submissions FOR EACH ROW
-  WHEN (NEW.kind = 'send' AND NEW.ok) EXECUTE FUNCTION haben_openbuch_webhook_vormerken('elster.gesendet');
+  WHEN (NEW.kind = 'send' AND NEW.ok) EXECUTE FUNCTION haben_openbuch_webhook_vormerken('elster.lohn_gesendet');
 CREATE TRIGGER elster_messages_openbuch_gesendet AFTER INSERT ON elster_messages FOR EACH ROW
   WHEN (NEW.kind = 'send' AND NEW.ok) EXECUTE FUNCTION haben_openbuch_webhook_vormerken('elster.gesendet');
 

@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { VorgangLink } from "../../../components/Ledger.tsx";
 import { formatDate } from "../../../lib/format.ts";
+import { useIstKanzlei, useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { getBelegUmsaetze } from "../../../server/functions/beleg-umsaetze.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 import { type Umsaetze, type UmsatzAmBeleg, umsatzText } from "./-beleg-umsatz.ts";
@@ -16,6 +17,9 @@ import type { DocumentFormState } from "./-beleg-zustand.ts";
 type Treffer = Umsaetze["treffer"][number];
 type Eingaben = Parameters<typeof getBelegUmsaetze>[0]["data"];
 
+/** Wer nur Belege erfasst, sieht keine Umsätze */
+export const useSiehtUmsaetze = () => [useRecht("buchen"), useRecht("bank", "lesen"), useIstKanzlei()].some(Boolean);
+
 export function BelegUmsaetze({
   f,
   data,
@@ -26,7 +30,8 @@ export function BelegUmsaetze({
   /** Öffnet die Rückfrage zum Buchen mit diesem Umsatz */
   onZuordnen?: ((umsatz: UmsatzAmBeleg) => void) | undefined;
 }) {
-  const { stand, veraltet } = useUmsaetze(umsatzEingaben(f, data));
+  const siehtUmsaetze = useSiehtUmsaetze();
+  const { stand, veraltet } = useUmsaetze(siehtUmsaetze ? umsatzEingaben(f, data) : null);
   // Am ungebuchten Beleg sind die Felder nur für die Steuerberatung schreibgeschützt; die Bank sieht sie nicht
   const rolle = f.readOnly ? "steuerberatung" : "inhaber";
   const uebernehmen = (datum: string) => {
