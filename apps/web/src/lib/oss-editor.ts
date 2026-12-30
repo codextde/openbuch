@@ -1,6 +1,7 @@
 import {
   type BasisPoints,
   EU_ZIELLAENDER,
+  euGebiet,
   euRegelsatz,
   euSatzArt,
   euSteuersaetzeAm,
@@ -9,6 +10,7 @@ import {
   landName,
   ossGiltAm,
   ossLand,
+  ossOrt,
   ossProbleme,
   type OssPruefung,
   type OssWechsel,
@@ -20,19 +22,21 @@ import type { LineState } from "./editor-lines.ts";
 
 /* Steuer des Ziellands (One-Stop-Shop) in den Editoren von Rechnung, Angebot und Vorlage; Regeln: packages/core/src/oss.ts */
 
-/** Land und Tag, deren Sätze die Positionen anbieten; null = deutsche Sätze */
-export type OssSatz = { land: string; tag: string } | null;
+/** Land und Tag, deren Sätze die Positionen anbieten, und die Postleitzahl eines Gebiets mit eigenem Regelsatz; null = deutsche Sätze */
+export type OssSatz = { land: string; tag: string; plz?: string } | null;
 
 export function ossSatz(treatment: TaxTreatment, details: OutgoingTaxDetails | null, tag: string): OssSatz {
   const land = ossLand(treatment, details);
-  return land && EU_ZIELLAENDER.includes(land) ? { land, tag } : null;
+  if (!land || !EU_ZIELLAENDER.includes(land)) return null;
+  const plz = details?.foreignPlace?.postalCode;
+  return { land, tag, ...(plz ? { plz } : {}) };
 }
 
 /** Satz der Position: Einer, der nicht für dieses Land gewählt ist oder dort am Tag nicht gilt, wird zum Regelsatz */
 export function satzDerPosition({ taxRate, satzLand }: Pick<LineState, "taxRate" | "satzLand">, oss: OssSatz): BasisPoints {
   if (!oss) return satzLand ? 1900 : taxRate;
   if (satzLand === oss.land && euSatzArt(oss.land, taxRate, oss.tag)) return taxRate;
-  return euRegelsatz(oss.land, oss.tag) ?? taxRate;
+  return euRegelsatz(oss.land, oss.tag, oss.plz) ?? taxRate;
 }
 
 /** Gespeicherte Positionen: Ihre Sätze sind für das Land des Belegs gewählt */
@@ -60,7 +64,10 @@ export function mitOssZielland(
   if (!istOss(treatment)) return details;
   const country = ossZielland(treatment, kunde, lieferung);
   const leer = details ?? { exemption: null, ancillary: null, foreignPlace: null, assetDisposal: false };
-  return { ...leer, foreignPlace: country ? { country, noForeignVat: false } : null };
+  if (!country) return { ...leer, foreignPlace: null };
+  // Nur wo die Postleitzahl den Regelsatz bestimmt (Madeira, Azoren)
+  const plz = ossOrt(treatment, kunde, lieferung)?.plz;
+  return { ...leer, foreignPlace: { country, noForeignVat: false, ...(plz && euGebiet(country, plz) ? { postalCode: plz } : {}) } };
 }
 
 /** Was die Steuerfelder für die Steuer des Ziellands brauchen */

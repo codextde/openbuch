@@ -1,4 +1,4 @@
-import { euRegelsatz, istOss, mitZiellandSatz, type OssBehandlung, ossZielland } from "@haben/core";
+import { euGebiet, euRegelsatz, istOss, mitZiellandSatz, type OssBehandlung, ossZielland } from "@haben/core";
 import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -70,12 +70,17 @@ export async function uebernehmeOss(actor: string, id: string, treatment: OssBeh
     const { taxDetails, lines, nextDate } = vorher;
     // Deutsche Sätze gibt es zufällig auch anderswo (19 % in Zypern): Beim Wechsel des Landes gilt immer der Regelsatz
     const gleich = istOss(vorher.taxTreatment) && taxDetails?.foreignPlace?.country === country;
-    const regelsatz = euRegelsatz(country, nextDate)!;
+    const regelsatz = euRegelsatz(country, nextDate, kunde!.plz)!;
     return {
       taxTreatment: treatment,
-      taxDetails: { exemption: null, ancillary: null, assetDisposal: taxDetails?.assetDisposal ?? false, foreignPlace: { country, noForeignVat: false } },
+      taxDetails: {
+        exemption: null,
+        ancillary: null,
+        assetDisposal: taxDetails?.assetDisposal ?? false,
+        foreignPlace: { country, noForeignVat: false, ...(euGebiet(country, kunde!.plz) ? { postalCode: kunde!.plz } : {}) },
+      },
       exemptionReason: "",
-      lines: gleich ? mitZiellandSatz(lines, country, nextDate) : lines.map((line) => ({ ...line, taxRate: regelsatz })),
+      lines: gleich ? mitZiellandSatz(lines, country, nextDate, kunde!.plz) : lines.map((line) => ({ ...line, taxRate: regelsatz })),
       lastError: null,
     };
   });

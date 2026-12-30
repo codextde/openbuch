@@ -31,6 +31,7 @@ const BELEG = {
   skonto: "Skonto zu ",
   forderungsausfall: "Ausfall zu ",
   zahlung: "Zahlung vom ",
+  bareinnahme: "Bareinnahme vom ",
 } as const;
 
 /** Erklärung eines Kalendervierteljahrs: Zeilen wie im Portal, Berichtigungen früherer Quartale, Dateien und der Vermerk der Abgabe */
@@ -68,7 +69,7 @@ function KeineMeldung({ beginn, heute }: { beginn: string; heute: string }) {
       <p style={{ margin: 0 }}>
         {beginn > heute
           ? `Das Quartal beginnt erst am ${formatDate(beginn)}.`
-          : "Für dieses Quartal gibst du keine Erklärung ab: Die Steuer des Ziellands galt nicht, und Umsätze damit gibt es nicht."}
+          : "Für dieses Quartal gibst du keine Erklärung ab: Du warst beim BZSt nicht angemeldet, und Umsätze mit der Steuer des Ziellands gibt es nicht."}
       </p>
     </section>
   );
@@ -242,10 +243,12 @@ function Belege({ meldung: { belege, meldung, bis } }: { meldung: Meldung }) {
                   <Link to="/rechnungen/$id" params={{ id: b.invoiceId }}>
                     {b.nummer}
                   </Link>
-                ) : (
+                ) : b.transactionId ? (
                   <Link to="/bank" search={{ umsatz: b.transactionId, konto: "alle", filter: "alle" }}>
                     {b.nummer}
                   </Link>
+                ) : (
+                  <Link to="/kasse">{b.nummer}</Link>
                 )}
               </th>
               <td>{formatDate(b.tag)}</td>

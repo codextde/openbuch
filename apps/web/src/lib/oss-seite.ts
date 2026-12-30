@@ -9,7 +9,9 @@ export function ossGeltung(wechsel: readonly OssWechsel[], heute: string): strin
   const jetzt = ossWechselAm(wechsel, heute);
   const spaeter = wechsel.find((w) => w.ab > heute);
   const gilt = jetzt?.verfahren === "zielland" ? `Seit ${formatDate(jetzt.ab)} gilt die Steuer des Ziellands` : "Es gilt die deutsche Umsatzsteuer";
-  return spaeter ? `${gilt}, ab ${formatDate(spaeter.ab)} ${spaeter.verfahren === "zielland" ? "die Steuer des Ziellands" : "die deutsche"}` : gilt;
+  if (!spaeter) return jetzt?.grund === "registrierung" ? `${gilt}, weil du beim BZSt angemeldet bist` : gilt;
+  if (spaeter.grund === "registrierung") return `${gilt}, ab ${formatDate(spaeter.ab)} die Steuer des Ziellands, weil du beim BZSt angemeldet bist`;
+  return `${gilt}, ab ${formatDate(spaeter.ab)} ${spaeter.verfahren === "zielland" ? "die Steuer des Ziellands" : "die deutsche"}`;
 }
 
 /** Anmeldung am Portal, in dem die Erklärung abgegeben wird */

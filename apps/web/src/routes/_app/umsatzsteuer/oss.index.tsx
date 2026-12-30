@@ -2,9 +2,11 @@ import { EU_SCHWELLE, formatEuro, ossQuartalKey, ossQuartalTage, ossQuartalText 
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { NewTabLink } from "../../../components/NewTabLink.tsx";
 import { ScrollTable } from "../../../components/ScrollTable.tsx";
+import { OssAnmeldung } from "../../../components/umsatzsteuer/OssAnmeldung.tsx";
 import { OssEinstellung } from "../../../components/umsatzsteuer/OssEinstellung.tsx";
 import { OssStatus } from "../../../components/umsatzsteuer/OssStatus.tsx";
 import { OssUnpassendListe } from "../../../components/umsatzsteuer/OssUnpassendListe.tsx";
+import { OssDeutscheSteuerListe, OssDirektListe } from "../../../components/umsatzsteuer/OssZuKlaeren.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { OSS_BZST, ossGeltung } from "../../../lib/oss-seite.ts";
 import { tabTitel } from "../../../lib/tab-titel.ts";
@@ -31,10 +33,19 @@ function OssPage() {
         </div>
       </div>
       <Stand data={data} />
+      <OssDeutscheSteuerListe rechnungen={data.ersetzen} />
+      <OssDirektListe berichtigungen={data.direkt} />
       <OssUnpassendListe eintraege={data.unpassend} />
       {data.quartale.length > 0 && <Quartale data={data} />}
       {data.zahlungen.length > 0 && <Zahlungen zahlungen={data.zahlungen} />}
-      <OssEinstellung wechsel={data.wechsel} heute={data.heute} schwelle={data.schwelle} gesperrt={data.kleinunternehmer} />
+      <OssEinstellung
+        eintraege={data.eintraege}
+        registrierungen={data.registrierungen}
+        heute={data.heute}
+        schwelle={data.schwelle}
+        gesperrt={data.kleinunternehmer}
+      />
+      <OssAnmeldung registrierungen={data.registrierungen} wechsel={data.wechsel} heute={data.heute} gesperrt={data.kleinunternehmer} />
     </>
   );
 }

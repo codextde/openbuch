@@ -3,16 +3,18 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
 import {
+  entferneOssAnmeldung,
   entferneOssWechsel,
   nimmOssMeldungZurueck,
   ossMeldung,
-  ossQuartale,
+  ossStand,
   ossZahlungen,
+  speichereOssAnmeldung,
   speichereOssWechsel,
   vermerkeOssMeldung,
 } from "../modules/oss/index.ts";
-import { euSchwellenStand, ossUnpassend, uebernehmeOss } from "../modules/rechnungen/index.ts";
-import { ladeOssWechsel, loadCompany } from "../modules/stammdaten/index.ts";
+import { euSchwellenStand, ossMitDeutscherSteuer, ossUnpassend, uebernehmeOss } from "../modules/rechnungen/index.ts";
+import { ladeOssEinstellung, ladeOssWechsel, loadCompany } from "../modules/stammdaten/index.ts";
 import { today } from "../today.ts";
 
 const quartalSchema = z.string().transform((key, ctx) => {
@@ -26,17 +28,18 @@ export const getOss = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const heute = today();
-    const [wechsel, quartale, zahlungen, unpassend, stand, { kleinunternehmer }] = await Promise.all([
+    const [wechsel, { eintraege, registrierungen }, { quartale, direkt }, zahlungen, unpassend, ersetzen, stand, { kleinunternehmer }] = await Promise.all([
       ladeOssWechsel(),
-      ossQuartale(heute),
+      ladeOssEinstellung(),
+      ossStand(heute),
       ossZahlungen(),
       ossUnpassend(heute),
+      ossMitDeutscherSteuer(),
       euSchwellenStand(kalenderjahr(heute)),
       loadCompany(),
     ]);
-    const { rechnungen, ...schwelle } = stand;
-    // Ab hier mit deutscher Steuer gestellt, obwohl die des Ziellands gilt: vor dem Eintrag des Wechsels festgeschrieben
-    return { heute, wechsel, quartale, zahlungen, unpassend, schwelle, rechnungen: rechnungen.length, kleinunternehmer };
+    const { rechnungen: _rechnungen, ...schwelle } = stand;
+    return { heute, wechsel, eintraege, registrierungen, quartale, direkt, zahlungen, unpassend, ersetzen, schwelle, kleinunternehmer };
   });
 
 export const getOssMeldung = createServerFn({ method: "GET" })
@@ -58,6 +61,16 @@ export const removeOssWechsel = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.iso.date())
   .handler(({ data, context }) => entferneOssWechsel(context.user.id, data));
+
+export const saveOssAnmeldung = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid().optional(), von: z.iso.date(), bis: z.iso.date().nullable() }))
+  .handler(({ data, context }) => speichereOssAnmeldung(context.user.id, data));
+
+export const removeOssAnmeldung = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.uuid())
+  .handler(({ data, context }) => entferneOssAnmeldung(context.user.id, data));
 
 export const fileOssMeldung = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

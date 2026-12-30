@@ -11,7 +11,8 @@ import { kalenderjahr } from "./wirtschaftsjahr.ts";
 /*
  * Umsätze an Privatkunden im EU-Ausland (#3656): Bis zur Schwelle bleibt der Leistungsort in Deutschland, darüber liegt er
  * im Land des Kunden. Eine Schwelle für alle Länder zusammen, netto (Entgelte), im vorangegangenen und im laufenden
- * Kalenderjahr: § 3a Abs. 5 Satz 3 und § 3c Abs. 4 Satz 1 UStG, https://www.gesetze-im-internet.de/ustg_1980/__3a.html
+ * Kalenderjahr: § 3a Abs. 5 Satz 3 und § 3c Abs. 4 Satz 1 UStG, https://www.gesetze-im-internet.de/ustg_1980/__3a.html,
+ * für Leistungen ab 2027 § 3f Satz 1 UStG (Art. 14 des Jahressteuergesetzes 2026, BGBl. 2026 I Nr. 408; oss-registrierung.ts)
  *
  * Zum Jahr gehört, was darin ausgeführt wurde, bei Ist und Soll gleich: So zählt Abschn. 3a.9a Abs. 1 Satz 1 Nr. 1 Satz 2
  * UStAE die Umsätze der Jahre 2020 und 2021. Schon der Umsatz, der zur Überschreitung führt, liegt im Ausland (dort Satz 3).
@@ -87,7 +88,10 @@ export function euEinordnung(treatment: TaxTreatment, details: OutgoingTaxDetail
 }
 
 export interface EuRechnung {
+  /** Rechnung oder, mit `quelle`, der Umsatz am Bankkonto bzw. die Zeile im Kassenbuch eines Verkaufs ohne Rechnung */
   id: string;
+  quelle?: "bank" | "kasse";
+  /** Rechnungsnummer, ohne Rechnung der Tag der Zahlung */
   nummer: string;
   kunde: string;
   land: string;

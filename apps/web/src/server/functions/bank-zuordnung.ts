@@ -24,7 +24,7 @@ import {
 } from "../modules/bank/index.ts";
 import { offeneBelegeZumUmsatz } from "../modules/belege/index.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
-import { ladeOssWechsel, loadCompany } from "../modules/stammdaten/index.ts";
+import { ladeOssEinstellung, loadCompany } from "../modules/stammdaten/index.ts";
 import { storePayoutView } from "../modules/stores/index.ts";
 import { today } from "../today.ts";
 
@@ -35,7 +35,8 @@ import { today } from "../today.ts";
 export async function zuordnungAuswahl(konto: KontoArt | null) {
   const company = await loadCompany();
   // Erlöse mit der Steuer des Ziellands erst, wenn der One-Stop-Shop eingetragen ist
-  const oss = (await ladeOssWechsel()).length > 0;
+  const { eintraege, registrierungen } = await ladeOssEinstellung();
+  const oss = eintraege.length + registrierungen.length > 0;
   const kategorien = direktKategorienFuerKonto(konto, sphaerenAktiv(company)).filter((k) => oss || !istOss(k.value));
   return {
     kategorien: kategorienMitKonto(kategorien, company.kontenrahmen),

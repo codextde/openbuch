@@ -1,9 +1,10 @@
 import {
   type Cents,
+  formatEuro,
+  landName,
   ossAbgabefrist,
   type OssBerichtigung,
   ossBerichtigungen,
-  ossGiltAm,
   ossImportdatei,
   type OssQuartal,
   ossQuartalAus,
@@ -12,7 +13,10 @@ import {
   ossQuartalTage,
   ossQuartalText,
   ossQuartalVon,
-  type OssWechsel,
+  type OssRegistrierung,
+  ossRegistriertAm,
+  ossRundungen,
+  ossTeilnahmeIm,
   ossZahlung,
   type OssZahlung,
   type OssZeile,
@@ -24,7 +28,8 @@ import { formatDate } from "../../../lib/format.ts";
 import { withActor } from "../../db/actor.ts";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { ossMeldungen, ossMeldungRuecknahmen } from "../../db/openbuch/oss.ts";
-import { ladeOssWechsel } from "../stammdaten/index.ts";
+import { ossMitDeutscherSteuer } from "../rechnungen/index.ts";
+import { ladeOssEinstellung } from "../stammdaten/index.ts";
 import { offeneVorgaenge } from "../vollstaendigkeit/index.ts";
 import { gueltigeMeldungen, type OssMeldung, ossSperre } from "./meldungen.ts";
 import { OssError } from "./teilnahme.ts";
@@ -32,14 +37,10 @@ import { type OssBeleg, ossUmsaetze } from "./umsaetze.ts";
 
 const gleich = (a: OssQuartal, b: OssQuartal) => ossQuartalKey(a) === ossQuartalKey(b);
 
-/** Gilt im Quartal an irgendeinem Tag die Steuer des Ziellands? Dann ist auch ohne Umsätze eine Meldung fällig (§ 18j Abs. 4 UStG) */
-function teilnahmeIm(wechsel: readonly OssWechsel[], q: OssQuartal): boolean {
-  const { von, bis } = ossQuartalTage(q);
-  return ossGiltAm(wechsel, von) || wechsel.some((w) => w.verfahren === "zielland" && w.ab >= von && w.ab <= bis);
-}
-
 export interface OssQuartalStand extends OssQuartal {
   frist: string;
+  /** Beim BZSt angemeldet: Dann ist auch ohne Umsätze eine Erklärung fällig (§ 18j Abs. 4 UStG) */
+  teilnahme: boolean;
   /** Was eine Meldung heute enthielte, nach der Abgabe was sie enthielt */
   zeilen: OssZeile[];
   berichtigungen: OssBerichtigung[];
@@ -48,36 +49,76 @@ export interface OssQuartalStand extends OssQuartal {
   meldung: OssMeldung | null;
 }
 
-function quartalStand(q: OssQuartal, umsaetze: readonly OssBeleg[], meldungen: readonly OssMeldung[], heute: string): OssQuartalStand {
+interface Grundlage {
+  umsaetze: readonly OssBeleg[];
+  meldungen: readonly OssMeldung[];
+  registrierungen: readonly OssRegistrierung[];
+  heute: string;
+}
+
+function quartalStand(q: OssQuartal, { umsaetze, meldungen, registrierungen, heute }: Grundlage): OssQuartalStand {
+  const teilnahme = ossTeilnahmeIm(registrierungen, q);
   const meldung = meldungen.find((m) => gleich(m, q)) ?? null;
   const frist = ossAbgabefrist(q);
   if (meldung) {
     const { zeilen, berichtigungen } = meldung;
-    return { ...q, frist, zeilen, berichtigungen, zuSpaet: [], zahlung: ossZahlung(zeilen, berichtigungen), meldung };
+    return { ...q, frist, teilnahme, zeilen, berichtigungen, zuSpaet: [], zahlung: ossZahlung(zeilen, berichtigungen), meldung };
   }
   const zeilen = ossZeilen(umsaetze.filter((u) => gleich(u.quartal, q)));
   const frueher = (b: OssBerichtigung) => ossQuartalKey(b) < ossQuartalKey(q);
   const { berichtigungen, zuSpaet } = ossBerichtigungen(umsaetze, meldungen, heute);
   const eigene = berichtigungen.filter(frueher);
-  return { ...q, frist, zeilen, berichtigungen: eigene, zuSpaet: zuSpaet.filter(frueher), zahlung: ossZahlung(zeilen, eigene), meldung: null };
+  return {
+    ...q,
+    frist,
+    teilnahme,
+    zeilen,
+    berichtigungen: eigene,
+    zuSpaet: zuSpaet.filter(frueher),
+    zahlung: ossZahlung(zeilen, eigene),
+    meldung: null,
+  };
 }
 
-/** Quartale mit Teilnahme, Umsätzen oder Meldung bis zum laufenden, neuestes zuerst */
-export async function ossQuartale(heute: string, q: Db | Tx = db): Promise<OssQuartalStand[]> {
-  const [wechsel, umsaetze, meldungen] = [await ladeOssWechsel(q), await ossUmsaetze(q), await gueltigeMeldungen(q)];
-  const anfaenge = [...wechsel.map((w) => w.ab), ...umsaetze.map((u) => u.tag)].map((tag) => ossQuartalVon(tag));
+export interface OssStand {
+  /** Quartale mit Teilnahme, Umsätzen oder Meldung bis zum laufenden, neuestes zuerst */
+  quartale: OssQuartalStand[];
+  /**
+   * Berichtigungen, für die es keine Erklärung mehr gibt: Die Teilnahme ist beendet und das letzte Quartal abgegeben. Sie gehen an die
+   * Länder selbst (BZSt, „Korrekturen“, https://www.bzst.de/DE/Unternehmen/Umsatzsteuer/One-Stop-Shop_EU/one_stop_shop_eu_node.html)
+   */
+  direkt: OssBerichtigung[];
+  /** Umsätze vor der Anmeldung in einem Quartal mit Teilnahme; auch sie erklärt der Nutzer in den Ländern */
+  vorAnmeldung: OssBeleg[];
+}
+
+export async function ossStand(heute: string, q: Db | Tx = db): Promise<OssStand> {
+  const [{ registrierungen }, alleUmsaetze, meldungen] = [await ladeOssEinstellung(q), await ossUmsaetze(q), await gueltigeMeldungen(q)];
+  const vorher = (u: OssBeleg) => ossTeilnahmeIm(registrierungen, u.quartal) && !ossRegistriertAm(registrierungen, u.tag);
+  const umsaetze = alleUmsaetze.filter((u) => !vorher(u));
+  const vorAnmeldung = alleUmsaetze.filter(vorher);
+  const anfaenge = [...registrierungen.map((r) => r.von), ...umsaetze.map((u) => u.tag)].map((tag) => ossQuartalVon(tag));
   const alle = [...anfaenge, ...meldungen].map((x) => ossQuartalKey(x)).sort();
-  if (alle.length === 0) return [];
+  if (alle.length === 0) return { quartale: [], direkt: [], vorAnmeldung };
   const erstes = quartalNr(ossQuartalAus(alle[0]!)!);
   const anzahlQuartale = Math.max(0, quartalNr(ossQuartalVon(heute)) - erstes + 1);
-  const eintraege = Array.from({ length: anzahlQuartale }, (_, i) => quartalStand(quartalAusNr(erstes + i), umsaetze, meldungen, heute));
-  // Berichtigungen gehen in die nächste Meldung, also in das älteste Quartal, das noch offen ist
-  const naechste = eintraege.find((e) => !e.meldung && e.berichtigungen.length + e.zuSpaet.length > 0);
-  return eintraege
-    .map((e) => (e.meldung || e === naechste ? e : { ...e, berichtigungen: [], zuSpaet: [], zahlung: ossZahlung(e.zeilen, []) }))
-    .filter((e) => e.meldung || e.zeilen.length > 0 || e.berichtigungen.length > 0 || teilnahmeIm(wechsel, e))
-    .reverse();
+  const grundlage = { umsaetze, meldungen, registrierungen, heute };
+  const eintraege = Array.from({ length: anzahlQuartale }, (_, i) => quartalStand(quartalAusNr(erstes + i), grundlage));
+  // Berichtigungen gehen in die nächste Erklärung, also in das älteste offene Quartal mit Teilnahme
+  const naechste = eintraege.find((e) => e.teilnahme && !e.meldung && e.berichtigungen.length + e.zuSpaet.length > 0);
+  const { berichtigungen, zuSpaet } = ossBerichtigungen(umsaetze, meldungen, heute);
+  const untergebracht = (b: OssBerichtigung) => eintraege.some((e) => e.teilnahme && !e.meldung && ossQuartalKey(b) < ossQuartalKey(e));
+  return {
+    quartale: eintraege
+      .map((e) => (e.meldung || e === naechste ? e : { ...e, berichtigungen: [], zuSpaet: [], zahlung: ossZahlung(e.zeilen, []) }))
+      .filter((e) => e.meldung || e.zeilen.length > 0 || e.teilnahme)
+      .reverse(),
+    direkt: [...berichtigungen, ...zuSpaet].filter((b) => !untergebracht(b)),
+    vorAnmeldung,
+  };
 }
+
+export const ossQuartale = async (heute: string, q: Db | Tx = db): Promise<OssQuartalStand[]> => (await ossStand(heute, q)).quartale;
 
 const quartalNr = ({ jahr, quartal }: OssQuartal): number => jahr * 4 + quartal - 1;
 const quartalAusNr = (nr: number): OssQuartal => ({ jahr: Math.floor(nr / 4), quartal: (nr % 4) + 1 });
@@ -99,14 +140,30 @@ const anzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? ein
 
 /** Ein Quartal mit seinen Rechnungen und dem, was vor der Abgabe zu prüfen ist */
 export async function ossMeldung(quartal: OssQuartal, heute: string, q: Db | Tx = db) {
-  const quartale = await ossQuartale(heute, q);
+  const { quartale, direkt, vorAnmeldung } = await ossStand(heute, q);
   const stand = quartale.find((x) => gleich(x, quartal));
   if (!stand) return null;
   const { von, bis } = ossQuartalTage(quartal);
-  const belege = (await ossUmsaetze(q)).filter((u) => gleich(u.quartal, quartal));
-  const hinweise: OssHinweis[] = [];
+  const fremd = new Set(vorAnmeldung.map((u) => u.ursprungId));
+  const belege = (await ossUmsaetze(q)).filter((u) => gleich(u.quartal, quartal) && !fremd.has(u.ursprungId));
+  const hinweise = [...(await ohneZiellandHinweis(quartal, q)), ...direktHinweise(direkt.filter((b) => gleich(b, quartal)))];
   if (!stand.meldung) {
+    if (!stand.teilnahme) {
+      hinweise.push({
+        tone: "warning",
+        text: "Für dieses Quartal ist keine Anmeldung beim BZSt eingetragen. Trag sie unter One-Stop-Shop ein; ohne Anmeldung erklärst du die Steuer in den Ländern selbst.",
+        link: "/umsatzsteuer/oss",
+      });
+    }
     hinweise.push(...ossZeilenProbleme(stand.zeilen).map((text): OssHinweis => ({ tone: "error", text })));
+    hinweise.push(...ossRundungen(belege).map((text): OssHinweis => ({ tone: "info", text })));
+    const vorher = vorAnmeldung.filter((u) => gleich(u.quartal, quartal));
+    if (vorher.length > 0) {
+      hinweise.push({
+        tone: "warning",
+        text: `${formatEuro(vorher.reduce((s, u) => s + u.netto, 0))} netto liegen vor deiner Anmeldung und fehlen hier. Erkläre diese Umsätze direkt in ${laenderText(vorher)}.`,
+      });
+    }
     const offen = quartale.filter((x) => !x.meldung && ossQuartalKey(x) < ossQuartalKey(quartal)).map((x) => ossQuartalText(x));
     if (offen.length > 0)
       hinweise.push({ tone: "warning", text: `Noch nicht als abgegeben vermerkt: ${offen.reverse().join(", ")}. Gib die Quartale der Reihe nach ab.` });
@@ -135,6 +192,7 @@ export async function ossMeldung(quartal: OssQuartal, heute: string, q: Db | Tx 
   }
   return {
     ...stand,
+    direkt: direkt.filter((b) => gleich(b, quartal)),
     von,
     bis,
     vorbei: heute > bis,
@@ -146,6 +204,31 @@ export async function ossMeldung(quartal: OssQuartal, heute: string, q: Db | Tx 
 }
 
 export type OssMeldungAnsicht = NonNullable<Awaited<ReturnType<typeof ossMeldung>>>;
+
+const laenderText = (zeilen: readonly { land: string }[]) => new Intl.ListFormat("de").format([...new Set(zeilen.map((z) => landName(z.land)))]);
+
+const direktHinweise = (direkt: readonly OssBerichtigung[]): OssHinweis[] =>
+  direkt.map((b) => ({
+    tone: "warning",
+    text: `${landName(b.land)}: erklärt sind ${formatEuro(b.bisher)}, richtig wären ${formatEuro(b.berichtigt)}. Nach dem Ende der Teilnahme berichtigst du das direkt in diesem Land.`,
+  }));
+
+/** Rechnungen des Quartals, die trotz Wechsel noch deutsche Steuer ausweisen, fehlen in der Erklärung */
+async function ohneZiellandHinweis(quartal: OssQuartal, q: Db | Tx): Promise<OssHinweis[]> {
+  const liste = (await ossMitDeutscherSteuer(q)).filter((r) => gleich(ossQuartalVon(r.leistungstag), quartal));
+  if (liste.length === 0) return [];
+  const nummern = liste
+    .slice(0, 3)
+    .map((r) => r.nummer)
+    .join(", ");
+  return [
+    {
+      tone: "warning",
+      text: `${anzahl(liste.length, "Rechnung an einen Privatkunden steht", "Rechnungen an Privatkunden stehen")} noch ohne die Steuer des Ziellands und fehlen hier: ${nummern}${liste.length > 3 ? " …" : ""}. Ersetze sie vor der Abgabe.`,
+      link: "/umsatzsteuer/oss",
+    },
+  ];
+}
 
 async function offenImQuartal(von: string, endeAusschl: string, q: Db | Tx): Promise<{ bank: number; entwuerfe: number }> {
   const i = schema.invoices;
@@ -176,6 +259,7 @@ export async function vermerkeOssMeldung(actor: string, quartal: OssQuartal, ein
     const stand = (await ossQuartale(heute, tx)).find((x) => gleich(x, quartal));
     if (!stand) throw new OssError(`Im ${ossQuartalText(quartal)} gibt es nichts zu melden.`);
     if (stand.meldung) throw new OssError(`Für das ${ossQuartalText(quartal)} ist schon eine Abgabe vermerkt.`);
+    if (!stand.teilnahme) throw new OssError(`Trag zuerst deine Anmeldung beim BZSt ein: Ohne sie gibt es für das ${ossQuartalText(quartal)} keine Erklärung.`);
     if (ossStandKennung(stand) !== eingabe.kennung)
       throw new OssError("Die Umsätze haben sich geändert. Lade die Seite neu und vergleiche sie noch einmal mit der Erklärung.");
     const { zeilen, berichtigungen, zahlung } = stand;

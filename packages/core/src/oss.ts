@@ -1,8 +1,9 @@
 import { euRegelsatz, euSteuersaetzeAm, EU_ZIELLAENDER, euSatzArt, OSS_BEGINN, steuerland } from "./eu-steuersaetze.ts";
 import { TAX_RATES } from "./invoice.ts";
 import { landName } from "./laender.ts";
-import { type BasisPoints, type Cents, taxOf } from "./money.ts";
+import { type BasisPoints, type Cents, formatEuro, roundHalfAwayFromZero, taxIncluded, taxOf } from "./money.ts";
 import { istOss, type OssBehandlung } from "./oss-behandlungen.ts";
+import { ossSchwelleNorm, USTG_3F_AB } from "./oss-registrierung.ts";
 import type { OutgoingTaxDetails } from "./outgoing-tax.ts";
 import { formatPercent } from "./skonto.ts";
 import type { TaxTreatment } from "./treatment.ts";
@@ -18,19 +19,26 @@ import { kalenderjahr } from "./wirtschaftsjahr.ts";
 export interface OssWechsel {
   ab: string;
   verfahren: "zielland" | "inland";
-  /** Warum das Zielland gilt: Schwelle überschritten oder auf sie verzichtet (§ 3a Abs. 5 Satz 4, § 3c Abs. 4 Satz 2 UStG) */
-  grund: "schwelle" | "verzicht" | null;
+  /** Warum das Zielland gilt: Schwelle überschritten, auf sie verzichtet oder, seit 2027, beim BZSt angemeldet (oss-registrierung.ts) */
+  grund: "schwelle" | "verzicht" | "registrierung" | null;
 }
 
-export function ossWechselAm(wechsel: readonly OssWechsel[], tag: string): OssWechsel | null {
+/** Was der Nutzer einträgt; „registrierung“ folgt aus der Anmeldung */
+export type OssEintrag = OssWechsel & { grund: "schwelle" | "verzicht" | null };
+
+export function ossWechselAm<W extends OssWechsel>(wechsel: readonly W[], tag: string): W | null {
   return wechsel.filter((w) => w.ab <= tag).toSorted((a, b) => b.ab.localeCompare(a.ab))[0] ?? null;
 }
 
 /** Gilt am Tag der Leistung die Steuer des Ziellands? */
 export const ossGiltAm = (wechsel: readonly OssWechsel[], tag: string): boolean => ossWechselAm(wechsel, tag)?.verfahren === "zielland";
 
-/** Was gegen einen weiteren Wechsel spricht; `vorjahr` ist der Umsatz zur Schwelle im Jahr vor dem Wechsel */
-export function ossWechselProblem(bisher: readonly OssWechsel[], neu: OssWechsel, vorjahrUeberSchwelle: boolean): string | null {
+/** Was gegen einen weiteren Eintrag spricht; `angemeldet` = am Tag des Wechsels beim BZSt */
+export function ossWechselProblem(
+  bisher: readonly OssEintrag[],
+  neu: OssEintrag,
+  { vorjahrUeberSchwelle, angemeldet }: { vorjahrUeberSchwelle: boolean; angemeldet: boolean },
+): string | null {
   if (neu.ab < OSS_BEGINN) return "Das Verfahren gibt es für Leistungen ab dem 1. Juli 2021.";
   const vorher = ossWechselAm(
     bisher.filter((w) => w.ab !== neu.ab),
@@ -41,10 +49,13 @@ export function ossWechselProblem(bisher: readonly OssWechsel[], neu: OssWechsel
   // Die Schwelle gilt je Kalenderjahr: Zurück geht es nur zum Jahreswechsel, nach einem Verzicht erst nach zwei Kalenderjahren
   if (!neu.ab.endsWith("-01-01")) return "Zurück zur deutschen Umsatzsteuer geht es nur zum 1. Januar.";
   if (vorher.grund === "verzicht" && kalenderjahr(neu.ab) < kalenderjahr(vorher.ab) + 2) {
-    return `Der Verzicht auf die Schwelle bindet dich zwei Kalenderjahre, also mindestens bis Ende ${kalenderjahr(vorher.ab) + 1} (§ 3a Abs. 5 Satz 5, § 3c Abs. 4 Satz 3 UStG).`;
+    return `Der Verzicht auf die Schwelle bindet dich zwei Kalenderjahre, also mindestens bis Ende ${kalenderjahr(vorher.ab) + 1} (${ossSchwelleNorm(neu.ab, "bindung")}).`;
   }
-  return vorjahrUeberSchwelle
-    ? `${kalenderjahr(neu.ab) - 1} lagen deine Umsätze über der Schwelle; ${kalenderjahr(neu.ab)} gilt deshalb weiter die Steuer des Ziellands.`
+  if (vorjahrUeberSchwelle) {
+    return `${kalenderjahr(neu.ab) - 1} lagen deine Umsätze über der Schwelle; ${kalenderjahr(neu.ab)} gilt deshalb weiter die Steuer des Ziellands.`;
+  }
+  return angemeldet && neu.ab >= USTG_3F_AB
+    ? "Solange du beim BZSt angemeldet bist, gilt seit 2027 die Steuer des Ziellands (§ 3f Satz 4 UStG). Trag zuerst das Ende der Anmeldung ein."
     : null;
 }
 
@@ -76,26 +87,33 @@ const satzText = (rate: BasisPoints) => formatPercent(rate).replace("\u00a0", " 
 export const ossLand = (treatment: string, details: Pick<OutgoingTaxDetails, "foreignPlace"> | null | undefined): string | null =>
   istOss(treatment) && details?.foreignPlace?.country ? steuerland(details.foreignPlace.country) : null;
 
-/** Zielland aus der Anschrift: bei Ware, wohin sie geht (§ 3c Abs. 1 UStG), sonst der Kunde (§ 3a Abs. 5 UStG); null außerhalb */
+/** Anschrift, nach der sich das Zielland richtet: bei Ware, wohin sie geht (§ 3c Abs. 1 UStG), sonst der Kunde (§ 3a Abs. 5 UStG) */
+export const ossOrt = <A extends Anschrift>(treatment: OssBehandlung, kunde: A | null | undefined, lieferung?: A | null) =>
+  treatment === "oss_ware" && lieferung?.land ? lieferung : kunde;
+
+/** Zielland aus der Anschrift; null außerhalb der übrigen EU-Länder */
 export function ossZielland(treatment: OssBehandlung, kunde: Anschrift | null | undefined, lieferung?: Anschrift | null): string | null {
-  const ort = treatment === "oss_ware" && lieferung?.land ? lieferung : kunde;
+  const ort = ossOrt(treatment, kunde, lieferung);
   if (!ort?.land || vatTerritory(ort.land.toUpperCase(), ort.plz ?? undefined, ort.vatTerritory ?? undefined)) return null;
   const land = steuerland(ort.land);
   return EU_ZIELLAENDER.includes(land) ? land : null;
 }
 
-/** Was einer Rechnung, einem Angebot oder einer Vorlage mit Steuer des Ziellands fehlt; bei anderen Behandlungen nur fremde Sätze */
+/** Behandlungen, unter denen Ware oder Digitales an Privatkunden bis zur Schwelle läuft, und was danach passt; `eu_sonstige` sind nur Leistungen */
+const OHNE_ZIELLAND_STEUER: Partial<Record<TaxTreatment, string>> = {
+  regulaer: "„Ware“ oder „Digitale Leistung mit Steuer des Ziellands“",
+  eu_sonstige: "„Digitale Leistung mit Steuer des Ziellands“",
+};
+
+/** Was einer Rechnung, einem Angebot oder einer Vorlage mit Steuer des Ziellands fehlt; sonst fremde Sätze und deutsche Steuer nach dem Wechsel */
 export function ossProbleme(p: OssPruefung): string[] {
   const { treatment } = p;
   if (!istOss(treatment)) {
     const fremd = p.rates.filter((rate) => !(TAX_RATES as readonly number[]).includes(rate));
     if (fremd.length > 0) return [`${satzText(fremd[0]!)} gibt es nur mit der Steuer des Ziellands (One-Stop-Shop)`];
-    const zaehlt = treatment === "regulaer" && p.taxDetails?.euConsumer?.isPrivateCustomer && p.taxDetails.euConsumer.supplyKind === "electronic_or_distance";
-    return zaehlt && p.zielland
-      ? [
-          "Seit deinem Wechsel zum One-Stop-Shop gilt hier die Steuer des Ziellands; wähle bei Umsatzsteuer „Ware“ oder „Digitale Leistung mit Steuer des Ziellands“",
-        ]
-      : [];
+    const wahl = OHNE_ZIELLAND_STEUER[treatment];
+    const zaehlt = p.taxDetails?.euConsumer?.isPrivateCustomer && p.taxDetails.euConsumer.supplyKind === "electronic_or_distance";
+    return wahl && zaehlt && p.zielland ? [`Am Tag der Leistung gilt hier die Steuer des Ziellands; wähle bei Umsatzsteuer ${wahl}`] : [];
   }
   const probleme: string[] = [];
   // Kleinunternehmer lehnt schon outgoingTaxIssues ab
@@ -125,7 +143,7 @@ export function ossProbleme(p: OssPruefung): string[] {
 function anschriftProbleme(p: OssPruefung, treatment: OssBehandlung, land: string): string[] {
   // Andere Dienstleistungen haben ihren Ort nach § 3a Abs. 3 UStG, etwa am Grundstück oder bei der Veranstaltung
   if (treatment === "oss_dienst" || !p.kunde) return [];
-  const ort = treatment === "oss_ware" && p.lieferung?.land ? p.lieferung : p.kunde;
+  const ort = ossOrt(treatment, p.kunde as Anschrift, p.lieferung)!;
   if (!ort.land) return [];
   const name = treatment === "oss_ware" ? "Die Ware geht" : "Der Kunde wohnt";
   const wohin = treatment === "oss_ware" ? "nach" : "in";
@@ -137,8 +155,8 @@ function anschriftProbleme(p: OssPruefung, treatment: OssBehandlung, land: strin
 }
 
 /** Positionen mit den Sätzen des Ziellands: Ein Satz, den es dort nicht gibt, wird zum Regelsatz */
-export function mitZiellandSatz<P extends { taxRate: BasisPoints }>(lines: readonly P[], land: string, tag: string): P[] {
-  const regelsatz = euRegelsatz(land, tag);
+export function mitZiellandSatz<P extends { taxRate: BasisPoints }>(lines: readonly P[], land: string, tag: string, plz?: string | null): P[] {
+  const regelsatz = euRegelsatz(land, tag, plz);
   return lines.map((line) => (regelsatz === null || euSatzArt(land, line.taxRate, tag) ? line : { ...line, taxRate: regelsatz }));
 }
 
@@ -190,6 +208,8 @@ export interface OssUmsatz {
   tag: string;
   netto: Cents;
   steuer: Cents;
+  /** Verkauf ohne Rechnung: Die Steuer steckt in der Summe aller Verkäufe der Zeile, nicht einzeln gerundet */
+  ausBrutto?: boolean;
 }
 
 /** Satzart der Importdatei: 2 Dienstleistungen, 3 Warenlieferungen aus dem Inland */
@@ -206,19 +226,54 @@ export interface OssZeile {
 
 const nachLand = (a: { land: string }, b: { land: string }) => a.land.localeCompare(b.land);
 
-/** Zeilen der Erklärung je Art, Land und Satz; was sich ganz aufhebt, fehlt (keine Nullwerte, BOP-Hilfe Version 2.0) */
-export function ossZeilen(umsaetze: readonly OssUmsatz[]): OssZeile[] {
-  const zeilen = new Map<string, OssZeile>();
+/** Das Portal nimmt eine Steuer an, die höchstens 5,00 € von Satz mal Bemessungsgrundlage abweicht */
+const PORTAL_TOLERANZ: Cents = 500;
+
+/** Umsätze je Art, Land und Satz; was sich ganz aufhebt, fehlt (keine Nullwerte, BOP-Hilfe Version 2.0) */
+function summenJeSatz(umsaetze: readonly OssUmsatz[]): OssZeile[] {
+  const zeilen = new Map<string, OssZeile & { brutto: Cents }>();
   for (const u of umsaetze) {
     const satzart: OssSatzart = u.behandlung === "oss_ware" ? 3 : 2;
     const typ = euSatzArt(u.land, u.satz, u.tag) === "standard" ? "STANDARD" : "REDUCED";
     const key = `${satzart}${u.land}${typ}${u.satz}`;
-    const zeile = zeilen.get(key) ?? { satzart, land: u.land, satz: u.satz, typ, netto: 0, steuer: 0 };
-    zeilen.set(key, { ...zeile, netto: zeile.netto + u.netto, steuer: zeile.steuer + u.steuer });
+    const zeile = zeilen.get(key) ?? { satzart, land: u.land, satz: u.satz, typ, netto: 0, steuer: 0, brutto: 0 };
+    zeilen.set(
+      key,
+      u.ausBrutto ? { ...zeile, brutto: zeile.brutto + u.netto + u.steuer } : { ...zeile, netto: zeile.netto + u.netto, steuer: zeile.steuer + u.steuer },
+    );
   }
   return [...zeilen.values()]
+    .map(({ brutto, ...z }) => {
+      const steuer = taxIncluded(brutto, z.satz);
+      return { ...z, netto: z.netto + brutto - steuer, steuer: z.steuer + steuer };
+    })
     .filter((z) => z.netto !== 0 || z.steuer !== 0)
     .toSorted((a, b) => a.satzart - b.satzart || nachLand(a, b) || a.typ.localeCompare(b.typ) * -1 || b.satz - a.satz);
+}
+
+/**
+ * Viele kleine Rechnungen, jede für sich gerundet: Weicht ihre Steuer weiter ab, als das Portal annimmt, rechnet die Zeile einmal für die
+ * Summe, nie mit weniger Steuer, als in den Rechnungen steht: Ist sie zu niedrig, gilt Netto mal Satz, ist sie zu hoch, wächst das Netto.
+ */
+function fuerDasPortal(z: OssZeile): OssZeile {
+  const steuer = taxOf(z.netto, z.satz);
+  if (z.netto <= 0 || z.steuer < 0 || Math.abs(z.steuer - steuer) <= PORTAL_TOLERANZ) return z;
+  return z.steuer < steuer ? { ...z, steuer } : { ...z, netto: roundHalfAwayFromZero((z.steuer * 10_000) / z.satz) };
+}
+
+/** Zeilen der Erklärung je Art, Land und Satz */
+export const ossZeilen = (umsaetze: readonly OssUmsatz[]): OssZeile[] => summenJeSatz(umsaetze).map(fuerDasPortal);
+
+/** Zeilen, die wegen der Rundung anders in der Erklärung stehen als in den Rechnungen, mit beiden Beträgen */
+export function ossRundungen(umsaetze: readonly OssUmsatz[]): string[] {
+  return summenJeSatz(umsaetze).flatMap((z) => {
+    const neu = fuerDasPortal(z);
+    if (neu === z) return [];
+    const [was, alt, richtig] = neu.steuer === z.steuer ? ["Netto", z.netto, neu.netto] : ["Steuer", z.steuer, neu.steuer];
+    return [
+      `${landName(z.land)} ${satzText(z.satz)}: Viele einzeln gerundete Rechnungen ergeben mehr als 5 € Abweichung vom Satz, so nimmt das Portal sie nicht an. Trag als ${was} ${formatEuro(richtig)} ein statt ${formatEuro(alt)} laut Rechnungen; Datei und Zeilen stehen schon so da.`,
+    ];
+  });
 }
 
 /** Steuer je Land eines Quartals */
@@ -267,7 +322,7 @@ export function ossBerichtigungen(
 ): { berichtigungen: OssBerichtigung[]; zuSpaet: OssBerichtigung[] } {
   const alle = [...ossErklaert(meldungen)].flatMap(([key, erklaert]) => {
     const quartal = ossQuartalAus(key)!;
-    const richtig = ossSteuerJeLand(umsaetze.filter((u) => ossQuartalKey(u.quartal) === key));
+    const richtig = ossSteuerJeLand(ossZeilen(umsaetze.filter((u) => ossQuartalKey(u.quartal) === key)));
     return [...new Set([...Object.keys(erklaert), ...Object.keys(richtig)])]
       .map((land): OssBerichtigung => ({ ...quartal, land, bisher: erklaert[land] ?? 0, berichtigt: Math.max(0, richtig[land] ?? 0) }))
       .filter((b) => b.bisher !== b.berichtigt);
@@ -292,19 +347,13 @@ export function ossZahlung(zeilen: readonly { land: string; steuer: Cents }[], b
   };
 }
 
-/** Das Portal nimmt eine Steuer an, die höchstens 5,00 € von Satz mal Bemessungsgrundlage abweicht */
-const PORTAL_TOLERANZ: Cents = 500;
-
 /** Zeilen, die das Portal ablehnt, mit Grund */
-export function ossZeilenProbleme(zeilen: readonly OssZeile[]): string[] {
-  return zeilen.flatMap((z) => {
-    const name = `${landName(z.land)} ${satzText(z.satz)}`;
-    if (z.netto <= 0 || z.steuer < 0) return [`${name}: Die Summe ist nicht positiv, so nimmt das Portal sie nicht an. Prüfe die Rechnungen dieses Landes.`];
-    return Math.abs(z.steuer - taxOf(z.netto, z.satz)) > PORTAL_TOLERANZ
-      ? [`${name}: Die Steuer weicht mehr als 5 € vom Satz ab, so nimmt das Portal sie nicht an.`]
-      : [];
-  });
-}
+export const ossZeilenProbleme = (zeilen: readonly OssZeile[]): string[] =>
+  zeilen.flatMap((z) =>
+    z.netto <= 0 || z.steuer < 0
+      ? [`${landName(z.land)} ${satzText(z.satz)}: Die Summe ist nicht positiv, so nimmt das Portal sie nicht an. Prüfe die Belege dieses Landes.`]
+      : [],
+  );
 
 /** Ländercode in der Importdatei: Griechenland heißt EL */
 const portalLand = (land: string) => (land === "GR" ? "EL" : land);

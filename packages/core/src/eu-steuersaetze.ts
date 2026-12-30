@@ -4,6 +4,8 @@ import type { BasisPoints } from "./money.ts";
  * Umsatzsteuersätze der übrigen EU-Mitgliedstaaten seit Beginn des One-Stop-Shops am 1. Juli 2021, ein Jahreswert (Skill
  * `jahreswerte`). Quelle: „Taxes in Europe Database“ der EU-Kommission, Dienst retrieveVatRates, abgerufen am 29.12.2026
  * (https://ec.europa.eu/taxation_customs/tedb/). `scripts/jahreswerte/eu-saetze.ts` vergleicht die Tabelle mit dem Dienst.
+ * Die ermäßigten Sätze von Madeira und den Azoren (Ofício Circulado 25045/2024 der portugiesischen Steuerverwaltung) und die
+ * befristeten Spaniens für Lebensmittel (Real Decreto-ley 4/2024, Agencia Tributaria „Novedades 2024“) kennt der Dienst nicht.
  * `von` 2021-07-01 heißt: galt schon bei Beginn. Welcher ermäßigte Satz für eine Ware oder Leistung gilt, sagt das Recht
  * des Ziellands; Nullsätze einzelner Länder (etwa Bücher in Irland) stehen nicht dabei.
  */
@@ -50,7 +52,10 @@ const SAETZE: Readonly<Record<string, { standard: readonly Zeile[]; reduced: rea
     ],
     reduced: [[1300, "2025-01-01"], [900], [500, "2023-01-01", "2024-12-31"]],
   },
-  ES: { standard: [[2100]], reduced: [[1000], [400]] },
+  ES: {
+    standard: [[2100]],
+    reduced: [[1000], [750, "2024-10-01", "2024-12-31"], [500, "2023-01-01", "2024-09-30"], [400], [200, "2024-10-01", "2024-12-31"]],
+  },
   FI: {
     standard: [
       [2400, OSS_BEGINN, "2024-08-31"],
@@ -85,7 +90,21 @@ const SAETZE: Readonly<Record<string, { standard: readonly Zeile[]; reduced: rea
   MT: { standard: [[1800]], reduced: [[1200, "2024-01-01"], [700], [500]] },
   NL: { standard: [[2100]], reduced: [[900]] },
   PL: { standard: [[2300]], reduced: [[800], [500]] },
-  PT: { standard: [[2300]], reduced: [[2200, OSS_BEGINN, null, "Madeira"], [1600, OSS_BEGINN, null, "Azoren"], [1300], [600]] },
+  // Je Gebiet der Regelsatz zuerst (euRegelsatz)
+  PT: {
+    standard: [[2300]],
+    reduced: [
+      [2200, OSS_BEGINN, null, "Madeira"],
+      [1600, OSS_BEGINN, null, "Azoren"],
+      [1300],
+      [1200, OSS_BEGINN, null, "Madeira"],
+      [900, OSS_BEGINN, null, "Azoren"],
+      [600],
+      [500, OSS_BEGINN, "2024-09-30", "Madeira"],
+      [400, OSS_BEGINN, "2024-09-30", "Azoren"],
+      [400, "2024-10-01", null, "Azoren und Madeira"],
+    ],
+  },
   RO: {
     standard: [
       [1900, OSS_BEGINN, "2025-07-31"],
@@ -135,7 +154,19 @@ export function euSteuersaetzeAm(land: string, tag: string): EuSteuersatz[] {
   return EU_STEUERSAETZE.filter((s) => s.land === code && s.von <= tag && (s.bis === null || tag <= s.bis));
 }
 
-export const euRegelsatz = (land: string, tag: string): BasisPoints | null => euSteuersaetzeAm(land, tag).find((s) => s.art === "standard")?.satz ?? null;
+/** Teil eines Landes mit eigenem Regelsatz, an der Postleitzahl zu erkennen: 90xx bis 94xx Madeira, 95xx bis 99xx Azoren */
+export function euGebiet(land: string, plz: string | null | undefined): string | null {
+  const treffer = steuerland(land) === "PT" ? /^\s*(?:PT?-?\s*)?9(\d)/i.exec(plz ?? "") : null;
+  if (!treffer) return null;
+  return Number(treffer[1]) < 5 ? "Madeira" : "Azoren";
+}
+
+/** Regelsatz am Tag der Leistung; mit Postleitzahl der des Gebiets */
+export function euRegelsatz(land: string, tag: string, plz?: string | null): BasisPoints | null {
+  const saetze = euSteuersaetzeAm(land, tag);
+  const gebiet = euGebiet(land, plz);
+  return (saetze.find((s) => gebiet !== null && s.gebiet === gebiet) ?? saetze.find((s) => s.art === "standard"))?.satz ?? null;
+}
 
 /** Art eines Satzes am Tag der Leistung; null, wenn das Land ihn an diesem Tag nicht kennt */
 export const euSatzArt = (land: string, satz: BasisPoints, tag: string): EuSatzArt | null =>

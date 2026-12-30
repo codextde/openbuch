@@ -21,6 +21,10 @@ describe("Umsatzsteuersätze anderer EU-Länder", () => {
     expect(await pruefe(xml((land, saetze) => (land === "FR" ? [...saetze, 850] : saetze)))).toEqual({ befunde: [], warnungen: [] });
   });
 
+  it("die ermäßigten Sätze von Madeira und den Azoren nennt der Dienst nicht", async () => {
+    expect(await pruefe(xml((land, saetze) => (land === "PT" ? [2300, 2200, 1600, 1300, 600] : saetze)))).toEqual({ befunde: [], warnungen: [] });
+  });
+
   it("nennt je Land, was neu ist und was entfällt", async () => {
     const { befunde } = await pruefe(xml((land, saetze) => (land === "GR" ? [2500, ...saetze.slice(1)] : saetze)));
     expect(befunde).toHaveLength(1);

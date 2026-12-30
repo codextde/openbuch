@@ -30,6 +30,7 @@ const ART = {
   skonto: "Skonto",
   forderungsausfall: "Forderungsausfall",
   zahlung: "Zahlung vom",
+  bareinnahme: "Bareinnahme vom",
 } as const;
 
 const rechts = (titel: string, breite: `${number}em`) => ({ titel, rechts: true, breite });
@@ -189,7 +190,7 @@ export async function ossAufzeichnungen(jahr: number, q: Db | Tx = db): Promise<
       u.netto,
       u.steuer,
       "EUR",
-      u.art === "zahlung" ? `${formatDate(u.datum)}: ${formatEuro(u.netto + u.steuer)}` : u.art === "rechnung" ? (zahlungen.get(u.ursprungId) ?? "") : "",
+      u.invoiceId === null ? `${formatDate(u.datum)}: ${formatEuro(u.netto + u.steuer)}` : u.art === "rechnung" ? (zahlungen.get(u.ursprungId) ?? "") : "",
     ];
   });
   return { inhalt: toCsv([AUFZEICHNUNG, ...reihen]), filename: `OSS-Aufzeichnungen-${jahr}.csv` };

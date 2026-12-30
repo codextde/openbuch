@@ -57,8 +57,9 @@ function Stand({ stand, ungeklaert }: { stand: EuSchwellenStandMitRechnungen; un
       {stand.laender.length > 0 && <Laender stand={stand} />}
       {ungeklaert.length > 0 && <Vorlaeufig stand={stand} ungeklaert={ungeklaert} />}
       <p className="small muted" style={{ margin: 0 }}>
-        Verkäufe ohne Rechnung in Haben fehlen hier, etwa aus Kasse, Marktplatz oder der Zeit vor dem Umzug. Ab wann die Steuer des Ziellands gilt und die
-        Meldung je Quartal stehen unter <Link to="/umsatzsteuer/oss">One-Stop-Shop</Link>.
+        Verkäufe ohne Rechnung zählen nur mit, wenn sie mit der Steuer des Ziellands gebucht sind. Mit deutscher Steuer gebuchte aus Kasse und Marktplatz und
+        solche aus der Zeit vor dem Umzug fehlen. Ab wann die Steuer des Ziellands gilt und die Meldung je Quartal stehen unter{" "}
+        <Link to="/umsatzsteuer/oss">One-Stop-Shop</Link>.
       </p>
       {stand.rechnungen.length > 0 && <EuSchwelleRechnungen stand={stand} />}
     </div>

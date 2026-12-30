@@ -25,6 +25,10 @@ describe("Sätze des Ziellands in den Positionen", () => {
   });
 
   it("behält die Sätze gespeicherter Positionen und bietet die des Landes an", () => {
+    const madeira = mitOssZielland("oss_ware", null, { land: "PT", plz: "9000-018" });
+    expect(madeira?.foreignPlace).toEqual({ country: "PT", noForeignVat: false, postalCode: "9000-018" });
+    expect(satzDerPosition({ taxRate: 1900 }, ossSatz("oss_ware", madeira, TAG))).toBe(2200);
+    expect(satzDerPosition({ taxRate: 1900 }, ossSatz("oss_ware", mitOssZielland("oss_ware", madeira, { land: "PT", plz: "1990-096" }), TAG))).toBe(2300);
     expect(mitSatzLand([emptyLine("Stk.", 550)], "oss_ware", details("FR"))[0]).toMatchObject({ taxRate: 550, satzLand: "FR" });
     expect(ossSatzOptionen(frankreich!).map((o) => o.value)).toEqual(["2000", "1000", "550", "210"]);
   });

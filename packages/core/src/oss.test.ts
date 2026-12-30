@@ -5,9 +5,11 @@ import {
   ossBerichtigungen,
   ossErklaert,
   type OssGemeldet,
+  type OssEintrag,
   ossGiltAm,
   ossImportdatei,
   ossProbleme,
+  ossRundungen,
   type OssPruefung,
   ossQuartalTage,
   ossQuartalVon,
@@ -18,7 +20,7 @@ import {
   ossZeilenProbleme,
   ossZielland,
 } from "./oss.ts";
-import { euRegelsatz, euSatzArt, euSteuersaetzeAm, EU_ZIELLAENDER } from "./eu-steuersaetze.ts";
+import { euGebiet, euRegelsatz, euSatzArt, euSteuersaetzeAm, EU_ZIELLAENDER } from "./eu-steuersaetze.ts";
 
 const umsatz = (werte: Partial<OssUmsatz>): OssUmsatz => ({
   quartal: { jahr: 2026, quartal: 3 },
@@ -48,6 +50,33 @@ describe("Steuersätze der Zielländer", () => {
     expect(euSteuersaetzeAm("FR", "2026-08-10").map((s) => s.satz)).toEqual([2000, 1000, 550, 210]);
     expect(euRegelsatz("MC", "2026-08-10")).toBe(2000);
   });
+
+  it("Madeira und Azoren haben eigene Sätze; ihr Regelsatz folgt der Postleitzahl", () => {
+    expect(euGebiet("PT", "9000-018")).toBe("Madeira");
+    expect(euGebiet("PT", "9400-161")).toBe("Madeira");
+    expect(euGebiet("PT", "PT-9500-150")).toBe("Azoren");
+    expect(euGebiet("PT", "1990-096")).toBeNull();
+    expect(euGebiet("FR", "95000")).toBeNull();
+    expect(euRegelsatz("PT", "2026-08-10", "9000-018")).toBe(2200);
+    expect(euRegelsatz("PT", "2026-08-10", "9900-011")).toBe(1600);
+    expect(euRegelsatz("PT", "2026-08-10", "1990-096")).toBe(2300);
+    const im = (tag: string, gebiet: string) => euSteuersaetzeAm("PT", tag).flatMap((s) => (s.gebiet?.includes(gebiet) ? [s.satz] : []));
+    expect(im("2024-09-30", "Madeira")).toEqual([2200, 1200, 500]);
+    expect(im("2024-10-01", "Madeira")).toEqual([2200, 1200, 400]);
+    expect(im("2024-10-01", "Azoren")).toEqual([1600, 900, 400]);
+    // Jeder Satz steht je Tag nur einmal zur Auswahl
+    for (const tag of ["2024-09-30", "2024-10-01"]) {
+      const saetze = euSteuersaetzeAm("PT", tag).map((s) => s.satz);
+      expect(new Set(saetze).size, tag).toBe(saetze.length);
+    }
+  });
+
+  it("Spanien: befristete Sätze für Lebensmittel", () => {
+    const am = (tag: string) => euSteuersaetzeAm("ES", tag).map((s) => s.satz);
+    expect(am("2024-09-30")).toEqual([2100, 1000, 500, 400]);
+    expect(am("2024-10-01")).toEqual([2100, 1000, 750, 400, 200]);
+    expect(am("2025-01-01")).toEqual([2100, 1000, 400]);
+  });
 });
 
 describe("Wechsel zwischen deutscher Steuer und Steuer des Ziellands", () => {
@@ -63,14 +92,20 @@ describe("Wechsel zwischen deutscher Steuer und Steuer des Ziellands", () => {
 
   it("Zurück geht es nur zum Jahreswechsel, nicht nach einem Jahr über der Schwelle und nach Verzicht erst nach zwei Jahren", () => {
     const zurueck = (ab: string) => ({ ab, verfahren: "inland", grund: null }) as const;
-    expect(ossWechselProblem([schwelle], zurueck("2026-07-01"), false)).toContain("1. Januar");
-    expect(ossWechselProblem([schwelle], zurueck("2027-01-01"), true)).toContain("über der Schwelle");
-    expect(ossWechselProblem([schwelle], zurueck("2028-01-01"), false)).toBeNull();
-    expect(ossWechselProblem([verzicht], zurueck("2027-01-01"), false)).toContain("bis Ende 2027");
-    expect(ossWechselProblem([verzicht], zurueck("2028-01-01"), false)).toBeNull();
-    expect(ossWechselProblem([], zurueck("2027-01-01"), false)).toContain("schon die deutsche");
-    expect(ossWechselProblem([schwelle], verzicht, false)).toBeNull();
-    expect(ossWechselProblem([verzicht], schwelle, false)).toContain("schon");
+    const problem = (bisher: OssEintrag[], neu: OssEintrag, stand: { vorjahrUeberSchwelle?: boolean; angemeldet?: boolean } = {}) =>
+      ossWechselProblem(bisher, neu, { vorjahrUeberSchwelle: false, angemeldet: false, ...stand });
+    expect(problem([schwelle], zurueck("2026-07-01"))).toContain("1. Januar");
+    expect(problem([schwelle], zurueck("2027-01-01"), { vorjahrUeberSchwelle: true })).toContain("über der Schwelle");
+    expect(problem([schwelle], zurueck("2028-01-01"))).toBeNull();
+    expect(problem([verzicht], zurueck("2027-01-01"))).toContain("bis Ende 2027 (§ 3f Satz 3 UStG)");
+    expect(problem([{ ...verzicht, ab: "2025-02-01" }], zurueck("2026-01-01"))).toContain("bis Ende 2026 (§ 3a Abs. 5 Satz 5, § 3c Abs. 4 Satz 3 UStG)");
+    expect(problem([verzicht], zurueck("2028-01-01"))).toBeNull();
+    expect(problem([], zurueck("2027-01-01"))).toContain("schon die deutsche");
+    expect(problem([schwelle], verzicht)).toBeNull();
+    expect(problem([verzicht], schwelle)).toContain("schon");
+    // Seit 2027 bedeutet die Anmeldung den Verzicht, vorher nicht
+    expect(problem([schwelle], zurueck("2028-01-01"), { angemeldet: true })).toContain("§ 3f Satz 4 UStG");
+    expect(problem([{ ...schwelle, ab: "2024-03-01" }], zurueck("2026-01-01"), { angemeldet: true })).toBeNull();
   });
 });
 
@@ -122,7 +157,7 @@ describe("Prüfung einer Rechnung", () => {
     const inland = { treatment: "regulaer", taxDetails: null } as const;
     expect(probleme({ ...inland, rates: [2000] })).toContain("20 % gibt es nur mit");
     const euConsumer = { country: "FR", isPrivateCustomer: true, supplyKind: "electronic_or_distance" } as never;
-    expect(probleme({ ...inland, taxDetails: { foreignPlace: null, euConsumer }, rates: [1900] })).toContain("Seit deinem Wechsel");
+    expect(probleme({ ...inland, taxDetails: { foreignPlace: null, euConsumer }, rates: [1900] })).toContain("gilt hier die Steuer des Ziellands");
     expect(probleme({ ...inland, taxDetails: { foreignPlace: null, euConsumer }, rates: [1900], zielland: false })).toBe("");
   });
 });
@@ -163,7 +198,11 @@ describe("Meldung je Quartal", () => {
       ],
       berichtigungen: [],
     };
-    const umsaetze = [umsatz({ steuer: 2_000 }), umsatz({ land: "AT", steuer: 500 }), umsatz({ land: "IT", satz: 2200, steuer: 220 })];
+    const umsaetze = [
+      umsatz({ steuer: 2_000 }),
+      umsatz({ land: "AT", netto: 2_500, steuer: 500 }),
+      umsatz({ land: "IT", satz: 2200, netto: 1_000, steuer: 220 }),
+    ];
     const { berichtigungen, zuSpaet } = ossBerichtigungen(umsaetze, [q3], "2027-01-15");
     expect(berichtigungen).toEqual([
       { jahr: 2026, quartal: 3, land: "FR", bisher: 3_000, berichtigt: 2_000 },
@@ -186,10 +225,40 @@ describe("Meldung je Quartal", () => {
     expect(ossZahlung(zeilen, berichtigungen)).toEqual({ betrag: 1_000, erstattungen: [{ land: "FR", betrag: 300 }] });
   });
 
-  it("Eine negative Summe und eine Steuer neben dem Satz lehnt das Portal ab", () => {
+  it("Eine negative Summe lehnt das Portal ab", () => {
     expect(ossZeilenProbleme(ossZeilen([umsatz({ netto: -100, steuer: -20 })]))[0]).toContain("nicht positiv");
-    expect(ossZeilenProbleme(ossZeilen([umsatz({ steuer: 2_501 })]))[0]).toContain("mehr als 5 €");
-    expect(ossZeilenProbleme(ossZeilen([umsatz({ steuer: 2_500 })]))).toEqual([]);
+    expect(ossZeilenProbleme(ossZeilen([umsatz({})]))).toEqual([]);
+  });
+
+  describe("Viele kleine Verkäufe: 1.500 zu 9,99 € in die Niederlande", () => {
+    // 21 % aus 9,99 € sind 1,7338 €, einzeln gerundet 1,73 €
+    const verkaeufe = (ausBrutto?: boolean) =>
+      Array.from({ length: 1500 }, () => umsatz({ land: "NL", satz: 2100, netto: 826, steuer: 173, ...(ausBrutto ? { ausBrutto } : {}) }));
+    const nl = { satzart: 3, land: "NL", satz: 2100, typ: "STANDARD" };
+
+    it("Ohne Rechnung steckt die Steuer in der Summe", () => {
+      expect(ossZeilen(verkaeufe(true))).toEqual([{ ...nl, netto: 1_238_430, steuer: 260_070 }]);
+      expect(ossRundungen(verkaeufe(true))).toEqual([]);
+      // Eine Erstattung und Rechnungen in derselben Zeile zählen mit
+      const gemischt = [...verkaeufe(true), umsatz({ land: "NL", satz: 2100, netto: -826, steuer: -173, ausBrutto: true })];
+      expect(ossZeilen([...gemischt, umsatz({ land: "NL", satz: 2100, netto: 10_000, steuer: 2_100 })])).toEqual([
+        { ...nl, netto: 1_237_604 + 10_000, steuer: 259_897 + 2_100 },
+      ]);
+    });
+
+    it("Mit Rechnungen steht in der Erklärung nie weniger Steuer als in ihnen, und der Hinweis nennt den Betrag", () => {
+      expect(ossZeilen(verkaeufe())).toEqual([{ ...nl, netto: 1_239_000, steuer: 260_190 }]);
+      expect(ossRundungen(verkaeufe())).toEqual([expect.stringMatching(/^Niederlande 21 %: .*Trag als Steuer 2\.601,90\u00a0€ ein statt 2\.595,00\u00a0€/)]);
+      const aufgerundet = [umsatz({ steuer: 2_501 })];
+      expect(ossZeilen(aufgerundet)).toMatchObject([{ netto: 12_505, steuer: 2_501 }]);
+      expect(ossRundungen(aufgerundet)[0]).toContain("Netto 125,05");
+      expect(ossZeilen([umsatz({ steuer: 2_500 })])).toMatchObject([{ netto: 10_000, steuer: 2_500 }]);
+    });
+
+    it("Die gerundete Zeile ist keine Berichtigung", () => {
+      const meldung = { jahr: 2026, quartal: 3, zeilen: ossZeilen(verkaeufe()), berichtigungen: [] };
+      expect(ossBerichtigungen(verkaeufe(), [meldung], "2026-12-29").berichtigungen).toEqual([]);
+    });
   });
 
   it("Schreibt die Importdatei des Portals, Griechenland als EL", () => {

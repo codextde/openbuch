@@ -1,28 +1,17 @@
-import {
-  type BasisPoints,
-  type Cents,
-  istOss,
-  kategorieAnteil,
-  ossLand,
-  ossQuartalVon,
-  OSS_BEHANDLUNG_KEYS,
-  type OssUmsatz,
-  recordedTaxShares,
-} from "@haben/core";
+import { type BasisPoints, type Cents, istOss, ossLand, ossQuartalVon, OSS_BEHANDLUNG_KEYS, type OssUmsatz, recordedTaxShares } from "@haben/core";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { formatDate } from "../../../lib/format.ts";
-import { ossEinnahmen } from "../../db/openbuch/oss.ts";
-import { invoiceTotalsById, mixNachVerrechnungen } from "../rechnungen/index.ts";
+import { invoiceTotalsById, mixNachVerrechnungen, ossEinnahmenOhneRechnung } from "../rechnungen/index.ts";
 
 /** Ein Umsatz der Meldung mit seinem Beleg */
 export interface OssBeleg extends OssUmsatz {
-  art: "rechnung" | "storno" | "korrektur" | "skonto" | "forderungsausfall" | "zahlung";
-  /** Rechnung, Storno oder Korrektur mit dem Betrag; null bei einer Zahlung ohne Rechnung */
+  art: "rechnung" | "storno" | "korrektur" | "skonto" | "forderungsausfall" | "zahlung" | "bareinnahme";
+  /** Rechnung, Storno oder Korrektur mit dem Betrag; null bei einem Verkauf ohne Rechnung */
   invoiceId: string | null;
   transactionId?: string;
   nummer: string;
-  /** Rechnung über die Leistung oder die Zuordnung der Zahlung */
+  /** Rechnung über die Leistung, Zuordnung der Zahlung oder Zeile im Kassenbuch */
   ursprungId: string;
   /** Tag des Belegs oder der Ausbuchung */
   datum: string;
@@ -85,33 +74,18 @@ export async function ossUmsaetze(q: Db | Tx = db): Promise<OssBeleg[]> {
   );
 }
 
-/** Direkt gebuchte Zahlungen vom Marktplatz oder Shop; eine aufgehobene Zuordnung zählt nicht mehr */
+/** Verkäufe ohne Rechnung aus Bank und Kasse; ihre Steuer rechnet die Meldung aus der Summe (ossZeilen) */
 async function ohneRechnung(q: Db | Tx): Promise<OssBeleg[]> {
-  const a = schema.allocations;
-  const b = schema.bankTransactions;
-  const zeilen = await q
-    .select({
-      id: a.id,
-      transactionId: b.id,
-      amount: a.amount,
-      category: a.category,
-      satz: a.taxRate,
-      datum: sql<string>`coalesce(${a.date}, ${b.bookingDate})::text`,
-      kunde: b.counterpartyName,
-      land: ossEinnahmen.land,
-      tag: ossEinnahmen.leistungstag,
-    })
-    .from(ossEinnahmen)
-    .innerJoin(a, eq(a.id, ossEinnahmen.allocationId))
-    .innerJoin(b, eq(b.id, a.transactionId))
-    .where(sql`not exists (select 1 from allocations r where r.reverses_id = ${a.id})`)
-    .orderBy(ossEinnahmen.leistungstag, a.id);
-  return zeilen.flatMap(({ id, amount, category, satz, datum, tag, ...z }): OssBeleg[] => {
-    if (!category || !istOss(category) || satz === null) return [];
-    const { base, tax } = kategorieAnteil({ kategorie: category, steuersatz: satz }, amount);
-    const beleg = { art: "zahlung", invoiceId: null, ursprungId: id, nummer: formatDate(datum) } as const;
-    return [{ ...beleg, ...z, quartal: ossQuartalVon(tag), behandlung: category, tag, datum, satz, netto: base, steuer: tax }];
-  });
+  return (await ossEinnahmenOhneRechnung(q)).map(({ quelle, id, transactionId, ...z }) => ({
+    ...z,
+    art: quelle === "bank" ? "zahlung" : "bareinnahme",
+    invoiceId: null,
+    ...(transactionId ? { transactionId } : {}),
+    ursprungId: id,
+    nummer: formatDate(z.datum),
+    quartal: ossQuartalVon(z.tag),
+    ausBrutto: true,
+  }));
 }
 
 /** Skonto und Forderungsausfall mindern ihre Rechnung mit denselben Anteilen, wie sie gebucht sind; Gegenzeilen heben sie auf */

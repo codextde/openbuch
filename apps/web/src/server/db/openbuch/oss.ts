@@ -1,13 +1,22 @@
 import type { Cents, OssBerichtigung, OssZeile } from "@haben/core";
 import { bigint, date, index, jsonb, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { allocations } from "../schema.ts";
+import { allocations, cashEntries } from "../schema.ts";
 
-/** Tabellen aus drizzle-openbuch/oss_0001_one_stop_shop.sql und oss_0002_zahlung_ohne_rechnung.sql */
+/* Tabellen aus drizzle-openbuch/oss_*.sql */
+
 export const ossWechsel = pgTable("openbuch_oss_wechsel", {
   id: uuid("id").primaryKey().defaultRandom(),
   ab: date("ab", { mode: "string" }).notNull().unique(),
   verfahren: text("verfahren", { enum: ["zielland", "inland"] }).notNull(),
   grund: text("grund", { enum: ["schwelle", "verzicht"] }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Anmeldung beim BZSt; `bis` ist der letzte Tag der Teilnahme */
+export const ossRegistrierungen = pgTable("openbuch_oss_registrierungen", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  von: date("von", { mode: "string" }).notNull(),
+  bis: date("bis", { mode: "string" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -37,6 +46,15 @@ export const ossEinnahmen = pgTable("openbuch_oss_einnahmen", {
   allocationId: uuid("allocation_id")
     .primaryKey()
     .references(() => allocations.id),
+  land: text("land").notNull(),
+  leistungstag: date("leistungstag", { mode: "string" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const ossBareinnahmen = pgTable("openbuch_oss_bareinnahmen", {
+  cashEntryId: uuid("cash_entry_id")
+    .primaryKey()
+    .references(() => cashEntries.id),
   land: text("land").notNull(),
   leistungstag: date("leistungstag", { mode: "string" }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

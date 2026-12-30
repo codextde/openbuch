@@ -1,4 +1,19 @@
-import { EU_SCHWELLE, type EuSchwellenStand, formatEuro, kalenderjahr, OSS_BEGINN, ossFrist, ossQuartalTage, type OssWechsel, ossWechselAm } from "@haben/core";
+import {
+  addDays,
+  EU_SCHWELLE,
+  type EuSchwellenStand,
+  formatEuro,
+  kalenderjahr,
+  OSS_BEGINN,
+  type OssEintrag,
+  ossFrist,
+  ossQuartalTage,
+  type OssRegistrierung,
+  ossRegistriertAm,
+  ossSchwelleNorm,
+  ossWechselAm,
+  USTG_3F_AB,
+} from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
@@ -10,6 +25,7 @@ import { DatumFeld } from "../DatumFeld.tsx";
 import { Field } from "../Field.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { Select } from "../Select.tsx";
+import { abmeldungHinweis } from "./OssAnmeldung.tsx";
 
 type Wahl = "schwelle" | "verzicht" | "inland";
 
@@ -23,7 +39,7 @@ const WAHL: { value: Wahl; label: string; description: string }[] = [
   { value: "inland", label: "Wieder deutsche Umsatzsteuer", description: "Zum 1. Januar, wenn du im Vorjahr unter der Schwelle geblieben bist." },
 ];
 
-const VERFAHREN = (w: OssWechsel) =>
+const VERFAHREN = (w: OssEintrag) =>
   w.verfahren === "inland"
     ? "deutsche Umsatzsteuer"
     : `Steuer des Ziellands, ${w.grund === "verzicht" ? "auf die Schwelle verzichtet" : "Schwelle überschritten"}`;
@@ -32,12 +48,14 @@ const jahresbeginn = (jahr: number) => ossQuartalTage({ jahr, quartal: 1 }).von;
 
 /** Ab wann welche Steuer gilt; OpenBuch schlägt den Tag der Rechnung vor, mit der die Schwelle überschritten ist */
 export function OssEinstellung({
-  wechsel,
+  eintraege,
+  registrierungen,
   heute,
   schwelle,
   gesperrt,
 }: {
-  wechsel: readonly OssWechsel[];
+  eintraege: readonly OssEintrag[];
+  registrierungen: readonly OssRegistrierung[];
   heute: string;
   schwelle: EuSchwellenStand;
   gesperrt: boolean;
@@ -46,7 +64,7 @@ export function OssEinstellung({
   const speichern = useServerFn(saveOssWechsel);
   const entfernen = useServerFn(removeOssWechsel);
   const { busy, notice, run } = useAction();
-  const zielland = ossWechselAm(wechsel, "9999-12-31")?.verfahren === "zielland";
+  const zielland = ossWechselAm(eintraege, "9999-12-31")?.verfahren === "zielland";
   const vorschlag = schwelle.ueberschreitend?.leistungstag ?? (schwelle.stufe === "vorjahr" ? jahresbeginn(schwelle.jahr) : heute);
   const [wahl, setWahl] = useState<Wahl>(zielland ? "inland" : schwelle.stufe === "darunter" || schwelle.stufe === "keine" ? "verzicht" : "schwelle");
   const [ab, setAb] = useState(zielland ? jahresbeginn(kalenderjahr(heute) + 1) : vorschlag);
@@ -72,14 +90,14 @@ export function OssEinstellung({
   return (
     <form ref={form} className="card" onSubmit={onSubmit} noValidate aria-labelledby="oss-einstellung">
       <h2 id="oss-einstellung">Welche Steuer gilt</h2>
-      {wechsel.length > 0 && (
+      {eintraege.length > 0 && (
         <ul className="stack" style={{ listStyle: "none", margin: 0, padding: 0, gap: 8 }}>
-          {wechsel.map((w, i) => (
+          {eintraege.map((w, i) => (
             <li key={w.ab} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
               <span>
                 Ab {formatDate(w.ab)}: {VERFAHREN(w)}
               </span>
-              {i === wechsel.length - 1 && (
+              {i === eintraege.length - 1 && (
                 <button type="button" className="btn" disabled={busy} onClick={() => zurueck(w.ab)}>
                   Entfernen
                 </button>
@@ -91,11 +109,11 @@ export function OssEinstellung({
       <Field label="Neu eintragen">
         {(control) => <Select {...control} name="verfahren" value={wahl} options={WAHL} disabled={gesperrt} onChange={(value) => setWahl(value as Wahl)} />}
       </Field>
-      <Field label="Gilt für Leistungen ab" error={error("ab")} hint={anmeldung(wahl, ab, heute)} announceHint>
+      <Field label="Gilt für Leistungen ab" error={error("ab")} hint={anmeldung(wahl, ab, heute, ossRegistriertAm(registrierungen, ab))} announceHint>
         {(control) => <DatumFeld {...control} value={ab} onChange={setAb} disabled={gesperrt} required />}
       </Field>
       <p className="small muted" style={{ margin: 0 }}>
-        Die Einstellung gilt für Ware und digitale Leistungen in allen EU-Ländern gleich (§ 3a Abs. 5, § 3c Abs. 4 UStG, Schwelle {formatEuro(EU_SCHWELLE)}).
+        Die Einstellung gilt für Ware und digitale Leistungen in allen EU-Ländern gleich ({ossSchwelleNorm(ab || heute)}, Schwelle {formatEuro(EU_SCHWELLE)}).
         Festgeschriebene Rechnungen bleiben, wie sie sind.
       </p>
       <div className="actions">
@@ -108,10 +126,14 @@ export function OssEinstellung({
   );
 }
 
-/** Bis wann die Teilnahme beim BZSt angezeigt sein muss (§ 18j Abs. 1 UStG); die Abmeldung vor Beginn des Quartals */
-function anmeldung(wahl: Wahl, ab: string, heute: string): string | undefined {
+/** Bis wann die Teilnahme beim BZSt angezeigt oder widerrufen sein muss (§ 18j Abs. 1 UStG) */
+function anmeldung(wahl: Wahl, ab: string, heute: string, angemeldet: boolean): string | undefined {
   if (!ab) return undefined;
-  if (wahl === "inland") return `Melde dich beim BZSt vor dem ${formatDate(ab)} ab, sonst bleibt die Teilnahme bestehen.`;
+  if (wahl === "inland") {
+    if (!angemeldet) return undefined;
+    return `${abmeldungHinweis(addDays(ab, -1), heute)} ${ab >= USTG_3F_AB ? "Trag dann zuerst unten das Ende der Anmeldung ein: Bis dahin gilt die Steuer des Ziellands." : "Trag das Ende der Anmeldung unten ein."}`;
+  }
+  if (angemeldet) return undefined;
   const frist = ossFrist(ab);
   if (wahl === "verzicht" && ab.slice(5) !== "01-01" && ab > heute)
     return `Melde dich beim BZSt vor Beginn des Quartals an; ab der ersten Leistung gilt es nur bei Anzeige bis zum ${formatDate(frist)}.`;

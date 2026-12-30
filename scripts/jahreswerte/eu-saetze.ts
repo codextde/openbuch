@@ -17,6 +17,9 @@ const AKTION = "urn:ec.europa.eu:taxud:tedb:services:v1:VatRetrievalService/Retr
  */
 const OHNE_VERKAUF: Readonly<Record<string, readonly number[]>> = { ES: [700], FR: [90, 105, 850, 1300] };
 
+/** Ermäßigte Sätze von Madeira und den Azoren, die der Dienst nicht nennt; er kennt nur ihre Regelsätze */
+const NICHT_IM_DIENST: Readonly<Record<string, readonly number[]>> = { PT: [1200, 900, 400] };
+
 /** Griechenland heißt in der EU-Umsatzsteuer EL */
 const tedbLand = (land: string) => (land === "GR" ? "EL" : land);
 
@@ -49,8 +52,11 @@ export async function pruefeEuSaetze(heute: Date, holen: Holen): Promise<Ergebni
   const fehlend = EU_ZIELLAENDER.filter((land) => !amtlich.has(land));
   if (fehlend.length > 0) return warnung(`EU-Umsatzsteuersätze: Die Antwort des Dienstes nennt keine Sätze für ${fehlend.join(", ")}`);
   const zeilen = EU_ZIELLAENDER.flatMap((land) => {
-    const hier = euSteuersaetzeAm(land, tag).map((s) => s.satz);
-    const dort = amtlich.get(land)!.filter((satz) => !OHNE_VERKAUF[land]?.includes(satz));
+    const vergleichbar = (satz: number) => !OHNE_VERKAUF[land]?.includes(satz) && !NICHT_IM_DIENST[land]?.includes(satz);
+    const hier = euSteuersaetzeAm(land, tag)
+      .map((s) => s.satz)
+      .filter(vergleichbar);
+    const dort = amtlich.get(land)!.filter(vergleichbar);
     const neu = dort.filter((satz) => !hier.includes(satz));
     const weg = hier.filter((satz) => !dort.includes(satz));
     return neu.length + weg.length > 0 ? [`- ${land}: neu ${prozent(neu)}, entfallen ${prozent(weg)}`] : [];

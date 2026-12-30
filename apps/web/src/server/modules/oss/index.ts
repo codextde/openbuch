@@ -13,8 +13,10 @@ export {
   ossMeldung,
   type OssMeldungAnsicht,
   ossQuartale,
+  type OssStand,
+  ossStand,
   type OssQuartalStand,
   ossZahlungen,
   vermerkeOssMeldung,
 } from "./meldung.ts";
-export { entferneOssWechsel, OssError, speichereOssWechsel } from "./teilnahme.ts";
+export { entferneOssAnmeldung, entferneOssWechsel, OssError, speichereOssAnmeldung, speichereOssWechsel } from "./teilnahme.ts";
