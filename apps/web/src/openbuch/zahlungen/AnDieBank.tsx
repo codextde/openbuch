@@ -217,13 +217,23 @@ function KlaerenDialog({ auftrag, onClose, onFertig }: { auftrag: AuftragZeile; 
     <FormDialog open title="Hat die Bank ausgeführt?" onClose={onClose} gesperrt={busy}>
       <div className="form-dialog-message">
         <p style={{ margin: 0 }}>{auftrag.meldung}</p>
-        <ol style={{ margin: 0, paddingLeft: 20 }}>
-          <li>Warte mindestens 15 Minuten.</li>
-          <li>
-            Rufe unter <Link to="/bank">Bank</Link> die Umsätze von {auftrag.kontoName} ab, oder sieh im Online-Banking nach.
-          </li>
-          <li>Steht die Abbuchung dort, hat die Bank ausgeführt. Sonst sind die Überweisungen danach wieder offen.</li>
-        </ol>
+        {auftrag.art.startsWith("dauerauftrag") ? (
+          <ol style={{ margin: 0, paddingLeft: 20 }}>
+            <li>Warte mindestens 15 Minuten und hole dann unten die Daueraufträge von {auftrag.kontoName} von der Bank.</li>
+            <li>Ihre Liste zeigt, ob die Bank den Auftrag übernommen hat. Danach wähle hier, was stimmt.</li>
+          </ol>
+        ) : (
+          <ol style={{ margin: 0, paddingLeft: 20 }}>
+            <li>
+              Rufe unter <Link to="/bank">Bank</Link> die Umsätze von {auftrag.kontoName} ab, oder sieh im Online-Banking nach. Steht die Abbuchung dort, hat
+              die Bank ausgeführt.
+            </li>
+            <li>
+              „Nicht ausgeführt“ geht ab dem {formatDate(auftrag.klaerbarAb ?? auftrag.ausfuehrung)}, wenn die Umsätze bis dahin da sind und keine Abbuchung
+              zeigen. Danach sind die Überweisungen wieder offen.
+            </li>
+          </ol>
+        )}
         <NoticeBanner notice={notice} />
         <div className="actions">
           <button type="button" className="btn" disabled={busy} onClick={() => setze(false)}>

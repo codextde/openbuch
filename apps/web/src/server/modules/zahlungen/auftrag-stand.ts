@@ -1,10 +1,10 @@
-import type { Cents } from "@haben/core";
+import { addDays, type Cents, targetTagAb } from "@haben/core";
 import type { Abgleich } from "@haben/import";
-import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { ueberweisungen, ueberweisungPosten, ueberweisungVermerke } from "../../db/openbuch/zahlungen.ts";
-import { type AuftragStand, zahlungsauftraege as a, zahlungsauftragSchritte as s } from "../../db/openbuch/zahlungsauftraege.ts";
+import { type AuftragStand, type Dauerauftragsangaben, zahlungsauftraege as a, zahlungsauftragSchritte as s } from "../../db/openbuch/zahlungsauftraege.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 /*
@@ -47,10 +47,13 @@ export async function schrittSchreiben(tx: Tx, actor: string, auftrag: Zahlungsa
 /** 23514: Folge, die der Trigger nicht erlaubt; 23505: Ein anderes Fenster hat denselben Schritt schon geschrieben */
 const zuSpaet = (error: unknown) => ["23514", "23505"].includes((error as { cause?: { code?: string } } | null)?.cause?.code ?? "");
 
-/** Wie `schrittSchreiben` in eigener Transaktion; ein zweites Fenster, das schneller war, wird zur Meldung */
-export async function schrittFesthalten(actor: string, auftrag: Zahlungsauftrag, neu: NeuerSchritt): Promise<void> {
+/** Wie `schrittSchreiben` in eigener Transaktion, `vorher` prüft darin; ein zweites Fenster, das schneller war, wird zur Meldung */
+export async function schrittFesthalten(actor: string, auftrag: Zahlungsauftrag, neu: NeuerSchritt, vorher?: (tx: Tx) => Promise<void>): Promise<void> {
   try {
-    await withActor(actor, (tx) => schrittSchreiben(tx, actor, auftrag, neu));
+    await withActor(actor, async (tx) => {
+      await vorher?.(tx);
+      await schrittSchreiben(tx, actor, auftrag, neu);
+    });
   } catch (error) {
     if (zuSpaet(error))
       throw new ZahlungError("Der Auftrag ist schon einen Schritt weiter, vielleicht in einem anderen Fenster. Lade die Seite neu.", { cause: error });
@@ -105,6 +108,16 @@ export async function offeneAuftraege(): Promise<number> {
   return row!.n;
 }
 
+/** Eine Überweisung im Auftrag, wie die freigebende Person sie sieht: wohin, wie viel, wofür und was dabei auffiel */
+export interface AuftragPosten {
+  endToEndId: string;
+  empfaenger: string;
+  iban: string;
+  betrag: Cents;
+  zweck: string;
+  hinweise: string[];
+}
+
 export interface AuftragZeile {
   id: string;
   art: Zahlungsauftrag["art"];
@@ -126,7 +139,38 @@ export interface AuftragZeile {
   standSeit: Date;
   /** Alle Überweisungen stehen im Kontoauszug */
   imKontoauszug: boolean;
+  posten: AuftragPosten[];
+  /** Die Person hat beim Anlegen auf den Namensabgleich verzichtet */
+  ohneAbgleich: boolean;
+  /** Rhythmus eines Dauerauftrags */
+  plan: Dauerauftragsangaben["plan"] | null;
+  /** Unklar: ab wann „Nicht ausgeführt“ geht, wenn bis dahin Umsätze abgerufen sind */
+  klaerbarAb: string | null;
 }
+
+async function auftragsposten(transferIds: readonly string[]): Promise<Map<string, AuftragPosten[]>> {
+  if (transferIds.length === 0) return new Map();
+  const p = ueberweisungPosten;
+  const rows = await db
+    .select()
+    .from(p)
+    .where(inArray(p.transferId, [...transferIds]))
+    .orderBy(asc(p.empfaenger), asc(p.endToEndId));
+  const zu = new Map<string, AuftragPosten[]>();
+  for (const { transferId, endToEndId, empfaenger, iban, betrag, zweck, hinweise } of rows)
+    zu.set(transferId, [...(zu.get(transferId) ?? []), { endToEndId, empfaenger, iban, betrag, zweck, hinweise }]);
+  return zu;
+}
+
+function dauerauftragsposten({ dauerauftrag: d, summe }: Zahlungsauftrag): AuftragPosten[] {
+  return d ? [{ endToEndId: "", empfaenger: d.empfaenger, iban: d.iban, betrag: summe, zweck: d.zweck, hinweise: d.hinweise ?? [] }] : [];
+}
+
+/**
+ * Der Bankarbeitstag nach dem Ausführungstag: Reichen die Umsätze bis dahin und fehlt die Abbuchung, hat die Bank nicht
+ * ausgeführt. Was nach Annahmeschluss kommt, bucht sie erst am nächsten Tag.
+ */
+export const klaerbarAb = (ausfuehrung: string): string => targetTagAb(addDays(targetTagAb(ausfuehrung), 1));
 
 /** Die letzten Aufträge mit ihrem Stand, neueste zuerst; `ids`: nur diese */
 export async function auftragszeilen({ ids, limit = 100 }: { ids?: string[]; limit?: number } = {}): Promise<AuftragZeile[]> {
@@ -152,6 +196,7 @@ export async function auftragszeilen({ ids, limit = 100 }: { ids?: string[]; lim
     .where(and(sql`${s.id} in ${letzte}`, ids && inArray(a.id, ids)))
     .orderBy(desc(a.createdAt))
     .limit(limit);
+  const postenZu = await auftragsposten(rows.flatMap((r) => r.auftrag.transferId ?? []));
   return rows.map(({ auftrag, schritt, kontoName, person, nummer, empfaenger, fehlen }) => ({
     id: auftrag.id,
     art: auftrag.art,
@@ -172,5 +217,9 @@ export async function auftragszeilen({ ids, limit = 100 }: { ids?: string[]; lim
     auftragsnummer: nummer,
     standSeit: schritt.createdAt,
     imKontoauszug: auftrag.transferId !== null && fehlen === 0,
+    posten: auftrag.transferId ? (postenZu.get(auftrag.transferId) ?? []) : dauerauftragsposten(auftrag),
+    ohneAbgleich: auftrag.ohneAbgleich,
+    plan: auftrag.dauerauftrag?.plan ?? null,
+    klaerbarAb: schritt.stand === "unklar" ? klaerbarAb(auftrag.ausfuehrung) : null,
   }));
 }

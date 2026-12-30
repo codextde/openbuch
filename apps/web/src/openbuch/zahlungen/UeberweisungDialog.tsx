@@ -8,7 +8,7 @@ import { FormDialog } from "../../components/FormDialog.tsx";
 import { ibanAnzeige, IbanInput } from "../../components/IbanInput.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { Select } from "../../components/Select.tsx";
-import { errorMessage, formatDate } from "../../lib/format.ts";
+import { errorMessage } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { getKontaktZahlungsziele, getZahlungsformular, pruefeZahlungszielFn, speichereFreieUeberweisungFn } from "../../server/functions/zahlungen.ts";
@@ -312,27 +312,27 @@ export function Zweckfeld({ wert, onChange, error, hint }: { wert: string; onCha
   );
 }
 
-/** Sperrliste und frisch geänderte IBAN, sobald eine gültige IBAN dasteht */
-function useZielwarnung({ iban, contactId }: UeberweisungEingabe): string | null {
+/** Sperrliste, frisch geänderte IBAN und ein bekannter Name mit fremder IBAN, sobald eine gültige IBAN dasteht */
+function useZielwarnung({ iban, contactId, empfaenger }: UeberweisungEingabe): string | null {
   const pruefen = useServerFn(pruefeZahlungszielFn);
   const [warnung, setWarnung] = useState<{ zu: string; text: string | null }>({ zu: "", text: null });
-  const zu = ibanProblem(iban) === null && iban.trim() !== "" ? `${compactIban(iban)} ${contactId}` : "";
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `zu` steht für IBAN und Kontakt
+  const zu = ibanProblem(iban) === null && iban.trim() !== "" ? `${compactIban(iban)} ${contactId} ${empfaenger.trim()}` : "";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `zu` steht für IBAN, Kontakt und Namen
   useEffect(() => {
     if (!zu) return;
     const abbruch = { ja: false };
-    pruefen({ data: { iban, contactId: contactId || null } })
-      .then(({ sperre, neuSeit }) => {
-        if (abbruch.ja) return;
-        const wechsel =
-          neuSeit &&
-          `Diese IBAN steht erst seit dem ${formatDate(neuSeit)} im Kontakt, davor eine andere. Frag vor dem Überweisen über einen bekannten Weg nach.`;
-        setWarnung({ zu, text: sperre ? `${sperre}. Überweisen lässt sich dorthin nicht.` : wechsel });
-      })
-      // Ohne Antwort prüft der Server beim Erzeugen
-      .catch(() => undefined);
+    // Erst nach einer Tipppause: Der Name ändert sich mit jedem Zeichen
+    const pause = setTimeout(() => {
+      pruefen({ data: { iban, contactId: contactId || null, empfaenger } })
+        .then(({ sperre, hinweise }) => {
+          if (!abbruch.ja) setWarnung({ zu, text: sperre ? `${sperre}. Überweisen lässt sich dorthin nicht.` : hinweise.join(" ") || null });
+        })
+        // Ohne Antwort prüft der Server beim Erzeugen
+        .catch(() => undefined);
+    }, 300);
     return () => {
       abbruch.ja = true;
+      clearTimeout(pause);
     };
   }, [zu]);
   return warnung.zu === zu ? warnung.text : null;

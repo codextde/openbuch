@@ -1,5 +1,4 @@
-import { addDays, type SepaTransaction, skontoOffer } from "@haben/core";
-import { sql } from "drizzle-orm";
+import { addDays, compactIban, formatEuro, type SepaTransaction, skontoOffer } from "@haben/core";
 import { z } from "zod";
 import type { Tx } from "../../db/index.ts";
 import { ueberweisungPosten as postenTabelle } from "../../db/openbuch/zahlungen.ts";
@@ -14,8 +13,9 @@ import {
   lohnzahlungenPlanen,
   newId,
 } from "../bank/index.ts";
+import { erledigteSchluessel } from "./erledigt.ts";
 import { terminFuer, vorbereiteteZahlungen } from "./liste.ts";
-import { ueberweisungenJeBeleg, ueberwieseneLoehne, unterwegs } from "./posten.ts";
+import { nurEineErzeugung, ueberweisungenJeBeleg, ueberwieseneLoehne, unterwegs } from "./posten.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
 import { steuernUnterwegs } from "./steuerzeilen.ts";
 import { alsErzeugtMerken } from "./vorbereiten.ts";
@@ -32,7 +32,15 @@ export const auswahlSchema = z.object({
   /** Auch Belege, deren offener Betrag schon unterwegs ist */
   trotzdem: z.boolean().default(false),
   items: z
-    .array(z.object({ key: z.string().min(1).max(200), skonto: z.boolean().default(false) }))
+    .array(
+      z.object({
+        key: z.string().min(1).max(200),
+        skonto: z.boolean().default(false),
+        /** IBAN und Betrag, wie sie die Person beim Auswählen sah; ist inzwischen etwas anders, geht nichts hinaus */
+        iban: z.string().min(1).max(40),
+        betrag: z.number().int().min(1),
+      }),
+    )
     .min(1, "Keine Überweisung ausgewählt")
     .max(500, "Höchstens 500 Überweisungen in einer Datei")
     .refine((items) => new Set(items.map((i) => i.key)).size === items.length, "Eine Überweisung ist doppelt ausgewählt"),
@@ -61,6 +69,15 @@ function hindernis(zeile: Zahlungszeile, { bankAccountId, trotzdem }: Auswahl): 
   if (zeile.problem) return zeile.problem;
   if (zeile.vonKonto && zeile.vonKonto.id !== bankAccountId) return `vorbereitet vom Konto ${zeile.vonKonto.name}, wähle es als Auftraggeberkonto`;
   if (zeile.beleg && zeile.beleg.unterwegs + zeile.betrag > zeile.beleg.offen && !trotzdem) return "der offene Betrag ist schon unterwegs";
+  return null;
+}
+
+/** Was jetzt anders ist als in der Liste, die die Person sah; null, wenn alles gleich ist */
+function abweichung(gesehen: { iban: string; betrag: number }, { zeile, transaction }: PlanPosition): string | null {
+  const { creditor, amount } = transaction;
+  if (compactIban(creditor.iban) !== compactIban(gesehen.iban))
+    return `${zeile.titel}: Die IBAN hat sich geändert, sie ist jetzt ${creditor.iban}. Lade die Seite neu und prüfe sie.`;
+  if (amount !== gesehen.betrag) return `${zeile.titel}: Der Betrag ist jetzt ${formatEuro(amount)} statt ${formatEuro(gesehen.betrag)}. Lade die Seite neu.`;
   return null;
 }
 
@@ -96,7 +113,7 @@ export async function planen(auswahl: Auswahl, now: Date): Promise<PlanPosition[
     auswahl.executionDate,
   );
   const loehne = await lohnzahlungenPlanen(positionen.flatMap(({ zeile }) => (zeile.art === "lohn" ? [zeile.key.slice("lohn:".length)] : [])));
-  return positionen.map(({ zeile, ausfuehrung }) => {
+  const plan = positionen.map(({ zeile, ausfuehrung }) => {
     const beleg = belege.find((b) => b.documentId === zeile.beleg?.documentId) ?? null;
     const lohn = loehne.find((l) => `lohn:${l.payslipId}` === zeile.key) ?? null;
     const eigene: SepaTransaction = {
@@ -108,6 +125,9 @@ export async function planen(auswahl: Auswahl, now: Date): Promise<PlanPosition[
     const transaction = { ...(beleg?.transaction ?? lohn?.transaction ?? eigene), executionDate: ausfuehrung };
     return { zeile, ausfuehrung, beleg: beleg && { ...beleg, transaction }, lohn: lohn && { ...lohn, transaction }, transaction };
   });
+  const anders = plan.flatMap((p, i) => abweichung(auswahl.items[i]!, p) ?? []);
+  if (anders.length > 0) throw new ZahlungError(anders.join(" "));
+  return plan;
 }
 
 /** Das früheste Datum steht als Ausführungsdatum an der Datei */
@@ -118,13 +138,13 @@ export const fruehestes = (plan: readonly PlanPosition[]): string => plan.map((p
  * zugleich, sonst überwiesen zwei Fenster denselben Beleg.
  */
 export async function planPruefen(tx: Tx, plan: readonly PlanPosition[], now: Date): Promise<void> {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('openbuch_ueberweisungen'))`);
+  await nurEineErzeugung(tx);
   if (plan.some((p) => p.ausfuehrung < today(now) || p.ausfuehrung > addDays(today(now), 365)))
     throw new ZahlungError("Das Ausführungsdatum liegt in der Vergangenheit oder mehr als ein Jahr voraus.");
   const belege = plan.flatMap((p) => p.beleg ?? []);
   if (belege.length > 0) await assertZieleGelten(tx, belege);
   const frueher = await ueberweisungenJeBeleg(
-    belege.map((b) => b.documentId),
+    belege.map((b) => ({ id: b.documentId, iban: b.transaction.creditor.iban })),
     tx,
   );
   const loehne = await ueberwieseneLoehne(
@@ -135,6 +155,10 @@ export async function planPruefen(tx: Tx, plan: readonly PlanPosition[], now: Da
     plan.flatMap((p) => steuerSchluessel(p.zeile) ?? []),
     tx,
   );
+  const erledigt = await erledigteSchluessel(
+    plan.map((p) => p.zeile.key),
+    tx,
+  );
   const gesperrt = await gesperrteIbans(
     plan.map((p) => p.transaction.creditor.iban),
     tx,
@@ -142,7 +166,7 @@ export async function planPruefen(tx: Tx, plan: readonly PlanPosition[], now: Da
   for (const { zeile, transaction, lohn } of plan) {
     const stand = zeile.beleg ? Math.min(unterwegs(frueher.get(zeile.beleg.documentId) ?? []), zeile.beleg.offen) : 0;
     const steuer = steuern.get(steuerSchluessel(zeile) ?? "") ?? 0;
-    if (stand !== (zeile.beleg?.unterwegs ?? 0) || steuer !== (zeile.steuerUnterwegs ?? 0) || (lohn && loehne.has(lohn.payslipId)))
+    if (stand !== (zeile.beleg?.unterwegs ?? 0) || steuer !== (zeile.steuerUnterwegs ?? 0) || (lohn && loehne.has(lohn.payslipId)) || erledigt.has(zeile.key))
       throw new ZahlungError(`${zeile.titel}: Dazu wurde gerade schon eine Überweisung erzeugt. Lade die Seite neu.`);
     const grund = gesperrt.get(transaction.creditor.iban);
     if (grund !== undefined) throw new ZahlungError(`${zeile.titel}: ${sperrText(grund)}`);
@@ -172,6 +196,7 @@ export async function planSpeichern(tx: Tx, transferId: string, plan: readonly P
       payslipId: lohn?.payslipId ?? null,
       nachKontoId: zeile.nachKontoId,
       steuer: steuerSchluessel(zeile),
+      hinweise: zeile.hinweise.map((h) => h.text),
     })),
   );
   await alsErzeugtMerken(

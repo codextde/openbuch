@@ -36,12 +36,14 @@ import { getInvoiceSummary } from "../../server/functions/invoices.ts";
 import { getMindestbestandWarnung } from "../../server/functions/liquiditaet.ts";
 import { getZahlungshinweise } from "../../server/functions/beleg-zahlung.ts";
 import { getExpiringQuotes } from "../../server/functions/quotes.ts";
+import { getSicherheitsmeldungen } from "../../server/functions/sicherheitsmeldungen.ts";
 import { getLaufendeVoranmeldung, getOverviewCards } from "../../server/functions/uebersicht.ts";
 import { getOverview } from "../../server/functions/vat.ts";
 import { getErinnerungenAnzahl } from "../../server/functions/zahlungserinnerung.ts";
 import { Zahlungshinweise } from "../../components/Zahlungshinweise.tsx";
 import { einrichtungsAufgaben } from "../../lib/einrichtung.ts";
 import { offeneAfaText } from "../../lib/offene-afa.ts";
+import { Sicherheitsmeldungen } from "../../openbuch/zahlungen/Sicherheitsmeldungen.tsx";
 import { ermutigung, gruss } from "../../lib/begruessung.ts";
 import { useBereichAktiv } from "../../lib/use-bereich.ts";
 import diagramm from "../../styles/auswertungen.css?url";
@@ -49,7 +51,7 @@ import styles from "../../styles/uebersicht.css?url";
 
 export const Route = createFileRoute("/_app/")({
   loader: async () => {
-    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, laufend, zahlungshinweise] = await Promise.all([
+    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, laufend, zahlungshinweise, sicherheit] = await Promise.all([
       getOverview(),
       getInvoiceSummary(),
       getBackupStatus(),
@@ -60,8 +62,9 @@ export const Route = createFileRoute("/_app/")({
       getErinnerungenAnzahl(),
       getLaufendeVoranmeldung(),
       getZahlungshinweise(),
+      getSicherheitsmeldungen(),
     ]);
-    return { ...vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, laufend, zahlungshinweise };
+    return { ...vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, laufend, zahlungshinweise, sicherheit };
   },
   head: () => ({ meta: [{ title: tabTitel("Übersicht") }], links: [diagramm, styles].map((href) => ({ rel: "stylesheet", href })) }),
   component: OverviewPage,
@@ -314,6 +317,8 @@ function OverviewPage() {
       <p className="begruessung begruessung-fluss">{satz}</p>
 
       <BelegUploadErgebnis />
+
+      <Sicherheitsmeldungen meldungen={data.sicherheit} />
 
       {data.mode === "simuliert" && vatRequired && elsterHinweise && <EricHinweis />}
 

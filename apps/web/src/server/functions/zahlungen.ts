@@ -4,11 +4,15 @@ import { authMiddleware } from "../middleware.ts";
 import { listSepaTransfers } from "../modules/bank/index.ts";
 import { listContactChoices } from "../modules/stammdaten/index.ts";
 import {
+  alsUeberwiesenVermerken,
   ausfuehrungVermerken,
   auswahlSchema,
   belegzahlungSchema,
   belegzahlungSpeichern,
   entsperren,
+  erledigteZahlungen,
+  erledigtSchema,
+  erledigtZuruecknehmen,
   ERZEUGT_LIMIT,
   erzeugteUeberweisungen,
   erzeugtFilterSchema,
@@ -28,6 +32,7 @@ import {
   ueberweisungsdateiErzeugen,
   umbuchungSchema,
   umbuchungSpeichern,
+  vermerkSchema,
   vorbereiteteLoeschen,
   vorbereiteteZahlungen,
   vorlageLoeschen,
@@ -43,8 +48,13 @@ import { today } from "../today.ts";
 export const getVorbereitet = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
-    const [zeilen, accounts, transfers] = await Promise.all([vorbereiteteZahlungen(), zahlungskontenListe(), listSepaTransfers(5)]);
-    return { zeilen, accounts, transfers, today: today() };
+    const [zeilen, erledigt, accounts, transfers] = await Promise.all([
+      vorbereiteteZahlungen(),
+      erledigteZahlungen(),
+      zahlungskontenListe(),
+      listSepaTransfers(5),
+    ]);
+    return { zeilen, erledigt, accounts, transfers, today: today() };
   });
 
 export const erzeugeUeberweisungenFn = createServerFn({ method: "POST" })
@@ -59,9 +69,26 @@ export const getErzeugt = createServerFn({ method: "GET" })
 
 export const vermerkeAusfuehrungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ endToEndId: z.string().min(1).max(35), nichtAusgefuehrt: z.boolean() }))
+  .validator(vermerkSchema)
   .handler(async ({ data, context }) => {
     await ausfuehrungVermerken(context.user.id, data);
+    return { ok: true };
+  });
+
+/** Bezahlt, ohne dass OpenBuch oder das Bankkonto davon weiß: GiroCode vom privaten Konto, Verrechnung durch das Finanzamt */
+export const vermerkeUeberwiesenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(erledigtSchema)
+  .handler(async ({ data, context }) => {
+    await alsUeberwiesenVermerken(context.user.id, data);
+    return { ok: true };
+  });
+
+export const nimmUeberwiesenZurueckFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ schluessel: z.string().min(1).max(200) }))
+  .handler(async ({ data, context }) => {
+    await erledigtZuruecknehmen(context.user.id, data.schluessel);
     return { ok: true };
   });
 
@@ -81,7 +108,7 @@ export const getKontaktZahlungsziele = createServerFn({ method: "GET" })
 
 export const pruefeZahlungszielFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ iban: z.string().max(60), contactId: z.uuid().nullable() }))
+  .validator(z.object({ iban: z.string().max(60), contactId: z.uuid().nullable(), empfaenger: z.string().max(140) }))
   .handler(({ data }) => zahlungszielPruefen(data));
 
 export const speichereFreieUeberweisungFn = createServerFn({ method: "POST" })

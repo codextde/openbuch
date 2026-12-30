@@ -1,6 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { auswahlAus } from "./test-auswahl.ts";
 
 const FINANZAMT = "DE02120300000000202051";
 const GEMEINDE = "DE23750500000000123456";
@@ -58,10 +59,10 @@ describe.skipIf(!testDatabaseUrl)("Steuern per Überweisung (Postgres)", () => {
   }
 
   const zeilen = async (zeitpunkt = now) => (await zahlungen.vorbereiteteZahlungen(zeitpunkt)).filter((z) => z.art === "steuer");
-  const erzeugen = (key: string) =>
+  const erzeugen = async (key: string) =>
     zahlungen.ueberweisungsdateiErzeugen(
       actor,
-      zahlungen.auswahlSchema.parse({ bankAccountId: konto.id, executionDate: "2026-11-02", terminJeZahlung: true, items: [{ key }] }),
+      zahlungen.auswahlSchema.parse({ bankAccountId: konto.id, executionDate: "2026-11-02", terminJeZahlung: true, items: auswahlAus(await zeilen(), [key]) }),
       now,
     );
 
@@ -94,7 +95,7 @@ describe.skipIf(!testDatabaseUrl)("Steuern per Überweisung (Postgres)", () => {
     expect(await zeilen()).toEqual([]);
     const [posten] = await zahlungen.erzeugteUeberweisungen({});
     expect(posten).toMatchObject({ art: "steuer", steuer: `ust:${id}`, betrag: 19_000 });
-    await zahlungen.ausfuehrungVermerken(actor, { endToEndId: posten!.endToEndId, nichtAusgefuehrt: true });
+    await zahlungen.ausfuehrungVermerken(actor, { endToEndId: posten!.endToEndId, vermerk: "nicht_ausgefuehrt" });
     expect(await zeilen()).toHaveLength(1);
   });
 

@@ -1,6 +1,6 @@
 import { type FintsAnmeldung, type FintsTanAnfrage, type FintsZahlungssitzung, zahlungAnmelden, zahlungAnmeldenWeiter } from "@haben/import";
-import { fehlertext } from "../../fehlertext.ts";
 import { einzelnerBankabruf, fintsImDialog, fintsPinFragen, fintsVorgangMerken, pinAbgelehnt, type Zahlungszugang } from "../bank/index.ts";
+import { errorCause, logFailure } from "../mail/index.ts";
 import type { Abgleichsergebnis, Zahlungsschritt } from "./zahlungsschritt.ts";
 
 /* Dialog mit der Bank für Zahlungsaufträge und Daueraufträge: PIN, Anmeldung und TAN. Der Auftrag selbst: auftrag-senden.ts */
@@ -27,13 +27,17 @@ export async function dialogBeginnen<T>(l: Dialoglauf, dann: Bereit<T>): Promise
     const anmeldung = await versuchen(() => zahlungAnmelden(zugang.client(pin)));
     return typeof anmeldung === "string" ? nichtGesendet(anmeldung) : nachAnmeldung(l, anmeldung, dann);
   };
-  if (zugang.pinNoetig) return fintsPinFragen(actor, zugang.verbindungId, zugang.login, anmelden, true);
-  return einzelnerBankabruf(zugang.verbindungId, () => fintsImDialog(() => anmelden(null)));
+  const { verbindungId, login, bankName: bank, host } = zugang;
+  if (zugang.pinNoetig) return fintsPinFragen(actor, verbindungId, { login, bank, host }, anmelden, true);
+  return einzelnerBankabruf(verbindungId, () => fintsImDialog(() => anmelden(null)));
 }
 
-/** Bei der Anmeldung geht kein Auftrag hinaus, ein Netzfehler ist hier harmlos */
+/** Bei der Anmeldung geht kein Auftrag hinaus, ein Netzfehler ist hier harmlos; den Grund nennt nur das Server-Log */
 const versuchen = (anmelden: () => Promise<FintsAnmeldung>): Promise<FintsAnmeldung | string> =>
-  anmelden().catch((error: unknown) => `Keine Verbindung zur Bank: ${fehlertext(error)}`);
+  anmelden().catch((error: unknown) => {
+    logFailure("Anmeldung bei der Bank", errorCause(error));
+    return "Keine Verbindung zur Bank. Versuche es später noch einmal.";
+  });
 
 /** 9910 und 9930 bis 9942: PIN falsch oder Zugang gesperrt */
 const PIN_FALSCH = new Set([9910, 9930, 9931, 9942]);

@@ -1,20 +1,21 @@
-import { amountError, formatDecimal, parseEuro } from "@haben/core";
+import { amountError, formatDecimal, formatEuro, parseEuro } from "@haben/core";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../components/Field.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
+import { formatDateTime } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
-import { type getSendeneinstellung, speichereSendeneinstellungFn } from "../../server/functions/zahlungsauftraege.ts";
+import { entscheideGrenzeFn, type getSendeneinstellung, speichereSendeneinstellungFn } from "../../server/functions/zahlungsauftraege.ts";
 
 type Data = Awaited<ReturnType<typeof getSendeneinstellung>>;
 
 /** Schalter für das Senden über FinTS; aus, bis der Inhaber ihn einschaltet */
-export function Sendeeinstellung({ data }: { data: Data }) {
+export function Sendeeinstellung({ data, ich }: { data: Data; ich: string }) {
   const router = useRouter();
   const speichern = useServerFn(speichereSendeneinstellungFn);
-  const { busy, notice, run } = useAction();
+  const { busy, notice, setNotice, run } = useAction();
   const [aktiv, setAktiv] = useState(data.aktiv);
   const [selbst, setSelbst] = useState(data.aktiv);
   const [grenze, setGrenze] = useState(data.zweitePersonAb === null ? "" : formatDecimal(data.zweitePersonAb));
@@ -28,9 +29,10 @@ export function Sendeeinstellung({ data }: { data: Data }) {
     event.preventDefault();
     if (!check()) return;
     void run(async () => {
-      await speichern({ data: { aktiv, selbstBetrieben: selbst, zweitePersonAb: aktiv ? cent : data.zweitePersonAb } });
+      const { beantragt } = await speichern({ data: { aktiv, selbstBetrieben: selbst, zweitePersonAb: aktiv ? cent : data.zweitePersonAb } });
       await router.invalidate();
-    }, "Gespeichert.");
+      setNotice({ tone: "ok", text: beantragt ? "Gespeichert. Die neue Grenze gilt erst, wenn ein anderer Inhaber zustimmt." : "Gespeichert." });
+    });
   }
 
   return (
@@ -46,6 +48,7 @@ export function Sendeeinstellung({ data }: { data: Data }) {
         </p>
       ) : (
         <form ref={form} noValidate onSubmit={onSubmit} aria-label="Direkt an die Bank senden" className="stack" style={{ gap: 12 }}>
+          {data.antrag && <Grenzantrag antrag={data.antrag} bisher={data.zweitePersonAb} ich={ich} />}
           <label className="checkbox">
             <input type="checkbox" checked={aktiv} onChange={(e) => setAktiv(e.target.checked)} />
             Überweisungen über FinTS senden
@@ -73,7 +76,7 @@ export function Sendeeinstellung({ data }: { data: Data }) {
                 hint={
                   data.personen < 2
                     ? "Braucht einen zweiten Zugang mit der Rolle Inhaber."
-                    : "Ab dieser Summe je Auftrag sendet jemand anderes als die Person, die ihn angelegt hat. Leer: nie."
+                    : "Ab dieser Summe sendet jemand anderes als die Person, die den Auftrag angelegt hat. Es zählt, was eine Person in 24 Stunden anlegt; Daueraufträge immer. Anheben oder aufheben geht nur mit Zustimmung eines zweiten Inhabers. Leer: nie."
                 }
                 error={error("grenze")}
               >
@@ -91,7 +94,7 @@ export function Sendeeinstellung({ data }: { data: Data }) {
                 )}
               </Field>
               <p className="small muted" style={{ margin: 0 }}>
-                Senden darf nur, wer die Rolle Inhaber hat. Was deine Bank annimmt, steht unter{" "}
+                Senden darf nur, wer die Rolle Inhaber hat und sich in den letzten 15 Minuten angemeldet hat. Was deine Bank annimmt, steht unter{" "}
                 <Link to="/einstellungen" search={{ bereich: "bank" }}>
                   Einstellungen › Bank
                 </Link>
@@ -107,6 +110,40 @@ export function Sendeeinstellung({ data }: { data: Data }) {
           </div>
         </form>
       )}
+    </section>
+  );
+}
+
+/** Die beantragte höhere Grenze; zustimmen kann nur ein anderer Inhaber */
+function Grenzantrag({ antrag, bisher, ich }: { antrag: NonNullable<Data["antrag"]>; bisher: number | null; ich: string }) {
+  const router = useRouter();
+  const entscheiden = useServerFn(entscheideGrenzeFn);
+  const { busy, notice, run } = useAction();
+  const eigener = antrag.von === ich;
+  const setze = (zustimmen: boolean) =>
+    void run(async () => {
+      await entscheiden({ data: { zustimmen } });
+      await router.invalidate();
+    });
+  return (
+    <section className="banner banner-warn stack" style={{ gap: 8 }} aria-label="Antrag zur zweiten Person">
+      <span>
+        {eigener ? "Du möchtest" : `${antrag.name} möchte`}{" "}
+        {antrag.zweitePersonAb === null ? "ohne zweite Person senden lassen" : `die zweite Person erst ab ${formatEuro(antrag.zweitePersonAb)} verlangen`},
+        beantragt am {formatDateTime(antrag.am)}. Bis {eigener ? "ein anderer Inhaber zustimmt" : "du zustimmst"}, gilt{" "}
+        {bisher === null ? "keine Grenze" : `die Grenze von ${formatEuro(bisher)}`}.
+      </span>
+      <NoticeBanner notice={notice} />
+      <div className="actions">
+        <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setze(false)}>
+          {eigener ? "Zurückziehen" : "Ablehnen"}
+        </button>
+        {!eigener && (
+          <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => setze(true)}>
+            Zustimmen
+          </button>
+        )}
+      </div>
     </section>
   );
 }

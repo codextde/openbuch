@@ -1,5 +1,5 @@
 import { isValidIban, pain001 } from "@haben/core";
-import { type Dauerauftragsplan, type FintsDauerauftrag, fintsDauerauftraege, type FintsZahlungssitzung, zahlungBeenden } from "@haben/import";
+import { type Dauerauftragsplan, fintsDauerauftraege, type FintsZahlungssitzung, zahlungBeenden } from "@haben/import";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -10,10 +10,12 @@ import { auftraggeber, newId, zahlungszugang } from "../bank/index.ts";
 import { artPruefen, schonAngelegt, sendenErlaubt, zweitePersonNoetig } from "./auftrag-anlegen.ts";
 import { schrittSchreiben } from "./auftrag-stand.ts";
 import { type Dialoglauf, dialogBeginnen, nichtGesendet, tanSchritt } from "./bankdialog.ts";
+import { dauerauftraegeMerken, type Dauerauftragszeile, geholteDauerauftraege } from "./dauerauftrag-liste.ts";
 import { betragSchema, zahlungszielSchema } from "./eingabe.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 import type { Zahlungsschritt } from "./zahlungsschritt.ts";
+import { zielhinweise } from "./zielhinweise.ts";
 
 /* Daueraufträge liegen bei der Bank. OpenBuch listet sie, richtet neue ein und löscht; ändern heißt löschen und neu einrichten */
 
@@ -29,21 +31,8 @@ export const dauerauftragSchema = zahlungszielSchema.omit({ contactId: true }).e
   rhythmus: z.enum(RHYTHMEN),
 });
 
-const planSchema = z.object({ ab: z.iso.date(), einheit: z.enum(["M", "W"]), turnus: z.number().int(), tag: z.number().int(), bis: z.iso.date().nullable() });
-
-/** Der Dauerauftrag, wie ihn `dauerauftraegeAbrufen` geliefert hat: Zum Löschen verlangt die Bank ihn genau so zurück */
-export const dauerauftragLoeschenSchema = z.object({
-  schluessel: z.uuid(),
-  bankAccountId: z.uuid(),
-  empfaenger: z.string().max(140),
-  iban: z.string().max(34),
-  betrag: z.number().int().min(1),
-  zweck: z.string().max(500),
-  plan: planSchema,
-  auftragsnummer: z.string().min(1).max(99),
-  pain: z.string().max(20_000),
-  descriptor: z.string().max(256),
-});
+/** Zum Löschen nennt der Browser nur die Referenz; was die Bank bekommt, steht in ihrer Liste (dauerauftrag-liste.ts) */
+export const dauerauftragLoeschenSchema = z.object({ schluessel: z.uuid(), bankAccountId: z.uuid(), referenz: z.string().min(1).max(40) });
 
 /** Am 31. eines Monats heißt am letzten (99, Data Dictionary „Ausführungstage pro Monat“); Wochentag 1 ist Montag */
 export function dauerauftragsplan(ab: string, bis: string | null, rhythmus: (typeof RHYTHMEN)[number]): Dauerauftragsplan {
@@ -70,7 +59,7 @@ async function anlegen({ actor, art, schluessel, bankAccountId, betrag, ausfuehr
   artPruefen(zugang.arten, art, zugang.bankName);
   return withActor(actor, async (tx) => {
     const werte = { bankAccountId, schluessel, art, summe: betrag, anzahl: 1, ausfuehrung, dauerauftrag, createdBy: actor };
-    const zweitePerson = art === "dauerauftrag" && (await zweitePersonNoetig(betrag, tx));
+    const zweitePerson = await zweitePersonNoetig({ actor, art, summe: betrag }, tx);
     const [auftrag] = await tx
       .insert(zahlungsauftraege)
       .values({ ...werte, zweitePerson })
@@ -101,28 +90,39 @@ export async function dauerauftragEinrichten(actor: string, eingabe: z.output<ty
     batchBooking: null,
   });
   if (!datei.ok) throw new ZahlungError(datei.problems.join(" "));
-  const dauerauftrag = { empfaenger, iban, zweck, plan: dauerauftragsplan(ab, bis, rhythmus), pain: datei.xml };
+  const hinweise = (await zielhinweise([{ key: "", art: "frei", empfaenger, iban, contactId: null }], now)).get("") ?? [];
+  const dauerauftrag = { empfaenger, iban, zweck, plan: dauerauftragsplan(ab, bis, rhythmus), pain: datei.xml, hinweise };
   return anlegen({ actor, art: "dauerauftrag", schluessel, bankAccountId, betrag, ausfuehrung: ab, dauerauftrag });
 }
 
-export async function dauerauftragLoeschen(actor: string, eingabe: z.output<typeof dauerauftragLoeschenSchema>, now = new Date()): Promise<string> {
+export async function dauerauftragLoeschen(
+  actor: string,
+  { schluessel, bankAccountId, referenz }: z.output<typeof dauerauftragLoeschenSchema>,
+  now = new Date(),
+): Promise<string> {
   await sendenErlaubt();
-  const { schluessel, bankAccountId, betrag, ...dauerauftrag } = eingabe;
+  const alt = geholteDauerauftraege(actor, bankAccountId)?.dauerauftraege.find((d) => d.referenz === referenz);
+  if (!alt) throw new ZahlungError("Die Liste ist veraltet. Hole die Daueraufträge noch einmal von der Bank.");
+  const { empfaenger, iban, betrag, zweck, plan, pain, descriptor, auftragsnummer, loeschbar } = alt;
+  if (!loeschbar || !auftragsnummer) throw new ZahlungError("Diesen Dauerauftrag lässt die Bank über FinTS nicht löschen.");
+  const dauerauftrag = { empfaenger, iban, zweck, plan, pain, descriptor, auftragsnummer };
   return anlegen({ actor, art: "dauerauftrag_loeschen", schluessel, bankAccountId, betrag, ausfuehrung: today(now), dauerauftrag });
 }
 
-export type Dauerauftragsliste = { art: "liste"; dauerauftraege: FintsDauerauftrag[] };
+export type Dauerauftragsliste = { art: "liste"; dauerauftraege: Dauerauftragszeile[] };
 
 async function laden(
   l: Dialoglauf,
   sitzung: FintsZahlungssitzung,
-  konto: { iban: string; bic: string | null },
+  konto: { id: string; iban: string; bic: string | null },
   weiter?: { tan?: string },
 ): Promise<Dauerauftragsliste | Zahlungsschritt> {
   const antwort = await fintsDauerauftraege(sitzung, konto, weiter);
   if (antwort.art === "tan") return tanSchritt(l, antwort.anfrage, null, null, (tan) => laden(l, sitzung, konto, tan ? { tan } : {}));
   await zahlungBeenden(sitzung);
-  return antwort.art === "ok" ? { art: "liste", dauerauftraege: antwort.wert } : { ...nichtGesendet(""), meldung: antwort.meldung };
+  return antwort.art === "ok"
+    ? { art: "liste", dauerauftraege: dauerauftraegeMerken(l.actor, konto.id, antwort.wert) }
+    : { ...nichtGesendet(""), meldung: antwort.meldung };
 }
 
 /** Holt die Daueraufträge eines Kontos bei der Bank; OpenBuch speichert sie nicht */
@@ -133,5 +133,5 @@ export async function dauerauftraegeAbrufen(actor: string, bankAccountId: string
   const [konto] = await db.select({ iban: schema.bankAccounts.iban }).from(schema.bankAccounts).where(eq(schema.bankAccounts.id, bankAccountId));
   if (!konto?.iban || !isValidIban(konto.iban)) throw new ZahlungError("Dieses Konto hat keine IBAN.");
   const l = { actor, zugang };
-  return dialogBeginnen(l, (sitzung) => laden(l, sitzung, { iban: konto.iban!, bic: zugang.bic }));
+  return dialogBeginnen(l, (sitzung) => laden(l, sitzung, { id: bankAccountId, iban: konto.iban!, bic: zugang.bic }));
 }

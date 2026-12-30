@@ -5,9 +5,10 @@
  * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
-export { ueberweisungsdateiErzeugen } from "./datei.ts";
+export { lohndateiErzeugen, ueberweisungsdateiErzeugen } from "./datei.ts";
 export { auswahlSchema } from "./plan.ts";
-export { lohnOhneAuftragPruefen, vorbereiteteZahlungen, type Zahlungszeile } from "./liste.ts";
+export { vorbereiteteZahlungen, type Zahlungszeile } from "./liste.ts";
+export { type ErledigteZahlung, erledigteZahlungen, erledigtSchema, erledigtZuruecknehmen } from "./erledigt.ts";
 export {
   belegzahlungSchema,
   belegzahlungSpeichern,
@@ -18,11 +19,13 @@ export {
   vorbereiteteLoeschen,
 } from "./vorbereiten.ts";
 export {
+  alsUeberwiesenVermerken,
   ausfuehrungVermerken,
   ERZEUGT_LIMIT,
   erzeugteUeberweisungen,
   erzeugtFilterSchema,
   sammelbuchungSetzen,
+  vermerkSchema,
   zahlungskontenListe,
 } from "./erzeugt.ts";
 export { belegZahlstand, type UeberweisungPosten } from "./posten.ts";
@@ -31,11 +34,20 @@ export { voranmeldungenUeberweisen, type VoranmeldungUeberweisen, zahlungGirocod
 export { listVorlagen, vorlageLoeschen, vorlageSchema, vorlageSpeichern, type Vorlage } from "./vorlagen.ts";
 export { entsperren, listSperren, sperren, sperrenCsvSchema, sperrenEinlesen, sperreSchema } from "./sperrliste.ts";
 export { kontaktZahlungsziele, zahlungszielPruefen } from "./ziel.ts";
-export { sendeneinstellung, sendeneinstellungLaden, sendeneinstellungSchema, sendeneinstellungSpeichern } from "./senden-einstellung.ts";
+export {
+  grenzeEntscheiden,
+  sendeneinstellung,
+  sendeneinstellungGelockert,
+  sendeneinstellungLaden,
+  sendeneinstellungSchema,
+  sendeneinstellungSpeichern,
+} from "./senden-einstellung.ts";
 export { auftraegeAnlegen, auftragSchema } from "./auftrag-anlegen.ts";
 export { type Abgleichsergebnis, type AbgleichPosten, auftragSenden, type Zahlungsschritt } from "./auftrag-senden.ts";
-export { auftragAbbrechen, auftragKlaeren, bankNamenUebernehmen } from "./auftrag-abschliessen.ts";
-export { type AuftragZeile, auftragszeilen, liegengebliebeneAuftraege, offeneAuftraege } from "./auftrag-stand.ts";
+export { auftragAbbrechen, auftragKlaeren } from "./auftrag-abschliessen.ts";
+export { bankNamenUebernehmen } from "./bankname.ts";
+export { type AuftragPosten, type AuftragZeile, auftragszeilen, liegengebliebeneAuftraege, offeneAuftraege } from "./auftrag-stand.ts";
+export type { Dauerauftragszeile } from "./dauerauftrag-liste.ts";
 export {
   dauerauftraegeAbrufen,
   dauerauftragEinrichten,

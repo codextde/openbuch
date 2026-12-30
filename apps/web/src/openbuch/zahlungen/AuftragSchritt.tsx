@@ -53,7 +53,7 @@ export function Namensabgleich({
                   </span>
                 )}
                 {p.grund && <span className="small muted">{p.grund}</span>}
-                {p.nameLautBank && onUebernehmen && (
+                {p.uebernehmbar && p.nameLautBank && onUebernehmen && (
                   <button
                     type="button"
                     className="btn btn-sm"
@@ -118,7 +118,11 @@ export function AuftragSchritt({
     <form ref={form} noValidate onSubmit={onSubmit} aria-label={TITEL[schritt.art]}>
       {kopf}
       {schritt.art === "pin" && (
-        <Field label="PIN" error={error("eingabe")} hint={`Zum Anmeldenamen ${schritt.login}. OpenBuch vergisst sie nach dem Senden.`}>
+        <Field
+          label="PIN"
+          error={error("eingabe")}
+          hint={`Für ${schritt.bank}, Anmeldename ${schritt.login}. Sie geht an ${schritt.host}, OpenBuch vergisst sie nach dem Senden.`}
+        >
           {(control) => (
             <input {...control} type="password" value={eingabe} onChange={(e) => setEingabe(e.target.value)} autoComplete="off" required autoFocus />
           )}

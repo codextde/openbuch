@@ -7,6 +7,7 @@ import { steuerwege } from "../../db/openbuch/zahlungen.ts";
 import { today } from "../../today.ts";
 import { letzteVorauszahlungen } from "../bank/index.ts";
 import { type Company, loadCompany } from "../stammdaten/index.ts";
+import { ibanSeitBeiWechsel } from "./iban-wechsel.ts";
 
 /* Zahlungsweg je Steuer: ohne Eintrag zieht das Finanzamt bzw. die Gemeinde per Lastschrift ein */
 
@@ -27,6 +28,12 @@ export const steuerwegSchema = z
   .refine((w) => !w.ueberweisung || w.empfaenger !== "", { message: "Empfänger fehlt", path: ["empfaenger"] })
   .refine((w) => !w.ueberweisung || (isValidIban(w.iban) && isEwrIban(w.iban)), { message: "Die IBAN stimmt nicht (Prüfziffer oder Länge).", path: ["iban"] })
   .refine((w) => !w.ueberweisung || w.kennung !== "", { message: "Ohne Steuernummer ordnet niemand die Zahlung zu", path: ["kennung"] });
+
+/** Zahlungsweg zu einem Schlüssel wie „ust:<Voranmeldung>“ oder „svz:2027“; die Sondervorauszahlung gehört zur Umsatzsteuer */
+export function steuerwegArt(schluessel: string): SteuerwegArt {
+  const art = schluessel.split(":")[0]!;
+  return art === "svz" ? "ust" : (art as SteuerwegArt);
+}
 
 export type Steuerweg = typeof steuerwege.$inferSelect;
 
@@ -72,6 +79,9 @@ export async function steuerwegSpeichern(actor: string, eingabe: z.output<typeof
     tx
       .insert(steuerwege)
       .values({ steuer, ...weg, updatedBy: actor })
-      .onConflictDoUpdate({ target: steuerwege.steuer, set: { ...weg, updatedBy: actor, updatedAt: new Date() } }),
+      .onConflictDoUpdate({
+        target: steuerwege.steuer,
+        set: { ...weg, ibanSeit: ibanSeitBeiWechsel(steuerwege.iban, steuerwege.ibanSeit, weg.iban), updatedBy: actor, updatedAt: new Date() },
+      }),
   );
 }

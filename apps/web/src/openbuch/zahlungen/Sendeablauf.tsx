@@ -6,7 +6,8 @@ import { formatDate } from "../../lib/format.ts";
 import { brecheAuftragAbFn, sendeAuftragFn, uebernehmeBankNamenFn } from "../../server/functions/zahlungsauftraege.ts";
 import type { AuftragZeile } from "../../server/modules/zahlungen/index.ts";
 import { AuftragSchritt, Namensabgleich } from "./AuftragSchritt.tsx";
-import { auftragsartText } from "./art.ts";
+import { auftragsartText, planText } from "./art.ts";
+import { Postenliste } from "./Postenliste.tsx";
 import { type Ende, useBankdialog } from "./use-bankdialog.ts";
 
 type Ergebnis = Extract<Ende, { art: "fertig" }>;
@@ -93,7 +94,7 @@ export function Sendeablauf({ ablauf, onFertig }: { ablauf: Ablauf; onFertig: ()
       schritt={schritt}
       dialog={bank}
       onAbbrechen={() => void ablauf.abbrechen()}
-      {...(!auftrag.art.startsWith("dauerauftrag") && { onUebernehmen: (id: string) => void ablauf.nameUebernehmen(id) })}
+      onUebernehmen={(id) => void ablauf.nameUebernehmen(id)}
     />
   );
 }
@@ -145,7 +146,8 @@ function Ergebnisanzeige({ kopf, ablauf, onFertig }: { kopf: ReactNode; ablauf: 
   );
 }
 
-function Auftragskopf({ auftrag: a, titel }: { auftrag: AuftragZeile; titel: string | null }) {
+/** Was hinausgeht; wer freigibt, sieht hier jeden Empfänger, bevor etwas an die Bank geht */
+export function Auftragskopf({ auftrag: a, titel }: { auftrag: AuftragZeile; titel: string | null }) {
   return (
     <div className="zahlung-auftrag">
       {titel && <span className="small muted">{titel}</span>}
@@ -153,10 +155,19 @@ function Auftragskopf({ auftrag: a, titel }: { auftrag: AuftragZeile; titel: str
         <strong>{formatEuro(a.summe)}</strong>
         <span className="small muted">{auftragsartText(a)}</span>
       </div>
-      <span className="zahlung-auftrag-wer">{a.empfaenger}</span>
       <span className="small muted">
-        {a.kontoName} · {a.art === "dauerauftrag_loeschen" ? "sofort" : `Ausführung ${formatDate(a.ausfuehrung)}`}
+        {a.kontoName} · {a.plan ? dauerText(a.plan) : `Ausführung ${formatDate(a.ausfuehrung)}`}
+        {a.erstelltVon && ` · angelegt von ${a.erstelltVon}`}
       </span>
+      {a.ohneAbgleich && (
+        <span className="small zahlung-posten-hinweis" role="note">
+          Ohne Namensabgleich: Die Bank prüft nicht, ob Name und IBAN zusammenpassen.
+        </span>
+      )}
+      <Postenliste posten={a.posten} />
     </div>
   );
 }
+
+const dauerText = (plan: NonNullable<AuftragZeile["plan"]>) =>
+  `${planText(plan)}, ab ${formatDate(plan.ab)}${plan.bis ? ` bis ${formatDate(plan.bis)}` : " ohne Ende"}`;

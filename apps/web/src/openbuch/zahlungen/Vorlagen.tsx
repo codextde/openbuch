@@ -1,4 +1,4 @@
-import { formatDecimal, formatEuro } from "@haben/core";
+import { formatDecimal, formatEuro, zweckAusfuellen } from "@haben/core";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -64,7 +64,7 @@ export function Vorlagen({ data: { vorlagen, today } }: { data: Awaited<ReturnTy
                   {v.empfaenger !== v.name && <span className="small muted">{v.empfaenger}</span>}
                   <span className="small mono">{groupedIban(v.iban)}</span>
                 </div>
-                <div className="small">{v.zweck || "–"}</div>
+                <div className="small">{zweckAusfuellen(v.zweck, today, today) || "–"}</div>
                 <div className="num">{v.betrag === null ? "offen" : formatEuro(v.betrag)}</div>
                 <div className="actions" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
                   <button

@@ -10,25 +10,30 @@ import { MoreActionsMenu } from "../../components/MoreActionsMenu.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { groupedIban, ladeUeberweisung } from "../../components/SepaDatei.tsx";
 import { nachPruefung } from "../../lib/felder-pruefen.ts";
-import { formatDate } from "../../lib/format.ts";
 import { meldungMitFokus } from "../../lib/fokus-woanders.ts";
 import { useAction } from "../../lib/use-action.ts";
-import { erzeugeUeberweisungenFn, getGirocode, type getVorbereitet, loescheVorbereiteteFn } from "../../server/functions/zahlungen.ts";
+import { erzeugeUeberweisungenFn, getGirocode, type getVorbereitet, loescheVorbereiteteFn, vermerkeUeberwiesenFn } from "../../server/functions/zahlungen.ts";
+import type { getSicherheitsmeldungen } from "../../server/functions/sicherheitsmeldungen.ts";
 import type { getSenden } from "../../server/functions/zahlungsauftraege.ts";
-import type { Zahlungsgirocode, Zahlungszeile } from "../../server/modules/zahlungen/index.ts";
-import { zeilenName } from "./art.ts";
+import type { AuftragPosten, Zahlungsgirocode, Zahlungszeile } from "../../server/modules/zahlungen/index.ts";
 import { BelegbetragDialog } from "./BelegbetragDialog.tsx";
+import { DoppeltRueckfrage, schonUnterwegs } from "./DoppeltRueckfrage.tsx";
+import { ErledigtDialog, ErledigteZahlungen } from "./ErledigteZahlungen.tsx";
 import { ErzeugteDateien } from "./ErzeugteDateien.tsx";
 import { GirocodeDialog } from "./Girocode.tsx";
 import { UeberweisungenKopf } from "./Kopf.tsx";
 import { SendenDialog, type Sendeauswahl } from "./SendenDialog.tsx";
+import { Sicherheitsmeldungen } from "./Sicherheitsmeldungen.tsx";
 import { LEERE_UEBERWEISUNG, UeberweisungDialog, type UeberweisungEingabe } from "./UeberweisungDialog.tsx";
 import { UmbuchungDialog, type UmbuchungEingabe } from "./UmbuchungDialog.tsx";
 import { VorbereitetFilter, type VorbereitetSuche, gefiltert } from "./VorbereitetFilter.tsx";
 import { VorlageDialog, vorlageAus } from "./VorlageDialog.tsx";
 import { ZahlungZeile } from "./ZahlungZeile.tsx";
 
-type Data = Awaited<ReturnType<typeof getVorbereitet>> & { senden: Awaited<ReturnType<typeof getSenden>> };
+type Data = Awaited<ReturnType<typeof getVorbereitet>> & {
+  senden: Awaited<ReturnType<typeof getSenden>>;
+  sicherheit: Awaited<ReturnType<typeof getSicherheitsmeldungen>>;
+};
 
 type Dialog =
   | { art: "frei"; vorgabe: UeberweisungEingabe }
@@ -36,18 +41,17 @@ type Dialog =
   | { art: "beleg"; zeile: Zahlungszeile }
   | { art: "vorlage"; zeile: Zahlungszeile }
   | { art: "girocode"; code: Zahlungsgirocode }
+  | { art: "erledigt"; zeile: Zahlungszeile }
   | { art: "loeschen"; zeile: Zahlungszeile };
 
 const LEERE_UMBUCHUNG: UmbuchungEingabe = { id: null, vonKontoId: null, nachKontoId: null, betrag: "", faellig: "", zweck: "" };
-
-/** Der offene Betrag ist ganz unterwegs: nicht mit „Alle auswählen“ und nur nach Rückfrage noch einmal */
-export const schonUnterwegs = (z: Zahlungszeile): boolean => z.beleg !== null && z.beleg.unterwegs + z.betrag > z.beleg.offen;
 
 export function Vorbereitet({ data, filter }: { data: Data; filter: VorbereitetSuche }) {
   const router = useRouter();
   const { notice, setNotice } = useAction();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const loeschen = useServerFn(loescheVorbereiteteFn);
+  const vermerken = useServerFn(vermerkeUeberwiesenFn);
   const { run, notice: fehler } = useAction();
 
   async function fertig(meldung: string) {
@@ -90,6 +94,7 @@ export function Vorbereitet({ data, filter }: { data: Data; filter: VorbereitetS
           Überweisung hilft ihm dabei.
         </p>
       </div>
+      <Sicherheitsmeldungen meldungen={data.sicherheit} />
       <NoticeBanner notice={fehler ?? notice} />
       {data.senden.offen > 0 && (
         <div className="banner banner-warn">
@@ -99,6 +104,7 @@ export function Vorbereitet({ data, filter }: { data: Data; filter: VorbereitetS
       )}
       <Auswahlformular data={data} filter={filter} onDialog={setDialog} />
       <ErzeugteDateien transfers={data.transfers} />
+      <ErledigteZahlungen erledigt={data.erledigt} onFertig={fertig} />
       {dialog?.art === "frei" && (
         <UeberweisungDialog
           titel={dialog.vorgabe.id ? "Überweisung ändern" : "Überweisung vorbereiten"}
@@ -112,6 +118,18 @@ export function Vorbereitet({ data, filter }: { data: Data; filter: VorbereitetS
       {dialog?.art === "beleg" && <BelegbetragDialog zeile={dialog.zeile} onClose={() => setDialog(null)} onDone={fertig} />}
       {dialog?.art === "vorlage" && <VorlageDialog vorlage={vorlageAus(dialog.zeile)} heute={data.today} onClose={() => setDialog(null)} onDone={fertig} />}
       {dialog?.art === "girocode" && <GirocodeDialog code={dialog.code} onClose={() => setDialog(null)} />}
+      {dialog?.art === "erledigt" && (
+        <ErledigtDialog
+          zeile={dialog.zeile}
+          onConfirm={() =>
+            void run(async () => {
+              await vermerken({ data: { key: dialog.zeile.key, betrag: dialog.zeile.betrag } });
+              await fertig("Als überwiesen vermerkt.");
+            })
+          }
+          onClose={() => setDialog((jetzt) => (jetzt?.art === "erledigt" ? null : jetzt))}
+        />
+      )}
       {dialog?.art === "loeschen" && (
         <ConfirmDialog
           open
@@ -171,7 +189,7 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
   const [datum, setDatum] = useState(data.today);
   const [jeTermin, setJeTermin] = useState(false);
   const [rueckfrage, setRueckfrage] = useState<"datei" | "senden" | null>(null);
-  const [senden, setSenden] = useState<Sendeauswahl | null>(null);
+  const [senden, setSenden] = useState<{ auswahl: Sendeauswahl; posten: AuftragPosten[] } | null>(null);
   const angebot = (z: Zahlungszeile) => (z.beleg?.documentDate ? skontoOffer(z.beleg.skontoTerms, z.beleg.documentDate, datum, z.beleg.offen) : null);
   const betragVon = (z: Zahlungszeile) => z.betrag - (skonto.has(z.key) ? (angebot(z)?.amount ?? 0) : 0);
   const gezeigt = gefiltert(data.zeilen, filter, data.today);
@@ -184,8 +202,21 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
     executionDate: datum,
     terminJeZahlung: jeTermin,
     trotzdem,
-    items: auswahl.map((z) => ({ key: z.key, skonto: skonto.has(z.key) && angebot(z) !== null })),
+    items: auswahl.map((z) => ({ key: z.key, skonto: skonto.has(z.key) && angebot(z) !== null, iban: z.iban ?? "", betrag: betragVon(z) })),
   });
+  /** Hält fest, was gerade zu sehen ist: Ändert sich die Liste dahinter, gilt im Dialog weiter das Gezeigte */
+  const sendenOeffnen = (trotzdem: boolean) =>
+    setSenden({
+      auswahl: eingabe(trotzdem),
+      posten: auswahl.map((z) => ({
+        endToEndId: z.key,
+        empfaenger: z.empfaenger,
+        iban: z.iban ?? "",
+        betrag: betragVon(z),
+        zweck: z.zweck || z.untertitel,
+        hinweise: z.hinweise.map((h) => h.text),
+      })),
+    });
 
   function waehlen(z: Zahlungszeile, an: boolean) {
     setGewaehlt(umgeschaltet(gewaehlt, z.key, an));
@@ -293,6 +324,7 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
                 }
                 onVorlage={() => onDialog({ art: "vorlage", zeile: z })}
                 onGirocode={() => void run(async () => onDialog({ art: "girocode", code: await girocode({ data: { key: z.key } }) }))}
+                onErledigt={() => onDialog({ art: "erledigt", zeile: z })}
                 onLoeschen={() => onDialog({ art: "loeschen", zeile: z })}
               />
             ))}
@@ -323,7 +355,7 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
               type="button"
               className="btn btn-primary"
               disabled={busy || auswahl.length === 0}
-              onClick={() => (doppelt.length > 0 ? setRueckfrage("senden") : setSenden(eingabe(false)))}
+              onClick={() => (doppelt.length > 0 ? setRueckfrage("senden") : sendenOeffnen(false))}
             >
               An die Bank senden …
             </button>
@@ -334,13 +366,12 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
       <DoppeltRueckfrage
         open={rueckfrage !== null}
         doppelt={doppelt}
-        onConfirm={() => (rueckfrage === "senden" ? setSenden(eingabe(true)) : void absenden(true))}
+        onConfirm={() => (rueckfrage === "senden" ? sendenOeffnen(true) : void absenden(true))}
         onClose={() => setRueckfrage(null)}
       />
       {senden && (
         <SendenDialog
-          auswahl={senden}
-          summe={summe}
+          {...senden}
           kontoName={data.accounts.find((a) => a.id === konto)?.name ?? ""}
           arten={arten}
           heute={data.today}
@@ -355,36 +386,5 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
         />
       )}
     </form>
-  );
-}
-
-/** Vor einer zweiten Überweisung zu einem Beleg, dessen offener Betrag schon unterwegs ist */
-function DoppeltRueckfrage({
-  open,
-  doppelt,
-  onConfirm,
-  onClose,
-}: {
-  open: boolean;
-  doppelt: readonly Zahlungszeile[];
-  onConfirm: () => void;
-  onClose: () => void;
-}) {
-  const letzte = doppelt[0]?.beleg?.letzte;
-  return (
-    <ConfirmDialog
-      open={open}
-      title={doppelt.length === 1 ? "Noch einmal überweisen?" : `${doppelt.length} Belege noch einmal überweisen?`}
-      confirmLabel="Trotzdem weiter"
-      danger
-      facts={doppelt.slice(0, 8).map((z) => ({ label: zeilenName(z), value: `${formatEuro(z.beleg?.unterwegs ?? 0)} unterwegs` }))}
-      onConfirm={onConfirm}
-      onClose={onClose}
-    >
-      <p>
-        Dazu gibt es schon eine Überweisung{letzte ? `, zuletzt vom ${formatDate(letzte.erzeugtAm)}` : ""}. Führt die Bank beide aus, geht das Geld doppelt
-        raus. Hast du die erste Datei nie hochgeladen, vermerke das unter „Erzeugt“ als „Nicht ausgeführt“.
-      </p>
-    </ConfirmDialog>
   );
 }

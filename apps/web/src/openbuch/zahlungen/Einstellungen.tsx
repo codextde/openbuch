@@ -24,7 +24,7 @@ export function Zahlungseinstellungen({ data }: { data: Data }) {
       <UeberweisungenKopf />
       <Steuerwege steuern={data.steuern} />
       <Sammelbuchung konten={data.konten} />
-      <Sendeeinstellung data={data.senden} />
+      <Sendeeinstellung key={String(data.senden.zweitePersonAb)} data={data.senden} ich={data.senden.ich} />
       <Sperrliste sperren={data.sperren} />
     </>
   );

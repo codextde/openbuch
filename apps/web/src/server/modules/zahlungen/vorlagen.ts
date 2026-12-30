@@ -4,6 +4,7 @@ import { withActor } from "../../db/actor.ts";
 import { db } from "../../db/index.ts";
 import { ueberweisungsvorlagen } from "../../db/openbuch/zahlungen.ts";
 import { betragSchema, zahlungszielSchema } from "./eingabe.ts";
+import { ibanSeitBeiWechsel } from "./iban-wechsel.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 export const vorlageSchema = zahlungszielSchema.extend({
@@ -23,7 +24,7 @@ export async function vorlageSpeichern(actor: string, { id, ...eingabe }: z.outp
     if (!id) return tx.insert(ueberweisungsvorlagen).values({ ...eingabe, createdBy: actor });
     const geaendert = await tx
       .update(ueberweisungsvorlagen)
-      .set({ ...eingabe, updatedAt: new Date() })
+      .set({ ...eingabe, ibanSeit: ibanSeitBeiWechsel(ueberweisungsvorlagen.iban, ueberweisungsvorlagen.ibanSeit, eingabe.iban), updatedAt: new Date() })
       .where(eq(ueberweisungsvorlagen.id, id))
       .returning({ id: ueberweisungsvorlagen.id });
     if (geaendert.length === 0) throw new ZahlungError("Die Vorlage gibt es nicht mehr.");

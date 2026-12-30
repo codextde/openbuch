@@ -1,6 +1,7 @@
 import { sepaText, type Cents } from "@haben/core";
 import { girocodeSvg } from "@haben/dokumente";
 import { today } from "../../today.ts";
+import { erledigteSchluessel } from "./erledigt.ts";
 import { vorbereiteteZahlungen } from "./liste.ts";
 import { steuerzeilen } from "./steuerzeilen.ts";
 import { ZahlungError } from "./zahlung-error.ts";
@@ -34,7 +35,9 @@ export async function zahlungGirocode(key: string): Promise<Zahlungsgirocode> {
 
 /** Offene Voranmeldungen, die überwiesen werden, mit GiroCode und spätestem Ausführungstag, je Anmeldung */
 export async function voranmeldungenUeberweisen(vatReturnIds: readonly string[], now = new Date()) {
-  const zeilen = vatReturnIds.length > 0 ? await steuerzeilen(today(now)) : [];
+  const alle = vatReturnIds.length > 0 ? await steuerzeilen(today(now)) : [];
+  const erledigt = await erledigteSchluessel(alle.map((z) => z.key));
+  const zeilen = alle.filter((z) => !erledigt.has(z.key));
   return vatReturnIds.flatMap((vatReturnId) => {
     const z = zeilen.find((zeile) => zeile.key === `steuer:ust:${vatReturnId}`);
     return z ? [{ vatReturnId, betrag: z.betrag, ausfuehrung: z.ausfuehrung!, code: girocode(z) }] : [];

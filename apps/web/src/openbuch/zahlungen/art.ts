@@ -35,11 +35,34 @@ export const standText = (p: UeberweisungPosten): { text: string; tone: "ok" | "
     ? { text: "Im Kontoauszug", tone: "ok" }
     : p.stand === "nicht_ausgefuehrt"
       ? { text: "Nicht ausgeführt", tone: "neutral" }
-      : p.auftrag === "angenommen" || p.auftrag === "ausgefuehrt"
-        ? { text: "Von der Bank angenommen", tone: "ok" }
-        : p.auftrag === "unklar"
-          ? { text: "Unklar", tone: "warn" }
-          : { text: "Erzeugt", tone: "warn" };
+      : p.stand === "ausgefuehrt"
+        ? { text: "Ausgeführt", tone: "ok" }
+        : p.auftrag === "angenommen" || p.auftrag === "ausgefuehrt"
+          ? { text: "Von der Bank angenommen", tone: "ok" }
+          : p.auftrag === "unklar"
+            ? { text: "Unklar", tone: "warn" }
+            : { text: "Erzeugt", tone: "warn" };
+
+/** Ein Auftrag an die Bank, der noch läuft oder unklar ist: Über seine Überweisungen entscheidet nur er selbst */
+const auftragOffen = ({ auftrag }: UeberweisungPosten): boolean =>
+  auftrag !== null && ["vorbereitet", "gesendet", "abgleich", "tan", "unklar"].includes(auftrag);
+
+/**
+ * Wohin „Noch einmal überweisen“ führt. Belege, Löhne und Steuern stehen unter „Vorbereitet“, solange etwas offen ist; nur
+ * dort greifen die Sperren gegen doppelte Zahlungen. Eine freie Kopie davon umginge sie. null: gar nicht.
+ */
+export const nochmalUeber = (p: UeberweisungPosten): "vorbereitet" | "frei" | "eigen" | null =>
+  auftragOffen(p) ? null : p.art === "frei" || p.art === "eigen" ? p.art : "vorbereitet";
+
+export type Vermerk = "offen" | "ausgefuehrt" | "nicht_ausgefuehrt";
+
+/** Welche Vermerke zu einer Überweisung gehen; „offen“ nimmt den letzten zurück */
+export function vermerke(p: UeberweisungPosten): Vermerk[] {
+  if (p.stand === "gefunden" || auftragOffen(p)) return [];
+  if (p.stand === "erzeugt") return ["ausgefuehrt", "nicht_ausgefuehrt"];
+  // Mit Buchungstag stammt „ausgeführt“ aus dem Bankabgleich, nicht aus einem Vermerk
+  return p.stand === "ausgefuehrt" && p.gebuchtAm !== null ? [] : ["offen"];
+}
 
 /** Was ein Auftrag an die Bank ist: „3 Überweisungen in Echtzeit“ */
 export function auftragsartText({ art, anzahl }: Pick<AuftragZeile, "art" | "anzahl">): string {

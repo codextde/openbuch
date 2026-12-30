@@ -1,8 +1,8 @@
 import { aktiveBankverbindungen, compactIban, isValidIban } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
-import { juengsteIbanWechsel } from "./iban-wechsel.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
+import { zielhinweise } from "./zielhinweise.ts";
 
 /** Bankverbindungen eines Kontakts für das Formular der freien Überweisung, die bevorzugte zuerst */
 export async function kontaktZahlungsziele(
@@ -26,13 +26,15 @@ export async function kontaktZahlungsziele(
 export async function zahlungszielPruefen({
   iban,
   contactId,
+  empfaenger,
 }: {
   iban: string;
   contactId: string | null;
-}): Promise<{ sperre: string | null; neuSeit: string | null }> {
+  empfaenger: string;
+}): Promise<{ sperre: string | null; hinweise: string[] }> {
   const kompakt = compactIban(iban);
-  if (!isValidIban(kompakt)) return { sperre: null, neuSeit: null };
+  if (!isValidIban(kompakt)) return { sperre: null, hinweise: [] };
   const grund = (await gesperrteIbans([kompakt])).get(kompakt);
-  const wechsel = contactId ? await juengsteIbanWechsel([{ contactId, iban: kompakt }]) : new Map<string, string>();
-  return { sperre: grund === undefined ? null : sperrText(grund), neuSeit: wechsel.get(`${contactId} ${kompakt}`) ?? null };
+  const hinweise = await zielhinweise([{ key: "", art: "frei", empfaenger, iban: kompakt, contactId }]);
+  return { sperre: grund === undefined ? null : sperrText(grund), hinweise: hinweise.get("") ?? [] };
 }

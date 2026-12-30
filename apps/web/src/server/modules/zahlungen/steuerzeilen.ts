@@ -7,6 +7,7 @@ import {
   steuerAusfuehrung,
   zweckSondervorauszahlung,
   zweckUmsatzsteuer,
+  zahlungenUmhaengen,
   zweckVorauszahlung,
   type Cents,
 } from "@haben/core";
@@ -15,7 +16,7 @@ import { db, type Db, type Tx } from "../../db/index.ts";
 import { letzteVorauszahlungen } from "../bank/index.ts";
 import { angemeldeteSondervorauszahlungen } from "../liquiditaet/index.ts";
 import { type Company, loadCompany, loadFrequencies } from "../stammdaten/index.ts";
-import { ustvaPosten } from "../umsatzsteuer/index.ts";
+import { ersetzteZeitraeume, ustvaPosten } from "../umsatzsteuer/index.ts";
 import { ueberweisungPosten, unterwegs } from "./posten.ts";
 import { type Steuerweg, ueberwieseneSteuern } from "./steuerwege.ts";
 import type { Zahlungszeile } from "./zeile.ts";
@@ -100,11 +101,34 @@ async function vorauszahlungen(wege: ReadonlyMap<string, Steuerweg>, company: Co
   });
 }
 
+const UST = "ust:";
+
+/**
+ * Was zu Voranmeldungen schon überwiesen und noch nicht zugeordnet ist. Eine Überweisung zu einer Anmeldung für den falschen
+ * Zeitraum gilt wie eine Zahlung für die, die sie ersetzen (zahlungenUmhaengen): Das Finanzamt bucht sie dort.
+ */
+async function voranmeldungenUnterwegs(q: Db | Tx): Promise<Map<string, Cents>> {
+  const { posten } = await ustvaPosten(q);
+  const ersetzt = await ersetzteZeitraeume(q);
+  const laufend = await ueberweisungPosten(sql`u.steuer like ${`${UST}%`}`, { q });
+  const zahlungen = laufend.flatMap((p) => {
+    const amount = -unterwegs([p]);
+    return amount === 0 ? [] : [{ id: p.endToEndId, vatReturnId: p.steuer!.slice(UST.length), amount, bookingDate: p.ausfuehrung }];
+  });
+  const offen = posten.map((p) => ({ ...p, betrag: p.offen }));
+  const summen = new Map<string, Cents>();
+  for (const { vatReturnId, amount } of zahlungenUmhaengen(offen, zahlungen, ersetzt))
+    if (vatReturnId) summen.set(`${UST}${vatReturnId}`, (summen.get(`${UST}${vatReturnId}`) ?? 0) - amount);
+  return summen;
+}
+
 /** Was zu diesen Steuern schon überwiesen und noch nicht zugeordnet ist, je Schlüssel */
 export async function steuernUnterwegs(schluessel: readonly string[], q: Db | Tx = db): Promise<Map<string, Cents>> {
   if (schluessel.length === 0) return new Map();
-  const posten = await ueberweisungPosten(inArray(sql`u.steuer`, [...schluessel]), { q });
-  return new Map(schluessel.map((s) => [s, unterwegs(posten.filter((p) => p.steuer === s))]));
+  const andere = schluessel.filter((s) => !s.startsWith(UST));
+  const ust = andere.length < schluessel.length ? await voranmeldungenUnterwegs(q) : new Map<string, Cents>();
+  const posten = andere.length > 0 ? await ueberweisungPosten(inArray(sql`u.steuer`, andere), { q }) : [];
+  return new Map(schluessel.map((s) => [s, ust.get(s) ?? unterwegs(posten.filter((p) => p.steuer === s))]));
 }
 
 /** Termine, zu denen es schon eine Überweisung gibt; ein Termin wird nur einmal gezahlt */

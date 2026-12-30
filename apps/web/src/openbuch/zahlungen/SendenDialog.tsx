@@ -7,7 +7,8 @@ import { nachPruefung } from "../../lib/felder-pruefen.ts";
 import { formatDate } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { legeAuftraegeAnFn } from "../../server/functions/zahlungsauftraege.ts";
-import type { AuftragZeile } from "../../server/modules/zahlungen/index.ts";
+import type { AuftragPosten, AuftragZeile } from "../../server/modules/zahlungen/index.ts";
+import { Postenliste } from "./Postenliste.tsx";
 import { Sendeablauf, useSendeablauf } from "./Sendeablauf.tsx";
 
 export interface Sendeauswahl {
@@ -15,13 +16,14 @@ export interface Sendeauswahl {
   executionDate: string;
   terminJeZahlung: boolean;
   trotzdem: boolean;
-  items: { key: string; skonto: boolean }[];
+  /** IBAN und Betrag gehen mit: Der Server sendet nur, was hier zu sehen war */
+  items: { key: string; skonto: boolean; iban: string; betrag: number }[];
 }
 
 /** Letzte Übersicht vor dem Senden mit Echtzeit und Verzicht auf den Namensabgleich, danach die Schritte mit der Bank */
 export function SendenDialog({
   auswahl,
-  summe,
+  posten,
   kontoName,
   arten,
   heute,
@@ -29,7 +31,7 @@ export function SendenDialog({
   onClose,
 }: {
   auswahl: Sendeauswahl;
-  summe: number;
+  posten: readonly AuftragPosten[];
   kontoName: string;
   arten: readonly string[];
   heute: string;
@@ -64,7 +66,7 @@ export function SendenDialog({
         <form noValidate onSubmit={nachPruefung(onSubmit)} aria-label="An die Bank senden">
           <div className="zahlung-auftrag">
             <div className="zahlung-auftrag-summe">
-              <strong>{formatEuro(summe)}</strong>
+              <strong>{formatEuro(posten.reduce((summe, p) => summe + p.betrag, 0))}</strong>
               <span className="small muted">
                 {anzahl} Überweisung{anzahl === 1 ? "" : "en"}
               </span>
@@ -72,6 +74,7 @@ export function SendenDialog({
             <span className="small muted">
               {kontoName} · {ausfuehrungText(auswahl, echtzeit, heute)}
             </span>
+            <Postenliste posten={posten} />
           </div>
           {arten.includes(anzahl > 1 ? "sammler_echtzeit" : "echtzeit") && (
             <label className="checkbox">

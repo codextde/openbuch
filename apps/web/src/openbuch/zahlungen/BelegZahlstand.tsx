@@ -9,6 +9,7 @@ export function BelegZahlstand({ stand }: { stand: Awaited<ReturnType<typeof bel
     `Rechnungsbetrag ${formatEuro(stand.gesamt)}`,
     `bezahlt ${formatEuro(stand.bezahlt)}`,
     `unterwegs ${formatEuro(stand.unterwegs)}`,
+    ...(stand.skonto > 0 ? [`Skonto ${formatEuro(stand.skonto)}`] : []),
     `Rest ${formatEuro(stand.rest)}`,
   ];
   return (

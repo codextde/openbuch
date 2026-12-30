@@ -2,6 +2,7 @@ import { formatDecimal, formatEuro } from "@haben/core";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
+import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { Field } from "../../components/Field.tsx";
 import { ibanAnzeige } from "../../components/IbanInput.tsx";
 import { FilterLeiste, FilterSuche, grenzeText, useTextInAdresse, zaehlerText } from "../../components/ListenFilter.tsx";
@@ -14,9 +15,10 @@ import { formatDate, formatDateTime } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { type getErzeugt, vermerkeAusfuehrungFn } from "../../server/functions/zahlungen.ts";
 import type { UeberweisungPosten } from "../../server/modules/zahlungen/index.ts";
-import { ART_TEXT, ARTEN, standText } from "./art.ts";
+import { ART_TEXT, ARTEN, nochmalUeber, standText, type Vermerk, vermerke } from "./art.ts";
 import { UeberweisungenKopf } from "./Kopf.tsx";
 import { UeberweisungDialog, type UeberweisungEingabe } from "./UeberweisungDialog.tsx";
+import { UmbuchungDialog, type UmbuchungEingabe } from "./UmbuchungDialog.tsx";
 import { VorlageDialog, type VorlageEingabe, vorlageAus } from "./VorlageDialog.tsx";
 
 type Data = Awaited<ReturnType<typeof getErzeugt>>;
@@ -32,7 +34,7 @@ export interface ErzeugtSuche {
 const nochmal = (p: UeberweisungPosten): UeberweisungEingabe => ({
   id: null,
   empfaenger: p.empfaenger,
-  contactId: "",
+  contactId: p.contactId ?? "",
   iban: ibanAnzeige(p.iban),
   bic: p.bic,
   betrag: formatDecimal(p.betrag),
@@ -41,44 +43,79 @@ const nochmal = (p: UeberweisungPosten): UeberweisungEingabe => ({
   notiz: p.notiz,
 });
 
+const nochmalUmbuchen = (p: UeberweisungPosten): UmbuchungEingabe => ({
+  id: null,
+  vonKontoId: p.kontoId,
+  nachKontoId: p.nachKontoId,
+  betrag: formatDecimal(p.betrag),
+  faellig: "",
+  zweck: p.zweck,
+});
+
+const VERMERK: Record<Vermerk, { label: string; hinweis: string; meldung: string }> = {
+  offen: { label: "Vermerk zurücknehmen", hinweis: "Zählt wieder als unterwegs", meldung: "Vermerk zurückgenommen." },
+  ausgefuehrt: { label: "Ausgeführt", hinweis: "Etwa weil der Kontoauszug die Referenz nicht nennt", meldung: "Als ausgeführt vermerkt." },
+  nicht_ausgefuehrt: {
+    label: "Nicht ausgeführt",
+    hinweis: "Etwa weil du die Datei nie hochgeladen hast",
+    meldung: "Als nicht ausgeführt vermerkt. Der Betrag ist wieder zu überweisen.",
+  },
+};
+
 export function Erzeugt({ data, filter }: { data: Data; filter: ErzeugtSuche }) {
   const router = useRouter();
   const vermerken = useServerFn(vermerkeAusfuehrungFn);
   const { notice, setNotice, run } = useAction();
+  const navigate = useNavigate();
+  const [frage, setFrage] = useState<UeberweisungPosten | null>(null);
   const [wiederholen, setWiederholen] = useState<UeberweisungEingabe | null>(null);
+  const [umbuchen, setUmbuchen] = useState<UmbuchungEingabe | null>(null);
   const [vorlage, setVorlage] = useState<VorlageEingabe | null>(null);
   const gefiltert = Object.values(filter).some(Boolean);
 
   async function fertig(meldung: string) {
     await router.invalidate({ sync: true });
     setWiederholen(null);
+    setUmbuchen(null);
     setVorlage(null);
     setNotice({ tone: "ok", text: meldung });
   }
 
-  function aktionen(p: UeberweisungPosten): ActionMenuItem[] {
-    const nicht = p.stand === "nicht_ausgefuehrt";
-    return [
-      { key: "nochmal", label: "Noch einmal überweisen …", onSelect: () => setWiederholen(nochmal(p)) },
-      { key: "vorlage", label: "Als Vorlage speichern …", onSelect: () => setVorlage(vorlageAus(p)) },
-      ...(p.auftrag ? [] : [{ key: "datei", label: "Datei herunterladen", href: `/api/ueberweisung/${p.transferId}` }]),
-      ...(p.stand === "gefunden" || (p.auftrag && p.auftrag !== "angenommen" && p.auftrag !== "ausgefuehrt")
-        ? []
-        : [
-            {
-              key: "vermerk",
-              label: nicht ? "Doch ausgeführt" : "Nicht ausgeführt",
-              hinweis: nicht ? "Zählt wieder als unterwegs" : "Etwa weil du die Datei nie hochgeladen hast",
-              trenner: true,
-              onSelect: () =>
-                void run(async () => {
-                  await vermerken({ data: { endToEndId: p.endToEndId, nichtAusgefuehrt: !nicht } });
-                  await fertig(nicht ? "Vermerk zurückgenommen." : "Als nicht ausgeführt vermerkt. Der Betrag ist wieder zu überweisen.");
-                }),
-            },
-          ]),
-    ];
+  const wiederholt = (p: UeberweisungPosten) => (p.art === "eigen" ? setUmbuchen(nochmalUmbuchen(p)) : setWiederholen(nochmal(p)));
+
+  function nochmalAktion(p: UeberweisungPosten): ActionMenuItem[] {
+    const weg = nochmalUeber(p);
+    if (weg === null) return [];
+    if (weg === "vorbereitet") {
+      const search = { suche: p.empfaenger.slice(0, 100), art: p.art };
+      return [
+        {
+          key: "nochmal",
+          label: "Unter „Vorbereitet“ ansehen",
+          hinweis: "Dort steht, was davon noch offen ist",
+          onSelect: () => void navigate({ to: "/ueberweisungen", search }),
+        },
+      ];
+    }
+    return [{ key: "nochmal", label: "Noch einmal überweisen …", onSelect: () => (p.stand === "nicht_ausgefuehrt" ? wiederholt(p) : setFrage(p)) }];
   }
+
+  const aktionen = (p: UeberweisungPosten): ActionMenuItem[] => [
+    ...nochmalAktion(p),
+    { key: "vorlage", label: "Als Vorlage speichern …", onSelect: () => setVorlage(vorlageAus(p)) },
+    ...(p.auftrag ? [] : [{ key: "datei", label: "Datei herunterladen", href: `/api/ueberweisung/${p.transferId}` }]),
+    ...vermerke(p).map((vermerk, stelle) => ({
+      key: vermerk,
+      label: VERMERK[vermerk].label,
+      hinweis: VERMERK[vermerk].hinweis,
+      trenner: stelle === 0,
+      onSelect: () =>
+        void run(async () => {
+          await vermerken({ data: { endToEndId: p.endToEndId, vermerk } });
+          await fertig(VERMERK[vermerk].meldung);
+        }),
+    })),
+  ];
 
   return (
     <>
@@ -117,8 +154,24 @@ export function Erzeugt({ data, filter }: { data: Data; filter: ErzeugtSuche }) 
       </section>
       <p className="small muted" style={{ maxWidth: 760 }}>
         „Im Kontoauszug“ heißt: Die Referenz der Überweisung steht in einem Umsatz des Kontos, die Bank hat sie also ausgeführt. „Erzeugt“ heißt nur, dass sie
-        in einer Datei steht. Bucht die Bank eine Datei als eine Summe, fehlen die Referenzen im Auszug.
+        in einer Datei steht. Nennt der Auszug keine Referenz, etwa weil die Bank eine Datei als eine Summe bucht, zählt eine Überweisung als ausgeführt, sobald
+        du im Bankabgleich denselben Betrag dem Beleg zuordnest.
       </p>
+      <ConfirmDialog
+        open={frage !== null}
+        title="Noch einmal überweisen?"
+        confirmLabel="Weiter"
+        danger
+        facts={frage ? [{ label: frage.empfaenger, value: formatEuro(frage.betrag), strong: true }] : []}
+        onConfirm={() => wiederholt(frage!)}
+        onClose={() => setFrage(null)}
+      >
+        <p>
+          Diese Überweisung ist vom {frage && formatDate(frage.ausfuehrung)}, Stand: {frage && standText(frage).text}. Du bereitest eine zweite vor. Führt die
+          Bank beide aus, geht das Geld doppelt raus.
+        </p>
+      </ConfirmDialog>
+      {umbuchen && <UmbuchungDialog vorgabe={umbuchen} konten={data.accounts} onClose={() => setUmbuchen(null)} onDone={fertig} />}
       {wiederholen && (
         <UeberweisungDialog titel="Noch einmal überweisen" vorgabe={wiederholen} heute={data.today} onClose={() => setWiederholen(null)} onDone={fertig} />
       )}

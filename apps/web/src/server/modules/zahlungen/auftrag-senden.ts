@@ -1,6 +1,7 @@
 import { addDays, type Cents, compactIban } from "@haben/core";
 import {
   type Abgleich,
+  abgleichZeile,
   type FintsZahlung,
   type FintsZahlungsschritt,
   type FintsZahlungssitzung,
@@ -14,9 +15,11 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { ueberweisungPosten } from "../../db/openbuch/zahlungen.ts";
 import { today } from "../../today.ts";
-import { fintsVorgangMerken, type Zahlungszugang, zahlungszugang } from "../bank/index.ts";
-import { sendenErlaubt } from "./auftrag-anlegen.ts";
+import { BankError, fintsVorgangMerken, type Zahlungszugang, zahlungszugang } from "../bank/index.ts";
+import { sendenErlaubt, zweitePersonNoetig } from "./auftrag-anlegen.ts";
+import { auftragPruefen } from "./auftrag-pruefen.ts";
 import { auftragLaden, liegengebliebeneAuftraege, schrittFesthalten, type Zahlungsauftrag } from "./auftrag-stand.ts";
+import { namenUebernehmbar } from "./bankname.ts";
 import { dialogBeginnen, nichtGesendet, tanSchritt } from "./bankdialog.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 import type { Abgleichsergebnis, Zahlungsschritt } from "./zahlungsschritt.ts";
@@ -46,13 +49,12 @@ interface Lauf {
   heute: string;
 }
 
-const PASST = { ergebnis: "gleich", nameLautBank: null, grund: null } as const;
-
 /** Ergebnis je Überweisung; ohne Abgleich, etwa nach einem Verzicht, nur der Hinweis der Bank */
-export function abgleichsergebnis(abgleich: Abgleich | null, posten: readonly Posten[]): Abgleichsergebnis | null {
+function abgleichsergebnis(abgleich: Abgleich | null, posten: readonly Posten[], uebernehmbar: ReadonlySet<string> = new Set()): Abgleichsergebnis | null {
   if (!abgleich) return null;
-  const { geprueft, zeilen, hinweis } = abgleich;
-  return { hinweis, posten: geprueft ? posten.map((p) => ({ ...p, ...(zeilen[p.endToEndId] ?? zeilen[""] ?? PASST) })) : [] };
+  const { geprueft, hinweis } = abgleich;
+  const zeilen = posten.map((p) => ({ ...p, ...abgleichZeile(abgleich, p.endToEndId), uebernehmbar: uebernehmbar.has(p.endToEndId) }));
+  return { hinweis, posten: geprueft ? zeilen : [] };
 }
 
 /** Was hinausgeht: genau die gespeicherte Datei, nie eine neu erzeugte */
@@ -88,7 +90,9 @@ export async function auftragSenden(actor: string, id: string, now = new Date())
   await liegengebliebeneAuftraege(now);
   const { auftrag, schritt } = await auftragLaden(id);
   if (schritt.stand !== "vorbereitet") throw new ZahlungError("Dieser Auftrag ist schon gesendet oder erledigt.");
-  if (auftrag.zweitePerson && auftrag.createdBy === actor) throw new ZahlungError("Diesen Auftrag gibt eine zweite Person frei, nicht wer ihn angelegt hat.");
+  // Auch wenn die Grenze erst nach dem Anlegen kam oder sank
+  const zuzweit = auftrag.zweitePerson || (await zweitePersonNoetig({ actor, art: auftrag.art, summe: auftrag.summe, vor: auftrag }, db));
+  if (zuzweit && auftrag.createdBy === actor) throw new ZahlungError("Diesen Auftrag gibt eine zweite Person frei, nicht wer ihn angelegt hat.");
   const heute = today(now);
   if (auftrag.ausfuehrung < heute && auftrag.art !== "dauerauftrag_loeschen")
     throw new ZahlungError("Der Ausführungstag ist vorbei. Verwirf den Auftrag und lege ihn mit einem neuen Tag an.");
@@ -117,7 +121,14 @@ async function einreichen(l: Lauf, sitzung: FintsZahlungssitzung): Promise<Zahlu
     await zahlungBeenden(sitzung);
     return nichtGesendet(problem);
   }
-  await schrittFesthalten(l.actor, l.auftrag, { stand: "gesendet", nachricht: "auftrag" });
+  const hindernis = await schrittFesthalten(l.actor, l.auftrag, { stand: "gesendet", nachricht: "auftrag" }, (tx) => auftragPruefen(tx, l.auftrag))
+    .then(() => null)
+    .catch(async (error: unknown) => {
+      await zahlungBeenden(sitzung);
+      if (error instanceof ZahlungError || error instanceof BankError) return error.message;
+      throw error;
+    });
+  if (hindernis) return nichtGesendet(`${hindernis} Verwirf den Auftrag und lege ihn neu an.`);
   return nachAntwort(l, sitzung, await zahlungEinreichen(sitzung, l.zahlung));
 }
 
@@ -139,7 +150,7 @@ async function nachAntwort(l: Lauf, sitzung: FintsZahlungssitzung, e: FintsZahlu
       return nachAntwort(l, sitzung, await zahlungBestaetigen(sitzung));
     };
     const vorgang = fintsVorgangMerken(actor, "abgleich", bestaetigen, undefined, l.zugang.verbindungId, true);
-    return { art: "abgleich", vorgang, abgleich: abgleichsergebnis(e.abgleich, l.posten)! };
+    return { art: "abgleich", vorgang, abgleich: abgleichsergebnis(e.abgleich, l.posten, await namenUebernehmbar(auftrag))! };
   }
   const antworten = e.antworten.map(({ code, text }) => ({ code, text }));
   const abgleich = e.art === "angenommen" ? e.abgleich : null;

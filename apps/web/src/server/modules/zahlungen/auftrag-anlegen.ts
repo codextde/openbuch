@@ -1,11 +1,12 @@
 import type { Cents } from "@haben/core";
 import type { FintsZahlungsart } from "@haben/import";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db, type Tx } from "../../db/index.ts";
+import { withActor } from "../../db/actor.ts";
+import { type Db, db, type Tx } from "../../db/index.ts";
 import { zahlungsauftraege } from "../../db/openbuch/zahlungsauftraege.ts";
 import { today } from "../../today.ts";
-import { auftraggeber, schreibeUeberweisungsdatei, zahlungszugang } from "../bank/index.ts";
+import { auftraggeber, ueberweisungsdatei, ueberweisungsdateiFesthalten, zahlungszugang } from "../bank/index.ts";
 import { schrittSchreiben } from "./auftrag-stand.ts";
 import { auswahlSchema, planen, type PlanPosition, planPruefen, planSpeichern } from "./plan.ts";
 import { sendeneinstellung } from "./senden-einstellung.ts";
@@ -45,10 +46,31 @@ function auftragsart(anzahl: number, datum: string, heute: string, echtzeit: boo
   return anzahl > 1 ? "sammler" : "ueberweisung";
 }
 
-/** Ab der eingestellten Summe sendet jemand anderes als die Person, die den Auftrag angelegt hat */
-export async function zweitePersonNoetig(summe: Cents, tx: Tx): Promise<boolean> {
+interface Vorhaben {
+  actor: string;
+  art: FintsZahlungsart;
+  summe: Cents;
+  /** Beim Senden: Nur, was davor angelegt ist, zählt mit */
+  vor?: { id: string; createdAt: Date };
+}
+
+/**
+ * Ob jemand anderes senden muss als die Person, die den Auftrag anlegt. Es zählt, was sie in 24 Stunden zusammen anlegt: Sonst
+ * käme man mit mehreren kleinen Aufträgen unter der Grenze durch. Ein Dauerauftrag überweist immer wieder und braucht deshalb
+ * bei jedem Betrag eine zweite Person; löschen darf ihn jeder allein.
+ */
+export async function zweitePersonNoetig({ actor, art, summe, vor }: Vorhaben, tx: Db | Tx): Promise<boolean> {
   const { zweitePersonAb } = await sendeneinstellung(tx);
-  return zweitePersonAb !== null && summe >= zweitePersonAb;
+  if (zweitePersonAb === null || art === "dauerauftrag_loeschen") return false;
+  if (art === "dauerauftrag") return true;
+  const bis = vor ? sql`a.created_at < ${vor.createdAt.toISOString()} and a.id <> ${vor.id}` : sql`true`;
+  const ab = sql`${vor ? vor.createdAt.toISOString() : sql`now()`}::timestamptz - interval '24 hours'`;
+  const [row] = await tx.execute<{ summe: string }>(sql`
+    select coalesce(sum(a.summe), 0) as summe from openbuch_zahlungsauftraege a
+     where a.created_by = ${actor} and a.art not in ('dauerauftrag', 'dauerauftrag_loeschen') and a.created_at > ${ab} and ${bis}
+       and (select s.stand from openbuch_zahlungsauftrag_schritte s where s.auftrag_id = a.id order by s.nr desc limit 1)
+           not in ('abgebrochen', 'abgelehnt', 'nicht_ausgefuehrt')`);
+  return Number(row!.summe) + summe >= zweitePersonAb;
 }
 
 export async function sendenErlaubt(): Promise<void> {
@@ -79,12 +101,17 @@ async function neueAuftraege(actor: string, eingabe: z.output<typeof auftragSche
   const zugang = await zahlungszugang(actor, auswahl.bankAccountId);
   const tage = [...new Set(plan.map((p) => p.ausfuehrung))].sort().map((tag) => [tag, plan.filter((p) => p.ausfuehrung === tag)] as const);
   for (const [datum, positionen] of tage) artPruefen(zugang.arten, auftragsart(positionen.length, datum, heute, echtzeit), zugang.bankName);
-  const ids: string[] = [];
-  for (const [datum, positionen] of tage) {
-    const art = auftragsart(positionen.length, datum, heute, echtzeit);
-    ids.push(await anlegen({ actor, art, datum, positionen, bic: zugang.bic, schluessel, ohneAbgleich, kontoId: auswahl.bankAccountId, now }));
-  }
-  return ids;
+  const gemeinsam = { actor, bic: zugang.bic, schluessel, ohneAbgleich, kontoId: auswahl.bankAccountId, now };
+  const neue = await Promise.all(
+    tage.map(([datum, positionen]) => vorbereiten({ ...gemeinsam, art: auftragsart(positionen.length, datum, heute, echtzeit), datum, positionen })),
+  );
+  // In einer Transaktion: Scheitert ein Ausführungstag, gibt es auch die anderen nicht
+  return withActor(actor, async (tx) => {
+    await planPruefen(tx, plan, now);
+    const ids: string[] = [];
+    for (const auftrag of neue) ids.push(await anlegen(tx, auftrag));
+    return ids;
+  });
 }
 
 /** Hat derselbe Klick die Aufträge schon angelegt, gelten die vorhandenen */
@@ -107,42 +134,41 @@ interface Neu {
   now: Date;
 }
 
-async function anlegen({ actor, art, datum, positionen, bic, schluessel, ohneAbgleich, kontoId, now }: Neu): Promise<string> {
+/** Der Auftrag mit seiner Datei, noch nicht festgehalten */
+async function vorbereiten(neu: Neu) {
+  const { art, datum, positionen, bic, kontoId, now } = neu;
   const konto = await auftraggeber(kontoId, datum, now);
   const mitTermin = art === "termin" || art === "sammler_termin";
-  const einzeln = positionen.length === 1;
-  const summe = positionen.reduce((s, p) => s + p.transaction.amount, 0);
-  // let: Die Kennung entsteht in der Transaktion, die auch die Datei schreibt
-  let id = "";
-  await schreibeUeberweisungsdatei(
-    actor,
+  const datei = ueberweisungsdatei(
     { ...konto, debtor: { ...konto.debtor, bic: bic ?? undefined } },
     positionen.map((p) => ({ ...p.transaction, executionDate: mitTermin ? datum : OHNE_TERMIN })),
     now,
-    async (tx, transferId) => {
-      await planSpeichern(tx, transferId, positionen);
-      const zweitePerson = await zweitePersonNoetig(summe, tx);
-      const [auftrag] = await tx
-        .insert(zahlungsauftraege)
-        .values({
-          transferId,
-          bankAccountId: kontoId,
-          schluessel,
-          art,
-          summe,
-          anzahl: positionen.length,
-          ausfuehrung: datum,
-          // Bei einer einzelnen Überweisung gibt es keinen Verzicht (FinTS VOP, C.10.7.2)
-          ohneAbgleich: ohneAbgleich && !einzeln,
-          zweitePerson,
-          createdBy: actor,
-        })
-        .returning();
-      await schrittSchreiben(tx, actor, auftrag!, { stand: "vorbereitet" });
-      id = auftrag!.id;
-    },
-    (tx) => planPruefen(tx, positionen, now),
-    { batchBooking: einzeln ? null : konto.sammelbuchung, instant: art === "echtzeit" || art === "sammler_echtzeit" },
+    { batchBooking: positionen.length === 1 ? null : konto.sammelbuchung, instant: art === "echtzeit" || art === "sammler_echtzeit" },
   );
-  return id;
+  return { ...neu, datei };
+}
+
+async function anlegen(tx: Tx, neu: Neu & { datei: ReturnType<typeof ueberweisungsdatei> }): Promise<string> {
+  const { actor, art, datum, positionen, schluessel, ohneAbgleich, kontoId, datei } = neu;
+  const summe = positionen.reduce((s, p) => s + p.transaction.amount, 0);
+  const transferId = await ueberweisungsdateiFesthalten(tx, datei);
+  await planSpeichern(tx, transferId, positionen);
+  const [auftrag] = await tx
+    .insert(zahlungsauftraege)
+    .values({
+      transferId,
+      bankAccountId: kontoId,
+      schluessel,
+      art,
+      summe,
+      anzahl: positionen.length,
+      ausfuehrung: datum,
+      // Bei einer einzelnen Überweisung gibt es keinen Verzicht (FinTS VOP, C.10.7.2)
+      ohneAbgleich: ohneAbgleich && positionen.length > 1,
+      zweitePerson: await zweitePersonNoetig({ actor, art, summe }, tx),
+      createdBy: actor,
+    })
+    .returning();
+  await schrittSchreiben(tx, actor, auftrag!, { stand: "vorbereitet" });
+  return auftrag!.id;
 }

@@ -1,6 +1,7 @@
 import type { FintsAuftragsart } from "@haben/import";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireFreshLogin, SENDEN_MINUTEN } from "../frische-anmeldung.ts";
 import { authMiddleware } from "../middleware.ts";
 import { auftragsartenJeKonto, fintsFortsetzen } from "../modules/bank/index.ts";
 import {
@@ -17,9 +18,11 @@ import {
   dauerauftragLoeschen,
   dauerauftragLoeschenSchema,
   dauerauftragSchema,
+  grenzeEntscheiden,
   liegengebliebeneAuftraege,
   offeneAuftraege,
   sendeneinstellung,
+  sendeneinstellungGelockert,
   sendeneinstellungLaden,
   sendeneinstellungSchema,
   sendeneinstellungSpeichern,
@@ -48,13 +51,24 @@ export const getAuftraege = createServerFn({ method: "GET" })
 
 export const getSendeneinstellung = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(() => sendeneinstellungLaden());
+  .handler(async ({ context }) => ({ ...(await sendeneinstellungLaden()), ich: context.user.id }));
 
 export const speichereSendeneinstellungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(sendeneinstellungSchema)
   .handler(async ({ data, context }) => {
-    await sendeneinstellungSpeichern(context.user.id, data);
+    if (await sendeneinstellungGelockert(data))
+      requireFreshLogin(context.user.signedInAt, "Das Senden an die Bank schaltest du ein oder lockerst seine Grenze");
+    return sendeneinstellungSpeichern(context.user.id, data);
+  });
+
+/** Der zweite Inhaber zur beantragten Grenze: zustimmen oder ablehnen; wer sie beantragt hat, zieht sie zurück */
+export const entscheideGrenzeFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ zustimmen: z.boolean() }))
+  .handler(async ({ data, context }) => {
+    if (data.zustimmen) requireFreshLogin(context.user.signedInAt, "Einer neuen Grenze stimmst du");
+    await grenzeEntscheiden(context.user.id, data);
     return { ok: true };
   });
 
@@ -69,7 +83,10 @@ export const legeAuftraegeAnFn = createServerFn({ method: "POST" })
 export const sendeAuftragFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid() }))
-  .handler(({ data, context }) => auftragSenden(context.user.id, data.id));
+  .handler(({ data, context }) => {
+    requireFreshLogin(context.user.signedInAt, "An die Bank sendest du", SENDEN_MINUTEN);
+    return auftragSenden(context.user.id, data.id);
+  });
 
 /** PIN, TAN oder „trotz Abweichung senden“; dieselbe Fortsetzung für Aufträge und die Liste der Daueraufträge */
 export const setzeAuftragFortFn = createServerFn({ method: "POST" })

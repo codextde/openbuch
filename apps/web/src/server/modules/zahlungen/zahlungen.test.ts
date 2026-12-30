@@ -2,6 +2,7 @@ import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { mitKontierung } from "../belege/test-kontierung.ts";
+import { auswahlAus } from "./test-auswahl.ts";
 
 const KONTO_IBAN = "DE89370400440532013000";
 const RUECKLAGE_IBAN = "DE75512108001245126199";
@@ -99,10 +100,10 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen vorbereiten (Postgres)", () =>
       }),
     );
 
-  const erzeugen = (keys: string[], teil: object = {}) =>
+  const erzeugen = async (keys: string[], teil: object = {}) =>
     zahlungen.ueberweisungsdateiErzeugen(
       actor,
-      zahlungen.auswahlSchema.parse({ bankAccountId: konto.id, executionDate: "2026-09-17", items: keys.map((key) => ({ key })), ...teil }),
+      zahlungen.auswahlSchema.parse({ bankAccountId: konto.id, executionDate: "2026-09-17", items: auswahlAus(await liste(), keys), ...teil }),
       now,
     );
 
@@ -184,10 +185,10 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen vorbereiten (Postgres)", () =>
     const id = await beleg(kontakt.id, "R-1");
     await erzeugen([`beleg:${id}`]);
     const [posten] = await erzeugt();
-    await zahlungen.ausfuehrungVermerken(actor, { endToEndId: posten!.endToEndId, nichtAusgefuehrt: true });
+    await zahlungen.ausfuehrungVermerken(actor, { endToEndId: posten!.endToEndId, vermerk: "nicht_ausgefuehrt" });
     expect((await erzeugt())[0]!.stand).toBe("nicht_ausgefuehrt");
     expect((await liste())[0]).toMatchObject({ betrag: 11_900, beleg: { unterwegs: 0 } });
-    await zahlungen.ausfuehrungVermerken(actor, { endToEndId: posten!.endToEndId, nichtAusgefuehrt: false });
+    await zahlungen.ausfuehrungVermerken(actor, { endToEndId: posten!.endToEndId, vermerk: "offen" });
     expect((await liste())[0]).toMatchObject({ beleg: { unterwegs: 11_900 } });
   });
 
@@ -209,7 +210,7 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen vorbereiten (Postgres)", () =>
     const [{ endToEndId } = { endToEndId: "" }] = await erzeugt();
     const abgang = await umsatz(konto.id, -50_000, endToEndId);
     expect((await erzeugt())[0]).toMatchObject({ stand: "gefunden", gebuchtAm: buchungstag, transactionId: abgang });
-    await expect(zahlungen.ausfuehrungVermerken(actor, { endToEndId, nichtAusgefuehrt: true })).rejects.toThrow("steht im Kontoauszug");
+    await expect(zahlungen.ausfuehrungVermerken(actor, { endToEndId, vermerk: "nicht_ausgefuehrt" })).rejects.toThrow("steht im Kontoauszug");
     const allein = await bank.transactionDetail(abgang);
     expect(allein!.direct).toMatchObject({ kind: "geldtransit", counterAccountId: ruecklage.id });
     const eingang = await umsatz(ruecklage.id, 50_000, endToEndId);
@@ -222,7 +223,7 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen vorbereiten (Postgres)", () =>
     await zahlungen.sperren(actor, { iban: LIEFERANT_IBAN, grund: "Gefälschte Rechnung" });
     expect((await liste())[0]!.problem).toBe("IBAN steht auf deiner Sperrliste (Gefälschte Rechnung)");
     await expect(erzeugen([`frei:${id}`])).rejects.toThrow("Sperrliste");
-    expect(await zahlungen.zahlungszielPruefen({ iban: "DE02 1203 0000 0000 2020 51", contactId: null })).toMatchObject({
+    expect(await zahlungen.zahlungszielPruefen({ iban: "DE02 1203 0000 0000 2020 51", contactId: null, empfaenger: "" })).toMatchObject({
       sperre: expect.stringContaining("Sperrliste"),
     });
     expect(await zahlungen.sperrenEinlesen(actor, `${LIEFERANT_IBAN}\n${NEUE_IBAN};Fake-Shop`)).toEqual({ neu: 1, bekannt: 1, ungueltig: 0 });
@@ -239,7 +240,9 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen vorbereiten (Postgres)", () =>
     const heute = new Date();
     const [zeile] = await zahlungen.vorbereiteteZahlungen(heute);
     expect(zeile!.hinweise[0]).toMatchObject({ ernst: true, text: expect.stringContaining("davor eine andere") });
-    expect((await zahlungen.zahlungszielPruefen({ iban: NEUE_IBAN, contactId: kontakt.id })).neuSeit).not.toBeNull();
+    expect((await zahlungen.zahlungszielPruefen({ iban: NEUE_IBAN, contactId: kontakt.id, empfaenger: "Büro GmbH" })).hinweise).toEqual([
+      expect.stringContaining("davor eine andere"),
+    ]);
     // Nach 30 Tagen nicht mehr
     const [spaeter] = await zahlungen.vorbereiteteZahlungen(new Date(heute.getTime() + 32 * 86_400_000));
     expect(spaeter!.hinweise).toEqual([]);

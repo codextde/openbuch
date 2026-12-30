@@ -11,7 +11,7 @@ import { formatDate, groupedIban } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { type getDauerauftraege, loescheDauerauftragFn, richteDauerauftragEinFn, rufeDauerauftraegeAbFn } from "../../server/functions/zahlungsauftraege.ts";
-import type { AuftragZeile, Dauerauftragsliste } from "../../server/modules/zahlungen/index.ts";
+import type { AuftragZeile, Dauerauftragszeile } from "../../server/modules/zahlungen/index.ts";
 import { AuftragSchritt } from "./AuftragSchritt.tsx";
 import { bankZurIban, brauchtBic, planText, RHYTHMUS_TEXT } from "./art.ts";
 import { AuftragSendenDialog } from "./SendenDialog.tsx";
@@ -20,7 +20,6 @@ import { useBankdialog } from "./use-bankdialog.ts";
 
 type Daten = Awaited<ReturnType<typeof getDauerauftraege>>;
 type Konto = Daten["konten"][number];
-type Dauerauftrag = Dauerauftragsliste["dauerauftraege"][number];
 
 /** Daueraufträge liegen bei der Bank: OpenBuch holt sie auf Klick, richtet neue ein und löscht, speichert sie aber nicht */
 export function Dauerauftraege({ data, ich, onFertig }: { data: Daten; ich: string; onFertig: () => Promise<void> }) {
@@ -57,9 +56,9 @@ export function Dauerauftraege({ data, ich, onFertig }: { data: Daten; ich: stri
 function Kontoauftraege({ konto, heute, onAuftrag }: { konto: Konto; heute: string; onAuftrag: (auftrag: AuftragZeile) => void }) {
   const abrufen = useServerFn(rufeDauerauftraegeAbFn);
   const loeschen = useServerFn(loescheDauerauftragFn);
-  const [liste, setListe] = useState<Dauerauftrag[] | null>(null);
+  const [liste, setListe] = useState<Dauerauftragszeile[] | null>(null);
   const [neu, setNeu] = useState(false);
-  const [weg, setWeg] = useState<Dauerauftrag | null>(null);
+  const [weg, setWeg] = useState<Dauerauftragszeile | null>(null);
   const { notice, setNotice, run, busy } = useAction();
   const bank = useBankdialog((ende) => {
     if (ende.art === "liste") setListe(ende.dauerauftraege);
@@ -101,7 +100,7 @@ function Kontoauftraege({ konto, heute, onAuftrag }: { konto: Konto; heute: stri
       {liste && liste.length > 0 && (
         <div className="table">
           {liste.map((d) => (
-            <div key={`${d.auftragsnummer}${d.iban}${d.plan.ab}`} className="table-row zahlung-dauer-cols">
+            <div key={d.referenz} className="table-row zahlung-dauer-cols">
               <div className="zahlung-wer">
                 <span className="zahlung-auftrag-wer">{d.empfaenger}</span>
                 <span className="small mono">{groupedIban(d.iban)}</span>
@@ -116,7 +115,7 @@ function Kontoauftraege({ konto, heute, onAuftrag }: { konto: Konto; heute: stri
               </div>
               <div className="num">{formatEuro(d.betrag)}</div>
               <div style={{ justifySelf: "end" }}>
-                {d.loeschbar && d.auftragsnummer && konto.arten.includes("dauerauftrag_loeschen") && (
+                {d.loeschbar && konto.arten.includes("dauerauftrag_loeschen") && (
                   <button type="button" className="btn btn-sm" disabled={busy} aria-label={`Dauerauftrag an ${d.empfaenger} löschen`} onClick={() => setWeg(d)}>
                     Löschen …
                   </button>
@@ -138,8 +137,7 @@ function Kontoauftraege({ konto, heute, onAuftrag }: { konto: Konto; heute: stri
         facts={weg ? [{ label: weg.empfaenger, value: formatEuro(weg.betrag), strong: true }] : []}
         onConfirm={() =>
           void run(async () => {
-            const { loeschbar: _, auftragsnummer, ...d } = weg!;
-            const [auftrag] = await loeschen({ data: { ...d, auftragsnummer: auftragsnummer!, schluessel: crypto.randomUUID(), bankAccountId: konto.id } });
+            const [auftrag] = await loeschen({ data: { referenz: weg!.referenz, schluessel: crypto.randomUUID(), bankAccountId: konto.id } });
             anlegen(auftrag!);
           })
         }

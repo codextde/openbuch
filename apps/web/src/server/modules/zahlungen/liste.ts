@@ -4,24 +4,26 @@ import {
   targetTagAb,
   targetTagBis,
   compactIban,
-  datumText,
   formatEuro,
   kalenderjahr,
   monatsname,
   sepaZielProblem,
+  UEBERWEISUNGSZWECK_MAX,
+  zweckAusfuellen,
 } from "@haben/core";
-import { eq, inArray } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { today } from "../../today.ts";
 import { lohnZahlungen, transferCandidates, type TransferCandidate } from "../bank/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { juengsteIbanWechsel } from "./iban-wechsel.ts";
-import { ZahlungError } from "./zahlung-error.ts";
-import { ueberweisungenJeBeleg, type UeberwiesenerLohn, ueberwieseneLoehne, unterwegs, type UeberweisungPosten } from "./posten.ts";
+import { erledigteSchluessel } from "./erledigt.ts";
+import { auftragLaeuft, ueberweisungenJeBeleg, type UeberwiesenerLohn, ueberwieseneLoehne, unterwegs, type UeberweisungPosten } from "./posten.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
 import { vorbereitete, type Vorbereitete } from "./vorbereiten.ts";
 import { steuerzeilen } from "./steuerzeilen.ts";
 import type { Zahlungszeile } from "./zeile.ts";
+import { zielhinweise } from "./zielhinweise.ts";
 
 export type { Zahlungszeile } from "./zeile.ts";
 
@@ -37,7 +39,7 @@ export function terminFuer(faellig: string | null, heute: string): string | null
   return termin < heute ? targetTagAb(heute) : termin;
 }
 
-const SCHON_BEAUFTRAGT = "Dazu gibt es schon einen Auftrag an die Bank. Hat sie ihn nicht ausgeführt, vermerke das unter „An die Bank“ oder „Erzeugt“.";
+export const SCHON_BEAUFTRAGT = "Dazu gibt es schon einen Auftrag an die Bank. Hat sie ihn nicht ausgeführt, vermerke das unter „An die Bank“ oder „Erzeugt“.";
 
 function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPosten[], eigene: Vorbereitete | undefined, heute: string): Zahlungszeile {
   const aufDemWeg = Math.min(unterwegs(posten), c.open);
@@ -45,7 +47,7 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
   const faellig = eigene?.faellig ?? c.dueDate;
   const betrag = Math.min(eigene?.betrag ?? (rest || c.open), c.open);
   // Bei einer Datei weiß nur die Person, ob sie hochgeladen ist, und bestätigt eine zweite. Einen Auftrag an die Bank kennt OpenBuch
-  const beimAuftrag = aufDemWeg + betrag > c.open && posten.some((p) => p.auftrag !== null && p.stand !== "nicht_ausgefuehrt" && !p.zugeordnet);
+  const beimAuftrag = aufDemWeg + betrag > c.open && auftragLaeuft(posten);
   const [letzte] = posten;
   const hinweise = [
     ...(c.warning ? [{ text: c.warning, ernst: false }] : []),
@@ -79,8 +81,8 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
       offen: c.open,
       unterwegs: aufDemWeg,
       documentDate: c.documentDate,
-      // Skonto gilt nur auf die ganze Rechnung, nicht auf eine Teilzahlung
-      skontoTerms: aufDemWeg > 0 || eigene ? [] : c.skontoTerms,
+      // Skonto gilt nur auf die ganze Rechnung, nicht auf eine Teilzahlung; ein eigener Zweck oder Termin ändert daran nichts
+      skontoTerms: aufDemWeg > 0 || betrag !== c.open ? [] : c.skontoTerms,
       ibanDecisionNeeded: c.ibanDecisionNeeded,
       problemImKontakt: c.problemImKontakt,
       ibanSource: c.ibanSource,
@@ -97,7 +99,7 @@ async function belegzeilen(eigene: Vorbereitete[], heute: string): Promise<Zahlu
     ? await db.select({ id: schema.documents.id, gross: schema.documents.gross }).from(schema.documents).where(inArray(schema.documents.id, ids))
     : [];
   const gesamt = new Map(brutto.map((d) => [d.id, d.gross]));
-  const posten = await ueberweisungenJeBeleg(ids);
+  const posten = await ueberweisungenJeBeleg(candidates.map((c) => ({ id: c.documentId, iban: c.iban })));
   return candidates.map((c) =>
     belegzeile(
       c,
@@ -113,12 +115,6 @@ const lohnProblem = (schon: UeberwiesenerLohn | undefined): string | null =>
   schon
     ? `Zur stornierten Abrechnung des Monats sind schon ${formatEuro(schon.betrag)} überwiesen. Fehlt noch etwas, bereite den Unterschied als eigene Überweisung vor. Hat die Bank nicht ausgeführt, vermerke das unter „Erzeugt“.`
     : null;
-
-/** Eine Datei von der Seite Lohn geht nicht zusätzlich zu einem Auftrag an die Bank hinaus */
-export async function lohnOhneAuftragPruefen(payslipIds: readonly string[]): Promise<void> {
-  const schon = await ueberwieseneLoehne(payslipIds);
-  if ([...schon.values()].some((l) => l.auftrag)) throw new ZahlungError(SCHON_BEAUFTRAGT);
-}
 
 /** Lohnabrechnungen dieses und des vorigen Monats, zu denen noch keine Überweisung erzeugt ist */
 async function lohnzeilen(heute: string): Promise<Zahlungszeile[]> {
@@ -173,17 +169,19 @@ async function freieZeilen(rows: Vorbereitete[], heute: string): Promise<Zahlung
     const nach = konten.find((k) => k.id === r.nachKontoId);
     const kontakt = kontakte.find((k) => k.id === r.contactId);
     const iban = r.art === "eigen" ? (nach?.iban ?? null) : r.iban;
+    // Platzhalter füllt sonst das Formular aus der Vorlage; von Hand getippte gingen ungefüllt an die Bank
+    const zweck = zweckAusfuellen(r.zweck, r.faellig ?? heute, heute).slice(0, UEBERWEISUNGSZWECK_MAX);
     const bekannt = kontakt ? aktiveBankverbindungen(kontakt).some((b) => compactIban(b.iban) === iban) : true;
     return {
       key: `${r.art}:${r.id}`,
       art: r.art,
       id: r.id,
       titel: r.art === "eigen" ? `Umbuchung auf ${nach?.name ?? "eigenes Konto"}` : r.empfaenger,
-      untertitel: r.zweck || (r.art === "eigen" ? "ohne Verwendungszweck" : "Überweisung ohne Beleg"),
+      untertitel: zweck || (r.art === "eigen" ? "ohne Verwendungszweck" : "Überweisung ohne Beleg"),
       empfaenger: r.art === "eigen" ? (company.kontoinhaber || company.name).trim() : r.empfaenger,
       iban,
       bic: r.bic,
-      zweck: r.zweck,
+      zweck,
       notiz: r.notiz,
       faellig: r.faellig,
       ausfuehrung: terminFuer(r.faellig, heute),
@@ -198,36 +196,30 @@ async function freieZeilen(rows: Vorbereitete[], heute: string): Promise<Zahlung
   });
 }
 
-/** Sperrliste und frisch geänderte IBANs gelten für jede Quelle */
+/** Sperrliste und Warnungen zur IBAN gelten für jede Quelle */
 async function mitWarnungen(zeilen: Zahlungszeile[], now: Date): Promise<Zahlungszeile[]> {
   const belegIds = zeilen.flatMap((z) => (z.beleg?.ibanSource === "kontakt" ? [z.beleg.documentId] : []));
+  const d = schema.documents;
   const lieferanten = belegIds.length
     ? await db
-        .select({ id: schema.documents.id, contactId: schema.documents.supplierContactId })
-        .from(schema.documents)
-        .innerJoin(schema.contacts, eq(schema.contacts.id, schema.documents.supplierContactId))
-        .where(inArray(schema.documents.id, belegIds))
+        .select({ id: d.id, contactId: heutigerKontakt(d.id, d.supplierContactId) })
+        .from(d)
+        .where(inArray(d.id, belegIds))
     : [];
   const kontaktZu = new Map(lieferanten.map((l) => [l.id, l.contactId]));
-  const kontaktVon = (z: Zahlungszeile) => z.contactId ?? (z.beleg ? (kontaktZu.get(z.beleg.documentId) ?? null) : null);
-  const [gesperrt, gewechselt] = await Promise.all([
+  const [gesperrt, hinweise] = await Promise.all([
     gesperrteIbans(zeilen.flatMap((z) => z.iban ?? [])),
-    juengsteIbanWechsel(
-      zeilen.flatMap((z) => {
-        const contactId = kontaktVon(z);
-        return contactId && z.iban ? [{ contactId, iban: z.iban }] : [];
-      }),
+    zielhinweise(
+      zeilen.map((z) => ({ ...z, contactId: z.contactId ?? (z.beleg ? (kontaktZu.get(z.beleg.documentId) ?? null) : null) })),
       now,
     ),
   ]);
   return zeilen.map((z) => {
     const grund = z.iban ? gesperrt.get(z.iban) : undefined;
-    const seit = gewechselt.get(`${kontaktVon(z)} ${z.iban}`);
-    const wechsel = `IBAN erst seit dem ${seit ? datumText(seit) : ""} im Kontakt, davor eine andere: vor dem Überweisen über einen bekannten Weg nachfragen`;
     return {
       ...z,
       problem: grund === undefined ? z.problem : sperrText(grund),
-      hinweise: seit ? [{ text: wechsel, ernst: true }, ...z.hinweise] : z.hinweise,
+      hinweise: [...(hinweise.get(z.key) ?? []).map((text) => ({ text, ernst: true })), ...z.hinweise],
     };
   });
 }
@@ -248,7 +240,11 @@ export async function vorbereiteteZahlungen(now = new Date()): Promise<Zahlungsz
     ),
     steuerzeilen(heute),
   ]);
-  const zeilen = await mitWarnungen([...belege, ...loehne, ...freie, ...steuern], now);
+  const erledigt = await erledigteSchluessel([...loehne, ...freie, ...steuern].map((z) => z.key));
+  const zeilen = await mitWarnungen(
+    [...belege, ...loehne, ...freie, ...steuern].filter((z) => !erledigt.has(z.key)),
+    now,
+  );
   // Ohne Fälligkeit nach dem Rechnungsdatum, sonst ans Ende
   const reihe = (z: Zahlungszeile) => z.faellig ?? z.beleg?.documentDate ?? "9999";
   return zeilen.sort((a, b) => reihe(a).localeCompare(reihe(b)) || a.titel.localeCompare(b.titel, "de"));

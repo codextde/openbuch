@@ -1,10 +1,15 @@
 import { addDays } from "@haben/core";
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { db } from "../../db/index.ts";
 import { today } from "../../today.ts";
 
 /** So lange warnt Haben, nachdem ein Kontakt eine neue IBAN bekommen hat */
 export const IBAN_WECHSEL_TAGE = 30;
+
+/** Wert für `iban_seit` beim Ändern: jetzt, wenn die neue IBAN eine andere ablöst */
+export const ibanSeitBeiWechsel = (iban: AnyPgColumn, seit: AnyPgColumn, neu: string): SQL<Date | null> =>
+  sql`case when ${iban} not in ('', ${neu}) then now() else ${seit} end`;
 
 /**
  * Seit wann eine IBAN am Kontakt steht, wenn sie dort eine andere abgelöst oder ergänzt hat und das höchstens 30 Tage her

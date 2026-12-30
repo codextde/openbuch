@@ -17,6 +17,7 @@ export function ZahlungZeile(props: {
   onBearbeiten: () => void;
   onVorlage: () => void;
   onGirocode: () => void;
+  onErledigt: () => void;
   onLoeschen: () => void;
 }) {
   const { zeile: z, angebot } = props;
@@ -119,6 +120,7 @@ function Zeilenmenue({
   onBearbeiten,
   onVorlage,
   onGirocode,
+  onErledigt,
   onLoeschen,
 }: {
   zeile: Zahlungszeile;
@@ -126,11 +128,13 @@ function Zeilenmenue({
   onBearbeiten: () => void;
   onVorlage: () => void;
   onGirocode: () => void;
+  onErledigt: () => void;
   onLoeschen: () => void;
 }) {
   const navigate = useNavigate();
   const alsVorlage: ActionMenuItem = { key: "vorlage", label: "Als Vorlage speichern …", onSelect: onVorlage, disabled: z.iban === null };
   const code: ActionMenuItem = { key: "girocode", label: "GiroCode anzeigen", onSelect: onGirocode, disabled: z.problem !== null };
+  const erledigt: ActionMenuItem = { key: "erledigt", label: "Als überwiesen vermerken …", onSelect: onErledigt };
   const punkte: Record<Zahlungszeile["art"], ActionMenuItem[]> = {
     beleg: [
       { key: "betrag", label: "Betrag, Termin und Zweck ändern …", onSelect: onBearbeiten },
@@ -140,14 +144,20 @@ function Zeilenmenue({
       { key: "aendern", label: "Ändern …", onSelect: onBearbeiten },
       code,
       alsVorlage,
+      erledigt,
       { key: "loeschen", label: "Löschen …", danger: true, trenner: true, onSelect: onLoeschen },
     ],
     eigen: [
       { key: "aendern", label: "Ändern …", onSelect: onBearbeiten },
       { key: "loeschen", label: "Löschen …", danger: true, trenner: true, onSelect: onLoeschen },
     ],
-    lohn: [{ key: "lohn", label: "Lohnabrechnungen öffnen", onSelect: () => void navigate({ to: "/lohn" }) }],
-    steuer: [code, alsVorlage, { key: "zahlungsweg", label: "Zahlungsweg ändern", onSelect: () => void navigate({ to: "/ueberweisungen/einstellungen" }) }],
+    lohn: [{ key: "lohn", label: "Lohnabrechnungen öffnen", onSelect: () => void navigate({ to: "/lohn" }) }, erledigt],
+    steuer: [
+      code,
+      alsVorlage,
+      erledigt,
+      { key: "zahlungsweg", label: "Zahlungsweg ändern", onSelect: () => void navigate({ to: "/ueberweisungen/einstellungen" }) },
+    ],
   };
   return <MoreActionsMenu label={`Aktionen für ${label}`} ghost schwebend items={punkte[z.art]} />;
 }
