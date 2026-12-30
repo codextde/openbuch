@@ -22,7 +22,7 @@ Die Datenbanken der eigenen Durchläufe legt `e2e/reset-db.ts` neben der genannt
 
 Für den vollständigen Browserlauf mit getrennten App-Rollen braucht die eigene Testinstanz `max_connections=400`; die CI setzt dies bei der Initialisierung. Jeder Durchlauf startet einen eigenen Server mit bis zu elf Verbindungen (Pool und Sperre), dazu kommen zusätzliche Server für Beenden, verzögerte Anfragen und viele Firmen. Diese Einstellung betrifft nur die Testdatenbank.
 
-Chromium öffnet manche Ports nicht (`ERR_UNSAFE_PORT`): Liegt `E2E_PORT` plus Versatz eines Durchlaufs auf 4045, einen anderen Anfang wählen. Auf dem Mac startet `e2e/scrollleiste.ts` Chromium für die Prüfungen mit fester Scrollleiste über ein kleines Skript, damit sie auch dort Platz braucht.
+Chromium öffnet manche Ports nicht (`ERR_UNSAFE_PORT`): Liegt `E2E_PORT` plus Versatz eines Durchlaufs auf 4045, einen anderen Anfang wählen. Auf dem Mac startet `e2e/scrollleiste.ts` Chromium für die Prüfungen mit fester Scrollleiste über ein kleines Skript, damit sie auch dort Platz braucht. Wer mit `--output` einen anderen Ordner nimmt, löscht vorher `apps/web/test-results/gestaltung-*-sitzung.json`; sonst melden sich diese Durchläufe mit der Sitzung des letzten Laufs an.
 
 Die Tests sind auf Projekte in `apps/web/playwright.config.ts` verteilt; was eine Datei prüft, steht in ihrem Kopf:
 

@@ -351,10 +351,9 @@ function DraftCards<K extends string>(props: Parameters<typeof DraftFrame<K>>[0]
 }
 
 /**
- * Scheitert das Festschreiben, ist der Entwurf schon gespeichert; ohne Neuladen zeigte er beim Wiederkommen den Stand davor, auch
- * wenn jemand geht, bevor das Neuladen fertig ist (deshalb `sync` hier und beim Speichern).
- * Neu geladen wird nur, wenn der Server antwortet: Scheitert das Laden, ersetzt der Router Formular und Meldung durch seine
- * Fehlerseite
+ * Scheitert das Festschreiben, ist der Entwurf schon gespeichert; ohne fertiges Neuladen (`sync`) zeigte er beim Wiederkommen
+ * den Stand davor. Neu geladen wird nur, wenn der Server antwortet: Scheitert das Laden, ersetzt der Router Formular und
+ * Meldung durch seine Fehlerseite
  */
 async function reloadIfReachable(id: string, reload: () => Promise<unknown>) {
   const reachable = await getDeliveryNoteDetail({ data: id }).then(
