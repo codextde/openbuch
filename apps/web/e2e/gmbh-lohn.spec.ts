@@ -674,7 +674,7 @@ test("Dienstwagen: in den Stammdaten eintragen, Entwurf neu berechnen, Sachbezug
   await entwurf.getByRole("button", { name: "Neu berechnen" }).click();
   await expect(entwurf.getByText("Entwurf neu berechnet.")).toBeVisible();
   await expect(entwurf.getByRole("row", { name: /^Brutto/ })).toContainText("6.800,00");
-  await expect(entwurf.getByRole("row", { name: /^Sachbezug Dienstwagen/ })).toContainText("-800,00");
+  await expect(entwurf.getByRole("row", { name: /^Sachbezüge, nicht ausgezahlt/ })).toContainText("-800,00");
   await expect(entwurf.getByLabel("Entgelt dieses Monats")).toHaveAttribute("placeholder", /^6\.000,00/);
   expect(await axe(), "/lohn mit Dienstwagen").toEqual([]);
   const id = (await page.getByRole("link", { name: "Erika Gesellschafter", exact: true }).getAttribute("href"))!.split("/").pop();
