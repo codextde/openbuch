@@ -108,6 +108,8 @@ export const PROTOKOLL_BEREICHE = {
       lsta_submissions: "Lohnsteuer-Anmeldung",
       lstb_submissions: "Lohnsteuerbescheinigung",
       sv_portal_filings: "SV-Meldung",
+      openbuch_elstam: "Steuermerkmale (ELStAM)",
+      openbuch_jahresausgleich: "Lohnsteuer-Jahresausgleich",
     },
   },
   kontakte: {

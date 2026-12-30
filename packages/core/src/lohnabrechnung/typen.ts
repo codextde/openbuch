@@ -1,4 +1,5 @@
 import type { Fehlzeit } from "./fehlzeiten.ts";
+import type { AusgleichMonat } from "./jahresausgleich.ts";
 import type { Lohnposten, PostenWirkung } from "../lohnarten.ts";
 import type { BasisPoints, Cents } from "../money.ts";
 import type { SvBeitraege, Ueberschreitung } from "../sozialversicherung/index.ts";
@@ -79,6 +80,9 @@ export interface LohnStammdaten {
   /** Freibetrag und Hinzurechnungsbetrag im Monat aus den ELStAM */
   freibetrag?: Cents;
   hinzurechnung?: Cents;
+  /** Dieselben für das Jahr, wie die Lohnsteuerbescheinigung sie nennt */
+  freibetragJahr?: Cents;
+  hinzurechnungJahr?: Cents;
   /** Vertragliche Sonderzahlungen im Jahr, etwa Weihnachtsgeld: zählen zum regelmäßigen Entgelt */
   sonderzahlungen?: Cents;
   /** false: Übergangsbereich nicht anwenden, obwohl das regelmäßige Entgelt darin liegt */
@@ -149,6 +153,8 @@ export interface LohnabrechnungEingabe {
   teilmonat?: { methode: TeilmonatMethode; arbeitszeit: readonly number[] };
   /** Für Altersentlastungsbetrag und Regelaltersgrenze, JJJJ-MM-TT; ohne Angabe gilt beides als nicht erreicht */
   geburtsdatum?: string;
+  /** Lohnsteuer-Jahresausgleich mit der Abrechnung für Dezember: die übrigen Monate des Jahres */
+  jahresausgleich?: { monate: readonly AusgleichMonat[]; unterbrechungen: number };
 }
 
 export type TeilmonatMethode = "kalendertage" | "dreissigstel" | "arbeitstage";
@@ -202,6 +208,8 @@ export interface Bestandteil {
   wirkung?: Exclude<PostenWirkung, "geld">;
   /** Pauschale Steuer, die der Betrieb trägt (§ 40 Abs. 2, § 37b EStG); nicht in den Steuern der Abrechnung */
   pauschal?: Steuern & { satz: BasisPoints };
+  /** Im Lohnsteuer-Jahresausgleich erstattet (§ 42b EStG); der Betrag ist die Summe */
+  erstattung?: Steuern;
 }
 
 export interface Steuern {

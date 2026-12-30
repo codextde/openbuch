@@ -317,6 +317,8 @@ export function lohnStammdaten(e: Employee): LohnStammdaten {
     ...(e.stundenlohn === null ? {} : { stundenlohn: e.stundenlohn }),
     ...(e.freibetrag ? { freibetrag: e.freibetrag } : {}),
     ...(e.hinzurechnung ? { hinzurechnung: e.hinzurechnung } : {}),
+    ...(e.freibetragJahr ? { freibetragJahr: e.freibetragJahr } : {}),
+    ...(e.hinzurechnungJahr ? { hinzurechnungJahr: e.hinzurechnungJahr } : {}),
     ...(e.sonderzahlungen ? { sonderzahlungen: e.sonderzahlungen } : {}),
     ...(e.uebergangsbereich ? {} : { uebergangsbereich: false }),
   };
@@ -351,6 +353,7 @@ export function payslipMitarbeiter(e: Employee): PayslipMitarbeiter {
     taetigkeitsschluessel: e.taetigkeitsschluessel,
     statusfeststellung: e.statusfeststellung,
     iban: e.iban,
+    ...(!e.steuerId && e.ohneSteuerId ? { ohneSteuerId: e.ohneSteuerId } : {}),
     lohn: lohnStammdaten(e),
   };
   // Ohne eigene Schlüssel die, mit denen gerechnet wird
@@ -361,23 +364,44 @@ export function payslipMitarbeiter(e: Employee): PayslipMitarbeiter {
   };
 }
 
+/** Volle Monate, für die ohne Steuer-ID die voraussichtlichen Merkmale gelten dürfen (§ 39c Abs. 1 Satz 2 EStG), einschließlich des ersten */
+const VORAUSSICHTLICH_MONATE = 3;
+
+/** Ohne Steuer-ID geht es nur mit Steuerklasse VI oder für drei Monate mit den voraussichtlichen Merkmalen (§ 39c Abs. 1 EStG) */
+export function steuerIdEntbehrlich(m: Pick<PayslipMitarbeiter, "lohn" | "ohneSteuerId">, { year, month }: { year: number; month: number }): boolean {
+  if (m.ohneSteuerId === "klasse6") return m.lohn.steuerklasse === 6;
+  if (m.ohneSteuerId !== "voraussichtlich") return false;
+  const [jahr, erster] = m.lohn.eintritt.split("-").map(Number) as [number, number];
+  return (year - jahr) * 12 + month - erster < VORAUSSICHTLICH_MONATE;
+}
+
 /**
  * Angaben, die für eine Entgeltbescheinigung fehlen (§ 1 Abs. 1 EntgBV): Anschrift, Steuer-ID, bei Beschäftigten mit
  * Sozialversicherung die Einzugsstelle. Die Abrechnung lässt sich trotzdem rechnen; festschreiben lässt Haben erst, wenn
  * nichts fehlt. Die Versicherungsnummer sperrt nicht, sie steht als Hinweis an der Abrechnung: Bei neuen Beschäftigten
  * fehlt sie oft noch und lässt sich bei der Datenstelle der Rentenversicherung abfragen (§ 28a Abs. 3a SGB IV).
  */
-export function fehlendeAngaben(m: PayslipMitarbeiter): string[] {
+export function fehlendeAngaben(m: PayslipMitarbeiter, monat: { year: number; month: number }): string[] {
   const fehlt: string[] = [];
   if (!m.strasse || !m.plz || !m.ort) fehlt.push("Anschrift");
-  if (!m.steuerId) fehlt.push("Steuer-ID");
+  if (!m.steuerId && !steuerIdEntbehrlich(m, monat)) fehlt.push("Steuer-ID");
   // Im Minijob ist die Minijob-Zentrale Einzugsstelle, sonst die Krankenkasse
   if (m.lohn.art === "beschaeftigt" && (!m.krankenkasse || !m.krankenkasseBetriebsnummer)) fehlt.push("Krankenkasse mit Betriebsnummer");
   return fehlt;
 }
 
+const OHNE_STEUER_ID = {
+  klasse6: "Steuerklasse VI, weil die Steuer-ID fehlt (§ 39c Abs. 1 Satz 1 EStG). Sobald die Merkmale abgerufen sind, rechnest du die Monate neu.",
+  voraussichtlich:
+    "Mit den voraussichtlichen Steuermerkmalen gerechnet, weil die Steuer-ID ohne Verschulden fehlt. Das geht höchstens drei Kalendermonate, danach gilt rückwirkend Steuerklasse VI (§ 39c Abs. 1 Satz 2 und 3 EStG).",
+};
+
 /** Hinweise, die die Abrechnung nicht verhindern */
 export function hinweiseZuStammdaten(m: PayslipMitarbeiter): string[] {
+  return [...(!m.steuerId && m.ohneSteuerId ? [OHNE_STEUER_ID[m.ohneSteuerId]] : []), ...hinweiseZurVersicherung(m)];
+}
+
+function hinweiseZurVersicherung(m: PayslipMitarbeiter): string[] {
   if (m.lohn.art !== "ggf" && !m.svNummer) {
     return ["Die Versicherungsnummer fehlt noch. Trag sie nach, sobald sie da ist; die nächste Abrechnung nennt sie dann."];
   }

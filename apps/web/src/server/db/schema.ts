@@ -7699,6 +7699,8 @@ export interface PayslipMitarbeiter {
   taetigkeitsschluessel: string;
   statusfeststellung: EmployeeStatusfeststellung;
   iban: string;
+  /** Warum ohne Steuer-ID abgerechnet ist (§ 39c Abs. 1 EStG); fehlt mit Steuer-ID */
+  ohneSteuerId?: "klasse6" | "voraussichtlich";
   lohn: LohnStammdaten;
 }
 

@@ -73,6 +73,11 @@
 .lohn-uv { border-width: 1px 0 0; margin: 0; min-width: 0; }
 .lohn-uv > legend { padding: 0; font-weight: 600; float: left; width: 100%; }
 .lohn-uv > p { margin: 0; clear: both; }
+/* Seiten rund um den Lohn (components/lohn/LohnBereiche) */
+.lohn-bereiche { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 24px; }
+.lohn-bereiche h2 { margin: 0 0 4px; font-weight: 400; }
+.lohn-bereiche ul { list-style: none; margin: 0; padding: 0; }
+.lohn-bereiche li { padding: 4px 0; }
 .vortrag-gruppe { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line); }
 .vortrag-gruppe > legend { float: left; padding: 0; font-weight: 600; }
 .vortrag-gruppe > p { margin: -8px 0 0; }

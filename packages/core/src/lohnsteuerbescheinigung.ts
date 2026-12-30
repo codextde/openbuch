@@ -1,7 +1,7 @@
 import { naechsterWerktag } from "./holidays.ts";
 import { letzterZahltagVorjahr } from "./lohnsteuer-anmeldung.ts";
 import type { Konfession, LohnStammdaten } from "./lohnabrechnung/typen.ts";
-import { privateVorsorge2025 } from "./lohnsteuer/index.ts";
+import { werteAus } from "./lohnsteuerbescheinigung-werte.ts";
 import type { Cents } from "./money.ts";
 import { svBeschaeftigtJahr, type SvBeitraege } from "./sozialversicherung/index.ts";
 import type { Bundesland } from "./steuernummer.ts";
@@ -15,20 +15,23 @@ import type { Bundesland } from "./steuernummer.ts";
  *
  * Bescheinigt werden nur Fälle, die Haben abrechnet; was darüber hinausginge, ist „nicht unterstützt“ statt still falsch:
  * - Zeile 3 ist der steuerpflichtige Arbeitslohn der Abrechnungen mit Sachbezügen und sonstigen Bezügen, ohne pauschal
- *   besteuerte. Zeile 19 nennt daraus Abfindung und Jubiläumszuwendung, seit 2025 ohne Ermäßigung; die übrigen Zeilen von
- *   8 bis 21 bleiben leer.
+ *   besteuerte. Zeile 10 (2025: Zeile 19) nennt daraus Abfindung und Jubiläumszuwendung, seit 2025 ohne Ermäßigung; die
+ *   übrigen Zeilen von 8 bis 21 bleiben leer.
  * - Zeilen 22a und 23a: Anteile zur gesetzlichen Rentenversicherung; 25 bis 27: die vom Lohn einbehaltenen Beiträge zur
- *   Kranken-, Pflege- und Arbeitslosenversicherung. Zeile 24 (steuerfreie Zuschüsse nach § 3 Nr. 62 EStG) kommt nicht vor:
- *   Privat und freiwillig Versicherte bescheinigt Haben nicht, für sie gälten in Zeilen 24 bis 26 andere Regeln.
- * - Minijobs mit Pauschsteuer bekommen keine Bescheinigung (§ 41b Abs. 6 EStG).
+ *   Kranken-, Pflege- und Arbeitslosenversicherung. Führt der Betrieb die Beiträge freiwillig Versicherter ab, stehen in 25
+ *   und 26 die ganzen Beiträge und in 24a und 24c sein Zuschuss; bei privat Versicherten nur der Zuschuss in 24b und 24c
+ *   (BMF-Schreiben vom 9.9.2019, https://esth.bundesfinanzministerium.de/lsth/2025/B-Anhaenge/Anhang-23/I/inhalt.html).
+ *   Für 2025 bleiben diese Fälle draußen: Das XML dafür ist nicht gegen ERiC geprüft.
+ * - Minijobs mit Pauschsteuer bekommen keine Bescheinigung (§ 41b Abs. 6 EStG). Wechselt die Besteuerung im Jahr, zählen nur
+ *   die Monate nach den ELStAM; eine Abfindung im Minijob steht für sich.
  * - Rechnete ein anderes Programm die ersten Monate, kommen dessen Werte als Vortrag dazu, oder die Bescheinigung beginnt erst
  *   mit dem ersten hier abgerechneten Monat.
- * - Der Großbuchstabe U (Zeile 2, § 41 Abs. 1 Satz 5 EStG) kommt nicht vor: Haben verlangt für jeden Monat der
- *   Beschäftigung im Jahr eine Abrechnung; fehlt ein Monat, ist die Bescheinigung nicht fertig.
+ * - Monate ganz ohne Lohn brauchen keine Abrechnung, wenn der Anlass eingetragen ist; die Unterbrechungen zählt Zeile 2 mit
+ *   dem Großbuchstaben U (§ 41 Abs. 1 Satz 5 EStG).
  */
 
 /** Zeilen, die ein Vortrag zu den Abrechnungen dazulegt */
-const VORTRAG_ZEILEN = [
+export const VORTRAG_ZEILEN = [
   "lohnsteuer",
   "soli",
   "kirchensteuer",
@@ -57,7 +60,7 @@ export interface LstbAbrechnung {
   lohnsteuer: Cents;
   soli: Cents;
   kirchensteuer: Cents;
-  sv: Pick<SvBeitraege, "kv" | "kvZusatz" | "pv" | "rv" | "av" | "bemessung">;
+  sv: Pick<SvBeitraege, "kv" | "kvZusatz" | "pv" | "rv" | "av" | "bemessung" | "zuschuss">;
 }
 
 /** Was das bisherige Programm für die ersten Monate des Jahres gerechnet hat (docs/lohn-umstieg.md) */
@@ -82,6 +85,9 @@ export interface LstbEingabe {
   vortrag?: LstbVortrag | null;
   /** Monate des Jahres mit einem Entwurf, der noch nicht festgeschrieben ist */
   entwuerfe: readonly number[];
+  /** Monate ganz ohne Lohn, deren Anlass feststeht, und die Zahl der Großbuchstaben U */
+  ohneLohn?: readonly number[];
+  unterbrechungen?: number;
   heute: string;
 }
 
@@ -94,6 +100,9 @@ export interface LstbMerkmale {
   /** Zahl der Kinderfreibeträge in Tausendsteln */
   kinderfreibetraege: number;
   konfession: Konfession | null;
+  /** Steuerfreier Jahresbetrag und Jahreshinzurechnungsbetrag; fehlen ohne */
+  freibetragJahr?: Cents;
+  hinzurechnungJahr?: Cents;
 }
 
 /** Bescheinigte Werte in Cent, benannt nach den Zeilen des amtlichen Musters */
@@ -102,17 +111,23 @@ export interface LstbWerte {
   /** Zeile 1: Bescheinigungszeitraum, JJJJ-MM-TT */
   von: string;
   bis: string;
+  /** Zeile 2: Anzahl der Großbuchstaben U; fehlt ohne */
+  unterbrechungen?: number;
   /** Zeile 3 */
   bruttoarbeitslohn: Cents;
   /** Zeilen 4 bis 6 */
   lohnsteuer: Cents;
   soli: Cents;
   kirchensteuer: Cents;
-  /** Zeile 19: Entschädigungen und Arbeitslohn für mehrere Jahre, in Zeile 3 enthalten; fehlt ohne solche */
+  /** Zeile 10, 2025 Zeile 19: Entschädigungen und Arbeitslohn für mehrere Jahre, in Zeile 3 enthalten; fehlt ohne solche */
   mehrjaehrig?: Cents;
   /** Zeilen 22a und 23a: gesetzliche Rentenversicherung */
   rvArbeitgeber: Cents;
   rvArbeitnehmer: Cents;
+  /** Zeilen 24a bis 24c: steuerfreie Zuschüsse zur freiwilligen gesetzlichen, zur privaten Kranken- und zur Pflegeversicherung; fehlen ohne */
+  zuschussGkv?: Cents;
+  zuschussPkv?: Cents;
+  zuschussPv?: Cents;
   /** Zeilen 25 bis 27 */
   kvArbeitnehmer: Cents;
   pvArbeitnehmer: Cents;
@@ -122,6 +137,8 @@ export interface LstbWerte {
    * linken Spalte des Ausdrucks, § 39 Abs. 4 Nr. 4 Buchst. b EStG) und Jahressumme (2025 inklusive Mindestvorsorgepauschale in Zeile 28).
    */
   pkvBasis: { letzterMonat: Cents; jahr: Cents } | null;
+  /** Beiträge zur privaten Versicherung, die den Zuschuss begründen (§ 39 Abs. 4 Nr. 4 Buchst. a EStG), im letzten Monat; fehlen ohne */
+  pkvZuschussbeitrag?: Cents;
   merkmale: LstbMerkmale[];
 }
 
@@ -138,21 +155,26 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const letzterTag = (jahr: number, monat: number) => `${jahr}-${pad(monat)}-${pad(new Date(Date.UTC(jahr, monat, 0)).getUTCDate())}`;
 const datumText = (iso: string) => iso.split("-").reverse().join(".");
 
-const merkmaleVon = (s: LohnStammdaten) => ({
-  steuerklasse: s.steuerklasse,
-  faktor: s.faktor,
-  kinderfreibetraege: s.kinderfreibetraege,
-  konfession: s.konfession,
-});
-const gleicheMerkmale = (a: Omit<LstbMerkmale, "gueltigAb">, b: Omit<LstbMerkmale, "gueltigAb">) =>
-  a.steuerklasse === b.steuerklasse && a.faktor === b.faktor && a.kinderfreibetraege === b.kinderfreibetraege && a.konfession === b.konfession;
+/** Zeile für Abfindungen und Lohn für mehrere Jahre im amtlichen Muster des Jahres */
+export const zeileMehrjaehrig = (jahr: number): string => (jahr >= 2026 ? "10" : "19");
 
 const entwurfOffen = (monate: readonly number[]): LstbErgebnis => ({
   status: "offen",
   meldung: `Für ${monate.map((m) => MONATE[m - 1]).join(", ")} gibt es einen Entwurf; erst festschreiben oder löschen.`,
 });
 
-const pauschal = (a: LstbAbrechnung) => a.stammdaten.art === "minijob" && a.stammdaten.minijob.pauschsteuer;
+export const istMinijob = (a: LstbAbrechnung) => a.stammdaten.art === "minijob";
+/** Nur pauschal besteuert; eine Abfindung im Minijob folgt den ELStAM */
+const pauschal = (a: LstbAbrechnung) => istMinijob(a) && a.steuerBrutto === 0;
+
+/** Fälle, deren XML für 2025 nicht geprüft ist */
+function nurAb2026(s: LohnStammdaten): string | null {
+  if (s.faktor !== 1000) return "Das Faktorverfahren";
+  if (s.freibetrag || s.hinzurechnung) return "Einen Frei- oder Hinzurechnungsbetrag";
+  if (s.kv.art === "privat" && (s.art === "beschaeftigt" || s.kv.arbeitgeberzuschuss > 0)) return "Einen Zuschuss zur privaten Krankenversicherung";
+  if (s.kv.art === "gesetzlich" && s.kv.freiwillig) return "Die Beiträge freiwillig Versicherter";
+  return null;
+}
 
 /** Was gegen eine Bescheinigung spricht, die Haben sicher ausstellen kann; null, wenn nichts */
 function nichtUnterstuetzt(a: LstbAbrechnung, jahr: number): string | null {
@@ -164,12 +186,9 @@ function nichtUnterstuetzt(a: LstbAbrechnung, jahr: number): string | null {
   if (a.zahltag < `${jahr}-01-01` || a.zahltag > letzterZahltagVorjahr(jahr + 1)) {
     return `Der Lohn für ${monat} ${jahr} mit Zahltag ${datumText(a.zahltag)} ist ein sonstiger Bezug des Jahres ${a.zahltag.slice(0, 4)} (R 39b.2 Abs. 2 Satz 2 Nr. 8 LStR); das bescheinigt Haben nicht.`;
   }
-  if (s.art === "minijob") return `Ein Minijob ohne Pauschsteuer (${monat}) bescheinigt Haben nicht.`;
-  if (s.faktor !== 1000) return `Das Faktorverfahren (${monat}) bescheinigt Haben nicht.`;
-  if ((s.freibetrag ?? 0) > 0 || (s.hinzurechnung ?? 0) > 0) return `Einen Frei- oder Hinzurechnungsbetrag (${monat}) bescheinigt Haben nicht.`;
-  if (s.kv.art === "privat" && (s.art === "beschaeftigt" || s.kv.arbeitgeberzuschuss > 0))
-    return `Einen Zuschuss zur privaten Krankenversicherung (${monat}) bescheinigt Haben nicht (Zeile 24).`;
-  if (s.kv.art === "gesetzlich" && s.kv.freiwillig) return `Die Beiträge freiwillig Versicherter (${monat}, Zeilen 24 bis 26) bescheinigt Haben nicht.`;
+  if (s.art === "minijob" && !s.minijob.pauschsteuer) return `Ein Minijob ohne Pauschsteuer (${monat}) bescheinigt Haben nicht.`;
+  const spaeter = jahr < 2026 ? nurAb2026(s) : null;
+  if (spaeter) return `${spaeter} (${monat}) bescheinigt OpenBuch für ${jahr} nicht. Gib die Bescheinigung in Mein ELSTER ab.`;
   // Über der BBG der KV (zugleich besondere Jahresarbeitsentgeltgrenze, § 6 Abs. 7 SGB V) kann die Versicherung freiwillig
   // sein; steht es nicht in den Stammdaten, bleibt es offen. Verglichen wird das Entgelt mit der Grenze, nicht mit der Bemessung: Im Übergangsbereich ist die beitragspflichtige
   // Einnahme kleiner als das Entgelt (§ 20 Abs. 2a SGB IV), ohne dass die Grenze erreicht wäre.
@@ -177,6 +196,74 @@ function nichtUnterstuetzt(a: LstbAbrechnung, jahr: number): string | null {
   const ungeklaert = s.kv.art === "gesetzlich" && s.kv.freiwillig === undefined;
   if (s.art === "beschaeftigt" && (bbgKv === undefined || (ungeklaert && a.svBrutto > bbgKv))) {
     return `Im ${monat} liegt das Entgelt über der Beitragsbemessungsgrenze der Krankenversicherung; ob die Versicherung freiwillig ist (Zeilen 24 bis 26), weiß Haben nicht.`;
+  }
+  return null;
+}
+
+/** Zeile 1: Dauer des Dienstverhältnisses im Jahr, bei zwei Bescheinigungen ab dem ersten hier abgerechneten Monat */
+function zeitraum(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]): { von: string; bis: string } | null {
+  const { jahr, vortrag } = e;
+  const elstam = abrechnungen.filter((a) => !pauschal(a)).map((a) => a.monat);
+  // Wechselt die Besteuerung im Jahr, gehört nur die Zeit nach den ELStAM hinein; im reinen Minijob bleibt es bei der Dauer
+  const wechsel = abrechnungen.some(pauschal) && !abrechnungen.every(istMinijob);
+  const [erster, letzter] = [Math.min(...elstam), Math.max(...elstam)];
+  if (wechsel && abrechnungen.some((a) => pauschal(a) && a.monat > erster && a.monat < letzter)) return null;
+  const beginn = [
+    e.eintritt,
+    `${jahr}-01-01`,
+    ...(vortrag?.bescheinigung === "getrennt" && vortrag.bisMonat < 12 ? [`${jahr}-${pad(vortrag.bisMonat + 1)}-01`] : []),
+    ...(wechsel && abrechnungen.some((a) => pauschal(a) && a.monat < erster) ? [`${jahr}-${pad(erster)}-01`] : []),
+  ];
+  const ende = [
+    `${jahr}-12-31`,
+    ...(e.austritt ? [e.austritt] : []),
+    ...(wechsel && abrechnungen.some((a) => pauschal(a) && a.monat > letzter) ? [letzterTag(jahr, letzter)] : []),
+  ];
+  // Datumstexte JJJJ-MM-TT: der späteste Beginn und das früheste Ende
+  return { von: beginn.sort().at(-1)!, bis: ende.sort()[0]! };
+}
+
+const namen = (monate: readonly number[]) => monate.map((m) => MONATE[m - 1]).join(", ");
+
+/** Was in den Abrechnungen selbst gegen eine Bescheinigung spricht */
+function einwand(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]): LstbErgebnis | null {
+  if (e.jahr < 2026 && e.unterbrechungen) {
+    return { status: "nicht-unterstuetzt", meldung: `Den Großbuchstaben U überträgt OpenBuch für ${e.jahr} nicht. Gib die Bescheinigung in Mein ELSTER ab.` };
+  }
+  for (const a of abrechnungen.filter((x) => !pauschal(x))) {
+    const grund = nichtUnterstuetzt(a, e.jahr);
+    if (grund) return { status: "nicht-unterstuetzt", meldung: grund };
+  }
+  if (new Set(abrechnungen.map((a) => a.monat)).size !== abrechnungen.length) {
+    return { status: "nicht-unterstuetzt", meldung: "Für einen Monat gibt es mehr als eine gültige Abrechnung." };
+  }
+  const doppelt = abrechnungen.find((a) => a.monat <= (e.vortrag?.bisMonat ?? 0));
+  if (doppelt) {
+    return { status: "offen", meldung: `Für ${MONATE[doppelt.monat - 1]} gibt es eine Abrechnung und einen Vortrag aus dem bisherigen Programm.` };
+  }
+  return null;
+}
+
+/** Fehlende Monate und Angaben, nachdem das Lohnkonto abgeschlossen ist */
+function luecken(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[], erster: number, letzter: number): LstbErgebnis | null {
+  const vorgetragen = e.vortrag?.bescheinigung === "gemeinsam" ? e.vortrag.bisMonat : 0;
+  const fehlend = Array.from({ length: letzter - erster + 1 }, (_, i) => erster + i).filter(
+    (m) => m > vorgetragen && !e.ohneLohn?.includes(m) && !abrechnungen.some((a) => a.monat === m),
+  );
+  if (fehlend.length > 0) {
+    return {
+      status: "offen",
+      meldung: `Für ${namen(fehlend)} fehlt eine festgeschriebene Abrechnung. War die Person da ganz ohne Lohn, trag den Anlass ein, etwa Krankengeld oder Elternzeit.`,
+    };
+  }
+  const ohneJahresbetrag = abrechnungen.filter(
+    ({ stammdaten: s }) => (s.freibetrag && !s.freibetragJahr) || (s.hinzurechnung && !s.hinzurechnungJahr),
+  );
+  if (ohneJahresbetrag.length > 0) {
+    return {
+      status: "offen",
+      meldung: `Der Jahresbetrag zum Freibetrag oder Hinzurechnungsbetrag fehlt (${namen(ohneJahresbetrag.map((a) => a.monat))}). Er steht in den ELStAM; trag ihn dort ein und rechne die Monate neu.`,
+    };
   }
   return null;
 }
@@ -192,41 +279,27 @@ export function lohnsteuerbescheinigung(e: LstbEingabe): LstbErgebnis {
     if (e.entwuerfe.length > 0) return entwurfOffen(e.entwuerfe);
     return { status: "keine", meldung: `Für ${jahr} ist keine Abrechnung festgeschrieben.` };
   }
-  if (abrechnungen.every(pauschal)) {
+  const elstam = abrechnungen.filter((a) => !pauschal(a));
+  if (elstam.length === 0) {
     return { status: "keine", meldung: "Pauschal besteuerter Arbeitslohn (Minijob) wird nicht bescheinigt (§ 41b Abs. 6 EStG)." };
   }
-  if (abrechnungen.some(pauschal)) {
+  const grund = einwand(e, abrechnungen);
+  if (grund) return grund;
+  const dauer = zeitraum(e, abrechnungen);
+  if (!dauer) {
     return {
       status: "nicht-unterstuetzt",
-      meldung: "Im Jahr wechseln pauschal besteuerte und nach den ELStAM besteuerte Monate; das bescheinigt Haben nicht.",
+      meldung: "Im Jahr wechselt die Besteuerung mehr als einmal zwischen Minijob und ELStAM; das bescheinigt OpenBuch nicht.",
     };
   }
-  for (const a of abrechnungen) {
-    const grund = nichtUnterstuetzt(a, jahr);
-    if (grund) return { status: "nicht-unterstuetzt", meldung: grund };
-  }
-  if (new Set(abrechnungen.map((a) => a.monat)).size !== abrechnungen.length) {
-    return { status: "nicht-unterstuetzt", meldung: "Für einen Monat gibt es mehr als eine gültige Abrechnung." };
-  }
-
-  const doppelt = abrechnungen.find((a) => a.monat <= (e.vortrag?.bisMonat ?? 0));
-  if (doppelt) {
-    return { status: "offen", meldung: `Für ${MONATE[doppelt.monat - 1]} gibt es eine Abrechnung und einen Vortrag aus dem bisherigen Programm.` };
-  }
-  const vortrag = e.vortrag?.bescheinigung === "gemeinsam" ? e.vortrag : null;
-  const eigenerBeginn = e.vortrag?.bescheinigung === "getrennt" && e.vortrag.bisMonat < 12 ? `${jahr}-${pad(e.vortrag.bisMonat + 1)}-01` : `${jahr}-01-01`;
-
-  // Zeile 1: Dauer des Dienstverhältnisses im Jahr, bei zwei Bescheinigungen ab dem ersten hier abgerechneten Monat
-  // Datumstexte JJJJ-MM-TT: der spätere von Eintritt und Beginn
-  const von = [e.eintritt, eigenerBeginn].sort().at(-1)!;
-  const bis = e.austritt && e.austritt < `${jahr}-12-31` ? e.austritt : `${jahr}-12-31`;
+  const { von, bis } = dauer;
   if (von.slice(0, 4) !== String(jahr) || bis.slice(0, 4) !== String(jahr) || von > bis) {
     return { status: "nicht-unterstuetzt", meldung: `Eintritt und Austritt passen nicht zu den Abrechnungen ${jahr}.` };
   }
   const ersterMonat = Number(von.slice(5, 7));
   const letzterMonat = Number(bis.slice(5, 7));
   // Einmaliges nach dem Austritt gehört in dieselbe Bescheinigung
-  const ausserhalb = abrechnungen.find((a) => a.monat < ersterMonat || (a.monat > letzterMonat && !a.nachAustritt));
+  const ausserhalb = elstam.find((a) => a.monat < ersterMonat || (a.monat > letzterMonat && !a.nachAustritt));
   if (ausserhalb) return { status: "nicht-unterstuetzt", meldung: `Die Abrechnung für ${MONATE[ausserhalb.monat - 1]} liegt außerhalb der Beschäftigung.` };
   if (e.entwuerfe.length > 0) return entwurfOffen(e.entwuerfe);
   if (e.heute <= bis) {
@@ -235,56 +308,7 @@ export function lohnsteuerbescheinigung(e: LstbEingabe): LstbErgebnis {
       meldung: `Das Lohnkonto wird erst nach dem ${datumText(bis)} abgeschlossen; danach lässt sich bescheinigen (§ 41b Abs. 1 Satz 1 EStG).`,
     };
   }
-
-  const fehlend = Array.from({ length: letzterMonat - ersterMonat + 1 }, (_, i) => ersterMonat + i).filter(
-    (m) => m > (vortrag?.bisMonat ?? 0) && !abrechnungen.some((a) => a.monat === m),
-  );
-  if (fehlend.length > 0) {
-    return {
-      status: "offen",
-      meldung: `Für ${fehlend.map((m) => MONATE[m - 1]).join(", ")} fehlt eine festgeschriebene Abrechnung. Monate ohne Arbeitslohn (Großbuchstabe U) bescheinigt Haben nicht.`,
-    };
-  }
-  const summe = (f: (a: LstbAbrechnung) => Cents) => abrechnungen.reduce((s, a) => s + f(a), 0);
-  const merkmale: LstbMerkmale[] = [];
-  for (const a of abrechnungen) {
-    const m = merkmaleVon(a.stammdaten);
-    const vorher = merkmale.at(-1);
-    if (!vorher || !gleicheMerkmale(vorher, m)) merkmale.push({ gueltigAb: vorher ? `${jahr}-${pad(a.monat)}-01` : von, ...m });
-  }
-  // LStH 2025, Anhang 23 I Nr. 6. Zeile 28 berücksichtigt die Mindestvorsorgepauschale je Lohnzahlungszeitraum.
-  // https://ao.bundesfinanzministerium.de/lsth/2025/B-Anhaenge/Anhang-23/I/inhalt.html
-  const pkv = abrechnungen.map(({ stammdaten: s, steuerBrutto }) => {
-    if (s.kv.art !== "privat") return 0;
-    return jahr === 2025 ? privateVorsorge2025(steuerBrutto, s.steuerklasse, s.kv.basisbeitrag) : s.kv.basisbeitrag;
-  });
-  const letzte = abrechnungen.at(-1)!;
-  const davor = (zeile: (typeof VORTRAG_ZEILEN)[number]) => vortrag?.werte[zeile] ?? 0;
-  const pkvDavor = vortrag?.werte.pkvBasis ?? 0;
-  const mehrjaehrig = summe((a) => a.mehrjaehrig ?? 0) + davor("mehrjaehrig");
-  return {
-    status: "bereit",
-    werte: {
-      jahr,
-      von,
-      bis,
-      bruttoarbeitslohn: summe((a) => a.steuerBrutto) + (vortrag?.werte.arbeitslohn ?? 0),
-      lohnsteuer: summe((a) => a.lohnsteuer) + davor("lohnsteuer"),
-      soli: summe((a) => a.soli) + davor("soli"),
-      kirchensteuer: summe((a) => a.kirchensteuer) + davor("kirchensteuer"),
-      ...(mehrjaehrig > 0 ? { mehrjaehrig } : {}),
-      rvArbeitgeber: summe((a) => a.sv.rv.ag) + davor("rvArbeitgeber"),
-      rvArbeitnehmer: summe((a) => a.sv.rv.an) + davor("rvArbeitnehmer"),
-      kvArbeitnehmer: summe((a) => a.sv.kv.an + a.sv.kvZusatz.an) + davor("kvArbeitnehmer"),
-      pvArbeitnehmer: summe((a) => a.sv.pv.an) + davor("pvArbeitnehmer"),
-      avArbeitnehmer: summe((a) => a.sv.av.an) + davor("avArbeitnehmer"),
-      pkvBasis:
-        pkv.some((b) => b > 0) || pkvDavor > 0
-          ? { letzterMonat: letzte.stammdaten.kv.art === "privat" ? letzte.stammdaten.kv.basisbeitrag : 0, jahr: pkv.reduce((s, b) => s + b, pkvDavor) }
-          : null,
-      merkmale,
-    },
-  };
+  return luecken(e, abrechnungen, ersterMonat, letzterMonat) ?? { status: "bereit", werte: werteAus(e, elstam, dauer) };
 }
 
 /** JSON mit sortierten Schlüsseln: Postgres speichert jsonb in eigener Reihenfolge */

@@ -14,6 +14,11 @@ export interface LohnZusatz {
   /** Freibetrag und Hinzurechnungsbetrag aus den ELStAM */
   freibetrag: Cents;
   hinzurechnung: Cents;
+  /** Dieselben im Jahr, für die Lohnsteuerbescheinigung */
+  freibetragJahr: Cents;
+  hinzurechnungJahr: Cents;
+  /** Ersatz ohne Steuer-ID (§ 39c Abs. 1 EStG): Steuerklasse VI oder bis zu drei Monate die voraussichtlichen Merkmale */
+  ohneSteuerId: "" | "klasse6" | "voraussichtlich";
   /** Vertragliche Sonderzahlungen im Jahr */
   sonderzahlungen: Cents;
   /** false: Übergangsbereich nicht anwenden, etwa wegen einer weiteren Beschäftigung */

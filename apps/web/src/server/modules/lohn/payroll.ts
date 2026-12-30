@@ -154,7 +154,7 @@ export async function monatsuebersicht(year: number, month: number) {
           payslips: eigene.map((p) => ({
             ...p,
             pdf: undefined,
-            fehlend: fehlendeAngaben(p.mitarbeiter),
+            fehlend: fehlendeAngaben(p.mitarbeiter, p),
             veraltet: !p.lockedAt && veraltet(p, e),
             ueberholt: ueberholteIds.has(p.id),
             eigenesEntgelt: eigeneAngaben(p, e).entgelt ?? null,
@@ -318,7 +318,7 @@ export async function festschreiben(actor: string, input: z.input<typeof festsch
         "Mit den Daten von heute (etwa dem Bundesland der Firma oder den Monaten davor) ergibt sich ein anderes Ergebnis. Den Entwurf neu berechnen und prüfen.",
       );
     }
-    const fehlt = fehlendeAngaben(p.mitarbeiter);
+    const fehlt = fehlendeAngaben(p.mitarbeiter, p);
     if (fehlt.length > 0) throw new LohnError(`Für die Entgeltbescheinigung fehlt: ${fehlt.join(", ")}.`);
     if (p.gegenpruefen && !gegengeprueft) {
       throw new LohnError("Abrechnungen mit Sozialversicherung erst festschreiben, wenn sie gegen ein Lohnprogramm oder die Steuerberatung gegengeprüft sind.");

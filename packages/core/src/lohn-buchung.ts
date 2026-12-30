@@ -1,4 +1,4 @@
-import { type Beschaeftigungsart, type Bestandteil, nachDemNetto, pauschaleSteuern } from "./lohnabrechnung/index.ts";
+import { type Beschaeftigungsart, type Bestandteil, JAHRESAUSGLEICH, nachDemNetto, pauschaleSteuern } from "./lohnabrechnung/index.ts";
 import { istZuschlag, VERRECHNUNG } from "./lohnarten.ts";
 import type { Cents } from "./money.ts";
 import type { Kontenrahmen, PostingLine } from "./posting.ts";
@@ -171,6 +171,8 @@ function aufwandskonto(b: Bestandteil, a: LohnBuchungsAbrechnung, stundenlohn: b
 /** Gegenkonto eines Postens nach dem Netto */
 function nettokonto({ lohnart, betrag }: Bestandteil): LohnKonto {
   if (lohnart === "abschlag") return "verbLohn";
+  // Die Erstattung ist der einbehaltenen Lohnsteuer zu entnehmen (§ 42b Abs. 3 Satz 2 EStG)
+  if (lohnart === JAHRESAUSGLEICH) return "verbLohnsteuer";
   if (lohnart === "vorschuss" || lohnart === VERRECHNUNG.vorschuss || lohnart === VERRECHNUNG.ueberzahlung) return "vorschuss";
   return betrag > 0 ? "auslagen" : "einbehalt";
 }

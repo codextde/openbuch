@@ -91,6 +91,8 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/lohn/buchungen": "lohn",
   "/lohn/buchungen/neu": "lohn:bearbeiten",
   "/lohn/buchungen/$id": "lohn",
+  "/lohn/elstam": "lohn",
+  "/lohn/jahresausgleich/$jahr": "lohn",
   "/lohn/krankenkassen": "lohn",
   "/lohn/krankenkassen/$id": "lohn",
   "/lohn/lohnarten": "lohn",

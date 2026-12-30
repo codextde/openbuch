@@ -148,7 +148,6 @@ describe("Fehlerwerte statt Rechnung", () => {
     ["Teilmonat mit Hinzurechnungsbetrag", { ...GGF, eintritt: "2026-10-15", hinzurechnung: 50_00 }, "nicht-unterstuetzt"],
     ["Eintritt nach dem Monat", { ...GGF, eintritt: "2026-11-01" }, "ungueltig"],
     ["Austritt vor dem Monat", { ...GGF, austritt: "2026-09-30" }, "ungueltig"],
-    ["Steuerklasse VI", { ...GGF, steuerklasse: 6 as const }, "nicht-unterstuetzt"],
     ["Faktor ohne Steuerklasse IV", { ...GGF, faktor: 950 }, "ungueltig"],
     [
       "Zuschuss zur PKV des Geschäftsführers",

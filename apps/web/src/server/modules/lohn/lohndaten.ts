@@ -42,6 +42,9 @@ export const lohnZusatzFelder = {
   pkvBeitragPv: cents("Beitrag zur privaten Pflegeversicherung").default(0),
   freibetrag: cents("Freibetrag").default(0),
   hinzurechnung: cents("Hinzurechnungsbetrag").default(0),
+  freibetragJahr: cents("Freibetrag im Jahr").default(0),
+  hinzurechnungJahr: cents("Hinzurechnungsbetrag im Jahr").default(0),
+  ohneSteuerId: z.enum(["", "klasse6", "voraussichtlich"]).default(""),
   sonderzahlungen: cents("Sonderzahlungen").default(0),
   uebergangsbereich: z.boolean().default(true),
   stundenlohn: cents("Stundenlohn").min(1, "Der Stundenlohn fehlt").nullable().default(null),
@@ -254,12 +257,14 @@ async function ersteFassungen(tx: Tx, e: EmployeeRow): Promise<(typeof mitarbeit
  * das alte Gehalt zurückbringt. Gibt die Lohndaten des laufenden Monats zurück.
  */
 export async function speichereLohndaten(tx: Tx, vorher: EmployeeRow, neu: Partial<LohnWerte>, ab: string | null): Promise<LohnWerte> {
-  const gespeichert = await tx
+  const zeilen = await tx
     .select()
     .from(mitarbeiterVersionen)
     .where(eq(mitarbeiterVersionen.employeeId, vorher.id))
     .orderBy(asc(mitarbeiterVersionen.gueltigAb))
     .for("update");
+  // Ein später eingeführtes Feld fehlt in älteren Fassungen; seine Vorgabe ist keine Änderung
+  const gespeichert = zeilen.map((v) => ({ ...v, werte: { ...OHNE_ZUSATZ, ...v.werte } }));
   const heute = laufenderMonat();
   if (gespeichert.length === 0) {
     gespeichert.push(

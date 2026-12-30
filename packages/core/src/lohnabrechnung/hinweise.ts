@@ -18,6 +18,11 @@ export function hinweise(s: LohnStammdaten, sv: SvBeitraege, einmal: Cents): str
   const { ueberschreitung } = sv;
   return [
     ...(s.art === "beschaeftigt" ? [GEGENPRUEFEN] : []),
+    ...(s.art === "beschaeftigt" && s.steuerklasse === 6
+      ? [
+          "Steuerklasse VI: Mit einer zweiten versicherungspflichtigen Beschäftigung zählen die Entgelte zusammen (§ 22 Abs. 2 SGB IV). Liegen sie über einer Beitragsbemessungsgrenze oder im Übergangsbereich, meldet die Krankenkasse die Anteile; OpenBuch rechnet nur die eigene.",
+        ]
+      : []),
     ...(vorlaeufig ? [vorlaeufig] : []),
     ...(sv.einmalig?.vorjahr
       ? [
@@ -43,7 +48,7 @@ export const fehlzeitHinweis = (z: Abrechnungszeitraum): string[] =>
     ? []
     : [
         `Lohn gibt es in diesem Monat nur für ${z.lohnzeiten.map(({ von, bis }) => `${datumText(von)} bis ${datumText(bis)}`).join(" und ")}: ${z.svTage} Sozialversicherungstage (§ 7 Abs. 3 SGB IV).`,
-        "Ab fünf Arbeitstagen ohne Lohn hintereinander gehört der Großbuchstabe U ins Lohnkonto und in die Lohnsteuerbescheinigung (§ 41 Abs. 1 Satz 5 EStG). OpenBuch trägt ihn nicht ein.",
+        "Ab fünf Arbeitstagen ohne Lohn hintereinander steht der Großbuchstabe U im Lohnkonto und in der Lohnsteuerbescheinigung (§ 41 Abs. 1 Satz 5 EStG).",
       ];
 
 /** Ein Minijob, der nur in diesem Monat über der Grenze liegt */
@@ -60,6 +65,11 @@ export const postenHinweise = (posten: readonly Lohnposten[], s: LohnStammdaten,
   ...(s.art === "minijob" && s.konfession === null && posten.some((p) => p.steuer === "pauschal25")
     ? [
         "Die pauschale Lohnsteuer von 25 % kommt neben der Pauschsteuer in die Lohnsteuer-Anmeldung. Kirchensteuer ist nicht dabei, weil bei der Person keine Religion eingetragen ist; das brauchst du schriftlich von ihr.",
+      ]
+    : []),
+  ...(s.art === "minijob" && posten.some((p) => p.steuer === "abfindung")
+    ? [
+        `Eine Abfindung im Minijob deckt die Pauschsteuer nicht ab (R 40a.2 LStR). Sie ist hier mit Steuerklasse ${s.steuerklasse} versteuert, kommt in die Lohnsteuer-Anmeldung und braucht eine Lohnsteuerbescheinigung. Ruf dafür die ELStAM ab; hat die Person einen anderen Hauptarbeitgeber, gilt Klasse VI.`,
       ]
     : []),
   ...(verrechnung.some((v) => v.betrag > 0)

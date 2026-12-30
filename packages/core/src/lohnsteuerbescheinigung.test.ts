@@ -202,7 +202,7 @@ describe("lohnsteuerbescheinigung", () => {
     });
   });
 
-  it("bescheinigt den Zeitraum bis zum Austritt mitten im Monat und nennt Abfindungen in Zeile 19", () => {
+  it("bescheinigt den Zeitraum bis zum Austritt mitten im Monat und nennt Abfindungen (Zeile 10)", () => {
     const mitte = { ...GGF, austritt: "2026-06-15" };
     const abrechnungen = monate(1, 6).map((m) => ({ ...abrechnung(mitte, m), ...(m === 6 ? { mehrjaehrig: 5000_00 } : {}) }));
     expect(lohnsteuerbescheinigung(eingabe(mitte, { abrechnungen }))).toMatchObject({
@@ -214,9 +214,71 @@ describe("lohnsteuerbescheinigung", () => {
     expect(lohnsteuerbescheinigung(eingabe(mitte, { abrechnungen: [...abrechnungen, spaeter] }))).toMatchObject({ werte: { bis: "2026-06-15" } });
   });
 
-  it("nicht unterstützt statt falsch: Minijob gemischt, Entgelt über der BBG der KV, Abrechnung außerhalb", () => {
-    const gemischt = [...monate(1, 6).map((m) => abrechnung(MINIJOB, m)), ...monate(7, 12).map((m) => abrechnung(GGF, m))];
-    expect(lohnsteuerbescheinigung(eingabe(GGF, { abrechnungen: gemischt })).status).toBe("nicht-unterstuetzt");
+  it("bescheinigt nach einem Wechsel aus dem Minijob nur die Monate nach den ELStAM", () => {
+    const voll = { ...ANGESTELLT, eintritt: "2024-01-01" };
+    const gemischt = [...monate(1, 6).map((m) => abrechnung(MINIJOB, m)), ...monate(7, 12).map((m) => abrechnung(voll, m))];
+    const w = bereit(eingabe(voll, { abrechnungen: gemischt }));
+    const monat = abrechnung(voll, 7);
+    expect(w).toMatchObject({ von: "2026-07-01", bis: "2026-12-31", bruttoarbeitslohn: 24_000_00, rvArbeitnehmer: 6 * monat.sv.rv.an });
+    // Umgekehrt endet sie mit dem letzten Monat nach den ELStAM
+    const zurueck = [...monate(1, 6).map((m) => abrechnung(voll, m)), ...monate(7, 12).map((m) => abrechnung(MINIJOB, m))];
+    expect(bereit(eingabe(voll, { abrechnungen: zurueck }))).toMatchObject({ von: "2026-01-01", bis: "2026-06-30" });
+    const mehrfach = [...gemischt.slice(0, 8), ...monate(9, 10).map((m) => abrechnung(MINIJOB, m)), ...gemischt.slice(10)];
+    expect(lohnsteuerbescheinigung(eingabe(voll, { abrechnungen: mehrfach })).status).toBe("nicht-unterstuetzt");
+  });
+
+  it("bescheinigt eine Abfindung im Minijob ohne die Beiträge des Minijobs", () => {
+    const abrechnungen = monate(1, 12).map((m) => {
+      const a = abrechnung(MINIJOB, m);
+      return m === 5 ? { ...a, steuerBrutto: 2000_00, lohnsteuer: 280_00, mehrjaehrig: 2000_00 } : a;
+    });
+    expect(bereit(eingabe(MINIJOB, { abrechnungen }))).toMatchObject({
+      von: "2026-01-01",
+      bis: "2026-12-31",
+      bruttoarbeitslohn: 2000_00,
+      lohnsteuer: 280_00,
+      mehrjaehrig: 2000_00,
+      rvArbeitgeber: 0,
+      rvArbeitnehmer: 0,
+    });
+  });
+
+  it("freiwillig Versicherte: ganze Beiträge in 25 und 26, Zuschuss in 24a und 24c (BMF 9.9.2019)", () => {
+    const s: LohnStammdaten = { ...ANGESTELLT, monatsgehalt: 7000_00, kv: { art: "gesetzlich", zusatzbeitrag: 310, freiwillig: true } };
+    const { sv } = abrechnung(s, 1);
+    const w = bereit(eingabe(s));
+    expect(w.zuschussGkv).toBe(12 * (sv.kv.ag + sv.kvZusatz.ag));
+    expect(w.zuschussPv).toBe(12 * sv.pv.ag);
+    expect(w.kvArbeitnehmer).toBe(12 * (sv.kv.an + sv.kvZusatz.an + sv.kv.ag + sv.kvZusatz.ag));
+    expect(w.pvArbeitnehmer).toBe(12 * (sv.pv.an + sv.pv.ag));
+    expect(w.zuschussPkv).toBeUndefined();
+  });
+
+  it("privat Versicherte: Zuschuss in 24b und 24c, nichts in 25 und 26, Beiträge in der linken Spalte", () => {
+    const kv = { art: "privat" as const, basisbeitrag: 600_00, arbeitgeberzuschuss: 0, beitragKv: 700_00, beitragPv: 60_00 };
+    const w = bereit(eingabe({ ...ANGESTELLT, monatsgehalt: 7000_00, kv }));
+    expect(w).toMatchObject({ zuschussPkv: 12 * 350_00, zuschussPv: 12 * 30_00, kvArbeitnehmer: 0, pvArbeitnehmer: 0, pkvZuschussbeitrag: 760_00 });
+    expect(w.pkvBasis?.letzterMonat).toBe(600_00);
+  });
+
+  it("nennt Faktor, Jahresfreibetrag und Hinzurechnung; ohne Jahresbetrag ist sie nicht fertig", () => {
+    const faktor = { ...ANGESTELLT, steuerklasse: 4 as const, faktor: 950 };
+    expect(bereit(eingabe(faktor)).merkmale).toEqual([expect.objectContaining({ steuerklasse: 4, faktor: 950 })]);
+    // Für 2025 ist das XML dazu nicht geprüft
+    const ggf = { ...GGF, steuerklasse: 4 as const, faktor: 950 };
+    expect(lohnsteuerbescheinigung(eingabe(ggf, { jahr: 2025, heute: "2026-01-15" })).status).toBe("nicht-unterstuetzt");
+    const frei = { ...ANGESTELLT, freibetrag: 100_00 };
+    expect(lohnsteuerbescheinigung(eingabe(frei))).toMatchObject({ status: "offen", meldung: expect.stringContaining("Jahresbetrag") });
+    expect(bereit(eingabe({ ...frei, freibetragJahr: 1200_00 })).merkmale[0]).toMatchObject({ freibetragJahr: 1200_00 });
+  });
+
+  it("zählt Unterbrechungen und braucht für Monate ohne Lohn keine Abrechnung, wenn der Anlass feststeht", () => {
+    const ohneMai = monate(1, 12).filter((m) => m !== 5).map((m) => abrechnung(ANGESTELLT, m));
+    expect(lohnsteuerbescheinigung(eingabe(ANGESTELLT, { abrechnungen: ohneMai }))).toMatchObject({ status: "offen", meldung: expect.stringContaining("Anlass") });
+    expect(bereit(eingabe(ANGESTELLT, { abrechnungen: ohneMai, ohneLohn: [5], unterbrechungen: 1 })).unterbrechungen).toBe(1);
+  });
+
+  it("nicht unterstützt statt falsch: Entgelt über der BBG der KV, Abrechnung außerhalb", () => {
     const hoch = { ...ANGESTELLT, monatsgehalt: 6000_00 };
     expect(lohnsteuerbescheinigung(eingabe(hoch))).toMatchObject({
       status: "nicht-unterstuetzt",

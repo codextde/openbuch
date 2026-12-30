@@ -13,6 +13,7 @@ import {
 } from "@haben/core";
 import { type Db, db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk, PayslipMitarbeiter } from "../../db/schema.ts";
+import { ausgleichImDezember } from "./ausgleich-monate.ts";
 import { offenerVorschuss, postenImMonat } from "./bezuege.ts";
 import { type Employee, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } from "./employees.ts";
 import { grundlohnVon, jahresstandVor } from "./jahresstand.ts";
@@ -62,7 +63,7 @@ export type Rechnung = LohnabrechnungErgebnis & { mitarbeiter: PayslipMitarbeite
 /** Rechnet den Monat mit den Bezügen und Abzügen, die für ihn eingetragen sind; was fehlt, steht in der Meldung */
 export async function berechneMonat(q: Db | Tx, e: Employee, year: number, month: number, land: Bundesland, eigene: EigeneAngaben = {}): Promise<Rechnung> {
   try {
-    return berechne(e, year, month, land, await angabenDesMonats(q, e, year, month, eigene));
+    return berechne(e, year, month, land, await angabenDesMonats(q, e, year, month, land, eigene));
   } catch (error) {
     if (error instanceof LohnError) return { ok: false, grund: "ungueltig", meldung: error.message, mitarbeiter: payslipMitarbeiter(e) };
     throw error;
@@ -117,7 +118,7 @@ export async function ueberholte(
   for (const p of payslips) {
     const e = employees.find((x) => x.id === p.employeeId);
     if (!e || !p.lockedAt || p.storno) continue;
-    const angaben = await angabenDesMonats(db, e, p.year, p.month, eigeneAngaben(p, e)).catch((error: unknown) => {
+    const angaben = await angabenDesMonats(db, e, p.year, p.month, land, eigeneAngaben(p, e)).catch((error: unknown) => {
       if (error instanceof LohnError) return null;
       throw error;
     });
@@ -153,7 +154,14 @@ export function eigeneAngaben(p: Payslip, e: Pick<Employee, "arbeitszeit" | "feh
 }
 
 /** Bezüge, Abzüge und Stände des Monats, mit dem Stand des Jahres von heute; ein LohnError, wenn etwas fehlt */
-async function angabenDesMonats(q: Db | Tx, e: Employee, year: number, month: number, { entgelt, grund }: EigeneAngaben): Promise<Monatsangaben> {
+async function angabenDesMonats(
+  q: Db | Tx,
+  e: Employee,
+  year: number,
+  month: number,
+  land: Bundesland,
+  { entgelt, grund }: EigeneAngaben,
+): Promise<Monatsangaben> {
   const posten = await postenImMonat(q, e, year, month);
   const zahl = await ueberschreitung(q, e.id, year, month, grund);
   const vermerk = (jahr: number, monat: number) => vermerkImMonat(e, jahr, monat);
@@ -168,5 +176,6 @@ async function angabenDesMonats(q: Db | Tx, e: Employee, year: number, month: nu
     ...(brauchtJahresstand(posten) ? await jahresstandVor(q, e, year, month, vermerk) : {}),
     vorschussOffen: await offenerVorschuss(q, e.id, year, month),
     teilmonat: { methode: (await loadLohnbetrieb(q)).teilmonat, arbeitszeit: e.arbeitszeit },
+    ...(await ausgleichImDezember(q, e, year, month, land)),
   };
 }

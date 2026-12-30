@@ -400,6 +400,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_elstam",
+        "name": "openbuch_elstam_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_elstam_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_elstam FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_elstam",
+        "name": "openbuch_elstam_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_elstam_no_truncate BEFORE TRUNCATE ON public.openbuch_elstam FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_import_funde",
         "name": "openbuch_import_funde_append_only",
         "enabled": "O",
@@ -495,6 +509,20 @@
         "name": "openbuch_invoice_payment_options_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_invoice_payment_options_no_truncate BEFORE TRUNCATE ON public.openbuch_invoice_payment_options FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_jahresausgleich",
+        "name": "openbuch_jahresausgleich_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_jahresausgleich_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_jahresausgleich FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_jahresausgleich",
+        "name": "openbuch_jahresausgleich_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_jahresausgleich_no_truncate BEFORE TRUNCATE ON public.openbuch_jahresausgleich FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {

@@ -115,3 +115,16 @@ export {
 export { importierteMitarbeiterAnlegen, planMitarbeiterImport } from "./mitarbeiter-import.ts";
 export { ladeVortraege, loescheVortrag, saveVortrag, vortragSchema, type LohnVortrag } from "./vortraege.ts";
 export { saveUmstieg, umstieg, UMSTIEG_SCHRITTE, umstiegSchema, type UmstiegStatus } from "./umstieg.ts";
+export {
+  elstamEintragen,
+  elstamMonatSchema,
+  elstamMonatVermerken,
+  type ElstamPersonStand,
+  type ElstamStatus,
+  elstamTestlauf,
+  elstamTestlaufSchema,
+  elstamUebersicht,
+  elstamVorgangLoeschen,
+  elstamVorgangSchema,
+} from "./elstam.ts";
+export { type AusgleichPerson, ausgleichSchema, ausgleichUebersicht, saveAusgleich } from "./jahresausgleich.ts";

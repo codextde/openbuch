@@ -39,16 +39,18 @@ export function postenBestandteile(
   einmalig: { steuern: Steuern | null; vorarbeitgeber: Cents | undefined },
 ): Bestandteil[] {
   const minijob = s.art === "minijob";
-  const erster = posten.findIndex((p) => p.steuer === "einmalig" || p.steuer === "abfindung");
+  const erster = posten.findIndex((p) => (p.steuer === "einmalig" && !minijob) || p.steuer === "abfindung");
   return posten.map((p, i) => {
     const pauschal = pauschalsteuer(p, s, land);
     const steuerpflichtig = p.steuer === "laufend" || p.steuer === "einmalig" || p.steuer === "abfindung";
+    // Eine Abfindung fällt auch im Minijob nicht unter die Pauschsteuer
+    const mitPauschsteuer = minijob && p.steuer !== "abfindung";
     return {
       bezeichnung: p.bezeichnung,
       betrag: p.betrag,
       laufend: p.steuer !== "einmalig" && p.steuer !== "abfindung" && p.sv !== "einmalig",
-      steuerpflichtig: steuerpflichtig && !minijob,
-      pauschalBesteuert: steuerpflichtig && minijob,
+      steuerpflichtig: steuerpflichtig && !mitPauschsteuer,
+      pauschalBesteuert: steuerpflichtig && mitPauschsteuer,
       svPflichtig: p.sv !== "frei" && s.art !== "ggf",
       gesamtbrutto: p.wirkung === "geld" || p.wirkung === "sachbezug",
       lohnart: p.lohnart,
@@ -56,7 +58,7 @@ export function postenBestandteile(
       ...(p.menge === undefined ? {} : { menge: p.menge }),
       ...(p.satz === undefined ? {} : { satz: p.satz }),
       ...(pauschal ? { pauschal } : {}),
-      ...(i === erster && einmalig.steuern && !minijob ? { steuern: einmalig.steuern } : {}),
+      ...(i === erster && einmalig.steuern ? { steuern: einmalig.steuern } : {}),
       ...(i === erster && einmalig.vorarbeitgeber !== undefined ? { vorarbeitgeber: einmalig.vorarbeitgeber } : {}),
     };
   });
