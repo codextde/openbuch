@@ -1,5 +1,6 @@
 import { formatEuro } from "@haben/core";
 import { createFileRoute } from "@tanstack/react-router";
+import { ScrollTable } from "../../components/ScrollTable.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { formatMonthLabel, formatMonthValue } from "../../lib/month-picker.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
@@ -52,40 +53,40 @@ function Unterlagen({ abrechnungen, bescheinigungen, bis }: Stand) {
       {jahre.map((jahr) => (
         <section key={jahr} className="card stack" aria-labelledby={`abrechnungen-${jahr}`}>
           <h2 id={`abrechnungen-${jahr}`}>Abrechnungen {jahr}</h2>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Monat</th>
-                  <th>Zahltag</th>
-                  <th className="num">Auszahlung</th>
-                  <th>PDF</th>
-                </tr>
-              </thead>
-              <tbody>
-                {abrechnungen
-                  .filter(({ year }) => year === jahr)
-                  .map(({ id, year, month, zahltag, auszahlung, storniert }) => {
-                    const monat = formatMonthLabel(formatMonthValue(year, month));
-                    return (
-                      <tr key={id}>
-                        <td>
-                          {monat}
-                          {storniert && <span className="small muted"> · storniert, es gilt die neue Abrechnung</span>}
-                        </td>
-                        <td>{formatDate(zahltag)}</td>
-                        <td className="num">{formatEuro(auszahlung)}</td>
-                        <td>
-                          <a href={`/api/meine-unterlagen/abrechnung/${id}?download`} aria-label={`Abrechnung ${monat} herunterladen`}>
-                            Herunterladen
-                          </a>
-                        </td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
-          </div>
+          <ScrollTable className="report-table stack-table">
+            <thead>
+              <tr>
+                <th>Monat</th>
+                <th>Zahltag</th>
+                <th className="num">Auszahlung</th>
+                <th>PDF</th>
+              </tr>
+            </thead>
+            <tbody>
+              {abrechnungen
+                .filter(({ year }) => year === jahr)
+                .map(({ id, year, month, zahltag, auszahlung, storniert }) => {
+                  const monat = formatMonthLabel(formatMonthValue(year, month));
+                  return (
+                    <tr key={id}>
+                      <td>
+                        {monat}
+                        {storniert && <span className="small muted"> · storniert, es gilt die neue Abrechnung</span>}
+                      </td>
+                      <td data-label="Zahltag">{formatDate(zahltag)}</td>
+                      <td className="num" data-label="Auszahlung">
+                        {formatEuro(auszahlung)}
+                      </td>
+                      <td data-label="PDF">
+                        <a href={`/api/meine-unterlagen/abrechnung/${id}?download`} aria-label={`Abrechnung ${monat} herunterladen`}>
+                          Herunterladen
+                        </a>
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </ScrollTable>
         </section>
       ))}
       {jahre.length === 0 && bescheinigungen.length === 0 && <p className="muted">Noch keine Abrechnung. Sobald eine fertig ist, steht sie hier.</p>}

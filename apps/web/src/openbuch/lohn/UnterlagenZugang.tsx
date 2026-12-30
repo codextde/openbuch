@@ -99,7 +99,7 @@ function Verbunden({ person, stand, konto, neuLaden }: Teil & { konto: NonNullab
       </div>
       <form className="form-grid" onSubmit={nachPruefung(onSubmit)} noValidate aria-label="Zugriff auf die Unterlagen">
         <BisFeld bis={bis} onChange={setBis} />
-        <div className="actions" style={{ alignSelf: "end" }}>
+        <div className="actions" style={{ gridColumn: "1 / -1" }}>
           <button type="submit" className="btn" disabled={busy}>
             Speichern
           </button>
@@ -239,7 +239,7 @@ function Verbinden({ person, stand: { frei }, neuLaden }: Teil) {
             />
           )}
         </Field>
-        <div className="actions" style={{ alignSelf: "end" }}>
+        <div className="actions" style={{ gridColumn: "1 / -1" }}>
           <button type="submit" className="btn" disabled={busy}>
             Verbinden
           </button>
