@@ -7,7 +7,7 @@ import { zuordnenNachImport } from "./auto-zuordnung.ts";
 import { BankError } from "./bank-error.ts";
 import { storeStatement } from "./statement-import.ts";
 import { BANK_SYNC_ACTOR } from "./bank-sync.ts";
-import { abrufAbstandMs } from "./openbuch/abruftakt.ts";
+import { abrufplan } from "./openbuch/abruftakt.ts";
 import { syncStart } from "./abruf-beginn.ts";
 import { mitAbrufstand } from "./konto-uebernahme.ts";
 import { fintsGeheimnisLesen, fintsGeheimnisVerschluesseln } from "./fints-geheim.ts";
@@ -369,7 +369,7 @@ export async function runDueFintsSyncs(now = new Date()): Promise<{ synced: numb
   const summary = { synced: 0, added: 0, errors: [] as string[] };
   if (!fintsConfigured()) return summary;
   const { id, bankName, lastSyncAt, status, pinStored } = schema.fintsConnections;
-  const abstand = await abrufAbstandMs();
+  const faellig = await abrufplan(now);
   const bereit = and(eq(status, "aktiv"), eq(pinStored, true));
   const aktive = await db.select({ id }).from(schema.fintsConnections).where(bereit);
   for (const aktiv of aktive) {
@@ -379,7 +379,7 @@ export async function runDueFintsSyncs(now = new Date()): Promise<{ synced: numb
       .from(schema.fintsConnections)
       .where(and(eq(id, aktiv.id), bereit));
     if (!row) continue;
-    if (row.lastSyncAt && now.getTime() - row.lastSyncAt.getTime() < abstand) continue;
+    if (!faellig(row)) continue;
     // Zählt nicht als Versuch: Der nächste stündliche Lauf nimmt die Verbindung wieder
     if (abrufLaeuft(row.id) || vorgangWartet(row.id)) continue;
     try {

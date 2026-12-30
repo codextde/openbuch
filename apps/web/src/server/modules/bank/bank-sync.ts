@@ -27,7 +27,7 @@ import { fehlertext } from "../../fehlertext.ts";
 import { today as todayInGermany } from "../../today.ts";
 import type { AbrufAusloeser } from "../abrufprotokoll/index.ts";
 import { protokolliereBankSync } from "./bank-sync-protokoll.ts";
-import { abrufAbstandMs } from "./openbuch/abruftakt.ts";
+import { abrufplan } from "./openbuch/abruftakt.ts";
 
 /** Urheber im Protokoll für den nächtlichen Abruf */
 export const BANK_SYNC_ACTOR = "system:bankabruf";
@@ -311,10 +311,10 @@ async function syncConnectionMitVerbindung(
 export async function runDueBankSyncs(now = new Date()): Promise<{ synced: number; added: number; errors: string[] }> {
   const summary = { synced: 0, added: 0, errors: [] as string[] };
   if (!(await enableBankingConfigured())) return summary;
-  const abstand = await abrufAbstandMs();
+  const faellig = await abrufplan(now);
   const connections = await db.select().from(schema.bankConnections).where(eq(schema.bankConnections.status, "aktiv"));
   for (const connection of connections) {
-    if (connection.lastSyncAt && now.getTime() - connection.lastSyncAt.getTime() < abstand) continue;
+    if (!faellig(connection)) continue;
     if (abrufLaeuft(connection.id)) continue;
     try {
       const result = await syncConnection(BANK_SYNC_ACTOR, connection.id, todayInGermany(now), "zeitplan");

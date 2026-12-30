@@ -17,7 +17,7 @@ import { zuordnenNachImport } from "./auto-zuordnung.ts";
 import { abrufLaeuft, einzelnerAbruf } from "./abruf-sperre.ts";
 import { BankError } from "./bank-error.ts";
 import { BANK_SYNC_ACTOR } from "./bank-sync.ts";
-import { abrufAbstandMs } from "./openbuch/abruftakt.ts";
+import { abrufplan } from "./openbuch/abruftakt.ts";
 import { MovementConflictError, storeBatch } from "./import-batch.ts";
 import { recordRefusedBatch } from "./import-konflikt.ts";
 import { mitAbrufstand } from "./konto-uebernahme.ts";
@@ -220,13 +220,13 @@ async function vividAbrufenMitVerbindung(
  */
 export async function runDueVividSyncs(now = new Date()): Promise<{ synced: number; added: number; errors: string[] }> {
   const summary = { synced: 0, added: 0, errors: [] as string[] };
-  const abstand = await abrufAbstandMs();
+  const faellig = await abrufplan(now);
   const rows = await db
     .select({ id: schema.vividConnections.id, lastSyncAt: schema.vividConnections.lastSyncAt })
     .from(schema.vividConnections)
     .where(eq(schema.vividConnections.status, "aktiv"));
   for (const row of rows) {
-    if (row.lastSyncAt && now.getTime() - row.lastSyncAt.getTime() < abstand) continue;
+    if (!faellig(row)) continue;
     if (abrufLaeuft(row.id)) continue;
     try {
       const result = await vividAbrufen(BANK_SYNC_ACTOR, row.id, now, "Vivid", "zeitplan");
