@@ -89,8 +89,8 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
   });
 
   describe("prüft einen wartenden Auftrag vor dem Senden noch einmal", () => {
-    const senden = async (id: string) => {
-      const schritt = await u.z.auftragSenden(ACTOR, id);
+    const senden = async (id: string, now = new Date()) => {
+      const schritt = await u.z.auftragSenden(ACTOR, id, now);
       expect(u.ausgefuehrt()).toEqual([]);
       expect(schritt).toMatchObject({ ...nichtGesendet, meldung: expect.stringContaining("Verwirf den Auftrag und lege ihn neu an.") });
       expect(await u.stand(id)).toMatchObject({ stand: "vorbereitet" });
@@ -132,6 +132,37 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
       const verbindung = { iban: ANNA, bic: "", bezeichnung: "", kontoinhaber: "", inaktiv: true };
       await u.sql`update contacts set iban = '', bankverbindungen = ${JSON.stringify([verbindung])}::text::jsonb where id = ${kontakt}`;
       expect(await senden(frei!)).toContain("im Kontakt deaktiviert");
+    });
+
+    it("Steuer: neue IBAN des Finanzamts oder die Voranmeldung ist ersetzt", async () => {
+      const weg = { steuer: "ust", ueberweisung: true, ab: "2026-01-01", empfaenger: "Finanzamt", iban: BERTA, kennung: "198/113/10010" };
+      await u.z.steuerwegSpeichern(ACTOR, u.z.steuerwegSchema.parse(weg));
+      const [meldung] = await u.sql`insert into vat_returns (year, month, kz81, kz83, status, source, sent_at, locked_at)
+        values (2026, 9, 95000, 19000, 'sent', 'manuell', now(), now()) returning id`;
+      const anlegen = async () => (await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([`steuer:ust:${meldung!.id}`])))[0]!;
+      const erster = await anlegen();
+      await u.z.steuerwegSpeichern(ACTOR, u.z.steuerwegSchema.parse({ ...weg, iban: NEUE_IBAN }));
+      expect(await senden(erster)).toContain("Die Bankverbindung hat sich seit dem Anlegen geändert");
+      const zweiter = await anlegen();
+      await u.sql`insert into openbuch_ust_ersetzt (vat_return_id, ersetzt, created_by) values (${meldung!.id}, true, ${ACTOR})`;
+      expect(await senden(zweiter)).toMatch(/nur noch 0,00\s€ offen/);
+      await u.sql`delete from openbuch_steuerwege`;
+    });
+
+    it("Lohn an eine geänderte IBAN und Umbuchung auf ein geschlossenes Konto", async () => {
+      const now = new Date("2026-10-28T08:00:00Z");
+      const lohn = `lohn:${await u.lohnabrechnung()}`;
+      const [auftrag] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([lohn], { executionDate: "2026-10-28" }, now), now);
+      await u.sql`update employees set iban = ${NEUE_IBAN}`;
+      expect(await senden(auftrag!, now)).toContain("Die Bankverbindung hat sich seit dem Anlegen geändert");
+      await u.sql`update employees set iban = ${ANNA}`;
+
+      const { id: nachKontoId } = await u.bankmodul.createAccount(ACTOR, { name: "Rücklage", iban: "DE75512108001245126199" });
+      const umbuchung = { id: null, vonKontoId: u.konto, nachKontoId, betrag: 700, faellig: null, zweck: "", notiz: "" };
+      const key = `eigen:${await u.z.umbuchungSpeichern(ACTOR, umbuchung)}`;
+      const [um] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([key]));
+      await u.sql`update bank_accounts set closed_on = ${u.heute} where id = ${nachKontoId}`;
+      expect(await senden(um!)).toContain("Das Zielkonto hat sich geändert");
     });
   });
 
@@ -275,7 +306,8 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
     const speichern = (aktiv: boolean, zweitePersonAb: number | null) =>
       u.z.sendeneinstellungSpeichern(ACTOR, { aktiv, selbstBetrieben: true, zweitePersonAb });
     const titel = async (wer: string) => (await u.bankmodul.offeneSicherheitsmeldungen(wer)).map((m) => m.titel);
-    for (const wer of [ACTOR, KOLLEGIN]) for (const m of await u.bankmodul.offeneSicherheitsmeldungen(wer)) await u.bankmodul.sicherheitGelesen(wer, m.id);
+    await u.sql`insert into openbuch_sicherheitsmeldungen_gelesen (meldung_id, user_id)
+      select m.id, w from openbuch_sicherheitsmeldungen m, unnest(${[ACTOR, KOLLEGIN]}::text[]) w on conflict do nothing`;
     await speichern(true, null);
     expect(await titel(KOLLEGIN)).toEqual([]);
     await speichern(false, null);

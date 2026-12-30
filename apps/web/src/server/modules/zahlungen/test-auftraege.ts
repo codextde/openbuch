@@ -111,8 +111,11 @@ export async function auftragsumgebung() {
       await documents.bookDocument(ACTOR, id);
       return { id, kontakt: kontakt.id };
     },
-    /** Festgeschriebene Abrechnung über 500,00 € im Oktober 2026; das zweite Mal die neue nach einem Storno */
+    /** Die festgeschriebene Abrechnung über 500,00 € im Oktober 2026, nach einem Storno eine neue */
     lohnabrechnung: async (): Promise<string> => {
+      const [vorhanden] = await sql<{ id: string }[]>`
+        select id from payslips p where p.locked_at is not null and not exists (select 1 from payslip_cancellations c where c.payslip_id = p.id)`;
+      if (vorhanden) return vorhanden.id;
       const lohn = await import("../lohn/index.ts");
       if ((await sql`select 1 from employees`).length === 0)
         await lohn.saveEmployee(ACTOR, null, {
